@@ -116,6 +116,18 @@ private theorem norm_coeff_ramified_exponent_sub_le {K : Type*} [NormedField K]
   rw [sub_sub_sub_cancel_right, ← mul_sub, norm_mul, norm_one_add_pow_eq_one h₂ hπ, one_mul] at he
   simpa only [hidx] using he
 
+/-- If `π` divides the constant coefficient of `Y`, it divides the coefficients of `Y²` in
+degrees `0` and `1`. -/
+private theorem dvd_coeff_sq_of_dvd_constantCoeff {R : Type*} [CommRing R] {π : R} {Y : R⟦X⟧}
+    (hY₀ : π ∣ Y.constantCoeff) {n : ℕ} (hn : n < 2) : π ∣ coeff n (Y ^ 2) := by
+  rw [pow_two, coeff_mul]
+  refine Finset.dvd_sum fun p hp ↦ ?_
+  obtain h | h : p.1 = 0 ∨ p.2 = 0 := by rw [Finset.mem_antidiagonal] at hp; omega
+  · rw [h, coeff_zero_eq_constantCoeff_apply]
+    exact hY₀.mul_right _
+  · rw [h, coeff_zero_eq_constantCoeff_apply]
+    exact hY₀.mul_left _
+
 /-- **Recovering an integral exponent from its ramified rescaling congruence.** Let `K` be an
 ultrametric normed field and `π` an element of its closed unit ball with `π ≠ 0` and `‖π‖ < 1`
 (so `0 < ‖π‖ < 1`), and suppose `2` has an inverse `half` in the closed unit ball. Let `Y` be a
@@ -151,14 +163,7 @@ theorem exists_map_eq_and_C_dvd_sub_ramified_exponent {K : Type*} [NormedField K
     rw [← map_pow, coeff_map, Subring.coe_subtype]
   have hY₀K (n : ℕ) (hn : n < 2) : ‖coeff n ((Y.map ι) ^ 2)‖ ≤ ‖(π : K)‖ := by
     rw [hcoeff]
-    refine hdvd ?_
-    rw [pow_two, coeff_mul]
-    refine Finset.dvd_sum fun p hp ↦ ?_
-    obtain h | h : p.1 = 0 ∨ p.2 = 0 := by rw [Finset.mem_antidiagonal] at hp; omega
-    · rw [h, coeff_zero_eq_constantCoeff_apply]
-      exact hY₀.mul_right _
-    · rw [h, coeff_zero_eq_constantCoeff_apply]
-      exact hY₀.mul_left _
+    exact hdvd (dvd_coeff_sq_of_dvd_constantCoeff hY₀ hn)
   have hY₂K : ‖coeff 2 ((Y.map ι) ^ 2) - 1‖ ≤ ‖(π : K)‖ := by
     simpa only [hcoeff, AddSubgroupClass.coe_sub, OneMemClass.coe_one] using hdvd hY₂
   have hYK (n : ℕ) : ‖coeff n ((Y.map ι) ^ 2)‖ ≤ 1 := by
