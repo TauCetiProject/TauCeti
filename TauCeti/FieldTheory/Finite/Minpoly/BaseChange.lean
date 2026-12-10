@@ -96,6 +96,8 @@ theorem natDegree_eq_div_gcd_of_aeval_eq_zero {P : k[X]} (hP : Irreducible P) {Q
 
 end CommonRoot
 
+section MinimalPolynomial
+
 variable {k k' K : Type*} [Field k] [Finite k] [Field k'] [Finite k'] [Algebra k k']
   [Field K] [Algebra k K] [Algebra k' K] [IsScalarTower k k' K]
 
@@ -204,6 +206,8 @@ theorem card_pow_natDegree_minpoly_eq_of_dvd {P : k[X]} (hP : Irreducible P)
     (hdvd : Module.finrank k k' ∣ P.natDegree) {x : K} (hx : aeval x P = 0) :
     Nat.card k' ^ (minpoly k' x).natDegree = Nat.card k ^ P.natDegree := by
   rw [hP.card_pow_natDegree_minpoly hx, Nat.lcm_eq_left hdvd]
+
+end MinimalPolynomial
 
 section FrobeniusCoset
 

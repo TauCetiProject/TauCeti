@@ -252,8 +252,7 @@ theorem aroots_eq_map_pow_card_pow :
   exact (Multiset.eq_of_le_of_card_le h_le
     (by simpa using card_roots' (P.map (algebraMap k K)))).symm
 
-/-- Every root of `P` is `x ^ q ^ i` for some `i < deg P`, combining
-`aroots_eq_map_pow_card_pow` with membership in `aroots`. -/
+/-- Every root `y` of `P` in `K` is `x ^ q ^ i` for some `i < deg P`. -/
 theorem exists_pow_card_pow_eq_of_aeval_eq_zero {y : K} (hy : aeval y P = 0) :
     ∃ i < P.natDegree, x ^ Fintype.card k ^ i = y := by
   simpa [aroots_eq_map_pow_card_pow hP hx] using mem_aroots.2 ⟨hP.ne_zero, hy⟩
