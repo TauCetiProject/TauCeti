@@ -163,7 +163,6 @@ noncomputable def univPointCorepresentableBy :
   homEquiv_comp g f := by simp
 
 /-- The corepresentation sends a morphism `f : (R, R^ι) ⟶ P` to `u ≫ sqZeroExt.map f`. -/
-@[simp]
 theorem univPointCorepresentableBy_homEquiv {P : HodgePair k} (f : (withIndex ι).obj R ⟶ P) :
     (univPointCorepresentableBy hx).homEquiv f = univPoint hx ≫ sqZeroExt.map f :=
   (rfl)
