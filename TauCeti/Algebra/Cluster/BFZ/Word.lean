@@ -46,6 +46,11 @@ theorem bfzColorCount_cons (w : List (I ⊕ I)) (l : I ⊕ I) (i : I) :
     (l :: w).bfzColorCount i = w.bfzColorCount i + if Sum.elim id id l = i then 1 else 0 := by
   by_cases h : Sum.elim id id l = i <;> simp [bfzColorCount, h]
 
+/-- A singleton word has no letters of a different colour. -/
+theorem bfzColorCount_singleton_ne (l : I ⊕ I) {i : I} (hi : i ≠ Sum.elim id id l) :
+    [l].bfzColorCount i = 0 := by
+  simp [hi.symm]
+
 @[simp]
 theorem bfzColorCount_append (u v : List (I ⊕ I)) (i : I) :
     (u ++ v).bfzColorCount i = u.bfzColorCount i + v.bfzColorCount i := by
@@ -225,6 +230,21 @@ theorem color_letter (v : w.BfzVertex) : Sum.elim id id v.letter = v.color := by
   cases h : v.wordPrefix.getLast? with
   | none => simp [letter, h]
   | some l => simpa [letter, h] using v.color_eq_of_getLast?_wordPrefix h
+
+/-- A positive-level vertex with prefix length `a + 1` ends at letter `a` of the word. -/
+theorem letter_of_wordPrefix_length_eq (v : w.BfzVertex) (hv : 0 < v.level)
+    {a : Fin w.length} (hlen : v.wordPrefix.length = a.val + 1) :
+    v.letter = w[a] := by
+  change v.letter = w[a.val]
+  rw [v.letter_eq_getLast_wordPrefix (by simp [hv.ne']), getLast_eq_getElem]
+  have ha : v.wordPrefix.length - 1 < v.wordPrefix.length := by omega
+  simpa only [hlen, Nat.add_sub_cancel] using v.wordPrefix_isPrefix.getElem ha
+
+/-- A positive-level vertex with prefix length `a + 1` has the colour of letter `a`. -/
+theorem color_of_wordPrefix_length_eq (v : w.BfzVertex) (hv : 0 < v.level)
+    {a : Fin w.length} (hlen : v.wordPrefix.length = a.val + 1) :
+    v.color = Sum.elim id id w[a] := by
+  rw [← v.color_letter, v.letter_of_wordPrefix_length_eq hv hlen]
 
 /-- The prefix length strictly orders the levels of any fixed colour. -/
 theorem wordPrefix_length_lt_iff_of_color_eq {u v : w.BfzVertex} (h : u.color = v.color) :

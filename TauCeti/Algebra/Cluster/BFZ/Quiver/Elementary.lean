@@ -32,7 +32,9 @@ identifies successive boundary vertices of each colour and yields `List.bfzFroze
 
 public section
 
-namespace TauCeti
+namespace Matrix
+
+open TauCeti
 
 variable {I : Type*} [DecidableEq I]
 
@@ -129,19 +131,21 @@ noncomputable def bfzElementaryQuiver (A : Matrix I I ℤ) (s : I → ℤ)
   WeightedIceQuiver.ofFullMatrix (fun v ↦ s v.color) (bfzElementaryFullMatrix A l)
     (isFullMatrix_bfzElementaryFullMatrix A s hs hAs l)
 
+/-- The weight of an elementary quiver vertex is the weight of its colour. -/
 @[simp]
 theorem weight_bfzElementaryQuiver (A : Matrix I I ℤ) (s : I → ℤ)
     (hs : ∀ i, 0 < s i) (hAs : ∀ i j, s i * A j i = s j * A i j) (l : I ⊕ I) :
     (bfzElementaryQuiver A s hs hAs l).weight = fun v ↦ s v.color :=
   WeightedIceQuiver.weight_ofFullMatrix _ _ _
 
+/-- The full matrix of an elementary quiver is its prescribed elementary matrix. -/
 @[simp]
 theorem fullMatrix_bfzElementaryQuiver (A : Matrix I I ℤ) (s : I → ℤ)
     (hs : ∀ i, 0 < s i) (hAs : ∀ i j, s i * A j i = s j * A i j) (l : I ⊕ I) :
     (bfzElementaryQuiver A s hs hAs l).fullMatrix = bfzElementaryFullMatrix A l :=
   WeightedIceQuiver.fullMatrix_ofFullMatrix _ _ _
 
-end TauCeti
+end Matrix
 
 namespace List
 
@@ -230,11 +234,6 @@ theorem bfzLetterVertexEmb_eq_iff (w : List (I ⊕ I)) (a : Fin w.length)
   · rintro ⟨hc, hl⟩; exact ⟨hc, by rw [← hc]; exact hl⟩
   · rintro ⟨hc, hl⟩; exact ⟨hc, by rw [hc]; exact hl⟩
 
-private theorem bfzColorCount_singleton_ne (l : I ⊕ I) {c : I} (hc : c ≠ Sum.elim id id l) :
-    [l].bfzColorCount c = 0 := by
-  rw [bfzColorCount_cons, bfzColorCount_nil]
-  simp [hc.symm]
-
 private theorem ofPrefix_take_getElem_wordPrefix_length (w : List (I ⊕ I)) (a : Fin w.length) :
     (BfzVertex.ofPrefix (w.take a) w[a]
       ((take_succ_eq_append_getElem a.isLt).symm ▸ take_prefix (a.val + 1) w)).wordPrefix.length =
@@ -248,11 +247,6 @@ private theorem eq_ofPrefix_of_wordPrefix_length_eq (w : List (I ⊕ I)) {u : w.
       ((take_succ_eq_append_getElem a.isLt).symm ▸ take_prefix (a.val + 1) w) :=
   BfzVertex.eq_of_wordPrefix_length_eq hu
     (hlen.trans (ofPrefix_take_getElem_wordPrefix_length w a).symm)
-
-private theorem color_of_wordPrefix_length_eq (w : List (I ⊕ I)) {u : w.BfzVertex}
-    (hu : 0 < u.level) {a : Fin w.length} (hlen : u.wordPrefix.length = a.val + 1) :
-    u.color = Sum.elim id id w[a] := by
-  rw [← u.color_letter, eq_ofPrefix_of_wordPrefix_length_eq w hu hlen, BfzVertex.letter_ofPrefix]
 
 /-- The level-`1` vertex of the `a`-th elementary factor maps to the positive-level vertex of `w`
 whose prefix ends at index `a`. -/
@@ -336,7 +330,7 @@ private theorem bfzLetterVertexEmb_of_color_ne_mp (w : List (I ⊕ I)) (a : Fin 
     have hpos : 0 < u.level := by
       by_contra hz
       simp [(u.wordPrefix_eq_nil_iff).mpr (Nat.eq_zero_of_le_zero (not_lt.mp hz))] at heq
-    exact hu (color_of_wordPrefix_length_eq w hpos heq)
+    exact hu (u.color_of_wordPrefix_length_eq hpos heq)
   refine ⟨hu1, ?_⟩
   cases hs : u.successor with
   | none =>
@@ -402,8 +396,9 @@ noncomputable def bfzFrozenQuiver (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s :
   WeightedIceQuiver.amalgamate
     (fun _ : Fin w.length ↦ (Function.Embedding.ofIsEmpty : Empty ↪ _))
     w.bfzLetterVertexEmb (fun _ _ _ k ↦ k.elim)
-    (fun a ↦ bfzElementaryQuiver A s hs hAs w[a])
-    (fun v ↦ s v.color) (fun v ↦ hs v.color) (fun _ _ ↦ by rw [weight_bfzElementaryQuiver]; rfl)
+    (fun a ↦ A.bfzElementaryQuiver s hs hAs w[a])
+    (fun v ↦ s v.color) (fun v ↦ hs v.color)
+    (fun _ _ ↦ by rw [Matrix.weight_bfzElementaryQuiver]; rfl)
 
 @[simp]
 theorem weight_bfzFrozenQuiver (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s : I → ℤ)
@@ -415,9 +410,9 @@ theorem fullMatrix_bfzFrozenQuiver (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s 
     (hs : ∀ i, 0 < s i) (hAs : ∀ i j, s i * A j i = s j * A i j) :
     (w.bfzFrozenQuiver A s hs hAs).fullMatrix =
       ∑ a : Fin w.length,
-        (bfzElementaryFullMatrix A w[a]).extendByZero
+        (A.bfzElementaryFullMatrix w[a]).extendByZero
           (w.bfzLetterVertexEmb a) (w.bfzLetterVertexEmb a) := by
   simp only [bfzFrozenQuiver, WeightedIceQuiver.fullMatrix_amalgamate,
-    fullMatrix_bfzElementaryQuiver]
+    Matrix.fullMatrix_bfzElementaryQuiver]
 
 end List

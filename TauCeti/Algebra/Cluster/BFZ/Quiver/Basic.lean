@@ -43,31 +43,10 @@ private theorem bfzColorCount_singleton_self (l : I ⊕ I) :
   rw [bfzColorCount_cons, bfzColorCount_nil]
   simp
 
-private theorem bfzColorCount_singleton_ne (l : I ⊕ I) {c : I} (hc : c ≠ Sum.elim id id l) :
-    [l].bfzColorCount c = 0 := by
-  rw [bfzColorCount_cons, bfzColorCount_nil]
-  simp [hc.symm]
-
-private theorem letter_of_wordPrefix_length_eq (w : List (I ⊕ I)) {u : w.BfzVertex}
-    (hu : 0 < u.level) {a : Fin w.length} (hlen : u.wordPrefix.length = a.val + 1) :
-    u.letter = w[a] := by
-  have hp : w.take a ++ [w[a]] <+: w :=
-    (take_succ_eq_append_getElem a.isLt).symm ▸ take_prefix (a.val + 1) w
-  let v := BfzVertex.ofPrefix (w.take a) w[a] hp
-  have hvlen : v.wordPrefix.length = a.val + 1 := by
-    rw [BfzVertex.wordPrefix_ofPrefix, length_append, length_singleton, length_take,
-      Nat.min_eq_left a.isLt.le]
-  rw [BfzVertex.eq_of_wordPrefix_length_eq hu (hlen.trans hvlen.symm), BfzVertex.letter_ofPrefix]
-
-private theorem color_of_wordPrefix_length_eq (w : List (I ⊕ I)) {u : w.BfzVertex}
-    (hu : 0 < u.level) {a : Fin w.length} (hlen : u.wordPrefix.length = a.val + 1) :
-    u.color = Sum.elim id id w[a] := by
-  rw [← u.color_letter, letter_of_wordPrefix_length_eq w hu hlen]
-
 private theorem sign_of_wordPrefix_length_eq (w : List (I ⊕ I)) {u : w.BfzVertex}
     (hu : 0 < u.level) {a : Fin w.length} (hlen : u.wordPrefix.length = a.val + 1) :
     (u.sign : ℚ) = if w[a].isLeft then 1 else -1 := by
-  simp [BfzVertex.sign_def, letter_of_wordPrefix_length_eq w hu hlen]
+  simp [BfzVertex.sign_def, u.letter_of_wordPrefix_length_eq hu hlen]
 
 private theorem fullMatrix_elementary_same_color_zero_one (w : List (I ⊕ I)) (a : Fin w.length)
     {x y : [w[a]].BfzVertex} (hxy : x.color = y.color) (hyk : y.color = Sum.elim id id w[a])
@@ -95,14 +74,14 @@ private theorem fullMatrix_elementary_extendByZero_same_color_in_range (w : List
     (A : Matrix I I ℤ) (a : Fin w.length) {u v : w.BfzVertex} (huv : u.color = v.color)
     (x y : [w[a]].BfzVertex) (hx : w.bfzLetterVertexEmb a x = u)
     (hy : w.bfzLetterVertexEmb a y = v) :
-    bfzElementaryFullMatrix A w[a] x y =
+    A.bfzElementaryFullMatrix w[a] x y =
       (if u.successor = some v ∧ v.wordPrefix.length = a.val + 1 then (v.sign : ℚ) else 0) +
       (if v.successor = some u ∧ u.wordPrefix.length = a.val + 1 then -(u.sign : ℚ) else 0) := by
   subst hx hy
   have hxyc : x.color = y.color := by simpa only [color_bfzLetterVertexEmb] using huv
   by_cases hxk : x.color = Sum.elim id id w[a]
   · have hyk : y.color = Sum.elim id id w[a] := hxyc.symm.trans hxk
-    rw [bfzElementaryFullMatrix_apply_of_color_eq A w[a] hxk hyk]
+    rw [Matrix.bfzElementaryFullMatrix_apply_of_color_eq A w[a] hxk hyk]
     have hxle : x.level ≤ 1 := by
       simpa [hxk, bfzColorCount_singleton_self] using x.level_le
     have hyle : y.level ≤ 1 := by
@@ -124,7 +103,7 @@ private theorem fullMatrix_elementary_extendByZero_same_color_in_range (w : List
         simp only [color_bfzLetterVertexEmb, level_bfzLetterVertexEmb, hxyc, hx1, hy1, and_self]
       simp [heq, hx1, hy1]
   · have hyk : y.color ≠ Sum.elim id id w[a] := fun h ↦ hxk (hxyc.trans h)
-    rw [bfzElementaryFullMatrix_apply_of_color_ne A w[a] hxk hyk]
+    rw [Matrix.bfzElementaryFullMatrix_apply_of_color_ne A w[a] hxk hyk]
     have hx0 : x.level = 0 := by
       have := x.level_le; rw [bfzColorCount_singleton_ne w[a] hxk] at this; omega
     have hy0 : y.level = 0 := by
@@ -136,7 +115,7 @@ private theorem fullMatrix_elementary_extendByZero_same_color_in_range (w : List
 
 private theorem fullMatrix_elementary_extendByZero_same_color (w : List (I ⊕ I)) (A : Matrix I I ℤ)
     (a : Fin w.length) {u v : w.BfzVertex} (huv : u.color = v.color) :
-    (bfzElementaryFullMatrix A w[a]).extendByZero
+    (A.bfzElementaryFullMatrix w[a]).extendByZero
         (w.bfzLetterVertexEmb a) (w.bfzLetterVertexEmb a) u v =
       (if u.successor = some v ∧ v.wordPrefix.length = a.val + 1 then (v.sign : ℚ) else 0) +
       (if v.successor = some u ∧ u.wordPrefix.length = a.val + 1 then -(u.sign : ℚ) else 0) := by
@@ -260,7 +239,7 @@ private theorem bfzHalfContribAt_eq_zero_of_color_ne (w : List (I ⊕ I)) (a : F
   have h1 : ¬(0 < v.level ∧ u.wordPrefix.length < v.wordPrefix.length ∧
       WithTop.some v.wordPrefix.length < u.successorPrefixLength ∧
       v.wordPrefix.length = a.val + 1) :=
-    fun h ↦ hv (color_of_wordPrefix_length_eq w h.1 h.2.2.2)
+    fun h ↦ hv (v.color_of_wordPrefix_length_eq h.1 h.2.2.2)
   rw [bfzHalfContribAt]
   simp only [h1, ↓reduceIte, zero_sub, neg_eq_zero]
   cases hs : v.successor with
@@ -270,7 +249,7 @@ private theorem bfzHalfContribAt_eq_zero_of_color_ne (w : List (I ⊕ I)) (a : F
     rw [ite_eq_right]
     rintro ⟨_, _, hlen⟩
     obtain ⟨hc, hl⟩ := BfzVertex.successor_eq_some_iff.mp hs
-    exact hv (hc.trans (color_of_wordPrefix_length_eq w (by omega) hlen))
+    exact hv (hc.trans (v'.color_of_wordPrefix_length_eq (by omega) hlen))
 
 private theorem bfzHalfContribAt_of_color_eq (w : List (I ⊕ I)) (a : Fin w.length)
     (u v : w.BfzVertex) (hu : u.color ≠ Sum.elim id id w[a]) (hv : v.color = Sum.elim id id w[a])
@@ -348,7 +327,7 @@ private theorem fullMatrix_elementary_ne_color_in_range (w : List (I ⊕ I)) (A 
     (a : Fin w.length) {u v : w.BfzVertex} (huv : u.color ≠ v.color)
     (x y : [w[a]].BfzVertex) (hx : w.bfzLetterVertexEmb a x = u)
     (hy : w.bfzLetterVertexEmb a y = v) :
-    bfzElementaryFullMatrix A w[a] x y =
+    A.bfzElementaryFullMatrix w[a] x y =
       (bfzHalfContribAt w a u v - bfzHalfContribAt w a v u) * (A v.color u.color : ℚ) := by
   classical
   set k := Sum.elim id id w[a]
@@ -356,31 +335,33 @@ private theorem fullMatrix_elementary_ne_color_in_range (w : List (I ⊕ I)) (A 
   · have hvc : v.color ≠ k := fun h ↦ huv (huc.trans h.symm)
     have hxk : x.color = k := by rw [← color_bfzLetterVertexEmb w a x, hx, huc]
     have hyk : y.color ≠ k := by rw [← color_bfzLetterVertexEmb w a y, hy]; exact hvc
-    rw [bfzElementaryFullMatrix_apply_of_color_eq_ne A w[a] hxk hyk,
+    rw [Matrix.bfzElementaryFullMatrix_apply_of_color_eq_ne A w[a] hxk hyk,
       bfzHalfContribAt_eq_zero_of_color_ne w a u v hvc,
       bfzHalfContribAt_of_color_eq w a v u hvc huc x hx]
-    simp only [show v ∈ Set.range (w.bfzLetterVertexEmb a) from ⟨y, hy⟩, ↓reduceIte]
+    have hv : v ∈ Set.range (w.bfzLetterVertexEmb a) := ⟨y, hy⟩
+    simp only [hv, ↓reduceIte]
     have hyc : y.color = v.color := by rw [← color_bfzLetterVertexEmb w a y, hy]
     rw [hyc, huc]; ring
   · by_cases hvc : v.color = k
     · have hxk : x.color ≠ k := by rw [← color_bfzLetterVertexEmb w a x, hx]; exact huc
       have hyk : y.color = k := by rw [← color_bfzLetterVertexEmb w a y, hy, hvc]
-      rw [bfzElementaryFullMatrix_apply_of_color_ne_eq A w[a] hxk hyk,
+      rw [Matrix.bfzElementaryFullMatrix_apply_of_color_ne_eq A w[a] hxk hyk,
         bfzHalfContribAt_eq_zero_of_color_ne w a v u huc,
         bfzHalfContribAt_of_color_eq w a u v huc hvc y hy]
-      simp only [show u ∈ Set.range (w.bfzLetterVertexEmb a) from ⟨x, hx⟩, ↓reduceIte]
+      have hu : u ∈ Set.range (w.bfzLetterVertexEmb a) := ⟨x, hx⟩
+      simp only [hu, ↓reduceIte]
       have hxc : x.color = u.color := by rw [← color_bfzLetterVertexEmb w a x, hx]
       rw [hxc, hvc]; ring
     · have hxk : x.color ≠ k := by rw [← color_bfzLetterVertexEmb w a x, hx]; exact huc
       have hyk : y.color ≠ k := by rw [← color_bfzLetterVertexEmb w a y, hy]; exact hvc
-      rw [bfzElementaryFullMatrix_apply_of_color_ne A w[a] hxk hyk,
+      rw [Matrix.bfzElementaryFullMatrix_apply_of_color_ne A w[a] hxk hyk,
         bfzHalfContribAt_eq_zero_of_color_ne w a u v hvc,
         bfzHalfContribAt_eq_zero_of_color_ne w a v u huc]
       simp
 
 private theorem fullMatrix_elementary_extendByZero_ne_color (w : List (I ⊕ I)) (A : Matrix I I ℤ)
     (a : Fin w.length) {u v : w.BfzVertex} (huv : u.color ≠ v.color) :
-    (bfzElementaryFullMatrix A w[a]).extendByZero
+    (A.bfzElementaryFullMatrix w[a]).extendByZero
         (w.bfzLetterVertexEmb a) (w.bfzLetterVertexEmb a) u v =
       (bfzHalfContribAt w a u v - bfzHalfContribAt w a v u) * (A v.color u.color : ℚ) := by
   classical
@@ -712,8 +693,9 @@ private theorem bfzHalfContrib_sub_of_isExchangeable_gt {w : List (I ⊕ I)} {u 
     | none => simp
     | some u' =>
       have huu' := BfzVertex.wordPrefix_length_lt_of_successor_eq_some hu
-      simp [show ¬(v.val.wordPrefix.length < u'.wordPrefix.length ∧
-        u'.wordPrefix.length < v'.wordPrefix.length) from fun ⟨_, _⟩ ↦ by omega]
+      have hnotBetween : ¬(v.val.wordPrefix.length < u'.wordPrefix.length ∧
+          u'.wordPrefix.length < v'.wordPrefix.length) := by omega
+      simp [hnotBetween]
 
 private theorem fullMatrix_bfzFrozenQuiver_apply_of_isExchangeable_ne_color
     (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s : I → ℤ) (hs : ∀ i, 0 < s i)
@@ -803,22 +785,26 @@ noncomputable def bfzQuiver (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s : I →
       rw [bfzExchangeableEmb_apply]
       exact w.isIntegralAt_bfzFrozenQuiver A s hs hAs v)
 
+/-- The weight of a BFZ quiver vertex is the weight of its colour. -/
 @[simp]
 theorem weight_bfzQuiver (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s : I → ℤ)
     (hs : ∀ i, 0 < s i) (hAs : ∀ i j, s i * A j i = s j * A i j) :
     (w.bfzQuiver A s hs hAs).weight = fun v ↦ s v.color := by
   rw [bfzQuiver, WeightedIceQuiver.weight_defrost, weight_bfzFrozenQuiver]
 
+/-- Defrosting the exchangeable vertices leaves the full matrix unchanged. -/
+@[simp]
 theorem fullMatrix_bfzQuiver (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s : I → ℤ)
     (hs : ∀ i, 0 < s i) (hAs : ∀ i j, s i * A j i = s j * A i j) :
     (w.bfzQuiver A s hs hAs).fullMatrix = (w.bfzFrozenQuiver A s hs hAs).fullMatrix :=
   WeightedIceQuiver.fullMatrix_defrost _ _ _ _ _
 
+/-- The BFZ full matrix is the sum of the elementary matrices extended by zero to the word. -/
 theorem fullMatrix_bfzQuiver_eq_sum (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s : I → ℤ)
     (hs : ∀ i, 0 < s i) (hAs : ∀ i j, s i * A j i = s j * A i j) :
     (w.bfzQuiver A s hs hAs).fullMatrix =
       ∑ a : Fin w.length,
-        (bfzElementaryFullMatrix A w[a]).extendByZero
+        (A.bfzElementaryFullMatrix w[a]).extendByZero
           (w.bfzLetterVertexEmb a) (w.bfzLetterVertexEmb a) := by
   rw [fullMatrix_bfzQuiver, fullMatrix_bfzFrozenQuiver]
 
@@ -832,6 +818,7 @@ theorem bfzQuiver_matrix (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s : I → �
   rw [← WeightedIceQuiver.fullMatrix_apply_col, fullMatrix_bfzQuiver, bfzExchangeableEmb_apply]
   exact fullMatrix_bfzFrozenQuiver_apply_of_isExchangeable w A s hs hAs u v
 
+/-- The exchange-matrix symmetrizer assigns each exchangeable vertex the weight of its colour. -/
 @[simp]
 theorem bfzQuiver_symmetrizer (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s : I → ℤ)
     (hs : ∀ i, 0 < s i) (hAs : ∀ i j, s i * A j i = s j * A i j) (v : w.BfzExchangeable) :
@@ -847,14 +834,17 @@ theorem rank_map_bfzQuiver_matrix (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s :
   rw [bfzQuiver_matrix]
   exact rank_map_bfzExchangeMatrix w A
 
+/-- The BFZ full matrix for the empty word is zero. -/
 theorem fullMatrix_bfzQuiver_nil (A : Matrix I I ℤ) (s : I → ℤ)
     (hs : ∀ i, 0 < s i) (hAs : ∀ i j, s i * A j i = s j * A i j) :
     (([] : List (I ⊕ I)).bfzQuiver A s hs hAs).fullMatrix = 0 := by
-  simp [fullMatrix_bfzQuiver_eq_sum]
+  rw [fullMatrix_bfzQuiver_eq_sum]
+  simp
 
+/-- The BFZ full matrix for a singleton word is the elementary matrix of its letter. -/
 theorem fullMatrix_bfzQuiver_singleton (A : Matrix I I ℤ) (s : I → ℤ)
     (hs : ∀ i, 0 < s i) (hAs : ∀ i j, s i * A j i = s j * A i j) (l : I ⊕ I) :
-    (([l] : List (I ⊕ I)).bfzQuiver A s hs hAs).fullMatrix = bfzElementaryFullMatrix A l := by
+    (([l] : List (I ⊕ I)).bfzQuiver A s hs hAs).fullMatrix = A.bfzElementaryFullMatrix l := by
   ext u v
   rw [fullMatrix_bfzQuiver_eq_sum, Matrix.sum_apply]
   let a₀ : Fin ([l] : List (I ⊕ I)).length := 0
@@ -875,13 +865,15 @@ theorem fullMatrix_bfzQuiver_singleton (A : Matrix I I ℤ) (s : I → ℤ)
     exact ⟨rfl, by simp [y, a₀, bfzColorCount_nil]⟩
   conv_lhs => rw [← hx, ← hy, Matrix.extendByZero_apply]
   by_cases hu : u.color = Sum.elim id id l <;> by_cases hv : v.color = Sum.elim id id l
-  · exact (bfzElementaryFullMatrix_apply_of_color_eq A ([l] : List (I ⊕ I))[a₀] hu hv).trans
-      (bfzElementaryFullMatrix_apply_of_color_eq A l hu hv).symm
-  · exact (bfzElementaryFullMatrix_apply_of_color_eq_ne A ([l] : List (I ⊕ I))[a₀] hu hv).trans
-      (bfzElementaryFullMatrix_apply_of_color_eq_ne A l hu hv).symm
-  · exact (bfzElementaryFullMatrix_apply_of_color_ne_eq A ([l] : List (I ⊕ I))[a₀] hu hv).trans
-      (bfzElementaryFullMatrix_apply_of_color_ne_eq A l hu hv).symm
-  · exact (bfzElementaryFullMatrix_apply_of_color_ne A ([l] : List (I ⊕ I))[a₀] hu hv).trans
-      (bfzElementaryFullMatrix_apply_of_color_ne A l hu hv).symm
+  · exact (Matrix.bfzElementaryFullMatrix_apply_of_color_eq A ([l] : List (I ⊕ I))[a₀] hu hv).trans
+      (Matrix.bfzElementaryFullMatrix_apply_of_color_eq A l hu hv).symm
+  · exact (Matrix.bfzElementaryFullMatrix_apply_of_color_eq_ne A
+      ([l] : List (I ⊕ I))[a₀] hu hv).trans
+      (Matrix.bfzElementaryFullMatrix_apply_of_color_eq_ne A l hu hv).symm
+  · exact (Matrix.bfzElementaryFullMatrix_apply_of_color_ne_eq A
+      ([l] : List (I ⊕ I))[a₀] hu hv).trans
+      (Matrix.bfzElementaryFullMatrix_apply_of_color_ne_eq A l hu hv).symm
+  · exact (Matrix.bfzElementaryFullMatrix_apply_of_color_ne A ([l] : List (I ⊕ I))[a₀] hu hv).trans
+      (Matrix.bfzElementaryFullMatrix_apply_of_color_ne A l hu hv).symm
 
 end List
