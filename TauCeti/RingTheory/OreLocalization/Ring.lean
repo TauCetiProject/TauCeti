@@ -26,7 +26,7 @@ nontrivial semiring `R` whose non-zero-divisors form a left Ore set, an injectiv
 from `R` into a division ring sends non-zero-divisors to units, so it extends uniquely to an
 `R₀`-algebra map out of `OreLocalization R⁰ R` (`OreLocalization.liftAlgHom`), the noncommutative
 analogue of `IsFractionRing.liftAlgHom`. The universal property also extends
-anti-automorphisms preserving the denominators to `OreLocalization.ringEquivOp`.
+anti-automorphisms preserving the denominators to `RingEquiv.oreLocalizationOp`.
 -/
 
 public section
@@ -163,9 +163,11 @@ theorem liftAlgHom_unique (f : R →ₐ[R₀] D) (hf : Function.Injective f)
 
 end DivisionRing
 
-section OppositeEquiv
+end OreLocalization
 
-open MulOpposite
+namespace RingEquiv
+
+open MulOpposite OreLocalization
 
 variable {R : Type*} [Semiring R] {S : Submonoid R} [OreSet S]
 
@@ -199,7 +201,7 @@ private theorem comp_liftRingHomOp (e₁ e₂ : R ≃+* Rᵐᵒᵖ)
 
 /-- An anti-automorphism preserving the denominators in both directions extends to the Ore
 localization. -/
-def ringEquivOp (e : R ≃+* Rᵐᵒᵖ) (he : ∀ r, unop (e r) ∈ S ↔ r ∈ S) :
+def oreLocalizationOp (e : R ≃+* Rᵐᵒᵖ) (he : ∀ r, unop (e r) ∈ S ↔ r ∈ S) :
     OreLocalization S R ≃+* (OreLocalization S R)ᵐᵒᵖ :=
   let forward := fun s : S ↦ (he s).2 s.property
   let backward := fun s : S ↦ (he (unop (e.opSymm s))).1 (by simp)
@@ -212,36 +214,34 @@ def ringEquivOp (e : R ≃+* Rᵐᵒᵖ) (he : ∀ r, unop (e r) ∈ S ↔ r ∈
 
 /-- The lifted anti-automorphism agrees with the original on the embedded numerators. -/
 @[simp]
-theorem ringEquivOp_oreDiv_one (e : R ≃+* Rᵐᵒᵖ) (he : ∀ r, unop (e r) ∈ S ↔ r ∈ S)
-    (r : R) : ringEquivOp e he (r /ₒ (1 : S)) = op (unop (e r) /ₒ (1 : S)) :=
+theorem oreLocalizationOp_oreDiv_one (e : R ≃+* Rᵐᵒᵖ) (he : ∀ r, unop (e r) ∈ S ↔ r ∈ S)
+    (r : R) : e.oreLocalizationOp he (r /ₒ (1 : S)) = op (unop (e r) /ₒ (1 : S)) :=
   liftRingHomOp_numeratorRingHom e _ r
 
 /-- The extension sends a left fraction to the right fraction formed from the images of its
 numerator and denominator. -/
-theorem ringEquivOp_oreDiv (e : R ≃+* Rᵐᵒᵖ) (he : ∀ r, unop (e r) ∈ S ↔ r ∈ S)
+theorem oreLocalizationOp_oreDiv (e : R ≃+* Rᵐᵒᵖ) (he : ∀ r, unop (e r) ∈ S ↔ r ∈ S)
     (r : R) (s : S) :
-    ringEquivOp e he (r /ₒ s) =
+    e.oreLocalizationOp he (r /ₒ s) =
       op ((unop (e r) /ₒ (1 : S)) * (1 /ₒ (⟨unop (e s), (he s).2 s.property⟩ : S))) :=
   universalHom_apply _ _ (fun _ ↦ rfl)
 
 /-- The inverse of the lifted anti-automorphism is obtained by lifting the opposite-valued
 inverse. -/
 @[simp]
-theorem ringEquivOp_symm_apply (e : R ≃+* Rᵐᵒᵖ) (he : ∀ r, unop (e r) ∈ S ↔ r ∈ S)
+theorem oreLocalizationOp_symm_apply (e : R ≃+* Rᵐᵒᵖ) (he : ∀ r, unop (e r) ∈ S ↔ r ∈ S)
     (x : (OreLocalization S R)ᵐᵒᵖ) :
-    (ringEquivOp e he).symm x =
-      unop (ringEquivOp e.opSymm (fun r ↦ by simpa using (he (unop (e.opSymm r))).symm)
+    (e.oreLocalizationOp he).symm x =
+      unop (e.opSymm.oreLocalizationOp (fun r ↦ by simpa using (he (unop (e.opSymm r))).symm)
         (unop x)) :=
   (rfl)
 
 /-- Two denominator-preserving anti-automorphisms that cancel extend to maps that cancel. -/
-theorem unop_ringEquivOp_unop_ringEquivOp (e f : R ≃+* Rᵐᵒᵖ)
+theorem unop_oreLocalizationOp_unop_oreLocalizationOp (e f : R ≃+* Rᵐᵒᵖ)
     (he : ∀ r, unop (e r) ∈ S ↔ r ∈ S) (hf : ∀ r, unop (f r) ∈ S ↔ r ∈ S)
     (h : ∀ r, unop (f (unop (e r))) = r)
     (x : OreLocalization S R) :
-    unop (ringEquivOp f hf (unop (ringEquivOp e he x))) = x :=
+    unop (f.oreLocalizationOp hf (unop (e.oreLocalizationOp he x))) = x :=
   comp_liftRingHomOp e f _ _ h x
 
-end OppositeEquiv
-
-end OreLocalization
+end RingEquiv

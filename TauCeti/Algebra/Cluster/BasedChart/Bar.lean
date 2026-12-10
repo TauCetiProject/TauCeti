@@ -360,7 +360,7 @@ theorem unop_apply_eval_eq_eval_mapBar (M : BasedChart u Λ B) (σ : R ≃+* R)
   rw [← QuantumTorus.barRingEquiv_apply, RingEquiv.symm_apply_apply]
 
 /-- If `j` fixes every monomial of `M`, then `j` agrees with `M.bar` on `M.eval.range`. -/
-theorem unop_apply_eq_bar_of_mapBar_eq_self (M : BasedChart u Λ B) (σ : R ≃+* R)
+theorem unop_apply_eq_bar_of_monomial_fixed (M : BasedChart u Λ B) (σ : R ≃+* R)
     (hσu : QuantumTorus.BarCondition σ u Λ)
     (j : B →+* Bᵐᵒᵖ) (hj_inj : Function.Injective j)
     (hj_alg : ∀ r, j (algebraMap R B r) = algebraMap R Bᵐᵒᵖ (σ r))

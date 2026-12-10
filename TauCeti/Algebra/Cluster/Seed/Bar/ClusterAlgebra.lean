@@ -47,7 +47,7 @@ private noncomputable def adjoinBarEqualizer (s : Seed c row u B) (ι : A →ₐ
   let e := (ι.comp U.val).codRestrict s.chart.eval.range (fun x ↦ x.property)
   let f := ι.toRingHom.op.comp (j.comp U.val.toRingHom)
   let g := s.chart.eval.range.val.toRingHom.op.comp ((s.chart.barHom σ hσu).comp e.toRingHom)
-  (Subalgebra.ringHomEqLocus f g (fun r ↦ by
+  (f.eqLocusSubalgebra g (fun r ↦ by
     apply MulOpposite.unop_injective
     simp only [f, g, RingHom.comp_apply, RingHom.op_apply_apply, MulOpposite.unop_op,
       AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, U.val.commutes, hj_alg,
@@ -68,7 +68,7 @@ private theorem unop_apply_eq_bar_on_adjoin (s : Seed c row u B) (ι : A →ₐ[
     refine Subalgebra.mem_map.mpr
       ⟨⟨coords i, (Subalgebra.mem_comap ..).mpr ((hcoords i).symm ▸ s.chart.monomial_mem_range _)⟩,
         ?_, rfl⟩
-    apply (Subalgebra.mem_ringHomEqLocus ..).mpr
+    apply (RingHom.mem_eqLocusSubalgebra ..).mpr
     apply MulOpposite.unop_injective
     have hi : (⟨ι (coords i), by rw [hcoords i]; exact s.chart.monomial_mem_range _⟩ :
         s.chart.eval.range) =
@@ -84,7 +84,7 @@ private theorem unop_apply_eq_bar_on_adjoin (s : Seed c row u B) (ι : A →ₐ[
   obtain ⟨⟨_, hmem⟩, heq, rfl⟩ := Subalgebra.mem_map.mp (hle hx)
   refine ⟨(Subalgebra.mem_comap ..).mp hmem, ?_⟩
   rw [← BasedChart.unop_barHom]
-  exact congrArg MulOpposite.unop ((Subalgebra.mem_ringHomEqLocus ..).mp heq)
+  exact congrArg MulOpposite.unop ((RingHom.mem_eqLocusSubalgebra ..).mp heq)
 
 private theorem range_monomial_eq_image (t : Seed c row u B) (ι : A →ₐ[R] B)
     {coords : I → A} (hcoords : ∀ i, ι (coords i) = t.chart.monomial (Finsupp.single i 1)) :
@@ -214,7 +214,7 @@ private noncomputable def realizeIntertwineSubalgebra [DecidableEq K] (s : Seed 
   let ρ := s.realizeClusterAlgebra S ι hι hvar hfr hinv
   let f := j.comp ρ.toRingHom
   let g := ρ.toRingHom.op.comp barCA
-  (Subalgebra.ringHomEqLocus f g (fun r ↦ by
+  (f.eqLocusSubalgebra g (fun r ↦ by
     simp only [f, g, RingHom.comp_apply, RingHom.op_apply_apply, AlgHom.toRingHom_eq_coe,
       AlgHom.coe_toRingHom, ρ.commutes, hj_alg, hbar_alg, MulOpposite.algebraMap_apply,
       MulOpposite.unop_op])).map U.val
@@ -261,7 +261,7 @@ theorem realizeClusterAlgebra_intertwine_bar [DecidableEq K] (s : Seed c row u B
       (hb_fix : MulOpposite.unop (j b) = b) (hy_fix : MulOpposite.unop (barCA y) = y) :
       (y : B) ∈ realizeIntertwineSubalgebra s S ι hι hvar hfr hinv j hj_alg barCA hbar_alg := by
     rw [realizeIntertwineSubalgebra]
-    refine Subalgebra.mem_map.mpr ⟨y, (Subalgebra.mem_ringHomEqLocus ..).mpr ?_, rfl⟩
+    refine Subalgebra.mem_map.mpr ⟨y, (RingHom.mem_eqLocusSubalgebra ..).mpr ?_, rfl⟩
     have hρ := s.realizeClusterAlgebra_eq_of_apply_eq S ι hι hvar hfr hinv hb
     simpa only [RingHom.comp_apply, RingHom.op_apply_apply, AlgHom.toRingHom_eq_coe,
       AlgHom.coe_toRingHom, hy_fix, hρ, MulOpposite.op_unop] using congrArg MulOpposite.op hb_fix
@@ -280,7 +280,7 @@ theorem realizeClusterAlgebra_intertwine_bar [DecidableEq K] (s : Seed c row u B
       exact mem_equalizer ⟨_, s.inv_frozen_mem_clusterAlgebra S hf⟩ hb
         (j.unop_apply_eq_self_of_apply_eq_unit_inv ι.toRingHom hι ha ha_fix hb) (hbar_inv f hf)
   obtain ⟨⟨_, _⟩, heq, rfl⟩ := Subalgebra.mem_map.mp (hle x.property)
-  exact (Subalgebra.mem_ringHomEqLocus ..).mp heq
+  exact (RingHom.mem_eqLocusSubalgebra ..).mp heq
 
 end RealizeIntertwine
 

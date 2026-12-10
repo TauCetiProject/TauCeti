@@ -31,7 +31,7 @@ noncomputable def oreBarRingEquiv (u : Rˣ) (Λ : LinearMap.BilinForm ℤ L) (σ
     (hσu : QuantumTorus.BarCondition σ u Λ) :
     OreLocalization (QuantumTorus R L u Λ)⁰ (QuantumTorus R L u Λ) ≃+*
       (OreLocalization (QuantumTorus R L u Λ)⁰ (QuantumTorus R L u Λ))ᵐᵒᵖ :=
-  OreLocalization.ringEquivOp (QuantumTorus.barRingEquiv σ hσu)
+  (QuantumTorus.barRingEquiv σ hσu).oreLocalizationOp
     (QuantumTorus.barRingEquiv σ hσu).unop_mem_nonZeroDivisors_iff
 
 /-- The unopped bar map on the skew field of fractions of `QuantumTorus R L u Λ`. -/
@@ -61,7 +61,7 @@ theorem oreBar_oreDiv (f : QuantumTorus R L u Λ) (s : (QuantumTorus R L u Λ)�
             ((QuantumTorus.barRingEquiv σ hσu).unop_mem_nonZeroDivisors_iff s).2 s.property⟩ :
           (QuantumTorus R L u Λ)⁰)) := by
   simpa only [oreBar, oreBarRingEquiv, barRingEquiv_apply, MulOpposite.unop_op] using
-    congrArg MulOpposite.unop (OreLocalization.ringEquivOp_oreDiv (barRingEquiv σ hσu)
+    congrArg MulOpposite.unop (RingEquiv.oreLocalizationOp_oreDiv (barRingEquiv σ hσu)
       (barRingEquiv σ hσu).unop_mem_nonZeroDivisors_iff f s)
 
 /-- The bundled fraction bar sends a left fraction to the opposite of the barred right fraction. -/
@@ -78,7 +78,7 @@ theorem oreBarRingEquiv_oreDiv (f : QuantumTorus R L u Λ) (s : (QuantumTorus R 
 theorem oreBarRingEquiv_oreDiv_one (f : QuantumTorus R L u Λ) :
     oreBarRingEquiv u Λ σ hσu (f /ₒ 1) =
       MulOpposite.op (QuantumTorus.bar σ.toRingHom hσu f /ₒ 1) := by
-  rw [oreBarRingEquiv, OreLocalization.ringEquivOp_oreDiv_one,
+  rw [oreBarRingEquiv, RingEquiv.oreLocalizationOp_oreDiv_one,
     QuantumTorus.barRingEquiv_apply, MulOpposite.unop_op]
 
 @[simp]
@@ -133,7 +133,7 @@ theorem oreBar_oreBar_of_comp {τ : R ≃+* R} (hτu : BarCondition τ u Λ)
     (hcomp : ∀ r, τ (σ r) = r)
     (x : OreLocalization (QuantumTorus R L u Λ)⁰ (QuantumTorus R L u Λ)) :
     oreBar u Λ τ hτu (oreBar u Λ σ hσu x) = x := by
-  refine OreLocalization.unop_ringEquivOp_unop_ringEquivOp
+  refine RingEquiv.unop_oreLocalizationOp_unop_oreLocalizationOp
     (barRingEquiv σ hσu) (barRingEquiv τ hτu)
     (barRingEquiv σ hσu).unop_mem_nonZeroDivisors_iff
     (barRingEquiv τ hτu).unop_mem_nonZeroDivisors_iff ?_ x

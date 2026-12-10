@@ -187,6 +187,17 @@ theorem chartBar_algebraMap (s : Seed c row u B)
   rw [val_chartBar]
   exact congrArg Subtype.val (s.chart.bar_algebraMap hσu r)
 
+/-- The bundled chart bar applies `σ` to scalars. -/
+@[simp]
+theorem chartBarHom_algebraMap (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) {σ : R →+* R}
+    (hσu : QuantumTorus.BarCondition σ u s.form) (r : R) :
+    s.chartBarHom S σ hσu (algebraMap R (s.chartAlgebra S) r) =
+      algebraMap R (s.chartAlgebra S)ᵐᵒᵖ (σ r) := by
+  apply MulOpposite.unop_injective
+  rw [← chartBar_def, MulOpposite.algebraMap_apply, MulOpposite.unop_op]
+  exact s.chartBar_algebraMap S hσu r
+
 @[simp]
 theorem chartBar_zero (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
     {σ : R →+* R} (hσu : QuantumTorus.BarCondition σ u s.form) :
@@ -244,11 +255,13 @@ private noncomputable def infBarEqualizer (s t : Seed c row u B)
     (ht : QuantumTorus.BarCondition σ u t.form) :
     Subalgebra R B :=
   let U := s.chartAlgebra S ⊓ t.chartAlgebra S
-  let i := Subalgebra.inclusion (show U ≤ s.chartAlgebra S from inf_le_left)
-  let j := Subalgebra.inclusion (show U ≤ t.chartAlgebra S from inf_le_right)
+  let hi : U ≤ s.chartAlgebra S := inf_le_left
+  let hj : U ≤ t.chartAlgebra S := inf_le_right
+  let i := Subalgebra.inclusion hi
+  let j := Subalgebra.inclusion hj
   let f := (s.chartAlgebra S).val.toRingHom.op.comp ((s.chartBarHom S σ hs).comp i.toRingHom)
   let g := (t.chartAlgebra S).val.toRingHom.op.comp ((t.chartBarHom S σ ht).comp j.toRingHom)
-  (Subalgebra.ringHomEqLocus f g (fun r ↦ by
+  (f.eqLocusSubalgebra g (fun r ↦ by
     apply MulOpposite.unop_injective
     simp only [f, g, RingHom.comp_apply, RingHom.op_apply_apply, MulOpposite.unop_op,
       AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, ← chartBar_def, AlgHom.commutes,
@@ -262,8 +275,8 @@ private theorem mem_infBarEqualizer (s t : Seed c row u B)
       (s.chartBar S σ hs ⟨x, hx.1⟩ : B) = (t.chartBar S σ ht ⟨x, hx.2⟩ : B) := by
   rw [infBarEqualizer, Subalgebra.mem_map]
   exact ⟨fun ⟨⟨_, hx⟩, h, rfl⟩ ↦ ⟨hx, congrArg MulOpposite.unop
-      ((Subalgebra.mem_ringHomEqLocus ..).mp h)⟩,
-    fun ⟨hx, h⟩ ↦ ⟨⟨x, hx⟩, (Subalgebra.mem_ringHomEqLocus ..).mpr
+      ((RingHom.mem_eqLocusSubalgebra ..).mp h)⟩,
+    fun ⟨hx, h⟩ ↦ ⟨⟨x, hx⟩, (RingHom.mem_eqLocusSubalgebra ..).mpr
       (MulOpposite.unop_injective h), rfl⟩⟩
 
 private theorem exchangeCoefficientAlgebra_le_infBarEqualizer [DecidableEq K]
@@ -469,9 +482,23 @@ theorem upperClusterAlgebraBar_algebraMap [DecidableEq K] (s : Seed c row u B)
   have hr : (⟨(algebraMap R (s.upperClusterAlgebra S) r : B),
       s.upperClusterAlgebra_le_chartAlgebra_self S
         (algebraMap R (s.upperClusterAlgebra S) r).property⟩ : s.chartAlgebra S) =
-      algebraMap R (s.chartAlgebra S) r := rfl
+      algebraMap R (s.chartAlgebra S) r := by
+    apply Subtype.ext
+    simp only [Subalgebra.coe_algebraMap]
   rw [val_upperClusterAlgebraBar, hr, s.chartBar_algebraMap S hσu]
   simp only [Subalgebra.coe_algebraMap]
+
+/-- The bundled upper cluster bar applies `σ` to scalars. -/
+@[simp]
+theorem upperClusterAlgebraBarHom_algebraMap [DecidableEq K] (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) {σ : R →+* R}
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ) (r : R) :
+    s.upperClusterAlgebraBarHom S σ hσu hfix (algebraMap R (s.upperClusterAlgebra S) r) =
+      algebraMap R (s.upperClusterAlgebra S)ᵐᵒᵖ (σ r) := by
+  apply MulOpposite.unop_injective
+  rw [← upperClusterAlgebraBar_def, MulOpposite.algebraMap_apply, MulOpposite.unop_op]
+  exact s.upperClusterAlgebraBar_algebraMap S hσu hfix r
 
 /-- The upper cluster bar is involutive when the scalar map is involutive. -/
 @[simp]
