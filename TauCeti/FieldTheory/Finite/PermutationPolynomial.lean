@@ -61,7 +61,8 @@ theorem eval_modByMonic_X_pow_card_sub_X (f : K[X]) (c : K) :
   have := Fintype.ofFinite K
   have hc : (X ^ Nat.card K - X : K[X]).eval c = 0 := by
     rw [eval_sub, eval_pow, eval_X, Nat.card_eq_fintype_card, FiniteField.pow_card, sub_self]
-  rw [modByMonic_eq_sub_mul_div, eval_sub, eval_mul, hc, zero_mul, sub_zero]
+  simpa only [eval₂_id] using
+    eval₂_modByMonic_eq_self_of_root (f := RingHom.id K) (p := f) (by rwa [eval₂_id])
 
 /-- Over a finite field `K` with `q` elements, `f` is a permutation polynomial exactly when its
 remainder modulo `X ^ q - X` is. -/

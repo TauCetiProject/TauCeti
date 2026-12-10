@@ -49,6 +49,7 @@ variable [Semiring R]
 def IsPermutationPolynomial (f : R[X]) : Prop :=
   Function.Bijective fun c : R ↦ f.eval c
 
+/-- Unfolding lemma for `Polynomial.IsPermutationPolynomial`. -/
 theorem isPermutationPolynomial_iff {f : R[X]} :
     IsPermutationPolynomial f ↔ Function.Bijective fun c : R ↦ f.eval c :=
   Iff.rfl
