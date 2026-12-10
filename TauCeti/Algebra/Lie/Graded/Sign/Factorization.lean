@@ -147,7 +147,7 @@ private theorem bijective_mul_truncatedSigns (k : ℕ) :
       intro b
       have ha' := log_mem_center_of_mem_truncationMap_ker_succ d ℒ k ha
       have hz := (LieModule.mem_maxTrivSubmodule ℚ _ _ _).mp ha' (log b)
-      simpa only [exp_log] using (commute_exp_of_lie_eq_zero hz).eq
+      exact (commute_of_lie_log_eq_zero hz).eq
     have hbottom : Function.Bijective (fun (a :
         (S .pos).map p × (S .zero).map p × (S .neg).map p) =>
         (a.1 : BCHGroup (d.truncatedLie ℒ k)) * a.2.1 * a.2.2) := by
@@ -196,6 +196,25 @@ theorem signFactorizationEquiv_symm_of_mem {k : ℕ} {s : SignType}
   · subst t
     simp
   · simp [h]
+
+/-- The sign factors of a product of positive, zero and negative subgroup elements,
+multiplied in that order, are the respective elements. -/
+theorem signFactorizationEquiv_symm_mul_of_mem {k : ℕ}
+    {a b c : BCHGroup (d.truncatedLie ℒ k)}
+    (ha : a ∈ d.truncatedSignSubgroup ℒ θ k .pos)
+    (hb : b ∈ d.truncatedSignSubgroup ℒ θ k .zero)
+    (hc : c ∈ d.truncatedSignSubgroup ℒ θ k .neg) (t : SignType) :
+    ((d.signFactorizationEquiv ℒ θ k).symm (a * b * c) t : BCHGroup (d.truncatedLie ℒ k)) =
+      match t with
+      | .pos => a
+      | .zero => b
+      | .neg => c := by
+  let parts := (SignType.piEquivProd fun s => ↥(d.truncatedSignSubgroup ℒ θ k s)).symm
+    (⟨a, ha⟩, ⟨b, hb⟩, ⟨c, hc⟩)
+  have he : (d.signFactorizationEquiv ℒ θ k).symm (a * b * c) = parts :=
+    (d.signFactorizationEquiv ℒ θ k).symm_apply_eq.mpr (by simp [parts])
+  rw [he]
+  cases t <;> simp [parts]
 
 /-- The three factors of the identity at finite order are identities. -/
 @[simp]
