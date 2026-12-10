@@ -147,7 +147,7 @@ private theorem bijective_mul_truncatedSigns (k : ℕ) :
       intro b
       have ha' := log_mem_center_of_mem_truncationMap_ker_succ d ℒ k ha
       have hz := (LieModule.mem_maxTrivSubmodule ℚ _ _ _).mp ha' (log b)
-      simpa only [exp_log] using (commute_exp_of_lie_eq_zero hz).eq
+      exact (commute_of_lie_log_eq_zero hz).eq
     have hbottom : Function.Bijective (fun (a :
         (S .pos).map p × (S .zero).map p × (S .neg).map p) =>
         (a.1 : BCHGroup (d.truncatedLie ℒ k)) * a.2.1 * a.2.2) := by
