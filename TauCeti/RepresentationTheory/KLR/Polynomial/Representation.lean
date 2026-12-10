@@ -63,33 +63,12 @@ private theorem strandSucc_mk (r : Fin (n - 1)) (h : (r : ℕ) + 1 < n) :
     (⟨r + 1, h⟩ : Fin n) = strandSucc r :=
   Fin.ext (by simp)
 
-/-- Ordered evaluation at componentwise dot multiplications is multiplication by the renamed
-polynomial. -/
-private theorem orderedProdEval_lsmul_X {m : ℕ} (v : Fin m → Fin n)
-    (x : Fin m → Module.End k ((Fin n → I) → MvPolynomial (Fin n) k))
-    (hx : ∀ t, x t = Algebra.lsmul k k _ (X (v t) : MvPolynomial (Fin n) k))
-    (q : MvPolynomial (Fin m) k) :
-    orderedProdEval x q =
-      Algebra.lsmul k k ((Fin n → I) → MvPolynomial (Fin n) k) (rename v q) := by
-  rw [rename_eq_aeval, ← orderedProdEval_eq_aeval, AlgHom.map_orderedProdEval, funext hx,
-    Function.comp_def, Function.comp_def]
-
-private theorem lsmul_single (q : MvPolynomial (Fin n) k) [DecidableEq I] (i : Fin n → I)
-    (p : MvPolynomial (Fin n) k) :
-    Algebra.lsmul k k ((Fin n → I) → MvPolynomial (Fin n) k) q (Pi.single i p) =
-      Pi.single i (q * p) := by
-  rw [Algebra.lsmul_apply, ← Pi.single_smul, smul_eq_mul]
-
-/-- A colour sequence with equal colours at `a` and `b` is unchanged by exchanging them. -/
-private theorem comp_swap_eq_self {i : Fin n → I} {a b : Fin n} (h : i a = i b) :
-    i ∘ Equiv.swap a b = i :=
-  funext (Equiv.apply_swap_eq_self h)
-
 /-- A colour sequence with equal colours on the two crossed strands is unchanged by the
 crossing's transposition. -/
 private theorem comp_transposition_eq_self {i : Fin n → I} {r : Fin (n - 1)}
     (h : i (strand r) = i (strandSucc r)) : i ∘ transposition r = i := by
-  rw [transposition_eq_swap, comp_swap_eq_self h]
+  rw [transposition_eq_swap]
+  exact funext (Equiv.apply_swap_eq_self h)
 
 variable [DecidableEq I]
 
@@ -167,7 +146,8 @@ private theorem crossingOp_mul_dot_mul_idempotentOp [Finite I] (r : Fin (n - 1))
         if i (strand r) = i (strandSucc r) then 1 else 0) * idempotentOp i := by
   apply mul_idempotentOp_eq
   intro p
-  simp only [mul_apply_eq_comp, LinearMap.add_apply, lsmul_single, crossingOp_single,
+  simp only [mul_apply_eq_comp, LinearMap.add_apply, Algebra.lsmul_apply,
+    ← Pi.single_smul, smul_eq_mul, crossingOp_single,
     polynomialCrossing_X_right_mul]
   by_cases h : i (strand r) = i (strandSucc r)
   · simp [h, comp_transposition_eq_self h, Pi.single_add]
@@ -182,7 +162,8 @@ private theorem dot_mul_crossingOp_mul_idempotentOp [Finite I] (r : Fin (n - 1))
         if i (strand r) = i (strandSucc r) then 1 else 0) * idempotentOp i := by
   apply mul_idempotentOp_eq
   intro p
-  simp only [mul_apply_eq_comp, LinearMap.add_apply, lsmul_single, crossingOp_single,
+  simp only [mul_apply_eq_comp, LinearMap.add_apply, Algebra.lsmul_apply,
+    ← Pi.single_smul, smul_eq_mul, crossingOp_single,
     polynomialCrossing_X_left_mul]
   by_cases h : i (strand r) = i (strandSucc r)
   · simp [h, comp_transposition_eq_self h, Pi.single_sub]
@@ -200,7 +181,8 @@ private theorem crossingOp_mul_crossingOp_mul_idempotentOp [Finite I] (r : Fin (
   have hc := LinearMap.congr_fun (polynomialCrossing_comp F (i (strand r)) (i (strandSucc r))
     (strand_ne_strandSucc r) P.Q (P.Q_self _) (hF _ _)) p
   simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply] at hc
-  simp [mul_apply_eq_comp, crossingOp_single, lsmul_single, Function.comp_assoc,
+  simp [mul_apply_eq_comp, crossingOp_single, Algebra.lsmul_apply, ← Pi.single_smul,
+    smul_eq_mul, Function.comp_assoc,
     ← Equiv.Perm.coe_mul, hc]
 
 /-- Crossings on disjoint pairs of strands commute on every summand. -/
@@ -256,7 +238,9 @@ private theorem crossingOp_braid_single {r s : Fin (n - 1)} (hrs : (r : ℕ) + 1
     Equiv.swap_apply_of_ne_of_ne hac.symm hbc.symm]
   rw [polynomialCrossing_braid hab hbc hac F P.Q hF]
   by_cases h₁ : i (strand r) = i (strandSucc s)
-  · rw [comp_swap_eq_self h₁.symm, ite_eq_left h₁]
+  · have hi : i ∘ Equiv.swap (strandSucc s) (strand r) = i :=
+      funext (Equiv.apply_swap_eq_self h₁.symm)
+    rw [hi, ite_eq_left h₁]
     by_cases h₂ : i (strand r) = i (strandSucc r)
     · rw [ite_eq_right fun h ↦ h.2 h₂, h₂, P.braidPolynomial_self, map_zero,
         zero_mul]
@@ -279,7 +263,8 @@ private theorem polynomialRelations :
   dot_idempotent r i := by
     apply LinearMap.pi_ext
     intro j p
-    by_cases h : j = i <;> simp [idempotentOp_single, lsmul_single, h]
+    by_cases h : j = i <;>
+      simp [idempotentOp_single, Algebra.lsmul_apply, ← Pi.single_smul, smul_eq_mul, h]
   crossing_idempotent r i := by
     rw [strand_mk, strandSucc_mk, ← transposition_eq_swap]
     apply LinearMap.pi_ext
@@ -297,7 +282,8 @@ private theorem polynomialRelations :
     intro i p
     have ha : s ≠ strand r := fun h ↦ h₀ (by simp [h])
     have hb : s ≠ strandSucc r := fun h ↦ h₁ (by simp [h])
-    simp [crossingOp_single, lsmul_single, polynomialCrossing_X_mul_of_ne F _ _ _ ha hb]
+    simp [crossingOp_single, Algebra.lsmul_apply, ← Pi.single_smul, smul_eq_mul,
+      polynomialCrossing_X_mul_of_ne F _ _ _ ha hb]
   distant_crossing h := crossingOp_comm n F h
   psi_mul_y r i := by
     rw [strand_mk, strandSucc_mk]
@@ -306,17 +292,18 @@ private theorem polynomialRelations :
     rw [strand_mk, strandSucc_mk]
     exact dot_mul_crossingOp_mul_idempotentOp n F r i
   quadratic r i := by
-    rw [strand_mk, strandSucc_mk, orderedProdEval_lsmul_X ![strand r, strandSucc r] _
-      (by simp [Fin.forall_fin_two])]
-    exact crossingOp_mul_crossingOp_mul_idempotentOp P n F hF r i
+    rw [strand_mk, strandSucc_mk, ← AlgHom.map_orderedProdEval_vec2, orderedProdEval_eq_aeval]
+    simpa only [rename_eq_aeval, Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq] using
+      crossingOp_mul_crossingOp_mul_idempotentOp P n F hF r i
   braid {r s} hrs i := by
     simp only [strand_mk, strandSucc_mk]
-    rw [← ite_zero_mul, orderedProdEval_lsmul_X ![strand r, strandSucc s, strand s] _
-      (by simp [Fin.forall_fin_succ])]
+    rw [← ite_zero_mul, ← AlgHom.map_orderedProdEval_vec3, orderedProdEval_eq_aeval]
     apply mul_idempotentOp_eq
     intro p
-    rw [crossingOp_braid_single P n F hF hrs]
-    split_ifs <;> simp [lsmul_single]
+    have hc := crossingOp_braid_single P n F hF hrs i p
+    simp only [rename_eq_aeval, Matrix.vecCons, Fin.comp_cons, Matrix.empty_eq] at hc
+    rw [hc]
+    split_ifs <;> simp [Algebra.lsmul_apply, ← Pi.single_smul, smul_eq_mul]
 
 /-- The polynomial representation of the quiver Hecke algebra on the polynomial rings
 `k[y₁, …, yₙ] e(i)` indexed by colour sequences. The idempotent `e(i)` projects onto the summand
