@@ -464,11 +464,12 @@ theorem Companion.tightOpEquivConjoint_symm_id (a : D) :
 /-- The inverse tight duality reverses composition of conjoints. -/
 theorem Companion.tightOpEquivConjoint_symm_comp {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
     (C₁ : Conjoint f) (C₂ : Conjoint g) :
-    ((Companion.tightOpEquivConjoint g).symm C₂).comp ((Companion.tightOpEquivConjoint f).symm C₁) =
-      (Companion.tightOpEquivConjoint (f ≫ g)).symm (C₁.comp C₂) :=
-  (Companion.tightOpEquivConjoint (f ≫ g)).eq_symm_apply.mpr
+    (Companion.tightOpEquivConjoint (f ≫ g)).symm (C₁.comp C₂) =
+      ((Companion.tightOpEquivConjoint g).symm C₂).comp
+        ((Companion.tightOpEquivConjoint f).symm C₁) :=
+  ((Companion.tightOpEquivConjoint (f ≫ g)).eq_symm_apply.mpr
     ((Companion.tightOpEquivConjoint_comp ((Companion.tightOpEquivConjoint f).symm C₁)
-      ((Companion.tightOpEquivConjoint g).symm C₂)).trans (by simp))
+      ((Companion.tightOpEquivConjoint g).symm C₂)).trans (by simp))).symm
 
 /-- Tight duality preserves identity conjoints. -/
 @[simp↓]
@@ -482,11 +483,12 @@ theorem Conjoint.tightOpEquivCompanion_symm_id (a : D) :
 /-- The inverse tight duality reverses composition of companions. -/
 theorem Conjoint.tightOpEquivCompanion_symm_comp {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
     (C₁ : Companion f) (C₂ : Companion g) :
-    ((Conjoint.tightOpEquivCompanion g).symm C₂).comp ((Conjoint.tightOpEquivCompanion f).symm C₁) =
-      (Conjoint.tightOpEquivCompanion (f ≫ g)).symm (C₁.comp C₂) :=
-  (Conjoint.tightOpEquivCompanion (f ≫ g)).eq_symm_apply.mpr
+    (Conjoint.tightOpEquivCompanion (f ≫ g)).symm (C₁.comp C₂) =
+      ((Conjoint.tightOpEquivCompanion g).symm C₂).comp
+        ((Conjoint.tightOpEquivCompanion f).symm C₁) :=
+  ((Conjoint.tightOpEquivCompanion (f ≫ g)).eq_symm_apply.mpr
     ((Conjoint.tightOpEquivCompanion_comp ((Conjoint.tightOpEquivCompanion f).symm C₁)
-      ((Conjoint.tightOpEquivCompanion g).symm C₂)).trans (by simp))
+      ((Conjoint.tightOpEquivCompanion g).symm C₂)).trans (by simp))).symm
 
 @[simp]
 theorem hasCompanions_tightOp_iff : HasCompanions Dᵒᵖ ↔ HasConjoints D := by

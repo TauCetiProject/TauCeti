@@ -231,7 +231,7 @@ theorem mapComp_companion_eq_uniqueUpToIso_hom (F : OplaxDoubleFunctor D E) {a b
         ((Conjoint.tightOpEquivCompanion g).symm C₂).comp
             ((Conjoint.tightOpEquivCompanion f).symm C₁) =
           (Conjoint.tightOpEquivCompanion (f ≫ g)).symm (C₁.comp C₂) :=
-      Conjoint.tightOpEquivCompanion_symm_comp C₁ C₂
+      (Conjoint.tightOpEquivCompanion_symm_comp C₁ C₂).symm
     have hcast :
         Conjoint.tightOpEquivCompanion (F.map f ≫ F.map g)
             ((F.tightOp.mapConjoint
@@ -423,7 +423,7 @@ theorem mapComp_conjoint_eq_uniqueUpToIso_hom (F : OplaxDoubleFunctor D E) {a b 
         ((Companion.tightOpEquivConjoint g).symm G₂).comp
             ((Companion.tightOpEquivConjoint f).symm G₁) =
           (Companion.tightOpEquivConjoint (f ≫ g)).symm (G₁.comp G₂) :=
-      Companion.tightOpEquivConjoint_symm_comp G₁ G₂
+      (Companion.tightOpEquivConjoint_symm_comp G₁ G₂).symm
     have hcast :
         Companion.tightOpEquivConjoint (F.map f ≫ F.map g)
             ((F.tightOp.mapCompanion
