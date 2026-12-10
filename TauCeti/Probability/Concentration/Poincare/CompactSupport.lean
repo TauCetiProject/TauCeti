@@ -57,13 +57,8 @@ theorem poincareInequality_iff_forall_hasCompactSupport :
     rw [PoincareInequality_def]
     intro f hf hfL hdf
     -- The existing Sobolev approximation controls values and first derivatives in L².
-    have hmem : ∀ i ≤ 1, MemLp (iteratedFDeriv ℝ i f) 2 μ := by
-      intro i hi
-      interval_cases i
-      · exact TauCeti.memLp_iteratedFDeriv_zero_iff.2 hfL
-      · exact hdf.congr_norm
-          (hf.continuous_iteratedFDeriv (by simp)).aestronglyMeasurable
-          (.of_forall fun x ↦ by simp only [norm_norm, norm_iteratedFDeriv_one])
+    have hmem := TauCeti.memLp_iteratedFDeriv_le_one (𝕜 := ℝ) hfL
+      ((memLp_norm_iff (hf.continuous_fderiv (by simp)).aestronglyMeasurable).1 hdf)
     obtain ⟨g, hg, -, hgL, hlim, -⟩ :=
       TauCeti.exists_contDiff_hasCompactSupport_approximation_norm_le (μ := μ)
         ENNReal.ofNat_ne_top (m := ⊤) hf 1 le_top hmem
@@ -99,13 +94,9 @@ theorem logSobolevInequality_iff_forall_hasCompactSupport :
       (memLp_one_iff_integrable.1 <|
         (Real.continuous_mul_log.comp (hf.continuous.pow 2)).memLp_of_hasCompactSupport
           (hc2.comp_left (g := fun t : ℝ ↦ t * log t) (zero_mul _)))
-  · have hmem : ∀ i ≤ 1, MemLp (iteratedFDeriv ℝ i f) 2 μ := fun i hi ↦ by
-      interval_cases i
-      · exact ((memLp_two_iff_integrable_sq hf.continuous.aestronglyMeasurable).2 hf2).congr_norm
-          (hf.continuous_iteratedFDeriv (by simp)).aestronglyMeasurable
-          (.of_forall fun _ ↦ norm_iteratedFDeriv_zero.symm)
-      · exact hdf.congr_norm (hf.continuous_iteratedFDeriv (by simp)).aestronglyMeasurable
-          (.of_forall fun _ ↦ by simp only [norm_norm, norm_iteratedFDeriv_one])
+  · have hmem := TauCeti.memLp_iteratedFDeriv_le_one (𝕜 := ℝ)
+      ((memLp_two_iff_integrable_sq hf.continuous.aestronglyMeasurable).2 hf2)
+      ((memLp_norm_iff (hf.continuous_fderiv (by simp)).aestronglyMeasurable).1 hdf)
     obtain ⟨g, hg, hgnorm, hgL, hlim, hgpt⟩ :=
       TauCeti.exists_contDiff_hasCompactSupport_approximation_norm_le
         (μ := μ) ENNReal.ofNat_ne_top (m := ⊤) hf 1 le_top hmem

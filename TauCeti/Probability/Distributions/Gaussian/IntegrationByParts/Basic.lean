@@ -166,12 +166,16 @@ theorem integral_mul_deriv_rot_gaussianReal {Φ g : ℝ → ℝ} {A B L : ℝ}
         ∂(Measure.prod (gaussianReal 0 1) (gaussianReal 0 1)) := by
   have hA0 : 0 ≤ A := (abs_nonneg _).trans (hΦb 0)
   have hL0 : 0 ≤ L := (abs_nonneg _).trans (hdg 0)
-  obtain ⟨c, hcdef⟩ : ∃ c, c = cos θ := ⟨_, rfl⟩
-  obtain ⟨s, hsdef⟩ : ∃ s, s = sin θ := ⟨_, rfl⟩
-  rw [← hcdef, ← hsdef]
+  set c := cos θ with hcdef
+  set s := sin θ with hsdef
   have hcs : c ^ 2 + s ^ 2 = 1 := by rw [hcdef, hsdef]; exact cos_sq_add_sin_sq θ
   have hmp := measurePreserving_reflection_gaussianReal θ
   rw [← hcdef, ← hsdef] at hmp
+  have hchange (F : ℝ × ℝ → ℝ) (hF : Continuous F) :
+      (∫ p, F (c * p.1 + s * p.2, s * p.1 - c * p.2)
+        ∂(Measure.prod (gaussianReal 0 1) (gaussianReal 0 1))) =
+        ∫ p, F p ∂(Measure.prod (gaussianReal 0 1) (gaussianReal 0 1)) := by
+    simpa only [Function.comp_def] using hmp.hasLaw.integral_comp hF.aestronglyMeasurable
   let H : ℝ × ℝ → ℝ := fun q =>
     -(deriv g q.1 * (q.2 * Φ (c * q.1 + s * q.2)))
   have hHc : Continuous H := by fun_prop
@@ -186,12 +190,10 @@ theorem integral_mul_deriv_rot_gaussianReal {Φ g : ℝ → ℝ} {A B L : ℝ}
           = |deriv g q.1| * |q.2| * |Φ (c * q.1 + s * q.2)| := by ring
       _ ≤ L * |q.2| * A := by
         gcongr <;> first | exact hdg _ | exact hΦb _
+      _ = A * L * |q.2| := by ring
       _ ≤ A * L * (|q.1| + |q.2|) :=
-        calc
-          L * |q.2| * A = A * L * |q.2| := by ring
-          _ ≤ A * L * (|q.1| + |q.2|) :=
-            mul_le_mul_of_nonneg_left
-              (le_add_of_nonneg_left (abs_nonneg _)) (mul_nonneg hA0 hL0)
+        mul_le_mul_of_nonneg_left
+          (le_add_of_nonneg_left (abs_nonneg _)) (mul_nonneg hA0 hL0)
   -- Reflection preserves the product Gaussian and rotates the first coordinate back.
   have hrot (p : ℝ × ℝ) :
       c * (c * p.1 + s * p.2) + s * (s * p.1 - c * p.2) = p.1 := by
@@ -203,8 +205,6 @@ theorem integral_mul_deriv_rot_gaussianReal {Φ g : ℝ → ℝ} {A B L : ℝ}
     simp only [H]
     rw [hrot p]
     ring
-  have hchange := hmp.hasLaw.integral_comp hHc.aestronglyMeasurable
-  simp only [Function.comp_def] at hchange
   let K : ℝ × ℝ → ℝ := fun q => deriv g q.1 * deriv Φ (c * q.1 + s * q.2)
   have hKc : Continuous K := by fun_prop
   -- The rotated derivative product is bounded, so the second integration by parts is valid.
@@ -218,9 +218,6 @@ theorem integral_mul_deriv_rot_gaussianReal {Φ g : ℝ → ℝ} {A B L : ℝ}
       |deriv g q.1| * |deriv Φ (c * q.1 + s * q.2)| ≤ L * B :=
         mul_le_mul (hdg _) (hΦdb _) (abs_nonneg _) hL0
       _ = B * L := by ring
-  -- Rotate the derivative product in the reverse direction.
-  have hchangeK := hmp.hasLaw.integral_comp hKc.aestronglyMeasurable
-  simp only [Function.comp_def] at hchangeK
   have e2 : (fun p : ℝ × ℝ =>
       deriv Φ p.1 * deriv g (c * p.1 + s * p.2)) =
       fun p => K (c * p.1 + s * p.2, s * p.1 - c * p.2) := by
@@ -242,7 +239,7 @@ theorem integral_mul_deriv_rot_gaussianReal {Φ g : ℝ → ℝ} {A B L : ℝ}
     ring
   calc
     _ = ∫ p, H p ∂(Measure.prod (gaussianReal 0 1) (gaussianReal 0 1)) := by
-      rw [e1, hchange]
+      rw [e1, hchange H hHc]
     _ = -s * ∫ p, K p ∂(Measure.prod (gaussianReal 0 1) (gaussianReal 0 1)) := by
       rw [integral_prod _ hHint]
       simp_rw [hinner]
@@ -250,11 +247,12 @@ theorem integral_mul_deriv_rot_gaussianReal {Φ g : ℝ → ℝ} {A B L : ℝ}
       congr 1
       rw [integral_prod _ hKint]
       simp only [K]
-      apply integral_congr_ae
-      filter_upwards [] with u
-      rw [integral_const_mul]
+      exact integral_congr_ae (ae_of_all _ fun u ↦ by
+        change deriv g u * (∫ v, deriv Φ (c * u + s * v) ∂(gaussianReal 0 1)) =
+          ∫ v, deriv g u * deriv Φ (c * u + s * v) ∂(gaussianReal 0 1)
+        rw [integral_const_mul])
     _ = -s * ∫ p, deriv Φ p.1 * deriv g (c * p.1 + s * p.2)
           ∂(Measure.prod (gaussianReal 0 1) (gaussianReal 0 1)) := by
-      rw [e2, hchangeK]
+      rw [e2, hchange K hKc]
 
 end TauCeti.Probability

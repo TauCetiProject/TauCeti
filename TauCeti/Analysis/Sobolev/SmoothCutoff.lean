@@ -279,11 +279,7 @@ theorem exists_contDiff_hasCompactSupport_tendsto_eLpNorm_sub_fderiv_sub
       Tendsto (fun n ↦ eLpNorm (g n - f) p μ) atTop (𝓝 0) ∧
       Tendsto (fun n ↦ eLpNorm (fderiv ℝ (g n) - fderiv ℝ f) p μ) atTop (𝓝 0) := by
   have hf1 : ContDiff ℝ 1 f := hf.of_le (by exact_mod_cast hm)
-  have hmem : ∀ i ≤ 1, MemLp (iteratedFDeriv ℝ i f) p μ := fun i hi ↦ by
-    interval_cases i
-    · exact memLp_iteratedFDeriv_zero_iff.2 hfp
-    · exact hdf.congr_norm (hf1.continuous_iteratedFDeriv le_rfl).aestronglyMeasurable
-        (.of_forall fun x ↦ (norm_iteratedFDeriv_one f).symm)
+  have hmem := memLp_iteratedFDeriv_le_one (𝕜 := ℝ) hfp hdf
   obtain ⟨g, hg, -, -, hlim, -⟩ := exists_contDiff_hasCompactSupport_approximation_norm_le hp hf 1
     (by exact_mod_cast hm) hmem
   have hg1 (n : ℕ) : ContDiff ℝ 1 (g n) := (hg n).1.of_le (by exact_mod_cast hm)

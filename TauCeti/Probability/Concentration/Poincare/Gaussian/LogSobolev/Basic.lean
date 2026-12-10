@@ -255,9 +255,9 @@ private theorem integral_sq_deriv_div_gaussianInterp_pointwise_le
     (∫ y, 2 * f (cos θ * x + sin θ * y) * deriv f (cos θ * x + sin θ * y) ∂γ) ^ 2 /
         gaussianInterp (fun z ↦ f z ^ 2 + ε) θ x ≤
       4 * ∫ y, deriv f (cos θ * x + sin θ * y) ^ 2 ∂γ := by
-  have hg := contDiff_sq_add_and_bounds hf hA hB ε
+  obtain ⟨hg, hg_lo, hg_hi, _, _⟩ := contDiff_sq_add_and_bounds hf hA hB ε
   have hP_pos : 0 < gaussianInterp (fun z ↦ f z ^ 2 + ε) θ x :=
-    gaussianInterp_pos hg.1 hε hg.2.1 hg.2.2.1 θ x
+    gaussianInterp_pos hg hε hg_lo hg_hi θ x
   have hu : MemLp (fun y ↦ f (cos θ * x + sin θ * y)) 2 γ :=
     MemLp.of_bound (by fun_prop : Continuous _).aestronglyMeasurable A <|
       ae_of_all _ fun _ ↦ (Real.norm_eq_abs _).trans_le (hA _)
@@ -269,7 +269,7 @@ private theorem integral_sq_deriv_div_gaussianInterp_pointwise_le
       (∫ y, f (cos θ * x + sin θ * y) ^ 2 ∂γ) ≤
         gaussianInterp (fun z ↦ f z ^ 2 + ε) θ x :=
     integral_mono hu.integrable_sq
-      (integrable_comp_gaussianInterp hg.1 hε hg.2.1 hg.2.2.1 θ x)
+      (integrable_comp_gaussianInterp hg hε hg_lo hg_hi θ x)
       fun _ ↦ le_add_of_nonneg_right hε.le
   have hv_nn : 0 ≤ ∫ y, deriv f (cos θ * x + sin θ * y) ^ 2 ∂γ :=
     integral_nonneg fun _ ↦ sq_nonneg _

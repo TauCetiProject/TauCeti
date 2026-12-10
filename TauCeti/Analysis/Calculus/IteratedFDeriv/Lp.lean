@@ -69,7 +69,9 @@ derivatives of a directional derivative `y ↦ Df(y) v` are in `Lᵖ` with those
 (`MeasureTheory.MemLp.iteratedFDeriv_fderiv_apply`), and the zeroth
 derivative has the `Lᵖ` norm of the function and lies in `Lᵖ`, or is integrable, exactly when
 the function does (`TauCeti.eLpNorm_iteratedFDeriv_zero`, `TauCeti.lpNorm_iteratedFDeriv_zero`,
-`TauCeti.memLp_iteratedFDeriv_zero_iff`, `TauCeti.integrable_iteratedFDeriv_zero_iff`).
+`TauCeti.memLp_iteratedFDeriv_zero_iff`, `TauCeti.integrable_iteratedFDeriv_zero_iff`). If a
+function and its derivative are in `Lᵖ`, so are its iterated derivatives through order one
+(`TauCeti.memLp_iteratedFDeriv_le_one`).
 -/
 
 public section
@@ -412,6 +414,16 @@ theorem memLp_iteratedFDeriv_fderiv_iff {f : E → F} {n : ℕ} {p : ENNReal} {�
   rw [h]
   exact (L.lipschitzWith.memLp_comp_iff_of_antilipschitz L.antilipschitzWith
     L.toLinearEquiv.map_zero).symm
+
+/-- If a function and its derivative belong to `Lᵖ`, so do its iterated derivatives of order at
+most one. -/
+theorem memLp_iteratedFDeriv_le_one {f : E → F} {p : ENNReal} {μ : Measure E}
+    (hf : MemLp f p μ) (hdf : MemLp (fderiv 𝕜 f) p μ) :
+    ∀ i ≤ 1, MemLp (iteratedFDeriv 𝕜 i f) p μ := by
+  intro i hi
+  interval_cases i
+  · exact memLp_iteratedFDeriv_zero_iff.2 hf
+  · exact memLp_iteratedFDeriv_fderiv_iff.1 (memLp_iteratedFDeriv_zero_iff.2 hdf)
 
 /-- The `n`-th derivative of a directional derivative `y ↦ Df(y) v` is in `Lᵖ` when the
 `(n + 1)`-th derivative of a `Cⁿ⁺¹` function `f` is. -/
