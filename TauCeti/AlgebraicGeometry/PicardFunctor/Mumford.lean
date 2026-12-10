@@ -23,6 +23,9 @@ The family is natural in homomorphisms: for `f : G ⟶ H` and a line bundle `L` 
 family of `f^*L` is that of `L` precomposed with `f` on points and followed by pullback of
 rigidified classes along `f` (`mumfordPicardMap_pullback`), that is, `φ_{f^*L} = f^∨ ∘ φ_L ∘ f`.
 
+Its kernel at `T` is the subgroup `K(L)(T)` of `T`-points in the kernel of the pairing of `L`
+(`mumfordPicardMap_app_eq_one_iff`).
+
 For an abelian variety this is the family underlying the map to the dual abelian variety.
 
 When the class of `L` has trivial cube class
@@ -272,6 +275,24 @@ theorem mumfordPicardMap_pullback_leftTranslation {G : Over S} [GrpObj G]
       mumfordPicardMap L := by
   rw [mumfordPicardMap_eq_iff, ← LineBundleClass.pullback_mk,
     mumfordClass_pullback_leftTranslation G hL]
+
+section Group
+
+variable {G : Over S} [GrpObj G]
+
+/-- **The kernel of the Mumford family.** The Mumford family of `L` sends a `T`-point `a` to the
+trivial rigidified class exactly when `a` is in the kernel of the pairing of the class of `L`:
+the kernel of `φ_L` is `K(L)`. -/
+theorem mumfordPicardMap_app_eq_one_iff (L : InvertibleSheaf G.left) {T : Over S} (a : T ⟶ G) :
+    ((mumfordPicardMap L).app (op T) ⟨a⟩ : RigidifiedLineBundleClass
+        (baseChangeSection G.hom η[G].left (η[G].w.trans Over.tensorUnit_hom) T)) = 1 ↔
+      a ∈ LineBundleClass.pairingKernel (LineBundleClass.mk L) T := by
+  rw [mem_pairingKernel_iff_pullback_mumfordClass,
+    ← toLineBundleClass_mumfordPicardMap_app_eq_pullback,
+    ← RigidifiedLineBundleClass.toLineBundleClass_one]
+  exact (toLineBundleClass_injective_baseChangeUnit (G := G) T).eq_iff.symm
+
+end Group
 
 section BaseChange
 

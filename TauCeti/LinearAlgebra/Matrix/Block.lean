@@ -71,6 +71,8 @@ identity matrices.
   as submatrix restriction.
 * `Matrix.toSquareBlockProp_eq_submatrix`: a square block is the submatrix along the subtype
   inclusion.
+* `Matrix.det_toSquareBlock_isLeft_true`: for the two blocks ranked by `Sum.isLeft`, the square
+  block at `true` has the determinant of the upper-left block.
 * `Matrix.eq_fromBlocks_of_toBlocks₁₂_eq_zero_of_toBlocks₂₁_eq_zero`: a matrix with vanishing
   off-diagonal blocks is block diagonal.
 * `Matrix.IsHermitian.toBlocks₂₁_eq` and `Matrix.IsHermitian.fromBlocks_toBlocks`: a Hermitian
@@ -188,6 +190,15 @@ public theorem toBlocks₂₂_eq_submatrix {m n p q α : Type*} (M : Matrix (m �
 public theorem toSquareBlockProp_eq_submatrix {m α : Type*} (M : Matrix m m α) (p : m → Prop) :
     M.toBlock p p = M.submatrix (Subtype.val : {a // p a} → m) Subtype.val :=
   (rfl)
+
+/-- For the two blocks of `m ⊕ n` ranked by `Sum.isLeft`, the square block at `true` has the
+determinant of the upper-left block. -/
+public theorem det_toSquareBlock_isLeft_true {m n R : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n] [CommRing R] (M : Matrix (m ⊕ n) (m ⊕ n) R) :
+    (M.toSquareBlock Sum.isLeft true).det = M.toBlocks₁₁.det := by
+  rw [← det_submatrix_equiv_self Equiv.sumIsLeft.symm]
+  refine congrArg det (ext fun i j ↦ ?_)
+  simp [toSquareBlock_def, toBlocks₁₁, Equiv.sumIsLeft]
 
 /-- A matrix with vanishing off-diagonal blocks is the block-diagonal matrix of its diagonal
 blocks. -/
