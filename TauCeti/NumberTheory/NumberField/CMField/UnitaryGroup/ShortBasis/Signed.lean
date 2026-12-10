@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.DedekindDomain.Different
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis
 import TauCeti.Algebra.Module.Lattice
+import TauCeti.NumberTheory.GeometryOfNumbers.Gaussian.LastMinimum
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SuccessiveMinima
 
 /-!
@@ -88,8 +89,8 @@ theorem exists_mem_lattice_norm_sub_archCoords_inv_smul_le {d : E} (hd₀ : d �
       hm ((√2 : ℝ) • u)
   obtain ⟨a, ha, rfl⟩ := Submodule.mem_smul_pointwise_iff_exists _ _ _ |>.mp hy
   refine ⟨a, ha, ?_⟩
-  have hlast := V.successiveMin_map_traceCoords_le_of_le_norm_dual L
-    (by positivity : 0 < √2 * V.firstMinimum)
+  have hlast := ZLattice.successiveMin_le_finrank_div_of_le_norm_dual _
+    (V.two_le_finrank_euclideanSpace hm) (by positivity : 0 < √2 * V.firstMinimum)
     (fun _ hv hv₀ ↦ V.le_norm_of_mem_dual_map_traceCoords_inv_smul_lattice (d := D) hd hv hv₀)
     ⟨_, Nat.sub_one_lt hm.ne'⟩
   -- `D⁻¹ • a` is the scalar multiple `d⁻¹ • a` in `E^n`.

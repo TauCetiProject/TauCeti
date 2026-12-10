@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis.Signed
-import Mathlib.NumberTheory.NumberField.House
-import TauCeti.NumberTheory.NumberField.Global.Adeles.InfinitePlace
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum.Definite
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 
 /-!
@@ -16,8 +15,6 @@ import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 Let `E` be a CM field with `f` infinite places, so `[E : ℚ] = 2f`, and let `G_f` be the finite
 adelic unitary group of the standard form `⟨1, …, 1⟩` on `E^n`.
 
-* A space of signs `(1, …, 1)` has truncated first minimum one
-  (`TauCeti.FramedHermitianSpace.firstMinimum_eq_one_of_definite`).
 * If a positive integer `N` lies in the different of `E`, then for every `g ∈ G_f` there is
   `Y ∈ GL_n(E)` with `g⁻¹ Y` integral and `|φ(Y_ij)| ≤ f n N` for every complex embedding `φ`
   (`TauCeti.FramedHermitianSpace.exists_inv_mul_mem_integralAdeles_norm_le`).
@@ -25,12 +22,13 @@ adelic unitary group of the standard form `⟨1, …, 1⟩` on `E^n`.
   with `y - a` integral and `|z_w - a| ≤ 2 f² |d|_w` at every infinite place `w`
   (`TauCeti.FramedHermitianSpace.exists_sub_mem_integralAdeles_norm_sub_embedding_le`).
 
-The second is the short basis of the lattice `E^n ∩ g Ô^n` of the standard space moved by `g`,
-which has first minimum one. The third is the covering of
+The first is the short basis of the lattice `E^n ∩ g Ô^n` of the standard space moved by `g`,
+which is definite and so has first minimum one
+(`TauCeti.FramedHermitianSpace.firstMinimum_eq_one_of_definite`). The second is the covering of
 `TauCeti.FramedHermitianSpace.exists_mem_lattice_norm_sub_archCoords_inv_smul_le` for the
 lattice `𝓞_E` of the standard space of rank one.
 
-These are `New.Space.exists_short_basis_stdSpace` and `New.Space.one_le_firstMinimum` in
+These are `New.Space.exists_short_basis_stdSpace` in
 `src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean` and
 `New.exists_principal_near_of_mem_differentIdeal` in `src/Lib/Adelic/Adeles/SemilocalProducts.lean`
 of [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis/tree/bc0e48a9c6)
@@ -46,38 +44,6 @@ open scoped NumberField.AdeleRing nonZeroDivisors
 namespace TauCeti.FramedHermitianSpace
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
-
-/-- **The first minimum of a definite space.** A space of signs `(1, …, 1)` has truncated first
-minimum one: the Hermitian norm of a nonzero lattice vector is a nonzero algebraic integer, so
-it has a conjugate of absolute value at least one. -/
-theorem firstMinimum_eq_one_of_definite (V : FramedHermitianSpace E (1 : ι → ℤˣ)) :
-    V.firstMinimum = 1 := by
-  refine (firstMinimum_eq_one_iff _).2 fun y hy hy₀ ↦ ?_
-  have hlen := V.vectorLength_pos hy₀
-  have ha₀ : star y ⬝ᵥ V.gram *ᵥ y ≠ 0 := by
-    intro ha
-    have h := V.trace_gram_self_eq_two_mul_vectorLength_sq y
-    rw [ha, map_zero, Rat.cast_zero] at h
-    nlinarith
-  obtain ⟨σ, hσ⟩ := NumberField.exists_conjugate_one_le_norm
-    (α := ⟨_, V.isIntegral_star_dotProduct_gram_mulVec hy hy⟩)
-    (fun h ↦ ha₀ (congrArg Subtype.val h))
-  -- The coercion of `⟨a, _⟩ : 𝓞 E` to `E` is `a` by definition.
-  replace hσ : 1 ≤ ‖σ (star y ⬝ᵥ V.gram *ᵥ y)‖ := hσ
-  have hw := V.infinitePlace_gram_le (InfinitePlace.mk σ) y y
-  rw [InfinitePlace.apply] at hw
-  have hloc := V.norm_archCoordsAt_le_vectorLength (InfinitePlace.mk σ) y
-  have hloc₀ := norm_nonneg (V.archCoordsAt (InfinitePlace.mk σ) y)
-  by_contra! h
-  nlinarith [mul_le_mul hloc hloc hloc₀ hlen.le]
-
-/-- If the archimedean component of the frame is the identity, the archimedean coordinates of a
-rational vector are its images under the embeddings `w.embedding`. -/
-theorem archCoords_apply_eq_embedding {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
-    (hV : V.frame.1 = 1) (y : ι → E) (i : ι) (w : InfinitePlace E) :
-    V.archCoords y (i, w) = w.embedding (y i) := by
-  rw [archCoords_apply, hV, inv_one, Units.val_one, one_mulVec, Function.comp_apply,
-    InfiniteAdeleRing.extensionEmbedding_algebraMap_apply]
 
 variable {N : ℕ}
 
