@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+public import TauCeti.Topology.Instances.Matrix
 
 /-!
 # Realizing cross Gram matrices of Bessel frames
@@ -75,8 +76,16 @@ private theorem normalizedFrame_gram [Fintype κ] (k : κ) (a : Fin (r + 1) → 
   induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
     simp only [Matrix.mul_apply, Fintype.sum_sum_type, conjTranspose_apply, normalizedFrame,
       of_apply, Pi.single_apply, lastCases_last, lastCases_castSucc] <;>
-    simp [Matrix.one_apply, vecMulVec_apply, Fin.castSucc_ne_last, Fin.castSucc_inj,
-      apply_ite, ite_mul, eq_comm, ht'] <;> ring
+    simp only [RCLike.star_def, neg_mul, star_neg, star_mul', RingHomCompTriple.comp_apply,
+      RingHom.id_apply, splitGram_inl_inl, mul_neg, zero_mul, neg_zero, Finset.sum_const_zero,
+      splitGram_inl_middle, ↓reduceIte, eq_comm, apply_ite, mul_zero, ite_self, Finset.univ_unique,
+      PUnit.default_eq_unit, mul_one, add_zero, splitGram_inl_eStar, Matrix.one_apply,
+      castSucc_ne_last, star_zero, splitGram_middle_inl, splitGram_middle_middle,
+      middleGram_inl_inl, ite_mul, one_mul, Finset.sum_ite_eq, Finset.mem_univ, middleGram_inl_inr,
+      splitGram_middle_eStar, zero_add, ht', star_one, middleGram_inr_inl, middleGram_inr_inr,
+      neg_neg, Finset.sum_const, Finset.card_singleton, one_smul, splitGram_eStar_inl,
+      splitGram_eStar_middle, splitGram_eStar_eStar, Matrix.neg_apply, vecMulVec_apply,
+      Pi.star_apply, castSucc_inj, neg_inj, star_div₀, star_ofNat] <;> ring
 
 private theorem continuous_normalizedFrame (k : κ) :
     Continuous (fun p : (Fin (r + 1) → ℂ) × ℂ ↦ normalizedFrame k p.1 p.2) := by
@@ -178,10 +187,8 @@ theorem continuousOn_besselGramFrame (k : κ) :
     ContinuousOn (besselGramFrame (r := r) k) {Z | IsUnit Z} := by
   unfold besselGramFrame
   intro Z hZ
-  have hinv : ContinuousAt Inv.inv Z := by
-    refine continuousAt_matrix_inv Z ?_
-    rw [Ring.inverse_eq_inv']
-    exact continuousAt_inv₀ ((Matrix.isUnit_iff_isUnit_det Z).mp hZ).ne_zero
+  have hinv :=
+    continuous_id.continuousAt.matrix_inv ((Matrix.isUnit_iff_isUnit_det Z).mp hZ).ne_zero
   have hrow : ContinuousAt (fun M : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ ↦
       M⁻¹ (last r)) Z := (continuous_apply _).continuousAt.comp hinv
   have ha := (continuous_apply (last r)).continuousAt.comp hrow
