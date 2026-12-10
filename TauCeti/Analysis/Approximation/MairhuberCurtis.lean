@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import TauCeti.Analysis.Approximation.HaarSpace
+public import TauCeti.Analysis.Approximation.HaarSpace.Basic
 
 import Mathlib.Analysis.Normed.Module.Ball.Homeomorph
 import Mathlib.LinearAlgebra.Dimension.RankNullity
@@ -118,13 +118,9 @@ private theorem continuous_exchangeConfig (n : ℕ) (k : Fin (n + 2)) :
 /-- From `t = 0` to `t = 1` the first two points of `exchangeConfig n t` are exchanged. -/
 private theorem exchangeConfig_one (n : ℕ) :
     exchangeConfig n 1 = exchangeConfig n 0 ∘ Equiv.swap 0 1 := by
-  funext k
-  refine Fin.cases ?_ (fun k ↦ Fin.cases ?_ (fun k ↦ ?_) k) k
-  · norm_num [exchangeConfig]
-  · norm_num [exchangeConfig]
-  · rw [Function.comp_apply, Equiv.swap_apply_of_ne_of_ne (Fin.succ_ne_zero _)
-      (by simp [Fin.ext_iff])]
-    simp only [exchangeConfig, Fin.cons_succ]
+  convert (Matrix.cons_cons_comp_swap_zero_one ((1, 0) : ℝ × ℝ) (-1, 0)
+    (fun k : Fin n ↦ (0, (k : ℝ) + 1))).symm using 1 <;>
+    norm_num [exchangeConfig, Matrix.vecCons]
 
 /-- A space into which the plane `ℝ × ℝ` injects continuously carries no Haar space of dimension
 `N ≥ 2`: two points of the plane can be exchanged along disjoint paths that avoid `N - 2` further
@@ -159,10 +155,9 @@ theorem not_isHaarSpace_of_one_lt_rank (hE : 1 < Module.rank ℝ E) {S : Set E}
   let f : ℝ × ℝ → E := fun p ↦ c + p.1 • u + p.2 • v
   have hf : Continuous f := by fun_prop
   have hfinj : Function.Injective f := fun p q hpq ↦ by
-    have h0 : (p.1 - q.1) • u + (p.2 - q.2) • v = 0 := by
-      linear_combination (norm := module) hpq
-    obtain ⟨h1, h2⟩ := LinearIndependent.pair_iff.1 huv _ _ h0
-    exact Prod.ext (sub_eq_zero.1 h1) (sub_eq_zero.1 h2)
+    simp only [f, add_assoc, add_right_inj] at hpq
+    obtain ⟨h1, h2⟩ := huv.eq_of_pair hpq
+    exact Prod.ext h1 h2
   -- a ball of the parameter plane about the origin is mapped into the interior of `S`
   obtain ⟨δ, hδ, hball⟩ := Metric.isOpen_iff.1 (isOpen_interior.preimage hf) 0
     (by simpa [f] using hc)
