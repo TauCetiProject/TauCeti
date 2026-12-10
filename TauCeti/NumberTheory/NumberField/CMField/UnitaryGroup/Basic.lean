@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Map
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Basic
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Place
@@ -65,6 +66,10 @@ operators; `G(s)` acts on the hermitian spaces with an adelic frame
   `TauCeti.integralAdelicUnitaryGroupEquiv E ι`: the isomorphism from the unitary subgroup of
   `GL_n(Ô)` onto `K₀` induced by `integralGL`.
 * `TauCeti.IsUnitaryLevel K`: `K` is a level, an open subgroup of `G_f` contained in `K₀`.
+* `TauCeti.finiteAdelicUnitaryGroup.map ι f hf`: the entrywise map `G_f(K) → G_f(L)` of a ring
+  homomorphism `f` of finite adeles commuting with conjugation, and
+  `TauCeti.finiteAdelicUnitaryGroup.mapEquiv ι e`: the transport `G_f(K) ≃ G_f(L)` along a field
+  isomorphism `e : K ≃+* L`.
 * `TauCeti.infiniteAdelicUnitaryGroup E s`, `TauCeti.adelicUnitaryGroup E s`: `G_∞(s)` and
   `G(s)`, with the finite component `TauCeti.adelicUnitaryGroup.finitePart : G(s) → G_f`, the
   embedding `TauCeti.adelicUnitaryGroup.ofFinite : G_f → G(s)`, `g ↦ (1, g)`, their archimedean
@@ -99,6 +104,15 @@ operators; `G(s)` acts on the hermitian spaces with an adelic frame
   `TauCeti.adelicUnitaryGroup.continuous_ofFinite`,
   `TauCeti.adelicUnitaryGroup.continuous_infinitePart`,
   `TauCeti.adelicUnitaryGroup.continuous_ofInfinite`: the component maps are continuous.
+
+* `TauCeti.finiteAdelicUnitaryGroup.map_id`, `TauCeti.finiteAdelicUnitaryGroup.map_comp_map`,
+  `TauCeti.finiteAdelicUnitaryGroup.mapEquiv_symm`,
+  `TauCeti.finiteAdelicUnitaryGroup.mapEquiv_refl`,
+  `TauCeti.finiteAdelicUnitaryGroup.mapEquiv_trans`: identity, composition and inverse;
+  `TauCeti.finiteAdelicUnitaryGroup.unitarySubgroupUnitsEquiv_map`: `map` is `Matrix.unitaryMap`
+  on unitary matrices; `TauCeti.finiteAdelicUnitaryGroup.proj_mapEquiv`: transport at a place;
+  `TauCeti.finiteAdelicUnitaryGroup.continuous_map`,
+  `TauCeti.finiteAdelicUnitaryGroup.continuous_mapEquiv`: continuity.
 
 ## References
 
@@ -550,6 +564,127 @@ theorem mono (hK : IsUnitaryLevel K) (hKK' : K ≤ K') (hK' : K' ≤ integralAde
 end IsUnitaryLevel
 
 end FiniteAdelicUnitaryGroup
+
+/-! ### Entrywise maps and transport -/
+
+section Transport
+
+variable {K L : Type*} [Field K] [NumberField K] [IsCMField K] [Field L] [NumberField L]
+  [IsCMField L] {ι : Type*} [Fintype ι] [DecidableEq ι]
+
+open GlobalNumberFields
+
+namespace finiteAdelicUnitaryGroup
+
+section Map
+
+variable (f : 𝔸ᶠ[K] →+* 𝔸ᶠ[L]) (hf : ∀ x, f (star x) = star (f x))
+
+variable (ι) in
+/-- The entrywise map `G_f(K) → G_f(L)` of a ring homomorphism `f : 𝔸_f(K) → 𝔸_f(L)` commuting
+with complex conjugation. -/
+def map : finiteAdelicUnitaryGroup K ι →* finiteAdelicUnitaryGroup L ι :=
+  -- The identity-form case of `Matrix.unitaryGroupOf.map`, as `G_f = unitaryGroupOf 1`.
+  ((MulEquiv.subgroupCongr (by rw [Matrix.map_one _ (map_zero f) (map_one f),
+      Matrix.unitaryGroupOf_one])).toMonoidHom.comp (Matrix.unitaryGroupOf.map (A := 1) hf)).comp
+    (MulEquiv.subgroupCongr Matrix.unitaryGroupOf_one.symm).toMonoidHom
+
+/-- As an invertible matrix, `map ι f hf g` is `g` with `f` applied to its entries. -/
+@[simp]
+theorem coe_map (g : finiteAdelicUnitaryGroup K ι) :
+    (map ι f hf g : GL ι 𝔸ᶠ[L]) = GeneralLinearGroup.map f (g : GL ι 𝔸ᶠ[K]) :=
+  Matrix.unitaryGroupOf.coe_map hf _
+
+variable {f hf} in
+/-- The entrywise map of a continuous ring homomorphism is continuous. -/
+theorem continuous_map (hc : Continuous f) : Continuous (map ι f hf) :=
+  continuous_induced_rng.2 <| by simpa only [Function.comp_def, coe_map] using
+    (Continuous.generalLinearGroup_map hc).comp continuous_subtypeVal
+
+/-- The entrywise map of the identity is the identity. -/
+@[simp]
+theorem map_id : map ι (RingHom.id 𝔸ᶠ[K]) (fun _ ↦ rfl) = MonoidHom.id _ :=
+  MonoidHom.ext fun g ↦ Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ by simp
+
+/-- The entrywise maps of `f` and then `f'` compose to the entrywise map of `f' ∘ f`. -/
+@[simp]
+theorem map_comp_map {M : Type*} [Field M] [NumberField M] [IsCMField M]
+    (f' : 𝔸ᶠ[L] →+* 𝔸ᶠ[M]) (hf' : ∀ x, f' (star x) = star (f' x)) :
+    (map ι f' hf').comp (map ι f hf) = map ι (f'.comp f) (fun x ↦ by simp [hf, hf']) :=
+  MonoidHom.ext fun g ↦ Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ by simp
+
+/-- Under `unitarySubgroupUnitsEquiv`, the entrywise map is `Matrix.unitaryMap`. -/
+theorem unitarySubgroupUnitsEquiv_map (g : finiteAdelicUnitaryGroup K ι) :
+    unitarySubgroupUnitsEquiv (map ι f hf g) =
+      Matrix.unitaryMap f hf (unitarySubgroupUnitsEquiv g) :=
+  Subtype.ext <| Matrix.ext fun i j ↦ by simp
+
+end Map
+
+variable (ι) in
+/-- Transport `G_f(K) ≃ G_f(L)` of the finite adelic unitary group along an isomorphism
+`e : K ≃+* L` of CM fields, entry by entry through `finiteAdeleEquiv K L e`. -/
+def mapEquiv (e : K ≃+* L) : finiteAdelicUnitaryGroup K ι ≃* finiteAdelicUnitaryGroup L ι :=
+  MonoidHom.toMulEquiv
+    (map ι (finiteAdeleEquiv K L e).toRingHom (RingEquiv.finiteAdeleEquiv_star e))
+    (map ι (finiteAdeleEquiv L K e.symm).toRingHom (RingEquiv.finiteAdeleEquiv_star e.symm))
+    (MonoidHom.ext fun g ↦ Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ by
+      simp [← finiteAdeleEquiv_symm])
+    (MonoidHom.ext fun g ↦ Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ by
+      simp [← finiteAdeleEquiv_symm])
+
+/-- As an invertible matrix, the transport of `g` along `e` is `g` with `finiteAdeleEquiv K L e`
+applied to its entries. -/
+@[simp]
+theorem coe_mapEquiv (e : K ≃+* L) (g : finiteAdelicUnitaryGroup K ι) :
+    (mapEquiv ι e g : GL ι 𝔸ᶠ[L]) =
+      GeneralLinearGroup.map (finiteAdeleEquiv K L e : 𝔸ᶠ[K] →+* 𝔸ᶠ[L]) (g : GL ι 𝔸ᶠ[K]) :=
+  coe_map _ _ _
+
+/-- Transport along a field isomorphism is continuous. -/
+theorem continuous_mapEquiv (e : K ≃+* L) : Continuous (mapEquiv ι e) :=
+  continuous_map (continuous_finiteAdeleEquiv K L e)
+
+/-- The inverse of transport along `e` is transport along `e.symm`. -/
+@[simp]
+theorem mapEquiv_symm (e : K ≃+* L) : (mapEquiv ι e).symm = mapEquiv ι e.symm :=
+  (rfl)
+
+variable (K ι) in
+/-- Transport along the identity of `K` is the identity. -/
+@[simp]
+theorem mapEquiv_refl : mapEquiv ι (RingEquiv.refl K) = MulEquiv.refl _ :=
+  MulEquiv.ext fun g ↦ Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ by simp
+
+/-- Transport along a composite is the composite of the transports. -/
+@[simp]
+theorem mapEquiv_trans {M : Type*} [Field M] [NumberField M] [IsCMField M] (e : K ≃+* L)
+    (f : L ≃+* M) : (mapEquiv ι e).trans (mapEquiv ι f) = mapEquiv ι (e.trans f) :=
+  MulEquiv.ext fun g ↦ Subtype.ext <| GeneralLinearGroup.ext fun i j ↦ by
+    simp [← RingEquiv.trans_apply]
+
+/-- **Transport at a place.** If `e : K ≃+* L` carries the place `w` to `w'`, the component at
+`w'` of the transport of `g` is the image of `g_w` under the isomorphism `K_w ≃ L_{w'}`
+extending `e`. -/
+theorem proj_mapEquiv (e : K ≃+* L) {w : HeightOneSpectrum (𝓞 K)} {w' : HeightOneSpectrum (𝓞 L)}
+    (hw : ∀ x, w'.valuation L (e x) = w.valuation K x) (g : finiteAdelicUnitaryGroup K ι) :
+    proj L ι w' (mapEquiv ι e g) =
+      GeneralLinearGroup.map (adicCompletionCongr w w' e hw : _ →+* w'.adicCompletion L)
+        (proj K ι w g) :=
+  GeneralLinearGroup.ext fun i j ↦ by
+    simp only [proj_apply, coe_mapEquiv, GeneralLinearGroup.map_apply, RingHom.coe_coe]
+    exact finiteAdeleEquiv_apply_eq_adicCompletionCongr e hw _
+
+/-- Transport along a field isomorphism preserves the integral subgroup `K₀`. -/
+@[simp]
+theorem mapEquiv_mem_integralAdelicUnitaryGroup_iff (e : K ≃+* L)
+    {g : finiteAdelicUnitaryGroup K ι} :
+    mapEquiv ι e g ∈ integralAdelicUnitaryGroup L ι ↔ g ∈ integralAdelicUnitaryGroup K ι := by
+  simp [mem_integralAdelicUnitaryGroup_iff]
+
+end finiteAdelicUnitaryGroup
+
+end Transport
 
 /-! ### The adelic unitary group of a sign vector -/
 
