@@ -37,12 +37,13 @@ theorem memLp_exp_neg_mul_abs_fst {a : ℝ} (ha : 0 < a) (p : ℝ≥0∞) :
   exact (memLp_exp_neg_mul_abs ha p).comp_fst _
 
 /-- **`Lᵖ` bounds by two exponential bumps.** Let `F_k` be functions on the strip such that for
-every `δ > 0`, eventually `‖F_k‖ ≤ δ (e^{-a |s + R_k|} + e^{-a |s - R_k|})` on the strip. Then
-`F_k` eventually lies in `Lᵖ`, and its `Lᵖ` norm tends to zero: by translation invariance of the
+every `δ > 0`, eventually `‖F_k‖ ≤ δ (e^{-a |s + R_k|} + e^{-a |s - R_k|})` on the strip, and
+that `F_k` is eventually almost everywhere strongly measurable. Then `F_k` eventually lies in
+`Lᵖ`, and its `Lᵖ` norm tends to zero: by translation invariance of the
 strip measure, the two bumps have an `Lᵖ` norm independent of `R_k`. -/
 theorem eventually_memLp_and_tendsto_eLpNorm_of_le {E ι : Type*} [NormedAddCommGroup E]
     {l : Filter ι} {F : ι → ℝ × ℝ → E} {R : ι → ℝ} {a : ℝ} (ha : 0 < a) (p : ℝ≥0∞)
-    (hF : ∀ k, AEStronglyMeasurable (F k) stripMeasure)
+    (hF : ∀ᶠ k in l, AEStronglyMeasurable (F k) stripMeasure)
     (h : ∀ δ > 0, ∀ᶠ k in l, ∀ z ∈ (univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1,
       ‖F k z‖ ≤ δ * (exp (-(a * |z.1 + R k|)) + exp (-(a * |z.1 - R k|)))) :
     (∀ᶠ k in l, MemLp (F k) p stripMeasure) ∧
@@ -70,8 +71,8 @@ theorem eventually_memLp_and_tendsto_eLpNorm_of_le {E ι : Type*} [NormedAddComm
   have hstrip : ∀ᵐ z ∂stripMeasure, z ∈ (univ : Set ℝ) ×ˢ Icc (0 : ℝ) 1 :=
     ae_restrict_mem (MeasurableSet.univ.prod measurableSet_Icc)
   have hGpos (c : ℝ) (z : ℝ × ℝ) : 0 ≤ G c z := by positivity
-  refine ⟨(h 1 one_pos).mono fun k hk ↦ (hGm (R k)).of_le (hF k) (hstrip.mono fun z hz ↦ ?_),
-    ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_⟩
+  refine ⟨((h 1 one_pos).and hF).mono fun k ⟨hk, hFk⟩ ↦
+      (hGm (R k)).of_le hFk (hstrip.mono fun z hz ↦ ?_), ENNReal.tendsto_nhds_zero.2 fun ε hε ↦ ?_⟩
   · rw [Real.norm_of_nonneg (hGpos _ _)]
     simpa using hk z hz
   have hA : ENNReal.LpAddConst p * (N + N) ≠ ∞ :=
@@ -80,9 +81,9 @@ theorem eventually_memLp_and_tendsto_eLpNorm_of_le {E ι : Type*} [NormedAddComm
   obtain ⟨c, hc, hcε⟩ := ENNReal.exists_pos_mul_lt hA hε.ne'
   have hc1 : min c 1 ≠ ∞ := (min_le_right _ _).trans_lt ENNReal.one_lt_top |>.ne
   have hδ : 0 < (min c 1).toReal := ENNReal.toReal_pos (lt_min hc one_pos).ne' hc1
-  filter_upwards [h _ hδ] with k hk
+  filter_upwards [h _ hδ, hF] with k hk hFk
   calc eLpNorm (F k) p stripMeasure ≤ eLpNorm ((min c 1).toReal • G (R k)) p stripMeasure :=
-        eLpNorm_mono_ae_real (hF k) (hstrip.mono fun z hz ↦ hk z hz)
+        eLpNorm_mono_ae_real hFk (hstrip.mono fun z hz ↦ hk z hz)
     _ = ENNReal.ofReal (min c 1).toReal * eLpNorm (G (R k)) p stripMeasure := by
         rw [eLpNorm_const_smul, Real.eNorm_of_nonneg hδ.le]
     _ ≤ c * (ENNReal.LpAddConst p * (N + N)) := by

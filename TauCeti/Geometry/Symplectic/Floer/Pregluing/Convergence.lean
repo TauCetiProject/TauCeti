@@ -92,7 +92,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- For `s < -1` the pre-glued map is the translate of `u`, so the jet of `w - w_R` is bounded by
 the `C¹` distances of `w` and of that translate from a value `y` and a derivative `L`. -/
-private theorem norm_jet_sub_preglue_le_of_lt_neg_one {x : ℝ → V} {u v w : ℝ × ℝ → V} {R : ℝ}
+theorem norm_jet_sub_preglue_le_of_lt_neg_one {x : ℝ → V} {u v w : ℝ × ℝ → V} {R : ℝ}
     {z : ℝ × ℝ} (hu : DifferentiableAt ℝ u (z + (R, 0))) (hw : DifferentiableAt ℝ w z)
     (hz : z.1 < -1) (y : V) (L : ℝ × ℝ →L[ℝ] V) :
     ‖jet (w - preglue x u v R) z‖ ≤ ‖w z - y‖ + ‖fderiv ℝ w z - L‖ +
@@ -105,7 +105,7 @@ private theorem norm_jet_sub_preglue_le_of_lt_neg_one {x : ℝ → V} {u v w : �
 
 /-- For `s > 1` the pre-glued map is the translate of `v`, so the jet of `w - w_R` is bounded by
 the `C¹` distances of `w` and of that translate from a value `y` and a derivative `L`. -/
-private theorem norm_jet_sub_preglue_le_of_one_lt {x : ℝ → V} {u v w : ℝ × ℝ → V} {R : ℝ}
+theorem norm_jet_sub_preglue_le_of_one_lt {x : ℝ → V} {u v w : ℝ × ℝ → V} {R : ℝ}
     {z : ℝ × ℝ} (hv : DifferentiableAt ℝ v (z - (R, 0))) (hw : DifferentiableAt ℝ w z)
     (hz : 1 < z.1) (y : V) (L : ℝ × ℝ →L[ℝ] V) :
     ‖jet (w - preglue x u v R) z‖ ≤ ‖w z - y‖ + ‖fderiv ℝ w z - L‖ +
@@ -120,7 +120,7 @@ private theorem norm_jet_sub_preglue_le_of_one_lt {x : ℝ → V} {u v w : ℝ �
 bounded by the `C¹` distance of `w` from the stationary cylinder over `x` plus `1 + B` times the
 `C¹` distances of `u` at `(s + R, t)` and of `v` at `(s - R, t)` from it, where `B` bounds the
 derivative of the pre-gluing cutoff. -/
-private theorem norm_jet_sub_preglue_le_of_neck {x : ℝ → V} {u v w : ℝ × ℝ → V} {R B : ℝ}
+theorem norm_jet_sub_preglue_le_of_neck {x : ℝ → V} {u v w : ℝ × ℝ → V} {R B : ℝ}
     {z : ℝ × ℝ} (hx : DifferentiableAt ℝ x z.2) (hu : DifferentiableAt ℝ u (z + (R, 0)))
     (hv : DifferentiableAt ℝ v (z - (R, 0))) (hw : DifferentiableAt ℝ w z)
     (hB : ∀ s, |deriv pregluingCutoff s| ≤ B) :
@@ -145,19 +145,19 @@ private theorem norm_jet_sub_preglue_le_of_neck {x : ℝ → V} {u v w : ℝ × 
     norm_nonneg (u (z + (R, 0)) - x z.2), norm_nonneg (v (z - (R, 0)) - x z.2)]
 
 /-- Beyond distance `T`, the weight `e^{-κ a}` is at most `e^{-κ T / 2}` times `e^{-κ a / 2}`. -/
-private theorem exp_neg_mul_le_of_le {κ T a : ℝ} (hκ : 0 ≤ κ) (ha : T ≤ a) :
+theorem exp_neg_mul_le_of_le {κ T a : ℝ} (hκ : 0 ≤ κ) (ha : T ≤ a) :
     exp (-(κ * a)) ≤ exp (-(κ / 2 * T)) * exp (-(κ / 2 * a)) := by
   rw [← exp_add, exp_le_exp]
   nlinarith
 
 /-- Within distance `T`, the weight `e^{-κ a / 2}` is at least `e^{-κ T / 2}`. -/
-private theorem one_le_exp_mul_exp_neg_of_lt {κ T a : ℝ} (hκ : 0 ≤ κ) (ha : a < T) :
+theorem one_le_exp_mul_exp_neg_of_le {κ T a : ℝ} (hκ : 0 ≤ κ) (ha : a ≤ T) :
     1 ≤ exp (κ / 2 * T) * exp (-(κ / 2 * a)) := by
   rw [← exp_add]
   exact one_le_exp (by nlinarith)
 
 /-- On the neck, `e^{-κ (R - |s|)}` is the larger of `e^{-κ (s + R)}` and `e^{-κ (R - s)}`. -/
-private theorem mul_exp_neg_mul_sub_abs_le {C : ℝ} (hC : 0 ≤ C) (κ R s : ℝ) :
+theorem mul_exp_neg_mul_sub_abs_le {C : ℝ} (hC : 0 ≤ C) (κ R s : ℝ) :
     C * exp (-(κ * (R - |s|))) ≤ C * exp (-(κ * (s + R))) + C * exp (-(κ * (R - s))) := by
   rcases abs_cases s with ⟨hs, -⟩ | ⟨hs, -⟩
   · rw [hs]
@@ -292,7 +292,7 @@ private theorem norm_jet_sub_preglue_le {x xm xp : ℝ → V} {u v w : ℝ × �
     have hε' := hwu (s + R, t) ⟨abs_le.1 ha.le, hz⟩
     simp only [Prod.mk_add_mk, Prod.mk_sub_mk, add_sub_cancel_right, add_zero, sub_zero,
       sub_self, norm_zero] at h hε'
-    have h1 := mul_le_mul_of_nonneg_left (one_le_exp_mul_exp_neg_of_lt hκ ha) hε
+    have h1 := mul_le_mul_of_nonneg_left (one_le_exp_mul_exp_neg_of_le hκ ha.le) hε
     nlinarith [mul_nonneg hK₂ (add_nonneg hea heb), mul_nonneg hK₁ heb]
   by_cases hb : |s - R| < T
   · -- On the window of `v`, `w_R` is the translate of `v`, and `w` is `ε`-close to it.
@@ -302,7 +302,7 @@ private theorem norm_jet_sub_preglue_le {x xm xp : ℝ → V} {u v w : ℝ × �
     have hε' := hwv (s - R, t) ⟨abs_le.1 hb.le, hz⟩
     simp only [Prod.mk_add_mk, Prod.mk_sub_mk, sub_add_cancel, add_zero, sub_zero,
       sub_self, norm_zero] at h hε'
-    have h1 := mul_le_mul_of_nonneg_left (one_le_exp_mul_exp_neg_of_lt hκ hb) hε
+    have h1 := mul_le_mul_of_nonneg_left (one_le_exp_mul_exp_neg_of_le hκ hb.le) hε
     nlinarith [mul_nonneg hK₂ (add_nonneg hea heb), mul_nonneg hK₁ hea]
   -- Away from the windows, the exponential bounds gain the factor `e^{-κ T / 2}`.
   rw [not_lt] at ha hb
@@ -354,7 +354,8 @@ theorem eventually_memLp_and_tendsto_eLpNorm_jet_sub_preglue {ι : Type*} {l : F
     (∀ᶠ k in l, MemLp (jet (w k - preglue x u v (R k))) p stripMeasure) ∧
       Tendsto (fun k ↦ eLpNorm (jet (w k - preglue x u v (R k))) p stripMeasure) l (𝓝 0) := by
   refine eventually_memLp_and_tendsto_eLpNorm_of_le (R := R) (half_pos hκ) p
-    (fun k ↦ (continuous_jet ((hw k).sub (contDiff_preglue hx hu hv))).aestronglyMeasurable)
+    (.of_forall fun k ↦
+      (continuous_jet ((hw k).sub (contDiff_preglue hx hu hv))).aestronglyMeasurable)
     fun δ hδ ↦ ?_
   obtain ⟨B, hB⟩ := exists_abs_deriv_pregluingCutoff_le
   -- The bounds with `C` hold with `C' = max C 0`, which is nonnegative.

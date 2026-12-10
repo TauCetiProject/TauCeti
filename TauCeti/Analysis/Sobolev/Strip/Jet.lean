@@ -227,6 +227,13 @@ theorem continuous_jet (hξ : ContDiff ℝ 1 ξ) : Continuous (jet ξ) := by
   unfold jet
   fun_prop
 
+/-- The jet of a map that is `C¹` on an open set is continuous there. -/
+theorem continuousOn_jet {s : Set (ℝ × ℝ)} (hs : IsOpen s) (hξ : ContDiffOn ℝ 1 ξ s) :
+    ContinuousOn (jet ξ) s := by
+  have hd := hξ.continuousOn_fderiv_of_isOpen hs le_rfl
+  exact (hξ.continuousOn.prodMk ((hd.clm_apply continuousOn_const).prodMk
+    (hd.clm_apply continuousOn_const))).congr fun z _ ↦ jet_apply ξ z
+
 /-- The jet is additive on differentiable maps. -/
 theorem jet_add (hξ : Differentiable ℝ ξ) (hη : Differentiable ℝ η) :
     jet (ξ + η) = jet ξ + jet η := by
