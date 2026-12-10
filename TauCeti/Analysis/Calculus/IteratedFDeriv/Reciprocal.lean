@@ -41,9 +41,10 @@ if the derivatives of order at most `n` of `p` are bounded by `A t` and `c t ≤
 `t > 0`, then those of `p⁻¹` are bounded by `Q / t` with `Q` depending only on `n`, `A` and `c`
 (`TauCeti.exists_norm_iteratedFDeriv_inv_le_div`).
 
-When `0 < ε ≤ 1` and `1 ≤ C`, the bounds `(k!)^2 C^k / ε^(k+1)` are at least one and grow fast
-enough in `k` that `k + 1` times one of them is at most the next
+When `0 < ε ≤ 1` and `1 ≤ C`, the bounds `(k!)^2 C^k / ε^(k+1)` are at least one, increase with
+`k`, and grow fast enough in `k` that `k + 1` times one of them is at most the next
 (`TauCeti.one_le_factorial_sq_mul_pow_div_pow`,
+`TauCeti.factorial_sq_mul_pow_div_pow_le_of_le`,
 `TauCeti.succ_mul_factorial_sq_mul_pow_div_pow_le`). Consequently, under the same conditions, if
 `1 ≤ k` and the derivatives of order at most `k` of a function `g` with values in a normed algebra
 `A` obey these bounds, then the `k`-th iterated derivative of the fibrewise multiplication
@@ -290,6 +291,17 @@ theorem succ_mul_factorial_sq_mul_pow_div_pow_le (k : ℕ) {ε C : ℝ} (hε : 0
         rw [Nat.factorial_succ]
         push_cast
         ring
+
+/-- For `0 < ε ≤ 1` and `1 ≤ C`, the bound `(k!)^2 C^k / ε^(k+1)` of
+`TauCeti.norm_iteratedFDeriv_inv_comp_le` increases with `k`, so it bounds every derivative of
+order at most `k`. -/
+theorem factorial_sq_mul_pow_div_pow_le_of_le {j k : ℕ} (hjk : j ≤ k) {ε C : ℝ} (hε : 0 < ε)
+    (hε₁ : ε ≤ 1) (hC : 1 ≤ C) :
+    (j ! : ℝ) ^ 2 * C ^ j / ε ^ (j + 1) ≤ (k ! : ℝ) ^ 2 * C ^ k / ε ^ (k + 1) :=
+  div_le_div₀ (by positivity)
+    (mul_le_mul (pow_le_pow_left₀ (by positivity) (by exact_mod_cast Nat.factorial_le hjk) 2)
+      (pow_le_pow_right₀ hC hjk) (by positivity) (by positivity))
+    (by positivity) (pow_le_pow_of_le_one hε.le hε₁ (by omega))
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {E : Type*} [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A] {g : E → A} {k : ℕ}
