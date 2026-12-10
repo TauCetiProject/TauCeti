@@ -26,7 +26,7 @@ the images `X (a ω)` of a packing `ω` of the `D`-sparse binary vectors, with
 their divergence to the law at `0` is at most a quarter of the logarithm of their number, and there
 are at least `16` of them, which gives the risk `(clo / chi)² σ² D log (p / (5 D)) / 32`. Otherwise
 `D log (p / (5 D)) < 8 log 2`, and Le Cam's two-point method is applied to `X β₀` and
-`X (β₀ + (σ / chi) eⱼ)` with `j` in the support of `β₀`, of divergence at most `1 / 2`, which
+`X (β₀ + (|σ| / chi) eⱼ)` with `j` in the support of `β₀`, of divergence at most `1 / 2`, which
 gives the risk `(clo / chi)² σ² / 16`.
 
 ## Main results
