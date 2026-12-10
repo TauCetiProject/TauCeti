@@ -99,30 +99,63 @@ theorem tensor_component_comp_snd {c d : C} (f : c ⟶ d) :
 
 variable [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
 
+/-- Shared compatibility step for projecting `(D₁.tensor D₂).extClass` onto a tensor factor:
+given an additive functor `Φ` whose action extends to an objectwise additive `lift f u` along
+morphisms `f : c ⟶ d`, projecting `(D₁.tensor D₂).extClass` along `proj` gives
+`(D.extension.map Φ).extClass`. -/
+private theorem tensor_extClass_comp_of_lift {F G : C ⥤ AddCommGrpCat.{w}}
+    (D : FunctorCocycle F G) (Φ : (C ⥤ AddCommGrpCat.{w}) ⥤ C ⥤ AddCommGrpCat.{w})
+    [Φ.Additive]
+    (hS : (D.extension.map Φ).ShortExact)
+    (hdom : ((T).obj F₁).obj F₂ ≅ Φ.obj F)
+    (proj : (((T).obj G₁).obj F₂) ⊞ (((T).obj F₁).obj G₂) ⟶ Φ.obj G)
+    (lift : ∀ {A B : C ⥤ AddCommGrpCat.{w}} {c d : C},
+      (c ⟶ d) → (A.obj c ⟶ B.obj d) → ((Φ.obj A).obj c ⟶ (Φ.obj B).obj d))
+    (hlift_id : ∀ {A : C ⥤ AddCommGrpCat.{w}} (c : C), lift (𝟙 c) (𝟙 (A.obj c)) = 𝟙 _)
+    (hlift_comp : ∀ {A B B' : C ⥤ AddCommGrpCat.{w}} {c d e : C}
+      (f : c ⟶ d) (g : d ⟶ e) (u : A.obj c ⟶ B.obj d) (v : B.obj d ⟶ B'.obj e),
+      lift f u ≫ lift g v = lift (f ≫ g) (u ≫ v))
+    (hlift_add : ∀ {A B : C ⥤ AddCommGrpCat.{w}} {c d : C}
+      (f : c ⟶ d) (u v : A.obj c ⟶ B.obj d), lift f (u + v) = lift f u + lift f v)
+    (hlift_map : ∀ {A : C ⥤ AddCommGrpCat.{w}} {c d : C} (f : c ⟶ d),
+      (Φ.obj A).map f = lift f (A.map f))
+    (hlift_app : ∀ {A B : C ⥤ AddCommGrpCat.{w}} (α : A ⟶ B) (c : C),
+      (Φ.map α).app c = lift (𝟙 c) (α.app c))
+    (hproj : ∀ {c d : C} (f : c ⟶ d),
+      (D₁.tensor D₂).component f ≫ proj.app d = hdom.hom.app c ≫ lift f (D.component f)) :
+    (D₁.tensor D₂).extClass.comp (Ext.mk₀ proj) (add_zero 1) =
+      (Ext.mk₀ hdom.hom).comp hS.extClass (zero_add 1) :=
+  (D₁.tensor D₂).extClass_comp_mk₀ hS hdom.hom proj
+    (fun c ↦ hdom.hom.app c ≫ lift (𝟙 c) (D.extensionInr c))
+    (fun c ↦ by
+      rw [ShortComplex.map_g, hlift_app, Category.assoc, hlift_comp, Category.comp_id,
+        D.extensionInr_comp_extensionSnd, hlift_id, Category.comp_id])
+    (fun {c d} f ↦ by
+      rw [← Category.assoc, hproj f, Category.assoc]
+      dsimp only [ShortComplex.map_X₂, ShortComplex.map_f]
+      rw [hlift_map, hlift_app, Category.assoc, hlift_comp, hlift_comp, Category.id_comp,
+        Category.comp_id, hdom.hom.naturality_assoc, hlift_map, hlift_comp,
+        Category.comp_id, ← Preadditive.comp_add, ← hlift_add, D.extensionInr_comp_map])
+
 /-- Projecting `(D₁.tensor D₂).extClass` to `G₁ ⊗ F₂` gives `D₁.extClass` tensored on the right
 with `F₂`. -/
 @[simp]
 theorem tensor_extClass_comp_fst [F₂.HasFlatValues] :
     (D₁.tensor D₂).extClass.comp (Ext.mk₀ biprod.fst) (add_zero 1) =
       D₁.extClass.mapExactFunctor ((T).flip.obj F₂) := by
-  have h := (D₁.tensor D₂).extClass_comp_mk₀
-    (D₁.shortExact_extension.map_of_exact ((T).flip.obj F₂)) (𝟙 _) biprod.fst
-    (fun c ↦ objectwiseTensor.mapHom (M := F₁) (N := F₂) (M' := D₁.extension.X₂) (N' := F₂)
-      (D₁.extensionInr c) (𝟙 (F₂.obj c)))
-    (fun c ↦ by
-      rw [ShortComplex.map_g, Functor.flip_obj_map, objectwiseTensor.map_app_app_eq_mapHom,
-        objectwiseTensor.mapHom_comp, D₁.extensionInr_comp_extensionSnd, Category.comp_id,
-        objectwiseTensor.mapHom_id, NatTrans.id_app])
-    (fun {c d} f ↦ by
-      rw [← Category.assoc, tensor_component_comp_fst, ← objectwiseTensor.mapHom_def]
-      dsimp only [ShortComplex.map_X₂, ShortComplex.map_f, Functor.flip_obj_obj,
-        Functor.flip_obj_map]
-      rw [objectwiseTensor.obj_obj_map_eq_mapHom, objectwiseTensor.obj_obj_map_eq_mapHom,
-        objectwiseTensor.map_app_app_eq_mapHom, objectwiseTensor.mapHom_comp,
-        objectwiseTensor.mapHom_comp, objectwiseTensor.mapHom_comp, Category.id_comp,
-        Category.comp_id, ← objectwiseTensor.mapHom_add_left,
-        D₁.extensionInr_comp_map])
-  simpa only [Ext.mk₀_id_comp, extClass_def, Ext.mapExactFunctor_extClass] using h
+  have h := tensor_extClass_comp_of_lift D₁ D₂ D₁ ((T).flip.obj F₂)
+    (D₁.shortExact_extension.map_of_exact ((T).flip.obj F₂)) (Iso.refl _) biprod.fst
+    (fun {A B c d} f u ↦ objectwiseTensor.mapHom (M := A) (N := F₂) (M' := B) (N' := F₂)
+      u (F₂.map f))
+    (fun c ↦ by simp)
+    (fun f g u v ↦ by rw [objectwiseTensor.mapHom_comp, Functor.map_comp])
+    (fun _ _ _ ↦ objectwiseTensor.mapHom_add_left _ _ _)
+    (fun f ↦ objectwiseTensor.obj_obj_map_eq_mapHom f)
+    (fun α c ↦ by simp [objectwiseTensor.map_app_app_eq_mapHom])
+    (fun f ↦ by
+      rw [tensor_component_comp_fst, ← objectwiseTensor.mapHom_def, Iso.refl_hom, NatTrans.id_app,
+        Category.id_comp])
+  simpa only [Iso.refl_hom, Ext.mk₀_id_comp, extClass_def, Ext.mapExactFunctor_extClass] using h
 
 /-- Projecting `(D₁.tensor D₂).totalExtClass` to `G₁ ⊗ F₂` gives `D₁.totalExtClass` tensored on
 the right with `F₂`. -/
@@ -138,23 +171,19 @@ theorem tensor_totalExtClass_comp_fst [F₂.HasFlatValues] :
 theorem tensor_extClass_comp_snd :
     (D₁.tensor D₂).extClass.comp (Ext.mk₀ biprod.snd) (add_zero 1) =
       (shortExact_objectwiseTensor_extension D₂ F₁).extClass := by
-  have h := (D₁.tensor D₂).extClass_comp_mk₀ (shortExact_objectwiseTensor_extension D₂ F₁)
-    (𝟙 _) biprod.snd
-    (fun c ↦ objectwiseTensor.mapHom (M := F₁) (N := F₂) (M' := F₁) (N' := D₂.extension.X₂)
-      (𝟙 (F₁.obj c)) (D₂.extensionInr c))
-    (fun c ↦ by
-      rw [ShortComplex.map_g, objectwiseTensor.obj_map_app_eq_mapHom,
-        objectwiseTensor.mapHom_comp, Category.comp_id, D₂.extensionInr_comp_extensionSnd,
-        objectwiseTensor.mapHom_id, NatTrans.id_app])
-    (fun {c d} f ↦ by
-      rw [← Category.assoc, tensor_component_comp_snd, ← objectwiseTensor.mapHom_def]
-      dsimp only [ShortComplex.map_X₂, ShortComplex.map_f]
-      rw [objectwiseTensor.obj_obj_map_eq_mapHom,
-        objectwiseTensor.obj_obj_map_eq_mapHom, objectwiseTensor.obj_map_app_eq_mapHom,
-        objectwiseTensor.mapHom_comp, objectwiseTensor.mapHom_comp, objectwiseTensor.mapHom_comp,
-        Category.id_comp, Category.comp_id, ← objectwiseTensor.mapHom_add_right,
-        D₂.extensionInr_comp_map])
-  simpa only [Ext.mk₀_id_comp] using h
+  have h := tensor_extClass_comp_of_lift D₁ D₂ D₂ ((T).obj F₁)
+    (shortExact_objectwiseTensor_extension D₂ F₁) (Iso.refl _) biprod.snd
+    (fun {A B c d} f v ↦ objectwiseTensor.mapHom (M := F₁) (N := A) (M' := F₁) (N' := B)
+      (F₁.map f) v)
+    (fun c ↦ by simp)
+    (fun f g u v ↦ by rw [objectwiseTensor.mapHom_comp, Functor.map_comp])
+    (fun _ _ _ ↦ objectwiseTensor.mapHom_add_right _ _ _)
+    (fun f ↦ objectwiseTensor.obj_obj_map_eq_mapHom f)
+    (fun β c ↦ by simp [objectwiseTensor.obj_map_app_eq_mapHom])
+    (fun f ↦ by
+      rw [tensor_component_comp_snd, ← objectwiseTensor.mapHom_def, Iso.refl_hom, NatTrans.id_app,
+        Category.id_comp])
+  simpa only [Iso.refl_hom, Ext.mk₀_id_comp] using h
 
 /-- Projecting `externalProduct x y ≫ (D₁.tensor D₂).totalExtClass` to `G₁ ⊗ F₂` applies
 `D₁.totalExtClass` to `x`. -/

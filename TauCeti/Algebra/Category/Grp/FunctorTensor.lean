@@ -278,8 +278,7 @@ lemma mapHom_tmul {c d : C} (u : M.obj c ⟶ M'.obj d) (v : N.obj c ⟶ N'.obj d
 lemma mapHom_id {c : C} :
     mapHom (M := M) (N := N) (M' := M) (N' := N) (𝟙 (M.obj c)) (𝟙 (N.obj c)) = 𝟙 _ :=
   obj_hom_ext fun _ _ ↦ by
-    rw [mapHom_tmul, ConcreteCategory.id_apply, ConcreteCategory.id_apply,
-      ConcreteCategory.id_apply]
+    repeat first | rw [mapHom_tmul] | rw [ConcreteCategory.id_apply]
 
 /-- Composing `objectwiseTensor.mapHom` on the left with another `objectwiseTensor.mapHom`. -/
 lemma mapHom_comp {M'' N'' : C ⥤ AddCommGrpCat.{w}} {c d e : C}
@@ -287,23 +286,20 @@ lemma mapHom_comp {M'' N'' : C ⥤ AddCommGrpCat.{w}} {c d e : C}
     (u' : M'.obj d ⟶ M''.obj e) (v' : N'.obj d ⟶ N''.obj e) :
     mapHom u v ≫ mapHom u' v' = mapHom (u ≫ u') (v ≫ v') :=
   obj_hom_ext fun _ _ ↦ by
-    rw [ConcreteCategory.comp_apply, mapHom_tmul, mapHom_tmul, mapHom_tmul,
-      ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
+    repeat first | rw [ConcreteCategory.comp_apply] | rw [mapHom_tmul]
 
 /-- `objectwiseTensor.mapHom` is additive in its first argument. -/
 lemma mapHom_add_left {c d : C} (u₁ u₂ : M.obj c ⟶ M'.obj d) (v : N.obj c ⟶ N'.obj d) :
     mapHom (u₁ + u₂) v = mapHom u₁ v + mapHom u₂ v :=
   obj_hom_ext fun _ _ ↦ by
-    rw [AddCommGrpCat.hom_add_apply, mapHom_tmul, mapHom_tmul, mapHom_tmul,
-      AddCommGrpCat.hom_add_apply]
+    repeat first | rw [AddCommGrpCat.hom_add_apply] | rw [mapHom_tmul]
     exact add_tmul _ _ _
 
 /-- `objectwiseTensor.mapHom` is additive in its second argument. -/
 lemma mapHom_add_right {c d : C} (u : M.obj c ⟶ M'.obj d) (v₁ v₂ : N.obj c ⟶ N'.obj d) :
     mapHom u (v₁ + v₂) = mapHom u v₁ + mapHom u v₂ :=
   obj_hom_ext fun _ _ ↦ by
-    rw [AddCommGrpCat.hom_add_apply, mapHom_tmul, mapHom_tmul, mapHom_tmul,
-      AddCommGrpCat.hom_add_apply]
+    repeat first | rw [AddCommGrpCat.hom_add_apply] | rw [mapHom_tmul]
     exact tmul_add _ _ _
 
 /-- The functor map of `(objectwiseTensor C).obj M |>.obj N` on `f` is `mapHom (M.map f) (N.map f)`.
@@ -334,8 +330,11 @@ lemma mapHom_add_comp {c d e : C} (f : c ⟶ d) (g : d ⟶ e)
       mapHom u₁ v₁ ≫ (((objectwiseTensor C).obj M').obj N').map g +
       (((objectwiseTensor C).obj M).obj N).map f ≫ mapHom u₂ v₂ :=
   obj_hom_ext fun m n ↦ by
-    rw [AddCommGrpCat.hom_add_apply, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-      mapHom_tmul, mapHom_tmul, obj_obj_map_tmul, obj_obj_map_tmul, mapHom_tmul]
+    repeat first
+      | rw [AddCommGrpCat.hom_add_apply]
+      | rw [ConcreteCategory.comp_apply]
+      | rw [mapHom_tmul]
+      | rw [obj_obj_map_tmul]
     exact h m n
 
 section Restriction

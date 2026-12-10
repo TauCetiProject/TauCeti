@@ -66,8 +66,7 @@ lemma tensorLeft_map_tmul (A : AddCommGrpCat.{w}) {X Y : AddCommGrpCat.{w}} (f :
 
 instance (A : AddCommGrpCat.{w}) : (tensorLeft A).Additive where
   map_add := tensorLeft_hom_ext fun _ _ ↦ by
-    rw [AddCommGrpCat.hom_add_apply, tensorLeft_map_tmul, tensorLeft_map_tmul, tensorLeft_map_tmul,
-      AddCommGrpCat.hom_add_apply, tmul_add]
+    simp only [AddCommGrpCat.hom_add_apply, tensorLeft_map_tmul, tmul_add]
     -- `(tensorLeft A).obj Y` is definitionally `AddCommGrpCat.of (A ⊗[ℤ] Y)`, so addition matches.
     rfl
 
