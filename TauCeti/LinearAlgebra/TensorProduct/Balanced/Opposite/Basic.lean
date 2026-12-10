@@ -139,6 +139,20 @@ theorem reverseEquiv_symm_tmul (h : ∀ (s : S) (w : W), op (op s) • w = s •
     (reverseEquiv k S h).symm (tmul k Sᵐᵒᵖ w v) = tmul k S v w := by
   simp [reverseEquiv]
 
+/-- Reversing the factors is natural: reversing `f ⊗ g` gives `g ⊗ f`. -/
+theorem reverseEquiv_map {V' : Type*} {W' : Type*} [AddCommGroup V'] [AddCommGroup W']
+    [Module k V'] [Module k W'] [Module Sᵐᵒᵖ V'] [Module S W'] [Module Sᵐᵒᵖᵐᵒᵖ W']
+    (h : ∀ (s : S) (w : W), op (op s) • w = s • w)
+    (h' : ∀ (s : S) (w : W'), op (op s) • w = s • w) (f : V →ₗ[k] V') (g : W →ₗ[k] W')
+    (hf : ∀ (s : S) v, f (op s • v) = op s • f v) (hg : ∀ (s : S) w, g (s • w) = s • g w)
+    (x : BalancedTensorProduct k S V W) :
+    reverseEquiv k S h' (map f g hf hg x) =
+      map g f (fun s w ↦ by rw [← op_unop s, h, hg, h'])
+        (fun s v ↦ by rw [← op_unop s, hf]) (reverseEquiv k S h x) := by
+  induction x using BalancedTensorProduct.induction_on with
+  | ht v w => simp only [map_tmul, reverseEquiv_tmul]
+  | ha x y hx hy => simp only [map_add, hx, hy]
+
 end BalancedTensorProduct
 
 end TauCeti

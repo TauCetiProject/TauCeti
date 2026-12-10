@@ -32,8 +32,11 @@ when the left module is projective (`TauCeti.isZero_balancedTor_succ_of_projecti
 Under the equivalences `moduleCatMulOppositeEquivModCatOp` and `moduleCatEquivModCat` between
 modules over `A` and modules over the one-object category `SingleObj Aᵐᵒᵖ`, forgetting the
 `R`-module structure on `BalancedTor` recovers the preadditive `ModCat.tor`, naturally in both
-modules (`TauCeti.balancedTorForgetIso`). This rests on the corresponding comparison of tensor
-products (`TauCeti.BalancedTensorProduct.functorForgetIso`), the commutation of left derived
+modules (`TauCeti.balancedTorForgetIso`). Likewise, forgetting the `R`-module structure on
+`BalancedTor R Aᵐᵒᵖ` recovers `ModCat.tor` over the opposite category `(SingleObj Aᵐᵒᵖ)ᵒᵖ`
+(`TauCeti.balancedTorOpForgetIso`). This rests on the corresponding comparison of tensor
+products (`TauCeti.BalancedTensorProduct.functorForgetIso` and
+`TauCeti.BalancedTensorProduct.functorOpForgetIso`), the commutation of left derived
 functors with the exact forgetful functor (`CategoryTheory.Functor.leftDerivedCompIso`), and their
 commutation with precomposition by an equivalence
 (`CategoryTheory.Functor.leftDerivedPrecompIso`). In particular `BalancedTor` vanishes exactly when
@@ -279,6 +282,34 @@ theorem balancedTorForgetIso_hom_app (n : ℕ) (M : ModuleCat.{v} Aᵐᵒᵖ) :
           ((moduleCatEquivModCat.{v} A).functor ⋙
             ModCat.tensor.obj ((moduleCatMulOppositeEquivModCatOp.{v} A).functor.obj M))
           ((BalancedTensorProduct.functorForgetIso R A).app M) n).hom ≫
+        (Functor.leftDerivedPrecompIso _ (Iso.refl _) n).inv :=
+  (rfl)
+
+/-- Forgetting the `R`-module structure on `BalancedTor R Aᵐᵒᵖ n` recovers the preadditive `Tor`
+over `(SingleObj Aᵐᵒᵖ)ᵒᵖ`: a right `Aᵐᵒᵖ`-module is a left `A`-module through `RingEquiv.opOp A`,
+hence a left module over `SingleObj Aᵐᵒᵖ`, that is, a right module over `(SingleObj Aᵐᵒᵖ)ᵒᵖ`. -/
+def balancedTorOpForgetIso (n : ℕ) :
+    BalancedTor R Aᵐᵒᵖ n ⋙
+        (Functor.whiskeringRight _ _ _).obj (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}) ≅
+      (ModuleCat.restrictScalars.{v} (RingEquiv.opOp A).toRingHom ⋙
+          (moduleCatEquivModCat.{v} A).functor ⋙
+            (ModCat.opOpEquiv.{v} (SingleObj Aᵐᵒᵖ)).functor) ⋙
+        ModCat.tor (C := (SingleObj Aᵐᵒᵖ)ᵒᵖ) n ⋙
+          (Functor.whiskeringLeft _ _ _).obj (moduleCatMulOppositeEquivModCatOp.{v} A).functor :=
+  balancedTorForgetIsoOfFunctorForgetIso R Aᵐᵒᵖ (BalancedTensorProduct.functorOpForgetIso R A) n
+
+/-- The component of `balancedTorOpForgetIso` at a right `Aᵐᵒᵖ`-module `P` compares the left
+derived functors through `leftDerivedCompIso` for the forgetful functor and `leftDerivedPrecompIso`
+for the equivalence `moduleCatMulOppositeEquivModCatOp`. -/
+@[simp]
+theorem balancedTorOpForgetIso_hom_app (n : ℕ) (P : ModuleCat.{v} Aᵐᵒᵖᵐᵒᵖ) :
+    (balancedTorOpForgetIso R A n).hom.app P =
+      (((BalancedTensorProduct.functor R Aᵐᵒᵖ).obj P).leftDerivedCompIso _
+          ((moduleCatMulOppositeEquivModCatOp.{v} A).functor ⋙
+            ModCat.tensor.obj ((ModCat.opOpEquiv.{v} (SingleObj Aᵐᵒᵖ)).functor.obj
+              ((moduleCatEquivModCat.{v} A).functor.obj
+                ((ModuleCat.restrictScalars.{v} (RingEquiv.opOp A).toRingHom).obj P))))
+          ((BalancedTensorProduct.functorOpForgetIso R A).app P) n).hom ≫
         (Functor.leftDerivedPrecompIso _ (Iso.refl _) n).inv :=
   (rfl)
 
