@@ -29,7 +29,8 @@ for every real `s` and all `1 ≤ p, q ≤ ∞`, on arbitrary tempered distribut
   some `r`.
 * `TauCeti.Symbol.IsEllipticAbove.exists_norm_besov_le_of_toDistr_eq_smulLeftCLM`: **the interior
   estimate** `‖ψ u‖_{B^{s + m}_{p,q}} ≤ C (‖Op(c) u‖_{B^s_{p,q}} + ‖u‖_{B^r_{p,q}})` for
-  `u ∈ B^{s + m}_{p,q}` and every `r ≤ s + m`, with `C` independent of `u`: the elliptic case of
+  `u ∈ B^r_{p,q}` with `Op(c) u ∈ B^s_{p,q}`, for all real `r` and `s`, with `C` independent of
+  `u`: the elliptic case of
   `TauCeti.Symbol.exists_norm_besov_le_of_toDistr_eq_smulLeftCLM`, which holds for every symbol
   with a formal left parametrix.
 * `TauCeti.Symbol.IsEllipticAbove.exists_smulLeftCLM_eq_toLpTop`: **the Schauder regularity of
@@ -114,26 +115,27 @@ theorem IsEllipticAbove.memBesov_smulLeftCLM_of_memBesov_quantizeTempered
 
 /-- **The interior elliptic estimate on Besov spaces.** Let `a` be a scalar symbol elliptic of
 order `m`, let `ψ` be a compactly supported Schwartz function, and let `c` be a symbol with compact
-spatial support that agrees with `a` on a neighbourhood of `tsupport ψ`. For all real `s` and
-`r ≤ s + m` there is a constant `C` with
+spatial support that agrees with `a` on a neighbourhood of `tsupport ψ`. For all real `r` and `s`
+there is a constant `C` with
 
 `‖ψ u‖_{B^{s + m}_{p,q}} ≤ C (‖Op(c) u‖_{B^s_{p,q}} + ‖u‖_{B^r_{p,q}})`
 
-for every `u ∈ B^{s + m}_{p,q}`. Here the left side is `‖v‖`, where `v` is any element of
-`B^{s + m}_{p,q}` whose tempered distribution is `ψ u`; for scalar `u` such a `v` exists by
-`IsEllipticAbove.memBesov_smulLeftCLM_of_memBesov_quantizeTempered`. This is the elliptic case of
-`TauCeti.Symbol.exists_norm_besov_le_of_toDistr_eq_smulLeftCLM`, which holds for every symbol with
-a formal left parametrix. -/
+for every `u ∈ B^r_{p,q}` with `Op(c) u ∈ B^s_{p,q}`. Here `f` and `v` are elements of
+`B^s_{p,q}` and `B^{s + m}_{p,q}` with the tempered distributions `Op(c) u` and `ψ u`; for scalar
+`u` the latter exists by `IsEllipticAbove.memBesov_smulLeftCLM_of_memBesov_quantizeTempered`. This
+is the elliptic case of `TauCeti.Symbol.exists_norm_besov_le_of_toDistr_eq_smulLeftCLM`, which holds
+for every symbol with a formal left parametrix. -/
 theorem IsEllipticAbove.exists_norm_besov_le_of_toDistr_eq_smulLeftCLM {F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℂ F] [CompleteSpace F] (ha : a.IsEllipticAbove R)
     (hc : c.HasCompactSpatialSupport) (hψ : HasCompactSupport ψ)
     (hca : ∀ᶠ x in 𝓝ˢ (tsupport ψ), ∀ ξ, c.coefficient (x, ξ) = a.coefficient (x, ξ))
-    (s : ℝ) {r : ℝ} (hr : r ≤ s + m) :
-    ∃ C, ∀ u v : BesovSpace F φ (s + m) p q, v.toDistr = smulLeftCLM F ψ u.toDistr →
-      ‖v‖ ≤ C * (‖quantizeBesov F φ p q c hc.isUniform (s' := s) (by ring) u‖ +
-        ‖BesovSpace.inclusion F φ p hr le_rfl u‖) :=
+    (r s : ℝ) :
+    ∃ C, ∀ (u : BesovSpace F φ r p q) (f : BesovSpace F φ s p q) (v : BesovSpace F φ (s + m) p q),
+      f.toDistr = quantizeTempered F c hc.isUniform u.toDistr →
+      v.toDistr = smulLeftCLM F (ψ : CoordinateSpace n → ℂ) u.toDistr →
+        ‖v‖ ≤ C * (‖f‖ + ‖u‖) :=
   have ⟨_, hab, _⟩ := ha.exists_isAsymptoticSum_sharpTerm
-  Symbol.exists_norm_besov_le_of_toDistr_eq_smulLeftCLM hab hψ hc hca s hr
+  Symbol.exists_norm_besov_le_of_toDistr_eq_smulLeftCLM hab hψ hc hca r s
 
 /-- **Schauder regularity of elliptic operators.** Let `a` be a scalar symbol elliptic of order
 `m`, let `ψ` be a compactly supported Schwartz function, and let `c` be a symbol with compact
