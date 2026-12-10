@@ -9,7 +9,10 @@ public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Group.Submonoid.Finsupp
 import Mathlib.Data.Set.Finite.Basic
+import TauCeti.Algebra.Group.Submonoid.Defs
+import TauCeti.Algebra.Polynomial.Monic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Basic
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Expand
 
 /-!
 # The monoid of cyclotomic products
@@ -49,6 +52,8 @@ of `∏ n ∈ s, cyclotomic n R` are already cofinal.
   is monic and has a unit constant coefficient.
 * `TauCeti.cycloIndex_monotone`, `TauCeti.map_cycloIndex`: monotonicity in `S` and transport along a
   coefficient ring homomorphism.
+* `TauCeti.exists_dvd_expand_of_mem_cycloIndex`: when `m / gcd(m, a) ∈ S` for every positive
+  `m ∈ T`, every index for `T` divides the substitution `q ↦ q ^ a` of an index for `S`.
 * `TauCeti.exists_dvd_cycloChain`: every index divides some member of the cofinal chain.
 * `TauCeti.exists_dvd_prod_cyclotomic_pow`, `TauCeti.exists_dvd_cycloProd_pow`: for finite `s`,
   every index divides a power of `∏ n ∈ s, cyclotomic n R`.
@@ -116,10 +121,8 @@ theorem cycloIndex_induction {motive : (f : R[X]) → f ∈ cycloIndex R S → P
 
 /-- Every cyclotomic index is monic. -/
 theorem monic_of_mem_cycloIndex (hf : f ∈ cycloIndex R S) : f.Monic := by
-  induction hf using cycloIndex_induction with
-  | one => exact monic_one
-  | gen n _ => exact cyclotomic.monic n R
-  | mul f g _ _ hf hg => exact hf.mul hg
+  rw [cycloIndex_def] at hf
+  exact Monic.of_mem_closure (by rintro _ ⟨n, -, rfl⟩; exact cyclotomic.monic n R) hf
 
 theorem cycloIndex_monotone : Monotone (cycloIndex R) :=
   fun _ _ hST ↦ Submonoid.closure_mono (Set.image_mono hST)
@@ -341,10 +344,25 @@ theorem exists_map_eq_of_mem_cycloIndex (φ : R →+* R') {f' : R'[X]}
   rcases hf' with ⟨f, hf, rfl⟩
   exact ⟨⟨f, hf⟩, rfl⟩
 
+/-- Transport of indices along `q ↦ q ^ a`: if `m / gcd(m, a) ∈ S` for every positive `m ∈ T`,
+then every index for `T` divides `f(q ^ a)` for some index `f` for `S`. -/
+theorem exists_dvd_expand_of_mem_cycloIndex {a : ℕ} (h : ∀ m ∈ T, 0 < m → m / m.gcd a ∈ S)
+    {g : R[X]} (hg : g ∈ cycloIndex R T) : ∃ f ∈ cycloIndex R S, g ∣ expand R a f := by
+  induction hg using cycloIndex_induction with
+  | one => exact ⟨1, one_mem _, by simp⟩
+  | gen m hm =>
+    rcases Nat.eq_zero_or_pos m with rfl | hm₀
+    · exact ⟨1, one_mem _, by simp⟩
+    · exact ⟨_, cyclotomic_mem_cycloIndex (h m hm hm₀), cyclotomic_dvd_expand_cyclotomic R m a⟩
+  | mul g₁ g₂ _ _ ih₁ ih₂ =>
+    obtain ⟨f₁, hf₁, h₁⟩ := ih₁
+    obtain ⟨f₂, hf₂, h₂⟩ := ih₂
+    exact ⟨f₁ * f₂, mul_mem hf₁ hf₂, by rw [map_mul]; exact mul_dvd_mul h₁ h₂⟩
+
 /-- The members of `cycloIndex R S` form a directed family for divisibility: any two indices
 divide a common index, namely their product. -/
 theorem cycloIndex.directed_dvd : Directed (· ∣ ·) (fun f : cycloIndex R S ↦ (f : R[X])) :=
-  fun f g ↦ ⟨f * g, dvd_mul_right (f : R[X]) g, dvd_mul_left (g : R[X]) f⟩
+  directed_dvd_coe (cycloIndex R S)
 
 variable (R) in
 /-- `cycloChain R S N` bundled as an element of `cycloIndex R S`. -/

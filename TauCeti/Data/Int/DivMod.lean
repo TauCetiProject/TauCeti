@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Int.Init
+public import Mathlib.Data.Int.ModEq
 import Mathlib.Algebra.Ring.Int.Parity
-import Mathlib.Data.Int.ModEq
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Group.Basic
 
 /-!
 # Quotient and remainder of a successor in `ℤ`, and reflected quotients
@@ -24,6 +26,7 @@ by the remainder so that they apply to the periodic indexing `m ↦ (m / n, m % 
   `m % n + 1 < n` then `(m + 1) / n = m / n` and `(m + 1) % n = m % n + 1`.
 * `Int.add_one_ediv_of_emod_add_one_eq`, `Int.add_one_emod_of_emod_add_one_eq`: if
   `m % n + 1 = n` then `(m + 1) / n = m / n + 1` (for `n ≠ 0`) and `(m + 1) % n = 0`.
+* `Int.exists_lt_eq_add_mul`: every integer is `k + n * q` with `k : ℕ`, `k < n`, for `n > 0`.
 * `Int.ediv_add_sub_ediv_eq_zero_or_one`: the quotient by `N` rises by `0` or `1` when the
   numerator rises by `d ∈ [0, N]`.
 * `Int.sq_emod_eight`: every integer square has remainder `0`, `1`, or `4` modulo `8`.
@@ -31,6 +34,8 @@ by the remainder so that they apply to the periodic indexing `m ↦ (m / n, m % 
   by a square preserves this property.
 * `TauCeti.natCast_mul_sub_div`: reflecting `x ↦ T - x` reflects the quotient of `b x` by `T`:
   `⌊b (T - x) / T⌋ = b - 1 - ⌊b x / T⌋` for `x ≤ T` with `T ∤ b x`.
+* `TauCeti.mem_of_le_of_modEq`: a set of integers stable under adding `h` contains every integer
+  above one of its elements and congruent to it modulo `h`.
 -/
 
 public section
@@ -71,6 +76,15 @@ theorem ediv_add_sub_ediv_eq_zero_or_one {t d N : ℤ} (hd : 0 ≤ d) (hdN : d �
   rw [show t + N = t + 1 * N by ring, Int.add_mul_ediv_right _ _ hN.ne'] at h₂
   omega
 
+/-- For `0 < q`, multiplying the natural residue `(p % q).toNat` by `j` and reducing modulo `q` in
+`ℕ` gives the integer residue `j * p % q`. -/
+theorem natCast_toNat_emod_mul_mod {p : ℤ} {q : ℕ} (hq : 0 < q) (j : ℕ) :
+    (((p % q).toNat * j % q : ℕ) : ℤ) = j * p % q := by
+  have h0 := Int.emod_nonneg p (by exact_mod_cast hq.ne' : (q : ℤ) ≠ 0)
+  push_cast [Int.toNat_of_nonneg h0]
+  rw [mul_comm (j : ℤ)]
+  exact (Int.mod_modEq p q).mul_right (j : ℤ)
+
 /-- Every integer square has remainder `0`, `1`, or `4` modulo `8`. -/
 theorem sq_emod_eight (a : ℤ) : a ^ 2 % 8 = 0 ∨ a ^ 2 % 8 = 1 ∨ a ^ 2 % 8 = 4 := by
   have hs : a ^ 2 % 8 = (a % 8) ^ 2 % 8 := (Int.mod_modEq a 8).symm.pow 2
@@ -86,6 +100,15 @@ theorem sq_mul_emod_four_eq_zero_or_one {D : ℤ} (hD : D % 4 = 0 ∨ D % 4 = 1)
   · simp [hd]
   · simp only [hd, mul_one]
     omega
+
+/-- Every integer is `k + n * q` for some natural number `k < n` and integer `q`, when
+`n > 0`. -/
+theorem exists_lt_eq_add_mul {n : ℕ} (hn : 0 < n) (m : ℤ) :
+    ∃ k < n, ∃ q : ℤ, m = k + n * q := by
+  have h0 := emod_nonneg m (by omega : (n : ℤ) ≠ 0)
+  have hlt := emod_lt_of_pos m (by omega : (0 : ℤ) < n)
+  refine ⟨(m % n).toNat, by omega, m / n, ?_⟩
+  rw [toNat_of_nonneg h0, emod_add_mul_ediv]
 
 end Int
 
@@ -105,5 +128,20 @@ theorem natCast_mul_sub_div {T b x : ℕ} (hx : x ≤ T) (h : ¬ T ∣ b * x) :
   simp only [hdvd, ↓reduceIte,
     Int.sign_natCast_of_ne_zero hT0]
   ring
+
+/-- A set stable under adding `h` contains every integer above one of its elements and congruent
+to it modulo `h`. -/
+theorem mem_of_le_of_modEq {h : ℕ} {A : Set ℤ} {a b : ℤ} (hA : ∀ a ∈ A, a + (h : ℤ) ∈ A)
+    (hb : b ∈ A) (hle : b ≤ a) (hmod : b ≡ a [ZMOD h]) : a ∈ A := by
+  obtain ⟨k, hk⟩ := Int.modEq_iff_dvd.mp hmod
+  have := Set.MapsTo.add_nsmul hA k.toNat hb
+  rw [nsmul_eq_mul] at this
+  convert this using 1
+  rcases (Int.natCast_nonneg h).eq_or_lt with hh | hh
+  · rw [← hh, zero_mul] at hk
+    simp only [← hh, mul_zero, add_zero]
+    omega
+  · rw [Int.toNat_of_nonneg (nonneg_of_mul_nonneg_right (hk ▸ sub_nonneg.mpr hle) hh)]
+    linear_combination hk
 
 end TauCeti

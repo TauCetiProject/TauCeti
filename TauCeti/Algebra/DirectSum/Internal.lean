@@ -59,8 +59,9 @@ lifts an internal decomposition along a surjective algebra map via
 
 `DirectSum.IsInternal.iSup_inf_eq_of_component_mem` restricts an internal decomposition to any
 submodule that contains the canonical components of each of its elements,
-`DirectSum.mem_of_forall_ne_eq_bot` shows that when all pieces outside one degree vanish, every
-element lies in that piece, and over a ring `DirectSum.isInternal_submodule_comap_subtype` turns a
+`DirectSum.IsInternal.submodule_eq_top_of_forall_ne` and `DirectSum.mem_of_forall_ne_eq_bot` show
+that when all pieces outside one degree vanish, that piece is everything and every element lies in
+it, and over a ring `DirectSum.isInternal_submodule_comap_subtype` turns a
 supremum-independent family with supremum `S` into an internal direct sum of `S` via
 `(A i).comap S.subtype`. Over any additive commutative monoid, if two sums over the same `Finset`
 take their `i`-th terms from the `i`-th summand of an internal direct sum and are equal, then their
@@ -88,6 +89,11 @@ has `i`-th component `DirectSum.of M i (x i)` (`DirectSum.coe_decompose_summand`
 Over any semiring, the spans of the basis vectors in the fibers of a map on the index set of a basis
 form an internal direct sum (`Module.Basis.isInternal_span_image_fiber`), and the basis vectors in
 one fiber form a basis of their span (`Module.Basis.spanImageFiber`).
+
+For an internal direct sum `hV : DirectSum.IsInternal V` of submodules,
+`DirectSum.IsInternal.ofBijective_coeLinearMap_symm_eq_lof` evaluates the inverse equivalence on a
+summand `V i`, and `DirectSum.IsInternal.induction` provides induction from summands, zero, and
+addition.
 -/
 
 public section
@@ -427,19 +433,26 @@ theorem DirectSum.isInternal_of_lof {R ι M : Type*} [Semiring R] [DecidableEq �
   rw [DirectSum.isInternal_iff_bijective_coeLinearMap, hcoe]
   exact F.bijective
 
+/-- When all summands of an internal direct sum of submodules outside index `i` vanish, the
+summand at `i` is everything. -/
+theorem _root_.DirectSum.IsInternal.submodule_eq_top_of_forall_ne {R M ι : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [DecidableEq ι] {A : ι → Submodule R M}
+    (hA : _root_.DirectSum.IsInternal A) {i : ι} (h : ∀ j, j ≠ i → A j = ⊥) : A i = ⊤ := by
+  refine top_unique ?_
+  rw [← hA.submodule_iSup_eq_top]
+  refine iSup_le fun j ↦ ?_
+  by_cases hj : j = i
+  · exact hj ▸ le_rfl
+  · rw [h j hj]
+    exact bot_le
+
 /-- When all pieces of a direct-sum decomposition of submodules outside degree `i` vanish, every
 element lies in the degree-`i` piece. -/
 theorem DirectSum.mem_of_forall_ne_eq_bot {R M ι : Type*} [Semiring R] [AddCommMonoid M]
     [Module R M] [DecidableEq ι] {ℳ : ι → Submodule R M} [_root_.DirectSum.Decomposition ℳ]
-    {i : ι} (h : ∀ j, j ≠ i → ℳ j = ⊥) (x : M) : x ∈ ℳ i := by
-  have htop : ⊤ ≤ ℳ i := by
-    rw [← (_root_.DirectSum.Decomposition.isInternal ℳ).submodule_iSup_eq_top]
-    refine iSup_le fun j ↦ ?_
-    by_cases hj : j = i
-    · exact hj ▸ le_rfl
-    · rw [h j hj]
-      exact bot_le
-  exact htop Submodule.mem_top
+    {i : ι} (h : ∀ j, j ≠ i → ℳ j = ⊥) (x : M) : x ∈ ℳ i :=
+  (_root_.DirectSum.Decomposition.isInternal ℳ).submodule_eq_top_of_forall_ne h ▸
+    Submodule.mem_top
 
 end TauCeti
 
@@ -930,3 +943,23 @@ theorem DirectSum.isInternal_submodule_comap_subtype {R ι M : Type*} [Ring R] [
   have hS : S = ⨆ i ∈ (Set.univ : Set ι), A i := by simp [← hsup]
   subst hS
   simpa using Submodule.biSup_comap_subtype_eq_top Set.univ A
+
+/-- The inverse of `LinearEquiv.ofBijective (DirectSum.coeLinearMap V) hV` maps `v ∈ V i` to the
+`i`-th summand `DirectSum.lof R ι _ i ⟨v, hv⟩`. -/
+theorem DirectSum.IsInternal.ofBijective_coeLinearMap_symm_eq_lof {R M ι : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [DecidableEq ι] {V : ι → Submodule R M}
+    (hV : DirectSum.IsInternal V) {i : ι} {v : M} (hv : v ∈ V i) :
+    (LinearEquiv.ofBijective (DirectSum.coeLinearMap V) hV).symm v =
+      DirectSum.lof R ι (fun j ↦ V j) i ⟨v, hv⟩ :=
+  (LinearEquiv.ofBijective (DirectSum.coeLinearMap V) hV).symm_apply_eq.mpr
+    (DirectSum.coeLinearMap_of V i ⟨v, hv⟩).symm
+
+/-- Induction principle for an internal direct sum: a predicate holding on every summand `V i`,
+at `0`, and closed under addition holds on all of `M`. -/
+@[elab_as_elim]
+theorem DirectSum.IsInternal.induction {R M ι : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] [DecidableEq ι] {V : ι → Submodule R M} (hV : DirectSum.IsInternal V)
+    {motive : M → Prop} (mem : ∀ i, ∀ v ∈ V i, motive v) (zero : motive 0)
+    (add : ∀ x y, motive x → motive y → motive (x + y)) (x : M) : motive x :=
+  Submodule.iSup_induction V (motive := motive) (hV.submodule_iSup_eq_top ▸ Submodule.mem_top)
+    mem zero add

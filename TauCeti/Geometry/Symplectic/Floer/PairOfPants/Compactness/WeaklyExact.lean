@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.WeaklyExact
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Bubble
+import TauCeti.Geometry.Symplectic.Floer.Rescaling.WeaklyExact
 
 /-!
 # Compactness of families of Floer pairs of pants in a closed weakly exact manifold
@@ -39,6 +40,13 @@ empty and no sphere bubbles off. This file draws the consequence, in the namespa
   pants to a `C¹` Floer pair of pants `v` of the limit data `K_{p₀}`, `J_{p₀}`, with energy at most
   `E`.
 
+* **No energy concentration** (`eq_empty_of_concentration_of_isWeaklyExact`). Along smooth
+  solutions of the Floer equation of the pair-of-pants perturbation on open sets exhausting `S`,
+  with bounded energy over them, energy concentrates at no point of `S`: on a small disc about the
+  point, eventually inside the open sets, concentration would produce a bubble of positive area,
+  which `not_forall_eventually_le_setIntegral_ball_inter_of_isWeaklyExact`, in
+  `TauCeti.Geometry.Symplectic.Floer.Rescaling.WeaklyExact`, rules out.
+
 The energy may still escape along the three ends, where Floer cylinders break off; that breaking
 is not treated here. The same statement for Floer cylinders is, in the same namespace,
 `exists_tendstoLocallyUniformly_comp_subseq_cylindrical_of_isWeaklyExact`.
@@ -56,7 +64,7 @@ is not treated here. The same statement for Floer cylinders is, in the same name
 public section
 
 open Complex Filter Function MeasureTheory Metric Set Topology TauCeti.ThricePuncturedSphere
-open scoped Manifold
+open scoped Manifold NNReal
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
 
@@ -252,5 +260,86 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_of_cylindrical_of_isWeaklyE
     (fun p hp ↦ Puncture.eq_smul_endAngularForm_inf_add_zero (hKH p hp .inf)) hH hHs
     (fun p hp q _ ↦ hJe p hp q) (fun p hp ↦ Puncture.eq_of_endChart_inf_add_zero (hJe p hp .inf)) he
     he_inj hpC hu hfl hint hE
+
+/-! ### No energy concentration -/
+
+/-- A set `Z` of points of the pair of pants `S` at each of which energy concentrates, along smooth
+Floer solutions `wₙ` of the pair-of-pants perturbation of `H` on open sets `Uₙ ⊆ S` exhausting
+`S`, with energy at most `E₀` over `Uₙ`, is empty in a closed weakly exact manifold: on a small disc
+about a point of `Z`, which lies in `Uₙ` for all large `n`, energy concentration is ruled out by
+`not_forall_eventually_le_setIntegral_ball_inter_of_isWeaklyExact`. -/
+theorem eq_empty_of_concentration_of_isWeaklyExact (hω : ω.IsNondegenerate)
+    (hωW : IsWeaklyExact ω.val) (hH : ∀ r, Periodic (H r) 1)
+    (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H r)))
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α J)
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
+    (hJt : ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
+    (hJ₀ : ∀ z ∈ thricePuncturedSphereReal,
+      ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J z x v = J₀ x v)
+    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
+    (hJc : ∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → ∃ c > 0, ∀ z ∈ C, ∀ x v,
+      c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v))
+    (hB : ∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → ∃ B, ∀ z ∈ C, ∀ x,
+      ‖mvfderiv I e x (ω.hamiltonianVectorField
+        (fun y ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) y 1) x)‖ ≤ B ∧
+      ‖mvfderiv I e x (ω.hamiltonianVectorField
+        (fun y ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) y Complex.I) x)‖ ≤ B)
+    {U : ℕ → Set (ℝ × ℝ)} {w : ℕ → ℝ × ℝ → M} {E₀ : ℝ≥0}
+    (hU : ∀ n, IsOpen (U n)) (hUS : ∀ n, U n ⊆ thricePuncturedSphereReal)
+    (hUC : ∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → ∀ᶠ n in atTop, C ⊆ U n)
+    (hw : ∀ n, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (w n) (U n))
+    (hfl : ∀ n, ∀ y ∈ U n, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (w n y))
+      (ω.perturbedMFDeriv (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
+        (w n) y).toLinearMap)
+    (hint : ∀ n, IntegrableOn (ω.floerEnergyDensity
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (w n)) (U n))
+    (hE : ∀ n, ∫ y in U n, ω.floerEnergyDensity
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (w n) y ≤ E₀)
+    {Z : Set (ℝ × ℝ)} (hZS : Z ⊆ thricePuncturedSphereReal)
+    (hconc : ∀ z ∈ Z, ∃ δ > 0, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ U n,
+      ω.floerEnergyDensity (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (w n) y) :
+    Z = ∅ := by
+  refine eq_empty_of_forall_notMem fun z hz ↦ ?_
+  obtain ⟨δ, hδ, hzconc⟩ := hconc z hz
+  -- A closed disc about `z` lies in `S`, and in `Uₙ` for all `n ≥ N`.
+  obtain ⟨ρ, hρ, hρS⟩ :=
+    nhds_basis_closedBall.mem_iff.1 (isOpen_thricePuncturedSphereReal.mem_nhds (hZS hz))
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hUC _ (isCompact_closedBall z ρ) hρS)
+  have hballS : ball z ρ ⊆ thricePuncturedSphereReal := ball_subset_closedBall.trans hρS
+  have hballU (n : ℕ) : ball z ρ ⊆ U (n + N) :=
+    ball_subset_closedBall.trans (hN _ (Nat.le_add_left N n))
+  have hsub (α : M) : ball z ρ ×ˢ (extChartAt I α).target ⊆
+      thricePuncturedSphereReal ×ˢ (extChartAt I α).target :=
+    prod_mono hballS subset_rfl
+  have hX (r : ℂ) (α : M) := ((hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation
+    hH hHs r α).of_le one_le_two).mono (hsub α)
+  -- The energy of `wₙ` over `Uₙ` is at most `E₀`.
+  have hEn (n : ℕ) : ∫⁻ y in U n, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (w n) y) ≤
+        E₀ := by
+    rw [← ofReal_integral_eq_lintegral_ofReal (hint n) ((ae_restrict_iff' (hU n).measurableSet).2
+      (Eventually.of_forall fun y hy ↦ floerEnergyDensity_nonneg hω (hJt y (hUS n hy) _)
+        (hfl n y hy))), ← ENNReal.ofReal_coe_nnreal]
+    exact ENNReal.ofReal_le_ofReal (hE n)
+  -- On that disc the solutions `w_{n + N}` see energy concentrating at `z`.
+  refine hω.not_forall_eventually_le_setIntegral_ball_inter_of_isWeaklyExact hωW isOpen_ball
+    (fun α ↦ ((hJ α).of_le one_le_two).mono (hsub α)) (hX 1) (hX Complex.I)
+    (fun y hy ↦ hJt y (hballS hy)) (fun y hy ↦ hJ₀ y (hballS hy))
+    (fun D hD hDb ↦ hJc D hD (hDb.trans hballS)) (fun D hD hDb ↦ hB D hD (hDb.trans hballS)) he
+    he_inj (u := fun n ↦ w (n + N)) (E₀ := E₀) (fun n ↦ (hw _).mono (hballU n))
+    (fun n y hy ↦ hfl _ y (hballU n hy)) (fun n ↦ (lintegral_mono_set (hballU n)).trans (hEn _))
+    (mem_ball_self hρ) hδ
+    fun r hr ↦ ?_
+  have hball (n : ℕ) : ball z (min r ρ) ∩ U (n + N) = ball z r ∩ ball z ρ :=
+    (inter_eq_left.2 ((ball_subset_ball (min_le_right r ρ)).trans (hballU n))).trans
+      (ext fun _ ↦ mem_ball.trans lt_min_iff)
+  filter_upwards [(tendsto_add_atTop_nat N).eventually (hzconc _ (lt_min hr hρ))] with n hn
+  rwa [hball n] at hn
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

@@ -103,6 +103,10 @@ private theorem artinBasisStep_apply {ι : Type*}
 /-- The exponent tuples of the Artin monomials, with `0 ≤ a i < n - i`. -/
 abbrev ArtinExponent (n : ℕ) := (i : Fin n) → Fin (n - i.val)
 
+/-- The zero exponent tuple is an Artin exponent for every strand count. -/
+instance : Nonempty (ArtinExponent n) :=
+  ⟨fun i => ⟨0, Nat.sub_pos_of_lt i.isLt⟩⟩
+
 private def artinExponentSuccEquiv : Fin (n + 1) × ArtinExponent n ≃ ArtinExponent (n + 1) :=
   (Equiv.prodCongr (Equiv.refl _) (Equiv.piCongrRight fun i =>
     finCongr (by simp))).trans (Fin.consEquiv fun i : Fin (n + 1) => Fin (n + 1 - i.val))

@@ -41,7 +41,9 @@ by a smooth bump and taking a support-preserving smooth approximation produces a
 approximant (`Continuous.exists_schwartzMap_norm_sub_le`).
 
 In `L²`, the pairing `∫ ⟪χ, h⟫` of a Schwartz function `χ` with `h ∈ L²` is the `L²` inner product
-`⟪χ, h⟫` of the class of `χ` with `h` (`SchwartzMap.integral_inner_eq_inner_toLp`).
+`⟪χ, h⟫` of the class of `χ` with `h` (`SchwartzMap.integral_inner_eq_inner_toLp`). More generally,
+for `u ∈ Lᵖ(μ)`, `1 ≤ p ≤ ∞`, the pairing `φ ↦ ∫ φ • u` is continuous on `𝓢(E, 𝕜)` for any
+`RCLike 𝕜` (`MeasureTheory.MemLp.continuous_integral_schwartzMap_smul`).
 
 Every classical derivative of a Schwartz function lies in `Lᵖ(μ)`
 (`SchwartzMap.memLp_iteratedFDeriv`), by the decay bounds of the Schwartz seminorms. Hence a
@@ -57,12 +59,16 @@ functions has derivatives bounded in `Lᵖ(Ω)` by `∑ⱼ ‖Lⱼ‖ ‖Dᵃ G�
   `BoundedContinuousFunction.toLpTop μ 𝕜 g.toBoundedContinuousFunction`.
 * `SchwartzMap.exists_strongDual_apply_toLp_eq_and_norm_le`: a linear functional on the Schwartz
   functions bounded in `Lᵖ(μ)`, `p < ∞`, extends to `Lᵖ(μ)` with the same bound.
+* `ContinuousLinearMap.ext_schwartzMap_toLp`: continuous linear maps from `Lᵖ(μ)`, `p < ∞`, that
+  agree on Schwartz functions are equal.
 * `Continuous.exists_schwartzMap_norm_sub_le`: a continuous function vanishing at infinity can be
   uniformly approximated by Schwartz functions.
 * `BoundedContinuousFunction.toLpTop_mem_closure_range_schwartz_toLp_top_iff`: a bounded continuous
   function lies in the `L^∞(μ)` closure of the Schwartz functions iff it vanishes at infinity.
 * `SchwartzMap.integral_inner_eq_inner_toLp`: the pairing `∫ ⟪χ, h⟫` of a Schwartz function with
   `h ∈ L²` is the `L²` inner product.
+* `MeasureTheory.MemLp.continuous_integral_schwartzMap_smul`: for `u ∈ Lᵖ(μ)`, `1 ≤ p ≤ ∞`, the
+  pairing `φ ↦ ∫ φ • u` is continuous on the Schwartz functions.
 * `SchwartzMap.memLp_iteratedFDeriv`: the derivatives of a Schwartz function are in `Lᵖ`.
 * `SchwartzMap.lpNorm_iteratedFDeriv_restrict_le_sum`: on an open set where a function agrees with
   a real-linear combination `∑ⱼ Lⱼ ∘ Gⱼ` of Schwartz functions, its derivatives are bounded in `Lᵖ`
@@ -132,6 +138,16 @@ theorem exists_strongDual_apply_toLp_eq_and_norm_le (hp_top : p ≠ ∞) (S : �
   refine ⟨S.extendOfNorm e, fun g ↦ ?_, (S.extendOfNorm e).opNorm_le_bound hB
     (LinearMap.norm_extendOfNorm_apply_le he B hS')⟩
   simpa [e] using LinearMap.extendOfNorm_eq he ⟨B, hS'⟩ g
+
+/-- **Extensionality from the Schwartz functions.** Two continuous linear maps from `Lᵖ(μ)`,
+`p < ∞`, to a Hausdorff space that agree on the classes of Schwartz functions are equal, since
+Schwartz functions are dense in `Lᵖ(μ)`. -/
+theorem _root_.ContinuousLinearMap.ext_schwartzMap_toLp (hp_top : p ≠ ∞) {M : Type*}
+    [TopologicalSpace M] [T2Space M] [AddCommMonoid M] [Module 𝕜 M] {A B : Lp F p μ →L[𝕜] M}
+    (h : ∀ φ : 𝓢(E, F), A (φ.toLp p μ) = B (φ.toLp p μ)) : A = B := by
+  have := Measure.HasTemperateGrowth.isFiniteMeasureOnCompacts μ
+  exact ContinuousLinearMap.ext fun f ↦
+    congrFun ((denseRange_toLpCLM hp_top).equalizer A.continuous B.continuous (funext h)) f
 
 end SchwartzMap
 
@@ -308,5 +324,36 @@ theorem lpNorm_iteratedFDeriv_restrict_le_sum {F' : Type*} [NormedAddCommGroup F
               (by exact_mod_cast le_top))
 
 end IteratedFDeriv
+
+/-! ### Pairing with `Lᵖ` functions -/
+
+section Pairing
+
+variable {E F 𝕜 : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
+  [BorelSpace E] [RCLike 𝕜] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  [NormedSpace 𝕜 F] [SMulCommClass ℝ 𝕜 F] {μ : Measure E} [μ.HasTemperateGrowth] {p : ℝ≥0∞}
+
+/-- **Pairing a Schwartz function with an `Lᵖ` function is continuous.** For `u ∈ Lᵖ(μ)`,
+`1 ≤ p ≤ ∞`, the pairing `φ ↦ ∫ φ • u` is continuous on the Schwartz functions. This generalises
+the construction of `MeasureTheory.Lp.toTemperedDistribution` from `ℂ` to any `RCLike 𝕜`, and
+from the class of `u` in `Lᵖ(μ)` to a function `u` with `MemLp u p μ`. -/
+theorem _root_.MeasureTheory.MemLp.continuous_integral_schwartzMap_smul {u : E → F}
+    (hu : MemLp u p μ) (hp : 1 ≤ p) : Continuous fun φ : 𝓢(E, 𝕜) ↦ ∫ x, φ x • u x ∂μ := by
+  by_cases hF : CompleteSpace F
+  swap
+  · simpa only [integral_of_not_completeSpace hF] using continuous_const
+  have : Fact (1 ≤ p) := ⟨hp⟩
+  have := ENNReal.HolderConjugate.inv_one_sub_inv' hp
+  have : Fact (1 ≤ (1 - p⁻¹)⁻¹) := by simp [fact_iff]
+  refine (((ContinuousLinearMap.lsmul 𝕜 𝕜).flip.lpPairing μ p (1 - p⁻¹)⁻¹ (hu.toLp u)).comp
+    (toLpCLM 𝕜 𝕜 (1 - p⁻¹)⁻¹ μ)).continuous.congr fun φ ↦ ?_
+  simp only [ContinuousLinearMap.comp_apply, toLpCLM_apply,
+    ContinuousLinearMap.lpPairing_eq_integral, ContinuousLinearMap.flip_apply,
+    ContinuousLinearMap.lsmul_apply]
+  refine integral_congr_ae ?_
+  filter_upwards [hu.coeFn_toLp, φ.coeFn_toLp (1 - p⁻¹)⁻¹ μ] with x hux hφx
+  rw [hux, hφx]
+
+end Pairing
 
 end SchwartzMap

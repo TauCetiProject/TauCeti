@@ -22,7 +22,9 @@ The coordinate reading and its algebra laws require only a vector bundle over a 
 space. A section continuous into the total space has a continuous coordinate reading in any
 trivialization containing the image point. For a differentiable base map, differentiability of
 the total-space section at a point is equivalent to differentiability of its coordinate reading
-in any trivialization containing the image point. The corresponding equivalences within a set
+in any trivialization containing the image point; for instance the tautological section of `V`
+along the bundle projection has a differentiable coordinate reading
+(`TauCeti.Manifold.mdifferentiableAt_sectionCoord_snd`). The corresponding equivalences within a set
 hold both for differentiability and for higher manifold regularity. On a boundaryless source, a
 `C^n` section read through an inverse chart is `C^n` in the ordinary sense
 (`TauCeti.Manifold.contDiffAt_sectionCoord_comp_extChartAt_symm`), and a differentiable one is
@@ -225,6 +227,15 @@ theorem mdifferentiableAt_sectionCoord {x : M} {t : N}
     MDifferentiableAt J 𝓘(𝕜, F) (sectionCoord 𝕜 (F := F) γ W x) t := by
   rw [← mdifferentiableWithinAt_univ]
   exact mdifferentiableWithinAt_sectionCoord γ W h.mdifferentiableWithinAt hx
+
+/-- The coordinate reading of the tautological section `w ↦ w` of `V`, a section along the bundle
+projection, is differentiable: in the original total space it is the identity map. -/
+theorem mdifferentiableAt_sectionCoord_snd (w : TotalSpace F V) :
+    MDifferentiableAt (I.prod 𝓘(𝕜, F)) 𝓘(𝕜, F)
+      (sectionCoord 𝕜 (F := F) (TotalSpace.proj : TotalSpace F V → M) (fun w ↦ w.snd) w.proj)
+      w :=
+  mdifferentiableAt_sectionCoord (V := V) TotalSpace.proj (fun w ↦ w.snd)
+    mdifferentiableAt_id (FiberBundle.mem_baseSet_trivializationAt F V w.proj)
 
 /-- For a base map differentiable within a set, differentiability of the coordinate reading
 characterizes that of the total-space section within the set. -/

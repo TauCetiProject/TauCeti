@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.DegreeZero
 public import TauCeti.Geometry.Manifold.DeRham.Integration.Bijective
+public import TauCeti.Geometry.Manifold.DifferentialOperator.Codifferential
 public import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
@@ -48,7 +49,8 @@ harmonic top forms form a line.
 The remaining analytic half of the Hodge theorem in the intermediate degrees is that
 `ℋ ⊔ B ⊔ B*` is every smooth form; by the identity for closed forms above it makes every closed
 form harmonic plus exact, so that the map from harmonic forms to de Rham cohomology is also
-surjective.
+surjective. On manifolds modelled on `ℝⁿ` this is proved by elliptic theory in
+`TauCeti.Geometry.Manifold.DeRham.Harmonic.HodgeTheorem`.
 
 ## Main definitions
 
@@ -76,6 +78,11 @@ surjective.
   codifferential of a compactly supported one-form has integral zero.
 * `TauCeti.mem_harmonicForms_add_one_iff`: on a compact boundaryless manifold a form is harmonic
   exactly when it is closed and coclosed.
+  `TauCeti.ofContMDiffSection_mem_harmonicForms_iff` states this for the exterior derivative and
+  codifferential of smooth sections of `Λᵏ⁺¹ T*M`, and
+  `TauCeti.ofContMDiffSection_mem_harmonicForms_zero_iff` and
+  `TauCeti.ofContMDiffSection_mem_harmonicForms_top_iff` for sections in degree `0`, which
+  are harmonic when closed, and in the top degree, which are harmonic when coclosed.
 * `TauCeti.disjoint_closedForms_coexactForms`, `TauCeti.disjoint_harmonicForms_exactForms`,
   `TauCeti.disjoint_harmonicForms_sup_exactForms_coexactForms`: the Hodge summands are
   independent.
@@ -119,6 +126,13 @@ kernel of the Hodge Laplacian `Δ = d*d + dd*`. -/
 def harmonicForms (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) :
     Submodule ℝ (SmoothForm I M ℝ k) :=
   LinearMap.ker (SmoothForm.hodgeLaplacian o hkl)
+
+-- Instance search for the additive group of this submodule of forms can time out, so it is
+-- declared directly.
+/-- The additive group of harmonic forms, as a submodule. -/
+instance instAddCommGroupHarmonicForms (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) :
+    AddCommGroup (harmonicForms o hkl) :=
+  Submodule.addCommGroup _
 
 /-- A form is harmonic precisely when its Hodge Laplacian vanishes. -/
 @[simp]
@@ -377,6 +391,20 @@ theorem mem_harmonicForms_add_one_iff (o : Manifold.Orientation I M (Fin m))
   rw [mem_harmonicForms, SmoothForm.hodgeLaplacian_eq_zero_iff o hkl
     (by simp [compactlySupportedForms_eq_top])]
 
+/-- A smooth `(k + 1)`-form, read as a smooth section of `Λᵏ⁺¹ T*M`, is harmonic exactly when the
+section is killed by the codifferential and the exterior derivative of sections. -/
+theorem ofContMDiffSection_mem_harmonicForms_iff (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + l = m)
+    (s : Cₛ^∞⟮I; E [⋀^Fin (k + 1)]→L[ℝ] ℝ,
+      fun x : M ↦ TangentSpace I x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x⟯) :
+    SmoothBundleForm.ofContMDiffSection s ∈ harmonicForms o hkl ↔
+      s ∈ LinearMap.ker (codifferentialSection o hkl) ⊓
+        LinearMap.ker (mextDerivSection I M (k + 1)) := by
+  rw [mem_harmonicForms_add_one_iff, ← ofContMDiffSection_mextDerivSection,
+    ← ofContMDiffSection_codifferentialSection, and_comm, Submodule.mem_inf, LinearMap.mem_ker,
+    LinearMap.mem_ker]
+  simp only [← SmoothBundleForm.toContMDiffSectionEquiv_symm_apply, LinearEquiv.map_eq_zero_iff]
+
 /-- **Harmonic functions are locally constant**: on a compact oriented boundaryless Riemannian
 manifold, a function is harmonic exactly when its differential vanishes. -/
 theorem mem_harmonicForms_zero_iff (o : Manifold.Orientation I M (Fin m)) (hl : 0 + l = m)
@@ -384,6 +412,30 @@ theorem mem_harmonicForms_zero_iff (o : Manifold.Orientation I M (Fin m)) (hl : 
     f ∈ harmonicForms o hl ↔ mextDerivₗ I 0 f = 0 := by
   rw [mem_harmonicForms, SmoothForm.hodgeLaplacian_eq_zero_iff_mextDeriv_eq_zero o hl
     (by simp [compactlySupportedForms_eq_top])]
+
+/-- A smooth function, read as a smooth section of `Λ⁰ T*M`, is harmonic exactly when the section
+is killed by the exterior derivative of sections. -/
+theorem ofContMDiffSection_mem_harmonicForms_zero_iff (o : Manifold.Orientation I M (Fin m))
+    (hl : 0 + l = m)
+    (s : Cₛ^∞⟮I; E [⋀^Fin 0]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin 0]→L[ℝ] Trivial M ℝ x⟯) :
+    SmoothBundleForm.ofContMDiffSection s ∈ harmonicForms o hl ↔
+      s ∈ LinearMap.ker (mextDerivSection I M 0) := by
+  rw [mem_harmonicForms_zero_iff, ← ofContMDiffSection_mextDerivSection, LinearMap.mem_ker]
+  simp only [← SmoothBundleForm.toContMDiffSectionEquiv_symm_apply, LinearEquiv.map_eq_zero_iff]
+
+/-- A smooth top form, read as a smooth section of `Λᵐ T*M`, is harmonic exactly when the section
+is killed by the codifferential of sections: every top form is closed. -/
+theorem ofContMDiffSection_mem_harmonicForms_top_iff
+    (o : Manifold.Orientation I M (Fin m)) (hkl : k + 1 + 0 = m)
+    (s : Cₛ^∞⟮I; E [⋀^Fin (k + 1)]→L[ℝ] ℝ,
+      fun x : M ↦ TangentSpace I x [⋀^Fin (k + 1)]→L[ℝ] Trivial M ℝ x⟯) :
+    SmoothBundleForm.ofContMDiffSection s ∈ harmonicForms o hkl ↔
+      s ∈ LinearMap.ker (codifferentialSection o hkl) := by
+  have h : Module.finrank ℝ E ≤ k + 1 := by
+    rw [← o.card_eq, Fintype.card_fin]
+    omega
+  rw [ofContMDiffSection_mem_harmonicForms_iff, mextDerivSection_eq_zero_of_finrank_le h,
+    LinearMap.ker_zero, inf_top_eq]
 
 /-- On a compact oriented boundaryless Riemannian manifold, harmonic forms are closed. -/
 theorem harmonicForms_le_closedForms (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) :

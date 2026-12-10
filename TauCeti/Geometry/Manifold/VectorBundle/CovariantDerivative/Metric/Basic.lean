@@ -112,6 +112,15 @@ theorem IsMetricCompatible.inner_apply_self_eq_zero_of_eventuallyEq_const
   rw [real_inner_comm (cov σ x v) (σ x)] at h
   linarith
 
+/-- The covariant derivative of a section of unit vectors near `x` is orthogonal to that section
+for a metric-compatible connection. -/
+theorem IsMetricCompatible.inner_apply_self_eq_zero_of_eventually_norm_eq_one
+    (hcov : cov.IsMetricCompatible) {σ : Π x : M, V x} {x : M}
+    (hσ : MDiffAt (T% σ) x) (hσ₁ : ∀ᶠ y in 𝓝 x, ‖σ y‖ = 1)
+    (v : TangentSpace I x) : inner ℝ (cov σ x v) (σ x) = 0 :=
+  hcov.inner_apply_self_eq_zero_of_eventuallyEq_const hσ (c := 1)
+    (hσ₁.mono fun y hy ↦ by simp [hy]) v
+
 /-- For a metric-compatible connection, the inner product of two sections that are differentiable
 and parallel at `x` has vanishing differential at `x`. -/
 theorem IsMetricCompatible.mvfderiv_inner_eq_zero_of_cov_eq_zero

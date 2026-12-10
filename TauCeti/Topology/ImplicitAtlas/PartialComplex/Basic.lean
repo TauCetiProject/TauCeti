@@ -172,6 +172,15 @@ def deformationPairFunctor (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) (K : 
     (𝒜.deformationSupport I hJB K)ᶜ fun g p hp ↦
       (deformationAction_mem_deformationSupport_iff g p).not.2 hp
 
+/-- The deformation pair functor is the action `TopPair.ofSubsetActionFunctor` of `Γ_B` on the pair
+`(D_(I,J,B), D_(I,J,B) ∖ Z_K)`. -/
+theorem deformationPairFunctor_def (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) (K : Set X) :
+    𝒜.deformationPairFunctor I hJB K =
+      TopPair.ofSubsetActionFunctor (TopCat.of (𝒜.deformationSpace I hJB)) _
+        (𝒜.deformationSupport I hJB K)ᶜ fun g p hp ↦
+          (deformationAction_mem_deformationSupport_iff g p).not.2 hp :=
+  (rfl)
+
 /-- The deformation pair of `K` is the pair `(D_(I,J,B), D_(I,J,B) ∖ Z_K)`. -/
 @[simp]
 theorem deformationPairFunctor_obj (I : Finset A) {J B : Finset A} (hJB : J ⊆ B) (K : Set X)

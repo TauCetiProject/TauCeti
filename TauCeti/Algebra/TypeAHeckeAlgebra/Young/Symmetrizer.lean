@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.GroupAlgebra
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.SignTwist
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.Basic
 public import TauCeti.RepresentationTheory.Symmetric.Symmetrizer
 public import TauCeti.RepresentationTheory.Symmetric.TableauSubgroupConjugacy
 public import TauCeti.RepresentationTheory.Symmetric.YoungSubgroup.Parabolic
@@ -56,8 +56,6 @@ row-superstandard tableau.
   symmetrizers, or of Young antisymmetrizers, is reversal-stable
   (`TauCeti.TypeAHeckeAlgebra.reverse_mem_span_image_youngRowSymmetrizer_iff`,
   `TauCeti.TypeAHeckeAlgebra.reverse_mem_span_image_youngAntisymmetrizer_iff`).
-* `TauCeti.TypeAHeckeAlgebra.negEquiv_youngRowSymmetrizer`: the sign twist `T i ↦ -T i` sends
-  the Young `q`-symmetrizer at `q` to the one at `-q`.
 * `TauCeti.TypeAHeckeAlgebra.cast_mem_span_image_youngRowSymmetrizer_iff`: these ideals are
   compatible with the transport along an equality of strand counts.
 * `TauCeti.TypeAHeckeAlgebra.groupAlgebraEquiv_youngRowSymmetrizer_shapePartition`: classical
@@ -92,12 +90,11 @@ theorem youngRowSymmetrizer_def (q : Rˣ) {n : ℕ} (μ : n.Partition) :
       parabolicEigenSum (q := q) (permCoxeterSystem n) (youngParabolicSet μ) (q : R) :=
   (rfl)
 
-/-- The sign twist sends the Young `q`-symmetrizer at the parameter `q` to the Young
-`q`-symmetrizer at the parameter `-q`. -/
+/-- The parameter sign change preserves the unnormalized row symmetrizer. -/
 @[simp]
-theorem negEquiv_youngRowSymmetrizer (q : Rˣ) {n : ℕ} (μ : n.Partition) :
-    negEquiv R q n (youngRowSymmetrizer q μ) = youngRowSymmetrizer (-q) μ := by
-  rw [youngRowSymmetrizer_def, youngRowSymmetrizer_def, negEquiv_parabolicEigenSum, Units.val_neg]
+theorem negEquiv_youngRowSymmetrizer (q : Rˣ) {n : ℕ} (ν : n.Partition) :
+    negEquiv R q n (youngRowSymmetrizer q ν) = youngRowSymmetrizer (-q) ν := by
+  simp only [youngRowSymmetrizer_def, negEquiv_parabolicEigenSum, Units.val_neg]
 
 /-- **The Young `q`-antisymmetrizer** `y_μ = ∑_{w ∈ S_μ} (-q⁻¹)^{ℓ(w)} T_w` in
 `TypeAHeckeAlgebra R q n`. It sums over `youngSubgroup μ` (`S_μ`); column antisymmetrization for a

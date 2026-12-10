@@ -37,8 +37,10 @@ is detected by any closed form taming `J` along `u`
 (`TauCeti.SmoothMappingTorus.eval₂_suspensionForm_apply_pos`): the `Ω`-area of `u` is
 nonnegative, and positive unless `u` has zero differential. So a nonconstant `u` has nonzero
 `Ω`-period, and on the image of the fundamental class `μ` with nonnegative `Ω`-period every
-period is the integral over the oriented surface. That class is the fundamental class of the
-complex orientation, in the sense of `TauCeti.SmoothAlmostComplexStructure.IsCurveClass`.
+period is the integral over the oriented surface. That class is the fundamental class matching
+the complex orientation under integration, in the sense of
+`TauCeti.SmoothAlmostComplexStructure.IsCurveClass`: minus the fundamental class of the homological
+orientation of the complex orientation.
 
 **Horizontal components.** For a positive cycle the `ω_v`-period of each component is its
 vertical area `∫_(C i) (u i)^* ω_v`, which is nonnegative because `ω_v` is nonnegative on complex
@@ -161,13 +163,15 @@ horizontal.** Let `u i : C i → X_φ`, for `i` in a finite type, be smooth pseu
 surfaces, each oriented so that the frames `(e, j e)` are positive, into `X_φ` with an almost
 complex structure of block form along their images whose vertical restriction is tamed by `ω_v`.
 Let `μ i` be classes of the `C i` on whose images the `ω_v`-period is the vertical area
-`∫_(C i) (u i)^* ω_v`, as for the fundamental class of the complex orientation of a closed
-surface, on whose image every period is the integral over the oriented surface
-(`TauCeti.closedFormHomologyPeriod_singularHomologyMap_eq_integralTopForm`), and let `m i` be
-multiplicities. Suppose that `ω_v` has zero period on the class `∑ m i (u i)_* (μ i)` of the
-cycle, as it does on the cross summand `[S¹_s] × H₁(Y_φ; ℤ)`
-(`closedFormHomologyPeriod_verticalForm_singularHomologyCrossBilinear_eq_zero`) and on the
-Poincaré dual of a class pulled back from `Y_φ`
+`∫_(C i) (u i)^* ω_v`, as for the fundamental class of a closed surface that matches its complex
+orientation under integration, on whose image every period is the integral over the oriented
+surface (`TauCeti.closedFormHomologyPeriod_singularHomologyMap_eq_integralTopForm`). That class is
+minus the fundamental class of the homological orientation of the complex orientation
+(`TauCeti.closedFormHomologyPeriod_singularHomologyMap_intFundamentalClass_eq_neg_integralTopForm`).
+Let `m i` be multiplicities. Suppose that `ω_v` has zero period on the class
+`∑ m i (u i)_* (μ i)` of the cycle, as it does on the cross summand `[S¹_s] × H₁(Y_φ; ℤ)`
+(`closedFormHomologyPeriod_verticalForm_singularHomologyCrossBilinear_eq_zero`) and on the Poincaré
+dual of a class pulled back from `Y_φ`
 (`closedFormHomologyPeriod_verticalForm_singularCapLinearMap_eq_zero`). Then every component of
 nonzero multiplicity has zero vertical area `∫_(C i) (u i)^* ω_v`: the vertical areas are the
 `ω_v`-periods of the components, which are nonnegative and add up to zero. -/

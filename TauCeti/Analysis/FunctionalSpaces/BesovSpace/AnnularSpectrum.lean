@@ -37,6 +37,9 @@ finite expression in them. This file computes it exactly. With the convention he
   `s = 0` to `s = 1` multiplies its norm by `2^{j+1}`. A plane wave of low frequency,
   `‖ξ‖ ≤ φ.rIn`, has norm `1` for every `s`
   (`TauCeti.BesovSpace.norm_eq_one_of_toDistr_eq_fourierInv_delta_of_norm_le`).
+* **Low frequencies.** If the spectrum of `u` lies in the closed ball of radius `ρ ≤ φ.rIn`, where
+  `ψ₀ = 1`, then `u` is its own block `Δ₀` and `‖u‖_{B^s_{p,q}} = ‖Δ₀ u‖_p` for every `s` and `q`
+  (`TauCeti.BesovSpace.norm_eq_norm_block_zero_of_isVanishingOn`).
 
 The annulus hypotheses ask the Fourier transform to vanish on the open complement of the closed
 annulus. The pieces of the neighbouring blocks are supported in closed balls, or outside open
@@ -163,5 +166,15 @@ theorem norm_eq_one_of_toDistr_eq_fourierInv_delta_of_norm_le {u : BesovSpace �
   rw [norm_eq_of_block_eq_zero (m := 0) fun k hk ↦ by simp [hb, hk], hb]
   simp only [↓reduceIte, norm_toLp_fourierChar_inner, CharP.cast_eq_zero, mul_zero,
     Real.rpow_zero, mul_one]
+
+/-- **The Besov norm at low frequencies.** If the Fourier transform of `u ∈ B^s_{p,q}` vanishes
+outside the closed ball of radius `ρ ≤ φ.rIn`, then `u` is its own low-frequency block and
+`‖u‖ = ‖Δ₀ u‖_p`, whatever `s` and `q`. -/
+theorem norm_eq_norm_block_zero_of_isVanishingOn {u : BesovSpace F φ s p q} {ρ : ℝ}
+    (hu : Distribution.IsVanishingOn (𝓕 u.toDistr : 𝓢'(E, F)) (Metric.closedBall 0 ρ)ᶜ)
+    (hρ : ρ ≤ φ.rIn) : ‖u‖ = ‖u.block 0‖ := by
+  rw [norm_eq_of_block_eq_zero (m := 0) fun k hk ↦ block_eq_zero_iff.2 <| by
+    simp [littlewoodPaleyBlock_eq_ite_of_isVanishingOn φ hu hρ, hk]]
+  simp
 
 end TauCeti.BesovSpace
