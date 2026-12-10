@@ -37,6 +37,8 @@ covers every ring of odd characteristic.
   zero, or when `2` is invertible.
 * `Matrix.ext_of_lt_of_transpose_eq_neg`: two such matrices with vanishing diagonals agree as soon
   as they agree above the diagonal.
+* `Matrix.mul_single_sub_single_mul_transpose_apply`: framing `Eᵢⱼ - Eⱼᵢ` by a matrix gives its
+  `2 × 2` minors.
 * `Matrix.eta_fin_four_of_transpose_eq_neg`: a `4 × 4` such matrix written out in terms of its six
   entries above the diagonal.
 * `Matrix.ofStrictUpper` and `Matrix.skewStrictUpperAddEquiv`: complete arbitrary strict-upper
@@ -62,6 +64,14 @@ theorem transpose_single_sub_single {K ι : Type*} [AddGroup K] [DecidableEq ι]
     (i j : ι) (a : K) :
     (single i j a - single j i a).transpose = -(single i j a - single j i a) := by
   simp only [transpose_sub, transpose_single, neg_sub]
+
+/-- Framing the difference of two opposite matrix units by a matrix `h` gives a `2 × 2` minor:
+`(h (Eᵢⱼ - Eⱼᵢ) hᵀ)ₖₗ = hₖᵢ hₗⱼ - hₖⱼ hₗᵢ`. -/
+theorem mul_single_sub_single_mul_transpose_apply {m : Type*} [Fintype n] [DecidableEq n] [Ring S]
+    (h : Matrix m n S) (i j : n) (k l : m) :
+    (h * (single i j (1 : S) - single j i 1) * hᵀ : Matrix m m S) k l =
+      h k i * h l j - h k j * h l i := by
+  simp [Matrix.mul_sub, Matrix.mul_apply, single_apply, ite_and, sub_mul, Finset.sum_sub_distrib]
 
 /-- A strict-upper entry of the difference of opposite matrix units reads its coefficient. -/
 theorem single_sub_single_apply_of_lt [LinearOrder n] [AddGroup S]
