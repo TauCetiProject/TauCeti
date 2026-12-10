@@ -32,7 +32,9 @@ namespace AlternatingMap
 variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   {n : ℕ}
 
-private theorem map_vecCons_sub_omitted_vertex (f : M [⋀^Fin (n + 1)]→ₗ[R] N)
+/-- Prepending the displacement from vertex `l` to the first vertex opposite it to that
+face's edge frame gives the full edge-frame evaluation times `(-1)^l`. -/
+theorem map_vecCons_sub_succAbove_zero (f : M [⋀^Fin (n + 1)]→ₗ[R] N)
     (v : Fin (n + 2) → M) (l : Fin (n + 2)) :
     f (Matrix.vecCons (v (l.succAbove 0) - v l)
         fun i : Fin n => v (l.succAbove i.succ) - v (l.succAbove 0)) =
@@ -58,7 +60,7 @@ private theorem map_vecCons_sub_omitted_vertex (f : M [⋀^Fin (n + 1)]→ₗ[R]
 
 /-- On the edge frame of face `l`, prepending the vector from an affine combination to a
 point of the face evaluates to `(-1)^l` times the omitted weight times the full evaluation. -/
-theorem map_vecCons_sub_faceEdgeFrame (f : M [⋀^Fin (n + 1)]→ₗ[R] N) (v : Fin (n + 2) → M)
+theorem map_vecCons_sub_sum_smul_succAbove (f : M [⋀^Fin (n + 1)]→ₗ[R] N) (v : Fin (n + 2) → M)
     (l : Fin (n + 2)) {b : Fin (n + 2) → R} (hb : ∑ j, b j = 1) {y : M}
     (hy : y ∈ affineSpan R (range (v ∘ l.succAbove))) :
     f (Matrix.vecCons (y - ∑ j, b j • v j)
@@ -95,6 +97,6 @@ theorem map_vecCons_sub_faceEdgeFrame (f : M [⋀^Fin (n + 1)]→ₗ[R] N) (v : 
     hzero (sub_mem hyS (sum_mem fun m _ => smul_mem _ _ (hedge m)))
   have hvanish : f (Matrix.vecCons _ e) = 0 := LinearMap.mem_ker.mp htan
   rw [hdecomp, map_vecCons_add, hvanish, add_zero, map_vecCons_smul,
-    map_vecCons_sub_omitted_vertex, smul_smul, mul_comm]
+    map_vecCons_sub_succAbove_zero, smul_smul, mul_comm]
 
 end AlternatingMap

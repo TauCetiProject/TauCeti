@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.Polyhedron.Facet
-import TauCeti.Analysis.Convex.Exposed
-import TauCeti.Analysis.Convex.Intrinsic
 import TauCeti.Analysis.Convex.Polyhedron.Boundary
-import TauCeti.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Projection
 
 /-!
@@ -18,8 +15,7 @@ import Mathlib.LinearAlgebra.Projection
 Near a relative interior point of a facet, the polyhedron in its affine span is cut out by
 one affine inequality. An irredundant presentation has exactly one active row there.
 
-Adapted from `Mei/Analysis/Convex/Exposed.lean` and
-`Mei/Geometry/Convex/Polyhedron/Face/Local.lean` in
+Adapted from `Mei/Geometry/Convex/Polyhedron/Face/Local.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
 Original copyright: Mei contributors.
@@ -33,31 +29,6 @@ namespace TauCeti.IsConvexPolyhedron
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   {P F : Set V} [FiniteDimensional ℝ (vectorSpan ℝ P)]
-
-private theorem eq_active_face (hconv : Convex ℝ P) {g : V →ᴬ[ℝ] ℝ} (hF : IsExposed ℝ P F)
-    (hd : finrank ℝ (vectorSpan ℝ F) + 1 = finrank ℝ (vectorSpan ℝ P))
-    {p : V} (hp : p ∈ intrinsicInterior ℝ F) (hp₀ : g p = 0)
-    (hg : ∀ x ∈ P, g x ≤ 0)
-    (hk : vectorSpan ℝ {x ∈ P | g x = 0} = vectorSpan ℝ P ⊓ g.toAffineMap.linear.ker)
-    (hne : ¬ vectorSpan ℝ P ≤ g.toAffineMap.linear.ker) :
-    F = {x ∈ P | g x = 0} := by
-  let G := {x ∈ P | g x = 0}
-  have hsub : F ⊆ G := fun x hx => ⟨hF.subset hx,
-    TauCeti.eq_of_le_of_mem_intrinsicInterior
-      (a := g.toAffineMap) (b := AffineMap.const ℝ V 0)
-      (fun y hy => hg y (hF.subset hy))
-      (by simpa only [(hF.convex hconv).convexHull_eq] using hp) hp₀
-      (subset_convexHull ℝ F hx)⟩
-  have hGP : G ⊆ P := fun _ hx => hx.1
-  have hFG : IsExposed ℝ G F := by
-    simpa only [inter_eq_left.mpr hsub] using hF.inter_of_subset hGP
-  have hdim : finrank ℝ (vectorSpan ℝ G) + 1 =
-      finrank ℝ (vectorSpan ℝ P) := by
-    rw [hk, inf_comm]
-    exact Module.Dual.finrank_ker_inf_add_one hne
-  have : FiniteDimensional ℝ (vectorSpan ℝ G) :=
-    Submodule.finiteDimensional_of_le (vectorSpan_mono ℝ hGP)
-  exact hFG.eq_of_finrank_vectorSpan_eq ⟨p, intrinsicInterior_subset hp⟩ (by omega)
 
 /-- Near an intrinsic interior point of an exposed facet, a polyhedron is a closed half-space
 in its affine span. The inequality is given by a continuous affine map whose linear kernel
@@ -77,7 +48,8 @@ theorem exists_eventually_mem_iff_of_facet (hP : IsConvexPolyhedron P)
   have hbound (k : ι) (x : V) (hx : x ∈ P) : g k x ≤ 0 :=
     ((Set.ext_iff.mp hpres x).mp hx).2 k
   have heq (k : ι) (hk : g k p = 0) : F = {x ∈ P | g k x = 0} :=
-    eq_active_face hP.convex hF hd hp hk (hbound k) (hrows k).2.2.1 (hrows k).2.2.2
+    hF.eq_setOf_eq_zero_of_finrank_add_one (g := (g k).toAffineMap) hd hp hk (hbound k)
+      (hrows k).2.2.2
   have hstrict (k : ι) (hk : k ≠ j) : g k p < 0 := by
     refine lt_of_le_of_ne (hbound k p hpP) fun hz => ?_
     obtain ⟨x, hx, hxj, hxk⟩ := (hrows j).2.1
@@ -98,50 +70,51 @@ theorem exists_eventually_mem_iff_of_facet (hP : IsConvexPolyhedron P)
 
 end TauCeti.IsConvexPolyhedron
 
-namespace ContinuousAffineMap
+namespace AffineMap
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {P F : Set V}
+private theorem linear_sub_eq_of_eq_zero {𝕜 V : Type*} [Ring 𝕜] [AddCommGroup V] [Module 𝕜 V]
+    (g : V →ᵃ[𝕜] 𝕜) {p : V} (hp : g p = 0) (y : V) : g.linear (y - p) = g y := by
+  simpa only [vsub_eq_sub, hp, sub_zero] using g.linear_apply_vsub y p
 
-private theorem exists_projected_inward (g : V →ᴬ[ℝ] ℝ) {p : V} (hp : p ∈ F)
+variable {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜] [AddCommGroup V] [Module 𝕜 V] {P F : Set V}
+
+private theorem exists_projected_inward (g : V →ᵃ[𝕜] 𝕜) {p : V} (hp : p ∈ F)
     (hbound : ∀ x ∈ P, g x ≤ 0) (hface : F = {x ∈ P | g x = 0})
-    (hker : vectorSpan ℝ F = vectorSpan ℝ P ⊓ g.toAffineMap.linear.ker)
-    (hne : F ≠ P) {T : Submodule ℝ V} (hT : IsCompl (vectorSpan ℝ F) T) :
-    ∃ u ∈ T ⊓ vectorSpan ℝ P, g.toAffineMap.linear u < 0 := by
+    (hker : vectorSpan 𝕜 F = vectorSpan 𝕜 P ⊓ g.linear.ker)
+    (hne : F ≠ P) {T : Submodule 𝕜 V} (hT : IsCompl (vectorSpan 𝕜 F) T) :
+    ∃ u ∈ T ⊓ vectorSpan 𝕜 P, g.linear u < 0 := by
   have hFP : F ⊆ P := fun _ hx => (hface ▸ hx).1
   obtain ⟨x, hx, hxF⟩ := Set.exists_of_ssubset (lt_of_le_of_ne hFP hne)
   have hgx : g x < 0 := lt_of_le_of_ne (hbound x hx) fun he => hxF (hface ▸ ⟨hx, he⟩)
-  obtain ⟨a, u, hau, -⟩ := (vectorSpan ℝ F).existsUnique_add_of_isCompl hT (x - p)
+  obtain ⟨a, u, hau, -⟩ := (vectorSpan 𝕜 F).existsUnique_add_of_isCompl hT (x - p)
   have ha := LinearMap.mem_ker.mp (hker ▸ a.property : (a : V) ∈
-    vectorSpan ℝ P ⊓ g.toAffineMap.linear.ker).2
+    vectorSpan 𝕜 P ⊓ g.linear.ker).2
   have hd : (u : V) = x - p - a := by rw [← hau, add_sub_cancel_left]
   refine ⟨u, ⟨u.property, ?_⟩, ?_⟩
   · rw [hd]
-    exact sub_mem (vsub_mem_vectorSpan ℝ hx (hFP hp)) (vectorSpan_mono ℝ hFP a.property)
-  · have hga := congrArg g.toAffineMap.linear hau
+    exact sub_mem (vsub_mem_vectorSpan 𝕜 hx (hFP hp)) (vectorSpan_mono 𝕜 hFP a.property)
+  · have hga := congrArg g.linear hau
     rw [map_add, ha, zero_add] at hga
-    have hg := g.toAffineMap.linear_apply_vsub x p
-    have hgp : g p = 0 := (hface ▸ hp).2
-    rw [vsub_eq_sub, ← hga] at hg
-    exact (by simpa only [vsub_eq_sub, ContinuousAffineMap.coe_toAffineMap, hgp, sub_zero] using
-      hg : g.toAffineMap.linear (u : V) = g x).trans_lt hgx
+    rw [hga, g.linear_sub_eq_of_eq_zero (hface ▸ hp).2]
+    exact hgx
+
+variable [IsStrictOrderedRing 𝕜]
 
 /-- A complementary affine slice through a point of a facet cuts its inward half-space
-in a ray. Strictly positive parameters of the ray lie in the open half-space. -/
-theorem exists_lineMap_iff_halfspace (g : V →ᴬ[ℝ] ℝ)
+in a ray. Strictly positive parameters of the ray avoid the facet. -/
+theorem exists_lineMap_iff_halfspace (g : V →ᵃ[𝕜] 𝕜)
     (hg : ∀ x ∈ P, g x ≤ 0) (hface : F = {x ∈ P | g x = 0})
-    (hker : vectorSpan ℝ F = vectorSpan ℝ P ⊓ g.toAffineMap.linear.ker)
-    (hne : F ≠ P) {p : V} (hpF : p ∈ F) {A : AffineSubspace ℝ V}
-    (hpA : p ∈ A) (hA : IsCompl (vectorSpan ℝ F) A.direction) :
-    ∃ q ∈ A, q ≠ p ∧ (∀ t : ℝ, 0 < t → AffineMap.lineMap p q t ∉ F) ∧
-      ∀ y ∈ A, (y ∈ affineSpan ℝ P ∧ g y ≤ 0) ↔
-        ∃ t : ℝ, 0 ≤ t ∧ AffineMap.lineMap p q t = y := by
-  have hpP := subset_affineSpan ℝ P (hface ▸ hpF).1
+    (hker : vectorSpan 𝕜 F = vectorSpan 𝕜 P ⊓ g.linear.ker)
+    (hne : F ≠ P) {p : V} (hpF : p ∈ F) {A : AffineSubspace 𝕜 V}
+    (hpA : p ∈ A) (hA : IsCompl (vectorSpan 𝕜 F) A.direction) :
+    ∃ q ∈ A, q ≠ p ∧ (∀ t : 𝕜, 0 < t → AffineMap.lineMap p q t ∉ F) ∧
+      ∀ y ∈ A, (y ∈ affineSpan 𝕜 P ∧ g y ≤ 0) ↔
+        ∃ t : 𝕜, 0 ≤ t ∧ AffineMap.lineMap p q t = y := by
+  have hpP := subset_affineSpan 𝕜 P (hface ▸ hpF).1
   have hgp := (hface ▸ hpF).2
   obtain ⟨u, hu, hlu⟩ := exists_projected_inward g hpF hg hface hker hne hA
-  have hlin (y : V) : g.toAffineMap.linear (y - p) = g y := by
-    simpa only [vsub_eq_sub, ContinuousAffineMap.coe_toAffineMap, hgp, sub_zero] using
-      g.toAffineMap.linear_apply_vsub y p
-  have hval (t : ℝ) : g (AffineMap.lineMap p (u + p) t) = t * g.toAffineMap.linear u := by
+  have hlin := g.linear_sub_eq_of_eq_zero hgp
+  have hval (t : 𝕜) : g (AffineMap.lineMap p (u + p) t) = t * g.linear u := by
     rw [← hlin, AffineMap.lineMap_apply_module', add_sub_cancel_right, add_sub_cancel_right,
       map_smul, smul_eq_mul]
   refine ⟨u + p, A.vadd_mem_of_mem_direction hu.1 hpA, ?_, ?_, ?_⟩
@@ -153,10 +126,10 @@ theorem exists_lineMap_iff_halfspace (g : V →ᴬ[ℝ] ℝ)
   · intro y hyA
     constructor
     · rintro ⟨hyP, hgy⟩
-      let t := g y / g.toAffineMap.linear u
+      let t := g y / g.linear u
       have ht : 0 ≤ t := div_nonneg_of_nonpos hgy hlu.le
-      have htd : t * g.toAffineMap.linear u = g y := div_mul_cancel₀ _ hlu.ne
-      have hmem : y - p - t • u ∈ vectorSpan ℝ F := by
+      have htd : t * g.linear u = g y := div_mul_cancel₀ _ hlu.ne
+      have hmem : y - p - t • u ∈ vectorSpan 𝕜 F := by
         rw [hker]
         refine ⟨sub_mem (vsub_mem_vectorSpan_of_mem_affineSpan_of_mem_affineSpan hyP hpP)
           (smul_mem _ _ hu.2), LinearMap.mem_ker.mpr ?_⟩
@@ -170,7 +143,7 @@ theorem exists_lineMap_iff_halfspace (g : V →ᴬ[ℝ] ℝ)
     · rintro ⟨t, ht, rfl⟩
       refine ⟨?_, (hval t).trans_le (mul_nonpos_of_nonneg_of_nonpos ht hlu.le)⟩
       rw [AffineMap.lineMap_apply_module', add_sub_cancel_right]
-      exact (affineSpan ℝ P).vadd_mem_of_mem_direction
+      exact (affineSpan 𝕜 P).vadd_mem_of_mem_direction
         (by rw [direction_affineSpan]; exact smul_mem _ _ hu.2) hpP
 
-end ContinuousAffineMap
+end AffineMap

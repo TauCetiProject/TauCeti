@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Convex.PolyhedralCochain.Boundary
 public import TauCeti.Geometry.Convex.PolyhedralCochain.Pairing.Basic
 import TauCeti.LinearAlgebra.Alternating.EdgeFrame
-import TauCeti.Analysis.Convex.Exposed
 
 /-!
 # Signed intersection indices at a boundary facet
@@ -53,7 +52,7 @@ private theorem evalSign_boundaryFacet_eq (σ : OrientedCell h k) {F : Set V}
   have hcontract := σ.contract_boundaryFacet hF hne hd hm hv hmpos
   have hs := congrArg (fun o => o.evalSign e) hcontract
   rw [Module.Ray.evalSign_contract, Module.Ray.evalSign_neg] at hs
-  have he := τ.orientation.someVector.map_vecCons_sub_faceEdgeFrame v l hb hq
+  have he := τ.orientation.someVector.map_vecCons_sub_sum_smul_succAbove v l hb hq
   have he' : τ.orientation.someVector (Matrix.vecCons (p - q) e) =
       -(((-1) ^ (l : ℕ) * b l) • τ.orientation.someVector (fun j => v j.succ - v 0)) := by
     rw [← neg_sub q p, ← neg_one_smul ℝ (q - p), AlternatingMap.map_vecCons_smul, neg_one_smul]
@@ -75,7 +74,8 @@ private theorem evalSign_boundaryFacet_eq (σ : OrientedCell h k) {F : Set V}
 
 /-- If the test meets the facet at an affine combination with positive weight at vertex
 `l` and face `l` meets the cell away from the facet, their signed intersection indices agree. -/
-theorem intersectionIndex_boundaryFacet_eq_signed_intersectionIndex (σ : OrientedCell h k)
+theorem intersectionIndex_boundaryFacet_eq_neg_one_pow_mul_intersectionIndex_comp_succAbove
+    (σ : OrientedCell h k)
     {F : Set V} (hF : IsExposed ℝ σ.carrier F) (hne : F.Nonempty)
     (hd : finrank ℝ (vectorSpan ℝ F) + 1 = finrank ℝ (vectorSpan ℝ σ.carrier))
     {v : Fin (k + 2) → V} {b : Fin (k + 2) → ℝ} (hb₀ : ∀ j, 0 ≤ b j) (hb₁ : ∑ j, b j = 1)

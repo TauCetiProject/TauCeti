@@ -76,19 +76,6 @@ namespace PolyhedralCochain
 
 variable {R E : Type*} [Ring R] [AddCommGroup E] [Module R E]
 
-/-- Every cell occurring in the signed boundary presentation is a facet of a source cell
-with nonzero coefficient. -/
-theorem exists_mem_boundaryFacets_of_mem_support_coboundaryPresentation {k : ℕ}
-    (f : OrientedCell h k →₀ E) {τ : OrientedCell h (k + 1)}
-    (hτ : τ ∈ (coboundaryPresentation (R := R) f).support) :
-    ∃ σ ∈ f.support, τ ∈ σ.boundaryFacets := by
-  classical
-  conv at hτ => rw [← Finsupp.sum_single f]
-  simp only [Finsupp.sum, map_sum, coboundaryPresentation_single] at hτ
-  obtain ⟨σ, hσ, hτ'⟩ := Finsupp.mem_support_finsetSum τ hτ
-  obtain ⟨υ, hυ, hτυ⟩ := Finsupp.mem_support_finsetSum τ hτ'
-  exact ⟨σ, hσ, Finset.mem_singleton.mp (Finsupp.support_single_subset hτυ) ▸ hυ⟩
-
 /-- On a test meeting just one cell in the boundary presentation, the pairing is the signed
 sum of incidences for that cell. An incidence uses its parent's coefficient and its own
 induced orientation. -/
@@ -148,9 +135,8 @@ theorem exists_ball_intersectionPairing_coboundaryPresentation_eq_sum_succAbove
 
 /-- A small meridian computes the joint incidence of a finite wall presentation
 by the signed edge sum. Its filled triangle is transverse to the entire
-boundary presentation. Its pairing agrees with any cochain-equivalent presentation
-that is weakly transverse to the same triangle. -/
-theorem exists_ball_sum_incident_eq_sum_succAbove
+boundary presentation. -/
+theorem exists_ball_isTransverse_coboundaryPresentation_and_sum_incident_eq_sum_succAbove
     (C : FinitePolyhedralComplex h) (f : OrientedCell h 1 →₀ E)
     (hf : ∀ σ ∈ f.support, σ.carrier ∈ C.cells)
     {J : Set V} (hJ : J ∈ C.joints) {p : V} (hp : p ∈ intrinsicInterior ℝ J) :
@@ -186,16 +172,12 @@ theorem exists_ball_sum_incident_eq_sum_succAbove
       have huniq := (affineSpan ℝ (range s.points)).subsingleton_inter_of_disjoint_direction
         (affineSpan ℝ J) hdir
       refine Set.disjoint_left.mpr fun x hx hxτ => ?_
-      have hface : convexHull ℝ (range (s.points ∘ j.succAbove)) =
-          (s.faceOpposite j).closedInterior := by
-        rw [← Affine.Simplex.convexHull_eq_closedInterior,
-          Affine.Simplex.range_faceOpposite_points, range_comp, Fin.range_succAbove]
       have heq : x = p := huniq
         ⟨convexHull_subset_affineSpan _ (convexHull_mono (range_comp_subset_range _ _) hx),
           subset_affineSpan ℝ _ (he ▸ hxτ)⟩
         ⟨convexHull_subset_affineSpan _ hphull, subset_affineSpan ℝ _ (intrinsicInterior_subset hp)⟩
       exact Set.disjoint_left.mp (s.disjoint_interior_closedInterior_faceOpposite j) hps
-        (heq ▸ hface ▸ hx)
+        (heq ▸ s.convexHull_range_comp_succAbove j ▸ hx)
     · exact τ.isTransverse_of_disjoint
         (ho _ (σ.mem_cellsOfCodimension_of_mem_boundaryFacets C (hf σ hσ) hτ') hn)
   · rw [← intersectionPairing_coboundaryPresentation_eq_sum_incident (R := R) C f hf

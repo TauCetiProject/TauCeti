@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Convex.PolyhedralCochain.Stokes.Basic
-public import TauCeti.Geometry.Convex.PolyhedralComplex.Basic
 public import TauCeti.LinearAlgebra.AffineSpace.Simplex.Ray
 import TauCeti.Analysis.Convex.Polyhedron.Face.Local
 
@@ -31,17 +30,6 @@ namespace TauCeti.OrientedCell
 
 variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {h : Toric.IsIntegralLattice i}
-
-/-- A signed boundary facet is a cell of the complex whenever its parent is. -/
-theorem mem_cellsOfCodimension_of_mem_boundaryFacets {k : ℕ} (σ : OrientedCell h k)
-    (C : FinitePolyhedralComplex h) (hσ : σ.carrier ∈ C.cells)
-    {τ : OrientedCell h (k + 1)} (hτ : τ ∈ σ.boundaryFacets) :
-    τ.carrier ∈ C.cellsOfCodimension (k + 1) := by
-  obtain ⟨F, hF, hne, hd, rfl⟩ := (σ.mem_boundaryFacets τ).mp hτ
-  rw [FinitePolyhedralComplex.mem_cellsOfCodimension, boundaryFacet_carrier]
-  refine ⟨C.face_closed _ hσ _ ⟨hne, hF⟩, ?_⟩
-  have hdim := (σ.boundaryFacet hF hne hd).finrank_direction_add
-  rwa [boundaryFacet_carrier] at hdim
 
 private theorem sum_intersectionIndex_boundaryFacets_eq_single {k : ℕ} (σ : OrientedCell h k)
     {F : Set V} (hF : IsExposed ℝ σ.carrier F) (hne : F.Nonempty)
@@ -72,20 +60,16 @@ private theorem exists_ray_exit_meets_wall (σ : OrientedCell h 1) {F : Set V}
     intro he
     exact hv j ((hlocal _ (subset_convexHull ℝ _ (mem_range_self j))).mpr ⟨t, ht.le, he⟩)
   obtain ⟨T, j, hT, hj, hexit⟩ := s.exists_ray_exit_edge hp hq hqne hver
-  have hface (m : Fin 3) :
-      convexHull ℝ (range (s.points ∘ m.succAbove)) = (s.faceOpposite m).closedInterior := by
-    rw [← Affine.Simplex.convexHull_eq_closedInterior, Affine.Simplex.range_faceOpposite_points,
-      range_comp, Fin.range_succAbove]
   have hsub (m : Fin 3) : convexHull ℝ (range (s.points ∘ m.succAbove)) ⊆
       convexHull ℝ (range s.points) := convexHull_mono (range_comp_subset_range _ _)
   have hjface : AffineMap.lineMap p q T ∈ convexHull ℝ (range (s.points ∘ j.succAbove)) := by
-    rw [hface]
+    rw [s.convexHull_range_comp_succAbove]
     exact (s.faceOpposite j).interior_subset_closedInterior hj
   refine ⟨j, _, hjface, (hlocal _ (hsub j hjface)).mpr ⟨T, hT.le, rfl⟩, haway T hT, ?_⟩
   intro m hm
   refine Set.disjoint_left.mpr fun x hx hxσ => ?_
   obtain ⟨t, ht, rfl⟩ := (hlocal x (hsub m hx)).mp hxσ
-  exact hm (((hexit t ht m).mp (hface m ▸ hx)).2)
+  exact hm (((hexit t ht m).mp (s.convexHull_range_comp_succAbove m ▸ hx)).2)
 
 /-- A sufficiently small complementary triangle through the relative interior of a wall facet
 satisfies Stokes when its vertices miss the wall and its filled triangle misses all the
@@ -109,7 +93,7 @@ theorem exists_ball_sum_intersectionIndex_boundaryFacets_eq_sum_succAbove_of_fac
   obtain ⟨ε, hε, hεball⟩ := Metric.eventually_nhds_iff.mp hlocal
   refine ⟨ε, hε, fun s hps hT hs hv hother => ?_⟩
   have hpA := s.closedInterior_subset_affineSpan (s.interior_subset_closedInterior hps)
-  obtain ⟨q, hq, hqne, haway, hray⟩ := g.exists_lineMap_iff_halfspace
+  obtain ⟨q, hq, hqne, haway, hray⟩ := g.toAffineMap.exists_lineMap_iff_halfspace
     hg hface hker (fun he => by rw [he] at hdim; omega) (intrinsicInterior_subset hp) hpA
     (by simpa only [direction_affineSpan] using hT)
   have hslice (y : V) (hy : y ∈ convexHull ℝ (range s.points)) :
@@ -123,7 +107,7 @@ theorem exists_ball_sum_intersectionIndex_boundaryFacets_eq_sum_succAbove_of_fac
   rw [σ.sum_intersectionIndex_boundaryFacets_eq_single hF ⟨p, intrinsicInterior_subset hp⟩
     hdim hother, Finset.sum_eq_single_of_mem j (Finset.mem_univ _) fun m _ hm => by
       rw [intersectionIndex_of_disjoint (hdisj m hm), mul_zero]]
-  exact σ.intersectionIndex_boundaryFacet_eq_signed_intersectionIndex hF
+  exact σ.intersectionIndex_boundaryFacet_eq_neg_one_pow_mul_intersectionIndex_comp_succAbove hF
     ⟨p, intrinsicInterior_subset hp⟩ hdim (fun a => (hbpos a).1.le) hb
     (hsum ▸ intrinsicInterior_subset hp) (hbpos j).1 hxj hxσ hxF
 
