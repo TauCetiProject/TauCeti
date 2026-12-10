@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import TauCeti.Algebra.Module.GradedModule.CyclicDecomposition.Basic
 public import TauCeti.Algebra.Module.GradedModule.Coarsen
 public import TauCeti.Algebra.Module.GradedModule.Quotient
+import Mathlib.GroupTheory.QuotientGroup.ModEq
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 
@@ -71,13 +72,6 @@ private theorem lineCoord_add_zsmul {ι : Type*} [AddCommGroup ι] {δ : ι}
   · exact injective_zsmul_iff_not_isOfFinAddOrder.mpr hδ (add_left_cancel h.choose_spec)
   · exact absurd ⟨n, rfl⟩ h
 
-/-- An element lies in `G.piece q` exactly when its components of all other degrees vanish. -/
-private theorem mem_piece_iff_forall_ne {R N : Type*} [Semiring R] [AddCommMonoid N] [Module R N]
-    {ι : Type*} [DecidableEq ι] {G : InternalGrading R N ι} (q : ι) (x : N) :
-    x ∈ G.piece q ↔ ∀ p, p ≠ q → (decompose G.piece x p : N) = 0 := by
-  conv_lhs => rw [← coarsenGrading_id G.piece]
-  exact mem_coarsenGrading_iff G.piece id
-
 variable {k : Type*} {M : Type u} {ι : Type v} [Field k] [AddCommGroup M] [Module k M]
   [Module k[X] M] [IsScalarTower k k[X] M] [AddCommGroup ι] [DecidableEq ι]
   {G : InternalGrading k M ι} {δ : ι}
@@ -108,7 +102,7 @@ private theorem exists_iSupIndep_span_singleton_line (hδ : ¬IsOfFinAddOrder δ
   let K : InternalGrading k N ℤ := (G.submodule N hU).coarsen (lineCoord δ b)
   have hK (n : ℤ) (y : N) : y ∈ K.piece n ↔ (y : M) ∈ G.piece (b + n • δ) := by
     simp only [K, coarsen_piece, mem_coarsenGrading_iff, ← Subtype.coe_inj,
-      coe_decompose_submodule, Submodule.coe_zero, mem_piece_iff_forall_ne]
+      coe_decompose_submodule, Submodule.coe_zero, mem_iff_forall_ne_decompose_eq_zero G.piece]
     refine ⟨fun h p hp ↦ ?_, fun h p hp ↦ h p fun hpn ↦ hp (hpn ▸ lineCoord_add_zsmul hδ b n)⟩
     by_contra hne
     obtain ⟨m, rfl⟩ := (hN y).1 y.property p hne
@@ -133,15 +127,6 @@ private theorem exists_iSupIndep_span_singleton_line (hδ : ¬IsOfFinAddOrder δ
     exact N.subtype.iSupIndep_map N.injective_subtype hint.submodule_iSupIndep
   · simp only [hspan, ← Submodule.map_iSup, hint.submodule_iSup_eq_top, Submodule.map_top,
       Submodule.range_subtype]
-
-/-- The coset of `p` modulo the multiples of `δ` is `c` exactly when `p` lies on the line through
-the representative of `c` in direction `δ`. -/
-private theorem mk_eq_iff_exists_add_zsmul {ι : Type*} [AddCommGroup ι] {δ : ι}
-    (c : ι ⧸ AddSubgroup.zmultiples δ) (p : ι) :
-    (p : ι ⧸ AddSubgroup.zmultiples δ) = c ↔ ∃ n : ℤ, c.out + n • δ = p := by
-  conv_lhs => rw [← QuotientAddGroup.out_eq' c, eq_comm, QuotientAddGroup.eq,
-    AddSubgroup.mem_zmultiples_iff]
-  simp only [eq_neg_add_iff_add_eq]
 
 /-- The elements whose components have degrees in one coset `c` of the multiples of `δ` form a
 `k[X]`-submodule, the line `c`. The lines are independent and span `M`. -/
@@ -173,8 +158,12 @@ private theorem exists_iSupIndep_line
   · rw [← Submodule.restrictScalars_eq_top_iff k, Submodule.restrictScalars_iSup]
     simpa only [hrs] using hint.submodule_iSup_eq_top
   · rw [← Submodule.restrictScalars_mem k, hrs, mem_coarsenGrading_iff]
-    simp only [QuotientAddGroup.mk'_apply, ← mk_eq_iff_exists_add_zsmul, π]
-    exact forall_congr' fun p ↦ not_imp_comm
+    refine forall_congr' fun p ↦ not_imp_comm.trans (imp_congr_right fun _ ↦ ?_)
+    -- `p` lies in the coset `c` exactly when it lies on the line through `c.out` along `δ`.
+    simp only [π, QuotientAddGroup.mk'_apply]
+    conv_lhs => rw [← QuotientAddGroup.out_eq' c]
+    rw [eq_comm, ← AddCommGroup.modEq_iff_eq_mod_zmultiples, AddCommGroup.modEq_iff_eq_add_zsmul]
+    exact exists_congr fun _ ↦ eq_comm
 
 open scoped Classical in
 /-- **The structure theorem for finitely generated `k[X]`-modules graded by an abelian group.**
@@ -217,6 +206,9 @@ theorem exists_isInternal_span_singleton_of_not_isOfFinAddOrder [Module.Finite k
     fun _ ↦ htor _ _, ?_⟩
   have he : (fun i ↦ k[X] ∙ Sum.elim (fun x ↦ t x.1 (.inl x.2)) (fun x ↦ t x.1 (.inr x.2)) i) =
       (fun x : Σ c, α c ⊕ β c ↦ k[X] ∙ t x.1 x.2) ∘ e.symm := by
+    -- Mathlib states no lemma for `Equiv.sigmaSumDistrib.symm`, which is defined as
+    -- `Sum.elim (Sigma.map id fun _ ↦ Sum.inl) (Sigma.map id fun _ ↦ Sum.inr)`; both sides agree
+    -- by unfolding that definition.
     ext1 (_ | _) <;> rfl
   rw [he]
   -- The statement's classical `DecidableEq` instance on the index differs from the synthesized one.

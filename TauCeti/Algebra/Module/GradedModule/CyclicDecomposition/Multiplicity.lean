@@ -22,10 +22,11 @@ degrees `deg a`, as the structure theorem
 `TauCeti.InternalGrading.exists_isInternal_span_singleton_of_not_isOfFinAddOrder` provides. The
 *length* of the summand `k[X] ∙ t a` is the least `m` with `X ^ m • t a = 0`, infinite for a tower.
 
-This file shows that the degrees of the generators and the lengths of the summands are determined
-by `M`. In degree `q`, the quotient of the degree-`q` part of `X ^ i • M` by that of
-`X ^ (i + 1) • M` has dimension the number of summands generated in degree `q + i • δ` whose length
-exceeds `i`, that is, with `X ^ i • t a ≠ 0`
+This file shows that, when only finitely many generators lie in each degree (for instance when `M`
+is finitely generated, as in the structure theorem), the degrees of the generators and the lengths
+of the summands are determined by `M`. In degree `q`, the quotient of the degree-`q` part of
+`X ^ i • M` by that of `X ^ (i + 1) • M` has dimension the number of summands generated in degree
+`q + i • δ` whose length exceeds `i`, that is, with `X ^ i • t a ≠ 0`
 (`TauCeti.InternalGrading.finrank_quotient_X_pow_smul_top_eq_natCard`). Indeed the classes of these
 `X ^ i • t a` form a basis of the quotient: every other contribution to the degree-`q` part of
 `X ^ i • M` comes from a summand `X ^ n • t b` with `n > i`, which lies in `X ^ (i + 1) • M`.
@@ -174,8 +175,9 @@ private theorem mem_span_sup_of_mem_piece
 `M` be the internal direct sum of cyclic submodules `k[X] ∙ t a` with `t a` homogeneous of degree
 `deg a`. Then for every degree `q` and every `i`, the quotient of the degree-`q` part of
 `X ^ i • M` by the degree-`q` part of `X ^ (i + 1) • M` has dimension the number of generators of
-degree `q + i • δ` with `X ^ i • t a ≠ 0`. So the degrees of the generators and the lengths of
-the summands are determined by `M`. -/
+degree `q + i • δ` with `X ^ i • t a ≠ 0`. So, when only finitely many generators lie in each
+degree (for instance when `M` is finitely generated), the degrees of the generators and the lengths
+of the summands are determined by `M`. -/
 theorem finrank_quotient_X_pow_smul_top_eq_natCard (hδ : ¬IsOfFinAddOrder δ)
     (hX : ∀ ⦃p : ι⦄ ⦃x : M⦄, x ∈ G.piece p → (X : k[X]) • x ∈ G.piece (p - δ))
     (ht : ∀ a, t a ∈ G.piece (deg a)) (hint : IsInternal fun a ↦ k[X] ∙ t a) (q : ι) (i : ℕ) :
