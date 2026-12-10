@@ -11,9 +11,10 @@ public import TauCeti.Combinatorics.ComparisonTree.Complexity
 public import TauCeti.Combinatorics.ComparisonTree.Counting
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Analysis.SpecialFunctions.Log.Sum
+import Mathlib.Data.List.NodupEquivFin
 
 /-!
-# Lower bounds for comparison sorting
+# Comparison sorting
 
 A comparison tree on `n` items with outputs in `Equiv.Perm (Fin n)` sorts when its output on
 every ranking `σ` is `σ` itself, that is, when it solves the problem with all rankings admissible
@@ -22,6 +23,10 @@ the `n!` rankings, so the counting bounds for comparison trees apply: some ranki
 `⌈log₂ n!⌉` comparisons, and the average cost over all rankings is at least `log₂ n!`. With the
 logarithmic form of Stirling's lower bound for `n!`, both costs are at least
 `n log₂ n - n / ln 2`.
+
+A list-valued tree that sorts all items can be relabelled as a ranking-valued tree without
+changing its depth (`TauCeti.CompTree.exists_sorting_tree_of_list`). This conversion lets
+list-based constructions supply upper bounds in the same model.
 
 The counting step is `TauCeti.CompTree.Solves.exists_clog_card_le_cost` and
 `TauCeti.CompTree.Solves.card_mul_logb_card_le_sum_cost` of `Counting.lean`, with all rankings
@@ -54,6 +59,38 @@ namespace TauCeti
 namespace CompTree
 
 variable {n : ℕ}
+
+/-- A list-valued tree that rearranges all items into increasing order on every ranking
+can be relabelled as a ranking-valued sorting tree without changing its depth. -/
+theorem exists_sorting_tree_of_list (t : CompTree n (List (Fin n)))
+    (hperm : ∀ σ : Equiv.Perm (Fin n), (t.eval ⇑σ).Perm (List.finRange n))
+    (hsorted : ∀ σ : Equiv.Perm (Fin n),
+      (t.eval ⇑σ).Pairwise (fun i j => σ i ≤ σ j)) :
+    ∃ t' : CompTree n (Equiv.Perm (Fin n)),
+      t'.Solves Set.univ (fun σ τ => τ = σ) ∧ t'.depth = t.depth := by
+  classical
+  let toPerm (s : List (Fin n)) (hs : s.Perm (List.finRange n)) : Equiv.Perm (Fin n) :=
+    (finCongr (hs.length_eq.trans (List.length_finRange (n := n))).symm).trans
+      (List.Nodup.getEquivOfForallMemList s
+        (hs.nodup_iff.mpr (List.nodup_finRange n))
+        (fun i => hs.mem_iff.mpr (List.mem_finRange i)))
+  let f (s : List (Fin n)) : Equiv.Perm (Fin n) :=
+    if hs : s.Perm (List.finRange n) then (toPerm s hs).symm else Equiv.refl _
+  refine ⟨t.map f, ?_, depth_map _ _⟩
+  · rw [solves_iff]
+    intro σ _
+    let s := t.eval (⇑σ)
+    have hp : s.Perm (List.finRange n) := hperm σ
+    have hs : s.Pairwise (fun i j => σ i ≤ σ j) := hsorted σ
+    have hm : Monotone (toPerm s hp |>.trans σ) := by
+      intro i j hij
+      simp only [toPerm, Equiv.trans_apply, List.Nodup.getEquivOfForallMemList_apply]
+      exact hs.rel_get_of_le (by simpa using hij)
+    have he := (Equiv.Perm.monotone_iff _).mp hm
+    simp only [eval_map]
+    dsimp only [f]
+    rw [dite_eq_left hp]
+    exact Equiv.trans_eq_refl_iff_symm_eq.mp he
 
 /-- **The lower bound for sorting.** A comparison tree that outputs the ranking of every input
 makes at least `⌈log₂ n!⌉` comparisons on some input. -/
