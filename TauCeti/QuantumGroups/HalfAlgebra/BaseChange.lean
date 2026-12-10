@@ -218,6 +218,37 @@ theorem halfPairing_halfMap (x y : Half χ hχ) :
   obtain ⟨y, rfl⟩ := halfMk_surjective χ hχ y
   simp
 
+/-- Coefficient extension intertwines the skew derivation adjoint to left multiplication. -/
+@[simp↓]
+theorem halfRemove_halfMap (i : I) (x : Half χ hχ) :
+    halfRemove χₛ hχₛ i (halfMap S χ hχ x) = halfMap S χ hχ (halfRemove χ hχ i x) := by
+  obtain ⟨z, rfl⟩ := halfMk_surjective χ hχ x
+  simp only [halfMap_halfMk, halfRemove_halfMk, freeRemove_lift_ι]
+
+/-- Coefficient extension intertwines the skew derivation adjoint to right multiplication. -/
+@[simp↓]
+theorem halfRemoveRight_halfMap (i : I) (x : Half χ hχ) :
+    halfRemoveRight χₛ hχₛ i (halfMap S χ hχ x) =
+      halfMap S χ hχ (halfRemoveRight χ hχ i x) := by
+  obtain ⟨z, rfl⟩ := halfMk_surjective χ hχ x
+  simp only [halfMap_halfMk, halfRemoveRight_halfMk, freeRemoveRight_lift_ι]
+
+/-- Coefficient extension intertwines diagonal scaling with scaling by the extended family. -/
+@[simp↓]
+theorem halfScale_halfMap (c : I → R) (x : Half χ hχ) :
+    halfScale χₛ hχₛ (fun i => algebraMap R S (c i)) (halfMap S χ hχ x) =
+      halfMap S χ hχ (halfScale χ hχ c x) := by
+  obtain ⟨z, rfl⟩ := halfMk_surjective χ hχ x
+  simp only [halfMap_halfMk, halfScale_halfMk, freeHalfScale_lift_ι]
+
+/-- The augmentation of the coefficient-extension image is the extended augmentation value. -/
+@[simp↓]
+theorem halfAugmentation_halfMap (x : Half χ hχ) :
+    halfAugmentation χₛ hχₛ (halfMap S χ hχ x) =
+      algebraMap R S (halfAugmentation χ hχ x) := by
+  obtain ⟨z, rfl⟩ := halfMk_surjective χ hχ x
+  simp only [halfMap_halfMk, halfAugmentation_halfMk, algebraMapInv_lift_ι]
+
 private theorem halfMap_liftEquiv_baseChange_halfMk (x : S ⊗[R] FreeAlgebra R I) :
     (halfMap S χ hχ).liftEquiv R S _ _ ((halfMk χ hχ).toLinearMap.baseChange S x) =
       halfMk χₛ hχₛ (FreeAlgebra.baseChangeEquiv R S x) := by
@@ -329,14 +360,13 @@ private theorem halfBaseChangeEquiv_naturality {M N : Type*}
     [AddCommMonoid M] [AddCommMonoid N] [Module R M] [Module R N] [Module S N]
     [IsScalarTower R S N] (g : M →ₗ[R] N)
     (f : Half χ hχ →ₗ[R] M) (f' : Half χₛ hχₛ →ₗ[S] N)
-    (comm : ∀ z, g (f (halfMk χ hχ z)) = f' (halfMap S χ hχ (halfMk χ hχ z)))
+    (comm : ∀ z, g (f z) = f' (halfMap S χ hχ z))
     (x : S ⊗[R] Half χ hχ) :
     f' (halfBaseChangeEquiv S χ hχ x) = g.liftBaseChange S (f.baseChange S x) := by
   have h := LinearMap.liftBaseChange_comp_baseChange S
     (h₂ := g) (f := f) (f' := f') (h₁ := (halfMap S χ hχ).toLinearMap) (by
       apply LinearMap.ext
       intro z
-      obtain ⟨z, rfl⟩ := halfMk_surjective χ hχ z
       exact comm z)
   rw [← halfBaseChangeEquiv_toLinearMap] at h
   simpa only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply] using (LinearMap.congr_fun h x).symm
@@ -350,7 +380,7 @@ theorem halfRemove_halfBaseChangeEquiv (i : I) (x : S ⊗[R] Half χ hχ) :
     SigmaDerivation.coe_toLinearMap] using
     halfBaseChangeEquiv_naturality S χ hχ (halfMap S χ hχ).toLinearMap
       (halfRemove χ hχ i).toLinearMap (halfRemove χₛ hχₛ i).toLinearMap
-      (fun z => by simp) x
+      (fun z => (halfRemove_halfMap S χ hχ i z).symm) x
 
 /-- Scalar extension intertwines the skew derivation adjoint to right multiplication. -/
 @[simp↓]
@@ -360,7 +390,7 @@ theorem halfRemoveRight_halfBaseChangeEquiv (i : I) (x : S ⊗[R] Half χ hχ) :
   simpa only [← halfBaseChangeEquiv_toLinearMap, AlgEquiv.toLinearMap_apply] using
     halfBaseChangeEquiv_naturality S χ hχ (halfMap S χ hχ).toLinearMap
       (halfRemoveRight χ hχ i) (halfRemoveRight χₛ hχₛ i)
-      (fun z => by simp) x
+      (fun z => (halfRemoveRight_halfMap S χ hχ i z).symm) x
 
 /-- Scalar extension intertwines diagonal scaling with the scaling by the extended family. -/
 @[simp↓]
@@ -372,7 +402,7 @@ theorem halfScale_halfBaseChangeEquiv (c : I → R) (x : S ⊗[R] Half χ hχ) :
     halfBaseChangeEquiv_naturality S χ hχ (halfMap S χ hχ).toLinearMap
       (halfScale χ hχ c).toLinearMap
       (halfScale χₛ hχₛ (fun i => algebraMap R S (c i))).toLinearMap
-      (fun z => by simp) x
+      (fun z => (halfScale_halfMap S χ hχ c z).symm) x
 
 /-- Scalar extension identifies the augmentation with the extended augmentation. -/
 @[simp↓]
@@ -387,7 +417,7 @@ theorem halfAugmentation_halfBaseChangeEquiv (x : S ⊗[R] Half χ hχ) :
   simpa only [hscalar, AlgEquiv.toLinearMap_apply, AlgHom.toLinearMap_apply] using
     halfBaseChangeEquiv_naturality S χ hχ (Algebra.ofId R S).toLinearMap
       (halfAugmentation χ hχ).toLinearMap (halfAugmentation χₛ hχₛ).toLinearMap
-      (fun z => by simp) x
+      (fun z => (halfAugmentation_halfMap S χ hχ z).symm) x
 
 end Half
 

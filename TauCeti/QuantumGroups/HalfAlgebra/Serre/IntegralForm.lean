@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.GradedAlgebra.Generators
 
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.LinearAlgebra.Dimension.BaseChange
 import TauCeti.QuantumGroups.HalfAlgebra.WordPairing
@@ -74,67 +75,85 @@ local notation "χF" => fun i j => algebraMap 𝓡 𝓕 (braiding D i j)
 local notation "hF" => fun i j => congrArg (algebraMap 𝓡 𝓕) (braiding_symm D i j)
 local notation "θ" => halfGenerator χF hF
 local notation "deg" => fun i : I => Finsupp.single i 1
-local notation "v" => algebraMap 𝓡 𝓕 (parameter : 𝓡)
-local notation "χC" => cartanBraiding D v
-local notation "hC" => cartanBraiding_symm D v
-local notation "θC" => halfGenerator χC hC
 
-/-- Lusztig's half at the image of the parameter in the fraction field of the Serre
-coefficient ring. -/
+/-- Lusztig's half over the fraction field of the Serre coefficient ring. -/
 abbrev GenericHalf := Half χF hF
 
+section CartanComparison
+
+variable {K : Type*} [Field K] (f : 𝓡 →+* K)
+
+local notation "χf" => fun i j => f (braiding D i j)
+local notation "hf" => fun i j => congrArg f (braiding_symm D i j)
+local notation "χC" => cartanBraiding D (f parameter)
+local notation "hC" => cartanBraiding_symm D (f parameter)
+local notation "θf" => halfGenerator χf hf
+local notation "θC" => halfGenerator χC hC
+
 omit [DecidableEq I] in
-private theorem algebraMap_braiding_eq_cartanBraiding : χF = χC :=
-  funext fun i => funext (map_braiding D (algebraMap 𝓡 𝓕) i)
+private theorem map_braiding_eq_cartanBraiding : χf = χC :=
+  funext fun i => funext (map_braiding D f i)
 
-private theorem halfIdeal_algebraMap_braiding : halfIdeal χF hF = halfIdeal χC hC := by
+private theorem halfIdeal_map_braiding : halfIdeal χf hf = halfIdeal χC hC := by
   ext x
-  simp only [mem_halfIdeal, algebraMap_braiding_eq_cartanBraiding]
+  simp only [mem_halfIdeal, map_braiding_eq_cartanBraiding]
 
-/-- The generic half is the Cartan half at the fraction-field parameter. -/
-def genericHalfEquivCartanHalf :
-    GenericHalf D ≃ₐ[𝓕] Half χC hC :=
-  Ideal.quotientEquivAlgOfEq 𝓕 (halfIdeal_algebraMap_braiding D)
+/-- Over a field equipped with a coefficient map, the specialized half is the Cartan half
+at the image of the parameter. -/
+def halfEquivCartanHalf : Half χf hf ≃ₐ[K] Half χC hC :=
+  Ideal.quotientEquivAlgOfEq K (halfIdeal_map_braiding D f)
 
 /-- The comparison with the Cartan half commutes with the free-algebra quotient maps. -/
 @[simp]
-theorem genericHalfEquivCartanHalf_halfMk (x : FreeAlgebra 𝓕 I) :
-    genericHalfEquivCartanHalf D (halfMk χF hF x) = halfMk χC hC x := by
-  simp only [genericHalfEquivCartanHalf, halfMk_def, Ideal.Quotient.mkₐ_eq_mk,
+theorem halfEquivCartanHalf_halfMk (x : FreeAlgebra K I) :
+    halfEquivCartanHalf D f (halfMk χf hf x) = halfMk χC hC x := by
+  simp only [halfEquivCartanHalf, halfMk_def, Ideal.Quotient.mkₐ_eq_mk,
     Ideal.quotientEquivAlgOfEq_mk]
+
+/-- The inverse Cartan comparison commutes with the free-algebra quotient maps. -/
+@[simp]
+theorem halfEquivCartanHalf_symm_halfMk (x : FreeAlgebra K I) :
+    (halfEquivCartanHalf D f).symm (halfMk χC hC x) = halfMk χf hf x :=
+  (halfEquivCartanHalf D f).symm_apply_eq.mpr (halfEquivCartanHalf_halfMk D f x).symm
 
 /-- The comparison with the Cartan half identifies the simple generators. -/
 @[simp]
-theorem genericHalfEquivCartanHalf_generator (i : I) :
-    genericHalfEquivCartanHalf D (θ i) = θC i := by
-  rw [← halfMk_ι, genericHalfEquivCartanHalf_halfMk, halfMk_ι]
+theorem halfEquivCartanHalf_generator (i : I) :
+    halfEquivCartanHalf D f (θf i) = θC i := by
+  rw [← halfMk_ι, halfEquivCartanHalf_halfMk, halfMk_ι]
 
-/-- The generic-to-Cartan comparison identifies the two descended pairings. -/
+/-- The comparison with the Cartan half identifies the two descended pairings. -/
 @[simp↓]
-theorem halfPairing_genericHalfEquivCartanHalf (x y : GenericHalf D) :
-    halfPairing χC hC (genericHalfEquivCartanHalf D x) (genericHalfEquivCartanHalf D y) =
-      halfPairing χF hF x y := by
-  obtain ⟨x, rfl⟩ := halfMk_surjective χF hF x
-  obtain ⟨y, rfl⟩ := halfMk_surjective χF hF y
-  simp only [genericHalfEquivCartanHalf_halfMk, halfPairing_halfMk,
-    algebraMap_braiding_eq_cartanBraiding]
+theorem halfPairing_halfEquivCartanHalf (x y : Half χf hf) :
+    halfPairing χC hC (halfEquivCartanHalf D f x) (halfEquivCartanHalf D f y) =
+      halfPairing χf hf x y := by
+  obtain ⟨x, rfl⟩ := halfMk_surjective χf hf x
+  obtain ⟨y, rfl⟩ := halfMk_surjective χf hf y
+  simp only [halfEquivCartanHalf_halfMk, halfPairing_halfMk, map_braiding_eq_cartanBraiding]
 
-/-- The generic-to-Cartan comparison restricts to the word spans of each multidegree. -/
-def genericHalfWordSpanEquivCartanHalf (ν : I →₀ ℕ) :
-    GradedAlgebra.wordSpan 𝓕 θ deg ν ≃ₗ[𝓕] GradedAlgebra.wordSpan 𝓕 θC deg ν := by
-  let e := genericHalfEquivCartanHalf D
-  refine e.toLinearEquiv.ofSubmodules _ _ ?_
-  simp only [GradedAlgebra.wordSpan_single_eq_span_range, Submodule.map_span,
-    ← Set.range_comp', LinearEquiv.coe_toLinearMap, AlgEquiv.toLinearEquiv_apply,
-    map_list_prod, List.map_map, Function.comp_def, e, genericHalfEquivCartanHalf_generator]
+/-- The comparison with the Cartan half restricts to the word spans of each multidegree. -/
+def halfWordSpanEquivCartanHalf (ν : I →₀ ℕ) :
+    GradedAlgebra.wordSpan K θf deg ν ≃ₗ[K] GradedAlgebra.wordSpan K θC deg ν := by
+  refine (halfEquivCartanHalf D f).toLinearEquiv.ofSubmodules _ _ ?_
+  rw [← AlgEquiv.toAlgHom_toLinearMap, (halfEquivCartanHalf D f).toAlgHom.map_wordSpan]
+  simp only [Function.comp_def, AlgEquiv.toAlgHom_apply, halfEquivCartanHalf_generator]
 
-/-- On a word span, the comparison acts by the ambient generic-to-Cartan equivalence. -/
+/-- On a word span, the comparison acts by the ambient equivalence. -/
 @[simp]
-theorem coe_genericHalfWordSpanEquivCartanHalf (ν : I →₀ ℕ)
-    (x : GradedAlgebra.wordSpan 𝓕 θ deg ν) :
-    (genericHalfWordSpanEquivCartanHalf D ν x : Half χC hC) = genericHalfEquivCartanHalf D x := by
-  simp only [genericHalfWordSpanEquivCartanHalf, LinearEquiv.ofSubmodules_apply,
+theorem coe_halfWordSpanEquivCartanHalf (ν : I →₀ ℕ) (x : GradedAlgebra.wordSpan K θf deg ν) :
+    (halfWordSpanEquivCartanHalf D f ν x : Half χC hC) = halfEquivCartanHalf D f x := by
+  simp only [halfWordSpanEquivCartanHalf, LinearEquiv.ofSubmodules_apply,
     AlgEquiv.toLinearEquiv_apply]
+
+/-- On a Cartan word span, the inverse comparison acts by the ambient inverse. -/
+@[simp]
+theorem coe_halfWordSpanEquivCartanHalf_symm (ν : I →₀ ℕ) (x : GradedAlgebra.wordSpan K θC deg ν) :
+    ((halfWordSpanEquivCartanHalf D f ν).symm x : Half χf hf) =
+      (halfEquivCartanHalf D f).symm x := by
+  simp only [halfWordSpanEquivCartanHalf, LinearEquiv.ofSubmodules_symm_apply,
+    ← AlgEquiv.toLinearEquiv_symm, AlgEquiv.toLinearEquiv_apply]
+
+end CartanComparison
 
 /-- The localized integral form, generated by the simple generators inside the generic half. -/
 def halfIntegralForm : Subalgebra 𝓡 (GenericHalf D) :=
@@ -145,10 +164,20 @@ theorem halfIntegralForm_def :
     halfIntegralForm D = Algebra.adjoin 𝓡 (Set.range θ) :=
   (rfl)
 
+/-- The simple generator of the localized integral form. -/
+def halfIntegralGenerator (i : I) : halfIntegralForm D :=
+  ⟨θ i, halfIntegralForm_def D ▸ Algebra.subset_adjoin (Set.mem_range_self i)⟩
+
+/-- The integral simple generator has the corresponding generic simple generator as its value. -/
+@[simp]
+theorem coe_halfIntegralGenerator (i : I) :
+    (halfIntegralGenerator D i : GenericHalf D) = θ i :=
+  (rfl)
+
 /-- The simple generators belong to the localized integral form. -/
 @[simp]
 theorem halfGenerator_mem_halfIntegralForm (i : I) : θ i ∈ halfIntegralForm D :=
-  halfIntegralForm_def D ▸ Algebra.subset_adjoin (Set.mem_range_self i)
+  coe_halfIntegralGenerator D i ▸ (halfIntegralGenerator D i).property
 
 /-- The radical quotient over the coefficient ring identifies with the localized integral
 form inside the generic half. -/
@@ -164,6 +193,13 @@ theorem coe_halfIntegralFormEquiv (x : Half χ₀ h₀) :
   simp only [halfIntegralFormEquiv, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
     AlgEquiv.ofInjective_apply]
 
+/-- The integral comparison sends each simple generator to its integral counterpart. -/
+@[simp]
+theorem halfIntegralFormEquiv_generator (i : I) :
+    halfIntegralFormEquiv D (halfGenerator χ₀ h₀ i) = halfIntegralGenerator D i := by
+  apply Subtype.ext
+  simp only [coe_halfIntegralFormEquiv, halfMap_generator, coe_halfIntegralGenerator]
+
 /-- The pairing with simple generator norms one on the localized integral form. -/
 def halfIntegralPairing : LinearMap.BilinForm 𝓡 (halfIntegralForm D) :=
   (halfPairing χ₀ h₀).compl₁₂ (halfIntegralFormEquiv D).symm.toLinearMap
@@ -176,6 +212,14 @@ theorem halfIntegralPairing_halfIntegralFormEquiv (x y : Half χ₀ h₀) :
       halfPairing χ₀ h₀ x y := by
   simp only [halfIntegralPairing, LinearMap.compl₁₂_apply, AlgEquiv.toLinearMap_apply,
     AlgEquiv.symm_apply_apply]
+
+/-- The simple generators are orthonormal for the pairing on the integral form. -/
+@[simp]
+theorem halfIntegralPairing_generator_generator (i j : I) :
+    halfIntegralPairing D (halfIntegralGenerator D i) (halfIntegralGenerator D j) =
+      if i = j then 1 else 0 := by
+  rw [← halfIntegralFormEquiv_generator D i, ← halfIntegralFormEquiv_generator D j,
+    halfIntegralPairing_halfIntegralFormEquiv, halfPairing_generator_generator]
 
 /-- The pairing on the integral form restricts the pairing on the generic half. -/
 @[simp]
@@ -223,37 +267,64 @@ private theorem halfIntegralPiece_le (ν : I →₀ ℕ) :
 private theorem disjoint_halfIntegralPiece_iSup_ne (ν : I →₀ ℕ) :
     Disjoint ((GradedAlgebra.wordSpan 𝓕 θ deg ν).restrictScalars 𝓡)
       (⨆ μ, ⨆ _ : μ ≠ ν, halfIntegralPiece D μ) := by
-  rw [Submodule.disjoint_def]
-  intro x hx hrest
-  apply (halfPairing_nondegenerate χF hF).1
-  intro y
-  have htop : (⨆ μ, GradedAlgebra.wordSpan 𝓕 θ deg μ) = ⊤ := by
-    rw [GradedAlgebra.iSup_wordSpan, adjoin_range_halfGenerator, Algebra.top_toSubmodule]
-  suffices h : (⨆ μ, GradedAlgebra.wordSpan 𝓕 θ deg μ) ≤
-      LinearMap.ker (halfPairing χF hF x) from
-    LinearMap.mem_ker.mp (h (htop.symm ▸ Submodule.mem_top))
-  refine iSup_le fun μ => (GradedAlgebra.wordSpan_le_iff _ _).mpr fun w hw => ?_
-  let f := LinearMap.flip (halfPairing χF hF) (w.map θ).prod
-  have hker (η : I →₀ ℕ) (hη : η ≠ μ) :
-      GradedAlgebra.wordSpan 𝓕 θ deg η ≤ LinearMap.ker f := by
-    refine (GradedAlgebra.wordSpan_le_iff _ _).mpr fun u hu => ?_
-    rw [LinearMap.mem_ker]
-    dsimp only [f]
-    rw [LinearMap.flip_apply, halfPairing_list_prod_map_halfGenerator]
-    exact freePairing_list_prod_map_ι_eq_zero_of_multidegree_ne χF
-      (fun he => hη (hu.symm.trans (he.trans hw)))
-  rw [LinearMap.mem_ker, ← LinearMap.flip_apply]
-  by_cases hμ : ν = μ
-  · have hle : (⨆ η, ⨆ _ : η ≠ ν, halfIntegralPiece D η) ≤
-        (LinearMap.ker f).restrictScalars 𝓡 :=
-      iSup₂_le fun η hη => (halfIntegralPiece_le D η).trans
-        (Submodule.restrictScalars_mono 𝓡 (hker η (hμ ▸ hη)))
-    exact LinearMap.mem_ker.mp (hle hrest)
-  · exact LinearMap.mem_ker.mp (hker ν hμ hx)
+  let G := GradedAlgebra.wordSpan 𝓕 θ deg
+  have hdisjoint : Disjoint (G ν) (⨆ μ, ⨆ _ : μ ≠ ν, G μ) := by
+    rw [Submodule.disjoint_def]
+    intro x hx hrest
+    apply (halfPairing_nondegenerate χF hF).1
+    intro y
+    have htop : (⨆ μ, G μ) = ⊤ := by
+      dsimp only [G]
+      rw [GradedAlgebra.iSup_wordSpan, adjoin_range_halfGenerator, Algebra.top_toSubmodule]
+    suffices h : (⨆ μ, G μ) ≤ LinearMap.ker (halfPairing χF hF x) from
+      LinearMap.mem_ker.mp (h (htop.symm ▸ Submodule.mem_top))
+    refine iSup_le fun μ => (GradedAlgebra.wordSpan_le_iff _ _).mpr fun w hw => ?_
+    let f := LinearMap.flip (halfPairing χF hF) (w.map θ).prod
+    have hker (η : I →₀ ℕ) (hη : η ≠ μ) : G η ≤ LinearMap.ker f := by
+      refine (GradedAlgebra.wordSpan_le_iff _ _).mpr fun u hu => ?_
+      rw [LinearMap.mem_ker]
+      dsimp only [f]
+      rw [LinearMap.flip_apply, halfPairing_list_prod_map_halfGenerator]
+      exact freePairing_list_prod_map_ι_eq_zero_of_multidegree_ne χF
+        (fun he => hη (hu.symm.trans (he.trans hw)))
+    rw [LinearMap.mem_ker, ← LinearMap.flip_apply]
+    by_cases hμ : ν = μ
+    · exact LinearMap.mem_ker.mp ((iSup₂_le fun η hη => hker η (hμ ▸ hη)) hrest)
+    · exact LinearMap.mem_ker.mp (hker ν hμ hx)
+  apply (Submodule.disjoint_restrictScalars_iff 𝓡).mpr hdisjoint |>.mono_right
+  simp_rw [Submodule.restrictScalars_iSup]
+  exact iSup_mono fun μ => iSup_mono fun _ => halfIntegralPiece_le D μ
 
 /-- The integral word spans of distinct multidegrees form an independent family. -/
 theorem iSupIndep_halfIntegralPiece : iSupIndep (halfIntegralPiece D) :=
   fun ν => (disjoint_halfIntegralPiece_iSup_ne D ν).mono_left (halfIntegralPiece_le D ν)
+
+/-- The degree-ν component of the localized integral form as a submodule of that algebra. -/
+abbrev halfIntegralGradedPiece (ν : I →₀ ℕ) : Submodule 𝓡 (halfIntegralForm D) :=
+  GradedAlgebra.wordSpan 𝓡 (halfIntegralGenerator D) deg ν
+
+/-- The inclusion takes each integral graded component onto its ambient word span. -/
+@[simp]
+theorem map_halfIntegralGradedPiece (ν : I →₀ ℕ) :
+    (halfIntegralGradedPiece D ν).map (halfIntegralForm D).val.toLinearMap =
+      halfIntegralPiece D ν := by
+  rw [halfIntegralGradedPiece, (halfIntegralForm D).val.map_wordSpan]
+  simp only [Function.comp_def, Subalgebra.val_apply, coe_halfIntegralGenerator, halfIntegralPiece]
+
+/-- The integral graded components form an internal direct sum. -/
+theorem isInternal_halfIntegralGradedPiece : DirectSum.IsInternal (halfIntegralGradedPiece D) := by
+  have hinj : Function.Injective (halfIntegralForm D).val.toLinearMap := Subtype.val_injective
+  have htrace (ν : I →₀ ℕ) :
+      (halfIntegralPiece D ν).comap (halfIntegralForm D).toSubmodule.subtype =
+        halfIntegralGradedPiece D ν := by
+    rw [Subalgebra.toSubmodule_subtype, ← AlgHom.toLinearMap_eq_coe,
+      ← map_halfIntegralGradedPiece, Submodule.comap_map_eq_of_injective hinj]
+  simpa only [htrace] using DirectSum.isInternal_submodule_comap_subtype
+    (iSupIndep_halfIntegralPiece D) (iSup_halfIntegralPiece D)
+
+/-- The integral form is graded by the multidegrees of its simple generators. -/
+instance : _root_.GradedAlgebra (halfIntegralGradedPiece D) :=
+  (isInternal_halfIntegralGradedPiece D).gradedAlgebra
 
 /-- Each integral word span is the intersection of the integral form with the generic span
 of the same multidegree. -/

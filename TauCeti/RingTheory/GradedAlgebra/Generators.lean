@@ -134,6 +134,20 @@ theorem mem_wordSpan_self (e : S → A) (deg : S → Γ) (s : S) :
     e s ∈ wordSpan R e deg (deg s) := by
   simpa using prod_mem_wordSpan e deg [s]
 
+/-- The image of a word span under an algebra homomorphism is the word span of the images
+of its generators, with the same degrees. -/
+theorem _root_.AlgHom.map_wordSpan {B : Type*} [Semiring B] [Algebra R B]
+    (f : A →ₐ[R] B) (e : S → A) (deg : S → Γ) (n : Γ) :
+    (wordSpan R e deg n).map f.toLinearMap = wordSpan R (f ∘ e) deg n := by
+  rw [wordSpan_def, Submodule.map_span, wordSpan_def]
+  congr 1
+  ext b
+  constructor
+  · rintro ⟨_, ⟨l, hl, rfl⟩, rfl⟩
+    exact ⟨l, hl, by simp only [AlgHom.toLinearMap_apply, map_list_prod, List.map_map]⟩
+  · rintro ⟨l, hl, rfl⟩
+    exact ⟨_, ⟨l, hl, rfl⟩, by simp only [AlgHom.toLinearMap_apply, map_list_prod, List.map_map]⟩
+
 /-- If an algebra endomorphism scales each generator by the character of its degree, it acts
 on each word span by the character of the total degree. -/
 theorem _root_.AlgHom.apply_eq_smul_of_mem_wordSpan (f : A →ₐ[R] A) (ψ : AddChar Γ R)
