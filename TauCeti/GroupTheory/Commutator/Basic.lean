@@ -65,6 +65,8 @@ which quantifies over both subgroups. Neither reduces a comparison to generators
   elements of `Z` normalizing `U`.
 * `Subgroup.commutator_le_goursatFst`: a subgroup of `G × A` with `A` commutative that projects
   onto `G` contains every pair `(c, 1)` with `c` in the commutator subgroup of `G`.
+* `commutator_prod`: the commutator subgroup of `G × H` is the product of the commutator
+  subgroups.
 * `QuotientGroup.commute_mk_iff`: two classes in `G ⧸ N` commute exactly when the commutator of
   representatives lies in `N`.
 * `MonoidHom.commutatorElement_mem_ker_iff`: the images of two elements under a homomorphism
@@ -517,6 +519,12 @@ theorem _root_.Subgroup.commutator_le_goursatFst {A : Type*} [CommGroup A]
   rw [mem_goursatFst]
   convert h using 1
   simp [commutatorElement_def, mul_inv_cancel_comm]
+
+/-- The commutator subgroup of a product is the product of the commutator subgroups. -/
+theorem _root_.commutator_prod (H : Type*) [Group H] :
+    _root_.commutator (G × H) = (_root_.commutator G).prod (_root_.commutator H) := by
+  rw [_root_.commutator_def, ← top_prod_top, commutator_prod_prod]
+  rfl
 
 /-- Two classes in `G ⧸ N` commute exactly when the commutator of representatives lies in `N`. -/
 theorem _root_.QuotientGroup.commute_mk_iff [N.Normal] {a b : G} :

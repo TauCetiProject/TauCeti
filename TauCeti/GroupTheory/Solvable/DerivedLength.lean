@@ -35,6 +35,8 @@ off the derived length therefore carry a solvability hypothesis, while the bound
 * `TauCeti.derivedLength_eq_succ_iff`, `TauCeti.derivedLength_eq_one_iff`,
   `TauCeti.derivedLength_eq_two_iff`: the derived length is `1` exactly for nontrivial abelian
   groups, and `2` exactly for nonabelian groups with abelian commutator subgroup.
+* `TauCeti.derivedLength_eq_of_forall_derivedSeries_eq_bot_iff`: groups whose derived series are
+  trivial at the same indices have the same derived length.
 * `MulEquiv.derivedLength_eq`: the derived length is an isomorphism invariant.
 * `TauCeti.derivedLength_le_of_injective`, `Subgroup.derivedLength_le`: subgroups of a solvable
   group have smaller derived length.
@@ -70,6 +72,13 @@ variable {G}
 theorem derivedLength_le_of_derivedSeries_eq_bot {n : ℕ}
     (h : Subgroup.derivedSeries G n = ⊥) : derivedLength G ≤ n :=
   Nat.sInf_le h
+
+/-- Two groups whose derived series are trivial at the same indices have the same derived
+length. -/
+theorem derivedLength_eq_of_forall_derivedSeries_eq_bot_iff {G' : Type*} [Group G']
+    (h : ∀ n, Subgroup.derivedSeries G n = ⊥ ↔ Subgroup.derivedSeries G' n = ⊥) :
+    derivedLength G = derivedLength G' :=
+  congrArg sInf (Set.ext h)
 
 /-- Below the derived length, the derived subgroups are nontrivial. -/
 theorem derivedSeries_ne_bot_of_lt_derivedLength {n : ℕ} (h : n < derivedLength G) :
