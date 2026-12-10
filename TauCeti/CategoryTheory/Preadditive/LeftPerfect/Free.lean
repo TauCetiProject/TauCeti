@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.OrderIsoNat
-public import TauCeti.CategoryTheory.Functor.OfSequence
 public import TauCeti.CategoryTheory.Preadditive.LeftPerfect
 public import TauCeti.CategoryTheory.Preadditive.ModCat.LeftPerfect.TNilpotent
 public import TauCeti.CategoryTheory.Preadditive.Radical.Free
@@ -81,8 +80,7 @@ theorem not_isZero_bassModule_free [Nontrivial R] {c : ℕ → α} (hc : Monoton
       fun n ↦ (Free.embedding R α).map (homOfLE (hc n.le_succ))) := by
   rw [ModCat.isZero_bassModule_iff]
   push Not
-  exact ⟨0, fun j hj h ↦ Free.embedding_map_ne_zero R _
-    (((Free.embedding R α).map_ofSequence_map (fun n ↦ homOfLE (hc n.le_succ)) _).trans h)⟩
+  exact ⟨0, fun j hj ↦ Free.ofSequence_embedding_map_ne_zero R _ _⟩
 
 end BassModule
 
@@ -96,13 +94,10 @@ theorem isLeftPerfectCategory_free_iff : IsLeftPerfectCategory (Free k α) ↔ W
     rw [WellFoundedGT, RelEmbedding.wellFounded_iff_isEmpty,
       not_isEmpty_iff] at hα
     obtain ⟨e⟩ := hα
-    have hc (n : ℕ) : e n < e (n + 1) := e.map_rel_iff.2 n.lt_succ_self
-    obtain ⟨n, hn⟩ := LeftMorphismIdeal.isTNilpotent_iff.1 h.isTNilpotent
-      (fun n ↦ (Free.embedding k α).obj (e n))
-      (fun n ↦ (Free.embedding k α).map (homOfLE (hc n).le)) fun n ↦ by
-        simpa using embedding_map_mem_jacobsonRadical_free k (hc n)
-    exact Free.embedding_map_ne_zero k _
-      (((Free.embedding k α).map_ofSequence_map (fun n ↦ homOfLE (hc n).le) _).trans hn)
+    have hc : StrictMono (e ·) := strictMono_nat_of_lt_succ fun n ↦ e.map_rel_iff.2 n.lt_succ_self
+    -- The Bass module of a strictly increasing sequence is nonzero with `J · B = B`.
+    exact not_isZero_bassModule_free k hc.monotone
+      (h.isTNilpotent.isZero_of_smul_eq_top (smul_bassModule_free_eq_top k hc))
   · by_contra hne
     push Not at hne
     have hJ (n : ℕ) : f n ∈ jacobsonRadical (c n) (c (n + 1)) := by simpa using hf n
@@ -125,12 +120,9 @@ theorem isLeftPerfectCategory_op_free_iff :
     obtain ⟨n, hn⟩ := LeftMorphismIdeal.isTNilpotent_iff.1 h.isTNilpotent
       (fun n ↦ Opposite.op ((Free.embedding k α).obj (e n)))
       (fun n ↦ ((Free.embedding k α).map (homOfLE (hc n).le)).op) fun n ↦ by
-        rw [MorphismIdeal.toLeftMorphismIdeal_hom, jacobsonRadicalIdeal_op,
-          MorphismIdeal.mem_op_hom, jacobsonRadicalIdeal_hom, Quiver.Hom.unop_op]
-        exact embedding_map_mem_jacobsonRadical_free k (hc n)
-    -- The arrows are the images of the arrows `e n ⟶ e (n + 1)` of `αᵒᵖ`.
-    have := ((Free.embedding k α).op.map_ofSequence_map (fun n ↦ (homOfLE (hc n).le).op) _).trans hn
-    exact Free.embedding_map_ne_zero k _ (Quiver.Hom.op_inj (this.trans (op_zero _ _).symm))
+        -- Unfolding `Free.embedding_map` under `op` would block `Quiver.Hom.unop_op`.
+        simpa [-Free.embedding_map] using embedding_map_mem_jacobsonRadical_free k (hc n)
+    exact Free.ofSequence_op_embedding_map_ne_zero k _ _ hn
   · by_contra hne
     push Not at hne
     have hJ (n : ℕ) : (f n).unop ∈ jacobsonRadical (c (n + 1)).unop (c n).unop := by

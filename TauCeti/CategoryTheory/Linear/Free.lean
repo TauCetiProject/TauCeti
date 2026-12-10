@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Adjunctions
+public import TauCeti.CategoryTheory.Functor.OfSequence
 public import TauCeti.CategoryTheory.Linear.Endomorphism
 
 /-!
@@ -16,7 +17,10 @@ of `C` and the formal `R`-linear combinations of morphisms of `C` as morphisms, 
 by `CategoryTheory.Free.embedding R C`. A scalar multiple `r • g` of an embedded morphism `g`
 vanishes only when `r = 0` (`CategoryTheory.Free.smul_embedding_map_eq_zero_iff`), and if `C` has
 no morphisms `X ⟶ Y`, then neither does `Free R C` apart from zero; for a preorder, a nonzero
-morphism `X ⟶ Y` thus forces `X ≤ Y` (`CategoryTheory.Free.le_of_ne_zero`).
+morphism `X ⟶ Y` thus forces `X ≤ Y` (`CategoryTheory.Free.le_of_ne_zero`). Over a nontrivial
+ring, no composite of embedded morphisms vanishes, which we record for the transitions of sequence
+functors and their opposites (`CategoryTheory.Free.ofSequence_embedding_map_ne_zero`,
+`CategoryTheory.Free.ofSequence_op_embedding_map_ne_zero`).
 
 When `C` is thin, for instance a preorder, and `C` has a (unique) morphism `g : X ⟶ Y`, each
 morphism `X ⟶ Y` of `Free R C` is a scalar multiple of `g`
@@ -52,6 +56,23 @@ theorem embedding_map_ne_zero [Nontrivial R] {X Y : C} (g : X ⟶ Y) :
     (embedding R C).map g ≠ 0 := by
   rw [← one_smul R ((embedding R C).map g)]
   exact (smul_embedding_map_eq_zero_iff R g 1).not.2 one_ne_zero
+
+/-- Over a nontrivial ring, the transitions of the sequence functor of embedded morphisms of `C`
+are nonzero in `Free R C`, being themselves embedded morphisms. -/
+theorem ofSequence_embedding_map_ne_zero [Nontrivial R] {X : ℕ → C} (f : ∀ n, X n ⟶ X (n + 1))
+    {i j : ℕ} (φ : i ⟶ j) :
+    (Functor.ofSequence fun n ↦ (embedding R C).map (f n)).map φ ≠ 0 := fun h ↦
+  embedding_map_ne_zero R _ (((embedding R C).map_ofSequence_map f φ).trans h)
+
+/-- Over a nontrivial ring, the transitions of the sequence functor in `(Free R C)ᵒᵖ` of the
+opposites of embedded morphisms `X (n + 1) ⟶ X n` of `C` are nonzero. -/
+theorem ofSequence_op_embedding_map_ne_zero [Nontrivial R] {X : ℕ → C}
+    (f : ∀ n, X (n + 1) ⟶ X n) {i j : ℕ} (φ : i ⟶ j) :
+    (Functor.ofSequence fun n ↦ ((embedding R C).map (f n)).op).map φ ≠ 0 := fun h ↦
+  -- The arrows are the images under `(embedding R C).op` of the arrows `(f n).op` of `Cᵒᵖ`.
+  embedding_map_ne_zero R _ <| Quiver.Hom.op_inj <|
+    ((embedding R C).op.map_ofSequence_map (fun n ↦ (f n).op) φ).trans
+      (h.trans (Limits.op_zero _ _).symm)
 
 /-- If `C` has no morphisms `X ⟶ Y`, then `Free R C` has only the zero morphism `X ⟶ Y`. -/
 instance subsingleton_hom_of_isEmpty {X Y : C} [IsEmpty (X ⟶ Y)] :
