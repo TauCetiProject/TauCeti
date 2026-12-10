@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.GradedAlgebra.RingHom
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.PowerSeries.Substitution
-import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.RingTheory.PowerSeries.Exp.Subst
 import TauCeti.RingTheory.PowerSeries.Substitution
 
@@ -284,15 +283,9 @@ theorem exp_add (f g : gradedCompletion 𝒜) (hf : HasSubst (f : A⟦X⟧))
     (hg : HasSubst (g : A⟦X⟧)) : exp (f + g) (hf.add hg) = exp f hf * exp g hg :=
   Subtype.ext <| by
     let : Algebra ℚ A := ((algebraMap R A).comp (algebraMap ℚ R)).toAlgebra
-    -- Substituting into `A⟦X⟧`, the exponential over `R` is the exponential over `A`.
-    have h (x : A⟦X⟧) (hx : HasSubst x) :
-        (PowerSeries.exp R).subst x = (PowerSeries.exp A).subst x := by
-      have : (PowerSeries.exp R).subst x = (map (algebraMap R A) (PowerSeries.exp R)).subst x := by
-        rw [← coe_substAlgHom hx]
-        exact MvPowerSeries.substAlgHom_apply_eq_subst_map hx.const _
-      rw [this, map_exp]
-    rw [Subalgebra.coe_mul, coe_exp, coe_exp, coe_exp, Subalgebra.coe_add, h _ (hf.add hg), h _ hf,
-      h _ hg, subst_exp_add hf hg]
+    rw [Subalgebra.coe_mul, coe_exp, coe_exp, coe_exp, Subalgebra.coe_add,
+      subst_exp_algebraMap (hf.add hg), subst_exp_algebraMap hf, subst_exp_algebraMap hg,
+      subst_exp_add hf hg]
 
 /-- **`exp g · exp (-g) = 1`.** -/
 theorem exp_mul_exp_neg (g : gradedCompletion 𝒜) (hg : HasSubst (g : A⟦X⟧)) :
@@ -383,17 +376,10 @@ theorem mapGradedCompletion_exp (f : 𝒜 →+*ᵍ ℬ) (g : gradedCompletion �
         (by rw [coe_mapGradedCompletion_apply]; exact hg.map (f : A →+* B)) :=
   Subtype.ext <| by
     let : Algebra ℚ B := ((algebraMap S B).comp (algebraMap ℚ S)).toAlgebra
-    have hR : (PowerSeries.exp R).subst (g : A⟦X⟧) =
-        (map (algebraMap R A) (PowerSeries.exp R)).subst (g : A⟦X⟧) := by
-      rw [← coe_substAlgHom hg]
-      exact MvPowerSeries.substAlgHom_apply_eq_subst_map hg.const _
-    have hS {x : B⟦X⟧} (hx : HasSubst x) :
-        (PowerSeries.exp S).subst x = (map (algebraMap S B) (PowerSeries.exp S)).subst x := by
-      rw [← coe_substAlgHom hx]
-      exact MvPowerSeries.substAlgHom_apply_eq_subst_map hx.const _
     change map (f : A →+* B) ((PowerSeries.exp R).subst (g : A⟦X⟧)) =
       (PowerSeries.exp S).subst (map (f : A →+* B) (g : A⟦X⟧))
-    rw [hR, hS (hg.map (f : A →+* B))]
+    rw [← subst_map_algebraMap hg,
+      ← subst_map_algebraMap (a := map (f : A →+* B) (g : A⟦X⟧)) (hg.map (f : A →+* B))]
     refine (PowerSeries.map_subst hg _).trans ?_
     rw [← RingHom.comp_apply, ← map_comp, map_exp, map_exp]
     rfl
