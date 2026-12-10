@@ -54,8 +54,6 @@ finite-measure sets.
   `‖∫_s g‖ ≤ μ(s) ^ (1 - 1 / p) ‖g‖_{Lᵖ(s)}` for `1 ≤ p`.
 * `TauCeti.eNorm_smul_setIntegral_le`: its rescaled form `‖c ∫_s g‖ ≤ ‖g‖_{Lᵖ(s)}` when
   `μ(s) ^ (1 - 1 / p) ‖c‖ ≤ 1`.
-* `TauCeti.eq_zero_of_sum_indicatorConstLp_eq_zero`: if `∑ i, 𝟙_{A i} x i` vanishes in `Lᵖ` for
-  pairwise disjoint cells `A i`, then `x i = 0` on every cell of positive measure.
 * `MeasureTheory.MemLp.coeFn_toLp_indicator_restrict`: recover a function from its zero extension
   on a measurable subset.
 * `MeasureTheory.Lp.toReal_eLpNorm_restrict_mono`: the `Lᵖ` seminorm of an element of `Lᵖ(Ω)` on
@@ -342,31 +340,6 @@ theorem eNorm_smul_setIntegral_le [NormedSpace ℝ F] {𝕜 : Type*} [NormedFiel
         mul_le_mul_right (eNorm_setIntegral_le_rpow_mul_eLpNorm hp hg) _
     _ = μ s ^ (1 - 1 / p.toReal) * ‖c‖ₑ * eLpNorm g p (μ.restrict s) := by ring
     _ ≤ eLpNorm g p (μ.restrict s) := mul_le_of_le_one_left' hc'
-
-/-- If the simple function `∑ i, 𝟙_{A i} x i` vanishes in `Lᵖ`, for pairwise disjoint measurable
-sets `A i` of finite measure, then so does its value `x i` on every cell of positive measure. -/
-theorem eq_zero_of_sum_indicatorConstLp_eq_zero {ι : Type*} [Fintype ι] {A : ι → Set α}
-    {hA : ∀ i, MeasurableSet (A i)} {hμA : ∀ i, μ (A i) ≠ ∞}
-    (hd : Pairwise (Function.onFun Disjoint A)) {x : ι → F}
-    (h : ∑ i, indicatorConstLp p (hA i) (hμA i) (x i) = 0) {i : ι} (hi : μ (A i) ≠ 0) :
-    x i = 0 := by
-  classical
-  have hsum : ∀ᵐ a ∂μ, ∑ j, (A j).indicator (fun _ => x j) a = 0 := by
-    filter_upwards [Lp.coeFn_fun_finsetSum Finset.univ
-        (fun j => indicatorConstLp p (hA j) (hμA j) (x j)),
-      ae_all_iff.2 fun j => indicatorConstLp_coeFn (hs := hA j) (hμs := hμA j) (c := x j),
-      (by rw [h]; exact Lp.coeFn_zero F p μ :
-        ⇑(∑ j, indicatorConstLp p (hA j) (hμA j) (x j)) =ᵐ[μ] 0)] with a ha hind h0
-    rw [ha, Pi.zero_apply] at h0
-    rw [← h0]
-    exact Finset.sum_congr rfl fun j _ => (hind j).symm
-  have hx : ∀ᵐ _ ∂μ.restrict (A i), x i = 0 := by
-    filter_upwards [ae_restrict_of_ae hsum, ae_restrict_mem (hA i)] with a ha hai
-    rwa [Finset.sum_eq_single i (fun j _ hj => indicator_of_notMem
-        (fun haj => (hd hj).ne_of_mem haj hai rfl) _) (by simp),
-      indicator_of_mem hai] at ha
-  have : (ae (μ.restrict (A i))).NeBot := ae_neBot.2 (by rwa [Ne, Measure.restrict_eq_zero])
-  exact hx.exists.choose_spec
 
 end TauCeti
 
