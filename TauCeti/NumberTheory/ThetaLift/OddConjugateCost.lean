@@ -76,10 +76,9 @@ The dyadic size and rank bounds control the cubic term, while the cutoff budget
 `X * rows² * log a ≤ b` controls the logarithmic term. -/
 theorem sum_oddConjugateCost_le {L : Type*} [Field L] [NumberField L] {N : ℕ} [NeZero N]
     [_root_.IsCyclotomicExtension {N} ℚ L] {n : ℕ} (h : 2 ^ (n + 2) ∣ N)
-    (E : IntermediateField ℚ L) [Normal ℚ E] (hE : realCyclotomicSubfield h ≤ E)
-    (P : Finset ℕ)
+    (E : IntermediateField ℚ L) (hE : realCyclotomicSubfield h ≤ E) (P : Finset ℕ)
     (hodd : ∀ p ∈ P, ∃ hp : p.Coprime N,
-      Odd (orderOf (((galEquivZMod N L).symm (-ZMod.unitOfCoprime p hp)).restrictNormal E)))
+      Odd (orderOf (E.cyclotomicArtin N (-ZMod.unitOfCoprime p hp))))
     {x X a b : ℝ} {W : ℕ → ℝ} {k f rows : ℕ} (hk : (k : ℝ) ≤ x ^ 5) (hn : x ^ 2 ≤ (2 : ℝ) ^ n)
     (hP : ∀ p ∈ P, (p : ℝ) ≤ X) (hb : 0 ≤ b) (hW : ∀ p ∈ P, W p ≤ 5 * f * b)
     (hbudget : X * (rows : ℝ) ^ 2 * log a ≤ b) :
@@ -89,7 +88,8 @@ theorem sum_oddConjugateCost_le {L : Type*} [Field L] [NumberField L] {N : ℕ} 
       (p : ZMod (4 * 2 ^ n)) = -1 := by
     obtain ⟨hc, ho⟩ := hodd p hp
     rw [show 4 * (2 : ℕ) ^ n = 2 ^ (n + 2) by rw [pow_add]; ring]
-    exact natCast_eq_one_or_neg_one_of_odd_orderOf_restrictNormal h hc E hE ho
+    exact natCast_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_cyclotomicArtin (k := 0) h hc E hE
+      (by rwa [zero_add, pow_one, ← even_iff_two_dvd, Nat.not_even_iff_odd])
   have hlogsum : 0 ≤ ∑ p ∈ P, log p / (p : ℝ) ^ 3 := by positivity
   have hpow : (k : ℝ) ≤ ((2 ^ n : ℕ) : ℝ) ^ (5 / 2 : ℝ) := by
     have hx : 0 ≤ x := by

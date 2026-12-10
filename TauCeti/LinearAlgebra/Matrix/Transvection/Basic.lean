@@ -24,7 +24,7 @@ The file also records the `(i, j)` entry identity `Matrix.one_add_single_apply_s
 transvection on the standard basis vectors, the column-update formula
 `Matrix.mul_one_add_single_apply` and the unit-pivot elimination formula
 `Matrix.mul_one_add_single_neg_inv_mul_apply_eq_zero` for right multiplication by `1 + c E_{ab}`,
-and
+the determinant `Matrix.det_toSquareBlock_transvection` of a diagonal block of a transvection, and
 `TauCeti.exists_map_diagonal_mul_transvection_mul_diagonal_eq_smul_transvection`, which
 writes a scalar multiple of a transvection over a field `K` with entry `x / t` as the image of a
 transvection over `A` with entry `x` between two diagonal matrices with nonzero entries.
@@ -40,7 +40,7 @@ theorem toLin'_transvection_single {n A : Type*} [Fintype n] [DecidableEq n] [Co
     (i j a : n) (c : A) :
     toLin' (transvection i j c) (Pi.single a 1) =
       Pi.single a 1 + if a = j then c • Pi.single i 1 else 0 := by
-  rw [toLin'_apply]
+  rw [toLin'_apply', mulVecLin_apply]
   ext r
   by_cases h : a = j <;>
     simp [transvection, Matrix.single_apply, Matrix.one_apply, h, Pi.single_apply]
@@ -67,6 +67,23 @@ theorem mul_one_add_single_neg_inv_mul_apply_eq_zero {m n A : Type*} [DecidableE
     (M * (1 + Matrix.single a b (-(↑u⁻¹ * M i b)) : Matrix n n A)) i b = 0 := by
   rw [mul_one_add_single_apply, ite_eq_left rfl, hu, mul_neg, ← mul_assoc, Units.mul_inv, one_mul,
     add_neg_cancel]
+
+/-- A diagonal block of a transvection `transvection i j c` (`i ≠ j`) has determinant `1`: it is
+the transvection between the same indices when both lie in the block, and the identity
+otherwise. -/
+theorem det_toSquareBlock_transvection {n β A : Type*} [Fintype n] [DecidableEq n]
+    [DecidableEq β] [CommRing A] {i j : n} (hij : i ≠ j) (c : A) (b : n → β) (k : β) :
+    ((transvection i j c).toSquareBlock b k).det = 1 := by
+  by_cases h : b i = k ∧ b j = k
+  · have hT : (transvection i j c).toSquareBlock b k = transvection ⟨i, h.1⟩ ⟨j, h.2⟩ c := by
+      ext x y
+      simp [transvection, Matrix.one_apply, Matrix.single_apply, Subtype.ext_iff]
+    rw [hT, det_transvection_of_ne _ _ (fun h' ↦ hij (congrArg Subtype.val h'))]
+  · have hT : (transvection i j c).toSquareBlock b k = 1 := by
+      ext x y
+      have : ¬(i = x ∧ j = y) := fun h' ↦ h ⟨h'.1 ▸ x.property, h'.2 ▸ y.property⟩
+      simp [transvection, Matrix.one_apply, Subtype.ext_iff, this]
+    rw [hT, det_one]
 
 end Matrix
 

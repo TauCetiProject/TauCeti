@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 public import TauCeti.Analysis.Distribution.ComplexPairing
+public import TauCeti.Analysis.Distribution.SmulLeft
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TestFunction.Basic
@@ -61,6 +62,8 @@ continuously on `T` (`Distribution.innerPairingCLM`); conversely a complex-value
   `Distribution.innerPairing_eq_sum_basis`: its formula in an arbitrary real basis of `V`.
 * `Distribution.innerPairing_mapCLM`: a complex-linear map `K` of the values moves to the test
   function as its adjoint, `⟪g, K ∘ T⟫ = ⟪K† ∘ g, T⟫`.
+* `Distribution.innerPairing_smulLeftCLM`: multiplication by a smooth real function `h` moves to
+  the test function, `⟪g, h T⟫ = ⟪h g, T⟫`.
 * `Distribution.innerPairing_eq_complexPairing`: for `V = ℂ` it is `T.complexPairing (conj g)`.
 * `Distribution.innerPairing_ofFun`: on a locally integrable function it is an integral.
 * `Distribution.innerPairing_eq_zero_of_disjoint`: it vanishes on test functions supported away
@@ -228,6 +231,19 @@ theorem innerPairing_mapCLM {V' : Type*} [NormedAddCommGroup V'] [InnerProductSp
   conv_rhs => rw [← sum_postcompCLM_toSpanSingleton_coord b g]
   simp only [innerPairing_sum_right, map_sum, hK, innerPairing_postcompCLM_toSpanSingleton,
     mapCLM_apply, ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.adjoint_inner_left]
+
+/-- **Multiplication by a smooth function moves to the test function.** For a real `C^n` function
+`h`, the pairing of the product `h T` with `g` is the pairing of `T` with `h g`. -/
+theorem innerPairing_smulLeftCLM {h : E → ℝ} (hh : ContDiff ℝ n h) (T : 𝓓'^{n}(Ω, V))
+    (g : 𝓓^{n}(Ω, V)) :
+    (smulLeftCLM hh T).innerPairing g = T.innerPairing (TestFunction.smulLeftCLM hh g) := by
+  rw [innerPairing_eq_sum_basis (Module.finBasis ℝ V),
+    innerPairing_eq_sum_basis (Module.finBasis ℝ V)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [smulLeftCLM_apply]
+  congr 2
+  ext x
+  simp [TestFunction.smulLeftCLM_apply]
 
 /-- For complex-valued distributions the pairing is the complex-linear extension of `T` applied to
 the conjugate of the test function. -/

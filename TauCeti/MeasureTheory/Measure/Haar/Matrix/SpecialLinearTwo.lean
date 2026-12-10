@@ -56,6 +56,7 @@ public section
 noncomputable section
 
 open MeasureTheory Measure Set Topology UpperHalfPlane
+open UpperHalfPlane (I)
 open scoped MatrixGroups ENNReal
 
 namespace Matrix.SpecialLinearGroup

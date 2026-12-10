@@ -20,6 +20,8 @@ This file defines the principal cycle `div(r) = Σ_x ord_x(r) [x]` of a nonzero 
 * `Scheme.exists_mem_nhds_finite_inter_support_ord`: the orders of vanishing of a nonzero rational
   function have locally finite support. The function is a unit on a nonempty open `U`, and on a
   Noetherian open only finitely many codimension-one points lie outside `U`.
+* `Scheme.mem_closure_setOf_ord_ne_zero_iff`: by this local finiteness, the closure of a set of
+  points at which a rational function has nonzero order is the union of their closures.
 * `AlgebraicCycle.div r`: the principal cycle of `r`, with `div(r s) = div r + div s`,
   `div(r⁻¹) = -div r` and `div 1 = 0`.
 * `AlgebraicCycle.map_height_div_of_isIso`: the pushforward of `div r` along an isomorphism is the
@@ -65,6 +67,24 @@ lemma exists_mem_nhds_finite_inter_support_ord (r : W.functionFieldˣ) (z : W) :
   have hxU : x ∉ U := fun hxU ↦ hx (by rw [← hfr]; exact W.ord_of_isUnit hf hxU)
   obtain ⟨y, rfl⟩ : x ∈ Set.range (Scheme.Opens.ι V) := by rwa [Scheme.Opens.range_ι]
   exact ⟨⟨y, (coheight_eq_of_isOpenImmersion (Scheme.Opens.ι V)).symm.trans hx1⟩, hxU, rfl⟩
+
+/-- A point lies in the closure of a set of points at which a rational function has nonzero
+order exactly when it specializes from one of them. -/
+theorem mem_closure_setOf_ord_ne_zero_iff (P : W → Prop) (f : W.functionField) {p : W} :
+    p ∈ closure {q | P q ∧ W.ord f q ≠ 0} ↔ ∃ q, P q ∧ W.ord f q ≠ 0 ∧ q ⤳ p := by
+  rcases eq_or_ne f 0 with rfl | hf
+  · simp
+  set S := {q | P q ∧ W.ord f q ≠ 0}
+  -- The points of `S` are locally finite, so the closure of `S` is the union of their closures.
+  have hlf : LocallyFinite fun q : S ↦ ({q.val} : Set W) := by
+    intro z
+    obtain ⟨t, ht, hfin⟩ := exists_mem_nhds_finite_inter_support_ord (Units.mk0 f hf) z
+    refine ⟨t, ht, (hfin.preimage Subtype.val_injective.injOn).subset ?_⟩
+    rintro ⟨q, hqS⟩ ⟨_, rfl, hqt⟩
+    exact ⟨hqt, hqS.2⟩
+  rw [← Set.iUnion_of_singleton_coe S, hlf.closure_iUnion]
+  simp only [Set.mem_iUnion, ← specializes_iff_mem_closure, Subtype.exists]
+  exact ⟨fun ⟨q, hq, hqp⟩ ↦ ⟨q, hq.1, hq.2, hqp⟩, fun ⟨q, hq, hq0, hqp⟩ ↦ ⟨q, ⟨hq, hq0⟩, hqp⟩⟩
 
 end Scheme
 

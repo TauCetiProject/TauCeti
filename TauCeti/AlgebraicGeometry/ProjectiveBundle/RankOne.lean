@@ -65,7 +65,8 @@ theorem isIso_projection_morphismRestrict_of_linearEquiv [E.IsQuasicoherent] {U 
   have hfR : ∀ r : Γ(S, U), f (algebraMap Γ(S, U) _ r) = algebraMap Γ(S, U) _ r := by
     rw [← GradedRingHom.coe_toRingHom, hf]
     exact c.commutes
-  have hc : IsBaseChange Γ(S, U) (AlgHom.mk f.toRingHom hfR).toLinearMap := by
+  have hc : IsBaseChange Γ(S, U) (AlgHom.mk f.toRingHom hfR
+      (map_smul_of_commutes _ (map_mul f.toRingHom) hfR)).toLinearMap := by
     apply IsBaseChange.of_surjective_algebraMap Function.surjective_id
     rw [AlgHom.coe_toLinearMap, AlgHom.coe_mk, hf]
     exact c.bijective
@@ -90,6 +91,12 @@ noncomputable def rankOne (L : InvertibleSheaf S) : projectiveBundle S L.obj ≅
 @[simp]
 theorem rankOne_hom (L : InvertibleSheaf S) : (rankOne L).hom = projection S L.obj :=
   asIso_hom _
+
+/-- The inverse of the rank-one comparison is a section of the projection. -/
+@[reassoc (attr := simp)]
+theorem rankOne_inv_projection (L : InvertibleSheaf S) :
+    (rankOne L).inv ≫ projection S L.obj = 𝟙 S := by
+  rw [← rankOne_hom, Iso.inv_hom_id]
 
 /-- On the projective bundle of a line bundle, the tautological quotient is the isomorphism
 from its pullback to `𝒪(1)`. -/

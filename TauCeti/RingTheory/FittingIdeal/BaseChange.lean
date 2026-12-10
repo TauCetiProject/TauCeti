@@ -322,7 +322,7 @@ theorem fittingIdeal_kaehlerDifferential_eq_map_algEquiv (e : A ≃ₐ[R] B) (k 
   let : Algebra A B := e.toRingHom.toAlgebra
   have : IsScalarTower R A B := .of_algebraMap_eq fun r ↦ (e.commutes r).symm
   have : Algebra.FormallyEtale A B :=
-    .of_equiv (AlgEquiv.ofRingEquiv (f := e.toRingEquiv) fun _ ↦ rfl : A ≃ₐ[A] B)
+    .of_equiv (AlgEquiv.ofCommutes (e := e.toRingEquiv) fun _ ↦ rfl : A ≃ₐ[A] B)
   exact (KaehlerDifferential.isBaseChange_of_formallyEtale R A B).fittingIdeal_eq_map k
 
 end KaehlerEquiv

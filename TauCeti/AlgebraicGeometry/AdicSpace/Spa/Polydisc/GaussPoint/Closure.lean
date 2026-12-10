@@ -140,8 +140,7 @@ theorem normClassicalPoint_mem_rationalSubset_of_eval_restrictedReduction_ne_zer
   rw [hg1, evalAtPowerBoundedHom_apply]
   exact isPowerBounded_iff_norm_le_one.mp (mem_powerBoundedSubring.mp
     (evalAtHom_mem_powerBoundedSubring _ ha
-      (weightedSubring_powerBoundedSubring_eq (K := K) n ▸
-        (unitGaussValuation_le_one_iff_mem_weightedSubring n K).mp (hT f hf))))
+      (unitGaussValuation_le_one_iff_mem_powerBoundedSubring.mp (hT f hf))))
 
 open scoped Classical in
 /-- **Every rational neighbourhood of the unit Gauss point meets `rationalPoints n K`**, over a

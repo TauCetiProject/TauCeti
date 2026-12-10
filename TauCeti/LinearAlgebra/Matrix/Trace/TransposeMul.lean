@@ -32,6 +32,8 @@ Mathlib's `Matrix.trace_transpose_mul` applied to `A` and `Bᵀ`.
   orthogonal for the trace pairing.
 * `Matrix.trace_transpose_mul_self_nonneg`, `Matrix.trace_transpose_mul_self_eq_zero_iff`: over a
   strictly ordered ring the trace pairing is positive definite.
+* `Matrix.mul_self_le_trace_transpose_mul_self`: the trace pairing of a matrix with itself bounds
+  the square of each entry.
 * `Matrix.trace_transpose_mul_of_transpose_mul_eq_one`: the congruence `A ↦ O A Oᵀ` by a matrix
   with orthonormal columns, in particular by an orthogonal matrix, preserves the trace pairing.
 -/
@@ -66,6 +68,17 @@ theorem trace_transpose_mul_self_nonneg [Ring R] [LinearOrder R] [IsOrderedRing 
     (A : Matrix m n R) : 0 ≤ (Aᵀ * A).trace := by
   rw [trace_transpose_mul_eq_sum]
   exact Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ => mul_self_nonneg (A i j)
+
+/-- Over an ordered ring the square of each entry of `A` is at most the trace pairing
+`tr (Aᵀ * A)`, the sum of the squares of all entries. -/
+theorem mul_self_le_trace_transpose_mul_self [Ring R] [LinearOrder R] [IsOrderedRing R]
+    (A : Matrix m n R) (i : m) (j : n) : A i j * A i j ≤ (Aᵀ * A).trace := by
+  rw [trace_transpose_mul_eq_sum]
+  calc A i j * A i j ≤ ∑ j', A i j' * A i j' :=
+        Finset.single_le_sum (fun _ _ ↦ mul_self_nonneg _) (Finset.mem_univ j)
+    _ ≤ ∑ i', ∑ j', A i' j' * A i' j' :=
+        Finset.single_le_sum (f := fun i' ↦ ∑ j', A i' j' * A i' j')
+          (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ mul_self_nonneg _) (Finset.mem_univ i)
 
 /-- Over a strictly ordered ring the trace pairing of a matrix with itself vanishes only at
 zero. -/
