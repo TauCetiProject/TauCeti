@@ -18,11 +18,10 @@ McDuff and Salamon (*J-holomorphic Curves and Symplectic Topology*, Theorem B.4.
 Remark B.4.3) gives smooth convergence on compact subsets up to the boundary. In half-plane
 coordinates, derivatives at the real axis are taken within the closed upper part of the domain.
 
-The finite-order theorem
-`TauCeti.exists_subseq_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_halfPlane`
-provides compactness at each order. A diagonal extraction retains convergence at all orders.
-The finite-order limits agree on the domain by convergence of the values there, so their
-derivatives within the domain agree even on its boundary.
+As in the finite-order theorem
+`TauCeti.exists_subseq_tendstoLocallyUniformlyOn_of_isWeakCauchyRiemannOn_halfPlane`,
+the boundary values of every solution lie in the fixed space of a single isometric involution
+`R`. At each real boundary point `s`, the coefficient `J n s (u n s)` anticommutes with `R`.
 -/
 
 public section
