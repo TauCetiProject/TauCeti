@@ -548,6 +548,39 @@ theorem norm_integral_le_of_exp_terminal_bound {E : Type*} [NormedAddCommGroup E
     simpa only [sub_sub_cancel] using hbound (T - t) ⟨sub_nonneg.2 ht.2, sub_le_self _ ht.1⟩
   simpa only [intervalIntegral.integral_comp_sub_left, sub_self, sub_zero] using hb
 
+
+open MeasureTheory Set in
+/-- On an interval of nonnegative length `L`, an almost-everywhere bound by a nonnegative
+multiple of the two endpoint exponentials gives an integral bound of that multiple times
+`2 / scale` at positive `scale`. -/
+theorem integral_le_of_le_mul_add_exp {f : ℝ → ℝ} {L scale K : ℝ}
+    (hL : 0 ≤ L) (hscale : 0 < scale) (hK : 0 ≤ K) (hf : IntervalIntegrable f volume 0 L)
+    (hbound : f ≤ᵐ[volume.restrict (Icc 0 L)]
+      fun t ↦ K * (Real.exp (-scale * t) + Real.exp (-scale * (L - t)))) :
+    (∫ t in (0 : ℝ)..L, f t) ≤ K * (2 / scale) := by
+  have hA : Continuous (fun t : ℝ ↦ Real.exp (-scale * t)) := by fun_prop
+  have hB : Continuous (fun t : ℝ ↦ Real.exp (-scale * (L - t))) := by fun_prop
+  have hreflect : (∫ t : ℝ in 0..L, Real.exp (-scale * (L - t))) =
+      ∫ t : ℝ in 0..L, Real.exp (-scale * t) := by
+    rw [intervalIntegral.integral_comp_sub_left (fun t ↦ Real.exp (-scale * t)) L]
+    simp only [sub_self, sub_zero]
+  calc
+    (∫ t in (0 : ℝ)..L, f t) ≤
+        ∫ t in (0 : ℝ)..L,
+          K * (Real.exp (-scale * t) + Real.exp (-scale * (L - t))) :=
+      intervalIntegral.integral_mono_ae_restrict hL hf
+        (((hA.add hB).const_mul K).intervalIntegrable 0 L) hbound
+    _ = K * (2 * ∫ t : ℝ in 0..L, Real.exp (-scale * t)) := by
+      rw [intervalIntegral.integral_const_mul,
+        intervalIntegral.integral_add (hA.intervalIntegrable 0 L) (hB.intervalIntegrable 0 L),
+        hreflect, ← two_mul]
+    _ ≤ K * (2 / scale) := by
+      have hExp : (∫ t : ℝ in 0..L, Real.exp (-scale * t)) ≤ 1 / scale := by
+        simpa only [neg_mul] using TauCeti.integral_exp_neg_mul_le hscale L
+      have htwo : (0 : ℝ) ≤ 2 := by norm_num
+      exact mul_le_mul_of_nonneg_left
+        (by simpa only [mul_one_div] using mul_le_mul_of_nonneg_left hExp htwo) hK
+
 /-- The integral of `σ ↦ 1 / (σ (1 + C σ))` between limits `s` and `t` such that `σ (1 + C σ)`
 does not vanish on `[[s, t]]`: an antiderivative is `σ ↦ log (σ / (1 + C σ))` (recall that
 `Real.log x = Real.log |x|`). -/
@@ -637,8 +670,7 @@ theorem setIntegral_Ioc_eq_intervalIntegral_arc {E : Type*} [NormedAddCommGroup 
     [NormedSpace ℝ E] {α : ℝ} (hα : α ∈ Icc 0 π) {f g : ℝ → E}
     (hf : ∀ θ, Real.cos θ ≠ Real.cos α → f θ = if Real.cos θ < Real.cos α then g θ else 0) :
     ∫ θ in Ioc 0 (2 * π), f θ = ∫ θ in α..2 * π - α, g θ := by
-  have hae : ∀ᵐ θ : ℝ, Real.cos θ ≠ Real.cos α :=
-    MeasureTheory.measure_eq_zero_iff_ae_notMem.1 (Real.volume_setOf_cos_eq (Real.cos α))
+  have hae : ∀ᵐ θ : ℝ, Real.cos θ ≠ Real.cos α := Real.ae_cos_ne (Real.cos α)
   have hsub : Ioo α (2 * π - α) ⊆ Ioc 0 (2 * π) := fun x hx =>
     ⟨by linarith [hα.1, hx.1], by linarith [hα.1, hx.2]⟩
   rw [MeasureTheory.setIntegral_congr_ae measurableSet_Ioc (g := (Ioo α (2 * π - α)).indicator g)

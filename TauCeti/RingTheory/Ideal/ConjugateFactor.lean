@@ -14,10 +14,20 @@ If `b` and its conjugate are comaximal and their product lies in the radical of 
 conjugation-invariant ideal `J`, then the primes of `J` split into those containing `b`
 and those containing its conjugate. The corresponding factor supported on the first set
 can be computed as `J + (b^n)` for any sufficiently large `n`. This construction does
-not require prime factorization of ideals.
+not require prime factorization of ideals. Coprimality with the image under an endomorphism
+also ensures that both elements are nonzero in a nontrivial semiring.
 -/
 
 public section
+
+/-- An element coprime to its image under a ring endomorphism and that image are both nonzero. -/
+theorem IsCoprime.ne_zero_and_map_ne_zero {R : Type*} [CommSemiring R] [Nontrivial R]
+    {e : R →+* R} {b : R} (hb : IsCoprime b (e b)) : b ≠ 0 ∧ e b ≠ 0 := by
+  have he : e b ≠ 0 := by
+    intro h
+    have hu : IsUnit b := isCoprime_zero_right.mp (h ▸ hb)
+    exact (hu.map e).ne_zero h
+  exact ⟨fun h ↦ he (h.symm ▸ e.map_zero), he⟩
 
 namespace Ideal
 
