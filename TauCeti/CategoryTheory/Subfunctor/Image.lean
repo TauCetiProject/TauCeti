@@ -14,7 +14,8 @@ A subfunctor equal to the range of a monomorphism is isomorphic to its source
 (`CategoryTheory.Subfunctor.isoOfRangeEq`); in particular pulling a subfunctor `U` back to a
 subfunctor `G` gives `G ⊓ U` (`CategoryTheory.Subfunctor.preimageιIso`), and the preimage of a
 subfunctor along an isomorphism is isomorphic to it. The range of the inclusion of two subfunctors
-is a preimage (`CategoryTheory.Subfunctor.range_homOfLe`). Preimages commute with intersections
+is a preimage (`CategoryTheory.Subfunctor.range_homOfLe`). Preimages are monotone
+(`CategoryTheory.Subfunctor.preimage_mono`) and commute with intersections
 (`CategoryTheory.Subfunctor.preimage_inf`), the preimage of a subfunctor under its own inclusion is
 everything (`CategoryTheory.Subfunctor.preimage_ι_self`), and inside `A` the intersection `A ⊓ B`
 is the preimage of `B` (`CategoryTheory.Subfunctor.preimage_ι_inf`).
@@ -90,6 +91,12 @@ theorem range_homOfLe {A B : Subfunctor F} (h : A ≤ B) : range (homOfLe h) = A
 theorem preimage_inf (A B : Subfunctor F) (p : F' ⟶ F) :
     (A ⊓ B).preimage p = A.preimage p ⊓ B.preimage p :=
   rfl
+
+/-- Preimage of subfunctors along `p : F' ⟶ F` is monotone. Adapted from
+https://github.com/TauCetiProject/TauCeti/pull/53079 (weiwensangsang). -/
+theorem preimage_mono {A B : Subfunctor F} (h : A ≤ B) (p : F' ⟶ F) :
+    A.preimage p ≤ B.preimage p :=
+  fun _ _ hx ↦ h _ hx
 
 /-- The preimage of a subfunctor under its own inclusion is everything. -/
 @[simp]
