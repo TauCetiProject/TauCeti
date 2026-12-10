@@ -1025,7 +1025,8 @@ section Map
 variable {S : Type*}
 
 /-- The graded Gram matrix is compatible with ring homomorphisms. -/
-@[simp] theorem gradedGram_map [Ring R] [Ring S] [DecidableEq X] (f : R →+* S) (N : R) :
+@[simp] theorem gradedGram_map [NonAssocRing R] [NonAssocRing S] [DecidableEq X] (f : R →+* S)
+    (N : R) :
     (gradedGram X s N).map f = gradedGram X s (f N) := by
   ext (x | a) (y | b) <;> simp [Matrix.one_apply, apply_ite f]
 
