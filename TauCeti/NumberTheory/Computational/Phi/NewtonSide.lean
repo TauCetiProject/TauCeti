@@ -154,8 +154,9 @@ theorem phiExpansion_right_ne_zero (hS : IsPhiNewtonSide p φ f s u e h d) :
     phiExpansion φ f (s + e * d) ≠ 0 := fun h0 ↦ by
   simpa [h0] using hS.coefficientValuation_right
 
-/-- A side exists only for `p ≠ 1`. This uses the junk value `padicValInt 1 c = 0`. -/
+/-- A side exists only for `p ≠ 1`. -/
 theorem ne_one (hS : IsPhiNewtonSide p φ f s u e h d) : p ≠ 1 := by
+  -- This uses the junk value `padicValInt 1 c = 0`.
   -- For `p = 1` every coefficient valuation of a nonzero polynomial is `0`, while the left
   -- endpoint has ordinate `u ≥ h * d > 0`.
   rintro rfl
@@ -185,9 +186,10 @@ theorem sub_le_coefficientValuation (hS : IsPhiNewtonSide p φ f s u e h d) (j :
     rw [← Nat.cast_withTop, Nat.cast_le]
     omega
 
-/-- A side exists only for monic `φ`. This uses the junk values of `%ₘ` and `/ₘ` for a divisor
-that is not monic: `%ₘ` is the identity and `/ₘ` is `0`. -/
+/-- A side exists only for monic `φ`. -/
 theorem monic (hS : IsPhiNewtonSide p φ f s u e h d) : φ.Monic := by
+  -- This uses the junk values of `%ₘ` and `/ₘ` for a divisor that is not monic: `%ₘ` is the
+  -- identity and `/ₘ` is `0`.
   -- For `φ` not monic the coefficient of index `s + e * d` is the coefficient of index `s`
   -- divided by `φ ^ (e * d)`, and this division keeps the divisibility of all coefficients by
   -- `p ^ u`; so the right endpoint would have valuation at least `u > u - h * d`.
@@ -221,6 +223,7 @@ theorem pow_dvd_coeff (hS : IsPhiNewtonSide p φ f s u e h d) (j n : ℕ) :
 end IsPhiNewtonSide
 
 /-- The zero polynomial has no finite `φ`-Newton side. -/
+@[simp]
 theorem not_isPhiNewtonSide_zero (p : ℕ) (φ : ℤ[X]) (s u e h d : ℕ) :
     ¬IsPhiNewtonSide p φ 0 s u e h d :=
   fun hS ↦ hS.phiExpansion_left_ne_zero (phiExpansion_zero_poly φ s)
@@ -244,6 +247,7 @@ theorem phiResidualCoeff_zero (p : ℕ) (φ : ℤ[X]) (N : ℕ) : phiResidualCoe
   simp [phiResidualCoeff_def]
 
 /-- The residual coefficient of a constant `C c` is the class of `c / p ^ N`. -/
+@[simp]
 theorem phiResidualCoeff_C (p : ℕ) (φ : ℤ[X]) (c : ℤ) (N : ℕ) :
     phiResidualCoeff p φ (C c) N = AdjoinRoot.of _ ((c / (p : ℤ) ^ N : ℤ) : ZMod p) := by
   have hC : ∑ i ∈ (C c).support, monomial i ((C c).coeff i / (p : ℤ) ^ N) =
@@ -262,7 +266,9 @@ theorem phiResidualCoeff_eq_zero_of_lt {p : ℕ} (φ : ℤ[X]) {a : ℤ[X]} {N :
     rw [phiResidualCoeff_def]
     exact (congrArg (AdjoinRoot.mk _) (Subsingleton.elim (α := (ZMod 1)[X]) _ 0)).trans (map_zero _)
   have hdvd : ∀ n, (p : ℤ) ^ (N + 1) ∣ a.coeff n := by
-    exact (le_coefficientValuation_iff hp).1 (natCast_lt_coefficientValuation_iff.1 ha)
+    refine (le_coefficientValuation_iff hp).1 ?_
+    rw [Nat.cast_add, Nat.cast_one]
+    exact ENat.natCast_add_one_le_iff.symm.1 ha
   have hg : (∑ i ∈ a.support, monomial i (a.coeff i / (p : ℤ) ^ N)).map
       (Int.castRingHom (ZMod p)) = 0 := by
     ext n
@@ -271,9 +277,9 @@ theorem phiResidualCoeff_eq_zero_of_lt {p : ℕ} (φ : ℤ[X]) {a : ℤ[X]} {N :
     exact EuclideanDomain.dvd_div_of_mul_dvd (by rw [← pow_succ]; exact hdvd n)
   rw [phiResidualCoeff_def, hg, map_zero]
 
-/-- **Nonvanishing of a residual coefficient.** Let `φ` be monic and `a` of degree below `φ`. If
-the coefficient valuation of `a` is exactly `N`, then the residual coefficient of `a` at `N` is
-not zero. -/
+/-- **Nonvanishing of a residual coefficient.** Let `p ≠ 1`, let `φ` be monic and let `a` be of
+degree below `φ`. If the coefficient valuation of `a` is exactly `N`, then the residual
+coefficient of `a` at `N` is not zero. -/
 theorem phiResidualCoeff_ne_zero {p : ℕ} (hp : p ≠ 1) {φ : ℤ[X]} (hφ : φ.Monic) {a : ℤ[X]}
     (hdeg : a.degree < φ.degree) {N : ℕ} (ha : coefficientValuation p a = N) :
     phiResidualCoeff p φ a N ≠ 0 := by
@@ -316,6 +322,7 @@ theorem phiResidualPolynomial_def (p : ℕ) (φ f : ℤ[X]) (s u e h d : ℕ) :
 
 /-- The coefficient of the residual polynomial at `Y ^ j` is the residual coefficient of
 `phiExpansion φ f (s + e * j)` at `u - h * j` for `j ≤ d`, and `0` for `d < j`. -/
+@[simp]
 theorem coeff_phiResidualPolynomial (p : ℕ) (φ f : ℤ[X]) (s u e h d j : ℕ) :
     (phiResidualPolynomial p φ f s u e h d).coeff j =
       if j ≤ d then phiResidualCoeff p φ (phiExpansion φ f (s + e * j)) (u - h * j) else 0 := by

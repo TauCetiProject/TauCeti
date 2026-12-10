@@ -50,8 +50,6 @@ divides every coefficient of `a` exactly when `N ≤ coefficientValuation p a`.
   when `p ^ N` divides every coefficient of `a`.
 * `TauCeti.Computational.coefficientValuation_eq_iff`: `coefficientValuation p a = N` exactly
   when `p ^ N` divides every coefficient of `a` and `p ^ (N + 1)` does not divide some coefficient.
-* `TauCeti.Computational.natCast_lt_coefficientValuation_iff`: the coefficient valuation is
-  strictly above `N` exactly when it is at least `N + 1`.
 * `TauCeti.Computational.coefficientValuation_C_eq`: `C c` has coefficient valuation `N` when
   `p ^ N` divides `c` and `p ^ (N + 1)` does not.
 * `TauCeti.Computational.coefficientValuation_le`: a nonzero coefficient bounds the coefficient
@@ -218,17 +216,6 @@ theorem le_coefficientValuation_iff {p : ℕ} (hp : p ≠ 1) {N : ℕ} {a : ℤ[
   rw [padicValInt_dvd_iff_of_ne_one hp]
   tauto
 
-/-- The coefficient valuation is strictly above `N` exactly when it is at least `N + 1`. -/
-theorem natCast_lt_coefficientValuation_iff {p : ℕ} {N : ℕ} {a : ℤ[X]} :
-    (N : WithTop ℕ) < coefficientValuation p a ↔
-      ((N + 1 : ℕ) : WithTop ℕ) ≤ coefficientValuation p a := by
-  generalize coefficientValuation p a = w
-  induction w using WithTop.recTopCoe with
-  | top => simp
-  | coe v =>
-    rw [← Nat.cast_withTop, Nat.cast_lt, Nat.cast_le]
-    omega
-
 /-- For `p ≠ 1`, the coefficient valuation of `a` is `N` exactly when `p ^ N` divides every
 coefficient of `a` and `p ^ (N + 1)` does not divide some coefficient of `a`. -/
 theorem coefficientValuation_eq_iff {p : ℕ} (hp : p ≠ 1) {N : ℕ} {a : ℤ[X]} :
@@ -245,7 +232,8 @@ theorem coefficientValuation_eq_iff {p : ℕ} (hp : p ≠ 1) {N : ℕ} {a : ℤ[
     omega
   · rintro ⟨h1, i, hi⟩
     refine le_antisymm (not_lt.1 fun h ↦ ?_) h1
-    exact hi (hsucc.1 (natCast_lt_coefficientValuation_iff.1 h) i)
+    rw [Nat.cast_add, Nat.cast_one] at hsucc
+    exact hi (hsucc.1 (ENat.natCast_add_one_le_iff.symm.1 h) i)
 
 /-- If `p ^ N` divides `c` and `p ^ (N + 1)` does not, then the constant `C c` has coefficient
 valuation `N`. -/
