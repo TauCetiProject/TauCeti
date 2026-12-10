@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Splits
+public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.Algebra.LinearRecurrence.Basic
 public import TauCeti.Algebra.LinearRecurrence.ExponentialPolynomial
@@ -54,6 +55,8 @@ polynomial evaluated at the forward shift annihilates exactly the solutions
 * `LinearRecurrence.exists_eq_sum_mul_pow`, `LinearRecurrence.isSolution_iff_exists_eq_sum_mul_pow`:
   the closed form with constant coefficients when the characteristic polynomial splits with
   distinct roots, over any field.
+* `LinearRecurrence.IsSolution.exists_eq_sum_mul_zpow`: the simple closed form in a splitting
+  extension, with the nonzero characteristic roots viewed as units.
 
 ## References
 
@@ -155,6 +158,33 @@ theorem isSolution_iff_exists_eq_sum_mul_pow [DecidableEq K] (hsplit : E.charPol
   rintro ⟨g, -, hu⟩
   rw [funext hu]
   exact E.isSolution_sum_mul_pow _ (fun _ hθ ↦ isRoot_of_mem_roots (Multiset.mem_toFinset.mp hθ)) g
+
+/-- In any field extension where the separable characteristic polynomial splits, a solution
+is a simple exponential sum indexed by its roots. If the constant term is nonzero, the bases
+are the characteristic roots viewed as units, so the sum also makes sense at integer indices. -/
+theorem IsSolution.exists_eq_sum_mul_zpow {L : Type*} [Field L] [Algebra K L]
+    {E : LinearRecurrence K} {u : ℕ → K} (hu : E.IsSolution u)
+    (hsplit : (E.charPoly.map (algebraMap K L)).Splits) (hsep : E.charPoly.Separable)
+    (h0 : E.charPoly.coeff 0 ≠ 0) :
+    ∃ (a : E.charPoly.rootSet L → L) (α : E.charPoly.rootSet L → Lˣ),
+      (∀ i, (α i : L) = (i : L)) ∧
+      ∀ n : ℕ, algebraMap K L (u n) = ∑ i, a i * (α i : L) ^ (n : ℤ) := by
+  classical
+  let f := algebraMap K L
+  let E' := E.map f
+  have hc : E'.charPoly = E.charPoly.map f := E.charPoly_map f
+  obtain ⟨a, -, heq⟩ := E'.exists_eq_sum_mul_pow (hc.symm ▸ hsplit)
+    (nodup_roots (hc ▸ hsep.map (f := f))) (hu.map f)
+  have hne (i : E.charPoly.rootSet L) : (i : L) ≠ 0 := by
+    intro hi
+    apply (map_ne_zero f).mpr h0
+    simpa only [hi, ← coeff_zero_eq_aeval_zero'] using aeval_eq_zero_of_mem_rootSet i.property
+  let α (i : E.charPoly.rootSet L) : Lˣ := Units.mk0 i (hne i)
+  have hα (i : E.charPoly.rootSet L) : (α i : L) = (i : L) := Units.val_mk0 (hne i)
+  have hmem (x : L) : x ∈ E'.charPoly.roots.toFinset ↔ x ∈ E.charPoly.rootSet L := by
+    rw [rootSet_def, aroots_def, ← hc, Finset.mem_coe]
+  refine ⟨fun i ↦ a i, α, hα, fun n ↦ ?_⟩
+  simpa only [Function.comp_apply, Finset.sum_subtype _ hmem, hα, zpow_natCast] using heq n
 
 /-! ### Repeated roots -/
 

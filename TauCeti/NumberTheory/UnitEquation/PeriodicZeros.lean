@@ -115,8 +115,6 @@ end TauCeti
 
 namespace LinearRecurrence
 
-open Polynomial
-
 /-- A solution of a recurrence with separable characteristic polynomial and nonzero constant
 term has a zero set consisting of finitely many exceptional indices and full residue classes
 of one positive modulus. -/
@@ -128,31 +126,17 @@ theorem IsSolution.exists_finset_setOf_eq_zero_eq_union_biUnion_modEq {K : Type*
       {m : ℕ | u m = 0} = (S : Set ℕ) ∪ ⋃ r ∈ R, {m : ℕ | m ≡ (r : ℕ) [MOD d]} := by
   classical
   let L := AlgebraicClosure K
-  let f := algebraMap K L
-  let E' := E.map f
-  have hc : E'.charPoly = E.charPoly.map f := E.charPoly_map f
-  obtain ⟨a, -, heq⟩ := E'.exists_eq_sum_mul_pow (IsAlgClosed.splits _)
-    (nodup_roots (hc ▸ hsep.map (f := f))) (hu.map f)
-  have h0' : E'.charPoly.coeff 0 ≠ 0 := by rw [hc, coeff_map]; exact (map_ne_zero f).mpr h0
-  let B := E'.charPoly.roots.toFinset
-  let α (b : B) : Lˣ := Units.mk0 b <| ne_zero_of_dvd_ne_zero h0'
-    (isRoot_of_mem_roots (Multiset.mem_toFinset.mp b.property)).dvd_coeff_zero
+  obtain ⟨a, α, -, hsum⟩ := hu.exists_eq_sum_mul_zpow (L := L) (IsAlgClosed.splits _) hsep h0
   obtain ⟨d, S, R, hd, hdisj, hzero⟩ :=
-    TauCeti.exists_finset_setOf_sum_mul_zpow_eq_zero_eq_union_biUnion_modEq
-      (fun b : B ↦ a b) α
-  let F := S.preimage Int.ofNat Int.ofNat_injective.injOn
+    TauCeti.exists_finset_setOf_sum_mul_zpow_eq_zero_eq_union_biUnion_modEq a α
+  let F := S.preimage ((↑) : ℕ → ℤ) (Nat.cast_injective (R := ℤ)).injOn
   have hF (m : ℕ) : m ∈ F ↔ (m : ℤ) ∈ S := mem_preimage
   refine ⟨d, F, R, hd, fun m hm r hr hmr ↦
     hdisj m ((hF m).mp hm) r hr (Int.natCast_modEq_iff.mpr hmr), ?_⟩
   ext m
-  have hs : f (u m) = ∑ b : B, a b * (α b : L) ^ (m : ℤ) := by
-    calc
-      _ = ∑ b ∈ B, a b * b ^ m := heq m
-      _ = ∑ b : B, a b * (b : L) ^ m := (sum_coe_sort B (fun b ↦ a b * b ^ m)).symm
-      _ = _ := by simp only [α, Units.val_mk0, zpow_natCast]
   have hm := Set.ext_iff.mp hzero (m : ℤ)
   simp only [Set.mem_ofPred_eq, Set.mem_union, Finset.mem_coe, Set.mem_iUnion,
-    Int.natCast_modEq_iff, ← hs, map_eq_zero f, hF] at hm ⊢
+    Int.natCast_modEq_iff, ← hsum m, map_eq_zero (algebraMap K L), hF] at hm ⊢
   exact hm
 
 end LinearRecurrence
