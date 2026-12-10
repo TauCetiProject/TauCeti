@@ -116,6 +116,32 @@ namespace ContinuousLinearMap
 
 /-! ### Solving the two equations -/
 
+/-- The equivalence `M ↦ D ∘ M` used to solve the Riccati equation. -/
+private theorem refl_arrowCongr_apply (D : F ≃L[ℝ] F) (M : E →L[ℝ] F) :
+    ((ContinuousLinearEquiv.refl ℝ E).arrowCongr D) M = (D : F →L[ℝ] F) ∘L M := by
+  ext v
+  simp
+
+/-- The inverse of `M ↦ D ∘ M` is `M ↦ D⁻¹ ∘ M`. -/
+private theorem refl_arrowCongr_symm_apply (D : F ≃L[ℝ] F) (M : E →L[ℝ] F) :
+    ((ContinuousLinearEquiv.refl ℝ E).arrowCongr D).symm M = (D.symm : F →L[ℝ] F) ∘L M := by
+  ext v
+  simp
+
+/-- The equivalence `M ↦ -(M ∘ D)` used to solve Chang's equation. -/
+private theorem symm_arrowCongr_trans_neg_apply (D : F ≃L[ℝ] F) (M : F →L[ℝ] E) :
+    ((D.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ E)).trans
+      (ContinuousLinearEquiv.neg ℝ)) M = -(M ∘L (D : F →L[ℝ] F)) := by
+  ext v
+  simp
+
+/-- The inverse of `M ↦ -(M ∘ D)` is `M ↦ -(M ∘ D⁻¹)`. -/
+private theorem symm_arrowCongr_trans_neg_symm_apply (D : F ≃L[ℝ] F) (M : F →L[ℝ] E) :
+    ((D.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ E)).trans
+      (ContinuousLinearEquiv.neg ℝ)).symm M = -(M ∘L (D.symm : F →L[ℝ] F)) := by
+  ext v
+  simp
+
 /-- **The Riccati equation.** For `D : F ≃L[ℝ] F`, the equation
 `D L - ε L A + ε L B L - C = 0` has a solution `L ε` for `ε` near `0`, with `L 0 = D⁻¹ C` and
 `L' 0 = D⁻¹ L₀ (A - B L₀)`. -/
@@ -136,19 +162,10 @@ theorem exists_hasStrictDerivAt_riccati [CompleteSpace F] (A : E →L[ℝ] E) (B
     ext v
     simp
   refine ⟨L, hL0, ?_, hL.mono fun ε hε ↦ ?_⟩
-  · have hTs (M : E →L[ℝ] F) :
-        ((ContinuousLinearEquiv.refl ℝ E).arrowCongr D).symm M =
-          (D.symm : F →L[ℝ] F) ∘L M := by
-      ext v
-      simp
-    convert hL' using 1
-    rw [hTs, hL0]
+  · convert hL' using 1
+    rw [refl_arrowCongr_symm_apply, hL0]
     simp
-  · have hT (M : E →L[ℝ] F) :
-        ((ContinuousLinearEquiv.refl ℝ E).arrowCongr D) M = (D : F →L[ℝ] F) ∘L M := by
-      ext v
-      simp
-    simp only [hT, Pi.neg_apply, Pi.sub_apply] at hε
+  · simp only [refl_arrowCongr_apply, Pi.neg_apply, Pi.sub_apply] at hε
     rw [hC, ContinuousLinearMap.comp_sub] at hε
     rw [sub_eq_zero, ← hε]
     module
@@ -183,20 +200,13 @@ theorem exists_hasStrictDerivAt_chang [CompleteSpace E] [CompleteSpace F] (A : E
     ext v
     simp
   refine ⟨L, H, hL0, hH0, hL', ?_, ?_⟩
-  · have hT (M : F →L[ℝ] E) : ((D.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ E)).trans
-        (ContinuousLinearEquiv.neg ℝ)).symm M = -(M ∘L (D.symm : F →L[ℝ] F)) := by
-      ext v
-      simp
-    convert hH' using 1
-    rw [hT, neg_neg, hH0]
-    rfl
+  · convert hH' using 1
+    rw [symm_arrowCongr_trans_neg_symm_apply, neg_neg, hH0]
+    simp only [Pi.add_apply, Pi.neg_apply, Pi.sub_apply]
   · filter_upwards [hL, hH] with ε hLε hHε
     refine ⟨hLε, ?_⟩
-    have hT (M : F →L[ℝ] E) : ((D.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ E)).trans
-        (ContinuousLinearEquiv.neg ℝ)) M = -(M ∘L (D : F →L[ℝ] F)) := by
-      ext v
-      simp
-    simp only [hT, Pi.add_apply, Pi.neg_apply, Pi.sub_apply, ContinuousLinearMap.neg_comp] at hHε
+    simp only [symm_arrowCongr_trans_neg_apply, Pi.add_apply, Pi.neg_apply, Pi.sub_apply,
+      ContinuousLinearMap.neg_comp] at hHε
     rw [hB] at hHε
     rw [sub_eq_zero, ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_smul]
     refine Eq.trans ?_ hHε
@@ -207,6 +217,11 @@ end ContinuousLinearMap
 namespace TauCeti
 
 /-! ### The headline forms -/
+
+/-- The inverse of a unit of `F →L[ℝ] F` is the inverse of the corresponding equivalence. -/
+private theorem inverse_units (u : (F →L[ℝ] F)ˣ) :
+    (u : F →L[ℝ] F).inverse = ((ContinuousLinearEquiv.ofUnit u).symm : F →L[ℝ] F) :=
+  ContinuousLinearMap.inverse_equiv (ContinuousLinearEquiv.ofUnit u)
 
 /-- **The Riccati equation** of the linear singularly perturbed system `x' = A x + B y`,
 `ε y' = C x + D y` with `D` invertible: `D L - ε L A + ε L B L - C = 0` has a solution `L ε` on an
@@ -219,12 +234,9 @@ theorem exists_riccati_solution [CompleteSpace F] {A : E →L[ℝ] E} {B : F →
   obtain ⟨u, rfl⟩ := hD
   obtain ⟨L, hL0, hL', hL⟩ := A.exists_hasStrictDerivAt_riccati B C
     (ContinuousLinearEquiv.ofUnit u)
-  obtain ⟨ε₀, hε₀, h⟩ := Metric.eventually_nhds_iff.mp hL
-  have hinv : (u : F →L[ℝ] F).inverse = ((ContinuousLinearEquiv.ofUnit u).symm : F →L[ℝ] F) :=
-    ContinuousLinearMap.inverse_equiv (ContinuousLinearEquiv.ofUnit u)
-  refine ⟨ε₀, hε₀, L, hinv ▸ hL0, hinv ▸ hL'.hasDerivAt, fun ε hε ↦ h ?_⟩
-  rw [Real.dist_eq, sub_zero, abs_lt]
-  exact hε
+  obtain ⟨ε₀, hε₀, h⟩ := Metric.eventually_nhds_iff_ball.mp hL
+  rw [Real.ball_zero_eq_Ioo] at h
+  exact ⟨ε₀, hε₀, L, inverse_units u ▸ hL0, inverse_units u ▸ hL'.hasDerivAt, h⟩
 
 /-- **Chang's transformation** for `x' = A x + B y`, `ε y' = C x + D y` with `D` invertible: on
 an interval `(-ε₀, ε₀)` there are `L ε` solving the Riccati equation and `H ε` solving
@@ -249,15 +261,12 @@ theorem chang_decoupling [CompleteSpace E] [CompleteSpace F] {A : E →L[ℝ] E}
   obtain ⟨u, rfl⟩ := hD
   obtain ⟨L, H, hL0, hH0, hL', hH', hLH⟩ := A.exists_hasStrictDerivAt_chang B C
     (ContinuousLinearEquiv.ofUnit u)
-  obtain ⟨ε₀, hε₀, h⟩ := Metric.eventually_nhds_iff.mp hLH
-  have hinv : (u : F →L[ℝ] F).inverse = ((ContinuousLinearEquiv.ofUnit u).symm : F →L[ℝ] F) :=
-    ContinuousLinearMap.inverse_equiv (ContinuousLinearEquiv.ofUnit u)
-  have hmem {ε : ℝ} (hε : ε ∈ Ioo (-ε₀) ε₀) : dist ε 0 < ε₀ := by
-    rw [Real.dist_eq, sub_zero, abs_lt]
-    exact hε
+  obtain ⟨ε₀, hε₀, h⟩ := Metric.eventually_nhds_iff_ball.mp hLH
+  rw [Real.ball_zero_eq_Ioo] at h
+  have hinv := inverse_units u
   refine ⟨ε₀, hε₀, L, H, hinv ▸ hL0, hinv ▸ hH0, hinv ▸ hL'.hasDerivAt, hinv ▸ hH'.hasDerivAt,
-    fun ε hε ↦ h (hmem hε), fun ε hε x y hx hy t ↦ ?_⟩
-  obtain ⟨hLε, hHε⟩ := h (hmem ⟨by linarith [hε.1], hε.2⟩)
+    h, fun ε hε x y hx hy t ↦ ?_⟩
+  obtain ⟨hLε, hHε⟩ := h ε ⟨by linarith [hε.1], hε.2⟩
   exact ⟨hasDerivAt_add_smul_apply_of_chang hε.1.ne' hLε hHε (hx t) (hy t),
     hasDerivAt_add_apply_of_riccati hε.1.ne' hLε (hx t) (hy t)⟩
 
