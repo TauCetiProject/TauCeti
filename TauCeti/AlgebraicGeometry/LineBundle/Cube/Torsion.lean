@@ -15,19 +15,20 @@ import TauCeti.Data.Int.MulPred
 Let `G` be a group object of `Over S`, for instance a group scheme over `S`, and let `c` be a
 line-bundle class on `G` with trivial cube class whose pullback along the unit section is
 trivial, as for a line bundle rigidified along the zero section of an abelian scheme. This file
-shows that `c` becomes torsion on the `n`-torsion of `G`: if a `T`-point `x` satisfies `xⁿ = 1`,
-then `m = x^*c` satisfies `m ^ (2 n²) = 1`, and `m ^ (n²) = 1` if `c` is symmetric
-(`[−1]^*c = c`), and `m ^ n = 1` if `c` is antisymmetric (`[−1]^*c = c⁻¹`). Applied to the
-inclusion of the scheme-theoretic `n`-torsion `G[n]`, the fibre product of `[n] = 𝟙 ^ n` with the
-unit section, this bounds the order of the restriction of `c` to `G[n]`. The statements hold for
-every integer `n` (for `n = 0` they say nothing, since `G[0] = G`), and they apply to every torsion
-multisection, connected and non-reduced ones included.
+proves power identities for the pullbacks of `c` along `n`-torsion points, for every integer `n`:
+if a `T`-point `x` satisfies `xⁿ = 1`, then `m = x^*c` satisfies `m ^ (2 n²) = 1`, and
+`m ^ (n²) = 1` if `c` is symmetric (`[−1]^*c = c`), and `m ^ n = 1` if `c` is antisymmetric
+(`[−1]^*c = c⁻¹`). Applied to the inclusion of the scheme-theoretic `n`-torsion `G[n]`, the fibre
+product of `[n] = 𝟙 ^ n` with the unit section, they give the same identities for the restriction
+of `c` to `G[n]`. For `n ≠ 0` this says that the restriction is torsion and bounds its order; for
+`n = 0` the identities are trivial and give no torsion conclusion, since `G[0] = G`. They apply to
+every torsion multisection, connected and non-reduced ones included.
 
 The proof evaluates the integer pullback formula of `LineBundle.Cube.Pullback` at `x` and at
 `x⁻¹`. Writing `m′ = (x⁻¹)^*c`, it gives `m ^ (n (n + 1) / 2) · m′ ^ (n (n − 1) / 2) = 1` and the
 same identity with `m` and `m′` exchanged. Their product and quotient give `(m m′) ^ (n²) = 1` and
-`(m / m′) ^ n = 1`, hence `m ^ (2 n²) = 1`. No division by two in the Picard group is used, so the
-general exponent is `2 n²` rather than `n²`.
+`(m / m′) ^ n = 1`, hence `m ^ (2 n²) = 1`. This argument uses no division by two in the Picard
+group, and it yields the general exponent `2 n²`.
 
 The bounds concern classes in the Picard group of `G[n]` (or of `T`). When `G[n]` is finite over a
 field, as for an abelian variety and `n ≠ 0`, it is the spectrum of a semilocal ring, its Picard
@@ -41,8 +42,6 @@ trivial cube class and restricts to `G[1] = S` as `d`, which need not be torsion
 
 ## Main results
 
-* `LineBundleClass.pullback_zpow_mul_pullback_inv_zpow_of_zpow_eq_one`: the identity
-  `m ^ (n (n + 1) / 2) · m′ ^ (n (n − 1) / 2) = (1^*c) ^ (n²)` for an `n`-torsion point.
 * `LineBundleClass.pullback_zpow_two_mul_sq_eq_one_of_zpow_eq_one`: `m ^ (2 n²) = 1`.
 * `LineBundleClass.pullback_zpow_sq_eq_one_of_zpow_eq_one_of_symmetric`: `m ^ (n²) = 1` for
   symmetric classes.
@@ -71,29 +70,6 @@ variable {S : AlgebraicGeometry.Scheme.{u}} {G T : Over S} [GrpObj G] {c : LineB
 
 section Point
 
-/-- For a class with trivial cube and an `n`-torsion `T`-point `x`, the pullbacks of the class
-along `x` and `x⁻¹` satisfy
-`(x^*c) ^ (n (n + 1) / 2) · ((x⁻¹)^*c) ^ (n (n − 1) / 2) = (1^*c) ^ (n²)`. -/
-lemma pullback_zpow_mul_pullback_inv_zpow_of_zpow_eq_one (hc : cubeClass c = 1) {x : T ⟶ G}
-    {n : ℤ} (hx : x ^ n = 1) :
-    pullback x.left c ^ (n * (n + 1) / 2) * pullback (x⁻¹).left c ^ (n * (n - 1) / 2) =
-      pullback (1 : T ⟶ G).left c ^ (n ^ 2) := by
-  have h := pullback_zpow_of_cubeClass_eq_one hc x n
-  rw [hx] at h
-  -- `1^*c = A · (1^*c) ^ (1 - n²)` forces `A = (1^*c) ^ (n²)`.
-  rw [eq_mul_inv_iff_mul_eq.mpr h.symm, ← zpow_neg, ← zpow_one_add]
-  congr 1
-  ring
-
-/-- Normalized at the unit, the identity of
-`LineBundleClass.pullback_zpow_mul_pullback_inv_zpow_of_zpow_eq_one` becomes
-`(x^*c) ^ (n (n + 1) / 2) · ((x⁻¹)^*c) ^ (n (n − 1) / 2) = 1`. -/
-lemma pullback_zpow_mul_pullback_inv_zpow_eq_one_of_zpow_eq_one (hc : cubeClass c = 1)
-    (hunit : pullback η[G].left c = 1) {x : T ⟶ G} {n : ℤ} (hx : x ^ n = 1) :
-    pullback x.left c ^ (n * (n + 1) / 2) * pullback (x⁻¹).left c ^ (n * (n - 1) / 2) = 1 := by
-  rw [pullback_zpow_mul_pullback_inv_zpow_of_zpow_eq_one hc hx, pullback_one_point hunit,
-    one_zpow]
-
 /-- A class with trivial cube, trivial along the unit section, pulls back along an `n`-torsion
 point to a class whose `2 n²`-th power is trivial. -/
 theorem pullback_zpow_two_mul_sq_eq_one_of_zpow_eq_one (hc : cubeClass c = 1)
@@ -101,15 +77,13 @@ theorem pullback_zpow_two_mul_sq_eq_one_of_zpow_eq_one (hc : cubeClass c = 1)
     pullback x.left c ^ (2 * n ^ 2) = 1 := by
   set m := pullback x.left c
   set m' := pullback (x⁻¹).left c
-  have h₁ : m ^ (n * (n + 1) / 2) * m' ^ (n * (n - 1) / 2) = 1 :=
-    pullback_zpow_mul_pullback_inv_zpow_eq_one_of_zpow_eq_one hc hunit hx
-  -- The inverse point is also `n`-torsion, and its inverse is `x`.
+  -- The integer pullback formula at `x` and at the inverse point `x⁻¹`, also `n`-torsion.
+  have h₁ : m ^ (n * (n + 1) / 2) * m' ^ (n * (n - 1) / 2) = 1 := by
+    rw [← pullback_zpow_of_cubeClass_eq_one_of_unit_eq_one hc hunit, hx, pullback_one_point hunit]
   have h₂ : m' ^ (n * (n + 1) / 2) * m ^ (n * (n - 1) / 2) = 1 := by
     have hx' : x⁻¹ ^ n = 1 := by rw [inv_zpow, hx, inv_one]
-    simpa only [inv_inv] using
-      pullback_zpow_mul_pullback_inv_zpow_eq_one_of_zpow_eq_one hc hunit hx'
-  have hshift : n * (n + 1) / 2 = n * (n - 1) / 2 + n := by
-    simpa [mul_comm] using Int.add_mul_add_sub_one_ediv_two n 1
+    simpa only [inv_inv, hx', pullback_one_point hunit] using
+      (pullback_zpow_of_cubeClass_eq_one_of_unit_eq_one hc hunit x⁻¹ n).symm
   -- The product of the two identities kills `(m m′) ^ (n²)`, their quotient `(m / m′) ^ n`.
   have hsum : (m * m') ^ (n ^ 2) = 1 := by
     calc
@@ -122,18 +96,14 @@ theorem pullback_zpow_two_mul_sq_eq_one_of_zpow_eq_one (hc : cubeClass c = 1)
     calc
       (m / m') ^ n = (m ^ (n * (n + 1) / 2) * m' ^ (n * (n - 1) / 2)) /
           (m' ^ (n * (n + 1) / 2) * m ^ (n * (n - 1) / 2)) := by
-        rw [hshift, zpow_add, zpow_add, div_zpow]
+        rw [Int.mul_add_one_ediv_two_eq, zpow_add, zpow_add, div_zpow]
         apply Additive.ofMul.injective
         simp only [ofMul_mul, ofMul_div]
         abel
       _ = 1 := by rw [h₁, h₂, div_one]
   calc
     m ^ (2 * n ^ 2) = (m * m' * (m / m')) ^ (n ^ 2) := by
-      rw [zpow_mul, zpow_two]
-      congr 1
-      apply Additive.ofMul.injective
-      simp only [ofMul_mul, ofMul_div]
-      abel
+      rw [zpow_mul, zpow_two, mul_mul_div_cancel]
     _ = 1 := by rw [mul_zpow, hsum, _root_.one_mul, sq, zpow_mul, hdiff, one_zpow]
 
 /-- A symmetric class with trivial cube, trivial along the unit section, pulls back along an
