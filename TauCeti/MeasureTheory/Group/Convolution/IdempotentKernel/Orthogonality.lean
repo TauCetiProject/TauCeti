@@ -94,8 +94,7 @@ theorem integral_mul_conj_left_translate_eq (he : IsIdempotentKernel e μ) (hx :
   set K : G → ℂ := fun t => ∫ g, x g * conj (x (t * g)) ∂μ with hK
   -- `x = ρ(x ∘ inv) e` is bounded and continuous, and so is its conjugate `F`.
   let X := rightRegularIntegral (fun a => x a⁻¹) μ he.toBCF
-  have hX : ⇑X = x := funext fun y => by
-    rw [rightRegularIntegral_apply hx.comp_inv, coe_toBCF, hex]
+  have hX : ⇑X = x := he.coe_rightRegularIntegral_comp_inv_toBCF hx hex
   let F : G →ᵇ ℂ := X.comp conj Complex.isometry_conj.lipschitzWith
   have hF : ⇑F = fun y => conj (x y) := funext fun y => by
     simp only [F, BoundedContinuousFunction.comp_apply, hX]
