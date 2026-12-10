@@ -297,6 +297,14 @@ theorem ker_le_jacobson_lamRing :
   Ring.mem_jacobson_of_forall_isNilpotent_mul fun y ↦
     isNilpotent_of_constantCoeff_eq_zero (by simp [RingHom.mem_ker.mp hx])
 
+/-- The scalar part is a local homomorphism: an element of Lam's ring is a unit as soon as its
+scalar part is, since the kernel lies in the Jacobson radical. -/
+instance isLocalHom_constantCoeff : IsLocalHom (constantCoeff k) :=
+  have : IsLocalHom (constantCoeff k : lamRing k →+* k) :=
+    Ring.isLocalHom_of_ker_le_jacobson (R := lamRing k) (S := k) constantCoeff_surjective
+      ker_le_jacobson_lamRing
+  ⟨fun a ha ↦ this.map_nonunit a ha⟩
+
 /-- The products `E 0 1 * E 1 2 * ⋯ * E n (n + 1)` equal `E 0 (n + 1)`. -/
 theorem prod_range_matrixUnit (n : ℕ) :
     ((List.range (n + 1)).map fun i ↦ matrixUnit k i (i + 1)).prod = matrixUnit k 0 (n + 1) := by
@@ -335,14 +343,8 @@ section Field
 variable {k : Type u} [Field k]
 
 /-- An element of Lam's ring is a unit exactly when its scalar part is nonzero. -/
-theorem isUnit_iff_constantCoeff_ne_zero {f : lamRing k} : IsUnit f ↔ constantCoeff k f ≠ 0 := by
-  refine ⟨fun h ↦ (h.map (constantCoeff k)).ne_zero, fun h ↦ ?_⟩
-  have hx : constantCoeff k (f - algebraMap k _ (constantCoeff k f)) = 0 := by
-    simp [map_sub (constantCoeff k)]
-  rw [← sub_add_cancel f (algebraMap k _ (constantCoeff k f)), add_comm]
-  exact IsNilpotent.isUnit_add_left_of_commute (R := lamRing k)
-    (isNilpotent_of_constantCoeff_eq_zero hx)
-    ((IsUnit.mk0 _ h).map (algebraMap k _)) (Algebra.commutes _ _).symm
+theorem isUnit_iff_constantCoeff_ne_zero {f : lamRing k} : IsUnit f ↔ constantCoeff k f ≠ 0 :=
+  (isUnit_map_iff (constantCoeff k) f).symm.trans isUnit_iff_ne_zero
 
 /-- **Lam's ring is local.** -/
 instance isLocalRing_lamRing : IsLocalRing (lamRing k) := by
