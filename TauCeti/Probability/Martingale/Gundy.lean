@@ -90,7 +90,7 @@ variable (μ ℱ f a)
 
 /-- The jump of `f` from time `k` to `k + 1` when `k + 1` is the first crossing time. -/
 private def crossingJump (k : ℕ) : Ω → E :=
-  (firstNormCrossingSet f a (k + 1)).indicator (f (k + 1) - f k)
+  (firstCrossingSet (fun j ω ↦ ‖f j ω‖) a (k + 1)).indicator (f (k + 1) - f k)
 
 /-- The predictable sum of the conditional norms of the crossing jumps before time `n`. -/
 private def compensator (n : ℕ) : Ω → ℝ :=
@@ -118,7 +118,7 @@ end Crossing
 private theorem stronglyMeasurable_crossingJump (hf : StronglyAdapted ℱ f) (k : ℕ) :
     StronglyMeasurable[ℱ (k + 1)] (crossingJump f a k) :=
   ((hf (k + 1)).sub ((hf k).mono (ℱ.mono k.le_succ))).indicator
-    (hf.measurableSet_firstNormCrossingSet a (k + 1))
+    (hf.norm.adapted.measurableSet_firstCrossingSet a (k + 1))
 
 private theorem stronglyMeasurable_compensator (k : ℕ) :
     StronglyMeasurable[ℱ k] (compensator μ ℱ f a (k + 1)) :=
@@ -182,13 +182,13 @@ private theorem goodMain_spec (n : ℕ) (ω : Ω) :
     · -- The height is crossed at `n + 1`: the good part keeps the value at time `n`.
       have hJ : crossingJump f a n ω = f (n + 1) ω - f n ω :=
         Set.indicator_of_mem
-          (mem_firstNormCrossingSet.2 ⟨hcross, fun i hi ↦ hlt i (Nat.lt_succ_iff.1 hi)⟩)
+          (mem_firstCrossingSet.2 ⟨hcross, fun i hi ↦ hlt i (Nat.lt_succ_iff.1 hi)⟩)
           (f (n + 1) - f n)
       rw [hJ, sub_sub_cancel]
       exact ⟨⟨(hlt n le_rfl).le.trans hcross, (hlt n le_rfl).le⟩, fun _ ↦
         ⟨rfl, fun h ↦ absurd (h (n + 1) le_rfl) (not_lt.2 hcross)⟩⟩
     · have hJ : crossingJump f a n ω = 0 :=
-        Set.indicator_of_notMem (fun h ↦ hcross (mem_firstNormCrossingSet.1 h).1)
+        Set.indicator_of_notMem (fun h ↦ hcross (mem_firstCrossingSet.1 h).1)
           (f (n + 1) - f n)
       rw [hJ, sub_zero]
       exact ⟨⟨le_rfl, (not_le.1 hcross).le⟩, fun _ ↦ ⟨rfl, fun _ ↦ rfl⟩⟩
@@ -283,17 +283,7 @@ end Steps
 private theorem integrable_crossingJump (hf : Martingale f ℱ μ) (k : ℕ) :
     Integrable (crossingJump f a k) μ :=
   ((hf.integrable (k + 1)).sub (hf.integrable k)).indicator
-    (ℱ.le (k + 1) _ (hf.stronglyAdapted.measurableSet_firstNormCrossingSet a (k + 1)))
-
-omit [NormedSpace ℝ E] [CompleteSpace E] in
-private theorem stronglyMeasurable_indicator_increment (hf : StronglyAdapted ℱ f) {k : ℕ}
-    {A : Set Ω} (hA : MeasurableSet[ℱ k] A) :
-    StronglyMeasurable[ℱ (k + 1)] (A.indicator (f (k + 1) - f k)) :=
-  ((hf (k + 1)).sub ((hf k).mono (ℱ.mono k.le_succ))).indicator (ℱ.mono k.le_succ _ hA)
-
-private theorem integrable_indicator_increment (hf : Martingale f ℱ μ) {k : ℕ} {A : Set Ω}
-    (hA : MeasurableSet[ℱ k] A) : Integrable (A.indicator (f (k + 1) - f k)) μ :=
-  ((hf.integrable _).sub (hf.integrable _)).indicator (ℱ.le k _ hA)
+    (ℱ.le (k + 1) _ (hf.stronglyAdapted.norm.adapted.measurableSet_firstCrossingSet a (k + 1)))
 
 private theorem condExp_jumpStep (hf : Martingale f ℱ μ) [SigmaFiniteFiltration μ ℱ] (k : ℕ) :
     μ[jumpStep μ ℱ f a k | ℱ k] =ᵐ[μ] 0 := by
@@ -334,34 +324,26 @@ private theorem martingale_jumpPart (hf : Martingale f ℱ μ) [SigmaFiniteFiltr
 private theorem martingale_badPart (hf : Martingale f ℱ μ) [SigmaFiniteFiltration μ ℱ] :
     Martingale (badPart μ ℱ f a) ℱ μ := by
   have hS := (hf.stronglyAdapted 0).norm.measurable (measurableSet_Ici (a := (a : ℝ)))
-  refine (martingale_const_fun ℱ μ ((hf.stronglyAdapted 0).indicator hS)
+  exact (martingale_const_fun ℱ μ ((hf.stronglyAdapted 0).indicator hS)
     ((hf.integrable 0).indicator (ℱ.le 0 _ hS))).add
-    (TauCeti.MeasureTheory.martingale_sum_range (fun k ↦ ?_) (fun k ↦ ?_) fun k ↦
-      (hf.condExp_indicator_sub k.le_succ (measurableSet_runSet hf.stronglyAdapted k).compl
-        k).trans (.of_eq (by simp)))
-  · exact stronglyMeasurable_indicator_increment hf.stronglyAdapted
-      (measurableSet_runSet hf.stronglyAdapted k).compl
-  · exact integrable_indicator_increment hf (measurableSet_runSet hf.stronglyAdapted k).compl
+    (hf.martingale_sum_range_indicator_sub fun k ↦
+      (measurableSet_runSet (μ := μ) (a := a) hf.stronglyAdapted k).compl)
 
 private theorem martingale_goodPart (hf : Martingale f ℱ μ) [SigmaFiniteFiltration μ ℱ] :
     Martingale (goodPart μ ℱ f a) ℱ μ := by
   have hS := (hf.stronglyAdapted 0).norm.measurable (measurableSet_Iio (a := (a : ℝ)))
-  have hR (k : ℕ) := measurableSet_runSet (μ := μ) (a := a) hf.stronglyAdapted k
-  refine (martingale_const_fun ℱ μ ((hf.stronglyAdapted 0).indicator hS)
+  -- The good part is its initial value plus a martingale transform of `f`, minus `h`.
+  have h : goodPart μ ℱ f a = (fun _ ↦ {x | ‖f 0 x‖ < a}.indicator (f 0)) +
+      (fun n ω ↦ ∑ k ∈ range n, (runSet μ ℱ f a k).indicator (f (k + 1) - f k) ω) -
+      jumpPart μ ℱ f a := by
+    ext n ω
+    simp only [goodPart, goodStep_eq, jumpPart, Pi.add_apply, Pi.sub_apply, sum_sub_distrib,
+      add_sub_assoc]
+  rw [h]
+  exact ((martingale_const_fun ℱ μ ((hf.stronglyAdapted 0).indicator hS)
     ((hf.integrable 0).indicator (ℱ.le 0 _ hS))).add
-    (TauCeti.MeasureTheory.martingale_sum_range (fun k ↦ ?_) (fun k ↦ ?_) fun k ↦ ?_)
-  · rw [goodStep_eq]
-    exact (stronglyMeasurable_indicator_increment hf.stronglyAdapted (hR k)).sub
-      (stronglyMeasurable_jumpStep hf k)
-  · rw [goodStep_eq]
-    exact (integrable_indicator_increment hf (hR k)).sub (integrable_jumpStep hf k)
-  · rw [goodStep_eq]
-    refine (condExp_sub (integrable_indicator_increment hf (hR k))
-      (integrable_jumpStep hf k) _).trans ?_
-    filter_upwards [hf.condExp_indicator_sub k.le_succ (hR k) k,
-      condExp_jumpStep (a := a) hf k]
-      with ω h₁ h₂
-    simp [h₁, h₂]
+    (hf.martingale_sum_range_indicator_sub (measurableSet_runSet hf.stronglyAdapted))).sub
+    (martingale_jumpPart hf)
 
 /-! ### The decomposition -/
 
@@ -426,14 +408,15 @@ private theorem integral_norm_stoppedPart_le (hf : Martingale f ℱ μ) [SigmaFi
 
 private theorem integral_norm_crossingJump_le (hf : Martingale f ℱ μ) (k : ℕ) :
     ∫ ω, ‖crossingJump f a k ω‖ ∂μ ≤
-      2 * ∫ ω in firstNormCrossingSet f a (k + 1), ‖f (k + 1) ω‖ ∂μ := by
-  have hS := ℱ.le (k + 1) _ (hf.stronglyAdapted.measurableSet_firstNormCrossingSet a (k + 1))
+      2 * ∫ ω in firstCrossingSet (fun j ω ↦ ‖f j ω‖) a (k + 1), ‖f (k + 1) ω‖ ∂μ := by
+  have hS := ℱ.le (k + 1) _
+    (hf.stronglyAdapted.norm.adapted.measurableSet_firstCrossingSet a (k + 1))
   simp_rw [crossingJump, norm_indicator_eq_indicator_norm]
   rw [integral_indicator hS, ← integral_const_mul]
   refine setIntegral_mono_on ((hf.integrable _).sub (hf.integrable _)).norm.integrableOn
     ((hf.integrable _).norm.const_mul 2).integrableOn hS fun ω hω ↦ ?_
-  have h₁ := (mem_firstNormCrossingSet.1 hω).1
-  have h₂ := (mem_firstNormCrossingSet.1 hω).2 k k.lt_succ_self
+  have h₁ := (mem_firstCrossingSet.1 hω).1
+  have h₂ := (mem_firstCrossingSet.1 hω).2 k k.lt_succ_self
   calc ‖(f (k + 1) - f k) ω‖ ≤ ‖f (k + 1) ω‖ + ‖f k ω‖ := norm_sub_le _ _
     _ ≤ 2 * ‖f (k + 1) ω‖ := by linarith
 
@@ -442,14 +425,15 @@ private theorem sum_integral_norm_crossingJump_le (hf : Martingale f ℱ μ)
     [SigmaFiniteFiltration μ ℱ] (n : ℕ) :
     ∑ k ∈ range n, ∫ ω, ‖crossingJump f a k ω‖ ∂μ ≤ 2 * ∫ ω, ‖f n ω‖ ∂μ := by
   calc ∑ k ∈ range n, ∫ ω, ‖crossingJump f a k ω‖ ∂μ
-      ≤ ∑ k ∈ range n, 2 * ∫ ω in firstNormCrossingSet f a (k + 1), ‖f (k + 1) ω‖ ∂μ :=
+      ≤ ∑ k ∈ range n,
+          2 * ∫ ω in firstCrossingSet (fun j ω ↦ ‖f j ω‖) a (k + 1), ‖f (k + 1) ω‖ ∂μ :=
         sum_le_sum fun k _ ↦ integral_norm_crossingJump_le hf k
-    _ ≤ 2 * ∑ j ∈ range (n + 1), ∫ ω in firstNormCrossingSet f a j, ‖f j ω‖ ∂μ := by
+    _ ≤ 2 * ∑ j ∈ range (n + 1), ∫ ω in firstCrossingSet (fun j ω ↦ ‖f j ω‖) a j, ‖f j ω‖ ∂μ := by
         rw [← mul_sum, sum_range_succ' _ n]
         exact mul_le_mul_of_nonneg_left
           (le_add_of_nonneg_right (integral_nonneg fun _ ↦ norm_nonneg _)) zero_le_two
     _ ≤ 2 * ∫ ω, ‖f n ω‖ ∂μ :=
-        mul_le_mul_of_nonneg_left (hf.sum_setIntegral_firstNormCrossingSet_le a n) zero_le_two
+        mul_le_mul_of_nonneg_left (hf.sum_setIntegral_firstCrossingSet_norm_le a n) zero_le_two
 
 /-- Markov's inequality for the compensator: `a · μ {Aₙ ≥ a} ≤ 2‖fₙ‖₁`. -/
 private theorem mul_measure_compensator_le (hf : Martingale f ℱ μ) [SigmaFiniteFiltration μ ℱ]
@@ -517,7 +501,7 @@ private theorem integral_norm_goodPart_le (hf : Martingale f ℱ μ) [SigmaFinit
     (n : ℕ) : ∫ ω, ‖goodPart μ ℱ f a n ω‖ ∂μ ≤ 3 * ∫ ω, ‖f n ω‖ ∂μ := by
   have hZ : Integrable (stoppedPart μ ℱ f a n) μ :=
     (hf.integrable 0).add (integrable_finsetSum _ fun k _ ↦
-      integrable_indicator_increment hf (measurableSet_runSet hf.stronglyAdapted k))
+      hf.integrable_indicator_sub (measurableSet_runSet hf.stronglyAdapted k))
   have hC : Integrable (fun ω ↦ ∑ k ∈ range n, ‖μ[crossingJump f a k | ℱ k] ω‖) μ :=
     integrable_finsetSum _ fun _ _ ↦ integrable_condExp.norm
   calc ∫ ω, ‖goodPart μ ℱ f a n ω‖ ∂μ

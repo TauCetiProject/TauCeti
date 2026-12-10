@@ -26,6 +26,8 @@ theorem shows that the series `∑ Y s` converges almost everywhere.
 
 * `TauCeti.MeasureTheory.martingale_sum_range`: the partial sums of martingale differences form
   a martingale.
+* `MeasureTheory.Martingale.martingale_sum_range_indicator_sub`: the martingale transform of a
+  martingale by predictable events, `∑_{k < n} 1_{A k} (f_{k+1} - f_k)`, is a martingale.
 * `TauCeti.MeasureTheory.integral_sq_sum_range_of_condExp_eq_zero`: the second moment of a
   partial sum of square-integrable martingale differences is the sum of their second moments.
 * `TauCeti.MeasureTheory.exists_ae_tendsto_sum_range_of_summable_integral_sq`: if the second
@@ -120,3 +122,23 @@ theorem exists_ae_tendsto_sum_range_of_summable_integral_sq [IsFiniteMeasure μ]
 end MeasureTheory
 
 end TauCeti
+
+namespace MeasureTheory
+
+variable {Ω E : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : Filtration ℕ m₀}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- **Martingale transform by predictable events.** If `A k` is `ℱ k`-measurable for every `k`,
+the sums `∑_{k < n} 1_{A k} (f_{k+1} - f_k)` of the increments of a martingale `f` over these
+events form a martingale. The filtration only needs to be σ-finite, so the measure may be
+infinite. -/
+theorem Martingale.martingale_sum_range_indicator_sub [SigmaFiniteFiltration μ ℱ]
+    {f : ℕ → Ω → E} (hf : Martingale f ℱ μ) {A : ℕ → Set Ω}
+    (hA : ∀ k, MeasurableSet[ℱ k] (A k)) :
+    Martingale (fun n ω ↦ ∑ k ∈ range n, (A k).indicator (f (k + 1) - f k) ω) ℱ μ :=
+  TauCeti.MeasureTheory.martingale_sum_range
+    (fun k ↦ hf.stronglyAdapted.stronglyMeasurable_indicator_sub k.le_succ (hA k))
+    (fun k ↦ hf.integrable_indicator_sub (hA k))
+    fun k ↦ (hf.condExp_indicator_sub k.le_succ (hA k) k).trans (.of_eq (by simp))
+
+end MeasureTheory
