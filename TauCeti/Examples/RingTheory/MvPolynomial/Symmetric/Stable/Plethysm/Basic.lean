@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.LambdaRing.Binomial
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Plethysm.Basic
 
 /-!
 # The evaluations `ev_a : Λ_ℤ → A` at small elements of λ-rings
