@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Sliding.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Comp
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Mate
 import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 
@@ -52,13 +53,7 @@ private theorem slideEquiv_symm_vcomp_top_left {a b d f' : D}
   -- Interchange the composite unit, then move the associator through its two factors.
   conv_lhs =>
     arg 1; arg 2
-    rw [← PseudoDoubleCategory.id_vcomp (cellId m),
-      PseudoDoubleCategory.interchange (hf := Category.id_comp (𝟙 a))
-        (hg := Category.id_comp (𝟙 b)) (hh := rfl)]
-    arg 1
-    rw [← PseudoDoubleCategory.id_vcomp (cellId m),
-      PseudoDoubleCategory.interchange (hf := Category.id_comp (𝟙 a))
-        (hg := Category.id_comp (𝟙 b)) (hh := Category.comp_id g₁)]
+    rw [PseudoDoubleCategory.hcomp_cellId_vcomp, PseudoDoubleCategory.hcomp_cellId_vcomp]
   conv_lhs =>
     arg 1; arg 2
     rw [PseudoDoubleCategory.vcomp_assoc (hcomp (cellId m) G₁.unit)
@@ -83,24 +78,22 @@ private theorem slideEquiv_symm_vcomp_top_left {a b d f' : D}
       (Category.id_comp (𝟙 a)) (Category.id_comp g₁)) (rightUnitorInv (m ⊙ G₁.loose))
       (hcomp (cellId (m ⊙ G₁.loose)) G₂.unit) (f₁₂ := 𝟙 a) (g₁₂ := g₁)]
 
-private theorem slideEquiv_symm_vcomp_top_right {a c d f' : D} {f₁ : a ⟶ c} {g₂ : d ⟶ f'}
-    (F₁ : Companion f₁) (G₂ : Companion g₂) (n : Loose c d) :
+private theorem slideEquiv_symm_hcomp_top {a b c c' : D} {h : c ⟶ c'}
+    (H : Companion h) (m₁ : Loose a b) (m₂ : Loose b c) :
     vcomp
-        (vcomp (rightUnitorInv (F₁.loose ⊙ n)) (hcomp (cellId (F₁.loose ⊙ n)) G₂.unit)
-          (Category.id_comp (𝟙 a)) (Category.id_comp g₂))
-        (associator F₁.loose n G₂.loose)
-        (Category.comp_id (𝟙 a)) (Category.comp_id g₂) =
-      vcomp (hcomp (cellId F₁.loose) (rightUnitorInv n))
-        (hcomp (cellId F₁.loose) (hcomp (cellId n) G₂.unit))
-        (Category.id_comp (𝟙 a)) (Category.id_comp g₂) := by
-  rw [vcomp_vcomp_globular (α := rightUnitorInv (F₁.loose ⊙ n))
-      (β := hcomp (cellId (F₁.loose ⊙ n)) G₂.unit) (γ := associator F₁.loose n G₂.loose),
-    ← PseudoDoubleCategory.hcomp_cellId F₁.loose n,
-    PseudoDoubleCategory.associator_naturality (cellId F₁.loose) (cellId n) G₂.unit,
-    ← globular_vcomp_vcomp (α := rightUnitorInv (F₁.loose ⊙ n))
-      (β := associator F₁.loose n (looseId d))
-      (γ := hcomp (cellId F₁.loose) (hcomp (cellId n) G₂.unit)),
-    PseudoDoubleCategory.rightUnitorInv_vcomp_associator F₁.loose n]
+        (vcomp (rightUnitorInv (m₁ ⊙ m₂)) (hcomp (cellId (m₁ ⊙ m₂)) H.unit)
+          (Category.id_comp (𝟙 a)) (Category.id_comp h))
+        (associator m₁ m₂ H.loose) (Category.comp_id (𝟙 a)) (Category.comp_id h) =
+      vcomp (hcomp (cellId m₁) (rightUnitorInv m₂))
+        (hcomp (cellId m₁) (hcomp (cellId m₂) H.unit))
+        (Category.id_comp (𝟙 a)) (Category.id_comp h) := by
+  rw [← PseudoDoubleCategory.hcomp_cellId m₁ m₂,
+    PseudoDoubleCategory.vcomp_assoc (rightUnitorInv (m₁ ⊙ m₂)) _ (associator m₁ m₂ H.loose)
+      (f₁₂ := 𝟙 a) (g₁₂ := h) (f₂₃ := 𝟙 a) (g₂₃ := h),
+    PseudoDoubleCategory.associator_naturality (cellId m₁) (cellId m₂) H.unit,
+    ← PseudoDoubleCategory.vcomp_assoc (rightUnitorInv (m₁ ⊙ m₂)) (associator m₁ m₂ (looseId c)) _
+      (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 c) (f₂₃ := 𝟙 a) (g₂₃ := h),
+    PseudoDoubleCategory.rightUnitorInv_vcomp_associator m₁ m₂]
 
 private theorem slideEquiv_symm_vcomp_top {a b c d f' : D}
     {g₁ : b ⟶ d} {g₂ : d ⟶ f'} {f₁ : a ⟶ c}
@@ -138,13 +131,7 @@ private theorem slideEquiv_symm_vcomp_top {a b c d f' : D}
       (rightUnitorInv (m ⊙ G₁.loose)) (Category.comp_id (𝟙 a)) (Category.comp_id g₁))
       (hcomp (cellId (m ⊙ G₁.loose)) G₂.unit) (hcomp φ₁ (cellId G₂.loose))
       (f₁₂ := 𝟙 a) (g₁₂ := g₁ ≫ g₂) (f₂₃ := 𝟙 a) (g₂₃ := g₂),
-    ← PseudoDoubleCategory.interchange (hf := Category.comp_id (𝟙 a))
-      (hg := Category.id_comp (𝟙 d)) (hh := Category.comp_id g₂),
-    PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.vcomp_id,
-    ← PseudoDoubleCategory.vcomp_id φ₁, ← PseudoDoubleCategory.id_vcomp G₂.unit,
-    PseudoDoubleCategory.interchange (hf := Category.id_comp (𝟙 a))
-      (hg := Category.comp_id (𝟙 d)) (hh := Category.id_comp g₂),
-    PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.id_vcomp,
+    PseudoDoubleCategory.hcomp_exchange,
     ← PseudoDoubleCategory.vcomp_assoc (vcomp (vcomp (rightUnitorInv m) (hcomp (cellId m) G₁.unit)
         (Category.id_comp (𝟙 a)) (Category.id_comp g₁))
       (rightUnitorInv (m ⊙ G₁.loose)) (Category.comp_id (𝟙 a)) (Category.comp_id g₁))
@@ -169,7 +156,7 @@ private theorem slideEquiv_symm_vcomp_top {a b c d f' : D}
         (Category.id_comp (𝟙 a)) (Category.id_comp g₂))
       (associator F₁.loose n G₂.loose) (f₁₂ := 𝟙 a) (g₁₂ := g₁ ≫ g₂)
       (f₂₃ := 𝟙 a) (g₂₃ := g₂),
-    slideEquiv_symm_vcomp_top_right F₁ G₂ n,
+    slideEquiv_symm_hcomp_top G₂ F₁.loose n,
     ← PseudoDoubleCategory.vcomp_assoc (vcomp (vcomp (rightUnitorInv m) (hcomp (cellId m) G₁.unit)
         (Category.id_comp (𝟙 a)) (Category.id_comp g₁))
       φ₁ (Category.comp_id (𝟙 a)) (Category.comp_id g₁))
@@ -197,13 +184,7 @@ private theorem slideEquiv_symm_vcomp_bot {a c e f' : D}
   -- Move the globular cell past the first counit, then separate the two counit pastings.
   conv_lhs =>
     arg 1; arg 2
-    rw [← PseudoDoubleCategory.vcomp_id (cellId p),
-      PseudoDoubleCategory.interchange (hf := rfl) (hg := Category.comp_id (𝟙 e))
-        (hh := Category.comp_id (𝟙 f'))]
-    arg 1
-    rw [← PseudoDoubleCategory.vcomp_id (cellId p),
-      PseudoDoubleCategory.interchange (hf := Category.comp_id f₁) (hg := Category.comp_id (𝟙 e))
-        (hh := Category.comp_id (𝟙 f'))]
+    rw [PseudoDoubleCategory.hcomp_vcomp_cellId, PseudoDoubleCategory.hcomp_vcomp_cellId]
   rw [← globular_vcomp_vcomp (α := associatorInv F₁.loose F₂.loose p)
       (β := vcomp (hcomp (hcomp F₁.counit (cellId F₂.loose)) (cellId p))
         (hcomp (leftUnitor F₂.loose) (cellId p)) (Category.comp_id f₁) (Category.comp_id (𝟙 f')))
@@ -251,25 +232,9 @@ private theorem slideEquiv_symm_vcomp_step_inner {a c d e f' : D}
     PseudoDoubleCategory.vcomp_assoc (hcomp (cellId F₁.loose) (rightUnitorInv n))
       (hcomp (cellId F₁.loose) (hcomp (cellId n) G₂.unit)) (hcomp (cellId F₁.loose) φ₂)
       (f₁₂ := 𝟙 a) (g₁₂ := g₂) (f₂₃ := 𝟙 a) (g₂₃ := g₂),
-    ← PseudoDoubleCategory.interchange (cellId F₁.loose) (cellId F₁.loose)
-      (hcomp (cellId n) G₂.unit) φ₂ (hf := Category.id_comp (𝟙 a))
-      (hg := Category.id_comp (𝟙 c)) (hh := Category.comp_id g₂),
-    PseudoDoubleCategory.id_vcomp,
-    ← PseudoDoubleCategory.interchange (cellId F₁.loose) (cellId F₁.loose)
-      (rightUnitorInv n) _ (hf := Category.id_comp (𝟙 a))
-      (hg := Category.id_comp (𝟙 c)) (hh := Category.id_comp g₂),
-    PseudoDoubleCategory.id_vcomp,
-    ← PseudoDoubleCategory.interchange (cellId F₁.loose) F₁.counit _
-      (cellId (F₂.loose ⊙ p)) (hf := Category.id_comp f₁)
-      (hg := Category.comp_id (𝟙 c)) (hh := Category.comp_id g₂),
-    PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.vcomp_id]
-  conv_lhs =>
-    rw [← PseudoDoubleCategory.vcomp_id F₁.counit,
-      ← PseudoDoubleCategory.id_vcomp (vcomp (rightUnitorInv n) (vcomp (hcomp (cellId n) G₂.unit) φ₂
-        (Category.comp_id (𝟙 c)) (Category.comp_id g₂))
-        (Category.id_comp (𝟙 c)) (Category.id_comp g₂)),
-      PseudoDoubleCategory.interchange (hf := Category.comp_id f₁)
-        (hg := Category.id_comp (𝟙 c)) (hh := Category.id_comp g₂)]
+    ← PseudoDoubleCategory.hcomp_cellId_vcomp,
+    ← PseudoDoubleCategory.hcomp_cellId_vcomp,
+    PseudoDoubleCategory.hcomp_exchange]
 
 private theorem slideEquiv_symm_vcomp_step {a b c d e f' : D}
     {f₁ : a ⟶ c} {f₂ : c ⟶ e} {g₁ : b ⟶ d} {g₂ : d ⟶ f'}
@@ -428,23 +393,6 @@ end VComp
 section HComp
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
-
-private theorem slideEquiv_symm_hcomp_top {a b c c' : D} {h : c ⟶ c'}
-    (H : Companion h) (m₁ : Loose a b) (m₂ : Loose b c) :
-    vcomp
-        (vcomp (rightUnitorInv (m₁ ⊙ m₂)) (hcomp (cellId (m₁ ⊙ m₂)) H.unit)
-          (Category.id_comp (𝟙 a)) (Category.id_comp h))
-        (associator m₁ m₂ H.loose) (Category.comp_id (𝟙 a)) (Category.comp_id h) =
-      vcomp (hcomp (cellId m₁) (rightUnitorInv m₂))
-        (hcomp (cellId m₁) (hcomp (cellId m₂) H.unit))
-        (Category.id_comp (𝟙 a)) (Category.id_comp h) := by
-  rw [← PseudoDoubleCategory.hcomp_cellId m₁ m₂,
-    PseudoDoubleCategory.vcomp_assoc (rightUnitorInv (m₁ ⊙ m₂)) _ (associator m₁ m₂ H.loose)
-      (f₁₂ := 𝟙 a) (g₁₂ := h) (f₂₃ := 𝟙 a) (g₂₃ := h),
-    PseudoDoubleCategory.associator_naturality (cellId m₁) (cellId m₂) H.unit,
-    ← PseudoDoubleCategory.vcomp_assoc (rightUnitorInv (m₁ ⊙ m₂)) (associator m₁ m₂ (looseId c)) _
-      (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 c) (f₂₃ := 𝟙 a) (g₂₃ := h),
-    PseudoDoubleCategory.rightUnitorInv_vcomp_associator m₁ m₂]
 
 private theorem slideEquiv_symm_hcomp_bot {a a' b' c' : D} {f : a ⟶ a'}
     (F : Companion f) (n₁ : Loose a' b') (n₂ : Loose b' c') :
@@ -615,12 +563,8 @@ private theorem slideEquiv_symm_hcomp_reassoc {a b c a' b' c' : D}
   rw [PseudoDoubleCategory.vcomp_assoc (hcomp (cellId m₁) (rightUnitorInv m₂))
       (hcomp (cellId m₁) (hcomp (cellId m₂) H.unit)) (hcomp (cellId m₁) φ₂)
       (f₁₂ := 𝟙 a) (g₁₂ := h) (f₂₃ := 𝟙 a) (g₂₃ := h),
-    ← PseudoDoubleCategory.interchange (hf := Category.id_comp (𝟙 a))
-      (hg := Category.id_comp (𝟙 b)) (hh := Category.comp_id h),
-    PseudoDoubleCategory.id_vcomp,
-    ← PseudoDoubleCategory.interchange (hf := Category.id_comp (𝟙 a))
-      (hg := Category.comp_id (𝟙 b)) (hh := Category.id_comp h),
-    PseudoDoubleCategory.id_vcomp]
+    ← PseudoDoubleCategory.hcomp_cellId_vcomp,
+    ← PseudoDoubleCategory.hcomp_cellId_vcomp]
   conv_lhs =>
     arg 1; arg 1; arg 2
     rw [← PseudoDoubleCategory.vcomp_assoc (rightUnitorInv m₂) (hcomp (cellId m₂) H.unit) φ₂
@@ -664,14 +608,10 @@ private theorem slideEquiv_symm_hcomp {a b c a' b' c' : D}
         (hcomp F.counit (cellId (n₁ ⊙ n₂))) (leftUnitor (n₁ ⊙ n₂))
         (f₁₂ := f) (g₁₂ := 𝟙 c') (f₂₃ := f) (g₂₃ := 𝟙 c') (f₁₂₃ := f) (g₁₂₃ := 𝟙 c'),
       slideEquiv_symm_hcomp_bot F n₁ n₂,
-      ← PseudoDoubleCategory.interchange (hf := Category.comp_id f)
-        (hg := Category.comp_id (𝟙 b')) (hh := Category.id_comp (𝟙 c')),
-      PseudoDoubleCategory.vcomp_id]
+      ← PseudoDoubleCategory.hcomp_vcomp_cellId]
   conv_lhs =>
     arg 2
-    rw [← PseudoDoubleCategory.interchange (hf := Category.id_comp f)
-        (hg := Category.id_comp (𝟙 b')) (hh := Category.id_comp (𝟙 c')),
-      PseudoDoubleCategory.vcomp_id]
+    rw [← PseudoDoubleCategory.hcomp_vcomp_cellId]
   exact slideEquiv_symm_hcomp_step F G H φ₁ φ₂
 
 /-- `Companion.slideEquiv` sends loose horizontal composition of cells to horizontal composition of

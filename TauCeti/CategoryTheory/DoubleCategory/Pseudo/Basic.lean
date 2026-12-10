@@ -232,6 +232,54 @@ attribute [simp] PseudoDoubleCategory.id_vcomp PseudoDoubleCategory.vcomp_id
   PseudoDoubleCategory.leftUnitor_naturality PseudoDoubleCategory.rightUnitor_naturality
   PseudoDoubleCategory.associator_naturality
 
+/-! ### Whiskering framed cells -/
+
+namespace PseudoDoubleCategory
+
+variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
+
+/-- Left whiskering preserves tight composites whose left frames are identities. -/
+@[simp]
+theorem hcomp_cellId_vcomp {a b c d e : D} (m : Loose a b)
+    {n : Loose b c} {p : Loose b d} {q : Loose b e}
+    {g : c ⟶ d} {g' : d ⟶ e} {g'' : c ⟶ e}
+    (α : Cell n p (𝟙 b) g) (β : Cell p q (𝟙 b) g')
+    (hg : g ≫ g' = g'' := by cat_disch) :
+    hcomp (cellId m) (vcomp α β (Category.id_comp _) hg) =
+      vcomp (hcomp (cellId m) α) (hcomp (cellId m) β) (Category.id_comp _) hg := by
+  rw [← interchange (cellId m) (cellId m) α β
+    (hf := Category.id_comp _) (hg := Category.id_comp _) (hh := hg), id_vcomp]
+
+/-- Right whiskering preserves tight composites whose right frames are identities. -/
+@[simp]
+theorem hcomp_vcomp_cellId {a b c d e : D}
+    {m : Loose a d} {n : Loose b d} {p : Loose c d} (q : Loose d e)
+    {f : a ⟶ b} {f' : b ⟶ c} {f'' : a ⟶ c}
+    (α : Cell m n f (𝟙 d)) (β : Cell n p f' (𝟙 d))
+    (hf : f ≫ f' = f'' := by cat_disch) :
+    hcomp (vcomp α β hf (Category.id_comp _)) (cellId q) =
+      vcomp (hcomp α (cellId q)) (hcomp β (cellId q)) hf (Category.id_comp _) := by
+  rw [← interchange α β (cellId q) (cellId q)
+    (hf := hf) (hg := Category.id_comp _) (hh := Category.id_comp _), id_vcomp]
+
+/-- Cells meeting along an identity tight frame commute past each other's whiskerings.
+This applies, in particular, to moving globular cells past companion units and counits. -/
+theorem hcomp_exchange {a b c a' c' : D}
+    {m : Loose a b} {n : Loose a' b} {p : Loose b c} {q : Loose b c'}
+    {f : a ⟶ a'} {g : c ⟶ c'} (α : Cell m n f (𝟙 b)) (β : Cell p q (𝟙 b) g) :
+    vcomp (hcomp (cellId m) β) (hcomp α (cellId q))
+        (Category.id_comp f) (Category.comp_id g) =
+      vcomp (hcomp α (cellId p)) (hcomp (cellId n) β)
+        (Category.comp_id f) (Category.id_comp g) := by
+  rw [← interchange (cellId m) α β (cellId q)
+      (hf := Category.id_comp f) (hg := Category.id_comp (𝟙 b)) (hh := Category.comp_id g),
+    id_vcomp, vcomp_id,
+    ← interchange α (cellId n) (cellId p) β
+      (hf := Category.comp_id f) (hg := Category.id_comp (𝟙 b)) (hh := Category.id_comp g),
+    vcomp_id, id_vcomp]
+
+end PseudoDoubleCategory
+
 /-! ### Endpoint transport for loose arrows -/
 
 section LooseCast
