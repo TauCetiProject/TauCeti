@@ -554,7 +554,7 @@ theorem hom_ext {f g : CoefficientSemifieldHom (Pos P I) Q}
 
 /-- Restricting positive semiring evaluation to units gives evaluation in the coefficient
 semifield of units. -/
-theorem mapUnits_eval {S : Type*} [Semifield S] [Subsingleton (AddUnits S)]
+theorem mapUnits_posZeroEval {S : Type*} [Semifield S] [Subsingleton (AddUnits S)]
     (φ : P →* Sˣ) (x : I → Sˣ) :
     (PosZero.eval φ x).mapUnits = eval φ x := by
   apply hom_ext

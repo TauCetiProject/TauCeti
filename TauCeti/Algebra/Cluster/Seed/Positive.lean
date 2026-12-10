@@ -197,7 +197,7 @@ theorem posZeroEval_coordinate_eq_pointMutationWordEquiv {S : Type*} [Semifield 
       (ExchangeData.isNormalized_ofNormalizedBinomials _ _ _)).IsMutationWord w t) (i : K) :
     PosZero.eval φ x (t.chart.monomial (Finsupp.single i 1) : PosZero P K) =
       (yseed.pointMutationWordEquiv φ w x i : S) := by
-  simpa only [← Pos.mapUnits_eval, RingHom.val_mapUnits] using
+  simpa only [← Pos.mapUnits_posZeroEval, RingHom.val_mapUnits] using
     congrArg Units.val (posEval_coordinate_eq_pointMutationWordEquiv yseed φ x h i)
 
 /-- Evaluating the Laurent chart of a reachable positive seed in a zero-sum-free semifield `S`

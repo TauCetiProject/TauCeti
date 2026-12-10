@@ -25,7 +25,7 @@ Y-seed word transport in `Pos P K`. The separation formula
 `IsMutationWord.coordinate_eq_posEmbedding_principalPoint_div` expresses each reachable
 coordinate as the positive evaluation of a principal point divided by the realized
 F-polynomial. Given a Laurent representative of that principal point,
-`IsMutationWord.laurentChart_separation_of_principalPoint_laurent` identifies the numerator
+`IsMutationWord.laurentChart_aeval_eq_coordinate_mul_principalFPolynomial` identifies the numerator
 with Laurent evaluation in the seed chart.
 
 ## References
@@ -654,8 +654,9 @@ theorem IsMutationWord.posEval_posTransitionEquiv_X
   simpa using hc
 
 /-- The hat Y-seed of `YSeed.mk y B` realized in `hs.posSubgroup` via
-`hs.posEquivPosSubgroup`. Its coefficients describe the mutated coefficients and coordinates
-of `s` when `s.state = ExchangeData.ofNormalizedBinomials B y`, by
+`hs.posEquivPosSubgroup`, with initial coefficients given by `coe_hatYSeed_coefficient`.
+When `s.state = ExchangeData.ofNormalizedBinomials B y`, its coefficients after mutation along
+an admitted word are the hatted coefficients of the seed reached by that word, by
 `IsMutationWord.coe_hatYSeed_mutationWord_coefficient`. -/
 noncomputable def IsGenerating.hatYSeed
     {s : Seed (CoefficientSystem.ofCoefficientSemifield
@@ -771,7 +772,7 @@ namespace IsMutationWord
 coordinate and its realized F-polynomial equals the evaluation of `q` along `s.laurentChart`.
 The subtraction-free separation formula without a Laurentness hypothesis is
 `IsMutationWord.coordinate_eq_posEmbedding_principalPoint_div`. -/
-theorem laurentChart_separation_of_principalPoint_laurent
+theorem laurentChart_aeval_eq_coordinate_mul_principalFPolynomial
     {B : ExchangeMatrix (Function.Embedding.refl K)} {y : K → P}
     {s t : Seed (CoefficientSystem.ofCoefficientSemifield
       (MonoidAlgebra.of ℤ P).toHomUnits) (Function.Embedding.refl K) 1 F}
@@ -796,14 +797,12 @@ theorem laurentChart_separation_of_principalPoint_laurent
       LaurentRing.aeval (fun i ↦ Units.map ψ (Qsf.X i)) q := by
     let f := s.laurentChart.toRingHom.toIntAlgHom
     have hX (i : K ⊕ K) : Units.map (f : _ →* F) (c i) = Units.map ψ (Qsf.X i) := by
-      change Units.map s.laurentChart.toMonoidHom (c i) = _
+      apply Units.ext
       cases i with
       | inl k =>
-        apply Units.ext
-        simp [c, ψ]
+        simp [f, c, ψ]
       | inr k =>
-        apply Units.ext
-        simp [c, ψ, Algebra.smul_def]
+        simp [f, c, ψ, Algebra.smul_def]
     have hcomp := LaurentRing.comp_aeval f c
     rw [funext hX] at hcomp
     exact AlgHom.congr_fun hcomp q
@@ -827,7 +826,7 @@ theorem coordinate_mul_principalFPolynomial_mem_range_laurentChart_of_principalP
           (MonoidAlgebra.of ℤ P (Qsf.eval y (B.principalFPolynomial w j))) ∈
       Set.range s.laurentChart :=
   let ⟨_, hq⟩ := hq
-  ⟨_, h.laurentChart_separation_of_principalPoint_laurent hs hstate hq⟩
+  ⟨_, h.laurentChart_aeval_eq_coordinate_mul_principalFPolynomial hs hstate hq⟩
 
 end IsMutationWord
 
