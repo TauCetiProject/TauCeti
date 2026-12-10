@@ -101,8 +101,12 @@ Morse-theoretic definitions that use them.
   product is block diagonal.
 * `TauCeti.fderiv_fderiv_sum_comp_eval_apply`: the second derivative of a separated sum of
   functions of one variable is diagonal.
-* `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single`: the second partial derivative of a
-  separated product `z ↦ ∏ j, φ j (z j)` in its `i`-th variable replaces `φ i` by `φ i''`.
+* `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single`: the second partial derivatives of
+  a separated product `z ↦ ∏ k, φ k (z k)`, in any two of its variables.
+* `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single_self`,
+  `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single_of_ne`: twice in its `i`-th variable
+  the product replaces `φ i` by `φ i''`; in two distinct variables it replaces `φ i` and `φ j`
+  by their derivatives.
 * `TauCeti.fderiv_fderiv_fderiv_apply`: the second derivative of a directional derivative of a
   `C³` map is its third derivative.
 * `TauCeti.fderiv_fderiv_apply_comm`: mixed directional derivatives of a `C²` map commute.
@@ -446,31 +450,51 @@ section ProdCompEval
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {φ : ι → 𝕜 → 𝕜} {y : ι → 𝕜}
 
-/-- **The second partial derivative of a separated product.** At a point at which every factor is
-twice continuously differentiable, differentiating `z ↦ ∏ j, φ j (z j)` twice in the `i`-th variable
-replaces the factor `φ i` by its second derivative. -/
-theorem fderiv_fderiv_prod_comp_eval_apply_single_single (hφ : ∀ j, ContDiffAt 𝕜 2 (φ j) (y j))
-    (i : ι) :
-    fderiv 𝕜 (fderiv 𝕜 (fun z : ι → 𝕜 ↦ ∏ j, φ j (z j))) y (Pi.single i 1) (Pi.single i 1) =
-      ∏ j, Function.update φ i (deriv (deriv (φ i))) j (y j) := by
-  have hP : ContDiffAt 𝕜 2 (fun z : ι → 𝕜 ↦ ∏ j, φ j (z j)) y :=
-    contDiffAt_prod fun j _ ↦ (hφ j).comp y (contDiffAt_apply 𝕜 (fun _ : ι ↦ 𝕜) j y)
-  have hdiff : ∀ j, ∀ᶠ z : ι → 𝕜 in 𝓝 y, DifferentiableAt 𝕜 (φ j) (z j) := fun j ↦
-    (continuous_apply j).continuousAt.eventually
-      (((hφ j).eventually (by simp)).mono fun t ht ↦ ht.differentiableAt (by simp))
-  -- Near `y` the partial derivative in the `i`-th variable is again a separated product.
-  have hpartial : (fun z ↦ fderiv 𝕜 (fun z : ι → 𝕜 ↦ ∏ j, φ j (z j)) z (Pi.single i 1)) =ᶠ[𝓝 y]
-      fun z ↦ ∏ j, Function.update φ i (deriv (φ i)) j (z j) := by
+/-- **The second partial derivatives of a separated product.** At a point at which every factor
+is twice continuously differentiable, differentiating `z ↦ ∏ k, φ k (z k)` in the `j`-th variable
+replaces the factor `φ j` by its derivative, and differentiating the result in the `i`-th variable
+replaces the `i`-th factor of that product by its derivative. -/
+theorem fderiv_fderiv_prod_comp_eval_apply_single_single (hφ : ∀ k, ContDiffAt 𝕜 2 (φ k) (y k))
+    (i j : ι) :
+    fderiv 𝕜 (fderiv 𝕜 (fun z : ι → 𝕜 ↦ ∏ k, φ k (z k))) y (Pi.single i 1) (Pi.single j 1) =
+      ∏ k, Function.update (Function.update φ j (deriv (φ j))) i
+        (deriv (Function.update φ j (deriv (φ j)) i)) k (y k) := by
+  have hP : ContDiffAt 𝕜 2 (fun z : ι → 𝕜 ↦ ∏ k, φ k (z k)) y :=
+    contDiffAt_prod fun k _ ↦ (hφ k).comp y (contDiffAt_apply 𝕜 (fun _ : ι ↦ 𝕜) k y)
+  have hdiff : ∀ k, ∀ᶠ z : ι → 𝕜 in 𝓝 y, DifferentiableAt 𝕜 (φ k) (z k) := fun k ↦
+    (continuous_apply k).continuousAt.eventually
+      (((hφ k).eventually (by simp)).mono fun t ht ↦ ht.differentiableAt (by simp))
+  -- Near `y` the partial derivative in the `j`-th variable is again a separated product.
+  have hpartial : (fun z ↦ fderiv 𝕜 (fun z : ι → 𝕜 ↦ ∏ k, φ k (z k)) z (Pi.single j 1)) =ᶠ[𝓝 y]
+      fun z ↦ ∏ k, Function.update φ j (deriv (φ j)) k (z k) := by
     filter_upwards [eventually_all.2 hdiff] with z hz
-    exact fderiv_prod_comp_eval_apply_single hz i
-  have hd : ∀ j, DifferentiableAt 𝕜 (Function.update φ i (deriv (φ i)) j) (y j) := by
-    intro j
-    rcases eq_or_ne j i with rfl | hj
-    · simpa using ((hφ j).derivWithin (m := 1) (by norm_num)).differentiableAt one_ne_zero
-    · simpa [Function.update_of_ne hj] using (hφ j).differentiableAt (by norm_num)
+    exact fderiv_prod_comp_eval_apply_single hz j
+  have hd : ∀ k, DifferentiableAt 𝕜 (Function.update φ j (deriv (φ j)) k) (y k) := by
+    intro k
+    rcases eq_or_ne k j with rfl | hk
+    · simpa using ((hφ k).derivWithin (m := 1) (by norm_num)).differentiableAt one_ne_zero
+    · simpa [Function.update_of_ne hk] using (hφ k).differentiableAt (by norm_num)
   rw [← fderiv_clm_apply_const_apply (hP.hasFDerivAt_fderiv le_rfl).differentiableAt,
     hpartial.fderiv_eq, fderiv_prod_comp_eval_apply_single hd i]
-  simp
+
+/-- **The pure second partial derivative of a separated product.** At a point at which every
+factor is twice continuously differentiable, differentiating `z ↦ ∏ k, φ k (z k)` twice in the
+`i`-th variable replaces the factor `φ i` by its second derivative. -/
+theorem fderiv_fderiv_prod_comp_eval_apply_single_single_self
+    (hφ : ∀ k, ContDiffAt 𝕜 2 (φ k) (y k)) (i : ι) :
+    fderiv 𝕜 (fderiv 𝕜 (fun z : ι → 𝕜 ↦ ∏ k, φ k (z k))) y (Pi.single i 1) (Pi.single i 1) =
+      ∏ k, Function.update φ i (deriv (deriv (φ i))) k (y k) := by
+  rw [fderiv_fderiv_prod_comp_eval_apply_single_single hφ i i, Function.update_self,
+    Function.update_idem]
+
+/-- **The mixed second partial derivatives of a separated product.** At a point at which every
+factor is twice continuously differentiable, differentiating `z ↦ ∏ k, φ k (z k)` in two distinct
+variables `i` and `j` replaces the factors `φ i` and `φ j` by their derivatives. -/
+theorem fderiv_fderiv_prod_comp_eval_apply_single_single_of_ne
+    (hφ : ∀ k, ContDiffAt 𝕜 2 (φ k) (y k)) {i j : ι} (hij : i ≠ j) :
+    fderiv 𝕜 (fderiv 𝕜 (fun z : ι → 𝕜 ↦ ∏ k, φ k (z k))) y (Pi.single i 1) (Pi.single j 1) =
+      ∏ k, Function.update (Function.update φ j (deriv (φ j))) i (deriv (φ i)) k (y k) := by
+  rw [fderiv_fderiv_prod_comp_eval_apply_single_single hφ i j, Function.update_of_ne hij]
 
 end ProdCompEval
 
