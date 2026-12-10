@@ -56,9 +56,11 @@ theorem norm_eval_le_mul_pow (hP : P.IsHomogeneous d)
     (hz : ∀ i, ‖z i‖ ≤ t * ρ) : ‖eval z P‖ ≤ B * t ^ d := by
   have h := hB (((t⁻¹ : ℝ) : 𝕜) • z) fun i ↦ by
     simpa [norm_smul, abs_of_pos ht, inv_mul_le_iff₀ ht] using hz i
-  rw [hP.eval_smul, norm_mul, norm_pow, RCLike.norm_ofReal, abs_of_pos (inv_pos.2 ht),
-    inv_pow, inv_mul_le_iff₀ (pow_pos ht d)] at h
-  linarith
+  rw [hP.eval_smul] at h
+  -- `h` now bounds `‖(t⁻¹) ^ d * eval z P‖`, that is `‖eval z P‖ / t ^ d`.
+  have h' : ‖eval z P‖ / t ^ d ≤ B := by
+    simpa [abs_of_pos ht, div_eq_inv_mul] using h
+  exact (div_le_iff₀ (pow_pos ht d)).1 h'
 
 /-- If `‖eval w P‖ ≤ B` on the polydisc of radius `ρ > 0` and `∑ i, ‖z i‖ ^ 2 ≤ r ^ 2` with
 `0 ≤ r`, then `‖eval z P‖ ≤ B * (r / ρ) ^ d`. -/
@@ -74,10 +76,12 @@ theorem norm_eval_le_mul_div_pow [Fintype ι] (hP : P.IsHomogeneous d) (hρ : 0 
   have hz0 : z = 0 := _root_.funext fun i ↦ norm_le_zero_iff.1 (hle i)
   subst hz0
   have h := hB 0 fun i ↦ by simp [hρ.le]
-  have h0 := hP.eval_smul (0 : 𝕜) (0 : ι → 𝕜)
-  rw [smul_zero] at h0
-  rw [zero_div, h0, norm_mul, norm_pow, norm_zero, mul_comm]
-  exact mul_le_mul_of_nonneg_right h (pow_nonneg le_rfl d)
+  -- At `z = 0` the bound is `h` itself when `d = 0`; otherwise `eval 0 P = 0` by homogeneity.
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · simpa using h
+  · have h0 : eval 0 P = 0 := by
+      simpa [zero_pow hd.ne'] using hP.eval_smul (0 : 𝕜) (0 : ι → 𝕜)
+    simp only [h0, norm_zero, zero_div, zero_pow hd.ne', mul_zero, le_refl]
 
 /-- Gaussian growth: if `‖eval w P‖ ≤ B` on the polydisc of radius `ρ > 0`, then
 `‖eval z P‖ ≤ B * exp (d * (∑ i, ‖z i‖ ^ 2) / (2 * ρ ^ 2))` for every `z`. -/
