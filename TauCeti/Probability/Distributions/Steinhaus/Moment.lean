@@ -263,7 +263,8 @@ theorem eLpNorm_sum_smul_le_mul_div_mul_eLpNorm_sum_smul_of_map_units_smul_eq
   classical
   have h := eLpNorm_sum_smul_le_mul_eLpNorm_sum_smul_of_map_units_smul_eq_of_rademacherMoment_le
     hr hsign hnorm (hq.trans hqp) hq (rademacherMoment_le_mul_div_mul x hq hqp)
-  rwa [← mul_assoc, ← mul_assoc, show (4 : ℝ) * 4 = 16 by norm_num] at h
+  norm_num [← mul_assoc] at h
+  exact h
 
 omit [DecidableEq ι] in
 /-- **Kahane's inequality for sign-invariant unimodular sums.** Let `μ` be a probability measure.
