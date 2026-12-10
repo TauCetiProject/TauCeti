@@ -47,6 +47,9 @@ The main results are the measure half of Hutchinson's theorem.
   the mass of its thickening by `max rᵢ · δ`, and the thickenings by large `δ` exhaust `X`.
   The weights are arbitrary here; evaluating the invariance equation on `X` shows that they sum
   to `1` (`TauCeti.IFS.IsSelfSimilarMeasure.sum_eq_one`).
+  When the image `F i '' K` is disjoint from the other images, a measurable set `A` that meets
+  the attractor `K` only inside `F i '' K` has mass `p i * μ ((F i)⁻¹' A)`
+  (`TauCeti.IFS.IsAttractor.measure_eq_mul_measure_preimage`).
 
 Consequently a system with an attractor has, for every family of weights summing to `1`, exactly
 one self-similar probability measure (`TauCeti.IFS.IsAttractor.existsUnique_isSelfSimilarMeasure`),

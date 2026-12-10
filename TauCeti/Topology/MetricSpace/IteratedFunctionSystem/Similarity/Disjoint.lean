@@ -10,6 +10,7 @@ public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Bas
 
 import TauCeti.Analysis.SpecialFunctions.Pow.MoranEquation
 import TauCeti.MeasureTheory.Covering.HausdorffDensity
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.DimensionUpperBound
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.SelfSimilarMeasure
 
@@ -28,10 +29,10 @@ Hausdorff measure, in every metric space, and its Hausdorff dimension is `s`.
 
 ## Proof
 
-Let `δ > 0` be at most the distance between two points of distinct images, and `μ` the
+Let `δ > 0` be less than the distance between two points of distinct images, and `μ` the
 self-similar probability measure with weights `F.ratio i ^ s`. A closed set `t` with
 `ediam t < δ` meets `K` inside one image `F i '' K`, so
-`μ t = F.ratio i ^ s * μ (F i ⁻¹' t)` and `ediam (F i ⁻¹' t) = ediam t / F.ratio i`. Induction on
+`μ t = F.ratio i ^ s * μ (F i ⁻¹' t)` and `F.ratio i * ediam (F i ⁻¹' t) ≤ ediam t`. Induction on
 `n` gives `δ ^ s * μ t ≤ ediam t ^ s + δ ^ s * (F.maxRatio ^ s) ^ n` for every closed `t`, hence
 `μ t ≤ δ ^ (-s) * ediam t ^ s` for every set `t`. The mass distribution principle
 `MeasureTheory.Measure.measure_le_mul_hausdorffMeasure_of_le_mul_ediam_rpow` then gives
@@ -62,7 +63,7 @@ private theorem rpow_mul_measure_le_add (hF : F.IsSimilarity) (hK : F.IsAttracto
     (hd : Pairwise fun i j ↦ Disjoint (F i '' K) (F j '' K)) {s : ℝ} (hs : 0 ≤ s)
     {μ : Measure X} [IsProbabilityMeasure μ]
     (hμ : F.IsSelfSimilarMeasure (fun i ↦ (F.ratio i : ℝ≥0∞) ^ s) μ) {δ : ℝ≥0∞}
-    (hδ : ∀ i j, i ≠ j → ∀ x ∈ F i '' K, ∀ y ∈ F j '' K, δ ≤ edist x y) (n : ℕ) {t : Set X}
+    (hδ : ∀ i j, i ≠ j → ∀ x ∈ F i '' K, ∀ y ∈ F j '' K, δ < edist x y) (n : ℕ) {t : Set X}
     (ht : IsClosed t) :
     δ ^ s * μ t ≤ ediam t ^ s + δ ^ s * ((F.maxRatio : ℝ≥0∞) ^ s) ^ n := by
   induction n generalizing t with
@@ -85,7 +86,7 @@ private theorem rpow_mul_measure_le_add (hF : F.IsSimilarity) (hK : F.IsAttracto
       obtain ⟨j, hyj⟩ := hmem y hyK
       obtain rfl | hji := eq_or_ne j i
       · exact hyj
-      exact absurd ((hδ i j hji.symm x hxi y hyj).trans (edist_le_ediam_of_mem hxt hyt))
+      exact absurd ((hδ i j hji.symm x hxi y hyj).le.trans (edist_le_ediam_of_mem hxt hyt))
         hδt.not_ge
     have hμt := hK.measure_eq_mul_measure_preimage hμ (fun j hj ↦ hd hj.symm) ht.measurableSet hi
     have hdiam : (F.ratio i : ℝ≥0∞) * ediam (F i ⁻¹' t) ≤ ediam t :=
@@ -123,21 +124,8 @@ theorem hausdorffMeasure_pos_of_disjoint (hF : F.IsSimilarity) (hK : F.IsAttract
     exact h
   obtain ⟨μ, ⟨hμp, hμ⟩, -⟩ := hK.existsUnique_isSelfSimilarMeasure hp
   -- A uniform positive lower bound `δ` for the distance between distinct images.
-  have hsep (i j : ι) : ∃ r : ℝ≥0, 0 < r ∧
-      (i ≠ j → ∀ x ∈ F i '' K, ∀ y ∈ F j '' K, (r : ℝ≥0∞) < edist x y) := by
-    by_cases hij : i = j
-    · exact ⟨1, one_pos, fun h ↦ absurd hij h⟩
-    obtain ⟨r, hr, h⟩ := exists_pos_forall_lt_edist (hK.isCompact.image (F.continuous i))
-      (hK.isCompact.image (F.continuous j)).isClosed (hd hij)
-    exact ⟨r, hr, fun _ ↦ h⟩
-  choose r hr₀ hr using hsep
-  have := hK.nonempty_index
-  set δ : ℝ≥0 := ⨅ q : ι × ι, r q.1 q.2
-  have hδ₀ : 0 < δ := Finite.lt_ciInf_iff.2 fun q ↦ hr₀ q.1 q.2
-  have hδ (i j : ι) (hij : i ≠ j) (x : X) (hx : x ∈ F i '' K) (y : X) (hy : y ∈ F j '' K) :
-      (δ : ℝ≥0∞) ≤ edist x y :=
-    (ENNReal.coe_le_coe.2 (ciInf_le (Finite.bddBelow_range _) (i, j))).trans
-      (hr i j hij x hx y hy).le
+  obtain ⟨δ, hδ₀, hδ⟩ := exists_pos_forall_lt_edist_of_pairwise_disjoint
+    (fun i ↦ hK.isCompact.image (F.continuous i)) hd
   have h0 : (δ : ℝ≥0∞) ^ s ≠ 0 := (ENNReal.rpow_pos (by simpa using hδ₀) ENNReal.coe_ne_top).ne'
   have htop : (δ : ℝ≥0∞) ^ s ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hs₀ ENNReal.coe_ne_top
   have hq : Tendsto (fun n : ℕ ↦ ((F.maxRatio : ℝ≥0∞) ^ s) ^ n) atTop (𝓝 0) :=

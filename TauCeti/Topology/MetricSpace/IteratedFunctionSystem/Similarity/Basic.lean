@@ -20,6 +20,8 @@ On a nontrivial metric space, `TauCeti.IFS.IsSimilarity.lipschitzWith_iff` ident
 ratio as the least Lipschitz constant, refining the upper bound `TauCeti.IFS.lipschitz` and
 specializing `TauCeti.lipschitzWith_iff_of_dist_eq_mul`.
 
+Each map `F i` multiplies the extended diameter of every set by `F.ratio i`
+(`TauCeti.IFS.IsSimilarity.ediam_image`).
 The composite `F.wordMap w` of a word multiplies distances by the ratio `F.wordRatio w` of the word
 (`TauCeti.IFS.IsSimilarity.dist_wordMap`), and the `d`-dimensional Hausdorff measure of every set
 by `F.wordRatio w ^ d`, for `d ≥ 0` (`TauCeti.IFS.IsSimilarity.hausdorffMeasure_wordMap_image`).

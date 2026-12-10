@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 import Mathlib.Analysis.Normed.Group.Continuity
+import Mathlib.Data.Fintype.Order
 import Mathlib.Topology.Order.Compact
 
 /-!
@@ -68,7 +69,10 @@ point close to `A x` at a point `x ∈ K` where `d x` is small lies in `O`
 on `K`.
 
 On a compact set disjoint from a closed set `s`, the inverse extended distance
-`(infEDist x s)⁻¹` is bounded (`IsCompact.exists_forall_inv_infEDist_le`).
+`(infEDist x s)⁻¹` is bounded (`IsCompact.exists_forall_inv_infEDist_le`). Finitely many
+pairwise disjoint compact sets in an extended metric space are uniformly separated: some `δ > 0`
+is less than the extended distance between points of two distinct sets
+(`Metric.exists_pos_forall_lt_edist_of_pairwise_disjoint`).
 
 For an isometry `ι : Z → E` and a dense set `D ⊆ Z`, every point `y : E` has a point `z ∈ D`
 whose distance to each `s : Z` is at most `2 * dist (ι s) y` plus any prescribed positive slack
@@ -361,6 +365,26 @@ theorem IsCompact.exists_forall_inv_infEDist_le {X : Type*} [PseudoEMetricSpace 
   have hle : (r : ℝ≥0∞) ≤ infEDist x s := le_infEDist.2 fun y hy ↦ (hrL x hx y hy).le
   rw [ENNReal.coe_inv hr.ne']
   exact ENNReal.inv_le_inv.2 hle
+
+open Function in
+/-- Finitely many pairwise disjoint compact sets are uniformly separated: there is `δ > 0` with
+`δ < edist x y` for all points `x` and `y` of two distinct sets of the family. -/
+theorem Metric.exists_pos_forall_lt_edist_of_pairwise_disjoint {ι X : Type*} [Finite ι]
+    [EMetricSpace X] {K : ι → Set X} (hK : ∀ i, IsCompact (K i)) (hd : Pairwise (Disjoint on K)) :
+    ∃ δ : ℝ≥0, 0 < δ ∧ ∀ i j, i ≠ j → ∀ x ∈ K i, ∀ y ∈ K j, (δ : ℝ≥0∞) < edist x y := by
+  have h (i j : ι) : ∃ r : ℝ≥0, 0 < r ∧
+      (i ≠ j → ∀ x ∈ K i, ∀ y ∈ K j, (r : ℝ≥0∞) < edist x y) := by
+    by_cases hij : i = j
+    · exact ⟨1, one_pos, fun h ↦ absurd hij h⟩
+    obtain ⟨r, hr, h⟩ := Metric.exists_pos_forall_lt_edist (hK i) (hK j).isClosed (hd hij)
+    exact ⟨r, hr, fun _ ↦ h⟩
+  choose r hr₀ hr using h
+  cases isEmpty_or_nonempty ι
+  · exact ⟨1, one_pos, fun i ↦ isEmptyElim i⟩
+  refine ⟨⨅ q : ι × ι, r q.1 q.2, _root_.Finite.lt_ciInf_iff.2 fun q ↦ hr₀ q.1 q.2,
+    fun i j hij x hx y hy ↦ ?_⟩
+  exact (ENNReal.coe_le_coe.2 (ciInf_le (Finite.bddBelow_range _) (i, j))).trans_lt
+    (hr i j hij x hx y hy)
 
 /-- For an isometry `ι : Z → E` of a nonempty space, a dense set `D ⊆ Z`, every `y : E` and every
 `r > 0`, there is `z ∈ D` with `dist s z ≤ 2 * dist (ι s) y + r` for every `s : Z`. -/
