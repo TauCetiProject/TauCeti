@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
+import Mathlib.Algebra.BigOperators.ModEq
 
 /-!
 # Signed row sums and total unimodularity
@@ -43,26 +44,6 @@ open Finset
 
 namespace Matrix
 
-/-- If `u` and `v` are sign vectors on `K`, they agree modulo `2` there. So when
-`∑ i ∈ K, v i * w i = 0`, the sum `∑ i ∈ K, u i * w i` is even, and when it is also `0`, `1` or
-`-1`, it is `0`. -/
-private theorem sum_mul_eq_zero_of_sum_mul_eq_zero {ι : Type*} {K : Finset ι} {u v w : ι → ℤ}
-    (hu : ∀ i ∈ K, u i = 1 ∨ u i = -1) (hv : ∀ i ∈ K, v i = 1 ∨ v i = -1)
-    (hv0 : ∑ i ∈ K, v i * w i = 0) (hu1 : ∑ i ∈ K, u i * w i ∈ Set.range SignType.cast) :
-    ∑ i ∈ K, u i * w i = 0 := by
-  have heven : 2 ∣ ∑ i ∈ K, u i * w i := by
-    have : ∑ i ∈ K, u i * w i = ∑ i ∈ K, (u i - v i) * w i := by
-      simp [sub_mul, sum_sub_distrib, hv0]
-    rw [this]
-    refine dvd_sum fun i hi ↦ Dvd.dvd.mul_right ?_ _
-    rcases hu i hi with h | h <;> rcases hv i hi with h' | h' <;> norm_num [h, h']
-  obtain ⟨t, ht⟩ := hu1
-  rw [← ht] at heven ⊢
-  cases t
-  · simp
-  · norm_num at heven
-  · norm_num at heven
-
 /-- The induction step of Ghouila-Houri's criterion. Let `B` be a square integer matrix and `i₀`
 a row index such that the row `i₀` of the adjugate of `B` has all entries `0`, `1` or `-1`.
 Suppose that the rows `i` of `B` with `B.adjugate i₀ i ≠ 0` carry signs `ε i ∈ {1, -1}` such
@@ -80,8 +61,7 @@ theorem det_mem_range_signType_cast_of_adjugate_mem_of_signs {ι : Type*} [Finty
   rw [← hK] at hs
   have hmem : ∀ i, i ∈ K ↔ B.adjugate i₀ i ≠ 0 := by simp [hK]
   -- a nonzero entry of the adjugate is `1` or `-1`
-  have hρ : ∀ i ∈ K, B.adjugate i₀ i = 1 ∨ B.adjugate i₀ i = -1 := by
-    intro i hi
+  have hρ : ∀ i ∈ K, B.adjugate i₀ i = 1 ∨ B.adjugate i₀ i = -1 := fun i hi ↦ by
     obtain ⟨t, ht⟩ := hadj i
     have hne := (hmem i).1 hi
     rw [← ht] at hne ⊢
@@ -94,9 +74,17 @@ theorem det_mem_range_signType_cast_of_adjugate_mem_of_signs {ι : Type*} [Finty
   obtain ⟨l, hl⟩ : K.Nonempty :=
     nonempty_of_ne_empty fun hK0 ↦ hdet (by simpa [hK0, eq_comm] using hrow i₀)
   -- outside the column `i₀` the signed row sum is even, so it vanishes
-  have hzero : ∀ j ≠ i₀, ∑ i ∈ K, ε i * B i j = 0 := fun j hj ↦
-    sum_mul_eq_zero_of_sum_mul_eq_zero (fun i hi ↦ hε i ((hmem i).1 hi)) hρ
-      (by simpa [Ne.symm hj] using hrow j) (hs j)
+  have hzero : ∀ j ≠ i₀, ∑ i ∈ K, ε i * B i j = 0 := fun j hj ↦ by
+    have h2 : ∑ i ∈ K, ε i * B i j ≡ ∑ i ∈ K, B.adjugate i₀ i * B i j [ZMOD 2] :=
+      Int.ModEq.sum fun i hi ↦ Int.ModEq.mul_right _ <| by
+        rcases hε i ((hmem i).1 hi) with h | h <;> rcases hρ i hi with h' | h' <;>
+          rw [h, h'] <;> decide
+    obtain ⟨t, ht⟩ := hs j
+    rw [show ∑ i ∈ K, B.adjugate i₀ i * B i j = 0 by simpa [Ne.symm hj] using hrow j, ← ht,
+      Int.modEq_zero_iff_dvd] at h2
+    rw [← ht]
+    revert h2
+    cases t <;> norm_num
   -- multiplying the signed row sum by the adjugate recovers `det B * ε l`
   have key : (∑ i ∈ K, ε i * B i i₀) * B.adjugate i₀ l = B.det * ε l := by
     calc (∑ i ∈ K, ε i * B i i₀) * B.adjugate i₀ l
@@ -110,16 +98,12 @@ theorem det_mem_range_signType_cast_of_adjugate_mem_of_signs {ι : Type*} [Finty
           refine sum_congr rfl fun i _ ↦ congrArg (ε i * ·) ?_
           simpa [Matrix.mul_apply, Matrix.one_apply] using
             congrFun (congrFun (mul_adjugate B) i) l
-      _ = B.det * ε l := by
-          simp [hl, mul_comm]
+      _ = B.det * ε l := by simp [hl, mul_comm]
   obtain ⟨t, ht⟩ := hs i₀
-  rw [← ht] at key
   rcases hε l ((hmem l).1 hl) with h | h <;> rcases hρ l hl with h' | h' <;>
-    rw [h, h'] at key
-  · exact ⟨t, by linarith⟩
-  · exact ⟨-t, by simp only [SignType.coe_neg]; linarith⟩
-  · exact ⟨-t, by simp only [SignType.coe_neg]; linarith⟩
-  · exact ⟨t, by linarith⟩
+    rw [h, h', ← ht] at key
+  exacts [⟨t, by linarith⟩, ⟨-t, by simp only [SignType.coe_neg]; linarith⟩,
+    ⟨-t, by simp only [SignType.coe_neg]; linarith⟩, ⟨t, by linarith⟩]
 
 /-- **Ghouila-Houri's criterion**, the sufficient direction: an integer matrix `A` is totally
 unimodular if every finite set `R` of rows has signs `ε i ∈ {1, -1}` (`i ∈ R`) such that the
