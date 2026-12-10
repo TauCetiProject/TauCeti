@@ -151,9 +151,10 @@ theorem antisymSquare.toSymbolGroup_diagModTwo (u : ElementaryTwoQuotient Fˣ) :
 @[simp]
 theorem SymbolGroup.negOneSymbol_elementaryTwoQuotientMk (a : Fˣ) :
     SymbolGroup.negOneSymbol F (elementaryTwoQuotientMk a) = SymbolGroup.symbol (-1) a := by
-  rw [← antisymSquare.toSymbolGroup_diagModTwo,
-    antisymSquare.diagModTwo_elementaryTwoQuotientMk, antisymSquare.toSymbolGroup_mk,
-    SymbolGroup.symbol_self, SymbolGroup.isSteinbergPairing_symbol.map_neg_one_left]
+  rw [← antisymSquare.toSymbolGroup_diagModTwo]
+  simp only [antisymSquare.diagModTwo_elementaryTwoQuotientMk, antisymSquare.toSymbolGroup_mk]
+  -- `{a, a} = {a, -1} = {-1, a}`.
+  rw [SymbolGroup.symbol_self, SymbolGroup.isSteinbergPairing_symbol.map_neg_one_left]
 
 end NegOneSymbol
 

@@ -6,13 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.BlochGroup.Matsumoto
-import Mathlib.Algebra.CharP.Two
-import Mathlib.Algebra.Field.ZMod
-import Mathlib.FieldTheory.IsAlgClosed.Basic
-import Mathlib.NumberTheory.Padics.PadicVal.Basic
-import Mathlib.RingTheory.IntegralDomain
-import Mathlib.RingTheory.ZMod.UnitsCyclic
-import TauCeti.RingTheory.BlochGroup.InversionSymbol
 
 /-!
 # The exterior Bloch group
@@ -23,7 +16,8 @@ Following it by the exterior projection `antisymSquare ℤ U(A) → ⋀[ℤ]^2 U
 diagonal classes `a ∧ a`, gives a second boundary, whose kernel is the *exterior Bloch group*
 $\tilde{B}(A)$. Over a field this is the group that Calegari, Garoufalidis and Zagier call
 Suslin's Bloch group. It contains `B(A)`, in general strictly: over `𝔽₅` the symbol `[3]` lies in
-$\tilde{B}(\mathbb{F}_5) = P(\mathbb{F}_5)$ but not in `B(𝔽₅)`.
+$\tilde{B}(\mathbb{F}_5) = P(\mathbb{F}_5)$ but not in `B(𝔽₅)`. This and further checks, over
+algebraically closed fields and over `ℚ`, are in `TauCeti.Examples.RingTheory.BlochGroup.Exterior`.
 
 The kernel of the exterior projection is the image of the injective diagonal map
 `Aˣ/Aˣ² → antisymSquare ℤ U(A)`, `a ↦ a ∧ a`, where `Aˣ/Aˣ²` is
@@ -158,14 +152,18 @@ the injective diagonal map `Aˣ/Aˣ² → antisymSquare ℤ (Additive Aˣ)`, `a 
 noncomputable def diagClass : exteriorBlochGroup A →+ ElementaryTwoQuotient Aˣ :=
   (AddMonoidHom.ofInjective (diagModTwo_injective (A := Additive Aˣ))).symm.toAddMonoidHom.comp <|
     ((preBloch.boundary A).comp (exteriorBlochGroup A).subtype).codRestrict _ fun ξ ↦
-      (exact_diagModTwo_toExterior _).1 ξ.property
+      AddMonoidHom.mem_range.mpr <|
+        (exact_diagModTwo_toExterior _).1 (mem_exteriorBlochGroup.mp ξ.property)
 
 /-- The boundary of an element `ξ` of the exterior Bloch group is the diagonal class `a ∧ a` of its
 diagonal class `a`. -/
 @[simp]
 theorem diagModTwo_diagClass (ξ : exteriorBlochGroup A) :
-    diagModTwo (Additive Aˣ) (diagClass A ξ) = preBloch.boundary A ξ :=
-  congrArg Subtype.val ((AddMonoidHom.ofInjective diagModTwo_injective).apply_symm_apply _)
+    diagModTwo (Additive Aˣ) (diagClass A ξ) = preBloch.boundary A ξ := by
+  -- Unfold `diagClass` into the inverse of the range equivalence of `diagModTwo`, applied to the
+  -- boundary of `ξ` restricted to that range.
+  simp only [diagClass, AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom,
+    AddMonoidHom.apply_ofInjective_symm, AddMonoidHom.codRestrict_apply, AddSubgroup.coe_subtype]
 
 /-- The diagonal class of `ξ` is `u` exactly when the boundary of `ξ` is the diagonal class of
 `u`. -/
@@ -268,8 +266,7 @@ class of `ξ` to its diagonal class. -/
 theorem coe_quotientBlochGroupEquiv_mk (ξ : exteriorBlochGroup F) :
     (quotientBlochGroupEquiv F (QuotientAddGroup.mk ξ) : ElementaryTwoQuotient Fˣ) =
       diagClass F ξ := by
-  rw [quotientBlochGroupEquiv, AddEquiv.trans_apply, AddEquiv.addSubgroupCongr_apply,
-    QuotientAddGroup.liftEquiv_mk, AddMonoidHom.coe_rangeRestrict]
+  simp [quotientBlochGroupEquiv]
 
 /-- Over a finite field every class in `Fˣ/Fˣ²` is a diagonal class, since `K₂` of a finite field
 vanishes: so $\tilde{B}(F)/B(F)$ is isomorphic to `Fˣ/Fˣ²`. -/
@@ -284,14 +281,15 @@ end Field
 
 /-- If every unit of `A` is a square, for instance if `A` is an algebraically closed field such as
 `ℂ`, the exterior Bloch group is the Bloch group: the kernel of the exterior projection consists of
-the diagonal classes `a ∧ a`, and these vanish when `a` is divisible by two. -/
+the diagonal classes `a ∧ a`, and `a ∧ a` vanishes when `a` is a square
+(`TauCeti.antisymSquare.mk_ofMul_self_eq_zero_iff`). -/
 theorem exteriorBlochGroup_eq_blochGroup (h : ∀ u : Aˣ, IsSquare u) :
     exteriorBlochGroup A = blochGroup A := by
   refine le_antisymm (fun z hz ↦ ?_) (blochGroup_le_exteriorBlochGroup A)
   obtain ⟨a, ha⟩ := (toExterior_eq_zero_iff _).1 (mem_exteriorBlochGroup.1 hz)
-  obtain ⟨r, hr⟩ := h a.toMul
-  rw [mem_blochGroup, ← ha, diag_eq_zero_iff]
-  exact ⟨ofMul r, by rw [two_nsmul, ← ofMul_mul, ← hr, ofMul_toMul]⟩
+  obtain ⟨u, rfl⟩ := ofMul.surjective a
+  rw [mem_blochGroup, ← ha, diag_apply, mk_ofMul_self_eq_zero_iff]
+  exact h u
 
 /-- If the unit group of `A` is cyclic, for instance if `A` is a finite field, every element of the
 pre-Bloch group lies in the exterior Bloch group, since the exterior square of a cyclic group
@@ -299,65 +297,5 @@ vanishes. -/
 theorem exteriorBlochGroup_eq_top [IsCyclic Aˣ] : exteriorBlochGroup A = ⊤ :=
   eq_top_iff.2 fun z _ ↦ by
     rw [mem_exteriorBlochGroup, toExterior_eq_zero_of_isAddCyclic, LinearMap.zero_apply]
-
-/-! ### Examples -/
-
-/-- Over `𝔽₅` the Bloch group is strictly smaller than the exterior Bloch group. The exterior Bloch
-group is all of `P(𝔽₅)`, since `𝔽₅ˣ` is cyclic, while the symbol `[3]` is not in the Bloch group:
-its boundary is the diagonal class `3 ∧ 3`, which is nonzero because `3` is not a square in
-`𝔽₅`. -/
-example : blochGroup (ZMod 5) < exteriorBlochGroup (ZMod 5) := by
-  have : IsCyclic (ZMod 5)ˣ := ZMod.isCyclic_units_prime Nat.prime_five
-  refine lt_of_le_of_ne (blochGroup_le_exteriorBlochGroup _) fun h ↦ ?_
-  have h3 : preBlochSymbol (3 : ZMod 5) ∈ blochGroup (ZMod 5) := by
-    rw [h, exteriorBlochGroup_eq_top]
-    exact AddSubgroup.mem_top _
-  obtain ⟨u, hu⟩ : ∃ u : (ZMod 5)ˣ, (u : ZMod 5) = 3 := ⟨⟨3, 2, by decide, by decide⟩, rfl⟩
-  rw [mem_blochGroup, ← hu, preBloch.boundary_preBlochSymbol_coe (v := u) (by rw [hu]; decide),
-    ← diag_apply, diag_eq_zero_iff] at h3
-  obtain ⟨c, hc⟩ := h3
-  have hc3 : (c.toMul : ZMod 5) ^ 2 = 3 := by
-    rw [← Units.val_pow_eq_pow_val, ← toMul_nsmul, ← hc, toMul_ofMul, hu]
-  exact (by decide : ∀ a : ZMod 5, a ^ 2 ≠ 3) _ hc3
-
-/-- Over an algebraically closed field, for instance `ℂ`, every unit is a square, so the exterior
-Bloch group is the Bloch group. -/
-example {K : Type*} [Field K] [IsAlgClosed K] : exteriorBlochGroup K = blochGroup K :=
-  exteriorBlochGroup_eq_blochGroup fun _ ↦ Units.isSquare_coe_iff.1 (IsAlgClosed.isSquare _)
-
-/-- Over `ℚ` the inversion symbol `⟨2⟩ = [2] + [1/2]` is not in the exterior Bloch group. Its
-boundary is `2 ∧ (-2)` (`TauCeti.preBloch.boundary_preBlochInvSymbol`), and the alternating form
-`(a, b) ↦ s(a) v₂(b) + v₂(a) s(b)` with values in `ZMod 2`, where `s` is the sign and `v₂` the
-`2`-adic valuation, takes the value `1` on it. -/
-example : preBlochInvSymbol (2 : ℚ) ∉ exteriorBlochGroup ℚ := by
-  let s : Additive ℚˣ →+ ZMod 2 :=
-    AddMonoidHom.mk' (fun a ↦ if (a.toMul : ℚ) < 0 then 1 else 0) fun a b ↦ by
-      rcases a.toMul.ne_zero.lt_or_gt with ha | ha <;>
-        rcases b.toMul.ne_zero.lt_or_gt with hb | hb <;>
-        simp [ha, hb, ha.not_gt, hb.not_gt, mul_neg_iff, CharTwo.add_self_eq_zero]
-  let v : Additive ℚˣ →+ ZMod 2 :=
-    AddMonoidHom.mk' (fun a ↦ (padicValRat 2 a.toMul : ZMod 2)) fun a b ↦ by
-      simp [padicValRat.mul a.toMul.ne_zero b.toMul.ne_zero]
-  let ω := (LinearMap.mul ℤ (ZMod 2)).compl₁₂ s.toIntLinearMap v.toIntLinearMap +
-    (LinearMap.mul ℤ (ZMod 2)).compl₁₂ v.toIntLinearMap s.toIntLinearMap
-  have hω : ω.IsAlt := fun a ↦ by
-    simp only [ω, LinearMap.add_apply, LinearMap.compl₁₂_apply, LinearMap.mul_apply']
-    rw [mul_comm]
-    exact CharTwo.add_self_eq_zero _
-  rw [← Units.val_mk0 (two_ne_zero : (2 : ℚ) ≠ 0), mem_exteriorBlochGroup,
-    preBloch.boundary_preBlochInvSymbol, toExterior_mk]
-  intro h
-  have h2 := congrArg (exteriorPower.alternatingMapLinearEquiv hω.toAlternatingMap) h
-  rw [exteriorPower.alternatingMapLinearEquiv_apply_ιMulti, LinearMap.IsAlt.toAlternatingMap_apply,
-    map_zero] at h2
-  have hv : padicValRat 2 2 = 1 := by simpa using padicValRat.self (p := 2) one_lt_two
-  have hnonneg : ¬(2 : ℚ) < 0 := by norm_num
-  -- Unfold `ω`, `s` and `v` at `2` and `-2`, which leaves `s 2 v (-2) + v 2 s (-2) = 0` in
-  -- `ZMod 2`, then evaluate the signs and the valuations: the left side is `1`.
-  simp only [ω, s, v, LinearMap.add_apply, LinearMap.compl₁₂_apply, LinearMap.mul_apply_apply,
-    AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.mk'_apply, Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.cons_val_fin_one, toMul_ofMul, Units.val_mk0, Units.val_neg,
-    padicValRat.neg, hv, Int.cast_one] at h2
-  norm_num [hnonneg] at h2
 
 end TauCeti
