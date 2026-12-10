@@ -27,7 +27,7 @@ of `η` along `T = φ_{y₀} ∘ S ∘ (φ_{x₀}⁻¹ × id)`
 the chart point of `x₀`. The flat statement is
 `TauCeti.hasFDerivWithinAt_cylinderHomotopy_pullback_of_forall_eq`. The neighbourhood `s` is chosen,
 by compactness of `[0, 1]`, so that the whole track of every point over `s` stays in the chart
-at `y₀` (`TauCeti.exists_convex_uniqueDiffOn_mapsTo_extChartAt_symm`).
+at `y₀` (`TauCeti.exists_convex_uniqueDiffOn_mem_nhdsWithin_extChartAt`).
 
 Moser's argument uses this: the time-one map of the Moser flow of a primitive with zero first jet
 at a point has the identity as its differential there.
@@ -74,8 +74,8 @@ theorem hasFDerivWithinAt_inChartAt_homotopyOperator_mpullback_of_forall_eq
       (P := fun x t ↦ S (x, t) ∈ (chartAt H' y₀).source) fun t _ ↦
         hS.continuous.continuousAt.preimage_mem_nhds <| (chartAt H' y₀).open_source.mem_nhds <| by
           rw [hx₀]; exact mem_chart_source H' y₀).mono fun x hx t ↦ hx t (mem_univ t)
-  obtain ⟨s, hst, hsu, hsc, hsn, hz₀, hsO⟩ :=
-    exists_convex_uniqueDiffOn_mapsTo_extChartAt_symm (I := I) hO
+  obtain ⟨s, hst, hsu, hsc, hsn, hz₀, -, hsO⟩ :=
+    exists_convex_uniqueDiffOn_mem_nhdsWithin_extChartAt (I := I) hO
   -- In charts, `S` is `T = φ_{y₀} ∘ S ∘ (φ_{x₀}⁻¹ × id)` on the flat cylinder over `s`.
   set T := extChartAt I' y₀ ∘ S ∘ cylinderChart I x₀
   have hsS (p : E × ℝ) (hp : p ∈ s ×ˢ Icc (0 : ℝ) 1) :
