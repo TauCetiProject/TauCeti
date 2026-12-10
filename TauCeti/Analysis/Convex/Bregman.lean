@@ -209,6 +209,18 @@ def symmetricBregmanDist (p p₀ : StrongDual ℝ U) (u u₀ : U) : ℝ :=
 theorem symmetricBregmanDist_def (p p₀ : StrongDual ℝ U) (u u₀ : U) :
     symmetricBregmanDist p p₀ u u₀ = (p - p₀) (u - u₀) := (rfl)
 
+/-- The symmetric Bregman distance at coinciding points is zero. -/
+@[simp]
+theorem symmetricBregmanDist_self (p p₀ : StrongDual ℝ U) (u : U) :
+    symmetricBregmanDist p p₀ u u = 0 := by
+  simp [symmetricBregmanDist_def]
+
+/-- The symmetric Bregman distance for coinciding functionals is zero. -/
+@[simp]
+theorem symmetricBregmanDist_self_left (p : StrongDual ℝ U) (u u₀ : U) :
+    symmetricBregmanDist p p u u₀ = 0 := by
+  simp [symmetricBregmanDist_def]
+
 /-- The symmetric Bregman distance is symmetric under exchanging the two pairs. -/
 theorem symmetricBregmanDist_comm (p p₀ : StrongDual ℝ U) (u u₀ : U) :
     symmetricBregmanDist p p₀ u u₀ = symmetricBregmanDist p₀ p u₀ u := by
@@ -216,6 +228,12 @@ theorem symmetricBregmanDist_comm (p p₀ : StrongDual ℝ U) (u u₀ : U) :
     map_neg, neg_apply, neg_neg]
 
 variable {J : U → EReal} {p p₀ : StrongDual ℝ U} {u u₀ : U}
+
+/-- The Bregman distance at coinciding points is zero where `J` is finite. -/
+@[simp]
+theorem bregmanDist_self (hu : J u ≠ ⊤) (hu' : J u ≠ ⊥) :
+    bregmanDist J p u u = 0 := by
+  simp [bregmanDist_def, EReal.sub_self hu hu']
 
 /-- The Bregman distance between two points where `J` is finite, as a real number. -/
 theorem bregmanDist_of_eq_coe {a b : ℝ} (hu : J u = a) (hu₀ : J u₀ = b) :
@@ -281,6 +299,7 @@ variable {H : Type*} [SeminormedAddCommGroup H] [InnerProductSpace ℝ H]
 
 /-- For `½ ‖·‖²` the symmetric Bregman distance between the subgradients `⟪u, ·⟫` and `⟪u₀, ·⟫`
 is `‖u - u₀‖²`. -/
+@[simp]
 theorem symmetricBregmanDist_innerSL (u u₀ : H) :
     symmetricBregmanDist (innerSL ℝ u) (innerSL ℝ u₀) u u₀ = ‖u - u₀‖ ^ 2 := by
   rw [symmetricBregmanDist_def, ← map_sub, innerSL_apply_apply, real_inner_self_eq_norm_sq]

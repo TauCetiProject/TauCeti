@@ -198,10 +198,8 @@ theorem adjointFunctional_mem_subdifferential_half_sq_norm_iff (L : H →L[ℝ] 
     adjointFunctional L v ∈
         subdifferential (topDualPairing ℝ H).flip (fun x ↦ ((‖x‖ ^ 2 / 2 : ℝ) : EReal)) u ↔
       u = adjoint L v := by
-  rw [adjointFunctional_eq_innerSL_adjoint, mem_subdifferential_half_sq_norm_iff]
-  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h]⟩
-  exact ext_inner_right ℝ fun x ↦ by
-    rw [← innerSL_apply_apply ℝ u, ← innerSL_apply_apply ℝ (adjoint L v), h]
+  rw [adjointFunctional_eq_innerSL_adjoint, mem_subdifferential_half_sq_norm_iff, innerSL_inj,
+    eq_comm]
 
 end Quadratic
 
