@@ -55,7 +55,7 @@ along `ℕ → ℤ` (`TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom_
   `t ↦ tᵈ` for the scalar torus is the homogeneous component of degree `d`.
 * `TauCeti.GeneralLinear.weightSpace_weightCocharacter_one_eq_bot_of_neg`: the scalar torus has
   no negative weight on a polynomial representation.
-* `TauCeti.GeneralLinear.mem_weightSpace_weightCocharacter_one_natCast_iff`: a vector of a flat
+* `TauCeti.GeneralLinear.mem_weightSpace_weightCocharacter_one_natCast_iff`: a vector of a
   polynomial representation has weight `t ↦ tᵈ` exactly when its coefficients are homogeneous
   coordinates of degree `d`.
 * `TauCeti.GeneralLinear.existsUnique_homogeneousSubcoalgebraComodule_iff`: over a field, a
@@ -101,6 +101,18 @@ variable (M : Type*) [AddCommMonoid M] [Module R M] [Comodule R (coordinateHopfA
   (hσ : (polynomialCoordinateBialgHom R n).toCoalgHom.toLinearMap.lTensor M ∘ₗ σ.coact =
     Comodule.coact (R := R) (C := coordinateHopfAlgebra R n))
 
+/-- On polynomial coordinates, the scalar cocharacter of `GLₙ`, read in the monoid algebra of
+`Multiplicative ℤ`, is the scalar map of the matrix monoid pushed forward along `ℕ → ℤ`. -/
+private theorem toMultiplicativeBialgEquiv_weightCocharacter_one_polynomialCoordinateBialgHom
+    (c : MatrixMonoid.coordinateBialgebra R (Fin n)) :
+    AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ
+        (weightCocharacter (R := R) (N := n) (fun _ ↦ 1) (polynomialCoordinateBialgHom R n c)) =
+      MonoidAlgebra.mapDomainBialgHom R (AddMonoidHom.toMultiplicative (Nat.castAddMonoidHom ℤ))
+        (MatrixMonoid.scalarBialgHom R (Fin n) c) :=
+  (congrArg (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ)
+    congr($(weightCocharacter_one_comp_polynomialCoordinateBialgHom R n) c)).trans
+  ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).apply_symm_apply _)
+
 include hσ in
 /-- The weight spaces of the scalar torus of `GLₙ` on a polynomial representation are those of
 the scalar matrices of the matrix monoid, with the characters pushed forward along `ℕ → ℤ`. -/
@@ -119,10 +131,8 @@ private theorem weightSpace_weightCocharacter_one (x : Multiplicative ℤ) :
       ((MonoidAlgebra.mapDomainBialgHom R
           (AddMonoidHom.toMultiplicative (Nat.castAddMonoidHom ℤ))).toCoalgHom.comp
         (MatrixMonoid.scalarBialgHom R (Fin n)).toCoalgHom).toLinearMap :=
-    LinearMap.ext fun c ↦
-      (congrArg (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ)
-        congr($(weightCocharacter_one_comp_polynomialCoordinateBialgHom R n) c)).trans
-      ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).apply_symm_apply _)
+    LinearMap.ext
+      (toMultiplicativeBialgEquiv_weightCocharacter_one_polynomialCoordinateBialgHom R n)
   ext m
   rw [DiagonalizableGroup.mem_weightSpace, DiagonalizableGroup.mem_weightSpace, ← hσ,
     LinearMap.comp_apply, LinearMap.lTensor_def, TensorProduct.map_map, LinearMap.id_comp, hcomp]
@@ -164,26 +174,37 @@ include hσ in
 /-- **A vector of a polynomial representation of `GLₙ` has weight `t ↦ tᵈ` for the scalar torus
 exactly when its coefficients are homogeneous coordinates of degree `d`.** Here the coaction of
 the rational representation `M` extends to the matrix monoid, and the coaction of the vector is
-required to lie in `M ⊗ A(n, d)`, for the module `A(n, d)` of homogeneous coordinates of degree
-`d` on matrices, mapped into the coordinate algebra of `GLₙ`. The module `M` is assumed flat, so
-that `M ⊗ R[Xᵢⱼ]` embeds in the tensor product of `M` with the coordinate algebra of `GLₙ`. -/
-theorem mem_weightSpace_weightCocharacter_one_natCast_iff [Module.Flat R M] {d : ℕ} {m : M} :
+required to lie in the image of `M ⊗ A(n, d)`, for the module `A(n, d)` of homogeneous
+coordinates of degree `d` on matrices, mapped into the coordinate algebra of `GLₙ`. The module
+`M` need not be flat: a witness in `M ⊗ A(n, d)` is evaluated on the scalar matrices, which send
+a homogeneous coordinate `c` of degree `d` to `ε(c) tᵈ`, and the counit recovers the vector. -/
+theorem mem_weightSpace_weightCocharacter_one_natCast_iff {d : ℕ} {m : M} :
     m ∈ DiagonalizableGroup.weightSpace M
         ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp
           (weightCocharacter (R := R) (N := n) fun _ ↦ 1)).toCoalgHom (.ofAdd (d : ℤ)) ↔
       Comodule.coact (R := R) (C := coordinateHopfAlgebra R n) m ∈
         LinearMap.range (((polynomialCoordinateBialgHom R n).toCoalgHom.toLinearMap ∘ₗ
           (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule.subtype).lTensor M) := by
-  have hj := Module.Flat.lTensor_preserves_injective_linearMap (M := M)
-    (polynomialCoordinateBialgHom R n).toCoalgHom.toLinearMap
-    (polynomialCoordinateBialgHom_injective R n)
-  rw [weightSpace_weightCocharacter_one_natCast R n M σ hσ, Subcomodule.mem_toSubmodule,
-    MatrixMonoid.mem_homogeneousSubcomodule, ← hσ]
   constructor
+  · intro hm
+    rw [weightSpace_weightCocharacter_one_natCast R n M σ hσ, Subcomodule.mem_toSubmodule,
+      MatrixMonoid.mem_homogeneousSubcomodule] at hm
+    obtain ⟨y, hy⟩ := hm
+    exact ⟨y, by rw [LinearMap.lTensor_comp_apply, hy, ← hσ, LinearMap.comp_apply]⟩
   · rintro ⟨y, hy⟩
-    exact ⟨y, by rw [LinearMap.comp_apply, ← hy, LinearMap.lTensor_comp_apply]⟩
-  · rintro ⟨y, hy⟩
-    exact ⟨y, hj (by rw [← LinearMap.lTensor_comp_apply]; exact hy)⟩
+    have hm : TensorProduct.rid R M ((Coalgebra.counit ∘ₗ
+        (polynomialCoordinateBialgHom R n).toCoalgHom.toLinearMap ∘ₗ
+          (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule.subtype).lTensor M y) =
+        m := by
+      rw [LinearMap.lTensor_comp_apply, hy, Comodule.rid_lTensor_counit_coact]
+    rw [DiagonalizableGroup.mem_weightSpace, ← hy, ← hm]
+    clear hy hm
+    induction y using TensorProduct.inductionOn with
+    | tmul v c =>
+      simp [toMultiplicativeBialgEquiv_weightCocharacter_one_polynomialCoordinateBialgHom,
+        MatrixMonoid.scalarBialgHom_apply_of_mem_homogeneousSubcoalgebra c.property,
+        TensorProduct.smul_tmul]
+    | add y z hy hz => simp only [map_add, TensorProduct.add_tmul, hy, hz]
 
 end Comodule
 

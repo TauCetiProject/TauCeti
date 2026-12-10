@@ -47,6 +47,8 @@ gives the direct sum. Everything holds over an arbitrary commutative ring.
 
 * `TauCeti.MatrixMonoid.scalarBialgHom`: the coordinate map `Xᵢⱼ ↦ δᵢⱼ t` of the scalar
   matrices.
+* `TauCeti.MatrixMonoid.scalarBialgHom_apply_of_mem_homogeneousSubcoalgebra`: the scalar map
+  sends a homogeneous coordinate `c` of degree `d` to `ε(c) tᵈ`.
 * `TauCeti.MatrixMonoid.homogeneousSubcomodule`: the vectors of degree `d` of a comodule.
 * `TauCeti.MatrixMonoid.mem_homogeneousSubcomodule_iff_lTensor_scalarBialgHom_coact`: a vector
   has degree `d` exactly when the scalar matrices act on it by `tᵈ`.
@@ -254,6 +256,27 @@ private theorem monoidCoeff_comp_scalarBialgHom (d : ℕ) :
   refine LinearMap.ext fun c ↦ ?_
   simp only [LinearMap.comp_apply, LinearMap.tensorComponent_def, LinearEquiv.coe_toLinearMap,
     Coalgebra.lTensor_counit_comul, TensorProduct.rid_tmul, one_smul]
+
+variable {R ι} in
+/-- **The scalar matrices evaluate a homogeneous coordinate of degree `d` to a multiple of
+`tᵈ`.** The scalar map sends a homogeneous coordinate `c` of degree `d` to `ε(c) tᵈ`, where the
+counit `ε(c)` is the value of `c` at the identity matrix. -/
+theorem scalarBialgHom_apply_of_mem_homogeneousSubcoalgebra {d : ℕ}
+    {c : coordinateBialgebra R ι} (hc : c ∈ homogeneousSubcoalgebra R ι d) :
+    scalarBialgHom R ι c = MonoidAlgebra.single (.ofAdd d) (Coalgebra.counit c) := by
+  have h (e : ℕ) : (scalarBialgHom R ι c).coeff (.ofAdd e) =
+      Coalgebra.counit (homogeneousProj R ι e c) := by
+    simpa [Comodule.monoidCoeff_apply] using congr($(monoidCoeff_comp_scalarBialgHom R ι e) c)
+  ext x
+  obtain ⟨e, rfl⟩ := Multiplicative.ofAdd.surjective x
+  rw [h]
+  by_cases he : e = d
+  · subst he
+    simp [homogeneousProj_of_mem R ι hc]
+  · have h0 : homogeneousProj R ι e c = 0 := by
+      rw [← homogeneousProj_of_mem R ι hc]
+      exact congr($(homogeneousProj_comp_of_ne R ι he) c)
+    simp [h0, he]
 
 /-! ### Homogeneous components of comodules -/
 
