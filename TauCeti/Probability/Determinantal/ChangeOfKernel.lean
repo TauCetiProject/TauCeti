@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Determinantal.PointProcess
-import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Determinantal.KernelMatrix
 
@@ -17,7 +16,8 @@ The kernel and the reference measure of a determinantal point process are not de
 process. The defining identity of `TauCeti.IsDeterminantal` involves the kernel `K` only through
 the kernel determinants `det [K (xᵢ, xⱼ)]` at almost every tuple, so a measurable kernel with
 almost everywhere the same determinants defines the same processes
-(`TauCeti.IsDeterminantal.of_ae_det_eq`). This file records three such changes.
+(`TauCeti.IsDeterminantal.of_ae_det_eq`, in `TauCeti.Probability.Determinantal.PointProcess`).
+This file records three such changes.
 
 * **Gauge.** For a measurable nowhere-vanishing `h`, the kernels `h x * K x y * (h y)⁻¹` and `K`
   have the same kernel determinants at every tuple.
@@ -34,11 +34,9 @@ almost everywhere the same determinants defines the same processes
 
 ## Main results
 
-* `TauCeti.IsDeterminantal.of_ae_det_eq`: transfer to a kernel with almost everywhere the same
-  determinants.
 * `TauCeti.isDeterminantal_gauge_iff`: gauge invariance.
-* `TauCeti.ae_submatrix_eq_of_ae_eq`, `TauCeti.isDeterminantal_congr`: indistinguishable
-  kernels.
+* `TauCeti.isDeterminantal_congr`: indistinguishable kernels, through
+  `TauCeti.ae_submatrix_eq_of_ae_eq` of `TauCeti.Probability.Determinantal.Kernel`.
 * `TauCeti.ae_det_nonneg_withDensity_iff`, `TauCeti.setLIntegral_ofReal_re_det_withDensity`,
   `TauCeti.isDeterminantal_withDensity_iff`: change of reference measure.
 
@@ -64,24 +62,6 @@ namespace TauCeti
 variable {Ω S 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace Ω] [TopologicalSpace S] [MeasurableSpace S]
   {P : Measure Ω} {N : Ω → PointMeasure S} {K K' : S → S → 𝕜} {μ : Measure S}
 
-/-- A determinantal point process with kernel `K` is determinantal with every measurable kernel
-`K'` whose kernel determinants agree with those of `K` at almost every tuple. -/
-theorem IsDeterminantal.of_ae_det_eq (h : IsDeterminantal P N K μ)
-    (hK' : Measurable (uncurry K'))
-    (hdet : ∀ n : ℕ, ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ μ),
-      ((Matrix.of K').submatrix x x).det = ((Matrix.of K).submatrix x x).det) :
-    IsDeterminantal P N K' μ where
-  measurable := h.measurable
-  measurable_kernel := hK'
-  ae_det_nonneg n := by
-    filter_upwards [h.ae_det_nonneg n, hdet n] with x hx hd
-    rwa [hd]
-  lintegral_factorialCountMoment B c hB hBc hd := by
-    rw [h.lintegral_factorialCountMoment B c hB hBc hd]
-    refine lintegral_congr_ae (ae_restrict_of_ae ?_)
-    filter_upwards [hdet _] with x hx
-    rw [hx]
-
 /-- **Gauge invariance** (Baccelli–Błaszczyszyn–Karray, Remark 5.1.7). For a measurable
 nowhere-vanishing `h`, the kernels `h x * K x y * (h y)⁻¹` and `K` define the same determinantal
 point processes. -/
@@ -97,21 +77,6 @@ theorem isDeterminantal_gauge_iff {h : S → 𝕜} (hm : Measurable h) (hh : ∀
     field_simp [hh x, hh y]
   rw [hK]
   exact ((hm.comp measurable_fst).inv.mul H.measurable_kernel).mul (hm.comp measurable_snd)
-
-omit [RCLike 𝕜] [TopologicalSpace S] in
-/-- Kernels that agree almost everywhere on the diagonal and `μ ⊗ μ`-almost everywhere have the
-same kernel matrices at almost every tuple. -/
-theorem ae_submatrix_eq_of_ae_eq [SigmaFinite μ] (hdiag : ∀ᵐ x ∂μ, K x x = K' x x)
-    (hoff : ∀ᵐ p ∂μ.prod μ, K p.1 p.2 = K' p.1 p.2) {ι : Type*} [Fintype ι] :
-    ∀ᵐ x ∂(Measure.pi fun _ : ι ↦ μ),
-      (Matrix.of K).submatrix x x = (Matrix.of K').submatrix x x := by
-  have hentry (i j : ι) : ∀ᵐ x ∂(Measure.pi fun _ : ι ↦ μ), K (x i) (x j) = K' (x i) (x j) := by
-    rcases eq_or_ne i j with rfl | hij
-    · exact (Measure.quasiMeasurePreserving_eval (μ := fun _ : ι ↦ μ) i).ae hdiag
-    · exact (Measure.quasiMeasurePreserving_eval_pair (fun _ : ι ↦ μ) hij).ae hoff
-  filter_upwards [ae_all_iff.2 fun i ↦ ae_all_iff.2 (hentry i)] with x hx
-  ext i j
-  exact hx i j
 
 /-- **Indistinguishable kernels define the same processes** (Baccelli–Błaszczyszyn–Karray,
 Definition 5.1.8 and Proposition 5.1.11). Measurable kernels that agree `μ`-almost everywhere on
@@ -133,17 +98,18 @@ variable [SigmaFinite μ] {f : S → ℝ≥0}
 omit [TopologicalSpace S] in
 /-- The kernel determinants of `K` are nonnegative almost everywhere for the measure with density
 `f` exactly when those of the weighted kernel `√(f x) * K x y * √(f y)` are for `μ`. -/
-theorem ae_det_nonneg_withDensity_iff (hf : AEMeasurable f μ) (K : S → S → 𝕜) (n : ℕ) :
-    (∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ μ.withDensity fun x ↦ (f x : ℝ≥0∞)),
+theorem ae_det_nonneg_withDensity_iff (hf : AEMeasurable f μ) (K : S → S → 𝕜) {ι : Type*}
+    [Fintype ι] [DecidableEq ι] :
+    (∀ᵐ x ∂(Measure.pi fun _ : ι ↦ μ.withDensity fun x ↦ (f x : ℝ≥0∞)),
         0 ≤ ((Matrix.of K).submatrix x x).det) ↔
-      ∀ᵐ x ∂(Measure.pi fun _ : Fin n ↦ μ), 0 ≤ ((Matrix.of fun y z ↦
+      ∀ᵐ x ∂(Measure.pi fun _ : ι ↦ μ), 0 ≤ ((Matrix.of fun y z ↦
         ((NNReal.sqrt (f y) : ℝ) : 𝕜) * K y z * ((NNReal.sqrt (f z) : ℝ) : 𝕜)).submatrix
           x x).det := by
-  have hm : AEMeasurable (fun x : Fin n → S ↦ ∏ i, (f (x i) : ℝ≥0∞))
+  have hm : AEMeasurable (fun x : ι → S ↦ ∏ i, (f (x i) : ℝ≥0∞))
       (Measure.pi fun _ ↦ μ) :=
     Finset.aemeasurable_fun_prod _ fun i _ ↦ (hf.comp_quasiMeasurePreserving
-      (Measure.quasiMeasurePreserving_eval (fun _ : Fin n ↦ μ) i)).coe_nnreal_ennreal
-  rw [pi_withDensity₀ (fun _ : Fin n ↦ μ) fun _ ↦ hf.coe_nnreal_ennreal, ae_withDensity_iff' hm]
+      (Measure.quasiMeasurePreserving_eval (fun _ : ι ↦ μ) i)).coe_nnreal_ennreal
+  rw [pi_withDensity₀ (fun _ : ι ↦ μ) fun _ ↦ hf.coe_nnreal_ennreal, ae_withDensity_iff' hm]
   refine Filter.eventually_congr (ae_of_all _ fun x ↦ ?_)
   have hprod : ∏ i, ((f (x i) : ℝ) : 𝕜) = (((∏ i, f (x i) : ℝ≥0) : ℝ) : 𝕜) := by push_cast; rfl
   have hne : ∏ i, (f (x i) : ℝ≥0∞) ≠ 0 ↔ ∏ i, f (x i) ≠ 0 := by exact_mod_cast Iff.rfl
@@ -158,18 +124,18 @@ theorem ae_det_nonneg_withDensity_iff (hf : AEMeasurable f μ) (K : S → S → 
 omit [TopologicalSpace S] in
 /-- The integral of the kernel determinants of `K` for the measure with density `f` is the
 integral of those of the weighted kernel `√(f x) * K x y * √(f y)` for `μ`. -/
-theorem setLIntegral_ofReal_re_det_withDensity (hf : AEMeasurable f μ) (K : S → S → 𝕜) {n : ℕ}
-    (s : Set (Fin n → S)) :
+theorem setLIntegral_ofReal_re_det_withDensity (hf : AEMeasurable f μ) (K : S → S → 𝕜)
+    {ι : Type*} [Fintype ι] [DecidableEq ι] (s : Set (ι → S)) :
     ∫⁻ x in s, ENNReal.ofReal (RCLike.re ((Matrix.of K).submatrix x x).det)
-        ∂(Measure.pi fun _ : Fin n ↦ μ.withDensity fun x ↦ (f x : ℝ≥0∞)) =
+        ∂(Measure.pi fun _ : ι ↦ μ.withDensity fun x ↦ (f x : ℝ≥0∞)) =
       ∫⁻ x in s, ENNReal.ofReal (RCLike.re ((Matrix.of fun y z ↦
         ((NNReal.sqrt (f y) : ℝ) : 𝕜) * K y z * ((NNReal.sqrt (f z) : ℝ) : 𝕜)).submatrix x x).det)
-        ∂(Measure.pi fun _ : Fin n ↦ μ) := by
-  have hm : AEMeasurable (fun x : Fin n → S ↦ ∏ i, (f (x i) : ℝ≥0∞))
+        ∂(Measure.pi fun _ : ι ↦ μ) := by
+  have hm : AEMeasurable (fun x : ι → S ↦ ∏ i, (f (x i) : ℝ≥0∞))
       (Measure.pi fun _ ↦ μ) :=
     Finset.aemeasurable_fun_prod _ fun i _ ↦ (hf.comp_quasiMeasurePreserving
-      (Measure.quasiMeasurePreserving_eval (fun _ : Fin n ↦ μ) i)).coe_nnreal_ennreal
-  rw [pi_withDensity₀ (fun _ : Fin n ↦ μ) fun _ ↦ hf.coe_nnreal_ennreal,
+      (Measure.quasiMeasurePreserving_eval (fun _ : ι ↦ μ) i)).coe_nnreal_ennreal
+  rw [pi_withDensity₀ (fun _ : ι ↦ μ) fun _ ↦ hf.coe_nnreal_ennreal,
     setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable₀' _ s hm.restrict _
       (ae_of_all _ fun x ↦ ENNReal.prod_lt_top fun i _ ↦ ENNReal.coe_lt_top)]
   refine lintegral_congr fun x ↦ ?_
@@ -191,10 +157,10 @@ theorem isDeterminantal_withDensity_iff (hf : Measurable f) (hK : Measurable (un
     RCLike.continuous_ofReal.measurable.comp
       (NNReal.continuous_sqrt.measurable.comp hf).coe_nnreal_real
   refine ⟨fun H ↦ ⟨H.measurable, ((hs.comp measurable_fst).mul hK).mul (hs.comp measurable_snd),
-      fun n ↦ (ae_det_nonneg_withDensity_iff hf.aemeasurable K n).1 (H.ae_det_nonneg n),
+      fun n ↦ (ae_det_nonneg_withDensity_iff hf.aemeasurable K (ι := Fin n)).1 (H.ae_det_nonneg n),
       fun B c hB hBc hd ↦ ?_⟩,
     fun H ↦ ⟨H.measurable, hK,
-      fun n ↦ (ae_det_nonneg_withDensity_iff hf.aemeasurable K n).2 (H.ae_det_nonneg n),
+      fun n ↦ (ae_det_nonneg_withDensity_iff hf.aemeasurable K (ι := Fin n)).2 (H.ae_det_nonneg n),
       fun B c hB hBc hd ↦ ?_⟩⟩
   · rw [H.lintegral_factorialCountMoment B c hB hBc hd,
       setLIntegral_ofReal_re_det_withDensity hf.aemeasurable]
