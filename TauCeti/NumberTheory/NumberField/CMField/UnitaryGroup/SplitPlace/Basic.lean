@@ -252,6 +252,16 @@ theorem ofSplitPlace_mem_supportedOn {w : HeightOneSpectrum (𝓞 E)} (hw : w.co
   obtain ⟨huw, huwc⟩ : u ≠ w ∧ u ≠ w.conjPlace := by simpa [not_or] using hu
   exact proj_ofSplitPlace_of_ne hw huw huwc g
 
+/-- The conjugate-place embedding recovers `ι_w(g)` from its component at `conj w`. -/
+theorem ofSplitPlace_proj_conjPlace_ofSplitPlace (g : GL ι (w.adicCompletion E)) :
+    ofSplitPlace E ι w.conjPlace (conjPlace_conjPlace_ne hw)
+      (proj E ι w.conjPlace (ofSplitPlace E ι w hw g)) = ofSplitPlace E ι w hw g := by
+  obtain ⟨k, hk⟩ : ofSplitPlace E ι w hw g ∈
+      (ofSplitPlace E ι w.conjPlace (conjPlace_conjPlace_ne hw)).range := by
+    rw [range_ofSplitPlace_eq_supportedOn, conjPlace_conjPlace, Set.pair_comm w.conjPlace w]
+    exact ofSplitPlace_mem_supportedOn hw g
+  rw [← hk, proj_ofSplitPlace_self]
+
 /-- **`ι_w(g)` is trivial at `{u, u.conjPlace}` whenever `u ∉ {w, w.conjPlace}`.** -/
 theorem ofSplitPlace_mem_supportedOn_compl_pair {w u : HeightOneSpectrum (𝓞 E)}
     (hw : w.conjPlace ≠ w) (huw : u ≠ w) (huwc : u ≠ w.conjPlace)
