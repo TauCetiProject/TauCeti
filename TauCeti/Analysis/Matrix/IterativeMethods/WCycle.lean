@@ -111,38 +111,48 @@ variable {𝕜 : Type*} [RCLike 𝕜] (H : LevelHierarchy 𝕜)
 
 /-- With no post-smoothing, the multigrid matrix norm is bounded
 by the two-grid norm plus a perturbation. If the smoother power is bounded by `C_S` and
-prolongation has lower bound `‖x‖ ≤ C_p ‖p x‖` for `C_p ≥ 0`, the coefficient of the coarse
+prolongation has lower bound `‖x‖ ≤ C_p ‖p x‖`, the coefficient of the coarse
 multigrid norm to the power `γ` is at most `‖p‖ C_p (C_S + ‖M^TG(ν, 0)‖)`. -/
 theorem norm_multigridMatrix_succ_le {ℓ ν γ : ℕ} {C_S C_p : ℝ}
-    (hCp : 0 ≤ C_p) (hS : ‖H.smoother (ℓ + 1) ^ ν‖ ≤ C_S)
+    (hS : ‖H.smoother (ℓ + 1) ^ ν‖ ≤ C_S)
     (hp : ∀ x : EuclideanSpace 𝕜 (Fin (H.size ℓ)),
       ‖x‖ ≤ C_p * ‖WithLp.toLp 2 (H.prol ℓ *ᵥ WithLp.ofLp x)‖) :
     ‖H.multigridMatrix ν 0 γ (ℓ + 1)‖ ≤ ‖H.twoGridMatrix ν 0 ℓ‖ +
       ‖H.prol ℓ‖ * C_p * (C_S + ‖H.twoGridMatrix ν 0 ℓ‖) *
         ‖H.multigridMatrix ν 0 γ ℓ‖ ^ γ := by
   let B := (H.A ℓ)⁻¹ * H.restr ℓ * H.A (ℓ + 1) * H.smoother (ℓ + 1) ^ ν
-  have hB : ‖B‖ ≤ C_p * (C_S + ‖H.twoGridMatrix ν 0 ℓ‖) :=
-    H.norm_coarseSolve_le hCp hS hp
   have hpert : H.multigridMatrix ν 0 γ (ℓ + 1) =
       H.twoGridMatrix ν 0 ℓ + H.prol ℓ * H.multigridMatrix ν 0 γ ℓ ^ γ * B := by
     simp only [multigridMatrix_succ_eq_twoGridMatrix_add, pow_zero, Matrix.one_mul,
       Matrix.mul_assoc, B]
   rw [hpert]
-  calc
-    _ ≤ ‖H.twoGridMatrix ν 0 ℓ‖ + ‖H.prol ℓ * H.multigridMatrix ν 0 γ ℓ ^ γ * B‖ :=
-      norm_add_le _ _
-    _ ≤ ‖H.twoGridMatrix ν 0 ℓ‖ +
-        ‖H.prol ℓ‖ * ‖H.multigridMatrix ν 0 γ ℓ‖ ^ γ * ‖B‖ := by
-      gcongr
-      exact (l2_opNorm_mul _ _).trans (mul_le_mul
-        ((l2_opNorm_mul _ _).trans (by gcongr; exact l2_opNorm_pow_le _ _))
-        le_rfl (norm_nonneg _) (by positivity))
-    _ ≤ _ := by
-      calc
-        _ ≤ ‖H.twoGridMatrix ν 0 ℓ‖ +
-            ‖H.prol ℓ‖ * ‖H.multigridMatrix ν 0 γ ℓ‖ ^ γ *
-              (C_p * (C_S + ‖H.twoGridMatrix ν 0 ℓ‖)) := by gcongr
-        _ = _ := by ring
+  by_cases hCp : C_p < 0
+  · -- A negative prolongation constant is possible only for an empty coarse space.
+    have hP : H.prol ℓ = 0 := by
+      ext i j
+      have h := hp (EuclideanSpace.single j (1 : 𝕜))
+      rw [PiLp.norm_single, norm_one] at h
+      have hn := mul_nonpos_of_nonpos_of_nonneg hCp.le (norm_nonneg
+        (WithLp.toLp 2 (H.prol ℓ *ᵥ WithLp.ofLp (EuclideanSpace.single j (1 : 𝕜)))))
+      linarith
+    simp [hP]
+  · have hB : ‖B‖ ≤ C_p * (C_S + ‖H.twoGridMatrix ν 0 ℓ‖) :=
+      H.norm_coarseSolve_le (le_of_not_gt hCp) hS hp
+    calc
+      _ ≤ ‖H.twoGridMatrix ν 0 ℓ‖ + ‖H.prol ℓ * H.multigridMatrix ν 0 γ ℓ ^ γ * B‖ :=
+        norm_add_le _ _
+      _ ≤ ‖H.twoGridMatrix ν 0 ℓ‖ +
+          ‖H.prol ℓ‖ * ‖H.multigridMatrix ν 0 γ ℓ‖ ^ γ * ‖B‖ := by
+        gcongr
+        exact (l2_opNorm_mul _ _).trans (mul_le_mul
+          ((l2_opNorm_mul _ _).trans (by gcongr; exact l2_opNorm_pow_le _ _))
+          le_rfl (norm_nonneg _) (by positivity))
+      _ ≤ _ := by
+        calc
+          _ ≤ ‖H.twoGridMatrix ν 0 ℓ‖ +
+              ‖H.prol ℓ‖ * ‖H.multigridMatrix ν 0 γ ℓ‖ ^ γ *
+                (C_p * (C_S + ‖H.twoGridMatrix ν 0 ℓ‖)) := by gcongr
+          _ = _ := by ring
 
 /-- **W-cycle convergence** (Hackbusch, Theorem 11.42). Suppose `γ ≥ 2`, every fine system
 matrix is invertible, and the smoothing and approximation properties hold. If positive powers
@@ -161,7 +171,6 @@ theorem norm_multigridMatrix_le_of_wCycle {η : ℕ → ℝ} {C_A C_S C_p Cbar_p
   intro ζ hζ
   have hCS : 0 ≤ C_S := (norm_nonneg _).trans (hS 0 1 le_rfl)
   -- Enlarge the prolongation constants to accommodate empty vector spaces as well.
-  have hCp : 0 ≤ max 0 C_p := le_max_left _ _
   have hp' (ℓ) (x : EuclideanSpace 𝕜 (Fin (H.size ℓ))) :
       ‖x‖ ≤ max 0 C_p * ‖WithLp.toLp 2 (H.prol ℓ *ᵥ WithLp.ofLp x)‖ :=
     (hp ℓ x).1.trans (by gcongr; exact le_max_right _ _)
@@ -184,7 +193,7 @@ theorem norm_multigridMatrix_le_of_wCycle {η : ℕ → ℝ} {C_A C_S C_p Cbar_p
   have hδ1 : δ ≤ 1 := (min_le_left _ _).trans (min_le_left _ _)
   have hrec (j) : ‖H.multigridMatrix ν 0 γ (j + 1)‖ ≤
       δ + C * ‖H.multigridMatrix ν 0 γ j‖ ^ γ := by
-    refine (H.norm_multigridMatrix_succ_le (γ := γ) hCp
+    refine (H.norm_multigridMatrix_succ_le (γ := γ)
       (hS j ν ((le_max_left _ _).trans hν)) (hp' j)).trans ?_
     refine add_le_add (hTG j) (mul_le_mul_of_nonneg_right ?_ (by positivity))
     calc
