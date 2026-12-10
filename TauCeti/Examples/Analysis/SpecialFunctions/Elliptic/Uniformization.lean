@@ -125,9 +125,8 @@ theorem smul_pointedWeierstrassCurve_z₀ :
     (⟨(Units.mk0 (ρ : ℂ) (ne_zero ρ))⁻¹, 0, 0, 0⟩ : VariableChange ℂ) •
         z₀.pointedWeierstrassCurve 3 = z₀.pointedWeierstrassCurve 3 := by
   have hC : (⟨(Units.mk0 (ρ : ℂ) (ne_zero ρ))⁻¹, 0, 0, 0⟩ : VariableChange ℂ) =
-      ⟨(Units.mk0 _ (denom_ne_zero γ₀ z₀))⁻¹, 0, 0, 0⟩ := by
-    congr 2
-    exact Units.ext denom_γ₀_z₀.symm
+      ⟨(Units.mk0 _ (denom_ne_zero γ₀ z₀))⁻¹, 0, 0, 0⟩ :=
+    congrArg (fun u : ℂˣ ↦ (⟨u⁻¹, 0, 0, 0⟩ : VariableChange ℂ)) (Units.ext denom_γ₀_z₀.symm)
   rw [hC, smul_pointedWeierstrassCurve_of_mem_Gamma1 γ₀_mem_Gamma1, γ₀_smul_z₀]
 
 /-- **The automorphism `u = ρ⁻¹` has order `3`**: the changes of variables `(u, 0, 0, 0)` form a

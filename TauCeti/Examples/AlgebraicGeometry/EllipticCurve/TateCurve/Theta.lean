@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Theta.Basic
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.Group.Units.PowEq
 
 /-!
 # Checks for the theta function of the Tate curve: the calibration at `N = 3`
@@ -27,9 +28,9 @@ value and `‖q‖ < 1`, this quotient is the Tate curve with parameter `q`, who
 
 * `thetaRatio_q₃_mul`, `thetaRatio_q₃_pow_three_mul`, `thetaRatio_ζ_mul`: `g_T(q₃ t) = ζ g_T(t)`
   for every unit `ζ`, and for a cube root of unity `ζ`, `g_T(q t) = g_T(t)` and `g_T(ζ t) = g_T(t)`.
-* `thetaRatioForS_q₃_mul`, `thetaRatioForS_ζ_mul`, `thetaRatioForS_ζ_mul_ne`: `g_S(q₃ t) = g_S(t)`,
-  and for a cube root of unity `ζ`, `g_S(ζ t) = ζ⁻¹ g_S(t)`, which for `ζ ≠ 1` is not `ζ g_S(t)`
-  wherever `g_S(t) ≠ 0`.
+* `thetaRatioForS_q₃_mul`, `thetaRatioForS_q₃_pow_three_mul`, `thetaRatioForS_ζ_mul`,
+  `thetaRatioForS_ζ_mul_ne`: `g_S(q₃ t) = g_S(t)`, so `g_S(q t) = g_S(t)`, and for a cube root of
+  unity `ζ`, `g_S(ζ t) = ζ⁻¹ g_S(t)`, which for `ζ ≠ 1` is not `ζ g_S(t)` wherever `g_S(t) ≠ 0`.
 
 So where the functions do not vanish, `g_T(q₃ t) / g_T(t) = ζ`, the exchanged ratio
 `g_S(ζ t) / g_S(t) = ζ⁻¹` is a different value for `ζ ≠ 1`, and for `S = T` the ratio is `1`.
@@ -70,10 +71,6 @@ theorem thetaRatioForS_def (q₃ t : Kˣ) :
       (t : K)⁻¹ * (tateTheta (q₃ ^ 3) (t ^ 3 * q₃⁻¹) / tateTheta (q₃ ^ 3) (t ^ 3)) :=
   (rfl)
 
-/-- A cube root of unity of `Kˣ` is a cube root of unity of `K`. -/
-private theorem val_pow_three_eq_one {ζ : Kˣ} (hζ : ζ ^ 3 = 1) : (ζ : K) ^ 3 = 1 := by
-  rw [← Units.val_pow_eq_pow_val, hζ, Units.val_one]
-
 /-- **`g_T(q₃ t) = ζ g_T(t)`** for every unit `ζ`: with `q = q₃³`, `(q₃ t)³ = q t³`, and
 translation by `q` multiplies `θ(t³ a) / θ(t³)` by `a⁻¹`
 (`TauCeti.tateTheta_self_mul_div_tateTheta_self_mul`). So `g_T(q₃ t) / g_T(t) = ζ` wherever
@@ -87,7 +84,7 @@ times multiplies `g_T` by `ζ³ = 1`. So `g_T` descends to `Kˣ / q^ℤ`. -/
 theorem thetaRatio_q₃_pow_three_mul (q₃ ζ t : Kˣ) (hζ : ζ ^ 3 = 1) :
     thetaRatio q₃ ζ (q₃ ^ 3 * t) = thetaRatio q₃ ζ t := by
   simp only [pow_three, mul_assoc, thetaRatio_q₃_mul]
-  linear_combination thetaRatio q₃ ζ t * val_pow_three_eq_one hζ
+  linear_combination thetaRatio q₃ ζ t * Units.val_pow_eq_one.mpr hζ
 
 /-- **`g_T(ζ t) = g_T(t)` for a cube root of unity `ζ`**, since `(ζ t)³ = t³`. -/
 theorem thetaRatio_ζ_mul (q₃ ζ t : Kˣ) (hζ : ζ ^ 3 = 1) :
@@ -95,13 +92,18 @@ theorem thetaRatio_ζ_mul (q₃ ζ t : Kˣ) (hζ : ζ ^ 3 = 1) :
   simp only [thetaRatio_def, mul_pow, hζ, one_mul]
 
 /-- **`g_S(q₃ t) = g_S(t)`**: translation by `q` multiplies `θ(t³ / q₃) / θ(t³)` by `q₃`, which the
-factor `t⁻¹` cancels. In particular `g_S(q t) = g_S(t)` with `q = q₃³`, so `g_S` descends to
-`Kˣ / q^ℤ`. -/
+factor `t⁻¹` cancels. -/
 theorem thetaRatioForS_q₃_mul (q₃ t : Kˣ) :
     thetaRatioForS q₃ (q₃ * t) = thetaRatioForS q₃ t := by
   simp only [thetaRatioForS_def, mul_pow, mul_assoc, tateTheta_self_mul_div_tateTheta_self_mul,
     Units.val_inv_eq_inv_val, inv_inv, Units.val_mul, mul_inv_rev,
     inv_mul_cancel_left₀ q₃.ne_zero]
+
+/-- **`g_S(q t) = g_S(t)`** with `q = q₃³`: translation by `q₃` three times
+(`thetaRatioForS_q₃_mul`). So `g_S` descends to `Kˣ / q^ℤ`. -/
+theorem thetaRatioForS_q₃_pow_three_mul (q₃ t : Kˣ) :
+    thetaRatioForS q₃ (q₃ ^ 3 * t) = thetaRatioForS q₃ t := by
+  simp only [pow_three, mul_assoc, thetaRatioForS_q₃_mul]
 
 /-- **`g_S(ζ t) = ζ⁻¹ g_S(t)` for a cube root of unity `ζ`**, since `(ζ t)³ = t³`. So the exchanged
 ratio is `g_S(ζ t) / g_S(t) = ζ⁻¹` wherever `g_S(t) ≠ 0`. -/
@@ -120,6 +122,6 @@ theorem thetaRatioForS_ζ_mul_ne (q₃ ζ t : Kˣ) (hζ : ζ ^ 3 = 1) (hζ1 : ζ
   have hinv : (ζ : K)⁻¹ = ζ := mul_right_cancel₀ ht h
   have h2 : (ζ : K) * ζ = 1 := by simpa only [hinv] using mul_inv_cancel₀ ζ.ne_zero
   exact hζ1 (Units.val_eq_one.mp
-    (by linear_combination val_pow_three_eq_one hζ - (ζ : K) * h2))
+    (by linear_combination Units.val_pow_eq_one.mpr hζ - (ζ : K) * h2))
 
 end TauCeti.Examples.TateTheta
