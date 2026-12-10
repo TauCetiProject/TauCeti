@@ -267,7 +267,7 @@ theorem twistedHeight_shift (hQ : 0 < Q) (hL : ∀ v, LinearIndependent K (L v))
 /-- Finitely supported weights with total sum zero can be centered by subtracting each place's
 mean. The resulting weights sum to zero at each place and vanish wherever the original weights
 vanish. The sum of their local maxima is at most the original total absolute weight, and the
-twisted height agrees for every system of forms and every `Q > 0`. -/
+twisted height agrees for the given forms and every `Q > 0`. -/
 theorem exists_centered_weights_twistedHeight_eq (hn : 0 < n)
     (hc : HasFiniteSupport c) (hsum : (∑ᶠ v, ∑ i, c v i) = 0) :
     ∃ d : Place K → Fin n → ℝ, (∀ v, c v = 0 → d v = 0) ∧
