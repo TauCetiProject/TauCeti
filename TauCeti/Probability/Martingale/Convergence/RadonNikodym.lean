@@ -189,7 +189,7 @@ theorem exists_tendsto_eLpNorm_of_hasRNPWith [IsFiniteMeasure μ]
   obtain ⟨g, hgm, hg, hfg, hae, -⟩ := hf.exists_tendsto_of_hasRNPWith hE hmax
   -- By Fatou's lemma, the almost everywhere limit inherits the `Lᵖ` bound.
   have hgp : MemLp g p μ := memLp_iff.2 ((Lp.eLpNorm_le_of_ae_tendsto (Eventually.of_forall hC)
-    (fun n => ((hf.stronglyAdapted n).mono (F.le n)).aestronglyMeasurable) hg.aestronglyMeasurable
+    (fun n => (hf.integrable n).aestronglyMeasurable) hg.aestronglyMeasurable
       hae).trans_lt (lt_top_iff_ne_top.2 hC_top))
   have : SigmaFinite (μ.trim (iSup_le F.le)) := sigmaFiniteTrim_mono _ (le_iSup F 0)
   have hL := hgp.tendsto_eLpNorm_condExp_of_sigmaFiniteFiltration (ℱ := F) hp.le hp_top
@@ -223,7 +223,7 @@ private theorem ae_exists_tendsto_of_hasRNPWith_of_isFiniteMeasure {μ : Measure
   -- The norms form an `L¹`-bounded real submartingale, so they converge almost everywhere.
   have hnorm : ∀ᵐ ω ∂μ, ∃ c, Tendsto (fun n => ‖f n ω‖) atTop (𝓝 c) := by
     refine hf.norm.exists_ae_tendsto_of_bdd (lt_of_le_of_lt (iSup_mono fun n => ?_) hbdd)
-    have hm := ((hf.stronglyAdapted n).mono (F.le n)).aestronglyMeasurable (μ := μ)
+    have hm := (hf.integrable n).aestronglyMeasurable
     rw [eLpNorm_norm _ hm, eLpNorm_one_eq_lintegral_eNorm hm]
   -- On a path with norms below `k`, the martingale agrees with its process stopped at `τ k`.
   filter_upwards [hnorm, ae_all_iff.2 hstop] with ω ⟨c, hc⟩ hst
@@ -280,8 +280,7 @@ theorem exists_ae_tendsto_of_hasRNPWith_of_eLpNorm_le
     (hC : ∀ n, eLpNorm (f n) p μ ≤ C) (hC_top : C ≠ ∞) :
     ∃ g : Ω → E, StronglyMeasurable[⨆ n, F n] g ∧ eLpNorm g p μ ≤ C ∧
       ∀ᵐ ω ∂μ, Tendsto (fun n => f n ω) atTop (𝓝 (g ω)) := by
-  have hmeas (n : ℕ) : AEStronglyMeasurable (f n) μ :=
-    ((hf.stronglyAdapted n).mono (F.le n)).aestronglyMeasurable
+  have hmeas (n : ℕ) : AEStronglyMeasurable (f n) μ := (hf.integrable n).aestronglyMeasurable
   have hexp : 0 ≤ 1 / (1 : ℝ≥0∞).toReal - 1 / p.toReal := by
     rw [ENNReal.toReal_one, div_one, sub_nonneg]
     rcases eq_or_ne p ∞ with rfl | hp_top
@@ -320,6 +319,14 @@ private theorem HasRNP.hasRNPWith_trim_dyadicFiltration (h : HasRNP X) :
     @HasRNPWith I (⨆ n, dyadicFiltration n) X _ _ (volume.trim (iSup_le dyadicFiltration.le)) :=
   @HasRNP.hasRNPWith X _ _ h I (⨆ n, dyadicFiltration n) _ _
 
+omit [NormedSpace ℝ X] [CompleteSpace X] in
+/-- A function on the unit interval bounded in norm by `C` has `Lᵖ` seminorm at most `C`, because
+the unit interval has measure one. This bounds the martingales in the converse directions below. -/
+private theorem eLpNorm_le_ofReal_of_forall_norm_le {g : I → X}
+    (hg : AEStronglyMeasurable g volume) {C : ℝ} (hC : ∀ x, ‖g x‖ ≤ C) (p : ℝ≥0∞) :
+    eLpNorm g p volume ≤ ENNReal.ofReal C := by
+  simpa using eLpNorm_le_of_ae_bound (p := p) hg (Eventually.of_forall hC)
+
 /-- **The martingale criterion for the Radon–Nikodým property, almost everywhere form.** Let
 `1 ≤ p ≤ ∞`. A Banach space `X` has the Radon–Nikodým property if and only if every `Lᵖ`-bounded
 `X`-valued martingale on the dyadic filtration of the unit interval converges almost everywhere. -/
@@ -332,8 +339,7 @@ theorem hasRNP_iff_forall_ae_tendsto {p : ℝ≥0∞} (hp : 1 ≤ p) :
   · obtain ⟨g, -, -, hg⟩ := hf.exists_ae_tendsto_of_hasRNPWith_of_eLpNorm_le
       h.hasRNPWith_trim_dyadicFiltration hp hC hC_top
     exact ⟨g, hg⟩
-  · simpa using eLpNorm_le_of_ae_bound (μ := volume) (p := p) ((hf.stronglyAdapted n).mono
-      (dyadicFiltration.le n)).aestronglyMeasurable (Eventually.of_forall (hC n))
+  · exact eLpNorm_le_ofReal_of_forall_norm_le (hf.integrable n).aestronglyMeasurable (hC n) p
 
 /-- **The martingale criterion for the Radon–Nikodým property, `Lᵖ` form.** Let `1 < p < ∞`. A
 Banach space `X` has the Radon–Nikodým property if and only if every `Lᵖ`-bounded `X`-valued
@@ -348,8 +354,7 @@ theorem hasRNP_iff_forall_tendsto_eLpNorm {p : ℝ≥0∞} (hp : 1 < p) (hp_top 
   · obtain ⟨g, -, -, -, -, hg⟩ := hf.exists_tendsto_eLpNorm_of_hasRNPWith
       h.hasRNPWith_trim_dyadicFiltration hp hp_top hC hC_top
     exact ⟨g, hg⟩
-  · simpa using eLpNorm_le_of_ae_bound (μ := volume) (p := p) ((hf.stronglyAdapted n).mono
-      (dyadicFiltration.le n)).aestronglyMeasurable (Eventually.of_forall (hC n))
+  · exact eLpNorm_le_ofReal_of_forall_norm_le (hf.integrable n).aestronglyMeasurable (hC n) p
 
 /-- **The martingale criterion for the Radon–Nikodým property, uniformly integrable form.** A
 Banach space `X` has the Radon–Nikodým property if and only if every uniformly integrable
@@ -362,8 +367,7 @@ theorem hasRNP_iff_forall_uniformIntegrable_tendsto_eLpNorm :
     fun f hf ⟨C, hC⟩ => h f hf ?_⟩
   · -- A uniformly integrable martingale is `L¹`-bounded, so it converges almost everywhere, and
     -- Vitali's convergence theorem upgrades this to convergence in `L¹`.
-    have hmeas (n : ℕ) : AEStronglyMeasurable (f n) volume :=
-      ((hf.stronglyAdapted n).mono (dyadicFiltration.le n)).aestronglyMeasurable
+    have hmeas (n : ℕ) : AEStronglyMeasurable (f n) volume := (hf.integrable n).aestronglyMeasurable
     obtain ⟨g, -, hgC, hg⟩ := hf.exists_ae_tendsto_of_hasRNPWith_of_eLpNorm_le
       h.hasRNPWith_trim_dyadicFiltration le_rfl (le_iSup (fun n => eLpNorm (f n) 1 volume))
       hui.iSup_eLpNorm_lt.ne
@@ -371,8 +375,8 @@ theorem hasRNP_iff_forall_uniformIntegrable_tendsto_eLpNorm :
       (memLp_iff.2 (hgC.trans_lt hui.iSup_eLpNorm_lt)) hui.unifIntegrable hg⟩
   · -- A uniformly bounded family is dominated by a constant, hence uniformly integrable.
     refine (memLp_const (μ := volume) (p := 1) C).uniformIntegrable_of_eNorm_le le_rfl
-      ENNReal.one_ne_top (fun n => ((hf.stronglyAdapted n).mono
-        (dyadicFiltration.le n)).aestronglyMeasurable) fun n => ae_of_all _ fun x => ?_
+      ENNReal.one_ne_top (fun n => (hf.integrable n).aestronglyMeasurable)
+      fun n => ae_of_all _ fun x => ?_
     rw [← ofReal_norm, ← ofReal_norm]
     exact ENNReal.ofReal_le_ofReal ((hC n x).trans (Real.le_norm_self C))
 
