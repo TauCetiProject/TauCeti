@@ -316,10 +316,7 @@ theorem exists_conj_eq_of_closure_pair_eq_dihedralGL {u : Rˣ}
         X = P * transvectionWeylElement zero_ne_one * P⁻¹ ∧
           Y = P * (diagInvGL μ * transvectionWeylElement zero_ne_one) * P⁻¹) := by
   -- A unit of infinite order lives in a nontrivial ring.
-  have : Nontrivial R := by
-    by_contra hR
-    rw [not_nontrivial_iff_subsingleton] at hR
-    exact hu (Subsingleton.elim u 1 ▸ IsOfFinOrder.one)
+  have : Nontrivial R := ⟨⟨u, 1, fun h1 ↦ hu (Units.val_eq_one.1 h1 ▸ IsOfFinOrder.one)⟩⟩
   have hX : X ∈ dihedralGL (zpowers u) := h ▸ subset_closure (Set.mem_insert _ _)
   have hY : Y ∈ dihedralGL (zpowers u) := h ▸ subset_closure (Set.mem_insert_of_mem _ rfl)
   have hJ : transvectionWeylElement zero_ne_one ∈ Subgroup.closure {X, Y} :=
