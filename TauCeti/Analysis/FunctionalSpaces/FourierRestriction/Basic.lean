@@ -13,6 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
 import TauCeti.MeasureTheory.Function.Lp.Star
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
+import TauCeti.MeasureTheory.Group.Prod
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -53,6 +54,10 @@ space, by Mathlib's `MeasureTheory.L2.innerProductSpace`.
   the square of the norm is `∫∫ w(ξ)² ⟨τ - h(ξ)⟩^{2b} ‖F‖² dτ dm`.
 * `TauCeti.memLp_fourierRestrictionMeasure_iff`: `F` is in `X^{w,b}_h` exactly when it is
   measurable for the weighted measure and this integral is finite.
+* `TauCeti.fourierRestrictionWeight_inv_neg`: the weight of `(w⁻¹, -b)` is the reciprocal of the
+  weight of `(w, b)`. When `h` and `w` are measurable and `w ≠ 0` `m`-a.e., this makes
+  `X^{1/w,-b}_h` the dual of `X^{w,b}_h` for complete `E`
+  (`TauCeti.FourierRestrictionSpace.dualEquiv`).
 * `TauCeti.fourierRestrictionMeasure_one_zero`: for `w = 1` and `b = 0` the measure is `dτ dm`,
   whatever `h` is, so `X^{1,0}_h = L²(ℝ × Ξ)`.
 * `TauCeti.absolutelyContinuous_fourierRestrictionMeasure`: if `w ≠ 0` almost everywhere, the
@@ -118,6 +123,16 @@ theorem fourierRestrictionWeight_pos {h w : Ξ → ℝ} (b : ℝ) {p : ℝ × Ξ
     0 < fourierRestrictionWeight h w b p :=
   mul_pos (pow_pos (abs_pos.2 hw) 2 |>.trans_eq (sq_abs _))
     (Real.rpow_pos_of_pos (by positivity) _)
+
+/-- The weight of `(w⁻¹, -b)` is the reciprocal of the weight of `(w, b)`, also where `w` vanishes,
+since `0⁻¹ = 0`. When `h` and `w` are measurable, `w ≠ 0` `m`-almost everywhere and `E` is
+complete, it makes `X^{1/w,-b}_h` the dual of `X^{w,b}_h` under the unweighted pairing (see
+`TauCeti.FourierRestrictionSpace.dualEquiv`). -/
+theorem fourierRestrictionWeight_inv_neg (h w : Ξ → ℝ) (b : ℝ) :
+    fourierRestrictionWeight h w⁻¹ (-b) = (fourierRestrictionWeight h w b)⁻¹ := by
+  funext ⟨τ, ξ⟩
+  rw [Pi.inv_apply, fourierRestrictionWeight_apply, fourierRestrictionWeight_apply, Pi.inv_apply,
+    Real.rpow_neg (by positivity), inv_pow, mul_inv]
 
 /-- The weight only sees the modulation `τ - h(ξ)`: shifting `τ` by `c(ξ)` is the same as shifting
 the dispersion relation by `c`. -/
@@ -207,18 +222,24 @@ theorem fourierRestrictionMeasure_absolutelyContinuous (m : Measure Ξ) (h w : �
     fourierRestrictionMeasure m h w b ≪ volume.prod m :=
   withDensity_absolutelyContinuous _ _
 
+/-- If the weight `w` vanishes only on an `m`-null set, then the Fourier restriction weight is
+positive for almost every `(τ, ξ)`. -/
+theorem ae_fourierRestrictionWeight_pos {m : Measure Ξ} (h : Ξ → ℝ) {w : Ξ → ℝ}
+    (hw0 : ∀ᵐ ξ ∂m, w ξ ≠ 0) (b : ℝ) :
+    ∀ᵐ p ∂(volume.prod m), 0 < fourierRestrictionWeight h w b p := by
+  filter_upwards [(Measure.quasiMeasurePreserving_snd (μ := (volume : Measure ℝ))).ae hw0]
+    with p hp
+  exact fourierRestrictionWeight_pos b hp
+
 /-- If the weight `w` vanishes only on an `m`-null set, then `dτ dm` is absolutely continuous with
 respect to the Fourier restriction measure. So the two measures have the same null sets, and the
 elements of `X^{w,b}_h` are classes of functions modulo `dτ dm`. -/
 theorem absolutelyContinuous_fourierRestrictionMeasure {m : Measure Ξ} {h w : Ξ → ℝ}
     (hh : Measurable h) (hw : Measurable w) (hw0 : ∀ᵐ ξ ∂m, w ξ ≠ 0) (b : ℝ) :
-    volume.prod m ≪ fourierRestrictionMeasure m h w b := by
-  refine absolutelyContinuous_withDensity_ofReal
-    (measurable_fourierRestrictionWeight hh hw b).aemeasurable ?_
-  have hsnd : ∀ᵐ p ∂(volume.prod m), w p.2 ≠ 0 :=
-    (Measure.quasiMeasurePreserving_snd (μ := (volume : Measure ℝ))).ae hw0
-  filter_upwards [hsnd] with p hp
-  exact fourierRestrictionWeight_pos b hp
+    volume.prod m ≪ fourierRestrictionMeasure m h w b :=
+  absolutelyContinuous_withDensity_ofReal
+    (measurable_fourierRestrictionWeight hh hw b).aemeasurable
+    (ae_fourierRestrictionWeight_pos h hw0 b)
 
 /-! ### The norm -/
 
@@ -347,6 +368,14 @@ theorem norm_sq_eq {E : Type*} [NormedAddCommGroup E] {m : Measure Ξ} {h w : Ξ
       ∂(volume.prod m)).toReal := by
   rw [Lp.norm_def, ← ENNReal.toReal_pow,
     eLpNorm_fourierRestrictionMeasure_sq hh hw b (Lp.aestronglyMeasurable F)]
+
+/-- An element of `X^{w,b}_h` is a.e.-strongly measurable for the unweighted measure
+`volume.prod m`, not only for the Fourier restriction measure: its representative is strongly
+measurable. -/
+theorem aestronglyMeasurable_volume_prod {E : Type*} [NormedAddCommGroup E] {m : Measure Ξ}
+    {h w : Ξ → ℝ} {b : ℝ} (F : FourierRestrictionSpace E m h w b) :
+    AEStronglyMeasurable F (volume.prod m) :=
+  (Lp.stronglyMeasurable F).aestronglyMeasurable
 
 variable (𝕜 : Type*) {E : Type*} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E]
   [IsBoundedSMul 𝕜 E] {m : Measure Ξ} [SFinite m] {h₁ h₂ w : Ξ → ℝ} {b : ℝ}
@@ -496,9 +525,7 @@ theorem eLpNorm_fourierRestrictionMeasure_comp_sub_le {E : Type*} [NormedAddComm
   have hTe : MeasurableEmbedding fun p : ℝ × Ξ => (p.1 + τ₀, p.2) :=
     (MeasurableEquiv.prodCongr (MeasurableEquiv.addRight τ₀) (MeasurableEquiv.refl Ξ))
       |>.measurableEmbedding
-  have hFτ : AEStronglyMeasurable (fun p : ℝ × Ξ => F (p.1 - τ₀, p.2)) (volume.prod m) := by
-    have hS := measurePreserving_add_comp_prod volume m (g := fun _ : Ξ => -τ₀) measurable_const
-    simpa [Function.comp_def, sub_eq_add_neg] using hF.comp_measurePreserving hS
+  have hFτ := hF.comp_sub_fst τ₀
   have hac := fourierRestrictionMeasure_absolutelyContinuous m h w b
   rw [← ENNReal.pow_le_pow_left_iff two_ne_zero, mul_pow, ofReal_two_rpow_mul_rpow_sq,
     eLpNorm_fourierRestrictionMeasure_sq hh hw b (hFτ.mono_ac hac),

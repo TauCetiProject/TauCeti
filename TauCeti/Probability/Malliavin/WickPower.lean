@@ -133,8 +133,7 @@ this uses `W 0 = 0` almost surely. -/
 theorem wickPower_ae_eq_eval_hermiteHeat (hW : IsIsonormal W P) (n : ℕ) (h : H) :
     wickPower W n h =ᵐ[P] fun ω ↦ (hermiteHeat n (‖h‖ ^ 2)).eval (W h ω) := by
   rcases eq_or_ne h 0 with rfl | hh
-  · have h0 : W 0 =ᵐ[P] fun _ ↦ 0 := by simpa using hW.ae_eq_add 0 0 0 0
-    filter_upwards [h0] with ω hω
+  · filter_upwards [hW.ae_eq_zero] with ω hω
     rw [wickPower_eq_mul_hermite]
     rcases eq_or_ne n 0 with rfl | hn
     · simp

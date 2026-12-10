@@ -49,6 +49,8 @@ So a complemented submodule of full rank is the whole module
 * `Submodule.quotientEquiv_trans_quotientEquivOfIsCompl`: an isomorphism of quotients induced by a
   linear isomorphism, read through matching complements, is its restriction to the complements.
 * `IsCompl.prod`: a product of complementary pairs is complementary.
+* `LinearEquiv.exists_isCompl_of_prod`: a product splitting `e : V ≃ₗ[R] H × W` identifying `H`
+  with `H × {0}` induces a complement `Z` of `H` and an equivalence `W ≃ₗ[R] Z` matching `e.symm`.
 * `IsCompl.pi`: the products of the members of a family of complementary pairs are complementary.
 * `Submodule.finite_free_of_isCompl`: a direct summand of a finite flat module over a local ring
   is finite free.
@@ -112,6 +114,29 @@ theorem IsCompl.prod (hL : IsCompl L₁ L₂) (hM : IsCompl M₁ M₂) :
   refine IsCompl.of_eq ?_ ?_
   · rw [Submodule.prod_inf_prod, hL.inf_eq_bot, hM.inf_eq_bot, Submodule.prod_bot]
   · rw [Submodule.prod_sup_prod, hL.sup_eq_top, hM.sup_eq_top, Submodule.prod_top]
+
+/-- Given a linear equivalence `e : V ≃ₗ[R] H × W` identifying `H` with `H × {0}`, the image
+`Z = range (e.symm ∘ₗ inr)` is a complement of `H` in `V` equipped with a linear equivalence
+`eW : W ≃ₗ[R] Z` such that `(H.prodEquivOfIsCompl Z hHZ) (h, eW w) = e.symm (h, w)`. -/
+theorem LinearEquiv.exists_isCompl_of_prod {R V W : Type*} [Ring R] [AddCommGroup V] [Module R V]
+    [AddCommMonoid W] [Module R W] {H : Submodule R V}
+    (e : V ≃ₗ[R] H × W) (he : ∀ h : H, e h = (h, 0)) :
+    ∃ (Z : Submodule R V) (hHZ : IsCompl H Z) (eW : W ≃ₗ[R] Z),
+      ∀ (h : H) (w : W), (H.prodEquivOfIsCompl Z hHZ) (h, eW w) = e.symm (h, w) := by
+  let j : W →ₗ[R] V := e.symm.toLinearMap.comp (LinearMap.inr R H W)
+  have hj : Function.Injective j := e.symm.injective.comp fun _ _ h ↦ by simpa using h
+  have hH : (LinearMap.range (LinearMap.inl R H W)).map e.symm.toLinearMap = H := by
+    ext v
+    simp only [Submodule.mem_map, LinearMap.mem_range, LinearEquiv.coe_toLinearMap]
+    exact ⟨fun ⟨_, ⟨h, rfl⟩, hv⟩ ↦ by simp [← hv, e.symm_apply_eq.mpr (he h).symm],
+      fun hv ↦ ⟨(⟨v, hv⟩, 0), ⟨⟨v, hv⟩, rfl⟩, e.symm_apply_eq.mpr (he ⟨v, hv⟩).symm⟩⟩
+  have hHZ : IsCompl H (LinearMap.range j) := by
+    have hc := (Submodule.orderIsoMapComap e.symm).isCompl (LinearMap.isCompl_range_inl_inr (R := R)
+      (M := H) (M₂ := W))
+    simpa [Submodule.orderIsoMapComap_apply, hH, ← LinearMap.range_comp, j] using hc
+  refine ⟨LinearMap.range j, hHZ, LinearEquiv.ofInjective j hj, fun h w ↦ e.injective ?_⟩
+  rw [Submodule.coe_prodEquivOfIsCompl', map_add, he, LinearEquiv.ofInjective_apply]
+  simp [j]
 
 end Prod
 
