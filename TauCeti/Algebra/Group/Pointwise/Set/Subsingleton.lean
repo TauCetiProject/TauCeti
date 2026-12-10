@@ -18,7 +18,8 @@ and `e, e'` of `E`, cancellation forces `d * e = d' * e'` and `d * e' = d' * e`,
 (`Set.subsingleton_or_subsingleton_of_add_subset_pair`) is about Minkowski sums.
 
 This is the lattice step of the segment criterion for the irreducibility of a multivariate
-polynomial whose Newton polytope is a segment without interior lattice points.
+polynomial whose Newton polytope is a segment between distinct exponent vectors whose only
+lattice points are its endpoints.
 
 ## Main statements
 
