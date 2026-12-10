@@ -14,12 +14,21 @@ public import Mathlib.CategoryTheory.Whiskering
 
 In a horizontal representation, the representative of a concatenation need not
 equal the binary composite of the representatives. There is instead a canonical
-isomorphism: expand the representative back to the concatenated path, reduce
-its two factors separately, and apply the chosen binary comparison. The
-comparison is natural in both globular cells and includes empty paths. Its
-singleton and empty cases recover the binary comparison, associator and unitors
-of the represented generator bicategory. Naturality uses Mathlib's product and
-whiskering of natural isomorphisms.
+isomorphism (`repCompIso`): expand the representative back to the concatenated
+path, reduce its two factors separately, and apply the chosen binary comparison.
+The comparison is natural in both globular cells (constructed using Mathlib's
+product and whiskering of natural isomorphisms) and includes empty paths.
+
+Without assuming strictness, `repCompIso` is uniquely characterized by factoring
+`repIso` of a concatenation through the separate factor reductions and the binary
+comparison (`repCompIso_eq_iff`). For arbitrary paths it satisfies left and right
+unit laws (`repCompIso_nil_left`, `repCompIso_nil_right`) and an associativity
+coherence law (`repCompIso_assoc`) with the unitors and associator of the
+represented generator bicategory, recovering those structure isomorphisms and the
+binary comparison on empty and singleton paths. It also governs how changing the
+top or bottom boundary of a horizontal pasting along `repIso` interacts with
+reducing each factor separately (`changeTop_repCompIso_changeTop_repIso`,
+`changeBottom_repCompIso_changeBottom_repIso`).
 
 Applying these constructions to the transpose gives their vertical counterparts.
 
