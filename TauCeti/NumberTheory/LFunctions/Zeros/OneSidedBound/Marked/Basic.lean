@@ -43,6 +43,8 @@ and every member of `Λ` is induced by an a-place; it is a *full mark* if moreov
   exceptional prime, `2 ^ D.e` divides the order of `(-p) ^ o₀(p)` modulo `q₁`.
 * `TauCeti.OneSidedBound.AdmissibleData.IsMarked.card_le`: a marked set has at most
   `towerDeg (22 * D.e)` members.
+* `TauCeti.OneSidedBound.AdmissibleData.IsFullMark.card_image_hostPadicPrime_le`: the primes
+  induced by the a-places number at most twice the members of a full mark.
 
 ## References
 
@@ -180,5 +182,25 @@ structure IsFullMark (p : ℕ) [Fact p.Prime] [NormedAlgebra ℚ_[p] F] (ι : �
   /-- Every a-place induces a member of `Λ` or the conjugate of a member of `Λ`. -/
   mem_or_conjPlace_mem : ∀ τ ∈ D.aPlaces, P.hostPadicPrime (22 * D.e) p ι τ ∈ Λ ∨
     (P.hostPadicPrime (22 * D.e) p ι τ).conjPlace ∈ Λ
+
+/-- The primes induced by the a-places number at most twice the members of a full mark: each
+lies in `Λ` or is the conjugate of a member of `Λ`. -/
+theorem IsFullMark.card_image_hostPadicPrime_le {D : AdmissibleData P vacuumBound x} {p : ℕ}
+    [Fact p.Prime] [NormedAlgebra ℚ_[p] F] {ι : ℂ →+* F}
+    {Λ : Finset (HeightOneSpectrum (𝓞 (P.hostField (22 * D.e))))}
+    [DecidableEq (HeightOneSpectrum (𝓞 (P.hostField (22 * D.e))))] (h : D.IsFullMark p ι Λ) :
+    (D.aPlaces.image (P.hostPadicPrime (22 * D.e) p ι)).card ≤ 2 * Λ.card := by
+  have hsub : D.aPlaces.image (P.hostPadicPrime (22 * D.e) p ι) ⊆
+      Λ ∪ Λ.image HeightOneSpectrum.conjPlace := by
+    intro w hw
+    obtain ⟨τ, hτ, rfl⟩ := Finset.mem_image.mp hw
+    rcases h.mem_or_conjPlace_mem τ hτ with hmem | hconj
+    · exact Finset.mem_union_left _ hmem
+    · exact Finset.mem_union_right _ (Finset.mem_image.mpr ⟨_, hconj,
+        HeightOneSpectrum.conjPlace_conjPlace _⟩)
+  calc _ ≤ (Λ ∪ Λ.image HeightOneSpectrum.conjPlace).card := Finset.card_le_card hsub
+    _ ≤ Λ.card + (Λ.image HeightOneSpectrum.conjPlace).card := Finset.card_union_le _ _
+    _ ≤ Λ.card + Λ.card := Nat.add_le_add_left Finset.card_image_le _
+    _ = 2 * Λ.card := (two_mul _).symm
 
 end TauCeti.OneSidedBound.AdmissibleData
