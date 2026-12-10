@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.ExtendScalars.Basic
-public import TauCeti.Algebra.Ring.Hom
 import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Counit
 import TauCeti.Algebra.Category.ModuleCat.Monoidal.ExtendScalars
 
@@ -143,6 +142,41 @@ theorem extendScalars_comp_id :
     NatTrans.id_app, comp_hom_f, id_hom_f, extendScalarsComp_hom_app_hom_f,
     extendScalarsId_hom_app_hom_f] at hM ⊢
   exact hM
+
+/-- Componentwise associativity for the scalar-extension composition comparison. -/
+@[reassoc]
+theorem extendScalars_assoc_app (M : FrobeniusModuleCat σ₁) :
+    (extendScalarsComp (f₂₃.comp f₁₂) (RingHom.comp_intertwines h₁₂ h₂₃) f₃₄ h₃₄
+        (RingHom.comp_intertwines (RingHom.comp_intertwines h₁₂ h₂₃) h₃₄)).hom.app M ≫
+      (extendScalars f₃₄ h₃₄).map
+        ((extendScalarsComp f₁₂ h₁₂ f₂₃ h₂₃ (RingHom.comp_intertwines h₁₂ h₂₃)).hom.app M) =
+    (extendScalarsComp f₁₂ h₁₂ (f₃₄.comp f₂₃) (RingHom.comp_intertwines h₂₃ h₃₄)
+        (RingHom.comp_intertwines h₁₂ (RingHom.comp_intertwines h₂₃ h₃₄))).hom.app M ≫
+      (extendScalarsComp f₂₃ h₂₃ f₃₄ h₃₄ (RingHom.comp_intertwines h₂₃ h₃₄)).hom.app
+        ((extendScalars f₁₂ h₁₂).obj M) := by
+  simpa only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.whiskerLeft_app,
+    Functor.associator_inv_app, Category.comp_id] using
+    NatTrans.congr_app (extendScalars_assoc f₁₂ f₂₃ f₃₄ h₁₂ h₂₃ h₃₄) M
+
+/-- Extending the identity comparison cancels the composition comparison with the source
+identity map. -/
+@[reassoc]
+theorem extendScalars_id_comp_app (M : FrobeniusModuleCat σ₁) :
+    (extendScalarsComp (σ := σ₁) (RingHom.id R₁) rfl f₁₂ h₁₂ h₁₂).hom.app M ≫
+      (extendScalars f₁₂ h₁₂).map ((extendScalarsId (σ := σ₁) rfl).hom.app M) = 𝟙 _ := by
+  simpa only [NatTrans.comp_app, Functor.whiskerRight_app, Functor.leftUnitor_hom_app,
+    Functor.comp_obj, Functor.id_obj, Category.comp_id, NatTrans.id_app] using
+    NatTrans.congr_app (extendScalars_id_comp f₁₂ h₁₂) M
+
+/-- Applying the identity comparison cancels the composition comparison with the target
+identity map. -/
+@[reassoc]
+theorem extendScalars_comp_id_app (M : FrobeniusModuleCat σ₁) :
+    (extendScalarsComp (σ'' := σ₂) f₁₂ h₁₂ (RingHom.id R₂) rfl h₁₂).hom.app M ≫
+      (extendScalarsId (σ := σ₂) rfl).hom.app ((extendScalars f₁₂ h₁₂).obj M) = 𝟙 _ := by
+  simpa only [NatTrans.comp_app, Functor.whiskerLeft_app, Functor.rightUnitor_hom_app,
+    Functor.comp_obj, Functor.id_obj, Category.comp_id, NatTrans.id_app] using
+    NatTrans.congr_app (extendScalars_comp_id f₁₂ h₁₂) M
 
 end Coherence
 
