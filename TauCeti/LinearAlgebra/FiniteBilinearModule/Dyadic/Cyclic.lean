@@ -195,20 +195,11 @@ noncomputable def dyadicCyclicBilinearIsometryOfModEq {k : ℕ} [NeZero k] {θ �
     { toAddMonoidHom := AddMonoidHom.id (ZMod (2 ^ k))
       map_pairing' := fun x y ↦ by
         -- Evaluate the identity homomorphism on the concrete cyclic carrier.
-        change (dyadicCyclic k η).toFiniteBilinearModule.pairing x y =
+        change (dyadicCyclic k η).toFiniteBilinearModule.pairing
+            (x : ZMod (2 ^ k)) (y : ZMod (2 ^ k)) =
           (dyadicCyclic k θ).toFiniteBilinearModule.pairing x y
-        obtain ⟨a, rfl⟩ := ZMod.intCast_surjective (n := 2 ^ k) x
-        obtain ⟨b, rfl⟩ := ZMod.intCast_surjective (n := 2 ^ k) y
-        rw [dyadicCyclic_pairing_intCast, dyadicCyclic_pairing_intCast]
-        have hvalue (s : ℤ) :
-            ((s * a * b / 2 ^ k : ℚ) : AddCircle (1 : ℚ)) =
-              ZMod.toRatAddCircle (2 ^ k) ((s * a * b : ℤ) : ZMod (2 ^ k)) := by
-          rw [ZMod.toRatAddCircle_intCast]
-          simp only [Int.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
-        rw [hvalue η, hvalue θ]
-        congr 1
-        push_cast
-        rw [(ZMod.intCast_eq_intCast_iff η θ (2 ^ k)).mpr h.symm] }
+        erw [dyadicCyclic_pairing k η, dyadicCyclic_pairing k θ,
+          (ZMod.intCast_eq_intCast_iff η θ (2 ^ k)).mpr h.symm] }
   exact g.toIsometry (by exact Function.bijective_id)
 
 /-- The coefficient-congruence bilinear isometry acts as the identity on the cyclic group. -/

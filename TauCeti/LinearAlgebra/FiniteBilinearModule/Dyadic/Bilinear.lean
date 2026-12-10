@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.FiniteBilinearModule.Dyadic.Classification
+public import TauCeti.LinearAlgebra.FiniteBilinearModule.UnitSquare
 import TauCeti.LinearAlgebra.FiniteBilinearModule.Quadratic.Refinement
+import TauCeti.Data.ZMod.UnitSquare
+import TauCeti.Data.Int.LinearCongruence
 
 /-!
 # Cyclic symmetric pairings on finite two-groups
@@ -24,6 +27,11 @@ of constituents can satisfy further relations.
 
 The distinction from quadratic forms is essential: the pairing reads coefficients
 modulo `2^k`, whereas its quadratic refinement reads them modulo `2^{k+1}`.
+
+The unit-square criterion, odd-coefficient criterion, and canonical-representative
+proofs adapt the corresponding quadratic proofs in
+`TauCeti.LinearAlgebra.FiniteBilinearModule.Dyadic.Classification`, sharing their
+unit-square and odd-residue arithmetic.
 
 ## References
 
@@ -67,37 +75,17 @@ theorem exists_dyadicCyclic_isometry (A : FiniteBilinearModule.{u}) [IsAddCyclic
 
 /-- Cyclic dyadic pairings are isometric exactly when their coefficients differ by a
 unit square modulo their order. This also includes even coefficients. -/
-@[simp]
 theorem nonempty_isometry_dyadicCyclic_iff {k : ℕ} [NeZero k] (θ η : ℤ) :
     Nonempty (Isometry (dyadicCyclic k θ).toFiniteBilinearModule
       (dyadicCyclic k η).toFiniteBilinearModule) ↔
       ∃ u : (ZMod (2 ^ k))ˣ, (θ : ZMod (2 ^ k)) = η * (u : ZMod (2 ^ k)) ^ 2 := by
-  constructor
-  · rintro ⟨f⟩
-    let e : ZMod (2 ^ k) ≃+ ZMod (2 ^ k) := f.toAddEquiv
-    let u : (ZMod (2 ^ k))ˣ := ((ZMod.AddAutEquivUnits (2 ^ k)) e).toMul
-    have hu : (u : ZMod (2 ^ k)) = e 1 := by
-      simp [u, ZMod.AddAutEquivUnits_apply]
-    have h : (dyadicCyclic k η).toFiniteBilinearModule.pairing (e 1) (e 1) =
-        (dyadicCyclic k θ).toFiniteBilinearModule.pairing
-          (1 : ZMod (2 ^ k)) (1 : ZMod (2 ^ k)) := f.map_pairing _ _
-    rw [dyadicCyclic_pairing, dyadicCyclic_pairing] at h
-    exact ⟨u, by simpa [hu, pow_two, mul_assoc] using
-      (ZMod.toRatAddCircle_injective (2 ^ k) h).symm⟩
-  · rintro ⟨u, hu⟩
-    let e : ZMod (2 ^ k) ≃+ ZMod (2 ^ k) := AddAut.mulRight u
-    have hpair (x y : ZMod (2 ^ k)) :
-        (dyadicCyclic k η).toFiniteBilinearModule.pairing (e x) (e y) =
-          (dyadicCyclic k θ).toFiniteBilinearModule.pairing x y := by
-      simp only [e, AddAut.mulRight_apply, dyadicCyclic_pairing]
-      congr 1
-      rw [hu]
-      ring
-    exact ⟨{ toAddEquiv := e, map_pairing' := hpair }⟩
+  exact nonempty_isometry_iff_exists_unit_sq _ _ (AddEquiv.refl _) (AddEquiv.refl _) _ _
+    (dyadicCyclic_pairing k θ) (dyadicCyclic_pairing k η)
 
 /-- For odd coefficients the complete invariant of a cyclic dyadic pairing is its
 coefficient modulo `2^min(k,3)`: modulo two at order two, modulo four at order four,
 and modulo eight at every larger order. Only the source coefficient is assumed odd. -/
+@[simp]
 theorem nonempty_isometry_dyadicCyclic_iff_modEq {k : ℕ} [NeZero k] {θ η : ℤ}
     (hθ : Odd θ) :
     Nonempty (Isometry (dyadicCyclic k θ).toFiniteBilinearModule
@@ -106,14 +94,7 @@ theorem nonempty_isometry_dyadicCyclic_iff_modEq {k : ℕ} [NeZero k] {θ η : �
   constructor
   · intro h
     obtain ⟨u, hu⟩ := (nonempty_isometry_dyadicCyclic_iff θ η).mp h
-    have hodd : Odd (u.val.val : ℤ) := by
-      have hc := ZMod.val_coe_unit_coprime u
-      have ho := Nat.coprime_two_right.mp
-        ((Nat.coprime_pow_right_iff (NeZero.pos k) _ _).mp hc)
-      exact_mod_cast ho
-    have hs : (u.val.val : ℤ) ^ 2 ≡ 1 [ZMOD 8] :=
-      Int.modEq_iff_dvd.mpr (by
-        simpa only [neg_sub] using dvd_neg.mpr (Int.eight_dvd_sq_sub_one_of_odd hodd))
+    have hs := ZMod.unit_val_sq_modEq_eight u
     have hm : θ ≡ η * (u.val.val : ℤ) ^ 2 [ZMOD (2 ^ k : ℕ)] := by
       apply (ZMod.intCast_eq_intCast_iff _ _ _).mp
       simpa using hu
@@ -138,41 +119,24 @@ theorem existsUnique_dyadicCyclic_isometry (A : FiniteBilinearModule.{u}) [IsAdd
       Nonempty (Isometry (dyadicCyclic k (2 * (i : ℤ) + 1)).toFiniteBilinearModule A) := by
   obtain ⟨θ, hθ, ⟨e⟩⟩ := exists_dyadicCyclic_isometry A hcard hA
   let n := 2 ^ (min k 3 - 1)
-  have hn : n = 1 ∨ n = 2 ∨ n = 4 := by
-    have hm : min k 3 = 1 ∨ min k 3 = 2 ∨ min k 3 = 3 := by
-      have := NeZero.pos k
-      omega
-    rcases hm with hm | hm | hm <;> simp [n, hm]
   have hmod : 2 ^ min k 3 = 2 * n := by
     dsimp [n]
     rw [← pow_succ', Nat.sub_add_cancel (by have := NeZero.pos k; omega)]
-  have hres : ∃ i : Fin n, 2 * (i : ℤ) + 1 = θ % (2 * n) := by
-    have hθ2 := Int.odd_iff.mp hθ
-    have hbound := Int.emod_lt_of_pos θ (by positivity : (0 : ℤ) < 2 * n)
-    have hnonneg := Int.emod_nonneg θ (by positivity : (2 * (n : ℤ)) ≠ 0)
-    have hr2 : θ % (2 * n) % 2 = 1 := by
-      rcases hn with hn | hn | hn <;> simp only [hn, Nat.cast_ofNat] <;> omega
-    refine ⟨⟨((θ % (2 * n) - 1) / 2).toNat, by omega⟩, ?_⟩
-    dsimp only
-    omega
-  obtain ⟨i, hi⟩ := hres
+  obtain ⟨i, hi, hi_unique⟩ := Int.existsUnique_fin_odd_modEq
+    (by positivity : 0 < n) hθ
   have hodd : Odd (2 * (i : ℤ) + 1) := ⟨i, by ring⟩
   have hcong : 2 * (i : ℤ) + 1 ≡ θ [ZMOD (2 ^ min k 3 : ℕ)] := by
     rw [hmod]
-    simp [Int.ModEq, hi]
+    exact_mod_cast hi
   obtain ⟨f⟩ := (nonempty_isometry_dyadicCyclic_iff_modEq hodd).mpr hcong
   refine ⟨i, ⟨f.trans e⟩, ?_⟩
   rintro j ⟨g⟩
   have hjodd : Odd (2 * (j : ℤ) + 1) := ⟨j, by ring⟩
   have hij := (nonempty_isometry_dyadicCyclic_iff_modEq hjodd).mp
     ⟨g.trans (f.trans e).symm⟩
-  have hi0 : (i : ℤ) < n := by exact_mod_cast i.isLt
-  have hj0 : (j : ℤ) < n := by exact_mod_cast j.isLt
+  apply hi_unique
   rw [hmod] at hij
-  simp only [Int.ModEq, Nat.cast_mul, Nat.cast_ofNat] at hij
-  rw [Int.emod_eq_of_lt (by omega) (by omega),
-    Int.emod_eq_of_lt (by omega) (by omega)] at hij
-  apply Fin.ext
-  omega
+  exact (by exact_mod_cast hij :
+    2 * (j : ℤ) + 1 ≡ 2 * (i : ℤ) + 1 [ZMOD (2 * (n : ℤ))]).trans hi
 
 end TauCeti.FiniteBilinearModule
