@@ -42,8 +42,11 @@ actions on the unit disc and on the upper half-plane are in
 * `TauCeti.Matrix.cayleyHom_injective`: `cayleyHom` is injective.
 * `TauCeti.Matrix.cayleyHom_mem_center_iff`: `cayleyHom M` is central in `U(1, 1)` exactly when
   `M` is central in `SL(2, ℝ)`.
+* `Matrix.SpecialLinearGroup.det_coe_cayleyHom`: `cayleyHom M` has determinant one.
 * `TauCeti.Matrix.exists_cayleyHom_eq_of_det_eq_one`: every element of `U(1, 1)` of determinant
   one is in the image of `cayleyHom`.
+* `TauCeti.Matrix.mem_range_cayleyHom_iff`: an element of `U(1, 1)` is in the image of
+  `cayleyHom` exactly when its determinant is one.
 
 ## References
 
@@ -156,6 +159,16 @@ theorem _root_.Matrix.SpecialLinearGroup.cayleyMatrix_mul_coe_cayleyHom (M : SL(
   rw [SpecialLinearGroup.coe_cayleyHom_apply, ← Matrix.mul_assoc, ← Matrix.mul_assoc, Units.mul_inv,
     Matrix.one_mul]
 
+/-- The image `cayleyHom M` has determinant one. -/
+@[simp]
+theorem _root_.Matrix.SpecialLinearGroup.det_coe_cayleyHom (M : SL(2, ℝ)) :
+    ((cayleyHom M : GL (Fin 1 ⊕ Fin 1) ℂ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℂ).det = 1 := by
+  rw [SpecialLinearGroup.coe_cayleyHom_apply, coe_units_inv, det_conj' cayleyMatrix.isUnit]
+  have h := (algebraMap ℝ ℂ).map_det (reindex (finSumFinEquiv (m := 1) (n := 1)).symm
+    finSumFinEquiv.symm (M : Matrix (Fin (1 + 1)) (Fin (1 + 1)) ℝ))
+  rw [det_reindex_self, _root_.Matrix.SpecialLinearGroup.det_coe, map_one] at h
+  exact h.symm
+
 /-- `TauCeti.Matrix.cayleyHom` is injective. -/
 theorem cayleyHom_injective : Function.Injective cayleyHom := by
   intro M N h
@@ -209,6 +222,15 @@ theorem exists_cayleyHom_eq_of_det_eq_one {g : indefiniteUnitaryGroup (Fin 1) (F
   rw [SpecialLinearGroup.coe_cayleyHom_apply, unitaryGroupOf.coe_conjEquiv_apply, coe_units_inv,
     ← hN, SpecialLinearGroup.coe_GL_coe_matrix, SpecialLinearGroup.map_apply_coe, hM,
     Complex.coe_algebraMap]
+
+/-- **The image of `cayleyHom`**: an element of `U(1, 1)` is `C⁻¹ M C` for some `M ∈ SL(2, ℝ)`
+exactly when its determinant is one. -/
+theorem mem_range_cayleyHom_iff {g : indefiniteUnitaryGroup (Fin 1) (Fin 1) ℂ} :
+    g ∈ cayleyHom.range ↔
+      ((g : GL (Fin 1 ⊕ Fin 1) ℂ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℂ).det = 1 := by
+  refine ⟨fun h => ?_, fun hg => MonoidHom.mem_range.mpr (exists_cayleyHom_eq_of_det_eq_one hg)⟩
+  obtain ⟨M, rfl⟩ := MonoidHom.mem_range.mp h
+  exact M.det_coe_cayleyHom
 
 /-- The kernel of `cayleyHom` followed by the quotient map onto `PU(1, 1)` is the centre of
 `SL(2, ℝ)`. -/
