@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import TauCeti.Analysis.NeuralNetwork.Robustness.Margin
 public import TauCeti.Analysis.NeuralNetwork.Robustness.SlopeRestricted
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Lipschitz
 import TauCeti.Analysis.Matrix.L2OpNorm
@@ -58,6 +59,8 @@ ReLU for `β = 1`, can use these parameters.
   `EuclideanSpace.lipschitzWith_toLp_of_sum_sub_sq_le`.
 * `TauCeti.lipschitzWith_gap_of_posSemidef_lipSDPMatrix`: the per-pair form, a Lipschitz
   constant for the gap `x ↦ f x i - f x j` from the LipSDP matrix of the row `W₂ i - W₂ j`.
+* `TauCeti.iInf_ofReal_div_le_certifiedRadius_of_posSemidef_lipSDPMatrix`: the certified radius
+  bound that these per-pair constants give.
 * `TauCeti.posSemidef_lipSDPMatrix_iff`: the Schur form for the matrix parameters `α = 0` and
   `ρ > 0`.
 * `TauCeti.posSemidef_lipSDPMatrix_product_bound`: for the matrix parameters `α = 0` and
@@ -257,6 +260,25 @@ theorem lipschitzWith_gap_of_posSemidef_lipSDPMatrix {σ : ℝ → ℝ} (hσ : S
   simp only [key]
   simpa only [PiLp.toLp_apply] using
     (PiLp.dist_apply_le (WithLp.toLp 2 _) (WithLp.toLp 2 _) ()).trans (h.dist_le_mul x x')
+
+omit [Fintype o] in
+/-- **Per-pair LipSDP certified radius.** If `σ` is slope-restricted in `[α, β]` and, for each
+class `j ≠ i`, the LipSDP matrix `M(ρ j, t j)` of the output row `W₂ i - W₂ j` is positive
+semidefinite, then the certified radius of the network `f x = W₂ *ᵥ σ (W₁ *ᵥ x + b₁) + b₂` on the
+Euclidean space on `n`, at `x` with class `i`, is at least the least ratio
+`(f x i - f x j) / √(ρ j)` over `j ≠ i`, computed in `ℝ≥0∞`. -/
+theorem iInf_ofReal_div_le_certifiedRadius_of_posSemidef_lipSDPMatrix {σ : ℝ → ℝ}
+    (hσ : SlopeRestricted α β σ) {i : o} {ρ : o → ℝ} {t : o → m → ℝ}
+    (hM : ∀ j, j ≠ i →
+      (lipSDPMatrix W₁ (replicateRow Unit (W₂ i - W₂ j)) α β (ρ j) (t j)).PosSemidef)
+    (b₁ : m → ℝ) (b₂ : o → ℝ) (x : EuclideanSpace ℝ n) :
+    ⨅ (j) (_ : j ≠ i), ENNReal.ofReal
+        ((W₂ *ᵥ (fun q ↦ σ ((W₁ *ᵥ x + b₁) q)) + b₂) i -
+          (W₂ *ᵥ (fun q ↦ σ ((W₁ *ᵥ x + b₁) q)) + b₂) j) / NNReal.sqrt (ρ j).toNNReal ≤
+      certifiedRadius (fun x : EuclideanSpace ℝ n ↦ W₂ *ᵥ (fun q ↦ σ ((W₁ *ᵥ x + b₁) q)) + b₂)
+        x i :=
+  iInf_ofReal_div_le_certifiedRadius_of_lipschitzWith_gap
+    (fun j hj ↦ lipschitzWith_gap_of_posSemidef_lipSDPMatrix hσ (hM j hj) b₁ b₂) x
 
 /-- **Schur form of LipSDP.** For the matrix parameters `α = 0` and `ρ > 0`, the LipSDP matrix
 `M(ρ, t)` is positive semidefinite if and only if the `m × m` matrix
