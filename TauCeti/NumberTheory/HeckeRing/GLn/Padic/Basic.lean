@@ -233,6 +233,12 @@ noncomputable def padicScalar : GL (Fin n) ℚ_[p] :=
   GeneralLinearGroup.scalar (Fin n)
     (Units.mk0 (p : ℚ_[p]) (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero))
 
+/-- Defining equation for `padicScalar`: the scalar element of the unit `p` of `ℚ_p`. -/
+theorem padicScalar_def :
+    padicScalar n p = GeneralLinearGroup.scalar (Fin n)
+      (Units.mk0 (p : ℚ_[p]) (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)) :=
+  (rfl)
+
 /-- The underlying matrix of `padicScalar` is the scalar matrix `p I`. -/
 @[simp]
 theorem coe_padicScalar :

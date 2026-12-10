@@ -315,7 +315,7 @@ theorem val_unitOfMemNormalizer_pow [IsHeckeTriple Δ Γ Γ] (R : Type*) [Semiri
     (↑(unitOfMemNormalizer R hx hxi hnorm ^ k) : 𝕋 Δ Γ R) =
       single R (HeckeCoset.mk Γ Γ ⟨x ^ k, pow_mem hx k⟩) 1 := by
   rw [Units.val_pow_eq_pow_val, val_unitOfMemNormalizer]
-  exact single_pow_of_mem_normalizer R (x := ⟨x, hx⟩) hnorm k
+  simpa only [SubmonoidClass.mk_pow] using single_pow_of_mem_normalizer R (x := ⟨x, hx⟩) hnorm k
 
 end Units
 

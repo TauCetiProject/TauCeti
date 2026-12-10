@@ -49,7 +49,8 @@ theorem pLocalSubringPadicEquiv_heckeGen_rev_zero [NeZero n] :
         diagElem_primePowDiag_mem_pLocalSubring n p _⟩ :=
     Subtype.ext ((heckeGen_rev_zero n p).trans (congrArg diagElem (primePowDiag_one n p).symm))
   rw [hT, pLocalSubringPadicEquiv_diagElem, padicScalarElem_def]
-  exact congrArg (HeckeCosetModule.single ℤ · 1) (HeckeCoset.mk_congr_val (Units.ext (by
-    rw [diagGL_coe, coe_padicScalar, Matrix.scalar_apply, pow_one, coe_padicPrimeUnit])))
+  exact congrArg (HeckeCosetModule.single ℤ · 1) (HeckeCoset.mk_congr_val (by
+    simp only [pow_one]
+    rw [diagGL_const, padicPrimeUnit_eq_mk0, padicScalar_def]))
 
 end HeckeRing.GLn
