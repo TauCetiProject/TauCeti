@@ -635,11 +635,14 @@ section Singleton
 
 variable (χ : (ZMod N)ˣ →* ℂˣ)
 
--- `≃ₐ[F]` needs `SMul F` on these subalgebras, which instance search otherwise reaches only after
--- going through the normed structures of `ℂ`, beyond the heartbeat limit.
+/-- The scalar action of `F` on the Hecke algebra over `F` of the new parts of the characters in
+`s`, named because `≃ₐ[F]` needs it: instance search otherwise finds it only after going through
+the normed structures of `ℂ`, beyond the heartbeat limit. -/
 instance instSMulHeckeTCuspNewPiSubfieldAlgebra : SMul F (heckeTCuspNewPiSubfieldAlgebra F k s) :=
   Algebra.toSMul
 
+/-- The scalar action of `F` on the Hecke algebra over `F` of the new part of a character, named
+for the same reason. -/
 instance instSMulHeckeTCuspNewCharSubfieldAlgebra :
     SMul F (heckeTCuspNewCharSubfieldAlgebra F k χ) :=
   Algebra.toSMul
