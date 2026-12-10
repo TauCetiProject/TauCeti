@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.PicardGroup
 public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 public import TauCeti.Algebra.Category.ModuleCat.FiniteProjective.Monoidal
+public import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 public import TauCeti.CategoryTheory.Skeletal
 
 /-!
@@ -31,8 +32,16 @@ with Mathlib's Picard group `CommRing.Pic R` by a multiplicative equivalence
 `CommRing.Pic.mapRingHom f`. This provides the module-category half of the comparison between
 line-bundle classes on `Spec R` and `CommRing.Pic R`.
 
+An object of `ModuleCat.{u} R` is invertible for the tensor product, in the sense of
+`CategoryTheory.MonoidalCategory.IsInvertible`, exactly when its underlying module is invertible
+(`ModuleCat.isInvertible_iff`). For instance `ℤ/2` is not invertible over `ℤ`
+(`ModuleCat.not_isInvertible_zmod_two`): it has no nonzero linear form, so the contraction
+`(ℤ/2)ᵛ ⊗ ℤ/2 → ℤ` is not surjective.
+
 ## Main declarations
 
+* `ModuleCat.isInvertible_iff`: invertible objects of `ModuleCat.{u} R` are the invertible
+  modules;
 * `ModuleCat.invertible_extendScalars_obj`: extension of scalars along a ring homomorphism
   preserves `Module.Invertible`;
 * `TauCeti.invertibleModules`: invertibility as an `ObjectProperty` on `ModuleCat.{u} R`, equipped
@@ -71,6 +80,30 @@ instance invertible_extendScalars_obj {R S : Type u} [CommRing R] [CommRing S]
   let _ : Algebra R S := f.toAlgebra
   exact Module.Invertible.congr
     (ModuleCat.extendScalarsAlgebraMapIso (R := R) (S := S) M).symm.toLinearEquiv
+
+/-- An object of `ModuleCat.{u} R` is invertible for the tensor product exactly when its
+underlying module is invertible. A tensor inverse of an invertible module `M` is its dual
+`Module.Dual R M`. -/
+theorem isInvertible_iff {R : Type u} [CommRing R] (M : ModuleCat.{u} R) :
+    IsInvertible M ↔ Module.Invertible R M := by
+  rw [isInvertible_iff_exists_tensorIso]
+  refine ⟨fun ⟨N, _, ⟨e⟩⟩ ↦ .right (e.toLinearEquiv : N ⊗[R] M ≃ₗ[R] R), fun _ ↦ ?_⟩
+  refine ⟨.of R (Module.Dual R M), ⟨?_⟩, ⟨(Module.Invertible.linearEquiv R M).toModuleIso⟩⟩
+  exact (TensorProduct.comm R M (Module.Dual R M) ≪≫ₗ
+    Module.Invertible.linearEquiv R M).toModuleIso
+
+/-- The `ℤ`-module `ℤ/2` is not invertible: every linear form on it vanishes, so the contraction
+`(ℤ/2)ᵛ ⊗ ℤ/2 → ℤ` is zero. -/
+theorem not_isInvertible_zmod_two : ¬ IsInvertible (ModuleCat.of ℤ (ZMod 2)) := by
+  rw [isInvertible_iff]
+  intro h
+  have hf (f : Module.Dual ℤ (ZMod 2)) (x : ZMod 2) : f x = 0 := by
+    have : (2 : ℤ) • f x = 0 := by
+      rw [← map_zsmul, show (2 : ℤ) • x = 0 by fin_cases x <;> decide, map_zero]
+    simpa using this
+  have h0 : contractLeft ℤ (ZMod 2) = 0 := TensorProduct.ext' fun f x ↦ by simp [hf]
+  obtain ⟨t, ht⟩ := h.bijective.2 1
+  simp [h0] at ht
 
 end ModuleCat
 
