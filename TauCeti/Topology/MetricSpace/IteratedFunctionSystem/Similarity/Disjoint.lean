@@ -30,7 +30,7 @@ Hausdorff measure, in every metric space, and its Hausdorff dimension is `s`.
 * `TauCeti.IFS.IsAttractor.hausdorffMeasure_pos_of_disjoint`: `0 < μH[s] K`.
 * `TauCeti.IFS.IsAttractor.dimH_eq_of_disjoint`: `dimH K = s`.
 
-## Proof
+## Implementation notes
 
 Let `δ > 0` be a radius at which the thickenings of the images are pairwise disjoint, and `μ` the
 self-similar probability measure with weights `F.ratio i ^ s`. The closure of a set `t` with
@@ -82,8 +82,8 @@ section Measure
 
 variable [MeasurableSpace X] [BorelSpace X]
 
-/-- The mass bound behind `hausdorffMeasure_pos_of_disjoint`: let the `δ`-thickenings of the
-images `F i '' K` be pairwise disjoint and `μ` a self-similar probability measure with weights
+/-- Let `F` be a similarity system, `K` an attractor of `F` whose images `F i '' K` have pairwise
+disjoint `δ`-thickenings, and `μ` a self-similar probability measure with weights
 `F.ratio i ^ s`. Then `δ ^ s * μ t ≤ ediam t ^ s + δ ^ s * (F.maxRatio ^ s) ^ n` for every set `t`
 and every `n`. -/
 private theorem rpow_mul_measure_le_add (hK : F.IsAttractor K) (hF : F.IsSimilarity) {s : ℝ}
