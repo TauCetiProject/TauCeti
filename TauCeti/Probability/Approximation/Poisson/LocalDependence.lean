@@ -8,10 +8,12 @@ module
 public import Mathlib.MeasureTheory.Measure.TotalVariation.Defs
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Probability.Independence.Basic
+public import TauCeti.Probability.Distributions.PoissonBinomial.Basic
 import Mathlib.Probability.Independence.Integration
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Distributions.Poisson.Stein
+import TauCeti.Probability.Distributions.PoissonBinomial.Count
 
 /-!
 # Poisson approximation under local dependence
@@ -38,6 +40,8 @@ written there.
   almost surely.
 * `TauCeti.Probability.tvDist_le_of_dependencyNeighbourhoods`: the local dependence theorem of
   Arratia, Goldstein and Gordon, with `b₃ = 0`.
+* `TauCeti.Probability.tvDist_poissonBinomialMeasure_le`: the bound of Barbour and Hall for
+  independent indicators, `2 (1 - e^(-λ)) / λ · ∑ pᵢ²`.
 
 ## Implementation notes
 
@@ -53,7 +57,7 @@ term has mean `0` by the independence, and the Lipschitz bound
 * Richard Arratia, Larry Goldstein and Louis Gordon, *Two moments suffice for Poisson
   approximations: the Chen-Stein method*, Annals of Probability 17 (1989), 9-25, Theorem 1.
 * Nathan Ross, *Fundamentals of Stein's method*, Probability Surveys 8 (2011), 210-293,
-  Theorem 4.7.
+  Theorems 4.6 and 4.7.
 -/
 
 public section
@@ -308,5 +312,53 @@ theorem tvDist_le_of_dependencyNeighbourhoods [DecidableEq ι] (ξ : Measure (ι
     _ = _ := by
       rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hc, mul_assoc]
       simp
+
+/-- **The bound of Barbour and Hall** for independent indicators: the Poisson-binomial law with
+success probabilities `p i` and the Poisson law with the same mean `λ = ∑ p i` are within
+`2 (1 - e^(-λ)) / λ · ∑ (p i)²`. This is the local dependence theorem with `N i = {i}`. -/
+theorem tvDist_poissonBinomialMeasure_le (p : ι → unitInterval) :
+    tvDist (poissonBinomialMeasure p) (poissonMeasure (∑ i, unitInterval.toNNReal (p i))) ≤
+      2 * ((1 - Real.exp (-((∑ i, unitInterval.toNNReal (p i) : ℝ≥0) : ℝ))) /
+          ((∑ i, unitInterval.toNNReal (p i) : ℝ≥0) : ℝ)) * ∑ i, ((p i : ℝ)) ^ 2 := by
+  classical
+  set ξ : Measure (ι → Bool) := Measure.pi fun i ↦ bernoulliMeasure true false (p i)
+  have hp : ∀ i, ξ.real {x | x i = true} = p i := fun i ↦ by
+    rw [show {x : ι → Bool | x i = true} = Function.eval i ⁻¹' ({true} : Set Bool) by
+      ext; simp,
+      (measurePreserving_eval _ i).measureReal_preimage
+        (measurableSet_singleton _).nullMeasurableSet,
+      bernoulliMeasure_real_apply _ (measurableSet_singleton _)]
+    simp
+  have hlaw : ξ.map occurrences = poissonBinomialMeasure p := by
+    have h := hasLaw_card_filter_mem_pi (fun i ↦ bernoulliMeasure true false (p i))
+      (s := fun _ ↦ {true}) fun _ ↦ measurableSet_singleton _
+    have hocc : (occurrences : (ι → Bool) → ℕ) =
+        fun x ↦ (Finset.univ.filter fun i ↦ x i ∈ ({true} : Set Bool)).card := by
+      funext x
+      simp [occurrences]
+    rw [hocc, h.map_eq]
+    congr 1
+    funext i
+    apply Subtype.ext
+    simp [bernoulliMeasure_real_apply _ (measurableSet_singleton _)]
+  have hint : intensity ξ = ∑ i, unitInterval.toNNReal (p i) := by
+    rw [intensity]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [hp]
+    ext
+    simp [unitInterval.nonneg]
+  have hind : ∀ i, IndepFun (fun x : ι → Bool ↦ x i)
+      (fun (x : ι → Bool) (j : {j // j ∉ ({i} : Finset ι)}) ↦ x j) ξ := fun i ↦ by
+    have h := (iIndepFun_pi (μ := fun i ↦ bernoulliMeasure true false (p i))
+      (X := fun _ ↦ id) fun _ ↦ aemeasurable_id).indepFun_finset {i} {i}ᶜ
+      disjoint_compl_right fun _ ↦ measurable_of_finite _
+    exact h.comp (φ := fun y : ({i} : Finset ι) → Bool ↦ y ⟨i, Finset.mem_singleton_self i⟩)
+      (ψ := fun (y : ({i}ᶜ : Finset ι) → Bool) (j : {j // j ∉ ({i} : Finset ι)}) ↦
+        y ⟨j.val, Finset.mem_compl.2 j.property⟩)
+      (measurable_of_finite _) (measurable_of_finite _)
+  have key := tvDist_le_of_dependencyNeighbourhoods ξ (fun i ↦ {i})
+    (fun i ↦ Finset.mem_singleton_self i) hind
+  rw [hlaw, hint] at key
+  simpa [hp, sq] using key
 
 end TauCeti.Probability
