@@ -17,7 +17,8 @@ public import Mathlib.Algebra.Ring.NonZeroDivisors
 
 A multiplicative isomorphism `e : R ≃* S`, for instance a ring isomorphism, preserves and reflects
 the elements whose left multiplication is injective: `a` is `IsSMulRegular` in `R` if and only if
-`e a` is in `S` (`TauCeti.isSMulRegular_map_iff`). This specializes Mathlib's
+`e a` is in `S` (`TauCeti.isSMulRegular_map_iff`), and likewise `a` is `IsRegular` in `R` if and
+only if `e a` is in `S` (`TauCeti.isRegular_map_iff`). This specializes Mathlib's
 `Equiv.isSMulRegular_congr` to an element acting on its own ring, where the compatibility
 hypothesis is `map_mul`.
 
@@ -86,6 +87,20 @@ of `S` if and only if `a` is one of `R`. -/
 @[simp]
 theorem isSMulRegular_map_iff (e : F) (a : R) : IsSMulRegular S (e a) ↔ IsSMulRegular R a :=
   (Equiv.isSMulRegular_congr (e := EquivLike.toEquiv e) fun b ↦ map_mul e a b).symm
+
+/-- A multiplicative isomorphism preserves and reflects regular elements: `e a` is regular in `S`
+if and only if `a` is regular in `R`. -/
+@[simp]
+theorem isRegular_map_iff (e : F) (a : R) : IsRegular (e a) ↔ IsRegular a := by
+  refine ⟨fun h ↦ ⟨?_, ?_⟩, fun h ↦ ⟨?_, ?_⟩⟩
+  · exact isLeftRegular_iff.mpr ((isSMulRegular_map_iff e a).mp (isLeftRegular_iff.mp h.left))
+  · intro x y hxy
+    exact EquivLike.injective e (h.right (by simpa only [← map_mul] using congrArg e hxy))
+  · exact isLeftRegular_iff.mpr ((isSMulRegular_map_iff e a).mpr (isLeftRegular_iff.mp h.left))
+  · intro x y hxy
+    obtain ⟨x', rfl⟩ := EquivLike.surjective e x
+    obtain ⟨y', rfl⟩ := EquivLike.surjective e y
+    exact congrArg e (h.right (EquivLike.injective e (by simpa only [← map_mul] using hxy)))
 
 end TauCeti
 

@@ -15,6 +15,7 @@ import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.PiProd
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 import TauCeti.Topology.Constructions.SumProd
+import TauCeti.Topology.Order.Pi
 
 /-!
 # Shephard's lemma
@@ -109,8 +110,7 @@ theorem hasFDerivAt_expenditure (hu : UpperSemicontinuousOn u (Ici 0)) (hp : ∀
     · exact ⟨h, fun hq' => absurd hq' hq⟩
   choose x hx using hex
   replace hx : ∀ᶠ q in 𝓝 p, x q ∈ hicksianDemand u q ū :=
-    (eventually_all.2 fun i => (continuous_apply i).continuousAt.eventually
-      (eventually_gt_nhds (hp i))).mono fun q hq => hx q hq
+    (eventually_forall_gt_nhds hp).mono fun q hq => hx q hq
   have hxh := tendsto_of_hicksianDemand_eq_singleton hu hp hh hx
   -- The error term `(q - p) ⬝ᵥ (x q - h)` is `o(q - p)`.
   have hR : (fun q => (q - p) ⬝ᵥ (x q - h)) =o[𝓝 p] fun q => q - p := by
@@ -145,8 +145,7 @@ theorem fderiv_expenditure_of_mem_hicksianDemand (hp : ∀ i, 0 < p i)
       ∑ i, x i • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) i := by
   -- `q ↦ q ⬝ᵥ x - e(q)` is nonnegative near `p` and vanishes at `p`.
   have hmin : IsLocalMin (fun q => q ⬝ᵥ x - expenditure u q ū) p := by
-    filter_upwards [eventually_all.2 fun i => (continuous_apply i).continuousAt.eventually
-      (eventually_gt_nhds (hp i))] with q hq
+    filter_upwards [eventually_forall_gt_nhds hp] with q hq
     rw [← expenditure_eq_dotProduct_of_mem_hicksianDemand hx, sub_self, sub_nonneg]
     exact expenditure_le_dotProduct (fun i => (hq i).le) (mem_hicksianDemand_iff.1 hx).1
       (mem_hicksianDemand_iff.1 hx).2.1
