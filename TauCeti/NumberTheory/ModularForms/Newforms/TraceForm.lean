@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.NumberTheory.Real.Irrational
 import Mathlib.RingTheory.Trace.Basic
+import TauCeti.GroupTheory.GroupAction.Orbit.Finsum
 import TauCeti.NumberTheory.ModularForms.Newforms.OrthogonalBasis
 import TauCeti.NumberTheory.ModularForms.QExpansion.Sum
 
@@ -216,6 +217,7 @@ theorem traceForm_eq_finsum_orbit (f : Newform N k) :
     finsum_eq_sum_of_fintype, traceForm_eq_sum]
 
 /-- **Galois invariance**: conjugate newforms have the same trace form. -/
+@[simp]
 theorem traceForm_smul (σ : ℂ ≃ₐ[ℚ] ℂ) (f : Newform N k) : (σ • f).traceForm = f.traceForm := by
   rw [traceForm_eq_finsum_orbit, traceForm_eq_finsum_orbit, MulAction.orbit_smul]
 
@@ -256,18 +258,12 @@ theorem orbitTraceForm_injective : Function.Injective (orbitTraceForm (N := N) (
   exact (Quotient.sound h).symm
 
 /-- **Additivity over unions of orbits**: the sum of the members of a union of distinct Galois
-orbits is the sum of the trace forms of the orbits, which are disjoint. -/
+orbits is the sum of the trace forms of the orbits, which are disjoint
+(`MulAction.finsum_mem_biUnion_orbit`). -/
 theorem finsum_mem_biUnion_orbit
     (S : Finset (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k))) :
-    ∑ᶠ g ∈ ⋃ O ∈ S, O.orbit, g.toCuspForm = ∑ O ∈ S, orbitTraceForm O := by
-  have hd : Set.PairwiseDisjoint (S : Set (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k)))
-      MulAction.orbitRel.Quotient.orbit :=
-    fun O₁ _ O₂ _ hne ↦ Set.disjoint_left.mpr fun g h₁ h₂ ↦
-      hne ((MulAction.orbitRel.Quotient.mem_orbit.mp h₁).symm.trans
-        (MulAction.orbitRel.Quotient.mem_orbit.mp h₂))
-  rw [← Finset.set_biUnion_coe, finsum_mem_biUnion hd S.finite_toSet fun _ _ ↦ Set.toFinite _,
-    finsum_mem_coe_finset]
-  exact Finset.sum_congr rfl fun O _ ↦ (orbitTraceForm_eq_finsum O).symm
+    ∑ᶠ g ∈ ⋃ O ∈ S, O.orbit, g.toCuspForm = ∑ O ∈ S, orbitTraceForm O :=
+  MulAction.finsum_mem_biUnion_orbit S (fun g ↦ g.toCuspForm) fun _ _ ↦ Set.toFinite _
 
 /-- **Orbit separation**: distinct Galois orbits of newforms of level `N` and weight `k` have
 distinct trace vectors `(a₁, …, a_B)`, `B = ⌊k [SL(2, ℤ) : Γ₁(N)] / 12⌋`. -/
@@ -313,8 +309,7 @@ example [Fintype (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k
   rw [Finset.sum_singleton, h]
   exact (natCard_orbit f).trans hf
 
-/-- Trace forms agreeing in `a₁, …, a_B` are equal, by the Sturm bound; agreement in one
-coefficient such as `a₂` is not enough. -/
+/-- Trace forms agreeing in `a₁, …, a_B` are equal, by the Sturm bound. -/
 example {f g : Newform N k} (h : ∀ n, 0 < n → n ≤ (k * (Gamma1 N).index).toNat / 12 →
     (qExpansion 1 f.traceForm).coeff n = (qExpansion 1 g.traceForm).coeff n) :
     f.traceForm = g.traceForm :=

@@ -16,6 +16,7 @@ import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.PrimitiveElement
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
 import TauCeti.FieldTheory.IsAlgClosed.AlgebraicEmbedding
+import TauCeti.GroupTheory.GroupAction.Orbit.Finsum
 import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
 import TauCeti.NumberTheory.ModularForms.Newforms.OrthogonalBasis
 
@@ -332,6 +333,7 @@ theorem orbit_eq_range_galoisConjugate (f : Newform N k) :
 
 /-- **Conjugate newforms have coefficient fields of the same degree**: `[K_{σ • f} : ℚ]` and
 `[K_f : ℚ]` are both the size of the common Galois orbit. -/
+@[simp]
 theorem finrank_coefficientField_smul (σ : ℂ ≃ₐ[ℚ] ℂ) (f : Newform N k) :
     finrank ℚ (CoefficientField (σ • f)) = finrank ℚ (CoefficientField f) := by
   rw [← natCard_orbit, ← natCard_orbit, MulAction.orbit_smul]
@@ -340,24 +342,21 @@ theorem finrank_coefficientField_smul (σ : ℂ ≃ₐ[ℚ] ℂ) (f : Newform N 
 
 /-- **Completeness** (Diamond–Shurman §6.5): the sizes of the Galois orbits of the newforms of
 level `N` and weight `k`, which are their degrees `[K_f : ℚ]` (`natCard_orbit`), sum to the
-dimension of the new subspace, of which the newforms form a basis. -/
+dimension of the new subspace, of which the newforms form a basis
+(`MulAction.sum_natCard_orbit`). -/
 theorem sum_natCard_orbit_eq_finrank_cuspFormsNew
     [Fintype (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k))] :
     ∑ ω : MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k), Nat.card ω.orbit =
       finrank ℂ (cuspFormsNew N k) := by
-  rw [finrank_cuspFormsNew, Nat.card_congr (MulAction.selfEquivSigmaOrbits' (ℂ ≃ₐ[ℚ] ℂ) _),
-    Nat.card_sigma]
+  rw [finrank_cuspFormsNew, MulAction.sum_natCard_orbit]
 
 /-- **Orbits whose degrees fill the new subspace are all the orbits**: Galois orbits of newforms of
 level `N` and weight `k` whose degrees sum to the dimension of the new subspace exhaust the
-orbits, since every orbit is nonempty. -/
+orbits, since every orbit is nonempty (`MulAction.eq_univ_of_sum_natCard_orbit_eq`). -/
 theorem eq_univ_of_sum_natCard_orbit_eq
     [Fintype (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k))]
     {S : Finset (MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k))}
-    (h : ∑ ω ∈ S, Nat.card ω.orbit = finrank ℂ (cuspFormsNew N k)) : S = Finset.univ := by
-  refine Finset.eq_univ_of_forall fun ω ↦ by_contra fun hω ↦ ?_
-  have : Nonempty ω.orbit := ω.nonempty_orbit.to_subtype
-  exact (Finset.sum_lt_sum_of_subset (Finset.subset_univ S) (Finset.mem_univ ω) hω Nat.card_pos
-    fun _ _ _ ↦ Nat.zero_le _).ne (h.trans sum_natCard_orbit_eq_finrank_cuspFormsNew.symm)
+    (h : ∑ ω ∈ S, Nat.card ω.orbit = finrank ℂ (cuspFormsNew N k)) : S = Finset.univ :=
+  MulAction.eq_univ_of_sum_natCard_orbit_eq (h.trans (finrank_cuspFormsNew N k))
 
 end HeckeRing.GL2.Newform
