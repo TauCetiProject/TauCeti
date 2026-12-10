@@ -11,9 +11,10 @@ public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.NumberTheory.ArtinRepresentation.Basic
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius
 import Mathlib.Algebra.Module.Submodule.Equiv
-import Mathlib.LinearAlgebra.Charpoly.BaseChange
-import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
+import TauCeti.Algebra.Polynomial.Reverse
+import TauCeti.LinearAlgebra.End.FiniteOrder
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Reverse
 
 /-!
 # Local polynomials of Artin representations
@@ -39,13 +40,14 @@ variable {F : Type*} [Field F] {V : Type*} [NormedAddCommGroup V] [NormedSpace �
 local notation "O" => integralClosure (𝓞 F) (AlgebraicClosure F)
 
 /-- The subspace fixed by inertia at a prime of the integral closure in `F^alg`. -/
-abbrev inertiaInvariants (ρ : ArtinRep F V) (Q : Ideal O) : Submodule ℂ V :=
+def inertiaInvariants (ρ : ArtinRep F V) (Q : Ideal O) : Submodule ℂ V :=
   Representation.invariants ((ρ.toRepresentation.comp (decompositionGroup F Q).subtype).comp
     (Q.inertia (decompositionGroup F Q)).subtype)
 
-/-- The restricted representation has the same fixed vectors as the ambient inertia subgroup. -/
-theorem mem_inertiaInvariants_iff (ρ : ArtinRep F V) {Q : Ideal O} {x : V} :
+/-- Membership in the inertia invariants means being fixed by the ambient inertia subgroup. -/
+@[simp] theorem mem_inertiaInvariants_iff (ρ : ArtinRep F V) {Q : Ideal O} {x : V} :
     x ∈ ρ.inertiaInvariants Q ↔ ∀ s ∈ inertiaGroup F Q, ρ.toRepresentation s x = x := by
+  rw [inertiaInvariants]
   constructor
   · intro hx s hs
     exact (Representation.mem_invariants _ _).mp hx
@@ -82,7 +84,7 @@ theorem frobeniusOnInertiaInvariants_eq (ρ : ArtinRep F V) {Q : Ideal O} [Q.IsP
   simpa only [← mul_apply_eq_comp, ← map_mul, mul_assoc, inv_mul_cancel, mul_one] using h
 
 /-- Transport the inertia invariants to a conjugate prime using the representing operator. -/
-private theorem map_inertiaInvariants (ρ : ArtinRep F V) (Q : Ideal O)
+theorem map_inertiaInvariants (ρ : ArtinRep F V) (Q : Ideal O)
     (g : Field.absoluteGaloisGroup F) :
     (ρ.inertiaInvariants Q).map (ρ.toRepresentation g) = ρ.inertiaInvariants (g • Q) := by
   ext y
@@ -93,9 +95,9 @@ private theorem map_inertiaInvariants (ρ : ArtinRep F V) (Q : Ideal O)
   · rintro ⟨x, hx, rfl⟩ s hs
     rw [hI] at hs
     obtain ⟨t, ht, he⟩ := Subgroup.mem_map.mp hs
-    have he' : g * t * g⁻¹ = s := he
+    rw [← MulEquiv.toMonoidHom_eq_coe, MulEquiv.coe_toMonoidHom, MulAut.conj_apply] at he
     have h := ρ.mem_inertiaInvariants_iff.mp hx t ht
-    rw [← he', ← mul_apply_eq_comp, ← map_mul, mul_assoc (g * t), inv_mul_cancel, mul_one]
+    rw [← he, ← mul_apply_eq_comp, ← map_mul, mul_assoc (g * t), inv_mul_cancel, mul_one]
     rw [map_mul, mul_apply_eq_comp, h]
   · intro hy
     refine ⟨ρ.toRepresentation g⁻¹ y, ρ.mem_inertiaInvariants_iff.mpr ?_, by
@@ -121,7 +123,9 @@ private theorem charpoly_frobeniusOnInertiaInvariants_conj (ρ : ArtinRep F V) {
   obtain ⟨y, rfl⟩ := e.surjective x
   apply Subtype.ext
   rw [LinearEquiv.conj_apply_apply, e.symm_apply_apply, coe_frobeniusOnInertiaInvariants_apply]
-  have he (z : ρ.inertiaInvariants Q) : (e z : V) = ρ.toRepresentation g z := rfl
+  have he (z : ρ.inertiaInvariants Q) : (e z : V) = ρ.toRepresentation g z := by
+    simpa only [LinearMap.GeneralLinearGroup.coe_toLinearEquiv, u, MonoidHom.coe_toHomUnits]
+      using u.toLinearEquiv.ofSubmodules_apply (ρ.map_inertiaInvariants Q g) z
   simp only [he, coe_frobeniusOnInertiaInvariants_apply, ← mul_apply_eq_comp, ← map_mul,
     mul_assoc, inv_mul_cancel, mul_one]
 
@@ -129,37 +133,25 @@ private theorem charpoly_frobeniusOnInertiaInvariants_conj (ρ : ArtinRep F V) {
 theorem isOfFinOrder_frobeniusOnInertiaInvariants (ρ : ArtinRep F V) {Q : Ideal O}
     [Q.IsPrime] {σ : Field.absoluteGaloisGroup F} (hσ : IsArithFrobAtIntegralPrime σ Q) :
     IsOfFinOrder (ρ.frobeniusOnInertiaInvariants hσ) := by
-  let q : Field.absoluteGaloisGroup F ⧸ ρ.ker := σ
-  obtain ⟨n, hn, hpow⟩ := (isOfFinOrder_of_finite q).exists_pow_eq_one
-  have hker : σ ^ n ∈ ρ.ker := by
-    apply (QuotientGroup.eq_one_iff (σ ^ n)).mp
-    simpa only [q, ← QuotientGroup.mk_pow] using hpow
-  have h : ρ.toRepresentation (σ ^ n) = 1 := by
-    rw [← ρ.ker_toRepresentation, MonoidHom.mem_ker] at hker
-    exact hker
   let S := Q.inertia (decompositionGroup F Q)
   let σ' : decompositionGroup F Q := ⟨σ, hσ.mem_stabilizer⟩
   let μ := Representation.toInvariants (ρ.toRepresentation.comp (decompositionGroup F Q).subtype) S
-  refine isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, ?_⟩
-  -- The restricted operator is the value of the representation `μ` on the same lift.
-  change μ σ' ^ n = 1
+  refine isOfFinOrder_iff_pow_eq_one.mpr ⟨ρ.ker.index, Nat.pos_of_ne_zero
+    Subgroup.index_ne_zero_of_finite, ?_⟩
+  -- Name the representation of the decomposition group so `map_pow` can act on its argument.
+  change μ σ' ^ ρ.ker.index = 1
   rw [← map_pow]
   ext x : 1
   apply Subtype.ext
-  exact LinearMap.congr_fun h x
+  exact LinearMap.congr_fun ((ρ.toRepresentation.map_pow σ _).trans
+    (ρ.toRepresentation_pow_index_ker σ)) x
 
 /-- The characteristic roots of the restricted Frobenius are roots of unity. -/
 theorem isOfFinOrder_of_isRoot_charpoly_frobeniusOnInertiaInvariants (ρ : ArtinRep F V)
     {Q : Ideal O} [Q.IsPrime] {σ : Field.absoluteGaloisGroup F}
     (hσ : IsArithFrobAtIntegralPrime σ Q) {z : ℂ}
-    (hz : ((ρ.frobeniusOnInertiaInvariants hσ).charpoly).IsRoot z) : IsOfFinOrder z := by
-  let A := ρ.frobeniusOnInertiaInvariants hσ
-  obtain ⟨n, hn, hAn⟩ := (ρ.isOfFinOrder_frobeniusOnInertiaInvariants hσ).exists_pow_eq_one
-  obtain ⟨x, hx⟩ := ((A.hasEigenvalue_iff_isRoot_charpoly z).mpr hz).exists_hasEigenvector
-  have he := hx.pow_apply n
-  rw [hAn, one_apply_eq_self] at he
-  exact isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, (smul_left_injective ℂ hx.2)
-    (he.symm.trans (one_smul ℂ x).symm)⟩
+    (hz : ((ρ.frobeniusOnInertiaInvariants hσ).charpoly).IsRoot z) : IsOfFinOrder z :=
+  Module.End.isOfFinOrder_of_isRoot_charpoly (ρ.isOfFinOrder_frobeniusOnInertiaInvariants hσ) hz
 
 variable [NumberField F]
 
@@ -170,9 +162,9 @@ private theorem exists_prime_frobenius (v : HeightOneSpectrum (𝓞 F)) :
   obtain ⟨Q, _, hQ, hQv⟩ := Ideal.exists_ideal_over_prime_of_isIntegral v.asIdeal (⊥ : Ideal O)
     (by simp)
   have : Q.IsPrime := hQ
-  refine ⟨Q, hQ, hQv, exists_isArithFrobAtIntegralPrime_of_ne_bot Q ?_⟩
-  rintro rfl
-  exact v.ne_bot (hQv.symm.trans (Ideal.under_bot _ _))
+  have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
+  exact ⟨Q, hQ, hQv, exists_isArithFrobAtIntegralPrime_of_ne_bot Q
+    (Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q)⟩
 
 /-- The Artin local polynomial `det(1 - T Φ | Vᴵ)` at a finite place, with `Φ` arithmetic
 Frobenius and `I` inertia. The choices in this definition are eliminated by
@@ -211,23 +203,31 @@ theorem localPolynomial_eq_reverse_charpoly (ρ : ArtinRep F V) (v : HeightOneSp
   rw [ρ.localPolynomial_eq_reverse_charpoly v hv hσ, coeff_zero_reverse]
   exact (ρ.frobeniusOnInertiaInvariants hσ).charpoly_monic
 
+/-- Every root of the Artin local polynomial is a root of unity. -/
+theorem isOfFinOrder_of_isRoot_localPolynomial (ρ : ArtinRep F V) (v : HeightOneSpectrum (𝓞 F))
+    {z : ℂ} (hz : (ρ.localPolynomial v).IsRoot z) : IsOfFinOrder z := by
+  have hz0 : z ≠ 0 := by
+    rintro rfl
+    rw [IsRoot.def, ← coeff_zero_eq_eval_zero, localPolynomial_coeff_zero] at hz
+    exact one_ne_zero hz
+  obtain ⟨Q, hQ, hv, σ, hσ⟩ := exists_prime_frobenius v
+  have : Q.IsPrime := hQ
+  rw [ρ.localPolynomial_eq_reverse_charpoly v hv hσ, IsRoot.def,
+    eval_reverse_of_ne_zero _ hz0, mul_eq_zero] at hz
+  obtain ⟨n, hn, hpow⟩ := (ρ.isOfFinOrder_of_isRoot_charpoly_frobeniusOnInertiaInvariants hσ
+    (hz.resolve_left (pow_ne_zero _ hz0))).exists_pow_eq_one
+  exact isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, by simpa only [inv_pow, inv_eq_one] using hpow⟩
+
 /-- The degree of the Artin local polynomial is the dimension of inertia invariants at any
 prime above the given finite place. -/
 theorem natDegree_localPolynomial (ρ : ArtinRep F V) (v : HeightOneSpectrum (𝓞 F))
     {Q : Ideal O} [Q.IsPrime] (hQ : Q.under (𝓞 F) = v.asIdeal) :
     (ρ.localPolynomial v).natDegree = Module.finrank ℂ (ρ.inertiaInvariants Q) := by
-  have hne : Q ≠ ⊥ := fun h ↦ v.ne_bot (hQ.symm.trans (h ▸ Ideal.under_bot _ _))
-  obtain ⟨σ, hσ⟩ := exists_isArithFrobAtIntegralPrime_of_ne_bot Q hne
-  let A := ρ.frobeniusOnInertiaInvariants hσ
-  obtain ⟨n, hn, hpow⟩ := (ρ.isOfFinOrder_frobeniusOnInertiaInvariants hσ).exists_pow_eq_one
-  have hdet : LinearMap.det A ≠ 0 := by
-    have hp : A ^ n = 1 := hpow
-    have he := congrArg (fun f : Module.End ℂ (ρ.inertiaInvariants Q) ↦ LinearMap.det f) hp
-    rw [map_pow, map_one] at he
-    exact fun h ↦ zero_ne_one (by simpa only [h, zero_pow hn.ne'] using he)
-  have h0 : A.charpoly.coeff 0 ≠ 0 := fun h ↦ hdet (by
-    rw [LinearMap.det_eq_sign_charpoly_coeff, h, mul_zero])
-  rw [ρ.localPolynomial_eq_reverse_charpoly v hQ hσ, reverse_natDegree,
-    natTrailingDegree_eq_zero.mpr (.inr h0), Nat.sub_zero, LinearMap.charpoly_natDegree]
+  have : Q.LiesOver v.asIdeal := ⟨hQ.symm⟩
+  obtain ⟨σ, hσ⟩ := exists_isArithFrobAtIntegralPrime_of_ne_bot Q
+    (Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q)
+  rw [ρ.localPolynomial_eq_reverse_charpoly v hQ hσ]
+  exact LinearMap.natDegree_reverse_charpoly_of_det_ne_zero
+    (LinearMap.isUnit_det _ (ρ.isOfFinOrder_frobeniusOnInertiaInvariants hσ).isUnit).ne_zero
 
 end TauCeti.ArtinRep
