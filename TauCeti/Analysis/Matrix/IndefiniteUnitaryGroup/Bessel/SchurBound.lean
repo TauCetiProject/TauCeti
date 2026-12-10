@@ -22,8 +22,9 @@ On the unitary group `G` of the split form of `diag(1_κ, -N)`, a function `W` h
 `V w` of continuous Bessel functions of type `π`, indexed by words `w` in pairs of basis indices,
 such that the derivative of `V w` along a curve with logarithmic derivative `X` is
 `∑ X a c • V ((a, c) :: w)`, and every `V w` with `|w| ≤ 2 (ϱ + 1)²` satisfies Schur's inequality
-with constant `B ^ (2 |w|) · D`. The derivatives of `W` thus inherit Schur's inequality at the
-price of `B²` for each derivative along a right translation.
+with constant `B ^ (2 |w|) · D`. Only the words of length at most `2 (ϱ + 1)²` carry bounds; a
+derivative of `W` along a right translation in the direction `X` is a combination of the `V w`
+with coefficients the entries of `X`, so its bound also involves those coefficients.
 
 ## Main definitions
 
@@ -36,7 +37,8 @@ price of `B²` for each derivative along a right translation.
 * `TauCeti.HasSchurBound.isBesselFunction`, `TauCeti.HasSchurBound.continuous`: a function with a
   Schur bound is a continuous Bessel function.
 * `TauCeti.HasSchurBound.schurLe`: it satisfies Schur's inequality with constant `D`.
-* `TauCeti.HasSchurBound.mono`: a Schur bound persists for larger `B ≥ 0` and `D`.
+* `TauCeti.HasSchurBound.mono`: a Schur bound persists for `|B| ≤ B'` and larger `D`.
+* `TauCeti.schurLe_def`, `TauCeti.hasSchurBound_def`: the defining formulas.
 
 ## Implementation notes
 
@@ -77,6 +79,11 @@ def SchurLe [CompleteSpace E] (μ μq : Measure G) (W : G → E) (D : ℝ≥0∞
     ∫⁻ γ, ‖∫ y, φ y • W (γ * y) ∂μ‖ₑ ^ 2 ∂μq ≤ D * ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂μ
 
 variable [CompleteSpace E] {μ μq : Measure G} {W : G → E} {D D' : ℝ≥0∞}
+
+/-- The defining formula of `TauCeti.SchurLe`. -/
+theorem schurLe_def : SchurLe μ μq W D ↔ ∀ φ : G → ℂ, Integrable φ μ →
+    ∫⁻ γ, ‖∫ y, φ y • W (γ * y) ∂μ‖ₑ ^ 2 ∂μq ≤ D * ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂μ :=
+  Iff.rfl
 
 /-- Schur's inequality persists for a larger constant. -/
 theorem SchurLe.mono (h : SchurLe μ μq W D) (hD : D ≤ D') : SchurLe μ μq W D' :=
@@ -120,6 +127,24 @@ variable [CompleteSpace E] [MeasurableSpace (unitaryGroupOf (splitGram ϱ (middl
   {μ μq : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))}
   {π : unitaryGroup κ ℂ →* (E ≃ₗᵢ[ℂ] E)}
   {W : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → E} {B B' : ℝ} {D D' : ℝ≥0∞}
+
+/-- The defining formula of `TauCeti.HasSchurBound`. -/
+theorem hasSchurBound_def : HasSchurBound ϱ N μ μq π W B D ↔
+    ∃ V : List (BesselIndex ϱ κ × BesselIndex ϱ κ) →
+        C(unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)), E),
+      W = V [] ∧
+      ∀ w : List (BesselIndex ϱ κ × BesselIndex ϱ κ),
+        IsBesselFunction ϱ N π (V w) ∧
+        (∀ (γ : ℝ → unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))
+          (X : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) (t : ℝ),
+          HasDerivAt (fun s ↦ ((γ s : GL (BesselIndex ϱ κ) ℂ) :
+              Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ))
+            (((γ t : GL (BesselIndex ϱ κ) ℂ) :
+              Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) * X) t →
+          HasDerivAt (V w ∘ γ) (∑ a, ∑ c, X a c • V ((a, c) :: w) (γ t)) t) ∧
+        (w.length ≤ 2 * (ϱ + 1) ^ 2 →
+          SchurLe μ μq (V w) (ENNReal.ofReal (B ^ (2 * w.length)) * D)) :=
+  Iff.rfl
 
 namespace HasSchurBound
 
