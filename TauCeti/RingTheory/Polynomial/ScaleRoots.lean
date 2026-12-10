@@ -169,9 +169,10 @@ theorem aroots_scaleRoots {F K : Type*} [CommRing F] [CommRing K] [IsDomain K] [
     · simp [← hc, coeff_eq_zero_of_natDegree_lt (not_le.mp hi)]
   rw [aroots, aroots, hmap, roots_C_mul _ (hu.pow _).ne_zero, roots_scaleRoots _ hu, ← hq]
 
-/-- Substituting `C (φ (algebraMap F K u)) * X` into the linear-factor product over
-`(p.scaleRoots u).aroots K` pulls out `C (φ (algebraMap F K u) ^ (p.aroots K).card)` times the
-linear-factor product over `p.aroots K`. -/
+/-- When `algebraMap F K u` is a unit of `K`, substituting `C (φ (algebraMap F K u)) * X` into
+the linear-factor product over `(p.scaleRoots u).aroots K` pulls out
+`C (φ (algebraMap F K u) ^ (p.aroots K).card)` times the linear-factor product over
+`p.aroots K`. -/
 theorem multiset_prod_X_sub_C_aroots_scaleRoots_comp {F K L : Type*} [CommRing F] [CommRing K]
     [IsDomain K] [Algebra F K] [CommRing L] (φ : K →* L) (p : F[X]) {u : F}
     (hu : IsUnit (algebraMap F K u)) :
@@ -182,8 +183,9 @@ theorem multiset_prod_X_sub_C_aroots_scaleRoots_comp {F K L : Type*} [CommRing F
   simpa [aroots_scaleRoots p hu, Multiset.map_map, Function.comp_def] using
     multiset_prod_X_sub_C_map_mul_comp ((p.aroots K).map φ) (φ (algebraMap F K u))
 
-/-- The linear-factor product over `p.aroots K` divides the linear-factor product over
-`(p.scaleRoots u).aroots K` evaluated at `C (φ (algebraMap F K u)) * X`. -/
+/-- When `algebraMap F K u` is a unit of `K`, the linear-factor product over `p.aroots K` divides
+the linear-factor product over `(p.scaleRoots u).aroots K` evaluated at
+`C (φ (algebraMap F K u)) * X`. -/
 theorem multiset_prod_X_sub_C_aroots_dvd_multiset_prod_X_sub_C_aroots_scaleRoots_comp
     {F K L : Type*} [CommRing F] [CommRing K] [IsDomain K] [Algebra F K] [CommRing L]
     (φ : K →* L) (p : F[X]) {u : F}
