@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing
+import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 
 /-!
 # Pre-gluing a Floer cylinder at a moved end of the pair of pants
@@ -38,7 +39,16 @@ pants itself (`TauCeti.Floer.preglueAffineEnd_zero_one`).
 * **In the moved end chart it is the translated pre-glued cylinder** for `R ≥ 1`
   (`TauCeti.Floer.preglueAffineEnd_comp_realChart_add_mul_comp_positiveEndChart`), and the
   translate `v(s - 2R, t)` beyond the height `R + 1`
-  (`TauCeti.Floer.preglueAffineEnd_realChart_add_mul_positiveEndChart_of_add_one_le`).
+  (`TauCeti.Floer.preglueAffineEnd_realChart_add_mul_positiveEndChart_of_add_one_le`), near every
+  point there (`preglueAffineEnd_comp_realChart_add_mul_comp_positiveEndChart_eventuallyEq` in the
+  namespace `TauCeti.Floer`). So its loops and slice defects in the moved end chart are those of `v`
+  at `s - 2R` (`tendstoUniformlyOn_preglueAffineEnd_realChart_add_mul_positiveEndChart` and
+  `tendstoUniformlyOn_sliceDefect_preglueAffineEnd_realChart_add_mul_positiveEndChart`, in the same
+  namespace),
+  and where the datum read through the moved end is `H_q(t) dt` and `v` is a Floer cylinder for
+  it, the pre-glued map solves the Floer equation there
+  (`isComplexLinearMap_perturbedFDeriv_preglueAffineEnd_realChart_add_mul_positiveEndChart` in
+  the namespace `TauCeti.SymplecticForm`).
 * **It is smooth.** For `R ≥ 1` and `Cⁿ` data it is `Cⁿ` wherever `u` is, off the moved centre of
   the end (`TauCeti.Floer.contDiffAt_preglueAffineEnd`). The centre of the output end is not a
   puncture: near it the longitudinal coordinate tends to `-∞`, so the pre-glued map agrees with `u`
@@ -313,6 +323,48 @@ theorem contDiffOn_preglueAffineEnd_inf {n : ℕ∞} (ha : a ≠ 0) (hx : ContDi
     exact (huz.congr_of_eventuallyEq (preglueAffineEnd_inf_eventuallyEq ha hR)).contDiffWithinAt
   · exact (contDiffAt_preglueAffineEnd ha hx hxper hv hvper hR hzc huz).contDiffWithinAt
 
+/-- **Far out on a moved end the pre-glued map is locally the translated cylinder.** If the loop
+`x` and the map `v` have period one in `t` and `R ≥ 0`, then near a point `ζ` with `ζ.1 > R + 1`
+the pre-glued map at the end `q` moved by `A(w) = c + a w`, read in the moved end chart `A ∘ φ'_q`,
+is `y ↦ v(y - (2R, 0))`. -/
+theorem preglueAffineEnd_comp_realChart_add_mul_comp_positiveEndChart_eventuallyEq (ha : a ≠ 0)
+    (hx : Periodic x 1) (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 0 ≤ R) {ζ : ℝ × ℝ}
+    (hζ : R + 1 < ζ.1) :
+    preglueAffineEnd c a q x u v R ∘ realChart (fun w ↦ c + a * w) ∘ positiveEndChart q =ᶠ[𝓝 ζ]
+      fun y ↦ v (y - (2 * R, 0)) := by
+  rw [preglueAffineEnd_eq_preglueEndChart]
+  exact preglueEndChart_comp_chart_eventuallyEq
+    (isEndChart_realChart_add_mul_comp_positiveEndChart q ha) hx hv hR hζ
+
+/-- **The loops of the pre-glued map on the moved end.** If the loops of `v` converge uniformly to
+`y` as `s → ∞`, with `v` and the loop `x` of period one in `t`, then for `R ≥ 0` the loops of the
+pre-glued map at the end `q` moved by `A(w) = c + a w`, read in the moved end chart `A ∘ φ'_q`,
+converge uniformly to `y`: beyond the height `R + 1` they are the loops of `v` at `s - 2R`. -/
+theorem tendstoUniformlyOn_preglueAffineEnd_realChart_add_mul_positiveEndChart (ha : a ≠ 0)
+    (hx : Periodic x 1) (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {y : ℝ → V}
+    (hvy : TendstoUniformlyOn (fun s t ↦ v (s, t)) y atTop (Icc 0 1)) (hR : 0 ≤ R) :
+    TendstoUniformlyOn (fun s t ↦ preglueAffineEnd c a q x u v R
+      (realChart (fun w ↦ c + a * w) (positiveEndChart q (s, t)))) y atTop (Icc 0 1) := by
+  refine (tendstoUniformlyOn_map_iff.1 ((map_sub_atTop_eq (2 * R)).symm ▸ hvy)).congr ?_
+  filter_upwards [eventually_ge_atTop (R + 1)] with s hs t _
+  exact (preglueAffineEnd_realChart_add_mul_positiveEndChart_of_add_one_le ha hx hv hR hs t).symm
+
+/-- **The slice defects of the pre-glued map on the moved end.** If the slice defects of `v` for a
+family `X` of vector fields tend uniformly to zero as `s → ∞`, with `v` and the loop `x` of period
+one in `t`, then for `R ≥ 0` so do those of the pre-glued map at the end `q` moved by
+`A(w) = c + a w`, read in the moved end chart `A ∘ φ'_q`. -/
+theorem tendstoUniformlyOn_sliceDefect_preglueAffineEnd_realChart_add_mul_positiveEndChart
+    (ha : a ≠ 0) (hx : Periodic x 1) (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (X : ℝ → V → V)
+    (hδv : TendstoUniformlyOn (fun s t ↦ sliceDefect X v (s, t)) 0 atTop (Icc 0 1)) (hR : 0 ≤ R) :
+    TendstoUniformlyOn (fun s t ↦ sliceDefect X
+      (preglueAffineEnd c a q x u v R ∘ realChart (fun w ↦ c + a * w) ∘ positiveEndChart q) (s, t))
+      0 atTop (Icc 0 1) := by
+  refine (tendstoUniformlyOn_map_iff.1 ((map_sub_atTop_eq (2 * R)).symm ▸ hδv)).congr ?_
+  filter_upwards [eventually_gt_atTop (R + 1)] with s hs t _
+  have heq := preglueAffineEnd_comp_realChart_add_mul_comp_positiveEndChart_eventuallyEq
+    (c := c) (q := q) (u := u) ha hx hv hR (ζ := (s, t)) hs
+  simp only [heq.sliceDefect_eq, sliceDefect_comp_sub_fst, Prod.mk_sub_mk, sub_zero]
+
 end Floer
 
 namespace SymplecticForm
@@ -390,6 +442,44 @@ theorem exists_eventually_norm_floerOperator_preglueAffineEnd_comp_le_of_floer
   -- The Floer equation of `u` reads, in the moved end chart, as the cylinder equation.
   exact floerOperator_comp_realChart_add_mul_comp_positiveEndChart_eq_zero ω ha hKH hH hHd
     hζ.1.le (hJq ζ hζ.1.le) (hu ζ hζ.1) (hfloer ζ hζ.1)
+
+/-- **Far out on a moved end the pre-glued map solves the Floer equation.** Let `A(w) = c + a w`,
+`a ≠ 0`, and let the datum `w ↦ K(A w) ∘ (a ·)` be `H_q(t) dt` beyond `T₀` on the end `q`, for a
+period-one Hamiltonian `H_q` differentiable in the target point. Let the loop `x` and the map `v`
+have period one in `t`, with `v` a Floer cylinder for `J_q(t)` and the end Hamiltonian `H'_q(t)`
+of the positive end, and let `R ≥ 0`. At the image under the moved end chart `A ∘ φ'_q` of a point
+`ζ` with `ζ.1 ≥ T₀` and `ζ.1 > R + 1`, where the almost complex structure is `J_q(ζ.2)` and the
+pre-glued map `w_R = preglueAffineEnd c a q x u v R` is differentiable, `w_R` solves the Floer
+equation `(dw_R - X_K)^{0,1} = 0`: there it is the translate `v(s - 2R, t)` read in the chart. -/
+theorem isComplexLinearMap_perturbedFDeriv_preglueAffineEnd_realChart_add_mul_positiveEndChart
+    (ω : SymplecticForm V) {K : ℂ → V → ℂ →L[ℝ] ℝ} {H : Puncture → ℝ → V → ℝ} {q : Puncture}
+    {c a : ℂ} (ha : a ≠ 0) {T₀ : ℝ}
+    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      (K (c + a * w) x).comp (ContinuousLinearMap.mul ℝ ℂ a) =
+        H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1) (hHd : ∀ t, Differentiable ℝ (H q t))
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {Jq : ℝ → V → AlmostComplexStructure V}
+    {x : ℝ → V} (hx : Periodic x 1) {u v : ℝ × ℝ → V} (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    (hvF : ∀ z, ω.floerOperator (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
+      (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v z = 0)
+    {R : ℝ} (hR : 0 ≤ R) {ζ : ℝ × ℝ} (hT₀ : T₀ ≤ ζ.1) (hζ : R + 1 < ζ.1)
+    (hJq : J (realChart (fun w ↦ c + a * w) (positiveEndChart q ζ)) = Jq ζ.2)
+    (hw : DifferentiableAt ℝ (preglueAffineEnd c a q x u v R)
+      (realChart (fun w ↦ c + a * w) (positiveEndChart q ζ))) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J (realChart (fun w ↦ c + a * w) (positiveEndChart q ζ))
+        (preglueAffineEnd c a q x u v R (realChart (fun w ↦ c + a * w) (positiveEndChart q ζ))))
+      (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
+        (preglueAffineEnd c a q x u v R)
+        (realChart (fun w ↦ c + a * w) (positiveEndChart q ζ)) : ℝ × ℝ →ₗ[ℝ] V) := by
+  refine ω.isComplexLinearMap_perturbedFDeriv_of_floerOperator_comp_realChart_add_mul_eq_zero ha
+    hKH hH hHd hT₀ hJq hw ?_
+  -- Near `ζ`, the pre-glued map read in the moved end chart is the translate of `v`.
+  rw [ω.floerOperator_congr_of_eventuallyEq _ _ _
+    (preglueAffineEnd_comp_realChart_add_mul_comp_positiveEndChart_eventuallyEq ha hx hvp hR hζ),
+    floerOperator_comp_sub ω (fun t y ↦ (Jq t y).toLinearMap.toContinuousLinearMap)]
+  exact hvF _
 
 end SymplecticForm
 

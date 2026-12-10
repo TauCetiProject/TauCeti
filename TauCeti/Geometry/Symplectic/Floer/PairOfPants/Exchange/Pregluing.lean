@@ -133,9 +133,9 @@ theorem preglueAffineEnd_comp_positiveEndChart_inf_add_eventuallyEq (hx : Period
     (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 0 ≤ R) {ζ : ℝ × ℝ} (hζ : R + 1 < ζ.1) :
     (fun ζ ↦ preglueAffineEnd c 1 inf x u v R (positiveEndChart inf ζ + (c, 0))) =ᶠ[𝓝 ζ]
       fun y ↦ v (y - (2 * R, 0)) := by
-  filter_upwards [(continuous_fst.tendsto ζ).eventually (lt_mem_nhds hζ)] with ⟨s, t⟩ hs
-  rw [preglueAffineEnd_positiveEndChart_inf_add_of_add_one_le hx hv hR hs.le, Prod.mk_sub_mk,
-    sub_zero]
+  simpa only [comp_def, realChart_ofReal_add_one_mul] using
+    preglueAffineEnd_comp_realChart_add_mul_comp_positiveEndChart_eventuallyEq (c := c) (u := u)
+      one_ne_zero hx hv hR hζ
 
 /-- **The input-end loops of the map pre-glued at the recentred output end.** If the loops of `u`
 in the positive end chart of an input end converge uniformly to `x'`, then so do those of
@@ -161,10 +161,9 @@ theorem tendstoUniformlyOn_preglueAffineEnd_positiveEndChart_inf_add (hx : Perio
     TendstoUniformlyOn
       (fun s t ↦ preglueAffineEnd c 1 inf x u v R (positiveEndChart inf (s, t) + (c, 0))) y atTop
       (Icc 0 1) := by
-  -- Beyond the height `R + 1` the loops are those of `v` at `s - 2R`.
-  refine (tendstoUniformlyOn_map_iff.1 ((map_sub_atTop_eq (2 * R)).symm ▸ hvy)).congr ?_
-  filter_upwards [eventually_ge_atTop (R + 1)] with s hs t _
-  exact (preglueAffineEnd_positiveEndChart_inf_add_of_add_one_le hx hv hR hs t).symm
+  simpa only [realChart_ofReal_add_one_mul] using
+    tendstoUniformlyOn_preglueAffineEnd_realChart_add_mul_positiveEndChart (c := c) (q := inf)
+      (u := u) one_ne_zero hx hv hvy hR
 
 /-- **The input-end slice defects of the map pre-glued at the recentred output end.** If the slice
 defects of `u` read in the positive end chart of an input end tend uniformly to zero, then so do
@@ -191,12 +190,9 @@ theorem tendstoUniformlyOn_sliceDefect_preglueAffineEnd_positiveEndChart_inf_add
     TendstoUniformlyOn (fun s t ↦ sliceDefect X
       (fun ζ ↦ preglueAffineEnd c 1 inf x u v R (positiveEndChart inf ζ + (c, 0))) (s, t)) 0 atTop
       (Icc 0 1) := by
-  -- Beyond the height `R + 1` the slice defects are those of `v` at `s - 2R`.
-  refine (tendstoUniformlyOn_map_iff.1 ((map_sub_atTop_eq (2 * R)).symm ▸ hδv)).congr ?_
-  filter_upwards [eventually_gt_atTop (R + 1)] with s hs t _
-  have heq := preglueAffineEnd_comp_positiveEndChart_inf_add_eventuallyEq (c := c) (u := u) hx hv
-    hR (ζ := (s, t)) hs
-  simp only [heq.sliceDefect_eq, sliceDefect_comp_sub_fst, Prod.mk_sub_mk, sub_zero]
+  simpa only [comp_def, realChart_ofReal_add_one_mul] using
+    tendstoUniformlyOn_sliceDefect_preglueAffineEnd_realChart_add_mul_positiveEndChart (c := c)
+      (q := inf) (u := u) one_ne_zero hx hv X hδv hR
 
 end RecentredOutputEnd
 
@@ -397,41 +393,24 @@ theorem isComplexLinearMap_perturbedFDeriv_preglueAffineEnd_positiveEndChart_inf
         (fun z y ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) y Complex.I)
         (preglueAffineEnd c 1 inf x u v R) (positiveEndChart inf ζ + (c, 0)) :
           ℝ × ℝ →ₗ[ℝ] V) := by
-  set w := preglueAffineEnd c 1 inf x u v R
-  set w' : ℝ × ℝ → V := fun z ↦ w (z + (c, 0))
-  -- Near `ζ`, the translate `w'` read in the output end chart is the translate of `v`.
-  have heq : w' ∘ positiveEndChart inf =ᶠ[𝓝 ζ] fun y ↦ v (y - (2 * R, 0)) :=
-    preglueAffineEnd_comp_positiveEndChart_inf_add_eventuallyEq hxp hvp (by linarith)
-      (by linarith)
-  -- The translate of `v` solves the translation-invariant equation of the end at `ζ`.
-  have hcyl : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
-      (Je ζ.2 ((w' ∘ positiveEndChart inf) ζ))
-      (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H inf p.2)
-        (w' ∘ positiveEndChart inf) ζ : ℝ × ℝ →ₗ[ℝ] V) :=
-    ω.isComplexLinearMap_perturbedFDeriv_of_eventuallyEq_comp_sub Je _ (hvF _) heq
-  -- So `w'` solves the pair-of-pants equation at `φ'_∞(ζ)`.
+  -- The input-exchange datum read through the recentring `w ↦ c + 1 w` is `H_∞(t) dt` beyond the
+  -- height `2` of the output end.
   have hS : positiveEndChart inf ζ + (c, 0) ∈ thricePuncturedSphereReal :=
     positiveEndChart_inf_add_mem_thricePuncturedSphereReal (abs_le.2 ⟨by linarith, hc₁⟩)
       (by linarith)
-  have hwd : DifferentiableAt ℝ w (positiveEndChart inf ζ + (c, 0)) :=
+  have hwd : DifferentiableAt ℝ (preglueAffineEnd c 1 inf x u v R)
+      (positiveEndChart inf ζ + (c, 0)) :=
     ((contDiffOn_preglueAffineEnd_inf (n := 1) one_ne_zero hx hxp hv hvp hR
       isOpen_thricePuncturedSphereReal hu).differentiableOn one_ne_zero _ hS).differentiableAt
         (isOpen_thricePuncturedSphereReal.mem_nhds hS)
-  have hw' : DifferentiableAt ℝ w' (positiveEndChart inf ζ) :=
-    hwd.comp (positiveEndChart inf ζ) (differentiableAt_id.add_const (c, 0))
-  have hpants := (isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_iff
-    (K := pairOfPantsPerturbation H) (T₀ := 2)
-    (fun _ _ y hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw y) hH hHd
-    (by linarith) hw').1 hcyl
-  -- At `φ'_∞(ζ) + (c, 0)` the input-exchange datum is the pair-of-pants datum at `φ'_∞(ζ)`.
-  obtain ⟨hKs, hKt⟩ := exchangePerturbation_add_components_eq_of_one_lt_fst_positiveEndCoord
-    (H := H) hc₀ hc₁ (z := positiveEndChart inf ζ)
-    (by rw [fst_positiveEndCoord_positiveEndChart]; linarith)
-  rw [← ω.perturbedFDeriv_comp_add_right, ω.perturbedFDeriv_congr
-    (Ks' := fun z y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y 1)
-    (Kt' := fun z y ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) y Complex.I) _
-    hKs hKt, hJ]
-  exact hpants
+  have h :=
+    ω.isComplexLinearMap_perturbedFDeriv_preglueAffineEnd_realChart_add_mul_positiveEndChart
+      (q := inf) (c := c) (a := 1) one_ne_zero (K := exchangePerturbation H c) (T₀ := 2)
+      (fun w y hw ↦ exchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm hc₀ hc₁ w y hw)
+      (hH inf) (hHd inf) (J := J) (Jq := Je) hxp hvp hvF (by linarith : (0 : ℝ) ≤ R)
+      (by linarith) (by linarith) (by rw [realChart_ofReal_add_one_mul]; exact hJ)
+      (by rw [realChart_ofReal_add_one_mul]; exact hwd)
+  simpa only [realChart_ofReal_add_one_mul] using h
 
 /-- **The map pre-glued at the recentred output end solves the Floer equation far out on every
 end.** Under the hypotheses of
