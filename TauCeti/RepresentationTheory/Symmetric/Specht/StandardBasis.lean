@@ -212,9 +212,7 @@ end YoungTableau
 
 open YoungTableau
 
-/-- **The standard polytabloids are linearly independent over any commutative ring.** In a relation,
-choose a tableau of largest weight with nonzero coefficient. Only its polytabloid contributes to
-its tabloid coordinate, with coefficient one. -/
+/-- **The standard polytabloids are linearly independent over any commutative ring.** -/
 theorem linearIndependent_polytabloid {R : Type*} [CommRing R] (μ : YoungDiagram) :
     LinearIndependent R fun T : StandardYoungTableau μ ↦ polytabloid (R := R) T.toTableau := by
   classical
