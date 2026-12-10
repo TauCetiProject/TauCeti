@@ -32,7 +32,7 @@ holds. If `n ≤ 1`, then `G` has no edge.
 
 ## Main statements
 
-* `SimpleGraph.arrowCount_bot_eq_zero`: `arrowCount G H ⊥ = 0` when
+* `SimpleGraph.arrowCount_bot_eq_zero_of_lt`: `arrowCount G H ⊥ = 0` when
   `n * (n - 1) < 2 * (e(G) + e(H))`.
 * `SimpleGraph.isEdgeReconstructible_of_card_mul_sub_one_lt`: **Lovász's theorem**, a graph with
   `n * (n - 1) < 4 * e(G)` is edge-reconstructible.
@@ -56,7 +56,7 @@ variable {V : Type*} [Fintype V]
 /-- If two graphs on `n` vertices have more than `n.choose 2` edges together, that is,
 `n * (n - 1) < 2 * (e(G) + e(H))`, then every permutation `σ` of the vertices carries an edge of
 `G` onto an edge of `H`, so `arrowCount G H ⊥ = 0`. -/
-theorem arrowCount_bot_eq_zero {G H : SimpleGraph V}
+theorem arrowCount_bot_eq_zero_of_lt {G H : SimpleGraph V}
     (h : Fintype.card V * (Fintype.card V - 1) < 2 * (G.edgeSet.ncard + H.edgeSet.ncard)) :
     arrowCount G H ⊥ = 0 := by
   classical
@@ -78,7 +78,7 @@ theorem isEdgeReconstructible_of_card_mul_sub_one_lt {G : SimpleGraph V}
     G.IsEdgeReconstructible := by
   refine isEdgeReconstructible_of_forall_arrowCount_eq bot_le fun H hH => ?_
   have hm := hH.ncard_edgeSet_eq
-  rw [arrowCount_bot_eq_zero (by omega), arrowCount_bot_eq_zero (by omega)]
+  rw [arrowCount_bot_eq_zero_of_lt (by omega), arrowCount_bot_eq_zero_of_lt (by omega)]
 
 /-- **Müller's theorem.** A graph `G` with `n` vertices and `e(G)` edges is edge-reconstructible if
 `2 * n ! < 2 ^ e(G)`. -/
@@ -97,10 +97,7 @@ theorem isEdgeReconstructible_of_card_mul_logb_lt {G : SimpleGraph V}
   obtain hn | hn := le_or_gt (Fintype.card V) 1
   · -- On at most one vertex, `G` has no edge.
     have := Fintype.card_le_one_iff_subsingleton.1 hn
-    have hG : G = ⊥ := by
-      ext a b
-      exact iff_of_false (fun hab => hab.ne (Subsingleton.elim a b)) (bot_adj a b).1
-    rw [hG]
+    rw [Subsingleton.elim G ⊥]
     exact isEdgeReconstructible_bot
   refine isEdgeReconstructible_of_two_mul_factorial_lt ?_
   set n := Fintype.card V
