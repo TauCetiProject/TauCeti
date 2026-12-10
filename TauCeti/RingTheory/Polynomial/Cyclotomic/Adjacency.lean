@@ -52,6 +52,8 @@ to Habiro's restriction theorem.
 
 * `TauCeti.cycloAdjIndex_eq_zero_iff`, `TauCeti.cycloAdjIndex_eq_iff_of_prime`,
   `TauCeti.cycloAdjIndex_eq_one_iff`: the three possible values of the adjacency index.
+* `TauCeti.cycloAdjIndex_dvd_mul`: the adjacency index of two distinct orders divides their
+  product.
 * `TauCeti.exists_prime_subset_range_mul_pow`: a set of orders of which no two have adjacency
   index one lies in a single chain `d, d p, d p ², …` of a prime `p`.
 * `TauCeti.cycloAdjacent_iff`: the adjacency relation in elementary terms, over any ring.
@@ -199,6 +201,17 @@ theorem cycloAdjIndex_eq_zero_or_eq_one_or_prime (m n : ℕ) :
   · exact .inl hc
   · exact .inr <| .inr (hc ▸ hq)
   · exact .inr <| .inl hc
+
+/-- The adjacency index of two distinct orders divides their product. -/
+theorem cycloAdjIndex_dvd_mul {m n : ℕ} (hmn : m ≠ n) : cycloAdjIndex m n ∣ m * n := by
+  rcases cycloAdjIndex_cases m n with ⟨h, -⟩ | ⟨-, p, a, -, ha, rfl | rfl, hc⟩ | ⟨-, -, hc⟩
+  · exact absurd h hmn
+  · rw [hc]
+    exact ((dvd_pow_self p ha.ne').mul_left n).mul_right n
+  · rw [hc]
+    exact ((dvd_pow_self p ha.ne').mul_left m).mul_left m
+  · rw [hc]
+    exact one_dvd _
 
 /-! ### Orders along a single prime -/
 
@@ -527,7 +540,6 @@ theorem isCycloAdjConnected_pos_iff :
 
 /-- Over `ℤ`, the positive orders form a connected set. -/
 theorem isCycloAdjConnected_int_pos : IsCycloAdjConnected ℤ {n | 0 < n} :=
-  isCycloAdjConnected_pos_iff.2 fun _ hp ↦
-    isHausdorff_span_singleton_iff_not_isUnit.2 (Nat.prime_iff_prime_int.1 hp).not_isUnit
+  isCycloAdjConnected_pos_iff.2 fun _ hp ↦ hp.isHausdorff_int_span_singleton
 
 end TauCeti
