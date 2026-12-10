@@ -136,8 +136,7 @@ private theorem false_of_adj_formPerm_formPerm {L : List V} (hLc : (L ++ L).IsCh
       ((t' ++ [a] ++ s' ++ [b]).formPerm b) := by
     rwa [List.formPerm_eq_of_isRotated (hrot.nodup_iff.2 hL) hrot,
       List.formPerm_eq_of_isRotated ((hrot'.trans hrot).nodup_iff.2 hL) (hrot'.trans hrot)]
-  rw [show s' ++ [b] ++ (t' ++ [a]) = s' ++ b :: t' ++ [a] by simp,
-    List.formPerm_concat_apply_last, show t' ++ [a] ++ s' ++ [b] = t' ++ a :: s' ++ [b] by simp,
+  rw [← List.append_assoc (s' ++ [b]), List.formPerm_concat_apply_last,
     List.formPerm_concat_apply_last] at hadj
   have hc := (hrot.isChain_append_self_iff.2 hLc).left_of_append
   -- The new cycle runs backward along `X`, crosses to `Y`, runs along `Y` to `a`, and returns
@@ -149,26 +148,6 @@ private theorem false_of_adj_formPerm_formPerm {L : List V} (hLc : (L ++ L).IsCh
     (by simpa using hd')
   rw [List.getLast?_reverse]
   rcases s' with _ | ⟨x, s'⟩ <;> rcases t' with _ | ⟨y, t'⟩ <;> simpa using hadj
-
-omit [Fintype V] in
-/-- If the successors of the entries of a set `N` of entries of a list `L` are pairwise
-nonadjacent, and a vertex `v` outside `L` is adjacent to none of them, then these successors and
-`v` form an independent set of `#N + 1` vertices. -/
-private theorem card_add_one_le_indepNum [Finite V] {L : List V} {N : Finset V} {v : V}
-    (hv : v ∉ L) (hNL : ∀ a ∈ N, a ∈ L) (hvN : ∀ a ∈ N, ¬G.Adj v (L.formPerm a))
-    (hNN : ∀ a ∈ N, ∀ b ∈ N, a ≠ b → ¬G.Adj (L.formPerm a) (L.formPerm b)) :
-    #N + 1 ≤ G.indepNum := by
-  have hind : G.IsIndepSet (insert v (N.image L.formPerm) : Finset V) := by
-    rw [isIndepSet_iff, coe_insert, Set.pairwise_insert, coe_image]
-    refine ⟨?_, ?_⟩
-    · rintro _ ⟨a, haN, rfl⟩ _ ⟨b, hbN, rfl⟩ hne
-      exact hNN a haN b hbN fun h ↦ hne (congrArg _ h)
-    · rintro _ ⟨a, haN, rfl⟩ -
-      exact ⟨hvN a haN, fun h ↦ hvN a haN h.symm⟩
-  have hcard := hind.card_le_indepNum
-  rwa [card_insert_of_notMem fun h ↦ ?_, card_image_of_injective _ (Equiv.injective _)] at hcard
-  obtain ⟨a, haN, rfl⟩ := mem_image.1 h
-  exact hv (List.formPerm_apply_mem_of_mem (hNL a haN))
 
 omit [Fintype V] [DecidableEq V] in
 /-- A longest closed list in a graph whose vertex connectivity is at least its independence number
@@ -216,15 +195,17 @@ private theorem mem_of_forall_length_le [Finite V] (hk : G.IsVertexConnected G.i
       rcases hx with hx | rfl
       exacts [hq x hx, h]
     exact hp _ (p.dart_snd_mem_support_of_mem_darts he) ((hN _).2 ⟨heL, _, heD, e.adj.symm⟩)
-  refine (card_add_one_le_indepNum hv (fun a haN ↦ ((hN a).1 haN).1) ?_ ?_).not_gt
-    (Nat.lt_succ_of_le hsep)
-  · intro a haN hadj
-    exact hA a haN ((hN _).2 ⟨List.formPerm_apply_mem_of_mem ((hN a).1 haN).1, v, hvD, hadj.symm⟩)
-  · rintro a haN b hbN - hadj
+  refine (card_add_one_le_indepNum (f := L.formPerm) (v := v) (Equiv.injective _).injOn
+    ?_ ?_ ?_).not_gt (Nat.lt_succ_of_le hsep)
+  · rintro _ ⟨a, haN, rfl⟩ _ ⟨b, hbN, rfl⟩ - hadj
     obtain ⟨ha, d, hd, had⟩ := (hN a).1 haN
     obtain ⟨-, d', hd', hbd'⟩ := (hN b).1 hbN
     obtain ⟨p, hpL⟩ := hpath d hd d' hd'
     exact false_of_adj_formPerm_formPerm hLc hL hmax ha p hpL had hbd'.symm hadj
+  · rintro ⟨a, haN, rfl⟩
+    exact hv (List.formPerm_apply_mem_of_mem ((hN a).1 haN).1)
+  · intro a haN hadj
+    exact hA a haN ((hN _).2 ⟨List.formPerm_apply_mem_of_mem ((hN a).1 haN).1, v, hvD, hadj.symm⟩)
 
 /-- **The Chvátal-Erdős theorem.** A graph on at least three vertices whose independence number
 is at most its vertex connectivity is Hamiltonian. The hypothesis `3 ≤ Fintype.card V` is

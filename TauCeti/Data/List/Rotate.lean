@@ -179,6 +179,7 @@ theorem formPerm_append_apply_getLast_left {α : Type*} [DecidableEq α] {T V : 
 
 /-- The permutation formed by `l ++ [x]` sends `x` to the head of `l`, or to `x` itself if `l` is
 empty. -/
+@[simp]
 theorem formPerm_concat_apply_last {α : Type*} [DecidableEq α] (l : List α) (x : α) :
     (l ++ [x]).formPerm x = l.headD x := by
   cases l <;> simp
