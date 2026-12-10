@@ -59,9 +59,16 @@ Signing the incidences of the petal edges at their outer ends gives an integer m
   `SimpleGraph.degree_generalizedLineGraph_inr_add_two`:
   the degree of an edge `xy` of `H` in `L(H; a)` is `deg x + deg y - 2 + 2a_x + 2a_y`, that of a
   petal vertex at `x` is `deg x + 2a_x - 2`.
+* `SimpleGraph.degree_eq_zero_of_isRegularOfDegree_generalizedLineGraph`: in a regular
+  generalized line graph, the vertices of `H` carrying petals are isolated in `H`.
+* `SimpleGraph.Connected.nonempty_iso_lineGraph_or_completeEquipartiteGraph_of_isRegularOfDegree`:
+  a connected regular generalized line graph `L(H; a)` is the line graph of `H` or a cocktail
+  party graph.
 
 ## References
 
+* A. E. Brouwer and W. H. Haemers, *Spectra of Graphs*, Springer, 2012, Theorem 8.4.1(ii),
+  p. 112.
 * D. Cvetković, P. Rowlinson and S. Simić, *An Introduction to the Theory of Graph Spectra*,
   London Mathematical Society Student Texts 75, Cambridge University Press, 2010, p. 6 and
   Definition 1.2.3, pp. 8–9.
@@ -439,5 +446,85 @@ theorem generalizedLineGraphPetalIso_apply_inr (σ : ∀ x, Equiv.Perm (Fin (a x
     (τ : ∀ x, Fin (a x) → Equiv.Perm Bool) (x : W) (i : Fin (a x)) (b : Bool) :
     generalizedLineGraphPetalIso (H := H) σ τ (.inr ⟨x, i, b⟩) = .inr ⟨x, σ x i, τ x i b⟩ :=
   (rfl)
+
+/-! ### Regular generalized line graphs -/
+
+section Regular
+
+variable [Fintype W] [DecidableRel H.Adj] [DecidableRel (generalizedLineGraph H a).Adj]
+
+/-- In a regular generalized line graph `L(H; a)`, every vertex `x` of `H` carrying a petal is
+isolated in `H`. -/
+theorem degree_eq_zero_of_isRegularOfDegree_generalizedLineGraph {k : ℕ}
+    (hr : (generalizedLineGraph H a).IsRegularOfDegree k) {x : W} (hx : a x ≠ 0) :
+    H.degree x = 0 := by
+  -- An edge `xy` would have degree `deg y + 2a_y > 0` more than a petal vertex at `x`.
+  by_contra hdeg
+  obtain ⟨y, hxy⟩ := H.degree_pos_iff_exists_adj x |>.1 (Nat.pos_of_ne_zero hdeg)
+  have hp := degree_generalizedLineGraph_inr_add_two (H := H) ⟨x, ⟨0, Nat.pos_of_ne_zero hx⟩, true⟩
+  have he := degree_generalizedLineGraph_inl_add_two (a := a) ⟨s(x, y), hxy⟩ rfl
+  have hy := H.degree_pos_iff_exists_adj y |>.2 ⟨x, hxy.symm⟩
+  dsimp only at hp
+  rw [hr.degree_eq] at hp he
+  omega
+
+omit [DecidableRel (generalizedLineGraph H a).Adj] in
+/-- If `L(H; a)` is connected and some vertex `x` of `H` carrying a petal is isolated in `H`, then
+every vertex of `L(H; a)` is a petal vertex at `x`. -/
+private theorem exists_eq_inr_of_connected_of_degree_eq_zero
+    (hc : (generalizedLineGraph H a).Connected) {x : W} (hx : a x ≠ 0) (hdeg : H.degree x = 0)
+    (u : H.edgeSet ⊕ (Σ x : W, Fin (a x) × Bool)) : ∃ p : Fin (a x) × Bool, u = .inr ⟨x, p⟩ := by
+  have hnot (e : H.edgeSet) : x ∉ (e : Sym2 W) := fun hxe ↦ by
+    obtain ⟨y, hy⟩ := Sym2.mem_iff_exists.1 hxe
+    have hxy : H.Adj x y := by simpa [hy] using e.property
+    exact (H.degree_pos_iff_exists_adj x).2 ⟨y, hxy⟩ |>.ne' hdeg
+  -- The petal vertices at `x` are closed under adjacency, so they contain every vertex reachable
+  -- from one of them.
+  let P : H.edgeSet ⊕ (Σ x : W, Fin (a x) × Bool) → Prop := Sum.elim (fun _ ↦ False) (·.1 = x)
+  have hstep {v w} (hvw : (generalizedLineGraph H a).Adj v w) (hv : P v) : P w := by
+    rcases v with v | ⟨y, q⟩
+    · exact hv.elim
+    rcases w with w | ⟨z, q'⟩
+    · exact hnot w (hv ▸ generalizedLineGraph_adj_inr_inl.1 hvw)
+    · exact (generalizedLineGraph_adj_inr_inr.1 hvw).1.symm.trans hv
+  have hwalk {v w} (p : (generalizedLineGraph H a).Walk v w) (hv : P v) : P w := by
+    induction p with
+    | nil => exact hv
+    | cons h _ ih => exact ih (hstep h hv)
+  obtain ⟨p⟩ := hc.preconnected (.inr ⟨x, ⟨0, Nat.pos_of_ne_zero hx⟩, true⟩) u
+  rcases u with u | ⟨y, q⟩
+  · exact (hwalk p rfl).elim
+  · obtain rfl : y = x := hwalk p rfl
+    exact ⟨q, rfl⟩
+
+/-- **Connected regular generalized line graphs.** A connected regular generalized line graph
+`L(H; a)` is the line graph of `H`, or the cocktail party graph `CP(a x)` at a single vertex `x`
+of `H` (Brouwer–Haemers, Theorem 8.4.1(ii)). -/
+theorem Connected.nonempty_iso_lineGraph_or_completeEquipartiteGraph_of_isRegularOfDegree
+    {k : ℕ} (hc : (generalizedLineGraph H a).Connected)
+    (hr : (generalizedLineGraph H a).IsRegularOfDegree k) :
+    Nonempty (generalizedLineGraph H a ≃g H.lineGraph) ∨
+      ∃ x, Nonempty (generalizedLineGraph H a ≃g completeEquipartiteGraph (a x) 2) := by
+  -- With no petals, `a = 0`. Otherwise a vertex `x` carrying a petal is isolated in `H`, and
+  -- connectedness confines `L(H; a)` to the petal vertices at `x`.
+  by_cases ha : ∀ x, a x = 0
+  · obtain rfl : a = 0 := funext ha
+    exact .inl ⟨generalizedLineGraphZeroIso H⟩
+  simp only [not_forall] at ha
+  obtain ⟨x, hx⟩ := ha
+  have hall := exists_eq_inr_of_connected_of_degree_eq_zero hc hx
+    (degree_eq_zero_of_isRegularOfDegree_generalizedLineGraph hr hx)
+  -- The petal vertices at `x`, indexed by `Fin (a x) × Bool`, are all the vertices of `L(H; a)`.
+  let f : Fin (a x) × Bool → H.edgeSet ⊕ (Σ x : W, Fin (a x) × Bool) := fun p ↦ .inr ⟨x, p⟩
+  have hf : Function.Bijective f :=
+    ⟨Sum.inr_injective.comp sigma_mk_injective, fun u ↦ (hall u).imp fun _ ↦ Eq.symm⟩
+  refine .inr ⟨x, ⟨?_⟩⟩
+  refine Iso.symm
+    { toEquiv := (Equiv.prodCongr (Equiv.refl _) finTwoEquiv).trans (Equiv.ofBijective f hf)
+      map_rel_iff' := ?_ }
+  rintro ⟨i, b⟩ ⟨j, c⟩
+  simp [f, Fin.val_inj]
+
+end Regular
 
 end SimpleGraph
