@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.Analysis.SpecialFunctions.Log.Base
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.NumberTheory.Padics.Basic
+import TauCeti.NumberTheory.Padics.Cardinality
 
 /-!
 # Heights of families of complex numbers over all places
@@ -37,6 +38,9 @@ finite set `S` of primes. Only this upper bound is defined.
   local integrality means `|ι z| ≤ 1`, and a local integer is a unit exactly when `|ι z| = 1`.
 * `TauCeti.PrimePadicIso.mem_integers_of_isIntegral`: algebraic integers are integral at every pair.
 * `TauCeti.PrimePadicIso.instValuationRingIntegers`: the local integers form a valuation ring.
+* `TauCeti.PrimePadicIso.exists_prime_eq`,
+  `TauCeti.PrimePadicIso.den_eq_one_of_forall_ratCast_mem_integers`: every prime carries a pair,
+  and a rational number integral at every pair is an integer.
 * `TauCeti.PrimePadicIso.norm_rpow_ratCast_eq_one`: a real power `N ^ e`, with `e ∈ ℚ` and `N`
   prime to `ℓ(ι)`, has `|ι(N ^ e)| = 1`.
 * `TauCeti.PrimePadicIso.HeightLe.mono`: the bound survives raising `c` and shrinking each
@@ -217,6 +221,33 @@ theorem norm_natCast_eq_one (ι : PrimePadicIso) {N : ℕ} (hN : ι.prime.Coprim
   rw [map_natCast, ← map_natCast (algebraMap ℚ_[ι.prime] (PadicAlgCl ι.prime)),
     PadicAlgCl.norm_extends, Padic.norm_natCast_eq_one_iff]
   exact hN
+
+/-- Every prime is the prime of some pair. -/
+theorem exists_prime_eq (ℓ : ℕ) [Fact ℓ.Prime] : ∃ ι : PrimePadicIso, ι.prime = ℓ :=
+  ⟨⟨ℓ, (Padic.nonempty_ringEquiv_complex ℓ (PadicAlgCl ℓ)).some.symm⟩, rfl⟩
+
+/-- A rational number is integral at a pair exactly when its `ℓ`-adic norm is at most one. -/
+theorem ratCast_mem_integers_iff (ι : PrimePadicIso) (q : ℚ) :
+    (q : ℂ) ∈ ι.integers ↔ padicNorm ι.prime q ≤ 1 := by
+  rw [mem_integers, map_ratCast, ← map_ratCast (algebraMap ℚ_[ι.prime] (PadicAlgCl ι.prime)),
+    PadicAlgCl.norm_extends, Padic.eq_padicNorm]
+  exact_mod_cast Iff.rfl
+
+/-- A rational number that is integral at every pair is an integer. -/
+theorem den_eq_one_of_forall_ratCast_mem_integers {q : ℚ}
+    (h : ∀ ι : PrimePadicIso, (q : ℂ) ∈ ι.integers) : q.den = 1 := by
+  by_contra hq
+  obtain ⟨p, hp, hpq⟩ := Nat.exists_prime_and_dvd hq
+  have := Fact.mk hp
+  obtain ⟨ι, rfl⟩ := exists_prime_eq p
+  have h1 := (ratCast_mem_integers_iff ι q).mp (h ι)
+  have hnum : padicNorm ι.prime q.num = 1 := (padicNorm.int_eq_one_iff _).mpr fun hd ↦
+    Nat.not_coprime_of_dvd_of_dvd hp.one_lt (Int.natCast_dvd.mp hd) hpq q.reduced
+  have hden : padicNorm ι.prime q.den < 1 := (padicNorm.nat_lt_one_iff _).mpr hpq
+  have hpos : 0 < padicNorm ι.prime q.den :=
+    (padicNorm.nonneg _).lt_of_ne (padicNorm.ne_zero (by exact_mod_cast q.den_nz)).symm
+  rw [← q.num_div_den, padicNorm.div, hnum, div_le_one₀ hpos] at h1
+  exact h1.not_gt hden
 
 /-- The image of a real power `N ^ e`, with `e ∈ ℚ` and `N` prime to `ℓ`, has norm `1` in
 `PadicAlgCl ℓ`: its `e.den`-th power is `N ^ e.num`. -/
