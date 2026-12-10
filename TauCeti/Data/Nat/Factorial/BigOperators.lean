@@ -7,11 +7,13 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Nat.Choose.Central
 public import Mathlib.Data.Nat.Cast.Defs
 public import Mathlib.Data.Nat.Factorial.Basic
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Data.Nat.Factorial.BigOperators
+import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.Range
 
@@ -30,6 +32,8 @@ Product formulas for factorials:
 * `Nat.four_pow_mul_prod_range_add_three_halves_mul_factorial`: in a field in which `2 ≠ 0`,
   `4 ^ n · (3/2) (5/2) ⋯ (n + 1/2) · n! = (2n + 1)!`, since `4 ^ n (3/2) ⋯ (n + 1/2)` is the
   product `2 ^ n · 3 · 5 ⋯ (2n + 1)` and `2 ^ n n!` is the product of the even numbers up to `2n`.
+* `Finset.factorial_card_le_prod_id`: a finite set of positive natural numbers has product at
+  least the factorial of its cardinality, the product `1 · 2 ⋯ n` being the least.
 -/
 
 public section
@@ -90,3 +94,24 @@ theorem four_pow_mul_prod_range_add_three_halves_mul_factorial {K : Type*} [Fiel
       6 * ((n : K) + 1) * ((2 * n + 1).factorial : K) * h2
 
 end Nat
+
+namespace Finset
+
+/-- The product of `n` distinct positive natural numbers is at least `n!`: the `m`-th smallest of
+them is at least `m`. -/
+theorem factorial_card_le_prod_id {s : Finset ℕ} (hs : 0 ∉ s) : (#s).factorial ≤ ∏ x ∈ s, x := by
+  induction s using Finset.induction_on_max with
+  | empty => simp
+  | insert m t hlt ih =>
+    have hm : m ∉ t := fun h ↦ lt_irrefl m (hlt m h)
+    -- `t` lies in `(0, m)`, so `m` exceeds the cardinality of `t`
+    have hcard : #t + 1 ≤ m := by
+      have := card_le_card fun x hx ↦ mem_Ioo.2
+        ⟨Nat.pos_of_ne_zero fun h ↦ hs (h ▸ mem_insert_of_mem hx), hlt x hx⟩
+      have hm0 : m ≠ 0 := fun h ↦ hs (h ▸ mem_insert_self m t)
+      rw [Nat.card_Ioo] at this
+      omega
+    rw [card_insert_of_notMem hm, prod_insert hm, Nat.factorial_succ]
+    exact Nat.mul_le_mul hcard (ih fun h ↦ hs (mem_insert_of_mem h))
+
+end Finset
