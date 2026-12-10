@@ -304,67 +304,45 @@ end SubalgebraBar
 
 section MapBar
 
-private theorem linearCombination_mapBar_eq {u : Rˣ} {Λ : LinearMap.BilinForm ℤ L}
-    (M : BasedChart u Λ B) (σ : R ≃+* R) (j : B →+* Bᵐᵒᵖ)
-    (hj_alg : ∀ r, j (algebraMap R B r) = algebraMap R Bᵐᵒᵖ (σ r)) (c : L →₀ R) :
-    MulOpposite.op (Finsupp.linearCombination R
-        (fun a ↦ ((Units.opEquiv (Units.map j.toMonoidHom (M.monomial a))).unop : B)) c) =
-      j (M.eval ((QuantumTorus.basis u Λ).repr.symm (c.mapRange σ.symm (map_zero _)))) := by
-  induction c using Finsupp.induction with
-  | zero => simp
-  | single_add a r c _ _ hc =>
-    have hsingle : (QuantumTorus.basis u Λ).repr.symm
-        (Finsupp.single a (σ.symm r)) = σ.symm r • QuantumTorus.monomial u Λ a := by
-      rw [← QuantumTorus.basis_apply, Module.Basis.repr_symm_single]
-    rw [map_add, MulOpposite.op_add, hc,
-      Finsupp.mapRange_add (fun _ _ ↦ map_add σ.symm _ _), Finsupp.mapRange_single,
-      map_add, map_add, map_add, hsingle]
-    simp only [Finsupp.linearCombination_single, Algebra.smul_def, map_mul, AlgHom.commutes,
-      hj_alg, RingEquiv.apply_symm_apply, MulOpposite.algebraMap_apply, M.eval_monomial,
-      Units.coe_unop_opEquiv, Units.coe_map, MulOpposite.op_mul, MulOpposite.op_unop]
-    rw [← MulOpposite.algebraMap_apply]
-    exact congrArg (· + _) (Algebra.commutes r (j ↑(M.monomial a))).symm
-
 /-- Transport a based chart along an injective `σ`-semilinear anti-homomorphism `j : B →+* Bᵐᵒᵖ`
 of the ambient algebra, keeping the same `(R, u, Λ)`. -/
 noncomputable def mapBar (M : BasedChart u Λ B) (σ : R ≃+* R)
     (hσu : QuantumTorus.BarCondition σ u Λ)
     (j : B →+* Bᵐᵒᵖ) (hj_inj : Function.Injective j)
     (hj_alg : ∀ r, j (algebraMap R B r) = algebraMap R Bᵐᵒᵖ (σ r)) :
-    BasedChart u Λ B where
-  monomial a := (Units.opEquiv (Units.map j.toMonoidHom (M.monomial a))).unop
-  monomial_zero := by
-    apply Units.ext
-    simp
-  monomial_mul a b := by
-    apply Units.ext
-    simp only [Units.val_mul, Units.coe_unop_opEquiv, Units.coe_map, MonoidHom.coe_ofClass]
-    have hmul := congrArg MulOpposite.unop (congrArg j (M.val_monomial_mul b a))
-    rw [map_mul, MulOpposite.unop_mul, Algebra.smul_def, map_mul, hj_alg,
-      MulOpposite.algebraMap_apply, MulOpposite.unop_mul, MulOpposite.unop_op,
-      ← Algebra.commutes] at hmul
-    have hcond := hσu b a
-    rw [← Algebra.smul_def, hcond] at hmul
-    rw [Algebra.smul_def, add_comm b a] at hmul
-    exact hmul
-  linearIndependent := by
-    refine linearIndependent_iff_injective_finsuppLinearCombination.mpr fun c₁ c₂ h ↦ ?_
-    have hop := congrArg MulOpposite.op h
-    rw [linearCombination_mapBar_eq M σ j hj_alg c₁,
-      linearCombination_mapBar_eq M σ j hj_alg c₂] at hop
-    have heq := (QuantumTorus.basis u Λ).repr.symm.injective (M.eval_injective (hj_inj hop))
-    ext a
-    have ha := congrArg (fun f : L →₀ R ↦ f a) heq
-    simp only [Finsupp.mapRange_apply] at ha
-    exact σ.symm.injective ha
+    BasedChart u Λ B := by
+  let e := QuantumTorus.barRingEquiv σ hσu
+  refine ofInjective
+    { RingHom.unop (j.comp (M.eval.toRingHom.comp e.symm.toRingHom)) with
+      commutes' := fun r ↦ ?_ } ?_
+  · -- Unfold the opposite ring homomorphism to check its scalar action.
+    change MulOpposite.unop (j (M.eval (e.symm (MulOpposite.op (algebraMap R _ r))))) =
+      algebraMap R B r
+    have hτ : QuantumTorus.BarCondition σ.symm.toRingHom u Λ :=
+      QuantumTorus.barCondition_symm hσu
+    have he : e.symm (MulOpposite.op (algebraMap R _ r)) = algebraMap R _ (σ.symm r) :=
+      (QuantumTorus.barRingEquiv_symm_op σ hσu _).trans (QuantumTorus.bar_algebraMap hτ r)
+    rw [he, M.eval.commutes, hj_alg, RingEquiv.apply_symm_apply, MulOpposite.algebraMap_apply,
+      MulOpposite.unop_op]
+  · exact MulOpposite.unop_injective.comp
+      (hj_inj.comp (M.eval_injective.comp (e.symm.injective.comp MulOpposite.op_injective)))
 
 @[simp]
 theorem val_mapBar_monomial (M : BasedChart u Λ B) (σ : R ≃+* R)
     (hσu : QuantumTorus.BarCondition σ u Λ)
     (j : B →+* Bᵐᵒᵖ) (hj_inj : Function.Injective j)
     (hj_alg : ∀ r, j (algebraMap R B r) = algebraMap R Bᵐᵒᵖ (σ r)) (a : L) :
-    ((M.mapBar σ hσu j hj_inj hj_alg).monomial a : B) = MulOpposite.unop (j (M.monomial a)) :=
-  (rfl)
+    ((M.mapBar σ hσu j hj_inj hj_alg).monomial a : B) = MulOpposite.unop (j (M.monomial a)) := by
+  simp only [mapBar, ofInjective_monomial, Units.coe_map, MonoidHom.coe_ofClass,
+    QuantumTorus.val_monomialUnit]
+  -- Evaluate the underlying opposite ring homomorphism on a monomial.
+  change MulOpposite.unop (j (M.eval ((QuantumTorus.barRingEquiv σ hσu).symm
+    (MulOpposite.op (QuantumTorus.monomial u Λ a))))) = _
+  have hτ : QuantumTorus.BarCondition σ.symm.toRingHom u Λ :=
+    QuantumTorus.barCondition_symm hσu
+  have he := (QuantumTorus.barRingEquiv_symm_op σ hσu (QuantumTorus.monomial u Λ a)).trans
+    (QuantumTorus.bar_monomial hτ a)
+  rw [he, M.eval_monomial]
 
 /-- Applying the anti-homomorphism `j` to a chart evaluation agrees with evaluating the
 bar-twisted polynomial in `M.mapBar`. -/
@@ -375,25 +353,11 @@ theorem unop_apply_eval_eq_eval_mapBar (M : BasedChart u Λ B) (σ : R ≃+* R)
     (f : QuantumTorus R L u Λ) :
     MulOpposite.unop (j (M.eval f)) =
       (M.mapBar σ hσu j hj_inj hj_alg).eval (QuantumTorus.bar σ.toRingHom hσu f) := by
-  obtain ⟨c, rfl⟩ := (QuantumTorus.basis u Λ).repr.symm.surjective f
-  induction c using Finsupp.induction with
-  | zero => simp
-  | single_add a r c _ _ hc =>
-    have hsingle : (QuantumTorus.basis u Λ).repr.symm (Finsupp.single a r) =
-        algebraMap R (QuantumTorus R L u Λ) r * QuantumTorus.monomial u Λ a := by
-      rw [← Algebra.smul_def, ← QuantumTorus.basis_apply, Module.Basis.repr_symm_single]
-    simp only [map_add, QuantumTorus.bar_add (σ := σ.toRingHom) hσu, MulOpposite.unop_add,
-      hsingle, hc]
-    simp only [map_mul, M.eval_monomial, QuantumTorus.bar_mul (σ := σ.toRingHom) hσu,
-      QuantumTorus.bar_monomial (σ := σ.toRingHom) hσu,
-      QuantumTorus.bar_algebraMap (σ := σ.toRingHom) hσu, AlgHom.commutes,
-      hj_alg, MulOpposite.algebraMap_apply, MulOpposite.unop_mul,
-      MulOpposite.unop_op, (M.mapBar σ hσu j hj_inj hj_alg).eval_monomial,
-      val_mapBar_monomial]
-    have hr : σ.toRingHom r = σ r := by
-      rw [RingEquiv.toRingHom_eq_coe]
-      exact congrFun (RingEquiv.coe_toRingHom σ) r
-    rw [hr]
+  rw [mapBar, eval_ofInjective]
+  -- Cancel the inverse bar equivalence inside the underlying ring homomorphism.
+  change MulOpposite.unop (j (M.eval f)) = MulOpposite.unop (j (M.eval
+    ((QuantumTorus.barRingEquiv σ hσu).symm (MulOpposite.op (QuantumTorus.bar σ.toRingHom hσu f)))))
+  rw [← QuantumTorus.barRingEquiv_apply, RingEquiv.symm_apply_apply]
 
 /-- If `j` fixes every monomial of `M`, then `j` agrees with `M.bar` on `M.eval.range`. -/
 theorem unop_apply_eq_bar_of_mapBar_eq_self (M : BasedChart u Λ B) (σ : R ≃+* R)
@@ -406,7 +370,8 @@ theorem unop_apply_eq_bar_of_mapBar_eq_self (M : BasedChart u Λ B) (σ : R ≃+
   obtain ⟨f, hf⟩ := x.property
   have hf' : M.eval f = (x : B) := hf
   have hmap : M.mapBar σ hσu j hj_inj hj_alg = M :=
-    BasedChart.ext fun a ↦ Units.ext (hfix a)
+    BasedChart.ext fun a ↦ Units.ext
+      ((val_mapBar_monomial M σ hσu j hj_inj hj_alg a).trans (hfix a))
   rw [M.val_bar_of_eval_eq (σ := σ.toRingHom) hσu hf', ← hf',
     M.unop_apply_eval_eq_eval_mapBar σ hσu j hj_inj hj_alg f, hmap]
 

@@ -92,21 +92,15 @@ theorem opSymm_symm_apply (e : A ≃+* Bᵐᵒᵖ) (x : Aᵐᵒᵖ) :
   (rfl)
 
 open scoped nonZeroDivisors in
-/-- Reversing multiplication through a ring anti-equivalence preserves two-sided regularity. -/
+/-- A ring anti-equivalence followed by `unop` preserves non-zero-divisor membership. -/
 theorem unop_mem_nonZeroDivisors_iff {R : Type*} [Semiring R]
     (e : R ≃+* Rᵐᵒᵖ) (r : R) : unop (e r) ∈ R⁰ ↔ r ∈ R⁰ := by
-  have forward (f : R ≃+* Rᵐᵒᵖ) {a : R} (ha : a ∈ R⁰) : unop (f a) ∈ R⁰ := by
-    obtain ⟨hl, hr⟩ := mem_nonZeroDivisors_iff.mp ha
-    rw [mem_nonZeroDivisors_iff]
-    constructor <;> intro b hb
-    · obtain ⟨x, rfl⟩ := (unop_surjective.comp f.surjective) b
-      simp only [Function.comp_apply, ← unop_mul, ← map_mul] at hb
-      have hx : f (x * a) = f 0 := unop_injective (by simpa using hb)
-      simp [Function.comp_apply, hr x (f.injective hx)]
-    · obtain ⟨x, rfl⟩ := (unop_surjective.comp f.surjective) b
-      simp only [Function.comp_apply, ← unop_mul, ← map_mul] at hb
-      have hx : f (a * x) = f 0 := unop_injective (by simpa using hb)
-      simp [Function.comp_apply, hl x (f.injective hx)]
-  exact ⟨fun h ↦ by simpa using forward e.opSymm h, forward e⟩
+  have hop : unop (e r) ∈ R⁰ ↔ e r ∈ (Rᵐᵒᵖ)⁰ := by
+    simp only [mem_nonZeroDivisors_iff, (unop_surjective (α := R)).forall, ← unop_mul,
+      unop_eq_zero_iff, and_comm]
+  rw [hop, ← MulEquivClass.map_nonZeroDivisors e.toMulEquiv]
+  -- Express the mapped submonoid using the monoid homomorphism of the equivalence.
+  change e.toMulEquiv r ∈ (R⁰).map e.toMulEquiv.toMonoidHom ↔ _
+  rw [Submonoid.mem_map_equiv, MulEquiv.symm_apply_apply]
 
 end RingEquiv

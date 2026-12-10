@@ -73,54 +73,30 @@ section BarHom
 
 variable (σ : R →+* R)
 
-/-- The `σ`-semilinear map `Σ rₐ Xᵃ ↦ Σ σ(rₐ) Xᵃ` underlying the bar anti-homomorphism. -/
-private noncomputable def barLinear : QuantumTorus R L u Λ →ₛₗ[σ] QuantumTorus R L u Λ :=
-  (basis u Λ).repr.symm.toLinearMap.comp
-    ((Finsupp.mapRange.linearMap σ.toSemilinearMap).comp (basis u Λ).repr.toLinearMap)
+-- Use the scalar action obtained by composing the usual algebra map with `σ`.
+private noncomputable abbrev barAlgebra : Algebra R (QuantumTorus R L u Λ)ᵐᵒᵖ :=
+  ((algebraMap R (QuantumTorus R L u Λ)ᵐᵒᵖ).comp σ).toAlgebra'
+    (fun r x ↦ Algebra.commutes (σ r) x)
 
-private theorem barLinear_monomial (a : L) :
-    barLinear σ (monomial u Λ a) = monomial u Λ a := by
-  apply (basis u Λ).repr.injective
-  simp only [barLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.apply_symm_apply, basis_repr_monomial]
-  change Finsupp.mapRange σ (map_zero σ) (Finsupp.single a 1) = _
-  rw [Finsupp.mapRange_single, map_one]
-
-private theorem barLinear_mul
-    (hσu : BarCondition σ u Λ)
-    (f g : QuantumTorus R L u Λ) :
-    barLinear σ (f * g) = barLinear σ g * barLinear σ f := by
-  have hL (a : L) :
-      (barLinear σ).comp (LinearMap.mulLeft R (monomial u Λ a)) =
-        ((LinearMap.mulRight R (monomial u Λ a)).comp (barLinear σ)).comp
-          (LinearMap.id : QuantumTorus R L u Λ →ₗ[R] _) := by
-    apply (basis u Λ).ext
-    intro b
-    simp only [LinearMap.comp_apply, LinearMap.id_apply, basis_apply, LinearMap.mulLeft_apply,
-      LinearMap.mulRight_apply, monomial_mul_monomial, map_smulₛₗ, barLinear_monomial,
-      hσu a b, add_comm a b]
-  have key :
-      (barLinear σ).comp (LinearMap.mulRight R g) =
-        (LinearMap.mulLeft R (barLinear σ g)).comp (barLinear σ) := by
-    apply (basis u Λ).ext
-    intro a
-    simpa [barLinear_monomial] using LinearMap.congr_fun (hL a) g
-  simpa using LinearMap.congr_fun key f
+private noncomputable def barAlgHom (hσu : BarCondition σ u Λ) :
+    letI := barAlgebra (L := L) (u := u) (Λ := Λ) σ
+    QuantumTorus R L u Λ →ₐ[R] (QuantumTorus R L u Λ)ᵐᵒᵖ := by
+  let scalar := algebraMap R (QuantumTorus R L u Λ)ᵐᵒᵖ
+  letI := barAlgebra (L := L) (u := u) (Λ := Λ) σ
+  refine lift u Λ (fun a ↦ MulOpposite.op (monomial u Λ a))
+    (by rw [monomial_zero, MulOpposite.op_one]) fun a b ↦ ?_
+  -- Express the twisted scalar multiplication using the usual algebra map.
+  change MulOpposite.op (monomial u Λ a) * MulOpposite.op (monomial u Λ b) =
+    scalar (σ ↑(u ^ Λ a b)) * MulOpposite.op (monomial u Λ (a + b))
+  dsimp only [scalar]
+  rw [← MulOpposite.op_mul, monomial_mul_monomial, Algebra.smul_def, hσu a b,
+    add_comm b a, MulOpposite.algebraMap_apply, ← MulOpposite.op_mul, Algebra.commutes]
 
 /-- The `σ`-semilinear bar anti-homomorphism `QuantumTorus R L u Λ →+* (QuantumTorus R L u Λ)ᵐᵒᵖ`,
 sending `Σ rₐ Xᵃ` to `op (Σ σ(rₐ) Xᵃ)`. -/
-noncomputable def barHom
-    (hσu : BarCondition σ u Λ) :
-    QuantumTorus R L u Λ →+* (QuantumTorus R L u Λ)ᵐᵒᵖ where
-  toFun f := MulOpposite.op (barLinear σ f)
-  map_one' := by
-    rw [← monomial_zero, barLinear_monomial, monomial_zero, MulOpposite.op_one]
-  map_mul' f g := by
-    rw [barLinear_mul σ hσu, MulOpposite.op_mul]
-  map_zero' := by
-    rw [map_zero, MulOpposite.op_zero]
-  map_add' f g := by
-    rw [map_add, MulOpposite.op_add]
+noncomputable def barHom (hσu : BarCondition σ u Λ) :
+    QuantumTorus R L u Λ →+* (QuantumTorus R L u Λ)ᵐᵒᵖ :=
+  @AlgHom.toRingHom _ _ _ _ _ _ _ (barAlgebra σ) (barAlgHom σ hσu)
 
 /-- The unopped `σ`-semilinear bar anti-endomorphism `Σ rₐ Xᵃ ↦ Σ σ(rₐ) Xᵃ` on
 `QuantumTorus R L u Λ`. -/
@@ -144,8 +120,12 @@ theorem op_bar (f : QuantumTorus R L u Λ) :
 /-- The torus bar fixes every normalized monomial. -/
 @[simp]
 theorem bar_monomial (a : L) :
-    bar σ hσu (monomial u Λ a) = monomial u Λ a :=
-  barLinear_monomial σ a
+    bar σ hσu (monomial u Λ a) = monomial u Λ a := by
+  have h : barHom σ hσu (monomial u Λ a) = MulOpposite.op (monomial u Λ a) := by
+    let _ : Algebra R (QuantumTorus R L u Λ)ᵐᵒᵖ := barAlgebra σ
+    unfold barHom barAlgHom
+    exact lift_monomial _ _ _ a
+  exact congrArg MulOpposite.unop h
 
 @[simp]
 theorem bar_one : bar σ hσu (1 : QuantumTorus R L u Λ) = 1 :=
@@ -166,43 +146,53 @@ theorem bar_mul (f g : QuantumTorus R L u Λ) :
   simp only [← unop_barHom, map_mul, MulOpposite.unop_mul]
 
 @[simp]
-theorem bar_smul (r : R) (f : QuantumTorus R L u Λ) :
-    bar σ hσu (r • f) = σ r • bar σ hσu f :=
-  (barLinear σ).map_smulₛₗ r f
+theorem barHom_algebraMap (r : R) :
+    barHom σ hσu (algebraMap R (QuantumTorus R L u Λ) r) =
+      algebraMap R (QuantumTorus R L u Λ)ᵐᵒᵖ (σ r) :=
+  @AlgHom.commutes _ _ _ _ _ _ _ (barAlgebra σ) (barAlgHom σ hσu) r
 
 @[simp]
 theorem bar_algebraMap (r : R) :
     bar σ hσu (algebraMap R (QuantumTorus R L u Λ) r) =
       algebraMap R (QuantumTorus R L u Λ) (σ r) := by
-  simp only [Algebra.algebraMap_eq_smul_one, bar_smul, bar_one]
+  simpa only [unop_barHom, MulOpposite.algebraMap_apply, MulOpposite.unop_op] using
+    congrArg MulOpposite.unop (barHom_algebraMap hσu r)
 
 @[simp]
-theorem barHom_algebraMap (r : R) :
-    barHom σ hσu (algebraMap R (QuantumTorus R L u Λ) r) =
-      algebraMap R (QuantumTorus R L u Λ)ᵐᵒᵖ (σ r) := by
-  rw [← op_bar, bar_algebraMap, MulOpposite.algebraMap_apply]
+theorem bar_smul (r : R) (f : QuantumTorus R L u Λ) :
+    bar σ hσu (r • f) = σ r • bar σ hσu f := by
+  rw [Algebra.smul_def, bar_mul, bar_algebraMap, Algebra.smul_def, Algebra.commutes]
 
 @[simp]
 theorem basis_repr_bar (f : QuantumTorus R L u Λ) (a : L) :
     (basis u Λ).repr (bar σ hσu f) a = σ ((basis u Λ).repr f a) := by
-  change (basis u Λ).repr (barLinear σ f) a = _
-  simp only [barLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    LinearEquiv.apply_symm_apply]
-  exact Finsupp.mapRange_apply (f := σ.toSemilinearMap) (hf := σ.toSemilinearMap.map_zero)
+  let g : QuantumTorus R L u Λ →ₛₗ[σ] QuantumTorus R L u Λ :=
+    { toFun := bar σ hσu
+      map_add' := bar_add hσu
+      map_smul' := bar_smul hσu }
+  have h : (basis u Λ).repr.toLinearMap.comp g =
+      (Finsupp.mapRange.linearMap σ.toSemilinearMap).comp (basis u Λ).repr.toLinearMap := by
+    apply (basis u Λ).ext
+    intro b
+    -- Evaluate the composed maps on a basis vector.
+    change (basis u Λ).repr (bar σ hσu (basis u Λ b)) =
+      Finsupp.mapRange σ (map_zero σ) ((basis u Λ).repr (basis u Λ b))
+    rw [basis_apply, bar_monomial, basis_repr_monomial, Finsupp.mapRange_single, map_one]
+  exact congrArg (· a) (LinearMap.congr_fun h f)
 
 @[simp]
 theorem bar_neg {R : Type*} [CommRing R] {u : Rˣ} (σ : R →+* R)
     (hσu : BarCondition σ u Λ)
     (f : QuantumTorus R L u Λ) :
     bar σ hσu (-f) = -bar σ hσu f :=
-  (barLinear σ).map_neg f
+  congrArg MulOpposite.unop (map_neg (barHom σ hσu) f)
 
 @[simp]
 theorem bar_sub {R : Type*} [CommRing R] {u : Rˣ} (σ : R →+* R)
     (hσu : BarCondition σ u Λ)
     (f g : QuantumTorus R L u Λ) :
     bar σ hσu (f - g) = bar σ hσu f - bar σ hσu g :=
-  (barLinear σ).map_sub f g
+  congrArg MulOpposite.unop (map_sub (barHom σ hσu) f g)
 
 /-- If `τ ∘ σ = id`, then `bar τ ∘ bar σ = id`. -/
 theorem bar_bar_of_comp {τ : R →+* R}
@@ -235,16 +225,16 @@ theorem eq_barHom_of_map_monomial
       algebraMap R (QuantumTorus R L u Λ)ᵐᵒᵖ (σ r))
     (hmon : ∀ a, φ (monomial u Λ a) = MulOpposite.op (monomial u Λ a)) :
     φ = barHom σ hσu := by
-  ext f
-  obtain ⟨c, rfl⟩ := (basis u Λ).repr.symm.surjective f
-  induction c using Finsupp.induction with
-  | zero => simp
-  | single_add a r c _ _ hc =>
-    have hsmul : (basis u Λ).repr.symm (Finsupp.single a r) =
-        algebraMap R (QuantumTorus R L u Λ) r * monomial u Λ a := by
-      rw [← Algebra.smul_def, ← basis_apply, Module.Basis.repr_symm_single]
-    simp only [map_add, hsmul, map_mul, hscal, hmon, ← op_bar, bar_monomial, bar_algebraMap,
-      MulOpposite.algebraMap_apply, hc]
+  let _ : Algebra R (QuantumTorus R L u Λ)ᵐᵒᵖ := barAlgebra σ
+  let φ' : QuantumTorus R L u Λ →ₐ[R] (QuantumTorus R L u Λ)ᵐᵒᵖ :=
+    { φ with commutes' := hscal }
+  have h : φ' = barAlgHom σ hσu := by
+    apply algHom_ext
+    intro a
+    -- Use the underlying ring homomorphisms to apply the monomial formulas.
+    change φ (monomial u Λ a) = barHom σ hσu (monomial u Λ a)
+    rw [hmon, ← op_bar, bar_monomial]
+  exact congrArg AlgHom.toRingHom h
 
 end BarHom
 

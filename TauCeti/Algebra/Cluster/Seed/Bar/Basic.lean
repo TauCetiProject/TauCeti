@@ -517,6 +517,38 @@ theorem upperClusterAlgebraBarRingEquiv_apply [DecidableEq K] (s : Seed c row u 
       MulOpposite.op (s.upperClusterAlgebraBar S σ.toRingHom hσu hfix x) :=
   (Subalgebra.restrictOpEquiv_apply ..).trans (MulOpposite.op_unop _).symm
 
+/-- An anti-homomorphism of an enclosing subalgebra preserves the cluster algebra if it
+sends scalars into the cluster algebra and fixes the reachable normalized monomials in its
+domain. -/
+theorem unop_apply_mem_clusterAlgebra_of_fixes_monomials [DecidableEq K] (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) {U : Subalgebra R B}
+    (hcluster : s.clusterAlgebra S ≤ U) (f : U →+* Uᵐᵒᵖ)
+    (hscalar : ∀ r : R, (MulOpposite.unop (f (algebraMap R U r))).val ∈ s.clusterAlgebra S)
+    (hmon : ∀ t, s.Reachable t → ∀ (a : I →₀ ℤ) (ha : (t.chart.monomial a : B) ∈ U),
+      (MulOpposite.unop (f ⟨t.chart.monomial a, ha⟩)).val = t.chart.monomial a)
+    {x : B} (hx : x ∈ s.clusterAlgebra S) :
+    (MulOpposite.unop (f ⟨x, hcluster hx⟩)).val ∈ s.clusterAlgebra S := by
+  let g := U.val.toRingHom.op.comp f
+  let V := (s.clusterAlgebra S).comapOp g hscalar
+  have hmem {y : B} (hy : y ∈ s.clusterAlgebra S)
+      (hf : (MulOpposite.unop (f ⟨y, hcluster hy⟩)).val ∈ s.clusterAlgebra S) :
+      y ∈ V.map U.val :=
+    Subalgebra.mem_map.mpr ⟨⟨y, hcluster hy⟩, (Subalgebra.mem_comapOp ..).mpr hf, rfl⟩
+  have hle : s.clusterAlgebra S ≤ V.map U.val := by
+    refine (s.clusterAlgebra_le_iff S _).mpr ⟨fun t ht k ↦ ?_, fun j ↦ ?_, fun j hj ↦ ?_⟩
+    · have h := s.mutable_coordinate_mem_clusterAlgebra ht S k
+      exact hmem h ((hmon t ht _ (hcluster h)).symm ▸ h)
+    · have h := s.frozen_coordinate_mem_clusterAlgebra S j
+      exact hmem h ((hmon s (.refl s) _ (hcluster h)).symm ▸ h)
+    · have h := s.inv_frozen_mem_clusterAlgebra S hj
+      have hinv := congrArg Units.val (s.chart.monomial_inv s.isAlt (Finsupp.single j.val 1))
+      have heq : (⟨_, hcluster h⟩ : U) = ⟨_, hinv ▸ hcluster h⟩ := Subtype.ext hinv
+      apply hmem h
+      rw [heq, hmon s (.refl s), ← hinv]
+      exact h
+  obtain ⟨⟨_, _⟩, hm, rfl⟩ := Subalgebra.mem_map.mp (hle hx)
+  exact (Subalgebra.mem_comapOp ..).mp hm
+
 /-- Whenever Laurentness holds (`s.clusterAlgebra S ≤ s.upperClusterAlgebra S`), the canonical
 upper cluster bar preserves `s.clusterAlgebra S`. -/
 theorem upperClusterAlgebraBar_mem_clusterAlgebra_of_le_upperClusterAlgebra [DecidableEq K]
@@ -527,45 +559,14 @@ theorem upperClusterAlgebraBar_mem_clusterAlgebra_of_le_upperClusterAlgebra [Dec
     (hcluster : s.clusterAlgebra S ≤ s.upperClusterAlgebra S)
     {x : B} (hx : x ∈ s.clusterAlgebra S) :
     (s.upperClusterAlgebraBar S σ hσu hfix ⟨x, hcluster hx⟩ : B) ∈ s.clusterAlgebra S := by
-  let U := s.upperClusterAlgebra S
-  let f := U.val.toRingHom.op.comp (s.upperClusterAlgebraBarHom S σ hσu hfix)
-  let V := (s.clusterAlgebra S).comapOp f (fun r ↦ by
-    change (s.upperClusterAlgebraBar S σ hσu hfix (algebraMap R U r) : B) ∈ s.clusterAlgebra S
+  refine s.unop_apply_mem_clusterAlgebra_of_fixes_monomials S hcluster
+    (s.upperClusterAlgebraBarHom S σ hσu hfix) (fun r ↦ ?_) (fun t ht a ha ↦ ?_) hx
+  · -- The unopped homomorphism is the upper cluster bar.
+    change (s.upperClusterAlgebraBar S σ hσu hfix
+      (algebraMap R (s.upperClusterAlgebra S) r) : B) ∈ s.clusterAlgebra S
     rw [upperClusterAlgebraBar_algebraMap, Subalgebra.coe_algebraMap]
-    exact algebraMap_mem _ _)
-  have hle : s.clusterAlgebra S ≤ V.map U.val := by
-    refine (s.clusterAlgebra_le_iff S _).mpr ⟨fun t ht k ↦ ?_, fun j ↦ ?_, fun j hj ↦ ?_⟩
-    · have hc := s.mutable_coordinate_mem_clusterAlgebra ht S k
-      refine ⟨⟨_, hcluster hc⟩, ?_, rfl⟩
-      change _ ∈ V
-      dsimp only [V]
-      rw [Subalgebra.mem_comapOp]
-      change (s.upperClusterAlgebraBar S σ hσu hfix ⟨_, _⟩ : B) ∈ s.clusterAlgebra S
-      rwa [val_upperClusterAlgebraBar_monomial ht S hσu hfix]
-    · have hf := s.frozen_coordinate_mem_clusterAlgebra S j
-      refine ⟨⟨_, hcluster hf⟩, ?_, rfl⟩
-      change _ ∈ V
-      dsimp only [V]
-      rw [Subalgebra.mem_comapOp]
-      change (s.upperClusterAlgebraBar S σ hσu hfix ⟨_, _⟩ : B) ∈ s.clusterAlgebra S
-      rwa [val_upperClusterAlgebraBar_monomial (Reachable.refl s) S hσu hfix]
-    · have hi := s.inv_frozen_mem_clusterAlgebra S hj
-      have hinv : (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) =
-          (s.chart.monomial (-Finsupp.single j.val 1) : B) :=
-        congrArg Units.val (s.chart.monomial_inv s.isAlt _)
-      have heq : (⟨(((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B),
-            hcluster hi⟩ : s.upperClusterAlgebra S) =
-          ⟨(s.chart.monomial (-Finsupp.single j.val 1) : B), hinv ▸ hcluster hi⟩ :=
-        Subtype.ext hinv
-      refine ⟨⟨_, hcluster hi⟩, ?_, rfl⟩
-      change _ ∈ V
-      dsimp only [V]
-      rw [Subalgebra.mem_comapOp]
-      change (s.upperClusterAlgebraBar S σ hσu hfix ⟨_, _⟩ : B) ∈ s.clusterAlgebra S
-      rw [heq, val_upperClusterAlgebraBar_monomial (Reachable.refl s) S hσu hfix, ← hinv]
-      exact hi
-  obtain ⟨⟨_, _⟩, hm, rfl⟩ := Subalgebra.mem_map.mp (hle hx)
-  exact (Subalgebra.mem_comapOp ..).mp hm
+    exact algebraMap_mem _ _
+  · exact val_upperClusterAlgebraBar_monomial ht S hσu hfix ha
 
 end ChartAndUpperBar
 

@@ -135,13 +135,17 @@ private theorem IsMutation.unop_apply_eq_self_at_row [DecidableEq K]
   have hb' : ι b = t'.chart.monomial (Finsupp.single (row k) 1) := hb
   have hprod_mem : ι (b * coords (row k)) ∈
       Algebra.adjoin R (Set.range fun r : I ↦ (t.chart.monomial (Finsupp.single r 1) : B)) := by
-    rw [map_mul, hb', hcoords_eq (row k), h.coordinate_eq, t.exchangeElement_def k, Finset.sum_mul]
-    refine Subalgebra.sum_mem _ fun l _ ↦ ?_
-    rw [Algebra.smul_mul_assoc, t.chart.val_monomial_mul]
-    refine Subalgebra.smul_mem _ (Subalgebra.smul_mem _ ?_ _) _
-    exact t.chart.monomial_mem_of_coordinate_mem t.isAlt _
-      (fun r _ ↦ Algebra.subset_adjoin ⟨r, rfl⟩)
-      fun r hlt ↦ (not_lt.mpr (t.state.exchangeExponent_add_single_nonneg k l r) hlt).elim
+    rw [map_mul, hb', hcoords_eq (row k), h.coordinate_eq]
+    let N := AddSubmonoid.nonneg (I →₀ ℤ)
+    have hle : t.chart.subalgebra N ≤
+        Algebra.adjoin R (Set.range fun r : I ↦ (t.chart.monomial (Finsupp.single r 1) : B)) := by
+      rw [t.chart.subalgebra_eq_adjoin N]
+      refine Algebra.adjoin_le ?_
+      rintro _ ⟨a, ha, rfl⟩
+      exact t.chart.monomial_mem_of_coordinate_mem t.isAlt _
+        (fun r _ ↦ Algebra.subset_adjoin ⟨r, rfl⟩) (fun r hlt ↦ (not_lt.mpr (ha r) hlt).elim)
+    exact hle (t.exchangeElement_mul_monomial_mem_subalgebra k
+      (fun l _ ↦ t.state.exchangeExponent_add_single_nonneg k l))
   rw [range_monomial_eq_image t ι hcoords_eq, ← AlgHom.map_adjoin] at hprod_mem
   obtain ⟨y, hy, hy_eq⟩ := hprod_mem
   obtain ⟨hxr, heq⟩ := unop_apply_eq_bar_on_adjoin t ι hσu j hj_alg hcoords_eq hcoords_fix
@@ -466,47 +470,15 @@ theorem skewFieldBar_mem_clusterAlgebra [DecidableEq K] (s : Seed c row u D)
     (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ.toRingHom) {x : D} (hx : x ∈ s.clusterAlgebra S) :
     (s.skewFieldBar σ hσu ⟨x, s.clusterAlgebra_le_liftOreLocalization_range S hx⟩ : D) ∈
       s.clusterAlgebra S := by
-  let U := s.chart.liftOreLocalization.range
-  let f := U.val.toRingHom.op.comp (s.skewFieldBarRingEquiv σ hσu).toRingHom
-  let V := (s.clusterAlgebra S).comapOp f (fun r ↦ by
-    change (s.skewFieldBar σ hσu (algebraMap R U r) : D) ∈ s.clusterAlgebra S
+  refine s.unop_apply_mem_clusterAlgebra_of_fixes_monomials S
+    (s.clusterAlgebra_le_liftOreLocalization_range S)
+    (s.skewFieldBarRingEquiv σ hσu).toRingHom (fun r ↦ ?_) (fun t ht a _ ↦ ?_) hx
+  · -- The unopped equivalence is the skew-field bar.
+    change (s.skewFieldBar σ hσu (algebraMap R s.chart.liftOreLocalization.range r) : D) ∈
+      s.clusterAlgebra S
     rw [skewFieldBar_algebraMap, Subalgebra.coe_algebraMap]
-    exact algebraMap_mem _ _)
-  have hle : s.clusterAlgebra S ≤ V.map U.val := by
-    refine (s.clusterAlgebra_le_iff S _).mpr ⟨fun t ht k ↦ ?_, fun j ↦ ?_, fun j hj ↦ ?_⟩
-    · refine ⟨⟨_, ht.monomial_mem_liftOreLocalization_range _⟩, ?_, rfl⟩
-      change _ ∈ V
-      dsimp only [V]
-      rw [Subalgebra.mem_comapOp]
-      change (s.skewFieldBar σ hσu ⟨_, _⟩ : D) ∈ s.clusterAlgebra S
-      rw [ht.val_skewFieldBar_monomial σ hσu hfix]
-      exact s.mutable_coordinate_mem_clusterAlgebra ht S k
-    · refine ⟨⟨_, (Reachable.refl s).monomial_mem_liftOreLocalization_range _⟩, ?_, rfl⟩
-      change _ ∈ V
-      dsimp only [V]
-      rw [Subalgebra.mem_comapOp]
-      change (s.skewFieldBar σ hσu ⟨_, _⟩ : D) ∈ s.clusterAlgebra S
-      rw [(Reachable.refl s).val_skewFieldBar_monomial σ hσu hfix]
-      exact s.frozen_coordinate_mem_clusterAlgebra S j
-    · have hinv : (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Dˣ) : D) =
-          (s.chart.monomial (-Finsupp.single j.val 1) : D) :=
-        congrArg Units.val (s.chart.monomial_inv s.isAlt _)
-      have hm := (Reachable.refl s).monomial_mem_liftOreLocalization_range
-        (-Finsupp.single j.val 1)
-      have heq : (⟨(((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Dˣ) : D),
-            hinv.symm ▸ hm⟩ : s.chart.liftOreLocalization.range) =
-          ⟨(s.chart.monomial (-Finsupp.single j.val 1) : D), hm⟩ := Subtype.ext hinv
-      have hi : (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Dˣ) : D) ∈ U := hinv.symm ▸ hm
-      refine ⟨⟨_, hi⟩, ?_, rfl⟩
-      change _ ∈ V
-      dsimp only [V]
-      rw [Subalgebra.mem_comapOp]
-      change (s.skewFieldBar σ hσu ⟨_, _⟩ : D) ∈ s.clusterAlgebra S
-      rw [heq, (Reachable.refl s).val_skewFieldBar_monomial σ hσu hfix,
-        ← hinv]
-      exact s.inv_frozen_mem_clusterAlgebra S hj
-  obtain ⟨⟨_, _⟩, hm, rfl⟩ := Subalgebra.mem_map.mp (hle hx)
-  exact (Subalgebra.mem_comapOp ..).mp hm
+    exact algebraMap_mem _ _
+  · exact ht.val_skewFieldBar_monomial σ hσu hfix a
 
 /-- The canonical `σ`-semilinear bar anti-homomorphism on `s.clusterAlgebra S` in a division
 ring `D`. -/

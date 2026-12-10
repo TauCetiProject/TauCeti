@@ -82,7 +82,8 @@ private theorem toMatrix_comp_latticeMutation (s : Seed c row u B) (k : K) :
   rw [LinearMap.BilinForm.toMatrix_comp Finsupp.basisSingleOne Finsupp.basisSingleOne]
   simp only [← formMatrix_def, toMatrix_latticeMutation, formMutation_def]
 
-private theorem mutation_form (h : s.IsMutation k t) :
+/-- The target form is the source form pulled back along the positive lattice mutation. -/
+theorem IsMutation.form_eq_comp_latticeMutation (h : s.IsMutation k t) :
     t.form = s.form.comp (latticeMutation row s.state.exchange.matrix k 1)
       (latticeMutation row s.state.exchange.matrix k 1) := by
   apply (LinearMap.BilinForm.toMatrix Finsupp.basisSingleOne).injective
@@ -98,7 +99,7 @@ private theorem comp_latticeMutation_apply_of_apply_eq_zero (s : Seed c row u B)
 
 private theorem mutation_form_off (h : s.IsMutation k t) {a b : I →₀ ℤ}
     (ha : a (row k) = 0) (hb : b (row k) = 0) : t.form a b = s.form a b := by
-  rw [mutation_form h]
+  rw [h.form_eq_comp_latticeMutation]
   exact comp_latticeMutation_apply_of_apply_eq_zero s k ha hb
 
 /-- Seed mutation fixes every normalized monomial whose exponent avoids the changed coordinate. -/
@@ -202,7 +203,7 @@ private theorem mutation_numerator_pair (h : s.IsMutation k t) {l : ℕ}
   have hn : (s.state.exchangeExponent k l + Finsupp.single (row k) 1 : I →₀ ℤ)
       (row k) = 0 := by
     simp
-  rw [mutation_form h, LinearMap.BilinForm.comp_apply,
+  rw [h.form_eq_comp_latticeMutation, LinearMap.BilinForm.comp_apply,
     latticeMutation_one_apply, latticeMutation_one_apply, hn, zero_smul, add_zero,
     Finsupp.single_eq_same, one_smul, negative_matrix]
   have he : Finsupp.single (row k) 1 +

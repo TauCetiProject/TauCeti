@@ -18,7 +18,9 @@ group, `GU ⊆ GL_n(𝔸_f)` the unitary similitudes with rational multipliers a
 `K(𝔑) = GU ∩ {g ∈ GL_n(Ô) : g ≡ 1 mod 𝔑Ô}` the principal level of an ideal `𝔑` of `𝓞 E`
 (`TauCeti.similitudePrincipalLevel`). Let `w` be a split finite place of `E`, `conj w ≠ w`, and
 `j_w : GL_n(E_w) → G_f` (`TauCeti.finiteAdelicUnitaryGroup.dualOfSplitPlace`) the homomorphism
-with component `(hᵀ)⁻¹` at `w`, the conjugate of `h` at `conj w` and `1` elsewhere.
+with component `(hᵀ)⁻¹` at `w`, the conjugate of `h` at `conj w` and `1` elsewhere; it is
+`j_w(h) = ι_w((hᵀ)⁻¹)` for the embedding `ι_w` (`TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace`)
+with component `g` at `w`.
 
 * If `𝔑` lies in neither `w` nor `conj w`, then `j_w` maps `GL_n(𝒪_w)` into `K(𝔑)`, since the
   spherical subgroup at `w` lies in the principal level of `𝔑`
@@ -29,13 +31,20 @@ with component `(hᵀ)⁻¹` at `w`, the conjugate of `h` at `conj w` and `1` el
   `∑_{dim U = j} [j_w(γ_Uᵀ)]` of the group ring `S[GL_n(𝔸_f)]` over a coefficient semiring `S`,
   where `γ_U ∈ GL_n(E_w)` is the image of an integral matrix `A` with `A B = ϖ_w 1` for an
   integral `B`, whose reduction has kernel `U ⊆ k_wⁿ`.
+* An element of `GU` trivial at `w` is a scalar at `conj w`, so it commutes with the image of
+  `ι_w`.
 
 ## Main results
 
 * `TauCeti.finiteAdelicUnitaryGroup.dualOfSplitPlace_mem_similitudePrincipalLevel`:
   `j_w(GL_n(𝒪_w)) ⊆ K(𝔑)` when `𝔑 ⊄ w` and `𝔑 ⊄ conj w`.
-* `TauCeti.finiteAdelicUnitaryGroup.asAlgebraHom_sum_dualOfSplitPlace_apply`: on `K(𝔑)`-fixed
-  vectors, `∑_{dim U = j} [j_w(γ_Uᵀ)]` acts as the Hecke operator of `η_j` through `j_w`.
+* `TauCeti.finiteAdelicUnitaryGroup.commute_ofSplitPlace_of_mem_unitarySimilitudes`: an element of
+  `GU` trivial at `w` commutes with the image of `ι_w`.
+* `Representation.mem_weightSpace_comp_dualOfSplitPlace`: when `𝔑 ⊄ w` and `𝔑 ⊄ conj w`,
+  `K(𝔑)`-fixed vectors are fixed by `j_w(GL_n(𝒪_w))`.
+* `TauCeti.finiteAdelicUnitaryGroup.asAlgebraHom_sum_dualOfSplitPlace_apply`: when `𝔑 ⊄ w` and
+  `𝔑 ⊄ conj w`, on `K(𝔑)`-fixed vectors `∑_{dim U = j} [j_w(γ_Uᵀ)]` acts as the Hecke operator of
+  `η_j` through `j_w`.
 
 ## References
 
@@ -44,9 +53,10 @@ with component `(hᵀ)⁻¹` at `w`, the conjugate of `h` at `conj w` and `1` el
 
 ## Attribution
 
-Adapted from `New.Variety.SafePlace.mem_levelSpace_conjAtSplit` and
-`New.Variety.asAlgebraHom_heckeSum` in `src/Lib/Shimura/HeckeTower/Model.lean` of the Riemann
-Hypothesis project of the Lean community
+Adapted from `New.Variety.SafePlace.mem_levelSpace_conjAtSplit`,
+`New.Variety.asAlgebraHom_heckeSum`, `New.Variety.conj_conjAtSplit`,
+`New.Variety.commute_conjAtSplit` and `New.Variety.conjAtSplit_dualComponent` in
+`src/Lib/Shimura/HeckeTower/Model.lean` of the Riemann Hypothesis project of the Lean community
 (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, at commit `bc0e48a9c6`),
 which descends from grh-lean (https://github.com/lsernau/grh-lean).
 -/
@@ -58,10 +68,12 @@ open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum Matrix NumberField Heck
   IsLocalRing
 open scoped NumberField.AdeleRing
 
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
+  [DecidableEq ι] {w : HeightOneSpectrum (𝓞 E)}
+
 namespace TauCeti.finiteAdelicUnitaryGroup
 
-variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
-  [DecidableEq ι] {w : HeightOneSpectrum (𝓞 E)} (hw : w.conjPlace ≠ w)
+variable (hw : w.conjPlace ≠ w)
 
 /-- **`j_w(GL_n(𝒪_w)) ⊆ K(𝔑)`** for an ideal `𝔑` contained in neither `w` nor `conj w`. -/
 theorem dualOfSplitPlace_mem_similitudePrincipalLevel {𝔑 : Ideal (𝓞 E)} (h𝔑 : ¬ 𝔑 ≤ w.asIdeal)
@@ -72,6 +84,65 @@ theorem dualOfSplitPlace_mem_similitudePrincipalLevel {𝔑 : Ideal (𝓞 E)} (h
     sphericalSubgroup_le_principalUnitaryLevel hw h𝔑 h𝔑'
       ((dualOfSplitPlace_mem_sphericalSubgroup_iff hw).2 hh)
   rwa [principalUnitaryLevel_eq_subgroupOf, Subgroup.mem_subgroupOf] at hK
+
+/-- **An element of `GU` trivial at `w` commutes with the image of `ι_w`**: its component at
+`conj w` is a scalar, since `c g* g = ε 1` and `g*` is trivial at `conj w`. -/
+theorem commute_ofSplitPlace_of_mem_unitarySimilitudes {g : GL ι 𝔸ᶠ[E]}
+    (hg : g ∈ unitarySimilitudes E ι)
+    (hgw : GeneralLinearGroup.map (FiniteAdeleRing.proj E w : _ →+* w.adicCompletion E) g = 1)
+    (m : GL ι (w.adicCompletion E)) : Commute g (ofSplitPlace E ι w hw m) := by
+  set P := (FiniteAdeleRing.proj E w.conjPlace : 𝔸ᶠ[E] →+* w.conjPlace.adicCompletion E)
+  obtain ⟨c, hc, ε, h⟩ := mem_unitarySimilitudes_iff.1 hg
+  -- `star g` has component `1` at `conj w`
+  have hstar : (star (g : Matrix ι ι 𝔸ᶠ[E])).map P = 1 := by
+    have h₁ := congrArg Units.val (FiniteAdeleRing.map_proj_conjPlace_star_eq_one hgw)
+    rwa [GeneralLinearGroup.val_map_apply, Units.coe_star, Units.val_one] at h₁
+  have h' := congrArg (Matrix.map · P) h
+  rw [Matrix.map_smul' _ _ _ (map_mul P), Matrix.map_mul, hstar, one_mul,
+    Matrix.map_smul' _ _ _ (map_mul P), Matrix.map_one _ (map_zero P) (map_one P)] at h'
+  have hP0 : P (algebraMap E 𝔸ᶠ[E] c) ≠ 0 :=
+    ((isUnit_iff_ne_zero.2 (Rat.cast_ne_zero.2 hc.ne')).map (P.comp (algebraMap E 𝔸ᶠ[E]))).ne_zero
+  have hG : (g : Matrix ι ι 𝔸ᶠ[E]).map P =
+      ((P (algebraMap E 𝔸ᶠ[E] c))⁻¹ * P (zhatUnitsMap E ε)) • 1 := by
+    rw [mul_smul, ← h', smul_smul, inv_mul_cancel₀ hP0, one_smul]
+  -- the components commute: `g` is `1` at `w`, a scalar at `conj w`, and `ι_w(m)` is `1` elsewhere
+  refine FiniteAdeleRing.commute_of_forall_commute_map_proj fun v ↦ ?_
+  rcases eq_or_ne v w with rfl | hv
+  · rw [hgw]
+    exact Commute.one_left _
+  rcases eq_or_ne v w.conjPlace with rfl | hv'
+  · refine (commute_iff_eq _ _).2 (Units.ext ?_)
+    rw [Units.val_mul, Units.val_mul, GeneralLinearGroup.val_map_apply, hG, smul_one_mul,
+      mul_smul_one]
+  · rw [← proj_eq_map, proj_ofSplitPlace_of_ne hw hv hv']
+    exact Commute.one_right _
+
+end TauCeti.finiteAdelicUnitaryGroup
+
+namespace Representation
+
+open TauCeti TauCeti.finiteAdelicUnitaryGroup
+
+/-- **`K(𝔑)`-fixed vectors are fixed by `j_w(GL_n(𝒪_w))`** when `𝔑 ⊄ w` and `𝔑 ⊄ conj w`: in a
+representation `ρ` of `GL_n(𝔸_f)`, a vector fixed by `K(𝔑)` is fixed by `GL_n(𝒪_w)` acting through
+`j_w`. -/
+theorem mem_weightSpace_comp_dualOfSplitPlace {S V : Type*} [CommSemiring S] [AddCommMonoid V]
+    [Module S V] (ρ : Representation S (GL ι 𝔸ᶠ[E]) V) (hw : w.conjPlace ≠ w) {𝔑 : Ideal (𝓞 E)}
+    (h𝔑 : ¬ 𝔑 ≤ w.asIdeal) (h𝔑' : ¬ 𝔑 ≤ w.conjPlace.asIdeal) {v : V}
+    (hv : v ∈ weightSpace (ρ.comp (similitudePrincipalLevel E ι 𝔑).subtype) 1) :
+    v ∈ weightSpace
+      ((ρ.comp ((finiteAdelicUnitaryGroup E ι).subtype.comp (dualOfSplitPlace E ι w hw))).comp
+        (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι).subtype) 1 := by
+  rw [mem_weightSpace]
+  intro k
+  simpa using mem_weightSpace.1 hv
+    ⟨_, dualOfSplitPlace_mem_similitudePrincipalLevel hw h𝔑 h𝔑' k.property⟩
+
+end Representation
+
+namespace TauCeti.finiteAdelicUnitaryGroup
+
+variable (hw : w.conjPlace ≠ w)
 
 /-- **The Hecke operators of `GL_n(E_w)` on `K(𝔑)`-fixed vectors, through the group ring.** Let
 `𝔑` be contained in neither `w` nor `conj w`, `ϖ` a uniformizer of `𝒪_w` with image `π`, `j ≤ n`,
@@ -100,17 +171,8 @@ theorem asAlgebraHom_sum_dualOfSplitPlace_apply {S V : Type*} [CommSemiring S] [
           (dualOfSplitPlace E (Fin n) w hw)))
         (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n))
         (minusculeDiag π n j) v := by
-  -- `j_w(GL_n(𝒪_w)) ⊆ K(𝔑)` fixes `v`
-  have hv' : v ∈ Representation.weightSpace
-      ((ρ.comp ((finiteAdelicUnitaryGroup E (Fin n)).subtype.comp
-        (dualOfSplitPlace E (Fin n) w hw))).comp
-        (integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n)).subtype) 1 := by
-    rw [Representation.mem_weightSpace]
-    intro k
-    simpa using Representation.mem_weightSpace.1 hv
-      ⟨_, dualOfSplitPlace_mem_similitudePrincipalLevel hw h𝔑 h𝔑' k.property⟩
-  rw [doubleCosetOperator_minusculeDiag_apply_eq_sum hϖ hπ hj s hs γ hγ _ hv', map_sum,
-    LinearMap.sum_apply]
+  rw [doubleCosetOperator_minusculeDiag_apply_eq_sum hϖ hπ hj s hs γ hγ _
+    (ρ.mem_weightSpace_comp_dualOfSplitPlace hw h𝔑 h𝔑' hv), map_sum, LinearMap.sum_apply]
   simp
 
 end TauCeti.finiteAdelicUnitaryGroup

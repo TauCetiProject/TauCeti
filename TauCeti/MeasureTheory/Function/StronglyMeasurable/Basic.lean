@@ -22,7 +22,8 @@ an `mProd`-strongly measurable function on `ι × Ω` whenever `T ×ˢ A` is `mP
 `mΩ`-measurable `A`.
 
 Finite-support approximation transfers between strongly measurable functions whenever
-convergence of the constant zero sequence to the first implies convergence to the second.
+convergence of the constant zero sequence to the first implies convergence to the second. A
+function that is strongly measurable for a σ-algebra with finitely many sets has finite range.
 
 ## Main results
 
@@ -37,6 +38,8 @@ convergence of the constant zero sequence to the first implies convergence to th
   rectangles `T ×ˢ A` are `mProd`-measurable.
 * `MeasureTheory.FinStronglyMeasurable.of_tendsto_const_zero`: transfer finite-support
   approximation using convergence of constant zero sequences.
+* `MeasureTheory.StronglyMeasurable.finite_range_of_finite_measurableSet`: a function that is
+  strongly measurable for a finite σ-algebra has finite range.
 -/
 
 public section
@@ -139,6 +142,18 @@ theorem FinStronglyMeasurable.of_tendsto_const_zero {α X G : Type*} [Measurable
         exact hts (Set.mem_iUnion.2 ⟨n, hn⟩)
       have ht := hzero t (by simpa only [hut] using hu.tendsto_approx t)
       simpa [SimpleFunc.restrict_apply _ hs, hts] using ht
+
+/-- A function that is strongly measurable for a σ-algebra with finitely many measurable sets has
+finite range, since its fibres are pairwise distinct measurable sets. -/
+theorem StronglyMeasurable.finite_range_of_finite_measurableSet {α β : Type*}
+    {m : MeasurableSpace α} [TopologicalSpace β] [TopologicalSpace.MetrizableSpace β]
+    {f : α → β} (hf : StronglyMeasurable[m] f) (hm : {s | MeasurableSet[m] s}.Finite) :
+    (range f).Finite := by
+  refine Finite.of_finite_image (f := fun y ↦ f ⁻¹' {y}) (hm.subset ?_) ?_
+  · rintro _ ⟨y, -, rfl⟩
+    exact hf.measurableSet_eq_fun stronglyMeasurable_const
+  · rintro _ ⟨x, rfl⟩ _ ⟨x', rfl⟩ h
+    simpa using (Set.ext_iff.1 h x).1 (by simp)
 
 end MeasureTheory
 

@@ -84,14 +84,11 @@ structure IsMutation (s : Seed c row u B) (k : K) (t : Seed c row u B) : Prop wh
   coordinate_eq_of_ne : ∀ i, i ≠ row k →
     t.chart.monomial (Finsupp.single i 1) = s.chart.monomial (Finsupp.single i 1)
 
-/-- The target form is the source form pulled back along the positive lattice mutation. -/
-theorem IsMutation.form_eq_comp_latticeMutation {s t : Seed c row u B} {k : K}
-    (h : s.IsMutation k t) :
-    t.form = s.form.comp (latticeMutation row s.state.exchange.matrix k 1)
-      (latticeMutation row s.state.exchange.matrix k 1) := by
-  apply (LinearMap.BilinForm.toMatrix Finsupp.basisSingleOne).injective
-  rw [LinearMap.BilinForm.toMatrix_comp Finsupp.basisSingleOne Finsupp.basisSingleOne]
-  simp only [← formMatrix_def, toMatrix_latticeMutation, formMutation_def, h.formMatrix_eq]
+/-- Mutation negates the exchange matrix row corresponding to the chosen direction. -/
+theorem IsMutation.matrix_apply_row_eq_neg (h : s.IsMutation k t) (j : K) :
+    t.state.exchange.matrix (row k) j = -s.state.exchange.matrix (row k) j := by
+  rw [h.state_eq, ExchangeData.mutation_exchange, ExchangeMatrix.mutation_matrix,
+    matrixMutation_apply_row]
 
 /-- A direction with a mutation target has an invertible exchange element. -/
 theorem IsMutation.isUnit_exchangeElement (h : s.IsMutation k t) :

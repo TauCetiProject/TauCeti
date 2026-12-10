@@ -111,6 +111,15 @@ an integral combination of the `p_μ`.
   `⟨e_μ, f_ν⟩ = δ_(μν)`.
 * `TauCeti.stableHallInner_stableHsymmPart_left`: `⟨h_μ, f⟩` is the coordinate of `f` at the
   monomial symmetric function `m_μ`.
+* `TauCeti.SymmetricFunction.hallInner_of_stableMsymm_prod_map_of_stableHsymm`:
+  `⟨m_μ, ∏_(i ∈ s) h_i⟩` is `1` when the parts of `μ` are `s`, and `0` otherwise, also across
+  degrees.
+* `TauCeti.SymmetricFunction.hallInner_of_stableHsymm_of_stableHsymm`,
+  `TauCeti.SymmetricFunction.hallInner_of_stableEsymm_of_stableEsymm`,
+  `TauCeti.SymmetricFunction.hallInner_of_stableEsymm_of_stableHsymm`,
+  `TauCeti.SymmetricFunction.hallInner_of_stableHsymm_of_stableEsymm`:
+  `⟨h_m, h_n⟩ = ⟨e_m, e_n⟩ = δ_(mn)`, and `⟨e_m, h_n⟩ = ⟨h_m, e_n⟩` is `1` for `m = n ≤ 1` and `0`
+  otherwise.
 * `TauCeti.SymmetricFunction.prod_of_stableHsymm`: for an exponent vector `a` on `Fin d`,
   `∏ᵢ h_(aᵢ) = h_μ` with `μ` the partition of the exponents of `a`.
 * `TauCeti.SymmetricFunction.hallInner_prod_of_stableHsymm`: `⟨∏ᵢ h_(aᵢ), x⟩` is the coefficient
@@ -499,6 +508,68 @@ theorem forgottenBasis_apply (μ : Σ n : ℕ, n.Partition) :
     forgottenBasis R μ = of _ μ.1 (stableForgotten R μ.2) := by
   rw [forgottenBasis, Module.Basis.map_apply, monomialBasis_apply]
   exact omega_of_stableMsymm _
+
+/-- **Pairing a monomial symmetric function with a product of complete homogeneous ones**: for a
+partition `μ` and a multiset `s` of positive integers, `⟨m_μ, ∏_(i ∈ s) h_i⟩` is `1` when the parts
+of `μ` are `s`, and `0` otherwise. This is the duality `⟨h_ρ, m_μ⟩ = δ_(ρμ)` with `ρ` the partition
+with parts `s`, which may partition a different number than `μ`. -/
+theorem hallInner_of_stableMsymm_prod_map_of_stableHsymm (μ : n.Partition) {s : Multiset ℕ}
+    (hs : ∀ i ∈ s, 0 < i) :
+    hallInner R (of _ n (stableMsymm R μ)) (s.map fun i => of _ i (stableHsymm R i)).prod =
+      if μ.parts = s then 1 else 0 := by
+  obtain ⟨d, ρ, rfl⟩ : ∃ (d : ℕ) (ρ : d.Partition), ρ.parts = s := ⟨_, ⟨s, hs _, rfl⟩, rfl⟩
+  rw [← of_stableHsymmPart]
+  by_cases hn : n = d
+  · subst hn
+    rw [hallInner_of_of, stableHallInner_comm, stableHallInner_stableHsymmPart_stableMsymm]
+    exact if_congr ⟨fun h => h ▸ rfl, fun h => Nat.Partition.ext h.symm⟩ rfl rfl
+  · rw [hallInner_of_of_of_ne hn,
+      ite_eq_right fun h => absurd (by rw [← μ.parts_sum, h, ρ.parts_sum]) hn]
+
+/-- **The complete homogeneous symmetric functions are orthonormal**: `⟨h_m, h_n⟩ = δ_(mn)`, since
+`h_n` is the Schur function `s_(n)`. -/
+@[simp]
+theorem hallInner_of_stableHsymm_of_stableHsymm (m n : ℕ) :
+    hallInner R (of _ m (stableHsymm R m)) (of _ n (stableHsymm R n)) =
+      if m = n then 1 else 0 := by
+  split_ifs with h
+  · subst h
+    simp [← stableSchur_indiscrete]
+  · exact hallInner_of_of_of_ne h _ _
+
+/-- **The elementary symmetric functions are orthonormal**: `⟨e_m, e_n⟩ = δ_(mn)`, since `e_n` is
+the Schur function `s_(1ⁿ)`. -/
+@[simp]
+theorem hallInner_of_stableEsymm_of_stableEsymm (m n : ℕ) :
+    hallInner R (of _ m (stableEsymm R m)) (of _ n (stableEsymm R n)) =
+      if m = n then 1 else 0 := by
+  split_ifs with h
+  · subst h
+    simp [← stableSchur_ones]
+  · exact hallInner_of_of_of_ne h _ _
+
+/-- **Pairing elementary with complete homogeneous symmetric functions**: `⟨e_m, h_n⟩` is `1` when
+`m = n ≤ 1`, and `0` otherwise, since `s_(1ⁿ) = s_(n)` exactly when `n ≤ 1`. -/
+@[simp]
+theorem hallInner_of_stableEsymm_of_stableHsymm (m n : ℕ) :
+    hallInner R (of _ m (stableEsymm R m)) (of _ n (stableHsymm R n)) =
+      if m = n ∧ m ≤ 1 then 1 else 0 := by
+  by_cases h : m = n
+  · subst h
+    rw [hallInner_of_of, ← stableSchur_ones, ← stableSchur_indiscrete, stableHallInner_stableSchur]
+    refine if_congr ?_ rfl rfl
+    rw [← Nat.Partition.card_parts_le_one_iff, Nat.Partition.ones_parts, Multiset.card_replicate,
+      and_iff_right rfl]
+  · rw [hallInner_of_of_of_ne h, ite_eq_right fun h' => absurd h'.1 h]
+
+/-- **Pairing complete homogeneous with elementary symmetric functions**: `⟨h_m, e_n⟩` is `1` when
+`m = n ≤ 1`, and `0` otherwise. -/
+@[simp]
+theorem hallInner_of_stableHsymm_of_stableEsymm (m n : ℕ) :
+    hallInner R (of _ m (stableHsymm R m)) (of _ n (stableEsymm R n)) =
+      if m = n ∧ m ≤ 1 then 1 else 0 := by
+  rw [hallInner_comm, hallInner_of_stableEsymm_of_stableHsymm]
+  exact if_congr ⟨fun h => ⟨h.1.symm, h.1 ▸ h.2⟩, fun h => ⟨h.1.symm, h.1 ▸ h.2⟩⟩ rfl rfl
 
 end SymmetricFunction
 
