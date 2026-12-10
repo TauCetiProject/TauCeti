@@ -409,6 +409,23 @@ theorem projectPlaces_empty (x : ι → FiniteAdeleRing R K) : projectPlaces ∅
   ext i v
   simp
 
+/-- Projecting onto `T` and then onto `S` is projecting onto `S ∩ T`. -/
+@[simp]
+theorem projectPlaces_projectPlaces_eq_inter (S T : Set (HeightOneSpectrum R))
+    (x : ι → FiniteAdeleRing R K) :
+    projectPlaces S (projectPlaces T x) = projectPlaces (S ∩ T) x := by
+  simp only [projectPlaces_eq_smul, smul_smul, indicatorOne_mul_indicatorOne]
+
+/-- Projecting onto `T` and then onto a superset `S` of `T` is projecting onto `T`. -/
+theorem projectPlaces_projectPlaces_of_subset {S T : Set (HeightOneSpectrum R)} (h : T ⊆ S)
+    (x : ι → FiniteAdeleRing R K) : projectPlaces S (projectPlaces T x) = projectPlaces T x := by
+  rw [projectPlaces_projectPlaces_eq_inter, Set.inter_eq_right.2 h]
+
+/-- Projecting onto `T` and then onto a set `S` disjoint from `T` gives `0`. -/
+theorem projectPlaces_projectPlaces_of_disjoint {S T : Set (HeightOneSpectrum R)}
+    (h : Disjoint S T) (x : ι → FiniteAdeleRing R K) : projectPlaces S (projectPlaces T x) = 0 := by
+  rw [projectPlaces_projectPlaces_eq_inter, h.inter_eq, projectPlaces_empty]
+
 /-- Projection commutes with multiplication by a finite idele. -/
 @[simp]
 theorem projectPlaces_smul (S : Set (HeightOneSpectrum R)) (t : (FiniteAdeleRing R K)ˣ)

@@ -70,35 +70,6 @@ namespace IsDedekindDomain.FiniteAdeleRing
 variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K] {ι : Type*}
 
-/-- The indicators of disjoint sets of places are orthogonal: `e_S e_T = 0`. -/
-theorem indicatorOne_mul_indicatorOne_of_disjoint {S T : Set (HeightOneSpectrum R)}
-    (h : Disjoint S T) : indicatorOne (K := K) S * indicatorOne T = 0 := by
-  rw [indicatorOne_mul_indicatorOne, h.inter_eq, indicatorOne_empty]
-
-/-- The indicator of the union of disjoint sets of places is the sum of their indicators. -/
-theorem indicatorOne_union_of_disjoint {S T : Set (HeightOneSpectrum R)} (h : Disjoint S T) :
-    indicatorOne (K := K) (S ∪ T) = indicatorOne S + indicatorOne T := by
-  refine ext K fun v ↦ ?_
-  by_cases hv : v ∈ S
-  · simp [hv, disjoint_left.1 h hv]
-  · by_cases hv' : v ∈ T <;> simp [hv, hv']
-
-/-- Projecting onto `T` and then onto `S` is projecting onto `S ∩ T`. -/
-theorem projectPlaces_projectPlaces_eq_inter (S T : Set (HeightOneSpectrum R))
-    (x : ι → FiniteAdeleRing R K) :
-    projectPlaces S (projectPlaces T x) = projectPlaces (S ∩ T) x := by
-  simp only [projectPlaces_eq_smul, smul_smul, indicatorOne_mul_indicatorOne]
-
-/-- Projecting onto `T` and then onto a superset `S` of `T` is projecting onto `T`. -/
-theorem projectPlaces_projectPlaces_of_subset {S T : Set (HeightOneSpectrum R)} (h : T ⊆ S)
-    (x : ι → FiniteAdeleRing R K) : projectPlaces S (projectPlaces T x) = projectPlaces T x := by
-  rw [projectPlaces_projectPlaces_eq_inter, inter_eq_right.2 h]
-
-/-- Projecting onto `T` and then onto a set `S` disjoint from `T` gives `0`. -/
-theorem projectPlaces_projectPlaces_of_disjoint {S T : Set (HeightOneSpectrum R)}
-    (h : Disjoint S T) (x : ι → FiniteAdeleRing R K) : projectPlaces S (projectPlaces T x) = 0 := by
-  rw [projectPlaces_projectPlaces_eq_inter, h.inter_eq, projectPlaces_empty]
-
 section Box
 
 variable [Finite ι]

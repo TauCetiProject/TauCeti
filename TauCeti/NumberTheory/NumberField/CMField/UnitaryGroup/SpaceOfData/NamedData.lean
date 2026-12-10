@@ -393,6 +393,33 @@ theorem schrodingerOp_mem_finitePart
 
 /-! ### Names over disjoint sets of places -/
 
+/-- **The phase of a product of translates, coordinatewise.** Let `a`, `b` be orthogonal
+idempotents of a commutative `*`-ring that are also orthogonal to `star a` and `star b`, and let
+`w = (a + star a) z + (b + star b) y`. Then
+`h a (z* (2x + z)) + h b (y* (2x + y)) = h (a + b) (w* (2x + w))`: the idempotent `a + b` sees
+`a + star a` as `a` and `b + star b` as `b`, while `a` sees only the part `z` of `w` and `b` only
+the part `y`. -/
+private theorem mul_star_mul_add_mul_star_mul_eq {A : Type*} [CommRing A] [StarRing A]
+    {a b : A} (ha : IsIdempotentElem a) (hb : IsIdempotentElem b) (hab : a * b = 0)
+    (haa : a * star a = 0) (hbb : b * star b = 0) (hab' : a * star b = 0)
+    (hba' : b * star a = 0) (h x z y : A) {w : A} (hw : w = (a + star a) * z + (b + star b) * y) :
+    h * a * (star z * (x + x + z)) + h * b * (star y * (x + x + y)) =
+      h * (a + b) * (star w * (x + x + w)) := by
+  have hstar : star w = (a + star a) * star z + (b + star b) * star y := by
+    rw [hw, star_add, star_mul', star_mul', star_add, star_add, star_star, star_star,
+      add_comm (star a), add_comm (star b)]
+  have hA : (a + b) * (a + star a) = a := by linear_combination ha.eq + haa + hab + hba'
+  have hB : (a + b) * (b + star b) = b := by linear_combination hb.eq + hbb + hab + hab'
+  have hwa : a * w = a * z := by
+    rw [hw]
+    linear_combination z * (ha.eq + haa) + y * (hab + hab')
+  have hwb : b * w = b * y := by
+    rw [hw]
+    linear_combination y * (hb.eq + hbb) + z * (hab + hba')
+  rw [hstar]
+  linear_combination (-h) * ((x + x + w) * (star z * hA + star y * hB) + star z * hwa +
+    star y * hwb)
+
 omit [DecidableEq n] in
 /-- **Products of translates of boxes.** Let `S`, `T` be disjoint sets of finite places with
 `S ∪ T` disjoint from its conjugate. Then the product of `ρ_S(z) 1_{B_S}` and `ρ_T(y) 1_{B_T}` is
@@ -419,27 +446,21 @@ theorem schrodingerAct_indicator_mul_schrodingerAct_indicator {T : Set (HeightOn
       algebraMap E (FiniteAdeleRing (𝓞 E) E) 2⁻¹ * indicatorOne T * (star y ⬝ᵥ (2 • x + y)) =
       algebraMap E (FiniteAdeleRing (𝓞 E) E) 2⁻¹ * indicatorOne (S ∪ T) *
         (star w ⬝ᵥ (2 • x + w)) := by
-    have r1 := (isIdempotentElem_indicatorOne (K := E) S).eq
-    have r5 := (isIdempotentElem_indicatorOne (K := E) T).eq
-    have r3 := indicatorOne_mul_indicatorOne_of_disjoint (K := E) hST
-    have r4 : indicatorOne (K := E) S * star (indicatorOne T) = 0 := by
+    have hST₀ := indicatorOne_mul_indicatorOne_of_disjoint (K := E) hST
+    have hSTc : indicatorOne (K := E) S * star (indicatorOne T) = 0 := by
       rw [star_indicatorOne, indicatorOne_mul_indicatorOne_of_disjoint
         (hAB.mono Set.subset_union_left Set.subset_union_right)]
-    have r7 : indicatorOne (K := E) T * star (indicatorOne S) = 0 := by
+    have hTSc : indicatorOne (K := E) T * star (indicatorOne S) = 0 := by
       rw [star_indicatorOne, indicatorOne_mul_indicatorOne_of_disjoint
         (hAB.symm.mono Set.subset_union_left Set.subset_union_right)]
     rw [hw, projectPlaces_union_preimage_conjPlace_of_mul_star_eq_zero hS,
       projectPlaces_union_preimage_conjPlace_of_mul_star_eq_zero hT,
       indicatorOne_union_of_disjoint hST]
     simp only [dotProduct, Finset.mul_sum, ← Finset.sum_add_distrib, two_nsmul, Pi.add_apply,
-      Pi.smul_apply, Pi.star_apply, smul_eq_mul, star_add, star_mul', star_star]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    linear_combination (-algebraMap E (FiniteAdeleRing (𝓞 E) E) 2⁻¹) *
-      ((x i + x i + ((indicatorOne S + star (indicatorOne S)) * z i +
-          (indicatorOne T + star (indicatorOne T)) * y i)) *
-        (star (z i) * (r1 + hS + r7 + r3) + star (y i) * (r3 + r4 + hT + r5)) +
-      star (z i) * z i * (r1 + hS) + star (z i) * y i * (r3 + r4) +
-      star (y i) * z i * (r3 + r7) + star (y i) * y i * (r5 + hT))
+      Pi.smul_apply, Pi.star_apply, smul_eq_mul]
+    exact Finset.sum_congr rfl fun i _ ↦ mul_star_mul_add_mul_star_mul_eq
+      (isIdempotentElem_indicatorOne S) (isIdempotentElem_indicatorOne T) hST₀ hS hT hSTc hTSc
+      _ _ _ _ rfl
   -- The boxes: at the places of `S` the translate is by `z`, at those of `T` by `y`.
   have hmem : x + w ∈ integralBox (S ∪ T) ↔ x + z ∈ integralBox S ∧ x + y ∈ integralBox T := by
     simp only [mem_integralBox_iff_forall_mem, Set.mem_union, or_imp, forall_and]
@@ -475,8 +496,8 @@ theorem dataHeisenbergRep_projOn_dataHeisenbergRep_projOn {T : Set (HeightOneSpe
   rw [W.projOn_dataHeisenbergRep_finVec (projectPlaces_projectPlaces_of_disjoint hAB y),
     ← projOn_union, HeisenbergDatum.Representation.apply_apply, adelicHeisenbergDatum_finVec_finVec,
     finiteDatum_apply, ← finVec_add, ← star_dotProduct_projectPlaces,
-    projectPlaces_projectPlaces_of_disjoint hAB.symm, dotProduct_zero, mul_zero,
-    AddChar.map_zero_eq_one, Circle.coe_one, one_smul]
+    projectPlaces_projectPlaces_of_disjoint hAB.symm]
+  simp
 
 /-- **Names over disjoint sets of places.** Let `S`, `T` be disjoint sets of finite places with
 `S ∪ T` disjoint from its conjugate, `Ψ` Schwartz–Bruhat above `S` and `Ψ'` Schwartz–Bruhat above

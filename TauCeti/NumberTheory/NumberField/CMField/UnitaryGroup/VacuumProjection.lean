@@ -210,8 +210,8 @@ theorem projOn_dataHeisenbergRep_finVec {v : n → 𝔸ᶠ[E]}
   -- `ϱ_f(v)` commutes with `ϱ_f(e_{S ∪ conj S} x)`, up to `ψ₀((e_{S ∪ conj S} v)* x) = 1`.
   rw [dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp,
     dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp, map_smul,
-    finHeisenbergOp_finHeisenbergOp_eq_smul_swap, star_dotProduct_projectPlaces, hv, star_zero,
-    zero_dotProduct, AddChar.map_zero_eq_one, Circle.coe_one, one_smul]
+    finHeisenbergOp_finHeisenbergOp_eq_smul_swap, star_dotProduct_projectPlaces, hv]
+  simp
 
 omit [DecidableEq n] in
 open scoped Classical in
