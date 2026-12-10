@@ -175,11 +175,21 @@ theorem _root_.Matrix.SpecialLinearGroup.cayleyHom_mulVec_sumElim (M : SL(2, ℝ
   rw [hden, SpecialLinearGroup.coe_cayleyHom_apply, reindex_finSumFinEquiv_symm_eq_fromBlocks,
     coe_cayleyMatrix_inv, coe_cayleyMatrix, ← mulVec_mulVec, ← mulVec_mulVec,
     coe_specialLinearGroup_apply, Algebra.algebraMap_self]
+  have key : ((2⁻¹ : ℂ) • fromBlocks (scalar (Fin 1) (-I)) 1 (scalar (Fin 1) (-I)) (-1)) *ᵥ
+      ((fromBlocks (scalar (Fin 1) (M 0 0 : ℝ)) (scalar (Fin 1) (M 0 1 : ℝ))
+        (scalar (Fin 1) (M 1 0 : ℝ)) (scalar (Fin 1) (M 1 1 : ℝ))).map ((↑) : ℝ → ℂ) *ᵥ
+        (fromBlocks (scalar (Fin 1) I) (scalar (Fin 1) I) 1 (-1) *ᵥ Sum.elim 1 w)) =
+      Sum.elim
+        (fun _ => -(2⁻¹ * I * (((M 0 0 : ℝ) : ℂ) * (I + I * w 0) +
+            ((M 0 1 : ℝ) : ℂ) * (1 + -w 0))) +
+          2⁻¹ * (((M 1 0 : ℝ) : ℂ) * (I + I * w 0) + ((M 1 1 : ℝ) : ℂ) * (1 + -w 0)))
+        (fun _ => -(2⁻¹ * I * (((M 0 0 : ℝ) : ℂ) * (I + I * w 0) +
+            ((M 0 1 : ℝ) : ℂ) * (1 + -w 0))) +
+          -(2⁻¹ * (((M 1 0 : ℝ) : ℂ) * (I + I * w 0) + ((M 1 1 : ℝ) : ℂ) * (1 + -w 0)))) := by
+    ext (i | i) <;> simp [mulVec, dotProduct, Fintype.sum_sum_type, Fin.fin_one_eq_zero i]
+  rw [key]
   ext (i | i) <;>
-    simp only [mulVec, dotProduct, Fintype.sum_sum_type, Fin.sum_univ_one, Matrix.smul_apply,
-      map_apply, fromBlocks_apply₁₁, fromBlocks_apply₁₂, fromBlocks_apply₂₁, fromBlocks_apply₂₂,
-      scalar_apply, diagonal_apply_eq, one_apply_eq, Matrix.neg_apply, Pi.one_apply, Sum.elim_inl,
-      Sum.elim_inr, Pi.smul_apply, RingHom.id_apply, smul_eq_mul, Fin.fin_one_eq_zero i, hw] <;>
+    simp only [Sum.elim_inl, Sum.elim_inr, Pi.smul_apply, smul_eq_mul, RingHom.id_apply, hw] <;>
     field_simp <;>
     linear_combination (-2 * ((M 0 0 : ℝ) * (z : ℂ) + (M 0 1 : ℝ))) * I_sq
 
