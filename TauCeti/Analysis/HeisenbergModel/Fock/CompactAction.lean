@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.ComplexLinearPart
-public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair
+public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.Basic
 public import TauCeti.Analysis.HeisenbergModel.Fock.PolynomialVector
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
+import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
 import TauCeti.RingTheory.MvPolynomial.Finrank
 
 /-!
@@ -22,6 +24,14 @@ subspace of vectors of any fixed homogeneous degree, also for the determinant-tw
 matrix action. These subspaces are used in compact stabilizer averaging for theta integrals,
 as in `New.Exchange.centreCoeff_eq_zero_of_not_representedBy` in lsernau/grh-lean (`72fead1`,
 `New/Determinant/Exchange/NegativeIndices.lean`).
+
+## References
+
+For the polynomial Fock model and the classical compact Weil action, see:
+
+* M. Kashiwara, M. Vergne, *On the Segal–Shale–Weil representations and harmonic polynomials*,
+  Invent. Math. 44 (1978), 1–48.
+* R. Howe, *Transcending classical invariant theory*, J. Amer. Math. Soc. 2 (1989), 535–552.
 -/
 
 public section
@@ -55,22 +65,6 @@ theorem holomorphicCoord_mulVec_of_signBlocks (A : Matrix ι ι ℂ)
       simp [hne, hA i j hne]
     · simp [hi, hj]
 
-/-- A signed unitary matrix that does not mix signs is also unitary for the ordinary metric. -/
-theorem mem_unitaryGroup_of_signBlocks (g : unitaryGroup ε)
-    (hg : ∀ i j, ε i ≠ ε j → ((g : GL ι ℂ) : Matrix ι ι ℂ) i j = 0) :
-    ((g : GL ι ℂ) : Matrix ι ι ℂ) ∈ Matrix.unitaryGroup ι ℂ := by
-  let A : Matrix ι ι ℂ := (g : GL ι ℂ)
-  have hcomm : signMatrix ε * A = A * signMatrix ε := by
-    ext i j
-    by_cases h : ε i = ε j
-    · simp [signMatrix_eq_diagonal, diagonal_mul, mul_diagonal, h, mul_comm]
-    · simp [signMatrix_eq_diagonal, A, diagonal_mul, mul_diagonal, hg i j h]
-  have hpres := Matrix.mem_unitaryGroupOf_iff.mp g.property
-  have hcancel : (star A * A) * signMatrix ε = 1 * signMatrix ε := by
-    rw [Matrix.one_mul, Matrix.mul_assoc, ← hcomm, ← Matrix.mul_assoc]
-    exact hpres
-  exact Matrix.mem_unitaryGroup_iff'.mpr (isUnit_signMatrix.mul_right_cancel hcancel)
-
 /-- The Weil operator of an element preserving the two sign blocks acts on polynomials by
 inverse linear substitution and the vacuum multiplier. -/
 theorem weilRep_polyVector_of_signBlocks (g : unitaryGroup ε)
@@ -80,29 +74,30 @@ theorem weilRep_polyVector_of_signBlocks (g : unitaryGroup ε)
       polyVector ε (multiplier ε g • linearSubst
         (complexLinearPart ε ((((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ).map
           (starRingEnd ℂ))) P) := by
-  have hunit := mem_unitaryGroup_of_signBlocks g hg
-  have hinv : (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) =
-      star ((g : GL ι ℂ) : Matrix ι ι ℂ) := by
-    rw [Subgroup.coe_inv]
-    exact ((g : GL ι ℂ).eq_inv_of_mul_eq_one_right (Matrix.mem_unitaryGroup_iff'.mp hunit)).symm
-  have hgauss (u : unitaryGroup ε) (hu : ((u : GL ι ℂ) : Matrix ι ι ℂ) ∈ Matrix.unitaryGroup ι ℂ)
-      (x : ι → ℂ) : gaussian ι (u • x) = gaussian ι x := by
+  have hk : (g : GL ι ℂ) ∈ maxCompact ε :=
+    (mem_maxCompact_iff_mem_blockDiagonalSubalgebra ε g.property).2
+      (mem_blockDiagonalSubalgebra_iff_apply_eq_zero.2 hg)
+  have hkInv : ((g⁻¹ : unitaryGroup ε) : GL ι ℂ) ∈ maxCompact ε :=
+    (maxCompact ε).inv_mem hk
+  have hInvBlocks := mem_blockDiagonalSubalgebra_iff_apply_eq_zero.1
+    ((mem_maxCompact_iff_mem_blockDiagonalSubalgebra ε (g⁻¹ : unitaryGroup ε).property).1 hkInv)
+  have hgauss (u : unitaryGroup ε) (hu : (u : GL ι ℂ) ∈ maxCompact ε) (x : ι → ℂ) :
+      gaussian ι (u • x) = gaussian ι x := by
+    have hU := mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 ((mem_maxCompact_iff ε).1 hu).2
     simp only [smul_def, gaussian_eq_exp_star_dotProduct,
-      star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup hu]
-  have hunitInv : (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) ∈ Matrix.unitaryGroup ι ℂ := by
-    rw [hinv]
-    exact Unitary.star_mem hunit
+      star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup hU]
+  let A : Matrix ι ι ℂ := ((g⁻¹ : unitaryGroup ε) : GL ι ℂ)
   ext x
-  have hp : weilRep ε g (polyVector ε P) x =
-      multiplier ε g * polyVector ε P (g⁻¹ • x) :=
-    ReproducingModel.weilRep_apply_of_vacuum (multiplier ε) g x (polyVector ε P)
-      cocycle_multiplier (hgauss g hunit)
-  have hInvBlocks (i j : ι) (hij : ε i ≠ ε j) :
-      (((g⁻¹ : unitaryGroup ε) : GL ι ℂ) : Matrix ι ι ℂ) i j = 0 := by
-    rw [hinv, star_eq_conjTranspose, conjTranspose_apply, hg j i (Ne.symm hij), star_zero]
-  rw [hp, polyVector_apply, polyVector_apply, ← C_mul', map_mul, eval_C,
-    hgauss _ hunitInv, eval_linearSubst, mul_assoc, smul_def,
-    holomorphicCoord_mulVec_of_signBlocks _ hInvBlocks]
+  calc
+    weilRep ε g (polyVector ε P) x = multiplier ε g * polyVector ε P (g⁻¹ • x) :=
+      ReproducingModel.weilRep_apply_of_vacuum (multiplier ε) g x (polyVector ε P)
+        cocycle_multiplier (hgauss g hk)
+    _ = multiplier ε g * (eval (holomorphicCoord ε (g⁻¹ • x)) P * gaussian ι x) := by
+      rw [polyVector_apply, hgauss _ hkInv]
+    _ = polyVector ε (multiplier ε g •
+          linearSubst (complexLinearPart ε (A.map (starRingEnd ℂ))) P) x := by
+      rw [smul_def, holomorphicCoord_mulVec_of_signBlocks A hInvBlocks]
+      simp only [polyVector_apply, smul_eval, eval_linearSubst, mul_assoc]
 
 variable (ε) in
 /-- The subspace of Fock vectors whose polynomial is homogeneous of degree `d`. -/
@@ -145,8 +140,8 @@ theorem weilRep_mem_homogeneousPolyVectors_of_signBlocks (g : unitaryGroup ε)
   exact (homogeneousSubmodule ι ℂ d).smul_mem _ (hP.linearSubst _)
 
 /-- The determinant-twisted row action on matrix Fock space preserves homogeneous degree
-when the row matrix does not mix signs. This applies to compact row stabilizers with
-arbitrary determinant twists. -/
+for row elements in `U(p) × U(q)` block form relative to the given signs, with arbitrary
+determinant twists. -/
 theorem pairWeil_left_mem_homogeneousPolyVectors_of_signBlocks
     {κ : Type*} [Fintype κ] [DecidableEq κ] (ε' : κ → ℤˣ) (γ γ' : ℤ) (g : unitaryGroup ε)
     (hg : ∀ i j, ε i ≠ ε j → ((g : GL ι ℂ) : Matrix ι ι ℂ) i j = 0)
