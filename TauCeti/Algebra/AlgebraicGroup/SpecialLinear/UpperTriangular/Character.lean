@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.CharacterValue
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.StandardComodule
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.UpperTriangular.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.LeftRegular
@@ -27,6 +28,8 @@ they span the lowest layer of the functions that are induced from the characters
 
 * `TauCeti.SpecialLinear.UpperTriangular.diagonalGroupLike`: the `i`-th diagonal entry, as a
   group-like element of the coordinate Hopf algebra of the upper-triangular subgroup.
+* `TauCeti.SpecialLinear.UpperTriangular.val_characterValue_diagonalGroupLike`: its value at a
+  point of the subgroup is the `i`-th diagonal entry of the matrix of the point.
 * `TauCeti.SpecialLinear.UpperTriangular.genericMatrix_col_zero_mem_rightWeightSubcomodule`: the
   first-column entries of the generic matrix have right weight the first diagonal character.
 
@@ -42,7 +45,7 @@ open scoped TensorProduct
 
 namespace TauCeti.SpecialLinear.UpperTriangular
 
-universe u
+universe u w
 
 variable (R : Type u) [CommRing R] (n : ℕ)
 
@@ -74,6 +77,20 @@ theorem val_diagonalGroupLike (i : Fin n) :
         ((SpecialLinear.coordinateMap R n).hom (GeneralLinear.genericMatrix R n i i)) :=
   (rfl)
 
+/-- **The diagonal characters on points.** The value of the `i`-th diagonal character at a point
+of the upper-triangular subgroup of `SLₙ` is the `i`-th diagonal entry of the matrix of the
+point. -/
+theorem val_characterValue_diagonalGroupLike {A : Type w} [CommRing A] [Algebra R A] (i : Fin n)
+    (h : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R n) (CommAlgCat.of R A)) :
+    ((diagonalGroupLike R n i).characterValue A h : A) =
+      ((pointsMulEquiv R n (A := A) h : Matrix.SpecialLinearGroup (Fin n) A) :
+        Matrix (Fin n) (Fin n) A) i i := by
+  -- Pass to the matrix of the underlying point of `SLₙ`, whose entries are values of the point:
+  -- both sides are then the value of `h` at the image of `xᵢᵢ`.
+  rw [← pointsMulEquiv_coe, SpecialLinear.coe_pointsMulEquiv_apply,
+    CommHopfAlgCat.quotientPointsHom_apply_apply]
+  simp
+
 variable {R n}
 
 /-- **The first column has weight the first diagonal character.** Right multiplication by an
@@ -83,19 +100,14 @@ every first-column entry `xᵢ₀` of the generic matrix of `SLₙ` is a functio
 theorem genericMatrix_col_zero_mem_rightWeightSubcomodule [NeZero n] (i : Fin n) :
     (GeneralLinear.genericMatrix R n).map (SpecialLinear.coordinateMap R n).hom i 0 ∈
       (diagonalGroupLike R n 0).rightWeightSubcomodule (coordinateMap R n).hom := by
-  -- The restriction to the subgroup, as a linear map, is the coordinate morphism.
-  have hq (x : SpecialLinear.coordinateHopfAlgebra R n) :
-      ((coordinateMap R n).hom.toCoalgHom : _ →ₗ[R] coordinateHopfAlgebra R n) x =
-        (coordinateMap R n).hom x := by
-    simp only [LinearMap.coe_ofClass, BialgHom.coe_toCoalgHom]
   rw [GroupLike.mem_rightWeightSubcomodule, ← SpecialLinear.coefficientMatrix_basisFun,
-    Comodule.comul_coefficientMatrix_eq_sum, map_sum,
-    Finset.sum_eq_single 0 (fun l _ hl ↦ ?_) fun h ↦ absurd (Finset.mem_univ _) h]
-  · rw [LinearMap.lTensor_tmul, SpecialLinear.coefficientMatrix_basisFun, Matrix.map_apply,
-      Matrix.map_apply, hq, val_diagonalGroupLike]
-  · rw [LinearMap.lTensor_tmul, SpecialLinear.coefficientMatrix_basisFun, Matrix.map_apply,
-      Matrix.map_apply, hq,
-      coordinateMap_coordinateMap_genericMatrix_eq_zero_of_lt (Fin.pos_iff_ne_zero.mpr hl),
-      TensorProduct.tmul_zero]
+    Comodule.comul_coefficientMatrix_eq_sum, map_sum, SpecialLinear.coefficientMatrix_basisFun]
+  -- Restricting the second factor of `Δ xᵢ₀ = ∑ₗ xᵢₗ ⊗ xₗ₀` to the subgroup kills every term
+  -- with `l ≠ 0`.
+  simp only [LinearMap.lTensor_tmul, LinearMap.coe_ofClass, BialgHom.coe_toCoalgHom,
+    Matrix.map_apply, val_diagonalGroupLike]
+  refine Finset.sum_eq_single 0 (fun l _ hl ↦ ?_) fun h ↦ absurd (Finset.mem_univ _) h
+  rw [coordinateMap_coordinateMap_genericMatrix_eq_zero_of_lt (Fin.pos_iff_ne_zero.mpr hl),
+    TensorProduct.tmul_zero]
 
 end TauCeti.SpecialLinear.UpperTriangular

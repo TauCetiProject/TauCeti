@@ -39,13 +39,17 @@ induced from `χ⁻ᵈ` in the sense of the cotensor product (`binaryFormsInduce
 (`induced_diagonalGroupLike_zpow_eq_bot_of_pos`). Under this isomorphism the counit of Frobenius
 reciprocity, evaluation at the identity, is `f ↦ f(1, 0)` (`inducedEval_binaryFormsInducedHom`).
 
-If the roots of the opposite, lower-triangular Borel subgroup `B⁻` are taken as negative, so that
-`χ` is the fundamental dominant weight, conjugation by the Weyl element `[[0, -1], [1, 0]]`
-carries the module induced from the character `χ⁻ⁿ` of `B` to the module induced from the character
-`χⁿ` of `B⁻`. In that normalization the statements read: the module induced from a character of
-`B⁻` is nonzero exactly when the character is dominant, and for the dominant weight `d` it is the
-module of binary forms of degree `d`, in every characteristic. The form `yᵈ`, which spans a line
-stable under `B` on which `B` acts through `χᵈ`, corresponds to the function `cᵈ`.
+The following comparison with the other common normalization is informal: it is not proved in
+this file, which works with the upper-triangular subgroup `B` throughout. If the roots of the
+opposite, lower-triangular Borel subgroup `B⁻` are taken as negative, so that `χ` is the
+fundamental dominant weight, conjugation by the Weyl element `[[0, -1], [1, 0]]` should carry the
+module induced from the character `χ⁻ⁿ` of `B` to the module induced from the character `χⁿ` of
+`B⁻`. In that normalization the results of this file would read: the module induced from the
+character `χⁿ` of `B⁻` is zero for `n < 0`, and for `n = d ≥ 0` it is the module of binary forms
+of degree `d`, over every commutative ring. The latter is nonzero as soon as the ring is nonzero,
+so over a nonzero ring the induced module is nonzero exactly when the character is dominant. The
+form `yᵈ`, which spans a line stable under `B` on which `B` acts through `χᵈ`, corresponds to the
+function `cᵈ`.
 
 ## Main declarations
 
@@ -114,9 +118,8 @@ private theorem ofConv_mul_of_mem_rightWeightSubcomodule_zpow {A : Type v} [Comm
   -- The value of the diagonal character at the factored point is `t`.
   have hval : (UpperTriangular.diagonalGroupLike R 2 0).characterValue A h' = t := by
     refine Units.ext ?_
-    rw [GroupLike.val_characterValue, ← hh₀, coe_pointsMulEquiv_apply,
-      CommHopfAlgCat.quotientPointsHom_apply_apply, UpperTriangular.val_diagonalGroupLike,
-      CommHopfAlgCat.mkQuotient_apply, Matrix.map_apply]
+    rw [UpperTriangular.val_characterValue_diagonalGroupLike, ← UpperTriangular.pointsMulEquiv_coe,
+      hh₀]
   have key := GroupLike.ofConv_mul_comp_apply_of_mem_rightWeightSubcomodule hF x h'.ofConv
   rw [← GroupLike.val_characterValue, GroupLike.characterValue_zpow, hval] at key
   rw [CommHopfAlgCat.quotientPointsHom_apply]
@@ -165,7 +168,8 @@ private theorem homogeneousComponent_eq_zero_of_columnOrbitHom_mem_rightWeightSu
         (((LaurentPolynomial.genericUnit (coordinateHopfAlgebra R 2))⁻¹ :
           (coordinateHopfAlgebra R 2)[T;T⁻¹]ˣ) : (coordinateHopfAlgebra R 2)[T;T⁻¹])] := by
     rw [MulEquiv.apply_symm_apply, Matrix.SpecialLinearGroup.coe_upperLeftSection]
-  have hx (G : coordinateHopfAlgebra R 2) : x.ofConv G = LaurentPolynomial.C G := (rfl)
+  have hx (G : coordinateHopfAlgebra R 2) : x.ofConv G = LaurentPolynomial.C G := by
+    simp [x, ← LaurentPolynomial.C_eq_algebraMap]
   -- The translate of `p(a, c)` is `p(a, c) Tⁿ`, and that of its degree-`k` part is that part
   -- times `Tᵏ`.
   have h1 : (x * h).ofConv (columnOrbitHom R 2 0 p) =
@@ -339,9 +343,14 @@ theorem inducedEval_binaryFormsInducedHom {d : ℕ} (f : binaryForms R d) :
       MvPolynomial.eval ![1, 0] (f : MvPolynomial (Fin 2) R) := by
   let _ := polynomialComodule R 2
   let _ := Comodule.leftRegular R (coordinateHopfAlgebra R 2)
-  rw [← Comodule.counit_inducedGroupLikeLeftRegularHom,
-    Comodule.coe_inducedGroupLikeLeftRegularHom_apply, coe_binaryFormsInducedHom_apply,
-    TensorProduct.lid_tmul, one_smul, TauCeti.HopfAlgebra.antipode_antipode, counit_columnOrbitHom]
+  -- The function attached to the image of `f` is `f(a, c)`.
+  have hf : (Comodule.inducedGroupLikeLeftRegularHom
+      ((UpperTriangular.diagonalGroupLike R 2 0 ^ d)⁻¹) (UpperTriangular.coordinateMap R 2).hom
+        (binaryFormsInducedHom R d f) : coordinateHopfAlgebra R 2) =
+      columnOrbitHom R 2 0 (f : MvPolynomial (Fin 2) R) := by
+    rw [Comodule.coe_inducedGroupLikeLeftRegularHom_apply, coe_binaryFormsInducedHom_apply]
+    simp [TauCeti.HopfAlgebra.antipode_antipode]
+  rw [← Comodule.counit_inducedGroupLikeLeftRegularHom, hf, counit_columnOrbitHom]
   refine congrArg (MvPolynomial.eval · (f : MvPolynomial (Fin 2) R)) (funext fun i ↦ ?_)
   fin_cases i <;> simp
 

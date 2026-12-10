@@ -188,11 +188,13 @@ theorem counit_columnOrbitHom (j : Fin n) (f : MvPolynomial (Fin n) R) :
       MvPolynomial.eval (Pi.single j 1) f := by
   let _ := polynomialComodule R n
   let _ := Comodule.leftRegular R (coordinateHopfAlgebra R n)
-  rw [columnOrbitHom_apply, ← Bialgebra.counitAlgHom_apply, MvPolynomial.comp_aeval_apply,
-    MvPolynomial.aeval_eq_eval]
-  refine congrArg (MvPolynomial.eval · f) (funext fun i ↦ ?_)
-  rw [Bialgebra.counitAlgHom_apply, ← coefficientMatrix_basisFun,
-    Comodule.counit_coefficientMatrix, Pi.single_apply]
+  -- The counit of the entry `xᵢⱼ` of the generic matrix is the entry `δᵢⱼ` of the identity.
+  have hc : (fun i ↦ Bialgebra.counitAlgHom R (coordinateHopfAlgebra R n)
+      ((GeneralLinear.genericMatrix R n).map (coordinateMap R n).hom i j)) = Pi.single j 1 := by
+    rw [← coefficientMatrix_basisFun]
+    exact funext fun i ↦ by simp [Pi.single_apply]
+  rw [columnOrbitHom_apply, ← Bialgebra.counitAlgHom_apply]
+  simp only [MvPolynomial.comp_aeval_apply, hc, MvPolynomial.aeval_eq_eval]
 
 end Column
 
