@@ -401,13 +401,15 @@ idempotents of a commutative `*`-ring that are also orthogonal to `star a` and `
 the part `y`. -/
 private theorem mul_star_mul_add_mul_star_mul_eq {A : Type*} [CommRing A] [StarRing A]
     {a b : A} (ha : IsIdempotentElem a) (hb : IsIdempotentElem b) (hab : a * b = 0)
-    (haa : a * star a = 0) (hbb : b * star b = 0) (hab' : a * star b = 0)
-    (hba' : b * star a = 0) (h x z y : A) {w : A} (hw : w = (a + star a) * z + (b + star b) * y) :
+    (haa : a * star a = 0) (hbb : b * star b = 0) (hab' : a * star b = 0) (h x z y : A) {w : A}
+    (hw : w = (a + star a) * z + (b + star b) * y) :
     h * a * (star z * (x + x + z)) + h * b * (star y * (x + x + y)) =
       h * (a + b) * (star w * (x + x + w)) := by
+  have hba' : b * star a = 0 := by simpa [mul_comm] using congrArg star hab'
   have hstar : star w = (a + star a) * star z + (b + star b) * star y := by
-    rw [hw, star_add, star_mul', star_mul', star_add, star_add, star_star, star_star,
-      add_comm (star a), add_comm (star b)]
+    subst hw
+    simp only [star_add, star_mul', star_star]
+    ring
   have hA : (a + b) * (a + star a) = a := by linear_combination ha.eq + haa + hab + hba'
   have hB : (a + b) * (b + star b) = b := by linear_combination hb.eq + hbb + hab + hab'
   have hwa : a * w = a * z := by
@@ -450,17 +452,14 @@ theorem schrodingerAct_indicator_mul_schrodingerAct_indicator {T : Set (HeightOn
     have hSTc : indicatorOne (K := E) S * star (indicatorOne T) = 0 := by
       rw [star_indicatorOne, indicatorOne_mul_indicatorOne_of_disjoint
         (hAB.mono Set.subset_union_left Set.subset_union_right)]
-    have hTSc : indicatorOne (K := E) T * star (indicatorOne S) = 0 := by
-      rw [star_indicatorOne, indicatorOne_mul_indicatorOne_of_disjoint
-        (hAB.symm.mono Set.subset_union_left Set.subset_union_right)]
     rw [hw, projectPlaces_union_preimage_conjPlace_of_mul_star_eq_zero hS,
       projectPlaces_union_preimage_conjPlace_of_mul_star_eq_zero hT,
       indicatorOne_union_of_disjoint hST]
     simp only [dotProduct, Finset.mul_sum, ← Finset.sum_add_distrib, two_nsmul, Pi.add_apply,
       Pi.smul_apply, Pi.star_apply, smul_eq_mul]
     exact Finset.sum_congr rfl fun i _ ↦ mul_star_mul_add_mul_star_mul_eq
-      (isIdempotentElem_indicatorOne S) (isIdempotentElem_indicatorOne T) hST₀ hS hT hSTc hTSc
-      _ _ _ _ rfl
+      (isIdempotentElem_indicatorOne S) (isIdempotentElem_indicatorOne T) hST₀ hS hT hSTc _ _ _ _
+      rfl
   -- The boxes: at the places of `S` the translate is by `z`, at those of `T` by `y`.
   have hmem : x + w ∈ integralBox (S ∪ T) ↔ x + z ∈ integralBox S ∧ x + y ∈ integralBox T := by
     simp only [mem_integralBox_iff_forall_mem, Set.mem_union, or_imp, forall_and]
