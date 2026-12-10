@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Data.Matrix.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Semilocal
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # Unimodular frames over a product of semilocal rings
@@ -47,26 +48,22 @@ theorem piEquiv_symm_mem_unimodularFrames {A : ∀ i, Matrix n k (R i)}
     (hA : ∀ i, A i ∈ unimodularFrames (R i) n k) :
     Matrix.piEquiv.symm A ∈ unimodularFrames (∀ i, R i) n k := by
   choose B hB using hA
-  refine ⟨Matrix.piEquiv.symm B, Matrix.ext fun c c' ↦ funext fun i ↦ ?_⟩
-  have h : ((Matrix.piEquiv.symm B : Matrix k n (∀ i, R i)) * Matrix.piEquiv.symm A).map
-      (Pi.evalRingHom R i) =
-      (1 : Matrix k k (∀ i, R i)).map (Pi.evalRingHom R i) := by
-    rw [Matrix.map_mul, map_evalRingHom_piEquiv_symm, map_evalRingHom_piEquiv_symm, hB i,
-      Matrix.map_one _ (map_zero _) (map_one _)]
-  simpa only [Matrix.map_apply, Pi.evalRingHom_apply] using congrFun₂ h c c'
+  refine ⟨Matrix.piEquiv.symm B, Matrix.mul_eq_of_forall_map_apply fun i ↦ ?_⟩
+  -- The components `(Matrix.piEquiv.symm B).map (· i)` and `(Matrix.piEquiv.symm A).map (· i)`
+  -- are `B i` and `A i` by definition of `Matrix.piEquiv`.
+  exact (hB i).trans (Matrix.map_one _ rfl rfl).symm
 
 /-- A matrix over the product `∏ i, R i` is a unimodular `k`-frame exactly when its image in
 every factor is. -/
 theorem mem_unimodularFrames_pi_iff {A : Matrix n k (∀ i, R i)} :
     A ∈ unimodularFrames (∀ i, R i) n k ↔
       ∀ i, A.map (Pi.evalRingHom R i) ∈ unimodularFrames (R i) n k := by
-  refine ⟨fun ⟨B, hB⟩ i ↦ ⟨B.map (Pi.evalRingHom R i), ?_⟩, fun h ↦ ?_⟩
-  · rw [← Matrix.map_mul, hB, Matrix.map_one _ (map_zero _) (map_one _)]
-  · -- `A` is the assembly of its images in the factors
-    rw [← Matrix.piEquiv.symm_apply_apply A]
-    refine piEquiv_symm_mem_unimodularFrames fun i ↦ ?_
-    rw [← map_evalRingHom_piEquiv_symm (Matrix.piEquiv A) i, Matrix.piEquiv.symm_apply_apply]
-    exact h i
+  refine ⟨fun ⟨B, hB⟩ i ↦ ⟨_, Matrix.map_mul_map_eq_one B (Pi.evalRingHom R i) hB⟩, fun h ↦ ?_⟩
+  -- `A` is the assembly of its images in the factors
+  rw [← Matrix.piEquiv.symm_apply_apply A]
+  refine piEquiv_symm_mem_unimodularFrames fun i ↦ ?_
+  rw [← map_evalRingHom_piEquiv_symm (Matrix.piEquiv A) i, Matrix.piEquiv.symm_apply_apply]
+  exact h i
 
 end Ring
 
