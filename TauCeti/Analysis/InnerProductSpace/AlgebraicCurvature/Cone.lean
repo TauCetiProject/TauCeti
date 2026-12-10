@@ -47,7 +47,9 @@ inclusion of the 2-nonnegative cone in the Ricci cone needs `dim V ≠ 2`: in di
 is a line, so every tensor is 2-nonnegative, while `-constantCurvature V` has negative Ricci
 curvature. The constant-curvature tensor of the unit sphere has nonnegative curvature operator,
 so by these inclusions it lies in all five cones, and the curvature-operator and sectional cones
-are salient; outside dimension two so is the 2-nonnegative cone.
+are salient; outside dimension two so is the 2-nonnegative cone. A nonzero tensor with
+nonnegative sectional curvature has positive scalar curvature, since it is determined by its
+sectional values, each of which lies between `0` and the scalar curvature.
 
 In finite dimensions each cone is cut out by a compact continuous family of linear inequalities,
 so its interior is described by the corresponding strict inequalities: positive definite curvature
@@ -80,6 +82,10 @@ along every linear isometric embedding.
   `TauCeti.FourTensor.nonnegSectionalCurvatureCone_le_nonnegRicciCone`,
   `TauCeti.FourTensor.twoNonnegCurvatureOperatorCone_le_nonnegRicciCone`, and
   `TauCeti.FourTensor.nonnegRicciCone_le_nonnegScalarCone`: the inclusions.
+* `TauCeti.FourTensor.apply_le_scalar_of_mem_nonnegSectionalCurvatureCone` and
+  `TauCeti.FourTensor.scalar_pos_of_mem_nonnegSectionalCurvatureCone`: with nonnegative sectional
+  curvature, every sectional value on an orthonormal pair is at most the scalar curvature, and
+  nonzero tensors have positive scalar curvature.
 * `TauCeti.FourTensor.comap_algebraicCurvaturePullback_nonnegCurvatureOperatorCone` and its
   analogues for the other four cones: orthogonal invariance.
 * `TauCeti.FourTensor.salient_nonnegCurvatureOperatorCone`,
@@ -334,6 +340,42 @@ theorem nonnegRicciCone_le_nonnegScalarCone : nonnegRicciCone V ≤ nonnegScalar
   fun r hr ↦ mem_nonnegScalarCone.mpr <| by
     rw [scalar_apply]
     exact LinearMap.BilinMap.metricTrace_nonneg (mem_nonnegRicciCone.mp hr)
+
+/-- For an algebraic curvature tensor with nonnegative sectional curvature, the sectional value
+`r(u, v, u, v)` on an orthonormal pair `(u, v)` is at most the scalar curvature. -/
+theorem apply_le_scalar_of_mem_nonnegSectionalCurvatureCone
+    {r : algebraicCurvatureSubmodule V} (hr : r ∈ nonnegSectionalCurvatureCone V) {u v : V}
+    (huv : Orthonormal ℝ ![u, v]) : r.val ![u, v, u, v] ≤ scalar r.val := by
+  have h2 : 2 ≤ Module.finrank ℝ V := by
+    simpa using huv.linearIndependent.fintype_card_le_finrank
+  obtain ⟨b, hb⟩ := exists_orthonormalBasis_fin_apply_castLE_eq rfl h2 huv
+  have hnn := mem_nonnegSectionalCurvatureCone.mp hr
+  set i := Fin.castLE h2 0
+  set j := Fin.castLE h2 1
+  have hu : b i = u := hb 0
+  have hv : b j = v := hb 1
+  rw [scalar_apply_orthonormalBasis b, ← hu, ← hv]
+  calc r.val ![b i, b j, b i, b j] ≤ ∑ k, r.val ![b k, b j, b k, b j] :=
+        Finset.single_le_sum (fun k _ ↦ hnn _ _) (Finset.mem_univ i)
+    _ ≤ ∑ l, ∑ k, r.val ![b k, b l, b k, b l] :=
+        Finset.single_le_sum (f := fun l ↦ ∑ k, r.val ![b k, b l, b k, b l])
+          (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ hnn _ _) (Finset.mem_univ j)
+
+/-- A nonzero algebraic curvature tensor with nonnegative sectional curvature has positive scalar
+curvature. -/
+theorem scalar_pos_of_mem_nonnegSectionalCurvatureCone {r : algebraicCurvatureSubmodule V}
+    (hr : r ∈ nonnegSectionalCurvatureCone V) (hr₀ : r ≠ 0) : 0 < scalar r.val := by
+  refine (mem_nonnegScalarCone.mp (nonnegRicciCone_le_nonnegScalarCone
+    (nonnegSectionalCurvatureCone_le_nonnegRicciCone hr))).lt_of_ne fun h ↦ hr₀ ?_
+  have hR := mem_algebraicCurvatureSubmodule.mp r.property
+  refine Subtype.ext (hR.eq_of_apply_self_eq_of_linearIndependent
+    (mem_algebraicCurvatureSubmodule.mp (algebraicCurvatureSubmodule V).zero_mem)
+    fun u v huv ↦ ?_)
+  obtain ⟨e₀, e₁, he, -, -, heq⟩ := hR.exists_orthonormal_apply_self_eq_det_gram_mul huv
+  have h₀ : r.val ![e₀, e₁, e₀, e₁] = 0 :=
+    le_antisymm (h ▸ apply_le_scalar_of_mem_nonnegSectionalCurvatureCone hr he)
+      (mem_nonnegSectionalCurvatureCone.mp hr e₀ e₁)
+  simp [heq, h₀]
 
 /-- On a unit vector `e`, 2-nonnegativity of the curvature operator gives `Ric(e, e) ≥ 0` unless
 `dim V = 2`: in an orthonormal basis `(e, b₂, …, bₙ)`, `Ric(e, e) = ∑ⱼ ⟪R (e ∧ bⱼ), e ∧ bⱼ⟫` is
