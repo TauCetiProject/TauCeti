@@ -64,12 +64,8 @@ local notation "F" => InfiniteAdeleRing E
 private theorem frame_sum_standard_fst_mulVec_single (x : adelicUnitaryGroup E s) :
     ((MulOpposite.op (embedLeft (x, 1)) • W).frame.1 : Matrix _ _ (InfiniteAdeleRing E)) *ᵥ
       Pi.single e 1 = Pi.single e 1 := by
-  rw [sum_smul, MulOpposite.op_one, one_smul, frame_sum, frame_standard, Prod.fst_one,
-    coe_fromBlocksGL, mulVec_single_one]
-  ext i
-  cases i with
-  | inl i => simp
-  | inr i => cases i; simp
+  rw [sum_smul]
+  ext (i | i) <;> simp [frame_sum, frame_standard, coe_fromBlocksGL]
 
 /-- In a frame moved by the smaller group, the standard last vector has length `√f`, where `f`
 is the number of infinite places. -/
@@ -108,8 +104,9 @@ theorem archCoords_smul_sum_standard_col (x k : adelicUnitaryGroup E s)
       ((W).frame.1 * X)⁻¹ * G * ((W).frame.1 * K) := by
     simp only [Subgroup.coe_mul, Subgroup.coe_inv, Prod.fst_mul, Prod.fst_inv,
       coe_rationalEmbedding, X, K, G, _root_.mul_inv_rev, mul_assoc]
-  rw [adelicUnitaryGroup.archMatrixAt_apply, archCoords_apply, hvec, mulVec_mulVec,
-    ← Units.val_mul, frame_smul, MulOpposite.unop_op, Prod.fst_mul, hrel]
+  rw [adelicUnitaryGroup.archMatrixAt_apply, archCoords_apply, hvec]
+  simp only [mulVec_mulVec, ← Units.val_mul, frame_smul, MulOpposite.unop_op, Prod.fst_mul]
+  rw [hrel]
   simpa only [col_apply] using
     congrArg (fun z : ι ⊕ Unit → F ↦ InfinitePlace.Completion.extensionEmbedding w (z i w))
       hcol.symm
