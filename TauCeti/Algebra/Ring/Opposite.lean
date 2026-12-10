@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
 public import Mathlib.Algebra.Ring.Equiv
 public import Mathlib.Algebra.Ring.CompTypeclasses
 public import Mathlib.Algebra.Ring.Opposite
@@ -56,6 +57,19 @@ theorem surjective_op_iff {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S
   ⟨fun h ↦ MulOpposite.unop_surjective.comp (h.comp MulOpposite.op_surjective),
     fun h ↦ MulOpposite.op_surjective.comp (h.comp MulOpposite.unop_surjective)⟩
 
+/-- An anti-homomorphism fixes the inverse of a fixed element if the element and inverse
+map to a unit and its inverse under an injective ring homomorphism. -/
+theorem unop_apply_eq_self_of_apply_eq_unit_inv {A B : Type*} [Semiring A] [Semiring B]
+    (j : A →+* Aᵐᵒᵖ) (ι : A →+* B) (hι : Function.Injective ι)
+    {u : Bˣ} {a b : A} (ha : ι a = u) (ha_fix : MulOpposite.unop (j a) = a)
+    (hb : ι b = (u⁻¹ : Bˣ)) : MulOpposite.unop (j b) = b := by
+  have hba : b * a = 1 := hι (by rw [map_mul, hb, ha, Units.inv_mul, map_one])
+  have h1 := congrArg MulOpposite.unop (congrArg j hba)
+  rw [map_mul, MulOpposite.unop_mul, ha_fix, map_one, MulOpposite.unop_one] at h1
+  apply hι
+  apply u.isUnit.mul_left_cancel
+  rw [hb, Units.mul_inv, ← ha, ← map_mul, h1, map_one]
+
 end RingHom
 
 namespace RingEquiv
@@ -76,5 +90,23 @@ theorem opSymm_apply (e : A ≃+* Bᵐᵒᵖ) (x : B) : e.opSymm x = op (e.symm 
 theorem opSymm_symm_apply (e : A ≃+* Bᵐᵒᵖ) (x : Aᵐᵒᵖ) :
     e.opSymm.symm x = unop (e (unop x)) :=
   (rfl)
+
+open scoped nonZeroDivisors in
+/-- Reversing multiplication through a ring anti-equivalence preserves two-sided regularity. -/
+theorem unop_mem_nonZeroDivisors_iff {R : Type*} [Semiring R]
+    (e : R ≃+* Rᵐᵒᵖ) (r : R) : unop (e r) ∈ R⁰ ↔ r ∈ R⁰ := by
+  have forward (f : R ≃+* Rᵐᵒᵖ) {a : R} (ha : a ∈ R⁰) : unop (f a) ∈ R⁰ := by
+    obtain ⟨hl, hr⟩ := mem_nonZeroDivisors_iff.mp ha
+    rw [mem_nonZeroDivisors_iff]
+    constructor <;> intro b hb
+    · obtain ⟨x, rfl⟩ := (unop_surjective.comp f.surjective) b
+      simp only [Function.comp_apply, ← unop_mul, ← map_mul] at hb
+      have hx : f (x * a) = f 0 := unop_injective (by simpa using hb)
+      simp [Function.comp_apply, hr x (f.injective hx)]
+    · obtain ⟨x, rfl⟩ := (unop_surjective.comp f.surjective) b
+      simp only [Function.comp_apply, ← unop_mul, ← map_mul] at hb
+      have hx : f (a * x) = f 0 := unop_injective (by simpa using hb)
+      simp [Function.comp_apply, hl x (f.injective hx)]
+  exact ⟨fun h ↦ by simpa using forward e.opSymm h, forward e⟩
 
 end RingEquiv

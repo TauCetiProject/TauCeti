@@ -23,9 +23,10 @@ public section
 
 namespace TauCeti.Examples.BarZModSeven
 
-/-- The parameter of order three in the order-three exchange check. -/
+/-- The unit `2` in `ZMod 7`. -/
 def parameter : (ZMod 7)ˣ := ZMod.unitOfCoprime 2 (by decide)
 
+/-- The unit `2` has multiplicative order three in `ZMod 7`. -/
 theorem orderOf_parameter : orderOf parameter = 3 := by
   rw [orderOf_eq_iff (by decide)]
   constructor
@@ -35,7 +36,7 @@ theorem orderOf_parameter : orderOf parameter = 3 := by
     have h := congrArg Units.val hm
     interval_cases m <;> exact absurd h (by decide)
 
-/-- The three exchange factors at `u = 2` give the cubic in the order-three check. -/
+/-- Over `ZMod 7`, the factors `1 + 2 * X`, `1 + X`, and `1 + 4 * X` multiply to `1 + X^3`. -/
 theorem one_add_two_mul_X_mul_one_add_X_mul_one_add_four_mul_X :
     ((1 + 2 * Polynomial.X) * (1 + Polynomial.X) * (1 + 4 * Polynomial.X) :
       Polynomial (ZMod 7)) = 1 + Polynomial.X ^ 3 := by
@@ -43,7 +44,7 @@ theorem one_add_two_mul_X_mul_one_add_X_mul_one_add_four_mul_X :
   reduce_mod_char
 
 /-- No scalar endomorphism supplies the bar condition for the order-three parameter
-when the form takes the indicated values. -/
+when the form has `Λ a b = 1` and `Λ b a = -1`. -/
 theorem not_exists_barCondition {L : Type*} [AddCommGroup L]
     (Λ : LinearMap.BilinForm ℤ L) {a b : L} (hab : Λ a b = 1) (hba : Λ b a = -1) :
     ¬ ∃ σ : ZMod 7 →+* ZMod 7, QuantumTorus.BarCondition σ parameter Λ := by

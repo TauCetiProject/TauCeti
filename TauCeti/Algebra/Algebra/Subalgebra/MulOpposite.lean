@@ -75,4 +75,28 @@ theorem restrictOpEquiv_apply (S : Subalgebra R A) {T : Subalgebra R A}
     restrictOpEquiv S h f g hf hg hgf hfg x = restrictOpHom S h f hf x :=
   (rfl)
 
+/-- The subalgebra of elements on which two ring maps agree, provided they agree on scalars. -/
+def ringHomEqLocus {B : Type*} [Semiring B] (f g : A →+* B)
+    (h : ∀ r : R, f (algebraMap R A r) = g (algebraMap R A r)) : Subalgebra R A where
+  __ := f.eqLocusS g
+  algebraMap_mem' := h
+
+@[simp]
+theorem mem_ringHomEqLocus {B : Type*} [Semiring B] (f g : A →+* B)
+    (h : ∀ r : R, f (algebraMap R A r) = g (algebraMap R A r)) {x : A} :
+    x ∈ ringHomEqLocus f g h ↔ f x = g x :=
+  RingHom.mem_eqLocusS
+
+/-- Preimage of an opposite subalgebra under a ring map that sends scalars into it. -/
+def comapOp (T : Subalgebra R A) {B : Type*} [Semiring B] [Algebra R B]
+    (f : B →+* Aᵐᵒᵖ) (h : ∀ r : R, unop (f (algebraMap R B r)) ∈ T) : Subalgebra R B where
+  __ := T.op.toSubsemiring.comap f
+  algebraMap_mem' := h
+
+@[simp]
+theorem mem_comapOp (T : Subalgebra R A) {B : Type*} [Semiring B] [Algebra R B]
+    (f : B →+* Aᵐᵒᵖ) (h : ∀ r : R, unop (f (algebraMap R B r)) ∈ T) {x : B} :
+    x ∈ T.comapOp f h ↔ unop (f x) ∈ T :=
+  (Iff.rfl)
+
 end Subalgebra

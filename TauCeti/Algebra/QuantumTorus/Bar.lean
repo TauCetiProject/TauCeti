@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.QuantumTorus.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Basic
-public import Mathlib.Algebra.Ring.Opposite
 
 /-!
 # Bar involutions on based quantum tori
@@ -51,15 +50,14 @@ abbrev BarCondition (σ : R → R) (u : Rˣ) (Λ : LinearMap.BilinForm ℤ L) : 
 
 /-- For an alternating form `Λ`, a scalar map sending `u` to `u⁻¹` satisfies the bar
 compatibility condition `σ (u ^ Λ a b) = u ^ Λ b a`. -/
-theorem barCondition_of_map_eq_inv (hΛ : Λ.IsAlt) {σ : R →+* R}
+theorem barCondition_of_map_eq_inv (hΛ : Λ.IsAlt) {σ : R →* R}
     (hu : σ (u : R) = ((u⁻¹ : Rˣ) : R)) : BarCondition σ u Λ := by
   intro a b
-  have hunit : Units.map σ.toMonoidHom u = u⁻¹ := Units.ext hu
-  have hz : Units.map σ.toMonoidHom (u ^ Λ a b) = u ^ Λ b a := by
+  have hunit : Units.map σ u = u⁻¹ := Units.ext hu
+  have hz : Units.map σ (u ^ Λ a b) = u ^ Λ b a := by
     rw [map_zpow, hunit, inv_zpow, ← zpow_neg, hΛ.neg_eq a b]
   have hval := congrArg Units.val hz
-  rw [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass] at hval
-  exact hval
+  simpa only [Units.coe_map] using hval
 
 /-- The inverse of a bar-compatible scalar automorphism also satisfies the bar
 compatibility condition. -/
@@ -75,19 +73,18 @@ section BarHom
 
 variable (σ : R →+* R)
 
-/-- The `σ`-semilinear map `Σ rₐ Xᵃ ↦ Σ σ(rₐ) Xᵃ` underlying the bar involution. -/
-private noncomputable def barLinear : QuantumTorus R L u Λ →ₛₗ[σ] QuantumTorus R L u Λ where
-  toFun f := ((basis u Λ).repr f).sum fun a r ↦ σ r • monomial u Λ a
-  map_add' f g := by
-    rw [map_add]
-    exact Finsupp.sum_add_index' (by simp) (by simp [add_smul])
-  map_smul' r f := by
-    rw [map_smul, Finsupp.sum_smul_index' (by simp)]
-    simp [Finsupp.smul_sum, mul_smul]
+/-- The `σ`-semilinear map `Σ rₐ Xᵃ ↦ Σ σ(rₐ) Xᵃ` underlying the bar anti-homomorphism. -/
+private noncomputable def barLinear : QuantumTorus R L u Λ →ₛₗ[σ] QuantumTorus R L u Λ :=
+  (basis u Λ).repr.symm.toLinearMap.comp
+    ((Finsupp.mapRange.linearMap σ.toSemilinearMap).comp (basis u Λ).repr.toLinearMap)
 
 private theorem barLinear_monomial (a : L) :
     barLinear σ (monomial u Λ a) = monomial u Λ a := by
-  simp [barLinear]
+  apply (basis u Λ).repr.injective
+  simp only [barLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.apply_symm_apply, basis_repr_monomial]
+  change Finsupp.mapRange σ (map_zero σ) (Finsupp.single a 1) = _
+  rw [Finsupp.mapRange_single, map_one]
 
 private theorem barLinear_mul
     (hσu : BarCondition σ u Λ)
@@ -134,10 +131,6 @@ noncomputable def bar
 
 variable {σ} (hσu : BarCondition σ u Λ)
 
-theorem bar_def (f : QuantumTorus R L u Λ) :
-    bar σ hσu f = MulOpposite.unop (barHom σ hσu f) :=
-  (rfl)
-
 @[simp]
 theorem unop_barHom (f : QuantumTorus R L u Λ) :
     MulOpposite.unop (barHom σ hσu f) = bar σ hσu f :=
@@ -148,6 +141,7 @@ theorem op_bar (f : QuantumTorus R L u Λ) :
     MulOpposite.op (bar σ hσu f) = barHom σ hσu f :=
   MulOpposite.op_unop _
 
+/-- The torus bar fixes every normalized monomial. -/
 @[simp]
 theorem bar_monomial (a : L) :
     bar σ hσu (monomial u Λ a) = monomial u Λ a :=
@@ -169,7 +163,7 @@ theorem bar_add (f g : QuantumTorus R L u Λ) :
 @[simp]
 theorem bar_mul (f g : QuantumTorus R L u Λ) :
     bar σ hσu (f * g) = bar σ hσu g * bar σ hσu f := by
-  simp only [bar_def, map_mul, MulOpposite.unop_mul]
+  simp only [← unop_barHom, map_mul, MulOpposite.unop_mul]
 
 @[simp]
 theorem bar_smul (r : R) (f : QuantumTorus R L u Λ) :
@@ -191,16 +185,10 @@ theorem barHom_algebraMap (r : R) :
 @[simp]
 theorem basis_repr_bar (f : QuantumTorus R L u Λ) (a : L) :
     (basis u Λ).repr (bar σ hσu f) a = σ ((basis u Λ).repr f a) := by
-  obtain ⟨c, rfl⟩ := (basis u Λ).repr.symm.surjective f
-  induction c using Finsupp.induction with
-  | zero => simp
-  | single_add b r c _ _ hc =>
-    have hsingle : (basis u Λ).repr.symm (Finsupp.single b r) = r • monomial u Λ b := by
-      rw [← basis_apply, Module.Basis.repr_symm_single]
-    simp only [map_add, bar_add, hsingle, bar_smul, bar_monomial, map_smul,
-      basis_repr_monomial, Finsupp.add_apply, Finsupp.smul_apply,
-      smul_eq_mul, LinearEquiv.apply_symm_apply, hc]
-    by_cases hba : b = a <;> simp [hba]
+  change (basis u Λ).repr (barLinear σ f) a = _
+  simp only [barLinear, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.apply_symm_apply]
+  exact Finsupp.mapRange_apply (f := σ.toSemilinearMap) (hf := σ.toSemilinearMap.map_zero)
 
 @[simp]
 theorem bar_neg {R : Type*} [CommRing R] {u : Rˣ} (σ : R →+* R)
@@ -310,7 +298,8 @@ variable {A : Type*} [CommSemiring A]
 condition for every alternating form `Λ`. -/
 theorem barCondition_invert_genericUnit (hΛ : Λ.IsAlt) :
     BarCondition (LaurentPolynomial.invert (R := A)) (LaurentPolynomial.genericUnit A) Λ := by
-  apply barCondition_of_map_eq_inv hΛ (σ := (LaurentPolynomial.invert (R := A)).toRingHom)
+  apply barCondition_of_map_eq_inv hΛ
+    (σ := (LaurentPolynomial.invert (R := A)).toRingHom.toMonoidHom)
   simp
 
 /-- The canonical involutive bar anti-automorphism on a quantum torus over `A[T;T⁻¹]`
@@ -346,6 +335,12 @@ theorem laurentBar_one (hΛ : Λ.IsAlt) :
   bar_one (barCondition_invert_genericUnit hΛ)
 
 @[simp]
+theorem laurentBar_zero (hΛ : Λ.IsAlt) :
+    laurentBar hΛ (0 : QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ) =
+      0 :=
+  bar_zero (barCondition_invert_genericUnit hΛ)
+
+@[simp]
 theorem laurentBar_add (hΛ : Λ.IsAlt)
     (f g : QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ) :
     laurentBar hΛ (f + g) = laurentBar hΛ f + laurentBar hΛ g :=
@@ -360,12 +355,14 @@ theorem laurentBar_algebraMap (hΛ : Λ.IsAlt) (r : LaurentPolynomial A) :
         (LaurentPolynomial.invert r) :=
   bar_algebraMap (barCondition_invert_genericUnit hΛ) r
 
+/-- The Laurent inversion bar fixes every normalized monomial. -/
 @[simp]
 theorem laurentBar_monomial (hΛ : Λ.IsAlt) (a : L) :
     laurentBar (A := A) hΛ (monomial (LaurentPolynomial.genericUnit A) Λ a) =
       monomial (LaurentPolynomial.genericUnit A) Λ a :=
   bar_monomial (barCondition_invert_genericUnit hΛ) a
 
+/-- Laurent inversion gives an involutive bar. -/
 @[simp]
 theorem laurentBar_laurentBar (hΛ : Λ.IsAlt)
     (f : QuantumTorus (LaurentPolynomial A) L (LaurentPolynomial.genericUnit A) Λ) :

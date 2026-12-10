@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.QuantumTorus.Bar
+public import TauCeti.Algebra.QuantumTorus.OreLocalization
 public import TauCeti.Algebra.Algebra.Subalgebra.MulOpposite
 public import TauCeti.Algebra.Cluster.BasedChart.OreLocalization
 public import TauCeti.Algebra.Cluster.BasedChart.Subalgebra
@@ -20,7 +20,7 @@ exponent-submonoid subalgebra `M.subalgebra N`, fixing every normalized monomial
 Along any injective `σ`-semilinear anti-homomorphism `j : B →+* Bᵐᵒᵖ` of the ambient
 algebra, `M` transports to a new based chart `M.mapBar` for `(R, u, Λ)`. When `R` is a
 domain and `L` is torsion-free, the canonical chart in the skew field of fractions carries
-a bar anti-automorphism `BasedChart.oreBarRingEquiv` fixing all normalized monomials.
+a bar anti-automorphism `QuantumTorus.oreBarRingEquiv` fixing all normalized monomials.
 It is involutive when the scalar automorphism is involutive.
 
 ## References
@@ -65,10 +65,6 @@ noncomputable def barRingEquiv (M : BasedChart u Λ B) (σ : R ≃+* R)
 
 variable {σ : R →+* R} (hσu : QuantumTorus.BarCondition σ u Λ)
 
-theorem bar_def (M : BasedChart u Λ B) (x : M.eval.range) :
-    M.bar σ hσu x = MulOpposite.unop (M.barHom σ hσu x) :=
-  (rfl)
-
 @[simp]
 theorem unop_barHom (M : BasedChart u Λ B) (x : M.eval.range) :
     MulOpposite.unop (M.barHom σ hσu x) = M.bar σ hσu x :=
@@ -89,7 +85,7 @@ theorem val_bar_eval (M : BasedChart u Λ B) (f : QuantumTorus R L u Λ) :
     apply (AlgEquiv.ofInjective M.eval M.eval_injective).injective
     apply Subtype.ext
     simp [AlgEquiv.apply_symm_apply]
-  simp [bar_def, barHom, he]
+  simp [bar, barHom, he]
 
 /-- Compute the chart bar using any torus representative of its argument. -/
 theorem val_bar_of_eval_eq (M : BasedChart u Λ B) {x : M.eval.range}
@@ -98,6 +94,7 @@ theorem val_bar_of_eval_eq (M : BasedChart u Λ B) {x : M.eval.range}
   have hx : x = ⟨M.eval f, M.eval.mem_range_self f⟩ := Subtype.ext hf.symm
   rw [hx, val_bar_eval]
 
+/-- The Laurent-range bar fixes each normalized chart monomial in the ambient algebra. -/
 @[simp]
 theorem val_bar_monomial (M : BasedChart u Λ B) (a : L) :
     ((M.bar σ hσu ⟨M.monomial a, M.monomial_mem_range a⟩ : M.eval.range) : B) =
@@ -123,7 +120,7 @@ theorem bar_add (M : BasedChart u Λ B) (x y : M.eval.range) :
 @[simp]
 theorem bar_mul (M : BasedChart u Λ B) (x y : M.eval.range) :
     M.bar σ hσu (x * y) = M.bar σ hσu y * M.bar σ hσu x := by
-  simp only [bar_def, map_mul, MulOpposite.unop_mul]
+  simp only [← unop_barHom, map_mul, MulOpposite.unop_mul]
 
 @[simp]
 theorem val_bar_smul (M : BasedChart u Λ B) (r : R) (x : M.eval.range) :
@@ -149,7 +146,8 @@ theorem barHom_algebraMap (M : BasedChart u Λ B) (r : R) :
       algebraMap R (M.eval.range)ᵐᵒᵖ (σ r) := by
   rw [← op_bar, bar_algebraMap, MulOpposite.algebraMap_apply]
 
-private theorem bar_comp (M : BasedChart u Λ B) {τ : R →+* R}
+/-- Applying bars for scalar maps whose composite is the identity recovers the input. -/
+theorem bar_bar_of_comp (M : BasedChart u Λ B) {τ : R →+* R}
     (hτu : QuantumTorus.BarCondition τ u Λ) (hcomp : ∀ r, τ (σ r) = r)
     (x : M.eval.range) : M.bar τ hτu (M.bar σ hσu x) = x := by
   obtain ⟨f, hf⟩ := x.property
@@ -158,11 +156,11 @@ private theorem bar_comp (M : BasedChart u Λ B) {τ : R →+* R}
   rw [val_bar_of_eval_eq hτu M (val_bar_of_eval_eq hσu M hf').symm,
     QuantumTorus.bar_bar_of_comp hσu hτu hcomp, hf']
 
-/-- When `σ` is involutive, `M.bar σ` is an involution on `M.eval.range`. -/
+/-- The Laurent-range bar squares to the identity when the scalar map does. -/
 @[simp]
 theorem bar_bar (M : BasedChart u Λ B) (hσ : Function.Involutive σ) (x : M.eval.range) :
     M.bar σ hσu (M.bar σ hσu x) = x :=
-  M.bar_comp hσu hσu hσ x
+  M.bar_bar_of_comp hσu hσu hσ x
 
 @[simp]
 theorem toRingHom_barRingEquiv (M : BasedChart u Λ B) (σ : R ≃+* R)
@@ -235,15 +233,9 @@ noncomputable def subalgebraBarRingEquiv (M : BasedChart u Λ B) (N : S) (σ : R
     (M.barHom σ.toRingHom hσu) (M.barHom σ.symm.toRingHom hsymm)
     (fun x ↦ M.bar_mem_subalgebra N hσu x.property)
     (fun x ↦ M.bar_mem_subalgebra N hsymm x.property)
-    (M.bar_comp hσu hsymm σ.left_inv) (M.bar_comp hsymm hσu σ.right_inv)
+    (M.bar_bar_of_comp hσu hsymm σ.left_inv) (M.bar_bar_of_comp hsymm hσu σ.right_inv)
 
 variable {σ : R →+* R} (hσu : QuantumTorus.BarCondition σ u Λ)
-
-theorem val_subalgebraBar_monomial (M : BasedChart u Λ B) (N : S) {a : L} (ha : a ∈ N) :
-    ((M.subalgebraBar N σ hσu ⟨M.monomial a, M.monomial_mem_subalgebra ha⟩ :
-        M.subalgebra N) : B) = M.monomial a := by
-  rw [val_subalgebraBar]
-  exact M.val_bar_monomial hσu a
 
 @[simp]
 theorem subalgebraBar_one (M : BasedChart u Λ B) (N : S) :
@@ -267,19 +259,13 @@ theorem subalgebraBar_mul (M : BasedChart u Λ B) (N : S) (x y : M.subalgebra N)
       M.subalgebraBar N σ hσu y * M.subalgebraBar N σ hσu x := by
   simp only [subalgebraBar_def, map_mul, MulOpposite.unop_mul]
 
-theorem val_subalgebraBar_smul (M : BasedChart u Λ B) (N : S) (r : R) (x : M.subalgebra N) :
-    ((M.subalgebraBar N σ hσu (r • x) : M.subalgebra N) : B) =
-      σ r • ((M.subalgebraBar N σ hσu x : M.subalgebra N) : B) := by
-  rw [val_subalgebraBar, val_subalgebraBar]
-  exact M.val_bar_smul hσu r ⟨x.val, M.subalgebra_le_range N x.property⟩
-
 @[simp]
 theorem subalgebraBar_algebraMap (M : BasedChart u Λ B) (N : S) (r : R) :
     M.subalgebraBar N σ hσu (algebraMap R (M.subalgebra N) r) =
       algebraMap R (M.subalgebra N) (σ r) := by
   apply Subtype.ext
-  rw [Algebra.algebraMap_eq_smul_one, val_subalgebraBar_smul, subalgebraBar_one, Subalgebra.coe_one,
-    ← Algebra.algebraMap_eq_smul_one, Subalgebra.coe_algebraMap]
+  rw [val_subalgebraBar]
+  exact congrArg Subtype.val (M.bar_algebraMap hσu r)
 
 @[simp]
 theorem subalgebraBarHom_algebraMap (M : BasedChart u Λ B) (N : S) (r : R) :
@@ -288,6 +274,7 @@ theorem subalgebraBarHom_algebraMap (M : BasedChart u Λ B) (N : S) (r : R) :
   rw [MulOpposite.algebraMap_apply, ← subalgebraBar_algebraMap hσu M N r, subalgebraBar_def,
     MulOpposite.op_unop]
 
+/-- The bar on an exponent-submonoid subalgebra is involutive when the scalar map is. -/
 @[simp]
 theorem subalgebraBar_subalgebraBar (M : BasedChart u Λ B) (N : S) (hσ : Function.Involutive σ)
     (x : M.subalgebra N) :
@@ -403,7 +390,10 @@ theorem unop_apply_eval_eq_eval_mapBar (M : BasedChart u Λ B) (σ : R ≃+* R)
       hj_alg, MulOpposite.algebraMap_apply, MulOpposite.unop_mul,
       MulOpposite.unop_op, (M.mapBar σ hσu j hj_inj hj_alg).eval_monomial,
       val_mapBar_monomial]
-    rw [show σ.toRingHom r = σ r from rfl]
+    have hr : σ.toRingHom r = σ r := by
+      rw [RingEquiv.toRingHom_eq_coe]
+      exact congrFun (RingEquiv.coe_toRingHom σ) r
+    rw [hr]
 
 /-- If `j` fixes every monomial of `M`, then `j` agrees with `M.bar` on `M.eval.range`. -/
 theorem unop_apply_eq_bar_of_mapBar_eq_self (M : BasedChart u Λ B) (σ : R ≃+* R)
@@ -426,104 +416,20 @@ end Semiring
 
 section OreBar
 
+open QuantumTorus
+
 variable {R L : Type*} [CommRing R] [IsDomain R] [AddCommGroup L] [Module.IsTorsionFree ℤ L]
   {u : Rˣ} {Λ : LinearMap.BilinForm ℤ L}
 
-/-- The canonical bar anti-automorphism on the skew field of fractions of
-`QuantumTorus R L u Λ`. -/
-noncomputable def oreBarRingEquiv (u : Rˣ) (Λ : LinearMap.BilinForm ℤ L) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u Λ) :
-    OreLocalization (QuantumTorus R L u Λ)⁰ (QuantumTorus R L u Λ) ≃+*
-      (OreLocalization (QuantumTorus R L u Λ)⁰ (QuantumTorus R L u Λ))ᵐᵒᵖ :=
-  OreLocalization.ringEquivOp (QuantumTorus.barRingEquiv σ hσu)
-
-/-- The unopped bar map on the skew field of fractions of `QuantumTorus R L u Λ`. -/
-noncomputable def oreBar (u : Rˣ) (Λ : LinearMap.BilinForm ℤ L) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u Λ)
-    (x : OreLocalization (QuantumTorus R L u Λ)⁰ (QuantumTorus R L u Λ)) :
-    OreLocalization (QuantumTorus R L u Λ)⁰ (QuantumTorus R L u Λ) :=
-  MulOpposite.unop (oreBarRingEquiv u Λ σ hσu x)
-
 variable {σ : R ≃+* R} (hσu : QuantumTorus.BarCondition σ u Λ)
 
-theorem oreBar_def (x : OreLocalization (QuantumTorus R L u Λ)⁰ (QuantumTorus R L u Λ)) :
-    oreBar u Λ σ hσu x = MulOpposite.unop (oreBarRingEquiv u Λ σ hσu x) :=
-  (rfl)
-
-@[simp]
-theorem op_oreBar (x : OreLocalization (QuantumTorus R L u Λ)⁰ (QuantumTorus R L u Λ)) :
-    MulOpposite.op (oreBar u Λ σ hσu x) = oreBarRingEquiv u Λ σ hσu x :=
-  MulOpposite.op_unop _
-
-@[simp]
-theorem oreBarRingEquiv_oreDiv_one (f : QuantumTorus R L u Λ) :
-    oreBarRingEquiv u Λ σ hσu (f /ₒ 1) =
-      MulOpposite.op (QuantumTorus.bar σ.toRingHom hσu f /ₒ 1) := by
-  rw [oreBarRingEquiv, OreLocalization.ringEquivOp_oreDiv_one,
-    QuantumTorus.barRingEquiv_apply, MulOpposite.unop_op]
-
-@[simp]
-theorem oreBar_oreDiv_one (f : QuantumTorus R L u Λ) :
-    oreBar u Λ σ hσu (f /ₒ 1) = QuantumTorus.bar σ.toRingHom hσu f /ₒ 1 := by
-  rw [oreBar_def, oreBarRingEquiv_oreDiv_one, MulOpposite.unop_op]
-
+/-- The fraction bar fixes each normalized monomial of the canonical based chart. -/
 theorem oreBar_monomial (a : L) :
     oreBar u Λ σ hσu ((oreLocalization u Λ).monomial a :
         OreLocalization (QuantumTorus R L u Λ)⁰ (QuantumTorus R L u Λ)) =
       (oreLocalization u Λ).monomial a := by
   rw [val_oreLocalization_monomial, numeratorHom_apply, oreBar_oreDiv_one,
     QuantumTorus.bar_monomial (σ := σ.toRingHom) hσu]
-
-@[simp]
-theorem oreBar_algebraMap (r : R) :
-    oreBar u Λ σ hσu (algebraMap R
-        (OreLocalization (QuantumTorus R L u Λ)⁰ (QuantumTorus R L u Λ)) r) =
-      algebraMap R (OreLocalization (QuantumTorus R L u Λ)⁰ (QuantumTorus R L u Λ)) (σ r) := by
-  have h : ∀ t : R,
-      algebraMap R (OreLocalization (QuantumTorus R L u Λ)⁰ (QuantumTorus R L u Λ)) t =
-        algebraMap R (QuantumTorus R L u Λ) t /ₒ 1 := fun t ↦ by
-    rw [← numeratorHom_apply, ← numeratorAlgHom_apply R (S := (QuantumTorus R L u Λ)⁰)]
-    exact ((numeratorAlgHom R (S := (QuantumTorus R L u Λ)⁰)).commutes t).symm
-  rw [h r, oreBar_oreDiv_one, QuantumTorus.bar_algebraMap (σ := σ.toRingHom) hσu r]
-  exact (h (σ r)).symm
-
-@[simp]
-theorem oreBarRingEquiv_algebraMap (r : R) :
-    oreBarRingEquiv u Λ σ hσu (algebraMap R
-        (OreLocalization (QuantumTorus R L u Λ)⁰ (QuantumTorus R L u Λ)) r) =
-      algebraMap R (OreLocalization (QuantumTorus R L u Λ)⁰ (QuantumTorus R L u Λ))ᵐᵒᵖ (σ r) := by
-  rw [← op_oreBar, oreBar_algebraMap, MulOpposite.algebraMap_apply]
-
-@[simp]
-theorem oreBar_one : oreBar u Λ σ hσu 1 = 1 :=
-  congrArg MulOpposite.unop (oreBarRingEquiv u Λ σ hσu).map_one
-
-@[simp]
-theorem oreBar_zero : oreBar u Λ σ hσu 0 = 0 :=
-  congrArg MulOpposite.unop (oreBarRingEquiv u Λ σ hσu).map_zero
-
-@[simp]
-theorem oreBar_mul
-    (x y : OreLocalization (QuantumTorus R L u Λ)⁰ (QuantumTorus R L u Λ)) :
-    oreBar u Λ σ hσu (x * y) = oreBar u Λ σ hσu y * oreBar u Λ σ hσu x := by
-  rw [oreBar_def, (oreBarRingEquiv u Λ σ hσu).map_mul x y, MulOpposite.unop_mul]
-  rfl
-
-@[simp]
-theorem oreBar_add
-    (x y : OreLocalization (QuantumTorus R L u Λ)⁰ (QuantumTorus R L u Λ)) :
-    oreBar u Λ σ hσu (x + y) = oreBar u Λ σ hσu x + oreBar u Λ σ hσu y :=
-  congrArg MulOpposite.unop ((oreBarRingEquiv u Λ σ hσu).map_add x y)
-
-@[simp]
-theorem oreBar_oreBar (hσ : Function.Involutive σ)
-    (x : OreLocalization (QuantumTorus R L u Λ)⁰ (QuantumTorus R L u Λ)) :
-    oreBar u Λ σ hσu (oreBar u Λ σ hσu x) = x := by
-  refine OreLocalization.unop_ringEquivOp_unop_ringEquivOp (QuantumTorus.barRingEquiv σ hσu) ?_ x
-  intro f
-  rw [QuantumTorus.barRingEquiv_apply, MulOpposite.unop_op,
-    QuantumTorus.barRingEquiv_apply, MulOpposite.unop_op]
-  exact QuantumTorus.bar_bar (σ := σ.toRingHom) hσu hσ f
 
 @[simp]
 theorem mapBar_oreLocalization :
@@ -533,6 +439,8 @@ theorem mapBar_oreLocalization :
   apply BasedChart.ext
   intro a
   apply Units.ext
+  refine (val_mapBar_monomial _ _ _ _ _ _ a).trans ?_
+  rw [RingEquiv.coe_toRingHom, ← oreBar_def]
   exact oreBar_monomial hσu a
 
 end OreBar

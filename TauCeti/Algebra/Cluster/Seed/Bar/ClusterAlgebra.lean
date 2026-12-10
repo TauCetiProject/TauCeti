@@ -13,12 +13,12 @@ public import TauCeti.Algebra.Cluster.Seed.Quantum
 # Bar involutions on quantum cluster algebras in division rings
 
 In a division ring containing a seed, the canonical skew-field bar restricts to
-`s.clusterAlgebra S` when the coefficient map fixes the exchange data, commutes with
-normalization, and induces the scalar automorphism. This restricted bar fixes every normalized
-cluster monomial and is involutive when the scalar automorphism is involutive.
-The realization homomorphism intertwines the canonical bar with a `σ`-semilinear
-anti-homomorphism fixing every reachable cluster and frozen coordinate when `σ` fixes the
-exchange coefficients along every mutation path. Both bars specialize to ordinary quantum
+`s.clusterAlgebra S` when the scalar automorphism fixes the realized exchange coefficients
+along every mutation path. The restricted bar fixes every normalized cluster monomial and is
+involutive when the scalar automorphism is involutive.
+The realization homomorphism intertwines a supplied bar fixing the cluster algebra generators
+with a compatible anti-homomorphism fixing the initial coordinate preimages, under reachable
+coefficient fixedness. The upper and lower cluster algebra bars specialize to ordinary quantum
 seeds over `ℤ[v; v⁻¹]` with `σ(v) = v⁻¹`.
 
 ## References
@@ -33,430 +33,28 @@ open nonZeroDivisors OreLocalization
 
 namespace TauCeti.Seed
 
-section DivisionRingBar
-
-variable {𝕂 R I K D : Type*} [CommMonoidWithZero 𝕂] [CommRing R] [IsDomain R] [Fintype I]
-  [DecidableEq I] [DivisionRing D] [Algebra R D]
-  {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
-
-/-- The canonical bar anti-automorphism on the generated skew field
-`s.chart.liftOreLocalization.range` of a seed in a division ring `D`.
-It is involutive when `σ` is. -/
-noncomputable def skewFieldBarRingEquiv (s : Seed c row u D) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form) :
-    s.chart.liftOreLocalization.range ≃+* (s.chart.liftOreLocalization.range)ᵐᵒᵖ :=
-  let e := AlgEquiv.ofInjective s.chart.liftOreLocalization (RingHom.injective _)
-  e.symm.toRingEquiv.trans
-    ((BasedChart.oreBarRingEquiv u s.form σ hσu).trans (RingEquiv.op e.toRingEquiv))
-
-/-- The unopped canonical bar map on `s.chart.liftOreLocalization.range`. -/
-noncomputable def skewFieldBar (s : Seed c row u D) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form)
-    (x : s.chart.liftOreLocalization.range) : s.chart.liftOreLocalization.range :=
-  MulOpposite.unop (s.skewFieldBarRingEquiv σ hσu x)
-
-theorem skewFieldBar_def (s : Seed c row u D) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form)
-    (x : s.chart.liftOreLocalization.range) :
-    s.skewFieldBar σ hσu x = MulOpposite.unop (s.skewFieldBarRingEquiv σ hσu x) :=
-  (rfl)
-
-@[simp]
-theorem skewFieldBar_one (s : Seed c row u D) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form) :
-    s.skewFieldBar σ hσu 1 = 1 :=
-  congrArg MulOpposite.unop (s.skewFieldBarRingEquiv σ hσu).map_one
-
-@[simp]
-theorem skewFieldBar_zero (s : Seed c row u D) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form) :
-    s.skewFieldBar σ hσu 0 = 0 :=
-  congrArg MulOpposite.unop (s.skewFieldBarRingEquiv σ hσu).map_zero
-
-@[simp]
-theorem skewFieldBar_add (s : Seed c row u D) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form) (x y : s.chart.liftOreLocalization.range) :
-    s.skewFieldBar σ hσu (x + y) = s.skewFieldBar σ hσu x + s.skewFieldBar σ hσu y :=
-  congrArg MulOpposite.unop ((s.skewFieldBarRingEquiv σ hσu).map_add x y)
-
-@[simp]
-theorem skewFieldBar_mul (s : Seed c row u D) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form) (x y : s.chart.liftOreLocalization.range) :
-    s.skewFieldBar σ hσu (x * y) = s.skewFieldBar σ hσu y * s.skewFieldBar σ hσu x := by
-  simp only [skewFieldBar_def, map_mul, MulOpposite.unop_mul]
-
-@[simp]
-theorem skewFieldBarRingEquiv_apply (s : Seed c row u D) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form)
-    (x : s.chart.liftOreLocalization.range) :
-    s.skewFieldBarRingEquiv σ hσu x = MulOpposite.op (s.skewFieldBar σ hσu x) :=
-  (MulOpposite.op_unop _).symm
-
-@[simp]
-theorem val_skewFieldBar_liftOreLocalization (s : Seed c row u D) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form)
-    (x : OreLocalization (QuantumTorus R (I →₀ ℤ) u s.form)⁰
-      (QuantumTorus R (I →₀ ℤ) u s.form)) :
-    ((s.skewFieldBar σ hσu ⟨s.chart.liftOreLocalization x,
-        s.chart.liftOreLocalization.mem_range_self x⟩ :
-        s.chart.liftOreLocalization.range) : D) =
-      s.chart.liftOreLocalization (BasedChart.oreBar u s.form σ hσu x) := by
-  have he : (AlgEquiv.ofInjective s.chart.liftOreLocalization (RingHom.injective _)).symm
-      ⟨s.chart.liftOreLocalization x, s.chart.liftOreLocalization.mem_range_self x⟩ = x := by
-    apply (AlgEquiv.ofInjective s.chart.liftOreLocalization (RingHom.injective _)).injective
-    apply Subtype.ext
-    simp [AlgEquiv.apply_symm_apply]
-  simp [skewFieldBar, skewFieldBarRingEquiv, he, BasedChart.oreBar_def]
-
-private theorem val_skewFieldBar_of_liftOreLocalization_eq (s : Seed c row u D) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form) {x : s.chart.liftOreLocalization.range}
-    {y : OreLocalization (QuantumTorus R (I →₀ ℤ) u s.form)⁰
-      (QuantumTorus R (I →₀ ℤ) u s.form)} (hy : s.chart.liftOreLocalization y = (x : D)) :
-    (s.skewFieldBar σ hσu x : D) =
-      s.chart.liftOreLocalization (BasedChart.oreBar u s.form σ hσu y) := by
-  have hx : x = ⟨s.chart.liftOreLocalization y, s.chart.liftOreLocalization.mem_range_self y⟩ :=
-    Subtype.ext hy.symm
-  rw [hx, val_skewFieldBar_liftOreLocalization]
-
-@[simp]
-theorem skewFieldBar_skewFieldBar (s : Seed c row u D) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form)
-    (hσ : Function.Involutive σ) (x : s.chart.liftOreLocalization.range) :
-    s.skewFieldBar σ hσu (s.skewFieldBar σ hσu x) = x := by
-  obtain ⟨y, hy⟩ := x.property
-  have hy' : s.chart.liftOreLocalization y = (x : D) := hy
-  apply Subtype.ext
-  rw [s.val_skewFieldBar_of_liftOreLocalization_eq σ hσu
-    (s.val_skewFieldBar_of_liftOreLocalization_eq σ hσu hy').symm,
-    BasedChart.oreBar_oreBar hσu hσ, hy']
-
-theorem skewFieldBarRingEquiv_algebraMap (s : Seed c row u D) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form) (r : R) :
-    s.skewFieldBarRingEquiv σ hσu (algebraMap R s.chart.liftOreLocalization.range r) =
-      algebraMap R (s.chart.liftOreLocalization.range)ᵐᵒᵖ (σ r) := by
-  have hr : algebraMap R s.chart.liftOreLocalization.range r =
-      ⟨s.chart.liftOreLocalization (algebraMap R _ r),
-        s.chart.liftOreLocalization.mem_range_self _⟩ := Subtype.ext (AlgHom.commutes _ r).symm
-  rw [skewFieldBarRingEquiv_apply, hr, MulOpposite.algebraMap_apply]
-  apply congrArg MulOpposite.op
-  apply Subtype.ext
-  rw [val_skewFieldBar_liftOreLocalization, BasedChart.oreBar_algebraMap hσu r, AlgHom.commutes]
-  simp only [Subalgebra.coe_algebraMap]
-
-@[simp]
-theorem skewFieldBar_algebraMap (s : Seed c row u D) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form) (r : R) :
-    s.skewFieldBar σ hσu (algebraMap R s.chart.liftOreLocalization.range r) =
-      algebraMap R s.chart.liftOreLocalization.range (σ r) := by
-  simp only [skewFieldBar_def, skewFieldBarRingEquiv_algebraMap, MulOpposite.algebraMap_apply,
-    MulOpposite.unop_op]
-
-/-- In a division ring, when `ψ` fixes `s.state`, the skew-field bar fixes every reachable
-normalized monomial. -/
-theorem Reachable.val_skewFieldBar_monomial [DecidableEq K] {s t : Seed c row u D}
-    (h : s.Reachable t) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form)
-    (ψ : 𝕂 →*₀ 𝕂) (hψ_norm : ∀ H, (c.normalize H).map ψ = c.normalize (H.map ψ))
-    (hψ_scalar : ∀ a, c.toScalar (ψ a) = σ (c.toScalar a))
-    (hstate : s.state.map ψ = s.state) (a : I →₀ ℤ) :
-    ((s.skewFieldBar σ hσu ⟨t.chart.monomial a,
-        h.monomial_mem_liftOreLocalization_range a⟩ :
-        s.chart.liftOreLocalization.range) : D) = t.chart.monomial a := by
-  obtain ⟨v, ⟨_, hv, hreach⟩, _⟩ := h.existsUnique_toOreLocalization
-  have hmv := liftOreLocalization_monomial_of_map_eq hv a
-  have hfixv := hreach.unop_apply_monomial_eq_self σ
-    (fun a b ↦ by rw [s.toOreLocalization_form]; exact hσu a b) ψ hψ_norm hψ_scalar
-    (BasedChart.oreBarRingEquiv u s.form σ hσu).toRingHom
-    (fun _ _ h ↦ (BasedChart.oreBarRingEquiv u s.form σ hσu).injective h)
-    (BasedChart.oreBarRingEquiv_algebraMap hσu) (by rw [s.toOreLocalization_state]; exact hstate)
-    (fun b ↦ by
-      rw [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, ← BasedChart.oreBar_def,
-        s.val_toOreLocalization_monomial, numeratorHom_apply, BasedChart.oreBar_oreDiv_one,
-        QuantumTorus.bar_monomial (σ := σ.toRingHom) hσu]) a
-  rw [RingEquiv.toRingHom_eq_coe, RingHom.coe_coe, ← BasedChart.oreBar_def] at hfixv
-  rw [s.val_skewFieldBar_of_liftOreLocalization_eq σ hσu hmv, hfixv, hmv]
-
-private def clusterSkewInvariantSubalgebra [DecidableEq K] (s : Seed c row u D)
-    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form) : Subalgebra R D where
-  carrier := {y : D | ∃ hy : y ∈ s.chart.liftOreLocalization.range,
-    (s.skewFieldBar σ hσu ⟨y, hy⟩ : D) ∈ s.clusterAlgebra S}
-  -- The subtype witnesses of the ambient unit and zero are the unit and zero of the subtype.
-  one_mem' := ⟨one_mem _, by
-    change (s.skewFieldBar σ hσu 1 : D) ∈ s.clusterAlgebra S
-    rw [skewFieldBar_one, OneMemClass.coe_one]
-    exact one_mem _⟩
-  mul_mem' := fun ⟨ha, haC⟩ ⟨hb, hbC⟩ ↦ ⟨mul_mem ha hb, by
-    have hm : (⟨_ * _, mul_mem ha hb⟩ : s.chart.liftOreLocalization.range) =
-        ⟨_, ha⟩ * ⟨_, hb⟩ := rfl
-    rw [hm, skewFieldBar_mul]; exact mul_mem hbC haC⟩
-  zero_mem' := ⟨zero_mem _, by
-    change (s.skewFieldBar σ hσu 0 : D) ∈ s.clusterAlgebra S
-    rw [skewFieldBar_zero, ZeroMemClass.coe_zero]
-    exact zero_mem _⟩
-  add_mem' := fun ⟨ha, haC⟩ ⟨hb, hbC⟩ ↦ ⟨add_mem ha hb, by
-    have ha' : (⟨_ + _, add_mem ha hb⟩ : s.chart.liftOreLocalization.range) =
-        ⟨_, ha⟩ + ⟨_, hb⟩ := rfl
-    rw [ha', skewFieldBar_add]; exact add_mem haC hbC⟩
-  algebraMap_mem' r := ⟨algebraMap_mem _ r, by
-    have hr : (⟨algebraMap R D r, algebraMap_mem _ r⟩ : s.chart.liftOreLocalization.range) =
-        algebraMap R s.chart.liftOreLocalization.range r := rfl
-    rw [hr, skewFieldBar_algebraMap]
-    exact algebraMap_mem (s.clusterAlgebra S) (σ r)⟩
-
-/-- In a division ring, `skewFieldBar` preserves `s.clusterAlgebra S` whenever `s.state` is fixed
-by `ψ`. -/
-theorem skewFieldBar_mem_clusterAlgebra [DecidableEq K] (s : Seed c row u D)
-    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form)
-    (ψ : 𝕂 →*₀ 𝕂) (hψ_norm : ∀ H, (c.normalize H).map ψ = c.normalize (H.map ψ))
-    (hψ_scalar : ∀ a, c.toScalar (ψ a) = σ (c.toScalar a))
-    (hstate : s.state.map ψ = s.state) {x : D} (hx : x ∈ s.clusterAlgebra S) :
-    (s.skewFieldBar σ hσu ⟨x, s.clusterAlgebra_le_liftOreLocalization_range S hx⟩ : D) ∈
-      s.clusterAlgebra S := by
-  have hle : s.clusterAlgebra S ≤ s.clusterSkewInvariantSubalgebra S σ hσu := by
-    refine (s.clusterAlgebra_le_iff S _).mpr ⟨fun t ht k ↦ ?_, fun j ↦ ?_, fun j hj ↦ ?_⟩
-    · refine ⟨ht.monomial_mem_liftOreLocalization_range _, ?_⟩
-      rw [ht.val_skewFieldBar_monomial σ hσu ψ hψ_norm hψ_scalar hstate]
-      exact s.mutable_coordinate_mem_clusterAlgebra ht S k
-    · refine ⟨(Reachable.refl s).monomial_mem_liftOreLocalization_range _, ?_⟩
-      rw [(Reachable.refl s).val_skewFieldBar_monomial σ hσu ψ hψ_norm hψ_scalar hstate]
-      exact s.frozen_coordinate_mem_clusterAlgebra S j
-    · have hinv : (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Dˣ) : D) =
-          (s.chart.monomial (-Finsupp.single j.val 1) : D) :=
-        congrArg Units.val (s.chart.monomial_inv s.isAlt _)
-      have hm := (Reachable.refl s).monomial_mem_liftOreLocalization_range
-        (-Finsupp.single j.val 1)
-      have heq : (⟨(((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Dˣ) : D),
-            hinv.symm ▸ hm⟩ : s.chart.liftOreLocalization.range) =
-          ⟨(s.chart.monomial (-Finsupp.single j.val 1) : D), hm⟩ := Subtype.ext hinv
-      refine ⟨hinv.symm ▸ hm, ?_⟩
-      rw [heq, (Reachable.refl s).val_skewFieldBar_monomial σ hσu ψ hψ_norm hψ_scalar hstate,
-        ← hinv]
-      exact s.inv_frozen_mem_clusterAlgebra S hj
-  exact (hle hx).2
-
-/-- The canonical `σ`-semilinear bar anti-homomorphism on `s.clusterAlgebra S` in a division
-ring `D`. -/
-noncomputable def clusterAlgebraBarHom [DecidableEq K] (s : Seed c row u D)
-    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form)
-    (ψ : 𝕂 →*₀ 𝕂) (hψ_norm : ∀ H, (c.normalize H).map ψ = c.normalize (H.map ψ))
-    (hψ_scalar : ∀ a, c.toScalar (ψ a) = σ (c.toScalar a))
-    (hstate : s.state.map ψ = s.state) :
-    s.clusterAlgebra S →+* (s.clusterAlgebra S)ᵐᵒᵖ :=
-  Subalgebra.restrictOpHom (s.clusterAlgebra S) (s.clusterAlgebra_le_liftOreLocalization_range S)
-    (s.skewFieldBarRingEquiv σ hσu).toRingHom
-    (fun x ↦ s.skewFieldBar_mem_clusterAlgebra S σ hσu ψ hψ_norm hψ_scalar hstate x.property)
-
-/-- The unopped canonical bar map on `s.clusterAlgebra S` in a division ring `D`. -/
-noncomputable def clusterAlgebraBar [DecidableEq K] (s : Seed c row u D)
-    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form)
-    (ψ : 𝕂 →*₀ 𝕂) (hψ_norm : ∀ H, (c.normalize H).map ψ = c.normalize (H.map ψ))
-    (hψ_scalar : ∀ a, c.toScalar (ψ a) = σ (c.toScalar a))
-    (hstate : s.state.map ψ = s.state)
-    (x : s.clusterAlgebra S) : s.clusterAlgebra S :=
-  MulOpposite.unop (s.clusterAlgebraBarHom S σ hσu ψ hψ_norm hψ_scalar hstate x)
-
-@[simp]
-theorem val_clusterAlgebraBar [DecidableEq K] (s : Seed c row u D)
-    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form)
-    (ψ : 𝕂 →*₀ 𝕂) (hψ_norm : ∀ H, (c.normalize H).map ψ = c.normalize (H.map ψ))
-    (hψ_scalar : ∀ a, c.toScalar (ψ a) = σ (c.toScalar a))
-    (hstate : s.state.map ψ = s.state) (x : s.clusterAlgebra S) :
-    ((s.clusterAlgebraBar S σ hσu ψ hψ_norm hψ_scalar hstate x : s.clusterAlgebra S) : D) =
-      (s.skewFieldBar σ hσu
-        ⟨x.val, s.clusterAlgebra_le_liftOreLocalization_range S x.property⟩ : D) :=
-  Subalgebra.val_unop_restrictOpHom _ _ _ _ x
-
-@[simp]
-theorem clusterAlgebraBar_add [DecidableEq K] (s : Seed c row u D)
-    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form)
-    (ψ : 𝕂 →*₀ 𝕂) (hψ_norm : ∀ H, (c.normalize H).map ψ = c.normalize (H.map ψ))
-    (hψ_scalar : ∀ a, c.toScalar (ψ a) = σ (c.toScalar a)) (hstate : s.state.map ψ = s.state)
-    (x y : s.clusterAlgebra S) :
-    s.clusterAlgebraBar S σ hσu ψ hψ_norm hψ_scalar hstate (x + y) =
-      s.clusterAlgebraBar S σ hσu ψ hψ_norm hψ_scalar hstate x +
-        s.clusterAlgebraBar S σ hσu ψ hψ_norm hψ_scalar hstate y :=
-  congrArg MulOpposite.unop
-    ((s.clusterAlgebraBarHom S σ hσu ψ hψ_norm hψ_scalar hstate).map_add x y)
-
-@[simp]
-theorem clusterAlgebraBar_mul [DecidableEq K] (s : Seed c row u D)
-    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form)
-    (ψ : 𝕂 →*₀ 𝕂) (hψ_norm : ∀ H, (c.normalize H).map ψ = c.normalize (H.map ψ))
-    (hψ_scalar : ∀ a, c.toScalar (ψ a) = σ (c.toScalar a)) (hstate : s.state.map ψ = s.state)
-    (x y : s.clusterAlgebra S) :
-    s.clusterAlgebraBar S σ hσu ψ hψ_norm hψ_scalar hstate (x * y) =
-      s.clusterAlgebraBar S σ hσu ψ hψ_norm hψ_scalar hstate y *
-        s.clusterAlgebraBar S σ hσu ψ hψ_norm hψ_scalar hstate x := by
-  simp only [clusterAlgebraBar, map_mul, MulOpposite.unop_mul]
-
-@[simp]
-theorem clusterAlgebraBar_algebraMap [DecidableEq K] (s : Seed c row u D)
-    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form)
-    (ψ : 𝕂 →*₀ 𝕂) (hψ_norm : ∀ H, (c.normalize H).map ψ = c.normalize (H.map ψ))
-    (hψ_scalar : ∀ a, c.toScalar (ψ a) = σ (c.toScalar a)) (hstate : s.state.map ψ = s.state)
-    (r : R) :
-    s.clusterAlgebraBar S σ hσu ψ hψ_norm hψ_scalar hstate
-        (algebraMap R (s.clusterAlgebra S) r) =
-      algebraMap R (s.clusterAlgebra S) (σ r) := by
-  apply Subtype.ext
-  rw [val_clusterAlgebraBar]
-  exact congrArg Subtype.val (s.skewFieldBar_algebraMap σ hσu r)
-
-@[simp]
-theorem clusterAlgebraBarHom_algebraMap [DecidableEq K] (s : Seed c row u D)
-    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form)
-    (ψ : 𝕂 →*₀ 𝕂) (hψ_norm : ∀ H, (c.normalize H).map ψ = c.normalize (H.map ψ))
-    (hψ_scalar : ∀ a, c.toScalar (ψ a) = σ (c.toScalar a)) (hstate : s.state.map ψ = s.state)
-    (r : R) :
-    s.clusterAlgebraBarHom S σ hσu ψ hψ_norm hψ_scalar hstate
-        (algebraMap R (s.clusterAlgebra S) r) =
-      algebraMap R (s.clusterAlgebra S)ᵐᵒᵖ (σ r) := by
-  apply MulOpposite.unop_injective
-  rw [MulOpposite.algebraMap_apply, MulOpposite.unop_op]
-  exact s.clusterAlgebraBar_algebraMap S σ hσu ψ hψ_norm hψ_scalar hstate r
-
-/-- The cluster algebra bar fixes every reachable normalized monomial in its domain. -/
-theorem Reachable.val_clusterAlgebraBar_monomial [DecidableEq K] {s t : Seed c row u D}
-    (ht : s.Reachable t) (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form)
-    (ψ : 𝕂 →*₀ 𝕂) (hψ_norm : ∀ H, (c.normalize H).map ψ = c.normalize (H.map ψ))
-    (hψ_scalar : ∀ a, c.toScalar (ψ a) = σ (c.toScalar a))
-    (hstate : s.state.map ψ = s.state) {a : I →₀ ℤ}
-    (ha : (t.chart.monomial a : D) ∈ s.clusterAlgebra S) :
-    ((s.clusterAlgebraBar S σ hσu ψ hψ_norm hψ_scalar hstate
-        ⟨t.chart.monomial a, ha⟩ : s.clusterAlgebra S) : D) = t.chart.monomial a := by
-  rw [val_clusterAlgebraBar]
-  exact ht.val_skewFieldBar_monomial σ hσu ψ hψ_norm hψ_scalar hstate a
-
-/-- Whenever `σ` is involutive, `s.clusterAlgebraBar` is an involution on `s.clusterAlgebra S`. -/
-@[simp]
-theorem clusterAlgebraBar_clusterAlgebraBar [DecidableEq K] (s : Seed c row u D)
-    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form)
-    (ψ : 𝕂 →*₀ 𝕂) (hψ_norm : ∀ H, (c.normalize H).map ψ = c.normalize (H.map ψ))
-    (hψ_scalar : ∀ a, c.toScalar (ψ a) = σ (c.toScalar a))
-    (hstate : s.state.map ψ = s.state) (hσ : Function.Involutive σ)
-    (x : s.clusterAlgebra S) :
-    s.clusterAlgebraBar S σ hσu ψ hψ_norm hψ_scalar hstate
-      (s.clusterAlgebraBar S σ hσu ψ hψ_norm hψ_scalar hstate x) = x :=
-  let f := (s.skewFieldBarRingEquiv σ hσu).toRingHom
-  let hf (y : s.clusterAlgebra S) :=
-    s.skewFieldBar_mem_clusterAlgebra S σ hσu ψ hψ_norm hψ_scalar hstate y.property
-  Subalgebra.restrictOpHom_leftInverse (s.clusterAlgebra S)
-    (s.clusterAlgebra_le_liftOreLocalization_range S) f f hf hf
-    (s.skewFieldBar_skewFieldBar σ hσu hσ) x
-
-/-- The canonical involutive bar anti-automorphism `s.clusterAlgebra S ≃+* (s.clusterAlgebra S)ᵐᵒᵖ`
-in a division ring `D` when `σ` is involutive. -/
-noncomputable def clusterAlgebraBarRingEquiv [DecidableEq K] (s : Seed c row u D)
-    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form)
-    (hσ : Function.Involutive σ)
-    (ψ : 𝕂 →*₀ 𝕂) (hψ_norm : ∀ H, (c.normalize H).map ψ = c.normalize (H.map ψ))
-    (hψ_scalar : ∀ a, c.toScalar (ψ a) = σ (c.toScalar a))
-    (hstate : s.state.map ψ = s.state) :
-    s.clusterAlgebra S ≃+* (s.clusterAlgebra S)ᵐᵒᵖ :=
-  let f := (s.skewFieldBarRingEquiv σ hσu).toRingHom
-  let hf (x : s.clusterAlgebra S) :=
-    s.skewFieldBar_mem_clusterAlgebra S σ hσu ψ hψ_norm hψ_scalar hstate x.property
-  Subalgebra.restrictOpEquiv (s.clusterAlgebra S) (s.clusterAlgebra_le_liftOreLocalization_range S)
-    f f hf hf (s.skewFieldBar_skewFieldBar σ hσu hσ) (s.skewFieldBar_skewFieldBar σ hσu hσ)
-
-@[simp]
-theorem clusterAlgebraBarRingEquiv_apply [DecidableEq K] (s : Seed c row u D)
-    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form) (hσ : Function.Involutive σ)
-    (ψ : 𝕂 →*₀ 𝕂) (hψ_norm : ∀ H, (c.normalize H).map ψ = c.normalize (H.map ψ))
-    (hψ_scalar : ∀ a, c.toScalar (ψ a) = σ (c.toScalar a)) (hstate : s.state.map ψ = s.state)
-    (x : s.clusterAlgebra S) :
-    s.clusterAlgebraBarRingEquiv S σ hσu hσ ψ hψ_norm hψ_scalar hstate x =
-      MulOpposite.op (s.clusterAlgebraBar S σ hσu ψ hψ_norm hψ_scalar hstate x) := by
-  exact (Subalgebra.restrictOpEquiv_apply ..).trans (MulOpposite.op_unop _).symm
-
-/-- Every normalized cluster monomial is fixed by `s.clusterAlgebraBar`. -/
-theorem val_clusterAlgebraBar_of_mem_clusterMonomials [DecidableEq K] (s : Seed c row u D)
-    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form)
-    (ψ : 𝕂 →*₀ 𝕂) (hψ_norm : ∀ H, (c.normalize H).map ψ = c.normalize (H.map ψ))
-    (hψ_scalar : ∀ a, c.toScalar (ψ a) = σ (c.toScalar a))
-    (hstate : s.state.map ψ = s.state) {v : D} (hv : v ∈ s.clusterMonomials) :
-    ((s.clusterAlgebraBar S σ hσu ψ hψ_norm hψ_scalar hstate
-        ⟨v, s.clusterMonomials_subset_clusterAlgebra S hv⟩ : s.clusterAlgebra S) : D) = v := by
-  obtain ⟨t, ht, a, _, _, rfl⟩ := (s.mem_clusterMonomials_iff).mp hv
-  exact ht.val_clusterAlgebraBar_monomial S σ hσu ψ hψ_norm hψ_scalar hstate _
-
-/-- On `s.chart.eval.range`, `skewFieldBar` agrees with `s.chart.bar`. -/
-theorem val_skewFieldBar_eq_chart_bar (s : Seed c row u D) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form)
-    {x : D} (hx : x ∈ s.chart.eval.range) :
-    ((s.skewFieldBar σ hσu ⟨x, s.chart.eval_range_le_liftOreLocalization_range hx⟩ :
-        s.chart.liftOreLocalization.range) : D) =
-      (s.chart.bar σ.toRingHom hσu ⟨x, hx⟩ : D) := by
-  obtain ⟨f, hf⟩ := hx
-  have hf' : s.chart.eval f = x := hf
-  have hlift := (s.chart.liftOreLocalization_numeratorHom f).trans hf'
-  rw [s.val_skewFieldBar_of_liftOreLocalization_eq σ hσu hlift,
-    numeratorHom_apply, BasedChart.oreBar_oreDiv_one, ← numeratorHom_apply,
-    s.chart.liftOreLocalization_numeratorHom,
-    s.chart.val_bar_of_eval_eq (σ := σ.toRingHom) hσu hf']
-
-/-- On `s.chartAlgebra S`, `skewFieldBar` agrees with `s.chartBar`. -/
-theorem val_skewFieldBar_eq_chartBar (s : Seed c row u D)
-    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
-    (hσu : QuantumTorus.BarCondition σ u s.form)
-    {x : D} (hx : x ∈ s.chartAlgebra S) :
-    ((s.skewFieldBar σ hσu ⟨x, s.chart.eval_range_le_liftOreLocalization_range
-        (s.chartAlgebra_le_range S hx)⟩ : s.chart.liftOreLocalization.range) : D) =
-      (s.chartBar S σ.toRingHom hσu ⟨x, hx⟩ : D) :=
-  (s.val_skewFieldBar_eq_chart_bar σ hσu (s.chartAlgebra_le_range S hx)).trans
-    (s.val_chartBar S hσu ⟨x, hx⟩).symm
-
-end DivisionRingBar
-
 section RealizeIntertwine
 
 variable {𝕂 R I K A B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fintype I]
   [DecidableEq I] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
   {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
 
-private def adjoinBarEqualizer (s : Seed c row u B) (ι : A →ₐ[R] B)
+private noncomputable def adjoinBarEqualizer (s : Seed c row u B) (ι : A →ₐ[R] B)
     {σ : R →+* R} (hσu : QuantumTorus.BarCondition σ u s.form)
     (j : A →+* Aᵐᵒᵖ) (hj_alg : ∀ r, j (algebraMap R A r) = algebraMap R Aᵐᵒᵖ (σ r)) :
-    Subalgebra R A where
-  carrier := {a : A | ∃ ha : ι a ∈ s.chart.eval.range,
-    ι (MulOpposite.unop (j a)) = (s.chart.bar σ hσu ⟨ι a, ha⟩ : B)}
-  one_mem' := ⟨by rw [map_one]; exact one_mem _, by
-    have h1 : (⟨ι 1, by rw [map_one]; exact one_mem _⟩ : s.chart.eval.range) = 1 :=
-      Subtype.ext (map_one ι)
-    rw [map_one j, MulOpposite.unop_one, h1, s.chart.bar_one, OneMemClass.coe_one, map_one ι]⟩
-  mul_mem' := fun ⟨ha, ha_eq⟩ ⟨hb, hb_eq⟩ ↦ ⟨by rw [map_mul]; exact mul_mem ha hb, by
-    have hm : (⟨ι (_ * _), by rw [map_mul]; exact mul_mem ha hb⟩ : s.chart.eval.range) =
-        ⟨ι _, ha⟩ * ⟨ι _, hb⟩ := Subtype.ext (map_mul ι _ _)
-    rw [map_mul j, MulOpposite.unop_mul, map_mul ι, hm, s.chart.bar_mul,
-      Subalgebra.coe_mul, ha_eq, hb_eq]⟩
-  zero_mem' := ⟨by rw [map_zero]; exact zero_mem _, by
-    have h0 : (⟨ι 0, by rw [map_zero]; exact zero_mem _⟩ : s.chart.eval.range) = 0 :=
-      Subtype.ext (map_zero ι)
-    rw [map_zero j, MulOpposite.unop_zero, h0, s.chart.bar_zero, ZeroMemClass.coe_zero, map_zero ι]⟩
-  add_mem' := fun ⟨ha, ha_eq⟩ ⟨hb, hb_eq⟩ ↦ ⟨by rw [map_add]; exact add_mem ha hb, by
-    have hadd : (⟨ι (_ + _), by rw [map_add]; exact add_mem ha hb⟩ : s.chart.eval.range) =
-        ⟨ι _, ha⟩ + ⟨ι _, hb⟩ := Subtype.ext (map_add ι _ _)
-    rw [map_add j, MulOpposite.unop_add, map_add ι, hadd, s.chart.bar_add,
-      Subalgebra.coe_add, ha_eq, hb_eq]⟩
-  algebraMap_mem' r := ⟨by rw [ι.commutes]; exact algebraMap_mem _ r, by
-    have hr : (⟨ι (algebraMap R A r), by rw [ι.commutes]; exact algebraMap_mem _ r⟩ :
-        s.chart.eval.range) = algebraMap R s.chart.eval.range r := Subtype.ext (ι.commutes r)
-    rw [hj_alg r, MulOpposite.algebraMap_apply, MulOpposite.unop_op, ι.commutes,
-      hr, s.chart.bar_algebraMap, Subalgebra.coe_algebraMap]⟩
+    Subalgebra R A :=
+  let U := s.chart.eval.range.comap ι
+  let e := (ι.comp U.val).codRestrict s.chart.eval.range (fun x ↦ x.property)
+  let f := ι.toRingHom.op.comp (j.comp U.val.toRingHom)
+  let g := s.chart.eval.range.val.toRingHom.op.comp ((s.chart.barHom σ hσu).comp e.toRingHom)
+  (Subalgebra.ringHomEqLocus f g (fun r ↦ by
+    apply MulOpposite.unop_injective
+    change ι (MulOpposite.unop (j (U.val (algebraMap R U r)))) =
+      ((MulOpposite.unop (s.chart.barHom σ hσu (e (algebraMap R U r))) :
+        s.chart.eval.range) : B)
+    rw [U.val.commutes, hj_alg, MulOpposite.algebraMap_apply, MulOpposite.unop_op,
+      ι.commutes, e.commutes, BasedChart.unop_barHom, BasedChart.bar_algebraMap,
+      Subalgebra.coe_algebraMap])).map U.val
 
 private theorem unop_apply_eq_bar_on_adjoin (s : Seed c row u B) (ι : A →ₐ[R] B)
     {σ : R →+* R} (hσu : QuantumTorus.BarCondition σ u s.form)
@@ -469,13 +67,24 @@ private theorem unop_apply_eq_bar_on_adjoin (s : Seed c row u B) (ι : A →ₐ[
   have hle : Algebra.adjoin R (Set.range coords) ≤ adjoinBarEqualizer s ι hσu j hj_alg := by
     apply Algebra.adjoin_le
     rintro _ ⟨i, rfl⟩
-    refine ⟨by rw [hcoords i]; exact s.chart.monomial_mem_range _, ?_⟩
+    refine Subalgebra.mem_map.mpr
+      ⟨⟨coords i, (Subalgebra.mem_comap ..).mpr ((hcoords i).symm ▸ s.chart.monomial_mem_range _)⟩,
+        ?_, rfl⟩
+    apply (Subalgebra.mem_ringHomEqLocus ..).mpr
+    apply MulOpposite.unop_injective
     have hi : (⟨ι (coords i), by rw [hcoords i]; exact s.chart.monomial_mem_range _⟩ :
         s.chart.eval.range) =
         ⟨(s.chart.monomial (Finsupp.single i 1) : B), s.chart.monomial_mem_range _⟩ :=
       Subtype.ext (hcoords i)
-    rw [hfix_coords i, hi, s.chart.val_bar_monomial, hcoords i]
-  exact hle hx
+    change ι (MulOpposite.unop (j (coords i))) =
+      ((MulOpposite.unop (s.chart.barHom σ hσu ⟨_, _⟩) : s.chart.eval.range) : B)
+    rw [BasedChart.unop_barHom, hfix_coords i]
+    have hb := congrArg (fun y : s.chart.eval.range ↦ (s.chart.bar σ hσu y : B)) hi
+    exact (hcoords i).trans (hb.trans (s.chart.val_bar_monomial hσu _)).symm
+  obtain ⟨⟨_, hmem⟩, heq, rfl⟩ := Subalgebra.mem_map.mp (hle hx)
+  refine ⟨(Subalgebra.mem_comap ..).mp hmem, ?_⟩
+  rw [← BasedChart.unop_barHom]
+  exact congrArg MulOpposite.unop ((Subalgebra.mem_ringHomEqLocus ..).mp heq)
 
 private theorem range_monomial_eq_image (t : Seed c row u B) (ι : A →ₐ[R] B)
     {coords : I → A} (hcoords : ∀ i, ι (coords i) = t.chart.monomial (Finsupp.single i 1)) :
@@ -586,7 +195,7 @@ theorem Reachable.unop_apply_eq_self_of_apply_eq_coordinate [DecidableEq K]
     ((isBarFixed_iff a σ).mp (hfix a hsa) k) j hj_alg (ih hsa)
     (hvar (mutable_coordinate_mem_clusterVariables hsb k))
 
-private def realizeIntertwineSubalgebra [DecidableEq K] (s : Seed c row u B)
+private noncomputable def realizeIntertwineSubalgebra [DecidableEq K] (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) (ι : A →ₐ[R] B) (hι : Function.Injective ι)
     (hvar : s.clusterVariables ⊆ ι.range)
     (hfr : ∀ f : {i : I // i ∉ Set.range row},
@@ -596,50 +205,22 @@ private def realizeIntertwineSubalgebra [DecidableEq K] (s : Seed c row u B)
     (hj_alg : ∀ r, j (algebraMap R A r) = algebraMap R Aᵐᵒᵖ (σ r))
     (barCA : s.clusterAlgebra S →+* (s.clusterAlgebra S)ᵐᵒᵖ)
     (hbar_alg : ∀ r, barCA (algebraMap R (s.clusterAlgebra S) r) =
-      algebraMap R (s.clusterAlgebra S)ᵐᵒᵖ (σ r)) : Subalgebra R B where
-  carrier := {y : B | ∃ hy : y ∈ s.clusterAlgebra S,
-    j (s.realizeClusterAlgebra S ι hι hvar hfr hinv ⟨y, hy⟩) =
-      MulOpposite.op (s.realizeClusterAlgebra S ι hι hvar hfr hinv
-        (MulOpposite.unop (barCA ⟨y, hy⟩)))}
-  one_mem' := ⟨one_mem _, by
-    have h1 : (⟨1, one_mem _⟩ : s.clusterAlgebra S) = 1 := rfl
-    simp [h1]⟩
-  mul_mem' := by
-    rintro a b ⟨ha, ha_eq⟩ ⟨hb, hb_eq⟩
-    refine ⟨mul_mem ha hb, by
-      have hm : (⟨a * b, mul_mem ha hb⟩ : s.clusterAlgebra S) = ⟨a, ha⟩ * ⟨b, hb⟩ := rfl
-      rw [hm, map_mul, map_mul j, map_mul barCA, MulOpposite.unop_mul,
-        map_mul, MulOpposite.op_mul, ha_eq, hb_eq]⟩
-  zero_mem' := ⟨zero_mem _, by
-    have h0 : (⟨0, zero_mem _⟩ : s.clusterAlgebra S) = 0 := rfl
-    simp [h0]⟩
-  add_mem' := by
-    rintro a b ⟨ha, ha_eq⟩ ⟨hb, hb_eq⟩
-    refine ⟨add_mem ha hb, by
-      have ha' : (⟨a + b, add_mem ha hb⟩ : s.clusterAlgebra S) = ⟨a, ha⟩ + ⟨b, hb⟩ := rfl
-      rw [ha', map_add, map_add j, map_add barCA, MulOpposite.unop_add,
-        map_add, MulOpposite.op_add, ha_eq, hb_eq]⟩
-  algebraMap_mem' r := ⟨algebraMap_mem _ r, by
-    have hr : (⟨algebraMap R B r, algebraMap_mem _ r⟩ : s.clusterAlgebra S) =
-        algebraMap R (s.clusterAlgebra S) r := rfl
-    rw [hr, AlgHom.commutes, hj_alg, hbar_alg, MulOpposite.algebraMap_apply,
-      MulOpposite.algebraMap_apply, MulOpposite.unop_op, AlgHom.commutes]⟩
-
-private theorem unop_apply_inv_eq_self (ι : A →ₐ[R] B) (hι : Function.Injective ι)
-    (j : A →+* Aᵐᵒᵖ) {uB : Bˣ} {a b : A} (ha : ι a = uB) (ha_fix : MulOpposite.unop (j a) = a)
-    (hb : ι.toRingHom b = (uB⁻¹ : Bˣ)) : MulOpposite.unop (j b) = b := by
-  have hb' : ι b = (uB⁻¹ : Bˣ) := hb
-  have hba : b * a = 1 := hι (by rw [map_mul, hb', ha, Units.inv_mul, map_one])
-  have h1 := congrArg MulOpposite.unop (congrArg j hba)
-  rw [map_mul, MulOpposite.unop_mul, ha_fix, map_one, MulOpposite.unop_one] at h1
-  have hι1 := congrArg ι h1
-  rw [map_mul, ha, map_one] at hι1
-  exact hι (uB.isUnit.mul_left_cancel (hι1.trans (Units.mul_inv uB).symm |>.trans (by rw [← hb'])))
+      algebraMap R (s.clusterAlgebra S)ᵐᵒᵖ (σ r)) : Subalgebra R B :=
+  let U := s.clusterAlgebra S
+  let ρ := s.realizeClusterAlgebra S ι hι hvar hfr hinv
+  let f := j.comp ρ.toRingHom
+  let g := ρ.toRingHom.op.comp barCA
+  (Subalgebra.ringHomEqLocus f g (fun r ↦ by
+    change j (ρ (algebraMap R U r)) =
+      MulOpposite.op (ρ (MulOpposite.unop (barCA (algebraMap R U r))))
+    rw [ρ.commutes, hj_alg, hbar_alg]
+    simp only [MulOpposite.algebraMap_apply, MulOpposite.unop_op, ρ.commutes])).map U.val
 
 /-- Any realization homomorphism `s.realizeClusterAlgebra` intertwines any `σ`-semilinear
 anti-homomorphism `barCA` on `s.clusterAlgebra S` fixing all reachable coordinates and selected
 frozen inverses with any `σ`-semilinear anti-homomorphism `j : A →+* Aᵐᵒᵖ` fixing the initial
-coordinate preimages. -/
+coordinate preimages, provided `σ` is bar-compatible and fixes the realized exchange
+coefficients of every reachable seed. -/
 theorem realizeClusterAlgebra_intertwine_bar [DecidableEq K] (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) (ι : A →ₐ[R] B) (hι : Function.Injective ι)
     (hvar : s.clusterVariables ⊆ ι.range)
@@ -676,23 +257,442 @@ theorem realizeClusterAlgebra_intertwine_bar [DecidableEq K] (s : Seed c row u B
   have hle : s.clusterAlgebra S ≤
       realizeIntertwineSubalgebra s S ι hι hvar hfr hinv j hj_alg barCA hbar_alg := by
     refine (s.clusterAlgebra_le_iff S _).mpr ⟨fun t ht k ↦ ?_, fun f ↦ ?_, fun f hf ↦ ?_⟩
-    · refine ⟨s.mutable_coordinate_mem_clusterAlgebra ht S k, ?_⟩
+    · refine Subalgebra.mem_map.mpr ⟨⟨_, s.mutable_coordinate_mem_clusterAlgebra ht S k⟩, ?_, rfl⟩
+      apply (Subalgebra.mem_ringHomEqLocus ..).mpr
+      change j (s.realizeClusterAlgebra S ι hι hvar hfr hinv _) =
+        MulOpposite.op (s.realizeClusterAlgebra S ι hι hvar hfr hinv (MulOpposite.unop (barCA _)))
       obtain ⟨b, hb, hb_fix⟩ :=
         ht.unop_apply_eq_self_of_apply_eq_coordinate ι hι hσu hfix j hj_alg hvar hcoords (row k)
       rw [hbar_mut t ht k, s.realizeClusterAlgebra_eq_of_apply_eq S ι hι hvar hfr hinv hb,
         ← MulOpposite.op_unop (j b), hb_fix]
-    · refine ⟨s.frozen_coordinate_mem_clusterAlgebra S f, ?_⟩
+    · refine Subalgebra.mem_map.mpr ⟨⟨_, s.frozen_coordinate_mem_clusterAlgebra S f⟩, ?_, rfl⟩
+      apply (Subalgebra.mem_ringHomEqLocus ..).mpr
+      change j (s.realizeClusterAlgebra S ι hι hvar hfr hinv _) =
+        MulOpposite.op (s.realizeClusterAlgebra S ι hι hvar hfr hinv (MulOpposite.unop (barCA _)))
       obtain ⟨a, ha, ha_fix⟩ := hcoords f.val
       rw [hbar_fr f, s.realizeClusterAlgebra_eq_of_apply_eq S ι hι hvar hfr hinv ha,
         ← MulOpposite.op_unop (j a), ha_fix]
-    · refine ⟨s.inv_frozen_mem_clusterAlgebra S hf, ?_⟩
+    · refine Subalgebra.mem_map.mpr ⟨⟨_, s.inv_frozen_mem_clusterAlgebra S hf⟩, ?_, rfl⟩
+      apply (Subalgebra.mem_ringHomEqLocus ..).mpr
+      change j (s.realizeClusterAlgebra S ι hι hvar hfr hinv _) =
+        MulOpposite.op (s.realizeClusterAlgebra S ι hι hvar hfr hinv (MulOpposite.unop (barCA _)))
       obtain ⟨a, ha, ha_fix⟩ := hcoords f.val
       obtain ⟨b, hb⟩ := hinv f hf
       rw [hbar_inv f hf, s.realizeClusterAlgebra_eq_of_apply_eq S ι hι hvar hfr hinv hb,
-        ← MulOpposite.op_unop (j b), unop_apply_inv_eq_self ι hι j ha ha_fix hb]
-  exact (hle x.property).2
+        ← MulOpposite.op_unop (j b),
+        j.unop_apply_eq_self_of_apply_eq_unit_inv ι.toRingHom hι ha ha_fix hb]
+  obtain ⟨⟨_, _⟩, heq, rfl⟩ := Subalgebra.mem_map.mp (hle x.property)
+  exact (Subalgebra.mem_ringHomEqLocus ..).mp heq
 
 end RealizeIntertwine
+
+section DivisionRingBar
+
+variable {𝕂 R I K D : Type*} [CommMonoidWithZero 𝕂] [CommRing R] [IsDomain R] [Fintype I]
+  [DecidableEq I] [DivisionRing D] [Algebra R D]
+  {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
+
+/-- The canonical bar anti-automorphism on the generated skew field
+`s.chart.liftOreLocalization.range` of a seed in a division ring `D`.
+It is involutive when `σ` is. -/
+noncomputable def skewFieldBarRingEquiv (s : Seed c row u D) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form) :
+    s.chart.liftOreLocalization.range ≃+* (s.chart.liftOreLocalization.range)ᵐᵒᵖ :=
+  let e := AlgEquiv.ofInjective s.chart.liftOreLocalization (RingHom.injective _)
+  e.symm.toRingEquiv.trans
+    ((QuantumTorus.oreBarRingEquiv u s.form σ hσu).trans (RingEquiv.op e.toRingEquiv))
+
+/-- The unopped canonical bar map on `s.chart.liftOreLocalization.range`. -/
+noncomputable def skewFieldBar (s : Seed c row u D) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (x : s.chart.liftOreLocalization.range) : s.chart.liftOreLocalization.range :=
+  MulOpposite.unop (s.skewFieldBarRingEquiv σ hσu x)
+
+theorem skewFieldBar_def (s : Seed c row u D) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (x : s.chart.liftOreLocalization.range) :
+    s.skewFieldBar σ hσu x = MulOpposite.unop (s.skewFieldBarRingEquiv σ hσu x) :=
+  (rfl)
+
+@[simp]
+theorem skewFieldBar_one (s : Seed c row u D) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form) :
+    s.skewFieldBar σ hσu 1 = 1 :=
+  congrArg MulOpposite.unop (s.skewFieldBarRingEquiv σ hσu).map_one
+
+@[simp]
+theorem skewFieldBar_zero (s : Seed c row u D) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form) :
+    s.skewFieldBar σ hσu 0 = 0 :=
+  congrArg MulOpposite.unop (s.skewFieldBarRingEquiv σ hσu).map_zero
+
+@[simp]
+theorem skewFieldBar_add (s : Seed c row u D) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form) (x y : s.chart.liftOreLocalization.range) :
+    s.skewFieldBar σ hσu (x + y) = s.skewFieldBar σ hσu x + s.skewFieldBar σ hσu y :=
+  congrArg MulOpposite.unop ((s.skewFieldBarRingEquiv σ hσu).map_add x y)
+
+@[simp]
+theorem skewFieldBar_mul (s : Seed c row u D) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form) (x y : s.chart.liftOreLocalization.range) :
+    s.skewFieldBar σ hσu (x * y) = s.skewFieldBar σ hσu y * s.skewFieldBar σ hσu x := by
+  simp only [skewFieldBar_def, map_mul, MulOpposite.unop_mul]
+
+@[simp]
+theorem skewFieldBarRingEquiv_apply (s : Seed c row u D) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (x : s.chart.liftOreLocalization.range) :
+    s.skewFieldBarRingEquiv σ hσu x = MulOpposite.op (s.skewFieldBar σ hσu x) :=
+  (MulOpposite.op_unop _).symm
+
+@[simp]
+theorem val_skewFieldBar_liftOreLocalization (s : Seed c row u D) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (x : OreLocalization (QuantumTorus R (I →₀ ℤ) u s.form)⁰
+      (QuantumTorus R (I →₀ ℤ) u s.form)) :
+    ((s.skewFieldBar σ hσu ⟨s.chart.liftOreLocalization x,
+        s.chart.liftOreLocalization.mem_range_self x⟩ :
+        s.chart.liftOreLocalization.range) : D) =
+      s.chart.liftOreLocalization (QuantumTorus.oreBar u s.form σ hσu x) := by
+  have he : (AlgEquiv.ofInjective s.chart.liftOreLocalization (RingHom.injective _)).symm
+      ⟨s.chart.liftOreLocalization x, s.chart.liftOreLocalization.mem_range_self x⟩ = x := by
+    apply (AlgEquiv.ofInjective s.chart.liftOreLocalization (RingHom.injective _)).injective
+    apply Subtype.ext
+    simp [AlgEquiv.apply_symm_apply]
+  simp [skewFieldBar, skewFieldBarRingEquiv, he, QuantumTorus.oreBar_def]
+
+private theorem val_skewFieldBar_of_liftOreLocalization_eq (s : Seed c row u D) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form) {x : s.chart.liftOreLocalization.range}
+    {y : OreLocalization (QuantumTorus R (I →₀ ℤ) u s.form)⁰
+      (QuantumTorus R (I →₀ ℤ) u s.form)} (hy : s.chart.liftOreLocalization y = (x : D)) :
+    (s.skewFieldBar σ hσu x : D) =
+      s.chart.liftOreLocalization (QuantumTorus.oreBar u s.form σ hσu y) := by
+  have hx : x = ⟨s.chart.liftOreLocalization y, s.chart.liftOreLocalization.mem_range_self y⟩ :=
+    Subtype.ext hy.symm
+  rw [hx, val_skewFieldBar_liftOreLocalization]
+
+private theorem skewFieldBar_skewFieldBar_of_comp (s : Seed c row u D) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    {τ : R ≃+* R} (hτu : QuantumTorus.BarCondition τ u s.form) (hcomp : ∀ r, τ (σ r) = r)
+    (x : s.chart.liftOreLocalization.range) :
+    s.skewFieldBar τ hτu (s.skewFieldBar σ hσu x) = x := by
+  obtain ⟨y, hy⟩ := x.property
+  have hy' : s.chart.liftOreLocalization y = (x : D) := hy
+  apply Subtype.ext
+  rw [s.val_skewFieldBar_of_liftOreLocalization_eq τ hτu
+    (s.val_skewFieldBar_of_liftOreLocalization_eq σ hσu hy').symm,
+    QuantumTorus.oreBar_oreBar_of_comp hσu hτu hcomp, hy']
+
+/-- The generated skew-field bar squares to the identity when the scalar automorphism does. -/
+@[simp]
+theorem skewFieldBar_skewFieldBar (s : Seed c row u D) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hσ : Function.Involutive σ) (x : s.chart.liftOreLocalization.range) :
+    s.skewFieldBar σ hσu (s.skewFieldBar σ hσu x) = x :=
+  skewFieldBar_skewFieldBar_of_comp s σ hσu hσu hσ x
+
+theorem skewFieldBarRingEquiv_algebraMap (s : Seed c row u D) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form) (r : R) :
+    s.skewFieldBarRingEquiv σ hσu (algebraMap R s.chart.liftOreLocalization.range r) =
+      algebraMap R (s.chart.liftOreLocalization.range)ᵐᵒᵖ (σ r) := by
+  have hr : algebraMap R s.chart.liftOreLocalization.range r =
+      ⟨s.chart.liftOreLocalization (algebraMap R _ r),
+        s.chart.liftOreLocalization.mem_range_self _⟩ := Subtype.ext (AlgHom.commutes _ r).symm
+  rw [skewFieldBarRingEquiv_apply, hr, MulOpposite.algebraMap_apply]
+  apply congrArg MulOpposite.op
+  apply Subtype.ext
+  rw [val_skewFieldBar_liftOreLocalization, QuantumTorus.oreBar_algebraMap hσu r, AlgHom.commutes]
+  simp only [Subalgebra.coe_algebraMap]
+
+@[simp]
+theorem skewFieldBar_algebraMap (s : Seed c row u D) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form) (r : R) :
+    s.skewFieldBar σ hσu (algebraMap R s.chart.liftOreLocalization.range r) =
+      algebraMap R s.chart.liftOreLocalization.range (σ r) := by
+  simp only [skewFieldBar_def, skewFieldBarRingEquiv_algebraMap, MulOpposite.algebraMap_apply,
+    MulOpposite.unop_op]
+
+/-- The skew-field bar fixes every reachable normalized monomial when the realized exchange
+coefficients of all reachable seeds are fixed. -/
+theorem Reachable.val_skewFieldBar_monomial [DecidableEq K] {s t : Seed c row u D}
+    (h : s.Reachable t) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hfix : ∀ w, s.Reachable w → w.IsBarFixed σ.toRingHom) (a : I →₀ ℤ) :
+    ((s.skewFieldBar σ hσu ⟨t.chart.monomial a,
+        h.monomial_mem_liftOreLocalization_range a⟩ :
+        s.chart.liftOreLocalization.range) : D) = t.chart.monomial a := by
+  obtain ⟨v, ⟨_, hv, hreach⟩, _⟩ := h.existsUnique_toOreLocalization
+  let e := QuantumTorus.oreBarRingEquiv u s.form σ hσu
+  let ι := AlgHom.id R (OreLocalization (QuantumTorus R (I →₀ ℤ) u s.form)⁰
+    (QuantumTorus R (I →₀ ℤ) u s.form))
+  have hfixed w (hw : s.toOreLocalization.Reachable w) : w.IsBarFixed σ.toRingHom := by
+    have hp := hw.map s.chart.liftOreLocalization (RingHom.injective _)
+    rw [map_toOreLocalization] at hp
+    simpa only [isBarFixed_iff, map_state] using hfix _ hp
+  have hσu' : QuantumTorus.BarCondition σ.toRingHom u s.toOreLocalization.form := by
+    rwa [toOreLocalization_form]
+  have hj x : MulOpposite.unop (e.toRingHom x) = QuantumTorus.oreBar u s.form σ hσu x :=
+    (QuantumTorus.oreBar_def hσu x).symm
+  have hcoords := hreach.unop_apply_eq_self_of_apply_eq_coordinate ι Function.injective_id
+    hσu' hfixed e.toRingHom (QuantumTorus.oreBarRingEquiv_algebraMap hσu)
+    (fun a _ ↦ ι.mem_range_self a)
+    (fun i ↦ ⟨_, rfl, by
+      rw [hj]
+      change QuantumTorus.oreBar u s.form σ hσu ↑(s.toOreLocalization.chart.monomial _) = _
+      rw [s.val_toOreLocalization_monomial, numeratorHom_apply, QuantumTorus.oreBar_oreDiv_one,
+        QuantumTorus.bar_monomial (σ := σ.toRingHom) hσu]
+      exact (s.val_toOreLocalization_monomial _).symm⟩)
+  have hc := hreach.barCondition hσu'
+  have hchart : v.chart.mapBar σ hc e.toRingHom e.injective
+      (QuantumTorus.oreBarRingEquiv_algebraMap hσu) = v.chart := by
+    apply BasedChart.ext_coordinate (Finsupp.basisSingleOne (R := ℤ) (ι := I))
+    intro i
+    obtain ⟨b, hb, hj⟩ := hcoords i
+    change b = _ at hb
+    apply Units.ext
+    simp only [BasedChart.coordinate_def, Finsupp.coe_basisSingleOne]
+    exact (v.chart.val_mapBar_monomial σ hc e.toRingHom _ _ _).trans (hb ▸ hj)
+  have hmono := v.chart.val_mapBar_monomial σ hc e.toRingHom e.injective
+    (QuantumTorus.oreBarRingEquiv_algebraMap hσu) a
+  rw [hchart, hj] at hmono
+  have hmv := liftOreLocalization_monomial_of_map_eq hv a
+  rw [s.val_skewFieldBar_of_liftOreLocalization_eq σ hσu hmv, ← hmono, hmv]
+
+/-- In a division ring, `skewFieldBar` preserves `s.clusterAlgebra S` when `σ` fixes all
+reachable realized exchange coefficients. -/
+theorem skewFieldBar_mem_clusterAlgebra [DecidableEq K] (s : Seed c row u D)
+    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ.toRingHom) {x : D} (hx : x ∈ s.clusterAlgebra S) :
+    (s.skewFieldBar σ hσu ⟨x, s.clusterAlgebra_le_liftOreLocalization_range S hx⟩ : D) ∈
+      s.clusterAlgebra S := by
+  let U := s.chart.liftOreLocalization.range
+  let f := U.val.toRingHom.op.comp (s.skewFieldBarRingEquiv σ hσu).toRingHom
+  let V := (s.clusterAlgebra S).comapOp f (fun r ↦ by
+    change (s.skewFieldBar σ hσu (algebraMap R U r) : D) ∈ s.clusterAlgebra S
+    rw [skewFieldBar_algebraMap, Subalgebra.coe_algebraMap]
+    exact algebraMap_mem _ _)
+  have hle : s.clusterAlgebra S ≤ V.map U.val := by
+    refine (s.clusterAlgebra_le_iff S _).mpr ⟨fun t ht k ↦ ?_, fun j ↦ ?_, fun j hj ↦ ?_⟩
+    · refine ⟨⟨_, ht.monomial_mem_liftOreLocalization_range _⟩, ?_, rfl⟩
+      change _ ∈ V
+      dsimp only [V]
+      rw [Subalgebra.mem_comapOp]
+      change (s.skewFieldBar σ hσu ⟨_, _⟩ : D) ∈ s.clusterAlgebra S
+      rw [ht.val_skewFieldBar_monomial σ hσu hfix]
+      exact s.mutable_coordinate_mem_clusterAlgebra ht S k
+    · refine ⟨⟨_, (Reachable.refl s).monomial_mem_liftOreLocalization_range _⟩, ?_, rfl⟩
+      change _ ∈ V
+      dsimp only [V]
+      rw [Subalgebra.mem_comapOp]
+      change (s.skewFieldBar σ hσu ⟨_, _⟩ : D) ∈ s.clusterAlgebra S
+      rw [(Reachable.refl s).val_skewFieldBar_monomial σ hσu hfix]
+      exact s.frozen_coordinate_mem_clusterAlgebra S j
+    · have hinv : (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Dˣ) : D) =
+          (s.chart.monomial (-Finsupp.single j.val 1) : D) :=
+        congrArg Units.val (s.chart.monomial_inv s.isAlt _)
+      have hm := (Reachable.refl s).monomial_mem_liftOreLocalization_range
+        (-Finsupp.single j.val 1)
+      have heq : (⟨(((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Dˣ) : D),
+            hinv.symm ▸ hm⟩ : s.chart.liftOreLocalization.range) =
+          ⟨(s.chart.monomial (-Finsupp.single j.val 1) : D), hm⟩ := Subtype.ext hinv
+      have hi : (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Dˣ) : D) ∈ U := hinv.symm ▸ hm
+      refine ⟨⟨_, hi⟩, ?_, rfl⟩
+      change _ ∈ V
+      dsimp only [V]
+      rw [Subalgebra.mem_comapOp]
+      change (s.skewFieldBar σ hσu ⟨_, _⟩ : D) ∈ s.clusterAlgebra S
+      rw [heq, (Reachable.refl s).val_skewFieldBar_monomial σ hσu hfix,
+        ← hinv]
+      exact s.inv_frozen_mem_clusterAlgebra S hj
+  obtain ⟨⟨_, _⟩, hm, rfl⟩ := Subalgebra.mem_map.mp (hle hx)
+  exact (Subalgebra.mem_comapOp ..).mp hm
+
+/-- The canonical `σ`-semilinear bar anti-homomorphism on `s.clusterAlgebra S` in a division
+ring `D`. -/
+noncomputable def clusterAlgebraBarHom [DecidableEq K] (s : Seed c row u D)
+    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ.toRingHom) :
+    s.clusterAlgebra S →+* (s.clusterAlgebra S)ᵐᵒᵖ :=
+  Subalgebra.restrictOpHom (s.clusterAlgebra S) (s.clusterAlgebra_le_liftOreLocalization_range S)
+    (s.skewFieldBarRingEquiv σ hσu).toRingHom
+    (fun x ↦ s.skewFieldBar_mem_clusterAlgebra S σ hσu hfix x.property)
+
+/-- The unopped canonical bar map on `s.clusterAlgebra S` in a division ring `D`. -/
+noncomputable def clusterAlgebraBar [DecidableEq K] (s : Seed c row u D)
+    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ.toRingHom)
+    (x : s.clusterAlgebra S) : s.clusterAlgebra S :=
+  MulOpposite.unop (s.clusterAlgebraBarHom S σ hσu hfix x)
+
+@[simp]
+theorem val_clusterAlgebraBar [DecidableEq K] (s : Seed c row u D)
+    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ.toRingHom) (x : s.clusterAlgebra S) :
+    ((s.clusterAlgebraBar S σ hσu hfix x : s.clusterAlgebra S) : D) =
+      (s.skewFieldBar σ hσu
+        ⟨x.val, s.clusterAlgebra_le_liftOreLocalization_range S x.property⟩ : D) :=
+  Subalgebra.val_unop_restrictOpHom _ _ _ _ x
+
+@[simp]
+theorem clusterAlgebraBar_one [DecidableEq K] (s : Seed c row u D)
+    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ.toRingHom) :
+    s.clusterAlgebraBar S σ hσu hfix 1 = 1 :=
+  congrArg MulOpposite.unop (s.clusterAlgebraBarHom S σ hσu hfix).map_one
+
+@[simp]
+theorem clusterAlgebraBar_zero [DecidableEq K] (s : Seed c row u D)
+    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ.toRingHom) :
+    s.clusterAlgebraBar S σ hσu hfix 0 = 0 :=
+  congrArg MulOpposite.unop (s.clusterAlgebraBarHom S σ hσu hfix).map_zero
+
+@[simp]
+theorem clusterAlgebraBar_add [DecidableEq K] (s : Seed c row u D)
+    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ.toRingHom)
+    (x y : s.clusterAlgebra S) :
+    s.clusterAlgebraBar S σ hσu hfix (x + y) =
+      s.clusterAlgebraBar S σ hσu hfix x +
+        s.clusterAlgebraBar S σ hσu hfix y :=
+  congrArg MulOpposite.unop
+    ((s.clusterAlgebraBarHom S σ hσu hfix).map_add x y)
+
+@[simp]
+theorem clusterAlgebraBar_mul [DecidableEq K] (s : Seed c row u D)
+    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ.toRingHom)
+    (x y : s.clusterAlgebra S) :
+    s.clusterAlgebraBar S σ hσu hfix (x * y) =
+      s.clusterAlgebraBar S σ hσu hfix y *
+        s.clusterAlgebraBar S σ hσu hfix x := by
+  simp only [clusterAlgebraBar, map_mul, MulOpposite.unop_mul]
+
+@[simp]
+theorem clusterAlgebraBar_algebraMap [DecidableEq K] (s : Seed c row u D)
+    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ.toRingHom)
+    (r : R) :
+    s.clusterAlgebraBar S σ hσu hfix
+        (algebraMap R (s.clusterAlgebra S) r) =
+      algebraMap R (s.clusterAlgebra S) (σ r) := by
+  apply Subtype.ext
+  rw [val_clusterAlgebraBar]
+  exact congrArg Subtype.val (s.skewFieldBar_algebraMap σ hσu r)
+
+@[simp]
+theorem clusterAlgebraBarHom_algebraMap [DecidableEq K] (s : Seed c row u D)
+    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ.toRingHom)
+    (r : R) :
+    s.clusterAlgebraBarHom S σ hσu hfix
+        (algebraMap R (s.clusterAlgebra S) r) =
+      algebraMap R (s.clusterAlgebra S)ᵐᵒᵖ (σ r) := by
+  apply MulOpposite.unop_injective
+  rw [MulOpposite.algebraMap_apply, MulOpposite.unop_op]
+  exact s.clusterAlgebraBar_algebraMap S σ hσu hfix r
+
+/-- The cluster algebra bar fixes every reachable normalized monomial in its domain. -/
+theorem Reachable.val_clusterAlgebraBar_monomial [DecidableEq K] {s t : Seed c row u D}
+    (ht : s.Reachable t) (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ.toRingHom) {a : I →₀ ℤ}
+    (ha : (t.chart.monomial a : D) ∈ s.clusterAlgebra S) :
+    ((s.clusterAlgebraBar S σ hσu hfix
+        ⟨t.chart.monomial a, ha⟩ : s.clusterAlgebra S) : D) = t.chart.monomial a := by
+  rw [val_clusterAlgebraBar]
+  exact ht.val_skewFieldBar_monomial σ hσu hfix a
+
+/-- Whenever `σ` is involutive, `s.clusterAlgebraBar` is an involution on `s.clusterAlgebra S`. -/
+@[simp]
+theorem clusterAlgebraBar_clusterAlgebraBar [DecidableEq K] (s : Seed c row u D)
+    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ.toRingHom) (hσ : Function.Involutive σ)
+    (x : s.clusterAlgebra S) :
+    s.clusterAlgebraBar S σ hσu hfix
+      (s.clusterAlgebraBar S σ hσu hfix x) = x :=
+  let f := (s.skewFieldBarRingEquiv σ hσu).toRingHom
+  let hf (y : s.clusterAlgebra S) :=
+    s.skewFieldBar_mem_clusterAlgebra S σ hσu hfix y.property
+  Subalgebra.restrictOpHom_leftInverse (s.clusterAlgebra S)
+    (s.clusterAlgebra_le_liftOreLocalization_range S) f f hf hf
+    (s.skewFieldBar_skewFieldBar σ hσu hσ) x
+
+/-- The bar for a compatible scalar automorphism is an anti-automorphism of the cluster
+algebra in a division ring when the reachable exchange coefficients are fixed. -/
+noncomputable def clusterAlgebraBarRingEquiv [DecidableEq K] (s : Seed c row u D)
+    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ.toRingHom) :
+    s.clusterAlgebra S ≃+* (s.clusterAlgebra S)ᵐᵒᵖ :=
+  let hτu := QuantumTorus.barCondition_symm hσu
+  let hfix' : ∀ t, s.Reachable t → t.IsBarFixed σ.symm.toRingHom :=
+    fun t ht ↦ (isBarFixed_iff t _).mpr fun k l ↦
+      σ.symm_apply_eq.mpr (((isBarFixed_iff t _).mp (hfix t ht) k l).symm)
+  Subalgebra.restrictOpEquiv (s.clusterAlgebra S) (s.clusterAlgebra_le_liftOreLocalization_range S)
+    (s.skewFieldBarRingEquiv σ hσu).toRingHom (s.skewFieldBarRingEquiv σ.symm hτu).toRingHom
+    (fun x ↦ s.skewFieldBar_mem_clusterAlgebra S σ hσu hfix x.property)
+    (fun x ↦ s.skewFieldBar_mem_clusterAlgebra S σ.symm hτu hfix' x.property)
+    (skewFieldBar_skewFieldBar_of_comp s σ hσu hτu σ.symm_apply_apply)
+    (skewFieldBar_skewFieldBar_of_comp s σ.symm hτu hσu σ.apply_symm_apply)
+
+@[simp]
+theorem clusterAlgebraBarRingEquiv_apply [DecidableEq K] (s : Seed c row u D)
+    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ.toRingHom) (x : s.clusterAlgebra S) :
+    s.clusterAlgebraBarRingEquiv S σ hσu hfix x =
+      MulOpposite.op (s.clusterAlgebraBar S σ hσu hfix x) :=
+  (Subalgebra.restrictOpEquiv_apply ..).trans (MulOpposite.op_unop _).symm
+
+/-- Every normalized cluster monomial is fixed by `s.clusterAlgebraBar`. -/
+theorem val_clusterAlgebraBar_of_mem_clusterMonomials [DecidableEq K] (s : Seed c row u D)
+    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ.toRingHom) {v : D} (hv : v ∈ s.clusterMonomials) :
+    ((s.clusterAlgebraBar S σ hσu hfix
+        ⟨v, s.clusterMonomials_subset_clusterAlgebra S hv⟩ : s.clusterAlgebra S) : D) = v := by
+  obtain ⟨t, ht, a, _, _, rfl⟩ := (s.mem_clusterMonomials_iff).mp hv
+  exact ht.val_clusterAlgebraBar_monomial S σ hσu hfix _
+
+/-- On `s.chart.eval.range`, `skewFieldBar` agrees with `s.chart.bar`. -/
+theorem val_skewFieldBar_eq_chart_bar (s : Seed c row u D) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    {x : D} (hx : x ∈ s.chart.eval.range) :
+    ((s.skewFieldBar σ hσu ⟨x, s.chart.eval_range_le_liftOreLocalization_range hx⟩ :
+        s.chart.liftOreLocalization.range) : D) =
+      (s.chart.bar σ.toRingHom hσu ⟨x, hx⟩ : D) := by
+  obtain ⟨f, hf⟩ := hx
+  have hf' : s.chart.eval f = x := hf
+  have hlift := (s.chart.liftOreLocalization_numeratorHom f).trans hf'
+  rw [s.val_skewFieldBar_of_liftOreLocalization_eq σ hσu hlift,
+    numeratorHom_apply, QuantumTorus.oreBar_oreDiv_one, ← numeratorHom_apply,
+    s.chart.liftOreLocalization_numeratorHom,
+    s.chart.val_bar_of_eval_eq (σ := σ.toRingHom) hσu hf']
+
+/-- On `s.chartAlgebra S`, `skewFieldBar` agrees with `s.chartBar`. -/
+theorem val_skewFieldBar_eq_chartBar (s : Seed c row u D)
+    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    {x : D} (hx : x ∈ s.chartAlgebra S) :
+    ((s.skewFieldBar σ hσu ⟨x, s.chart.eval_range_le_liftOreLocalization_range
+        (s.chartAlgebra_le_range S hx)⟩ : s.chart.liftOreLocalization.range) : D) =
+      (s.chartBar S σ.toRingHom hσu ⟨x, hx⟩ : D) :=
+  (s.val_skewFieldBar_eq_chart_bar σ hσu (s.chartAlgebra_le_range S hx)).trans
+    (s.val_chartBar S hσu ⟨x, hx⟩).symm
+
+end DivisionRingBar
 
 section OrdinaryQuantum
 
@@ -720,9 +720,9 @@ noncomputable def IsOrdinaryQuantum.upperClusterAlgebraBarRingEquiv [DecidableEq
       (LaurentPolynomial.genericUnit ℤ) D} (hs : s.IsOrdinaryQuantum)
     (S : Set {i : I // i ∉ Set.range row}) :
     s.upperClusterAlgebra S ≃+* (s.upperClusterAlgebra S)ᵐᵒᵖ :=
-  s.upperClusterAlgebraBarRingEquiv S (LaurentPolynomial.invert (R := ℤ)).toRingHom
+  s.upperClusterAlgebraBarRingEquiv S (LaurentPolynomial.invert (R := ℤ)).toRingEquiv
     (QuantumTorus.barCondition_invert_genericUnit s.isAlt)
-    (fun _ ht ↦ hs.reachable_isBarFixed ht) LaurentPolynomial.involutive_invert
+    (fun _ ht ↦ hs.reachable_isBarFixed ht)
 
 /-- In a division ring `B`, an ordinary quantum seed carries a canonical involutive bar
 anti-automorphism on `s.clusterAlgebra S` fixing every normalized cluster monomial. -/
@@ -734,9 +734,30 @@ noncomputable def IsOrdinaryQuantum.clusterAlgebraBarRingEquiv [DecidableEq K] {
     s.clusterAlgebra S ≃+* (s.clusterAlgebra S)ᵐᵒᵖ :=
   s.clusterAlgebraBarRingEquiv S (LaurentPolynomial.invert (R := ℤ)).toRingEquiv
     (QuantumTorus.barCondition_invert_genericUnit s.isAlt)
-    LaurentPolynomial.involutive_invert
-    (LaurentPolynomial.invert (R := ℤ)).toRingEquiv.toMonoidWithZeroHom
-    (fun _ ↦ by simp) (fun _ ↦ by simp) ((isBarFixed_trivial_iff _).mp hs.isBarFixed)
+    (fun _ ht ↦ hs.reachable_isBarFixed ht)
+
+@[simp]
+theorem IsOrdinaryQuantum.upperClusterAlgebraBarRingEquiv_apply [DecidableEq K]
+    {s : Seed (CoefficientSystem.trivial (LaurentPolynomial ℤ)) row
+      (LaurentPolynomial.genericUnit ℤ) D} (hs : s.IsOrdinaryQuantum)
+    (S : Set {i : I // i ∉ Set.range row}) (x : s.upperClusterAlgebra S) :
+    hs.upperClusterAlgebraBarRingEquiv S x =
+      MulOpposite.op (s.upperClusterAlgebraBar S (LaurentPolynomial.invert (R := ℤ)).toRingHom
+        (QuantumTorus.barCondition_invert_genericUnit s.isAlt)
+        (fun _ ht ↦ hs.reachable_isBarFixed ht) x) :=
+  Seed.upperClusterAlgebraBarRingEquiv_apply ..
+
+@[simp]
+theorem IsOrdinaryQuantum.clusterAlgebraBarRingEquiv_apply [DecidableEq K] {B : Type*}
+    [DivisionRing B] [Algebra (LaurentPolynomial ℤ) B]
+    {s : Seed (CoefficientSystem.trivial (LaurentPolynomial ℤ)) row
+      (LaurentPolynomial.genericUnit ℤ) B} (hs : s.IsOrdinaryQuantum)
+    (S : Set {i : I // i ∉ Set.range row}) (x : s.clusterAlgebra S) :
+    hs.clusterAlgebraBarRingEquiv S x =
+      MulOpposite.op (s.clusterAlgebraBar S (LaurentPolynomial.invert (R := ℤ)).toRingEquiv
+        (QuantumTorus.barCondition_invert_genericUnit s.isAlt)
+        (fun _ ht ↦ hs.reachable_isBarFixed ht) x) :=
+  Seed.clusterAlgebraBarRingEquiv_apply ..
 
 end OrdinaryQuantum
 

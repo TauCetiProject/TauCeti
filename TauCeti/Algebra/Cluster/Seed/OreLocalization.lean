@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Algebra.Cluster.BasedChart.OreLocalization
 public import TauCeti.Algebra.Cluster.Seed.ClusterAlgebra
-public import TauCeti.Algebra.Cluster.Seed.Exchange
-public import TauCeti.Algebra.Cluster.Seed.Word
 
 /-!
 # Cluster seeds in their generated skew field
