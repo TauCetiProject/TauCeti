@@ -14,6 +14,7 @@ public import TauCeti.Algebra.MvPolynomial.Laurent.Sum
 
 import Mathlib.Data.Rat.Cast.CharZero
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Compatibility
+import TauCeti.Algebra.Group.Units.Basic
 
 /-!
 # Classical seeds at unit parameter and principal Laurent expansions
@@ -487,8 +488,7 @@ private theorem prod_classicalBinary_pow_toNat
   have hrw (u : Qsf (K ⊕ J)) (m : ℤ) :
       QsfZero.toFractionRing (K ⊕ J) ((u ^ m⁺ : Qsf (K ⊕ J)) : QsfZero (K ⊕ J)) =
         (QsfZero.toFractionRing (K ⊕ J) (u : QsfZero (K ⊕ J))) ^ m⁺.toNat := by
-    conv_rhs => rw [← zpow_natCast, Int.toNat_of_nonneg (posPart_nonneg m)]
-    rw [Units.val_zpow_eq_zpow_val, map_zpow₀]
+    rw [Units.val_zpow_eq_pow_toNat u (posPart_nonneg m), map_pow]
   cases i with
   | inl i =>
     rw [hrw, ih i, hmat]
@@ -535,12 +535,8 @@ private theorem aeval_classicalBinary_exchangeNumerator
     Finsupp.prod_fintype _ _ (fun _ ↦ zpow_zero _)]
   simp only [Algebra.smul_def, map_one, one_mul, ExchangeData.negExponent_apply,
     ExchangeData.posExponent_apply, ExchangeData.dividedColumn_binary, Units.coe_prod,
-    Units.val_zpow_eq_zpow_val, ← posPart_neg]
-  have hpow (x : ℤ) (u : (FractionRing (MvPolynomial (K ⊕ J) ℤ))ˣ) :
-      (u : FractionRing (MvPolynomial (K ⊕ J) ℤ)) ^ x⁺ =
-        (u : FractionRing (MvPolynomial (K ⊕ J) ℤ)) ^ x⁺.toNat := by
-    conv_lhs => rw [← Int.toNat_of_nonneg (posPart_nonneg x), zpow_natCast]
-  simp_rw [hpow]
+    ← posPart_neg,
+    Units.val_zpow_eq_pow_toNat (M := FractionRing (MvPolynomial (K ⊕ J) ℤ)) _ (posPart_nonneg _)]
   have hneg := prod_classicalBinary_pow_toNat h₁ k (-1) ih
   have hpos := prod_classicalBinary_pow_toNat h₁ k 1 ih
   simp only [neg_one_mul, one_mul] at hneg hpos
@@ -582,10 +578,12 @@ private theorem coordinate_classicalBinary_step
         QsfZero (K ⊕ J)) *
       (t₁.chart.monomial (Finsupp.single (Sum.inl k) 1) :
         FractionRing (MvPolynomial (K ⊕ J) ℤ)) := by
-    rw [hcoord, hex, aeval_classicalBinary_exchangeNumerator h₁ k ih, hsub, hgeom,
-      div_eq_mul_inv, Units.val_mul, Units.val_inv_eq_inv_val, map_mul, map_inv₀,
-      Units.val_add_of_subsingleton_addUnits, map_add, add_comm, ← ih k, mul_assoc,
-      inv_mul_cancel₀ (Units.ne_zero _), mul_one]
+    rw [hcoord, hex, aeval_classicalBinary_exchangeNumerator h₁ k ih, hsub, hgeom]
+    simp only [Units.val_div_eq_div_val, map_div₀, Units.val_add_of_subsingleton_addUnits, map_add]
+    have hx : QsfZero.toFractionRing (K ⊕ J) (x_w k : QsfZero (K ⊕ J)) =
+        (t₁.chart.monomial (Finsupp.single (Sum.inl k) 1) :
+          FractionRing (MvPolynomial (K ⊕ J) ℤ)) := (ih k).symm
+    rw [hx, div_mul_cancel₀ _ (Units.ne_zero _), add_comm]
   exact mul_right_cancel₀ (t₁.chart.monomial (Finsupp.single (Sum.inl k) 1)).isUnit.ne_zero hmul
 
 /-- Every mutable coordinate reached from the canonical geometric binary seed equals the
@@ -818,7 +816,7 @@ section RankOneCheck
 
 /-- For every rank-one exchange matrix, the first mutated principal coordinate has integral
 Laurent representative `(1 + u) / x`. -/
-theorem ExchangeMatrix.principalLaurent_zero_singleton
+theorem ExchangeMatrix.principalLaurent_unit_singleton
     (B : ExchangeMatrix (Function.Embedding.refl Unit)) :
     B.principalLaurent [()] () =
       (1 + LaurentRing.X (Sum.inr ())) *

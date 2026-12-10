@@ -79,6 +79,17 @@ theorem specializeOneChart_eval
         (QuantumTorus.specializeOne s.form p) :=
   specializeOneChart_rangeRestrict s t p
 
+private theorem specializeOneChart_of_eval_eq
+    (s : Seed (CoefficientSystem.trivial R[T;T⁻¹]) row (genericUnit R) D)
+    (t : Seed (CoefficientSystem.trivial R) row 1 F)
+    {x : s.chart.eval.range} {p : QuantumTorus R[T;T⁻¹] (I →₀ ℤ) (genericUnit R) s.form}
+    (hp : s.chart.eval p = (x : D)) :
+    specializeOneChart s t x =
+      (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) t.chart).val
+        (QuantumTorus.specializeOne s.form p) := by
+  have hx := s.chart.laurentExpansion_eq_iff.mpr hp
+  simp [specializeOneChart, hx]
+
 @[simp]
 theorem specializeOneChart_algebraMap
     (s : Seed (CoefficientSystem.trivial R[T;T⁻¹]) row (genericUnit R) D)
@@ -106,14 +117,9 @@ theorem specializeOneChart_monomial
     (t : Seed (CoefficientSystem.trivial R) row 1 F) (a : I →₀ ℤ) :
     specializeOneChart s t
         ⟨(s.chart.monomial a : D), ⟨QuantumTorus.monomial (genericUnit R) s.form a,
-          by simp⟩⟩ =
+          s.chart.eval_monomial a⟩⟩ =
       (t.chart.monomial a : F) := by
-  have h : (⟨(s.chart.monomial a : D), ⟨QuantumTorus.monomial (genericUnit R) s.form a,
-      by simp⟩⟩ : s.chart.eval.range) =
-      s.chart.eval.rangeRestrict (QuantumTorus.monomial (genericUnit R) s.form a) := by
-    ext
-    simp
-  rw [h, specializeOneChart_rangeRestrict, QuantumTorus.specializeOne_monomial]
+  rw [specializeOneChart_of_eval_eq s t (s.chart.eval_monomial a)]
   simp
 
 end ChartSpecialization
@@ -124,11 +130,6 @@ variable {R I K D F : Type*} [CommRing R] [Fintype I] [DecidableEq I] [Decidable
   {row : K ↪ I} [DivisionRing D] [Algebra R[T;T⁻¹] D] [Semiring F] [Algebra R F]
   {s s' : Seed (CoefficientSystem.trivial R[T;T⁻¹]) row (genericUnit R) D}
   {t t' : Seed (CoefficientSystem.trivial R) row 1 F}
-
-omit [Fintype I] [DecidableEq I] [DecidableEq K] in
-private theorem laurentEval_genericUnit_zpow (n : ℤ) :
-    laurentEval (1 : Rˣ) ((genericUnit R ^ n : R[T;T⁻¹]ˣ) : R[T;T⁻¹]) = 1 := by
-  rw [LaurentPolynomial.genericUnit_zpow_val, laurentEval_T, one_zpow, Units.val_one]
 
 omit [DecidableEq K] in
 private theorem specializeOneChart_monomial_add
@@ -145,8 +146,8 @@ private theorem specializeOneChart_monomial_add
   have hm : (s₁.chart.monomial (a₁ + a₂) : D) =
       ((genericUnit R ^ (-s₁.form a₁ a₂) : R[T;T⁻¹]ˣ) : R[T;T⁻¹]) •
         ((s₁.chart.monomial a₁ : D) * s₁.chart.monomial a₂) := by
-    rw [s₁.chart.val_monomial_mul, smul_smul, ← Units.val_mul, ← zpow_add, neg_add_cancel,
-      zpow_zero, Units.val_one, one_smul]
+    rw [s₁.chart.val_monomial_mul, smul_smul, ← Units.val_mul, ← zpow_add]
+    simp
   have hmem : (s₁.chart.monomial (a₁ + a₂) : D) ∈ s.chart.eval.range := by
     rw [hm]
     exact s.chart.eval.range.smul_mem (s.chart.eval.range.mul_mem ha₁ ha₂) _
@@ -156,9 +157,8 @@ private theorem specializeOneChart_monomial_add
         (⟨_, ha₁⟩ * ⟨_, ha₂⟩) := by
     ext
     exact hm
-  rw [hsub, specializeOneChart_smul, map_mul, he₁, he₂,
-    laurentEval_genericUnit_zpow (-s₁.form a₁ a₂), one_smul, t₁.chart.val_monomial_mul,
-    one_zpow, Units.val_one, one_smul]
+  rw [hsub, specializeOneChart_smul, map_mul, he₁, he₂]
+  simp [-zpow_neg]
 
 omit [DecidableEq K] in
 private theorem specializeOneChart_monomial_single_nat
@@ -243,8 +243,8 @@ private theorem specializeOneChart_exchangeTerm
         ((genericUnit R ^ (s₁.form (s₁.state.exchangeExponent k l)
           (Finsupp.single (row k) 1)) : R[T;T⁻¹]ˣ) : R[T;T⁻¹])) • ⟨_, ha⟩ :=
     Subtype.ext hmul
-  rw [hsub, specializeOneChart_smul, map_mul, laurentEval_genericUnit_zpow, mul_one, he,
-    t₁.chart.val_monomial_mul, one_zpow, Units.val_one, one_smul, Algebra.smul_def]
+  rw [hsub, specializeOneChart_smul, he]
+  simp [Algebra.smul_def]
 
 private theorem specializeOneChart_exchangeElement_step
     {s₁ s₂ : Seed (CoefficientSystem.trivial R[T;T⁻¹]) row (genericUnit R) D}
@@ -285,7 +285,7 @@ private theorem specializeOneChart_exchangeElement_step
       specializeOneChart s t ⟨_, hmem2⟩ * t₁.chart.monomial (Finsupp.single (row k) 1) := by
     have hp : (⟨(s₂.chart.monomial (Finsupp.single (row k) 1) : D) *
           s₁.chart.monomial (Finsupp.single (row k) 1), hsum_mem⟩ : s.chart.eval.range) =
-        ⟨_, hmem2⟩ * ⟨_, hmem1⟩ := rfl
+        ⟨_, hmem2⟩ * ⟨_, hmem1⟩ := (MulMemClass.mk_mul_mk _ _ _ hmem2 hmem1).symm
     rw [hp, map_mul, heq1]
   rw [hleft, map_sum] at hrhs
   have hsum_eq : ∑ l ∈ (Finset.range ((s₁.state.polynomial k).degree + 1)).attach,
@@ -311,8 +311,7 @@ private theorem specializeOneChart_isMutationWord_coords
     obtain rfl := isMutationWord_nil_iff.mp hs
     obtain rfl := isMutationWord_nil_iff.mp ht
     intro j
-    exact ⟨⟨QuantumTorus.monomial (genericUnit R) s.form (Finsupp.single j 1), by simp⟩,
-      specializeOneChart_monomial s t (Finsupp.single j 1)⟩
+    exact ⟨_, specializeOneChart_monomial s t (Finsupp.single j 1)⟩
   | append_singleton w k ih =>
     obtain ⟨s₁, hs₁, hs_step⟩ := isMutationWord_append_iff.mp hs
     obtain ⟨t₁, ht₁, ht_step⟩ := isMutationWord_append_iff.mp ht
@@ -351,10 +350,7 @@ theorem IsMutationWord.specializeOne_eval_coordinate
     (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) t.chart).val
       (QuantumTorus.specializeOne s.form p) = (t'.chart.monomial (Finsupp.single i 1) : F) := by
   obtain ⟨hmem, he⟩ := specializeOneChart_isMutationWord_coords hs ht hstate i
-  have hp_sub : (⟨(s'.chart.monomial (Finsupp.single i 1) : D), hmem⟩ : s.chart.eval.range) =
-      s.chart.eval.rangeRestrict p :=
-    Subtype.ext hp.symm
-  rw [← specializeOneChart_rangeRestrict s t p, ← hp_sub, he]
+  exact (specializeOneChart_of_eval_eq s t (x := ⟨_, hmem⟩) hp).symm.trans he
 
 /-- More generally, every reachable monomial with nonnegative mutable exponents specializes at
 `v = 1` to the corresponding classical monomial. -/
@@ -391,17 +387,14 @@ theorem IsMutationWord.specializeOne_eval_monomial
     rw [hm₂_s, hm₂_t]
     exact ⟨_, specializeOneChart_monomial s t a₂⟩
   obtain ⟨hm, he⟩ := hadd ▸ specializeOneChart_monomial_add ⟨hm₁, he₁⟩ hm₂
-  have hp_sub : (⟨(s'.chart.monomial a : D), hm⟩ : s.chart.eval.range) =
-      s.chart.eval.rangeRestrict p :=
-    Subtype.ext hp.symm
-  rw [← specializeOneChart_rangeRestrict s t p, ← hp_sub, he]
+  exact (specializeOneChart_of_eval_eq s t (x := ⟨_, hm⟩) hp).symm.trans he
 
 end WordSpecialization
 
-section OrdinaryAndPrincipal
+section Admissibility
 
-variable {R I K D F : Type*} [CommRing R] [Fintype I] [DecidableEq I]
-  {row : K ↪ I} [DivisionRing D] [Algebra R[T;T⁻¹] D] [Semiring F] [Algebra R F]
+variable {R I K D F : Type*} [CommSemiring R] [Fintype I] [DecidableEq I]
+  {row : K ↪ I} [Semiring D] [Algebra R[T;T⁻¹] D] [Semiring F] [Algebra R F]
 
 /-- If a quantum seed has nowhere-vanishing compatibility weights, any seed over `R` carrying
 its specialized exchange polynomial data is automatically admissible. -/
@@ -419,7 +412,7 @@ theorem admissible_of_state_map_of_weights_ne_zero
 /-- An ordinary quantum seed transfers admissibility to any classical seed carrying its
 specialized exchange polynomial data. -/
 theorem IsOrdinaryQuantum.admissible_of_state_map
-    {D : Type*} [DivisionRing D] [Algebra (LaurentPolynomial ℤ) D]
+    {D : Type*} [Semiring D] [Algebra (LaurentPolynomial ℤ) D]
     {F : Type*} [Semiring F] [Algebra ℤ F]
     {s : Seed (CoefficientSystem.trivial (LaurentPolynomial ℤ)) row (genericUnit ℤ) D}
     {t : Seed (CoefficientSystem.trivial ℤ) row 1 F}
@@ -429,6 +422,12 @@ theorem IsOrdinaryQuantum.admissible_of_state_map
   refine admissible_of_state_map_of_weights_ne_zero hstate fun k ↦ ?_
   rw [(isOrdinaryQuantum_iff.mp hs).2]
   exact (s.state.exchange.symmetrizer_pos k).ne'
+
+end Admissibility
+
+section OrdinaryAndPrincipal
+
+variable {I K : Type*} [Fintype I] [DecidableEq I] {row : K ↪ I}
 
 /-- In the ordinary quantum sector, `t` is automatically admissible and every coordinate reached
 along a finite mutation word specializes at `v = 1` to the corresponding classical coordinate. -/
@@ -480,7 +479,7 @@ theorem specializeOne_principalQuantum_eq_principalLaurent
 
 /-- For every rank-one exchange matrix, the first mutated quantum principal coordinate
 specializes at `v = 1` to `(1 + u) / x`. -/
-theorem specializeOne_principalQuantum_zero_singleton
+theorem specializeOne_principalQuantum_unit_singleton
     (B : ExchangeMatrix (Function.Embedding.refl Unit))
     {s'} (hs : (principalQuantum B).IsMutationWord [()] s')
     {p : QuantumTorus (LaurentPolynomial ℤ) (Unit ⊕ Unit →₀ ℤ) (genericUnit ℤ)
@@ -493,7 +492,7 @@ theorem specializeOne_principalQuantum_zero_singleton
             (LaurentRing ℤ (Unit ⊕ Unit))ˣ) :
           LaurentRing ℤ (Unit ⊕ Unit)) := by
   rw [specializeOne_principalQuantum_eq_principalLaurent B [()] hs () hp,
-    B.principalLaurent_zero_singleton]
+    B.principalLaurent_unit_singleton]
 
 end OrdinaryAndPrincipal
 
@@ -541,21 +540,8 @@ private theorem specializeOneChart_inv_frozen [Semiring F] [Algebra R F]
   have hs_inv := congrArg Units.val (s.chart.monomial_inv s.isAlt (Finsupp.single j 1))
   have ht_inv := congrArg Units.val (t.chart.monomial_inv t.isAlt (Finsupp.single j 1))
   rw [← Finsupp.single_neg] at hs_inv ht_inv
-  have hmem : (((s.chart.monomial (Finsupp.single j (1 : ℤ)))⁻¹ : Dˣ) : D) ∈
-      s.chart.eval.range := by
-    rw [hs_inv]
-    exact (AlgHom.mem_range _).mpr
-      ⟨QuantumTorus.monomial (genericUnit R) s.form (Finsupp.single j (-1)),
-        s.chart.eval_monomial _⟩
-  refine ⟨hmem, ?_⟩
-  have hsub : (⟨(((s.chart.monomial (Finsupp.single j (1 : ℤ)))⁻¹ : Dˣ) : D), hmem⟩ :
-        s.chart.eval.range) =
-      ⟨(s.chart.monomial (Finsupp.single j (-1)) : D),
-        (AlgHom.mem_range _).mpr
-          ⟨QuantumTorus.monomial (genericUnit R) s.form (Finsupp.single j (-1)),
-            s.chart.eval_monomial _⟩⟩ :=
-    Subtype.ext hs_inv
-  rw [hsub, specializeOneChart_monomial, ← ht_inv]
+  rw [hs_inv, ht_inv]
+  exact ⟨_, specializeOneChart_monomial s t (Finsupp.single j (-1))⟩
 
 /-- When `t` is admissible in a division semiring `F` and carries the specialized polynomial
 data, chart specialization maps every element of `s.clusterAlgebra S` into
@@ -579,18 +565,13 @@ theorem specializeOneChart_mem_clusterAlgebra [DivisionSemiring F] [Algebra R F]
       obtain ⟨p, hp⟩ := s.exists_laurentExpansion hs' (row k)
       have hmem : (s'.chart.monomial (Finsupp.single (row k) 1) : D) ∈ s.chart.eval.range :=
         ⟨p, hp⟩
-      have hsub : (⟨(s'.chart.monomial (Finsupp.single (row k) 1) : D), hmem⟩ :
-            s.chart.eval.range) =
-          ⟨s.chart.eval p, AlgHom.mem_range_self _ p⟩ :=
-        Subtype.ext hp.symm
       refine ⟨hmem, ?_⟩
-      rw [hsub, specializeOneChart_eval,
+      rw [specializeOneChart_of_eval_eq s t hp,
         hw_s.specializeOne_eval_coordinate hw_t hstate (row k) hp]
       exact t.mutable_coordinate_mem_clusterAlgebra hw_t.reachable S k
     · intro j
-      exact ⟨⟨QuantumTorus.monomial (genericUnit R) s.form (Finsupp.single j.val 1), by simp⟩,
-        by simpa only [specializeOneChart_monomial] using
-          t.frozen_coordinate_mem_clusterAlgebra S j⟩
+      exact ⟨_, (specializeOneChart_monomial s t _).symm ▸
+        t.frozen_coordinate_mem_clusterAlgebra S j⟩
     · intro j hj
       obtain ⟨hmem, heq⟩ := specializeOneChart_inv_frozen s t j.val
       exact ⟨hmem, heq ▸ t.inv_frozen_mem_clusterAlgebra S hj⟩
@@ -670,12 +651,7 @@ theorem specializeOneClusterAlgebra_surjective [DivisionSemiring F] [Algebra R F
       refine ⟨⟨(s'.chart.monomial (Finsupp.single (row k) 1) : D),
         s.mutable_coordinate_mem_clusterAlgebra hw_s.reachable S k⟩, ?_⟩
       obtain ⟨p, hp⟩ := s.exists_laurentExpansion hw_s.reachable (row k)
-      rw [val_specializeOneClusterAlgebra]
-      have hsub : (Subalgebra.inclusion (s.clusterAlgebra_le_range S)
-          ⟨_, s.mutable_coordinate_mem_clusterAlgebra hw_s.reachable S k⟩) =
-          s.chart.eval.rangeRestrict p :=
-        Subtype.ext hp.symm
-      rw [hsub, specializeOneChart_rangeRestrict]
+      rw [val_specializeOneClusterAlgebra, specializeOneChart_of_eval_eq s t hp]
       exact hw_s.specializeOne_eval_coordinate hw_t hstate (row k) hp
     · intro j
       exact ⟨⟨(s.chart.monomial (Finsupp.single j.val 1) : D),
