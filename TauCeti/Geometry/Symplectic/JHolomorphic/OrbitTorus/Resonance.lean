@@ -35,20 +35,23 @@ Along a homotopy `φ_τ` of plane maps undergoing a resonant bifurcation of orde
 (`ContinuousMap.Homotopy.IsResonantBifurcation`), a fixed point `p₀` of `φ₀` with return map `P₀`
 becomes a fixed point `p₁` of `φ₁` with return map `P₁`, and two orbits of period `n` appear,
 through `q` and `q'`, with return maps `Q` and `Q'`, the derivatives of `φ₁^[n]` at `q` and `q'`.
-The fixed-point index gives `sgn det (1 - P₁) = sgn det (1 - P₀)` and
-`sgn det (1 - Q') = -sgn det (1 - Q)` (`TauCeti.Dynamics.PeriodicPts.Resonance`). Therefore, if
-moreover the fixed point does not pass through the eigenvalue `-1` and `det (1 + Q)` and
-`det (1 + Q')` have the same sign,
+The fixed-point index of `φ_τ^[n]` gives `sgn det (1 - P₁) = sgn det (1 - P₀)` and
+`sgn det (1 - Q') = -sgn det (1 - Q)` (`TauCeti.Dynamics.PeriodicPts.Resonance`). The signs of
+`det (1 + P)` and `det (1 + Q)` come from the iterates that count the double covers of the tori:
+if the fixed points of `φ_τ^[2 n]` form a compact set along the homotopy and, at both ends, every
+point of `U` fixed by `φ_τ^[2 n]` is fixed by `φ_τ^[n]`, the index of `φ_τ^[2 n]` gives
+`sgn det (1 + Q') = sgn det (1 + Q)`, and for `n ≥ 3` the index of `φ_τ^[2]` gives
+`sgn det (1 + P₁) = sgn det (1 + P₀)`. Therefore
 
 * the torus of `p₁` has the label of the torus of `p₀`;
 * the tori of the two orbits have the same twist index and opposite untwisted signs, so their local
   series are mutually inverse (`TauCeti.torusWeightSeries_mul_not`).
 
-The second condition holds close to the bifurcation, where `Q` and `Q'` are close to `P ^ n` for a
-return map `P` of determinant one at which `P ^ n` has the eigenvalue `1`, and then
-`det (1 + P ^ n) = 2 + trace (P ^ n) = 4`, so that both tori have twist index `0`. Together, the
-weighted count is unchanged when the torus of `p₀` is replaced by the tori of `p₁`, `q` and `q'`,
-all with the labels that their return maps prescribe
+Close to the bifurcation, where `Q` and `Q'` are close to `P ^ n` for a return map `P` of
+determinant one at which `P ^ n` has the eigenvalue `1`, one also expects
+`det (1 + P ^ n) = 2 + trace (P ^ n) = 4`, so that both tori have twist index `0` (not formalized
+here). Together, the weighted count is unchanged when the torus of `p₀` is replaced by the tori of
+`p₁`, `q` and `q'`, all with the labels that their return maps prescribe
 (`TauCeti.configurationCount_insert_eq_insert_insert_insert_of_isResonantBifurcation`). For
 instance an elliptic fixed point, of local series `1 / (1 - t)`, stays elliptic and sheds an
 elliptic orbit of period `n`, of series `1 / (1 - tⁿ)` in the class of the torus of the fixed
@@ -87,16 +90,18 @@ namespace TauCeti
 variable {ι G : Type*} [AddCommGroup G] {r : ι → ι → Prop} {cls : ι → G} {w : ι → ℕ → ℤ}
   {s : Set ι} {A : G} {ω : G →+ ℝ}
 
+open ContinuousLinearMap in
 /-- **A resonant bifurcation of an orbit torus leaves the count unchanged.** Let `φ_τ` be a
 homotopy of maps of the plane undergoing a resonant bifurcation of order `n` on `U`
 (`ContinuousMap.Homotopy.IsResonantBifurcation`), from the fixed point `p₀` of `φ₀`, with derivative
 `P₀`, to the fixed point `p₁` of `φ₁`, with derivative `P₁`, and the orbits through `q` and `q'` of
 period `n` of `φ₁`, along which `φ₁` is differentiable, with return maps `Q` and `Q'` the
-derivatives of `φ₁^[n]` at `q` and `q'`, all nondegenerate as fixed points of the `n`-th iterates.
-Suppose that `det (1 + Q')` has the sign of `det (1 + Q)`, as holds close to the bifurcation, and
-that `det (1 + P₁)` has the sign of `det (1 + P₀)`, as holds close to the bifurcation when the
-fixed point does not pass through the eigenvalue `-1`, so for `n ≥ 3` but not necessarily for
-`n = 2`. Let `c`, `c'`, `d` and `d'` be tori outside `s` weighted by the labels that the return
+derivatives of `φ₁^[n]` at `q` and `q'`.
+Suppose that `n ≥ 3`, that the points `(τ, z)` of `[0, 1] × U` with `φ_τ^[2 n] z = z` form a
+compact set, and that at both ends every point of `U` fixed by `φ_τ^[2 n]` is fixed by `φ_τ^[n]`
+(no point of `U` has a least period dividing `2 n` but not `n`), with all these points
+nondegenerate as fixed points of the `2 n`-th iterates, the double covers of the tori. Let `c`,
+`c'`, `d` and `d'` be tori outside `s` weighted by the labels that the return
 maps `P₀`, `P₁`, `Q` and `Q'` prescribe: `c'` of the class of `c`, and `d` and `d'` of `n` times
 that class, compatible with each other and with `c'`, and with the same compatibility with the
 candidates of `s` as `c`. If the candidates have positive
@@ -108,9 +113,11 @@ theorem configurationCount_insert_eq_insert_insert_insert_of_isResonantBifurcati
     {P₀ P₁ Q Q' : (Fin 2 → ℝ) →L[ℝ] Fin 2 → ℝ} (hP₀ : HasFDerivAt φ₀ P₀ p₀)
     (hP₁ : HasFDerivAt φ₁ P₁ p₁) (hQ : HasFDerivAt φ₁^[n] Q q) (hQ' : HasFDerivAt φ₁^[n] Q' q')
     (hdq : ∀ i, DifferentiableAt ℝ φ₁ (φ₁^[i] q)) (hdq' : ∀ i, DifferentiableAt ℝ φ₁ (φ₁^[i] q'))
-    (hP₀' : (1 - P₀ ^ n).det ≠ 0) (hP₁' : (1 - P₁ ^ n).det ≠ 0) (hQd : (1 - Q).det ≠ 0)
-    (hQd' : (1 - Q').det ≠ 0) (hP : SignType.sign (1 + P₁).det = SignType.sign (1 + P₀).det)
-    (hQQ : SignType.sign (1 + Q').det = SignType.sign (1 + Q).det)
+    (hn : 3 ≤ n) (hK : IsCompact {p : unitInterval × U | (fun z ↦ Φ (p.1, z))^[2 * n] p.2 = p.2})
+    (h₀ : ∀ z ∈ U, φ₀^[2 * n] z = z → φ₀^[n] z = z)
+    (h₁ : ∀ z ∈ U, φ₁^[2 * n] z = z → φ₁^[n] z = z)
+    (hP₀' : (1 - (P₀ ^ n) ∘L (P₀ ^ n)).det ≠ 0) (hP₁' : (1 - (P₁ ^ n) ∘L (P₁ ^ n)).det ≠ 0)
+    (hQd : (1 - Q ∘L Q).det ≠ 0) (hQd' : (1 - Q' ∘L Q').det ≠ 0)
     {c c' d d' : ι} (hc : c ∉ s) (hc' : c' ∉ s) (hd : d ∉ s) (hd' : d' ∉ s)
     (hr : r c' d ∧ r d c') (hr' : r c' d' ∧ r d' c') (hrd : r d d' ∧ r d' d)
     (hcls' : cls c' = cls c) (hclsd : cls d = n • cls c) (hclsd' : cls d' = n • cls c)
@@ -137,17 +144,25 @@ theorem configurationCount_insert_eq_insert_insert_insert_of_isResonantBifurcati
     (hfin : {e ∈ insert c (insert c' (insert d (insert d' s))) | ω (cls e) ≤ ω A}.Finite) :
     configurationCount r cls w (insert c s) A =
       configurationCount r cls w (insert c' (insert d (insert d' s))) A := by
-  -- The signs of the return maps, from the fixed-point index.
-  have hQs := hΦ.sign_det_one_sub_eq_neg hP₀ hP₁ hQ hQ' hdq hdq' hP₀' hP₁' hQd hQd'
-  have hPs := hΦ.sign_det_one_sub_eq hP₀ hP₁
-    (ne_zero_of_dvd_ne_zero hP₀' (P₀.det_one_sub_dvd_det_one_sub_pow n))
-    (ne_zero_of_dvd_ne_zero hP₁' (P₁.det_one_sub_dvd_det_one_sub_pow n))
+  -- The fixed points are nondegenerate for the second iterates.
+  have hP₀₂ := ne_zero_of_dvd_ne_zero hP₀' (P₀.det_one_sub_comp_self_dvd_det_one_sub_pow_comp_pow n)
+  have hP₁₂ := ne_zero_of_dvd_ne_zero hP₁' (P₁.det_one_sub_comp_self_dvd_det_one_sub_pow_comp_pow n)
+  -- The signs of the return maps, from the fixed-point index of the iterates.
+  have hQs := hΦ.sign_det_one_sub_eq_neg hP₀ hP₁ hQ hQ' hdq hdq'
+    (det_one_sub_ne_zero_of_comp_self hP₀') (det_one_sub_ne_zero_of_comp_self hP₁')
+    (det_one_sub_ne_zero_of_comp_self hQd) (det_one_sub_ne_zero_of_comp_self hQd')
+  have hPs := hΦ.sign_det_one_sub_eq hP₀ hP₁ (det_one_sub_ne_zero_of_comp_self hP₀₂)
+    (det_one_sub_ne_zero_of_comp_self hP₁₂)
+  have hP := hΦ.sign_det_one_add_eq hn hK h₀ h₁ hP₀ hP₁ hP₀₂ hP₁₂
+  have hQQ := hΦ.sign_det_one_add_eq_sign_det_one_add hK h₀ h₁ hP₀ hP₁ hQ hQ' hdq hdq' hP₀' hP₁'
+    hQd hQd'
+  have hQd₁ := det_one_sub_ne_zero_of_comp_self hQd
   -- Read the determinants through the matrices of the maps.
   simp only [← LinearMap.det_toMatrix', ContinuousLinearMap.toLinearMap_sub,
     ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_one, map_sub, map_add,
-    LinearMap.toMatrix'_one] at hQs hPs hP hQQ hQd
+    LinearMap.toMatrix'_one] at hQs hPs hP hQQ hQd₁
   -- The tori of the two orbits have opposite untwisted signs and the same twist index.
-  rw [torusWeight_orbitTorusTwistSign_eq_not hQd hQs hQQ] at hwd'
+  rw [torusWeight_orbitTorusTwistSign_eq_not hQd₁ hQs hQQ] at hwd'
   -- The torus of the fixed point keeps its label.
   rw [orbitTorusTwistSign_eq_of_sign_det_eq hPs hP] at hwc'
   -- The class of `n` copies of `c` has `n ≥ 2` times its positive area, so `d` and `d'` differ from

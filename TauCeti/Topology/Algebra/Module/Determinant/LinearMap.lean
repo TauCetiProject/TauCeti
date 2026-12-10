@@ -83,6 +83,13 @@ theorem det_one_sub_dvd_det_one_sub_pow {M : Type*} [TopologicalSpace M] [AddCom
   rw [det, det, toLinearMap_sub, toLinearMap_sub, toLinearMap_pow, toLinearMap_one]
   exact LinearMap.det_one_sub_dvd_det_one_sub_pow (f : M →ₗ[R] M) n
 
+/-- The determinant of `1 - f ∘L f` divides that of `1 - fⁿ ∘L fⁿ`, where `fⁿ ∘L fⁿ` is the
+`n`-th power of `f ∘L f`; in particular `1 - f ∘L f` is nondegenerate when `1 - fⁿ ∘L fⁿ` is. -/
+theorem det_one_sub_comp_self_dvd_det_one_sub_pow_comp_pow {M : Type*} [TopologicalSpace M]
+    [AddCommGroup M] [IsTopologicalAddGroup M] [Module R M] (f : M →L[R] M) (n : ℕ) :
+    (1 - f ∘L f).det ∣ (1 - (f ^ n) ∘L (f ^ n)).det := by
+  simpa only [← mul_def, (Commute.refl f).mul_pow] using det_one_sub_dvd_det_one_sub_pow (f * f) n
+
 section toMatrix'
 
 variable [TopologicalSpace R] [IsTopologicalAddGroup R] {n : Type*} [Fintype n] [DecidableEq n]
