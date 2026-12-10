@@ -155,11 +155,7 @@ theorem longestWeylPoint_conj_rootSubgroupPoints (k : Fin 2 ⊕ Fin 2) (u : Mult
 @[simp]
 theorem specialIsogeny_simpleWeylPoint (i : Fin 2) :
     specialIsogeny A (simpleWeylPoint i A) = simpleWeylPoint (Equiv.swap 0 1 i) A := by
-  have hodd : Odd (if i = 0 then 3 else 1 : ℕ) := by split_ifs <;> decide
-  rw [simpleWeylPoint_def, map_mul, map_mul, specialIsogeny_rootSubgroupPoints,
-    specialIsogeny_rootSubgroupPoints, specialIsogenyRootIndex_inl, specialIsogenyRootIndex_inr,
-    specialIsogenyExponent_inl, specialIsogenyExponent_inr, one_pow, hodd.neg_one_pow,
-    simpleWeylPoint_def]
+  fin_cases i <;> simp [simpleWeylPoint_def]
 
 /-- **The exceptional isogeny fixes the longest Weyl representative**: it exchanges the two
 pinned words, and the two resulting expressions agree by the braid relation. -/

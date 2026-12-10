@@ -182,8 +182,8 @@ theorem longestWeylPoint_conj_weightTorusPoints (s : Fin 2 → Aˣ) :
     coe_weightTorusPoints_eq_diagonal]
   by_cases hab : a = b
   · subst hab
-    rw [Matrix.diagonal_apply_eq, Matrix.diagonal_apply_eq, ← two_mul, pow_mul, neg_one_sq,
-      one_pow, one_mul, weight_rev, torusCharacter_neg, torusCharacter_inv]
+    simp [Even.neg_one_pow (Even.add_self (a : ℕ)), weight_rev, torusCharacter_neg,
+      torusCharacter_inv]
   · rw [Matrix.diagonal_apply_ne _ hab,
       Matrix.diagonal_apply_ne _ (fun h => hab (Fin.rev_injective h)), mul_zero]
 
@@ -231,8 +231,8 @@ theorem longestWeylPoint_conj_rootSubgroupPoints (k : Fin 2 ⊕ Fin 2) (u : Mult
   rw [inv_longestWeylPoint, Subgroup.coe_mul, Subgroup.coe_mul, Units.val_mul, Units.val_mul,
     coe_longestWeylPoint, coe_rootSubgroupPoints, coe_rootSubgroupPoints, toAdd_inv]
   simp only [Int.coe_castRingHom] at hX hY h1 ⊢
-  rw [mul_add, mul_add, add_mul, add_mul, mul_one, h1, Matrix.mul_smul, Matrix.smul_mul, hX,
-    Matrix.mul_smul, Matrix.smul_mul, hY, neg_sq, smul_neg, neg_smul]
+  simp only [mul_add, add_mul, Matrix.mul_smul, Matrix.smul_mul, mul_one, h1, hX, hY, neg_sq,
+    smul_neg, neg_smul]
 
 end
 

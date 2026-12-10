@@ -146,7 +146,7 @@ theorem fixedWeylRepresentative_mem_normalizer_range_fixedTorus :
     rw [fixedWeylRepresentative_conj_fixedTorus, map_inv]
 
 /-- **The Weyl representative does not lie in the torus of the Ree group**, so its class in the
-quotient of the normalizer by the torus is the nontrivial element of the Weyl group. -/
+quotient of the normalizer by the torus is nontrivial. -/
 theorem fixedWeylRepresentative_notMem_range_fixedTorus :
     d.fixedWeylRepresentative ∉ d.fixedTorus.range := by
   rw [mem_range_fixedTorus_iff, coe_fixedWeylRepresentative]
