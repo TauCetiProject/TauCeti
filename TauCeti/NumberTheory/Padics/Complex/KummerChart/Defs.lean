@@ -147,9 +147,12 @@ variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K]
 
 /-- The Kummer chart of `G_K = Gal(PadicAlgCl p / K)`, for `K / ℚ_[p]` finite, with `j` the
 inclusion into `G_p` and `Γ′ = G_K`, attached to a chart `c` with `θ(c.z) = π` a uniformizer of
-`𝒪[K]` and to a compatible system `ε` of primitive `p ^ n`-th roots of unity. Since `π` is a
-uniformizer, the image of `G_K` in `G_p` is exactly the subgroup of elements fixing the constants
-`Λ` pointwise and fixing `θ(c.z) = π`; such elements need not fix `c.z` itself. -/
+`𝒪[K]` and to a compatible system `ε` of primitive `p ^ n`-th roots of unity. The two
+conditions together give the stabiliser: the residue degree of `c` is `f(K / ℚ_[p])`, so `θ`
+maps `Λ[1/p]` onto the maximal unramified subextension `K₀` of `K`, and `π` is a uniformizer, so
+`K = K₀(π)`.
+Hence the image of `G_K` in `G_p` is exactly the subgroup of elements fixing `Λ` pointwise and
+fixing `θ(c.z) = π`; such elements need not fix `c.z` itself. -/
 @[expose, simps f chart subgroup]
 noncomputable def ofLocalField (c : TauCeti.Perfectoid.Chart p 𝓞_ℂ_[p] (inertiaDegree ℚ_[p] K))
     {π : 𝒪[K]} (hπ : Irreducible π)
