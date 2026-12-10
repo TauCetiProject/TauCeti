@@ -42,6 +42,15 @@ variable (R : Type u) [CommRing R]
 
 attribute [local instance] Cardinal.fact_isRegular_aleph0
 
+/-- The null-sequence module is finitely presentable, as a retract of the free module on the
+convergent sequence. -/
+instance isFinitelyPresentable_nullSeq : IsFinitelyPresentable.{u} (nullSeq R) := by
+  have : IsFinitelyPresentable.{u}
+      ((lightProfiniteToLightCondSet ⋙ free R).obj (Under.mk inftyPoint.{u}).right) :=
+    LightProfinite.isFinitelyPresentable_free R _
+  exact (reducedLightFreeRetract R (Under.mk inftyPoint)).isCardinalPresentable
+    (Cardinal.aleph0 : Cardinal.{u})
+
 /-- The reduced free sequence module tensored with a free test module is finitely presentable. -/
 instance isFinitelyPresentable_nullSeq_tensor_free (S : LightProfinite.{u}) :
     IsFinitelyPresentable.{u} (nullSeq R ⊗ (free R).obj S.toCondensed) := by
