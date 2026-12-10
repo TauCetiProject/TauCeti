@@ -324,12 +324,6 @@ theorem N_modEq_one_q₂ (D : AdmissibleData P vacuumBound x) :
     D.N ≡ 1 [MOD P.q₂ (22 * D.e)] :=
   D.N_modEq.of_dvd (dvd_pow_self _ two_ne_zero)
 
-/-- The chain length `2 ^ e` is at most the rank `3 ^ e'`: by `chainLength_le_cutoff`,
-`2 ^ e ≤ x`, and by `rank_mem`, `x ≤ x ^ 5 ≤ 3 ^ e'`. Adapted from
-https://github.com/TauCetiProject/TauCeti/pull/49244 (sqrt-of-2). -/
-theorem chainLength_le_rank (D : AdmissibleData P vacuumBound x) : 2 ^ D.e ≤ 3 ^ D.e' :=
-  D.chainLength_le_cutoff.trans ((Nat.le_self_pow (by decide) x).trans D.rank_mem.1)
-
 end AdmissibleData
 
 namespace Parameters

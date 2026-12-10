@@ -15,6 +15,8 @@ import TauCeti.GroupTheory.Perm.Inversion
 Every reversed pair in a string contributes `-1` to its Gram determinant. An odd string also
 has a middle line of norm `-N`. Thus only this line can obstruct unimodularity after changing
 coefficients, for example upon reduction at a prime.
+
+Adapted from https://github.com/TauCetiProject/TauCeti/pull/49244 (sqrt-of-2).
 -/
 
 public section

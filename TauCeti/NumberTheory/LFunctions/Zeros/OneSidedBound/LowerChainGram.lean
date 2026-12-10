@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Determinant
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
 
 /-!
 # Gram matrices of the lower theta chain
@@ -21,6 +22,8 @@ needs to be treated separately in the construction of the adelic lattice.
 The lower-space Gram convention is that of `New.Data.spaceY_gram_eq` and
 `New.Data.isStd_spaceY_of_le` in `New/UpperBound/Objects/Rows.lean` of
 [lsernau/grh-lean][short-proof].
+
+Adapted from https://github.com/TauCetiProject/TauCeti/pull/49244 (sqrt-of-2).
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Objects/Rows.lean
 -/
