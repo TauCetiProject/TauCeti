@@ -5,7 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Center.Relative.Induction.Basic
+public import TauCeti.CategoryTheory.Monoidal.Center.Relative.OfHom
+public import TauCeti.CategoryTheory.Monoidal.Center.Relative.Preadditive
+public import TauCeti.CategoryTheory.Monoidal.Preadditive
+public import TauCeti.CategoryTheory.Monoidal.Rigid.Preadditive
+public import TauCeti.CategoryTheory.Semisimple.DualBasis
 
 /-!
 # Coinduction into the centre of a tensor functor
@@ -23,9 +27,9 @@ summed over the simple classes `S` of `C`, carries a canonical half-braiding rel
 `V ↦ L_F V` is a functor `D ⥤ Z(F)` into the centre of `F`
 (`CategoryTheory.Functor.RelativeCenter`), the coinduction functor of `F`. It is the
 finite-biproduct form of the coend `∫^X F X ⊗ V ⊗ F (ᘁX)`, built from the left duals of the
-simple objects, and mathematically it is left adjoint to the forgetful functor `Z(F) ⥤ D`. Unlike
-the induction functor `CategoryTheory.Functor.RelativeCenter.induction`, the right adjoint, which
-is built from right duals, its definition involves no choice of evaluation. The central comonad
+simple objects, and mathematically it is left adjoint to the forgetful functor `Z(F) ⥤ D`. The
+induction functor `CategoryTheory.Functor.RelativeCenter.induction`, the right adjoint, uses the
+right duals `Sᘁ` instead, with mates through right pairings. The central comonad
 of `F` is the forgetful functor followed by coinduction, and comparing coinduction with induction
 is what makes every object of `Z(F)` projective relative to that comonad when the global dimension
 of `C` is nonzero. This file constructs the functor, not the adjunction.

@@ -248,7 +248,7 @@ private theorem coevaluation_comp_γ_of_inv (U Y : C) [ExactPairing U Y] :
     Category.assoc]
   rw [h, whiskerRight_δ_μ_assoc, reassoc_of% (naturality (η_ U Y)), reassoc_of% unit]
 
-/-- `invOfInv γ U Y` is a right inverse of `γ U`. -/
+/-- `invOfInv γ U Y` is a left inverse of `γ U`. -/
 @[reassoc (attr := simp)]
 theorem hom_comp_invOfInv (U Y : C) [ExactPairing U Y] :
     γ U ≫ invOfInv γ U Y = 𝟙 (F.obj U ⊗ X) := by
@@ -267,7 +267,7 @@ theorem hom_comp_invOfInv (U Y : C) [ExactPairing U Y] :
       rw [h]; monoidal
     _ = _ := by rw [ExactPairing.evaluation_coevaluation'']; monoidal
 
-/-- `invOfInv γ U Y` is a left inverse of `γ U`. -/
+/-- `invOfInv γ U Y` is a right inverse of `γ U`. -/
 @[reassoc (attr := simp)]
 theorem invOfInv_comp_hom (U Y : C) [ExactPairing U Y] :
     invOfInv γ U Y ≫ γ U = 𝟙 (X ⊗ F.obj U) := by
