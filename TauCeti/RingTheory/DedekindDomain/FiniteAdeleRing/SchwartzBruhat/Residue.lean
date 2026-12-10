@@ -33,8 +33,8 @@ indicator is Schwartz–Bruhat above `S`.
 
 * `TauCeti.integralBoxResidue_eq_iff_sub_mem`: two vectors of `B_S` have the same residue modulo
   `N Ô` exactly when the projected coordinates of their difference lie in `N Ô`.
-* `TauCeti.integralBoxResidue_span_singleton_eq_iff`: modulo `r Ô`, exactly when their difference
-  lies in `r B_S`.
+* `TauCeti.integralBoxResidue_span_singleton_eq_iff_sub_mem_scaledIntegralBox`: modulo `r Ô`,
+  exactly when their difference lies in `r B_S`.
 * `TauCeti.integralBoxResidueIndicator_span_singleton_eq_indicator_scaledIntegralBox_sub`: the
   indicator of the class of `y` modulo `r Ô` is the indicator of `y + r B_S`.
 * `TauCeti.integralBoxResidueIndicator_eq_of_sub_mem_scaledIntegralBox` and
@@ -106,7 +106,8 @@ theorem integralBoxResidue_eq_of_le {S : Set (HeightOneSpectrum R)} {N N' : Idea
 
 /-- Modulo `r Ô`, for nonzero `r`, two vectors of the box have the same residue exactly when their
 difference lies in the scaled box `r B_S`. -/
-theorem integralBoxResidue_span_singleton_eq_iff (S : Set (HeightOneSpectrum R)) {r : R}
+theorem integralBoxResidue_span_singleton_eq_iff_sub_mem_scaledIntegralBox
+    (S : Set (HeightOneSpectrum R)) {r : R}
     (hr : algebraMap R K r ≠ 0) (x y : integralBox (K := K) (ι := ι) S) :
     integralBoxResidue S (Ideal.span {r}) x = integralBoxResidue S (Ideal.span {r}) y ↔
       x.val - y.val ∈ scaledIntegralBox S (unitEmbedding R K (Units.mk0 _ hr)) := by
@@ -199,6 +200,15 @@ theorem integralBoxResidueIndicator_projectPlaces (S : Set (HeightOneSpectrum R)
   funext i
   simp [projectPlaces_projectPlaces]
 
+/-- For nonzero `r`, the scaled box `r B_S` lies in `B_S`. -/
+private theorem scaledIntegralBox_unitEmbedding_le_integralBox (S : Set (HeightOneSpectrum R))
+    {r : R} (hr : algebraMap R K r ≠ 0) :
+    scaledIntegralBox (K := K) (ι := ι) S (unitEmbedding R K (Units.mk0 _ hr)) ≤
+      integralBox S := by
+  refine scaledIntegralBox_le_integralBox fun v _ ↦ mem_integralAdeles.mp ?_ v
+  rw [unitEmbedding_apply, Units.val_mk0, ← IsScalarTower.algebraMap_apply]
+  exact (integralAdeles R K).algebraMap_mem r
+
 /-- For nonzero `r` and a vector `y` of the box `B_S`, the indicator of the residue class of `y`
 modulo `r Ô` is the indicator of the translate `y + r B_S`. -/
 theorem integralBoxResidueIndicator_span_singleton_eq_indicator_scaledIntegralBox_sub
@@ -207,16 +217,14 @@ theorem integralBoxResidueIndicator_span_singleton_eq_indicator_scaledIntegralBo
     integralBoxResidueIndicator S (Ideal.span {r}) (integralBoxResidue S (Ideal.span {r}) y) x =
       (scaledIntegralBox (K := K) (ι := ι) S (unitEmbedding R K (Units.mk0 _ hr)) :
         Set (ι → FiniteAdeleRing R K)).indicator (fun _ ↦ (1 : ℂ)) (x - y.val) := by
-  have hle := scaledIntegralBox_le_integralBox (K := K) (ι := ι) (S := S)
-    (t := unitEmbedding R K (Units.mk0 _ hr)) (by
-    rw [unitEmbedding_apply, Units.val_mk0, ← IsScalarTower.algebraMap_apply]
-    exact (integralAdeles R K).algebraMap_mem r)
+  have hle := scaledIntegralBox_unitEmbedding_le_integralBox (K := K) (ι := ι) S hr
   rw [integralBoxResidueIndicator_def]
   refine Set.indicator_const_eq_indicator_const ⟨?_, fun h ↦ ?_⟩
   · rintro ⟨hx, hxy⟩
-    exact (integralBoxResidue_span_singleton_eq_iff S hr ⟨x, hx⟩ y).mp hxy
+    exact (integralBoxResidue_span_singleton_eq_iff_sub_mem_scaledIntegralBox S hr ⟨x, hx⟩ y).mp hxy
   · have hx : x ∈ integralBox S := by simpa using add_mem (hle h) y.property
-    exact Set.mem_ofPred.mpr ⟨hx, (integralBoxResidue_span_singleton_eq_iff S hr ⟨x, hx⟩ y).mpr h⟩
+    exact Set.mem_ofPred.mpr ⟨hx,
+      (integralBoxResidue_span_singleton_eq_iff_sub_mem_scaledIntegralBox S hr ⟨x, hx⟩ y).mpr h⟩
 
 /-- The residue indicators modulo `N Ô` are constant on the cosets of the open subgroup `r B_S`,
 for any `r ∈ N` with nonzero image in `K`. -/
@@ -225,15 +233,12 @@ theorem integralBoxResidueIndicator_eq_of_sub_mem_scaledIntegralBox
     {r : R} (hrN : r ∈ N) (hr : algebraMap R K r ≠ 0) {x y : ι → FiniteAdeleRing R K}
     (h : y - x ∈ scaledIntegralBox (K := K) (ι := ι) S (unitEmbedding R K (Units.mk0 _ hr))) :
     integralBoxResidueIndicator S N a y = integralBoxResidueIndicator S N a x := by
-  have hle := scaledIntegralBox_le_integralBox (K := K) (ι := ι) (S := S)
-    (t := unitEmbedding R K (Units.mk0 _ hr)) (by
-    rw [unitEmbedding_apply, Units.val_mk0, ← IsScalarTower.algebraMap_apply]
-    exact (integralAdeles R K).algebraMap_mem r)
+  have hle := scaledIntegralBox_unitEmbedding_le_integralBox (K := K) (ι := ι) S hr
   refine integralBoxResidueIndicator_congr S N a
     ⟨fun hy ↦ by simpa using sub_mem hy (hle h), fun hx ↦ by simpa using add_mem (hle h) hx⟩
     fun _ _ ↦ ?_
   exact integralBoxResidue_eq_of_le ((Ideal.span_singleton_le_iff_mem N).mpr hrN)
-    ((integralBoxResidue_span_singleton_eq_iff S hr _ _).mpr h)
+    ((integralBoxResidue_span_singleton_eq_iff_sub_mem_scaledIntegralBox S hr _ _).mpr h)
 
 /-- For a nonzero ideal `N`, the residue indicators modulo `N Ô` are locally constant: they are
 constant on the cosets of the open subgroup `r B_S` for any nonzero `r ∈ N`. -/
@@ -266,6 +271,7 @@ theorem isSchwartzBruhatAbove_integralBoxResidueIndicator (S : Set (HeightOneSpe
       (s := {x | ∃ hx : x ∈ integralBox S, integralBoxResidue S N ⟨x, hx⟩ = a})
       (t := ((integralBox (K := K) (ι := ι) S).toAddSubgroup : Set (ι → FiniteAdeleRing R K)))) x
     rw [Set.inter_eq_left.mpr hsub] at h
+    rw [integralBoxResidueIndicator_def]
     exact h
   rw [he]
   exact (isSchwartzBruhatAbove_integralBox S).mul_left

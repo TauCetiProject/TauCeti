@@ -245,15 +245,19 @@ theorem exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox {S : Set (HeightOn
   exact ⟨projectPlaces S (t⁻¹ • x), (mem_integralBox_iff _ _).1 hx, by
     rw [projectPlaces_smul, ← Units.smul_def, smul_inv_smul]⟩
 
-/-- An integral finite idele `t` scales the box into itself: `t B_S ≤ B_S`. -/
+/-- A finite idele `t` that is integral at the places of `S` scales the box into itself:
+`t B_S ≤ B_S`. -/
 theorem _root_.TauCeti.scaledIntegralBox_le_integralBox {S : Set (HeightOneSpectrum R)}
-    {t : (FiniteAdeleRing R K)ˣ} (ht : (t : FiniteAdeleRing R K) ∈ integralAdeles R K) :
+    {t : (FiniteAdeleRing R K)ˣ}
+    (ht : ∀ v ∈ S, (t : FiniteAdeleRing R K) v ∈ v.adicCompletionIntegers K) :
     scaledIntegralBox (K := K) (ι := ι) S t ≤ integralBox S := by
   intro x hx
-  obtain ⟨v, hv, hpr⟩ := exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox hx
-  refine (mem_integralBox_iff S x).mpr fun i ↦ ?_
-  rw [hpr, Pi.smul_apply, smul_eq_mul]
-  exact mul_mem ht (hv i)
+  obtain ⟨u, hu, hpr⟩ := exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox hx
+  refine (mem_integralBox_iff S x).mpr fun i ↦ mem_integralAdeles.mpr fun w ↦ ?_
+  by_cases hw : w ∈ S
+  · rw [hpr, Pi.smul_apply, smul_eq_mul, mul_apply]
+    exact mul_mem (ht w hw) (mem_integralAdeles.mp (hu i) w)
+  · simp [hw]
 
 open Topology in
 /-- For every neighbourhood `V` of `0` there is an integral finite idele `t` such that the scaled
