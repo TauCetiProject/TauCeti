@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Polynomial
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Inversion
-import TauCeti.RingTheory.Polynomial.GaussianBinomial.Basic
 
 /-!
 # Uniformizer scalars at split places and the constant Hecke coefficient
@@ -56,22 +55,19 @@ theorem splitHeckeOperator_apply_of_le (hϖ : Irreducible ϖ)
     (hv : v ∈ ρ.splitSphericalVectors w hw) :
     ρ.splitHeckeOperator w hw j v =
       ρ (ofSplitPlace E (Fin n) w hw (GeneralLinearGroup.scalar (Fin n) π)) v := by
-  let K := integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) (Fin n)
   -- `η_j = η_n` is the scalar `π`, so `T_{w,j} = T_{w,n}`
   have hT : ρ.splitHeckeOperator w hw j = ρ.splitHeckeOperator w hw n := by
     rw [splitHeckeOperator_eq hw ρ hϖ hπ, splitHeckeOperator_eq hw ρ hϖ hπ,
       minusculeDiag_of_le π hj, minusculeDiag_of_le π le_rfl]
-  -- the double coset of the central element `η_n` is a single left coset
-  have hcard := natCard_quotient_conjAct_minusculeDiag hϖ hπ (le_refl n)
-  rw [gaussianBinomial_self] at hcard
-  obtain ⟨_, ⟨q⟩⟩ := Nat.card_eq_one_iff_unique.mp hcard
-  have : Inhabited (K ⧸ (ConjAct.toConjAct (minusculeDiag π n n) • K).subgroupOf K) := ⟨q⟩
-  have := Unique.mk' (K ⧸ (ConjAct.toConjAct (minusculeDiag π n n) • K).subgroupOf K)
-  rw [hT, splitHeckeOperator_apply_eq_finsum hw hϖ hπ n hv, finsum_unique,
-    Subgroup.mem_center_iff.mp (minusculeDiag_self_mem_center π n), map_mul, map_mul,
-    mul_apply_eq_comp, (mem_splitSphericalVectors_iff hw).mp hv _
-      ((ofSplitPlace_mem_sphericalSubgroup_iff hw).mpr (Subtype.property _)),
-    minusculeDiag_of_le π le_rfl]
+  -- inversion at `j = 0` gives `v = ρ(η_n)⁻¹ (T_{w,n} v)`
+  have h := doubleCosetOperator_inv_minusculeDiag_apply (ρ.comp (ofSplitPlace E (Fin n) w hw)) π 0
+    ((mem_splitSphericalVectors_iff_mem_weightSpace hw).mp hv)
+  rw [Nat.sub_zero, ← splitHeckeOperator_eq hw ρ hϖ hπ n, minusculeDiag_zero, inv_one,
+    ← minusculeDiag_zero π n, ← splitHeckeOperator_eq hw ρ hϖ hπ 0,
+    splitHeckeOperator_zero_apply hw hv] at h
+  rw [hT, ← minusculeDiag_of_le π (le_refl n)]
+  conv_rhs => rw [h]
+  rw [MonoidHom.comp_apply, map_inv, self_inv_apply]
 
 section Polynomial
 
