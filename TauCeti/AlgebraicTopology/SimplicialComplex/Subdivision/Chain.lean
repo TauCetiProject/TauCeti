@@ -31,7 +31,7 @@ spanned by barycenters of faces of `σ`
 barycenters of a full flag of faces ending at `σ`
 (`TauCeti.OrderedSimplicialChain.exists_strictMono_of_mem_support_subdivision`). If the barycenters
 are distinct, a cell of `Sd z` gets its coefficient from the single cell of `z` whose barycenter is
-its last vertex (`TauCeti.OrderedSimplicialChain.subdivision_apply_eq_mul_of_mem_support`).
+its last vertex (`TauCeti.OrderedSimplicialChain.subdivision_apply_eq_mul`).
 
 A simplicial map `λ : L → K` sending each barycenter `b τ` to a vertex of `τ` is a chain inverse of
 `Sd` on one side: `λ_# ∘ Sd = 1` (`TauCeti.OrderedSimplicialChain.map_comp_subdivision`). The
@@ -67,7 +67,7 @@ vertex.
 * `TauCeti.OrderedSimplicialChain.boundary_comp_subdivision`: `∂ ∘ Sd = Sd ∘ ∂`.
 * `TauCeti.OrderedSimplicialChain.exists_strictMono_of_mem_support_subdivision`: the cells of the
   subdivision of a cell are spanned by the barycenters of full flags of its faces.
-* `TauCeti.OrderedSimplicialChain.subdivision_apply_eq_mul_of_mem_support`: a cell of the
+* `TauCeti.OrderedSimplicialChain.subdivision_apply_eq_mul`: a cell of the
   subdivision of a chain gets its coefficient from a single cell of the chain.
 * `TauCeti.OrderedSimplicialChain.map_comp_subdivision`: `λ_# ∘ Sd = 1` for every simplicial map
   sending each barycenter to a vertex of its face.
@@ -206,15 +206,15 @@ theorem exists_mem_support_of_mem_support_subdivision {n : ℕ} {z : OrderedSimp
   exact ⟨e, he, Finsupp.support_smul hd⟩
 
 /-- **A cell of the subdivision comes from a single cell.** If the barycenters are distinct and
-the cell `d` occurs in the subdivision of the cell `e`, the coefficient of `d` in the subdivision of
-a chain `z` is the coefficient of `e` in `z` times that of `d` in `Sd e`: the last vertex of `d` is
-the barycenter of `e`, so no other cell contributes. -/
-theorem subdivision_apply_eq_mul_of_mem_support (hb : Function.Injective b) {n : ℕ}
+the last vertex of the cell `d` is the barycenter of the cell `e`, the coefficient of `d` in the
+subdivision of a chain `z` is the coefficient of `e` in `z` times that of `d` in `Sd e`: the last
+vertex of every cell in the subdivision of a cell is the barycenter of that cell, so no other cell
+contributes. -/
+theorem subdivision_apply_eq_mul (hb : Function.Injective b) {n : ℕ}
     (z : OrderedSimplicialChain K R n) {e : RealizationCell K n} {d : RealizationCell L n}
-    (hd : d ∈ (subdivision R b n (single e 1)).support) :
+    (hd : b e.val = d.vertexEmbedding (Fin.last n)) :
     subdivision R b n z d = z e * subdivision R b n (single e 1) d := by
   classical
-  obtain ⟨τ, -, hbτ, hτc⟩ := exists_strictMono_of_mem_support_subdivision e hd
   induction z using Finsupp.induction_linear with
   | zero => simp
   | add z₁ z₂ h₁ h₂ => simp [h₁, h₂, add_mul]
@@ -226,8 +226,8 @@ theorem subdivision_apply_eq_mul_of_mem_support (hb : Function.Injective b) {n :
     · rw [Finsupp.single_eq_of_ne (Ne.symm he), Finsupp.notMem_support_iff.mp fun hmem ↦ he ?_]
       · simp
       obtain ⟨τ', -, hbτ', hτc'⟩ := exists_strictMono_of_mem_support_subdivision e' hmem
-      have h := (hbτ' (Fin.last n)).trans (hbτ (Fin.last n)).symm
-      rw [hτc', hτc] at h
+      have h := (hbτ' (Fin.last n)).trans hd.symm
+      rw [hτc'] at h
       exact Subtype.ext (hb h)
 
 /-- If a simplicial map `f : L → K` sends the barycenter of every face `τ` to a vertex of `τ`,
