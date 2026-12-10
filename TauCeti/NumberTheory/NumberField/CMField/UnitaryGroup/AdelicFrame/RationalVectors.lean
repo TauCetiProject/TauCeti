@@ -36,9 +36,9 @@ is its own annihilator in `𝔸^ι` and that `ψ` is primitive.
 
 ## Main definitions
 
-* `TauCeti.FramedHermitianSpace.frameCoords`: the frame coordinates `u ↦ x u` of `𝔸^ι`, read in
-  `𝔸[E]^ι`.
-* `TauCeti.FramedHermitianSpace.rationalVectors`: the lattice `γ ↦ x⁻¹ γ` of rational vectors.
+* `TauCeti.FramedHermitianSpace.rationalVectors`: the lattice `γ ↦ x⁻¹ γ` of rational vectors,
+  the preimage of `E^ι` under the frame coordinates `u ↦ x u`
+  (`TauCeti.FramedHermitianSpace.frameCoords`).
 
 ## Main results
 
@@ -83,37 +83,7 @@ namespace FramedHermitianSpace
 
 variable {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
 
-/-! ### Frame coordinates and rational vectors -/
-
-/-- The **frame coordinates** `u ↦ x u` of `𝔸^ι = E_∞^ι × 𝔸_f^ι`, read in `𝔸[E]^ι`: the
-coordinate at `i` is the adele `((x_∞ u_∞) i, (x_f u_f) i)`. -/
-def frameCoords : ((ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) ≃ₜ+ (ι → 𝔸[E]) :=
-  ContinuousAddEquiv.trans
-    { toFun u := ((↑V.frame.1 : Matrix ι ι _) *ᵥ u.1, (↑V.frame.2 : Matrix ι ι _) *ᵥ u.2)
-      invFun u := ((↑V.frame.1⁻¹ : Matrix ι ι _) *ᵥ u.1, (↑V.frame.2⁻¹ : Matrix ι ι _) *ᵥ u.2)
-      left_inv u := by simp [mulVec_mulVec]
-      right_inv u := by simp [mulVec_mulVec]
-      map_add' u v := by simp [mulVec_add]
-      continuous_toFun := by fun_prop
-      continuous_invFun := by fun_prop }
-    (adelicVectorEquiv (𝓞 E) E ι)
-
-/-- The frame coordinates of `u` at `i` are the adele `((x_∞ u_∞) i, (x_f u_f) i)`. -/
-@[simp]
-theorem frameCoords_apply (u : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) (i : ι) :
-    V.frameCoords u i =
-      (((↑V.frame.1 : Matrix ι ι _) *ᵥ u.1) i, ((↑V.frame.2 : Matrix ι ι _) *ᵥ u.2) i) :=
-  adelicVectorEquiv_apply _ i
-
-/-- The adelic vector with frame coordinates `w` is `(x_∞⁻¹ w_∞, x_f⁻¹ w_f)`. -/
-@[simp]
-theorem frameCoords_symm_apply (w : ι → 𝔸[E]) :
-    V.frameCoords.symm w = ((↑V.frame.1⁻¹ : Matrix ι ι _) *ᵥ fun i ↦ (w i).1,
-      (↑V.frame.2⁻¹ : Matrix ι ι _) *ᵥ fun i ↦ (w i).2) :=
-  V.frameCoords.injective <| by
-    rw [ContinuousAddEquiv.apply_symm_apply]
-    funext i
-    simp [mulVec_mulVec]
+/-! ### Rational vectors -/
 
 /-- The **rational vectors** `Λ_V = x⁻¹ E^ι` of `V`: the map `γ ↦ (x_∞⁻¹ γ, x_f⁻¹ γ)` from `E^ι`
 to `𝔸^ι = E_∞^ι × 𝔸_f^ι`. -/
