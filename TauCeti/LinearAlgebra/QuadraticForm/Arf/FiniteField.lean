@@ -40,10 +40,12 @@ hyperbolic planes, and Witt cancellation removes `Q₂`. The odd-dimensional cas
 invariant, is `QuadraticForm.equivalent_of_finrank_radical_eq_of_finite_of_charTwo`.
 
 The classification gives normal forms. A finite-dimensional form with nondegenerate polar form and
-trace Arf invariant `0` is isometric to an orthogonal sum of hyperbolic planes. Such a form with
-invariant `1` has the invariant of the plane `[a, b]` plus hyperbolic planes for each `a`, `b` with
-`Tr (a * b) = 1`, so Arf's theorem makes the two forms isometric. Thus each such form is an
-orthogonal sum of hyperbolic planes and at most one anisotropic plane `[1, c]`.
+trace Arf invariant `0` is isometric to an orthogonal sum of hyperbolic planes. Fix `a`, `b` with
+`Tr (a * b) = 1`. A form of dimension `2 * (m + 1)` has invariant `1` exactly when it is isometric
+to the plane `[a, b]` plus exactly `m` hyperbolic planes: the two forms have the same dimension and
+the same invariant, so Arf's theorem applies. Thus each finite-dimensional form with
+nondegenerate polar form is an orthogonal sum of hyperbolic planes and at most one anisotropic
+plane `[1, c]`.
 
 ## Main results
 
@@ -194,13 +196,6 @@ section Classification
 variable {k : Type*} [Field k] [Finite k] [Algebra (ZMod 2) k]
   {V V₁ V₂ : Type*} [AddCommGroup V] [Module k V]
   [AddCommGroup V₁] [Module k V₁] [AddCommGroup V₂] [Module k V₂]
-
-/-- Over a finite field `k` of characteristic two, an orthogonal sum of hyperbolic planes
-`binaryQuadraticForm k 0 0` has absolute-trace Arf invariant `0`. -/
-theorem traceArf_pi_binaryQuadraticForm_zero {ι : Type*} [Fintype ι] :
-    (QuadraticMap.pi fun _ : ι ↦ binaryQuadraticForm k 0 0).traceArf = 0 := by
-  rw [traceArf_pi fun _ ↦ nondegenerate_polarBilin_binaryQuadraticForm (0 : k) 0]
-  simp
 
 /-- **The absolute-trace Arf invariant detects quadratic Lagrangians.** Over a finite field `k` of
 characteristic two, a finite-dimensional quadratic form `Q` with nondegenerate polar form has

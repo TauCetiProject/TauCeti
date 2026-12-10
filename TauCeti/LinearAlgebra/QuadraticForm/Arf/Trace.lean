@@ -60,8 +60,9 @@ Over `k = ZMod 2` the trace is the identity, and this development specializes to
   `Q.traceGaussSum = (-1) ^ Q.traceArf.val * #k ^ m` in dimension `2 * m`, which determines
   `Q.traceArf`.
 * `QuadraticMap.IsometryEquiv.traceArf_eq`, `QuadraticMap.traceArf_prod`,
-  `QuadraticMap.traceArf_pi`, `TauCeti.traceArf_binaryQuadraticForm`: isometry invariance,
-  additivity on orthogonal sums, and the value on binary forms.
+  `QuadraticMap.traceArf_pi`, `TauCeti.traceArf_binaryQuadraticForm`,
+  `QuadraticMap.traceArf_pi_binaryQuadraticForm_zero`: isometry invariance, additivity on
+  orthogonal sums, the value on binary forms, and the value `0` on sums of hyperbolic planes.
 
 ## References
 
@@ -442,3 +443,16 @@ theorem traceArf_binaryQuadraticForm [Finite k] (a b : k) :
     (nondegenerate_polarBilin_binaryQuadraticForm a b) (m := 1) (by simp) (by simp)
 
 end TauCeti
+
+namespace QuadraticMap
+
+variable {k : Type*} [Field k] [Algebra (ZMod 2) k]
+
+/-- Over a finite field `k` of characteristic two, an orthogonal sum of hyperbolic planes
+`binaryQuadraticForm k 0 0` has absolute-trace Arf invariant `0`. -/
+theorem traceArf_pi_binaryQuadraticForm_zero [Finite k] {ι : Type*} [Fintype ι] :
+    (QuadraticMap.pi fun _ : ι ↦ binaryQuadraticForm k 0 0).traceArf = 0 := by
+  rw [traceArf_pi fun _ ↦ nondegenerate_polarBilin_binaryQuadraticForm (0 : k) 0]
+  simp
+
+end QuadraticMap
