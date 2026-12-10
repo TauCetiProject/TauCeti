@@ -12,6 +12,7 @@ import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Lagrangian
 import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Planar
 import TauCeti.Analysis.PDE.Incompressible.VolumePreservation
 import TauCeti.Analysis.SpecialFunctions.Log.PosLog
+import TauCeti.Dynamics.Ergodic.MeasurePreserving
 import TauCeti.Dynamics.Flow.LogLipschitz
 import TauCeti.MeasureTheory.Constructions.Polish.Graph
 import TauCeti.MeasureTheory.Function.EssSup.Basic
@@ -584,14 +585,6 @@ private lemma IsLagrangianOn.eqOn (h : o.IsLagrangianOn ω₀ M ω φ a b)
     (fun s hs ↦ (h.integral_norm s hs).le) (fun s hs ↦ (h'.integral_norm s hs).le) h.ae_norm_le
     h'.ae_norm_le h.continuousOn h'.continuousOn h.isFlowOn h'.isFlowOn h.comp_ae_eq h'.comp_ae_eq
 
-/-- Two functions that a measure-preserving homeomorphism carries to `g` agree almost
-everywhere. -/
-private lemma ae_eq_of_comp_ae_eq {f f' : E → ℝ} {e : E ≃ₜ E} (he : MeasurePreserving e)
-    (hf : f ∘ e =ᵐ[volume] g) (hf' : f' ∘ e =ᵐ[volume] g) : f =ᵐ[volume] f' := by
-  have h := (MeasurePreserving.symm e.toMeasurableEquiv he).quasiMeasurePreserving.ae_eq_comp
-    (hf.trans hf'.symm)
-  simpa [comp_def, Homeomorph.toMeasurableEquiv_symm_coe] using h
-
 /-- A Lagrangian solution on `[a, b]` passes to a vorticity `ω` carried to `g = ω₀` a.e. by a
 map `φ` that agrees on `[a, b]` with its flow. -/
 private lemma IsLagrangianOn.of_eqOn (h : o.IsLagrangianOn ω₀ M ω' ψ a b) (hg : g =ᵐ[volume] ω₀)
@@ -601,7 +594,9 @@ private lemma IsLagrangianOn.of_eqOn (h : o.IsLagrangianOn ω₀ M ω' ψ a b) (
     EventuallyEq.trans (Eventually.of_forall (htr t ht)) hg
   have hae (t : ℝ) (ht : t ∈ Icc a b) : ω t =ᵐ[volume] ω' t := by
     obtain ⟨e, he, hmp⟩ := h.homeomorph t ht
-    exact ae_eq_of_comp_ae_eq hmp (he ▸ hφ ht ▸ hc t ht) (he ▸ h.comp_ae_eq t ht)
+    have h₁ : ω t ∘ e =ᵐ[volume] ω₀ := he ▸ hφ ht ▸ hc t ht
+    have h₂ : ω' t ∘ e =ᵐ[volume] ω₀ := he ▸ h.comp_ae_eq t ht
+    exact (hmp.comp_ae_eq_comp_iff (e := e.toMeasurableEquiv)).1 (h₁.trans h₂.symm)
   have hu (t : ℝ) (ht : t ∈ Icc a b) : ω t ⋆[lsmul ℝ ℝ] o.biotSavartKernel =
       ω' t ⋆[lsmul ℝ ℝ] o.biotSavartKernel :=
     convolution_congr _ (hae t ht) EventuallyEq.rfl
