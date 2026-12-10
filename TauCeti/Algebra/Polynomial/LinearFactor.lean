@@ -46,6 +46,8 @@ polynomial by at most `k`, provided `q` commutes with its own Hasse derivatives 
 * `Polynomial.modByMonic_X_sub_C_eq_C_eval_of_commute`: the remainder theorem over any ring, at
   a point commuting with the coefficients.
 * `Polynomial.natDegree_C_sub_X`: the reversed linear factor `C x - X` has degree `1`.
+* `Polynomial.trailingCoeff_X_sub_C`: the lowest nonzero coefficient of `X - C a` is `-a` for
+  `a ≠ 0`.
 * `Polynomial.one_sub_C_mul_X_ne_zero`: the linear factor `1 - C c * X`, with constant
   coefficient `1`, is nonzero.
 * `Polynomial.X_sub_C_mul_X_sub_C_eq_iff`: two products of monic linear factors over a
@@ -134,6 +136,10 @@ theorem natDegree_C_sub_X [Nontrivial R] (x : R) :
 /-- The linear polynomial `1 - C c * X` is nonzero, its constant coefficient being `1`. -/
 theorem one_sub_C_mul_X_ne_zero [Nontrivial R] (c : R) : (1 - C c * X : R[X]) ≠ 0 :=
   fun h => by simpa using congrArg (·.coeff 0) h
+
+/-- The lowest nonzero coefficient of `X - C a` is `-a` when `a ≠ 0`. -/
+theorem trailingCoeff_X_sub_C {a : R} (ha : a ≠ 0) : (X - C a).trailingCoeff = -a := by
+  rw [trailingCoeff_eq_coeff_zero] <;> simp [ha]
 
 /-- The expansion of a product of two monic linear factors over a noncommutative ring. -/
 theorem X_sub_C_mul_X_sub_C (a b : R) :

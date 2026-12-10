@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.RuleOfSigns
+public import TauCeti.Algebra.Polynomial.LinearFactor
 public import TauCeti.Data.List.SignVariations
 
 /-! # Parity of the sign variations of a polynomial
@@ -33,7 +34,21 @@ namespace Polynomial
 
 section Semiring
 
-variable {R : Type*} [Semiring R] [LinearOrder R]
+variable {R : Type*} [Semiring R]
+
+/-- Read from the constant term up, the coefficient list of a nonzero polynomial starts with
+`natTrailingDegree` zeros followed by `trailingCoeff`. This is the trailing counterpart of
+`Polynomial.coeffList_eq_cons_leadingCoeff`. -/
+theorem reverse_coeffList_eq_replicate_append {f : R[X]} (hf : f ≠ 0) :
+    ∃ l, f.coeffList.reverse = List.replicate f.natTrailingDegree 0 ++ f.trailingCoeff :: l := by
+  obtain ⟨k, hk⟩ : ∃ k, f.natDegree + 1 = f.natTrailingDegree + (k + 1) :=
+    ⟨f.natDegree - f.natTrailingDegree, by have := natTrailingDegree_le_natDegree f; omega⟩
+  rw [coeffList_of_ne_zero hf, List.map_reverse, List.reverse_reverse, hk, List.range_add,
+    List.range_succ_eq_map, List.map_append, List.map_cons]
+  refine ⟨_, congrArg₂ (· ++ ·) (List.eq_replicate_iff.mpr ⟨by simp, ?_⟩) rfl⟩
+  simpa using fun i => coeff_eq_zero_of_lt_natTrailingDegree
+
+variable [LinearOrder R]
 
 /-- The first nonzero entry of the coefficient list of a polynomial, read from the top, is its
 leading coefficient, so the list has the leading sign of `leadingCoeff`. -/
@@ -52,17 +67,9 @@ theorem lastSign_coeffList (f : R[X]) :
     f.coeffList.lastSign = SignType.sign f.trailingCoeff := by
   rcases eq_or_ne f 0 with rfl | hf
   · simp
-  obtain ⟨k, hk⟩ : ∃ k, f.natDegree + 1 = f.natTrailingDegree + (k + 1) :=
-    ⟨f.natDegree - f.natTrailingDegree, by have := natTrailingDegree_le_natDegree f; omega⟩
-  -- Below `natTrailingDegree f` every coefficient vanishes; the next one is `trailingCoeff f`.
-  have h0 : ((List.range f.natTrailingDegree).map f.coeff).firstSign = 0 :=
-    List.firstSign_eq_zero_iff.mpr (by simpa using fun i => coeff_eq_zero_of_lt_natTrailingDegree)
-  have htc := trailingCoeff_ne_zero.mpr hf
-  rw [trailingCoeff] at htc ⊢
-  rw [← List.firstSign_reverse, coeffList_of_ne_zero hf, List.map_reverse, List.reverse_reverse,
-    hk, List.range_add, List.map_append, List.firstSign_append, h0]
-  simp only [↓reduceIte, List.range_succ_eq_map, List.map_cons, add_zero]
-  exact List.firstSign_cons_of_ne_zero _ htc
+  obtain ⟨l, hl⟩ := reverse_coeffList_eq_replicate_append hf
+  rw [← List.firstSign_reverse, hl]
+  simp [List.firstSign_append, List.firstSign_eq_zero_iff, hf]
 
 /-- **Parity of the sign variations.** A polynomial has an even number of sign variations in its
 coefficients exactly when its lowest nonzero and its leading coefficient have the same sign. -/
@@ -72,16 +79,6 @@ theorem even_signVariations_iff_sign_trailingCoeff_eq_sign_leadingCoeff (f : R[X
     lastSign_coeffList, eq_comm]
 
 end Semiring
-
-section Ring
-
-variable {R : Type*} [Ring R]
-
-/-- The lowest nonzero coefficient of `X - a` is `-a` when `a ≠ 0`. -/
-theorem trailingCoeff_X_sub_C {a : R} (ha : a ≠ 0) : (X - C a).trailingCoeff = -a := by
-  rw [trailingCoeff_eq_coeff_zero] <;> simp [ha]
-
-end Ring
 
 section OrderedCommRing
 
