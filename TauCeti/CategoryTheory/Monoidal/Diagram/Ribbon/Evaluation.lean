@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.EqToHom
 public import TauCeti.CategoryTheory.Monoidal.Diagram.Ribbon.Basic
 public import TauCeti.CategoryTheory.Monoidal.Free.DualitySignature.Interpretation
 public import TauCeti.CategoryTheory.Monoidal.Pivotal.Trace
@@ -480,14 +481,6 @@ private theorem ribbonEvaluation_lift_map_pivotal (I : S.couponSignature.Interpr
         (fun c : S.toDualitySignature.Obj => I.obj c) I.ribbonGeneratorMap).map
           (eqToHom (S.mk_of_rightDual_rightDual c).symm ≫ S.pivotal false c ≫
             eqToHom (S.mk_wordObject_forward c)) = (pivotalIsoApp (I.obj c)).inv := by
-  have htransport {W X Y Z : S.toDualitySignature.FreeRigid}
-      (hx : W = X) (g : X ⟶ Y) (hy : Y = Z) :
-      I.ribbonEvaluation.map (eqToHom hx ≫ g ≫ eqToHom hy) ≍
-        I.ribbonEvaluation.map g := by
-    cases hx
-    cases hy
-    simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using
-      (HEq.rfl : I.ribbonEvaluation.map g ≍ I.ribbonEvaluation.map g)
   let O : S.toDualitySignature.FreeRigid := DualitySignature.FreeRigid.of c
   let Od : S.toDualitySignature.FreeRigid := Oᘁ
   let Odd : S.toDualitySignature.FreeRigid := Odᘁ
@@ -497,8 +490,9 @@ private theorem ribbonEvaluation_lift_map_pivotal (I : S.couponSignature.Interpr
         eqToHom (S.mk_wordObject_forward c)
     refine (CategoryTheory.Functor.hcongr_hom I.ribbonEvaluation_def v).symm.trans ?_
     have hv : I.ribbonEvaluation.map v ≍ I.ribbonEvaluation.map (S.pivotal false c) :=
-      htransport (S.mk_of_rightDual_rightDual c).symm (S.pivotal false c)
-        (S.mk_wordObject_forward c)
+      CategoryTheory.Functor.map_heq I.ribbonEvaluation
+        (S.mk_of_rightDual_rightDual c).symm (S.mk_wordObject_forward c).symm
+        ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _))
     exact hv.trans ((conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_of_rightDual_rightDual c)
       (I.ribbonEvaluation_obj_forward c)).1 (I.ribbonEvaluation_map_pivotal_negative c))
   · let v : O ⟶ Odd :=
@@ -506,8 +500,9 @@ private theorem ribbonEvaluation_lift_map_pivotal (I : S.couponSignature.Interpr
         eqToHom (S.mk_of_rightDual_rightDual c)
     refine (CategoryTheory.Functor.hcongr_hom I.ribbonEvaluation_def v).symm.trans ?_
     have hv : I.ribbonEvaluation.map v ≍ I.ribbonEvaluation.map (S.pivotal true c) :=
-      htransport (S.mk_wordObject_forward c).symm (S.pivotal true c)
-        (S.mk_of_rightDual_rightDual c)
+      CategoryTheory.Functor.map_heq I.ribbonEvaluation
+        (S.mk_wordObject_forward c).symm (S.mk_of_rightDual_rightDual c).symm
+        ((eqToHom_comp_heq _ _).trans (comp_eqToHom_heq _ _))
     exact hv.trans ((conj_eqToHom_iff_heq _ _ (I.ribbonEvaluation_obj_forward c)
       (I.ribbonEvaluation_obj_of_rightDual_rightDual c)).1
         (I.ribbonEvaluation_map_pivotal_positive c))
