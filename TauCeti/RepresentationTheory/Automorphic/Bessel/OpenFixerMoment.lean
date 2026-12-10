@@ -16,7 +16,7 @@ The main-term estimate controls the cut Bessel amplitudes, whereas the Poincaré
 compression uses the full amplitudes. The diagonal link estimate, the mixed-link error,
 and the error from cutting can be combined in a finite `ℓ²` sum without losing a constant
 factor on the main term. The comparison `b ^ (11 * k * f) * I ≤ C` of the identity moment `I`
-with the main moment `C` is supplied as a hypothesis; with `a ≤ f` it gives
+with the main moment `C` is supplied as a hypothesis; with `a ≤ f`, `1 ≤ b` and `0 ≤ I` it gives
 `I ≤ C / b ^ (6 * k * a)`, the rescaled budget. In the application `a` counts the fixed places
 of an open frame fixer among the `f` chosen places.
 
@@ -44,6 +44,7 @@ of an open frame fixer among the `f` chosen places.
 public section
 
 open Finset
+open scoped InnerProductSpace
 
 namespace TauCeti.Bessel
 
@@ -108,9 +109,10 @@ private theorem norm_sq_le_of_cut_amplitude {E : Type*} [SeminormedAddCommGroup 
 
 /-- A cut energy bound `∑ ‖cut i‖² ≤ ν² ((1 + 1 / b⁴) C / b ^ (6 k a) + I / b⁴⁰)` and a
 full-minus-cut energy bound `∑ ‖full i - cut i‖² ≤ ν² I / b⁴⁰`, together with
-`b ^ (11 k f) I ≤ C` and `a ≤ f`, give `∑ ‖full i‖² ≤ ν² (1 + 4 / b⁴) C / b ^ (6 k a)`. In the
-application `a` counts the fixed places of an open frame fixer, and the `I / b⁴⁰` term of the cut
-bound absorbs the mixed-link error. -/
+`b ^ (11 k f) I ≤ C`, `a ≤ f` and `2 ≤ b`, give
+`∑ ‖full i‖² ≤ ν² (1 + 4 / b⁴) C / b ^ (6 k a)`. In the application `a` counts the fixed
+places of an open frame fixer, and the `I / b⁴⁰` term of the cut bound absorbs the mixed-link
+error. -/
 theorem sum_norm_sq_le_of_sum_norm_sq_le_of_sum_norm_sq_sub_le {ι E : Type*}
     [SeminormedAddCommGroup E]
     (s : Finset ι) (full cut : ι → E) {b I C ν : ℝ} {a f k : ℕ} (hb : 2 ≤ b) (ha : a ≤ f)
@@ -152,7 +154,7 @@ theorem sum_norm_sq_le_of_sum_norm_sq_add_sum_offDiag_le {ι κ 𝕜 E : Type*} 
     (hidentity : b ^ (11 * k * f) * I ≤ C)
     (hdiag : ∑ i ∈ s, ∑ j ∈ links i, ‖cut i j‖ ^ 2 ≤
       ν ^ 2 * ((1 + 1 / b ^ 4) * (C / b ^ (6 * k * a))))
-    (hmixed : ∑ i ∈ s, ∑ p ∈ (links i).offDiag, RCLike.re (inner 𝕜 (cut i p.1) (cut i p.2)) ≤
+    (hmixed : ∑ i ∈ s, ∑ p ∈ (links i).offDiag, RCLike.re ⟪cut i p.1, cut i p.2⟫_𝕜 ≤
       ν ^ 2 * (I / b ^ 40))
     (herr : ∑ i ∈ s, ‖full i - ∑ j ∈ links i, cut i j‖ ^ 2 ≤ ν ^ 2 * (I / b ^ 40)) :
     ∑ i ∈ s, ‖full i‖ ^ 2 ≤ ν ^ 2 * ((1 + 4 / b ^ 4) * (C / b ^ (6 * k * a))) := by
