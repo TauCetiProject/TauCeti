@@ -21,8 +21,8 @@ import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Residues
 /-!
 # The L-polynomial of a multiplicative character sum
 
-For a character `χ` of a finite field and a polynomial `f`, give each monic modulus `g` the
-weight `χ(Res(g,f))`. Suppose the character takes values in a commutative semiring with right
+For a character `χ` of a finite field and a polynomial `f`, each monic modulus `g` has weight
+`χ.normWeight f g = χ(Res(g,f))`. Suppose the target is a commutative semiring with right
 cancellation by nonzero factors. If `f` is not a constant times an `orderOf χ`-th power, the
 L-series has degree strictly less than the degree of the radical of `f`. In degrees at least
 that of the radical, monic polynomials cover the product of the residue fields uniformly, and
@@ -35,55 +35,55 @@ at least one local character sum is zero.
 
 public section
 
-open Finset Polynomial UniqueFactorizationMonoid
+open Finset Polynomial TauCeti.Polynomial UniqueFactorizationMonoid
 open scoped Polynomial
 
-namespace TauCeti.Polynomial
+namespace MulChar
 
 /-- The character of the norm of `f` in `R[X] ⧸ (g)`. For monic `g` this is
 `χ (g.resultant f)`. -/
-noncomputable def mulCharResultant {R T : Type*} [CommRing R] [CommMonoidWithZero T]
+noncomputable def normWeight {R T : Type*} [CommRing R] [CommMonoidWithZero T]
     (χ : MulChar R T) (f g : R[X]) : T :=
   χ (Algebra.norm R (AdjoinRoot.mk g f))
 
 /-- Evaluation of the weight at an arbitrary modulus. -/
-theorem mulCharResultant_apply {R T : Type*} [CommRing R] [CommMonoidWithZero T]
+theorem normWeight_apply {R T : Type*} [CommRing R] [CommMonoidWithZero T]
     (χ : MulChar R T) (f g : R[X]) :
-    mulCharResultant χ f g = χ (Algebra.norm R (AdjoinRoot.mk g f)) := (rfl)
+    χ.normWeight f g = χ (Algebra.norm R (AdjoinRoot.mk g f)) := (rfl)
 
 /-- On a monic modulus the norm character takes the value of the character at the resultant. -/
-theorem mulCharResultant_eq_resultant {R T : Type*} [CommRing R] [CommMonoidWithZero T]
+theorem normWeight_eq_resultant {R T : Type*} [CommRing R] [CommMonoidWithZero T]
     (χ : MulChar R T) (f : R[X]) {g : R[X]} (hg : g.Monic) :
-    mulCharResultant χ f g = χ (g.resultant f) := by
-  simp only [mulCharResultant, AdjoinRoot.norm_mk_eq_resultant hg]
+    χ.normWeight f g = χ (g.resultant f) := by
+  simp only [normWeight, AdjoinRoot.norm_mk_eq_resultant hg]
 
 /-- The unit modulus has weight one. -/
-@[simp] theorem mulCharResultant_one {R T : Type*} [CommRing R] [CommMonoidWithZero T]
-    (χ : MulChar R T) (f : R[X]) : mulCharResultant χ f 1 = 1 := by
-  simp [mulCharResultant_eq_resultant χ f monic_one]
+@[simp] theorem normWeight_one {R T : Type*} [CommRing R] [CommMonoidWithZero T]
+    (χ : MulChar R T) (f : R[X]) : χ.normWeight f 1 = 1 := by
+  simp [normWeight_eq_resultant χ f monic_one]
 
 /-- Associated moduli define the same character weight. -/
-theorem mulCharResultant_eq_of_associated {R T : Type*} [CommRing R] [CommMonoidWithZero T]
+theorem normWeight_eq_of_associated {R T : Type*} [CommRing R] [CommMonoidWithZero T]
     (χ : MulChar R T) (f : R[X]) {g h : R[X]} (hgh : Associated g h) :
-    mulCharResultant χ f g = mulCharResultant χ f h := by
+    χ.normWeight f g = χ.normWeight f h := by
   let e := AdjoinRoot.algEquivOfAssociated R g h hgh
   have he : e (AdjoinRoot.mk g f) = AdjoinRoot.mk h f := by
     calc
       _ = e (aeval (AdjoinRoot.root g) f) := by rw [AdjoinRoot.aeval_eq]
       _ = aeval (e (AdjoinRoot.root g)) f := (aeval_algHom_apply e.toAlgHom _ f).symm
       _ = _ := by rw [AdjoinRoot.algEquivOfAssociated_root, AdjoinRoot.aeval_eq]
-  rw [mulCharResultant_apply, mulCharResultant_apply,
+  rw [normWeight_apply, normWeight_apply,
     ← Algebra.norm_eq_of_algEquiv e (AdjoinRoot.mk g f), he]
 
 open Classical in
 /-- Monic moduli of equal degree give the same weight if they agree modulo the radical of `f`. -/
-theorem mulCharResultant_eq_of_mk_radical_eq {F T : Type*} [Field F] [CommMonoidWithZero T]
+theorem normWeight_eq_of_mk_radical_eq {F T : Type*} [Field F] [CommMonoidWithZero T]
     (χ : MulChar F T) (f : F[X]) {g h : F[X]} (hg : g.Monic) (hh : h.Monic)
     (hd : g.natDegree = h.natDegree)
     (he : AdjoinRoot.mk (radical f) g = AdjoinRoot.mk (radical f) h) :
-    mulCharResultant χ f g = mulCharResultant χ f h := by
+    χ.normWeight f g = χ.normWeight f h := by
   classical
-  rw [mulCharResultant_eq_resultant χ f hg, mulCharResultant_eq_resultant χ f hh,
+  rw [normWeight_eq_resultant χ f hg, normWeight_eq_resultant χ f hh,
     MulChar.apply_resultant_eq_prod_norm, MulChar.apply_resultant_eq_prod_norm, hd,
     toFinset_normalizedFactors]
   congr 1
@@ -94,50 +94,50 @@ theorem mulCharResultant_eq_of_mk_radical_eq {F T : Type*} [Field F] [CommMonoid
   rw [hmk]
 
 /-- The resultant character is multiplicative on monic moduli, including repeated factors. -/
-theorem isMonicMultiplicative_mulCharResultant {R T : Type*} [CommRing R] [CommMonoidWithZero T]
-    (χ : MulChar R T) (f : R[X]) : IsMonicMultiplicative (mulCharResultant χ f) := by
+theorem isMonicMultiplicative_normWeight {R T : Type*} [CommRing R] [CommMonoidWithZero T]
+    (χ : MulChar R T) (f : R[X]) : IsMonicMultiplicative (χ.normWeight f) := by
   rw [isMonicMultiplicative_iff]
   constructor
-  · exact mulCharResultant_one χ f
+  · exact normWeight_one χ f
   · intro g h hg hh
-    rw [mulCharResultant_eq_resultant χ f (hg.mul hh), mulCharResultant_eq_resultant χ f hg,
-      mulCharResultant_eq_resultant χ f hh, hg.natDegree_mul hh]
+    rw [normWeight_eq_resultant χ f (hg.mul hh), normWeight_eq_resultant χ f hg,
+      normWeight_eq_resultant χ f hh, hg.natDegree_mul hh]
     rw [resultant_mul_left _ _ _ _ le_rfl, map_mul]
 
 /-- The character at a linear modulus evaluates the original polynomial at its root. -/
-@[simp] theorem mulCharResultant_X_sub_C {R T : Type*} [CommRing R] [CommMonoidWithZero T]
+@[simp] theorem normWeight_X_sub_C {R T : Type*} [CommRing R] [CommMonoidWithZero T]
     (χ : MulChar R T) (f : R[X]) (c : R) :
-    mulCharResultant χ f (X - C c) = χ (f.eval c) := by
+    χ.normWeight f (X - C c) = χ (f.eval c) := by
   rcases subsingleton_or_nontrivial R with hs | hs
   · exact congrArg χ (Subsingleton.elim _ _)
-  rw [mulCharResultant_eq_resultant χ f (monic_X_sub_C c), natDegree_X_sub_C,
+  rw [normWeight_eq_resultant χ f (monic_X_sub_C c), natDegree_X_sub_C,
     resultant_X_sub_C_left _ _ _ le_rfl]
 
 /-- Raising the weight of the minimal polynomial of `x` to
 `Module.finrank F E / (minpoly F x).natDegree` gives the character of the norm of `f(x)`.
 For a finite extension the exponent is `[E : F⟮x⟯]`. For an infinite extension the finrank
 and the exponent are zero, and the norm from `E` is one. -/
-theorem mulCharResultant_minpoly_pow {F E T : Type*} [Field F] [Field E] [Algebra F E]
+theorem normWeight_minpoly_pow {F E T : Type*} [Field F] [Field E] [Algebra F E]
     [CommMonoidWithZero T] (χ : MulChar F T) (f : F[X]) (x : E) :
-    mulCharResultant χ f (minpoly F x) ^ (Module.finrank F E / (minpoly F x).natDegree) =
+    χ.normWeight f (minpoly F x) ^ (Module.finrank F E / (minpoly F x).natDegree) =
       χ (Algebra.norm F (aeval x f)) := by
-  rw [mulCharResultant, ← map_pow, AdjoinRoot.norm_mk_minpoly_pow]
+  rw [normWeight, ← map_pow, AdjoinRoot.norm_mk_minpoly_pow]
 
 /-- Summing the weight over a finite extension gives the character sum of the norms of `f(x)`. -/
-theorem extensionSum_mulCharResultant {F T : Type*} [Field F] (E : Type*) [Field E] [Fintype E]
+theorem extensionSum_normWeight {F T : Type*} [Field F] (E : Type*) [Field E] [Fintype E]
     [Algebra F E] [CommSemiring T] (χ : MulChar F T) (f : F[X]) :
-    extensionSum E (mulCharResultant χ f) = ∑ x : E, χ (Algebra.norm F (aeval x f)) := by
-  simp only [extensionSum_def, mulCharResultant_minpoly_pow]
+    extensionSum E (χ.normWeight f) = ∑ x : E, χ (Algebra.norm F (aeval x f)) := by
+  simp only [extensionSum_def, normWeight_minpoly_pow]
 
 open Classical in
 /-- The coefficient sums vanish from the degree of the radical on if `f` is not a scalar
 multiple of an `orderOf χ`-th power and the target commutative semiring admits right
 cancellation by nonzero factors. -/
-theorem coeff_lSeries_mulCharResultant_eq_zero {F T : Type*} [Field F] [Finite F]
+theorem coeff_lSeries_normWeight_eq_zero {F T : Type*} [Field F] [Finite F]
     [CommSemiring T] [IsRightCancelMulZero T] (χ : MulChar F T) {f : F[X]}
     (hn : ¬ ∃ a : F, ∃ q : F[X], f = C a * q ^ orderOf χ)
     {d : ℕ} (hd : (radical f).natDegree ≤ d) :
-    PowerSeries.coeff d (lSeries (mulCharResultant χ f)) = 0 := by
+    PowerSeries.coeff d (lSeries (χ.normWeight f)) = 0 := by
   classical
   let := Fintype.ofFinite F
   have hf : f ≠ 0 := fun h ↦ hn ⟨0, 1, by simp [h]⟩
@@ -162,7 +162,7 @@ theorem coeff_lSeries_mulCharResultant_eq_zero {F T : Type*} [Field F] [Finite F
   rw [← hrad] at hd
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le hd
   rw [coeff_lSeries_eq_sum_monicOfCoeff]
-  simp_rw [mulCharResultant_eq_resultant χ f (monic_monicOfCoeff _),
+  simp_rw [normWeight_eq_resultant χ f (monic_monicOfCoeff _),
     MulChar.apply_resultant_eq_prod_norm, natDegree_monicOfCoeff, toFinset_normalizedFactors]
   rw [← mul_sum]
   have hw (g : F[X]) : (∏ P ∈ s, χ (Algebra.norm F (AdjoinRoot.mk P g)) ^
@@ -176,11 +176,11 @@ open Classical in
 /-- If `f` is not a scalar times an `orderOf χ`-th power, the L-series has degree less than the
 number of distinct roots of `f` in an algebraic closure of its finite base field, provided the
 target commutative semiring admits right cancellation by nonzero factors. -/
-theorem exists_degree_lt_coe_eq_lSeries_mulCharResultant {F T : Type*} [Field F] [Finite F]
+theorem exists_degree_lt_coe_eq_lSeries_normWeight {F T : Type*} [Field F] [Finite F]
     [CommSemiring T] [IsRightCancelMulZero T]
     (χ : MulChar F T) {f : F[X]} (hn : ¬ ∃ a : F, ∃ q : F[X], f = C a * q ^ orderOf χ) :
     ∃ p : T[X], p.degree < (radical f).natDegree ∧
-      (p : PowerSeries T) = lSeries (mulCharResultant χ f) :=
-  exists_degree_lt_coe_eq_lSeries _ fun _ ↦ coeff_lSeries_mulCharResultant_eq_zero χ hn
+      (p : PowerSeries T) = lSeries (χ.normWeight f) :=
+  exists_degree_lt_coe_eq_lSeries _ fun _ ↦ coeff_lSeries_normWeight_eq_zero χ hn
 
-end TauCeti.Polynomial
+end MulChar

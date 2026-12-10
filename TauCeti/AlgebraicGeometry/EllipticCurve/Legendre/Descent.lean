@@ -12,6 +12,7 @@ import Mathlib.Algebra.Ring.Fin
 import Mathlib.GroupTheory.QuotientGroup.UnitsModPow
 import TauCeti.Algebra.Group.PowMonoidHom
 import TauCeti.Algebra.Polynomial.RingDivision
+import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.AdjoinRoot.ChineseRemainder
 import TauCeti.RingTheory.NormTrace.Pi
 
@@ -53,11 +54,6 @@ theorem f_scaledLegendre (d l : R) :
   simp only [Affine.f, scaledLegendre_a₂, scaledLegendre_a₄, scaledLegendre_a₆, map_neg,
     map_mul, map_add, map_one, map_pow, map_zero, add_zero]
   ring
-
-private theorem quotientSpanXSubCAlgEquiv_adjoinRoot_mk (x : R) (p : R[X]) :
-    quotientSpanXSubCAlgEquiv x (AdjoinRoot.mk (X - C x) p) = p.eval x := by
-  unfold AdjoinRoot.mk
-  exact quotientSpanXSubCAlgEquiv_mk x p
 
 end Cubic
 
