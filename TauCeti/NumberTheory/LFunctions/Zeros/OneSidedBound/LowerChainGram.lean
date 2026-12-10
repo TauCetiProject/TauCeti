@@ -12,11 +12,11 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 # Gram matrices of the lower theta chain
 
 Before the terminal stage, the lower space is the orthogonal sum of a definite block of rank
-`n_j` and a string of length `m - 1 - j`. In the string, reversed pairs are hyperbolic, and
-an unpaired middle vector has norm `-N`, with `N` the level prime. The terminal space is
-standard definite. The matrices have integer entries; the determinant test describes
-where the displayed integral basis is already unimodular and where its middle line needs
-to be treated separately in the construction of the adelic lattice.
+`lowerChainDefiniteRank j` and a string of length `m - 1 - j`. In the string, reversed pairs
+are hyperbolic, and an unpaired middle vector has norm `-N`, with `N` the level prime. The
+terminal space is standard definite. The matrices have integer entries; the determinant test
+describes where the displayed integral basis is already unimodular and where its middle line
+needs to be treated separately in the construction of the adelic lattice.
 
 The lower-space Gram convention is that of `New.Data.spaceY_gram_eq` and
 `New.Data.isStd_spaceY_of_le` in `New/UpperBound/Objects/Rows.lean` of
@@ -85,7 +85,7 @@ theorem card_lowerChainGram_index (j : ℕ) :
       r + j * t := by
   rw [Fintype.card_sum, Fintype.card_fin, Fintype.card_fin]
   by_cases hj : j < m
-  · have hm : m ≤ r + 1 := D.two_pow_e_le_three_pow_e'_add_one
+  · have hm : m ≤ r := D.chainLength_le_rank
     rw [D.lowerChainDefiniteRank_of_lt hj, lowerChainStringLength_def, Nat.mul_succ]
     omega
   · rw [D.lowerChainDefiniteRank_of_le (Nat.le_of_not_gt hj),
@@ -126,6 +126,7 @@ theorem isUnit_det_lowerChainGram_iff (R : Type*) [CommRing R] (j : ℕ) :
   · have hm := Nat.le_of_not_gt hj
     simp [D.lowerChainGram_eq_one_of_le R ((Nat.sub_le _ _).trans hm), hm]
 
+-- `high`: over the field, `simp` would otherwise first rewrite `IsUnit` to `≠ 0`.
 /-- The lower-space Gram matrix over the cyclotomic host is nonsingular. -/
 @[simp high] theorem isUnit_det_lowerChainGram_hostField (j : ℕ) :
     IsUnit (D.lowerChainGram (P.hostField (22 * D.e)) j).det :=
