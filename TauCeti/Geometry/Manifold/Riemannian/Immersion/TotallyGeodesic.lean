@@ -15,6 +15,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCiv
 
 A global unit normal to a surface with vanishing second fundamental form has zero differential.
 On a preconnected surface this makes the normal constant and the image lies in an affine plane.
+More generally, a differentiable map with a normal field of zero differential lies in a translate
+of the orthogonal complement of that normal.
 
 Adapted from Riccardo Brasca's flat-leaf argument in
 [ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory/tree/ee03acc80c133c04557e005c9b7eaf11997056e5),
@@ -33,6 +35,37 @@ open scoped ContDiff InnerProductSpace Manifold Topology
 namespace TauCeti
 
 open TauCeti.Manifold
+
+section
+
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {H M : Type*} [TopologicalSpace H] [TopologicalSpace M] [ChartedSpace H M]
+  {I : ModelWithCorners ℝ F H} [IsManifold I 1 M] {f ν : M → E}
+
+local notation "J" => 𝓘(ℝ, E)
+
+/-- A differentiable map from a preconnected manifold with a normal field of zero differential
+lies in the translate through `f p` of `(ℝ ∙ ν p)ᗮ`. -/
+theorem sub_mem_orthogonal_of_mfderiv_normal_eq_zero [PreconnectedSpace M]
+    (hf : MDifferentiable I J f) (hν : MDifferentiable I J ν)
+    (hn : ∀ x, (ν x : TangentSpace J (f x)) ∈ orthogonalNormalSpace I J f x)
+    (hflat : ∀ x, mfderiv I J ν x = 0) (p x : M) : f x - f p ∈ (ℝ ∙ ν p)ᗮ := by
+  let L : E →L[ℝ] ℝ := innerSL ℝ (ν p)
+  have hg : MDifferentiable I 𝓘(ℝ) (L ∘ f) :=
+    ((L.contMDiff (n := 2)).mdifferentiable (by norm_num)).comp hf
+  have hzero (y : M) : mfderiv I 𝓘(ℝ) (L ∘ f) y = 0 := by
+    apply mvfderiv_eq_zero_iff.mp
+    ext1 v
+    rw [L.mvfderiv_comp_apply (hf y), zero_apply]
+    -- Evaluate the inner-product functional L on the vector-space reading of the derivative.
+    change ⟪ν p, mvfderiv I f y v⟫_ℝ = 0
+    rw [hν.apply_eq_of_mfderiv_eq_zero hflat p y, real_inner_comm]
+    exact mem_orthogonalNormalSpace_iff.mp (hn y) v
+  rw [Submodule.mem_orthogonal_singleton_iff_inner_right, inner_sub_right, sub_eq_zero]
+  exact hg.apply_eq_of_mfderiv_eq_zero hzero x p
+
+end
 
 local notation "ℝ²" => EuclideanSpace ℝ (Fin 2)
 local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
@@ -94,26 +127,6 @@ theorem mfderiv_unitNormal_eq_zero_of_secondFundamentalFormAt_eq_zero
   rw [← hc, real_inner_smul_left, congrFun hlen x, mul_one] at hDorth
   rw [← hD, ← hc, hDorth]
   exact zero_smul ℝ (N x)
-
-/-- A preconnected surface whose normal has zero differential lies in the translate through
-`f p` of `(ℝ ∙ ν p)ᗮ`. This translate is an affine plane when `ν p ≠ 0`. -/
-theorem sub_mem_orthogonal_of_mfderiv_normal_eq_zero [PreconnectedSpace M]
-    (hf : MDifferentiable I J f) (hν : MDifferentiable I J ν)
-    (hn : ∀ x, (ν x : TangentSpace J (f x)) ∈ orthogonalNormalSpace I J f x)
-    (hflat : ∀ x, mfderiv I J ν x = 0) (p x : M) : f x - f p ∈ (ℝ ∙ ν p)ᗮ := by
-  let L : ℝ³ →L[ℝ] ℝ := innerSL ℝ (ν p)
-  have hg : MDifferentiable I 𝓘(ℝ) (L ∘ f) :=
-    ((L.contMDiff (n := 2)).mdifferentiable (by norm_num)).comp hf
-  have hzero (y : M) : mfderiv I 𝓘(ℝ) (L ∘ f) y = 0 := by
-    apply mvfderiv_eq_zero_iff.mp
-    ext1 v
-    rw [L.mvfderiv_comp_apply (hf y), zero_apply]
-    -- Evaluate the inner-product functional L on the vector-space reading of the derivative.
-    change ⟪ν p, mvfderiv I f y v⟫_ℝ = 0
-    rw [hν.apply_eq_of_mfderiv_eq_zero hflat p y, real_inner_comm]
-    exact mem_orthogonalNormalSpace_iff.mp (hn y) v
-  rw [Submodule.mem_orthogonal_singleton_iff_inner_right, inner_sub_right, sub_eq_zero]
-  exact hg.apply_eq_of_mfderiv_eq_zero hzero x p
 
 /-- A preconnected surface with vanishing second fundamental form and a global unit normal
 lies in the affine plane orthogonal to that normal at any base point. -/

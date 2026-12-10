@@ -9,7 +9,9 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.IsManifold.InteriorBoundary
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
+import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import Mathlib.Analysis.LocallyConvex.HahnBanach
@@ -125,29 +127,20 @@ namespace TauCeti
 if its ambient translate has injective differential and the source model has the same dimension
 as the submodule. -/
 theorem _root_.ContMDiff.isOpen_range_submodule_of_injective_mfderiv
-    [FiniteDimensional 𝕜 F] [FiniteDimensional 𝕜 W] [J.Boundaryless]
+    [FiniteDimensional 𝕜 W] [J.Boundaryless]
     {g : N → W} {b : E} (hg : ContMDiff J 𝓘(𝕜, W) n g)
     (hcoe : ∀ x, (g x : E) = f x - b)
     (hinjF : ∀ x, Injective (mfderiv J 𝓘(𝕜, E) f x))
     (hdim : Module.finrank 𝕜 F = Module.finrank 𝕜 W) (hn : 1 ≤ n) :
     IsOpen (range g) := by
   have hn0 : n ≠ 0 := by rintro rfl; simp at hn
-  have hinj (x : N) : Injective (mfderiv J 𝓘(𝕜, W) g x) := by
-    have hcomp : W.subtypeL ∘ g = fun x ↦ f x - b := funext hcoe
-    intro v w hvw
-    apply hinjF x
-    apply (NormedSpace.fromTangentSpace (f x)).injective
-    have h (u : TangentSpace J x) :
-        W.subtypeL (mvfderiv J g x u) = mvfderiv J f x u := by
-      rw [← W.subtypeL.mvfderiv_comp_apply ((hg x).mdifferentiableAt hn0), hcomp,
-        mvfderiv_sub_const]
-    exact (h v).symm.trans
-      ((congrArg (fun z ↦ W.subtypeL (NormedSpace.fromTangentSpace (g x) z)) hvw).trans (h w))
-  let _ : CompleteSpace F := FiniteDimensional.completeSpace 𝕜 F
-  let _ : CompleteSpace W := FiniteDimensional.completeSpace 𝕜 W
-  have hlocal : IsLocalDiffeomorph J 𝓘(𝕜, W) n g := fun x ↦
-    isLocalDiffeomorphAt_of_injective_mfderiv hg.contMDiffOn isOpen_univ (mem_univ x)
-      BoundarylessManifold.isInteriorPoint hn (hinj x) hdim
-  exact hlocal.isLocalHomeomorph.isOpenMap.isOpen_range
+  have hcomp : (fun z : W ↦ (z : E) + b) ∘ g = f := by
+    funext x
+    exact (congrArg (· + b) (hcoe x)).trans (sub_add_cancel _ _)
+  have hinj (x : N) : Injective (mfderiv J 𝓘(𝕜, W) g x) :=
+    injective_mfderiv_of_injective_mfderiv_comp
+      ((W.subtypeL.contMDiff.add contMDiff_const).mdifferentiableAt hn0)
+      ((hg x).mdifferentiableAt hn0) (hcomp ▸ hinjF x)
+  exact ((hg.isImmersion_of_injective_mfderiv hn hinj).isLocalDiffeomorph hdim hn).isOpen_range
 
 end TauCeti
