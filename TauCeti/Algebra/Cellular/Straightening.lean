@@ -117,7 +117,8 @@ private theorem unop_apply_mem_span (P : Λ → Prop) {z : A}
   refine (image_span_subset ((MulOpposite.opLinearEquiv R).symm.toLinearMap ∘ₗ ι.toLinearMap)
     _ _).2 ?_ ⟨z, hz, rfl⟩
   rintro _ ⟨⟨ν, s, t⟩, hν, rfl⟩
-  change (ι _).unop ∈ _
+  simp only [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply,
+    MulOpposite.coe_opLinearEquiv_symm_toLinearMap]
   rw [unop_apply_sandwich hd hx]
   exact subset_span ⟨⟨ν, t, s⟩, hν, rfl⟩
 
@@ -128,7 +129,8 @@ private theorem unop_apply_unop_apply_of_mem_span (P : Λ → Prop) {z : A}
   let f := (MulOpposite.opLinearEquiv R).symm.toLinearMap ∘ₗ ι.toLinearMap
   refine LinearMap.eqOn_span (f := f ∘ₗ f) (g := LinearMap.id) ?_ hz
   rintro _ ⟨⟨ν, s, t⟩, -, rfl⟩
-  change (ι (ι _).unop).unop = sandwich ι x d _
+  simp only [f, LinearMap.comp_apply, LinearMap.id_apply, AlgEquiv.toLinearMap_apply,
+    MulOpposite.coe_opLinearEquiv_symm_toLinearMap]
   rw [unop_apply_sandwich hd hx, unop_apply_sandwich hd hx]
 
 /-- A span of sandwich elements that is a left ideal is also a right ideal. -/
@@ -161,6 +163,21 @@ private theorem mul_sandwich_sub_sum_mem {μ : Λ}
   have h := hright _ hr (ι (d μ t)).unop
   simpa [sub_mul, Finset.sum_mul, smul_mul_assoc, mul_assoc] using h
 
+/-- Straightening places a product in any submodule containing the lower and current cells. -/
+private theorem mul_sandwich_mem_of_le {μ : Λ} {S : Submodule R A}
+    (hle : span R (sandwich ι x d '' {i | i.1 < μ}) ≤ S)
+    (hcell : ∀ u v, sandwich ι x d ⟨μ, u, v⟩ ∈ S)
+    (hright : ∀ z ∈ span R (sandwich ι x d '' {i | i.1 < μ}), ∀ b : A,
+      z * b ∈ span R (sandwich ι x d '' {i | i.1 < μ}))
+    {a : A} {s : M μ} {r : M μ → R}
+    (hr : a * (d μ s * x μ) - ∑ u, r u • (d μ u * x μ) ∈
+      span R (sandwich ι x d '' {i | i.1 < μ})) (t : M μ) :
+    a * sandwich ι x d ⟨μ, s, t⟩ ∈ S := by
+  rw [← sub_add_cancel (a * sandwich ι x d ⟨μ, s, t⟩)
+    (∑ u, r u • sandwich ι x d ⟨μ, u, t⟩)]
+  exact add_mem (hle (mul_sandwich_sub_sum_mem hright hr t))
+    (sum_mem fun u _ ↦ smul_mem S (r u) (hcell u t))
+
 variable (hd : ∀ μ t, (ι (ι (d μ t)).unop).unop = d μ t) (hx : ∀ μ, (ι (x μ)).unop = x μ)
   [WellFoundedLT Λ]
   (hstraight : ∀ (a : A) (μ : Λ) (s : M μ), ∃ r : M μ → R,
@@ -175,22 +192,15 @@ private theorem mul_mem_span_sandwich_lt (μ : Λ) (a : A) {z : A}
   -- so straightening at `ν` places `a * C ν u v` in `A(<ν) + span {C ν w v} ⊆ A(<μ)`.
   induction μ using WellFoundedLT.induction generalizing a z with
   | _ μ ih =>
-    induction hz using Submodule.span_induction with
-    | mem y hy =>
-      obtain ⟨⟨ν, u, v⟩, hν : ν < μ, rfl⟩ := hy
-      obtain ⟨r, hr⟩ := hstraight a ν u
-      have hlow := mul_sandwich_sub_sum_mem
-        (fun _ hw b ↦ mul_mem_span_of_forall_mul_mem hd hx (· < ν)
-          (fun a _ hz ↦ ih ν hν a hz) hw b) hr v
-      have hle : span R (sandwich ι x d '' {i | i.1 < ν}) ≤
-          span R (sandwich ι x d '' {i | i.1 < μ}) :=
-        span_mono <| Set.image_mono fun _ hi ↦ lt_trans hi hν
-      rw [← sub_add_cancel (a * sandwich ι x d ⟨ν, u, v⟩) (∑ w, r w • sandwich ι x d ⟨ν, w, v⟩)]
-      exact add_mem (hle hlow) <|
-        sum_mem fun w _ ↦ smul_mem _ (r w) <| subset_span ⟨⟨ν, w, v⟩, hν, rfl⟩
-    | zero => simp
-    | add y z _ _ hy hz => rw [mul_add]; exact add_mem hy hz
-    | smul r y _ hy => rw [mul_smul_comm]; exact smul_mem _ r hy
+    refine ((span_le (p := (span R (sandwich ι x d '' {i | i.1 < μ})).comap
+      (LinearMap.mulLeft R a))).mpr ?_) hz
+    rintro _ ⟨⟨ν, u, v⟩, hν : ν < μ, rfl⟩
+    obtain ⟨r, hr⟩ := hstraight a ν u
+    exact mul_sandwich_mem_of_le
+      (span_mono <| Set.image_mono fun _ hi ↦ lt_trans hi hν)
+      (fun w v ↦ subset_span ⟨⟨ν, w, v⟩, hν, rfl⟩)
+      (fun _ hw b ↦ mul_mem_span_of_forall_mul_mem hd hx (· < ν)
+        (fun a _ hz ↦ ih ν hν a hz) hw b) hr v
 
 /-- Under straightening, `A(<μ)` is a right ideal. -/
 private theorem mem_span_sandwich_lt_mul (μ : Λ) {z : A}
@@ -199,25 +209,27 @@ private theorem mem_span_sandwich_lt_mul (μ : Λ) {z : A}
   mul_mem_span_of_forall_mul_mem hd hx (· < μ)
     (fun a _ hz ↦ mul_mem_span_sandwich_lt hd hx hstraight μ a hz) hz b
 
+/-- Straightening at a cell gives the cellular axiom once its lower span is an ideal. -/
+private theorem mul_sandwich_sub_sum_mem_of_straightening {μ : Λ}
+    {a : A} {s : M μ} {r : M μ → R}
+    (hr : a * (d μ s * x μ) - ∑ u, r u • (d μ u * x μ) ∈
+      span R (sandwich ι x d '' {i | i.1 < μ})) (t : M μ) :
+    a * sandwich ι x d ⟨μ, s, t⟩ - ∑ u, r u • sandwich ι x d ⟨μ, u, t⟩ ∈
+      span R (sandwich ι x d '' {i | i.1 < μ}) :=
+  mul_sandwich_sub_sum_mem
+    (fun _ hw b ↦ mem_span_sandwich_lt_mul hd hx hstraight μ hw b) hr t
+
 /-- Under straightening, the span of all the sandwich elements is a left ideal. -/
 private theorem mul_mem_span_range_sandwich (a : A) {z : A}
     (hz : z ∈ span R (Set.range (sandwich ι x d))) :
     a * z ∈ span R (Set.range (sandwich ι x d)) := by
-  induction hz using Submodule.span_induction with
-  | mem y hy =>
-    obtain ⟨⟨μ, s, t⟩, rfl⟩ := hy
-    obtain ⟨r, hr⟩ := hstraight a μ s
-    have hlow := mul_sandwich_sub_sum_mem
-      (fun _ hw b ↦ mem_span_sandwich_lt_mul hd hx hstraight μ hw b) hr t
-    have hle : span R (sandwich ι x d '' {i | i.1 < μ}) ≤
-        span R (Set.range (sandwich ι x d)) :=
-      span_mono <| Set.image_subset_range _ _
-    rw [← sub_add_cancel (a * sandwich ι x d ⟨μ, s, t⟩) (∑ u, r u • sandwich ι x d ⟨μ, u, t⟩)]
-    exact add_mem (hle hlow) <|
-      sum_mem fun u _ ↦ smul_mem _ (r u) <| subset_span ⟨⟨μ, u, t⟩, rfl⟩
-  | zero => simp
-  | add y z _ _ hy hz => rw [mul_add]; exact add_mem hy hz
-  | smul r y _ hy => rw [mul_smul_comm]; exact smul_mem _ r hy
+  refine ((span_le (p := (span R (Set.range (sandwich ι x d))).comap
+    (LinearMap.mulLeft R a))).mpr ?_) hz
+  rintro _ ⟨⟨μ, s, t⟩, rfl⟩
+  obtain ⟨r, hr⟩ := hstraight a μ s
+  exact mul_sandwich_mem_of_le (span_mono <| Set.image_subset_range _ _)
+    (fun u v ↦ subset_span ⟨⟨μ, u, v⟩, rfl⟩)
+    (fun _ hw b ↦ mem_span_sandwich_lt_mul hd hx hstraight μ hw b) hr t
 
 /-- Under straightening, the sandwich elements span `A` as soon as their span contains `1`. -/
 private theorem top_le_span_range_sandwich
@@ -254,8 +266,7 @@ noncomputable def ofStraightening (hd : ∀ μ t, (ι (ι (d μ t)).unop).unop =
   exists_mul_basis a μ s := by
     obtain ⟨r, hr⟩ := hstraight a μ s
     simp only [coe_basisOfTopLeSpanOfCardEqFinrank]
-    exact ⟨r, mul_sandwich_sub_sum_mem
-      (fun _ hw b ↦ mem_span_sandwich_lt_mul hd hx hstraight μ hw b) hr⟩
+    exact ⟨r, mul_sandwich_sub_sum_mem_of_straightening hd hx hstraight hr⟩
 
 section OfStraightening
 
@@ -304,8 +315,7 @@ theorem cellRep_ofStraightening_of_sub_mem {a : A} {μ : Λ} {s : M μ} {r : M �
       ∑ w, r w • (ofStraightening hd hx hone hcard hstraight).basis ⟨μ, w, s⟩ ∈
         (ofStraightening hd hx hone hcard hstraight).lowerSpan μ := by
     rw [lowerSpan_ofStraightening, ofStraightening_basis]
-    exact mul_sandwich_sub_sum_mem
-      (fun _ hw b ↦ mem_span_sandwich_lt_mul hd hx hstraight μ hw b) hr s
+    exact mul_sandwich_sub_sum_mem_of_straightening hd hx hstraight hr s
   classical
   rw [cellRep_apply, (ofStraightening hd hx hone hcard hstraight).repr_eq_of_sub_mem_lowerSpan h]
   simp [-ofStraightening_basis, Finsupp.single_apply]
