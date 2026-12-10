@@ -11,6 +11,7 @@ public import TauCeti.Probability.LargeDeviations.Weak
 import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
+import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Borel
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Separable
 
@@ -51,6 +52,8 @@ of `TauCeti.Probability.Distributions.BetaGas.Normalizability`.
 * `TauCeti.Probability.betaGasWeight_le_exp_mul_prod`: the pointwise bound of the weight by an
   off-diagonal energy lower bound.
 * `TauCeti.Probability.setLIntegral_betaGasWeight_le`: its integrated form.
+* `TauCeti.Probability.limsup_betaGasWeight_le_of_le_offDiagLogarithmicEnergy`: an off-diagonal
+  energy lower bound `c - d / N` on a measurable set of measures gives the rate `-(β / 2) c`.
 * `TauCeti.Probability.exists_isOpen_limsup_betaGasWeight_le`: the local upper bound at a
   measure.
 * `TauCeti.Probability.isExponentiallyTight_empiricalMeasureOfFintype_betaGasWeight`: exponential
@@ -142,13 +145,27 @@ theorem setLIntegral_betaGasWeight_le (hβ : 0 ≤ β)
         rw [integral_const_mul,
           integral_fintype_prod_volume_eq_pow (fun y ↦ exp (-(β / 2) * V y)), Fintype.card_fin]
 
-/-- The shifted inverse-speed correction `c - d / (n + 1)` tends to `c`. -/
-private theorem tendsto_sub_div_natCast_add_one (c d : ℝ) :
-    Tendsto (fun n : ℕ ↦ c - d / ((n + 1 : ℕ) : ℝ)) atTop (𝓝 c) := by
-  have h := tendsto_const_nhds (x := c) |>.sub
-    ((tendsto_const_div_atTop_nhds_zero_nat d).comp (tendsto_add_atTop_nat 1))
-  rw [sub_zero] at h
-  exact h
+/-- **Energy lower bounds give rates.** If every configuration of `N = n + 1` particles whose
+empirical measure lies in a measurable set `U` has off-diagonal energy at least `c - d / N`, then
+the law of the empirical measure under the unnormalized beta gas gives `U` mass at most
+`exp (-(β / 2) c N²)` on the exponential scale `N²`. -/
+theorem limsup_betaGasWeight_le_of_le_offDiagLogarithmicEnergy (hβ : 0 ≤ β)
+    (hint : Integrable fun y ↦ exp (-(β / 2) * V y)) {U : Set (ProbabilityMeasure ℝ)}
+    (hU : MeasurableSet U) {c d : ℝ}
+    (he : ∀ (n : ℕ) (x : Fin (n + 1) → ℝ), empiricalMeasureOfFintype x ∈ U →
+      ((c - d / ((n + 1 : ℕ) : ℝ) : ℝ) : EReal) ≤ offDiagLogarithmicEnergy V x) :
+    limsup (fun n : ℕ ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) * ENNReal.log
+      ((volume.withDensity fun x ↦ ENNReal.ofReal (betaGasWeight (n + 1) β V x)).map
+        empiricalMeasureOfFintype U)) atTop ≤ ((-(β / 2) * c : ℝ) : EReal) := by
+  have hcd : Tendsto (fun n : ℕ ↦ c - d / ((n + 1 : ℕ) : ℝ)) atTop (𝓝 c) := by
+    simpa only [neg_div, ← sub_eq_add_neg] using
+      Tendsto.add_div_natCast_add_one (tendsto_const_nhds (x := c)) (-d)
+  refine TauCeti.ENNReal.limsup_coe_inv_sq_mul_log_le_of_le_exp_mul_pow
+    (C := ∫ y, exp (-(β / 2) * V y)) (fun n ↦ ?_) (hcd.const_mul (-(β / 2)))
+  have hS := measurable_empiricalMeasureOfFintype (κ := Fin (n + 1)) hU
+  rw [Measure.map_apply measurable_empiricalMeasureOfFintype hU, withDensity_apply _ hS]
+  exact (setLIntegral_betaGasWeight_le hβ hint hS fun x hx ↦ he n x hx).trans_eq
+    (by rw [mul_left_comm (-(β / 2))])
 
 /-- If the empirical measure of `x` has confinement moment, shifted by a lower bound `b` of the
 confinement term `f`, above `R ≥ 0`, then `card ι * (R + b) ≤ ∑ f(xᵢ)`. -/
@@ -227,15 +244,8 @@ theorem exists_isOpen_limsup_betaGasWeight_le (hV : LowerSemicontinuous V) {a : 
   have hU : IsOpen {ν | t < truncatedLogarithmicEnergy V M ν} :=
     (lowerSemicontinuous_truncatedLogarithmicEnergy hV ha M).isOpen_preimage t
   refine ⟨_, hU, EReal.coe_lt_coe_iff.mp hk,
-    TauCeti.ENNReal.limsup_coe_inv_sq_mul_log_le_of_le_exp_mul_pow
-      (C := ∫ y, exp (-(β / 2) * V y)) (fun n ↦ ?_)
-      ((tendsto_sub_div_natCast_add_one t M).const_mul (-(β / 2)))⟩
-  have hS := measurable_empiricalMeasureOfFintype (κ := Fin (n + 1)) hU.measurableSet
-  rw [Measure.map_apply measurable_empiricalMeasureOfFintype hU.measurableSet,
-    withDensity_apply _ hS]
-  refine (setLIntegral_betaGasWeight_le hβ hint hS (e := t - M / ((n + 1 : ℕ) : ℝ))
-    fun x hx ↦ le_trans ?_ (coe_truncatedLogarithmicEnergy_sub_le_offDiag V M x)).trans_eq
-    (by rw [mul_left_comm (-(β / 2))])
+    limsup_betaGasWeight_le_of_le_offDiagLogarithmicEnergy hβ hint hU.measurableSet (c := t)
+      (d := M) fun n x hx ↦ le_trans ?_ (coe_truncatedLogarithmicEnergy_sub_le_offDiag V M x)⟩
   rw [EReal.coe_le_coe_iff, Fintype.card_fin]
   exact sub_le_sub_right (le_of_lt hx) _
 
@@ -261,16 +271,10 @@ theorem isExponentiallyTight_empiricalMeasureOfFintype_betaGasWeight (hV : Lower
   have hK : IsCompact K :=
     isCompact_setOf_lintegral_logarithmicConfinement_le hV hconf b ENNReal.ofReal_ne_top
   have hKc : MeasurableSet Kᶜ := hK.isClosed.isOpen_compl.measurableSet
-  refine ⟨K, hK, (TauCeti.ENNReal.limsup_coe_inv_sq_mul_log_le_of_le_exp_mul_pow
-    (C := ∫ y, exp (-(β / 2) * V y)) (fun n ↦ ?_)
-    ((tendsto_sub_div_natCast_add_one (2 * (R + b)) (2 * (R + b))).const_mul (-(β / 2)))).trans ?_⟩
-  · have hS := measurable_empiricalMeasureOfFintype (κ := Fin (n + 1)) hKc
-    rw [Measure.map_apply measurable_empiricalMeasureOfFintype hKc, withDensity_apply _ hS]
-    refine (setLIntegral_betaGasWeight_le hβ.le hint hS
-      (e := 2 * (R + b) - 2 * (R + b) / ((n + 1 : ℕ) : ℝ)) fun x hx ↦ le_trans ?_
-        (coe_mul_sum_logarithmicConfinement_le_offDiag V x)).trans_eq
-      (by rw [mul_left_comm (-(β / 2))])
-    have hR := card_mul_add_le_sum_logarithmicConfinement hV.measurable (le_max_left _ _) hb'
+  refine ⟨K, hK, (limsup_betaGasWeight_le_of_le_offDiagLogarithmicEnergy hβ.le hint hKc
+    (c := 2 * (R + b)) (d := 2 * (R + b)) fun n x hx ↦ le_trans ?_
+      (coe_mul_sum_logarithmicConfinement_le_offDiag V x)).trans ?_⟩
+  · have hR := card_mul_add_le_sum_logarithmicConfinement hV.measurable (le_max_left _ _) hb'
       (not_le.mp hx)
     rw [Fintype.card_fin] at hR ⊢
     rw [EReal.coe_le_coe_iff]

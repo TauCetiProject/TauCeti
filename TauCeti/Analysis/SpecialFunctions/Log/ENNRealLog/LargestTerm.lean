@@ -11,6 +11,7 @@ import Mathlib.Order.Filter.ENNReal
 import Mathlib.Topology.Instances.ENNReal.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.Analysis.SpecificLimits.Basic
 import TauCeti.Order.LiminfLimsup
 
 /-!
@@ -208,11 +209,7 @@ theorem limsup_coe_inv_sq_mul_log_le_of_le_exp_mul_pow {a : ℕ → ℝ≥0∞} 
     limsup (fun n : ℕ ↦ (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) * ENNReal.log (a n))
       atTop ≤ (t : EReal) := by
   let s (n : ℕ) : ℝ := r n + Real.log (|C| + 1) / ((n + 1 : ℕ) : ℝ)
-  have hs : Tendsto s atTop (𝓝 t) := by
-    have h := hr.add ((tendsto_const_div_atTop_nhds_zero_nat (Real.log (|C| + 1))).comp
-      (tendsto_add_atTop_nat 1))
-    rw [add_zero] at h
-    exact h
+  have hs : Tendsto s atTop (𝓝 t) := hr.add_div_natCast_add_one _
   have hle (n : ℕ) : (((((n + 1 : ℝ≥0) ^ 2)⁻¹ : ℝ≥0) : ℝ) : EReal) * ENNReal.log (a n) ≤
       (s n : EReal) := by
     set ε : ℝ≥0 := ((n + 1 : ℝ≥0) ^ 2)⁻¹
