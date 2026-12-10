@@ -40,6 +40,11 @@ with component `g` at `w`.
   `j_w(GL_n(𝒪_w)) ⊆ K(𝔑)` when `𝔑 ⊄ w` and `𝔑 ⊄ conj w`.
 * `TauCeti.finiteAdelicUnitaryGroup.commute_ofSplitPlace_of_mem_unitarySimilitudes`: an element of
   `GU` trivial at `w` commutes with the image of `ι_w`.
+* `TauCeti.finiteAdelicUnitaryGroup.inverseTranspose_map_proj_dualOfSplitPlace`,
+  `TauCeti.finiteAdelicUnitaryGroup.inverseTranspose_map_proj_mem_integralGL`: `κ ↦ (κ_wᵀ)⁻¹`
+  retracts `j_w` and maps `K(𝔑)` into `GL_n(𝒪_w)`.
+* `TauCeti.finiteAdelicUnitaryGroup.commute_dualOfSplitPlace_of_mem_ker_inf`: an element of `K(𝔑)`
+  in the kernel of that retraction commutes with the image of `j_w`.
 * `Representation.mem_weightSpace_comp_dualOfSplitPlace`: when `𝔑 ⊄ w` and `𝔑 ⊄ conj w`,
   `K(𝔑)`-fixed vectors are fixed by `j_w(GL_n(𝒪_w))`.
 * `TauCeti.finiteAdelicUnitaryGroup.asAlgebraHom_sum_dualOfSplitPlace_apply`: when `𝔑 ⊄ w` and
@@ -116,6 +121,43 @@ theorem commute_ofSplitPlace_of_mem_unitarySimilitudes {g : GL ι 𝔸ᶠ[E]}
       mul_smul_one]
   · rw [← proj_eq_map, proj_ofSplitPlace_of_ne hw hv hv']
     exact Commute.one_right _
+
+/-- **`h ↦ j_w(h)` is retracted by `κ ↦ (κ_wᵀ)⁻¹`**: the inverse transpose of the component of
+`j_w(h)` at `w` is `h`. -/
+@[simp]
+theorem inverseTranspose_map_proj_dualOfSplitPlace (h : GL ι (w.adicCompletion E)) :
+    GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map
+      (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E) (dualOfSplitPlace E ι w hw h)) =
+      h := by
+  rw [← proj_eq_map, proj_dualOfSplitPlace_self,
+    GeneralLinearGroup.inverseTranspose_inverseTranspose]
+
+/-- **`K(𝔑)` is integral at `w`**: for `κ ∈ K(𝔑)` the inverse transpose `(κ_wᵀ)⁻¹` of its
+component at `w` lies in `GL_n(𝒪_w)`. -/
+theorem inverseTranspose_map_proj_mem_integralGL {𝔑 : Ideal (𝓞 E)} {κ : GL ι 𝔸ᶠ[E]}
+    (hκ : κ ∈ similitudePrincipalLevel E ι 𝔑) :
+    GeneralLinearGroup.inverseTranspose
+        (GeneralLinearGroup.map (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E) κ) ∈
+      integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι := by
+  have hκ₀ : κ ∈ (FiniteAdeleRing.integralGL E ι (R := 𝓞 E)).range := by
+    rw [← FiniteAdeleRing.principalLevel_top]
+    exact FiniteAdeleRing.principalLevel_mono E _ le_top (mem_similitudePrincipalLevel_iff.1 hκ).2
+  rw [HeckeRing.GLn.inverseTranspose_mem_integralGL_iff]
+  exact FiniteAdeleRing.mem_range_integralGL_iff_forall_place.1 hκ₀ w
+
+/-- **An element of `K(𝔑)` trivial at `w` commutes with the image of `j_w`**: if `κ ∈ K(𝔑)` lies
+in the kernel of `κ ↦ (κ_wᵀ)⁻¹`, then `κ` commutes with `j_w(h)` for every `h ∈ GL_n(E_w)`. -/
+theorem commute_dualOfSplitPlace_of_mem_ker_inf {𝔑 : Ideal (𝓞 E)} {κ : GL ι 𝔸ᶠ[E]}
+    (hκ : κ ∈ (GeneralLinearGroup.inverseTranspose.toMonoidHom.comp (GeneralLinearGroup.map
+      (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E))).ker ⊓
+        similitudePrincipalLevel E ι 𝔑) (h : GL ι (w.adicCompletion E)) :
+    Commute (dualOfSplitPlace E ι w hw h : GL ι 𝔸ᶠ[E]) κ := by
+  obtain ⟨hκw, hκ⟩ := Subgroup.mem_inf.1 hκ
+  rw [MonoidHom.mem_ker, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+    MulEquiv.map_eq_one_iff] at hκw
+  rw [dualOfSplitPlace_apply]
+  exact (commute_ofSplitPlace_of_mem_unitarySimilitudes hw (similitudePrincipalLevel_le _ hκ)
+    hκw _).symm
 
 end TauCeti.finiteAdelicUnitaryGroup
 

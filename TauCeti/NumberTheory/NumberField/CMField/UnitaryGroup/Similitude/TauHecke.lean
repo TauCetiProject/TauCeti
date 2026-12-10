@@ -336,28 +336,14 @@ theorem tauHecke_mem_universalLevelAlgebra (hw : w.conjPlace ≠ w) {𝔑 : Idea
     (a := (finiteAdelicUnitaryGroup E (Fin n)).subtype.comp (dualOfSplitPlace E (Fin n) w hw))
     (r := GeneralLinearGroup.inverseTranspose.toMonoidHom.comp
       (GeneralLinearGroup.map (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E)))
-    (fun h ↦ ?_) (fun h hh ↦ dualOfSplitPlace_mem_similitudePrincipalLevel hw h𝔑 h𝔑' hh)
-    (fun κ hκ ↦ ?_) (fun h k hk ↦ DoubleCoset.indicator_doubleCoset_mul_right _ h hk)
+    (inverseTranspose_map_proj_dualOfSplitPlace hw)
+    (fun h hh ↦ dualOfSplitPlace_mem_similitudePrincipalLevel hw h𝔑 h𝔑' hh)
+    (fun _ hκ ↦ inverseTranspose_map_proj_mem_integralGL hκ)
+    (fun h k hk ↦ DoubleCoset.indicator_doubleCoset_mul_right _ h hk)
     (fun k hk h ↦ DoubleCoset.indicator_doubleCoset_mul_left _ h hk)
     (QuotientGroup.finite_support_indicator_doubleCoset
       (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
       (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) _)
-    (fun h _ κ hκ ↦ ?_) hv
-  · rw [MonoidHom.comp_apply, MonoidHom.comp_apply, Subgroup.coe_subtype,
-      MulEquiv.coe_toMonoidHom, ← proj_eq_map, proj_dualOfSplitPlace_self,
-      GeneralLinearGroup.inverseTranspose_inverseTranspose]
-  · -- the elements of `K(𝔑)` are integral at `w`
-    have hκ₀ : κ ∈ (FiniteAdeleRing.integralGL E (Fin n) (R := 𝓞 E)).range := by
-      rw [← FiniteAdeleRing.principalLevel_top]
-      exact FiniteAdeleRing.principalLevel_mono E _ le_top (mem_similitudePrincipalLevel_iff.1 hκ).2
-    rw [Subgroup.mem_comap, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-      HeckeRing.GLn.inverseTranspose_mem_integralGL_iff]
-    exact FiniteAdeleRing.mem_range_integralGL_iff_forall_place.1 hκ₀ w
-  · obtain ⟨hκw, hκ⟩ := Subgroup.mem_inf.1 hκ
-    rw [MonoidHom.mem_ker, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-      MulEquiv.map_eq_one_iff] at hκw
-    rw [MonoidHom.comp_apply, Subgroup.coe_subtype, dualOfSplitPlace_apply]
-    exact (commute_ofSplitPlace_of_mem_unitarySimilitudes hw (similitudePrincipalLevel_le _ hκ)
-      hκw _).symm
+    (fun h _ κ hκ ↦ commute_dualOfSplitPlace_of_mem_ker_inf hw hκ h) hv
 
 end TauCeti
