@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Finrank
 
-import TauCeti.LinearAlgebra.Exact
 import TauCeti.RepresentationTheory.Dual
 import TauCeti.RepresentationTheory.FDRep.Basic
 import TauCeti.RepresentationTheory.FDRep.Dual
@@ -62,27 +61,21 @@ section Duality
 
 variable {k G : Type u} [Field k] [Group G] [Finite G]
 
-private theorem hom_ext_fdRep_of {H : Type u} [Group H] [Finite H] {A : Type*} [AddCommGroup A]
-    {f g : ExactK0.{u} (finiteModulesExactStructure k[H]) →+ A}
-    (h : ∀ V : FDRep k H,
-      f (fdRepK0RingEquiv k H (ExactK0.of.{u} V)) = g (fdRepK0RingEquiv k H (ExactK0.of.{u} V))) :
-    f = g :=
-  hom_ext_fdRep fun V ↦ by simpa only [← fdRepK0RingEquiv_of] using h V
-
 variable (k G) in
 private noncomputable def groupAlgebraDualAddHom :
     ExactK0.{u} (finiteModulesExactStructure k[G]) →+
       ExactK0.{u} (finiteModulesExactStructure k[G]) :=
-  liftFDRepK0 (fun V ↦ fdRepK0RingEquiv k G (ExactK0.of.{u} (fdRepDualObj V)))
+  liftFDRepK0 (fun V ↦ fdRepK0RingEquiv k G
+      (ExactK0.of.{u} (FDRep.of (_root_.Representation.dual V.ρ))))
     fun {S} hS ↦ by
-      obtain ⟨T, hX₁, hX₂, hX₃, hT⟩ := shortExact_fdRepDual hS
       have heq := congrArg (fdRepK0RingEquiv k G)
-        (ExactK0.of_conflation.{u} ((ExactStructure.abelian_conflation T).mpr hT))
-      rwa [map_add, hX₁, hX₂, hX₃, add_comm] at heq
+        (ExactK0.of_conflation.{u} ((ExactStructure.abelian_conflation _).mpr
+          (shortExact_fdRepDual hS)))
+      rwa [map_add, add_comm] at heq
 
 private theorem groupAlgebraDualAddHom_fdRepK0RingEquiv_of (V : FDRep k G) :
     groupAlgebraDualAddHom k G (fdRepK0RingEquiv k G (ExactK0.of.{u} V)) =
-      fdRepK0RingEquiv k G (ExactK0.of.{u} (fdRepDualObj V)) := by
+      fdRepK0RingEquiv k G (ExactK0.of.{u} (FDRep.of (_root_.Representation.dual V.ρ))) := by
   rw [fdRepK0RingEquiv_of]; exact liftFDRepK0_of _ _ V
 
 private theorem groupAlgebraDualAddHom_involutive :
@@ -94,9 +87,7 @@ private theorem groupAlgebraDualAddHom_involutive :
         groupAlgebraDualAddHom_fdRepK0RingEquiv_of]
       let e := (_root_.Representation.equivOfIso
         (Rep.doubleDualIso (Rep.of V.ρ))).symm
-      exact congrArg (fdRepK0RingEquiv k G) (ExactK0.of_congr.{u}
-        (e.toLinearEquiv.toFDRepIso fun g x ↦
-          _root_.Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g x))) x
+      exact congrArg (fdRepK0RingEquiv k G) (ExactK0.of_congr.{u} e.toFDRepIso)) x
 
 private theorem groupAlgebraDualAddHom_mul
     (x y : ExactK0.{u} (finiteModulesExactStructure k[G])) :
@@ -108,9 +99,7 @@ private theorem groupAlgebraDualAddHom_mul
     Function.comp_apply, AddMonoidHom.mul_apply, ← map_mul, ExactK0.of_mul_of,
     groupAlgebraDualAddHom_fdRepK0RingEquiv_of]
   let e := (dualDistribReprEquiv V W).symm
-  exact congrArg (fdRepK0RingEquiv k G) (ExactK0.of_congr.{u}
-    (e.toLinearEquiv.toFDRepIso fun g x ↦
-      _root_.Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g x))
+  exact congrArg (fdRepK0RingEquiv k G) (ExactK0.of_congr.{u} e.toFDRepIso)
 
 variable (k G) in
 /-- **Contragredient duality on `G₀(k[G])`**, bundled as an involutive ring automorphism sending
@@ -140,7 +129,11 @@ theorem groupAlgebraDualK0_of_asModule (V : FDRep k G) :
         (_root_.Representation.asModule V.ρ))) =
       ExactK0.of.{u} (FGModuleCat.of k[G]
         (_root_.Representation.asModule (_root_.Representation.dual V.ρ))) := by
-  rw [← fdRepK0RingEquiv_of, groupAlgebraDualK0_fdRepK0RingEquiv_of, fdRepK0RingEquiv_of]; rfl
+  rw [← fdRepK0RingEquiv_of, groupAlgebraDualK0_fdRepK0RingEquiv_of, fdRepK0RingEquiv_of]
+  -- The closing `rfl` is definitional: after the rewrites the two sides are the same
+  -- bundled class, differing only in the `Module.Finite` instances carried by the
+  -- statements, so default transparency is needed to close the goal.
+  rfl
 
 /-- Contragredient duality on `G₀(k[G])` is an involution. -/
 theorem groupAlgebraDualK0_involutive : Function.Involutive (groupAlgebraDualK0 k G) :=
@@ -166,6 +159,9 @@ theorem finrankK0_groupAlgebraDualK0 (x : ExactK0.{u} (finiteModulesExactStructu
     (f := (finrankK0 k k[G]).comp (groupAlgebraDualK0 k G).toAddMonoidHom)
     (g := finrankK0 k k[G]) fun V ↦ ?_) x
   simp only [AddMonoidHom.comp_apply, RingHom.toAddMonoidHom_eq_coe]
+  -- `erw` (default transparency) is needed here: the coercion of the ring equivalence
+  -- to a ring hom matches `RingEquiv.coe_toRingHom` only up to definitional unfolding
+  -- of the bundled composition, so plain `rw` does not fire.
   erw [RingEquiv.coe_toRingHom]
   rw [groupAlgebraDualK0_fdRepK0RingEquiv_of, finrankK0_fdRepK0RingEquiv_of,
     finrankK0_fdRepK0RingEquiv_of]
@@ -194,9 +190,7 @@ theorem resK0_groupAlgebraDualK0 {H : Type u} [Group H] [Finite H] (φ : H →* 
   have hρ : W2.ρ = W1.ρ := _root_.Representation.dual_comp V.ρ φ
   let eDual : _root_.Representation.Equiv W1.ρ W2.ρ :=
     hρ ▸ _root_.Representation.Equiv.refl W1.ρ
-  exact congrArg (fdRepK0RingEquiv k H) (ExactK0.of_congr.{u}
-    (eDual.toLinearEquiv.toFDRepIso fun g x ↦
-      _root_.Representation.IntertwiningMap.isIntertwining _ _ eDual.toIntertwiningMap g x))
+  exact congrArg (fdRepK0RingEquiv k H) (ExactK0.of_congr.{u} eDual.toFDRepIso)
 
 end Duality
 
