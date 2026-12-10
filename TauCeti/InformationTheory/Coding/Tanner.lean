@@ -37,8 +37,8 @@ dimension of `C₀`. This gives the rate bound: the dimension of the Tanner code
   left and all right vertices lie in `C₀`.
 * `TauCeti.finrank_quotient_tannerCode_le`: the codimension of the Tanner code is at most
   `|U| + |V|` times the codimension of `C₀`, for every `R`.
-* `TauCeti.two_mul_finrank_mul_card_le`: the rate bound `2 k₀ n ≤ dim (tannerCode R C₀) + D n`
-  for bijective `R`.
+* `TauCeti.two_mul_finrank_mul_card_le_finrank_tannerCode_add_card_mul_card`: the rate bound
+  `2 k₀ n ≤ dim (tannerCode R C₀) + D n` for bijective `R`.
 
 ## References
 
@@ -141,8 +141,8 @@ theorem finrank_quotient_tannerCode_le [Fintype U] [Fintype V]
 /-- The rate bound for Tanner codes: for bijective `R` with `n` left vertices and `D` ports, and
 an inner code `C₀` of dimension `k₀`, the Tanner code satisfies `2 k₀ n ≤ dim + D n`. So its
 dimension is at least `2 k₀ n - D n`, and its rate is at least `2 r₀ - 1` with `r₀ = k₀ / D`. -/
-theorem two_mul_finrank_mul_card_le [Fintype U] [Fintype P] {R : V × P → U × P}
-    (hR : Function.Bijective R) (C₀ : LinearCode F P) :
+theorem two_mul_finrank_mul_card_le_finrank_tannerCode_add_card_mul_card [Fintype U] [Fintype P]
+    {R : V × P → U × P} (hR : Function.Bijective R) (C₀ : LinearCode F P) :
     2 * Module.finrank F C₀ * Fintype.card U ≤
       Module.finrank F (tannerCode R C₀) + Fintype.card P * Fintype.card U := by
   rcases isEmpty_or_nonempty P with hP | hP
