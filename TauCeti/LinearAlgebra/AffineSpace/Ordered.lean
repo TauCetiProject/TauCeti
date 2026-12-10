@@ -53,8 +53,9 @@ the same sign at `s` and `t` (`AffineMap.sign_lineMap_eq_of_forall_ne_zero`).
 * `Finset.exists_pos_forall_nonneg_add_mul_iff`: the positive exit parameter for a finite
   family of initially positive affine functions, at least one of which decreases.
 
-A complementary affine slice through a facet cuts its inward half-space in a ray
-(`AffineMap.exists_lineMap_iff_halfspace`). This result is adapted from
+A complementary affine slice through a facet of `P` meets the closed inward half-space
+inside `affineSpan 𝕜 P` in a ray (`AffineMap.exists_lineMap_iff_halfspace`).
+This result is adapted from
 `Mei/Geometry/Convex/Polyhedron/Face/Local.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
@@ -288,8 +289,9 @@ private theorem exists_projected_inward (g : V →ᵃ[𝕜] 𝕜) {p : V} (hp : 
 
 variable [IsStrictOrderedRing 𝕜]
 
-/-- A complementary affine slice through a point of a facet cuts its inward half-space
-in a ray. Strictly positive parameters of the ray avoid the facet. -/
+/-- A complementary affine slice through a point of a facet of `P` meets the closed inward
+half-space inside `affineSpan 𝕜 P` in a ray. Strictly positive parameters of the ray avoid
+the facet. -/
 theorem exists_lineMap_iff_halfspace (g : V →ᵃ[𝕜] 𝕜)
     (hg : ∀ x ∈ P, g x ≤ 0) (hface : F = {x ∈ P | g x = 0})
     (hker : vectorSpan 𝕜 F = vectorSpan 𝕜 P ⊓ g.linear.ker)

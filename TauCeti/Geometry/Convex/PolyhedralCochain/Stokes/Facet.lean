@@ -72,9 +72,9 @@ private theorem exists_ray_exit_meets_wall (σ : OrientedCell h 1) {F : Set V}
   obtain ⟨t, ht, rfl⟩ := (hlocal x (hsub m hx)).mp hxσ
   exact hm (((hexit t ht m).mp (s.convexHull_range_comp_succAbove m ▸ hx)).2)
 
-/-- A sufficiently small complementary triangle through the relative interior of a wall facet
-satisfies Stokes when its vertices miss the wall and its filled triangle misses all the
-other facets. The same vertex order gives the orientation on both sides. -/
+/-- A sufficiently small complementary triangle containing a relative interior point of a wall
+facet in its interior satisfies Stokes when its vertices avoid the wall. The same vertex order
+gives the orientation on both sides. -/
 theorem exists_ball_sum_intersectionIndex_boundaryFacets_eq_sum_succAbove_of_facet
     (σ : OrientedCell h 1) {F : Set V} (hF : IsExposed ℝ σ.carrier F)
     (hdim : finrank ℝ (vectorSpan ℝ F) + 1 = finrank ℝ (vectorSpan ℝ σ.carrier))
@@ -83,23 +83,36 @@ theorem exists_ball_sum_intersectionIndex_boundaryFacets_eq_sum_succAbove_of_fac
       IsCompl (affineSpan ℝ F).direction (vectorSpan ℝ (range s.points)) →
       convexHull ℝ (range s.points) ⊆ Metric.ball p ε →
       (∀ j, s.points j ∉ σ.carrier) →
-      (∀ τ ∈ σ.boundaryFacets, τ.carrier ≠ F →
-        Disjoint (convexHull ℝ (range s.points)) τ.carrier) →
       (∑ τ ∈ σ.boundaryFacets, τ.intersectionIndex s.points) =
         ∑ m : Fin 3, (-1 : ℤ) ^ (m : ℕ) * σ.intersectionIndex (s.points ∘ m.succAbove) := by
   have := h.finiteDimensional
-  -- The local half-space neighborhood is independent of the test plane.
   obtain ⟨g, hg, hface, hker, hlocal⟩ :=
     σ.rational.isConvexPolyhedron.exists_eventually_mem_iff_of_facet hF hdim hp
-  obtain ⟨ε, hε, hεball⟩ := Metric.eventually_nhds_iff.mp hlocal
-  refine ⟨ε, hε, fun s hps hT hs hv hother => ?_⟩
+  -- Shrink the half-space neighborhood to meet only facets containing p.
+  have hnear := LocallyFinite.eventually_subset
+    (locallyFinite_of_finite (fun τ : σ.boundaryFacets => τ.val.carrier))
+    (fun τ => τ.val.rational.isClosed) p
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.mp (hlocal.and hnear)
+  refine ⟨ε, hε, fun s hps hT hs hv => ?_⟩
+  have hother (τ : OrientedCell h 2) (hτ : τ ∈ σ.boundaryFacets) (hne : τ.carrier ≠ F) :
+      Disjoint (convexHull ℝ (range s.points)) τ.carrier := by
+    refine Set.disjoint_left.mpr fun y hy hyτ => ?_
+    have hfacets := (hball y (hs hy)).2
+    have hpτ : p ∈ τ.carrier := hfacets (a := ⟨τ, hτ⟩) hyτ
+    obtain ⟨G, hG, _, hdG, rfl⟩ := (σ.mem_boundaryFacets τ).mp hτ
+    rw [boundaryFacet_carrier] at hpτ hne
+    have he := (hG.inter_of_subset hF.subset).eq_of_mem_intrinsicInterior
+      ⟨hpτ, intrinsicInterior_subset hp⟩ hp
+    have hFG : F ⊆ G := he ▸ Set.inter_subset_left
+    have hFG' : IsExposed ℝ G F := Set.inter_eq_left.mpr hFG ▸ hF.inter_of_subset hG.subset
+    exact hne (hFG'.eq_of_finrank_vectorSpan_eq ⟨p, intrinsicInterior_subset hp⟩ (by omega)).symm
   have hpA := s.closedInterior_subset_affineSpan (s.interior_subset_closedInterior hps)
   obtain ⟨q, hq, hqne, haway, hray⟩ := g.toAffineMap.exists_lineMap_iff_halfspace
     hg hface hker (fun he => by rw [he] at hdim; omega) (intrinsicInterior_subset hp) hpA
     (by simpa only [direction_affineSpan] using hT)
   have hslice (y : V) (hy : y ∈ convexHull ℝ (range s.points)) :
       y ∈ σ.carrier ↔ ∃ t : ℝ, 0 ≤ t ∧ AffineMap.lineMap p q t = y :=
-    (hεball (hs hy)).trans (hray y (convexHull_subset_affineSpan _ hy))
+    ((hball y (hs hy)).1).trans (hray y (convexHull_subset_affineSpan _ hy))
   obtain ⟨j, x, hxj, hxσ, hxF, hdisj⟩ := σ.exists_ray_exit_meets_wall s hps hq hqne haway
     hslice hv
   obtain ⟨b, hb, hbpos, hp'⟩ := hps

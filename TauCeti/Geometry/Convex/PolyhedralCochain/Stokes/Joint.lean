@@ -14,13 +14,13 @@ import TauCeti.LinearAlgebra.AffineSpace.Simplex.Basic
 
 At a relative interior point of a joint, a sufficiently small complementary triangle
 computes the joint's signed facet incidences by summing the wall intersections on
-its oriented edges. The radius is uniform over the presentation. Wall coefficients
-may lie in an arbitrary module, and the formula retains repeated contributions
-and does not require bounded cells or pointed supports.
+its oriented edges, provided that its vertices avoid every wall in the presentation support.
+The radius is uniform over the presentation. Wall coefficients may lie in an arbitrary
+module, and the formula retains repeated contributions from walls with unbounded or
+nonpointed supports as well.
 
-Adapted from `Mei/Geometry/Convex/PolyhedralCochain/Stokes/Joint.lean`,
-`Mei/Geometry/Convex/PolyhedralCochain/Meridian.lean` and
-`Mei/Geometry/Convex/PolyhedralCochain/Incidence.lean` in
+Adapted from `Mei/Geometry/Convex/PolyhedralCochain/Stokes/Joint.lean` and
+`Mei/Geometry/Convex/PolyhedralCochain/Meridian.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
 commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
 Original copyright: Mei contributors.
@@ -37,8 +37,9 @@ variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ 
 
 namespace OrientedCell
 
-/-- Near a point in the relative interior of a joint, the signed facet sum of a wall cell
-pairs with a complementary triangle as the signed sum of the three edge pairings. -/
+/-- For a sufficiently small complementary triangle containing a relative interior point of
+the joint in its interior, the signed facet sum of a wall cell equals the signed sum of the
+three edge pairings when the vertices avoid the wall. -/
 theorem exists_ball_sum_intersectionIndex_boundaryFacets_eq_sum_succAbove_at_joint
     (σ : OrientedCell h 1) (C : FinitePolyhedralComplex h)
     (hσ : σ.carrier ∈ C.cells) {J : Set V} (hJ : J ∈ C.joints)
@@ -56,16 +57,8 @@ theorem exists_ball_sum_intersectionIndex_boundaryFacets_eq_sum_succAbove_at_joi
     have hdJ := (FinitePolyhedralComplex.mem_cellsOfCodimension.mp hJ).2
     rw [direction_affineSpan] at hdJ
     have hdim := σ.finrank_vectorSpan_add
-    obtain ⟨ε, hε, hstokes⟩ :=
-      σ.exists_ball_sum_intersectionIndex_boundaryFacets_eq_sum_succAbove_of_facet
-        hface (by omega) hp
-    obtain ⟨r, hr, _, _, hother, _⟩ := C.exists_ball_inter_support_codimensionGE_eq hJ hp
-    refine ⟨min ε r, lt_min hε hr, fun s hps hT hs hv => ?_⟩
-    refine hstokes s hps hT (hs.trans (Metric.ball_subset_ball (min_le_left _ _))) hv ?_
-    intro τ hτ hn
-    have hτC := σ.mem_cellsOfCodimension_of_mem_boundaryFacets C hσ hτ
-    exact (hother _ (C.cellsOfCodimension_subset_cells_codimensionGE 2 hτC) hn).mono_left
-      (hs.trans (Metric.ball_subset_ball (min_le_right _ _)))
+    exact σ.exists_ball_sum_intersectionIndex_boundaryFacets_eq_sum_succAbove_of_facet
+      hface (by omega) hp
   · obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp σ.rational.isClosed.isOpen_compl p hpσ
     refine ⟨ε, hε, fun s _ _ hs _ => ?_⟩
     exact σ.sum_intersectionIndex_boundaryFacets_eq_sum_succAbove_of_disjoint
@@ -77,31 +70,9 @@ namespace PolyhedralCochain
 
 variable {R E : Type*} [Ring R] [AddCommGroup E] [Module R E]
 
-/-- On a test meeting just one cell in the boundary presentation, the pairing is the signed
-sum of incidences for that cell. An incidence uses its parent's coefficient and its own
-induced orientation. -/
-theorem intersectionPairing_coboundaryPresentation_eq_sum_incident {k : ℕ}
-    (C : FinitePolyhedralComplex h) (f : OrientedCell h k →₀ E)
-    (hf : ∀ σ ∈ f.support, σ.carrier ∈ C.cells)
-    {J : Set V} {v : Fin (k + 2) → V} (hmeet : (convexHull ℝ (range v) ∩ J).Nonempty)
-    (ho : ∀ Q ∈ C.cellsOfCodimension (k + 1), Q ≠ J →
-      Disjoint (convexHull ℝ (range v)) Q) :
-    OrientedCell.intersectionPairing (R := R) v (coboundaryPresentation (R := R) f) =
-      ∑ σ ∈ f.support, ∑ τ ∈ σ.boundaryFacets with τ.carrier = J,
-        (τ.orientation.evalSign (fun j : Fin (k + 1) => v j.succ - v 0) : ℤ) • f σ := by
-  classical
-  rw [intersectionPairing_coboundaryPresentation]
-  refine Finset.sum_congr rfl fun σ hσ => ?_
-  rw [Finset.sum_filter]
-  refine Finset.sum_congr rfl fun τ hτ => ?_
-  by_cases he : τ.carrier = J
-  · rw [ite_eq_left he, OrientedCell.intersectionIndex_of_nonempty (he ▸ hmeet)]
-  · rw [ite_eq_right he, OrientedCell.intersectionIndex_of_disjoint
-      (ho τ.carrier (σ.mem_cellsOfCodimension_of_mem_boundaryFacets C (hf σ hσ) hτ) he), zero_smul]
-
-/-- Local Stokes for a finite wall presentation near a joint, uniformly over the wall
-coefficients' finite support. The signed boundary pairing on the triangle equals
-the sum of pairings on the three oriented boundary edges. -/
+/-- Local Stokes for a finite wall presentation near a joint. The signed boundary pairing
+on the triangle equals the sum of pairings on the three oriented boundary edges when the
+triangle's vertices avoid every wall in the presentation support. -/
 theorem exists_ball_intersectionPairing_coboundaryPresentation_eq_sum_succAbove
     (C : FinitePolyhedralComplex h) (f : OrientedCell h 1 →₀ E)
     (hf : ∀ σ ∈ f.support, σ.carrier ∈ C.cells)
@@ -131,8 +102,9 @@ theorem exists_ball_intersectionPairing_coboundaryPresentation_eq_sum_succAbove
   simp only [mul_smul]
 
 /-- A sufficiently small complementary triangle containing `p` in its interior computes
-the joint incidence of a finite wall presentation by the signed edge sum.
-The triangle is transverse to the entire boundary presentation. -/
+the joint incidence of a finite wall presentation by the signed edge sum when its vertices
+avoid every wall in the presentation support. The triangle is transverse to the entire
+boundary presentation. -/
 theorem exists_ball_isTransverse_coboundaryPresentation_and_sum_incident_eq_sum_succAbove
     (C : FinitePolyhedralComplex h) (f : OrientedCell h 1 →₀ E)
     (hf : ∀ σ ∈ f.support, σ.carrier ∈ C.cells)
