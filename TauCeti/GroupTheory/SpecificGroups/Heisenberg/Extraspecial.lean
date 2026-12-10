@@ -19,17 +19,18 @@ import TauCeti.Data.Nat.Choose.Dvd
 # Extraspecial groups from bilinear forms
 
 The Heisenberg group `E_B` of a bilinear map `B : W × W → C` has elements `(t, w)` and law
-`(t, w) * (s, v) = (t + s + B w v, w + v)`. This file computes its powers and shows that in
-characteristic `p` it is an extraspecial `p`-group exactly when `C` has order `p`, the skew part
-`B - Bᵀ` has trivial left radical and `W` is nontrivial. Over `ZMod p`, when `W` is finite of
-dimension `2n`, these are examples of extraspecial groups of order `p^{1+2n}`. They are not all of
-them: for odd `p` the group `E_B` has exponent `p`, so the extraspecial groups of exponent `p^2` do
-not arise in this way.
+`(t, w) * (s, v) = (t + s + B w v, w + v)`. This file computes its `p`-th powers in characteristic
+`p`, and shows that in characteristic `p` it is an extraspecial `p`-group exactly when `C` has
+order `p`, the skew part `B - Bᵀ` has trivial left radical and `W` is nontrivial. Over `ZMod p`,
+when `W` is finite of dimension `2n`, these are examples of extraspecial groups of order
+`p^{1+2n}`. They are not all of them: for odd `p` the group `E_B` has exponent `p`, so the
+extraspecial groups of exponent `p^2` do not arise in this way.
 
-The `n`-th power of `(t, w)` is `(n t + \binom{n}{2} B(w, w), n w)`. So in characteristic `p` the
-`p`-th power of `(t, w)` is the central element `\binom{p}{2} B(w, w)`: for odd `p` every `p`-th
-power is trivial, while for `p = 2` the square of `(t, w)` is `Q(w)`, where `Q(w) = B(w, w)` is
-the quadratic map of `B`. In characteristic `2` the commutator of `(t, w)` and `(s, v)` is the
+The `n`-th power of `(t, w)` is `(n t + \binom{n}{2} B(w, w), n w)`
+(`TauCeti.HeisenbergGroup.Bilinear.bilinearExtension_pow`). So in characteristic `p` the `p`-th
+power of `(t, w)` is the central element `\binom{p}{2} B(w, w)`: for odd `p` every `p`-th power
+is trivial, while for `p = 2` the square of `(t, w)` is `Q(w)`, where `Q(w) = B(w, w)` is the
+quadratic map of `B`. In characteristic `2` the commutator of `(t, w)` and `(s, v)` is the
 polar form `Q(w + v) - Q(w) - Q(v)`, so `E_B` is the group of the quadratic map `Q`: it is
 extraspecial exactly when `C` has order `2`, the polar form of `Q` has trivial left radical and `W`
 is nontrivial. A quadratic map on a free module is the quadratic map of a bilinear map
@@ -40,14 +41,8 @@ When `B - Bᵀ` has trivial left radical the centre is the kernel of the project
 quotient of `E_B` by its centre is `W`
 (`TauCeti.HeisenbergGroup.Bilinear.quotientCenterEquiv`).
 
-## Main definitions
-
-* `TauCeti.HeisenbergGroup.Bilinear.quotientCenterEquiv`: the isomorphism of `E_B` modulo its
-  centre with `W`, when `B - Bᵀ` has trivial left radical.
-
 ## Main results
 
-* `TauCeti.HeisenbergGroup.Bilinear.bilinearExtension_pow`: the coordinates of a power.
 * `TauCeti.HeisenbergGroup.Bilinear.bilinearExtension_pow_char`: the `p`-th power in
   characteristic `p`.
 * `TauCeti.HeisenbergGroup.Bilinear.bilinearExtension_pow_char_eq_one_of_odd`: in odd
@@ -83,23 +78,7 @@ section Semiring
 variable {R : Type*} [CommSemiring R] {W C : Type*} [AddCommGroup W] [Module R W]
   [AddCommGroup C] [Module R C] {B : LinearMap.BilinMap R W C}
 
-/-! ### Powers -/
-
-/-- **Powers in the Heisenberg group of `B`**: the `n`-th power of `(t, w)` is
-`(n • t + n.choose 2 • B w w, n • w)`. -/
-theorem bilinearExtension_pow (x : (bilinearFactorSet B).Extension) (n : ℕ) :
-    x ^ n = ⟨ofAdd (n • x.left.toAdd + n.choose 2 • B x.right.toAdd x.right.toAdd),
-      ofAdd (n • x.right.toAdd)⟩ := by
-  induction n with
-  | zero => ext <;> simp
-  | succ n ih =>
-    have hchoose : (n + 1).choose 2 = n + n.choose 2 := by
-      rw [Nat.choose_succ_succ', Nat.choose_one_right]
-    rw [pow_succ, ih]
-    refine FactorSet.Extension.ext (toAdd.injective ?_) (toAdd.injective ?_)
-    · simp [hchoose, add_nsmul, succ_nsmul]
-      abel
-    · simp [succ_nsmul]
+/-! ### The `p`-th power in characteristic `p` -/
 
 /-- **The `p`-th power in characteristic `p`**: in the Heisenberg group of a bilinear map `B` over
 a semiring of characteristic `p`, the `p`-th power of `(t, w)` is the element
@@ -125,46 +104,6 @@ theorem bilinearExtension_pow_char_eq_one_of_odd {p : ℕ} [CharP R p] (hp : Odd
 theorem bilinearExtension_sq [CharP R 2] (x : (bilinearFactorSet B).Extension) :
     x ^ 2 = FactorSet.inl (bilinearFactorSet B) (ofAdd (B.toQuadraticMap x.right.toAdd)) := by
   rw [bilinearExtension_pow_char 2, Nat.choose_self, one_nsmul, toQuadraticMap_apply]
-
-/-! ### The order -/
-
-/-- The order of the Heisenberg group of `B : W × W → C` is the product of the orders of `C` and
-of `W`. -/
-theorem natCard_bilinearExtension :
-    Nat.card (bilinearFactorSet B).Extension = Nat.card C * Nat.card W := by
-  rw [FactorSet.Extension.natCard, Nat.card_congr toAdd, Nat.card_congr toAdd]
-
-/-- The coefficient group `C`, embedded in the Heisenberg group of `B : W × W → C`, has the order
-of `C`. -/
-theorem natCard_range_inl_bilinearFactorSet :
-    Nat.card (FactorSet.inl (bilinearFactorSet B)).range = Nat.card C :=
-  (Nat.card_range_of_injective (FactorSet.inl_injective _)).trans (Nat.card_congr toAdd)
-
-/-! ### The quotient by the centre -/
-
-/-- **The quotient of the Heisenberg group of `B` by its centre is `W`**, when the skew part
-`B - Bᵀ` is left-separating: the isomorphism is induced by the projection `(t, w) ↦ w`, and its
-inverse sends `w` to the class of `(0, w)`. -/
-def quotientCenterEquiv (hB : (B - B.flip).SeparatingLeft) :
-    (bilinearFactorSet B).Extension ⧸ center (bilinearFactorSet B).Extension ≃*
-      Multiplicative W :=
-  (QuotientGroup.quotientMulEquivOfEq ((bilinearExtension_center_eq_range_iff.2 hB).trans
-    (FactorSet.range_inl_eq_ker_rightHom _))).trans
-    (QuotientGroup.quotientKerEquivOfRightInverse (FactorSet.rightHom (bilinearFactorSet B))
-      (fun w ↦ ⟨1, w⟩) fun _ ↦ FactorSet.rightHom_apply _ _)
-
-@[simp]
-theorem quotientCenterEquiv_mk (hB : (B - B.flip).SeparatingLeft)
-    (x : (bilinearFactorSet B).Extension) :
-    quotientCenterEquiv hB (x : _ ⧸ center (bilinearFactorSet B).Extension) = x.right := by
-  simp [quotientCenterEquiv]
-
-@[simp]
-theorem quotientCenterEquiv_symm_apply (hB : (B - B.flip).SeparatingLeft)
-    (w : Multiplicative W) :
-    (quotientCenterEquiv hB).symm w =
-      ((⟨1, w⟩ : (bilinearFactorSet B).Extension) : _ ⧸ center (bilinearFactorSet B).Extension) :=
-  (rfl)
 
 /-! ### The extraspecial criterion -/
 
