@@ -83,7 +83,7 @@ theorem one_mem_associativeNucleus {R : Type*} [MulOneClass R] :
   simp [one_mul, mul_one]
 
 /-- The associative nucleus is closed under negation. -/
-theorem neg_mem_associativeNucleus {R : Type*} [NonUnitalNonAssocRing R] {n : R}
+theorem neg_mem_associativeNucleus {R : Type*} [Mul R] [HasDistribNeg R] {n : R}
     (hn : n ∈ associativeNucleus R) : -n ∈ associativeNucleus R := by
   intro x y
   obtain ⟨h₁, h₂, h₃⟩ := hn x y
@@ -91,33 +91,25 @@ theorem neg_mem_associativeNucleus {R : Type*} [NonUnitalNonAssocRing R] {n : R}
     by simp only [mul_neg, h₃]⟩
 
 /-- The associative nucleus is closed under addition. -/
-theorem add_mem_associativeNucleus {R : Type*} [NonUnitalNonAssocRing R] {m n : R}
+theorem add_mem_associativeNucleus {R : Type*} [Distrib R] {m n : R}
     (hm : m ∈ associativeNucleus R) (hn : n ∈ associativeNucleus R) :
     m + n ∈ associativeNucleus R := by
-  rw [mem_associativeNucleus_iff] at hm hn ⊢
   intro x y
   obtain ⟨hm₁, hm₂, hm₃⟩ := hm x y
   obtain ⟨hn₁, hn₂, hn₃⟩ := hn x y
-  exact ⟨by rw [associator_add_left, hm₁, hn₁, add_zero],
-    by rw [associator_add_middle, hm₂, hn₂, add_zero],
-    by rw [associator_add_right, hm₃, hn₃, add_zero]⟩
+  exact ⟨by simp only [add_mul, hm₁, hn₁],
+    by simp only [mul_add, add_mul, hm₂, hn₂],
+    by simp only [mul_add, hm₃, hn₃]⟩
 
 /-- The associative nucleus is closed under multiplication. -/
-theorem mul_mem_associativeNucleus {R : Type*} [NonUnitalNonAssocRing R] {m n : R}
+theorem mul_mem_associativeNucleus {R : Type*} [Mul R] {m n : R}
     (hm : m ∈ associativeNucleus R) (hn : n ∈ associativeNucleus R) :
     m * n ∈ associativeNucleus R := by
-  rw [mem_associativeNucleus_iff] at hm hn ⊢
   intro x y
-  have h₁ := associator_cocycle m n x y
-  have h₂ := associator_cocycle x m n y
-  have h₃ := associator_cocycle x y m n
-  rw [(hn x y).1, (hm (n * x) y).1, (hm n (x * y)).1, (hm n x).1] at h₁
-  rw [(hm n y).1, (hn (x * m) y).2.1, (hm x (n * y)).2.1, (hm x n).2.1] at h₂
-  rw [(hm y n).2.1, (hn (x * y) m).2.2, (hn x (y * m)).2.2, (hm x y).2.2] at h₃
   refine ⟨?_, ?_, ?_⟩
-  · simpa [sub_eq_zero] using h₁
-  · simpa [sub_eq_zero] using h₂
-  · simpa [sub_eq_zero] using h₃
+  · rw [(hm n x).1, (hm (n * x) y).1, (hn x y).1, ← (hm n (x * y)).1]
+  · rw [← (hm x n).2.1, (hn (x * m) y).2.1, (hm x (n * y)).2.1, ← (hm n y).1]
+  · rw [← (hm (x * y) n).2.1, (hm x y).2.2, (hn x (y * m)).2.2, (hm y n).2.1]
 
 end Nucleus
 
