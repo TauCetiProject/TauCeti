@@ -18,13 +18,12 @@ such that `μ (Art_K x) = θ x` for every finite idele `x`
 (`TauCeti.ClassFieldTheory.exists_comp_finiteIdeleArtinMap_eq_of_isOpen_ker`). This is the
 existence theorem in character form, for characters with open kernel.
 
-The proof pushes `θ` to the idele class group `C_K` through the finite components
-Its kernel is open and, as it contains the totally
-positive principal ideles, of finite index, so by global existence (`globalAbelianExistence`) it
-is the norm group of a finite abelian extension `L/K`. The global Artin map of `L/K` identifies
-`C_K` modulo that norm group with `Gal(L/K)^ab`, and `μ` is inversion (the geometric
-normalisation of `Art_K`), then restriction `G_K^ab → Gal(L/K)^ab`, then the character this
-identification induces.
+The proof pushes `θ` to the idele class group `C_K` through the finite components. The kernel
+of this lift is open and, as it contains the totally positive principal ideles, of finite index,
+so by global existence (`globalAbelianExistence`) it is the norm group of a finite abelian
+extension `L/K`. The global Artin map of `L/K` identifies `C_K` modulo that norm group with
+`Gal(L/K)^ab`, and `μ` is inversion (the geometric normalisation of `Art_K`), then restriction
+`G_K^ab → Gal(L/K)^ab`, then the character this identification induces.
 
 ## Provenance
 
@@ -57,7 +56,7 @@ private def ideleClassLift (θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* C)
 private theorem ideleClassLift_mk (θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* C)
     (hθ : ∀ x : Kˣ, θ (FiniteAdeleRing.unitEmbedding (𝓞 K) K x) = 1) (a : IdeleGroup (𝓞 K) K) :
     ideleClassLift θ hθ a = θ (IdeleGroup.toFiniteIdele (𝓞 K) K a) :=
-  (rfl)
+  QuotientGroup.lift_mk _ _ _
 
 /-- The lift of `θ` to `C_K` has the same values as `θ`. -/
 private theorem range_ideleClassLift (θ : (FiniteAdeleRing (𝓞 K) K)ˣ →* C)

@@ -165,10 +165,11 @@ variable {K F L} in
 theorem isOpen_ker_decompositionRestrict [FiniteDimensional K L] :
     IsOpen ((decompositionRestrict K F L).ker :
       Set (Field.absoluteGaloisGroupAbelianization F)) := by
+  -- This local topology must be the discrete topology the definition uses: the restriction is the
+  -- lift of a continuous map to `Gal(L/K)^ab` with that topology.
   let : TopologicalSpace (Group.Abelianization Gal(L/K)) := ⊥
   have : DiscreteTopology (Group.Abelianization Gal(L/K)) := ⟨rfl⟩
-  rw [decompositionRestrict]
-  -- The restriction is the lift of a continuous map to the discrete group `Gal(L/K)^ab`.
+  rw [decompositionRestrict, MonoidHom.coe_ker]
   exact (TopologicalAbelianization.lift _).continuous.isOpen_preimage {1} (isOpen_discrete _)
 
 variable {K F L} in
