@@ -216,11 +216,10 @@ theorem abs_sub_le (h : IsComputedMul rnd u A B C) (hn : (n : ℝ) * u < 1) :
 
 /-- The constant `γₙ` of a computed matrix product with at least one entry is nonnegative. -/
 private theorem roundingGamma_nonneg (h : IsComputedMul rnd u A B C) (hn : (n : ℝ) * u < 1)
-    (hm : m ≠ 0) (hp : p ≠ 0) : 0 ≤ roundingGamma u n := by
+    (hm : Nonempty (Fin m)) (hp : Nonempty (Fin p)) : 0 ≤ roundingGamma u n := by
   rcases Nat.eq_zero_or_pos n with rfl | h0
   · rw [roundingGamma_zero]
-  · exact TauCeti.roundingGamma_nonneg
-      ((h ⟨0, Nat.pos_of_ne_zero hm⟩ ⟨0, Nat.pos_of_ne_zero hp⟩).nonneg h0.ne') hn
+  · exact TauCeti.roundingGamma_nonneg ((h hm.some hp.some).nonneg h0.ne') hn
 
 end IsComputedMul
 
@@ -237,14 +236,10 @@ theorem IsComputedMul.norm_sub_le_linfty {A : Matrix (Fin m) (Fin n) ℝ}
     ‖A * B - C‖ ≤ roundingGamma u n * ‖A‖ * ‖B‖ ∧
       ‖(A * B - C)ᵀ‖ ≤ roundingGamma u n * ‖Aᵀ‖ * ‖Bᵀ‖ := by
   have hent := (h.abs_sub_le hn).2
-  refine ⟨linfty_opNorm_le_of_abs_le_mul_map_abs
-    (fun hm hp ↦ h.roundingGamma_nonneg hn
-      (Fin.pos_iff_nonempty.2 hm).ne' (Fin.pos_iff_nonempty.2 hp).ne') fun i j ↦ hent i j,
-    ?_⟩
+  refine ⟨linfty_opNorm_le_of_abs_le_mul_map_abs (h.roundingGamma_nonneg hn) hent, ?_⟩
   rw [mul_right_comm]
   refine linfty_opNorm_le_of_abs_le_mul_map_abs
-    (fun hp hm ↦ h.roundingGamma_nonneg hn
-      (Fin.pos_iff_nonempty.2 hm).ne' (Fin.pos_iff_nonempty.2 hp).ne') fun j i ↦ ?_
+    (fun hp hm ↦ h.roundingGamma_nonneg hn hm hp) fun j i ↦ ?_
   rw [Matrix.transpose_map, Matrix.transpose_map, ← Matrix.transpose_mul, Matrix.transpose_apply,
     Matrix.transpose_apply]
   exact hent i j
@@ -260,11 +255,8 @@ open scoped Matrix.Norms.Frobenius
 theorem IsComputedMul.norm_sub_le_frobenius {A : Matrix (Fin m) (Fin n) ℝ}
     {B : Matrix (Fin n) (Fin p) ℝ} {C : Matrix (Fin m) (Fin p) ℝ} (h : IsComputedMul rnd u A B C)
     (hn : (n : ℝ) * u < 1) :
-    ‖A * B - C‖ ≤ roundingGamma u n * ‖A‖ * ‖B‖ := by
-  exact frobenius_norm_le_of_abs_le_mul_map_abs
-    (fun hm hp ↦ h.roundingGamma_nonneg hn
-      (Fin.pos_iff_nonempty.2 hm).ne' (Fin.pos_iff_nonempty.2 hp).ne')
-    (h.abs_sub_le hn).2
+    ‖A * B - C‖ ≤ roundingGamma u n * ‖A‖ * ‖B‖ :=
+  frobenius_norm_le_of_abs_le_mul_map_abs (h.roundingGamma_nonneg hn) (h.abs_sub_le hn).2
 
 end FrobeniusNorm
 
