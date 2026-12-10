@@ -54,12 +54,13 @@ private theorem residue_gamma_weight_LFunction {N : ℕ} [NeZero N] (χ : Dirich
       (hw.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
     have hres := Contour.residue_eq_of_tendsto_sub_mul
       (((1 : DirichletCharacter ℂ N).meromorphic_LFunction 1).mul hw.meromorphicAt)
-      (hlim.congr fun s ↦ (mul_assoc _ _ _))
-    have he : (1 : DirichletCharacter ℂ N).LFunction * w =
-        fun s ↦ (1 : DirichletCharacter ℂ N).LFunction s * w s :=
+      (hlim.congr fun s ↦ mul_assoc _ _ _)
+    have he : LFunctionTrivChar N * w = fun s ↦ LFunctionTrivChar N s * w s :=
       funext fun _ ↦ Pi.mul_apply ..
-    rw [he] at hres
-    simpa [w, LFunctionTrivChar₁, mul_assoc] using hres
+    have hvalue : LFunctionTrivChar₁ N 1 = ∏ p ∈ N.primeFactors, (1 - (p : ℂ)⁻¹) :=
+      Function.update_self ..
+    rw [← LFunctionTrivChar, ← he, hvalue]
+    simpa only [w, mul_assoc] using hres
   · exact Contour.residue_eq_zero_of_analyticAt ((χ.analyticAt_LFunction (.inr hχ)).mul hw)
 
 open Classical in
