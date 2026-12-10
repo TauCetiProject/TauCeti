@@ -541,6 +541,26 @@ theorem chartCutoffSection_apply_of_notMem (ψ : 𝓓(⟨e.target, e.open_target
     t.chartCutoffSection he hE ψ u x = 0 :=
   t.chartTestSection_apply_of_notMem (n := ⊤) e _ hE _ hx
 
+/-- The chart cut-off section commutes with complex scalars on the Schwartz function. -/
+theorem chartCutoffSection_smul (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (c : ℂ) (u : 𝓢(EM, F)) :
+    t.chartCutoffSection he hE ψ (c • u) = c • t.chartCutoffSection he hE ψ u := by
+  ext x
+  by_cases hx : x ∈ e.source
+  · simp [t.chartCutoffSection_apply_of_mem he hE _ _ hx, ← t.symmL_apply (R := ℂ) (hE hx),
+      smul_comm (ψ (e x)) c]
+  · simp [t.chartCutoffSection_apply_of_notMem he hE _ _ hx]
+
+omit [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V] in
+/-- The chart cut-off section of a difference is the difference of the chart cut-off sections. -/
+theorem chartCutoffSection_sub (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (u v : 𝓢(EM, F)) :
+    t.chartCutoffSection he hE ψ (u - v) =
+      t.chartCutoffSection he hE ψ u - t.chartCutoffSection he hE ψ v := by
+  ext x
+  by_cases hx : x ∈ e.source
+  · simp [t.chartCutoffSection_apply_of_mem he hE _ _ hx, ← t.symmL_apply (R := ℝ) (hE hx),
+      smul_sub]
+  · simp [t.chartCutoffSection_apply_of_notMem he hE _ _ hx]
+
 omit [∀ x, Module ℂ (V x)] [VectorBundle ℂ F V] in
 /-- **A chart test along a vector as a chart cut-off section.** The chart cut-off section by `χ`
 of a Schwartz function `u` agreeing with `φ v` on the chart target is the extension of the test
