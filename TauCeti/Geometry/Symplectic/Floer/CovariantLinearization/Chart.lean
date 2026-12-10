@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Chart
 public import TauCeti.Geometry.Symplectic.Floer.CovariantLinearization
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Variation
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongCurve.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongCurve.Hom
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
@@ -61,7 +62,8 @@ This file shows that the intrinsic Floer operator on `M`
   reading `Ξ = dφ ξ` in the chart is `C²`: `dφ (D_u ξ) = D'_(φ ∘ u) Ξ` (in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`,
   `floerLinearization_comp_of_partialDiffeomorph_of_eventuallyEq`).
-  Indeed `ξ` is the variation field of the family `φ⁻¹ (φ ∘ u + a Ξ)`, which is `u` at `a = 0`,
+  Indeed `ξ` is the variation field of the family `φ⁻¹ (φ ∘ u + a Ξ)`, which is `u` at `a = 0`
+  (`PartialDiffeomorph.exists_family_curveVelocity_eq`),
   and the covariant linearization at `z` only depends on the germ of the field at `z`
   (`TauCeti.SmoothTwoForm.floerLinearization_congr_of_eventuallyEq`).
 * **Frames.** For a frame `Φ w : F → T_(u w) M` along `u` read in the chart as `Ψ = dφ ∘ Φ`, the
@@ -246,67 +248,6 @@ theorem floerLinearization_comp_of_partialDiffeomorph (hω : ω.IsNondegenerate)
     exact ⟨(φ.bijective_mvfderiv (by simp) hy).surjective, hform y hy, hJy⟩
   exact hω.floerLinearization_comp cov htor hu hφ hchart hKs hKt hJ hXs hXt hJ' hKs' hKt' hF
 
-
-omit [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E] [FiniteDimensional ℝ V] in
-/-- A vector field `ξ` along a `C²` map `u`, read in a partial diffeomorphism `φ` near `z` as a
-`C²` map `Ξ`, is the variation field at `a = 0` of a jointly `C²` family `u_a` with `u_0 = u`,
-equal to `φ⁻¹ (φ ∘ u + a Ξ)` near `z`, whose reading in `φ` has variation field `Ξ` near `z`. -/
-private theorem exists_family_curveVelocity_eq (φ : PartialDiffeomorph I 𝓘(ℝ, V) M V (⊤ : ℕ∞))
-    {u : ℝ × ℝ → M} {z : ℝ × ℝ} (hu : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 u z) (hsrc : u z ∈ φ.source)
-    {ξ : ∀ w, TangentSpace I (u w)} {Ξ : ℝ × ℝ → V} (hΞ : ContDiffAt ℝ 2 Ξ z)
-    (hξ : ∀ᶠ w in 𝓝 z, mvfderiv I φ (u w) (ξ w) = Ξ w) :
-    ∃ v : ℝ → ℝ × ℝ → M, v 0 = u ∧ ContMDiffAt 𝓘(ℝ, ℝ × (ℝ × ℝ)) I 2 (uncurry v) (0, z) ∧
-      (∀ᶠ w in 𝓝 z, curveVelocity I (fun a ↦ v a w) 0 = ξ w) ∧
-      ∀ᶠ w in 𝓝 z, deriv (fun a ↦ φ (v a w)) 0 = Ξ w := by
-  classical
-  have hsrcn : ∀ᶠ w in 𝓝 z, u w ∈ φ.source :=
-    hu.continuousAt.preimage_mem_nhds (φ.open_source.mem_nhds hsrc)
-  -- The straight line through `φ (u w)` in the direction `Ξ w`, and its velocity.
-  have hline (w : ℝ × ℝ) : HasDerivAt (fun a : ℝ ↦ φ (u w) + a • Ξ w) (Ξ w) 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (Ξ w)).const_add (φ (u w))
-  -- Near `z`, the curve `a ↦ u_a w` is `φ⁻¹` of that line.
-  have hfun (w : ℝ × ℝ) (hw : u w ∈ φ.source) :
-      (fun a : ℝ ↦ if u w ∈ φ.source then φ.symm (φ (u w) + a • Ξ w) else u w) =
-        φ.symm ∘ fun a : ℝ ↦ φ (u w) + a • Ξ w :=
-    funext fun _ ↦ by simp [hw]
-  refine ⟨fun a w ↦ if u w ∈ φ.source then φ.symm (φ (u w) + a • Ξ w) else u w, ?_, ?_, ?_, ?_⟩
-  · funext w
-    dsimp only
-    split_ifs with h
-    · simpa using φ.left_inv h
-    · rfl
-  · have hφ : ContMDiffAt I 𝓘(ℝ, V) 2 φ (u z) :=
-      ((φ.contMDiffOn (u z) hsrc).contMDiffAt (φ.open_source.mem_nhds hsrc)).of_le (by simp)
-    have hφs : ContMDiffAt 𝓘(ℝ, V) I 2 φ.symm (φ (u z)) :=
-      ((φ.symm.contMDiffOn (φ (u z)) (φ.map_source hsrc)).contMDiffAt
-        (φ.symm.open_source.mem_nhds (φ.map_source hsrc))).of_le (by simp)
-    have hL : ContDiffAt ℝ 2 (fun p : ℝ × (ℝ × ℝ) ↦ φ (u p.2) + p.1 • Ξ p.2) (0, z) :=
-      ((contMDiffAt_iff_contDiffAt.1 (hφ.comp z hu)).comp (0, z) contDiffAt_snd).add
-        (contDiffAt_fst.smul (hΞ.comp (0, z) contDiffAt_snd))
-    refine (hφs.comp_of_eq (contMDiffAt_iff_contDiffAt.2 hL) (by simp)).congr_of_eventuallyEq ?_
-    filter_upwards [continuousAt_snd.preimage_mem_nhds hsrcn] with p hp
-    have hp' : u p.2 ∈ φ.source := hp
-    simp [uncurry, hp']
-  · filter_upwards [hsrcn, hξ] with w hw hξw
-    have hmem : φ (u w) + (0 : ℝ) • Ξ w ∈ φ.symm.source := by simpa using φ.map_source hw
-    -- The velocity is computed for a curve `γ` equal to `φ⁻¹` of the line, since its fibre
-    -- `T_(γ 0) M` depends on the curve; all tangent spaces of `M` are the model space `E`.
-    have key : ∀ γ : ℝ → M, γ = φ.symm ∘ (fun a : ℝ ↦ φ (u w) + a • Ξ w) →
-        (curveVelocity I γ 0 : E) = ξ w := by
-      rintro γ rfl
-      rw [(φ.symm.mdifferentiableAt (by simp) hmem).curveVelocity_comp_mfderiv (hline w)]
-      have h0 : φ (u w) + (0 : ℝ) • Ξ w = φ (u w) := by simp
-      rw [h0, ← hξw, mvfderiv_apply_eq_mfderiv_apply]
-      exact φ.mfderiv_symm_apply_mfderiv_apply (by simp) hw (ξ w)
-    exact key _ (hfun w hw)
-  · filter_upwards [hsrcn] with w hw
-    have htgt : ∀ᶠ a in 𝓝 (0 : ℝ), φ (u w) + a • Ξ w ∈ φ.target :=
-      (hline w).continuousAt.preimage_mem_nhds
-        (φ.open_target.mem_nhds (by simpa using φ.map_source hw))
-    refine ((hline w).congr_of_eventuallyEq ?_).deriv
-    filter_upwards [htgt] with a ha
-    simpa [hw] using φ.right_inv ha
-
 /-- **The linearized Floer operator in a Darboux chart, for every vector field.** Let `φ` be a
 smooth partial diffeomorphism from `M` onto an open subset of `V` pulling `ω₀` back to `ω` on its
 source, let `u` be `C²` at `z` and solve the Floer equation for `ω` at `z`, with `u z` in the source
@@ -318,7 +259,8 @@ to the linearization of the coordinate Floer operator at `φ ∘ u` of `Ξ`,
 `dφ (D_u ξ) = D'_(φ ∘ u) Ξ`.
 
 This extends `floerLinearization_comp_of_partialDiffeomorph` from variation fields of families of
-maps to every vector field: `ξ` is the variation field of the family `φ⁻¹ (φ ∘ u + a Ξ)`. -/
+maps to every vector field: `ξ` is the variation field of the family `φ⁻¹ (φ ∘ u + a Ξ)`
+(`PartialDiffeomorph.exists_family_curveVelocity_eq`). -/
 theorem floerLinearization_comp_of_partialDiffeomorph_of_eventuallyEq (hω : ω.IsNondegenerate)
     (cov : CovariantDerivative I E (TangentSpace I : M → Type _)) (htor : cov.IsTorsionFree)
     (φ : PartialDiffeomorph I 𝓘(ℝ, V) M V (⊤ : ℕ∞))
@@ -338,9 +280,8 @@ theorem floerLinearization_comp_of_partialDiffeomorph_of_eventuallyEq (hω : ω.
     (hF : ω.floerOperator J Ks Kt u z = 0) :
     mvfderiv I φ (u z) (ω.floerLinearization cov J Ks Kt u ξ z) =
       ω₀.floerLinearization J' Ks' Kt' (φ ∘ u) Ξ z := by
-  obtain ⟨v, rfl, hv, hcv, hder⟩ := exists_family_curveVelocity_eq φ hu hsrc hΞ hξ
-  rw [← ω.floerLinearization_congr_of_eventuallyEq cov J Ks Kt (v 0)
-      (fun w ↦ curveVelocity I (fun a ↦ v a w) 0) ξ z hcv,
+  obtain ⟨v, rfl, hv, hcv, hder⟩ := φ.exists_family_curveVelocity_eq hu hsrc hΞ hξ
+  rw [← ω.floerLinearization_congr_of_eventuallyEq cov J Ks Kt (v 0) hcv,
     ← ω₀.floerLinearization_congr_of_eventuallyEq J' Ks' Kt' (φ ∘ v 0) hder]
   exact hω.floerLinearization_comp_of_partialDiffeomorph cov htor φ hform hv hsrc hJchart hKs hKt
     hJ hXs hXt hJ' hKs' hKt' hF
@@ -383,9 +324,9 @@ theorem floerLinearization_frame_comp_of_partialDiffeomorph {F : Type*} [NormedA
   rw [hω.floerLinearization_comp_of_partialDiffeomorph_of_eventuallyEq cov htor φ hform hu hsrc
     (ξ := fun w ↦ Φ w e) (Ξ := fun w ↦ Ψ w e) (hΨ.clm_apply contDiffAt_const)
     (hΦ.mono fun w hw ↦ DFunLike.congr_fun hw e) hJchart hKs hKt hJ hXs
-    hXt hJ' hKs' hKt' hF, SymplecticForm.floerLinearization_def, hΨe.fderiv,
-    SymplecticForm.floerLinearizationCoeff_apply, stdComplexLineReal_eq, stdComplexLineImag_eq]
-  simp only [ContinuousLinearMap.flip_apply, map_sub, Function.comp_apply]
+    hXt hJ' hKs' hKt' hF, SymplecticForm.floerLinearization_eq_add, hΨe.fderiv,
+    stdComplexLineReal_eq, stdComplexLineImag_eq]
+  simp only [ContinuousLinearMap.flip_apply, Function.comp_apply]
   abel
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

@@ -236,6 +236,7 @@ variable (ω : SmoothTwoForm I M)
 theorem floerLinearization_zero : ω.floerLinearization cov J Ks Kt u 0 z = 0 := by
   simp [floerLinearization_def]
 
+variable {ξ η z} in
 /-- The intrinsic linearization at `z` depends only on the germ of the direction at `z`. -/
 theorem floerLinearization_congr_of_eventuallyEq (h : ∀ᶠ w in 𝓝 z, ξ w = η w) :
     ω.floerLinearization cov J Ks Kt u ξ z = ω.floerLinearization cov J Ks Kt u η z := by
