@@ -1312,24 +1312,15 @@ theorem norm_ofInter_le_rpow_mul_rpow (v : C.inter) :
   exact ENNReal.toReal_le_of_le_ofReal (by positivity) h
 
 /-- Convergence in `X₀` together with eventually bounded errors in `X₁` gives convergence in the
-second mean space: by `MeanSpace.norm_ofInter_le_rpow_mul_rpow`, the norm of the error is at most
-`e ^ θ ‖x i - y‖_{X₀} ^ (1 - θ) M ^ θ`. -/
+second mean space: this is `TauCeti.CompatibleCouple.tendsto_of_norm_le_rpow_mul_rpow` for the
+bound `MeanSpace.norm_ofInter_le_rpow_mul_rpow`. -/
 theorem tendsto_ofInter_of_tendsto_norm_interFst_sub {ι : Type*} {l : Filter ι}
     {x : ι → C.inter} {y : C.inter} {M : ℝ}
     (h₀ : Tendsto (fun i ↦ ‖C.interFst (x i - y)‖) l (𝓝 0))
     (h₁ : ∀ᶠ i in l, ‖C.interSnd (x i - y)‖ ≤ M) :
-    Tendsto (fun i ↦ ofInter θ p₀ p₁ (x i)) l (𝓝 (ofInter θ p₀ p₁ y)) := by
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  have hpow : Tendsto (fun i ↦ Real.exp θ * (‖C.interFst (x i - y)‖ ^ (1 - θ) * M ^ θ)) l
-      (𝓝 0) := by
-    simpa only [zero_mul, mul_zero] using
-      ((h₀.rpow_const_nhds_zero (sub_pos.2 hθ.out.2)).mul_const _).const_mul _
-  refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_ hpow
-  filter_upwards [h₁] with i hi
-  rw [← map_sub]
-  exact (norm_ofInter_le_rpow_mul_rpow _).trans (mul_le_mul_of_nonneg_left
-    (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (norm_nonneg _) hi hθ.out.1.le)
-      (by positivity)) (Real.exp_pos θ).le)
+    Tendsto (fun i ↦ ofInter θ p₀ p₁ (x i)) l (𝓝 (ofInter θ p₀ p₁ y)) :=
+  C.tendsto_of_norm_le_rpow_mul_rpow (ofInter θ p₀ p₁) (Ioo_subset_Ico_self hθ.out)
+    norm_ofInter_le_rpow_mul_rpow h₀ h₁
 
 /-- **Density of the intersection** in the second mean space, when at least one exponent is
 finite (`TauCeti.CompatibleCouple.exists_secondMean_sub_fstToSum_interFst_lt`). -/

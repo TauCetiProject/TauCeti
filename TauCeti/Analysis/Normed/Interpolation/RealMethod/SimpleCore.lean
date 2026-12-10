@@ -39,7 +39,9 @@ identify a pair exactly when its fibre embeddings agree almost everywhere. The s
 approximants converge in the first endpoint and stay bounded in the second
 (`TauCeti.CompatibleCouple.exists_simpleFunc_inter_tendsto_norm_interFst_sub`), which suffices by
 the interpolation inequalities `KMethodSpace.norm_ofInter_le_rpow_mul_rpow` and
-`MeanSpace.norm_ofInter_le_rpow_mul_rpow` together with density of the endpoint intersection.
+`MeanSpace.norm_ofInter_le_rpow_mul_rpow` together with density of the endpoint intersection:
+both theorems specialise
+`TauCeti.CompatibleCouple.dense_simpleFunc_inter_of_norm_le_rpow_mul_rpow`.
 
 ## References
 
@@ -84,14 +86,9 @@ theorem dense_simpleFunc_inter {q : ℝ≥0∞} [Fact (1 ≤ q)] (hθ : θ ∈ I
       μ (support w) < ∞ ∧
       (D.interFst u : S → X₀) =ᵐ[μ] (fun s ↦ C.interFst (w s)) ∧
       ((D.interSnd u).val : S → X₁) =ᵐ[μ] (fun s ↦ C.interSnd (w s)) ∧
-      ofInter θ q hθ u = z} := by
-  apply Dense.of_closure
-  refine (denseRange_ofInter (C := D) hθ hq).mono ?_
-  rintro _ ⟨u, rfl⟩
-  obtain ⟨w, v, hw, h₀, h₁, hlim, hb⟩ :=
-    C.exists_simpleFunc_inter_tendsto_norm_interFst_sub P D hp₀ hP hD u
-  exact mem_closure_of_tendsto (tendsto_ofInter_of_tendsto_norm_interFst_sub hθ hlim hb)
-    (Eventually.of_forall fun n ↦ ⟨v n, w n, hw n, h₀ n, h₁ n, rfl⟩)
+      ofInter θ q hθ u = z} :=
+  C.dense_simpleFunc_inter_of_norm_le_rpow_mul_rpow P D (ofInter θ q hθ)
+    (denseRange_ofInter hθ hq) (Ioo_subset_Ico_self hθ) (norm_ofInter_le_rpow_mul_rpow hθ) hp₀ hP hD
 
 end KMethodSpace
 
@@ -117,14 +114,9 @@ theorem dense_simpleFunc_inter {q₀ q₁ : ℝ≥0∞} [Fact (1 ≤ q₀)] [Fac
       μ (support w) < ∞ ∧
       (D.interFst u : S → X₀) =ᵐ[μ] (fun s ↦ C.interFst (w s)) ∧
       ((D.interSnd u).val : S → X₁) =ᵐ[μ] (fun s ↦ C.interSnd (w s)) ∧
-      ofInter θ q₀ q₁ u = z} := by
-  apply Dense.of_closure
-  refine (denseRange_ofInter (C := D) hq).mono ?_
-  rintro _ ⟨u, rfl⟩
-  obtain ⟨w, v, hw, h₀, h₁, hlim, hb⟩ :=
-    C.exists_simpleFunc_inter_tendsto_norm_interFst_sub P D hp₀ hP hD u
-  exact mem_closure_of_tendsto (tendsto_ofInter_of_tendsto_norm_interFst_sub hlim hb)
-    (Eventually.of_forall fun n ↦ ⟨v n, w n, hw n, h₀ n, h₁ n, rfl⟩)
+      ofInter θ q₀ q₁ u = z} :=
+  C.dense_simpleFunc_inter_of_norm_le_rpow_mul_rpow P D (ofInter θ q₀ q₁)
+    (denseRange_ofInter hq) (Ioo_subset_Ico_self Fact.out) norm_ofInter_le_rpow_mul_rpow hp₀ hP hD
 
 end MeanSpace
 
