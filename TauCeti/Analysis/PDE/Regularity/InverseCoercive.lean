@@ -56,7 +56,9 @@ For the equation with a right-hand side, `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢF�
 Giorgi's Hölder estimate on every set whose closed `R`-thickening lies in `Ω`, with constants
 depending only on `Λ / λ`, `n`, `r`, `q` and the normalization of the Haar measure, and with the
 data entering through `‖f‖_{Lʳ} / λ` and `‖F‖_{L^q} / λ` with their Morrey gains `2 - n/r` and
-`1 - n/q`. These are, in the namespace `TauCeti.PDE`,
+`1 - n/q`. The Hölder exponent may be any `α < α₀` that is at most both gains, where `α₀` depends
+only on `Λ / λ`, `n` and the normalization of the Haar measure. These are, in the namespace
+`TauCeti.PDE`,
 `exists_ae_abs_value_le_mul_add_of_memLp_add_divergence_of_isUniformlyEllipticAE` and
 `exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence_of_isUniformlyEllipticAE`.
 Either datum may be zero.
@@ -392,16 +394,17 @@ theorem exists_ae_abs_value_le_mul_add_of_memLp_add_divergence_of_isUniformlyEll
     Real.norm_of_nonneg h.pos.le]
   ring
 
-/-- **De Giorgi's theorem with a right-hand side under inverse-coercive ellipticity.** Let
-`n ≥ 1` be the dimension, let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and fix a bound
-`ratio` for the ellipticity ratio. There are `α ∈ (0, 1]` and `C > 0`, depending only on `ratio`,
-`n`, `r`, `q` and the normalization of the additive Haar measure `mu`, such that the following
-holds. Let `a` be measurable and uniformly elliptic on `Ω` in the inverse-coercive sense with
-constants `λ, Λ`, `Λ ≤ ratio · λ`, not necessarily symmetric, let `f ∈ Lʳ(Ω)` and
-`F ∈ L^q(Ω; ℝⁿ)`, and let `u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ`, that is
-`a(u, v) = ∫_Ω f v - ∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)`. If the closed `R`-thickening of a set
-`K` lies in `Ω`, then the precise representative of `u` is Hölder continuous on `K` with exponent
-`α` and constant
+/-- **De Giorgi's theorem with a right-hand side under inverse-coercive ellipticity.** Let `n ≥ 1`
+be the dimension and fix a bound `ratio` for the ellipticity ratio. There is an exponent
+`α₀ ∈ (0, 1]`, depending only on `ratio`, `n` and the normalization of the additive Haar measure
+`mu`, with the following property. Let `r > 1` with `r > n/2`, let `q > 2` with `q > n`, and let
+`0 < α < α₀` with `α ≤ 2 - n/r` and `α ≤ 1 - n/q`. There is `C > 0`, depending only on these
+quantities, such that the following holds. Let `a` be measurable and uniformly elliptic on `Ω` in
+the inverse-coercive sense with constants `λ, Λ`, `Λ ≤ ratio · λ`, not necessarily symmetric, let
+`f ∈ Lʳ(Ω)` and `F ∈ L^q(Ω; ℝⁿ)`, and let `u ∈ H¹(Ω)` be a weak solution of
+`-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ`, that is `a(u, v) = ∫_Ω f v - ∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)`. If the
+closed `R`-thickening of a set `K` lies in `Ω`, then the precise representative of `u` is Hölder
+continuous on `K` with exponent `α` and constant
 
 `C R^(-α) (R^(-n/2) ‖u‖_{L²(Ω)} + (R^(2 - n/r) ‖f‖_{Lʳ(Ω)} + R^(1 - n/q) ‖F‖_{L^q(Ω)}) / λ)`.
 
@@ -409,9 +412,11 @@ The precise representative agrees with `u` almost everywhere on `Ω`
 (`TauCeti.W1p.ae_eq_preciseRepresentative`). The estimate is invariant under `a ↦ t a` together
 with `(f, F) ↦ t (f, F)` for `t > 0`. -/
 theorem exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence_of_isUniformlyEllipticAE
-    [Nonempty ι] {r q : ℝ≥0} (hr : 1 < r) (hrn : (Fintype.card ι : ℝ) < 2 * r)
-    (hq : 2 < (q : ℝ)) (hqn : (Fintype.card ι : ℝ) < q) (ratio : ℝ) :
-    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {lam Lam : ℝ}
+    [Nonempty ι] (ratio : ℝ) :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {r q : ℝ≥0}, 1 < r → (Fintype.card ι : ℝ) < 2 * r →
+    2 < (q : ℝ) → (Fintype.card ι : ℝ) < q → ∀ {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ →
+    (α : ℝ) ≤ 2 - (Fintype.card ι : ℝ) / r → (α : ℝ) ≤ 1 - (Fintype.card ι : ℝ) / q →
+    ∃ C : ℝ, 0 < C ∧ ∀ {lam Lam : ℝ}
       {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
       {f : EuclideanSpace ℝ ι → ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
       {u : W1p mu Omega 2} {K : Set (EuclideanSpace ℝ ι)} {R : ℝ},
@@ -428,10 +433,12 @@ theorem exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence_of_isU
               R ^ (1 - (Fintype.card ι : ℝ) / q) *
                 (eLpNorm F q (mu.restrict Omega)).toReal) / lam)).toNNReal α
           (preciseRepresentative mu (W1p.value u)) K := by
-  obtain ⟨α, C, hα, hα1, hC, hhol⟩ :=
+  obtain ⟨α₀, hα₀, hα₀1, hhol⟩ :=
     exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence (mu := mu) (lam := 1)
-      (Lam := ratio) hr hrn hq hqn
-  refine ⟨α, C, hα, hα1, hC, fun {lam Lam Omega a f F u K R} h hratio ha hf hF hu hR hRK => ?_⟩
+      (Lam := ratio)
+  refine ⟨α₀, hα₀, hα₀1, fun {r q} hr hrn hq hqn {α} hα hαα₀ hαr hαq => ?_⟩
+  obtain ⟨C, hC, hhol⟩ := hhol hr hrn hq hqn hα hαα₀ hαr hαq
+  refine ⟨C, hC, fun {lam Lam Omega a f F u K R} h hratio ha hf hF hu hR hRK => ?_⟩
   obtain ⟨a', h', ha', hu'⟩ :=
     h.exists_uniformlyEllipticOn_energyFormH1_eq_add_divergence hratio ha hu
   rw [smul_zero, smul_zero] at hu'

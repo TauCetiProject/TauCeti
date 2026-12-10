@@ -60,7 +60,8 @@ All in the namespace `TauCeti.PDE`.
   oscillation estimate for a function within `ρ^γ A` of a homogeneous solution on every ball
   `B(x₀, ρ)`, `ρ ≤ R`.
 * `exists_holderOnWith_preciseRepresentative_of_forall_ae_abs_sub_le_drift`: the Hölder
-  continuity of the precise representative of such a function.
+  continuity of the precise representative of such a function, with every exponent `α < α₀` with
+  `α ≤ γ`.
 * `exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le`,
   `exists_ae_value_mem_Icc_add_mul_rpow_mul_add_of_forall_ae_abs_sub_le` and
   `exists_holderOnWith_preciseRepresentative_of_forall_ae_abs_sub_le`: the same without a drift.
@@ -487,23 +488,26 @@ theorem exists_ae_value_mem_Icc_add_mul_rpow_mul_add_of_forall_ae_abs_sub_le [No
     aestronglyMeasurable_const (fun _ _ => by simp) happrox hs hsR hball (by simp)⟩
 
 /-- **Hölder continuity near solutions of the homogeneous equation with a drift.** Let `n ≥ 1` be
-the dimension, let `γ > 0`, and fix a bound `σ` for `βR/λ`. There are `α ∈ (0, 1]` and `C > 0`,
-depending only on `λ`, `Λ`, `σ`, `n`, `γ` and the normalization of the additive Haar measure `mu`,
-such that the following holds. Let `a` be measurable and uniformly elliptic on `Ω` with constants
-`λ, Λ`, let `b` be measurable with `‖b‖ ≤ β` on `Ω`, let the closed `R`-thickening of a set `K` lie
-in `Ω` with `βR ≤ σλ`, and let `u ∈ H¹(Ω)` lie within `ρ^γ A` of a weak solution of the
-homogeneous equation `-∂ᵢ(aⁱʲ ∂ⱼh) + bⁱ ∂ᵢh = 0` on `B(x, ρ)`, for every `x ∈ K` and every
-`0 < ρ ≤ R`. Then the precise representative of `u` is Hölder continuous on `K` with exponent `α`
-and constant
+the dimension and fix a bound `σ` for `βR/λ`. There is an exponent `α₀ ∈ (0, 1]`, depending only on
+`λ`, `Λ`, `σ`, `n` and the normalization of the additive Haar measure `mu`, with the following
+property. For every `γ` and every `0 < α < α₀` with `α ≤ γ` there is `C > 0`, depending only on
+these quantities and on `γ` and `α`, such that the following holds. Let `a` be measurable and
+uniformly elliptic on `Ω` with constants `λ, Λ`, let `b` be measurable with `‖b‖ ≤ β` on `Ω`, let
+the closed `R`-thickening of a set `K` lie in `Ω` with `βR ≤ σλ`, and let `u ∈ H¹(Ω)` lie within
+`ρ^γ A` of a weak solution of the homogeneous equation `-∂ᵢ(aⁱʲ ∂ⱼh) + bⁱ ∂ᵢh = 0` on `B(x, ρ)`,
+for every `x ∈ K` and every `0 < ρ ≤ R`. Then the precise representative of `u` is Hölder
+continuous on `K` with exponent `α` and constant
 
 `C R^(-α) (R^(-n/2) ‖u‖_{L²(Ω)} + R^γ A)`.
 
 This is the common form of De Giorgi's theorem for equations with lower-order terms and a
 right-hand side: splitting off the right-hand side on each ball supplies the hypothesis, with `γ`
-the Morrey gain of the datum and `A` a multiple of its norm. -/
+the Morrey gain of the datum and `A` a multiple of its norm. The exponent `α₀` is that of the
+oscillation decay of the homogeneous equation, so it does not depend on `γ`. -/
 theorem exists_holderOnWith_preciseRepresentative_of_forall_ae_abs_sub_le_drift [Nonempty ι]
-    {lam Lam γ : ℝ} (hγ : 0 < γ) (σ : ℝ) :
-    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+    {lam Lam : ℝ} (σ : ℝ) :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {γ : ℝ} {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ → (α : ℝ) ≤ γ →
+    ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
       {beta : ℝ} {u : W1p mu Omega 2} {K : Set (EuclideanSpace ℝ ι)} {R A : ℝ},
       UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
@@ -522,16 +526,13 @@ theorem exists_holderOnWith_preciseRepresentative_of_forall_ae_abs_sub_le_drift 
   obtain ⟨α₀, hα₀, hα₀1, hosc⟩ :=
     exists_ae_value_mem_Icc_add_mul_rpow_mul_add_of_forall_ae_abs_sub_le_drift (mu := mu)
       (lam := lam) (Lam := Lam) σ
-  -- Any exponent below `γ` and `α₀` will do.
-  obtain ⟨α, hα, hαm⟩ := exists_between (lt_min hγ hα₀)
-  obtain ⟨C₀, hC₀, hosc⟩ :=
-    hosc hα (hαm.trans_le (min_le_right _ _)) (hαm.trans_le (min_le_left _ _)).le
   obtain ⟨D, hD, hbound⟩ := exists_ae_abs_value_le_mul_add_of_ae_abs_sub_le_lowerOrder (mu := mu)
     (lam := lam) (Lam := Lam) σ
-  have hα1 : α ≤ 1 := (hαm.trans_le (min_le_right _ _)).le.trans hα₀1
-  lift α to ℝ≥0 using hα.le
-  refine ⟨α, max C₀ (4 * D), NNReal.coe_pos.1 hα, NNReal.coe_le_one.1 hα1,
-    lt_max_of_lt_left hC₀, fun {Omega a b beta u K R A} h ha hb hb_bound happrox hR hRK hβR => ?_⟩
+  refine ⟨α₀, hα₀, hα₀1, fun {γ α} hα hαα₀ hαγ => ?_⟩
+  obtain ⟨C₀, hC₀, hosc⟩ := hosc (NNReal.coe_pos.2 hα) hαα₀ hαγ
+  have hα1 : α ≤ 1 := NNReal.coe_le_one.1 (hαα₀.le.trans hα₀1)
+  refine ⟨max C₀ (4 * D), lt_max_of_lt_left hC₀,
+    fun {Omega a b beta u K R A} h ha hb hb_bound happrox hR hRK hβR => ?_⟩
   rcases K.eq_empty_or_nonempty with rfl | ⟨x₁, hx₁⟩
   · exact holderOnWith_empty _ _ _
   have hKΩ : K ⊆ (Omega : Set (EuclideanSpace ℝ ι)) := (self_subset_cthickening K).trans hRK
@@ -560,7 +561,7 @@ theorem exists_holderOnWith_preciseRepresentative_of_forall_ae_abs_sub_le_drift 
   obtain ⟨M, hM⟩ : ∃ M : ℝ≥0, (M : ℝ) = D * N := ⟨⟨_, by positivity⟩, rfl⟩
   obtain ⟨ρ, hρ⟩ : ∃ ρ : ℝ≥0, (ρ : ℝ) = R / 2 := ⟨⟨_, by positivity⟩, rfl⟩
   refine (holderOnWith_preciseRepresentative (C := C) (M := M) (ρ := ρ)
-    (NNReal.coe_pos.1 hα) (NNReal.coe_pos.1 (hρ ▸ half_pos hR)) hint
+    hα (NNReal.coe_pos.1 (hρ ▸ half_pos hR)) hint
     (fun x hx s hs hsR => ?_) (fun x hx => ?_)).mono_const ?_
   · -- Oscillation: `u` lies in an interval of length `L ≤ 2 C s^α` on `B(x, s)`.
     rw [hρ] at hsR
@@ -581,13 +582,15 @@ theorem exists_holderOnWith_preciseRepresentative_of_forall_ae_abs_sub_le_drift 
     rw [← hNdef]
     exact NNReal.max_two_mul_le_toNNReal hα1 hR hC₀.le hD.le hN0 hC hM hρ
 
-/-- **Hölder continuity near solutions of the homogeneous equation.** Let `n ≥ 1` be the dimension
-and let `γ > 0`. There are `α ∈ (0, 1]` and `C > 0`, depending only on `λ`, `Λ`, `n`, `γ` and the
-normalization of the additive Haar measure `mu`, such that the following holds. Let `a` be
-measurable and uniformly elliptic on `Ω` with constants `λ, Λ`, let the closed `R`-thickening of a
-set `K` lie in `Ω`, and let `u ∈ H¹(Ω)` lie within `ρ^γ A` of a weak solution of the homogeneous
-equation `-∂ᵢ(aⁱʲ ∂ⱼh) = 0` on `B(x, ρ)`, for every `x ∈ K` and every `0 < ρ ≤ R`. Then the precise
-representative of `u` is Hölder continuous on `K` with exponent `α` and constant
+/-- **Hölder continuity near solutions of the homogeneous equation.** Let `n ≥ 1` be the
+dimension. There is an exponent `α₀ ∈ (0, 1]`, depending only on `λ`, `Λ`, `n` and the
+normalization of the additive Haar measure `mu`, with the following property. For every `γ` and
+every `0 < α < α₀` with `α ≤ γ` there is `C > 0`, depending only on these quantities and on `γ` and
+`α`, such that the following holds. Let `a` be measurable and uniformly elliptic on `Ω` with
+constants `λ, Λ`, let the closed `R`-thickening of a set `K` lie in `Ω`, and let `u ∈ H¹(Ω)` lie
+within `ρ^γ A` of a weak solution of the homogeneous equation `-∂ᵢ(aⁱʲ ∂ⱼh) = 0` on `B(x, ρ)`, for
+every `x ∈ K` and every `0 < ρ ≤ R`. Then the precise representative of `u` is Hölder continuous
+on `K` with exponent `α` and constant
 
 `C R^(-α) (R^(-n/2) ‖u‖_{L²(Ω)} + R^γ A)`.
 
@@ -595,8 +598,9 @@ This is the case `b = 0` of
 `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_of_forall_ae_abs_sub_le_drift`, the common
 form of De Giorgi's theorem for equations with a right-hand side. -/
 theorem exists_holderOnWith_preciseRepresentative_of_forall_ae_abs_sub_le [Nonempty ι]
-    {lam Lam γ : ℝ} (hγ : 0 < γ) :
-    ∃ (α : ℝ≥0) (C : ℝ), 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
+    {lam Lam : ℝ} :
+    ∃ α₀ : ℝ, 0 < α₀ ∧ α₀ ≤ 1 ∧ ∀ {γ : ℝ} {α : ℝ≥0}, 0 < α → (α : ℝ) < α₀ → (α : ℝ) ≤ γ →
+    ∃ C : ℝ, 0 < C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ ι)}
       {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {u : W1p mu Omega 2}
       {K : Set (EuclideanSpace ℝ ι)} {R A : ℝ},
       UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam →
@@ -610,10 +614,12 @@ theorem exists_holderOnWith_preciseRepresentative_of_forall_ae_abs_sub_le [Nonem
           (R ^ (-(Fintype.card ι : ℝ) / 2) * √(∫ y in Omega, W1p.value u y ^ 2 ∂mu) +
             R ^ γ * A)).toNNReal α
           (preciseRepresentative mu (W1p.value u)) K := by
-  obtain ⟨α, C, hα, hα1, hC, hmain⟩ :=
+  obtain ⟨α₀, hα₀, hα₀1, hmain⟩ :=
     exists_holderOnWith_preciseRepresentative_of_forall_ae_abs_sub_le_drift (mu := mu)
-      (lam := lam) (Lam := Lam) hγ 0
-  exact ⟨α, C, hα, hα1, hC, fun h ha happrox hR hRK => hmain (beta := 0) h ha
+      (lam := lam) (Lam := Lam) 0
+  refine ⟨α₀, hα₀, hα₀1, fun hα hαα₀ hαγ => ?_⟩
+  obtain ⟨C, hC, hmain⟩ := hmain hα hαα₀ hαγ
+  exact ⟨C, hC, fun h ha happrox hR hRK => hmain (beta := 0) h ha
     aestronglyMeasurable_const (fun _ _ => by simp) happrox hR hRK (by simp)⟩
 
 end PDE

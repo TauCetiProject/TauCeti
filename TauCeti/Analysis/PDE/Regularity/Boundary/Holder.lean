@@ -261,10 +261,13 @@ theorem
                 (eLpNorm F q (mu.restrict (U ⊓ H))).toReal) / lam)).toNNReal α
           (preciseRepresentative mu
             (W1p.value (u - W1p.compHyperplaneReflectionL ENNReal.ofNat_ne_top ν c₀ hU u))) K := by
-  obtain ⟨α, C, hα, hα1, hC, hhol⟩ :=
+  obtain ⟨α₀, hα₀, hα₀1, hhol⟩ :=
     exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence (mu := mu) (lam := lam)
-      (Lam := Lam) hr hrn hq hqn
-  refine ⟨α, 2 * C, hα, hα1, by positivity,
+      (Lam := Lam)
+  obtain ⟨α, hα, hαα₀, hαr, hαq⟩ :=
+    exists_pos_lt_and_lt_two_sub_div_and_lt_one_sub_div hα₀ (Nat.cast_nonneg _) hrn hqn
+  obtain ⟨C, hC, hhol⟩ := hhol hr hrn hq hqn hα hαα₀ hαr.le hαq.le
+  refine ⟨α, 2 * C, hα, NNReal.coe_le_one.1 (hαα₀.le.trans hα₀1), by positivity,
     fun {U H ν c₀ a f F u K R} hν hH hU ha ham hf2 hfr hF2 hFq hu0 hu hR hRK => ?_⟩
   have ha' : UniformlyEllipticOn (U : Set (EuclideanSpace ℝ ι)) (reflectPrincipal ν c₀ a) lam
       Lam := ha.reflectPrincipal hν hU
