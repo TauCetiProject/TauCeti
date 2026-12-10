@@ -91,10 +91,8 @@ theorem hasSumLocallyUniformlyOn_pow_sq_add_mul_div_qPochhammer (l : ℕ) :
 
 private theorem differentiableOn_term (l n : ℕ) :
     DifferentiableOn ℂ (fun q : ℂ ↦ q ^ (n ^ 2 + l * n) / qPochhammer q q n) (ball 0 1) := by
-  have hden : Differentiable ℂ (fun q : ℂ ↦ qPochhammer q q n) := by
-    simp only [qPochhammer_def]
-    fun_prop
-  exact (differentiableOn_id.pow _).div hden.differentiableOn fun q hq ↦
+  exact (differentiableOn_id.pow _).div
+    (differentiable_id.qPochhammer differentiable_id n).differentiableOn fun q hq ↦
     qPochhammer_ne_zero_of_norm_lt_one (mem_ball_zero_iff.mp hq)
       (mem_ball_zero_iff.mp hq).le n
 
