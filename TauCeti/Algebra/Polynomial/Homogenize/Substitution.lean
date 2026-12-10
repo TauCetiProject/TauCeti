@@ -160,6 +160,26 @@ theorem sq_homogSubst (p : R[X]) {n : ℕ} (hp : p.natDegree ≤ n) (M : Matrix 
     (p ^ 2).homogSubst (2 * n) M = p.homogSubst n M ^ 2 := by
   rw [sq, sq, two_mul, mul_homogSubst p p hp hp]
 
+/-- Substitution at formal degree `k * n` sends the `k`-th power of a polynomial of degree at
+most `n` to the `k`-th power of its substitution at formal degree `n`. -/
+theorem pow_homogSubst (p : R[X]) {n : ℕ} (hp : p.natDegree ≤ n) (k : ℕ)
+    (M : Matrix (Fin 2) (Fin 2) R) :
+    (p ^ k).homogSubst (k * n) M = p.homogSubst n M ^ k := by
+  induction k with
+  | zero => simp [homogSubst, homogenize_one]
+  | succ k ih =>
+    rw [pow_succ, pow_succ, Nat.succ_mul,
+      mul_homogSubst _ _ (natDegree_pow_le.trans (Nat.mul_le_mul_left k hp)) hp, ih]
+
+/-- Homogeneous substitution commutes with finite sums of input polynomials. -/
+@[simp]
+theorem sum_homogSubst {ι : Type*} (s : Finset ι) (p : ι → R[X]) (n : ℕ)
+    (M : Matrix (Fin 2) (Fin 2) R) :
+    (∑ i ∈ s, p i).homogSubst n M = ∑ i ∈ s, (p i).homogSubst n M := by
+  induction s using Finset.cons_induction with
+  | empty => simp
+  | cons i s hi ih => simp [ih]
+
 /-- Homogeneous substitution commutes with a map of coefficient semirings. -/
 @[simp]
 theorem map_homogSubst {S : Type*} [CommSemiring S] (φ : R →+* S)
@@ -209,6 +229,56 @@ theorem aeval_linear_homogenize_ne_zero [NoZeroDivisors R] {p : R[X]} (hp : p �
   rw [h0, homogenize_zero, map_zero, smul_eq_C_mul] at h
   exact mul_ne_zero (C_ne_zero.mpr (pow_ne_zero n hdet)) hp h.symm
 
+/-- Substituting along `M` in degree one sends `X - r` to the affine form
+`(M₀₀ - r M₁₀) X + (M₀₁ - r M₁₁)`. -/
+theorem X_sub_C_homogSubst (r : R) (M : Matrix (Fin 2) (Fin 2) R) :
+    (X - C r).homogSubst 1 M = C (M 0 0 - r * M 1 0) * X + C (M 0 1 - r * M 1 1) := by
+  rw [homogSubst_eq_sum]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, coeff_sub, coeff_X_zero, coeff_C_zero,
+    coeff_X_one, coeff_C_succ, C_sub, C_mul, map_zero, map_one]
+  ring
+
+/-- Over a commutative ring without zero divisors, substitution along a matrix of nonzero
+determinant sends a polynomial of degree at most the formal degree to zero only if the polynomial
+is zero. -/
+theorem homogSubst_eq_zero_iff [NoZeroDivisors R] {p : R[X]} {n : ℕ} (hp : p.natDegree ≤ n)
+    {M : Matrix (Fin 2) (Fin 2) R} (hM : M.det ≠ 0) :
+    p.homogSubst n M = 0 ↔ p = 0 := by
+  refine ⟨fun h => by_contra fun hp0 => ?_, fun h => by simp [h]⟩
+  rw [homogSubst_eq_aeval] at h
+  exact aeval_linear_homogenize_ne_zero hp0 hp (by rwa [Matrix.det_fin_two] at hM) h
+
+/-- Over a domain, substitution along `M` at the degree of `(X - r) g` sends `(X - r) g` to the
+affine form `(M₀₀ - r M₁₀) X + (M₀₁ - r M₁₁)` times the substitution of `g` at the degree of `g`. -/
+theorem X_sub_C_mul_homogSubst [IsDomain R] {g : R[X]} (hg : g ≠ 0) (r : R)
+    (M : Matrix (Fin 2) (Fin 2) R) :
+    ((X - C r) * g).homogSubst ((X - C r) * g).natDegree M =
+      (C (M 0 0 - r * M 1 0) * X + C (M 0 1 - r * M 1 1)) * g.homogSubst g.natDegree M := by
+  rw [natDegree_mul (X_sub_C_ne_zero r) hg, natDegree_X_sub_C,
+    mul_homogSubst _ _ (natDegree_X_sub_C r).le le_rfl, X_sub_C_homogSubst]
+
 end CommRing
+
+section Semifield
+
+variable {K : Type*} [Semifield K]
+
+/-- Evaluating the substitution of a polynomial `p` of degree at most `n` at a point `x` where
+`M₁₀ x + M₁₁` is nonzero gives `(M₁₀ x + M₁₁) ^ n p((M₀₀ x + M₀₁) / (M₁₀ x + M₁₁))`: on polynomials
+of degree at most `n`, substitution is the action of the Möbius map of `M`. -/
+theorem eval_homogSubst {p : K[X]} {n : ℕ} (hp : p.natDegree ≤ n)
+    (M : Matrix (Fin 2) (Fin 2) K) {x : K} (hx : M 1 0 * x + M 1 1 ≠ 0) :
+    (p.homogSubst n M).eval x =
+      (M 1 0 * x + M 1 1) ^ n * p.eval ((M 0 0 * x + M 0 1) / (M 1 0 * x + M 1 1)) := by
+  have h : (fun i => aeval x
+      (![C (M 0 0) * X + C (M 0 1), C (M 1 0) * X + C (M 1 1)] i)) =
+      ![M 0 0 * x + M 0 1, M 1 0 * x + M 1 1] := by
+    ext i
+    fin_cases i <;> simp
+  rw [homogSubst_eq_aeval, ← coe_aeval_eq_eval, ← AlgHom.comp_apply, MvPolynomial.comp_aeval, h,
+    MvPolynomial.aeval_eq_eval, eval_homogenize hp _ (by simpa using hx)]
+  simp [mul_comm]
+
+end Semifield
 
 end Polynomial
