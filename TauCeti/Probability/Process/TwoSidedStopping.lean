@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lemmas
 public import TauCeti.Probability.Process.StoppedValue
+public import TauCeti.Topology.LimUnder
 
 /-!
 # Stopping times that may equal `−∞`
@@ -37,7 +39,11 @@ pass to stopped paths. On a countable time set without a least element the event
 belongs to every `ℱ i`, so the stopped path of a strongly adapted process is strongly adapted
 when `u` is measurable for `⨅ i, ℱ i` (`MeasureTheory.StronglyAdapted.stoppedPath`), and a.e.
 strongly measurable whenever the supplied limit exists
-(`MeasureTheory.StronglyAdapted.aestronglyMeasurable_stoppedPath`).
+(`MeasureTheory.StronglyAdapted.aestronglyMeasurable_stoppedPath`). The backward limit
+`limUnder atBot (f · ω)` of a strongly adapted process is measurable for `⨅ i, ℱ i`
+(`MeasureTheory.StronglyAdapted.stronglyMeasurable_limUnder_atBot`), and stopped paths whose
+supplied values agree on `{τ = ⊥}` agree (`TauCeti.stoppedPath_congr_of_eq_bot`), so a supplied
+value which is only an a.e. limit may be replaced by this tail-measurable one.
 
 ## References
 
@@ -161,6 +167,13 @@ theorem stoppedPath_coe [Nonempty ι] (σ : Ω → WithTop ι) :
   ext i ω
   rw [stoppedPath_of_ne_bot (τ := fun ω ↦ (σ ω : WithBot (WithTop ι))) WithBot.coe_ne_bot]
   simp only [WithBot.unbotD_coe]
+
+/-- Stopped paths whose supplied values agree where `τ = ⊥` agree. -/
+theorem stoppedPath_congr_of_eq_bot {v : Ω → E} (h : τ ω = ⊥ → u ω = v ω) :
+    stoppedPath τ u f i ω = stoppedPath τ v f i ω := by
+  cases hτ : τ ω using WithBot.recBotCoe with
+  | bot => rw [stoppedPath_of_eq_bot hτ, stoppedPath_of_eq_bot hτ, h hτ]
+  | coe t => rw [stoppedPath_of_eq_coe hτ, stoppedPath_of_eq_coe hτ]
 
 /-- Stopping a stopped path at `σ` is stopping at `min σ τ`, with the same supplied value. -/
 @[simp]
@@ -346,6 +359,37 @@ theorem StronglyAdapted.stoppedPath (hf : StronglyAdapted ℱ f) (hτ : IsTwoSid
   rw [heq]
   exact (hu.mono (iInf_le _ i)).piecewise (hτ.measurableSet_eq_bot i)
     (hf.stoppedProcess_of_countable_range hτ.isStoppingTime_unbotD_top (to_countable _) i)
+
+omit [NoMinOrder ι] in
+/-- On a countable time set, the limit `limUnder atBot (f · ω)` of a strongly adapted process as
+time tends to `−∞`, with its junk value where the limit does not exist, is measurable for the tail
+σ-algebra `⨅ i, ℱ i`. -/
+theorem StronglyAdapted.stronglyMeasurable_limUnder_atBot [Nonempty E]
+    [TopologicalSpace.IsCompletelyMetrizableSpace E] (hf : StronglyAdapted ℱ f) :
+    StronglyMeasurable[⨅ i, ℱ i] (fun ω ↦ limUnder atBot (f · ω)) := by
+  -- Before time `i` the process is `ℱ i`-measurable, and only those times matter at `−∞`.
+  have h (i : ι) : StronglyMeasurable[ℱ i] (fun ω ↦ limUnder atBot (f · ω)) := by
+    have heq : (fun ω ↦ limUnder atBot (f · ω)) =
+        fun ω ↦ limUnder atBot (fun j ↦ f (min j i) ω) :=
+      funext fun ω ↦ limUnder_congr ((eventually_le_atBot i).mono fun j hj ↦ by
+        simp only [min_eq_left hj])
+    rw [heq]
+    exact @StronglyMeasurable.limUnder _ _ _ (ℱ i) _ _ _ _ _ _ _
+      fun j ↦ (hf (min j i)).mono (ℱ.mono (min_le_right j i))
+  let := TopologicalSpace.upgradeIsCompletelyMetrizable E
+  borelize E
+  obtain ⟨i⟩ := ‹Nonempty ι›
+  refine stronglyMeasurable_iff_measurable_separable.2 ⟨fun s hs ↦ ?_, (h i).isSeparable_range⟩
+  exact MeasurableSpace.measurableSet_iInf.2 fun j ↦ (h j).measurable hs
+
+omit [Countable ι] [NoMinOrder ι] in
+/-- A stopped path whose supplied value is, almost everywhere on `{τ = ⊥}`, the limit of `f` as
+time tends to `−∞` agrees a.e. with the stopped path that uses the backward limit
+`limUnder atBot (f · ω)` instead. -/
+theorem stoppedPath_ae_eq_stoppedPath_limUnder_atBot [Nonempty E] [T2Space E] {μ : Measure Ω}
+    (hu : ∀ᵐ ω ∂μ, τ ω = ⊥ → Tendsto (fun j ↦ f j ω) atBot (𝓝 (u ω))) (i : ι) :
+    TauCeti.stoppedPath τ u f i =ᵐ[μ] TauCeti.stoppedPath τ (fun ω ↦ limUnder atBot (f · ω)) f i :=
+  hu.mono fun _ h ↦ stoppedPath_congr_of_eq_bot fun h' ↦ (h h').limUnder_eq.symm
 
 omit [NoMinOrder ι] in
 /-- On a countable time set, the path of a strongly adapted process
