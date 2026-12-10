@@ -401,6 +401,24 @@ theorem LinearMap.normDet_le_prod_norm {ι : Type*} [Fintype ι] (A : E →ₗ[�
     exact Matrix.re_det_gram_le_prod_norm_sq (𝕜 := 𝕜) (fun i ↦ A (b i))
   exact (sq_le_sq₀ A.normDet_nonneg (Finset.prod_nonneg fun _ _ ↦ norm_nonneg _)).mp hsq
 
+/-- The norm determinant is bounded by the norm in one norm-one direction times the
+uniform bound on norm-one directions raised to the number of remaining dimensions. -/
+theorem LinearMap.normDet_le_norm_apply_mul_of_norm_eq_one (A : E →ₗ[𝕜] F)
+    {n : ℕ} (hdim : Module.finrank 𝕜 E = n + 1) {v : E} (hv : ‖v‖ = 1) {B : ℝ}
+    (hB : ∀ w : E, ‖w‖ = 1 → ‖A w‖ ≤ B) :
+    A.normDet ≤ ‖A v‖ * B ^ n := by
+  obtain ⟨b, hb⟩ := TauCeti.exists_orthonormalBasis_fin_apply_zero_eq hdim hv
+  calc
+    A.normDet ≤ ∏ j : Fin (n + 1), ‖A (b j)‖ := A.normDet_le_prod_norm b
+    _ ≤ ‖A v‖ * B ^ n := by
+      rw [Fin.prod_univ_succ, hb]
+      apply mul_le_mul_of_nonneg_left _ (norm_nonneg _)
+      calc
+        (∏ j : Fin n, ‖A (b j.succ)‖) ≤ ∏ _j : Fin n, B :=
+          Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun j _ ↦
+            hB (b j.succ) (b.orthonormal.norm_eq_one j.succ)
+        _ = B ^ n := by simp
+
 /-- **Hadamard's inequality for `normDet`**: `A.normDet ≤ ‖A‖ ^ Module.finrank 𝕜 E`. The codomain
 `F` need not be finite-dimensional. -/
 theorem ContinuousLinearMap.normDet_le_norm_pow (A : E →L[𝕜] F) :
