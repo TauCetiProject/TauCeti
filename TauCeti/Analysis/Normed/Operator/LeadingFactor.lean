@@ -23,6 +23,12 @@ precomposition of `ContinuousAt.eq_and_eq_of_eventuallyEq_sub_zpow_smul`. The pr
 nonzero multipliers (`ContinuousLinearMap.eq_comp_lsmul_of_comp_lsmul_eq`), and precomposing with a
 nonzero multiplier does not change the range (`ContinuousLinearMap.range_comp_lsmul`).
 
+The range of the leading value is therefore an invariant of the family, its leading range at `a`
+(`TauCeti.leadingRange`, computed by `TauCeti.leadingRange_eq`). Where `L` is continuous and
+nonzero at `a`, it is the range of `L a` (`TauCeti.leadingRange_eq_range`); where `L` has no such
+factorization, it is `⊥` (`TauCeti.leadingRange_eq_bot`). For the derivative of a
+pseudoholomorphic curve it is the tangent line at a critical point.
+
 ## References
 
 * C. Wendl, *Automatic transversality and orbifolds of punctured holomorphic curves in
@@ -93,3 +99,41 @@ theorem ContinuousAt.eq_and_eq_of_eventuallyEq_comp_lsmul_sub_pow {a : 𝕜'} [(
   rw [hval, Nat.sub_self, pow_zero]
   ext
   simp
+
+namespace TauCeti
+
+/-- The **leading range** of a family `L` of linear maps out of `𝕜'` at `a`: the range of the
+leading value `F a` of a factorization `L z = F z ∘ (z - a) ^ k` off `a`, with `F` continuous and
+nonzero at `a`. All such factorizations have the same leading value
+(`ContinuousAt.eq_and_eq_of_eventuallyEq_comp_lsmul_sub_pow`), so the leading range is the range of
+any one of them (`TauCeti.leadingRange_eq`); it is `⊥` when there is none
+(`TauCeti.leadingRange_eq_bot`). -/
+def leadingRange (L : 𝕜' → 𝕜' →L[𝕜] V) (a : 𝕜') : Submodule 𝕜 V :=
+  ⨆ (p : ℕ × (𝕜' → 𝕜' →L[𝕜] V)) (_ : ContinuousAt p.2 a ∧ p.2 a ≠ 0 ∧
+      L =ᶠ[𝓝[≠] a] fun z ↦ p.2 z ∘L lsmul 𝕜 𝕜' ((z - a) ^ p.1)),
+    LinearMap.range (p.2 a : 𝕜' →ₗ[𝕜] V)
+
+/-- The leading range of `L` at `a` is the range of the leading value `F a` of any factorization
+`L z = F z ∘ (z - a) ^ k` off `a` with `F` continuous and nonzero at `a`. -/
+theorem leadingRange_eq {a : 𝕜'} [(𝓝[≠] a).NeBot] {L F : 𝕜' → 𝕜' →L[𝕜] V} {k : ℕ}
+    (hF : ContinuousAt F a) (hF₀ : F a ≠ 0)
+    (hLF : L =ᶠ[𝓝[≠] a] fun z ↦ F z ∘L lsmul 𝕜 𝕜' ((z - a) ^ k)) :
+    leadingRange L a = LinearMap.range (F a : 𝕜' →ₗ[𝕜] V) := by
+  refine le_antisymm (iSup₂_le fun p hp ↦ ?_) (le_iSup₂_of_le (k, F) ⟨hF, hF₀, hLF⟩ le_rfl)
+  rw [(hp.1.eq_and_eq_of_eventuallyEq_comp_lsmul_sub_pow hF hp.2.1 hF₀ hp.2.2 hLF).2]
+
+/-- At a point where `L` is continuous and nonzero, its leading range is the range of `L a`. -/
+theorem leadingRange_eq_range {a : 𝕜'} [(𝓝[≠] a).NeBot] {L : 𝕜' → 𝕜' →L[𝕜] V}
+    (hL : ContinuousAt L a) (hL₀ : L a ≠ 0) :
+    leadingRange L a = LinearMap.range (L a : 𝕜' →ₗ[𝕜] V) :=
+  leadingRange_eq (k := 0) hL hL₀ (Eventually.of_forall fun z ↦ by ext; simp)
+
+/-- The leading range of `L` at `a` is `⊥` when `L` has no factorization `L z = F z ∘ (z - a) ^ k`
+off `a` with `F` continuous and nonzero at `a`. -/
+theorem leadingRange_eq_bot {a : 𝕜'} {L : 𝕜' → 𝕜' →L[𝕜] V}
+    (h : ∀ (k : ℕ) (F : 𝕜' → 𝕜' →L[𝕜] V), ContinuousAt F a → F a ≠ 0 →
+      ¬ L =ᶠ[𝓝[≠] a] fun z ↦ F z ∘L lsmul 𝕜 𝕜' ((z - a) ^ k)) :
+    leadingRange L a = ⊥ :=
+  iSup₂_eq_bot.2 fun p hp ↦ (h p.1 p.2 hp.1 hp.2.1 hp.2.2).elim
+
+end TauCeti
