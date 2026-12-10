@@ -45,6 +45,8 @@ positively oriented orthonormal frame. The vorticity equation then becomes the s
 
 * `TauCeti.vorticity`: the vorticity tensor `∇u − (∇u)†`.
 * `Orientation.scalarVorticity`: the scalar vorticity `ω` of a planar velocity field.
+* `Orientation.weakScalarVorticity`: the scalar vorticity `−trace (J U)` of a planar velocity
+  field with weak derivative `U`.
 
 ## Main results
 
@@ -295,6 +297,21 @@ noncomputable def scalarVorticity (u : E → E) (x : E) : ℝ :=
 
 theorem scalarVorticity_def (u : E → E) (x : E) :
     o.scalarVorticity u x = -LinearMap.trace ℝ E ((J : E →L[ℝ] E) ∘L fderiv ℝ u x : E →L[ℝ] E) :=
+  (rfl)
+
+/-- The **weak scalar vorticity** `ω = −trace (J U)` of a planar velocity field with weak
+derivative `U`: the scalar vorticity with the classical derivative replaced by `U`
+(`Orientation.scalarVorticity_eq_weakScalarVorticity`). -/
+noncomputable def weakScalarVorticity (U : E → E →L[ℝ] E) (x : E) : ℝ :=
+  -LinearMap.trace ℝ E ((J : E →L[ℝ] E) ∘L U x : E →L[ℝ] E)
+
+theorem weakScalarVorticity_def (U : E → E →L[ℝ] E) (x : E) :
+    o.weakScalarVorticity U x = -LinearMap.trace ℝ E ((J : E →L[ℝ] E) ∘L U x : E →L[ℝ] E) :=
+  (rfl)
+
+/-- The scalar vorticity of a field is the weak scalar vorticity of its derivative. -/
+theorem scalarVorticity_eq_weakScalarVorticity (u : E → E) :
+    o.scalarVorticity u = o.weakScalarVorticity (fderiv ℝ u) :=
   (rfl)
 
 /-- A constant planar velocity field has scalar vorticity zero. -/
