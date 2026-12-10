@@ -9,7 +9,7 @@ public import Mathlib.Basic.Real.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 public import Mathlib.RingTheory.Polynomial.Radical
 
-import Mathlib.Algebra.Order.Ring.Pow
+import TauCeti.Algebra.Ring.QPochhammer.Order
 import Mathlib.Tactic.FieldSimp
 
 /-!
@@ -37,8 +37,8 @@ namespace Polynomial
 coefficient is at least `(1 - r/q)/q^r`, where `r` is its degree and `q = |K|`. The numerical
 inequality holds for any polynomial, counting each distinct monic irreducible factor once
 and using Mathlib's empty factor set at zero. -/
-theorem le_normalized_sq_greenDegree {K : Type*} [Field K] [Fintype K] [DecidableEq K]
-    (p : K[X]) :
+theorem one_sub_div_div_pow_le_sq_prod_div_prod_primeFactors_div_natCard_GL
+    {K : Type*} [Field K] [Fintype K] [DecidableEq K] (p : K[X]) :
     let q : ℝ := Fintype.card K
     let r := p.natDegree
     (1 - r / q) / q ^ r ≤
@@ -50,21 +50,17 @@ theorem le_normalized_sq_greenDegree {K : Type*} [Field K] [Fintype K] [Decidabl
   set r := p.natDegree
   set S := primeFactors p
   have hq : 1 < q := Nat.one_lt_cast.mpr Fintype.one_lt_card
-  have hqinv : q⁻¹ < 1 := inv_lt_one_of_one_lt₀ hq
+  have hqinv₀ : 0 ≤ q⁻¹ := by positivity
+  have hqinv₁ : q⁻¹ ≤ 1 := (inv_lt_one_of_one_lt₀ hq).le
   have hdensity : 1 - r / q ≤ TauCeti.qPochhammer q⁻¹ q⁻¹ r := by
-    rw [TauCeti.qPochhammer_self]
-    calc
-      _ ≤ (1 - q⁻¹) ^ r := by
-        simpa only [← sub_eq_add_neg, mul_neg, div_eq_mul_inv] using
-          (one_add_mul_le_pow (a := -q⁻¹) (by linarith) r)
-      _ = ∏ _ ∈ range r, (1 - q⁻¹) := by rw [prod_const, card_range]
-      _ ≤ _ := prod_le_prod₀ (fun _ _ ↦ sub_nonneg.mpr hqinv.le) fun i _ ↦ by
-        rw [pow_succ']
-        exact sub_le_sub_left (mul_le_of_le_one_right (by positivity)
-          (pow_le_one₀ (by positivity) hqinv.le)) _
-  have hnum : 0 ≤ TauCeti.qPochhammer q⁻¹ q⁻¹ r := by
-    rw [TauCeti.qPochhammer_self]
-    exact prod_nonneg fun _ _ ↦ sub_nonneg.mpr (pow_le_one₀ (by positivity) hqinv.le)
+    have hsum : ∑ i ∈ range r, q⁻¹ * q⁻¹ ^ i ≤ r / q := calc
+      _ ≤ ∑ _ ∈ range r, q⁻¹ := sum_le_sum fun i _ ↦
+        mul_le_of_le_one_right hqinv₀ (pow_le_one₀ hqinv₀ hqinv₁)
+      _ = r / q := by simp [div_eq_mul_inv, nsmul_eq_mul]
+    exact sub_le_comm.mp ((TauCeti.one_sub_qPochhammer_le_sum hqinv₀ hqinv₁ hqinv₀ hqinv₁ r).trans
+      hsum)
+  have hnum : 0 ≤ TauCeti.qPochhammer q⁻¹ q⁻¹ r :=
+    TauCeti.qPochhammer_nonneg hqinv₀ hqinv₁ hqinv₀ hqinv₁ r
   have hdegrees (f : K[X]) (hf : f ∈ S) : 0 < f.natDegree :=
     (irreducible_of_normalized_factor f (mem_primeFactors.mp hf)).natDegree_pos
   have hsum : (∑ f ∈ S, f.natDegree) ≤ r := by
@@ -79,7 +75,7 @@ theorem le_normalized_sq_greenDegree {K : Type*} [Field K] [Fintype K] [Decidabl
     D ≤ ∏ f ∈ S, q ^ f.natDegree :=
       prod_le_prod₀ (fun f hf ↦ (hfactor f hf).le) (fun _ _ ↦ sub_le_self _ zero_le_one)
     _ ≤ _ := by rw [prod_pow_eq_pow_sum]; exact pow_le_pow_right₀ hq.le hsum
-  rw [div_pow, div_right_comm, TauCeti.sq_prod_range_pow_sub_one_div_card_GL ℝ K]
+  rw [div_pow, div_right_comm, TauCeti.sq_prod_range_pow_sub_one_div_natCard_GL_fin ℝ K]
   calc
     _ ≤ TauCeti.qPochhammer q⁻¹ q⁻¹ r / q ^ r := div_le_div_of_nonneg_right hdensity (by positivity)
     _ = (q ^ r * TauCeti.qPochhammer q⁻¹ q⁻¹ r) / (q ^ r) ^ 2 := by field_simp
