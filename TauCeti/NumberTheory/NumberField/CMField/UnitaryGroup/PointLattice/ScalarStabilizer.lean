@@ -134,26 +134,35 @@ theorem frameEquiv_gradedInclusion_scalarHom_mem_integralAdelicUnitaryGroup_inf_
     simp
   obtain ⟨h, hh, hmem⟩ := V.exists_mem_integralAdelicUnitaryGroup_inf_supportedOn_of_projection
     g S hP₂ hP (by simpa only [hcompl] using hL) u hu hsupp
+  let a := gradedInclusion X n N (UnitaryGroup.scalarHom X 𝔸ᶠ[E] u)
   let k := Subgroup.inclusion (unitaryGroupOf_one.le)
-      (unitaryGroupOf.frameEquiv (hgram ▸ V.star_mul_gram_mul_finiteFrame g)
-        (gradedInclusion X n N (UnitaryGroup.scalarHom X 𝔸ᶠ[E] u)))
-  suffices heq : h = k by simpa only [k] using (heq ▸ hmem : k ∈ _)
+    (unitaryGroupOf.frameEquiv (hgram ▸ V.star_mul_gram_mul_finiteFrame g) a)
+  -- Identify the scalar in the moved frame with the witness from the projection theorem.
+  suffices heq : h = k by
+    rw [heq] at hmem
+    exact hmem
   apply Subtype.ext
   apply Units.ext
   rw [hh]
-  simp only [k, Subgroup.coe_inclusion, unitaryGroupOf.coe_frameEquiv]
-  have hblock : fromBlocks (scalar X (u : 𝔸ᶠ[E])) 0 0 (1 : Matrix (Fin n) (Fin n) 𝔸ᶠ[E]) =
+  -- Before the change of frame, the graded scalar scales the first block and fixes the string.
+  have hblock : ((a : GL (X ⊕ Fin n) 𝔸ᶠ[E]) : Matrix (X ⊕ Fin n) (X ⊕ Fin n) 𝔸ᶠ[E]) =
       1 + ((u : 𝔸ᶠ[E]) - 1) • P := by
+    simp only [a, coe_gradedInclusion, UnitaryGroup.coe_scalarHom]
+    have hscalar : (1 : Matrix X X 𝔸ᶠ[E]) + ((u : 𝔸ᶠ[E]) - 1) • 1 =
+        scalar X (u : 𝔸ᶠ[E]) := calc
+      _ = (1 + ((u : 𝔸ᶠ[E]) - 1)) • (1 : Matrix X X 𝔸ᶠ[E]) := by rw [add_smul, one_smul]
+      _ = _ := by simp [Matrix.smul_one_eq_diagonal, Matrix.scalar_apply]
     dsimp only [P]
     rw [fromBlocks_smul, ← fromBlocks_one, fromBlocks_add]
-    have hscalar : (1 : Matrix X X 𝔸ᶠ[E]) + ((u : 𝔸ᶠ[E]) - 1) • 1 =
-        scalar X (u : 𝔸ᶠ[E]) := by
-      rw [sub_smul, one_smul, add_sub_left_comm, sub_self, add_zero,
-        Matrix.smul_one_eq_diagonal, Matrix.scalar_apply]
     simp [hscalar]
-  have hF := Units.inv_mul (V.frame.2 * (g : GL (X ⊕ Fin n) 𝔸ᶠ[E]))
-  rw [Units.val_mul] at hF
-  simp only [Units.val_mul, coe_gradedInclusion, UnitaryGroup.coe_scalarHom, hblock,
-    Matrix.mul_add, Matrix.add_mul, Matrix.mul_one, Matrix.mul_smul, Matrix.smul_mul, hF]
+  let F : GL (X ⊕ Fin n) 𝔸ᶠ[E] := V.frame.2 * g
+  -- Conjugation is an algebra automorphism, so it only changes the projection in this formula.
+  symm
+  calc
+    _ = GeneralLinearGroup.innerAut F⁻¹ ((a : GL (X ⊕ Fin n) 𝔸ᶠ[E]) :
+          Matrix (X ⊕ Fin n) (X ⊕ Fin n) 𝔸ᶠ[E]) := by
+      simp only [k, Subgroup.coe_inclusion, unitaryGroupOf.coe_frameEquiv, Units.val_mul,
+        GeneralLinearGroup.innerAut_apply, inv_inv, F]
+    _ = _ := by rw [hblock, map_add, map_one, map_smul, GeneralLinearGroup.innerAut_apply, inv_inv]
 
 end TauCeti.FramedHermitianSpace

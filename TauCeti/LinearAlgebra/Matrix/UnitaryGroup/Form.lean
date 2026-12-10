@@ -187,12 +187,18 @@ theorem GeneralLinearGroup.isHermitian_inv_mul_mul_iff (F : GL n R) {J P : Matri
     ((↑F⁻¹ : Matrix n n R) * P * (F : Matrix n n R)).IsHermitian ↔ Pᴴ * J = J * P := by
   have hF' : star (F : Matrix n n R) * J * F = 1 := by
     simpa only [star_eq_conjTranspose] using hF
-  have hJ := isHermitian_iff_isSelfAdjoint.2
-    (F.isUnit.isSelfAdjoint_conjugate_iff'.1 (hF' ▸ IsSelfAdjoint.one _))
+  have hJ : J.IsHermitian := by
+    apply isHermitian_iff_isSelfAdjoint.2
+    apply (F.isUnit.isSelfAdjoint_conjugate_iff').1
+    rw [hF']
+    exact IsSelfAdjoint.one _
   have hinv := Units.eq_inv_of_mul_eq_one_right hF'
-  rw [← hinv, Matrix.mul_assoc _ J P, isHermitian_iff_isSelfAdjoint,
-    F.isUnit.isSelfAdjoint_conjugate_iff', isSelfAdjoint_iff, star_eq_conjTranspose,
-    conjTranspose_mul, hJ.eq]
+  -- The matrix in the new frame is the star-congruence of `J * P` by `F`.
+  calc
+    _ ↔ IsSelfAdjoint (star (F : Matrix n n R) * (J * P) * F) := by
+      rw [← hinv, Matrix.mul_assoc _ J P, isHermitian_iff_isSelfAdjoint]
+    _ ↔ IsSelfAdjoint (J * P) := F.isUnit.isSelfAdjoint_conjugate_iff'
+    _ ↔ _ := by rw [isSelfAdjoint_iff, star_eq_conjTranspose, conjTranspose_mul, hJ.eq]
 
 namespace unitaryGroupOf
 

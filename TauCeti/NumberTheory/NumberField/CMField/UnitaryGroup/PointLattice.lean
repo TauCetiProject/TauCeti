@@ -177,9 +177,9 @@ theorem indicatorOne_smul_mulVec_mem_finiteLattice_iff (g : finiteAdelicUnitaryG
       FiniteAdeleRing.indicatorOne_mul_mem_integralAdeles_iff]
     intro v hv
     have heval : (M *ᵥ z) i v = ∑ j, M i j v * z j v := by
-      have hsum := map_sum (FiniteAdeleRing.proj E v) (fun j ↦ M i j * z j) Finset.univ
-      simp only [map_mul] at hsum
-      simpa only [FiniteAdeleRing.proj_apply, mulVec, dotProduct] using hsum
+      simpa only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, ContinuousAlgHom.coe_coe,
+        FiniteAdeleRing.proj_apply, Function.comp_apply, mulVec, dotProduct] using
+        (FiniteAdeleRing.proj E v).toAlgHom.toRingHom.map_dotProduct (M i) z
     rw [heval]
     exact sum_mem fun j _ ↦ mul_mem (h v hv i j)
       (FiniteAdeleRing.mem_integralAdeles.1 ((V.mem_finiteLattice_iff g _).1 hy j) v)
