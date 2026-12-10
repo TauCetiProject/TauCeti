@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.MultivariateT.Marginal
 import TauCeti.Probability.Distributions.StudentT.Moments
-public import TauCeti.Probability.Moments.Covariance
+public import TauCeti.Probability.Moments.Covariance.Basic
 import Mathlib.Analysis.Matrix.PosDef
 
 /-!
