@@ -750,14 +750,14 @@ theorem flow_apply_eq_of_sphereHeight_eq
   rwa [Φ.map_zero_apply] at h
 
 /-- The points of the lower critical level `h = c₁` of a band are fixed by the flow. -/
-theorem flow_apply_eq_of_sphereHeight_eq_left
+private theorem flow_apply_eq_of_sphereHeight_eq_left
     (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
     (hφ : ContDiff ℝ 2 φ) (hcrit₁ : c₁ = -1 ∨ deriv φ c₁ = 0) :
     ∀ y, sphereHeight v y = c₁ → ∀ t, Φ t y = y :=
   flow_apply_eq_of_sphereHeight_eq hΦ hφ (hcrit₁.elim (fun h ↦ .inr (.inl h)) fun h ↦ .inr (.inr h))
 
 /-- The points of the upper critical level `h = c₂` of a band are fixed by the flow. -/
-theorem flow_apply_eq_of_sphereHeight_eq_right
+private theorem flow_apply_eq_of_sphereHeight_eq_right
     (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
     (hφ : ContDiff ℝ 2 φ) (hcrit₂ : c₂ = 1 ∨ deriv φ c₂ = 0) :
     ∀ y, sphereHeight v y = c₂ → ∀ t, Φ t y = y :=
