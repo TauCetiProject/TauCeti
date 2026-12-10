@@ -14,6 +14,7 @@ import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.LinearAlgebra.Matrix.HermiteNormalForm.Valuation
 import TauCeti.LinearAlgebra.Matrix.SmithNormalForm.ResidueBounds
 import TauCeti.LinearAlgebra.Matrix.Submatrix
+import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.HalfwayLattice
 
 /-!
 # Splitting the restriction from origins to Frobenius-cycle edges
@@ -46,12 +47,14 @@ variable {W R X E : Type*} [CommRing W] [IsLocalRing W] [CommRing R] {N k : ℕ}
 basis and weight the coefficient at `β` by `w ^ depth(β)`. -/
 noncomputable def edgeRestriction [DecidableEq X] :
     Matrix (E × Exponent N k n) (X × Exponent N k n) R :=
-  of fun (e, β) (x, α) ↦ if x = src e then T.w ^ T.depth r β.val * T.letterRep n (g e) β α else 0
+  of fun (e, β) (x, α) ↦
+    if x = src e then (T.depthScaling k n r * T.letterRep n (g e)) β α else 0
 
 /-- The entry at an edge and origin is zero unless that origin is the edge's source. -/
 @[simp] theorem edgeRestriction_apply [DecidableEq X] (e : E) (x : X) (α β : Exponent N k n) :
     T.edgeRestriction n r src g (e, β) (x, α) =
-      if x = src e then T.w ^ T.depth r β.val * T.letterRep n (g e) β α else 0 := (rfl)
+      if x = src e then T.w ^ T.depth r β.val * T.letterRep n (g e) β α else 0 := by
+  simp only [edgeRestriction, of_apply, T.depthScaling_eq_diagonal, diagonal_mul]
 
 /-- At each edge the restricted vector is obtained by translating the source vector and then
 multiplying each coordinate by its depth weight. -/
@@ -59,8 +62,10 @@ multiplying each coordinate by its depth weight. -/
     (v : X × Exponent N k n → R) (e : E) (β : Exponent N k n) :
     (T.edgeRestriction n r src g *ᵥ v) (e, β) =
       T.w ^ T.depth r β.val * (T.letterRep n (g e) *ᵥ fun α ↦ v (src e, α)) β := by
-  simp [mulVec, dotProduct, Fintype.sum_prod_type, edgeRestriction_apply, ite_mul,
-    Finset.mul_sum, mul_assoc]
+  calc
+    _ = ((T.depthScaling k n r * T.letterRep n (g e)) *ᵥ fun α ↦ v (src e, α)) β := by
+      simp [mulVec, dotProduct, Fintype.sum_prod_type, edgeRestriction, ite_mul]
+    _ = _ := by rw [← mulVec_mulVec, T.depthScaling_mulVec]
 
 variable [Fintype X] [DecidableEq X]
 
