@@ -69,19 +69,23 @@ variable {ℱ : Filtration ℕ m₀} {𝓛 : ℕ → MeasurableSpace Ω} {h𝓛 
 
 /-- Level `n` of the interleaved filtration reveals `ℱ (n / 2)` and the `𝓛 i` with
 `i < (n + 1) / 2`. -/
+@[simp]
 theorem interleave_apply (n : ℕ) :
     ℱ.interleave 𝓛 h𝓛 n = ℱ (n / 2) ⊔ ⨆ i < (n + 1) / 2, 𝓛 i := (rfl)
 
 /-- The even levels of the interleaved filtration: the level `ℱ j` together with the
 σ-algebras `𝓛 i` revealed before it. -/
 theorem interleave_two_mul (j : ℕ) : ℱ.interleave 𝓛 h𝓛 (2 * j) = ℱ j ⊔ ⨆ i < j, 𝓛 i := by
-  rw [interleave_apply, show 2 * j / 2 = j by omega, show (2 * j + 1) / 2 = j by omega]
+  have h₁ : 2 * j / 2 = j := by omega
+  have h₂ : (2 * j + 1) / 2 = j := by omega
+  rw [interleave_apply, h₁, h₂]
 
 /-- The odd levels of the interleaved filtration: the even level `2 j` together with `𝓛 j`. -/
 theorem interleave_two_mul_add_one (j : ℕ) :
     ℱ.interleave 𝓛 h𝓛 (2 * j + 1) = ℱ.interleave 𝓛 h𝓛 (2 * j) ⊔ 𝓛 j := by
-  rw [interleave_two_mul, interleave_apply, show (2 * j + 1) / 2 = j by omega,
-    show (2 * j + 1 + 1) / 2 = j + 1 by omega, Nat.iSup_lt_succ, sup_assoc]
+  have h₁ : (2 * j + 1) / 2 = j := by omega
+  have h₂ : (2 * j + 1 + 1) / 2 = j + 1 := by omega
+  rw [interleave_two_mul, interleave_apply, h₁, h₂, Nat.iSup_lt_succ, sup_assoc]
 
 /-! ### Conditional differences of the interleaved filtration -/
 

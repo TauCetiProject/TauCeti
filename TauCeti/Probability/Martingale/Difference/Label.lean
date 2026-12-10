@@ -9,8 +9,10 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 public import Mathlib.Probability.ProductMeasure
 public import Mathlib.Probability.UniformOn
 public import TauCeti.Probability.Process.Filtration.Interleave
-import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+import TauCeti.Analysis.Normed.Lp.UnitVector
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
+import TauCeti.MeasureTheory.Function.LpSeminorm.UnitVector
+import TauCeti.MeasureTheory.Integral.Bochner.UnitVector
 import TauCeti.Probability.Independence.InfinitePi
 
 /-!
@@ -32,12 +34,10 @@ to the lower bound `(2 - 2 / N) K` for the conditional difference projection on 
 
 ## Main declarations
 
-* `TauCeti.norm_lp_single_sub_smul_sum_lp_single`: the `ℓ¹` distance between a unit vector and
-  the uniform distribution on `N` coordinates is `2 - 2 / N`.
 * `MeasureTheory.Filtration.ae_sum_eNorm_condExp_interleave_lp_single_sub_eq`: the conditional
   differences of the labelled inputs, pointwise.
-* `MeasureTheory.Filtration.eLpNorm_sum_eNorm_condExp_interleave_lp_single_sub_eq`,
-  `TauCeti.eLpNorm_sum_eNorm_smul_lp_single_eq`: their mixed `Lʳ(ℓ¹)` norms.
+* `MeasureTheory.Filtration.eLpNorm_sum_eNorm_condExp_interleave_lp_single_sub_eq`: their mixed
+  `Lʳ(ℓ¹)` norms.
 * `TauCeti.exists_eLpNorm_sum_eNorm_condExp_sub_eq`: for every scalar test on a probability space
   there are a probability measure on `Ω × (ℕ → Fin N)`, a filtration and `ℓ¹`-valued inputs
   satisfying both identities. The proof uses the product with independent uniform labels.
@@ -54,65 +54,6 @@ public section
 
 open MeasureTheory ProbabilityTheory Finset
 open scoped ENNReal
-
-namespace TauCeti
-
-/-! ### Unit vectors of `ℓ¹` -/
-
-/-- Centring a unit vector of `ℓ¹` at the uniform distribution on the first `N` coordinates
-moves it by `2 - 2 / N`. -/
-theorem norm_lp_single_sub_smul_sum_lp_single {N k : ℕ} (hk : k < N) :
-    ‖lp.single 1 k (1 : ℝ) - (N : ℝ)⁻¹ • ∑ i ∈ range N, lp.single 1 i (1 : ℝ)‖ =
-      2 - 2 / N := by
-  set w : ℕ → ℝ := fun i => (if i = k then 1 else 0) - (N : ℝ)⁻¹
-  have hrepr : lp.single 1 k (1 : ℝ) - (N : ℝ)⁻¹ • ∑ i ∈ range N, lp.single 1 i (1 : ℝ) =
-      ∑ i ∈ range N, lp.single 1 i (w i) := by
-    simp only [w, lp.single_sub, sum_sub_distrib, smul_sum, ← lp.single_smul, smul_eq_mul,
-      mul_one]
-    congr 1
-    rw [sum_eq_single_of_mem k (mem_range.2 hk) fun i _ hik => by simp [hik]]
-    simp
-  have h := lp.norm_sum_single (E := fun _ : ℕ => ℝ) (p := 1) (by simp) w (range N)
-  simp only [ENNReal.toReal_one, Real.rpow_one, Real.norm_eq_abs] at h
-  have hN : (1 : ℝ) ≤ N := by exact_mod_cast (show 1 ≤ N by omega)
-  -- `|δᵢₖ - 1/N| = δᵢₖ + 1/N - 2 δᵢₖ / N` since `δᵢₖ ∈ {0, 1}` and `1/N ≤ 1`.
-  have habs (i : ℕ) : |w i| = (if i = k then 1 else 0) + (N : ℝ)⁻¹ -
-      2 * ((N : ℝ)⁻¹ * if i = k then 1 else 0) := by
-    have hinv : (N : ℝ)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hN
-    simp only [w]
-    split_ifs
-    · rw [abs_of_nonneg (by linarith)]
-      ring
-    · rw [zero_sub, abs_neg, abs_of_nonneg (by positivity)]
-      ring
-  rw [hrepr, h]
-  simp [habs, sum_sub_distrib, sum_add_distrib, sum_ite_eq', hk]
-  field_simp
-  ring
-
-/-- A multiple `c • (e_k - N⁻¹ ∑_{i<N} eᵢ)` of a centred unit vector of `ℓ¹` has extended norm
-`(2 - 2 / N) ‖c‖ₑ`. -/
-theorem eNorm_smul_lp_single_sub_smul_sum_lp_single {N k : ℕ} (hk : k < N) (c : ℝ) :
-    ‖c • (lp.single 1 k (1 : ℝ) - (N : ℝ)⁻¹ • ∑ i ∈ range N, lp.single 1 i (1 : ℝ))‖ₑ =
-      ENNReal.ofReal (2 - 2 / N) * ‖c‖ₑ := by
-  rw [eNorm_smul, ← ofReal_norm, ← ofReal_norm, norm_lp_single_sub_smul_sum_lp_single hk,
-    mul_comm]
-
-/-- The expectation of the unit vector at a uniformly distributed label is the uniform
-distribution on the first `N` coordinates. -/
-theorem integral_lp_single_of_measure_preimage_singleton {Ω : Type*} {m₀ : MeasurableSpace Ω}
-    {μ : Measure Ω} [IsFiniteMeasure μ] {N : ℕ} {U : Ω → Fin N} (hU : Measurable U)
-    (hlaw : ∀ k, μ (U ⁻¹' {k}) = (N : ℝ≥0∞)⁻¹) :
-    ∫ ω, (lp.single 1 (U ω : ℕ) 1 : lp (fun _ : ℕ => ℝ) 1) ∂μ =
-      (N : ℝ)⁻¹ • ∑ i ∈ range N, lp.single 1 i (1 : ℝ) := by
-  have hmap := integral_map (μ := μ) hU.aemeasurable
-    (f := fun k : Fin N => (lp.single 1 (k : ℕ) 1 : lp (fun _ : ℕ => ℝ) 1)) (.of_discrete)
-  rw [← hmap, integral_fintype .of_finite]
-  simp_rw [measureReal_def, Measure.map_apply hU (measurableSet_singleton _), hlaw,
-    ENNReal.toReal_inv, ENNReal.toReal_natCast]
-  rw [← smul_sum, Fin.sum_univ_eq_sum_range (fun i => lp.single 1 i (1 : ℝ))]
-
-end TauCeti
 
 namespace MeasureTheory.Filtration
 
@@ -193,18 +134,6 @@ end MeasureTheory.Filtration
 namespace TauCeti
 
 variable {Ω : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω}
-
-/-- The labelled inputs have the norms of the scalar inputs, in every `Lʳ` norm. -/
-theorem eLpNorm_sum_eNorm_smul_lp_single_eq {N : ℕ} (a : ℕ → Ω → ℝ) (U : ℕ → Ω → Fin N)
-    (s : Finset ℕ) (r : ℝ≥0∞) :
-    eLpNorm (fun ω => ∑ j ∈ s, ‖a j ω • (lp.single 1 (U j ω : ℕ) 1 : lp (fun _ : ℕ => ℝ) 1)‖ₑ) r μ =
-      eLpNorm (fun ω => ∑ j ∈ s, ‖a j ω‖ₑ) r μ := by
-  congr 1
-  ext ω
-  refine sum_congr rfl fun j _ => ?_
-  have h1 : ‖(lp.single 1 (U j ω : ℕ) 1 : lp (fun _ : ℕ => ℝ) 1)‖ₑ = 1 := by
-    rw [← ofReal_norm, lp.norm_single zero_lt_one, norm_one, ENNReal.ofReal_one]
-  rw [eNorm_smul, h1, mul_one]
 
 /-! ### Realizing the labels on a product space -/
 
