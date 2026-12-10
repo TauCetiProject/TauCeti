@@ -94,6 +94,7 @@ theorem mapAlgEquiv_one_apply {k : Type*} [Field k] [Algebra k K] (x : 𝓞 K) :
 
 /-- As a ring hom, the restriction `mapRingEquiv e` of a ring isomorphism is the restriction
 `mapRingHom e` of the underlying ring hom. -/
+@[simp]
 theorem mapRingEquiv_toRingHom (e : K ≃+* L) :
     (mapRingEquiv e : 𝓞 K →+* 𝓞 L) = mapRingHom (e : K →+* L) :=
   RingHom.ext fun _ ↦ RingOfIntegers.ext (by

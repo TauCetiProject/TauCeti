@@ -77,6 +77,13 @@ theorem finiteAdeleRingExtension_apply (x : FiniteAdeleRing (𝓞 E) E) :
     σ.finiteAdeleRingExtension p x = σ.adicCompletionExtension p (x (σ.padicPrime p)) := by
   simp [finiteAdeleRingExtension]
 
+/-- The extension of `σ` to the finite adeles extends `σ` on the diagonal. Not `@[simp]`: `simp`
+already proves it from `finiteAdeleRingExtension_apply`. -/
+theorem finiteAdeleRingExtension_algebraMap (x : E) :
+    σ.finiteAdeleRingExtension p (algebraMap E (FiniteAdeleRing (𝓞 E) E) x) = σ x := by
+  rw [finiteAdeleRingExtension_apply, FiniteAdeleRing.algebraMap_apply,
+    adicCompletionExtension_coe]
+
 /-- The extension of `σ` to the finite adeles is continuous. -/
 theorem continuous_finiteAdeleRingExtension : Continuous (σ.finiteAdeleRingExtension p) :=
   (σ.continuous_adicCompletionExtension p).comp (FiniteAdeleRing.proj E _).continuous
@@ -87,7 +94,8 @@ theorem eq_finiteAdeleRingExtension_of_continuous {f : FiniteAdeleRing (𝓞 E) 
     (hf : Continuous f) (hσ : ∀ x : E, f (algebraMap E (FiniteAdeleRing (𝓞 E) E) x) = σ x) :
     f = σ.finiteAdeleRingExtension p :=
   DFunLike.coe_injective <| (FiniteAdeleRing.denseRange_algebraMap (𝓞 E) E).equalizer hf
-    (σ.continuous_finiteAdeleRingExtension p) (funext fun x ↦ by simp [hσ])
+    (σ.continuous_finiteAdeleRingExtension p)
+    (funext fun x ↦ by simp only [Function.comp_apply, hσ, finiteAdeleRingExtension_algebraMap])
 
 /-- **The adelic extension of an embedding restricted along a field embedding.** For an extension
 `E / E'` of number fields, the extension of `σ ∘ algebraMap E' E` to the finite adeles of `E'` is
@@ -101,8 +109,8 @@ theorem finiteAdeleRingExtension_comp_algebraMap {E' : Type*} [Field E'] [Number
     fun x ↦ ?_).symm
   · exact (σ.continuous_finiteAdeleRingExtension p).comp
       (continuous_finiteAdeleExtension (𝓞 E') E' (𝓞 E) E)
-  · simp only [RingHom.comp_apply, finiteAdeleExtension_algebraMap, finiteAdeleRingExtension_apply,
-      FiniteAdeleRing.algebraMap_apply, adicCompletionExtension_coe]
+  · rw [RingHom.comp_apply, finiteAdeleExtension_algebraMap, finiteAdeleRingExtension_algebraMap,
+      RingHom.comp_apply]
 
 /-- **The adelic extension of an embedding precomposed with a field isomorphism.** For a ring
 isomorphism `g : E' ≃+* E`, the extension of `σ ∘ g` to the finite adeles is the extension of `σ`
