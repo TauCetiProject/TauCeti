@@ -14,9 +14,10 @@ import Mathlib.Tactic.Ring
 The weight at the top of the definite chain has columns of height one and at the
 successive starting ranks of the lifts. To branch to the corank-one space, keep the
 same number of columns at each starting rank and shorten all the other columns by one.
-The resulting interlacing pair has branching exponent `a - m * g`, where `a` counts the
-height-one columns and `g` is the half-gap between lift weights. This exponent determines
-the power of the level generator in the restriction map.
+For a chain of `m + 1` lifts, the resulting interlacing pair has branching exponent
+`a - (m + 1) * g`, where `a` counts the extra height-one columns and `g` is the half-gap
+between lift weights. This exponent determines the power of the level generator in the
+restriction map.
 
 The column multiplicities, weights and exponent follow `New.Data.columnCount`,
 `New.Data.keptColumns`, `New.Data.weightX_eq`, `New.Data.weightY_eq` and
@@ -123,7 +124,9 @@ theorem definiteBottomWeight_apply (k step m a g κ₁ : ℕ) (e : ℤ)
           (definiteColumnCount k step (m + 1) 0 (g - step) (g - step))) e i := (rfl)
 
 /-- The definite weights interlace if the prescribed kept columns fit within the top weight
-at every positive column height. -/
+at every positive column height below the top rank. The bound `k / 2 + g ≤ κ₁` suffices
+by `definiteColumnCount_mono`, but when `k = 1` extra height-one columns can also cover
+kept columns at the first starting rank. -/
 theorem interlaces_definiteTopWeight_definiteBottomWeight (k step m a g κ₁ : ℕ) (e : ℤ)
     (hle : ∀ h ∈ Ioo 0 (k + (m + 1) * (2 * step) - 1 + 1),
       definiteColumnCount k step (m + 1) 0 (g - step) (g - step) h ≤
