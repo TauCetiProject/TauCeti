@@ -5,85 +5,65 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.Circle
-public import Mathlib.MeasureTheory.Group.Integral
+public import TauCeti.MeasureTheory.Integral.AddChar
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Fourier coefficients of absolutely convergent character series
 
 Integration against the inverse of a circle-valued character selects precisely the terms
-with that character. The indexing of the series need not be injective: several terms
-with the same frequency contribute to the same coefficient.
+with that character. Several terms with the same frequency contribute to the same coefficient,
+including when the coefficients are themselves integrals over another measure space.
 -/
 
 public section
 
-open Filter MeasureTheory
+open MeasureTheory
 
 namespace AddChar
 
-variable {G : Type*} [AddCommGroup G] [MeasurableSpace G] [MeasurableAdd G]
-  {μ : Measure G} [μ.IsAddLeftInvariant]
+variable {G E ι : Type*} [AddCommGroup G] [MeasurableSpace G] [MeasurableAdd G]
+  {μ : Measure G} [μ.IsAddLeftInvariant] [IsProbabilityMeasure μ]
+  [NormedAddCommGroup E] [NormedSpace ℂ E]
 
-/-- The integral of a nontrivial circle-valued character against a translation-invariant
-measure is zero. No continuity is required for this identity of total Bochner integrals. -/
-theorem integral_coe_circle_eq_zero_of_ne_zero {χ : AddChar G Circle} (hχ : χ ≠ 0) :
-    ∫ x, (χ x : ℂ) ∂μ = 0 := by
-  obtain ⟨g, hg⟩ := AddChar.ne_one_iff.mp hχ
-  have h := integral_add_left_eq_self (μ := μ) (fun x ↦ (χ x : ℂ)) g
-  simp only [AddChar.map_add_eq_mul, Circle.coe_mul, integral_const_mul] at h
-  exact eq_zero_of_mul_eq_self_left (hg ∘ Circle.coe_eq_one.mp) h
-
-/-- Against an invariant probability measure, the inverse-character pairing is one for two
-identical characters and zero for distinct characters. -/
-theorem integral_coe_circle_sub (χ ψ : AddChar G Circle) [IsProbabilityMeasure μ]
-    [Decidable (χ = ψ)] :
-    ∫ x, ((χ - ψ) x : ℂ) ∂μ = if χ = ψ then 1 else 0 := by
-  split_ifs with h
-  · simp [h]
-  · exact integral_coe_circle_eq_zero_of_ne_zero (sub_ne_zero.mpr h)
-
-/-- A Fourier coefficient of an absolutely summable character series is the sum of the
-coefficients with the tested character. -/
-theorem integral_inv_mul_tsum_coe_circle_mul {ι : Type*} [IsProbabilityMeasure μ]
-    (χ : ι → AddChar G Circle) (ψ : AddChar G Circle) (c : ι → ℂ)
-    (hχ : ∀ i, Measurable (χ i - ψ : AddChar G Circle)) (hc : Summable fun i ↦ ‖c i‖) :
-    ∫ x, (ψ x : ℂ)⁻¹ * (∑' i, (χ i x : ℂ) * c i) ∂μ =
+/-- A Fourier coefficient of an absolutely summable character series with values in a complex
+Banach space is the sum of the coefficients with the tested character `ψ`. -/
+theorem integral_inv_smul_tsum_coe_circle_smul [CompleteSpace E]
+    (ψ : AddChar G Circle) (χ : ι → AddChar G Circle) (c : ι → E)
+    (hχ : ∀ i, AEStronglyMeasurable (fun x ↦ ((χ i - ψ : AddChar G Circle) x : ℂ)) μ)
+    (hc : Summable fun i ↦ ‖c i‖) :
+    ∫ x, (ψ x : ℂ)⁻¹ • (∑' i, (χ i x : ℂ) • c i) ∂μ =
       ∑' i : ↑({i | χ i = ψ} : Set ι), c i := by
-  classical
-  let f (i : ι) (x : G) : ℂ := ((χ i - ψ) x : ℂ) * c i
-  let s := Function.support fun i ↦ ‖c i‖
-  let : Countable s := hc.countable_support.to_subtype
-  have hz (i : ι) (hi : i ∉ s) : c i = 0 := by
-    simpa [s] using hi
-  have hsum (x : G) : (ψ x : ℂ)⁻¹ * (∑' i, (χ i x : ℂ) * c i) = ∑' i : s, f i x := by
-    rw [tsum_subtype_eq_of_support_subset (s := s) (f := fun i ↦ f i x) (by
-      intro i hi
-      by_contra hi'
-      exact hi (by simp [f, hz i hi']))]
-    rw [← tsum_mul_left]
+  have hsum (x : G) : (ψ x : ℂ)⁻¹ • (∑' i, (χ i x : ℂ) • c i) =
+      ∑' i, ((χ i - ψ : AddChar G Circle) x : ℂ) • c i := by
+    rw [← tsum_const_smul'']
     apply tsum_congr
     intro i
-    simp only [f, AddChar.sub_apply, AddChar.map_neg_eq_inv, Circle.coe_mul, Circle.coe_inv]
-    ac_rfl
+    simp only [smul_smul, sub_apply, map_neg_eq_inv, Circle.coe_mul, Circle.coe_inv]
+    rw [mul_comm]
   simp_rw [hsum]
-  have hnorm (i : ι) (x : G) : ‖f i x‖ = ‖c i‖ := by simp [f]
-  have hint (i : ι) : Integrable (f i) μ :=
-    Integrable.of_bound ((Circle.measurable_coe.comp (hχ i)).mul_const _
-      |>.aestronglyMeasurable) ‖c i‖ (Eventually.of_forall fun x ↦ (hnorm i x).le)
-  have hg (i : ι) : ∫ x, f i x ∂μ = Set.indicator {i | χ i = ψ} c i := by
-    dsimp only [f]
-    rw [integral_mul_const, integral_coe_circle_sub]
-    by_cases hi : χ i = ψ <;> simp [hi]
-  calc
-    _ = ∑' i : s, ∫ x, f i x ∂μ := (integral_tsum_of_summable_integral_norm
-      (fun i : s ↦ hint i) (by simpa [hnorm, Function.comp_def] using hc.subtype (· ∈ s))).symm
-    _ = ∑' i, ∫ x, f i x ∂μ :=
-      tsum_subtype_eq_of_support_subset (s := s) (f := fun i ↦ ∫ x, f i x ∂μ) (by
-        intro i hi
-        by_contra hi'
-        exact hi (by simp [f, hz i hi']))
-    _ = _ := by simp only [hg, ← tsum_subtype ({i | χ i = ψ} : Set ι)]
+  exact (tsum_eq_integral_tsum_smul μ hχ hc (S := {i | χ i = ψ}) (fun _ ↦ sub_eq_zero)).symm
+
+/-- Fourier extraction for a countable series whose terms are absolutely integrable in total
+norm over a second measure space. Only the character factor depends on the outer variable. -/
+theorem integral_inv_smul_integral_tsum_coe_circle_smul {X : Type*}
+    [Countable ι] [MeasurableSpace X] {ν : Measure X}
+    (ψ : AddChar G Circle) (χ : ι → AddChar G Circle) (k : ι → X → E)
+    (hχ : ∀ i, AEStronglyMeasurable (fun x ↦ ((χ i - ψ : AddChar G Circle) x : ℂ)) μ)
+    (hk : ∀ i, Integrable (k i) ν) (hs : Summable fun i ↦ ∫ x, ‖k i x‖ ∂ν) :
+    ∫ y, (ψ y : ℂ)⁻¹ • (∫ x, ∑' i, (χ i y : ℂ) • k i x ∂ν) ∂μ =
+      ∑' i : ↑({i | χ i = ψ} : Set ι), ∫ x, k i x ∂ν := by
+  by_cases hE : CompleteSpace E
+  · have hintegral (y : G) : (∫ x, ∑' i, (χ i y : ℂ) • k i x ∂ν) =
+        ∑' i, (χ i y : ℂ) • ∫ x, k i x ∂ν := by
+      calc
+        _ = ∑' i, ∫ x, (χ i y : ℂ) • k i x ∂ν :=
+          (integral_tsum_of_summable_integral_norm (F := fun i x ↦ (χ i y : ℂ) • k i x)
+            (fun i ↦ (hk i).smul (χ i y : ℂ)) (by simpa [norm_smul] using hs)).symm
+        _ = _ := by simp only [integral_smul]
+    simp_rw [hintegral]
+    exact ψ.integral_inv_smul_tsum_coe_circle_smul χ _ hχ
+      (hs.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun _ ↦ norm_integral_le_integral_norm _))
+  · simp [integral_of_not_completeSpace hE]
 
 end AddChar
