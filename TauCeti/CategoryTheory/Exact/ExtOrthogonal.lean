@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.Ext.Basic
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
 public import TauCeti.CategoryTheory.Exact.FullSubcategory
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
+import Mathlib.Order.Rel.GaloisConnection
 
 /-!
 # Ext-orthogonal subcategories of an abelian category
@@ -166,6 +167,38 @@ degreewise right orthogonal in every positive degree. -/
 theorem positiveExtRightOrthogonal_iff {Y : C} :
     P.positiveExtRightOrthogonal Y ↔ ∀ n : ℕ, P.extRightOrthogonal (n + 1) Y := by
   simp only [positiveExtRightOrthogonal, iInf_apply, iInf_Prop_eq]
+
+/-- Objects satisfying `P` are left orthogonal to its positive `Ext`-right-orthogonal in
+every positive degree. -/
+theorem le_extLeftOrthogonal_positiveExtRightOrthogonal (n : ℕ) :
+    P ≤ P.positiveExtRightOrthogonal.extLeftOrthogonal (n + 1) := by
+  -- The degreewise Ext orthogonals are the duals of the Ext vanishing relation.
+  let R : SetRel C C := {p | ∀ x : Ext.{w} p.1 p.2 (n + 1), x = 0}
+  refine (R.gc_leftDual_rightDual
+    (Set.ofPred P) (OrderDual.toDual (Set.ofPred P.positiveExtRightOrthogonal))).1 ?_
+  exact iInf_le (fun m : ℕ ↦ P.extRightOrthogonal (m + 1)) n
+
+/-- Objects satisfying `P` are right orthogonal to its positive `Ext`-left-orthogonal in
+every positive degree. -/
+theorem le_extRightOrthogonal_positiveExtLeftOrthogonal (n : ℕ) :
+    P ≤ P.positiveExtLeftOrthogonal.extRightOrthogonal (n + 1) := by
+  -- The reverse direction of the adjunction gives the dual inclusion.
+  let R : SetRel C C := {p | ∀ x : Ext.{w} p.1 p.2 (n + 1), x = 0}
+  refine (R.gc_leftDual_rightDual
+    (Set.ofPred P.positiveExtLeftOrthogonal) (OrderDual.toDual (Set.ofPred P))).2 ?_
+  exact iInf_le (fun m : ℕ ↦ P.extLeftOrthogonal (m + 1)) n
+
+/-- An object property is contained in the positive `Ext`-left-orthogonal of its positive
+`Ext`-right-orthogonal. -/
+theorem le_positiveExtLeftOrthogonal_positiveExtRightOrthogonal :
+    P ≤ P.positiveExtRightOrthogonal.positiveExtLeftOrthogonal :=
+  le_iInf P.le_extLeftOrthogonal_positiveExtRightOrthogonal
+
+/-- An object property is contained in the positive `Ext`-right-orthogonal of its positive
+`Ext`-left-orthogonal. -/
+theorem le_positiveExtRightOrthogonal_positiveExtLeftOrthogonal :
+    P ≤ P.positiveExtLeftOrthogonal.positiveExtRightOrthogonal :=
+  le_iInf P.le_extRightOrthogonal_positiveExtLeftOrthogonal
 
 /-- Degree-one right orthogonality implies vanishing in all positive degrees if every
 higher extension of an object satisfying `P` pulls back to zero along an epimorphism

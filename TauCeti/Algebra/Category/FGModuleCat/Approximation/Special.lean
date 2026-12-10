@@ -8,7 +8,10 @@ module
 public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import Mathlib.RingTheory.HopkinsLevitzki
 public import TauCeti.Algebra.Category.FGModuleCat.Approximation
+public import TauCeti.CategoryTheory.ObjectProperty.Approximation.Special
 public import TauCeti.CategoryTheory.ObjectProperty.Approximation.Wakamatsu
+import TauCeti.Algebra.Category.FGModuleCat.Projective
+import TauCeti.CategoryTheory.ObjectProperty.Approximation.Salce
 import TauCeti.RingTheory.Artinian.FiniteLength
 
 /-!
@@ -20,14 +23,24 @@ approximation is an epimorphism, and its kernel lies in the positive right Ext o
 subcategory. The dual result gives a monomorphic minimal left approximation whose cokernel lies
 in the positive left Ext orthogonal of a covariantly finite coresolving subcategory.
 
+These special approximations identify each subcategory with its positive double orthogonal.
+Salce's construction also gives the complementary short exact sequences. When the category
+has enough injectives, every module embeds into an object of the positive right orthogonal
+with cokernel in the resolving subcategory. When the ring is small in the module universe,
+every module is a quotient of an object of the positive left orthogonal with kernel in the
+coresolving subcategory. The first embedding and the second quotient map are approximations.
+
 The statements work in any universe in which `Ext` is available. `HasExt.standard` always
 supplies such a universe. For an Artin algebra, `IsArtinianRing.of_finite` supplies the left
-Artinian ring hypothesis from the base ring.
+Artinian ring hypothesis from the base ring. Matlis duality supplies enough injectives in a
+module universe containing both rings.
 
 ## References
 
 * M. Auslander and I. Reiten, *Applications of contravariantly finite subcategories*,
   Advances in Mathematics 86 (1991), 111–152, Sections 1 and 3.
+* Henning Krause, *Homological Theory of Representations* (2021), Lemma 7.1.14 and
+  Corollaries 7.1.15–7.1.16.
 -/
 
 public section
@@ -37,6 +50,8 @@ namespace FGModuleCat
 open CategoryTheory CategoryTheory.Limits TauCeti
 
 universe u v w
+
+section ArtinianRing
 
 variable {A : Type u} [Ring A] [IsArtinianRing A] [HasExt.{w} (FGModuleCat.{v} A)]
   (P : ObjectProperty (FGModuleCat.{v} A))
@@ -66,5 +81,67 @@ theorem exists_isLeftApproximation_isLeftMinimal_positiveExtLeftOrthogonal [P.Is
   obtain ⟨Y, r, _, ha, hm⟩ :=
     exists_isLeftApproximation_isLeftMinimal hf (isFiniteLength_of_finite A X)
   exact ⟨Y, f ≫ r.r, ha, hm, ha.shortExact_cokernel_and_positiveExtLeftOrthogonal hm⟩
+
+/-- A contravariantly finite resolving subcategory is the positive left orthogonal of its
+positive right orthogonal. -/
+theorem positiveExtLeftOrthogonal_positiveExtRightOrthogonal_eq [P.IsARResolving]
+    (hP : P.IsContravariantlyFinite) :
+    P.positiveExtRightOrthogonal.{w}.positiveExtLeftOrthogonal = P := by
+  apply P.positiveExtLeftOrthogonal_positiveExtRightOrthogonal_eq_of_exists_epi
+  intro M
+  obtain ⟨X, f, hf, _, hS, hK⟩ :=
+    exists_isRightApproximation_isRightMinimal_positiveExtRightOrthogonal P hP M
+  exact ⟨X, f, hf.prop, hS.epi_g, hK⟩
+
+/-- A covariantly finite coresolving subcategory is the positive right orthogonal of its
+positive left orthogonal. -/
+theorem positiveExtRightOrthogonal_positiveExtLeftOrthogonal_eq [P.IsARCoresolving]
+    (hP : P.IsCovariantlyFinite) :
+    P.positiveExtLeftOrthogonal.{w}.positiveExtRightOrthogonal = P := by
+  apply P.positiveExtRightOrthogonal_positiveExtLeftOrthogonal_eq_of_exists_mono
+  intro M
+  obtain ⟨X, f, hf, _, hS, hK⟩ :=
+    exists_isLeftApproximation_isLeftMinimal_positiveExtLeftOrthogonal P hP M
+  exact ⟨X, f, hf.prop, hS.mono_f, hK⟩
+
+/-- A covariantly finite coresolving subcategory over a left Artinian ring gives a short exact
+sequence ending at every module. Its last map is a right approximation by the positive left
+orthogonal, and its first term belongs to the subcategory. -/
+theorem exists_shortExact_isRightApproximation_positiveExtLeftOrthogonal [Small.{v} A]
+    [P.IsARCoresolving] (hP : P.IsCovariantlyFinite) (M : FGModuleCat.{v} A) :
+    ∃ (X Y : FGModuleCat.{v} A) (f : Y ⟶ X) (g : X ⟶ M) (w : f ≫ g = 0),
+      (ShortComplex.mk f g w).ShortExact ∧
+        P.positiveExtLeftOrthogonal.{w}.IsRightApproximation g ∧ P Y := by
+  obtain ⟨X, Y, f, g, w, hS, hX, hY⟩ :=
+    P.positiveExtLeftOrthogonal.exists_shortExact_of_special_monos P
+      (fun N ↦ by
+        obtain ⟨Y, i, hi, _, hS, hK⟩ :=
+          exists_isLeftApproximation_isLeftMinimal_positiveExtLeftOrthogonal P hP N
+        exact ⟨Y, i, hi.prop, hS.mono_f, hK⟩)
+      (ObjectProperty.IsARResolving.exists_epi (P := P.positiveExtLeftOrthogonal)) M
+  exact ⟨X, Y, f, g, w, hS, ObjectProperty.isRightApproximation_of_shortExact hS hX
+    (P.le_extRightOrthogonal_positiveExtLeftOrthogonal 0 Y hY), hY⟩
+
+/-- For a contravariantly finite resolving subcategory over a left Artinian ring whose
+finite-module category has enough injectives, every module starts a short exact sequence.
+Its first map is a left approximation by the positive right orthogonal, and its last term
+belongs to the subcategory. -/
+theorem exists_shortExact_isLeftApproximation_positiveExtRightOrthogonal
+    [EnoughInjectives (FGModuleCat.{v} A)] [P.IsARResolving]
+    (hP : P.IsContravariantlyFinite) (M : FGModuleCat.{v} A) :
+    ∃ (X Y : FGModuleCat.{v} A) (f : M ⟶ Y) (g : Y ⟶ X) (w : f ≫ g = 0),
+      (ShortComplex.mk f g w).ShortExact ∧
+        P.positiveExtRightOrthogonal.{w}.IsLeftApproximation f ∧ P X := by
+  obtain ⟨X, Y, f, g, w, hS, hY, hX⟩ :=
+    P.exists_shortExact_of_special_epis P.positiveExtRightOrthogonal
+      (fun N ↦ by
+        obtain ⟨X, p, hp, _, hS, hK⟩ :=
+          exists_isRightApproximation_isRightMinimal_positiveExtRightOrthogonal P hP N
+        exact ⟨X, p, hp.prop, hS.epi_g, hK⟩)
+      (ObjectProperty.IsARCoresolving.exists_mono (P := P.positiveExtRightOrthogonal)) M
+  exact ⟨X, Y, f, g, w, hS, ObjectProperty.isLeftApproximation_of_shortExact hS hY
+    (P.le_extLeftOrthogonal_positiveExtRightOrthogonal 0 X hX), hX⟩
+
+end ArtinianRing
 
 end FGModuleCat
