@@ -6,7 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.GradedAlgebra.RingHom
+public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.PowerSeries.Substitution
+import TauCeti.RingTheory.MvPowerSeries.Substitution
+import TauCeti.RingTheory.PowerSeries.Exp.Subst
+import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # The completion of a nonnegatively graded algebra along its grading
@@ -28,8 +32,9 @@ of the series with finitely many nonzero coefficients.
 Over commutative rings the completion is closed under substitution into power series with
 coefficients in `R`: for `g` in the completion with nilpotent constant coefficient, the coefficient
 of index `n` of `f (g) = ∑ₖ fₖ gᵏ` is a finite sum of the coefficients of index `n` of the powers
-`gᵏ`, each of degree `n`. Over a `ℚ`-algebra this gives, for instance, the exponential of a formal
-sum without constant term.
+`gᵏ`, each of degree `n`. Over a `ℚ`-algebra this gives the exponential `exp g = Σₖ gᵏ / k!` of
+such a `g`, which satisfies `exp (f + g) = exp f * exp g` and is computed degree by degree when `g`
+has no term of degree `0`.
 
 ## Main definitions
 
@@ -39,6 +44,8 @@ sum without constant term.
 * `TauCeti.toGradedCompletion`: the comparison map `A →ₐ[R] gradedCompletion 𝒜`.
 * `GradedRingHom.mapGradedCompletion`: the ring homomorphism of completions induced by a graded
   ring homomorphism, applied to each coefficient.
+* `TauCeti.gradedCompletion.exp`: over a `ℚ`-algebra, the exponential of an element of the
+  completion with nilpotent constant coefficient.
 
 ## Main results
 
@@ -52,6 +59,10 @@ sum without constant term.
   **the image of `A` in its completion consists of the series with finitely many nonzero
   coefficients.**
 * `TauCeti.subst_mem_gradedCompletion`: the completion is closed under substitution.
+* `TauCeti.gradedCompletion.exp_add`, `TauCeti.gradedCompletion.coeff_exp`: the functional
+  equation of the exponential, and its computation degree by degree.
+* `GradedRingHom.mapGradedCompletion_exp`: the induced map of completions commutes with the
+  exponential.
 * `GradedRingHom.mapGradedCompletion_toGradedCompletion`: the induced map of completions extends
   the graded ring homomorphism.
 
@@ -228,6 +239,74 @@ theorem subst_mem_gradedCompletion (f : R⟦X⟧) {g : PowerSeries A} (hg : g �
     exact finsum_induction (· ∈ 𝒜 n) (zero_mem _) (fun _ _ => add_mem) fun k =>
       Submodule.smul_mem _ _ ((mem_gradedCompletion_iff 𝒜).1 (pow_mem hg k) n)
 
+/-! ### The exponential -/
+
+variable [Algebra ℚ R]
+
+/-- **The exponential** `exp g = Σₖ gᵏ / k!` of an element `g` of the completion with nilpotent
+constant coefficient, over a `ℚ`-algebra: `PowerSeries.exp R` with `g` substituted
+(`TauCeti.gradedCompletion.coe_exp`). When `g` has no term of degree `0`, its term of degree `n`
+is the finite sum `Σ_(k ≤ n) (gᵏ)ₙ / k!` (`TauCeti.gradedCompletion.coeff_exp`). -/
+noncomputable def gradedCompletion.exp (g : gradedCompletion 𝒜) (hg : HasSubst (g : A⟦X⟧)) :
+    gradedCompletion 𝒜 :=
+  ⟨(PowerSeries.exp R).subst (g : A⟦X⟧), subst_mem_gradedCompletion _ g.property hg⟩
+
+namespace gradedCompletion
+
+/-- As a power series, `exp g` is the exponential series with `g` substituted. -/
+theorem coe_exp (g : gradedCompletion 𝒜) (hg : HasSubst (g : A⟦X⟧)) :
+    (exp g hg : A⟦X⟧) = (PowerSeries.exp R).subst (g : A⟦X⟧) :=
+  (rfl)
+
+/-- **The exponential is computed degree by degree**: if `g` has no term of degree `0`, the term
+of degree `n` of `exp g` is `Σ_(k ≤ n) (gᵏ)ₙ / k!`. -/
+theorem coeff_exp (g : gradedCompletion 𝒜) (hg : HasSubst (g : A⟦X⟧))
+    (hg₀ : coeff 0 (g : A⟦X⟧) = 0) (n : ℕ) :
+    coeff n (exp g hg : A⟦X⟧) =
+      ∑ k ∈ Finset.range (n + 1), algebraMap ℚ R (1 / k.factorial) • coeff n ((g : A⟦X⟧) ^ k) := by
+  rw [coe_exp, coeff_subst_eq_sum_range _ (by rwa [← coeff_zero_eq_constantCoeff_apply])]
+  simp only [PowerSeries.coeff_exp]
+
+/-- The exponential of an element without term of degree `0` has term `1` in degree `0`. -/
+@[simp]
+theorem coeff_zero_exp (g : gradedCompletion 𝒜) (hg : HasSubst (g : A⟦X⟧))
+    (hg₀ : coeff 0 (g : A⟦X⟧) = 0) : coeff 0 (exp g hg : A⟦X⟧) = 1 := by
+  rw [coeff_zero_eq_constantCoeff_apply, coe_exp,
+    constantCoeff_subst_exp (A := R) (by rwa [← coeff_zero_eq_constantCoeff_apply])]
+
+/-- **`exp 0 = 1`.** -/
+@[simp]
+theorem exp_zero : exp (0 : gradedCompletion 𝒜) HasSubst.zero' = 1 :=
+  Subtype.ext <| by simp [coe_exp, PowerSeries.subst_zero_eq_C_constantCoeff]
+
+/-- **The functional equation of the exponential**: `exp (f + g) = exp f * exp g`. -/
+theorem exp_add (f g : gradedCompletion 𝒜) (hf : HasSubst (f : A⟦X⟧))
+    (hg : HasSubst (g : A⟦X⟧)) : exp (f + g) (hf.add hg) = exp f hf * exp g hg :=
+  Subtype.ext <| by
+    let : Algebra ℚ A := ((algebraMap R A).comp (algebraMap ℚ R)).toAlgebra
+    -- Substituting into `A⟦X⟧`, the exponential over `R` is the exponential over `A`.
+    have h (x : A⟦X⟧) (hx : HasSubst x) :
+        (PowerSeries.exp R).subst x = (PowerSeries.exp A).subst x := by
+      have : (PowerSeries.exp R).subst x = (map (algebraMap R A) (PowerSeries.exp R)).subst x := by
+        rw [← coe_substAlgHom hx]
+        exact MvPowerSeries.substAlgHom_apply_eq_subst_map hx.const _
+      rw [this, map_exp]
+    rw [Subalgebra.coe_mul, coe_exp, coe_exp, coe_exp, Subalgebra.coe_add, h _ (hf.add hg), h _ hf,
+      h _ hg, subst_exp_add hf hg]
+
+/-- **`exp g · exp (-g) = 1`.** -/
+theorem exp_mul_exp_neg (g : gradedCompletion 𝒜) (hg : HasSubst (g : A⟦X⟧)) :
+    exp g hg * exp (-g) (by simpa [HasSubst] using hg) = 1 := by
+  rw [← exp_add, ← exp_zero]
+  congr 1
+  exact add_neg_cancel g
+
+/-- **The exponential is a unit.** -/
+theorem isUnit_exp (g : gradedCompletion 𝒜) (hg : HasSubst (g : A⟦X⟧)) : IsUnit (exp g hg) :=
+  .of_mul_eq_one _ (exp_mul_exp_neg g hg)
+
+end gradedCompletion
+
 end TauCeti
 
 /-! ### Functoriality -/
@@ -288,5 +367,37 @@ theorem mapGradedCompletion_toGradedCompletion [GradedAlgebra 𝒜] [GradedAlgeb
     simpa only [coe_mapGradedCompletion_apply, coe_toGradedCompletion_apply, coeff_map,
       coeff_gradedComponentSeries, toRingHom_eq_toRingHom, coe_toRingHom] using
       map_directSumDecompose 𝒜 ℬ f
+
+section Exp
+
+variable {R S A B : Type*} [CommRing R] [CommRing S] [CommRing A] [CommRing B] [Algebra R A]
+  [Algebra S B] [Algebra ℚ R] [Algebra ℚ S] {𝒜 : ℕ → Submodule R A} {ℬ : ℕ → Submodule S B}
+  [SetLike.GradedMonoid 𝒜] [SetLike.GradedMonoid ℬ]
+
+/-- **The map of completions commutes with the exponential.** -/
+@[simp]
+theorem mapGradedCompletion_exp (f : 𝒜 →+*ᵍ ℬ) (g : gradedCompletion 𝒜)
+    (hg : HasSubst (g : A⟦X⟧)) :
+    f.mapGradedCompletion (gradedCompletion.exp g hg) =
+      gradedCompletion.exp (f.mapGradedCompletion g)
+        (by rw [coe_mapGradedCompletion_apply]; exact hg.map (f : A →+* B)) :=
+  Subtype.ext <| by
+    let : Algebra ℚ B := ((algebraMap S B).comp (algebraMap ℚ S)).toAlgebra
+    have hR : (PowerSeries.exp R).subst (g : A⟦X⟧) =
+        (map (algebraMap R A) (PowerSeries.exp R)).subst (g : A⟦X⟧) := by
+      rw [← coe_substAlgHom hg]
+      exact MvPowerSeries.substAlgHom_apply_eq_subst_map hg.const _
+    have hS {x : B⟦X⟧} (hx : HasSubst x) :
+        (PowerSeries.exp S).subst x = (map (algebraMap S B) (PowerSeries.exp S)).subst x := by
+      rw [← coe_substAlgHom hx]
+      exact MvPowerSeries.substAlgHom_apply_eq_subst_map hx.const _
+    change map (f : A →+* B) ((PowerSeries.exp R).subst (g : A⟦X⟧)) =
+      (PowerSeries.exp S).subst (map (f : A →+* B) (g : A⟦X⟧))
+    rw [hR, hS (hg.map (f : A →+* B))]
+    refine (PowerSeries.map_subst hg _).trans ?_
+    rw [← RingHom.comp_apply, ← map_comp, map_exp, map_exp]
+    rfl
+
+end Exp
 
 end GradedRingHom
