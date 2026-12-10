@@ -72,7 +72,8 @@ lemma Algebra.denIdeal_div_eq_colon {K : Type*} [Semifield K] [Algebra R K] [Fai
   simp only [Algebra.mem_denIdeal_iff, Submodule.mem_colon_singleton, smul_eq_mul,
     Ideal.mem_span_singleton']
   refine exists_congr fun s ↦ ?_
-  rw [← mul_div_assoc, div_eq_iff hdk, ← map_mul, ← map_mul, hinj.eq_iff, eq_comm]
+  rw [← mul_div_assoc, div_eq_iff hdk]
+  simp [← map_mul, hinj.eq_iff, eq_comm]
 
 section CommSemiring
 

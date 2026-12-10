@@ -152,22 +152,17 @@ theorem absNorm_denIdeal_eq_finprod_max (y : K) :
       (FinitePlace.hasFiniteMulSupport (RingOfIntegers.coe_ne_zero_iff.mpr ha))
       (FinitePlace.hasFiniteMulSupport hdk)
   calc
-    (absNorm D : ℝ) = (absNorm I * ∏ᶠ v : FinitePlace K, max (v a) (v d)) * absNorm D := by
-      rw [h, one_mul]
+    (absNorm D : ℝ) = absNorm (span {d}) / absNorm I :=
+      eq_div_of_mul_eq (left_ne_zero_of_mul_eq_one h) hn
     _ = (∏ᶠ v : FinitePlace K, max (v a) (v d)) * absNorm (span {d}) := by
-      calc
-        _ = (∏ᶠ v : FinitePlace K, max (v a) (v d)) * (absNorm D * absNorm I) := by ac_rfl
-        _ = _ := by rw [hn]
-    _ = _ := by
-      have hdprod : (absNorm (span {d}) : ℝ) = (∏ᶠ v : FinitePlace K, v d)⁻¹ := by
-        rw [FinitePlace.prod_eq_inv_abs_norm_int hd₀, inv_inv, absNorm_span_singleton,
-          Nat.cast_natAbs, Int.cast_abs]
-      simp_rw [map_div₀]
-      calc _ = (∏ᶠ v : FinitePlace K, max (v a) (v d) / v d) := by
-            rw [finprod_div_distrib hnum (FinitePlace.hasFiniteMulSupport hdk), hdprod,
-              div_eq_mul_inv]
-        _ = _ := finprod_congr fun v ↦ by
-          rw [← max_div_div_right (map_pos_of_ne_zero v hdk).le,
-            div_self (map_pos_of_ne_zero v hdk).ne', max_comm]
+      simp [div_eq_mul_inv, inv_eq_of_mul_eq_one_right h, mul_comm]
+    _ = ∏ᶠ v : FinitePlace K, max (v a) (v d) / v d := by
+      rw [finprod_div_distrib hnum (FinitePlace.hasFiniteMulSupport hdk)]
+      simp [div_eq_mul_inv, FinitePlace.prod_eq_inv_abs_norm_int hd₀,
+        absNorm_span_singleton, Nat.cast_natAbs]
+    _ = _ := finprod_congr fun v ↦ by
+      have hv := map_pos_of_ne_zero v hdk
+      rw [map_div₀, ← max_div_div_right hv.le]
+      simp [hv.ne', max_comm]
 
 end NumberField

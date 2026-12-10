@@ -499,12 +499,10 @@ private theorem frequencyWeight_le [IsTotallyComplex E] {T : Finset (FinitePlace
     have hrpow := Real.rpow_le_rpow
       (Finset.prod_nonneg fun v _ ↦ inv_nonneg.mpr (apply_nonneg v y)) hprod
       (by positivity : 0 ≤ (k : ℝ) / 2)
-    have hexponent : ((2 : ℕ) : ℝ) * ((k : ℝ) / 2) = k := by
-      push_cast
-      ring
     have hrpow_eq : ((∏ v : InfinitePlace E, v y) ^ (2 : ℕ)) ^ ((k : ℝ) / 2) =
         ∏ v : InfinitePlace E, v y ^ k := by
-      rw [← Real.rpow_natCast_mul (by positivity) 2, hexponent, Real.rpow_natCast, Finset.prod_pow]
+      rw [← Real.rpow_natCast_mul (by positivity) 2]
+      norm_num [Finset.prod_pow, mul_div_cancel₀]
     rw [hrpow_eq] at hrpow
     refine (mul_le_mul_of_nonneg_left hrpow (Finset.prod_nonneg fun _ _ ↦ by positivity)).trans ?_
     rw [← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
