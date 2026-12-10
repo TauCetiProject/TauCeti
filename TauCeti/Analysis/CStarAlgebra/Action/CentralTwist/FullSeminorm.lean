@@ -65,7 +65,8 @@ whenever `μ` is inner regular for compact sets on sets of finite measure.
 * Judith A. Packer and Iain Raeburn, *Twisted crossed products of C*-algebras*, Math. Proc.
   Cambridge Philos. Soc. 106 (1989), 293–311, Section 2.
 * Dana Williams, *Crossed Products of C*-Algebras*, Chapter 2 (the universal norm and the full
-  crossed product in the untwisted case).
+  crossed product in the untwisted case, whose construction in
+  `TauCeti.Analysis.CStarAlgebra.Action.Covariant.FullSeminorm` this file follows).
 -/
 
 public section
@@ -117,12 +118,12 @@ theorem fullSeminorm_apply (f : ω.ConvolutionAlgebra μ) :
   simp [integratedSeminorms]
 
 /-- The integrated form of every twisted covariant pair, on a Hilbert space in any universe, is
-bounded by the full seminorm. Each vector lies in an invariant subspace isometric to a Hilbert
-space in the universe `max u v`, on which the integrated form is one of those defining the full
-seminorm. -/
+bounded by the full seminorm. -/
 theorem norm_integratedStarAlgHom_le_fullSeminorm {H : Type w} [NormedAddCommGroup H]
     [InnerProductSpace ℂ H] [CompleteSpace H] (P : CentralCovariantPair H α ω)
     (f : ω.ConvolutionAlgebra μ) : ‖P.integratedStarAlgHom μ f‖ ≤ fullSeminorm ω μ f := by
+  -- Each vector lies in an invariant subspace isometric to a Hilbert space in the universe
+  -- `max u v`, on which the integrated form is one of those defining the full seminorm.
   refine (P.integratedStarAlgHom μ f).opNorm_le_bound (apply_nonneg _ f) fun ξ => ?_
   obtain ⟨K, _, _, _, V, hπ, hU, η, rfl⟩ := P.exists_isometry_mapsTo_mem_range ξ
   have hK : ‖(P.restrict hπ hU).integratedStarAlgHom μ f‖ ≤ fullSeminorm ω μ f :=
@@ -178,11 +179,12 @@ theorem fullSeminorm_star_mul_self (f : ω.ConvolutionAlgebra μ) :
   Seminorm.sSup_star_mul_self bddAbove_integratedSeminorms (fun _ ⟨_, _, _, _, P, hp⟩ f => by
     simp [hp, CStarRing.norm_star_mul_self]) f
 
-/-- The full seminorm is a norm: the integrated twisted regular pair on `L²(G, H)` induced by a
-faithful nondegenerate representation of `A` on `H` is injective and bounded by the full
-seminorm. -/
+/-- If `μ` is inner regular for compact sets on sets of finite measure, the full seminorm is
+definite: `‖f‖ᵤ = 0 ↔ f = 0`. -/
 theorem fullSeminorm_eq_zero_iff [μ.InnerRegularCompactLTTop] {f : ω.ConvolutionAlgebra μ} :
     fullSeminorm ω μ f = 0 ↔ f = 0 := by
+  -- The integrated twisted regular pair on `L²(G, H)` induced by a faithful nondegenerate
+  -- representation of `A` on `H` is injective and bounded by the full seminorm.
   refine ⟨fun hf => ext ?_, fun hf => hf ▸ map_zero _⟩
   obtain ⟨H, _, _, _, ρ, hρi, hρ⟩ :=
     TauCeti.CStarAlgebra.exists_faithful_nondegenerate_representation A

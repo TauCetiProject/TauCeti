@@ -50,7 +50,9 @@ twisted covariant pairs.
 * Judith A. Packer and Iain Raeburn, *Twisted crossed products of C*-algebras*, Math. Proc.
   Cambridge Philos. Soc. 106 (1989), 293–311, Section 2.
 * Dana Williams, *Crossed Products of C*-Algebras*, Chapter 2, for the reduction of the universal
-  norm to a set of cyclic representations of bounded size.
+  norm to a set of cyclic representations of bounded size, in the untwisted case, whose
+  construction in `TauCeti.Analysis.CStarAlgebra.Action.Covariant.Subrepresentation` this file
+  adapts.
 -/
 
 public section
@@ -106,8 +108,8 @@ def restrict : CentralCovariantPair K α ω where
   strong_continuous ξ :=
     ((ContinuousLinearMap.adjoint V.toContinuousLinearMap).continuous.comp
       (P.strong_continuous (V ξ))).congr fun s => by
-        rw [coe_restrictUnitary, ContinuousLinearMap.compression_apply]
-        rfl
+        rw [coe_restrictUnitary, ContinuousLinearMap.compression_apply,
+          LinearIsometry.coe_toContinuousLinearMap, Function.comp_apply]
   covariance s a := by
     have hstar : star (restrictUnitary hπ hU s : K →L[ℂ] K) =
         (star (P.unitaryMap s : H →L[ℂ] H)).compression V.toContinuousLinearMap := by

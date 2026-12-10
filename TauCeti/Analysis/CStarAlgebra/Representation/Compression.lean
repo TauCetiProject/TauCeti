@@ -20,9 +20,7 @@ compressions `V† ρ(x) V` form a ⋆-representation of `D` on `K`, `NonUnitalS
 (unital when `ρ` is, `StarAlgHom.compression`), and `V` intertwines it with `ρ`. The compression
 of a nondegenerate representation of a C⋆-algebra is nondegenerate, and its extension to the
 multiplier algebra is the compression of the multiplier extension,
-`NonUnitalStarAlgHom.multiplierExtension_compression`. Compressing a unitary which, together with
-its adjoint, preserves the range of `V` gives a unitary,
-`ContinuousLinearMap.compression_mem_unitary`.
+`NonUnitalStarAlgHom.multiplierExtension_compression`.
 
 Every vector `ξ ∈ H` lies in such an invariant range with `K` in the universe of `D`, whatever the
 universe of `H`, `AlgHom.exists_isometry_mapsTo_mem_range`: the closure of the orbit `D ξ` is
@@ -39,36 +37,6 @@ variable {D H K : Type*}
   [NormedAddCommGroup K] [InnerProductSpace ℂ K] [CompleteSpace K]
 
 open scoped MultiplierAlgebra
-
-namespace ContinuousLinearMap
-
-variable (V : K →ₗᵢ[ℂ] H)
-
-/-- Compression along a linear isometry `V` is multiplicative when the right factor preserves the
-range of `V`. -/
-theorem compression_mul_of_mapsTo (S : H →L[ℂ] H) {T : H →L[ℂ] H}
-    (hT : Set.MapsTo T (Set.range V) (Set.range V)) :
-    (S * T).compression V.toContinuousLinearMap =
-      S.compression V.toContinuousLinearMap * T.compression V.toContinuousLinearMap := by
-  simp only [mul_def, compression_def]
-  exact V.isPartialIsometry_toContinuousLinearMap.adjoint_comp_comp_comp_of_mapsTo _ hT
-
-/-- Compressing a unitary along a linear isometry `V` gives a unitary when both the unitary and its
-adjoint preserve the range of `V`. -/
-theorem compression_mem_unitary {T : H →L[ℂ] H} (hT : T ∈ unitary (H →L[ℂ] H))
-    (hTV : Set.MapsTo T (Set.range V) (Set.range V))
-    (hTV' : Set.MapsTo ⇑(star T) (Set.range V) (Set.range V)) :
-    T.compression V.toContinuousLinearMap ∈ unitary (K →L[ℂ] K) := by
-  have hstar : star (T.compression V.toContinuousLinearMap) =
-      (star T).compression V.toContinuousLinearMap := by
-    simp only [star_eq_adjoint, adjoint_compression]
-  refine Unitary.mem_iff.2 ⟨?_, ?_⟩
-  · rw [hstar, ← compression_mul_of_mapsTo _ _ hTV, Unitary.star_mul_self_of_mem hT,
-      compression_one]
-  · rw [hstar, ← compression_mul_of_mapsTo _ _ hTV', Unitary.mul_star_self_of_mem hT,
-      compression_one]
-
-end ContinuousLinearMap
 
 namespace NonUnitalStarAlgHom
 
