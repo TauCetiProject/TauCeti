@@ -248,8 +248,9 @@ theorem IsCoded.lowerClosure {S : Set P.Cond} (hS : P.IsCoded S) :
       ∃ a ∈ (X : ZFSet.{u}), a ∈ M ∧ pair p.val a ∈ (P.rel : ZFSet.{u}) by
     simpa [Formula.boundedFormula_realize_relabel, Matrix.empty_eq (default : Fin 0 → M),
       hM.realize_pairMemFormula]
-  exact ⟨fun ⟨q, hqX, hpq⟩ ↦ ⟨q.val, hqX, q.val_mem hM, hpq⟩,
-    fun ⟨a, haX, _, hpa⟩ ↦ ⟨⟨a, (P.mem_carrier_of_pair_mem_rel hpa).2⟩, haX, hpa⟩⟩
+  exact ⟨fun ⟨q, hqX, hpq⟩ ↦ ⟨q.val, hqX, q.val_mem hM, Cond.le_def.1 hpq⟩,
+    fun ⟨a, haX, _, hpa⟩ ↦
+      ⟨⟨a, (P.mem_carrier_of_pair_mem_rel hpa).2⟩, haX, Cond.le_def.2 hpa⟩⟩
 
 /-- In a transitive model of ZF, the pseudocomplement of a lower set of conditions coded in the
 ground is coded in the ground. -/
