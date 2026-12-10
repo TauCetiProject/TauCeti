@@ -45,16 +45,37 @@ theorem clearedEulerProduct_def {R ι : Type*} [CommRing R] (s : Finset ι) (a b
 
 @[simp]
 theorem clearedEulerProduct_empty {R ι : Type*} [CommRing R] (a b : ι → R) :
-    clearedEulerProduct ∅ a b = 1 :=
-  Finset.prod_empty
+    clearedEulerProduct ∅ a b = 1 := by
+  rw [clearedEulerProduct_def, Finset.prod_empty]
 
 /-- Inserting a new index multiplies the cleared product by its cleared Euler pair. -/
 @[simp]
 theorem clearedEulerProduct_insert {R ι : Type*} [CommRing R] [DecidableEq ι] {s : Finset ι}
     {i : ι} (hi : i ∉ s) (a b : ι → R) :
     clearedEulerProduct (insert i s) a b =
-      (1 - C (a i) * (1 + X)) * ((1 + X) - C (b i)) * clearedEulerProduct s a b :=
-  Finset.prod_insert hi
+      (1 - C (a i) * (1 + X)) * ((1 + X) - C (b i)) * clearedEulerProduct s a b := by
+  rw [clearedEulerProduct_def, clearedEulerProduct_def, Finset.prod_insert hi]
+
+/-- Over a single index, the cleared product is that index's cleared Euler pair. -/
+@[simp]
+theorem clearedEulerProduct_singleton {R ι : Type*} [CommRing R] (i : ι) (a b : ι → R) :
+    clearedEulerProduct {i} a b = (1 - C (a i) * (1 + X)) * ((1 + X) - C (b i)) := by
+  rw [clearedEulerProduct_def, Finset.prod_singleton]
+
+/-- Over a disjoint union of index sets, the cleared product is the product of the two cleared
+products. -/
+theorem clearedEulerProduct_union {R ι : Type*} [CommRing R] [DecidableEq ι] {s t : Finset ι}
+    (h : Disjoint s t) (a b : ι → R) :
+    clearedEulerProduct (s ∪ t) a b = clearedEulerProduct s a b * clearedEulerProduct t a b := by
+  rw [clearedEulerProduct_def, clearedEulerProduct_def, clearedEulerProduct_def,
+    Finset.prod_union h]
+
+/-- Mapping the coefficients along a ring hom maps `a` and `b` pointwise. -/
+@[simp]
+theorem map_clearedEulerProduct {R S ι : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+    (s : Finset ι) (a b : ι → R) :
+    (clearedEulerProduct s a b).map f = clearedEulerProduct s (f ∘ a) (f ∘ b) := by
+  simp [clearedEulerProduct_def, Polynomial.map_prod]
 
 /-- At `z - 1` for `z ≠ 0`, the cleared product evaluates to the original product times
 `z ^ s.card`. -/
@@ -96,15 +117,15 @@ theorem coeff_two_mul_card_clearedEulerProduct {R ι : Type*} [CommRing R] (s : 
     (natDegree_eulerPair_factors_le (a i) (b i)).2]
   simp [coeff_one, coeff_C_mul, coeff_X]
 
-/-- If `1 ≤ v (a i)` for all `i`, the Gauss valuation of the cleared product at radius
-`r` is at least `r ^ (2 * s.card)`, regardless of the constant terms. -/
+/-- If `1 ≤ ∏ i ∈ s, v (a i)`, the Gauss valuation of the cleared product at radius `r` is at
+least `r ^ (2 * s.card)`, regardless of the constant terms. -/
 theorem pow_le_gaussValuation_clearedEulerProduct {R ι Γ₀ : Type*} [CommRing R]
     [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation R Γ₀) (r : Γ₀)
-    (s : Finset ι) (a b : ι → R) (ha : ∀ i ∈ s, 1 ≤ v (a i)) :
+    (s : Finset ι) (a b : ι → R) (ha : 1 ≤ ∏ i ∈ s, v (a i)) :
     r ^ (2 * s.card) ≤ (clearedEulerProduct s a b).gaussValuation v r := by
   have h := le_gaussValuation v r (clearedEulerProduct s a b) (2 * s.card)
   simp only [coeff_two_mul_card_clearedEulerProduct, map_prod, Valuation.map_neg] at h
-  exact (le_mul_of_one_le_left' (Finset.one_le_prod ha)).trans h
+  exact (le_mul_of_one_le_left' ha).trans h
 
 /-- For `f : R →+* K` injective into a field with a primitive `n`th root of unity, `n > 0`, the
 Euler-factor norm relation at the `n`th roots of unity is a congruence modulo `(1 + X)^n - 1`;

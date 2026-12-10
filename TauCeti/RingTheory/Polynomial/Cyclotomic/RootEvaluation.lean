@@ -37,17 +37,17 @@ theorem X_pow_sub_one_dvd_iff_forall_eval₂_eq_zero {R K : Type*}
   · intro h
     obtain rfl | hP := eq_or_ne P 0
     · exact dvd_zero _
-    have hm : (X ^ n - 1 : R[X]).Monic := by simpa using monic_X_pow_sub_C (1 : R) hn.ne'
-    apply (map_dvd_map f hf hm).mp
+    apply (map_dvd_map f hf (monic_X_pow_sub_one hn.ne')).mp
     rw [Polynomial.map_sub, Polynomial.map_pow, map_X, Polynomial.map_one,
       X_pow_sub_one_eq_prod hn hζ]
     classical
     let s := nthRootsFinset n (1 : K)
     have hmap : P.map f ≠ 0 := (Polynomial.map_ne_zero_iff hf).mpr hP
     have hs : s.val ≤ (P.map f).roots := by
-      refine (Multiset.le_iff_subset s.nodup).mpr fun a ha ↦ ?_
+      refine Finset.val_le_iff_val_subset.mpr fun a ha ↦ ?_
       rw [mem_roots hmap, IsRoot.def, ← eval₂_eq_eval_map]
       exact h a ((mem_nthRootsFinset hn 1).mp (Finset.mem_def.mpr ha))
+    rw [Finset.prod_eq_multiset_prod]
     exact (Multiset.prod_X_sub_C_dvd_iff_le_roots hmap s.val).mpr hs
 
 /-- Under the hypotheses of `X_pow_sub_one_dvd_iff_forall_eval₂_eq_zero`, divisibility by
