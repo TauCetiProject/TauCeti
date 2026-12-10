@@ -9,17 +9,51 @@ public import Mathlib.NumberTheory.SumTwoSquares
 public import Mathlib.NumberTheory.Padics.PadicVal.Basic
 
 /-!
-# Rational sums of two squares
+# Integer and rational sums of two squares
 
-A rational number is a sum of two rational squares exactly when it is nonnegative and its
-valuation at every prime congruent to `3` modulo `4` is even. This is the rational form of
-Fermat's two-square criterion, and describes the norms from the Gaussian rational field.
+An integer, or a rational number, is a sum of two squares exactly when it is nonnegative and its
+valuation at every prime congruent to `3` modulo `4` is even. These are the integer and rational
+forms of Fermat's two-square criterion; the rational form describes the norms from the Gaussian
+rational field.
 
-The proof uses Mathlib's `Nat.eq_sq_add_sq_iff` after clearing denominators, and
-`Rat.num_den_even_padicVal_of_even_padicVal` in the converse direction.
+Both proofs reduce to Mathlib's `Nat.eq_sq_add_sq_iff`: the integer form through the absolute
+value, the rational form after clearing denominators and, in the converse direction, through
+`Rat.num_den_even_padicVal_of_even_padicVal`.
 -/
 
 public section
+
+namespace Int
+
+/-- **Fermat's two-square criterion over the integers.** An integer is a sum of two integer squares
+if and only if it is nonnegative and has even valuation at every prime congruent to `3` modulo
+`4`. -/
+theorem eq_sq_add_sq_iff {n : ℤ} :
+    (∃ x y : ℤ, n = x ^ 2 + y ^ 2) ↔
+      0 ≤ n ∧ ∀ p : ℕ, p.Prime → p % 4 = 3 → Even (padicValInt p n) := by
+  -- Mathlib's criterion for the absolute value, with the quantifier over all primes.
+  have hnat : (∃ x y : ℕ, n.natAbs = x ^ 2 + y ^ 2) ↔
+      ∀ p : ℕ, p.Prime → p % 4 = 3 → Even (padicValInt p n) := by
+    simp only [Nat.eq_sq_add_sq_iff, padicValInt, Nat.padicValNat_def, Nat.mem_primeFactors]
+    refine ⟨fun h p hp hp4 => ?_, fun h p hp hp4 => h p hp.1 hp4⟩
+    by_cases hpn : p ∣ n.natAbs ∧ n.natAbs ≠ 0
+    · exact h p ⟨hp, hpn⟩ hp4
+    · rw [not_and_or, not_not] at hpn
+      rcases hpn with hpn | hpn
+      · rw [multiplicity_eq_zero_of_not_dvd hpn]
+        exact Even.zero
+      · rw [hpn, multiplicity_zero_right]
+        exact Even.zero
+  rw [← hnat]
+  constructor
+  · rintro ⟨x, y, rfl⟩
+    refine ⟨by positivity, x.natAbs, y.natAbs, ?_⟩
+    zify
+    rw [abs_of_nonneg (by positivity), sq_abs, sq_abs]
+  · rintro ⟨hn, x, y, hxy⟩
+    exact ⟨x, y, by rw [← Int.natAbs_of_nonneg hn, hxy]; push_cast; ring⟩
+
+end Int
 
 namespace Rat
 
