@@ -289,6 +289,13 @@ theorem toPseudofunctor_toOplax (F : PseudoDoubleFunctor D E) :
 instance isNormal_toOplax (F : PseudoDoubleFunctor D E) : F.toOplax.IsNormal where
   isIsoCell_mapUnit a := by simpa [toOplax] using (F.mapUnit a).symm.isIsoCell
 
+/-- The inverse of the underlying oplax unit comparison is the pseudo unit comparison. -/
+@[simp↓]
+theorem toOplax_mapUnit_inv (F : PseudoDoubleFunctor D E) (a : D) :
+    (IsIsoCell.toGlobularIso (F.toOplax.mapUnit a)).inv = (F.mapUnit a).hom := by
+  simpa only [toOplax, CellIso.symm_hom, CellIso.symm_inv] using
+    congrArg CellIso.inv (IsIsoCell.toGlobularIso_eq_self (F.mapUnit a).symm)
+
 instance isIsoCell_toOplax_mapComp (F : PseudoDoubleFunctor D E)
     {a b c : D} (m : Loose a b) (n : Loose b c) : IsIsoCell (F.toOplax.mapComp m n) :=
   by simpa [toOplax] using (F.mapComp m n).symm.isIsoCell

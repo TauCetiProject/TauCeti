@@ -812,7 +812,7 @@ theorem hcomp_vcomp_vcomp_globular {a a' b b' c c' : D}
         (Category.id_comp f) (Category.id_comp h) := by
   rw [interchange, interchange, vcomp_assoc_right_globular_left]
 
-/-- Decompose a horizontal composite of `(u ≫ᵥ α)` and `(β ≫ᵥ v)` where `u` and `v` are
+/-- Decompose a horizontal composite of `vcomp u α` and `vcomp β v` where `u` and `v` are
 globular. -/
 theorem hcomp_vcomp_globular_left_right {a a' b b' c c' : D}
     {m₀ m₁ : Loose a b} {n₁ : Loose a' b'} {p₁ : Loose b c} {q₁ q₂ : Loose b' c'}
@@ -827,7 +827,7 @@ theorem hcomp_vcomp_globular_left_right {a a' b b' c c' : D}
   simpa only [vcomp_id, id_vcomp, ← Globular.whiskerRight_def, ← Globular.whiskerLeft_def] using
     hcomp_vcomp_vcomp_globular u α (cellId n₁) (cellId p₁) β v
 
-/-- Decompose a horizontal composite of `(α ≫ᵥ u)` and `(v ≫ᵥ β)` where `u` and `v` are
+/-- Decompose a horizontal composite of `vcomp α u` and `vcomp v β` where `u` and `v` are
 globular. -/
 theorem hcomp_vcomp_globular_right_left {a a' b b' c c' : D}
     {m₁ : Loose a b} {n₁ n₂ : Loose a' b'} {p₀ p₁ : Loose b c} {q₁ : Loose b' c'}
@@ -842,7 +842,7 @@ theorem hcomp_vcomp_globular_right_left {a a' b b' c c' : D}
   simpa only [vcomp_id, id_vcomp, ← Globular.whiskerRight_def, ← Globular.whiskerLeft_def] using
     hcomp_vcomp_vcomp_globular (cellId m₁) α u v β (cellId q₁)
 
-/-- Decompose a horizontal composite of `(u ≫ᵥ α)` and `(β ≫ᵥ v)` into `Globular.comp` form
+/-- Decompose a horizontal composite of `vcomp u α` and `vcomp β v` into `Globular.comp` form
 when the outer tight morphisms `f : a ⟶ a` and `h : c ⟶ c` satisfy `f = 𝟙 a` and `h = 𝟙 c`, which
 makes the middle horizontal composite `hcomp α β` globular after casting. -/
 theorem hcomp_vcomp_globular_left_right_of_eq_id {a b c b' : D}
@@ -859,7 +859,7 @@ theorem hcomp_vcomp_globular_left_right_of_eq_id {a b c b' : D}
   simpa only [Cell.cast_rfl, ← Globular.comp_def] using
     hcomp_vcomp_globular_left_right u α β v
 
-/-- Decompose a horizontal composite of `(α ≫ᵥ u)` and `(v ≫ᵥ β)` into `Globular.comp` form
+/-- Decompose a horizontal composite of `vcomp α u` and `vcomp v β` into `Globular.comp` form
 when the outer tight morphisms `f : a ⟶ a` and `h : c ⟶ c` satisfy `f = 𝟙 a` and `h = 𝟙 c`, which
 makes the middle horizontal composite `hcomp α β` globular after casting. -/
 theorem hcomp_vcomp_globular_right_left_of_eq_id {a b c b' : D}

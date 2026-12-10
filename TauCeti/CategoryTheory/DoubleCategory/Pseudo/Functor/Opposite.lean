@@ -117,25 +117,11 @@ reversing the order of `mapComp` arguments. -/
   mapUnit_naturality f := LooseOp.cell_ext (F.mapUnit_naturality f.hom)
   mapComp_naturality α β := LooseOp.cell_ext (F.mapComp_naturality β.unlop α.unlop)
   mapComp_assoc m n p := LooseOp.cell_ext (by
-    have h : Globular.comp (Globular.whiskerLeft (F.mapLoose p.unlop) (F.mapComp n.unlop m.unlop))
-        (Globular.comp (F.mapComp p.unlop (n.unlop ⊙ m.unlop))
-          (F.mapGlobular (associatorInv p.unlop n.unlop m.unlop))) =
-      Globular.comp (associatorInv (F.mapLoose p.unlop) (F.mapLoose n.unlop) (F.mapLoose m.unlop))
-        (Globular.comp (Globular.whiskerRight (F.mapComp p.unlop n.unlop) (F.mapLoose m.unlop))
-          (F.mapComp (p.unlop ⊙ n.unlop) m.unlop)) := by
-      rw [eq_comm, Globular.comp_def (associatorInv _ _ _), ← associatorIso_inv,
-        CellIso.inv_vcomp_eq_iff, ← Globular.comp_def]
-      simp only [← Globular.comp_assoc]
-      rw [Globular.comp_def _ (F.mapGlobular _), ← associatorIso_inv p.unlop n.unlop m.unlop,
-        ← PrelaxDoubleFunctor.mapGlobularIso_inv, CellIso.eq_vcomp_inv_iff]
-      simpa only [associatorIso_hom, PrelaxDoubleFunctor.mapGlobularIso_hom, ← Globular.comp_def,
-        Globular.comp_assoc] using F.mapComp_assoc p.unlop n.unlop m.unlop
-    rw [LooseOp.unlop_globular_comp, LooseOp.unlop_globular_comp,
-      LooseOp.unlop_globular_whiskerRight, PrelaxDoubleFunctor.looseOp_mapGlobular,
-      LooseOp.unlop_associator, LooseOp.unlop_globular_comp, LooseOp.unlop_globular_comp,
-      LooseOp.unlop_globular_whiskerLeft, LooseOp.unlop_associator]
-    -- `h` matches the goal modulo definitional reduction of `looseOp` and `LooseOp` operations.
-    exact h)
+    simp only [LooseOp.unlop_globular_comp, LooseOp.unlop_globular_whiskerRight,
+      LooseOp.unlop_globular_whiskerLeft, PrelaxDoubleFunctor.looseOp_mapGlobular,
+      LooseOp.unlop_associator]
+    -- Opposite comparison fields and object maps reduce by their exposed definitions.
+    exact F.mapComp_assoc_inv p.unlop n.unlop m.unlop)
   mapUnit_left m := LooseOp.cell_ext (by
     simp only [LooseOp.unlop_globular_comp, LooseOp.unlop_globular_whiskerRight,
       PrelaxDoubleFunctor.looseOp_mapGlobular, LooseOp.unlop_leftUnitor]
@@ -189,6 +175,19 @@ theorem looseOp_comp (F : LaxDoubleFunctor D E) (G : LaxDoubleFunctor E K) :
 instance isIsoCell_looseOp_mapUnit (F : LaxDoubleFunctor D E) (a : LooseOp D)
     [IsIsoCell (F.mapUnit a.unlop)] : IsIsoCell (F.looseOp.mapUnit a) :=
   (LooseOp.isIsoCell_iff _).mpr (by simpa using inferInstanceAs (IsIsoCell (F.mapUnit a.unlop)))
+
+/-- Passing to the loose opposite preserves and reflects normality. -/
+@[simp]
+theorem isNormal_looseOp_iff (F : LaxDoubleFunctor D E) : F.looseOp.IsNormal ↔ F.IsNormal := by
+  constructor
+  · intro h
+    exact ⟨fun a => (LooseOp.isIsoCell_iff (F.looseOp.mapUnit (LooseOp.lop a))).mp
+      (h.isIsoCell_mapUnit (LooseOp.lop a))⟩
+  · intro h
+    exact ⟨fun a => inferInstance⟩
+
+instance isNormal_looseOp (F : LaxDoubleFunctor D E) [F.IsNormal] : F.looseOp.IsNormal :=
+  (isNormal_looseOp_iff F).mpr inferInstance
 
 end LaxDoubleFunctor
 
@@ -263,68 +262,21 @@ duality. -/
   mapUnit_naturality f := TightOp.cell_ext (F.mapUnit_naturality f.unop).symm
   mapComp_naturality α β := TightOp.cell_ext (F.mapComp_naturality α.unop β.unop).symm
   mapComp_assoc m n p := TightOp.cell_ext (by
-    have h : Globular.comp
-        (Globular.comp (F.mapGlobular (associatorInv m.unop n.unop p.unop))
-          (F.mapComp (m.unop ⊙ n.unop) p.unop))
-        (Globular.whiskerRight (F.mapComp m.unop n.unop) (F.mapLoose p.unop)) =
-      Globular.comp
-        (Globular.comp (F.mapComp m.unop (n.unop ⊙ p.unop))
-          (Globular.whiskerLeft (F.mapLoose m.unop) (F.mapComp n.unop p.unop)))
-        (associatorInv (F.mapLoose m.unop) (F.mapLoose n.unop) (F.mapLoose p.unop)) := by
-      rw [Globular.comp_assoc, Globular.comp_def (F.mapGlobular _) _,
-        ← associatorIso_inv m.unop n.unop p.unop, ← PrelaxDoubleFunctor.mapGlobularIso_inv,
-        CellIso.inv_vcomp_eq_iff (hf := Category.id_comp _) (hg := Category.id_comp _)
-          (hf' := Category.id_comp _) (hg' := Category.id_comp _), ← Globular.comp_def]
-      simp only [← Globular.comp_assoc]
-      rw [Globular.comp_def _ (associatorInv _ _ _), ← associatorIso_inv,
-        CellIso.eq_vcomp_inv_iff (hf := Category.comp_id _) (hg := Category.comp_id _)
-          (hf' := Category.comp_id _) (hg' := Category.comp_id _)]
-      simpa only [associatorIso_hom, PrelaxDoubleFunctor.mapGlobularIso_hom, ← Globular.comp_def,
-        Globular.comp_assoc] using (F.mapComp_assoc m.unop n.unop p.unop).symm
-    rw [TightOp.unop_globular_comp, TightOp.unop_globular_comp,
-      TightOp.unop_globular_whiskerRight, PrelaxDoubleFunctor.tightOp_mapGlobular,
-      TightOp.unop_associator, TightOp.unop_globular_comp, TightOp.unop_globular_comp,
-      TightOp.unop_globular_whiskerLeft, TightOp.unop_associator]
-    -- `h` matches the goal modulo definitional reduction of `tightOp` and `TightOp` operations.
-    exact h)
-  mapUnit_left m := TightOp.cell_ext (by
-    have h : Globular.comp
-        (Globular.comp (F.mapGlobular (leftUnitorInv m.unop)) (F.mapComp (looseId _) m.unop))
-        (Globular.whiskerRight (F.mapUnit _) (F.mapLoose m.unop)) =
-      leftUnitorInv (F.mapLoose m.unop) := by
-      rw [Globular.comp_assoc, Globular.comp_def (F.mapGlobular _) _, ← leftUnitorIso_inv m.unop,
-        ← PrelaxDoubleFunctor.mapGlobularIso_inv,
-        CellIso.inv_vcomp_eq_iff (hf := Category.id_comp _) (hg := Category.id_comp _)
-          (hf' := Category.id_comp _) (hg' := Category.id_comp _),
-        ← Globular.comp_def, Globular.comp_def _ (leftUnitorInv _), ← leftUnitorIso_inv,
-        CellIso.eq_vcomp_inv_iff (hf := Category.comp_id _) (hg := Category.comp_id _)
-          (hf' := Category.comp_id _) (hg' := Category.comp_id _)]
-      simpa only [leftUnitorIso_hom, PrelaxDoubleFunctor.mapGlobularIso_hom, ← Globular.comp_def,
-        Globular.comp_assoc] using F.mapUnit_left m.unop
-    rw [TightOp.unop_globular_comp, TightOp.unop_globular_comp,
-      TightOp.unop_globular_whiskerRight, PrelaxDoubleFunctor.tightOp_mapGlobular,
-      TightOp.unop_leftUnitor]
-    -- `h` matches the goal modulo definitional reduction of `tightOp` and `TightOp` operations.
-    exact h)
-  mapUnit_right m := TightOp.cell_ext (by
-    have h : Globular.comp
-        (Globular.comp (F.mapGlobular (rightUnitorInv m.unop)) (F.mapComp m.unop (looseId _)))
-        (Globular.whiskerLeft (F.mapLoose m.unop) (F.mapUnit _)) =
-      rightUnitorInv (F.mapLoose m.unop) := by
-      rw [Globular.comp_assoc, Globular.comp_def (F.mapGlobular _) _, ← rightUnitorIso_inv m.unop,
-        ← PrelaxDoubleFunctor.mapGlobularIso_inv,
-        CellIso.inv_vcomp_eq_iff (hf := Category.id_comp _) (hg := Category.id_comp _)
-          (hf' := Category.id_comp _) (hg' := Category.id_comp _),
-        ← Globular.comp_def, Globular.comp_def _ (rightUnitorInv _), ← rightUnitorIso_inv,
-        CellIso.eq_vcomp_inv_iff (hf := Category.comp_id _) (hg := Category.comp_id _)
-          (hf' := Category.comp_id _) (hg' := Category.comp_id _)]
-      simpa only [rightUnitorIso_hom, PrelaxDoubleFunctor.mapGlobularIso_hom, ← Globular.comp_def,
-        Globular.comp_assoc] using F.mapUnit_right m.unop
-    rw [TightOp.unop_globular_comp, TightOp.unop_globular_comp,
+    simp only [TightOp.unop_globular_comp, TightOp.unop_globular_whiskerRight,
       TightOp.unop_globular_whiskerLeft, PrelaxDoubleFunctor.tightOp_mapGlobular,
-      TightOp.unop_rightUnitor]
-    -- `h` matches the goal modulo definitional reduction of `tightOp` and `TightOp` operations.
-    exact h)
+      TightOp.unop_associator]
+    -- Opposite comparison fields and object maps reduce by their exposed definitions.
+    exact F.mapComp_assoc_inv m.unop n.unop p.unop)
+  mapUnit_left m := TightOp.cell_ext (by
+    simp only [TightOp.unop_globular_comp, TightOp.unop_globular_whiskerRight,
+      PrelaxDoubleFunctor.tightOp_mapGlobular, TightOp.unop_leftUnitor]
+    -- Opposite comparison fields and object maps reduce by their exposed definitions.
+    exact F.mapUnit_left_inv m.unop)
+  mapUnit_right m := TightOp.cell_ext (by
+    simp only [TightOp.unop_globular_comp, TightOp.unop_globular_whiskerLeft,
+      PrelaxDoubleFunctor.tightOp_mapGlobular, TightOp.unop_rightUnitor]
+    -- Opposite comparison fields and object maps reduce by their exposed definitions.
+    exact F.mapUnit_right_inv m.unop)
 
 @[simp]
 theorem tightOp_toPrelaxDoubleFunctor (F : OplaxDoubleFunctor D E) :
@@ -370,6 +322,19 @@ theorem tightOp_comp (F : OplaxDoubleFunctor D E) (G : OplaxDoubleFunctor E K) :
 instance isIsoCell_tightOp_mapUnit (F : OplaxDoubleFunctor D E) (a : Dᵒᵖ)
     [IsIsoCell (F.mapUnit a.unop)] : IsIsoCell (F.tightOp.mapUnit a) :=
   (TightOp.isIsoCell_iff _).mpr (by simpa using inferInstanceAs (IsIsoCell (F.mapUnit a.unop)))
+
+/-- Passing to the tight opposite preserves and reflects normality. -/
+@[simp]
+theorem isNormal_tightOp_iff (F : OplaxDoubleFunctor D E) : F.tightOp.IsNormal ↔ F.IsNormal := by
+  constructor
+  · intro h
+    exact ⟨fun a => (TightOp.isIsoCell_iff (F.tightOp.mapUnit (op a))).mp
+      (h.isIsoCell_mapUnit (op a))⟩
+  · intro h
+    exact ⟨fun a => inferInstance⟩
+
+instance isNormal_tightOp (F : OplaxDoubleFunctor D E) [F.IsNormal] : F.tightOp.IsNormal :=
+  (isNormal_tightOp_iff F).mpr inferInstance
 
 end OplaxDoubleFunctor
 

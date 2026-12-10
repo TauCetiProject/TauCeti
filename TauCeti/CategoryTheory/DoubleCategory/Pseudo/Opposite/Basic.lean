@@ -417,6 +417,12 @@ theorem isIsoCell_iff {a b c d : Dᵒᵖ}
     · simpa using h₂
     · simpa using h₁
 
+instance isIsoCell_unop {a b c d : Dᵒᵖ}
+    {m : PseudoDoubleCategoryStruct.Loose a b} {n : PseudoDoubleCategoryStruct.Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} [IsIso f] [IsIso g]
+    (α : PseudoDoubleCategoryStruct.Cell m n f g) [IsIsoCell α] : IsIsoCell α.unop :=
+  (isIsoCell_iff α).mp inferInstance
+
 end Struct
 
 section Lawful
@@ -453,18 +459,29 @@ instance instPseudoDoubleCategory : PseudoDoubleCategory.{u, v, w, x} Dᵒᵖ wh
   triangle m n :=
     Cell.ext (PseudoDoubleCategory.triangle_assoc_comp_left_inv m.unop n.unop)
 
+/-- Taking the inverse of a cell commutes with `TightOp.Cell.unop`, after frame transport. -/
+@[simp]
+theorem unop_invCell {a b c d : Dᵒᵖ}
+    {m : PseudoDoubleCategoryStruct.Loose a b} {n : PseudoDoubleCategoryStruct.Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} [IsIso f] [IsIso g]
+    (α : PseudoDoubleCategoryStruct.Cell m n f g) [IsIsoCell α] :
+    ((invCell α).unop).cast (CategoryTheory.unop_inv f) (CategoryTheory.unop_inv g) =
+      invCell α.unop := by
+  symm
+  apply invCell_eq_of_vcomp_eq_id
+  have h := congrArg TightOp.Cell.unop (invCell_vcomp α)
+  rw [TightOp.unop_vcomp, TightOp.unop_cellId] at h
+  simpa only [PseudoDoubleCategory.vcomp_cast_right] using h
+
 /-- Compatibility of `IsIsoCell.toGlobularIso` inverses with `TightOp.Cell.unop`. -/
+@[simp↓]
 theorem unop_toGlobularIso_inv {a b : Dᵒᵖ}
     {m n : PseudoDoubleCategoryStruct.Loose a b}
-    (α : Globular m n) [IsIsoCell α] [IsIsoCell α.unop] :
+    (α : Globular m n) [IsIsoCell α] :
     ((IsIsoCell.toGlobularIso α).inv).unop = (IsIsoCell.toGlobularIso α.unop).inv := by
-  have h : vcomp (IsIsoCell.toGlobularIso α.unop).hom ((IsIsoCell.toGlobularIso α).inv).unop
-      (Category.id_comp _) (Category.id_comp _) = cellId n.unop := by
-    have h0 := congrArg TightOp.Cell.unop (IsIsoCell.toGlobularIso α).inv_hom_id
-    rw [TightOp.unop_vcomp, IsIsoCell.toGlobularIso_hom, TightOp.unop_cellId] at h0
-    rw [IsIsoCell.toGlobularIso_hom]
-    exact h0
-  exact ((IsIsoCell.toGlobularIso α.unop).inv_eq_of_vcomp_eq_id _ h).symm
+  rw [IsIsoCell.toGlobularIso_inv, TightOp.unop_cast, IsIsoCell.toGlobularIso_inv]
+  have h := congrArg (fun β => β.cast IsIso.inv_id IsIso.inv_id) (unop_invCell α)
+  simpa only [Cell.cast_cast] using h
 
 -- The concrete object maps must remain visible for the dependent morphism equations below.
 -- Parenthesizing rfl hides a proof's defeq use, but does not make those equations well-typed.
@@ -1137,6 +1154,12 @@ theorem isIsoCell_iff {a b c d : LooseOp D}
     · simpa using h₁
     · simpa using h₂
 
+instance isIsoCell_unlop {a b c d : LooseOp D}
+    {m : PseudoDoubleCategoryStruct.Loose a b} {n : PseudoDoubleCategoryStruct.Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} [IsIso f] [IsIso g]
+    (α : PseudoDoubleCategoryStruct.Cell m n f g) [IsIsoCell α] : IsIsoCell α.unlop :=
+  (isIsoCell_iff α).mp inferInstance
+
 end Struct
 
 section Lawful
@@ -1176,18 +1199,28 @@ instance instPseudoDoubleCategory : PseudoDoubleCategory.{u, v, w, x} (LooseOp D
   triangle m n :=
     Cell.ext (PseudoDoubleCategory.triangle_assoc_comp_right n.unlop m.unlop)
 
+/-- Taking the inverse of a cell commutes with `LooseOp.Cell.unlop`, after frame transport. -/
+@[simp]
+theorem unlop_invCell {a b c d : LooseOp D}
+    {m : PseudoDoubleCategoryStruct.Loose a b} {n : PseudoDoubleCategoryStruct.Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} [IsIso f] [IsIso g]
+    (α : PseudoDoubleCategoryStruct.Cell m n f g) [IsIsoCell α] :
+    ((invCell α).unlop).cast (hom_inv g) (hom_inv f) = invCell α.unlop := by
+  symm
+  apply invCell_eq_of_vcomp_eq_id
+  have h := congrArg LooseOp.Cell.unlop (vcomp_invCell α)
+  rw [LooseOp.unlop_vcomp, LooseOp.unlop_cellId] at h
+  simpa only [PseudoDoubleCategory.vcomp_cast_right] using h
+
 /-- Compatibility of `IsIsoCell.toGlobularIso` inverses with `LooseOp.Cell.unlop`. -/
+@[simp↓]
 theorem unlop_toGlobularIso_inv {a b : LooseOp D}
     {m n : PseudoDoubleCategoryStruct.Loose a b}
-    (α : Globular m n) [IsIsoCell α] [IsIsoCell α.unlop] :
+    (α : Globular m n) [IsIsoCell α] :
     ((IsIsoCell.toGlobularIso α).inv).unlop = (IsIsoCell.toGlobularIso α.unlop).inv := by
-  have h : vcomp (IsIsoCell.toGlobularIso α.unlop).hom ((IsIsoCell.toGlobularIso α).inv).unlop
-      (Category.id_comp _) (Category.id_comp _) = cellId m.unlop := by
-    have h0 := congrArg LooseOp.Cell.unlop (IsIsoCell.toGlobularIso α).hom_inv_id
-    rw [LooseOp.unlop_vcomp, IsIsoCell.toGlobularIso_hom, LooseOp.unlop_cellId] at h0
-    rw [IsIsoCell.toGlobularIso_hom]
-    exact h0
-  exact ((IsIsoCell.toGlobularIso α.unlop).inv_eq_of_vcomp_eq_id _ h).symm
+  rw [IsIsoCell.toGlobularIso_inv, LooseOp.unlop_cast, IsIsoCell.toGlobularIso_inv]
+  have h := congrArg (fun β => β.cast IsIso.inv_id IsIso.inv_id) (unlop_invCell α)
+  simpa only [Cell.cast_cast] using h
 
 -- These object and 1-cell maps determine the types of the map and map₂ equations below.
 /-- Strict pseudofunctor from `LooseBicat (LooseOp D)` to Mathlib's 1-cell opposite bicategory

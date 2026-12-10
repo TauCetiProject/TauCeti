@@ -101,6 +101,25 @@ variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, 
   {K : Type u₃} [Category.{v₃} K] [PseudoDoubleCategory.{u₃, v₃, w₃, x₃} K]
   {L : Type u₄} [Category.{v₄} L] [PseudoDoubleCategory.{u₄, v₄, w₄, x₄} L]
 
+/-- Associativity coherence expressed using inverse associators. -/
+theorem mapComp_assoc_inv (F : LaxDoubleFunctor D E) {a b c d : D}
+    (m : Loose a b) (n : Loose b c) (p : Loose c d) :
+    Globular.comp (Globular.whiskerLeft (F.mapLoose m) (F.mapComp n p))
+        (Globular.comp (F.mapComp m (n ⊙ p)) (F.mapGlobular (associatorInv m n p))) =
+      Globular.comp (associatorInv (F.mapLoose m) (F.mapLoose n) (F.mapLoose p))
+        (Globular.comp (Globular.whiskerRight (F.mapComp m n) (F.mapLoose p))
+          (F.mapComp (m ⊙ n) p)) := by
+  simpa only [← Globular.comp_def, PrelaxDoubleFunctor.mapGlobularIso_inv,
+    associatorIso_inv, Globular.comp_assoc] using
+    GlobularIso.inv_naturality (associatorIso (F.mapLoose m) (F.mapLoose n) (F.mapLoose p))
+      (F.mapGlobularIso (associatorIso m n p))
+      (Globular.comp (Globular.whiskerRight (F.mapComp m n) (F.mapLoose p))
+        (F.mapComp (m ⊙ n) p))
+      (Globular.comp (Globular.whiskerLeft (F.mapLoose m) (F.mapComp n p))
+        (F.mapComp m (n ⊙ p)))
+      (by simpa only [← Globular.comp_def, PrelaxDoubleFunctor.mapGlobularIso_hom,
+        associatorIso_hom, Globular.comp_assoc] using F.mapComp_assoc m n p)
+
 /-- Two lax double functors are equal when their underlying prelax double functors agree and their
 unit and composition comparison cells are heterogeneously equal. -/
 theorem hext {F G : LaxDoubleFunctor D E}

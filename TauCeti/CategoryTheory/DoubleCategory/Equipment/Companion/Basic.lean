@@ -536,6 +536,12 @@ theorem idIso_inv {a : D} (F : Companion (𝟙 a)) :
   unfold idIso
   exact GlobularIso.toIso_inv (F.uniqueUpToIso (Companion.id a))
 
+/-- Equal endpoints give heterogeneously equal canonical comparison homs. -/
+theorem uniqueUpToIso_hom_heq {a b : D} {f : a ⟶ b} {C₁ C₂ C₁' C₂' : Companion f}
+    (h₁ : C₁ = C₁') (h₂ : C₂ = C₂') :
+    HEq (C₁.uniqueUpToIso C₂).hom (C₁'.uniqueUpToIso C₂').hom := by
+  subst h₁ h₂; rfl
+
 end Companion
 
 namespace Conjoint
@@ -884,6 +890,12 @@ theorem idIso_inv {a : D} (F : Conjoint (𝟙 a)) :
     (idIso F).inv = (F.uniqueUpToIso (Conjoint.id a)).inv := by
   unfold idIso
   exact GlobularIso.toIso_inv (F.uniqueUpToIso (Conjoint.id a))
+
+/-- Equal endpoints give heterogeneously equal canonical comparison homs. -/
+theorem uniqueUpToIso_hom_heq {a b : D} {f : a ⟶ b} {C₁ C₂ C₁' C₂' : Conjoint f}
+    (h₁ : C₁ = C₁') (h₂ : C₂ = C₂') :
+    HEq (C₁.uniqueUpToIso C₂).hom (C₁'.uniqueUpToIso C₂').hom := by
+  subst h₁ h₂; rfl
 
 end Conjoint
 

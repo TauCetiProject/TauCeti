@@ -24,7 +24,7 @@ tight opposite `Dᵒᵖ` exchanges companions and conjoints:
 
 * `TauCeti.Companion.looseOpEquivConjoint` and `TauCeti.Conjoint.looseOpEquivCompanion`:
   equivalences exchanging companions and conjoints under `LooseOp D`, with compatibility with
-  `uniqueUpToIso` and `cast`.
+  `cast`; `uniqueUpToIso` compatibility is provided for `Companion.looseOpEquivConjoint`.
 * `TauCeti.LooseOp.hasCompanions`, `TauCeti.LooseOp.hasConjoints`,
   `TauCeti.hasCompanions_looseOp_iff`, and `TauCeti.hasConjoints_looseOp_iff`.
 * `TauCeti.Companion.tightOpEquivConjoint` and `TauCeti.Conjoint.tightOpEquivCompanion`:
@@ -205,6 +205,7 @@ variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
 /-- `LooseOp.Cell.unlop` carries the canonical comparison between companions in `LooseOp D` to
 the canonical comparison between their corresponding conjoints in `D`. -/
+@[simp]
 theorem Companion.unlop_uniqueUpToIso_hom {a b : D} {f : a ⟶ b}
     (C₁ C₂ : Companion (LooseOp.lopHom f)) :
     ((C₁.uniqueUpToIso C₂).hom).unlop =
@@ -223,6 +224,15 @@ theorem Companion.unlop_uniqueUpToIso_hom_symm {a b : D} {f : a ⟶ b}
       ((Companion.looseOpEquivConjoint f).symm G₂)).hom).unlop =
       (G₁.uniqueUpToIso G₂).hom :=
   Companion.unlop_uniqueUpToIso_hom _ _
+
+/-- Transport of conjoints commutes with loose duality. -/
+@[simp]
+theorem Conjoint.looseOpEquivCompanion_cast {a b : D} {f g : a ⟶ b}
+    (C : Conjoint (LooseOp.lopHom f)) (h : f = g) :
+    Conjoint.looseOpEquivCompanion g (C.cast (congrArg LooseOp.lopHom h)) =
+      (Conjoint.looseOpEquivCompanion f C).cast h := by
+  subst h; simp
+
 
 end LooseOpLawful
 
@@ -303,6 +313,7 @@ theorem Companion.tightOpEquivConjoint_cast {a b : D} {f g : a ⟶ b}
 
 /-- `TightOp.Cell.unop` carries the canonical comparison between companions in `Dᵒᵖ` to the
 reversed canonical comparison between their corresponding conjoints in `D`. -/
+@[simp]
 theorem Companion.unop_uniqueUpToIso_hom {a b : D} {f : a ⟶ b}
     (C₁ C₂ : Companion f.op) :
     ((C₁.uniqueUpToIso C₂).hom).unop =
@@ -324,6 +335,7 @@ theorem Companion.unop_uniqueUpToIso_hom_symm {a b : D} {f : a ⟶ b}
 
 /-- `Companion.tightOpEquivConjoint` sends a composite of companions in `Dᵒᵖ` to the reversed
 composite of their corresponding conjoints in `D`. -/
+@[simp↓]
 theorem Companion.tightOpEquivConjoint_comp {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
     (C₁ : Companion f.op) (C₂ : Companion g.op) :
     Companion.tightOpEquivConjoint (f ≫ g) (C₂.comp C₁) =
@@ -406,6 +418,7 @@ theorem Conjoint.tightOpEquivCompanion_cast {a b : D} {f g : a ⟶ b}
 
 /-- `TightOp.Cell.unop` carries the canonical comparison between conjoints in `Dᵒᵖ` to the
 reversed canonical comparison between their corresponding companions in `D`. -/
+@[simp]
 theorem Conjoint.unop_uniqueUpToIso_hom {a b : D} {f : a ⟶ b}
     (G₁ G₂ : Conjoint f.op) :
     ((G₁.uniqueUpToIso G₂).hom).unop =
@@ -427,6 +440,7 @@ theorem Conjoint.unop_uniqueUpToIso_hom_symm {a b : D} {f : a ⟶ b}
 
 /-- `Conjoint.tightOpEquivCompanion` sends a composite of conjoints in `Dᵒᵖ` to the reversed
 composite of their corresponding companions in `D`. -/
+@[simp↓]
 theorem Conjoint.tightOpEquivCompanion_comp {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
     (G₁ : Conjoint f.op) (G₂ : Conjoint g.op) :
     Conjoint.tightOpEquivCompanion (f ≫ g) (G₂.comp G₁) =
@@ -437,6 +451,42 @@ theorem Conjoint.tightOpEquivCompanion_comp {a b c : D} {f : a ⟶ b} {g : b ⟶
   simp only [Conjoint.tightOpEquivCompanion_counit, Conjoint.comp_unit, Companion.comp_counit,
     TightOp.unop_vcomp, TightOp.unop_hcomp, TightOp.unop_cellId, TightOp.unop_leftUnitorInv]
   exact PseudoDoubleCategory.vcomp_assoc_globular_middle _ _ _ _ _ _ _
+
+/-- Tight duality preserves identity companions. -/
+@[simp↓]
+theorem Companion.tightOpEquivConjoint_id (a : D) :
+    Companion.tightOpEquivConjoint (𝟙 a) (Companion.id (op a)) = Conjoint.id a := (rfl)
+
+/-- The inverse tight duality preserves identity conjoints. -/
+theorem Companion.tightOpEquivConjoint_symm_id (a : D) :
+    (Companion.tightOpEquivConjoint (𝟙 a)).symm (Conjoint.id a) = Companion.id (op a) := (rfl)
+
+/-- The inverse tight duality reverses composition of conjoints. -/
+theorem Companion.tightOpEquivConjoint_symm_comp {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
+    (C₁ : Conjoint f) (C₂ : Conjoint g) :
+    ((Companion.tightOpEquivConjoint g).symm C₂).comp ((Companion.tightOpEquivConjoint f).symm C₁) =
+      (Companion.tightOpEquivConjoint (f ≫ g)).symm (C₁.comp C₂) :=
+  (Companion.tightOpEquivConjoint (f ≫ g)).eq_symm_apply.mpr
+    ((Companion.tightOpEquivConjoint_comp ((Companion.tightOpEquivConjoint f).symm C₁)
+      ((Companion.tightOpEquivConjoint g).symm C₂)).trans (by simp))
+
+/-- Tight duality preserves identity conjoints. -/
+@[simp↓]
+theorem Conjoint.tightOpEquivCompanion_id (a : D) :
+    Conjoint.tightOpEquivCompanion (𝟙 a) (Conjoint.id (op a)) = Companion.id a := (rfl)
+
+/-- The inverse tight duality preserves identity companions. -/
+theorem Conjoint.tightOpEquivCompanion_symm_id (a : D) :
+    (Conjoint.tightOpEquivCompanion (𝟙 a)).symm (Companion.id a) = Conjoint.id (op a) := (rfl)
+
+/-- The inverse tight duality reverses composition of companions. -/
+theorem Conjoint.tightOpEquivCompanion_symm_comp {a b c : D} {f : a ⟶ b} {g : b ⟶ c}
+    (C₁ : Companion f) (C₂ : Companion g) :
+    ((Conjoint.tightOpEquivCompanion g).symm C₂).comp ((Conjoint.tightOpEquivCompanion f).symm C₁) =
+      (Conjoint.tightOpEquivCompanion (f ≫ g)).symm (C₁.comp C₂) :=
+  (Conjoint.tightOpEquivCompanion (f ≫ g)).eq_symm_apply.mpr
+    ((Conjoint.tightOpEquivCompanion_comp ((Conjoint.tightOpEquivCompanion f).symm C₁)
+      ((Conjoint.tightOpEquivCompanion g).symm C₂)).trans (by simp))
 
 @[simp]
 theorem hasCompanions_tightOp_iff : HasCompanions Dᵒᵖ ↔ HasConjoints D := by

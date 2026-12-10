@@ -101,6 +101,52 @@ variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, 
   {K : Type u₃} [Category.{v₃} K] [PseudoDoubleCategory.{u₃, v₃, w₃, x₃} K]
   {L : Type u₄} [Category.{v₄} L] [PseudoDoubleCategory.{u₄, v₄, w₄, x₄} L]
 
+/-- Associativity coherence expressed using inverse associators. -/
+theorem mapComp_assoc_inv (F : OplaxDoubleFunctor D E) {a b c d : D}
+    (m : Loose a b) (n : Loose b c) (p : Loose c d) :
+    Globular.comp (Globular.comp (F.mapGlobular (associatorInv m n p))
+        (F.mapComp (m ⊙ n) p))
+        (Globular.whiskerRight (F.mapComp m n) (F.mapLoose p)) =
+      Globular.comp (Globular.comp (F.mapComp m (n ⊙ p))
+        (Globular.whiskerLeft (F.mapLoose m) (F.mapComp n p)))
+        (associatorInv (F.mapLoose m) (F.mapLoose n) (F.mapLoose p)) := by
+  simpa only [← Globular.comp_def, PrelaxDoubleFunctor.mapGlobularIso_inv,
+    associatorIso_inv, Globular.comp_assoc] using
+    (GlobularIso.inv_naturality (F.mapGlobularIso (associatorIso m n p))
+      (associatorIso (F.mapLoose m) (F.mapLoose n) (F.mapLoose p))
+      (Globular.comp (F.mapComp (m ⊙ n) p)
+        (Globular.whiskerRight (F.mapComp m n) (F.mapLoose p)))
+      (Globular.comp (F.mapComp m (n ⊙ p))
+        (Globular.whiskerLeft (F.mapLoose m) (F.mapComp n p)))
+      (by simpa only [← Globular.comp_def, PrelaxDoubleFunctor.mapGlobularIso_hom,
+        associatorIso_hom, Globular.comp_assoc] using (F.mapComp_assoc m n p).symm)).symm
+
+/-- Left unit coherence expressed using inverse unitors. -/
+theorem mapUnit_left_inv (F : OplaxDoubleFunctor D E) {a b : D} (m : Loose a b) :
+    Globular.comp (Globular.comp (F.mapGlobular (leftUnitorInv m)) (F.mapComp (looseId a) m))
+        (Globular.whiskerRight (F.mapUnit a) (F.mapLoose m)) = leftUnitorInv (F.mapLoose m) := by
+  simpa only [← Globular.comp_def, PrelaxDoubleFunctor.mapGlobularIso_inv,
+    leftUnitorIso_inv, Globular.comp_assoc, Globular.id_comp] using
+    (GlobularIso.inv_naturality (F.mapGlobularIso (leftUnitorIso m))
+      (leftUnitorIso (F.mapLoose m))
+      (Globular.comp (F.mapComp (looseId a) m) (Globular.whiskerRight (F.mapUnit a) (F.mapLoose m)))
+      (Globular.id (F.mapLoose m))
+      (by simpa only [← Globular.comp_def, PrelaxDoubleFunctor.mapGlobularIso_hom,
+        leftUnitorIso_hom, Globular.comp_assoc, Globular.comp_id] using F.mapUnit_left m)).symm
+
+/-- Right unit coherence expressed using inverse unitors. -/
+theorem mapUnit_right_inv (F : OplaxDoubleFunctor D E) {a b : D} (m : Loose a b) :
+    Globular.comp (Globular.comp (F.mapGlobular (rightUnitorInv m)) (F.mapComp m (looseId b)))
+        (Globular.whiskerLeft (F.mapLoose m) (F.mapUnit b)) = rightUnitorInv (F.mapLoose m) := by
+  simpa only [← Globular.comp_def, PrelaxDoubleFunctor.mapGlobularIso_inv,
+    rightUnitorIso_inv, Globular.comp_assoc, Globular.id_comp] using
+    (GlobularIso.inv_naturality (F.mapGlobularIso (rightUnitorIso m))
+      (rightUnitorIso (F.mapLoose m))
+      (Globular.comp (F.mapComp m (looseId b)) (Globular.whiskerLeft (F.mapLoose m) (F.mapUnit b)))
+      (Globular.id (F.mapLoose m))
+      (by simpa only [← Globular.comp_def, PrelaxDoubleFunctor.mapGlobularIso_hom,
+        rightUnitorIso_hom, Globular.comp_assoc, Globular.comp_id] using F.mapUnit_right m)).symm
+
 /-- Two oplax double functors are equal when their underlying prelax double functors agree and
 their unit and composition comparison cells are heterogeneously equal. -/
 theorem hext {F G : OplaxDoubleFunctor D E}

@@ -109,6 +109,16 @@ theorem mapGlobular_uniqueUpToIso_hom_companion (F : PseudoDoubleFunctor D E) {a
   -- definitionally.
   exact F.toLax.mapGlobular_uniqueUpToIso_hom_companion C₁ C₂
 
+/-- Mapping canonical companion comparisons agrees with the canonical comparison of images. -/
+@[simp]
+theorem mapGlobularIso_uniqueUpToIso_companion (F : PseudoDoubleFunctor D E) {a b : D} {f : a ⟶ b}
+    (C₁ C₂ : Companion f) :
+    F.mapGlobularIso (C₁.uniqueUpToIso C₂) =
+      ((F.mapCompanion C₁).uniqueUpToIso (F.mapCompanion C₂)) := by
+  apply CellIso.ext_hom
+  rw [PrelaxDoubleFunctor.mapGlobularIso_hom]
+  exact F.mapGlobular_uniqueUpToIso_hom_companion C₁ C₂
+
 /-- Mapping a transported companion commutes with `Companion.cast` along `congrArg F.map`. -/
 @[simp]
 theorem mapCompanion_cast (F : PseudoDoubleFunctor D E) {a b : D} {f g : a ⟶ b}
@@ -204,6 +214,16 @@ theorem mapGlobular_uniqueUpToIso_hom_conjoint (F : PseudoDoubleFunctor D E) {a 
   -- `F.toLax.mapGlobular`, `F.toLax.mapLoose`, and `F.toLax.mapConjoint` match `F`'s
   -- definitionally.
   exact F.toLax.mapGlobular_uniqueUpToIso_hom_conjoint G₁ G₂
+
+/-- Mapping canonical conjoint comparisons agrees with the canonical comparison of images. -/
+@[simp]
+theorem mapGlobularIso_uniqueUpToIso_conjoint (F : PseudoDoubleFunctor D E) {a b : D} {f : a ⟶ b}
+    (G₁ G₂ : Conjoint f) :
+    F.mapGlobularIso (G₁.uniqueUpToIso G₂) =
+      ((F.mapConjoint G₁).uniqueUpToIso (F.mapConjoint G₂)) := by
+  apply CellIso.ext_hom
+  rw [PrelaxDoubleFunctor.mapGlobularIso_hom]
+  exact F.mapGlobular_uniqueUpToIso_hom_conjoint G₁ G₂
 
 /-- Mapping a transported conjoint commutes with `Conjoint.cast` along `congrArg F.map`. -/
 @[simp]

@@ -21,7 +21,8 @@ invertible sends any companion `C : Companion f` of `f : a ⟶ b` to a companion
 (the codomain unit comparisons of `f` and `g`) to be invertible.
 
 Invertibility of the unit comparison cannot be dropped: the lax double functor
-`LaxDoubleFunctor.natMonoid` (and more generally `LaxDoubleFunctor.ofMonObj`, in
+`LaxDoubleFunctor.natMonoid` (and more generally `LaxDoubleFunctor.ofMonObj M` for nontrivial
+`M : Type u`, in
 `TauCeti.Examples.CategoryTheory.DoubleCategory.NonNormalLaxFunctor`), whose unit comparison is not
 invertible, fails to preserve the identity companion.
 
@@ -167,6 +168,16 @@ theorem mapGlobular_uniqueUpToIso_hom_companion (F : LaxDoubleFunctor D E) {a b 
       (F.mapGlobular (C₁.uniqueUpToIso C₂).hom),
     F.vcomp_mapGlobular, Companion.unit_vcomp_uniqueUpToIso_hom]
 
+/-- Mapping canonical companion comparisons agrees with the canonical comparison of images. -/
+@[simp]
+theorem mapGlobularIso_uniqueUpToIso_companion (F : LaxDoubleFunctor D E) {a b : D} {f : a ⟶ b}
+    [IsIsoCell (F.mapUnit b)] (C₁ C₂ : Companion f) :
+    F.mapGlobularIso (C₁.uniqueUpToIso C₂) =
+      ((F.mapCompanion C₁).uniqueUpToIso (F.mapCompanion C₂)) := by
+  apply CellIso.ext_hom
+  rw [PrelaxDoubleFunctor.mapGlobularIso_hom]
+  exact F.mapGlobular_uniqueUpToIso_hom_companion C₁ C₂
+
 /-- Mapping a transported companion commutes with `Companion.cast` along `congrArg F.map`. -/
 @[simp]
 theorem mapCompanion_cast (F : LaxDoubleFunctor D E) {a b : D} {f g : a ⟶ b}
@@ -229,10 +240,7 @@ theorem mapUnit_eq_uniqueUpToIso_hom_companion (F : LaxDoubleFunctor D E) (a : D
   refine Companion.eq_uniqueUpToIso_hom_of_unit (Companion.id (F.obj a))
     ((F.mapCompanion (Companion.id a)).cast (F.map_id a)) (F.mapUnit a) ?_
   dsimp only [Companion.id, Companion.cast, mapCompanion]
-  rw [F.mapCell_id, vcomp_cast_right, id_vcomp,
-    ← cast_vcomp (F.mapUnit a) (cellId (F.mapLoose (looseId a)))
-      (Category.comp_id _) (Category.comp_id _) rfl (F.map_id a).symm,
-    vcomp_id, Cell.cast_cast, Cell.cast_rfl]
+  simp
 
 /-- On companions `C₁` and `C₂`, `F.mapComp` equals the hom of the canonical comparison from
 `(F.mapCompanion C₁).comp (F.mapCompanion C₂)` to the image `F.mapCompanion (C₁.comp C₂)`
@@ -259,8 +267,7 @@ theorem mapComp_companion_eq_uniqueUpToIso_hom (F : LaxDoubleFunctor D E) {a b c
     vcomp_assoc_globular_middle (F.mapCell C₁.unit) (F.mapGlobular (rightUnitorInv C₁.loose))
       (F.mapCell (hcomp (cellId C₁.loose) C₂.unit))
       (by rw [Category.id_comp, F.map_id]) (Category.id_comp _),
-    F.mapGlobular_def, vcomp_cast_right,
-    ← F.mapCell_vcomp C₁.unit (rightUnitorInv C₁.loose) (Category.comp_id _) (Category.comp_id _),
+    F.vcomp_mapGlobular,
     cast_vcomp, ← vcomp_cast_right (F.mapUnit a) _ (F.map_id a) (F.map_comp f g)
       (Category.id_comp _) (Category.id_comp _),
     F.cast_mapCell_vcomp
@@ -345,6 +352,16 @@ theorem mapGlobular_uniqueUpToIso_hom_conjoint (F : LaxDoubleFunctor D E) {a b :
   have h4 := congrArg F.mapGlobular (Companion.unlop_uniqueUpToIso_hom_symm G₁ G₂)
   exact h4.symm.trans (h1.trans (h2.trans h3))
 
+/-- Mapping canonical conjoint comparisons agrees with the canonical comparison of images. -/
+@[simp]
+theorem mapGlobularIso_uniqueUpToIso_conjoint (F : LaxDoubleFunctor D E) {a b : D} {f : a ⟶ b}
+    [IsIsoCell (F.mapUnit b)] (G₁ G₂ : Conjoint f) :
+    F.mapGlobularIso (G₁.uniqueUpToIso G₂) =
+      ((F.mapConjoint G₁).uniqueUpToIso (F.mapConjoint G₂)) := by
+  apply CellIso.ext_hom
+  rw [PrelaxDoubleFunctor.mapGlobularIso_hom]
+  exact F.mapGlobular_uniqueUpToIso_hom_conjoint G₁ G₂
+
 /-- Mapping a transported conjoint commutes with `Conjoint.cast` along `congrArg F.map`. -/
 @[simp]
 theorem mapConjoint_cast (F : LaxDoubleFunctor D E) {a b : D} {f g : a ⟶ b}
@@ -385,6 +402,7 @@ theorem mapUnit_eq_uniqueUpToIso_hom_conjoint (F : LaxDoubleFunctor D E) (a : D)
     F.mapUnit a =
       ((Conjoint.id (F.obj a)).uniqueUpToIso
         ((F.mapConjoint (Conjoint.id a)).cast (F.map_id a))).hom := by
+  -- The exposed opposite functor comparison reduces to the original comparison after unwrapping.
   have h1 := congrArg LooseOp.Cell.unlop
     (F.looseOp.mapUnit_eq_uniqueUpToIso_hom_companion (LooseOp.lop a))
   have h2 := Companion.unlop_uniqueUpToIso_hom
@@ -399,13 +417,14 @@ theorem mapUnit_eq_uniqueUpToIso_hom_conjoint (F : LaxDoubleFunctor D E) (a : D)
               (congrArg LooseOp.lopHom (F.map_id a))) =
           ((F.mapConjoint (Conjoint.id a)).cast (F.map_id a)) :=
       (Companion.looseOpEquivConjoint_cast
-        (F.looseOp.mapCompanion (Companion.id (LooseOp.lop a))) (F.map_id a)).trans rfl
-    have _hid :
+        (F.looseOp.mapCompanion (Companion.id (LooseOp.lop a))) (F.map_id a)).trans (by
+          -- Loose duality keeps the underlying loose arrow and the two defining cells.
+          rfl)
+    have hid :
         Companion.looseOpEquivConjoint (𝟙 (F.obj a))
             (Companion.id (F.looseOp.obj (LooseOp.lop a))) =
-          Conjoint.id (F.obj a) := rfl
-    -- `UniqueUpToIso` only sees the transported `Companion` endpoints modulo `hcast` and `_hid`.
-    congr 2)))
+          Conjoint.id (F.obj a) := Conjoint.ext_of_unit rfl HEq.rfl
+    exact Conjoint.uniqueUpToIso_hom_heq hid hcast)))
 
 /-- On conjoints `G₁` and `G₂`, `F.mapComp` (in contravariant order) equals the hom of the
 canonical comparison from `(F.mapConjoint G₁).comp (F.mapConjoint G₂)` to the image
@@ -416,6 +435,7 @@ theorem mapComp_conjoint_eq_uniqueUpToIso_hom (F : LaxDoubleFunctor D E) {a b c 
     F.mapComp G₂.loose G₁.loose =
       (((F.mapConjoint G₁).comp (F.mapConjoint G₂)).uniqueUpToIso
         ((F.mapConjoint (G₁.comp G₂)).cast (F.map_comp f g))).hom := by
+  -- The exposed opposite functor comparison reduces to the original comparison after unwrapping.
   have h1 := congrArg LooseOp.Cell.unlop
     (F.looseOp.mapComp_companion_eq_uniqueUpToIso_hom
       ((Companion.looseOpEquivConjoint f).symm G₁)
@@ -438,14 +458,16 @@ theorem mapComp_conjoint_eq_uniqueUpToIso_hom (F : LaxDoubleFunctor D E) {a b c 
       (Companion.looseOpEquivConjoint_cast
         (F.looseOp.mapCompanion
           (((Companion.looseOpEquivConjoint f).symm G₁).comp
-            ((Companion.looseOpEquivConjoint g).symm G₂))) (F.map_comp f g)).trans rfl
-    have _hcomp :
+            ((Companion.looseOpEquivConjoint g).symm G₂))) (F.map_comp f g)).trans (by
+          -- Loose duality preserves the composite loose arrow and its defining cells.
+          rfl)
+    have hcomp :
         Companion.looseOpEquivConjoint (F.map f ≫ F.map g)
             ((F.looseOp.mapCompanion ((Companion.looseOpEquivConjoint f).symm G₁)).comp
               (F.looseOp.mapCompanion ((Companion.looseOpEquivConjoint g).symm G₂))) =
-          (F.mapConjoint G₁).comp (F.mapConjoint G₂) := rfl
-    -- Rewrite the `UniqueUpToIso` endpoints cleanly via `_hcomp` and `hcast`.
-    congr 2)))
+          (F.mapConjoint G₁).comp (F.mapConjoint G₂) :=
+      Conjoint.ext_of_counit rfl HEq.rfl
+    exact Conjoint.uniqueUpToIso_hom_heq hcomp hcast)))
 
 /-- For a lax double functor `F` with invertible `F.mapUnit b` and `F.mapUnit c`, the composition
 comparison `F.mapComp G₂.loose G₁.loose` on conjoint pairs is invertible. -/
