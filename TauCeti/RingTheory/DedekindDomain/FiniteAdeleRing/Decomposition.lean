@@ -263,21 +263,16 @@ theorem awayEquiv_symm_apply_of_notMem (y : (∀ v : S, v.val.adicCompletion K) 
   TauCeti.addAwayDecomposition_symm_apply_of_notMem S hS (integersAddSubgroup R K) y v
     hv
 
-namespace Away
-
-variable {R K}
-
+variable {R K} in
 /-- Extending by zero at the omitted places preserves and reflects integrality. -/
 theorem awayEquiv_symm_zero_mem_integralAdeles_iff (x : Away R K S) :
-    (awayEquiv R K hS).symm (0, x) ∈ integralAdeles R K ↔ x ∈ integers := by
-  rw [mem_integralAdeles, mem_integers]
+    (awayEquiv R K hS).symm (0, x) ∈ integralAdeles R K ↔ x ∈ Away.integers := by
+  rw [mem_integralAdeles, Away.mem_integers]
   refine ⟨fun h v ↦ ?_, fun h v ↦ ?_⟩
   · rcases v with ⟨v, hv⟩
     simpa only [awayEquiv_symm_apply_of_notMem _ _ hS _ _ hv] using h v
   · by_cases hv : v ∈ S
     · simp [hv]
     · simpa only [awayEquiv_symm_apply_of_notMem _ _ hS _ _ hv] using h ⟨v, hv⟩
-
-end Away
 
 end IsDedekindDomain.FiniteAdeleRing

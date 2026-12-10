@@ -72,7 +72,7 @@ theorem forall_shiftedFiniteAdeleAddCharAway_mul_eq_one_iff (hS : S.Finite)
     have ht' : toFractionalIdeal t = Units.mk0 (FractionalIdeal.dual ℤ ℚ 1)
         (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero) := Units.ext ht
     rw [forall_finiteAdeleAddChar_mul_eq_one_iff, mem_finiteAdelicIdeal_iff t ht',
-      Units.inv_mul_cancel_left, Away.awayEquiv_symm_zero_mem_integralAdeles_iff]
+      Units.inv_mul_cancel_left, awayEquiv_symm_zero_mem_integralAdeles_iff]
   have hmul (u : FiniteAdeleRing (𝓞 K) K) :
       e.symm (0, z * (e u).2) = e.symm (0, z) * u := by
     calc
@@ -91,7 +91,7 @@ theorem forall_shiftedFiniteAdeleAddCharAway_mul_eq_one_iff (hS : S.Finite)
     simpa only [shiftedFiniteAdeleAddCharAway_apply, ← hmul] using h _ hu'
   · intro hz x hx
     have hx' : e.symm (0, x) ∈ integralAdeles (𝓞 K) K :=
-      (Away.awayEquiv_symm_zero_mem_integralAdeles_iff hS x).mpr hx
+      (awayEquiv_symm_zero_mem_integralAdeles_iff hS x).mpr hx
     have h := hfull.mpr hz _ hx'
     rwa [← hmul, e.apply_symm_apply, ← shiftedFiniteAdeleAddCharAway_apply] at h
 
@@ -133,7 +133,7 @@ integer indicator is zero off the integral frequencies away from `S`. At integra
 it is the integral over the retained coordinates times the volume of the away integers.
 The test function can also have arbitrary additional variables, for instance the infinite
 adelic coordinates with their Fourier phase already included in `f`. -/
-theorem setIntegral_prod_shiftedFiniteAdeleAddChar (hS : S.Finite)
+theorem setIntegral_prod_finiteAdeleAddChar_mul (hS : S.Finite)
     (t : (FiniteAdeleRing (𝓞 K) K)ˣ)
     (ht : (toFractionalIdeal t : FractionalIdeal (𝓞 K)⁰ K) = FractionalIdeal.dual ℤ ℚ 1)
     {X : Type*} [MeasurableSpace X] (ν : Measure X) [SFinite ν]
