@@ -68,10 +68,10 @@ private lemma sum_add_ite_le (p : unitInterval) {g : ℕ → ℝ} {c : ℕ} (hg 
     sum_const, sum_const, nsmul_eq_mul, nsmul_eq_mul, card_univ]
   nlinarith [mul_le_mul_of_nonneg_right hZ (sub_nonneg.2 hg)]
 
-/-- One step of the induction: fix the first draw `a`. The count over `Fin (N + 1)` is time `0`
-(when it is in `S` and `Y 0` is true at `a`) plus a count over `Fin N` for the indicators
-`Y t.succ (Fin.cons a ·)`. If the bound holds for `N` draws, then the number of outcomes of
-`N + 1` draws with `k ≤ c + C` is at most the sum over `a` of the bounds for `N` draws. -/
+/-- If the shifted upper tail bound holds for `N` draws, then for `N + 1` draws the number of
+outcomes with `k ≤ c + C` is at most the sum, over the values `a` of the first draw, of the
+bounds for `N` draws with the times `{t | t.succ ∈ S}` and the shift `c + 1` when `0 ∈ S` and
+`Y 0` is true on the constant outcome `a`, and the shift `c` otherwise. -/
 private lemma card_le_sum_of_succ {N : ℕ} (p : unitInterval) (S : Finset (Fin (N + 1)))
     (Y : Fin (N + 1) → (Fin (N + 1) → α) → Bool)
     (hY : ∀ t ∈ S, ∀ ω ω', (∀ s ≤ t, ω s = ω' s) → Y t ω = Y t ω')
