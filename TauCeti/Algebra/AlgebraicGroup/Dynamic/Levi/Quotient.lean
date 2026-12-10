@@ -43,7 +43,7 @@ variable {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
 private theorem leviDefiningHopfIdeal_le_ker_parabolicLimitCoordinateMap
     (l : H →ₐc[R] LaurentPolynomial R) :
     (leviDefiningHopfIdeal l).toIdeal ≤
-      RingHom.ker (parabolicLimitCoordinateMap l).hom.toAlgHom := by
+      RingHom.ker (parabolicLimitCoordinateMap l).hom.toAlgHom.toRingHom := by
   let P := CommHopfAlgCat.quotient (_root_.CommHopfAlgCat.of R H)
     (parabolicDefiningHopfIdeal l)
   let A := CommAlgCat.of R P

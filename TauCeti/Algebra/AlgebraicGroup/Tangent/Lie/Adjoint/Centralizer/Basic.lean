@@ -101,7 +101,7 @@ variable {H}
 the constant extension of `x`. The value algebra may be nonreduced. -/
 theorem centralizerHopfIdeal_le_ker_iff (x : Module.Dual k (Bialgebra.CotangentSpace k H))
     {A : Type u} [CommRing A] [Algebra k A] (g : WithConv (H →ₐ[k] A)) :
-    (centralizerHopfIdeal H x).toIdeal ≤ RingHom.ker g.ofConv ↔
+    (centralizerHopfIdeal H x).toIdeal ≤ RingHom.ker (g.ofConv : H →+* A) ↔
       Derivation.adDerivation A (Derivation.pointInCounitAlgebra A g)
           (Derivation.mapValue (Algebra.ofId k A)
             (Derivation.cotangentLinearEquiv (R := k) (A := H) (B := k) x)) =
@@ -125,8 +125,9 @@ theorem mem_quotientPointsSubgroup_centralizerHopfIdeal_iff
           (Derivation.cotangentDualLieEquiv (R := k) (H := H) x)) = x := by
   rw [CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
   have hker : (∀ y ∈ centralizerHopfIdeal H x, g.ofConv y = 0) ↔
-      (centralizerHopfIdeal H x).toIdeal ≤ RingHom.ker g.ofConv := by
-    simp only [IsMemLE.le_iff_mem_imp_mem, HopfIdeal.mem_toIdeal, RingHom.mem_ker]
+      (centralizerHopfIdeal H x).toIdeal ≤ RingHom.ker (g.ofConv : H →+* k) := by
+    simp only [IsMemLE.le_iff_mem_imp_mem, HopfIdeal.mem_toIdeal, RingHom.mem_ker,
+      RingHom.coe_coe]
   rw [hker, centralizerHopfIdeal_le_ker_iff,
     ← (Derivation.cotangentDualLieEquiv (R := k) (H := H)).injective.eq_iff]
   simp only [LieEquiv.coe_coe, LieEquiv.apply_symm_apply,
@@ -158,13 +159,13 @@ This criterion retains the equations over nonreduced coefficient algebras. -/
 theorem centralizerHopfIdeal_le_ker_iff_adjointAction
     (x : Module.Dual k (Bialgebra.CotangentSpace k H))
     (A : CommAlgCat.{u} k) (g : WithConv (H →ₐ[k] A)) :
-    (centralizerHopfIdeal H x).toIdeal ≤ RingHom.ker g.ofConv ↔
+    (centralizerHopfIdeal H x).toIdeal ≤ RingHom.ker (g.ofConv : H →+* A) ↔
       (Derivation.adjointAction A g).val (1 ⊗ₜ[k] x) = 1 ⊗ₜ[k] x := by
   rw [Derivation.hom_adjointAction,
     ← Derivation.adjointComodule_endOfPoint_eq_adjointActionHom,
     ← mem_quotientPointsSubgroup_centralizerHopfIdeal_iff_endOfPoint,
     CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-  simp only [IsMemLE.le_iff_mem_imp_mem, HopfIdeal.mem_toIdeal, RingHom.mem_ker]
+  simp only [IsMemLE.le_iff_mem_imp_mem, HopfIdeal.mem_toIdeal, RingHom.mem_ker, RingHom.coe_coe]
 
 /-- The centralizer of `x` is the whole group exactly when `x` is fixed by the adjoint
 coaction. -/
