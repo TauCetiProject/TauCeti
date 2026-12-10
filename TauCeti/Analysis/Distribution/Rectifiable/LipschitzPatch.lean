@@ -9,7 +9,6 @@ public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.NormDet
 public import TauCeti.Analysis.Distribution.Rectifiable.IntegerRectifiable
 public import TauCeti.Analysis.Distribution.Mass.Measure
 import Mathlib.Analysis.Calculus.Rademacher
-import Mathlib.Tactic.TypeStar
 import TauCeti.Analysis.Calculus.FDeriv.Antilipschitz
 import TauCeti.Analysis.Calculus.FDeriv.OrientedFrame
 import TauCeti.Analysis.Distribution.Rectifiable.Restriction
@@ -36,7 +35,7 @@ globally Lipschitz and antilipschitz on `s`, needs no differentiability or injec
 hypothesis: restricting to the points where the Jacobian is nonzero reduces it to a regular
 patch, and the discarded points contribute nothing to the pullback integral.
 The current of a regular patch has mass measure `μHE[k]` restricted to `f '' s` on `Ω`.
-A map that is C¹ near the convex hull of a compact set, injective with injective derivative
+A map that is C¹ near a compact set, injective with injective derivative
 on the set, is bi-Lipschitz there and hence gives such a current.
 
 ## Main results
@@ -44,8 +43,9 @@ on the set, is bi-Lipschitz there and hence gives such a current.
 * `Distribution.exists_isIntegerRectifiable_of_bilipschitz_of_injective_fderiv`: a regular
   bi-Lipschitz patch defines an integer-rectifiable current acting by the pullback integral,
   with mass measure the normalized Hausdorff measure of the image in the open domain.
-* `Distribution.exists_isIntegerRectifiable_of_bilipschitz`: the same for any `f` Lipschitz on
-  all of `ℝᵏ` and antilipschitz on a measurable `s`.
+* `Distribution.exists_isIntegerRectifiable_of_bilipschitz`: an integer-rectifiable current
+  acting by the pullback integral for any `f` Lipschitz on all of `ℝᵏ` and antilipschitz on a
+  measurable `s`.
 * `Distribution.exists_isIntegerRectifiable_massMeasure_of_contDiffOn`: a compact injective
   regular C¹ patch defines a current with the same mass-measure identity on any open domain.
 
@@ -152,23 +152,25 @@ theorem exists_isIntegerRectifiable_of_bilipschitz {Ω : Opens V} {f : D → V} 
   rw [hzero, zero_mul] at h
   exact h
 
-/-- A compact part of a regular injective Euclidean parametrization that is C¹ near its
-convex hull defines an integer-rectifiable current acting by pullback. Its mass measure is
-normalized Hausdorff measure of the image in the open domain. -/
+/-- A compact part of a regular injective Euclidean parametrization that is C¹ on a
+neighborhood of the compact set defines an integer-rectifiable current acting by pullback. Its
+mass measure is normalized Hausdorff measure of the image in the open domain. -/
 theorem exists_isIntegerRectifiable_massMeasure_of_contDiffOn {Ω : Opens V}
     {f : D → V} {s U : Set D} (hs : IsCompact s) (hU : IsOpen U)
-    (hsU : convexHull ℝ s ⊆ U) (hf : ContDiffOn ℝ 1 f U)
+    (hsU : s ⊆ U) (hf : ContDiffOn ℝ 1 f U)
     (hi : InjOn f s) (hD : ∀ x ∈ s, Injective (fderiv ℝ f x)) :
     ∃ T : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] ℝ, IsIntegerRectifiable T ∧
       massMeasure T = (μHE[k].restrict (f '' s)).comap ((↑) : Ω → V) ∧
       ∀ φ : 𝓓(Ω, V [⋀^Fin k]→L[ℝ] ℝ),
         T φ = ∫ x in s, φ (f x) (fderiv ℝ f x ∘ EuclideanSpace.basisFun (Fin k) ℝ) := by
-  obtain ⟨K, hK⟩ := (hf.mono hsU).exists_lipschitzOnWith one_ne_zero
-    (convex_convexHull ℝ s) hs.convexHull
+  have hlocal : LocallyLipschitzOn s f := fun x hx ↦ by
+    obtain ⟨K, t, ht, hft⟩ := (hf.contDiffAt (hU.mem_nhds (hsU hx))).exists_lipschitzOnWith
+    exact ⟨K, t, mem_nhdsWithin_of_mem_nhds ht, hft⟩
+  obtain ⟨K, hK⟩ := hlocal.exists_lipschitzOnWith_of_compact hs
   obtain ⟨L, hL⟩ := hs.exists_antilipschitzWith_of_contDiffOn_injOn hU hsU hf hi hD
   exact exists_isIntegerRectifiable_of_bilipschitz_of_injective_fderiv
-    (hK.mono (subset_convexHull ℝ s)) hs.measurableSet hL
-    (fun x hx ↦ (hf.contDiffAt (hU.mem_nhds (hsU (subset_convexHull ℝ s hx)))).differentiableAt
+    hK hs.measurableSet hL
+    (fun x hx ↦ (hf.contDiffAt (hU.mem_nhds (hsU hx))).differentiableAt
       one_ne_zero) hD
 
 end Distribution

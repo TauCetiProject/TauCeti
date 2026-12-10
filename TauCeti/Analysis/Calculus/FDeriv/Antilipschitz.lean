@@ -7,11 +7,10 @@ module
 
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Calculus.ContDiff.Basic
-public import TauCeti.Analysis.Convex.Caratheodory
+public import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 public import TauCeti.Topology.MetricSpace.Antilipschitz
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Slope
-import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 
 /-!
 # Quantitative embeddings of compact sets
@@ -26,7 +25,7 @@ secant approximations; compare Munkres, *Elementary Differential Topology*, Chap
 It rests on the uniform first-order approximation of such a map by its derivative at nearby
 points, `IsCompact.exists_pos_forall_norm_image_sub_sub_le`.
 The derivative estimates may be taken on a larger compact convex set. In particular,
-a map that is C¹ near the convex hull of a compact set, injective on the set, and has
+a map that is C¹ near a compact set, injective on the set, and has
 injective derivatives there is antilipschitz on it
 (`IsCompact.exists_antilipschitzWith_of_contDiffOn_injOn`).
 
@@ -103,22 +102,41 @@ theorem exists_antilipschitzWith_of_hasFDerivWithinAt (hs : IsCompact s)
   simp only [dist_eq_norm, norm_sub_rev x y, norm_sub_rev (F x) (F y)]
   nlinarith
 
-/-- A map that is C¹ on a neighborhood of the convex hull of a compact set, injective on
-the set, and has injective derivatives there is antilipschitz on that set. The domain is any
-finite-dimensional real normed space; the compact set need not be convex. -/
+/-- A map that is C¹ on a neighborhood of a compact set, injective on the set, and has
+injective derivatives there is antilipschitz on that set. The domain is any finite-dimensional
+real normed space; neither the compact set nor its neighborhood need be convex. -/
 theorem exists_antilipschitzWith_of_contDiffOn_injOn [FiniteDimensional ℝ V]
     (hs : IsCompact s) {f : V → E} {U : Set V} (hU : IsOpen U)
-    (hsU : _root_.convexHull ℝ s ⊆ U) (hf : ContDiffOn ℝ 1 f U)
+    (hsU : s ⊆ U) (hf : ContDiffOn ℝ 1 f U)
     (hi : InjOn f s) (hD : ∀ x ∈ s, Function.Injective (fderiv ℝ f x)) :
     ∃ L : ℝ≥0, AntilipschitzWith L (s.domRestrict f) := by
   have hDf := hf.continuousOn_fderiv_of_isOpen hU le_rfl
-  obtain ⟨c, hc, hbound⟩ := hs.exists_pos_forall_mul_norm_le
-    (hDf.mono ((subset_convexHull ℝ s).trans hsU)) hD
-  obtain ⟨L, _, hL⟩ := hs.exists_antilipschitzWith_of_hasFDerivWithinAt hs.convexHull
-    (convex_convexHull ℝ s) (subset_convexHull ℝ s)
-    (fun x hx ↦ ((hf.contDiffAt (hU.mem_nhds (hsU hx))).differentiableAt
-      one_ne_zero).hasFDerivAt.hasFDerivWithinAt)
-    (hDf.mono hsU) hi hc (fun x hx y _ z _ ↦ hbound x hx (y - z))
+  have hd x (hx : x ∈ U) :=
+    ((hf.contDiffAt (hU.mem_nhds hx)).differentiableAt one_ne_zero).hasFDerivAt
+  obtain ⟨c, hc, hbound⟩ := hs.exists_pos_forall_mul_norm_le (hDf.mono hsU) hD
+  obtain ⟨r, hr, hrU⟩ := hs.exists_cthickening_subset_open hU hsU
+  obtain ⟨δ, hδ, hclose⟩ := Metric.uniformContinuousOn_iff.mp
+    (hs.cthickening.uniformContinuousOn_of_continuous (hDf.mono hrU)) (c / 2) (half_pos hc)
+  obtain ⟨L, _, hL⟩ := hs.exists_antilipschitzWith_of_locally (hf.continuousOn.mono hsU) hi
+    (half_pos hc) (lt_min hr hδ) (δ := min r δ) fun x hx y _hy hxy ↦ by
+      -- Short chords lie in a convex ball inside the neighborhood where the derivative is uniform.
+      let B := closedBall x ‖y - x‖
+      have hxy' : ‖y - x‖ < min r δ := by rwa [dist_comm, dist_eq_norm] at hxy
+      have hBs : B ⊆ cthickening r s :=
+        (closedBall_subset_closedBall (hxy'.le.trans (min_le_left _ _))).trans
+          (closedBall_subset_cthickening hx r)
+      have hnear : ∀ z ∈ B, ‖fderiv ℝ f z - fderiv ℝ f x‖ ≤ c / 2 := fun z hz ↦ by
+        rw [← dist_eq_norm]
+        exact (hclose z (hBs hz) x (self_subset_cthickening s hx)
+          ((mem_closedBall.mp hz).trans_lt (hxy'.trans_le (min_le_right _ _)))).le
+      have hest := (convex_closedBall x ‖y - x‖).norm_image_sub_le_of_norm_hasFDerivWithin_le'
+        (fun z hz ↦ (hd z (hrU (hBs hz))).hasFDerivWithinAt) hnear
+        (by simp [B] : x ∈ B) (by simp [B, dist_eq_norm] : y ∈ B)
+      have hlower := hbound x hx (y - x)
+      have htriangle := norm_sub_norm_le (fderiv ℝ f x (y - x)) (f y - f x)
+      rw [norm_sub_rev (fderiv ℝ f x (y - x))] at htriangle
+      simp only [dist_eq_norm, norm_sub_rev x y, norm_sub_rev (f x) (f y)]
+      nlinarith
   exact ⟨L, hL⟩
 
 end IsCompact
