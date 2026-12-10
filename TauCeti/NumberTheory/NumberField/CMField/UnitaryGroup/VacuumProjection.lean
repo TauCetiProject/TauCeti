@@ -43,14 +43,16 @@ indicator of the vectors `x` whose finite coordinate `α⁻¹ x_f` is integral a
 * `TauCeti.WeilData.innerSL_projOn`: `P^S` is self-adjoint.
 * `TauCeti.WeilData.projOn_apply_apply`: `(P^S f)(x) = f(x)` if `α⁻¹ x_f` is integral at every
   place of `S ∪ conj S`, and `0` otherwise.
-* `TauCeti.WeilData.isIdempotentElem_projOn`, `TauCeti.WeilData.projOn_union`,
-  `TauCeti.WeilData.projOn_empty`: `P^S` is idempotent, `P^{S ∪ S'} = P^S P^{S'}`, and
-  `P^∅ = 1`.
+* `TauCeti.WeilData.isIdempotentElem_projOn`, `TauCeti.WeilData.projOn_projOn_apply`,
+  `TauCeti.WeilData.projOn_union`, `TauCeti.WeilData.projOn_empty`: `P^S` is idempotent,
+  `P^S (P^S f) = P^S f`, `P^{S ∪ S'} = P^S P^{S'}`, and `P^∅ = 1`.
 * `TauCeti.WeilData.projOn_finHeisenbergOp_of_projOn_eq`: if `P^S f = f`, then `P^S ϱ_f(z) f` is
   `ϱ_f(z) f` when `z` is integral at every place of `S ∪ conj S`, and `0` otherwise.
 * `TauCeti.WeilData.innerSL_dataVacuum_smul_dataVacuum`: `⟨vac, f⟩ · vac = pr_∞ (P^{all} f)`,
   for the real projection `pr_∞` and the set `all` of all finite places.
 * `TauCeti.WeilData.projOn_mem_finitePart`: the finite part `𝒮_f(V)` is stable under `P^S`.
+* `TauCeti.WeilData.projOn_dataHeisenbergRep_finVec`: `P^S` commutes with `ϱ(finVec v)` for `v`
+  zero above `S ∪ conj S`.
 * `TauCeti.WeilData.map_eq_zero_of_map_realIntegrated_polyVector_eq_zero`: a bounded linear map
   vanishing on the vectors `v_P ⊗ ϱ_f(y) vac`, for polynomial vectors `v_P` and `y` zero above
   `S ∪ conj S`, vanishes on the image of `P^S`.
@@ -197,6 +199,20 @@ theorem projOn_dataHeisenbergRep_realVec (y : InfinitePlace E × n → ℂ) (f :
   refine setIntegral_congr_fun (isOpen_piIntegralAdeles _ _ _).measurableSet fun x _ ↦ ?_
   simp only [finHeisenbergOp_apply, map_smul, W.dataHeisenbergRep_realVec_finVec_comm]
 
+/-- The vacuum projection `P^S` commutes with the Heisenberg operator of a finite vector `v` that
+vanishes at every place of `S ∪ conj S`. -/
+theorem projOn_dataHeisenbergRep_finVec {v : n → 𝔸ᶠ[E]}
+    (hv : projectPlaces (S ∪ conjPlace ⁻¹' S) v = 0) (f : W.spaceOfData s) :
+    W.projOn s S (W.dataHeisenbergRep s (W.finVec v) f) =
+      W.dataHeisenbergRep s (W.finVec v) (W.projOn s S f) := by
+  rw [W.map_projOn (W.dataHeisenbergRep s (W.finVec v)), projOn_apply]
+  refine setIntegral_congr_fun (isOpen_piIntegralAdeles _ _ _).measurableSet fun x _ ↦ ?_
+  -- `ϱ_f(v)` commutes with `ϱ_f(e_{S ∪ conj S} x)`, up to `ψ₀((e_{S ∪ conj S} v)* x) = 1`.
+  rw [dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp,
+    dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp, map_smul,
+    finHeisenbergOp_finHeisenbergOp_eq_smul_swap, star_dotProduct_projectPlaces, hv]
+  simp
+
 omit [DecidableEq n] in
 open scoped Classical in
 /-- **The mean of a character of `Ôⁿ`**: the mean over `Ôⁿ` of `x ↦ ψ₀(z* e_{S ∪ conj S} x)` is `1`
@@ -287,10 +303,16 @@ theorem projOn_union (S' : Set (HeightOneSpectrum (𝓞 E))) (f : W.spaceOfData 
     Set.mem_union, Set.mem_preimage]
   split_ifs <;> grind
 
+/-- The vacuum projection fixes its values: `P^S (P^S f) = P^S f`. -/
+@[simp]
+theorem projOn_projOn_apply (f : W.spaceOfData s) :
+    W.projOn s S (W.projOn s S f) = W.projOn s S f := by
+  rw [← projOn_union, Set.union_self]
+
 /-- **The vacuum projection is idempotent**: `P^S P^S = P^S`. -/
 theorem isIdempotentElem_projOn : IsIdempotentElem (W.projOn s S) :=
   ContinuousLinearMap.ext fun f ↦ by
-    rw [mul_apply_eq_comp, ← projOn_union, Set.union_self]
+    rw [mul_apply_eq_comp, projOn_projOn_apply]
 
 /-- The vacuum projection above the empty set of places is the identity. -/
 @[simp]
