@@ -41,11 +41,12 @@ example {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] {M : Submonoid R}
       hM v (hv (Ideal.mem_span_singleton_self 2)) hm)
     (by rw [Ideal.map_span, Set.image_singleton, map_ofNat])⟩
 
-/-- The dyadic completion of `ℤ[1/2]` is the zero ring, not `ℤ[1/2]`. -/
-example : Subsingleton (AdicCompletion (Ideal.span {(2 : Localization.Away (2 : ℤ))})
-    (Localization.Away (2 : ℤ))) := by
-  rw [Ideal.span_singleton_eq_top.2 (by
-    simpa using IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (2 : ℤ)) (2 : ℤ))]
+/-- The dyadic completion of `ℤ[1/2]` is the zero ring, not `ℤ[1/2]`: `2` is a unit there. -/
+theorem subsingleton_adicCompletion_away_two :
+    Subsingleton (AdicCompletion (Ideal.span {(2 : Localization.Away (2 : ℤ))})
+      (Localization.Away (2 : ℤ))) := by
+  rw [Ideal.span_singleton_eq_top.2 (map_ofNat (algebraMap ℤ (Localization.Away (2 : ℤ))) 2 ▸
+    IsLocalization.Away.algebraMap_isUnit 2)]
   exact IsHausdorff.subsingleton (R := Localization.Away (2 : ℤ)) inferInstance
 
 /-- The dyadic completion of `ℚ` is the zero ring. -/
@@ -62,11 +63,7 @@ example : IsEmpty (AdicCompletion (Ideal.span {(2 : ℤ)}) ℤ ≃+*
     rw [pow_one, Ideal.Quotient.nontrivial_iff, Ne, Ideal.span_singleton_eq_top]
     decide
   have := (AdicCompletion.surjective_evalₐ (Ideal.span {(2 : ℤ)}) 1).nontrivial
-  have : Subsingleton (AdicCompletion (Ideal.span {(2 : Localization.Away (2 : ℤ))})
-      (Localization.Away (2 : ℤ))) := by
-    rw [Ideal.span_singleton_eq_top.2 (by
-      simpa using IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (2 : ℤ)) (2 : ℤ))]
-    exact IsHausdorff.subsingleton (R := Localization.Away (2 : ℤ)) inferInstance
+  have := subsingleton_adicCompletion_away_two
   exact not_subsingleton _ e.injective.subsingleton
 
 /-- Two ring maps into the `I`-adic completion of a Dedekind domain agree when all their

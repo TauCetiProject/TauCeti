@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Localization.Ideal
 public import Mathlib.RingTheory.TensorProduct.Quotient
 import Mathlib.Data.ZMod.QuotientRing
 import TauCeti.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.Localization.Ideal
 import TauCeti.RingTheory.Unramified.Diagonal
 
 /-!
@@ -137,11 +138,8 @@ theorem IsNeighbourhood.algHom_ext {B : CommAlgCat.{v} R} (hB : IsNeighbourhood 
 theorem reducedMap_bijective_of_isLocalization (M : Submonoid R)
     (B : Type v) [CommRing B] [Algebra R B] [IsLocalization M B]
     (hM : M.map (Ideal.Quotient.mk I) ≤ IsUnit.submonoid (R ⧸ I)) :
-    Function.Bijective (reducedMap I B) := by
-  have hM' : Algebra.algebraMapSubmonoid (R ⧸ I) M ≤ IsUnit.submonoid (R ⧸ I) := by
-    simpa only [Algebra.algebraMapSubmonoid, Ideal.Quotient.algebraMap_eq] using hM
-  exact (IsLocalization.atUnits (R ⧸ I) (Algebra.algebraMapSubmonoid (R ⧸ I) M)
-    (S := B ⧸ I.map (algebraMap R B)) hM').bijective
+    Function.Bijective (reducedMap I B) :=
+  IsLocalization.quotientMap_bijective (M := M) (fun m hm ↦ hM ⟨m, hm, rfl⟩) rfl
 
 /-- Inverting an element that is a unit modulo the ideal gives an étale neighbourhood. -/
 theorem isNeighbourhood_localization {x : R} (hx : IsUnit (Ideal.Quotient.mk I x))

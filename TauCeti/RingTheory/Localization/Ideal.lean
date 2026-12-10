@@ -307,26 +307,11 @@ theorem quotientMap_bijective {I : Ideal R} (hM : ∀ m ∈ M, IsUnit (Ideal.Quo
     {J : Ideal S} (hJ : I.map (algebraMap R S) = J) :
     Function.Bijective (Ideal.quotientMap J (algebraMap R S) (hJ ▸ Ideal.le_comap_map)) := by
   subst hJ
-  refine ⟨Ideal.quotientMap_injective' fun r hr ↦ ?_, Ideal.Quotient.mk_surjective.forall.2
-    fun s ↦ ?_⟩
-  · -- some `m ∈ M` multiplies `r` into `I`, and `m` is a unit modulo `I`
-    obtain ⟨m, hm, hmr⟩ := (IsLocalization.algebraMap_mem_map_algebraMap_iff M S I r).1 hr
-    rw [← Ideal.Quotient.eq_zero_iff_mem, map_mul] at hmr
-    exact Ideal.Quotient.eq_zero_iff_mem.1 ((hM m hm).mul_right_eq_zero.1 hmr)
-  · -- write `s = r / m` and lift the inverse of `m` modulo `I` to `b ∈ R`; then `s ≡ r b`
-    obtain ⟨⟨r, m⟩, rfl⟩ := IsLocalization.mk'_surjective M s
-    obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (↑(hM m m.property).unit⁻¹ : R ⧸ I)
-    have hmb : m * b - 1 ∈ I := by
-      rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub, map_mul, hb, map_one]
-      simp
-    refine ⟨Ideal.Quotient.mk I (r * b), ?_⟩
-    rw [Ideal.quotientMap_mk, Ideal.Quotient.eq]
-    have : algebraMap R S (r * b) - IsLocalization.mk' S r m =
-        IsLocalization.mk' S r m * algebraMap R S (m * b - 1) := by
-      rw [map_sub, map_one, mul_sub, mul_one, map_mul, map_mul, ← mul_assoc,
-        IsLocalization.mk'_spec]
-    rw [this]
-    exact Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem _ hmb)
+  -- `S ⧸ I S` is the localization of `R ⧸ I` at the image of `M`, which consists of units
+  exact (IsLocalization.atUnits (R ⧸ I) (Algebra.algebraMapSubmonoid (R ⧸ I) M)
+    (S := S ⧸ I.map (algebraMap R S)) (by
+      rintro _ ⟨m, hm, rfl⟩
+      exact hM m hm)).bijective
 
 end IsLocalization
 
