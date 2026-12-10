@@ -16,8 +16,10 @@ weighted class-sum pairings with delta forms. For an invariant inner product, th
 `v` with the character `χ` itself pairs with `f` to `⟪v, f x⟫`
 (`doubleCosetClassSum_inner_deltaForm`), the case `P = innerₛₗ 𝕜`, `σ = conj` of
 `doubleCosetClassSum_pairing_deltaForm`. Consequently the Riesz vector of any continuous
-functional `ℓ` recovers `ℓ (f x)`, in particular the coordinates of `f x` in any basis even at a
-nonfree level, and an orthonormal basis gives a Parseval formula for `‖f x‖²`.
+functional `ℓ` recovers `ℓ (f x)`, in particular the coordinates of `f x` in any basis with
+continuous coordinate functionals (every basis in finite dimension), even at a nonfree level,
+and an orthonormal basis gives a Parseval formula for `‖f x‖²`. Invariance of the inner product
+is only needed on the pairs actually tested.
 
 ## Provenance
 
@@ -40,36 +42,37 @@ namespace TauCeti
 variable {G 𝕜 V : Type*} [Group G] {Γ K : Subgroup G} {x : G} {f : G → V}
   [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [SMul Γ V] {χ : K →* 𝕜}
 
-/-- **Testing with an inner product.** For a `Γ`-invariant inner product and a unimodular
-character `χ`, the weighted class sum of `⟪δ_{x,v}, f⟫` for the delta form with the character `χ`
-is `⟪v, f x⟫`. -/
-theorem doubleCosetClassSum_inner_deltaForm [Finite (mackeySubgroup x K Γ)]
-    (hΓ : ∀ (γ : Γ) (v w : V), ⟪γ • v, γ • w⟫_𝕜 = ⟪v, w⟫_𝕜) (hχ : ∀ k, ‖χ k‖ = 1)
-    (hf : ∀ (γ : Γ) (k : K), f (γ * x * k) = χ k • γ • f x) (v : V) :
+/-- **Testing with an inner product.** For an inner product `Γ`-invariant on `(v, f x)` and a
+unimodular character `χ`, the weighted class sum of `⟪δ_{x,v}, f⟫` for the delta form with the
+character `χ` is `⟪v, f x⟫`. -/
+theorem doubleCosetClassSum_inner_deltaForm [Finite (mackeySubgroup x K Γ)] (v : V)
+    (hΓ : ∀ γ : Γ, ⟪γ • v, γ • f x⟫_𝕜 = ⟪v, f x⟫_𝕜) (hχ : ∀ k, ‖χ k‖ = 1)
+    (hf : ∀ (γ : Γ) (k : K), f (γ * x * k) = χ k • γ • f x) :
     doubleCosetClassSum Γ K (fun g ↦ ⟪deltaForm Γ χ x v g, f g⟫_𝕜) = ⟪v, f x⟫_𝕜 :=
-  doubleCosetClassSum_pairing_deltaForm (innerₛₗ 𝕜) hΓ
-    (fun k ↦ by simp [RCLike.conj_mul, hχ k]) hf v
+  doubleCosetClassSum_pairing_deltaForm (innerₛₗ 𝕜) v hΓ
+    (fun k ↦ by simp [RCLike.conj_mul, hχ k]) hf
 
 /-- Recover the value of a continuous functional `ℓ` at `f x` by testing against the delta form
-of the Riesz vector of `ℓ`. For `ℓ` a coordinate functional of a basis this recovers the
-coordinates of `f x`; the basis need not be orthonormal. -/
+of the Riesz vector of `ℓ`. For `ℓ` a continuous coordinate functional of a basis (every basis in
+finite dimension) this recovers the coordinates of `f x`; the basis need not be orthonormal. -/
 theorem doubleCosetClassSum_inner_deltaForm_eq_apply [Finite (mackeySubgroup x K Γ)]
-    [CompleteSpace V] (hΓ : ∀ (γ : Γ) (v w : V), ⟪γ • v, γ • w⟫_𝕜 = ⟪v, w⟫_𝕜)
-    (hχ : ∀ k, ‖χ k‖ = 1) (hf : ∀ (γ : Γ) (k : K), f (γ * x * k) = χ k • γ • f x)
-    (ℓ : StrongDual 𝕜 V) :
+    [CompleteSpace V] (ℓ : StrongDual 𝕜 V)
+    (hΓ : ∀ γ : Γ, ⟪γ • (InnerProductSpace.toDual 𝕜 V).symm ℓ, γ • f x⟫_𝕜 =
+      ⟪(InnerProductSpace.toDual 𝕜 V).symm ℓ, f x⟫_𝕜)
+    (hχ : ∀ k, ‖χ k‖ = 1) (hf : ∀ (γ : Γ) (k : K), f (γ * x * k) = χ k • γ • f x) :
     doubleCosetClassSum Γ K (fun g ↦
       ⟪deltaForm Γ χ x ((InnerProductSpace.toDual 𝕜 V).symm ℓ) g, f g⟫_𝕜) = ℓ (f x) := by
-  rw [doubleCosetClassSum_inner_deltaForm hΓ hχ hf, InnerProductSpace.toDual_symm_apply]
+  rw [doubleCosetClassSum_inner_deltaForm _ hΓ hχ hf, InnerProductSpace.toDual_symm_apply]
 
 /-- **Parseval** for the weighted class-sum tests at `x`: the squared norm of the value is the
 sum of the squared norms of its pairings with the delta forms of an orthonormal basis. -/
 theorem sum_sq_norm_doubleCosetClassSum_inner_deltaForm [Finite (mackeySubgroup x K Γ)]
-    (hΓ : ∀ (γ : Γ) (v w : V), ⟪γ • v, γ • w⟫_𝕜 = ⟪v, w⟫_𝕜) (hχ : ∀ k, ‖χ k‖ = 1)
-    (hf : ∀ (γ : Γ) (k : K), f (γ * x * k) = χ k • γ • f x)
-    {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι 𝕜 V) :
+    {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι 𝕜 V)
+    (hΓ : ∀ (i : ι) (γ : Γ), ⟪γ • b i, γ • f x⟫_𝕜 = ⟪b i, f x⟫_𝕜) (hχ : ∀ k, ‖χ k‖ = 1)
+    (hf : ∀ (γ : Γ) (k : K), f (γ * x * k) = χ k • γ • f x) :
     ∑ i, ‖doubleCosetClassSum Γ K (fun g ↦ ⟪deltaForm Γ χ x (b i) g, f g⟫_𝕜)‖ ^ 2 =
       ‖f x‖ ^ 2 := by
-  simp only [doubleCosetClassSum_inner_deltaForm hΓ hχ hf]
+  simp only [fun i ↦ doubleCosetClassSum_inner_deltaForm (b i) (hΓ i) hχ hf]
   exact b.sum_sq_norm_inner_right (f x)
 
 end TauCeti
