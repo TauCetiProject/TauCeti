@@ -66,8 +66,8 @@ In the namespace `TauCeti.IndexedSteinbergGroup`:
 
 * `w_mem_normalizer_upperUnipotentSubgroupExcept`: over any ring, for a covering pair `i ⋖ j` the
   Weyl element `w_{ij}(u)` normalizes `T'_{ij}`.
-* `exists_mul_mul_eq`: **Milnor's Lemma 9.15**, every element of `St_ι(F)` is `t m t'` with
-  `t, t' ∈ T_ι(F)` and `m ∈ W_ι(F)`.
+* `exists_mem_upperUnipotentSubgroup_mem_monomialSubgroup_mul_mul_eq`: **Milnor's Lemma 9.15**,
+  every element of `St_ι(F)` is `t m t'` with `t, t' ∈ T_ι(F)` and `m ∈ W_ι(F)`.
 * `upperUnipotentSubgroup_mul_monomialSubgroup_mul_upperUnipotentSubgroup_eq_univ`: the same
   statement as an equality of sets, `T_ι(F) W_ι(F) T_ι(F) = St_ι(F)`.
 
@@ -88,13 +88,6 @@ variable {ι R F : Type*}
 section Ring
 
 variable [Ring R]
-
-/-- `x_{ji}(m) = x_{ij}(m⁻¹) w_{ij}(-m⁻¹) x_{ij}(m⁻¹)` for a unit `m`: the definition
-`w_{ij}(-m⁻¹) = x_{ij}(-m⁻¹) x_{ji}(m) x_{ij}(-m⁻¹)`, solved for its middle factor. -/
-private theorem x_symm_eq_x_mul_w_mul_x {i j : ι} (hij : i ≠ j) (m : Rˣ) :
-    x hij.symm (m : R) = x hij ((m⁻¹ : Rˣ) : R) * w hij (-m⁻¹) * x hij ((m⁻¹ : Rˣ) : R) := by
-  simp only [w_def, Units.val_neg, inv_neg, inv_inv, neg_neg, ← x_inv]
-  group
 
 section LinearOrder
 
@@ -265,7 +258,8 @@ The hypothesis `3 ≤ Fintype.card ι` cannot be dropped. For `ι = Fin 2` and `
 `St₂(𝔽₃)` is the free product of its two root subgroups, both cyclic of order three. The
 homomorphism to the alternating group `A₇` sending `x₁₂(1)` to `(1 2 3)(4 5 6)` and `x₂₁(1)` to
 `(2 4 3)(5 7 6)` is onto, and it maps `T W T` to a set of `510` of the `2520` elements of `A₇`. -/
-theorem exists_mul_mul_eq (hι : 3 ≤ Fintype.card ι) (g : IndexedSteinbergGroup ι F) :
+theorem exists_mem_upperUnipotentSubgroup_mem_monomialSubgroup_mul_mul_eq (hι : 3 ≤ Fintype.card ι)
+    (g : IndexedSteinbergGroup ι F) :
     ∃ t ∈ upperUnipotentSubgroup ι F, ∃ m ∈ monomialSubgroup ι F,
       ∃ t' ∈ upperUnipotentSubgroup ι F, t * m * t' = g := by
   have key : ∀ s, IsTWT s → IsTWT (g * s) := by
@@ -288,7 +282,8 @@ theorem upperUnipotentSubgroup_mul_monomialSubgroup_mul_upperUnipotentSubgroup_e
       (monomialSubgroup ι F : Set (IndexedSteinbergGroup ι F)) *
       (upperUnipotentSubgroup ι F : Set (IndexedSteinbergGroup ι F)) = Set.univ := by
   refine Set.eq_univ_of_forall fun g ↦ ?_
-  obtain ⟨t, ht, m, hm, t', ht', rfl⟩ := exists_mul_mul_eq hι g
+  obtain ⟨t, ht, m, hm, t', ht', rfl⟩ :=
+    exists_mem_upperUnipotentSubgroup_mem_monomialSubgroup_mul_mul_eq hι g
   exact Set.mul_mem_mul (Set.mul_mem_mul ht hm) ht'
 
 end DivisionRing
@@ -303,7 +298,8 @@ example (g : IndexedSteinbergGroup (Fin 3) (ZMod 2)) :
       ∃ m ∈ Subgroup.closure
         {y : IndexedSteinbergGroup (Fin 3) (ZMod 2) | ∃ (i j : Fin 3) (hij : i ≠ j), w hij 1 = y},
         ∃ t₂ ∈ upperUnipotentSubgroup (Fin 3) (ZMod 2), t₁ * m * t₂ = g := by
-  obtain ⟨t₁, ht₁, m, hm, t₂, ht₂, rfl⟩ := exists_mul_mul_eq (Fintype.card_fin 3).ge g
+  obtain ⟨t₁, ht₁, m, hm, t₂, ht₂, rfl⟩ :=
+    exists_mem_upperUnipotentSubgroup_mem_monomialSubgroup_mul_mul_eq (Fintype.card_fin 3).ge g
   refine ⟨t₁, ht₁, m, monomialSubgroup_le_iff.2 (fun i j hij u ↦ ?_) hm, t₂, ht₂, rfl⟩
   rw [Subsingleton.elim u 1]
   exact Subgroup.subset_closure ⟨i, j, hij, rfl⟩
