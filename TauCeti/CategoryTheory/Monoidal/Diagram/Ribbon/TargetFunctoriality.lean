@@ -541,28 +541,13 @@ private theorem mappedPivotal_structural
     H.map ((pivotalIsoApp (F.obj X)).hom ≫ (F.mapDoubleRightDualIso X).inv) =
       (pivotalIsoApp ((F ⋙ H).obj X)).hom ≫
         ((F ⋙ H).mapDoubleRightDualIso X).inv := by
-  let k := F.mapDoubleRightDualIso X
-  let h := H.mapDoubleRightDualIso (F.obj X)
-  let q := (F ⋙ H).mapDoubleRightDualIso X
-  let p := (pivotalIsoApp (F.obj X)).hom
-  have hq : q.hom = H.map k.hom ≫ h.hom := by
-    have e := congrArg Iso.hom (CategoryTheory.Functor.mapDoubleRightDualIso_comp (F := F) H X)
-    simpa only [Iso.trans_hom, CategoryTheory.Functor.mapIso_hom] using e
-  have hk : (p ≫ k.inv) ≫ k.hom = p := by
-    simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
-  have hLeft : H.map (p ≫ k.inv) ≫ q.hom = (pivotalIsoApp (H.obj (F.obj X))).hom := by
-    calc
-      _ = (H.map (p ≫ k.inv) ≫ H.map k.hom) ≫ h.hom :=
-        (congrArg (H.map (p ≫ k.inv) ≫ ·) hq).trans (Category.assoc _ _ _).symm
-      _ = H.map ((p ≫ k.inv) ≫ k.hom) ≫ h.hom :=
-        congrArg (· ≫ h.hom) (H.map_comp _ _).symm
-      _ = H.map p ≫ h.hom := congrArg (fun f => H.map f ≫ h.hom) hk
-      _ = _ := hφ (F.obj X)
-  have hRight : ((pivotalIsoApp ((F ⋙ H).obj X)).hom ≫ q.inv) ≫ q.hom =
-      (pivotalIsoApp ((F ⋙ H).obj X)).hom := by
-    simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
-  apply (cancel_mono q.hom).1
-  exact hLeft.trans hRight.symm
+  have hp : H.map (pivotalIsoApp (F.obj X)).hom =
+      (pivotalIsoApp (H.obj (F.obj X))).hom ≫
+        (H.mapDoubleRightDualIso (F.obj X)).inv :=
+    (Iso.eq_comp_inv (H.mapDoubleRightDualIso (F.obj X))).2 (hφ (F.obj X))
+  rw [CategoryTheory.Functor.map_comp, CategoryTheory.Functor.mapDoubleRightDualIso_comp,
+    Iso.trans_inv, CategoryTheory.Functor.mapIso_inv, ← Category.assoc, hp]
+  rfl
 
 /-- The positive generator has the hom of the actual structural pivotal Iso. -/
 private theorem evaluationPivotal_positive_iso_heq
