@@ -36,7 +36,8 @@ the energy controls tightness and, for continuous `V`, attains a finite minimum.
 of the kernel give lower semicontinuous approximations for lower semicontinuous potentials and
 continuous approximations for continuous potentials. On an empirical
 measure their diagonal contribution is explicit, which gives a lower limit bound for the
-off-diagonal energies of finite particle configurations.
+off-diagonal energies of finite particle configurations. The off-diagonal energy of `N` particles
+also dominates `2 (N - 1) / N²` times their confinement sum.
 
 ## References
 
@@ -309,33 +310,31 @@ theorem lintegral_logarithmicConfinement_le_logarithmicEnergy {V : ℝ → ℝ}
   rw [← EReal.coe_add, EReal.coe_le_coe_iff]
   linarith [hb z.2]
 
-/-- Under confinement, the weak sublevel sets of the weighted energy are compact at every
-finite level. -/
-theorem isCompact_sublevel_logarithmicEnergy {V : ℝ → ℝ} (hV : LowerSemicontinuous V)
-    (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop) (a : ℝ) :
-    IsCompact {μ | logarithmicEnergy V μ ≤ (a : EReal)} := by
-  let S := {μ | logarithmicEnergy V μ ≤ (a : EReal)}
-  have hclosed : IsClosed S := (lowerSemicontinuous_logarithmicEnergy hV).isClosed_preimage _
+/-- Under confinement, the probability measures whose confinement moment above a real floor `b`
+is at most a finite bound `B` form a weakly compact set. -/
+theorem isCompact_setOf_lintegral_logarithmicConfinement_le {V : ℝ → ℝ}
+    (hV : LowerSemicontinuous V)
+    (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop) (b : ℝ) {B : ℝ≥0∞}
+    (hB : B ≠ ∞) :
+    IsCompact {μ : ProbabilityMeasure ℝ |
+      ∫⁻ x, ENNReal.ofReal (logarithmicConfinement V x - b) ∂(μ : Measure ℝ) ≤ B} := by
+  let S := {μ : ProbabilityMeasure ℝ |
+      ∫⁻ x, ENNReal.ofReal (logarithmicConfinement V x - b) ∂(μ : Measure ℝ) ≤ B}
+  have hclosed : IsClosed S := isClosed_setOfPred_lintegral_le_probabilityMeasure
+    (ENNReal.continuous_ofReal.comp_lowerSemicontinuous
+      ((lowerSemicontinuous_logarithmicConfinement hV).add lowerSemicontinuous_const)
+      fun _ _ h ↦ ENNReal.ofReal_le_ofReal h) B
   refine (isCompact_closure_of_isTightMeasureSet (S := S) ?_).of_isClosed_subset
     hclosed subset_closure
   refine isTightMeasureSet_iff_exists_isCompact_measure_compl_le.mpr fun ε hε ↦ ?_
   by_cases ht : ε = ∞
   · exact ⟨∅, isCompact_empty, by simp [ht]⟩
-  obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV hconf
-  have hb' (x : ℝ) : b ≤ logarithmicConfinement V x := hb (mem_range_self x)
-  let B := ENNReal.ofReal (a - 2 * b)
   let T := (B + 1) / ε
-  have hTtop : T ≠ ∞ := ENNReal.div_ne_top (by simp [B]) hε.ne'
+  have hTtop : T ≠ ∞ := ENNReal.div_ne_top (by simp [hB]) hε.ne'
   have hT0 : T ≠ 0 := by simp [T, ht]
   obtain ⟨K, hK, hK'⟩ := mem_cocompact.mp (hconf.eventually_ge_atTop (b + T.toReal))
   refine ⟨K, hK, ?_⟩
-  rintro _ ⟨μ, hμ, rfl⟩
-  have hmoment :=
-    (lintegral_logarithmicConfinement_le_logarithmicEnergy hV.measurable hb' μ).trans hμ
-  have hbound : ∫⁻ x, ENNReal.ofReal (logarithmicConfinement V x - b) ∂μ.toMeasure ≤ B := by
-    simpa only [B, EReal.toENNReal_coe, ← EReal.coe_sub, EReal.real_coe_toENNReal] using
-      EReal.toENNReal_le_toENNReal ((EReal.le_sub_iff_add_le
-        (.inl (EReal.coe_ne_bot _)) (.inl (EReal.coe_ne_top _))).mpr hmoment)
+  rintro _ ⟨μ, hbound, rfl⟩
   have htail : T * μ.toMeasure Kᶜ ≤ B := by
     refine le_trans (mul_le_mul_right (measure_mono ?_) _) <| le_trans
       (mul_meas_ge_le_lintegral (((measurable_logarithmicConfinement hV.measurable).sub
@@ -352,6 +351,22 @@ theorem isCompact_sublevel_logarithmicEnergy {V : ℝ → ℝ} (hV : LowerSemico
       dsimp only [T]
       rw [ENNReal.mul_div_cancel hε.ne' ht]
       exact le_self_add)
+
+/-- Under confinement, the weak sublevel sets of the weighted energy are compact at every
+finite level. -/
+theorem isCompact_sublevel_logarithmicEnergy {V : ℝ → ℝ} (hV : LowerSemicontinuous V)
+    (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop) (a : ℝ) :
+    IsCompact {μ | logarithmicEnergy V μ ≤ (a : EReal)} := by
+  obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV hconf
+  have hb' (x : ℝ) : b ≤ logarithmicConfinement V x := hb (mem_range_self x)
+  refine (isCompact_setOf_lintegral_logarithmicConfinement_le hV hconf b
+    ENNReal.ofReal_ne_top (B := ENNReal.ofReal (a - 2 * b))).of_isClosed_subset
+    ((lowerSemicontinuous_logarithmicEnergy hV).isClosed_preimage _) fun μ hμ ↦ ?_
+  have hmoment :=
+    (lintegral_logarithmicConfinement_le_logarithmicEnergy hV.measurable hb' μ).trans hμ
+  simpa only [mem_ofPred_eq, EReal.toENNReal_coe, ← EReal.coe_sub, EReal.real_coe_toENNReal] using
+    EReal.toENNReal_le_toENNReal ((EReal.le_sub_iff_add_le
+      (.inl (EReal.coe_ne_bot _)) (.inl (EReal.coe_ne_top _))).mpr hmoment)
 
 /-- A probability measure with an atom has infinite weighted energy. -/
 theorem logarithmicEnergy_eq_top_of_atom (V : ℝ → ℝ)
@@ -837,6 +852,35 @@ theorem coe_truncatedLogarithmicEnergy_sub_le_offDiag (V : ℝ → ℝ) (M : ℝ
   rw [← EReal.coe_le_coe_iff, coe_truncatedLogarithmicEnergyKernel,
     EReal.coe_toReal htop (logarithmicEnergyKernel_ne_bot V _)]
   exact min_le_left ..
+
+/-- The off-diagonal energy dominates the confinement average: for `N = card ι` particles,
+`2 (N - 1) / N² ∑ f(xᵢ) ≤ D(x)`, where `f` is the confinement term. -/
+theorem coe_mul_sum_logarithmicConfinement_le_offDiag (V : ℝ → ℝ) {ι : Type*} [Fintype ι]
+    (x : ι → ℝ) :
+    ((2 * ((Fintype.card ι : ℝ) - 1) / (Fintype.card ι : ℝ) ^ 2 *
+      ∑ i, logarithmicConfinement V (x i) : ℝ) : EReal) ≤ offDiagLogarithmicEnergy V x := by
+  classical
+  by_cases hx : Function.Injective x
+  swap
+  · rw [(offDiagLogarithmicEnergy_eq_top_iff V x).mpr hx]
+    exact le_top
+  rw [offDiagLogarithmicEnergy_of_injective V hx, EReal.coe_le_coe_iff]
+  have hterm (i j : ι) (hj : j ∈ Finset.univ.erase i) :
+      logarithmicConfinement V (x i) + logarithmicConfinement V (x j) ≤
+        (logarithmicEnergyKernel V (x i, x j)).toReal := by
+    have hne : x i ≠ x j := fun h ↦ (Finset.ne_of_mem_erase hj) (hx h).symm
+    have := coe_logarithmicConfinement_add_le_kernel V (x i, x j)
+    rw [logarithmicEnergyKernel_of_ne V hne] at this ⊢
+    exact EReal.coe_le_coe_iff.mp this
+  have hsum : (∑ i, ∑ j ∈ Finset.univ.erase i,
+      (logarithmicConfinement V (x i) + logarithmicConfinement V (x j))) =
+      2 * ((Fintype.card ι : ℝ) - 1) * ∑ i, logarithmicConfinement V (x i) := by
+    simp_rw [Finset.sum_erase_eq_sub (Finset.mem_univ _), Finset.sum_sub_distrib,
+      Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Finset.mul_sum]
+    ring
+  rw [div_mul_eq_mul_div, ← hsum]
+  exact div_le_div_of_nonneg_right (Finset.sum_le_sum fun i _ ↦ Finset.sum_le_sum
+    fun j hj ↦ hterm i j hj) (sq_nonneg _)
 
 /-- Along empirical configurations with growing cardinality, the limiting measure's energy
 bounds the limit inferior of the off-diagonal energies. -/
