@@ -188,6 +188,13 @@ theorem apply_mul_of_totalSpaceMk_eq (g h : G) (y : M) {u : E ((g * h)⁻¹ • 
   rw [← key hu (by simp [s]), Φ.map_mul]
   simp [s]
 
+/-- **The identity law for vectors.** If a vector `u` over `1⁻¹ • y` and a vector `u'` over `y`
+are the same point of the total space, then `1` maps `u` to `u'`. -/
+theorem apply_one_of_totalSpaceMk_eq (y : M) {u : E ((1 : G)⁻¹ • y)} {u' : E y}
+    (hu : TotalSpace.mk' F _ u = TotalSpace.mk' F y u') : Φ 1 y u = u' := by
+  rw [TotalSpace.mk_inj.1 (hu.trans (Φ.totalSpaceMk_symm_one y u').symm),
+    ContinuousLinearEquiv.apply_symm_apply]
+
 /-- The fibre map of `g` is the inverse fibre map of `g⁻¹`, as points of the total space. -/
 theorem totalSpaceMk_apply (g : G) (y : M) (u : E (g⁻¹ • y)) :
     TotalSpace.mk' F y (Φ g y u) =
