@@ -41,8 +41,8 @@ and a scheme for the intersection of the families that they realize.
 ## References
 
 * A. Beimel, *Secret-sharing schemes: a survey*, Coding and Cryptology (IWCC 2011), LNCS 6639,
-  §3.4 (for secrets in `ℤ/m`; the intersection scheme here takes secrets in any finite additive
-  group).
+  §3.4, pp. 9-10 (for secrets in `ℤ/m`; the intersection scheme here takes secrets in any finite
+  additive group).
 -/
 
 open MeasureTheory ProbabilityTheory
