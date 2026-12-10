@@ -82,6 +82,9 @@ standard parabolic subgroup `P`, these minimal representatives are Kostant's rep
   images of the ends of the chain, and reversing twice returns the chain.
 * `CoxeterSystem.IsLongest.minimalCosetRep_mul_left`: for a minimal coset representative `u` of
   `W / W_J`, the minimal coset representative of `w₀ * u` is `w₀ * u * w₀J`.
+* `CoxeterSystem.IsLongest.length_add_length_le_of_isMinimalCosetRep` and
+  `CoxeterSystem.IsLongest.length_add_length_eq_iff_of_isMinimalCosetRep`: **`w₀ * w₀J` is the
+  unique longest minimal coset representative** of `W / W_J`, of length `ℓ w₀ - ℓ w₀J`.
 * `CoxeterSystem.IsLongest.kostantInvolution_involutive` and
   `CoxeterSystem.IsLongest.length_kostantInvolution`: **the Kostant involution is an involution and
   complements lengths**, `ℓ (w₀J * w * w₀) + ℓ w + ℓ w₀J = ℓ w₀`.
@@ -450,6 +453,26 @@ theorem minimalCosetRep_mul_left (h : cs.IsLongest w₀) (hJ : w₀J ∈ cs.para
     cs.minimalCosetRep J (w₀ * u) = w₀ * u * w₀J := by
   refine ((cs.eq_minimalCosetRep_iff).mpr ⟨h.isMinimalCosetRep_mul_mul hJ h₀J hu, ?_⟩).symm
   rwa [inv_mul_cancel_left]
+
+/-- **`w₀ * w₀J` is the longest minimal coset representative.** Let `w₀` be the longest element and
+`w₀J` an element of maximal length of `cs.parabolic J`. A minimal coset representative `u` of
+`W / W_J` has length at most `ℓ w₀ - ℓ w₀J`. -/
+theorem length_add_length_le_of_isMinimalCosetRep (h : cs.IsLongest w₀)
+    (hJ : w₀J ∈ cs.parabolic J) (hu : cs.IsMinimalCosetRep J u) : ℓ u + ℓ w₀J ≤ ℓ w₀ := by
+  have := h.length_mul_mul_add_length_add_length hJ hu
+  omega
+
+/-- **`w₀ * w₀J` is the unique longest minimal coset representative.** Let `w₀` be the longest
+element and `w₀J` an element of maximal length of `cs.parabolic J`. A minimal coset representative
+`u` of `W / W_J` has length `ℓ w₀ - ℓ w₀J` exactly when `u = w₀ * w₀J`. -/
+theorem length_add_length_eq_iff_of_isMinimalCosetRep (h : cs.IsLongest w₀)
+    (hJ : w₀J ∈ cs.parabolic J) (h₀J : ∀ v ∈ cs.parabolic J, ℓ v ≤ ℓ w₀J)
+    (hu : cs.IsMinimalCosetRep J u) : ℓ u + ℓ w₀J = ℓ w₀ ↔ u = w₀ * w₀J := by
+  have hlen := h.length_mul_mul_add_length_add_length hJ hu
+  -- Equality holds exactly when `w₀ * u * w₀J = 1`.
+  rw [show ℓ u + ℓ w₀J = ℓ w₀ ↔ ℓ (w₀ * u * w₀J) = 0 by omega, cs.length_eq_zero_iff, mul_assoc,
+    mul_eq_one_iff_inv_eq, h.inv_eq, eq_comm, ← eq_mul_inv_iff_mul_eq,
+    cs.inv_eq_of_forall_length_le hJ h₀J]
 
 /-- `w₀J * w * w₀` is a minimal representative of a right coset `W_J w` whenever `w` is. Minimal
 representatives `w` of right cosets are spelled `cs.IsMinimalCosetRep J w⁻¹`. -/

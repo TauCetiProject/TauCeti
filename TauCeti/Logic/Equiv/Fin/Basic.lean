@@ -39,7 +39,9 @@ superdiagonal pairs.
 one entry of the tuple at each step, and `TauCeti.iterateProdEquiv` does the same for equivalences.
 `Fin.option_elim'_comp_finSuccEquiv` recovers a tuple from its first entry and tail.
 `Fin.divNat_finProdFinEquiv` reads back the first component of `finProdFinEquiv (a, b)` with
-`Fin.divNat`.
+`Fin.divNat`. Exchanging the two blocks of `Fin (m + n)` by `finAddFlip` and back is the identity
+(`finAddFlip_symm`), so for blocks of the same size `finAddFlip` is an involution
+(`finAddFlip_inv`).
 -/
 
 public section
@@ -59,6 +61,17 @@ theorem Fin.divNat_finProdFinEquiv {m n : ℕ} (a : Fin m) (b : Fin n) :
     (finProdFinEquiv (a, b)).divNat = a := by
   simpa only [finProdFinEquiv_symm_apply] using
     congrArg Prod.fst (finProdFinEquiv.symm_apply_apply (a, b))
+
+/-- Exchanging the two blocks back undoes the block exchange `finAddFlip`. -/
+@[simp]
+theorem finAddFlip_symm {m n : ℕ} : (finAddFlip : Fin (m + n) ≃ Fin (n + m)).symm = finAddFlip := by
+  refine Equiv.ext fun x ↦ (Equiv.symm_apply_eq _).mpr ?_
+  induction x using Fin.addCases <;> simp
+
+/-- For two blocks of the same size, the block exchange `finAddFlip` is an involution. -/
+@[simp]
+theorem finAddFlip_inv {n : ℕ} : (finAddFlip : Equiv.Perm (Fin (n + n)))⁻¹ = finAddFlip :=
+  finAddFlip_symm
 
 namespace TauCeti
 
