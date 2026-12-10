@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.Basic
-public import TauCeti.MeasureTheory.Function.L1Space.UniformApproximation
-public import TauCeti.Topology.Algebra.Order.Field
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.ContinuousMap.Weierstrass
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.NumericalAnalysis.Quadrature.Weights
 
 /-!
 # Steklov's theorem on the convergence of positive quadrature rules
@@ -126,8 +126,8 @@ theorem tendsto_sum_iff_of_nonneg (hab : a ≤ b) (hμ : ∀ᵐ t ∂μ, t ∈ I
   -- an element of `D` bounded below by `1 / 2` bounds the weight sums
   obtain ⟨g₀, hg₀D, hg₀⟩ := hD.exists_dist_lt (1 : C(Icc a b, ℝ)) (half_pos one_pos)
   have hbdd : IsBoundedUnder (· ≤ ·) l fun n ↦ ∑ i, |w n i| := by
-    refine isBoundedUnder_sum_abs_of_nonneg_of_tendsto (c := 1 / 2) hw
-      (by norm_num) (hx.mono fun n hxn i ↦ ?_) (h g₀ hg₀D)
+    refine isBoundedUnder_sum_abs_of_nonneg_of_isBoundedUnder (c := 1 / 2) hw
+      (by norm_num) (hx.mono fun n hxn i ↦ ?_) (h g₀ hg₀D).isBoundedUnder_le
     have := (ContinuousMap.dist_apply_le_dist (f := (1 : C(Icc a b, ℝ))) (g := g₀)
       ⟨x n i, hxn i⟩).trans_lt hg₀
     rw [IccExtend_of_mem hab _ (hxn i)]
@@ -152,8 +152,9 @@ theorem tendsto_sum_of_nonneg_of_tendsto_polynomial (hμ : ∀ᵐ t ∂μ, t ∈
   have hint {u : ℝ → ℝ} (hu : ContinuousOn u (Icc a b)) : Integrable u μ :=
     Measure.restrict_eq_self_of_ae_mem hμ ▸ hu.integrableOn_compact isCompact_Icc
   have hbdd : IsBoundedUnder (· ≤ ·) l fun n ↦ ∑ i, |w n i| :=
-    isBoundedUnder_sum_abs_of_nonneg_of_tendsto (g := fun n i ↦ (1 : ℝ[X]).eval (x n i))
-      hw one_pos (Eventually.of_forall fun n i ↦ by rw [eval_one]) (hp 1)
+    isBoundedUnder_sum_abs_of_nonneg_of_isBoundedUnder
+      (g := fun n i ↦ (1 : ℝ[X]).eval (x n i)) hw one_pos
+      (Eventually.of_forall fun n i ↦ by rw [eval_one]) (hp 1).isBoundedUnder_le
   refine tendsto_sum_smul_of_forall_exists_approx hμ hx hbdd
     fun ε hε ↦ ?_
   obtain ⟨p, hpf⟩ := exists_polynomial_near_of_continuousOn a b f hf ε hε

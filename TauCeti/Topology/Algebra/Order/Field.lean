@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Algebra.Ring.Real
+public import Mathlib.Topology.Algebra.Order.Field
 
-import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.Tactic.Linarith
 import Mathlib.Topology.Order.DenselyOrdered
-import Mathlib.Topology.Order.LiminfLimsup
 
 /-!
 # Ratios, reciprocals of vanishing powers and one-sided bounds
@@ -34,8 +32,6 @@ topological monoid.
 
 ## Main results
 
-* `TauCeti.isBoundedUnder_sum_abs_of_nonneg_of_tendsto` — eventually nonnegative weights have
-  bounded sums when their weighted sums converge for values bounded below by a positive constant.
 * `TauCeti.tendsto_div_nhds_one_of_le_add_const_of_sub_const_le` — if `g` tends to `atTop`
   along `l` and,
   eventually along `l`, `g - C₂ ≤ f ≤ g + C₁` for constants `C₁` and `C₂`, then `f / g` tends
@@ -180,27 +176,6 @@ theorem tendsto_const_mul_nhdsGT_zero {𝕜 : Type*} [MulZeroClass 𝕜] [Preord
     Tendsto (c * ·) (𝓝[>] 0) (𝓝[>] 0) :=
   by simpa only [mul_zero, id_eq] using
     Filter.TendstoNhdsWithinIoi.const_mul hc (tendsto_id (x := 𝓝[>] (0 : 𝕜)))
-
-section Weights
-
-variable {ι : Type*} {l : Filter ι} {κ : ι → Type*} [∀ n, Fintype (κ n)] {w : ∀ n, κ n → ℝ}
-
-/-- If the weights `w n i` are eventually nonnegative and the sums `∑ i, w n i * g n i` converge
-for values `g n i` that are eventually bounded below by a constant `c > 0`, then the sums
-`∑ i, |w n i|` are bounded. -/
-theorem isBoundedUnder_sum_abs_of_nonneg_of_tendsto (hw : ∀ᶠ n in l, ∀ i, 0 ≤ w n i)
-    {g : ∀ n, κ n → ℝ} {c : ℝ} (hc : 0 < c) (hg : ∀ᶠ n in l, ∀ i, c ≤ g n i) {L : ℝ}
-    (h : Tendsto (fun n ↦ ∑ i, w n i * g n i) l (𝓝 L)) :
-    IsBoundedUnder (· ≤ ·) l fun n ↦ ∑ i, |w n i| := by
-  obtain ⟨B, hB⟩ := h.isBoundedUnder_le.eventually_le
-  refine isBoundedUnder_of_eventually_le (a := c⁻¹ * B) ?_
-  filter_upwards [hw, hg, hB] with n hwn hgn hBn
-  rw [le_inv_mul_iff₀ hc, Finset.mul_sum]
-  refine (Finset.sum_le_sum fun i _ ↦ ?_).trans hBn
-  rw [abs_of_nonneg (hwn i), mul_comm]
-  exact mul_le_mul_of_nonneg_left (hgn i) (hwn i)
-
-end Weights
 
 /-- **Composed scales.** Along eventually positive scales `ε → ε₀` and scales `ε' → 0⁺`, the
 composed scales `ε ε'` tend to `0⁺`. -/
