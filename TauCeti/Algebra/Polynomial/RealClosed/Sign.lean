@@ -7,12 +7,14 @@ module
 
 public import TauCeti.FieldTheory.RealClosure.IVT
 public import TauCeti.Algebra.Polynomial.Eval.OneSided
+import TauCeti.Algebra.Polynomial.Eval.Infinity
 public import Mathlib.Basic.Sign.Basic
 import TauCeti.Data.Finset.Jumps
 
 /-! # Polynomial signs between roots in a real closed field
 
-Signs are constant on root-free intervals. Up to the next root on either side of a point,
+Signs are constant on root-free intervals, so a polynomial without roots has the sign of its
+leading coefficient everywhere. Up to the next root on either side of a point,
 a polynomial has the algebraic one-sided signs `derivSignLeft` and `derivSignRight` of that point.
 Consequently a polynomial changes sign across an isolated root exactly when the root has odd
 multiplicity, and at a simple root the signs on either side are determined by the sign of the
@@ -66,6 +68,14 @@ theorem sign_eval_eq_derivSignLeft (p : R[X]) {a r : R} (har : a < r)
   rw [← hL x ⟨(le_max_left _ _).trans_lt hx, hxr⟩]
   exact p.sign_eval_const ((le_max_right _ _).trans_lt hx).le
     fun y hy => hz y ⟨hy.1, hy.2.trans_lt hxr⟩
+
+/-- A polynomial without roots has the sign of its leading coefficient everywhere. -/
+theorem sign_eval_eq_sign_leadingCoeff_of_forall_eval_ne_zero (p : R[X])
+    (hp : ∀ x, p.eval x ≠ 0) (x : R) :
+    SignType.sign (p.eval x) = SignType.sign p.leadingCoeff := by
+  obtain ⟨B, hB⟩ := p.exists_sign_atTop
+  have hx : x ≤ max B x + 1 := (le_max_right B x).trans (lt_add_one _).le
+  rw [p.sign_eval_const hx fun y _ => hp y, hB _ ((le_max_left B x).trans_lt (lt_add_one _))]
 
 /-- If a polynomial has no zeros in `[a, b]` except possibly at an interior point `r`, its
 endpoint signs are its one-sided signs at `r`. Multiple roots and nonroots are allowed. -/

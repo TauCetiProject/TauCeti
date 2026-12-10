@@ -153,6 +153,30 @@ theorem signVariations_reverse (l : List R) :
     simp [signVariations_append, signVariations_cons, ih, mul_comm]
     omega
 
+/-- A list has an even number of sign variations exactly when its first and last nonzero entries
+have the same sign. A list without nonzero entries has no variations, and both signs are `0`. -/
+theorem even_signVariations_iff_firstSign_eq_lastSign (l : List R) :
+    Even l.signVariations ↔ l.firstSign = l.lastSign := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    rw [signVariations_cons, lastSign_cons]
+    rcases eq_or_ne a 0 with rfl | ha
+    · by_cases hl : lastSign l = 0 <;> simp [hl, ih]
+    rw [firstSign_cons_of_ne_zero _ ha]
+    by_cases hl : lastSign l = 0
+    · have h0 : firstSign l = 0 := lastSign_eq_zero_iff_firstSign_eq_zero.mp hl
+      simp [hl, h0, signVariations_eq_zero_of_forall_eq_zero (firstSign_eq_zero_iff.mp h0)]
+    have h0 : firstSign l ≠ 0 := lastSign_eq_zero_iff_firstSign_eq_zero.not.mp hl
+    simp only [hl, ↓reduceIte]
+    rw [Nat.even_add, ih]
+    -- Only the three nonzero signs `sign a`, `firstSign l` and `lastSign l` matter.
+    have hs : SignType.sign a ≠ 0 := sign_ne_zero.mpr ha
+    generalize SignType.sign a = s at hs ⊢
+    generalize firstSign l = t at h0 ⊢
+    generalize lastSign l = u at hl ⊢
+    cases s <;> cases t <;> cases u <;> simp_all
+
 /-- The sign variations of a list split at any nonzero entry. -/
 theorem signVariations_append_cons_of_ne_zero (l₁ l₂ : List R) {a : R} (ha : a ≠ 0) :
     signVariations (l₁ ++ a :: l₂) =
