@@ -208,6 +208,15 @@ normal form and the `simpNF` linter rejects the attribute. -/
 theorem star_gramForm (x y : ι → E) : star (V.gramForm x y) = V.gramForm y x := by
   simpa only [gramForm_apply] using V.isHermitian_gram.star_dotProduct_mulVec_comm x y
 
+/-- The rational Gram pairing is nondegenerate. -/
+theorem nondegenerate_gramForm : V.gramForm.Nondegenerate := by
+  have hd : V.gram.Nondegenerate :=
+    .of_det_ne_zero ((Matrix.isUnit_iff_isUnit_det _).mp V.isUnit_gram).ne_zero
+  refine ⟨fun x hx ↦ ?_, fun y hy ↦ hd.eq_zero_of_ortho' fun z ↦ ?_⟩
+  · have h : star x = 0 := hd.eq_zero_of_ortho fun z ↦ by simpa only [gramForm_apply] using hx z
+    simpa using h
+  · simpa only [gramForm_apply, star_star] using hy (star z)
+
 /-- In the infinite adeles, the rational Gram pairing is the signed diagonal pairing in
 inverse-frame coordinates. -/
 theorem algebraMap_star_dotProduct_gram_mulVec (x y : ι → E) :
