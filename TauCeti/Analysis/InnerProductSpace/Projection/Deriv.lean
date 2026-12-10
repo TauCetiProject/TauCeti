@@ -46,7 +46,8 @@ longitudinal projection along the velocity of a trajectory does.
 ## Main results
 
 * `TauCeti.hasFDerivAt_starProjection_span_singleton`: the projection onto `ℝ ∙ u` is
-  differentiable at every `v ≠ 0`.
+  differentiable at every `v ≠ 0`, and smooth there
+  (`TauCeti.contDiffAt_starProjection_span_singleton`, `ContDiff.starProjection_span_singleton`).
 * `TauCeti.hasFDerivAt_starProjection_orthogonal_span_singleton`: so is the projection onto
   `(ℝ ∙ u)ᗮ`.
 * `HasDerivAt.starProjection_span_singleton`, `HasDerivAt.starProjection_span_singleton_apply`:
@@ -144,16 +145,21 @@ theorem norm_starProjectionSpanSingletonFDeriv_le (v : E) :
   ContinuousLinearMap.opNorm_le_bound _ (inv_nonneg.2 (norm_nonneg v)) fun w ↦ by
     simpa [div_eq_inv_mul] using norm_starProjectionSpanSingletonFDeriv_apply_le v w
 
+/-- The projection onto `ℝ ∙ u` as the operator `‖u‖⁻² ⟪u, ·⟫ u`, read through the real-bilinear
+`innerSL ℝ`. -/
+private theorem starProjection_span_singleton_eq_smul_comp :
+    (fun u : E ↦ (ℝ ∙ u).starProjection) = fun u ↦ (‖u‖ ^ 2)⁻¹ •
+      (ContinuousLinearMap.toSpanSingleton ℝ u).comp (innerSL ℝ u) := by
+  funext u
+  rw [Submodule.starProjection_span_singleton_eq_inv_norm_sq_smul_rankOne, rankOne_def']
+  -- `innerSL ℝ u` read as a real-linear functional, see the implementation notes.
+  rfl
+
 /-- **The projection onto the line `ℝ ∙ u` is differentiable in `u ≠ 0`**, with derivative
 `TauCeti.starProjectionSpanSingletonFDeriv`. -/
 theorem hasFDerivAt_starProjection_span_singleton {v : E} (hv : v ≠ 0) :
     HasFDerivAt (fun u : E ↦ (ℝ ∙ u).starProjection) (starProjectionSpanSingletonFDeriv v) v := by
-  have hF : (fun u : E ↦ (ℝ ∙ u).starProjection) = fun u ↦ (‖u‖ ^ 2)⁻¹ •
-      (ContinuousLinearMap.toSpanSingleton ℝ u).comp (innerSL ℝ u) := by
-    funext u
-    rw [Submodule.starProjection_span_singleton_eq_inv_norm_sq_smul_rankOne, rankOne_def']
-    -- `innerSL ℝ u` read as a real-linear functional, see the implementation notes.
-    rfl
+  have hF := starProjection_span_singleton_eq_smul_comp (E := E)
   have hv2 : ‖v‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.2 hv)
   have hinv : HasFDerivAt (fun u : E ↦ (‖u‖ ^ 2)⁻¹)
       ((ContinuousLinearMap.toSpanSingleton ℝ (-((‖v‖ ^ 2) ^ 2)⁻¹)).comp
@@ -173,6 +179,15 @@ theorem hasFDerivAt_starProjection_span_singleton {v : E} (hv : v ≠ 0) :
     inner_sub_left, real_inner_smul_left, hinner_apply]
   module
 
+/-- **The projection onto the line `ℝ ∙ u` is smooth in `u ≠ 0`.** -/
+theorem contDiffAt_starProjection_span_singleton {n : WithTop ℕ∞} {v : E} (hv : v ≠ 0) :
+    ContDiffAt ℝ n (fun u : E ↦ (ℝ ∙ u).starProjection) v := by
+  rw [starProjection_span_singleton_eq_smul_comp]
+  have hv2 : ‖v‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.2 hv)
+  exact ((contDiff_norm_sq ℝ).contDiffAt.inv hv2).smul
+    ((ContinuousLinearMap.toSpanSingletonCLE : E ≃L[ℝ] ℝ →L[ℝ] E).contDiff.contDiffAt.clm_comp
+      (innerSL ℝ : E →L[ℝ] E →L[ℝ] ℝ).contDiff.contDiffAt)
+
 /-- **The projection onto the hyperplane `(ℝ ∙ u)ᗮ` is differentiable in `u ≠ 0`**, with
 derivative the negative of that of the projection onto `ℝ ∙ u`. -/
 theorem hasFDerivAt_starProjection_orthogonal_span_singleton {v : E} (hv : v ≠ 0) :
@@ -184,6 +199,14 @@ theorem hasFDerivAt_starProjection_orthogonal_span_singleton {v : E} (hv : v ≠
   rwa [zero_sub] at h
 
 end TauCeti
+
+/-- **The projection onto a moving line is smooth**: if `γ` is `Cⁿ` and never vanishes, then
+`t ↦ (ℝ ∙ γ t).starProjection` is `Cⁿ`. -/
+theorem ContDiff.starProjection_span_singleton {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {n : WithTop ℕ∞} {γ : F → E} (hγ : ContDiff ℝ n γ) (h0 : ∀ t, γ t ≠ 0) :
+    ContDiff ℝ n fun t ↦ (ℝ ∙ γ t).starProjection :=
+  contDiff_iff_contDiffAt.2 fun t ↦
+    (TauCeti.contDiffAt_starProjection_span_singleton (h0 t)).comp t hγ.contDiffAt
 
 /-- **The derivative of the projection onto a moving line, within a set**: if `γ` has derivative
 `γ'` within `s` at `t` and `γ t ≠ 0`, then `r ↦ (ℝ ∙ γ r).starProjection` has derivative

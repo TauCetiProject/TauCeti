@@ -21,9 +21,9 @@ This file develops the basic properties of linear maps into `M`, endomorphisms o
   `I`-complete (`TauCeti.IsDerivedComplete.linearMap`), because the telescope map on `N →ₗ[R] M`
   acts pointwise on `M`. In particular, `Module.End R M` is derived `I`-complete.
 * For every `f ∈ I` and every endomorphism `W : Module.End R M`, the operator `1 - f • W` is
-  bijective (`TauCeti.IsDerivedComplete.bijective_one_sub_smul`). Injectivity follows by applying
-  the telescope map to the orbit `n ↦ (W ^ n) x`, and surjectivity follows from successive
-  approximation (`TauCeti.IsDerivedComplete.subset_range_of_subset_range_add_smul`).
+  bijective (`TauCeti.IsDerivedComplete.bijective_one_sub_smul`). This only uses that the telescope
+  map of `f` is bijective (`Function.Bijective.bijective_one_sub_smul_of_seqTelescope`), which
+  sends the orbit `n ↦ (W ^ n) x` to the orbit of `(1 - f • W) x`.
 * For any (not necessarily commutative) `R`-algebra `A` that is derived `I`-complete as an
   `R`-module, applying bijectivity to left and right multiplication shows that `1 - f • a` and
   `1 + f • a` are units of `A` for all `f ∈ I` and `a : A`
@@ -49,6 +49,8 @@ This file develops the basic properties of linear maps into `M`, endomorphisms o
   `I.map (algebraMap R A) ≤ Ring.jacobson A` for any derived `I`-complete `R`-algebra `A`.
 * `TauCeti.IsDerivedComplete.le_jacobson`, `TauCeti.IsDerivedComplete.map_le_jacobson_end`:
   specializations to `A = R` and `A = Module.End R M`.
+* `IsAdicComplete.map_le_of_isMaximal`: every maximal ideal of an `I`-adically complete `R`-algebra
+  contains `I.map (algebraMap R A)`.
 * `TauCeti.IsDerivedComplete.bijective_sub_smul`,
   `TauCeti.IsDerivedComplete.bijective_add_smul`,
   `TauCeti.IsDerivedComplete.bijective_iff_of_sub_eq_smul`: bijectivity of linear maps out of `M`
@@ -101,17 +103,9 @@ theorem linearMap {N : Type*} [AddCommMonoid N] [Module R N] (hM : IsDerivedComp
 `f ∈ I`, then `1 - f • W` is bijective for every `R`-linear endomorphism `W` of `M`. -/
 theorem bijective_one_sub_smul (hM : IsDerivedComplete I M) {f : R} (hf : f ∈ I)
     (W : Module.End R M) : Bijective (1 - f • W : Module.End R M) := by
-  refine ⟨(injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_, fun x ↦ ?_⟩
-  · have htel : telescope M f (fun n ↦ (W ^ n) x) = 0 := funext fun n ↦ by
-      calc telescope M f (fun n ↦ (W ^ n) x) n
-          = (W ^ n) ((1 - f • W) x) := by simp [telescope_apply, pow_succ]
-        _ = 0 := by rw [hx, map_zero]
-    have hzero : (fun n ↦ (W ^ n) x) = 0 := (map_eq_zero_iff _ (hM.bijective hf).injective).mp htel
-    simpa using congrFun hzero 0
-  · have hsub : (Set.univ : Set M) ⊆ (LinearMap.range (1 - f • W) : Set M) + f • Set.univ := by
-      intro y _
-      exact ⟨(1 - f • W) y, ⟨y, rfl⟩, f • W y, Set.smul_mem_smul_set trivial, by simp⟩
-    exact hM.subset_range_of_subset_range_add_smul hM hf (1 - f • W) hsub trivial
+  refine Bijective.bijective_one_sub_smul_of_seqTelescope ?_ W
+  rw [seqTelescope_const]
+  exact hM.bijective hf
 
 /-- **Neumann invertibility in derived complete algebras.** If an `R`-algebra `A` is derived
 `I`-complete as an `R`-module and `f ∈ I`, then `1 - f • a` is a unit of `A` for every `a : A`. -/
@@ -189,3 +183,17 @@ theorem bijective_iff_of_sub_eq_smul {N : Type*} [AddCommGroup N] [Module R N]
     exact hM.bijective_add_smul hf hv w
 
 end TauCeti.IsDerivedComplete
+
+namespace IsAdicComplete
+
+variable {R : Type*} [CommRing R] (I : Ideal R) {A : Type*} [Ring A] [Algebra R A]
+
+/-- **Maximal ideals of a complete algebra contain the ideal.** Every maximal left ideal of an
+`I`-adically complete `R`-algebra `A` contains the extension of `I`, since that extension lies in
+the Jacobson radical of `A`. -/
+theorem map_le_of_isMaximal [IsAdicComplete I A] (𝔫 : Ideal A) [𝔫.IsMaximal] :
+    I.map (algebraMap R A) ≤ 𝔫 :=
+  (TauCeti.IsDerivedComplete.of_isAdicComplete (I := I) (M := A)).map_le_jacobson.trans
+    (Ring.jacobson_le_of_isMaximal 𝔫)
+
+end IsAdicComplete

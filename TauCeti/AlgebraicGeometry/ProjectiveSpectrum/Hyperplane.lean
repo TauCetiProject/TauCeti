@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTr
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.HomogeneousLocalization
 import Mathlib.RingTheory.MvPolynomial.Ideal
 import TauCeti.AlgebraicGeometry.IdealSheaf.Reduced
-import TauCeti.AlgebraicGeometry.LineBundle.Hom
+import TauCeti.AlgebraicGeometry.LineBundle.Hom.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.TensorProduct
 import TauCeti.LinearAlgebra.Basis.Basic

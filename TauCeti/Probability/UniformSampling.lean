@@ -96,6 +96,13 @@ theorem uniformOn_toReal {Ω : Type*} [MeasurableSpace Ω] [MeasurableSingletonC
       div_eq_inv_mul]
   · simp [uniformOn_eq_zero.2 (.inl hS), hS.ncard]
 
+/-- The uniform measure on a set gives its complement zero mass. -/
+@[simp]
+theorem uniformOn_compl_self {Ω : Type*} [MeasurableSpace Ω] [MeasurableSingletonClass Ω]
+    (S : Set Ω) : uniformOn S Sᶜ = 0 := by
+  rw [← measureReal_eq_zero_iff, measureReal_def, uniformOn_toReal]
+  simp
+
 open Classical in
 /-- **Double counting under a uniform law**: if every point of a finite nonempty set lies in
 exactly `k` of the sets `E i`, `i ∈ I`, the uniform masses of these sets sum to `k`. -/

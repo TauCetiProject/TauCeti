@@ -16,8 +16,10 @@ import TauCeti.LinearAlgebra.Matrix.Diagonal
 # Coordinate action and diagonal stabilizers of unitary matrices
 
 `Matrix.UnitaryGroup.toLinearEquiv_apply` describes the linear equivalence associated to a unitary
-matrix by its matrix-vector action, and `Matrix.permMatrix_mem_unitary` records that
-permutation matrices over a possibly noncommutative star semiring are unitary. Accordingly
+matrix by its matrix-vector action, and `Matrix.UnitaryGroup.toGL_smul` says that the image of a
+unitary matrix in the general linear group acts on vectors by matrix multiplication.
+`Matrix.permMatrix_mem_unitary` records that permutation matrices over a possibly noncommutative
+star semiring are unitary. Accordingly
 `Matrix.permutationUnitary` is `Matrix.permMatrixHom` with values in the unitary matrices.
 
 `Matrix.mem_unitary_iff_conjTranspose` characterizes `unitary (Matrix n n R)` via the conjugate
@@ -26,11 +28,18 @@ unitarity along a possibly rectangular matrix whose conjugate transpose is a two
 `Matrix.conjTranspose_smul_sub_one_mul_one_add_smul_eq_neg` gives the conjugate-transpose identity
 `Bᴴ * (1 + a • B) = -B` for a rescaled difference `B = v • (γ - 1)` when `γᴴ * γ = 1`,
 `a * v * v = v`, and `star v = v`.
+`Matrix.star_dvd_sub_one_apply_of_mem_unitary` turns a congruence of one row of a unitary
+matrix with the row of `1` modulo `p` into the same congruence of the column modulo `star p`.
 `Matrix.map_mem_unitary` says that a star-preserving ring homomorphism applied entrywise preserves
-unitary matrices.
+unitary matrices, and `Matrix.UnitaryGroup.conj` packages entrywise star conjugation as a
+multiplicative involution of `unitaryGroup n R` (compatible with `Unitary.toUnits` via
+`Matrix.UnitaryGroup.toUnits_conj`).
+`Matrix.exists_conj_mem_unitaryGroup_map_star` says that if a matrix `M` is conjugate in
+`GL n R` to a unitary matrix, then so is its entrywise conjugate.
 
 `Matrix.UnitaryGroup.detUnitary` is the determinant of a unitary matrix, as a monoid morphism
-to the unitary scalars.
+to the unitary scalars, and `Matrix.UnitaryGroup.det_toUnits` identifies
+`GeneralLinearGroup.det (Unitary.toUnits u)` with `Unitary.toUnits (detUnitary u)`.
 
 `Matrix.diagonal_update_one_mem_unitary_iff` says that a diagonal matrix with all diagonal entries
 `1` except one is unitary exactly when that entry is. Multiplying one column `j` of a unitary
@@ -54,6 +63,14 @@ and the phase ambiguity for complex unitary frames in Anderson, Guionnet and Zei
 `src/Lib/GaloisRep/BaseChange/CongruenceLevelMatching.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) (commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
+`Matrix.star_dvd_sub_one_apply_of_mem_unitary` is adapted from TauCetiProject/TauCeti#48928 by
+sqrt-of-2, after `New.Grading.inclXFin_mem_stdLevel` in
+`grh/src/New/UpperBound/Seesaw/GluedLevel.lean` of grh-lean (revision `72fead1`).
+`Matrix.exists_conj_mem_unitaryGroup_map_star` is adapted from the proof of
+`New.Variety.IsSignedFrameFor.eq_one_of_congr_large_norm` in
+`src/Lib/Shimura/HeckeTower/HeckeData.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from grh-lean).
 -/
 
 public section
@@ -71,6 +88,12 @@ multiplication. -/
 theorem toLinearEquiv_apply (U : Matrix.unitaryGroup n R) (x : n → R) :
     Matrix.UnitaryGroup.toLinearEquiv U x = Matrix.toLin' (U : Matrix n n R) x := rfl
 
+/-- A unitary matrix acts on vectors, through the general linear group, by matrix
+multiplication. -/
+@[simp]
+theorem toGL_smul (A : unitaryGroup n R) (v : n → R) : toGL A • v = (A : Matrix n n R) *ᵥ v :=
+  (rfl)
+
 end Matrix.UnitaryGroup
 
 namespace Matrix
@@ -81,6 +104,23 @@ theorem mem_unitary_iff_conjTranspose {R n : Type*} [Semiring R] [StarRing R]
     [Fintype n] [DecidableEq n] {U : Matrix n n R} :
     U ∈ unitary (Matrix n n R) ↔ Uᴴ * U = 1 ∧ U * Uᴴ = 1 := by
   rw [Unitary.mem_iff, star_eq_conjTranspose]
+
+/-- If the row `k` of a unitary matrix `H` is congruent to the row of `1` modulo `p`, then its
+column `k` is congruent to the column of `1` modulo `star p`. -/
+theorem star_dvd_sub_one_apply_of_mem_unitary {R n : Type*} [CommRing R] [StarRing R]
+    [Fintype n] [DecidableEq n] {H : Matrix n n R} (hH : H ∈ unitary (Matrix n n R)) {p : R}
+    {k : n} (hrow : ∀ j, p ∣ (H - 1) k j) (i : n) : star p ∣ (H - 1) i k := by
+  -- The column `k` of `1 - Hᴴ` is minus the conjugate of the row `k` of `H - 1`.
+  have hcol (j : n) : star p ∣ (1 - Hᴴ) j k := by
+    have h : (1 - Hᴴ) j k = -star ((H - 1) k j) := by
+      simp [Matrix.one_apply, eq_comm, apply_ite star]
+    obtain ⟨c, hc⟩ := hrow j
+    rw [h, hc, star_mul]
+    exact (dvd_mul_left _ _).neg_right
+  have he : H * (1 - Hᴴ) = H - 1 := by
+    rw [mul_sub, mul_one, ← star_eq_conjTranspose, mem_unitaryGroup_iff.mp hH]
+  rw [← he, Matrix.mul_apply]
+  exact Finset.dvd_sum fun j _ ↦ dvd_mul_of_dvd_right (hcol j) _
 
 /-- Conjugation by a possibly rectangular matrix with conjugate-transpose inverse preserves
 unitarity over a possibly noncommutative star semiring. -/
@@ -121,6 +161,67 @@ theorem map_mem_unitary {R S n : Type*} [Semiring R] [StarRing R] [Semiring S] [
   rw [← conjTranspose_map f hf, ← Matrix.map_mul, ← Matrix.map_mul, hM.1, hM.2,
     Matrix.map_one _ f.map_zero f.map_one]
   exact ⟨rfl, rfl⟩
+
+/-- Entrywise star conjugation on the unitary group `unitaryGroup n R`, packaging
+`Matrix.UnitaryGroup.map_star` as a multiplicative involution. -/
+def UnitaryGroup.conj {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R] :
+    unitaryGroup n R ≃* unitaryGroup n R where
+  toFun := UnitaryGroup.map_star
+  invFun := UnitaryGroup.map_star
+  left_inv u := by ext i j; simp
+  right_inv u := by ext i j; simp
+  map_mul' u v := by ext i j; simp [Matrix.mul_apply]
+
+theorem UnitaryGroup.conj_apply {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R]
+    (u : unitaryGroup n R) : UnitaryGroup.conj u = UnitaryGroup.map_star u := by
+  rfl
+
+@[simp]
+theorem UnitaryGroup.coe_conj {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R]
+    (u : unitaryGroup n R) :
+    (UnitaryGroup.conj u : Matrix n n R) = (u : Matrix n n R).map (starRingEnd R) :=
+  UnitaryGroup.map_star_coe u
+
+@[simp]
+theorem UnitaryGroup.conj_symm {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R] :
+    (UnitaryGroup.conj (n := n) (R := R)).symm = UnitaryGroup.conj := by
+  ext u i j
+  rfl
+
+@[simp]
+theorem UnitaryGroup.conj_conj {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R] [StarRing R]
+    (u : unitaryGroup n R) :
+    UnitaryGroup.conj (UnitaryGroup.conj u) = u := by
+  ext i j
+  simp
+
+@[simp]
+theorem UnitaryGroup.toUnits_conj {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    [StarRing R] (u : unitaryGroup n R) :
+    Unitary.toUnits (UnitaryGroup.conj u) =
+      GeneralLinearGroup.map (starRingEnd R) (Unitary.toUnits u) := by
+  ext i j
+  simp [Unitary.val_toUnits_apply, starRingEnd_apply]
+
+/-- If `M` is conjugate to a unitary matrix, then so is its entrywise conjugate `M.map star`: if
+`u⁻¹ M u` is unitary, then so is `(u.map star)⁻¹ (M.map star) (u.map star)`, the entrywise
+conjugate of `u⁻¹ M u`. -/
+theorem exists_conj_mem_unitaryGroup_map_star {n α : Type*} [Fintype n] [DecidableEq n]
+    [CommRing α] [StarRing α] {M : Matrix n n α}
+    (h : ∃ u : GL n α, (↑u⁻¹ : Matrix n n α) * M * (u : Matrix n n α) ∈ unitaryGroup n α) :
+    ∃ u : GL n α, (↑u⁻¹ : Matrix n n α) * M.map (starRingEnd α) * (u : Matrix n n α) ∈
+      unitaryGroup n α := by
+  obtain ⟨u, hu⟩ := h
+  refine ⟨GeneralLinearGroup.map (starRingEnd α) u, ?_⟩
+  -- `(u.map star)⁻¹ (M.map star) (u.map star)` is the entrywise conjugate of `u⁻¹ M u`, and
+  -- entrywise conjugation preserves unitarity (`Matrix.map_star_mem_unitaryGroup_iff`)
+  have hmap : (↑(GeneralLinearGroup.map (starRingEnd α) u)⁻¹ : Matrix n n α) *
+      M.map (starRingEnd α) * (GeneralLinearGroup.map (starRingEnd α) u : Matrix n n α) =
+        ((↑u⁻¹ : Matrix n n α) * M * (u : Matrix n n α)).map (starRingEnd α) := by
+    simp [← map_inv, Matrix.map_mul]
+  have hstar : (starRingEnd α : α → α) = star := funext starRingEnd_apply
+  rw [hmap, hstar]
+  exact map_star_mem_unitaryGroup_iff.2 hu
 
 /-- A diagonal matrix whose diagonal entries are all `1` except the `i`-th one is unitary exactly
 when its `i`-th diagonal entry is unitary. -/
@@ -171,6 +272,13 @@ def detUnitary : unitaryGroup n R →* unitary R :=
 @[simp]
 theorem coe_detUnitary (A : unitaryGroup n R) : (detUnitary A : R) = (A : Matrix n n R).det :=
   (rfl)
+
+/-- The determinant of `Unitary.toUnits u` in `Rˣ` is `Unitary.toUnits (detUnitary u)`. -/
+@[simp]
+theorem det_toUnits (u : unitaryGroup n R) :
+    GeneralLinearGroup.det (Unitary.toUnits u) = Unitary.toUnits (detUnitary u) := by
+  ext
+  simp [Unitary.val_toUnits_apply]
 
 /-- The unitary matrix `A` with its column `j` multiplied by `star (det A)`. It is unitary, and its
 determinant is `det A * star (det A) = 1` since `det A` is a unitary scalar, so it is special
@@ -241,6 +349,11 @@ def permutationUnitary : Equiv.Perm n →* unitary (Matrix n n R) :=
 theorem coe_permutationUnitary (σ : Equiv.Perm n) :
     (permutationUnitary (R := R) σ : Matrix n n R) = σ⁻¹.permMatrix R :=
   (rfl)
+
+/-- The entries of `permutationUnitary σ`: row `k` has its single entry `1` in column `σ⁻¹ k`. -/
+theorem coe_permutationUnitary_apply (σ : Equiv.Perm n) (k i : n) :
+    (permutationUnitary (R := R) σ : Matrix n n R) k i = if i = σ⁻¹ k then 1 else 0 := by
+  simp [eq_comm]
 
 section DiagonalStabilizer
 

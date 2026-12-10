@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Real
-import TauCeti.Analysis.SpecialFunctions.Bessel.KIntegral
+import TauCeti.Analysis.SpecialFunctions.Bessel.K.Integral
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import Mathlib.MeasureTheory.Integral.Gamma
@@ -24,7 +24,7 @@ integrand on the real axis (DLMF 9.5.6)
 For `x > 0` the substitution `s = t³/3` turns the integral into `∫₀^∞ s^{-2/3} e^{-s - X/s} ds`
 with `X = x³/9`, which is evaluated as a combination of `₀F₁` series by
 `Complex.integral_cpow_mul_exp_neg_add_div_Ioi`
-(`TauCeti/Analysis/SpecialFunctions/Bessel/KIntegral.lean`); that combination is the defining
+(`TauCeti/Analysis/SpecialFunctions/Bessel/K/Integral.lean`); that combination is the defining
 series of `Ai`. At `x = 0` the integral is a Gamma integral and the
 identity is the reflection formula `Γ(1/3) Γ(2/3) = 2π/√3`. The identity theorem extends the
 formula from the positive axis to the open sector, and dominated convergence to its closure.
@@ -39,6 +39,8 @@ the reflection formula. The positivity, decay and sign facts `Real.airyAi_pos`,
 
 * `TauCeti.airyAi_eq_cubic_integral`: DLMF 9.5.6 for `|arg z| ≤ π/6`.
 * `Real.airyAi_eq_cubic_integral`: its real form for `x ≥ 0`.
+* `TauCeti.airyAi_ofReal_eq_integral_cpow_mul_exp_neg_add_div_Ioi`: for `x > 0`, `Ai(x)` is a
+  multiple of the Macdonald integral `∫₀^∞ s^{-2/3} e^{-s - (x³/9)/s} ds`.
 * `Real.integrableOn_airyAi_Ioi`, `Real.integral_airyAi_Ioi`: `Ai` is integrable on `(0, ∞)`,
   with integral `1/3`.
 
@@ -156,6 +158,38 @@ private theorem integral_cpow_mul_exp_eq_ofReal (X : ℝ) :
   refine setIntegral_congr_fun measurableSet_Ioi fun s hs => ?_
   rw [ofReal_mul, ofReal_cpow (le_of_lt hs), ofReal_sub, ofReal_one]
 
+/-- **`Ai` on the positive axis as a Macdonald integral**: for `x > 0`,
+`Ai(x) = (√3/(2π)) 3^{-2/3} ∫₀^∞ s^{-2/3} e^{-s-(x³/9)/s} ds`. This is the `₀F₁` evaluation
+`Complex.integral_cpow_mul_exp_neg_add_div_Ioi` at `p = 1/3`, `X = x³/9`, since the defining
+series of `Ai` is `3^{-2/3} 𝐅(2/3, X) - 3^{-4/3} x 𝐅(4/3, X)` and `X^{1/3} = 3^{-2/3} x`. -/
+theorem airyAi_ofReal_eq_integral_cpow_mul_exp_neg_add_div_Ioi {x : ℝ} (hx : 0 < x) :
+    airyAi x = √3 / (2 * π) * (3 : ℂ) ^ (-2 / 3 : ℂ) *
+      ∫ s in Ioi (0 : ℝ), (s : ℂ) ^ (((1 / 3 : ℝ) : ℂ) - 1) * Real.exp (-(s + x ^ 3 / 9 / s)) := by
+  have h := Complex.integral_cpow_mul_exp_neg_add_div_Ioi (p := 1 / 3) (by norm_num)
+    (by norm_num) (by positivity : 0 < x ^ 3 / 9)
+  have hsin : π / Real.sin (π * (1 / 3)) = 2 * π / √3 := by
+    rw [show π * (1 / 3) = π / 3 by ring, Real.sin_pi_div_three]
+    field_simp
+  have c1 : (((3 : ℝ) ^ (-2 / 3 : ℝ) : ℝ) : ℂ) = (3 : ℂ) ^ (-2 / 3 : ℂ) := by
+    rw [ofReal_cpow (by norm_num)]
+    push_cast
+    ring_nf
+  have c2 : (((3 : ℝ) ^ (-2 / 3 : ℝ) * 3 ^ (-2 / 3 : ℝ) : ℝ) : ℂ) = (3 : ℂ) ^ (-4 / 3 : ℂ) := by
+    rw [← Real.rpow_add (by norm_num), ofReal_cpow (by norm_num)]
+    push_cast
+    ring_nf
+  rw [hsin, ofReal_cube_div_nine_cpow_one_third hx.le,
+    show (1 : ℂ) - ((1 / 3 : ℝ) : ℂ) = 2 / 3 by push_cast; norm_num,
+    show (1 : ℂ) + ((1 / 3 : ℝ) : ℂ) = 4 / 3 by push_cast; norm_num,
+    show ((x ^ 3 / 9 : ℝ) : ℂ) = (x : ℂ) ^ 3 / 9 by push_cast; ring] at h
+  rw [airyAi_def, ← c1, ← c2]
+  push_cast at h ⊢
+  rw [h]
+  have hs3 : (√3 : ℂ) ≠ 0 := by
+    exact_mod_cast (Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 3)).ne'
+  have hpi : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
+  field_simp
+
 /-- **The cubic integral for `Ai` on `[0, ∞)`** (DLMF 9.5.6): for `x ≥ 0`,
 `Ai(x) = (√3/(2π)) ∫₀^∞ exp(-t³/3 - x³/(3t³)) dt`. -/
 theorem _root_.Real.airyAi_eq_cubic_integral {x : ℝ} (hx : 0 ≤ x) :
@@ -170,32 +204,13 @@ theorem _root_.Real.airyAi_eq_cubic_integral {x : ℝ} (hx : 0 ≤ x) :
         √3 / (2 * π) * 3 ^ (-2 / 3 : ℝ) * (Real.Gamma (1 / 3) * Real.Gamma (2 / 3)) by ring,
       Real.Gamma_one_third_mul_Gamma_two_thirds]
     field_simp
-  -- For `x > 0`, the `₀F₁` evaluation of `∫₀^∞ s^{-2/3} e^{-s-X/s} ds` at `X = x³/9`.
-  have h := Complex.integral_cpow_mul_exp_neg_add_div_Ioi (p := 1 / 3) (by norm_num)
-    (by norm_num) (by positivity : 0 < x ^ 3 / 9)
-  have hsin : π / Real.sin (π * (1 / 3)) = 2 * π / √3 := by
-    rw [show π * (1 / 3) = π / 3 by ring, Real.sin_pi_div_three]
-    field_simp
-  have c1 : (((3 : ℝ) ^ (-2 / 3 : ℝ) : ℝ) : ℂ) = (3 : ℂ) ^ (-2 / 3 : ℂ) := by
-    rw [ofReal_cpow (by norm_num)]
-    push_cast
-    ring_nf
-  have c2 : (((3 : ℝ) ^ (-2 / 3 : ℝ) * 3 ^ (-2 / 3 : ℝ) : ℝ) : ℂ) = (3 : ℂ) ^ (-4 / 3 : ℂ) := by
-    rw [← Real.rpow_add (by norm_num), ofReal_cpow (by norm_num)]
-    push_cast
-    ring_nf
-  rw [integral_cpow_mul_exp_eq_ofReal, hsin, ofReal_cube_div_nine_cpow_one_third hx.le,
-    show (1 : ℂ) - ((1 / 3 : ℝ) : ℂ) = 2 / 3 by push_cast; norm_num,
-    show (1 : ℂ) + ((1 / 3 : ℝ) : ℂ) = 4 / 3 by push_cast; norm_num,
-    show ((x ^ 3 / 9 : ℝ) : ℂ) = (x : ℂ) ^ 3 / 9 by push_cast; ring] at h
+  -- For `x > 0`, the substitution `s = t³/3` turns the cubic integral into the Macdonald integral.
   apply ofReal_injective
-  rw [integral_cubic_eq_mul_integral, Real.ofReal_real_airyAi, airyAi_def, ← c1, ← c2]
-  push_cast at h ⊢
-  rw [h]
-  have hs3 : (√3 : ℂ) ≠ 0 := by
-    exact_mod_cast (Real.sqrt_pos.mpr (by norm_num : (0 : ℝ) < 3)).ne'
-  have hpi : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-  field_simp
+  rw [Real.ofReal_real_airyAi, airyAi_ofReal_eq_integral_cpow_mul_exp_neg_add_div_Ioi hx,
+    integral_cubic_eq_mul_integral, integral_cpow_mul_exp_eq_ofReal, ofReal_mul, ofReal_mul,
+    ofReal_cpow (by norm_num)]
+  push_cast
+  ring
 
 /-- `exp(-t³/3)` is integrable on `(0, ∞)`. -/
 private theorem integrableOn_exp_neg_cube_div_three :

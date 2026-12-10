@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Jon Crall, GPT-6
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.InnerProductSpace.Projection.FiniteDimensional
 import TauCeti.Algebra.Group.Semiconj
@@ -152,6 +153,9 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
   onto the line spanned by `ν` does not increase norms, in a seminormed inner product space.
 * `TauCeti.apply_starProjection_singleton`: a linear map `ℓ` at the projection onto the line
   `𝕜 ∙ ν` is `⟪ν, a⟫ • ℓ (ν / ‖ν‖²)`.
+* `TauCeti.inner_mul_inner_eq_inner_self_mul_inner_starProjection`: the pairing of two
+  projections onto a line, multiplied by the squared norm of its spanning vector, equals the
+  product of the two pairings with that vector.
 * `TauCeti.eventually_linearIndependent_starProjection_apply`,
   `TauCeti.eventually_linearIndependent_and_span_starProjection`: projected bases of a
   continuously varying family of subspaces stay linearly independent, and stay bases under a
@@ -198,6 +202,8 @@ AIQ-Kitware DKPS formalization (Apache-2.0; Jon Crall and GPT-6).
   a basis is nonzero, the projections onto `(𝕜 ∙ v)ᗮ` of the other basis vectors span it.
 * `Submodule.starProjection_comp_eq_self_iff`: `P_U T = T` if and only if the range of `T` lies
   in `U`.
+* `ContinuousLinearMap.starProjection_topologicalClosure_range_le_iff`: the projection onto the
+  closure of the range of `a` lies under a star projection `r` if and only if `r * a = a`.
 * `Submodule.apply_starProjection_eq_of_forall_mem_orthogonal`,
   `Submodule.mul_starProjection_eq_self`, `Submodule.commute_starProjection_orthogonal_iff`,
   `Submodule.apply_mem_of_commute_starProjection`: additive maps vanishing on `Uᗮ` factor through
@@ -878,6 +884,18 @@ theorem rank_comp_starProjection_le {F : Type*} [TopologicalSpace F] [AddCommMon
   exact Cardinal.lift_le_nat_iff.mp <| (V.lift_rank_comp_starProjection_le (T : E →ₗ[𝕜] F)).trans
     (by simpa using hV)
 
+/-- The orthogonal projection onto the closure of the range of `a` lies under a star projection
+`r` exactly when `r` fixes `a`: `r * a = a`. -/
+theorem starProjection_topologicalClosure_range_le_iff [CompleteSpace E] {r : E →L[𝕜] E}
+    (hr : IsStarProjection r) (a : E →L[𝕜] E) :
+    a.range.topologicalClosure.starProjection ≤ r ↔ r * a = a := by
+  have hclosed := IsIdempotentElem.isClosed_range hr.isIdempotentElem
+  obtain ⟨_, hr'⟩ := isStarProjection_iff_eq_starProjection_range.1 hr
+  rw [hr', Submodule.starProjection_le_starProjection_iff, mul_def,
+    Submodule.starProjection_comp_eq_self_iff]
+  exact ⟨(Submodule.le_topologicalClosure _).trans,
+    fun h => Submodule.topologicalClosure_minimal _ h hclosed⟩
+
 end ContinuousLinearMap
 
 namespace TauCeti
@@ -932,6 +950,20 @@ theorem apply_starProjection_singleton {M F : Type*} [AddCommMonoid M] [Module �
     [FunLike F E M] [LinearMapClass F 𝕜 E M] (ℓ : F) (ν a : E) :
     ℓ ((𝕜 ∙ ν).starProjection a) = ⟪ν, a⟫_𝕜 • ℓ (((‖ν‖ : 𝕜) ^ 2)⁻¹ • ν) := by
   rw [Submodule.starProjection_singleton, RCLike.ofReal_pow, div_eq_mul_inv, ← smul_smul, map_smul]
+
+/-- The pairing of two projections onto the span of `v`, multiplied by `⟪v, v⟫`, is the
+product of the corresponding pairings with `v`. -/
+theorem inner_mul_inner_eq_inner_self_mul_inner_starProjection (v x y : E) :
+    ⟪x, v⟫_𝕜 * ⟪v, y⟫_𝕜 =
+      ⟪v, v⟫_𝕜 * ⟪(𝕜 ∙ v).starProjection x, (𝕜 ∙ v).starProjection y⟫_𝕜 := by
+  by_cases hv : v = 0
+  · simp [hv]
+  have hn : (↑‖v‖ : 𝕜) ≠ 0 := by
+    exact_mod_cast norm_ne_zero_iff.mpr hv
+  simp only [Submodule.starProjection_singleton, inner_smul_left, inner_smul_right,
+    map_div₀, RCLike.conj_ofReal, inner_conj_symm, inner_self_eq_norm_sq_to_K]
+  push_cast
+  field_simp
 
 /-- Fewer than `dim E` vectors have a common nonzero orthogonal vector: the orthogonal complement
 of their span is nontrivial. -/

@@ -141,6 +141,17 @@ private lemma integral_fderiv_eq_zero_of_notMem {φ : ℝ × E → ℝ} {I : Set
   have h (x : E) : fderiv ℝ φ (t, x) = 0 := fderiv_of_notMem_tsupport ℝ fun hx ↦ ht (hφs hx).1
   simp [h]
 
+omit [MeasurableSpace E] [FiniteDimensional ℝ E] [BorelSpace E] in
+/-- The integrand of the continuity equation along a velocity `y` is bounded by `C (1 + ‖y‖)`, where
+`C` bounds the derivative of the test function. -/
+theorem eNorm_fderiv_apply_one_le {φ : ℝ × E → ℝ} {C : ℝ} (hC : ∀ q, ‖fderiv ℝ φ q‖ ≤ C)
+    (q : ℝ × E) (y : E) : ‖fderiv ℝ φ q (1, y)‖ₑ ≤ ENNReal.ofReal C * (1 + ‖y‖ₑ) := by
+  rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_one,
+    ← ENNReal.ofReal_add zero_le_one (norm_nonneg _),
+    ← ENNReal.ofReal_mul ((norm_nonneg _).trans (hC 0))]
+  exact ENNReal.ofReal_le_ofReal <|
+    (fderiv ℝ φ _).le_of_opNorm_le_of_le (hC _) (by simp [Prod.norm_def])
+
 namespace IsContinuityEquation
 
 /-- A solution of the continuity equation on `(a, b)` solves it on every subinterval `(c, d)`. -/
@@ -190,19 +201,13 @@ theorem lintegral_lintegral_enorm_fderiv_lt_top (h : IsContinuityEquation μ v a
     ∫⁻ t in Ioo a b, ∫⁻ x, ‖fderiv ℝ φ (t, x) (1, v t x)‖ₑ ∂μ t < ∞ := by
   obtain ⟨C, hC⟩ :=
     (hφ.continuous_fderiv one_ne_zero).bounded_above_of_compact_support (hφc.fderiv ℝ)
-  have hle (t : ℝ) (x : E) :
-      ‖fderiv ℝ φ (t, x) (1, v t x)‖ₑ ≤ ENNReal.ofReal C * (1 + ‖v t x‖ₑ) := by
-    rw [← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_one,
-      ← ENNReal.ofReal_add zero_le_one (norm_nonneg _),
-      ← ENNReal.ofReal_mul ((norm_nonneg _).trans (hC 0))]
-    exact ENNReal.ofReal_le_ofReal <|
-      (fderiv ℝ φ _).le_of_opNorm_le_of_le (hC _) (by simp [Prod.norm_def])
   have hv (t : ℝ) : Measurable fun x ↦ 1 + ‖v t x‖ₑ :=
     measurable_const.add (h.measurable_velocity.comp measurable_prodMk_left).eNorm
   have hm : Measurable fun t ↦ μ t univ := (Measure.measurable_coe .univ).comp h.measurable
   calc ∫⁻ t in Ioo a b, ∫⁻ x, ‖fderiv ℝ φ (t, x) (1, v t x)‖ₑ ∂μ t
       ≤ ∫⁻ t in Ioo a b, ENNReal.ofReal C * (μ t univ + ∫⁻ x, ‖v t x‖ₑ ∂μ t) := by
-        refine lintegral_mono fun t ↦ (lintegral_mono (hle t)).trans_eq ?_
+        refine lintegral_mono fun t ↦
+          (lintegral_mono fun x ↦ eNorm_fderiv_apply_one_le hC _ _).trans_eq ?_
         rw [lintegral_const_mul _ (hv t), lintegral_add_left measurable_const, lintegral_one]
     _ < ∞ := by
         rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
@@ -399,7 +404,7 @@ of a velocity `W : S → E` given `G`, for a finite measure `ν` on `S`. Then `u
 in the integrand of the continuity equation, integrated against `ν`: the space derivative of a test
 function, evaluated at `G`, is a bounded `G`-measurable factor which the conditional expectation
 pulls out. -/
-private lemma integral_fderiv_apply_comp_eq_of_condExp {S : Type*}
+theorem integral_fderiv_apply_comp_eq_of_condExp {S : Type*}
     [MeasurableSpace S] {ν : Measure S} [IsFiniteMeasure ν] {G : S → ℝ × E} (hG : Measurable G)
     {W : S → E} (hWint : Integrable W ν) {u : ℝ × E → E}
     (hcu : ν[W | MeasurableSpace.comap G inferInstance] = u ∘ G)

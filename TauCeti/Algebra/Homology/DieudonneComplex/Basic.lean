@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
-public import TauCeti.Algebra.Homology.CochainComplex.NormalizedDecalage
+public import TauCeti.Algebra.Homology.CochainComplex.NormalizedDecalage.Basic
 
 /-!
 # Dieudonné complexes

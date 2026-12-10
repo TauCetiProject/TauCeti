@@ -54,7 +54,12 @@ over the labels `v` (`Fintype.sum_labelDev`) and has absolute value at most one
 Quasirandom splitting arguments average it over all labellings.
 
 Selecting, among all maps, those that agree with a fixed map `f` away from a coordinate `i` and
-summing over them is summing over the value at `i` (`Fintype.sum_ite_eq_update`). A sum over maps
+summing over them is summing over the value at `i` (`Fintype.sum_ite_eq_update`). A double sum
+`∑ i, ∑ k, B (update (update u i (a i)) k (c i k))` splits into its diagonal part
+`∑ i, B (update u i (c i i))` and its off-diagonal part (`Fintype.sum_sum_update_update`), in
+which the two updating families may be exchanged (`Fintype.sum_sum_ite_update_update_comm`).
+Commutator computations for derivations acting on all arguments of a multilinear map use this.
+A sum over maps
 on `Fin (n + 1)` splits as a sum over their first `n` values and their last value
 (`Fintype.sum_fin_snoc`). A sum over pairs in `(α × β) × (γ × δ)` whose first coordinates satisfy
 `r p.1.1 p.2.1` splits over pairs in `α × γ` satisfying `r` and both second coordinates
@@ -348,6 +353,37 @@ theorem prod_ite_eq_update {ι α M : Type*} [Fintype ι] [DecidableEq ι] [Fint
     · rintro ⟨x, rfl⟩
       simp
   rw [himage, prod_image fun x _ y _ h ↦ Function.update_injective f i h]
+
+open Function in
+/-- A double sum of a function of twice updated families splits into its diagonal, where the
+second update overwrites the first, and its off-diagonal part. -/
+theorem sum_sum_update_update {ι P Q : Type*} [Fintype ι] [DecidableEq ι] [AddCommMonoid Q]
+    (B : (ι → P) → Q) (u a : ι → P) (c : ι → ι → P) :
+    ∑ i, ∑ k, B (update (update u i (a i)) k (c i k)) =
+      ∑ i, B (update u i (c i i)) +
+        ∑ i, ∑ k, if k = i then 0 else B (update (update u i (a i)) k (c i k)) := by
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have h (k : ι) : B (update (update u i (a i)) k (c i k)) =
+      (if k = i then B (update (update u i (a i)) k (c i k)) else 0) +
+        (if k = i then 0 else B (update (update u i (a i)) k (c i k))) := by
+    split_ifs <;> simp
+  rw [Finset.sum_congr rfl fun k _ ↦ h k, Finset.sum_add_distrib, Finset.sum_ite_eq']
+  simp
+
+open Function in
+/-- In the off-diagonal part of a double sum of a function of twice updated families, the two
+families may be exchanged, since updating two different slots does not depend on the order. -/
+theorem sum_sum_ite_update_update_comm {ι P Q : Type*} [Fintype ι] [DecidableEq ι]
+    [AddCommMonoid Q] (B : (ι → P) → Q) (u a b : ι → P) :
+    ∑ i, ∑ k, (if k = i then 0 else B (update (update u i (a i)) k (b k))) =
+      ∑ i, ∑ k, (if k = i then 0 else B (update (update u i (b i)) k (a k))) := by
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
+  rcases eq_or_ne k i with rfl | hki
+  · simp
+  · simp only [hki, hki.symm, ↓reduceIte]
+    rw [update_comm hki.symm]
 
 /-- A product over the maps on `Fin (n + 1)` splits as a product over their restrictions to the
 first `n` coordinates and over their last values, glued back together with `Fin.snoc`. -/

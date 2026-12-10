@@ -23,8 +23,9 @@ A difference `q ^ n - q ^ i` of two powers of one base `q` with `i ≤ n` factor
 `a ^ n - b ^ n` of powers of two bases below by `(a + b) * a ^ (n - 2)`. Finally, a bound
 `p ^ (a * k) ≤ C * p ^ (b * k)` holding for every `k` forces `a ≤ b` when `1 < p`. Sums of numbers
 below powers of two stay below the next power of two: `a < 2 ^ m` and `b < 2 ^ n` give
-`a + b + 1 < 2 ^ (max m n + 1)`. The powers of `q` are `1` and the multiples of `q` whose
-quotient by `q` is again a power of `q`.
+`a + b + 1 < 2 ^ (max m n + 1)`, and a square is at most twice the matching power of two:
+`n ^ 2 ≤ 2 ^ (n + 1)`. The powers of `q` are `1` and the multiples of `q` whose quotient by `q` is
+again a power of `q`.
 
 ## Main results
 
@@ -45,6 +46,7 @@ quotient by `q` is again a power of `q`.
   of `q`.
 * `Nat.add_add_one_lt_two_pow_max_add_one`: `a + b + 1 < 2 ^ (max m n + 1)` when `a < 2 ^ m` and
   `b < 2 ^ n`.
+* `Nat.sq_le_two_pow_add_one`: `n ^ 2 ≤ 2 ^ (n + 1)`.
 -/
 
 public section
@@ -133,6 +135,16 @@ theorem add_add_one_lt_two_pow_max_add_one {a b m n : ℕ} (ha : a < 2 ^ m) (hb 
   have := Nat.pow_le_pow_right Nat.two_pos (le_max_right m n)
   rw [pow_succ]
   omega
+
+/-- A square is at most twice the corresponding power of two: `n ^ 2 ≤ 2 ^ (n + 1)`. -/
+theorem sq_le_two_pow_add_one (n : ℕ) : n ^ 2 ≤ 2 ^ (n + 1) := by
+  induction n with
+  | zero => simp
+  | succ m ih =>
+    have := Nat.lt_two_pow_self (n := m)
+    rw [add_sq, one_pow, mul_one, pow_succ 2 (m + 1)]
+    rw [pow_succ 2 m] at ih
+    omega
 
 /-- A natural number is a power of `q` exactly when it is `1` or a multiple of `q` whose quotient
 by `q` is a power of `q`. -/

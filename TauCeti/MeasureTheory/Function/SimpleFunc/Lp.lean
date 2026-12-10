@@ -23,6 +23,8 @@ For `0 < p < ∞`, every function in `Lᵖ` is the limit in `Lᵖ` of a sequence
 lying in every `Lʳ` (`MeasureTheory.MemLp.exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub`): a
 simple function in `Lᵖ` has level sets of finite measure. So data in `Lᵖ` can be approximated by
 data in `L² ∩ Lᵖ`, to which Hilbert space methods apply, on a measure space of infinite measure.
+For the same reason an integrable simple function lies in every `Lᵖ`
+(`MeasureTheory.SimpleFunc.memLp_of_integrable`).
 -/
 
 public section
@@ -50,6 +52,18 @@ theorem coeFn_sum_smul_restrict_const (f : SimpleFunc α E) (a : E → 𝕜) (u 
   exact Finset.sum_congr rfl hx'
 
 end MeasureTheory.Lp
+
+namespace MeasureTheory.SimpleFunc
+
+variable {α E : Type*} {mα : MeasurableSpace α} {μ : Measure α} [NormedAddCommGroup E]
+
+/-- An integrable simple function lies in `Lᵖ` for every exponent `p`, including `p = 0` and
+`p = ∞`. -/
+theorem memLp_of_integrable {f : SimpleFunc α E} (hf : Integrable f μ) (p : ℝ≥0∞) :
+    MemLp f p μ :=
+  memLp_of_finite_measure_preimage p (integrable_iff.1 hf)
+
+end MeasureTheory.SimpleFunc
 
 namespace MeasureTheory.MemLp
 

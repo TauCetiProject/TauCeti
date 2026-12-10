@@ -33,7 +33,8 @@ the angle from `a` to `b`: `√(1 - ⟪a, b⟫²) = |ω(a, b)|`, so `⟪a, b⟫ 
 
 For a unit vector `e`, the pair `(e, J e)` is a positively oriented orthonormal frame. Every vector
 expands in it (`Orientation.eq_inner_smul_add_inner_smul`, the quarter-turn case of the expansion
-in any orthonormal pair of a plane, `Orthonormal.eq_inner_smul_add_inner_smul`), an operator is
+in any orthonormal pair of a plane, `Orthonormal.eq_inner_smul_add_inner_smul`, whose coordinates
+satisfy Parseval's identity `Orthonormal.inner_sq_add_inner_sq_eq_norm_sq`), an operator is
 determined by its matrix entries in it (`Orientation.ext_inner_frame`), and the trace is the sum
 of its diagonal entries (`Orientation.trace_eq_inner_add_inner`, the quarter-turn case of the
 same formula in any orthonormal pair of a plane, `Orthonormal.trace_eq_inner_add_inner`).
@@ -55,8 +56,10 @@ with a vector `w` gives the one-form `(w.re dy - w.im dx) c`
 (`Complex.orientation_volumeFormL_smulRight_curryLeft`).
 
 An orthonormal basis `b` of a Euclidean plane identifies the plane with `ℂ` by
-`Complex.isometryOfOrthonormal b`, and the complex coordinate so defined carries the orientation of
-`b` to the standard orientation of `ℂ` (`Complex.map_isometryOfOrthonormal_symm_orientation`). This
+`Complex.isometryOfOrthonormal b`, whose inverse sends `x` to `⟪x, b₀⟫ + i ⟪x, b₁⟫`
+(`Complex.isometryOfOrthonormal_symm_apply_eq_mk`), and the complex coordinate so defined carries
+the orientation of `b` to the standard orientation of `ℂ`
+(`Complex.map_isometryOfOrthonormal_symm_orientation`). This
 is the hypothesis under which Mathlib computes the area form, the quarter turn, the Kähler form,
 the oriented angle and the rotations of an oriented plane in a complex coordinate
 (`Orientation.areaForm_map_complex`, `Orientation.rightAngleRotation_map_complex`,
@@ -102,7 +105,42 @@ theorem trace_eq_inner_add_inner {e e' : E} (h : Orthonormal ℝ ![e, e'])
   rw [LinearMap.trace_eq_sum_inner T b, Fin.sum_univ_two]
   simp [b]
 
+/-- **Parseval's identity in a plane.** In a real inner product plane, the coordinates of `v` in an
+orthonormal pair `(e, e')` satisfy `⟪e, v⟫² + ⟪e', v⟫² = ‖v‖²`. -/
+theorem inner_sq_add_inner_sq_eq_norm_sq {e e' : E} (h : Orthonormal ℝ ![e, e'])
+    (hE : Module.finrank ℝ E = 2) (v : E) :
+    inner ℝ e v ^ 2 + inner ℝ e' v ^ 2 = ‖v‖ ^ 2 := by
+  have hv := h.eq_inner_smul_add_inner_smul hE v
+  rw [← real_inner_self_eq_norm_sq]
+  conv_rhs => arg 3; rw [hv]
+  simp only [inner_add_right, inner_smul_right]
+  rw [real_inner_comm e v, real_inner_comm e' v]
+  ring
+
 end Orthonormal
+
+namespace TauCeti
+
+/-- **The direction of the frame coordinates of a vector.** If the coordinates
+`⟪e, v / ‖v‖⟫ + ⟪e', v / ‖v‖⟫ i` of the direction of `v` in a pair `(e, e')` form a unit complex
+number `z`, then `z` is the direction `c / ‖c‖` of the coordinates `c = ⟪e, v⟫ + ⟪e', v⟫ i` of `v`;
+in particular `‖c‖ = ‖v‖`. -/
+theorem eq_inner_add_inner_mul_I_div_norm_of_norm_eq_one {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] {e e' v : E} {z : ℂ} (hz : ‖z‖ = 1)
+    (h : z = inner ℝ e (‖v‖⁻¹ • v) + inner ℝ e' (‖v‖⁻¹ • v) * Complex.I) :
+    z = ((inner ℝ e v : ℂ) + inner ℝ e' v * Complex.I) /
+      ‖(inner ℝ e v : ℂ) + inner ℝ e' v * Complex.I‖ := by
+  set c : ℂ := (inner ℝ e v : ℂ) + inner ℝ e' v * Complex.I
+  have hzc : z = c / ‖v‖ := by
+    rw [h]
+    simp only [c, real_inner_smul_right]
+    push_cast
+    ring
+  have hv : ‖v‖ ≠ 0 := fun h ↦ by simp [hzc, h] at hz
+  rw [hzc, norm_div, Complex.norm_real, norm_norm, div_eq_one_iff_eq hv] at hz
+  rw [hzc, hz]
+
+end TauCeti
 
 namespace Orientation
 
@@ -260,6 +298,15 @@ end Frame
 end Orientation
 
 namespace Complex
+
+open scoped InnerProductSpace in
+/-- The complex coordinate of `x` given by `Complex.isometryOfOrthonormal b` is
+`⟪x, b₀⟫ + i ⟪x, b₁⟫`. -/
+theorem isometryOfOrthonormal_symm_apply_eq_mk {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] (b : OrthonormalBasis (Fin 2) ℝ E) (x : E) :
+    (Complex.isometryOfOrthonormal b).symm x = ⟨⟪x, b 0⟫_ℝ, ⟪x, b 1⟫_ℝ⟩ := by
+  rw [Complex.isometryOfOrthonormal_symm_apply]
+  apply Complex.ext <;> simp [b.coe_toBasis_repr_apply, b.repr_apply_apply, real_inner_comm]
 
 /-- The complex coordinate of a Euclidean plane given by an orthonormal basis `b`, the inverse of
 `Complex.isometryOfOrthonormal b`, carries the orientation of `b` to the standard orientation of

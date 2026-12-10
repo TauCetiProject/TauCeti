@@ -23,6 +23,9 @@ This file collects elementary `LipschitzWith` facts and bounded-gauge estimates:
   times the sum of the component gauges.
 * The positive part `ENNReal.ofReal ∘ h` of a real `K`-Lipschitz function satisfies the extended
   Lipschitz bound `ENNReal.ofReal (h x) ≤ ENNReal.ofReal (h y) + K * edist x y`.
+* A function `f : ℝ → ℝ` whose increments have slopes in `[a, b]`, that is, `x ↦ f x - a x` and
+  `x ↦ b x - f x` are monotone, is `max (-a) b`-Lipschitz; conversely a `K`-Lipschitz `f` has
+  slopes in `[-K, K]`.
 
 ## Main results
 
@@ -40,6 +43,10 @@ This file collects elementary `LipschitzWith` facts and bounded-gauge estimates:
   map `α × β → γ` with `1 ≤ K`.
 * `LipschitzWith.ofReal_le_ofReal_add_mul_edist`: the extended Lipschitz bound for the positive
   part of a real Lipschitz function.
+* `TauCeti.lipschitzWith_of_monotone_sub_mul`: slopes in `[a, b]` give the Lipschitz constant
+  `max (-a) b`.
+* `LipschitzWith.monotone_add_mul`, `LipschitzWith.monotone_mul_sub`: a real `K`-Lipschitz
+  function `f` makes `x ↦ f x + K x` and `x ↦ K x - f x` monotone.
 
 ## References
 
@@ -109,6 +116,26 @@ theorem lipschitzWith_sInf_image {α ι : Type*} [PseudoMetricSpace α] {S : Set
     rw [abs_sub_le_iff]
     exact ⟨by linarith [hle x y], by linarith [dist_comm x y ▸ hle y x]⟩
 
+/-- A real function whose increments have slopes in `[a, b]`, that is, such that
+`x ↦ f x - a x` and `x ↦ b x - f x` are monotone, is `max (-a) b`-Lipschitz. -/
+theorem lipschitzWith_of_monotone_sub_mul {f : ℝ → ℝ} {a b : ℝ}
+    (ha : Monotone fun x => f x - a * x) (hb : Monotone fun x => b * x - f x) :
+    LipschitzWith (max (-a) b).toNNReal f := by
+  have key : ∀ {s t : ℝ}, s ≤ t → |f t - f s| ≤ max (-a) b * (t - s) := fun {s t} hst => by
+    have h₁ : f s - a * s ≤ f t - a * t := ha hst
+    have h₂ : b * s - f s ≤ b * t - f t := hb hst
+    have hA := mul_nonneg (neg_le_iff_add_nonneg.1 (le_max_left (-a) b)) (sub_nonneg.2 hst)
+    have hB := mul_nonneg (sub_nonneg.2 (le_max_right (-a) b)) (sub_nonneg.2 hst)
+    rw [abs_le]
+    constructor <;> linarith
+  refine LipschitzWith.of_dist_le' fun s t => ?_
+  rw [Real.dist_eq, Real.dist_eq]
+  rcases le_total s t with hst | hst
+  · rw [abs_sub_comm, abs_sub_comm s, abs_of_nonneg (sub_nonneg.2 hst)]
+    exact key hst
+  · rw [abs_of_nonneg (sub_nonneg.2 hst)]
+    exact key hst
+
 end TauCeti
 
 namespace LipschitzWith
@@ -155,5 +182,19 @@ theorem ofReal_le_ofReal_add_mul_edist {α : Type*} [PseudoMetricSpace α] {K : 
     _ ≤ ENNReal.ofReal (h y) + K * edist x y := by
       rw [edist_dist, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul K.coe_nonneg]
       exact ENNReal.ofReal_add_le
+
+/-- A `K`-Lipschitz real function `f` has slopes at least `-K`: `x ↦ f x + K x` is monotone. -/
+theorem monotone_add_mul {K : ℝ≥0} {f : ℝ → ℝ} (hf : LipschitzWith K f) :
+    Monotone fun x => f x + (K : ℝ) * x := fun s t hst => by
+  have h := hf.dist_le_mul t s
+  rw [Real.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hst)] at h
+  linarith [neg_abs_le (f t - f s)]
+
+/-- A `K`-Lipschitz real function `f` has slopes at most `K`: `x ↦ K x - f x` is monotone. -/
+theorem monotone_mul_sub {K : ℝ≥0} {f : ℝ → ℝ} (hf : LipschitzWith K f) :
+    Monotone fun x => (K : ℝ) * x - f x := fun s t hst => by
+  have h := hf.dist_le_mul t s
+  rw [Real.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hst)] at h
+  linarith [le_abs_self (f t - f s)]
 
 end LipschitzWith

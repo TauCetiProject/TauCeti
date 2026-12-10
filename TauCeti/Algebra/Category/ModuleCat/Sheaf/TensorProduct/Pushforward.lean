@@ -54,7 +54,8 @@ maps of the pullback along a composite are the composites of the comparison maps
 * `SheafOfModules.presheafPushforwardLaxMonoidal` and
   `SheafOfModules.presheafPushforwardLaxBraided`: the lax symmetric monoidal structure on the
   pushforward of presheaves of modules underlying the pushforward of sheaves of modules
-  (`TauCeti.SheafOfModules.presheafPushforward`);
+  (`TauCeti.SheafOfModules.presheafPushforward`), whose tensor map is that of the pushforward along
+  `TauCeti.SheafOfModules.commRingCatHom` (`SheafOfModules.presheafPushforward_μ`);
 * `SheafOfModules.pushforwardLaxMonoidal` and `SheafOfModules.pushforwardLaxBraided`, with
   `SheafOfModules.pushforward_ε` and `SheafOfModules.pushforward_μ`;
 * `SheafOfModules.pullbackOplaxMonoidal`, with `SheafOfModules.pullback_η`,
@@ -122,6 +123,14 @@ lemma presheafPushforward_ε_app_apply (U : Cᵒᵖ) (r : S.obj.obj U) :
     dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
     ((Functor.LaxMonoidal.ε (presheafPushforward φ)).app U r = φ.hom.app U r) :=
   PresheafOfModules.pushforward_ε_app_apply F (commRingCatHom φ) U r
+
+/-- The tensor map of the pushforward of presheaves of modules is that of the pushforward along
+the morphism `commRingCatHom φ` of presheaves of commutative rings. This lets results stated for
+`PresheafOfModulesOfCommRing.pushforward` apply to `presheafPushforward φ`. -/
+lemma presheafPushforward_μ (M N : PresheafOfModulesOfCommRing.{u} R.obj) :
+    Functor.LaxMonoidal.μ (presheafPushforward φ) M N =
+      Functor.LaxMonoidal.μ (PresheafOfModulesOfCommRing.pushforward (commRingCatHom φ)) M N :=
+  (rfl)
 
 /-- On sections over `U`, the tensor map of the pushforward of presheaves of modules sends the
 pure tensor `m ⊗ₜ n` over `S.obj.obj U` to the same pure tensor over `R.obj.obj (F.op.obj U)`. -/
