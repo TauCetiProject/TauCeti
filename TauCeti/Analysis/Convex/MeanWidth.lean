@@ -34,6 +34,7 @@ is `π` times its mean width) and in Crofton's formula for curves.
 * `Set.meanWidth_eq_two_mul_integral_realSupportFunction`: `meanWidth K = 2 ∫ h_K dσ`.
 * `Set.meanWidth_add`, `Set.meanWidth_smul`, `Set.meanWidth_mono`, `Set.meanWidth_nonneg`:
   Minkowski additivity, homogeneity, monotonicity and nonnegativity.
+* `Set.meanWidth_sum`: additivity over finite Minkowski sums of nonempty bounded sets.
 * `Set.meanWidth_vadd`, `Set.meanWidth_image_linearIsometryEquiv`,
   `Set.meanWidth_image_affineIsometryEquiv`: invariance under rigid motions.
 * `Set.meanWidth_le_diam` and `Set.meanWidth_closedBall`.

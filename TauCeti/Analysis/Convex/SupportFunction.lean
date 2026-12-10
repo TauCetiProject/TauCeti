@@ -61,7 +61,9 @@ space satisfies these hypotheses (`TauCeti.fenchelConjugate_innerₗ_supportFunc
   closed-ball estimate `Set.abs_realSupportFunction_sub_le_of_subset_closedBall`, so it is
   continuous for bounded sets (`Set.continuous_realSupportFunction`). It transforms under
   linear isometries by `Set.realSupportFunction_image_linearIsometryEquiv`, and the support
-  function of a closed ball is `Set.realSupportFunction_closedBall`.
+  function of a closed ball is `Set.realSupportFunction_closedBall`. The support function of a
+  pair of points and of a segment is the larger of the two endpoint values
+  (`Set.realSupportFunction_pair`, `Set.realSupportFunction_segment`).
 
 ## References
 

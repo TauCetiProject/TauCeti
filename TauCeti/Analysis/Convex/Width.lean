@@ -38,6 +38,7 @@ the mean width.
   `Set.widthFunction_image_linearIsometryEquiv`: the calculus of widths.
 * `Set.widthFunction_le_diam_mul_norm` and `IsCompact.isGreatest_widthFunction_sphere`: the
   diameter of a compact set is its greatest width over the unit sphere.
+* `Set.widthFunction_segment`: the segment `[x, y]` has width `|⟪x - y, u⟫|` in direction `u`.
 
 ## References
 
