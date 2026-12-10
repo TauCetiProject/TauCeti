@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.Newforms.Embedding.Nebentypus
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.FieldTheory.IsAlgClosed.AlgebraicEmbedding
-import TauCeti.NumberTheory.ModularForms.Newforms.GaloisConjugate
+import TauCeti.NumberTheory.ModularForms.Newforms.Galois.Conjugate
 import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
 
 /-!
