@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.Gibbs.Dobrushin
 public import TauCeti.Probability.Gibbs.Potential.Specification
-import TauCeti.Analysis.SpecialFunctions.Sigmoid
+import TauCeti.Analysis.SpecialFunctions.Softmax.Lipschitz
 import Mathlib.Data.Finset.CastCard
 
 /-!
