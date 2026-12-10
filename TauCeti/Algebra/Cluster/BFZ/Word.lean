@@ -235,8 +235,7 @@ theorem color_letter (v : w.BfzVertex) : Sum.elim id id v.letter = v.color := by
 theorem letter_of_wordPrefix_length_eq (v : w.BfzVertex) (hv : 0 < v.level)
     {a : Fin w.length} (hlen : v.wordPrefix.length = a.val + 1) :
     v.letter = w[a] := by
-  change v.letter = w[a.val]
-  rw [v.letter_eq_getLast_wordPrefix (by simp [hv.ne']), getLast_eq_getElem]
+  rw [Fin.getElem_fin, v.letter_eq_getLast_wordPrefix (by simp [hv.ne']), getLast_eq_getElem]
   have ha : v.wordPrefix.length - 1 < v.wordPrefix.length := by omega
   simpa only [hlen, Nat.add_sub_cancel] using v.wordPrefix_isPrefix.getElem ha
 

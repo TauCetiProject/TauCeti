@@ -834,13 +834,6 @@ theorem rank_map_bfzQuiver_matrix (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s :
   rw [bfzQuiver_matrix]
   exact rank_map_bfzExchangeMatrix w A
 
-/-- The BFZ full matrix for the empty word is zero. -/
-theorem fullMatrix_bfzQuiver_nil (A : Matrix I I ℤ) (s : I → ℤ)
-    (hs : ∀ i, 0 < s i) (hAs : ∀ i j, s i * A j i = s j * A i j) :
-    (([] : List (I ⊕ I)).bfzQuiver A s hs hAs).fullMatrix = 0 := by
-  rw [fullMatrix_bfzQuiver_eq_sum]
-  simp
-
 /-- The BFZ full matrix for a singleton word is the elementary matrix of its letter. -/
 theorem fullMatrix_bfzQuiver_singleton (A : Matrix I I ℤ) (s : I → ℤ)
     (hs : ∀ i, 0 < s i) (hAs : ∀ i j, s i * A j i = s j * A i j) (l : I ⊕ I) :

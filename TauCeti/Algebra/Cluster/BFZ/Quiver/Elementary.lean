@@ -224,6 +224,8 @@ theorem bfzLetterVertexEmb_rightBoundary_eq_leftBoundary (w : List (I ⊕ I)) {a
     color_bfzLeftBoundary, level_bfzLeftBoundary, add_zero]
   rw [take_succ_eq_append_getElem (Nat.lt_of_succ_lt ha), bfzColorCount_append]
 
+/-- A factor vertex maps to a word vertex exactly when their colours agree and adding the
+prefix colour count before the factor to its level gives the word vertex's level. -/
 theorem bfzLetterVertexEmb_eq_iff (w : List (I ⊕ I)) (a : Fin w.length)
     (x : [w[a]].BfzVertex) (u : w.BfzVertex) :
     w.bfzLetterVertexEmb a x = u ↔
@@ -400,12 +402,15 @@ noncomputable def bfzFrozenQuiver (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s :
     (fun v ↦ s v.color) (fun v ↦ hs v.color)
     (fun _ _ ↦ by rw [Matrix.weight_bfzElementaryQuiver]; rfl)
 
+/-- Each vertex of the all-frozen BFZ quiver inherits the weight of its colour. -/
 @[simp]
 theorem weight_bfzFrozenQuiver (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s : I → ℤ)
     (hs : ∀ i, 0 < s i) (hAs : ∀ i j, s i * A j i = s j * A i j) :
     (w.bfzFrozenQuiver A s hs hAs).weight = fun v ↦ s v.color :=
   WeightedIceQuiver.weight_amalgamate _ _ _ _ _ _ _
 
+/-- The all-frozen BFZ quiver's full matrix sums the elementary matrices extended by zero
+along the letter vertex embeddings. -/
 theorem fullMatrix_bfzFrozenQuiver (w : List (I ⊕ I)) (A : Matrix I I ℤ) (s : I → ℤ)
     (hs : ∀ i, 0 < s i) (hAs : ∀ i j, s i * A j i = s j * A i j) :
     (w.bfzFrozenQuiver A s hs hAs).fullMatrix =

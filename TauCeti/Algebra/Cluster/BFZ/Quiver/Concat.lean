@@ -550,18 +550,66 @@ def bfzTripleExchangeableEmb (u v t : List (I ⊕ I)) :
   toFun := bfzTripleExchangeableEmbFun u v t
   inj' := bfzTripleExchangeableEmb_inj u v t
 
+/-- The triple exchangeable embedding sends each factor vertex to the corresponding vertex
+of the full word. -/
+@[simp]
+theorem bfzTripleExchangeableEmb_val (u v t : List (I ⊕ I)) (i : Fin 3)
+    (k : (bfzTripleWord u v t i).BfzExchangeable) :
+    (bfzTripleExchangeableEmb u v t ⟨i, k⟩).val =
+      bfzTripleVertexEmb u v t i ((bfzTripleWord u v t i).bfzExchangeableEmb k) :=
+  bfzTripleExchangeableEmbFun_val u v t i k
+
+/-- The triple embedding covers exchangeable vertices whose levels avoid both shared
+boundaries of their colour. -/
+theorem mem_range_bfzTripleExchangeableEmb_iff (u v t : List (I ⊕ I))
+    (k : (u ++ v ++ t).BfzExchangeable) :
+    k ∈ Set.range (bfzTripleExchangeableEmb u v t) ↔
+      k.val.level ≠ u.bfzColorCount k.val.color ∧
+        k.val.level ≠ (u ++ v).bfzColorCount k.val.color := by
+  constructor
+  · rintro ⟨⟨i, x⟩, rfl⟩
+    rw [bfzTripleExchangeableEmb_val, bfzExchangeableEmb_apply]
+    have hx := (BfzVertex.isExchangeable_iff x.val).mp x.property
+    rcases i with ⟨_ | _ | _ | _, hi⟩ <;>
+      simp only [bfzTripleVertexEmb, Function.Embedding.trans_apply, color_bfzAppendLeftEmb,
+        level_bfzAppendLeftEmb, level_bfzSubwordVertexEmb, color_bfzSubwordVertexEmb,
+        color_bfzAppendRightEmb, level_bfzAppendRightEmb, bfzColorCount_append]
+    · have hlt : x.val.level < u.bfzColorCount x.val.color := hx.2
+      omega
+    · have hlt : x.val.level < v.bfzColorCount x.val.color := hx.2
+      omega
+    · omega
+    · omega
+  · rintro ⟨h₁, h₂⟩
+    by_cases hlt : k.val.level < (u ++ v).bfzColorCount k.val.color
+    · obtain ⟨x, hx⟩ := (mem_range_bfzAppendLeftExchangeableEmb_iff (u ++ v) t k).2 hlt
+      rw [← hx, bfzAppendLeftExchangeableEmb_val, color_bfzAppendLeftEmb,
+        level_bfzAppendLeftEmb] at h₁
+      obtain ⟨⟨b, y⟩, hy⟩ := (mem_range_bfzAppendExchangeableEmb_iff u v x).2 h₁
+      cases b
+      · exact ⟨⟨0, y⟩, (congrArg ((u ++ v).bfzAppendLeftExchangeableEmb t) hy).trans hx⟩
+      · exact ⟨⟨1, y⟩, (congrArg ((u ++ v).bfzAppendLeftExchangeableEmb t) hy).trans hx⟩
+    · obtain ⟨x, hx⟩ := (mem_range_bfzAppendRightExchangeableEmb_iff (u ++ v) t k).2 (by omega)
+      exact ⟨⟨2, x⟩, hx⟩
+
+/-- The newly defrosted vertices are exactly the exchangeable vertices on either shared
+boundary. -/
+theorem not_mem_range_bfzTripleExchangeableEmb_iff (u v t : List (I ⊕ I))
+    (k : (u ++ v ++ t).BfzExchangeable) :
+    k ∉ Set.range (bfzTripleExchangeableEmb u v t) ↔
+      k.val.level = u.bfzColorCount k.val.color ∨
+        k.val.level = (u ++ v).bfzColorCount k.val.color := by
+  rw [mem_range_bfzTripleExchangeableEmb_iff, not_and_or, not_ne_iff, not_ne_iff]
+
 /-- `bfzTripleExchangeableEmb` commutes with `bfzExchangeableEmb`. -/
 theorem bfzExchangeableEmb_bfzTripleExchangeableEmb (u v t : List (I ⊕ I))
     (k : Σ i : Fin 3, (bfzTripleWord u v t i).BfzExchangeable) :
     (u ++ v ++ t).bfzExchangeableEmb (bfzTripleExchangeableEmb u v t k) =
       WeightedIceQuiver.amalgamateRow (fun i : Fin 3 ↦ (bfzTripleWord u v t i).bfzExchangeableEmb)
         (bfzTripleVertexEmb u v t) (bfzTripleDisjoint u v t) k := by
-  rw [bfzExchangeableEmb_apply, WeightedIceQuiver.amalgamateRow_apply, bfzExchangeableEmb_apply]
-  rcases k with ⟨⟨_ | _ | _ | _, hi⟩, k⟩
-  · rfl
-  · rfl
-  · rfl
-  · omega
+  rcases k with ⟨i, k⟩
+  rw [bfzExchangeableEmb_apply, WeightedIceQuiver.amalgamateRow_apply,
+    bfzTripleExchangeableEmb_val]
 
 private def bfzTripleQuivers {u v t : List (I ⊕ I)}
     (q₀ : WeightedIceQuiver u.bfzExchangeableEmb)
@@ -908,8 +956,9 @@ theorem foldl_mutation_bfzQuiver_subword (u v t : List (I ⊕ I)) (A : Matrix I 
 
 private example :
     (([] : List (Fin 1 ⊕ Fin 1)).bfzQuiver !![(2 : ℤ)] ![1] (fun i ↦ by fin_cases i; decide)
-      (fun i j ↦ by fin_cases i; fin_cases j; rfl)).fullMatrix = 0 :=
-  fullMatrix_bfzQuiver_nil _ _ _ _
+      (fun i j ↦ by fin_cases i; fin_cases j; rfl)).fullMatrix = 0 := by
+  rw [fullMatrix_bfzQuiver_eq_sum]
+  simp
 
 private example :
     (([.inr 0, .inl 0] : List (Fin 1 ⊕ Fin 1)).bfzQuiver !![(2 : ℤ)] ![1]
