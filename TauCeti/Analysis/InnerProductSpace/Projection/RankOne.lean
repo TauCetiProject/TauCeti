@@ -30,6 +30,11 @@ Two unit vectors defining the same line projection differ by a scalar of norm on
 vectors has a well-defined value on each line projection, and the characterization expresses its
 basis-sum condition in terms of projections. For this frame-function condition, see A. M. Gleason,
 *Measures on the Closed Subspaces of a Hilbert Space*, 1957, §1.
+
+The projection of `w` onto the line `𝕜 ∙ v` has norm `‖⟪v, w⟫‖ / ‖v‖`
+(`Submodule.norm_starProjection_singleton_apply`). Composed with a symmetric operator `T`, it is
+`x ↦ ‖v‖⁻² ⟪T v, x⟫ v`, of operator norm `‖T v‖ / ‖v‖`
+(`LinearMap.IsSymmetric.norm_starProjection_singleton_comp`).
 -/
 
 public section
@@ -123,3 +128,52 @@ exists_orthonormalBasis_eq_rankOne_iff_isSymmetricProjection_and_finrank_range_e
   )
 
 end TauCeti
+
+namespace Submodule
+
+open scoped InnerProductSpace
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- The projection of `w` onto the line `𝕜 ∙ v` has norm `‖⟪v, w⟫‖ / ‖v‖`. -/
+theorem norm_starProjection_singleton_apply (v w : E) :
+    ‖(𝕜 ∙ v).starProjection w‖ = ‖⟪v, w⟫_𝕜‖ / ‖v‖ := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  have hv' : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
+  rw [starProjection_singleton, norm_smul, norm_div, RCLike.norm_ofReal,
+    abs_of_nonneg (by positivity)]
+  field_simp
+
+end Submodule
+
+namespace LinearMap.IsSymmetric
+
+open scoped InnerProductSpace
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- **The longitudinal part of a symmetric operator.** For a symmetric operator `T`, the projection
+onto the line `𝕜 ∙ v` composed with `T` has operator norm `‖T v‖ / ‖v‖`: it is
+`x ↦ ‖v‖⁻² ⟪T v, x⟫ v`. -/
+theorem norm_starProjection_singleton_comp {T : E →L[𝕜] E} (hT : (T : E →ₗ[𝕜] E).IsSymmetric)
+    (v : E) : ‖(𝕜 ∙ v).starProjection ∘L T‖ = ‖T v‖ / ‖v‖ := by
+  have happly (x : E) : ‖((𝕜 ∙ v).starProjection ∘L T) x‖ = ‖⟪T v, x⟫_𝕜‖ / ‖v‖ := by
+    rw [ContinuousLinearMap.comp_apply, Submodule.norm_starProjection_singleton_apply]
+    congr 2
+    exact (hT v x).symm
+  refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_) ?_
+  · rw [happly, div_mul_eq_mul_div]
+    gcongr
+    exact norm_inner_le_norm (𝕜 := 𝕜) (T v) x
+  · rcases eq_or_ne (T v) 0 with h | h
+    · rw [h, norm_zero, zero_div]
+      exact norm_nonneg _
+    have hpos : 0 < ‖T v‖ := norm_pos_iff.2 h
+    refine le_of_mul_le_mul_right ?_ hpos
+    calc ‖T v‖ / ‖v‖ * ‖T v‖ = ‖((𝕜 ∙ v).starProjection ∘L T) (T v)‖ := by
+          rw [happly, inner_self_eq_norm_sq_to_K, norm_pow, RCLike.norm_ofReal, abs_norm]
+          ring
+      _ ≤ ‖(𝕜 ∙ v).starProjection ∘L T‖ * ‖T v‖ := ContinuousLinearMap.le_opNorm _ _
+
+end LinearMap.IsSymmetric
