@@ -27,7 +27,7 @@ example : IsLeast {ε : ℝ | 0 ≤ ε ∧ ∃ (ΔA : ℝ →L[ℝ] ℝ) (Δb : 
 
 /-- With `α = β = 0` and `A y ≠ b`, no `ε` is admissible, so the hypothesis on a zero
 denominator is needed. -/
-example {𝕜 X Y : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+example {𝕜 X Y : Type*} [RCLike 𝕜] [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
     [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] (A : X →L[𝕜] Y) (y : X) (b : Y) (h : A y ≠ b) :
     {ε : ℝ | 0 ≤ ε ∧ ∃ (ΔA : X →L[𝕜] Y) (Δb : Y), ‖ΔA‖ ≤ ε * 0 ∧ ‖Δb‖ ≤ ε * 0 ∧
       (A + ΔA) y = b + Δb} = ∅ := by
@@ -38,8 +38,8 @@ example {𝕜 X Y : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace �
   simpa [hy, norm_le_zero_iff.1 hΔb] using he
 
 /-- With `α = β = 0` and `A y = b`, every `ε ≥ 0` is admissible and the backward error is `0`. -/
-example {𝕜 X Y : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-    [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] (A : X →L[𝕜] Y) (y : X) (b : Y) (h : A y = b) :
+example {𝕜 X Y : Type*} [RCLike 𝕜] [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
+    [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y] (A : X →L[𝕜] Y) (y : X) (b : Y) (h : A y = b) :
     IsLeast {ε : ℝ | 0 ≤ ε ∧ ∃ (ΔA : X →L[𝕜] Y) (Δb : Y), ‖ΔA‖ ≤ ε * 0 ∧ ‖Δb‖ ≤ ε * 0 ∧
       (A + ΔA) y = b + Δb} 0 := by
   have hl := isLeast_normwise_backwardError A y b le_rfl le_rfl fun _ ↦ h
@@ -47,9 +47,9 @@ example {𝕜 X Y : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace �
 
 /-- With `y = 0` and `0 < β`, the perturbation of `A` has no effect and the backward error is
 `‖b‖ / β`. -/
-example {𝕜 X Y : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
-    [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] (A : X →L[𝕜] Y) (b : Y) {α β : ℝ} (hα : 0 ≤ α)
-    (hβ : 0 < β) :
+example {𝕜 X Y : Type*} [RCLike 𝕜] [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
+    [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y] (A : X →L[𝕜] Y) (b : Y) {α β : ℝ}
+    (hα : 0 ≤ α) (hβ : 0 < β) :
     IsLeast {ε : ℝ | 0 ≤ ε ∧ ∃ (ΔA : X →L[𝕜] Y) (Δb : Y), ‖ΔA‖ ≤ ε * α ∧ ‖Δb‖ ≤ ε * β ∧
       (A + ΔA) 0 = b + Δb} (‖b‖ / β) := by
   have h := isLeast_normwise_backwardError A 0 b hα hβ.le

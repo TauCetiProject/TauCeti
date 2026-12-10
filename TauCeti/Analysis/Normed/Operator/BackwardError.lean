@@ -7,13 +7,14 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.RCLike.Basic
+import TauCeti.Analysis.Normed.Operator.Basic
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.Normed.Operator.Bilinear
 
 /-!
 # The normwise backward error
 
-Let `X` be a seminormed space and `Y` a normed space over `𝕜 = ℝ` or `ℂ`, let `A : X →L[𝕜] Y`,
+Let `X` and `Y` be seminormed spaces over `𝕜 = ℝ` or `ℂ`, let `A : X →L[𝕜] Y`,
 `y ∈ X`, `b ∈ Y`, and let `α, β ≥ 0` be tolerances with `α ‖y‖ + β = 0` only when `A y = b`.
 The least `ε ≥ 0` for which some `ΔA` and `Δb` with `‖ΔA‖ ≤ ε α` and `‖Δb‖ ≤ ε β` satisfy
 `(A + ΔA) y = b + Δb` is `‖b - A y‖ / (α ‖y‖ + β)`, read as `0` when `α ‖y‖ + β = 0`. This is
@@ -22,8 +23,6 @@ error.
 
 ## Main statements
 
-* `ContinuousLinearMap.norm_sub_apply_le_of_add_apply_eq`: if `(A + ΔA) y = b + Δb`, then
-  `‖b - A y‖ ≤ ‖ΔA‖ ‖y‖ + ‖Δb‖`.
 * `ContinuousLinearMap.isLeast_normwise_backwardError`: the formula of Rigal and Gaches.
 
 ## References
@@ -40,27 +39,13 @@ public section
 
 namespace ContinuousLinearMap
 
-/-- If a perturbation `(ΔA, Δb)` makes `y` an exact solution, `(A + ΔA) y = b + Δb`, then the
-residual `b - A y` has norm at most `‖ΔA‖ ‖y‖ + ‖Δb‖`. -/
-theorem norm_sub_apply_le_of_add_apply_eq {𝕜 𝕜₂ X Y : Type*} [NontriviallyNormedField 𝕜]
-    [NontriviallyNormedField 𝕜₂] [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
-    [SeminormedAddCommGroup Y] [NormedSpace 𝕜₂ Y] {σ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ]
-    {A ΔA : X →SL[σ] Y} {y : X} {b Δb : Y} (h : (A + ΔA) y = b + Δb) :
-    ‖b - A y‖ ≤ ‖ΔA‖ * ‖y‖ + ‖Δb‖ := by
-  rw [add_apply] at h
-  have hr : b - A y = ΔA y - Δb :=
-    sub_eq_sub_iff_add_eq_add.2 (h.symm.trans (add_comm _ _))
-  calc ‖b - A y‖ = ‖ΔA y - Δb‖ := by rw [hr]
-    _ ≤ ‖ΔA y‖ + ‖Δb‖ := norm_sub_le _ _
-    _ ≤ ‖ΔA‖ * ‖y‖ + ‖Δb‖ := by gcongr; exact ΔA.le_opNorm y
-
 /-- The normwise backward error (Rigal and Gaches): for tolerances `α, β ≥ 0` with
 `α ‖y‖ + β = 0` only when `A y = b`, the least `ε ≥ 0` for which perturbations
 `ΔA` and `Δb` with `‖ΔA‖ ≤ ε α` and `‖Δb‖ ≤ ε β` make `y` an exact solution of
 `(A + ΔA) y = b + Δb` is `‖b - A y‖ / (α ‖y‖ + β)`, read as `0` when `α ‖y‖ + β = 0`. -/
 theorem isLeast_normwise_backwardError {𝕜 X Y : Type*} [RCLike 𝕜] [SeminormedAddCommGroup X]
-    [NormedSpace 𝕜 X] [NormedAddCommGroup Y] [NormedSpace 𝕜 Y] (A : X →L[𝕜] Y) (y : X) (b : Y)
-    {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β) (hzero : α * ‖y‖ + β = 0 → A y = b) :
+    [NormedSpace 𝕜 X] [SeminormedAddCommGroup Y] [NormedSpace 𝕜 Y] (A : X →L[𝕜] Y) (y : X)
+    (b : Y) {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β) (hzero : α * ‖y‖ + β = 0 → A y = b) :
     IsLeast {ε : ℝ | 0 ≤ ε ∧ ∃ (ΔA : X →L[𝕜] Y) (Δb : Y), ‖ΔA‖ ≤ ε * α ∧ ‖Δb‖ ≤ ε * β ∧
       (A + ΔA) y = b + Δb} (‖b - A y‖ / (α * ‖y‖ + β)) := by
   set D := α * ‖y‖ + β
