@@ -67,6 +67,13 @@ theorem coe_logPathDefect {x y : WallComplement (fun Q : C.walls => (Q : Set V))
       log ((T.lift (A.chamber y))⁻¹ * A.pathProduct p * T.lift (A.chamber x)) := by
   rw [logPathDefect, Subtype.coe_mk, coe_pathDefect]
 
+/-- The empty path has zero logarithmic defect. -/
+@[simp]
+theorem logPathDefect_nil (x : WallComplement (fun Q : C.walls => (Q : Set V))) :
+    T.logPathDefect (Quiver.Path.nil : AdmissiblePLPath x x) = 0 := by
+  apply Subtype.ext
+  simp only [logPathDefect, pathDefect_nil, Subgroup.coe_one, log_one, LieSubmodule.coe_zero]
+
 /-- Logarithmic defects add under concatenation, since the successive kernel is central. -/
 @[simp]
 theorem logPathDefect_comp {x y z : WallComplement (fun Q : C.walls => (Q : Set V))}
