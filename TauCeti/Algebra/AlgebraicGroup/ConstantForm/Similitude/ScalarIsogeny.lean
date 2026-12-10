@@ -38,12 +38,15 @@ bilinear form. No hypothesis on `C`, on `2` or on the rank is used.
 
 ## The double cover
 
-The homomorphism is not surjective on points: a similitude lies in the image exactly when its
-multiplier is a square (`mem_range_scalarMulPoints_iff`), the preimages of `(g, r)` being the
-pairs `(c, c⁻¹ • g)` for the square roots `c` of `r`. So a similitude lifts as soon as a square
-root of its multiplier is adjoined, and applying this to the universal point shows that the
-coordinate algebra of the source is obtained from that of the target by adjoining a square root
-of the multiplier coordinate `ν`:
+The homomorphism need not be surjective on points: a similitude with values in an `R`-algebra `A`
+lies in the image exactly when its multiplier is a square (`mem_range_scalarMulPoints_iff`), the
+preimages of `(g, r)` being the pairs `(c, c⁻¹ • g)` for the square roots `c` of `r`. So it is
+surjective on `A`-points exactly when the multiplier of every similitude with values in `A` is a
+square (`scalarMulPoints_surjective_iff`); that holds over every `A` for the one-dimensional form
+`C = [1]`, and fails for `A = ℚ` and the standard alternating form. In all cases a similitude
+lifts as soon as a square root of its multiplier is adjoined, and applying this to the universal
+point shows that the coordinate algebra of the source is obtained from that of the target by
+adjoining a square root of the multiplier coordinate `ν`:
 
 ```text
 O(GSim(C))[X]/(X² - ν) ≃ O(𝔾_m × G_C),   X ↦ c

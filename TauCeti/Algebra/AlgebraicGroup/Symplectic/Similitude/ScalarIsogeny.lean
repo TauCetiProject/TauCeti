@@ -20,10 +20,13 @@ and `TauCeti.ConstantFormSimilitude.isIso_kernelFppfQuotientHom_scalarMulMap` at
 alternating form `C = Jₘ`, where `TauCeti.ConstantForm` and `TauCeti.ConstantFormSimilitude`
 specialize to `TauCeti.Symplectic` and `TauCeti.SymplecticSimilitude`.
 
-That isomorphism is one of fppf sheaves, and it is not an isomorphism on points. On points the
-image of `𝔾_m(A) × Sp₂ₘ(A)` is the group of similitudes whose multiplier is a square, while the
-multiplier `GSp₂ₘ(A) → Aˣ` is surjective, the Siegel cocharacter `c ↦ diag(1, c)` being a
-section. So the map on points is surjective exactly when every unit of `A` is a square. Over `ℚ`
+That isomorphism is one of fppf sheaves, so on sections over an `R`-algebra `A` it identifies the
+`A`-points of the fppf quotient with `GSp₂ₘ(A)`. Those are not the pointwise quotient
+`(𝔾_m(A) × Sp₂ₘ(A))/μ₂(A)`: the comparison from the pointwise quotient to `GSp₂ₘ(A)` is
+injective, and its image, the image of `𝔾_m(A) × Sp₂ₘ(A)`, is the group of similitudes whose
+multiplier is a square, while the multiplier `GSp₂ₘ(A) → Aˣ` is surjective, the Siegel
+cocharacter `c ↦ diag(1, c)` being a section. So multiplication by scalars
+`𝔾_m(A) × Sp₂ₘ(A) → GSp₂ₘ(A)` is surjective exactly when every unit of `A` is a square. Over `ℚ`
 it is not: `diag(1, 2)` is a similitude with multiplier `2`, which is not a square.
 
 ## Main results
@@ -79,8 +82,9 @@ theorem scalarMulPoints_surjective_iff :
     exact h p, fun h p ↦ h _⟩
 
 /-- **`𝔾_m(ℚ) × Sp₂ₘ(ℚ) → GSp₂ₘ(ℚ)` is not surjective**: the similitude `diag(1, 2)` has
-multiplier `2`, which is not a square. So the isomorphism `(𝔾_m × Sp₂ₘ)/μ₂ ≅ GSp₂ₘ` of group
-schemes is not visible on rational points. -/
+multiplier `2`, which is not a square. So the pointwise quotient `(ℚˣ × Sp₂ₘ(ℚ))/μ₂(ℚ)` is a
+proper subgroup of `GSp₂ₘ(ℚ)`, the group of rational points of the fppf quotient
+`(𝔾_m × Sp₂ₘ)/μ₂ ≅ GSp₂ₘ`. -/
 theorem not_surjective_scalarMulPoints_rat (R : Type u) [CommRing R] [Algebra R ℚ] (m : ℕ) :
     ¬ Function.Surjective (ConstantFormSimilitude.scalarMulPoints R (m + m) (JFin m R) ℚ) := by
   rw [scalarMulPoints_surjective_iff]
