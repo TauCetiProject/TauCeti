@@ -178,6 +178,10 @@ theorem active_mono : Monotone D.active := by
 /-- The active walls' supports at order `k`, retaining their original indices. -/
 abbrev levelSupport (k : ℕ) (j : D.active k) : Set V := (D.wall j).support
 
+/-- The real conormal of an active wall at a given cutoff. -/
+abbrev levelNormal (k : ℕ) (j : D.active k) : V →ₗ[ℝ] ℝ :=
+  h.realCharacter (D.wall j).normal
+
 /-- At each cutoff, equal affine spans force the projected labels to commute. -/
 theorem commute_projection_of_affineSpan_eq (k : ℕ) (a b : D.active k)
     (hab : affineSpan ℝ (D.levelSupport k a) = affineSpan ℝ (D.levelSupport k b)) :

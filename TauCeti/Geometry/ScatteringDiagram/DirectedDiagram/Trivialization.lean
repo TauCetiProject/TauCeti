@@ -239,15 +239,10 @@ theorem exists_positive_isolating_joint_loop {J : Set V} (hJ : J ∈ C.joints)
       γ.vertices.map WallComplement.val = [s.points 0, s.points 1, s.points 2, s.points 0] ∧
       A.pathProduct γ ∈
         (BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) (Nat.le_succ k)).ker := by
-  obtain ⟨s, x, γ, hpos, hp', hplane, hball, hskeleton, hfront, _, hcells, hvert⟩ :=
-    C.exists_positive_isolating_joint_loop hJ hp hU o ho hε
-  refine ⟨s, x, γ, hpos, hp', hplane, hball, hskeleton, hfront, ?_, hvert, ?_⟩
-  · intro j hz
-    obtain ⟨z, hzs, hzj⟩ := hz
-    obtain ⟨Q, hzQ, hQ, -⟩ := A.wallCover j z hzj
-    exact (hcells Q (FinitePolyhedralComplex.mem_cellsOfCodimension.mp Q.property).1
-      ⟨z, hzs, hzQ⟩).trans hQ
-  · exact T.coe_pathDefect_loop γ ▸ (T.pathDefect γ).property
+  obtain ⟨s, x, γ, hpos, hp', hplane, hball, hskeleton, hfront, _, hactive, hvert⟩ :=
+    A.exists_positive_isolating_joint_loop hJ hp hU o ho hε
+  exact ⟨s, x, γ, hpos, hp', hplane, hball, hskeleton, hfront, hactive, hvert,
+    T.coe_pathDefect_loop γ ▸ (T.pathDefect γ).property⟩
 
 end ChamberTrivialization
 

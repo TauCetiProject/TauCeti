@@ -16,7 +16,9 @@ import TauCeti.MeasureTheory.Function.L2Space
 
 A sequence `Y s` of functions with values in a real Banach space is a sequence of martingale
 differences for a filtration `ℱ` if each `Y s` is `ℱ (s + 1)`-measurable with
-`μ[Y s | ℱ s] = 0`; its partial sums `∑_{s < t} Y s` form a martingale. When the `Y s` are
+`μ[Y s | ℱ s] = 0`; its partial sums `∑_{s < t} Y s` form a martingale. The conditional
+differences `E_{s + 1} v_{s + 1} - E_s v_{s + 1}` of an arbitrary sequence `v` are martingale
+differences, so their synthesis started at `E₀ v₀` is a martingale. When the `Y s` are
 real-valued and square-integrable they are orthogonal in `L²`, so the second moment of a partial
 sum is the sum of the second moments of its terms. If these second moments are summable, the
 martingale is bounded in `L²`, hence in `L¹`, and the almost everywhere martingale convergence
@@ -28,6 +30,9 @@ theorem shows that the series `∑ Y s` converges almost everywhere.
   a martingale.
 * `MeasureTheory.Martingale.martingale_sum_range_indicator_sub`: the martingale transform of a
   martingale by predictable events, `∑_{k < n} 1_{A k} (f_{k+1} - f_k)`, is a martingale.
+* `TauCeti.MeasureTheory.martingale_condExp_add_sum_condExp_sub`: the synthesis
+  `E₀ v₀ + ∑_{s < k} (E_{s + 1} - E_s) v_{s + 1}` of the conditional differences of any sequence
+  `v` is a martingale.
 * `TauCeti.MeasureTheory.integral_sq_sum_range_of_condExp_eq_zero`: the second moment of a
   partial sum of square-integrable martingale differences is the sum of their second moments.
 * `TauCeti.MeasureTheory.exists_ae_tendsto_sum_range_of_summable_integral_sq`: if the second
@@ -69,6 +74,37 @@ theorem martingale_sum_range {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ
   rw [integral_finsetSum _ fun r _ ↦ (hint r).integrableOn,
     integral_finsetSum _ fun r _ ↦ (hint r).integrableOn, ← sum_range_add_sum_Ico _ hst,
     sum_eq_zero hzero, add_zero]
+
+/-- **Synthesis of conditional differences.** For any sequence `v` of functions, the process
+
+`k ↦ E₀ v₀ + ∑_{s < k} (E_{s + 1} - E_s) v_{s + 1}`
+
+is a martingale: its differences are the conditional differences of the `v`s. -/
+theorem martingale_condExp_add_sum_condExp_sub [IsFiniteMeasure μ] {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (v : ℕ → Ω → E) :
+    Martingale (fun k ω ↦ μ[v 0 | ℱ 0] ω +
+      ∑ s ∈ range k, (μ[v (s + 1) | ℱ (s + 1)] ω - μ[v (s + 1) | ℱ s] ω)) ℱ μ := by
+  refine martingale_of_condExp_sub_eq_zero_nat (fun k ↦ ?_) (fun k ↦ ?_) fun k ↦ ?_
+  · exact (stronglyMeasurable_condExp.mono (ℱ.mono k.zero_le)).add
+      (stronglyMeasurable_sum_range_of_succ (fun s ↦ stronglyMeasurable_condExp.sub
+        (stronglyMeasurable_condExp.mono (ℱ.mono s.le_succ))) k)
+  · exact integrable_condExp.add
+      (integrable_finsetSum _ fun s _ ↦ integrable_condExp.sub integrable_condExp)
+  · have hdiff : ((fun ω ↦ μ[v 0 | ℱ 0] ω +
+          ∑ s ∈ range (k + 1), (μ[v (s + 1) | ℱ (s + 1)] ω - μ[v (s + 1) | ℱ s] ω)) -
+        fun ω ↦ μ[v 0 | ℱ 0] ω +
+          ∑ s ∈ range k, (μ[v (s + 1) | ℱ (s + 1)] ω - μ[v (s + 1) | ℱ s] ω)) =
+        μ[v (k + 1) | ℱ (k + 1)] - μ[v (k + 1) | ℱ k] := by
+      ext ω
+      simp only [Pi.sub_apply, sum_range_succ]
+      abel
+    rw [hdiff]
+    filter_upwards [condExp_sub (m := ℱ k) (integrable_condExp (m := ℱ (k + 1)) (f := v (k + 1)))
+      (integrable_condExp (m := ℱ k) (f := v (k + 1))),
+      condExp_condExp_of_le (f := v (k + 1)) (μ := μ) (ℱ.mono k.le_succ) (ℱ.le (k + 1))]
+      with ω h₁ h₂
+    rw [h₁, Pi.sub_apply, h₂, condExp_of_stronglyMeasurable (ℱ.le k) stronglyMeasurable_condExp
+      integrable_condExp, sub_self, Pi.zero_apply]
 
 variable {Y : ℕ → Ω → ℝ}
 
