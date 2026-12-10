@@ -37,9 +37,9 @@ Bierstone and Milman, which keeps the mark `r`. This file proves three propertie
   changes the space by an isomorphism, yet divides the marked ideal by `r` copies of the centre:
   for `I = (x³)` and `P = (x)` on the affine line, the transform of `(I, 2)` is `(x)`.
 * **Cosupport.** Off the exceptional divisor the controlled transform has the stalk orders of `I`
-  (`IdealSheafData.stalkOrder_blowupTransform_of_notMem_support`). If `I ≤ Pʳ`, every point of the
-  centre lies in the cosupport of `(I, r)`, so the cosupport of the controlled transform lies over
-  the cosupport of `(I, r)` (`IdealSheafData.cosupport_blowupTransform_subset`).
+  (`IdealSheafData.stalkOrder_blowupTransform_of_notMem_support`). If `I ≤ Pᵈ`, every point of the
+  centre lies in the cosupport of `(I, d)`, so the cosupport at mark `d` of the transform lies over
+  the cosupport of `(I, d)` (`IdealSheafData.cosupport_blowupTransform_subset`).
 
 ## References
 
@@ -68,13 +68,11 @@ theorem comap_blowupTransform_blowupMap {P I : X.IdealSheafData} {r : ℕ} (h : 
   have hle : I.comap P.blowupToBase ≤ P.comap P.blowupToBase ^ r := by
     rw [← comap_pow]
     exact comap_mono _ h
-  have hE : (P.comap P.blowupToBase ^ r).comap (P.blowupMap g) =
-      (P.comap g).comap (P.comap g).blowupToBase ^ r := by
-    rw [comap_pow, comap_comap_blowupMap]
+  have hE := TauCeti.isEffectiveCartier_pow (P.comap g).isEffectiveCartier_comap_blowupToBase r
+  rw [← comap_comap_blowupMap, ← comap_pow] at hE
   rw [blowupTransform_def, comap_colon _ _
     (TauCeti.isEffectiveCartier_pow P.isEffectiveCartier_comap_blowupToBase r).locallyPrincipal
-    hle _ (hE ▸ TauCeti.isEffectiveCartier_pow (P.comap g).isEffectiveCartier_comap_blowupToBase r),
-    hE, ← comap_comp I, blowupMap_blowupToBase, comap_comp, blowupTransform_def]
+    hle _ hE, comap_pow, comap_comap_blowupMap, comap_comap_blowupMap, blowupTransform_def]
 
 /-- **Controlled transforms along Cartier centres.** If `P` is an effective Cartier divisor, the
 blowup along `P` is an isomorphism, and the transform of order `r` of `I` is the inverse image of
@@ -96,17 +94,16 @@ theorem stalkOrder_blowupTransform_of_notMem_support (P I : X.IdealSheafData) (r
     P.blowupToBase.isIso_stalkMap_of_mem_isoLocus
       ((P.blowupToBase.le_isoLocus_iff (U := P.support.compl)).mpr inferInstance hz)
   rw [stalkOrder_def, stalkIdeal_blowupTransform_of_notMem_support P I r hz, ← stalkIdeal_comap,
-    ← stalkOrder_def, stalkOrder_comap_of_isIso]
+    ← stalkOrder_def, stalkOrder_comap_of_isIso_stalkMap]
 
-/-- **The cosupport of a controlled transform lies over the cosupport.** If `I ≤ Pʳ` and `d ≤ r`,
-then every point of the blowup along `P` at which the transform of order `r` of `I` has order at
-least `d` maps to a point at which `I` has order at least `d`. -/
-theorem cosupport_blowupTransform_subset {P I : X.IdealSheafData} {r d : ℕ} (h : I ≤ P ^ r)
-    (hd : d ≤ r) :
-    (P.blowupTransform I r).cosupport d ⊆ P.blowupToBase ⁻¹' I.cosupport d := by
+/-- **The cosupport of a controlled transform lies over the cosupport.** If `I ≤ Pᵈ`, then for
+every order `r`, every point of the blowup along `P` at which the transform of order `r` of `I` has
+order at least `d` maps to a point at which `I` has order at least `d`. -/
+theorem cosupport_blowupTransform_subset {P I : X.IdealSheafData} {d : ℕ} (h : I ≤ P ^ d)
+    (r : ℕ) : (P.blowupTransform I r).cosupport d ⊆ P.blowupToBase ⁻¹' I.cosupport d := by
   intro z hz
   by_cases hzP : P.blowupToBase z ∈ P.support
-  · exact I.cosupport_antitone hd (support_subset_cosupport_of_le_pow h hzP)
+  · exact support_subset_cosupport_of_le_pow h hzP
   · rw [Set.mem_preimage, mem_cosupport_iff,
       ← stalkOrder_blowupTransform_of_notMem_support P I r hzP]
     exact (mem_cosupport_iff _ _ _).mp hz
