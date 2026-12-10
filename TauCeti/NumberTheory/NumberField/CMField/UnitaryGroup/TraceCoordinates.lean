@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Lattice.Full
 public import TauCeti.Algebra.Module.ZLattice.Dual
 public import TauCeti.Analysis.Normed.Lp.PiLp.Sign
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
 import Mathlib.Algebra.Module.LinearMap.Rat
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.Data.Matrix.DotProduct
@@ -23,6 +24,12 @@ product. This gives the trace pairing without changing the Euclidean lengths of 
 coordinates. For an integer submodule spanning over `ℚ`, the Euclidean dual of its image is
 exactly the signed image of its trace dual, including for indefinite frames. This identifies
 the vectors whose lengths enter Euclidean transference inequalities.
+
+At each infinite place the Hermitian pairing is bounded by the lengths of the archimedean
+coordinates (`TauCeti.FramedHermitianSpace.infinitePlace_gram_le`). Lattice vectors of bounded
+length therefore have integral pairings bounded at every infinite place, so matrices `Y* J Y` whose
+columns are such vectors take finitely many values
+(`TauCeti.FramedHermitianSpace.exists_finite_forall_gram_mem`).
 
 The trace coordinates of a rational basis form a real basis, so the image
 of a full rational lattice is a discrete `ℤ`-lattice spanning the Euclidean space, whose real
@@ -74,6 +81,27 @@ theorem infinitePlace_gram_le {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
       ≤ ‖V.archCoordsAt w x‖ * ‖PiLp.sign (𝕜 := ℂ) s (V.archCoordsAt w y)‖ :=
         norm_inner_le_norm _ _
     _ = ‖V.archCoordsAt w x‖ * ‖V.archCoordsAt w y‖ := by rw [LinearIsometryEquiv.norm_map]
+
+/-- **Short lattice vectors have finitely many Gram matrices.** For every `r` there is a finite set
+`S` of matrices over `E` that contains `Y* J Y` whenever the columns of `Y` lie in the lattice `Λ_W`
+of a space `W` of signs `s` and have length at most `r`, `J` being the matrix of `W`. -/
+theorem exists_finite_forall_gram_mem {s : ι → ℤˣ} (r : ℝ) :
+    ∃ S : Set (Matrix ι ι E), S.Finite ∧ ∀ (W : FramedHermitianSpace E s) (Y : Matrix ι ι E),
+      (∀ j, Y.col j ∈ W.lattice ∧ W.vectorLength (Y.col j) ≤ r) → Yᴴ * W.gram * Y ∈ S := by
+  refine ⟨Set.univ.pi fun _ ↦ Set.univ.pi fun _ ↦
+      {x : E | IsIntegral ℤ x ∧ ∀ φ : E →+* ℂ, ‖φ x‖ ≤ r * r},
+    Set.Finite.pi fun _ ↦ Set.Finite.pi fun _ ↦ Embeddings.finite_of_norm_le E ℂ (r * r),
+    fun W Y hY i _ j _ ↦ ⟨?_, fun φ ↦ ?_⟩⟩
+  · rw [conjTranspose_mul_mul_apply]
+    exact W.isIntegral_star_dotProduct_gram_mulVec (hY j).1 (hY i).1
+  · rw [conjTranspose_mul_mul_apply, ← InfinitePlace.apply]
+    calc _ ≤ ‖W.archCoordsAt _ (Y.col i)‖ * ‖W.archCoordsAt _ (Y.col j)‖ :=
+          W.infinitePlace_gram_le _ _ _
+      _ ≤ W.vectorLength (Y.col i) * W.vectorLength (Y.col j) :=
+        mul_le_mul (W.norm_archCoordsAt_le_vectorLength _ _)
+          (W.norm_archCoordsAt_le_vectorLength _ _) (norm_nonneg _) (W.vectorLength_nonneg _)
+      _ ≤ r * r := mul_le_mul (hY i).2 (hY j).2 (W.vectorLength_nonneg _)
+        ((W.vectorLength_nonneg _).trans (hY i).2)
 
 /-- The trace of the Hermitian pairing is twice the real Euclidean inner product of the
 archimedean coordinates with the frame signs applied to one argument. -/
