@@ -38,11 +38,14 @@ namespace TauCeti
 open TauCeti.GradedAlgebra (mem_wordSpan_self wordSpan wordSpan_single_eq_span_range
   wordSpan_single_zero)
 
-variable {I R : Type*} [CommRing R] [DecidableEq I]
-variable (χ : I → I → R) (hχ : ∀ i j, χ i j = χ j i)
+variable {I R : Type*}
 
 local notation "deg" => fun i : I => Finsupp.single i (1 : ℕ)
 local notation "𝒯" => wordSpan R (ι R : I → FreeAlgebra R I) deg
+
+section FreePairing
+
+variable [CommSemiring R] [DecidableEq I] (χ : I → I → R)
 
 /-- Distinct multidegree components of the free algebra are orthogonal for the free half pairing. -/
 theorem freePairing_eq_zero_of_mem_wordSpan_of_ne {μ ν : I →₀ ℕ} (h : μ ≠ ν)
@@ -69,6 +72,10 @@ private theorem freePairing_decompose_left {ν : I →₀ ℕ} {y : FreeAlgebra 
         freePairing_eq_zero_of_mem_wordSpan_of_ne χ h z.property hy]
   | add x z hx hz => simp only [DirectSum.decompose_add, DirectSum.add_apply,
       Submodule.coe_add, map_add, LinearMap.add_apply, hx, hz]
+
+end FreePairing
+
+variable [CommRing R] [DecidableEq I] (χ : I → I → R) (hχ : ∀ i j, χ i j = χ j i)
 
 /-- Every multidegree component of an element of Lusztig's radical ideal belongs to the ideal. -/
 theorem isHomogeneous_halfIdeal : (halfIdeal χ hχ).IsHomogeneous 𝒯 := by
