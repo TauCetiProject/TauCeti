@@ -31,6 +31,10 @@ second edition, Theorem 3.12.
 
 * `TauCeti.GeneralLinear.isHomeomorph_hopfIdealPointsSubgroupMulEquiv`: the intrinsic point
   topology agrees with that induced from the matrix group.
+* `TauCeti.GeneralLinear.hopfIdealPointsSubgroupContinuousMulEquiv`: the resulting topological
+  group isomorphism.
+* `TauCeti.GeneralLinear.hopfIdealPointsCongr`: comparison of the matrix points of two
+  isomorphic quotient coordinate algebras.
 * `TauCeti.GeneralLinear.instFiniteConnectedComponentsHopfIdealPointsSubgroup`: component
   finiteness transfers from the quotient point space to the matrix subgroup.
 * `TauCeti.GeneralLinear.isClosed_hopfIdealPointsSubgroup`: over a T1 topological ring, the
@@ -60,6 +64,60 @@ theorem isHomeomorph_hopfIdealPointsSubgroupMulEquiv
       coe_hopfIdealPointsSubgroupMulEquiv_apply n I (CommAlgCat.of k R) x
   rw [heq]
   exact (pointsContinuousMulEquiv (k := k) n).isEmbedding.comp (isEmbedding_quotientPointsHom R H I)
+
+/-- The quotient's points with their evaluation topology are isomorphic as a topological group
+to the matrix subgroup cut out by the Hopf ideal. -/
+noncomputable def hopfIdealPointsSubgroupContinuousMulEquiv
+    (I : HopfIdeal k (coordinateHopfAlgebra k n)) :
+    HopfAlgebra.points (R := k) (H := CommHopfAlgCat.quotient (coordinateHopfAlgebra k n) I)
+      (CommAlgCat.of k R) ≃ₜ* hopfIdealPointsSubgroup n I R := by
+  have h := isHomeomorph_hopfIdealPointsSubgroupMulEquiv (R := R) n I
+  exact (hopfIdealPointsSubgroupMulEquiv n I (CommAlgCat.of k R)).toContinuousMulEquiv
+    (fun _ ↦ (h.isOpenMap.isQuotientMap h.continuous h.surjective).isCoinducing.isOpen_preimage)
+
+/-- Forgetting continuity recovers the matrix realization of quotient points. -/
+@[simp]
+theorem toMulEquiv_hopfIdealPointsSubgroupContinuousMulEquiv
+    (I : HopfIdeal k (coordinateHopfAlgebra k n)) :
+    (hopfIdealPointsSubgroupContinuousMulEquiv (R := R) n I : _ ≃* _) =
+      hopfIdealPointsSubgroupMulEquiv n I (CommAlgCat.of k R) :=
+  (rfl)
+
+section Congr
+
+variable {n} {m : ℕ} {I : HopfIdeal k (coordinateHopfAlgebra k m)}
+  {J : HopfIdeal k (coordinateHopfAlgebra k n)}
+  (e : CommHopfAlgCat.quotient (coordinateHopfAlgebra k n) J ≃ₐc[k]
+    CommHopfAlgCat.quotient (coordinateHopfAlgebra k m) I)
+
+/-- A coordinate bialgebra isomorphism induces a topological group isomorphism between the
+matrix point subgroups, going in the opposite direction. -/
+noncomputable def hopfIdealPointsCongr :
+    hopfIdealPointsSubgroup m I R ≃ₜ* hopfIdealPointsSubgroup n J R :=
+  ((hopfIdealPointsSubgroupContinuousMulEquiv m I).symm.trans
+    (e.mapDomainContinuousMulEquiv (R := R))).trans
+      (hopfIdealPointsSubgroupContinuousMulEquiv n J)
+
+/-- In intrinsic point coordinates, the comparison sends a point to its precomposition with
+the given bialgebra isomorphism. -/
+@[simp]
+theorem hopfIdealPointsCongr_apply_point
+    (x : HopfAlgebra.points (R := k)
+      (H := CommHopfAlgCat.quotient (coordinateHopfAlgebra k m) I) (CommAlgCat.of k R)) :
+    hopfIdealPointsCongr e (hopfIdealPointsSubgroupContinuousMulEquiv (R := R) m I x) =
+      hopfIdealPointsSubgroupContinuousMulEquiv (R := R) n J (e.toBialgHom.mapDomain x) := by
+  simp [hopfIdealPointsCongr]
+
+/-- Inverting the point comparison corresponds to inverting the coordinate isomorphism. -/
+@[simp]
+theorem hopfIdealPointsCongr_symm :
+    (hopfIdealPointsCongr (R := R) e).symm = hopfIdealPointsCongr e.symm := by
+  ext x
+  simp only [hopfIdealPointsCongr, ContinuousMulEquiv.symm_trans_apply,
+    BialgEquiv.mapDomainContinuousMulEquiv_symm, ContinuousMulEquiv.trans_apply,
+    ContinuousMulEquiv.symm_symm]
+
+end Congr
 
 /-- The matrix subgroup has finitely many connected components whenever the points of the
 quotient coordinate algebra do. -/
