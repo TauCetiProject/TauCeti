@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Normed.Ring.Ultra
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Coset
 import Mathlib.Analysis.Normed.Unbundled.RingSeminorm
 import TauCeti.Analysis.ExteriorPower.Nonarchimedean
-import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Pi
 
 /-!
