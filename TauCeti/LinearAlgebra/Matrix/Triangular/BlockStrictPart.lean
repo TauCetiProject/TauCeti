@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
+public import Mathlib.LinearAlgebra.Matrix.Trace
 
 /-!
 # Strict triangular parts inside blocks
@@ -47,9 +48,23 @@ theorem diag_blockStrictUpperPart {ι α β R : Type*} [Zero R] [LT α] [Decidab
   exact blockStrictUpperPart_apply_self Z ε o i
 
 /-- The blockwise strict upper part is block triangular for the chosen ranking. -/
-theorem blockTriangular_blockStrictUpperPart {ι α β R : Type*} [Zero R] [Preorder α]
-    [DecidableLT α] [DecidableEq β] (Z : Matrix ι ι R) (ε : ι → β) (o : ι → α) :
+theorem blockTriangular_blockStrictUpperPart {ι α β R : Type*} [Zero R] [LT α]
+    [DecidableLT α] [Std.Asymm ((· < ·) : α → α → Prop)] [DecidableEq β]
+    (Z : Matrix ι ι R) (ε : ι → β) (o : ι → α) :
     (Z.blockStrictUpperPart ε o).BlockTriangular o :=
-  fun _ _ h ↦ by simp [not_lt_of_ge h.le]
+  fun _ _ h ↦ by simp [asymm h]
+
+/-- Subtracting the blockwise strict upper and lower parts does not change the trace
+against a diagonal matrix. -/
+theorem trace_diagonal_mul_sub_blockStrictUpperPart_sub {ι α β R : Type*}
+    [Fintype ι] [DecidableEq ι] [LT α] [DecidableLT α] [Std.Irrefl ((· < ·) : α → α → Prop)]
+    [DecidableEq β] [NonUnitalNonAssocRing R]
+    (Z : Matrix ι ι R) (ε : ι → β) (o : ι → α) (d : ι → R) :
+    (diagonal d * (Z - Z.blockStrictUpperPart ε o -
+      Z.blockStrictUpperPart ε (OrderDual.toDual ∘ o))).trace = (diagonal d * Z).trace := by
+  have : Std.Irrefl ((· < ·) : αᵒᵈ → αᵒᵈ → Prop) :=
+    ⟨fun a ↦ irrefl (r := ((· < ·) : α → α → Prop)) (OrderDual.ofDual a)⟩
+  simp only [trace, diag_apply, diagonal_mul, Matrix.sub_apply, blockStrictUpperPart_apply_self,
+    sub_zero]
 
 end Matrix

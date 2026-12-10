@@ -6,6 +6,7 @@ Authors: Claude
 module
 
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Data.Finset.BooleanAlgebra
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
@@ -532,6 +533,29 @@ theorem re_trace_toBlock_mul_conjTranspose_self (A : Matrix m n 𝕜) (p : m →
   rw [toBlock_mul_eq_add p q p A Aᴴ]
   simp only [toBlock, ← conjTranspose_submatrix, trace_add, map_add,
     re_trace_mul_conjTranspose_self, ← frobenius_norm_sq_eq_sum_norm_sq]
+
+/-- If transposing an entry across a coordinate cut preserves its norm, the squared Frobenius
+norm of the commutator with the coordinate projection is twice the sum of squared entry norms
+in the block with rows outside the cut and columns inside it. -/
+theorem frobenius_norm_lie_diagonal_ite_sq_eq_two_mul_sum {K : Type*} [SeminormedRing K]
+    [DecidableEq n] (A : Matrix n n K) (s : Finset n)
+    (h : ∀ i ∈ s, ∀ j ∈ sᶜ, ‖A i j‖ = ‖A j i‖) :
+    ‖⁅diagonal fun i ↦ if i ∈ s then (1 : K) else 0, A⁆‖ ^ 2 =
+      2 * ∑ i ∈ s, ∑ j ∈ sᶜ, ‖A j i‖ ^ 2 := by
+  rw [frobenius_norm_lie_diagonal_ite_sq]
+  simp only [frobenius_norm_toBlock_sq_eq_sum_ite]
+  rw [Finset.sum_comm (f := fun j i ↦ if j ∉ s ∧ i ∈ s then ‖A j i‖ ^ 2 else 0), two_mul]
+  simp_rw [and_comm (a := _ ∉ s)]
+  have hsum (f : n → n → ℝ) :
+      (∑ i, ∑ j, if i ∈ s ∧ j ∉ s then f i j else 0) = ∑ i ∈ s, ∑ j ∈ sᶜ, f i j := by
+    calc
+      _ = ∑ i, if i ∈ s then ∑ j, if j ∈ sᶜ then f i j else 0 else 0 := by
+        exact Finset.sum_congr rfl fun i _ ↦ by by_cases hi : i ∈ s <;> simp [hi]
+      _ = _ := by simp only [Finset.sum_ite_mem, Finset.univ_inter]
+  rw [hsum, hsum]
+  congr 1
+  exact Finset.sum_congr rfl fun i hi ↦
+    Finset.sum_congr rfl fun j hj ↦ by rw [h i hi j hj]
 
 open scoped Matrix.Norms.Frobenius in
 /-- Each entry of a real matrix is bounded in absolute value by the square root of the trace of
