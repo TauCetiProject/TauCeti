@@ -11,23 +11,21 @@ public import TauCeti.Combinatorics.Graph.Orientation.Harmonic
 /-!
 # Harmonic cochains carry no current through bridges
 
-Fix a multigraph `G` with finitely many actual edges, chosen endpoint maps `tail` and `head`, and
-rational edge lengths `ℓ`. For a set `S` of vertices, the edge pairing of a cochain `c` with the
-differential of the indicator of `S` is the net current of `c` out of `S`: the sum of `c e / ℓ e`
-over the edges leaving `S` minus the sum over the edges entering it. A harmonic cochain is
-orthogonal to every exact cochain, so it satisfies Kirchhoff's current law for every cut: the
-current leaving `S` equals the current entering it. In particular, if a single edge crosses
-the cut, a harmonic cochain vanishes on it.
+Fix a multigraph `G` with finitely many actual edges and rational edge lengths `ℓ`. In
+`TauCeti.Combinatorics.Graph.HarmonicCochain`, Kirchhoff's current law for cuts
+(`Graph.sum_div_out_eq_sum_div_in_of_mem_harmonicCochains`) shows that a harmonic cochain vanishes
+on an edge that is the only one crossing a cut, provided its length is nonzero in the coefficient
+field.
 
-For an orientation of `G`, the edges crossing the cut of `S` in the sense of
-`Graph.edgeCut` are exactly the edges with one chosen endpoint in `S`. A bridge is an edge forming
-a cut by itself (`Graph.IsBridge`), so every harmonic cochain vanishes on every bridge. When no
-length vanishes in the coefficient field the converse holds: an edge on which all harmonic
-cochains vanish is a bridge, since the cochain supported on that edge is then exact and a potential
-realizing it separates the two ends of the edge. Consequently the harmonic cochains are zero
-exactly when `G` is a forest, and a cochain vanishing off the bridges is exact. For positive
-lengths and coefficients of characteristic zero, the harmonic projection of a cochain vanishes on
-the bridges and does not depend on the values of the cochain there.
+For an orientation of `G`, the edges crossing the cut of `S` in the sense of `Graph.edgeCut` are
+exactly the edges with one chosen endpoint in `S`. A bridge is an edge forming a cut by itself
+(`Graph.IsBridge`), so every harmonic cochain vanishes on every bridge whose length is nonzero in
+the coefficient field. When no length vanishes in the coefficient field the converse holds: an
+edge on which all harmonic cochains vanish is a bridge, since the cochain supported on that edge
+is then exact and a potential realizing it separates the two ends of the edge. Consequently the
+harmonic cochains are zero exactly when `G` is a forest, and a cochain vanishing off the bridges
+is exact. For positive lengths and coefficients of characteristic zero, the harmonic projection
+of a cochain vanishes on the bridges and does not depend on the values of the cochain there.
 
 When a tree is attached to a graph at one vertex, or a chain of edges is hung off it, every new
 edge is a bridge of the enlarged graph. So these edges carry no harmonic current, and the
@@ -37,21 +35,16 @@ normalization.
 
 ## Main results
 
-* `Graph.edgePairing_edgeDifferential_indicator`: the pairing with the differential of an
-  indicator is the net current out of a set of vertices.
-* `Graph.sum_div_out_eq_sum_div_in_of_mem_harmonicCochains`: Kirchhoff's current law for cuts.
-* `Graph.apply_eq_zero_of_mem_harmonicCochains_of_crossing`: a harmonic cochain vanishes on an
-  edge that is the only one crossing a cut.
 * `Graph.Orientation.apply_eq_zero_of_mem_harmonicCochains_of_isBridge`: harmonic cochains
-  vanish on bridges.
+  vanish on every bridge whose length is nonzero in the coefficient field.
 * `Graph.Orientation.isBridge_iff_forall_mem_harmonicCochains`: for nonzero lengths, an edge is a
   bridge exactly when every harmonic cochain vanishes on it.
 * `Graph.Orientation.harmonicCochains_eq_bot_iff_isForest`: for nonzero lengths, the harmonic
   cochains are zero exactly on a forest.
-* `Graph.Orientation.mem_exactCochains_of_forall_not_isBridge`: a cochain supported on bridges is
-  exact.
-* `Graph.Orientation.harmonicProjectionOnto_eq_of_forall_not_isBridge`: the harmonic projection
-  only depends on the values off the bridges.
+* `Graph.Orientation.mem_exactCochains_of_forall_not_isBridge_apply_eq_zero`: a cochain supported
+  on bridges is exact.
+* `Graph.Orientation.harmonicProjectionOnto_eq_of_forall_not_isBridge_apply_eq`: the harmonic
+  projection only depends on the values off the bridges.
 
 ## References
 
@@ -68,54 +61,6 @@ namespace Graph
 
 variable {V E : Type*} {G : Graph V E}
 
-/-! ### Currents through a cut -/
-
-section Cut
-
-variable (tail head : G.edgeSet → G.vertexSet) {k : Type*} [Field k] [Fintype G.edgeSet]
-  (length : G.edgeSet → ℚ)
-
-/-- The edge pairing of a cochain with the differential of the indicator of a set `S` of vertices
-is the net current of the cochain out of `S`: the current on the edges with tail in `S` and head
-outside, minus the current on the edges with head in `S` and tail outside. -/
-theorem edgePairing_edgeDifferential_indicator (S : Set G.vertexSet) [DecidablePred (· ∈ S)]
-    (c : G.edgeSet → k) :
-    edgePairing length (edgeDifferential tail head (S.indicator 1)) c =
-      ∑ e with tail e ∈ S ∧ head e ∉ S, c e / length e -
-        ∑ e with head e ∈ S ∧ tail e ∉ S, c e / length e := by
-  rw [edgePairing_apply, sum_filter, sum_filter, ← sum_sub_distrib]
-  refine sum_congr rfl fun e _ ↦ ?_
-  by_cases ht : tail e ∈ S <;> by_cases hh : head e ∈ S <;> simp [ht, hh, neg_div]
-
-variable {tail head length}
-
-/-- *Kirchhoff's current law for cuts*: the current of a harmonic cochain out of any set of
-vertices equals its current into that set. -/
-theorem sum_div_out_eq_sum_div_in_of_mem_harmonicCochains {c : G.edgeSet → k}
-    (hc : c ∈ harmonicCochains k tail head length) (S : Set G.vertexSet) [DecidablePred (· ∈ S)] :
-    ∑ e with tail e ∈ S ∧ head e ∉ S, c e / length e =
-      ∑ e with head e ∈ S ∧ tail e ∉ S, c e / length e := by
-  rw [← orthogonal_exactCochains] at hc
-  have h := hc _ (edgeDifferential_mem_exactCochains tail head (S.indicator 1))
-  rwa [edgePairing_edgeDifferential_indicator, sub_eq_zero] at h
-
-/-- A harmonic cochain vanishes on an edge that is the only edge crossing a cut, that is, the
-only edge with exactly one endpoint in a given set of vertices. -/
-theorem apply_eq_zero_of_mem_harmonicCochains_of_crossing {c : G.edgeSet → k}
-    (hc : c ∈ harmonicCochains k tail head length) {e : G.edgeSet} (hlen : (length e : k) ≠ 0)
-    (S : Set G.vertexSet) (hS : ∀ e', ¬(tail e' ∈ S ↔ head e' ∈ S) ↔ e' = e) : c e = 0 := by
-  rw [← orthogonal_exactCochains] at hc
-  have h := hc _ (edgeDifferential_mem_exactCochains tail head (S.indicator 1))
-  rw [edgePairing_apply, sum_eq_single e (fun e' _ he' ↦ ?_) (by simp)] at h
-  · have he := (hS e).2 rfl
-    by_cases ht : tail e ∈ S <;> by_cases hh : head e ∈ S <;> simp_all
-  · have he' : tail e' ∈ S ↔ head e' ∈ S := not_not.1 fun h ↦ he' ((hS e').1 h)
-    by_cases ht : tail e' ∈ S
-    · simp [ht, he'.1 ht]
-    · simp [ht, mt he'.2 ht]
-
-end Cut
-
 /-! ### Bridges of an oriented graph -/
 
 namespace Orientation
@@ -131,7 +76,8 @@ theorem val_mem_edgeCut_iff (S : Set V) (e : G.edgeSet) :
 
 variable {k : Type*} [Field k] [Fintype G.edgeSet] {length : G.edgeSet → ℚ}
 
-/-- Every harmonic cochain vanishes on every bridge. -/
+/-- Every harmonic cochain vanishes on every bridge whose length is nonzero in the coefficient
+field. -/
 theorem apply_eq_zero_of_mem_harmonicCochains_of_isBridge {o : G.Orientation} {c : G.edgeSet → k}
     (hc : c ∈ harmonicCochains k o.tail o.head length) {e : G.edgeSet} (he : G.IsBridge e.val)
     (hlen : (length e : k) ≠ 0) : c e = 0 := by
@@ -206,8 +152,8 @@ theorem harmonicCochains_eq_bot_iff_isForest (o : G.Orientation)
 
 omit [Fintype G.edgeSet] in
 /-- A cochain vanishing on every edge that is not a bridge is exact. -/
-theorem mem_exactCochains_of_forall_not_isBridge [Finite G.edgeSet] (o : G.Orientation)
-    {c : G.edgeSet → k} (hc : ∀ e : G.edgeSet, ¬G.IsBridge e.val → c e = 0) :
+theorem mem_exactCochains_of_forall_not_isBridge_apply_eq_zero [Finite G.edgeSet]
+    (o : G.Orientation) {c : G.edgeSet → k} (hc : ∀ e : G.edgeSet, ¬G.IsBridge e.val → c e = 0) :
     c ∈ exactCochains k o.tail o.head := by
   have := Fintype.ofFinite G.edgeSet
   have hlen (e : G.edgeSet) : ((fun _ ↦ 1 : G.edgeSet → ℚ) e : k) ≠ 0 := by simp
@@ -231,13 +177,13 @@ theorem harmonicProjectionOnto_apply_of_isBridge (o : G.Orientation) (hpos : ∀
 
 /-- The harmonic projection of a cochain depends only on its values on the edges that are not
 bridges. -/
-theorem harmonicProjectionOnto_eq_of_forall_not_isBridge (o : G.Orientation)
+theorem harmonicProjectionOnto_eq_of_forall_not_isBridge_apply_eq (o : G.Orientation)
     (hpos : ∀ e, 0 < length e) {c c' : G.edgeSet → k}
     (h : ∀ e : G.edgeSet, ¬G.IsBridge e.val → c e = c' e) :
     harmonicProjectionOnto k o.tail o.head length hpos c =
       harmonicProjectionOnto k o.tail o.head length hpos c' := by
   rw [← sub_eq_zero, ← map_sub, harmonicProjectionOnto_eq_zero_iff]
-  exact mem_exactCochains_of_forall_not_isBridge o fun e he ↦ sub_eq_zero.2 (h e he)
+  exact mem_exactCochains_of_forall_not_isBridge_apply_eq_zero o fun e he ↦ sub_eq_zero.2 (h e he)
 
 end Orientation
 
