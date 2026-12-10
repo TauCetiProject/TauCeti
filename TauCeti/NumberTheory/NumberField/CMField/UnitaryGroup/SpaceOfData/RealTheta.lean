@@ -9,7 +9,6 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.Analysis.HeisenbergModel.ThetaFunctional
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.HeisenbergModel.Fock.PolynomialVector
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 
 /-!
 # Theta values at real points and the entire theta function
@@ -35,8 +34,6 @@ vectors `Λ_V` of a hermitian space `V` with an adelic frame.
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.denseRange_snd_rationalVectors`: the finite parts of the rational
-  vectors are dense in `𝔸_fⁿ`.
 * `TauCeti.WeilData.eq_zero_of_apply_dataHeisenbergRep_realVec_eq_zero`: if
   `θ(ϱ(realVec y) f) = 0` for every `y`, for a theta functional `θ` of `Λ_V`, then `f = 0`.
 * `TauCeti.WeilData.entireTheta_eq_integral`: the integral formula for `Θ`.
@@ -71,19 +68,6 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W 
   {n : Type*} [Fintype n] [DecidableEq n]
 
 /-! ### Vanishing at the real points -/
-
-/-- The finite parts `x_f⁻¹ γ` of the rational vectors of `V` are dense in `𝔸_fⁿ`. -/
-theorem _root_.TauCeti.FramedHermitianSpace.denseRange_snd_rationalVectors {s : n → ℤˣ}
-    (V : FramedHermitianSpace E s) :
-    DenseRange fun γ : n → E ↦ (V.rationalVectors γ).2 := by
-  have hsurj : Function.Surjective fun v : n → 𝔸ᶠ[E] ↦ (↑V.frame.2⁻¹ : Matrix n n _) *ᵥ v :=
-    fun v ↦ ⟨(↑V.frame.2 : Matrix n n _) *ᵥ v, by simp [mulVec_mulVec]⟩
-  have h := hsurj.denseRange.comp
-    (DenseRange.piMap fun _ ↦ FiniteAdeleRing.denseRange_algebraMap (𝓞 E) E) (by fun_prop)
-  convert h using 1
-  funext γ
-  simp only [Function.comp_apply, FramedHermitianSpace.rationalVectors_apply]
-  rfl
 
 /-- **A vector with vanishing real theta values vanishes**: for a theta functional `θ` of the
 rational vectors `Λ_V`, if `θ(ϱ(realVec y) f) = 0` for every `y ∈ ℂ^{Φ × n}`, then `f = 0`. -/
