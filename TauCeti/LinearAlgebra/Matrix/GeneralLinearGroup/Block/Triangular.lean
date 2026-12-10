@@ -37,6 +37,8 @@ standard subgroups of `GL n R` cut out by entry conditions.
 
 ## Main results
 
+* `TauCeti.comap_generalLinearGroupMap_unitriangularSubgroup`: along an injective ring
+  homomorphism, a matrix is block upper unitriangular exactly when its image is.
 * `TauCeti.unitriangularSubgroup_le_blockTriangularGroup`: block upper unitriangular matrices
   are block upper triangular.
 * `TauCeti.conj_mem_unitriangularSubgroup`: block upper triangular matrices normalize the block
@@ -136,6 +138,18 @@ def unitriangularSubgroup (R : Type*) [CommRing R] : Subgroup (GL n R) where
 theorem unitriangularSubgroup_le_blockTriangularGroup :
     unitriangularSubgroup lev R ≤ blockTriangularGroup R lev :=
   fun _ h ↦ mem_blockTriangularGroup_iff.2 h.blockTriangular
+
+/-- Along an injective ring homomorphism `f`, an invertible matrix is block upper unitriangular
+exactly when its image under `f` is: the preimage of the block upper unitriangular subgroup is the
+block upper unitriangular subgroup. -/
+theorem comap_generalLinearGroupMap_unitriangularSubgroup {S : Type*} [CommRing S] {f : R →+* S}
+    (hf : Function.Injective f) :
+    (unitriangularSubgroup lev S).comap (GeneralLinearGroup.map f) =
+      unitriangularSubgroup lev R := by
+  ext g
+  simp only [Subgroup.mem_comap, mem_unitriangularSubgroup, blockUnitriangular_iff,
+    GeneralLinearGroup.map_apply, BlockTriangular, Matrix.map_apply,
+    ← Matrix.map_one f (map_zero f) (map_one f), map_eq_zero_iff f hf, hf.eq_iff]
 
 variable {lev}
 
