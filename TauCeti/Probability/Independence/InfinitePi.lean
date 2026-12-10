@@ -30,8 +30,10 @@ A product law pushed forward coordinatewise by measurable maps gives the product
 pushed-forward marginal laws, and independent random variables with a common law keep their joint
 law when they are reindexed along an injective map.
 
-On the product of a probability space with a countable power of a probability law, the first factor
-and the coordinates of the second factor are independent
+On the product of a probability space with an infinite product of probability measures, each
+coordinate of the second factor has the law of its factor
+(`TauCeti.Probability.measurePreserving_eval_snd_prod_infinitePi`). For a countable power of one
+probability law, the first factor and the coordinates of the second factor are independent
 (`TauCeti.Probability.iIndep_comap_fst_comap_eval_prod_infinitePi`).
 -/
 
@@ -202,22 +204,17 @@ theorem ae_injective_pi {ι β : Type*} [Fintype ι] [MeasurableSpace β] [Measu
 section ProdInfinitePi
 
 open Finset
+open scoped ENNReal
 
 variable {Ω β : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 
-/-- The product of a measure with an infinite product of copies of `ν₀` gives a measurable
-rectangle with a cylinder in the second factor the product of the measures of its sides. -/
-theorem prod_infinitePi_preimage_fst_inter_biInter [MeasurableSpace β] (ν₀ : Measure β)
-    [IsProbabilityMeasure ν₀] (A : Set Ω) {B : ℕ → Set β} (hB : ∀ i, MeasurableSet (B i))
-    (t : Finset ℕ) :
-    μ.prod (Measure.infinitePi fun _ : ℕ => ν₀)
-        (Prod.fst ⁻¹' A ∩ ⋂ i ∈ t, (fun p : Ω × (ℕ → β) => p.2 i) ⁻¹' B i) =
-      μ A * ∏ i ∈ t, ν₀ (B i) := by
-  have hset : Prod.fst ⁻¹' A ∩ ⋂ i ∈ t, (fun p : Ω × (ℕ → β) => p.2 i) ⁻¹' B i =
-      A ×ˢ Set.pi (t : Set ℕ) B := by
-    ext p
-    simp [Set.mem_pi]
-  rw [hset, Measure.prod_prod, Measure.infinitePi_pi _ fun i _ => hB i]
+/-- Under the product of a probability measure with an infinite product measure `P`, the `i`-th
+coordinate of the second factor has law `P i`. -/
+theorem measurePreserving_eval_snd_prod_infinitePi {ι : Type*} {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] [IsProbabilityMeasure μ] (P : ∀ i, Measure (X i))
+    [∀ i, IsProbabilityMeasure (P i)] (i : ι) :
+    MeasurePreserving (fun p : Ω × (∀ i, X i) => p.2 i) (μ.prod (Measure.infinitePi P)) (P i) :=
+  (measurePreserving_eval_infinitePi P i).comp measurePreserving_snd
 
 /-- On the product of a probability space with an infinite product of copies of a probability
 space `ν₀`, the first factor and the coordinates of the second factor are independent. -/
@@ -227,54 +224,53 @@ theorem iIndep_comap_fst_comap_eval_prod_infinitePi [IsProbabilityMeasure μ]
       fun i => mβ.comap fun p : Ω × (ℕ → β) => p.2 i)
       (μ.prod (Measure.infinitePi fun _ : ℕ => ν₀)) := by
   classical
-  rw [iIndep_iff]
-  intro s f hf
+  refine (iIndep_iff _ _).2 fun s {f} hf => ?_
   -- Write each set as a preimage, using the whole space for the indices outside `s`.
   have hA : ∃ A : Set Ω, MeasurableSet A ∧ (none ∈ s → Prod.fst ⁻¹' A = f none) ∧
       (none ∉ s → A = Set.univ) := by
     by_cases h : none ∈ s
-    · obtain ⟨A, hA, hA'⟩ := hf none h
+    · -- The `none` member of the family is `mΩ.comap Prod.fst`.
+      have hfA : MeasurableSet[mΩ.comap Prod.fst] (f none) := hf none h
+      obtain ⟨A, hA, hA'⟩ := MeasurableSpace.measurableSet_comap.mp hfA
       exact ⟨A, hA, fun _ => hA', fun h' => absurd h h'⟩
     · exact ⟨Set.univ, MeasurableSet.univ, fun h' => absurd h' h, fun _ => rfl⟩
   have hB (i : ℕ) : ∃ B : Set β, MeasurableSet B ∧
       (some i ∈ s → (fun p : Ω × (ℕ → β) => p.2 i) ⁻¹' B = f (some i)) := by
     by_cases h : some i ∈ s
-    · obtain ⟨B, hB, hB'⟩ := hf (some i) h
+    · -- The `some i` member of the family is the comap along the `i`-th label.
+      have hfB : MeasurableSet[mβ.comap fun p : Ω × (ℕ → β) => p.2 i] (f (some i)) :=
+        hf (some i) h
+      obtain ⟨B, hB, hB'⟩ := MeasurableSpace.measurableSet_comap.mp hfB
       exact ⟨B, hB, fun _ => hB'⟩
     · exact ⟨Set.univ, MeasurableSet.univ, fun h' => absurd h' h⟩
   obtain ⟨A, hAm, hAf, hAu⟩ := hA
   choose B hBm hBf using hB
-  have hinter : ⋂ o ∈ s, f o =
-      Prod.fst ⁻¹' A ∩ ⋂ i ∈ eraseNone s, (fun p : Ω × (ℕ → β) => p.2 i) ⁻¹' B i := by
+  -- The intersection is a measurable rectangle with a cylinder as second side.
+  have hinter : ⋂ o ∈ s, f o = A ×ˢ Set.pi (eraseNone s : Set ℕ) B := by
     ext p
-    simp only [Set.mem_iInter, Set.mem_inter_iff, mem_eraseNone]
-    constructor
-    · intro hp
-      refine ⟨?_, fun i hi => ?_⟩
-      · by_cases h : none ∈ s
-        · rw [hAf h]
-          exact hp none h
-        · simp [hAu h]
-      · rw [hBf i hi]
-        exact hp (some i) hi
-    · rintro ⟨hpA, hpB⟩ o ho
-      cases o with
+    simp only [Set.mem_iInter, Set.mem_prod, Set.mem_pi, mem_coe, mem_eraseNone]
+    refine ⟨fun hp => ⟨?_, fun i hi => ?_⟩, fun ⟨hpA, hpB⟩ o ho => ?_⟩
+    · by_cases h : none ∈ s
+      · simpa [← hAf h] using hp none h
+      · simp [hAu h]
+    · simpa [← hBf i hi] using hp (some i) hi
+    · cases o with
       | none => rw [← hAf ho]; exact hpA
       | some i => rw [← hBf i ho]; exact hpB i ho
-  -- Each coordinate of the second factor has law `ν₀`.
-  have hlaw (i : ℕ) (hi : some i ∈ s) :
-      μ.prod (Measure.infinitePi fun _ : ℕ => ν₀) (f (some i)) = ν₀ (B i) := by
-    rw [← hBf i hi]
-    exact ((measurePreserving_eval_infinitePi (fun _ => ν₀) i).comp
-      measurePreserving_snd).measure_preimage (hBm i).nullMeasurableSet
-  rw [hinter, prod_infinitePi_preimage_fst_inter_biInter ν₀ A hBm]
-  by_cases h : none ∈ s
-  · conv_rhs => rw [← insert_eq_of_mem h, ← insertNone_eraseNone, prod_insertNone]
-    rw [← hAf h, measurePreserving_fst.measure_preimage hAm.nullMeasurableSet]
-    exact congrArg _ (prod_congr rfl fun i hi => (hlaw i (mem_eraseNone.1 hi)).symm)
-  · conv_rhs => rw [← erase_eq_of_notMem h, ← map_some_eraseNone, prod_map]
-    rw [hAu h, measure_univ, one_mul]
-    exact prod_congr rfl fun i hi => (hlaw i (mem_eraseNone.1 hi)).symm
+  -- The `none` factor is `μ A`, which is `1` when `none ∉ s`; the others are `ν₀ (B i)`.
+  let g : Option ℕ → ℝ≥0∞ := fun o => o.elim (μ A) fun i => ν₀ (B i)
+  have hg (o : Option ℕ) (ho : o ∈ s) :
+      μ.prod (Measure.infinitePi fun _ : ℕ => ν₀) (f o) = g o := by
+    cases o with
+    | none => rw [← hAf ho]; exact measurePreserving_fst.measure_preimage hAm.nullMeasurableSet
+    | some i =>
+      rw [← hBf i ho]
+      exact (measurePreserving_eval_snd_prod_infinitePi (fun _ => ν₀) i).measure_preimage
+        (hBm i).nullMeasurableSet
+  rw [hinter, Measure.prod_prod, Measure.infinitePi_pi _ fun i _ => hBm i, prod_congr rfl hg,
+    ← prod_insert_of_eq_one_if_notMem (a := none) fun h => by simp [hAu h],
+    ← insertNone_eraseNone]
+  simp only [prod_insertNone, Option.elim_none, Option.elim_some]
 
 end ProdInfinitePi
 

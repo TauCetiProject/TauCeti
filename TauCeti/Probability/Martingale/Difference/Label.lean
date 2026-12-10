@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Lp.lpSpace
-public import Mathlib.Probability.ProductMeasure
-public import Mathlib.Probability.UniformOn
 public import TauCeti.Probability.Process.Filtration.Interleave
 import TauCeti.Analysis.Normed.Lp.UnitVector
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.MeasurePreserving
@@ -62,72 +60,64 @@ namespace MeasureTheory.Filtration
 variable {Ω : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} {ℱ : Filtration ℕ m₀}
   {𝓛 : ℕ → MeasurableSpace Ω} {h𝓛 : ∀ i, 𝓛 i ≤ m₀} {a : ℕ → Ω → ℝ} {N : ℕ} {U : ℕ → Ω → Fin N}
 
-/-- The sum of the norms of finitely many conditional expectations along `ℱ` is measurable. -/
-private theorem aestronglyMeasurable_sum_eNorm_condExp (s : Finset ℕ) :
-    AEStronglyMeasurable (fun ω => ∑ j ∈ s, ‖μ[a j | ℱ j] ω‖ₑ) μ :=
-  (Finset.measurable_sum s fun j _ =>
-    (stronglyMeasurable_condExp.mono (ℱ.le j)).measurable.eNorm).aestronglyMeasurable
+/-- **Conditional differences of labelled inputs.** Let `ℬ` contain the levels `ℱ j` with
+`j ∈ s`, let `ℬ, 𝓛 0, 𝓛 1, …` be independent, and for `j ∈ s` let the label `U j` be
+`𝓛 j`-measurable and uniform on `Fin N`. For integrable `ℬ`-measurable scalars `a j`, the
+conditional differences of the inputs `a j • e_(U j)` at the steps of the interleaved filtration
+that reveal the labels satisfy, almost everywhere,
 
-/-- **Conditional differences of labelled inputs.** Let `ℬ` contain every level of `ℱ`, let
-`ℬ, 𝓛 0, 𝓛 1, …` be independent, and let the label `U j` be `𝓛 j`-measurable and uniform on
-`Fin N`. For integrable `ℬ`-measurable scalars `a j`, the conditional differences of the inputs
-`a j • e_(U j)` at the steps of the interleaved filtration that reveal the labels satisfy,
-almost everywhere,
-
-`∑ⱼ ‖Δⱼ (a j • e_(U j))‖ = (2 - 2 / N) ∑ⱼ |E[a j | ℱ j]|`. -/
-theorem ae_sum_eNorm_condExp_interleave_lp_single_sub_eq
-    {ℬ : MeasurableSpace Ω} (hℬ : ℬ ≤ m₀) (hℱ : ∀ j, ℱ j ≤ ℬ)
+`∑_(j ∈ s) ‖Δⱼ (a j • e_(U j))‖ = (2 - 2 / N) ∑_(j ∈ s) |E[a j | ℱ j]|`. -/
+theorem ae_sum_eNorm_condExp_interleave_lp_single_sub_eq {s : Finset ℕ}
+    {ℬ : MeasurableSpace Ω} (hℬ : ℬ ≤ m₀) (hℱ : ∀ j ∈ s, ℱ j ≤ ℬ)
     (hind : iIndep (fun o : Option ℕ => o.elim ℬ 𝓛) μ)
-    (ha : ∀ j, AEStronglyMeasurable[ℬ] (a j) μ) (hai : ∀ j, Integrable (a j) μ)
-    (hU : ∀ j, Measurable[𝓛 j] (U j)) (hlaw : ∀ j k, μ (U j ⁻¹' {k}) = (N : ℝ≥0∞)⁻¹)
+    (ha : ∀ j ∈ s, AEStronglyMeasurable[ℬ] (a j) μ) (hai : ∀ j ∈ s, Integrable (a j) μ)
+    (hU : ∀ j ∈ s, Measurable[𝓛 j] (U j)) (hlaw : ∀ j ∈ s, ∀ k, μ (U j ⁻¹' {k}) = (N : ℝ≥0∞)⁻¹)
     {u : ℕ → Ω → lp (fun _ : ℕ => ℝ) 1}
-    (hu : ∀ j x, u j x = a j x • lp.single 1 (U j x : ℕ) 1)
-    (s : Finset ℕ) :
+    (hu : ∀ j ∈ s, ∀ x, u j x = a j x • lp.single 1 (U j x : ℕ) 1) :
     ∀ᵐ ω ∂μ, ∑ j ∈ s, ‖μ[u j | ℱ.interleave 𝓛 h𝓛 (2 * j + 1)] ω -
         μ[u j | ℱ.interleave 𝓛 h𝓛 (2 * j)] ω‖ₑ =
       ENNReal.ofReal (2 - 2 / N) * ∑ j ∈ s, ‖μ[a j | ℱ j] ω‖ₑ := by
   have := hind.isProbabilityMeasure
-  obtain rfl : u = fun j x => a j x • lp.single 1 (U j x : ℕ) 1 := funext fun j => funext (hu j)
-  have hstep (j : ℕ) : μ[fun x => a j x • (lp.single 1 (U j x : ℕ) 1 : lp (fun _ : ℕ => ℝ) 1) |
-        ℱ.interleave 𝓛 h𝓛 (2 * j + 1)] -
-        μ[fun x => a j x • (lp.single 1 (U j x : ℕ) 1 : lp (fun _ : ℕ => ℝ) 1) |
-        ℱ.interleave 𝓛 h𝓛 (2 * j)] =ᵐ[μ] fun ω => μ[a j | ℱ j] ω •
-          ((lp.single 1 (U j ω : ℕ) 1 : lp (fun _ : ℕ => ℝ) 1) -
-            ∫ x, (lp.single 1 (U j x : ℕ) 1 : lp (fun _ : ℕ => ℝ) 1) ∂μ) := by
+  have hstep (j : ℕ) (hj : j ∈ s) : ∀ᵐ ω ∂μ,
+      ‖μ[u j | ℱ.interleave 𝓛 h𝓛 (2 * j + 1)] ω - μ[u j | ℱ.interleave 𝓛 h𝓛 (2 * j)] ω‖ₑ =
+        ENNReal.ofReal (2 - 2 / N) * ‖μ[a j | ℱ j] ω‖ₑ := by
+    have hu' : u j = a j • fun x => (lp.single 1 (U j x : ℕ) 1 : lp (fun _ : ℕ => ℝ) 1) :=
+      funext (hu j hj)
+    rw [hu']
     have hg : StronglyMeasurable[𝓛 j]
         (fun x => (lp.single 1 (U j x : ℕ) 1 : lp (fun _ : ℕ => ℝ) 1)) :=
       (StronglyMeasurable.of_discrete
         (f := fun k : Fin N => (lp.single 1 (k : ℕ) 1 : lp (fun _ : ℕ => ℝ) 1))).comp_measurable
-        (hU j)
-    exact condExp_interleave_sub_ae_eq hℬ hℱ hind j (ha j) (hai j) hg.aestronglyMeasurable
-      (memLp_top_of_bound (hg.mono (h𝓛 j)).aestronglyMeasurable 1
-        (.of_forall fun x => by simp [lp.norm_single]))
-  filter_upwards [ae_all_iff.2 hstep] with ω hω
-  simp only [Pi.sub_apply] at hω
+        (hU j hj)
+    filter_upwards [condExp_interleave_sub_ae_eq hℬ (hℱ j hj) hind (ha j hj) (hai j hj)
+      hg.aestronglyMeasurable (memLp_top_of_bound (hg.mono (h𝓛 j)).aestronglyMeasurable 1
+        (.of_forall fun x => by simp [lp.norm_single]))] with ω hω
+    simp only [Pi.sub_apply] at hω
+    rw [hω, TauCeti.integral_lp_single_of_measure_preimage_singleton
+      ((hU j hj).mono (h𝓛 j) le_rfl) (hlaw j hj),
+      TauCeti.eNorm_smul_lp_single_sub_smul_sum_lp_single (U j ω).isLt]
+  filter_upwards [(Filter.eventually_all_finset s).2 hstep] with ω hω
   rw [mul_sum]
-  refine sum_congr rfl fun j _ => ?_
-  rw [hω j, TauCeti.integral_lp_single_of_measure_preimage_singleton
-    ((hU j).mono (h𝓛 j) le_rfl) (hlaw j),
-    TauCeti.eNorm_smul_lp_single_sub_smul_sum_lp_single (U j ω).isLt]
+  exact sum_congr rfl hω
 
 /-- **Mixed norms of the conditional differences of labelled inputs.** Under the hypotheses of
 `MeasureTheory.Filtration.ae_sum_eNorm_condExp_interleave_lp_single_sub_eq`, in every `Lʳ`
 norm the conditional differences of the labelled inputs are `2 - 2 / N` times the conditional
 expectations of the scalar inputs. -/
-theorem eLpNorm_sum_eNorm_condExp_interleave_lp_single_sub_eq
-    {ℬ : MeasurableSpace Ω} (hℬ : ℬ ≤ m₀) (hℱ : ∀ j, ℱ j ≤ ℬ)
+theorem eLpNorm_sum_eNorm_condExp_interleave_lp_single_sub_eq {s : Finset ℕ}
+    {ℬ : MeasurableSpace Ω} (hℬ : ℬ ≤ m₀) (hℱ : ∀ j ∈ s, ℱ j ≤ ℬ)
     (hind : iIndep (fun o : Option ℕ => o.elim ℬ 𝓛) μ)
-    (ha : ∀ j, AEStronglyMeasurable[ℬ] (a j) μ) (hai : ∀ j, Integrable (a j) μ)
-    (hU : ∀ j, Measurable[𝓛 j] (U j)) (hlaw : ∀ j k, μ (U j ⁻¹' {k}) = (N : ℝ≥0∞)⁻¹)
+    (ha : ∀ j ∈ s, AEStronglyMeasurable[ℬ] (a j) μ) (hai : ∀ j ∈ s, Integrable (a j) μ)
+    (hU : ∀ j ∈ s, Measurable[𝓛 j] (U j)) (hlaw : ∀ j ∈ s, ∀ k, μ (U j ⁻¹' {k}) = (N : ℝ≥0∞)⁻¹)
     {u : ℕ → Ω → lp (fun _ : ℕ => ℝ) 1}
-    (hu : ∀ j x, u j x = a j x • lp.single 1 (U j x : ℕ) 1)
-    (s : Finset ℕ) (r : ℝ≥0∞) :
+    (hu : ∀ j ∈ s, ∀ x, u j x = a j x • lp.single 1 (U j x : ℕ) 1) (r : ℝ≥0∞) :
     eLpNorm (fun ω => ∑ j ∈ s, ‖μ[u j | ℱ.interleave 𝓛 h𝓛 (2 * j + 1)] ω -
         μ[u j | ℱ.interleave 𝓛 h𝓛 (2 * j)] ω‖ₑ) r μ =
       ENNReal.ofReal (2 - 2 / N) * eLpNorm (fun ω => ∑ j ∈ s, ‖μ[a j | ℱ j] ω‖ₑ) r μ := by
   rw [eLpNorm_congr_ae (ae_sum_eNorm_condExp_interleave_lp_single_sub_eq hℬ hℱ hind ha hai hU
-    hlaw hu s)]
-  exact eLpNorm_const_mul_ennreal (aestronglyMeasurable_sum_eNorm_condExp s)
+    hlaw hu)]
+  exact eLpNorm_const_mul_ennreal
+    (Finset.aemeasurable_fun_sum s fun j _ => integrable_condExp.1.eNorm).aestronglyMeasurable
 
 end MeasureTheory.Filtration
 
@@ -139,8 +129,8 @@ variable {Ω : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω}
 
 /-- **Every scalar test transfers to a labelled test.** Let `ℱ` be a filtration on a probability
 space and `a j` integrable real functions. Then there are a probability measure `μ'` on
-`Ω × (ℕ → Fin N)`, a filtration `𝒢` and `ℓ¹`-valued inputs `uⱼ` such that, for every finite set
-of steps `s` and every exponent `r`,
+`Ω × (ℕ → Fin N)`, a filtration `𝒢` and integrable `ℓ¹`-valued inputs `uⱼ` such that, for every
+finite set of steps `s` and every exponent `r`,
 
 `‖∑_(j ∈ s) ‖Δⱼ uⱼ‖‖ᵣ = (2 - 2 / N) ‖∑_(j ∈ s) |E[a j | ℱ j]|‖ᵣ` and
 `‖∑_(j ∈ s) ‖uⱼ‖‖ᵣ = ‖∑_(j ∈ s) |a j|‖ᵣ`,
@@ -154,7 +144,7 @@ theorem exists_eLpNorm_sum_eNorm_condExp_sub_eq [IsProbabilityMeasure μ] (ℱ :
     ∃ (μ' : Measure (Ω × (ℕ → Fin N)))
       (𝒢 : Filtration ℕ (inferInstance : MeasurableSpace (Ω × (ℕ → Fin N))))
       (u : ℕ → Ω × (ℕ → Fin N) → lp (fun _ : ℕ => ℝ) 1), IsProbabilityMeasure μ' ∧
-      ∀ (s : Finset ℕ) (r : ℝ≥0∞),
+      (∀ j, Integrable (u j) μ') ∧ ∀ (s : Finset ℕ) (r : ℝ≥0∞),
         eLpNorm (fun x => ∑ j ∈ s, ‖μ'[u j | 𝒢 (2 * j + 1)] x - μ'[u j | 𝒢 (2 * j)] x‖ₑ) r μ' =
           ENNReal.ofReal (2 - 2 / N) * eLpNorm (fun ω => ∑ j ∈ s, ‖μ[a j | ℱ j] ω‖ₑ) r μ ∧
         eLpNorm (fun x => ∑ j ∈ s, ‖u j x‖ₑ) r μ' = eLpNorm (fun ω => ∑ j ∈ s, ‖a j ω‖ₑ) r μ := by
@@ -165,27 +155,34 @@ theorem exists_eLpNorm_sum_eNorm_condExp_sub_eq [IsProbabilityMeasure μ] (ℱ :
     { seq := fun j => (ℱ j).comap Prod.fst
       mono' := fun _ _ hij => MeasurableSpace.comap_mono (ℱ.mono hij)
       le' := fun j => (MeasurableSpace.comap_mono (ℱ.le j)).trans measurable_fst.comap_le }
+  have hℱ' (j : ℕ) : ℱ' j = (ℱ j).comap Prod.fst := rfl
   have h𝓛 (i : ℕ) : (inferInstance : MeasurableSpace (Fin N)).comap
       (fun p : Ω × (ℕ → Fin N) => p.2 i) ≤ (inferInstance : MeasurableSpace (Ω × (ℕ → Fin N))) :=
     ((measurable_pi_apply i).comp measurable_snd).comap_le
   have hlaw (j : ℕ) (k : Fin N) : μ' ((fun p : Ω × (ℕ → Fin N) => p.2 j) ⁻¹' {k}) =
       (N : ℝ≥0∞)⁻¹ := by
-    refine (((measurePreserving_eval_infinitePi (fun _ => ν₀) j).comp
-      measurePreserving_snd).measure_preimage
-        (measurableSet_singleton k).nullMeasurableSet).trans ?_
+    refine ((Probability.measurePreserving_eval_snd_prod_infinitePi (fun _ => ν₀)
+      j).measure_preimage (measurableSet_singleton k).nullMeasurableSet).trans ?_
     rw [uniformOn_univ, Measure.count_singleton, Fintype.card_fin, one_div]
   have ha (j : ℕ) : AEStronglyMeasurable[m₀.comap Prod.fst] (fun x : Ω × (ℕ → Fin N) => a j x.1)
       μ' := ⟨(hai j).1.mk _ ∘ Prod.fst,
     (hai j).1.stronglyMeasurable_mk.comp_measurable (comap_measurable _),
     hfst.quasiMeasurePreserving.ae_eq_comp (hai j).1.ae_eq_mk⟩
+  have hint (j : ℕ) : Integrable (fun x : Ω × (ℕ → Fin N) =>
+      a j x.1 • (lp.single 1 (x.2 j : ℕ) 1 : lp (fun _ : ℕ => ℝ) 1)) μ' :=
+    (hfst.integrable_comp_of_integrable (hai j)).smul_of_top_left
+      (memLp_top_of_bound ((StronglyMeasurable.of_discrete
+        (f := fun k : Fin N => (lp.single 1 (k : ℕ) 1 : lp (fun _ : ℕ => ℝ) 1))).comp_measurable
+          (by fun_prop)).aestronglyMeasurable 1 (.of_forall fun x => by simp [lp.norm_single]))
   refine ⟨μ', ℱ'.interleave _ h𝓛, fun j x => a j x.1 • lp.single 1 (x.2 j : ℕ) 1,
-    inferInstance, fun s r => ⟨?_, ?_⟩⟩
+    inferInstance, hint, fun s r => ⟨?_, ?_⟩⟩
   · rw [Filtration.eLpNorm_sum_eNorm_condExp_interleave_lp_single_sub_eq (ℬ := m₀.comap Prod.fst)
-      measurable_fst.comap_le (fun j => MeasurableSpace.comap_mono (ℱ.le j))
-      (Probability.iIndep_comap_fst_comap_eval_prod_infinitePi ν₀) ha
-      (fun j => hfst.integrable_comp_of_integrable (hai j))
-      (fun j => comap_measurable _) hlaw (fun _ _ => rfl) s r]
+      measurable_fst.comap_le (fun j _ => (hℱ' j).trans_le (MeasurableSpace.comap_mono (ℱ.le j)))
+      (Probability.iIndep_comap_fst_comap_eval_prod_infinitePi ν₀) (fun j _ => ha j)
+      (fun j _ => hfst.integrable_comp_of_integrable (hai j))
+      (fun j _ => comap_measurable _) (fun j _ => hlaw j) (fun _ _ _ => rfl) r]
     congr 1
+    simp only [hℱ']
     rw [← eLpNorm_comp_measurePreserving (by fun_prop) hfst]
     refine eLpNorm_congr_ae ?_
     filter_upwards [ae_all_iff.2 fun j => hfst.condExp_comap (ℱ.le j) (hai j).1] with x hx
@@ -222,7 +219,7 @@ theorem exists_mul_eLpNorm_lt_eLpNorm_condExp_sub_condExp {C : ℝ≥0∞} (hC :
     rw [← ENNReal.ofReal_toReal hCt, ENNReal.ofReal_lt_ofReal_iff (by linarith)]
     linarith
   -- Transfer the one-point test `a = 1` on the trivial filtration.
-  obtain ⟨μ', 𝒢, u, hμ', h⟩ := exists_eLpNorm_sum_eNorm_condExp_sub_eq (μ := Measure.dirac ())
+  obtain ⟨μ', 𝒢, u, hμ', -, h⟩ := exists_eLpNorm_sum_eNorm_condExp_sub_eq (μ := Measure.dirac ())
     (⊥ : Filtration ℕ (⊤ : MeasurableSpace Unit)) (a := fun _ _ => (1 : ℝ))
     (fun _ => integrable_const _) (N + 1)
   obtain ⟨hd, hu⟩ := h {0} 1

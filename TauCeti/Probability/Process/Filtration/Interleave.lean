@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Process.Filtration
-public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 import TauCeti.Probability.Independence.CondExp
 import TauCeti.Probability.Independence.Sup
 
@@ -68,24 +67,32 @@ def interleave (ℱ : Filtration ℕ m₀) (𝓛 : ℕ → MeasurableSpace Ω) (
 variable {ℱ : Filtration ℕ m₀} {𝓛 : ℕ → MeasurableSpace Ω} {h𝓛 : ∀ i, 𝓛 i ≤ m₀}
 
 /-- Level `n` of the interleaved filtration reveals `ℱ (n / 2)` and the `𝓛 i` with
-`i < (n + 1) / 2`. -/
-@[simp]
+`i < (n + 1) / 2`. Simplification prefers the parity rules `interleave_two_mul` and
+`interleave_two_mul_add_one`, so this rule has low priority. -/
+@[simp low]
 theorem interleave_apply (n : ℕ) :
     ℱ.interleave 𝓛 h𝓛 n = ℱ (n / 2) ⊔ ⨆ i < (n + 1) / 2, 𝓛 i := (rfl)
 
 /-- The even levels of the interleaved filtration: the level `ℱ j` together with the
 σ-algebras `𝓛 i` revealed before it. -/
+@[simp]
 theorem interleave_two_mul (j : ℕ) : ℱ.interleave 𝓛 h𝓛 (2 * j) = ℱ j ⊔ ⨆ i < j, 𝓛 i := by
   have h₁ : 2 * j / 2 = j := by omega
   have h₂ : (2 * j + 1) / 2 = j := by omega
   rw [interleave_apply, h₁, h₂]
 
 /-- The odd levels of the interleaved filtration: the even level `2 j` together with `𝓛 j`. -/
+@[simp]
 theorem interleave_two_mul_add_one (j : ℕ) :
     ℱ.interleave 𝓛 h𝓛 (2 * j + 1) = ℱ.interleave 𝓛 h𝓛 (2 * j) ⊔ 𝓛 j := by
   have h₁ : (2 * j + 1) / 2 = j := by omega
   have h₂ : (2 * j + 1 + 1) / 2 = j + 1 := by omega
   rw [interleave_two_mul, interleave_apply, h₁, h₂, Nat.iSup_lt_succ, sup_assoc]
+
+/-- Interleaving a σ-finite filtration keeps it σ-finite: level `n` contains `ℱ (n / 2)`. -/
+instance [SigmaFiniteFiltration μ ℱ] : SigmaFiniteFiltration μ (ℱ.interleave 𝓛 h𝓛) :=
+  ⟨fun n => sigmaFiniteTrim_mono ((ℱ.interleave 𝓛 h𝓛).le n)
+    (le_sup_left : ℱ (n / 2) ≤ ℱ.interleave 𝓛 h𝓛 n)⟩
 
 /-! ### Conditional differences of the interleaved filtration -/
 
@@ -93,13 +100,13 @@ section Independent
 
 variable {ℬ : MeasurableSpace Ω} {a : Ω → ℝ} {g : Ω → E}
 
-/-- **The conditional difference at a revealing step.** Let `ℬ` be a σ-algebra containing every
-level of `ℱ`, such that `ℬ, 𝓛 0, 𝓛 1, …` are independent. Let `a` be an integrable
+/-- **The conditional difference at a revealing step.** Let `ℬ` be a σ-algebra containing the
+level `ℱ j`, such that `ℬ, 𝓛 0, 𝓛 1, …` are independent. Let `a` be an integrable
 `ℬ`-measurable scalar and `g` a bounded `𝓛 j`-measurable vector. Then the conditional
 difference of `a • g` at the step of the interleaved filtration that reveals `𝓛 j` is
 `E[a | ℱ j] • (g - E g)`. -/
-theorem condExp_interleave_sub_ae_eq (hℬ : ℬ ≤ m₀) (hℱ : ∀ j, ℱ j ≤ ℬ)
-    (hind : iIndep (fun o : Option ℕ => o.elim ℬ 𝓛) μ) (j : ℕ)
+theorem condExp_interleave_sub_ae_eq {j : ℕ} (hℬ : ℬ ≤ m₀) (hℱ : ℱ j ≤ ℬ)
+    (hind : iIndep (fun o : Option ℕ => o.elim ℬ 𝓛) μ)
     (ha : AEStronglyMeasurable[ℬ] a μ) (hai : Integrable a μ)
     (hg : AEStronglyMeasurable[𝓛 j] g μ) (hgb : MemLp g ∞ μ) :
     μ[a • g | ℱ.interleave 𝓛 h𝓛 (2 * j + 1)] - μ[a • g | ℱ.interleave 𝓛 h𝓛 (2 * j)] =ᵐ[μ]
@@ -107,13 +114,13 @@ theorem condExp_interleave_sub_ae_eq (hℬ : ℬ ≤ m₀) (hℱ : ∀ j, ℱ j 
   have := hind.isProbabilityMeasure
   have hstep := (hind.indep_sup_iSup_lt_elim_some hℬ h𝓛 j).condExp_smul_sup_sub_eq
     (m := ℱ.interleave 𝓛 h𝓛 (2 * j))
-    (by rw [interleave_two_mul]; exact sup_le_sup_right (hℱ j) _)
+    (by rw [interleave_two_mul]; exact sup_le_sup_right hℱ _)
     (sup_le hℬ (iSup₂_le fun i _ => h𝓛 i)) (h𝓛 j) (ha.mono le_sup_left) hai hg hgb
   rw [← interleave_two_mul_add_one] at hstep
   -- Forgetting the independent labels revealed before step `j` does not change `E[a | ·]`.
   have hforget : μ[a | ℱ.interleave 𝓛 h𝓛 (2 * j)] =ᵐ[μ] μ[a | ℱ j] := by
     rw [interleave_two_mul]
-    exact (hind.indep_elim_none_iSup_lt hℬ h𝓛 j).condExp_sup_eq (hℱ j) hℬ
+    exact (hind.indep_elim_none_iSup_lt hℬ h𝓛 j).condExp_sup_eq hℱ hℬ
       (iSup₂_le fun i _ => h𝓛 i) ha
   filter_upwards [hstep, hforget] with ω h₁ h₂
   rw [h₁, h₂]
