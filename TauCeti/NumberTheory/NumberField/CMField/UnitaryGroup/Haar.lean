@@ -156,11 +156,10 @@ theorem measurableSet_principalUnitaryLevel [MeasurableSpace (finiteAdelicUnitar
 
 /-- A principal level has finite measure for any measure finite on compact sets,
 in particular for the normalised Haar measure. -/
-theorem _root_.MeasureTheory.Measure.principalUnitaryLevel_lt_top
-    (μ : Measure (finiteAdelicUnitaryGroup E ι))
+theorem measure_principalUnitaryLevel_lt_top {μ : Measure (finiteAdelicUnitaryGroup E ι)}
     [IsFiniteMeasureOnCompacts μ] (N : Ideal (𝓞 E)) : μ (principalUnitaryLevel E ι N) < ⊤ :=
-  (measure_mono (principalUnitaryLevel_le_integralAdelicUnitaryGroup E ι N)).trans_lt
-    (isCompact_integralAdelicUnitaryGroup E ι).measure_lt_top
+  measure_lt_top_of_subset (principalUnitaryLevel_le_integralAdelicUnitaryGroup E ι N)
+    (isCompact_integralAdelicUnitaryGroup E ι).measure_lt_top.ne
 
 namespace IsUnitaryLevel
 

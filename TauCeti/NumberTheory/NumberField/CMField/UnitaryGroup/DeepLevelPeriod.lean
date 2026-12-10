@@ -94,7 +94,7 @@ theorem integrable_deepLevel_identity_term
   let S : Set (finiteAdelicUnitaryGroup E ι) := principalUnitaryLevel E ι N
   let ν := finiteAdelicUnitaryGroup.haar E ι
   have : IsFiniteMeasure (ν.restrict S) :=
-    isFiniteMeasure_restrict.mpr (ν.principalUnitaryLevel_lt_top N).ne
+    isFiniteMeasure_restrict.mpr (measure_principalUnitaryLevel_lt_top (μ := ν) N).ne
   have hS : MeasurableSet S := measurableSet_principalUnitaryLevel N
   have hf := hB.comp_fst (ν.restrict S)
   rw [← Measure.restrict_univ (μ := μ), Measure.prod_restrict] at hf
