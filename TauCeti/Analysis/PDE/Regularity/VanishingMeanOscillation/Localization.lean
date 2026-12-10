@@ -5,86 +5,86 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.ZeroOrderShift.Basic
+public import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.ZeroOrderShift.W1p
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Matrix.EuclideanLin.Measurable
-import TauCeti.Analysis.PDE.DirichletProblem.WholeSpace
-import TauCeti.Analysis.PDE.Regularity.SmallMeanOscillation
-import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.ZeroOrderShift.W1p
+import TauCeti.Analysis.PDE.Regularity.VanishingMeanOscillation.Basic
 import TauCeti.Analysis.SpecificLimits.Absorption
-import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
-import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.Analysis.Sobolev.W1p.CompactSupport
+import TauCeti.Analysis.Sobolev.W1p.Exponent
 
 /-!
-# Interior `W^{1,p}` estimates below `p = 2` for coefficients of vanishing mean oscillation
+# Interior `W^{1,p}` estimates for coefficients of vanishing mean oscillation, `1 < p < ∞`
 
 Let `a` be a measurable coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants
-`0 < λ ≤ Λ`, neither symmetric nor continuous in general, whose VMO modulus at a scale `r₀` is at
-most a threshold `δ`. Let `u ∈ H¹(Ω)` be a local weak solution of
+`0 < λ ≤ Λ`, neither symmetric nor continuous in general, whose VMO modulus `η_a(r₀)`
+(`TauCeti.vmoModulus`) at a radius `r₀` is at most a threshold `δ`. Let `1 < p < ∞` and let
+`u ∈ W^{1,p}(Ω)` be a local weak solution of
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` in `Ω`,
 
-let `B(x₀, R) ⊆ Ω` with `R ≤ r₀`, and let `f` and `G` be square integrable on `B(x₀, R)`. This
-file proves the interior estimate for `1 < p ≤ 2`,
+that is `∫_Ω ⟨∇φ, a ∇u⟩ = ∫_Ω f φ + ∫_Ω ⟪G, ∇φ⟫` for every test function `φ` on `Ω`. This file
+proves the interior estimate: if `B(x₀, R) ⊆ Ω` with `R ≤ r₀` and `f, G ∈ Lᵖ(B(x₀, R))`, then for
+every constant `m`
 
 `‖∇u‖_{Lᵖ(B(x₀, R/2))} ≤ C (‖G‖_{Lᵖ(B(x₀, R))} + R ‖f‖_{Lᵖ(B(x₀, R))} +
-  R⁻¹ ‖u - m‖_{Lᵖ(B(x₀, R))})`
+  R⁻¹ ‖u - m‖_{Lᵖ(B(x₀, R))})`,
 
-for every constant `m`, with `C` and `δ` depending only on `n`, `p`, `λ` and `Λ`
-(`TauCeti.PDE.exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_le_two`). For coefficients of
-vanishing mean oscillation the threshold is reached below some radius `r₀`
-(`TauCeti.PDE.exists_eLpNorm_gradient_ball_le_of_memVMO_of_le_two`). Every norm in the estimate is
-an `Lᵖ` norm: although `∇u ∈ L²` makes `∇u ∈ Lᵖ(B(x₀, R/2))` automatic for `p ≤ 2`, the constant
-does not see the `L²` norms. Together with the estimate for `2 < p < ∞`
-(`TauCeti.PDE.exists_eLpNorm_gradient_ball_le_of_scalar_forcing_of_setAverage_le`, with the
-regularity theorem `TauCeti.PDE.exists_memLp_gradient_ball_of_scalar_forcing_of_vmoModulus_le`),
-interior `W^{1,p}` estimates for coefficients of vanishing mean oscillation are available for every
-`1 < p < ∞`, as in Di Fazio and in Auscher and Qafsaoui.
+with `C` and `δ` depending only on `n`, `p`, `λ` and `Λ`
+(`TauCeti.PDE.exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_w1p`). For coefficients of
+vanishing mean oscillation the threshold is reached below some radius depending on `a`
+(`TauCeti.PDE.exists_eLpNorm_gradient_ball_le_of_memVMO_of_w1p`). Only `u ∈ W^{1,p}(Ω)` is
+assumed, so for `1 < p < 2` the solution need not have locally finite energy.
+
+For `1 < p ≤ 2`, a solution `u ∈ H¹(Ω)` with `f` and `G` square integrable on `B(x₀, R)` restricts
+to a `W^{1,p}` solution on the ball, which gives the same estimate
+(`TauCeti.PDE.exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_le_two` and
+`TauCeti.PDE.exists_eLpNorm_gradient_ball_le_of_memVMO_of_le_two`). Every norm in it is an `Lᵖ`
+norm: the constant does not see the `L²` norms. For `H¹` solutions and `2 < p < ∞` the
+corresponding estimate is
+`TauCeti.PDE.exists_eLpNorm_gradient_ball_le_of_scalar_forcing_of_setAverage_le`.
 
 ## The argument
 
-The estimate is obtained by localizing Krylov's whole-space estimate with a zero-order shift,
-`TauCeti.PDE.exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_vmoModulus_le`,
-which holds for every `1 < p < ∞` and data in `L² ∩ Lᵖ`.
+The interior estimate is Krylov's whole-space theorem with a zero-order shift
+(`TauCeti.PDE.existsUnique_forall_integral_eq_and_eLpNorm_le_of_vmoModulus_le`), localized.
 
-* **The scalar datum.** On `B(x₀, R)` the datum `f` is `-div H` for a field `H` with
-  `‖H‖_{Lᵖ(B(x₀, R))} ≤ 2 (n + 1) R ‖f‖_{Lᵖ(B(x₀, R))}`
-  (`TauCeti.PDE.exists_field_forall_energyFormH1_restrictL_eq`), so it suffices to treat the
-  equation `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G`.
-* **The cutoff.** For radii `R/2 ≤ s < t ≤ R`, let `ζ` be a smooth cutoff equal to one on
-  `B(x₀, s)`, supported in `B(x₀, t)`, with `‖∇ζ‖ ≤ c / (t - s)`. Extended by zero, `v = ζ (u - m)`
-  lies in `H¹(ℝ^{n+1})` and solves the shifted equation `-∂ᵢ(aⁱʲ ∂ⱼv) + κ v = f' - div G'` on the
-  whole space, with `G' = ζ G + (u - m) a ∇ζ` and `f' = ⟪G, ∇ζ⟫ - ⟪∇ζ, a ∇u⟫ + κ v`
-  (`TauCeti.PDE.energyFormH1_extendByZero_cutoff_eq`). The data are supported in `B(x₀, t)` and
-  square integrable there, so they lie in `L² ∩ Lᵖ` because `p ≤ 2`; this is where the restriction
-  on `p` enters.
-* **The shift.** Krylov's estimate bounds `‖∇v‖_{Lᵖ}` by `‖G'‖_{Lᵖ} + κ^{-1/2} ‖f'‖_{Lᵖ}`. With
-  `κ^{1/2} = M / (t - s)` for a large constant `M`, the term `⟪∇ζ, a ∇u⟫` of `f'` contributes only
-  `Λ c / M` times `‖∇u‖_{Lᵖ(B(x₀, t))}`, and the term `κ v` contributes `M / (t - s)` times
-  `‖u - m‖_{Lᵖ(B(x₀, t))}`. The shift is admissible, `κ ≥ 16 / r₀²`, because
-  `t - s ≤ R / 2 ≤ r₀ / 2`.
-* **Absorption.** On `B(x₀, s)` the gradient of `v` is `∇u`, so
-  `‖∇u‖_{Lᵖ(B(x₀, s))} ≤ ½ ‖∇u‖_{Lᵖ(B(x₀, t))} + A / (t - s) + B` for `M` large, with `A` a multiple
-  of `‖u - m‖_{Lᵖ(B(x₀, R))}` and `B` one of `‖G‖_{Lᵖ(B(x₀, R))}`. The absorption lemma
-  `TauCeti.exists_le_mul_mul_rpow_add_of_le_mul_add` removes the first term.
+* **Cutoff.** For `R/2 ≤ s < t ≤ R`, a cutoff `ζ`, equal to one on `B(x₀, s)` and supported in
+  `B(x₀, t)` with `‖∇ζ‖ ≤ c / (t - s)`, gives `w = ζ (u - m)`, extended by zero, in
+  `W^{1,p}(ℝ^{n+1})` (`TauCeti.W1p.exists_top_value_gradient_ae_eq_mul_sub_const`). Testing the
+  equation of `u` with `ζ φ` shows that for every `κ` it solves on the whole space
+  `-∂ᵢ(aⁱʲ ∂ⱼw) + κ w = F - div H`, with the data, both supported in `B(x₀, t)`,
+
+  `F = ζ f + κ ζ (u - m) + ⟪G, ∇ζ⟫ - ⟨∇ζ, a ∇u⟩` and `H = ζ G + (u - m) a ∇ζ`
+
+  (`TauCeti.PDE.integral_matrixBilinearForm_add_mul_cutoff_eq`).
+* **The shift.** Krylov's estimate bounds `‖∇w‖_{Lᵖ}` by `‖H‖_{Lᵖ} + κ^{-1/2} ‖F‖_{Lᵖ}`. The
+  datum `F` contains `∇u` with the factor `‖∇ζ‖ ≲ (t - s)⁻¹`, and the choice
+  `√κ = M / (t - s)` for a large constant `M` makes it at most half of `‖∇u‖_{Lᵖ(B(x₀, t))}`,
+  while `κ ζ (u - m)` costs `κ^{1/2} ‖u - m‖_{Lᵖ} = M (t - s)⁻¹ ‖u - m‖_{Lᵖ}`. Since
+  `t - s ≤ r₀`, this `κ` is above Krylov's threshold `16 / r₀²`.
+* **Absorption.** So `X(s) ≤ X(t) / 2 + A (t - s)⁻¹ + B` for `X(σ) = ‖∇u‖_{Lᵖ(B(x₀, σ))}`, which
+  is finite since `u ∈ W^{1,p}(Ω)`, and the absorption lemma
+  `TauCeti.exists_le_mul_mul_rpow_add_of_le_mul_add` bounds `X(R/2)`.
 
 ## References
 
+* N. V. Krylov, *Parabolic and elliptic equations with VMO coefficients*, Comm. Partial
+  Differential Equations **32** (2007), 453–475, Theorem 2.8.
 * G. Di Fazio, *Lᵖ estimates for divergence form elliptic equations with discontinuous
   coefficients*, Boll. Un. Mat. Ital. A (7) **10** (1996), 409–420.
 * P. Auscher, M. Qafsaoui, *Observations on `W^{1,p}` estimates for divergence elliptic equations
   with VMO coefficients*, Boll. Un. Mat. Ital. B (8) **5** (2002), 487–509.
-* N. V. Krylov, *Parabolic and elliptic equations with VMO coefficients*, Comm. Partial
-  Differential Equations **32** (2007), 453–475, Theorem 2.8.
-* M. Giaquinta, *Multiple Integrals in the Calculus of Variations and Nonlinear Elliptic
-  Systems*, Chapter V, Lemma 3.1.
+* M. Giaquinta, *Multiple Integrals in the Calculus of Variations and Nonlinear Elliptic Systems*,
+  Princeton University Press, 1983, Chapter V, Lemma 3.1 (the absorption lemma).
 -/
 
 public section
 
 noncomputable section
 
-open Filter MeasureTheory Metric Set TopologicalSpace Matrix
+open Filter InnerProductSpace MeasureTheory Metric Set TopologicalSpace Matrix
 open scoped ENNReal NNReal ContDiff Distributions Gradient InnerProductSpace Topology
 
 namespace TauCeti
@@ -95,415 +95,382 @@ variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
-/-! ### Real-number bookkeeping -/
+section Estimate
 
-/-- An estimate `X ≤ K (A + α B + β (γ A + α D + κ B))` between finite extended reals, with
-nonnegative real coefficients, holds for the real parts. -/
-private theorem toReal_le_of_le_ofReal_mul {X A B D : ℝ≥0∞} (hA : A ≠ ⊤) (hB : B ≠ ⊤)
-    (hD : D ≠ ⊤) {K α β γ κ : ℝ} (hK : 0 ≤ K) (hα : 0 ≤ α) (hβ : 0 ≤ β) (hγ : 0 ≤ γ)
-    (hκ : 0 ≤ κ)
-    (h : X ≤ ENNReal.ofReal K * (A + ENNReal.ofReal α * B + ENNReal.ofReal β *
-      (ENNReal.ofReal γ * A + ENNReal.ofReal α * D + ENNReal.ofReal κ * B))) :
-    X.toReal ≤
-      K * (A.toReal + α * B.toReal + β * (γ * A.toReal + α * D.toReal + κ * B.toReal)) := by
-  lift A to ℝ≥0 using hA
-  lift B to ℝ≥0 using hB
-  lift D to ℝ≥0 using hD
-  lift K to ℝ≥0 using hK
-  lift α to ℝ≥0 using hα
-  lift β to ℝ≥0 using hβ
-  lift γ to ℝ≥0 using hγ
-  lift κ to ℝ≥0 using hκ
-  simp only [ENNReal.ofReal_coe_nnreal] at h
-  have h' : X ≤ ((K * (A + α * B + β * (γ * A + α * D + κ * B)) : ℝ≥0) : ℝ≥0∞) := by
-    push_cast
-    exact h
-  have := ENNReal.toReal_le_coe_of_le_coe h'
-  push_cast at this
-  simpa only [ENNReal.coe_toReal] using this
+variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {Lam : ℝ}
+  {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {x₀ : EuclideanSpace ℝ (Fin (n + 1))} {R : ℝ}
+  {u : W1p volume Ω p}
+  {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
+  {f : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
 
-/-- **The step inequality in real numbers.** With the cutoff gradient bounded by `c / (t - s)`
-and the shift `κ = M² / (t - s)²`, the estimate of one step,
-`F s ≤ C (G + Λ c/(t - s) U + (t - s)/M (c/(t - s) G + Λ c/(t - s) F t + κ U))`, has the form of
-the absorption lemma once `C Λ c / M ≤ 1/2` and `1 ≤ M`. -/
-private theorem le_half_mul_add_of_le {C Λ c M d Fs Ft Gt Ut G U : ℝ} (hC : 0 ≤ C) (hΛ : 0 ≤ Λ)
-    (hc : 0 ≤ c) (hM1 : 1 ≤ M) (hCM : 2 * (C * Λ * c) ≤ M) (hd : 0 < d) (hFt : 0 ≤ Ft)
-    (hGt0 : 0 ≤ Gt) (hGt : Gt ≤ G) (hUt : Ut ≤ U)
-    (h : Fs ≤ C * (Gt + Λ * (c / d) * Ut + (M / d)⁻¹ *
-      (c / d * Gt + Λ * (c / d) * Ft + M ^ 2 / d ^ 2 * Ut))) :
-    Fs ≤ 1 / 2 * Ft + C * (Λ * c + M) * U * d ^ (-(1 : ℝ)) + C * (1 + c) * G := by
-  have hM0 : 0 < M := by linarith
-  have e : C * (Gt + Λ * (c / d) * Ut + (M / d)⁻¹ *
-      (c / d * Gt + Λ * (c / d) * Ft + M ^ 2 / d ^ 2 * Ut)) =
-      C * (1 + c / M) * Gt + C * (Λ * c + M) * Ut * d⁻¹ + C * Λ * c / M * Ft := by
+/-- **The step between concentric balls.** Let `u ∈ W^{1,p}(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G`
+weakly in `Ω ⊇ B(x₀, R)`, let `0 ≤ s < t ≤ R`, and let `C` bound Krylov's whole-space estimate for
+the shift `κ = (M / (t - s))²`. Then, with `L = c / (t - s)` the gradient bound of the cutoffs
+`hcut`, `‖∇u‖_{Lᵖ(B(x₀, s))}` is at most `C` times
+
+`‖G‖ + Λ L ‖u - m‖ + ((t - s) / M) (‖f‖ + κ ‖u - m‖ + L ‖G‖ + Λ L ‖∇u‖_{Lᵖ(B(x₀, t))})`,
+
+the norms of `G`, `f` and `u - m` being taken on `B(x₀, R)`. -/
+private theorem eLpNorm_gradient_ball_le_step (hp_top : p ≠ ⊤) (ha : AEStronglyMeasurable a volume)
+    (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam)
+    (hball : ball x₀ R ⊆ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hG : MemLp G p (volume.restrict (ball x₀ R))) (hf : MemLp f p (volume.restrict (ball x₀ R)))
+    (hu : ∀ φ : 𝓓(Ω, ℝ), ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) =
+      (∫ x in Ω, f x * φ x) + ∫ x in Ω, ⟪G x, ∇ φ x⟫_ℝ) (m : ℝ)
+    {c : ℝ} (hcut : ∀ (y : EuclideanSpace ℝ (Fin (n + 1))) {r r' : ℝ}, 0 ≤ r → r < r' →
+      ∃ ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ, ContDiff ℝ ∞ ψ ∧ HasCompactSupport ψ ∧
+        range ψ ⊆ Icc 0 1 ∧ EqOn ψ 1 (closedBall y r) ∧ tsupport ψ ⊆ ball y r' ∧
+          ∀ x, ‖∇ ψ x‖ ≤ c / (r' - r))
+    {s t M : ℝ} (hs : 0 ≤ s) (hst : s < t) (htR : t ≤ R) {C : ℝ≥0}
+    (hest : ∀ (w : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) p)
+      (H : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)))
+      (F : EuclideanSpace ℝ (Fin (n + 1)) → ℝ), MemLp H p volume → MemLp F p volume →
+      (∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ),
+        ∫ x, (matrixBilinearForm (a x) (∇ φ x) (W1p.gradient w x) +
+          (M / (t - s)) ^ 2 * W1p.value w x * φ x) =
+          (∫ x, F x * φ x) + ∫ x, ⟪H x, ∇ φ x⟫_ℝ) →
+      eLpNorm (W1p.gradient w : EuclideanSpace ℝ (Fin (n + 1)) → _) p volume ≤
+        C * (eLpNorm H p volume + ENNReal.ofReal ((t - s) / M) * eLpNorm F p volume)) :
+    eLpNorm (W1p.gradient u) p (volume.restrict (ball x₀ s)) ≤
+      C * ((eLpNorm G p (volume.restrict (ball x₀ R)) + ENNReal.ofReal (Lam * (c / (t - s))) *
+          eLpNorm (fun x => W1p.value u x - m) p (volume.restrict (ball x₀ R))) +
+        ENNReal.ofReal ((t - s) / M) *
+          ((eLpNorm f p (volume.restrict (ball x₀ R)) + ENNReal.ofReal ((M / (t - s)) ^ 2) *
+              eLpNorm (fun x => W1p.value u x - m) p (volume.restrict (ball x₀ R))) +
+            (ENNReal.ofReal (c / (t - s)) * eLpNorm G p (volume.restrict (ball x₀ R)) +
+              ENNReal.ofReal (Lam * (c / (t - s))) *
+                eLpNorm (W1p.gradient u) p (volume.restrict (ball x₀ t))))) := by
+  set V := ball x₀ t
+  have hVm : MeasurableSet V := measurableSet_ball
+  have hVR : volume.restrict V ≤ volume.restrict (ball x₀ R) :=
+    Measure.restrict_mono (ball_subset_ball htR) le_rfl
+  have hVΩ : V ⊆ Ω := (ball_subset_ball htR).trans hball
+  have : IsFiniteMeasure (volume.restrict V) := isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+  have hGV := hG.mono_measure hVR
+  have hfV := hf.mono_measure hVR
+  have hΩV : volume.restrict V ≤ volume.restrict (Ω : Set E) := Measure.restrict_mono hVΩ le_rfl
+  have hvu : MemLp (fun x => W1p.value u x - m) p (volume.restrict V) :=
+    ((Lp.memLp (W1p.value u)).mono_measure hΩV).sub (memLp_const m)
+  have hgu : MemLp (W1p.gradient u : E → E) p (volume.restrict V) :=
+    (Lp.memLp (W1p.gradient u)).mono_measure hΩV
+  -- The cutoff between `B(x₀, s)` and `B(x₀, t)`, and the extension `w` of `ζ (u - m)` by zero.
+  obtain ⟨ζ, hζ, hζc, hζr, hζ1, hts, hgrad⟩ := hcut x₀ hs hst
+  have hζabs (x : E) : |ζ x| ≤ 1 := abs_le.2 ⟨by linarith [(hζr ⟨x, rfl⟩).1], (hζr ⟨x, rfl⟩).2⟩
+  obtain ⟨w, hwv, hwg⟩ :=
+    W1p.exists_top_value_gradient_ae_eq_mul_sub_const hp_top u hζ hζc (hts.trans hVΩ) m
+  have hoff (x : E) (hx : x ∉ V) := eq_zero_and_gradient_eq_zero_of_notMem_tsupport
+    (notMem_subset hts hx)
+  replace hwv : ∀ᵐ x, W1p.value w x = V.indicator (fun y => ζ y * (W1p.value u y - m)) x :=
+    hwv.mono fun x hx => by by_cases hxV : x ∈ V <;> simp [hx, hxV, hoff]
+  replace hwg : ∀ᵐ x, W1p.gradient w x =
+      V.indicator (fun y => ζ y • W1p.gradient u y + (W1p.value u y - m) • ∇ ζ y) x :=
+    hwg.mono fun x hx => by by_cases hxV : x ∈ V <;> simp [hx, hxV, hoff]
+  -- The two data, and Krylov's estimate for `w`.
+  have hgζ := ContDiff.continuous_gradient hζ (by simp)
+  have hHle := eLpNorm_indicator_smul_add_smul_toEuclideanCLM_le (p := p) ha hbd hVm
+    hζ.continuous hζabs hgζ hgrad hGV.aestronglyMeasurable hvu.aestronglyMeasurable
+  have hFle := eLpNorm_indicator_cutoff_scalar_datum_le (p := p) ha hbd hVm hζ hζabs hgrad
+    (sq_nonneg (M / (t - s))) hfV.aestronglyMeasurable hvu.aestronglyMeasurable
+    hGV.aestronglyMeasurable hgu.aestronglyMeasurable
+  have hH :=
+    memLp_indicator_smul_add_smul_toEuclideanCLM ha hbd hVm hζ.continuous hζabs hgζ hgrad hGV hvu
+  have hF := memLp_iff.2 (hFle.trans_lt (by finiteness))
+  have hKw := hest w _ _ hH hF (integral_matrixBilinearForm_add_mul_cutoff_eq ha hbd hVm hVΩ hGV
+    hfV hu hζ hζc hts m _ hF hH hwv hwg)
+  -- Where `ζ = 1` the gradient of `w` is that of `u`.
+  have hlow := eLpNorm_indicator_le_of_ae_eq_indicator_cutoff (p := p) (S := univ) (V := V)
+    (by rw [univ_inter, inter_eq_right.2 (ball_subset_ball hst.le)]) u hζ1 m hwg
+  rw [indicator_univ] at hlow
+  -- Assembly: the norms on `V` are at most those on `B(x₀, R)`, except for `∇u`.
+  refine hlow.trans (hKw.trans ?_)
+  gcongr
+  · exact hHle.trans (by gcongr)
+  · exact hFle.trans (by gcongr)
+
+/-- The arithmetic of the step between concentric balls: with `e = t - s ≤ R` and
+`M = 4 + 2 C Λ c`, the bound of `TauCeti.PDE.eLpNorm_gradient_ball_le_step` is at most
+`X / 2 + C (Λ c + M) U e⁻¹ + C ((1 + c) G + R F)`, where `X` is the norm of `∇u` on the larger
+ball. -/
+private theorem mul_add_le_half_add {C Lam c M e R Gn Fn Un X : ℝ} (hC : 0 ≤ C) (hLam : 0 ≤ Lam)
+    (hc : 0 ≤ c) (hM : M = 4 + 2 * C * Lam * c) (he : 0 < e) (heR : e ≤ R) (hGn : 0 ≤ Gn)
+    (hFn : 0 ≤ Fn) (hX : 0 ≤ X) :
+    C * ((Gn + Lam * (c / e) * Un) + e / M * ((Fn + (M / e) ^ 2 * Un) +
+      (c / e * Gn + Lam * (c / e) * X))) ≤
+      1 / 2 * X + C * (Lam * c + M) * Un * e ^ (-(1 : ℝ)) + C * ((1 + c) * Gn + R * Fn) := by
+  have hM0 : 0 < M := by rw [hM]; positivity
+  have hM1 : 1 ≤ M := by rw [hM]; nlinarith [mul_nonneg (mul_nonneg hC hLam) hc]
+  have h1 : C * (Lam * c / M) ≤ 1 / 2 := by
+    rw [← mul_div_assoc, div_le_iff₀ hM0, hM]
+    nlinarith [mul_nonneg (mul_nonneg hC hLam) hc]
+  have h2 : e / M ≤ R := (div_le_self he.le hM1).trans heR
+  have h3 : c / M ≤ c := div_le_self hc hM1
+  have hexp : C * ((Gn + Lam * (c / e) * Un) + e / M * ((Fn + (M / e) ^ 2 * Un) +
+      (c / e * Gn + Lam * (c / e) * X))) =
+      C * (Lam * c / M) * X + C * (Lam * c + M) * Un * e ^ (-(1 : ℝ)) +
+        C * ((1 + c / M) * Gn + e / M * Fn) := by
+    rw [Real.rpow_neg_one]
     field_simp
     ring
-  have h1 : C * Λ * c / M * Ft ≤ 1 / 2 * Ft := by
-    refine mul_le_mul_of_nonneg_right ?_ hFt
-    rw [div_le_iff₀ hM0]
-    linarith
-  have h2 : C * (1 + c / M) * Gt ≤ C * (1 + c) * G := by
+  rw [hexp]
+  have h4 : C * (Lam * c / M) * X ≤ 1 / 2 * X := mul_le_mul_of_nonneg_right h1 hX
+  have h5 : C * ((1 + c / M) * Gn + e / M * Fn) ≤ C * ((1 + c) * Gn + R * Fn) := by
     gcongr
-    exact div_le_self hc hM1
-  have h3 : C * (Λ * c + M) * Ut * d⁻¹ ≤ C * (Λ * c + M) * U * d⁻¹ := by
-    gcongr
-  rw [Real.rpow_neg_one]
   linarith
 
-/-- The conclusion `X ≤ C₀ (A U (R/2)⁻¹ + B G)` of the absorption lemma, for the real parts of
-finite extended reals, gives `X ≤ C₀ (2 A + B) (G + R⁻¹ U)`. -/
-private theorem le_ofReal_mul_add_of_toReal_le {X Gn Un : ℝ≥0∞} (hX : X ≠ ⊤) (hG : Gn ≠ ⊤)
-    (hU : Un ≠ ⊤) {C₀ A B R : ℝ} (hC₀ : 0 ≤ C₀) (hA : 0 ≤ A) (hB : 0 ≤ B) (hR : 0 < R)
-    (h : X.toReal ≤ C₀ * (A * Un.toReal * (R / 2)⁻¹ + B * Gn.toReal)) :
-    X ≤ ENNReal.ofReal (C₀ * (2 * A + B)) * (Gn + ENNReal.ofReal R⁻¹ * Un) := by
-  have hG0 : 0 ≤ Gn.toReal := ENNReal.toReal_nonneg
-  have hreal : X.toReal ≤ C₀ * (2 * A + B) * (Gn.toReal + R⁻¹ * Un.toReal) := by
-    calc X.toReal ≤ C₀ * (A * Un.toReal * (R / 2)⁻¹ + B * Gn.toReal) := h
-      _ = C₀ * (2 * A * (R⁻¹ * Un.toReal) + B * Gn.toReal) := by field_simp
-      _ ≤ C₀ * ((2 * A + B) * (R⁻¹ * Un.toReal) + (2 * A + B) * Gn.toReal) := by
-          gcongr <;> linarith
-      _ = C₀ * (2 * A + B) * (Gn.toReal + R⁻¹ * Un.toReal) := by ring
-  rw [← ENNReal.ofReal_toReal hX, ← ENNReal.ofReal_toReal hG, ← ENNReal.ofReal_toReal hU,
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add hG0 (by positivity),
-    ← ENNReal.ofReal_mul (by positivity)]
-  exact ENNReal.ofReal_le_ofReal hreal
+/-- **The step between concentric balls, for the real norms.** Let `C` bound Krylov's whole-space
+estimate for every shift `κ ≥ 16 / r₀²`, and let `0 < s < t ≤ R ≤ r₀`. With the shift
+`κ = (M / (t - s))²` for `M = 4 + 2 C Λ c`, `X(σ) = ‖∇u‖_{Lᵖ(B(x₀, σ))}` satisfies
 
-/-! ### `Lᵖ` bookkeeping -/
+`X(s) ≤ X(t) / 2 + C (Λ c + M) ‖u - m‖ (t - s)⁻¹ + C ((1 + c) ‖G‖ + R ‖f‖)`,
 
-/-- On a ball `B ⊆ Ω`, the value `u - m` and the gradient `∇u` of `u ∈ H¹(Ω)` lie in `Lᵖ(B)` for
-every `p ≤ 2`. -/
-private theorem memLp_value_sub_const_and_gradient_ball {Ω : Opens E} (u : W1p volume Ω 2)
-    {x₀ : E} {R : ℝ} (hball : ball x₀ R ⊆ Ω) (m : ℝ) {p : ℝ≥0∞} (hp2 : p ≤ 2) :
-    MemLp (fun x => W1p.value u x - m) p (volume.restrict (ball x₀ R)) ∧
-      MemLp (W1p.gradient u : E → E) p (volume.restrict (ball x₀ R)) := by
-  have : IsFiniteMeasure (volume.restrict (ball x₀ R)) :=
-    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  have hres := Measure.restrict_mono hball (le_refl (volume : Measure E))
-  exact ⟨(((Lp.memLp (W1p.value u)).mono_measure hres).sub (memLp_const m)).mono_exponent hp2,
-    ((Lp.memLp (W1p.gradient u)).mono_measure hres).mono_exponent hp2⟩
-
-/-! ### The localized estimate -/
-
-section Cutoff
-
-variable {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {Lam : ℝ}
-  {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
-  {G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))}
-  {ζ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ}
-
-/-- **The shifted equation of a cutoff solution.** Let `u ∈ H¹(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G`
-weakly in `Ω`, with `G` square integrable on an open set `U ⊆ Ω` of finite measure, let `ζ` be a
-smooth cutoff with compact support in `U`, and let `v ∈ H¹(ℝ^{n+1})` have weak gradient
-`ζ ∇u + (u - m) ∇ζ`. If the data `G' = ζ G + (u - m) a ∇ζ` and `⟪G, ∇ζ⟫ - ⟪∇ζ, a ∇u⟫` are square
-integrable, then for every `κ` the function `v` solves `-∂ᵢ(aⁱʲ ∂ⱼv) + κ v = f' - div G'` on the
-whole space, with `f' = ⟪G, ∇ζ⟫ - ⟪∇ζ, a ∇u⟫ + κ v`. -/
-private theorem energyFormH1_shift_cutoff_eq (ha : AEStronglyMeasurable a volume)
-    (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) (u : W1p volume Ω 2)
-    {U : Opens E} (hUΩ : U ≤ Ω) [IsFiniteMeasure (volume.restrict (U : Set E))]
-    (hG : MemLp G 2 (volume.restrict (U : Set E)))
-    (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
-      ∫ x in Ω, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ)
-    (hζ : ContDiff ℝ ∞ ζ) (hζc : HasCompactSupport ζ) (hζU : tsupport ζ ⊆ U) (m : ℝ)
-    {v : W1p volume (⊤ : Opens E) 2}
-    (hv2 : ∀ᵐ x, W1p.gradient v x = ζ x • W1p.gradient u x + (W1p.value u x - m) • ∇ ζ x)
-    (hG' : MemLp (fun x => ζ x • G x +
-      (W1p.value u x - m) • toEuclideanCLM (𝕜 := ℝ) (a x) (∇ ζ x)) 2 volume)
-    (hf : MemLp (fun x => ⟪G x, ∇ ζ x⟫_ℝ -
-      matrixBilinearForm (a x) (∇ ζ x) (W1p.gradient u x)) 2 volume)
-    (κ : ℝ) (φ : 𝓓((⊤ : Opens E), ℝ)) :
-    energyFormH1 a 0 (fun _ => κ) v (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
-      ∫ x, (⟪G x, ∇ ζ x⟫_ℝ - matrixBilinearForm (a x) (∇ ζ x) (W1p.gradient u x) +
-          κ * W1p.value v x) * φ x ∂volume +
-        ∫ x, ⟪ζ x • G x + (W1p.value u x - m) • toEuclideanCLM (𝕜 := ℝ) (a x) (∇ ζ x),
-          ∇ (φ : E → ℝ) x⟫_ℝ ∂volume := by
-  have hoff : ∀ x ∉ (U : Set E), ζ x = 0 ∧ ∇ ζ x = 0 := fun x hx =>
-    eq_zero_and_gradient_eq_zero_of_notMem_tsupport (notMem_subset hζU hx)
-  -- The gradient of `v` vanishes off `U`, so `v` is the extension by zero of `ζ (u - m)`.
-  have hw : ∀ᵐ x, W1p.gradient v x = (U : Set E).indicator
-      (fun y => ζ y • W1p.gradient u y + (W1p.value u y - m) • ∇ ζ y) x := hv2.mono fun x hx => by
-    by_cases hxU : x ∈ (U : Set E)
-    · rw [hx, indicator_of_mem hxU]
-    · rw [hx, indicator_of_notMem hxU, (hoff x hxU).1, (hoff x hxU).2, zero_smul, smul_zero,
-        add_zero]
-  have heq := energyFormH1_extendByZero_cutoff_eq ha hbd hUΩ hG hu hζ hζc hζU m hw φ
-  rw [Pi.zero_def (M := fun _ : E => ℝ)] at heq
-  rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx => by
-    simp [(hoff x hx).1, (hoff x hx).2]] at heq
-  have h0 := energyFormH1_ofTestFunctionₗ_eq_integral a 0 v φ
-  simp only [zero_mul, add_zero] at h0
-  -- The integrands are integrable.
-  obtain ⟨iA, iB⟩ := integrable_matrixBilinearForm_gradient_and_mul_value_mul (κ := κ) ha hbd v φ
-  have iC : Integrable (fun x => (⟪G x, ∇ ζ x⟫_ℝ -
-      matrixBilinearForm (a x) (∇ ζ x) (W1p.gradient u x)) * φ x) volume :=
-    hf.integrable_mul (φ.continuous.memLp_of_hasCompactSupport (p := 2) φ.hasCompactSupport)
-  have e2 : ∫ x, (⟪G x, ∇ ζ x⟫_ℝ - matrixBilinearForm (a x) (∇ ζ x) (W1p.gradient u x) +
-      κ * W1p.value v x) * φ x =
-      (∫ x, (⟪G x, ∇ ζ x⟫_ℝ - matrixBilinearForm (a x) (∇ ζ x) (W1p.gradient u x)) * φ x) +
-        ∫ x, κ * W1p.value v x * φ x := by
-    rw [← integral_add iC iB]
-    exact integral_congr_ae (ae_of_all _ fun x => by ring)
-  rw [energyFormH1_ofTestFunctionₗ_eq_integral, integral_add iA iB, ← h0, heq,
-    integral_add (integrable_inner_gradient_testFunction hG' φ) iC, e2]
-  ring
-
-/-- The divergence datum `ζ G + (u - m) a ∇ζ` of the equation of a cutoff `ζ (u - m)` supported in
-`V ⊆ Ω` is bounded in every `L^q`, `1 ≤ q`, by the norms of `G` and `u - m` on `V`: for
-`|ζ| ≤ 1` and `‖∇ζ‖ ≤ L`, `‖ζ G + (u - m) a ∇ζ‖_{L^q} ≤ ‖G‖_{L^q(V)} + Λ L ‖u - m‖_{L^q(V)}`.
-The scalar datum is bounded by `TauCeti.PDE.memLp_inner_sub_matrixBilinearForm_and_eLpNorm_le`. -/
-private theorem eLpNorm_divergenceDatum_cutoff_le (ha : AEStronglyMeasurable a volume)
-    (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) {V : Set E} (hV : MeasurableSet V)
-    (hΩ : V ⊆ Ω) (u : W1p volume Ω 2) (hG : AEStronglyMeasurable G (volume.restrict V)) (m : ℝ)
-    (hζ : ContDiff ℝ ∞ ζ) (hζ1 : ∀ x, |ζ x| ≤ 1) (hζV : tsupport ζ ⊆ V) {L : ℝ}
-    (hL : ∀ x, ‖∇ ζ x‖ ≤ L) (q : ℝ≥0∞) [Fact (1 ≤ q)] :
-    eLpNorm (fun x => ζ x • G x + (W1p.value u x - m) • toEuclideanCLM (𝕜 := ℝ) (a x) (∇ ζ x)) q
-        volume ≤ eLpNorm G q (volume.restrict V) +
-        ENNReal.ofReal (Lam * L) * eLpNorm (fun x => W1p.value u x - m) q (volume.restrict V) := by
-  -- The datum vanishes off `V`, so it is its own indicator of `V`.
-  refine (eLpNorm_eq_eLpNorm_indicator_of_forall_notMem (s := V) (fun x hx => ?_) q).trans_le
-    (eLpNorm_indicator_smul_add_smul_toEuclideanCLM_le ha hbd hV hζ.continuous hζ1
-      (ContDiff.continuous_gradient hζ (by simp)) hL hG
-      (((Lp.aestronglyMeasurable (W1p.value u)).mono_measure (Measure.restrict_mono hΩ le_rfl)).sub
-        aestronglyMeasurable_const))
-  obtain ⟨hζ0, hgζ0⟩ := eq_zero_and_gradient_eq_zero_of_notMem_tsupport (notMem_subset hζV hx)
-  simp only [hζ0, hgζ0, zero_smul, map_zero, smul_zero, add_zero]
-
-/-- A function `v` with value `ζ (u - m)`, for a cutoff `|ζ| ≤ 1` supported in `V ⊆ Ω`, is bounded
-in `Lᵖ` by `u - m` on `V`. -/
-private theorem eLpNorm_value_le_of_cutoff {V : Set E} (hV : MeasurableSet V) (hΩ : V ⊆ Ω)
-    (u : W1p volume Ω 2) (m : ℝ) (hζ : Continuous ζ) (hζ1 : ∀ x, |ζ x| ≤ 1)
-    (hζV : tsupport ζ ⊆ V) {v : W1p volume (⊤ : Opens E) 2}
-    (hv1 : ∀ᵐ x, W1p.value v x = ζ x * (W1p.value u x - m)) (p : ℝ≥0∞) :
-    eLpNorm (W1p.value v : E → ℝ) p volume ≤
-      eLpNorm (fun x => W1p.value u x - m) p (volume.restrict V) := by
-  rw [eLpNorm_congr_ae hv1]
-  refine (eLpNorm_eq_eLpNorm_indicator_of_forall_notMem (s := V) (fun x hx => ?_) p).trans_le ?_
-  · rw [image_eq_zero_of_notMem_tsupport (notMem_subset hζV hx), zero_mul]
-  rw [eLpNorm_indicator_eq_eLpNorm_restrict hV.nullMeasurableSet]
-  refine (eLpNorm_le_mul_eLpNorm_of_ae_le_mul (c := 1) (f := fun x => ζ x * (W1p.value u x - m))
-    (hζ.aestronglyMeasurable.mul (((Lp.aestronglyMeasurable (W1p.value u)).mono_measure
-      (Measure.restrict_mono hΩ le_rfl)).sub aestronglyMeasurable_const))
-    (ae_of_all _ fun x => ?_) p).trans (by rw [ENNReal.ofReal_one, one_mul])
-  rw [norm_mul, one_mul, Real.norm_eq_abs (ζ x)]
-  exact mul_le_of_le_one_left (norm_nonneg _) (hζ1 x)
-
-/-- **One step of the interior estimate.** Let `1 ≤ p ≤ 2`, let `u ∈ H¹(Ω)` solve
-`-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` weakly in `Ω`, with `G` square integrable on `B(x₀, t) ⊆ Ω`, and let `ζ`
-be a smooth cutoff with values in `[0, 1]`, equal to one on `B(x₀, s)`, supported in `B(x₀, t)`,
-with `‖∇ζ‖ ≤ L`. Suppose that the whole-space estimate
-`‖∇w‖_{Lᵖ} ≤ C (‖G'‖_{Lᵖ} + κ^{-1/2} ‖f'‖_{Lᵖ})` holds for the solutions `w ∈ H¹` of the shifted
-equation with data `f', G' ∈ L² ∩ Lᵖ`. Applied to `w = ζ (u - m)`, it bounds `‖∇u‖_{Lᵖ(B(x₀, s))}`
-by the norms of `G`, `u - m` and `∇u` on `B(x₀, t)`. -/
-private theorem eLpNorm_gradient_ball_le_of_cutoff {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp2 : p ≤ 2)
+the norms of `G`, `f` and `u - m` being taken on `B(x₀, R)`. -/
+private theorem toReal_eLpNorm_gradient_ball_le_step (hp_top : p ≠ ⊤)
     (ha : AEStronglyMeasurable a volume) (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam)
-    (hLam : 0 ≤ Lam) {C : ℝ≥0} {κ : ℝ} (hκ : 0 ≤ κ)
-    (hest : ∀ (w : W1p volume (⊤ : Opens E) 2) (G' : E → E) (f' : E → ℝ),
-      MemLp G' 2 volume → MemLp f' 2 volume → MemLp G' p volume → MemLp f' p volume →
-      (∀ φ : 𝓓((⊤ : Opens E), ℝ),
-        energyFormH1 a 0 (fun _ => κ) w (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
-          ∫ x, f' x * φ x ∂volume + ∫ x, ⟪G' x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume) →
-      eLpNorm (W1p.gradient w : E → E) p volume ≤
-        C * (eLpNorm G' p volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm f' p volume))
-    {x₀ : E} {s t : ℝ} (hΩ : ball x₀ t ⊆ Ω) (u : W1p volume Ω 2)
-    (hG : MemLp G 2 (volume.restrict (ball x₀ t)))
-    (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
-      ∫ x in Ω, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ) (m : ℝ)
-    (hζ : ContDiff ℝ ∞ ζ) (hζc : HasCompactSupport ζ) (hζ01 : range ζ ⊆ Icc 0 1)
-    (hζ1 : EqOn ζ 1 (closedBall x₀ s)) (hζt : tsupport ζ ⊆ ball x₀ t) {L : ℝ}
-    (hL : ∀ x, ‖∇ ζ x‖ ≤ L) :
-    eLpNorm (W1p.gradient u) p (volume.restrict (ball x₀ s)) ≤
-      C * (eLpNorm G p (volume.restrict (ball x₀ t)) +
-        ENNReal.ofReal (Lam * L) *
-          eLpNorm (fun x => W1p.value u x - m) p (volume.restrict (ball x₀ t)) +
-        ENNReal.ofReal (√κ)⁻¹ * (ENNReal.ofReal L * eLpNorm G p (volume.restrict (ball x₀ t)) +
-          ENNReal.ofReal (Lam * L) * eLpNorm (W1p.gradient u) p (volume.restrict (ball x₀ t)) +
-          ENNReal.ofReal κ *
-            eLpNorm (fun x => W1p.value u x - m) p (volume.restrict (ball x₀ t)))) := by
-  set V := ball x₀ t
-  have : IsFiniteMeasure (volume.restrict V) := isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  have hζabs : ∀ x, |ζ x| ≤ 1 := fun x =>
-    abs_le.2 ⟨by linarith [(hζ01 ⟨x, rfl⟩).1], (hζ01 ⟨x, rfl⟩).2⟩
-  obtain ⟨hu2, hgu2⟩ := memLp_value_sub_const_and_gradient_ball u hΩ m le_rfl
-  -- The cutoff `v = ζ (u - m)` on the whole space, and the `L² ∩ Lᵖ` bounds for its data.
-  obtain ⟨v, hv1, hv2⟩ :=
-    W1p.exists_top_value_gradient_ae_eq_mul_sub_const (by simp) u hζ hζc (hζt.trans hΩ) m
-  have hG'2 := eLpNorm_divergenceDatum_cutoff_le ha hbd measurableSet_ball hΩ u
-    hG.aestronglyMeasurable m hζ hζabs hζt hL 2
-  have hG'p := eLpNorm_divergenceDatum_cutoff_le ha hbd measurableSet_ball hΩ u
-    hG.aestronglyMeasurable m hζ hζabs hζt hL p
-  have hgζ0 : ∀ x ∉ V, ∇ ζ x = 0 := fun x hx => gradient_of_notMem_tsupport (notMem_subset hζt hx)
-  have hL0 : 0 ≤ L := (norm_nonneg _).trans (hL x₀)
-  obtain ⟨hf₁2', -⟩ := memLp_inner_sub_matrixBilinearForm_and_eLpNorm_le ha hbd hLam u
-    measurableSet_ball one_le_two hL0 hL hgζ0 hgu2 hG
-  obtain ⟨hf₁p', hf₁p⟩ := memLp_inner_sub_matrixBilinearForm_and_eLpNorm_le ha hbd hLam u
-    measurableSet_ball Fact.out hL0 hL hgζ0 (hgu2.mono_exponent hp2) (hG.mono_exponent hp2)
-  have hfin : ∀ {q : ℝ≥0∞} (k : ℝ), q ≤ 2 →
-      ENNReal.ofReal k * eLpNorm (fun x => W1p.value u x - m) q (volume.restrict V) < ⊤ :=
-    fun _ hq => ENNReal.mul_lt_top ENNReal.ofReal_lt_top (hu2.mono_exponent hq).eLpNorm_lt_top
-  have hvle := eLpNorm_value_le_of_cutoff measurableSet_ball hΩ u m hζ.continuous hζabs hζt hv1 p
-  have hvp : MemLp (W1p.value v : E → ℝ) p volume :=
-    memLp_iff.2 (hvle.trans_lt (hu2.mono_exponent hp2).eLpNorm_lt_top)
-  have hG'2' := memLp_iff.2 (hG'2.trans_lt (ENNReal.add_lt_top.2 ⟨hG.eLpNorm_lt_top,
-    hfin _ le_rfl⟩))
-  -- The whole-space estimate for `v`.
-  have hw := hest v _ (fun x => ⟪G x, ∇ ζ x⟫_ℝ -
-      matrixBilinearForm (a x) (∇ ζ x) (W1p.gradient u x) + κ * W1p.value v x) hG'2'
-    (hf₁2'.add ((W1p.memLp_value v).const_mul κ))
-    (memLp_iff.2 (hG'p.trans_lt (ENNReal.add_lt_top.2
-      ⟨(hG.mono_exponent hp2).eLpNorm_lt_top, hfin _ hp2⟩)))
-    (hf₁p'.add (hvp.const_mul κ))
-    (energyFormH1_shift_cutoff_eq ha hbd u (U := ⟨V, isOpen_ball⟩) hΩ hG hu hζ hζc hζt m
-      hv2 hG'2' hf₁2' κ)
-  -- The scalar datum gains the zero-order term `κ v`.
-  have hf'le := (eLpNorm_add_le (g := fun x => κ * W1p.value v x) (Fact.out : 1 ≤ p)).trans
-    (add_le_add hf₁p ((eLpNorm_le_mul_eLpNorm_of_ae_le_mul (c := κ) (g := (W1p.value v : E → ℝ))
-      (hvp.aestronglyMeasurable.const_mul κ) (ae_of_all _ fun x => by
-        rw [norm_mul, Real.norm_eq_abs κ, abs_of_nonneg hκ]) p).trans (mul_le_mul_right hvle _)))
-  -- On `B(x₀, s)` the cutoff is one, with vanishing gradient, so the gradient of `v` is `∇u`.
-  have hζ1' : ∀ x ∈ ball x₀ s, ζ x = 1 ∧ ∇ ζ x = 0 := fun x hx => by
-    have hev : ζ =ᶠ[𝓝 x] fun _ => (1 : ℝ) := Filter.mem_of_superset
-      (isOpen_ball.mem_nhds hx) fun y hy => hζ1 (ball_subset_closedBall hy)
-    exact ⟨hev.eq_of_nhds, hev.gradient_eq.trans (gradient_fun_const _ _)⟩
-  calc eLpNorm (W1p.gradient u) p (volume.restrict (ball x₀ s))
-      ≤ eLpNorm (W1p.gradient v : E → E) p volume :=
-        eLpNorm_gradient_le_of_ae_eq_cutoff u measurableSet_ball hv2 hζ1' p
-    _ ≤ _ := hw
-    _ ≤ _ := mul_le_mul_right (add_le_add hG'p (mul_le_mul_right hf'le _)) _
-
-/-- **One step of the interior estimate, in absorbable form.** Let `1 ≤ p ≤ 2`, and suppose that
-Krylov's whole-space estimate with constant `C` holds for every shift `κ ≥ 16 / r₀²`. For radii
-`R/2 ≤ s < t ≤ R ≤ r₀`, a cutoff `ζ` between `B(x₀, s)` and `B(x₀, t)` with
-`‖∇ζ‖ ≤ c / (t - s)`, and `M ≥ 2` with `2 C Λ c ≤ M`, the shift `κ = M² / (t - s)²` gives
-`‖∇u‖_{Lᵖ(B(x₀, s))} ≤ ½ ‖∇u‖_{Lᵖ(B(x₀, t))} + C (Λ c + M) (t - s)⁻¹ ‖u - m‖_{Lᵖ(B(x₀, R))} +
-C (1 + c) ‖G‖_{Lᵖ(B(x₀, R))}`. -/
-private theorem toReal_eLpNorm_gradient_ball_le_half_add {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    (hp2 : p ≤ 2) (ha : AEStronglyMeasurable a volume)
-    (hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ Lam) (hLam : 0 ≤ Lam) {C : ℝ≥0} {r₀ : ℝ}
-    (hest : ∀ κ : ℝ, 16 / r₀ ^ 2 ≤ κ → ∀ (w : W1p volume (⊤ : Opens E) 2) (G' : E → E)
-      (f' : E → ℝ), MemLp G' 2 volume → MemLp f' 2 volume → MemLp G' p volume →
-      MemLp f' p volume →
-      (∀ φ : 𝓓((⊤ : Opens E), ℝ),
-        energyFormH1 a 0 (fun _ => κ) w (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
-          ∫ x, f' x * φ x ∂volume + ∫ x, ⟪G' x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume) →
-      eLpNorm (W1p.gradient w : E → E) p volume ≤
-        C * (eLpNorm G' p volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm f' p volume))
-    {c M : ℝ} (hc : 0 ≤ c) (hM2 : 2 ≤ M) (hCM : 2 * (C * Lam * c) ≤ M)
-    {x₀ : E} {R : ℝ} (hRr : R ≤ r₀) (hball : ball x₀ R ⊆ Ω) (u : W1p volume Ω 2)
-    (hG : MemLp G 2 (volume.restrict (ball x₀ R)))
-    (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
-      ∫ x in Ω, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ) (m : ℝ)
-    {s t : ℝ} (hs : R / 2 ≤ s) (hst : s < t) (ht : t ≤ R)
-    (hζ : ContDiff ℝ ∞ ζ) (hζc : HasCompactSupport ζ) (hζ01 : range ζ ⊆ Icc 0 1)
-    (hζ1 : EqOn ζ 1 (closedBall x₀ s)) (hζt : tsupport ζ ⊆ ball x₀ t)
-    (hL : ∀ x, ‖∇ ζ x‖ ≤ c / (t - s)) :
+    (hLam : 0 ≤ Lam) (hball : ball x₀ R ⊆ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
+    (hG : MemLp G p (volume.restrict (ball x₀ R))) (hf : MemLp f p (volume.restrict (ball x₀ R)))
+    (hu : ∀ φ : 𝓓(Ω, ℝ), ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) =
+      (∫ x in Ω, f x * φ x) + ∫ x in Ω, ⟪G x, ∇ φ x⟫_ℝ) (m : ℝ)
+    {c : ℝ} (hc : 0 ≤ c) (hcut : ∀ (y : EuclideanSpace ℝ (Fin (n + 1))) {r r' : ℝ}, 0 ≤ r → r < r' →
+      ∃ ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ, ContDiff ℝ ∞ ψ ∧ HasCompactSupport ψ ∧
+        range ψ ⊆ Icc 0 1 ∧ EqOn ψ 1 (closedBall y r) ∧ tsupport ψ ⊆ ball y r' ∧
+          ∀ x, ‖∇ ψ x‖ ≤ c / (r' - r))
+    {C : ℝ≥0} {r₀ : ℝ} (hRr : R ≤ r₀)
+    (hK : ∀ {κ : ℝ}, 16 / r₀ ^ 2 ≤ κ →
+      ∀ (w : W1p volume (⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))) p)
+        (H : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1)))
+        (F : EuclideanSpace ℝ (Fin (n + 1)) → ℝ), MemLp H p volume → MemLp F p volume →
+        (∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ (Fin (n + 1)))), ℝ),
+          ∫ x, (matrixBilinearForm (a x) (∇ φ x) (W1p.gradient w x) +
+            κ * W1p.value w x * φ x) = (∫ x, F x * φ x) + ∫ x, ⟪H x, ∇ φ x⟫_ℝ) →
+        eLpNorm (W1p.gradient w : EuclideanSpace ℝ (Fin (n + 1)) → _) p volume +
+            ENNReal.ofReal √κ * eLpNorm (W1p.value w : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) p
+              volume ≤
+          C * (eLpNorm H p volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm F p volume))
+    {s t : ℝ} (hs : 0 ≤ s) (hst : s < t) (htR : t ≤ R) :
     (eLpNorm (W1p.gradient u) p (volume.restrict (ball x₀ s))).toReal ≤
       1 / 2 * (eLpNorm (W1p.gradient u) p (volume.restrict (ball x₀ t))).toReal +
-        C * (Lam * c + M) *
+        C * (Lam * c + (4 + 2 * C * Lam * c)) *
           (eLpNorm (fun x => W1p.value u x - m) p (volume.restrict (ball x₀ R))).toReal *
-          (t - s) ^ (-(1 : ℝ)) +
-        C * (1 + c) * (eLpNorm G p (volume.restrict (ball x₀ R))).toReal := by
-  have hts : 0 < t - s := sub_pos.2 hst
-  have hres : volume.restrict (ball x₀ t) ≤ volume.restrict (ball x₀ R) :=
-    Measure.restrict_mono (ball_subset_ball ht) le_rfl
+            (t - s) ^ (-(1 : ℝ)) +
+        C * ((1 + c) * (eLpNorm G p (volume.restrict (ball x₀ R))).toReal +
+          R * (eLpNorm f p (volume.restrict (ball x₀ R))).toReal) := by
+  set M : ℝ := 4 + 2 * C * Lam * c
+  have hM4 : 4 ≤ M := le_add_of_nonneg_right (by positivity)
+  have he : 0 < t - s := sub_pos.2 hst
+  have hr₀ : 0 < r₀ := by linarith
+  have hκ : 16 / r₀ ^ 2 ≤ (M / (t - s)) ^ 2 := by
+    rw [show (16 : ℝ) / r₀ ^ 2 = (4 / r₀) ^ 2 by ring]
+    gcongr
+    linarith
+  have h := eLpNorm_gradient_ball_le_step hp_top ha hbd hball hG hf hu m hcut hs hst htR
+    (M := M) fun w H F hH hF heq => by
+      have h := hK hκ w H F hH hF heq
+      rw [Real.sqrt_sq (by positivity), inv_div] at h
+      exact le_self_add.trans h
+  have hΩR : volume.restrict (ball x₀ R) ≤ volume.restrict (Ω : Set _) :=
+    Measure.restrict_mono hball le_rfl
+  have hGf := hG.eLpNorm_ne_top
+  have hff := hf.eLpNorm_ne_top
   have : IsFiniteMeasure (volume.restrict (ball x₀ R)) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  have hGR := (hG.mono_exponent hp2).eLpNorm_lt_top.ne
-  obtain ⟨hUR, hgR⟩ := memLp_value_sub_const_and_gradient_ball u hball m hp2
-  replace hUR := hUR.eLpNorm_lt_top.ne
-  replace hgR := hgR.eLpNorm_lt_top.ne
-  -- The shift `κ = M² / (t - s)²` is admissible, since `4 (t - s) ≤ 2 R ≤ M r₀`.
-  set κ : ℝ := M ^ 2 / (t - s) ^ 2
-  have hsqrt : √κ = M / (t - s) := by
-    rw [Real.sqrt_div' _ (by positivity), Real.sqrt_sq (by positivity), Real.sqrt_sq hts.le]
-  have hκ : 16 / r₀ ^ 2 ≤ κ := by
-    have hr₀ : 0 < r₀ := by linarith
-    have h4 : 4 * (t - s) ≤ M * r₀ := by nlinarith [mul_le_mul_of_nonneg_right hM2 hr₀.le]
-    rw [div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith
-  have hstepE := eLpNorm_gradient_ball_le_of_cutoff hp2 ha hbd hLam (by positivity)
-    (hest κ hκ) ((ball_subset_ball ht).trans hball) u (hG.mono_measure hres) hu m hζ hζc hζ01
-    hζ1 hζt hL
-  rw [← ENNReal.ofReal_coe_nnreal, hsqrt] at hstepE
-  exact le_half_mul_add_of_le C.coe_nonneg hLam hc (by linarith) hCM hts ENNReal.toReal_nonneg
-    ENNReal.toReal_nonneg (ENNReal.toReal_mono hGR (eLpNorm_mono_measure _ hres))
-    (ENNReal.toReal_mono hUR (eLpNorm_mono_measure _ hres))
-    (toReal_le_of_le_ofReal_mul (ne_top_of_le_ne_top hGR (eLpNorm_mono_measure _ hres))
-      (ne_top_of_le_ne_top hUR (eLpNorm_mono_measure _ hres))
-      (ne_top_of_le_ne_top hgR (eLpNorm_mono_measure _ hres)) C.coe_nonneg
-      (by positivity) (by positivity) (by positivity) (by positivity) hstepE)
+  have hUf := (((Lp.memLp (W1p.value u)).mono_measure hΩR).sub (memLp_const m)).eLpNorm_ne_top
+  have hXt := ((Lp.memLp (W1p.gradient u)).mono_measure
+    ((Measure.restrict_mono (ball_subset_ball htR) le_rfl).trans hΩR)).eLpNorm_ne_top
+  have hL : 0 ≤ c / (t - s) := by positivity
+  have hΛL : 0 ≤ Lam * (c / (t - s)) := by positivity
+  have hdM : 0 ≤ (t - s) / M := by positivity
+  have h' := ENNReal.toReal_mono (by finiteness) h
+  simp (disch := first | assumption | positivity | finiteness) only [ENNReal.toReal_mul,
+    ENNReal.toReal_add, ENNReal.toReal_ofReal, ENNReal.coe_toReal] at h'
+  exact h'.trans (mul_add_le_half_add C.coe_nonneg hLam hc rfl he (by linarith)
+    ENNReal.toReal_nonneg ENNReal.toReal_nonneg ENNReal.toReal_nonneg)
 
-end Cutoff
+/-- The arithmetic of the conclusion: `Ca (C α U (2 / R) + C (β G + R F))` is at most
+`Ca C (2 α + β + 1) (G + R F + R⁻¹ U)` for nonnegative quantities. -/
+private theorem mul_add_le_mul_add_add {Ca C α β R Gn Fn Un : ℝ} (hCa : 0 ≤ Ca) (hC : 0 ≤ C)
+    (hα : 0 ≤ α) (hβ : 0 ≤ β) (hR : 0 < R) (hGn : 0 ≤ Gn) (hFn : 0 ≤ Fn) (hUn : 0 ≤ Un) :
+    Ca * (C * α * Un * (2 / R) + C * (β * Gn + R * Fn)) ≤
+      Ca * C * (2 * α + β + 1) * (Gn + R * Fn + R⁻¹ * Un) := by
+  have hU : 0 ≤ R⁻¹ * Un := mul_nonneg (inv_nonneg.2 hR.le) hUn
+  have hF : 0 ≤ R * Fn := mul_nonneg hR.le hFn
+  calc Ca * (C * α * Un * (2 / R) + C * (β * Gn + R * Fn))
+      = Ca * C * (2 * α * (R⁻¹ * Un) + β * Gn + R * Fn) := by
+        field_simp
+        ring
+    _ ≤ Ca * C * (2 * α + β + 1) * (Gn + R * Fn + R⁻¹ * Un) := by
+        rw [mul_assoc (Ca * C)]
+        gcongr
+        nlinarith [mul_nonneg hα hGn, mul_nonneg hα hF, mul_nonneg hβ hU, mul_nonneg hβ hF]
 
-/-- The interior estimate of `exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_le_two` for an
-equation `-∂ᵢ(aⁱʲ ∂ⱼu) = -div G` in divergence form: localization of Krylov's whole-space estimate
-with a cutoff, followed by absorption of the gradient term. -/
-private theorem exists_eLpNorm_gradient_ball_le_of_divergence_of_vmoModulus_le_of_le_two
-    {p : ℝ≥0∞} (hp : 1 < p) (hp2 : p ≤ 2) (lam Lam : ℝ) :
+end Estimate
+
+/-- **The interior `W^{1,p}` estimate for coefficients of small mean oscillation, `1 < p < ∞`.**
+Let `1 < p < ∞` and `0 < λ ≤ Λ`. There are constants `C` and `δ > 0`, depending only on `n`, `p`,
+`λ` and `Λ`, with the following property. Let `a` be a measurable coefficient matrix on
+`ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, not necessarily symmetric, whose VMO modulus
+at the radius `r₀` is at most `δ`. Let `u ∈ W^{1,p}(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly
+in `Ω`, and let `B(x₀, R) ⊆ Ω` with `R ≤ r₀`, and `f, G ∈ Lᵖ(B(x₀, R))`. Then for every constant
+`m`
+
+`‖∇u‖_{Lᵖ(B(x₀, R/2))} ≤ C (‖G‖_{Lᵖ(B(x₀, R))} + R ‖f‖_{Lᵖ(B(x₀, R))} +
+  R⁻¹ ‖u - m‖_{Lᵖ(B(x₀, R))})`.
+
+Only `u ∈ W^{1,p}(Ω)` is assumed, so for `1 < p < 2` the solution need not have locally finite
+energy. -/
+theorem exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_w1p {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : 1 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
     ∃ C : ℝ≥0, ∃ δ : ℝ, 0 < δ ∧
-      ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ},
+      ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ},
         AEStronglyMeasurable a volume → UniformlyEllipticOn univ a lam Lam →
         vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r₀ ≤ ENNReal.ofReal δ →
-        ∀ {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))} {x₀ : EuclideanSpace ℝ (Fin (n + 1))}
-          {R : ℝ}, R ≤ r₀ → ball x₀ R ⊆ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))) →
-        ∀ (u : W1p volume Ω 2)
-          (G : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))) (m : ℝ),
-          MemLp G 2 (volume.restrict (ball x₀ R)) →
-          (∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
-            ∫ x in Ω, ⟪G x, ∇ (φ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) →
+        ∀ {Ω : Opens E} {x₀ : E} {R : ℝ}, R ≤ r₀ → ball x₀ R ⊆ (Ω : Set E) →
+        ∀ (u : W1p volume Ω p) (G : E → E) (f : E → ℝ) (m : ℝ),
+          MemLp G p (volume.restrict (ball x₀ R)) → MemLp f p (volume.restrict (ball x₀ R)) →
+          (∀ φ : 𝓓(Ω, ℝ), ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) =
+            (∫ x in Ω, f x * φ x) + ∫ x in Ω, ⟪G x, ∇ φ x⟫_ℝ) →
           eLpNorm (W1p.gradient u) p (volume.restrict (ball x₀ (R / 2))) ≤
-            C * (eLpNorm G p (volume.restrict (ball x₀ R)) + ENNReal.ofReal R⁻¹ *
-              eLpNorm (fun x => W1p.value u x - m) p (volume.restrict (ball x₀ R))) := by
-  have : Fact (1 ≤ p) := ⟨hp.le⟩
-  have hp_top : p ≠ ⊤ := ne_top_of_le_ne_top (by simp) hp2
+            C * (eLpNorm G p (volume.restrict (ball x₀ R)) +
+              ENNReal.ofReal R * eLpNorm f p (volume.restrict (ball x₀ R)) +
+              ENNReal.ofReal R⁻¹ *
+                eLpNorm (fun x => W1p.value u x - m) p (volume.restrict (ball x₀ R))) := by
   obtain ⟨CK, δ, hδ, hK⟩ :=
-    exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_vmoModulus_le (n := n) hp
-      hp_top lam Lam
-  obtain ⟨c, hc, hcut⟩ :=
-    exists_forall_contDiff_cutoff_ball («E» := EuclideanSpace ℝ (Fin (n + 1)))
-  -- The shift is `κ = M² / (t - s)²`, with `M` so large that `C_K |Λ| c / M ≤ 1/2`.
-  set M : ℝ := 2 * (1 + CK * |Lam| * c) with hMdef
-  have hM : 0 ≤ CK * |Lam| * c := by positivity
-  obtain ⟨Cab, hCab, habs⟩ :=
+    existsUnique_forall_integral_eq_and_eLpNorm_le_of_vmoModulus_le (n := n) hp hp_top lam Lam
+  obtain ⟨c, hc, hcut⟩ : ∃ c : ℝ, 0 ≤ c ∧ ∀ (y : E) {r r' : ℝ}, 0 ≤ r → r < r' →
+      ∃ ψ : E → ℝ, ContDiff ℝ ∞ ψ ∧ HasCompactSupport ψ ∧ range ψ ⊆ Icc 0 1 ∧
+        EqOn ψ 1 (closedBall y r) ∧ tsupport ψ ⊆ ball y r' ∧ ∀ x, ‖∇ ψ x‖ ≤ c / (r' - r) :=
+    exists_forall_contDiff_cutoff_ball
+  obtain ⟨Ca, hCa, habs⟩ :=
     exists_le_mul_mul_rpow_add_of_le_mul_add (θ := 1 / 2) (by norm_num) (by norm_num) 1
-  refine ⟨(Cab * (2 * (CK * (|Lam| * c + M)) + CK * (1 + c))).toNNReal, δ, hδ,
-    fun {a r₀} ham hell hη {Ω x₀ R} hRr hball u G m hG hu => ?_⟩
+  set Λ := max Lam 0
+  set α : ℝ := Λ * c + (4 + 2 * CK * Λ * c)
+  refine ⟨(Ca * CK * (2 * α + (1 + c) + 1)).toNNReal, δ, hδ,
+    fun {a r₀} ham hell hη {Ω x₀ R} hRr hball u G f m hG hf hu => ?_⟩
   rcases le_or_gt R 0 with hR | hR
-  · rw [ball_eq_empty.2 (by linarith : R / 2 ≤ 0), Measure.restrict_empty, eLpNorm_measure_zero]
+  · rw [ball_eq_empty.2 (by linarith), Measure.restrict_empty, eLpNorm_measure_zero]
     exact zero_le
-  have hbd : ∀ x, ‖matrixBilinearForm (a x)‖ ≤ |Lam| := fun x =>
-    (hell.opNorm_matrixBilinearForm_le (mem_univ x)).trans (le_abs_self Lam)
+  have hr₀ : 0 < r₀ := hR.trans_le hRr
+  have hbd (x : E) : ‖matrixBilinearForm (a x)‖ ≤ Λ :=
+    (hell.opNorm_matrixBilinearForm_le (mem_univ x)).trans (le_max_left _ _)
+  -- The step between concentric balls, and absorption.
+  have hstep (s t : ℝ) (hs : R / 2 ≤ s) (hst : s < t) (htR : t ≤ R) :=
+    toReal_eLpNorm_gradient_ball_le_step hp_top ham hbd (le_max_right _ _) hball hG hf hu m hc
+      hcut hRr (fun hκ w H F hH hF heq => (hK hr₀ hκ ham hell hη H F hH hF).2 w heq)
+      (by linarith) hst htR
+  have hΩR : volume.restrict (ball x₀ R) ≤ volume.restrict (Ω : Set E) :=
+    Measure.restrict_mono hball le_rfl
+  have hXf (σ : ℝ) (hσ : σ ≤ R) :
+      eLpNorm (W1p.gradient u) p (volume.restrict (ball x₀ σ)) ≠ ⊤ :=
+    ((Lp.memLp (W1p.gradient u)).mono_measure
+      ((Measure.restrict_mono (ball_subset_ball hσ) le_rfl).trans hΩR)).eLpNorm_ne_top
+  have hbdd : BddAbove ((fun σ => (eLpNorm (W1p.gradient u) p
+      (volume.restrict (ball x₀ σ))).toReal) '' Icc (R / 2) R) := by
+    refine ⟨(eLpNorm (W1p.gradient u) p (volume.restrict (ball x₀ R))).toReal, ?_⟩
+    rintro _ ⟨σ, hσ, rfl⟩
+    exact ENNReal.toReal_mono (hXf R le_rfl)
+      (eLpNorm_mono_measure _ (Measure.restrict_mono (ball_subset_ball hσ.2) le_rfl))
+  have hX := habs (by linarith) (by positivity) (by positivity) hbdd hstep
+  rw [show R - R / 2 = R / 2 by ring, Real.rpow_neg_one, inv_div] at hX
+  -- Back to `ℝ≥0∞`.
+  have hK0 : 0 ≤ Ca * CK * (2 * α + (1 + c) + 1) := by positivity
   have : IsFiniteMeasure (volume.restrict (ball x₀ R)) :=
     isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
-  have hres : ∀ {r : ℝ}, r ≤ R → volume.restrict (ball x₀ r) ≤ volume.restrict (ball x₀ R) :=
-    fun hr => Measure.restrict_mono (ball_subset_ball hr) le_rfl
-  obtain ⟨hUR, hgR⟩ := memLp_value_sub_const_and_gradient_ball u hball m hp2
-  replace hUR := hUR.eLpNorm_lt_top.ne
-  replace hgR := hgR.eLpNorm_lt_top.ne
-  -- Absorb the gradient term between the radii `R / 2` and `R`.
-  have hmain := habs
-    (f := fun r => (eLpNorm (W1p.gradient u) p (volume.restrict (ball x₀ r))).toReal)
-    (A := CK * (|Lam| * c + M) *
-      (eLpNorm (fun x => W1p.value u x - m) p (volume.restrict (ball x₀ R))).toReal)
-    (B := CK * (1 + c) * (eLpNorm G p (volume.restrict (ball x₀ R))).toReal)
-    (by linarith : R / 2 < R) (by positivity) (by positivity)
-    ⟨_, by
-      rintro _ ⟨r, hr, rfl⟩
-      exact ENNReal.toReal_mono hgR (eLpNorm_mono_measure _ (hres hr.2))⟩
-    fun s t hs hst ht => by
-      obtain ⟨ζ, hζ, hζc, hζ01, hζ1, hζt, hgζ⟩ := hcut x₀ (by linarith : 0 ≤ s) hst
-      exact toReal_eLpNorm_gradient_ball_le_half_add hp2 ham hbd (abs_nonneg Lam)
-        (fun κ hκ w G' f' hG'2 hf'2 hG'p hf'p heq => le_self_add.trans
-          (hK (hR.trans_le hRr) hκ ham hell hη w G' f' hG'2 hf'2 hG'p hf'p heq).2.2)
-        hc (by rw [hMdef]; linarith) (by rw [hMdef]; linarith) hRr hball u hG hu m hs hst ht hζ
-        hζc hζ01 hζ1 hζt hgζ
-  rw [show R - R / 2 = R / 2 by ring, Real.rpow_neg_one] at hmain
-  exact le_ofReal_mul_add_of_toReal_le (A := CK * (|Lam| * c + M)) (B := CK * (1 + c))
-    (ne_top_of_le_ne_top hgR (eLpNorm_mono_measure _ (hres (by linarith))))
-    (hG.mono_exponent hp2).eLpNorm_lt_top.ne hUR hCab.le (by positivity) (by positivity) hR hmain
+  have hGf := hG.eLpNorm_ne_top
+  have hff := hf.eLpNorm_ne_top
+  have hUf := (((Lp.memLp (W1p.value u)).mono_measure hΩR).sub (memLp_const m)).eLpNorm_ne_top
+  refine (ENNReal.toReal_le_toReal (hXf _ (by linarith)) (by finiteness)).1 ?_
+  simp (disch := first | assumption | positivity | finiteness) only [ENNReal.toReal_mul,
+    ENNReal.toReal_add, ENNReal.toReal_ofReal, ENNReal.coe_toReal, Real.coe_toNNReal _ hK0]
+  exact hX.trans (mul_add_le_mul_add_add hCa.le CK.coe_nonneg (by positivity) (by positivity) hR
+    ENNReal.toReal_nonneg ENNReal.toReal_nonneg ENNReal.toReal_nonneg)
 
-/-- **The interior `W^{1,p}` estimate below `p = 2`, for coefficients of small mean
-oscillation.** Let `1 < p ≤ 2` and `0 < λ ≤ Λ`. There are constants `C` and `δ > 0`, depending only
-on `n`, `p`, `λ` and `Λ`, with the following property. Let `a` be a measurable coefficient matrix
-on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, not necessarily symmetric, whose VMO
+/-- **The interior `W^{1,p}` estimate for coefficients of vanishing mean oscillation,
+`1 < p < ∞`.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There is a constant `C`, depending only on `n`,
+`p`, `λ` and `Λ`, with the following property. Let `a` be a coefficient matrix on `ℝ^{n+1}`,
+uniformly elliptic with constants `λ, Λ`, not necessarily symmetric, whose operators `a(x)` have
+vanishing mean oscillation. Then there is a radius `r₀ > 0` such that every `u ∈ W^{1,p}(Ω)` solving
+`-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly in `Ω` satisfies, on every ball `B(x₀, R) ⊆ Ω` with `R ≤ r₀`
+and `f, G ∈ Lᵖ(B(x₀, R))`, and for every constant `m`,
+
+`‖∇u‖_{Lᵖ(B(x₀, R/2))} ≤ C (‖G‖_{Lᵖ(B(x₀, R))} + R ‖f‖_{Lᵖ(B(x₀, R))} +
+  R⁻¹ ‖u - m‖_{Lᵖ(B(x₀, R))})`.
+
+The radius depends on `a` only through its VMO modulus; see
+`TauCeti.PDE.exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_w1p`. -/
+theorem exists_eLpNorm_gradient_ball_le_of_memVMO_of_w1p {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (hp : 1 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
+    ∃ C : ℝ≥0, ∀ {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
+      MemVMO (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+      UniformlyEllipticOn univ a lam Lam →
+      ∃ r₀ : ℝ, 0 < r₀ ∧
+        ∀ {Ω : Opens E} {x₀ : E} {R : ℝ}, R ≤ r₀ → ball x₀ R ⊆ (Ω : Set E) →
+        ∀ (u : W1p volume Ω p) (G : E → E) (f : E → ℝ) (m : ℝ),
+          MemLp G p (volume.restrict (ball x₀ R)) → MemLp f p (volume.restrict (ball x₀ R)) →
+          (∀ φ : 𝓓(Ω, ℝ), ∫ x in Ω, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient u x) =
+            (∫ x in Ω, f x * φ x) + ∫ x in Ω, ⟪G x, ∇ φ x⟫_ℝ) →
+          eLpNorm (W1p.gradient u) p (volume.restrict (ball x₀ (R / 2))) ≤
+            C * (eLpNorm G p (volume.restrict (ball x₀ R)) +
+              ENNReal.ofReal R * eLpNorm f p (volume.restrict (ball x₀ R)) +
+              ENNReal.ofReal R⁻¹ *
+                eLpNorm (fun x => W1p.value u x - m) p (volume.restrict (ball x₀ R))) := by
+  obtain ⟨C, δ, hδ, hmain⟩ :=
+    exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_w1p (n := n) hp hp_top lam Lam
+  refine ⟨C, fun {a} hvmo hell => ?_⟩
+  obtain ⟨hbmo, hlim⟩ := memVMO_iff_tendsto.1 hvmo
+  -- The VMO modulus is below `δ` on `(0, r₁)`.
+  obtain ⟨r₁, hr₁, hsub⟩ := (mem_nhdsGT_iff_exists_Ioo_subset).1
+    (hlim.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 hδ)))
+  have hr₁' : 0 < r₁ := hr₁
+  exact ⟨r₁ / 2, by positivity, hmain
+    (Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1 hbmo.locallyIntegrable.aestronglyMeasurable)
+    hell (hsub ⟨by positivity, by linarith⟩).le⟩
+
+/-- **From `W^{1,p}` solutions on a ball to `H¹` solutions.** Let `p ≤ 2`, let `u ∈ H¹(Ω)` solve
+`-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly in `Ω`, through the energy form, and let `B = B(x₀, R) ⊆ Ω`. The
+restriction of `u` to `B` is represented in `W^{1,p}(B)`, where it solves the same equation, with
+`f, G ∈ Lᵖ(B)` when they are square integrable on `B`. So a bound for the gradients of the weak
+solutions in `W^{1,p}(B)` by the norms of `G`, `f` and `v - m` is one for `u`. -/
+private theorem eLpNorm_gradient_le_of_forall_w1p_ball {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp2 : p ≤ 2)
+    {a : E → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {Ω : Opens E} {x₀ : E} {R : ℝ}
+    (hball : ball x₀ R ⊆ (Ω : Set E)) (u : W1p volume Ω 2) {G : E → E} {f : E → ℝ} (m : ℝ)
+    (hG : MemLp G 2 (volume.restrict (ball x₀ R))) (hf : MemLp f 2 (volume.restrict (ball x₀ R)))
+    (hu : ∀ φ : 𝓓(Ω, ℝ), energyFormH1 a 0 0 u (W1p.ofTestFunctionₗ volume Ω 2 φ) =
+      ∫ x in Ω, ⟪G x, ∇ (φ : E → ℝ) x⟫_ℝ ∂volume + ∫ x in Ω, f x * φ x ∂volume)
+    {S : Set E} (hS : S ⊆ ball x₀ R) {K : ℝ≥0∞ → ℝ≥0∞}
+    (h : ∀ v : W1p volume (⟨ball x₀ R, isOpen_ball⟩ : Opens E) p,
+      MemLp G p (volume.restrict (ball x₀ R)) → MemLp f p (volume.restrict (ball x₀ R)) →
+      (∀ φ : 𝓓((⟨ball x₀ R, isOpen_ball⟩ : Opens E), ℝ),
+        ∫ x in ball x₀ R, matrixBilinearForm (a x) (∇ φ x) (W1p.gradient v x) =
+          (∫ x in ball x₀ R, f x * φ x) + ∫ x in ball x₀ R, ⟪G x, ∇ φ x⟫_ℝ) →
+      eLpNorm (W1p.gradient v) p (volume.restrict S) ≤
+        K (eLpNorm (fun x => W1p.value v x - m) p (volume.restrict (ball x₀ R)))) :
+    eLpNorm (W1p.gradient u) p (volume.restrict S) ≤
+      K (eLpNorm (fun x => W1p.value u x - m) p (volume.restrict (ball x₀ R))) := by
+  have hBΩ : (⟨ball x₀ R, isOpen_ball⟩ : Opens E) ≤ Ω := SetLike.coe_subset_coe.1 hball
+  have : IsFiniteMeasure (volume.restrict (ball x₀ R)) :=
+    isFiniteMeasure_restrict.2 measure_ball_lt_top.ne
+  obtain ⟨v, hv1, hv2⟩ := W1p.exists_value_gradient_ae_eq_of_memLp (W1p.restrictL hBΩ u)
+    ((Lp.memLp _).mono_exponent hp2) ((Lp.memLp _).mono_exponent hp2)
+  have hval : W1p.value v =ᵐ[volume.restrict (ball x₀ R)] W1p.value u :=
+    hv1.trans (W1p.value_restrictL_ae hBΩ u)
+  have hgrad : W1p.gradient v =ᵐ[volume.restrict (ball x₀ R)] W1p.gradient u :=
+    hv2.trans (W1p.gradient_restrictL_ae hBΩ u)
+  have key := h v (hG.mono_exponent hp2) (hf.mono_exponent hp2) fun φ => by
+    have h := setIntegral_matrixBilinearForm_eq_of_tsupport_subset hball
+      (fun ψ => setIntegral_matrixBilinearForm_eq_of_energyFormH1_eq (hu ψ))
+      ⟨φ, φ.contDiff, φ.hasCompactSupport, φ.tsupport_subset.trans hball⟩ φ.tsupport_subset
+    simp only [TestFunction.coe_mk] at h
+    rw [← h]
+    exact integral_congr_ae (hgrad.mono fun x hx => by simp only [hx])
+  have hval' : (fun x => W1p.value v x - m) =ᵐ[volume.restrict (ball x₀ R)]
+      fun x => W1p.value u x - m := hval.mono fun x hx => by simp only [hx]
+  rwa [eLpNorm_congr_ae (ae_restrict_of_ae_restrict_of_subset hS hgrad),
+    eLpNorm_congr_ae hval'] at key
+
+/-- **The interior `W^{1,p}` estimate below `p = 2` for `H¹` solutions, for coefficients of small
+mean oscillation.** Let `1 < p ≤ 2` and `0 < λ ≤ Λ`. There are constants `C` and `δ > 0`, depending
+only on `n`, `p`, `λ` and `Λ`, with the following property. Let `a` be a measurable coefficient
+matrix on `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, not necessarily symmetric, whose VMO
 modulus at the scale `r₀` is at most `δ`. Let `u ∈ H¹(Ω)` solve `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly
 in `Ω`, let `B(x₀, R) ⊆ Ω` with `R ≤ r₀`, and let `f` and `G` be square integrable on `B(x₀, R)`.
 Then for every constant `m`
@@ -511,8 +478,8 @@ Then for every constant `m`
 `‖∇u‖_{Lᵖ(B(x₀, R/2))} ≤ C (‖G‖_{Lᵖ(B(x₀, R))} + R ‖f‖_{Lᵖ(B(x₀, R))} +
   R⁻¹ ‖u - m‖_{Lᵖ(B(x₀, R))})`.
 
-The right side involves only `Lᵖ` norms. Both sides scale in the same way under dilations. For
-`2 < p < ∞` the corresponding estimate is
+This is `TauCeti.PDE.exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_w1p` for the restriction
+of `u` to the ball, which lies in `W^{1,p}`. For `2 < p < ∞` the corresponding estimate is
 `TauCeti.PDE.exists_eLpNorm_gradient_ball_le_of_scalar_forcing_of_setAverage_le`. -/
 theorem exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_le_two {p : ℝ≥0∞} (hp : 1 < p)
     (hp2 : p ≤ 2) (lam Lam : ℝ) :
@@ -534,56 +501,31 @@ theorem exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_le_two {p : ℝ≥0�
               ENNReal.ofReal R * eLpNorm f p (volume.restrict (ball x₀ R)) +
               ENNReal.ofReal R⁻¹ *
                 eLpNorm (fun x => W1p.value u x - m) p (volume.restrict (ball x₀ R))) := by
-  obtain ⟨C₁, δ, hδ, h₁⟩ :=
-    exists_eLpNorm_gradient_ball_le_of_divergence_of_vmoModulus_le_of_le_two (n := n) hp hp2 lam
-      Lam
-  refine ⟨C₁ * (2 * (n + 1)), δ, hδ,
-    fun {a r₀} ham hell hη {Ω x₀ R} hRr hball u G f m hG hf hu => ?_⟩
+  have : Fact (1 ≤ p) := ⟨hp.le⟩
+  obtain ⟨C, δ, hδ, hmain⟩ := exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_w1p (n := n) hp
+    (ne_top_of_le_ne_top (by simp) hp2) lam Lam
+  refine ⟨C, δ, hδ, fun {a r₀} ham hell hη {Ω x₀ R} hRr hball u G f m hG hf hu => ?_⟩
   rcases le_or_gt R 0 with hR | hR
-  · rw [ball_eq_empty.2 (by linarith : R / 2 ≤ 0), Measure.restrict_empty, eLpNorm_measure_zero]
+  · rw [ball_eq_empty.2 (by linarith), Measure.restrict_empty, eLpNorm_measure_zero]
     exact zero_le
-  -- On `B(x₀, R)` the scalar datum `f` is `-div H` for a field `H` with `‖H‖ ≤ 2 (n + 1) R ‖f‖`.
-  have h2R : 2 * (R / 2) = R := by ring
-  have hΩ : (⟨ball x₀ (2 * (R / 2)), isOpen_ball⟩ : Opens E) ≤ Ω :=
-    SetLike.coe_subset_coe.1 ((ball_subset_ball h2R.le).trans hball)
-  have ha : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤
-      (volume.restrict (ball x₀ (2 * (R / 2)))) :=
-    memLp_energyIntegrand_zero_zero_of_norm_le (Omega := ⟨ball x₀ (2 * (R / 2)), isOpen_ball⟩)
-      (abs_nonneg Lam) ham.restrict fun x _ =>
-        (hell.opNorm_matrixBilinearForm_le (mem_univ x)).trans (le_abs_self Lam)
-  obtain ⟨H, hHle, hHeq⟩ := exists_field_forall_energyFormH1_restrictL_eq (half_pos hR) hΩ ha
-    (by rwa [h2R]) (by rwa [h2R]) hu
-  simp only [h2R] at hHle
-  have hH2 : MemLp H 2 (volume.restrict (ball x₀ R)) := (hHle one_le_two).trans_lt
-    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hf.eLpNorm_lt_top)
-  -- The divergence-form estimate for the restriction of `u` to the ball.
-  have hsub : ∀ {ρ : ℝ}, ρ ≤ R → ∀ {F : Type _} [NormedAddCommGroup F] {g g' : E → F},
-      g =ᵐ[volume.restrict (ball x₀ (2 * (R / 2)))] g' → g =ᵐ[volume.restrict (ball x₀ ρ)] g' :=
-    fun hρ _ _ _ _ h => ae_restrict_of_ae_restrict_of_subset (ball_subset_ball (hρ.trans h2R.ge)) h
-  have key := h₁ ham hell hη (Ω := ⟨ball x₀ (2 * (R / 2)), isOpen_ball⟩) hRr
-    (ball_subset_ball h2R.ge) (W1p.restrictL hΩ u) (fun x => G x + H x) m (hG.add hH2) hHeq
-  have hval : (fun x => W1p.value (W1p.restrictL hΩ u) x - m) =ᵐ[volume.restrict (ball x₀ R)]
-      fun x => W1p.value u x - m :=
-    (hsub le_rfl (W1p.value_restrictL_ae hΩ u)).mono fun x hx => by simp only [hx]
-  rw [eLpNorm_congr_ae (hsub (by linarith) (W1p.gradient_restrictL_ae hΩ u)),
-    eLpNorm_congr_ae hval] at key
-  exact key.trans (mul_eLpNorm_add_le_of_eLpNorm_le hp.le C₁ (2 * (n + 1))
-    (one_le_mul_of_one_le_of_one_le (by norm_num) le_add_self)
-    ((hHle hp.le).trans_eq (by push_cast; ring_nf)))
+  exact eLpNorm_gradient_le_of_forall_w1p_ball hp2 hball u m hG hf hu
+    (ball_subset_ball (by linarith)) (K := fun X => C * (eLpNorm G p (volume.restrict (ball x₀ R)) +
+      ENNReal.ofReal R * eLpNorm f p (volume.restrict (ball x₀ R)) + ENNReal.ofReal R⁻¹ * X))
+    fun v hGp hfp hv => hmain ham hell hη hRr subset_rfl v G f m hGp hfp hv
 
-/-- **The interior `W^{1,p}` estimate below `p = 2`, for coefficients of vanishing mean
-oscillation.** Let `1 < p ≤ 2` and `0 < λ ≤ Λ`. There is a constant `C`, depending only on `n`, `p`,
-`λ` and `Λ`, with the following property. Let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly
-elliptic with constants `λ, Λ`, not necessarily symmetric, whose operators `a(x)` have vanishing
-mean oscillation. Then there is a radius `r₀ > 0` such that, whenever `u ∈ H¹(Ω)` solves
-`-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly in `Ω`, `B(x₀, R) ⊆ Ω` with `R ≤ r₀` and `f` and `G` are square
-integrable on `B(x₀, R)`, for every constant `m`
+/-- **The interior `W^{1,p}` estimate below `p = 2` for `H¹` solutions, for coefficients of
+vanishing mean oscillation.** Let `1 < p ≤ 2` and `0 < λ ≤ Λ`. There is a constant `C`, depending
+only on `n`, `p`, `λ` and `Λ`, with the following property. Let `a` be a coefficient matrix on
+`ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, not necessarily symmetric, whose operators
+`a(x)` have vanishing mean oscillation. Then there is a radius `r₀ > 0` such that, whenever
+`u ∈ H¹(Ω)` solves `-∂ᵢ(aⁱʲ ∂ⱼu) = f - div G` weakly in `Ω`, `B(x₀, R) ⊆ Ω` with `R ≤ r₀` and `f`
+and `G` are square integrable on `B(x₀, R)`, for every constant `m`
 
 `‖∇u‖_{Lᵖ(B(x₀, R/2))} ≤ C (‖G‖_{Lᵖ(B(x₀, R))} + R ‖f‖_{Lᵖ(B(x₀, R))} +
   R⁻¹ ‖u - m‖_{Lᵖ(B(x₀, R))})`.
 
-The radius `r₀` depends on `a` only through its VMO modulus; see
-`TauCeti.PDE.exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_le_two`. -/
+This is `TauCeti.PDE.exists_eLpNorm_gradient_ball_le_of_memVMO_of_w1p` for the restriction of `u`
+to the ball, which lies in `W^{1,p}`. -/
 theorem exists_eLpNorm_gradient_ball_le_of_memVMO_of_le_two {p : ℝ≥0∞} (hp : 1 < p) (hp2 : p ≤ 2)
     (lam Lam : ℝ) :
     ∃ C : ℝ≥0, ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
@@ -604,16 +546,19 @@ theorem exists_eLpNorm_gradient_ball_le_of_memVMO_of_le_two {p : ℝ≥0∞} (hp
               ENNReal.ofReal R * eLpNorm f p (volume.restrict (ball x₀ R)) +
               ENNReal.ofReal R⁻¹ *
                 eLpNorm (fun x => W1p.value u x - m) p (volume.restrict (ball x₀ R))) := by
-  obtain ⟨C, δ, hδ, hmain⟩ :=
-    exists_eLpNorm_gradient_ball_le_of_vmoModulus_le_of_le_two (n := n) hp hp2 lam Lam
+  have : Fact (1 ≤ p) := ⟨hp.le⟩
+  obtain ⟨C, hmain⟩ := exists_eLpNorm_gradient_ball_le_of_memVMO_of_w1p (n := n) hp
+    (ne_top_of_le_ne_top (by simp) hp2) lam Lam
   refine ⟨C, fun {a} hvmo hell => ?_⟩
-  obtain ⟨hbmo, hlim⟩ := memVMO_iff_tendsto.1 hvmo
-  -- The VMO modulus is below `δ` on `(0, r₁)`.
-  obtain ⟨r₁, hr₁, hsub⟩ := (mem_nhdsGT_iff_exists_Ioo_subset).1
-    (hlim.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 hδ)))
-  have hr₁' : 0 < r₁ := hr₁
-  exact ⟨r₁ / 2, by positivity, hmain (Matrix.aestronglyMeasurable_toEuclideanCLM_iff.1
-    hbmo.locallyIntegrable.aestronglyMeasurable) hell (hsub ⟨by positivity, by linarith⟩).le⟩
+  obtain ⟨r₀, hr₀, h⟩ := hmain hvmo hell
+  refine ⟨r₀, hr₀, fun {Ω x₀ R} hRr hball u G f m hG hf hu => ?_⟩
+  rcases le_or_gt R 0 with hR | hR
+  · rw [ball_eq_empty.2 (by linarith), Measure.restrict_empty, eLpNorm_measure_zero]
+    exact zero_le
+  exact eLpNorm_gradient_le_of_forall_w1p_ball hp2 hball u m hG hf hu
+    (ball_subset_ball (by linarith)) (K := fun X => C * (eLpNorm G p (volume.restrict (ball x₀ R)) +
+      ENNReal.ofReal R * eLpNorm f p (volume.restrict (ball x₀ R)) + ENNReal.ofReal R⁻¹ * X))
+    fun v hGp hfp hv => h hRr subset_rfl v G f m hGp hfp hv
 
 end PDE
 

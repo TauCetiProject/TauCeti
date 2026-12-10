@@ -69,7 +69,10 @@ design of the additive API follows that of Mathlib's `HahnSeries` in
 * `TauCeti.NovikovSeries.finite_setOf_period_add_lt`: for two Novikov series, the pairs of
   support exponents whose sum has period below a fixed cutoff form a finite set. In particular
   (`TauCeti.NovikovSeries.finite_setOf_add_eq`) each coefficient of the convolution is a finite
-  sum.
+  sum, which reduces to its term at `(0, h)` when only the exponent `0` of the first series
+  contributes (`TauCeti.NovikovSeries.sum_finite_setOf_add_eq_eq_single`), and does not change
+  when the second series is replaced by one with a larger support on which the summand vanishes
+  outside the old one (`TauCeti.NovikovSeries.sum_finite_setOf_add_eq_eq_of_support_subset`).
 * `TauCeti.NovikovSeries.finite_setOf_period_add_add_lt` and
   `TauCeti.NovikovSeries.finite_setOf_add_add_eq`: the same uniform cutoff finiteness for triples
   of support exponents, on which associativity of the convolution rests.
@@ -233,6 +236,37 @@ theorem finite_setOf_add_eq (a : NovikovSeries R H N) (b : NovikovSeries S H N) 
     {p : H × H | p.1 + p.2 = h ∧ a.coeff p.1 ≠ 0 ∧ b.coeff p.2 ≠ 0}.Finite :=
   (finite_setOf_period_add_lt a b (N h + 1)).subset fun p hp =>
     ⟨by rw [hp.1]; exact lt_add_one _, hp.2⟩
+
+/-- **Only the pair `(0, h)` contributes.** A sum over the pairs of support exponents of `a` and
+`b` adding up to `h` is the summand at `(0, h)`, when the summand vanishes at every pair with
+nonzero first exponent, and at `(0, h)` itself as soon as this is not a pair of support
+exponents. -/
+theorem sum_finite_setOf_add_eq_eq_single {T : Type*} [AddCommMonoid T]
+    (a : NovikovSeries R H N) (b : NovikovSeries S H N) (h : H) {f : H × H → T}
+    (hf : ∀ q : H × H, q.1 ≠ 0 → f q = 0) (hf₀ : a.coeff 0 = 0 ∨ b.coeff h = 0 → f (0, h) = 0) :
+    ∑ q ∈ (finite_setOf_add_eq a b h).toFinset, f q = f (0, h) := by
+  refine Finset.sum_eq_single (0, h) (fun q hqs hq => hf q fun hA => hq (Prod.ext hA ?_))
+    fun hq => hf₀ ?_
+  · simpa [hA] using ((Finite.mem_toFinset _).1 hqs).1
+  · by_contra hab
+    exact hq ((Finite.mem_toFinset _).2 ⟨zero_add h, not_or.1 hab⟩)
+
+/-- **Changing the second series of the pairs of support exponents.** A sum over the pairs of
+support exponents of `a` and `b` adding up to `h` is the same sum over those of `a` and `b'`, when
+the support of `b` lies in that of `b'` and the summand vanishes at every pair whose second
+exponent is not in the support of `b`. -/
+theorem sum_finite_setOf_add_eq_eq_of_support_subset {S' T : Type*} [Zero S'] [AddCommMonoid T]
+    (a : NovikovSeries R H N) {b : NovikovSeries S H N} {b' : NovikovSeries S' H N} (h : H)
+    {f : H × H → T} (hb : ∀ u, b.coeff u ≠ 0 → b'.coeff u ≠ 0)
+    (hf : ∀ q : H × H, b.coeff q.2 = 0 → f q = 0) :
+    ∑ q ∈ (finite_setOf_add_eq a b h).toFinset, f q =
+      ∑ q ∈ (finite_setOf_add_eq a b' h).toFinset, f q := by
+  refine Finset.sum_subset (fun q hq => ?_) fun q hq hq' => hf q ?_
+  · obtain ⟨hqh, ha, hb'⟩ := (Finite.mem_toFinset _).1 hq
+    exact (Finite.mem_toFinset _).2 ⟨hqh, ha, hb _ hb'⟩
+  · obtain ⟨hqh, ha, -⟩ := (Finite.mem_toFinset _).1 hq
+    by_contra hbq
+    exact hq' ((Finite.mem_toFinset _).2 ⟨hqh, ha, hbq⟩)
 
 /-- For Novikov series `a` and `b` and an exponent `h`, only finitely many pairs `(u, v)` with
 `u + v = h` have nonzero coefficient product `a.coeff u * b.coeff v`. -/

@@ -11,14 +11,16 @@ public import Mathlib.Data.Set.Finite.Basic
 /-!
 # Idempotents
 
-An injective multiplicative map reflects idempotents (`IsIdempotentElem.map_iff`).
+An injective multiplicative map reflects idempotents (`IsIdempotentElem.map_iff`), and a pair of
+idempotents is an idempotent of the product (`IsIdempotentElem.prodMk`).
 
 If `b * a = 1` in a monoid, then `a * e * b` is idempotent whenever `e` is. In particular,
 conjugating an idempotent by a unit gives an idempotent, as does conjugating by a one-sided
 inverse pair such as `1 + N` and `1 - N` for a square-zero element `N` of a ring.
 
 In a semigroup, an element `s` commuting with an idempotent `p` gives the element `s * p` of the
-corner `p * M * p` (`IsIdempotentElem.mul_mul_mul_of_commute`).
+corner `p * M * p` (`IsIdempotentElem.mul_mul_mul_of_commute`), and `p * (s * p) = s * p`
+(`IsIdempotentElem.mul_mul_eq_mul_of_commute`).
 
 If the families `f` and `g` differ from a family of idempotents `e` at finitely many places, so does
 their product `f * g` (`Set.Finite.mul_ne_of_isIdempotentElem`).
@@ -37,6 +39,11 @@ theorem mul_mul_mul_of_commute (hp : IsIdempotentElem p) (hsp : Commute s p) :
     p * (s * p) * p = s * p := by
   simp only [mul_assoc, hsp.symm.left_comm, hp.eq]
 
+/-- If `s` commutes with an idempotent `p`, then `p * (s * p) = s * p`. -/
+theorem mul_mul_eq_mul_of_commute (hp : IsIdempotentElem p) (hsp : Commute s p) :
+    p * (s * p) = s * p := by
+  rw [← mul_assoc, ← hsp.eq, mul_assoc, hp.eq]
+
 end Semigroup
 
 variable {M : Type*} [Monoid M] {e a b : M}
@@ -51,6 +58,11 @@ theorem mul_mul_of_mul_eq_one (he : IsIdempotentElem e) (h : b * a = 1) :
 theorem map_iff {M N F : Type*} [Mul M] [Mul N] [FunLike F M N] [MulHomClass F M N] {f : F}
     (hf : Function.Injective f) {e : M} : IsIdempotentElem (f e) ↔ IsIdempotentElem e :=
   ⟨fun h ↦ hf (by rw [map_mul]; exact h.eq), fun h ↦ h.map f⟩
+
+/-- A pair of idempotents is an idempotent of the product. -/
+theorem prodMk {M N : Type*} [Mul M] [Mul N] {a : M} {b : N} (ha : IsIdempotentElem a)
+    (hb : IsIdempotentElem b) : IsIdempotentElem (a, b) :=
+  Prod.ext ha.eq hb.eq
 
 end IsIdempotentElem
 

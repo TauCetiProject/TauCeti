@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Invariant
 public import TauCeti.RingTheory.FittingIdeal.Content
-public import TauCeti.RingTheory.Grassmannian.Basic
+public import TauCeti.RingTheory.Grassmannian.Incidence
 
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
@@ -102,24 +102,26 @@ theorem stableLocus_def (N : G(k, A ⊗[R] M; A)) (t : Module.End R M) :
     N.stableLocus t = (N.toSubmodule.map (N.toSubmodule.mkQ ∘ₗ t.baseChange A)).minorsIdeal 1 :=
   (rfl)
 
+/-- `N.stableLocus t` is the incidence ideal of `N` with itself along the base change of `t`. -/
+theorem stableLocus_eq_mapIncidenceLocus (N : G(k, A ⊗[R] M; A)) (t : Module.End R M) :
+    N.stableLocus t = N.mapIncidenceLocus (t.baseChange A) N := by
+  rw [stableLocus_def, mapIncidenceLocus_def]
+
 /-- `N.stableLocus t` is contained in an ideal `J` exactly when every linear form on the quotient
 by `N` takes values in `J` at the classes of the vectors `t_A x`, `x ∈ N`. -/
 theorem stableLocus_le_iff (N : G(k, A ⊗[R] M; A)) (t : Module.End R M) (J : Ideal A) :
     N.stableLocus t ≤ J ↔
       ∀ (φ : Module.Dual A ((A ⊗[R] M) ⧸ N.toSubmodule)) (x : A ⊗[R] M),
         x ∈ N.toSubmodule → φ (N.toSubmodule.mkQ (t.baseChange A x)) ∈ J := by
-  rw [stableLocus_def, Submodule.minorsIdeal_one_le_iff]
-  refine ⟨fun h φ x hx ↦ h φ _ ⟨x, hx, rfl⟩, ?_⟩
-  rintro h φ _ ⟨x, hx, rfl⟩
-  exact h φ x hx
+  rw [stableLocus_eq_mapIncidenceLocus]
+  exact mapIncidenceLocus_le_iff N (t.baseChange A) N J
 
 /-- **`N.stableLocus t` vanishes exactly when `N` is stable** under the base change `t_A` of `t`. -/
 @[simp]
 theorem stableLocus_eq_bot_iff (N : G(k, A ⊗[R] M; A)) (t : Module.End R M) :
     N.stableLocus t = ⊥ ↔ N.toSubmodule ∈ Module.End.invtSubmodule (t.baseChange A) := by
-  rw [stableLocus_def, eq_bot_iff, Submodule.minorsIdeal_one_le_iff_le_smul_top,
-    Submodule.bot_smul, Submodule.map_le_iff_le_comap, Submodule.comap_bot, LinearMap.ker_comp,
-    Submodule.ker_mkQ, Module.End.mem_invtSubmodule]
+  rw [stableLocus_eq_mapIncidenceLocus, mapIncidenceLocus_eq_bot_iff,
+    Submodule.map_le_iff_le_comap, Module.End.mem_invtSubmodule]
 
 /-- Every point is stable under the zero endomorphism. -/
 @[simp]
@@ -134,37 +136,7 @@ locus of `N`. -/
 @[simp]
 theorem stableLocus_map (f : A →ₐ[R] B) (N : G(k, A ⊗[R] M; A)) (t : Module.End R M) :
     (map f N).stableLocus t = Ideal.map f (N.stableLocus t) := by
-  -- adapted from the proof of `Module.Grassmannian.incidenceLocus_map`, with the image of `N`
-  -- under `t_A` in place of the second Grassmannian point
-  algebraize [f.toRingHom]
-  -- `algebraize` makes `f` the structure map of `B` as an `A`-algebra
-  have hf : IsScalarTower.toAlgHom R A B = f := AlgHom.ext fun _ ↦ rfl
-  have hN := map_toAlgHom_toSubmodule (B := B) N
-  rw [hf] at hN
-  -- the quotient by the base change of `N` is the base change of the quotient by `N`
-  let e : ((B ⊗[R] M) ⧸ (map f N).toSubmodule) ≃ₗ[B]
-      B ⊗[A] ((A ⊗[R] M) ⧸ N.toSubmodule) :=
-    (Submodule.quotEquivOfEq _ _ hN).trans
-      ((baseChangeMkQ B N.toSubmodule).quotKerEquivOfSurjective
-        (baseChangeMkQ_surjective N.toSubmodule))
-  -- under `e`, the image of the base change of `N` is spanned by the image of that of `N`; the
-  -- submodule being mapped is generalised, so that it can be rewritten without the one in the
-  -- quotient map
-  have himage (S : Submodule B (B ⊗[R] M))
-      (hS : S = Submodule.span B (f.toLinearMap.rTensor M '' N.toSubmodule)) :
-      (S.map ((map f N).toSubmodule.mkQ ∘ₗ t.baseChange B)).map (e : _ →ₗ[B] _) =
-        Submodule.span B (TensorProduct.mk A B _ 1 ''
-          (N.toSubmodule.map (N.toSubmodule.mkQ ∘ₗ t.baseChange A) :
-            Set ((A ⊗[R] M) ⧸ N.toSubmodule))) := by
-    subst hS
-    rw [Submodule.map_span, Submodule.map_span]
-    simp only [Submodule.map_coe, Set.image_image]
-    refine congrArg _ (Set.image_congr fun x _ ↦ ?_)
-    simp [e, ← hf, ← LinearMap.rTensor_baseChange]
-  rw [stableLocus_def, ← Submodule.minorsIdeal_map_equiv e,
-    himage _ (map_toSubmodule_eq_span f N),
-    (TensorProduct.isBaseChange A _ B).minorsIdeal_one_span_image, stableLocus_def]
-  rfl
+  simp only [stableLocus_eq_mapIncidenceLocus, mapIncidenceLocus_map]
 
 /-- **Stability is a closed condition on the Grassmannian.** For `f : A →ₐ[R] B`, the base change
 of `N` to `B` is stable under the base change `t_B` of `t` exactly when `f` kills

@@ -13,12 +13,15 @@ public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Embedding
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Isometry
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Multiplication
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Schrodinger
+import TauCeti.Analysis.Normed.Operator.DunfordPettis.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Curvature
+import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Rellich
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.WithMetric
 import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Isometry
 import TauCeti.MeasureTheory.Integral.AbsRpow
 import TauCeti.MeasureTheory.Integral.ContinuousMap
+import TauCeti.Topology.Algebra.Module.WeakSpace.Basic
 
 /-!
 # The Yamabe quotient on the Sobolev space `H¹`
@@ -37,7 +40,8 @@ finite, norm-continuous, and positive away from `0`. We establish:
 * **Isometry and conformal invariance** (`energyForm_compRiemannianIsometry`,
   `weakYamabeQuotient_compRiemannianIsometry`, `conformalMulEquiv`, `energyForm_conformalMulEquiv`,
   `weakYamabeQuotient_conformalMulEquiv`, `sInf_weakYamabeQuotient_eq_of_mem_conformalClass`);
-* **First variation and weak Euler–Lagrange equation** (`hasDerivAt_weakYamabeQuotient_add_smul`,
+* **First variation and weak Euler–Lagrange equation**
+  (`hasDerivAt_subcriticalYamabeQuotient_add_smul`, `hasDerivAt_weakYamabeQuotient_add_smul`,
   `forall_hasDerivAt_weakYamabeQuotient_add_smul_iff_exists_energyForm_eq`,
   `forall_ofSmooth_hasDerivAt_weakYamabeQuotient_iff_exists_energyForm_eq`,
   `weakYamabeQuotient_eq_of_energyForm_eq`);
@@ -45,6 +49,8 @@ finite, norm-continuous, and positive away from `0`. We establish:
   `E_g(w, w) ≥ μ ‖w‖²_{L²}` with `μ > 0` makes `E_g` coercive on `H¹(M)`, since `Scal_g` is
   bounded below (`CovariantDerivative.exists_nonneg_forall_neg_le_scalarCurvature`,
   `neg_mul_norm_toLp_sq_le_integral_scalarCurvature_mul`, `neg_mul_norm_toLp_sq_le_energyForm`);
+* **Weak lower semicontinuity** (`energyForm_self_le_of_tendsto`): if `wₖ → w` weakly in `H¹(M)`
+  and `E_g(wₖ, wₖ) → c`, then `E_g(w, w) ≤ c`;
 * **Absolute values** (`energyForm_self_le_of_toLp_eq_abs`,
   `weakYamabeQuotient_le_of_toLp_eq_abs`, `exists_toLp_eq_abs_and_weakYamabeQuotient_le`,
   `sInf_weakYamabeQuotient_nonneg_eq`): replacing `w` by its absolute value in `H¹(M)`
@@ -52,6 +58,7 @@ finite, norm-continuous, and positive away from `0`. We establish:
   quotient, so the infimum over nonzero `H¹` elements is an infimum over nonnegative ones;
 * **Lower bounds, equality of weak and smooth infima, and Aubin's bound**
   (`neg_integral_scalarCurvature_negPart_rpow_le_weakYamabeQuotient`,
+  `isLeast_image_weakYamabeQuotient_of_scalarCurvature_eq`,
   `sInf_weakYamabeQuotient_eq_sInf_yamabeQuotient`,
   `sInf_weakYamabeQuotient_eq_sInf_yamabeQuotient_pos`, `exists_yamabeQuotient_lt`,
   `sInf_weakYamabeQuotient_le_sphereYamabeConstant`).
@@ -231,6 +238,33 @@ theorem neg_mul_norm_toLp_sq_le_energyForm {K : ℝ}
     (SobolevH1.dirichletForm_self_nonneg w))
     (neg_mul_norm_toLp_sq_le_integral_scalarCurvature_mul hS w)
 
+/-- **Weak lower semicontinuity of the energy.** On a closed manifold, if `wₖ → x` weakly in
+`H¹(M)` and `E_g(wₖ, wₖ) → c`, then `E_g(x, x) ≤ c`. -/
+theorem energyForm_self_le_of_tendsto [I.Boundaryless] {w : ℕ → SobolevH1 I M}
+    {x : SobolevH1 I M} {c : ℝ}
+    (hw : Tendsto (fun k ↦ toWeakSpace ℝ (SobolevH1 I M) (w k)) atTop
+      (𝓝 (toWeakSpace ℝ (SobolevH1 I M) x)))
+    (hc : Tendsto (fun k ↦ energyForm I (w k) (w k)) atTop (𝓝 c)) :
+    energyForm I x x ≤ c := by
+  obtain ⟨K, -, hS⟩ :=
+    (CovariantDerivative.leviCivitaConnection I M).exists_nonneg_forall_neg_le_scalarCurvature
+  -- By Rellich–Kondrachov the values converge in `L²`, and `E_g(x, ·)` is weakly continuous.
+  have hL2 : Tendsto (fun k ↦ SobolevH1.toLp (w k)) atTop (𝓝 (SobolevH1.toLp x)) :=
+    ContinuousLinearMap.isDunfordPettis_def.1 SobolevH1.isCompactOperator_toLp.isDunfordPettis hw
+  have hlin : Tendsto (fun k ↦ energyForm I x (w k)) atTop (𝓝 (energyForm I x x)) :=
+    TauCeti.tendsto_toWeakSpace_iff_forall_eval_tendsto.1 hw (energyForm I x)
+  have hlim : Tendsto (fun k ↦ 2 * energyForm I x (w k) - energyForm I x x -
+      K * ‖SobolevH1.toLp (w k) - SobolevH1.toLp x‖ ^ 2) atTop (𝓝 (energyForm I x x)) := by
+    have h0 : Tendsto (fun k ↦ ‖SobolevH1.toLp (w k) - SobolevH1.toLp x‖ ^ 2) atTop (𝓝 0) := by
+      simpa using ((tendsto_iff_norm_sub_tendsto_zero.1 hL2).pow 2)
+    convert ((hlin.const_mul 2).sub_const (energyForm I x x)).sub (h0.const_mul K) using 2
+    ring
+  -- Expanding `E_g(wₖ - x, wₖ - x) ≥ -K ‖wₖ - x‖²_{L²}` bounds `E_g(wₖ, wₖ)` below.
+  refine le_of_tendsto_of_tendsto' hlim hc fun k ↦ ?_
+  have h := neg_mul_norm_toLp_sq_le_energyForm hS (w k - x)
+  simp only [map_sub, sub_apply, energyForm_comm (w k) x] at h
+  linarith
+
 /-- **An `L²` lower bound makes the energy form coercive.** In dimension `n > 2`, if
 `μ ‖w‖²_{L²} ≤ E_g(w, w)` for some `μ > 0` and every `w ∈ H¹(M)`, then `E_g` is coercive on
 `H¹(M)`. -/
@@ -305,16 +339,14 @@ theorem subcriticalYamabeQuotient_smul {q : ℝ} (hq : q ≠ 0) {w : SobolevH1 I
     (hc : c ≠ 0) : subcriticalYamabeQuotient I q (c • w) = subcriticalYamabeQuotient I q w := by
   have hnum : energyForm I (c • w) (c • w) = c ^ 2 * energyForm I w w := by
     simp only [map_smul, smul_apply, smul_eq_mul]; ring
-  have hden : ∫ x, |SobolevH1.toLp (c • w) x| ^ q ∂riemannianVolume I M =
-      |c| ^ q * ∫ x, |SobolevH1.toLp w x| ^ q ∂riemannianVolume I M := by
-    rw [← integral_const_mul]
-    exact integral_congr_ae <|
-      (map_smul SobolevH1.toLp c w ▸ Lp.coeFn_smul c (SobolevH1.toLp w)).mono fun x hx ↦ by
-        dsimp only
-        rw [hx, Pi.smul_apply, smul_eq_mul, abs_mul, Real.mul_rpow (abs_nonneg _) (abs_nonneg _)]
   have hc2 : (|c| ^ q) ^ (2 / q) = c ^ 2 := by
     rw [← Real.rpow_mul (abs_nonneg _), mul_div_cancel₀ _ hq, Real.rpow_two, sq_abs]
-  rw [subcriticalYamabeQuotient_def, subcriticalYamabeQuotient_def, hnum, hden,
+  have hmoment : ∫ x, |(c • SobolevH1.toLp w) x| ^ q ∂riemannianVolume I M =
+      |c| ^ q * ∫ x, |SobolevH1.toLp w x| ^ q ∂riemannianVolume I M := by
+    exact (integral_congr_ae ((Lp.coeFn_smul c (SobolevH1.toLp w)).fun_comp
+      (fun y : ℝ ↦ |y| ^ q))).trans (integral_abs_smul_rpow q c (SobolevH1.toLp w))
+  rw [subcriticalYamabeQuotient_def, subcriticalYamabeQuotient_def, hnum,
+    map_smul SobolevH1.toLp c w, hmoment,
     Real.mul_rpow (Real.rpow_nonneg (abs_nonneg _) _)
       (integral_nonneg fun _ ↦ Real.rpow_nonneg (abs_nonneg _) _),
     hc2, mul_div_mul_left _ _ (pow_ne_zero 2 hc)]
@@ -709,6 +741,53 @@ private theorem hasDerivAt_energyForm_add_smul (w v : SobolevH1 I M) :
   · funext t; simp only [Pi.add_apply, id]
   · simp
 
+/-- **First variation of the subcritical Yamabe quotient on `H¹`.** On a closed manifold, for
+`1 < q ≤ pₙ`, `w ≠ 0` and `v` in `H¹(M)` with `N_q(w) = ∫ |toLp w| ^ q dV`, the derivative of
+`t ↦ subcriticalYamabeQuotient I q (w + t • v)` at `t = 0` is
+`2 (E_g(v, w) / N_q(w) ^ (2 / q) - Q^q_g(w) (∫ |w| ^ (q - 2) w v dV) / N_q(w))`, where
+`|w| ^ (q - 2) w` is read as `0` where `w = 0`. -/
+theorem hasDerivAt_subcriticalYamabeQuotient_add_smul [I.Boundaryless] {q : ℝ} (hq : 1 < q)
+    (hqp : q ≤ criticalExponent (finrank ℝ E)) {w : SobolevH1 I M} (hw : w ≠ 0)
+    (v : SobolevH1 I M) :
+    HasDerivAt (fun t : ℝ ↦ subcriticalYamabeQuotient I q (w + t • v))
+      (2 * (energyForm I v w / (∫ x, |SobolevH1.toLp w x| ^ q ∂riemannianVolume I M) ^ (2 / q) -
+        subcriticalYamabeQuotient I q w *
+          (∫ x, |SobolevH1.toLp w x| ^ (q - 2) * SobolevH1.toLp w x * SobolevH1.toLp v x
+            ∂riemannianVolume I M) /
+          ∫ x, |SobolevH1.toLp w x| ^ q ∂riemannianVolume I M)) 0 := by
+  set μ := riemannianVolume I M
+  have hq0 : 0 < q := zero_lt_one.trans hq
+  have hn : 2 < finrank ℝ E := criticalExponent_pos_iff.1 (hq0.trans_le hqp)
+  have hqp' := ENNReal.ofReal_le_ofReal (hqp.trans (criticalExponent_def (finrank ℝ E)).le)
+  have hmw := SobolevH1.memLp_toLp hn hqp' w
+  have hmv := SobolevH1.memLp_toLp hn hqp' v
+  have hN_eq (t : ℝ) : ∫ x, |SobolevH1.toLp (w + t • v) x| ^ q ∂μ =
+      ∫ x, |SobolevH1.toLp w x + t * SobolevH1.toLp v x| ^ q ∂μ := by
+    refine integral_congr_ae ?_
+    filter_upwards [map_add SobolevH1.toLp w (t • v) ▸
+        Lp.coeFn_add (SobolevH1.toLp w) (SobolevH1.toLp (t • v)),
+      map_smul SobolevH1.toLp t v ▸ Lp.coeFn_smul t (SobolevH1.toLp v)] with x h1 h2
+    rw [h1, Pi.add_apply, h2, Pi.smul_apply, smul_eq_mul]
+  set N := ∫ x, |SobolevH1.toLp w x| ^ q ∂μ
+  have hN0 : 0 < N := (SobolevH1.integral_abs_toLp_rpow_pos_iff hn hq0
+    (hqp.trans (criticalExponent_def _).le)).2 hw
+  have hN_deriv : HasDerivAt (fun t : ℝ ↦ ∫ x, |SobolevH1.toLp (w + t • v) x| ^ q ∂μ)
+      (q * ∫ x, |SobolevH1.toLp w x| ^ (q - 2) * SobolevH1.toLp w x *
+        SobolevH1.toLp v x ∂μ) 0 := by
+    simp_rw [hN_eq]; exact hmw.hasDerivAt_integral_abs_add_mul_rpow hmv hq
+  have h0 : ∫ x, |SobolevH1.toLp (w + (0 : ℝ) • v) x| ^ q ∂μ = N := by simp [N]
+  have hQ := (hasDerivAt_energyForm_add_smul w v).div
+    (hN_deriv.rpow_const (p := 2 / q) (Or.inl (h0 ▸ hN0.ne')))
+    (h0 ▸ (Real.rpow_pos_of_pos hN0 _).ne')
+  have hE0 : energyForm I (w + (0 : ℝ) • v) (w + (0 : ℝ) • v) = energyForm I w w := by simp
+  rw [h0, hE0] at hQ
+  convert hQ using 1
+  · exact funext fun t ↦ subcriticalYamabeQuotient_def I q (w + t • v)
+  · have hQw : subcriticalYamabeQuotient I q w = energyForm I w w / N ^ (2 / q) :=
+      subcriticalYamabeQuotient_def I q w
+    rw [hQw, Real.rpow_sub_one hN0.ne']
+    dsimp only [μ]; field_simp
+
 /-- **First variation of the weak Yamabe quotient on `H¹`.** On a closed manifold of dimension
 `n > 2`, for `w ≠ 0` and `v` in `H¹(M)` with `N(w) = ∫ |toLp w| ^ pₙ dV`, the derivative of
 `t ↦ weakYamabeQuotient I (w + t • v)` at `t = 0` is
@@ -724,37 +803,9 @@ theorem hasDerivAt_weakYamabeQuotient_add_smul [I.Boundaryless] (hn : 2 < finran
             SobolevH1.toLp w x * SobolevH1.toLp v x ∂riemannianVolume I M) /
           ∫ x, |SobolevH1.toLp w x| ^ criticalExponent (finrank ℝ E)
             ∂riemannianVolume I M)) 0 := by
-  set p := criticalExponent (finrank ℝ E)
-  set μ := riemannianVolume I M
-  have hp : 2 < p := two_lt_criticalExponent hn
-  have hmw := SobolevH1.memLp_toLp hn (ENNReal.ofReal_le_ofReal (criticalExponent_def _).le) w
-  have hmv := SobolevH1.memLp_toLp hn (ENNReal.ofReal_le_ofReal (criticalExponent_def _).le) v
-  have hN_eq (t : ℝ) : ∫ x, |SobolevH1.toLp (w + t • v) x| ^ p ∂μ =
-      ∫ x, |SobolevH1.toLp w x + t * SobolevH1.toLp v x| ^ p ∂μ := by
-    refine integral_congr_ae ?_
-    filter_upwards [map_add SobolevH1.toLp w (t • v) ▸
-        Lp.coeFn_add (SobolevH1.toLp w) (SobolevH1.toLp (t • v)),
-      map_smul SobolevH1.toLp t v ▸ Lp.coeFn_smul t (SobolevH1.toLp v)] with x h1 h2
-    rw [h1, Pi.add_apply, h2, Pi.smul_apply, smul_eq_mul]
-  set N := ∫ x, |SobolevH1.toLp w x| ^ p ∂μ
-  have hN0 : 0 < N := (SobolevH1.integral_abs_toLp_rpow_pos_iff hn (by linarith)
-    (criticalExponent_def _).le).2 hw
-  have hN_deriv : HasDerivAt (fun t : ℝ ↦ ∫ x, |SobolevH1.toLp (w + t • v) x| ^ p ∂μ)
-      (p * ∫ x, |SobolevH1.toLp w x| ^ (p - 2) * SobolevH1.toLp w x *
-        SobolevH1.toLp v x ∂μ) 0 := by
-    simp_rw [hN_eq]; exact hmw.hasDerivAt_integral_abs_add_mul_rpow hmv (by linarith)
-  have h0 : ∫ x, |SobolevH1.toLp (w + (0 : ℝ) • v) x| ^ p ∂μ = N := by simp [N]
-  have hQ := (hasDerivAt_energyForm_add_smul w v).div
-    (hN_deriv.rpow_const (p := 2 / p) (Or.inl (h0 ▸ hN0.ne')))
-    (h0 ▸ (Real.rpow_pos_of_pos hN0 _).ne')
-  have hE0 : energyForm I (w + (0 : ℝ) • v) (w + (0 : ℝ) • v) = energyForm I w w := by simp
-  rw [h0, hE0] at hQ
-  convert hQ using 1
-  · exact funext fun t ↦ weakYamabeQuotient_def I (w + t • v)
-  · have hQw : weakYamabeQuotient I w = energyForm I w w / N ^ (2 / p) := weakYamabeQuotient_def I w
-    rw [hQw, Real.rpow_sub_one hN0.ne']
-    have : p ≠ 0 := by linarith
-    dsimp only [μ]; field_simp
+  simpa only [subcriticalYamabeQuotient_criticalExponent] using
+    hasDerivAt_subcriticalYamabeQuotient_add_smul (one_lt_two.trans (two_lt_criticalExponent hn))
+      le_rfl hw v
 
 /-- **Multiplier of the weak Euler–Lagrange equation.** In dimension `n > 2`, if `w ∈ H¹(M)`
 satisfies `E_g(w, v) = c ∫ |w| ^ (pₙ - 2) w v dV` for all `v ∈ H¹(M)`, then
@@ -980,6 +1031,24 @@ theorem exists_pos_le_weakYamabeQuotient_of_scalarCurvature_pos (hn : 2 < finran
   obtain ⟨C, hC0, hCu⟩ := exists_pos_le_yamabeQuotient_of_scalarCurvature_pos (I := I) hn hS
   exact ⟨C, hC0, fun w hw ↦ le_weakYamabeQuotient_of_forall_ofSmooth hn
     (fun u hu0 ↦ hCu u (u.contMDiff.of_le (by simp)) hu0) hw⟩
+
+/-- **The Yamabe invariant for constant nonpositive scalar curvature.** If the scalar curvature
+of a nonempty closed manifold of dimension `n > 2` is a constant `c ≤ 0`, then the least weak
+Yamabe quotient of a nonzero `H¹` element is `c Vol(g) ^ (2 / n)`, attained by the constants. So a
+flat metric has Yamabe invariant `0`, and a hyperbolic metric, of scalar curvature
+`-n (n - 1)`, has Yamabe invariant `-n (n - 1) Vol(g) ^ (2 / n)`. -/
+theorem isLeast_image_weakYamabeQuotient_of_scalarCurvature_eq [Nonempty M]
+    (hn : 2 < finrank ℝ E) {c : ℝ} (hc : c ≤ 0)
+    (hS : ∀ x, (CovariantDerivative.leviCivitaConnection I M).scalarCurvature x = c) :
+    IsLeast (weakYamabeQuotient I '' {w : SobolevH1 I M | w ≠ 0})
+      (c * riemannianTotalVolume I M ^ (2 / (finrank ℝ E : ℝ))) := by
+  refine ⟨⟨SobolevH1.ofSmooth 1, SobolevH1.ofSmooth_one_ne_zero, ?_⟩, ?_⟩
+  · rw [weakYamabeQuotient_ofSmooth]
+    exact yamabeQuotient_one_of_scalarCurvature_eq (by omega) hS
+  · have hle := (isLeast_image_yamabeQuotient_of_scalarCurvature_eq (I := I) hn hc hS).2
+    rintro _ ⟨w, hw, rfl⟩
+    exact le_weakYamabeQuotient_of_forall_ofSmooth hn
+      (fun u hu0 ↦ hle ⟨u, ⟨u.contMDiff.of_le (by simp), hu0⟩, rfl⟩) hw
 
 /-- **Equality of weak and smooth Yamabe infima.** On a closed manifold of dimension `n > 2`, the
 infimum of `weakYamabeQuotient` over nonzero `H¹` elements equals the infimum of `yamabeQuotient`

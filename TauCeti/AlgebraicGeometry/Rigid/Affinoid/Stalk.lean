@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.Comap
 public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.Site
 public import TauCeti.AlgebraicGeometry.Rigid.Affinoid.Subdomain
-public import TauCeti.Topology.GTopology.Points
+public import TauCeti.Topology.GTopology.StalkMap
 public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 
@@ -46,8 +47,12 @@ section not vanishing at `x`, whose germ is a unit. Closed finitely generated id
 from their extensions to the noetherian `𝔪`-adic completion of the stalk, so ascending chains of
 them stabilise.
 
-These local statements are what the stalk maps of morphisms of affinoid spaces, and hence the
-local description of immersions, are built on.
+A `K`-algebra map `φ : A → B` induces, at a classical point `y` of `Sp B` over `x`, the stalk map
+`𝒪_{Sp A,x} → 𝒪_{Sp B,y}`: pullback of sections along `φ` is a morphism of presheaves of rings
+`𝒪_{Sp A} ⟶ φ_* 𝒪_{Sp B}` on the weak affinoid site, and the stalk map is its map on fibres
+(`TauCeti.GTopology.ContinuousMap.stalkMap`). It sends the germ of `f` over `U` to the germ of its
+pullback over `φ⁻¹(U)`, is a local homomorphism, and is compatible with identities and
+composition. Immersions of affinoid spaces are defined by conditions on these stalk maps.
 
 ## Main definitions
 
@@ -58,6 +63,8 @@ local description of immersions, are built on.
 * `TauCeti.AffinoidSubdomain.quotientPowEquiv`: `A ⧸ 𝔪ₓⁿ ≃ 𝒪_{Sp A,x} ⧸ 𝔪ⁿ`.
 * `TauCeti.AffinoidSubdomain.completionRingEquiv`: the `𝔪ₓ`-adic completion of `A` is the
   `𝔪`-adic completion of `𝒪_{Sp A,x}`.
+* `AlgHom.ringPresheafComap φ`: pullback of sections, `𝒪_{Sp A} ⟶ φ_* 𝒪_{Sp B}`.
+* `AlgHom.stalkMap φ`: the stalk map `𝒪_{Sp A,x} → 𝒪_{Sp B,y}` of `φ : A → B`.
 
 ## Main results
 
@@ -65,16 +72,20 @@ local description of immersions, are built on.
 * `TauCeti.AffinoidSubdomain.instIsLocalRingStalk`: the stalk is a local ring.
 * `TauCeti.AffinoidSubdomain.maximalIdeal_stalk`: its maximal ideal is `𝔪ₓ 𝒪_{Sp A,x}`.
 * `TauCeti.AffinoidSubdomain.localizationToStalk_injective`: `A_𝔪 → 𝒪_{Sp A,x}` is injective.
+* `TauCeti.AffinoidSubdomain.comap_maximalIdeal_stalk_pow`: the germ map pulls `𝔪ⁿ` back to `𝔪ₓⁿ`.
 * `TauCeti.AffinoidSubdomain.germ_mem_map_germ_iff`: membership of a germ in an ideal extended
   from the sections over a neighbourhood is witnessed on a smaller neighbourhood.
 * `TauCeti.AffinoidSubdomain.iInf_sup_maximalIdeal_stalk_pow_eq`: finitely generated ideals of the
   stalk are closed for its `𝔪`-adic topology.
 * `TauCeti.AffinoidSubdomain.instIsNoetherianRingStalk`: the stalk is noetherian.
+* `AlgHom.stalkMap_germ`: the stalk map sends a germ to the germ of its pullback.
+* `AlgHom.stalkMap_id`, `AlgHom.stalkMap_comp`: stalk maps are functorial.
+* `AlgHom.isLocalHom_stalkMap`: stalk maps are local homomorphisms.
 
 ## References
 
 * S. Bosch, *Lectures on Formal and Rigid Geometry*, Lecture Notes in Mathematics 2105,
-  Springer, 2014, §4.1, Propositions 1, 2 and 6.
+  Springer, 2014, §4.1, Propositions 1, 2 and 6, and pp. 65–66 for stalk maps.
 -/
 
 public section
@@ -394,6 +405,13 @@ theorem quotientPowEquiv_mk (n : ℕ) (a : A) :
     quotientPowEquiv K x n (Ideal.Quotient.mk _ a) = Ideal.Quotient.mk _ (toStalk K x a) :=
   (rfl)
 
+/-- The germ map `A → 𝒪_{Sp A,x}` pulls the `n`-th power of the maximal ideal back to `𝔪ₓⁿ`. -/
+theorem comap_maximalIdeal_stalk_pow (n : ℕ) :
+    (maximalIdeal (stalk K x) ^ n).comap (toStalk K x) = x.asIdeal ^ n :=
+  Ideal.ext fun a ↦ by
+    rw [Ideal.mem_comap, ← Ideal.Quotient.eq_zero_iff_mem, ← quotientPowEquiv_mk,
+      EmbeddingLike.map_eq_zero_iff, Ideal.Quotient.eq_zero_iff_mem]
+
 variable (K x) in
 /-- **The completions agree.** The germ map induces an isomorphism from the `𝔪ₓ`-adic completion
 of `A` to the `𝔪`-adic completion of the stalk `𝒪_{Sp A,x}`. -/
@@ -506,3 +524,100 @@ instance instIsNoetherianRingStalk : IsNoetherianRing (stalk K x) :=
     iInf_sup_maximalIdeal_stalk_pow_eq
 
 end TauCeti.AffinoidSubdomain
+
+namespace AlgHom
+
+open TauCeti TauCeti.AffinoidSubdomain
+
+universe u
+
+variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K]
+  {A B C : Type u} [CommRing A] [Algebra K A] [CommRing B] [Algebra K B]
+  [CommRing C] [Algebra K C]
+  [hA : Fact (IsAffinoidAlgebra K A)] [hB : Fact (IsAffinoidAlgebra K B)]
+  [hC : Fact (IsAffinoidAlgebra K C)]
+
+/-- Pullback of functions along `φ : A → B`, as a morphism `𝒪_{Sp A} ⟶ φ_* 𝒪_{Sp B}` of
+presheaves of rings on the weak affinoid site of `Sp A`: on `U` it is `U.comapSections φ`,
+followed by the identification of `U.comap φ` with the inverse image of `U` under the site map. -/
+noncomputable def ringPresheafComap (φ : A →ₐ[K] B) :
+    ringPresheaf K A ⟶ φ.weakAffinoidMap.comapFunctor.op ⋙ ringPresheaf K B where
+  app U := CommRingCat.ofHom (U.unop.comapSections φ).toRingHom ≫
+    (ringPresheaf K B).map (homOfLE (le_of_eq (by simp))).op
+  naturality U V g := by
+    refine CommRingCat.hom_ext (RingHom.ext fun (s : U.unop.sections) ↦ ?_)
+    -- The restriction maps of both coordinate presheaves are `restrict`.
+    change restrict _ (V.unop.comapSections φ (restrict (leOfHom g.unop) s)) =
+      restrict _ (restrict _ (U.unop.comapSections φ s))
+    simp
+
+/-- On sections over `U`, `ringPresheafComap φ` is pullback `U.comapSections φ` to `U.comap φ`,
+restricted to the inverse image of `U` under the site map, which is the same subdomain. -/
+theorem ringPresheafComap_app_apply (φ : A →ₐ[K] B) (U : AffinoidSubdomain K A)
+    (f : U.sections) :
+    (φ.ringPresheafComap.app (op U) f : (φ.weakAffinoidMap.comapFunctor.obj U).sections) =
+      restrict (le_of_eq (by simp)) (U.comapSections φ f) :=
+  (rfl)
+
+/-- **The stalk map** `𝒪_{Sp A,x} → 𝒪_{Sp B,y}` of `φ : A → B` at a classical point `y` of
+`Sp B` lying over `x`: the germ of a section `f` over `U ∋ x` goes to the germ of its pullback
+`U.comapSections φ f` over the inverse image `U.comap φ ∋ y`. -/
+noncomputable def stalkMap (φ : A →ₐ[K] B) {x : MaximalSpectrum A} {y : MaximalSpectrum B}
+    (h : hB.out.maximalSpectrumComap φ y = x) : stalk K x →+* stalk K y :=
+  ((φ.weakAffinoidMap_apply y).trans h) ▸ (φ.weakAffinoidMap.stalkMap φ.ringPresheafComap y).hom
+
+variable {x : MaximalSpectrum A} {y : MaximalSpectrum B} {z : MaximalSpectrum C}
+
+/-- The stalk map sends the germ of a section to the germ of its pullback. -/
+@[simp]
+theorem stalkMap_germ (φ : A →ₐ[K] B) (h : hB.out.maximalSpectrumComap φ y = x)
+    {U : AffinoidSubdomain K A} (hx : x ∈ U) (f : U.sections) :
+    φ.stalkMap h (germ U hx f) =
+      germ (U.comap φ) (by rwa [mem_comap, h]) (U.comapSections φ f) := by
+  rw [stalkMap]
+  generalize (φ.weakAffinoidMap_apply y).trans h = e
+  subst e
+  -- After `subst`, the transport along `e` is the identity, and the germs are the fibre maps.
+  refine (ConcreteCategory.congr_hom (φ.weakAffinoidMap.toPresheafFiber_stalkMap
+    φ.ringPresheafComap y U (weakGTopology.pointElement _ (by simpa using hx))) f).trans ?_
+  exact germ_restrict (le_of_eq (by simp)) (by simpa using hx) _
+
+/-- The stalk map extends `φ` along the germ maps `A → 𝒪_{Sp A,x}` and `B → 𝒪_{Sp B,y}`. -/
+@[simp]
+theorem stalkMap_toStalk (φ : A →ₐ[K] B) (h : hB.out.maximalSpectrumComap φ y = x) (a : A) :
+    φ.stalkMap h (toStalk K x a) = toStalk K y (φ a) := by
+  rw [← germ_toSections (mem_top x), stalkMap_germ, comapSections_toSections, germ_toSections]
+
+/-- The stalk map of the identity is the identity. -/
+@[simp]
+theorem stalkMap_id (h : hA.out.maximalSpectrumComap (AlgHom.id K A) x = x) :
+    (AlgHom.id K A).stalkMap h = RingHom.id (stalk K x) := by
+  refine RingHom.ext fun s ↦ ?_
+  obtain ⟨U, hx, f, rfl⟩ := exists_germ_eq s
+  rw [stalkMap_germ, RingHom.id_apply, ← germ_restrict (le_of_eq U.comap_id.symm) hx,
+    restrict_comapSections_id_apply]
+
+/-- **Stalk maps compose**: the stalk map of `ψ ∘ φ` at `z` is the composite of the stalk maps of
+`φ` at the point `y` of `Sp B` below `z` and of `ψ` at `z`. -/
+theorem stalkMap_comp (φ : A →ₐ[K] B) (ψ : B →ₐ[K] C)
+    (hφ : hB.out.maximalSpectrumComap φ y = x) (hψ : hC.out.maximalSpectrumComap ψ z = y)
+    (h : hC.out.maximalSpectrumComap (ψ.comp φ) z = x) :
+    (ψ.comp φ).stalkMap h = (ψ.stalkMap hψ).comp (φ.stalkMap hφ) := by
+  refine RingHom.ext fun s ↦ ?_
+  obtain ⟨U, hx, f, rfl⟩ := exists_germ_eq s
+  rw [RingHom.comp_apply, stalkMap_germ, stalkMap_germ, stalkMap_germ,
+    ← germ_restrict (le_of_eq (U.comap_comp φ ψ).symm), comapSections_comp_apply]
+
+/-- **Stalk maps are local homomorphisms.** -/
+instance isLocalHom_stalkMap (φ : A →ₐ[K] B) (h : hB.out.maximalSpectrumComap φ y = x) :
+    IsLocalHom (φ.stalkMap h) := by
+  refine ((IsLocalRing.local_hom_tfae _).out 3 1).mp ?_
+  -- `𝔪ₓ 𝒪_{Sp A,x}` maps into the ideal generated by `φ(𝔪ₓ) ⊆ 𝔪_y`.
+  have hcomp : (φ.stalkMap h).comp (toStalk K x) = (toStalk K y).comp φ.toRingHom :=
+    RingHom.ext (stalkMap_toStalk φ h)
+  rw [maximalIdeal_stalk, maximalIdeal_stalk, Ideal.map_map, hcomp, ← Ideal.map_map]
+  refine Ideal.map_mono (Ideal.map_le_iff_le_comap.mpr ?_)
+  rw [← h, IsAffinoidAlgebra.maximalSpectrumComap_asIdeal]
+  exact le_rfl
+
+end AlgHom

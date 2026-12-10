@@ -24,7 +24,8 @@ between categories with topologies on their arrows is continuous.
 
 ## Main results
 
-* `Quiver.Path.vertices_cast`: casting the endpoints of a path does not change its vertex list.
+* `Quiver.Path.vertices_cast`, `Quiver.Path.length_cast`: casting the endpoints of a path does not
+  change its vertex list or its length.
 * `Prefunctor.length_mapPath`: pushing a path along a prefunctor preserves its length.
 * `Prefunctor.vertices_mapPath`: the vertices of the pushed path are the images of the vertices of
   the original path.
@@ -64,13 +65,44 @@ theorem vertices_cast {V : Type u} [Quiver.{v} V] {s t s' t' : V} (hs : s = s') 
   subst hs ht
   rfl
 
+/-- Casting the endpoints of a path does not change its length. -/
+@[simp]
+theorem length_cast {V : Type u} [Quiver.{v} V] {s t s' t' : V} (hs : s = s') (ht : t = t')
+    (p : Quiver.Path s t) : (p.cast hs ht).length = p.length := by
+  subst hs ht
+  rfl
+
 end Quiver.Path
+
+/-- Singleton paths reflect heterogeneous equality of arrows with equal endpoints. -/
+theorem Quiver.Hom.heq_of_toPath_heq {V : Type u} [Quiver.{v} V] {a b a' b' : V}
+    (ha : a = a') (hb : b = b') {f : a ⟶ b} {g : a' ⟶ b'}
+    (h : f.toPath ≍ g.toPath) : f ≍ g := by
+  subst ha hb
+  cases eq_of_heq h
+  rfl
+
 
 namespace Prefunctor
 
 universe u u' u'' v v' v''
 
 variable {Q : Type u} {R : Type u'} {S : Type u''} [Quiver.{v} Q] [Quiver.{v'} R] [Quiver.{v''} S]
+
+/-- A prefunctor fixing objects and arrows fixes every path up to heterogeneous equality. -/
+theorem mapPath_heq_self {Q : Type*} [Quiver Q] (φ : Q ⥤q Q)
+    (hobj : ∀ a, φ.obj a = a) (hmap : ∀ {a b : Q} (f : a ⟶ b), φ.map f ≍ f)
+    {a b : Q} (p : Quiver.Path a b) : φ.mapPath p ≍ p := by
+  have hφ : φ = Prefunctor.id Q := by
+    rcases φ with ⟨obj, map⟩
+    have ho : obj = _root_.id := funext hobj
+    subst ho
+    congr
+    funext a b f
+    exact eq_of_heq (hmap f)
+  cases hφ
+  rw [Prefunctor.mapPath_id]
+  rfl
 
 /-- **Pushing a path along a prefunctor preserves its length**: the image path traverses the image
 of each arrow of the original, in order. -/

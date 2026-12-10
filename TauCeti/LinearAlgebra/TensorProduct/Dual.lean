@@ -14,7 +14,8 @@ The canonical map `E* ⊗ F* → (E ⊗ F)*` commutes with precomposition in bot
 In particular it transports the tensor product of transposed endomorphisms to the transpose
 of their tensor product. This applies to grading operators as well as algebra actions.
 Dually to a map `Δ : M → N₁ ⊗ N₂`, tensor duality gives the bilinear cup product
-`a ∪ b = (a ⊗ b) ∘ Δ` of linear forms on `N₁` and on `N₂` (`LinearMap.cupProduct`).
+`a ∪ b = (a ⊗ b) ∘ Δ` of linear forms on `N₁` and on `N₂` (`LinearMap.cupProduct`), natural in
+maps intertwining the diagonals (`LinearMap.cupProduct_comp_comp`).
 For finite projective modules the map is Mathlib's equivalence `TensorProduct.dualDistribEquiv`,
 and for linear isomorphisms `α` and `β` naturality reads: pairing with dual factors transported
 by `α⁻¹` and `β⁻¹` is pairing after `(α ⊗ β)⁻¹`
@@ -22,7 +23,8 @@ by `α⁻¹` and `β⁻¹` is pairing after `(α ⊗ β)⁻¹`
 
 For finite projective modules `L` and `M`, swapping the factors and identifying `L` with its
 double dual gives the canonical isomorphism `L ⊗ M^* ≃ (M ⊗ L^*)^*`
-(`TensorProduct.dualFlipEquiv`), which pairs `l ⊗ μ` with `m ⊗ θ` to `μ m * θ l`.
+(`TensorProduct.dualFlipEquiv`), which pairs `l ⊗ μ` with `m ⊗ θ` to `μ m * θ l`. It is natural
+in both modules (`TensorProduct.dualFlipEquiv_congr`).
 -/
 
 public section
@@ -88,6 +90,19 @@ theorem cupProduct_apply_eq_comp_rid_lTensor {M N₁ N₂ : Type*} [AddCommMonoi
     TensorProduct.ext' fun _ _ ↦ by simp [mul_comm]
   rw [cupProduct_apply, ← comp_assoc, h, comp_assoc, comp_assoc]
 
+/-- **Naturality of the cup product.** If linear maps `g₀`, `g₁` and `g₂` intertwine two diagonals,
+`(g₁ ⊗ g₂) ∘ Δ = Δ' ∘ g₀`, then the cup product along `Δ` of linear forms pulled back along `g₁`
+and `g₂` is the pullback along `g₀` of their cup product along `Δ'`. -/
+theorem cupProduct_comp_comp {M N₁ N₂ M' N₁' N₂' : Type*} [AddCommMonoid M] [Module R M]
+    [AddCommMonoid N₁] [Module R N₁] [AddCommMonoid N₂] [Module R N₂] [AddCommMonoid M']
+    [Module R M'] [AddCommMonoid N₁'] [Module R N₁'] [AddCommMonoid N₂'] [Module R N₂']
+    {Δ : M →ₗ[R] N₁ ⊗[R] N₂} {Δ' : M' →ₗ[R] N₁' ⊗[R] N₂'} {g₀ : M →ₗ[R] M'} {g₁ : N₁ →ₗ[R] N₁'}
+    {g₂ : N₂ →ₗ[R] N₂'} (h : TensorProduct.map g₁ g₂ ∘ₗ Δ = Δ' ∘ₗ g₀) (a : N₁' →ₗ[R] R)
+    (b : N₂' →ₗ[R] R) :
+    Δ.cupProduct (a ∘ₗ g₁) (b ∘ₗ g₂) = Δ'.cupProduct a b ∘ₗ g₀ := by
+  rw [cupProduct_apply, cupProduct_apply, TensorProduct.map_comp, comp_assoc, comp_assoc, h,
+    comp_assoc]
+
 end LinearMap
 
 namespace TensorProduct
@@ -135,6 +150,20 @@ variable {R L M}
 theorem dualFlipEquiv_tmul_tmul (l : L) (μ : Dual R M) (m : M) (θ : Dual R L) :
     dualFlipEquiv R L M (l ⊗ₜ μ) (m ⊗ₜ θ) = μ m * θ l := by
   simp [dualFlipEquiv, mul_comm]
+
+/-- `TensorProduct.dualFlipEquiv` is natural in both modules: transporting `L ⊗ M^*` along linear
+isomorphisms `eL : L ≃ L'` and `eM : M ≃ M'` corresponds to transporting `(M ⊗ L^*)^*` along the
+inverse transpose of the induced isomorphism `M ⊗ L^* ≃ M' ⊗ L'^*`. -/
+theorem dualFlipEquiv_congr {L' M' : Type*} [AddCommGroup L'] [Module R L'] [AddCommGroup M']
+    [Module R M'] [Module.Finite R L'] [Projective R L'] [Module.Finite R M'] [Projective R M']
+    (eL : L ≃ₗ[R] L') (eM : M ≃ₗ[R] M') (t : L ⊗[R] Dual R M) :
+    dualFlipEquiv R L' M' (congr eL eM.symm.dualMap t) =
+      (congr eM eL.symm.dualMap).symm.dualMap (dualFlipEquiv R L M t) := by
+  induction t using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [map_add, hx, hy]
+  | tmul l μ =>
+    refine TensorProduct.ext' fun m θ ↦ ?_
+    simp [LinearEquiv.dualMap_symm]
 
 end DualFlip
 

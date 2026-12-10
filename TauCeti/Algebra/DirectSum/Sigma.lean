@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.DirectSum.Internal
+import TauCeti.Data.DFinsupp.Sigma
 
 /-!
 # Refining an internal direct sum by decompositions of its summands
@@ -18,12 +19,25 @@ link at a time.
 
 ## Main results
 
+* `DirectSum.sigmaLcurryEquiv_symm_apply`: componentwise evaluation of the inverse of
+  `DirectSum.sigmaLcurryEquiv`.
 * `LinearEquiv.isInternal_sigma_map`: the images of the `B i j` form an internal direct sum.
 -/
 
 public section
 
 open scoped DirectSum
+
+/-- Componentwise evaluation of the inverse of `DirectSum.sigmaLcurryEquiv`. -/
+@[simp]
+theorem DirectSum.sigmaLcurryEquiv_symm_apply (A : Type*) {ι : Type*} {α : ι → Type*}
+    {δ : ∀ i, α i → Type*} [Semiring A] [DecidableEq ι]
+    [∀ i j, AddCommMonoid (δ i j)] [∀ i j, Module A (δ i j)]
+    (f : ⨁ (i : ι) (j : α i), δ i j) (p : Σ i, α i) :
+    (DirectSum.sigmaLcurryEquiv A (δ := δ)).symm f p = f p.fst p.snd := by
+  rcases p with ⟨i, j⟩
+  rw [sigmaLcurryEquiv, DFinsupp.sigmaCurryLEquiv_symm_apply, DFinsupp.sigmaCurryEquiv_symm_apply,
+    DFinsupp.sigmaUncurry_apply]
 
 /-- **Refining a decomposition by decompositions of its summands.** If `E` identifies the
 external direct sum `⨁ i, N i` with `M`, and each `N i` is the internal direct sum of a family

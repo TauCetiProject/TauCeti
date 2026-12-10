@@ -7,9 +7,14 @@ module
 
 public import Mathlib.Algebra.Ring.Parity
 public import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 
 /-!
 # Complementary nonsquares in a finite field
+
+The nonzero squares of a finite field `F` form a subgroup of index at most two in `Fˣ`, so the
+product of two nonsquares is a square. In characteristic two every element is a square and the
+statement is vacuous; otherwise it is multiplicativity of the quadratic character.
 
 In a finite field `F` of odd characteristic some `x` has both `x` and `1 - x` nonsquares. Indeed,
 multiplication by a fixed nonsquare sends the nonzero squares injectively to the nonsquares, so
@@ -23,6 +28,8 @@ relation `{x, 1 - x} = 0` kills the two-torsion symbol `{g, g}`.
 
 ## Main results
 
+* `TauCeti.FiniteField.isSquare_mul_of_not_isSquare`: in a finite field, the product of two
+  nonsquares is a square.
 * `TauCeti.FiniteField.exists_not_isSquare_and_not_isSquare_one_sub`: in a finite field of
   characteristic other than `2`, some `x` has `x` and `1 - x` both nonsquares.
 * `TauCeti.FiniteField.exists_odd_zpow_add_eq_one`: in a finite field of characteristic other than
@@ -38,6 +45,19 @@ public section
 namespace TauCeti.FiniteField
 
 variable {F : Type*} [Field F] [Finite F]
+
+/-- In a finite field the product of two nonsquares is a square. -/
+theorem isSquare_mul_of_not_isSquare {a b : F} (ha : ¬IsSquare a) (hb : ¬IsSquare b) :
+    IsSquare (a * b) := by
+  classical
+  have := Fintype.ofFinite F
+  by_cases hF : ringChar F = 2
+  · exact FiniteField.isSquare_of_char_two hF _
+  have ha0 : a ≠ 0 := by rintro rfl; exact ha IsSquare.zero
+  have hb0 : b ≠ 0 := by rintro rfl; exact hb IsSquare.zero
+  rw [← quadraticChar_one_iff_isSquare (mul_ne_zero ha0 hb0), map_mul,
+    quadraticChar_neg_one_iff_not_isSquare.mpr ha, quadraticChar_neg_one_iff_not_isSquare.mpr hb,
+    neg_one_mul, neg_neg]
 
 /-- **Complementary nonsquares.** In a finite field of characteristic other than `2` there is an
 `x` such that neither `x` nor `1 - x` is a square. -/

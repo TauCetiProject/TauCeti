@@ -121,6 +121,13 @@ theorem Tw_mul_Tw {v w : W} (h : cs.length (v * w) = cs.length v + cs.length w) 
   (algEquivHeckeAlgebra R q n).injective <| by
     simpa using CoxeterMatrix.HeckeAlgebra.Tw_mul_Tw h
 
+/-- Length-additive multiplication also multiplies the length weights, for any scalar. -/
+theorem smul_Tw_mul_smul_Tw_of_length_eq_add (a : R) {v w : W}
+    (h : cs.length (v * w) = cs.length v + cs.length w) :
+    (a ^ cs.length v • Tw q cs v) * (a ^ cs.length w • Tw q cs w) =
+      a ^ cs.length (v * w) • Tw q cs (v * w) := by
+  simp only [smul_mul_smul_comm, Tw_mul_Tw cs h, h, pow_add]
+
 /-- **Left multiplication, length increase.** If `s i * w` is longer than `w`, then
 `T i * T_w = T_(s i * w)`. -/
 theorem T_mul_Tw_of_not_isLeftDescent {w : W} {i : Fin (n - 1)} (h : ¬cs.IsLeftDescent w i) :
@@ -150,6 +157,14 @@ theorem Tw_mul_T_of_isRightDescent {w : W} {i : Fin (n - 1)} (h : cs.IsRightDesc
       ((q : R) - ↑q⁻¹) • Tw q cs w + (Tw q cs (w * cs.simple i) : TypeAHeckeAlgebra R q n) :=
   (algEquivHeckeAlgebra R q n).injective <| by
     simpa using CoxeterMatrix.HeckeAlgebra.Tw_mul_T_of_isRightDescent h
+
+/-- A simple-reflection intertwining equation lifts to the corresponding PBW element,
+including when multiplication decreases length. -/
+theorem T_mul_Tw_eq_Tw_mul_T {w : W} {i j : Fin (n - 1)}
+    (h : cs.simple i * w = w * cs.simple j) :
+    T q i * Tw q cs w = (Tw q cs w * T q j : TypeAHeckeAlgebra R q n) :=
+  (algEquivHeckeAlgebra R q n).injective <| by
+    simpa using CoxeterMatrix.HeckeAlgebra.T_mul_Tw_eq_Tw_mul_T h
 
 /-- The span of the elements `T_w`, `w ∈ S`, is the image under the inverse of
 `TauCeti.TypeAHeckeAlgebra.algEquivHeckeAlgebra` of the span of the corresponding elements of the

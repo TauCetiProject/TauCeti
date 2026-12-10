@@ -9,8 +9,6 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.ThetaLift.TranslationCoefficients
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.GenusBudget
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RamificationBudget
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RowBudget
 
 /-!
 # The coefficient budget for expanding a glued theta datum
@@ -63,7 +61,7 @@ private theorem translation_log_budget {n : ℕ} (hn : n ≤ 2 * (r + 1 - m + m 
       _ = _ := by ring
   have hM : log (M : ℕ) ≤ 22 * (x : ℝ) := D.log_auxiliaryModulus_le.trans (by gcongr)
   have hN : log (D.N : ℝ) ≤ 30 * (x : ℝ) ^ 2 := by
-    have h := D.log_levelPrime_le
+    have h := D.log_N_le
     rw [sq]
     exact h.trans (by rw [mul_assoc]; gcongr; exact_mod_cast D.chainLength_le_cutoff)
   calc

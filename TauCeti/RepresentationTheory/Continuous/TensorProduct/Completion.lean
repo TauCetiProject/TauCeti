@@ -61,6 +61,8 @@ index (`ContIntertwiningMap.equivariantIndex`) in the representation ring of `G 
 
 * `ContRepresentation.IsUnitary.externalTensorCompletion`: the external tensor product of unitary
   representations is unitary.
+* `ContRepresentation.commute_mapLCompletion_externalTensorCompletion`: `Γ ⊗ Γ'` commutes with
+  `π ⊠̂ ρ` when `Γ` and `Γ'` commute with `π` and `ρ`.
 * `ContRepresentation.continuous_externalTensorCompletion_apply`: the external tensor product of
   strongly continuous representations with uniformly bounded operators is strongly continuous.
 
@@ -110,6 +112,14 @@ theorem externalTensorCompletion_apply_coe_tmul (g : G × H) (v : V) (w : W) :
     π.externalTensorCompletion ρ g (v ⊗ₜ[𝕜] w : V ⊗[𝕜] W) =
       (π g.1 v ⊗ₜ[𝕜] ρ g.2 w : V ⊗[𝕜] W) := by
   simp
+
+/-- **The total grading commutes with the external tensor product.** If `Γ` commutes with every
+`π g` and `Γ'` with every `ρ h`, then `Γ ⊗ Γ'` commutes with every `π g ⊗ ρ h`. -/
+theorem commute_mapLCompletion_externalTensorCompletion {Γ : V →L[𝕜] V} {Γ' : W →L[𝕜] W}
+    (hΓ : ∀ g, Commute Γ (π g)) (hΓ' : ∀ h, Commute Γ' (ρ h)) (g : G × H) :
+    Commute (mapLCompletion Γ Γ') (π.externalTensorCompletion ρ g) := by
+  rw [externalTensorCompletion_apply, Commute, SemiconjBy, ← mapLCompletion_mul,
+    ← mapLCompletion_mul, (hΓ g.1).eq, (hΓ' g.2).eq]
 
 /-- **The external tensor product of unitary representations is unitary**: the extension to the
 completion of the tensor product of two isometries is an isometry. -/

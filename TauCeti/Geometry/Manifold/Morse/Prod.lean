@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Calculus.Morse.Prod
 public import TauCeti.Geometry.Manifold.IsManifold.Prod
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 public import TauCeti.Geometry.Manifold.Morse.Bott.Chart.Prod
-public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 public import TauCeti.Geometry.Manifold.Morse.Hessian
 public import TauCeti.Geometry.Manifold.Morse.Index
 public import TauCeti.Geometry.Manifold.Morse.Lemma
@@ -63,6 +63,8 @@ for `g` at `y` combine to a Morse chart for the separated sum at `(x, y)`.
   `TauCeti.criticalPoints_comp_fst_add_comp_snd_chartedSpaceProd` and
   `TauCeti.manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd`: the critical set and the
   Morse index of the separated sum, in the product charts with values in `E × E'`.
+* `TauCeti.MorseChart.manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd`: the same
+  additivity of the index at the centres of Morse charts, with no further regularity hypothesis.
 * `TauCeti.IsMorse.comp_fst_add_comp_snd_chartedSpaceProd`: the separated sum of Morse functions
   is Morse in these charts.
 * `TauCeti.criticalCount_comp_fst_add_comp_snd_chartedSpaceProd`: the critical counts of the
@@ -357,6 +359,19 @@ theorem manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd [FiniteDimensi
   rw [modelWithCornersSelf_prod]
   exact manifoldMorseIndex_comp_fst_add_comp_snd hf.contDiffAt_comp_extChartAt_symm
     hg.contDiffAt_comp_extChartAt_symm
+
+/-- **The Morse index of a separated sum at the centres of Morse charts is additive**, in the
+product charts with values in `E × E'`. Given Morse charts `φ` for `f` at `x` and `ψ` for `g` at
+`y`, the index of `f ∘ Prod.fst + g ∘ Prod.snd` at `(x, y)` is the index of `f` at `x` plus the
+index of `g` at `y`. -/
+theorem MorseChart.manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd {x : M} {y : N}
+    (φ : MorseChart E f x) (ψ : MorseChart E' g y) :
+    manifoldMorseIndex 𝓘(ℝ, E × E') (f ∘ Prod.fst + g ∘ Prod.snd) (x, y) =
+      manifoldMorseIndex 𝓘(ℝ, E) f x + manifoldMorseIndex 𝓘(ℝ, E') g y :=
+  haveI := φ.finiteDimensional
+  haveI := ψ.finiteDimensional
+  TauCeti.manifoldMorseIndex_comp_fst_add_comp_snd_chartedSpaceProd (p := (x, y))
+    ((φ.contMDiffAt φ.mem_source).of_le (by simp)) ((ψ.contMDiffAt ψ.mem_source).of_le (by simp))
 
 /-- **The separated sum of two Morse functions is a Morse function**, in the product charts with
 values in `E × E'`. -/

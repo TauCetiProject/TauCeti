@@ -42,7 +42,10 @@ A compactly supported `C²` Hamiltonian has a globally Lipschitz Hamiltonian vec
 (`TauCeti.SymplecticForm.exists_lipschitzWith_hamiltonianVectorField`), so its flow is defined
 for all times. For a compactly supported `C³` Hamiltonian the first two derivatives of the
 Hamiltonian vector field are bounded
-(`TauCeti.SymplecticForm.exists_forall_norm_fderiv_hamiltonianVectorField_le`).
+(`TauCeti.SymplecticForm.exists_forall_norm_fderiv_hamiltonianVectorField_le`). Since
+`X_{ε H} = ε X_H`, such bounds `a` and `c` become `|ε| a` and `|ε| c` for `ε H`
+(`TauCeti.SymplecticForm.norm_fderiv_hamiltonianVectorField_const_mul_le`,
+`TauCeti.SymplecticForm.norm_fderiv_fderiv_hamiltonianVectorField_const_mul_le`).
 
 For an almost complex structure `J` preserving `ω`, the field `J X_H` is the gradient of `H` for
 the bilinear form `g = ω(·, J ·)`
@@ -160,6 +163,26 @@ theorem hamiltonianVectorField_const_mul' (ω : SymplecticForm V) (c : ℝ) (H :
     ω.hamiltonianVectorField (fun y ↦ c * H y) = c • ω.hamiltonianVectorField H :=
   funext fun x ↦ ω.hamiltonianVectorField_const_mul c H x
 
+/-- The Hamiltonian vector field of `ε H` is `ε X_H`, so a bound `a` on `‖dX_H‖` gives the bound
+`|ε| a` on `‖dX_{ε H}‖`. -/
+theorem norm_fderiv_hamiltonianVectorField_const_mul_le {ω : SymplecticForm V} {H : V → ℝ}
+    {a : ℝ} (ha : ∀ x, ‖fderiv ℝ (ω.hamiltonianVectorField H) x‖ ≤ a) (ε : ℝ) (x : V) :
+    ‖fderiv ℝ (ω.hamiltonianVectorField fun y ↦ ε * H y) x‖ ≤ |ε| * a := by
+  rw [hamiltonianVectorField_const_mul', fderiv_const_smul_field, Pi.smul_apply, norm_smul,
+    Real.norm_eq_abs]
+  exact mul_le_mul_of_nonneg_left (ha x) (abs_nonneg ε)
+
+/-- The Hamiltonian vector field of `ε H` is `ε X_H`, so a bound `c` on `‖d²X_H‖` gives the bound
+`|ε| c` on `‖d²X_{ε H}‖`. -/
+theorem norm_fderiv_fderiv_hamiltonianVectorField_const_mul_le {ω : SymplecticForm V} {H : V → ℝ}
+    {c : ℝ} (hc : ∀ x, ‖fderiv ℝ (fderiv ℝ (ω.hamiltonianVectorField H)) x‖ ≤ c) (ε : ℝ) (x : V) :
+    ‖fderiv ℝ (fderiv ℝ (ω.hamiltonianVectorField fun y ↦ ε * H y)) x‖ ≤ |ε| * c := by
+  rw [hamiltonianVectorField_const_mul', fderiv_const_smul_field, fderiv_const_smul_field,
+    Pi.smul_apply]
+  refine (ContinuousLinearMap.opNorm_smul_le ε _).trans ?_
+  rw [Real.norm_eq_abs]
+  exact mul_le_mul_of_nonneg_left (hc x) (abs_nonneg ε)
+
 /-- The Hamiltonian has zero derivative in its own Hamiltonian direction. -/
 @[simp]
 theorem fderiv_apply_hamiltonianVectorField (ω : SymplecticForm V) (H : V → ℝ) (x : V) :
@@ -186,6 +209,24 @@ theorem contDiffAt_hamiltonianVectorField (ω : SymplecticForm V) {H : V → ℝ
     ContDiffAt ℝ n (ω.hamiltonianVectorField H) x :=
   ω.toBilinForm.toContinuousBilinearMap.inverse.contDiff.contDiffAt.comp x
     (hH.fderiv_right le_rfl)
+
+/-- The derivative of a Hamiltonian is the contraction of `ω` with its Hamiltonian vector field:
+`dH = ω♭ ∘ X_H`, where `ω♭ v = ω(v, ·)`. -/
+theorem fderiv_eq_toContinuousBilinearMap_comp_hamiltonianVectorField (ω : SymplecticForm V)
+    (H : V → ℝ) :
+    fderiv ℝ H = ω.toBilinForm.toContinuousBilinearMap ∘ ω.hamiltonianVectorField H :=
+  funext fun x ↦ ContinuousLinearMap.ext fun w ↦ by
+    rw [Function.comp_apply, LinearMap.toContinuousBilinearMap_apply]
+    exact (ω.apply_hamiltonianVectorField H x w).symm
+
+/-- The Hamiltonian vector field is differentiable at `x` exactly when the derivative of the
+Hamiltonian is. -/
+theorem differentiableAt_hamiltonianVectorField_iff (ω : SymplecticForm V) {H : V → ℝ} {x : V} :
+    DifferentiableAt ℝ (ω.hamiltonianVectorField H) x ↔ DifferentiableAt ℝ (fderiv ℝ H) x := by
+  refine ⟨fun h ↦ ?_,
+    fun h ↦ ω.toBilinForm.toContinuousBilinearMap.inverse.differentiableAt.comp x h⟩
+  rw [ω.fderiv_eq_toContinuousBilinearMap_comp_hamiltonianVectorField]
+  exact ω.toBilinForm.toContinuousBilinearMap.differentiableAt.comp x h
 
 /-- A Hamiltonian with compact support has a Hamiltonian vector field with compact support. -/
 theorem hasCompactSupport_hamiltonianVectorField (ω : SymplecticForm V) {H : V → ℝ}

@@ -49,6 +49,8 @@ elliptic curve over a separably closed field in which `n` is invertible is étal
   `finrank K A` characters.
 * `Algebra.IsFiniteSplit.pi_id_bijective`: evaluation at all characters identifies a totally split
   algebra over a field with the algebra of functions on its characters.
+* `AlgHom.exists_eq_ofId_comp_of_isFiniteSplit`: every `R`-algebra map from a totally split
+  `R`-algebra into a domain, for instance a field, factors through one of its `R`-points.
 * `TauCeti.Algebra.IsFiniteSplit.tensorProductEquivPi`: the splitting over a field `Ω` indexed
   by the `Ω`-points of the original algebra.
 * `TauCeti.Algebra.IsFiniteSplit.isFiniteSplit_tensorProduct_of_splits`: the base change of a
@@ -97,6 +99,18 @@ theorem Algebra.IsFiniteSplit.pi_id_bijective {K A : Type*} [Field K] [CommRing 
     [Algebra K A] [Algebra.IsFiniteSplit K A] :
     Function.Bijective (AlgHom.pi fun χ : A →ₐ[K] K ↦ χ) := by
   exact TauCeti.AlgHom.pi_id_bijective_of_finrank_le_card card_algHom_eq_finrank.ge
+
+/-- **A map from a totally split algebra into a domain comes from a rational point.** If `S` is
+isomorphic to a finite product of copies of `R`, every `R`-algebra map `φ` from `S` into a
+nontrivial `R`-algebra `B` without zero divisors (for instance a field) is the composite of a
+point `x : S →ₐ[R] R` with the structure map `R → B`. -/
+theorem AlgHom.exists_eq_ofId_comp_of_isFiniteSplit {R S B : Type*} [CommRing R] [CommRing S]
+    [Algebra R S] [Algebra.IsFiniteSplit R S] [Semiring B] [NoZeroDivisors B] [Nontrivial B]
+    [Algebra R B] (φ : S →ₐ[R] B) : ∃ x : S →ₐ[R] R, φ = (Algebra.ofId R B).comp x := by
+  obtain ⟨n, ⟨e⟩⟩ := Algebra.IsFiniteSplit.nonempty_algEquiv_fun R S
+  obtain ⟨i, ψ, hψ⟩ := AlgHom.exists_eq_comp_piEvalAlgHom (φ.comp e.symm.toAlgHom)
+  refine ⟨(Pi.evalAlgHom R (fun _ ↦ R) i).comp e.toAlgHom, AlgHom.ext fun s ↦ ?_⟩
+  simpa [Subsingleton.elim ψ (Algebra.ofId R B)] using AlgHom.congr_fun hψ (e s)
 
 open scoped TensorProduct
 open Algebra.TensorProduct

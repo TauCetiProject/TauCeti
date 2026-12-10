@@ -10,16 +10,24 @@ public import Mathlib.Algebra.Homology.Single
 public import Mathlib.CategoryTheory.Abelian.Projective.Dimension
 public import Mathlib.CategoryTheory.Preadditive.Projective.Resolution
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Basic
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Noetherian
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Restriction
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Submodule
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Basic
 
 import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.Algebra.Homology.Embedding.TruncGEHomology
 import TauCeti.Algebra.Homology.Embedding.DownFin
+import TauCeti.Algebra.Homology.HomologicalComplex.Projective.Cycles
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension
+import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Factorization
+import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Restriction
 import TauCeti.CategoryTheory.Preadditive.ModCat.Flat.Tor
+import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Colimits
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.DimensionShift
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.LongExact
+import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Swap
 
 /-!
 # Flat dimension of modules over a preadditive category
@@ -46,7 +54,28 @@ Consequently `F` has flat dimension `≤ 0` exactly when it is flat
 (`TauCeti.ModCat.flatDimension_eq_bot_iff`), the flat dimension is bounded by the projective
 dimension (`TauCeti.ModCat.flatDimension_le_projectiveDimension`), and it shifts along short exact
 sequences with flat middle term
-(`CategoryTheory.ShortComplex.ShortExact.hasFlatDimensionLT_X₃_iff`).
+(`CategoryTheory.ShortComplex.ShortExact.hasFlatDimensionLT_X₃_iff`). Since `Tor` commutes with
+filtered colimits and direct sums, having flat dimension `< n` passes to them
+(`TauCeti.ModCat.HasFlatDimensionLT.of_isColimit`).
+
+An equivalence of module categories that preserves and reflects flatness also preserves flat
+dimension (`CategoryTheory.Equivalence.flatDimension_functor_obj`), since it carries flat
+resolutions to flat resolutions. In particular, restriction along an additive equivalence
+`e : S ≌ C` of essentially small preadditive categories preserves flat dimension
+(`CategoryTheory.Equivalence.flatDimension_restrictModCat_functor_obj`).
+
+Since `Tor` over `Cᵒᵖ` swaps to `Tor` over `C` (`TauCeti.ModCat.forall_isZero_tor_op_iff`), a
+right module `G` has flat dimension `≤ n` exactly when `Tor_{n+1}(G, F) = 0` for every left module
+`F` (`TauCeti.ModCat.hasFlatDimensionLE_iff_forall_isZero_tor_obj`).
+
+**The `FP_∞` lemma**: if `F` has a projective resolution whose terms are finitely generated
+projective modules (`TauCeti.ModCat.proj`), then the flat and projective dimensions of `F` agree
+(`TauCeti.ModCat.flatDimension_eq_projectiveDimension_of_projectiveResolution`). Indeed, if `F`
+has flat dimension `≤ n`, the `n`-th syzygy is flat and finitely presented, being the cokernel of
+a morphism between finitely generated projectives, hence projective. When every representable
+module `Hom(-, X)` is Noetherian, every finitely generated module has such a resolution, so its
+flat and projective dimensions agree
+(`TauCeti.ModCat.flatDimension_eq_projectiveDimension_of_isFinitelyGeneratedFunctor`).
 
 ## Proof
 
@@ -75,7 +104,9 @@ those of `CategoryTheory.projectiveDimension_lt_iff`, `projectiveDimension_le_if
 * H. Cartan and S. Eilenberg, *Homological algebra*, Princeton University Press, 1956,
   Chapter VI: Proposition 2.1, p. 110, for the projective analogue of the syzygy
   characterization, and Exercise 3, p. 122, for the weak (flat) dimension of a module through
-  `Tor` and its bound by the projective dimension.
+  `Tor` and its bound by the projective dimension; Proposition 5.3 and the Remark after it,
+  pp. 120–121, and Exercise 3 (b), p. 122, for the equality of weak and projective dimension of a
+  module with a projective resolution by finitely generated modules.
 * T. Y. Lam, *Lectures on modules and rings*, Graduate Texts in Mathematics 189, Springer, 1999,
   §5D, Definition (5.55), p. 183, for flat dimension through flat syzygies.
 * U. Oberst and H. Röhrl, *Flat and coherent functors*, J. Algebra 14 (1970), 91–105, §4,
@@ -88,7 +119,7 @@ noncomputable section
 
 open CategoryTheory Limits Opposite HomologicalComplex
 
-universe v u
+universe v u u'
 
 namespace TauCeti.ModCat
 
@@ -178,11 +209,33 @@ theorem hasFlatDimensionLT_iff (F : ModCat.{v} C) (n : ℕ) :
     F.HasFlatDimensionLT n ↔ ∀ i, n ≤ i → ∀ G : ModCat.{v} Cᵒᵖ, IsZero (((tor i).obj G).obj F) :=
   ⟨fun _ _ hi G ↦ HasFlatDimensionLT.isZero_tor hi G, fun h ↦ ⟨fun _ hi _ _ _ _ ↦ h _ hi _⟩⟩
 
+/-- A right module `G` has flat dimension `< n` exactly when `Tor_i(G, F)` vanishes for every
+left module `F` and every `i ≥ n`. -/
+theorem hasFlatDimensionLT_iff_forall_isZero_tor_obj (G : ModCat.{v} Cᵒᵖ) (n : ℕ) :
+    G.HasFlatDimensionLT n ↔
+      ∀ i, n ≤ i → ∀ F : ModCat.{v} C, IsZero (((tor i).obj G).obj F) :=
+  (hasFlatDimensionLT_iff G n).trans <| forall₂_congr fun i _ ↦ forall_isZero_tor_op_iff i G
+
+/-- A right module `G` has flat dimension `≤ n` exactly when `Tor_{n+1}(G, F)` vanishes for every
+left module `F`. -/
+theorem hasFlatDimensionLE_iff_forall_isZero_tor_obj (G : ModCat.{v} Cᵒᵖ) (n : ℕ) :
+    G.HasFlatDimensionLE n ↔ ∀ F : ModCat.{v} C, IsZero (((tor (n + 1)).obj G).obj F) :=
+  (hasFlatDimensionLE_iff_forall_isZero_tor G n).trans (forall_isZero_tor_op_iff _ G)
+
 /-- Having flat dimension `< n` is invariant under isomorphism. -/
 theorem hasFlatDimensionLT_of_iso {F F' : ModCat.{v} C} (e : F ≅ F') (n : ℕ)
     [F.HasFlatDimensionLT n] : F'.HasFlatDimensionLT n :=
   (hasFlatDimensionLT_iff F' n).2 fun _ hi G ↦
     (HasFlatDimensionLT.isZero_tor (F := F) hi G).of_iso (((tor _).obj G).mapIso e).symm
+
+/-- Having flat dimension `< n` passes to colimits of every small shape whose colimits of
+abelian groups are exact, for instance to filtered colimits and to direct sums. -/
+theorem HasFlatDimensionLT.of_isColimit {J : Type v} [Category.{v} J]
+    [HasExactColimitsOfShape J AddCommGrpCat.{v}] {D : J ⥤ ModCat.{v} C} {c : Cocone D}
+    (hc : IsColimit c) (n : ℕ) [∀ j, (D.obj j).HasFlatDimensionLT n] :
+    c.pt.HasFlatDimensionLT n :=
+  (hasFlatDimensionLT_iff c.pt n).2 fun _ hi G ↦
+    isZero_tor_obj_of_isColimit hc G _ fun _ ↦ HasFlatDimensionLT.isZero_tor hi G
 
 /-- A module is flat exactly when it has flat dimension `≤ 0`. -/
 theorem flat_iff_hasFlatDimensionLE_zero (F : ModCat.{v} C) :
@@ -288,6 +341,12 @@ has flat dimension `< i` for every natural number `i > d`. -/
 def flatDimension (F : ModCat.{v} C) : WithBot ℕ∞ :=
   sInf {d : WithBot ℕ∞ | ∀ i : ℕ, d < i → F.HasFlatDimensionLT i}
 
+/-- The flat dimension of `F` unfolded: the infimum of the `d` such that `F` has flat dimension
+`< i` for every natural number `i > d`. -/
+theorem flatDimension_def (F : ModCat.{v} C) :
+    F.flatDimension = sInf {d : WithBot ℕ∞ | ∀ i : ℕ, d < i → F.HasFlatDimensionLT i} :=
+  (rfl)
+
 /-- The flat dimension of `F` is `< n` exactly when `F` has flat dimension `< n`. -/
 theorem flatDimension_lt_iff {F : ModCat.{v} C} {n : ℕ} :
     F.flatDimension < n ↔ F.HasFlatDimensionLT n := by
@@ -369,6 +428,54 @@ theorem flatDimension_le_projectiveDimension (F : ModCat.{v} C) :
     have := hd i hi
     F.hasFlatDimensionLT_of_hasProjectiveDimensionLT i
 
+/-- The projective dimension of `F` is at most its flat dimension exactly when every strict
+bound on the flat dimension of `F` also bounds its projective dimension. -/
+theorem projectiveDimension_le_flatDimension_iff (F : ModCat.{v} C) :
+    projectiveDimension F ≤ F.flatDimension ↔
+      ∀ n : ℕ, F.HasFlatDimensionLT n → HasProjectiveDimensionLT F n :=
+  ⟨fun h _ hF ↦ projectiveDimension_lt_iff.1 (h.trans_lt (flatDimension_lt_iff.2 hF)),
+    fun h ↦ sInf_le_sInf fun _ hd i hi ↦ h i (hd i hi)⟩
+
+/-- **The `FP_∞` lemma**, degreewise: if every term of a projective resolution `P` of `F` is a
+finitely generated projective module, then `F` has flat dimension `< n` exactly when it has
+projective dimension `< n`. -/
+theorem hasFlatDimensionLT_iff_hasProjectiveDimensionLT_of_projectiveResolution
+    {F : ModCat.{v} C} (P : ProjectiveResolution F) (hP : ∀ i, proj C (P.complex.X i)) (n : ℕ) :
+    F.HasFlatDimensionLT n ↔ HasProjectiveDimensionLT F n := by
+  refine ⟨fun h ↦ ?_, fun _ ↦ F.hasFlatDimensionLT_of_hasProjectiveDimensionLT n⟩
+  cases n with
+  | zero =>
+    exact ((hasFlatDimensionLT_zero_iff_isZero F).1 h).hasProjectiveDimensionLT_zero
+  | succ n =>
+    -- The `n`-th syzygy is flat, and it is finitely presented as the cokernel of a morphism
+    -- between finitely generated projectives, hence it is projective.
+    have : (P.complex.opcycles n).Flat := by
+      have := (hasFlatDimensionLE_tfae F n).out 1 5
+      exact this.1 h P
+    refine (P.hasProjectiveDimensionLE_iff_projective_opcycles n).2
+      (Flat.projective_of_isFinitelyPresentedFunctor ?_)
+    exact isFinitelyPresentedFunctor_of_isColimit_cokernelCofork
+      (P.complex.opcyclesIsCokernel (n + 1) n (by simp))
+      (proj_iff.1 (hP (n + 1))).2 (proj_iff_projective_and_isFinitelyPresentedFunctor.1 (hP n)).2
+
+/-- **The `FP_∞` lemma**: a module admitting a projective resolution by finitely generated
+projective modules has equal flat and projective dimensions. -/
+theorem flatDimension_eq_projectiveDimension_of_projectiveResolution (F : ModCat.{v} C)
+    (P : ProjectiveResolution F) (hP : ∀ i, proj C (P.complex.X i)) :
+    F.flatDimension = projectiveDimension F :=
+  (flatDimension_le_projectiveDimension F).antisymm <|
+    (projectiveDimension_le_flatDimension_iff F).2 fun n ↦
+      (hasFlatDimensionLT_iff_hasProjectiveDimensionLT_of_projectiveResolution P hP n).1
+
+/-- If every representable module is Noetherian, then a finitely generated module has equal flat
+and projective dimensions, since it has a projective resolution by finite free modules. -/
+theorem flatDimension_eq_projectiveDimension_of_isFinitelyGeneratedFunctor
+    [∀ X : C, IsNoetherianObject ((yoneda C).obj X)] (F : ModCat.{v} C)
+    (hF : IsFinitelyGeneratedFunctor F.obj) : F.flatDimension = projectiveDimension F := by
+  obtain ⟨P, hP⟩ := exists_projectiveResolution_isFiniteFree F hF
+  exact flatDimension_eq_projectiveDimension_of_projectiveResolution F P
+    fun i ↦ proj_of_isFiniteFree (hP i)
+
 end TauCeti.ModCat
 
 namespace CategoryTheory.ShortComplex.ShortExact
@@ -389,3 +496,70 @@ theorem hasFlatDimensionLT_X₃_iff {S : ShortComplex (ModCat.{v} C)} (hS : S.Sh
     (TauCeti.ModCat.Flat.isZero_tor_succ n G) (TauCeti.ModCat.Flat.isZero_tor_succ (n + 1) G)
 
 end CategoryTheory.ShortComplex.ShortExact
+
+namespace CategoryTheory.Equivalence
+
+open TauCeti (ModCat)
+open TauCeti.ModCat (HasFlatDimensionLT HasFlatDimensionLE)
+
+variable {S : Type u'} [Category.{v} S] [Preadditive S] [EssentiallySmall.{v} S]
+  {C : Type u} [Category.{v} C] [Preadditive C] [EssentiallySmall.{v} C]
+
+/-- An equivalence of module categories which preserves flatness preserves flat dimension
+`≤ n`, as it carries flat resolutions of length `≤ n` to flat resolutions of length `≤ n`. -/
+private theorem hasFlatDimensionLE_functor_obj (E : ModCat.{v} C ≌ ModCat.{v} S)
+    (hE : ∀ F : ModCat.{v} C, F.Flat → (E.functor.obj F).Flat) (F : ModCat.{v} C) (n : ℕ)
+    (hF : HasFlatDimensionLE F n) : HasFlatDimensionLE (E.functor.obj F) n := by
+  obtain ⟨K, π, _, hflat, hzero⟩ := ((TauCeti.ModCat.hasFlatDimensionLE_tfae F n).out 1 4).1 hF
+  have : E.functor.Additive := E.functor.additive_of_preserves_binary_products
+  have h := (TauCeti.ModCat.hasFlatDimensionLE_tfae (E.functor.obj F) n).out 1 4
+  exact h.2 ⟨(E.functor.mapHomologicalComplex _).obj K,
+      (E.functor.mapHomologicalComplex _).map π ≫
+        (HomologicalComplex.singleMapHomologicalComplex E.functor _ 0).hom.app F,
+      inferInstance, fun i ↦ hE _ (hflat i), fun i hi ↦ E.functor.map_isZero (hzero i hi)⟩
+
+/-- An equivalence of module categories which preserves flatness preserves flat dimension
+`< n`. -/
+private theorem hasFlatDimensionLT_functor_obj (E : ModCat.{v} C ≌ ModCat.{v} S)
+    (hE : ∀ F : ModCat.{v} C, F.Flat → (E.functor.obj F).Flat) (F : ModCat.{v} C) (n : ℕ)
+    (hF : HasFlatDimensionLT F n) : HasFlatDimensionLT (E.functor.obj F) n := by
+  cases n with
+  | zero =>
+    exact (TauCeti.ModCat.hasFlatDimensionLT_zero_iff_isZero _).2
+      (E.functor.map_isZero ((TauCeti.ModCat.hasFlatDimensionLT_zero_iff_isZero F).1 hF))
+  | succ n => exact hasFlatDimensionLE_functor_obj E hE F n hF
+
+/-- An equivalence of module categories which preserves and reflects flatness preserves and
+reflects flat dimension `< n`. -/
+theorem hasFlatDimensionLT_functor_obj_iff (E : ModCat.{v} C ≌ ModCat.{v} S)
+    (hE : ∀ F : ModCat.{v} C, (E.functor.obj F).Flat ↔ F.Flat) (F : ModCat.{v} C) (n : ℕ) :
+    HasFlatDimensionLT (E.functor.obj F) n ↔ HasFlatDimensionLT F n := by
+  refine ⟨fun h ↦ ?_, hasFlatDimensionLT_functor_obj E (fun F ↦ (hE F).2) F n⟩
+  have : HasFlatDimensionLT (E.inverse.obj (E.functor.obj F)) n :=
+    hasFlatDimensionLT_functor_obj E.symm (fun G hG ↦ (hE _).1
+      (TauCeti.ModCat.Flat.of_iso (F := G) (E.counitIso.app G).symm)) _ n h
+  exact TauCeti.ModCat.hasFlatDimensionLT_of_iso (F := E.inverse.obj (E.functor.obj F))
+    (E.unitIso.symm.app F) n
+
+/-- An equivalence of module categories which preserves and reflects flatness preserves flat
+dimension. -/
+theorem flatDimension_functor_obj (E : ModCat.{v} C ≌ ModCat.{v} S)
+    (hE : ∀ F : ModCat.{v} C, (E.functor.obj F).Flat ↔ F.Flat) (F : ModCat.{v} C) :
+    (E.functor.obj F).flatDimension = F.flatDimension := by
+  simp only [TauCeti.ModCat.flatDimension_def, E.hasFlatDimensionLT_functor_obj_iff hE]
+
+variable (e : S ≌ C) [e.functor.Additive]
+
+/-- Restriction of a module along an additive equivalence preserves and reflects flat dimension
+`< n`. -/
+theorem hasFlatDimensionLT_restrictModCat_functor_obj_iff (F : ModCat.{v} C) (n : ℕ) :
+    HasFlatDimensionLT (e.restrictModCat.functor.obj F) n ↔ HasFlatDimensionLT F n :=
+  e.restrictModCat.hasFlatDimensionLT_functor_obj_iff e.flat_restrictModCat_functor_iff F n
+
+/-- Restriction of a module along an additive equivalence preserves flat dimension. -/
+@[simp]
+theorem flatDimension_restrictModCat_functor_obj (F : ModCat.{v} C) :
+    (e.restrictModCat.functor.obj F).flatDimension = F.flatDimension :=
+  e.restrictModCat.flatDimension_functor_obj e.flat_restrictModCat_functor_iff F
+
+end CategoryTheory.Equivalence

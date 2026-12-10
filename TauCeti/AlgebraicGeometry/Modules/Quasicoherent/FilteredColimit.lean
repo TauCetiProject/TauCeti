@@ -185,7 +185,8 @@ instance instIsFiniteTypeFiniteTypeSubobjectDiagramObj (j : FiniteTypeSubobjectI
 
 variable [M.IsQuasicoherent]
 
-private theorem exists_lift_section_finiteTypeSubobject [CompactSpace X] [QuasiSeparatedSpace X]
+/-- Every section on an affine open lifts to a finite-type quasi-coherent subobject. -/
+theorem exists_lift_section_finiteTypeSubobject [CompactSpace X] [QuasiSeparatedSpace X]
     {U : X.Opens} (hU : IsAffineOpen U) (s : Γ(M, U)) :
     ∃ j : FiniteTypeSubobjectIndex M, ∃ t : Γ(
       (((equivShrink (FiniteTypeSubobject M)).symm j).val : X.Modules), U),

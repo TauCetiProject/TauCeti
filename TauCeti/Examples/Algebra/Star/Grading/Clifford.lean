@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.Tactic.LinearCombination
 public import TauCeti.Algebra.Star.Grading.Clifford
+public import TauCeti.Analysis.Fourier.Winding
 
 /-!
 # Off-diagonal blocks in the matrix model of `Cl₂`
@@ -16,6 +17,11 @@ In the matrix model of `Cl₂` in `M₂(ℂ)` (`TauCeti.Clifford₂`), graded by
 element `s e₂ + t e₁` maps the even summand to the odd one by multiplication with `t - i s`, which
 is `-i z` for `z = s + i t`. For real `s, t`, the element `s e₁ + t e₂` does so by `s - i t`, the
 complex conjugate of `z`. Also, an identity between sign exponents in `ZMod 2`.
+
+Along the unit circle, `z = s + i t = exp (2 π i x)` for `x` in `UnitAddCircle`, the block
+`t - i s = -i z` of `s e₂ + t e₁` winds once positively around `0`, while the block
+`s - i t = conj z` of `s e₁ + t e₂` has winding number `-1`; the winding numbers are computed with
+`ContinuousMap.windingNumber`.
 -/
 
 public section
@@ -41,5 +47,33 @@ example (s t : ℝ) : ((s : ℂ) • e₁ + (t : ℂ) • e₂) 1 0 = starRingEn
 /-- In `ZMod 2`, `p q + (p + q) r = q r + p (q + r)`: the two ways of collecting the sign
 exponents of a threefold product of graded elements agree modulo two. -/
 example : ∀ p q r : ZMod 2, p * q + (p + q) * r = q * r + p * (q + r) := by decide
+
+/-- Along the unit circle, the even-to-odd block of `s e₂ + t e₁` is `-i z`. -/
+example (x : UnitAddCircle) :
+    (((AddCircle.fourier 1 x).re : ℂ) • e₂ + ((AddCircle.fourier 1 x).im : ℂ) • e₁) 1 0 =
+      ((-I) • AddCircle.fourier 1 : C(UnitAddCircle, ℂ)) x := by
+  rw [ContinuousMap.smul_apply]
+  generalize AddCircle.fourier 1 x = z
+  apply Complex.ext <;> simp [e₁_def, e₂_def]
+
+/-- The block `-i z` of `s e₂ + t e₁` has winding number `1`. -/
+example (h : ∀ x, ((-I) • AddCircle.fourier 1 : C(UnitAddCircle, ℂ)) x ≠ 0) :
+    ((-I) • AddCircle.fourier 1 : C(UnitAddCircle, ℂ)).windingNumber h = 1 := by
+  rw [ContinuousMap.windingNumber_smul (neg_ne_zero.2 I_ne_zero) _ (fourier_apply_ne_zero 1),
+    ContinuousMap.windingNumber_fourier]
+
+/-- Along the unit circle, the even-to-odd block of `s e₁ + t e₂` is `conj z = z⁻¹`, the Fourier
+monomial of degree `-1`. -/
+example (x : UnitAddCircle) :
+    (((AddCircle.fourier 1 x).re : ℂ) • e₁ + ((AddCircle.fourier 1 x).im : ℂ) • e₂) 1 0 =
+      AddCircle.fourier (-1) x := by
+  rw [AddCircle.fourier_neg]
+  generalize AddCircle.fourier 1 x = z
+  apply Complex.ext <;> simp [e₁_def, e₂_def]
+
+/-- The block `conj z` of `s e₁ + t e₂` has winding number `-1`. -/
+example (h : ∀ x, (AddCircle.fourier (-1) : C(UnitAddCircle, ℂ)) x ≠ 0) :
+    (AddCircle.fourier (-1) : C(UnitAddCircle, ℂ)).windingNumber h = -1 :=
+  ContinuousMap.windingNumber_fourier (-1) h
 
 end TauCeti.Clifford₂

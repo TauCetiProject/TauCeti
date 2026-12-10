@@ -31,6 +31,11 @@ with the doubled real space `EuclideanSpace ℝ ι × EuclideanSpace ℝ ι`, wh
 `(x, y) ↦ x + i y` carries the sum of the real inner products of the two factors to
 `Re ⟪·, ·⟫_ℂ` (`TauCeti.real_inner_complexEuclideanEquivRealProd_symm`), and in particular
 `‖x‖² + ‖y‖²` to `‖x + i y‖²` (`TauCeti.norm_complexEuclideanEquivRealProd_symm_sq`).
+
+Its components and the embedding `x ↦ x + i 0` are also available separately, as the continuous
+real-linear maps `EuclideanSpace.reCLM`, `EuclideanSpace.imCLM : ℂⁿ → ℝⁿ` and
+`EuclideanSpace.ofRealCLM : ℝⁿ → ℂⁿ`, each of operator norm at most `1`. They pass real operators
+on spaces of `ℝⁿ`-valued functions to complex ones.
 -/
 
 public section
@@ -239,3 +244,131 @@ theorem norm_complexEuclideanEquivRealProd_symm_sq (p : EuclideanSpace ℝ ι ×
 end RealProd
 
 end TauCeti
+
+/-! ### Componentwise real part, imaginary part and embedding -/
+
+namespace EuclideanSpace
+
+open TauCeti
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The componentwise real part `ℂⁿ → ℝⁿ`, the first component of
+`TauCeti.complexEuclideanEquivRealProd`. -/
+noncomputable def reCLM : EuclideanSpace ℂ ι →L[ℝ] EuclideanSpace ℝ ι :=
+  (ContinuousLinearMap.fst ℝ _ _).comp (complexEuclideanEquivRealProd ι).toContinuousLinearMap
+
+/-- The componentwise imaginary part `ℂⁿ → ℝⁿ`, the second component of
+`TauCeti.complexEuclideanEquivRealProd`. -/
+noncomputable def imCLM : EuclideanSpace ℂ ι →L[ℝ] EuclideanSpace ℝ ι :=
+  (ContinuousLinearMap.snd ℝ _ _).comp (complexEuclideanEquivRealProd ι).toContinuousLinearMap
+
+/-- The componentwise embedding `ℝⁿ → ℂⁿ`, `x ↦ x + i 0` under
+`TauCeti.complexEuclideanEquivRealProd`. -/
+noncomputable def ofRealCLM : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℂ ι :=
+  (complexEuclideanEquivRealProd ι).symm.toContinuousLinearMap.comp
+    (ContinuousLinearMap.inl ℝ _ _)
+
+/-- The coordinates of `EuclideanSpace.reCLM z` are the real parts of those of `z`. -/
+@[simp]
+theorem ofLp_reCLM (z : EuclideanSpace ℂ ι) (i : ι) : (reCLM z).ofLp i = (z.ofLp i).re := by
+  simp [reCLM]
+
+/-- The coordinates of `EuclideanSpace.imCLM z` are the imaginary parts of those of `z`. -/
+@[simp]
+theorem ofLp_imCLM (z : EuclideanSpace ℂ ι) (i : ι) : (imCLM z).ofLp i = (z.ofLp i).im := by
+  simp [imCLM]
+
+/-- The coordinates of `EuclideanSpace.ofRealCLM x` are those of `x`, read as complex numbers. -/
+@[simp]
+theorem ofLp_ofRealCLM (x : EuclideanSpace ℝ ι) (i : ι) :
+    (ofRealCLM x).ofLp i = (x.ofLp i : ℂ) := by
+  simp [ofRealCLM]
+
+/-- The real and imaginary parts of `ofRealCLM x + i ofRealCLM y` are `x` and `y`. -/
+theorem ofRealCLM_add_I_smul (x y : EuclideanSpace ℝ ι) :
+    ofRealCLM x + Complex.I • ofRealCLM y = (complexEuclideanEquivRealProd ι).symm (x, y) := by
+  ext i
+  simp [mul_comm Complex.I]
+
+/-- Every complex vector is its real part plus `i` times its imaginary part. -/
+theorem ofRealCLM_reCLM_add_I_smul (z : EuclideanSpace ℂ ι) :
+    ofRealCLM (reCLM z) + Complex.I • ofRealCLM (imCLM z) = z := by
+  rw [ofRealCLM_add_I_smul]
+  exact (complexEuclideanEquivRealProd ι).symm_apply_apply z
+
+/-- For real vectors `x, y`, `‖x + i y‖² = ‖x‖² + ‖y‖²`. -/
+theorem norm_ofRealCLM_add_I_smul_sq (x y : EuclideanSpace ℝ ι) :
+    ‖ofRealCLM x + Complex.I • ofRealCLM y‖ ^ 2 = ‖x‖ ^ 2 + ‖y‖ ^ 2 := by
+  rw [ofRealCLM_add_I_smul, norm_complexEuclideanEquivRealProd_symm_sq]
+
+/-- The embedding `ℝⁿ → ℂⁿ` preserves the Euclidean norm. -/
+@[simp]
+theorem norm_ofRealCLM (x : EuclideanSpace ℝ ι) : ‖ofRealCLM x‖ = ‖x‖ := by
+  simpa using norm_ofRealCLM_add_I_smul_sq x 0
+
+/-- The real part of a complex vector has at most its norm. -/
+theorem norm_reCLM_le (z : EuclideanSpace ℂ ι) : ‖reCLM z‖ ≤ ‖z‖ := by
+  have h := norm_ofRealCLM_add_I_smul_sq (reCLM z) (imCLM z)
+  rw [ofRealCLM_reCLM_add_I_smul] at h
+  nlinarith [norm_nonneg (reCLM z), norm_nonneg z, sq_nonneg ‖imCLM z‖]
+
+/-- The imaginary part of a complex vector has at most its norm. -/
+theorem norm_imCLM_le (z : EuclideanSpace ℂ ι) : ‖imCLM z‖ ≤ ‖z‖ := by
+  have h := norm_ofRealCLM_add_I_smul_sq (reCLM z) (imCLM z)
+  rw [ofRealCLM_reCLM_add_I_smul] at h
+  nlinarith [norm_nonneg (imCLM z), norm_nonneg z, sq_nonneg ‖reCLM z‖]
+
+/-- The componentwise real part has operator norm at most `1`. -/
+theorem opNorm_reCLM_le : ‖(reCLM : EuclideanSpace ℂ ι →L[ℝ] _)‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun z => by
+    rw [one_mul]
+    exact norm_reCLM_le z
+
+/-- The componentwise imaginary part has operator norm at most `1`. -/
+theorem opNorm_imCLM_le : ‖(imCLM : EuclideanSpace ℂ ι →L[ℝ] _)‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun z => by
+    rw [one_mul]
+    exact norm_imCLM_le z
+
+/-- The embedding `ℝⁿ → ℂⁿ` has operator norm at most `1`. -/
+theorem opNorm_ofRealCLM_le : ‖(ofRealCLM : EuclideanSpace ℝ ι →L[ℝ] _)‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun x => by rw [one_mul, norm_ofRealCLM]
+
+/-- A real vector, read as a complex one, has real part itself. -/
+@[simp]
+theorem reCLM_ofRealCLM (x : EuclideanSpace ℝ ι) : reCLM (ofRealCLM x) = x := by
+  ext i
+  simp
+
+/-- A real vector, read as a complex one, has imaginary part zero. -/
+@[simp]
+theorem imCLM_ofRealCLM (x : EuclideanSpace ℝ ι) : imCLM (ofRealCLM x) = 0 := by
+  ext
+  simp
+
+/-- Taking the real part after reading a real vector as a complex one is the identity. -/
+@[simp]
+theorem reCLM_comp_ofRealCLM :
+    reCLM.comp ofRealCLM = ContinuousLinearMap.id ℝ (EuclideanSpace ℝ ι) :=
+  ContinuousLinearMap.ext reCLM_ofRealCLM
+
+/-- Taking the imaginary part after reading a real vector as a complex one is zero. -/
+@[simp]
+theorem imCLM_comp_ofRealCLM :
+    imCLM.comp ofRealCLM = (0 : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) :=
+  ContinuousLinearMap.ext imCLM_ofRealCLM
+
+/-- The real part of a complex multiple: `Re (c z) = Re c Re z - Im c Im z`. -/
+theorem reCLM_smul (c : ℂ) (z : EuclideanSpace ℂ ι) :
+    reCLM (c • z) = c.re • reCLM z - c.im • imCLM z := by
+  ext i
+  simp
+
+/-- The imaginary part of a complex multiple: `Im (c z) = Im c Re z + Re c Im z`. -/
+theorem imCLM_smul (c : ℂ) (z : EuclideanSpace ℂ ι) :
+    imCLM (c • z) = c.im • reCLM z + c.re • imCLM z := by
+  ext i
+  simp [add_comm]
+
+end EuclideanSpace

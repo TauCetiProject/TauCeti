@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import TauCeti.AlgebraicTopology.Cellular.RealProjective.Cohomology
+import TauCeti.AlgebraicTopology.Cellular.RealProjective.Cohomology.Basic
 import TauCeti.Geometry.Manifold.Morse.Projectivization
 import TauCeti.Geometry.Manifold.Morse.TopHomology
 
