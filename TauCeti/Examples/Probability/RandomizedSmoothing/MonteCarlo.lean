@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomizedSmoothing.MonteCarlo
+import Mathlib.Analysis.Complex.ExponentialBounds
+import TauCeti.Analysis.SpecialFunctions.Gaussian.DecimalBounds
 
 /-!
 # Checks for Monte Carlo certification
@@ -18,7 +20,14 @@ is constant. The selection sample must be independent of the estimation sample: 
 level `3 / 4`, reading the class from the estimation sample itself makes a half-space classifier
 with `x` on its boundary fail with probability `1`, while the same rule applied to an independent
 sample fails with probability at most `3 / 4`. With one sample at level `3 / 4` the radius is at
-most `σ Φ⁻¹ (3 / 4)`, and at level `1 / 2` no radius is returned.
+most `σ Φ⁻¹ (3 / 4)`, and at level `1 / 2` no radius is returned. With `100000` samples at level
+`1 / 1000` the radius is at most `σ Φ⁻¹ ((1 / 1000) ^ (1 / 100000))`, and this ceiling, about
+`3.81 σ`, lies in `(3.8 σ, 3.83 σ]`.
+
+The numerical bracket uses Mills' ratio bounds on the Gaussian tail
+(`TauCeti.Probability.one_sub_cdf_gaussianReal_lt_gaussianPDFReal_div` and
+`TauCeti.Probability.mul_gaussianPDFReal_le_one_add_sq_mul_one_sub_cdf`), the decimal bounds on
+`e`, `log 2` and `(2π)^{-1/2}`, and `log 1000 = 10 log 2 + log (125 / 128)`.
 -/
 
 public section
@@ -147,3 +156,127 @@ example {σ : ℝ} {C : E → Fin 2} (hC : Measurable C) (x : E) :
       {ω | ω.2 ∈ certifyFailure σ C x (C (x + σ • ω.1 0)) (3 / 4) 1} ≤ 3 / 4 :=
   measureReal_prod_certifyFailure_le hC σ x (s := fun ω₀ => C (x + σ • ω₀ 0)) (by fun_prop) 1
     (by norm_num)
+
+/-! ### The ceiling after `100000` samples at level `1 / 1000` -/
+
+open Real
+
+namespace TauCeti.Examples.MonteCarloCeiling
+
+/-- The failure probability `1 - (1 / 1000) ^ (1 / 100000)` of a single sample lies in
+`(6.89 · 10⁻⁵, 6.91 · 10⁻⁵)`. -/
+private theorem one_sub_rpow_mem_Ioo :
+    1 - (1 / 1000 : ℝ) ^ ((1 : ℝ) / 100000) ∈ Ioo 0.0000689 0.0000691 := by
+  -- `(1 / 1000) ^ (1 / 100000) = e^{-x}` with `x = log 1000 / 100000`
+  have hp : (1 / 1000 : ℝ) ^ ((1 : ℝ) / 100000) = exp (-(log 1000 / 100000)) := by
+    rw [rpow_def_of_pos (by norm_num), one_div, log_inv]
+    ring_nf
+  -- forget the closed form of the level, which `linarith` would otherwise try to evaluate
+  rw [hp]
+  clear hp
+  -- `log 1000 = 10 log 2 + log (125 / 128)` and `1 - 128 / 125 ≤ log (125 / 128) ≤ 125 / 128 - 1`
+  have hlog : log 1000 = 10 * log 2 + log (125 / 128) := by
+    rw [show (1000 : ℝ) = 2 ^ 10 * (125 / 128) by norm_num, log_mul (by positivity) (by positivity),
+      log_pow]
+    norm_num
+  have h1 := log_le_sub_one_of_pos (x := 125 / 128) (by norm_num)
+  have h2 := one_sub_inv_le_log_of_pos (x := 125 / 128) (by norm_num)
+  have hxl : 0.000069 < log 1000 / 100000 := by
+    linarith [log_two_gt_d9]
+  have hxu : log 1000 / 100000 < 0.0000691 := by
+    linarith [log_two_lt_d9]
+  generalize log 1000 / 100000 = x at hxl hxu ⊢
+  -- `1 - x ≤ e^{-x}` and `e^{-x} (1 + x) ≤ e^{-x} e^x = 1`
+  have h3 := one_sub_le_exp_neg x
+  have h4 : exp (-x) * (1 + x) ≤ 1 := by
+    calc exp (-x) * (1 + x) ≤ exp (-x) * exp x := by
+          gcongr
+          linarith [add_one_le_exp x]
+      _ = 1 := by rw [← exp_add, neg_add_cancel, exp_zero]
+  have h5 : x * (1 - x) ≤ x * exp (-x) := by gcongr
+  have h6 : x * x < 0.0000691 * 0.0000691 := by gcongr
+  constructor <;> linarith
+
+/-- Mills' ratio bound at `3.83` is below `6.89 · 10⁻⁵`: `φ(3.83) / 3.83 < 6.89 · 10⁻⁵`. -/
+private theorem gaussianPDFReal_div_lt : gaussianPDFReal 0 1 3.83 / 3.83 < 0.0000689 := by
+  -- `e^{-3.83²/2} e⁷ e^{0.33445} = 1`, with `e > 2.7182818283` and
+  -- `e^{0.33445} ≥ 1 + 0.33445 + 0.33445² / 2`
+  have he : exp (-((3.83 : ℝ) ^ 2 / 2)) * (exp 1 ^ 7 * exp 0.33445) = 1 := by
+    rw [exp_one_pow, ← exp_add, ← exp_add]
+    norm_num
+  have hE : exp (-((3.83 : ℝ) ^ 2 / 2)) *
+      ((2.7182818283 : ℝ) ^ 7 * (1 + 0.33445 + 0.33445 ^ 2 / 2)) ≤ 1 := by
+    refine le_of_le_of_eq ?_ he
+    gcongr
+    · exact exp_one_gt_d9.le
+    · exact quadratic_le_exp_of_nonneg (by norm_num)
+  have hs := inv_sqrt_two_mul_pi_lt_d8
+  have h0 := exp_pos (-((3.83 : ℝ) ^ 2 / 2))
+  rw [gaussianPDFReal_zero_one, div_lt_iff₀ (by norm_num)]
+  nlinarith
+
+/-- The lower Mills ratio bound at `3.8` is above `6.91 · 10⁻⁵`:
+`6.91 · 10⁻⁵ (1 + 3.8²) < 3.8 φ(3.8)`. -/
+private theorem lt_mul_gaussianPDFReal :
+    0.0000691 * (1 + 3.8 ^ 2) < 3.8 * gaussianPDFReal 0 1 3.8 := by
+  -- `e^{-3.8²/2} e⁷ e^{0.22} = 1`, with `e < 2.7182818286` and `(1 - 0.22) e^{0.22} ≤ 1`
+  have he : exp (-((3.8 : ℝ) ^ 2 / 2)) * (exp 1 ^ 7 * exp 0.22) = 1 := by
+    rw [exp_one_pow, ← exp_add, ← exp_add]
+    norm_num
+  have h22 : exp 0.22 * (1 - 0.22) ≤ 1 := by
+    calc exp 0.22 * (1 - 0.22) ≤ exp 0.22 * exp (-0.22) := by
+          gcongr
+          exact one_sub_le_exp_neg _
+      _ = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
+  have hE : 1 - 0.22 ≤ exp (-((3.8 : ℝ) ^ 2 / 2)) * (2.7182818286 : ℝ) ^ 7 := by
+    calc (1 - 0.22 : ℝ)
+        = exp (-((3.8 : ℝ) ^ 2 / 2)) * exp 1 ^ 7 * (exp 0.22 * (1 - 0.22)) := by
+          linear_combination (-(1 - 0.22 : ℝ)) * he
+      _ ≤ exp (-((3.8 : ℝ) ^ 2 / 2)) * exp 1 ^ 7 := by
+          nlinarith [mul_pos (exp_pos (-((3.8 : ℝ) ^ 2 / 2))) (pow_pos (exp_pos 1) 7)]
+      _ ≤ exp (-((3.8 : ℝ) ^ 2 / 2)) * (2.7182818286 : ℝ) ^ 7 := by
+          gcongr
+          exact exp_one_lt_d9.le
+  have hs := inv_sqrt_two_mul_pi_gt_d8
+  have h0 := exp_pos (-((3.8 : ℝ) ^ 2 / 2))
+  rw [gaussianPDFReal_zero_one]
+  nlinarith
+
+/-- `Φ⁻¹ ((1 / 1000) ^ (1 / 100000)) ≈ 3.81` lies in `(3.8, 3.83]`: this is the largest radius,
+in units of `σ`, that `100000` samples at level `1 / 1000` can certify. -/
+theorem quantile_gaussianReal_rpow_mem_Ioc :
+    (gaussianReal 0 1).quantile ((1 / 1000 : ℝ) ^ ((1 : ℝ) / 100000)) ∈ Ioc 3.8 3.83 := by
+  have h0 : 0 < (1 / 1000 : ℝ) ^ ((1 : ℝ) / 100000) := rpow_pos_of_pos (by norm_num) _
+  have h1 : (1 / 1000 : ℝ) ^ ((1 : ℝ) / 100000) < 1 :=
+    rpow_lt_one (by norm_num) (by norm_num) (by norm_num)
+  have hp := one_sub_rpow_mem_Ioo
+  -- forget the closed form of the level, which `linarith` would otherwise try to evaluate
+  generalize (1 / 1000 : ℝ) ^ ((1 : ℝ) / 100000) = p at h0 h1 hp ⊢
+  rw [mem_Ioc, Measure.lt_quantile_iff _ h0 h1, Measure.quantile_le_iff _ h0 h1]
+  constructor
+  · -- `1 - Φ(3.8) ≥ 3.8 φ(3.8) / (1 + 3.8²) > 6.91 · 10⁻⁵ > 1 - p`
+    linarith [mul_gaussianPDFReal_le_one_add_sq_mul_one_sub_cdf 3.8, lt_mul_gaussianPDFReal, hp.2]
+  · -- `1 - Φ(3.83) < φ(3.83) / 3.83 < 6.89 · 10⁻⁵ < 1 - p`
+    linarith [one_sub_cdf_gaussianReal_lt_gaussianPDFReal_div (r := 3.83) (by norm_num),
+      gaussianPDFReal_div_lt, hp.1]
+
+/- With `N = 100000` samples at level `α = 1 / 1000`, every returned radius is at most
+`σ Φ⁻¹ ((1 / 1000) ^ (1 / 100000)) ≤ 3.83 σ`. -/
+example {k : ℕ} {σ : ℝ} (hσ : 0 ≤ σ) (C : E → Fin k) (x : E) (A : Fin k)
+    (ω : Fin 100000 → E) (h : 1 / 2 < cpLower (1 / 1000) 100000 (hitCount σ C x A ω)) :
+    σ * (gaussianReal 0 1).quantile (cpLower (1 / 1000) 100000 (hitCount σ C x A ω)) ≤
+      3.83 * σ := by
+  have hq := quantile_cpLower_le_quantile_rpow (gaussianReal 0 1) (α := 1 / 1000)
+    ⟨by norm_num, by norm_num⟩ (hitCount_le σ C x A ω) (by linarith)
+  rw [Nat.cast_ofNat] at hq
+  exact (mul_le_mul_of_nonneg_left (hq.trans quantile_gaussianReal_rpow_mem_Ioc.2) hσ).trans_eq
+    (mul_comm _ _)
+
+/- The ceiling is reached: when all `100000` samples are hits, the returned radius
+`σ Φ⁻¹ ((1 / 1000) ^ (1 / 100000))` exceeds `3.8 σ`. -/
+example {σ : ℝ} (hσ : 0 < σ) :
+    3.8 * σ < σ * (gaussianReal 0 1).quantile (cpLower (1 / 1000) 100000 100000) := by
+  rw [cpLower_self (by norm_num) (by norm_num) (by norm_num), Nat.cast_ofNat, mul_comm]
+  exact mul_lt_mul_of_pos_left quantile_gaussianReal_rpow_mem_Ioc.1 hσ
+
+end TauCeti.Examples.MonteCarloCeiling
