@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Group.Unbundled.Basic
-public import Mathlib.Basic.Finite.Defs
+public import Mathlib.Basic.Finite.Prod
 public import Mathlib.Basic.Real.Basic
 public import TauCeti.GameTheory.PureNash
 import Mathlib.Data.Set.Card
@@ -45,16 +45,18 @@ unrestricted strategy sets: a lower cost is a higher payoff.
 * `TauCeti.IsExactPotential.exists_eq_add_const`: with finitely many players, two exact
   potentials of one game differ by a constant.
 * `TauCeti.exists_isPureNashEquilibrium_of_isGeneralizedOrdinalPotential`: a game with finitely
-  many players, finite nonempty strategy sets and a generalized ordinal potential has a pure
-  Nash equilibrium.
-* `TauCeti.hasFiniteImprovementProperty_iff`: with finitely many players and finite strategy
-  sets, a game has the finite improvement property exactly when it has a real-valued
-  generalized ordinal potential.
+  many profiles, at least one profile and a generalized ordinal potential has a pure Nash
+  equilibrium.
+* `TauCeti.hasFiniteImprovementProperty_iff`: with finitely many profiles, a game has the finite
+  improvement property exactly when it has a real-valued generalized ordinal potential.
+
+Finitely many profiles is `[Finite (∀ i, A i)]`, which the instance `Pi.finite` derives from
+finitely many players with finite strategy sets.
 
 ## References
 
-* Monderer and Shapley (1996): the notions and the theorems of this file. The paper was not
-  consulted, and the citation gives no title and no locator.
+* Monderer and Shapley 1996: the notions and the theorems of this file. The paper was not
+  consulted.
 -/
 
 public section
@@ -232,10 +234,10 @@ theorem IsGeneralizedOrdinalPotential.comp [LT R] [Preorder T] {S : Type*} [Preo
     IsGeneralizedOrdinalPotential C (f ∘ Φ) :=
   isGeneralizedOrdinalPotential_iff.2 fun _ _ _ hlt ↦ hf (hΦ.lt_of_lt hlt)
 
-/-- With finitely many players and finite strategy sets, a game with a generalized ordinal
-potential has the finite improvement property. -/
-theorem IsGeneralizedOrdinalPotential.hasFiniteImprovementProperty [Finite N]
-    [∀ i, Finite (A i)] [LT R] [Preorder T] (hΦ : IsGeneralizedOrdinalPotential C Φ) :
+/-- With finitely many profiles, a game with a generalized ordinal potential has the finite
+improvement property. -/
+theorem IsGeneralizedOrdinalPotential.hasFiniteImprovementProperty [Finite (∀ i, A i)] [LT R]
+    [Preorder T] (hΦ : IsGeneralizedOrdinalPotential C Φ) :
     HasFiniteImprovementProperty C := by
   refine hasFiniteImprovementProperty_iff_not_exists.2 fun ⟨s, hs⟩ ↦ ?_
   have hanti : StrictAnti (Φ ∘ s) :=
@@ -255,18 +257,18 @@ theorem HasFiniteImprovementProperty.exists_isPureNashEquilibrium [LinearOrder R
   rw [OrderDual.toDual_le_toDual]
   exact not_lt.1 fun hlt ↦ ha _ (isImprovementStep_update hlt)
 
-/-- A game with finitely many players, finite nonempty strategy sets and a generalized ordinal
-potential has a pure Nash equilibrium. -/
-theorem exists_isPureNashEquilibrium_of_isGeneralizedOrdinalPotential [Finite N]
-    [∀ i, Finite (A i)] [Nonempty (∀ i, A i)] [LinearOrder R] [Preorder T]
+/-- A game with finitely many profiles, at least one profile and a generalized ordinal potential
+has a pure Nash equilibrium. -/
+theorem exists_isPureNashEquilibrium_of_isGeneralizedOrdinalPotential [Finite (∀ i, A i)]
+    [Nonempty (∀ i, A i)] [LinearOrder R] [Preorder T]
     (hΦ : IsGeneralizedOrdinalPotential C Φ) :
     ∃ a, IsPureNashEquilibrium (fun _ ↦ Set.univ) (fun i x ↦ OrderDual.toDual (C i x)) a :=
   hΦ.hasFiniteImprovementProperty.exists_isPureNashEquilibrium
 
-/-- With finitely many players and finite strategy sets, a game with the finite improvement
-property has a generalized ordinal potential with values in `ℕ`. -/
-theorem HasFiniteImprovementProperty.exists_isGeneralizedOrdinalPotential [Finite N]
-    [∀ i, Finite (A i)] [LT R] (h : HasFiniteImprovementProperty C) :
+/-- With finitely many profiles, a game with the finite improvement property has a generalized
+ordinal potential with values in `ℕ`. -/
+theorem HasFiniteImprovementProperty.exists_isGeneralizedOrdinalPotential [Finite (∀ i, A i)]
+    [LT R] (h : HasFiniteImprovementProperty C) :
     ∃ Φ : (∀ i, A i) → ℕ, IsGeneralizedOrdinalPotential C Φ := by
   -- The potential of `a` is the number of profiles that a nonempty finite sequence of
   -- improvement steps reaches from `a`.
@@ -278,9 +280,9 @@ theorem HasFiniteImprovementProperty.exists_isGeneralizedOrdinalPotential [Finit
     ⟨update a i b, Relation.TransGen.single hstep,
       fun hx ↦ hwf.irrefl.irrefl _ (Relation.transGen_swap.2 hx)⟩
 
-/-- With finitely many players and finite strategy sets, a game has the finite improvement
-property exactly when it has a real-valued generalized ordinal potential. -/
-theorem hasFiniteImprovementProperty_iff [Finite N] [∀ i, Finite (A i)] [LT R] :
+/-- With finitely many profiles, a game has the finite improvement property exactly when it has a
+real-valued generalized ordinal potential. -/
+theorem hasFiniteImprovementProperty_iff [Finite (∀ i, A i)] [LT R] :
     HasFiniteImprovementProperty C ↔
       ∃ Φ : (∀ i, A i) → ℝ, IsGeneralizedOrdinalPotential C Φ := by
   refine ⟨fun h ↦ ?_, fun ⟨Φ, hΦ⟩ ↦ hΦ.hasFiniteImprovementProperty⟩
