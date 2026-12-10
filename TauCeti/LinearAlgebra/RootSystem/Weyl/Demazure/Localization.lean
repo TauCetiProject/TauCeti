@@ -48,7 +48,7 @@ weight `β_j`.
 The subword data `w_j` (`RootPairing.subwordPrefixProd`, `RootPairing.subwordProd`) and `β_j`
 (`RootPairing.subwordRoot`) are defined in `TauCeti.LinearAlgebra.RootSystem.Weyl.Subword`, and the
 reindexing step uses `RootPairing.mapDomainRingEquiv_reflection_mapDomain_smul` of
-`TauCeti.LinearAlgebra.RootSystem.Weyl.Invariant`.
+`TauCeti.LinearAlgebra.RootSystem.Weyl.GroupAlgebra`.
 
 ## Main results
 

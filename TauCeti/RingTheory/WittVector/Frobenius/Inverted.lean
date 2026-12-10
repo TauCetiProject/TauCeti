@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import TauCeti.Algebra.Colimit.Ring.Iterate
 public import TauCeti.RingTheory.WittVector.Frobenius.Basic
-public import TauCeti.RingTheory.WittVector.Ideal
+public import TauCeti.RingTheory.WittVector.Ideal.Basic
 public import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!
@@ -229,11 +229,9 @@ theorem map_bijective_of_isNilpotent [CharP A p] {I : Ideal A} (hI : IsNilpotent
     Function.Bijective (map (p := p) (Ideal.Quotient.mk I)) := by
   refine ⟨(map_injective_iff _).2 ?_, map_surjective _ Ideal.Quotient.mk_surjective⟩
   obtain ⟨m, hm⟩ := hI
-  refine ⟨m, fun a ha ↦ ?_⟩
-  rw [Ideal.mk_ker] at ha
-  have hma : a ^ m = 0 := by
-    simpa [hm] using Ideal.pow_mem_pow ha m
-  exact pow_eq_zero_of_le (Nat.lt_pow_self hp.out.one_lt).le hma
+  -- `I ^ m = 0` and `m ≤ p ^ m`.
+  exact ⟨m, fun a ha ↦ Ideal.pow_eq_zero_of_mem hm (Nat.lt_pow_self hp.out.one_lt).le
+    ((Ideal.mk_ker (I := I)).le ha)⟩
 
 /-- **Maps invertible up to Frobenius.** If `f : A →+* B` has an inverse `g` up to the
 `p ^ N`-th power map, `g (f a) = a ^ p ^ N` and `f (g b) = b ^ p ^ N`, then `W(f)[1/F]` is an

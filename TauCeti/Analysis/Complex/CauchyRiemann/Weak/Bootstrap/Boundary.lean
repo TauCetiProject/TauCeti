@@ -7,12 +7,14 @@ module
 
 public import TauCeti.Analysis.Complex.CauchyRiemann.Weak
 public import TauCeti.Analysis.Sobolev.Local.Basic
+public import TauCeti.Analysis.Complex.CauchyRiemann.Weak.TargetChange.Parametric
 import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import Mathlib.Analysis.InnerProductSpace.ProdL2
 import TauCeti.Analysis.Complex.CauchyRiemann.RoughCoefficients.HalfPlane.HigherOrder.Basic
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap.HalfPlane
 import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Invariance
+import TauCeti.Analysis.Calculus.ContDiff.Slice
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.Sobolev.Local.ChainRule.HalfDisc
@@ -69,6 +71,13 @@ axis, and away from it to the interior theorem `TauCeti.memWkpLoc_of_isWeakCauch
   coordinates `F × F` of a totally real submanifold, for a finite-dimensional normed space `F`,
   with boundary values on the zero section `F × {0}` and the standard structure
   `(v, w) ↦ (-w, v)` there.
+* `TauCeti.memWkpLoc_of_isWeakCauchyRiemannOn_halfPlane_slice`: the same bootstrap in adapted
+  coordinates depending on the real part of the domain variable, read through the slices of a
+  parameter-preserving partial homeomorphism `e`, as given by adapted charts of a totally real
+  submanifold for structures depending on the boundary point. The coordinate expression
+  `z ↦ e_{re z}⁻¹ (u z)` solves the transported equation
+  (`TauCeti.IsWeakCauchyRiemannOn.slice_symm_comp_re`), whose data are one derivative less regular
+  than `e`.
 
 ## References
 
@@ -285,6 +294,92 @@ theorem memWkpLoc_of_isWeakCauchyRiemannOn_halfPlane_prod (hp : 2 < p) (hp' : p 
   · exact (WithLp.ext_iff 2).2 (Prod.ext (by simp [R, T, hJs s hs]) (by simp [R, T, hJs s hs]))
 
 end Adapted
+
+/-! ### Adapted coordinates depending on the real parameter -/
+
+section Slice
+
+variable {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
+  {U : Set (ℂ × G)} {J : ℂ → G → G →L[ℝ] G} {η : ℂ → G → G} {u : ℂ → G}
+  {e : OpenPartialHomeomorph (ℝ × (F × F)) (ℝ × G)}
+
+/-- **Elliptic bootstrapping at a totally real boundary, in adapted coordinates depending on the
+real parameter.** Let `2 < p < ∞` and `m : ℕ`, and write `H = Ω ∩ {0 ≤ t}`. Let `J` and `η` be of
+class `Cᵐ` jointly in `(z, x)` on `U ∩ {0 ≤ z.im}`, for an open set `U` containing the graph of
+`u` over `H`, with `J(z, u z)² = -1` for almost every `z ∈ H`. Let `e` be a `C^(m+1)` partial
+homeomorphism of `ℝ × (F × F)` onto an open subset of `ℝ × G`, with `C^(m+1)` inverse, which
+preserves the first coordinate, with `(re z, u z)` in its target for `z ∈ H`. Suppose that, for
+real `s ∈ Ω`, the point `e_s⁻¹ (u s)` lies on the zero section `F × {0}` and the structure
+`J(s, ·)` pulled back by the slice `e_s` is the standard structure `(v, w) ↦ (-w, v)` there. A weak
+solution `u` on `H` of `∂ₛu + J(z, u) ∂ₜu = η(z, u)` then lies in `W^{m+1,p}_loc(H)`. The slices
+`e_s⁻¹` are adapted charts of a totally real submanifold for structures depending on `s`. -/
+theorem memWkpLoc_of_isWeakCauchyRiemannOn_halfPlane_slice (hp : 2 < p) (hp' : p ≠ ⊤) {m : ℕ}
+    (hU : IsOpen U)
+    (hJ : ContDiffOn ℝ m (fun x : ℂ × G => J x.1 x.2) (U ∩ {x | 0 ≤ x.1.im}))
+    (hη : ContDiffOn ℝ m (fun x : ℂ × G => η x.1 x.2) (U ∩ {x | 0 ≤ x.1.im}))
+    (huU : ∀ z ∈ (Ω : Set ℂ) ∩ {z | 0 ≤ z.im}, (z, u z) ∈ U)
+    (hJ2 : ∀ᵐ z ∂volume.restrict ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}),
+      J z (u z) * J z (u z) = -1)
+    (hfst : ∀ q ∈ e.source, (e q).1 = q.1) (he : ContDiffOn ℝ (m + 1) e e.source)
+    (hes : ContDiffOn ℝ (m + 1) e.symm e.target)
+    (hue : ∀ z ∈ (Ω : Set ℂ) ∩ {z | 0 ≤ z.im}, (z.re, u z) ∈ e.target)
+    (hzero : ∀ s : ℝ, (s : ℂ) ∈ Ω → (e.symm (s, u s)).2.2 = 0)
+    (hstd : ∀ s : ℝ, (s : ℂ) ∈ Ω → (e.slice hfst s).pullbackEnd (J s) (e.symm (s, u s)).2 =
+      (-ContinuousLinearMap.snd ℝ F F).prod (ContinuousLinearMap.fst ℝ F F))
+    (h : IsWeakCauchyRiemannOn p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) J η u) :
+    MemWkpLoc p ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}) (m + 1) u := by
+  set H := (Ω : Set ℂ) ∩ {z | 0 ≤ z.im}
+  have hm1 : (1 : WithTop ℕ∞) ≤ m + 1 := by exact_mod_cast Nat.le_add_left 1 m
+  have hL : ContDiff ℝ ⊤ (fun q : ℂ × (F × F) ↦ (q.1.re, q.2)) :=
+    (Complex.reCLM.contDiff.comp contDiff_fst).prodMk contDiff_snd
+  -- The graph map `(z, y) ↦ (z, e_{re z} y)` is `C^(m+1)` where it is defined.
+  have hg : ContDiffOn ℝ (m + 1) (fun q : ℂ × (F × F) ↦ (q.1, (e (q.1.re, q.2)).2))
+      ((fun q : ℂ × (F × F) ↦ (q.1.re, q.2)) ⁻¹' e.source) :=
+    contDiffOn_fst.prodMk (he.comp (hL.of_le le_top).contDiffOn fun _ hq ↦ hq).snd
+  set W' := (fun q : ℂ × (F × F) ↦ (q.1.re, q.2)) ⁻¹' e.source ∩
+    (fun q : ℂ × (F × F) ↦ (q.1, (e (q.1.re, q.2)).2)) ⁻¹' U
+  have hW' : IsOpen W' :=
+    hg.continuousOn.isOpen_inter_preimage (e.open_source.preimage hL.continuous) hU
+  have hS : MapsTo (fun q : ℂ × (F × F) ↦ (q.1.re, q.2)) (W' ∩ {x | 0 ≤ x.1.im}) e.source :=
+    fun q hq ↦ hq.1.1
+  have hT : MapsTo (fun q : ℂ × (F × F) ↦ (q.1, (e (q.1.re, q.2)).2)) (W' ∩ {x | 0 ≤ x.1.im})
+      (U ∩ {x | 0 ≤ x.1.im}) := fun q hq ↦ ⟨hq.1.2, hq.2⟩
+  -- The coordinate expression `z ↦ e_{re z}⁻¹ (u z)` lies over `W'`, and `e` recovers `u` from it.
+  have hsrc : ∀ z ∈ H, (z.re, (e.symm (z.re, u z)).2) = e.symm (z.re, u z) := fun z hz ↦
+    Prod.ext (e.fst_symm_of_fst_eq hfst (hue z hz)).symm rfl
+  have hrec : ∀ z ∈ H, (e (z.re, (e.symm (z.re, u z)).2)).2 = u z := fun z hz ↦ by
+    rw [hsrc z hz, e.right_inv (hue z hz)]
+  have huW : ∀ z ∈ H, (z, (e.symm (z.re, u z)).2) ∈ W' := fun z hz ↦
+    ⟨by simpa only [mem_preimage, hsrc z hz] using e.map_target (hue z hz),
+      by simpa only [mem_preimage, hrec z hz] using huU z hz⟩
+  have hreg := memWkpLoc_of_isWeakCauchyRiemannOn_halfPlane_prod (ℓ := m) hp hp' hW'
+    (e.contDiffOn_pullbackEnd_slice_re hfst he hes le_rfl hS hT hJ)
+    (e.contDiffOn_pullbackCauchyRiemannTerm (he.of_le (by exact_mod_cast Nat.le_succ m)) hes le_rfl
+      hS hT hη) huW ?_ (fun s hs ↦ by simpa using hzero s hs) (fun s hs ↦ by simpa using hstd s hs)
+    (h.slice_symm_comp_re hfst (he.of_le hm1) (hes.of_le hm1) hue)
+  · -- Move back along `(z, y) ↦ e_{re z} y`, which is `C^(m+1)`.
+    lift p to ℝ≥0 using hp'
+    exact ((hreg.contDiffOn_comp_graph_succ_halfPlane (by exact_mod_cast hp)
+      (h.slice_symm_comp_re hfst (he.of_le hm1) (hes.of_le hm1) hue).continuousOn
+      (e.open_source.preimage hL.continuous) (hg.snd.mono inter_subset_left)
+      fun z hz ↦ (huW z hz).1).congr fun z hz ↦ (hrec z hz).symm)
+  · -- The pulled-back structure squares to `-1` along the graph.
+    filter_upwards [hJ2, ae_restrict_mem (Ω.isOpen.measurableSet.inter
+      (measurableSet_le measurable_const Complex.measurable_im))] with z hz hzH
+    have hzσ : (e.symm (z.re, u z)).2 ∈ (e.slice hfst z.re).source := by
+      simpa only [OpenPartialHomeomorph.mem_slice_source, hsrc z hzH] using
+        e.map_target (hue z hzH)
+    have hσu : e.slice hfst z.re (e.symm (z.re, u z)).2 = u z := by
+      rw [OpenPartialHomeomorph.slice_apply, hrec z hzH]
+    obtain ⟨hd, hds⟩ := (e.slice hfst z.re).differentiableAt_and_differentiableAt_symm_of_contDiffOn
+      (e.contDiffOn_slice he hfst z.re) (e.contDiffOn_slice_symm hes hfst z.re) (by simp) hzσ
+    refine ContinuousLinearMap.ext fun v ↦ ?_
+    rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply, neg_apply, one_apply_eq_self]
+    exact (e.slice hfst z.re).pullbackEnd_apply_pullbackEnd_apply hzσ hd hds
+      (fun w ↦ by rw [hσu]; exact DFunLike.congr_fun hz w) v
+
+end Slice
 
 /-! ### Checks -/
 

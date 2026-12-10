@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Derivation.LogDeriv
-public import TauCeti.RingTheory.Kaehler.DeRham.Basic
+public import TauCeti.RingTheory.Kaehler.DeRham.InverseCartier
 public import TauCeti.RingTheory.MilnorK.Grading
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 import TauCeti.RingTheory.Kaehler.PBasis
@@ -29,6 +29,11 @@ the closed forms are stable under products. The symbol is natural in `A`-algebra
 integer `n` vanishes in `R`, for instance `n = p` in characteristic `p`, the symbol kills
 `n K_*ᴹ(R)`, so in characteristic `p` it factors through `K_*ᴹ(R)/p`.
 
+In characteristic `p` the inverse Cartier operator `C⁻¹`, `db ↦ [b ^ (p - 1) db]`, fixes
+logarithmic differentials, since `C⁻¹ (a⁻¹ da) = [a ^ (-p) a ^ (p - 1) da] = [a⁻¹ da]`. Hence
+`C⁻¹ (dlog x) = [dlog x]` for every `x`, and `dlog` maps `K_nᴹ(R)` into the logarithmic `n`-forms
+`ν(n)`.
+
 The differential symbol of a degree-one symbol `{a}` vanishes exactly when `da = 0`. Let `k` be a
 field of characteristic `p` over a base ring `A` whose image lies in `k ^ p` (e.g. `ℤ` or `𝔽ₚ`).
 Then the logarithmic differential of a unit `a` vanishes exactly when `a` is a `p`-th power,
@@ -50,6 +55,10 @@ because the universal derivation of `k` over `A` has kernel `k ^ p`. Hence on
 * `TauCeti.MilnorK.extDeriv_dlog`: every differential symbol is closed.
 * `TauCeti.MilnorK.map_dlog`: naturality along `A`-algebra homomorphisms.
 * `TauCeti.MilnorK.dlog_nsmul_eq_zero`: `dlog (n • x) = 0` whenever `n = 0` in `R`.
+* `TauCeti.MilnorK.inverseCartier_dlog`: in characteristic `p`, the inverse Cartier operator fixes
+  every differential symbol.
+* `TauCeti.MilnorK.dlog_mem_logarithmicForms`: in characteristic `p`, `dlog` maps `K_nᴹ(R)` into
+  the logarithmic `n`-forms.
 * `TauCeti.MilnorK.dlog_ofUnit_eq_zero_iff_D_eq_zero`: `dlog {a} = 0` exactly when `da = 0`.
 * `TauCeti.MilnorK.dlog_ofUnit_eq_zero_iff`: in characteristic `p`, over a base ring `A` whose
   image lies in `k ^ p`, `dlog {a} = 0` exactly when `a` is a `p`-th power.
@@ -182,5 +191,36 @@ theorem dlog_eq_zero_iff_exists_nsmul_eq
     exact dlog_nsmul_eq_zero (CharP.cast_eq_zero k p) y
 
 end CharP
+
+section InverseCartier
+
+variable (p : ℕ) [Fact p.Prime] (A : Type*) {R : Type*} [CommRing A] [CommRing R] [Algebra A R]
+  [CharP R p]
+
+/-- **The inverse Cartier operator fixes differential symbols**: in characteristic `p`, for every
+element `x` of the Milnor K-ring, `C⁻¹ (dlog x)` is the cohomology class of the closed form
+`dlog x`. -/
+theorem inverseCartier_dlog (x : MilnorK R) :
+    KaehlerDeRham.inverseCartier p A R (dlog A x) =
+      Ideal.Quotient.mk _ ⟨dlog A x, (IsDGAlgebra.mem_cycles _).mpr (extDeriv_dlog x)⟩ := by
+  have h : (KaehlerDeRham.inverseCartier p A R).comp (dlog A).toRingHom =
+      (Ideal.Quotient.mk (KaehlerDeRham.isDGAlgebra A R).boundaries.asIdeal).comp
+        ((dlog A).toRingHom.codRestrict (KaehlerDeRham.isDGAlgebra A R).cycles
+          fun x ↦ (IsDGAlgebra.mem_cycles _).mpr (extDeriv_dlog x)) :=
+    ringHom_ext fun a ↦ by
+      simp only [RingHom.comp_apply, GradedRingHom.coe_toRingHom, dlog_ofUnit,
+        KaehlerDeRham.inverseCartier_units_inv_smul_ι_D]
+      exact congrArg _ (Subtype.ext (dlog_ofUnit a).symm)
+  exact congr($h x)
+
+/-- In characteristic `p`, the differential symbol maps `K_nᴹ(R)` into the logarithmic
+`n`-forms: every `dlog {u₁, …, uₙ} = u₁⁻¹ du₁ ∧ ⋯ ∧ uₙ⁻¹ duₙ` is a closed `n`-form whose class is
+fixed by the inverse Cartier operator. -/
+theorem dlog_mem_logarithmicForms {n : ℕ} {x : MilnorK R} (hx : x ∈ degree R n) :
+    dlog A x ∈ KaehlerDeRham.logarithmicForms p A R n :=
+  (KaehlerDeRham.mem_logarithmicForms_iff p A R).mpr ⟨dlog_mem_exteriorPower hx,
+    (IsDGAlgebra.mem_cycles _).mpr (extDeriv_dlog x), (inverseCartier_dlog p A x).symm⟩
+
+end InverseCartier
 
 end TauCeti.MilnorK

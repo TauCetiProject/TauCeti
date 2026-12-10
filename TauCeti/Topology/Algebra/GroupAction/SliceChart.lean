@@ -25,6 +25,11 @@ of `U` lie in distinct orbits (`TauCeti.MulAction.injOn_quotientMk_slice`). Supp
 * `s ↦ [σ s]` is an open embedding of `U` into the orbit space `X ⧸ G`
   (`TauCeti.MulAction.isOpenEmbedding_quotientMk_slice`).
 
+Without injectivity, a local homeomorphism on `G × U` still makes `s ↦ [σ s]` an open map from
+`U` to `X ⧸ G` (`TauCeti.MulAction.isOpenMap_quotientMk_slice`). This is the chart of an orbit
+space with finite isotropy, where the points of `U` on one orbit form an orbit of the finite
+stabilizer.
+
 These are the charts of the orbit space of a free proper action of a Lie group: the inverse
 function theorem makes the slice map of a transverse slice a local diffeomorphism near `(1, s₀)`
 (`TauCeti.isLocalDiffeomorphAt_smul_slice_iff`), properness makes it injective on `G × U` after
@@ -61,6 +66,12 @@ variable {S : Type*} {σ : S → X} {U : Set S}
 
 variable [TopologicalSpace G] [TopologicalSpace X] [TopologicalSpace S]
 
+/-- A slice `σ` is continuous when its slice map `(g, s) ↦ g • σ s` is, being its restriction to
+`{1} × S`. -/
+theorem continuous_of_continuous_smul_slice (hΦ : Continuous fun p : G × S ↦ p.1 • σ p.2) :
+    Continuous σ := by
+  simpa only [Function.comp_def, one_smul] using hΦ.comp (Continuous.prodMk_right (1 : G))
+
 /-- **Slice maps parametrize open invariant neighbourhoods of orbits.** If the slice map
 `(g, s) ↦ g • σ s` is injective on `G × U` and a local homeomorphism there, for an open set `U`,
 then its restriction to `G × U` is an open embedding into `X`. -/
@@ -82,6 +93,29 @@ theorem isOpenEmbedding_smul_slice (hU : IsOpen U)
     have h1 := (hloc.mono (image_subset_iff.2 fun p _ ↦ hmaps p)).isOpen_image hW'
     rwa [image_image] at h1
 
+/-- **Slices map open sets to open sets of orbits.** If the slice map `(g, s) ↦ g • σ s` is a local
+homeomorphism on `G × U`, for an open set `U`, then `s ↦ [σ s]` is an open map from `U` to the
+orbit space `X ⧸ G`: the orbits through an open subset `W` of `U` pull back to the image of the
+open set `G × W` under the slice map. No injectivity is needed. -/
+theorem isOpenMap_quotientMk_slice (hU : IsOpen U)
+    (hloc : IsLocalHomeomorphOn (fun p : G × S ↦ p.1 • σ p.2) (univ ×ˢ U)) :
+    IsOpenMap fun s : U ↦ Quotient.mk (MulAction.orbitRel G X) (σ s) := by
+  intro W hW
+  have hT : IsOpen (((↑) : U → S) '' W) := hU.isOpenMap_subtypeVal W hW
+  have hpre : Quotient.mk (MulAction.orbitRel G X) ⁻¹'
+      ((fun s : U ↦ Quotient.mk (MulAction.orbitRel G X) (σ s)) '' W) =
+      (fun p : G × S ↦ p.1 • σ p.2) '' (univ ×ˢ (((↑) : U → S) '' W)) := by
+    convert MulAction.quotient_preimage_image_eq_union_mul (G := G) (σ '' (((↑) : U → S) '' W))
+      using 1
+    · simp only [image_image]; rfl
+    · rw [image_prod (fun (g : G) (s : S) ↦ g • σ s), ← iUnion_image_left, biUnion_univ]
+      simp only [image_image]
+  -- The quotient topology is coinduced; `hpre` computes the preimage.
+  rw [isOpen_coinduced]
+  convert (hloc.mono (prod_mono_right (Subtype.coe_image_subset U W))).isOpen_image
+    (isOpen_univ.prod hT) using 1
+  exact hpre
+
 /-- **Quotient charts from slices.** If the slice map `(g, s) ↦ g • σ s` is injective on `G × U`
 and a local homeomorphism there, for an open set `U`, then `s ↦ [σ s]` is an open embedding of `U`
 into the orbit space `X ⧸ G`: distinct points of `U` lie in distinct orbits, and the orbits
@@ -96,25 +130,10 @@ theorem isOpenEmbedding_quotientMk_slice (hU : IsOpen U)
       hloc.continuousOn.comp (continuous_const.prodMk continuous_id).continuousOn
         fun s hs ↦ ⟨mem_univ _, hs⟩
     simpa only [one_smul] using h1
-  refine isOpenEmbedding_iff_continuous_injective_isOpenMap.2 ⟨?_, ?_, fun W hW ↦ ?_⟩
-  · exact continuous_quot_mk.comp hσ.domRestrict
-  · exact fun s s' hss' ↦ Subtype.ext (injOn_quotientMk_slice hinj s.property s'.property hss')
-  · -- The orbits through the image of `W` pull back to the image of the open set `G × W` under
-    -- the slice map.
-    have hT : IsOpen (((↑) : U → S) '' W) := hU.isOpenMap_subtypeVal W hW
-    have hpre : Quotient.mk (MulAction.orbitRel G X) ⁻¹'
-        ((fun s : U ↦ Quotient.mk (MulAction.orbitRel G X) (σ s)) '' W) =
-        (fun p : G × S ↦ p.1 • σ p.2) '' (univ ×ˢ (((↑) : U → S) '' W)) := by
-      convert MulAction.quotient_preimage_image_eq_union_mul (G := G) (σ '' (((↑) : U → S) '' W))
-        using 1
-      · simp only [image_image]; rfl
-      · rw [image_prod (fun (g : G) (s : S) ↦ g • σ s), ← iUnion_image_left, biUnion_univ]
-        simp only [image_image]
-    -- The quotient topology is coinduced; `hpre` computes the preimage.
-    rw [isOpen_coinduced]
-    convert (hloc.mono (prod_mono_right (Subtype.coe_image_subset U W))).isOpen_image
-      (isOpen_univ.prod hT) using 1
-    exact hpre
+  exact isOpenEmbedding_iff_continuous_injective_isOpenMap.2
+    ⟨continuous_quot_mk.comp hσ.domRestrict,
+      fun s s' hss' ↦ Subtype.ext (injOn_quotientMk_slice hinj s.property s'.property hss'),
+      isOpenMap_quotientMk_slice hU hloc⟩
 
 /-! ### Slices with a local gauge fixing -/
 

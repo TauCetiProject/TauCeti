@@ -23,11 +23,14 @@ records two smoothness results:
 
 It also records that a family of maps which is a `C^n` map at one index and zero at the others is
 `C^n` at every index (`ContMDiff.piSingle_apply`), as are the uncurried members of such a family of
-two-variable maps (`ContMDiff.uncurry_piSingle_apply`). Appending a `C^n` component to a `C^n`
+two-variable maps (`ContMDiff.uncurry_piSingle_apply`). Joining two `C^n` families indexed by `ι`
+and `κ` with `Sum.elim` gives a `C^n` family indexed by `ι ⊕ κ` (`ContMDiffAt.sumElim_pi`,
+`ContMDiff.sumElim_pi`). Appending a `C^n` component to a `C^n`
 family of maps into normed spaces with `Fin.snoc` gives a `C^n` family (`ContMDiffAt.finSnoc`,
-`ContMDiff.finSnoc`), and taking the dot product of two `C^n` maps into `ι → R` gives a `C^n` map
-into `R` (`ContMDiffWithinAt.dotProduct`, `ContMDiffAt.dotProduct`, `ContMDiffOn.dotProduct`,
-`ContMDiff.dotProduct`).
+`ContMDiff.finSnoc`), forgetting the last component with `Fin.init` is `C^n`
+(`TauCeti.contMDiff_finInit`), and taking the dot product of two `C^n` maps into `ι → R` gives a
+`C^n` map into `R` (`ContMDiffWithinAt.dotProduct`, `ContMDiffAt.dotProduct`,
+`ContMDiffOn.dotProduct`, `ContMDiff.dotProduct`).
 
 ## Main results
 
@@ -36,7 +39,9 @@ into `R` (`ContMDiffWithinAt.dotProduct`, `ContMDiffAt.dotProduct`, `ContMDiffOn
 * `ContMDiff.piSingle_apply`: the members of `Pi.single i f` are `C^n` when `f` is.
 * `ContMDiff.uncurry_piSingle_apply`: the uncurried members of `Pi.single i f` are `C^n` when
   `uncurry f` is.
+* `ContMDiffAt.sumElim_pi`, `ContMDiff.sumElim_pi`: joining two `C^n` families with `Sum.elim`.
 * `ContMDiffAt.finSnoc`, `ContMDiff.finSnoc`: appending a `C^n` component with `Fin.snoc`.
+* `TauCeti.contMDiff_finInit`: forgetting the last component with `Fin.init`.
 * `ContMDiffWithinAt.dotProduct`, `ContMDiffAt.dotProduct`, `ContMDiffOn.dotProduct`,
   `ContMDiff.dotProduct`: the dot product of two `C^n` maps into `ι → R` is `C^n`.
 -/
@@ -106,6 +111,12 @@ theorem ContMDiff.finSnoc {n : WithTop ℕ∞} (hF : ContMDiff I 𝓘(𝕜, ∀ 
     ContMDiff I 𝓘(𝕜, ∀ i, E' i) n (fun y ↦ Fin.snoc (α := E') (F y) (g y)) :=
   fun x ↦ (hF x).finSnoc (hg x)
 
+omit [TopologicalSpace H] [TopologicalSpace M] [ChartedSpace H M] in
+/-- Forgetting the last component with `Fin.init` is `C^n`. -/
+theorem TauCeti.contMDiff_finInit {n : WithTop ℕ∞} :
+    ContMDiff 𝓘(𝕜, ∀ i, E' i) 𝓘(𝕜, ∀ j : Fin k, E' j.castSucc) n (Fin.init (α := E')) :=
+  contMDiff_iff_contDiff.2 (contDiff_pi.2 fun j ↦ contDiff_pi.1 contDiff_id j.castSucc)
+
 end FinSnoc
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {ι : Type*} [Fintype ι]
@@ -148,6 +159,33 @@ theorem ContMDiff.uncurry_piSingle_apply {κ : Type*} [DecidableEq κ] {E : Type
     ContMDiff I I' n (uncurry ((Pi.single i f : κ → X → Y → M') j)) := by
   rw [Pi.apply_single (fun _ ↦ uncurry) (fun _ ↦ rfl) i f j]
   exact hf.piSingle_apply i j
+
+section SumElim
+
+variable {κ : Type*} [Fintype κ] {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} {M : Type*} [TopologicalSpace M]
+  [ChartedSpace H M] {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E'] {H' : Type*}
+  [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'} {N : Type*} [TopologicalSpace N]
+  [ChartedSpace H' N] {f : M → ι → N} {g : M → κ → N}
+
+/-- Joining two families `f : M → ι → N` and `g : M → κ → N` that are `C^n` at `x` into one family
+indexed by `ι ⊕ κ` with `Sum.elim` gives a family that is `C^n` at `x`. -/
+theorem ContMDiffAt.sumElim_pi {x : M}
+    (hf : ContMDiffAt I (ModelWithCorners.pi fun _ : ι ↦ I') n f x)
+    (hg : ContMDiffAt I (ModelWithCorners.pi fun _ : κ ↦ I') n g x) :
+    ContMDiffAt I (ModelWithCorners.pi fun _ : ι ⊕ κ ↦ I') n (fun y ↦ Sum.elim (f y) (g y)) x :=
+  contMDiffAt_pi_iff.2 fun
+    | .inl i => contMDiffAt_pi_iff.1 hf i
+    | .inr j => contMDiffAt_pi_iff.1 hg j
+
+/-- Joining two `C^n` families `f : M → ι → N` and `g : M → κ → N` into one family indexed by
+`ι ⊕ κ` with `Sum.elim` gives a `C^n` family. -/
+theorem ContMDiff.sumElim_pi (hf : ContMDiff I (ModelWithCorners.pi fun _ : ι ↦ I') n f)
+    (hg : ContMDiff I (ModelWithCorners.pi fun _ : κ ↦ I') n g) :
+    ContMDiff I (ModelWithCorners.pi fun _ : ι ⊕ κ ↦ I') n (fun y ↦ Sum.elim (f y) (g y)) :=
+  fun x ↦ (hf x).sumElim_pi (hg x)
+
+end SumElim
 
 namespace TauCeti
 

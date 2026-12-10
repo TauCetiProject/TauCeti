@@ -89,6 +89,14 @@ theorem mem_Icc_clip_iff {q q₀ : Raw n m} {x : Coord n m → ℝ} :
     (Icc_inter_Icc (a₁ := q.1) (b₁ := q.2) (a₂ := q₀.1) (b₂ := q₀.2)).symm
   rw [h, mem_inter_iff]
 
+/-- The variable box of a clipped tuple is the intersection of the two variable boxes. -/
+@[simp]
+theorem variableBox_clip (q q₀ : Raw n m) :
+    variableBox (clip q q₀) = variableBox q ∩ variableBox q₀ := by
+  ext x
+  simp only [mem_variableBox, mem_inter_iff, clip_fst, clip_snd, mem_Icc, max_le_iff, le_min_iff]
+  grind
+
 /-- Packing a clipped raw tuple gives the lattice meet of the packed intervals. -/
 theorem pack_clip (q q₀ : Raw n m) : pack (clip q q₀) = pack q ⊓ pack q₀ := by
   apply SetLike.coe_injective
@@ -350,6 +358,13 @@ theorem up_within (A : Matrix (Fin m) (Fin n) ℝ) (q : Raw n m) : Within (up A 
   | inl j => exact le_rfl
   | inr i => first | exact le_max_left _ _ | exact min_le_left _ _
 
+/-- `up` leaves the variable box unchanged. -/
+@[simp]
+theorem variableBox_up (A : Matrix (Fin m) (Fin n) ℝ) (q : Raw n m) :
+    variableBox (up A q) = variableBox q := by
+  ext x
+  simp only [mem_variableBox, up_fst_inl, up_snd_inl]
+
 /-- `up` is monotone with respect to `Within`. -/
 theorem Within.up {q r : Raw n m} (h : Within q r) (A : Matrix (Fin m) (Fin n) ℝ) :
     Within (up A q) (up A r) := by
@@ -514,6 +529,49 @@ theorem down_zero_rows (A : Matrix (Fin 0) (Fin n) ℝ) (q : Raw n 0) : down A q
 theorem step_def (A : Matrix (Fin m) (Fin n) ℝ) (q₀ q : Raw n m) :
     step A q₀ q = down A (up A (clip q q₀)) :=
   (rfl)
+
+/-- Variable lower endpoint after one `step`: the clipped endpoint raised to every row's lower
+inverse candidate, all evaluated at the same clipped and row-updated tuple. -/
+@[simp]
+theorem step_fst_inl (A : Matrix (Fin m) (Fin n) ℝ) (q₀ q : Raw n m) (j : Fin n) :
+    (step A q₀ q).1 (.inl j) =
+      Finset.univ.fold max (max (q.1 (.inl j)) (q₀.1 (.inl j)))
+        (fun i => inverseLo A (up A (clip q q₀)) i j) :=
+  (rfl)
+
+/-- Variable upper endpoint after one `step`: the clipped endpoint lowered to every row's upper
+inverse candidate, all evaluated at the same clipped and row-updated tuple. -/
+@[simp]
+theorem step_snd_inl (A : Matrix (Fin m) (Fin n) ℝ) (q₀ q : Raw n m) (j : Fin n) :
+    (step A q₀ q).2 (.inl j) =
+      Finset.univ.fold min (min (q.2 (.inl j)) (q₀.2 (.inl j)))
+        (fun i => inverseHi A (up A (clip q q₀)) i j) :=
+  (rfl)
+
+/-- Row lower endpoint after one `step`: the clipped endpoint raised to the lower row image of the
+clipped variable box. -/
+@[simp]
+theorem step_fst_inr (A : Matrix (Fin m) (Fin n) ℝ) (q₀ q : Raw n m) (i : Fin m) :
+    (step A q₀ q).1 (.inr i) = max (max (q.1 (.inr i)) (q₀.1 (.inr i))) (imageLo A (clip q q₀) i) :=
+  (rfl)
+
+/-- Row upper endpoint after one `step`: the clipped endpoint lowered to the upper row image of the
+clipped variable box. -/
+@[simp]
+theorem step_snd_inr (A : Matrix (Fin m) (Fin n) ℝ) (q₀ q : Raw n m) (i : Fin m) :
+    (step A q₀ q).2 (.inr i) = min (min (q.2 (.inr i)) (q₀.2 (.inr i))) (imageHi A (clip q q₀) i) :=
+  (rfl)
+
+/-- Membership in the closed box of `step A q₀ q`: membership in both `q` and `q₀`, row values in
+the signed row images of the clipped tuple, and variable values in every inverse interval computed
+from the clipped and row-updated tuple. -/
+theorem mem_Icc_step_iff {A : Matrix (Fin m) (Fin n) ℝ} {q₀ q : Raw n m} {x : Coord n m → ℝ} :
+    x ∈ Icc (step A q₀ q).1 (step A q₀ q).2 ↔
+      x ∈ Icc q.1 q.2 ∧ x ∈ Icc q₀.1 q₀.2 ∧
+        (∀ i, x (.inr i) ∈ Icc (imageLo A (clip q q₀) i) (imageHi A (clip q q₀) i)) ∧
+        ∀ i j, x (.inl j) ∈
+          Icc (inverseLo A (up A (clip q q₀)) i j) (inverseHi A (up A (clip q q₀)) i j) := by
+  rw [step_def, mem_Icc_down_iff, mem_Icc_up_iff, mem_Icc_clip_iff, and_assoc, and_assoc]
 
 /-- With zero rows, `step` reduces to clipping against the initial bounds. -/
 @[simp]
@@ -803,6 +861,12 @@ theorem antitone_publicRun (A : Matrix (Fin m) (Fin n) ℝ) (q₀ : Raw n m) :
 theorem publicRun_eq_bot_of_le {A : Matrix (Fin m) (Fin n) ℝ} {q₀ : Raw n m} {j k : ℕ}
     (hjk : j ≤ k) (hj : publicRun A q₀ j = ⊥) : publicRun A q₀ k = ⊥ :=
   le_bot_iff.mp (hj ▸ antitone_publicRun A q₀ hjk)
+
+/-- Once a raw iterate is invalid, every later raw iterate remains invalid. -/
+theorem not_le_rawRun_of_le {A : Matrix (Fin m) (Fin n) ℝ} {q₀ : Raw n m} {j k : ℕ}
+    (hjk : j ≤ k) (hj : ¬ (rawRun A q₀ j).1 ≤ (rawRun A q₀ j).2) :
+    ¬ (rawRun A q₀ k).1 ≤ (rawRun A q₀ k).2 :=
+  fun hk => hj ((rawRun_within_of_le A q₀ hjk).le_of_le hk)
 
 /-- A public iterate is nonbottom if and only if the raw iterate has ordered endpoints. -/
 theorem publicRun_ne_bot_iff (A : Matrix (Fin m) (Fin n) ℝ) (q₀ : Raw n m) (k : ℕ) :

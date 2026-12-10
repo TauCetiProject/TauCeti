@@ -35,6 +35,8 @@ open set.
 ## Main results
 
 * `TauCeti.mfderiv_eq_fderiv_comp_of_eqOn`: `df_y = dh_{e y} ∘ de_y` where `f = h ∘ e`.
+* `TauCeti.mvfderiv_apply_eq_fderiv_comp_symm`: the chain rule through a chart of the maximal
+  atlas, `dg_y v = d(g ∘ e⁻¹)_{e y} (de_y v)`.
 * `TauCeti.isInvertible_mfderiv_chart`: the derivative of a chart of the `C^1` maximal atlas is
   invertible, and so is the derivative of its inverse (`TauCeti.isInvertible_mfderiv_chart_symm`)
   and the derivative read in the model space (`TauCeti.isInvertible_mvfderiv_chart`).
@@ -128,6 +130,19 @@ theorem mfderiv_eq_fderiv_comp_of_eqOn (he : e ∈ IsManifold.maximalAtlas 𝓘(
     exact (congrArg h (e.right_inv hw)).symm.trans (hfh (e.map_target hw)).symm
   rw [mfderiv_zero_of_not_mdifferentiableAt hf, fderiv_zero_of_not_differentiableAt hh]
   exact (ContinuousLinearMap.zero_comp _).symm
+
+/-- **The chain rule through a chart of the maximal atlas.** For a chart `e` of the `C^1` maximal
+atlas and `y` in its source, the derivative of `g` at `y` along a tangent vector `v` is the Fréchet
+derivative of `g ∘ e⁻¹` at `e y` along the image of `v` under the derivative of `e`. This is the
+maximal-atlas form of `TauCeti.mvfderiv_comp_chartAt_apply`. -/
+theorem mvfderiv_apply_eq_fderiv_comp_symm (he : e ∈ IsManifold.maximalAtlas 𝓘(𝕜, E) 1 M)
+    {y : M} (hy : y ∈ e.source) (g : M → F) (v : TangentSpace 𝓘(𝕜, E) y) :
+    mvfderiv 𝓘(𝕜, E) g y v = fderiv 𝕜 (g ∘ e.symm) (e y) (mfderiv 𝓘(𝕜, E) 𝓘(𝕜, E) e y v) := by
+  rw [mvfderiv, ContinuousLinearMap.comp_apply, mfderiv_eq_fderiv_comp_of_eqOn he
+    (fun w hw ↦ by simp [e.left_inv hw] : EqOn g ((g ∘ e.symm) ∘ e) e.source) hy]
+  -- `mvfderiv` is `mfderiv` followed by the identification of the tangent space of `F` at `g y`
+  -- with `F`, which is the identity.
+  rfl
 
 /-- `isInvertible_mfderiv_extend` for a chart of the `C^1` maximal atlas of a manifold modelled on
 its own model space, where the extended chart is the chart itself. -/
@@ -509,6 +524,17 @@ theorem innerSL_toDual_symm_comp_inverse_mvfderiv {e : OpenPartialHomeomorph M E
   ext v
   simp [InnerProductSpace.toDual_symm_apply, (isInvertible_mvfderiv_chart he hx).inverse_apply_self]
 
+/-- The frequency dual to `ξ ∘ (de_x)⁻¹` for the covector `ξ = ⟪η, ·⟫ ∘ de_x` is `η`: the converse
+of `TauCeti.innerSL_toDual_symm_comp_inverse_mvfderiv`, and the one-chart case of
+`TauCeti.toDual_symm_comp_inverse_mvfderiv`. -/
+theorem toDual_symm_innerSL_comp_mvfderiv_comp_inverse {e : OpenPartialHomeomorph M E}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M) {x : M} (hx : x ∈ e.source) (η : E) :
+    (InnerProductSpace.toDual ℝ E).symm
+      (((innerSL ℝ η).comp (mvfderiv 𝓘(ℝ, E) e x)).comp (mvfderiv 𝓘(ℝ, E) e x).inverse) = η := by
+  rw [ContinuousLinearMap.comp_assoc, (isInvertible_mvfderiv_chart he hx).self_comp_inverse,
+    ContinuousLinearMap.comp_id]
+  exact (InnerProductSpace.toDual ℝ E).symm_apply_apply η
+
 /-- The frequency `η` dual to `ξ ∘ (de_x)⁻¹` of a nonzero covector `ξ ∈ T*ₓM` is nonzero. -/
 theorem toDual_symm_comp_inverse_mvfderiv_ne_zero {e : OpenPartialHomeomorph M E}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) 1 M) {x : M} (hx : x ∈ e.source)
@@ -526,12 +552,9 @@ theorem toDual_symm_mvfderiv_comp_inverse_eq_gradient {e : OpenPartialHomeomorph
     (InnerProductSpace.toDual ℝ E).symm
         ((mvfderiv 𝓘(ℝ, E) f x).comp (mvfderiv 𝓘(ℝ, E) e x).inverse) = gradient h (e x) := by
   have hD : mvfderiv 𝓘(ℝ, E) f x =
-      (fderiv ℝ (fun y ↦ f (e.symm y)) (e x)).comp (mvfderiv 𝓘(ℝ, E) e x) := by
-    -- `mvfderiv` is `mfderiv` followed by the identification of the tangent space of `ℝ` at
-    -- `f x` with `ℝ`, which is the identity.
-    simp only [mvfderiv, mfderiv_eq_fderiv_comp_of_eqOn he
-      (fun q hq ↦ by simp [e.left_inv hq] : EqOn f ((fun y ↦ f (e.symm y)) ∘ e) e.source) hx]
-    rfl
+      (fderiv ℝ (fun y ↦ f (e.symm y)) (e x)).comp (mvfderiv 𝓘(ℝ, E) e x) :=
+    -- The derivative of `e` read in the model space is its `mfderiv`.
+    ContinuousLinearMap.ext (mvfderiv_apply_eq_fderiv_comp_symm he hx f)
   rw [hD, ContinuousLinearMap.comp_assoc, (isInvertible_mvfderiv_chart he hx).self_comp_inverse,
     ContinuousLinearMap.comp_id, ← hh.fderiv_eq, gradient]
 

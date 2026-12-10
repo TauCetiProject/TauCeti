@@ -16,7 +16,9 @@ import TauCeti.MeasureTheory.Group.ModularCharacter
 
 On a product `G × H` of right invariant s-finite measures, a skew translation
 `(x, y) ↦ (x * a, y * g x)` with measurable `g` preserves the product measure, since it translates
-the base and each fibre.
+the base and each fibre. Likewise, on a product `μ.prod P` with `μ` right invariant and `P`
+arbitrary, translating the first coordinate by a constant or by a further variable preserves almost
+everywhere strong measurability.
 
 On a locally compact Hausdorff group `G` that is not assumed second countable, `borel (G × G)` can
 be strictly larger than the product σ-algebra `borel G × borel G`, so `G` need not satisfy
@@ -39,6 +41,12 @@ product measures without `MeasurableMul₂ G`.
 * `MeasureTheory.AEStronglyMeasurable.comp_continuous_prod_of_sigmaCompact`: product
   `AEStronglyMeasurable` for `f ∘ Φ` along continuous slicewise quasi-measure-preserving maps into a
   σ-compact locally compact Hausdorff group.
+* `MeasureTheory.AEStronglyMeasurable.comp_div_fst` and
+  `MeasureTheory.AEStronglyMeasurable.comp_div_fst_prod`: for a right invariant `μ` on a measurable
+  group, `(x, ω) ↦ f (x / a, ω)` and `((x, ω), a) ↦ f (x / a, ω)` are almost everywhere strongly
+  measurable whenever `f` is, for `μ.prod P` and `(μ.prod P).prod ν`; their additive forms are
+  `MeasureTheory.AEStronglyMeasurable.comp_sub_fst` and
+  `MeasureTheory.AEStronglyMeasurable.comp_sub_fst_prod`.
 * `TauCeti.measurePreserving_skew_mul_right`: for right invariant s-finite measures,
   `(x, y) ↦ (x * a, y * g x)` preserves the product measure for measurable `g`; its additive form
   is `TauCeti.measurePreserving_skew_add_right`.
@@ -124,6 +132,36 @@ theorem AEStronglyMeasurable.comp_mul_swap_prod {ν : Measure G} {f : G → β}
     AEStronglyMeasurable (fun q : G × G => f (q.2 * q.1)) (ν.prod μ) :=
   hf.comp_continuous_prod_of_sigmaCompact (continuous_snd.mul continuous_fst)
     (.of_forall fun x => Measure.quasiMeasurePreserving_mul_right_of_regular μ x)
+
+end MeasureTheory
+
+namespace MeasureTheory
+
+variable {G Ω β : Type*} [Group G] [MeasurableSpace G] [MeasurableSpace Ω] [TopologicalSpace β]
+  {μ : Measure G} [SFinite μ] [μ.IsMulRightInvariant] {P : Measure Ω} [SFinite P]
+  {f : G × Ω → β}
+
+/-- For a right invariant measure `μ`, translating the first coordinate,
+`(x, ω) ↦ f (x / a, ω)`, preserves almost everywhere strong measurability for `μ.prod P`. -/
+@[to_additive /-- For a right invariant measure `μ`, translating the first coordinate,
+`(x, ω) ↦ f (x - a, ω)`, preserves almost everywhere strong measurability for `μ.prod P`. -/]
+theorem AEStronglyMeasurable.comp_div_fst [MeasurableMul G]
+    (hf : AEStronglyMeasurable f (μ.prod P)) (a : G) :
+    AEStronglyMeasurable (fun z : G × Ω => f (z.1 / a, z.2)) (μ.prod P) :=
+  hf.comp_measurePreserving ((measurePreserving_div_right μ a).prod (.id P))
+
+/-- For a right invariant measure `μ`, translating the first coordinate by a further variable,
+`((x, ω), a) ↦ f (x / a, ω)`, preserves almost everywhere strong measurability, from `μ.prod P`
+to `(μ.prod P).prod ν`. -/
+@[to_additive comp_sub_fst_prod
+/-- For a right invariant measure `μ`, translating the first coordinate by a further variable,
+`((x, ω), a) ↦ f (x - a, ω)`, preserves almost everywhere strong measurability, from `μ.prod P`
+to `(μ.prod P).prod ν`. -/]
+theorem AEStronglyMeasurable.comp_div_fst_prod [MeasurableMul₂ G] [MeasurableInv G]
+    {ν : Measure G} [SFinite ν] (hf : AEStronglyMeasurable f (μ.prod P)) :
+    AEStronglyMeasurable (fun q : (G × Ω) × G => f (q.1.1 / q.2, q.1.2)) ((μ.prod P).prod ν) :=
+  hf.comp_quasiMeasurePreserving (QuasiMeasurePreserving.prod_of_left (by fun_prop)
+    (.of_forall fun a => ((measurePreserving_div_right μ a).prod (.id P)).quasiMeasurePreserving))
 
 end MeasureTheory
 

@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.ContMDiffMap.ChartPreimage
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
 public import Mathlib.Analysis.Distribution.TestFunction
 import TauCeti.Algebra.GroupWithZero.Indicator
 import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
+import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalFrameCoeff
 
 /-!
 # Native test functions in bundle charts
@@ -32,7 +34,9 @@ countable atlas.
 
 Conversely, a smooth function with compact support in the source of a chart with smooth inverse
 is read in the chart as a test function on the chart target
-(`OpenPartialHomeomorph.exists_testFunction_apply_eq`).
+(`OpenPartialHomeomorph.exists_testFunction_apply_eq`). Over the source of a chart `c'` of the
+target of a smooth map `f`, it is read as a test function on the domain `f.chartPreimage c c'` of
+the coordinate expression of `f` (`ContMDiffMap.exists_testFunction_eq_comp_symm`).
 
 The exact nonzero-locus formula is adapted from Tau Ceti PR #22144
 (commit `8cab1a135d7b2826fcb4508770e82aebf9713614`).
@@ -315,15 +319,10 @@ private theorem contDiff_chartCoeffFun {L₀ : Compacts E} (hL₀ : (L₀ : Set 
   rw [contDiff_iff_contDiffAt]
   intro y
   by_cases hy : y ∈ c.target
-  · have hsec : ContMDiffAt I 𝓘(ℝ, F) n (fun x ↦ (t ⟨x, s x⟩).2) (c.symm y) :=
-      (t.contMDiffAt_section_iff (hct (c.map_target hy))).1 (s.contMDiff (c.symm y))
-    have hcomp : ContDiffAt ℝ n (fun z ↦ (t ⟨c.symm z, s (c.symm z)⟩).2) y :=
-      contMDiffAt_iff_contDiffAt.1 <|
-        hsec.comp y (hc_symm.contMDiffAt (c.open_target.mem_nhds hy))
-    refine hcomp.congr_of_eventuallyEq ?_
+  · refine (c.contDiffAt_continuousLinearMapAt_symm_apply t hc_symm s hy
+      (hct (c.map_target hy))).congr_of_eventuallyEq ?_
     filter_upwards [c.open_target.mem_nhds hy] with z hz
-    simp only [chartCoeffFun, hz, ↓reduceIte,
-      t.continuousLinearMapAt_apply_of_mem (R := ℝ) (hct (c.map_target hz))]
+    exact chartCoeffFun_of_mem t c s hz
   · have hyL₀ : y ∉ (L₀ : Set E) := fun h ↦ hy (hL₀ h)
     refine (contDiffAt_const (c := (0 : F))).congr_of_eventuallyEq ?_
     filter_upwards [L₀.isCompact.isClosed.isOpen_compl.mem_nhds hyL₀] with z hz
@@ -522,3 +521,47 @@ theorem exists_testFunction_apply_eq {c : OpenPartialHomeomorph X E}
       hθ.self_of_nhdsSet _ (mem_image_of_mem c (subset_tsupport _ hψx))
 
 end OpenPartialHomeomorph
+
+namespace ContMDiffMap
+
+variable {E H X E' H' Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace X] [ChartedSpace H X]
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+  [TopologicalSpace Y] [ChartedSpace H' Y]
+
+/-- The reading `z ↦ χ (c⁻¹ z)` of a cutoff `χ` supported in the source of `c` and over the source
+of `c'` is a test function on `f.chartPreimage c c'`, supported in `c (supp χ)`. -/
+theorem exists_testFunction_eq_comp_symm (f : C^∞⟮I, X; J, Y⟯) {c : OpenPartialHomeomorph X E}
+    {c' : OpenPartialHomeomorph Y E'} (hcs : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm c.target)
+    {χ : C^∞⟮I, X; ℝ⟯} (hχ : HasCompactSupport χ) (hχc : tsupport χ ⊆ c.source ∩ f ⁻¹' c'.source) :
+    ∃ χ' : 𝓓(f.chartPreimage c c', ℝ), (∀ z ∈ f.chartPreimage c c', χ' z = χ (c.symm z)) ∧
+      tsupport χ' ⊆ c '' tsupport χ := by
+  set L := c '' tsupport χ
+  have hL : IsCompact L := hχ.image_of_continuousOn (c.continuousOn.mono fun x hx ↦ (hχc hx).1)
+  have hLΩ : L ⊆ f.chartPreimage c c' := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact f.map_mem_chartPreimage (hχc hx).1 (hχc hx).2
+  obtain ⟨θ, hθ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) hL hLΩ
+  have hg : ContDiffOn ℝ (⊤ : ℕ∞) (χ ∘ c.symm) (f.chartPreimage c c') := by
+    rw [← contMDiffOn_iff_contDiffOn]
+    have hcs' : ContMDiffOn 𝓘(ℝ, E) I ∞ c.symm (f.chartPreimage c c') :=
+      hcs.mono fun _ hz ↦ (f.mem_chartPreimage.1 hz).1
+    exact (χ.contMDiff.comp_contMDiffOn hcs').of_le (by simp)
+  obtain ⟨χ', hχ'⟩ := TestFunction.exists_coe_eq_smul_of_contDiffOn hg θ
+  -- Off `L`, the reading of `χ` vanishes on the chart target.
+  have hzero {z : E} (hz : z ∈ c.target) (hzL : z ∉ L) : χ (c.symm z) = 0 :=
+    image_eq_zero_of_notMem_tsupport fun h ↦ hzL ⟨_, h, c.right_inv hz⟩
+  refine ⟨χ', fun z hz ↦ ?_, closure_minimal (fun z hz ↦ ?_) hL.isClosed⟩
+  · rw [hχ']
+    by_cases hzL : z ∈ L
+    · simp [hθ.self_of_nhdsSet z hzL]
+    · simp [hzero (f.mem_chartPreimage.1 hz).1 hzL]
+  · by_contra hzL
+    have hzΩ : z ∈ f.chartPreimage c c' := by
+      by_contra h
+      exact hz (by
+        rw [hχ']
+        simp [image_eq_zero_of_notMem_tsupport fun h' ↦ h (θ.tsupport_subset h')])
+    exact hz (by rw [hχ']; simp [hzero (f.mem_chartPreimage.1 hzΩ).1 hzL])
+
+end ContMDiffMap

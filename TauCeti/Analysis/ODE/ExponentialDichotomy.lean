@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.Linear
+import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Analysis.Normed.Operator.Exponential
 
 /-!
 # Exponential dichotomy for symmetric linear flows
@@ -38,6 +40,8 @@ local stable and unstable manifolds near a hyperbolic equilibrium.
   `ContinuousLinearMap.range_id_sub_eq_unstableSubspace_of_exponential_bounds`: conversely, the
   range of a projection with such bounds is the stable subspace, and the range of its
   complementary projection is the unstable subspace.
+* `ContinuousLinearMap.injective_of_exponential_bounds`: an operator with such bounds has no
+  kernel, so in finite dimension it is invertible.
 
 ## References
 
@@ -263,8 +267,8 @@ theorem range_eq_stableSubspace_of_exponential_bounds (halpha : 0 < alpha)
   set w := v - P v
   have hPw : P w = 0 := by simp [w, hPP]
   have hle (t : ℝ) (ht : 0 ≤ t) : ‖w‖ ≤ K * Real.exp (-alpha * t) * ‖exp (t • A) w‖ := by
-    have hz : P (exp (t • A) w) = 0 := by
-      rw [← mul_apply_eq_comp, ← ((hAP.smul_left t).exp_left).eq, mul_apply_eq_comp, hPw, map_zero]
+    have hz : P (exp (t • A) w) = 0 :=
+      SemiconjBy.apply_eq_zero ((hAP.smul_left t).exp_left) hPw
     have hback : exp ((-t) • A) (exp (t • A) w) = w := by
       simpa only [flow_apply, neg_add_cancel, zero_smul, exp_zero, one_apply_eq_self] using
         (A.flow.map_add (-t) t w).symm
@@ -292,6 +296,29 @@ theorem range_id_sub_eq_unstableSubspace_of_exponential_bounds (halpha : 0 < alp
   · simpa [one_def] using (Commute.one_right (-A)).sub_right hAP.neg_left
   · simpa [smul_neg, ← neg_smul, mul_neg, ← neg_mul] using hu (-t) (by linarith) v
   · simpa [smul_neg, ← neg_smul, mul_neg, neg_mul] using hs (-t) (by linarith) v
+
+/-- **An operator with an exponential dichotomy is injective.** A vector `v` in the kernel of `A`
+is fixed by the flow, and so are its components `P v` and `v - P v`, since `P` commutes with `A`.
+The forward bound makes `P v` decay and the backward bound makes `v - P v` decay, so both
+vanish. -/
+theorem injective_of_exponential_bounds (halpha : 0 < alpha) (hAP : Commute A P)
+    (hs : ∀ t : ℝ, 0 ≤ t → ∀ v : X, ‖exp (t • A) (P v)‖ ≤ K * Real.exp (-alpha * t) * ‖v‖)
+    (hu : ∀ t : ℝ, t ≤ 0 → ∀ v : X, ‖exp (t • A) (v - P v)‖ ≤ K * Real.exp (alpha * t) * ‖v‖) :
+    Function.Injective A := by
+  refine (injective_iff_map_eq_zero A).2 fun v hv ↦ ?_
+  have hPv : A (P v) = 0 := SemiconjBy.apply_eq_zero hAP.symm hv
+  have hvP : A (v - P v) = 0 := by rw [map_sub, hv, hPv, sub_zero]
+  have hdecay : Tendsto (fun t : ℝ ↦ K * Real.exp (-alpha * t) * ‖v‖) atTop (𝓝 0) := by
+    simpa using ((Real.tendsto_exp_atBot.comp
+      (tendsto_id.const_mul_atTop_of_neg (neg_lt_zero.2 halpha))).const_mul K).mul_const ‖v‖
+  have hgrowth : Tendsto (fun t : ℝ ↦ K * Real.exp (alpha * t) * ‖v‖) atBot (𝓝 0) := by
+    simpa using ((Real.tendsto_exp_atBot.comp
+      (tendsto_id.const_mul_atBot halpha)).const_mul K).mul_const ‖v‖
+  have hP0 : ‖P v‖ ≤ 0 := ge_of_tendsto hdecay <| eventually_atTop.2 ⟨0, fun t ht ↦ by
+    simpa [(t • A).exp_apply_of_apply_eq_zero (x := P v) (by simp [hPv])] using hs t ht v⟩
+  have hvP0 : ‖v - P v‖ ≤ 0 := ge_of_tendsto hgrowth <| eventually_atBot.2 ⟨0, fun t ht ↦ by
+    simpa [(t • A).exp_apply_of_apply_eq_zero (x := v - P v) (by simp [hvP])] using hu t ht v⟩
+  simpa [norm_le_zero_iff.1 hP0] using norm_le_zero_iff.1 hvP0
 
 end StableSubspace
 

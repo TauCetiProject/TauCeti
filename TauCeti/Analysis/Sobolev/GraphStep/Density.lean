@@ -9,7 +9,9 @@ public import TauCeti.Analysis.Sobolev.GraphStep.Basic
 -- Private: used only inside proofs.
 import TauCeti.Analysis.Sobolev.Mollification.Basic
 import TauCeti.Analysis.Sobolev.SmoothCutoff
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
+import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Measure.Restrict
 
 /-!
 # Smooth compactly supported fields are dense in vector-valued `W^{1,p}(ℝⁿ)`
@@ -37,6 +39,11 @@ compactly supported field has its classical derivative as weak derivative
   compactly supported representative are dense.
 * `TauCeti.WeakDerivStep.induction_on_contDiff_hasCompactSupport`: a closed property that holds for
   the fields with a smooth compactly supported representative holds for all fields.
+* `TauCeti.HasWeakFDerivOn.exists_seq_contDiff_hasCompactSupport_tendsto_eLpNorm_sub`: the
+  approximation for a field given as a function with a weak derivative.
+* `TauCeti.HasWeakFDerivOn.eLpNorm_le_mul_rpow_mul_rpow_of_forall_contDiff`: an interpolation
+  inequality `‖φ‖_q ≤ C ‖φ‖_p ^ (1 - θ) ‖Dφ‖_p ^ θ` for smooth compactly supported fields extends
+  to fields with a weak derivative.
 
 ## References
 
@@ -166,3 +173,84 @@ theorem induction_on_contDiff_hasCompactSupport (hp : p ≠ ∞)
 end Density
 
 end TauCeti.WeakDerivStep
+
+namespace TauCeti.HasWeakFDerivOn
+
+variable {E F : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [NormedSpace ℝ E]
+  [FiniteDimensional ℝ E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {mu : Measure E} [mu.IsAddHaarMeasure] {p : ENNReal} {u : E → F} {U : E → E →L[ℝ] F}
+
+/-- **Approximation by smooth compactly supported fields.** Let `1 ≤ p < ∞`. A field
+`u ∈ Lᵖ(ℝⁿ, F)` with a weak derivative `U ∈ Lᵖ` is approximated by smooth compactly supported
+fields `φₙ`, with `φₙ → u` and `Dφₙ → U` in `Lᵖ`. -/
+theorem exists_seq_contDiff_hasCompactSupport_tendsto_eLpNorm_sub (hp1 : 1 ≤ p) (hp : p ≠ ∞)
+    (hu : HasWeakFDerivOn mu ⊤ u U) (hup : MemLp u p mu) (hUp : MemLp U p mu) :
+    ∃ φ : ℕ → E → F, (∀ n, ContDiff ℝ (⊤ : ℕ∞) (φ n) ∧ HasCompactSupport (φ n)) ∧
+      Tendsto (fun n ↦ eLpNorm (φ n - u) p mu) atTop (𝓝 0) ∧
+      Tendsto (fun n ↦ eLpNorm (fderiv ℝ (φ n) - U) p mu) atTop (𝓝 0) := by
+  have := hu.completeSpace
+  have : Fact (1 ≤ p) := ⟨hp1⟩
+  rw [← Measure.restrict_coe_opens_top mu] at hup hUp
+  have hw : HasWeakFDerivOn mu ⊤
+      (ContinuousLinearMap.id ℝ (Lp F p (mu.restrict (⊤ : Opens E))) (hup.toLp u))
+      (hUp.toLp U) :=
+    (hu.congr_ae hup.coeFn_toLp.symm).congr_ae_deriv hUp.coeFn_toLp.symm
+  obtain ⟨v, hv, hlim⟩ := mem_closure_iff_seq_limit.1
+    (WeakDerivStep.dense_setOf_exists_contDiff_hasCompactSupport hp (WeakDerivStep.mk _ _ _ hw))
+  choose φ hφ hφc hvφ using hv
+  have hDφ (n : ℕ) : ⇑(WeakDerivStep.weakFDeriv _ (v n)) =ᵐ[mu.restrict (⊤ : Opens E)]
+      fderiv ℝ (φ n) :=
+    have h1 : ContDiff ℝ 1 (φ n) := (hφ n).of_le (by exact_mod_cast le_top)
+    ((WeakDerivStep.hasWeakFDerivOn_base_prev _ (v n)).congr_ae (hvφ n)).ae_eq_fderiv
+      ((h1.continuous_fderiv one_ne_zero).locallyIntegrable.locallyIntegrableOn _)
+      fun x _ ↦ h1.differentiable one_ne_zero x
+  obtain ⟨hprev, hderiv⟩ := WeakDerivStep.tendsto_iff_prev_weakFDeriv.1 hlim
+  rw [WeakDerivStep.prev_mk, Lp.tendsto_Lp_iff_tendsto_eLpNorm'] at hprev
+  rw [WeakDerivStep.weakFDeriv_mk, Lp.tendsto_Lp_iff_tendsto_eLpNorm'] at hderiv
+  refine ⟨φ, fun n ↦ ⟨hφ n, hφc n⟩, hprev.congr fun n ↦ ?_, hderiv.congr fun n ↦ ?_⟩
+  · rw [eLpNorm_congr_ae ((hvφ n).sub hup.coeFn_toLp), eLpNorm_restrict_coe_opens_top]
+  · rw [eLpNorm_congr_ae ((hDφ n).sub hUp.coeFn_toLp), eLpNorm_restrict_coe_opens_top]
+
+/-- **Interpolation inequalities extend to weak derivatives.** Let `1 ≤ p < ∞` and `0 ≤ θ ≤ 1`. An
+inequality `‖φ‖_q ≤ C ‖φ‖_p ^ (1 - θ) ‖Dφ‖_p ^ θ`, valid for every smooth compactly supported
+field `φ : ℝⁿ → F`, holds for every field `u ∈ Lᵖ` with a weak derivative `U ∈ Lᵖ`:
+`‖u‖_q ≤ C ‖u‖_p ^ (1 - θ) ‖U‖_p ^ θ`. -/
+theorem eLpNorm_le_mul_rpow_mul_rpow_of_forall_contDiff {q : ENNReal} {C : NNReal} {θ : ℝ}
+    (hp1 : 1 ≤ p) (hp : p ≠ ∞) (hθ : θ ∈ Icc (0 : ℝ) 1)
+    (h : ∀ φ : E → F, ContDiff ℝ (⊤ : ℕ∞) φ → HasCompactSupport φ →
+      eLpNorm φ q mu ≤ C * eLpNorm φ p mu ^ (1 - θ) * eLpNorm (fderiv ℝ φ) p mu ^ θ)
+    (hu : HasWeakFDerivOn mu ⊤ u U) (hup : MemLp u p mu) (hUp : MemLp U p mu) :
+    eLpNorm u q mu ≤ C * eLpNorm u p mu ^ (1 - θ) * eLpNorm U p mu ^ θ := by
+  obtain ⟨φ, hφ, hconv, hdconv⟩ :=
+    hu.exists_seq_contDiff_hasCompactSupport_tendsto_eLpNorm_sub hp1 hp hup hUp
+  have hφm (n : ℕ) : AEStronglyMeasurable (φ n) mu := (hφ n).1.continuous.aestronglyMeasurable
+  -- The right-hand sides for `φ n` are at most these quantities, which converge to the claim.
+  have hlim : Tendsto (fun n ↦ C * (eLpNorm u p mu + eLpNorm (φ n - u) p mu) ^ (1 - θ) *
+      (eLpNorm U p mu + eLpNorm (fderiv ℝ (φ n) - U) p mu) ^ θ) atTop
+      (𝓝 (C * eLpNorm u p mu ^ (1 - θ) * eLpNorm U p mu ^ θ)) := by
+    have hfin {x : ℝ≥0∞} (hx : x ≠ ∞) {e : ℝ} (he : 0 ≤ e) : x ^ e ≠ ∞ :=
+      ENNReal.rpow_ne_top_of_nonneg he hx
+    have h0 := (tendsto_const_nhds (x := eLpNorm u p mu)).add hconv
+    have h1 := (tendsto_const_nhds (x := eLpNorm U p mu)).add hdconv
+    rw [add_zero] at h0 h1
+    exact ENNReal.Tendsto.mul
+      (ENNReal.Tendsto.const_mul (h0.ennrpow_const _) (.inr ENNReal.coe_ne_top))
+      (.inr (hfin hUp.eLpNorm_ne_top hθ.1)) (h1.ennrpow_const _)
+      (.inr (ENNReal.mul_ne_top ENNReal.coe_ne_top
+        (hfin hup.eLpNorm_ne_top (sub_nonneg.2 hθ.2))))
+  -- `φ n → u` in measure, along which the `L^q` norm is lower semicontinuous.
+  refine le_of_forall_gt_imp_ge_of_dense fun K hK ↦
+    eLpNorm_le_of_tendstoInMeasure (f := φ) (u := atTop) ?_
+      (tendstoInMeasure_of_tendsto_eLpNorm (zero_lt_one.trans_le hp1).ne' hconv)
+      hφm
+  filter_upwards [hlim.eventually_le_const hK] with n hn
+  have h0 : eLpNorm (φ n) p mu ≤ eLpNorm u p mu + eLpNorm (φ n - u) p mu := by
+    simpa using eLpNorm_add_le (f := u) (g := φ n - u) hp1
+  have h1 : eLpNorm (fderiv ℝ (φ n)) p mu ≤
+      eLpNorm U p mu + eLpNorm (fderiv ℝ (φ n) - U) p mu := by
+    simpa using eLpNorm_add_le (f := U) (g := fderiv ℝ (φ n) - U) hp1
+  refine (h _ (hφ n).1 (hφ n).2).trans (le_trans ?_ hn)
+  exact mul_le_mul' (mul_le_mul' le_rfl (ENNReal.rpow_le_rpow h0 (sub_nonneg.2 hθ.2)))
+    (ENNReal.rpow_le_rpow h1 hθ.1)
+
+end TauCeti.HasWeakFDerivOn

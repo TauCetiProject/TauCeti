@@ -146,7 +146,7 @@ infinite moment. -/
 theorem exists_setLIntegral_edist_rpow_le_of_isCompact_closure
     {S : Set (WassersteinSpace p X)} (hS : IsCompact (closure S)) (x : X) {ε : ℝ≥0∞}
     (hε : 0 < ε) :
-    ∃ R : ℝ≥0, ∀ μ ∈ S, ∫⁻ y in {y | R ≤ nndist x y}, edist x y ^ p.toReal
+    ∃ R : ℝ≥0, ∀ μ ∈ S, ∫⁻ y in {y | R ≤ nnDist x y}, edist x y ^ p.toReal
       ∂((μ : ProbabilityMeasure X) : Measure X) ≤ ε := by
   by_contra! h
   -- Laws of `S` whose tails beyond radius `n` exceed `ε` have a convergent subsequence, along
@@ -174,7 +174,7 @@ theorem isCompact_closure_of_isTightMeasureSet_of_exists_setLIntegral_edist_rpow
     (hp : p ≠ ∞) (x : X)
     {S : Set (WassersteinSpace p X)}
     (hT : IsTightMeasureSet {((μ : ProbabilityMeasure X) : Measure X) | μ ∈ S})
-    (hU : ∀ ε : ℝ≥0∞, 0 < ε → ∃ R : ℝ≥0, ∀ μ ∈ S, ∫⁻ y in {y | R ≤ nndist x y}, edist x y ^ p.toReal
+    (hU : ∀ ε : ℝ≥0∞, 0 < ε → ∃ R : ℝ≥0, ∀ μ ∈ S, ∫⁻ y in {y | R ≤ nnDist x y}, edist x y ^ p.toReal
       ∂((μ : ProbabilityMeasure X) : Measure X) ≤ ε) :
     IsCompact (closure S) := by
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
@@ -187,7 +187,7 @@ theorem isCompact_closure_of_isTightMeasureSet_of_exists_setLIntegral_edist_rpow
   -- `S` lies in the set `T` of laws in the weak closure of `S` whose tails over the open regions
   -- beyond the radii `R ε` are at most `ε`; it suffices to show that `T` is compact.
   set T : Set (WassersteinSpace p X) := {μ | (μ : ProbabilityMeasure X) ∈ closure S' ∧
-    ∀ ε (hε : 0 < ε), ∫⁻ y in {y | R ε hε < nndist x y}, edist x y ^ p.toReal
+    ∀ ε (hε : 0 < ε), ∫⁻ y in {y | R ε hε < nnDist x y}, edist x y ^ p.toReal
       ∂((μ : ProbabilityMeasure X) : Measure X) ≤ ε}
   refine exists_isCompact_superset_iff.1 ⟨T, isCompact_iff_ultrafilter_le_nhds.2 fun F hF ↦ ?_,
     fun μ hμ ↦ ⟨subset_closure (mem_image_of_mem _ hμ), fun ε hε ↦
@@ -201,7 +201,7 @@ theorem isCompact_closure_of_isTightMeasureSet_of_exists_setLIntegral_edist_rpow
   have hlim : Tendsto (fun μ : WassersteinSpace p X ↦ (μ : ProbabilityMeasure X)) F (𝓝 ν) := by
     rwa [Tendsto, ← Ultrafilter.coe_map]
   have hνT (ε : ℝ≥0∞) (hε : 0 < ε) :
-      ∫⁻ y in {y | R ε hε < nndist x y}, edist x y ^ p.toReal ∂(ν : Measure X) ≤ ε :=
+      ∫⁻ y in {y | R ε hε < nnDist x y}, edist x y ^ p.toReal ∂(ν : Measure X) ≤ ε :=
     ((lowerSemicontinuous_setLIntegral_edist_rpow (q := p.toReal) x (R ε hε)).isClosed_preimage
       ε).mem_of_tendsto hlim (hFT.mono fun μ hμ ↦ hμ.2 ε hε)
   -- The limit has finite `p`-moment, so it is a point of the Wasserstein space.
@@ -234,7 +234,7 @@ theorem isCompact_closure_iff_isTightMeasureSet_and_exists_setLIntegral_edist_rp
     {S : Set (WassersteinSpace p X)} :
     IsCompact (closure S) ↔
       IsTightMeasureSet {((μ : ProbabilityMeasure X) : Measure X) | μ ∈ S} ∧
-        ∀ ε : ℝ≥0∞, 0 < ε → ∃ R : ℝ≥0, ∀ μ ∈ S, ∫⁻ y in {y | R ≤ nndist x y},
+        ∀ ε : ℝ≥0∞, 0 < ε → ∃ R : ℝ≥0, ∀ μ ∈ S, ∫⁻ y in {y | R ≤ nnDist x y},
           edist x y ^ p.toReal ∂((μ : ProbabilityMeasure X) : Measure X) ≤ ε :=
   ⟨fun h ↦ ⟨isTightMeasureSet_of_isCompact_closure h,
       fun _ hε ↦ exists_setLIntegral_edist_rpow_le_of_isCompact_closure h x hε⟩,
@@ -249,7 +249,7 @@ theorem isCompact_iff_isClosed_isTightMeasureSet_and_exists_setLIntegral_edist_r
     {S : Set (WassersteinSpace p X)} :
     IsCompact S ↔ IsClosed S ∧
       IsTightMeasureSet {((μ : ProbabilityMeasure X) : Measure X) | μ ∈ S} ∧
-        ∀ ε : ℝ≥0∞, 0 < ε → ∃ R : ℝ≥0, ∀ μ ∈ S, ∫⁻ y in {y | R ≤ nndist x y},
+        ∀ ε : ℝ≥0∞, 0 < ε → ∃ R : ℝ≥0, ∀ μ ∈ S, ∫⁻ y in {y | R ≤ nnDist x y},
           edist x y ^ p.toReal ∂((μ : ProbabilityMeasure X) : Measure X) ≤ ε := by
   rw [← isCompact_closure_iff_isTightMeasureSet_and_exists_setLIntegral_edist_rpow_le hp x]
   exact ⟨fun h ↦ ⟨h.isClosed, h.closure⟩,
@@ -302,7 +302,7 @@ the laws form a tight family: outside the closed ball of radius `r ≥ 1` about 
 law is at most the part of its `p`-moment coming from distance at least `r`. -/
 theorem isTightMeasureSet_of_exists_setLIntegral_edist_rpow_le [ProperSpace X] (x : X)
     {S : Set (WassersteinSpace p X)}
-    (hU : ∀ ε : ℝ≥0∞, 0 < ε → ∃ R : ℝ≥0, ∀ μ ∈ S, ∫⁻ y in {y | R ≤ nndist x y},
+    (hU : ∀ ε : ℝ≥0∞, 0 < ε → ∃ R : ℝ≥0, ∀ μ ∈ S, ∫⁻ y in {y | R ≤ nnDist x y},
       edist x y ^ p.toReal ∂((μ : ProbabilityMeasure X) : Measure X) ≤ ε) :
     IsTightMeasureSet {((μ : ProbabilityMeasure X) : Measure X) | μ ∈ S} := by
   refine isTightMeasureSet_of_tendsto_measure_compl_closedBall (x := x) ?_
@@ -311,7 +311,7 @@ theorem isTightMeasureSet_of_exists_setLIntegral_edist_rpow_le [ProperSpace X] (
   refine ⟨max R 1, fun r hr ↦ iSup₂_le fun ν ⟨μ, hμ, hν⟩ ↦ hν ▸ ?_⟩
   -- Off the closed ball of radius `r ≥ max R 1`, the distance to `x` is at least `1` and `R`.
   have hr1 : (1 : ℝ) ≤ r := (le_max_right _ _).trans hr
-  have hsub : (Metric.closedBall x r)ᶜ ⊆ {y | R ≤ nndist x y} := fun y hy ↦ by
+  have hsub : (Metric.closedBall x r)ᶜ ⊆ {y | R ≤ nnDist x y} := fun y hy ↦ by
     have hy : r < dist x y := by simpa [dist_comm] using hy
     exact_mod_cast ((le_max_left _ _).trans hr).trans hy.le
   calc ((μ : ProbabilityMeasure X) : Measure X) (Metric.closedBall x r)ᶜ
@@ -341,7 +341,7 @@ tightness is then automatic. -/
 theorem isCompact_closure_iff_exists_setLIntegral_edist_rpow_le (hp : p ≠ ∞) (x : X)
     {S : Set (WassersteinSpace p X)} :
     IsCompact (closure S) ↔
-      ∀ ε : ℝ≥0∞, 0 < ε → ∃ R : ℝ≥0, ∀ μ ∈ S, ∫⁻ y in {y | R ≤ nndist x y},
+      ∀ ε : ℝ≥0∞, 0 < ε → ∃ R : ℝ≥0, ∀ μ ∈ S, ∫⁻ y in {y | R ≤ nnDist x y},
         edist x y ^ p.toReal ∂((μ : ProbabilityMeasure X) : Measure X) ≤ ε := by
   rw [isCompact_closure_iff_isTightMeasureSet_and_exists_setLIntegral_edist_rpow_le hp x]
   exact ⟨And.right, fun h ↦ ⟨isTightMeasureSet_of_exists_setLIntegral_edist_rpow_le x h, h⟩⟩

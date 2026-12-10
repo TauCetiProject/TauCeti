@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
 import TauCeti.Analysis.Sobolev.WeakDeriv.Symmetry
+import TauCeti.MeasureTheory.Function.L2Space
 
 /-!
 # Symmetry of second weak derivatives of `W^{1,p}` functions
@@ -29,6 +30,8 @@ test functions to `W^{1,q}_0(Ω)`.
   `W^{1,p}` function are symmetric.
 * `TauCeti.W1p.inner_gradient_ae_eq_of_hasWeakLineDerivOn`: the same symmetry for first
   derivatives given as elements `d, d'` of `W^{1,p}(Ω)`, `∂_w d = ∂_y d'`.
+* `TauCeti.W1p.toReal_eLpNorm_le_of_hasWeakLineDerivOn`: a weak derivative of `u` in the
+  direction `y` on `V ⊆ Ω` has `Lᵖ(V)` norm at most `‖y‖ ‖∇u‖_{Lᵖ(V)}`.
 * `TauCeti.W1p.integral_lineDeriv_smul_inner_gradient_comm`: first derivatives of a test function
   and of a `W^{1,p}` function pair symmetrically.
 * `TauCeti.W1p.setIntegral_inner_gradient_mul_inner_gradient_comm`: the same symmetry for the first
@@ -78,6 +81,19 @@ theorem W1p.inner_gradient_ae_eq_of_hasWeakLineDerivOn [BorelSpace E] {U d d' : 
     ((W1p.hasWeakLineDerivOn_inner_gradient d' y).congr_ae
       (hd'.ae_eq (W1p.hasWeakLineDerivOn_inner_gradient U w)))
 
+/-- **The `Lᵖ` norm of a first weak derivative.** If `D` is the weak derivative of
+`u ∈ W^{1,p}(Ω)` in the direction `y` on an open set `V ⊆ Ω`, then
+`‖D‖_{Lᵖ(V)} ≤ ‖y‖ ‖∇u‖_{Lᵖ(V)}`. -/
+theorem W1p.toReal_eLpNorm_le_of_hasWeakLineDerivOn [BorelSpace E] {U : W1p μ Ω p} {V : Opens E}
+    (hVΩ : (V : Set E) ⊆ Ω) {D : E → ℝ} {y : E}
+    (hD : HasWeakLineDerivOn μ V (W1p.value U) D y) :
+    (eLpNorm D p (μ.restrict V)).toReal ≤
+      ‖y‖ * (eLpNorm (W1p.gradient U) p (μ.restrict V)).toReal := by
+  rw [eLpNorm_congr_ae (hD.ae_eq ((W1p.hasWeakLineDerivOn_inner_gradient U y).mono
+    (SetLike.coe_subset_coe.mp hVΩ)))]
+  exact ((Lp.memLp (W1p.gradient U)).mono_measure
+    (Measure.restrict_mono hVΩ le_rfl)).toReal_eLpNorm_inner_const_le y
+
 open LineDeriv in
 /-- **Symmetric pairing of first derivatives.** For `u ∈ W^{1,p}(Ω)`, a test function `ψ` on `Ω`
 and directions `v`, `w`, `∫ (∂_v ψ) ⟪∇u, w⟫ = ∫ (∂_w ψ) ⟪∇u, v⟫`: integrating by parts, both
@@ -108,16 +124,15 @@ theorem W1p.setIntegral_inner_gradient_mul_inner_gradient_comm [BorelSpace E] {q
   let Φ : E → E → W1p μ Ω q →L[ℝ] ℝ := fun a b ↦
     ((ContinuousLinearMap.mul ℝ ℝ).lpPairing (μ.restrict Ω) p q
       ((innerSL ℝ a).compLp (W1p.gradient f))).comp
-      ((ContinuousLinearMap.compLpL q (μ.restrict Ω) (innerSL ℝ b)).comp W1p.gradientL)
+      (W1p.directionalGradientL b)
   have hΦ (a b : E) (h : W1p μ Ω q) : Φ a b h =
       ∫ x in Ω, ⟪W1p.gradient f x, a⟫_ℝ * ⟪W1p.gradient h x, b⟫_ℝ ∂μ := by
-    simp only [Φ, ContinuousLinearMap.comp_apply, ContinuousLinearMap.lpPairing_eq_integral,
-      W1p.gradientL_apply]
+    simp only [Φ, ContinuousLinearMap.comp_apply, ContinuousLinearMap.lpPairing_eq_integral]
     refine integral_congr_ae ?_
     filter_upwards [(innerSL ℝ a).coeFn_compLp (W1p.gradient f),
-      (innerSL ℝ b).coeFn_compLpL (W1p.gradient h)] with x h₁ h₂
-    rw [ContinuousLinearMap.mul_apply', h₁, h₂, innerSL_apply_apply, innerSL_apply_apply,
-      real_inner_comm a, real_inner_comm b]
+      W1p.coeFn_directionalGradientL b h] with x h₁ h₂
+    rw [ContinuousLinearMap.mul_apply', h₁, h₂, innerSL_apply_apply, real_inner_comm a,
+      real_inner_comm b]
   -- Both functionals agree on test functions, hence on their closure `W^{1,q}_0(Ω)`.
   have key := w1p0Submodule_subset_of_isClosed
     (isClosed_eq (Φ v w).continuous (Φ w v).continuous) (fun φ ↦ ?_) hg
@@ -128,7 +143,7 @@ theorem W1p.setIntegral_inner_gradient_mul_inner_gradient_comm [BorelSpace E] {q
     refine integral_congr_ae ?_
     filter_upwards [W1p.gradient_ofTestFunctionₗ (mu := μ) (Omega := Ω) (p := q) φ ▸
       gradientTestFunctionLp_apply_ae (mu := μ) q φ] with x hx
-    rw [hx, TestFunction.lineDeriv_eq_fderiv, smul_eq_mul, mul_comm, inner_gradient_left]
+    rw [hx, TestFunction.lineDeriv_eq_fderiv _ le_top, smul_eq_mul, mul_comm, inner_gradient_left]
   simp only [Set.mem_ofPred_eq, hφ]
   exact W1p.integral_lineDeriv_smul_inner_gradient_comm f φ w v
 

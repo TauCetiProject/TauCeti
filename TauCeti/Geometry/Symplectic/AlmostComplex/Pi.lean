@@ -1,0 +1,78 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Symplectic.AlmostComplex
+
+/-!
+# Almost complex structures on products of families
+
+For a family of real vector spaces `V i` with almost complex structures `J i`, the product
+`∀ i, V i` carries the almost complex structure acting coordinatewise,
+`(v i)ᵢ ↦ (J i (v i))ᵢ` (`TauCeti.AlmostComplexStructure.pi`). It is the family version of the
+direct sum `TauCeti.AlmostComplexStructure.prod` of two structures. A coordinatewise map
+`LinearMap.piMap F` of maps `F i` intertwining `J i` and `J' i` intertwines the product structures
+(`TauCeti.AlmostComplexStructure.isComplexLinearMap_piMap`). This is how a direct sum of
+complex-linear operators, such as the Cauchy–Riemann operators on the powers of a holomorphic line
+bundle, is seen to be complex linear.
+
+## Main definitions
+
+* `TauCeti.AlmostComplexStructure.pi`: the coordinatewise almost complex structure on a product.
+
+## Main results
+
+* `TauCeti.AlmostComplexStructure.isComplexLinearMap_piMap`: coordinatewise maps of
+  complex-linear maps are complex linear.
+-/
+
+public section
+
+namespace TauCeti
+
+namespace AlmostComplexStructure
+
+variable {ι : Type*} {V W : ι → Type*} [∀ i, AddCommGroup (V i)] [∀ i, Module ℝ (V i)]
+  [∀ i, AddCommGroup (W i)] [∀ i, Module ℝ (W i)]
+
+/-- The almost complex structure on the product `∀ i, V i` of a family of real vector spaces with
+almost complex structures `J i`, acting coordinatewise by `(v i)ᵢ ↦ (J i (v i))ᵢ`. -/
+def pi (J : ∀ i, AlmostComplexStructure (V i)) :
+    AlmostComplexStructure (∀ i, V i) where
+  toLinearMap := LinearMap.piMap fun i ↦ (J i).toLinearMap
+  square_neg := by
+    ext v i
+    exact (J i).apply_apply (v i)
+
+@[simp]
+lemma pi_toLinearMap (J : ∀ i, AlmostComplexStructure (V i)) :
+    (pi J).toLinearMap = LinearMap.piMap fun i ↦ (J i).toLinearMap :=
+  (rfl)
+
+lemma pi_apply (J : ∀ i, AlmostComplexStructure (V i)) (v : ∀ i, V i) (i : ι) :
+    pi J v i = J i (v i) :=
+  (rfl)
+
+/-- The product structure acts on a vector supported in one coordinate `i` by `J i`. -/
+lemma pi_single [DecidableEq ι] (J : ∀ i, AlmostComplexStructure (V i)) (i : ι) (v : V i) :
+    pi J (Pi.single i v) = Pi.single i (J i v) :=
+  funext fun j ↦ Pi.apply_single (fun j ↦ J j) (fun _ ↦ map_zero _) i v j
+
+/-- **Coordinatewise maps of complex-linear maps are complex linear.** If every `F i` intertwines
+`J i` and `J' i`, then `LinearMap.piMap F` intertwines the product structures `pi J` and
+`pi J'`. -/
+lemma isComplexLinearMap_piMap {J : ∀ i, AlmostComplexStructure (V i)}
+    {J' : ∀ i, AlmostComplexStructure (W i)} {F : ∀ i, V i →ₗ[ℝ] W i}
+    (hF : ∀ i, IsComplexLinearMap (J i) (J' i) (F i)) :
+    IsComplexLinearMap (pi J) (pi J') (LinearMap.piMap F) := by
+  rw [isComplexLinearMap_iff_apply]
+  intro v
+  funext i
+  exact (isComplexLinearMap_iff_apply _ _ _).1 (hF i) (v i)
+
+end AlmostComplexStructure
+
+end TauCeti

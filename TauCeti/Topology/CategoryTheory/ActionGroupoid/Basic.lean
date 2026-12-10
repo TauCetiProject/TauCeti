@@ -76,6 +76,13 @@ theorem objectHomeomorph_apply (x : ActionCategory G X) :
 theorem objectHomeomorph_symm_apply (x : X) :
     (objectHomeomorph G X).symm x = objEquiv G X x := (rfl)
 
+/-- A continuous map into `X` is continuous as a map into the objects of `G ⋉ X`. -/
+@[fun_prop]
+theorem continuous_objEquiv_comp {Y : Type*} [TopologicalSpace Y] {f : Y → X}
+    (hf : Continuous f) : Continuous fun y ↦ objEquiv G X (f y) := by
+  simpa only [Function.comp_def, objectHomeomorph_symm_apply] using
+    (objectHomeomorph G X).symm.continuous.comp hf
+
 /-- The objects of the action category of a Hausdorff space are Hausdorff. -/
 instance instT2SpaceObjects [T2Space X] : T2Space (ActionCategory G X) :=
   (objectHomeomorph G X).symm.t2Space
