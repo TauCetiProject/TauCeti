@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
+public import Mathlib.Basic.Real.ConjExponents
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.Analysis.MeanInequalitiesPow
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
@@ -23,6 +24,11 @@ exponent `p < 1` gives `m ^ (1 - p) ≤ K`, which turns an estimate `μ(A) ≤ K
 isoperimetric form `μ(A) ^ (1 - 1/n) ≤ K`. Two variants of this cancellation, with an extra
 factor `x` or an outer power `s`, turn the inequalities of Maz'ya's truncation method into
 Sobolev–Poincaré inequalities.
+
+Dually, for conjugate exponents `p` and `q` and `0 < A < ∞`, the bounds `C H < A ^ (1 / q)` and
+`A ≤ L H` give `C A ^ (1 / p) < L`, since `A ^ (1 / q) A ^ (1 / p) = A`. This is the last step of a
+duality argument, which turns a lower bound on a pairing into a lower bound on the norm of a dual
+operator.
 
 For `1 ≤ r`, the tangent-line inequality `v ^ r ≤ u ^ r + r v ^ (r - 1) (v - u)` holds for all
 `u, v` in `ℝ≥0∞`, with truncated subtraction; summed along partial sums it bounds the `r`-th power
@@ -138,6 +144,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
   `ρ > 0`.
 * `ENNReal.le_of_rpow_le_mul_rpow_sub_one`: `X ^ r ≤ C * X ^ (r - 1)` gives `X ≤ C` for a finite
   `X`.
+* `ENNReal.mul_rpow_lt_of_lt_rpow_of_le_mul`: `C H < A ^ (1 / q)` and `A ≤ L H` give
+  `C A ^ (1 / p) < L` for conjugate `p, q` and `0 < A < ∞`.
 * `ENNReal.rpow_le_rpow_sub_one_mul`: `a ^ r ≤ b ^ (r - 1) * a` for `a ≤ b` and `1 ≤ r`.
 * `ENNReal.rpow_one_sub_le_of_le_mul_rpow`: `m ≤ K * m ^ p` gives `m ^ (1 - p) ≤ K` for a finite
   `m` and `p < 1`.
@@ -246,6 +254,26 @@ theorem le_of_rpow_le_mul_rpow_sub_one {X C : ℝ≥0∞} {r : ℝ} (hX : X ≠ 
   have hpow0 : X ^ (r - 1) ≠ 0 := by simp [rpow_eq_zero_iff, hX0, hX]
   rw [hXr, mul_comm C] at h
   exact (ENNReal.mul_le_mul_iff_right hpow0 (rpow_ne_top_of_ne_zero hX0 hX)).1 h
+
+/-- For conjugate exponents `p` and `q` and `0 < A < ∞`: if `C * H < A ^ (1 / q)` and
+`A ≤ L * H`, then `C * A ^ (1 / p) < L`. This is the last step of a duality argument, where `A`
+is the pairing of a test function `A ^ (1 / p)` with a function of norm `H` and `L` bounds the
+norm of the dual operator applied to the test function. -/
+theorem mul_rpow_lt_of_lt_rpow_of_le_mul {p q : ℝ} (hpq : p.HolderConjugate q)
+    {A C H L : ℝ≥0∞} (hA0 : A ≠ 0) (hA : A ≠ ∞) (hC : C * H < A ^ (1 / q)) (hL : A ≤ L * H) :
+    C * A ^ (1 / p) < L := by
+  have hp : 0 < 1 / p := one_div_pos.2 hpq.pos
+  have hAp0 : A ^ (1 / p) ≠ 0 := by simp [rpow_eq_zero_iff, hA0, hpq.nonneg]
+  have hApt : A ^ (1 / p) ≠ ∞ := rpow_ne_top_of_nonneg hp.le hA
+  -- `C H A^(1/p) < A^(1/q) A^(1/p) = A ≤ L H`, and `H` cancels.
+  have h₁ : C * H * A ^ (1 / p) < A := by
+    have hsplit : A ^ (1 / q) * A ^ (1 / p) = A := by
+      rw [← rpow_add_of_nonneg _ _ (one_div_pos.2 hpq.symm.pos).le hp.le, add_comm,
+        hpq.one_div_add_one_div, one_div_one, rpow_one]
+    simpa only [hsplit] using ENNReal.mul_lt_mul_left hAp0 hApt hC
+  refine lt_of_not_ge fun hle ↦ (h₁.trans_le hL).not_ge ?_
+  calc L * H ≤ C * A ^ (1 / p) * H := by gcongr
+    _ = C * H * A ^ (1 / p) := by ring
 
 /-- For `1 ≤ r` and `a ≤ b`, `a ^ r ≤ b ^ (r - 1) * a`. -/
 theorem rpow_le_rpow_sub_one_mul {a b : ℝ≥0∞} (hab : a ≤ b) {r : ℝ} (hr : 1 ≤ r) :

@@ -63,43 +63,76 @@ open MeasureTheory ProbabilityTheory Set
 
 namespace TauCeti.Probability.RandomizedSmoothing
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {ι : Type*} [DecidableEq ι]
+section HitCount
 
-/-! ### The hit count -/
+variable {E : Type*} [Add E] [SMul ℝ E] {ι : Type*}
 
-/-- The number of noisy samples `x + σ • ω i` on which the base classifier `C` returns the
-class `A`. -/
-def hitCount (σ : ℝ) (C : E → ι) (x : E) (A : ι) {N : ℕ} (ω : Fin N → E) : ℕ :=
-  (Finset.univ.filter fun i => C (x + σ • ω i) = A).card
+/-- The number of noisy inputs in the sample `ω` on which `C` returns the class `A`. -/
+def hitCount {N : ℕ} (σ : ℝ) (C : E → ι) (x : E) (A : ι) (ω : Fin N → E) : ℕ := by
+  classical
+  exact (Finset.univ.filter fun i => C (x + σ • ω i) = A).card
 
-variable {σ : ℝ} {C : E → ι} {x : E} {A : ι} {N : ℕ} {α : ℝ}
+/-- The filtered-cardinality formula for the hit count. -/
+theorem hitCount_def [DecidableEq ι] {N : ℕ} (σ : ℝ) (C : E → ι) (x : E) (A : ι) (ω : Fin N → E) :
+    hitCount σ C x A ω = (Finset.univ.filter fun i => C (x + σ • ω i) = A).card := by
+  unfold hitCount
+  congr 1
+  ext i
+  simp
 
-/-- The count defining the hit count. -/
-theorem hitCount_def (σ : ℝ) (C : E → ι) (x : E) (A : ι) (ω : Fin N → E) :
-    hitCount σ C x A ω = (Finset.univ.filter fun i => C (x + σ • ω i) = A).card := (rfl)
-
-/-- The hit count is the sum over the samples of the indicator of a hit. -/
-theorem hitCount_eq_sum_indicator (σ : ℝ) (C : E → ι) (x : E) (A : ι) (ω : Fin N → E) :
-    hitCount σ C x A ω = ∑ i, {z | C (x + σ • z) = A}.indicator (1 : E → ℕ) (ω i) := by
+/-- The hit count is the sum of the indicators of the class decision region. -/
+theorem hitCount_eq_sum_indicator {N : ℕ} (σ : ℝ) (C : E → ι) (x : E) (A : ι) (ω : Fin N → E) :
+    hitCount σ C x A ω =
+      ∑ i, {z : E | C (x + σ • z) = A}.indicator (1 : E → ℕ) (ω i) := by
+  classical
   rw [hitCount_def, Finset.card_filter]
   simp [indicator_apply]
 
-/-- At most all `N` samples are hits. -/
-theorem hitCount_le (σ : ℝ) (C : E → ι) (x : E) (A : ι) (ω : Fin N → E) :
-    hitCount σ C x A ω ≤ N :=
-  (Finset.card_filter_le _ _).trans_eq (Finset.card_fin N)
+/-- A sample of size `N` contains at most `N` hits. -/
+theorem hitCount_le {N : ℕ} (σ : ℝ) (C : E → ι) (x : E) (A : ι) (ω : Fin N → E) :
+    hitCount σ C x A ω ≤ N := by
+  classical
+  exact (Finset.card_filter_le _ _).trans_eq (Finset.card_fin N)
 
-/-- For a constant classifier, every sample is a hit for its class. -/
+/-- An empty sample contains no hits. -/
 @[simp]
-theorem hitCount_const_self (σ : ℝ) (A : ι) (x : E) (ω : Fin N → E) :
+theorem hitCount_zero (σ : ℝ) (C : E → ι) (x : E) (A : ι) (ω : Fin 0 → E) :
+    hitCount σ C x A ω = 0 := by
+  simp [hitCount_eq_sum_indicator]
+
+/-- Every sample is a hit for the class of a constant classifier. -/
+@[simp]
+theorem hitCount_const_self {N : ℕ} (σ : ℝ) (A : ι) (x : E) (ω : Fin N → E) :
     hitCount σ (fun _ => A) x A ω = N := by
-  simp [hitCount_def]
+  simp [hitCount_eq_sum_indicator]
 
-/-- For a constant classifier, no sample is a hit for another class. -/
+/-- A constant classifier has no hits for a different class. -/
 @[simp]
-theorem hitCount_const_of_ne (σ : ℝ) {a c : ι} (h : a ≠ c) (x : E) (ω : Fin N → E) :
-    hitCount σ (fun _ => a) x c ω = 0 := by
-  simp [hitCount_def, h]
+theorem hitCount_const_of_ne {N : ℕ} (σ : ℝ) (x : E) {a A : ι} (h : a ≠ A)
+    (ω : Fin N → E) : hitCount σ (fun _ => a) x A ω = 0 := by
+  simp [hitCount_eq_sum_indicator, h]
+
+variable [MeasurableSpace E] [MeasurableAdd E] [MeasurableConstSMul ℝ E]
+  [MeasurableSpace ι] [MeasurableSingletonClass ι]
+
+variable {C : E → ι}
+
+private theorem measurableSet_hit (hC : Measurable C) (σ : ℝ) (x : E) (A : ι) :
+    MeasurableSet {z : E | C (x + σ • z) = A} :=
+  (hC.comp (by fun_prop)) (measurableSet_singleton A)
+
+/-- The hit count of a measurable classifier is measurable. -/
+@[fun_prop]
+theorem measurable_hitCount {σ : ℝ} {C : E → ι} {x : E} {A : ι} {N : ℕ}
+    (hC : Measurable C) : Measurable (hitCount (N := N) σ C x A) := by
+  simp_rw [funext (hitCount_eq_sum_indicator σ C x A)]
+  exact Finset.measurable_sum _ fun i _ =>
+    (measurable_const.indicator (measurableSet_hit hC σ x A)).comp (measurable_pi_apply i)
+
+end HitCount
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {ι : Type*}
+  {σ : ℝ} {C : E → ι} {x : E} {A : ι} {N : ℕ} {α : ℝ}
 
 /-! ### The failure event -/
 
@@ -121,27 +154,34 @@ theorem mem_certifyFailure_iff {ω : Fin N → E} :
         (σ * (gaussianReal 0 1).quantile (cpLower α N (hitCount σ C x A ω))) :=
   Iff.rfl
 
+/-- No certificate is returned from an empty sample at a level below one. -/
+@[simp]
+theorem certifyFailure_zero {α : ℝ} (hα : α < 1) (σ : ℝ) (C : E → ι) (x : E) (A : ι) :
+    certifyFailure σ C x A α 0 = ∅ := by
+  ext ω
+  simp [hα]
+
+/-- At level zero no sample passes the acceptance test. -/
+@[simp]
+theorem certifyFailure_level_zero (σ : ℝ) (C : E → ι) (x : E) (A : ι) (N : ℕ) :
+    certifyFailure σ C x A 0 N = ∅ := by
+  ext ω
+  simp [cpLower_eq_zero_of_nonpos le_rfl (hitCount_le σ C x A ω)]
+
+/-- A certificate for the class of a constant classifier is always true. -/
+@[simp]
+theorem certifyFailure_const (α σ : ℝ) (x : E) (A : ι) (N : ℕ) :
+    certifyFailure σ (fun _ => A) x A α N = ∅ := by
+  ext ω
+  simp [smoothCertified_const]
+
 variable [BorelSpace E] [MeasurableSpace ι] [MeasurableSingletonClass ι]
-
-omit [FiniteDimensional ℝ E] [DecidableEq ι] in
-private theorem measurableSet_hit (hC : Measurable C) (σ : ℝ) (x : E) (A : ι) :
-    MeasurableSet {z : E | C (x + σ • z) = A} :=
-  (hC.comp (by fun_prop)) (measurableSet_singleton A)
-
-omit [FiniteDimensional ℝ E] in
-/-- The hit count of a measurable classifier is measurable in the samples. -/
-@[fun_prop]
-theorem measurable_hitCount (hC : Measurable C) (σ : ℝ) (x : E) (A : ι) (N : ℕ) :
-    Measurable fun ω : Fin N → E => hitCount σ C x A ω := by
-  simp_rw [hitCount_eq_sum_indicator]
-  exact Finset.measurable_sum _ fun i _ =>
-    (measurable_const.indicator (measurableSet_hit hC σ x A)).comp (measurable_pi_apply i)
 
 /-- The failure event is measurable: it depends on the samples only through the hit count. -/
 theorem measurableSet_certifyFailure (hC : Measurable C) (σ : ℝ) (x : E) (A : ι) (α : ℝ)
     (N : ℕ) : MeasurableSet (certifyFailure σ C x A α N) :=
   -- `certifyFailure` is by definition the preimage of a set of counts under the hit count.
-  measurable_hitCount hC σ x A N (.of_discrete (s := {k | 1 / 2 < cpLower α N k ∧
+  measurable_hitCount hC (.of_discrete (s := {k | 1 / 2 < cpLower α N k ∧
     ¬ SmoothCertified σ C x A (σ * (gaussianReal 0 1).quantile (cpLower α N k))}))
 
 /-- **The law of the hit count.** Under `N` independent standard Gaussian samples, the number of
@@ -150,6 +190,7 @@ theorem hasLaw_hitCount (hC : Measurable C) (σ : ℝ) (x : E) (A : ι) (N : ℕ
     HasLaw (fun ω : Fin N → E => hitCount σ C x A ω)
       Bin(N, ⟨classProb σ C A x, classProb_nonneg σ C A x, classProb_le_one σ C A x⟩)
       (Measure.pi fun _ : Fin N => stdGaussian E) := by
+  classical
   -- Count the coordinates in the event of a hit, which has probability `P_A(x)` for each sample.
   have h := hasLaw_card_filter_mem_pi (fun _ : Fin N => stdGaussian E)
     (s := fun _ => {z : E | C (x + σ • z) = A}) fun _ => measurableSet_hit hC σ x A
@@ -194,7 +235,7 @@ theorem measureReal_certifyFailure_le (hC : Measurable C) (σ : ℝ) (x : E) (A 
         measureReal_mono (certifyFailure_subset hC hα₁)
     _ = Bin(N, ⟨classProb σ C A x, classProb_nonneg σ C A x, classProb_le_one σ C A x⟩).real
         {k | classProb σ C A x < cpLower α N k} := by
-        rw [← hlaw.map_eq, map_measureReal_apply (measurable_hitCount hC σ x A N) .of_discrete,
+        rw [← hlaw.map_eq, map_measureReal_apply (measurable_hitCount hC) .of_discrete,
           preimage_ofPred_eq]
     _ ≤ α := binomial_real_lt_cpLower_le hα N _
 

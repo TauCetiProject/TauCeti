@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Multiquadratic.Quadratic.TwoRank
 public import TauCeti.RingTheory.ClassGroup.Square
+public import TauCeti.Algebra.Group.SquareRoot
 
 /-!
 # Square ideal representatives in quadratic fields
@@ -16,6 +17,17 @@ ordinary class group has index one by the genus bound on the 2-rank. Thus every 
 fractional ideal is a principal multiple of the square of a nonzero integral ideal. For an
 imaginary quadratic field, the principal factor can be absorbed into a complex rescaling
 of the ideal lattice.
+
+As the class group is finite, squaring then permutes it
+(`TauCeti.Multiquadratic.bijective_sq_classGroup_of_card_primeFactors_discr_eq_one`), so the class
+number is odd (`TauCeti.Multiquadratic.odd_classNumber_of_card_primeFactors_discr_eq_one`), and
+there are fractional ideals `𝔠 𝒞`, one in each ideal class `𝒞`, with product `(1)`
+(`TauCeti.Multiquadratic.exists_classGroup_mk_eq_and_prod_eq_one`). This normalizes ideal
+representatives so that a product over all classes is `(1)`, as in the Chowla–Selberg argument.
+These follow `New.QuadField.classGroup_sq_bijective` and
+`New.QuadField.exists_mk_eq_and_prod_eq_one` in the same grh-lean file, generalized from
+`ℚ(√-d)` with `d ≡ 7 mod 8` prime; the bijectivity is deduced from the genus bound instead of the
+direct argument of the source.
 
 See D. A. Cox, *Primes of the Form x² + ny²*, §3.B, for genus theory. The application to
 complex lattices follows `New.CMLattice.exists_latticeModule_eq_scaledIdeal_sq` in
@@ -74,5 +86,29 @@ theorem exists_image_mul_eq_image_mul_sq_of_isPrimeDiscriminant (hK : Module.fin
     exact ⟨a, ha, by rw [map_mul, mul_assoc]⟩
   · rintro ⟨a, ha, rfl⟩
     exact ⟨(x : K) * a, ⟨a, ha, rfl⟩, by rw [map_mul, mul_assoc]⟩
+
+/-- In a quadratic field with one ramified rational prime, squaring permutes the class group. -/
+theorem bijective_sq_classGroup_of_card_primeFactors_discr_eq_one
+    (hK : Module.finrank ℚ K = 2) (hD : (discr K).natAbs.primeFactors.card = 1) :
+    Function.Bijective (· ^ 2 : ClassGroup (𝓞 K) → ClassGroup (𝓞 K)) := by
+  have hs : Function.Surjective (· ^ 2 : ClassGroup (𝓞 K) → ClassGroup (𝓞 K)) := fun C ↦
+    (isSquare_classGroup_of_card_primeFactors_discr_eq_one hK hD C).imp fun r hr ↦
+      (sq r).trans hr.symm
+  exact ⟨Finite.injective_iff_surjective.mpr hs, hs⟩
+
+/-- A quadratic field with one ramified rational prime has odd class number. -/
+theorem odd_classNumber_of_card_primeFactors_discr_eq_one (hK : Module.finrank ℚ K = 2)
+    (hD : (discr K).natAbs.primeFactors.card = 1) : Odd (classNumber K) := by
+  simpa [classNumber, Nat.card_eq_fintype_card] using
+    odd_card_iff_bijective_sq.mpr (bijective_sq_classGroup_of_card_primeFactors_discr_eq_one hK hD)
+
+/-- In a quadratic field with one ramified rational prime, there are fractional ideals `𝔠 𝒞`, one
+in each ideal class `𝒞`, whose product is `(1)`. -/
+theorem exists_classGroup_mk_eq_and_prod_eq_one (hK : Module.finrank ℚ K = 2)
+    (hD : (discr K).natAbs.primeFactors.card = 1) :
+    ∃ 𝔠 : ClassGroup (𝓞 K) → (FractionalIdeal (𝓞 K)⁰ K)ˣ,
+      (∀ 𝒞, ClassGroup.mk K (𝔠 𝒞) = 𝒞) ∧ ∏ 𝒞, 𝔠 𝒞 = 1 :=
+  (ClassGroup.mk K).exists_rightInverse_prod_eq_one (ClassGroup.induction K fun I ↦ ⟨I, rfl⟩)
+    (bijective_sq_classGroup_of_card_primeFactors_discr_eq_one hK hD)
 
 end TauCeti.Multiquadratic
