@@ -68,6 +68,8 @@ Koszul twist and its tuple operation work over any ring: their integer signs are
   on the regular grading of an `A`-algebra `B` when `A → B` preserves degrees.
 * `TauCeti.InternalGrading.linearMap_ext`: linear maps agree when they agree on homogeneous
   elements.
+* `TauCeti.InternalGrading.induction_on_nonneg`: when negative pieces vanish, an additive
+  predicate follows from its values on homogeneous elements of natural-number degree.
 * `TauCeti.InternalGrading.decompose_mem_of_mem_span_sigma`: the components of an element in the
   span of homogeneous families `s p ⊆ C p` lie in the matching `C p`.
 * `TauCeti.InternalGrading.finite_piece_ne_bot`: a finitely generated internally graded module has
@@ -231,6 +233,27 @@ theorem gradedSMul_ofDecomposition_of_algebraMap_mem {A B : Type*} [CommSemiring
     rw [ofDecomposition_piece] at hb ⊢
     rw [Algebra.smul_def]
     exact SetLike.GradedMul.mul_mem (hf ha) hb
+
+/-- When the negative pieces vanish, a predicate closed under addition holds everywhere if it
+holds on homogeneous elements of natural-number degree. The degree-zero case already supplies
+the predicate at zero, so no separate zero hypothesis is needed. -/
+@[elab_as_elim]
+theorem induction_on_nonneg (G : InternalGrading R M ℤ) (hneg : ∀ p < 0, G.piece p = ⊥)
+    {P : M → Prop}
+    (homogeneous : ∀ (n : ℕ) (a : G.piece (n : ℤ)), P a.val)
+    (add : ∀ a b, P a → P b → P (a + b)) (a : M) : P a := by
+  have hzero : P 0 := by
+    simpa only [Submodule.coe_zero] using homogeneous 0 0
+  induction a using DirectSum.Decomposition.inductionOn G.piece with
+  | zero => exact hzero
+  | add x y hx hy => exact add x y hx hy
+  | @homogeneous p a =>
+    cases p with
+    | ofNat n => exact homogeneous n a
+    | negSucc n =>
+      have ha : a.val = 0 :=
+        (Submodule.eq_bot_iff _).1 (hneg _ (Int.negSucc_lt_zero _)) _ a.prop
+      simpa only [ha] using hzero
 
 /-- Two linear maps over any scalar semiring on an internally graded module agree if they agree
 on homogeneous elements. No compatibility between the scalar action and the grading is needed. -/

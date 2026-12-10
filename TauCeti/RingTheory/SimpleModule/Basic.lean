@@ -66,6 +66,14 @@ variable {R M N : Type*} [Ring R] [AddCommGroup M] [Module R M] [AddCommGroup N]
 
 section SimpleModule
 
+/-- A proper submodule containing the kernel of a linear map to a simple module equals
+that kernel. -/
+theorem _root_.LinearMap.ker_eq_of_le_of_ne_top [IsSimpleModule R N] (f : M →ₗ[R] N)
+    {U : Submodule R M} (hle : LinearMap.ker f ≤ U) (hU : U ≠ ⊤) : LinearMap.ker f = U := by
+  have hf : f ≠ 0 := fun h => hU (top_unique ((LinearMap.ker_eq_top.mpr h) ▸ hle))
+  have hker := LinearMap.isCoatom_ker_of_surjective (f.surjective_of_ne_zero hf)
+  exact ((hker.le_iff.mp hle).resolve_left hU).symm
+
 /-- **In a simple module a commuting scalar that kills one nonzero element kills every element.**
 The scalar `c` may act through any action commuting with the `R`-action: a natural number or an
 integer, an element of the center of `R`, or an `R`-linear endomorphism of `M`. -/

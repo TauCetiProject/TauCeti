@@ -87,6 +87,14 @@ variable {V ι κ : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
   (hcover : ∀ j x, x ∈ W j → ∃ a, x ∈ W' a ∧ W' a ⊆ W j ∧
     affineSpan ℝ (W' a) = affineSpan ℝ (W j))
 
+/-- Reading a path in a covered wall family preserves its ambient vertex list. -/
+theorem vertices_map_val_wallCoverPrefunctor {x y : WallComplement W'}
+    (p : AdmissiblePLPath x y) :
+    ((WallComplement.wallCoverPrefunctor hclosed hcover).mapPath p).vertices.map
+      WallComplement.val = p.vertices.map WallComplement.val := by
+  simp only [Prefunctor.vertices_mapPath, List.map_map, Function.comp_def,
+    WallComplement.wallCoverPrefunctor_obj_val]
+
 /-- Forgetting the additional cuts of a wall cover preserves the continuous realization,
 with endpoints identified by their ambient values. -/
 @[simp]

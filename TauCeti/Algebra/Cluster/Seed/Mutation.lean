@@ -45,6 +45,14 @@ theorem admissible_iff {s : Seed c row u B} :
       IsUnit (algebraMap R B (s.state.valueAtOne c k)) :=
   (Iff.rfl)
 
+/-- Every binary seed over `R` in an ambient algebra where `2` is a unit is admissible. -/
+theorem admissible_of_isBinary (s : Seed (CoefficientSystem.trivial R) row u B)
+    (hs : s.state.IsBinary) (h2 : IsUnit (algebraMap R B 2)) : s.Admissible := by
+  rw [admissible_iff]
+  intro k _
+  rw [hs.valueAtOne (CoefficientSystem.trivial R) k]
+  simpa using h2
+
 /-- A zero exchange column forces its compatibility weight to vanish. -/
 theorem weights_eq_zero_of_column_eq_zero (s : Seed c row u B) (k : K)
     (h : ∀ i, s.state.exchange.matrix i k = 0) : s.weights k = 0 := by

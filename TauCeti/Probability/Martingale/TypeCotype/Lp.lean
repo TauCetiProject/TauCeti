@@ -67,7 +67,7 @@ variable {Ω T X : Type*} [MeasurableSpace T] {μ : Measure T} [NormedAddCommGro
 /-- The `Lʳ(T)` norms of the jump terms of the representatives of a sequence in `Lʳ(T; X)` are the
 jump terms of the sequence. -/
 private theorem eLpNorm_jumpTerm_coeFn [Fact (1 ≤ r)] (f : ℕ → Ω → Lp X r μ) (ω : Ω) (i : ℕ) :
-    eLpNorm (jumpTerm (fun k ↦ ⇑(f k ω)) i) r μ = jumpTerm f i ω := by
+    eLpNorm (jumpTerm (fun k ↦ ⇑(f k ω)) · i) r μ = jumpTerm f ω i := by
   cases i with
   | zero =>
     simp only [jumpTerm_zero, Lp.eNorm_def]
@@ -81,7 +81,7 @@ private theorem eLpNorm_jumpTerm_coeFn [Fact (1 ≤ r)] (f : ℕ → Ω → Lp X
 the jump terms. -/
 private theorem jumpNorm_coeFn_eq (f : ℕ → Ω → Lp X r μ) (N : ℕ) (s : ℝ) (ω : Ω) :
     jumpNorm (fun k ↦ ⇑(f k ω)) N s =
-      fun t ↦ (∑ i ∈ range (N + 1), jumpTerm (fun k ↦ ⇑(f k ω)) i t ^ s) ^ (1 / s) :=
+      fun t ↦ (∑ i ∈ range (N + 1), jumpTerm (fun k ↦ ⇑(f k ω)) t i ^ s) ^ (1 / s) :=
   funext fun t ↦ jumpNorm_eq_sum_jumpTerm _ N s t
 
 /-- **The jump norm below the diagonal, fibrewise.** For a sequence `f` in `Lʳ(T; X)` and an inner

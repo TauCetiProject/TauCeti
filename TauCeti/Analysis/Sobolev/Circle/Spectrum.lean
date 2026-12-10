@@ -131,15 +131,6 @@ private theorem continuous_mulOperatorEquiv :
   continuous_induced_rng.2 <| by simpa only [Function.comp_def, coe_mulOperatorEquiv]
     using continuous_mulOperator
 
-private theorem continuous_mulOperatorEquiv_symm :
-    Continuous (mulOperatorEquiv (s := s) (A := A)).symm := by
-  have h (S : (mulOperator (s := s) (A := A)).range) :
-      mulOperatorEquiv.symm S = (S : CircleSobolev s A →L[ℂ] _) 1 := by
-    conv_rhs => rw [← mulOperatorEquiv.apply_symm_apply S]
-    rw [coe_mulOperatorEquiv, mulOperator_apply_apply, mul_one]
-  exact (continuous_congr h).2 <|
-    (ContinuousLinearMap.apply ℂ (CircleSobolev s A) 1).continuous.comp continuous_subtypeVal
-
 /-! ### Characters of `H^s(A)` -/
 
 /-- Every algebra homomorphism `H^s(A) → ℂ` is continuous. -/
