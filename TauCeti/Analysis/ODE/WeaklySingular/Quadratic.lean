@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Analysis.ODE.WeaklySingular.BilinearIntegral
+
 public import TauCeti.Analysis.ODE.WeaklySingular.Basic
 import Mathlib.Topology.ContinuousMap.Compact
 import Mathlib.Topology.Order.ProjIcc
@@ -276,27 +278,23 @@ private theorem exists_duhamel_bilin (hT : 0 ≤ T) (hK : 0 ≤ K)
   have hint (w z : VanishingAtZero X hT) (t : Icc 0 T) := intervalIntegrable_clm_apply_bilin
     (B := B) hκ hκ' hS hSC (continuousOn_rpow_smul_unweight κ w)
     (continuousOn_rpow_smul_unweight κ z) t.property
-  let D : VanishingAtZero X hT →ₗ[ℝ] VanishingAtZero X hT →ₗ[ℝ] VanishingAtZero X hT :=
-    LinearMap.mk₂ ℝ (fun w z ↦ weight hT hκ (hcont w z))
-      (fun w₁ w₂ z ↦ VanishingAtZero.ext fun t ↦ by
-        simp only [map_add, ContinuousMap.add_apply, inclₗᵢ_weight, ← smul_add, unweight_add,
-          add_apply, ← intervalIntegral.integral_add (hint w₁ z t) (hint w₂ z t)])
-      (fun c w z ↦ VanishingAtZero.ext fun t ↦ by
-        simp only [map_smul, ContinuousMap.smul_apply, inclₗᵢ_weight, unweight_smul, smul_apply,
-          intervalIntegral.integral_smul, smul_comm c])
-      (fun w z₁ z₂ ↦ VanishingAtZero.ext fun t ↦ by
-        simp only [map_add, ContinuousMap.add_apply, inclₗᵢ_weight, ← smul_add, unweight_add,
-          ← intervalIntegral.integral_add (hint w z₁ t) (hint w z₂ t)])
-      (fun c w z ↦ VanishingAtZero.ext fun t ↦ by
-        simp only [map_smul, ContinuousMap.smul_apply, inclₗᵢ_weight, unweight_smul,
-          intervalIntegral.integral_smul, smul_comm c])
+  let eval (t : Icc 0 T) : VanishingAtZero X hT →ₗ[ℝ] X :=
+    { toFun := fun w ↦ inclₗᵢ w t
+      map_add' := fun _ _ ↦ by simp
+      map_smul' := fun _ _ ↦ by simp }
+  let input (s : ℝ) : VanishingAtZero X hT →ₗ[ℝ] X :=
+    { toFun := fun w ↦ unweight κ w s
+      map_add' := fun w z ↦ unweight_add κ w z s
+      map_smul' := fun c w ↦ unweight_smul κ c w s }
   have hD (w z : VanishingAtZero X hT) :
-      ‖D w z‖ ≤ C * beta (1 - 2 * κ) κ * K * ‖w‖ * ‖z‖ :=
+      ‖weight hT hκ (hcont w z)‖ ≤ C * beta (1 - 2 * κ) κ * K * ‖w‖ * ‖z‖ :=
     norm_weight_le hT hκ (hcont w z) fun t ht ↦
       norm_rpow_smul_integral_clm_apply_bilin_le hκ hκ' hSC hK hB ht.1
         (fun s hs ↦ norm_rpow_smul_unweight_le κ w s (Icc_subset_Icc_right ht.2 hs))
         fun s hs ↦ norm_rpow_smul_unweight_le κ z s (Icc_subset_Icc_right ht.2 hs)
-  exact ⟨D.mkContinuous₂ _ hD, hD, fun w z t ↦ inclₗᵢ_weight hT hκ (hcont w z) t⟩
+  exact exists_bilinear_of_intervalIntegral Subtype.val eval (fun h ↦ VanishingAtZero.ext h)
+    input B S (fun t ↦ (t : ℝ) ^ κ) (fun w z ↦ weight hT hκ (hcont w z))
+    (fun w z ↦ inclₗᵢ_weight hT hκ (hcont w z)) hint hD
 
 variable [CompleteSpace X] (hK : 0 ≤ K) (hB : ∀ x y, ‖B x y‖ ≤ K * ‖x‖ * ‖y‖)
 

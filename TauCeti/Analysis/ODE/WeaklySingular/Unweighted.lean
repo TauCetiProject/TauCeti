@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Analysis.ODE.WeaklySingular.BilinearIntegral
+
 public import TauCeti.Analysis.ODE.WeaklySingular.Basic
 public import TauCeti.Analysis.Normed.Operator.QuadraticCorrection.BilinearFixedPoint
 import Mathlib.Topology.ContinuousMap.Compact
@@ -54,21 +56,14 @@ private theorem exists_unweighted_duhamel_bilin (ha₀ : 0 < a) (ha : a < 1) (hT
       (continuousOn_weighted_bilinear_intervalPath B ha hT w z) ha (by linarith) t.property
   let I (w z : C(Icc 0 T, X)) : C(Icc 0 T, X) :=
     ⟨_, continuousOn_iff_continuous_domRestrict.mp (hcont w z)⟩
-  let D : C(Icc 0 T, X) →ₗ[ℝ] C(Icc 0 T, X) →ₗ[ℝ] C(Icc 0 T, X) :=
-    LinearMap.mk₂ ℝ I
-      (fun w v z ↦ ContinuousMap.ext fun t ↦ by
-        simpa [I, F, IccExtend, map_add, add_apply] using
-          intervalIntegral.integral_add (hint w z t) (hint v z t))
-      (fun c w z ↦ ContinuousMap.ext fun t ↦ by
-        simp [I, F, IccExtend, map_smul, smul_apply, intervalIntegral.integral_smul])
-      (fun w z v ↦ ContinuousMap.ext fun t ↦ by
-        simpa [I, F, IccExtend, map_add] using
-          intervalIntegral.integral_add (hint w z t) (hint w v t))
-      (fun c w z ↦ ContinuousMap.ext fun t ↦ by
-        simp [I, F, IccExtend, map_smul, intervalIntegral.integral_smul])
+  let eval (t : Icc 0 T) : C(Icc 0 T, X) →ₗ[ℝ] X :=
+    { toFun := fun w ↦ w t
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl }
+  let input (s : ℝ) := eval (projIcc 0 T hT s)
   have hC := nonneg_of_norm_le_rpow hSC
   have hβ := (beta_pos ha₀ (sub_pos.mpr ha)).le
-  have hD (w z : C(Icc 0 T, X)) : ‖D w z‖ ≤
+  have hD (w z : C(Icc 0 T, X)) : ‖I w z‖ ≤
       C * beta a (1 - a) * T ^ (1 - a) * K * ‖w‖ * ‖z‖ := by
     apply (ContinuousMap.norm_le _ (by positivity)).2
     intro t
@@ -82,7 +77,10 @@ private theorem exists_unweighted_duhamel_bilin (ha₀ : 0 < a) (ha : a < 1) (hT
       hSC t.property.1 hbound
     change ‖∫ s in 0..(t : ℝ), S (t - s) (F w z s)‖ ≤ _
     simpa only [hzero, Real.rpow_zero, one_smul, sub_sub_cancel, mul_assoc] using h
-  exact ⟨D.mkContinuous₂ _ hD, hD, fun _ _ _ ↦ rfl⟩
+  obtain ⟨D, hD, heval⟩ := exists_bilinear_of_intervalIntegral Subtype.val eval
+    (fun h ↦ ContinuousMap.ext h) input B S (fun _ ↦ 1) I
+    (fun _ _ _ ↦ (one_smul ℝ _).symm) hint hD
+  exact ⟨D, hD, fun w z t ↦ by simpa [eval, input, IccExtend] using heval w z t⟩
 
 /-- A quadratic Volterra equation on continuous, unweighted paths with an integrably singular
 kernel has a solution of norm at most twice the free term bound on every sufficiently short
