@@ -122,8 +122,8 @@ theorem norm_broydenUpdate_sub (B : E →L[𝕜] F) (s : E) (y : F) :
 closest to `B` in the operator norm. -/
 theorem norm_broydenUpdate_sub_le (B X : E →L[𝕜] F) (s : E) (y : F) (hX : X s = y) :
     ‖broydenUpdate B s y - B‖ ≤ ‖X - B‖ := by
-  rw [norm_broydenUpdate_sub, ← hX, ← sub_apply]
-  exact (X - B).ratio_le_opNorm s
+  rw [broydenUpdate_sub_self, ← hX, ← sub_apply]
+  exact ContinuousLinearMap.norm_rankOneDivNormSq_map_le (X - B) s
 
 /-- **Invertibility of Broyden's update.** For an invertible `B` and a nonzero step `s`, the
 update `B₊` is invertible if and only if `⟪s, B⁻¹ y⟫ ≠ 0`. -/
