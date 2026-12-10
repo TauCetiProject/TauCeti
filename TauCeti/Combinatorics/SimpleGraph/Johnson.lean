@@ -32,9 +32,9 @@ graph `TauCeti.kneserGraph α k`. The triangular graph `T(m)` is `J(m, 2)`: two 
   exchanging one element of `s` for one element outside `s`.
 * `TauCeti.johnsonGraph_isRegularOfDegree`: for finite `α`, `J(|α|, k)` is regular of degree
   `k(|α| - k)`.
-* `TauCeti.card_filter_exists_eq_insert_erase`: for `A ⊆ t` and `B` disjoint from `t`, exactly
-  `|A| |B|` vertices arise from `t` by exchanging an element of `A` for an element of `B`.
 * `TauCeti.johnsonGraph_dist`: the distance of two `k`-subsets `s`, `t` is `k - |s ∩ t|`.
+* `TauCeti.card_johnsonGraph_adj_dist_eq_add_one`, `TauCeti.card_johnsonGraph_adj_dist_add_one_eq`:
+  the numbers of neighbours of `t` one step farther from `s` and one step closer to `s`.
 * `TauCeti.johnsonGraph_preconnected`, `TauCeti.johnsonGraph_connected`: `J(|α|, k)` is
   preconnected, and connected for finite `α` with `k ≤ |α|`.
 * `TauCeti.exists_johnsonGraph_dist_eq`, `TauCeti.johnsonGraph_diam`: every distance `i ≤ k` with
@@ -179,39 +179,6 @@ theorem johnsonGraph_dist (s t : {s : Finset α | s.card = k}) :
 theorem johnsonGraph_preconnected : (johnsonGraph α k).Preconnected := fun s t ↦
   (exists_walk_length_eq t _ s rfl).elim fun p _ ↦ p.reachable
 
-/-- **Counting neighbours by exchanges.** For a `k`-subset `t`, a set `A ⊆ t` and a set `B`
-disjoint from `t`, exactly `|A| |B|` vertices of `J(|α|, k)` arise from `t` by exchanging an
-element of `A` for an element of `B`. -/
-theorem card_filter_exists_eq_insert_erase [Fintype α] (t : {s : Finset α | s.card = k})
-    {A B : Finset α} (hA : A ⊆ t) (hB : Disjoint B t) :
-    #{u : {s : Finset α | s.card = k} | ∃ a ∈ A, ∃ b ∈ B,
-      (u : Finset α) = insert b ((t : Finset α).erase a)} = #A * #B := by
-  have ht : #(t : Finset α) = k := t.property
-  rw [← card_product]
-  symm
-  refine card_bij (fun p hp ↦ ⟨insert p.2 ((t : Finset α).erase p.1),
-      (card_insert_erase (hA (mem_product.1 hp).1)
-        (disjoint_left.1 hB (mem_product.1 hp).2)).trans ht⟩)
-    (fun p hp ↦ ?_) (fun p hp q hq h ↦ ?_) (fun u hu ↦ ?_)
-  · rw [mem_product] at hp
-    exact mem_filter.2 ⟨mem_univ _, _, hp.1, _, hp.2, rfl⟩
-  · rw [mem_product] at hp hq
-    have h' : insert p.2 ((t : Finset α).erase p.1) = insert q.2 ((t : Finset α).erase q.1) :=
-      congrArg Subtype.val h
-    have hpt := disjoint_left.1 hB hp.2
-    have hqt := disjoint_left.1 hB hq.2
-    have hb : p.2 = q.2 := by
-      have := h' ▸ mem_insert_self p.2 _
-      grind
-    have ha : p.1 = q.1 := by
-      by_contra hne
-      have := h' ▸ (mem_insert_of_mem (mem_erase.2 ⟨fun h ↦ hne h.symm, hA hq.1⟩) :
-        q.1 ∈ insert p.2 ((t : Finset α).erase p.1))
-      grind
-    exact Prod.ext ha hb
-  · obtain ⟨a, ha, b, hb, h⟩ := (mem_filter.1 hu).2
-    exact ⟨(a, b), mem_product.2 ⟨ha, hb⟩, Subtype.ext h.symm⟩
-
 variable (α k) in
 /-- **Degree in the Johnson graph.** `J(n, k)` is regular of degree `k(n - k)`: a neighbour of
 `s` is chosen by the element of `s` to drop and the element of its complement to add. -/
@@ -230,6 +197,69 @@ theorem johnsonGraph_isRegularOfDegree [Fintype α] :
 section Fintype
 
 variable [Fintype α]
+
+/-- In `J(|α|, k)` the neighbours of `t` one step farther from `s` than `t` arise from `t` by
+exchanging an element of `s ∩ t` for an element outside `s ∪ t`; there are
+`(k - i)(|α| - k - i)` of them, where `i` is the distance of `s` and `t`. -/
+theorem card_johnsonGraph_adj_dist_eq_add_one (s t : {s : Finset α | s.card = k}) :
+    #{u | (johnsonGraph α k).Adj t u ∧
+        (johnsonGraph α k).dist s u = (johnsonGraph α k).dist s t + 1} =
+      (k - (johnsonGraph α k).dist s t) *
+        (Fintype.card α - k - (johnsonGraph α k).dist s t) := by
+  have hs : #(s : Finset α) = k := s.property
+  have ht : #(t : Finset α) = k := t.property
+  have hst : #((s : Finset α) ∩ t) ≤ k := (card_le_card inter_subset_left).trans_eq hs
+  have hun := card_union_add_card_inter (s : Finset α) t
+  have hcard := card_filter_exists_eq_insert_erase t
+    (inter_subset_right (s₁ := (s : Finset α))) (B := ((s : Finset α) ∪ t)ᶜ)
+    (disjoint_left.2 fun x hx hxt ↦ mem_compl.1 hx (mem_union_right _ hxt))
+  rw [card_compl] at hcard
+  have h₁ : k - (k - #((s : Finset α) ∩ t)) = #((s : Finset α) ∩ t) := by omega
+  have h₂ : Fintype.card α - k - (k - #((s : Finset α) ∩ t)) =
+      Fintype.card α - #((s : Finset α) ∪ t) := by omega
+  rw [johnsonGraph_dist, h₁, h₂, ← hcard]
+  refine congrArg card (filter_congr fun u _ ↦ ?_)
+  have hu : #((s : Finset α) ∩ u) ≤ k := (card_le_card inter_subset_left).trans_eq hs
+  simp only [johnsonGraph_dist, johnsonGraph_adj_iff_exists, mem_inter, mem_compl, mem_union,
+    not_or]
+  constructor
+  · rintro ⟨⟨a, ha, b, hb, h⟩, hd⟩
+    have := card_inter_insert_erase (s : Finset α) ha hb
+    rw [← h] at this
+    refine ⟨a, ⟨?_, ha⟩, b, ⟨?_, hb⟩, h⟩ <;> by_contra hc <;> split_ifs at this <;> omega
+  · rintro ⟨a, ⟨has, ha⟩, b, ⟨hbs, hb⟩, h⟩
+    have := card_inter_insert_erase (s : Finset α) ha hb
+    rw [← h] at this
+    split_ifs at this
+    exact ⟨⟨a, ha, b, hb, h⟩, by omega⟩
+
+/-- In `J(|α|, k)` the neighbours of `t` one step closer to `s` than `t` arise from `t` by
+exchanging an element of `t \ s` for an element of `s \ t`; there are `i ^ 2` of them, where `i`
+is the distance of `s` and `t`. -/
+theorem card_johnsonGraph_adj_dist_add_one_eq (s t : {s : Finset α | s.card = k}) :
+    #{u | (johnsonGraph α k).Adj t u ∧
+        (johnsonGraph α k).dist s u + 1 = (johnsonGraph α k).dist s t} =
+      (johnsonGraph α k).dist s t ^ 2 := by
+  have hs : #(s : Finset α) = k := s.property
+  have ht : #(t : Finset α) = k := t.property
+  have hst : #((s : Finset α) ∩ t) ≤ k := (card_le_card inter_subset_left).trans_eq hs
+  have hcard := card_filter_exists_eq_insert_erase t
+    (sdiff_subset (s := (t : Finset α)) (t := s)) (B := (s : Finset α) \ t) disjoint_sdiff_self_left
+  rw [card_sdiff, card_sdiff, hs, ht, inter_comm (t : Finset α)] at hcard
+  rw [johnsonGraph_dist, sq, ← hcard]
+  refine congrArg card (filter_congr fun u _ ↦ ?_)
+  have hu : #((s : Finset α) ∩ u) ≤ k := (card_le_card inter_subset_left).trans_eq hs
+  simp only [johnsonGraph_dist, johnsonGraph_adj_iff_exists, mem_sdiff]
+  constructor
+  · rintro ⟨⟨a, ha, b, hb, h⟩, hd⟩
+    have := card_inter_insert_erase (s : Finset α) ha hb
+    rw [← h] at this
+    refine ⟨a, ⟨ha, ?_⟩, b, ⟨?_, hb⟩, h⟩ <;> by_contra hc <;> split_ifs at this <;> omega
+  · rintro ⟨a, ⟨ha, has⟩, b, ⟨hbs, hb⟩, h⟩
+    have := card_inter_insert_erase (s : Finset α) ha hb
+    rw [← h] at this
+    split_ifs at this
+    exact ⟨⟨a, ha, b, hb, h⟩, by omega⟩
 
 /-- For `k ≤ |α|`, `J(|α|, k)` is connected. -/
 theorem johnsonGraph_connected (hk : k ≤ Fintype.card α) : (johnsonGraph α k).Connected := by
