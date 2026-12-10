@@ -77,7 +77,8 @@ theorem khinchinTerm_one : khinchinTerm 1 = log (9 / 8) := by
 /-- The terms of the series that defines Khinchin's constant are nonnegative. -/
 theorem khinchinTerm_nonneg (k : ℕ) : 0 ≤ khinchinTerm k := by
   rw [khinchinTerm_apply]
-  have h1 : 0 ≤ log ((k : ℝ) + 1) := log_nonneg (le_add_of_nonneg_left k.cast_nonneg)
+  have h1 : 0 ≤ log ((k : ℝ) + 1) := by
+    simpa only [Nat.cast_add_one] using log_natCast_nonneg (k + 1)
   have h2 : 0 ≤ log (1 + 1 / (((k : ℝ) + 1) * ((k : ℝ) + 3))) :=
     log_nonneg (le_add_of_nonneg_right (by positivity))
   exact div_nonneg (mul_nonneg h1 h2) (log_nonneg one_le_two)
@@ -86,7 +87,8 @@ theorem khinchinTerm_nonneg (k : ℕ) : 0 ≤ khinchinTerm k := by
 of index `k` is at most `log (k + 1) / (k + 1) ^ 2 / log 2`. -/
 theorem khinchinTerm_le (k : ℕ) :
     khinchinTerm k ≤ log ((k : ℝ) + 1) / ((k : ℝ) + 1) ^ 2 / log 2 := by
-  have hL : 0 ≤ log ((k : ℝ) + 1) := log_nonneg (le_add_of_nonneg_left k.cast_nonneg)
+  have hL : 0 ≤ log ((k : ℝ) + 1) := by
+    simpa only [Nat.cast_add_one] using log_natCast_nonneg (k + 1)
   -- `log (1 + u) ≤ u` and `u = 1 / ((k + 1) (k + 3)) ≤ 1 / (k + 1) ^ 2`.
   have hu : log (1 + 1 / (((k : ℝ) + 1) * ((k : ℝ) + 3))) ≤ 1 / ((k : ℝ) + 1) ^ 2 := by
     refine (log_le_sub_one_of_pos (by positivity)).trans ?_
