@@ -105,7 +105,8 @@ theorem exists_mem_cyclicFamily_of_ofUnitHom_comp_eq_legendreTwist
       (PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (ψ.comp f))).cyclicFamily := by
     have h := PrimitiveDirichletCharacter.of_zpow_mem_cyclicFamily
       (PrimitiveDirichletCharacter.of (MulChar.ofUnitHom (ψ.comp f))) (l.val : ℤ)
-    rwa [← PrimitiveDirichletCharacter.of_zpow, zpow_natCast] at h
+    rwa [PrimitiveDirichletCharacter.of_zpow, PrimitiveDirichletCharacter.of_character,
+      ← PrimitiveDirichletCharacter.of_zpow, zpow_natCast] at h
   have hstep {p : ℕ} [Fact p.Prime] (hp : p ∣ N) (η : DirichletCharacter ℂ N) :
       PrimitiveDirichletCharacter.of
           (η * changeLevel hp ((quadraticChar (ZMod p)).ringHomComp (Int.castRingHom ℂ))) =

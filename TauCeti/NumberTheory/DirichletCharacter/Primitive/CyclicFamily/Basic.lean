@@ -78,7 +78,8 @@ theorem of_ofUnitHom_comp_mem_cyclicFamily_iff {N : ℕ} [NeZero N] {G : Type*} 
     have hcomp : (ψ ^ l).comp f = ψ.comp f ^ l := MonoidHom.ext fun x ↦ by simp
     rw [hcomp, MulChar.ofUnitHom_zpow]
   rw [mem_cyclicFamily_iff_exists_zpow, Subgroup.mem_zpowers_iff]
-  simp_rw [← of_zpow, of_injective.eq_iff, hpow, (MulChar.ofUnitHom_comp_injective hf).eq_iff]
+  simp_rw [of_zpow, of_character, ← of_zpow, of_injective.eq_iff, hpow,
+    (MulChar.ofUnitHom_comp_injective hf).eq_iff]
 
 /-- The primitive source of any natural power belongs to the cyclic family. -/
 @[simp]

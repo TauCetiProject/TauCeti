@@ -6,13 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.SemidirectProduct
-public import TauCeti.NumberTheory.DirichletCharacter.Primitive.Group
+public import TauCeti.NumberTheory.DirichletCharacter.Primitive.GaloisAction
 public import TauCeti.NumberTheory.ModularForms.Newforms.Fields
+public import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
 public import TauCeti.NumberTheory.ModularForms.Newforms.QuadraticSelfTwist
-import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.FieldTheory.IsAlgClosed.Automorphism
 import TauCeti.NumberTheory.ModularForms.Newforms.GaloisConjugate
-import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
 import TauCeti.NumberTheory.ModularForms.Newforms.StrongMultiplicityOne.Nebentypus
 
 /-!
@@ -50,8 +48,6 @@ self-twists, the CM case of Atkin–Li, §§3–4.
 
 ## Main results
 
-* `HeckeRing.GL2.Newform.qExpansion_coeff_mem_algebraicClosure`: the coefficients of a newform
-  are algebraic.
 * `HeckeRing.GL2.Newform.qExpansion_coeff_primitiveTwist_ringHomComp`: Galois conjugation
   commutes with primitive twisting.
 * `HeckeRing.GL2.Newform.coe_primitiveTwist_character_of`,
@@ -62,8 +58,7 @@ self-twists, the CM case of Atkin–Li, §§3–4.
   `HeckeRing.GL2.Newform.IsInnerTwist.inv`: the identity, the composition law and the inverse.
 * `HeckeRing.GL2.Newform.mk_one_mem_innerTwists_iff`: the inner twists with `σ = id` are the
   self-twists.
-* `HeckeRing.GL2.Newform.sq_eq_one_of_coe_primitiveTwist_eq`,
-  `HeckeRing.GL2.Newform.sq_eq_one_of_mk_one_mem_innerTwists`: self-twists are quadratic.
+* `HeckeRing.GL2.Newform.sq_eq_one_of_mk_one_mem_innerTwists`: self-twists are quadratic.
 * `HeckeRing.GL2.Newform.isQuadraticSelfTwist_iff_mk_one_mem_innerTwists`: the nontrivial
   self-twists are the quadratic self-twists.
 
@@ -82,11 +77,6 @@ namespace HeckeRing.GL2.Newform
 open TauCeti UpperHalfPlane
 
 variable {M N : ℕ} [NeZero N] {k : ℤ}
-
-/-- The Fourier coefficients of a newform are algebraic numbers. -/
-theorem qExpansion_coeff_mem_algebraicClosure (f : Newform N k) (n : ℕ) :
-    (qExpansion 1 f.toCuspForm).coeff n ∈ algebraicClosure ℚ ℂ :=
-  mem_algebraicClosure_iff.mpr ((f.isIntegral_qExpansion_coeff n).tower_top (A := ℚ)).isAlgebraic
 
 /-- **Galois conjugation commutes with primitive twisting.** Let `σ` be an automorphism of `ℂ`
 and `g` a newform whose coefficients are the conjugates by `σ` of those of `f`. Then the
@@ -110,8 +100,7 @@ theorem qExpansion_coeff_primitiveTwist_ringHomComp [NeZero M] {R : ℕ} [NeZero
   -- the nebentypus of `g` is that of `F = f^σ`, namely `σ ∘ χ_f`
   have hgF : g.χ.comp (ZMod.unitsMap hRL) = F.χ.comp (ZMod.unitsMap hNL) :=
     χ_comp_unitsMap_eq_of_forall_notMem_qExpansion_coeff_eq g F hRL hNL (S := ∅) fun n _ _ ↦ by
-      rw [hg n, hF, PowerSeries.coeff_map]
-      rfl
+      rw [hg n, hF, PowerSeries.coeff_map, RingEquiv.coe_toRingHom]
   have hχ : G.χ.comp (ZMod.unitsMap hPL) = g.χ.comp (ZMod.unitsMap hRL) *
       ((ψ.ringHomComp σ).toUnitHom.comp (ZMod.unitsMap hML)) ^ 2 := by
     rw [hGχ, MonoidHom.comp_assoc, primitiveTwist_χ_comp_unitsMap f ψ hPL hNL hML, hgF, hFχ]
@@ -127,8 +116,7 @@ theorem qExpansion_coeff_primitiveTwist_ringHomComp [NeZero M] {R : ℕ} [NeZero
     simp [this]
   obtain ⟨-, hcoe⟩ := g.level_eq_primitiveTwistLevel_and_coe_eq_primitiveTwist
     (ψ.ringHomComp σ) G hPL hRL hML hχ (S := ∅) fun p hp hpL _ ↦ hprime p hp hpL
-  rw [← hcoe, hG, PowerSeries.coeff_map]
-  rfl
+  rw [← hcoe, hG, PowerSeries.coeff_map, RingEquiv.coe_toRingHom]
 
 /-- Twisting by a Dirichlet character is twisting by the primitive character inducing it. -/
 theorem coe_primitiveTwist_character_of [NeZero M] (f : Newform N k)
@@ -163,10 +151,9 @@ structure IsInnerTwist (f : Newform N k) (ψ : PrimitiveDirichletCharacter)
 
 /-- **The identity inner twist** is `(1, id)`. -/
 theorem isInnerTwist_one (f : Newform N k) : f.IsInnerTwist 1 1 where
-  mem_coefficientField_iff _ := Iff.rfl
+  mem_coefficientField_iff a := by rw [AlgEquiv.one_apply]
   qExpansion_coeff_primitiveTwist n := by
-    rw [PrimitiveDirichletCharacter.character_one, coe_primitiveTwist_one]
-    rfl
+    rw [PrimitiveDirichletCharacter.character_one, coe_primitiveTwist_one, AlgEquiv.one_apply]
 
 /-- **The composition law.** Applying the inner twist `(φ, τ)` and then `(ψ, σ)` gives the inner
 twist `(ψ · σ(φ), σ ∘ τ)`, where `σ(φ)` is the primitive character with values conjugated by
@@ -177,14 +164,11 @@ theorem IsInnerTwist.mul {f : Newform N k} {ψ φ : PrimitiveDirichletCharacter}
   mem_coefficientField_iff a :=
     (h.mem_coefficientField_iff (τ a)).trans (h'.mem_coefficientField_iff a)
   qExpansion_coeff_primitiveTwist n := by
-    obtain ⟨σ', hσ'⟩ := σ.toRingEquiv.exists_ringEquiv_apply_algebraMap (Ω := ℂ)
-    replace hσ' : ∀ x : algebraicClosure ℚ ℂ, σ' x = σ x := hσ'
+    obtain ⟨σ', hσ', hσχ⟩ := MulChar.exists_ringEquiv_smul_eq_ringHomComp σ
     rw [← coe_primitiveTwist_primitiveTwist_character, PrimitiveDirichletCharacter.character_smul,
-      MulChar.smul_eq_ringHomComp σ φ.character (τ := σ') hσ',
-      qExpansion_coeff_primitiveTwist_ringHomComp f φ.character σ' _
-        fun m ↦ (h.qExpansion_coeff_primitiveTwist m).trans (hσ' ⟨_, _⟩).symm,
-      h'.qExpansion_coeff_primitiveTwist n, AlgEquiv.mul_apply]
-    exact hσ' _
+      hσχ, qExpansion_coeff_primitiveTwist_ringHomComp f φ.character σ' _
+        fun m ↦ (h.qExpansion_coeff_primitiveTwist m).trans (hσ' _).symm,
+      h'.qExpansion_coeff_primitiveTwist n, AlgEquiv.mul_apply, hσ']
 
 /-- **The inverse.** The inverse of the inner twist `(ψ, σ)` is `(σ⁻¹(ψ⁻¹), σ⁻¹)`. -/
 theorem IsInnerTwist.inv {f : Newform N k} {ψ : PrimitiveDirichletCharacter}
@@ -193,11 +177,9 @@ theorem IsInnerTwist.inv {f : Newform N k} {ψ : PrimitiveDirichletCharacter}
   mem_coefficientField_iff a := by
     simpa using (h.mem_coefficientField_iff (σ⁻¹ a)).symm
   qExpansion_coeff_primitiveTwist n := by
-    obtain ⟨ρ, hρ⟩ := (σ⁻¹).toRingEquiv.exists_ringEquiv_apply_algebraMap (Ω := ℂ)
-    replace hρ : ∀ x : algebraicClosure ℚ ℂ, ρ x = σ⁻¹ x := hρ
+    obtain ⟨ρ, hρ, hρχ⟩ := MulChar.exists_ringEquiv_smul_eq_ringHomComp σ⁻¹
     rw [PrimitiveDirichletCharacter.character_smul, PrimitiveDirichletCharacter.character_inv,
-      MulChar.smul_eq_ringHomComp σ⁻¹ ψ.character⁻¹ (τ := ρ) hρ,
-      qExpansion_coeff_primitiveTwist_ringHomComp (f.primitiveTwist ψ.character)
+      hρχ, qExpansion_coeff_primitiveTwist_ringHomComp (f.primitiveTwist ψ.character)
         ψ.character⁻¹ ρ f fun m ↦ ?_, coe_primitiveTwist_primitiveTwist_inv]
     · exact hρ ⟨_, _⟩
     rw [h.qExpansion_coeff_primitiveTwist m, hρ, ← AlgEquiv.mul_apply, inv_mul_cancel,
@@ -215,6 +197,7 @@ noncomputable def innerTwists (f : Newform N k) :
   inv_mem' h := h.inv
 
 /-- Membership in the group of inner twists of `f`. -/
+@[simp]
 theorem mem_innerTwists_iff (f : Newform N k)
     (x : PrimitiveDirichletCharacter ⋊[MulDistribMulAction.toMulAut _ _]
       (algebraicClosure ℚ ℂ ≃ₐ[ℚ] algebraicClosure ℚ ℂ)) :
@@ -228,27 +211,9 @@ theorem mk_one_mem_innerTwists_iff (f : Newform N k) (ψ : PrimitiveDirichletCha
       ⇑(f.primitiveTwist ψ.character).toCuspForm = ⇑f.toCuspForm := by
   rw [mem_innerTwists_iff]
   refine ⟨fun h' ↦ (level_eq_and_coe_eq_of_forall_notMem_qExpansion_coeff_eq _ f (S := ∅)
-    fun n _ _ _ ↦ h'.qExpansion_coeff_primitiveTwist n).2, fun h ↦ ⟨fun _ ↦ Iff.rfl, fun n ↦ ?_⟩⟩
-  rw [h]
-  rfl
-
-/-- **Self-twists are quadratic.** If the primitive twist of `f` by `ψ` is `f`, then `ψ² = 1`:
-twisting by `ψ` multiplies the nebentypus by `ψ²`. -/
-theorem sq_eq_one_of_coe_primitiveTwist_eq [NeZero M] {f : Newform N k}
-    {ψ : DirichletCharacter ℂ M} (h : ⇑(f.primitiveTwist ψ).toCuspForm = ⇑f.toCuspForm) :
-    ψ ^ 2 = 1 := by
-  set P := f.primitiveTwistLevel ψ
-  have hPL : P ∣ P * N * M := Dvd.intro (N * M) (by ring)
-  have hNL : N ∣ P * N * M := Dvd.intro (P * M) (by ring)
-  have hML : M ∣ P * N * M := Dvd.intro_left _ rfl
-  have hχ := χ_comp_unitsMap_eq_of_forall_notMem_qExpansion_coeff_eq (f.primitiveTwist ψ) f hPL
-    hNL (S := ∅) fun n _ _ ↦ by rw [h]
-  rw [primitiveTwist_χ_comp_unitsMap f ψ hPL hNL hML] at hχ
-  ext u
-  obtain ⟨v, rfl⟩ := ZMod.unitsMap_surjective hML u
-  have hv := DFunLike.congr_fun hχ v
-  rw [MonoidHom.mul_apply, mul_eq_left] at hv
-  simpa [pow_two] using congrArg Units.val hv
+    fun n _ _ _ ↦ h'.qExpansion_coeff_primitiveTwist n).2,
+    fun h ↦ ⟨fun a ↦ by rw [AlgEquiv.one_apply], fun n ↦ ?_⟩⟩
+  rw [h, AlgEquiv.one_apply]
 
 /-- **Self-twists are quadratic**: an inner twist `(ψ, id)` of `f` has `ψ² = 1`. -/
 theorem sq_eq_one_of_mk_one_mem_innerTwists {f : Newform N k} {ψ : PrimitiveDirichletCharacter}
