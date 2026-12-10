@@ -35,8 +35,7 @@ theorem categoricalMeasure_toNNReal_barycenter :
       uniformOn Set.univ := by
   classical
   ext s hs
-  simp [categoricalMeasure_def, Measure.dirac_apply' _ hs, uniformOn_univ,
-    Measure.count_apply_finite' s.toFinite hs, Set.indicator_apply, Finset.sum_ite,
-    div_eq_mul_inv]
+  rw [categoricalMeasure_def, uniformOn_univ, Measure.count_apply_finite' s.toFinite hs]
+  simp [Measure.dirac_apply' _ hs, Set.indicator_apply, Finset.sum_ite, div_eq_mul_inv]
 
 end TauCeti.Probability

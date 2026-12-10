@@ -15,8 +15,9 @@ import TauCeti.Geometry.Convex.ConvexSpace.NNReal
 
 Allocating a Poisson total among finitely many categories with fixed multinomial weights
 produces independent Poisson counts. Conversely, conditioning independent Poisson counts on
-their total gives a multinomial law with weights proportional to their rates, so the multinomial
-law is at most the product of the Poisson laws divided by the Poisson mass of the total.
+their total gives a multinomial law with weights proportional to their rates. So, when the total
+has nonzero Poisson mass, the multinomial law is at most the product of the Poisson laws divided
+by that mass.
 
 The measure identity uses `Measure.bind` for allocation and `Measure.pi` for independence.
 Zero category weights and zero rates are allowed; conditioning is asserted to be a probability
@@ -105,8 +106,9 @@ theorem restrict_pi_poissonMeasure_mul_weights (r : ℝ≥0) (p : StdSimplex ℝ
   · rw [Set.singleton_inter_of_notMem (s := {l : ι → ℕ | ∑ i, l i = n}) hk]
     simp [hk]
 
-/-- The multinomial law of `n` trials is at most the product of the Poisson laws of rates
-`r * pᵢ`, scaled by the inverse of the Poisson mass of the total `n`. -/
+/-- If the Poisson law of rate `r` gives the total `n` a nonzero mass, then the multinomial law of
+`n` trials is at most the product of the Poisson laws of rates `r * pᵢ`, scaled by the inverse
+of that mass. -/
 theorem multinomialMeasure_le_smul_pi_poissonMeasure {r : ℝ≥0} (p : StdSimplex ℝ≥0 ι) (n : ℕ)
     (hn : poissonMeasure r {n} ≠ 0) :
     multinomialMeasure n p ≤

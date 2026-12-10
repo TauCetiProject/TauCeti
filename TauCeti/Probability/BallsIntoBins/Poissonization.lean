@@ -58,7 +58,8 @@ theorem map_load_one_uniformOn {J I : Type*} [Fintype J] [Fintype I] [Nonempty I
       multinomialMeasure (Fintype.card J) (StdSimplex.barycenter : StdSimplex ℝ I).toNNReal := by
   have hpi := uniformOn_pi (ι := J) (f := fun _ ↦ (Set.univ : Set I))
   rw [Set.pi_univ] at hpi
-  have hload : (load 1 : (J → I) → I → ℕ) = fun ω j ↦ #{i | ω i = j} := funext₂ load_one_apply
+  have hload : (load 1 : (J → I) → I → ℕ) = fun ω j ↦ #{i | ω i = j} :=
+    funext₂ fun ω j ↦ by rw [load_one_apply, Nat.cast_id]
   rw [hpi, ← categoricalMeasure_toNNReal_barycenter, hload, map_card_filter_pi_categoricalMeasure]
 
 /-- **Poissonization.** For `m ≥ 1` balls in `n` bins and every function `f ≥ 0` of the load

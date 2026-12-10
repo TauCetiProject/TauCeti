@@ -17,28 +17,28 @@ least `1 / (e √n)`.
 
 ## Main statements
 
-* `ProbabilityTheory.inv_poissonMeasure_natCast_singleton_le`: for `n ≠ 0`,
+* `TauCeti.Probability.inv_poissonMeasure_natCast_singleton_le`: for `n ≠ 0`,
   `(Po(n){n})⁻¹ ≤ e √n`.
 -/
 
 public section
 
-open MeasureTheory Real
+open MeasureTheory ProbabilityTheory Real
 open scoped NNReal Nat
 
-namespace ProbabilityTheory
+namespace TauCeti.Probability
 
 /-- For `n ≠ 0`, the Poisson law of mean `n` gives the point `n` a mass of at least
 `1 / (e √n)`. -/
 theorem inv_poissonMeasure_natCast_singleton_le {n : ℕ} (hn : n ≠ 0) :
     (poissonMeasure (n : ℝ≥0) {n})⁻¹ ≤ ENNReal.ofReal (exp 1 * √(n : ℝ)) := by
+  have hreal : 1 ≤ exp (-n) * n ^ n / n ! * (exp 1 * √n) := by
+    rw [div_mul_eq_mul_div, one_le_div (by positivity)]
+    calc (n ! : ℝ) ≤ exp 1 * √n * (n / exp 1) ^ n := factorial_le_exp_one_mul_sqrt_mul_pow hn
+      _ = _ := by rw [div_pow, exp_one_pow, exp_neg]; ring
   rw [ENNReal.inv_le_iff_le_mul (fun h ↦ absurd h ENNReal.ofReal_ne_top)
-    (fun h ↦ absurd h (measure_ne_top _ _)), poissonMeasure_singleton,
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_one,
-    ENNReal.ofReal_le_ofReal_iff (by positivity), NNReal.coe_natCast,
-    div_mul_eq_mul_div, le_div_iff₀ (by positivity), one_mul]
-  have hfac := factorial_le_exp_one_mul_sqrt_mul_pow hn
-  rw [div_pow, exp_one_pow, div_eq_mul_inv _ (exp (n : ℝ)), ← exp_neg] at hfac
-  exact hfac.trans_eq (by ring)
+    (fun h ↦ absurd h (measure_ne_top _ _)), poissonMeasure_singleton, NNReal.coe_natCast,
+    ← ENNReal.ofReal_mul (by positivity)]
+  exact ENNReal.one_le_ofReal.2 hreal
 
-end ProbabilityTheory
+end TauCeti.Probability
