@@ -27,9 +27,6 @@ Let `F` be an object of an abelian category.
   `CategoryTheory.ObjectProperty.IsClosedClass`).
 * For a monomorphism `g` and an exact functor `Φ` with `Ext*(Φ (cokernel g), F) = 0`, the image
   `Φ.map g` is an equivalence for `F` (`CategoryTheory.isExtEquivFor_map_of_mono`).
-* `α` is an equivalence for `F` exactly when precomposition with `TotalExt.mk₀ α` is bijective on
-  the total `Ext` group `TotalExt (-, F)`
-  (`CategoryTheory.Abelian.TotalExt.bijective_comp_mk₀_iff_isExtEquivFor`).
 
 The statements about short exact sequences are read off the contravariant long exact Ext
 sequence.
@@ -135,23 +132,6 @@ lemma isExtEquivFor_iff_of_shortExact (hS : S.ShortExact) :
     IsExtEquivFor F S.f ↔ ∀ n, Subsingleton (Ext.{t} S.X₃ F n) :=
   ⟨subsingleton_ext_of_isExtEquivFor hS, isExtEquivFor_of_shortExact hS⟩
 
-/-- Precomposition with `TotalExt.mk₀ α` is bijective on `TotalExt (-, F)` if and only if `α` is
-an `Ext`-equivalence for `F`. -/
-theorem Abelian.TotalExt.bijective_comp_mk₀_iff_isExtEquivFor {α : X' ⟶ X} :
-    Function.Bijective (Abelian.TotalExt.comp (Z := F) (Abelian.TotalExt.mk₀ α)) ↔
-      IsExtEquivFor.{t} F α := by
-  have h : (Abelian.TotalExt.comp (Z := F) (Abelian.TotalExt.mk₀ α) :
-        Abelian.TotalExt.{t} X F → _) =
-      DirectSum.map (fun n ↦ (Ext.mk₀ α).precomp F (zero_add n)) :=
-    funext (Abelian.TotalExt.mk₀_comp α)
-  rw [h]
-  constructor
-  · rintro ⟨hi, hs⟩ n
-    exact ⟨(DirectSum.map_injective _).mp hi n, (DirectSum.map_surjective _).mp hs n⟩
-  · intro hα
-    exact ⟨(DirectSum.map_injective _).mpr fun n ↦ (hα n).injective,
-      (DirectSum.map_surjective _).mpr fun n ↦ (hα n).surjective⟩
-
 /-- The objects `X` with `Extⁿ(X, F) = 0` for every `n` form a closed class. -/
 instance isClosedClass_forall_subsingleton_ext :
     ObjectProperty.IsClosedClass fun X : 𝒜 ↦ ∀ n, Subsingleton (Ext.{t} X F n) where
@@ -253,10 +233,10 @@ lemma isExtEquivForBelow_iff_of_shortExact {S : ShortComplex 𝒜} (hS : S.Short
 
 end IsExtEquivForBelow
 
-/-- For any monomorphism `g` and exact functor `Φ` making `Φ (cokernel g)` acyclic for `G`,
-`Φ.map g` is an `Ext`-equivalence for `G`. -/
+/-- For any monomorphism `g` and exact functor `Φ` with `Ext*(Φ (cokernel g), G) = 0` (in every
+degree, including `Hom`), `Φ.map g` is an `Ext`-equivalence for `G`. -/
 theorem isExtEquivFor_map_of_mono {𝒜 ℬ : Type*} [Category* 𝒜] [Abelian 𝒜] [Category* ℬ]
-    [Abelian ℬ] [HasExt.{t} ℬ] {M N : 𝒜} (g : M ⟶ N) [Mono g] (Φ : 𝒜 ⥤ ℬ) [Φ.Additive]
+    [Abelian ℬ] [HasExt.{t} ℬ] {M N : 𝒜} (g : M ⟶ N) [Mono g] (Φ : 𝒜 ⥤ ℬ) [Φ.PreservesZeroMorphisms]
     [Limits.PreservesFiniteLimits Φ] [Limits.PreservesFiniteColimits Φ] {G : ℬ}
     (hg : ∀ n : ℕ, Subsingleton (Ext.{t} (Φ.obj (Limits.cokernel g)) G n)) :
     IsExtEquivFor.{t} G (Φ.map g) :=

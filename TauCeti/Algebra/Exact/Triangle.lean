@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Exact.Basic
 
 /-!
-# Five-term exact sequences with a vanishing middle term
+# Exact triangles: vanishing middle terms and bijectivity chases
 
 In a sequence `M --r--> N --g--> Q --δ--> M --r--> N`, exact at `N`, at `Q` and at `M`, the middle
 term `Q` vanishes exactly when `r` is bijective (`Function.Exact.subsingleton_iff_bijective`): if

@@ -13,7 +13,8 @@ import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Kernels
 
 Given a monomorphism `i : W' ⟶ W` and endomorphisms `δ' : W' ⟶ W'`, `δ : W ⟶ W` with
 `δ' ≫ i = i ≫ δ`, the pushout map `pushout.desc i δ h_comm : pushout δ' i ⟶ W` is an
-`Ext`-equivalence for `F` after any exact functor `Φ` making `Φ (cokernel i)` acyclic for `F`
+`Ext`-equivalence for `F` after any exact functor `Φ` with `Ext*(Φ (cokernel i), F) = 0` (in every
+degree, including `Hom`)
 (`CategoryTheory.isExtEquivFor_map_pushout_desc`).
 
 ## Provenance
@@ -44,12 +45,13 @@ theorem subsingleton_ext_cokernel_pushout_inl {𝒜 : Type*} [Category* 𝒜] [A
     (asIso (Φ.map (cokernel.map i (pushout.inl δ' i) δ' (pushout.inr δ' i) h_sq.w.symm)))
     (Iso.refl F) n).symm.injective.subsingleton
 
-/-- Given `δ' ≫ i = i ≫ δ` with `i` mono and an exact functor `Φ` making `Φ (cokernel i)` acyclic
-for `F`, the map `Φ.map (pushout.desc i δ h_comm)` is an `Ext`-equivalence for `F`. -/
+/-- Given `δ' ≫ i = i ≫ δ` with `i` mono and an exact functor `Φ` with
+`Ext*(Φ (cokernel i), F) = 0` (in every degree, including `Hom`), the map
+`Φ.map (pushout.desc i δ h_comm)` is an `Ext`-equivalence for `F`. -/
 theorem isExtEquivFor_map_pushout_desc {𝒜 : Type*} [Category* 𝒜] [Abelian 𝒜] {ℬ : Type*}
     [Category* ℬ] [Abelian ℬ] [HasExt.{w'} ℬ] {W' W : 𝒜} {i : W' ⟶ W} [Mono i] {δ' : W' ⟶ W'}
-    {δ : W ⟶ W} (h_comm : δ' ≫ i = i ≫ δ) (Φ : 𝒜 ⥤ ℬ) [Φ.Additive] [PreservesFiniteLimits Φ]
-    [PreservesFiniteColimits Φ] {F : ℬ}
+    {δ : W ⟶ W} (h_comm : δ' ≫ i = i ≫ δ) (Φ : 𝒜 ⥤ ℬ) [Φ.PreservesZeroMorphisms]
+    [PreservesFiniteLimits Φ] [PreservesFiniteColimits Φ] {F : ℬ}
     (h_acyclic : ∀ n : ℕ, Subsingleton (Ext.{w'} (Φ.obj (cokernel i)) F n)) :
     IsExtEquivFor.{w'} F (Φ.map (pushout.desc i δ h_comm)) := by
   have h_inl : IsExtEquivFor.{w'} F (Φ.map (pushout.inl δ' i)) :=
