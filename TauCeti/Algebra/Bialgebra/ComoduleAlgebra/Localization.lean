@@ -24,15 +24,8 @@ No flatness is assumed. The proof uses that `B ⊗[R] H` is the localization of 
 this localization, so `c • coact a = c • (a ⊗ 1)` for some `c ∈ S`, which says that `c * a` is
 coinvariant because `c` is.
 
-## Main definitions
-
-* `TauCeti.ComoduleAlgebra.coinvariantsMap`: the restriction to coinvariants of an algebra map
-  intertwining the coactions.
-
 ## Main results
 
-* `TauCeti.ComoduleAlgebra.map_mem_coinvariants`: an algebra map intertwining the coactions maps
-  coinvariants to coinvariants.
 * `TauCeti.ComoduleAlgebra.exists_mul_mem_coinvariants_of_algebraMap_mem`: an element of `A` whose
   image in the localization is coinvariant becomes coinvariant after multiplication by an element
   of `S`.
@@ -53,39 +46,6 @@ public section
 open scoped TensorProduct
 
 namespace TauCeti.ComoduleAlgebra
-
-section Map
-
-variable {R H A B : Type*} [CommSemiring R] [Semiring H] [Bialgebra R H]
-  [Semiring A] [Algebra R A] [ComoduleAlgebra R H A]
-  [Semiring B] [Algebra R B] [ComoduleAlgebra R H B]
-
-/-- An algebra map that intertwines the coactions maps coinvariants to coinvariants. -/
-theorem map_mem_coinvariants (φ : A →ₐ[R] B)
-    (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
-      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
-    {a : A} (ha : a ∈ coinvariants R H A) : φ a ∈ coinvariants R H B := by
-  rw [mem_coinvariants] at ha ⊢
-  rw [hφ, ha, Algebra.TensorProduct.map_tmul, map_one]
-
-/-- The restriction to the coinvariants of an algebra map that intertwines the coactions. -/
-noncomputable def coinvariantsMap (φ : A →ₐ[R] B)
-    (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
-      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a)) :
-    coinvariants R H A →ₐ[R] coinvariants R H B :=
-  (φ.comp (coinvariants R H A).val).codRestrict (coinvariants R H B) fun a ↦
-    map_mem_coinvariants φ hφ a.property
-
-/-- The restriction to the coinvariants of an algebra map intertwining the coactions is that
-map on the underlying elements. -/
-@[simp]
-theorem coe_coinvariantsMap (φ : A →ₐ[R] B)
-    (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
-      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
-    (a : coinvariants R H A) : (coinvariantsMap φ hφ a : B) = φ a :=
-  (rfl)
-
-end Map
 
 section Localization
 
@@ -160,12 +120,17 @@ theorem isLocalization_coinvariants (S : Submonoid A) [IsLocalization S B]
     letI := (coinvariantsMap (IsScalarTower.toAlgHom R A B) hAB).toRingHom.toAlgebra
     IsLocalization (S.comap (coinvariants R H A).val) (coinvariants R H B) := by
   let _ := (coinvariantsMap (IsScalarTower.toAlgHom R A B) hAB).toRingHom.toAlgebra
+  have hmap (a : coinvariants R H A) :
+      (algebraMap (coinvariants R H A) (coinvariants R H B) a : B) = algebraMap A B a :=
+    coe_coinvariantsMap (IsScalarTower.toAlgHom R A B) hAB a
   refine (isLocalization_iff _ _).mpr ⟨fun s ↦ ?_, fun b ↦ ?_, fun {a a'} h ↦ ?_⟩
-  · exact isUnit_coinvariants_iff.mpr (IsLocalization.map_units B ⟨(s : A), s.property⟩)
+  · rw [isUnit_coinvariants_iff, hmap]
+    exact IsLocalization.map_units B ⟨(s : A), s.property⟩
   · obtain ⟨a, ha, s, hs, hbs⟩ := (mem_coinvariants_iff_exists_mul_eq S hS hAB).mp b.property
-    exact ⟨⟨⟨a, ha⟩, ⟨⟨s, hS hs⟩, hs⟩⟩, Subtype.ext hbs⟩
+    exact ⟨⟨⟨a, ha⟩, ⟨⟨s, hS hs⟩, hs⟩⟩, Subtype.ext (by
+      simpa only [MulMemClass.coe_mul, hmap] using hbs)⟩
   · obtain ⟨c, hc⟩ := IsLocalization.exists_of_eq (M := S) (S := B)
-      (show algebraMap A B a = algebraMap A B a' from congrArg Subtype.val h)
+      (show algebraMap A B a = algebraMap A B a' by rw [← hmap, ← hmap, h])
     exact ⟨⟨⟨c, hS c.property⟩, c.property⟩, Subtype.ext hc⟩
 
 /-- **Taking invariants commutes with inverting an invariant.** If `B` is the localization of `A`

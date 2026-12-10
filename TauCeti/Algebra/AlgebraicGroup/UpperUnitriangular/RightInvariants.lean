@@ -58,7 +58,7 @@ character on the unitriangular ones. Conversely, evaluating the coaction at the 
   polynomial ring in an `N × n` matrix with coaction `x ↦ x ⊗ u` are the column invariants.
 * `TauCeti.UpperUnitriangular.coinvariants_matrix_eq_adjoin_flagMinor`: `O(Matₙ)^{Uₙ}` is the
   flag-minor algebra.
-* `TauCeti.UpperUnitriangular.determinant_mem_coinvariants_matrix`: the determinant is invariant.
+* `TauCeti.UpperUnitriangular.det_mem_coinvariants_matrix`: the determinant is invariant.
 * `TauCeti.UpperUnitriangular.mem_coinvariants_generalLinear_iff`: the invariants of `O(GLₙ)` are
   the fractions of an invariant of `O(Matₙ)` by a power of the determinant.
 * `TauCeti.UpperUnitriangular.isLocalization_away_coinvariants_generalLinear`: `O(GLₙ)^{Uₙ}` is
@@ -291,7 +291,7 @@ theorem coinvariants_matrix_eq_adjoin_flagMinor :
   rfl
 
 /-- The determinant is invariant under right translation by `Uₙ`. -/
-theorem determinant_mem_coinvariants_matrix :
+theorem det_mem_coinvariants_matrix :
     MatrixMonoid.coordinateBialgebraAlgEquiv R (Fin n)
         (Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) R)) ∈
       coinvariants R (coordinateHopfAlgebra R (Fin n))
@@ -337,7 +337,7 @@ theorem coact_algebraMap_generalLinear (a : MatrixMonoid.coordinateBialgebra R (
           (coactAlgHom R (coordinateHopfAlgebra R (Fin n))
             (MatrixMonoid.coordinateBialgebra R (Fin n))) :=
     MatrixMonoid.coordinateBialgebra_algHom_ext (h := fun i j ↦ by
-      simp [GeneralLinear.algebraMap_polynomialCoordinateAlgebra])
+      simp)
   simpa only [AlgHom.comp_apply, coactAlgHom_apply, IsScalarTower.coe_toAlgHom'] using
     congr($h a)
 
@@ -352,15 +352,16 @@ theorem mem_coinvariants_generalLinear_iff {b : GeneralLinear.coordinateHopfAlge
             (MatrixMonoid.coordinateBialgebraAlgEquiv R (Fin n)
               (Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) R))) ^ m =
           GeneralLinear.polynomialCoordinateBialgHom R n a := by
-  have hloc := GeneralLinear.isLocalization_away_polynomialCoordinateAlgebra R n
+  -- Instance used below: `O(GLₙ)` is the localization of `O(Matₙ)` away from the determinant.
+  have := GeneralLinear.isLocalization_away_polynomialCoordinateAlgebra R n
   rw [mem_coinvariants_iff_exists_mul_eq (Submonoid.powers _)
-    (Submonoid.powers_le.mpr (determinant_mem_coinvariants_matrix R n))
+    (Submonoid.powers_le.mpr (det_mem_coinvariants_matrix R n))
     (coact_algebraMap_generalLinear R n)]
   refine exists_congr fun a ↦ and_congr_right fun _ ↦ ⟨?_, ?_⟩
   · rintro ⟨_, ⟨m, rfl⟩, h⟩
-    exact ⟨m, by simpa [GeneralLinear.algebraMap_polynomialCoordinateAlgebra] using h⟩
+    exact ⟨m, by simpa using h⟩
   · rintro ⟨m, h⟩
-    exact ⟨_, ⟨m, rfl⟩, by simpa [GeneralLinear.algebraMap_polynomialCoordinateAlgebra] using h⟩
+    exact ⟨_, ⟨m, rfl⟩, by simpa using h⟩
 
 /-- **The right invariants of `Uₙ` in `O(GLₙ)` are the flag-minor algebra localized at the
 determinant.** For the inclusion of polynomial coordinates `O(Matₙ) → O(GLₙ)`, the coinvariants of
@@ -374,13 +375,14 @@ theorem isLocalization_away_coinvariants_generalLinear :
     IsLocalization.Away
       (⟨MatrixMonoid.coordinateBialgebraAlgEquiv R (Fin n)
           (Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) R)),
-        determinant_mem_coinvariants_matrix R n⟩ :
+        det_mem_coinvariants_matrix R n⟩ :
         coinvariants R (coordinateHopfAlgebra R (Fin n))
           (MatrixMonoid.coordinateBialgebra R (Fin n)))
       (coinvariants R (coordinateHopfAlgebra R (Fin n))
         (GeneralLinear.coordinateHopfAlgebra R n)) := by
-  have hloc := GeneralLinear.isLocalization_away_polynomialCoordinateAlgebra R n
-  exact isLocalization_away_coinvariants (determinant_mem_coinvariants_matrix R n)
+  -- Instance used below: `O(GLₙ)` is the localization of `O(Matₙ)` away from the determinant.
+  have := GeneralLinear.isLocalization_away_polynomialCoordinateAlgebra R n
+  exact isLocalization_away_coinvariants (det_mem_coinvariants_matrix R n)
     (coact_algebraMap_generalLinear R n)
 
 /-- For `n = 0`, the right invariants of `Uₙ` in `O(GLₙ)` are the scalars. -/

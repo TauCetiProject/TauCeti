@@ -120,6 +120,7 @@ attribute [local instance] polynomialCoordinateAlgebra
 
 /-- The structure map of `TauCeti.GeneralLinear.polynomialCoordinateAlgebra` is the inclusion of
 polynomial coordinates. -/
+@[simp]
 theorem algebraMap_polynomialCoordinateAlgebra (a : MatrixMonoid.coordinateBialgebra R (Fin n)) :
     algebraMap (MatrixMonoid.coordinateBialgebra R (Fin n)) (coordinateHopfAlgebra R n) a =
       polynomialCoordinateBialgHom R n a :=
@@ -139,20 +140,17 @@ theorem isLocalization_away_polynomialCoordinateAlgebra :
         (Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) R)))
       (coordinateHopfAlgebra R n) := by
   refine (isLocalization_iff _ _).mpr ⟨?_, fun z ↦ ?_, fun {x y} h ↦ ⟨1, ?_⟩⟩
-  · rintro ⟨_, m, rfl⟩
-    change IsUnit (polynomialCoordinateBialgHom R n
-      (MatrixMonoid.coordinateBialgebraAlgEquiv R (Fin n)
-        (Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) R)) ^ m))
-    rw [← map_pow, polynomialCoordinateBialgHom_apply, coordinateRingMap_apply, map_pow]
+  · intro s
+    obtain ⟨m, hm⟩ := (Submonoid.mem_powers_iff _ _).mp s.property
+    rw [algebraMap_polynomialCoordinateAlgebra, ← hm, ← map_pow,
+      polynomialCoordinateBialgHom_apply, coordinateRingMap_apply, map_pow]
     exact ((IsLocalization.Away.algebraMap_isUnit _).pow m).map (coordinateHopfAlgebraAlgEquiv R n)
   · obtain ⟨m, p, hp⟩ := IsLocalization.Away.surj
       (Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) R))
       ((coordinateHopfAlgebraAlgEquiv R n).symm z)
-    refine ⟨(MatrixMonoid.coordinateBialgebraAlgEquiv R (Fin n) p, ⟨_, m, rfl⟩), ?_⟩
-    change z * polynomialCoordinateBialgHom R n
-      (MatrixMonoid.coordinateBialgebraAlgEquiv R (Fin n)
-        (Matrix.det (Matrix.mvPolynomialX (Fin n) (Fin n) R)) ^ m) =
-      polynomialCoordinateBialgHom R n (MatrixMonoid.coordinateBialgebraAlgEquiv R (Fin n) p)
+    refine ⟨(MatrixMonoid.coordinateBialgebraAlgEquiv R (Fin n) p,
+      ⟨_, pow_mem (Submonoid.mem_powers _) m⟩), ?_⟩
+    simp only [algebraMap_polynomialCoordinateAlgebra]
     rw [← map_pow,
       polynomialCoordinateBialgHom_apply, polynomialCoordinateBialgHom_apply,
       coordinateRingMap_apply, coordinateRingMap_apply, ← hp, map_mul, AlgEquiv.apply_symm_apply,
