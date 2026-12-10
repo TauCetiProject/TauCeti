@@ -82,15 +82,14 @@ theorem exists_jointSweepCorrection
   choose s x p hpos hcent hdir hball hskeleton hfront _ hactive hvertices using hm
   refine ⟨s, x, p, fun j => ⟨hpos j, hcent j, hdir j, hball j, hskeleton j, hfront j,
     hvertices j⟩, ?_⟩
-  let f := A.pathPrefunctor
-  refine D.nonempty_jointSweepCorrection (fun j => f.mapPath (p j)) hk σ ?_ hfull
+  refine D.nonempty_jointSweepCorrection (fun j => A.pathPrefunctor.mapPath (p j)) hk σ ?_ hfull
   intro j S hS a ha
-  have hv : (f.mapPath (p j)).vertices.map WallComplement.val =
+  have hv : (A.pathPrefunctor.mapPath (p j)).vertices.map WallComplement.val =
       [(s j).points 0, (s j).points 1, (s j).points 2, (s j).points 0] := by
-    rw [show f = A.pathPrefunctor from rfl, Quiver.Path.vertices_map_val_wallCoverPrefunctor,
-      hvertices j]
+    rw [Quiver.Path.vertices_map_val_wallCoverPrefunctor, hvertices j]
   have hpoints (z : WallComplement (D.levelSupport (k + 1)))
-      (hz : z ∈ (f.mapPath (p j)).vertices) : z.val ∈ convexHull ℝ (range (s j).points) := by
+      (hz : z ∈ (A.pathPrefunctor.mapPath (p j)).vertices) :
+      z.val ∈ convexHull ℝ (range (s j).points) := by
     have hz' := List.mem_map_of_mem (f := WallComplement.val) hz
     rw [hv] at hz'
     apply subset_convexHull ℝ _
@@ -100,8 +99,9 @@ theorem exists_jointSweepCorrection
     · exact ⟨1, h1.symm⟩
     · exact ⟨2, h2.symm⟩
     · exact ⟨0, h0.symm⟩
-  obtain ⟨y, hy, hy'⟩ := (f.mapPath (p j)).inter_nonempty_of_mem_signedCrossingEvents _
-    (convex_convexHull ℝ _) hpoints hS ha
+  obtain ⟨y, hy, hy'⟩ :=
+    (A.pathPrefunctor.mapPath (p j)).inter_nonempty_of_mem_signedCrossingEvents _
+      (convex_convexHull ℝ _) hpoints hS ha
   rw [hσ]
   exact hactive j a.1 ⟨y, hy, hy'⟩
 
