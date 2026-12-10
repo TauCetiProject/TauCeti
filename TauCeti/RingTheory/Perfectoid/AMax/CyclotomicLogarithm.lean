@@ -38,8 +38,6 @@ nonzerodivisor of `A[1/p]`; such an element is a nonzerodivisor of `B⁺_max` by
 * `TauCeti.Perfectoid.exists_toAMax_cyclotomicLogarithm_eq_xiDivP_mul`: the factorization
   `t = (ξ / p) (p φ⁻¹(μ) + (ξ / p) w)` in `A_max`.
 * `TauCeti.Perfectoid.frobenius_toBMaxPlus_bCrisPlusPeriod`: `φ(t) = p t` in `B⁺_max`.
-* `TauCeti.Perfectoid.isSMulRegular_xi`: `ξ` is regular modulo `p` when `ε ^ (1 / p) - 1` is a
-  nonzerodivisor of `S`.
 * `TauCeti.Perfectoid.toAMax_cyclotomicLogarithm_ne_zero`,
   `TauCeti.Perfectoid.toBMaxPlus_cyclotomicLogarithm_ne_zero`: `t ≠ 0` in `A_max` and `B⁺_max`.
 * `TauCeti.Perfectoid.toBMaxPlus_cyclotomicLogarithm_mem_nonZeroDivisors`: `t` is a nonzerodivisor
@@ -164,30 +162,6 @@ theorem frobenius_toBMaxPlus_bCrisPlusPeriod (ε : S) :
     BMaxPlus.frobenius p ε (toBMaxPlus p ε (bCrisPlusPeriod p ε)) =
       p * toBMaxPlus p ε (bCrisPlusPeriod p ε) := by
   simp [frobenius_toBMaxPlus]
-
-omit [Algebra ℤ_[p] W] in
-/-- `ξ` is regular modulo `p` when `ε ^ (1 / p) - 1` is a nonzerodivisor of `S`. Under
-`W(S) ⧸ p ≃+* S` the image of `ξ` is `∑_{j < p} ε ^ (j / p)`, and multiplying it by
-`ε ^ (1 / p) - 1` gives `(ε ^ (1 / p) - 1) ^ p`. -/
-theorem isSMulRegular_xi (ε : S)
-    (hε : (_root_.frobeniusEquiv S p).symm ε - 1 ∈ nonZeroDivisors S) :
-    IsSMulRegular (W ⧸ Ideal.span {(p : W)}) (xi p ε) := by
-  set x := (_root_.frobeniusEquiv S p).symm ε
-  have hc : constantCoeff (xi p ε) = ∑ j ∈ Finset.range p, x ^ j := by
-    simp only [xi_eq, map_sum, map_pow]
-    simp [x, teichmuller_coeff_zero]
-  have hmem : ∑ j ∈ Finset.range p, x ^ j ∈ nonZeroDivisors S := by
-    have h : (x - 1) * ∑ j ∈ Finset.range p, x ^ j = (x - 1) ^ p := by
-      rw [mul_geom_sum, sub_pow_char, one_pow]
-    exact (mul_mem_nonZeroDivisors.mp (h ▸ pow_mem hε p)).2
-  intro a b hab
-  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
-  obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective b
-  simp only [Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul] at hab
-  have h : constantCoeff (xi p ε * a) = constantCoeff (xi p ε * b) :=
-    congrArg (quotientPEquiv (p := p) (k := S)) hab
-  rw [map_mul, map_mul, hc, mul_cancel_left_mem_nonZeroDivisors hmem] at h
-  exact (quotientPEquiv (p := p) (k := S)).injective h
 
 section Tilt
 
