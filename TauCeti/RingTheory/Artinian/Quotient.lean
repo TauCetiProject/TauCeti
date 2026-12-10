@@ -7,7 +7,9 @@ module
 
 public import Mathlib.RingTheory.Artinian.Defs
 public import Mathlib.RingTheory.Ideal.Quotient.Noetherian
+public import Mathlib.RingTheory.Jacobson.Ideal
 import Mathlib.RingTheory.HopkinsLevitzki
+import Mathlib.RingTheory.Artinian.Ring
 
 /-!
 # Artinian quotients of a noetherian ring
@@ -20,10 +22,17 @@ so is `A ⧸ I ^ n` for every `n` (`Ideal.isArtinianRing_quotient_pow`); with
 `TauCeti.isFiniteLength_of_isTorsionBySet`, a finitely generated `A`-module killed by a power of
 `I` then has finite length.
 
+Over any commutative ring, if `A ⧸ I` is Artinian, its Jacobson radical is nilpotent, so some power
+of the Jacobson radical of `I` lies in `I`
+(`Ideal.exists_jacobson_pow_le_of_isArtinianRing_quotient`). For a local ring and a proper ideal
+`I`, this is Mathlib's `IsLocalRing.exists_maximalIdeal_pow_le_of_isArtinianRing_quotient`.
+
 ## Main results
 
 * `Ideal.isArtinianRing_quotient_iff_of_radical_eq`: over a noetherian ring, whether the quotient
   by an ideal is Artinian depends only on the radical of the ideal.
+* `Ideal.exists_jacobson_pow_le_of_isArtinianRing_quotient`: if `A ⧸ I` is Artinian, some power of
+  the Jacobson radical of `I` lies in `I`.
 
 ## Main instances
 
@@ -40,7 +49,23 @@ public section
 
 namespace Ideal
 
-variable {A : Type*} [CommRing A] [IsNoetherianRing A]
+variable {A : Type*} [CommRing A]
+
+/-- If `A ⧸ I` is an Artinian ring, then some power of the Jacobson radical of `I` lies in `I`: the
+Jacobson radical of an Artinian ring is nilpotent. -/
+theorem exists_jacobson_pow_le_of_isArtinianRing_quotient (I : Ideal A) [IsArtinianRing (A ⧸ I)] :
+    ∃ n : ℕ, I.jacobson ^ n ≤ I := by
+  obtain ⟨n, hn⟩ := IsArtinianRing.isNilpotent_jacobson (A ⧸ I)
+  refine ⟨n, ?_⟩
+  -- The Jacobson radical of `I` maps onto the Jacobson radical of `A ⧸ I`.
+  have hmap : I.jacobson.map (Quotient.mk I) = Ring.jacobson (A ⧸ I) := by
+    rw [map_jacobson_of_surjective Quotient.mk_surjective (by rw [mk_ker]), map_quotient_self,
+      jacobson_bot]
+  have h0 : (I.jacobson ^ n).map (Quotient.mk I) = ⊥ := by
+    rw [Ideal.map_pow, hmap, ← zero_eq_bot, hn]
+  rwa [map_eq_bot_iff_le_ker, mk_ker] at h0
+
+variable [IsNoetherianRing A]
 
 /-- Over a noetherian ring, whether the quotient by an ideal is an Artinian ring depends only on
 the radical of the ideal: either way it says that every minimal prime over the ideal is maximal. -/
