@@ -124,6 +124,18 @@ theorem pairingIn_eq_zero_of_color_eq (c : (coxeterMatrixOfBase P b).graph.Color
   by_contra hne
   exact hadj ⟨hij, hne, fun h' ↦ hne (b.cartanMatrix_apply_eq_zero_iff_symm.2 h')⟩
 
+variable {P} in
+/-- The Cartan entries between distinct simple roots of a colour class vanish. -/
+lemma Base.pairwise_cartanMatrix_eq_zero_of_color_eq
+    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (x : Bool) :
+    ((Finset.univ.filter fun i : b.support ↦ c i = x : Finset b.support) : Set b.support).Pairwise
+      fun i j ↦ b.cartanMatrix j i = 0 := by
+  classical
+  intro i hi j hj hij
+  rw [Finset.mem_coe, Finset.mem_filter] at hi hj
+  rw [Base.cartanMatrix, Base.cartanMatrixIn_def]
+  exact pairingIn_eq_zero_of_color_eq P b c hij.symm (hj.right.trans hi.right.symm)
+
 /-- The product of the simple reflections of colour `x` subtracts from `m` its components along
 the simple roots of colour `x`. -/
 theorem colorClassProd_smul [P.IsReduced] (c : (coxeterMatrixOfBase P b).graph.Coloring Bool)

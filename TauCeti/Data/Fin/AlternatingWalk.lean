@@ -18,7 +18,7 @@ moves around the cycle by the length of the walk in the initial direction.
 
 public section
 
-namespace Nat
+namespace Fin
 
 private def altStepFun (n : ℕ) [NeZero n] (s : Bool) (t : Fin (2 * n)) : Fin (2 * n) :=
   if s = decide (Even t.val) then t + 1 else t - 1
@@ -100,28 +100,28 @@ lemma altStep_val_zero_false (n : ℕ) [NeZero n] : (altStep n false 0).val = 2 
   rw [altStep_apply]; simp [hsub]
 
 /-- Alternating walk on `Fin (2 * n)` starting at `t`. -/
-def altWalkFin (n : ℕ) [NeZero n] (s : Bool) (m : ℕ) (t : Fin (2 * n)) : Fin (2 * n) :=
+def altWalkFin {n : ℕ} [NeZero n] (t : Fin (2 * n)) (s : Bool) (m : ℕ) : Fin (2 * n) :=
   if s = decide (Even t.val) then t + Fin.ofNat (2 * n) m else t - Fin.ofNat (2 * n) m
 
 /-- The alternating walk is addition or subtraction of its length on the cycle. -/
-lemma altWalkFin_def (n : ℕ) [NeZero n] (s : Bool) (m : ℕ) (t : Fin (2 * n)) :
-    altWalkFin n s m t =
+lemma altWalkFin_def {n : ℕ} [NeZero n] (t : Fin (2 * n)) (s : Bool) (m : ℕ) :
+    altWalkFin t s m =
       if s = decide (Even t.val) then t + Fin.ofNat (2 * n) m else t - Fin.ofNat (2 * n) m :=
   (rfl)
 
-@[simp] lemma altWalkFin_zero (n : ℕ) [NeZero n] (s : Bool) (t : Fin (2 * n)) :
-    altWalkFin n s 0 t = t := by
+@[simp] lemma altWalkFin_zero {n : ℕ} [NeZero n] (t : Fin (2 * n)) (s : Bool) :
+    altWalkFin t s 0 = t := by
   simp [altWalkFin]
 
 /-- Walking the full length of the cycle returns to the starting index. -/
-lemma altWalkFin_two_mul (n : ℕ) [NeZero n] (s : Bool) (t : Fin (2 * n)) :
-    altWalkFin n s (2 * n) t = t := by
+lemma altWalkFin_two_mul {n : ℕ} [NeZero n] (t : Fin (2 * n)) (s : Bool) :
+    altWalkFin t s (2 * n) = t := by
   simp [altWalkFin]
 
 /-- The next step of the walk uses the starting direction at even times and its opposite
 at odd times. -/
-lemma altWalkFin_succ (n : ℕ) [NeZero n] (s : Bool) (m : ℕ) (t : Fin (2 * n)) :
-    altWalkFin n s (m + 1) t = altStep n (if Even m then s else !s) (altWalkFin n s m t) := by
+lemma altWalkFin_succ {n : ℕ} [NeZero n] (t : Fin (2 * n)) (s : Bool) (m : ℕ) :
+    altWalkFin t s (m + 1) = altStep n (if Even m then s else !s) (altWalkFin t s m) := by
   have hadd : Fin.ofNat (2 * n) (m + 1) = Fin.ofNat (2 * n) m + 1 :=
     Fin.ext (by simp [Fin.val_add, Nat.add_mod])
   rw [altStep_apply]
@@ -143,4 +143,4 @@ lemma altWalkFin_succ (n : ℕ) [NeZero n] (s : Bool) (m : ℕ) (t : Fin (2 * n)
         cases h1 : s <;> cases h2 : decide (Even t.val) <;> simp_all
       simp only [hm, ↓reduceIte, hc, sub_add_eq_sub_sub]
 
-end Nat
+end Fin

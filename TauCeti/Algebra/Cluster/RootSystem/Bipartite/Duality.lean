@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Cluster.RootSystem.Bipartite.Orbit
 import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
-import TauCeti.LinearAlgebra.RootSystem.Coxeter.LongestElement
+import TauCeti.LinearAlgebra.RootSystem.Coxeter.Bipartite.LongestElement
 
 /-!
 # Dihedral duality on almost-positive roots
@@ -39,7 +39,7 @@ namespace RootPairing.Base
 open TauCeti
 open Bool (altBool altBool_altBool_of_le altBool_eq_iff_even altBool_eq_not_iff_odd altBool_not
   altBool_succ)
-open Nat (altWalkFin_def)
+open Fin (altWalkFin_def)
 
 /-! ### Full-walk action and root-coefficient invariance -/
 
@@ -153,7 +153,7 @@ private lemma opposition_almostPosChain (b : P.Base)
     have hnext : h + 1 - (m + 1) = h - m := by omega
     rw [← bipartiteAlmostPosReflection_almostPosChain,
       opposition_bipartiteAlmostPosReflection b c hconn _
-        (coe_almostPosChain b c hconn i hm1 hm).left (ih hm).symm,
+        (isPos_almostPosChain_and_coe_eq b c hconn i hm1 hm).left (ih hm).symm,
       altBool_altBool_of_le _ hm, hprev, bipartiteAlmostPosReflection_almostPosChain_succ, hnext]
 
 -- Both walks select the same neighbour of the reversed chain index.
@@ -219,7 +219,7 @@ theorem root_almostPosWalk_orderOf_add_one (b : P.Base)
     exact not_isPos_almostPosNegativeSimple b (oppositionPerm P b i) hβ
   have hrev1 : 1 ≤ h + 1 - m := by omega
   have hrevh : h + 1 - m ≤ h := by omega
-  have hpos := (coe_almostPosChain b c hconn i hrev1 hrevh).left
+  have hpos := (isPos_almostPosChain_and_coe_eq b c hconn i hrev1 hrevh).left
   rw [almostPosWalk_orderOf_add_one_almostPosChain b c hconn x i hm1 hmh,
     b.coe_bipartiteAlmostPosReflection_of_isPos _ _ _ hpos, ← P.weylGroup_apply_root,
     ← opposition_almostPosChain b c hconn i hm1 hmh, root_opposition, smul_neg, ← mul_smul]
@@ -311,7 +311,7 @@ theorem rootCoefficients_apply_eq_of_mem_closure (b : P.Base)
   obtain ⟨m, hm, rfl⟩ := exists_almostPosWalk_eq_of_mem_closure b c hconn (c i) hg
   have hext : almostPosWalk b c (c i) m (b.almostPosNegativeSimple i) =
       almostPosChain b c i (min m (2 * (h + 2) - 1 - m)) := by
-    rw [almostPosWalk_negativeSimple_eq_periodicAlmostPosChain b c hconn,
+    rw [almostPosWalk_almostPosNegativeSimple_eq_periodicAlmostPosChain b c hconn,
       periodicAlmostPosChain_def]
     simp [altWalkFin_def, Nat.mod_eq_of_lt hm, h]
   set d := min m (2 * (h + 2) - 1 - m)
@@ -320,7 +320,7 @@ theorem rootCoefficients_apply_eq_of_mem_closure (b : P.Base)
     rw [← hext, hgj]; exact not_isPos_almostPosNegativeSimple b j
   have hd_cases : d = 0 ∨ d = h + 1 := by
     by_contra hne
-    exact hnot_pos (coe_almostPosChain b c hconn i (by omega) (by omega)).left
+    exact hnot_pos (isPos_almostPosChain_and_coe_eq b c hconn i (by omega) (by omega)).left
   rcases hd_cases with hd0 | hdh
   · have hm0 : m = 0 ∨ m = 2 * h + 3 := by omega
     rcases hm0 with rfl | rfl

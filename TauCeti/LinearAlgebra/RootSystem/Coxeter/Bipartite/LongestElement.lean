@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Bool.Alternating
-public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Bipartite.Basic
+public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Bipartite.Walk
 public import TauCeti.LinearAlgebra.RootSystem.LongestElement
 public import TauCeti.LinearAlgebra.RootSystem.Opposition.Basic
 import TauCeti.GroupTheory.OrderOfElement.Basic
@@ -470,13 +469,13 @@ private theorem color_oppositionPerm_eq_of_conj (x y : Bool)
     refine (mem_inversions P b _ _).mpr ⟨b.isPos_of_mem_support (oppositionPerm P b i).property, ?_⟩
     rw [← hconj]
     have hw0 : longestElement P b • P.root (oppositionPerm P b i : ι) = -P.root (i : ι) := by
-      rw [longestElement_smul_root_support, oppositionPerm_oppositionPerm]
+      rw [longestElement_smul_root_eq_neg_root_oppositionPerm, oppositionPerm_oppositionPerm]
     have hact : P.root (P.weylGroupToPerm (longestElement P b *
         (weylCoxeterSystem P b).colorClassProd c x * longestElement P b)
         (oppositionPerm P b i : ι)) = P.root (-(oppositionPerm P b i : ι)) := by
       rw [← P.weylGroup_apply_root, mul_assoc, mul_smul, mul_smul, hw0, smul_neg,
         colorClassProd_smul_root_of_color_eq P b c x hi, neg_neg,
-        longestElement_smul_root_support, root_neg_index]
+        longestElement_smul_root_eq_neg_root_oppositionPerm, root_neg_index]
     rw [P.root.injective hact, Base.IsPos.neg_iff_not, not_not]
     exact b.isPos_of_mem_support (oppositionPerm P b i).property
   rw [inversions_colorClassProd] at hmem
@@ -524,3 +523,78 @@ theorem color_oppositionPerm_eq_altBool (i : b.support) :
 end ConnectedLongest
 
 end RootPairing
+
+namespace RootPairing.Base
+
+open TauCeti
+
+variable {ι R M N : Type*} [CommRing R] [IsDomain R] [CharZero R] [AddCommGroup M] [Module R M]
+  [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} [Finite ι]
+  [P.IsCrystallographic] [P.IsReduced] [P.IsRootSystem]
+
+/-- At each positive even step through the Coxeter order, the Weyl walk starting with
+`true` sends a simple root of colour `true` to a positive root. -/
+lemma isPos_weylWalk_true_even (b : P.Base)
+    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool)
+    (hconn : (diagramGraph b.cartanMatrix).Connected) {i : b.support} (hi : c i = true) {k : ℕ}
+    (hk : 2 * (k + 1) ≤ orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c)) :
+    b.IsPos (P.weylGroupToPerm (weylWalk b c true (2 * k + 2)) (i : ι)) := by
+  classical
+  let := P.indexNeg
+  set u := (weylCoxeterSystem P b).bipartiteCoxeterElement c
+  set wT := (weylCoxeterSystem P b).colorClassProd c true
+  set wF := (weylCoxeterSystem P b).colorClassProd c false
+  rw [weylWalk_true_two_mul_add_two]
+  have hlt : 2 * k < orderOf u := by omega
+  have hposk := isPos_weylGroupToPerm_bipartiteCoxeterElement_pow P b c hconn hi hlt
+  by_contra hneg
+  have hinv : P.weylGroupToPerm (u ^ k) (i : ι) ∈ inversions P b wF :=
+    (mem_inversions P b _ _).mpr ⟨hposk, by simpa only [map_mul, Equiv.Perm.mul_apply] using hneg⟩
+  rw [inversions_colorClassProd] at hinv
+  obtain ⟨j, hjF, hj⟩ := hinv
+  have hjF' : c j = false := hjF
+  have hneg_j : P.weylGroupToPerm (u ^ (k + 1)) (i : ι) = -P.weylGroupToPerm wT (j : ι) := by
+    have hu_split : u = wT * wF := CoxeterSystem.bipartiteCoxeterElement_def _ c
+    have hu : u ^ (k + 1) = wT * (wF * u ^ k) := by
+      rw [pow_succ', hu_split, mul_assoc]
+    rw [hu, map_mul, Equiv.Perm.mul_apply, map_mul, Equiv.Perm.mul_apply, ← hj,
+      weylGroupToPerm_colorClassProd_self P b c false hjF', weylGroupToPerm_neg]
+  have hneg_uk : ¬ b.IsPos (P.weylGroupToPerm (u ^ (k + 1)) (i : ι)) := by
+    rw [hneg_j, Base.IsPos.neg_iff_not, not_not]
+    exact isPos_weylGroupToPerm_colorClassProd_of_ne P b c true (by simp [hjF'])
+  by_cases hlt : 2 * (k + 1) < orderOf u
+  · exact hneg_uk (isPos_weylGroupToPerm_bipartiteCoxeterElement_pow P b c hconn hi hlt)
+  · have hord_eq : orderOf u = 2 * (k + 1) := by omega
+    have heven : Even (orderOf u) := ⟨k + 1, by omega⟩
+    have hw0 : u ^ (k + 1) = longestElement P b :=
+      (longestElement_eq_bipartiteCoxeterElement_pow_of_orderOf_eq P b c hconn hord_eq).symm
+    have hidx : (oppositionPerm P b i : ι) = P.weylGroupToPerm wT (j : ι) := by
+      apply P.root.injective; apply neg_inj.mp
+      have h1 : -P.root (oppositionPerm P b i : ι) =
+          P.root (P.weylGroupToPerm (longestElement P b) (i : ι)) := by
+        rw [coe_oppositionPerm, root_opposition, P.weylGroup_apply_root, neg_neg]
+      rw [h1, ← hw0, hneg_j, P.root_neg_index]
+    have hc1 := congrArg (fun r ↦ b.rootCoefficients r j) hidx
+    have hne : oppositionPerm P b i ≠ j := by
+      intro heq; have hcol : c (oppositionPerm P b i) = true := by
+        rw [color_oppositionPerm_of_even P b c hconn heven, hi]
+      rw [heq, hjF'] at hcol; exact Bool.false_ne_true hcol
+    rw [b.rootCoefficients_coe, b.rootCoefficients_colorClassProd_apply] at hc1
+    simp [hne.symm, hjF'] at hc1
+
+/-- From step `1` through the Coxeter order, the Weyl walk starting with `true` sends a
+simple root of colour `true` to a positive root. -/
+lemma isPos_weylWalk_true (b : P.Base) (c : (coxeterMatrixOfBase P b).graph.Coloring Bool)
+    (hconn : (diagramGraph b.cartanMatrix).Connected)
+    {i : b.support} (hi : c i = true) {m : ℕ} (hm1 : 1 ≤ m)
+    (hmh : m ≤ orderOf ((weylCoxeterSystem P b).bipartiteCoxeterElement c)) :
+    b.IsPos (P.weylGroupToPerm (weylWalk b c true m) (i : ι)) := by
+  rcases Nat.even_or_odd m with ⟨k, rfl⟩ | ⟨k, rfl⟩
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
+    have hsteps : k + 1 + (k + 1) = 2 * k + 2 := by omega
+    rw [hsteps]
+    exact isPos_weylWalk_true_even b c hconn hi (by omega)
+  · rw [weylWalk_true_two_mul_add_one]
+    exact isPos_weylGroupToPerm_bipartiteCoxeterElement_pow P b c hconn hi (by omega)
+
+end RootPairing.Base

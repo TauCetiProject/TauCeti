@@ -212,7 +212,7 @@ theorem coe_oppositionPerm (i : b.support) :
   simp [oppositionPerm]
 
 /-- The longest element sends a simple root to the negative of its opposite simple root. -/
-theorem longestElement_smul_root_support (i : b.support) :
+theorem longestElement_smul_root_eq_neg_root_oppositionPerm (i : b.support) :
     longestElement P b • P.root (i : ι) = -P.root (oppositionPerm P b i : ι) := by
   rw [coe_oppositionPerm, root_opposition, neg_neg]
 

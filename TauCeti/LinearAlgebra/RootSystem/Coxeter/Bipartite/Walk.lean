@@ -45,7 +45,7 @@ def weylWalk (b : P.Base) (c : (coxeterMatrixOfBase P b).graph.Coloring Bool)
     weylWalk b c x (n + 2) =
       (weylCoxeterSystem P b).colorClassProd c (altBool x (n + 1)) * weylWalk b c x (n + 1) := (rfl)
 
-lemma weylWalk_recolor_boolNot (b : P.Base)
+lemma weylWalk_recolorOfEquiv_boolNot (b : P.Base)
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (x : Bool) (n : ℕ) :
     weylWalk b ((coxeterMatrixOfBase P b).graph.recolorOfEquiv Equiv.boolNot c) x n =
       weylWalk b c (!x) n := by
@@ -80,7 +80,7 @@ lemma weylWalk_true_two_mul_add_two (b : P.Base)
 lemma weylWalk_false_two_mul_add_one (b : P.Base)
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (k : ℕ) :
     weylWalk b c false (2 * k + 1) = ((weylCoxeterSystem P b).bipartiteCoxeterElement c)⁻¹ ^ k := by
-  have hrecolor := weylWalk_recolor_boolNot b c true (2 * k + 1)
+  have hrecolor := weylWalk_recolorOfEquiv_boolNot b c true (2 * k + 1)
   simp only [Bool.not_true] at hrecolor
   rw [← hrecolor, weylWalk_true_two_mul_add_one,
     (weylCoxeterSystem P b).bipartiteCoxeterElement_recolorOfEquiv_boolNot]
@@ -89,7 +89,7 @@ lemma weylWalk_false_two_mul_add_two (b : P.Base)
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (k : ℕ) :
     weylWalk b c false (2 * k + 2) = (weylCoxeterSystem P b).colorClassProd c true *
         ((weylCoxeterSystem P b).bipartiteCoxeterElement c)⁻¹ ^ k := by
-  have hrecolor := weylWalk_recolor_boolNot b c true (2 * k + 2)
+  have hrecolor := weylWalk_recolorOfEquiv_boolNot b c true (2 * k + 2)
   simp only [Bool.not_true] at hrecolor
   rw [← hrecolor, weylWalk_true_two_mul_add_two,
     (weylCoxeterSystem P b).colorClassProd_recolorOfEquiv_boolNot,
