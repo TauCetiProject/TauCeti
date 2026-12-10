@@ -10,13 +10,13 @@ public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Algebra.Module.Primitive.Basic
 public import TauCeti.Geometry.ScatteringDiagram.SkewLattice.Basic
 
+import Mathlib.Algebra.Module.Submodule.Equiv
 import Mathlib.Algebra.Module.Torsion.Free
-import Mathlib.RingTheory.Flat.Basic
 import TauCeti.LinearAlgebra.TensorProduct.IntegralRay
 import Mathlib.Tactic.Linarith
 
 /-!
-# Ray multipliers and primitive normals of a skew lattice datum
+# Ray multipliers and integral normals of a skew lattice datum
 
 For a nonzero vector `n` in the lattice `N` of a `TauCeti.SkewLatticeDatum`, the ray
 `ℝ_{>0} n` meets the finite-index sublattice `N°` in the positive integer multiples of a unique
@@ -27,7 +27,7 @@ multiplier `SkewLatticeDatum.rayMultiplier d n` (`κ(n)`) satisfies
 When `n` is primitive in `N`, `κ(n)` is the least positive integer `k` with `k • n ∈ N°`, so
 `κ(n) ∈ ℕ_{>0}`. For any positive rational rescaling `t n ∈ N`, `κ(t n) = κ(n) / t`. When
 `n ∈ N_uf`, the pairing `{-, κ(n) n}` takes integer values on all of `N`, giving the integral
-primitive normal `SkewLatticeDatum.primitiveNormal d n : Module.Dual ℤ N`.
+normal `SkewLatticeDatum.integralNormal d n : Module.Dual ℤ N`.
 
 ## References
 
@@ -59,9 +59,8 @@ private theorem dualQuotientOrder_pos (d : SkewLatticeDatum N) (p : N) :
 
 private theorem nsmul_mem_dualSublattice_iff_dvd (d : SkewLatticeDatum N) (p : N) (k : ℕ) :
     k • p ∈ d.dualSublattice ↔ dualQuotientOrder d p ∣ k := by
-  rw [addOrderOf_dvd_iff_nsmul_eq_zero]
-  change k • p ∈ d.dualSublattice ↔ k • d.dualSublattice.mkQ p = 0
-  rw [← map_nsmul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
+  rw [addOrderOf_dvd_iff_nsmul_eq_zero, ← Submodule.Quotient.mk_smul,
+    Submodule.Quotient.mk_eq_zero]
 
 private theorem dualQuotientOrder_smul_mem (d : SkewLatticeDatum N) (p : N) :
     dualQuotientOrder d p • p ∈ d.dualSublattice :=
@@ -100,9 +99,12 @@ private theorem ray_eq_of_isPrimitive_smul {n p : N} {c : ℕ} (hc : 0 < c) (hp 
     intro h0
     have hcz : (c : ℤ) • p = (0 : ℤ) • p := by rw [natCast_zsmul, ← hnp, h0, zero_smul]
     exact hc.ne' (Int.natCast_eq_zero.mp (hp.zsmul_left_injective hcz))
-  have spec := (exists_eq_nsmul_isPrimitive hn).choose_spec.choose_spec
-  set c' := (exists_eq_nsmul_isPrimitive hn).choose
-  set p' := (exists_eq_nsmul_isPrimitive hn).choose_spec.choose
+  unfold rayGenerator rayMultiplier
+  simp only [hn, ↓reduceDIte, Submodule.coe_mk]
+  let h := exists_eq_nsmul_isPrimitive hn
+  have spec := h.choose_spec.choose_spec
+  set c' := h.choose
+  set p' := h.choose_spec.choose
   have : HasUniqueDiv N := .of_isTorsionFree ℤ N
   have hpp' : p' = p := spec.2.1.eq_of_pos_zsmul_eq hp (Int.natCast_pos.mpr spec.1)
     (Int.natCast_pos.mpr hc) (by rw [natCast_zsmul, natCast_zsmul, ← spec.2.2, hnp])
@@ -111,11 +113,8 @@ private theorem ray_eq_of_isPrimitive_smul {n p : N} {c : ℕ} (hc : 0 < c) (hp 
       rw [natCast_zsmul, natCast_zsmul, ← spec.2.2, hnp]
     rw [hpp'] at hmul
     exact Int.natCast_inj.mp (hp.zsmul_left_injective hmul)
-  unfold rayGenerator rayMultiplier
-  simp only [hn, ↓reduceDIte]
-  exact ⟨by rw [show (exists_eq_nsmul_isPrimitive hn).choose_spec.choose = p from hpp'],
-    by rw [show (exists_eq_nsmul_isPrimitive hn).choose_spec.choose = p from hpp',
-      show (exists_eq_nsmul_isPrimitive hn).choose = c from hcc']⟩
+  rw [hpp']
+  exact ⟨rfl, congrArg (fun k : ℕ ↦ (dualQuotientOrder d p : ℚ) / k) hcc'⟩
 
 /-- At `n = 0`, `rayMultiplier` is `0`. -/
 @[simp]
@@ -241,10 +240,7 @@ theorem eq_rayMultiplier_of_real_ray_inter {n : N} (hn : n ≠ 0) {q : ℚ} (hq 
     ⟨⟨_, (d.rayGenerator n).property, rfl⟩, (d.rayMultiplier n : ℝ),
       Rat.cast_pos.mpr (d.rayMultiplier_pos hn), (d.rayMultiplier_smul_tmul n).symm⟩
   obtain ⟨t₁, _, heq₁⟩ := (h (1 ⊗ₜ[ℤ] (d.rayGenerator n : N))).mp hgen_mem
-  have hinj : Function.Injective (fun r : ℝ ↦ r • (1 ⊗ₜ[ℤ] n : ℝ ⊗[ℤ] N)) :=
-    smul_left_injective ℝ (by
-      simpa only [TensorProduct.mk_apply, TensorProduct.tmul_zero] using
-        (Module.Flat.tensorProduct_mk_injective ℤ N ℝ).ne hn)
+  have hinj := TensorProduct.smul_one_tmul_injective (R := ℤ) (K := ℝ) hn
   have h1 : (d.rayMultiplier n : ℝ) = (t₁ : ℝ) * (q : ℝ) := by
     apply hinj
     dsimp only
@@ -324,13 +320,14 @@ theorem rayGenerator_eq_of_pos_nsmul_eq {m n : N} {a b : ℕ} (ha : 0 < a) (hb :
 /-- Scaling law for `rayMultiplier` under `a • m = b • n` (`a, b > 0`). -/
 theorem rayMultiplier_of_pos_nsmul_eq {m n : N} (hn : n ≠ 0) {a b : ℕ} (ha : 0 < a) (hb : 0 < b)
     (h : a • m = b • n) : d.rayMultiplier m = (a : ℚ) / (b : ℚ) * d.rayMultiplier n := by
-  let i := TensorProduct.mk ℤ ℚ N (1 : ℚ)
-  have hQ : (a : ℚ) • i m = (b : ℚ) • i n := by
-    simpa only [map_nsmul, Nat.cast_smul_eq_nsmul] using congrArg i h
-  have hgen (x : N) : d.rayMultiplier x • i x = i (d.rayGenerator x : N) :=
+  have hQ :
+      (a : ℚ) • (1 ⊗ₜ[ℤ] m : ℚ ⊗[ℤ] N) = (b : ℚ) • (1 ⊗ₜ[ℤ] n) := by
+    simpa only [map_nsmul, TensorProduct.mk_apply, Nat.cast_smul_eq_nsmul] using
+      congrArg (TensorProduct.mk ℤ ℚ N 1) h
+  have hgen (x : N) :
+      d.rayMultiplier x • (1 ⊗ₜ[ℤ] x : ℚ ⊗[ℤ] N) = 1 ⊗ₜ[ℤ] (d.rayGenerator x : N) :=
     d.rayMultiplier_smul_tmul x
-  have hinj := smul_left_injective ℚ (M := ℚ ⊗[ℤ] N)
-    (show i n ≠ 0 by simpa [i] using (Module.Flat.tensorProduct_mk_injective ℤ N ℚ).ne hn)
+  have hinj := TensorProduct.smul_one_tmul_injective (R := ℤ) (K := ℚ) hn
   rw [div_mul_eq_mul_div, eq_div_iff (Nat.cast_ne_zero.mpr hb.ne')]
   apply hinj
   dsimp only
@@ -347,21 +344,21 @@ theorem rayMultiplier_nsmul {n : N} (hn : n ≠ 0) {k : ℕ} (hk : 0 < k) :
 theorem rayMultiplier_of_rat_smul_tmul {m n : N} (hn : n ≠ 0) {t : ℚ} (ht : 0 < t)
     (h : (1 ⊗ₜ[ℤ] m : ℚ ⊗[ℤ] N) = t • (1 ⊗ₜ[ℤ] n)) :
     d.rayMultiplier m = d.rayMultiplier n / t := by
-  obtain ⟨a, b, ha, hb, hab⟩ := (TensorProduct.exists_pos_smul_one_tmul_iff hn).mp
-    (show ∃ r : ℚ, 0 < r ∧ (1 ⊗ₜ[ℤ] m : ℚ ⊗[ℤ] N) = r • (1 ⊗ₜ[ℤ] n) from ⟨t, ht, h⟩)
-  let i := TensorProduct.mk ℤ ℚ N (1 : ℚ)
-  have hab' : (b : ℚ) • i m = (a : ℚ) • i n := by
-    simpa only [map_nsmul, Nat.cast_smul_eq_nsmul] using congrArg i hab
-  have hinj := smul_left_injective ℚ (M := ℚ ⊗[ℤ] N)
-    (show i n ≠ 0 by simpa [i] using (Module.Flat.tensorProduct_mk_injective ℤ N ℚ).ne hn)
+  obtain ⟨a, b, ha, hb, hab⟩ :=
+    (TensorProduct.exists_pos_smul_one_tmul_iff (R := ℚ) hn).mp ⟨t, ht, h⟩
+  have hab' :
+      (b : ℚ) • (1 ⊗ₜ[ℤ] m : ℚ ⊗[ℤ] N) = (a : ℚ) • (1 ⊗ₜ[ℤ] n) := by
+    simpa only [map_nsmul, TensorProduct.mk_apply, Nat.cast_smul_eq_nsmul] using
+      congrArg (TensorProduct.mk ℤ ℚ N 1) hab
+  have hinj := TensorProduct.smul_one_tmul_injective (R := ℤ) (K := ℚ) hn
   have ht_eq : (b : ℚ) * t = a := by
     apply hinj
     dsimp only
-    rw [mul_smul, ← show i m = t • i n from h, hab']
+    rw [mul_smul, ← h, hab']
   rw [d.rayMultiplier_of_pos_nsmul_eq hn hb ha hab, ← ht_eq]
   field_simp [ht.ne', hb.ne']
 
-section PrimitiveNormal
+section IntegralNormal
 
 /-- If `n ∈ N_uf`, then `rayGenerator d n` also lies in `N_uf`. -/
 theorem rayGenerator_mem_unfrozen {n : N} (hn : n ∈ d.unfrozen) :
@@ -398,48 +395,39 @@ theorem rayMultiplier_mul_form_den_eq_one (x : N) {n : N} (hn : n ∈ d.unfrozen
   rw [← d.form_rayGenerator_eq_rayMultiplier_mul]
   exact d.form_rayGenerator_den_eq_one x hn
 
-/-- For `n ∈ N_uf`, the integral primitive normal `{-, κ(n) n} : Hom(N, ℤ)`. -/
-def primitiveNormal (n : d.unfrozen) : Module.Dual ℤ N where
-  toFun x := (d.form x (d.rayGenerator n.val : N)).num
-  map_add' x₁ x₂ := by
-    apply Int.cast_injective (α := ℚ)
-    rw [Int.cast_add,
-      Rat.intCast_num_of_den_eq_one (d.form_rayGenerator_den_eq_one x₁ n.property),
-      Rat.intCast_num_of_den_eq_one (d.form_rayGenerator_den_eq_one x₂ n.property),
-      ← LinearMap.add_apply, ← map_add,
-      Rat.intCast_num_of_den_eq_one (d.form_rayGenerator_den_eq_one (x₁ + x₂) n.property)]
-  map_smul' c x := by
-    apply Int.cast_injective (α := ℚ)
-    rw [RingHom.id_apply, smul_eq_mul, Int.cast_mul,
-      Rat.intCast_num_of_den_eq_one (d.form_rayGenerator_den_eq_one x n.property),
-      ← zsmul_eq_mul, ← LinearMap.smul_apply, ← map_zsmul,
-      Rat.intCast_num_of_den_eq_one (d.form_rayGenerator_den_eq_one (c • x) n.property)]
+/-- For `n ∈ N_uf`, the integral normal `{-, κ(n) n} : Hom(N, ℤ)`. -/
+def integralNormal (n : d.unfrozen) : Module.Dual ℤ N :=
+  (d.form.flip (d.rayGenerator n.val : N)).codRestrictOfInjective
+    (Int.castAddHom ℚ).toIntLinearMap (Int.cast_injective (α := ℚ)) fun x ↦
+      ⟨_, Rat.intCast_num_of_den_eq_one (d.form_rayGenerator_den_eq_one x n.property)⟩
 
-/-- Evaluating `primitiveNormal d n` on `x` gives `{x, rayGenerator d n}`. -/
-theorem intCast_primitiveNormal_eq_form_rayGenerator (n : d.unfrozen) (x : N) :
-    (d.primitiveNormal n x : ℚ) = d.form x (d.rayGenerator n.val : N) :=
-  Rat.intCast_num_of_den_eq_one (d.form_rayGenerator_den_eq_one x n.property)
+/-- Evaluating `integralNormal d n` on `x` gives `{x, rayGenerator d n}`. -/
+theorem intCast_integralNormal_eq_form_rayGenerator (n : d.unfrozen) (x : N) :
+    (d.integralNormal n x : ℚ) = d.form x (d.rayGenerator n.val : N) := by
+  unfold integralNormal
+  exact LinearMap.codRestrictOfInjective_comp_apply (d.form.flip (d.rayGenerator n.val : N))
+    (Int.castAddHom ℚ).toIntLinearMap _ _ x
 
-/-- Evaluating `primitiveNormal d n` on `x` gives `κ(n) * {x, n}`. -/
+/-- Evaluating `integralNormal d n` on `x` gives `κ(n) * {x, n}`. -/
 @[simp]
-theorem intCast_primitiveNormal_apply (n : d.unfrozen) (x : N) :
-    (d.primitiveNormal n x : ℚ) = d.rayMultiplier n.val * d.form x n.val := by
-  rw [d.intCast_primitiveNormal_eq_form_rayGenerator n x, d.form_rayGenerator_eq_rayMultiplier_mul]
+theorem intCast_integralNormal_apply (n : d.unfrozen) (x : N) :
+    (d.integralNormal n x : ℚ) = d.rayMultiplier n.val * d.form x n.val := by
+  rw [d.intCast_integralNormal_eq_form_rayGenerator n x, d.form_rayGenerator_eq_rayMultiplier_mul]
 
-/-- The image of `primitiveNormal d n` in `M°` pairs with `x` to give
+/-- The image of `integralNormal d n` in `M°` pairs with `x` to give
 `κ(n) ⟨x, directedNormal d n⟩`. -/
-theorem pair_dualIncl_primitiveNormal (n : d.unfrozen) (x : N) :
-    d.pair x (d.dualIncl (d.primitiveNormal n)) =
+theorem pair_dualRestrict_integralNormal (n : d.unfrozen) (x : N) :
+    d.pair x (d.dualSublattice.dualRestrict (d.integralNormal n)) =
       d.rayMultiplier n.val * d.pair x (d.directedNormal n) := by
-  rw [d.pair_dualIncl, d.intCast_primitiveNormal_apply, d.pair_directedNormal]
+  rw [d.pair_dualRestrict, d.intCast_integralNormal_apply, d.pair_directedNormal]
 
-/-- `primitiveNormal d n` annihilates `n`. -/
+/-- `integralNormal d n` annihilates `n`. -/
 @[simp]
-theorem primitiveNormal_apply_self (n : d.unfrozen) : d.primitiveNormal n n.val = 0 := by
+theorem integralNormal_apply_self (n : d.unfrozen) : d.integralNormal n n.val = 0 := by
   apply Int.cast_injective (α := ℚ)
-  rw [d.intCast_primitiveNormal_apply, d.form_self, mul_zero, Int.cast_zero]
+  rw [d.intCast_integralNormal_apply, d.form_self, mul_zero, Int.cast_zero]
 
-end PrimitiveNormal
+end IntegralNormal
 
 end RayDefinitions
 

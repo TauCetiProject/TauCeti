@@ -14,6 +14,8 @@ public import TauCeti.Algebra.Module.Submodule.Saturation
 public import TauCeti.LinearAlgebra.Submodule.Primitive
 public import TauCeti.LinearAlgebra.Quotient.Basic
 
+import Mathlib.Algebra.Module.Submodule.Equiv
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -25,7 +27,7 @@ bilinear form `{-, -} : N × N → ℚ` satisfying the two integrality condition
 and `{N, N_uf ∩ N°} ⊆ ℤ`.
 
 The finite-index inclusion `N° ≤ N` induces an embedding of the linear dual `Hom(N, ℤ)` into
-`M° := Hom(N°, ℤ)` (`SkewLatticeDatum.dualIncl`) and a canonical rational pairing
+`M° := Hom(N°, ℤ)` (via `Submodule.dualRestrict`) and a canonical rational pairing
 `N × M° → ℚ` (`SkewLatticeDatum.pair`) extending evaluation on `N°`. The skew form determines
 the linear map `p₁* : N_uf → M°` given by `n ↦ {n, -}|_{N°}` (`SkewLatticeDatum.skewMap`)
 and its negative, the directed normal `n ↦ {-, n}|_{N°}` (`SkewLatticeDatum.directedNormal`).
@@ -150,25 +152,19 @@ section DualAndPairing
 variable {N : Type*} [AddCommGroup N] [Module.Finite ℤ N] [Module.Free ℤ N]
   (d : SkewLatticeDatum N)
 
-/-- The canonical restriction inclusion `M = Hom(N, ℤ) → M° = Hom(N°, ℤ)`. -/
-def dualIncl : Module.Dual ℤ N →ₗ[ℤ] Module.Dual ℤ d.dualSublattice :=
-  d.dualSublattice.subtype.dualMap
-
-/-- Evaluating `dualIncl ψ` on `y ∈ N°` evaluates `ψ` on `y`. -/
-@[simp]
-theorem dualIncl_apply (ψ : Module.Dual ℤ N) (y : d.dualSublattice) :
-    d.dualIncl ψ y = ψ y.val := (rfl)
-
 /-- Because `N°` has finite index in `N`, `Hom(N, ℤ) → Hom(N°, ℤ)` is injective. -/
-theorem dualIncl_injective : Function.Injective d.dualIncl := by
+theorem dualRestrict_injective : Function.Injective d.dualSublattice.dualRestrict := by
   intro ψ₁ ψ₂ h
   ext n
   have hmul : d.dualSublattice.toAddSubgroup.index • ψ₁ n =
       d.dualSublattice.toAddSubgroup.index • ψ₂ n := by
     have heq := LinearMap.congr_fun h ⟨_, d.dualSublattice.toAddSubgroup.nsmul_index_mem n⟩
-    simpa [dualIncl_apply, map_nsmul] using heq
+    simpa [Submodule.dualRestrict_apply, map_nsmul] using heq
   exact Int.eq_of_mul_eq_mul_left (Int.natCast_ne_zero.mpr AddSubgroup.index_ne_zero)
     (by simpa [nsmul_eq_mul] using hmul)
+
+private theorem index_cast_ne_zero : (d.dualSublattice.toAddSubgroup.index : ℚ) ≠ 0 :=
+  Nat.cast_ne_zero.mpr AddSubgroup.index_ne_zero
 
 /-- The rational pairing `N × M° → ℚ` extending the integer pairing on `N° × M°`. -/
 def pair : N →ₗ[ℤ] Module.Dual ℤ d.dualSublattice →ₗ[ℤ] ℚ :=
@@ -183,15 +179,17 @@ private theorem pair_apply (n : N) (φ : Module.Dual ℤ d.dualSublattice) :
       (φ ⟨d.dualSublattice.toAddSubgroup.index • n,
         d.dualSublattice.toAddSubgroup.nsmul_index_mem n⟩ : ℚ) /
         (d.dualSublattice.toAddSubgroup.index : ℚ) := by
-  rw [div_eq_mul_inv, mul_comm]
-  rfl
+  simp only [pair, LinearMap.smul_apply, LinearMap.compr₂_apply, LinearMap.comp_apply,
+    Module.Dual.eval_apply, AddMonoidHom.coe_toIntLinearMap, Int.coe_castAddHom, smul_eq_mul,
+    div_eq_mul_inv, mul_comm]
+  -- The restricted scaling map and the explicit subtype term contain the same vector.
+  congr 3
 
 /-- The pairing can be computed using any nonzero natural multiple of `n` that lies in `N°`. -/
 theorem pair_eq_div_of_nsmul_mem {n : N} {k : ℕ} (hk : k ≠ 0) (hkn : k • n ∈ d.dualSublattice)
     (φ : Module.Dual ℤ d.dualSublattice) :
     d.pair n φ = (φ ⟨k • n, hkn⟩ : ℚ) / (k : ℚ) := by
   set idx := d.dualSublattice.toAddSubgroup.index
-  have hidx : (idx : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr AddSubgroup.index_ne_zero
   have hk' : (k : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hk
   have hsub : k • (⟨idx • n, d.dualSublattice.toAddSubgroup.nsmul_index_mem n⟩ : d.dualSublattice) =
       idx • (⟨k • n, hkn⟩ : d.dualSublattice) :=
@@ -203,7 +201,7 @@ theorem pair_eq_div_of_nsmul_mem {n : N} {k : ℕ} (hk : k ≠ 0) (hkn : k • n
   have hq : (k : ℚ) * (φ ⟨idx • n, d.dualSublattice.toAddSubgroup.nsmul_index_mem n⟩ : ℚ) =
       (idx : ℚ) * (φ ⟨k • n, hkn⟩ : ℚ) := by
     exact_mod_cast hφ
-  rw [pair_apply, div_eq_div_iff hidx hk']
+  rw [pair_apply, div_eq_div_iff d.index_cast_ne_zero hk']
   linarith
 
 /-- The pairing can be computed using any nonzero integer multiple of `n` that lies in `N°`. -/
@@ -236,12 +234,10 @@ theorem pair_of_mem {n : N} (hn : n ∈ d.dualSublattice)
 
 /-- Pairing `n ∈ N` with a functional from `M = Hom(N, ℤ)` agrees with direct evaluation. -/
 @[simp]
-theorem pair_dualIncl (n : N) (ψ : Module.Dual ℤ N) :
-    d.pair n (d.dualIncl ψ) = (ψ n : ℚ) := by
-  have hidx : (d.dualSublattice.toAddSubgroup.index : ℚ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr AddSubgroup.index_ne_zero
-  rw [pair_apply, dualIncl_apply, map_nsmul, nsmul_eq_mul, Int.cast_mul, Int.cast_natCast,
-    mul_div_cancel_left₀ _ hidx]
+theorem pair_dualRestrict (n : N) (ψ : Module.Dual ℤ N) :
+    d.pair n (d.dualSublattice.dualRestrict ψ) = (ψ n : ℚ) := by
+  rw [pair_apply, Submodule.dualRestrict_apply, map_nsmul, nsmul_eq_mul, Int.cast_mul,
+    Int.cast_natCast, mul_div_cancel_left₀ _ d.index_cast_ne_zero]
 
 /-- Any `ℚ`-valued bilinear pairing on `N × M°` that restricts to evaluation on `N° × M°`
 equals `pair`. -/
@@ -249,15 +245,13 @@ theorem eq_pair_of_restrict {B : N →ₗ[ℤ] Module.Dual ℤ d.dualSublattice 
     (hB : ∀ (y : d.dualSublattice) (φ : Module.Dual ℤ d.dualSublattice), B y.val φ = (φ y : ℚ)) :
     B = d.pair := by
   ext n φ
-  have hidx : (d.dualSublattice.toAddSubgroup.index : ℚ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr AddSubgroup.index_ne_zero
   have h1 : (d.dualSublattice.toAddSubgroup.index : ℚ) * B n φ =
       B (d.dualSublattice.toAddSubgroup.index • n) φ := by
     rw [map_nsmul, LinearMap.smul_apply, nsmul_eq_mul]
   have h2 : (d.dualSublattice.toAddSubgroup.index : ℚ) * d.pair n φ =
       d.pair (d.dualSublattice.toAddSubgroup.index • n) φ := by
     rw [map_nsmul, LinearMap.smul_apply, nsmul_eq_mul]
-  apply mul_left_cancel₀ hidx
+  apply mul_left_cancel₀ d.index_cast_ne_zero
   have hn := d.dualSublattice.toAddSubgroup.nsmul_index_mem n
   rw [h1, h2, hB ⟨_, hn⟩ φ, d.pair_of_mem hn φ]
 
@@ -274,61 +268,30 @@ theorem pair_right_eq_zero_iff (φ : Module.Dual ℤ d.dualSublattice) :
 theorem pair_left_eq_zero_iff (n : N) :
     (∀ φ : Module.Dual ℤ d.dualSublattice, d.pair n φ = 0) ↔ n = 0 := by
   refine ⟨fun h ↦ ?_, fun h φ ↦ by simp [h]⟩
-  let b := Module.Free.chooseBasis ℤ N
-  apply b.repr.injective
-  ext i
-  have hi := h (d.dualIncl (b.coord i))
-  rw [d.pair_dualIncl, Int.cast_eq_zero] at hi
-  simpa using hi
+  exact (Module.forall_dual_apply_eq_zero_iff ℤ n).mp fun ψ ↦ by
+    simpa using h (d.dualSublattice.dualRestrict ψ)
 
 /-- The map `p₁* : N_uf → M°` sending `n` to `{n, -}|_{N°}`. -/
-def skewMap : d.unfrozen →ₗ[ℤ] Module.Dual ℤ d.dualSublattice where
-  toFun n :=
-    { toFun := fun y ↦ (d.form n.val y.val).num
-      map_add' := fun y₁ y₂ ↦ by
-        apply Int.cast_injective (α := ℚ)
-        rw [Int.cast_add, d.intCast_form_num_of_mem_unfrozen n.property y₁.property,
-          d.intCast_form_num_of_mem_unfrozen n.property y₂.property, ← map_add,
-          ← Submodule.coe_add]
-        exact d.intCast_form_num_of_mem_unfrozen n.property (y₁ + y₂).property
-      map_smul' := fun c y ↦ by
-        apply Int.cast_injective (α := ℚ)
-        rw [RingHom.id_apply, smul_eq_mul, Int.cast_mul,
-          d.intCast_form_num_of_mem_unfrozen n.property y.property, ← zsmul_eq_mul,
-          ← map_zsmul, ← Submodule.coe_smul]
-        exact d.intCast_form_num_of_mem_unfrozen n.property (c • y).property }
-  map_add' n₁ n₂ := by
-    ext y
-    apply Int.cast_injective (α := ℚ)
-    simp only [LinearMap.add_apply, LinearMap.coe_mk, AddHom.coe_mk, Int.cast_add]
-    rw [d.intCast_form_num_of_mem_unfrozen (n₁ + n₂).property y.property,
-      d.intCast_form_num_of_mem_unfrozen n₁.property y.property,
-      d.intCast_form_num_of_mem_unfrozen n₂.property y.property,
-      Submodule.coe_add, map_add, LinearMap.add_apply]
-  map_smul' c n := by
-    ext y
-    apply Int.cast_injective (α := ℚ)
-    simp only [LinearMap.smul_apply, LinearMap.coe_mk, AddHom.coe_mk, RingHom.id_apply,
-      smul_eq_mul, Int.cast_mul]
-    rw [d.intCast_form_num_of_mem_unfrozen (c • n).property y.property,
-      d.intCast_form_num_of_mem_unfrozen n.property y.property,
-      Submodule.coe_smul, map_zsmul, LinearMap.smul_apply, zsmul_eq_mul]
+def skewMap : d.unfrozen →ₗ[ℤ] Module.Dual ℤ d.dualSublattice :=
+  ((d.form.domRestrict₁₂ d.unfrozen d.dualSublattice).codRestrict₂
+    (Int.castAddHom ℚ).toIntLinearMap (Int.cast_injective (α := ℚ))) fun n y ↦
+      ⟨_, d.intCast_form_num_of_mem_unfrozen n.property y.property⟩
 
 /-- Evaluating `p₁*(n)` on `y ∈ N°` recovers `{n, y}` as an integer. -/
 @[simp]
 theorem intCast_skewMap_apply (n : d.unfrozen) (y : d.dualSublattice) :
-    (d.skewMap n y : ℚ) = d.form n.val y.val :=
-  d.intCast_form_num_of_mem_unfrozen n.property y.property
+    (d.skewMap n y : ℚ) = d.form n.val y.val := by
+  unfold skewMap
+  exact LinearMap.codRestrict₂_apply (d.form.domRestrict₁₂ d.unfrozen d.dualSublattice)
+    (Int.castAddHom ℚ).toIntLinearMap _ _ n y
 
 /-- For `x ∈ N` and `n ∈ N_uf`, `⟨x, p₁*(n)⟩ = {n, x}`. -/
 @[simp]
 theorem pair_skewMap (x : N) (n : d.unfrozen) :
     d.pair x (d.skewMap n) = d.form n.val x := by
-  have hidx : (d.dualSublattice.toAddSubgroup.index : ℚ) ≠ 0 :=
-    Nat.cast_ne_zero.mpr AddSubgroup.index_ne_zero
   rw [d.pair_eq_div_of_nsmul_mem AddSubgroup.index_ne_zero
     (d.dualSublattice.toAddSubgroup.nsmul_index_mem x),
-    d.intCast_skewMap_apply, map_nsmul, nsmul_eq_mul, mul_div_cancel_left₀ _ hidx]
+    d.intCast_skewMap_apply, map_nsmul, nsmul_eq_mul, mul_div_cancel_left₀ _ d.index_cast_ne_zero]
 
 /-- `p₁*(n)` annihilates `n`. -/
 theorem pair_self_skewMap (n : d.unfrozen) : d.pair n.val (d.skewMap n) = 0 := by
@@ -400,6 +363,12 @@ theorem ext {f g : d₁.Hom d₂} (h : ∀ x, f x = g x) : f = g :=
 /-- Coercion to `FunLike` agrees with `toLinearMap`. -/
 @[simp]
 theorem toLinearMap_apply (f : d₁.Hom d₂) (x : N₁) : f.toLinearMap x = f x := (rfl)
+
+/-- The skew form is preserved by a skew lattice morphism. -/
+@[simp]
+theorem form_apply_apply (f : d₁.Hom d₂) (x y : N₁) :
+    d₂.form (f x) (f y) = d₁.form x y :=
+  f.map_form x y
 
 /-- The identity morphism of a skew lattice datum. -/
 def id (d : SkewLatticeDatum N₁) : d.Hom d where
@@ -532,6 +501,12 @@ theorem ext {e₁ e₂ : d₁.Equiv d₂} (h : ∀ x, e₁ x = e₂ x) : e₁ = 
 @[simp]
 theorem toLinearEquiv_apply (e : d₁.Equiv d₂) (x : N₁) : e.toLinearEquiv x = e x := (rfl)
 
+/-- A skew lattice equivalence preserves the skew form. -/
+@[simp]
+theorem form_apply_apply (e : d₁.Equiv d₂) (x y : N₁) :
+    d₂.form (e x) (e y) = d₁.form x y :=
+  e.map_form x y
+
 /-- Forget invertibility to obtain a `SkewLatticeDatum.Hom`. -/
 def toHom (e : d₁.Equiv d₂) : d₁.Hom d₂ where
   toLinearMap := e.toLinearEquiv.toLinearMap
@@ -580,22 +555,44 @@ theorem trans_apply (e₁ : d₁.Equiv d₂) (e₂ : d₂.Equiv d₃) (x : N₁)
     e₁.trans e₂ x = e₂ (e₁ x) := (rfl)
 
 /-- Evaluating the inverse equivalence. -/
-@[simp]
 theorem symm_apply (e : d₁.Equiv d₂) (y : N₂) : e.symm y = e.toLinearEquiv.symm y := (rfl)
+
+/-- The inverse equivalence cancels the forward equivalence. -/
+@[simp]
+theorem symm_apply_apply (e : d₁.Equiv d₂) (x : N₁) : e.symm (e x) = x :=
+  e.toLinearEquiv.symm_apply_apply x
+
+/-- The forward equivalence cancels the inverse equivalence. -/
+@[simp]
+theorem apply_symm_apply (e : d₁.Equiv d₂) (y : N₂) : e (e.symm y) = y :=
+  e.toLinearEquiv.apply_symm_apply y
+
+/-- Taking the inverse twice recovers the original equivalence. -/
+@[simp]
+theorem symm_symm (e : d₁.Equiv d₂) : e.symm.symm = e := ext fun _ ↦ rfl
+
+/-- The identity equivalence gives the identity morphism. -/
+@[simp]
+theorem toHom_refl (d : SkewLatticeDatum N₁) : (refl d).toHom = Hom.id d :=
+  Hom.ext fun _ ↦ rfl
+
+/-- Converting a composite equivalence to a morphism commutes with composition. -/
+@[simp]
+theorem toHom_trans (e₁ : d₁.Equiv d₂) (e₂ : d₂.Equiv d₃) :
+    (e₁.trans e₂).toHom = e₂.toHom.comp e₁.toHom :=
+  Hom.ext fun _ ↦ rfl
 
 /-- Composing `toHom` with `symm.toHom` on the right gives the identity morphism. -/
 @[simp]
 theorem toHom_comp_symm (e : d₁.Equiv d₂) : e.toHom.comp e.symm.toHom = Hom.id d₂ := by
   ext y
-  rw [Hom.comp_apply, toHom_apply, toHom_apply, symm_apply, ← toLinearEquiv_apply,
-    e.toLinearEquiv.apply_symm_apply, Hom.id_apply]
+  simp
 
 /-- Composing `symm.toHom` with `toHom` on the left gives the identity morphism. -/
 @[simp]
 theorem symm_comp_toHom (e : d₁.Equiv d₂) : e.symm.toHom.comp e.toHom = Hom.id d₁ := by
   ext x
-  rw [Hom.comp_apply, toHom_apply, toHom_apply, symm_apply, ← toLinearEquiv_apply,
-    e.toLinearEquiv.symm_apply_apply, Hom.id_apply]
+  simp
 
 end Equiv
 
