@@ -34,6 +34,11 @@ injectivity survive base change; it is the condition in the direct summand theor
   `RingHom.IsPure.of_comp`: pure ring maps are injective, contain the identities, are closed
   under composition, and if `g ∘ f` is pure then so is `f`.
 * `RingHom.IsPure.algebraMap_tensorProduct`: purity is stable under base change.
+* `RingHom.IsPure.comap_map_eq_self`: along a pure map, every ideal is contracted from its
+  extension.
+* `RingHom.IsPure.exists_isPrime_le_of_not_isUnit`: for a pure map `f` out of a domain and a
+  nonzero nonunit `t`, some prime of the target not containing `f t` specializes to one containing
+  it.
 * `RingHom.IsPure.of_bijective`, `RingHom.IsPure.containsIdentities`,
   `RingHom.IsPure.stableUnderComposition`, `RingHom.IsPure.respectsIso`,
   `RingHom.IsPure.isStableUnderBaseChange`: the same laws as properties of ring homomorphisms.
@@ -182,6 +187,62 @@ theorem respectsIso : RespectsIso IsPure :=
 /-- Purity is stable under base change. -/
 theorem isStableUnderBaseChange : IsStableUnderBaseChange IsPure :=
   .mk respectsIso fun _ _ _ _ _ _ _ _ h ↦ h.algebraMap_tensorProduct _
+
+open Algebra.TensorProduct in
+/-- Along a pure ring homomorphism, the extension of an ideal contracts to the ideal itself.
+This generalizes `Ideal.comap_map_eq_self_of_faithfullyFlat`. -/
+theorem comap_map_eq_self {f : R →+* S} (hf : f.IsPure) (I : Ideal R) : (I.map f).comap f = I := by
+  algebraize [f]
+  rw [← algebraMap_toAlgebra f] at hf ⊢
+  refine le_antisymm (fun x hx ↦ ?_) Ideal.le_comap_map
+  rw [Ideal.mem_comap, ← Ideal.Quotient.eq_zero_iff_mem] at hx
+  rw [← Ideal.Quotient.eq_zero_iff_mem]
+  -- `1 ⊗ x` is the image of the class of `x` in `S ⧸ I S ≃ S ⊗[R] (R ⧸ I)`, which is zero.
+  apply hf.injective_tensorProduct_mk (R ⧸ I)
+  have := congrArg (quotIdealMapEquivTensorQuot S I) hx
+  rw [quotIdealMapEquivTensorQuot_mk, map_zero, Algebra.algebraMap_eq_smul_one, smul_tmul,
+    Algebra.smul_def, mul_one, Ideal.Quotient.algebraMap_eq, ← TensorProduct.mk_apply] at this
+  rw [this, map_zero]
+
+/-- Let `f : R →+* S` be pure, with `R` a domain, and let `t` be a nonzero nonunit of `R`. Then
+some prime of `S` not containing `f t` is contained in a prime containing `f t`. On spectra: the
+open set `D(f t)` of `Spec S` has a point specializing into the closed set `V(f t)`. -/
+theorem exists_isPrime_le_of_not_isUnit [IsDomain R] {f : R →+* S} (hf : f.IsPure) {t : R}
+    (ht : ¬IsUnit t) (ht0 : t ≠ 0) :
+    ∃ P Q : Ideal S, P.IsPrime ∧ Q.IsPrime ∧ P ≤ Q ∧ f t ∉ P ∧ f t ∈ Q := by
+  -- `I` consists of the elements of `S` killed by a power of `f t`.
+  let I := RingHom.ker (algebraMap S (Localization.Away (f t)))
+  have hI (s : S) : s ∈ I ↔ ∃ n : ℕ, f t ^ n * s = 0 := by
+    rw [RingHom.mem_ker, IsLocalization.map_eq_zero_iff (Submonoid.powers (f t))]
+    simp [Submonoid.mem_powers_iff]
+  -- First, `I` and `f t` do not generate `S`: from `1 = i + c * f t` with `f t ^ n * i = 0` we
+  -- would get `f (t ^ n) ∈ (t ^ (n + 1)) S`, so `t ^ (n + 1) ∣ t ^ n` by purity.
+  have hIt : I ⊔ Ideal.span {f t} ≠ ⊤ := by
+    intro htop
+    obtain ⟨i, hi, y, hy, hiy⟩ := Submodule.mem_sup.mp (htop ▸ Submodule.mem_top (x := (1 : S)))
+    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp hy
+    obtain ⟨n, hn⟩ := (hI i).mp hi
+    have hmem : t ^ n ∈ ((Ideal.span {t ^ (n + 1)}).map f).comap f := by
+      rw [Ideal.mem_comap, Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton', map_pow,
+        map_pow]
+      refine ⟨c, ?_⟩
+      calc c * f t ^ (n + 1) = f t ^ n * (i + c * f t) := by rw [mul_add, hn, zero_add]; ring
+        _ = f t ^ n := by rw [hiy, mul_one]
+    rw [hf.comap_map_eq_self, Ideal.mem_span_singleton, pow_dvd_pow_iff ht0 ht] at hmem
+    omega
+  obtain ⟨Q, hQ, hIQ⟩ := Ideal.exists_le_maximal _ hIt
+  -- A prime `P` avoiding both `S \ Q` and the powers of `f t` lies in `Q` and misses `f t`.
+  let M := Q.primeCompl ⊔ Submonoid.powers (f t)
+  have hM : Disjoint ((⊥ : Ideal S) : Set S) M := by
+    refine Set.disjoint_left.mpr fun z hz hzM ↦ ?_
+    obtain ⟨y, hy, _, ⟨n, rfl⟩, hyz⟩ := Submonoid.mem_sup.mp hzM
+    exact hy (hIQ (Ideal.mem_sup_left ((hI y).mpr ⟨n, by rw [mul_comm, hyz]; exact hz⟩)))
+  obtain ⟨P, hP, -, hPM⟩ := Ideal.exists_le_prime_disjoint _ M hM
+  refine ⟨P, Q, hP, hQ.isPrime, fun x hxP ↦ ?_, fun htP ↦ ?_,
+    hIQ (Ideal.mem_sup_right (Ideal.mem_span_singleton_self _))⟩
+  · by_contra hxQ
+    exact Set.disjoint_left.mp hPM hxP (Submonoid.mem_sup_left (Ideal.mem_primeCompl_iff.mpr hxQ))
+  · exact Set.disjoint_left.mp hPM htP (Submonoid.mem_sup_right (Submonoid.mem_powers _))
 
 end IsPure
 
