@@ -20,7 +20,12 @@ parameter is read through a measurable extension of the inverse simplex-weight e
 the resulting law is independent of the extension away from the simplex.
 
 This file gives the construction, normalization, Gamma-ratio singleton masses, exact support,
-zero-trial boundary, finite weighted Dirac sum, integration, and parameter measurability.
+zero-trial boundary, finite weighted Dirac sum, integration, and parameter measurability. It also
+shows that the Dirichlet law weighted by the multinomial likelihood of a count vector `k` is the
+Dirichlet law with concentrations `a i + k i`, scaled by the Dirichlet-multinomial mass of `{k}`
+(`TauCeti.Probability.withDensity_multinomialMeasure_singleton_dirichletMeasure`). This is the
+conjugacy of the Dirichlet prior to multinomial counts, in the unnormalized form of Bayes'
+formula.
 The construction and iterated integration follow the existing `betaBinomialMeasure` API.
 The mass computation uses `integral_prod_pow_dirichletMeasure`.
 
@@ -28,6 +33,8 @@ The mass computation uses `integral_prod_pow_dirichletMeasure`.
 
 * N. L. Johnson, S. Kotz, N. Balakrishnan, *Discrete Multivariate Distributions*, Wiley,
   1997, Chapter 40.
+* A. Gelman, J. B. Carlin, H. S. Stern, D. B. Dunson, A. Vehtari and D. B. Rubin, *Bayesian Data
+  Analysis*, 3rd ed., CRC Press, 2013, §3.4, p. 69.
 -/
 
 public section
@@ -169,6 +176,37 @@ theorem dirichletMultinomialMeasure_singleton_ne_zero_iff {a : ι → ℝ}
           ∏ i, Real.Gamma (a i + k i) / Real.Gamma (a i)) := by positivity
     simp only [ne_eq, ENNReal.ofReal_eq_zero, not_le, hk, iff_true]
     exact hpos
+  · simp [hk]
+
+/-- **Dirichlet prior times multinomial likelihood.** Weighting the Dirichlet law with
+concentrations `a` by the multinomial likelihood `x ↦ multinomialMeasure n (p x) {k}` of a count
+vector `k`, where the cell weights of `p x` agree almost surely with the coordinates of `x`, gives
+the Dirichlet law with concentrations `a i + k i`, scaled by the Dirichlet-multinomial mass of
+`{k}`. Off the count antidiagonal, and for nonpositive concentrations, both sides are zero. -/
+theorem withDensity_multinomialMeasure_singleton_dirichletMeasure {a : ι → ℝ} (n : ℕ)
+    (p : EuclideanSpace ℝ ι → StdSimplex ℝ≥0 ι)
+    (hp : ∀ᵐ x ∂dirichletMeasure a, ∀ i, ((p x).weights i : ℝ) = x i) (k : ι → ℕ) :
+    (dirichletMeasure a).withDensity (fun x ↦ multinomialMeasure n (p x) {k}) =
+      dirichletMultinomialMeasure n a {k} • dirichletMeasure (fun i ↦ a i + k i) := by
+  by_cases ha : ∀ i, 0 < a i
+  swap
+  · rw [dirichletMeasure_eq_zero_of_invalid (by simpa using ha),
+      dirichletMultinomialMeasure_eq_zero_of_invalid ha]
+    simp
+  rw [dirichletMultinomialMeasure_singleton ha]
+  split_ifs with hk
+  · have hcoeff : 0 ≤ (n.factorial : ℝ) / ∏ i, ((k i).factorial : ℝ) := by positivity
+    have heq : (fun x ↦ multinomialMeasure n (p x) {k}) =ᵐ[dirichletMeasure a]
+        ENNReal.ofReal ((n.factorial : ℝ) / ∏ i, ((k i).factorial : ℝ)) •
+          fun x ↦ ENNReal.ofReal (∏ i, x i ^ k i) := by
+      filter_upwards [hp] with x hx
+      have := isProbabilityMeasure_multinomialMeasure n (p x)
+      rw [← ofReal_measureReal, multinomialMeasure_real_singleton, ite_eq_left hk,
+        ENNReal.ofReal_mul hcoeff]
+      simp only [hx, Pi.smul_apply, smul_eq_mul]
+    rw [withDensity_congr_ae heq, withDensity_smul _ (by fun_prop),
+      withDensity_prod_pow_dirichletMeasure ha, smul_smul, ← ENNReal.ofReal_mul hcoeff,
+      ← Nat.cast_sum, hk]
   · simp [hk]
 
 open Classical in
