@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.GeneralLinear.KHighest
+public import TauCeti.Algebra.Lie.GeneralLinear.KHighest.Basic
 public import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.DualPair
 public import TauCeti.RingTheory.MvPolynomial.JetPairing.Fischer
 import TauCeti.Algebra.Lie.GeneralLinear.Oscillator.Highest
