@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.LambdaRing.Adams
-public import TauCeti.RingTheory.LambdaRing.Gamma
+public import TauCeti.RingTheory.LambdaRing.Gamma.Basic
 
 /-!
 # The λ- and Adams operations on the first γ-graded quotient
