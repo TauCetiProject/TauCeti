@@ -161,18 +161,6 @@ def decompositionRestrict [FiniteDimensional K L] :
           (isOpen_ker_restrictAlong IsAlgClosed.lift))⟩).toMonoidHom
 
 variable {K F L} in
-/-- The restriction of `G_F^ab` to a finite normal layer `L/K` has open kernel. -/
-theorem isOpen_ker_decompositionRestrict [FiniteDimensional K L] :
-    IsOpen ((decompositionRestrict K F L).ker :
-      Set (Field.absoluteGaloisGroupAbelianization F)) := by
-  -- This local topology must be the discrete topology the definition uses: the restriction is the
-  -- lift of a continuous map to `Gal(L/K)^ab` with that topology.
-  let : TopologicalSpace (Group.Abelianization Gal(L/K)) := ⊥
-  have : DiscreteTopology (Group.Abelianization Gal(L/K)) := ⟨rfl⟩
-  rw [decompositionRestrict, MonoidHom.coe_ker]
-  exact (TopologicalAbelianization.lift _).continuous.isOpen_preimage {1} (isOpen_discrete _)
-
-variable {K F L} in
 /-- `decompositionRestrict` on the class of `τ`, along the embedding used to define it. -/
 private theorem decompositionRestrict_mk_lift [FiniteDimensional K L]
     (τ : Field.absoluteGaloisGroup F) :
@@ -184,6 +172,19 @@ private theorem decompositionRestrict_mk_lift [FiniteDimensional K L]
   exact TopologicalAbelianization.lift_mk _ τ
 
 variable {K F L} [FiniteDimensional K L]
+
+/-- The restriction of `G_F^ab` to a finite normal layer `L/K` has open kernel. -/
+theorem isOpen_ker_decompositionRestrict :
+    IsOpen ((decompositionRestrict K F L).ker :
+      Set (Field.absoluteGaloisGroupAbelianization F)) := by
+  -- In `G_F` the preimage of the kernel contains the open kernel of the restriction along `j`.
+  have h : (restrictAlong (K := K) (F := F) (L := L) IsAlgClosed.lift).ker ≤
+      (decompositionRestrict K F L).ker.comap (QuotientGroup.mk' _) := fun τ hτ ↦ by
+    rw [Subgroup.mem_comap, QuotientGroup.mk'_apply, MonoidHom.mem_ker,
+      decompositionRestrict_mk_lift, MonoidHom.mem_ker.1 hτ, map_one]
+  have ho := Subgroup.isOpen_mono h (isOpen_ker_restrictAlong IsAlgClosed.lift)
+  rw [Subgroup.coe_comap, QuotientGroup.coe_mk'] at ho
+  exact (QuotientGroup.isQuotientMap_mk _).isOpen_preimage.mp ho
 
 /-- **The characterizing equation of `decompositionRestrict`.** For every `K`-embedding
 `j : L →ₐ[K] Fᵃˡᵍ`, the class of `τ ∈ G_F` goes to the class of the automorphism `σ` of `L/K` with
