@@ -70,6 +70,8 @@ both series converge absolutely and locally uniformly.
   same statements for the logarithmic derivative of the cosine product
   `∏_{k ≥ 0} (1 - 2 b Qᵏ cos 2z + b² Q²ᵏ)`, for `‖Q‖ < 1`; the Fourier series in the strip
   `‖b‖ e^{2|Im z|} < 1`.
+* `TauCeti.differentiable_tprod_cos`, `TauCeti.tprod_cos_ne_zero`: for `‖Q‖ < 1` the cosine
+  product is entire, and it does not vanish where none of its factors does.
 
 ## References
 
@@ -105,7 +107,7 @@ private theorem norm_mul_pow_le_norm (hQ : ‖Q‖ ≤ 1) (k : ℕ) : ‖b * Q ^
   exact mul_le_of_le_one_right (norm_nonneg _) (pow_le_one₀ (norm_nonneg _) hQ)
 
 /-- The cosine product does not vanish where none of its factors does. -/
-private theorem tprod_cos_ne_zero (hQ : ‖Q‖ < 1) {z : ℂ}
+theorem tprod_cos_ne_zero (hQ : ‖Q‖ < 1) {z : ℂ}
     (hz : ∀ k : ℕ, 1 - 2 * (b * Q ^ k) * cos (2 * z) + (b * Q ^ k) ^ 2 ≠ 0) :
     ∏' k : ℕ, (1 - 2 * (b * Q ^ k) * cos (2 * z) + (b * Q ^ k) ^ 2) ≠ 0 := by
   simp_rw [sub_add_eq_add_sub, add_sub_assoc] at hz ⊢
@@ -282,7 +284,7 @@ theorem summable_norm_four_mul_div_mul_sin (hQ : ‖Q‖ < 1) {z : ℂ}
       (fun _ ↦ norm_nonneg _) fun m ↦ (norm_four_mul_div_mul_sin_le hQ z m).trans_eq (by ring)
 
 /-- For `‖Q‖ < 1` the cosine product is an entire function. -/
-private theorem differentiable_tprod_cos (hQ : ‖Q‖ < 1) :
+theorem differentiable_tprod_cos (hQ : ‖Q‖ < 1) :
     Differentiable ℂ fun w ↦ ∏' k : ℕ, (1 - 2 * (b * Q ^ k) * cos (2 * w) + (b * Q ^ k) ^ 2) :=
   differentiableOn_univ.1 <| (hasProdLocallyUniformlyOn_cos hQ).differentiableOn
     (.of_forall fun _ ↦ DifferentiableOn.fun_finsetProd fun _ _ ↦ by fun_prop) isOpen_univ

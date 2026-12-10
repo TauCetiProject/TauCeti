@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Continuation.SobolevRealization
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder.SemiFredholm
+import TauCeti.Geometry.Symplectic.Floer.Sobolev.TrajectoryIndex
 
 /-!
 # The linearized operator of the pair of pants capped at `1` is Fredholm
@@ -34,6 +35,9 @@ and cylindrical on the ends. Along a `C¹` map `u` asymptotic to nondegenerate o
   any compatible almost complex structures of the continuation datum
   (`index_floerSobolevOperator_cappedCylinderComponent_eq_continuationHomotopy`). In particular it
   does not depend on the neck length `L`, on the Hamiltonian `H_1` of the capped end or on `J`;
+* its index is `CZ(H_0, x₊) - CZ(H_∞, x₋)`, the difference of the Conley–Zehnder indices of the
+  asymptotic orbits
+  (`index_floerSobolevOperator_cappedCylinderComponent_eq_orbitConleyZehnderIndex_sub`);
 * when `H_∞ = H_0` and `u` runs from an orbit to itself, its index is zero
   (`TauCeti.SymplecticForm.index_floerSobolevOperator_cappedCylinderComponent_eq_zero`), the case
   of the unit on a single complex, where the continuation map is replaced by the identity.
@@ -217,5 +221,51 @@ theorem index_floerSobolevOperator_cappedCylinderComponent_eq_zero (ω : Symplec
     hHzero (hHb zero) hx hxper hu hum hδm hup hδp hcyl hJ
     (contDiff_uncurry_cappedCylinderComponent hHb hHbs hL 1)
     (contDiff_uncurry_cappedCylinderComponent hHb hHbs hL Complex.I) hJc hω hnd
+
+/-- **The index of the pair of pants capped at `1` is a difference of orbit Conley–Zehnder
+indices.** Under the hypotheses of
+`TauCeti.SymplecticForm.isFredholm_floerSobolevOperator_cappedCylinderComponent`, the realization
+`D_u : W^{1,2}(ℝ × S¹, F) → L²(ℝ × S¹, F)` of the linearized Floer operator of the pair of pants
+with Hamiltonians `Hb` capped at `1` along a neck of length `L` has index
+`CZ(Hb 0, x₊) - CZ(Hb ∞, x₋)`, the difference of the Conley–Zehnder indices of the asymptotic
+orbits (`TauCeti.SymplecticForm.orbitConleyZehnderIndex`). -/
+theorem index_floerSobolevOperator_cappedCylinderComponent_eq_orbitConleyZehnderIndex_sub
+    (ω : SymplecticForm F) (hω : ∀ v w, ω v w = (inner ℂ v w).im) {Hb : Puncture → ℝ → F → ℝ}
+    (hHb : ∀ r, Periodic (Hb r) 1) (hHbs : ∀ r, ContDiff ℝ 2 (uncurry (Hb r)))
+    (hHinf : ContDiff ℝ 3 (uncurry (Hb inf))) (hHzero : ContDiff ℝ 3 (uncurry (Hb zero))) {L : ℝ}
+    (hL : 4 < L) {Km Kp : ℝ≥0}
+    (hXm : LipschitzWith Km (ω.timeDependentHamiltonianSuspension (Hb inf)))
+    (hXp : LipschitzWith Kp (ω.timeDependentHamiltonianSuspension (Hb zero))) {xm xp : ℝ → F}
+    (hxm : ∀ t, HasDerivAt xm (ω.hamiltonianVectorField (Hb inf t) (xm t)) t)
+    (hxmper : Periodic xm 1)
+    (hndm : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow (Hb inf) hXm 0 1)
+      (xm 0))
+    (hxp : ∀ t, HasDerivAt xp (ω.hamiltonianVectorField (Hb zero t) (xp t)) t)
+    (hxpper : Periodic xp 1)
+    (hndp : IsNondegenerateFixedPt 𝓘(ℝ, F) (ω.timeDependentHamiltonianFlow (Hb zero) hXp 0 1)
+      (xp 0))
+    {Jm Jp : ℝ → F → AlmostComplexStructure F} {J : ℝ × ℝ → F → AlmostComplexStructure F}
+    (hJ : ContDiff ℝ 1 fun p : (ℝ × ℝ) × F ↦ (J p.1 p.2).toLinearMap.toContinuousLinearMap)
+    (hJc : ∀ z y, ω.Compatible (J z y)) {R : ℝ} (hJRp : ∀ s t, R ≤ s → J (s, t) = Jp t)
+    (hJRm : ∀ s t, s ≤ -R → J (s, t) = Jm t) {u : ℝ × ℝ → F} (hu : ContDiff ℝ 1 u)
+    (huxm : TendstoUniformlyOn (fun s t ↦ u (s, t)) xm atBot (Icc 0 1))
+    (hδm : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hb inf t)) u (s, t)) 0 atBot
+        (Icc 0 1))
+    (huxp : TendstoUniformlyOn (fun s t ↦ u (s, t)) xp atTop (Icc 0 1))
+    (hδp : TendstoUniformlyOn
+      (fun s t ↦ sliceDefect (fun t ↦ ω.hamiltonianVectorField (Hb zero t)) u (s, t)) 0 atTop
+        (Icc 0 1)) :
+    ((ω.floerSobolevOperator 2 (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap)
+      (cappedCylinderComponent Hb L 1) (cappedCylinderComponent Hb L Complex.I) u).index : ℝ) =
+      ω.orbitConleyZehnderIndex (hHzero.of_le (by norm_num))
+          (continuous_iff_continuousAt.2 fun t ↦ (hxp t).continuousAt) -
+        ω.orbitConleyZehnderIndex (hHinf.of_le (by norm_num))
+          (continuous_iff_continuousAt.2 fun t ↦ (hxm t).continuousAt) :=
+  ω.index_floerSobolevOperator_eq_orbitConleyZehnderIndex_sub hω
+    (isCylindricalNearEnds_cappedCylinderComponent hHb hHbs hL (fun _ ↦ hJ.contDiffAt) hJRp hJRm)
+    hJ (contDiff_uncurry_cappedCylinderComponent hHb hHbs hL 1)
+    (contDiff_uncurry_cappedCylinderComponent hHb hHbs hL Complex.I) hJc hu hXm hHinf
+    (hHb inf) hxm hxmper hndm huxm hδm hXp hHzero (hHb zero) hxp hxpper hndp huxp hδp
 
 end TauCeti.SymplecticForm
