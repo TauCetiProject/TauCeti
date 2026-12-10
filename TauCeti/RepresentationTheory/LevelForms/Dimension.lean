@@ -8,6 +8,7 @@ module
 public import Mathlib.RepresentationTheory.Character
 public import TauCeti.GroupTheory.DoubleCoset.Mass
 public import TauCeti.RepresentationTheory.LevelForms.Basic
+import Mathlib.LinearAlgebra.StdBasis
 import Mathlib.RingTheory.IntegralDomain
 import TauCeti.RepresentationTheory.Character.Basic
 
@@ -205,6 +206,37 @@ private theorem finrank_invariants_of_mackeySubgroup_eq_bot {g : G}
     from eq_top_iff.mpr fun m _ u ↦ by
       have hu : (u.unop : J) = 1 := Subgroup.mem_bot.mp (hS ▸ u.unop.property)
       simp [hu], finrank_top]
+
+/-- At a free level of positive rank, the double coset set is finite and the coefficient
+space is finite-dimensional. Indeed, evaluation identifies the forms with one copy of the
+coefficient space per double coset. -/
+theorem finite_of_finrank_levelForms_pos_of_mackeySubgroup_eq_bot
+    (h : ∀ g : G, mackeySubgroup g J Γ = ⊥) (hr : 0 < finrank K (ρ.levelForms Γ)) :
+    Finite (DoubleCoset.Quotient (Γ : Set G) J) ∧ FiniteDimensional K M := by
+  classical
+  let Q := DoubleCoset.Quotient (Γ : Set G) J
+  let e : ρ.levelForms Γ ≃ₗ[K] (Q → M) :=
+    (ρ.levelFormsEquivPi Γ (fun q ↦ q.out) DoubleCoset.out_eq').trans
+      (LinearEquiv.piCongrRight fun q ↦ LinearEquiv.ofTop _ (by
+        refine eq_top_iff.mpr fun m _ ↦ mem_invariants_mackeySubgroup_iff.2 fun u hu ↦ ?_
+        have hu' : q.out * u * q.out⁻¹ ∈ mackeySubgroup q.out J Γ :=
+          mem_mackeySubgroup_iff.mpr
+            ⟨by simpa only [inv_inv] using hu, by simp [mul_assoc]⟩
+        rw [h q.out] at hu'
+        have : u = 1 := Subtype.ext (by
+          simpa [mul_assoc] using congrArg (fun x : G ↦ q.out⁻¹ * x * q.out)
+            (Subgroup.mem_bot.mp hu'))
+        simp [this]))
+  have := Module.finite_of_finrank_pos hr
+  have : Module.Finite K (Q → M) := Module.Finite.of_surjective e.toLinearMap e.surjective
+  have : Nontrivial M := by
+    by_contra! hM
+    have : Subsingleton (ρ.levelForms Γ) := e.injective.subsingleton
+    simp only [Module.finrank_zero_of_subsingleton, lt_self_iff_false] at hr
+  obtain ⟨m, hm⟩ := exists_ne (0 : M)
+  refine ⟨(Pi.linearIndependent_single_of_ne_zero (R := K) (ι := Q) fun _ ↦ hm).finite, ?_⟩
+  exact Module.Finite.of_injective (LinearMap.const (R := K) (ι := Q)) fun _ _ he ↦
+    congrFun he (DoubleCoset.mk Γ J 1)
 
 /-- **The dimension of the level forms with trivial stabilisers.** If `Γ ∩ g J g⁻¹` is trivial
 for every `g` and there are finitely many classes, `dim S_Γ(J, M) = #(Γ \ G / J) · dim M`. No

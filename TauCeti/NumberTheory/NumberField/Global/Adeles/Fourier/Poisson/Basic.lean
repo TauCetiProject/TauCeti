@@ -213,8 +213,8 @@ private theorem hasSum_adeleTensor_indicator_algebraMap (φ : 𝓢(mixedSpace K,
       coe_idealLatticeEquivMixedDual, coe_coeIdealLatticeEquiv, SetLike.coe_sort_coe] using h
 
 open scoped Classical in
-/-- Poisson summation for `φ ⊗ 1_{y + I Ô}` with `y` any finite adele: since `K` is dense in
-`𝔸_f`, the coset `y + I Ô` is `b + I Ô` for some `b ∈ K`. -/
+/-- Poisson summation for `φ ⊗ 1_{y + I Ô}` with `y` any finite adele: since `K + I Ô = 𝔸_f`,
+the coset `y + I Ô` is `b + I Ô` for some `b ∈ K`. -/
 private theorem exists_hasSum_adeleTensor_indicator (φ : 𝓢(mixedSpace K, ℂ))
     (I : (FractionalIdeal (𝓞 K)⁰ K)ˣ) (y : 𝔸f) :
     ∃ S : ℂ, HasSum (fun γ : K ↦ adeleTensor K φ
@@ -222,9 +222,9 @@ private theorem exists_hasSum_adeleTensor_indicator (φ : 𝓢(mixedSpace K, ℂ
       HasSum (fun γ : K ↦ adeleFourier K (adeleTensor K φ
         (fun x ↦ (finiteAdelicIdeal I : Set 𝔸f).indicator 1 (x - y))) (algebraMap K 𝔸[K] γ))
         ((√|(discr K : ℝ)| : ℂ) * S) := by
-  obtain ⟨b, hb⟩ : ∃ b : K, algebraMap K 𝔸f b - y ∈ finiteAdelicIdeal I :=
-    (denseRange_algebraMap (𝓞 K) K).exists_mem_open
-      ((isOpen_finiteAdelicIdeal I).preimage (continuous_sub_right y)) ⟨y, by simp⟩
+  obtain ⟨b, hb⟩ := exists_sub_algebraMap_mem_finiteAdelicIdeal I y
+  replace hb : algebraMap K 𝔸f b - y ∈ finiteAdelicIdeal I := by
+    simpa only [neg_sub] using neg_mem hb
   simp only [indicator_finiteAdelicIdeal_sub_congr I hb]
   exact ⟨_, hasSum_adeleTensor_indicator_algebraMap φ I b⟩
 
