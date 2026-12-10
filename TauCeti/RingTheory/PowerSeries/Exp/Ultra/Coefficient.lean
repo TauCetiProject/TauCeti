@@ -14,6 +14,7 @@ import TauCeti.Data.Finsupp.Factorial
 import TauCeti.Data.Finsupp.Multiset
 import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 import TauCeti.RingTheory.MvPowerSeries.Rescale
+import TauCeti.RingTheory.PowerSeries.Exp.Subst
 
 /-!
 # Dominant terms in derivatives of a formal exponential
@@ -46,7 +47,7 @@ private theorem smul_pderiv_mul_subst_exp {H : MvPowerSeries σ K} (hH : constan
     c⁻¹ • pderiv i (V * (PowerSeries.exp K).subst (c • H)) =
       (c⁻¹ • pderiv i V + V * pderiv i H) * (PowerSeries.exp K).subst (c • H) := by
   have hs : PowerSeries.HasSubst (c • H) := .of_constantCoeff_zero (by simp [hH])
-  rw [Derivation.leibniz, PowerSeries.pderiv_subst hs, PowerSeries.derivative_exp]
+  rw [Derivation.leibniz, pderiv_subst_exp hs]
   simp only [smul_eq_mul, smul_eq_C_mul, Derivation.leibniz, pderiv_C, mul_zero, add_zero]
   calc
     _ = (C c⁻¹ * pderiv i V + V * ((C c⁻¹ * C c) * pderiv i H)) *
