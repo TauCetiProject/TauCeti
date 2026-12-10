@@ -166,6 +166,11 @@ theorem star_apply_mul_apply_eq_apply_iff {φ : K →+* ℂ} {x a : K} :
     starRingEnd_apply]
 
 variable {K} in
+/-- A complex embedding of a CM field carries its conjugation to complex conjugation. -/
+theorem semiconj_star (φ : K →+* ℂ) : Function.Semiconj φ star star := fun x ↦ by
+  rw [star_eq_complexConj, complexEmbedding_complexConj, Complex.star_def]
+
+variable {K} in
 /-- An element of a CM field fixed by complex conjugation is real under every complex
 embedding. -/
 theorem im_complexEmbedding_eq_zero_of_complexConj_eq {x : K} (hx : complexConj K x = x)

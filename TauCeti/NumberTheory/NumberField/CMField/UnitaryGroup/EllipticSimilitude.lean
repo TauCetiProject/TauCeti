@@ -123,10 +123,8 @@ theorem isUnit (h : y.IsEllipticSimilitude β ν) : IsUnit y := by
 similitude of the complex form `β.map φ` with multiplier `ν`. -/
 theorem conjTranspose_map_mul_mul_map (h : y.IsEllipticSimilitude β ν) (φ : E →+* ℂ) :
     (y.map φ)ᴴ * β.map φ * y.map φ = (ν : ℂ) • β.map φ := by
-  -- a complex embedding of a CM field carries its conjugation to complex conjugation
-  have hφ : Function.Semiconj φ star star := fun x ↦ by
-    rw [star_eq_complexConj, complexEmbedding_complexConj, Complex.star_def]
-  rw [← conjTranspose_map φ hφ, ← Matrix.map_mul, ← Matrix.map_mul,
+  rw [← conjTranspose_map φ (NumberField.IsCMField.semiconj_star φ), ← Matrix.map_mul,
+    ← Matrix.map_mul,
     h.conjTranspose_mul_mul, map_smul' φ _ _ (map_mul φ), map_ratCast]
 
 /-- **The form of an elliptic similitude is diagonal in an eigenbasis at each complex embedding.**

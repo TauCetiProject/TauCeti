@@ -51,21 +51,16 @@ theorem card_le_card_preimage_of_isotropic {s : ι → ℤˣ} (V : FramedHermiti
   let B : Matrix ι ι ℂ := (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)).map φ
   have hAB : A * B = 1 := by
     simp only [A, B, ← Matrix.map_mul, Units.mul_inv, Matrix.map_one _ (map_zero φ) (map_one φ)]
-  have hfr : Aᴴ * V.gram.map w.embedding * A = diagonal fun i ↦ ((s i : ℤ) : ℂ) :=
-    V.map_star_mul_gram_mul_fst w
-  have hsc : Function.Semiconj w.embedding star star := fun x ↦ by
-    rw [star_eq_complexConj, complexEmbedding_complexConj, Complex.star_def]
   refine card_le_card_preimage_of_leftInv_of_isotropic (X := B * k.map w.embedding)
     ⟨L.map w.embedding * A, ?_⟩ ?_ ε
-  · rw [Matrix.mul_assoc, ← Matrix.mul_assoc A, hAB, Matrix.one_mul, ← Matrix.map_mul, hL,
-      Matrix.map_one _ (map_zero _) (map_one _)]
-  · rw [← hfr]
-    calc (B * k.map w.embedding)ᴴ * (Aᴴ * V.gram.map w.embedding * A) * (B * k.map w.embedding)
-        = (k.map w.embedding)ᴴ * ((A * B)ᴴ * V.gram.map w.embedding * (A * B)) *
-            k.map w.embedding := by
-          simp only [conjTranspose_mul, Matrix.mul_assoc]
-      _ = 0 := by
-          rw [hAB, conjTranspose_one, Matrix.one_mul, Matrix.mul_one,
-            conjTranspose_map_mul_mul hsc, hiso, Matrix.map_zero _ (map_zero _)]
+  · simp [Matrix.mul_assoc, ← Matrix.mul_assoc A, hAB, ← Matrix.map_mul, hL]
+  · -- The frame equation at `w` turns the `diag(s)`-pairing into the `J_w`-pairing.
+    have hk : A * (B * k.map w.embedding) = k.map w.embedding := by
+      rw [← Matrix.mul_assoc, hAB, Matrix.one_mul]
+    have h := conjTranspose_mul_mul_mul_of_star_mul_mul_eq (x := A)
+      (V.map_star_mul_gram_mul_fst w) (B * k.map w.embedding) (B * k.map w.embedding)
+    rw [hk] at h
+    rw [← h]
+    simp [conjTranspose_map_mul_mul (NumberField.IsCMField.semiconj_star w.embedding), hiso]
 
 end TauCeti.FramedHermitianSpace
