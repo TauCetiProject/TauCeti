@@ -182,20 +182,22 @@ theorem IsInfinitelyDivisible.conv [MeasurableAdd₂ α]
   refine ⟨μ' ∗ ν', inferInstance, ?_⟩
   simp only [iidSumLaw_eq_convolutionPower, Measure.convolutionPower_conv]
 
+/-- **Affine images of sums.** The law of the sum of `n` independent draws from the image of a
+finite measure `μ` under `x ↦ a • x + b` is the image of `iidSumLaw μ n` under
+`x ↦ a • x + n • b`. -/
+theorem iidSumLaw_map_smul_add [MeasurableAdd₂ α]
+    {M : Type*} [DistribSMul M α] [MeasurableConstSMul M α]
+    (μ : Measure α) [IsFiniteMeasure μ] (a : M) (b : α) (n : ℕ) :
+    iidSumLaw (μ.map fun x ↦ a • x + b) n = (iidSumLaw μ n).map fun x ↦ a • x + n • b := by
+  rw [iidSumLaw_eq_convolutionPower, iidSumLaw_eq_convolutionPower,
+    Measure.convolutionPower_map_smul_add]
+
 end Defs
 
 section NormedSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
   [BorelSpace E] [SecondCountableTopology E]
-
-/-- **Affine images of sums.** The law of the sum of `n` independent draws from the image of a
-finite measure `μ` under `x ↦ a • x + b` is the image of `iidSumLaw μ n` under
-`x ↦ a • x + n • b`. -/
-theorem iidSumLaw_map_smul_add (μ : Measure E) [IsFiniteMeasure μ] (a : ℝ) (b : E) (n : ℕ) :
-    iidSumLaw (μ.map fun x ↦ a • x + b) n = (iidSumLaw μ n).map fun x ↦ a • x + n • b := by
-  rw [iidSumLaw_eq_convolutionPower, iidSumLaw_eq_convolutionPower,
-    Measure.convolutionPower_map_smul_add]
 
 /-- **Affine images.** The image of an infinitely divisible law under `x ↦ a • x + b` is
 infinitely divisible: the image of an `n`-th root under `x ↦ a • x + n⁻¹ • b` is an `n`-th root

@@ -14,8 +14,8 @@ Translating two summands by `a` and `b` translates their convolution by `a + b`.
 Consequently, translating each of `n` summands by `a` translates the convolution power by
 `n • a`. These identities hold for measures on measurable commutative additive monoids,
 including measures of arbitrary total mass and the zeroth convolution power.
-For real normed spaces, `Measure.convolutionPower_map_smul_add` also transports a common
-scaling of the summands.
+For measurable distributive scalar multiplication, `Measure.convolutionPower_map_smul_add`
+also transports a common scaling of the summands.
 
 Adding an independent `ν`-distributed summand to `f y`, with `y` drawn from `μ`, gives the
 convolution of the law of `f` with `ν`: `Measure.bind_map_add_eq_conv`.
@@ -52,14 +52,13 @@ theorem convolutionPower_map_add (μ : Measure α) [SFinite μ] (a : α) (n : �
 /-- Applying the same affine map to every summand scales the convolution power and adds the
 translation once per summand, including for the empty sum. -/
 theorem convolutionPower_map_smul_add
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E]
-    [BorelSpace E] [SecondCountableTopology E]
-    (μ : Measure E) [SFinite μ] (a : ℝ) (b : E) (n : ℕ) :
+    {M : Type*} [DistribSMul M α] [MeasurableConstSMul M α]
+    (μ : Measure α) [SFinite μ] (a : M) (b : α) (n : ℕ) :
     (μ.map fun x ↦ a • x + b).convolutionPower n =
       (μ.convolutionPower n).map fun x ↦ a • x + n • b := by
-  let f : E →+ E := DistribSMul.toAddMonoidHom E a
+  let f : α →+ α := DistribSMul.toAddMonoidHom α a
   have hf : Measurable f := measurable_id.const_smul a
-  have hmap (ρ : Measure E) (c : E) : (ρ.map fun x ↦ a • x + c) = (ρ.map f).map (c + ·) := by
+  have hmap (ρ : Measure α) (c : α) : (ρ.map fun x ↦ a • x + c) = (ρ.map f).map (c + ·) := by
     rw [map_map (by fun_prop) hf]
     simp [f, Function.comp_def, add_comm]
   rw [hmap, convolutionPower_map_add, ← map_convolutionPower μ f hf, ← hmap]
