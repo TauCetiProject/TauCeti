@@ -60,6 +60,12 @@ theorem fderiv_gradient_apply (φ : 𝓓(Ω, ℝ)) (v x : E) :
   rw [inner_fderiv_gradient_apply, lineDerivOp_comm, real_inner_comm,
     ← lineDerivCLM_apply_eq_inner _ le_top, ← lineDerivOp_eq_lineDerivCLM ℝ]
 
+/-- Directional derivatives commute with the gradient of test functions: `∂_v ∇φ = ∇(∂_v φ)`. -/
+theorem lineDerivOp_gradientCLM (v : E) (φ : 𝓓(Ω, ℝ)) :
+    ∂_{v} (gradientCLM φ : 𝓓(Ω, E)) = gradientCLM (∂_{v} φ) := by
+  ext x
+  rw [lineDerivOp_apply_eq_fderiv, gradientCLM_apply, fderiv_gradient_apply, gradientCLM_apply]
+
 /-- The trace of `D(∇φ) A`, for a test function `φ` and an operator `A`, is the column sum
 `∑ₖ ⟪D(∇φ) eₖ, A eₖ⟫` in every orthonormal basis, since the Hessian `D(∇φ)` is symmetric. -/
 theorem trace_fderiv_gradient_comp_eq_sum_inner {ι : Type*} [Fintype ι]

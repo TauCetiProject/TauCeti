@@ -5,14 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Distribution.TestFunction.Gradient
+public import TauCeti.Analysis.Distribution.TestFunction.Curl
 public import TauCeti.Analysis.PDE.Incompressible.Vorticity.Basic
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Inner
 import TauCeti.Analysis.Distribution.TestFunction.Inner
 import TauCeti.Analysis.InnerProductSpace.TwoDim
 import TauCeti.Analysis.PDE.Incompressible.Convective.Basic
-import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Linear
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Matrix
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 import TauCeti.MeasureTheory.Function.L2Space
@@ -21,7 +20,8 @@ import TauCeti.MeasureTheory.Function.L2Space
 # Pairing planar fields with curls of test functions
 
 Let `E` be an oriented Euclidean plane with quarter turn `J`. The curl `-J ∇χ` of a scalar test
-function `χ` (`Orientation.curlCLM`) is a solenoidal test field, and pairing a velocity field `v`
+function `χ` (`Orientation.curlCLM`) is a solenoidal test field
+(`Orientation.curlCLM_mem_solenoidalSubmodule`), and pairing a velocity field `v`
 with weak derivative `V` against it extracts the weak scalar vorticity `ω = -trace (J V)`
 (`Orientation.weakScalarVorticity`):
 
@@ -65,52 +65,10 @@ theorem _root_.MeasureTheory.MemLp.weakScalarVorticity [MeasurableSpace E] {μ :
   funext x
   simp [weakScalarVorticity_def, traceCLM_apply]
 
-/-! ### The curl of a scalar test function -/
-
-variable {Ω : Opens E}
-
-/-- The **curl** `-J ∇χ` of a scalar test function `χ` on an oriented plane, where `J` is the
-quarter turn, as a continuous linear map into the test vector fields. In a positively oriented
-orthonormal frame `(e₁, e₂)` it is the field `∂₂χ e₁ - ∂₁χ e₂`, that is
-`TestFunction.curlCLM e₁ e₂ χ`. -/
-noncomputable def curlCLM : 𝓓(Ω, ℝ) →L[ℝ] 𝓓(Ω, E) :=
-  TestFunction.postcompCLM (-J) ∘L TestFunction.gradientCLM
-
-/-- The curl of a test function at a point. -/
-@[simp]
-theorem curlCLM_apply (χ : 𝓓(Ω, ℝ)) (x : E) :
-    o.curlCLM χ x = -o.rightAngleRotation (∇ (χ : E → ℝ) x) := by
-  simp [curlCLM, TestFunction.postcompCLM_apply]
-
-/-- Directional derivatives commute with the curl. -/
-theorem lineDerivOp_curlCLM (w : E) (χ : 𝓓(Ω, ℝ)) : ∂_{w} (o.curlCLM χ) = o.curlCLM (∂_{w} χ) := by
-  have hg : ∂_{w} (TestFunction.gradientCLM χ : 𝓓(Ω, E)) = TestFunction.gradientCLM (∂_{w} χ) := by
-    ext x
-    rw [TestFunction.lineDerivOp_apply_eq_fderiv, TestFunction.gradientCLM_apply,
-      TestFunction.fderiv_gradient_apply, TestFunction.gradientCLM_apply]
-  rw [curlCLM, coe_comp, Function.comp_apply, Function.comp_apply,
-    TestFunction.lineDerivOp_eq_lineDerivCLM ℝ, TestFunction.lineDerivCLM_postcompCLM,
-    ← TestFunction.lineDerivOp_eq_lineDerivCLM ℝ, hg]
-
-/-- The Laplacian commutes with the curl. -/
-theorem laplacianCLM_curlCLM (χ : 𝓓(Ω, ℝ)) :
-    LineDeriv.laplacianCLM ℝ E 𝓓(Ω, E) (o.curlCLM χ) =
-      o.curlCLM (LineDeriv.laplacianCLM ℝ E 𝓓(Ω, ℝ) χ) := by
-  simp [LineDeriv.laplacianCLM_eq_sum (stdOrthonormalBasis ℝ E), lineDerivOp_curlCLM]
-
-/-- The curl `-J ∇χ` of a test function is solenoidal, since `-J` is skew-adjoint
-(`ContDiffOn.isSolenoidalOn_apply_gradient`). -/
-theorem curlCLM_mem_solenoidalSubmodule [MeasurableSpace E] [BorelSpace E] (χ : 𝓓(Ω, ℝ)) :
-    o.curlCLM χ ∈ TestFunction.solenoidalSubmodule Ω := by
-  rw [TestFunction.mem_solenoidalSubmodule_iff_isSolenoidalOn (μ := (volume : Measure E))]
-  have hχ : ContDiffOn ℝ 2 (χ : E → ℝ) (Ω : Set E) := (χ.contDiff.of_le (by simp)).contDiffOn
-  have h := hχ.isSolenoidalOn_apply_gradient (μ := volume) (S := -J)
-    fun y z ↦ by simp [o.inner_rightAngleRotation_swap']
-  exact h.congr_ae (.of_forall fun x ↦ by simp)
-
 /-! ### Pairings with the curl -/
 
-variable [MeasurableSpace E] [BorelSpace E] {μ : Measure E} {v : E → E} {V : E → E →L[ℝ] E}
+variable {Ω : Opens E} [MeasurableSpace E] [BorelSpace E] {μ : Measure E} {v : E → E}
+  {V : E → E →L[ℝ] E}
 
 /-- **Pairing with a curl.** A field `v` with weak derivative `V` on `Ω` satisfies
 `∫ ⟪v, -J ∇χ⟫ = ∫ ω χ` for every test function `χ` on `Ω`, where `ω = -trace (J V)` is its weak
