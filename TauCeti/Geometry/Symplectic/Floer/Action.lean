@@ -162,8 +162,9 @@ convergence of the derivatives.
   energy identity of a continuation cylinder over the whole cylinder.
 * `lintegral_floerEnergyDensity_eq_of_tendsto_hamiltonianAction_sub_integral_of_integral_eq`:
   the same on the strip, when the horizontal sides contribute equally to the area.
-* `SymplecticForm.hamiltonianAction_sub_hamiltonianAction_eq_integral`: the expansion of the
-  action at an orbit, without linear term.
+* `SymplecticForm.hamiltonianAction_sub_hamiltonianAction_eq_integral_of_apply_eq`: the expansion
+  of the action at an orbit, without linear term, for paths whose endpoint terms agree.
+* `SymplecticForm.hamiltonianAction_sub_hamiltonianAction_eq_integral`: the same for loops.
 
 ## References
 
@@ -640,15 +641,17 @@ section Expansion
 variable [FiniteDimensional ℝ V] {H : ℝ → V → ℝ} {x : ℝ → V}
 
 open intervalIntegral in
-/-- **The action near a critical loop.** Let `x` be an orbit of the Hamiltonian vector field of a
-`C¹` Hamiltonian `H` with `x 1 = x 0`, and let `γ` be a loop with continuous derivative `γ'` and
-`γ 1 = γ 0`. Since `x` is a critical point of the action, the action difference has no term linear
-in `ξ = γ - x`:
+/-- **The action near a critical path.** Let `x` be an orbit of the Hamiltonian vector field of a
+`C¹` Hamiltonian `H`, and let `γ` be a path with continuous derivative `γ'` whose endpoint terms
+`ω(x, γ - x)` agree at `t = 0` and `t = 1`, as for loops, or for paths from an isotropic subspace
+`L₀` to an isotropic subspace `L₁` when `x` also runs from `L₀` to `L₁`. Then the action difference
+has no term linear in `ξ = γ - x`:
 `A_H(γ) - A_H(x) = ∫₀¹ (½ ω(ξ, ξ') + H_t(γ) - H_t(x) - dH_t(x) ξ) dt`. -/
-theorem hamiltonianAction_sub_hamiltonianAction_eq_integral (ω : SymplecticForm V)
+theorem hamiltonianAction_sub_hamiltonianAction_eq_integral_of_apply_eq (ω : SymplecticForm V)
     (hH : ContDiff ℝ 1 (uncurry H))
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hx1 : x 1 = x 0)
-    {γ γ' : ℝ → V} (hγ' : Continuous γ') (hγ : ∀ t, HasDerivAt γ (γ' t) t) (hγ1 : γ 1 = γ 0) :
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    {γ γ' : ℝ → V} (hγ' : Continuous γ') (hγ : ∀ t, HasDerivAt γ (γ' t) t)
+    (hend : ω (x 1) (γ 1 - x 1) = ω (x 0) (γ 0 - x 0)) :
     ω.hamiltonianAction H γ - ω.hamiltonianAction H x =
       ∫ t in (0 : ℝ)..1, ((1 / 2 : ℝ) *
         ω (γ t - x t) (γ' t - ω.hamiltonianVectorField (H t) (x t)) +
@@ -667,14 +670,14 @@ theorem hamiltonianAction_sub_hamiltonianAction_eq_integral (ω : SymplecticForm
     hH.continuous.comp (continuous_id.prodMk hp)
   have hξc : Continuous ξ := hγc.sub hxc
   have hξ'c : Continuous ξ' := hγ'.sub (hXcomp hxc)
-  -- The derivative of `ω(x, ξ)` integrates to zero over a period.
+  -- The derivative of `ω(x, ξ)` integrates to zero over `[0, 1]`.
   have i₆ : IntervalIntegrable (fun t ↦ ω (X t (x t)) (ξ t) + ω (x t) (ξ' t)) volume 0 1 :=
     ((ω.continuous_apply_comp (hXcomp hxc) hξc).add
       (ω.continuous_apply_comp hxc hξ'c)).intervalIntegrable _ _
   have hφ : ∫ t in (0 : ℝ)..1, (ω (X t (x t)) (ξ t) + ω (x t) (ξ' t)) = 0 := by
     rw [integral_eq_sub_of_hasDerivAt (f := fun t ↦ ω (x t) (ξ t))
       (fun t _ ↦ ω.hasDerivAt_apply_comp (hx t) ((hγ t).sub (hx t))) i₆]
-    simp [hξdef, hγ1, hx1]
+    simp only [hξdef, hend, sub_self]
   -- Pointwise, the action density differs from the claimed integrand by half that derivative.
   have hpt (t : ℝ) : (1 / 2 : ℝ) * ω (γ t) (γ' t) + H t (γ t) -
       ((1 / 2 : ℝ) * ω (x t) (X t (x t)) + H t (x t)) =
@@ -703,6 +706,22 @@ theorem hamiltonianAction_sub_hamiltonianAction_eq_integral (ω : SymplecticForm
     intervalIntegral.integral_const_mul, hφ] at h
   rw [hamiltonianAction_def, hamiltonianAction_def, loopArea_def, loopArea_def, hdγ, hdx]
   linear_combination h
+
+/-- **The action near a critical loop.** Let `x` be an orbit of the Hamiltonian vector field of a
+`C¹` Hamiltonian `H` with `x 1 = x 0`, and let `γ` be a loop with continuous derivative `γ'` and
+`γ 1 = γ 0`. Since `x` is a critical point of the action, the action difference has no term linear
+in `ξ = γ - x`:
+`A_H(γ) - A_H(x) = ∫₀¹ (½ ω(ξ, ξ') + H_t(γ) - H_t(x) - dH_t(x) ξ) dt`. -/
+theorem hamiltonianAction_sub_hamiltonianAction_eq_integral (ω : SymplecticForm V)
+    (hH : ContDiff ℝ 1 (uncurry H))
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hx1 : x 1 = x 0)
+    {γ γ' : ℝ → V} (hγ' : Continuous γ') (hγ : ∀ t, HasDerivAt γ (γ' t) t) (hγ1 : γ 1 = γ 0) :
+    ω.hamiltonianAction H γ - ω.hamiltonianAction H x =
+      ∫ t in (0 : ℝ)..1, ((1 / 2 : ℝ) *
+        ω (γ t - x t) (γ' t - ω.hamiltonianVectorField (H t) (x t)) +
+        (H t (γ t) - H t (x t) - fderiv ℝ (H t) (x t) (γ t - x t))) :=
+  ω.hamiltonianAction_sub_hamiltonianAction_eq_integral_of_apply_eq hH hx hγ' hγ (by
+    rw [hx1, hγ1])
 
 end Expansion
 

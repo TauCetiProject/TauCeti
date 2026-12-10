@@ -106,12 +106,24 @@ moduli spaces of Floer cylinders and pairs of pants in weighted Sobolev spaces. 
 given by the spectral gap of the asymptotic operator, and the decay of higher derivatives, are
 not treated here.
 
+Both estimates near an orbit hold for any linear boundary condition on paths for which the
+linearized equation has an a priori estimate, and under which the endpoint terms of the action
+expansion cancel (`TauCeti.SymplecticForm.exists_forall_norm_sub_le_mul_integral_of_forall_norm_le`,
+`TauCeti.SymplecticForm.exists_abs_hamiltonianAction_sub_le_of_forall_norm_le`). Periodicity is one
+such condition; boundary values in two isotropic subspaces, for strips, is another
+(`TauCeti.Geometry.Symplectic.Floer.ExponentialDecay.Strip`).
+
 ## Main results
 
+* `TauCeti.SymplecticForm.exists_forall_norm_sub_le_mul_integral_of_forall_norm_le` and
+  `TauCeti.SymplecticForm.exists_abs_hamiltonianAction_sub_le_of_forall_norm_le`: the two estimates
+  below, for a boundary condition with an a priori estimate for the linearized equation.
 * `TauCeti.SymplecticForm.exists_forall_norm_sub_le_mul_integral_of_nondegenerate`: a loop near a
   nondegenerate orbit is uniformly within a constant times the `L¹` norm of its defect.
 * `TauCeti.SymplecticForm.exists_abs_hamiltonianAction_sub_le_of_nondegenerate`: the action
   difference near a nondegenerate orbit is bounded by the squared `L²` norm of the defect.
+* `TauCeti.SymplecticForm.integral_norm_sq_sub_le_mul_setIntegral_floerEnergyDensity`: the squared
+  `L²` norm of the defect of a slice of a Floer solution is bounded by the energy of the slice.
 * `TauCeti.SymplecticForm.exists_abs_hamiltonianAction_sub_le_mul_setIntegral_floerEnergyDensity`:
   the action defect of a loop of a Floer solution near a nondegenerate orbit is bounded by the
   energy of its slice, with constants independent of the solution.
@@ -155,29 +167,27 @@ namespace TauCeti.SymplecticForm
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {H : ℝ → V → ℝ} {x : ℝ → V}
 
-/-- **Loops near a nondegenerate orbit.** Let `H` be a `C²` Hamiltonian and let `x` be an orbit of
-its Hamiltonian vector field with `x 1 = x 0`, nondegenerate in the sense that the propagator `Ψ`
-of the linearized equation `ζ' = dX_{H_t}(x(t)) ζ` has no nonzero fixed vector at time `1`. Then
-there are `δ > 0` and `C ≥ 0` such that every loop `γ` with continuous derivative `γ'`,
-`γ 1 = γ 0` and `‖γ t - x t‖ ≤ δ` on `[0, 1]` satisfies
-`‖γ t - x t‖ ≤ C ∫₀¹ ‖γ' - X_{H_s}(γ)‖ ds` on `[0, 1]`. In particular `x` is the only orbit in this
-neighbourhood. -/
-theorem exists_forall_norm_sub_le_mul_integral_of_nondegenerate (hH : ContDiff ℝ 2 (uncurry H))
-    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hx1 : x 1 = x 0)
-    (hnd : ∀ v, dysonSeriesLeft (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) 1 v = v →
-      v = 0) :
+/-- **Paths near an orbit, from a linear estimate.** Let `H` be a `C²` Hamiltonian, let `x` be an
+orbit of its Hamiltonian vector field, and let `P` be a boundary condition on paths, such as
+periodicity or boundary values in two subspaces, for which the linearized equation
+`ξ' = S_t ξ + f`, `S_t = dX_{H_t}(x(t))`, satisfies the estimate `‖ξ t‖ ≤ C₀ ∫₀¹ ‖f‖` on
+`[0, 1]`. Then there are `δ > 0` and `C ≥ 0` such that every path `γ` with continuous derivative
+`γ'`, with `γ - x` satisfying `P` and `‖γ t - x t‖ ≤ δ` on `[0, 1]`, satisfies
+`‖γ t - x t‖ ≤ C ∫₀¹ ‖γ' - X_{H_s}(γ)‖ ds` on `[0, 1]`. -/
+theorem exists_forall_norm_sub_le_mul_integral_of_forall_norm_le {P : (ℝ → V) → Prop} {C₀ : ℝ}
+    (hH : ContDiff ℝ 2 (uncurry H))
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hC₀ : 0 ≤ C₀)
+    (hA : ∀ ⦃w f : ℝ → V⦄, Continuous f →
+      (∀ t, HasDerivAt w (fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) (w t) + f t) t) →
+      P w → ∀ t ∈ Icc (0 : ℝ) 1, ‖w t‖ ≤ C₀ * ∫ s in (0 : ℝ)..1, ‖f s‖) :
     ∃ δ > 0, ∃ C, 0 ≤ C ∧ ∀ {γ γ' : ℝ → V}, Continuous γ' → (∀ t, HasDerivAt γ (γ' t) t) →
-      γ 1 = γ 0 → (∀ t ∈ Icc (0 : ℝ) 1, ‖γ t - x t‖ ≤ δ) → ∀ t ∈ Icc (0 : ℝ) 1,
+      P (fun t ↦ γ t - x t) → (∀ t ∈ Icc (0 : ℝ) 1, ‖γ t - x t‖ ≤ δ) → ∀ t ∈ Icc (0 : ℝ) 1,
       ‖γ t - x t‖ ≤ C * ∫ s in (0 : ℝ)..1, ‖γ' s - ω.hamiltonianVectorField (H s) (γ s)‖ := by
   set X : ℝ → V → V := fun t ↦ ω.hamiltonianVectorField (H t)
   set S : ℝ → V →L[ℝ] V := fun t ↦ fderiv ℝ (X t) (x t)
   have hXc : ContDiff ℝ 1 (uncurry X) := ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH
   have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
   have hS : Continuous S := ω.continuous_fderiv_hamiltonianVectorField_comp hH hxc
-  -- The a priori estimate for periodic solutions of `ξ' = S ξ + f`.
-  have hunit : IsUnit ((1 : ℝ) • (1 : V →L[ℝ] V) - dysonSeriesLeft S 1) :=
-    ContinuousLinearMap.isUnit_smul_one_sub fun v hv ↦ hnd v (by simpa using hv)
-  obtain ⟨C₀, hC₀, hA⟩ := exists_forall_norm_le_mul_integral_norm hS zero_le_one hunit
   -- The linearization error `r` is at most `ε₁ ‖ξ‖`, small enough to be absorbed.
   set ε₁ : ℝ := 1 / (2 * (C₀ + 1))
   have hC₀ε₁ : C₀ * ε₁ ≤ 1 / 2 := by
@@ -187,7 +197,7 @@ theorem exists_forall_norm_sub_le_mul_integral_of_nondegenerate (hH : ContDiff �
   obtain ⟨δ, hδ, hlin⟩ := IsCompact.exists_pos_forall_norm_sub_sub_fderiv_le
     (isCompact_Icc (a := (0 : ℝ)) (b := 1)) (fun _ _ ↦ hXc.contDiffAt) hxc.continuousOn (ε := ε₁)
     (by positivity)
-  refine ⟨δ, hδ, 2 * C₀, by positivity, fun {γ γ'} hγ' hγ hγ1 hγx ↦ ?_⟩
+  refine ⟨δ, hδ, 2 * C₀, by positivity, fun {γ γ'} hγ' hγ hγP hγx ↦ ?_⟩
   set ξ : ℝ → V := fun t ↦ γ t - x t with hξdef
   set η : ℝ → V := fun t ↦ γ' t - X t (γ t) with hηdef
   set r : ℝ → V := fun t ↦ X t (γ t) - X t (x t) - S t (ξ t) with hrdef
@@ -199,10 +209,10 @@ theorem exists_forall_norm_sub_le_mul_integral_of_nondegenerate (hH : ContDiff �
   have hrc : Continuous r := ((hXcomp hγc).sub (hXcomp hxc)).sub (hS.clm_apply hξc)
   have hr (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : ‖r t‖ ≤ ε₁ * ‖ξ t‖ := by
     simpa [hrdef, hξdef, add_sub_cancel] using hlin t ht (ξ t) (hγx t ht)
-  -- `ξ` is a periodic solution of `ξ' = S ξ + (η + r)`; bound it at a point where it is maximal.
+  -- `ξ` solves `ξ' = S ξ + (η + r)` under the condition `P`; bound it where it is maximal.
   have hξd (t : ℝ) : HasDerivAt ξ (S t (ξ t) + (η t + r t)) t :=
     ((hγ t).sub (hx t)).congr_deriv (by simp only [hηdef, hrdef]; abel)
-  have hbound := hA (hηc.add hrc) hξd (by simp [hξdef, hγ1, hx1])
+  have hbound := hA (hηc.add hrc) hξd hγP
   obtain ⟨t₀, ht₀, hmax⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_isMaxOn
     (nonempty_Icc.2 zero_le_one) hξc.norm.continuousOn
   set m := ‖ξ t₀‖
@@ -222,6 +232,156 @@ theorem exists_forall_norm_sub_le_mul_integral_of_nondegenerate (hH : ContDiff �
     nlinarith
   exact fun t ht ↦ (hmax ht).trans hm
 
+/-- At an orbit `x` of `X_{H_t}` which is nondegenerate as a `1`-periodic orbit, the linearized
+equation `ξ' = S_t ξ + f`, `S_t = dX_{H_t}(x(t))`, satisfies `‖ξ t‖ ≤ C₀ ∫₀¹ ‖f‖` on `[0, 1]` for
+its solutions with `ξ 1 = ξ 0`. -/
+private theorem exists_forall_norm_le_mul_integral_norm_of_nondegenerate
+    (hH : ContDiff ℝ 2 (uncurry H))
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hnd : ∀ v, dysonSeriesLeft (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) 1 v = v →
+      v = 0) :
+    ∃ C₀, 0 ≤ C₀ ∧ ∀ ⦃w f : ℝ → V⦄, Continuous f →
+      (∀ t, HasDerivAt w (fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) (w t) + f t) t) →
+      w 1 = w 0 → ∀ t ∈ Icc (0 : ℝ) 1, ‖w t‖ ≤ C₀ * ∫ s in (0 : ℝ)..1, ‖f s‖ := by
+  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
+  have hunit : IsUnit ((1 : ℝ) • (1 : V →L[ℝ] V) -
+      dysonSeriesLeft (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) 1) :=
+    ContinuousLinearMap.isUnit_smul_one_sub fun v hv ↦ hnd v (by simpa using hv)
+  obtain ⟨C₀, hC₀, hA⟩ := exists_forall_norm_le_mul_integral_norm
+    (ω.continuous_fderiv_hamiltonianVectorField_comp hH hxc) zero_le_one hunit
+  exact ⟨C₀, hC₀, fun w f hf hw hw1 ↦ hA hf hw (by rw [one_smul, hw1])⟩
+
+/-- **Loops near a nondegenerate orbit.** Let `H` be a `C²` Hamiltonian and let `x` be an orbit of
+its Hamiltonian vector field with `x 1 = x 0`, nondegenerate in the sense that the propagator `Ψ`
+of the linearized equation `ζ' = dX_{H_t}(x(t)) ζ` has no nonzero fixed vector at time `1`. Then
+there are `δ > 0` and `C ≥ 0` such that every loop `γ` with continuous derivative `γ'`,
+`γ 1 = γ 0` and `‖γ t - x t‖ ≤ δ` on `[0, 1]` satisfies
+`‖γ t - x t‖ ≤ C ∫₀¹ ‖γ' - X_{H_s}(γ)‖ ds` on `[0, 1]`. In particular `x` is the only orbit in this
+neighbourhood. -/
+theorem exists_forall_norm_sub_le_mul_integral_of_nondegenerate (hH : ContDiff ℝ 2 (uncurry H))
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hx1 : x 1 = x 0)
+    (hnd : ∀ v, dysonSeriesLeft (fun t ↦ fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t)) 1 v = v →
+      v = 0) :
+    ∃ δ > 0, ∃ C, 0 ≤ C ∧ ∀ {γ γ' : ℝ → V}, Continuous γ' → (∀ t, HasDerivAt γ (γ' t) t) →
+      γ 1 = γ 0 → (∀ t ∈ Icc (0 : ℝ) 1, ‖γ t - x t‖ ≤ δ) → ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖γ t - x t‖ ≤ C * ∫ s in (0 : ℝ)..1, ‖γ' s - ω.hamiltonianVectorField (H s) (γ s)‖ := by
+  obtain ⟨C₀, hC₀, hA⟩ := exists_forall_norm_le_mul_integral_norm_of_nondegenerate hH hx hnd
+  obtain ⟨δ, hδ, C, hC, h⟩ := exists_forall_norm_sub_le_mul_integral_of_forall_norm_le hH hx hC₀ hA
+  exact ⟨δ, hδ, C, hC, fun hγ' hγ hγ1 ↦ h hγ' hγ (by simp only [hγ1, hx1])⟩
+
+/-- Near an orbit `x` of `X_{H_t}`, the integrand of the action expansion
+`TauCeti.SymplecticForm.hamiltonianAction_sub_hamiltonianAction_eq_integral_of_apply_eq`, at a
+point `y` within `m` of `x t` and a velocity `v`, is at most `D (m ‖v - X_{H_t}(y)‖ + m²)`. -/
+private theorem exists_abs_half_mul_apply_add_sub_sub_fderiv_le (hH : ContDiff ℝ 2 (uncurry H))
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) :
+    ∃ δ > 0, ∃ D, 0 ≤ D ∧ ∀ t ∈ Icc (0 : ℝ) 1, ∀ (y v : V) (m : ℝ), ‖y - x t‖ ≤ m → m ≤ δ →
+      |(1 / 2 : ℝ) * ω (y - x t) (v - ω.hamiltonianVectorField (H t) (x t)) +
+        (H t y - H t (x t) - fderiv ℝ (H t) (x t) (y - x t))| ≤
+        D * (m * ‖v - ω.hamiltonianVectorField (H t) y‖ + m ^ 2) := by
+  set X : ℝ → V → V := fun t ↦ ω.hamiltonianVectorField (H t)
+  have hXc : ContDiff ℝ 1 (uncurry X) := ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH
+  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
+  -- Near `x`, the vector field is Lipschitz at `x t` with constant `|L|`.
+  obtain ⟨δ, hδ, L, hlip⟩ :=
+    (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_pos_forall_norm_sub_le_mul
+      (fun _ _ ↦ hXc.contDiffAt) hxc.continuousOn
+  have hXlip (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) (y : V) (hy : ‖y - x t‖ ≤ δ) :
+      ‖X t y - X t (x t)‖ ≤ |L| * ‖y - x t‖ :=
+    (hlip t ht y hy).trans (mul_le_mul_of_nonneg_right (le_abs_self _) (norm_nonneg _))
+  set B := ‖ω.toBilinForm.toContinuousBilinearMap‖
+  refine ⟨δ, hδ, B / 2 + 3 / 2 * B * |L|, by positivity, fun t ht y v m hym hmδ ↦ ?_⟩
+  have hm0 : 0 ≤ m := (norm_nonneg _).trans hym
+  -- Both terms are quadratic in `y - x t` and the defect `v - X_t(y)`.
+  have hv : ‖v - X t (x t)‖ ≤ ‖v - X t y‖ + |L| * m := by
+    rw [show v - X t (x t) = (v - X t y) + (X t y - X t (x t)) by abel]
+    exact (norm_add_le _ _).trans (add_le_add le_rfl ((hXlip t ht y (hym.trans hmδ)).trans
+      (mul_le_mul_of_nonneg_left hym (abs_nonneg _))))
+  have hR : |H t y - H t (x t) - fderiv ℝ (H t) (x t) (y - x t)| ≤ B * |L| * m ^ 2 :=
+    (ω.abs_sub_sub_fderiv_le_of_norm_hamiltonianVectorField_sub_le
+      (fun y ↦ (hH.comp (contDiff_const.prodMk contDiff_id)).differentiable (by norm_num) y)
+      (by positivity) (fun z hz ↦ hXlip t ht z (by simpa [dist_eq_norm] using hz))
+      (hym.trans hmδ)).trans (by gcongr)
+  have h1 : |ω (y - x t) (v - X t (x t))| ≤ B * m * (‖v - X t y‖ + |L| * m) :=
+    (ω.abs_apply_le_opNorm_mul_norm_mul_norm _ _).trans (by gcongr)
+  have h2 : 0 ≤ B * |L| * (m * ‖v - X t y‖) := by positivity
+  have h3 : 0 ≤ B * m ^ 2 := by positivity
+  calc _ ≤ |(1 / 2 : ℝ) * ω (y - x t) (v - X t (x t))| +
+        |H t y - H t (x t) - fderiv ℝ (H t) (x t) (y - x t)| := abs_add_le _ _
+    _ = (1 / 2 : ℝ) * |ω (y - x t) (v - X t (x t))| +
+        |H t y - H t (x t) - fderiv ℝ (H t) (x t) (y - x t)| := by
+        rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
+    _ ≤ (1 / 2 : ℝ) * (B * m * (‖v - X t y‖ + |L| * m)) + B * |L| * m ^ 2 :=
+        add_le_add (mul_le_mul_of_nonneg_left h1 (by norm_num)) hR
+    _ ≤ _ := by nlinarith
+
+/-- **The action near an orbit, from a linear estimate.** Let `H` be a `C²` Hamiltonian, let `x` be
+an orbit of its Hamiltonian vector field, and let `P` be a boundary condition on paths for which the
+linearized equation `ξ' = S_t ξ + f`, `S_t = dX_{H_t}(x(t))`, satisfies the estimate
+`‖ξ t‖ ≤ C₀ ∫₀¹ ‖f‖` on `[0, 1]`, and under which the endpoint terms `ω(x, ξ)` at `t = 0` and
+`t = 1` agree. Then there are `δ > 0` and `C ≥ 0` such that every path `γ` with continuous
+derivative `γ'`, with `γ - x` satisfying `P` and `‖γ t - x t‖ ≤ δ` on `[0, 1]`, satisfies
+`|A_H(γ) - A_H(x)| ≤ C ∫₀¹ ‖γ' - X_{H_t}(γ)‖² dt`. -/
+theorem exists_abs_hamiltonianAction_sub_le_of_forall_norm_le {P : (ℝ → V) → Prop} {C₀ : ℝ}
+    (hH : ContDiff ℝ 2 (uncurry H))
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) (hC₀ : 0 ≤ C₀)
+    (hA : ∀ ⦃w f : ℝ → V⦄, Continuous f →
+      (∀ t, HasDerivAt w (fderiv ℝ (ω.hamiltonianVectorField (H t)) (x t) (w t) + f t) t) →
+      P w → ∀ t ∈ Icc (0 : ℝ) 1, ‖w t‖ ≤ C₀ * ∫ s in (0 : ℝ)..1, ‖f s‖)
+    (hP : ∀ ⦃w : ℝ → V⦄, P w → ω (x 1) (w 1) = ω (x 0) (w 0)) :
+    ∃ δ > 0, ∃ C, 0 ≤ C ∧ ∀ {γ γ' : ℝ → V}, Continuous γ' → (∀ t, HasDerivAt γ (γ' t) t) →
+      P (fun t ↦ γ t - x t) → (∀ t ∈ Icc (0 : ℝ) 1, ‖γ t - x t‖ ≤ δ) →
+      |ω.hamiltonianAction H γ - ω.hamiltonianAction H x| ≤
+        C * ∫ t in (0 : ℝ)..1, ‖γ' t - ω.hamiltonianVectorField (H t) (γ t)‖ ^ 2 := by
+  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
+  obtain ⟨δ₁, hδ₁, C₁, hC₁, hiso⟩ :=
+    exists_forall_norm_sub_le_mul_integral_of_forall_norm_le hH hx hC₀ hA
+  obtain ⟨δ₂, hδ₂, D, hD, hpt⟩ := exists_abs_half_mul_apply_add_sub_sub_fderiv_le hH hx
+  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, D * C₁ + D * C₁ ^ 2, by positivity,
+    fun {γ γ'} hγ' hγ hγP hγx ↦ ?_⟩
+  set X : ℝ → V → V := fun t ↦ ω.hamiltonianVectorField (H t)
+  have hXc : Continuous (uncurry X) :=
+    (ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH).continuous
+  have hγc : Continuous γ := continuous_iff_continuousAt.2 fun t ↦ (hγ t).continuousAt
+  have hXcomp {p : ℝ → V} (hp : Continuous p) : Continuous fun t ↦ X t (p t) :=
+    hXc.comp (continuous_id.prodMk hp)
+  set η : ℝ → V := fun t ↦ γ' t - X t (γ t)
+  have hηc : Continuous η := hγ'.sub (hXcomp hγc)
+  -- `sup ‖γ - x‖ ≤ C₁ N` with `N = ∫ ‖η‖`, by the linear estimate.
+  set N := ∫ t in (0 : ℝ)..1, ‖η t‖
+  obtain ⟨t₀, ht₀, hmax⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_isMaxOn
+    (nonempty_Icc.2 zero_le_one) (hγc.sub hxc).norm.continuousOn
+  set m := ‖γ t₀ - x t₀‖
+  have hm : m ≤ C₁ * N :=
+    hiso hγ' hγ hγP (fun t ht ↦ (hγx t ht).trans (min_le_left _ _)) t₀ ht₀
+  have hmδ : m ≤ δ₂ := (hγx t₀ ht₀).trans (min_le_right _ _)
+  have hN0 : 0 ≤ N := integral_nonneg zero_le_one fun _ _ ↦ norm_nonneg _
+  -- Integrate the pointwise bound on the integrand of the action expansion.
+  have hint : |∫ t in (0 : ℝ)..1, ((1 / 2 : ℝ) * ω (γ t - x t) (γ' t - X t (x t)) +
+      (H t (γ t) - H t (x t) - fderiv ℝ (H t) (x t) (γ t - x t)))| ≤ D * (m * N + m ^ 2) := by
+    rw [← Real.norm_eq_abs]
+    refine (intervalIntegral.norm_integral_le_of_norm_le zero_le_one
+      (g := fun t ↦ D * (m * ‖η t‖ + m ^ 2)) (Eventually.of_forall fun t ht ↦ ?_)
+      ((continuous_const.mul ((continuous_const.mul hηc.norm).add
+        continuous_const)).intervalIntegrable _ _)).trans_eq ?_
+    · rw [Real.norm_eq_abs]
+      exact hpt t (Ioc_subset_Icc_self ht) (γ t) (γ' t) m (hmax (Ioc_subset_Icc_self ht)) hmδ
+    rw [intervalIntegral.integral_const_mul, intervalIntegral.integral_add
+      ((hηc.norm.intervalIntegrable 0 1).const_mul m) intervalIntegrable_const,
+      intervalIntegral.integral_const_mul, intervalIntegral.integral_const, sub_zero, one_smul]
+  -- The `L¹` norm of the defect is at most its `L²` norm.
+  have hN2 : N ^ 2 ≤ ∫ t in (0 : ℝ)..1, ‖η t‖ ^ 2 := by
+    have h := integral_le_sqrt_mul_sqrt_integral_sq zero_le_one
+      ((hηc.norm.pow 2).intervalIntegrable _ _)
+    rw [sub_zero, Real.sqrt_one, one_mul] at h
+    exact (pow_le_pow_left₀ hN0 h 2).trans_eq
+      (Real.sq_sqrt (integral_nonneg zero_le_one fun _ _ ↦ by positivity))
+  rw [ω.hamiltonianAction_sub_hamiltonianAction_eq_integral_of_apply_eq (hH.of_le (by norm_num)) hx
+    hγ' hγ (hP hγP)]
+  calc _ ≤ D * (m * N + m ^ 2) := hint
+    _ ≤ D * (C₁ * N * N + (C₁ * N) ^ 2) := by gcongr
+    _ = (D * C₁ + D * C₁ ^ 2) * N ^ 2 := by ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left hN2 (by positivity)
+
 /-- **The action near a nondegenerate orbit.** Let `H` be a `C²` Hamiltonian and let `x` be an
 orbit of its Hamiltonian vector field with `x 1 = x 0`, nondegenerate in the sense that the
 propagator `Ψ` of the linearized equation `ζ' = dX_{H_t}(x(t)) ζ` has no nonzero fixed vector at
@@ -236,104 +396,17 @@ theorem exists_abs_hamiltonianAction_sub_le_of_nondegenerate (hH : ContDiff ℝ 
       γ 1 = γ 0 → (∀ t ∈ Icc (0 : ℝ) 1, ‖γ t - x t‖ ≤ δ) →
       |ω.hamiltonianAction H γ - ω.hamiltonianAction H x| ≤
         C * ∫ t in (0 : ℝ)..1, ‖γ' t - ω.hamiltonianVectorField (H t) (γ t)‖ ^ 2 := by
-  set X : ℝ → V → V := fun t ↦ ω.hamiltonianVectorField (H t)
-  have hXc : ContDiff ℝ 1 (uncurry X) := ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hH
-  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
-  obtain ⟨δ₁, hδ₁, C₀, hC₀, hiso⟩ :=
-    exists_forall_norm_sub_le_mul_integral_of_nondegenerate hH hx hx1 hnd
-  -- Near `x`, the vector field is Lipschitz at `x t` with constant `|L|`.
-  obtain ⟨δ₂, hδ₂, L, hlip⟩ :=
-    (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_pos_forall_norm_sub_le_mul
-      (fun _ _ ↦ hXc.contDiffAt) hxc.continuousOn
-  have hXlip (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) (y : V) (hy : ‖y - x t‖ ≤ δ₂) :
-      ‖X t y - X t (x t)‖ ≤ |L| * ‖y - x t‖ :=
-    (hlip t ht y hy).trans (mul_le_mul_of_nonneg_right (le_abs_self _) (norm_nonneg _))
-  set B := ‖ω.toBilinForm.toContinuousBilinearMap‖
-  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, B * C₀ / 2 + 3 / 2 * B * |L| * C₀ ^ 2, by positivity,
-    fun {γ γ'} hγ' hγ hγ1 hγx ↦ ?_⟩
-  set ξ : ℝ → V := fun t ↦ γ t - x t
-  set η : ℝ → V := fun t ↦ γ' t - X t (γ t) with hηdef
-  set ξ' : ℝ → V := fun t ↦ γ' t - X t (x t) with hξ'def
-  set R : ℝ → ℝ := fun t ↦ H t (γ t) - H t (x t) - fderiv ℝ (H t) (x t) (ξ t) with hRdef
-  have hγc : Continuous γ := continuous_iff_continuousAt.2 fun t ↦ (hγ t).continuousAt
-  have hXcomp {p : ℝ → V} (hp : Continuous p) : Continuous fun t ↦ X t (p t) :=
-    hXc.continuous.comp (continuous_id.prodMk hp)
-  have hηc : Continuous η := hγ'.sub (hXcomp hγc)
-  have hRc : Continuous R := by
-    simp only [hRdef, ← ω.apply_hamiltonianVectorField]
-    exact (((hH.continuous.comp (continuous_id.prodMk hγc)).sub
-      (hH.continuous.comp (continuous_id.prodMk hxc)))).sub
-      (ω.continuous_apply_comp (hXcomp hxc) (hγc.sub hxc))
-  have hδ₁x (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : ‖ξ t‖ ≤ δ₁ := (hγx t ht).trans (min_le_left _ _)
-  have hδ₂x (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : ‖ξ t‖ ≤ δ₂ := (hγx t ht).trans (min_le_right _ _)
-  -- `sup ‖ξ‖ ≤ C₀ N` with `N = ∫ ‖η‖`, by nondegeneracy.
-  set N := ∫ t in (0 : ℝ)..1, ‖η t‖
-  obtain ⟨t₀, ht₀, hmax⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 1)).exists_isMaxOn
-    (nonempty_Icc.2 zero_le_one) (hγc.sub hxc).norm.continuousOn
-  set m := ‖ξ t₀‖
-  have hξm (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : ‖ξ t‖ ≤ m := hmax ht
-  have hm : m ≤ C₀ * N := hiso hγ' hγ hγ1 hδ₁x t₀ ht₀
-  -- Both terms of the action expansion are quadratic in `ξ` and `η`.
-  have hξ'b (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : ‖ξ' t‖ ≤ ‖η t‖ + |L| * m := by
-    have h : ξ' t = η t + (X t (γ t) - X t (x t)) := by simp only [hξ'def, hηdef]; abel
-    rw [h]
-    exact (norm_add_le _ _).trans (add_le_add le_rfl ((hXlip t ht _ (hδ₂x t ht)).trans
-      (mul_le_mul_of_nonneg_left (hξm t ht) (by positivity))))
-  have hRb (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) : |R t| ≤ B * |L| * m ^ 2 := by
-    have h := ω.abs_sub_sub_fderiv_le_of_norm_hamiltonianVectorField_sub_le
-      (fun y ↦ (hH.comp (contDiff_const.prodMk contDiff_id)).differentiable (by norm_num) y)
-      (by positivity) (fun z hz ↦ hXlip t ht z (by simpa [dist_eq_norm] using hz)) (hδ₂x t ht)
-    calc |R t| ≤ B * |L| * ‖ξ t‖ ^ 2 := h
-      _ ≤ B * |L| * m ^ 2 := by gcongr; exact hξm t ht
-  have hpb (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) :
-      |(1 / 2 : ℝ) * ω (ξ t) (ξ' t) + R t| ≤
-        (1 / 2 : ℝ) * B * m * ‖η t‖ + (3 / 2 : ℝ) * B * |L| * m ^ 2 := by
-    have h1 : |ω (ξ t) (ξ' t)| ≤ B * m * (‖η t‖ + |L| * m) :=
-      (ω.abs_apply_le_opNorm_mul_norm_mul_norm _ _).trans
-        (by gcongr; exacts [hξm t ht, hξ'b t ht])
-    calc _ ≤ |(1 / 2 : ℝ) * ω (ξ t) (ξ' t)| + |R t| := abs_add_le _ _
-      _ = (1 / 2 : ℝ) * |ω (ξ t) (ξ' t)| + |R t| := by
-          rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
-      _ ≤ (1 / 2 : ℝ) * (B * m * (‖η t‖ + |L| * m)) + B * |L| * m ^ 2 :=
-          add_le_add (mul_le_mul_of_nonneg_left h1 (by norm_num)) (hRb t ht)
-      _ = _ := by ring
-  have hint : |∫ t in (0 : ℝ)..1, ((1 / 2 : ℝ) * ω (ξ t) (ξ' t) + R t)| ≤
-      (1 / 2 : ℝ) * B * m * N + (3 / 2 : ℝ) * B * |L| * m ^ 2 := by
-    have hi : IntervalIntegrable (fun t ↦ (1 / 2 : ℝ) * B * m * ‖η t‖) volume 0 1 :=
-      (continuous_const.mul hηc.norm).intervalIntegrable _ _
-    calc _ ≤ ∫ t in (0 : ℝ)..1, |(1 / 2 : ℝ) * ω (ξ t) (ξ' t) + R t| :=
-          abs_integral_le_integral_abs zero_le_one
-      _ ≤ ∫ t in (0 : ℝ)..1,
-          ((1 / 2 : ℝ) * B * m * ‖η t‖ + (3 / 2 : ℝ) * B * |L| * m ^ 2) :=
-          integral_mono_on zero_le_one (((continuous_const.mul (ω.continuous_apply_comp
-            (hγc.sub hxc) (hγ'.sub (hXcomp hxc)))).add hRc).abs.intervalIntegrable _ _)
-            (hi.add intervalIntegrable_const) hpb
-      _ = _ := by
-          rw [intervalIntegral.integral_add hi intervalIntegrable_const,
-            intervalIntegral.integral_const_mul, intervalIntegral.integral_const, sub_zero,
-            one_smul]
-  -- The `L¹` norm of the defect is at most its `L²` norm.
-  have hN0 : 0 ≤ N := integral_nonneg zero_le_one fun _ _ ↦ norm_nonneg _
-  have hN2 : N ^ 2 ≤ ∫ t in (0 : ℝ)..1, ‖η t‖ ^ 2 := by
-    have h := integral_le_sqrt_mul_sqrt_integral_sq zero_le_one
-      ((hηc.norm.pow 2).intervalIntegrable _ _)
-    rw [sub_zero, Real.sqrt_one, one_mul] at h
-    calc N ^ 2 ≤ √(∫ t in (0 : ℝ)..1, ‖η t‖ ^ 2) ^ 2 := by gcongr
-      _ = _ := Real.sq_sqrt (integral_nonneg zero_le_one fun _ _ ↦ by positivity)
-  rw [ω.hamiltonianAction_sub_hamiltonianAction_eq_integral (hH.of_le (by norm_num)) hx hx1 hγ' hγ
-    hγ1]
-  calc _ ≤ (1 / 2 : ℝ) * B * m * N + (3 / 2 : ℝ) * B * |L| * m ^ 2 := hint
-    _ ≤ (1 / 2 : ℝ) * B * (C₀ * N) * N + (3 / 2 : ℝ) * B * |L| * (C₀ * N) ^ 2 := by
-        gcongr
-    _ = (B * C₀ / 2 + 3 / 2 * B * |L| * C₀ ^ 2) * N ^ 2 := by ring
-    _ ≤ _ := mul_le_mul_of_nonneg_left hN2 (by positivity)
+  obtain ⟨C₀, hC₀, hA⟩ := exists_forall_norm_le_mul_integral_norm_of_nondegenerate hH hx hnd
+  obtain ⟨δ, hδ, C, hC, h⟩ := exists_abs_hamiltonianAction_sub_le_of_forall_norm_le hH hx hC₀ hA
+    fun w (hw : w 1 = w 0) ↦ by rw [hw, hx1]
+  exact ⟨δ, hδ, C, hC, fun hγ' hγ hγ1 ↦ h hγ' hγ (by simp only [hγ1, hx1])⟩
 
 variable {u : ℝ × ℝ → V} {J : ℝ × ℝ → AlmostComplexStructure V} {U : Set (ℝ × ℝ)} {a c M s : ℝ}
 
 /-- On the slice at `s` of a `C¹` Floer solution with uniformly tame `J`, defined on an open set
 containing the line `{s} × ℝ`, the squared `L²` norm of the defect `∂_t u - X_{H_t}(u)` is at most
-`(1 + M²) / c` times the energy of the slice. -/
-private theorem integral_norm_sq_sub_le_mul_setIntegral_floerEnergyDensity
+`(1 + M²) / c` times the energy of the slice. No boundary condition is imposed on the slice. -/
+theorem integral_norm_sq_sub_le_mul_setIntegral_floerEnergyDensity
     (hH : ContDiff ℝ 2 (uncurry H)) (hU : IsOpen U) (hu : ContDiffOn ℝ 1 u U)
     (hsU : ∀ t, (s, t) ∈ U) (hc : 0 < c)
     (hJc : ∀ t ∈ Icc (0 : ℝ) 1, ∀ v, c * ‖v‖ ^ 2 ≤ ω v (J (s, t) v))

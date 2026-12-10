@@ -38,7 +38,10 @@ and its negative part doubles backwards, so its increase over `[s₁, s₂]` is 
 `4 (g b - g a)` times `exp (-κ (b - s₂)) + exp (-κ (s₁ - a))`, `κ = log 2 / T`
 (`TauCeti.sub_le_mul_exp_add_exp_of_two_mul_le`). The decay of each part is the fixed-step
 contraction estimate `TauCeti.le_div_mul_exp_of_antitoneOn_Icc` from
-`TauCeti.Analysis.SpecificLimits.DiscreteGronwall`.
+`TauCeti.Analysis.SpecificLimits.DiscreteGronwall`. On a half-line `[s₀, ∞)`, the forward doubling
+alone keeps a nondecreasing function bounded above at most `a₀`
+(`TauCeti.le_of_forall_two_mul_sub_le_sub`): this identifies the limit of the action along a
+half-strip without computing it in advance.
 -/
 
 public section
@@ -146,6 +149,31 @@ theorem max_le_two_mul_max_mul_exp_of_two_mul_le {g : ℝ → ℝ} {a b T : ℝ}
   calc max (g s) 0 = max (g (b - (b - s))) 0 := by rw [sub_sub_cancel]
     _ ≤ _ := h
     _ = _ := by rw [hlog, sub_zero, sub_zero]; ring_nf
+
+/-- **A bounded excess that doubles vanishes.** Let `A` be nondecreasing on `[s₀, ∞)` and bounded
+above there by `B`, and suppose that the excess `A - a₀` at least doubles over every step of length
+`T > 0` beyond `s₀`: `2 (A s - a₀) ≤ A (s + T) - a₀`. Then `A s ≤ a₀` for every `s ≥ s₀`. -/
+theorem le_of_forall_two_mul_sub_le_sub {A : ℝ → ℝ} {a₀ s₀ T B : ℝ} (hT : 0 < T)
+    (hA : MonotoneOn A (Set.Ici s₀)) (hB : ∀ s, s₀ ≤ s → A s ≤ B)
+    (hstep : ∀ s, s₀ ≤ s → 2 * (A s - a₀) ≤ A (s + T) - a₀) {s : ℝ} (hs : s₀ ≤ s) :
+    A s ≤ a₀ := by
+  -- The positive part of `A - a₀` at `s` is at most `2 max (B - a₀) 0 exp (-(log 2 / T) (b - s))`
+  -- for every `b ≥ s`, which tends to `0`.
+  have hlim : Filter.Tendsto (fun b ↦ 2 * max (B - a₀) 0 *
+      Real.exp (-(Real.log 2 / T * (b - s)))) Filter.atTop (nhds 0) := by
+    have h := (Filter.tendsto_atTop_add_const_right _ (-s) Filter.tendsto_id).const_mul_atTop
+      (div_pos (Real.log_pos one_lt_two) hT)
+    simpa [sub_eq_add_neg] using (Real.tendsto_exp_atBot.comp
+      (Filter.tendsto_neg_atTop_atBot.comp h)).const_mul (2 * max (B - a₀) 0)
+  have hev : ∀ᶠ b in Filter.atTop, max (A s - a₀) 0 ≤
+      2 * max (B - a₀) 0 * Real.exp (-(Real.log 2 / T * (b - s))) := by
+    filter_upwards [Filter.eventually_ge_atTop s] with b hb
+    refine (max_le_two_mul_max_mul_exp_of_two_mul_le (g := fun r ↦ A r - a₀) (a := s)
+      (fun r hr r' hr' h ↦ sub_le_sub_right (hA (hs.trans hr.1) (hs.trans hr'.1) h) _)
+      (fun r hr _ ↦ hstep r (hs.trans hr)) le_rfl hb).trans ?_
+    gcongr
+    exact hB b (hs.trans hb)
+  linarith [le_max_left (A s - a₀) 0, ge_of_tendsto hlim hev]
 
 /-- On an interval `[a, b]` of length at least `T > 0`, if a nondecreasing `g` satisfies
 `2 g s ≤ g (s + T)` and `g s ≤ 2 g (s + T)` over every step of length `T`, then the positive part of
