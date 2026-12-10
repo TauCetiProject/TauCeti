@@ -309,6 +309,20 @@ theorem map_degreeAt_vertices_node (a : α) (ts : PlaneForest α) :
     children_node]
   exact congrArg (ts.length :: ·) h
 
+/-- The degrees determine an unlabelled plane tree: two trees with the same number of children
+at every address are equal. -/
+theorem degreeAt_injective : Function.Injective (degreeAt : PlaneTree Unit → List ℕ → ℕ) := by
+  intro t s h
+  induction t generalizing s with
+  | step a ts ih =>
+    obtain ⟨b, ss⟩ := s
+    have hlen : ts.length = ss.length := by simpa using congrFun h []
+    obtain rfl : a = b := Subsingleton.elim a b
+    refine congrArg (node a) (List.ext_getElem hlen fun j hj hj' ↦ ?_)
+    refine ih _ (List.getElem_mem hj) (funext fun v ↦ ?_)
+    simpa [List.getElem?_eq_getElem hj, List.getElem?_eq_getElem hj'] using
+      congrFun h ((j + 1) :: v)
+
 /-- The degree identity for a forest, from the degree identity for each of its trees. -/
 private theorem sum_flatMap_degreeAt_add_length_of_forall {f : PlaneForest α}
     (h : ∀ t ∈ f, (t.vertices.map t.degreeAt).sum + 1 = t.size) :
@@ -394,8 +408,22 @@ theorem exists_mem_vertices_length_eq_height (t : PlaneTree α) :
       refine ⟨(j + 1) :: u, succ_cons_mem_vertices_node.2 ⟨t, hj, hu⟩, ?_⟩
       rw [height_node, hmax, List.length_cons, hlen]
 
+/-- An address at depth at least the height has no children. -/
+theorem degreeAt_eq_zero_of_height_le_length {t : PlaneTree α} {u : List ℕ}
+    (h : t.height ≤ u.length) : t.degreeAt u = 0 := by
+  by_contra hne
+  have := length_le_height
+    (append_singleton_mem_vertices_iff.2 ⟨le_rfl, Nat.one_le_iff_ne_zero.2 hne⟩)
+  simp only [List.length_append, List.length_singleton] at this
+  omega
+
 /-- The number of vertices at depth `h`. -/
 def generationSize (t : PlaneTree α) (h : ℕ) : ℕ := t.vertices.countP (·.length = h)
+
+/-- Unfolding `TauCeti.PlaneTree.generationSize`. -/
+theorem generationSize_eq_countP (t : PlaneTree α) (h : ℕ) :
+    t.generationSize h = t.vertices.countP (·.length = h) := by
+  rw [generationSize]
 
 /-- The root is the only vertex at depth `0`. -/
 @[simp] theorem generationSize_zero (t : PlaneTree α) : t.generationSize 0 = 1 := by
