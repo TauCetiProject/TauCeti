@@ -91,9 +91,7 @@ variable {Ω ι E : Type*} {a m : MeasurableSpace Ω} {μ : Measure Ω} {D : ι 
 /-- **The conditional expectation for cells generating a σ-algebra up to null sets.** Let the
 disjoint cells `D i` of a sub-σ-algebra `a` generate `a` up to `μ`-null sets: every set of `a`
 agrees almost everywhere with a union of cells. For a finite measure, the conditional expectation
-of an integrable `f` is almost everywhere equal on each cell to the average of `f` over it.
-
-This lemma was first formalized in Tau Ceti PR #56913, which also needs it. -/
+of an integrable `f` is almost everywhere equal on each cell to the average of `f` over it. -/
 theorem condExp_ae_eq_sum_indicator_setAverage [Fintype ι] [IsFiniteMeasure μ] (ha : a ≤ m)
     (hD : ∀ i, MeasurableSet[a] (D i)) (hdisj : Pairwise (Disjoint on D))
     (hae : ∀ A, MeasurableSet[a] A → ∃ I : Set ι, A =ᵐ[μ] ⋃ i ∈ I, D i) {f : Ω → E}

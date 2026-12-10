@@ -21,10 +21,10 @@ everywhere in a unique cell of `D i`, its ancestor, and the cells of the finest 
 coded by binary words of length `k n` whose first `k i` letters determine the ancestor in `D i`
 (`TauCeti.exists_ancestor_binaryCode`).
 
-The letters of the code of the cell containing a point are measurable bits. The points whose
-first `j` bits are prescribed form a prefix cell of mass `2⁻¹ ^ j`
-(`TauCeti.exists_bit_of_equiv`). These bits turn a dyadic filtration into the filtration of a
-sequence of fair coin tosses, on which a martingale is a binary (Paley–Walsh) martingale.
+For a partition into `2 ^ K` cells of mass `2⁻¹ ^ K` coded by binary words of length `K`, the
+letters of the code of the cell containing a point are measurable bits. For `j ≤ K`, the points
+whose first `j` bits are prescribed form a prefix cell of mass `2⁻¹ ^ j`
+(`TauCeti.exists_bit_of_equiv`), so the first `K` bits behave like `K` fair coin tosses.
 
 ## Main results
 

@@ -35,9 +35,8 @@ expectation onto `ℱ j` is the average over the prefix cells of length `k j`
 `f n` over the prefix cells recovers `f j` at the generation `k j` almost everywhere. A constant
 initial value is recovered at generation zero.
 
-This is the last step in approximating a finite `Lᵖ` martingale on an atomless space by a single
-Paley–Walsh martingale at selected times, which reduces inequalities for general martingales to
-finite binary models.
+Combined with approximation by dyadic martingales, this reduces inequalities for general
+martingales to finite binary models.
 
 ## Main definitions
 
