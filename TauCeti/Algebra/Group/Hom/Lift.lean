@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Pi
+public import TauCeti.Algebra.BigOperators.Pi
 public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Algebra.Group.Subgroup.Basic
 public import Mathlib.Data.Set.Operations
@@ -29,7 +29,7 @@ product of homomorphisms on the factors, and that family is unique.
 * `MonoidHom.existsUnique_comp_eq_iff_ker_le`: factoring through a surjection.
 * `MonoidHom.existsUnique_forall_eq_prod_iff_ker_le`: factoring as `g ↦ ∏ i, ψ i (f g i)`
   through a surjection `f` onto a finite product.
-* `MonoidHom.pi_eq_of_forall_prod_eq`: such a family `ψ` is determined by its products.
+* `MonoidHom.eq_of_forall_prod_eq`: such a family `ψ` is determined by its products.
 -/
 
 public section
@@ -75,20 +75,6 @@ theorem existsUnique_comp_eq_iff_ker_le {G H M : Type*} [Group G] [Group H] [Mon
 
 end MonoidHom
 
-namespace Pi
-
-/-- The inverse of `Pi.monoidHomMulEquiv` sends a family `ψ` to `a ↦ ∏ i, ψ i (a i)`. -/
-@[to_additive (attr := simp) /-- The inverse of `Pi.addMonoidHomAddEquiv` sends a family `ψ` to
-`a ↦ ∑ i, ψ i (a i)`. -/]
-theorem monoidHomMulEquiv_symm_apply {ι M : Type*} {A : ι → Type*} [Fintype ι] [DecidableEq ι]
-    [∀ i, CommMonoid (A i)] [CommMonoid M] (ψ : (i : ι) → A i →* M) (a : (i : ι) → A i) :
-    (Pi.monoidHomMulEquiv A M).symm ψ a = ∏ i, ψ i (a i) := by
-  -- The inverse function of `Pi.monoidHomMulEquiv` has no apply lemma; unfold it.
-  change (∏ i, (ψ i).comp (Pi.evalMonoidHom A i)) a = _
-  simp only [MonoidHom.finsetProd_apply, MonoidHom.comp_apply, Pi.evalMonoidHom_apply]
-
-end Pi
-
 namespace MonoidHom
 
 variable {G M ι : Type*} {A : ι → Type*} [Fintype ι] [CommMonoid M]
@@ -97,7 +83,7 @@ variable {G M ι : Type*} {A : ι → Type*} [Fintype ι] [CommMonoid M]
 determined by the products `g ↦ ∏ i, ψ i (f g i)`. -/
 @[to_additive /-- Through a surjection onto a finite product, a family of additive
 homomorphisms on the factors is determined by the sums `g ↦ ∑ i, ψ i (f g i)`. -/]
-theorem pi_eq_of_forall_prod_eq [MulOneClass G] [∀ i, CommMonoid (A i)]
+theorem eq_of_forall_prod_eq [MulOneClass G] [∀ i, CommMonoid (A i)]
     (f : G →* (i : ι) → A i) (hf : Function.Surjective f) {ψ ψ' : (i : ι) → A i →* M}
     (h : ∀ g, ∏ i, ψ i (f g i) = ∏ i, ψ' i (f g i)) : ψ = ψ' := by
   classical

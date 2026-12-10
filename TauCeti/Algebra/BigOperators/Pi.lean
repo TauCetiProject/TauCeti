@@ -42,6 +42,7 @@ coordinate `i` to another coordinate.
   degree has another positive entry.
 * `Pi.induction_on_single_of_sum_eq`: induction over the exponent vectors of degree `d`, starting
   from `Pi.single i d` and moving one unit at a time from the coordinate `i` to another coordinate.
+* `Pi.monoidHomMulEquiv_symm_apply`: the inverse of `Pi.monoidHomMulEquiv` is `a ↦ ∏ i, ψ i (a i)`.
 * `TauCeti.multiIndex_induction_add_single`: induction on exponent vectors by adding unit vectors.
 * `TauCeti.sum_abs_eq_one_iff`: an integer vector of `ℓ¹` norm `1` is `± Pi.single i 1`.
 -/
@@ -157,6 +158,16 @@ theorem Pi.induction_on_single_of_sum_eq [Fintype ι] [DecidableEq ι] {d : ℕ}
     refine step β j hji hα (ih (by simp [sum_add_distrib, hα]) ?_)
     simp [hji.symm] at hm ⊢
     omega
+
+/-- The inverse of `Pi.monoidHomMulEquiv` sends a family `ψ` to `a ↦ ∏ i, ψ i (a i)`. -/
+@[to_additive (attr := simp) /-- The inverse of `Pi.addMonoidHomAddEquiv` sends a family `ψ` to
+`a ↦ ∑ i, ψ i (a i)`. -/]
+theorem Pi.monoidHomMulEquiv_symm_apply {ι M : Type*} {A : ι → Type*} [Fintype ι] [DecidableEq ι]
+    [∀ i, CommMonoid (A i)] [CommMonoid M] (ψ : (i : ι) → A i →* M) (a : (i : ι) → A i) :
+    (Pi.monoidHomMulEquiv A M).symm ψ a = ∏ i, ψ i (a i) := by
+  -- The inverse function of `Pi.monoidHomMulEquiv` has no apply lemma; unfold it.
+  change (∏ i, (ψ i).comp (Pi.evalMonoidHom A i)) a = _
+  simp only [MonoidHom.finsetProd_apply, MonoidHom.comp_apply, Pi.evalMonoidHom_apply]
 
 namespace TauCeti
 

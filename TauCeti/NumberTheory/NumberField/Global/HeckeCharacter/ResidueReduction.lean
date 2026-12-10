@@ -58,7 +58,7 @@ global character. -/
 theorem toContinuousMonoidHom_injective_of_surjective
     (hQ : Function.Surjective (normOneResidueReduction K L Q)) :
     Function.Injective (toContinuousMonoidHom (K := K) (L := L) (Q := Q)) := fun ξ η h ↦
-  NormOneTameCharacter.ext h <| MonoidHom.pi_eq_of_forall_prod_eq _ hQ fun x ↦ by
+  NormOneTameCharacter.ext h <| MonoidHom.eq_of_forall_prod_eq _ hQ fun x ↦ by
     rw [← toContinuousMonoidHom_apply_normOneIntegralIdeles,
       ← toContinuousMonoidHom_apply_normOneIntegralIdeles, h]
 
@@ -75,10 +75,8 @@ theorem exists_toContinuousMonoidHom_eq_iff
   refine ⟨?_, fun hker ↦ ?_⟩
   · rintro ⟨ξ, rfl⟩ x hx
     rw [MonoidHom.mem_ker] at hx ⊢
-    -- The restriction to `normOneIntegralIdeles` evaluates `ξ` at the underlying norm-one idele.
-    change ξ.toContinuousMonoidHom x.val = 1
-    rw [toContinuousMonoidHom_apply_normOneIntegralIdeles, hx]
-    simp
+    rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ContinuousMonoidHom.coe_toMonoidHom]
+    exact (toContinuousMonoidHom_apply_normOneIntegralIdeles ξ x).trans (by rw [hx]; simp)
   · obtain ⟨ψ, hψ, -⟩ := (MonoidHom.existsUnique_forall_eq_prod_iff_ker_le _ _ hQ).mpr hker
     refine ⟨⟨χ, hχ, ψ, fun x hx ↦ ?_⟩, rfl⟩
     have h := hψ ⟨x, mem_normOneIntegralIdeles.mpr hx⟩

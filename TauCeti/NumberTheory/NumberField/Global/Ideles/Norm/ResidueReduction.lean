@@ -99,15 +99,10 @@ theorem normOneResidueReduction_surjective
     Function.Surjective (normOneResidueReduction (maximalRealSubfield L) L Q) := by
   classical
   intro r
+  have hc (v : HeightOneSpectrum (𝓞 L)) (hv : v ∈ Q) : v.conjPlace ∉ Q :=
+    HeightOneSpectrum.conjPlace_notMem_of_disjoint hQ (Finset.mem_coe.mpr hv)
   have hlift (w : Q) : ∃ x, normOneResidueReduction (maximalRealSubfield L) L Q x =
       Pi.mulSingle w (r w) := by
-    -- The conjugate of a place of `Q` is not in `Q`.
-    have hc (v : HeightOneSpectrum (𝓞 L)) (hv : v ∈ Q) : v.conjPlace ∉ Q := fun h ↦
-      Set.disjoint_left.mp hQ h <| by
-        rw [show v.conjPlace = complexConj L • v from
-          HeightOneSpectrum.ext (by rw [HeightOneSpectrum.asIdeal_conjPlace,
-            HeightOneSpectrum.asIdeal_smul])]
-        exact Set.smul_mem_smul_set hv
     have hw : w.val.conjPlace ≠ w.val := fun h ↦ hc _ w.property (by rw [h]; exact w.property)
     obtain ⟨z, hz, hs, hr⟩ := w.val.exists_unitary_integral_idele_reduction_eq hw (r w)
     have hfin : IdeleGroup.toFiniteIdele (𝓞 L) L (IdeleGroup.ofFiniteIdele (𝓞 L) L z) = z :=
