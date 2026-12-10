@@ -277,6 +277,14 @@ theorem whiskerRight_toPrelaxTightTrans {F G : PseudoDoubleFunctor D E} (τ : F 
     LaxTightTrans.whiskerRight_toPrelaxTightTrans]
   exact PrelaxTightTrans.eqToHom_comp_comp_eqToHom _ _ (fun _ => HEq.rfl) (fun _ => HEq.rfl)
 
+/-- The loose components of right whiskering are heterogeneously equal to the images of the
+loose component cells. -/
+theorem whiskerRight_appLoose_heq {F G : PseudoDoubleFunctor D E} (τ : F ⟶ G)
+    (H : PseudoDoubleFunctor E K) {a b : D} (m : Loose a b) :
+    HEq ((whiskerRight τ H).appLoose m) (H.mapCell (τ.appLoose m)) :=
+  congr_arg_heq (fun σ : PrelaxTightTrans (F.comp H).toPrelaxDoubleFunctor
+    (G.comp H).toPrelaxDoubleFunctor ↦ σ.appLoose m) (whiskerRight_toPrelaxTightTrans τ H)
+
 /-- Viewing a right-whiskered pseudo tight transformation as an oplax tight transformation
 agrees with oplax right whiskering after transporting along `comp_toOplax`. -/
 @[simp]

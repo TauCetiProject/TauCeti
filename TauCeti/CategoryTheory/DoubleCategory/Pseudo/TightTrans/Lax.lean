@@ -100,6 +100,16 @@ theorem ext {F G : LaxDoubleFunctor D E} {τ σ : LaxTightTrans F G}
     τ = σ :=
   ext_toPrelax (PrelaxTightTrans.ext happ hloose)
 
+/-- Tight transformations with equal endpoints are heterogeneously equal when their tight
+components and loose component cells agree. -/
+theorem hext {F F' G G' : LaxDoubleFunctor D E} (hF : F = F') (hG : G = G')
+    {τ : LaxTightTrans F G} {σ : LaxTightTrans F' G'}
+    (happ : ∀ a : D, HEq (τ.app a) (σ.app a))
+    (hloose : ∀ {a b : D} (m : Loose a b), HEq (τ.appLoose m) (σ.appLoose m)) :
+    HEq τ σ := by
+  subst hF hG
+  exact heq_of_eq (ext_toPrelax (PrelaxTightTrans.ext' (fun a ↦ eq_of_heq (happ a)) hloose))
+
 variable (F : LaxDoubleFunctor D E) in
 /-- The identity lax tight transformation on a lax double functor. -/
 -- Exposed so `toPrelaxTightTrans` reduces definitionally.
