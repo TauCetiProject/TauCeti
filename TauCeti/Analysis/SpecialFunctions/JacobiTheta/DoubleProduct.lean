@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.DerivativeFormula
-import TauCeti.Algebra.BigOperators.SymmetricIcc
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Product
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.SymmetricSineProd
 
@@ -30,13 +30,13 @@ trigonometric forms of the Jacobi triple product
 
 ## Main results
 
-* `TauCeti.tendsto_jacobiThetaOne_doubleProd`, `TauCeti.tendsto_jacobiThetaTwo_doubleProd`,
-  `TauCeti.tendsto_jacobiThetaThree_doubleProd`, `TauCeti.tendsto_jacobiThetaFour_doubleProd`:
+* `Complex.tendsto_jacobiThetaOne_doubleProd`, `Complex.tendsto_jacobiThetaTwo_doubleProd`,
+  `Complex.tendsto_jacobiThetaThree_doubleProd`, `Complex.tendsto_jacobiThetaFour_doubleProd`:
   the four double products.
-* `TauCeti.tendsto_deriv_jacobiThetaOne_zero_mul_prod_sin_div_sin`,
-  `TauCeti.tendsto_jacobiThetaTwo_zero_mul_prod_cos_div_cos`,
-  `TauCeti.tendsto_jacobiThetaThree_zero_mul_prod_cos_div_cos`,
-  `TauCeti.tendsto_jacobiThetaFour_zero_mul_prod_sin_div_sin`: the outer limits, with the inner
+* `Complex.tendsto_deriv_jacobiThetaOne_zero_mul_sin_mul_prod_ite_sin_div_sin`,
+  `Complex.tendsto_jacobiThetaTwo_zero_mul_prod_cos_div_cos`,
+  `Complex.tendsto_jacobiThetaThree_zero_mul_prod_cos_div_cos`,
+  `Complex.tendsto_jacobiThetaFour_zero_mul_prod_sin_div_sin`: the outer limits, with the inner
   limits in closed form.
 * `TauCeti.not_summable_div_intCast_add_intCast_mul_mul_pi`: for `z ≠ 0` the family
   `(m, n) ↦ z / ((m + n τ) π)` is not summable.
@@ -53,21 +53,9 @@ public section
 open Complex Finset Filter Topology
 open scoped Real
 
-namespace TauCeti
+namespace Complex
 
-/-- The factors at `-a` and at `a` of a product of sine quotients combine into the factor of the
-trigonometric product for `θ₁` and `θ₄`. -/
-private theorem sin_neg_add_div_mul_sin_add_div (a z : ℂ) :
-    sin (-a + z) / sin (-a) * (sin (a + z) / sin a) = sin (a + z) * sin (a - z) / sin a ^ 2 := by
-  rw [neg_add_eq_sub, ← neg_sub a z, sin_neg, sin_neg, neg_div_neg_eq, div_mul_div_comm, sq,
-    mul_comm (sin (a - z))]
-
-/-- The factors at `-a` and at `a` of a product of cosine quotients combine into the factor of the
-trigonometric product for `θ₂` and `θ₃`. -/
-private theorem cos_neg_add_div_mul_cos_add_div (a z : ℂ) :
-    cos (-a + z) / cos (-a) * (cos (a + z) / cos a) = cos (a + z) * cos (a - z) / cos a ^ 2 := by
-  rw [neg_add_eq_sub, ← neg_sub a z, cos_neg, cos_neg, div_mul_div_comm, sq,
-    mul_comm (cos (a - z))]
+open TauCeti
 
 /-- The half-period points `π (n - 1 / 2) τ` are not real. -/
 private theorem im_pi_mul_intCast_sub_half_mul_ne_zero {τ : ℂ} (hτ : 0 < τ.im) (n : ℤ) :
@@ -182,8 +170,7 @@ theorem tendsto_jacobiThetaThree_doubleProd (z : ℂ) {τ : ℂ} (hτ : 0 < τ.i
 private theorem cos_pi_mul_intCast_mul_ne_zero {τ : ℂ} (hτ : 0 < τ.im) (n : ℤ) :
     cos (π * (n * τ)) ≠ 0 := by
   rcases eq_or_ne n 0 with rfl | hn
-  · rw [Int.cast_zero, zero_mul, mul_zero, cos_zero]
-    exact one_ne_zero
+  · simp
   · exact cos_ne_zero_of_im_ne_zero (im_pi_mul_intCast_mul_ne_zero hτ hn)
 
 /-- The outer limit for `θ₂`: `θ₂(0 | τ)` times the product of `cos (π n τ + z) / cos (π n τ)`
@@ -198,8 +185,9 @@ theorem tendsto_jacobiThetaTwo_zero_mul_prod_cos_div_cos (z τ : ℂ) :
     (jacobiThetaTwo 0 τ * cos z)
   rw [← jacobiThetaTwo_eq_mul_cos_mul_tprod z hτ] at h
   refine h.congr fun N ↦ ?_
-  rw [prod_Icc_neg_natCast_eq_mul_prod_range, Int.cast_zero, zero_mul, mul_zero, zero_add,
-    cos_zero, div_one, mul_assoc]
+  rw [prod_Icc_neg_natCast_eq_mul_prod_range]
+  simp only [Int.cast_zero, zero_mul, mul_zero, zero_add, cos_zero, div_one]
+  rw [mul_assoc]
   refine congrArg _ (congrArg _ (prod_congr rfl fun k _ ↦ ?_))
   rw [pi_mul_neg_natCast_add_one_mul, pi_mul_natCast_add_one_mul,
     cos_neg_add_div_mul_cos_add_div]
@@ -221,7 +209,7 @@ theorem tendsto_jacobiThetaTwo_doubleProd (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im)
 
 /-- The outer limit for `θ₁`: `θ₁'(0 | τ) sin z` times the product of
 `sin (π n τ + z) / sin (π n τ)` over the nonzero `n` with `-N ≤ n ≤ N` tends to `θ₁(z | τ)`. -/
-theorem tendsto_deriv_jacobiThetaOne_zero_mul_prod_sin_div_sin (z τ : ℂ) :
+theorem tendsto_deriv_jacobiThetaOne_zero_mul_sin_mul_prod_ite_sin_div_sin (z τ : ℂ) :
     Tendsto (fun N : ℕ ↦ deriv (jacobiThetaOne · τ) 0 * sin z *
         ∏ n ∈ Icc (-(N : ℤ)) N, (if n = 0 then 1 else sin (π * (n * τ) + z) / sin (π * (n * τ))))
       atTop (𝓝 (jacobiThetaOne z τ)) := by
@@ -258,7 +246,7 @@ theorem tendsto_jacobiThetaOne_doubleProd (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im)
     · simp only [hn, and_false, ite_false, one_mul]
       exact tendsto_prod_Icc_one_add_div_intCast_add_mul_pi
         (sin_ne_zero_of_im_ne_zero (im_pi_mul_intCast_mul_ne_zero hτ hn)) z
-  · refine (tendsto_deriv_jacobiThetaOne_zero_mul_prod_sin_div_sin z τ).congr fun N ↦ ?_
+  · refine (tendsto_deriv_jacobiThetaOne_zero_mul_sin_mul_prod_ite_sin_div_sin z τ).congr fun N ↦ ?_
     have h0 : (0 : ℤ) ∈ Icc (-(N : ℤ)) N := mem_Icc.2 ⟨by omega, by omega⟩
     have hz : z * (if z = 0 then 1 else sin z / z) = sin z := by
       rcases eq_or_ne z 0 with rfl | hz
@@ -268,6 +256,10 @@ theorem tendsto_jacobiThetaOne_doubleProd (z : ℂ) {τ : ℂ} (hτ : 0 < τ.im)
       ite_eq_left h0]
     conv_lhs => rw [← hz]
     ring
+
+end Complex
+
+namespace TauCeti
 
 /-! ### Failure of absolute convergence -/
 

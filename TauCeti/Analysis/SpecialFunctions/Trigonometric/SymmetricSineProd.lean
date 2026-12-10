@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.EulerSineProd
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
-import TauCeti.Algebra.BigOperators.SymmetricIcc
+import TauCeti.Algebra.BigOperators.Field
+import TauCeti.Algebra.BigOperators.Intervals
 
 /-!
 # Euler's sine product over symmetric ranges of integers
@@ -21,8 +22,9 @@ limits are stated with `z = π ζ`, so that the factors are `1 + z / ((m + β) �
 
 ## Main results
 
-* `Finset.prod_Icc_one_add_div_intCast_add_mul`, `Finset.prod_Icc_ite_one_add_div_intCast`: the
-  algebraic identities between the finite products, in a field of characteristic zero.
+* `Complex.sin_neg_add_div_mul_sin_add_div`, `Complex.cos_neg_add_div_mul_cos_add_div`: the
+  factors at `-a` and at `a` of a product of sine (cosine) quotients combine into
+  `sin (a + z) sin (a - z) / sin a ^ 2` (`cos (a + z) cos (a - z) / cos a ^ 2`).
 * `Complex.sin_ne_zero_of_im_ne_zero`, `Complex.cos_ne_zero_of_im_ne_zero`: the complex sine and
   cosine do not vanish off the real axis.
 * `Complex.tendsto_prod_Icc_one_add_div_intCast_add_mul_pi`: the limit over `-M ≤ m ≤ M` is
@@ -33,6 +35,15 @@ limits are stated with `z = π ζ`, so that the factors are `1 + z / ((m + β) �
   place of `m`, over `1 - M ≤ m ≤ M`, the limit is `cos (π β + z) / cos (π β)`.
 * `Complex.tendsto_prod_Icc_ite_one_add_div_intCast_mul_pi`: for `β = 0` and with the factor
   `m = 0` omitted, the limit is `sin z / z`.
+
+The algebraic identities between the finite products, `Finset.prod_Icc_one_add_div_intCast_add_mul`
+and `Finset.prod_Icc_ite_one_add_div_intCast`, are in `TauCeti.Algebra.BigOperators.Field`.
+
+## References
+
+* B. Braams, `lean-DLMF`, <https://github.com/bjbraams/lean-DLMF>,
+  `DLMF/Theta/Products/LogDerivativesAndDoubleProducts.lean`, from which the route to the limits
+  over symmetric ranges (Euler's sine product at `β + ζ` and at `β`, divided) is adapted.
 -/
 
 public section
@@ -40,58 +51,21 @@ public section
 open Finset Filter Topology
 open scoped Real
 
-namespace Finset
-
-variable {K : Type*} [Field K]
-
-/-- The product of `1 + ζ / (m + β)` over `-M ≤ m ≤ M`, times the `M`-th partial Euler product
-for `β`, is the `M`-th partial Euler product for `β + ζ`. -/
-theorem prod_Icc_one_add_div_intCast_add_mul [CharZero K] {β : K}
-    (hβ : ∀ m : ℤ, (m : K) + β ≠ 0) (ζ : K) (M : ℕ) :
-    (∏ m ∈ Icc (-(M : ℤ)) M, (1 + ζ / (m + β))) *
-        (β * ∏ k ∈ range M, (1 - β ^ 2 / ((k : K) + 1) ^ 2)) =
-      (β + ζ) * ∏ k ∈ range M, (1 - (β + ζ) ^ 2 / ((k : K) + 1) ^ 2) := by
-  induction M with
-  | zero =>
-    have h0 : β ≠ 0 := by simpa using hβ 0
-    simp only [Nat.cast_zero, neg_zero, Icc_self, prod_singleton, Int.cast_zero, zero_add,
-      range_zero, prod_empty, mul_one]
-    field_simp
-  | succ M ih =>
-    have h1 : -((M : K) + 1) + β ≠ 0 := by simpa using hβ (-((M : ℤ) + 1))
-    have h2 : (M : K) + 1 + β ≠ 0 := by simpa using hβ ((M : ℤ) + 1)
-    have h3 : (M : K) + 1 ≠ 0 := Nat.cast_add_one_ne_zero M
-    have hid : (1 + ζ / (-((M : K) + 1) + β)) * (1 + ζ / ((M : K) + 1 + β)) *
-        (1 - β ^ 2 / ((M : K) + 1) ^ 2) = 1 - (β + ζ) ^ 2 / ((M : K) + 1) ^ 2 := by
-      field_simp
-      ring
-    rw [Nat.cast_succ, prod_Icc_neg_natCast_succ, prod_range_succ, prod_range_succ]
-    push_cast
-    linear_combination ((1 + ζ / (-((M : K) + 1) + β)) * (1 + ζ / ((M : K) + 1 + β)) *
-        (1 - β ^ 2 / ((M : K) + 1) ^ 2)) * ih +
-      ((β + ζ) * ∏ k ∈ range M, (1 - (β + ζ) ^ 2 / ((k : K) + 1) ^ 2)) * hid
-
-/-- The product of `1 + ζ / m` over the nonzero `m` with `-M ≤ m ≤ M` is the product of
-`1 - ζ ^ 2 / (k + 1) ^ 2` over `k < M`. -/
-theorem prod_Icc_ite_one_add_div_intCast (ζ : K) (M : ℕ) :
-    ∏ m ∈ Icc (-(M : ℤ)) M, (if m = 0 then 1 else 1 + ζ / (m : K)) =
-      ∏ k ∈ range M, (1 - ζ ^ 2 / ((k : K) + 1) ^ 2) := by
-  induction M with
-  | zero => simp
-  | succ M ih =>
-    have hM1 : (M : ℤ) + 1 ≠ 0 := by omega
-    have hM2 : -((M : ℤ) + 1) ≠ 0 := by omega
-    have key (a : K) : (1 + ζ / -a) * (1 + ζ / a) = 1 - ζ ^ 2 / a ^ 2 := by
-      rw [div_neg, ← div_pow]
-      ring
-    rw [Nat.cast_succ, prod_Icc_neg_natCast_succ, prod_range_succ, ih, ite_eq_right hM1,
-      ite_eq_right hM2]
-    push_cast
-    rw [key]
-
-end Finset
-
 namespace Complex
+
+/-- The factors at `-a` and at `a` of a product of sine quotients combine into
+`sin (a + z) sin (a - z) / sin a ^ 2`. -/
+theorem sin_neg_add_div_mul_sin_add_div (a z : ℂ) :
+    sin (-a + z) / sin (-a) * (sin (a + z) / sin a) = sin (a + z) * sin (a - z) / sin a ^ 2 := by
+  rw [neg_add_eq_sub, ← neg_sub a z, sin_neg, sin_neg]
+  ring
+
+/-- The factors at `-a` and at `a` of a product of cosine quotients combine into
+`cos (a + z) cos (a - z) / cos a ^ 2`. -/
+theorem cos_neg_add_div_mul_cos_add_div (a z : ℂ) :
+    cos (-a + z) / cos (-a) * (cos (a + z) / cos a) = cos (a + z) * cos (a - z) / cos a ^ 2 := by
+  rw [neg_add_eq_sub, ← neg_sub a z, cos_neg, cos_neg]
+  ring
 
 /-- The complex sine does not vanish off the real axis. -/
 theorem sin_ne_zero_of_im_ne_zero {w : ℂ} (h : w.im ≠ 0) : sin w ≠ 0 := by
@@ -141,8 +115,8 @@ theorem tendsto_prod_Icc_one_sub_one_add_div_intCast_add_mul_pi {β : ℂ} (hβ 
     refine tendsto_atTop_mono (fun M ↦ ?_) ((tendsto_atTop_add_const_right _ (-‖β‖)
       tendsto_natCast_atTop_atTop).atTop_mul_const Real.pi_pos)
     have h := norm_sub_norm_le (((-(M : ℤ) : ℤ) : ℂ)) (-β)
-    rw [sub_neg_eq_add, norm_neg, Int.cast_neg, Int.cast_natCast, norm_neg, norm_natCast] at h
-    rw [Int.cast_neg, Int.cast_natCast, norm_mul, norm_real, Real.norm_of_nonneg Real.pi_pos.le]
+    simp only [Int.cast_neg, Int.cast_natCast, norm_neg, norm_natCast, sub_neg_eq_add, norm_mul,
+      norm_real, Real.norm_of_nonneg Real.pi_pos.le] at h ⊢
     exact mul_le_mul_of_nonneg_right h Real.pi_pos.le
   have hf : Tendsto (fun M : ℕ ↦ 1 + z / ((((-(M : ℤ) : ℤ) : ℂ) + β) * π)) atTop (𝓝 1) := by
     have h := (tendsto_const_nhds (x := z)).mul
