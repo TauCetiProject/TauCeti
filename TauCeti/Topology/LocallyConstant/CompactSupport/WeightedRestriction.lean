@@ -21,6 +21,7 @@ For theta integrals the pieces are the translates of the integral unimodular fra
 the split frames. This is the clopen decomposition in the same-section factorization
 `New.sameSectionPairs.exists_linear_factor` in
 `grh/src/New/Determinant/Exchange/MatchingPartners.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207).
+The Lean code is adapted from Tau Ceti pull request #51018 by sqrt-of-2.
 -/
 
 public noncomputable section
