@@ -167,11 +167,11 @@ theorem isHomogeneous_characterSubalgebra [DecidableEq Γ] :
   exact single_mem_characterSubalgebra d ρ U n
     ⟨_, (mem_characterSubalgebra_iff d ρ U x).mp hx n⟩
 
-/-- The character restriction inherits the direct-sum Lie grading. -/
-instance [DecidableEq Γ] : GradedLieAlgebra (restrictedGrading d ρ U) := by
-  simpa only [restrictedGrading_def] using
-    (characterSubalgebra d ρ U).gradedLieAlgebra (grading d ρ)
-      (isHomogeneous_characterSubalgebra d ρ U)
+/-- The character restriction inherits the direct-sum Lie grading along the inclusion. -/
+@[no_expose]
+instance [DecidableEq Γ] : GradedLieAlgebra (restrictedGrading d ρ U) :=
+  (characterSubalgebra d ρ U).gradedLieAlgebra (grading d ρ)
+    (isHomogeneous_characterSubalgebra d ρ U)
 
 /-- Restricting characters preserves positivity of the grading. -/
 instance : IsPositiveGrading d (restrictedGrading d ρ U) where

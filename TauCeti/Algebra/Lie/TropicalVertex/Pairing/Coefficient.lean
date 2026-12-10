@@ -51,6 +51,7 @@ theorem mapMonoidAlgebra_single (q : Q) (r : R) :
       AddMonoidAlgebra.single
         (⟨P.degreeMap q.val, (AddSubmonoid.map_le_iff_le_comap.mp hT) q.property⟩ : Q') r := by
   simp only [mapMonoidAlgebra, AddMonoidAlgebra.mapDomainAlgHom_apply, mapDomain_single]
+  -- The codomain restriction of the composed degree map packages exactly this subtype.
   rfl
 
 variable (hQ : d.monoid ≤ Q) (hQ' : e.monoid ≤ Q')
@@ -73,9 +74,9 @@ private theorem mapMonoidAlgebra_action_restrictedSingle [DecidableEq Γ]
   | add a b ha hb => simp [ha, hb]
   | single q r =>
     simp only [mapMonoidAlgebra_single, action_single_apply d ρ Q hQ (hQ hn),
-      action_single_apply e ρ' Q' hQ' (hQ' (P.degreeMap.map_mem hn)), coe_mapCharacter,
-      heval, AddSubmonoid.coe_add, P.degreeMap.map_add]
-    rfl
+      action_single_apply e ρ' Q' hQ' (hQ' (P.degreeMap.map_mem hn)), coe_mapCharacter, heval]
+    refine congrArg (fun p : Q' ↦ AddMonoidAlgebra.single p _) (Subtype.ext ?_)
+    simp only [AddSubmonoid.coe_add, P.degreeMap.map_add]
 
 /-- If evaluation is preserved on the coefficient monoid, its monomial map intertwines the
 logarithmic actions before completion. -/

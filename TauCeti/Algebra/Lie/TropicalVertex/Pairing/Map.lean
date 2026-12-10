@@ -114,27 +114,12 @@ private theorem mapLinear_lie_restrictedSingle [DecidableEq Γ] (n j : Γ)
   · have ha : a = 0 := Subtype.ext
       (character_eq_zero_of_notMem_or_degree_eq_zero d ρ (Or.inl hj) a.val)
     simp [ha]
-  let b : restrictedCharacters d ρ U (n + j) :=
-    ⟨⟨bracketCharacter ρ n j m.val.val a.val.val,
-      bracketCharacter_mem d ρ m.val.property a.val.property⟩,
-      bracketCharacter_mem_restrictedCharacters d ρ U m.property a.property⟩
   rw [lie_restrictedSingle_restrictedSingle, mapLinear_restrictedSingle,
     mapLinear_restrictedSingle, mapLinear_restrictedSingle, lie_single_single]
-  let f (t : Σ k, characters e ρ' R k) := single e ρ' t.1 t.2
-  let c := bracketCharacter ρ' (P.degreeMap n) (P.degreeMap j)
-    (P.mapCharacter n m).val (P.mapCharacter j a).val
-  have hc := bracketCharacter_mem e ρ' (P.mapCharacter n m).property (P.mapCharacter j a).property
-  refine congrArg f (Sigma.ext
-    (x := (⟨P.degreeMap (n + j), P.mapCharacter (n + j) b⟩ : Σ k, characters e ρ' R k))
-    (y := ⟨P.degreeMap n + P.degreeMap j, ⟨c, hc⟩⟩) (P.degreeMap.map_add n j) ?_)
-  have hdegree (m' : Λ' →+ R) : m' ∈ characters e ρ' R (P.degreeMap (n + j)) ↔
-      m' ∈ characters e ρ' R (P.degreeMap n + P.degreeMap j) := by
-    rw [P.degreeMap.map_add]
-  apply (Subtype.heq_iff_coe_eq hdegree).mpr
-  simp only [coe_mapCharacter, c, bracketCharacter_def, P.eval_eq _ hn, P.eval_eq _ hj]
+  refine single_congr e ρ' (P.degreeMap.map_add n j) ?_
+  simp only [coe_mapCharacter, bracketCharacter_def, P.eval_eq _ hn, P.eval_eq _ hj]
   rw [← map_smul P.characterMap, ← map_smul P.characterMap, ← map_sub]
   congr 1
-  exact Subtype.ext (by simp [b, bracketCharacter_def])
 
 /-- The graded Lie homomorphism of a tropical pairing. Distinct homogeneous degrees can map to
 the same degree, in which case their images are added. -/
