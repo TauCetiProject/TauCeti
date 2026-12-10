@@ -47,10 +47,11 @@ namespace TauCeti
 
 namespace intervalIntegral
 
-/-- **Iterated integration by parts.** If `f` and `g` are of class `Cᵏ` and the derivatives
-of `g` of order `< k` vanish at both endpoints, then
-`∫ₐᵇ f · g⁽ᵏ⁾ = (-1)ᵏ ∫ₐᵇ f⁽ᵏ⁾ · g`. -/
-theorem integral_mul_iteratedDeriv {a b : ℝ} {f g : ℝ → ℝ} {k : ℕ}
+/-- **Iterated integration by parts.** If `f` and `g`, with values in a complete normed
+`ℝ`-algebra, are of class `Cᵏ` on all of `ℝ` and the derivatives of `g` of order `< k` vanish at
+both endpoints, then `∫ₐᵇ f · g⁽ᵏ⁾ = (-1)ᵏ ∫ₐᵇ f⁽ᵏ⁾ · g`. -/
+theorem integral_mul_iteratedDeriv {A : Type*} [NormedRing A] [NormedAlgebra ℝ A]
+    [CompleteSpace A] {a b : ℝ} {f g : ℝ → A} {k : ℕ}
     (hf : ContDiff ℝ k f) (hg : ContDiff ℝ k g)
     (ha : ∀ j < k, iteratedDeriv j g a = 0) (hb : ∀ j < k, iteratedDeriv j g b = 0) :
     ∫ x in a..b, f x * iteratedDeriv k g x =
@@ -69,7 +70,7 @@ theorem integral_mul_iteratedDeriv {a b : ℝ} {f g : ℝ → ℝ} {k : ℕ}
       ih hf.deriv' (hg.of_le (by exact_mod_cast k.le_succ))
         (fun j hj => ha j (hj.trans k.lt_succ_self))
         (fun j hj => hb j (hj.trans k.lt_succ_self)), ← iteratedDeriv_succ', pow_succ]
-    ring
+    simp
 
 /-- **Substituting `u = x²`.** For `0 ≤ a` and `0 ≤ b`,
 `∫ x in a..b, (2 x) • g (x²) = ∫ u in a²..b², g u` for every `g` with values in a real normed
