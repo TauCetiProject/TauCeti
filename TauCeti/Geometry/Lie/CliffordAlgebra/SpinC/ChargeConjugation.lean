@@ -178,8 +178,10 @@ theorem fundamentalLinearMap_realCentralLift (t : ℝ) (ψ : SpinCConjHalfSpinor
     TauCeti.fundamentalLinearMap I SpinC (SpinCConjHalfSpinor o hQ b ρ ε)
       (spinCGroup.realCentralLift 4 hpos t) ψ = (-((t : ℂ) * Complex.I)) • ψ := by
   rw [spinCGroup.fundamentalLinearMap_realCentralLift 4 hpos (-1)
-      (fun z ψ ↦ by rw [ofCircle_smul, zpow_neg_one]) t ψ, Int.cast_neg, Int.cast_one, neg_one_mul,
-    neg_mul]
+      (fun z ψ ↦ by rw [ofCircle_smul, zpow_neg_one]) t ψ]
+  congr 1
+  push_cast
+  ring
 
 end SpinCConjHalfSpinor
 
@@ -208,11 +210,8 @@ def chargeConjCLM : SpinCHalfSpinor o hQ b ρ ε →L[ℝ] SpinCConjHalfSpinor o
         exact Subtype.ext (by simp)
       map_smul' c ψ := by
         -- A real scalar is a complex one, which `j` fixes since it is real.
-        rw [RingHom.id_apply, ← Complex.coe_smul c ψ, ← Complex.coe_smul c, ← LinearEquiv.map_smul]
-        congr 1
-        refine Subtype.ext ?_
-        rw [Submodule.coe_smul, Subtype.coe_mk, Subtype.coe_mk, LinearEquiv.map_smul,
-          Submodule.coe_smul, map_smulₛₗ, Complex.conj_ofReal] }
+        refine (SpinCConjHalfSpinor.linearEquiv o hQ b ρ' ε').injective <| Subtype.ext ?_
+        simp [map_smulₛₗ, ← Complex.coe_smul] }
 
 omit [FiniteDimensional ℂ W'] in
 /-- Charge conjugation of half-spinors is `j` on the underlying vectors of the Clifford
@@ -225,6 +224,7 @@ theorem coe_linearEquiv_chargeConjCLM (ψ : SpinCHalfSpinor o hQ b ρ ε) :
 
 omit [FiniteDimensional ℂ W'] in
 /-- **Charge conjugation of half-spinors is conjugate-linear**: `j (c ψ) = conj c (j ψ)`. -/
+@[simp]
 theorem chargeConjCLM_smul_complex (c : ℂ) (ψ : SpinCHalfSpinor o hQ b ρ ε) :
     chargeConjCLM j hj hε (c • ψ) = starRingEnd ℂ c • chargeConjCLM j hj hε ψ :=
   (SpinCConjHalfSpinor.linearEquiv o hQ b ρ' ε').injective <| Subtype.ext <| by
@@ -233,6 +233,7 @@ theorem chargeConjCLM_smul_complex (c : ℂ) (ψ : SpinCHalfSpinor o hQ b ρ ε)
 /-- **Charge conjugation of half-spinors intertwines the half-spin representation with its charge
 conjugate**: `j (g • ψ) = g • j ψ`, where `g` acts on the target through charge conjugation of
 `Spinᶜ(4)`, `g • j ψ = ρ'(χ g) (j ψ)`. At `g = [s, z]` both sides are `z⁻¹ ρ'(s) (j ψ)`. -/
+@[simp]
 theorem chargeConjCLM_smul (g : SpinC) (ψ : SpinCHalfSpinor o hQ b ρ ε) :
     chargeConjCLM j hj hε (g • ψ) = g • chargeConjCLM j hj hε ψ := by
   apply (SpinCConjHalfSpinor.linearEquiv o hQ b ρ' ε').injective

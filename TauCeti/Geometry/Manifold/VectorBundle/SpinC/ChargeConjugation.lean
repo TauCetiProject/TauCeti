@@ -140,6 +140,7 @@ theorem spinorBundleChargeConj_mk {x : B} (p : P x) (ψ : SpinCHalfSpinor o hQ b
   AssociatedBundle.continuousLinearMap_mk _ _ p ψ
 
 /-- **Charge conjugation of spinors is conjugate-linear**: `Θ (c ψ) = conj c Θ ψ`. -/
+@[simp]
 theorem spinorBundleChargeConj_smul_complex {x : B} (c : ℂ) (ψ : o.spinorBundle hQ b ρ ε P x) :
     spinorBundleChargeConj j hj hε x (c • ψ) =
       starRingEnd ℂ c • spinorBundleChargeConj j hj hε x ψ := by
@@ -207,6 +208,7 @@ omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ SpinC P IB I] in
 /-- **The central gauge transformations act on charge-conjugate spinors by `ū`.** The central
 gauge transformation of a smooth `u : B → U(1)` acts on the fibre of the charge-conjugate spinor
 bundle over `x` by multiplication by `u(x)⁻¹ = conj u(x)`. -/
+@[simp]
 theorem gaugeAction_centralGauge (u : C^∞⟮IB, B; 𝓡 1, Circle⟯) {x : B}
     (ψ : o.chargeConjSpinorBundle hQ b ρ ε P x) :
     AssociatedBundle.gaugeAction ℝ (SpinCConjHalfSpinor o hQ b ρ ε) x
