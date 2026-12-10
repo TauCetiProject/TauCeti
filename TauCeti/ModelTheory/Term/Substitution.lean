@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.Sort
 public import TauCeti.ModelTheory.Syntax
+import TauCeti.Order.Hom.Basic
 
 /-!
 # Substitution in first-order terms
@@ -15,9 +17,16 @@ records its algebra: substituting variables for themselves is the identity, two 
 compose to one, relabelling is the substitution of variables, and both relabelling and
 language maps commute with substitution. These are the term cases of the corresponding laws for
 substitution into formulas. Relabelling the right summand of the variables of a term over a sum
-commutes with substituting for the left summand. Reading the bound-variable slots `Fin k` of a
-term as natural numbers turns the shift `Term.liftAt` and the relabelling
-`BoundedFormula.relabelAux`, which `BoundedFormula.relabel` performs on terms, into relabellings.
+commutes with substituting for the left summand. Relabelling along an injective map is injective,
+and a term is a relabelling along `g` exactly when its variables lie in the range of `g`; in
+particular every finite tuple of terms over a linear order `J` is the relabelling of terms in `k`
+bound positions along an increasing `k`-tuple of `J`, for instance along the increasing enumeration
+of the variables of the tuple. Reading
+the bound-variable slots `Fin k` of a term as natural numbers turns the shift `Term.liftAt` and the
+relabelling `BoundedFormula.relabelAux`, which `BoundedFormula.relabel` performs on terms, into
+relabellings.
+The inverse of Mathlib's `Term.constantsVarsEquivLeft`, which reads variables of a left summand as
+constants, commutes with substituting for and relabelling the bound-variable slots.
 
 ## Main results
 
@@ -30,6 +39,16 @@ term as natural numbers turns the shift `Term.liftAt` and the relabelling
   relabelling after and before a substitution.
 * `FirstOrder.Language.Term.relabel_sumMap_subst`: relabelling the right summand of the
   variables commutes with substituting for the left summand.
+* `FirstOrder.Language.Term.subst_sumElim_var_eq_relabel`: substituting variables for the left
+  summand of the variables is relabelling it.
+* `FirstOrder.Language.Term.relabel_injective`: relabelling along an injective map is injective.
+* `FirstOrder.Language.Term.exists_relabel_eq_iff`: the relabellings along `g` are the terms whose
+  variables lie in the range of `g`.
+* `FirstOrder.Language.Term.exists_forall_relabel_eq`: every finite tuple of terms over a linear
+  order is presented along an increasing tuple; `exists_forall_relabel_eq_orderEmbOfFin` presents
+  it along the increasing enumeration of its variables.
+* `FirstOrder.Language.Term.exists_trans_eq_orderEmbOfFin`: the increasing enumeration of the
+  variables of a tuple of terms factors through every increasing tuple along which it is presented.
 * `FirstOrder.Language.BoundedFormula.relabelAux_inl`: `BoundedFormula.relabelAux` on a free
   variable.
 * `FirstOrder.Language.Term.relabel_subst_eq_subst_relabel`: in a term under bound positions,
@@ -38,6 +57,9 @@ term as natural numbers turns the shift `Term.liftAt` and the relabelling
 * `FirstOrder.Language.Term.relabel_val_liftAt`, `FirstOrder.Language.Term.relabel_val_relabelAux`:
   reading bound-variable slots `Fin k` as numbers turns the shift `Term.liftAt` and the
   relabelling `BoundedFormula.relabelAux` into relabellings of terms over `α ⊕ ℕ`.
+* `FirstOrder.Language.Term.constantsVarsEquivLeft_symm_subst`,
+  `FirstOrder.Language.Term.constantsVarsEquivLeft_symm_relabel`: restoring constants commutes
+  with substituting for and relabelling the bound-variable slots.
 * `FirstOrder.Language.LHom.onTerm_subst`: language maps commute with substitution.
 -/
 
@@ -118,6 +140,18 @@ theorem relabel_sumMap_subst {δ : Type*} (f : α → L.Term β) (g : γ → δ)
   funext x
   rcases x with a | i <;> simp [Function.comp_def]
 
+/-- Substituting, for each variable `a` of the left summand, the variable `f a` moved to the left
+summand, and keeping the right summand, is relabelling the left summand along `f`. -/
+theorem subst_sumElim_var_eq_relabel (f : α → β) (t : L.Term (α ⊕ γ)) :
+    t.subst (Sum.elim (relabel Sum.inl ∘ fun a => var (f a)) (var ∘ Sum.inr)) =
+      t.relabel (Sum.map f id) := by
+  rw [relabel_eq_subst]
+  congr 1
+  funext x
+  -- On each summand both maps send `x` to the same variable, by unfolding `Sum.elim`, `Sum.map`
+  -- and `relabel` on a variable.
+  rcases x with a | i <;> rfl
+
 /-- Reading bound-variable slots as numbers after `Term.liftAt n' m` raises the numbers `≥ m` by
 `n'`. -/
 theorem relabel_val_liftAt {k : ℕ} (n' m : ℕ) (t : L.Term (α ⊕ Fin k)) :
@@ -167,6 +201,125 @@ theorem relabel_subst_eq_subst_relabel {δ ε γ' : Type*} {m : ℕ} (F : γ →
   · have hc := congrArg (relabel (Sum.map id (Fin.castAdd k))) (h c)
     rcases hg : g' c with c' | j <;> simpa [hg, relabel_relabel, Function.comp_def] using hc
   · simp [BoundedFormula.relabelAux]
+
+/-- Restoring constants commutes with substituting terms for the bound positions of a term whose
+free variables are kept. -/
+theorem constantsVarsEquivLeft_symm_subst {m k : ℕ} (σ : Fin m → L.Term ((γ ⊕ α) ⊕ Fin k))
+    (t : L.Term ((γ ⊕ α) ⊕ Fin m)) :
+    constantsVarsEquivLeft.symm (t.subst (Sum.elim (var ∘ Sum.inl) σ)) =
+      (constantsVarsEquivLeft.symm t).subst
+        (Sum.elim (var ∘ Sum.inl) fun i => constantsVarsEquivLeft.symm (σ i)) := by
+  induction t with
+  | var x =>
+    rcases x with (c | a) | i
+    · simp only [constantsVarsEquivLeft_symm_apply, subst, Sum.elim_inl, Function.comp_apply,
+        relabel, Equiv.sumAssoc_apply_inl_inl, varsToConstants, Constants.term]
+      exact congrArg _ (funext fun i => i.elim0)
+    · simp
+    · simp
+  | func f ts ih =>
+    simp only [constantsVarsEquivLeft_symm_apply] at ih ⊢
+    simp only [subst, relabel, varsToConstants, ih]
+
+/-- Restoring constants commutes with relabelling the bound positions of a term. -/
+theorem constantsVarsEquivLeft_symm_relabel {m k : ℕ} (g : Fin m → Fin k)
+    (t : L.Term ((γ ⊕ α) ⊕ Fin m)) :
+    constantsVarsEquivLeft.symm (t.relabel (Sum.map id g)) =
+      (constantsVarsEquivLeft.symm t).relabel (Sum.map id g) := by
+  have h : (var ∘ Sum.map id g : (γ ⊕ α) ⊕ Fin m → L.Term ((γ ⊕ α) ⊕ Fin k)) =
+      Sum.elim (var ∘ Sum.inl) fun i => var (Sum.inr (g i)) := by
+    funext x
+    rcases x with a | i <;> rfl
+  rw [relabel_eq_subst, h, constantsVarsEquivLeft_symm_subst, relabel_eq_subst]
+  congr 1
+  funext x
+  rcases x with a | i <;> rfl
+
+/-- Relabelling along an injective map is injective. -/
+theorem relabel_injective {g : α → β} (hg : Function.Injective g) :
+    Function.Injective (relabel g : L.Term α → L.Term β) := by
+  intro s t h
+  induction s generalizing t with
+  | var a =>
+    cases t with
+    | var b => exact congrArg var (hg (var.inj h))
+    | func => cases h
+  | func f ss ih =>
+    cases t with
+    | var => cases h
+    | func f' ts =>
+      obtain ⟨rfl, hf, hts⟩ := func.inj h
+      cases hf
+      exact congrArg (func f) (funext fun i ↦ ih i (congrFun (eq_of_heq hts) i))
+
+/-- A term is a relabelling along `g` exactly when all of its variables lie in the range of
+`g`. -/
+theorem exists_relabel_eq_iff [DecidableEq β] {g : α → β} {t : L.Term β} :
+    (∃ s : L.Term α, s.relabel g = t) ↔ ∀ b ∈ t.varFinset, b ∈ Set.range g := by
+  constructor
+  · rintro ⟨s, rfl⟩
+    induction s with
+    | var a => simp
+    | func f ss ih =>
+      simp only [relabel, varFinset, Finset.mem_biUnion, Finset.mem_univ, true_and,
+        forall_exists_index]
+      exact fun b i hb ↦ ih i b hb
+  · intro h
+    induction t with
+    | var b =>
+      obtain ⟨a, rfl⟩ := h b (by simp)
+      exact ⟨var a, rfl⟩
+    | func f ts ih =>
+      choose s hs using fun i ↦ ih i fun b hb ↦ h b <| by
+        simp only [varFinset, Finset.mem_biUnion, Finset.mem_univ, true_and]
+        exact ⟨i, hb⟩
+      exact ⟨func f s, by simp [hs]⟩
+
+section Presentation
+
+variable {J : Type*} [LinearOrder J] {n : ℕ}
+
+/-- A finite tuple `ts` of terms over a linear order `J` is the relabelling of terms in bound
+positions along the increasing enumeration of the variables of `ts`. -/
+theorem exists_forall_relabel_eq_orderEmbOfFin (ts : Fin n → L.Term J) :
+    ∃ σ : Fin n → L.Term (Empty ⊕ Fin (Finset.univ.biUnion fun i ↦ (ts i).varFinset).card),
+      ∀ i, (σ i).relabel
+        (Sum.elim Empty.elim ((Finset.univ.biUnion fun i ↦ (ts i).varFinset).orderEmbOfFin rfl)) =
+          ts i := by
+  set S := Finset.univ.biUnion fun i ↦ (ts i).varFinset
+  choose σ hσ using fun i ↦
+    (exists_relabel_eq_iff (g := Sum.elim Empty.elim (S.orderEmbOfFin rfl))).2 fun j hj ↦ by
+    have : j ∈ Set.range (S.orderEmbOfFin rfl) := by
+      rw [Finset.range_orderEmbOfFin]
+      exact Finset.mem_biUnion.2 ⟨i, Finset.mem_univ _, hj⟩
+    obtain ⟨l, hl⟩ := this
+    exact ⟨Sum.inr l, hl⟩
+  exact ⟨σ, hσ⟩
+
+/-- **Presentations.** Every finite tuple of terms over a linear order `J` is the relabelling of a
+tuple of terms in `k` bound positions along an increasing `k`-tuple of `J`. -/
+theorem exists_forall_relabel_eq (ts : Fin n → L.Term J) :
+    ∃ (k : ℕ) (u : Fin k ↪o J) (σ : Fin n → L.Term (Empty ⊕ Fin k)),
+      ∀ i, (σ i).relabel (Sum.elim Empty.elim u) = ts i :=
+  let ⟨σ, hσ⟩ := exists_forall_relabel_eq_orderEmbOfFin ts
+  ⟨_, _, σ, hσ⟩
+
+/-- The increasing enumeration of the variables of `ts` factors through every increasing tuple
+along which `ts` is presented. -/
+theorem exists_trans_eq_orderEmbOfFin {ts : Fin n → L.Term J} {k : ℕ} {u : Fin k ↪o J}
+    {σ : Fin n → L.Term (Empty ⊕ Fin k)}
+    (hσ : ∀ i, (σ i).relabel (Sum.elim Empty.elim u) = ts i) :
+    ∃ a : Fin (Finset.univ.biUnion fun i ↦ (ts i).varFinset).card ↪o Fin k,
+      a.trans u = (Finset.univ.biUnion fun i ↦ (ts i).varFinset).orderEmbOfFin rfl := by
+  obtain ⟨a, -, ha⟩ := OrderEmbedding.exists_trans_eq_of_forall_mem_image u (H := Set.univ)
+    ((Finset.univ.biUnion fun i ↦ (ts i).varFinset).orderEmbOfFin rfl) fun l ↦ by
+      obtain ⟨i, -, hi⟩ := Finset.mem_biUnion.1 (Finset.orderEmbOfFin_mem _ rfl l)
+      obtain ⟨x, hx⟩ := exists_relabel_eq_iff.1 ⟨σ i, hσ i⟩ _ hi
+      rcases x with e | j
+      exacts [e.elim, ⟨j, Set.mem_univ _, hx⟩]
+  exact ⟨a, ha⟩
+
+end Presentation
 
 end Term
 

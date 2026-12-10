@@ -57,6 +57,20 @@ theorem jacobiOperator_def (α β : ℂ) (u : ℝ → ℂ) (t : ℝ) :
       deriv (deriv u) t + ((2 * α + 1) * Real.coth t + (2 * β + 1) * Real.tanh t) * deriv u t :=
   (rfl)
 
+/-- The Jacobi operator at real parameters, with its first-order coefficient as a real function. -/
+theorem jacobiOperator_ofReal (α β : ℝ) (u : ℝ → ℂ) (t : ℝ) :
+    jacobiOperator α β u t = deriv (deriv u) t +
+      (((2 * α + 1) * Real.coth t + (2 * β + 1) * Real.tanh t : ℝ) : ℂ) * deriv u t := by
+  rw [jacobiOperator_def]
+  push_cast
+  ring
+
+/-- The Jacobi operator applied to any function is measurable. -/
+@[fun_prop]
+theorem measurable_jacobiOperator (α β : ℂ) (u : ℝ → ℂ) : Measurable (jacobiOperator α β u) := by
+  simp only [funext (jacobiOperator_def α β u), funext Real.coth_eq_cosh_div_sinh]
+  exact (measurable_deriv _).add (by fun_prop)
+
 /-- The Jacobi operator annihilates constants. -/
 @[simp]
 theorem jacobiOperator_const (α β k : ℂ) (t : ℝ) :

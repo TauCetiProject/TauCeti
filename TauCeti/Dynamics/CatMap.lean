@@ -59,6 +59,9 @@ every point, so:
 * `TauCeti.subst_exp_two_sub_trace_catMap_pow`: the homological zeta function of the cat map is
   `1 - t - 2 t ^ 2 - 3 t ^ 3 - ⋯`.
 * `TauCeti.catMapUnit`: the cat map as an element of `GL(2, ℤ)`, acting on the torus.
+* `TauCeti.det_one_sub_coe_catMapUnit_pow_ne_zero`: `det (1 - Pⁿ) ≠ 0` for `n ≠ 0`, stated for
+  `catMapUnit`.
+* `TauCeti.isUnit_det_one_sub_coe_catMapUnit`: `det (1 - P)` is a unit, stated for `catMapUnit`.
 * `TauCeti.isNondegenerateUpToPeriod_catMapUnit_smul`: the cat map of the torus is nondegenerate up
   to every period.
 * `TauCeti.nat_card_fixedPoints_iterate_catMapUnit_smul`: `φⁿ` has `|2 - tr (Pⁿ)|` fixed points.
@@ -209,6 +212,19 @@ theorem det_one_sub_coe_catMapUnit_pow (n : ℕ) :
     (1 - ((catMapUnit ^ n : GL (Fin 2) ℤ) : Matrix (Fin 2) (Fin 2) ℤ)).det =
       2 - (catMap ^ n).trace := by
   rw [Units.val_pow_eq_pow_val, coe_catMapUnit, det_one_sub_catMap_pow]
+
+/-- `det (1 - Pⁿ) ≠ 0` for `n ≠ 0` and the underlying matrix `P` of `catMapUnit`: no positive power
+of the cat map has eigenvalue `1`. -/
+theorem det_one_sub_coe_catMapUnit_pow_ne_zero {n : ℕ} (hn : n ≠ 0) :
+    (1 - (catMapUnit : Matrix (Fin 2) (Fin 2) ℤ) ^ n).det ≠ 0 := by
+  rw [coe_catMapUnit]
+  exact (det_one_sub_catMap_pow_neg hn).ne
+
+/-- `det (1 - P)` is a unit for the underlying matrix `P` of `catMapUnit`, since it is `-1`. -/
+theorem isUnit_det_one_sub_coe_catMapUnit :
+    IsUnit (1 - (catMapUnit : Matrix (Fin 2) (Fin 2) ℤ)).det := by
+  rw [coe_catMapUnit, det_one_sub_catMap]
+  exact isUnit_one.neg
 
 variable (p : ℝ) [Fact (0 < p)]
 
