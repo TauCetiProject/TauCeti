@@ -106,6 +106,14 @@ theorem existsUnique_laurentChart_eq_of_commRing (s : Seed cC row 1 B)
         ⟨_, ht.coordinate_mem_chartAlgebra_empty i⟩), s.laurentChart_laurentChartExpansion ∅ _⟩,
     fun q ⟨_, hq⟩ ↦ ((s.laurentChartExpansion_eq_iff ∅).2 hq).symm⟩
 
+/-- Every coordinate of a reachable classical seed over a commutative ring has a unique finite
+expansion in the initial Laurent ring, with uniqueness among all Laurent polynomials. -/
+theorem existsUnique_laurentChart_eq (s : Seed cC row 1 B)
+    {t : Seed cC row 1 B} (ht : s.Reachable t) (i : I) :
+    ∃! p : LaurentRing C I, s.laurentChart p = (t.chart.monomial (Finsupp.single i 1) : B) := by
+  obtain ⟨p, _, hp⟩ := (s.existsUnique_laurentChart_eq_of_commRing ht i).exists
+  exact ⟨p, hp, fun q hq ↦ s.laurentChart_injective (hq.trans hp.symm)⟩
+
 end CommRingLaurent
 
 end TauCeti.Seed

@@ -82,8 +82,8 @@ theorem laurentChart_seed (B : ExchangeMatrix row) (r : K → ℕ)
       (LaurentRing (UniversalCoefficientRing r) I) _ := by
   apply LaurentRing.algHom_ext
   intro j
-  rw [Seed.laurentChart_X, val_seed_chart_monomial, LaurentRing.X_def]
-  rfl
+  rw [Seed.laurentChart_X, val_seed_chart_monomial, Algebra.algHom,
+    IsScalarTower.toAlgHom_apply, LaurentRing.X_def]
 
 /-- The universal source seed is admissible for every exchange matrix, including matrices with
 zero columns. -/

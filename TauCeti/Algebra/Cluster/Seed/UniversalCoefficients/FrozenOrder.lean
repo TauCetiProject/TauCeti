@@ -54,6 +54,11 @@ private noncomputable def toTotalLaurent (r : K → ℕ) (I : Type*) :
     (Set.range (Sum.inl : I → I ⊕ _) ∪ Sum.inr '' endpoints r)).val.toRingHom.comp
     (partiallyLaurentSumAlgEquiv ℤ I (endpoints r)).symm.toRingEquiv.toRingHom
 
+private theorem toTotalLaurent_apply (r : K → ℕ) (p : LaurentRing (UniversalCoefficientRing r) I) :
+    toTotalLaurent r I p =
+      ((partiallyLaurentSumAlgEquiv ℤ I (endpoints r)).symm p : LaurentRing ℤ _) :=
+  rfl
+
 private theorem toTotalLaurent_injective (r : K → ℕ) (I : Type*) :
     Function.Injective (toTotalLaurent r I) :=
   Subtype.val_injective.comp (partiallyLaurentSumAlgEquiv ℤ I (endpoints r)).symm.injective
@@ -413,10 +418,7 @@ theorem laurentCoord_mem_partiallyLaurent (B : ExchangeMatrix row) (r : K → �
     congr 1
     rw [← laurentChart_laurentCoord B r hr hd w i]
     exact (DFunLike.congr_fun (laurentChart_seed B r hr hd) _).symm
-  -- The ring map is inverse regrouping followed by the inclusion into the full Laurent ring.
-  change 0 ≤ variableOrder ℤ (Sum.inl j₀ : PosIdx K I r)
-    (algebraMap (LaurentRing ℤ (PosIdx K I r)) (FractionRing (LaurentRing ℤ (PosIdx K I r)))
-      (toTotalLaurent r I (laurentCoord B r hr hd w i)))
+  rw [toTotalLaurent_apply] at hval
   rw [hval, QsfZero.variableOrder_eq_tropicalEvaluation,
     (tropicalEvaluation_posWord_invariant B r hr hd hj₀ w).2 i, untrop_trop]
   exact WithTop.coe_nonneg.mpr (Finsupp.single_nonneg.mpr (zero_le_one : (0 : ℤ) ≤ 1) j₀)

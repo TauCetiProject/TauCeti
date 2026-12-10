@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Cluster.Laurent.FrozenOrder
 public import TauCeti.Algebra.Cluster.Laurent.Specialization
+public import TauCeti.Algebra.Cluster.Seed.Laurent.Classical
 public import TauCeti.Algebra.Cluster.Seed.Laurent.Common
 public import TauCeti.Algebra.Cluster.Seed.Regular
 public import TauCeti.Algebra.Cluster.YSeed.Principal.Point
@@ -276,22 +277,6 @@ section DivisionRingLaurent
 variable {𝕂 R I K D : Type*} [CommMonoidWithZero 𝕂] [CommRing R] [Fintype I]
   [DecidableEq I] [DecidableEq K] {c : CoefficientSystem 𝕂 R} {row : K ↪ I}
   [DivisionRing D] [Algebra R D]
-
-/-- Every coordinate of a reachable classical seed in a division ring has a unique finite
-expansion in the initial Laurent ring. -/
-theorem existsUnique_laurentChart_eq (s : Seed c row 1 D) {t : Seed c row 1 D}
-    (ht : s.Reachable t) (i : I) :
-    ∃! p : LaurentRing R I, s.laurentChart p = (t.chart.monomial (Finsupp.single i 1) : D) := by
-  let e := QuantumTorus.untwistedEquiv (R := R) (L := I →₀ ℤ) (1 : Rˣ) s.form
-    (fun _ _ ↦ one_zpow _)
-  have he (q : QuantumTorus R (I →₀ ℤ) 1 s.form) : s.laurentChart (e q) = s.chart.eval q := by
-    rw [laurentChart_eq_untwistedEquiv, BasedChart.untwistedEquiv_apply, AlgHom.comp_apply,
-      AlgEquiv.toAlgHom_apply, e.symm_apply_apply]
-  obtain ⟨q, hq, huniq⟩ := s.existsUnique_monomial_laurentExpansion ht (a := Finsupp.single i 1)
-    (fun k ↦ by rw [Finsupp.single_apply]; split <;> decide)
-  refine ⟨e q, (he q).trans hq, fun p hp ↦ ?_⟩
-  rw [← e.apply_symm_apply p]
-  exact congrArg e (huniq (e.symm p) ((he (e.symm p)).symm.trans (by simpa using hp)))
 
 /-- The unique finite Laurent representative of a reachable coordinate in the initial classical
 chart. -/

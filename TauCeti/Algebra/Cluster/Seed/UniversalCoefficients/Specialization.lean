@@ -385,7 +385,7 @@ theorem baseChangeSpecializeClusterAlgebra_tmul
   have : IsScalarTower (UniversalCoefficientRing r) C (s.clusterAlgebra S) :=
     IsScalarTower.of_compHom (UniversalCoefficientRing r) C (s.clusterAlgebra S)
   rw [baseChangeSpecializeClusterAlgebra, AlgHom.liftEquiv_tmul]
-  rfl
+  simp only [AlgHom.coe_mk]
 
 /-- Coefficientwise specialization of the universal Laurent expansion after extending
 scalars to `C`. -/
