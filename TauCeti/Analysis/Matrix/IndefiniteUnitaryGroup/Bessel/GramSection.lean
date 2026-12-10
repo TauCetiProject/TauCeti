@@ -29,11 +29,8 @@ adapted from the open Tau Ceti pull request #48599 by sqrt-of-2.
 
 ## Main results
 
-* `TauCeti.besselGramFrame`: the chosen columns, with `besselGramFrame_apply_inl`,
-  `besselGramFrame_apply_x`, `besselGramFrame_apply_z` and `besselGramFrame_apply_eStar`.
-* `TauCeti.besselGramFrame_crossGram`: the cross Gram with the standard frame is `Z`.
-* `TauCeti.besselGramFrame_selfGram`: the self-Gram is that of the standard frame.
-* `TauCeti.continuousOn_besselGramFrame`: continuity on the invertible matrices.
+* `TauCeti.besselGramFrame`, with cross Gram `Z` (`besselGramFrame_crossGram`), the self-Gram of
+  the standard frame (`besselGramFrame_selfGram`) and continuity (`continuousOn_besselGramFrame`).
 -/
 
 public section
