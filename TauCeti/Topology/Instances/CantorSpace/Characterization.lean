@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.MetricSpace.ProperSpace
 public import Mathlib.Topology.Metrizable.Basic
 public import Mathlib.Topology.Perfect
 import Mathlib.Data.Nat.Pairing
@@ -12,6 +13,7 @@ import Mathlib.Topology.Homeomorph.Lemmas
 import Mathlib.Topology.InductiveDimension.Classes
 import Mathlib.Topology.Metrizable.Urysohn
 import Mathlib.Topology.Separation.Regular
+import TauCeti.Topology.Order.IntermediateValue
 import TauCeti.Topology.Perfect
 
 /-!
@@ -22,8 +24,14 @@ compact, metrizable, totally disconnected space without isolated points
 (`TauCeti.nonempty_homeomorph_cantor_iff`). The direction producing a homeomorphism is stated
 for nonempty compact Hausdorff second countable totally disconnected perfect spaces
 (`TauCeti.nonempty_homeomorph_cantor`), all of whose hypotheses are type classes. It is the tool
-for recognizing concrete spaces, such as compact perfect subsets of the real line with empty
-interior, as copies of Cantor space.
+for recognizing concrete spaces as copies of Cantor space.
+
+In the real line, and more generally in a nontrivial densely ordered conditionally complete linear
+order, a set is totally disconnected exactly when its interior is empty
+(`TauCeti.isTotallyDisconnected_iff_interior_eq_empty`). So a set `K ⊆ ℝ` is homeomorphic to Cantor
+space if and only if it is nonempty, compact and perfect and has empty interior
+(`TauCeti.nonempty_homeomorph_cantor_iff_of_real`, a special case of
+`TauCeti.nonempty_homeomorph_cantor_iff_of_orderTopology` for second countable such orders).
 
 The proof codes each point by a sequence of bits. Fix clopen sets `U 0, U 1, …` such that any two
 distinct points `x ≠ y` are separated by sets `U j`, with `x ∈ U j` and `y ∉ U j`, of arbitrarily
@@ -43,6 +51,10 @@ from a compact space to Cantor space is a homeomorphism.
   disconnected perfect space is homeomorphic to `ℕ → Bool`.
 * `TauCeti.nonempty_homeomorph_cantor_iff`: Brouwer's theorem, a space is homeomorphic to
   `ℕ → Bool` if and only if it is nonempty, compact, metrizable, totally disconnected and perfect.
+* `TauCeti.nonempty_homeomorph_cantor_iff_of_orderTopology`,
+  `TauCeti.nonempty_homeomorph_cantor_iff_of_real`: a subset of `ℝ`, or of a second countable
+  densely ordered conditionally complete linear order, is homeomorphic to `ℕ → Bool` if and only if
+  it is nonempty, compact and perfect and has empty interior.
 
 ## References
 
@@ -50,6 +62,8 @@ from a compact space to Cantor space is a homeomorphism.
   (1910), 785–794.
 * A. S. Kechris, *Classical Descriptive Set Theory*, Graduate Texts in Mathematics 156,
   Springer, 1995, Theorem 7.4.
+* M. Francis, *Two topological uniqueness theorems for spaces of real numbers*,
+  arXiv:1210.1008 (2012), Example 1(b).
 -/
 
 public section
@@ -289,5 +303,40 @@ theorem nonempty_homeomorph_cantor_iff (X : Type*) [TopologicalSpace X] :
       h.symm.totallyDisconnectedSpace, h.symm.perfectSpace⟩
   · rintro ⟨_, _, _, _, _⟩
     exact nonempty_homeomorph_cantor
+
+section Order
+
+variable {α : Type*} [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α]
+  [DenselyOrdered α] [SecondCountableTopology α] {K : Set α}
+
+/-- In a second countable densely ordered conditionally complete linear order, a set is
+homeomorphic to Cantor space `ℕ → Bool` if and only if it is nonempty, compact and perfect and has
+empty interior. -/
+theorem nonempty_homeomorph_cantor_iff_of_orderTopology :
+    Nonempty (K ≃ₜ (ℕ → Bool)) ↔ K.Nonempty ∧ IsCompact K ∧ Perfect K ∧ interior K = ∅ := by
+  refine ⟨fun h ↦ ?_, fun ⟨hne, hK, hperf, hint⟩ ↦ ?_⟩
+  · obtain ⟨hne, hK, -, htd, hperf⟩ := (nonempty_homeomorph_cantor_iff K).1 h
+    have hK := isCompact_iff_compactSpace.2 hK
+    -- `K` has two points, so the ambient order is nontrivial.
+    have := PerfectSpace.nontrivial K
+    have : Nontrivial α := (Subtype.val_injective (p := (· ∈ K))).nontrivial
+    refine ⟨nonempty_coe_sort.1 hne, hK, ⟨hK.isClosed, ?_⟩,
+      isTotallyDisconnected_iff_interior_eq_empty.1 (totallyDisconnectedSpace_subtype_iff.1 htd)⟩
+    rwa [← Subtype.range_coe (s := K), IsEmbedding.subtypeVal.preperfect_range]
+  · have := hne.to_subtype
+    have := isCompact_iff_compactSpace.1 hK
+    have := totallyDisconnectedSpace_subtype_iff.2 (isTotallyDisconnected_of_interior_eq_empty hint)
+    have : PerfectSpace K := by
+      rw [← IsEmbedding.subtypeVal.preperfect_range, Subtype.range_coe]
+      exact hperf.preperfect
+    exact nonempty_homeomorph_cantor
+
+end Order
+
+/-- A set of real numbers is homeomorphic to Cantor space `ℕ → Bool` if and only if it is
+nonempty, compact and perfect and has empty interior. -/
+theorem nonempty_homeomorph_cantor_iff_of_real {K : Set ℝ} :
+    Nonempty (K ≃ₜ (ℕ → Bool)) ↔ K.Nonempty ∧ IsCompact K ∧ Perfect K ∧ interior K = ∅ :=
+  nonempty_homeomorph_cantor_iff_of_orderTopology
 
 end TauCeti
