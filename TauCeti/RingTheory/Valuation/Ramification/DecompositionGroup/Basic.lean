@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Pointwise.Stabilizer
 public import Mathlib.Algebra.Ring.GeomSum
 public import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.RingTheory.Valuation.FrobeniusElement
 
 /-!
@@ -37,7 +39,14 @@ groups conjugate under translation of the place
 `ValuationSubring.inertiaGroup_smul`). A Frobenius element for `q` raises every `N`-th root of
 unity to its `q`-th power when `N` is a unit at `A`
 (`ValuationSubring.IsFrob.smul_eq_pow_of_pow_eq_one`), so inertia fixes these roots of unity
-(`ValuationSubring.smul_eq_of_mem_inertiaGroup_of_pow_eq_one`).
+(`ValuationSubring.smul_eq_of_mem_inertiaGroup_of_pow_eq_one`). If a ring map
+`f : Ω →+* Ω'` intertwines `σ ∈ Γ` with `τ ∈ Γ'` and `τ` is a Frobenius element for `q` at a
+place `A'` of `Ω'`, then `σ` is one at the pulled-back place `A'.comap f`
+(`ValuationSubring.IsFrob.comap`, `ValuationSubring.mem_decompositionGroup_comap`); for `f`
+equivariant along a group homomorphism `φ : Γ →* Γ'` this gives the subgroup inclusions
+`ValuationSubring.comap_decompositionGroup_le` and `ValuationSubring.comap_inertiaGroup_le`.
+Closedness of these groups for a topological `Γ` is in
+`TauCeti/RingTheory/Valuation/Ramification/DecompositionGroup/Topology.lean`.
 
 Mathlib's `ValuationSubring.decompositionSubgroup` and `ValuationSubring.inertiaSubgroup`
 are stated only for the automorphism group `L ≃ₐ[K] L` of a single field extension; the
@@ -56,10 +65,10 @@ acting group `Γ`, with the decomposition-group membership carried throughout.
 ## Provenance
 
 The definitions and statements follow `New.decompGroup`, `New.inertiaGroup`, `New.IsFrob`,
-`New.IsFrob.conj`, `New.IsFrob.mul_iff` and `New.IsFrob.inv_mul_mem_inertiaGroup` in
-`src/Lib/ClassField/Places/GaloisDefs.lean` of grh-lean
-(https://github.com/lsernau/grh-lean, commit
-`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
+`New.mem_decompGroup_iff`, `New.decompGroup.map`, `New.IsFrob.conj`, `New.IsFrob.mul_iff`,
+`New.IsFrob.inv_mul_mem_inertiaGroup` and `New.IsFrob.map` in
+`grh/src/Lib/ClassField/Places/GaloisDefs.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -290,7 +299,6 @@ theorem inertiaGroup_smul (g : Γ) :
     rw [hσ]
     exact ValuationSubring.IsFrob.conj Γ A hτ g
 
-
 /-- **A Frobenius element on roots of unity.** If `σ` is a Frobenius element for `q` at `A` and
 `N` is a unit at `A` (`v N = 1`), then `σ • ζ = ζ ^ q` for every `N`-th root of unity `ζ`. -/
 theorem IsFrob.smul_eq_pow_of_pow_eq_one {q : ℕ} {σ : Γ} (h : A.IsFrob Γ q σ) {N : ℕ}
@@ -305,5 +313,66 @@ the inertia group of `A` fixes every `N`-th root of unity, if `v N = 1`. -/
 theorem smul_eq_of_mem_inertiaGroup_of_pow_eq_one {σ : Γ} (h : σ ∈ A.inertiaGroup Γ) {N : ℕ}
     (hN : A.valuation N = 1) {ζ : Ω} (hζ : ζ ^ N = 1) : σ • ζ = ζ := by
   simpa using IsFrob.smul_eq_pow_of_pow_eq_one Γ A ((A.mem_inertiaGroup_iff Γ).1 h) hN hζ
+
+/-! ### Frobenius elements along equivariant ring maps -/
+
+/-- The decomposition group of `A` is the stabilizer of the set `A`: the coercion of valuation
+subrings to sets is injective and equivariant. -/
+theorem decompositionGroup_eq_stabilizer_coe :
+    A.decompositionGroup Γ = MulAction.stabilizer Γ (A : Set Ω) := by
+  have h := TauCeti.MulAction.stabilizer_eq_of_injective (G := Γ)
+    (fun B : ValuationSubring Ω ↦ (B : Set Ω)) SetLike.coe_injective fun g ↦ coe_pointwise_smul g A
+  beta_reduce at h
+  -- `decompositionGroup` is by definition the stabilizer of `A`.
+  rw [h, decompositionGroup]
+
+/-- An element lies in the decomposition group of `A` exactly when its action preserves
+membership in `A` in both directions. -/
+theorem mem_decompositionGroup_iff_forall {σ : Γ} :
+    σ ∈ A.decompositionGroup Γ ↔ ∀ x : Ω, σ • x ∈ A ↔ x ∈ A := by
+  rw [decompositionGroup_eq_stabilizer_coe, MulAction.mem_stabilizer_set]
+  simp only [SetLike.mem_coe]
+
+section Comap
+
+variable {Γ} {Ω' Γ' : Type*} [Field Ω'] [Group Γ'] [MulSemiringAction Γ' Ω'] {f : Ω →+* Ω'}
+
+/-- **Decomposition groups along an intertwining pair.** If `f : Ω →+* Ω'` intertwines `σ ∈ Γ`
+with `τ ∈ Γ'`, that is `f (σ • x) = τ • f x` for all `x`, and `τ` lies in the decomposition group
+of a place `A'` of `Ω'`, then `σ` lies in the decomposition group of the pulled-back place
+`A'.comap f`. -/
+theorem mem_decompositionGroup_comap {σ : Γ} {τ : Γ'} (hf : ∀ x : Ω, f (σ • x) = τ • f x)
+    {A' : ValuationSubring Ω'} (h : τ ∈ A'.decompositionGroup Γ') :
+    σ ∈ (A'.comap f).decompositionGroup Γ :=
+  (mem_decompositionGroup_iff_forall Γ _).2 fun x ↦ by
+    rw [mem_comap, mem_comap, hf]
+    exact (mem_decompositionGroup_iff_forall Γ' A').1 h (f x)
+
+/-- **Frobenius elements along an intertwining pair.** If `f : Ω →+* Ω'` intertwines `σ ∈ Γ`
+with `τ ∈ Γ'` and `τ` is a Frobenius element for `q` at a place `A'` of `Ω'`, then `σ` is a
+Frobenius element for `q` at the pulled-back place `A'.comap f`. -/
+theorem IsFrob.comap {σ : Γ} {τ : Γ'} (hf : ∀ x : Ω, f (σ • x) = τ • f x)
+    {A' : ValuationSubring Ω'} {q : ℕ} (h : A'.IsFrob Γ' q τ) : (A'.comap f).IsFrob Γ q σ := by
+  refine ⟨mem_decompositionGroup_comap hf h.1, fun x hx ↦ ?_⟩
+  rw [mem_nonunits_comap, map_sub, hf, map_pow]
+  exact h.2 _ (mem_comap.1 hx)
+
+/-- Decomposition groups along equivariant ring maps: if `f : Ω →+* Ω'` is equivariant along a
+group homomorphism `φ : Γ →* Γ'`, the preimage under `φ` of the decomposition group of a place
+`A'` of `Ω'` lies in the decomposition group of the pulled-back place `A'.comap f`. -/
+theorem comap_decompositionGroup_le {φ : Γ →* Γ'} (hf : ∀ (σ : Γ) (x : Ω), f (σ • x) = φ σ • f x)
+    (A' : ValuationSubring Ω') :
+    (A'.decompositionGroup Γ').comap φ ≤ (A'.comap f).decompositionGroup Γ :=
+  fun σ h ↦ mem_decompositionGroup_comap (hf σ) (Subgroup.mem_comap.1 h)
+
+/-- Inertia groups along equivariant ring maps: if `f : Ω →+* Ω'` is equivariant along a group
+homomorphism `φ : Γ →* Γ'`, the preimage under `φ` of the inertia group of a place `A'` of `Ω'`
+lies in the inertia group of the pulled-back place `A'.comap f`. -/
+theorem comap_inertiaGroup_le {φ : Γ →* Γ'} (hf : ∀ (σ : Γ) (x : Ω), f (σ • x) = φ σ • f x)
+    (A' : ValuationSubring Ω') : (A'.inertiaGroup Γ').comap φ ≤ (A'.comap f).inertiaGroup Γ :=
+  fun σ h ↦ (mem_inertiaGroup_iff Γ _).2
+    (IsFrob.comap (hf σ) ((mem_inertiaGroup_iff Γ' A').1 (Subgroup.mem_comap.1 h)))
+
+end Comap
 
 end ValuationSubring
