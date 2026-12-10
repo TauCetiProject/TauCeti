@@ -13,13 +13,15 @@ import TauCeti.AlgebraicGeometry.RationalPoint.Image
 # Orbit maps of homogeneous varieties
 
 Over an algebraically closed field, transitivity on rational points detects whether the
-geometric orbit is the whole finite-type scheme. If the acted-on scheme is reduced, its
+geometric orbit contains every point of the underlying topological space of the finite-type
+scheme. If the acted-on scheme is reduced, its
 orbit immersion is then an isomorphism. Consequently a geometrically reduced acting group
 has a faithfully flat orbit map to the original scheme, locally of finite presentation.
 This supplies the covering map needed to identify a homogeneous variety with the fppf
 quotient by its scheme-theoretic stabilizer.
 
-The orbit map is smooth exactly when that stabilizer is smooth. Reducedness of the
+When the acted-on scheme is reduced and the acting group is geometrically reduced, the
+orbit map is smooth exactly when that stabilizer is smooth. Reducedness of the
 acted-on scheme matters: on a nonreduced scheme the orbit subscheme can contain every
 point, and hence every rational point, yet be a proper closed subscheme of a nontrivial
 infinitesimal thickening, so `orbitι` need not be an isomorphism. No connectedness,
@@ -44,9 +46,9 @@ variable {k : Type u} [Field k] [IsAlgClosed k]
   [LocallyOfFiniteType X.hom] [CompactSpace X.left]
   (x : 𝟙_ (Over (Spec (.of k))) ⟶ X)
 
-/-- A geometric orbit is the whole scheme exactly when every rational point is a translate
-of its base point. This compares all scheme points, including nonclosed ones, with rational
-transitivity and does not require reducedness. -/
+/-- A geometric orbit contains every point of the underlying topological space exactly when
+every rational point is a translate of its base point. This compares all scheme points, including
+nonclosed ones, with rational transitivity and does not require reducedness. -/
 theorem orbit_eq_univ_iff :
     orbit G x = Set.univ ↔
       ∀ y : 𝟙_ (Over (Spec (.of k))) ⟶ X, ∃ g : 𝟙_ (Over (Spec (.of k))) ⟶ G, g • x = y := by
