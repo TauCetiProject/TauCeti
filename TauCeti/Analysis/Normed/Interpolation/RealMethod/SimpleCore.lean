@@ -21,7 +21,7 @@ interpolation spaces of this couple:
 
 * in the `K`-method space `(L^{p₀}(μ; X₀), P)_{θ,q}` for every finite `q`
   (`TauCeti.CompatibleCouple.KMethodSpace.dense_simpleFunc_inter`);
-* in the Lions–Peetre second mean space built from the exponents `p₀` and `p₁`
+* in the Lions–Peetre second mean space with exponents `q₀` and `q₁`, not both infinite
   (`TauCeti.CompatibleCouple.MeanSpace.dense_simpleFunc_inter`).
 
 These are the dense cores on which the real interpolation space of a Bochner couple is compared
@@ -101,24 +101,25 @@ variable [NormedAlgebra ℝ 𝕜] [NormedSpace ℝ X₀] [IsScalarTower ℝ 𝕜
   [IsScalarTower ℝ 𝕜 X₁] [CompleteSpace (Lp X₀ p₀ μ)] [CompleteSpace P] [Fact (θ ∈ Ioo 0 1)]
 
 /-- For `0 < θ < 1`, finite-measure simple functions in the fibre intersection form a dense core
-in the Lions–Peetre second mean space of the couple `(Lp X₀ p₀ μ, P)` of Bochner spaces, with the
-same exponents `p₀` and `p₁` as the Bochner spaces and finite first exponent `p₀`. The upper
+in the Lions–Peetre second mean space with exponents `q₀` and `q₁`, not both infinite, of the
+couple `(Lp X₀ p₀ μ, P)` of Bochner spaces with finite first exponent `p₀`. The upper
 endpoint can be any complete subspace `P` of `Lp X₁ p₁ μ` containing the classes of the
 `X₁`-valued second projections of these simple functions, including the support-restricted `L∞`
 space. The hypothesis on the embeddings says that they identify a pair exactly when its fibre
 embeddings agree almost everywhere; it does not depend on the chosen common ambient space. -/
-theorem dense_simpleFunc_inter (hp₀ : p₀ ≠ ∞)
+theorem dense_simpleFunc_inter {q₀ q₁ : ℝ≥0∞} [Fact (1 ≤ q₀)] [Fact (1 ≤ q₁)]
+    (hq : q₀ ≠ ∞ ∨ q₁ ≠ ∞) (hp₀ : p₀ ≠ ∞)
     (hP : ∀ w : SimpleFunc S C.inter, μ (support w) < ∞ →
       ∃ g : P, (g.val : S → X₁) =ᵐ[μ] w.map C.interSnd)
     (hD : ∀ (f : Lp X₀ p₀ μ) (g : P), D.embed₀ f = D.embed₁ g ↔
       ∀ᵐ s ∂μ, C.embed₀ (f s) = C.embed₁ (g.val s)) :
-    Dense {z : D.MeanSpace θ p₀ p₁ | ∃ (u : D.inter) (w : SimpleFunc S C.inter),
+    Dense {z : D.MeanSpace θ q₀ q₁ | ∃ (u : D.inter) (w : SimpleFunc S C.inter),
       μ (support w) < ∞ ∧
       (D.interFst u : S → X₀) =ᵐ[μ] (fun s ↦ C.interFst (w s)) ∧
       ((D.interSnd u).val : S → X₁) =ᵐ[μ] (fun s ↦ C.interSnd (w s)) ∧
-      ofInter θ p₀ p₁ u = z} := by
+      ofInter θ q₀ q₁ u = z} := by
   apply Dense.of_closure
-  refine (denseRange_ofInter (C := D) (Or.inl hp₀)).mono ?_
+  refine (denseRange_ofInter (C := D) hq).mono ?_
   rintro _ ⟨u, rfl⟩
   obtain ⟨w, v, hw, h₀, h₁, hlim, hb⟩ :=
     C.exists_simpleFunc_inter_tendsto_norm_interFst_sub P D hp₀ hP hD u
