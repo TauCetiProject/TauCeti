@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
-public import TauCeti.Analysis.NeuralNetwork.Robustness.Margin
 public import TauCeti.Analysis.NeuralNetwork.Robustness.SlopeRestricted
 import TauCeti.Analysis.InnerProductSpace.Euclidean.Lipschitz
+import TauCeti.Analysis.NeuralNetwork.Robustness.Margin
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.DotProduct
@@ -59,8 +59,6 @@ ReLU for `β = 1`, can use these parameters.
   `EuclideanSpace.lipschitzWith_toLp_of_sum_sub_sq_le`.
 * `TauCeti.lipschitzWith_gap_of_posSemidef_lipSDPMatrix`: the per-pair form, a Lipschitz
   constant for the gap `x ↦ f x i - f x j` from the LipSDP matrix of the row `W₂ i - W₂ j`.
-* `TauCeti.iInf_ofReal_div_le_certifiedRadius_of_posSemidef_lipSDPMatrix`: the certified radius
-  bound that these per-pair constants give.
 * `TauCeti.posSemidef_lipSDPMatrix_iff`: the Schur form for the matrix parameters `α = 0` and
   `ρ > 0`.
 * `TauCeti.posSemidef_lipSDPMatrix_product_bound`: for the matrix parameters `α = 0` and
@@ -261,13 +259,14 @@ theorem lipschitzWith_gap_of_posSemidef_lipSDPMatrix {σ : ℝ → ℝ} (hσ : S
   simpa only [PiLp.toLp_apply] using
     (PiLp.dist_apply_le (WithLp.toLp 2 _) (WithLp.toLp 2 _) ()).trans (h.dist_le_mul x x')
 
-omit [Fintype o] in
-/-- **Per-pair LipSDP certified radius.** If `σ` is slope-restricted in `[α, β]` and, for each
-class `j ≠ i`, the LipSDP matrix `M(ρ j, t j)` of the output row `W₂ i - W₂ j` is positive
-semidefinite, then the certified radius of the network `f x = W₂ *ᵥ σ (W₁ *ᵥ x + b₁) + b₂` on the
-Euclidean space on `n`, at `x` with class `i`, is at least the least ratio
-`(f x i - f x j) / √(ρ j)` over `j ≠ i`, computed in `ℝ≥0∞`. -/
-theorem iInf_ofReal_div_le_certifiedRadius_of_posSemidef_lipSDPMatrix {σ : ℝ → ℝ}
+/-- **Per-pair LipSDP certified radius.** The per-pair constants feed the per-pair certificate
+`TauCeti.iInf_ofReal_div_le_certifiedRadius_of_lipschitzWith_gap`. If `σ` is slope-restricted in
+`[α, β]` and, for each class `j ≠ i`, the LipSDP matrix `M(ρ j, t j)` of the output row
+`W₂ i - W₂ j` is positive semidefinite, then the certified radius of the network
+`f x = W₂ *ᵥ σ (W₁ *ᵥ x + b₁) + b₂` on the Euclidean space on `n`, at `x` with class `i`, is at
+least the infimum over `j ≠ i` of the ratios `ENNReal.ofReal (f x i - f x j) / √(ρ j)` in `ℝ≥0∞`,
+which is `⊤` when there is no rival class. -/
+example {σ : ℝ → ℝ}
     (hσ : SlopeRestricted α β σ) {i : o} {ρ : o → ℝ} {t : o → m → ℝ}
     (hM : ∀ j, j ≠ i →
       (lipSDPMatrix W₁ (replicateRow Unit (W₂ i - W₂ j)) α β (ρ j) (t j)).PosSemidef)
