@@ -36,7 +36,7 @@ inclusion, which is injective over a domain
 factorization `(L D) U` into the factors `TauCeti.GeneralLinear.blockBigCellLower`,
 `TauCeti.GeneralLinear.blockBigCellDiag` and `TauCeti.GeneralLinear.blockBigCellUpper`, so the
 universal point is a product of a point of `P⁻` and a point of `U⁺`, and
-`TauCeti.Coalgebra.injective_map_comp_comul_of_injective_convMul` applies.
+`LinearMap.injective_map_comp_comul_of_injective_convMul` applies.
 
 ## Main declarations
 
@@ -132,7 +132,7 @@ theorem injective_map_weightParabolic_upperUnitriangular_comp_comul [IsDomain R]
             coordinateHopfAlgebra R n →ₗ[R] UpperUnitriangular.coordinateHopfAlgebra R (Fin n)) ∘ₗ
         Coalgebra.comul) := by
   obtain ⟨x, y, hxy⟩ := exists_mul_eq_blockBigCellCoordinateMap R hw
-  refine Coalgebra.injective_map_comp_comul_of_injective_convMul _ _
+  refine LinearMap.injective_map_comp_comul_of_injective_convMul _ _
     x.ofConv.toLinearMap y.ofConv.toLinearMap ?_
   have h : (toConv (x.ofConv.toLinearMap ∘ₗ
         ((weightParabolicCoordinateMap R w).hom.toCoalgHom :

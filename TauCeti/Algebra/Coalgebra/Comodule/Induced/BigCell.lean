@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Coalgebra.Convolution
+public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
+public import TauCeti.Algebra.Coalgebra.Comodule.Fixed
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.GroupLike
+import TauCeti.Algebra.Coalgebra.Subcomodule.Corestrict
 
 /-!
 # Functions of prescribed weight on both sides, and the big cell
@@ -33,14 +35,16 @@ is injective on the functions of weights `χ` and `ψ`.
 For a split reductive group `G` with opposite Borel subgroups `B⁻` and `B⁺` and `U⁺` the unipotent
 radical of `B⁺`, the product `B⁻ × U⁺ → G` is an open immersion onto the big cell, which is dense.
 The statements of this file then say that the `U⁺`-fixed vectors of the induced module
-`Ind_{B⁻}^G χ` form at most a line, on which evaluation at the identity is injective: this is the
-highest weight line of the induced module. It is the input to the simple socle of induced modules
-in `TauCeti.Algebra.AlgebraicGroup.Representation.InducedSocle`.
+`Ind_{B⁻}^G χ` have dimension at most one, and that evaluation at the identity is injective on
+them. When the induced module is nonzero they form a line, its highest weight line; this, and the
+simple socle of a nonzero induced module, are in
+`TauCeti.Algebra.AlgebraicGroup.Representation.InducedSocle`.
 
 Dominance can be checked on one pair of points: if `x` and `y` are linear maps out of `D` and `E`
 into an algebra whose convolution product `(x ∘ f) * (y ∘ g)` is injective, then `(f ⊗ g) ∘ Δ` is
-injective (`TauCeti.Coalgebra.injective_map_comp_comul_of_injective_convMul`). For the big cell
-the points `x` and `y` are the two factors of the universal point of the big cell.
+injective (`LinearMap.injective_map_comp_comul_of_injective_convMul`, in
+`TauCeti.Algebra.Coalgebra.Convolution`). For the big cell the points `x` and `y` are the two
+factors of the universal point of the big cell.
 
 ## Main declarations
 
@@ -53,8 +57,10 @@ the points `x` and `y` are the two factors of the universal point of the big cel
 * `GroupLike.apply_eq_apply_of_mem_leftWeightSubcomodule_of_ne_zero`: over a field, when
   `(f ⊗ g) ∘ Δ` is injective and a nonzero function of weights `χ` and `ψ` exists, the two
   weights agree on a common subgroup. This is the highest weight of the induced module.
-* `TauCeti.Coalgebra.injective_map_comp_comul_of_injective_convMul`: the criterion for dominance
-  by a pair of points.
+* `GroupLike.injective_counit_comp_subtype_fixedSubcomodule_leftWeightSubcomodule` and
+  `GroupLike.finrank_fixedSubcomodule_leftWeightSubcomodule_le_one`: over a field, when
+  `(f ⊗ g) ∘ Δ` is injective and `E` is a bialgebra, evaluation at the identity is injective on
+  the `U`-fixed vectors of the induced module, which therefore have dimension at most one.
 
 ## References
 
@@ -64,7 +70,6 @@ the points `x` and `y` are the two factors of the universal point of the big cel
 public section
 
 open scoped TensorProduct
-open WithConv
 
 universe u v w x
 
@@ -175,36 +180,46 @@ theorem apply_eq_apply_of_mem_leftWeightSubcomodule_of_ne_zero
 
 end Field
 
+section Fixed
+
+variable {k : Type u} {C : Type v} {D : Type w} {E : Type x} [Field k]
+variable [AddCommGroup C] [Module k C] [Coalgebra k C]
+variable [AddCommMonoid D] [Module k D] [Coalgebra k D]
+variable [Semiring E] [Bialgebra k E]
+variable {χ : GroupLike k D} {f : C →ₗc[k] D} {g : C →ₗc[k] E}
+variable (hfg : Function.Injective
+  (TensorProduct.map (f : C →ₗ[k] D) (g : C →ₗ[k] E) ∘ₗ Coalgebra.comul))
+include hfg
+
+/-- **Evaluation at the identity is injective on the fixed vectors of the induced module.** Let
+`B = Spec D` and `U = Spec E` be group schemes over a field mapping to `G = Spec C` through `f` and
+`g`, with `B × U → G` dominant: `(f ⊗ g) ∘ Δ` is injective. A `U`-fixed vector of the module
+`Ind_B^G χ` induced from a character `χ` of `B` is determined by its value at the identity, the
+counit of `C`. -/
+theorem injective_counit_comp_subtype_fixedSubcomodule_leftWeightSubcomodule :
+    letI : Comodule k E (χ.leftWeightSubcomodule f) := Comodule.Corestrict g
+    Function.Injective (Coalgebra.counit ∘ₗ SMulMemClass.subtype (χ.leftWeightSubcomodule f) ∘ₗ
+      SMulMemClass.subtype (Comodule.fixedSubcomodule k E (χ.leftWeightSubcomodule f))) := by
+  let _ : Comodule k E (χ.leftWeightSubcomodule f) := Comodule.Corestrict g
+  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+  intro n hn
+  have hfix : (g : C →ₗ[k] E).lTensor C (Coalgebra.comul ((n : χ.leftWeightSubcomodule f) : C)) =
+      ((n : χ.leftWeightSubcomodule f) : C) ⊗ₜ[k] ((1 : GroupLike k E) : E) :=
+    (χ.leftWeightSubcomodule f).map_id_coact_coe_eq_tmul_one g
+      (Comodule.mem_fixedSubcomodule.mp n.property)
+  exact Subtype.ext (Subtype.ext
+    (eq_zero_of_mem_leftWeightSubcomodule_of_counit_eq_zero hfg n.val.property hfix hn))
+
+/-- **The fixed vectors of the induced module form at most a line.** Let `B = Spec D` and
+`U = Spec E` be group schemes over a field mapping to `G = Spec C` through `f` and `g`, with
+`B × U → G` dominant: `(f ⊗ g) ∘ Δ` is injective. The `U`-fixed vectors of the module
+`Ind_B^G χ` induced from a character `χ` of `B` have dimension at most one. -/
+theorem finrank_fixedSubcomodule_leftWeightSubcomodule_le_one :
+    letI : Comodule k E (χ.leftWeightSubcomodule f) := Comodule.Corestrict g
+    Module.finrank k (Comodule.fixedSubcomodule k E (χ.leftWeightSubcomodule f)) ≤ 1 := by
+  simpa using LinearMap.finrank_le_finrank_of_injective
+    (injective_counit_comp_subtype_fixedSubcomodule_leftWeightSubcomodule hfg)
+
+end Fixed
+
 end GroupLike
-
-namespace TauCeti.Coalgebra
-
-variable {R : Type u} {C : Type v} {D : Type w} {E : Type x} {A : Type*}
-variable [CommSemiring R]
-variable [AddCommMonoid C] [Module R C] [Coalgebra R C]
-variable [AddCommMonoid D] [Module R D] [AddCommMonoid E] [Module R E]
-variable [Semiring A] [Algebra R A]
-
-/-- **Dominance of a product map, tested on a pair of points.** Let `f : C →ₗ[R] D` and
-`g : C →ₗ[R] E` be linear maps out of a coalgebra, and `x : D →ₗ[R] A` and `y : E →ₗ[R] A` linear
-maps into an algebra. If the convolution product `(x ∘ f) * (y ∘ g)` is injective, then so is
-`(f ⊗ g) ∘ Δ`.
-
-For the restrictions `f` and `g` of functions on an affine group scheme `G` to closed subgroup
-schemes `B` and `U`, and points `x` of `B` and `y` of `U` with values in `A`, the convolution
-product is the point `x y` of `G`; it is injective, for instance, when `x y` is the generic point
-of a dense open subscheme of an integral `G`. -/
-theorem injective_map_comp_comul_of_injective_convMul (f : C →ₗ[R] D) (g : C →ₗ[R] E)
-    (x : D →ₗ[R] A) (y : E →ₗ[R] A)
-    (h : Function.Injective (toConv (x ∘ₗ f) * toConv (y ∘ₗ g) : WithConv (C →ₗ[R] A))) :
-    Function.Injective (TensorProduct.map f g ∘ₗ Coalgebra.comul (R := R) (A := C)) := by
-  have hcomp : (toConv (x ∘ₗ f) * toConv (y ∘ₗ g) : WithConv (C →ₗ[R] A)).ofConv =
-      (LinearMap.mul' R A ∘ₗ TensorProduct.map x y) ∘ₗ
-        (TensorProduct.map f g ∘ₗ Coalgebra.comul) := by
-    rw [LinearMap.convMul_def, ofConv_toConv, ofConv_toConv, ofConv_toConv,
-      TensorProduct.map_comp, LinearMap.comp_assoc, LinearMap.comp_assoc]
-  refine Function.Injective.of_comp (f := LinearMap.mul' R A ∘ₗ TensorProduct.map x y) ?_
-  rw [← LinearMap.coe_comp, ← hcomp]
-  exact h
-
-end TauCeti.Coalgebra
