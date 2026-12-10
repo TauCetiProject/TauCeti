@@ -84,11 +84,10 @@ private theorem pathProduct_toPath_mem_signSubgroup (D : KSComplex s d ℒ C k)
       ∀ n ∈ d.cutoff k \ {0}, s.evaluation (AffineMap.lineMap x.val y.val t) n = 0 →
         sign (φ n) = σ) :
     D.pathProduct e.toPath ∈ d.truncatedSignSubgroup ℒℚ φ k σ := by
-  rw [pathProduct_def, Quiver.Path.crossingWord_toPath, C.segmentCrossingWord_def, map_list_prod]
+  rw [D.pathProduct_toPath]
   apply Subgroup.list_prod_mem
   intro a ha
-  obtain ⟨_, hb, rfl⟩ := List.mem_map.mp ha
-  obtain ⟨⟨P, t⟩, hc, rfl⟩ := List.mem_map.mp hb
+  obtain ⟨⟨P, t⟩, hc, rfl⟩ := List.mem_map.mp ha
   have hc := (C.mem_orderedCrossings e (P, t)).mp (List.mem_reverse.mp hc)
   rw [C.crossingLetter_eq_zpow, map_zpow, FreeGroup.lift_apply_of]
   exact Subgroup.zpow_mem _
@@ -209,8 +208,7 @@ private theorem exists_transport_eq_label_with_signs (hD : D.IsConsistent)
       rw [map_sub, hu, hv, map_add, map_sub, map_smul, smul_eq_mul]
       have hpos := mul_pos ht (D.normal_degreePoint_pos P)
       linarith only [hpos]
-    rw [hD.transport_symm, ← hD.pathProduct_eq_transport e.toPath, pathProduct_def,
-      Quiver.Path.crossingWord_toPath, C.segmentCrossingWord_def, he]
+    rw [hD.transport_symm, ← hD.pathProduct_eq_transport e.toPath, D.pathProduct_toPath, he]
     have hlt : s.evaluation v.val (D.degree P) < s.evaluation u.val (D.degree P) := by
       simpa only [map_sub, KSSpace.normal_apply, sub_pos] using hs
     simp [C.crossingLetter_def, hlt]
