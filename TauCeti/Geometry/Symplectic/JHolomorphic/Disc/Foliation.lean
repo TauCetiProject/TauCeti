@@ -44,6 +44,11 @@ Choosing `κ = 1 / (4 K)` and `C ε ≤ 1 / (4 K)` makes `g` a `1 / (2 K)`-Lipsc
 In particular distinct normal discs of the family are disjoint on the tube and each meets the piece
 `ι (closedBall p₀ δ)` of the curve only at its centre.
 
+When the structures are of class `C^(n+2)` with `n ≥ 1`, the space `E` of base points is finite
+dimensional and `‖ξ₀‖ < 1`, the discs `u_{p, ξ}(w)` are jointly `C¹` in `(p, ξ, w)`
+(`TauCeti.exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_mul_add`), so
+the tube map `Φ` is `C¹` on the open tube `‖p - p₀‖ < δ`, `|w| < ε`.
+
 For the structure `J` of the chart itself, written in coordinates centred at `ι p` by translation,
 `J p x = J (ι p + x)`, the slices `w ↦ Φ (p, w)` are `J`-holomorphic discs through `ι p` with
 first jet `ξ₀`, and the restriction of `Φ` to the tube is a topological embedding. When the real
@@ -57,11 +62,13 @@ fill a neighbourhood of the piece `ι (ball p₀ δ)` of the curve
 * `TauCeti.exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_antilipschitzWith_add`:
   for a family of structures `J p` centred at the points `ι p`, the tube map
   `(p, w) ↦ ι p + u_{p, ξ₀}(w)` built from rotation-equivariant families of `J p`-holomorphic
-  discs is antilipschitz and Lipschitz on a tube of uniform size.
+  discs is antilipschitz and Lipschitz on a tube of uniform size, and `C¹` on the open tube when
+  the structures are `C³` and the base is finite dimensional.
 * `TauCeti.exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_isOpen_image`: for a
   structure `J` on `F`, standard along the image of `ι`, the tube is foliated by `J`-holomorphic
   discs through the points `ι p`, the tube map is a topological embedding, and its image is open
-  when `E × ℂ` and `F` have the same real dimension.
+  when `E × ℂ` and `F` have the same real dimension; for a `C³` structure and a finite-dimensional
+  `E` the tube map is `C¹` on the open tube.
 
 ## References
 
@@ -147,7 +154,8 @@ private theorem lipschitzWith_domRestrict_sub_smul {u : E → ℂ → F} {ξ : F
 
 /-- **A tube foliated by `J`-holomorphic normal discs is embedded.** Let `J p : F → (F →L[ℝ] F)`
 be a family of structures depending on a parameter `p` in a real normed space `E`, jointly of class
-`C²` near `(p₀, 0)`, with `J p 0 v = i v` for `p` near `p₀` and `(J p x)² = -1` near `(p₀, 0)`, as
+`C^(n+2)` near `(p₀, 0)` for some `n : ℕ`, with `J p 0 v = i v` for `p` near `p₀` and
+`(J p x)² = -1` near `(p₀, 0)`, as
 for an almost complex structure written, at the point `ι p` of a curve, in coordinates centred
 there.
 Let `ξ₀ ∈ F` with `‖ξ₀‖ ≤ 1` be a direction transverse to `ι`, in the sense that the linear model
@@ -156,10 +164,11 @@ rotation-equivariant discs `u_{p, ξ}`, for `‖p - p₀‖ ≤ δ` and `‖ξ�
 `ε`, each `C¹` there with `u_{p, ξ}(0) = 0`, `∂ₛu_{p, ξ}(0) = ξ` and
 `∂ₛu_{p, ξ} + J p (u_{p, ξ}) ∂ₜu_{p, ξ} = 0`, such that on the tube `‖p - p₀‖ ≤ δ`, `|w| < ε` the
 map `(p, w) ↦ ι p + u_{p, ξ₀}(w)` is `2 K`-antilipschitz, and Lipschitz with constant
-`‖L‖ + 1 / (2 K)`. -/
+`‖L‖ + 1 / (2 K)`. When `n ≥ 1`, `E` is finite dimensional and `‖ξ₀‖ < 1`, this map is moreover
+`C¹` on the open tube `‖p - p₀‖ < δ`, `|w| < ε`. -/
 theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_antilipschitzWith_add
-    [FiniteDimensional ℂ F] {J : E → F → F →L[ℝ] F} {p₀ : E}
-    (hJ : ContDiffAt ℝ 2 (uncurry J) (p₀, 0)) (hJ0 : ∀ᶠ p in 𝓝 p₀, ∀ v, J p 0 v = I • v)
+    [FiniteDimensional ℂ F] {J : E → F → F →L[ℝ] F} {p₀ : E} {n : ℕ}
+    (hJ : ContDiffAt ℝ (n + 2) (uncurry J) (p₀, 0)) (hJ0 : ∀ᶠ p in 𝓝 p₀, ∀ v, J p 0 v = I • v)
     (hJJ : ∀ᶠ q in 𝓝 (p₀, (0 : F)), ∀ v, J q.1 q.2 (J q.1 q.2 v) = -v) (ι : E →L[ℝ] F)
     {ξ₀ : F} (hξ₀ : ‖ξ₀‖ ≤ 1) {K : ℝ≥0}
     (hK : AntilipschitzWith K (ι.coprod ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ₀))) :
@@ -174,13 +183,15 @@ theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_antilipschit
         fun q : E × ℂ ↦ ι q.1 + u q.1 ξ₀ q.2) ∧
       LipschitzWith (‖ι.coprod ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ₀)‖₊ + (2 * K)⁻¹)
         ((closedBall p₀ δ ×ˢ ball (0 : ℂ) ε).domRestrict
-          fun q : E × ℂ ↦ ι q.1 + u q.1 ξ₀ q.2) := by
+          fun q : E × ℂ ↦ ι q.1 + u q.1 ξ₀ q.2) ∧
+      (n ≠ 0 → FiniteDimensional ℝ E → ‖ξ₀‖ < 1 →
+        ContDiffOn ℝ 1 (fun q : E × ℂ ↦ ι q.1 + u q.1 ξ₀ q.2) (ball p₀ δ ×ˢ ball (0 : ℂ) ε)) := by
   set L := ι.coprod ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ₀)
   have hK0 : 0 < K := hK.pos
   -- Discs within `1 / (4 K)` of their complex lines, Lipschitz in the base point with constant `C`.
-  obtain ⟨δ, hδ, ε, hε, C, hC, u, hu, hrot, hlip, -⟩ :=
-    exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_mul_add (n := 0)
-      (by rwa [Nat.cast_zero, zero_add]) hJ0 hJJ (κ := (4 * K : ℝ)⁻¹) (by positivity)
+  obtain ⟨δ, hδ, ε, hε, C, hC, u, hu, hrot, hlip, -, hsmooth⟩ :=
+    exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_mul_add hJ hJ0 hJJ
+      (κ := (4 * K : ℝ)⁻¹) (by positivity)
   -- Shrink the disc so that `C ε' ≤ 1 / (4 K)`.
   set ε' := min ε (4 * K * (C + 1) : ℝ)⁻¹
   have hε' : 0 < ε' := lt_min hε (by positivity)
@@ -205,7 +216,7 @@ theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_antilipschit
     simp only [domRestrict_apply, L, ContinuousLinearMap.coprod_apply,
       ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.id_apply]
     abel
-  refine ⟨δ, hδ, ε', hε', u, fun p hp ξ hξ ↦ ?_, hrot, ?_, ?_⟩
+  refine ⟨δ, hδ, ε', hε', u, fun p hp ξ hξ ↦ ?_, hrot, ?_, ?_, fun hn hE hξ₁ ↦ ?_⟩
   · obtain ⟨h₁, h₂, h₃, h₄, -⟩ := hu p hp ξ hξ
     exact ⟨h₁.mono hε'ε, h₂, h₃, fun z hz ↦ h₄ z (hε'ε hz)⟩
   · rw [hsum]
@@ -220,6 +231,10 @@ theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_antilipschit
     rw [h₂, inv_inv]
   · rw [hsum]
     exact (L.lipschitzWith.restrict S).add hg
+  · -- The discs are jointly `C¹` in the base point, the first jet and the point.
+    refine (ι.contDiff.comp contDiff_fst).contDiffOn.add <|
+      (hsmooth hn hE).2.comp (contDiff_fst.prodMk contDiff_const |>.prodMk contDiff_snd).contDiffOn
+        fun q hq ↦ ⟨⟨hq.1, mem_ball_zero_iff.2 hξ₁⟩, hε'ε hq.2⟩
 
 /-- **A tube foliated by `J`-holomorphic discs through a flat curve.** Let `J : F → (F →L[ℝ] F)` be
 a field of real endomorphisms of a complex normed space, of class `C²` near `ι p₀`, with
@@ -230,10 +245,12 @@ such that, for `‖p - p₀‖ ≤ δ`, the slice `w ↦ Φ p w` is a `C¹` `J`-
 radius `ε`, `∂ₛΦ p + J(Φ p) ∂ₜΦ p = 0`, through `Φ p 0 = ι p` with first jet `∂ₛΦ p 0 = ξ₀`, and
 on the tube `‖p - p₀‖ ≤ δ`, `|w| < ε` the map `(p, w) ↦ Φ p w` is `2 K`-antilipschitz, hence a
 topological embedding. When `E × ℂ` and `F` have the same finite real dimension, it maps the open
-tube `‖p - p₀‖ < δ`, `|w| < ε` onto an open subset of `F`, a neighbourhood of `ι (ball p₀ δ)`. -/
+tube `‖p - p₀‖ < δ`, `|w| < ε` onto an open subset of `F`, a neighbourhood of `ι (ball p₀ δ)`.
+When `J` is of class `C^(n+2)` with `n ≥ 1`, `E` is finite dimensional and `‖ξ₀‖ < 1`, the map
+`(p, w) ↦ Φ p w` is `C¹` on that open tube. -/
 theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_isOpen_image
-    [FiniteDimensional ℂ F] {J : F → F →L[ℝ] F} {ι : E →L[ℝ] F} {p₀ : E}
-    (hJ : ContDiffAt ℝ 2 J (ι p₀)) (hJι : ∀ᶠ p in 𝓝 p₀, ∀ v, J (ι p) v = I • v)
+    [FiniteDimensional ℂ F] {J : F → F →L[ℝ] F} {ι : E →L[ℝ] F} {p₀ : E} {n : ℕ}
+    (hJ : ContDiffAt ℝ (n + 2) J (ι p₀)) (hJι : ∀ᶠ p in 𝓝 p₀, ∀ v, J (ι p) v = I • v)
     (hJJ : ∀ᶠ x in 𝓝 (ι p₀), ∀ v, J x (J x v) = -v) {ξ₀ : F} (hξ₀ : ‖ξ₀‖ ≤ 1) {K : ℝ≥0}
     (hK : AntilipschitzWith K (ι.coprod ((ContinuousLinearMap.id ℝ ℂ).smulRight ξ₀))) :
     ∃ δ > 0, ∃ ε > 0, ∃ Φ : E → ℂ → F,
@@ -243,18 +260,21 @@ theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_isOpen_image
       AntilipschitzWith (2 * K) ((closedBall p₀ δ ×ˢ ball (0 : ℂ) ε).domRestrict (uncurry Φ)) ∧
       Topology.IsEmbedding ((closedBall p₀ δ ×ˢ ball (0 : ℂ) ε).domRestrict (uncurry Φ)) ∧
       (Module.finrank ℝ (E × ℂ) = Module.finrank ℝ F →
-        IsOpen (uncurry Φ '' ball p₀ δ ×ˢ ball (0 : ℂ) ε)) := by
+        IsOpen (uncurry Φ '' ball p₀ δ ×ˢ ball (0 : ℂ) ε)) ∧
+      (n ≠ 0 → FiniteDimensional ℝ E → ‖ξ₀‖ < 1 →
+        ContDiffOn ℝ 1 (uncurry Φ) (ball p₀ δ ×ˢ ball (0 : ℂ) ε)) := by
   -- Read `J` in coordinates centred at `ι p` by translation.
-  have hc : ContDiff ℝ 2 fun q : E × F ↦ ι q.1 + q.2 :=
+  have hc : ContDiff ℝ (n + 2) fun q : E × F ↦ ι q.1 + q.2 :=
     (ι.contDiff.comp contDiff_fst).add contDiff_snd
   have hcont : Continuous fun q : E × F ↦ ι q.1 + q.2 := hc.continuous
-  have hJc : ContDiffAt ℝ 2 J ((fun q : E × F ↦ ι q.1 + q.2) (p₀, 0)) := by simpa using hJ
-  obtain ⟨δ, hδ, ε, hε, u, hu, -, hanti, hlip⟩ :=
+  have hJc : ContDiffAt ℝ (n + 2) J ((fun q : E × F ↦ ι q.1 + q.2) (p₀, 0)) := by simpa using hJ
+  obtain ⟨δ, hδ, ε, hε, u, hu, -, hanti, hlip, hsmooth⟩ :=
     exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_antilipschitzWith_add
       (J := fun p x ↦ J (ι p + x)) (hJc.comp (p₀, 0) hc.contDiffAt)
       (hJι.mono fun p hp v ↦ by simpa using hp v)
       ((hcont.tendsto' (p₀, 0) (ι p₀) (by simp)).eventually hJJ) ι hξ₀ hK
-  refine ⟨δ, hδ, ε, hε, fun p w ↦ ι p + u p ξ₀ w, fun p hp ↦ ?_, hanti, ?_, fun hEF ↦ ?_⟩
+  refine ⟨δ, hδ, ε, hε, fun p w ↦ ι p + u p ξ₀ w, fun p hp ↦ ?_, hanti, ?_, fun hEF ↦ ?_,
+    hsmooth⟩
   · obtain ⟨h₁, h₂, h₃, h₄⟩ := hu p hp ξ₀ hξ₀
     refine ⟨contDiffOn_const.add h₁, by simp [h₂], by simpa [fderiv_const_add] using h₃,
       fun z hz ↦ ?_⟩
