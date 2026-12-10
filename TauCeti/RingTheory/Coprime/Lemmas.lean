@@ -116,8 +116,8 @@ theorem natCast_dvd_iff_forall_pow_multiplicity_dvd {n : ℕ} (hn : n ≠ 0) {z 
     exact Finset.prod_primes_pow_dvd (fun p hp ↦ Nat.prime_of_mem_primeFactors hp) _ fun p hp ↦ by
       simpa [Nat.factorization_def n (Nat.prime_of_mem_primeFactors hp)] using h p hp
 
-/-- An element coprime to its image under a ring homomorphism to itself, and that image, are both
-nonzero. From Tau Ceti PR #50771 by sqrt-of-2. -/
+/-- In a nontrivial commutative semiring, an element coprime to its image under a ring
+homomorphism to itself, and that image, are both nonzero. From Tau Ceti PR #50771 by sqrt-of-2. -/
 theorem _root_.IsCoprime.ne_zero_and_map_ne_zero {R F : Type*} [CommSemiring R] [Nontrivial R]
     [FunLike F R R] [RingHomClass F R R] {e : F} {b : R} (hb : IsCoprime b (e b)) :
     b ≠ 0 ∧ e b ≠ 0 := by
