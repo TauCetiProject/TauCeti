@@ -206,6 +206,14 @@ theorem exists_op_smul_eq_of_proj_eq {x y : ManifoldTotalSpace G P}
   subst h
   exact ⟨division G p q, by rw [ManifoldTotalSpace.smul_homeomorph, smul_division]⟩
 
+/-- **The right action on the charted total space of a principal bundle is free.** -/
+@[simp]
+theorem op_smul_eq_op_smul_iff {x : ManifoldTotalSpace G P} {g h : G} :
+    op g • x = op h • x ↔ g = h := by
+  obtain ⟨⟨b, p⟩, rfl⟩ := (ManifoldTotalSpace.homeomorph G P).surjective x
+  rw [ManifoldTotalSpace.smul_homeomorph, ManifoldTotalSpace.smul_homeomorph,
+    (ManifoldTotalSpace.homeomorph G P).injective.eq_iff, TotalSpace.mk_inj, smul_eq_smul_iff]
+
 /-- **The right action on the charted total space is jointly continuous** whenever multiplication
 of `G` is: it is the right action on the total space
 (`TauCeti.PrincipalBundle.continuousSMul_totalSpace`), read through the identity homeomorphism
