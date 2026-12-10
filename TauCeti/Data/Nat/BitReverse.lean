@@ -60,8 +60,8 @@ theorem bitReverse_lt (t k : ℕ) : bitReverse t k < 2 ^ t :=
 /-- Bit `i` of the reversal is bit `t - 1 - i` of the input when `i < t`, and is clear otherwise. -/
 @[simp] theorem testBit_bitReverse (t k i : ℕ) :
     (bitReverse t k).testBit i = (decide (i < t) && k.testBit (t - 1 - i)) := by
-  rw [bitReverse_def, BitVec.testBit_toNat, BitVec.getLsbD_reverse, BitVec.getMsbD_eq_getLsbD,
-    BitVec.getLsbD_ofNat]
+  simp only [bitReverse_def, BitVec.testBit_toNat, BitVec.getLsbD_reverse,
+    BitVec.getMsbD_eq_getLsbD, BitVec.getLsbD_ofNat]
   by_cases hi : i < t
   · have hidx : t - 1 - i < t := by omega
     simp [hi, hidx]
@@ -87,11 +87,7 @@ theorem bitReverse_succ (t k : ℕ) :
 theorem bitReverse_eq_sum (t k : ℕ) :
     bitReverse t k = ∑ i ∈ range t, if k.testBit i then 2 ^ (t - 1 - i) else 0 := by
   induction t with
-  | zero =>
-    rw [range_zero, sum_empty]
-    have h := bitReverse_lt 0 k
-    rw [pow_zero] at h
-    omega
+  | zero => rw [range_zero, sum_empty, bitReverse_zero_left]
   | succ t ih =>
     rw [bitReverse_succ, ih, sum_mul, sum_range_succ]
     congr 1
