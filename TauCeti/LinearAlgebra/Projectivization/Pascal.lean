@@ -13,6 +13,8 @@ import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.LinearAlgebra.Projectivization.Independence
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.CrossProduct
+import TauCeti.LinearAlgebra.Matrix.Determinant.FinThree
+import TauCeti.LinearAlgebra.QuadraticForm.FinThree
 
 /-!
 # Pascal's theorem and the Braikenridge-Maclaurin theorem
@@ -73,15 +75,6 @@ theorem conicMatrix_apply (u : Fin 6 → Fin 3 → R) (i k : Fin 6) :
       ![u i 0 ^ 2, u i 1 ^ 2, u i 2 ^ 2, u i 0 * u i 1, u i 0 * u i 2, u i 1 * u i 2] k := by
   rw [conicMatrix, of_apply]
 
-/-- The determinant of the rows `α • p - β • q`, `γ • q - δ • r`, `ε • r - ζ • s` of `R³`. -/
-private theorem det_of_smul_sub_smul (p q r s : Fin 3 → R) (α β γ δ ε ζ : R) :
-    det (of ![α • p - β • q, γ • q - δ • r, ε • r - ζ • s]) =
-      α * γ * ε * det (of ![p, q, r]) - α * γ * ζ * det (of ![p, q, s])
-        + α * δ * ζ * det (of ![p, r, s]) - β * δ * ζ * det (of ![q, r, s]) := by
-  simp only [det_fin_three, of_apply, cons_val', Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
-    cons_val_fin_one, cons_val_zero, cons_val_one, cons_val]
-  ring
-
 /-- The determinant of the three meets `(u₀ × u₁) × (u₃ × u₄)`, `(u₁ × u₂) × (u₄ × u₅)` and
 `(u₂ × u₃) × (u₅ × u₀)` of opposite sides of a hexagon equals the determinant of the conic matrix
 of its six vertices. -/
@@ -103,21 +96,6 @@ theorem det_cross_cross_eq_det_conicMatrix (u : Fin 6 → Fin 3 → R) :
     Fin.val_succ, Fin.val_eq_zero, zero_add, pow_one, Fin.castSucc_succ, neg_mul, Fin.succ_pos,
     Finset.sum_neg_distrib, Finset.sum_singleton, not_lt_zero, Fin.reduceCastSucc,
     Fin.reduceLT, Fin.lt_one_iff, Fin.reduceEq, cons_val_succ]
-  ring
-
-/-- A quadratic form on `R³` in terms of its values and polar values on the standard basis. -/
-theorem _root_.QuadraticMap.apply_fin_three (Q : QuadraticForm R (Fin 3 → R)) (v : Fin 3 → R) :
-    Q v = v 0 ^ 2 * Q (Pi.single 0 1) + v 1 ^ 2 * Q (Pi.single 1 1)
-      + v 2 ^ 2 * Q (Pi.single 2 1)
-      + v 0 * v 1 * QuadraticMap.polar Q (Pi.single 0 1) (Pi.single 1 1)
-      + v 0 * v 2 * QuadraticMap.polar Q (Pi.single 0 1) (Pi.single 2 1)
-      + v 1 * v 2 * QuadraticMap.polar Q (Pi.single 1 1) (Pi.single 2 1) := by
-  have hv : v = v 0 • Pi.single 0 1 + v 1 • Pi.single 1 1 + v 2 • Pi.single 2 1 := by
-    ext i
-    fin_cases i <;> simp
-  conv_lhs => rw [hv]
-  simp only [QuadraticMap.map_add Q, QuadraticMap.map_smul, smul_eq_mul,
-    QuadraticMap.polar_smul_right, QuadraticMap.polar_smul_left, QuadraticMap.polar_add_left]
   ring
 
 variable [IsDomain R]
