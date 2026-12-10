@@ -9,10 +9,13 @@ public import Mathlib.RingTheory.Polynomial.Hermite.Basic
 public import TauCeti.Probability.OrnsteinUhlenbeck.Basic
 public import TauCeti.Probability.OrnsteinUhlenbeck.Generator
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
+import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
+import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
 import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Hermite.Rotation
 import TauCeti.RingTheory.Polynomial.Hermite.Derivative
 
@@ -80,10 +83,11 @@ theorem hermiteProd_zero : hermiteProd (0 : ι → ℕ) = fun _ ↦ 1 := by
   simp [hermiteProd_def]
 
 /-- The multivariate Hermite polynomial is the separated product `z ↦ ∏ i, Heₐᵢ(z i)` on `ι → ℝ`,
-read in the coordinates of `EuclideanSpace ℝ ι`. -/
+read in the coordinates of `EuclideanSpace ℝ ι` through `WithLp.ofLp`. The `CoeFun` instance of
+`PiLp` elaborates `y i` as `y.ofLp i`, so the two sides agree on unfolding `Function.comp`. -/
 private theorem hermiteProd_eq_comp (α : ι → ℕ) :
-    hermiteProd α =
-      (fun z : ι → ℝ ↦ ∏ i, aeval (z i) (hermite (α i))) ∘ EuclideanSpace.equiv ι ℝ := (rfl)
+    hermiteProd α = (fun z : ι → ℝ ↦ ∏ i, aeval (z i) (hermite (α i))) ∘ WithLp.ofLp :=
+  (rfl)
 
 private theorem contDiff_prod_aeval_hermite (α : ι → ℕ) {n : WithTop ℕ∞} :
     ContDiff ℝ n (fun z : ι → ℝ ↦ ∏ i, aeval (z i) (hermite (α i))) :=
@@ -92,22 +96,16 @@ private theorem contDiff_prod_aeval_hermite (α : ι → ℕ) {n : WithTop ℕ�
 /-- The multivariate Hermite polynomials are smooth. -/
 theorem contDiff_hermiteProd (α : ι → ℕ) {n : WithTop ℕ∞} : ContDiff ℝ n (hermiteProd α) := by
   rw [hermiteProd_eq_comp]
-  exact (contDiff_prod_aeval_hermite α).comp (EuclideanSpace.equiv ι ℝ).contDiff
+  exact (contDiff_prod_aeval_hermite α).comp PiLp.contDiff_ofLp
 
 /-- The Laplacian of a multivariate Hermite polynomial, differentiating each factor twice in
 turn. -/
 private theorem laplacian_hermiteProd [DecidableEq ι] (α : ι → ℕ) (x : EuclideanSpace ℝ ι) :
     Δ (hermiteProd α) x = ∑ i, aeval (x i) (derivative (derivative (hermite (α i)))) *
       ∏ j ∈ Finset.univ.erase i, aeval (x j) (hermite (α j)) := by
-  rw [laplacian_eq_iteratedFDeriv_orthonormalBasis _ (EuclideanSpace.basisFun ι ℝ)]
+  rw [hermiteProd_eq_comp, Function.comp_def,
+    laplacian_comp_ofLp_apply (fun z : ι → ℝ ↦ ∏ i, aeval (z i) (hermite (α i)))]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have h := (EuclideanSpace.equiv ι ℝ).iteratedFDerivWithin_comp_right
-    (fun z : ι → ℝ ↦ ∏ i, aeval (z i) (hermite (α i))) uniqueDiffOn_univ (x := x) (Set.mem_univ _) 2
-  simp only [Set.preimage_univ, iteratedFDerivWithin_univ] at h
-  rw [hermiteProd_eq_comp, h, ContinuousMultilinearMap.compContinuousLinearMap_apply,
-    iteratedFDeriv_two_apply]
-  simp only [EuclideanSpace.basisFun_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
-    ContinuousLinearEquiv.coe_coe, PiLp.coe_continuousLinearEquiv, PiLp.ofLp_single]
   rw [fderiv_fderiv_prod_comp_eval_apply_single_single
       (φ := fun j y ↦ aeval y (hermite (α j))) (fun j ↦ (contDiff_aeval _ _).contDiffAt) i,
     ← Finset.mul_prod_erase _ _ (Finset.mem_univ i), update_self]
@@ -122,9 +120,9 @@ private theorem fderiv_hermiteProd_apply_self [DecidableEq ι] (α : ι → ℕ)
     (x : EuclideanSpace ℝ ι) :
     fderiv ℝ (hermiteProd α) x x = ∑ i, x i * aeval (x i) (derivative (hermite (α i))) *
       ∏ j ∈ Finset.univ.erase i, aeval (x j) (hermite (α j)) := by
-  have hD := hasFDerivAt_prod_comp_eval (φ := fun j y ↦ aeval y (hermite (α j)))
-      (y := EuclideanSpace.equiv ι ℝ x) fun j ↦ Polynomial.hasDerivAt_aeval _ _
-  rw [hermiteProd_eq_comp, ContinuousLinearEquiv.comp_right_fderiv, hD.fderiv]
+  have hD := (hasFDerivAt_prod_comp_eval (φ := fun j y ↦ aeval y (hermite (α j)))
+      (y := x.ofLp) fun j ↦ Polynomial.hasDerivAt_aeval _ _).comp x (PiLp.hasFDerivAt_ofLp 2 x)
+  rw [hermiteProd_eq_comp, hD.fderiv]
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     PiLp.coe_continuousLinearEquiv]
   simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
@@ -156,6 +154,8 @@ theorem ouSemigroup_hermiteProd {t : ℝ} (ht : 0 ≤ t) (α : ι → ℕ) (x : 
     integral_map (f := fun z ↦ hermiteProd α (Real.exp (-t) • x + √(1 - Real.exp (-2 * t)) • z))
       (by fun_prop)
       ((contDiff_hermiteProd α (n := 0)).continuous.comp (by fun_prop)).aestronglyMeasurable]
+  -- `simp` also reduces the projection `(toLp 2 z).ofLp i` to `z i`, so the integrand is now
+  -- visibly the separated product `∏ i, f i (z i)`.
   simp only [hermiteProd_def, PiLp.add_apply, PiLp.smul_apply, smul_eq_mul]
   -- The standard Gaussian is a product measure, so the integral factors over the coordinates.
   rw [integral_fintype_prod_eq_prod
