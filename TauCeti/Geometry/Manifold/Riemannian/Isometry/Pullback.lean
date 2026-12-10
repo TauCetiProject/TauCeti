@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Immersion
 public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Norm.Basic
 
 /-!
-# Pulling a smooth metric back along a diffeomorphism
+# Metrics induced along diffeomorphisms and local isometries, and naturality of curvature
 
 Let `Φ : M → N` be a diffeomorphism and `g` a Riemannian metric on `N`. The metric `Φ^* g` it
 induces on `M` (`TauCeti.immersionMetric`, which for a smooth `g` is the smooth pullback
@@ -19,11 +19,10 @@ induces on `M` (`TauCeti.immersionMetric`, which for a smooth `g` is the smooth 
 becomes a Riemannian isometry `(M, Φ^* g) → (N, g)`. Conversely a Riemannian isometry, or a local
 Riemannian isometry, induces the metric its source already has. Every curvature quantity is
 natural under Riemannian isometries, so the curvature of `Φ^* g` at `x` is the curvature of `g` at
-`Φ x`. In
-particular the scalar curvature satisfies `Scal(Φ^* g) = Scal(g) ∘ Φ`; this is the
+`Φ x`. In particular the scalar curvature satisfies `Scal(Φ^* g) = Scal(g) ∘ Φ`; this is the
 diffeomorphism-invariance used for positive scalar curvature metrics, and the sectional curvature
-of `Φ^* g` on a plane is that of `g` on its image plane. Since curvature is natural
-under local Riemannian isometries, the same formula holds along any smooth map whose differential
+of `Φ^* g` on a plane is that of `g` on its image plane. Since curvature is natural under local
+Riemannian isometries, the same formula holds along any smooth map whose differential
 is invertible at every point, such as a reparametrisation of the `ℝ` factor of `M × ℝ`.
 
 ## Main definitions and results
