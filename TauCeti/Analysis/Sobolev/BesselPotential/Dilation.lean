@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Dilation
 public import TauCeti.Analysis.Distribution.TemperedDistribution.LinearEquiv
+public import TauCeti.Analysis.Sobolev.BesselPotential.Algebra
 public import TauCeti.Analysis.Sobolev.BesselPotential.ChangeOfVariables
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
@@ -52,8 +53,10 @@ normal disc of a curve at the scale of the large parameter, is measured in a fix
   (`BesselPotentialSpace.dilate_toBesselPotentialSpaceCLM`), its inverse
   (`BesselPotentialSpace.dilate_symm`) and its composition law (`BesselPotentialSpace.dilate_one`,
   `BesselPotentialSpace.dilate_dilate`); for `s ≥ 0` its `Lᵖ` function is `x ↦ u (c • x)`
-  (`BesselPotentialSpace.coeFn_inclusionLp_dilate`), and it multiplies derivatives by `c`,
-  `∂_v (u (c • ·)) = c (∂_v u) (c • ·)` (`BesselPotentialSpace.lineDerivCLM_dilate`).
+  (`BesselPotentialSpace.coeFn_inclusionLp_dilate`), it commutes with the inclusions between
+  orders (`BesselPotentialSpace.inclusion_dilate`), and it multiplies derivatives by `c`,
+  `∂_v (u (c • ·)) = c (∂_v u) (c • ·)` (`BesselPotentialSpace.lineDerivCLM_dilate`); on the
+  algebra `H^s(E)`, `s > n / 2`, it is multiplicative (`BesselPotentialSpace.mulCLM_dilate`).
 * `BesselPotentialSpace.norm_dilate_toBesselPotentialSpaceCLM_sq`: the norm of the dilate of a
   Schwartz function on the Fourier side.
 * `BesselPotentialSpace.norm_dilate_sq_le`,
@@ -147,6 +150,11 @@ theorem coeFn_inclusionLp_dilate (hs : 0 ≤ s) (u : H^{s, p}(E, F)) :
   (coeFn_inclusionLp_compContinuousLinearEquiv hs _ u).trans
     (.of_forall fun x ↦ by simp [Units.smul_def])
 
+/-- The dilation commutes with the inclusion `H^{s,p} ⊆ H^{r,p}`, `r ≤ s`. -/
+theorem inclusion_dilate {r : ℝ} (h : r ≤ s) (u : H^{s, p}(E, F)) :
+    inclusion h (dilate F hp hp_top s hc u) = dilate F hp hp_top r hc (inclusion h u) :=
+  ext (by simp [toDistr_inclusion])
+
 /-- **Derivatives of a dilate.** The derivative in the direction `v` of the dilate `u (c • ·)` is
 `c` times the dilate of the derivative of `u`: `∂_v (u (c • ·)) = c (∂_v u) (c • ·)`. -/
 theorem lineDerivCLM_dilate (v : E) (u : H^{s + 1, p}(E, F)) :
@@ -220,5 +228,24 @@ theorem min_mul_norm_sq_le_norm_dilate_sq {hp : 1 < (2 : ℝ≥0∞)} {hp_top : 
     _ = min 1 (|c| ^ (2 * s)) * max 1 (|c| ^ (2 * s))⁻¹ * ‖dilate F hp hp_top s hc u‖ ^ 2 := by
         field_simp
     _ = ‖dilate F hp hp_top s hc u‖ ^ 2 := by rw [TauCeti.min_one_mul_max_one_inv hy, one_mul]
+
+/-! ### Products -/
+
+/-- **Dilation is multiplicative.** For `s > n / 2`, where `n` is the dimension of `E`, and
+`c ≠ 0`, the dilation `u ↦ u (c • ·)` of the algebra `H^s(E)` preserves the pointwise product:
+`(u v) (c • ·) = u (c • ·) v (c • ·)`. -/
+theorem mulCLM_dilate {hp : 1 < (2 : ℝ≥0∞)} {hp_top : (2 : ℝ≥0∞) ≠ ∞}
+    (hs : finrank ℝ E < 2 * s) (u v : H^{s}(E)) :
+    mulCLM hs (dilate ℂ hp hp_top s hc u) (dilate ℂ hp hp_top s hc v) =
+      dilate ℂ hp hp_top s hc (mulCLM hs u v) := by
+  have h := TauCeti.nonneg_of_finrank_lt_two_mul hs
+  refine ext_of_ae_eq_inclusionLp h ?_
+  filter_upwards [coeFn_inclusionLp_mulCLM hs h (dilate ℂ hp hp_top s hc u)
+      (dilate ℂ hp hp_top s hc v), coeFn_inclusionLp_dilate h u, coeFn_inclusionLp_dilate h v,
+    coeFn_inclusionLp_dilate h (mulCLM hs u v),
+    (Measure.quasiMeasurePreserving_smul volume hc).ae_eq_comp
+      (coeFn_inclusionLp_mulCLM hs h u v)] with x h₁ h₂ h₃ h₄ h₅
+  rw [h₁, h₂, h₃, h₄]
+  exact h₅.symm
 
 end BesselPotentialSpace

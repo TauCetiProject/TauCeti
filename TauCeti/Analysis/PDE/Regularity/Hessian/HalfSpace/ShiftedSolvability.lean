@@ -28,7 +28,13 @@ first-order part of `u` lies in `W^{1,p}_0(H)` (in the `TauCeti.PDE` namespace,
 estimate
 `exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_sum_mul_inner_sub_mul_eq_of_memVMO_of_inner_lt`
 this is Krylov's theorem on a half-space: the shifted operator is an isomorphism from
-`W^{2,p}(H) ∩ W^{1,p}_0(H)` onto `Lᵖ(H)`.
+`W^{2,p}(H) ∩ W^{1,p}_0(H)` onto `Lᵖ(H)`. The threshold depends on `a` only through `λ`, `Λ` and
+its VMO modulus: there are `K` and `δ > 0`, depending only on `n`, `p`, `λ` and `Λ`, such that
+`λ₀ = K r₀⁻²` serves for every locally integrable, uniformly elliptic field `a` and every radius
+`r₀ > 0` with `η_a(16 r₀) ≤ δ`
+(`exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_vmoModulus_le_of_inner_lt`), as in the
+a priori estimate
+`TauCeti.PDE.exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_vmoModulus_le_of_inner_lt`.
 
 The solutions agree across exponents: for `1 < p, r < ∞` and `μ` above a threshold, solutions
 `u ∈ W^{2,p}(H)` and `w ∈ W^{2,r}(H)`, both vanishing on `∂H`, of the same equation are equal
@@ -53,7 +59,11 @@ mean oscillation, as the whole-space statement gives the interior form.
   `(t - s) ∑ᵢⱼ (aᵢⱼ - δᵢⱼ) ∂ᵢ∂ⱼu`, which is at most `K |t - s| ‖D²u‖`, and the estimate controls
   `‖D²u‖` with no factor of `μ`; so the estimate passes from `t` to its neighbours with the
   constant `2 C`, and by compactness one threshold serves the whole segment
-  (`TauCeti.PDE.exists_forall_norm_le_lineMap_of_memVMO`, for the family of half-spaces).
+  (`TauCeti.PDE.exists_forall_norm_le_lineMap_of_memVMO`, for the family of half-spaces). For the
+  estimate stated in terms of the VMO modulus no compactness is needed: `aₜ` differs from `t a` by
+  a constant, so its VMO modulus is `t η_a ≤ η_a`, and the estimate holds for every `aₜ` with one
+  constant above the one threshold `K r₀⁻²`
+  (`TauCeti.PDE.exists_forall_norm_le_lineMap_of_vmoModulus_le`).
 * **Solvability.** At `t = 0` the operator is `Δ - μ`, which maps the functions vanishing on `∂H`
   onto `Lᵖ(H)`
   (`TauCeti.Wkp.existsUnique_firstOrder_mem_w1p0Submodule_and_trace_sub_mul_ae_eq_of_inner_lt`).
@@ -146,6 +156,61 @@ private theorem surjective_trace_sub_mul_of_inner_lt (hp : 1 < p) (hp_top : p �
 
 /-! ### Solvability -/
 
+/-- **Krylov's shifted equation on a half-space is uniquely solvable in `W^{2,p}`, above a
+threshold explicit in the VMO modulus.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There are `K > 0` and
+`δ > 0`, depending only on `n`, `p`, `λ` and `Λ`, with the following property. Let `a` be a
+coefficient matrix on `ℝ^{n+1}`, neither symmetric nor continuous in general, whose operators
+`a(x)` are locally integrable and uniformly elliptic with constants `λ, Λ`, and let `r₀ > 0` be a
+radius at which the VMO modulus satisfies `η_a(16 r₀) ≤ δ`. Then for every `μ ≥ K r₀⁻²`, every
+half-space `H = {x | c₀ < ⟪x, ν⟫}` with `ν ≠ 0` and every `f ∈ Lᵖ(H)` there is exactly one
+`u ∈ W^{2,p}(H)` whose first-order part lies in `W^{1,p}_0(H)` with
+
+`∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = f` almost everywhere on `H`.
+
+So the threshold `λ₀ = K r₀⁻²` depends on `a` only through `λ`, `Λ` and its VMO modulus, and not
+on `H`, as does that of the a priori estimate
+`TauCeti.PDE.exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_vmoModulus_le_of_inner_lt`. This is
+the half-space counterpart of
+`TauCeti.PDE.exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_vmoModulus_le`. -/
+theorem exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_vmoModulus_le_of_inner_lt
+    (hp : 1 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
+    ∃ K δ : ℝ, 0 < K ∧ 0 < δ ∧
+      ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ},
+        LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+        UniformlyEllipticOn univ a lam Lam → 0 < r₀ →
+        vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * r₀) ≤
+          ENNReal.ofReal δ →
+      ∀ μ : ℝ, K * (r₀ ^ 2)⁻¹ ≤ μ →
+      ∀ {H : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+        {ν : EuclideanSpace ℝ (Fin (n + 1))} {c₀ : ℝ}, ν ≠ 0 →
+      (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) →
+      ∀ f : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict H),
+        ∃! u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) H p 2,
+          Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p ∧
+          ∀ᵐ x ∂volume.restrict (H : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+            ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+              EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 u x = f x := by
+  -- The a priori estimate for every field with the constants `min λ 1` and `max Λ 1`, which
+  -- covers the segment from `Δ - μ`.
+  obtain ⟨C, K, δ, hK, hδ, hC⟩ :=
+    exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_vmoModulus_le_of_inner_lt (n := n) hp hp_top
+      (min lam 1) (max Lam 1)
+  refine ⟨K, δ, hK, hδ, fun {a r₀} hloc hell hr₀ hη μ hμ H ν c₀ hν hH f => ?_⟩
+  have hμ0 : 0 < μ := (by positivity : 0 < K * (r₀ ^ 2)⁻¹).trans_le hμ
+  obtain ⟨_, -, hseg⟩ := exists_forall_norm_le_lineMap_of_vmoModulus_le (p := p)
+    (𝒪 := fun H => ∃ ν c₀, ν ≠ 0 ∧ ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) hloc hell hη
+    fun hb hbell hbη μ hμ _ ⟨_, _, hν, hH⟩ => hC hb hbell hr₀ hbη μ hμ hν hH
+  obtain ⟨L₀, L₁, hL₀, hL₁, -, hnorm⟩ := hseg μ hμ hμ0 H ⟨ν, c₀, hν, hH⟩
+  have hiff : ∀ v, (∀ᵐ x ∂volume.restrict (H : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+      ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 v x (EuclideanSpace.single i 1),
+        EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 v x = f x) ↔ L₁ v = f := fun v => by
+    rw [ae_sum_mul_inner_sub_mul_eq_iff_coeFn_ae_eq hL₁, Lp.ext_iff]
+  -- `Δ - μ` is onto, hence so is `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼ - μ`, by the method of continuity.
+  obtain ⟨u, ⟨hu0, hu⟩, huniq⟩ :=
+    Wkp.existsUnique_firstOrder_mem_w1p0Submodule_and_eq_of_forall_norm_le_lineMap
+      (fun t ht => ⟨_, hnorm t ht⟩) (surjective_trace_sub_mul_of_inner_lt hp hp_top hμ0 hν hH hL₀) f
+  exact ⟨u, ⟨hu0, (hiff u).2 hu⟩, fun v ⟨hv0, hv⟩ => huniq v ⟨hv0, (hiff v).1 hv⟩⟩
+
 /-- **Krylov's shifted equation on a half-space is uniquely solvable in `W^{2,p}`.** Let
 `1 < p < ∞`, and let `a` be a coefficient matrix on `ℝ^{n+1}`, uniformly elliptic with constants
 `λ, Λ`, whose operators `a(x)` have vanishing mean oscillation. Then there is `λ₀ > 0` such that
@@ -155,7 +220,10 @@ with
 
 `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = f` almost everywhere on `H`.
 
-The threshold does not depend on `H`. This is the half-space counterpart of
+The threshold does not depend on `H`, and depends on `a` through the radius below which its mean
+oscillation is small, as
+`TauCeti.PDE.exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_vmoModulus_le_of_inner_lt`
+states. This is the half-space counterpart of
 `TauCeti.PDE.exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_memVMO`. -/
 theorem exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_memVMO_of_inner_lt (hp : 1 < p)
     (hp_top : p ≠ ⊤) {lam Lam : ℝ}
@@ -171,20 +239,12 @@ theorem exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_memVMO_of_inner_l
           ∀ᵐ x ∂volume.restrict (H : Set (EuclideanSpace ℝ (Fin (n + 1)))),
             ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
               EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 u x = f x := by
-  obtain ⟨K, C, lam₀, -, -, hlam₀, hseg⟩ :=
-    exists_segment_of_memVMO_of_inner_lt hp hp_top hvmo hell
-  refine ⟨lam₀, zero_lt_one.trans_le hlam₀, fun μ hμ H ν c₀ hν hH f => ?_⟩
-  obtain ⟨L₀, L₁, hL₀, hL₁, -, hnorm⟩ := hseg μ hμ hν hH
-  have hiff : ∀ v, (∀ᵐ x ∂volume.restrict (H : Set (EuclideanSpace ℝ (Fin (n + 1)))),
-      ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 v x (EuclideanSpace.single i 1),
-        EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 v x = f x) ↔ L₁ v = f := fun v => by
-    rw [ae_sum_mul_inner_sub_mul_eq_iff_coeFn_ae_eq hL₁, Lp.ext_iff]
-  obtain ⟨u, ⟨hu0, hu⟩, huniq⟩ :=
-    Wkp.existsUnique_firstOrder_mem_w1p0Submodule_and_eq_of_forall_norm_le_lineMap
-      (fun t ht => ⟨C, hnorm t ht⟩)
-      (surjective_trace_sub_mul_of_inner_lt hp hp_top
-        (zero_lt_one.trans_le (hlam₀.trans hμ)) hν hH hL₀) f
-  exact ⟨u, ⟨hu0, (hiff u).2 hu⟩, fun v ⟨hv0, hv⟩ => huniq v ⟨hv0, (hiff v).1 hv⟩⟩
+  obtain ⟨K, δ, hK, hδ, h⟩ :=
+    exists_forall_existsUnique_sum_mul_inner_sub_mul_eq_of_vmoModulus_le_of_inner_lt (n := n) hp
+      hp_top lam Lam
+  obtain ⟨r₀, hr₀, hη⟩ := hvmo.exists_vmoModulus_mul_le (ENNReal.ofReal_pos.2 hδ)
+    (by norm_num : (0 : ℝ) < 16)
+  exact ⟨K * (r₀ ^ 2)⁻¹, by positivity, h hvmo.memBMO.locallyIntegrable hell hr₀ hη⟩
 
 /-! ### Agreement of solutions across exponents -/
 
