@@ -95,12 +95,14 @@ private theorem lovaszTheta_mul_le_lovaszTheta_strongProd (G : SimpleGraph V)
 
 /-- **Lovász's multiplicativity.** The Lovász theta function of the strong product is the
 product of the theta functions: `ϑ(G ⊠ H) = ϑ(G) ϑ(H)`. -/
+@[simp]
 theorem lovaszTheta_strongProd (G : SimpleGraph V) (H : SimpleGraph W) :
     (G ⊠ H).lovaszTheta = G.lovaszTheta * H.lovaszTheta :=
   (lovaszTheta_strongProd_le G H).antisymm (lovaszTheta_mul_le_lovaszTheta_strongProd G H)
 
 /-- The Lovász theta function of the `k`-th strong power is the `k`-th power:
 `ϑ(G^⊠k) = ϑ(G)^k`, for every `k` including `0`. -/
+@[simp]
 theorem lovaszTheta_strongPow (G : SimpleGraph V) (k : ℕ) :
     (G.strongPow k).lovaszTheta = G.lovaszTheta ^ k := by
   induction k with
