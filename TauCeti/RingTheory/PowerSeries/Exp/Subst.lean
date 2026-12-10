@@ -38,6 +38,9 @@ The universal case `exp (X₀ + X₁) = exp X₀ * exp X₁` in two variables is
 * `PowerSeries.rescale_subst_eq_mul_subst_exp_of_rescale_eq`: pull a rescaled factorization with
   a substitutable exponent back along a linear series, using
   `PowerSeries.subst_rescale_of_degree_eq_one`.
+* `PowerSeries.constantCoeff_C_mul_rescale_exp_sub_one` and
+  `PowerSeries.hasSubst_C_mul_rescale_exp_sub_one`: the exponential coordinate `c (exp (a X) - 1)`
+  has constant coefficient zero, so it may be substituted into power series.
 * `PowerSeries.constantCoeff_subst_exp`: `exp g` has constant coefficient one when `g` has none.
 * `MvPowerSeries.pderiv_subst_exp`: the multivariate chain rule `∂ᵢ (exp g) = ∂ᵢ g · exp g`.
 * `PowerSeries.derivative_subst_exp` and `PowerSeries.eq_subst_exp_of_derivative_eq_mul`: the
@@ -181,6 +184,19 @@ theorem rescale_subst_eq_mul_subst_exp_of_rescale_eq (F : PowerSeries A)
   have hLs : HasSubst L := .of_constantCoeff_zero
     (L.constantCoeff_eq_zero_of_degree_ne_zero fun d hd ↦ by simp [hL d hd])
   rw [← subst_rescale_of_degree_eq_one a L hL, hF, subst_mul hLs, subst_comp_subst_apply hE hLs]
+
+/-! ### The exponential coordinate `c (exp (a X) - 1)` -/
+
+/-- The series `c (exp (a X) - 1)` has constant coefficient zero. -/
+theorem constantCoeff_C_mul_rescale_exp_sub_one (c a : A) :
+    constantCoeff (C c * (rescale a (exp A) - 1)) = 0 := by
+  rw [map_mul, map_sub, map_one, ← coeff_zero_eq_constantCoeff_apply (rescale a _), coeff_rescale]
+  simp
+
+/-- The series `c (exp (a X) - 1)` may be substituted into power series. -/
+theorem hasSubst_C_mul_rescale_exp_sub_one (c a : A) :
+    HasSubst (C c * (rescale a (exp A) - 1)) :=
+  HasSubst.of_constantCoeff_zero' (constantCoeff_C_mul_rescale_exp_sub_one c a)
 
 /-! ### The exponential as the solution of `f′ = g′ f` -/
 

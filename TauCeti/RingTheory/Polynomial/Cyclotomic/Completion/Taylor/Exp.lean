@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
-import TauCeti.RingTheory.PowerSeries.Rescale
+import TauCeti.RingTheory.PowerSeries.Exp.Subst
 
 /-!
 # The exponential-coordinate Taylor expansion
@@ -51,25 +51,14 @@ namespace CycloCompletion
 variable {R : Type*} [CommRing R] {S : Set ℕ} {n : ℕ} {B : Type*} [CommRing B] [Algebra R B]
   [Algebra ℚ B]
 
-/-- `ζ (exp (-t) - 1)` has constant coefficient zero. -/
-private theorem constantCoeff_expShift (ζ : B) :
-    PowerSeries.constantCoeff
-      (PowerSeries.C ζ * (PowerSeries.rescale (-1) (PowerSeries.exp B) - 1)) = 0 := by
-  simp
-
-/-- `ζ (exp (-t) - 1)` may be substituted into power series. -/
-private theorem hasSubst_expShift (ζ : B) :
-    PowerSeries.HasSubst
-      (PowerSeries.C ζ * (PowerSeries.rescale (-1) (PowerSeries.exp B) - 1)) :=
-  PowerSeries.HasSubst.of_constantCoeff_zero' (constantCoeff_expShift ζ)
-
 /-- The exponential-coordinate Taylor expansion of `R[q]^S` at a root `ζ` of `Φ_n`, `n ∈ S`, in a
 commutative `R`-algebra `B` that is a `ℚ`-algebra. It is the additive expansion
 `TauCeti.CycloCompletion.taylorAt` in `X = q - ζ` with `X = ζ (exp (-t) - 1)` substituted, so that
 `q = ζ exp (-t)`. -/
 noncomputable def expTaylorAt (hn : n ∈ S) (ζ : B) (hζ : aeval ζ (cyclotomic n R) = 0) :
     CycloCompletion R S →ₐ[R] B⟦X⟧ :=
-  ((PowerSeries.substAlgHom (hasSubst_expShift ζ)).restrictScalars R).comp (taylorAt hn ζ hζ)
+  ((PowerSeries.substAlgHom (PowerSeries.hasSubst_C_mul_rescale_exp_sub_one ζ (-1))).restrictScalars
+    R).comp (taylorAt hn ζ hζ)
 
 variable (hn : n ∈ S) (ζ : B) (hζ : aeval ζ (cyclotomic n R) = 0)
 
@@ -92,16 +81,18 @@ theorem expTaylorAt_fromPoly (p : R[X]) :
     rw [map_add, aeval_X, aeval_C, PowerSeries.algebraMap_apply, Algebra.algebraMap_self,
       RingHom.id_apply]
     ring
-  rw [expTaylorAt_apply, taylorAt_fromPoly, PowerSeries.subst_coe (hasSubst_expShift ζ),
-    taylor_apply, aeval_comp, h, aeval_map_algebraMap]
+  rw [expTaylorAt_apply, taylorAt_fromPoly,
+    PowerSeries.subst_coe (PowerSeries.hasSubst_C_mul_rescale_exp_sub_one ζ (-1)), taylor_apply,
+    aeval_comp, h, aeval_map_algebraMap]
 
 /-- The constant coefficient of the exponential-coordinate expansion at `ζ` is the value at `ζ`. -/
 @[simp]
 theorem constantCoeff_expTaylorAt (x : CycloCompletion R S) :
     PowerSeries.constantCoeff (expTaylorAt hn ζ hζ x) = evalRoot hn ζ hζ x := by
   rw [expTaylorAt_apply, ← constantCoeff_taylorAt hn ζ hζ x]
-  exact (PowerSeries.constantCoeff_subst_of_constantCoeff_zero (constantCoeff_expShift ζ) _).trans
-    (Algebra.algebraMap_self_apply _)
+  exact (PowerSeries.constantCoeff_subst_of_constantCoeff_zero
+    (PowerSeries.constantCoeff_C_mul_rescale_exp_sub_one ζ (-1)) _).trans
+      (Algebra.algebraMap_self_apply _)
 
 end CycloCompletion
 
