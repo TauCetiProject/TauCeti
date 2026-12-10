@@ -6,7 +6,6 @@ Authors: Riccardo Brasca
 module
 
 public import TauCeti.Analysis.Distribution.Rectifiable.Integral.Basic
-public import TauCeti.Analysis.Distribution.Rectifiable.Extension
 import TauCeti.Analysis.Distribution.CutoffPushforward
 
 /-!
@@ -65,17 +64,7 @@ private theorem exists_extension_with_cutoff
       exact h.trans inter_subset_right
     · rw [← hrestrict]
       exact dsupport_comp_monoCLM_subset S
-  have hrect : IsIntegerRectifiable S :=
-    hT.isLocallyIntegral.isIntegerRectifiable.comp_cutoffPullbackCLM_id hχ.self_of_nhdsSet
-  have hlocal : IsLocallyIntegral S := by
-    cases k with
-    | zero => exact isLocallyIntegral_finZero_iff.mpr hrect
-    | succ k =>
-      apply isLocallyIntegral_succ_iff.mpr
-      refine ⟨hrect, ?_⟩
-      simp only [S, comp_cutoffPullbackCLM_comp_extDerivCLM T hχ]
-      exact (isLocallyIntegral_succ_iff.mp hT.isLocallyIntegral).2.comp_cutoffPullbackCLM_id
-        (fun x hx ↦ hχ.self_of_nhdsSet x (dsupport_comp_extDerivCLM_subset T hx))
+  have hlocal : IsLocallyIntegral S := hT.isLocallyIntegral.comp_cutoffPullbackCLM_id hχ
   exact ⟨χ, hχ, hlocal.isCompactlySupportedIntegralCurrent (hsupp.symm ▸ hT.isCompact_dsupport)
     (hsupp.symm ▸ hT.dsupport_subset.trans hΩ'), hrestrict, hsupp⟩
 
