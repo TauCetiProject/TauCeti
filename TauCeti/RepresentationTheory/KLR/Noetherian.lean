@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.KLR.Content.Basic
 public import TauCeti.RepresentationTheory.KLR.Scalars
 public import TauCeti.RepresentationTheory.KLR.Spanning
+public import TauCeti.RingTheory.Idempotents.Corner.Opposite
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 
@@ -128,12 +129,10 @@ variable {P n}
 instance [IsNoetherianRing k] (ν : I →₀ ℕ) :
     IsNoetherianRing (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner :=
   (isIdempotentElem_contentIdempotent ν).isNoetherianRing_corner
-    (isMulCentral_contentIdempotent ν)
 
 /-- Over a Noetherian ring, each fixed-content quiver Hecke algebra is right Noetherian. -/
 instance [IsNoetherianRing k] (ν : I →₀ ℕ) :
     IsNoetherianRing (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Cornerᵐᵒᵖ :=
   (isIdempotentElem_contentIdempotent ν).isNoetherianRing_corner_mulOpposite
-    (isMulCentral_contentIdempotent ν)
 
 end TauCeti.KLR.QuiverHeckeAlgebra
