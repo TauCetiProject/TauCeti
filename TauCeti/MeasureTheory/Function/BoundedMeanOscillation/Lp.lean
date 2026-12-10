@@ -11,7 +11,6 @@ public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Integral.Average
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
-import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
 # Mean oscillation of order `p`
