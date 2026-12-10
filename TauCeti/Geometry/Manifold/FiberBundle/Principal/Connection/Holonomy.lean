@@ -1,0 +1,317 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Horizontal.Lift
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Gauge.Stabilizer
+
+/-!
+# Based holonomy of a principal connection
+
+Let `A` be a connection form on a smooth principal `G`-bundle `P → B`
+(`TauCeti.PrincipalBundle.IsConnectionForm`) and let `γ : ℝ → B` be a `C²` path which returns at
+time `t` to its point at time `s`, `γ t = γ s`. Parallel transport along `γ` from `s` to `t`
+(`TauCeti.PrincipalBundle.horizontalLift`) maps the fibre over `γ s` to itself and commutes with
+the right action, so for each point `p` over `γ s` it is right multiplication by a unique element
+of `G`:
+
+`τ(p) = p · hol_p(γ)`.
+
+This element is the **based holonomy** `TauCeti.PrincipalBundle.holonomy A γ s t p`
+(`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_op_holonomy_smul`). Equivariance of
+transport makes it change by conjugation under change of the point of the fibre,
+
+`hol_(p g)(γ) = g⁻¹ hol_p(γ) g`
+
+(`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_op_smul`). For a path passing three times
+through the same point of the base, the holonomies over consecutive time intervals multiply in
+the order `hol_[s,u] = hol_[t,u] hol_[s,t]`
+(`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_trans`), the holonomy of the later interval
+written on the left. This order is chosen so that a law for the concatenation of loops, not proved
+here, will match Mathlib's convention `p * q = q.trans p` for paths. Running backwards gives
+the inverse (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_symm`), and holonomy is invariant
+under reparametrization (`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_comp`). Along a
+periodic path, the lift after one period is the right translate of the lift by the holonomy
+(`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_add_period`), so moving the base point
+along the loop, together with its point of the fibre, does not change the holonomy
+(`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_add_period_horizontalLift`).
+
+**Naturality.** A smooth equivariant map `f` between the total spaces of principal `G`-bundles,
+covering a map `h` of the bases, carries the horizontal lifts of `f^* A` to those of `A` along
+`h ∘ γ` (`TauCeti.PrincipalBundle.IsConnectionForm.apply_horizontalLift_mpullback`), so
+`hol^(f^* A)_p(γ) = hol^A_(f p)(h ∘ γ)`
+(`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_mpullback`). For a gauge transformation
+`Φ_u(x) = x · u(x)` this gives `hol^(Φ_u^* A)_p = u(p)⁻¹ hol^A_p u(p)`
+(`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_mpullback_gaugeMap`); hence a gauge function
+in the stabilizer of `A` takes at every point `p` a value commuting with every holonomy based at
+`p` (`TauCeti.PrincipalBundle.IsConnectionForm.commute_holonomy_of_mem_gaugeStabilizer`).
+
+## Main definitions
+
+* `TauCeti.PrincipalBundle.holonomy A γ s t p`: the holonomy of `A` along `γ` from time `s` to
+  time `t`, based at `p`.
+
+## Main results
+
+* `TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_op_holonomy_smul`,
+  `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_iff`,
+  `TauCeti.PrincipalBundle.holonomy_eq_of_horizontalLift_eq`: the defining property
+  `τ(p) = p · hol_p(γ)`.
+* `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_op_smul`: `hol_(p g) = g⁻¹ hol_p g`.
+* `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_trans`,
+  `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_symm`: composition and inversion.
+* `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_mpullback`,
+  `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_mpullback_gaugeMap`: naturality and gauge
+  covariance.
+* `TauCeti.PrincipalBundle.IsConnectionForm.commute_holonomy_of_mem_gaugeStabilizer`: the gauge
+  stabilizer of a connection takes values in the centralizer of its holonomy.
+
+## References
+
+* S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
+  Chapter II, §4 (the holonomy group, and its conjugation `Φ(u a) = a⁻¹ Φ(u) a` under change of
+  the reference point).
+* I. Kolář, P. W. Michor, J. Slovák, *Natural Operations in Differential Geometry*, Springer, 1993,
+  Theorem 11.7 (1) (holonomy groups of principal connections and their conjugation).
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Function Manifold MulOpposite
+open scoped ContDiff Manifold
+open TauCeti.ManifoldTotalSpace (proj)
+
+namespace TauCeti
+
+namespace PrincipalBundle
+
+variable {B G : Type*}
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+  [TopologicalSpace B] [ChartedSpace HB B]
+  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG] [CompleteSpace EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G] [T2Space G] [BoundarylessManifold IG G]
+  {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)] [PrincipalBundle G P]
+  [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG]
+
+open Classical in
+/-- The **based holonomy** of `A` along a path `γ : ℝ → B` from time `s` to time `t`, based at a
+point `p` of the total space: the element `g` of `G` with `τ(p) = p · g`, where `τ(p)` is the
+parallel transport `TauCeti.PrincipalBundle.horizontalLift A γ s p t` of `p` along `γ` from `s`
+to `t`. Whenever the transport of `p` is `p · g` for some `g`, the value is that `g`, which is
+unique because the action is free (`TauCeti.PrincipalBundle.holonomy_eq_of_horizontalLift_eq`).
+Such a `g` exists when `A` is a connection form, `γ` is `C²`, `p` lies over `γ s` and
+`γ t = γ s` (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalLift_eq_op_holonomy_smul`); when
+no such `g` exists, the value is the junk value `1`. -/
+def holonomy (A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1) (γ : ℝ → B) (s t : ℝ)
+    (p : ManifoldTotalSpace G P) : G :=
+  if h : ∃ g : G, horizontalLift A γ s p t = op g • p then h.choose else 1
+
+omit [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G] in
+/-- If parallel transport of `p` along `γ` from `s` to `t` is `p · g`, then the holonomy is `g`.
+This holds with no hypothesis on `A` or `γ`, since the right action is free. -/
+theorem holonomy_eq_of_horizontalLift_eq {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
+    {γ : ℝ → B} {s t : ℝ} {p : ManifoldTotalSpace G P} {g : G}
+    (h : horizontalLift A γ s p t = op g • p) : holonomy A γ s t p = g := by
+  have he : ∃ g : G, horizontalLift A γ s p t = op g • p := ⟨g, h⟩
+  rw [holonomy, dite_eq_left he, ← op_smul_eq_op_smul_iff (x := p), ← he.choose_spec, h]
+
+namespace IsConnectionForm
+
+variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} {γ : ℝ → B} {s t u : ℝ}
+  {p : ManifoldTotalSpace G P}
+
+/-- **Parallel transport around a loop is right multiplication by the holonomy**: for a `C²` path
+`γ` with `γ t = γ s` and a point `p` over `γ s`, transporting `p` along `γ` from `s` to `t` gives
+`p · hol_p(γ)`. -/
+theorem horizontalLift_eq_op_holonomy_smul (hA : IsConnectionForm A)
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp : proj G P p = γ s) (hts : γ t = γ s) :
+    horizontalLift A γ s p t = op (holonomy A γ s t p) • p := by
+  have h : ∃ g : G, horizontalLift A γ s p t = op g • p := by
+    obtain ⟨g, hg⟩ := exists_op_smul_eq_of_proj_eq
+      ((hp.trans hts.symm).trans (hA.proj_horizontalLift hγ hp t).symm)
+    exact ⟨g, hg.symm⟩
+  rw [holonomy, dite_eq_left h]
+  exact h.choose_spec
+
+/-- **Characterization of the holonomy**: for a `C²` path `γ` with `γ t = γ s` and a point `p` over
+`γ s`, the holonomy is the unique `g` such that transport along `γ` from `s` to `t` takes `p` to
+`p · g`. -/
+theorem holonomy_eq_iff (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    (hp : proj G P p = γ s) (hts : γ t = γ s) {g : G} :
+    holonomy A γ s t p = g ↔ horizontalLift A γ s p t = op g • p := by
+  rw [hA.horizontalLift_eq_op_holonomy_smul hγ hp hts, op_smul_eq_op_smul_iff]
+
+/-- **Change of the point of the fibre**: the holonomy based at `p · g` is the conjugate
+`g⁻¹ hol_p g` of the holonomy based at `p`. -/
+theorem holonomy_op_smul (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    (hp : proj G P p = γ s) (hts : γ t = γ s) (g : G) :
+    holonomy A γ s t (op g • p) = g⁻¹ * holonomy A γ s t p * g := by
+  rw [hA.holonomy_eq_iff hγ ((ManifoldTotalSpace.proj_smul _ p).trans hp) hts,
+    hA.horizontalLift_op_smul hγ hp]
+  beta_reduce
+  rw [hA.horizontalLift_eq_op_holonomy_smul hγ hp hts, smul_smul, smul_smul, ← op_mul, ← op_mul,
+    mul_assoc, mul_inv_cancel_left]
+
+/-- The holonomy from a time to itself is trivial. -/
+theorem holonomy_self (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    (hp : proj G P p = γ s) : holonomy A γ s s p = 1 := by
+  rw [hA.holonomy_eq_iff hγ hp rfl, hA.horizontalLift_self hγ hp, op_one, one_smul]
+
+/-- **Composition of holonomies.** For a `C²` path through the same point of the base at times
+`s`, `t` and `u`, the holonomy from `s` to `u` is the holonomy from `s` to `t` followed by that from
+`t` to `u`, multiplied in the order `hol_[s,u] = hol_[t,u] hol_[s,t]`. -/
+theorem holonomy_trans (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    (hp : proj G P p = γ s) (hts : γ t = γ s) (hus : γ u = γ s) :
+    holonomy A γ s u p = holonomy A γ t u p * holonomy A γ s t p := by
+  have hpt : proj G P p = γ t := hp.trans hts.symm
+  rw [hA.holonomy_eq_iff hγ hp hus, ← hA.horizontalLift_horizontalLift hγ hp t,
+    hA.horizontalLift_eq_op_holonomy_smul hγ hp hts, hA.horizontalLift_op_smul hγ hpt]
+  beta_reduce
+  rw [hA.horizontalLift_eq_op_holonomy_smul hγ hpt (hus.trans hts.symm), smul_smul, ← op_mul]
+
+/-- **Reversal.** The holonomy from `t` back to `s` is the inverse of the holonomy from `s` to
+`t`. -/
+theorem holonomy_symm (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    (hp : proj G P p = γ s) (hts : γ t = γ s) :
+    holonomy A γ t s p = (holonomy A γ s t p)⁻¹ := by
+  have h := hA.holonomy_trans hγ hp hts rfl
+  rw [hA.holonomy_self hγ hp] at h
+  exact eq_inv_of_mul_eq_one_left h.symm
+
+/-- **Reparametrization.** For a `C²` change of time `φ : ℝ → ℝ`, the holonomy of `γ ∘ φ` from `s`
+to `t` is the holonomy of `γ` from `φ s` to `φ t`. -/
+theorem holonomy_comp (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {φ : ℝ → ℝ}
+    (hφ : ContDiff ℝ 2 φ) (hp : proj G P p = γ (φ s)) :
+    holonomy A (γ ∘ φ) s t p = holonomy A γ (φ s) (φ t) p := by
+  rw [holonomy, holonomy, hA.horizontalLift_comp hγ hφ hp, comp_apply]
+
+/-- The holonomy along a constant path is trivial. -/
+theorem holonomy_const (hA : IsConnectionForm A) {b : B} (hp : proj G P p = b) :
+    holonomy A (fun _ ↦ b) s t p = 1 := by
+  rw [hA.holonomy_eq_iff contMDiff_const hp rfl, hA.horizontalLift_const hp, op_one, one_smul]
+
+/-- **Lifts of periodic paths.** If `γ` is periodic with period `c`, the horizontal lift of `γ`
+through `p` at time `s` is, one period later, the right translate of itself by the holonomy of
+`γ` from `s` to `s + c`. -/
+theorem horizontalLift_add_period (hA : IsConnectionForm A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    {c : ℝ} (hc : Periodic γ c) (hp : proj G P p = γ s) (t : ℝ) :
+    horizontalLift A γ s p (t + c) = op (holonomy A γ s (s + c) p) • horizontalLift A γ s p t := by
+  have hpc : proj G P p = γ (s + c) := hp.trans (hc s).symm
+  have hφ : ContDiff ℝ 2 fun t : ℝ ↦ t + c := contDiff_id.add contDiff_const
+  -- Transport from `s + c` to `t + c` along `γ` is transport from `s` to `t` along `γ ∘ (· + c)`,
+  -- which is `γ` itself.
+  have hshift : horizontalLift A γ (s + c) p (t + c) = horizontalLift A γ s p t := by
+    have h := congrFun (hA.horizontalLift_comp hγ hφ hpc) t
+    rw [comp_apply, show γ ∘ (fun t : ℝ ↦ t + c) = γ from funext hc] at h
+    exact h.symm
+  calc horizontalLift A γ s p (t + c)
+      = horizontalLift A γ (s + c) (horizontalLift A γ s p (s + c)) (t + c) := by
+        rw [hA.horizontalLift_horizontalLift hγ hp]
+    _ = op (holonomy A γ s (s + c) p) • horizontalLift A γ s p t := by
+        rw [hA.horizontalLift_eq_op_holonomy_smul hγ hp (hc s), hA.horizontalLift_op_smul hγ hpc]
+        beta_reduce
+        rw [hshift]
+
+/-- **Moving the base point along a periodic path.** If `γ` is periodic with period `c`, the
+holonomy of `γ` over the period starting at time `t`, based at the parallel transport of `p` to
+time `t`, is the holonomy over the period starting at time `s`, based at `p`. -/
+theorem holonomy_add_period_horizontalLift (hA : IsConnectionForm A)
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {c : ℝ} (hc : Periodic γ c) (hp : proj G P p = γ s) (t : ℝ) :
+    holonomy A γ t (t + c) (horizontalLift A γ s p t) = holonomy A γ s (s + c) p := by
+  rw [hA.holonomy_eq_iff hγ (hA.proj_horizontalLift hγ hp t) (hc t),
+    hA.horizontalLift_horizontalLift hγ hp t, hA.horizontalLift_add_period hγ hc hp t]
+
+/-! ### Naturality and gauge covariance -/
+
+section Naturality
+
+variable {B' : Type*} {EB' : Type*} [NormedAddCommGroup EB'] [NormedSpace ℝ EB']
+  {HB' : Type*} [TopologicalSpace HB'] {IB' : ModelWithCorners ℝ EB' HB'}
+  [TopologicalSpace B'] [ChartedSpace HB' B'] [IsManifold IB' ∞ B']
+  {Q : B' → Type*} [TopologicalSpace (TotalSpace G Q)] [∀ b, TopologicalSpace (Q b)]
+  [FiberBundle G Q] [∀ b, MulAction Gᵐᵒᵖ (Q b)] [PrincipalBundle G Q]
+  [ContMDiffFiberBundle ∞ G Q IB' IG]
+  {A' : SmoothForm (IB'.prod IG) (ManifoldTotalSpace G Q) EG 1}
+  {f : ManifoldTotalSpace G P → ManifoldTotalSpace G Q} {h : B → B'}
+
+/-- **Naturality of parallel transport.** Let `f` be a smooth equivariant map from the total space
+of `P` to that of a principal `G`-bundle `Q`, covering a map `h` of the bases, and let `A'` be a
+connection form on `Q`. Then `f` carries the horizontal lift of `γ` for the pulled back connection
+`f^* A'` through `p` to the horizontal lift of `h ∘ γ` for `A'` through `f p`. -/
+theorem apply_horizontalLift_mpullback (hA' : IsConnectionForm A')
+    (hf : ContMDiff (IB.prod IG) (IB'.prod IG) ∞ f)
+    (hfg : ∀ (g : G) (x : ManifoldTotalSpace G P), f (op g • x) = op g • f x)
+    (hfh : ∀ x, proj G Q (f x) = h (proj G P x)) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    (hp : proj G P p = γ s) (t : ℝ) :
+    f (horizontalLift (SmoothForm.mpullback f hf A') γ s p t) =
+      horizontalLift A' (h ∘ γ) s (f p) t := by
+  have hA := hA'.mpullback hf hfg
+  -- The base map is smooth, since its composite with the projection is `proj ∘ f`.
+  have hh : ContMDiff IB IB' 2 h :=
+    (ManifoldTotalSpace.contMDiff_comp_proj_iff (F := G) (E := P) (IF := IG)).1
+      (((ManifoldTotalSpace.contMDiff_proj 2 G Q IB' IG).comp (hf.of_le (by simp))).congr
+        fun x ↦ (hfh x).symm)
+  have hd := hA.mdifferentiable_horizontalLift hγ hp
+  have hfd : MDifferentiable (IB.prod IG) (IB'.prod IG) f := hf.mdifferentiable (by simp)
+  have hhor : IsHorizontalMap 𝓘(ℝ, ℝ) (horizontalDistribution A')
+      (f ∘ horizontalLift (SmoothForm.mpullback f hf A') γ s p) :=
+    (hA.isHorizontalMap_horizontalLift hγ hp).comp_left (fun _ ↦ hfd _) hd fun _ v hv ↦ by
+      rwa [mem_horizontalDistribution, SmoothForm.mpullback_apply_one,
+        ← mem_horizontalDistribution] at hv
+  have h' := hA'.eq_horizontalLift (hh.comp hγ) (hfd.comp hd) hhor
+    (fun t ↦ by rw [comp_apply, hfh, hA.proj_horizontalLift hγ hp, comp_apply]) s
+  rw [comp_apply, hA.horizontalLift_self hγ hp] at h'
+  exact congrFun h' t
+
+/-- **Naturality of holonomy.** For a smooth equivariant map `f` of total spaces covering a map `h`
+of the bases and a connection form `A'` on the target, the holonomy of the pulled back connection
+`f^* A'` along `γ` based at `p` is the holonomy of `A'` along `h ∘ γ` based at `f p`. -/
+theorem holonomy_mpullback (hA' : IsConnectionForm A')
+    (hf : ContMDiff (IB.prod IG) (IB'.prod IG) ∞ f)
+    (hfg : ∀ (g : G) (x : ManifoldTotalSpace G P), f (op g • x) = op g • f x)
+    (hfh : ∀ x, proj G Q (f x) = h (proj G P x)) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    (hp : proj G P p = γ s) (hts : γ t = γ s) :
+    holonomy (SmoothForm.mpullback f hf A') γ s t p = holonomy A' (h ∘ γ) s t (f p) := by
+  refine (holonomy_eq_of_horizontalLift_eq ?_).symm
+  rw [← hA'.apply_horizontalLift_mpullback hf hfg hfh hγ hp,
+    (hA'.mpullback hf hfg).horizontalLift_eq_op_holonomy_smul hγ hp hts, hfg]
+
+end Naturality
+
+/-- **Gauge covariance of holonomy.** For a gauge function `u`, the holonomy of the gauge
+transformed connection `Φ_u^* A`, with `Φ_u(x) = x · u(x)`, based at `p`, is the conjugate
+`u(p)⁻¹ hol_p u(p)` of the holonomy of `A` based at `p`. -/
+theorem holonomy_mpullback_gaugeMap (hA : IsConnectionForm A) {u : ManifoldTotalSpace G P → G}
+    (hu : u ∈ gaugeGroup G P IB IG) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) (hp : proj G P p = γ s)
+    (hts : γ t = γ s) :
+    holonomy (SmoothForm.mpullback (gaugeMap u)
+        (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup hu)) A) γ s t p =
+      (u p)⁻¹ * holonomy A γ s t p * u p := by
+  rw [hA.holonomy_mpullback _ (gaugeMap_op_smul (apply_op_smul_of_mem_gaugeGroup hu))
+      (h := id) (proj_gaugeMap u) hγ hp hts, id_comp, gaugeMap_apply,
+    hA.holonomy_op_smul hγ hp hts]
+
+/-- **The stabilizer of a connection centralizes its holonomy.** A gauge function fixing the
+connection form `A` takes at every point `p` a value commuting with every holonomy of `A` based
+at `p`. -/
+theorem commute_holonomy_of_mem_gaugeStabilizer (hA : IsConnectionForm A)
+    {u : gaugeGroup G P IB IG} (hu : u ∈ gaugeStabilizer A) (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ)
+    (hp : proj G P p = γ s) (hts : γ t = γ s) :
+    Commute ((u : ManifoldTotalSpace G P → G) p) (holonomy A γ s t p) := by
+  have h := hA.holonomy_mpullback_gaugeMap u.property hγ hp hts
+  rw [mem_gaugeStabilizer_iff.1 hu, mul_assoc, eq_inv_mul_iff_mul_eq] at h
+  exact h
+
+end IsConnectionForm
+
+end PrincipalBundle
+
+end TauCeti

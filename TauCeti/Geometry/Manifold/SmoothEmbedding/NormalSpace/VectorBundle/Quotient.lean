@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Basic
+public import TauCeti.Topology.VectorBundle.Pullback
 import Mathlib.Geometry.Manifold.VectorBundle.Pullback
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 -- Use the complementary charts chosen by the normal-bundle atlas without exporting their data.
 import all TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Basic
 
@@ -14,7 +16,8 @@ import all TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.VectorBundle.Ba
 # Smooth quotient maps to intrinsic normal bundles
 
 For an embedding in an arbitrary finite-dimensional manifold, taking the normal class of an
-ambient tangent vector is smooth, with one derivative lost from the embedding. The projection
+ambient tangent vector is smooth, with one derivative lost from the embedding; equivalently, the
+normal-class maps form a smooth section of the Hom bundle. The projection
 also admits smooth local right inverses. Consequently a map out of the normal bundle is smooth
 exactly when its expression on ambient tangent representatives is smooth.
 
@@ -95,6 +98,30 @@ theorem contMDiff_normalQuotientMap (f : SmoothEmbedding I J n M N) (hn : n ≠ 
     Function.comp_apply] using
     f.normalSpaceEquivOfComplement_normalClass hn
       (d.subset_charts hq).1 (d.subset_charts hq).2 d.complement (d.invertible q.proj hq) q.snd
+
+/-- The normal-class maps `x ↦ normalClassL x` form a `C^m` section of the bundle of linear maps
+from the pulled-back ambient tangent bundle to the intrinsic normal bundle, for a `C^n` embedding
+with `m + 1 ≤ n`. This is `TauCeti.SmoothEmbedding.contMDiff_normalQuotientMap` read as a section
+of the Hom bundle. -/
+theorem contMDiff_normalClassL (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (hm : m + 1 ≤ n)
+    (hdim : Module.finrank 𝕜 P = Module.finrank 𝕜 V - Module.finrank 𝕜 E) :
+    haveI : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+    haveI : IsManifold J 1 N := .of_le (n := m + 1) le_add_self
+    letI := f.normalSpaceFiberBundle hn hdim
+    letI := f.normalSpaceVectorBundle hn hdim
+    ContMDiff I (I.prod 𝓘(𝕜, V →L[𝕜] P)) m
+      (fun x ↦ TotalSpace.mk' (V →L[𝕜] P)
+        (E := fun x ↦ ((f : M → N) *ᵖ (TangentSpace J)) x →L[𝕜] f.isImmersion.NormalSpace x hn)
+        x (f.isImmersion.normalClassL x hn)) := by
+  have : IsManifold I 1 M := .of_le (n := m + 1) le_add_self
+  have : IsManifold J 1 N := .of_le (n := m + 1) le_add_self
+  let := f.normalSpaceFiberBundle hn hdim
+  let := f.normalSpaceVectorBundle hn hdim
+  exact (contMDiff_hom_bundle_iff (E₁ := (f : M → N) *ᵖ (TangentSpace J))
+    (E₂ := fun x ↦ f.isImmersion.NormalSpace x hn) _).2
+    ((f.contMDiff_normalQuotientMap hn hm hdim).congr fun p ↦
+      ((normalQuotientMap_apply f hn p).trans (congrArg (TotalSpace.mk' P p.proj)
+        (Manifold.IsImmersion.normalClassL_apply _ _ _ _).symm)).symm)
 
 /-- Near each intrinsic normal vector there is a `C^m` choice of ambient tangent
 representatives. The right-inverse identity holds on a neighbourhood of that normal vector. -/
