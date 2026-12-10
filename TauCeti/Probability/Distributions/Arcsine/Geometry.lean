@@ -79,18 +79,21 @@ namespace TauCeti.Probability
   simp
 
 /-- Integrals against the arcsine law are averages over a uniform angle of the rescaled
-cosine. No integrability or measurability is assumed: over the half period `[0, π]` this is the
-Chebyshev substitution `Polynomial.Chebyshev.integral_measureT_eq_integral_cos` read through
-`Polynomial.Chebyshev.integral_measureT_eq_integral_arcsineMeasure`, and the reflection
-`θ ↦ 2π - θ` carries `[0, π]` onto `[π, 2π]`. -/
+cosine: `∫ g d arcsineMeasure = (2π)⁻¹ ∫₀^{2π} g ((cos θ + 1) / 2) dθ` for every `g : ℝ → ℝ`,
+with no integrability or measurability hypothesis. When the angle integrand is not integrable on
+`[0, 2π]`, both sides are `0`. -/
 theorem integral_arcsineMeasure_eq_intervalIntegral (g : ℝ → ℝ) :
     ∫ y, g y ∂arcsineMeasure = (2 * π)⁻¹ * ∫ θ in 0..2 * π, g ((cos θ + 1) / 2) := by
   set F : ℝ → ℝ := fun θ ↦ g ((cos θ + 1) / 2)
+  -- Over the half period `[0, π]` this is the Chebyshev substitution
+  -- `Polynomial.Chebyshev.integral_measureT_eq_integral_cos`, read through
+  -- `Polynomial.Chebyshev.integral_measureT_eq_integral_arcsineMeasure`.
   have hhalf : ∫ θ in 0..π, F θ = π * ∫ y, g y ∂arcsineMeasure := by
     have h := Polynomial.Chebyshev.integral_measureT_eq_integral_arcsineMeasure
       (fun x ↦ g ((x + 1) / 2))
     rw [Polynomial.Chebyshev.integral_measureT_eq_integral_cos, smul_eq_mul] at h
     simpa only [F, sub_add_cancel, mul_div_cancel_left₀ _ (two_ne_zero' ℝ)] using h
+  -- The reflection `θ ↦ 2π - θ` carries `[0, π]` onto `[π, 2π]`.
   have hF : ∀ θ, F (2 * π - θ) = F θ := fun θ ↦ by simp only [F, cos_two_pi_sub]
   have hπ : 2 * π - π = π := by ring
   have hfull : ∫ θ in 0..2 * π, F θ = 2 * ∫ θ in 0..π, F θ := by

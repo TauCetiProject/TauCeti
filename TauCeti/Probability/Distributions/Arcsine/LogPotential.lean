@@ -25,8 +25,8 @@ definiteness of the logarithmic kernel (`integral_log_abs_sub_add_le`) every ato
 measure on `[0, 1]` with integrable logarithmic kernel has `∫∫ log |x - y| ≤ -log 4`, with
 equality only for the arcsine law. In the language of potential theory, the arcsine law is the
 equilibrium measure of `[0, 1]`, whose logarithmic capacity is `exp (-log 4) = 1 / 4`
-(Anderson–Guionnet–Zeitouni, the capacity Check of §2.6; Ransford, *Potential Theory in the
-Complex Plane*, Theorem 5.3.5).
+(Anderson–Guionnet–Zeitouni, §2.6; Ransford, *Potential Theory in the Complex Plane*,
+Theorem 5.3.5).
 
 ## Main results
 
@@ -83,15 +83,16 @@ theorem integral_log_abs_sub_arcsineMeasure {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 
   field_simp
   ring
 
-/-- The logarithmic kernel at every point is integrable against the arcsine law. On `[0, 1]` its
-integral is the nonzero constant `-log 4`; off `[0, 1]` it is continuous on the support. -/
+/-- The logarithmic kernel at every point is integrable against the arcsine law. -/
 theorem integrable_log_abs_sub_arcsineMeasure (x : ℝ) :
     Integrable (fun y ↦ Real.log |x - y|) arcsineMeasure := by
   by_cases hx : x ∈ Icc (0 : ℝ) 1
-  · refine Integrable.of_integral_ne_zero ?_
+  · -- On `[0, 1]` the integral is the nonzero constant `-log 4`.
+    refine Integrable.of_integral_ne_zero ?_
     rw [integral_log_abs_sub_arcsineMeasure hx, neg_ne_zero]
     exact (Real.log_pos (by norm_num)).ne'
-  · have hcont : ContinuousOn (fun y ↦ Real.log |x - y|) (Icc 0 1) :=
+  · -- Off `[0, 1]` the kernel is continuous on `[0, 1]`, which carries the arcsine law.
+    have hcont : ContinuousOn (fun y ↦ Real.log |x - y|) (Icc 0 1) :=
       ContinuousOn.log (by fun_prop) fun y hy ↦
         abs_ne_zero.2 (sub_ne_zero.2 fun h ↦ hx (h ▸ hy))
     rw [← Measure.restrict_eq_self_of_ae_mem ae_mem_Icc_arcsineMeasure]

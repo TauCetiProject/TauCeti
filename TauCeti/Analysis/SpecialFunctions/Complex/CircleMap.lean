@@ -246,12 +246,12 @@ namespace TauCeti
 open ComplexConjugate
 
 /-- **The chord product of a conjugate pair.** The distances from `e^{iθ}` to `e^{iφ}` and to
-`e^{-iφ}` multiply to `2 |cos φ - cos θ|`. By the law of cosines
-`norm_circleMap_sub_circleMap_sq`, the product of their squares is
-`(2 - 2 cos (θ - φ)) (2 - 2 cos (θ + φ)) = 4 ((1 - cos θ cos φ) ^ 2 - sin² θ sin² φ)`. -/
+`e^{-iφ}` multiply to `2 |cos φ - cos θ|`. -/
 theorem norm_circleMap_sub_mul_norm_circleMap_sub_conj (θ φ : ℝ) :
     ‖circleMap 0 1 θ - circleMap 0 1 φ‖ * ‖circleMap 0 1 θ - conj (circleMap 0 1 φ)‖ =
       2 * |Real.cos φ - Real.cos θ| := by
+  -- Compare squares: by the law of cosines `norm_circleMap_sub_circleMap_sq`, the squared
+  -- product is `(2 - 2 cos (θ - φ)) (2 - 2 cos (θ + φ))`; expand it in `cos θ` and `cos φ`.
   refine (sq_eq_sq₀ (by positivity) (by positivity)).1 ?_
   calc (‖circleMap 0 1 θ - circleMap 0 1 φ‖ * ‖circleMap 0 1 θ - conj (circleMap 0 1 φ)‖) ^ 2
       = (2 - 2 * Real.cos (θ - φ)) * (2 - 2 * Real.cos (θ + φ)) := by
