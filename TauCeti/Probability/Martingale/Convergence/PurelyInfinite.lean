@@ -66,7 +66,7 @@ variable {Ω ι : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} [LinearOrde
   {ℱ : Filtration ι m0} {u : ι → Ω → ℝ≥0∞} {S : Set Ω}
 
 /-- The running maximum of an adapted process is adapted. -/
-private theorem measurable_biSup_le (hu : ∀ j, Measurable[ℱ j] (u j)) (k : ι) :
+private theorem measurable_biSup_le_of_adapted (hu : ∀ j, Measurable[ℱ j] (u j)) (k : ι) :
     Measurable[ℱ k] fun ω ↦ ⨆ j ≤ k, u j ω :=
   Measurable.iSup fun j ↦ Measurable.iSup fun hj ↦ (hu j).mono (ℱ.mono hj) le_rfl
 
@@ -82,7 +82,7 @@ private theorem measurableSet_iInf_iInter (hu : ∀ j, Measurable[ℱ j] (u j)) 
     exact biSup_mono fun j hj ↦ hj.trans (min_le_left k k₀)
   rw [this]
   exact MeasurableSet.iInter fun k ↦ ℱ.mono (min_le_right k k₀) _
-    (measurableSet_lt measurable_const (measurable_biSup_le hu _))
+    (measurableSet_lt measurable_const (measurable_biSup_le_of_adapted hu _))
 
 /-- If the running maximum up to `n` exceeds `t` only on a set of finite measure, the event that
 the process exceeds `t` at arbitrarily early times is `μ.restrict S`-null for a set `S` that is
@@ -105,7 +105,7 @@ theorem tendsto_measure_restrict_lt_biSup_atBot_zero (hu : ∀ j, Measurable[ℱ
   have h := tendsto_measure_iInter_atBot (μ := μ.restrict S)
     (s := fun k ↦ {ω | t < ⨆ j ≤ k, u j ω})
     (fun k ↦ (ℱ.le k _ (measurableSet_lt measurable_const
-      (measurable_biSup_le hu k))).nullMeasurableSet)
+      (measurable_biSup_le_of_adapted hu k))).nullMeasurableSet)
     (fun k k' hkk' ω (hω : t < ⨆ j ≤ k, u j ω) ↦
       hω.trans_le (biSup_mono fun j hj ↦ hj.trans hkk'))
     ⟨n, ne_top_of_le_ne_top hn (Measure.restrict_apply_le _ _)⟩
@@ -197,7 +197,7 @@ private theorem setLIntegral_rpow_le_add {G : ι → Ω → ℝ≥0∞} (hG : �
     (hp : 1 ≤ p) :
     ∫⁻ ω in S, G j ω ^ p ∂μ ≤ C ^ p * μ.restrict S {ω | δ < ⨆ i ≤ j, G i ω} + δ ^ (p - 1) * K := by
   have hA : MeasurableSet {ω | δ < ⨆ i ≤ j, G i ω} :=
-    ℱ.le j _ (measurableSet_lt measurable_const (measurable_biSup_le hG j))
+    ℱ.le j _ (measurableSet_lt measurable_const (measurable_biSup_le_of_adapted hG j))
   calc ∫⁻ ω in S, G j ω ^ p ∂μ
       ≤ ∫⁻ ω in S, {ω | δ < ⨆ i ≤ j, G i ω}.indicator (fun _ ↦ C ^ p) ω +
           δ ^ (p - 1) * G j ω ∂μ := by

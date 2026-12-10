@@ -45,11 +45,10 @@ treated here.
 
 ## Main results
 
-* `TauCeti.lintegral_tsum_biSup_rpow_withDensity_le`: the weighted inequality above, between the
-  output measure `w dμ` and the input measure `(⨆ j ≤ n, v j) dμ` for a weight `v j` dominating
-  `w` on each conditioning level.
-* `TauCeti.eLpNorm_biSup_condLExp_le`: Doob's inequality for the conditional expectations
-  `μ⁻[w | ℱ j]` of a nonnegative function `w` measurable at time `n`.
+* `TauCeti.lintegral_tsum_biSup_rpow_withDensity_le`: the weighted inequality above, for a family
+  whose members are each dominated by their value at `n` in set integrals over the conditioning
+  sets, between the output measure `w dμ` and the input measure `(⨆ j ≤ n, v j) dμ` for a weight
+  `v j` dominating `w` on each conditioning level.
 * `TauCeti.eLpNorm_tsum_biSup_rpow_rpow_inv_le`: Doob's inequality in `Lᵖ(ℓ^q)` for
   `1 < q ≤ p`.
 * `TauCeti.eLpNorm_tsum_biSup_ofReal_rpow_rpow_inv_le`: the same for countable families
@@ -74,33 +73,31 @@ namespace TauCeti
 variable {Ω ι κ : Type*} {m0 : MeasurableSpace Ω} {μ : Measure Ω} [LinearOrder ι]
   {ℱ : Filtration ι m0} {n : ι}
 
-/-- The running supremum up to `n` of a process measurable up to time `n` is measurable. -/
-private theorem measurable_biSup_le_of_le [Countable ι] {u : ι → Ω → ℝ≥0∞}
-    (hu : ∀ j ≤ n, Measurable[ℱ j] (u j)) :
-    Measurable fun ω ↦ ⨆ j ≤ n, u j ω :=
-  Measurable.biSup (Iic n) (to_countable _) fun j hj ↦ (hu j hj).mono (ℱ.le j) le_rfl
+/-- The sum over a countable family of the `q`-th powers of the running maxima up to `n` is
+measurable. -/
+private theorem measurable_tsum_biSup_rpow [Countable ι] [Countable κ] {u : κ → ι → Ω → ℝ≥0∞}
+    (hu : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (u i j)) (q : ℝ) :
+    Measurable fun ω ↦ ∑' i, (⨆ j ≤ n, u i j ω) ^ q :=
+  Measurable.tsum fun i ↦ (measurable_biSup_le (hu i)).pow_const q
 
-/-- The constant weight one, lifted to its supremum over the times up to `n`, is still one. -/
-private theorem withDensity_biSup_le_one :
-    μ.withDensity (fun _ ↦ ⨆ j, ⨆ (_ : j ≤ n), (1 : ℝ≥0∞)) = μ := by
-  have hone : (fun _ : Ω ↦ ⨆ j, ⨆ (_ : j ≤ n), (1 : ℝ≥0∞)) = 1 := funext fun _ ↦
-    le_antisymm (iSup₂_le fun _ _ ↦ le_rfl) (le_iSup₂_of_le n le_rfl le_rfl)
-  rw [hone, withDensity_one]
+/-- The sum over a countable family of the `q`-th powers of the values at `n` is measurable. -/
+private theorem measurable_tsum_rpow [Countable κ] {u : κ → ι → Ω → ℝ≥0∞}
+    (hu : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (u i j)) (q : ℝ) :
+    Measurable fun ω ↦ ∑' i, u i n ω ^ q :=
+  Measurable.tsum fun i ↦ ((hu i n le_rfl).mono (ℱ.le n) le_rfl).pow_const q
 
-/-- For `0 < q`, the integral of the `q`-th power of a function with values in `[0, ∞]` is the
-`q`-th power of its `L^q` seminorm. -/
-private theorem lintegral_rpow_eq_eLpNorm_ofReal_rpow {ν : Measure Ω} {f : Ω → ℝ≥0∞}
-    (hf : AEMeasurable f ν) {q : ℝ} (hq : 0 < q) :
-    ∫⁻ ω, f ω ^ q ∂ν = eLpNorm f (ENNReal.ofReal q) ν ^ q := by
-  have h := eLpNorm_rpow_eq_lintegral (ENNReal.ofReal_pos.2 hq).ne' ENNReal.ofReal_ne_top hf
-  rw [ENNReal.toReal_ofReal hq.le] at h
-  exact h.symm
+/-- The running supremum up to `n` of the conditional expectations of a function is measurable. -/
+private theorem measurable_biSup_condLExp [Countable ι] (W : Ω → ℝ≥0∞) :
+    Measurable fun ω ↦ ⨆ j ≤ n, μ⁻[W | ℱ j] ω :=
+  measurable_biSup_le fun _ _ ↦ measurable_condLExp _ _ _
 
 /-- **Weighted Doob inequality for families at the diagonal exponent.** For `1 < q`, the sum over
 a countable family of the `q`-th powers of the running maxima up to `n` integrates against the
 weight `w` to at most `(q / (q - 1)) ^ q` times the integral of the sum of the `q`-th powers of the
-values at `n` against `⨆ j ≤ n, v j`, where each `v j` is measurable at time `j` and dominates `w`
-in set integrals over the conditioning sets of time `j`. -/
+values at `n` against `⨆ j ≤ n, v j`. Here each member `u i` of the family is dominated by its
+value at `n` in set integrals over the conditioning sets of time `j ≤ n`, and each `v j` is
+measurable at time `j` and dominates `w` in set integrals over the conditioning sets of time `j`.
+-/
 theorem lintegral_tsum_biSup_rpow_withDensity_le [Countable ι] [Countable κ]
     [SigmaFiniteFiltration μ ℱ] {u : κ → ι → Ω → ℝ≥0∞}
     (hu : ∀ i, ∀ j ≤ n, Measurable[ℱ j] (u i j))
@@ -114,7 +111,7 @@ theorem lintegral_tsum_biSup_rpow_withDensity_le [Countable ι] [Countable κ]
         ∫⁻ ω, ∑' i, u i n ω ^ q ∂μ.withDensity fun ω ↦ ⨆ j ≤ n, v j ω := by
   have hq0 : 0 < q := zero_lt_one.trans hq
   have hU (i : κ) : Measurable fun ω ↦ ⨆ j ≤ n, u i j ω :=
-    measurable_biSup_le_of_le (hu i)
+    measurable_biSup_le (hu i)
   have hun (i : κ) : Measurable (u i n) := (hu i n le_rfl).mono (ℱ.le n) le_rfl
   rw [lintegral_tsum fun i ↦ ((hU i).pow_const q).aemeasurable,
     lintegral_tsum fun i ↦ ((hun i).pow_const q).aemeasurable, ← ENNReal.tsum_mul_left]
@@ -123,25 +120,6 @@ theorem lintegral_tsum_biSup_rpow_withDensity_le [Countable ι] [Countable κ]
     lintegral_rpow_eq_eLpNorm_ofReal_rpow (hun i).aemeasurable hq0,
     ← ENNReal.mul_rpow_of_nonneg _ _ hq0.le]
   exact ENNReal.rpow_le_rpow (eLpNorm_biSup_withDensity_le (hu i) (hsub i) hv hw hq) hq0.le
-
-/-- **Doob's inequality for conditional expectations of a nonnegative function.** For `1 < p < ∞`
-and an a.e. measurable function `w` with values in `[0, ∞]`, the running supremum up to `n` of its
-conditional expectations `μ⁻[w | ℱ j]` has `Lᵖ` seminorm at most `p / (p - 1)` times that of `w`,
-on a σ-finite filtration. -/
-theorem eLpNorm_biSup_condLExp_le [Countable ι] [SigmaFiniteFiltration μ ℱ] {w : Ω → ℝ≥0∞}
-    (hw : AEMeasurable w μ) {p : ℝ} (hp : 1 < p) :
-    eLpNorm (fun ω ↦ ⨆ j ≤ n, μ⁻[w | ℱ j] ω) (ENNReal.ofReal p) μ ≤
-      ENNReal.ofReal (p / (p - 1)) * eLpNorm w (ENNReal.ofReal p) μ := by
-  have h := eLpNorm_biSup_withDensity_le (μ := μ) (ℱ := ℱ) (n := n)
-    (u := fun j ↦ μ⁻[w | ℱ j]) (v := fun _ _ ↦ 1) (w := 1)
-    (fun j _ ↦ measurable_condLExp _ _ _)
-    (fun j hj s hs ↦ by
-      rw [setLIntegral_condLExp (ℱ.le j) μ w hs,
-        setLIntegral_condLExp (ℱ.le n) μ w (ℱ.mono hj _ hs)])
-    (fun _ _ ↦ measurable_const) (fun _ _ _ _ ↦ le_rfl) hp
-  rw [withDensity_one, withDensity_biSup_le_one] at h
-  exact h.trans (mul_le_mul_right (MeasureTheory.eLpNorm_condLExp_le (ℱ.le n) hw
-    (ENNReal.one_le_ofReal.2 hp.le)) _)
 
 /-- Testing the weighted inequality against `g ^ (r - 1)` for a function `g ≤ ∑ᵢ (u i★) ^ q`. -/
 private theorem lintegral_rpow_le_lintegral_tsum_mul_biSup_condLExp [Countable ι] [Countable κ]
@@ -155,12 +133,6 @@ private theorem lintegral_rpow_le_lintegral_tsum_mul_biSup_condLExp [Countable �
       ∫⁻ ω, (∑' i, u i n ω ^ q) * ⨆ j ≤ n, μ⁻[fun ω ↦ g ω ^ (r - 1) | ℱ j] ω ∂μ := by
   set W : Ω → ℝ≥0∞ := fun ω ↦ g ω ^ (r - 1)
   have hW : Measurable W := hg.pow_const _
-  have hF : Measurable fun ω ↦ ∑' i, (⨆ j ≤ n, u i j ω) ^ q := Measurable.tsum fun i ↦
-    (measurable_biSup_le_of_le (hu i)).pow_const q
-  have hG : Measurable fun ω ↦ ∑' i, u i n ω ^ q := Measurable.tsum fun i ↦
-    ((hu i n le_rfl).mono (ℱ.le n) le_rfl).pow_const q
-  have hM : Measurable fun ω ↦ ⨆ j ≤ n, μ⁻[W | ℱ j] ω :=
-    Measurable.biSup (Iic n) (to_countable _) fun j _ ↦ measurable_condLExp' _ _ _
   calc ∫⁻ ω, g ω ^ r ∂μ = ∫⁻ ω, g ω * W ω ∂μ := lintegral_congr fun ω ↦ by
         have h := ENNReal.rpow_add_of_nonneg (x := g ω) 1 (r - 1) zero_le_one (by linarith)
         rwa [add_sub_cancel, ENNReal.rpow_one] at h
@@ -169,13 +141,14 @@ private theorem lintegral_rpow_le_lintegral_tsum_mul_biSup_condLExp [Countable �
         gcongr
         exact hgF ω
     _ = ∫⁻ ω, ∑' i, (⨆ j ≤ n, u i j ω) ^ q ∂μ.withDensity W :=
-        (lintegral_withDensity_eq_lintegral_mul μ hW hF).symm
+        (lintegral_withDensity_eq_lintegral_mul μ hW (measurable_tsum_biSup_rpow hu q)).symm
     _ ≤ ENNReal.ofReal (q / (q - 1)) ^ q *
           ∫⁻ ω, ∑' i, u i n ω ^ q ∂μ.withDensity fun ω ↦ ⨆ j ≤ n, μ⁻[W | ℱ j] ω :=
         lintegral_tsum_biSup_rpow_withDensity_le hu hsub (fun j _ ↦ measurable_condLExp _ _ _)
           (fun j _ s hs ↦ (setLIntegral_condLExp (ℱ.le j) μ W hs).ge) hq
     _ = _ := by
-        rw [lintegral_withDensity_eq_lintegral_mul μ hM hG]
+        rw [lintegral_withDensity_eq_lintegral_mul μ (measurable_biSup_condLExp W)
+          (measurable_tsum_rpow hu q)]
         simp only [Pi.mul_apply, mul_comm]
 
 /-- Doob's inequality at the conjugate exponent `r / (r - 1)` for the conditional expectations of
@@ -188,8 +161,7 @@ private theorem lintegral_biSup_condLExp_rpow_le [Countable ι] [SigmaFiniteFilt
   have hr' : 1 < r / (r - 1) := (Real.HolderConjugate.conjExponent hr).symm.lt
   have hp0 : ENNReal.ofReal (r / (r - 1)) ≠ 0 := (ENNReal.ofReal_pos.2 (by linarith)).ne'
   have hW : Measurable fun ω ↦ g ω ^ (r - 1) := hg.pow_const _
-  have hM : Measurable fun ω ↦ ⨆ j ≤ n, μ⁻[fun ω ↦ g ω ^ (r - 1) | ℱ j] ω :=
-    Measurable.biSup (Iic n) (to_countable _) fun j _ ↦ measurable_condLExp' _ _ _
+  have hM := measurable_biSup_condLExp (μ := μ) (ℱ := ℱ) (n := n) fun ω ↦ g ω ^ (r - 1)
   have hconst : r / (r - 1) / (r / (r - 1) - 1) = r := by
     field_simp
     ring
@@ -222,10 +194,8 @@ private theorem lintegral_rpow_le_of_le_tsum_biSup_rpow [Countable ι] [Countabl
   set G : Ω → ℝ≥0∞ := fun ω ↦ ∑' i, u i n ω ^ q
   set M : Ω → ℝ≥0∞ := fun ω ↦ ⨆ j ≤ n, μ⁻[fun ω ↦ g ω ^ (r - 1) | ℱ j] ω
   set I := ∫⁻ ω, g ω ^ r ∂μ
-  have hG : Measurable G := Measurable.tsum fun i ↦
-    ((hu i n le_rfl).mono (ℱ.le n) le_rfl).pow_const q
-  have hM : Measurable M :=
-    Measurable.biSup (Iic n) (to_countable _) fun j _ ↦ measurable_condLExp' _ _ _
+  have hG : Measurable G := measurable_tsum_rpow hu q
+  have hM : Measurable M := measurable_biSup_condLExp _
   -- Hölder's inequality at the exponents `r` and `r / (r - 1)`, then Doob for `M`.
   have hmain : I ≤ c * ENNReal.ofReal r * (∫⁻ ω, G ω ^ r ∂μ) ^ (1 / r) *
       I ^ ((r - 1) / r) := calc
@@ -265,15 +235,14 @@ private theorem eLpNorm_tsum_biSup_rpow_le [Countable ι] [Countable κ]
         eLpNorm (fun ω ↦ ∑' i, u i n ω ^ q) (ENNReal.ofReal r) μ := by
   set F : Ω → ℝ≥0∞ := fun ω ↦ ∑' i, (⨆ j ≤ n, u i j ω) ^ q
   set G : Ω → ℝ≥0∞ := fun ω ↦ ∑' i, u i n ω ^ q
-  have hF : Measurable F := Measurable.tsum fun i ↦
-    (measurable_biSup_le_of_le (hu i)).pow_const q
-  have hG : Measurable G :=
-    Measurable.tsum fun i ↦ ((hu i n le_rfl).mono (ℱ.le n) le_rfl).pow_const q
+  have hF : Measurable F := measurable_tsum_biSup_rpow hu q
+  have hG : Measurable G := measurable_tsum_rpow hu q
   rcases hr.eq_or_lt with rfl | hr1
   · -- At `r = 1` the estimate is the weighted inequality for the unit weight.
-    have h := lintegral_tsum_biSup_rpow_withDensity_le hu hsub (v := fun _ _ ↦ 1) (w := 1)
-      (fun _ _ ↦ measurable_const) (fun _ _ _ _ ↦ le_rfl) hq
-    rw [withDensity_one, withDensity_biSup_le_one] at h
+    have h := lintegral_tsum_biSup_rpow_withDensity_le hu hsub (v := fun j ↦ μ⁻[1 | ℱ j])
+      (w := 1) (fun _ _ ↦ measurable_condLExp _ _ _)
+      (fun j _ s hs ↦ (setLIntegral_condLExp (ℱ.le j) μ 1 hs).ge) hq
+    rw [withDensity_one, withDensity_biSup_condLExp_one] at h
     rw [ENNReal.ofReal_one, mul_one,
       eLpNorm_one_eq_lintegral_eNorm hF.aestronglyMeasurable,
       eLpNorm_one_eq_lintegral_eNorm hG.aestronglyMeasurable]
@@ -334,11 +303,8 @@ theorem eLpNorm_tsum_biSup_rpow_rpow_inv_le [Countable ι] [Countable κ]
     rw [ENNReal.mul_rpow_of_nonneg _ _ hqi, ← ENNReal.rpow_mul, mul_inv_cancel₀ hq0.ne',
       ENNReal.rpow_one, ENNReal.ofReal_mul hq1,
       ENNReal.ofReal_rpow_of_nonneg (div_nonneg hp0.le hq0.le) hqi]
-  rw [hrw _ (Measurable.tsum fun i ↦
-      (measurable_biSup_le_of_le (hu i)).pow_const q).aemeasurable,
-    hrw _ (Measurable.tsum fun i ↦ ((hu i n le_rfl).mono (ℱ.le n)
-      le_rfl).pow_const q).aemeasurable,
-    hconst, ← ENNReal.mul_rpow_of_nonneg _ _ hqi]
+  rw [hrw _ (measurable_tsum_biSup_rpow hu q).aemeasurable,
+    hrw _ (measurable_tsum_rpow hu q).aemeasurable, hconst, ← ENNReal.mul_rpow_of_nonneg _ _ hqi]
   exact ENNReal.rpow_le_rpow (eLpNorm_tsum_biSup_rpow_le hu hsub hq
     ((one_le_div hq0).2 hqp)) hqi
 
