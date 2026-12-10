@@ -498,8 +498,8 @@ theorem Martingale.ae_tendsto_condExp_iInf {F : Filtration ℤ mΩ}
   obtain ⟨h_anti, h_iInf, _⟩ := F.antitone_sub_natCast_iInf (μ := μ) n
   have h := tendsto_ae_condExp_iInf (μ := μ) h_anti (F.le _) (f n)
   rw [h_iInf] at h
-  filter_upwards [h, ae_all_iff.2 fun i : ℕ => hf.condExp_ae_eq (show n - i ≤ n by omega)]
-    with ω hω hi
+  filter_upwards [h, ae_all_iff.2 fun i : ℕ =>
+    hf.condExp_ae_eq (sub_le_self n (Nat.cast_nonneg i))] with ω hω hi
   rw [← TauCeti.map_sub_natCast_atTop_eq n, tendsto_map'_iff]
   exact hω.congr hi
 
@@ -519,7 +519,7 @@ theorem Martingale.tendsto_eLpNorm_sub_condExp_iInf {F : Filtration ℤ mΩ}
   rw [h_iInf] at h
   rw [← TauCeti.map_sub_natCast_atTop_eq n, tendsto_map'_iff]
   exact h.congr fun i => eLpNorm_congr_ae
-    ((hf.condExp_ae_eq (show n - i ≤ n by omega)).sub EventuallyEq.rfl)
+    ((hf.condExp_ae_eq (sub_le_self n (Nat.cast_nonneg i))).sub EventuallyEq.rfl)
 
 /-- **Conditional expectation converges in `Lᵖ` along a filtration (Lévy's upward theorem, `Lᵖ`
 form).**
