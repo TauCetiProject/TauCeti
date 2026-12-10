@@ -10,29 +10,23 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Produc
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MultiPlace
 
 /-!
-# Multi-place bideterminant expansion, uniqueness, polynomiality, and continuity
+# Multi-place bideterminant expansion and uniqueness
 
 For a finite index type `Φ` of places, dimensions `N, N', n : Φ → ℕ`, and Young diagrams
 `μ : Φ → YoungDiagram` with `(μ τ).colLen 0 ≤ n τ`, this file establishes the multi-place
-polynomial-model properties of `TauCeti.DualWeylModule.prodSchurMatrix` over any commutative ring
-`R`:
+bideterminant expansion and uniqueness characterization of `TauCeti.DualWeylModule.prodSchurMatrix`
+over any commutative ring `R`:
 
-* **Expansion and uniqueness**: left multiplication `prodMvPolynomialMulLeft z` expands the
-  multi-place standard bideterminant
+* Left multiplication `prodMvPolynomialMulLeft z` expands the multi-place standard bideterminant
   `∏ τ : Φ, rename (Sigma.mk τ) (bideterminant R (μ τ) (hμ τ) (ssytFilling (T τ)))` as a linear
   combination of the linearly independent family
   (`linearIndependent_prod_rename_bideterminant_ssytFilling`) with coefficients
   `prodSchurMatrix μ z T U` (`prodMvPolynomialMulLeft_prod_rename_bideterminant`), and this
-  expansion uniquely characterizes `prodSchurMatrix μ z` (`prodSchurMatrix_eq_iff`). Splitting off
-  `d τ` full columns of height `N τ` at each place gives the determinant-normalized expansion and
-  uniqueness (`prod_rename_bideterminant_eq_prod_pow_mul`, `submatrix_prodSchurMatrix_eq_iff`,
+  expansion uniquely characterizes `prodSchurMatrix μ z` (`prodSchurMatrix_eq_iff`).
+* Splitting off `d τ` full columns of height `N τ` at each place gives the determinant-normalized
+  expansion and uniqueness (`prod_rename_bideterminant_eq_prod_pow_mul`,
+  `submatrix_prodSchurMatrix_eq_iff`,
   `prodMvPolynomialMulLeft_prod_rename_bideterminant_eq_prod_pow_mul`).
-* **Integer polynomiality, continuity, and conjugate transpose**: the entries of
-  `prodSchurMatrix μ z` are evaluations of universal integer polynomials
-  (`map_prodSchurMatrix_mvPolynomialX`), `prodSchurMatrix μ` is continuous over any topological
-  commutative ring (`continuous_prodSchurMatrix`), and
-  `(prodSchurMatrix μ z)ᴴ = (prodSchurMatrix μ (fun τ ↦ (z τ).map star))ᵀ`
-  (`conjTranspose_prodSchurMatrix`).
 
 ## Main results
 
@@ -47,12 +41,6 @@ polynomial-model properties of `TauCeti.DualWeylModule.prodSchurMatrix` over any
 * `TauCeti.DualWeylModule.submatrix_prodSchurMatrix_eq_iff`,
   `TauCeti.DualWeylModule.prodMvPolynomialMulLeft_prod_rename_bideterminant_eq_prod_pow_mul`:
   determinant-normalized multi-place expansion and uniqueness with full columns split off.
-* `TauCeti.DualWeylModule.map_prodSchurMatrix_mvPolynomialX`: `prodSchurMatrix μ z` is obtained by
-  evaluating the universal integer-polynomial multi-place Schur matrix at `z`.
-* `TauCeti.DualWeylModule.continuous_prodSchurMatrix`: continuity of `prodSchurMatrix μ` over any
-  topological commutative ring.
-* `TauCeti.DualWeylModule.conjTranspose_prodSchurMatrix`: conjugate transpose identity for
-  `prodSchurMatrix μ z` over any commutative star ring.
 
 ## References
 
@@ -62,7 +50,7 @@ polynomial-model properties of `TauCeti.DualWeylModule.prodSchurMatrix` over any
   **44** (1982), 207–278.
 
 Adapted from `src/Lib/GLn/SchurModule/SchurMatrix.lean` (`New.sum_schur_smul_nablaBasis`,
-`New.GL.schur_eq_of_expansion`, `New.continuous_schur`) in `grh-lean`
+`New.GL.schur_eq_of_expansion`) in `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
@@ -201,52 +189,5 @@ theorem prodMvPolynomialMulLeft_prod_rename_bideterminant_eq_prod_pow_mul {Φ : 
   simpa only [submatrix_apply, id] using (submatrix_prodSchurMatrix_eq_iff hμ hν h hN).mp rfl T
 
 end Expansion
-
-section PolynomialityAndContinuity
-
-variable {R : Type*} [CommRing R] {Φ : Type*} [Fintype Φ] {N N' : Φ → ℕ}
-
-/-- **Integer polynomiality of multi-place Schur matrices.** The entries of `prodSchurMatrix μ z`
-are obtained by evaluating the universal integer-polynomial multi-place Schur matrix at the entries
-of `z`. -/
-theorem map_prodSchurMatrix_mvPolynomialX (μ : Φ → YoungDiagram)
-    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
-    (prodSchurMatrix μ fun τ ↦
-        Matrix.of fun b a ↦ (X (⟨τ, b, a⟩ : Σ τ : Φ, Fin (N' τ) × Fin (N τ)) :
-          MvPolynomial (Σ τ : Φ, Fin (N' τ) × Fin (N τ)) ℤ)).map
-        (aeval fun ⟨τ, b, a⟩ ↦ z τ b a) =
-      prodSchurMatrix μ z := by
-  have h := prodSchurMatrix_map μ
-    (aeval (R := ℤ) fun ⟨τ, b, a⟩ ↦ z τ b a).toRingHom
-    (fun τ ↦ Matrix.of fun b a ↦ (X (⟨τ, b, a⟩ : Σ τ : Φ, Fin (N' τ) × Fin (N τ)) :
-      MvPolynomial (Σ τ : Φ, Fin (N' τ) × Fin (N τ)) ℤ))
-  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at h
-  rw [h]
-  congr 1
-  ext τ b a
-  simp
-
-/-- **Continuity of multi-place Schur matrices.** Over any topological commutative ring,
-`prodSchurMatrix μ` depends continuously on the family of matrices `z`. -/
-theorem continuous_prodSchurMatrix [TopologicalSpace R] [IsTopologicalSemiring R]
-    (μ : Φ → YoungDiagram) :
-    Continuous (prodSchurMatrix (R := R) (N := N) (N' := N') μ) := by
-  refine continuous_pi fun T ↦ continuous_pi fun U ↦ ?_
-  simp only [prodSchurMatrix_apply]
-  have h : ∀ τ : Φ, Continuous (fun z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R ↦
-      schurMatrix (μ τ) (z τ) (T τ) (U τ)) := fun τ ↦
-    ((continuous_apply (U τ)).comp ((continuous_apply (T τ)).comp
-      (continuous_schurMatrix (R := R) (N := N τ) (N' := N' τ) (μ τ)))).comp (continuous_apply τ)
-  fun_prop
-
-/-- The conjugate transpose of a multi-place Schur matrix is the transpose of the multi-place Schur
-matrix of the entrywise conjugate family, over any commutative star ring `R`. -/
-theorem conjTranspose_prodSchurMatrix [StarRing R] (μ : Φ → YoungDiagram)
-    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
-    (prodSchurMatrix μ z)ᴴ = (prodSchurMatrix μ (fun τ ↦ (z τ).map star))ᵀ := by
-  simp only [prodSchurMatrix_def, conjTranspose_kroneckerPi, transpose_kroneckerPi,
-    conjTranspose_schurMatrix]
-
-end PolynomialityAndContinuity
 
 end TauCeti.DualWeylModule
