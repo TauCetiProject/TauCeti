@@ -29,6 +29,11 @@ variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fint
 noncomputable def laurentChart (s : Seed c row 1 B) : LaurentRing R I →ₐ[R] B :=
   (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) s.chart).val
 
+/-- The Laurent chart is the untwisting of the based seed chart at unit parameter one. -/
+theorem laurentChart_eq_untwistedEquiv (s : Seed c row 1 B) :
+    s.laurentChart = (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) s.chart).val :=
+  (rfl)
+
 /-- The Laurent chart evaluates after retwisting the monomials at parameter one. -/
 theorem laurentChart_eq_eval_comp (s : Seed c row 1 B) :
     s.laurentChart = s.chart.eval.comp
@@ -72,6 +77,12 @@ theorem exchangeElement_mul_coordinate_eq_polynomial (s : Seed c row 1 B) (k : K
   rw [ExchangeData.toLaurent_exchangeNumeratorPolynomial,
     exchangeElement_mul_coordinate_eq_laurentChart]
 
+/-- In a commutative ambient algebra, the Laurent chart evaluates at the seed coordinates. -/
+theorem laurentChart_eq_aeval {A : Type*} [CommSemiring A] [Algebra R A]
+    (s : Seed c row 1 A) :
+    s.laurentChart = LaurentRing.aeval (fun i ↦ s.chart.monomial (Finsupp.single i 1)) :=
+  LaurentRing.aeval_unique _ _ s.laurentChart_X
+
 /-- In a commutative ambient algebra, the cleared exchange equals evaluation of the formal
 exchange numerator at the other chart coordinates. -/
 theorem exchangeElement_mul_coordinate {A : Type*} [CommSemiring A] [Algebra R A]
@@ -80,9 +91,8 @@ theorem exchangeElement_mul_coordinate {A : Type*} [CommSemiring A] [Algebra R A
       LaurentRing.aeval
         (fun i : {i : I // i ≠ row k} ↦ s.chart.monomial (Finsupp.single i.val 1))
         (s.state.exchangeNumerator c k) := by
-  have h : s.laurentChart = LaurentRing.aeval (fun i ↦ s.chart.monomial (Finsupp.single i 1)) :=
-    LaurentRing.aeval_unique _ _ s.laurentChart_X
-  rw [exchangeElement_mul_coordinate_eq_laurentChart, h, LaurentRing.aeval_rename]
+  rw [exchangeElement_mul_coordinate_eq_laurentChart, s.laurentChart_eq_aeval,
+    LaurentRing.aeval_rename]
   rfl
 
 end TauCeti.Seed

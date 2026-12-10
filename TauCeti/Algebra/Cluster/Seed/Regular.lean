@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Cluster.Seed.Exchange
 public import TauCeti.Algebra.Cluster.Seed.Laurent.Chart
 public import TauCeti.Algebra.Cluster.Seed.Word
 public import TauCeti.Algebra.MvPolynomial.Laurent.Exchange
-public import TauCeti.Algebra.MvPolynomial.Laurent.Polynomial
 
 import TauCeti.Algebra.Cluster.ExchangeData.Regular
 import TauCeti.Algebra.MvPolynomial.Laurent.Regular

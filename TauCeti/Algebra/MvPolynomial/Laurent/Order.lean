@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.MonoidAlgebra.Valuation
-public import TauCeti.Algebra.MvPolynomial.Laurent.Partial
+public import TauCeti.Algebra.MvPolynomial.Laurent.Sum
 
 /-!
 # Order in a Laurent variable
@@ -70,5 +70,33 @@ theorem mem_partiallyLaurent_iff_variableOrder_nonneg (p : LaurentRing R K) (S :
   simp only [mem_partiallyLaurent_iff, variableOrder_algebraMap, Finset.le_inf_iff,
     ← WithTop.coe_zero, WithTop.coe_le_coe]
   exact ⟨fun h i hi m hm ↦ h m hm i hi, fun h m hm i hi ↦ h i hi m hm⟩
+
+/-- If the inverse regrouping has nonnegative order in the uninverted left variables,
+then the Laurent polynomial already has nonnegative exponents in those variables. -/
+theorem mem_partiallyLaurent_of_variableOrder_partiallyLaurentSumAlgEquiv_symm_nonneg
+    {J : Type*} {T : Set J} {S : Set K} {p : LaurentRing (partiallyLaurent R T) K}
+    (h : ∀ i ∉ S, 0 ≤ variableOrder R (Sum.inl i : K ⊕ J)
+      (algebraMap (LaurentRing R (K ⊕ J)) (FractionRing (LaurentRing R (K ⊕ J)))
+        ((partiallyLaurentSumAlgEquiv R K T).symm p : LaurentRing R (K ⊕ J)))) :
+    p ∈ partiallyLaurent (partiallyLaurent R T) S := by
+  classical
+  rw [mem_partiallyLaurent_iff]
+  intro a ha i hi
+  let q := (partiallyLaurentSumAlgEquiv R K T).symm p
+  have hord := h i hi
+  rw [variableOrder_algebraMap, Finset.le_inf_iff] at hord
+  have ha0 : (p.coeff a : LaurentRing R J).coeff ≠ 0 :=
+    fun hc ↦ Finsupp.mem_support_iff.mp ha (Subtype.ext (AddMonoidAlgebra.coeff_injective hc))
+  obtain ⟨b, hb⟩ := Finsupp.support_nonempty_iff.mpr ha0
+  let n : (K ⊕ J) →₀ ℤ := Finsupp.sumFinsuppAddEquivProdFinsupp.symm (a, b)
+  have hcoeff : (q : LaurentRing R (K ⊕ J)).coeff n = (p.coeff a : LaurentRing R J).coeff b := by
+    simpa only [q, AlgEquiv.apply_symm_apply, n] using
+      (coeff_coeff_partiallyLaurentSumAlgEquiv q a b).symm
+  have hn : n ∈ (q : LaurentRing R (K ⊕ J)).coeff.support := by
+    rw [Finsupp.mem_support_iff, hcoeff]
+    exact Finsupp.mem_support_iff.mp hb
+  have hn0 := hord n hn
+  have hcoord : n (Sum.inl i) = a i := by simp [n]
+  exact hcoord ▸ WithTop.coe_le_coe.mp hn0
 
 end TauCeti.LaurentRing

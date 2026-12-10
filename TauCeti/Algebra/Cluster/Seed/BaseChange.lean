@@ -45,13 +45,12 @@ theorem clusterAlgebra_baseChange_ext (s : Seed c row u B)
     f = g := by
   let : Algebra R D := Algebra.compHom D (algebraMap R C)
   have : IsScalarTower R C D := IsScalarTower.of_algebraMap_eq' rfl
-  apply Algebra.TensorProduct.ext
-  · exact AlgHom.ext fun a ↦ (f.commutes a).trans (g.commutes a).symm
-  · apply AlgHom.ext_of_eq_adjoin (s.clusterAlgebra_def S)
-    rintro _ ((hx | ⟨j, rfl⟩) | ⟨j, hj, rfl⟩)
-    · obtain ⟨t, ht, k, rfl⟩ := mem_clusterVariables_iff.mp hx
-      exact hm t ht k
-    · exact hf j
-    · exact hi j hj
+  apply Algebra.TensorProduct.ext_ring
+  apply AlgHom.ext_of_eq_adjoin (s.clusterAlgebra_def S)
+  rintro _ ((hx | ⟨j, rfl⟩) | ⟨j, hj, rfl⟩)
+  · obtain ⟨t, ht, k, rfl⟩ := mem_clusterVariables_iff.mp hx
+    exact hm t ht k
+  · exact hf j
+  · exact hi j hj
 
 end TauCeti.Seed

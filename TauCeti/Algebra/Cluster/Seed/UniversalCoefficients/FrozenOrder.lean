@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Cluster.Seed.UniversalCoefficients.LaurentCoord
 
 import Mathlib.Algebra.Tropical.BigOperators
 import TauCeti.Algebra.Cluster.CoefficientSemifield.Order
-import TauCeti.Algebra.MvPolynomial.Laurent.Sum
 
 /-!
 # Frozen orders for universal polynomial cluster seeds
@@ -59,12 +58,6 @@ private theorem toTotalLaurent_injective (r : K → ℕ) (I : Type*) :
     Function.Injective (toTotalLaurent r I) :=
   Subtype.val_injective.comp (partiallyLaurentSumAlgEquiv ℤ I (endpoints r)).symm.injective
 
-private theorem toTotalLaurent_apply (r : K → ℕ) (I : Type*)
-    (p : LaurentRing (UniversalCoefficientRing r) I) :
-    toTotalLaurent r I p = (sumAlgEquiv ℤ I (Σ k : K, Fin (r k + 1))).symm
-      (AddMonoidAlgebra.mapRingHom (I →₀ ℤ) (partiallyLaurent ℤ (endpoints r)).val.toRingHom p) :=
-  coe_partiallyLaurentSumAlgEquiv_symm p
-
 private theorem toTotalLaurent_X (r : K → ℕ) (i : I) :
     toTotalLaurent r I (LaurentRing.X i) = LaurentRing.X (Sum.inl i) := by
   classical
@@ -72,8 +65,8 @@ private theorem toTotalLaurent_X (r : K → ℕ) (i : I) :
       (sumAlgEquiv ℤ I (Σ k : K, Fin (r k + 1))).symm
         (AddMonoidAlgebra.single (Finsupp.single i 1)
           (1 : LaurentRing ℤ (Σ k : K, Fin (r k + 1)))) := by
-    rw [toTotalLaurent_apply, LaurentRing.X_def, AddMonoidAlgebra.mapRingHom_single,
-      map_one]
+    refine (coe_partiallyLaurentSumAlgEquiv_symm (LaurentRing.X i)).trans ?_
+    rw [LaurentRing.X_def, AddMonoidAlgebra.mapAlgHom_single, map_one]
   rw [h1]
   have hx : AddMonoidAlgebra.single (Finsupp.single i 1)
       (1 : LaurentRing ℤ (Σ k : K, Fin (r k + 1))) =
@@ -84,12 +77,17 @@ private theorem toTotalLaurent_X (r : K → ℕ) (i : I) :
 private theorem toTotalLaurent_algebraMap_X (r : K → ℕ) (I : Type*) (k : K) (l : Fin (r k + 1)) :
     toTotalLaurent r I (algebraMap (UniversalCoefficientRing r) _ (X k l)) =
       LaurentRing.X (Sum.inr ⟨k, l⟩) := by
+  refine (coe_partiallyLaurentSumAlgEquiv_symm
+    (algebraMap (UniversalCoefficientRing r) _ (X k l))).trans ?_
   have hmap := RingHom.congr_fun (AddMonoidAlgebra.mapRingHom_comp_algebraMap
     (M := I →₀ ℤ) (partiallyLaurent ℤ (endpoints r)).val.toRingHom) (X k l)
-  simp only [RingHom.comp_apply] at hmap
-  rw [toTotalLaurent_apply, hmap]
-  rw [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, Subalgebra.val_apply, coe_X,
-    ← sumAlgEquiv_X_inr (R := ℤ) (K := I), AlgEquiv.symm_apply_apply]
+  calc
+    _ = (sumAlgEquiv ℤ I _).symm
+        (algebraMap (LaurentRing ℤ _) _ ((partiallyLaurent ℤ (endpoints r)).val (X k l))) :=
+      congrArg (sumAlgEquiv ℤ I _).symm hmap
+    _ = _ := by
+      rw [Subalgebra.val_apply, coe_X, ← sumAlgEquiv_X_inr (R := ℤ) (K := I),
+        AlgEquiv.symm_apply_apply]
 
 private noncomputable def toTotalFractionRing (r : K → ℕ) (I : Type*) :
     FractionRing (LaurentRing (UniversalCoefficientRing r) I) →+*
@@ -105,33 +103,6 @@ private theorem toTotalFractionRing_algebraMap (r : K → ℕ) (I : Type*)
     (p : LaurentRing (UniversalCoefficientRing r) I) :
     toTotalFractionRing r I (algebraMap _ _ p) = algebraMap _ _ (toTotalLaurent r I p) := by
   rw [toTotalFractionRing, IsFractionRing.map, IsLocalization.map_eq]
-
-private theorem mem_partiallyLaurent_of_variableOrder_toTotalLaurent_nonneg
-    {r : K → ℕ} {p : LaurentRing (UniversalCoefficientRing r) I} {S : Set I}
-    (h : ∀ i ∉ S, 0 ≤ variableOrder ℤ (Sum.inl i : I ⊕ Σ k : K, Fin (r k + 1))
-      (algebraMap (LaurentRing ℤ (I ⊕ Σ k : K, Fin (r k + 1)))
-        (FractionRing (LaurentRing ℤ (I ⊕ Σ k : K, Fin (r k + 1))))
-        (toTotalLaurent r I p))) :
-    p ∈ partiallyLaurent (UniversalCoefficientRing r) S := by
-  classical
-  rw [mem_partiallyLaurent_iff]
-  intro m hm i hi
-  have hord := h i hi
-  rw [variableOrder_algebraMap, Finset.le_inf_iff] at hord
-  have hm0 : (p.coeff m : LaurentRing ℤ (Σ k : K, Fin (r k + 1))).coeff ≠ 0 :=
-    fun hc ↦ Finsupp.mem_support_iff.mp hm (Subtype.ext (AddMonoidAlgebra.coeff_injective hc))
-  obtain ⟨b, hb⟩ := Finsupp.support_nonempty_iff.mpr hm0
-  let n : (I ⊕ Σ k : K, Fin (r k + 1)) →₀ ℤ :=
-    Finsupp.sumFinsuppAddEquivProdFinsupp.symm (m, b)
-  have hcoeff : (toTotalLaurent r I p).coeff n =
-      ((p.coeff m : LaurentRing ℤ (Σ k : K, Fin (r k + 1))).coeff b) := by
-    simp [toTotalLaurent_apply, coeff_sumAlgEquiv_symm, n]
-  have hn_mem : n ∈ (toTotalLaurent r I p).coeff.support := by
-    rw [Finsupp.mem_support_iff, hcoeff]
-    exact Finsupp.mem_support_iff.mp hb
-  have hn0 := hord n hn_mem
-  have hcoord : n (Sum.inl i) = m i := by simp [n]
-  exact hcoord ▸ WithTop.coe_le_coe.mp hn0
 
 end TotalLaurent
 
@@ -337,16 +308,14 @@ private theorem tropicalEvaluation_mutated_coeff [DecidableEq I] [DecidableEq K]
     QsfZero.tropicalEvaluation (Sum.inl j₀)
       (((d.mutation (CoefficientSystem.trivial _) k).polynomial j).coeff l) = 1 := by
   let ev := QsfZero.tropicalEvaluation (K := PosIdx K I r) (Sum.inl j₀)
+  rw [ExchangeData.mutation_polynomial, ExchangeData.degree_mutatedPolynomial] at hl
+  rw [ExchangeData.mutation_polynomial]
   by_cases hj : j = k
   · subst hj
-    rw [ExchangeData.mutation_polynomial, ExchangeData.mutatedPolynomial_self,
-      ExchangePolynomial.coeff_reverse]
-    rw [ExchangeData.mutation_polynomial, ExchangeData.degree_mutatedPolynomial] at hl
-    simp only [hl, ↓reduceIte]
+    rw [ExchangeData.coeff_mutatedPolynomial_self, ite_eq_left hl]
     exact ihc j _ (Nat.sub_le _ _)
-  · rw [ExchangeData.mutation_polynomial, ExchangeData.mutatedPolynomial_of_ne _ _ hj]
-    rw [ExchangeData.mutation_polynomial, ExchangeData.degree_mutatedPolynomial] at hl
-    simp only [CoefficientSystem.trivial_normalize, ExchangePolynomial.coeff_dilate, map_mul]
+  · rw [ExchangeData.coeff_mutatedPolynomial_of_ne _ _ hj]
+    simp only [CoefficientSystem.trivial_normalizer, Units.val_one, one_mul, map_mul]
     have hu0 : Units.map ev.toMonoidHom (d.polynomial k).constantUnit = 1 :=
       Units.ext (by simpa [ev] using ihc k 0 (Nat.zero_le _))
     have hud : Units.map ev.toMonoidHom (d.polynomial k).leadingUnit = 1 :=
@@ -377,25 +346,14 @@ private theorem untrop_tropicalEvaluation_prod_coord_zpow [Fintype I]
         QsfZero (PosIdx K I r))) =
       (d.exchangeExponent k l j₀ : WithTop ℤ) := by
   classical
-  let ev := QsfZero.tropicalEvaluation (K := PosIdx K I r) (Sum.inl j₀)
   rw [Units.coe_prod, map_prod, untrop_prod]
   trans ∑ j : I, if j = j₀ then (d.exchangeExponent k l j₀ : WithTop ℤ) else 0
   · refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [QsfZero.untrop_tropicalEvaluation_zpow (x j) (ihx j)]
     by_cases hj : j = j₀
     · subst hj
-      simp only [↓reduceIte]
-      exact QsfZero.untrop_tropicalEvaluation_zpow_of_eq_trop_one (x j) (by simpa using ihx j)
-        (d.exchangeExponent k l j)
-    · have hu : Units.map ev.toMonoidHom (x j) = 1 :=
-        Units.ext (by simpa [ev, Finsupp.single_eq_of_ne (Ne.symm hj), ← trop_zero] using ihx j)
-      have hevq : ev ((x j ^ d.exchangeExponent k l j : Qsf (PosIdx K I r)) :
-          QsfZero (PosIdx K I r)) = 1 :=
-        congrArg Units.val (by
-          rw [map_zpow, hu, one_zpow] :
-            Units.map ev.toMonoidHom (x j ^ d.exchangeExponent k l j) = 1)
-      dsimp only [ev] at hevq
-      rw [hevq, untrop_one]
-      simp [hj]
+      simp
+    · simp [hj, Finsupp.single_eq_of_ne (Ne.symm hj)]
   · simp
 
 private theorem tropicalEvaluation_posExchangeElement [Fintype I]
@@ -476,7 +434,7 @@ theorem laurentCoord_mem_partiallyLaurent (B : ExchangeMatrix row) (r : K → �
     (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (w : List K) (i : I) :
     laurentCoord B r hr hd w i ∈
       partiallyLaurent (UniversalCoefficientRing r) (Set.range row) := by
-  apply mem_partiallyLaurent_of_variableOrder_toTotalLaurent_nonneg
+  apply mem_partiallyLaurent_of_variableOrder_partiallyLaurentSumAlgEquiv_symm_nonneg
   intro j₀ hj₀
   have hval : algebraMap (LaurentRing ℤ (PosIdx K I r))
       (FractionRing (LaurentRing ℤ (PosIdx K I r)))
@@ -486,6 +444,10 @@ theorem laurentCoord_mem_partiallyLaurent (B : ExchangeMatrix row) (r : K → �
     congr 1
     rw [← laurentChart_laurentCoord B r hr hd w i]
     exact (DFunLike.congr_fun (laurentChart_seed B r hr hd) _).symm
+  -- The ring map is inverse regrouping followed by the inclusion into the full Laurent ring.
+  change 0 ≤ variableOrder ℤ (Sum.inl j₀ : PosIdx K I r)
+    (algebraMap (LaurentRing ℤ (PosIdx K I r)) (FractionRing (LaurentRing ℤ (PosIdx K I r)))
+      (toTotalLaurent r I (laurentCoord B r hr hd w i)))
   rw [hval, QsfZero.variableOrder_eq_tropicalEvaluation,
     (tropicalEvaluation_posWord_invariant B r hr hd hj₀ w).2 i, untrop_trop]
   exact WithTop.coe_nonneg.mpr (Finsupp.single_nonneg.mpr (zero_le_one : (0 : ℤ) ≤ 1) j₀)

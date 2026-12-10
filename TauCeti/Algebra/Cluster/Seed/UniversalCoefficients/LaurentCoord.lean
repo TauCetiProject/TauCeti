@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.Seed.UniversalCoefficients.Basic
-public import TauCeti.Algebra.Cluster.Seed.CommonLaurent
+public import TauCeti.Algebra.Cluster.Seed.Laurent.Common
 
 /-!
 # Universal polynomial Laurent coordinates
@@ -56,6 +56,20 @@ theorem laurentChart_laurentCoord_of_isMutationWord (B : ExchangeMatrix row) (r 
       ⟨seed B r hr hd, admissible_seed B hr hd⟩ w).val = t :=
     (Seed.isTotal_admissible.isMutationWord_iff _ t w).mp h
   rw [ht]
+
+/-- In any selected chart containing a reached universal coordinate, its expansion is
+the Laurent representative of that coordinate along the admitted word. -/
+theorem laurentChartExpansion_coordinate_of_isMutationWord (B : ExchangeMatrix row) (r : K → ℕ)
+    (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) {w : List K}
+    {t : Seed (CoefficientSystem.trivial (UniversalCoefficientRing r)) row 1
+      (FractionRing (LaurentRing (UniversalCoefficientRing r) I))}
+    (h : (seed B r hr hd).IsMutationWord w t) (S : Set {i : I // i ∉ Set.range row}) (i : I)
+    (hi : (t.chart.monomial (Finsupp.single i 1) :
+      FractionRing (LaurentRing (UniversalCoefficientRing r) I)) ∈
+        (seed B r hr hd).chartAlgebra S) :
+    (seed B r hr hd).laurentChartExpansion S ⟨_, hi⟩ = laurentCoord B r hr hd w i :=
+  ((seed B r hr hd).laurentChartExpansion_eq_iff S).2
+    (laurentChart_laurentCoord_of_isMutationWord B r hr hd h i)
 
 /-- At the empty word, `laurentCoord` is the initial Laurent variable. -/
 @[simp]

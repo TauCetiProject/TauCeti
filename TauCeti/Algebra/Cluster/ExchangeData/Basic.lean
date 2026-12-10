@@ -182,6 +182,14 @@ def binary (B : ExchangeMatrix row) : ExchangeData 𝕂 row where
 theorem binary_polynomial (B : ExchangeMatrix row) (k : K) :
     (binary (𝕂 := 𝕂) B).polynomial k = ExchangePolynomial.binary := (rfl)
 
+/-- Binary exchange data have degree one in every direction, so the divided column
+is the original column. -/
+@[simp]
+theorem dividedColumn_binary (B : ExchangeMatrix row) (k : K) (i : I) :
+    (binary (𝕂 := 𝕂) B).dividedColumn k i = B.matrix i k := by
+  rw [dividedColumn_def, binary_exchange, binary_polynomial, ExchangePolynomial.degree_binary,
+    Nat.cast_one, Int.ediv_one]
+
 /-- Binary exchange data: `H_k = 1 + T` (`ExchangePolynomial.binary`) in every direction. -/
 def IsBinary (d : ExchangeData 𝕂 row) : Prop := ∀ k, d.polynomial k = ExchangePolynomial.binary
 
@@ -414,6 +422,16 @@ theorem mutationWord_eq_foldl (c : CoefficientSystem 𝕂 R) (d : ExchangeData �
 @[simp]
 theorem mutationWord_cons (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row)
     (k : K) (w : List K) : d.mutationWord c (k :: w) = (d.mutation c k).mutationWord c w := (rfl)
+
+/-- Mutating normalized binary exchange data along a word mutates its exchange matrix
+and retains binary polynomials. -/
+theorem mutationWord_binary {c : CoefficientSystem 𝕂 R}
+    (hc : c.IsNormalized ExchangePolynomial.binary) (B : ExchangeMatrix row) (w : List K) :
+    (binary (𝕂 := 𝕂) B).mutationWord c w = binary (B.mutationWord w) := by
+  induction w generalizing B with
+  | nil => simp
+  | cons k w ih =>
+    rw [mutationWord_cons, mutation_binary hc, ExchangeMatrix.mutationWord_cons, ih]
 
 @[simp]
 theorem mutationWord_append (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) (u v : List K) :
