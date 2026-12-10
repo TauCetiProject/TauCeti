@@ -55,23 +55,26 @@ variable (P : IntegralPointsPresentation n I A) (Q : IntegralPointsPresentation 
 /-- **Which presented points come from a smaller ring.** Along an injective homomorphism
 `f : B →+* A`, a presented point over `A` is the image of a presented point over `B` exactly
 when its matrix is the image of an invertible matrix over `B`: that matrix satisfies the
-equations of the Hopf ideal over `B` because its image does over `A`. -/
+equations of the Hopf ideal over `B` because its image does over `A`, by
+`TauCeti.GeneralLinear.map_hopfIdealPointsSubgroup_eq_inf_range_of_injective`. -/
 theorem mem_range_map_iff {f : B →+* A} (hinj : Function.Injective f) {x : P.val} :
     x ∈ (Q.map P f).range ↔
       (x : Matrix.GeneralLinearGroup (Fin n) A) ∈
         (Matrix.GeneralLinearGroup.map (n := Fin n) f).range := by
-  refine ⟨?_, ?_⟩
+  refine ⟨?_, fun hx => ?_⟩
   · rintro ⟨g, rfl⟩
     exact ⟨g, (Q.coe_map P f g).symm⟩
-  · rintro ⟨g, hg⟩
-    have hgI : g ∈ hopfIdealPointsSubgroup n I B := by
-      refine (mem_hopfIdealPointsSubgroup_iff n I B g).mpr fun a ha => hinj ?_
-      have h0 := (mem_hopfIdealPointsSubgroup_iff n I A _).mp (P.property.le x.property) a ha
-      rw [← hg, ← f.toIntAlgHom_toRingHom, ← mapValue_pointsMulEquiv_symm_apply,
-        AlgHom.mapValue_apply, WithConv.ofConv_toConv, AlgHom.comp_apply,
-        RingHom.toIntAlgHom_apply] at h0
-      rw [h0, map_zero]
-    exact ⟨⟨g, Q.property.ge hgI⟩, Subtype.ext ((Q.coe_map P f _).trans hg)⟩
+  · -- Read `f` as a homomorphism of `ℤ`-algebras, the form in which the Hopf ideal sees it.
+    have hφ : Function.Injective f.toIntAlgHom := by rwa [RingHom.toIntAlgHom_coe]
+    have hmem : (x : Matrix.GeneralLinearGroup (Fin n) A) ∈
+        hopfIdealPointsSubgroup n I A ⊓
+          (Matrix.GeneralLinearGroup.map (n := Fin n) f).range :=
+      Subgroup.mem_inf.mpr ⟨P.property.le x.property, hx⟩
+    rw [← f.toIntAlgHom_toRingHom,
+      ← map_hopfIdealPointsSubgroup_eq_inf_range_of_injective n I hφ,
+      f.toIntAlgHom_toRingHom] at hmem
+    obtain ⟨g, hg, hgx⟩ := hmem
+    exact ⟨⟨g, Q.property.ge hg⟩, Subtype.ext ((Q.coe_map P f _).trans hgx)⟩
 
 /-- A presented point is fixed by the endomorphism induced by a ring endomorphism `τ` of the
 value ring exactly when each of its matrix entries is fixed by `τ`. -/

@@ -150,8 +150,9 @@ theorem map_fixedSubgroup_chevalleyGraphAut_comp_frobenius (hinj : Function.Inje
 /-- **The fixed points of a graph–Frobenius map descend to a smaller ring.** Let `σ ^ r = 1` and
 let `f : B →+* A` be an injective ring homomorphism whose range contains every element of `A`
 fixed by `x ↦ x ^ p ^ (k * r)`. Then `f` induces an isomorphism from the fixed points of
-`γ_σ ∘ Frob_{p ^ k}` on `G_sc(t)(B)` onto its fixed points on `G_sc(t)(A)`. The rings `A` and
-`B` are arbitrary, and nothing is assumed about `p`, `k` or `r`.
+`γ_σ ∘ Frob_{p ^ k}` on `G_sc(t)(B)` onto its fixed points on `G_sc(t)(A)`. Here `A` and `B`
+are any commutative rings of exponential characteristic `p`; no condition is imposed on `k` or
+`r`.
 
 The finite-field case is the specialization to `p` prime, `k ≠ 0`, `r ≠ 0`, `A` an algebraic
 closure of `ZMod p` and `B` a field with `p ^ (k * r)` elements: then the fixed points over the

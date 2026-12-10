@@ -9,6 +9,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Frobenius.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.SimplyConnected
 public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.LieAlgebra.DiagramAutomorphism.Root.Subgroup
 public import TauCeti.LinearAlgebra.Basis.DiagonalTorus.CharacterMap
+import TauCeti.Algebra.Group.End
 
 /-!
 # Pinned graph automorphisms of Chevalley points
@@ -342,16 +343,20 @@ theorem chevalleyGraphAut_comp_frobenius_pow (hσ : σ ∈ t.diagramSymmetry) (p
         (t.chevalleyGraphAut ht hσ A : _ →* _).comp
           ((t.scChevalleyDatum ht).frobenius p k A)) ^ r =
       (t.scChevalleyDatum ht).frobenius p (k * r) A := by
-  -- The graph automorphism and the Frobenius, as commuting endomorphisms under composition.
-  have hc : Commute
-      (MulDistribMulAction.toMonoidEnd (MulAut ((t.scChevalleyDatum ht).points A))
-        ((t.scChevalleyDatum ht).points A) (t.chevalleyGraphAut ht hσ A))
-      (show _root_.Monoid.End ((t.scChevalleyDatum ht).points A) from
-        (t.scChevalleyDatum ht).frobenius p k A) :=
-    t.chevalleyGraphAut_comp_frobenius ht hσ p k A
-  refine (hc.mul_pow r).trans ?_
-  rw [← map_pow, t.chevalleyGraphAut_pow_eq_one ht hσ A hr, map_one, one_mul]
-  exact (t.scChevalleyDatum ht).frobenius_pow p k A r
+  have hγ : (⇑(t.chevalleyGraphAut ht hσ A))^[r] = id := by
+    rw [← FunLike.coe_pow_eq_iterate, t.chevalleyGraphAut_pow_eq_one ht hσ A hr, MulAut.coe_one]
+  refine MonoidHom.ext fun g => ?_
+  -- Powers in the endomorphism monoid are iterates, on both sides.
+  rw [← (t.scChevalleyDatum ht).frobenius_pow p k A r]
+  refine (congrFun (_root_.Monoid.End.coe_pow _ _ r) g).trans
+    (Eq.trans ?_ (congrFun (_root_.Monoid.End.coe_pow _ _ r) g).symm)
+  -- The one definitional step, forced by the statement: `Monoid.End G` unfolds to `G →* G`, so
+  -- the two endomorphisms coerce to the functions `γ_σ ∘ Frob` (by `MonoidHom.coe_comp` and
+  -- `MonoidHom.coe_coe`) and `Frob`.
+  change (⇑(t.chevalleyGraphAut ht hσ A) ∘ ⇑((t.scChevalleyDatum ht).frobenius p k A))^[r] g =
+    (⇑((t.scChevalleyDatum ht).frobenius p k A))^[r] g
+  rw [Function.Commute.comp_iterate (t.chevalleyGraphAut_frobenius ht hσ p k A), hγ,
+    Function.id_comp]
 
 /-- A homomorphism of value rings intertwines the graph–Frobenius maps `γ_σ ∘ Frob_{p ^ k}` of
 the two point groups. -/
