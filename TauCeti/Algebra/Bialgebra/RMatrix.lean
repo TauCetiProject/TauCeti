@@ -1,0 +1,266 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Bialgebra.TensorProduct
+
+/-!
+# R-matrices of bialgebras
+
+An R-matrix of a bialgebra `H` over a commutative semiring `k` is a unit `R` of `H ⊗[k] H` such
+that `Δᵒᵖ(h) = R Δ(h) R⁻¹` for all `h : H`, `(Δ ⊗ id) R = R₁₃ R₂₃` and `(id ⊗ Δ) R = R₁₃ R₁₂`.
+A bialgebra with an R-matrix is a quasitriangular bialgebra.
+
+For `R = Σ aᵢ ⊗ bᵢ`, the legs of `R` in `(H ⊗[k] H) ⊗[k] H` are the images of `R` under three
+algebra maps of Mathlib:
+
+* `R₁₂ = Σ (aᵢ ⊗ bᵢ) ⊗ 1` is `Algebra.TensorProduct.includeLeft R`;
+* `R₁₃ = Σ (aᵢ ⊗ 1) ⊗ bᵢ` is `Algebra.TensorProduct.map includeLeft (AlgHom.id k H) R`;
+* `R₂₃ = Σ (1 ⊗ aᵢ) ⊗ bᵢ` is `Algebra.TensorProduct.map includeRight (AlgHom.id k H) R`.
+
+The identity for `Δ ⊗ id` lives in `(H ⊗[k] H) ⊗[k] H` and uses these legs. The identity for
+`id ⊗ Δ` lives in `H ⊗[k] (H ⊗[k] H)` and uses the legs `R₁₃ = Σ aᵢ ⊗ (1 ⊗ bᵢ)` and
+`R₁₂ = Σ aᵢ ⊗ (bᵢ ⊗ 1)` of that bracketing. The Yang-Baxter equation is stated in
+`(H ⊗[k] H) ⊗[k] H`.
+
+## Main definitions
+
+* `TauCeti.RMatrix k H`: the R-matrices of the bialgebra `H`.
+* `TauCeti.RMatrix.map`: the image `(f ⊗ f) R` of an R-matrix under a surjective bialgebra
+  morphism `f`, in particular under a bialgebra equivalence.
+* `TauCeti.RMatrix.ofIsCocomm`: the R-matrix `1` of a cocommutative bialgebra.
+
+## Main statements
+
+* `TauCeti.RMatrix.comm_comul_eq`: `Δᵒᵖ(h) = R Δ(h) R⁻¹`.
+* `TauCeti.RMatrix.includeLeft_mul_map_comul`: `R₁₂ (Δ ⊗ id)(y) = (Δᵒᵖ ⊗ id)(y) R₁₂`.
+* `TauCeti.RMatrix.projectRight_R` and `TauCeti.RMatrix.projectLeft_R`: the counit identities
+  `(ε ⊗ id) R = 1` and `(id ⊗ ε) R = 1`.
+* `TauCeti.RMatrix.yang_baxter`: the Yang-Baxter equation `R₁₂ R₁₃ R₂₃ = R₂₃ R₁₃ R₁₂`.
+
+## References
+
+* P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor Categories*, Mathematical Surveys and
+  Monographs 205, AMS, 2015, Definition 8.3.1.
+* C. Kassel, *Quantum Groups*, Graduate Texts in Mathematics 155, Springer, 1995, Chapter VIII.
+-/
+
+public noncomputable section
+
+open scoped TensorProduct
+
+namespace TauCeti
+
+open _root_.Algebra.TensorProduct in
+/-- An R-matrix of a bialgebra `H` over `k`: a unit `R` of `H ⊗[k] H` with
+`Δᵒᵖ(h) R = R Δ(h)` for all `h`, `(Δ ⊗ id) R = R₁₃ R₂₃` in `(H ⊗[k] H) ⊗[k] H` and
+`(id ⊗ Δ) R = R₁₃ R₁₂` in `H ⊗[k] (H ⊗[k] H)`. -/
+@[ext]
+structure RMatrix (k H : Type*) [CommSemiring k] [Semiring H] [Bialgebra k H] where
+  /-- The R-matrix, a unit of `H ⊗[k] H`. -/
+  R : (H ⊗[k] H)ˣ
+  /-- The opposite comultiplication is the conjugate of the comultiplication by `R`. -/
+  comm_comul_mul : ∀ h : H,
+    Algebra.TensorProduct.comm k H H (Bialgebra.comulAlgHom k H h) * R =
+      R * Bialgebra.comulAlgHom k H h
+  /-- `(Δ ⊗ id) R = R₁₃ R₂₃` in `(H ⊗[k] H) ⊗[k] H`. -/
+  comul_left :
+    map (Bialgebra.comulAlgHom k H) (AlgHom.id k H) (R : H ⊗[k] H) =
+      map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (R : H ⊗[k] H) *
+        map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (R : H ⊗[k] H)
+  /-- `(id ⊗ Δ) R = R₁₃ R₁₂` in `H ⊗[k] (H ⊗[k] H)`. -/
+  comul_right :
+    map (AlgHom.id k H) (Bialgebra.comulAlgHom k H) (R : H ⊗[k] H) =
+      map (AlgHom.id k H) (includeRight : H →ₐ[k] H ⊗[k] H) (R : H ⊗[k] H) *
+        map (AlgHom.id k H) (includeLeft : H →ₐ[k] H ⊗[k] H) (R : H ⊗[k] H)
+
+namespace RMatrix
+
+open _root_.Algebra.TensorProduct
+
+variable {k H H' : Type*} [CommSemiring k] [Semiring H] [Bialgebra k H] [Semiring H']
+  [Bialgebra k H']
+
+/-- The opposite comultiplication is `h ↦ R Δ(h) R⁻¹`. -/
+theorem comm_comul_eq (r : RMatrix k H) (h : H) :
+    Algebra.TensorProduct.comm k H H (Bialgebra.comulAlgHom k H h) =
+      r.R * Bialgebra.comulAlgHom k H h * ↑r.R⁻¹ := by
+  rw [← r.comm_comul_mul, mul_assoc, Units.mul_inv, mul_one]
+
+/-- The counit identity `(ε ⊗ id) R = 1`. -/
+theorem projectRight_R (r : RMatrix k H) :
+    Bialgebra.TensorProduct.projectRight (r.R : H ⊗[k] H) = 1 := by
+  let ψ : H ⊗[k] H →ₐ[k] H :=
+    (Bialgebra.TensorProduct.projectRight : H ⊗[k] H →ₐc[k] H).toAlgHom
+  -- Apply `ψ ⊗ id` to `(Δ ⊗ id) R = R₁₃ R₂₃`: the result is `R = (1 ⊗ (ε ⊗ id) R) R`.
+  have hΔ (z : H ⊗[k] H) :
+      map ψ (AlgHom.id k H) (map (Bialgebra.comulAlgHom k H) (AlgHom.id k H) z) = z := by
+    induction z using TensorProduct.inductionOn with
+    | tmul a b => simp [ψ]
+    | add x y hx hy => simp only [map_add, hx, hy]
+  have h₁₃ (z : H ⊗[k] H) :
+      map ψ (AlgHom.id k H) (map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) z) =
+        includeRight (ψ z) := by
+    induction z using TensorProduct.inductionOn with
+    | tmul a b => simp [ψ, TensorProduct.smul_tmul']
+    | add x y hx hy => simp only [map_add, hx, hy]
+  have h₂₃ (z : H ⊗[k] H) :
+      map ψ (AlgHom.id k H) (map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) z) = z := by
+    induction z using TensorProduct.inductionOn with
+    | tmul a b => simp [ψ]
+    | add x y hx hy => simp only [map_add, hx, hy]
+  have h := congrArg (map ψ (AlgHom.id k H)) r.comul_left
+  rw [hΔ, map_mul, h₁₃, h₂₃] at h
+  have h₁ : includeRight (ψ r.R) = (1 : H ⊗[k] H) := r.R.isUnit.mul_eq_right.1 h.symm
+  simpa [ψ] using congrArg ψ h₁
+
+/-- The counit identity `(id ⊗ ε) R = 1`. -/
+theorem projectLeft_R (r : RMatrix k H) :
+    Bialgebra.TensorProduct.projectLeft (r.R : H ⊗[k] H) = 1 := by
+  let φ : H ⊗[k] H →ₐ[k] H :=
+    (Bialgebra.TensorProduct.projectLeft : H ⊗[k] H →ₐc[k] H).toAlgHom
+  -- Apply `id ⊗ φ` to `(id ⊗ Δ) R = R₁₃ R₁₂`: the result is `R = ((id ⊗ ε) R ⊗ 1) R`.
+  have hΔ (z : H ⊗[k] H) :
+      map (AlgHom.id k H) φ (map (AlgHom.id k H) (Bialgebra.comulAlgHom k H) z) = z := by
+    induction z using TensorProduct.inductionOn with
+    | tmul a b => simp [φ]
+    | add x y hx hy => simp only [map_add, hx, hy]
+  have h₁₃ (z : H ⊗[k] H) :
+      map (AlgHom.id k H) φ (map (AlgHom.id k H) (includeRight : H →ₐ[k] H ⊗[k] H) z) =
+        (includeLeft : H →ₐ[k] H ⊗[k] H) (φ z) := by
+    induction z using TensorProduct.inductionOn with
+    | tmul a b => simp [φ]
+    | add x y hx hy => simp only [map_add, hx, hy]
+  have h₁₂ (z : H ⊗[k] H) :
+      map (AlgHom.id k H) φ (map (AlgHom.id k H) (includeLeft : H →ₐ[k] H ⊗[k] H) z) = z := by
+    induction z using TensorProduct.inductionOn with
+    | tmul a b => simp [φ]
+    | add x y hx hy => simp only [map_add, hx, hy]
+  have h := congrArg (map (AlgHom.id k H) φ) r.comul_right
+  rw [hΔ, map_mul, h₁₃, h₁₂] at h
+  have h₁ : (includeLeft : H →ₐ[k] H ⊗[k] H) (φ r.R) = (1 : H ⊗[k] H) :=
+    r.R.isUnit.mul_eq_right.1 h.symm
+  simpa [φ] using congrArg φ h₁
+
+/-- Conjugation by `R₁₂` turns `Δ ⊗ id` into `Δᵒᵖ ⊗ id` on `H ⊗[k] H`. -/
+theorem includeLeft_mul_map_comul (r : RMatrix k H) (y : H ⊗[k] H) :
+    (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H) r.R *
+        map (Bialgebra.comulAlgHom k H) (AlgHom.id k H) y =
+      map (Algebra.TensorProduct.comm k H H).toAlgHom (AlgHom.id k H)
+          (map (Bialgebra.comulAlgHom k H) (AlgHom.id k H) y) *
+        (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H) r.R := by
+  induction y using TensorProduct.inductionOn with
+  | tmul a b =>
+    simp only [map_tmul, includeLeft_apply, tmul_mul_tmul, AlgHom.id_apply, AlgEquiv.coe_toAlgHom,
+      r.comm_comul_mul, one_mul, mul_one]
+  | add x y hx hy => rw [map_add, map_add, mul_add, add_mul, hx, hy]
+
+/-- The Yang-Baxter equation `R₁₂ R₁₃ R₂₃ = R₂₃ R₁₃ R₁₂` in `(H ⊗[k] H) ⊗[k] H`. -/
+theorem yang_baxter (r : RMatrix k H) :
+    (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H) r.R *
+        map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (r.R : H ⊗[k] H) *
+        map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (r.R : H ⊗[k] H) =
+      map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (r.R : H ⊗[k] H) *
+        map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) (r.R : H ⊗[k] H) *
+        (includeLeft : H ⊗[k] H →ₐ[k] (H ⊗[k] H) ⊗[k] H) r.R := by
+  have h₁₃ (z : H ⊗[k] H) :
+      map (Algebra.TensorProduct.comm k H H).toAlgHom (AlgHom.id k H)
+        (map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) z) =
+        map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) z := by
+    rw [← AlgHom.comp_apply, ← map_comp, AlgHom.comp_id, comm_comp_includeLeft]
+  have h₂₃ (z : H ⊗[k] H) :
+      map (Algebra.TensorProduct.comm k H H).toAlgHom (AlgHom.id k H)
+        (map (includeRight : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) z) =
+        map (includeLeft : H →ₐ[k] H ⊗[k] H) (AlgHom.id k H) z := by
+    rw [← AlgHom.comp_apply, ← map_comp, AlgHom.comp_id, comm_comp_includeRight]
+  rw [mul_assoc, ← r.comul_left, r.includeLeft_mul_map_comul, r.comul_left, map_mul, h₁₃, h₂₃]
+
+variable (k H) in
+/-- For a cocommutative bialgebra, `1` is an R-matrix. -/
+def ofIsCocomm [Coalgebra.IsCocomm k H] : RMatrix k H where
+  R := 1
+  comm_comul_mul h := by
+    rw [← AlgEquiv.coe_toLinearEquiv (Algebra.TensorProduct.comm k H H),
+      Algebra.TensorProduct.comm_toLinearEquiv]
+    simp
+  comul_left := by simp
+  comul_right := by simp
+
+@[simp]
+theorem ofIsCocomm_R [Coalgebra.IsCocomm k H] : (ofIsCocomm k H).R = 1 :=
+  (rfl)
+
+section Map
+
+variable (r : RMatrix k H) (f : H →ₐc[k] H')
+
+private theorem comm_comul_mul_map (hf : Function.Surjective f) (h' : H') :
+    Algebra.TensorProduct.comm k H' H' (Bialgebra.comulAlgHom k H' h') *
+        map (f : H →ₐ[k] H') (f : H →ₐ[k] H') r.R =
+      map (f : H →ₐ[k] H') (f : H →ₐ[k] H') r.R * Bialgebra.comulAlgHom k H' h' := by
+  obtain ⟨h, rfl⟩ := hf h'
+  rw [← BialgHom.coe_toAlgHom, ← AlgHom.comp_apply, ← BialgHom.map_comp_comulAlgHom,
+    AlgHom.comp_apply, comm_comp_map_apply, ← map_mul, ← map_mul, r.comm_comul_mul]
+
+private theorem comul_left_map :
+    map (Bialgebra.comulAlgHom k H') (AlgHom.id k H')
+      (map (f : H →ₐ[k] H') (f : H →ₐ[k] H') r.R) =
+      map (includeLeft : H' →ₐ[k] H' ⊗[k] H') (AlgHom.id k H')
+      (map (f : H →ₐ[k] H') (f : H →ₐ[k] H') r.R) *
+        map (includeRight : H' →ₐ[k] H' ⊗[k] H') (AlgHom.id k H')
+      (map (f : H →ₐ[k] H') (f : H →ₐ[k] H') r.R) := by
+  -- Each leg map commutes with `f ⊗ f` up to `(f ⊗ f) ⊗ f`.
+  have hleg (g : H →ₐ[k] H ⊗[k] H) (g' : H' →ₐ[k] H' ⊗[k] H')
+      (hg : (map (f : H →ₐ[k] H') (f : H →ₐ[k] H')).comp g = g'.comp (f : H →ₐ[k] H'))
+      (z : H ⊗[k] H) :
+      map g' (AlgHom.id k H') (map (f : H →ₐ[k] H') (f : H →ₐ[k] H') z) =
+        map (map (f : H →ₐ[k] H') (f : H →ₐ[k] H')) (f : H →ₐ[k] H')
+          (map g (AlgHom.id k H) z) := by
+    rw [← AlgHom.comp_apply, ← AlgHom.comp_apply, ← map_comp, ← map_comp, hg, AlgHom.id_comp,
+      AlgHom.comp_id]
+  rw [hleg _ _ (BialgHom.map_comp_comulAlgHom f), r.comul_left, map_mul,
+    hleg _ _ (map_comp_includeLeft _ _), hleg _ _ (map_comp_includeRight _ _)]
+
+private theorem comul_right_map :
+    map (AlgHom.id k H') (Bialgebra.comulAlgHom k H')
+      (map (f : H →ₐ[k] H') (f : H →ₐ[k] H') r.R) =
+      map (AlgHom.id k H') (includeRight : H' →ₐ[k] H' ⊗[k] H')
+      (map (f : H →ₐ[k] H') (f : H →ₐ[k] H') r.R) *
+        map (AlgHom.id k H') (includeLeft : H' →ₐ[k] H' ⊗[k] H')
+      (map (f : H →ₐ[k] H') (f : H →ₐ[k] H') r.R) := by
+  -- Each leg map commutes with `f ⊗ f` up to `f ⊗ (f ⊗ f)`.
+  have hleg (g : H →ₐ[k] H ⊗[k] H) (g' : H' →ₐ[k] H' ⊗[k] H')
+      (hg : (map (f : H →ₐ[k] H') (f : H →ₐ[k] H')).comp g = g'.comp (f : H →ₐ[k] H'))
+      (z : H ⊗[k] H) :
+      map (AlgHom.id k H') g' (map (f : H →ₐ[k] H') (f : H →ₐ[k] H') z) =
+        map (f : H →ₐ[k] H') (map (f : H →ₐ[k] H') (f : H →ₐ[k] H'))
+          (map (AlgHom.id k H) g z) := by
+    rw [← AlgHom.comp_apply, ← AlgHom.comp_apply, ← map_comp, ← map_comp, hg, AlgHom.id_comp,
+      AlgHom.comp_id]
+  rw [hleg _ _ (BialgHom.map_comp_comulAlgHom f), r.comul_right, map_mul,
+    hleg _ _ (map_comp_includeRight _ _), hleg _ _ (map_comp_includeLeft _ _)]
+
+/-- The image `(f ⊗ f) R` of an R-matrix `R` of `H` under a surjective bialgebra morphism
+`f : H →ₐc[k] H'`, as an R-matrix of `H'`. A bialgebra equivalence `e` gives
+`r.map e.toBialgHom e.surjective`. -/
+def map (hf : Function.Surjective f) : RMatrix k H' where
+  R := Units.map
+    (Algebra.TensorProduct.map (f : H →ₐ[k] H') (f : H →ₐ[k] H') : H ⊗[k] H →* H' ⊗[k] H') r.R
+  comm_comul_mul := comm_comul_mul_map r f hf
+  comul_left := comul_left_map r f
+  comul_right := comul_right_map r f
+
+@[simp]
+theorem coe_map_R (hf : Function.Surjective f) :
+    ((r.map f hf).R : H' ⊗[k] H') =
+      Algebra.TensorProduct.map (f : H →ₐ[k] H') (f : H →ₐ[k] H') r.R :=
+  (rfl)
+
+end Map
+
+end RMatrix
+
+end TauCeti

@@ -117,6 +117,28 @@ theorem projectRight_comp_includeRight :
   ext y
   simp
 
+/-- The left projection is a left inverse of the comultiplication: `(id ⊗ ε) (Δ a) = a`. -/
+@[simp]
+theorem projectLeft_comul {A : Type*} [Semiring A] [_root_.Bialgebra R A] (a : A) :
+    projectLeft (R := R) (H₁ := A) (H₂ := A) (Coalgebra.comul a) = a := by
+  have h (z : A ⊗[R] A) : projectLeft (R := R) z =
+      _root_.TensorProduct.rid R A (Coalgebra.counit.lTensor A z) := by
+    induction z using _root_.TensorProduct.inductionOn with
+    | tmul x y => simp
+    | add x y hx hy => simp only [map_add, hx, hy]
+  rw [h, Coalgebra.lTensor_counit_comul, _root_.TensorProduct.rid_tmul, one_smul]
+
+/-- The right projection is a left inverse of the comultiplication: `(ε ⊗ id) (Δ a) = a`. -/
+@[simp]
+theorem projectRight_comul {A : Type*} [Semiring A] [_root_.Bialgebra R A] (a : A) :
+    projectRight (R := R) (H₁ := A) (H₂ := A) (Coalgebra.comul a) = a := by
+  have h (z : A ⊗[R] A) : projectRight (R := R) z =
+      _root_.TensorProduct.lid R A (Coalgebra.counit.rTensor A z) := by
+    induction z using _root_.TensorProduct.inductionOn with
+    | tmul x y => simp
+    | add x y hx hy => simp only [map_add, hx, hy]
+  rw [h, Coalgebra.rTensor_counit_comul, _root_.TensorProduct.lid_tmul, one_smul]
+
 /-- Tensor products of bialgebra maps commute with the left inclusions. -/
 @[simp]
 theorem map_comp_includeLeft {A B C D : Type*} [Semiring A] [Semiring B] [Semiring C] [Semiring D]
