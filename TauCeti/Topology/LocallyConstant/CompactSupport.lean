@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.LinearAlgebra.Span.Defs
 public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.LocallyConstant.Algebra
@@ -325,6 +326,13 @@ theorem compactlySupported.congrLeftₗ_apply {Y : Type*} [TopologicalSpace Y] (
 theorem compactlySupported.congrLeftₗ_symm {Y : Type*} [TopologicalSpace Y] (h : X ≃ₜ Y) :
     (compactlySupported.congrLeftₗ R M h).symm = compactlySupported.congrLeftₗ R M h.symm :=
   (rfl)
+
+/-- A finitely supported sum of compactly supported functions is evaluated pointwise. -/
+theorem compactlySupported.finsum_apply {ι : Type*} {f : ι → compactlySupported R X M}
+    (hf : (Function.support f).Finite) (x : X) :
+    ((∑ᶠ i, f i : compactlySupported R X M) : LocallyConstant X M) x =
+      ∑ᶠ i, (f i : LocallyConstant X M) x :=
+  ((evalAddMonoidHom x).comp (compactlySupported R X M).subtype.toAddMonoidHom).map_finsum hf
 
 /-- The indicator of a compact clopen set `K`, for instance `1_K • m` when `f = const X m`, has
 compact support. -/
