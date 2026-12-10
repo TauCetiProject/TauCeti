@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedDegreeOneHomotopy
 public import TauCeti.Geometry.Manifold.Morse.Stable.ChartChange
 public import TauCeti.LinearAlgebra.Orientation.LinearMapSign
 public import TauCeti.LinearAlgebra.Orientation.Prod
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # The integral digon homotopy: signs of rigid parametrized intersections
@@ -86,9 +87,12 @@ that the broken counts add up to the difference of the signed counts of the poin
 (`finsum_mem_brokenDegreeOneSign_eq_parametrizedEdgeCoeff_sub`), so that
 `∂₁ ∘ K + K ∘ ∂₀ = E₀ - E₁`
 (`signedMorseBoundary_comp_signedDegreeOneMap_add_eq_parametrizedEdgeMap_sub`), both in the
-namespace `TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmalePair`. If `E₀` and `E₁` agree
-with the integral continuation maps along `Φ 0` and `Φ 1`, `TauCeti.signedDegreeOneHomotopy` makes
-`K` a chain homotopy between the two continuation morphisms over `R`.
+namespace `TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmalePair`. When `Φ 0` and `Φ 1` are
+diffeomorphisms and `(λ, y) ↦ Φ λ y` is differentiable along the edges, `E₀` and `E₁` are the
+integral continuation maps along them; for a smooth family with transverse edges and a smooth
+inverse family, between Morse–Smale pseudo-gradients adapted to Morse functions, `K` is then a
+chain homotopy between the two continuation morphisms over `R`
+(`TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed.Digon`).
 
 ## Main definitions
 
@@ -104,6 +108,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
+* `parametrizedPairComparison_apply_zero_mk`: on the unstable directions, the comparison map of a
+  point `(l, y)` reads only the derivative of `Φ l`.
 * `surjective_parametrizedPairComparison`, `bijective_parametrizedPairComparison`: for a
   Morse–Smale family, the comparison map is onto, and an isomorphism on rigid parametrized
   intersections.
@@ -179,6 +185,19 @@ theorem parametrizedPairComparison_apply (z : ℝ × M) (w : ℝ × ({i // φp.w
         (mfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) z
           (w.1, hX₀.unstableFrame φp z.2 w.2)) :=
   (rfl)
+
+/-- **On the unstable directions, the comparison map reads the derivative of `Φ l` alone.** At a
+point `(l, y)` where `(λ, y) ↦ Φ λ y` is differentiable, the comparison map sends `(0, v)` to the
+normal coordinates of `W^s_{X₁}(q)` at `Φ l y` of the image under the derivative of `Φ l` of the
+unstable frame of `p` on `v`. -/
+theorem parametrizedPairComparison_apply_zero_mk {l : ℝ} {y : M}
+    (hd : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ) (l, y))
+    (v : {i // φp.weight i < 0} → ℝ) :
+    hX₀.parametrizedPairComparison hX₁ φp φq Φ (l, y) (0, v) =
+      hX₁.stableNormal φq (Φ l y)
+        (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (Φ l) y (hX₀.unstableFrame φp y v)) := by
+  rw [parametrizedPairComparison_apply]
+  exact congrArg (hX₁.stableNormal φq (Φ l y)) (hd.mfderiv_uncurry_apply_zero_mk _)
 
 /-- The **sign of a point** `z` of a parametrized intersection from `p` to `q`, where
 `ind q = ind p + 1`, for orientations `op` and `oq` of the unstable manifolds of `X₀` at `p` and of
