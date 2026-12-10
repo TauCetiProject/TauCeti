@@ -51,7 +51,10 @@ private theorem coordinate_mem_chartAlgebra_of_linearIndependent (s : Seed c row
   exact s.upperBound_le_chartAlgebra Set.univ hmem
 
 private theorem exists_simultaneousPath_centralPrincipalExtension [IsDomain R] [Fintype K]
-    (s : Seed c row u D) {t : Seed c row u D} (ht : s.Reachable t) :
+    (s : Seed c row u D)
+    (hrank : LinearIndependent ℚ
+      (s.centralPrincipalExtension.state.exchange.matrix.map (Int.castRingHom ℚ)).col)
+    {t : Seed c row u D} (ht : s.Reachable t) :
     ∃ t₀, s.centralPrincipalExtension.Reachable t₀ ∧
       Relation.ReflTransGen
         (SimultaneousMutationStepWithin (s.centralPrincipalExtension.chart.eval.range : Set _))
@@ -64,9 +67,7 @@ private theorem exists_simultaneousPath_centralPrincipalExtension [IsDomain R] [
   obtain ⟨b₀, hb₀⟩ := (a₀.exists_isMutation_iff k).mpr hu
   have hmem : a₀.exchangeElement k ∈ s.centralPrincipalExtension.chart.eval.range := by
     rw [← hb₀.coordinate_eq, ← chartAlgebra_univ_eq_range]
-    exact coordinate_mem_chartAlgebra_of_linearIndependent s.centralPrincipalExtension
-      (by simpa only [centralPrincipalExtension_state, Int.coe_castRingHom] using
-        s.state.linearIndependent_degreePrincipalExtension)
+    exact coordinate_mem_chartAlgebra_of_linearIndependent s.centralPrincipalExtension hrank
       (ha₀.trans hb₀.step.reachable) _
   exact ⟨b₀, ha₀.trans hb₀.step.reachable,
     .tail hpath (simultaneousMutationStepWithin_iff.mpr ⟨k, hb₀, hab, hmem⟩)⟩
@@ -79,10 +80,13 @@ theorem Reachable.coordinate_mem_chartAlgebra {s t : Seed c row u D}
     (t.chart.monomial (Finsupp.single i 1) : D) ∈ s.chartAlgebra Set.univ := by
   have : IsDomain R := Function.Injective.isDomain (algebraMap R D) s.chart.algebraMap_injective
   let : Fintype K := Fintype.ofInjective row row.injective
-  obtain ⟨t₀, ht₀, hpath⟩ := exists_simultaneousPath_centralPrincipalExtension s ht
+  have hrank : LinearIndependent ℚ
+      (s.centralPrincipalExtension.state.exchange.matrix.map (Int.castRingHom ℚ)).col := by
+    simpa only [centralPrincipalExtension_state, Int.coe_castRingHom] using
+      s.state.linearIndependent_degreePrincipalExtension
+  obtain ⟨t₀, ht₀, hpath⟩ := exists_simultaneousPath_centralPrincipalExtension s hrank ht
   have hmem := coordinate_mem_chartAlgebra_of_linearIndependent s.centralPrincipalExtension
-    (by simpa only [centralPrincipalExtension_state, Int.coe_castRingHom] using
-      s.state.linearIndependent_degreePrincipalExtension) ht₀ (Sum.inl i)
+    hrank ht₀ (Sum.inl i)
   rw [chartAlgebra_univ_eq_range] at hmem
   obtain ⟨a, ha⟩ := (AlgHom.mem_range _).mp hmem
   have hspec :=

@@ -273,7 +273,7 @@ theorem exchangePowerMonomial_mem_units {S : Type*} [SetLike S (I →₀ ℤ)]
     (hα : α + Finsupp.single (row k) 1 ∈ N) :
     s.exchangePowerMonomial k n ∈ (s.chart.subalgebra N).toSubmonoid.units := by
   rw [exchangePowerMonomial_eq_mul_monomial]
-  exact s.chart.algebraMap_mul_monomial_mem_subalgebra_units s.isAlt _ (nsmul_mem hα n)
+  exact s.chart.algebraMap_mul_monomial_mem_subalgebra_units _ (nsmul_mem hα n)
 
 /-- The exchange power monomial is a unit of the coordinate subalgebra on `S` if `S`
 contains the support of the divided column. -/

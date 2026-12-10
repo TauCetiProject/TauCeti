@@ -141,16 +141,17 @@ theorem monomial_mem_subalgebra (M : BasedChart u Λ B) {N : S} {a : L}
 
 omit [AddSubmonoidClass S L] in
 /-- A scalar unit times a chart monomial belongs to the unit group of the subalgebra on an
-additive subgroup containing its exponent, provided the chart form is alternating. -/
+additive subgroup containing its exponent. -/
 theorem algebraMap_mul_monomial_mem_subalgebra_units [AddSubgroupClass S L]
-    (M : BasedChart u Λ B) (hΛ : Λ.IsAlt) {N : S} (r : Rˣ) {a : L} (ha : a ∈ N) :
+    (M : BasedChart u Λ B) {N : S} (r : Rˣ) {a : L} (ha : a ∈ N) :
     Units.map (algebraMap R B).toMonoidHom r * M.monomial a ∈
       (M.subalgebra N).toSubmonoid.units := by
   apply mul_mem
   · rw [Submonoid.mem_units_iff, ← map_inv, Units.coe_map, Units.coe_map]
     exact ⟨(M.subalgebra N).algebraMap_mem _, (M.subalgebra N).algebraMap_mem _⟩
-  · rw [Submonoid.mem_units_iff, M.monomial_inv hΛ]
-    exact ⟨M.monomial_mem_subalgebra ha, M.monomial_mem_subalgebra (neg_mem ha)⟩
+  · rw [Submonoid.mem_units_iff, M.val_inv_monomial]
+    exact ⟨M.monomial_mem_subalgebra ha,
+      (M.subalgebra N).smul_mem (M.monomial_mem_subalgebra (neg_mem ha)) _⟩
 
 omit [AddCommGroup L] [SetLike S L] [AddSubmonoidClass S L] in
 /-- A chart monomial belongs to a subalgebra whenever it contains the coordinates and

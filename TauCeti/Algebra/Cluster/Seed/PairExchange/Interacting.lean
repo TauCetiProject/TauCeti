@@ -163,7 +163,7 @@ private noncomputable def pairCoefficientAlgebraUnit (s : Seed c row u B) (i j :
   (s.pairCoefficientAlgebra i j).toSubmonoid.unitsEquivUnitsType
     ⟨Units.map (algebraMap R B).toMonoidHom r * s.chart.monomial a, by
       rw [pairCoefficientAlgebra_eq_subalgebra_pairLattice]
-      exact s.chart.algebraMap_mul_monomial_mem_subalgebra_units s.isAlt r ha⟩
+      exact s.chart.algebraMap_mul_monomial_mem_subalgebra_units r ha⟩
 
 private theorem coe_pairCoefficientAlgebraUnit (s : Seed c row u B) (i j : K)
     (r : Rˣ) {a : I →₀ ℤ} (ha : a ∈ pairLattice (row i) (row j)) :
@@ -174,16 +174,13 @@ private theorem coe_pairCoefficientAlgebraUnit (s : Seed c row u B) (i j : K)
     Units.map (algebraMap R B).toMonoidHom r * s.chart.monomial a = _)
 
 private theorem sum_inv_mul_coordinate_mul_exchangeTerm_mem_closure
-    (s : Seed c row u B) (hp : 0 < s.state.exchange.matrix (row i) j) :
+    (s : Seed c row u B) (hij : i ≠ j) (hneg : s.state.dividedColumn i (row j) < 0) :
     let x := s.chart.monomial (single (row i) 1)
     let z := s.chart.monomial (single (row j) 1)
     ∑ l ∈ Finset.range (s.state.polynomial i).degree,
         (((z⁻¹ : Bˣ) : B) * ((x : B) * (c.toScalar ((s.state.polynomial i).coeff l) •
           (s.chart.monomial (s.state.exchangeExponent i l) : B)))) ∈
       Subring.closure (insert (z : B) ((s.pairCoefficientAlgebra i j).toSubring : Set B)) := by
-  have hp' := (s.state.dividedColumn_pos_iff j (row i)).mpr hp
-  have hij := s.state.exchange.ne_of_matrix_row_ne_zero hp.ne'
-  have hneg : s.state.dividedColumn i (row j) < 0 := (s.state.dividedColumn_row_pos_iff j i).mp hp'
   dsimp only
   rw [s.pairCoefficientAlgebra_eq_subalgebra_pairLattice, Subalgebra.coe_toSubring,
     ← s.chart.toSubring_subalgebra_pairHalfspace_eq_closure s.isAlt (row.injective.ne hij),
@@ -239,7 +236,7 @@ private theorem coordinate_mul_exchangeElement_mem_unitConstantTerms_of_matrix_r
     simp only [u_coeff, Units.val_mul, IsUnit.unit_spec, r]
   rw [hlead_eq]
   exact C.coe_unit_add_mul_mem_unitConstantTerms hz lead
-    (sum_inv_mul_coordinate_mul_exchangeTerm_mem_closure s hp)
+    (sum_inv_mul_coordinate_mul_exchangeTerm_mem_closure s hij hneg)
 
 private theorem exists_semiconjBy_pairSubring (s : Seed c row u B) (i j : K) :
     let C := (s.pairCoefficientAlgebra i j).toSubring

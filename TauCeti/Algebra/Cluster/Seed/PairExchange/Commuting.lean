@@ -475,15 +475,15 @@ private theorem exchangePowerMonomial_mem_pairCoefficientAlgebra_units (s : Seed
     s.exchangePowerMonomial k n ∈ (s.pairCoefficientAlgebra i j).toSubmonoid.units := by
   rw [pairCoefficientAlgebra_eq_subalgebra_pairLattice]
   apply s.exchangePowerMonomial_mem_units k n (pairLattice (row i) (row j))
-  have hzero' : s.state.exchange.matrix (row j) i = 0 :=
-    s.state.exchange.isSkewSymmetrizer.apply_eq_zero_iff.mp hzero
+  obtain ⟨hi, hj⟩ := dividedColumn_pair_mem_pairLattice s hzero
+  have hi' := (mem_pairLattice.mp hi).2
+  have hj' := (mem_pairLattice.mp hj).1
+  simp only [ExchangeData.dividedColumnVector_apply] at hi' hj'
   rcases hk with rfl | rfl
   · simp [mem_pairLattice, s.state.exchangeExponent_apply_of_ne k 0 (row.injective.ne hne.symm),
-      (s.state.dividedColumn_eq_zero_iff k (row j)).mpr hzero',
-      Finsupp.single_eq_of_ne (row.injective.ne hne.symm)]
+      hi', Finsupp.single_eq_of_ne (row.injective.ne hne.symm)]
   · simp [mem_pairLattice, s.state.exchangeExponent_apply_of_ne k 0 (row.injective.ne hne),
-      (s.state.dividedColumn_eq_zero_iff k (row i)).mpr hzero,
-      Finsupp.single_eq_of_ne (row.injective.ne hne)]
+      hj', Finsupp.single_eq_of_ne (row.injective.ne hne)]
 
 private noncomputable def pairDividedColumnMap (s : Seed c row u B)
     (hzero : s.state.exchange.matrix (row i) j = 0) :
