@@ -172,22 +172,37 @@ theorem toOplax_map {D E : DblCat.{u, v, w, x}} (F : D ⟶ E) :
 theorem toOplax_map₂ {D E : DblCat.{u, v, w, x}} {F G : D ⟶ E} (τ : F ⟶ G) :
     toOplax.map₂ τ = PseudoDoubleFunctor.tightTransToOplax τ := (rfl)
 
-/-- Forgetting to oplax double functors is locally full. -/
-instance (D E : DblCat.{u, v, w, x}) : (toOplax.mapFunctor D E).Full where
-  map_surjective {F G} τ := by
-    obtain ⟨σ, hσ⟩ := (PseudoDoubleFunctor.tightTransEquivOplax (F := F) (G := G)).surjective τ
-    refine ⟨σ, ?_⟩
+/-- Forgetting to oplax double functors is locally fully faithful, with preimage given by
+`PseudoDoubleFunctor.tightTransOfOplax`. -/
+def fullyFaithfulToOplaxMapFunctor (D E : DblCat.{u, v, w, x}) :
+    (toOplax.mapFunctor D E).FullyFaithful where
+  preimage τ := PseudoDoubleFunctor.tightTransOfOplax τ
+  map_preimage {F G} τ := by
+    change OplaxTightTrans F.toOplax G.toOplax at τ
     rw [PrelaxFunctor.mapFunctor_map, toOplax_map₂,
-      ← PseudoDoubleFunctor.tightTransEquivOplax_apply]
-    exact hσ
+      ← PseudoDoubleFunctor.tightTransEquivOplax_apply,
+      ← PseudoDoubleFunctor.tightTransEquivOplax_symm_apply]
+    exact (PseudoDoubleFunctor.tightTransEquivOplax (F := F) (G := G)).apply_symm_apply τ
+  preimage_map {F G} τ := by
+    rw [PrelaxFunctor.mapFunctor_map, toOplax_map₂,
+      ← PseudoDoubleFunctor.tightTransEquivOplax_apply,
+      ← PseudoDoubleFunctor.tightTransEquivOplax_symm_apply]
+    exact (PseudoDoubleFunctor.tightTransEquivOplax (F := F) (G := G)).symm_apply_apply τ
+
+@[simp]
+theorem fullyFaithfulToOplaxMapFunctor_preimage {D E : DblCat.{u, v, w, x}}
+    {F G : D ⟶ E}
+    (τ : (toOplax.mapFunctor D E).obj F ⟶ (toOplax.mapFunctor D E).obj G) :
+    (fullyFaithfulToOplaxMapFunctor D E).preimage τ =
+      PseudoDoubleFunctor.tightTransOfOplax τ := (rfl)
+
+/-- Forgetting to oplax double functors is locally full. -/
+instance (D E : DblCat.{u, v, w, x}) : (toOplax.mapFunctor D E).Full :=
+  (fullyFaithfulToOplaxMapFunctor D E).full
 
 /-- Forgetting to oplax double functors is locally faithful. -/
-instance (D E : DblCat.{u, v, w, x}) : (toOplax.mapFunctor D E).Faithful where
-  map_injective {F G} τ σ h := by
-    apply (PseudoDoubleFunctor.tightTransEquivOplax (F := F) (G := G)).injective
-    rw [PseudoDoubleFunctor.tightTransEquivOplax_apply,
-      PseudoDoubleFunctor.tightTransEquivOplax_apply]
-    exact h
+instance (D E : DblCat.{u, v, w, x}) : (toOplax.mapFunctor D E).Faithful :=
+  (fullyFaithfulToOplaxMapFunctor D E).faithful
 
 end DblCat
 
