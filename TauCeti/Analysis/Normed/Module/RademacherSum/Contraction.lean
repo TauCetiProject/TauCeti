@@ -232,6 +232,43 @@ theorem rademacherMoment_ite_zero_le [NormedSpace ℝ E] {p : ℝ} (hp : 1 ≤ p
     (fun i ↦ by split_ifs <;> norm_num) x
   simpa [ite_smul] using h
 
+/-- **Deleting terms at a positive exponent.** For every `0 < p` in a real normed space, setting
+the coordinates not satisfying `P` to zero at most doubles the `p`-th power of
+`rademacherMoment p`. Writing `U` for the kept part and `V` for the deleted part of a signed sum,
+`2 U = (U + V) + (U - V)`, so `‖U‖ ^ p ≤ ‖U + V‖ ^ p + ‖U - V‖ ^ p`, and flipping the deleted signs
+exchanges `U + V` and `U - V`. For `1 ≤ p` the factor `2` can be dropped
+(`TauCeti.rademacherMoment_ite_zero_le`). -/
+theorem rademacherMoment_ite_zero_rpow_le_two_mul [NormedSpace ℝ E] {p : ℝ} (hp : 0 < p)
+    (P : ι → Prop) [DecidablePred P] (x : ι → E) :
+    rademacherMoment p (fun i ↦ if P i then x i else 0) ^ p ≤ 2 * rademacherMoment p x ^ p := by
+  let δ : ι → ℤˣ := fun i ↦ if P i then 1 else -1
+  have hpt (ε : ι → ℤˣ) : ‖∑ i, ε i • (if P i then x i else 0)‖ ^ p ≤
+      ‖∑ i, ε i • x i‖ ^ p + ‖∑ i, ε i • δ i • x i‖ ^ p := by
+    set U := ∑ i, ε i • (if P i then x i else 0)
+    set V := ∑ i, ε i • (if P i then 0 else x i)
+    have hx : ∑ i, ε i • x i = U + V := by
+      rw [← sum_add_distrib]
+      exact sum_congr rfl fun i _ ↦ by split_ifs <;> simp
+    have hδ : ∑ i, ε i • δ i • x i = U - V := by
+      rw [← sum_sub_distrib]
+      exact sum_congr rfl fun i _ ↦ by split_ifs <;> simp [δ, *]
+    -- `2 ‖U‖ ≤ ‖U + V‖ + ‖U - V‖`, so `‖U‖` is at most the larger of the two norms.
+    have h2 : 2 * ‖U‖ ≤ ‖U + V‖ + ‖U - V‖ := by
+      have h := norm_add_le (U + V) (U - V)
+      rwa [add_add_sub_cancel, ← two_smul ℝ U, norm_smul, Real.norm_two] at h
+    rw [hx, hδ]
+    rcases le_total ‖U + V‖ ‖U - V‖ with h | h
+    · exact (Real.rpow_le_rpow (norm_nonneg _) (by linarith) hp.le).trans
+        (le_add_of_nonneg_left (by positivity))
+    · exact (Real.rpow_le_rpow (norm_nonneg _) (by linarith) hp.le).trans
+        (le_add_of_nonneg_right (by positivity))
+  have hflip : rademacherMoment p x ^ p = 𝔼 ε : ι → ℤˣ, ‖∑ i, ε i • δ i • x i‖ ^ p := by
+    rw [← rademacherMoment_units_smul δ p x, rademacherMoment_rpow]
+  rw [rademacherMoment_rpow, two_mul]
+  nth_rw 2 [hflip]
+  rw [rademacherMoment_rpow, ← expect_add_distrib]
+  exact expect_le_expect fun ε _ ↦ hpt ε
+
 end Contraction
 
 /-! ### Finite truncations of an arbitrary indexed family -/
@@ -247,6 +284,15 @@ theorem rademacherMoment_subtype_monotone [NormedSpace ℝ E] {p : ℝ} (hp : 1 
   dsimp only
   rw [rademacherMoment_subtype_eq_ite hst p x]
   exact rademacherMoment_ite_zero_le hp (fun j : t ↦ (j : α) ∈ s) (fun j : t ↦ x j)
+
+/-- For `0 < p` in a real normed space and `s ⊆ t`, restricting a family from `t` to `s` at most
+doubles the `p`-th power of `rademacherMoment p`. For `1 ≤ p` the restriction does not increase
+it (`TauCeti.rademacherMoment_subtype_monotone`). -/
+theorem rademacherMoment_subtype_rpow_le_two_mul [NormedSpace ℝ E] {p : ℝ} (hp : 0 < p)
+    {s t : Finset α} (hst : s ⊆ t) (x : α → E) :
+    rademacherMoment p (fun i : s ↦ x i) ^ p ≤ 2 * rademacherMoment p (fun i : t ↦ x i) ^ p := by
+  rw [rademacherMoment_subtype_eq_ite hst p x]
+  exact rademacherMoment_ite_zero_rpow_le_two_mul hp (fun j : t ↦ (j : α) ∈ s) (fun j : t ↦ x j)
 
 /-- On a finite index type, restricting to `s : Finset α` does not increase `rademacherMoment p`
 when `1 ≤ p` in a real normed space. -/
