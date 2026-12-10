@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RepresentationTheory.Basic
+public import Mathlib.RepresentationTheory.Intertwining
 
 /-!
 # Restricting the scalars of a representation
@@ -65,5 +66,40 @@ no product instance for `LinearMap.CompatibleSMul` (only the pi-type instance
 theorem restrictScalars_prod (ρ : Representation k G V) (σ : Representation k G W) :
     (ρ.prod σ).restrictScalars R = (ρ.restrictScalars R).prod (σ.restrictScalars R) := by
   ext g v <;> simp [Representation.restrictScalars_apply]
+
+section IntertwiningRestrictScalars
+
+variable {S : Type*} [CommSemiring S] [Algebra S k] {V₁ V₂ : Type*} [AddCommGroup V₁]
+  [Module k V₁] [Module S V₁] [IsScalarTower S k V₁] [AddCommGroup V₂] [Module k V₂]
+  [Module S V₂] [IsScalarTower S k V₂]
+  {ρ₁ : Representation k G V₁} {ρ₂ : Representation k G V₂}
+
+/-- The intertwining map between scalar-restricted representations induced by a linear map
+between representations over `k` that intertwines the two actions: the bundled form of the
+`restrictScalars` construction for intertwining maps. -/
+def IntertwiningMap.restrictScalars (f : V₁ →ₗ[k] V₂)
+    (hf : ∀ (γ : G) (v : V₁), f (ρ₁ γ v) = ρ₂ γ (f v)) :
+    IntertwiningMap (ρ₁.restrictScalars S) (ρ₂.restrictScalars S) :=
+  (f.restrictScalars S).intertwiningMap_of_isIntertwiningMap
+    (ρ₁.restrictScalars S) (ρ₂.restrictScalars S) fun γ v ↦ by
+    simpa [restrictScalars_apply] using hf γ v
+
+/-- The bundled scalar-restricted intertwining map applies as the original linear map. -/
+@[simp]
+theorem IntertwiningMap.restrictScalars_apply (f : V₁ →ₗ[k] V₂)
+    (hf : ∀ (γ : G) (v : V₁), f (ρ₁ γ v) = ρ₂ γ (f v)) (v : V₁) :
+    IntertwiningMap.restrictScalars (S := S) f hf v = f v := by
+  simp [IntertwiningMap.restrictScalars, LinearMap.restrictScalars_apply]
+
+/-- The linear map underlying `Representation.IntertwiningMap.restrictScalars` is the
+scalar restriction of the original linear map. -/
+theorem IntertwiningMap.restrictScalars_toLinearMap (f : V₁ →ₗ[k] V₂)
+    (hf : ∀ (γ : G) (v : V₁), f (ρ₁ γ v) = ρ₂ γ (f v)) :
+    (IntertwiningMap.restrictScalars (S := S) f hf).toLinearMap = f.restrictScalars S :=
+  LinearMap.ext fun v => by
+    simp [IntertwiningMap.toLinearMap_apply, IntertwiningMap.restrictScalars_apply,
+      LinearMap.restrictScalars_apply]
+
+end IntertwiningRestrictScalars
 
 end Representation

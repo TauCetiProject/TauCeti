@@ -266,7 +266,11 @@ carrier.** For a finite-dimensional representation `ρ` of a finite monoid `G` o
 fraction field `K` of a principal ideal domain `O`, there is a finite free `O`-module `L`
 carrying a representation `ρL` of `G` whose scalar extension to `K` is equivalent to `ρ`:
 take a `G`-stable full lattice in `ρ` (`TauCeti.exists_isFullLattice_subrepresentation`) and
-use its own carrier, which recovers `ρ` by `Subrepresentation.rationalizationEquiv`. -/
+use its own carrier, which recovers `ρ` by `Subrepresentation.rationalizationEquiv`.
+
+Ported from PaperLib:
+`PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Map.lean` in
+google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`), Apache 2.0. -/
 theorem TauCeti.exists_free_lattice_equiv [IsDomain O] [IsPrincipalIdealRing O]
     {K : Type u} [Field K] [Algebra O K] [IsFractionRing O K] [Finite G]
     {V : Type u} [AddCommGroup V] [Module K V] [Module O V] [IsScalarTower O K V]
