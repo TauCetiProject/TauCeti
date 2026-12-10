@@ -26,6 +26,8 @@ a circle.
 
 * `TauCeti.MappingTorus.reflHomeomorph`: the homeomorphism
   `MappingTorus (Homeomorph.refl F) ≃ₜ F × UnitAddCircle`.
+* `TauCeti.MappingTorus.reflFiberProj`: the projection onto `F`, the first coordinate of
+  `reflHomeomorph`.
 * `TauCeti.MappingTorus.reflCircleHomeomorph`: the homeomorphism
   `MappingTorus (Homeomorph.refl F) ≃ₜ Circle × F`.
 -/
@@ -43,23 +45,22 @@ private theorem refl_zpow_apply (n : ℤ) (x : F) : (Homeomorph.refl F ^ n) x = 
   -- The identity homeomorphism is the unit of the group `F ≃ₜ F`.
   rw [show Homeomorph.refl F = 1 from rfl, one_zpow, Homeomorph.one_apply]
 
-/-- The fibre coordinate of the mapping torus of the identity. -/
-private def reflFst : MappingTorus (Homeomorph.refl F) → F :=
-  lift (Homeomorph.refl F) Prod.fst fun n x _ ↦ refl_zpow_apply n x
+/-- The projection `[x, t] ↦ x` of the mapping torus of the identity onto its fibre `F`. -/
+def reflFiberProj : C(MappingTorus (Homeomorph.refl F), F) :=
+  ⟨lift (Homeomorph.refl F) Prod.fst fun n x _ ↦ refl_zpow_apply n x,
+    continuous_lift _ _ continuous_fst⟩
 
-private theorem reflFst_mk (x : F) (t : ℝ) : reflFst (mk (Homeomorph.refl F) x t) = x :=
+@[simp]
+theorem reflFiberProj_mk (x : F) (t : ℝ) : reflFiberProj (mk (Homeomorph.refl F) x t) = x :=
   lift_mk _ _ _ x t
-
-private theorem continuous_reflFst : Continuous (reflFst (F := F)) :=
-  continuous_lift _ _ continuous_fst
 
 /-- The map `MappingTorus (Homeomorph.refl F) → F × UnitAddCircle`, `[x, t] ↦ (x, t mod 1)`. -/
 private def reflToProd (z : MappingTorus (Homeomorph.refl F)) : F × UnitAddCircle :=
-  (reflFst z, proj _ z)
+  (reflFiberProj z, proj _ z)
 
 private theorem reflToProd_mk (x : F) (t : ℝ) :
     reflToProd (mk (Homeomorph.refl F) x t) = (x, (t : UnitAddCircle)) := by
-  simp [reflToProd, reflFst_mk]
+  simp [reflToProd]
 
 private theorem bijective_reflToProd : Function.Bijective (reflToProd (F := F)) := by
   refine ⟨fun z w h ↦ ?_, fun p ↦ ?_⟩
@@ -93,7 +94,7 @@ private theorem isOpenMap_reflToProd : IsOpenMap (reflToProd (F := F)) := by
 `(x, t mod 1)`. -/
 def reflHomeomorph : MappingTorus (Homeomorph.refl F) ≃ₜ F × UnitAddCircle :=
   (Equiv.ofBijective reflToProd bijective_reflToProd).toHomeomorphOfContinuousOpen
-    (continuous_reflFst.prodMk (continuous_proj _)) isOpenMap_reflToProd
+    (reflFiberProj.continuous.prodMk (continuous_proj _)) isOpenMap_reflToProd
 
 @[simp]
 theorem reflHomeomorph_mk (x : F) (t : ℝ) :
@@ -110,6 +111,14 @@ circle. -/
 @[simp]
 theorem snd_reflHomeomorph (z : MappingTorus (Homeomorph.refl F)) :
     (reflHomeomorph z).2 = proj _ z := by
+  obtain ⟨⟨x, t⟩, rfl⟩ := mk_surjective _ z
+  simp
+
+/-- The first coordinate of `reflHomeomorph` is the projection of the mapping torus onto its
+fibre. -/
+@[simp]
+theorem fst_reflHomeomorph (z : MappingTorus (Homeomorph.refl F)) :
+    (reflHomeomorph z).1 = reflFiberProj z := by
   obtain ⟨⟨x, t⟩, rfl⟩ := mk_surjective _ z
   simp
 

@@ -80,13 +80,20 @@ nonnegative weight, the positive part of a function inherits integrability from 
 weighted function (`MeasureTheory.Integrable.pos_part_mul`). A function integrable for the
 measure `μ` weighted by `‖h‖ₑ` has an integrable scalar product with `h`
 (`MeasureTheory.integrable_smul_of_integrable_withDensity_enorm`).
+For a countable family of a.e. strongly measurable functions whose norm supremum `⨆ i, ‖f i‖ₑ`
+has finite lower integral, the real supremum is an integrable majorant
+(`MeasureTheory.integrable_toReal_iSup_eNorm`) dominating every member almost everywhere
+(`MeasureTheory.ae_norm_le_toReal_iSup_eNorm`).
 An integrable product with a multiplier bounded away from zero has an integrable
 unweighted factor (`MeasureTheory.Integrable.of_mul_lower_bound`).
 
 The reciprocal of a density over a finite base measure is integrable under the weighted measure,
 even when that measure is infinite (`AEMeasurable.integrable_inv_toReal_withDensity`).
 An almost everywhere measurable real variable lies in `L²` if and only if its extended second
-moment is finite (`AEMeasurable.memLp_two_iff_lintegral_ofReal_sq_ne_top`).
+moment is finite (`AEMeasurable.memLp_two_iff_lintegral_ofReal_sq_ne_top`). An almost everywhere
+measurable extended-real function sandwiched almost everywhere between coercions of two
+integrable real functions has integrable `.toReal`
+(`AEMeasurable.integrable_ereal_toReal_of_le_of_le`).
 
 Mathlib's real-linear isometry `MeasureTheory.withDensitySMulLI`, multiplication by a weight
 `w : α → ℝ≥0` from `L¹(w μ)` to `L¹(μ)`, is `w • u` almost everywhere
@@ -302,6 +309,26 @@ theorem Integrable.smul_of_support_subset {α 𝕜 E : Type*} [NormedRing 𝕜]
   (hf.norm.const_mul K).mono' (hg.smul hf.1)
     (ae_of_all _ (TauCeti.norm_smul_le_mul_norm_of_support_subset hsupp hK))
 
+/-- For a countable family of a.e. strongly measurable functions whose norm supremum
+`⨆ i, ‖f i‖ₑ` has finite lower integral, the real supremum `(⨆ i, ‖f i‖ₑ).toReal` is
+integrable. -/
+theorem integrable_toReal_iSup_eNorm {α ι E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [Countable ι] [NormedAddCommGroup E] {f : ι → α → E}
+    (hf : ∀ i, AEStronglyMeasurable (f i) μ) (hmax : ∫⁻ x, ⨆ i, ‖f i x‖ₑ ∂μ ≠ ∞) :
+    Integrable (fun x ↦ (⨆ i, ‖f i x‖ₑ).toReal) μ :=
+  integrable_toReal_of_lintegral_ne_top (AEMeasurable.iSup fun i ↦ (hf i).eNorm) hmax
+
+/-- For a countable family of a.e. strongly measurable functions whose norm supremum
+`⨆ i, ‖f i‖ₑ` has finite lower integral, each `‖f i‖` is bounded almost everywhere by the real
+supremum `(⨆ j, ‖f j‖ₑ).toReal`. -/
+theorem ae_norm_le_toReal_iSup_eNorm {α ι E : Type*} [MeasurableSpace α] {μ : Measure α}
+    [Countable ι] [NormedAddCommGroup E] {f : ι → α → E}
+    (hf : ∀ i, AEStronglyMeasurable (f i) μ) (hmax : ∫⁻ x, ⨆ i, ‖f i x‖ₑ ∂μ ≠ ∞) (i : ι) :
+    ∀ᵐ x ∂μ, ‖f i x‖ ≤ (⨆ j, ‖f j x‖ₑ).toReal := by
+  filter_upwards [ae_lt_top' (AEMeasurable.iSup fun j ↦ (hf j).eNorm) hmax] with x hx
+  rw [← toReal_eNorm]
+  exact ENNReal.toReal_mono hx.ne (le_iSup (fun j ↦ ‖f j x‖ₑ) i)
+
 /-- The reciprocal of a density is integrable under the changed measure when the
 original measure is finite, even if the changed measure is infinite. Zero and infinite
 density values give reciprocal zero by totalization. No lower bound is required. -/
@@ -314,6 +341,21 @@ theorem _root_.AEMeasurable.integrable_inv_toReal_withDensity {Ω : Type*} {mΩ 
     hw.fun_inv.mono_ac (withDensity_absolutelyContinuous μ w)
   simpa only [ENNReal.toReal_inv] using
     integrable_toReal_of_lintegral_ne_top hi (hle.trans_lt (measure_lt_top μ _)).ne
+
+/-- An almost everywhere measurable `EReal`-valued function sandwiched almost everywhere between
+coercions of two integrable real functions has integrable `.toReal`. -/
+theorem _root_.AEMeasurable.integrable_ereal_toReal_of_le_of_le {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} {u v : Ω → ℝ} {g : Ω → EReal} (hg : AEMeasurable g μ)
+    (hu : Integrable u μ) (hv : Integrable v μ)
+    (hgu : ∀ᵐ x ∂μ, (u x : EReal) ≤ g x) (hgv : ∀ᵐ x ∂μ, g x ≤ (v x : EReal)) :
+    Integrable (fun x ↦ (g x).toReal) μ := by
+  refine integrable_of_le_of_le hg.ereal_toReal.aestronglyMeasurable ?_ ?_ hu hv
+  · filter_upwards [hgu, hgv] with x hl ht
+    exact EReal.coe_le_coe_iff.mp
+      (hl.trans (EReal.le_coe_toReal (lt_of_le_of_lt ht (EReal.coe_lt_top _)).ne))
+  · filter_upwards [hgu, hgv] with x hl ht
+    exact EReal.coe_le_coe_iff.mp
+      ((EReal.coe_toReal_le (lt_of_lt_of_le (EReal.bot_lt_coe _) hl).ne').trans ht)
 
 /-- An integrable function vanishing almost everywhere outside a set stays integrable when an
 operator-valued function bounded on that set is applied to it. -/

@@ -100,12 +100,19 @@ at the new points (`TauCeti.HeegaardRegionSystem.cornerCount_addBasepoint_inl`,
 * `TauCeti.HeegaardRegionSystem.hatCoefficient_addBasepoint`: the hat coefficient from `(x, i)`
   to `(y, j)` is that from `x` to `y` when `i = j` and zero otherwise.
 * `TauCeti.HeegaardRegionSystem.hatDifferential_comp_addBasepointChainEquiv`: the hat
-  differential of the new diagram is `∂ ⊗ 1` on `CF̂_b ⊗ W`.
+  differential of the new diagram is `∂ ⊗ 1` on `CF̂_b ⊗ W`, and
+  `TauCeti.HeegaardRegionSystem.addBasepointChainProdEquiv_comp_hatDifferential`: it is `∂ × ∂`
+  on `CF̂_b × CF̂_b`.
+* `TauCeti.HeegaardRegionSystem.mem_ker_hatDifferential_addBasepoint_iff`: the cycles of the new
+  diagram are the chains whose components at the generators `(x, 0)` and `(x, 1)` are cycles.
 * `TauCeti.HeegaardRegionSystem.single_mem_hatDomains_addBasepoint`: each crescent is a counted
   domain from `(x, 0)` to `(x, 1)`, of Maslov index one and avoiding all basepoints.
 * `TauCeti.HeegaardRegionSystem.mem_periodicDomains_addBasepoint_iff` and
   `TauCeti.HeegaardRegionSystem.periodicMaslovIndices_addBasepoint`: the periodic domains of the
   new diagram and their Maslov indices.
+* `TauCeti.HeegaardRegionSystem.zmultiples_addBasepointPeriodicDomainsEquiv_zero_one_eq_top_iff`:
+  the new periodic domain `C_α - C_β` generates all periodic domains exactly when the original
+  diagram has none.
 * `TauCeti.HeegaardRegionSystem.weaklyAdmissible_addBasepoint_iff`,
   `TauCeti.HeegaardRegionSystem.weaklyAdmissibleAt_addBasepoint_iff` and
   `TauCeti.HeegaardRegionSystem.stronglyAdmissible_addBasepoint_iff`: adding a basepoint preserves
@@ -385,6 +392,18 @@ theorem addBasepointGeneratorEquiv_apply (c : H.Generator × Fin 2) :
 theorem addBasepointGeneratorEquiv_symm_apply (x : H.Generator) (k : Fin 2) :
     (H.addBasepointGeneratorEquiv r₀).symm (H.addBasepointGenerator r₀ x k) = (x, k) :=
   (H.addBasepointGeneratorEquiv r₀).symm_apply_eq.mpr rfl
+
+/-- Two chains of the diagram with an added basepoint are equal if they agree at the generators
+`(y, 0)` and at the generators `(y, 1)`. -/
+theorem ext_addBasepointGenerator {M : Type*} [Zero M]
+    {c c' : (H.addBasepoint r₀).Generator →₀ M}
+    (h0 : ∀ y, c (H.addBasepointGenerator r₀ y 0) = c' (H.addBasepointGenerator r₀ y 0))
+    (h1 : ∀ y, c (H.addBasepointGenerator r₀ y 1) = c' (H.addBasepointGenerator r₀ y 1)) :
+    c = c' := by
+  refine Finsupp.ext fun g => ?_
+  obtain ⟨⟨y, k⟩, rfl⟩ := H.addBasepointGenerator_surjective r₀ g
+  obtain rfl | rfl : k = 0 ∨ k = 1 := by omega
+  exacts [h0 y, h1 y]
 
 variable {R : Type*} [Semiring R]
 
@@ -825,6 +844,34 @@ theorem hatDifferential_comp_addBasepointChainEquiv (hr₀ : r₀ ∈ Set.range 
   simp [hatCoefficient_addBasepoint _ _ hr₀, finsuppTensorFinsupp'_apply_apply,
     Finsupp.single_apply]
 
+/-- The hat differential of the diagram with an added basepoint in a region containing a
+basepoint is the hat differential of the original diagram on each component of the splitting
+`TauCeti.HeegaardRegionSystem.addBasepointChainProdEquiv` into the components at the generators
+`(x, 0)` and `(x, 1)`. -/
+theorem addBasepointChainProdEquiv_comp_hatDifferential (hr₀ : r₀ ∈ Set.range H.basepoint) :
+    (H.addBasepointChainProdEquiv r₀).toLinearMap ∘ₗ
+        (H.addBasepoint r₀).hatDifferential (addBasepointEuler χ r₀) =
+      (H.hatDifferential χ).prodMap (H.hatDifferential χ) ∘ₗ
+        (H.addBasepointChainProdEquiv r₀).toLinearMap := by
+  refine Finsupp.lhom_ext fun g a => ?_
+  obtain ⟨⟨x, k⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective g
+  rw [addBasepointGeneratorEquiv_apply]
+  refine Prod.ext (Finsupp.ext fun y => ?_) (Finsupp.ext fun y => ?_) <;>
+    fin_cases k <;> simp [hatDifferential_single_apply, hatCoefficient_addBasepoint _ _ hr₀]
+
+/-- A chain of the diagram with an added basepoint in a region containing a basepoint is a cycle of
+its hat differential exactly when its components at the generators `(x, 0)` and at the generators
+`(x, 1)` are cycles of the hat differential of the original diagram. -/
+theorem mem_ker_hatDifferential_addBasepoint_iff (hr₀ : r₀ ∈ Set.range H.basepoint)
+    {c : (H.addBasepoint r₀).Generator →₀ ZMod 2} :
+    c ∈ LinearMap.ker ((H.addBasepoint r₀).hatDifferential (addBasepointEuler χ r₀)) ↔
+      (H.addBasepointChainProdEquiv r₀ c).1 ∈ LinearMap.ker (H.hatDifferential χ) ∧
+        (H.addBasepointChainProdEquiv r₀ c).2 ∈ LinearMap.ker (H.hatDifferential χ) := by
+  rw [LinearMap.mem_ker, ← (H.addBasepointChainProdEquiv r₀).map_eq_zero_iff,
+    ← LinearEquiv.coe_toLinearMap, ← LinearMap.comp_apply,
+    H.addBasepointChainProdEquiv_comp_hatDifferential r₀ hr₀]
+  simp [Prod.ext_iff]
+
 end Differential
 
 section PeriodicDomain
@@ -899,6 +946,31 @@ theorem coe_addBasepointPeriodicDomainsEquiv_mk_zero (hr₀ : r₀ ∈ Set.range
   rcases s with s | k
   · simp
   · fin_cases k <;> simp [hQ]
+
+/-- The class `C_α - C_β` of the sphere around the new basepoint is a nonzero periodic domain. -/
+theorem addBasepointPeriodicDomainsEquiv_zero_one_ne_zero :
+    H.addBasepointPeriodicDomainsEquiv r₀ (0, 1) ≠ 0 :=
+  (map_ne_zero_iff _ (H.addBasepointPeriodicDomainsEquiv r₀).injective).mpr (by simp)
+
+variable {H r₀} in
+/-- **The periodic domains after adding a basepoint are cyclic exactly without old periodic
+domains.** The class `C_α - C_β` of the sphere around the new basepoint generates the periodic
+domains of the diagram with an added basepoint exactly when the original diagram has no nonzero
+periodic domain. -/
+theorem zmultiples_addBasepointPeriodicDomainsEquiv_zero_one_eq_top_iff :
+    AddSubgroup.zmultiples (H.addBasepointPeriodicDomainsEquiv r₀ (0, 1)) = ⊤ ↔
+      H.periodicDomains = ⊥ := by
+  rw [AddSubgroup.eq_top_iff', AddSubgroup.eq_bot_iff_forall]
+  constructor
+  · intro h Q hQ
+    obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.mp
+      (h (H.addBasepointPeriodicDomainsEquiv r₀ (⟨Q, hQ⟩, 0)))
+    rw [← map_zsmul, (H.addBasepointPeriodicDomainsEquiv r₀).apply_eq_iff_eq] at hk
+    simpa using congrArg (fun c => (c.1 : Region → ℤ)) hk.symm
+  · intro h P
+    obtain ⟨⟨Q, m⟩, rfl⟩ := (H.addBasepointPeriodicDomainsEquiv r₀).surjective P
+    obtain rfl : Q = 0 := Subtype.ext (h Q Q.property)
+    exact AddSubgroup.mem_zmultiples_iff.mpr ⟨m, by rw [← map_zsmul]; simp⟩
 
 /-- The old periodic domain attached to a periodic domain of the diagram with an added basepoint
 is its restriction to the old regions. -/

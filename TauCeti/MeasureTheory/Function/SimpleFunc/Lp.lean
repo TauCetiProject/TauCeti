@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Trim
 public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 public import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 
@@ -23,6 +24,10 @@ For `0 < p < ∞`, every function in `Lᵖ` is the limit in `Lᵖ` of a sequence
 lying in every `Lʳ` (`MeasureTheory.MemLp.exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub`): a
 simple function in `Lᵖ` has level sets of finite measure. So data in `Lᵖ` can be approximated by
 data in `L² ∩ Lᵖ`, to which Hilbert space methods apply, on a measure space of infinite measure.
+For the same reason an integrable simple function lies in every `Lᵖ`
+(`MeasureTheory.SimpleFunc.memLp_of_integrable`). A function in `Lᵖ`, `p < ∞`, that is strongly
+measurable for a sub-σ-algebra is approximated in `Lᵖ` by simple functions of that sub-σ-algebra
+(`MeasureTheory.MemLp.exists_simpleFunc_eLpNorm_sub_lt_of_stronglyMeasurable`).
 -/
 
 public section
@@ -51,6 +56,18 @@ theorem coeFn_sum_smul_restrict_const (f : SimpleFunc α E) (a : E → 𝕜) (u 
 
 end MeasureTheory.Lp
 
+namespace MeasureTheory.SimpleFunc
+
+variable {α E : Type*} {mα : MeasurableSpace α} {μ : Measure α} [NormedAddCommGroup E]
+
+/-- An integrable simple function lies in `Lᵖ` for every exponent `p`, including `p = 0` and
+`p = ∞`. -/
+theorem memLp_of_integrable {f : SimpleFunc α E} (hf : Integrable f μ) (p : ℝ≥0∞) :
+    MemLp f p μ :=
+  memLp_of_finite_measure_preimage p (integrable_iff.1 hf)
+
+end MeasureTheory.SimpleFunc
+
 namespace MeasureTheory.MemLp
 
 variable {α E : Type*} {mα : MeasurableSpace α} {μ : Measure α} {p : ℝ≥0∞}
@@ -72,5 +89,22 @@ theorem exists_seq_simpleFunc_memLp_tendsto_eLpNorm_sub {f : α → E} (hf : Mem
     fun k => ?_
   rw [eLpNorm_sub_comm]
   exact (hs k).le
+
+/-- **Approximation by simple functions of a sub-σ-algebra.** For `p < ∞`, a function `f ∈ Lᵖ(μ)`
+that is strongly measurable for a sub-σ-algebra `m` is approximated within any `ε > 0` in
+`Lᵖ(μ)` by simple functions measurable for `m`. -/
+theorem exists_simpleFunc_eLpNorm_sub_lt_of_stronglyMeasurable {m : MeasurableSpace α}
+    (hm : m ≤ mα) {f : α → E} (hf : MemLp f p μ) (hfm : StronglyMeasurable[m] f)
+    (hp_top : p ≠ ∞) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ g : @SimpleFunc α m E, eLpNorm (f - ⇑g) p μ < ε := by
+  have hmem : MemLp f p (μ.trim hm) := by
+    rw [memLp_iff, eLpNorm_trim hm hfm]
+    exact hf
+  -- The simple functions of `Lᵖ(μ.trim hm)` are those of the measurable space `m`.
+  obtain ⟨g, hg⟩ : ∃ g : @SimpleFunc α m E, eLpNorm (f - ⇑g) p (μ.trim hm) < ε := by
+    let := m
+    obtain ⟨g, hg, -⟩ := hmem.exists_simpleFunc_eLpNorm_sub_lt hp_top hε
+    exact ⟨g, hg⟩
+  exact ⟨g, by rwa [eLpNorm_trim hm (hfm.sub (@SimpleFunc.stronglyMeasurable _ _ m _ g))] at hg⟩
 
 end MeasureTheory.MemLp

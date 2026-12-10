@@ -160,6 +160,14 @@ theorem contDiff_normalizedVortex_uncurry :
   contDiff_parametric_gaugeTransform (n := ∞) (x := fun c ↦ polynomialVortex (monicOfCoeff c))
     (contDiff_polynomialGauge.of_le (by simp)) contDiff_polynomialVortex_monicOfCoeff
 
+/-- The normalized vortices with divisor coordinates moving along `σ` are differentiable at every
+point over which `σ` is. -/
+theorem differentiableAt_normalizedVortex_comp {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {σ : E → Fin m → ℂ} {p : E × ℂ} (hσ : DifferentiableAt ℝ σ p.1) :
+    DifferentiableAt ℝ (fun q : E × ℂ ↦ normalizedVortex (σ q.1) q.2) p :=
+  (contDiff_normalizedVortex_uncurry.differentiable (by simp)).differentiableAt.comp p
+    ((hσ.comp p differentiableAt_fst).prodMk differentiableAt_snd)
+
 /-- The normalized vortex is smooth. -/
 theorem contDiff_normalizedVortex (c : Fin m → ℂ) : ContDiff ℝ ∞ (normalizedVortex c) :=
   contDiff_normalizedVortex_uncurry.comp (contDiff_const.prodMk contDiff_id)
