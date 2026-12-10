@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.PointProcess.Finite.PoissonConfigLaw
+public import TauCeti.Probability.PointProcess.Finite.Poisson.ConfigLaw
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 
 /-!
@@ -57,17 +57,8 @@ variable [MeasurableSpace S]
 point in `A`. -/
 theorem poissonConfigLaw_setOf_exists_mem_eq_zero (μ : Measure S) (W : Set S) {A : Set S}
     (hA : μ.restrict W A = 0) : poissonConfigLaw μ W {x | ∃ u ∈ x, u ∈ A} = 0 := by
-  by_cases hW : μ W = ∞
-  · rw [poissonConfigLaw_eq_zero_of_measure_eq_top μ hW, FunLike.coe_zero, Pi.zero_apply]
-  have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 hW
-  obtain ⟨t, hAt, htm, ht⟩ := exists_measurable_superset_of_null hA
-  have hsub : {x : Finset S | ∃ u ∈ x, u ∈ A} ⊆ {x | ∃ u ∈ x, u ∈ t} :=
-    fun x ⟨u, hu, huA⟩ ↦ ⟨u, hu, hAt huA⟩
-  refine measure_mono_null hsub ?_
-  rw [poissonConfigLaw_apply μ W (measurableSet_setOf_exists_mem_config htm), tsum_eq_zero_iff]
-  refine fun n ↦ mul_eq_zero_of_right _ ?_
-  rw [toConfig_preimage_setOf_exists_mem]
-  exact measure_iUnion_null fun i ↦ Measure.pi_eval_preimage_null _ ht
+  simpa [ae_iff] using
+    ae_forall_mem_poissonConfigLaw μ W (p := (· ∉ A)) (measure_eq_zero_iff_ae_notMem.1 hA)
 
 /-- On a window of finite measure, if almost no configuration of the Poisson law of `μ` on `W` has
 a point in `A`, then `μ.restrict W A = 0`. -/

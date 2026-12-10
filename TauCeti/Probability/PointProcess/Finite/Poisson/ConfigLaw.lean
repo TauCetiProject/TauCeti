@@ -144,8 +144,7 @@ theorem toConfig_erase_of_injective [DecidableEq S] {n : ℕ} {x : Fin (n + 1) �
 theorem toConfig_preimage_setOf_exists_mem (n : ℕ) (A : Set S) :
     toConfig (n := n) ⁻¹' {x : Finset S | ∃ u ∈ x, u ∈ A} = ⋃ i : Fin n, Function.eval i ⁻¹' A := by
   ext x
-  simp only [Set.mem_preimage, Set.mem_ofPred_eq, mem_toConfig, Set.mem_iUnion, Function.eval]
-  exact ⟨fun ⟨_, ⟨i, hi⟩, hu⟩ ↦ ⟨i, hi ▸ hu⟩, fun ⟨i, hi⟩ ↦ ⟨x i, ⟨i, rfl⟩, hi⟩⟩
+  simp
 
 variable [MeasurableSpace S]
 
@@ -436,19 +435,12 @@ theorem ae_forall_mem_poissonConfigLaw (μ : Measure S) (W : Set S) {p : S → P
   · simp [poissonConfigLaw_eq_zero_of_measure_eq_top μ hW]
   have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 hW
   obtain ⟨N, hpN, hNm, hN0⟩ := exists_measurable_superset_of_null (ae_iff.1 hp)
-  have hpre (n : ℕ) :
-      toConfig ⁻¹' {x : Finset S | ∃ ξ ∈ x, ξ ∈ N} = ⋃ i : Fin n, eval i ⁻¹' N := by
-    ext y
-    simp
-  have hm : MeasurableSet {x : Finset S | ∃ ξ ∈ x, ξ ∈ N} :=
-    measurableSet_configMeasurableSpace_iff.2 fun n ↦ by
-      rw [hpre n]
-      exact MeasurableSet.iUnion fun i ↦ measurable_pi_apply i hNm
-  refine measure_mono_null (fun x hx ↦ ?_) ((poissonConfigLaw_apply μ W hm).trans ?_)
+  refine measure_mono_null (fun x hx ↦ ?_)
+    ((poissonConfigLaw_apply μ W (measurableSet_setOf_exists_mem_config hNm)).trans ?_)
   · obtain ⟨ξ, hξ, h⟩ := not_forall₂.1 hx
     exact ⟨ξ, hξ, hpN h⟩
   · refine tsum_eq_zero_iff.2 fun n ↦ mul_eq_zero_of_right _ ?_
-    rw [hpre n]
+    rw [toConfig_preimage_setOf_exists_mem]
     exact measure_iUnion_null fun i ↦ Measure.pi_eval_preimage_null _ hN0
 
 /-- A zero-mass window gives the point mass at the empty configuration. -/
