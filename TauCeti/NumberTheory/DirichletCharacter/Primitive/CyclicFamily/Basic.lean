@@ -31,15 +31,6 @@ open DirichletCharacter
 
 namespace TauCeti.PrimitiveDirichletCharacter
 
-/-- Every primitive character has finite order, the order of its character. -/
-theorem isOfFinOrder (ψ : PrimitiveDirichletCharacter) : IsOfFinOrder ψ := by
-  rw [← orderOf_pos_iff, ← orderOf_character]
-  exact orderOf_pos ψ.character
-
-/-- The order of a primitive character is nonzero, so exponents modulo it form a finite ring. -/
-instance instNeZeroOrderOf (ψ : PrimitiveDirichletCharacter) : NeZero (orderOf ψ) :=
-  ⟨ψ.isOfFinOrder.orderOf_pos.ne'⟩
-
 open scoped Classical in
 /-- The cyclic family of `ψ`: the powers `ψ ^ l` with `l` below the order of `ψ`. They are the
 primitive sources of the powers of `ψ.character` (`TauCeti.PrimitiveDirichletCharacter.of_pow`). -/
