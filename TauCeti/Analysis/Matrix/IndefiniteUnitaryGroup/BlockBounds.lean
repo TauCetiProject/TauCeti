@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.Frobenius
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 import TauCeti.Analysis.Matrix.PosSemidef.Determinant
-import TauCeti.LinearAlgebra.Matrix.Gram.Complex
+import TauCeti.LinearAlgebra.Matrix.Gram.RCLike
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Blocks
 
 /-!
@@ -49,7 +49,7 @@ theorem one_add_norm_toBlocks₁₂_sq_le_normSq_det_toBlocks₂₂ (g : indefin
   have h := (posSemidef_conjTranspose_mul_self
     (matrix g).toBlocks₁₂).one_add_re_trace_le_re_det_one_add
   rw [re_trace_conjTranspose_mul_self, ← conjTranspose_toBlocks₂₂_mul_toBlocks₂₂,
-    det_conjTranspose_mul_self] at h
+    det_conjTranspose_mul_self, RCLike.ofReal_eq_complex_ofReal, ← Complex.normSq_eq_norm_sq] at h
   simpa only [RCLike.re_to_complex, Complex.ofReal_re] using h
 
 /-- The squared modulus of the lower-right block determinant bounds one plus the squared
@@ -60,7 +60,8 @@ theorem one_add_norm_toBlocks₂₁_sq_le_normSq_det_toBlocks₂₂ (g : indefin
   have h := (posSemidef_self_mul_conjTranspose
     (matrix g).toBlocks₂₁).one_add_re_trace_le_re_det_one_add
   rw [trace_mul_comm, re_trace_conjTranspose_mul_self, ← toBlocks₂₂_mul_conjTranspose_toBlocks₂₂,
-    det_mul_comm, det_conjTranspose_mul_self] at h
+    det_mul_comm, det_conjTranspose_mul_self, RCLike.ofReal_eq_complex_ofReal,
+    ← Complex.normSq_eq_norm_sq] at h
   simpa only [RCLike.re_to_complex, Complex.ofReal_re] using h
 
 /-- The determinant of the lower-right block has squared modulus at least one. -/
