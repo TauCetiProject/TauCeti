@@ -63,7 +63,9 @@ private theorem coe_decompose_rangeGrading_congr [DecidableEq H]
       ((DirectSum.decompose (s.chart.eval.range.grading (s.chart.grade g₂.toAddMonoidHom))
           ⟨x, hx₂⟩ d : s.chart.eval.range) : B) := by
   subst hg
-  rfl
+  -- The two range elements represent the same ambient element regardless of the witnesses.
+  have hx : (⟨x, hx₁⟩ : s.chart.eval.range) = ⟨x, hx₂⟩ := Subtype.ext rfl
+  rw [hx]
 
 /-- On the upper cluster algebra with all frozen coordinates inverted, the homogeneous components
 of a cluster grading coincide along every admitted mutation word. -/
