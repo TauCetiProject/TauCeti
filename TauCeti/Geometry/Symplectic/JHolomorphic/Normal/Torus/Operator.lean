@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Expon
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Fredholm
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Regularity
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.PhaseFrame
+import TauCeti.Geometry.Manifold.ContMDiff.LineMap
 import TauCeti.Geometry.Manifold.Algebra.Quotient.Tangent
 import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.Trivial.Quotient
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
@@ -44,7 +45,9 @@ lift `v = σ ∘ (↑)` (`TauCeti.torusCauchyRiemannOperator_quotientMk_apply`),
 differentiable solution of `D σ = 0` exactly when `v` lies in the kernel
 `TauCeti.cauchyRiemannKernel` for the lifted coefficients
 (`TauCeti.comp_quotientMk_mem_cauchyRiemannKernel_iff`); lifts are `Λ`-periodic
-(`TauCeti.comp_quotientMk_mem_signTwisted_zero`).
+(`TauCeti.comp_quotientMk_mem_signTwisted_zero`). For constant coefficients `α`, `β`, the
+operator sends a constant `c` to the constant form `(α c + β conj c) dzbar`
+(`TauCeti.torusCauchyRiemannOperator_const`).
 
 **The realization.** Given a finite bundle atlas of the trivial line, which exists when `C` is
 compact (`TauCeti.FiniteBundleAtlas.nonempty`), for instance when `Λ` is a full lattice
@@ -56,8 +59,12 @@ compact (`TauCeti.FiniteBundleAtlas.nonempty`), for instance when `Λ` is a full
   (`TauCeti.torusCauchyRiemannSobolevL_zero_eq_sobolevL_dbarFunction`);
 * it is Fredholm (`TauCeti.isFredholm_torusCauchyRiemannSobolevL`), and its index does not depend
   on the coefficients (`TauCeti.index_torusCauchyRiemannSobolevL_eq`);
-* for real `t` the realization with coefficient `t μ` is the point at `t` of the segment from the
-  realization with `μ = 0` to that with `μ` (`TauCeti.torusCauchyRiemannSobolevL_ofReal_mul`);
+* it is affine in the coefficients: for real `t` the realization with coefficients
+  `ν + t (ν' - ν)` and `μ + t (μ' - μ)` is the point at `t` of the segment between the
+  realizations with coefficients `ν, μ` and `ν', μ'`
+  (`TauCeti.torusCauchyRiemannSobolevL_add_smul_sub`), and in particular the realization with
+  coefficient `t μ` is the point at `t` of the segment from the realization with `μ = 0` to that
+  with `μ` (`TauCeti.torusCauchyRiemannSobolevL_ofReal_mul`);
 * for `p ≤ p'` it commutes with lowering the exponent
   (`TauCeti.IsRealCauchyRiemannOperator.sobolevL_ofExponentLEL`), and a `W^{1,p}` section with
   image in `L^{p'}` is a `W^{1,p'}` section
@@ -163,6 +170,15 @@ theorem torusCauchyRiemannOperator_apply (σ : ℂ ⧸ Λ → ℂ) (x : ℂ ⧸ 
         (ν x * σ x + μ x * conj (σ x)) * conj v :=
   (rfl)
 
+/-- On a constant function `c`, the operator `∂bar + ν + μ conj` is its zeroth-order term
+`(ν c + μ conj c) dzbar`; on the tangent vector `1` it is `ν c + μ conj c`. -/
+theorem torusCauchyRiemannOperator_const_apply_one (c : ℂ) (x : ℂ ⧸ Λ) :
+    torusCauchyRiemannOperator Λ ν μ (fun _ ↦ c) x (1 : ℂ) = ν x * c + μ x * conj c := by
+  have h0 : (ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction (fun _ ↦ c) x (1 : ℂ) = 0 :=
+    (DFunLike.congr_fun ((ofComplexManifold ℂ (ℂ ⧸ Λ)).dbarFunction_const c x) (1 : ℂ)).trans
+      (zero_apply _)
+  rw [torusCauchyRiemannOperator_apply, h0, zero_add, map_one, mul_one]
+
 variable (Λ ν μ) in
 /-- The zeroth-order term `ξ ↦ (ν ξ + μ conj ξ) dzbar` of `torusCauchyRiemannOperator`. -/
 private def zeroOrder (x : ℂ ⧸ Λ) : ℂ →L[ℝ] ℂ →L[ℝ] ℂ :=
@@ -242,6 +258,17 @@ theorem torusCauchyRiemannOperator_quotientMk_apply (σ : ℂ ⧸ Λ → ℂ) (z
   rw [torusCauchyRiemannOperator_apply, dbarFunction_ofComplexManifold_quotientMk_apply,
     conjWirtingerDeriv_apply_eq_conj_smul_apply_one, smul_eq_mul]
   ring
+
+/-- **The operator on a constant.** For constant coefficients `α`, `β`, the value of
+`torusCauchyRiemannOperator` on the constant function `c` is the constant form
+`(α c + β conj c) dzbar`. -/
+@[simp]
+theorem torusCauchyRiemannOperator_const (α β c : ℂ) (x : ℂ ⧸ Λ) (v : ℂ) :
+    torusCauchyRiemannOperator Λ (fun _ ↦ α) (fun _ ↦ β) (fun _ ↦ c) x v =
+      (α * c + β * conj c) * conj v := by
+  obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
+  rw [torusCauchyRiemannOperator_quotientMk_apply]
+  simp
 
 /-- A function on `ℂ ⧸ Λ` is real differentiable exactly when its lift to `ℂ` is. -/
 theorem differentiable_comp_quotientMk_iff {σ : ℂ ⧸ Λ → ℂ} :
@@ -338,15 +365,26 @@ theorem index_torusCauchyRiemannSobolevL_eq {ν' μ' : ℂ ⧸ Λ → ℂ}
   rw [torusCauchyRiemannSobolevL_def, torusCauchyRiemannSobolevL_def]
   exact IsRealCauchyRiemannOperator.index_sobolevL_eq A _ _ _ _ hp hp_top
 
-/-- **Segments of normal operators.** For real `t`, the realization of `∂bar + ν + t μ conj` is
-the point at `t` of the segment from the realization of `∂bar + ν` to that of
-`∂bar + ν + μ conj` (`TauCeti.IsRealCauchyRiemannOperator.sobolevL_eq_add_smul_sub`). -/
-theorem torusCauchyRiemannSobolevL_ofReal_mul (t : ℝ) :
-    torusCauchyRiemannSobolevL A hν (μ := fun x ↦ (t : ℂ) * μ x)
-        ((contDiff_const.mul contDiff_id).contMDiff.comp hμ) p =
-      torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p +
-        t • (torusCauchyRiemannSobolevL A hν hμ p -
-          torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p) := by
+/-- Realizations of normal operators with equal coefficients agree, whichever proofs of
+smoothness of the coefficients they are built from. -/
+theorem torusCauchyRiemannSobolevL_congr {ν' μ' : ℂ ⧸ Λ → ℂ}
+    (hν' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν') (hμ' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ') (hνν' : ν = ν')
+    (hμμ' : μ = μ') :
+    torusCauchyRiemannSobolevL A hν hμ p = torusCauchyRiemannSobolevL A hν' hμ' p := by
+  subst hνν' hμμ'
+  rfl
+
+/-- **Segments between two normal operators.** For real `t`, the realization of the normal
+operator with coefficients `ν + t (ν' - ν)` and `μ + t (μ' - μ)` is the point at `t` of the
+segment from the realization with coefficients `ν`, `μ` to that with coefficients `ν'`, `μ'`
+(`TauCeti.IsRealCauchyRiemannOperator.sobolevL_eq_add_smul_sub`). -/
+theorem torusCauchyRiemannSobolevL_add_smul_sub {ν' μ' : ℂ ⧸ Λ → ℂ}
+    (hν' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν') (hμ' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ') (t : ℝ)
+    (hνt : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ fun x ↦ ν x + t * (ν' x - ν x))
+    (hμt : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ fun x ↦ μ x + t * (μ' x - μ x)) :
+    torusCauchyRiemannSobolevL A hνt hμt p =
+      torusCauchyRiemannSobolevL A hν hμ p +
+        t • (torusCauchyRiemannSobolevL A hν' hμ' p - torusCauchyRiemannSobolevL A hν hμ p) := by
   simp only [torusCauchyRiemannSobolevL_def]
   refine IsRealCauchyRiemannOperator.sobolevL_eq_add_smul_sub A _ _ volume p _ _ _ _ t
     fun σ ↦ funext fun x ↦ ContinuousLinearMap.ext fun v ↦ ?_
@@ -355,6 +393,20 @@ theorem torusCauchyRiemannSobolevL_ofReal_mul (t : ℝ) :
   rw [torusCauchyRiemannOperator_apply σ x v, torusCauchyRiemannOperator_apply σ x v,
     torusCauchyRiemannOperator_apply σ x v]
   ring
+
+/-- **Segments of normal operators.** For real `t`, the realization of `∂bar + ν + t μ conj` is
+the point at `t` of the segment from the realization of `∂bar + ν` to that of
+`∂bar + ν + μ conj` (`TauCeti.torusCauchyRiemannSobolevL_add_smul_sub`). -/
+theorem torusCauchyRiemannSobolevL_ofReal_mul (t : ℝ) :
+    torusCauchyRiemannSobolevL A hν (μ := fun x ↦ (t : ℂ) * μ x)
+        ((contDiff_const.mul contDiff_id).contMDiff.comp hμ) p =
+      torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p +
+        t • (torusCauchyRiemannSobolevL A hν hμ p -
+          torusCauchyRiemannSobolevL A hν (μ := fun _ ↦ 0) contMDiff_const p) := by
+  have h := torusCauchyRiemannSobolevL_add_smul_sub A hν (μ := fun _ ↦ 0) contMDiff_const p hν hμ t
+    (hν.add_mul_sub hν t) (contMDiff_const.add_mul_sub hμ t)
+  simp only [sub_self, mul_zero, add_zero, zero_add, sub_zero] at h
+  exact h
 
 variable {p}
 
