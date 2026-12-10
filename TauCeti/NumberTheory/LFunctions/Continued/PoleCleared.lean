@@ -27,8 +27,17 @@ of the entire completion, the result is `polarPolynomial · poleClearedContinued
 `P`, and dividing by a monic polynomial does not increase the order. Since the order only bounds
 growth outside bounded sets and a function of finite order has no poles outside a bounded set,
 neither `P ≠ 0`, nor the clearing of every pole, nor a meromorphic continuation with exact poles
-is needed. The first two make the function entire (`differentiable_poleClearedContinuedL`).
+is needed. The first two make the function entire (`differentiable_poleClearedContinuedL`), and
+clearing the poles on a closed vertical strip makes it holomorphic on the open strip and
+continuous on its closure (`diffContOnCl_poleClearedContinuedL`).
 Taking `P = 1` bounds the order of the continued function itself (`orderLE_continuedL`).
+
+Under meromorphic continuation with exact poles, the polar polynomial `d.polarPolynomial`, whose
+root multiplicities are the recorded polar orders
+(`AnalyticLFunctionData.rootMultiplicity_polarPolynomial`), clears every pole of the continued
+function
+(`HasMeromorphicContinuation.meromorphicOrderAt_continuedL_add_polarOrder_nonneg`): dividing by
+the gamma factor, which has no zeros, creates no new pole.
 
 The order bound is the finite-order hypothesis for the Phragmén–Lindelöf principle on vertical
 strips; it holds on the whole plane.
@@ -128,6 +137,23 @@ theorem poleClearedContinuedL_zero : d.poleClearedContinuedL 0 = 0 :=
 theorem poleClearedContinuedL_one : d.poleClearedContinuedL 1 = d.continuedL :=
   funext fun s ↦ by rw [poleClearedContinuedL_eq_of_eval_ne_zero (by simp), eval_one, one_mul]
 
+/-- **The polar polynomial clears the poles of the continued function.** Under meromorphic
+continuation with exact poles, the continued function has order at least `-polarOrder s` at
+every `s`: dividing the completed function by the gamma factor, which has no zeros, creates no
+pole. Hence `d.polarPolynomial` is a clearing polynomial for `d.continuedL` on the whole plane. -/
+theorem HasMeromorphicContinuation.meromorphicOrderAt_continuedL_add_polarOrder_nonneg
+    (h : d.HasMeromorphicContinuation) (s : ℂ) :
+    0 ≤ meromorphicOrderAt d.continuedL s + (d.polarOrder s : ℕ) := by
+  have hE := (h.analyticAt_entireCompletion s).meromorphicOrderAt_nonneg
+  rw [h.meromorphicOrderAt_entireCompletion] at hE
+  rw [d.meromorphicOrderAt_continuedL h.meromorphic, d.meromorphicOrderAt_gammaFactor_eq_neg_count]
+  generalize meromorphicOrderAt d.completed s = x at hE ⊢
+  cases x with
+  | top => simp
+  | coe m =>
+    norm_cast at hE ⊢
+    omega
+
 /-- If `P` clears every pole of the continued function, the pole-cleared function is entire. -/
 theorem differentiable_poleClearedContinuedL
     (hclear : ∀ s, 0 ≤ meromorphicOrderAt d.continuedL s + (P.rootMultiplicity s : ℕ)) :
@@ -137,6 +163,23 @@ theorem differentiable_poleClearedContinuedL
     exact differentiable_const 0
   exact fun s ↦ (analyticAt_poleClearedContinuedL
     ((meromorphicOrderAt_poleClearedContinuedL hP s).symm ▸ hclear s)).differentiableAt
+
+/-- If `P` clears every pole of the continued function on the closed strip `a ≤ Re s ≤ b`, the
+pole-cleared function is holomorphic on the open strip and continuous on its closure. -/
+theorem diffContOnCl_poleClearedContinuedL {a b : ℝ}
+    (hclear : ∀ s : ℂ, s.re ∈ Set.Icc a b →
+      0 ≤ meromorphicOrderAt d.continuedL s + (P.rootMultiplicity s : ℕ)) :
+    DiffContOnCl ℂ (d.poleClearedContinuedL P) (re ⁻¹' Set.Ioo a b) := by
+  rcases eq_or_ne P 0 with rfl | hP
+  · rw [poleClearedContinuedL_zero]
+    exact diffContOnCl_const
+  rcases lt_or_ge a b with hab | hab
+  · refine DifferentiableOn.diffContOnCl fun s hs ↦ ?_
+    rw [closure_preimage_re, closure_Ioo hab.ne] at hs
+    exact (analyticAt_poleClearedContinuedL ((meromorphicOrderAt_poleClearedContinuedL hP s).symm ▸
+      hclear s hs)).differentiableAt.differentiableWithinAt
+  · rw [Set.Ioo_eq_empty (not_lt.mpr hab), Set.preimage_empty]
+    exact DifferentiableOn.diffContOnCl (by rw [closure_empty]; exact differentiableOn_empty)
 
 private theorem analyticAt_clearedProduct {s : ℂ} (hE : AnalyticAt ℂ d.entireCompletion s) :
     AnalyticAt ℂ (fun z ↦ ((d.conductor : ℕ) : ℂ) ^ (-z / 2) * d.entireCompletion z *

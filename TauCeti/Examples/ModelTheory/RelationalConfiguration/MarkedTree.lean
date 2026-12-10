@@ -23,7 +23,10 @@ The checks of the two presentations of trees:
   incomparable, is the star with its centre marked;
 * the cover-graph map is not continuous on `treeClass`: inserting `n` between `0` and `1` in the
   star gives coded trees `T_n` converging to the star, but `0` and `1` are adjacent in the cover
-  graph of the star and in that of no `T_n` with `n ≥ 2`.
+  graph of the star and in that of no `T_n` with `n ≥ 2`;
+* the map is still Borel: the adjacency coordinate `(u, v)` of the output is the indicator of a
+  closed set of codes, one of `u`, `v` lying strictly below the other with no vertex strictly
+  between, and for `(0, 1)` this closed set is not open.
 
 The star and the trees `T_n` as coded trees, and the trees of finite sequences, are in the
 examples for `OrderClass`.
@@ -183,5 +186,31 @@ theorem not_continuousOn_coverGraphCode :
   obtain ⟨n, hn⟩ := ((Filter.eventually_ge_atTop 2).and
     (hE.eventually ((isOpen_discrete {true}).mem_nhds (Set.mem_singleton _)))).exists
   exact not_codeRel_coverGraphCode_starInsert hn.1 (codeRel_iff.2 (Set.mem_singleton_iff.1 hn.2))
+
+/-! ### The cover-graph map is Borel -/
+
+/-- Each adjacency coordinate of the cover-graph map is the indicator of a closed set of codes. -/
+example (u v : ℕ) :
+    IsClosed {c : RelationalConfiguration Language.order ℕ |
+      codeRel adjSymb (coverGraphCode c) u v} :=
+  isClosed_setOf_codeRel_coverGraphCode u v
+
+/-- The closed set of codes in which `0` and `1` are adjacent in the cover graph is not open. It
+contains the star but none of the trees `starInsert n`, `n ≥ 2` (the star with `n` inserted
+between `0` and `1`), converging to it. -/
+theorem not_isOpen_setOf_codeRel_coverGraphCode :
+    ¬ IsOpen {c : RelationalConfiguration Language.order ℕ |
+      codeRel adjSymb (coverGraphCode c) 0 1} := by
+  intro h
+  have hstar : codeRel adjSymb (coverGraphCode star) 0 1 := by
+    rw [codeRel_coverGraphCode_star]
+    omega
+  obtain ⟨n, hn⟩ := ((Filter.eventually_ge_atTop 2).and
+    (tendsto_starInsert.eventually (h.mem_nhds hstar))).exists
+  exact not_codeRel_coverGraphCode_starInsert hn.1 hn.2
+
+/-- The cover-graph map is Borel, though not continuous on `treeClass`. -/
+example : Measurable (coverGraphCode : RelationalConfiguration Language.order ℕ → _) :=
+  measurable_coverGraphCode
 
 end TauCeti.Examples.MarkedTree

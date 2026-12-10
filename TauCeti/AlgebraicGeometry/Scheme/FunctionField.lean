@@ -31,6 +31,8 @@ Weil differentials, the Riemann–Roch theorem of function fields) be applied to
   type over `k`;
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_eq_toNat_trdeg_functionField`:
   `dim X = trdeg_k k(X)`;
+* `AlgebraicGeometry.Scheme.Hom.exists_topologicalKrullDim_eq_natCast`: the dimension of an
+  integral scheme locally of finite type over a field is finite;
 * `TauCeti.AlgebraicGeometry.isFunctionField_functionField_iff`: `k(X)` is an algebraic
   function field over `k` if and only if `X` has dimension one;
   `isFunctionField_functionField_of_forall_coheight_le_one_of_coheight_eq_one` reads the
@@ -123,3 +125,15 @@ theorem isFunctionField_functionField_of_forall_coheight_le_one_of_coheight_eq_o
 end AlgebraicGeometry
 
 end TauCeti
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-- The absolute dimension of an integral scheme locally of finite type over a field is finite. -/
+theorem exists_topologicalKrullDim_eq_natCast {k : Type u} [Field k]
+    {X : Scheme.{u}} [IsIntegral X] (q : X ⟶ Spec (.of k)) [LocallyOfFiniteType q] :
+    ∃ n : ℕ, topologicalKrullDim X = n := by
+  let : X.Over (Spec (.of k)) := ⟨q⟩
+  have : LocallyOfFiniteType (X ↘ Spec (.of k)) := ‹LocallyOfFiniteType q›
+  exact ⟨_, TauCeti.AlgebraicGeometry.topologicalKrullDim_eq_toNat_trdeg_functionField k⟩
+
+end AlgebraicGeometry.Scheme.Hom

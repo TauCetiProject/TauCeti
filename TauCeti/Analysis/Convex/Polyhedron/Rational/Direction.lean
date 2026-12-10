@@ -124,12 +124,7 @@ theorem exists_swept_direction_normal (hP : IsRationalNormalPolyhedron h P)
       (h.realCharacter m).ker = (affineSpan ℝ P).direction ⊔ ℝ ∙ i v := by
   obtain ⟨f, g, hind, hfg⟩ := hP.exists_direction_eq_inf_ker hne hdim
   have hv' := hfg ▸ hv
-  refine ⟨f v • g - g v • f, ?_, ?_⟩
-  · intro he
-    apply LinearMap.apply_smul_sub_apply_smul_ne_zero (h.realCharacter f) (h.realCharacter g)
-      hind hv'
-    simpa only [map_sub, map_zsmul, map_zero, h.realCharacter_apply,
-      ← Int.cast_smul_eq_zsmul ℝ] using congrArg h.realCharacter he
-  · rw [h.ker_realCharacter_apply_smul_sub_apply_smul f g v hv', ← hfg]
+  refine ⟨f v • g - g v • f, h.apply_smul_sub_apply_smul_ne_zero f g hind hv', ?_⟩
+  rw [h.ker_realCharacter_apply_smul_sub_apply_smul f g v hv', ← hfg]
 
 end TauCeti.IsRationalNormalPolyhedron

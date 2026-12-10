@@ -10,6 +10,8 @@ public import Mathlib.CategoryTheory.Sites.CoversTop.Basic
 public import Mathlib.CategoryTheory.Sites.SheafCohomology.Basic
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Basic
 
+import Mathlib.Algebra.Homology.ShortComplex.Ab
+
 /-!
 # Degree zero Čech cohomology for a covering of a site
 
@@ -26,6 +28,9 @@ with refinement of coverings. This is the base case of Leray's acyclicity theore
 
 * `TauCeti.CategoryTheory.quasiIsoAt_cechAugmentation_zero_of_coversTop`: for a sheaf and a
   covering family, the augmentation of the Čech complex is a quasi-isomorphism in degree `0`;
+* `TauCeti.CategoryTheory.isIso_kernelLift_cechAugmentation₀_of_coversTop`: equivalently, the
+  degree `0` augmentation identifies the global sections with the chosen kernel of the Čech
+  differential from degree `0` to degree `1`;
 * `TauCeti.CategoryTheory.homologyZeroCechIso`: for an abelian sheaf and a covering family,
   `H⁰(U, F) ≅ H⁰(F)`, induced by the augmentation
   (`TauCeti.CategoryTheory.homologyMap_cechAugmentation_comp_homologyZeroCechIso_hom`), naturally
@@ -77,6 +82,28 @@ theorem quasiIsoAt_cechAugmentation_zero_of_coversTop {A : Type*} [Category* A] 
     [HasProducts.{w} A] [HasZeroObject A] [CategoryWithHomology A] (F : Sheaf J A) :
     QuasiIsoAt (cechAugmentation U hT F.obj) 0 :=
   (quasiIsoAt_cechAugmentation_zero_iff U hT F.obj).2 (isSheafFor_ofArrows_of_coversTop U hT hU F)
+
+/-- For a sheaf and a family covering the terminal object, the global sections are the kernel of
+the Čech differential from degree zero to degree one: the degree-zero augmentation induces an
+isomorphism onto the chosen kernel. -/
+theorem isIso_kernelLift_cechAugmentation₀_of_coversTop {A : Type*} [Category* A] [Preadditive A]
+    [HasProducts.{w} A] [HasZeroObject A] [CategoryWithHomology A] (F : Sheaf J A)
+    [HasKernel (((cechComplexFunctor U).obj F.obj).d 0 1)] :
+    IsIso (kernel.lift _ (cechAugmentation₀ U hT F.obj) (cechAugmentation₀_comp_d U hT F.obj)) := by
+  obtain ⟨L⟩ := (quasiIsoAt_cechAugmentation_zero_iff_isLimit U hT F.obj).mp
+    (quasiIsoAt_cechAugmentation_zero_of_coversTop U hT hU F)
+  exact ((kernelIsKernel _).nonempty_isLimit_iff_isIso_lift).mp ⟨L⟩
+
+/-- For a covering family, a degree-zero Čech cocycle of an abelian sheaf comes from a
+global section at the terminal object. -/
+theorem exists_global_of_cech_zero [HasProducts.{w} AddCommGrpCat.{w'}]
+    (F : Sheaf J AddCommGrpCat.{w'}) (x : ((cechComplexFunctor U).obj F.obj).X 0)
+    (hx : ((cechComplexFunctor U).obj F.obj).d 0 1 x = 0) :
+    ∃ s : F.obj.obj (op T), cechAugmentation₀ U hT F.obj s = x := by
+  obtain ⟨L⟩ := (quasiIsoAt_cechAugmentation_zero_iff_isLimit U hT F.obj).mp
+    (quasiIsoAt_cechAugmentation_zero_of_coversTop U hT hU F)
+  let S := ShortComplex.mk _ _ (cechAugmentation₀_comp_d U hT F.obj)
+  exact (ShortComplex.ab_exact_iff S).mp (S.exact_of_f_is_kernel L) x hx
 
 variable [HasSheafify J AddCommGrpCat.{w'}] [HasExt.{w'} (Sheaf J AddCommGrpCat.{w'})]
   [HasProducts.{w} AddCommGrpCat.{w'}]

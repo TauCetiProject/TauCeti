@@ -23,7 +23,10 @@ for every `r` at least the number of parts (rows) of `μ` and every `r'` at leas
 and `h_m = e_m = 0` for `m < 0`; these are `TauCeti.SymmetricFunction.hsymmInt` and
 `TauCeti.SymmetricFunction.esymmInt`. Both identities follow from their versions in finitely many
 variables (`TauCeti.schurPoly_eq_det_hsymmInt` and `Nat.Partition.schurPoly_eq_det_esymmInt`),
-since a symmetric function is determined by its specializations to the alphabets `Fin d`.
+since a symmetric function is determined by its specializations to the alphabets `Fin d`.  In the
+same way, for a pair of diagrams `μ ≤ λ` the determinant `det (h_(λᵢ - μⱼ - i + j))` of the skew
+Jacobi--Trudi identity equals the determinant `det (e_(λᵗᵢ - μᵗⱼ - i + j))` of its dual form
+(`TauCeti.SymmetricFunction.det_skew_hsymmInt_eq_det_skew_esymmInt`).
 
 The algebra involution `ω` (`TauCeti.SymmetricFunction.omega`) exchanges `h_m` and `e_m` in every
 integer degree, so it carries the dual Jacobi--Trudi determinant of `μ` into the Jacobi--Trudi
@@ -50,9 +53,14 @@ linear involution `TauCeti.stableOmega R n` permuting the Schur basis by partiti
   `TauCeti.SymmetricFunction.of_stableSchur_eq_det_esymmInt_conjugate`,
   `TauCeti.SymmetricFunction.of_stableSchur_shapePartition_eq_det_esymmInt`: **the dual
   Jacobi--Trudi identity** `s_μ = det (e_(μᵗᵢ - i + j))` in `Λ_R`.
+* `TauCeti.SymmetricFunction.det_skew_hsymmInt_eq_det_skew_esymmInt`: for diagrams `μ` and `λ`,
+  `det (h_(λᵢ - μⱼ - i + j)) = det (e_(λᵗᵢ - μᵗⱼ - i + j))` in `Λ_R`, the determinants of the skew
+  Jacobi--Trudi identity and of its dual.
 * `TauCeti.SymmetricFunction.omega_hsymmInt`, `TauCeti.SymmetricFunction.omega_esymmInt`:
   `ω(h_m) = e_m` and `ω(e_m) = h_m` in every integer degree.
-* `TauCeti.SymmetricFunction.omega_of_stableSchur`: **`ω(s_μ) = s_(μᵗ)`**.
+* `TauCeti.SymmetricFunction.omega_of_stableSchur`,
+  `TauCeti.SymmetricFunction.omega_of_stableSchur_shapePartition`: **`ω(s_μ) = s_(μᵗ)`**, for a
+  partition and for a Young diagram.
 * `TauCeti.SymmetricFunction.of_stableSchur_singletonSecondRow_eq_hsymm`,
   `TauCeti.SymmetricFunction.of_stableSchur_conjugate_singletonSecondRow_eq_esymm`:
   `s_{(n + 1, 1)} = h_{n + 1} h₁ - h_{n + 2}` and `s_{(2, 1ⁿ)} = e_{n + 1} e₁ - e_{n + 2}`.
@@ -60,14 +68,14 @@ linear involution `TauCeti.stableOmega R n` permuting the Schur basis by partiti
   `TauCeti.SymmetricFunction.lmap_stableOmega`: `ω` acts degree by degree as `TauCeti.stableOmega`.
 * `TauCeti.stableOmega_stableSchur`, `TauCeti.stableOmega_stableEsymm`,
   `TauCeti.stableOmega_stableHsymm`, `TauCeti.stableOmega_stablePsum`,
-  `TauCeti.stableOmega_stableSymmetricMul`, `TauCeti.stableSymmetricMap_stableOmega`: the action of
-  `TauCeti.stableOmega` on the standard families, on homogeneous products, and under change of
-  coefficients.
+  `TauCeti.stableOmega_stablePsumPart`, `TauCeti.stableOmega_stableSymmetricMul`,
+  `TauCeti.stableSymmetricMap_stableOmega`: the action of `TauCeti.stableOmega` on the standard
+  families, on homogeneous products, and under change of coefficients.
 
 ## References
 
 * [I. G. Macdonald, *Symmetric Functions and Hall Polynomials*][macdonald1995], Chapter I,
-  Section 3, (3.4), (3.5), and (3.8).
+  Section 3, (3.4), (3.5), and (3.8), and Section 5, (5.4) and (5.5).
 -/
 
 public section
@@ -137,6 +145,22 @@ theorem esymmInt_of_neg {m : ℤ} (hm : m < 0) : esymmInt R m = 0 := by
 /-- `e_0 = 1`. -/
 theorem esymmInt_zero : esymmInt R 0 = 1 := by
   simp
+
+/-- At a difference `n - i` of natural numbers, `TauCeti.SymmetricFunction.hsymmInt` is `h_(n - i)`
+when `i ≤ n`, and `0` otherwise. -/
+theorem hsymmInt_natCast_sub (n i : ℕ) :
+    hsymmInt R (n - i) = if i ≤ n then DirectSum.of _ (n - i) (stableHsymm R (n - i)) else 0 := by
+  split_ifs with h
+  · rw [← Nat.cast_sub h, hsymmInt_natCast]
+  · exact hsymmInt_of_neg (by omega)
+
+/-- At a difference `n - i` of natural numbers, `TauCeti.SymmetricFunction.esymmInt` is `e_(n - i)`
+when `i ≤ n`, and `0` otherwise. -/
+theorem esymmInt_natCast_sub (n i : ℕ) :
+    esymmInt R (n - i) = if i ≤ n then DirectSum.of _ (n - i) (stableEsymm R (n - i)) else 0 := by
+  split_ifs with h
+  · rw [← Nat.cast_sub h, esymmInt_natCast]
+  · exact esymmInt_of_neg (by omega)
 
 /-- In `d` variables, `TauCeti.SymmetricFunction.hsymmInt` specializes to `TauCeti.hsymmInt`. -/
 @[simp]
@@ -257,6 +281,27 @@ theorem of_stableSchur_eq_det_esymmInt_conjugate (μ : n.Partition) {r : ℕ}
   ext i j : 1
   simp
 
+/-- **The skew `h`-determinant of the rows equals the skew `e`-determinant of the columns** in
+`Λ_R`: for Young diagrams `inner` and `outer` with at most `m` rows and at most `n` columns,
+`det (h_(λᵢ - μⱼ - i + j))_(i, j < m) = det (e_(λᵗᵢ - μᵗⱼ - i + j))_(i, j < n)`, where `λ` is
+`outer`, `μ` is `inner`, `λᵢ`, `μⱼ` are the row lengths and `λᵗᵢ`, `μᵗⱼ` the column lengths.  No
+containment `inner ≤ outer` is assumed.  For `inner ≤ outer` the left side is the skew
+Jacobi--Trudi determinant of the skew shape `outer / inner`. -/
+theorem det_skew_hsymmInt_eq_det_skew_esymmInt (inner outer : YoungDiagram) {m n : ℕ}
+    (him : inner.colLen 0 ≤ m) (hin : inner.rowLen 0 ≤ n) (hom : outer.colLen 0 ≤ m)
+    (hon : outer.rowLen 0 ≤ n) :
+    (Matrix.of fun i j : Fin m =>
+      hsymmInt R ((outer.rowLen i : ℤ) - inner.rowLen j - (i : ℕ) + (j : ℕ))).det =
+      (Matrix.of fun i j : Fin n =>
+        esymmInt R ((outer.colLen i : ℤ) - inner.colLen j - (i : ℕ) + (j : ℕ))).det :=
+  ext_specialization fun d => by
+    rw [AlgHom.map_det, AlgHom.map_det]
+    refine (congrArg Matrix.det ?_).trans
+      ((inner.det_skew_hsymmInt_eq_det_skew_esymmInt outer him hin hom hon).trans
+        (congrArg Matrix.det ?_)) <;>
+    · ext i j : 1
+      simp
+
 /-- **`ω(s_μ) = s_(μᵗ)`**: the involution `ω` sends the Schur function of a partition to the Schur
 function of the conjugate partition. -/
 @[simp]
@@ -269,6 +314,17 @@ theorem omega_of_stableSchur (μ : n.Partition) :
   congr 1
   ext i j : 1
   simp
+
+/-- **`ω(s_λ) = s_(λᵗ)` for a Young diagram**: the involution `ω` sends the Schur function of a
+diagram `λ`, in degree `|λ|`, to the Schur function of the transposed diagram. -/
+theorem omega_of_stableSchur_shapePartition (μ : YoungDiagram) :
+    omega R (DirectSum.of _ μ.card (stableSchur R (shapePartition μ))) =
+      DirectSum.of _ μ.transpose.card (stableSchur R (shapePartition μ.transpose)) := by
+  have h : μ.transpose.toPartition μ.card_transpose = (shapePartition μ).conjugate :=
+    YoungDiagram.ofPartition_injective <| by
+      rw [YoungDiagram.ofPartition_toPartition, YoungDiagram.ofPartition_conjugate,
+        ofPartition_shapePartition]
+  rw [omega_of_stableSchur, ← of_stableSchur_toPartition _ μ.card_transpose, h]
 
 variable (R) in
 /-- **The Jacobi--Trudi expansion of `s_{(n + 1, 1)}`**: for every `n`,
@@ -416,6 +472,14 @@ theorem stableOmega_stablePsum {n : ℕ} (hn : n ≠ 0) :
     stableOmega R n (stablePsum R hn) = (-1 : R) ^ (n + 1) • stablePsum R hn := by
   refine DirectSum.of_injective (β := fun k => stableSymmetricSubmodule R k) n ?_
   rw [← SymmetricFunction.omega_of, SymmetricFunction.omega_of_stablePsum R hn]
+  simp [← DirectSum.lof_eq_of R, Algebra.smul_def]
+
+/-- **`stableOmega` sends `p_μ` to `(-1)^(n - ℓ(μ)) • p_μ`** for a partition `μ` of `n`. -/
+@[simp]
+theorem stableOmega_stablePsumPart {n : ℕ} (μ : n.Partition) :
+    stableOmega R n (stablePsumPart R μ) = (-1 : R) ^ (n - μ.parts.card) • stablePsumPart R μ := by
+  refine DirectSum.of_injective (β := fun k => stableSymmetricSubmodule R k) n ?_
+  rw [← SymmetricFunction.omega_of, SymmetricFunction.omega_of_stablePsumPart]
   simp [← DirectSum.lof_eq_of R, Algebra.smul_def]
 
 /-- **`stableOmega` is multiplicative across degrees**: on a product of homogeneous symmetric

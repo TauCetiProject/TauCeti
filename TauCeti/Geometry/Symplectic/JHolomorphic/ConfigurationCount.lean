@@ -45,7 +45,9 @@ empty configuration is the only one in class `0` (`TauCeti.configurationCount_ze
 the same reason the count vanishes in every nonzero class of nonpositive area
 (`TauCeti.configurationCount_eq_zero_of_area_nonpos`), in particular in every nonzero torsion
 class (`TauCeti.configurationCount_eq_zero_of_isOfFinAddOrder`): a torsion class has zero area
-but is not the class of the empty configuration.
+but is not the class of the empty configuration. The class of a configuration lies in every
+additive submonoid containing the classes of the candidates, so the count vanishes outside such a
+submonoid (`TauCeti.configurationCount_eq_zero_of_notMem`).
 
 With an intersection form `B` on `H`, intersection numbers with the class of a configuration
 expand over its components (`TauCeti.apply_eq_sum_of_mem_compatibleConfigurations`). This gives
@@ -108,6 +110,11 @@ intersections are inputs here; the geometric theorems supplying them are separat
 * `TauCeti.configurationCount_zero`, `TauCeti.configurationCount_eq_zero_of_area_neg`: the
   counts in class zero and in classes of negative area.
 * `TauCeti.configurationCount_empty`: the counts with no candidates.
+* `TauCeti.configurationCount_eq_zero_of_notMem`: the count vanishes outside an additive submonoid
+  containing the classes of the candidates.
+* `TauCeti.configurationCount_image_equiv`, `TauCeti.configurationCount_insert_eq_insert`: the
+  count does not change when the candidates are relabeled, or one of them is replaced, keeping
+  classes, weights and compatibility.
 * `TauCeti.configurationCount_eq_zero_of_area_nonpos`,
   `TauCeti.configurationCount_eq_zero_of_isOfFinAddOrder`: vanishing in nonzero classes of
   nonpositive area and in nonzero torsion classes.
@@ -139,6 +146,8 @@ intersections are inputs here; the geometric theorems supplying them are separat
   `TauCeti.mk_configurationCount_eq_tprod`: the ray count is computed by the ray series.
 * `TauCeti.configurationCountSeries`: the generating series of the counts of all classes, as a
   Novikov series.
+* `TauCeti.configurationCountSeries_empty`, `TauCeti.configurationCountSeries_singleton`: with no
+  candidates the generating series is `1`; for a single candidate it is its local series.
 * `TauCeti.configurationCount_eq_coeff_prod_ofPowerSeries`,
   `TauCeti.hasProd_ofPowerSeries_configurationCountSeries`: for pairwise compatible candidates,
   the generating series is the product of the local series.
@@ -209,6 +218,14 @@ theorem sum_support_smul_eq_of_mem_compatibleConfigurations
     (hl : l ∈ compatibleConfigurations r cls s A) :
     ∑ c : l.support, l c • cls c = A := by
   rw [← hl.2.2, Finsupp.linearCombination_eq_sum_coe_of_support_subset subset_rfl]
+
+/-- If the classes of the candidates lie in an additive submonoid `S`, so does the class of every
+configuration: there are no configurations in a class outside `S`. -/
+theorem compatibleConfigurations_eq_empty_of_notMem {S : AddSubmonoid H}
+    (hcls : ∀ c ∈ s, cls c ∈ S) (hA : A ∉ S) : compatibleConfigurations r cls s A = ∅ :=
+  Set.eq_empty_of_forall_notMem fun _ hl ↦ hA <|
+    sum_support_smul_eq_of_mem_compatibleConfigurations hl ▸
+      S.sum_mem fun c _ ↦ S.nsmul_mem (hcls c (hl.1 c.property)) _
 
 /-- A configuration has only one class: the configurations in distinct classes are disjoint. -/
 theorem pairwise_disjoint_compatibleConfigurations :
@@ -362,6 +379,93 @@ theorem configurationCount_eq_of_forall_support_subset (hts : t ⊆ s)
     configurationCount r cls w t A = configurationCount r cls w s A := by
   rw [configurationCount_def, configurationCount_def,
     compatibleConfigurations_eq_of_forall_support_subset hts h]
+
+/-- If the classes of the candidates lie in an additive submonoid `S`, the count vanishes in every
+class outside `S`. -/
+theorem configurationCount_eq_zero_of_notMem {S : AddSubmonoid H} (hcls : ∀ c ∈ s, cls c ∈ S)
+    (hA : A ∉ S) : configurationCount r cls w s A = 0 := by
+  rw [configurationCount_def, compatibleConfigurations_eq_empty_of_notMem hcls hA,
+    finsum_mem_empty]
+
+/-- **Relabeling the candidates.** If a permutation `σ` of the candidates preserves, on `s`, the
+mutual compatibility of distinct candidates, their classes and their weights, then the count of
+the candidates `σ '' s` is that of `s`: `σ` carries the configurations of `s` bijectively to those
+of `σ '' s`, with the same weights. -/
+theorem configurationCount_image_equiv (σ : ι ≃ ι)
+    (hr : ∀ c ∈ s, ∀ d ∈ s, c ≠ d → (r (σ c) (σ d) ∧ r (σ d) (σ c) ↔ r c d ∧ r d c))
+    (hcls : ∀ c ∈ s, cls (σ c) = cls c) (hw : ∀ c ∈ s, w (σ c) = w c) :
+    configurationCount r cls w (σ '' s) A = configurationCount r cls w s A := by
+  classical
+  -- The pairwise compatibility of a set of candidates of `s` is unchanged by `σ`.
+  have hpair {S : Set ι} (hS : S ⊆ s) : (σ '' S).Pairwise r ↔ S.Pairwise r := by
+    refine ⟨fun h c hc d hd hcd ↦ ?_, ?_⟩
+    · exact ((hr c (hS hc) d (hS hd) hcd).1
+        ⟨h (Set.mem_image_of_mem σ hc) (Set.mem_image_of_mem σ hd) (σ.injective.ne hcd),
+          h (Set.mem_image_of_mem σ hd) (Set.mem_image_of_mem σ hc)
+            (σ.injective.ne hcd.symm)⟩).1
+    · rintro h _ ⟨c, hc, rfl⟩ _ ⟨d, hd, rfl⟩ hcd
+      have hcd' : c ≠ d := fun h ↦ hcd (h ▸ rfl)
+      exact ((hr c (hS hc) d (hS hd) hcd').2 ⟨h hc hd hcd', h hd hc hcd'.symm⟩).1
+  -- Relabeling a configuration relabels its support.
+  have hsupp' (τ : ι ≃ ι) (l : ι →₀ ℕ) :
+      (↑(Finsupp.equivMapDomain τ l).support : Set ι) = τ '' l.support := by
+    ext; simp [Equiv.image_eq_preimage_symm]
+  have himage : compatibleConfigurations r cls (σ '' s) A =
+      Finsupp.equivMapDomain σ '' compatibleConfigurations r cls s A := by
+    ext l
+    refine ⟨fun hl ↦ ⟨Finsupp.equivMapDomain σ.symm l, ?_, by ext; simp⟩, ?_⟩
+    · obtain ⟨hsupp, hl, hlA⟩ := hl
+      have hsub : σ.symm '' ↑l.support ⊆ s := by
+        rintro _ ⟨c, hc, rfl⟩
+        obtain ⟨d, hd, rfl⟩ := hsupp hc
+        simpa using hd
+      refine ⟨hsupp' σ.symm l ▸ hsub, hsupp' σ.symm l ▸ (hpair hsub).1 ?_, ?_⟩
+      · rwa [σ.image_symm_image]
+      · rw [Finsupp.linearCombination_equivMapDomain, ← hlA, Finsupp.linearCombination_apply,
+          Finsupp.linearCombination_apply]
+        exact Finsupp.sum_congr fun c hc ↦ by
+          obtain ⟨d, hd, hdc⟩ := hsupp (Finset.mem_coe.2 hc)
+          rw [Function.comp_apply, ← hdc, Equiv.symm_apply_apply, hcls d hd]
+    · rintro ⟨l, ⟨hsupp, hl, hlA⟩, rfl⟩
+      refine ⟨hsupp' σ l ▸ Set.image_mono hsupp, hsupp' σ l ▸ (hpair hsupp).2 hl, ?_⟩
+      rw [Finsupp.linearCombination_equivMapDomain, ← hlA, Finsupp.linearCombination_apply,
+        Finsupp.linearCombination_apply]
+      exact Finsupp.sum_congr fun c hc ↦ by rw [Function.comp_apply, hcls c (hsupp hc)]
+  rw [configurationCount_def, configurationCount_def, himage,
+    finsum_mem_image (g := Finsupp.equivMapDomain σ) fun l _ l' _ h ↦
+      (Finsupp.equivCongrLeft σ).injective h]
+  refine finsum_mem_congr rfl fun l hl ↦ ?_
+  rw [Finsupp.prod_equivMapDomain]
+  exact Finsupp.prod_congr fun c hc ↦ by rw [hw c (hl.1 hc)]
+
+/-- **Replacing a candidate by an equivalent one.** If `c` and `c'` lie outside `s` and have the
+same class, the same weights and the same compatibility with the candidates of `s`, then the
+counts of `insert c' s` and of `insert c s` agree. -/
+theorem configurationCount_insert_eq_insert {c c' : ι} (hc : c ∉ s) (hc' : c' ∉ s)
+    (hcls : cls c' = cls c) (hw : w c' = w c) (hcomp : ∀ d ∈ s, r c' d ∧ r d c' ↔ r c d ∧ r d c) :
+    configurationCount r cls w (insert c' s) A = configurationCount r cls w (insert c s) A := by
+  classical
+  -- The transposition of `c` and `c'` fixes `s` and carries `insert c s` to `insert c' s`.
+  have hσ : ∀ d ∈ s, Equiv.swap c c' d = d := fun d hd ↦
+    Equiv.swap_apply_of_ne_of_ne (fun h ↦ hc (h ▸ hd)) fun h ↦ hc' (h ▸ hd)
+  have himage : Equiv.swap c c' '' insert c s = insert c' s := by
+    rw [Set.image_insert_eq, Equiv.swap_apply_left]
+    exact congrArg _ ((Set.image_congr hσ).trans (Set.image_id' s))
+  rw [← himage]
+  refine configurationCount_image_equiv _ ?_ ?_ ?_
+  · rintro d (rfl | hd) e (rfl | he) hde
+    · exact absurd rfl hde
+    · rw [Equiv.swap_apply_left, hσ e he]
+      exact hcomp e he
+    · rw [Equiv.swap_apply_left, hσ d hd, and_comm, and_comm (a := r d _)]
+      exact hcomp d hd
+    · rw [hσ d hd, hσ e he]
+  · rintro d (rfl | hd)
+    · rw [Equiv.swap_apply_left, hcls]
+    · rw [hσ d hd]
+  · rintro d (rfl | hd)
+    · rw [Equiv.swap_apply_left, hw]
+    · rw [hσ d hd]
 
 section Area
 
@@ -763,6 +867,15 @@ theorem coeff_configurationCountSeries {w : ι → ℕ → R} {hpos : ∀ c ∈ 
     (configurationCountSeries r cls w hpos hfin).coeff A = configurationCount r cls w s A :=
   (rfl)
 
+/-- The generating series of the counts depends only on the set of candidates, not on the proofs
+that the period is positive on it and has finitely many candidates below each cutoff. -/
+theorem configurationCountSeries_congr {w : ι → ℕ → R} {s' : Set ι} (h : s = s')
+    {hpos : ∀ c ∈ s, 0 < N (cls c)} {hfin : ∀ C : ℝ, {c ∈ s | N (cls c) ≤ C}.Finite}
+    {hpos' : ∀ c ∈ s', 0 < N (cls c)} {hfin' : ∀ C : ℝ, {c ∈ s' | N (cls c) ≤ C}.Finite} :
+    configurationCountSeries r cls w hpos hfin = configurationCountSeries r cls w hpos' hfin' := by
+  subst h
+  rfl
+
 variable {w : ι → ℕ → R} {f : ι → R⟦X⟧}
 
 /-- A configuration of `t`, together with a candidate `c` compatible with `t` and taken `k`
@@ -881,6 +994,30 @@ theorem configurationCount_eq_coeff_prod_ofPowerSeries (hs : s.Pairwise r)
       (T.finite_toSet.image _) (fun d hd ↦ hpos d (hsub hd)) (hw c c.property)
           (hf c c.property) ih A
 
+/-- With no candidates, the generating series of the counts is `1`, the series of the empty
+configuration. -/
+@[simp]
+theorem configurationCountSeries_empty (hpos : ∀ c ∈ (∅ : Set ι), 0 < N (cls c))
+    (hfin : ∀ C : ℝ, {c ∈ (∅ : Set ι) | N (cls c) ≤ C}.Finite) :
+    configurationCountSeries r cls w hpos hfin = 1 := by
+  classical
+  ext A
+  rw [coeff_configurationCountSeries, configurationCount_empty, NovikovSeries.coeff_one]
+
+/-- The generating series of the counts over a single candidate `c` of positive period, with
+weights `w c k = [t ^ k] f` given by a series `f` with constant term `1`, is its local series
+`f (e ^ cls c)`. -/
+theorem configurationCountSeries_singleton {c : ι} {f : PowerSeries R}
+    (hpos : ∀ d ∈ ({c} : Set ι), 0 < N (cls d))
+    (hfin : ∀ C : ℝ, {d ∈ ({c} : Set ι) | N (cls d) ≤ C}.Finite)
+    (hw : ∀ k, w c k = PowerSeries.coeff k f) (hf : PowerSeries.constantCoeff f = 1) :
+    configurationCountSeries r cls w hpos hfin = ofPowerSeries (cls c) (hpos c rfl) f := by
+  ext A
+  have h := configurationCount_eq_coeff_prod_ofPowerSeries (r := r) (cls := cls) (w := w)
+    (f := fun _ ↦ f) (Set.pairwise_singleton c r) hpos (fun d hd ↦ hd ▸ hw) (fun _ _ ↦ hf)
+    Finset.univ A
+  simpa using h
+
 end CommSemiring
 
 variable [CommRing R] {w : ι → ℕ → R} {f : ι → R⟦X⟧}
@@ -906,6 +1043,28 @@ theorem hasProd_ofPowerSeries_configurationCountSeries (hs : s.Pairwise r)
     (Set.image_subset_iff.2 fun c _ ↦ c.property) fun c hc hcT ↦ hA.trans_le
         (not_lt.1 fun hcC ↦ hcT ?_)
   exact ⟨⟨c, hc⟩, hT (hC.mem_toFinset.2 hcC), rfl⟩
+
+open Function in
+/-- **The generating series over an indexed family is the product of the local series.** Let the
+candidates be the values of an injective family `e : κ → ι`, pairwise compatible, of positive
+period `N` and finitely many below each cutoff, with weights `w (e j) k = [t ^ k] g j` given by
+series `g j` with constant term `1`. Then the generating series `∑_A Gr(A) e^A` of the
+configuration counts is the infinite product `∏_j g j (e ^ cls (e j))` over the indices. -/
+theorem hasProd_ofPowerSeries_configurationCountSeries_range {κ : Type*} {e : κ → ι}
+    (he : Injective e) (hr : Pairwise (r on e)) {g : κ → R⟦X⟧}
+    (hpos : ∀ c ∈ Set.range e, 0 < N (cls c))
+    (hfin : ∀ C : ℝ, {c ∈ Set.range e | N (cls c) ≤ C}.Finite)
+    (hw : ∀ j k, w (e j) k = coeff k (g j)) (hg : ∀ j, constantCoeff (g j) = 1) :
+    HasProd (fun j ↦ ofPowerSeries (cls (e j)) (hpos _ ⟨j, rfl⟩) (g j))
+      (configurationCountSeries r cls w hpos hfin) := by
+  classical
+  -- Extend the local series by `1` off the candidates and reindex the candidates by `κ`.
+  have key := hasProd_ofPowerSeries_configurationCountSeries (w := w) (f := extend e g 1)
+    (by rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩ hij; exact hr (ne_of_apply_ne e hij)) hpos hfin
+    (by rintro _ ⟨j, rfl⟩ k; rw [he.extend_apply, hw])
+    (by rintro _ ⟨j, rfl⟩; rw [he.extend_apply, hg])
+  refine ((Equiv.ofInjective e he).hasProd_iff.2 key).congr_fun fun j ↦ ?_
+  simp only [comp_apply, Equiv.ofInjective_apply, he.extend_apply]
 
 end Series
 

@@ -20,6 +20,10 @@ and the fixed-element criterion `TauCeti.FiniteField.pow_natCard_eq_self_iff_mem
 
 Over an algebraic extension, the same scheme endomorphism and its iterates are induced by
 Mathlib's arithmetic Frobenius automorphism. This identifies its inverse on geometric points.
+
+More generally, for a finite extension `E` of `k` of degree `n` embedded in a field `Ω`, the
+points over `E` are recovered inside the points over `Ω` as the fixed points of the `n`-th power
+of the `q`-power Frobenius.
 -/
 
 public section
@@ -51,6 +55,50 @@ theorem qPowerFrobeniusOver_pow_left_eq_SpecMap [Fintype k] [Algebra.IsAlgebraic
     _ = (FiniteField.frobeniusAlgEquivOfAlgebraic k E ^ n) z := by
       rw [AlgEquiv.coe_pow, FiniteField.coe_frobeniusAlgEquivOfAlgebraic_iterate]
 
+/-- **Points over a finite extension inside points over a larger field.** Let `E` be a finite
+extension of `k` of degree `n` and `e : E → Ω` an embedding over `k` into a field `Ω`. An
+`Ω`-point `x` of a `k`-scheme comes from an `E`-point through `e` exactly when it is fixed by the
+`n`-th power of the `q`-power Frobenius of `Spec Ω`. -/
+theorem exists_SpecMap_comp_eq_iff_qPowerFrobeniusOver_pow_comp_eq [Module.Finite k E]
+    (Ω : Type u) [Field Ω] [Algebra k Ω] (e : E →ₐ[k] Ω) {X : Over (Spec (.of k))}
+    (x : Over.mk (Spec.algebraMap k Ω) ⟶ X) :
+    (∃ y : Over.mk (Spec.algebraMap k E) ⟶ X,
+        Spec.map (CommRingCat.ofHom (e : E →+* Ω)) ≫ y.left = x.left) ↔
+      (End.of (qPowerFrobeniusOver k a ha _) ^ Module.finrank k E).asHom ≫ x = x := by
+  have : CharP Ω p := charP_of_injective_algebraMap (algebraMap k Ω).injective p
+  have : Finite k := Nat.finite_of_card_ne_zero (ha ▸ pow_ne_zero _ (Fact.out : p.Prime).ne_zero)
+  have : Finite E := Module.finite_of_finite k
+  -- The image of `e` is the field of elements of `Ω` fixed by the `q ^ n`-power Frobenius `σ`.
+  let σ := _root_.iterateFrobenius Ω p (a * Module.finrank k E)
+  have hσ : Set.range e = {z | ∀ f ∈ ({σ} : Set (Ω →+* Ω)), f z = z} := by
+    let : Algebra E Ω := e.toRingHom.toAlgebra
+    ext z
+    simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, forall_eq, σ, iterateFrobenius_def]
+    rw [pow_mul, ← ha, ← Module.natCard_eq_pow_finrank (K := k) (V := E),
+      TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap]
+    -- `rfl`: the algebra structure `e.toRingHom.toAlgebra` has `algebraMap E Ω = e`.
+    rfl
+  -- The `n`-th power of the `q`-power Frobenius of `Spec Ω` is `Spec.map σ`.
+  have hF : (End.of (qPowerFrobeniusOver k a ha (Over.mk (Spec.algebraMap k Ω))) ^
+      Module.finrank k E).asHom.left = Spec.map (CommRingCat.ofHom σ) := by
+    rw [qPowerFrobeniusOver_pow_asHom_left, Spec_map_iterateFrobenius]
+    -- `rfl`: both sides iterate the absolute Frobenius of `Spec Ω`, up to a proof argument.
+    rfl
+  constructor
+  · rintro ⟨y, hy⟩
+    have hσe : σ.comp (e : E →+* Ω) = e := RingHom.ext fun z ↦
+      (Set.ext_iff.1 hσ (e z)).1 ⟨z, rfl⟩ σ rfl
+    apply Over.OverMorphism.ext
+    rw [Over.comp_left, hF, ← hy, ← Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp,
+      hσe]
+  · intro hx
+    have hσx : ∀ f ∈ ({σ} : Set (Ω →+* Ω)), Spec.map (CommRingCat.ofHom f) ≫ x.left = x.left := by
+      rintro f ⟨⟩
+      rw [← hF, ← Over.comp_left, hx]
+    let y := (e.fromSpecOverEquivOfRangeEq {σ} hσ X.hom).symm ⟨x.left, Over.w x, hσx⟩
+    exact ⟨Over.homMk y.val (by simpa using y.property),
+      e.SpecMap_comp_fromSpecOverEquivOfRangeEq_symm_apply {σ} hσ X.hom ⟨x.left, Over.w x, hσx⟩⟩
+
 /-- An `E`-point of a `k`-scheme is defined over the finite field `k` exactly when
 precomposition with the `q`-power Frobenius of `Spec E` fixes it. -/
 theorem exists_toUnit_comp_eq_iff_qPowerFrobeniusOver_comp_eq
@@ -61,21 +109,9 @@ theorem exists_toUnit_comp_eq_iff_qPowerFrobeniusOver_comp_eq
   · rintro ⟨y, rfl⟩
     rw [← Category.assoc, comp_toUnit]
   · intro hx
-    have : CharP E p := charP_of_injective_algebraMap (algebraMap k E).injective p
-    have : Finite k := Nat.finite_of_card_ne_zero (ha ▸ pow_ne_zero _ (Fact.out : p.Prime).ne_zero)
-    let σ := _root_.iterateFrobenius E p a
-    have hσ : Set.range (algebraMap k E) = {z | ∀ f ∈ ({σ} : Set (E →+* E)), f z = z} := by
-      ext z
-      simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, forall_eq, σ, iterateFrobenius_def]
-      rw [← ha, TauCeti.FiniteField.pow_natCard_eq_self_iff_mem_range_algebraMap]
-    have hx' : ∀ f ∈ ({σ} : Set (E →+* E)), Spec.map (CommRingCat.ofHom f) ≫ x.left = x.left := by
-      rintro f ⟨⟩
-      simpa only [Over.comp_left, qPowerFrobeniusOver_left, qPowerFrobenius_eq_iterated,
-        Over.mk_left, ← Spec_map_iterateFrobenius] using congrArg Over.Hom.left hx
-    let y := ((Algebra.ofId k E).fromSpecOverEquivOfRangeEq {σ} hσ X.hom).symm
-      ⟨x.left, Over.w x, hx'⟩
-    exact ⟨Over.homMk y.val (by simpa using y.property), Over.OverMorphism.ext
-      ((Algebra.ofId k E).SpecMap_comp_fromSpecOverEquivOfRangeEq_symm_apply {σ} hσ X.hom
-        ⟨x.left, Over.w x, hx'⟩)⟩
+    -- The case `E := k` of the descent to a finite extension, where `finrank k k = 1`.
+    obtain ⟨y, hy⟩ := (exists_SpecMap_comp_eq_iff_qPowerFrobeniusOver_pow_comp_eq k a ha k E
+      (Algebra.ofId k E) x).2 (by rwa [Module.finrank_self, pow_one])
+    exact ⟨Over.homMk y.left (by simp), Over.OverMorphism.ext (by simpa using hy)⟩
 
 end AlgebraicGeometry.Scheme

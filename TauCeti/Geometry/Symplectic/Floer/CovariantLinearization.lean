@@ -9,12 +9,16 @@ public import TauCeti.Geometry.Symplectic.Floer.Manifold
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Surface
-public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.TimeDependentFlow
+public import
+  TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.TimeDependentFlow
 public import TauCeti.Geometry.Manifold.Flow.Periodic
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.AlongCurve.Difference
 import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongMap.Regularity
+import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongCurve.Frame
 import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.LocalDiffeomorph
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.MFDeriv
 
 /-!
 # Intrinsic map variation of the Floer equation
@@ -33,6 +37,18 @@ variation. No Floer equation, compatibility of the connection with `J`, or metri
 This is a pointwise formula, not a Sobolev or Fredholm assertion. The bundle differentiability
 result also allows arbitrary parameter-dependent coefficients, with regularity required only
 of their pullbacks along the map family.
+
+The linearization is a first-order operator with the symbol of `∂_s + J ∂_t`: for a scalar
+function `f`, `D_u (f ξ) = f D_u ξ + (∂_s f) ξ + (∂_t f) J ξ` (`floerLinearization_fun_smul`).
+Read in a frame `Φ` along `u`, that is, on fields `Φ ζ` with coefficients `ζ` in the model fibre,
+it is a real Cauchy–Riemann operator:
+
+`D_u (Φ ζ) = D_u (Φ ζ(z)) + Φ (∂_s ζ) + J Φ (∂_t ζ)`
+
+at `z`, where the first term, the operator applied to the frame with coefficients frozen at `z`,
+is the zeroth-order term (`floerLinearization_apply_apply`). This is the form in which the
+linearized operator along a map into a manifold becomes an operator `∂_s + J' ∂_t + S` on maps
+into a vector space.
 
 At a solution of the Floer equation the linearization does not depend on the connection. Two
 torsion-free connections with difference tensor `Δ` give linearizations differing by
@@ -70,8 +86,18 @@ operator descends to the cylinder `ℝ × S¹` when `J` is also `1`-periodic in 
 `v ≠ 0`. So a degenerate orbit gives a nowhere-vanishing `C¹` kernel field on `ℝ²` which is
 independent of `s` and `1`-periodic in `t`
 (`exists_ne_zero_floerLinearization_eq_zero_of_not_isNondegenerateFixedPt`), the same field for
-every family `J` and every torsion-free connection. This is the manifold counterpart of one
-direction of the vector-space criterion
+every family `J` and every torsion-free connection.
+
+Conversely, in the frame `Φ(s, t) = dφ_{s₀, t}(x)` of the linearized flow the linearization at
+the stationary cylinder has no zeroth-order term, `D_u (Φ ζ) = Φ (∂_s ζ) + J Φ (∂_t ζ)`
+(`floerLinearization_mfderiv_timeDependentFlowOf_apply`). So when `J` has injective values, the
+coefficients of an `s`-independent kernel field are constant, and its periodicity makes their
+value a fixed vector of the derivative of the time-one map. At a nondegenerate orbit such a field
+therefore vanishes (`eq_zero_of_floerLinearization_eq_zero_of_isNondegenerateFixedPt`), and the
+orbit is nondegenerate exactly when the linearization at its stationary cylinder has no nonzero
+`s`-independent, `1`-periodic `C¹` kernel field
+(`isNondegenerateFixedPt_iff_forall_eq_zero_of_floerLinearization_eq_zero`). This is the
+manifold counterpart of the vector-space criterion
 `TauCeti.SymplecticForm.isNondegenerateFixedPt_iff_forall_eq_zero_of_asymptoticOperator_eq_zero`,
 where `TauCeti.SymplecticForm.floerLinearization_eq_stationaryCylinderOperator` identifies the
 linearization at a stationary cylinder with the asymptotic operator.
@@ -232,6 +258,59 @@ theorem floerLinearization_add
   simp only [floerLinearization_def, Pi.add_apply,
     alongCurve_add cov _ _ _ hξs hηs, alongCurve_add cov _ _ _ hξt hηt,
     map_add, add_apply, map_sub]
+  abel
+
+/-- **The scalar Leibniz rule for the linearization.** For a function `f` on the domain and a
+field `ξ` along `u`, both differentiable along the two coordinate curves through `z` (`ξ` through
+its coordinate readings),
+
+`D_u (f ξ) = f D_u ξ + (∂_s f) ξ + (∂_t f) J ξ`.
+
+So the linearized operator is a first-order operator whose symbol is that of `∂_s + J ∂_t`. -/
+theorem floerLinearization_fun_smul {f : ℝ × ℝ → ℝ}
+    (hfs : DifferentiableAt ℝ (fun s ↦ f (s, z.2)) z.1)
+    (hft : DifferentiableAt ℝ (fun t ↦ f (z.1, t)) z.2)
+    (hξs : DifferentiableAt ℝ
+      (sectionCoord ℝ (F := E) (fun s ↦ u (s, z.2)) (fun s ↦ ξ (s, z.2)) (u z)) z.1)
+    (hξt : DifferentiableAt ℝ
+      (sectionCoord ℝ (F := E) (fun t ↦ u (z.1, t)) (fun t ↦ ξ (z.1, t)) (u z)) z.2) :
+    ω.floerLinearization cov J Ks Kt u (fun w ↦ f w • ξ w) z =
+      f z • ω.floerLinearization cov J Ks Kt u ξ z + deriv (fun s ↦ f (s, z.2)) z.1 • ξ z +
+        deriv (fun t ↦ f (z.1, t)) z.2 • J z (u z) (ξ z) := by
+  obtain ⟨s, t⟩ := z
+  dsimp only at *
+  simp only [floerLinearization_def, alongCurve_smul cov _ _ _ hfs hξs,
+    alongCurve_smul cov _ _ _ hft hξt, map_add, map_sub, map_smul, smul_apply]
+  module
+
+/-- **The linearization in a frame along the map.** Let `Φ w` be linear maps from the model fibre
+`E` to the tangent spaces along `u`, such as a frame of `u^* TM`, and let `ζ` be a map into `E`,
+both differentiable along the two coordinate curves through `z`. The linearized operator applied
+to the field `w ↦ Φ w (ζ w)` is
+
+`D_u (Φ ζ) = D_u (Φ ζ(z)) + Φ (∂_s ζ) + J Φ (∂_t ζ)`
+
+at `z`, where `D_u (Φ ζ(z))` is the operator applied to the field `w ↦ Φ w (ζ z)` whose
+coefficient is frozen at its value at `z`; for frames with differentiable coordinate readings it
+is linear in `ζ z` (`floerLinearization_add`, `floerLinearization_smul`). So read in the frame
+`Φ` the linearized operator is a real Cauchy–Riemann operator `∂_s + J' ∂_t + S`, with
+`J' = Φ⁻¹ J Φ` and zeroth-order term `S ζ(z) = Φ⁻¹ D_u (Φ ζ(z))`. -/
+theorem floerLinearization_apply_apply (Φ : ∀ w, E →L[ℝ] TangentSpace I (u w)) {ζ : ℝ × ℝ → E}
+    (hΦs : ∀ v, DifferentiableAt ℝ
+      (sectionCoord ℝ (F := E) (fun s ↦ u (s, z.2)) (fun s ↦ Φ (s, z.2) v) (u z)) z.1)
+    (hΦt : ∀ v, DifferentiableAt ℝ
+      (sectionCoord ℝ (F := E) (fun t ↦ u (z.1, t)) (fun t ↦ Φ (z.1, t) v) (u z)) z.2)
+    (hζs : DifferentiableAt ℝ (fun s ↦ ζ (s, z.2)) z.1)
+    (hζt : DifferentiableAt ℝ (fun t ↦ ζ (z.1, t)) z.2) :
+    ω.floerLinearization cov J Ks Kt u (fun w ↦ Φ w (ζ w)) z =
+      ω.floerLinearization cov J Ks Kt u (fun w ↦ Φ w (ζ z)) z +
+        Φ z (deriv (fun s ↦ ζ (s, z.2)) z.1) +
+          J z (u z) (Φ z (deriv (fun t ↦ ζ (z.1, t)) z.2)) := by
+  obtain ⟨s, t⟩ := z
+  dsimp only at *
+  simp only [floerLinearization_def,
+    alongCurve_apply_apply cov _ (fun r ↦ Φ (r, t)) (fun r ↦ ζ (r, t)) hΦs hζs,
+    alongCurve_apply_apply cov _ (fun r ↦ Φ (s, r)) (fun r ↦ ζ (s, r)) hΦt hζt, map_add, map_sub]
   abel
 
 end Algebra
@@ -489,6 +568,69 @@ theorem floerLinearization_mfderiv_timeDependentFlowOf_eq_zero (ω : SmoothTwoFo
     (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ z.2 x)
     (mfderiv I I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ z.2) x v) z.1
 
+/-- Along a `C²` Hamiltonian flow, each field `t ↦ dφ_{s₀, t}(x) v` of the linearized flow has a
+coordinate reading differentiable at every time where the trajectory is defined. -/
+private theorem differentiableAt_sectionCoord_mfderiv_timeDependentFlowOf (ω : SmoothTwoForm I M)
+    {G : ℝ → M → ℝ}
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 2
+      (fun p : ℝ × M ↦ (⟨p.2, ω.hamiltonianVectorField (G p.1) p.2⟩ : TangentBundle I M)))
+    {s₀ t : ℝ} {x : M}
+    (h : ((s₀, t), x) ∈ timeDependentFlowDomain fun t ↦ ω.hamiltonianVectorField (G t)) (v : E) :
+    DifferentiableAt ℝ (sectionCoord ℝ (F := E)
+      (fun t ↦ timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ t x)
+      (fun t ↦ mfderiv I I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ t) x v)
+      (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ t x)) t :=
+  differentiableAt_sectionCoord _ _
+    ((contMDiffAt_totalSpaceMk_mfderiv_timeDependentFlowOf (m := 1) (n := 2) (by norm_num) hX
+      v h).mdifferentiableAt one_ne_zero)
+    (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) _)
+
+/-- **The linearization at a stationary cylinder in the frame of the linearized flow.** Let `G`
+be a time-dependent Hamiltonian whose vector field `X_{G_t}` is jointly `C²`, with time-dependent
+flow `φ`, and let `u(s, t) = φ_{s₀, t}(x)` be the stationary cylinder over the trajectory of `x`
+from time `s₀`, with the cylindrical perturbation `Ks = 0`, `Kt = G_t`. Read in the frame
+`Φ(s, t) = dφ_{s₀, t}(x)` of the linearized flow, the linearized Floer operator has no
+zeroth-order term: for every family `J`, every torsion-free connection and every map `ζ` into
+`T_x M` differentiable along the two coordinate curves through `z`,
+
+`D_u (Φ ζ) = Φ (∂_s ζ) + J Φ (∂_t ζ)`
+
+at every point `z` where the trajectory is defined. -/
+theorem floerLinearization_mfderiv_timeDependentFlowOf_apply (ω : SmoothTwoForm I M)
+    (cov : CovariantDerivative I E (TangentSpace I : M → Type _)) (htor : cov.IsTorsionFree)
+    (J : ℝ × ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x) {G : ℝ → M → ℝ}
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 2
+      (fun p : ℝ × M ↦ (⟨p.2, ω.hamiltonianVectorField (G p.1) p.2⟩ : TangentBundle I M)))
+    {s₀ : ℝ} {x : M} {ζ : ℝ × ℝ → E} {z : ℝ × ℝ}
+    (h : ((s₀, z.2), x) ∈ timeDependentFlowDomain fun t ↦ ω.hamiltonianVectorField (G t))
+    (hζs : DifferentiableAt ℝ (fun s ↦ ζ (s, z.2)) z.1)
+    (hζt : DifferentiableAt ℝ (fun t ↦ ζ (z.1, t)) z.2) :
+    ω.floerLinearization cov J (fun _ _ ↦ 0) (fun w ↦ G w.2)
+        (fun w ↦ timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ w.2 x)
+        (fun w ↦ mfderiv I I
+          (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ w.2) x (ζ w)) z =
+      mfderiv I I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ z.2) x
+          (deriv (fun s ↦ ζ (s, z.2)) z.1 : E) +
+        J z (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ z.2 x)
+          (mfderiv I I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ z.2) x
+            (deriv (fun t ↦ ζ (z.1, t)) z.2 : E)) := by
+  -- The linearized flow with frozen coefficient `ζ z` lies in the kernel.
+  have h₀ := floerLinearization_mfderiv_timeDependentFlowOf_eq_zero ω cov htor J hX (ζ z) h
+  set φ := timeDependentFlowOf fun t ↦ ω.hamiltonianVectorField (G t)
+  -- The frame is constant along the `s`-curve, which is itself constant.
+  have hΦs (v : E) : DifferentiableAt ℝ (sectionCoord ℝ (F := E)
+      (fun _ : ℝ ↦ φ s₀ z.2 x) (fun _ ↦ mfderiv I I (φ s₀ z.2) x v) (φ s₀ z.2 x)) z.1 :=
+    (differentiableAt_const _).congr_of_eventuallyEq (.of_forall fun s ↦ sectionCoord_apply _ _ _ s)
+  -- Along the `t`-curve, the linearized flow is a `C¹` field.
+  have hΦt (v : E) : DifferentiableAt ℝ (sectionCoord ℝ (F := E)
+      (fun t ↦ φ s₀ t x) (fun t ↦ mfderiv I I (φ s₀ t) x v) (φ s₀ z.2 x)) z.2 :=
+    differentiableAt_sectionCoord_mfderiv_timeDependentFlowOf ω hX h v
+  refine (floerLinearization_apply_apply ω cov J _ _ _ _ (fun w ↦ mfderiv I I (φ s₀ w.2) x) hΦs
+    hΦt hζs hζt).trans ?_
+  -- The frame is typed on the model fibre `E` and `h₀` on `T_x M`; the two agree by defeq.
+  rw [add_assoc]
+  exact (congrArg (· + _) h₀).trans (zero_add _)
+
 /-- **A degenerate `1`-periodic orbit gives a periodic kernel element of the linearization.** Let
 `G` be a time-dependent Hamiltonian whose vector field is `1`-periodic and jointly `C²`, and let `x`
 be a fixed point of the time-one map `φ_{s₀, s₀ + 1}`, with the flow from `(s₀, x)` defined at time
@@ -539,6 +681,177 @@ theorem exists_ne_zero_floerLinearization_eq_zero_of_not_isNondegenerateFixedPt
     fun z ↦ mfderiv_timeDependentFlowOf_add_period_apply_of_eq hX₁ hper h hfix hv z.2,
     fun cov htor J z ↦
       floerLinearization_mfderiv_timeDependentFlowOf_eq_zero ω cov htor J hX v (hall z.2)⟩
+
+/-- **The stationary kernel of the linearization at a stationary cylinder.** Let `G` be a
+time-dependent Hamiltonian whose vector field `X_{G_t}` is jointly `C²`, with time-dependent flow
+`φ`, and let `x` be a point whose trajectory from time `s₀` is defined for all time, so that
+`u(s, t) = φ_{s₀, t}(x)` is a stationary cylinder on all of `ℝ²`. Let `J` be a family with
+injective values along `u`, such as a family of almost complex structures, and `∇` a
+torsion-free connection. Every field `ξ` along `u` which is independent of `s`, differentiable
+along the curves `t ↦ u(s, t)` and annihilated by the linearized Floer operator is a field of the
+linearized flow: `ξ(s, t) = dφ_{s₀, t}(x) v` for a single vector `v ∈ T_x M`. This is the
+converse of `TauCeti.SmoothTwoForm.floerLinearization_mfderiv_timeDependentFlowOf_eq_zero`.
+
+Indeed, in the frame `Φ(t) = dφ_{s₀, t}(x)` the coefficients `ζ` of `ξ` satisfy
+`J Φ (∂_t ζ) = 0` (`TauCeti.SmoothTwoForm.floerLinearization_mfderiv_timeDependentFlowOf_apply`),
+so they are constant. -/
+theorem exists_eq_mfderiv_timeDependentFlowOf_of_floerLinearization_eq_zero
+    (ω : SmoothTwoForm I M) {G : ℝ → M → ℝ}
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 2
+      (fun p : ℝ × M ↦ (⟨p.2, ω.hamiltonianVectorField (G p.1) p.2⟩ : TangentBundle I M)))
+    {s₀ : ℝ} {x : M}
+    (hall : ∀ t, ((s₀, t), x) ∈ timeDependentFlowDomain fun t ↦ ω.hamiltonianVectorField (G t))
+    (cov : CovariantDerivative I E (TangentSpace I : M → Type _)) (htor : cov.IsTorsionFree)
+    (J : ℝ × ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x)
+    (hJ : ∀ z : ℝ × ℝ, Function.Injective
+      (J z (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ z.2 x)))
+    {ξ : ∀ z : ℝ × ℝ, TangentSpace I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t))
+      s₀ z.2 x)}
+    (hξ : ∀ z : ℝ × ℝ, MDifferentiableAt 𝓘(ℝ, ℝ) I.tangent (fun t ↦ TotalSpace.mk' E
+      (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ t x) (ξ (z.1, t))) z.2)
+    (hs : ∀ z a, ξ (a, z.2) = ξ z)
+    (hker : ∀ z, ω.floerLinearization cov J (fun _ _ ↦ 0) (fun w ↦ G w.2)
+      (fun w ↦ timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ w.2 x) ξ z = 0) :
+    ∃ v : TangentSpace I x, ∀ z, ξ z = mfderiv I I (timeDependentFlowOf (fun t ↦
+      ω.hamiltonianVectorField (G t)) s₀ z.2) x v := by
+  have hX₁ := hX.of_le (by norm_num : (1 : WithTop ℕ∞) ≤ 2)
+  -- The linearized flow `Φ(t) = dφ_{s₀, t}(x)` is a frame along each curve `t ↦ u(s, t)`.
+  have hinj (t : ℝ) : Function.Injective (mfderiv I I (timeDependentFlowOf (fun t ↦
+    ω.hamiltonianVectorField (G t)) s₀ t) x) :=
+    injective_mfderiv_timeDependentFlowOf hX₁ (hall t)
+  -- `T_x M` is definitionally the model fibre `E`, so `dφ_{s₀, t}(x)` is an endomorphism of the
+  -- finite-dimensional space `E`, and injectivity gives surjectivity.
+  have hsurj (t : ℝ) : Function.Surjective (mfderiv I I (timeDependentFlowOf (fun t ↦
+    ω.hamiltonianVectorField (G t)) s₀ t) x) :=
+    LinearMap.surjective_of_injective
+      (f := (mfderiv I I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ t) x :
+        E →L[ℝ] E).toLinearMap) (hinj t)
+  -- The coefficients `ζ` of `ξ` in that frame.
+  let ζ : ℝ × ℝ → E := fun w ↦ Function.surjInv (hsurj w.2) (ξ w)
+  have hζ (w : ℝ × ℝ) : mfderiv I I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t))
+    s₀ w.2) x (ζ w) = ξ w :=
+    Function.surjInv_eq _ _
+  have hζs (w : ℝ × ℝ) : (fun s ↦ ζ (s, w.2)) = fun _ ↦ ζ w :=
+    funext fun s ↦ congrArg (Function.surjInv (hsurj w.2)) (hs w s)
+  -- The frame lemma takes maps out of the model fibre `E`, so the frame `dφ_{s₀, t}(x)` is typed on
+  -- `E`, which is definitionally `T_x M`.
+  have hζt (w : ℝ × ℝ) : DifferentiableAt ℝ (fun t ↦ ζ (w.1, t)) w.2 :=
+    differentiableAt_of_eventually_apply_eq (F := E)
+      (fun t ↦ (mfderiv I I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ t) x :
+        E →L[ℝ] TangentSpace I
+          (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ t x)))
+      (differentiableAt_sectionCoord_mfderiv_timeDependentFlowOf ω hX (hall w.2))
+      ⟨hinj w.2, hsurj w.2⟩
+      (differentiableAt_sectionCoord _ _ (hξ w)
+        (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) _))
+      (Filter.Eventually.of_forall fun t ↦ hζ (w.1, t))
+  -- In the frame, the kernel equation says that `ζ` does not depend on `t`.
+  have hderiv (w : ℝ × ℝ) : deriv (fun t ↦ ζ (w.1, t)) w.2 = 0 := by
+    have hD := floerLinearization_mfderiv_timeDependentFlowOf_apply ω cov htor J hX (hall w.2)
+      (hζs w ▸ differentiableAt_const _) (hζt w)
+    -- The coefficients do not depend on `s`, so the `∂_s` term vanishes.
+    have h₀ : mfderiv I I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ w.2) x
+      (deriv (fun s ↦ ζ (s, w.2)) w.1 : E) = 0 := by
+      rw [hζs w, deriv_const]
+      exact map_zero _
+    have hξeq : (fun w ↦ mfderiv I I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t))
+      s₀ w.2) x (ζ w)) = ξ := funext hζ
+    rw [hξeq, hker, h₀, zero_add] at hD
+    exact hinj w.2 ((hJ w (hD.symm.trans (map_zero _).symm)).trans (map_zero _).symm)
+  refine ⟨ζ (0, s₀), fun z ↦ ?_⟩
+  rw [← hζ z, is_const_of_deriv_eq_zero (f := fun t ↦ ζ (z.1, t)) (fun t ↦ hζt (z.1, t))
+    (fun t ↦ hderiv (z.1, t)) z.2 s₀, congrFun (hζs (0, s₀)) z.1]
+
+/-- **At a nondegenerate orbit the linearization has no periodic stationary kernel.** Let `G` be a
+time-dependent Hamiltonian whose vector field is `1`-periodic and jointly `C²`, and let `x` be a
+nondegenerate fixed point of the time-one map `φ_{s₀, s₀ + 1}`, with the flow from `(s₀, x)`
+defined at time `s₀ + 1`. Let `J` be a family with injective values along the stationary cylinder
+`u(s, t) = φ_{s₀, t}(x)`, such as a family of almost complex structures, and `∇` a torsion-free
+connection. A field `ξ` along `u`, independent of `s`, `1`-periodic in `t` and differentiable along
+the curves `t ↦ u(s, t)`, which the linearized Floer operator annihilates, vanishes: it is the
+field `dφ_{s₀, t}(x) v` of the linearized flow
+(`TauCeti.SmoothTwoForm.exists_eq_mfderiv_timeDependentFlowOf_of_floerLinearization_eq_zero`), and
+periodicity says that `dφ_{s₀, s₀ + 1}(x)` fixes `v`. -/
+theorem eq_zero_of_floerLinearization_eq_zero_of_isNondegenerateFixedPt (ω : SmoothTwoForm I M)
+    {G : ℝ → M → ℝ} (hper : Function.Periodic (fun t ↦ ω.hamiltonianVectorField (G t)) 1)
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 2
+      (fun p : ℝ × M ↦ (⟨p.2, ω.hamiltonianVectorField (G p.1) p.2⟩ : TangentBundle I M)))
+    {s₀ : ℝ} {x : M}
+    (h : ((s₀, s₀ + 1), x) ∈ timeDependentFlowDomain fun t ↦ ω.hamiltonianVectorField (G t))
+    (hfix : Function.IsFixedPt
+      (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ (s₀ + 1)) x)
+    (hnd : IsNondegenerateFixedPt I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t))
+      s₀ (s₀ + 1)) x)
+    (cov : CovariantDerivative I E (TangentSpace I : M → Type _)) (htor : cov.IsTorsionFree)
+    (J : ℝ × ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x)
+    (hJ : ∀ z : ℝ × ℝ, Function.Injective
+      (J z (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ z.2 x)))
+    {ξ : ∀ z : ℝ × ℝ, TangentSpace I (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t))
+      s₀ z.2 x)}
+    (hξ : ∀ z : ℝ × ℝ, MDifferentiableAt 𝓘(ℝ, ℝ) I.tangent (fun t ↦ TotalSpace.mk' E
+      (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ t x) (ξ (z.1, t))) z.2)
+    (hs : ∀ z a, ξ (a, z.2) = ξ z) (hp : ∀ z, ξ (z.1, z.2 + 1) = ξ z)
+    (hker : ∀ z, ω.floerLinearization cov J (fun _ _ ↦ 0) (fun w ↦ G w.2)
+      (fun w ↦ timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ w.2 x) ξ z = 0)
+    (z : ℝ × ℝ) : ξ z = 0 := by
+  have hall := mem_timeDependentFlowDomain_of_isFixedPt (hX.of_le (by norm_num)) hper one_ne_zero
+    h hfix
+  obtain ⟨v, hv⟩ := exists_eq_mfderiv_timeDependentFlowOf_of_floerLinearization_eq_zero ω hX hall
+    cov htor J hJ hξ hs hker
+  -- At `t = s₀` the frame is the identity, and at `t = s₀ + 1` periodicity brings `ξ` back.
+  have hfixv : mfderiv I I
+      (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ (s₀ + 1)) x v = v := by
+    have h₁ := (hv (z.1, s₀ + 1)).symm.trans ((hp (z.1, s₀)).trans (hv (z.1, s₀)))
+    rw [mfderiv_timeDependentFlowOf_self] at h₁
+    exact h₁
+  rw [hv z, (isNondegenerateFixedPt_iff.mp hnd).2.2 v hfixv]
+  exact map_zero _
+
+/-- **Nondegeneracy of an orbit through the linearization at its stationary cylinder.** Let `G` be
+a time-dependent Hamiltonian whose vector field is `1`-periodic and jointly `C²`, and let `x` be a
+fixed point of the time-one map `φ_{s₀, s₀ + 1}`, with the flow from `(s₀, x)` defined at time
+`s₀ + 1`. Let `J` be a family with injective values along the stationary cylinder
+`u(s, t) = φ_{s₀, t}(x)` and `∇` a torsion-free connection. Then `x` is nondegenerate exactly when
+every `C¹` field along `u` which is independent of `s`, `1`-periodic in `t` and annihilated by the
+linearized Floer operator vanishes. This is the manifold counterpart of
+`TauCeti.SymplecticForm.isNondegenerateFixedPt_iff_forall_eq_zero_of_asymptoticOperator_eq_zero`.
+-/
+theorem isNondegenerateFixedPt_iff_forall_eq_zero_of_floerLinearization_eq_zero
+    (ω : SmoothTwoForm I M) {G : ℝ → M → ℝ}
+    (hper : Function.Periodic (fun t ↦ ω.hamiltonianVectorField (G t)) 1)
+    (hX : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 2
+      (fun p : ℝ × M ↦ (⟨p.2, ω.hamiltonianVectorField (G p.1) p.2⟩ : TangentBundle I M)))
+    {s₀ : ℝ} {x : M}
+    (h : ((s₀, s₀ + 1), x) ∈ timeDependentFlowDomain fun t ↦ ω.hamiltonianVectorField (G t))
+    (hfix : Function.IsFixedPt
+      (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ (s₀ + 1)) x)
+    (cov : CovariantDerivative I E (TangentSpace I : M → Type _)) (htor : cov.IsTorsionFree)
+    (J : ℝ × ℝ → ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace I x)
+    (hJ : ∀ z : ℝ × ℝ, Function.Injective
+      (J z (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ z.2 x))) :
+    IsNondegenerateFixedPt I
+        (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ (s₀ + 1)) x ↔
+      ∀ ξ : ∀ z : ℝ × ℝ, TangentSpace I
+          (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ z.2 x),
+        ContMDiff 𝓘(ℝ, ℝ × ℝ) I.tangent 1 (fun z ↦ TotalSpace.mk' E
+          (timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ z.2 x) (ξ z)) →
+        (∀ z a, ξ (a, z.2) = ξ z) → (∀ z, ξ (z.1, z.2 + 1) = ξ z) →
+        (∀ z, ω.floerLinearization cov J (fun _ _ ↦ 0) (fun w ↦ G w.2)
+          (fun w ↦ timeDependentFlowOf (fun t ↦ ω.hamiltonianVectorField (G t)) s₀ w.2 x)
+          ξ z = 0) →
+        ∀ z, ξ z = 0 := by
+  refine ⟨fun hnd ξ hξ hs hp hker ↦
+    eq_zero_of_floerLinearization_eq_zero_of_isNondegenerateFixedPt ω hper hX h hfix hnd cov htor
+      J hJ (fun z ↦ ?_) hs hp hker, fun hall ↦ ?_⟩
+  · -- A `C¹` field on the cylinder is differentiable along each curve `t ↦ u(z.1, t)`.
+    exact ((hξ (z.1, z.2)).comp z.2
+      (contMDiff_iff_contDiff.mpr (contDiff_prodMk_right z.1)).contMDiffAt).mdifferentiableAt
+      one_ne_zero
+  · -- A degenerate orbit has a nonzero such field.
+    by_contra hdeg
+    obtain ⟨ξ, hξ, hne, hs, hp, hker⟩ :=
+      exists_ne_zero_floerLinearization_eq_zero_of_not_isNondegenerateFixedPt ω hper hX h hfix hdeg
+    exact hne 0 (hall ξ hξ hs hp (hker cov htor J) 0)
 
 end StationaryCylinder
 

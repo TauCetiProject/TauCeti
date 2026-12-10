@@ -79,6 +79,10 @@ frequency derivative of its Fourier transform.
   `x` is a superposition `∫ exp(2πi ⟪η, x⟫) N_η(ζ) dη` of suitably decaying multipliers, then
   `Op(a) u (x)` is the superposition `∫ exp(2πi ⟪η, x⟫) 𝓕⁻ (N_η 𝓕 u) (x) dη` of modulated Fourier
   multipliers.
+* `TauCeti.Symbol.hasTemperateGrowth_coefficient_frequency` and
+  `TauCeti.Symbol.hasTemperateGrowth_coefficient_two_pi_smul`: the frequency slice `ξ ↦ a(x, ξ)`
+  of a symbol, and the angular-frequency slice `ζ ↦ a(x, 2πζ)` in the formula above, have
+  temperate growth.
 * `TauCeti.Symbol.continuous_quantizeSchwartzValue_coefficient` and
   `TauCeti.Symbol.HasCompactSpatialSupport.memLp_quantizeSchwartzValue`: for a symbol
   `a : TauCeti.Symbol n V W m`, `Op(a) u` is continuous, and if `a` has compact spatial support
@@ -147,6 +151,13 @@ def quantizeSchwartzValue (a : E × E → V →L[ℂ] W) (u : 𝓢(E, V)) (x : E
 theorem quantizeSchwartzValue_def (a : E × E → V →L[ℂ] W) (u : 𝓢(E, V)) (x : E) :
     quantizeSchwartzValue a u x = ∫ ζ, 𝐞 ⟪ζ, x⟫ • a (x, (2 * π) • ζ) (𝓕 u ζ) :=
   (rfl)
+
+/-- Into a space which is not complete, `quantizeSchwartzValue` vanishes because the Bochner
+integral defining it is `0`. -/
+theorem quantizeSchwartzValue_of_not_completeSpace (hW : ¬CompleteSpace W)
+    (a : E × E → V →L[ℂ] W) (u : 𝓢(E, V)) :
+    quantizeSchwartzValue a u = 0 :=
+  funext fun x ↦ by simp [quantizeSchwartzValue_def, integral_of_not_completeSpace hW]
 
 /-- The quantization at `x` only depends on the frequency slice `ξ ↦ a (x, ξ)` of the coefficient
 at `x`. -/
@@ -318,6 +329,12 @@ theorem quantizeSchwartzValue_smul_left (c : ℂ) (a : E × E → V →L[ℂ] W)
   simp only [quantizeSchwartzValue_def, Pi.smul_apply, smul_apply,
     smul_comm (𝐞 _) c]
   exact integral_smul c _
+
+/-- The quantization of the negated coefficient is the negated quantization. -/
+@[simp]
+theorem quantizeSchwartzValue_neg_left (a : E × E → V →L[ℂ] W) (u : 𝓢(E, V)) (x : E) :
+    quantizeSchwartzValue (-a) u x = -quantizeSchwartzValue a u x := by
+  rw [← neg_one_smul ℂ a, quantizeSchwartzValue_smul_left, neg_one_smul]
 
 /-- Multiplying the coefficient by a function `ψ` of the position multiplies the quantization at
 `x` by `ψ x`: `Op(ψ(x) a) u (x) = ψ(x) Op(a) u (x)`. -/
@@ -729,11 +746,29 @@ end Weight
 
 namespace Symbol
 
-/-! ### Smoothness of the quantization of a symbol -/
-
 open scoped ContDiff
 
 variable {n : ℕ} {m : ℝ}
+
+/-! ### Temperate growth of the frequency slices of a symbol -/
+
+/-- The frequency slice `ξ ↦ a(x, ξ)` of a symbol at a single position `x` has temperate growth:
+its `k`-th derivative is bounded by `C ⟨ξ⟩ ^ (m - k)`. -/
+theorem hasTemperateGrowth_coefficient_frequency (a : Symbol n V W m) (x : CoordinateSpace n) :
+    (fun ξ ↦ a.coefficient (x, ξ)).HasTemperateGrowth := by
+  refine .of_norm_iteratedFDeriv_le_one_add_norm_sq_rpow (m := m)
+    (a.contDiff_coefficient.comp (contDiff_prodMk_right x)) fun p ↦ ?_
+  obtain ⟨G, -, hG⟩ := a.exists_norm_iteratedFDeriv_coordinateDeriv_le isCompact_singleton [] p
+  exact ⟨G, fun ξ ↦ by simpa [coordinateDeriv_nil] using hG x rfl ξ⟩
+
+/-- The angular-frequency slice `ζ ↦ a(x, 2πζ)` of a symbol, at which `Op(a)` evaluates it, has
+temperate growth. -/
+theorem hasTemperateGrowth_coefficient_two_pi_smul (a : Symbol n V W m) (x : CoordinateSpace n) :
+    (fun ζ : CoordinateSpace n ↦ a.coefficient (x, (2 * π) • ζ)).HasTemperateGrowth :=
+  (a.hasTemperateGrowth_coefficient_frequency x).comp
+    ((2 * π) • ContinuousLinearMap.id ℝ (CoordinateSpace n)).hasTemperateGrowth
+
+/-! ### Smoothness of the quantization of a symbol -/
 
 private lemma contDiff_one_coefficient (a : Symbol n V W m) : ContDiff ℝ 1 a.coefficient :=
   a.contDiff_coefficient.of_le (by simp)
@@ -1001,6 +1036,11 @@ theorem continuous_quantizeSchwartzValue_coefficient (a : Symbol n V W m)
   continuous_quantizeSchwartzValue a.contDiff_coefficient.continuous
     (fun K hK ↦ (a.exists_bound_coefficient K hK).imp fun _ hC ↦ hC.2) u
 
+/-- The quantization `Op(a) u` of a symbol on a Schwartz function is locally integrable. -/
+theorem locallyIntegrable_quantizeSchwartzValue_coefficient (a : Symbol n V W m)
+    (u : 𝓢(CoordinateSpace n, V)) : LocallyIntegrable (quantizeSchwartzValue a.coefficient u) :=
+  (a.continuous_quantizeSchwartzValue_coefficient u).locallyIntegrable
+
 /-- The quantization of a symbol is additive over finite sums of inputs. -/
 theorem quantizeSchwartzValue_sum_right {ι : Type*} (a : Symbol n V W m) (s : Finset ι)
     (u : ι → 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
@@ -1022,6 +1062,16 @@ theorem quantizeSchwartzValue_coefficient_add {m' : ℝ} (b : Symbol n V W m) (c
   obtain ⟨C, -, hC⟩ := b.exists_bound_coefficient_slice x
   obtain ⟨C', -, hC'⟩ := c.exists_bound_coefficient_slice x
   exact quantizeSchwartzValue_add_left (b.continuous_coefficient_slice x).aestronglyMeasurable hC
+    (c.continuous_coefficient_slice x).aestronglyMeasurable hC' u
+
+/-- The quantization is subtractive in the symbol, also for symbols of different orders. -/
+theorem quantizeSchwartzValue_coefficient_sub {m' : ℝ} (b : Symbol n V W m) (c : Symbol n V W m')
+    (u : 𝓢(CoordinateSpace n, V)) (x : CoordinateSpace n) :
+    quantizeSchwartzValue (b.coefficient - c.coefficient) u x =
+      quantizeSchwartzValue b.coefficient u x - quantizeSchwartzValue c.coefficient u x := by
+  obtain ⟨C, -, hC⟩ := b.exists_bound_coefficient_slice x
+  obtain ⟨C', -, hC'⟩ := c.exists_bound_coefficient_slice x
+  exact quantizeSchwartzValue_sub_left (b.continuous_coefficient_slice x).aestronglyMeasurable hC
     (c.continuous_coefficient_slice x).aestronglyMeasurable hC' u
 
 /-- The quantization is additive over finite sums of symbols. -/
@@ -1105,6 +1155,31 @@ theorem apply_quantizeSchwartzValue_eq_sum [FiniteDimensional ℂ V] [CompleteSp
     simp [b.sum_repr]
   conv_lhs => rw [hu, quantizeSchwartzValue_sum_right, map_sum]
   exact Finset.sum_congr rfl fun i _ ↦ (quantizeSchwartzValue_map_entryMap a ℓ (b i) _ x).symm
+
+/-- **Entries of a matrix symbol transported along a basis.** Transport a symbol `A` with values in
+matrices `ℂ^ι → ℂ^ι` to `W` by the coordinates along a basis `c` of `W`. Then the scalar
+quantizations of the entries of the transported symbol along `c`, applied to the components of `f`,
+add up to the components of the quantization of `A` on `f`. -/
+theorem sum_quantizeSchwartzValue_map_entryMap_equivFunL [FiniteDimensional ℂ W] {ι : Type*}
+    [Fintype ι] (c : Module.Basis ι ℂ W) (A : Symbol n (ι → ℂ) (ι → ℂ) m)
+    (f : 𝓢(CoordinateSpace n, ι → ℂ)) (x : CoordinateSpace n) (l : ι) :
+    ∑ k, quantizeSchwartzValue ((A.map ((c.equivFunL.symm.arrowCongr
+        c.equivFunL.symm).toContinuousLinearMap.restrictScalars ℝ)).map
+        (entryMap (c.coord l).toContinuousLinearMap (c k))).coefficient
+      (f.postcompCLM (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : ι ↦ ℂ) k)) x =
+      quantizeSchwartzValue A.coefficient f x l := by
+  have := FiniteDimensional.completeSpace ℂ W
+  have hc (v : ι → ℂ) (k : ι) : c.repr (c.equivFunL.symm v) k = v k :=
+    congrFun (c.equivFunL.apply_symm_apply v) k
+  have hf (k : ι) : f.postcompCLM (ContinuousLinearMap.proj (R := ℂ) (φ := fun _ : ι ↦ ℂ) k) =
+      (f.postcompCLM (c.equivFunL.symm : (ι → ℂ) →L[ℂ] W)).postcompCLM
+        (c.coord k).toContinuousLinearMap := by
+    ext z
+    simp [hc]
+  simp only [hf]
+  rw [← apply_quantizeSchwartzValue_eq_sum, coefficient_map_arrowCongr,
+    quantizeSchwartzValue_arrowCongr]
+  simp [hc]
 
 open scoped ContDiff in
 /-- **Multiplication by a smooth function of the position.** The quantization of the symbol
@@ -1221,8 +1296,7 @@ theorem quantizeSchwartzValue_smulLeftCLM_one_add_norm_sub_sq (a : Symbol n V W 
     (a.continuous_coefficient_slice x).aestronglyMeasurable hC,
     quantizeSchwartzValue_smulLeftCLM_norm_sub_sq, hsub,
     Symbol.quantizeSchwartzValue_coefficient_add a (-frequencyLaplacian a) u x, coefficient_neg,
-    ← neg_one_smul ℂ (frequencyLaplacian a).coefficient, quantizeSchwartzValue_smul_left,
-    neg_one_smul]
+    quantizeSchwartzValue_neg_left]
 
 /-- **Trading `(1 - Δ_ξ) ^ N` against `(1 + ‖x - y‖²) ^ (-N)`.** At `x`, `Op(a) u (x)` equals
 `Op((1 - Δ_ξ) ^ N a)` applied to `y ↦ (1 + ‖x - y‖²) ^ (-N) u(y)`. -/

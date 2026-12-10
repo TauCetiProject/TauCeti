@@ -17,6 +17,7 @@ public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import TauCeti.LinearAlgebra.Dual.Basic
+import TauCeti.LinearAlgebra.Basis.NonnegRepr.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import Mathlib.Topology.DiscreteSubset
@@ -50,6 +51,10 @@ forcing the integral and real ranks to agree.
   real span, and the integral rank of `N` equals the real dimension of `V`.
 * `TauCeti.Toric.IsIntegralLattice.finiteIndex_range`: a map of integral lattices in the same
   real vector space compatible with them has image of finite index.
+* `TauCeti.Toric.IsIntegralLattice.exists_nsmul_mem_range`: an integral lattice inside another
+  one contains a nonzero multiple of each vector of the larger one.
+* `TauCeti.Toric.IsIntegralLattice.mem_span_image_of_mem`: so a subspace spanned by the vectors
+  of the larger lattice that it contains is spanned by those of the smaller one.
 * `TauCeti.Toric.linearIndependent_comp_iff_of_liftBaseChange_injective`: when the real-linear
   map `ℝ ⊗[ℤ] N →ₗ[ℝ] V` induced by `i` is injective (as it is when `i` extends scalars from `ℤ`
   to `ℝ`, by `IsBaseChange.liftBaseChange_injective`), a family of integral vectors is linearly
@@ -74,8 +79,9 @@ forcing the integral and real ranks to agree.
   lattice is discrete, hence a `ZLattice` in Mathlib's sense.
 * `TauCeti.Toric.IsIntegralLattice.isClosed_range_smul`: in a normed space every rescaling
   `p i(N)` of the image of an integral lattice is closed.
-* `TauCeti.Toric.IsIntegralLattice.isDiscrete_range_smul`: every rescaling `p i(N)` of the image of
-  an integral lattice is discrete.
+* `TauCeti.Toric.IsIntegralLattice.isDiscrete_range_smul`,
+  `TauCeti.Toric.IsIntegralLattice.discreteTopology_range_smul`: every rescaling `p i(N)` of the
+  image of an integral lattice is discrete.
 * `TauCeti.Toric.isIntegralLattice_subtype_of_isZLattice`: conversely, a full `ZLattice` in a
   finite-dimensional space is an integral lattice for its inclusion.
 * `TauCeti.Toric.isIntegralLattice_castAddHom`, `TauCeti.Toric.isIntegralLattice_intCast`: the
@@ -87,6 +93,9 @@ forcing the integral and real ranks to agree.
 * `TauCeti.Toric.IsIntegralLattice.isZLattice_weightLattice`: the weight lattice is discrete,
   hence a `ZLattice` in Mathlib's sense, with `ℤ`-basis
   `TauCeti.Toric.IsIntegralLattice.weightLatticeBasis` given by the dual basis.
+* `TauCeti.Toric.IsIntegralLattice.exists_equiv_apply_eq_of_eventually_forall_le_iff`: the
+  simplicial cone `{y | ⟨y, i(b k)⟩ ≤ ⟨v, i(b k)⟩ for all k}` of a `ℤ`-basis `b`, near its apex
+  `v`, determines the basis up to reindexing.
 
 ## Implementation notes
 
@@ -199,6 +208,35 @@ theorem IsIntegralLattice.finiteIndex_range {N' : Type*} [AddCommGroup N'] {i' :
   have : Finite (N ⧸ f.range) := this
   exact AddSubgroup.finiteIndex_of_finite_quotient
 
+/-- **A sublattice contains a nonzero multiple of each vector of the larger lattice.** If the
+integral lattice `i(N)` lies in the integral lattice `i'(N')` of the same real vector space, then
+every vector of `i'(N')` has a nonzero multiple in `i(N)`. -/
+theorem IsIntegralLattice.exists_nsmul_mem_range {N' : Type*} [AddCommGroup N'] {i' : N' →+ V}
+    (hi : IsIntegralLattice i) (hi' : IsIntegralLattice i') (hle : i.range ≤ i'.range)
+    (n' : N') : ∃ m : ℕ, m ≠ 0 ∧ m • i' n' ∈ i.range := by
+  -- `i` factors through the injective `i'` by a map `f`, whose image has finite index.
+  let e : N' ≃+ i'.range := AddMonoidHom.ofInjective hi'.injective
+  let f : N →+ N' := e.symm.toAddMonoidHom.comp (i.codRestrict i'.range fun n ↦ hle ⟨n, rfl⟩)
+  have hf (n : N) : i n = i' (f n) :=
+    (congrArg Subtype.val (e.apply_symm_apply ⟨i n, hle ⟨n, rfl⟩⟩)).symm.trans
+      (AddMonoidHom.ofInjective_apply hi'.injective)
+  have := hi'.finiteIndex_range hi hf
+  obtain ⟨n, hn⟩ := f.range.nsmul_index_mem n'
+  exact ⟨f.range.index, AddSubgroup.FiniteIndex.index_ne_zero, n, by rw [hf, hn, map_nsmul]⟩
+
+/-- **Rational subspaces do not depend on the lattice.** If the integral lattice `i(N)` lies in
+the integral lattice `i'(N')`, then every vector of `i'(N')` in a subspace `W` lies in the span of
+the vectors of `i(N)` in `W`. -/
+theorem IsIntegralLattice.mem_span_image_of_mem {N' : Type*} [AddCommGroup N'] {i' : N' →+ V}
+    (hi : IsIntegralLattice i) (hi' : IsIntegralLattice i') (hle : i.range ≤ i'.range)
+    {W : Submodule ℝ V} {n' : N'} (hn' : i' n' ∈ W) :
+    i' n' ∈ Submodule.span ℝ (i '' {n | i n ∈ W}) := by
+  obtain ⟨m, hm, n, hn⟩ := hi.exists_nsmul_mem_range hi' hle n'
+  rw [← Nat.cast_smul_eq_nsmul ℝ] at hn
+  have hnW : i n ∈ W := hn ▸ W.smul_mem _ hn'
+  rw [← inv_smul_smul₀ (Nat.cast_ne_zero.2 hm : (m : ℝ) ≠ 0) (i' n'), ← hn]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨n, hnW, rfl⟩)
+
 /-- An integral lattice sits in a finite-dimensional real vector space. -/
 theorem IsIntegralLattice.finiteDimensional (h : IsIntegralLattice i) :
     FiniteDimensional ℝ V := by
@@ -305,6 +343,17 @@ theorem IsIntegralLattice.ker_realCharacter_apply_smul_sub_apply_smul (h : IsInt
       (h.realCharacter f).ker ⊓ (h.realCharacter g).ker ⊔ ℝ ∙ i v := by
   simpa only [map_sub, map_zsmul, h.realCharacter_apply, ← Int.cast_smul_eq_zsmul ℝ] using
     LinearMap.ker_apply_smul_sub_apply_smul (h.realCharacter f) (h.realCharacter g) hv
+
+/-- Contracting integral characters with independent real extensions at a lattice vector
+outside their common real kernel gives a nonzero character. -/
+theorem IsIntegralLattice.apply_smul_sub_apply_smul_ne_zero (h : IsIntegralLattice i)
+    (f g : N →+ ℤ) (hind : LinearIndependent ℝ ![h.realCharacter f, h.realCharacter g]) {v : N}
+    (hv : i v ∉ (h.realCharacter f).ker ⊓ (h.realCharacter g).ker) :
+    f v • g - g v • f ≠ 0 := by
+  intro he
+  apply LinearMap.apply_smul_sub_apply_smul_ne_zero (h.realCharacter f) (h.realCharacter g) hind hv
+  simpa only [map_sub, map_zsmul, map_zero, h.realCharacter_apply, ← Int.cast_smul_eq_zsmul ℝ] using
+    congrArg h.realCharacter he
 
 /-- A real-linear functional agreeing with an integral character on lattice points is *the* real
 extension of that character. -/
@@ -475,6 +524,12 @@ theorem IsIntegralLattice.isDiscrete_range_smul (hi : IsIntegralLattice i) (p : 
   rw [hrange]
   exact (isDiscrete_iff_discreteTopology.2 ‹_›).image (Homeomorph.smulOfNeZero p hp).isInducing
 
+/-- For an integral lattice `i`, the rescaled lattice `p i(N)` is a discrete subgroup of `V`. This
+makes `V / p i(N)` a Lie group modelled on `V`. -/
+theorem IsIntegralLattice.discreteTopology_range_smul (hi : IsIntegralLattice i) (p : ℝ) :
+    DiscreteTopology (p • i).range :=
+  isDiscrete_iff_discreteTopology.1 (hi.isDiscrete_range_smul p)
+
 /-- Conversely, a full `ℤ`-lattice in Mathlib's sense, in a finite-dimensional normed real vector
 space, is an integral lattice for its inclusion: the space is the real scalar extension of the
 lattice. -/
@@ -537,7 +592,6 @@ theorem dualBasis_equivFun (b : Basis κ ℤ N) (x : StrongDual ℝ V) (j : κ) 
 
 /-- The dual basis of `b` takes the value `1` on the matching lattice vector and `0` on the
 others. -/
-@[simp]
 theorem dualBasis_apply_apply [DecidableEq κ] (b : Basis κ ℤ N) (j k : κ) :
     h.dualBasis b j (i (b k)) = if k = j then 1 else 0 := by
   rw [← h.dualBasis_repr, Basis.repr_self, Finsupp.single_apply]
@@ -631,6 +685,55 @@ theorem isZLattice_weightLattice :
   rw [← h.span_dualBasis (Module.Free.chooseBasis ℤ N)]
   exact ZSpan.span_top _
 
+/-- The dual basis of `b` reads off the coordinates in `b` of a lattice vector. -/
+@[simp]
+theorem dualBasis_apply_apply_eq_repr (b : Basis κ ℤ N) (j : κ) (m : N) :
+    h.dualBasis b j (i m) = b.repr m j := by
+  simpa [dualBasis, Basis.dualBasis_apply] using h.isBaseChange.basis_repr_comp_apply b m j
+
+open Filter Topology in
+include h in
+/-- If near `v` the simplicial cone of `b` lies in that of `b'`, then every vector of `b'` has
+nonnegative coordinates in `b`: the points `v - t • δ_k` of the cone of `b`, for the dual basis
+`δ` of `b` and small `t > 0`, lie in the cone of `b'`. -/
+private theorem repr_nonneg_of_eventually_forall_le_imp {κ' : Type*} (b : Basis κ ℤ N)
+    (b' : Basis κ' ℤ N) {v : StrongDual ℝ V}
+    (hv : ∀ᶠ y in 𝓝 v, (∀ k, y (i (b k)) ≤ v (i (b k))) → ∀ l, y (i (b' l)) ≤ v (i (b' l)))
+    (l : κ') (k : κ) : 0 ≤ b.repr (b' l) k := by
+  classical
+  have hlim : Tendsto (fun t : ℝ ↦ v - t • h.dualBasis b k) (𝓝[>] 0) (𝓝 v) := by
+    have hc : Continuous fun t : ℝ ↦ v - t • h.dualBasis b k := by fun_prop
+    simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+  obtain ⟨t, ht, ht0⟩ := ((hlim.eventually hv).and self_mem_nhdsWithin).exists
+  have h1 := ht (fun k' ↦ ?_) l
+  · simp only [sub_apply, smul_apply, smul_eq_mul,
+      dualBasis_apply_apply_eq_repr, sub_le_self_iff] at h1
+    exact_mod_cast nonneg_of_mul_nonneg_right h1 (Set.mem_Ioi.1 ht0)
+  · simp only [sub_apply, smul_apply, smul_eq_mul,
+      dualBasis_apply_apply, sub_le_self_iff]
+    split_ifs
+    · exact mul_nonneg (Set.mem_Ioi.1 ht0).le zero_le_one
+    · rw [mul_zero]
+
+open Filter Topology in
+omit [Finite κ] in
+include h in
+/-- **The cone of a smooth vertex determines its lattice basis.** If near a point `v` of `V*` the
+simplicial cones `{y | ⟨y, i(b k)⟩ ≤ ⟨v, i(b k)⟩ for all k}` and
+`{y | ⟨y, i(b' l)⟩ ≤ ⟨v, i(b' l)⟩ for all l}` of two `ℤ`-bases `b` and `b'` of the lattice agree,
+then `b` and `b'` consist of the same vectors: `b' (e k) = b k` for an equivalence `e` of their
+index sets. -/
+theorem exists_equiv_apply_eq_of_eventually_forall_le_iff {κ' : Type*}
+    (b : Basis κ ℤ N) (b' : Basis κ' ℤ N) {v : StrongDual ℝ V}
+    (hv : ∀ᶠ y in 𝓝 v, (∀ k, y (i (b k)) ≤ v (i (b k))) ↔ ∀ l, y (i (b' l)) ≤ v (i (b' l))) :
+    ∃ e : κ ≃ κ', ∀ k, b' (e k) = b k := by
+  have := h.finite
+  have := Module.Finite.finite_basis b
+  have := Module.Finite.finite_basis b'
+  exact Basis.exists_equiv_apply_eq_of_repr_nonneg b b'
+    (repr_nonneg_of_eventually_forall_le_imp h b b' (hv.mono fun _ hy ↦ hy.1))
+    (repr_nonneg_of_eventually_forall_le_imp h b' b (hv.mono fun _ hy ↦ hy.2))
+
 end IsIntegralLattice
 
 end DualBasis
@@ -642,11 +745,18 @@ theorem isIntegralLattice_castAddHom : IsIntegralLattice (Int.castAddHom ℝ) :=
   isIntegralLattice_of_basis (Module.Basis.singleton (Fin 1) ℤ) (Module.Basis.singleton (Fin 1) ℝ)
     fun _ ↦ by simp
 
+/-- The standard lattice `ℤ^κ ⊆ ℝ^κ` given by the coordinatewise integer cast, for a finite
+index type `κ`. -/
+theorem isIntegralLattice_intCast_compLeft (κ : Type*) [Finite κ] :
+    IsIntegralLattice ((Int.castAddHom ℝ).compLeft κ) :=
+  isIntegralLattice_of_basis (Pi.basisFun ℤ κ) (Pi.basisFun ℝ κ) fun j ↦ by
+    classical
+    ext k
+    simp [Pi.basisFun_apply, Pi.single_apply, apply_ite]
+
 /-- The standard lattice `ℤ^n ⊆ ℝ^n` given by the coordinatewise integer cast. -/
 theorem isIntegralLattice_intCast (n : ℕ) :
     IsIntegralLattice ((Int.castAddHom ℝ).compLeft (Fin n)) :=
-  isIntegralLattice_of_basis (Pi.basisFun ℤ (Fin n)) (Pi.basisFun ℝ (Fin n)) fun j ↦ by
-    ext k
-    simp [Pi.basisFun_apply, Pi.single_apply, apply_ite]
+  isIntegralLattice_intCast_compLeft (Fin n)
 
 end TauCeti.Toric

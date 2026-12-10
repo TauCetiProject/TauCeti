@@ -155,12 +155,12 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasDerivedCategory.{w} C]
 /-- For a short exact sequence `0 → X₁ → X₂ → X₃ → 0` with `X₁` and `X₂` projective and an
 object `M` of `D(C)`, every morphism from `X₃` placed in degree zero to every shift of `M`
 vanishes if and only if precomposition with `X₁ → X₂` is a bijection
-`Hom(X₂, H⁰(M⟦n⟧)) → Hom(X₁, H⁰(M⟦n⟧))` for every `n`. -/
+`Hom(X₂, Hⁿ(M)) → Hom(X₁, Hⁿ(M))` for every `n`. -/
 theorem forall_singleFunctor_hom_eq_zero_iff {S : ShortComplex C} (hS : S.ShortExact)
     [Projective S.X₁] [Projective S.X₂] (M : DerivedCategory C) :
     (∀ (n : ℤ) (φ : (singleFunctor C 0).obj S.X₃ ⟶ M⟦n⟧), φ = 0) ↔
       ∀ n : ℤ, Function.Bijective
-        fun g : S.X₂ ⟶ (DerivedCategory.homologyFunctor C 0).obj (M⟦n⟧) ↦ S.f ≫ g := by
+        fun g : S.X₂ ⟶ (DerivedCategory.homologyFunctor C n).obj M ↦ S.f ≫ g := by
   refine (forall_hom_shift_eq_zero_iff hS.singleTriangle_distinguished M).trans
     (forall_congr' fun n ↦ ?_)
   let ε := singleFunctorCompHomologyFunctorIso C 0
@@ -175,8 +175,21 @@ theorem forall_singleFunctor_hom_eq_zero_iff {S : ShortComplex C} (hS : S.ShortE
     rw [← Category.assoc, ← Category.assoc]
     congr 1
     exact (ε.inv.naturality S.f).symm
+  -- `H⁰(M⟦n⟧)` is `Hⁿ(M)`, and postcomposition with this isomorphism commutes with
+  -- precomposition with `X₁ ⟶ X₂`.
+  let e : (DerivedCategory.homologyFunctor C 0).obj (M⟦n⟧) ≅
+      (DerivedCategory.homologyFunctor C n).obj M :=
+    ((DerivedCategory.homologyFunctor C 0).isoShiftZero ℤ).symm.app _ ≪≫
+      ((DerivedCategory.homologyFunctor C 0).shiftIso n 0 n (add_zero n)).app M
+  have he (X : C) : Function.Bijective fun g : X ⟶ _ ↦ g ≫ e.hom :=
+    ⟨fun _ _ h ↦ (cancel_mono e.hom).1 h, fun f ↦ ⟨f ≫ e.inv, by simp⟩⟩
+  have hcomm' : (fun g : S.X₁ ⟶ _ ↦ g ≫ e.hom) ∘ (fun g : S.X₂ ⟶ _ ↦ S.f ≫ g) =
+      (fun g ↦ S.f ≫ g) ∘ fun g : S.X₂ ⟶ _ ↦ g ≫ e.hom := by
+    ext g
+    simp
   dsimp only [singleTriangle_obj₂, singleTriangle_mor₁]
   rw [← Function.Bijective.of_comp_iff' (hΦ S.X₁), hcomm,
-    Function.Bijective.of_comp_iff _ (hΦ S.X₂)]
+    Function.Bijective.of_comp_iff _ (hΦ S.X₂), ← Function.Bijective.of_comp_iff' (he S.X₁),
+    hcomm', Function.Bijective.of_comp_iff _ (he S.X₂)]
 
 end CategoryTheory.ShortComplex.ShortExact

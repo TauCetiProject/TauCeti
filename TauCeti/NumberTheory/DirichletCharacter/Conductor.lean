@@ -24,7 +24,16 @@ An injective change of coefficient ring preserves factorization through a lower 
 conductor and primitivity of a Dirichlet character. The conductor of a product of Dirichlet
 characters with pairwise coprime conductors is the product of their conductors. A character can be
 cancelled by multiplying by a character of a prescribed level exactly when its conductor divides
-that level.
+that level. If twisting `χ` by `ψ` makes it factor through a level `m` coprime to the conductor of
+`ψ`, the conductor of `χ` splits as its part dividing `m` times the conductor of `ψ`.
+
+For characters `χ` modulo `n` and `ψ` modulo `m` of different levels, Mathlib's
+`DirichletCharacter.mul` is their product `χψ` at the common modulus `lcm(n, m)`. Since `χ` is
+`χψ · ψ⁻¹` there, the conductor of `χ` divides the lcm of the conductors of `χψ` and `ψ`. So at a
+level `L` divisible by `m²`, the conditions `m · cond(χ) ∣ L` and `m · cond(χψ) ∣ L` agree: they
+are the two forms in which the level of the twist of a modular form of nebentypus `χ` by `ψ` can
+be written (Atkin–Li, *Twists of newforms and pseudo-eigenvalues of `W`-operators*, Invent. Math.
+48 (1978), Theorem 3.1).
 
 ## Main results
 
@@ -52,9 +61,16 @@ that level.
   coprime products.
 * `DirichletCharacter.exists_mul_eq_one_iff_conductor_dvd`: a character can be cancelled at a
   prescribed level iff its conductor divides that level.
+* `DirichletCharacter.conductor_eq_gcd_mul_of_mul_factorsThrough`: if `χ * ψ` factors through a
+  level `m` coprime to `ψ.conductor`, then `χ.conductor = χ.conductor.gcd m * ψ.conductor`.
 * `DirichletCharacter.conductor_mul_eq_mul_of_coprime`,
   `DirichletCharacter.IsPrimitive.mul_of_coprime`: the same conductor law for the common-level
   product, and primitivity of that product for primitive characters of coprime levels.
+* `DirichletCharacter.conductor_dvd_lcm_conductor_mul`: `cond(χ) ∣ lcm(cond(χψ), cond(ψ))` for
+  the product `χψ` of characters of different levels at their common modulus.
+* `DirichletCharacter.mul_conductor_dvd_iff_mul_conductor_mul_dvd`: for `m² ∣ L`,
+  `m · cond(χ) ∣ L` if and only if `m · cond(χψ) ∣ L`.
+* `DirichletCharacter.mul_conductor_mul_dvd`: `m · cond(χψ) ∣ n m²`.
 
 For the latter fact in quadratic twisting, see Davenport, *Multiplicative Number Theory*,
 3rd ed., Chapter 9, and `New.isPrimitive_quadTwist` in `grh-lean`, `Lib/Analytic/QuadraticTwist`
@@ -80,14 +96,7 @@ theorem IsPrimitive.eq_one_iff {R : Type*} [CommMonoidWithZero R] {n : ℕ} [NeZ
 theorem primitiveCharacter_eq_one_iff {R : Type*} [CommMonoidWithZero R] {n : ℕ}
     (χ : DirichletCharacter R n) :
     χ.primitiveCharacter = 1 ↔ χ = 1 := by
-  obtain rfl | _ := eq_zero_or_neZero n
-  · have hinj {d : ℕ} (hd : d ∣ 0) (hc : d = 0) : Function.Injective (changeLevel hd (R := R)) := by
-      subst hc
-      intro _ _ h
-      simpa only [changeLevel_self] using h
-    rw [← (hinj χ.conductor_dvd_level (conductor_eq_zero_iff_level_eq_zero.mpr rfl)).eq_iff,
-      χ.changeLevel_primitiveCharacter, map_one]
-  · exact χ.primitiveCharacter_isPrimitive.eq_one_iff.trans χ.eq_one_iff_conductor_eq_one.symm
+  simpa only [pow_one] using primitiveCharacter_pow_eq_one_iff χ 1
 
 /-- Any nonprincipal Dirichlet character at a nonzero level has conductor at least `3`. -/
 theorem three_le_conductor_of_ne_one {R : Type*} [CommMonoidWithZero R] {N : ℕ} [NeZero N]
@@ -261,5 +270,66 @@ theorem exists_mul_eq_one_iff_conductor_dvd {R : Type*} [CommMonoidWithZero R]
       rw [changeLevel_trans ψ.primitiveCharacter ψ.conductor_dvd_level,
         changeLevel_primitiveCharacter]
     rw [DirichletCharacter.mul, ← changeLevel_trans, map_inv, ← hlevel, inv_mul_cancel]
+
+/-- If the twist `χ * ψ` factors through a level `m` that is coprime to the conductor of `ψ`, then
+the conductor of `χ` is its greatest common divisor with `m` times the conductor of `ψ`. -/
+theorem conductor_eq_gcd_mul_of_mul_factorsThrough {R : Type*} [CommMonoidWithZero R] {N m : ℕ}
+    (χ ψ : DirichletCharacter R N) (h : m.Coprime ψ.conductor) (hχ : (χ * ψ).FactorsThrough m) :
+    χ.conductor = χ.conductor.gcd m * ψ.conductor := by
+  obtain rfl | _ := eq_zero_or_neZero N
+  · simp [conductor_eq_zero_iff_level_eq_zero.mpr]
+  have hθ : (χ * ψ).conductor ∣ m := (χ * ψ).conductor_dvd_of_mem_conductorSet hχ
+  have hcond : χ.conductor = (χ * ψ).conductor * ψ.conductor := by
+    have hcop : (χ * ψ).conductor.Coprime ψ⁻¹.conductor := by
+      rw [conductor_inv]
+      exact h.coprime_dvd_left hθ
+    rw [← conductor_inv ψ, ← conductor_mul_of_coprime hcop, mul_inv_cancel_right]
+  rw [hcond, mul_comm (χ * ψ).conductor,
+    Nat.gcd_mul_of_coprime_of_dvd h.symm hθ, mul_comm]
+
+/-- **The conductor of a factor of a product.** The conductor of `χ` divides the lcm of the
+conductors of the product `χψ` at the common modulus (`DirichletCharacter.mul`) and of `ψ`, since
+there `χ = χψ · ψ⁻¹`. -/
+theorem conductor_dvd_lcm_conductor_mul {R : Type*} [CommMonoidWithZero R] {n m : ℕ}
+    (χ : DirichletCharacter R n) (ψ : DirichletCharacter R m) :
+    χ.conductor ∣ (χ.mul ψ).conductor.lcm ψ.conductor := by
+  obtain rfl | _ := eq_zero_or_neZero n
+  · simp [conductor_eq_zero_iff_level_eq_zero.mpr]
+  obtain rfl | _ := eq_zero_or_neZero m
+  · simp [conductor_eq_zero_iff_level_eq_zero.mpr]
+  have : NeZero (n.lcm m) := ⟨Nat.lcm_ne_zero (NeZero.ne n) (NeZero.ne m)⟩
+  have h := conductor_mul_dvd_lcm_conductor (χ.mul ψ) (changeLevel (n.dvd_lcm_right m) ψ)⁻¹
+  rwa [DirichletCharacter.mul, mul_inv_cancel_right, conductor_changeLevel, conductor_inv,
+    conductor_changeLevel] at h
+
+/-- **The two forms of the level of Atkin–Li agree.** At a level `L` divisible by `m²`,
+`m · cond(χ) ∣ L` if and only if `m · cond(χψ) ∣ L`, with `χψ` the product at the common modulus:
+`χ` and `χψ` differ by `ψ`, whose conductor divides `m`. -/
+theorem mul_conductor_dvd_iff_mul_conductor_mul_dvd {R : Type*} [CommMonoidWithZero R] {n m : ℕ}
+    (χ : DirichletCharacter R n) (ψ : DirichletCharacter R m) {L : ℕ} (hL : m * m ∣ L) :
+    m * χ.conductor ∣ L ↔ m * (χ.mul ψ).conductor ∣ L := by
+  obtain rfl | _ := eq_zero_or_neZero n
+  · simp [conductor_eq_zero_iff_level_eq_zero.mpr]
+  obtain rfl | _ := eq_zero_or_neZero m
+  · simp
+  -- `a ∣ lcm(b, cond(ψ))` and `m b ∣ L` give `m a ∣ lcm(m b, m²) ∣ L`, as `cond(ψ) ∣ m`
+  have key {a b : ℕ} (h : a ∣ b.lcm ψ.conductor) (hb : m * b ∣ L) : m * a ∣ L := by
+    refine (mul_dvd_mul_left m (h.trans (Nat.lcm_dvd (Nat.dvd_lcm_left b m)
+      (ψ.conductor_dvd_level.trans (Nat.dvd_lcm_right b m))))).trans ?_
+    rw [← Nat.lcm_mul_left]
+    exact Nat.lcm_dvd hb hL
+  have : NeZero (n.lcm m) := ⟨Nat.lcm_ne_zero (NeZero.ne n) (NeZero.ne m)⟩
+  refine ⟨key ?_, key (conductor_dvd_lcm_conductor_mul χ ψ)⟩
+  have h := conductor_mul_dvd_lcm_conductor (changeLevel (n.dvd_lcm_left m) χ)
+    (changeLevel (n.dvd_lcm_right m) ψ)
+  rwa [conductor_changeLevel, conductor_changeLevel] at h
+
+/-- `m · cond(χψ) ∣ n m²` for the product `χψ` at the common modulus, since the conductor of `χψ`
+divides `lcm(n, m) ∣ n m`: the level `n m²` satisfies the condition of Atkin–Li for all `χ`, `ψ`. -/
+theorem mul_conductor_mul_dvd {R : Type*} [CommMonoidWithZero R] {n m : ℕ}
+    (χ : DirichletCharacter R n) (ψ : DirichletCharacter R m) :
+    m * (χ.mul ψ).conductor ∣ n * m * m := by
+  have h := mul_dvd_mul_left m ((χ.mul ψ).conductor_dvd_level.trans (Nat.lcm_dvd_mul n m))
+  rwa [mul_comm m (n * m)] at h
 
 end DirichletCharacter

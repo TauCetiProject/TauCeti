@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.LittlewoodPaley
+import TauCeti.Analysis.Convolution.Young
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 
 /-!
@@ -19,7 +20,7 @@ The `L²` Fourier multiplier `T_σ` with symbol `σ` is convolution with the Sch
 `‖T_σ f‖_q ≤ ‖𝓕⁻ σ‖_c ‖f‖_p`, `1/c + 1/p = 1 + 1/q`,
 
 for every `f ∈ L²` (`SchwartzMap.eLpNorm_fourierMultiplierCLM_toLp_le_of_inv_add_inv_eq`, in
-`TauCeti.Analysis.Fourier.L2Multiplier`). For the
+`TauCeti.Analysis.Fourier.L2Multiplier.Basic`). For the
 dyadic multipliers `Mⱼ` of `ContDiffBump.dyadicMultiplier`, whose symbols are the dilates
 `σ₀ (2^{-j} ·)` of one Schwartz function, the kernels are the `L¹`-normalized dilates
 `2^{jn} 𝓕⁻ σ₀ (2^j ·)`, whose `L^c` norms grow like `2^{jn (1 - 1/c)}`. This gives
@@ -79,18 +80,12 @@ theorem eLpNorm_dyadicMultiplier_le_of_le (σ : 𝓢(V, ℂ)) (j : ℤ) (f : Lp 
       ENNReal.ofReal (((2 : ℝ) ^ j) ^ ((Module.finrank ℝ V : ℝ) * (p.toReal⁻¹ - q.toReal⁻¹))) *
         eLpNorm (𝓕⁻ ⇑(φ.dyadicDilate σ 0)) (1 + q⁻¹ - p⁻¹)⁻¹ volume * eLpNorm f p volume := by
   -- The exponent `c` of Young's inequality, with `1/c + 1/p = 1 + 1/q`.
+  obtain ⟨hc, hcpq, he⟩ := ENNReal.inv_one_add_inv_sub_inv_spec hp hpq
   set c : ℝ≥0∞ := (1 + q⁻¹ - p⁻¹)⁻¹
-  have hqp : q⁻¹ ≤ p⁻¹ := ENNReal.inv_le_inv.2 hpq
-  have hp1 : p⁻¹ ≤ 1 + q⁻¹ := (ENNReal.inv_le_one.2 hp).trans le_self_add
-  have hq1 : q⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.2 (one_pos.trans_le (hp.trans hpq)).ne'
-  have hc : 1 ≤ c := ENNReal.one_le_inv.2 (tsub_le_iff_right.2 (by gcongr))
-  have hcpq : c⁻¹ + p⁻¹ = 1 + q⁻¹ := by rw [inv_inv, tsub_add_cancel_of_le hp1]
   have hcexp : (Module.finrank ℝ V : ℝ) - Module.finrank ℝ V / c.toReal =
       Module.finrank ℝ V * (p.toReal⁻¹ - q.toReal⁻¹) := by
-    rw [div_eq_mul_inv, ← ENNReal.toReal_inv, inv_inv,
-      ENNReal.toReal_sub_of_le hp1 (ENNReal.add_ne_top.2 ⟨ENNReal.one_ne_top, hq1⟩),
-      ENNReal.toReal_add ENNReal.one_ne_top hq1, ENNReal.toReal_inv, ENNReal.toReal_inv,
-      ENNReal.toReal_one]
+    simp only [one_div] at he
+    rw [div_eq_mul_inv, ← he]
     ring
   -- The kernel of `Mⱼ` is the `L¹`-normalized dilate of that of `M₀`.
   have hdil : ⇑(φ.dyadicDilate σ j) = fun ξ ↦ (⇑(φ.dyadicDilate σ 0)) (((2 : ℝ) ^ j)⁻¹ • ξ) :=

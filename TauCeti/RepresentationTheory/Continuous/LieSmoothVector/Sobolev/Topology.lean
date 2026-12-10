@@ -78,7 +78,7 @@ variable {I π X}
 @[simp]
 theorem sobolevSeminormFamily_apply (k : ℕ) (v : LieSmoothSpace I π X) :
     sobolevSeminormFamily I π X k v = sobolevSeminorm I π X k v.toSmooth := by
-  rw [sobolevSeminormFamily, Seminorm.comp_apply, LinearEquiv.coe_coe, linearEquiv_apply]
+  rw [sobolevSeminormFamily, Seminorm.comp_apply, LinearEquiv.coe_toLinearMap, linearEquiv_apply]
 
 variable [NormedAlgebra ℝ 𝕜] [IsScalarTower ℝ 𝕜 V] {ι : Type*}
 
@@ -94,7 +94,8 @@ def baseChangeSobolevSeminormFamily (X : ι → LeftInvariantDerivation I G)
 theorem baseChangeSobolevSeminormFamily_apply (X : ι → LeftInvariantDerivation I G)
     (Z : Fin m → 𝕜 ⊗[ℝ] LeftInvariantDerivation I G) (k : ℕ) (v : LieSmoothSpace I π X) :
     baseChangeSobolevSeminormFamily I π X Z k v = baseChangeSobolevSeminorm I π Z k v.toSmooth := by
-  rw [baseChangeSobolevSeminormFamily, Seminorm.comp_apply, LinearEquiv.coe_coe, linearEquiv_apply]
+  rw [baseChangeSobolevSeminormFamily, Seminorm.comp_apply, LinearEquiv.coe_toLinearMap,
+      linearEquiv_apply]
 
 /-- **The Sobolev seminorms along a basis of the complexified Lie algebra define the topology of
 the smooth vectors.** For a real spanning family `X` of `Lie(G)` and a family `Z` spanning

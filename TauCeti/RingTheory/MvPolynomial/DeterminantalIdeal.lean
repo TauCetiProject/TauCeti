@@ -12,22 +12,25 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Basic
 import TauCeti.Data.Fintype.Sort
 import TauCeti.LinearAlgebra.Matrix.Determinant.PluckerRelation
+import TauCeti.RingTheory.MvPolynomial.RegularSequence
 
 /-!
 # Alternating properties, sorted generators and Plücker relations for generic minors
 
 The generic minors `Matrix.mvPolynomialMinor` of `Matrix.mvPolynomialX` are homogeneous of degree
-`Fintype.card t`, alternate under row/column permutations, vanish on repeated indices, and satisfy
-the shuffle and exchange Plücker relations. Consequently, `MvPolynomial.determinantalIdeal` is
-homogeneous, spanned by minors on `OrderEmbedding`s for linearly ordered index types, and every
-sorted minor is monic under `renameEquiv R toLex` for `MonomialOrder.lex` with diagonal leading
-term.
+`Fintype.card t`, alternate under row/column permutations, do not change when their rows and
+columns are reindexed together (for minors on the first `k` columns, also across a propositional
+equality `k = k'`), vanish on repeated indices, and satisfy the shuffle and exchange Plücker
+relations. Consequently, `MvPolynomial.determinantalIdeal` is homogeneous, spanned by minors on
+`OrderEmbedding`s for linearly ordered index types, and every sorted minor is monic under
+`renameEquiv R toLex` for `MonomialOrder.lex` with diagonal leading term.
 
 A generic minor is the generic determinant of its size with the variables renamed along its rows
-and columns (`Matrix.mvPolynomialMinor_eq_rename`). So it is nonzero on injective rows and columns
-(`Matrix.mvPolynomialMinor_ne_zero`), it is a polynomial in the variables of its rows and columns
-(`Matrix.mvPolynomialMinor_mem_supported`), and transposing the variables transposes it
-(`Matrix.rename_swap_mvPolynomialMinor`).
+and columns (`Matrix.mvPolynomialMinor_eq_rename`). So on injective rows and columns it is nonzero
+over any nontrivial commutative ring (`Matrix.mvPolynomialMinor_ne_zero`) and a non-zero-divisor
+over every commutative ring (`Matrix.mvPolynomialMinor_mem_nonZeroDivisors`), it is a polynomial in
+the variables of its rows and columns (`Matrix.mvPolynomialMinor_mem_supported`), and transposing
+the variables transposes it (`Matrix.rename_swap_mvPolynomialMinor`).
 -/
 
 public section
@@ -71,6 +74,17 @@ theorem mvPolynomialMinor_comp_equiv {t' : Type*} [Fintype t'] [DecidableEq t'] 
     ← det_submatrix_equiv_self e, Matrix.submatrix_submatrix]
 
 variable {R}
+
+/-- Generic minors on the first columns agree when their lists of rows agree: the minor on the
+rows `r` and the first `k` columns is the minor on the rows `r'` and the first `k'` columns when
+`k = k'` (a propositional equality, such as one between two column lengths of a Young diagram)
+and `r` lists the same rows as `r'`. -/
+theorem mvPolynomialMinor_castLE_congr {p k k' : ℕ} (hk : k = k') {r : Fin k → m}
+    {r' : Fin k' → m} (hr : ∀ a : Fin k, r a = r' (Fin.cast hk a)) (h₁ : k ≤ p) (h₂ : k' ≤ p) :
+    mvPolynomialMinor R r (Fin.castLE h₁) = mvPolynomialMinor R r' (Fin.castLE h₂) := by
+  subst hk
+  congr 1
+  exact funext fun a ↦ by simpa using hr a
 
 /-- A generic minor with a repeated row index vanishes. -/
 theorem mvPolynomialMinor_eq_zero_of_not_injective_left {r : t → m} (hr : ¬ Function.Injective r)
@@ -121,6 +135,15 @@ theorem mvPolynomialMinor_ne_zero [Nontrivial R] {r : t → m} {c : t → n}
     (hr : Function.Injective r) (hc : Function.Injective c) : mvPolynomialMinor R r c ≠ 0 := by
   rw [mvPolynomialMinor_eq_rename]
   exact (map_ne_zero_iff _ (rename_injective _ (hr.prodMap hc))).2 (det_mvPolynomialX_ne_zero t R)
+
+/-- A generic minor on injective rows and columns is a non-zero-divisor over every commutative ring.
+-/
+theorem mvPolynomialMinor_mem_nonZeroDivisors {r : t → m} {c : t → n}
+    (hr : Function.Injective r) (hc : Function.Injective c) :
+    mvPolynomialMinor R r c ∈ nonZeroDivisors (MvPolynomial (m × n) R) := by
+  rw [mvPolynomialMinor_eq_rename]
+  exact MvPolynomial.rename_mem_nonZeroDivisors (hr.prodMap hc)
+    det_mvPolynomialX_mem_nonZeroDivisors
 
 /-- A generic minor is a polynomial in the variables of its rows and columns. -/
 theorem mvPolynomialMinor_mem_supported (r : t → m) (c : t → n) :

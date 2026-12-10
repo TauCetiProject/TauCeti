@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 import Mathlib.Analysis.CStarAlgebra.Fuglede
 import Mathlib.Analysis.CStarAlgebra.ContinuousLinearMap
 import Mathlib.Tactic.Module
+import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 import TauCeti.Data.Fintype.Fiber
 import TauCeti.LinearAlgebra.Charpoly.Roots
 
@@ -61,8 +62,9 @@ dimensionality.
 * `IsStarNormal.adjoint_apply_eq_smul_iff`: for a normal bounded operator `T`,
   `T† x = conj μ • x ↔ T x = μ • x`.
 
-* `IsStarNormal.orthogonalFamily_eigenspaces`: the eigenspaces of a normal bounded operator are
-  mutually orthogonal.
+* `IsStarNormal.orthogonalFamily_eigenspaces` and `IsStarNormal.orthogonalFamily_iInf_eigenspaces`:
+  the eigenspaces of a normal bounded operator and the joint eigenspaces of a family of such
+  operators are mutually orthogonal.
 
 ## References
 
@@ -110,6 +112,17 @@ theorem orthogonalFamily_eigenspaces (hT : IsStarNormal T) :
   rw [(hT.adjoint_apply_eq_smul_iff μ v).2 hv, hw, inner_smul_left, inner_smul_right,
     RCLike.conj_conj] at h
   exact (mul_eq_mul_right_iff.mp h).resolve_left hμν
+
+/-- Joint eigenspaces for distinct eigenvalue functions of a normal family are orthogonal.
+Commutativity and finite dimensionality are not required for orthogonality. -/
+theorem orthogonalFamily_iInf_eigenspaces {ι : Type*} {S : ι → E →L[𝕜] E}
+    (hS : ∀ i, IsStarNormal (S i)) :
+    OrthogonalFamily 𝕜 (fun χ : ι → 𝕜 ↦ ↥(⨅ i, eigenspace (S i : Module.End 𝕜 E) (χ i)))
+      (fun χ ↦ (⨅ i, eigenspace (S i : Module.End 𝕜 E) (χ i)).subtypeₗᵢ) := by
+  intro χ ψ hχψ x y
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp hχψ
+  exact (hS i).orthogonalFamily_eigenspaces hi
+    ⟨x, (Submodule.mem_iInf _).mp x.property i⟩ ⟨y, (Submodule.mem_iInf _).mp y.property i⟩
 
 /-- The orthogonal complement of the eigenspaces of a normal operator is invariant under the
 operator. -/
@@ -241,27 +254,12 @@ theorem exists_orthonormalBasis_apply_eq_smul_of_pairwise_commute
     have h := (hcomm i j).realPart_imaginaryPart_of_isStarNormal
     cases a <;> cases b
     exacts [h.1, h.2.1, h.2.2.1, h.2.2.2]
-  -- Only finitely many joint eigenspaces are nonzero. Choose a basis subordinate to them.
-  let V : ((ι × Bool) → ℂ) → Submodule ℂ E := fun χ =>
-    ⨅ p, eigenspace (S p) (χ p)
-  have hV : DirectSum.IsInternal V :=
-    IsSymmetric.directSum_isInternal_of_pairwise_commute hS hSC
-  have hO := IsSymmetric.orthogonalFamily_iInf_eigenspaces hS
-  let J := {χ : (ι × Bool) → ℂ // V χ ≠ ⊥}
-  let _ : Fintype J := hV.submodule_iSupIndep.fintypeNeBotOfFiniteDimensional
-  have hVJ : DirectSum.IsInternal fun χ : J => V χ := DirectSum.isInternal_ne_bot_iff.mpr hV
-  have hOJ := hO.comp (Subtype.val_injective (p := fun χ => V χ ≠ ⊥))
-  let b := hVJ.subordinateOrthonormalBasis rfl hOJ
-  let χ : Fin (finrank ℂ E) → J := fun j =>
-    hVJ.subordinateOrthonormalBasisIndex rfl j hOJ
-  let e : κ ≃ Fin (finrank ℂ E) := Fintype.equivFinOfCardEq hκ
-  refine ⟨b.reindex e.symm, fun i j => (χ (e j)).val (i, false) +
-    Complex.I * (χ (e j)).val (i, true), fun i j => ?_⟩
-  have hmem := hVJ.subordinateOrthonormalBasis_subordinate rfl (e j) hOJ
-  rw [OrthonormalBasis.reindex_apply, Equiv.symm_symm]
+  obtain ⟨b, μ, hμ⟩ :=
+    IsSymmetric.exists_orthonormalBasis_apply_eq_smul_of_pairwise_commute hS hSC hκ
+  refine ⟨b, fun i j => μ (i, false) j + Complex.I * μ (i, true) j, fun i j => ?_⟩
   exact (T i).apply_eq_smul_of_mem_eigenspace_realPart_imaginaryPart
-    (by simpa [S] using ((Submodule.mem_iInf _).mp hmem (i, false)))
-    (by simpa [S] using ((Submodule.mem_iInf _).mp hmem (i, true)))
+    (by simpa [S, mem_eigenspace_iff] using hμ (i, false) j)
+    (by simpa [S, mem_eigenspace_iff] using hμ (i, true) j)
 
 end TauCeti
 

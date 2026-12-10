@@ -7,8 +7,11 @@ module
 
 public import TauCeti.Analysis.PDE.DirichletProblem
 public import TauCeti.Analysis.PDE.EnergyForm.Restriction
+import TauCeti.Analysis.PDE.EnergyForm.Garding
 import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
+import TauCeti.Analysis.PDE.SymmetricEnergy
 import TauCeti.Analysis.Sobolev.W1p.Density
+import TauCeti.MeasureTheory.Function.Lp.Duality
 
 /-!
 # The whole-space equation with a zero-order shift
@@ -26,14 +29,27 @@ namely `∫ ⟨a ∇u, ∇φ⟩ + κ ∫ u φ = ∫ f φ + ∫ ⟨G, ∇φ⟩` f
   exactly one solution in `H¹(ℝ^ι)`. The zero-order term makes the energy form coercive on
   `H¹(ℝ^ι)`, so this is Lax–Milgram. It is the whole-space counterpart of
   `TauCeti.PDE.UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_of_measure_ne_top`.
+* `TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_integral`: against a test function `φ`, the shifted
+  energy form is `∫ ⟨∇φ, a ∇u⟩ + κ u φ`.
 * `TauCeti.PDE.forall_energyFormH1_zero_zero_eq_of_shift`: tested against test functions, the
   shifted equation is the unshifted one with the scalar datum `f - κ u`.
 * `TauCeti.PDE.forall_energyFormH1_eq_dirichletForcing_add_divergenceForcing`: a solution against
   test functions solves the equation against all of `H¹(ℝ^ι)`, with the right side written
-  as `TauCeti.PDE.dirichletForcing` plus `TauCeti.PDE.divergenceForcing`.
+  as `TauCeti.PDE.dirichletForcing` plus `TauCeti.PDE.divergenceForcing`;
+  `TauCeti.PDE.forall_energyFormH1_eq_integral_mul_add_integral_inner` writes it as the integrals
+  `∫ f v + ∫ ⟨G, ∇v⟩`.
+* `TauCeti.PDE.integral_mul_add_integral_inner_eq_of_forall_transpose`: reciprocity between a
+  solution and a solution of the adjoint equation, whose principal coefficient is `aᵀ`. Testing
+  each equation with the other solution gives `∫ g u + ∫ ⟨H, ∇u⟩ = ∫ f w + ∫ ⟨G, ∇w⟩`, so bounds
+  on adjoint solutions bound the solutions by duality.
+* `TauCeti.PDE.UniformlyEllipticOn.mul_norm_gradient_sq_add_mul_norm_value_sq_le_of_shift` and
+  `TauCeti.PDE.UniformlyEllipticOn.eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_two_le`: the energy
+  inequality and the energy estimate
+  `‖∇u‖_{L²} + √κ ‖u‖_{L²} ≤ 2 / min λ 1 · (‖G‖_{L²} + κ^{-1/2} ‖f‖_{L²})`, for every `κ > 0`.
 
 Regularity of the solution on `ℝ^{n+1}`, for coefficients of small mean oscillation and data
-also in `Lᵖ`, is in `TauCeti/Analysis/PDE/Regularity/VanishingMeanOscillation/ZeroOrderShift.lean`.
+also in `Lᵖ`, is in
+`TauCeti/Analysis/PDE/Regularity/VanishingMeanOscillation/ZeroOrderShift/Basic.lean`.
 -/
 
 public section
@@ -48,6 +64,21 @@ namespace TauCeti
 namespace PDE
 
 variable {ι : Type*} [Fintype ι]
+
+/-- On the whole space, the shifted energy form of `w ∈ H¹(ℝ^ι)` against a test function `φ` is
+`∫ ⟨∇φ, a ∇w⟩ + κ w φ`. -/
+theorem energyFormH1_ofTestFunctionₗ_eq_integral (a : EuclideanSpace ℝ ι → Matrix ι ι ℝ) (κ : ℝ)
+    (w : W1p volume (⊤ : Opens (EuclideanSpace ℝ ι)) 2)
+    (φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ ι)), ℝ)) :
+    energyFormH1 a 0 (fun _ => κ) w (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+      ∫ x, (matrixBilinearForm (a x) (∇ (φ : EuclideanSpace ℝ ι → ℝ) x) (W1p.gradient w x) +
+        κ * W1p.value w x * φ x) := by
+  rw [energyFormH1_def]
+  simp only [Opens.coe_top, Measure.restrict_univ]
+  refine integral_congr_ae ?_
+  filter_upwards [W1p.value_ofTestFunctionₗ_top_ae (mu := volume) (p := 2) φ,
+    W1p.gradient_ofTestFunctionₗ_top_ae (mu := volume) (p := 2) φ] with x h1 h2
+  simp [energyIntegrand_apply, jetField_apply, massForm_apply, h1, h2]
 
 /-- The shifted equation `-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G` on `ℝ^ι`, tested against test
 functions, is the unshifted equation with the scalar datum `f - κ u`. -/
@@ -129,11 +160,87 @@ theorem forall_energyFormH1_eq_dirichletForcing_add_divergenceForcing
         κ * W1p.value u x * W1p.value (v : W1p volume ⊤ 2) x := by
     rw [L2.inner_def]
     exact integral_congr_ae (hκuT.coeFn_toLp.mono fun x hx => by
-      simp [hx, mul_comm])
+      simp only [hx, RCLike.inner_apply, conj_trivial]
+      ring)
   rw [energyFormH1_eq_energyFormH1_zero_add_setIntegral (b := 0) hcoeff (memLp_top_const κ), h1,
     dirichletForcing_apply, divergenceForcing_apply, inner_neg_left, neg_neg, hsubLp,
     inner_sub_left, hκint]
   ring
+
+/-- A solution of the shifted equation `-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G` on `ℝ^ι` against test
+functions solves it against every `v ∈ H¹(ℝ^ι)`:
+
+`∫ ⟨a ∇u, ∇v⟩ + κ ∫ u v = ∫ f v + ∫ ⟨G, ∇v⟩`. -/
+theorem forall_energyFormH1_eq_integral_mul_add_integral_inner
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {κ : ℝ}
+    (hcoeff : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤
+      (volume.restrict ((⊤ : Opens (EuclideanSpace ℝ ι)) :
+        Set (EuclideanSpace ℝ ι))))
+    {u : W1p volume (⊤ : Opens (EuclideanSpace ℝ ι)) 2}
+    {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {f : EuclideanSpace ℝ ι → ℝ} (hf : MemLp f 2 volume) (hG : MemLp G 2 volume)
+    (hu : ∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ ι)), ℝ),
+      energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+        ∫ x, f x * φ x ∂volume +
+          ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂volume)
+    (v : W1p volume (⊤ : Opens (EuclideanSpace ℝ ι)) 2) :
+    energyFormH1 a 0 (fun _ => κ) u v =
+      ∫ x, f x * W1p.value v x ∂volume + ∫ x, ⟪G x, W1p.gradient v x⟫_ℝ ∂volume := by
+  have hfT : MemLp f 2 (volume.restrict
+      ((⊤ : Opens (EuclideanSpace ℝ ι)) : Set (EuclideanSpace ℝ ι))) := by
+    simpa only [Opens.coe_top, Measure.restrict_univ] using hf
+  have hGT : MemLp G 2 (volume.restrict
+      ((⊤ : Opens (EuclideanSpace ℝ ι)) : Set (EuclideanSpace ℝ ι))) := by
+    simpa only [Opens.coe_top, Measure.restrict_univ] using hG
+  rw [forall_energyFormH1_eq_dirichletForcing_add_divergenceForcing hcoeff hfT hGT
+    (forall_energyFormH1_zero_zero_eq_of_shift hcoeff hf hu)
+    ⟨v, W1p.mem_w1p0Submodule_top (by norm_num) v⟩, dirichletForcing_apply_eq_setIntegral,
+    divergenceForcing_apply_eq_neg_setIntegral, ← integral_neg]
+  have hf1 := hfT.coeFn_toLp
+  have hneg := (Lp.coeFn_neg hGT.toLp).trans hGT.coeFn_toLp.neg
+  simp only [Opens.coe_top, Measure.restrict_univ] at hf1 hneg ⊢
+  congr 1
+  · exact integral_congr_ae (hf1.mono fun x hx => by simp only [hx])
+  · exact integral_congr_ae (hneg.mono fun x hx => by
+      simp only [hx, Pi.neg_apply, inner_neg_left, neg_neg])
+
+open Matrix in
+/-- **Reciprocity for the whole-space equation with a zero-order shift.** Let `u ∈ H¹(ℝ^ι)` solve
+`-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G` and let `w ∈ H¹(ℝ^ι)` solve the adjoint equation
+`-∂ᵢ((aᵀ)ⁱʲ ∂ⱼw) + κ w = g - div H`, both weakly, with data in `L²(ℝ^ι)` and essentially bounded
+coefficients. Then
+
+`∫ g u + ∫ ⟨H, ∇u⟩ = ∫ f w + ∫ ⟨G, ∇w⟩`,
+
+both sides being `∫ ⟨a ∇u, ∇w⟩ + κ ∫ u w`. Bounds on adjoint solutions in terms of `(g, H)` thus
+bound the pairings of `u` and `∇u` by duality. -/
+theorem integral_mul_add_integral_inner_eq_of_forall_transpose
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {κ : ℝ}
+    (hcoeff : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤
+      (volume.restrict ((⊤ : Opens (EuclideanSpace ℝ ι)) :
+        Set (EuclideanSpace ℝ ι))))
+    {u w : W1p volume (⊤ : Opens (EuclideanSpace ℝ ι)) 2}
+    {G H : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {f g : EuclideanSpace ℝ ι → ℝ} (hf : MemLp f 2 volume) (hG : MemLp G 2 volume)
+    (hg : MemLp g 2 volume) (hH : MemLp H 2 volume)
+    (hu : ∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ ι)), ℝ),
+      energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+        ∫ x, f x * φ x ∂volume +
+          ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂volume)
+    (hw : ∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ ι)), ℝ),
+      energyFormH1 (fun x => (a x)ᵀ) 0 (fun _ => κ) w (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+        ∫ x, g x * φ x ∂volume +
+          ∫ x, ⟪H x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂volume) :
+    ∫ x, g x * W1p.value u x ∂volume + ∫ x, ⟪H x, W1p.gradient u x⟫_ℝ ∂volume =
+      ∫ x, f x * W1p.value w x ∂volume + ∫ x, ⟪G x, W1p.gradient w x⟫_ℝ ∂volume := by
+  rw [← forall_energyFormH1_eq_integral_mul_add_integral_inner
+      (memLp_energyIntegrand_zero_drift_transpose (c := fun _ => 0) hcoeff) hg hH hw u,
+    ← forall_energyFormH1_eq_integral_mul_add_integral_inner hcoeff hf hG hu w, energyFormH1_def,
+    energyFormH1_def]
+  -- The adjoint form `aᵀ(w, u)` is `a(u, w)`.
+  exact integral_congr_ae (ae_of_all _ fun x => by
+    simpa only [Pi.zero_apply] using energyIntegrand_zero_drift_transpose_apply (a x) κ
+      (jetField w x) (jetField u x))
 
 attribute [local instance] W1p0.instNormedAddCommGroup W1p0.instInnerProductSpace in
 /-- On a test function `φ`, the functional `v ↦ ∫ f v + ∫ ⟪G, ∇v⟫` of the shifted equation on
@@ -227,6 +334,137 @@ theorem UniformlyEllipticOn.existsUnique_forall_energyFormH1_eq_of_pos [Decidabl
       (forall_energyFormH1_zero_zero_eq_of_shift hcoeff₀ hf hu)
     exact congrArg Subtype.val (hwu ⟨u, W1p.mem_w1p0Submodule_top (by norm_num) u⟩ fun v => by
       rw [h v, add_apply])
+
+/-- On `ℝ^ι`, the `L²` seminorm of the gradient of `u ∈ H¹(ℝ^ι)` is the `ENNReal` form of its
+norm in `L²`. -/
+private theorem eLpNorm_gradient_eq_ofReal_norm_of_top
+    (u : W1p volume (⊤ : Opens (EuclideanSpace ℝ ι)) 2) :
+    eLpNorm (W1p.gradient u : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) 2 volume =
+      ENNReal.ofReal ‖W1p.gradient u‖ := by
+  simpa only [Opens.coe_top, Measure.restrict_univ] using
+    (Lp.eNorm_def (W1p.gradient u)).symm.trans (ofReal_norm (W1p.gradient u)).symm
+
+/-- On `ℝ^ι`, the `L²` seminorm of `u ∈ H¹(ℝ^ι)` is the `ENNReal` form of its norm in `L²`. -/
+private theorem eLpNorm_value_eq_ofReal_norm_of_top
+    (u : W1p volume (⊤ : Opens (EuclideanSpace ℝ ι)) 2) :
+    eLpNorm (W1p.value u : EuclideanSpace ℝ ι → ℝ) 2 volume = ENNReal.ofReal ‖W1p.value u‖ := by
+  simpa only [Opens.coe_top, Measure.restrict_univ] using
+    (Lp.eNorm_def (W1p.value u)).symm.trans (ofReal_norm (W1p.value u)).symm
+
+/-- **The energy inequality for the whole-space equation with a zero-order shift.** Let `a` be
+measurable and uniformly elliptic with constants `λ, Λ` on `ℝ^ι`. Testing the shifted equation
+`-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G` with its solution `u ∈ H¹(ℝ^ι)` gives
+
+`λ ‖∇u‖² + κ ‖u‖² ≤ ‖f‖ ‖u‖ + ‖G‖ ‖∇u‖`,
+
+all norms in `L²(ℝ^ι)`. -/
+theorem UniformlyEllipticOn.mul_norm_gradient_sq_add_mul_norm_value_sq_le_of_shift [DecidableEq ι]
+    {lam Lam κ : ℝ} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    (hell : UniformlyEllipticOn univ a lam Lam) (ham : AEStronglyMeasurable a volume)
+    {u : W1p volume (⊤ : Opens (EuclideanSpace ℝ ι)) 2}
+    {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {f : EuclideanSpace ℝ ι → ℝ} (hG : MemLp G 2 volume) (hf : MemLp f 2 volume)
+    (hu : ∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ ι)), ℝ),
+      energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+        ∫ x, f x * φ x ∂volume +
+          ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂volume) :
+    lam * ‖W1p.gradient u‖ ^ 2 + κ * ‖W1p.value u‖ ^ 2 ≤
+      (eLpNorm f 2 volume).toReal * ‖W1p.value u‖ +
+        (eLpNorm G 2 volume).toReal * ‖W1p.gradient u‖ := by
+  have hellT : UniformlyEllipticOn ((⊤ : Opens (EuclideanSpace ℝ ι)) :
+      Set (EuclideanSpace ℝ ι)) a lam Lam := hell.mono_set (subset_univ _)
+  have hcoeff := hellT.memLp_energyIntegrand_zero_zero ham.restrict
+  have hsplit := energyFormH1_eq_energyFormH1_zero_add_setIntegral (b := 0) hcoeff
+    (memLp_top_const κ) u u
+  have hlow := hellT.mul_norm_gradient_sq_le_energyFormH1_self_of_zero_drift (b := 0) (c := 0)
+    (gamma := 0) ham.restrict aestronglyMeasurable_zero (fun _ _ => rfl) (fun _ _ => by simp)
+    (fun _ _ => le_rfl) u
+  have hmass : ∫ x in ((⊤ : Opens (EuclideanSpace ℝ ι)) : Set (EuclideanSpace ℝ ι)),
+      κ * W1p.value u x * W1p.value u x = κ * ‖W1p.value u‖ ^ 2 := by
+    rw [← real_inner_self_eq_norm_sq, L2.inner_def, ← integral_const_mul]
+    exact integral_congr_ae (ae_of_all _ fun x => by
+      simp only [real_inner_self_eq_norm_sq, Real.norm_eq_abs, sq_abs]
+      ring)
+  -- Hölder's inequality, in real form, for the two terms of the right side.
+  have hHolder : ∀ {r : ℝ} {A : ℝ≥0∞} {y : ℝ}, A ≠ ⊤ → 0 ≤ y →
+      ‖r‖ₑ ≤ A * ENNReal.ofReal y → r ≤ A.toReal * y := fun hA hy h =>
+    (Real.le_norm_self _).trans (by
+      rw [← toReal_eNorm, ← ENNReal.toReal_ofReal hy, ← ENNReal.toReal_mul]
+      exact ENNReal.toReal_mono (ENNReal.mul_ne_top hA ENNReal.ofReal_ne_top) h)
+  have hfu : ∫ x, f x * W1p.value u x ∂volume ≤ (eLpNorm f 2 volume).toReal * ‖W1p.value u‖ :=
+    hHolder hf.eLpNorm_ne_top (norm_nonneg _)
+      (eLpNorm_value_eq_ofReal_norm_of_top u ▸ enorm_integral_mul_le)
+  have hGu : ∫ x, ⟪G x, W1p.gradient u x⟫_ℝ ∂volume ≤
+      (eLpNorm G 2 volume).toReal * ‖W1p.gradient u‖ :=
+    hHolder hG.eLpNorm_ne_top (norm_nonneg _)
+      (eLpNorm_gradient_eq_ofReal_norm_of_top u ▸ enorm_integral_inner_le)
+  have := forall_energyFormH1_eq_integral_mul_add_integral_inner hcoeff hf hG hu u
+  linarith
+
+/-- **The energy estimate for the whole-space equation with a zero-order shift.** Let `a` be
+measurable and uniformly elliptic with constants `λ, Λ` on `ℝ^ι` and let `κ > 0`. Every solution
+`u ∈ H¹(ℝ^ι)` of `-∂ᵢ(aⁱʲ ∂ⱼu) + κ u = f - div G`, with `f, G ∈ L²`, satisfies
+
+`‖∇u‖_{L²} + √κ ‖u‖_{L²} ≤ 2 / min λ 1 · (‖G‖_{L²} + κ^{-1/2} ‖f‖_{L²})`.
+
+This is the case `p = 2` of
+`TauCeti.PDE.exists_memLp_and_eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_le_of_vmoModulus_le`,
+which needs no condition on the oscillation of `a` or on the size of `κ`. -/
+theorem UniformlyEllipticOn.eLpNorm_gradient_add_sqrt_mul_eLpNorm_value_two_le [DecidableEq ι]
+    {lam Lam κ : ℝ} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    (hell : UniformlyEllipticOn univ a lam Lam) (ham : AEStronglyMeasurable a volume)
+    (hκ : 0 < κ) {u : W1p volume (⊤ : Opens (EuclideanSpace ℝ ι)) 2}
+    {G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {f : EuclideanSpace ℝ ι → ℝ} (hG : MemLp G 2 volume) (hf : MemLp f 2 volume)
+    (hu : ∀ φ : 𝓓((⊤ : Opens (EuclideanSpace ℝ ι)), ℝ),
+      energyFormH1 a 0 (fun _ => κ) u (W1p.ofTestFunctionₗ volume ⊤ 2 φ) =
+        ∫ x, f x * φ x ∂volume +
+          ∫ x, ⟪G x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂volume) :
+    eLpNorm (W1p.gradient u : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι) 2 volume +
+      ENNReal.ofReal √κ * eLpNorm (W1p.value u : EuclideanSpace ℝ ι → ℝ) 2 volume ≤
+      (2 / min lam 1).toNNReal *
+        (eLpNorm G 2 volume + ENNReal.ofReal (√κ)⁻¹ * eLpNorm f 2 volume) := by
+  have hen := hell.mul_norm_gradient_sq_add_mul_norm_value_sq_le_of_shift ham hG hf hu
+  set X := ‖W1p.gradient u‖
+  set Y := √κ * ‖W1p.value u‖
+  set F := (eLpNorm f 2 volume).toReal / √κ
+  set Gn := (eLpNorm G 2 volume).toReal
+  have hs := Real.sqrt_pos.2 hκ
+  have hm : 0 < min lam 1 := lt_min hell.pos one_pos
+  have hX : 0 ≤ X := norm_nonneg _
+  have hY : 0 ≤ Y := by positivity
+  have hF : 0 ≤ F := by positivity
+  have hGn : 0 ≤ Gn := ENNReal.toReal_nonneg
+  -- `min λ 1 · (X² + Y²) ≤ F Y + Gn X`, so `min λ 1 · (X + Y)² ≤ 2 (F + Gn) (X + Y)`.
+  have hq : min lam 1 * (X ^ 2 + Y ^ 2) ≤ F * Y + Gn * X := by
+    have h1 : min lam 1 * X ^ 2 ≤ lam * X ^ 2 :=
+      mul_le_mul_of_nonneg_right (min_le_left _ _) (sq_nonneg _)
+    have h2 : min lam 1 * Y ^ 2 ≤ κ * ‖W1p.value u‖ ^ 2 := by
+      rw [mul_pow, Real.sq_sqrt hκ.le, ← mul_assoc]
+      gcongr
+      exact mul_le_of_le_one_left hκ.le (min_le_right _ _)
+    have h3 : F * Y = (eLpNorm f 2 volume).toReal * ‖W1p.value u‖ := by
+      simp only [F, Y]
+      field_simp
+    nlinarith
+  have hXY : X + Y ≤ 2 / min lam 1 * (Gn + F) := by
+    rw [div_mul_eq_mul_div, le_div_iff₀ hm]
+    rcases (_root_.add_nonneg hX hY).eq_or_lt with h0 | h0
+    · rw [← h0, zero_mul]
+      positivity
+    · refine le_of_mul_le_mul_right ?_ h0
+      nlinarith [sq_nonneg (X - Y)]
+  -- Both sides are `ENNReal.ofReal` of the two sides of `hXY`.
+  calc _ = ENNReal.ofReal (X + Y) := by
+        rw [eLpNorm_gradient_eq_ofReal_norm_of_top, eLpNorm_value_eq_ofReal_norm_of_top,
+          ENNReal.ofReal_add hX hY, ENNReal.ofReal_mul hs.le]
+    _ ≤ ENNReal.ofReal (2 / min lam 1 * (Gn + F)) := ENNReal.ofReal_le_ofReal hXY
+    _ = _ := by
+        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_add hGn hF,
+          ENNReal.ofReal_toReal hG.eLpNorm_ne_top]
+        simp only [F]
+        rw [div_eq_inv_mul _ √κ, ENNReal.ofReal_mul (inv_nonneg.2 hs.le),
+          ENNReal.ofReal_toReal hf.eLpNorm_ne_top, ENNReal.ofNNReal_toNNReal]
 
 end PDE
 
