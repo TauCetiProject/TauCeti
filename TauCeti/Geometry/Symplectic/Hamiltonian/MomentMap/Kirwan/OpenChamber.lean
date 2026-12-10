@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.TorusAction
 public import TauCeti.Analysis.Convex.LocalToGlobal.Operations
 public import TauCeti.Geometry.Lie.Subgroup.Differential
-public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
+public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Rational
 import TauCeti.LinearAlgebra.SesquilinearForm.Separating
 
 /-!
@@ -20,8 +20,8 @@ trivial left radical, a root-plane decomposition `𝔤 = t + Σ F_i`, and a regu
 closed Weyl chamber `C` and open chamber `C°`. The chamber map `μ₊ : M → C`
 (`TauCeti.IsRootPlaneDecomposition.chamberMap`) sends `x` to the point of `C` whose covector lies
 in the coadjoint orbit of `μ x`. Kirwan's convexity theorem says that for compact connected `M`
-the image of `μ₊` is a convex polytope and its fibres are connected. This file proves the part of
-the theorem over the open chamber.
+the image of `μ₊` is a rational convex polytope and its fibres are connected. This file proves the
+part of the theorem over the open chamber.
 
 * **Local convexity.** Every point `x` with `μ₊ x ∈ C°` lies in a convexity chart of `μ₊`, read in
   `𝔤*` through `p ↦ B p` (`TauCeti.IsRootPlaneDecomposition.exists_isConvexChart_chamberMap`):
@@ -49,6 +49,20 @@ saturation is the trace on `μ₊⁻¹(C°)` of the saturation of a closed set u
 `G` (`isClosed_setOf_apply_eq_chamberMap`). Since `μ₊` is `G`-invariant and `G` is connected,
 `G • V` is a convexity chart of `μ₊` (`TauCeti.IsConvexChart.univ_smul_image`).
 
+**Rational local cones.** Near a point `x` over `C°`, the image of `μ₊` is a rational polyhedral
+cone at `μ₊ x` (`TauCeti.IsRootPlaneDecomposition.exists_finset_map_nhds_eq_nhdsWithin_chamberMap`):
+`μ₊` maps the neighbourhood filter of `x` onto that of `μ₊ x` within
+`{p ∈ t | B (μ₊ x) ξ ≤ B p ξ}` for finitely many `ξ ∈ t` with `exp (2π ξ) = 1`. On the torus
+side this is the local cone theorem for the cross-section: near the point `y₀` of the principal
+cross-section in the orbit of `x`, the torus moment map is a rational polyhedral cone for the
+period lattice of `T` (`TauCeti.SmoothTwoForm.IsMomentMap.exists_finset_map_nhds_eq_nhdsWithin`).
+The chamber map near `x` and the torus moment map near `y₀` have the same image filter, because
+both are read off the common image of the charts `V` and `G • V` above
+(`TauCeti.IsConvexChart.map_nhds_eq_nhdsWithin_image`). Transporting along `p ↦ (B p) ∘ dι` turns
+the period lattice of `T` into its image `{ξ ∈ t | exp (2π ξ) = 1}` under `dι`. These local cones
+are the local input for the rationality of the Kirwan polytope, whose facet normals lie in this
+lattice.
+
 The global step is the local-to-global principle for the proper map `μ₊` on a connected component
 of the preimage of the convex open set `C°`
 (`IsProperMap.convex_image_connectedComponentIn_of_isConvexChart`). Whether `μ₊⁻¹(C°)` is itself
@@ -62,6 +76,8 @@ All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 * `isOpen_univ_smul_inter_setOf_exists_mem_openChamber_apply_eq`: saturations of `T`-invariant
   open pieces of the principal cross-section are open.
 * `exists_isConvexChart_chamberMap`: local convexity of the chamber map over the open chamber.
+* `exists_finset_map_nhds_eq_nhdsWithin_chamberMap`: over the open chamber, the chamber map is
+  locally a rational polyhedral cone.
 * `convex_image_connectedComponentIn_chamberMap`: the chamber map has convex image on every
   connected component of `μ₊⁻¹(C°)`.
 * `isPreconnected_connectedComponentIn_inter_preimage_chamberMap_singleton`: its fibres there are
@@ -83,7 +99,8 @@ public section
 noncomputable section
 
 open Module (Dual finrank)
-open Set
+open Filter Set Topology
+open scoped Real
 open scoped Manifold ContDiff Pointwise
 
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
@@ -288,11 +305,13 @@ private theorem smul_mem_openChamberOpens (h : σ.IsEquivariantMomentMap μ) (g 
   exact (mem_openChamberOpens hD hT hB hsep hF ht hX h).mp hy
 
 include hD hT hB hsep hF ht hX in
-/-- **Convexity charts of the torus moment map of the cross-section.** The cross-section
-`{x ∈ μ₊⁻¹(C°) | μ x ∈ 𝔪°}` is a symplectic submanifold carrying Hamiltonian torus data, so its
-torus moment map `y ↦ μ y ∘ dι` has a convexity chart at every point. -/
-private theorem exists_isConvexChart_crossSection [T2Space M] (h : σ.IsEquivariantMomentMap μ)
-    (hσ : σ.IsSymplectic)
+/-- **Convexity charts and rational local cones of the torus moment map of the cross-section.**
+The cross-section `{x ∈ μ₊⁻¹(C°) | μ x ∈ 𝔪°}` is a symplectic submanifold carrying Hamiltonian
+torus data, so its torus moment map `fT : y ↦ μ y ∘ dι` has a convexity chart at every point, and
+near every point `y₀` its image is the rational polyhedral cone at `fT y₀` cut out by finitely many
+vectors of the period lattice of `T`. -/
+private theorem exists_isConvexChart_and_exists_finset_map_nhds_crossSection [T2Space M]
+    (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic)
     (hσG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
     {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
@@ -300,13 +319,24 @@ private theorem exists_isConvexChart_crossSection [T2Space M] (h : σ.IsEquivari
     (y₀ : {x : M // x ∈ openChamberOpens hD hT hB hsep hF ht hX h ∧
       μ x ∈ (⨆ i, F i).dualAnnihilator}) :
     letI := d.chartedSpace
-    ∃ W, y₀ ∈ W ∧ IsConvexChart (fun y : {x : M // x ∈ openChamberOpens hD hT hB hsep hF ht hX h ∧
+    letI := d.lieGroup
+    (∃ W, y₀ ∈ W ∧ IsConvexChart (fun y : {x : M // x ∈ openChamberOpens hD hT hB hsep hF ht hX h ∧
       μ x ∈ (⨆ i, F i).dualAnnihilator} ↦ (LinearMap.toContinuousLinearMap
         ((μ y).comp (T.subtype.groupLieAlgebraMap 𝓘(ℝ, F') I).toLinearMap) : StrongDual ℝ F'))
-        W := by
+        W) ∧
+    ∃ s : Finset (periodLattice 𝓘(ℝ, F') T),
+      map (fun y : {x : M // x ∈ openChamberOpens hD hT hB hsep hF ht hX h ∧
+        μ x ∈ (⨆ i, F i).dualAnnihilator} ↦ (LinearMap.toContinuousLinearMap
+          ((μ y).comp (T.subtype.groupLieAlgebraMap 𝓘(ℝ, F') I).toLinearMap) : StrongDual ℝ F'))
+        (𝓝 y₀) =
+      𝓝[{ν | ∀ n ∈ s, (μ y₀).comp (T.subtype.groupLieAlgebraMap 𝓘(ℝ, F') I).toLinearMap
+          (periodLatticeMap 𝓘(ℝ, F') T n) ≤ ν (periodLatticeMap 𝓘(ℝ, F') T n)}]
+        (LinearMap.toContinuousLinearMap
+          ((μ y₀).comp (T.subtype.groupLieAlgebraMap 𝓘(ℝ, F') I).toLinearMap)) := by
   let := d.chartedSpace
   have := d.lieGroup
   have : CompactSpace T := isCompact_iff_compactSpace.mp hT.isTorus.isCompact
+  have : IsTopologicalGroup T := topologicalGroup_of_lieGroup 𝓘(ℝ, F') ∞
   have hα : ∀ i, α i ≠ 0 := ne_zero_of_forall_apply_ne_zero hX
   let Z := openChamberOpens hD hT hB hsep hF ht hX h
   have hZc : ∀ y ∈ Z,
@@ -331,7 +361,10 @@ private theorem exists_isConvexChart_crossSection [T2Space M] (h : σ.IsEquivari
   have hsymp := h.isSymplectic_mpullback_coe_crossSection (fun y _ _ ↦ h.momentCocycle_eq_zero y)
     (hD.forall_eq_zero_of_forall_apply_lie_eq_zero
       (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hp) hn hσ
-  exact hHam.toIsMomentMap.exists_isConvexChart hsymp hHam.mpullback_smul y₀
+  obtain ⟨s, -, hs⟩ := hHam.toIsMomentMap.exists_finset_map_nhds_eq_nhdsWithin hsymp
+    hHam.mpullback_smul (isIntegralLattice_periodLatticeMap 𝓘(ℝ, F') T)
+    (fun n ↦ (mulInvariantExp_two_pi_smul_eq_one_iff 𝓘(ℝ, F') T _).2 (mem_range_self n)) y₀
+  exact ⟨hHam.toIsMomentMap.exists_isConvexChart hsymp hHam.mpullback_smul y₀, s, hs⟩
 
 include hD hT hB hsep hF ht hX in
 /-- **A torus-invariant chart in the principal cross-section.** Shrinking a convexity chart of the
@@ -382,7 +415,9 @@ private theorem exists_isConvexChart_principalCrossSection [T2Space M]
     ⟨g • x, smul_mem_openChamberOpens hD hT hB hsep hF ht hX h g hx,
       hgx ▸ hD.apply_mem_dualAnnihilator
         (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hα q⟩
-  obtain ⟨W, hyW, hW⟩ := exists_isConvexChart_crossSection hD hT hB hsep hF ht hX h hσ hσG d y₀
+  obtain ⟨W, hyW, hW⟩ :=
+    (exists_isConvexChart_and_exists_finset_map_nhds_crossSection hD hT hB hsep hF ht hX h hσ hσG d
+      y₀).1
   -- Shrink it over the open chamber, where `μ y = B p` with `p ∈ C°`, and saturate it by `T`.
   obtain ⟨hO, hOc⟩ := isOpen_image_openChamber_and_convex (α := α) (X := X) Ψ
   have h1 := hW.inter_preimage
@@ -410,7 +445,8 @@ manifold `(M, σ)` by symplectomorphisms with equivariant moment map `μ`, and g
 structure as an embedded Lie subgroup. Every point `x` whose chamber map lies in the open Weyl
 chamber lies in a convexity chart, contained in the preimage of the open chamber, of the map
 `y ↦ (B (μ₊ y)) ∘ dι`, the covector of `μ₊ y` restricted along the differential `dι` of the
-inclusion `T → G`. -/
+inclusion `T → G`. Near `x` this map has the same image filter as the torus moment map
+`y ↦ μ y ∘ dι` of the cross-section near some point `y₀` of the cross-section. -/
 private theorem exists_isConvexChart_comp_groupLieAlgebraMap [T2Space M]
     (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic)
     (hσG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
@@ -423,7 +459,21 @@ private theorem exists_isConvexChart_comp_groupLieAlgebraMap [T2Space M]
         openChamber α X},
       x ∈ U ∧ IsConvexChart (fun y ↦ (LinearMap.toContinuousLinearMap
         ((B (hD.chamberMap hT hB hsep hF ht hX μ y : t)).comp
-          (T.subtype.groupLieAlgebraMap 𝓘(ℝ, F') I).toLinearMap) : StrongDual ℝ F')) U := by
+          (T.subtype.groupLieAlgebraMap 𝓘(ℝ, F') I).toLinearMap) : StrongDual ℝ F')) U ∧
+      ∃ y₀ : {x : M // x ∈ openChamberOpens hD hT hB hsep hF ht hX h ∧
+          μ x ∈ (⨆ i, F i).dualAnnihilator},
+        (LinearMap.toContinuousLinearMap
+            ((μ y₀).comp (T.subtype.groupLieAlgebraMap 𝓘(ℝ, F') I).toLinearMap) :
+              StrongDual ℝ F') =
+          LinearMap.toContinuousLinearMap ((B (hD.chamberMap hT hB hsep hF ht hX μ x : t)).comp
+            (T.subtype.groupLieAlgebraMap 𝓘(ℝ, F') I).toLinearMap) ∧
+        map (fun y ↦ (LinearMap.toContinuousLinearMap
+          ((B (hD.chamberMap hT hB hsep hF ht hX μ y : t)).comp
+            (T.subtype.groupLieAlgebraMap 𝓘(ℝ, F') I).toLinearMap) : StrongDual ℝ F')) (𝓝 x) =
+        map (fun y : {x : M // x ∈ openChamberOpens hD hT hB hsep hF ht hX h ∧
+            μ x ∈ (⨆ i, F i).dualAnnihilator} ↦ (LinearMap.toContinuousLinearMap
+          ((μ y).comp (T.subtype.groupLieAlgebraMap 𝓘(ℝ, F') I).toLinearMap) : StrongDual ℝ F'))
+          (𝓝 y₀) := by
   let := d.chartedSpace
   let : TopologicalSpace (Dual ℝ (GroupLieAlgebra I G)) := moduleTopology ℝ _
   have : IsModuleTopology ℝ (Dual ℝ (GroupLieAlgebra I G)) := ⟨rfl⟩
@@ -455,18 +505,40 @@ private theorem exists_isConvexChart_comp_groupLieAlgebraMap [T2Space M]
   have hopen := hD.isOpen_univ_smul_inter_setOf_exists_mem_openChamber_apply_eq hT hB hsep hF ht hX
     h.toIsMomentMap.continuous h.apply_smul hOo (hVeq ▸ hVT)
   rw [← hVeq] at hopen
+  set fM : M → StrongDual ℝ F' := fun y ↦ LinearMap.toContinuousLinearMap
+    ((B (hD.chamberMap hT hB hsep hF ht hX μ y : t)).comp dι)
+  set fT : {x : M // x ∈ openChamberOpens hD hT hB hsep hF ht hX h ∧
+      μ x ∈ (⨆ i, F i).dualAnnihilator} → StrongDual ℝ F' :=
+    fun y ↦ LinearMap.toContinuousLinearMap ((μ y).comp dι)
+  have hfM (g : G) (y : M) : fM (g • y) = fM y := by
+    simp only [fM, hD.chamberMap_smul hT hB hsep hF ht hX h.apply_smul]
+  -- `fM` is the continuous chamber map followed by a linear map out of the finite-dimensional `t`.
+  have hfMc : Continuous fM :=
+    (LinearMap.continuous_of_finiteDimensional
+      ((LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := F') (F' := ℝ)).toLinearMap ∘ₗ dι.dualMap ∘ₗ
+        B ∘ₗ t.subtype)).comp
+      (continuous_subtypeVal.comp (hD.continuous_chamberMap hT hB hsep hF ht hX
+        h.toIsMomentMap.continuous))
   -- On `W'`, the torus moment map is the covector of the chamber map restricted along `dι`.
-  refine ⟨(univ : Set G) • (Subtype.val '' W'), ?_,
-    ⟨g⁻¹, mem_univ _, _, ⟨y₀, hy₀, rfl⟩, (congrArg (g⁻¹ • ·) hgx).trans (inv_smul_smul g x)⟩,
-    (hW'.congr fun y hy ↦ ?_).univ_smul_image continuous_subtypeVal (fun g y ↦ ?_) hopen⟩
+  have hWeq : EqOn fT (fM ∘ Subtype.val) W' := fun y hy ↦ by
+    obtain ⟨p, hp, hyp⟩ := hW'Y y hy
+    simp only [fT, fM, Function.comp_apply, hD.chamberMap_eq_of_apply_eq hT hB hsep hF ht hX
+      (openChamber_subset_closedChamber hp) hyp]
+    exact congrArg (fun ν ↦ (LinearMap.toContinuousLinearMap (ν.comp dι) : StrongDual ℝ F')) hyp
+  have hxU : x ∈ (univ : Set G) • (Subtype.val '' W') :=
+    ⟨g⁻¹, mem_univ _, _, ⟨y₀, hy₀, rfl⟩, (congrArg (g⁻¹ • ·) hgx).trans (inv_smul_smul g x)⟩
+  have hU := (hW'.congr hWeq).univ_smul_image continuous_subtypeVal hfM hopen
+  have hfMx : fT y₀ = fM x := by rw [hWeq hy₀, Function.comp_apply, hgx, hfM]
+  refine ⟨(univ : Set G) • (Subtype.val '' W'), ?_, hxU, hU, y₀, hfMx, ?_⟩
   · rintro _ ⟨g', -, _, ⟨y, -, rfl⟩, rfl⟩
     rw [mem_ofPred_eq, hD.chamberMap_smul hT hB hsep hF ht hX h.apply_smul]
     exact (mem_openChamberOpens hD hT hB hsep hF ht hX h).mp y.property.1
-  · obtain ⟨p, hp, hyp⟩ := hW'Y y hy
-    rw [Function.comp_apply, hD.chamberMap_eq_of_apply_eq hT hB hsep hF ht hX
-      (openChamber_subset_closedChamber hp) hyp]
-    exact congrArg (fun ν ↦ (LinearMap.toContinuousLinearMap (ν.comp dι) : StrongDual ℝ F')) hyp
-  · simp only [hD.chamberMap_smul hT hB hsep hF ht hX h.apply_smul]
+  -- Both image filters are the neighbourhood filter of `fT y₀` within the common image of the
+  -- two charts.
+  rw [hU.map_nhds_eq_nhdsWithin_image hfMc.continuousOn hxU,
+    hW'.map_nhds_eq_nhdsWithin_image
+      (continuous_toContinuousLinearMap_comp (F' := F') h dι _).continuousOn hy₀,
+    image_univ_smul_of_forall_apply_smul_eq hfM, ← image_comp, ← hWeq.image_eq, hfMx]
 
 include hD hT hB hsep hF ht hX in
 /-- **Local convexity of the chamber map over the open chamber.** Let a compact connected Lie group
@@ -486,7 +558,7 @@ theorem exists_isConvexChart_chamberMap [T2Space M] (h : σ.IsEquivariantMomentM
         (B (hD.chamberMap hT hB hsep hF ht hX μ y : t)) : StrongDual ℝ E)) U := by
   let d := EmbeddedLieSubgroupData.ofIsClosed (I := I) hT.isTorus.isClosed
   have := d.finiteDimensional
-  obtain ⟨U, hUZ, hxU, hU⟩ :=
+  obtain ⟨U, hUZ, hxU, hU, -⟩ :=
     exists_isConvexChart_comp_groupLieAlgebraMap hD hT hB hsep hF ht hX h hσ hσG d hx
   obtain ⟨Ψ, hΨ⟩ := exists_continuousLinearEquiv_comp_groupLieAlgebraMap hD hB hsep ht hX d
   -- Composing with `Ψ⁻¹` and `p ↦ B p` recovers the covector of the chamber map.
@@ -503,6 +575,99 @@ theorem exists_isConvexChart_chamberMap [T2Space M] (h : σ.IsEquivariantMomentM
       ContinuousLinearEquiv.symm_apply_apply]
   refine ⟨U, hUZ, hxU, (hU.continuousLinearMap_comp L (hLβ.comp Ψ.symm.injective)).congr
     fun y _ ↦ (congrArg L (hΨ _).symm).trans (hL _)⟩
+
+include hD hT hB hsep hF ht hX in
+/-- Rational local cones of the chamber map over the open chamber, for a Lie group structure `d`
+on the torus: near a point `x` with `μ₊ x ∈ C°`, the chamber map is the polyhedral cone at `μ₊ x`
+cut out, through `B`, by the images under `dι` of finitely many vectors of the period lattice of
+`T`. -/
+private theorem exists_finset_map_nhds_eq_nhdsWithin_chamberMap_of_embeddedLieSubgroupData
+    [T2Space M] (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic)
+    (hσG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+    (d : EmbeddedLieSubgroupData I T F') {x : M}
+    (hx : ((hD.chamberMap hT hB hsep hF ht hX μ x : closedChamber α X) : t) ∈ openChamber α X) :
+    ∃ s : Finset (GroupLieAlgebra I G),
+      (∀ ξ ∈ s, ξ ∈ t ∧ mulInvariantExp (I := I) (G := G) ((2 * π) • ξ) = 1) ∧
+      map (fun y ↦ ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t)) (𝓝 x) =
+        𝓝[{p : t | ∀ ξ ∈ s,
+            B ((hD.chamberMap hT hB hsep hF ht hX μ x : closedChamber α X) : t) ξ ≤ B p ξ}]
+          ((hD.chamberMap hT hB hsep hF ht hX μ x : closedChamber α X) : t) := by
+  classical
+  let := d.chartedSpace
+  have := d.lieGroup
+  have : CompactSpace T := isCompact_iff_compactSpace.mp hT.isTorus.isCompact
+  have : IsTopologicalGroup T := topologicalGroup_of_lieGroup 𝓘(ℝ, F') ∞
+  set dι := (T.subtype.groupLieAlgebraMap 𝓘(ℝ, F') I).toLinearMap
+  set ch := fun y ↦ ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t)
+  set ℓ := periodLatticeMap 𝓘(ℝ, F') T
+  obtain ⟨Ψ, hΨ⟩ := exists_continuousLinearEquiv_comp_groupLieAlgebraMap hD hB hsep ht hX d
+  -- Near `x` the chamber map, read in the torus through `Ψ`, has the image filter of the torus
+  -- moment map of the cross-section near a point `y₀`, which is a rational cone at `Ψ (μ₊ x)`.
+  obtain ⟨-, -, -, -, y₀, hy₀, hmap⟩ :=
+    exists_isConvexChart_comp_groupLieAlgebraMap hD hT hB hsep hF ht hX h hσ hσG d hx
+  obtain ⟨-, s, hs⟩ := exists_isConvexChart_and_exists_finset_map_nhds_crossSection hD hT hB hsep
+    hF ht hX h hσ hσG d y₀
+  rw [← hmap] at hs
+  refine ⟨s.image fun n ↦ dι (ℓ n), Finset.forall_mem_image.2 fun n _ ↦ ⟨?_, ?_⟩, ?_⟩
+  · -- The differential of the inclusion of `T` has image `t`.
+    have hrange : LinearMap.range dι = t := by
+      rw [ht]
+      exact d.range_groupLieAlgebraMap_subtype
+    exact hrange ▸ LinearMap.mem_range_self dι _
+  · -- The inclusion of `T` intertwines the exponentials, and `exp_T (2π ℓ n) = 1`.
+    have hexp := d.subtypeVal.map_mulInvariantExp ((2 * π) • ℓ n)
+    -- Discard the `T2Space` instances bound by `let` in the statement of `map_mulInvariantExp`.
+    dsimp only at hexp
+    rw [(mulInvariantExp_two_pi_smul_eq_one_iff 𝓘(ℝ, F') T _).2 (mem_range_self n), map_one,
+      EmbeddedLieSubgroupData.toMonoidHom_subtypeVal] at hexp
+    exact (congrArg _ (map_smul dι (2 * π) (ℓ n)).symm).trans hexp.symm
+  · -- Pull the cone in the dual of the Lie algebra of `T` back along the isomorphism `Ψ`.
+    have hbase := hy₀.trans (hΨ (ch x)).symm
+    have hK : {p : t | ∀ ξ ∈ s.image fun n ↦ dι (ℓ n), B (ch x) ξ ≤ B p ξ} =
+        Ψ ⁻¹' {ν | ∀ n ∈ s, Ψ (ch x) (ℓ n) ≤ ν (ℓ n)} := by
+      ext p
+      simp only [mem_ofPred_eq, mem_preimage, Finset.forall_mem_image, hΨ]
+      -- `LinearMap.toContinuousLinearMap f` has the values of `f`, and `(B p).comp dι` those of
+      -- `v ↦ B p (dι v)`.
+      rfl
+    have hΨe : IsEmbedding Ψ := Ψ.toHomeomorph.isEmbedding
+    refine Filter.map_injective Ψ.injective ?_
+    rw [Filter.map_map, hK, hΨe.map_nhdsWithin_eq, image_preimage_eq _ Ψ.surjective]
+    have hfM : ⇑Ψ ∘ ch = fun y ↦ (LinearMap.toContinuousLinearMap
+        ((B (hD.chamberMap hT hB hsep hF ht hX μ y : t)).comp
+          (T.subtype.groupLieAlgebraMap 𝓘(ℝ, F') I).toLinearMap) : StrongDual ℝ F') :=
+      funext fun y ↦ hΨ (ch y)
+    rw [hfM, hs, ← hbase]
+    -- The two cones agree: `LinearMap.toContinuousLinearMap f` has the values of `f`.
+    rfl
+
+include hD hT hB hsep hF ht hX in
+/-- **Rational local cones of the chamber map over the open chamber.** Let a compact connected Lie
+group `G` act on a symplectic manifold `(M, σ)` by symplectomorphisms, with equivariant moment map
+`μ`, and let `μ₊` be its chamber map for a maximal torus `T`, with Lie algebra `t`. Near a point
+`x` with `μ₊ x` in the open Weyl chamber `C°`, the image of `μ₊` is a rational polyhedral cone at
+`μ₊ x`: there are finitely many vectors `ξ ∈ t` of the integral lattice, `exp (2π ξ) = 1`, such that
+`μ₊` maps the neighbourhood filter of `x` onto the neighbourhood filter of `μ₊ x` within
+`{p ∈ t | B (μ₊ x) ξ ≤ B p ξ for every ξ}`. So near `x` the image of `μ₊` lies in this cone, and
+`μ₊` maps every neighbourhood of `x` onto a neighbourhood of `μ₊ x` in it. Read in `t*` through
+`p ↦ B p`, the inward normals `ξ` of the cone lie in the integral lattice of `T`. -/
+theorem exists_finset_map_nhds_eq_nhdsWithin_chamberMap [T2Space M]
+    (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic)
+    (hσG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) {x : M}
+    (hx : ((hD.chamberMap hT hB hsep hF ht hX μ x : closedChamber α X) : t) ∈ openChamber α X) :
+    ∃ s : Finset (GroupLieAlgebra I G),
+      (∀ ξ ∈ s, ξ ∈ t ∧ mulInvariantExp (I := I) (G := G) ((2 * π) • ξ) = 1) ∧
+      map (fun y ↦ ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t)) (𝓝 x) =
+        𝓝[{p : t | ∀ ξ ∈ s,
+            B ((hD.chamberMap hT hB hsep hF ht hX μ x : closedChamber α X) : t) ξ ≤ B p ξ}]
+          ((hD.chamberMap hT hB hsep hF ht hX μ x : closedChamber α X) : t) :=
+  let d := EmbeddedLieSubgroupData.ofIsClosed (I := I) hT.isTorus.isClosed
+  have := d.finiteDimensional
+  exists_finset_map_nhds_eq_nhdsWithin_chamberMap_of_embeddedLieSubgroupData hD hT hB hsep hF ht
+    hX h hσ hσG d hx
 
 include hD hT hB hsep hF ht hX in
 /-- The local-to-global principle on a connected component of `μ₊⁻¹(C°)`, applied to the chamber
@@ -535,7 +700,7 @@ private theorem convex_and_isPreconnected_connectedComponentIn [CompactSpace M] 
       x ∈ U ∧ IsConvexChart (Ψ ∘ ch) U := by
     rw [hZ]
     intro x hx
-    obtain ⟨U, hUZ, hxU, hU⟩ :=
+    obtain ⟨U, hUZ, hxU, hU, -⟩ :=
       exists_isConvexChart_comp_groupLieAlgebraMap hD hT hB hsep hF ht hX h hσ hσG d hx
     exact ⟨U, hUZ, hxU, hU.congr fun y _ ↦ (hΨ _).symm⟩
   have hproper : IsProperMap (Ψ ∘ ch) := (Ψ.continuous.comp hch).isProperMap
