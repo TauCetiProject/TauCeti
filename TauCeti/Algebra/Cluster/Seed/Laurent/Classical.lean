@@ -15,6 +15,18 @@ For a classical polynomial seed over a commutative ring, every reachable coordin
 unique Laurent expansion in the initial chart with nonnegative exponents in the frozen variables.
 For any choice of frozen variables to invert, the cluster algebra lies in every reachable chart
 algebra and hence in the upper cluster algebra.
+
+## References
+
+* L. Chekhov and M. Shapiro, [*Teichmüller spaces of Riemann surfaces with orbifold points of
+  arbitrary order and cluster variables*](https://arxiv.org/abs/1111.3963), Theorem 2.5,
+  for the generalized Laurent phenomenon.
+* T. Nakanishi, [*Structure of seeds in generalized cluster
+  algebras*](https://arxiv.org/abs/1409.5967), §2, and T. Nakanishi and D. Rupel,
+  [*Companion cluster algebras to a generalized cluster algebra*](https://arxiv.org/abs/1504.06758),
+  §3, for the polynomial mutation framework, including reversal of the exchange polynomials.
+* S. Fomin and A. Zelevinsky, [*The Laurent phenomenon*](https://arxiv.org/abs/math/0104241),
+  for the Laurent argument with formal exchange coefficients.
 -/
 
 public section
@@ -85,7 +97,7 @@ theorem clusterAlgebra_le_chartAlgebra_of_commRing (s : Seed cC row 1 B)
 
 /-- Every coordinate reachable from a classical polynomial seed over a commutative ring has a
 unique finite Laurent expansion with nonnegative exponents in the frozen variables. -/
-theorem existsUnique_laurentExpansion_of_commRing (s : Seed cC row 1 B)
+theorem existsUnique_laurentChart_eq_of_commRing (s : Seed cC row 1 B)
     {t : Seed cC row 1 B} (ht : s.Reachable t) (i : I) :
     ∃! p : LaurentRing C I, p ∈ partiallyLaurent C (Set.range row) ∧
       s.laurentChart p = (t.chart.monomial (Finsupp.single i 1) : B) := by

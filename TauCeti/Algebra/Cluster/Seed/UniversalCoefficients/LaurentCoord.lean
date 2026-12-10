@@ -13,6 +13,16 @@ public import TauCeti.Algebra.Cluster.Seed.Laurent.Common
 
 The universal seed admits all finite mutation words. Its reached coordinates have
 unique Laurent representatives, with evaluation and exchange laws in the initial chart.
+
+## References
+
+* L. Chekhov and M. Shapiro, [*Teichmüller spaces of Riemann surfaces with orbifold points of
+  arbitrary order and cluster variables*](https://arxiv.org/abs/1111.3963), §2, and
+  T. Nakanishi, [*Structure of seeds in generalized cluster
+  algebras*](https://arxiv.org/abs/1409.5967), §2, for polynomial exchange patterns.
+* S. Fomin and A. Zelevinsky, [*Cluster algebras IV:
+  Coefficients*](https://arxiv.org/abs/math/0602259), §2, for universal expressions in the
+  exchange coefficients.
 -/
 
 public section
@@ -32,6 +42,13 @@ noncomputable def laurentCoord (B : ExchangeMatrix row) (r : K → ℕ)
     (Seed.isTotal_admissible.isMutationWord_mutationWord ⟨s₀, admissible_seed B hr hd⟩ w).reachable
   s₀.laurentChartExpansion Set.univ ⟨(t.chart.monomial (Finsupp.single i 1) : _),
     ht.coordinate_mem_chartAlgebra i⟩
+
+/-- The Laurent representative of the reached coordinate of `seedOf d r hdeg`. -/
+noncomputable abbrev laurentCoordOf {𝕂 : Type*} [CommMonoidWithZero 𝕂]
+    (d : ExchangeData 𝕂 row) (r : K → ℕ) (hdeg : ∀ k, (d.polynomial k).degree = r k)
+    (w : List K) (i : I) : LaurentRing (UniversalCoefficientRing r) I :=
+  laurentCoord d.exchange r (fun k ↦ hdeg k ▸ (d.polynomial k).degree_pos)
+    (fun i k ↦ hdeg k ▸ d.degree_dvd i k) w i
 
 /-- Evaluating `laurentCoord` in the universal seed chart recovers the mutated coordinate. -/
 theorem laurentChart_laurentCoord (B : ExchangeMatrix row) (r : K → ℕ)

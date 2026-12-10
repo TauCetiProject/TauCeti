@@ -95,4 +95,13 @@ theorem admissible_seed (B : ExchangeMatrix row) (hr : ∀ k, 0 < r k)
   exact ((map_ne_zero_iff _ (seed B r hr hd).chart.algebraMap_injective).2
     (by simpa using h)).isUnit
 
+/-- The universal seed for the exchange matrix and prescribed polynomial degrees of `d`.
+Its state and Laurent chart are given by `seed_state` and `laurentChart_seed`. -/
+noncomputable abbrev seedOf {𝕂 : Type*} [CommMonoidWithZero 𝕂]
+    (d : ExchangeData 𝕂 row) (r : K → ℕ) (hdeg : ∀ k, (d.polynomial k).degree = r k) :
+    Seed (CoefficientSystem.trivial (UniversalCoefficientRing r)) row 1
+      (FractionRing (LaurentRing (UniversalCoefficientRing r) I)) :=
+  seed d.exchange r (fun k ↦ hdeg k ▸ (d.polynomial k).degree_pos)
+    (fun i k ↦ hdeg k ▸ d.degree_dvd i k)
+
 end TauCeti.UniversalCoefficientRing

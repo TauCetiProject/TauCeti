@@ -16,6 +16,10 @@ public import TauCeti.Algebra.MvPolynomial.Laurent.Partial
 Elements of a seed chart with selected frozen inverses have unique finite representatives in
 its based quantum torus. The coefficient support detects exactly which frozen coordinates
 must be inverted. The representative of a one-step replacement is the exchange sum.
+
+At parameter one, `laurentChartExpansion` takes values in the ordinary Laurent ring.
+A Laurent polynomial evaluates into the chart exactly when every supported monomial has
+nonnegative exponents outside the mutable variables and the selected frozen variables.
 -/
 
 public section

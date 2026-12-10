@@ -177,6 +177,28 @@ theorem coe_partiallyLaurentSumAlgEquiv_symm {S : Set J}
   rw [AlgEquiv.apply_symm_apply, ← mapAlgHom_partiallyLaurentSumAlgEquiv,
     AlgEquiv.apply_symm_apply]
 
+/-- Inverse regrouping sends an outer Laurent variable to the corresponding left variable. -/
+@[simp high]
+theorem partiallyLaurentSumAlgEquiv_symm_X {S : Set J} (i : K) :
+    ((partiallyLaurentSumAlgEquiv R K S).symm (X i) : LaurentRing R (K ⊕ J)) =
+      X (Sum.inl i) := by
+  rw [coe_partiallyLaurentSumAlgEquiv_symm]
+  apply (sumAlgEquiv R K J).symm_apply_eq.mpr
+  rw [sumAlgEquiv_X_inl]
+  simp only [X_def, mapAlgHom_single, map_one]
+
+/-- Inverse regrouping sends a coefficient variable to the corresponding right variable. -/
+@[simp↓]
+theorem partiallyLaurentSumAlgEquiv_symm_algebraMap_X {S : Set J} (j : J) :
+    ((partiallyLaurentSumAlgEquiv R K S).symm
+      (algebraMap (partiallyLaurent R S) _ ⟨X j, X_mem_partiallyLaurent j⟩) :
+        LaurentRing R (K ⊕ J)) = X (Sum.inr j) := by
+  rw [coe_partiallyLaurentSumAlgEquiv_symm]
+  apply (sumAlgEquiv R K J).symm_apply_eq.mpr
+  rw [sumAlgEquiv_X_inr]
+  exact RingHom.congr_fun (mapRingHom_comp_algebraMap
+    (M := K →₀ ℤ) (partiallyLaurent R S).val.toRingHom) ⟨X j, X_mem_partiallyLaurent j⟩
+
 /-- The coefficient of a regrouped partial Laurent polynomial is read at the corresponding
 exponent of the original polynomial. -/
 @[simp]
