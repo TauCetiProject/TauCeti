@@ -153,7 +153,6 @@ maps `Λ[1/p]` onto the maximal unramified subextension `K₀` of `K`, and `π` 
 `K = K₀(π)`.
 Hence the image of `G_K` in `G_p` is exactly the subgroup of elements fixing `Λ` pointwise and
 fixing `θ(c.z) = π`; such elements need not fix `c.z` itself. -/
-@[expose, simps f chart subgroup]
 noncomputable def ofLocalField (c : TauCeti.Perfectoid.Chart p 𝓞_ℂ_[p] (inertiaDegree ℚ_[p] K))
     {π : 𝒪[K]} (hπ : Irreducible π)
     (hθ : ((fontaineTheta 𝓞_ℂ_[p] p c.z : 𝓞_ℂ_[p]) : ℂ_[p]) =
@@ -182,6 +181,42 @@ noncomputable def ofLocalField (c : TauCeti.Perfectoid.Chart p 𝓞_ℂ_[p] (ine
     rw [AlgEquiv.restrictScalarsHom_apply, galoisEquiv_restrictScalars]
     exact hg
 
+section ofLocalField
+
+variable (c : TauCeti.Perfectoid.Chart p 𝓞_ℂ_[p] (inertiaDegree ℚ_[p] K)) {π : 𝒪[K]}
+  (hπ : Irreducible π)
+  (hθ : ((fontaineTheta 𝓞_ℂ_[p] p c.z : 𝓞_ℂ_[p]) : ℂ_[p]) =
+    ((algebraMap K (PadicAlgCl p) (π : K) : PadicAlgCl p) : ℂ_[p]))
+  {ε : PreTilt 𝓞_ℂ_[p] p} (hε : ε.IsPrimitiveRootSystem)
+
+/-- The residue degree of `ofLocalField` is `f(K / ℚ_[p])`. -/
+@[simp]
+theorem ofLocalField_f : (ofLocalField c hπ hθ hε).f = inertiaDegree ℚ_[p] K := (rfl)
+
+/-- The subgroup `Γ′` of `ofLocalField` is all of `G_K`. -/
+@[simp]
+theorem ofLocalField_subgroup : (ofLocalField c hπ hθ hε).subgroup = ⊤ := (rfl)
+
+/-- The residue degree and chart of `ofLocalField` are `f(K / ℚ_[p])` and `c`, as a bundled
+pair (the type of the chart depends on the residue degree). -/
+theorem ofLocalField_sigma_chart :
+    (⟨_, (ofLocalField c hπ hθ hε).chart⟩ : Σ f, TauCeti.Perfectoid.Chart p 𝓞_ℂ_[p] f) =
+      ⟨_, c⟩ := (rfl)
+
+/-- The element `z` of the chart of `ofLocalField` is `c.z`. -/
+@[simp]
+theorem ofLocalField_chart_z : (ofLocalField c hπ hθ hε).chart.z = c.z := (rfl)
+
+/-- The ramification index of the chart of `ofLocalField` is `c.e`. -/
+@[simp]
+theorem ofLocalField_chart_e : (ofLocalField c hπ hθ hε).chart.e = c.e := (rfl)
+
+/-- The Eisenstein element of the chart of `ofLocalField` is `c.E`. -/
+@[simp]
+theorem ofLocalField_chart_E : (ofLocalField c hπ hθ hε).chart.E = c.E := (rfl)
+
+end ofLocalField
+
 /-- For `K / ℚ_[p]` unramified and `ε` a compatible system of primitive roots of unity, the group
 `G_K` has an unramified Kummer chart. -/
 theorem exists_isUnramified_of_isUnramified [TauCeti.IsUnramified ℚ_[p] K]
@@ -190,7 +225,8 @@ theorem exists_isUnramified_of_isUnramified [TauCeti.IsUnramified ℚ_[p] K]
       (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)) ε,
       k.IsUnramified := by
   obtain ⟨c, π, hπ, he, hE, -, hθ⟩ := exists_unramified_chart_of_isUnramified (p := p) (K := K)
-  exact ⟨ofLocalField c hπ hθ hε, (isUnramified_iff _).mpr ⟨hE, he⟩⟩
+  exact ⟨ofLocalField c hπ hθ hε, (isUnramified_iff _).mpr
+    ⟨by simpa using hE, by simpa using he⟩⟩
 
 end LocalField
 
