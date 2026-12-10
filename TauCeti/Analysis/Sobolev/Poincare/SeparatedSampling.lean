@@ -7,8 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.ContDiff
 import TauCeti.Analysis.Sobolev.Poincare.TransverseBoundary
+import TauCeti.MeasureTheory.Integral.Bochner.BoundedOverlap
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
-import TauCeti.MeasureTheory.Integral.Lebesgue.BiUnion
 
 /-!
 # Squared norm sampling on separated intervals
