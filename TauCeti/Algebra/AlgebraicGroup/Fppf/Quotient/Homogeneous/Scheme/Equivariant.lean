@@ -36,7 +36,9 @@ is induced by an equivariant morphism of schemes
 (`CommHopfAlgCat.representedQuotientRightMul`), which depends only on the coset `gQ(R)`.
 The condition `g⁻¹Pg ⊆ Q` for this construction is exactly that its value `gQ` at `eP` is fixed
 by `P`. For `g = 1` the morphism is the projection `X ⟶ Y` induced by `P ⊆ Q`, which is
-therefore equivariant.
+therefore equivariant. Like that projection, the morphism `xP ↦ xgQ` is surjective, so properness
+of `X` over `Spec R` descends to `Y`: completeness of `G/B` for one Borel subgroup `B` gives
+completeness of `G/Q` for every `Q` containing a conjugate of `B`.
 
 **Transfer from sheaves.** A morphism `X ⟶ Y` is equivariant exactly when the morphism
 `G/P ⟶ G/Q` of sheaves it induces is
@@ -63,6 +65,10 @@ No finiteness, smoothness or reducedness hypothesis is imposed on `G`, `P` or `Q
 * `CommHopfAlgCat.representedQuotientRightMul`: the morphism `xP ↦ xgQ` of representing schemes,
   with `CommHopfAlgCat.isModHom_representedQuotientRightMul` and
   `CommHopfAlgCat.representedQuotientRightMul_eq_representedQuotientRightMul_iff`.
+* `CommHopfAlgCat.surjective_representedQuotientRightMul`: the morphism `xP ↦ xgQ` is
+  surjective, so `CommHopfAlgCat.universallyClosed_hom_of_conjugate_le` and
+  `CommHopfAlgCat.isProper_hom_of_conjugate_le` descend universal closedness and properness from
+  `X` to `Y`.
 * `CommHopfAlgCat.smul_comp_representedQuotientProjection_eq_iff_conjugate_le`: the coset `gQ`
   is fixed by `P` if and only if `g⁻¹Pg ⊆ Q`.
 * `CommHopfAlgCat.isModHom_fppfHomogeneousQuotientSchemeMap`: the projections are equivariant.
@@ -370,6 +376,38 @@ theorem representedQuotientRightMul_eq_representedQuotientRightMul_iff
     ← (CommAlgCat.pointsSheafFunctor R).map_injective.eq_iff,
     pointsSheafFunctor_map_representedQuotientRightMul,
     pointsSheafFunctor_map_representedQuotientRightMul, cancel_epi, cancel_mono]
+
+/-- The morphism `xP ↦ xgQ` of representing schemes induces an fppf locally surjective map of
+points. -/
+instance isLocallySurjective_pointsSheafFunctor_map_representedQuotientRightMul :
+    Sheaf.IsLocallySurjective
+      ((CommAlgCat.pointsSheafFunctor R).map (representedQuotientRightMul H eI eJ g h)) := by
+  rw [pointsSheafFunctor_map_representedQuotientRightMul]
+  infer_instance
+
+/-- **The morphism `xP ↦ xgQ` of representing schemes is surjective.** -/
+instance surjective_representedQuotientRightMul :
+    Surjective (representedQuotientRightMul H eI eJ g h).left :=
+  CommAlgCat.surjective_of_isLocallySurjective_pointsSheafFunctor_map _
+
+include eI eJ h in
+/-- **Universal closedness descends along `xP ↦ xgQ`.** If `g⁻¹Pg ⊆ Q` for a ground-ring point
+`g` and `G/P` is represented by a scheme universally closed over `Spec R`, then any scheme
+representing `G/Q` is universally closed over `Spec R`. -/
+theorem universallyClosed_hom_of_conjugate_le [UniversallyClosed X.hom] :
+    UniversallyClosed Y.hom := by
+  have : UniversallyClosed ((representedQuotientRightMul H eI eJ g h).left ≫ Y.hom) := by
+    rwa [Over.w]
+  exact UniversallyClosed.of_comp_surjective (representedQuotientRightMul H eI eJ g h).left _
+
+include eI eJ h in
+/-- **Properness descends along `xP ↦ xgQ`.** If `g⁻¹Pg ⊆ Q` for a ground-ring point `g` and
+`G/P` is represented by a scheme proper over `Spec R`, then any scheme representing `G/Q` which is
+separated and locally of finite type over `Spec R` is proper over `Spec R`. -/
+theorem isProper_hom_of_conjugate_le [IsProper X.hom] [IsSeparated Y.hom]
+    [LocallyOfFiniteType Y.hom] : IsProper Y.hom :=
+  have := universallyClosed_hom_of_conjugate_le eI eJ g h
+  ⟨⟩
 
 /-- The morphism of fppf homogeneous quotients induced by `f` sends the image of `g ∈ G(A)` to
 the point of `G/Q` corresponding under `eJ` to the value of `f` at the image of `g` in `X`. -/

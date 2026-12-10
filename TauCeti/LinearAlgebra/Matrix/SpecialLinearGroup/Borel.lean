@@ -97,6 +97,32 @@ theorem apply_one_zero (g : SL2Borel R) :
     (g : Matrix (Fin 2) (Fin 2) R) 1 0 = 0 :=
   mem_iff.mp g.property
 
+/-- **Left cosets of the standard Borel subgroup are first columns up to units.** Two elements of
+`SL₂(R)` lie in the same left coset of the standard Borel subgroup exactly when their first
+columns differ by a unit of `R`. -/
+theorem inv_mul_mem_iff_exists_col_zero_eq_smul {g h : SL(2, R)} :
+    g⁻¹ * h ∈ SL2Borel R ↔ ∃ c : Rˣ,
+      (h : Matrix (Fin 2) (Fin 2) R).col 0 = (c : R) • (g : Matrix (Fin 2) (Fin 2) R).col 0 := by
+  rw [mem_iff]
+  have hh : (h : Matrix (Fin 2) (Fin 2) R) =
+      (g : Matrix (Fin 2) (Fin 2) R) * ((g⁻¹ * h : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) := by
+    rw [← Matrix.SpecialLinearGroup.coe_mul, mul_inv_cancel_left]
+  constructor
+  · intro h10
+    -- The diagonal entries of the upper-triangular matrix `g⁻¹ h` are inverse units.
+    have hdet := (g⁻¹ * h).det_coe
+    rw [Matrix.det_fin_two, h10, mul_zero, sub_zero] at hdet
+    refine ⟨⟨_, _, hdet, (mul_comm _ _).trans hdet⟩, funext fun i ↦ ?_⟩
+    rw [hh, Matrix.col_apply, Matrix.mul_apply, Fin.sum_univ_two, h10, mul_zero, add_zero,
+      Pi.smul_apply, Matrix.col_apply, smul_eq_mul, Units.val_mk, mul_comm]
+  · rintro ⟨c, hc⟩
+    -- The first column of `g⁻¹ h` is `c` times the first column of `g⁻¹ g = 1`.
+    have hcol (j : Fin 2) : (h : Matrix (Fin 2) (Fin 2) R) j 0 =
+        c * (g : Matrix (Fin 2) (Fin 2) R) j 0 := congrFun hc j
+    have h1 : ((g⁻¹ * g : SL(2, R)) : Matrix (Fin 2) (Fin 2) R) 1 0 = 0 := by simp
+    rw [Matrix.SpecialLinearGroup.coe_mul, Matrix.mul_apply] at h1 ⊢
+    simp_rw [hcol, mul_left_comm _ (c : R), ← Finset.mul_sum, h1, mul_zero]
+
 /-- The upper-triangular determinant-one matrix with diagonal entries `a`, `a⁻¹` and
 upper-right entry `b`. -/
 def mk (a : Rˣ) (b : R) : SL2Borel R :=

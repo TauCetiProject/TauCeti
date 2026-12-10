@@ -73,9 +73,9 @@ theorem range_projectiveOrbitMap_one_corestrict_power (hn : 0 < n) :
     (letI : Comodule k k[T;T⁻¹] (Fin 2 → k) := Corestrict
         (AddMonoidAlgebra.mapDomainBialgHom k (AddMonoidHom.mulRight (n : ℤ))).toCoalgHom
      Set.range (projectiveOrbitMap (H := k[T;T⁻¹]) (1 : Fin 2 → k) (isUnimodular_one k))) =
-      {projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single 0 1) (isUnimodular_single k 0)
+      {projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single 0 1) (Module.isUnimodular_single k 0)
           (AlgHom.kernelPoint (Bialgebra.counitAlgHom k k[T;T⁻¹])),
-        projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single 1 1) (isUnimodular_single k 1)
+        projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single 1 1) (Module.isUnimodular_single k 1)
           (AlgHom.kernelPoint (Bialgebra.counitAlgHom k k[T;T⁻¹]))}ᶜ := by
   rw [range_projectiveOrbitMap_corestrict_power k hn, range_projectiveOrbitMap_one]
 
@@ -87,9 +87,9 @@ theorem closure_diff_range_projectiveOrbitMap_one_corestrict_power (hn : 0 < n) 
      closure (Set.range (projectiveOrbitMap (H := k[T;T⁻¹]) (1 : Fin 2 → k)
          (isUnimodular_one k))) \
        Set.range (projectiveOrbitMap (H := k[T;T⁻¹]) (1 : Fin 2 → k) (isUnimodular_one k))) =
-      {projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single 0 1) (isUnimodular_single k 0)
+      {projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single 0 1) (Module.isUnimodular_single k 0)
           (AlgHom.kernelPoint (Bialgebra.counitAlgHom k k[T;T⁻¹])),
-        projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single 1 1) (isUnimodular_single k 1)
+        projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single 1 1) (Module.isUnimodular_single k 1)
           (AlgHom.kernelPoint (Bialgebra.counitAlgHom k k[T;T⁻¹]))} := by
   simp only [range_projectiveOrbitMap_corestrict_power k hn,
     closure_diff_range_projectiveOrbitMap_one]

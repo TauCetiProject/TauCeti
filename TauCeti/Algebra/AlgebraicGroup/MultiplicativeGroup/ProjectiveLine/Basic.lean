@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.LinearAction
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Functoriality
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Semilinear
+public import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.Algebra.AlgebraicGroup.Representation.ProjectiveOrbit.ClosedPoints
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.CoordinateMap
@@ -143,10 +144,6 @@ theorem basePointsRepresentation_pointsMulEquiv_symm (t : Rˣ) (v : Fin 2 → R)
   ext i
   fin_cases i <;> simp [scalingWeight, mul_comm]
 
-/-- The standard basis vectors are unimodular. -/
-theorem isUnimodular_single (i : Fin 2) : Module.IsUnimodular R (Pi.single i 1 : Fin 2 → R) :=
-  Module.isUnimodular_of_apply_eq_one (f := LinearMap.proj i) (by simp)
-
 /-- The vector `(1, 1)` is unimodular. -/
 theorem isUnimodular_one : Module.IsUnimodular R (1 : Fin 2 → R) :=
   Module.isUnimodular_of_apply_eq_one (f := LinearMap.proj 0) (by simp)
@@ -220,21 +217,22 @@ attribute [local instance] scalingComodule
 /-- The orbits of the two lines `[1 : 0]` and `[0 : 1]` spanned by the standard basis vectors are
 single points: these lines are fixed by the whole group scheme. -/
 theorem range_projectiveOrbitMap_single (i : Fin 2) :
-    Set.range (projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single i 1) (isUnimodular_single k i)) =
-      {projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single i 1) (isUnimodular_single k i)
+    Set.range
+        (projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single i 1) (Module.isUnimodular_single k i)) =
+      {projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single i 1) (Module.isUnimodular_single k i)
         (AlgHom.kernelPoint (Bialgebra.counitAlgHom k k[T;T⁻¹]))} :=
   range_projectiveOrbitMap_of_mem_weightSpace (single_mem_weightSpace k i) _
 
 /-- The orbits of `[1 : 0]` and `[0 : 1]` are closed. -/
 theorem isClosed_range_projectiveOrbitMap_single (i : Fin 2) :
-    IsClosed (Set.range
-      (projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single i 1) (isUnimodular_single k i))) := by
+    IsClosed (Set.range (projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single i 1)
+      (Module.isUnimodular_single k i))) := by
   rw [range_projectiveOrbitMap_single, ← mem_closedPoints_iff]
   exact projectiveOrbitMap_kernelPoint_mem_closedPoints _ _ _
 
 /-- The fixed points `[1 : 0]` and `[0 : 1]` are not on the orbit of `[1 : 1]`. -/
 theorem projectiveOrbitMap_single_notMem_range_one (i : Fin 2) :
-    projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single i 1) (isUnimodular_single k i)
+    projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single i 1) (Module.isUnimodular_single k i)
         (AlgHom.kernelPoint (Bialgebra.counitAlgHom k k[T;T⁻¹])) ∉
       Set.range (projectiveOrbitMap (H := k[T;T⁻¹]) (1 : Fin 2 → k) (isUnimodular_one k)) := by
   -- The coordinate of the other basis vector vanishes at `[eᵢ]`, and its orbit coordinate
@@ -308,7 +306,7 @@ theorem projectiveOrbitMap_one_comp_symmetricAlgebraMapIso_hom :
 /-- On the standard projective line, the fixed point `[eᵢ]` lies off the chart `D₊(X_{1-i})`. -/
 private theorem symmetricAlgebraMapIso_hom_single_notMem_range (i : Fin 2) :
     (Proj.symmetricAlgebraMapIso k (Pi.basisFun k (Fin 2)).toDualEquiv).hom
-        (projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single i 1) (isUnimodular_single k i)
+        (projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single i 1) (Module.isUnimodular_single k i)
           (AlgHom.kernelPoint (Bialgebra.counitAlgHom k k[T;T⁻¹]))) ∉
       Set.range (AlgebraicGeometry.projectiveLine.polynomialChartι k i.rev) := by
   rw [← Scheme.Hom.coe_opensRange, AlgebraicGeometry.projectiveLine.opensRange_polynomialChartι,
@@ -332,9 +330,9 @@ private theorem symmetricAlgebraMapIso_hom_single_notMem_range (i : Fin 2) :
 points `[1 : 0]` and `[0 : 1]`, nonclosed points included. -/
 theorem range_projectiveOrbitMap_one :
     Set.range (projectiveOrbitMap (H := k[T;T⁻¹]) (1 : Fin 2 → k) (isUnimodular_one k)) =
-      {projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single 0 1) (isUnimodular_single k 0)
+      {projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single 0 1) (Module.isUnimodular_single k 0)
           (AlgHom.kernelPoint (Bialgebra.counitAlgHom k k[T;T⁻¹])),
-        projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single 1 1) (isUnimodular_single k 1)
+        projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single 1 1) (Module.isUnimodular_single k 1)
           (AlgHom.kernelPoint (Bialgebra.counitAlgHom k k[T;T⁻¹]))}ᶜ := by
   set e := Proj.symmetricAlgebraMapIso k (Pi.basisFun k (Fin 2)).toDualEquiv
   have he : Function.Injective e.hom := (Scheme.homeoOfIso e).injective
@@ -389,9 +387,9 @@ and `[0 : 1]`. -/
 theorem closure_diff_range_projectiveOrbitMap_one :
     closure (Set.range (projectiveOrbitMap (H := k[T;T⁻¹]) (1 : Fin 2 → k) (isUnimodular_one k))) \
         Set.range (projectiveOrbitMap (H := k[T;T⁻¹]) (1 : Fin 2 → k) (isUnimodular_one k)) =
-      {projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single 0 1) (isUnimodular_single k 0)
+      {projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single 0 1) (Module.isUnimodular_single k 0)
           (AlgHom.kernelPoint (Bialgebra.counitAlgHom k k[T;T⁻¹])),
-        projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single 1 1) (isUnimodular_single k 1)
+        projectiveOrbitMap (H := k[T;T⁻¹]) (Pi.single 1 1) (Module.isUnimodular_single k 1)
           (AlgHom.kernelPoint (Bialgebra.counitAlgHom k k[T;T⁻¹]))} := by
   rw [(dense_range_projectiveOrbitMap_one k).closure_eq, range_projectiveOrbitMap_one,
     ← Set.compl_eq_univ_sdiff, compl_compl]
