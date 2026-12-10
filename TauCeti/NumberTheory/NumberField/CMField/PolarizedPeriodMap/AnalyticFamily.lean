@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Reflection
 public import TauCeti.NumberTheory.NumberField.CMField.PolarizedPeriodMap.ThetaCoordinates
 import TauCeti.Algebra.Module.ZLattice.Summable
 import TauCeti.Analysis.Complex.AppellHumbert.PoincareSeries
@@ -12,20 +13,33 @@ import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Complex.UniformLimit
 
 /-!
-# Analytic families of polarized period maps
+# Analytic families of theta tori
 
 Let `D` be PEL data of rank `n` for a CM field `E` with CM type `Φ` (`TauCeti.PELData`), and let
-`P` be a finite-dimensional complex normed space of parameters, such as `ℂⁿ⁻¹`. An *analytic
-family* (`TauCeti.PolarizedPeriodMap.AnalyticFamily`) consists of a nonempty connected open
-domain `U ⊆ P`, a frame `g ∈ GL_n(𝔸_f)` and, for every `b ∈ P`, a complex matrix `J_b` and a
-polarized period map `Y_b = (β_Y, Q_b, B_b)` for `(g, J_b)` onto a fixed space `V`
-(`TauCeti.PolarizedPeriodMap`), such that
+`P` be a finite-dimensional complex normed space of parameters, such as `ℂⁿ⁻¹`. A polarized period
+map `Y = (β_Y, Q, B)` for `(g, ℓ)` (`TauCeti.PolarizedPeriodMap`) is a *theta torus*
+(`TauCeti.PolarizedPeriodMap.IsThetaTorus`) if `ℓ` is a negative reflection
+(`Matrix.IsNegReflection`) and `B (c u, z) = B (u, c̄ z)` for `c ∈ 𝓞_E`, acting on `V` through
+`Q`. An *analytic family* (`TauCeti.PolarizedPeriodMap.AnalyticFamily`) consists of a nonempty
+connected open domain `U ⊆ P`, a frame `g ∈ GL_n(𝔸_f)` and, for every `b ∈ P`, a complex matrix
+`J_b` and a theta torus `Y_b = (β_Y, Q_b, B_b)` for `(g, J_b)` onto a fixed space `V`, such that
 
 * `b ↦ Q_b w` is analytic on `U` for every `w ∈ (E ⊗ ℝ)ⁿ`;
 * at `b ∈ U`, the derivative of `b ↦ Q_b` in a direction `v ≠ 0`, read on `V` through `Q_b`, is
   never complex linear;
 * the matrix `β_Y` and the complex linear forms `B_b (Q_b w, ·)` do not depend on `b`;
 * `Re B_b (u, u) > 0` for `u ≠ 0`.
+
+**Sign convention.** The Riemann form `ContinuousLinearMap.riemannForm` of Tau Ceti is
+`E (u, v) = Im (B (v, u) - B (u, v)) / 2π`, the negative of the form
+`E_B (u, v) = Im (B (u, v) - B (v, u)) / 2π` for which the matrix of a theta torus gives signed
+frames (`Φ_φ (β_Y)` positive definite away from `φ₀`, as `Im φ (ξ) > 0`). Positivity agrees,
+`E (i u, u) = E_B (u, i u)`, but the trace identity `E (Q y, Q z) = Tr_{E/ℚ} (ξ zᴴ β y)` of
+`TauCeti.PolarizedPeriodMap` then stores `β = -β_Y`. The matrix `β_Y` of a family is
+`TauCeti.PolarizedPeriodMap.AnalyticFamily.betaY`, a matrix with frame `g`
+(`TauCeti.PolarizedPeriodMap.AnalyticFamily.isFrameFor_betaY`) satisfying
+`E_B (Q_b y, Q_b z) = Tr_{E/ℚ} (ξ zᴴ β_Y y)`
+(`TauCeti.PolarizedPeriodMap.AnalyticFamily.neg_riemannForm_periodMap_vecEmbedding`).
 
 **Analytic theta coordinates.** Fix `b₀ ∈ U` and write `Q = Q_b ∘ Q_{b₀}⁻¹`, so that `Q` carries
 the lattices `Λ_S` of `Y_{b₀}` onto those of `Y_b`. Since `B_b (Q u, ·) = B_{b₀} (u, ·)` and the
@@ -45,8 +59,11 @@ generator, with `c (b) ≠ 0` near `b₀`.
 
 ## Main definitions
 
-* `TauCeti.PolarizedPeriodMap.AnalyticFamily D P V`: analytic families of polarized period maps
-  for `D` onto `V`, with parameters in `P`.
+* `TauCeti.PolarizedPeriodMap.IsThetaTorus`: a polarized period map is a theta torus.
+* `TauCeti.PolarizedPeriodMap.AnalyticFamily D P V`: analytic families of theta tori for `D` onto
+  `V`, with parameters in `P`.
+* `TauCeti.PolarizedPeriodMap.AnalyticFamily.betaY`: the matrix `β_Y` of a family, the negative
+  of the stored matrix of its members.
 
 ## Main results
 
@@ -56,6 +73,9 @@ generator, with `c (b) ≠ 0` near `b₀`.
 * `TauCeti.PolarizedPeriodMap.AnalyticFamily.exists_mul_analyticAt_thetaCoord`: for any
   generators `γ_b` of the lines of theta functions, `c (b) θ_t (γ_b) (z)` is analytic in `(b, z)`
   for some `c` with `c (b) ≠ 0` near `b₀`.
+* `TauCeti.PolarizedPeriodMap.AnalyticFamily.isFrameFor_betaY`,
+  `TauCeti.PolarizedPeriodMap.AnalyticFamily.neg_riemannForm_periodMap_vecEmbedding`: `g` is a
+  frame for `β_Y`, and `E_B (Q_b y, Q_b z) = Tr_{E/ℚ} (ξ zᴴ β_Y y)` for `y, z ∈ Eⁿ`.
 
 ## References
 
@@ -83,9 +103,24 @@ namespace TauCeti.PolarizedPeriodMap
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} {φ₀ : Φ}
   {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- An **analytic family** of polarized period maps for PEL data `D`, with parameters in `P`: a
-nonempty connected open domain `U ⊆ P`, a frame `g` and, for every `b ∈ P`, a matrix `J_b` and a
-polarized period map `Y_b = (β_Y, Q_b, B_b)` for `(g, J_b)` onto the fixed space `V`. The periods
+/-- A polarized period map `Y = (β_Y, Q, B)` for `(g, ℓ)` is a **theta torus** if `ℓ` is a
+negative reflection (`Matrix.IsNegReflection`) and `B (c u, z) = B (u, c̄ z)` for `c ∈ 𝓞_E`, where
+`𝓞_E` acts on `V` through `Q` (`TauCeti.PolarizedPeriodMap.scalarAction`). Complex coordinates
+`V ≅ ℂ × ℂⁿ⁻¹ × ∏_{φ ≠ φ₀} ℂⁿ` in which `c` acts by `φ₀ (c)`, `conj φ₀ (c)` and `φ (c)` are not
+required: they exist as `Q` is a period map for a negative reflection, since `i ℓ` is `i` on the
+line where `ℓ = 1` and `-i` on the complement where `ℓ = -1` (this is not formalized here). -/
+structure IsThetaTorus {D : PELData E Φ φ₀ n} {g : GL n 𝔸ᶠ[E]} {ℓ : Matrix n n ℂ} {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℂ V] (x : PolarizedPeriodMap D g ℓ V) : Prop where
+  /-- `ℓ` is a negative reflection, `1` on a line and `-1` on a complement. -/
+  isNegReflection : ℓ.IsNegReflection
+  /-- Multiplication by `conj c` is adjoint to multiplication by `c ∈ 𝓞_E` for `B`. -/
+  form_scalarAction (c : 𝓞 E) (u z : V) :
+    x.form (x.scalarAction (algebraMap (𝓞 E) E c) u) z =
+      x.form u (x.scalarAction (star (algebraMap (𝓞 E) E c)) z)
+
+/-- An **analytic family** of theta tori for PEL data `D`, with parameters in `P`: a nonempty
+connected open domain `U ⊆ P`, a frame `g` and, for every `b ∈ P`, a matrix `J_b` and a theta
+torus `Y_b = (β_Y, Q_b, B_b)` for `(g, J_b)` onto the fixed space `V`. The periods
 `b ↦ Q_b w` are analytic on `U`, their derivative in a direction `v ≠ 0` is never complex linear
 for the structure of `Q_b`, `β_Y` and the forms `B_b (Q_b w, ·)` do not depend on `b`, and
 `Re B_b (u, u) > 0` for `u ≠ 0`. -/
@@ -103,6 +138,9 @@ structure AnalyticFamily (D : PELData E Φ φ₀ n) (P V : Type*) [NormedAddComm
   reflection : P → Matrix n n ℂ
   /-- The member `Y_b` at `b`, a polarized period map for `(g, J_b)` onto `V`. -/
   torus (b : P) : PolarizedPeriodMap D frame (reflection b) V
+  /-- Each member is a theta torus: `J_b` is a negative reflection and
+  `B_b (c u, z) = B_b (u, c̄ z)` for `c ∈ 𝓞_E`. -/
+  isThetaTorus (b : P) : (torus b).IsThetaTorus
   /-- The periods `b ↦ Q_b w` are analytic on the domain. -/
   analyticAt_periodMap : ∀ b ∈ domain, ∀ w : Φ → n → ℂ,
     AnalyticAt ℂ (fun b' ↦ (torus b').periodMap w) b
@@ -111,7 +149,8 @@ structure AnalyticFamily (D : PELData E Φ φ₀ n) (P V : Type*) [NormedAddComm
   eq_zero_of_fderiv_I_smul : ∀ b ∈ domain, ∀ v : P,
     (∀ y : V, fderiv ℂ (fun b' ↦ (torus b').periodMap ((torus b).periodMap.symm (I • y))) b v =
       I • fderiv ℂ (fun b' ↦ (torus b').periodMap ((torus b).periodMap.symm y)) b v) → v = 0
-  /-- The matrix `β_Y` does not depend on `b`. -/
+  /-- The stored matrix of `Y_b` (`-β_Y` in the sign convention of `E_B`, see
+  `TauCeti.PolarizedPeriodMap.AnalyticFamily.betaY`) does not depend on `b`. -/
   formMatrix_eq (b b' : P) : (torus b).formMatrix = (torus b').formMatrix
   /-- The complex linear forms `B_b (Q_b w, ·)` do not depend on `b`. -/
   form_periodMap_eq (b b' : P) (w : Φ → n → ℂ) :
@@ -123,6 +162,44 @@ namespace AnalyticFamily
 
 variable {D : PELData E Φ φ₀ n} {P V : Type*} [NormedAddCommGroup P] [NormedSpace ℂ P]
   [NormedAddCommGroup V] [NormedSpace ℂ V] (f : AnalyticFamily D P V) (b₀ b : P)
+
+/-! ### Reflections and the sign of `β_Y` -/
+
+/-- The matrix `J_b` of each member is a negative reflection. -/
+theorem isNegReflection : (f.reflection b).IsNegReflection :=
+  (f.isThetaTorus b).isNegReflection
+
+/-- The matrix `J_b` of each member is an involution. -/
+theorem reflection_mul_self : f.reflection b * f.reflection b = 1 :=
+  (f.isNegReflection b).mul_self
+
+/-- The matrix `β_Y` of the family in the sign convention of the Riemann form
+`E_B (u, v) = Im (B (u, v) - B (v, u)) / 2π`, the negative of `ContinuousLinearMap.riemannForm`:
+the negative of the stored matrix of the members, which does not depend on the member
+(`TauCeti.PolarizedPeriodMap.AnalyticFamily.betaY_eq`). -/
+def betaY : Matrix n n E :=
+  -(f.torus 0).formMatrix
+
+/-- `β_Y` is the negative of the stored matrix of any member. -/
+theorem betaY_eq : f.betaY = -(f.torus b).formMatrix := by
+  rw [betaY, f.formMatrix_eq 0 b]
+
+/-- The frame of the family is a frame for `β_Y`. -/
+theorem isFrameFor_betaY : IsFrameFor E f.betaY f.frame := by
+  obtain ⟨ε, hε⟩ := isFrameFor_iff.1 (f.torus 0).isFrameFor
+  refine isFrameFor_iff.2 ⟨-ε, ?_⟩
+  rw [betaY, Matrix.map_neg _ (map_neg (algebraMap E 𝔸ᶠ[E])), Matrix.mul_neg, Matrix.neg_mul, hε]
+  simp
+
+open _root_.Matrix in
+/-- With the Riemann form `E_B = -E` of `B_b`, the Riemann form of each member is the trace form
+of `β_Y` on `Eⁿ`: `E_B (Q_b y, Q_b z) = Tr_{E/ℚ} (ξ zᴴ β_Y y)`. -/
+theorem neg_riemannForm_periodMap_vecEmbedding (y z : n → E) :
+    -(f.torus b).form.riemannForm ((f.torus b).periodMap (Φ.vecEmbedding y))
+        ((f.torus b).periodMap (Φ.vecEmbedding z)) =
+      Algebra.trace ℚ E (D.xi * (star z ⬝ᵥ f.betaY *ᵥ y)) := by
+  rw [f.betaY_eq b, (f.torus b).riemannForm_periodMap_vecEmbedding, Matrix.neg_mulVec,
+    dotProduct_neg, mul_neg, map_neg, Rat.cast_neg]
 
 /-! ### Comparing the members of the family -/
 
