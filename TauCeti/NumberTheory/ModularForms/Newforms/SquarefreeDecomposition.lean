@@ -341,7 +341,7 @@ private theorem qExpansion_coeff_sum_levelRaise {l : ℕ}
           (F q.val q.property) : CuspForm ((Gamma1 (M * l ^ 2)).map (mapGL ℝ)) k)).coeff n =
       ∑ q ∈ l.primeFactors.attach,
         if q.val ∣ n then (qExpansion 1 (F q.val q.property)).coeff (n / q.val) else 0 := by
-  rw [CuspForm.qExpansion_coeff_sum (one_mem_strictPeriods_Gamma1_map _)]
+  rw [CuspForm.qExpansion_coeff_sum one_pos (one_mem_strictPeriods_Gamma1_map _)]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
   have : NeZero q.val := ⟨(Nat.prime_of_mem_primeFactors q.property).ne_zero⟩
   exact CuspForm.qExpansion_levelRaise_coeff (one_mem_strictPeriods_Gamma1_map _) _ _ n

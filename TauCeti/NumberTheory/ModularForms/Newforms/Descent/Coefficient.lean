@@ -222,7 +222,7 @@ theorem qExpansion_coeff_descendSlash_eq_zero_of_coprime [NeZero M] (hp : p.Prim
     hpl hcomp hF hχ' hm
   choose W hW hW0 using hterm
   rw [Finset.sum_congr rfl fun q _ ↦ hW q, ← FunLike.coe_sum,
-    CuspForm.qExpansion_coeff_sum (one_mem_strictPeriods_Gamma1_map _)]
+    CuspForm.qExpansion_coeff_sum one_pos (one_mem_strictPeriods_Gamma1_map _)]
   exact Finset.sum_eq_zero fun q _ ↦ hW0 q
 
 end Core

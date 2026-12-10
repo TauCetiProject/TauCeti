@@ -143,7 +143,7 @@ theorem qExpansion_coeff_traceForm (f : Newform N k) (n : ℕ+) :
     (qExpansion 1 f.traceForm).coeff n = algebraMap ℚ ℂ (Algebra.trace ℚ (CoefficientField f)
       ⟨(qExpansion 1 f.toCuspForm).coeff n, coeff_mem_CoefficientField f n⟩) := by
   rw [trace_eq_sum_embeddings ℂ, traceForm,
-    CuspForm.qExpansion_coeff_sum (one_mem_strictPeriods_Gamma1_map N)]
+    CuspForm.qExpansion_coeff_sum one_pos (one_mem_strictPeriods_Gamma1_map N)]
   exact Finset.sum_congr rfl fun φ _ ↦ f.qExpansion_coeff_galoisConjugate φ n
 
 /-- **The trace form has integer coefficients.** -/
@@ -172,7 +172,7 @@ theorem map_qExpansion_coeff_traceForm (f : Newform N k) (σ : ℂ →+* ℂ) (n
 /-- **The first coefficient of the trace form is the degree `[K_f : ℚ]`.** -/
 theorem qExpansion_coeff_one_traceForm (f : Newform N k) :
     (qExpansion 1 f.traceForm).coeff 1 = finrank ℚ (CoefficientField f) := by
-  rw [traceForm, CuspForm.qExpansion_coeff_sum (one_mem_strictPeriods_Gamma1_map N),
+  rw [traceForm, CuspForm.qExpansion_coeff_sum one_pos (one_mem_strictPeriods_Gamma1_map N),
     Finset.sum_congr rfl fun φ _ ↦ (f.galoisConjugate φ).isNorm, Finset.sum_const,
     Finset.card_univ, AlgHom.card, nsmul_eq_mul, mul_one]
 
@@ -202,7 +202,7 @@ theorem injective_sum_toCuspForm :
 /-- The first coefficient of a sum of distinct newforms is their number. -/
 theorem qExpansion_coeff_one_sum_toCuspForm (s : Finset (Newform N k)) :
     (qExpansion 1 ⇑(∑ g ∈ s, g.toCuspForm)).coeff 1 = s.card := by
-  rw [CuspForm.qExpansion_coeff_sum (one_mem_strictPeriods_Gamma1_map N),
+  rw [CuspForm.qExpansion_coeff_sum one_pos (one_mem_strictPeriods_Gamma1_map N),
     Finset.sum_congr rfl fun g _ ↦ g.isNorm, Finset.sum_const, nsmul_eq_mul, mul_one]
 
 /-- **Newforms with the same trace form are Galois conjugate.** -/
