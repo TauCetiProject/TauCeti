@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Coeff
 public import Mathlib.Algebra.MvPolynomial.Eval
+import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
+public import TauCeti.Algebra.Module.Submodule.Lattice
 
 /-!
 # Coefficients of multivariate polynomials
@@ -29,8 +31,16 @@ coefficients by the same scalars.
 For a finite sum of monomials with distinct exponents, the coefficient at each occurring exponent
 equals the corresponding summand (`MvPolynomial.coeff_sum_monomial_of_injOn`).
 
+In a sum of squares `∑ i ∈ s, q i ^ 2`, the monomial `x^γ` arises only from pairs of exponents of
+the same `q i` adding up to `γ`. So its coefficient is `0` when there is no such pair, and it is
+`∑ i ∈ s, (q i).coeff β ^ 2` when `γ = β + β` and `(β, β)` is the only such pair.
+
 Every integer multivariate polynomial is the difference of two multivariate polynomials with
 natural-number coefficients (`MvPolynomial.exists_map_nat_sub_map_nat_eq`).
+
+A polynomial has all its coefficients in an additive subgroup `A` exactly when it lies in
+`MvPolynomial.coeffsIn` for `A` viewed as a `ℤ`-submodule
+(`MvPolynomial.mem_coeffsIn_toIntSubmodule_iff`).
 
 ## Main results
 
@@ -38,6 +48,8 @@ natural-number coefficients (`MvPolynomial.exists_map_nat_sub_map_nat_eq`).
   zero and multiplication by `2` kills only the zero coefficient.
 * `MvPolynomial.coeff_sum_linearCombination_X_pow_of_fintype`: the coefficients of a power sum of
   linear forms.
+* `MvPolynomial.coeff_sum_X_pow_eq_ite`: the coefficients of a power of the sum of the variables
+  are the multinomial coefficients.
 * `MvPolynomial.coeff_sum_X_pow_mul_prod_X_pow_mul_prod_factorial`: the factorial-scaled
   coefficient of a power of the sum of the variables times a monomial.
 * `MvPolynomial.smul_left_injective_of_sum_coeff_mul_eq_one`: if a combination of the
@@ -50,8 +62,14 @@ natural-number coefficients (`MvPolynomial.exists_map_nat_sub_map_nat_eq`).
   `X ^ m` by `w m` multiplies the coefficient of `X ^ m` by `w m`.
 * `MvPolynomial.coeff_sum_monomial_of_injOn`:
   `(∑ i ∈ s, monomial (a i) (w i)).coeff (a j) = w j` when `a` is injective on `s` and `j ∈ s`.
+* `MvPolynomial.coeff_sum_sq_of_forall_add_eq`: the coefficient of `x^(β + β)` in a sum of
+  squares, when `β + β` is the sum of no other pair of exponents of the same summand.
+* `MvPolynomial.coeff_sum_sq_eq_zero_of_forall_add_ne`: the coefficient of `x^γ` in a sum of
+  squares is `0` when `γ` is the sum of no pair of exponents of the same summand.
 * `MvPolynomial.exists_map_nat_sub_map_nat_eq`: every integer multivariate polynomial is the
   difference of two multivariate polynomials with natural-number coefficients.
+* `MvPolynomial.mem_coeffsIn_toIntSubmodule_iff`: `p ∈ coeffsIn σ A.toIntSubmodule` exactly
+  when every coefficient of `p` lies in the additive subgroup `A`.
 * `AddSubgroup.mem_of_forall_coeff_sum_smul_map_intCast_mem`: if a finite family of integer
   polynomials admits finite integer dual functionals on monomial coefficients, then any additive
   subgroup containing all coefficients of an `R`-linear combination contains every scalar.
@@ -75,6 +93,13 @@ theorem exists_map_nat_sub_map_nat_eq (f : MvPolynomial σ ℤ) :
   ext m
   rw [AddMonoidAlgebra.coeff_sub_apply, coeff_map, coeff_map]
   exact Int.toNat_sub_toNat_neg (f.coeff m)
+
+/-- A polynomial lies in `MvPolynomial.coeffsIn` for an additive subgroup `A` viewed as a
+`ℤ`-submodule exactly when all of its coefficients lie in `A`. -/
+@[simp]
+theorem mem_coeffsIn_toIntSubmodule_iff {R : Type*} [CommRing R] {A : AddSubgroup R}
+    {p : MvPolynomial σ R} : p ∈ coeffsIn σ A.toIntSubmodule ↔ ∀ m, p.coeff m ∈ A :=
+  mem_coeffsIn.trans <| forall_congr' fun _ ↦ AddSubgroup.mem_toIntSubmodule _ _
 
 end
 
@@ -113,6 +138,14 @@ theorem coeff_sum_linearCombination_X_pow_of_fintype [Fintype σ] (s : Finset ι
   simp only [coeff_sum, coeff_linearCombination_X_pow_of_fintype]
   split_ifs <;> simp [Finset.mul_sum]
 
+/-- The coefficient of `X ^ α` in `(∑ i, X i) ^ n` is the multinomial coefficient of `α` if `α`
+has total degree `n`, and zero otherwise. -/
+theorem coeff_sum_X_pow_eq_ite [Fintype σ] (α : σ →₀ ℕ) (n : ℕ) :
+    ((∑ i, X i : MvPolynomial σ R) ^ n).coeff α =
+      if ∑ i, α i = n then (Nat.multinomial Finset.univ α : R) else 0 := by
+  rw [coeff_sum_X_pow_of_fintype, Finsupp.sum_fintype _ _ fun _ ↦ rfl,
+    Finsupp.multinomial_eq_of_support_subset (Finset.subset_univ _), Nat.cast_ite, Nat.cast_zero]
+
 /-- If `d` has the total degree of the product of `(∑ i, X i) ^ m` with `∏ i, X i ^ e i`,
 its coefficient scaled by the factorials of `d` is `m!` times the product of the
 corresponding descending factorials. -/
@@ -133,8 +166,7 @@ theorem coeff_sum_X_pow_mul_prod_X_pow_mul_prod_factorial [Fintype σ]
         rw [← Finset.sum_add_distrib]
         exact Finset.sum_congr rfl fun i _ ↦ Nat.sub_add_cancel (hed i)
       exact Nat.add_right_cancel (hcancel.trans h)
-    rw [coeff_sum_X_pow_of_fintype, Finsupp.sum_fintype _ _ (fun _ ↦ rfl),
-      ite_eq_left hsum, mul_one, Finsupp.multinomial_eq_of_support_subset (Finset.subset_univ _)]
+    rw [coeff_sum_X_pow_eq_ite, ite_eq_left hsum, mul_one]
     have hprod : (∏ i, (d i).factorial) =
         (∏ i, ((d - e) i).factorial) * ∏ i, (d i).descFactorial (e i) := by
       rw [← Finset.prod_mul_distrib]
@@ -185,6 +217,31 @@ theorem coeff_sum_monomial_of_injOn {s : Finset ι} {a : ι → σ →₀ ℕ} {
   rw [Finset.sum_eq_single_of_mem j hj
     fun i hi hne ↦ ite_eq_right fun h ↦ hne (ha (Finset.mem_coe.2 hi) (Finset.mem_coe.2 hj) h)]
   simp
+
+/-- Suppose that, for each `i ∈ s`, the only pair of exponents of `q i` adding up to `β + β` is
+`(β, β)`. Then the monomial `x^(β + β)` arises in `∑ i ∈ s, q i ^ 2` only as the square of the
+monomials `x^β`: its coefficient is `∑ i ∈ s, (q i).coeff β ^ 2`. -/
+theorem coeff_sum_sq_of_forall_add_eq (s : Finset ι) (q : ι → MvPolynomial σ R) {β : σ →₀ ℕ}
+    (hβ : ∀ i ∈ s, ∀ a ∈ (q i).support, ∀ b ∈ (q i).support, a + b = β + β → a = β ∧ b = β) :
+    (∑ i ∈ s, q i ^ 2).coeff (β + β) = ∑ i ∈ s, (q i).coeff β ^ 2 := by
+  rw [coeff_sum]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [sq, sq]
+  refine AddMonoidAlgebra.coeff_mul_add_of_uniqueAdd fun ⦃a b⦄ ha hb he ↦ ?_
+  rw [finsupp_support_eq_support] at ha hb
+  exact hβ i hi a ha b hb he
+
+/-- If no two exponents of the same polynomial `q i`, `i ∈ s`, add up to `γ`, the monomial `x^γ`
+does not arise in `∑ i ∈ s, q i ^ 2`: its coefficient is `0`. -/
+theorem coeff_sum_sq_eq_zero_of_forall_add_ne (s : Finset ι) (q : ι → MvPolynomial σ R)
+    {γ : σ →₀ ℕ} (hγ : ∀ i ∈ s, ∀ a ∈ (q i).support, ∀ b ∈ (q i).support, a + b ≠ γ) :
+    (∑ i ∈ s, q i ^ 2).coeff γ = 0 := by
+  classical
+  rw [coeff_sum]
+  refine Finset.sum_eq_zero fun i hi ↦ notMem_support_iff.1 fun hmem ↦ ?_
+  rw [sq] at hmem
+  obtain ⟨a, ha, b, hb, he⟩ := Finset.mem_add.1 (support_mul _ _ hmem)
+  exact hγ i hi a ha b hb he
 
 /-- If a finite family `f : ι → MvPolynomial σ ℤ` admits finite integer dual functionals `(S, c)`
 on monomial coefficients, then over any commutative ring `R`, any additive subgroup `A ≤ R`

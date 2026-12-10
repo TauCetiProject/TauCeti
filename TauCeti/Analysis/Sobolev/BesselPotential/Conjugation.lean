@@ -52,6 +52,9 @@ vector bundles, as the fixed points of conjugation on the complex ones.
   distributions.
 * `TemperedDistribution.MemSobolev.compLp_conj`: applying `L` to the values of an `Lᵖ` function
   in `H^{s,p}` gives an `Lᵖ` function in `H^{s,p}`.
+* `TemperedDistribution.MemSobolev.of_ae_eq_conj` and
+  `TemperedDistribution.MemSobolev.norm_toBesselPotentialSpace_of_ae_eq_conj`: complex
+  conjugation preserves `H^s` membership and the `H^s` norm of an `L²` function.
 * `TemperedDistribution.MemSobolev.ofReal_compLp`: so does a real-linear functional `ℓ`, read as a
   complex-valued function: `ℓ` is the real part of the complex-linear functional
   `StrongDual.extendRCLike ℓ`, and the real part of `z` is `(z + conj z) / 2`.
@@ -285,5 +288,34 @@ theorem MemSobolev.ofReal_compLp (hu : MemSobolev s p (u : 𝓢'(E, F))) (ℓ : 
     ring
   rw [heq, Lp.toTemperedDistribution_smul, Lp.toTemperedDistribution_add]
   exact (hL.add hc).smul _
+
+/-- An `L²` function that agrees almost everywhere with `conj u` is `star u` in `Lp`. -/
+private theorem eq_star_of_ae_eq_conj {u u' : Lp ℂ 2 (volume : Measure E)}
+    (hu' : u' =ᵐ[volume] fun x ↦ conj (u x)) : u' = star u :=
+  Lp.ext (hu'.trans (Lp.coeFn_star u).symm)
+
+/-- **`H^s` is closed under complex conjugation.** If an `L²` function `u` lies in `H^s`, so does
+every `L²` function agreeing almost everywhere with `conj u`. -/
+theorem MemSobolev.of_ae_eq_conj {u u' : Lp ℂ 2 (volume : Measure E)}
+    (hu : MemSobolev s 2 (u : 𝓢'(E, ℂ))) (hu' : u' =ᵐ[volume] fun x ↦ conj (u x)) :
+    MemSobolev s 2 (u' : 𝓢'(E, ℂ)) := by
+  have hc := hu.compLp_conj (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap
+  rw [Lp.starL_compLp] at hc
+  rwa [eq_star_of_ae_eq_conj hu']
+
+/-- **Complex conjugation is an isometry of `H^s`.** Let `u` be an `L²` function in `H^s`, and `u'`
+an `L²` function agreeing almost everywhere with `conj u`. Then `u'` has the same `H^s` norm as
+`u`. -/
+theorem MemSobolev.norm_toBesselPotentialSpace_of_ae_eq_conj {u u' : Lp ℂ 2 (volume : Measure E)}
+    (hu : MemSobolev s 2 (u : 𝓢'(E, ℂ))) (hu' : u' =ᵐ[volume] fun x ↦ conj (u x)) :
+    ‖(hu.of_ae_eq_conj hu').toBesselPotentialSpace‖ = ‖hu.toBesselPotentialSpace‖ := by
+  -- `u'` is the conjugate-linear postcomposition of `u` with `conj`.
+  have h : (hu.of_ae_eq_conj hu').toBesselPotentialSpace = BesselPotentialSpace.conjPostcomp E s 2
+      (starL ℂ : ℂ ≃L⋆[ℂ] ℂ).toContinuousLinearMap hu.toBesselPotentialSpace := by
+    ext1
+    rw [(hu.of_ae_eq_conj hu').toBesselPotentialSpace_toDistr,
+      BesselPotentialSpace.toDistr_conjPostcomp, hu.toBesselPotentialSpace_toDistr,
+      conjPostcompCLM_toTemperedDistribution_eq, Lp.starL_compLp, eq_star_of_ae_eq_conj hu']
+  rw [h, BesselPotentialSpace.norm_conjPostcomp_apply _ (fun x ↦ by simp)]
 
 end TemperedDistribution

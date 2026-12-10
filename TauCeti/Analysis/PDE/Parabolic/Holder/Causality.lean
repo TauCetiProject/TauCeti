@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Solvability
 
 /-!
-# The Cauchy problem on a shorter horizon
+# The Cauchy and terminal-value problems on a shorter horizon
 
 On `ℝⁿ = EuclideanSpace ℝ ι` let
 
@@ -39,6 +39,17 @@ uniformly elliptic, and let `0 < T ≤ T'`. This file compares the Cauchy proble
   `TauCeti.ParabolicC2HolderSpace.not_exists_forall_norm_le_euclideanParabolicOperatorL` shows this
   for the a-priori-estimate form, over coefficients that also have an upper ellipticity bound
   `Λ ≥ λ`.
+* **The terminal-value problem.** The same monotonicity holds for the uniform bound on the
+  solution operators of the terminal-value problems `P_back u = f`, `u(·, T) = g` for the
+  backward operator `P_back u = ∂ₜu + aⁱʲ ∂ᵢ∂ⱼu + bⁱ ∂ᵢu + c u`
+  (`TauCeti.ParabolicC2HolderSpace.norm_euclideanTerminalDataCLE_symm_le_of_forall_norm_le`).
+  Under time reversal `R (x, s) = (x, T - s)` the terminal-value solution operator has the norm of
+  the Cauchy solution operator with the reversed coefficients
+  (`norm_euclideanTerminalDataCLE_symm_eq_norm_euclideanInitialDataCLE_symm`, in the same
+  namespace). Reversal maps the class of coefficients with a given ellipticity constant and a
+  given bound on their Hölder norms onto itself, so on each horizon a uniform bound for one
+  problem is a uniform bound for the other, and the monotonicity passes from the Cauchy problem
+  to the terminal-value problem.
 
 The extension holding the forcing constant after time `T` is precomposition with the clamping
 map `TauCeti.ParabolicSpaceTime.slabProjIcc`, `(x, t) ↦ (x, min t T)`, which is `1`-Lipschitz
@@ -270,6 +281,55 @@ theorem norm_euclideanInitialDataCLE_symm_le_of_forall_norm_le (hTT' : (T : ℝ)
     (h _ _ _ ha' (fun i j ↦ (HolderSpace.norm_compLipschitzL_apply_le hL _).trans (hak i j))
       (fun i ↦ (HolderSpace.norm_compLipschitzL_apply_le hL _).trans (hbk i))
       ((HolderSpace.norm_compLipschitzL_apply_le hL _).trans hck))
+
+/-- **The uniform Schauder constant of the terminal-value problem is nondecreasing in the
+horizon.** Let `0 < T ≤ T'`, `λ > 0` and `K`. If `C` bounds the solution operators of the
+terminal-value problems `P_back u = f`, `u(·, T') = g` on `ℝⁿ × [0, T']` for all coefficients with
+ellipticity constant `λ` and Hölder norms at most `K`, then `C` bounds the solution operators of
+the terminal-value problems on `ℝⁿ × [0, T]` for all such coefficients. -/
+theorem norm_euclideanTerminalDataCLE_symm_le_of_forall_norm_le (hTT' : (T : ℝ) ≤ T')
+    {lam K C : ℝ} (hlam : 0 < lam)
+    (h : ∀ (a' : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T') ℝ)
+        (b' : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T') ℝ)
+        (c' : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T') ℝ)
+        (ha' : ∀ p (ξ : EuclideanSpace ℝ ι),
+          lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a' i j p).toQuadraticForm' ξ),
+        (∀ i j, ‖a' i j‖ ≤ K) → (∀ i, ‖b' i‖ ≤ K) → ‖c'‖ ≤ K →
+        ‖(euclideanTerminalDataCLE hα₀ hα₁ hT' a' b' c'
+          ⟨lam, hlam, ha'⟩).symm.toContinuousLinearMap‖ ≤ C)
+    (a : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
+    (b : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
+    (c : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
+    (ha : ∀ p (ξ : EuclideanSpace ℝ ι),
+      lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a i j p).toQuadraticForm' ξ)
+    (hak : ∀ i j, ‖a i j‖ ≤ K) (hbk : ∀ i, ‖b i‖ ≤ K) (hck : ‖c‖ ≤ K) :
+    ‖(euclideanTerminalDataCLE hα₀ hα₁ hT a b c ⟨lam, hlam, ha⟩).symm.toContinuousLinearMap‖ ≤
+      C := by
+  -- Time reversal `R` about `T` on `ℝⁿ × [0, T]` and `R'` about `T'` on `ℝⁿ × [0, T']`.
+  have hR := (slabTimeReverse (E := EuclideanSpace ℝ ι) (T : ℝ) (sub_self (T : ℝ)).symm
+    (sub_zero (T : ℝ)).symm).isometry.lipschitzWith
+  have hR' := (slabTimeReverse (E := EuclideanSpace ℝ ι) (T' : ℝ) (sub_self (T' : ℝ)).symm
+    (sub_zero (T' : ℝ)).symm).isometry.lipschitzWith
+  -- The terminal-value problem with coefficients `a` is the Cauchy problem with `a ∘ R`, and the
+  -- Cauchy problem on `ℝⁿ × [0, T']` with coefficients `a'` is the terminal-value problem with
+  -- `a' ∘ R'`, since `R' ∘ R'` is the identity. So the Cauchy form of monotonicity applies.
+  rw [norm_euclideanTerminalDataCLE_symm_eq_norm_euclideanInitialDataCLE_symm]
+  refine norm_euclideanInitialDataCLE_symm_le_of_forall_norm_le (hT' := hT') hTT' hlam
+    (fun a' b' c' ha' hak' hbk' hck' ↦ ?_) _ _ _
+    (mul_norm_sq_le_toQuadraticForm'_compLipschitzL hR ha)
+    (fun i j ↦ (HolderSpace.norm_compLipschitzL_apply_le hR _).trans (hak i j))
+    (fun i ↦ (HolderSpace.norm_compLipschitzL_apply_le hR _).trans (hbk i))
+    ((HolderSpace.norm_compLipschitzL_apply_le hR _).trans hck)
+  have hC := h _ _ _ (mul_norm_sq_le_toQuadraticForm'_compLipschitzL hR' ha')
+    (fun i j ↦ (HolderSpace.norm_compLipschitzL_apply_le hR' _).trans (hak' i j))
+    (fun i ↦ (HolderSpace.norm_compLipschitzL_apply_le hR' _).trans (hbk' i))
+    ((HolderSpace.norm_compLipschitzL_apply_le hR' _).trans hck')
+  rw [norm_euclideanTerminalDataCLE_symm_eq_norm_euclideanInitialDataCLE_symm] at hC
+  -- Reversing the coefficients twice gives them back.
+  have hRR (f : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T') ℝ) :
+      HolderSpace.compLipschitzL _ hR' (HolderSpace.compLipschitzL _ hR' f) = f :=
+    HolderSpace.ext fun p ↦ by simp
+  convert hC using 5 <;> simp only [hRR]
 
 end ParabolicC2HolderSpace
 

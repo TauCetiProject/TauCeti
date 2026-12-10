@@ -68,7 +68,7 @@ theorem wallWordDegree_mul (d : S → Γ) (u v : FreeMagma S) :
 /-- The integral normal of a homogeneous bracketed wall word. -/
 def wallWordNormal (ρ : Γ →+ Λ) (d : S → Γ) (m : S → Λ →+ ℤ) : FreeMagma S → (Λ →+ ℤ)
   | .of s => m s
-  | .mul u v => wallBracketNormal ρ (wallWordDegree d u) (wallWordDegree d v)
+  | .mul u v => bracketCharacter ρ (wallWordDegree d u) (wallWordDegree d v)
       (wallWordNormal ρ d m u) (wallWordNormal ρ d m v)
 
 /-- A leaf retains its prescribed normal. -/
@@ -79,7 +79,7 @@ theorem wallWordNormal_of (ρ : Γ →+ Λ) (d : S → Γ) (m : S → Λ →+ �
 /-- Bracketing words contracts their normals against each other's total degrees. -/
 @[simp]
 theorem wallWordNormal_mul (ρ : Γ →+ Λ) (d : S → Γ) (m : S → Λ →+ ℤ) (u v : FreeMagma S) :
-    wallWordNormal ρ d m (u * v) = wallBracketNormal ρ (wallWordDegree d u) (wallWordDegree d v)
+    wallWordNormal ρ d m (u * v) = bracketCharacter ρ (wallWordDegree d u) (wallWordDegree d v)
       (wallWordNormal ρ d m u) (wallWordNormal ρ d m v) := (rfl)
 
 /-- A word normal annihilates every vector annihilated by all leaf normals. -/

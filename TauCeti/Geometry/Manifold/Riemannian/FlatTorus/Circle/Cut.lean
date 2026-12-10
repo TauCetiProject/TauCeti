@@ -57,12 +57,20 @@ components of winding number `k` of the successive cuts of the approximation map
 
 ## Main results
 
+* `TauCeti.FlatTorus.exists_eq_add_intCast_of_mem_cyclicDistanceCutLifts`: when every
+  `δᵢ < 1 / 2`, two lifts of one tuple differ by a constant integer.
+* `TauCeti.FlatTorus.isCompact_cyclicDistanceCutLifts_inter`,
+  `TauCeti.FlatTorus.image_cyclicDistanceCutLifts_inter`: the lifts of winding number `k` with
+  first vertex in `[0, 1]` form a compact set, with the same image in the cut as all lifts of
+  winding number `k`.
 * `TauCeti.FlatTorus.cyclicDistanceCutWinding_eq_iff`: when every `δᵢ < 1 / 2`, the winding
   number is the integer `k` of any lift.
 * `TauCeti.FlatTorus.continuous_cyclicDistanceCutWinding`: when every `δᵢ < 1 / 2`, it is
   continuous on the cut.
 * `TauCeti.FlatTorus.joinedIn_cyclicDistanceCut_iff`: when every `δᵢ < 1 / 2`, two tuples of the
   cut are joined in the cut exactly when they have the same winding number.
+* `TauCeti.FlatTorus.mem_pathComponent_iff_cyclicDistanceCutWinding_eq`: the same, for the path
+  components of the cut as a space.
 * `TauCeti.FlatTorus.exists_cyclicDistanceCutWinding_eq_iff`: when `0 ≤ δᵢ < 1 / 2` for every
   `i`, the winding number `k` occurs exactly when `|k| ≤ ∑ᵢ δᵢ`.
 * `TauCeti.FlatTorus.cyclicDistanceCutZerothHomotopyEquiv`: when `0 ≤ δᵢ < 1 / 2` for every `i`,
@@ -193,32 +201,46 @@ theorem exists_mem_cyclicDistanceCutLifts {q : Fin (m + 1) → FlatTorus 1}
     rw [Fin.succ_sub_one_eq_castSucc, dist_comm, ← congrFun hyq j.castSucc, comp_apply] at h
     rwa [hysucc, hgd]
 
+/-- **Two lifts of one tuple differ by a constant integer**, when every cut-off is less than
+`1 / 2`: if `y` and `y'` are lifts of the same tuple of the cut, of any winding numbers, then
+`y' = y + n` for a single integer `n`. -/
+theorem exists_eq_add_intCast_of_mem_cyclicDistanceCutLifts (hδ : ∀ i, δ i < 1 / 2)
+    {k k' : ℤ} {y y' : Fin (m + 1) → ℝ} (hy : y ∈ cyclicDistanceCutLifts δ k)
+    (hy' : y' ∈ cyclicDistanceCutLifts δ k') (h : circleMk ∘ y = circleMk ∘ y') :
+    ∃ n : ℤ, ∀ i, y' i = y i + n := by
+  -- The two lifts differ by integers `nᵢ`.
+  choose n hn using fun i ↦ circleMk_eq_circleMk_iff.1 (congrFun h i).symm
+  -- They form a lift of winding number `k' - k` with cut-offs `2 δᵢ < 1`, whose steps
+  -- `n_{j+1} - n_j` are integers of absolute value `< 1`, so vanish.
+  have hyn : y' - y = fun i ↦ (n i : ℝ) := funext fun i ↦ by rw [Pi.sub_apply, hn i]; ring
+  have hmem := sub_mem_cyclicDistanceCutLifts hy hy'
+  rw [hyn, mem_cyclicDistanceCutLifts_iff_zero_and_succ] at hmem
+  have hn0 (i : Fin (m + 1)) : n i = n 0 := by
+    induction i using Fin.induction with
+    | zero => rfl
+    | succ j ih =>
+      have hz : |((n j.succ - n j.castSucc : ℤ) : ℝ)| < 1 := by
+        have := hmem.2 j
+        push_cast at this ⊢
+        rw [Pi.add_apply] at this
+        linarith [hδ j.succ]
+      have := Int.abs_lt_one_iff.1 (by exact_mod_cast hz)
+      omega
+  exact ⟨n 0, fun i ↦ by rw [hn i, hn0 i]⟩
+
 /-- **The winding number of a lift is determined by the tuple it lifts**, when every cut-off is
 less than `1 / 2`. -/
 theorem eq_of_mem_cyclicDistanceCutLifts_of_circleMk_comp_eq (hδ : ∀ i, δ i < 1 / 2)
     {k k' : ℤ} {y y' : Fin (m + 1) → ℝ} (hy : y ∈ cyclicDistanceCutLifts δ k)
     (hy' : y' ∈ cyclicDistanceCutLifts δ k') (h : circleMk ∘ y = circleMk ∘ y') : k = k' := by
-  -- The two lifts differ by integers `nᵢ`.
-  choose n hn using fun i ↦ circleMk_eq_circleMk_iff.1 (congrFun h i).symm
-  -- They form a lift of winding number `k' - k` with cut-offs `2 δᵢ < 1`, whose steps are
-  -- integers of absolute value `< 1`, so vanish.
-  have hyn : y' - y = fun i ↦ (n i : ℝ) := funext fun i ↦ by rw [Pi.sub_apply, hn i]; ring
-  have hmem := sub_mem_cyclicDistanceCutLifts hy hy'
-  rw [hyn, mem_cyclicDistanceCutLifts_iff_zero_and_succ] at hmem
-  have hzero {z : ℤ} {i : Fin (m + 1)} (hz : |(z : ℝ)| ≤ (δ + δ) i) : z = 0 := by
-    have hz1 : |(z : ℝ)| < 1 := by
-      rw [Pi.add_apply] at hz
-      linarith [hδ i]
-    exact Int.abs_lt_one_iff.1 (by exact_mod_cast hz1)
-  -- So all the `nᵢ` are equal, and the closing step gives `k = k'`.
-  have hn0 (i : Fin (m + 1)) : n i = n 0 := by
-    induction i using Fin.induction with
-    | zero => rfl
-    | succ j ih =>
-      have := hzero (z := n j.succ - n j.castSucc) (by exact_mod_cast hmem.2 j)
-      omega
-  have := hzero (z := n 0 - n (Fin.last m) + (k' - k)) (by exact_mod_cast hmem.1)
-  have := hn0 (Fin.last m)
+  obtain ⟨n, hn⟩ := exists_eq_add_intCast_of_mem_cyclicDistanceCutLifts hδ hy hy' h
+  -- The closing step of the lift `y' - y` of winding number `k' - k` is `k' - k`, of absolute
+  -- value at most `2 δ₀ < 1`.
+  have hmem := (mem_cyclicDistanceCutLifts_iff_zero_and_succ.1
+    (sub_mem_cyclicDistanceCutLifts hy hy')).1
+  simp only [Pi.sub_apply, Pi.add_apply, hn, add_sub_cancel_left, sub_self, zero_add] at hmem
+  have hz : |((k' - k : ℤ) : ℝ)| < 1 := by linarith [hδ 0]
+  have := Int.abs_lt_one_iff.1 (by exact_mod_cast hz)
   omega
 
 /-- The winding number of a lift is bounded by the sum of the cut-offs: it is the sum of the
@@ -253,33 +275,43 @@ private theorem abs_sub_zero_le_of_mem_cyclicDistanceCutLifts {k : ℤ} {y : Fin
         push_cast
         ring
 
-/-- The tuples of the cut with a lift of winding number `k` form a closed set: they are the images
-of the compact set of lifts with `y₀ ∈ [0, 1]`. -/
-private theorem isClosed_image_cyclicDistanceCutLifts (k : ℤ) :
-    IsClosed ((circleMk ∘ ·) '' cyclicDistanceCutLifts δ k) := by
-  let K := cyclicDistanceCutLifts δ k ∩ {y | y 0 ∈ Icc (0 : ℝ) 1}
-  have hK : IsCompact K := by
-    refine Metric.isCompact_of_isClosed_isBounded
-      ((isClosed_cyclicDistanceCutLifts δ k).inter
-        (isClosed_Icc.preimage (continuous_apply 0)))
-      ((isBounded_closedBall (x := 0) (r := 1 + m * ∑ j, |δ j|)).subset fun y hy ↦ ?_)
-    rw [mem_closedBall, dist_zero_right,
-      pi_norm_le_iff_of_nonneg (by positivity)]
-    intro i
-    rw [Real.norm_eq_abs]
-    have h0 : |y 0| ≤ 1 := abs_le.2 ⟨by linarith [hy.2.1], hy.2.2⟩
-    linarith [abs_sub_abs_le_abs_sub (y i) (y 0),
-      abs_sub_zero_le_of_mem_cyclicDistanceCutLifts hy.1 i]
-  have hcont : Continuous fun y : Fin (m + 1) → ℝ ↦ circleMk ∘ y := by fun_prop
-  convert (hK.image hcont).isClosed using 1
-  refine Subset.antisymm ?_ (image_mono inter_subset_left)
-  -- Translating a lift by the integer `-⌊y₀⌋` moves its first vertex into `[0, 1]`.
+variable (δ) in
+/-- The lifts of winding number `k` whose first vertex lies in `[0, 1]` form a compact set: the
+other vertices stay within `m ∑ᵢ |δᵢ|` of the first. -/
+theorem isCompact_cyclicDistanceCutLifts_inter (k : ℤ) :
+    IsCompact (cyclicDistanceCutLifts δ k ∩ {y | y 0 ∈ Icc (0 : ℝ) 1}) := by
+  refine Metric.isCompact_of_isClosed_isBounded
+    ((isClosed_cyclicDistanceCutLifts δ k).inter
+      (isClosed_Icc.preimage (continuous_apply 0)))
+    ((isBounded_closedBall (x := 0) (r := 1 + m * ∑ j, |δ j|)).subset fun y hy ↦ ?_)
+  rw [mem_closedBall, dist_zero_right,
+    pi_norm_le_iff_of_nonneg (by positivity)]
+  intro i
+  rw [Real.norm_eq_abs]
+  have h0 : |y 0| ≤ 1 := abs_le.2 ⟨by linarith [hy.2.1], hy.2.2⟩
+  linarith [abs_sub_abs_le_abs_sub (y i) (y 0),
+    abs_sub_zero_le_of_mem_cyclicDistanceCutLifts hy.1 i]
+
+variable (δ) in
+/-- **Every tuple with a lift of winding number `k` has one whose first vertex lies in
+`[0, 1]`**: translating a lift by the integer `-⌊y₀⌋` keeps its winding number and its image. -/
+theorem image_cyclicDistanceCutLifts_inter (k : ℤ) :
+    (circleMk ∘ ·) '' (cyclicDistanceCutLifts δ k ∩ {y | y 0 ∈ Icc (0 : ℝ) 1}) =
+      (circleMk ∘ ·) '' cyclicDistanceCutLifts δ k := by
+  refine Subset.antisymm (image_mono inter_subset_left) ?_
   rintro _ ⟨y, hy, rfl⟩
   refine ⟨fun i ↦ y i + (-⌊y 0⌋ : ℤ), ⟨add_const_mem_cyclicDistanceCutLifts hy _, ?_⟩, ?_⟩
   · simp only [Int.cast_neg, mem_ofPred_eq, mem_Icc]
     constructor <;> linarith [Int.floor_le (y 0), Int.lt_floor_add_one (y 0)]
   · funext i
     simp only [comp_apply, circleMk_add_intCast]
+
+/-- The tuples of the cut with a lift of winding number `k` form a closed set: they are the images
+of the compact set of lifts with `y₀ ∈ [0, 1]`. -/
+private theorem isClosed_image_cyclicDistanceCutLifts (k : ℤ) :
+    IsClosed ((circleMk ∘ ·) '' cyclicDistanceCutLifts δ k) := by
+  rw [← image_cyclicDistanceCutLifts_inter δ k]
+  exact ((isCompact_cyclicDistanceCutLifts_inter δ k).image (by fun_prop)).isClosed
 
 /-! ### The winding number -/
 
@@ -362,6 +394,14 @@ theorem joinedIn_cyclicDistanceCut_iff (hδ : ∀ i, δ i < 1 / 2) {q q' : Fin (
       hy').map (f := (circleMk ∘ ·)) (by fun_prop) |>.mono ?_
     rintro _ ⟨z, hz, rfl⟩
     exact circleMk_comp_mem_cyclicDistanceCut hz
+
+/-- **The path component of a tuple of the cut consists of the tuples of the same winding
+number**, when every cut-off is less than `1 / 2`. -/
+theorem mem_pathComponent_iff_cyclicDistanceCutWinding_eq (hδ : ∀ i, δ i < 1 / 2)
+    {q x : cyclicDistanceCut (X := FlatTorus 1) δ} :
+    x ∈ pathComponent q ↔ cyclicDistanceCutWinding x = cyclicDistanceCutWinding q :=
+  (joinedIn_iff_joined q.property x.property).symm.trans <|
+    (joinedIn_cyclicDistanceCut_iff hδ q.property x.property).trans eq_comm
 
 /-! ### The winding numbers that occur -/
 

@@ -146,6 +146,12 @@ theorem comp_update_id_eq_self_iff {β : Sort*} {x : α → β} :
     x ∘ update id b a = x ↔ x a = x b := by
   rw [comp_update, comp_id, update_eq_self_iff]
 
+/-- Pointwise formula for a dependent update using a cast between the two fibers. -/
+theorem update_apply_cast {ι : Sort*} [DecidableEq ι] {β : ι → Sort*} (f : ∀ x, β x)
+    (i : ι) (v : β i) (j : ι) :
+    update f i v j = if h : j = i then cast (congrArg β h).symm v else f j := by
+  simp only [update, eqRec_eq_cast]
+
 /-- At a point `b` equal to `a`, the dependent function `update f a v` takes the value `w` that
 equals `v` up to the equality `a = b` of the points. This is the `HEq` form of `update_self`, for
 families whose values at `a` and `b` lie in types that are only propositionally equal. -/

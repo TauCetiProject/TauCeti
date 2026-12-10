@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.Analysis.Real.Sqrt
@@ -23,6 +24,8 @@ trial space.
 
 ## Main results
 
+* `ContinuousLinearMap.norm_sub_le_of_le_norm_starProjection`: Babuška’s bound for an
+  orthogonal Galerkin method on a real or complex inner product space.
 * `ContinuousLinearMap.galerkin_orthogonality`: the error is orthogonal to the test space.
 * `ContinuousLinearMap.norm_sub_le_of_infSup`: **Babuška's bound**. Under the discrete inf-sup
   condition with constant `α > 0`, `‖u - u_h‖ ≤ (1 + ‖A‖ / α) * infDist u X`.
@@ -172,5 +175,37 @@ theorem norm_sub_le_of_coercive_of_symm (B : V →L[ℝ] StrongDual ℝ V) (X : 
   exact (sq_le_sq₀ (norm_nonneg e) (by positivity)).1 hsq
 
 end Real
+
+section InnerProductSpace
+
+open scoped InnerProductSpace
+
+variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+
+/-- **Babuška's bound for an orthogonal Galerkin method.** Let `B` satisfy the discrete inf-sup
+condition `γ ‖v‖ ≤ ‖P B v‖` on a subspace `X`, with `γ > 0` and `P` the orthogonal projection
+onto `X`. If `u_h ∈ X` and `P B (u - u_h) = 0`, then
+`‖u - u_h‖ ≤ (1 + ‖B‖ / γ) * infDist u X`. -/
+theorem norm_sub_le_of_le_norm_starProjection (B : H →L[𝕜] H) (X : Submodule 𝕜 H)
+    [X.HasOrthogonalProjection] {γ : ℝ} (hγ : 0 < γ)
+    (hstab : ∀ v : X, γ * ‖(v : H)‖ ≤ ‖X.starProjection (B v)‖) {u : H} {uh : X}
+    (horth : X.starProjection (B (u - uh)) = 0) :
+    ‖u - uh‖ ≤ (1 + ‖B‖ / γ) * infDist u (X : Set H) := by
+  refine Metric.le_mul_infDist ⟨0, X.zero_mem⟩ fun x hx ↦ ?_
+  have hsub : ((uh - ⟨x, hx⟩ : X) : H) = (u - x) - (u - uh) := by simp
+  have hd : γ * ‖(uh : H) - x‖ ≤ ‖B‖ * ‖u - x‖ := calc
+    _ ≤ ‖X.starProjection (B ((uh - ⟨x, hx⟩ : X) : H))‖ := by simpa using hstab (uh - ⟨x, hx⟩)
+    _ = ‖X.starProjection (B (u - x))‖ := by
+      rw [hsub, map_sub, map_sub, horth, sub_zero]
+    _ ≤ ‖B (u - x)‖ := X.norm_starProjection_apply_le _
+    _ ≤ ‖B‖ * ‖u - x‖ := B.le_opNorm _
+  have hd' : ‖(uh : H) - x‖ ≤ ‖B‖ / γ * ‖u - x‖ :=
+    ((le_div_iff₀' hγ).2 hd).trans_eq (by ring)
+  calc ‖u - uh‖ ≤ ‖u - x‖ + ‖x - uh‖ := norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ = ‖u - x‖ + ‖(uh : H) - x‖ := by rw [norm_sub_rev x]
+    _ ≤ ‖u - x‖ + ‖B‖ / γ * ‖u - x‖ := by grw [hd']
+    _ = (1 + ‖B‖ / γ) * dist u x := by rw [dist_eq_norm]; ring
+
+end InnerProductSpace
 
 end ContinuousLinearMap

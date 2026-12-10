@@ -55,12 +55,9 @@ theorem pow_q₁_eq_one_of_isOfFinOrder {y : P.hostField s} (hy : IsOfFinOrder y
 to the imaginary quadratic base. -/
 theorem prod_hostEmbedding_eq_norm (x : P.hostField s) :
     ∏ v, P.hostEmbedding s v x = ((Algebra.norm P.baseField x : P.baseField) : ℂ) := by
-  let e := autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)
-  rw [Fintype.prod_equiv e.symm.toEquiv (fun v ↦ P.hostEmbedding s v x)
-    (fun g ↦ (P.hostField s).val (g x)) fun v ↦ P.hostEmbedding_apply s v x, ← map_prod,
-    ← Algebra.norm_eq_prod_automorphisms]
-  -- the inclusion into `ℂ` of `algebraMap K E (N x)` is, by definition of the tower of
-  -- intermediate fields `K ≤ E ≤ ℂ`, the inclusion of `N x : K`
+  rw [Fintype.prod_bijective _ (P.hostEmbedding_bijective s) _ (fun σ ↦ σ x) fun _ ↦ rfl,
+    ← Algebra.norm_eq_prod_embeddings]
+  -- `algebraMap K ℂ` is the inclusion of the intermediate field `K ≤ ℂ`
   rfl
 
 /-- `q₁(s)` is not a prime power, since `6` divides `1680`, which divides it. -/

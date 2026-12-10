@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Induction.Inertia
-public import TauCeti.RepresentationTheory.ProjectiveRepresentation.Basic
 public import TauCeti.RepresentationTheory.FDRep.Scalar
+public import TauCeti.RepresentationTheory.ProjectiveRepresentation.Twist
 import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
 # Projective extension to the inertia group
 
-A nonzero finite-dimensional representation of a normal subgroup with only scalar equivariant
+A finite-dimensional representation of a normal subgroup with only scalar equivariant
 endomorphisms extends to a normalized projective representation of its inertia group. The
 extension agrees exactly with the original action on the normal subgroup, and its operators
 implement conjugation on that subgroup.
@@ -37,34 +37,23 @@ open CategoryTheory _root_.Representation
 universe u v
 
 variable {k : Type u} {G : Type v} [Field k] [Group G]
-  {N : Subgroup G} [N.Normal] (A : FDRep k N) [Nontrivial A]
+  {N : Subgroup G} [N.Normal] (A : FDRep k N)
   (hScalar : ∀ f : A ⟶ A, ∃ c : k, c • 𝟙 A = f)
 
 include hScalar
 
 /-- A normalized family implementing conjugation on `N` is projective when the equivariant
-endomorphisms of the nonzero representation `A` are scalar. -/
+endomorphisms of the representation `A` are scalar. This is the case `a = MulAut.conjNormal` of
+`TauCeti.exists_isProjectiveRep_of_apply_apply_mulAut`. -/
 theorem exists_isProjectiveRep_of_apply_apply_conjNormal {ρ : inertia A → A ≃ₗ[k] A}
     (hone : ρ 1 = 1)
     (hinter : ∀ (g : inertia A) (n : N) (x : A),
       ρ g (A.ρ n x) = A.ρ (MulAut.conjNormal (g : G) n) (ρ g x)) :
-    ∃ α : inertia A → inertia A → kˣ, IsProjectiveRep ρ α := by
-  -- By Schur's lemma `ρ g ∘ ρ h` and `ρ (g * h)` differ by a nonzero scalar, since both
-  -- carry the action of `n` to the action of `(g * h) n (g * h)⁻¹`.
-  have hmul (g h : inertia A) : ∃ c : kˣ, ∀ x,
-      ρ g (ρ h x) = (c : k) • ρ (g * h) x := by
-    refine A.exists_unit_smul_of_intertwines hScalar
-      (σ := A.ρ.comp (MulAut.conjNormal ((g : G) * h)).toMonoidHom)
-      ((ρ h).trans (ρ g)) (ρ (g * h)) (fun n x ↦ ?_) (hinter (g * h))
-    have hc : MulAut.conjNormal ((g : G) * h) n =
-        MulAut.conjNormal (g : G) (MulAut.conjNormal (h : G) n) := by
-      simp [map_mul]
-    rw [LinearEquiv.trans_apply, hinter, hinter, MonoidHom.comp_apply,
-      MulEquiv.coe_toMonoidHom, hc, LinearEquiv.trans_apply]
-  choose α hα using hmul
-  exact ⟨α, IsProjectiveRep.of_map_one_mul_apply hone hα⟩
+    ∃ α : inertia A → inertia A → kˣ, IsProjectiveRep ρ α :=
+  exists_isProjectiveRep_of_apply_apply_mulAut (a := MulAut.conjNormal.comp (inertia A).subtype)
+    (A.exists_eq_algebraMap_of_commute hScalar) hone hinter
 
-/-- A nonzero representation with scalar equivariant endomorphisms extends projectively to
+/-- A representation with scalar equivariant endomorphisms extends projectively to
 its inertia group. The lift restricts exactly to the original representation and implements
 ambient conjugation. The field and group are arbitrary. -/
 theorem exists_isProjectiveRep_inertia_restrict_eq :

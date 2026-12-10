@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.CommSq
 public import Mathlib.Algebra.Homology.DerivedCategory.HomologySequence
 public import TauCeti.Algebra.Homology.ShortComplex.Colimit
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
+public import TauCeti.CategoryTheory.Thin
 public import TauCeti.Topology.Sheaves.KSheaf.Basic
 
 /-!
@@ -32,7 +33,8 @@ of the three-term sequence up to a shift and the signs of the differential. A mo
 complexes in an abelian category is a quasi-isomorphism exactly when its mapping cone is acyclic,
 so the total complex is acyclic exactly when this map is a quasi-isomorphism, which is the form
 of the axiom used here. The map `mayerVietorisDesc` is natural with respect to morphisms of
-K-presheaves (`TopCat.KPresheaf.mappingConeMap_comp_mayerVietorisDesc`).
+K-presheaves (`TopCat.KPresheaf.mappingConeMap_comp_mayerVietorisDesc`) and to restrictions
+between bicartesian squares (`TopCat.KPresheaf.mappingConeMap_comp_mayerVietorisDesc_of_le`).
 
 In Pardon's construction of virtual fundamental cycles, the virtual cochain complexes of implicit
 atlases are homotopy K-sheaves, and their cohomology is related to sheaf cohomology through the
@@ -151,6 +153,33 @@ theorem mappingConeMap_comp_mayerVietorisDesc {F G : KPresheaf (CochainComplex C
       biprod.desc (G.map (opHomOfLE h.le₁₂)) (-G.map (opHomOfLE h.le₁₃)) =
       biprod.desc (F.map (opHomOfLE h.le₁₂)) (-F.map (opHomOfLE h.le₁₃)) ≫ τ.app (op K₁) := by
     apply biprod.hom_ext' <;> simp
+  ext n
+  apply mappingCone.ext_from _ (n + 1) n rfl
+  · simp
+  · simpa using HomologicalComplex.congr_hom hdesc n
+
+/-- **Naturality of the Mayer–Vietoris map in the square.** For two bicartesian squares of compact
+sets, the second contained in the first termwise, the restrictions induce a map between the
+mapping cones of `F(K₂ ∪ K₃) ⟶ F(K₂) ⊞ F(K₃)` and `F(L₂ ∪ L₃) ⟶ F(L₂) ⊞ F(L₃)`, and the
+Mayer–Vietoris maps commute with it and with the restriction `F(K₂ ∩ K₃) ⟶ F(L₂ ∩ L₃)`. -/
+@[reassoc]
+theorem mappingConeMap_comp_mayerVietorisDesc_of_le {K₁ K₂ K₃ K₄ L₁ L₂ L₃ L₄ : Compacts X}
+    (h : Lattice.BicartSq K₁ K₂ K₃ K₄) (h' : Lattice.BicartSq L₁ L₂ L₃ L₄) (h₁ : L₁ ≤ K₁)
+    (h₂ : L₂ ≤ K₂) (h₃ : L₃ ≤ K₃) (h₄ : L₄ ≤ K₄) :
+    mappingCone.map
+      (biprod.lift (F.map (opHomOfLE h.le₂₄)) (F.map (opHomOfLE h.le₃₄)))
+      (biprod.lift (F.map (opHomOfLE h'.le₂₄)) (F.map (opHomOfLE h'.le₃₄)))
+      (F.map (opHomOfLE h₄)) (biprod.map (F.map (opHomOfLE h₂)) (F.map (opHomOfLE h₃)))
+      (by apply biprod.hom_ext <;> simpa using F.map_comp_map_eq_map_comp_map _ _ _ _) ≫
+        F.mayerVietorisDesc h' =
+      F.mayerVietorisDesc h ≫ F.map (opHomOfLE h₁) := by
+  have hdesc : biprod.map (F.map (opHomOfLE h₂)) (F.map (opHomOfLE h₃)) ≫
+      biprod.desc (F.map (opHomOfLE h'.le₁₂)) (-F.map (opHomOfLE h'.le₁₃)) =
+      biprod.desc (F.map (opHomOfLE h.le₁₂)) (-F.map (opHomOfLE h.le₁₃)) ≫
+        F.map (opHomOfLE h₁) := by
+    apply biprod.hom_ext'
+    · simpa using F.map_comp_map_eq_map_comp_map _ _ _ _
+    · simpa using congrArg Neg.neg (F.map_comp_map_eq_map_comp_map _ _ _ _)
   ext n
   apply mappingCone.ext_from _ (n + 1) n rfl
   · simp

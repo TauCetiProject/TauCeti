@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.ComassBound
 public import TauCeti.Geometry.Symplectic.Manifold.PrestableMap.Class
-import TauCeti.AlgebraicTopology.Singular.Contractible
 
 /-!
 # Finitely many classes of prestable maps below an energy bound
@@ -101,15 +100,8 @@ theorem neg_normalizationClass_mem_closure_isCurveClass {J : SmoothAlmostComplex
     -- A component on which `u` is constant factors through a point, so its class vanishes.
     push Not at hnc
     obtain ⟨c₀⟩ := (inferInstance : Nonempty (C i))
-    have hconst : (⟨u, hu.continuous⟩ : C((Σ i, C i), X)).comp ⟨Sigma.mk i, continuous_sigmaMk⟩ =
-        ContinuousMap.const (C i) (u ⟨i, c₀⟩) :=
-      ContinuousMap.ext fun c ↦ hnc c c₀
-    have h0 : (complexHomologicalOrientation (C i)).mapFundamentalClass Complex.finrank_real_complex
-        (ContinuousMap.const (C i) (u ⟨i, c₀⟩)) = 0 := by
-      rw [HomologicalOrientation.mapFundamentalClass_def,
-        singularHomologyFunctor_map_const_eq_zero _ _ two_ne_zero]
-      rfl
-    rw [hconst, h0, map_zero, neg_zero]
+    rw [mapFundamentalClass_comp_sigmaMk_eq_zero ⟨u, hu.continuous⟩ fun c ↦ hnc c c₀, map_zero,
+      neg_zero]
     exact zero_mem _
   have h := AddSubmonoid.sum_mem (AddSubmonoid.closure {A | J.IsCurveClass 𝓘(ℝ, ℂ) A})
     fun i (_ : i ∈ Finset.univ) ↦ hcomp i

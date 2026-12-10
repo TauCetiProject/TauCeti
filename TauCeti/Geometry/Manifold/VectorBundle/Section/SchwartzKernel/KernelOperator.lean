@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.BundleDistribution
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Transpose
+import TauCeti.Analysis.LocallyConvex.Barrelled
 
 /-!
 # The operator defined by a Schwartz kernel on vector bundles
@@ -23,12 +24,19 @@ for every test `s` of `W` and every test `φ` of the `V`-dual densities, where `
 product of `TauCeti.BundleTest.dualDensityProd`. This is the converse half of the Schwartz kernel
 theorem with coefficients in vector bundles, in the form of Hörmander, Theorem 5.2.1 and §6.3:
 the kernels correspond one-to-one to the operators that are continuous for the weak topology of
-distributional sections.
+distributional sections, and also to the continuous linear operators for the topology of compact
+convergence on distributional sections.
 
 * The product `φ ⊗ s` is continuous in each factor (`TauCeti.BundleTest.dualDensityProdRightCLM`,
   `TauCeti.BundleTest.dualDensityProdLeftCLM`), so `A_K s` is a distributional section and `A_K`
   is continuous for the weak topology of distributional sections: `s ↦ ⟨A_K s, φ⟩` is continuous
   for every `φ` (`TauCeti.BundleDistribution.continuous_sectionKernelOperator_apply`).
+* Over a Hausdorff Lindelöf base `N` (for instance a σ-compact one) the bundle tests of `W` form a
+  barrelled space, so the separately continuous bilinear map `(s, φ) ↦ K (φ ⊗ s)` is
+  hypocontinuous (`LinearMap.continuous_of_barrelledSpace`), and `A_K` is continuous for the
+  topology of compact convergence on distributional sections
+  (`TauCeti.BundleDistribution.continuous_sectionKernelOperator`). It is a continuous linear
+  operator `TauCeti.BundleDistribution.sectionKernelOperatorCLM K`, linear in `K`.
 * The kernel is determined by its operator
   (`TauCeti.BundleDistribution.sectionKernelOperator_injective`), since the products `φ ⊗ s`
   determine distributional sections (`TauCeti.BundleTest.ext_dualDensityProd`).
@@ -40,6 +48,11 @@ distributional sections.
   (`ContinuousLinearMap.existsUnique_sectionKernelOperator_eq`), whose kernel is the one of
   `ContinuousLinearMap.existsUnique_schwartzKernel_dualDensityProd`
   (`TauCeti.BundleDistribution.sectionKernelOperator_eq_iff`).
+* Together, `K ↦ A_K` is a linear equivalence from the distributional sections of
+  `V ⊠ Hom(W, |Λ|_N)` over `M × N` onto the continuous linear operators from the tests of `W` to
+  the distributional sections of `V` (`TauCeti.BundleDistribution.sectionKernelOperatorEquiv`);
+  the kernel of `A` takes the value `⟨A s, φ⟩` at `φ ⊗ s`
+  (`TauCeti.BundleDistribution.sectionKernelOperatorEquiv_symm_apply_dualDensityProd`).
 * For a continuous linear operator `A` between bundle tests, the operator with the kernel
   `K_A` of `A` (`ContinuousLinearMap.sectionSchwartzKernelDistribution`) sends `s` to the
   distributional section of `A s`
@@ -53,8 +66,12 @@ distributional sections.
 
 The construction and its API follow the Euclidean operator with a Schwartz kernel,
 `Distribution.kernelOperator`, with `Distribution.continuous_kernelOperator_apply`,
-`LinearMap.existsUnique_kernelOperator_eq`, `LinearMap.exists_kernelOperator_eq_iff` and
-`ContinuousLinearMap.existsUnique_kernelOperator_eq`.
+`Distribution.continuous_kernelOperator`, `LinearMap.existsUnique_kernelOperator_eq`,
+`LinearMap.exists_kernelOperator_eq_iff`, `ContinuousLinearMap.existsUnique_kernelOperator_eq` and
+`Distribution.kernelOperatorEquiv`. The proof of continuity for compact convergence follows the
+operator with a kernel on the tests of `V ⊠ W`,
+`ContinuousLinearMap.continuous_comp_externalTensorRightCLM` and
+`ContinuousLinearMap.externalTensorKernelOperator`.
 
 ## References
 
@@ -184,6 +201,65 @@ theorem isCompact_dsupport_sectionKernelOperator
 
 end Support
 
+section Continuous
+
+variable [T2Space N] [LindelofSpace N]
+
+/-- **The operator with a Schwartz kernel is continuous.** For a distributional section `K` of
+`V ⊠ Hom(W, |Λ|_N)` over `M × N`, the operator `s ↦ (φ ↦ K (φ ⊗ s))` from the tests of `W` to the
+distributional sections of `V` is continuous for the topology of compact convergence on
+distributional sections, not only for the weak topology
+(`TauCeti.BundleDistribution.continuous_sectionKernelOperator_apply`). -/
+theorem continuous_sectionKernelOperator
+    (K : BundleDistribution (I.prod J) (M × N) PK (KernelCoeff J V W)) :
+    Continuous (sectionKernelOperator (G := G) (W := W) K) := by
+  -- The bilinear map `(s, φ) ↦ K (φ ⊗ s)` is continuous in each variable, and the bundle tests of
+  -- `W` are barrelled, so it is continuous in `s` for uniform convergence on bounded sets of `φ`,
+  -- which is finer than compact convergence.
+  let e := ContinuousLinearMap.toUniformConvergenceCLM (RingHom.id ℝ) ℝ
+    {S : Set (DualDensityTest I M F V) | IsCompact S}
+  let B : BundleTest J G W →ₗ[ℝ] DualDensityTest I M F V →L[ℝ] ℝ :=
+    e.symm.toLinearMap ∘ₗ sectionKernelOperator K
+  have hB : Continuous B := LinearMap.continuous_of_barrelledSpace B fun φ ↦
+    (continuous_sectionKernelOperator_apply K φ).congr fun s ↦ by simp [B, e]
+  -- `sectionKernelOperator K` is `B` followed by the identity `e` into compact convergence.
+  have hKB : ⇑(sectionKernelOperator (G := G) (W := W) K) = e ∘ B :=
+    funext fun s ↦ (e.apply_symm_apply _).symm
+  rw [hKB]
+  exact (ContinuousLinearMap.toUniformConvergenceCLM_continuous _ ℝ _
+    fun _ hS ↦ IsCompact.isVonNBounded ℝ hS).comp hB
+
+/-- The operator with Schwartz kernel `K`, `s ↦ (φ ↦ K (φ ⊗ s))`, as a continuous linear map from
+the tests of `W` to the distributional sections of `V`
+(`TauCeti.BundleDistribution.continuous_sectionKernelOperator`). It is linear in `K`. -/
+def sectionKernelOperatorCLM :
+    BundleDistribution (I.prod J) (M × N) PK (KernelCoeff J V W) →ₗ[ℝ]
+      BundleTest J G W →L[ℝ] BundleDistribution I M F V where
+  toFun K := ⟨sectionKernelOperator K, continuous_sectionKernelOperator K⟩
+  map_add' K K' := ContinuousLinearMap.coe_injective (sectionKernelOperator_add K K')
+  map_smul' c K := ContinuousLinearMap.coe_injective (sectionKernelOperator_smul c K)
+
+/-- As a linear map, the continuous operator with kernel `K` is `sectionKernelOperator K`. -/
+@[simp]
+theorem coe_sectionKernelOperatorCLM
+    (K : BundleDistribution (I.prod J) (M × N) PK (KernelCoeff J V W)) :
+    (sectionKernelOperatorCLM (I := I) (J := J) (F := F) (V := V) (G := G) (W := W) K :
+        BundleTest J G W →ₗ[ℝ] BundleDistribution I M F V) =
+      sectionKernelOperator K :=
+  (rfl)
+
+/-- The operator with kernel `K` pairs the test `s` with the dual-density test `φ` to
+`K (φ ⊗ s)`. -/
+@[simp]
+theorem sectionKernelOperatorCLM_apply
+    (K : BundleDistribution (I.prod J) (M × N) PK (KernelCoeff J V W))
+    (s : BundleTest J G W) (φ : DualDensityTest I M F V) :
+    sectionKernelOperatorCLM (I := I) (J := J) (F := F) (V := V) (G := G) (W := W) K s φ =
+      K (φ.dualDensityProd s) :=
+  sectionKernelOperator_apply K s φ
+
+end Continuous
+
 variable [I.Boundaryless] [SigmaCompactSpace M] [T2Space M] [J.Boundaryless]
   [SigmaCompactSpace N] [T2Space N]
 
@@ -195,6 +271,13 @@ theorem sectionKernelOperator_injective :
   fun K K' h ↦ (ContinuousLinearMap.toUniformConvergenceCLM _ ℝ _).symm.injective <|
     ext_dualDensityProd fun φ s ↦ by
       simpa using sectionKernelOperator_eq_iff.1 h φ s
+
+/-- A Schwartz kernel is determined by its continuous operator. -/
+theorem sectionKernelOperatorCLM_injective :
+    Function.Injective
+      (sectionKernelOperatorCLM (I := I) (J := J) (F := F) (V := V) (G := G) (W := W)) :=
+  fun K K' h ↦ sectionKernelOperator_injective <| by
+    rw [← coe_sectionKernelOperatorCLM K, ← coe_sectionKernelOperatorCLM K', h]
 
 end TauCeti.BundleDistribution
 
@@ -244,6 +327,57 @@ theorem ContinuousLinearMap.existsUnique_sectionKernelOperator_eq
       sectionKernelOperator K = (A : BundleTest J G W →ₗ[ℝ] BundleDistribution I M F V) :=
   LinearMap.existsUnique_sectionKernelOperator_eq _
     fun φ ↦ (ContinuousEvalConst.continuous_eval_const φ).comp A.continuous
+
+namespace TauCeti.BundleDistribution
+
+/-- **The Schwartz kernel theorem for distributional sections, as a correspondence.** The
+distributional sections `K` of `V ⊠ Hom(W, |Λ|_N)` over `M × N` correspond to the continuous linear
+maps `A` from the tests of `W` to the distributional sections of `V`, for the topology of compact
+convergence on distributional sections, by `⟨A s, φ⟩ = K (φ ⊗ s)`. Every kernel defines a
+continuous operator (`TauCeti.BundleDistribution.continuous_sectionKernelOperator`), every
+continuous operator has a kernel (`ContinuousLinearMap.existsUnique_sectionKernelOperator_eq`), and
+the kernel is determined by the operator
+(`TauCeti.BundleDistribution.sectionKernelOperator_injective`). The inverse sends `A` to its
+Schwartz kernel, characterized by
+`TauCeti.BundleDistribution.sectionKernelOperatorEquiv_symm_apply_dualDensityProd`. -/
+def sectionKernelOperatorEquiv :
+    BundleDistribution (I.prod J) (M × N) PK (KernelCoeff J V W) ≃ₗ[ℝ]
+      (BundleTest J G W →L[ℝ] BundleDistribution I M F V) :=
+  LinearEquiv.ofBijective sectionKernelOperatorCLM
+    ⟨sectionKernelOperatorCLM_injective, fun A ↦
+      A.existsUnique_sectionKernelOperator_eq.exists.imp fun _ hK ↦
+        ContinuousLinearMap.coe_injective ((coe_sectionKernelOperatorCLM _).trans hK)⟩
+
+/-- The correspondence sends a kernel `K` to its continuous operator. -/
+@[simp]
+theorem sectionKernelOperatorEquiv_apply
+    (K : BundleDistribution (I.prod J) (M × N) PK (KernelCoeff J V W)) :
+    sectionKernelOperatorEquiv (I := I) (J := J) (F := F) (V := V) (G := G) (W := W) K =
+      sectionKernelOperatorCLM (I := I) (J := J) (F := F) (V := V) (G := G) (W := W) K :=
+  (rfl)
+
+/-- The kernel of a continuous linear map `A` from the tests of `W` to the distributional sections
+of `V` takes the value `⟨A s, φ⟩` at the product `φ ⊗ s`. -/
+@[simp]
+theorem sectionKernelOperatorEquiv_symm_apply_dualDensityProd
+    (A : BundleTest J G W →L[ℝ] BundleDistribution I M F V) (φ : DualDensityTest I M F V)
+    (s : BundleTest J G W) :
+    (sectionKernelOperatorEquiv (I := I) (J := J) (F := F) (V := V) (G := G) (W := W)).symm A
+      (φ.dualDensityProd s) = A s φ := by
+  rw [← sectionKernelOperatorCLM_apply, ← sectionKernelOperatorEquiv_apply,
+    LinearEquiv.apply_symm_apply]
+
+/-- The kernel of `A` is the distributional section `K` whose operator is `A`. -/
+theorem sectionKernelOperatorEquiv_symm_eq_iff
+    (A : BundleTest J G W →L[ℝ] BundleDistribution I M F V)
+    (K : BundleDistribution (I.prod J) (M × N) PK (KernelCoeff J V W)) :
+    (sectionKernelOperatorEquiv (I := I) (J := J) (F := F) (V := V) (G := G) (W := W)).symm A =
+      K ↔
+      sectionKernelOperator K = (A : BundleTest J G W →ₗ[ℝ] BundleDistribution I M F V) := by
+  rw [LinearEquiv.symm_apply_eq, sectionKernelOperatorEquiv_apply, eq_comm,
+    ← ContinuousLinearMap.coe_injective.eq_iff, coe_sectionKernelOperatorCLM]
+
+end TauCeti.BundleDistribution
 
 /-- **Pairing with the kernel recovers the operator.** For a continuous linear operator `A` between
 bundle tests, the operator with Schwartz kernel `K_A`
