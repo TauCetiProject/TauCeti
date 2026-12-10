@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Data.Nat.Dist
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
 
 /-!
@@ -32,9 +33,11 @@ corresponding coefficient divides by zero and its value is Lean's junk value `0`
   `R^α_{p,0}(w) = w^p` and `R^α_{0,q}(w) = (conj w)^q`.
 * `TauCeti.diskPolynomial_one`: `R^α_{p,q}(1) = 1`, for every `α`.
 * `TauCeti.diskPolynomial_swap`: the symmetry `R^α_{q,p} = conj R^α_{p,q}`, for every `α`.
-* `TauCeti.diskPolynomial_eq_jacobi_of_ne_zero`, `TauCeti.diskPolynomial_eq_jacobi`: the Jacobi
-  form `R^α_{p,q}(w) = (q!/(α + 1)_q) P_q^{(α, p-q)}(2|w|² - 1) w^{p-q}` for `q ≤ p`, whenever
-  `(α + 1)_q ≠ 0`, in particular for `-1 < α`.
+* `TauCeti.diskPolynomial_eq_jacobi`: the Jacobi form
+  `R^α_{p,q}(w) = (q!/(α + 1)_q) P_q^{(α, p-q)}(2|w|² - 1) w^{p-q}` for `q ≤ p` and `-1 < α`.
+* `TauCeti.diskPolynomial_eq_jacobi_mul_pow_mul_conj_pow`: the Jacobi form for all `p`, `q`,
+  `R^α_{p,q}(w) = (n!/(α + 1)_n) P_n^{(α, |p-q|)}(2|w|² - 1) w^{p-q} (conj w)^{q-p}` with
+  `n = min p q` and truncated subtraction in the exponents, whenever `(α + 1)_n ≠ 0`.
 
 ## References
 
@@ -122,7 +125,7 @@ private theorem diskPolynomial_eq_sum_mul_pow {α : ℝ} {p q : ℕ} (hqp : q �
 /-- **Jacobi form** (Vilenkin–Klimyk, Vol. 2, §11.3.2 (6), p. 309): for `q ≤ p`,
 `R^α_{p,q}(w) = (q!/(α + 1)_q) P_q^{(α, p-q)}(2|w|² - 1) w^{p-q}`, whenever `(α + 1)_q ≠ 0`.
 If `(α + 1)_q = 0` the right side is `0` while the left side need not be. -/
-theorem diskPolynomial_eq_jacobi_of_ne_zero {α : ℝ} {p q : ℕ}
+private theorem diskPolynomial_eq_jacobi_of_ne_zero {α : ℝ} {p q : ℕ}
     (hα : (ascPochhammer ℝ q).eval (α + 1) ≠ 0) (hqp : q ≤ p) (w : ℂ) :
     diskPolynomial α p q w =
       (((q ! : ℝ) / (ascPochhammer ℝ q).eval (α + 1) *
@@ -169,5 +172,23 @@ theorem diskPolynomial_eq_jacobi {α : ℝ} (hα : -1 < α) {p q : ℕ} (hqp : q
       (((q ! : ℝ) / (ascPochhammer ℝ q).eval (α + 1) *
         (jacobi α ((p - q : ℕ) : ℝ) q).eval (2 * ‖w‖ ^ 2 - 1) : ℝ) : ℂ) * w ^ (p - q) :=
   diskPolynomial_eq_jacobi_of_ne_zero (ascPochhammer_pos q _ (by linarith)).ne' hqp w
+
+/-- **Jacobi form for all `p`, `q`**: with `n = min p q`,
+`R^α_{p,q}(w) = (n!/(α + 1)_n) P_n^{(α, |p-q|)}(2|w|² - 1) w^{p-q} (conj w)^{q-p}`, whenever
+`(α + 1)_n ≠ 0`. The exponents use truncated subtraction, so one of the two powers is `1`. -/
+theorem diskPolynomial_eq_jacobi_mul_pow_mul_conj_pow {α : ℝ} {p q : ℕ}
+    (hα : (ascPochhammer ℝ (min p q)).eval (α + 1) ≠ 0) (w : ℂ) :
+    diskPolynomial α p q w =
+      ((((min p q)! : ℝ) / (ascPochhammer ℝ (min p q)).eval (α + 1) *
+        (jacobi α ((Nat.dist p q : ℕ) : ℝ) (min p q)).eval (2 * ‖w‖ ^ 2 - 1) : ℝ) : ℂ) *
+        w ^ (p - q) * conj w ^ (q - p) := by
+  rcases le_total q p with h | h
+  · rw [min_eq_right h] at hα ⊢
+    rw [Nat.dist_eq_sub_of_le_right h, Nat.sub_eq_zero_of_le h, pow_zero, mul_one,
+      diskPolynomial_eq_jacobi_of_ne_zero hα h w]
+  · rw [min_eq_left h] at hα ⊢
+    rw [Nat.dist_eq_sub_of_le h, Nat.sub_eq_zero_of_le h, pow_zero, mul_one,
+      diskPolynomial_swap α q p w, diskPolynomial_eq_jacobi_of_ne_zero hα h w, map_mul,
+      Complex.conj_ofReal, map_pow]
 
 end TauCeti
