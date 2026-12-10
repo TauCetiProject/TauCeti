@@ -100,8 +100,8 @@ theorem map_conj_aroots (P : ℝ[X]) : (P.aroots ℂ).map (starRingEnd ℂ) = P.
     IsAlgClosed.card_roots_eq_natDegree, hmap]
 
 /-- The roots of the image of `P` under the conjugate `star φ` of a ring homomorphism
-`φ : E → ℂ` from a field are the complex conjugates of those of `φ(P)`, with multiplicity. -/
-theorem roots_map_star {E : Type*} [Field E] (P : E[X]) (φ : E →+* ℂ) :
+`φ : E → ℂ` are the complex conjugates of those of `φ(P)`, with multiplicity. -/
+theorem roots_map_star {E : Type*} [Semiring E] (P : E[X]) (φ : E →+* ℂ) :
     (P.map (star φ)).roots = (P.map φ).roots.map (starRingEnd ℂ) := by
   rw [RingHom.star_def, ← map_map]
   exact (roots_map_of_injective_of_card_eq_natDegree (starRingEnd ℂ).injective

@@ -15,10 +15,10 @@ import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 /-!
 # Marked reflections
 
-Let `E` be a field, `φ : E → ℂ` an embedding and `n` a finite index set. The roots of the image
-under `φ` of the characteristic polynomial of `y ∈ GL_n(E)` are numbered once and for all by `n`
-(`Polynomial.rootEnumeration`); when they are distinct, for instance when that polynomial is
-separable, this lists each of the `|n|` roots `r_1, …, r_n` once.
+Let `E` be a commutative ring, `φ : E → ℂ` a ring homomorphism and `n` a finite index set. The
+roots of the image under `φ` of the characteristic polynomial of `y ∈ GL_n(E)` are numbered once
+and for all by `n` (`Polynomial.rootEnumeration`); when they are distinct, for instance when that
+polynomial is separable, this lists each of the `|n|` roots `r_1, …, r_n` once.
 
 The **marked reflection** of `y` at `j ∈ n` (`Matrix.GeneralLinearGroup.markedReflection`) is
 `Q(φ(y))` for the Lagrange interpolation polynomial `Q` of `j' ↦ if j' = j then 1 else -1` on the
@@ -58,13 +58,13 @@ open Polynomial Matrix
 
 namespace Matrix.GeneralLinearGroup
 
-variable {E : Type*} [Field E] {n : Type*} [Fintype n] [DecidableEq n]
+variable {E : Type*} [CommRing E] {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- The **marked reflection** of `y ∈ GL_n(E)` at `j ∈ n` for an embedding `φ : E → ℂ`: the
-Lagrange interpolation polynomial of `j' ↦ if j' = j then 1 else -1` on the numbered roots of the
-image under `φ` of the characteristic polynomial of `y`, evaluated at `φ(y)`. When those roots are
-distinct (for instance when the characteristic polynomial is separable), the polynomial is `1` at
-the `j`-th root and `-1` at the others. -/
+/-- The **marked reflection** of `y ∈ GL_n(E)` at `j ∈ n` for a ring homomorphism
+`φ : E → ℂ`: the Lagrange interpolation polynomial of `j' ↦ if j' = j then 1 else -1` on the
+numbered roots of the image under `φ` of the characteristic polynomial of `y`, evaluated at
+`φ(y)`. When those roots are distinct (for instance when the characteristic polynomial is
+separable), the polynomial is `1` at the `j`-th root and `-1` at the others. -/
 noncomputable def markedReflection (y : GL n E) (φ : E →+* ℂ) (j : n) : Matrix n n ℂ :=
   (y : Matrix n n E).map φ |>.eigenlineReflection
     (((y : Matrix n n E).charpoly.map φ).rootEnumeration ℂ n) j
