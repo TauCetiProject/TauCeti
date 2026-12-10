@@ -36,6 +36,7 @@ continuous `g` the step is a homeomorphism.
 
 ## Main results
 
+* `TauCeti.leapfrogStep_zero`: the step with step size `0` is the identity.
 * `TauCeti.leapfrogStep_momentumFlip_leapfrogStep`: stepping from the flipped end point returns
   to the flipped starting point.
 * `TauCeti.involutive_momentumFlip_comp_leapfrogStep`, `TauCeti.leapfrogStep_injective`.
@@ -114,6 +115,11 @@ def leapfrogStep (g : E → E) (h : ℝ) (z : E × E) : E × E :=
 theorem leapfrogStep_apply (g : E → E) (h : ℝ) (z : E × E) :
     leapfrogStep g h z = (z.1 + h • (z.2 - (h / 2) • g z.1),
       z.2 - (h / 2) • g z.1 - (h / 2) • g (z.1 + h • (z.2 - (h / 2) • g z.1))) := (rfl)
+
+/-- A leapfrog step with step size `0` is the identity. -/
+@[simp]
+theorem leapfrogStep_zero (g : E → E) : leapfrogStep g 0 = id := by
+  ext z <;> simp [leapfrogStep_apply]
 
 /-- **Reversibility** of the leapfrog step: stepping from the flipped end point returns to the
 flipped starting point. -/
