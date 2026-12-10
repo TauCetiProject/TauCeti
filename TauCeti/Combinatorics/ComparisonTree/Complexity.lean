@@ -37,6 +37,8 @@ admissible ranking. With no admissible ranking no number is the comparison compl
 
 * `TauCeti.CompTree.Solves.injOn_eval`: a tree that solves a problem in which an output is correct
   for at most one admissible ranking gives pairwise different outputs on the admissible rankings.
+* `TauCeti.CompTree.exists_map_solves_of_injOn`: conversely, a tree with pairwise different
+  outputs on a set of rankings can be relabelled to output the ranking itself.
 * `TauCeti.IsComparisonComplexity.unique`: a problem has at most one comparison complexity.
 * `TauCeti.isComparisonComplexity_iff_isLeast`: for nonempty `A`, the comparison complexity is
   the least depth of a tree that solves the problem.
@@ -85,6 +87,17 @@ theorem Solves.injOn_eval {t : CompTree n α} {A : Set (Equiv.Perm (Fin n))}
   have hτ' := solves_iff.1 ht τ hτ
   rw [← h] at hτ'
   exact hR σ hσ τ hτ _ (solves_iff.1 ht σ hσ) hτ'
+
+/-- A tree that gives pairwise different outputs on a set `A` of rankings can be relabelled so that
+its output on every ranking of `A` is that ranking. -/
+theorem exists_map_solves_of_injOn (t : CompTree n α) {A : Set (Equiv.Perm (Fin n))}
+    (h : Set.InjOn (fun σ : Equiv.Perm (Fin n) => t.eval ⇑σ) A) :
+    ∃ f : α → Equiv.Perm (Fin n), (t.map f).Solves A fun σ τ => τ = σ := by
+  classical
+  refine ⟨fun a => if ha : ∃ σ ∈ A, t.eval ⇑σ = a then ha.choose else 1, fun σ hσ => ?_⟩
+  have ha : ∃ τ ∈ A, t.eval ⇑τ = t.eval ⇑σ := ⟨σ, hσ, rfl⟩
+  rw [eval_map, dite_eq_left ha]
+  exact h ha.choose_spec.1 hσ ha.choose_spec.2
 
 /-- Pruning for rankings: a tree that solves a problem with a nonempty set of admissible rankings
 can be replaced by a tree that solves it, has the same cost on every admissible ranking, and has
