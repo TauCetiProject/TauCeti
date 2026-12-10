@@ -14,7 +14,9 @@ public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 
 For Type-valued functors, a commuting square with monomorphisms on two parallel sides is a
 pullback when one side's range is the inverse image of the other's. This criterion reduces
-pullback squares of inclusions to equalities of subfunctors.
+pullback squares of inclusions to equalities of subfunctors. In particular, restricting a
+morphism `p : F' ⟶ F` over a subfunctor `G` of `F` gives a pullback square
+(`CategoryTheory.Subfunctor.isPullback_fromPreimage`).
 -/
 
 public section
@@ -46,5 +48,11 @@ lemma NatTrans.isPullback_of_preimage_range {J : Type u} [Category.{v} J]
     apply (mono_iff_injective (i'.app n)).1 inferInstance
     exact (ConcreteCategory.congr_hom (NatTrans.congr_app hw n) z).trans
       ((congrArg (m.app n) hz).trans h.symm)
+
+/-- Restricting a morphism `p : F' ⟶ F` to the preimage of a subfunctor `G` of `F` gives a
+pullback square: `G.preimage p` is the pullback of `G` along `p`. -/
+lemma Subfunctor.isPullback_fromPreimage {J : Type u} [Category.{v} J] {F F' : J ⥤ Type w}
+    (G : Subfunctor F) (p : F' ⟶ F) : IsPullback (G.preimage p).ι (G.fromPreimage p) p G.ι :=
+  (NatTrans.isPullback_of_preimage_range _ _ _ _ (fromPreimage_ι G p) (by ext; simp)).flip
 
 end CategoryTheory
