@@ -34,8 +34,7 @@ nonnegative reals.
 
 ## Provenance
 
-This is §7.5 (b) of the roadmap `ShortGRH/IdelicReciprocityCountsAndCyclotomicClassGroups`. The
-grh-lean counterparts are `New.AlgHeckeChar.norm_padic_eq_prod` and
+The grh-lean counterparts are `New.AlgHeckeChar.norm_padic_eq_prod` and
 `New.AlgHeckeChar.norm_padic_eq_one` in grh-lean
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
@@ -83,16 +82,20 @@ theorem norm_map_apply_eq_prod_of_isOpen_ker (θ : (FiniteAdeleRing (𝓞 K) K)�
       rw [he_apply, ← norm_one (α := F), ← map_one ((ι.comp τ).finiteAdeleRingExtension p),
         RingHom.norm_finiteAdeleRingExtension_eq_iff, mem_integralUnits_iff.mp hu,
         FiniteAdeleRing.one_apply, map_one]
-    rw [← map_pow, ← div_mul_cancel (y ^ N) (unitEmbedding (𝓞 K) K γ), map_mul, h1, one_mul,
-      he_apply, unitEmbedding_apply, RingHom.finiteAdeleRingExtension_algebraMap,
-      RingHom.comp_apply]
+    have hfac : e τ (y ^ N) =
+        e τ (y ^ N / unitEmbedding (𝓞 K) K γ) * e τ (unitEmbedding (𝓞 K) K γ) := by
+      rw [← map_mul, div_mul_cancel]
+    rw [← map_pow, hfac, h1, one_mul, he_apply, unitEmbedding_apply,
+      RingHom.finiteAdeleRingExtension_algebraMap, RingHom.comp_apply]
   -- The norm of `ι`, as a multiplicative map on `ℂ`.
   let g : ℂ →*₀ ℝ := (normHom : F →*₀ ℝ).comp (ι : ℂ →*₀ F)
   have hg (z : ℂ) : g z = ‖ι z‖ := rfl
   have hpow : ‖ι (θ y : ℂ)‖ ^ N = (∏ τ : K →+* ℂ, e τ y ^ (-n τ)) ^ N := by
     rw [← hg, ← map_pow, he, map_prod, ← Finset.prod_pow]
+    have hz (x : ℝ) (m : ℤ) : (x ^ m) ^ N = (x ^ N) ^ m := by
+      rw [← zpow_natCast, ← zpow_natCast, ← zpow_mul, ← zpow_mul, mul_comm]
     refine Finset.prod_congr rfl fun τ _ ↦ ?_
-    rw [map_zpow₀, hg, ← hγ, ← zpow_natCast, ← zpow_natCast, ← zpow_mul, ← zpow_mul, mul_comm]
+    rw [map_zpow₀, hg, hz, hγ]
   have hnn : 0 ≤ ∏ τ : K →+* ℂ, e τ y ^ (-n τ) :=
     Finset.prod_nonneg fun τ _ ↦ zpow_nonneg (he_apply τ y ▸ norm_nonneg _) _
   exact (pow_left_inj₀ (norm_nonneg _) hnn hN.ne').mp hpow
