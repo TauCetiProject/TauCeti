@@ -52,9 +52,7 @@ theorem IsUniversal.isVertexConnected_iff (hx : G.IsUniversal x) :
           exact (ENat.add_lt_add_iff_right (by simp)).1 hs
         have ha : a.val ≠ x := fun he ↦ a.property (he ▸ hxs)
         have hb : b.val ≠ x := fun he ↦ b.property (he ▸ hxs)
-        have hr := isVertexReachable_def.1 (h.isVertexReachable ⟨a, ha⟩ ⟨b, hb⟩) ht
-          (by exact a.property) (by exact b.property)
-        exact hr.map (induceHom (Embedding.induce {x}ᶜ).toHom fun _ hy ↦ by simpa using hy)
+        exact (h.isVertexReachable ⟨a, ha⟩ ⟨b, hb⟩).reachable_induce_compl ht a.property b.property
       · have key (a : ↥sᶜ) : (G.induce sᶜ).Reachable a ⟨x, hxs⟩ := by
           by_cases ha : a.val = x
           · exact ha ▸ Reachable.rfl
