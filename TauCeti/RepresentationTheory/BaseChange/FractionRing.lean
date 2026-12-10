@@ -31,12 +31,13 @@ modules from the residue field of `O` to the fraction field of `O`.
 
 ## Main results
 
-* `TauCeti.mk_fractionRing_injective`: a torsion-free module embeds in its
+* `TauCeti.tensorProductMk_fractionRing_injective`: a torsion-free module
+  embeds in its generic fibre.
+* `TauCeti.eq_bot_of_comap_tensorProductMk_eq_bot`: a subspace of the generic
+  fibre whose lattice in `W` is zero is itself zero.
+* `Representation.isIrreducible_baseChange_fractionRing`: a lattice whose
+  stable submodules all reduce to `0` or to everything has irreducible
   generic fibre.
-* `TauCeti.eq_bot_of_comap_mk_eq_bot`: a subspace of the generic fibre whose
-  lattice in `W` is zero is itself zero.
-* `TauCeti.isIrreducible_baseChange_fractionRing`: a lattice whose stable
-  submodules all reduce to `0` or to everything has irreducible generic fibre.
 
 ## References
 
@@ -50,15 +51,12 @@ public section
 
 namespace TauCeti
 
-universe u
-
 section GenericFibre
 
-variable {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {H : Type u}
-  [Monoid H] {W : Type u} [AddCommGroup W] [Module O W]
+variable {O W : Type*} [CommRing O] [IsDomain O] [AddCommGroup W] [Module O W]
 
 /-- A torsion-free module embeds in its generic fibre: `x ↦ 1 ⊗ x` is injective. -/
-theorem mk_fractionRing_injective [Module.IsTorsionFree O W] :
+theorem tensorProductMk_fractionRing_injective [Module.IsTorsionFree O W] :
     Function.Injective (TensorProduct.mk O (FractionRing O) W 1) :=
   (injective_iff_map_eq_zero _).mpr fun x hx ↦ by
     obtain ⟨s, hs⟩ := (IsLocalizedModule.eq_zero_iff (nonZeroDivisors O)
@@ -68,7 +66,7 @@ theorem mk_fractionRing_injective [Module.IsTorsionFree O W] :
 
 /-- Every vector of the generic fibre `K ⊗_O W` has a nonzero multiple in `1 ⊗ W`, so a subspace
 of `K ⊗_O W` meeting `1 ⊗ W` only in `0` is zero. -/
-theorem eq_bot_of_comap_mk_eq_bot
+theorem eq_bot_of_comap_tensorProductMk_eq_bot
     {N : Submodule (FractionRing O) (TensorProduct O (FractionRing O) W)}
     (hN : (N.restrictScalars O).comap (TensorProduct.mk O (FractionRing O) W 1) = ⊥) :
     N = ⊥ := by
@@ -87,11 +85,18 @@ theorem eq_bot_of_comap_mk_eq_bot
   exact (smul_eq_zero.mp hxs).resolve_left
     (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors s.property)
 
+end GenericFibre
+
+section GenericFibreIrreducible
+
+variable {O : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {H : Type*}
+  [Monoid H] {W : Type*} [AddCommGroup W] [Module O W]
+
 /-- **A lattice with simple reduction has a simple generic fibre.** Let `ρ` be a representation of
 `H` on a nonzero finitely generated torsion-free module `W` over a discrete valuation ring `O`
 with uniformizer `ϖ`, such that every `H`-stable submodule of `W` reduces to `0` or to all of
 `W ⧸ ϖ W`. Then the base change of `ρ` to the fraction field of `O` is irreducible. -/
-theorem isIrreducible_baseChange_fractionRing [Module.Finite O W]
+theorem _root_.Representation.isIrreducible_baseChange_fractionRing [Module.Finite O W]
     [Module.IsTorsionFree O W] [Nontrivial W] (ρ : Representation O H W) {ϖ : O}
     (hϖ : Irreducible ϖ)
     (h : ∀ L : Submodule O W, (∀ g, ∀ x ∈ L, ρ g x ∈ L) →
@@ -104,7 +109,7 @@ theorem isIrreducible_baseChange_fractionRing [Module.Finite O W]
   obtain ⟨x₀, hx₀⟩ := exists_ne (0 : W)
   have : Nontrivial (Subrepresentation (Representation.baseChange (FractionRing O) ρ)) := by
     -- `1 ⊗ x₀` is a nonzero vector, as `W` is torsion-free.
-    refine ⟨⊥, ⊤, fun h0 ↦ hx₀ (mk_fractionRing_injective (O := O) ?_)⟩
+    refine ⟨⊥, ⊤, fun h0 ↦ hx₀ (tensorProductMk_fractionRing_injective (O := O) ?_)⟩
     have hmem : (1 : FractionRing O) ⊗ₜ[O] x₀ ∈
         (⊤ : Subrepresentation (Representation.baseChange (FractionRing O) ρ)) :=
       Submodule.mem_top (R := FractionRing O)
@@ -133,7 +138,8 @@ theorem isIrreducible_baseChange_fractionRing [Module.Finite O W]
       (IsNoetherian.noetherian L) (fun x hx ↦ by
         obtain ⟨y, rfl⟩ := Submodule.mem_span_singleton_smul_top_iff.mp (hle hx)
         exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self ϖ) (hsat y hx)) hJ
-    exact Or.inl (Subrepresentation.toSubmodule_injective (eq_bot_of_comap_mk_eq_bot hL0))
+    exact Or.inl (Subrepresentation.toSubmodule_injective
+      (eq_bot_of_comap_tensorProductMk_eq_bot hL0))
   · -- `L + ϖ W = W`, so `L = W` by Nakayama, and `1 ⊗ W` spans the generic fibre.
     have hWL : (⊤ : Submodule O W) ≤ L :=
       Submodule.le_of_le_smul_of_le_jacobson Module.Finite.fg_top hJ htop.ge
@@ -145,6 +151,6 @@ theorem isIrreducible_baseChange_fractionRing [Module.Finite O W]
       exact N.toSubmodule.smul_mem a ((memL x).mp (hWL Submodule.mem_top))
     | add v w hv hw => exact N.toSubmodule.add_mem hv hw
 
-end GenericFibre
+end GenericFibreIrreducible
 
 end TauCeti

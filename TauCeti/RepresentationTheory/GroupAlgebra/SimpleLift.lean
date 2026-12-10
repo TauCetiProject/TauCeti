@@ -199,7 +199,8 @@ theorem exists_representation_and_baseChange_isSimpleModule_and_nonempty_linearE
   refine ⟨X, inferInstance, inferInstance, Representation.ofModule' (k := O) (G := H) X,
     inferInstance, inferInstance, ?_, ⟨?_⟩⟩
   · rw [← Representation.irreducible_iff_isSimpleModule_asModule]
-    exact isIrreducible_baseChange_fractionRing _ hϖ (le_or_sup_eq_top_of_reduction hfker')
+    exact Representation.isIrreducible_baseChange_fractionRing _ hϖ
+      (le_or_sup_eq_top_of_reduction hfker')
   · exact (TauCeti.Representation.asModuleLinearEquivOfEquiv (baseChangeEquivOfReduction hf hfker'
       ((IsLocalRing.mem_maximalIdeal ϖ).mpr hϖ.not_isUnit))).trans
       (TauCeti.Representation.ofModule'AsModuleEquiv T)
