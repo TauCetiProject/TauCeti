@@ -63,11 +63,12 @@ period basis with the area from `NumberField.mixedEmbedding.covolume_smul_map_fr
   the quadratic character of the discriminant of `K`, with no hypothesis on `ζ_K`.
 * `TauCeti.NumberField.sum_rpow_mul_epsteinZeta_eq_mul_LFunction`: for lattices `Λ_C` homothetic
   to ideals of the classes `C` and `s > 1`, `∑_C (2 / √D)ˢ E(Λ_C, s) = w ζ(s) L(s, χ)`.
-* `TauCeti.NumberField.chowlaSelberg_classMean_covolume`: the same formula for lattices `Λ_C`
-  homothetic to ideals of the classes `C`, with the logarithmic period written as
-  `log (A_C / π) + log |Δ(Λ_C)| / 6` through the area `A_C` and the discriminant
-  `Δ(Λ_C) = g₂³ - 27 g₃²`; `chowlaSelberg_classMean_covolume_fundamentalDiscriminantChar` is
-  its case for the character of the field.
+* `TauCeti.NumberField.chowlaSelberg_classMean_covolume`: the Chowla–Selberg class-mean formula
+  (`chowlaSelberg_classMean`) for lattices `Λ_C` homothetic to ideals of the classes `C`, with the
+  logarithmic period written as `log (A_C / π) + log |Δ(Λ_C)| / 6` through the area `A_C` and the
+  discriminant `Δ(Λ_C) = g₂³ - 27 g₃²`;
+  `chowlaSelberg_classMean_covolume_fundamentalDiscriminantChar` is its case for the character of
+  the field.
 
 ## References
 
