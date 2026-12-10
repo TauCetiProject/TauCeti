@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.MonomialOrder
 public import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 import Mathlib.Algebra.MvPolynomial.CommRing
+import TauCeti.Algebra.MvPolynomial.Support
 
 /-!
 # Determinants of matrices of multivariate polynomials
@@ -208,21 +209,19 @@ theorem exists_perm_of_mem_support_det_mvPolynomialX {a : (ι × ι) →₀ ℕ}
     ∃ σ : Equiv.Perm ι, a = ∑ i, Finsupp.single (i, σ i) 1 := by
   classical
   rw [← submatrix_id_id (mvPolynomialX ι ι R), det_submatrix_mvPolynomialX_eq_sum_monomial] at ha
-  obtain ⟨σ, _, hσ⟩ := mem_biUnion.mp (support_sum ha)
-  exact ⟨σ, mem_singleton.mp (support_monomial_subset (support_smul hσ))⟩
+  simp_rw [id_eq, smul_monomial] at ha
+  obtain ⟨σ, _, hσ⟩ := mem_image.mp
+    (support_sum_monomial_subset univ
+      (fun σ : Equiv.Perm ι ↦ ∑ i, Finsupp.single (i, σ i) 1)
+      (fun σ ↦ (Equiv.Perm.sign σ : ℤ) • (1 : R)) ha)
+  exact ⟨σ, hσ.symm⟩
 
 /-- The generic determinant has at most one support monomial per column permutation. -/
 theorem card_support_det_mvPolynomialX_le :
     (mvPolynomialX ι ι R).det.support.card ≤ (Fintype.card ι).factorial := by
-  classical
-  calc
-    _ ≤ (univ.image (fun σ : Equiv.Perm ι ↦ ∑ i, Finsupp.single (i, σ i) 1)).card := by
-      apply card_le_card
-      intro a ha
-      obtain ⟨σ, rfl⟩ := exists_perm_of_mem_support_det_mvPolynomialX ha
-      exact mem_image_of_mem _ (mem_univ σ)
-    _ ≤ (univ : Finset (Equiv.Perm ι)).card := card_image_le
-    _ = _ := by simp [Fintype.card_perm]
+  rw [← submatrix_id_id (mvPolynomialX ι ι R), det_submatrix_mvPolynomialX_eq_sum_monomial]
+  simp_rw [smul_monomial]
+  exact (card_support_sum_monomial_le _ _ _).trans_eq (by simp [Fintype.card_perm])
 
 end Leibniz
 
