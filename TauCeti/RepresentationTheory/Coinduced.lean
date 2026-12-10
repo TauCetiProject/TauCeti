@@ -241,10 +241,11 @@ theorem mem_weightSpace_coind_comp_subtype_iff {K : Subgroup H} {χ : K →* k} 
   simp only [mem_weightSpace, MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype,
     Subtype.ext_iff, funext_iff, coe_coind_apply, Submodule.coe_smul, Pi.smul_apply]
 
-/-- After transporting values back by the ambient coefficient action, a left translate by an
-inducing element has no effect, and a right translate by `u` acts through `χ(u)` times the inverse
-of `a⁻¹ u a`. The same formula works at every base point `a`. -/
-theorem coind_transport_mul_mul (σ : Representation k H V)
+/-- Suppose the ambient action `σ` restricts along `j` to the inducing action and `f` transforms
+on the right by `χ`. After applying the inverse coefficient action at base point `a`, a left
+translate by `j g` cancels, and a right translate by `u` acts by the inverse of `a⁻¹ * u * a`
+scaled by `χ u`. -/
+theorem apply_inv_coindV_val_mul_mul_of_mem_weightSpace (σ : Representation k H V)
     {j : G →* H} {τ : Representation k G V} (hσ : σ.comp j = τ)
     {K : Subgroup H} {χ : K →* k} {f : coindV j τ}
     (hf : f ∈ weightSpace ((coind j τ).comp K.subtype) χ) (a x : H) (g : G) (u : K) :

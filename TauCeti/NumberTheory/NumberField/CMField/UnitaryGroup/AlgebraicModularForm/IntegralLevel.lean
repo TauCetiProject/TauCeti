@@ -18,9 +18,11 @@ transported value lie in the valuation ring of the chosen embedding. For a chara
 one can reduce this test to double coset representatives once the combined level and character
 action has integral matrix entries. No freeness condition on the level is needed.
 
-This is the coordinate integrality test used in `New.Data.mem_integralVectors_targetLattice` in
-`New/Reduction/IntegralTargetForms.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean)
-(revision `72fead1`).
+The pointwise condition is the bound on `New.weylGauge` in
+`New.LevelPlaces.LevelForm.integralForms` from `Lib/Adelic/AutomorphicForms/PAdicGauge.lean` of
+[lsernau/grh-lean](https://github.com/lsernau/grh-lean) (revision `72fead1`). The representative test
+reduces that condition for an individual lift in the target-lattice application
+`New.Data.mem_integralVectors_targetLattice` (`New/Reduction/IntegralTargetForms.lean`).
 -/
 
 public section
@@ -61,9 +63,16 @@ theorem mem_coindIntegralAt_iff_forall_norm_repr_le_one
         b.mem_span_range_iff_forall_repr_mem (A := p.integers) v
   have hmaps (u : K) : Set.MapsTo (fun v ↦ χ u • σ (a⁻¹ * (u : _)⁻¹ * a) v) (S : Set W) S := by
     let L := ((χ u) • σ (a⁻¹ * (u : finiteAdelicUnitaryGroup E ι)⁻¹ * a)).restrictScalars p.integers
-    have hl : S ≤ S.comap L := Submodule.span_le.mpr <| Set.range_subset_iff.mpr fun j ↦
-      (hcoord _).mpr (fun i ↦ hK u i j)
-    exact fun _ hv ↦ hl hv
+    have hl : S.map L ≤ S := by
+      simp only [S, Submodule.map_span, ← Set.range_comp,
+        b.span_range_le_span_range_iff_forall_toMatrix_mem]
+      simpa only [Module.Basis.toMatrix_apply, Function.comp_apply, L,
+        LinearMap.restrictScalars_apply, LinearMap.smul_apply, Subgroup.coe_inv,
+        Algebra.coe_algebraMap_ofSubsemiring, Subtype.range_coe_subtype, Set.mem_ofPred_eq,
+        PrimePadicIso.mem_integers] using hK u
+    intro v hv
+    simpa only [L, LinearMap.restrictScalars_apply, LinearMap.smul_apply, Subgroup.coe_inv,
+      SetLike.mem_coe] using hl (Submodule.mem_map_of_mem hv)
   have hf := (V.mem_algebraicModularFormsOfLevel_iff ρ).mp f.property
   rw [σ.mem_coindIntegralAt_iff_forall_representative hσ S a hmaps c hc
     (mem_weightSpace_coind_comp_subtype_iff.mpr hf.2)]
