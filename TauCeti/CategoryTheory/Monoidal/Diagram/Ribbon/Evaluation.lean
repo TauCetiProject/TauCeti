@@ -99,6 +99,17 @@ theorem ribbonEvaluation_monoidal_def (I : S.couponSignature.Interpretation C) :
     ribbonEvaluationMonoidal]
   rfl
 
+/-- Every dependent monoidal datum of the interpreter agrees with that of the native lift.
+This transports the chosen monoidal structure, not merely its underlying functor. -/
+theorem ribbonEvaluation_monoidal_data_heq (I : S.couponSignature.Interpretation C)
+    {P : MonoidalFunctor S.toDualitySignature.FreeRigid C → Sort*}
+    (datum : (F : MonoidalFunctor S.toDualitySignature.FreeRigid C) → P F) :
+    datum (MonoidalFunctor.of I.ribbonEvaluation) ≍
+      datum (MonoidalFunctor.of (DualitySignature.FreeRigid.lift
+        (fun c : S.toDualitySignature.Obj => I.obj c) I.ribbonGeneratorMap)) := by
+  exact Eq.rec (motive := fun G _ => datum (MonoidalFunctor.of I.ribbonEvaluation) ≍ datum G)
+    HEq.rfl I.ribbonEvaluation_monoidal_def
+
 /-- The interpreter preserves the native tensor object, with a public endpoint comparison. -/
 theorem ribbonEvaluation_obj_tensor (I : S.couponSignature.Interpretation C)
     (X Y : S.toDualitySignature.FreeRigid) :
@@ -122,14 +133,9 @@ theorem ribbonEvaluation_δ (I : S.couponSignature.Interpretation C)
   have h : Functor.OplaxMonoidal.δ I.ribbonEvaluation X Y ≍
       Functor.OplaxMonoidal.δ (DualitySignature.FreeRigid.lift
         (fun c : S.toDualitySignature.Obj => I.obj c) I.ribbonGeneratorMap) X Y :=
-    by
-      have hδ : ∀ {F G : MonoidalFunctor S.toDualitySignature.FreeRigid C}, F = G →
-          Functor.OplaxMonoidal.δ F.toFunctor X Y ≍
-            Functor.OplaxMonoidal.δ G.toFunctor X Y := by
-        intro F G hFG
-        cases hFG
-        exact HEq.rfl
-      exact hδ I.ribbonEvaluation_monoidal_def
+    I.ribbonEvaluation_monoidal_data_heq
+      (fun F : MonoidalFunctor S.toDualitySignature.FreeRigid C =>
+        Functor.OplaxMonoidal.δ F.toFunctor X Y)
   rw [DualitySignature.FreeRigid.lift_δ] at h
   have e := congrArg (fun F : S.toDualitySignature.FreeRigid ⥤ C => F.obj (X ⊗ Y))
     I.ribbonEvaluation_def
@@ -155,14 +161,9 @@ theorem ribbonEvaluation_mapWordIso_hom_heq (I : S.couponSignature.Interpretatio
   have h : (DualitySignature.FreeRigid.mapWordIso I.ribbonEvaluation X).hom ≍
       (DualitySignature.FreeRigid.mapWordIso (DualitySignature.FreeRigid.lift
         (fun c : S.toDualitySignature.Obj => I.obj c) I.ribbonGeneratorMap) X).hom :=
-    by
-      have hword : ∀ {F G : MonoidalFunctor S.toDualitySignature.FreeRigid C}, F = G →
-          (DualitySignature.FreeRigid.mapWordIso F.toFunctor X).hom ≍
-            (DualitySignature.FreeRigid.mapWordIso G.toFunctor X).hom := by
-        intro F G hFG
-        cases hFG
-        exact HEq.rfl
-      exact hword I.ribbonEvaluation_monoidal_def
+    I.ribbonEvaluation_monoidal_data_heq
+      (fun F : MonoidalFunctor S.toDualitySignature.FreeRigid C =>
+        (DualitySignature.FreeRigid.mapWordIso F.toFunctor X).hom)
   rw [DualitySignature.FreeRigid.mapWordIso_lift, Iso.refl_hom] at h
   exact h
 
