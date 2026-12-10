@@ -14,9 +14,10 @@ import Mathlib.Tactic.Abel
 
 On a monoid scheme `G` over `S`, the normalized Mumford construction is a homomorphism from
 `Pic(G)` to `Pic(G ×ₛ G)`. It kills classes pulled back from `S`, commutes with pullback along
-homomorphisms, and is invariant under interchange of the factors when `G` is commutative. For a
-class with trivial cube class it is also invariant under left translation by an `S`-point
-(`mumfordClass_pullback_translate_of_cubeClass_eq_one`).
+homomorphisms, also along those lying over a change of base such as the passage to a fibre, so
+isomorphisms of monoid schemes preserve its triviality, and it is invariant under interchange of
+the factors when `G` is commutative. For a class with trivial cube class it is also invariant
+under left translation by an `S`-point (`mumfordClass_pullback_translate_of_cubeClass_eq_one`).
 
 ## References
 
@@ -86,15 +87,51 @@ theorem pullback_pullbackSymmetry_hom_mumfordClass (G : Over S) [MonObj G] [IsCo
     ← Over.comp_left, IsCommMonObj.mul_comm, braiding_hom_fst, braiding_hom_snd, comp_toUnit_assoc,
     mul_comm (pullback (fst G G).left L) (pullback (snd G G).left L)]
 
+/-- The Mumford correspondence commutes with pullback along a morphism of monoid schemes lying
+over a morphism of bases: a scheme morphism `ψ : H ⟶ G` over `b : S' ⟶ S` compatible with the
+units and the multiplications. Base changes and fibres of a monoid scheme are the main examples. -/
+theorem pullback_map_mumfordClass {S' : Scheme.{u}} {G : Over S} {H : Over S'} [MonObj G]
+    [MonObj H] (b : S' ⟶ S) (ψ : H.left ⟶ G.left) (hψ : H.hom ≫ b = ψ ≫ G.hom)
+    (hone : η[H].left ≫ ψ = b ≫ η[G].left)
+    (hmul : μ[H].left ≫ ψ =
+      Limits.pullback.map H.hom H.hom G.hom G.hom ψ ψ b hψ hψ ≫ μ[G].left)
+    (L : LineBundleClass G.left) :
+    pullback (Limits.pullback.map H.hom H.hom G.hom G.hom ψ ψ b hψ hψ) (mumfordClass G L) =
+      mumfordClass H (pullback ψ L) := by
+  have hfst : Limits.pullback.map H.hom H.hom G.hom G.hom ψ ψ b hψ hψ ≫ (fst G G).left =
+      (fst H H).left ≫ ψ := by simp
+  have hsnd : Limits.pullback.map H.hom H.hom G.hom G.hom ψ ψ b hψ hψ ≫ (snd G G).left =
+      (snd H H).left ≫ ψ := by simp
+  have hunit : Limits.pullback.map H.hom H.hom G.hom G.hom ψ ψ b hψ hψ ≫
+      (toUnit (G ⊗ G) ≫ η[G]).left = (toUnit (H ⊗ H) ≫ η[H]).left ≫ ψ := by
+    simp [hone, reassoc_of% hψ]
+  simp only [mumfordClass_apply, div_eq_mul_inv, pullback_mul, pullback_inv, pullback_comp,
+    hfst, hsnd, hunit, ← hmul]
+
 /-- The Mumford correspondence commutes with pullback along a homomorphism of monoid schemes. -/
 @[simp]
 theorem pullback_mumfordClass {G H : Over S} [MonObj G] [MonObj H] (f : G ⟶ H)
     [IsMonHom f] (L : LineBundleClass H.left) :
     pullback (X := Limits.pullback G.hom G.hom) (Y := Limits.pullback H.hom H.hom)
       (f ⊗ₘ f).left (mumfordClass H L) = mumfordClass G (pullback f.left L) := by
-  simp only [mumfordClass_apply, div_eq_mul_inv, pullback_mul, pullback_inv, pullback_comp,
-    ← Over.comp_left, IsMonHom.mul_hom, tensorHom_fst, tensorHom_snd, comp_toUnit_assoc,
-    Category.assoc, IsMonHom.one_hom]
+  rw [Over.tensorHom_left]
+  exact pullback_map_mumfordClass (𝟙 S) f.left (by simp)
+    (by rw [Category.id_comp, ← Over.comp_left, IsMonHom.one_hom])
+    (by rw [← Over.comp_left, IsMonHom.mul_hom, Over.comp_left, Over.tensorHom_left]) L
+
+/-- Pullback along an isomorphism of monoid schemes over `S`, given as a scheme isomorphism
+`ψ : H ⟶ G` over `S` compatible with the units and the multiplications, preserves and reflects
+triviality of the Mumford class. -/
+theorem mumfordClass_pullback_eq_one_iff_of_isIso {G H : Over S} [MonObj G] [MonObj H]
+    (ψ : H.left ⟶ G.left) [IsIso ψ] (hψ : H.hom ≫ 𝟙 S = ψ ≫ G.hom)
+    (hone : η[H].left ≫ ψ = 𝟙 S ≫ η[G].left)
+    (hmul : μ[H].left ≫ ψ =
+      Limits.pullback.map H.hom H.hom G.hom G.hom ψ ψ (𝟙 S) hψ hψ ≫ μ[G].left)
+    (L : LineBundleClass G.left) :
+    mumfordClass H (pullback ψ L) = 1 ↔ mumfordClass G L = 1 := by
+  have h := (pullbackEquiv (asIso (Limits.pullback.map H.hom H.hom G.hom G.hom ψ ψ (𝟙 S) hψ
+    hψ))).map_eq_one_iff (x := mumfordClass G L)
+  rwa [pullbackEquiv_apply, asIso_hom, pullback_map_mumfordClass (𝟙 S) ψ hψ hone hmul L] at h
 
 /-- A line-bundle class pulled back from the base has trivial Mumford correspondence. -/
 @[simp]

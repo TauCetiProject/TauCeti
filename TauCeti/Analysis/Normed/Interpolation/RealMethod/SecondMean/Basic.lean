@@ -40,7 +40,10 @@ This file sets up the second mean and its basic properties.
 * Dilating a representation, `u ↦ u(c ·)` for `c > 0`, multiplies the two weighted norms by
   `c ^ θ` and `c ^ (θ - 1)`. Balancing them shows that the second mean is also the infimum of the
   geometric means `‖t ^ (-θ) u‖_{p₀} ^ (1 - θ) ‖t ^ (1 - θ) u‖_{p₁} ^ θ`
-  (`TauCeti.CompatibleCouple.secondMean_eq_iInf_mul`).
+  (`TauCeti.CompatibleCouple.secondMean_eq_iInf_mul`), and that the weighted norms of a nearly
+  optimal representation can be brought below `N (c / N) ^ r₀` and `N (c / N) ^ r₁` whenever
+  `(1 - θ) r₀ + θ r₁ = 1`
+  (`TauCeti.CompatibleCouple.exists_isMeanRepresentation_meanENorm_le_mul_div_rpow`).
 * For `1 ≤ p₀, p₁` it is a seminorm in `[0, ∞]`: it vanishes at zero, is absolutely homogeneous
   and subadditive.
 * For `1 ≤ p₀, p₁`, any strongly measurable `u` with finite weighted norms is Bochner integrable
@@ -619,6 +622,33 @@ theorem exists_isMeanRepresentation_max_lt {c : ℝ≥0∞} (h : C.secondMean θ
   obtain ⟨u, hu⟩ := iInf_lt_iff.1 h
   obtain ⟨hu, hlt⟩ := iInf_lt_iff.1 hu
   exact ⟨u, hu, hlt⟩
+
+/-- **Balanced representations.** If the second mean of `x` is less than `c > 0`, then for every
+`N > 0` and all `r₀, r₁` with `(1 - θ) r₀ + θ r₁ = 1`, a dilation of a nearly optimal
+representation of `x` has weighted norms at most `N (c / N) ^ r₀` and `N (c / N) ^ r₁`. -/
+theorem exists_isMeanRepresentation_meanENorm_le_mul_div_rpow {c N r₀ r₁ : ℝ}
+    (hc : 0 < c) (hN : 0 < N) (hr : (1 - θ) * r₀ + θ * r₁ = 1)
+    (hx : C.secondMean θ p₀ p₁ x < ENNReal.ofReal c) :
+    ∃ u, C.IsMeanRepresentation u x ∧
+      C.meanENormFst θ p₀ u ≤ ENNReal.ofReal (N * (c / N) ^ r₀) ∧
+      C.meanENormSnd θ p₁ u ≤ ENNReal.ofReal (N * (c / N) ^ r₁) := by
+  obtain ⟨u, hu, hmax⟩ := exists_isMeanRepresentation_max_lt hx
+  let d := (c / N) ^ (r₀ - r₁)
+  have hd : 0 < d := Real.rpow_pos_of_pos (div_pos hc hN) _
+  have hpow (a r : ℝ) (har : (r₀ - r₁) * a + 1 = r) :
+      d ^ a * c = N * (c / N) ^ r := by
+    rw [← Real.rpow_mul (div_pos hc hN).le, ← har,
+      Real.rpow_add_one (div_pos hc hN).ne']
+    field_simp
+  have h₀ : d ^ θ * c = N * (c / N) ^ r₀ := hpow θ r₀ (by nlinarith [hr])
+  have h₁ : d ^ (θ - 1) * c = N * (c / N) ^ r₁ := hpow (θ - 1) r₁ (by nlinarith [hr])
+  refine ⟨_, hu.comp_mul_left hd, ?_, ?_⟩
+  · rw [meanENormFst_comp_mul_left _ hd, ← h₀, ENNReal.ofReal_mul (by positivity)]
+    gcongr
+    exact (le_max_left _ _).trans hmax.le
+  · rw [meanENormSnd_comp_mul_left _ hd, ← h₁, ENNReal.ofReal_mul (by positivity)]
+    gcongr
+    exact (le_max_right _ _).trans hmax.le
 
 @[simp]
 theorem secondMean_zero : C.secondMean θ p₀ p₁ 0 = 0 :=
