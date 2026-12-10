@@ -26,9 +26,9 @@ of [grh-lean, `FrobeniusFactors.lean`][frob].
 
 public section
 
-open Finsupp MvPolynomial TauCeti
+open Finsupp Matrix MvPolynomial
 
-namespace Matrix
+namespace TauCeti
 
 variable {R σ n : Type*} [CommRing R] [Fintype n] [DecidableEq n] {l : ℕ}
   {w : R} {c : σ → ℝ} {u : Fin (l + 1) → n → ℝ} {e : Fin l → ℝ}
@@ -65,10 +65,10 @@ theorem abs_weight_sub_le_of_not_dvd_coeff_transpose_adjugate_list_prod_ofFn
     (hk : ¬ w ^ k ∣ ((List.ofFn A).prod.adjugateᵀ i j).coeff α) :
     |weight c α - ((∑ b, u 0 b) - u 0 i - ((∑ b, u (Fin.last l) b) - u (Fin.last l) j))| ≤
       (Fintype.card n - 1 : ℕ) * (∑ s, e s) + (k : ℝ) - 1 := by
-  have hp := mem_entryFiltration_iff.mp (transpose_adjugate_mem_entryFiltration
-    (list_prod_ofFn_mem_entryFiltration u (-e) A hpos)) i j
-  have hn := mem_entryFiltration_iff.mp (transpose_adjugate_mem_entryFiltration
-    (list_prod_ofFn_mem_entryFiltration (-u) (-e) A hneg)) i j
+  have hp := mem_entryFiltration_iff.mp (transpose_mem_entryFiltration_iff.mpr
+    (adjugate_mem_entryFiltration (list_prod_ofFn_mem_entryFiltration u (-e) A hpos))) i j
+  have hn := mem_entryFiltration_iff.mp (transpose_mem_entryFiltration_iff.mpr
+    (adjugate_mem_entryFiltration (list_prod_ofFn_mem_entryFiltration (-u) (-e) A hneg))) i j
   simp only [Pi.neg_apply, neg_neg, Finset.sum_neg_distrib, nsmul_eq_mul] at hp hn
   refine abs_weight_sub_le_of_not_dvd_coeff ?_ ?_ hk
   · convert hp using 2
@@ -76,4 +76,4 @@ theorem abs_weight_sub_le_of_not_dvd_coeff_transpose_adjugate_list_prod_ofFn
   · convert hn using 2
     ring
 
-end Matrix
+end TauCeti

@@ -176,7 +176,9 @@ theorem algHom_sub_mem_of_mem_gaussFiltration (χ : MvPolynomial σ R →ₐ[R] 
 
 /-- Bounds for opposite Gauss weights confine the weights of coefficients not divisible by
 `w ^ k`. The loss is the common filtration error `e` plus the maximum allowed integral
-coefficient order, `k - 1`. -/
+coefficient order, `k - 1`. This adapts the two-sided divisibility argument of
+`New.FrobeniusCycle.abs_defect_sub_copyWeight_le` in
+[grh-lean, `FrobeniusFactors.lean`](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/ElementaryDivisors/FrobeniusFactors.lean). -/
 theorem abs_weight_sub_le_of_not_dvd_coeff {w : R} {f : MvPolynomial σ R} {e : ℝ}
     (hpos : f ∈ gaussFiltration (adicFiltration w) c (t - e))
     (hneg : f ∈ gaussFiltration (adicFiltration w) (-c) (-t - e))
