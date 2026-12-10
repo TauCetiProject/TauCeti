@@ -155,6 +155,16 @@ theorem associator_vcomp_bendBot_looseComp {a a' b' c' : D} {f : a ⟶ a'}
     ← associator_naturality, vcomp_globular_vcomp, associator_vcomp_leftUnitor,
     ← hcomp_vcomp_cellId]
 
+private theorem hcomp_bendTop_bendBot_bicat (a' b' c' d' : LooseBicat D)
+    (m₁' : a' ⟶ b') (G' : b' ⟶ c') (n₂' : c' ⟶ d') :
+    (ρ_ m₁').inv ▷ (G' ≫ n₂') ≫
+      ((α_ m₁' (𝟙 b') (G' ≫ n₂')).hom ≫
+        (m₁' ◁ ((α_ (𝟙 b') G' n₂').inv ≫
+          (((λ_ G').hom ≫ (ρ_ G').inv) ▷ n₂' ≫ (α_ G' (𝟙 c') n₂').hom)) ≫
+          (α_ m₁' G' (𝟙 c' ≫ n₂')).inv)) ≫
+      (m₁' ≫ G') ◁ (λ_ n₂').hom = (α_ m₁' G' n₂').inv := by
+  bicategory
+
 /-- A top bend and a bottom bend for the same companion composed horizontally cancel to the
 inverse associator. -/
 theorem hcomp_bendTop_bendBot {a b b' c' : D} {g : b ⟶ b'}
@@ -165,25 +175,8 @@ theorem hcomp_bendTop_bendBot {a b b' c' : D} {g : b ⟶ b'}
     vcomp_vcomp_globular,
     hcomp_hcomp_eq_associatorInv_vcomp G.unit G.counit (cellId n₂),
     vcomp_vcomp_globular, G.hcomp_unit_counit]
-  let a' : LooseBicat D := ⟨a⟩; let b'' : LooseBicat D := ⟨b⟩
-  let b''' : LooseBicat D := ⟨b'⟩; let c'' : LooseBicat D := ⟨c'⟩
-  let m₁' : a' ⟶ b'' := m₁; let G' : b'' ⟶ b''' := G.loose; let n₂' : b''' ⟶ c'' := n₂
-  have hb :
-      CategoryTheory.Bicategory.whiskerRight (CategoryTheory.Bicategory.rightUnitor m₁').inv
-          (G' ≫ n₂') ≫
-        ((CategoryTheory.Bicategory.associator m₁' (𝟙 b'') (G' ≫ n₂')).hom ≫
-          (CategoryTheory.Bicategory.whiskerLeft m₁'
-            ((CategoryTheory.Bicategory.associator (𝟙 b'') G' n₂').inv ≫
-              (CategoryTheory.Bicategory.whiskerRight
-                ((CategoryTheory.Bicategory.leftUnitor G').hom ≫
-                  (CategoryTheory.Bicategory.rightUnitor G').inv) n₂' ≫
-                (CategoryTheory.Bicategory.associator G' (𝟙 b''') n₂').hom)) ≫
-            (CategoryTheory.Bicategory.associator m₁' G' (𝟙 b''' ≫ n₂')).inv)) ≫
-        CategoryTheory.Bicategory.whiskerLeft (m₁' ≫ G')
-          (CategoryTheory.Bicategory.leftUnitor n₂').hom =
-      (CategoryTheory.Bicategory.associator m₁' G' n₂').inv := by bicategory
-  simp only [LooseBicat.hom_comp_def,
-    LooseBicat.rightUnitor_inv, LooseBicat.leftUnitor_hom,
+  have hb := hcomp_bendTop_bendBot_bicat ⟨a⟩ ⟨b⟩ ⟨b'⟩ ⟨c'⟩ m₁ G.loose n₂
+  simp only [LooseBicat.hom_comp_def, LooseBicat.rightUnitor_inv, LooseBicat.leftUnitor_hom,
     LooseBicat.associator_hom, LooseBicat.associator_inv, LooseBicat.whiskerLeft_def,
     LooseBicat.whiskerRight_def, Globular.whiskerLeft_def, Globular.whiskerRight_def,
     PseudoDoubleCategory.vcomp_assoc_globular_left] at hb ⊢
@@ -442,22 +435,12 @@ theorem slideEquiv_globular {a b : D} (m n : Loose a b) (α : Globular m n) :
   have h : ((Companion.id a).slideEquiv (Companion.id b) m n).symm φ = α := by
     dsimp only [φ]
     rw [slideEquiv_symm_apply, id_bendTop, id_bendBot]
-    let m' : (⟨a⟩ : LooseBicat D) ⟶ ⟨b⟩ := m
-    let n' : (⟨a⟩ : LooseBicat D) ⟶ ⟨b⟩ := n
-    let α' : m' ⟶ n' := α
-    have hb :
-        ((CategoryTheory.Bicategory.rightUnitor m').inv ≫
-          ((CategoryTheory.Bicategory.rightUnitor m').hom ≫ α' ≫
-            (CategoryTheory.Bicategory.leftUnitor n').inv)) ≫
-          (CategoryTheory.Bicategory.leftUnitor n').hom = α' := by bicategory
-    dsimp only [m', n', α'] at hb
-    simpa only [Companion.id_loose, LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom,
-      LooseBicat.leftUnitor_inv, LooseBicat.rightUnitor_hom, LooseBicat.rightUnitor_inv,
-      Globular.comp_def, PseudoDoubleCategory.vcomp_assoc_globular_left,
-      PseudoDoubleCategory.vcomp_assoc_globular_right] using hb
-  have he := congrArg ((Companion.id a).slideEquiv (Companion.id b) m n) h.symm
-  rw [Equiv.apply_symm_apply] at he
-  exact he
+    simp only [Companion.id_loose, Globular.comp_def]
+    rw [← vcomp_vcomp_globular (α := rightUnitorInv m),
+      PseudoDoubleCategory.rightUnitorInv_vcomp, PseudoDoubleCategory.id_vcomp,
+      vcomp_vcomp_globular, PseudoDoubleCategory.leftUnitorInv_vcomp,
+      PseudoDoubleCategory.vcomp_id]
+  exact ((Equiv.symm_apply_eq _).mp h).symm
 
 /-- Sliding an identity cell across identity companions gives the composite of unitors. -/
 theorem slideEquiv_cellId {a b : D} (m : Loose a b) :
