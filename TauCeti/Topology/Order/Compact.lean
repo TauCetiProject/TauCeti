@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Support
 public import Mathlib.Topology.Connected.Clopen
 public import Mathlib.Topology.Order.Compact
 
@@ -27,6 +28,9 @@ A function continuous on an open set containing the product `K × S` of two comp
 strictly above `a` on it stays strictly above some `b > a` on a whole tube `U × S` around it
 (`IsCompact.exists_isOpen_forall_lt_of_forall_lt`): a minimum over the compact product separates
 it from `a`, and the tube lemma `generalized_tube_lemma` widens `K` to an open set `U`.
+
+A compactly supported function on a linear order without maximum vanishes eventually along
+`atTop` (`HasCompactSupport.eventuallyEq_zero_atTop`), since `atTop ≤ cocompact`.
 -/
 
 public section
@@ -123,3 +127,11 @@ theorem IsCompact.exists_isOpen_forall_lt_of_forall_lt {Y Z α : Type*} [Topolog
     generalized_tube_lemma hK hS (hf.isOpen_inter_preimage hD (isOpen_Ioi (a := b)))
       fun p hp ↦ ⟨hKS hp, hbc.trans_le (hc p hp)⟩
   exact ⟨U, hU, hKU, b, hab, fun x hx s hs ↦ (hUS' (mk_mem_prod hx (hSS' hs))).2⟩
+
+/-- A compactly supported function on a linear order with no maximum vanishes eventually along
+`atTop`. -/
+theorem HasCompactSupport.eventuallyEq_zero_atTop {α M : Type*} [TopologicalSpace α]
+    [LinearOrder α] [ClosedIciTopology α] [NoMaxOrder α] [Zero M] {f : α → M}
+    (hf : HasCompactSupport f) : f =ᶠ[atTop] 0 :=
+  (hasCompactSupport_iff_eventuallyEq.mp hf).filter_mono
+    (atTop_le_cocompact.trans cocompact_le_coclosedCompact)

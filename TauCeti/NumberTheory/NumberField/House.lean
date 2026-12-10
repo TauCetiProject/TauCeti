@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Polynomial.SupNorm.Basic
 public import TauCeti.NumberTheory.NumberField.AdjoinPair
 
 import Mathlib.RingTheory.DedekindDomain.IntegralClosure
+import TauCeti.Analysis.Normed.Module.Basic
 
 /-!
 # Bounds on the house of an algebraic number
