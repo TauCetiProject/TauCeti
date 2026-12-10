@@ -44,7 +44,8 @@ We prove the elementary facts about these notions:
 * every normed space has martingale type `1` with constant `1`, for every outer exponent, by the
   triangle inequality;
 * a martingale type bound passes to every smaller positive exponent, and a cotype bound to every
-  larger exponent, because the `ℓˢ` norm is antitone in `s`;
+  larger exponent, because the `ℓˢ` norm is antitone in `s`; in particular a cotype bound gives the
+  same bound for the maximal jump `TauCeti.jumpMax`, the `ℓ^∞` norm of the jumps;
 * martingale type and cotype bounds pass to every Banach space that embeds by a linear isometry,
   since a continuous linear map sends martingales to martingales; in particular they are
   invariant under linear isometric equivalences;
@@ -60,6 +61,8 @@ We prove the elementary facts about these notions:
 * `TauCeti.jumpNorm f N s`: the `ℓˢ` norm of `(f 0, f 1 - f 0, …, f N - f (N - 1))`.
 * `TauCeti.jumpTerm f ω`: the family `(‖f 0 ω‖, ‖f 1 ω - f 0 ω‖, …)` of jump terms, whose first
   `N + 1` entries have `ℓˢ` norm `jumpNorm f N s ω` (`TauCeti.jumpNorm_eq_sum_jumpTerm`).
+* `TauCeti.jumpMax f N`: the largest of the first `N + 1` jump terms, the `ℓ^∞` norm of
+  `(f 0, f 1 - f 0, …, f N - f (N - 1))`.
 * `TauCeti.MartingaleTypeBound X t r C`, `TauCeti.MartingaleCotypeBound X q r C`: martingale type
   and cotype bounds tested on finite probability spaces.
 
@@ -79,6 +82,8 @@ We prove the elementary facts about these notions:
   the defining inequalities.
 * `TauCeti.MartingaleTypeBound.mono`, `TauCeti.MartingaleCotypeBound.mono`: monotonicity in the
   exponent and the constant.
+* `TauCeti.jumpMax_le_jumpNorm`, `TauCeti.MartingaleCotypeBound.eLpNorm_jumpMax_le`: the maximal
+  jump is at most every jump norm, so a cotype bound also bounds the maximal jump.
 * `TauCeti.MartingaleTypeBound.of_linearIsometry`,
   `TauCeti.MartingaleCotypeBound.of_linearIsometry`, `LinearIsometryEquiv.martingaleTypeBound_iff`,
   `LinearIsometryEquiv.martingaleCotypeBound_iff`: bounds pass to subspaces and are invariant under
@@ -232,6 +237,81 @@ theorem eLpNorm_jumpNorm_le_of_exponent_le [MeasurableSpace Ω] {μ : Measure Ω
     (p : ℝ≥0∞) : eLpNorm (jumpNorm f N t) p μ ≤ eLpNorm (jumpNorm f N s) p μ :=
   eLpNorm_mono_eNorm (aemeasurable_jumpNorm hf t).aestronglyMeasurable fun ω ↦
     jumpNorm_le_jumpNorm_of_exponent_le f N hs hst ω
+
+/-- The maximal jump of `f : ℕ → Ω → E` up to time `N`: the pointwise `ℓ^∞` norm
+`max (‖f 0‖, ‖f 1 - f 0‖, …, ‖f N - f (N - 1)‖)` of the initial value and the first `N`
+differences: the `ℓ^∞` counterpart of `TauCeti.jumpNorm f N s`, used for martingale
+cotype `∞`. -/
+noncomputable def jumpMax (f : ℕ → Ω → E) (N : ℕ) (ω : Ω) : ℝ≥0∞ :=
+  (range (N + 1)).sup (jumpTerm f ω)
+
+/-- Unfolding lemma for `TauCeti.jumpMax`. -/
+theorem jumpMax_def (f : ℕ → Ω → E) (N : ℕ) (ω : Ω) :
+    jumpMax f N ω = (range (N + 1)).sup (jumpTerm f ω) :=
+  (rfl)
+
+/-- The maximal jump up to time `N` is at most `c` if and only if each of the first `N + 1` jump
+terms is. -/
+theorem jumpMax_le_iff {f : ℕ → Ω → E} {N : ℕ} {ω : Ω} {c : ℝ≥0∞} :
+    jumpMax f N ω ≤ c ↔ ∀ j ≤ N, jumpTerm f ω j ≤ c := by
+  simp [jumpMax_def]
+
+/-- Each jump term up to time `N` is at most the maximal jump up to time `N`. -/
+theorem jumpTerm_le_jumpMax (f : ℕ → Ω → E) {j N : ℕ} (hj : j ≤ N) (ω : Ω) :
+    jumpTerm f ω j ≤ jumpMax f N ω :=
+  le_sup (f := jumpTerm f ω) (mem_range.2 (Nat.lt_succ_of_le hj))
+
+/-- The maximal jump of a sequence that does not move is the norm of its value. -/
+@[simp]
+theorem jumpMax_const (g : Ω → E) (N : ℕ) (ω : Ω) : jumpMax (fun _ ↦ g) N ω = ‖g ω‖ₑ := by
+  refine le_antisymm (jumpMax_le_iff.2 fun j _ ↦ ?_) ?_
+  · cases j <;> simp
+  · simpa using jumpTerm_le_jumpMax (fun _ ↦ g) (Nat.zero_le N) ω
+
+/-- If the first `N + 1` values have norm at most `c` at `ω`, then the maximal jump up to time `N`
+is at most `2 c`. -/
+theorem jumpMax_le_two_mul {f : ℕ → Ω → E} {N : ℕ} {ω : Ω} {c : ℝ≥0∞}
+    (h : ∀ j ≤ N, ‖f j ω‖ₑ ≤ c) : jumpMax f N ω ≤ 2 * c := by
+  refine jumpMax_le_iff.2 fun j hj ↦ ?_
+  cases j with
+  | zero => simpa [two_mul] using (h 0 hj).trans le_add_self
+  | succ j =>
+    rw [jumpTerm_succ, two_mul]
+    exact eNorm_sub_le.trans (add_le_add (h _ hj) (h _ (Nat.le_of_succ_le hj)))
+
+/-- The maximal jump is at most the jump norm with any exponent `s > 0`, as the `ℓ^∞` norm is at
+most every `ℓˢ` norm. -/
+theorem jumpMax_le_jumpNorm (f : ℕ → Ω → E) (N : ℕ) {s : ℝ} (hs : 0 < s) (ω : Ω) :
+    jumpMax f N ω ≤ jumpNorm f N s ω := by
+  rw [jumpNorm_eq_sum_jumpTerm]
+  refine Finset.sup_le fun j hj ↦ ?_
+  calc jumpTerm f ω j = (jumpTerm f ω j ^ s) ^ (1 / s) := by
+        rw [one_div, ENNReal.rpow_rpow_inv hs.ne']
+    _ ≤ (∑ i ∈ range (N + 1), jumpTerm f ω i ^ s) ^ (1 / s) :=
+        ENNReal.rpow_le_rpow
+          (single_le_sum (f := fun i ↦ jumpTerm f ω i ^ s) (fun _ _ ↦ zero_le) hj) (by positivity)
+
+/-- The maximal jump of a.e. strongly measurable functions is a.e. measurable. -/
+theorem aemeasurable_jumpMax [MeasurableSpace Ω] {μ : Measure Ω} {f : ℕ → Ω → E} {N : ℕ}
+    (hf : ∀ n ≤ N, AEStronglyMeasurable (f n) μ) : AEMeasurable (jumpMax f N) μ := by
+  have h : jumpMax f N = (range (N + 1)).sup fun j ω ↦ jumpTerm f ω j := by
+    funext ω
+    rw [jumpMax_def, Finset.sup_apply]
+  rw [h]
+  refine Finset.sup_induction (p := fun g : Ω → ℝ≥0∞ ↦ AEMeasurable g μ) aemeasurable_const
+    (fun _ ha _ hb ↦ ha.sup hb) fun j hj ↦ ?_
+  have hj := Nat.lt_succ_iff.1 (mem_range.1 hj)
+  cases j with
+  | zero => exact (hf 0 hj).eNorm
+  | succ j => exact ((hf _ hj).sub (hf _ (Nat.le_of_succ_le hj))).eNorm
+
+/-- The `Lᵖ` norm of the maximal jump is at most that of the jump norm with any exponent
+`s > 0`. -/
+theorem eLpNorm_jumpMax_le_eLpNorm_jumpNorm [MeasurableSpace Ω] {μ : Measure Ω}
+    {f : ℕ → Ω → E} {N : ℕ} (hf : ∀ n ≤ N, AEStronglyMeasurable (f n) μ) {s : ℝ} (hs : 0 < s)
+    (p : ℝ≥0∞) : eLpNorm (jumpMax f N) p μ ≤ eLpNorm (jumpNorm f N s) p μ :=
+  eLpNorm_mono_eNorm (aemeasurable_jumpMax hf).aestronglyMeasurable fun ω ↦ by
+    simpa only [eNorm_eq_self] using jumpMax_le_jumpNorm f N hs ω
 
 /-- On a finite space with a finite measure, the `p`-th power of the `Lᵖ` norm of the jump norm
 with exponent `p > 0` is the sum of the `p`-th moments of the initial value and of the
@@ -393,6 +473,17 @@ theorem MartingaleCotypeBound.mono {q r : ℝ} {C : ℝ≥0} (h : MartingaleCoty
   exact (eLpNorm_jumpNorm_le_of_exponent_le
     (fun k _ ↦ ((hf.stronglyMeasurable k).mono (F.le k)).aestronglyMeasurable) hq hqu _).trans
     ((h S ν F f hf n).trans (mul_le_mul' (by exact_mod_cast hCD) le_rfl))
+
+/-- A martingale cotype bound with a positive inner exponent `q` gives the bound with the same
+constant for the maximal jump: cotype `q` implies cotype `∞`. -/
+theorem MartingaleCotypeBound.eLpNorm_jumpMax_le {q r : ℝ} {C : ℝ≥0}
+    (h : MartingaleCotypeBound X q r C) (hq : 0 < q) {S : Type} [Finite S]
+    [a : MeasurableSpace S] {ν : Measure S} [IsProbabilityMeasure ν] {F : Filtration ℕ a}
+    {f : ℕ → S → X} (hf : Martingale f F ν) (n : ℕ) :
+    eLpNorm (jumpMax f n) (.ofReal r) ν ≤ C * eLpNorm (f n) (.ofReal r) ν :=
+  (eLpNorm_jumpMax_le_eLpNorm_jumpNorm
+    (fun k _ ↦ ((hf.stronglyMeasurable k).mono (F.le k)).aestronglyMeasurable) hq _).trans
+    (h.eLpNorm_jumpNorm_le hf n)
 
 section LinearIsometry
 
