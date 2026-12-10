@@ -33,7 +33,7 @@ variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 /-- The factor left after scaling `π X + b X^(k+1) + O(X^(2k+1))` by a root of
 `b c^k = -π` and removing `π c` has linear coefficient `1` and reduces to `X - X^(k+1)`
 modulo `π`. -/
-theorem exists_rescale_eq_mul_lubinTate_normalization {π c : R} {b : Rˣ} {k : ℕ}
+theorem exists_rescale_eq_C_mul_and_C_dvd_sub_sub_X_pow {π c : R} {b : Rˣ} {k : ℕ}
     (hk : k ≠ 0) (hc : (b : R) * c ^ k = -π) (H : R⟦X⟧) :
     ∃ G : R⟦X⟧, coeff 1 G = 1 ∧ C π ∣ G - (X - X ^ (k + 1)) ∧
       rescale c (C π * X + C (b : R) * X ^ (k + 1) + X ^ (2 * k + 1) * H) =
@@ -64,7 +64,7 @@ over a local coefficient ring `R`. If `π` is a nonunit and acts regularly on th
 and `b c^k = -π` with `b` a unit, the normalized rescaling `T(c X)/c` comes from a series `Y`
 over `R` satisfying
 `Y - Y^(k+1) ≡ X` modulo `π`. -/
-theorem exists_map_eq_and_C_dvd_sub_pow_of_rescale_eq [IsLocalRing R]
+theorem exists_map_eq_and_C_dvd_sub_pow_sub_X_of_rescale_eq [IsLocalRing R]
     [FaithfulSMul R S] {π c : R} (hπ : π ∈ IsLocalRing.maximalIdeal R)
     (hπS : IsLeftRegular (algebraMap R S π))
     {b : Rˣ} {k : ℕ} (hc : (b : R) * c ^ k = -π)
@@ -89,7 +89,7 @@ theorem exists_map_eq_and_C_dvd_sub_pow_of_rescale_eq [IsLocalRing R]
   have hVs : HasSubst V := .of_constantCoeff_zero' hV₀
   rw [hT₁, one_mul, ← smul_eq_C_mul, algebraMap_smul S] at hV
   let F : R⟦X⟧ := C π * X + C (b : R) * X ^ (k + 1) + X ^ (2 * k + 1) * H
-  obtain ⟨G, hG₁, hGπ, hF⟩ := exists_rescale_eq_mul_lubinTate_normalization hk hc H
+  obtain ⟨G, hG₁, hGπ, hF⟩ := exists_rescale_eq_C_mul_and_C_dvd_sub_sub_X_pow hk hc H
   -- Conjugate the equation by the scaling `c` and cancel `c` on both sides.
   have hv : rescale (φ π) V = φ π • G.subst V := by
     have h : c • rescale (φ π) V = c • (π • G.subst V) := calc

@@ -66,7 +66,7 @@ theorem exists_rescale_eq_and_C_dvd_sub_sumXPowPow {p : ℕ} [Fact p.Prime] {f :
   have hπreg : IsLeftRegular (φ π) :=
     IsLeftCancelMulZero.mul_left_cancel_of_ne_zero (fun h ↦ hπ₀ (Subtype.ext h))
   have hkp : p ^ f - 1 + 1 = p ^ f := by omega
-  obtain ⟨Y, hY, hY₀, _, hYπ⟩ := exists_map_eq_and_C_dvd_sub_pow_of_rescale_eq
+  obtain ⟨Y, hY, hY₀, _, hYπ⟩ := exists_map_eq_and_C_dvd_sub_pow_sub_X_of_rescale_eq
     hπm hπreg hc hT₀ hT₁ H (by simpa only [hkp, ValuationSubring.algebraMap_apply] using hT)
   rw [hkp] at hYπ
   exact ⟨c, Y, hnorm, hY, C_dvd_sub_sumXPowPow_of_C_dvd_sub_pow_sub_X hπp hf hY₀ hYπ⟩
