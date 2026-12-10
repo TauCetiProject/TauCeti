@@ -38,8 +38,9 @@ basic theorems about this class.
   only on `p`, `C`, `δ`, a bound for `‖T‖` and the dimension of `V`
   (`TauCeti.exists_mul_volume_lt_enorm_le_of_hasStandardKernel`,
   `TauCeti.exists_eLpNorm_le_of_hasStandardKernel`). A standard kernel satisfies Hörmander's
-  condition with a bound depending only on `C`, `δ` and `V`
-  (`TauCeti.HasStandardKernel.setLIntegral_enorm_sub_le`), so these are the real
+  condition in each variable with a bound depending only on `C`, `δ` and `V`
+  (`TauCeti.HasStandardKernel.setLIntegral_enorm_sub_le`,
+  `TauCeti.HasStandardKernel.setLIntegral_enorm_sub_left_le`), so these are the real
   Calderón–Zygmund theorems under Hörmander's condition on `V`
   (`TauCeti.exists_mul_volume_lt_enorm_le_of_hormander`, `TauCeti.exists_eLpNorm_le_of_hormander`),
   whose hypotheses on the adjoint the adjoint theorem supplies.
@@ -53,7 +54,9 @@ basic theorems about this class.
   Hörmander's condition (`TauCeti.HasStandardKernel.bmoSeminorm_le`,
   `TauCeti.HasStandardKernel.memBMO`), by the general bound for kernels satisfying Hörmander's
   condition in the first variable
-  (`ContinuousLinearMap.setLAverage_enorm_sub_setAverage_le_of_hormander`).
+  (`ContinuousLinearMap.setLAverage_enorm_sub_setAverage_le_of_hormander`). The extension of `T`
+  to every essentially bounded function, defined modulo constants, is in
+  `TauCeti.MeasureTheory.Integral.CalderonZygmund.EssentiallyBounded`.
 * **The Coifman–Rochberg–Weiss theorem.** For `b : V → ℝ` of bounded mean oscillation and
   `1 < p < ∞`, the commutator `[b, T] f = b T f - T (b f)` satisfies
   `‖[b, T] f‖_p ≤ A ‖b‖_{BMO} ‖f‖_p` (`TauCeti.HasStandardKernel.exists_eLpNorm_smul_sub_le`), and
@@ -480,10 +483,24 @@ theorem setLIntegral_enorm_sub_le (h : HasStandardKernel T K C δ) (y y' : V) :
     (fun r hr ↦ by rw [Measure.addHaar_closedBall _ _ hr.le, Real.rpow_natCast, mul_comm])
     h.exponent_pos fun _ hx ↦ h.norm_sub_le_mul_rpow hx
 
+/-- **Hörmander's condition in the first variable.** A standard kernel satisfies Hörmander's
+integral condition in its first variable, `∫_{dist y x' > 2 dist x x'} ‖K x y - K x' y‖ dy ≤ B`,
+with the bound `B` of `TauCeti.HasStandardKernel.setLIntegral_enorm_sub_le`. -/
+theorem setLIntegral_enorm_sub_left_le (h : HasStandardKernel T K C δ) (x x' : V) :
+    ∫⁻ y in {y | 2 * dist x x' < dist y x'}, ‖K x y - K x' y‖ₑ ≤
+      C * volume (ball (0 : V) 1) *
+        ENNReal.ofReal (2 ^ (Module.finrank ℝ V : ℝ) / (2 ^ δ - 1)) :=
+  setLIntegral_enorm_sub_le_of_norm_sub_le_mul_rpow (K := fun y x ↦ K x y)
+    (fun r hr ↦ by rw [Measure.addHaar_closedBall _ _ hr.le, Real.rpow_natCast, mul_comm])
+    h.exponent_pos fun y hy ↦ by
+      rw [norm_sub_rev, Real.rpow_neg dist_nonneg, ← mul_assoc, ← div_eq_mul_inv, dist_comm x x']
+      exact (le_add_of_nonneg_left (norm_nonneg _)).trans
+        (h.norm_sub_add_norm_sub_le y x' x (by rwa [dist_comm x' x]))
+
 variable (V C δ) in
 /-- The bound in Hörmander's condition (`TauCeti.HasStandardKernel.setLIntegral_enorm_sub_le`) is
 finite. -/
-private theorem coe_mul_volume_ball_mul_ofReal_ne_top :
+theorem coe_mul_volume_ball_mul_ofReal_ne_top :
     C * volume (ball (0 : V) 1) *
       ENNReal.ofReal (2 ^ (Module.finrank ℝ V : ℝ) / (2 ^ δ - 1)) ≠ ∞ :=
   ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top measure_ball_lt_top.ne)
@@ -686,16 +703,17 @@ private theorem norm_opKernel_sub_left_le {x x' y : V} (hy : 2 * dist x x' < dis
   rw [opKernel, opKernel, ← map_sub, offDiag_of_ne hxy, offDiag_of_ne hx'y]
   exact ContinuousLinearMap.opNorm_lsmul_apply_le _
 
+omit [CompleteSpace F] in
 /-- **Hörmander's condition in the first variable** for the operator-valued kernel, with the bound
 of `TauCeti.HasStandardKernel.setLIntegral_enorm_sub_le`. -/
 private theorem setLIntegral_enorm_opKernel_sub_left_le (h : HasStandardKernel T K C δ)
     (x x' : V) :
     ∫⁻ y in {y | 2 * dist x x' < dist y x'}, ‖opKernel F ℝ K x y - opKernel F ℝ K x' y‖ₑ ≤
       C * volume (ball (0 : V) 1) *
-        ENNReal.ofReal (2 ^ (Module.finrank ℝ V : ℝ) / (2 ^ δ - 1)) := by
-  refine (setLIntegral_mono' (measurableSet_lt measurable_const (by fun_prop))
-    fun y hy ↦ eNorm_le_iff_norm_le.2 (norm_opKernel_sub_left_le hy)).trans ?_
-  simpa only [← map_sub, RCLike.eNorm_conj] using h.adjoint.setLIntegral_enorm_sub_le x x'
+        ENNReal.ofReal (2 ^ (Module.finrank ℝ V : ℝ) / (2 ^ δ - 1)) :=
+  (setLIntegral_mono' (measurableSet_lt measurable_const (by fun_prop))
+    fun y hy ↦ eNorm_le_iff_norm_le.2 (norm_opKernel_sub_left_le hy)).trans
+    (h.setLIntegral_enorm_sub_left_le x x')
 
 omit [CompleteSpace F] in
 /-- `TauCeti.HasStandardKernel.ae_apply_eq_integral_of_isOpen` for the realification
