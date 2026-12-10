@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.Shape
 import Mathlib.FieldTheory.KummerPolynomial
 import TauCeti.Algebra.MvPolynomial.Equiv
+import TauCeti.FieldTheory.Perfect
+import TauCeti.RingTheory.MvPolynomial.Ideal
 import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.PointCount
 
 /-!
@@ -48,8 +50,9 @@ there is at most one of them because the Frobenius map of `K` is injective.
   radical ideal of `k[x]` with finite-dimensional quotient has as many points in a separably
   closed extension as the dimension of its quotient.
 
-* `TauCeti.comap_aeval_span_X_pow_sub_C`: the ideal `(X_0 ^ p - t, X_1, …, X_n)` of
-  `k[X_0, …, X_n]` is the preimage of `(x ^ p - t)` under `X_0 ↦ x`, `X_i ↦ 0` for `i ≠ 0`.
+* `TauCeti.comap_killCompl_span_X_pow_sub_C`: over any commutative ring `R`, the ideal
+  `(X_0 ^ p - t, X_1, …, X_n)` of `R[X_0, …, X_n]` is the preimage of `(x ^ p - t)` under
+  `X_0 ↦ x`, `X_i ↦ 0` for `i ≠ 0`.
 * `TauCeti.isMaximal_span_insert_X_pow_sub_C_iff`,
   `TauCeti.finrank_quotient_span_insert_X_pow_sub_C` and
   `TauCeti.subsingleton_zeroLocus_span_insert_X_pow_sub_C`: the facts above for the ideal
@@ -147,16 +150,6 @@ theorem card_zeroLocus_span_X_pow_sub_C (K : Type*) [Field K] [PerfectField K] [
     ⟨(subsingleton_zeroLocus_span_X_pow_sub_C K p t).coe_sort, ?_⟩
   exact ⟨⟨fun _ ↦ b, by simpa [zeroLocus_span_X_pow_sub_C, frobenius_def] using hb⟩⟩
 
-/-- Over an imperfect field `k` of exponential characteristic `p`, the Frobenius map is not
-surjective, so some `t ∈ k` is not a `p`-th power; then `p ≠ 1`, so `p` is prime. -/
-private theorem prime_and_exists_forall_pow_ne (hk : ¬PerfectField k) (p : ℕ) [ExpChar k p] :
-    p.Prime ∧ ∃ t : k, ∀ b : k, b ^ p ≠ t := by
-  obtain ⟨t, ht⟩ : ∃ t : k, ∀ b : k, b ^ p ≠ t := by
-    by_contra! h
-    have : PerfectRing k p := .ofSurjective k p fun t ↦ by simpa [frobenius_def] using h t
-    exact hk (PerfectRing.toPerfectField k p)
-  exact ⟨(expChar_is_prime_or_one k p).resolve_right fun h ↦ ht t (by simp [h]), t, ht⟩
-
 /-- **Over an imperfect field the count of points of a zero-dimensional radical ideal fails.**
 If `k` is not perfect, the one-variable polynomial ring over `k` has a maximal ideal `I` with
 finite-dimensional quotient that has fewer points than `dim_k (k[x] ⧸ I)` in every extension `K`
@@ -166,7 +159,7 @@ theorem exists_isMaximal_card_zeroLocus_lt_finrank (hk : ¬PerfectField k) :
       ∀ (K : Type*) [Field K] [Algebra k K],
         Nat.card (zeroLocus K I) < finrank k (MvPolynomial Unit k ⧸ I) := by
   obtain ⟨p, _⟩ := ExpChar.exists k
-  obtain ⟨hp, t, ht⟩ := prime_and_exists_forall_pow_ne hk p
+  obtain ⟨hp, t, ht⟩ := prime_and_exists_forall_pow_ne_of_not_perfectField p hk
   refine ⟨_, (isMaximal_span_X_pow_sub_C_iff hp).2 ht,
     moduleFinite_quotient_span_X_pow_sub_C hp.ne_zero t, fun K _ _ ↦ ?_⟩
   rw [finrank_quotient_span_X_pow_sub_C hp.ne_zero]
@@ -191,61 +184,47 @@ section Shape
 
 variable {n : ℕ}
 
-/-- The ideal `(X_0 ^ p - t, X_1, …, X_n)` of `k[X_0, …, X_n]` is the preimage of `(x ^ p - t)`
-under the map `k[X_0, …, X_n] → k[x]` sending `X_0` to `x` and the other variables to `0`. -/
-theorem comap_aeval_span_X_pow_sub_C (p : ℕ) (t : k) :
-    (Ideal.span {(X () ^ p - C t : MvPolynomial Unit k)}).comap
-        (aeval (Pi.single 0 (X ()) : Fin (n + 1) → MvPolynomial Unit k)) =
+section CommRing
+
+variable {R : Type*} [CommRing R]
+
+/-- The ideal `(X_0 ^ p - t, X_1, …, X_n)` of `R[X_0, …, X_n]` is the preimage of `(x ^ p - t)`
+under the map `R[X_0, …, X_n] → R[x]` sending `X_0` to `x` and the other variables to `0`, which
+is `MvPolynomial.killCompl` for the renaming of the single variable `x` to `X_0`. -/
+theorem comap_killCompl_span_X_pow_sub_C (p : ℕ) (t : R) :
+    (Ideal.span {(X () ^ p - C t : MvPolynomial Unit R)}).comap
+        (killCompl (Function.injective_of_subsingleton fun _ : Unit ↦ (0 : Fin (n + 1)))) =
       Ideal.span (insert (X 0 ^ p - C t) (X '' {i | i ≠ 0})) := by
-  set π := aeval (R := k) (Pi.single 0 (X ()) : Fin (n + 1) → MvPolynomial Unit k)
-  set ι := rename (R := k) fun _ : Unit ↦ (0 : Fin (n + 1))
-  set J : Ideal (MvPolynomial (Fin (n + 1)) k) :=
-    Ideal.span (insert (X 0 ^ p - C t) (X '' {i | i ≠ 0}))
-  refine le_antisymm (fun f hf ↦ ?_) (Ideal.span_le.2 ?_)
-  · -- Modulo the variables `X_i`, `i ≠ 0`, the polynomial `f` agrees with `ι (π f)`, a polynomial
-    -- in `X_0` alone that is a multiple of `X_0 ^ p - t`.
-    have hcomp : (Ideal.Quotient.mkₐ k J).comp (ι.comp π) = Ideal.Quotient.mkₐ k J := by
-      refine algHom_ext fun i ↦ ?_
-      rcases eq_or_ne i 0 with rfl | hi
-      · simp [π, ι]
-      · simp only [AlgHom.comp_apply, aeval_X, π, Pi.single_eq_of_ne hi, map_zero,
-          Ideal.Quotient.mkₐ_eq_mk]
-        exact (Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.subset_span
-          (Set.mem_insert_of_mem _ (Set.mem_image_of_mem X hi)))).symm
-    have h₁ : ι (π f) ∈ J := by
-      have h := Ideal.mem_map_of_mem ι (Ideal.mem_comap.1 hf)
-      rw [Ideal.map_span, Set.image_singleton] at h
-      refine Ideal.span_le.2 ?_ h
-      simpa [ι] using Ideal.subset_span (Set.mem_insert _ _)
-    have h₂ : f - ι (π f) ∈ J := Ideal.Quotient.eq.1 congr($hcomp.symm f)
-    simpa using J.add_mem h₂ h₁
-  · rintro _ (rfl | ⟨i, hi, rfl⟩)
-    · simp [π]
-    · simp [π, hi.out]
+  set f := fun _ : Unit ↦ (0 : Fin (n + 1))
+  have hf : Function.Injective f := Function.injective_of_subsingleton f
+  -- `(x ^ p - t)` is the image of `(X_0 ^ p - t)`, and the kernel is spanned by `X_1, …, X_n`.
+  have hmap : Ideal.span {(X () ^ p - C t : MvPolynomial Unit R)} =
+      (Ideal.span {(X 0 ^ p - C t : MvPolynomial (Fin (n + 1)) R)}).map (killCompl hf) := by
+    rw [Ideal.map_span, Set.image_singleton, ← rename_X f (), map_sub, map_pow,
+      killCompl_rename_app, killCompl_C]
+  rw [hmap,
+    Ideal.comap_map_of_surjective (killCompl (R := R) hf) fun g ↦ ⟨_, killCompl_rename_app hf g⟩,
+    ← RingHom.ker_eq_comap_bot, ker_killCompl hf, Ideal.span_insert]
+  congr 3
+  ext i
+  simp [f]
 
-/-- The map `k[X_0, …, X_n] → k[x]` sending `X_0` to `x` and the other variables to `0` is
-surjective. -/
-private theorem aeval_single_zero_X_surjective :
-    Function.Surjective (aeval (R := k) (Pi.single 0 (X ()) : Fin (n + 1) → MvPolynomial Unit k)) :=
-  fun g ↦ ⟨rename (fun _ ↦ 0) g, by
-    simp only [aeval_rename, Function.comp_def, Pi.single_eq_same]
-    exact aeval_X_left_apply g⟩
-
-/-- The quotient of `k[X_0, …, X_n]` by `(X_0 ^ p - t, X_1, …, X_n)` is the quotient of `k[x]` by
+/-- The quotient of `R[X_0, …, X_n]` by `(X_0 ^ p - t, X_1, …, X_n)` is the quotient of `R[x]` by
 `(x ^ p - t)`. -/
-private noncomputable def quotientSpanInsertXPowSubCAlgEquiv (p : ℕ) (t : k) :
-    (MvPolynomial (Fin (n + 1)) k ⧸
-      Ideal.span (insert (X 0 ^ p - C t : MvPolynomial (Fin (n + 1)) k) (X '' {i | i ≠ 0}))) ≃ₐ[k]
-      MvPolynomial Unit k ⧸ Ideal.span {(X () ^ p - C t : MvPolynomial Unit k)} :=
-  (Ideal.quotientEquivAlgOfEq k (by
-    rw [← comap_aeval_span_X_pow_sub_C]
+private noncomputable def quotientSpanInsertXPowSubCAlgEquiv (p : ℕ) (t : R) :
+    (MvPolynomial (Fin (n + 1)) R ⧸
+      Ideal.span (insert (X 0 ^ p - C t : MvPolynomial (Fin (n + 1)) R) (X '' {i | i ≠ 0}))) ≃ₐ[R]
+      MvPolynomial Unit R ⧸ Ideal.span {(X () ^ p - C t : MvPolynomial Unit R)} :=
+  have hf := Function.injective_of_subsingleton fun _ : Unit ↦ (0 : Fin (n + 1))
+  (Ideal.quotientEquivAlgOfEq R (by
+    rw [← comap_killCompl_span_X_pow_sub_C]
     ext f
     rw [Ideal.mem_comap, RingHom.mem_ker, AlgHom.comp_apply,
       Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem])).trans
-  (Ideal.quotientKerAlgEquivOfSurjective
-    (f := (Ideal.Quotient.mkₐ k _).comp
-      (aeval (R := k) (Pi.single 0 (X ()) : Fin (n + 1) → MvPolynomial Unit k)))
-    ((Ideal.Quotient.mkₐ_surjective k _).comp aeval_single_zero_X_surjective))
+  (Ideal.quotientKerAlgEquivOfSurjective (f := (Ideal.Quotient.mkₐ R _).comp (killCompl hf))
+    ((Ideal.Quotient.mkₐ_surjective R _).comp fun g ↦ ⟨_, killCompl_rename_app hf g⟩))
+
+end CommRing
 
 /-- **`(X_0 ^ p - t, X_1, …, X_n)` is a maximal ideal** of `k[X_0, …, X_n]`, for a prime `p`,
 exactly when `t` is not a `p`-th power in `k`. -/
@@ -351,7 +330,7 @@ theorem exists_isMaximal_subsingleton_zeroLocus_not_exists_isReducedGroebnerBasi
             (Set.range fun i : Fin n ↦ X i.castSucc - Polynomial.aeval (X (Fin.last n)) (q i)))
           I := by
   obtain ⟨p, _⟩ := ExpChar.exists k
-  obtain ⟨hp, t, ht⟩ := prime_and_exists_forall_pow_ne hk p
+  obtain ⟨hp, t, ht⟩ := prime_and_exists_forall_pow_ne_of_not_perfectField p hk
   exact ⟨_, (isMaximal_span_insert_X_pow_sub_C_iff hp).2 ht,
     moduleFinite_quotient_span_insert_X_pow_sub_C hp.ne_zero t,
     fun K _ _ ↦ subsingleton_zeroLocus_span_insert_X_pow_sub_C K p t,
