@@ -22,8 +22,10 @@ order restrictions (`TauCeti.CycloCompletion.comaximalEquiv`). For two parts thi
 No hypothesis on `R` is needed, and the parts need not be disjoint. The elements restricting to
 `1` on one part and to `0` on all other parts are orthogonal idempotents of `R[q]^S`, which sum to
 `1` when there are finitely many parts. Over a nontrivial ring the idempotent of a part containing
-a positive order is nonzero, so two different such parts give nontrivial idempotents and zero
-divisors, and `R[q]^S` is not a domain.
+a positive order is nonzero. If a different part also contains a positive order, the idempotent is
+not `1` and is a zero divisor, its product with the nonzero idempotent of the other part being `0`.
+So two different parts containing positive orders give nontrivial idempotents and zero divisors,
+and `R[q]^S` is not a domain.
 
 `TauCeti.isCoprime_cyclotomic_iff_isUnit_cycloAdjIndex` decides when two cyclotomic polynomials
 are coprime. For instance over `ℤ` the orders `1` and `6` are, as `Φ₆ - q Φ₁ = 1`, so
@@ -41,12 +43,20 @@ are coprime. For instance over `ℤ` the orders `1` and `6` are, as `Φ₆ - q �
 * `TauCeti.CycloCompletion.comaximalEquiv_apply`,
   `TauCeti.CycloCompletion.comaximalProdEquiv_apply`: the components of both decompositions are
   the order restrictions.
+* `TauCeti.CycloCompletion.restrict_comaximalEquiv_symm`,
+  `TauCeti.CycloCompletion.restrict_union_left_comaximalProdEquiv_symm`,
+  `TauCeti.CycloCompletion.restrict_union_right_comaximalProdEquiv_symm`: the inverses of both
+  decompositions have the prescribed restrictions.
 * `TauCeti.CycloCompletion.orthogonalIdempotents_comaximalEquiv_symm_single`,
   `TauCeti.CycloCompletion.completeOrthogonalIdempotents_comaximalEquiv_symm_single`: the elements
   restricting to `1` on one part and to `0` on the others are orthogonal idempotents, complete
   for finitely many parts.
 * `TauCeti.CycloCompletion.comaximalEquiv_symm_single_ne_zero`: over a nontrivial ring, the
   idempotent of a part containing a positive order is nonzero.
+* `TauCeti.CycloCompletion.comaximalEquiv_symm_single_ne_one`,
+  `TauCeti.CycloCompletion.comaximalEquiv_symm_single_notMem_nonZeroDivisors`: over a nontrivial
+  ring, the idempotent of a part is not `1` and is a zero divisor once a different part contains a
+  positive order.
 * `TauCeti.CycloCompletion.not_isDomain_of_comaximal`: two different parts containing positive
   orders make `R[q]^S` fail to be a domain.
 
@@ -56,7 +66,9 @@ Every index of `S` is a finite product `∏ i ∈ s, g i` of indices `g i` of th
 (`TauCeti.exists_prod_eq_of_mem_cycloIndex_iUnion`), and indices of different parts are coprime
 (`TauCeti.isCoprime_of_mem_cycloIndex`). The Chinese remainder theorem for these products gives
 the bijectivity of the restrictions. The inverse is continuous because the residue modulo each
-index of `S` depends on the residues of the parts modulo the finitely many factors `g i`.
+index of `S` depends on the residues of the parts modulo the finitely many factors `g i`. The
+two-part decomposition is the one for the parts `![S, T]` indexed by `Fin 2`, followed by
+`RingEquiv.piFinTwo`.
 
 ## References
 
@@ -86,8 +98,9 @@ private theorem proj_eq_zero_of_forall_proj_restrict_eq_zero
   rw [← hp, AdjoinRoot.mk_eq_zero, ← hf]
   refine Finset.prod_dvd_of_coprime (fun i _ j _ hij ↦
     isCoprime_of_mem_cycloIndex (hC i j hij) (g i).property (g j).property) fun i hi ↦ ?_
+  have hgf : (g i : R[X]) ∣ f := hf ▸ Finset.dvd_prod_of_mem _ hi
   have h := proj_eq_mk_of_dvd (f := Submonoid.inclusion (cycloIndex_mono (hCS i)) (g i))
-    (hf ▸ Finset.dvd_prod_of_mem _ hi) hp.symm
+    (by simpa only [Submonoid.coe_inclusion] using hgf) hp.symm
   rw [← proj_restrict (hCS i), hx i hi] at h
   simpa using AdjoinRoot.mk_eq_zero.1 h.symm
 
@@ -244,6 +257,26 @@ theorem comaximalEquiv_symm_single_ne_zero [DecidableEq ι] [Nontrivial R]
   intro h
   simpa using congrArg (restrict R (hCS i)) h
 
+/-- Over a nontrivial ring, the element of `R[q]^S` restricting to `1` on a part `C i` and to `0`
+on all other parts is a zero divisor once a different part `C j` contains a positive order: its
+product with the nonzero idempotent of `C j` is `0`. -/
+theorem comaximalEquiv_symm_single_notMem_nonZeroDivisors [DecidableEq ι] [Nontrivial R]
+    (hC : ∀ i j, i ≠ j → ∀ m ∈ C i, ∀ n ∈ C j, IsCoprime (cyclotomic m R) (cyclotomic n R))
+    (hCS : ∀ i, C i ⊆ S) (hSC : S ⊆ ⋃ i, C i) {i j : ι} (hij : i ≠ j) {n : ℕ} (hn : n ∈ C j)
+    (hn0 : 0 < n) :
+    (comaximalEquiv hC hCS hSC).symm (Pi.single i 1) ∉ nonZeroDivisors (CycloCompletion R S) :=
+  fun h ↦ comaximalEquiv_symm_single_ne_zero hC hCS hSC hn hn0 <|
+    (mul_left_mem_nonZeroDivisors_eq_zero_iff h).1
+      ((orthogonalIdempotents_comaximalEquiv_symm_single hC hCS hSC).ortho hij)
+
+/-- Over a nontrivial ring, the element of `R[q]^S` restricting to `1` on a part `C i` and to `0`
+on all other parts is not `1` once a different part `C j` contains a positive order. -/
+theorem comaximalEquiv_symm_single_ne_one [DecidableEq ι] [Nontrivial R]
+    (hC : ∀ i j, i ≠ j → ∀ m ∈ C i, ∀ n ∈ C j, IsCoprime (cyclotomic m R) (cyclotomic n R))
+    (hCS : ∀ i, C i ⊆ S) (hSC : S ⊆ ⋃ i, C i) {i j : ι} (hij : i ≠ j) {n : ℕ} (hn : n ∈ C j)
+    (hn0 : 0 < n) : (comaximalEquiv hC hCS hSC).symm (Pi.single i 1) ≠ 1 := fun h ↦
+  comaximalEquiv_symm_single_notMem_nonZeroDivisors hC hCS hSC hij hn hn0 (h ▸ one_mem _)
+
 /-- If two different parts `C i ⊆ S` covering `S`, with coprime cyclotomic polynomials across
 parts, contain positive orders, then `R[q]^S` is not a domain. -/
 theorem not_isDomain_of_comaximal
@@ -254,10 +287,8 @@ theorem not_isDomain_of_comaximal
   intro hS
   rcases subsingleton_or_nontrivial R with hR | hR
   · exact false_of_nontrivial_of_subsingleton (CycloCompletion R S)
-  rcases mul_eq_zero.1 ((orthogonalIdempotents_comaximalEquiv_symm_single hC hCS hSC).ortho hij)
-    with h | h
-  exacts [comaximalEquiv_symm_single_ne_zero hC hCS hSC hm hm0 h,
-    comaximalEquiv_symm_single_ne_zero hC hCS hSC hn hn0 h]
+  exact comaximalEquiv_symm_single_notMem_nonZeroDivisors hC hCS hSC hij hn hn0
+    (mem_nonZeroDivisors_of_ne_zero (comaximalEquiv_symm_single_ne_zero hC hCS hSC hm hm0))
 
 /-- **Two-part comaximal decomposition**: if every cyclotomic polynomial of an order in `S` is
 coprime to every one of an order in `T`, then `R[q]^{S ∪ T} ≃ R[q]^S × R[q]^T` by the order
@@ -265,21 +296,16 @@ restrictions, as topological `R`-algebras. -/
 noncomputable def comaximalProdEquiv {T : Set ℕ}
     (hST : ∀ m ∈ S, ∀ n ∈ T, IsCoprime (cyclotomic m R) (cyclotomic n R)) :
     CycloCompletion R (S ∪ T) ≃A[R] CycloCompletion R S × CycloCompletion R T :=
-  (comaximalEquiv (C := fun b ↦ cond b S T)
-    (by
-      rintro (_ | _) (_ | _) hij m hm n hn
-      exacts [absurd rfl hij, (hST n hn m hm).symm, hST m hm n hn, absurd rfl hij])
-    (Bool.forall_bool.2 ⟨Set.subset_union_right, Set.subset_union_left⟩)
-    Set.union_eq_iUnion.subset).trans
-  { toFun y := (y true, y false)
-    invFun z b := Bool.rec (motive := fun b ↦ CycloCompletion R (cond b S T)) z.2 z.1 b
-    left_inv y := funext fun b ↦ by cases b <;> rfl
-    right_inv _ := rfl
-    map_mul' _ _ := rfl
-    map_add' _ _ := rfl
-    map_smul' _ _ := rfl
-    continuous_toFun := (continuous_apply true).prodMk (continuous_apply false)
-    continuous_invFun := continuous_pi fun b ↦ by cases b; exacts [continuous_snd, continuous_fst] }
+  (comaximalEquiv (C := ![S, T])
+    (Fin.forall_fin_two.2 ⟨Fin.forall_fin_two.2 ⟨fun h ↦ (h rfl).elim, fun _ ↦ hST⟩,
+      Fin.forall_fin_two.2 ⟨fun _ m hm n hn ↦ (hST n hn m hm).symm, fun h ↦ (h rfl).elim⟩⟩)
+    (Fin.forall_fin_two.2 ⟨Set.subset_union_left, Set.subset_union_right⟩)
+    (Set.union_subset (Set.subset_iUnion _ 0) (Set.subset_iUnion _ 1))).trans
+  { toAlgEquiv := AlgEquiv.ofCommutes (RingEquiv.piFinTwo fun i ↦ CycloCompletion R (![S, T] i))
+      fun _ ↦ rfl
+    continuous_toFun := (Homeomorph.piFinTwo fun i ↦ CycloCompletion R (![S, T] i)).continuous
+    continuous_invFun :=
+      (Homeomorph.piFinTwo fun i ↦ CycloCompletion R (![S, T] i)).symm.continuous }
 
 /-- The components of the two-part comaximal decomposition are the order restrictions. -/
 @[simp]
@@ -288,6 +314,29 @@ theorem comaximalProdEquiv_apply {T : Set ℕ}
     (x : CycloCompletion R (S ∪ T)) :
     comaximalProdEquiv hST x =
       (restrict R Set.subset_union_left x, restrict R Set.subset_union_right x) := by
-  simp [comaximalProdEquiv]
+  -- The components of `RingEquiv.piFinTwo` are the coordinates at `0` and `1`, which are the
+  -- restrictions to `![S, T] 0 = S` and `![S, T] 1 = T`.
+  rw [comaximalProdEquiv]
+  rfl
+
+/-- The element of `R[q]^{S ∪ T}` with restrictions `z.1` to `S` and `z.2` to `T` restricts to
+`z.1` on `S`. -/
+@[simp]
+theorem restrict_union_left_comaximalProdEquiv_symm {T : Set ℕ}
+    (hST : ∀ m ∈ S, ∀ n ∈ T, IsCoprime (cyclotomic m R) (cyclotomic n R))
+    (z : CycloCompletion R S × CycloCompletion R T) :
+    restrict R Set.subset_union_left ((comaximalProdEquiv hST).symm z) = z.1 :=
+  congrArg Prod.fst ((comaximalProdEquiv_apply hST _).symm.trans
+    ((comaximalProdEquiv hST).apply_symm_apply z))
+
+/-- The element of `R[q]^{S ∪ T}` with restrictions `z.1` to `S` and `z.2` to `T` restricts to
+`z.2` on `T`. -/
+@[simp]
+theorem restrict_union_right_comaximalProdEquiv_symm {T : Set ℕ}
+    (hST : ∀ m ∈ S, ∀ n ∈ T, IsCoprime (cyclotomic m R) (cyclotomic n R))
+    (z : CycloCompletion R S × CycloCompletion R T) :
+    restrict R Set.subset_union_right ((comaximalProdEquiv hST).symm z) = z.2 :=
+  congrArg Prod.snd ((comaximalProdEquiv_apply hST _).symm.trans
+    ((comaximalProdEquiv hST).apply_symm_apply z))
 
 end TauCeti.CycloCompletion
