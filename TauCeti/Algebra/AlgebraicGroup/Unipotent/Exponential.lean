@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Embedding
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Tangent
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Representation.UnipotentPoint.BaseChange
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.BaseChange
 import TauCeti.Algebra.AlgebraicGroup.Smooth.CharZero
 
 /-!
