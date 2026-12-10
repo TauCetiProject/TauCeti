@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.ZMod
 
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Analysis.Fourier.ZMod
 import TauCeti.Analysis.Fourier.ZMod.Matrix
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
@@ -14,7 +15,9 @@ import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 /-!
 # Uncertainty principles for the discrete Fourier transform
 
-For every nonzero modulus, Parseval and Cauchy–Schwarz give the Donoho–Stark product bound.
+For every nonzero modulus, Parseval and Cauchy–Schwarz give the scalar Donoho–Stark product
+bound. Applying a linear functional that detects a nonzero signal value extends the bound to
+signals valued in any complex vector space.
 
 Using the nonvanishing of every square minor of the prime-modulus discrete Fourier matrix
 (`TauCeti.det_submatrix_dftMatrix_ne_zero`), this file proves the additive uncertainty principle
@@ -23,8 +26,8 @@ valued in a complex vector space `E` satisfies `p + 1 ≤ |supp f| + |supp 𝓕f
 
 ## Main results
 
-* `TauCeti.le_ncard_support_mul`: the product of the support sizes of a nonzero complex signal
-  and its discrete Fourier transform is at least the modulus.
+* `TauCeti.le_ncard_support_mul`: for every nonzero `f : ZMod N → E` valued in a complex vector
+  space, the product of the support sizes of `f` and its discrete Fourier transform is at least `N`.
 * `TauCeti.add_one_le_ncard_support_add_ncard_support_dft`: the Biró–Tao uncertainty principle for
   a prime modulus, `p + 1 ≤ (Function.support f).ncard + (Function.support (ZMod.dft f)).ncard`
   for every nonzero `f : ZMod p → E`.
@@ -41,9 +44,8 @@ open scoped Matrix
 
 namespace TauCeti
 
-/-- **Donoho–Stark uncertainty principle.** For a nonzero signal on a finite cyclic
-group, the product of its time and frequency support sizes is at least the group order. -/
-theorem le_ncard_support_mul {N : ℕ} [NeZero N] (f : ZMod N → ℂ) (hf : f ≠ 0) :
+-- The scalar energy estimate follows the proof of inequality (1) in Tao's paper.
+private theorem le_ncard_support_mul_scalar {N : ℕ} [NeZero N] (f : ZMod N → ℂ) (hf : f ≠ 0) :
     N ≤ (Function.support f).ncard * (Function.support (ZMod.dft f)).ncard := by
   classical
   let S := (Function.support f).toFinset
@@ -68,13 +70,29 @@ theorem le_ncard_support_mul {N : ℕ} [NeZero N] (f : ZMod N → ℂ) (hf : f �
       rw [restrictSum (ZMod.dft f) (fun z ↦ ‖z‖ ^ 2) (by simp), ZMod.sum_norm_sq_dft]
     _ ≤ ∑ _k ∈ T, (S.card : ℝ) * E := Finset.sum_le_sum fun k _ ↦ hcoeff k
     _ = (S.card * T.card : ℝ) * E := by simp [nsmul_eq_mul]; ring
-  obtain ⟨j, hj⟩ : ∃ j, f j ≠ 0 := by
-    by_contra! h
-    exact hf (funext h)
+  obtain ⟨j, hj⟩ : ∃ j, f j ≠ 0 := Function.ne_iff.mp hf
   have hE : 0 < E := (sq_pos_of_pos (norm_pos_iff.mpr hj)).trans_le
     (Finset.single_le_sum (fun k _ ↦ sq_nonneg ‖f k‖) (Finset.mem_univ j))
   rw [Set.ncard_eq_toFinset_card', Set.ncard_eq_toFinset_card']
   exact_mod_cast (le_of_mul_le_mul_right htotal hE)
+
+/-- **Donoho–Stark uncertainty principle.** For a nonzero signal on a finite cyclic group with
+values in a complex vector space, the product of its time and frequency support sizes is at least
+the group order. -/
+theorem le_ncard_support_mul {N : ℕ} [NeZero N] {E : Type*} [AddCommGroup E] [Module ℂ E]
+    (f : ZMod N → E) (hf : f ≠ 0) :
+    N ≤ (Function.support f).ncard * (Function.support (ZMod.dft f)).ncard := by
+  obtain ⟨j, hj⟩ : ∃ j, f j ≠ 0 := Function.ne_iff.mp hf
+  obtain ⟨φ, hφ⟩ := Module.Projective.exists_dual_ne_zero ℂ hj
+  have hne : φ ∘ f ≠ 0 := Function.ne_iff.mpr ⟨j, hφ⟩
+  have hdft : ZMod.dft (φ ∘ f) = φ ∘ ZMod.dft f := by
+    funext k
+    simp [Function.comp_apply, ZMod.dft_apply, map_sum]
+  have hcard (g : ZMod N → E) : (Function.support (φ ∘ g)).ncard ≤ (Function.support g).ncard :=
+    Set.ncard_le_ncard (Function.support_comp_subset (map_zero φ) g)
+  apply (le_ncard_support_mul_scalar _ hne).trans
+  rw [hdft]
+  exact Nat.mul_le_mul (hcard f) (hcard _)
 
 /-- **The Biró–Tao uncertainty principle for a prime modulus.** If `p` is prime and
 `f : ZMod p → E` is nonzero with values in a complex vector space `E`, then
