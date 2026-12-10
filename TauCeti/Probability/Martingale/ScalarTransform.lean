@@ -238,9 +238,7 @@ private theorem isPartition_atoms {m G : MeasurableSpace Ω} (hG : G ≤ m)
 /-- The trivial partition of a nonempty space. -/
 private theorem isPartition_singleton_univ [Nonempty Ω] : IsPartition ({univ} : Finset (Set Ω)) :=
   ⟨fun _ hA => Finset.mem_singleton.1 hA ▸ MeasurableSet.univ,
-    fun h => univ_nonempty.ne_empty (Finset.mem_singleton.1 h).symm,
-    fun ω => ⟨univ, ⟨Finset.mem_singleton_self _, mem_univ ω⟩,
-      fun _ hA => Finset.mem_singleton.1 hA.1⟩⟩
+    Finpartition.isPartition_parts (Finpartition.indiscrete univ_nonempty.ne_empty)⟩
 
 omit [MeasurableSpace Ω] in
 /-- The atoms of the levels `F 0, …, F n` of a filtration by finite σ-algebras, extended by the
