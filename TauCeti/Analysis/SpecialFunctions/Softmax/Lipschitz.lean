@@ -10,9 +10,15 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.InnerProductSpace.Rayleigh
-import Mathlib.Analysis.Matrix.Hermitian
+import Mathlib.Analysis.CStarAlgebra.Matrix
+import Mathlib.Analysis.Matrix.Normed
+import Mathlib.Analysis.Matrix.PosDef
+import Mathlib.Analysis.Normed.Algebra.Spectrum
 import Mathlib.Analysis.SpecialFunctions.Exp
+import TauCeti.Analysis.Matrix.EntrywiseOpNorm
+import TauCeti.Analysis.Matrix.Eigenvalues.OperatorNorm
+import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
 /-!
 # The Lipschitz constant of the softmax map
@@ -46,13 +52,15 @@ attained.
 
 ## Implementation notes
 
-For the sup norm, row `i` of the Jacobian `diagonal p - vecMulVec p p` has absolute sum
-`2 p_i (1 - p_i) ≤ 1/2`. For the Euclidean norm the Jacobian is symmetric, so its operator norm
-is the largest value of its Rayleigh quotient. The quadratic form is the variance
-`∑ i, p_i v_i ^ 2 - (∑ i, p_i v_i) ^ 2`, and the identity
-`2 ∑ i, p_i (1 - p_i) v_i ^ 2 - Var_p v = (1/2) ∑_{i ≠ j} p_i p_j (v_i + v_j) ^ 2` bounds it by
-`2 ∑ i, p_i (1 - p_i) v_i ^ 2 ≤ ‖v‖ ^ 2 / 2`, and describes the equality case. The lower bound in
-dimension at least three comes from the points with two equal large coordinates, where
+Row `i` of the Jacobian `diagonal p - vecMulVec p p` has absolute sum `2 p_i (1 - p_i) ≤ 1/2`.
+This bounds the `L^∞` operator norm (`Matrix.linfty_opNorm_def`) and, since the Jacobian is
+symmetric, also the Euclidean one (`Matrix.IsHermitian.l2_opNorm_le_of_row_sum_le`). The Jacobian
+is positive semidefinite, its quadratic form being the variance
+`∑ i, p_i v_i ^ 2 - (∑ i, p_i v_i) ^ 2`, so its Euclidean operator norm is its largest
+eigenvalue. For the equality case, the identity
+`2 ∑ i, p_i (1 - p_i) v_i ^ 2 - Var_p v = (1/2) ∑_{i ≠ j} p_i p_j (v_i + v_j) ^ 2` shows that an
+eigenvector for the eigenvalue `1/2` forces two coordinates and `p = (1/2, 1/2)`. The lower bound
+in dimension at least three comes from the points with two equal large coordinates, where
 `Pi.single a 1 - Pi.single b 1` is an eigenvector with eigenvalue tending to `1/2`.
 
 ## References
@@ -82,48 +90,42 @@ section SupNorm
 
 variable [DecidableEq ι]
 
-/-- A sum over all indices but one. -/
-private theorem sum_ite_eq_zero_else (i : ι) (f : ι → ℝ) :
-    ∑ j, (if i = j then 0 else f j) = ∑ j, f j - f i := by
-  have h : ∀ j, (if i = j then 0 else f j) = f j - if i = j then f j else 0 := fun j ↦ by
-    split_ifs <;> simp
-  simp only [h, Finset.sum_sub_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+/-- For a probability vector `p`, row `i` of `softmaxJacobian p` has absolute sum
+`2 p_i (1 - p_i)`. -/
+private theorem sum_norm_softmaxJacobian_apply {p : ι → ℝ} (hp : ∀ i, 0 ≤ p i)
+    (hp1 : ∑ i, p i = 1) (i : ι) :
+    ∑ j, ‖softmaxJacobian p i j‖ = 2 * p i * (1 - p i) := by
+  have hpi : p i ≤ 1 := hp1 ▸ Finset.single_le_sum (fun j _ ↦ hp j) (Finset.mem_univ i)
+  have hoff : ∀ j ∈ Finset.univ.erase i, ‖softmaxJacobian p i j‖ = p i * p j := fun j hj ↦ by
+    rw [softmaxJacobian_apply, ite_eq_right (Finset.ne_of_mem_erase hj).symm, zero_sub, mul_neg,
+      norm_neg, Real.norm_of_nonneg (mul_nonneg (hp i) (hp j))]
+  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), Finset.sum_congr rfl hoff,
+    ← Finset.mul_sum, Finset.sum_erase_eq_sub (Finset.mem_univ i), hp1, softmaxJacobian_apply,
+    ite_eq_left rfl, Real.norm_of_nonneg (mul_nonneg (hp i) (sub_nonneg.2 hpi))]
+  ring
 
-/-- Row `i` of the softmax Jacobian of a probability vector `p`, applied to `v`, is at most
-`2 p_i (1 - p_i) ‖v‖` in absolute value. -/
-private theorem abs_softmaxJacobian_mulVec_le {p : ι → ℝ} (hp : ∀ i, 0 ≤ p i)
-    (hp1 : ∑ i, p i = 1) (v : ι → ℝ) (i : ι) :
-    |(softmaxJacobian p *ᵥ v) i| ≤ 2 * p i * (1 - p i) * ‖v‖ := by
-  have hμ : v i - p ⬝ᵥ v = ∑ j, p j * (v i - v j) := by
-    simp only [dotProduct, mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hp1, one_mul]
-  have hterm : ∀ j, |p j * (v i - v j)| ≤ if i = j then 0 else 2 * ‖v‖ * p j := fun j ↦ by
-    split_ifs with hj
-    · simp [← hj]
-    · rw [abs_mul, abs_of_nonneg (hp j), mul_comm]
-      refine mul_le_mul_of_nonneg_right ?_ (hp j)
-      calc |v i - v j| ≤ |v i| + |v j| := abs_sub _ _
-        _ ≤ ‖v‖ + ‖v‖ := by
-          rw [← Real.norm_eq_abs, ← Real.norm_eq_abs]
-          exact add_le_add (norm_le_pi_norm v i) (norm_le_pi_norm v j)
-        _ = 2 * ‖v‖ := by ring
-  have hsum : |v i - p ⬝ᵥ v| ≤ 2 * ‖v‖ * (1 - p i) := by
-    rw [hμ]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun j _ ↦ hterm j).trans ?_)
-    rw [sum_ite_eq_zero_else, ← Finset.mul_sum, hp1, mul_sub, mul_one]
-  rw [softmaxJacobian_mulVec, abs_mul, abs_of_nonneg (hp i)]
-  calc p i * |v i - p ⬝ᵥ v| ≤ p i * (2 * ‖v‖ * (1 - p i)) := by gcongr; exact hp i
-    _ = 2 * p i * (1 - p i) * ‖v‖ := by ring
+open scoped Matrix.Norms.Operator in
+/-- The sup-norm operator norm of `toLin' A` is the largest absolute row sum of `A`. -/
+private theorem norm_toContinuousLinearMap_toLin' (A : Matrix ι ι ℝ) :
+    ‖LinearMap.toContinuousLinearMap (toLin' A)‖ =
+      ((Finset.univ.sup fun i ↦ ∑ j, ‖A i j‖₊ : ℝ≥0) : ℝ) := by
+  rw [← linfty_opNorm_toMatrix, LinearMap.coe_toContinuousLinearMap, toLin'_apply',
+    toMatrix'_mulVecLin, linfty_opNorm_def]
 
 /-- For a probability vector `p`, the matrix `softmaxJacobian p` has operator norm at most `1/2`
 for the sup norm. -/
 theorem norm_toContinuousLinearMap_toLin'_softmaxJacobian_le {p : ι → ℝ} (hp : ∀ i, 0 ≤ p i)
     (hp1 : ∑ i, p i = 1) :
     ‖LinearMap.toContinuousLinearMap (toLin' (softmaxJacobian p))‖ ≤ 1 / 2 := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (by norm_num) fun v ↦ ?_
-  refine (pi_norm_le_iff_of_nonneg (by positivity)).2 fun i ↦ ?_
-  rw [LinearMap.coe_toContinuousLinearMap', toLin'_apply', mulVecLin_apply, Real.norm_eq_abs]
-  refine (abs_softmaxJacobian_mulVec_le hp hp1 v i).trans ?_
-  nlinarith [mul_nonneg (sq_nonneg (2 * p i - 1)) (norm_nonneg v)]
+  rw [norm_toContinuousLinearMap_toLin']
+  suffices h : (Finset.univ.sup fun i ↦ ∑ j, ‖softmaxJacobian p i j‖₊) ≤ (1 / 2 : ℝ≥0) by
+    exact_mod_cast h
+  refine Finset.sup_le fun i _ ↦ ?_
+  rw [← NNReal.coe_le_coe, NNReal.coe_sum]
+  simp only [coe_nnNorm]
+  rw [sum_norm_softmaxJacobian_apply hp hp1 i]
+  push_cast
+  nlinarith [sq_nonneg (2 * p i - 1)]
 
 /-- For a probability vector `p` with a coordinate equal to `1/2`, the matrix `softmaxJacobian p`
 has operator norm exactly `1/2` for the sup norm. -/
@@ -131,25 +133,12 @@ theorem norm_toContinuousLinearMap_toLin'_softmaxJacobian_eq_half {p : ι → �
     (hp : ∀ i, 0 ≤ p i) (hp1 : ∑ i, p i = 1) {i : ι} (hpi : p i = 1 / 2) :
     ‖LinearMap.toContinuousLinearMap (toLin' (softmaxJacobian p))‖ = 1 / 2 := by
   refine le_antisymm (norm_toContinuousLinearMap_toLin'_softmaxJacobian_le hp hp1) ?_
-  -- the vector equal to `1` at `i` and to `-1` elsewhere
-  set v : ι → ℝ := fun j ↦ 2 * (if j = i then 1 else 0) - 1
-  have hv : ‖v‖ ≤ 1 := (pi_norm_le_iff_of_nonneg zero_le_one).2 fun j ↦ by
-    by_cases hj : j = i <;> norm_num [v, hj]
-  have hdot : p ⬝ᵥ v = 2 * p i - 1 := by
-    simp only [dotProduct, v, mul_sub, mul_one, Finset.sum_sub_distrib, hp1, mul_ite, mul_zero,
-      Finset.sum_ite_eq', Finset.mem_univ, ite_true]
-    ring
-  set T := LinearMap.toContinuousLinearMap (toLin' (softmaxJacobian p))
-  calc (1 / 2 : ℝ) = |(softmaxJacobian p *ᵥ v) i| := by
-        rw [softmaxJacobian_mulVec]
-        simp only [hdot, v, ite_true]
-        rw [hpi]
-        norm_num
-    _ ≤ ‖T v‖ := by
-        rw [← Real.norm_eq_abs]
-        exact norm_le_pi_norm (T v) i
-    _ ≤ ‖T‖ * ‖v‖ := T.le_opNorm v
-    _ ≤ ‖T‖ := mul_le_of_le_one_right (norm_nonneg T) hv
+  rw [norm_toContinuousLinearMap_toLin']
+  have h := Finset.le_sup (f := fun i ↦ ∑ j, ‖softmaxJacobian p i j‖₊) (Finset.mem_univ i)
+  rw [← NNReal.coe_le_coe, NNReal.coe_sum] at h
+  simp only [coe_nnNorm] at h
+  rw [sum_norm_softmaxJacobian_apply hp hp1 i, hpi] at h
+  linarith
 
 /-- The sum of the exponentials of `Pi.single i c`. -/
 private theorem sum_exp_single (i : ι) (c : ℝ) :
@@ -237,6 +226,8 @@ section Euclidean
 
 variable [DecidableEq ι]
 
+open scoped Matrix.Norms.L2Operator
+
 /-- The quadratic form of `softmaxJacobian p` is the variance `∑ i, p_i v_i ^ 2 - (p ⬝ᵥ v) ^ 2`. -/
 private theorem softmaxJacobian_mulVec_dotProduct (p v : ι → ℝ) :
     softmaxJacobian p *ᵥ v ⬝ᵥ v = ∑ i, p i * v i ^ 2 - (p ⬝ᵥ v) ^ 2 := by
@@ -245,33 +236,29 @@ private theorem softmaxJacobian_mulVec_dotProduct (p v : ι → ℝ) :
   rw [pow_two (∑ i, p i * v i), Finset.sum_mul, ← Finset.sum_sub_distrib]
   exact Finset.sum_congr rfl fun i _ ↦ by ring
 
-/-- For a probability vector `p` the quadratic form of `softmaxJacobian p` is nonnegative. -/
-private theorem softmaxJacobian_mulVec_dotProduct_nonneg {p : ι → ℝ} (hp : ∀ i, 0 ≤ p i)
-    (hp1 : ∑ i, p i = 1) (v : ι → ℝ) : 0 ≤ softmaxJacobian p *ᵥ v ⬝ᵥ v := by
-  have h : softmaxJacobian p *ᵥ v ⬝ᵥ v = ∑ i, p i * (v i - p ⬝ᵥ v) ^ 2 := by
-    have h' : ∀ i, p i * (v i - p ⬝ᵥ v) ^ 2 =
-        p i * v i ^ 2 - 2 * (p ⬝ᵥ v) * (p i * v i) + (p ⬝ᵥ v) ^ 2 * p i := fun i ↦ by ring
-    rw [softmaxJacobian_mulVec_dotProduct]
-    simp only [h', Finset.sum_add_distrib, Finset.sum_sub_distrib, ← Finset.mul_sum, hp1]
-    simp only [dotProduct]
-    ring
-  rw [h]
-  exact Finset.sum_nonneg fun i _ ↦ mul_nonneg (hp i) (sq_nonneg _)
+/-- For a probability vector `p` the matrix `softmaxJacobian p` is positive semidefinite: by the
+Cauchy–Schwarz inequality its quadratic form, the variance, is nonnegative. -/
+private theorem posSemidef_softmaxJacobian {p : ι → ℝ} (hp : ∀ i, 0 ≤ p i)
+    (hp1 : ∑ i, p i = 1) : (softmaxJacobian p).PosSemidef := by
+  refine posSemidef_iff_dotProduct_mulVec.2 ⟨isHermitian_softmaxJacobian p, fun v ↦ ?_⟩
+  rw [star_trivial, dotProduct_comm, softmaxJacobian_mulVec_dotProduct, sub_nonneg]
+  have h := Finset.sum_sq_le_sum_mul_sum_of_sq_le_mul Finset.univ (r := fun i ↦ p i * v i)
+    (f := p) (g := fun i ↦ p i * v i ^ 2) (fun i _ ↦ hp i)
+    (fun i _ ↦ mul_nonneg (hp i) (sq_nonneg _)) (fun i _ ↦ le_of_eq (by ring))
+  rwa [hp1, one_mul] at h
 
-omit [Fintype ι] in
+omit [Fintype ι] [DecidableEq ι] in
 /-- The off-diagonal terms `p_i p_j (v_i + v_j) ^ 2` are nonnegative. -/
 private theorem offDiag_term_nonneg {p : ι → ℝ} (hp : ∀ i, 0 ≤ p i) (v : ι → ℝ) (i j : ι) :
-    0 ≤ if i = j then 0 else p i * p j * (v i + v j) ^ 2 := by
-  split_ifs
-  · exact le_rfl
-  · exact mul_nonneg (mul_nonneg (hp i) (hp j)) (sq_nonneg _)
+    0 ≤ p i * p j * (v i + v j) ^ 2 :=
+  mul_nonneg (mul_nonneg (hp i) (hp j)) (sq_nonneg _)
 
 /-- The gap between `2 ∑ i, p_i (1 - p_i) v_i ^ 2` and the quadratic form of `softmaxJacobian p`
 is `(1/2) ∑_{i ≠ j} p_i p_j (v_i + v_j) ^ 2`. -/
 private theorem two_mul_sum_sub_softmaxJacobian_mulVec_dotProduct {p : ι → ℝ}
     (hp1 : ∑ i, p i = 1) (v : ι → ℝ) :
     2 * ∑ i, p i * (1 - p i) * v i ^ 2 - softmaxJacobian p *ᵥ v ⬝ᵥ v =
-      (∑ i, ∑ j, if i = j then 0 else p i * p j * (v i + v j) ^ 2) / 2 := by
+      (∑ i, ∑ j ∈ Finset.univ.erase i, p i * p j * (v i + v j) ^ 2) / 2 := by
   have hS : ∑ i, ∑ j, p i * p j * (v i + v j) ^ 2 =
       2 * (∑ i, p i * v i ^ 2) * ∑ j, p j + 2 * (p ⬝ᵥ v) ^ 2 := by
     have h : ∀ i j, p i * p j * (v i + v j) ^ 2 =
@@ -285,27 +272,14 @@ private theorem two_mul_sum_sub_softmaxJacobian_mulVec_dotProduct {p : ι → �
   have h2 : ∑ i, p i * p i * (v i + v i) ^ 2 = 4 * ∑ i, p i ^ 2 * v i ^ 2 := by
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
-  simp only [sum_ite_eq_zero_else, Finset.sum_sub_distrib, hS, h1, h2, hp1,
-    softmaxJacobian_mulVec_dotProduct]
+  simp only [Finset.sum_erase_eq_sub (Finset.mem_univ _), Finset.sum_sub_distrib, hS, h1, h2,
+    hp1, softmaxJacobian_mulVec_dotProduct]
   ring
-
-/-- For a probability vector `p` the quadratic form of `softmaxJacobian p` is at most
-`‖v‖ ^ 2 / 2`. -/
-private theorem softmaxJacobian_mulVec_dotProduct_le {p : ι → ℝ} (hp : ∀ i, 0 ≤ p i)
-    (hp1 : ∑ i, p i = 1) (v : ι → ℝ) :
-    softmaxJacobian p *ᵥ v ⬝ᵥ v ≤ (∑ i, v i ^ 2) / 2 := by
-  have hgap := two_mul_sum_sub_softmaxJacobian_mulVec_dotProduct hp1 v
-  have hoff : 0 ≤ ∑ i, ∑ j, if i = j then 0 else p i * p j * (v i + v j) ^ 2 :=
-    Finset.sum_nonneg fun i _ ↦ Finset.sum_nonneg fun j _ ↦ offDiag_term_nonneg hp v i j
-  have hdiag : 2 * ∑ i, p i * (1 - p i) * v i ^ 2 ≤ (∑ i, v i ^ 2) / 2 := by
-    rw [Finset.mul_sum, Finset.sum_div]
-    refine Finset.sum_le_sum fun i _ ↦ ?_
-    nlinarith [mul_nonneg (sq_nonneg (2 * p i - 1)) (sq_nonneg (v i))]
-  linarith
 
 /-- If the quadratic form of `softmaxJacobian p` equals `‖v‖ ^ 2 / 2` for a probability vector
 `p` with positive coordinates, then `v_i + v_j = 0` whenever `i ≠ j`, and `p_i = 1/2` wherever
-`v_i ≠ 0`: both nonnegative parts of the gap in `softmaxJacobian_mulVec_dotProduct_le` vanish. -/
+`v_i ≠ 0`: both nonnegative parts of the gap
+`‖v‖ ^ 2 / 2 - 2 ∑ i, p_i (1 - p_i) v_i ^ 2 + (1/2) ∑_{i ≠ j} p_i p_j (v_i + v_j) ^ 2` vanish. -/
 private theorem add_eq_zero_and_eq_half_of_softmaxJacobian_mulVec_dotProduct_eq {p : ι → ℝ}
     (hp : ∀ i, 0 < p i) (hp1 : ∑ i, p i = 1) {v : ι → ℝ}
     (h : softmaxJacobian p *ᵥ v ⬝ᵥ v = (∑ i, v i ^ 2) / 2) :
@@ -315,19 +289,19 @@ private theorem add_eq_zero_and_eq_half_of_softmaxJacobian_mulVec_dotProduct_eq 
       ∑ i, (2 * p i - 1) ^ 2 * v i ^ 2 / 2 := by
     rw [Finset.mul_sum, Finset.sum_div, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun i _ ↦ by ring
-  have hoff_nonneg : ∀ i, 0 ≤ ∑ j, if i = j then 0 else p i * p j * (v i + v j) ^ 2 :=
+  have hoff_nonneg : ∀ i, 0 ≤ ∑ j ∈ Finset.univ.erase i, p i * p j * (v i + v j) ^ 2 :=
     fun i ↦ Finset.sum_nonneg fun j _ ↦ offDiag_term_nonneg (fun i ↦ (hp i).le) v i j
   have hdiag_nonneg : ∀ i, 0 ≤ (2 * p i - 1) ^ 2 * v i ^ 2 / 2 := fun i ↦ by positivity
   have hoff_sum := Finset.sum_nonneg fun i (_ : i ∈ Finset.univ) ↦ hoff_nonneg i
   have hdiag_sum := Finset.sum_nonneg fun i (_ : i ∈ Finset.univ) ↦ hdiag_nonneg i
-  have hoff0 : ∑ i, ∑ j, (if i = j then 0 else p i * p j * (v i + v j) ^ 2) = 0 := by linarith
+  have hoff0 : ∑ i, ∑ j ∈ Finset.univ.erase i, p i * p j * (v i + v j) ^ 2 = 0 := by linarith
   have hdiag0 : ∑ i, (2 * p i - 1) ^ 2 * v i ^ 2 / 2 = 0 := by linarith
   refine ⟨fun i j hij ↦ ?_, fun i hi ↦ ?_⟩
   · have hi := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hoff_nonneg i).1 hoff0 i
       (Finset.mem_univ i)
     have hij' := (Finset.sum_eq_zero_iff_of_nonneg fun j _ ↦
-      offDiag_term_nonneg (fun i ↦ (hp i).le) v i j).1 hi j (Finset.mem_univ j)
-    simp only [hij, ↓reduceIte] at hij'
+      offDiag_term_nonneg (fun i ↦ (hp i).le) v i j).1 hi j
+      (Finset.mem_erase.2 ⟨hij.symm, Finset.mem_univ j⟩)
     exact pow_eq_zero_iff two_ne_zero |>.1 <|
       (mul_eq_zero.1 hij').resolve_left (mul_pos (hp i) (hp j)).ne'
   · have h0 := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ hdiag_nonneg i).1 hdiag0 i
@@ -370,44 +344,6 @@ private theorem card_eq_two_of_softmaxJacobian_mulVec_dotProduct_eq {p : ι → 
     Finset.ext fun c ↦ by simp [hall c]
   rw [← Finset.card_univ, huniv, Finset.card_pair hba.symm]
 
-/-- The quadratic form of `softmaxJacobian p` on `EuclideanSpace ℝ ι`. -/
-private theorem inner_toEuclideanLin_softmaxJacobian (p : ι → ℝ) (v : EuclideanSpace ℝ ι) :
-    inner ℝ (toEuclideanLin (softmaxJacobian p) v) v =
-      softmaxJacobian p *ᵥ WithLp.ofLp v ⬝ᵥ WithLp.ofLp v := by
-  rw [EuclideanSpace.inner_eq_star_dotProduct, star_trivial, ofLp_toLpLin, dotProduct_comm]
-
-/-- For a probability vector `p`, the quadratic form of `softmaxJacobian p` on
-`EuclideanSpace ℝ ι` lies between `0` and `‖v‖ ^ 2 / 2`. -/
-private theorem inner_toEuclideanLin_softmaxJacobian_mem_Icc {p : ι → ℝ} (hp : ∀ i, 0 ≤ p i)
-    (hp1 : ∑ i, p i = 1) (v : EuclideanSpace ℝ ι) :
-    0 ≤ inner ℝ (toEuclideanLin (softmaxJacobian p) v) v ∧
-      inner ℝ (toEuclideanLin (softmaxJacobian p) v) v ≤ ‖v‖ ^ 2 / 2 := by
-  rw [inner_toEuclideanLin_softmaxJacobian, EuclideanSpace.real_norm_sq_eq]
-  exact ⟨softmaxJacobian_mulVec_dotProduct_nonneg hp hp1 _,
-    softmaxJacobian_mulVec_dotProduct_le hp hp1 _⟩
-
-/-- The linear map `toEuclideanLin (softmaxJacobian p)` is symmetric. -/
-private theorem isSymmetric_toContinuousLinearMap_toEuclideanLin_softmaxJacobian (p : ι → ℝ) :
-    ((LinearMap.toContinuousLinearMap (toEuclideanLin (softmaxJacobian p)) :
-      EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι) : EuclideanSpace ℝ ι →ₗ[ℝ] _).IsSymmetric := by
-  rw [LinearMap.coe_toContinuousLinearMap]
-  exact isSymmetric_toEuclideanLin_iff.2 (isHermitian_softmaxJacobian p)
-
-/-- For a probability vector `p`, the matrix `softmaxJacobian p` has operator norm at most `1/2`
-for the Euclidean norm. -/
-theorem norm_toContinuousLinearMap_toEuclideanLin_softmaxJacobian_le {p : ι → ℝ}
-    (hp : ∀ i, 0 ≤ p i) (hp1 : ∑ i, p i = 1) :
-    ‖LinearMap.toContinuousLinearMap (toEuclideanLin (softmaxJacobian p))‖ ≤ 1 / 2 := by
-  set T := LinearMap.toContinuousLinearMap (toEuclideanLin (softmaxJacobian p))
-  rw [T.norm_eq_iSup_rayleighQuotient
-    (isSymmetric_toContinuousLinearMap_toEuclideanLin_softmaxJacobian p)]
-  refine ciSup_le fun v ↦ ?_
-  obtain ⟨h0, h1⟩ := inner_toEuclideanLin_softmaxJacobian_mem_Icc hp hp1 v
-  rw [ContinuousLinearMap.rayleighQuotient, ContinuousLinearMap.reApplyInnerSelf_apply,
-    RCLike.re_to_real, LinearMap.coe_toContinuousLinearMap', abs_div, abs_of_nonneg h0,
-    abs_of_nonneg (sq_nonneg _)]
-  exact div_le_of_le_mul₀ (sq_nonneg _) (by norm_num) (by linarith)
-
 /-- If `p a = p b` with `a ≠ b`, then `Pi.single a 1 - Pi.single b 1` is an eigenvector of
 `softmaxJacobian p` with eigenvalue `p a`. -/
 private theorem softmaxJacobian_mulVec_single_sub_single {p : ι → ℝ} {a b : ι} (hab : a ≠ b)
@@ -426,78 +362,27 @@ private theorem softmaxJacobian_mulVec_single_sub_single {p : ι → ℝ} {a b :
       simp [hia, h]
     · simp [hia, hib]
 
+/-- For a probability vector `p`, the matrix `softmaxJacobian p` has operator norm at most `1/2`
+for the Euclidean norm: it is symmetric, with absolute row sums `2 p_i (1 - p_i) ≤ 1/2`. -/
+theorem norm_toContinuousLinearMap_toEuclideanLin_softmaxJacobian_le {p : ι → ℝ}
+    (hp : ∀ i, 0 ≤ p i) (hp1 : ∑ i, p i = 1) :
+    ‖LinearMap.toContinuousLinearMap (toEuclideanLin (softmaxJacobian p))‖ ≤ 1 / 2 := by
+  have h := (isHermitian_softmaxJacobian p).l2_opNorm_le_of_row_sum_le (r := 1 / 2)
+    (by norm_num) fun i ↦ by
+      rw [sum_norm_softmaxJacobian_apply hp hp1 i]
+      nlinarith [sq_nonneg (2 * p i - 1)]
+  rwa [l2_opNorm_def] at h
+
 /-- If `p a = p b` with `a ≠ b` and `p a ≥ 0`, then `softmaxJacobian p` has Euclidean operator
-norm at least `p a`. -/
+norm at least `p a`: the eigenvalue `p a` lies in its spectrum. -/
 private theorem le_norm_toContinuousLinearMap_toEuclideanLin_softmaxJacobian {p : ι → ℝ}
     {a b : ι} (hab : a ≠ b) (h : p a = p b) (hpa : 0 ≤ p a) :
     p a ≤ ‖LinearMap.toContinuousLinearMap (toEuclideanLin (softmaxJacobian p))‖ := by
-  set T := LinearMap.toContinuousLinearMap (toEuclideanLin (softmaxJacobian p))
-  set w : EuclideanSpace ℝ ι := WithLp.toLp 2 (Pi.single a 1 - Pi.single b 1)
-  have hTw : T w = p a • w := by
-    rw [LinearMap.coe_toContinuousLinearMap', toLpLin_apply, WithLp.ofLp_toLp,
-      softmaxJacobian_mulVec_single_sub_single hab h, WithLp.toLp_smul]
-  have hw : 0 < ‖w‖ := by
-    refine norm_pos_iff.2 fun hw0 ↦ ?_
-    have := congrArg (fun x : EuclideanSpace ℝ ι ↦ x a) hw0
-    simp [w, hab] at this
-  have hle := T.le_opNorm w
-  rw [hTw, norm_smul, Real.norm_eq_abs, abs_of_nonneg hpa] at hle
-  exact le_of_mul_le_mul_right hle hw
-
-/-- For a probability vector `p`, some `v ≠ 0` has `⟪J v, v⟫ = ‖J‖ ‖v‖ ^ 2` for the matrix
-`J = softmaxJacobian p` on `EuclideanSpace ℝ ι`: the largest value of the Rayleigh quotient of
-the symmetric matrix `J` is an eigenvalue, and it is the operator norm since the quadratic form
-of `J` is nonnegative. -/
-private theorem exists_inner_toEuclideanLin_softmaxJacobian_eq [Nonempty ι] {p : ι → ℝ}
-    (hp : ∀ i, 0 ≤ p i) (hp1 : ∑ i, p i = 1) :
-    ∃ v : EuclideanSpace ℝ ι, v ≠ 0 ∧ inner ℝ (toEuclideanLin (softmaxJacobian p) v) v =
-      ‖LinearMap.toContinuousLinearMap (toEuclideanLin (softmaxJacobian p))‖ * ‖v‖ ^ 2 := by
-  set T := LinearMap.toContinuousLinearMap (toEuclideanLin (softmaxJacobian p))
-  have hTs := isSymmetric_toContinuousLinearMap_toEuclideanLin_softmaxJacobian p
-  have hbound := inner_toEuclideanLin_softmaxJacobian_mem_Icc hp hp1
-  have hTv : ∀ x, T x = toEuclideanLin (softmaxJacobian p) x := fun x ↦
-    congrFun (LinearMap.coe_toContinuousLinearMap' _) x
-  obtain ⟨v, hv⟩ := hTs.hasEigenvalue_iSup_of_finiteDimensional.exists_hasEigenvector
-  set μ := ⨆ x : { x : EuclideanSpace ℝ ι // x ≠ 0 },
-    RCLike.re (inner ℝ ((T : EuclideanSpace ℝ ι →ₗ[ℝ] _) x) (x : EuclideanSpace ℝ ι)) /
-      ‖(x : EuclideanSpace ℝ ι)‖ ^ 2
-  have hv0 : v ≠ 0 := (Module.End.hasEigenvector_iff.1 hv).2
-  have hvpos : 0 < ‖v‖ ^ 2 := by positivity
-  have hinner : inner ℝ (T v) v = μ * ‖v‖ ^ 2 := by
-    have := hv.apply_eq_smul
-    rw [ContinuousLinearMap.coe_coe] at this
-    rw [this, real_inner_smul_left, real_inner_self_eq_norm_sq, RCLike.ofReal_real_eq_id, id]
-  refine ⟨v, hv0, ?_⟩
-  rw [← hTv, hinner]
-  congr 1
-  refine le_antisymm ?_ ?_
-  · -- `μ ‖v‖ ^ 2 = ⟪T v, v⟫ ≤ ‖T‖ ‖v‖ ^ 2`
-    refine le_of_mul_le_mul_right ?_ hvpos
-    calc μ * ‖v‖ ^ 2 = inner ℝ (T v) v := hinner.symm
-      _ ≤ ‖T v‖ * ‖v‖ := real_inner_le_norm _ _
-      _ ≤ ‖T‖ * ‖v‖ * ‖v‖ := by gcongr; exact T.le_opNorm v
-      _ = ‖T‖ * ‖v‖ ^ 2 := by ring
-  · -- every value of the Rayleigh quotient is at most `μ`
-    have hv0' := (hbound v).1
-    rw [← hTv, hinner] at hv0'
-    have hμ0 : 0 ≤ μ := nonneg_of_mul_nonneg_left hv0' hvpos
-    rw [T.norm_eq_iSup_rayleighQuotient hTs]
-    refine ciSup_le fun x ↦ ?_
-    have hx0 := (hbound x).1
-    rw [← hTv] at hx0
-    rw [ContinuousLinearMap.rayleighQuotient, ContinuousLinearMap.reApplyInnerSelf_apply,
-      abs_of_nonneg (div_nonneg (by simpa using hx0) (sq_nonneg _))]
-    by_cases hx : x = 0
-    · simpa [hx] using hμ0
-    refine le_ciSup (f := fun x : { x : EuclideanSpace ℝ ι // x ≠ 0 } ↦
-      RCLike.re (inner ℝ ((T : EuclideanSpace ℝ ι →ₗ[ℝ] _) x) (x : EuclideanSpace ℝ ι)) /
-        ‖(x : EuclideanSpace ℝ ι)‖ ^ 2) ⟨1 / 2, ?_⟩ ⟨x, hx⟩
-    rintro _ ⟨y, rfl⟩
-    have hy1 := (hbound y).2
-    rw [← hTv] at hy1
-    refine div_le_of_le_mul₀ (sq_nonneg _) (by norm_num) ?_
-    rw [RCLike.re_to_real, ContinuousLinearMap.coe_coe]
-    linarith
+  have hmem : p a ∈ spectrum ℝ (softmaxJacobian p) :=
+    mem_spectrum_iff_exists_mulVec_eq_smul.2 ⟨Pi.single a 1 - Pi.single b 1,
+      fun h0 ↦ by simpa [hab] using congrFun h0 a, softmaxJacobian_mulVec_single_sub_single hab h⟩
+  have hle := spectrum.norm_le_norm_of_mem hmem
+  rwa [Real.norm_of_nonneg hpa, l2_opNorm_def] at hle
 
 /-- For a probability vector `p` with positive coordinates, the matrix `softmaxJacobian p` has
 Euclidean operator norm `1/2` exactly when there are two coordinates and `p = (1/2, 1/2)`. -/
@@ -510,10 +395,18 @@ theorem norm_toContinuousLinearMap_toEuclideanLin_softmaxJacobian_eq_half_iff {p
     have : Nonempty ι := by
       by_contra! h
       simp at hp1
-    obtain ⟨v, hv0, hv⟩ := exists_inner_toEuclideanLin_softmaxJacobian_eq (fun i ↦ (hp i).le) hp1
-    refine card_eq_two_of_softmaxJacobian_mulVec_dotProduct_eq hp hp1
-      (v := WithLp.ofLp v) (fun h ↦ hv0 (by simpa using congrArg (WithLp.toLp 2) h)) ?_
-    rw [← inner_toEuclideanLin_softmaxJacobian, hv, hT, EuclideanSpace.real_norm_sq_eq]
+    -- an eigenvector for the largest eigenvalue, which is the operator norm `1/2`
+    have hJ := posSemidef_softmaxJacobian (fun i ↦ (hp i).le) hp1
+    obtain ⟨j, hj⟩ := Pi.exists_norm_apply_eq_norm hJ.isHermitian.eigenvalues
+    have hval : hJ.isHermitian.eigenvalues j = 1 / 2 := by
+      rw [← Real.norm_of_nonneg (hJ.eigenvalues_nonneg j), hj,
+        ← hJ.isHermitian.l2_opNorm_eq_norm_eigenvalues, l2_opNorm_def]
+      exact hT
+    have hv : (hJ.isHermitian.eigenvectorBasis j : ι → ℝ) ≠ 0 := fun h0 ↦
+      hJ.isHermitian.eigenvectorBasis.orthonormal.ne_zero j (by ext i; simpa using congrFun h0 i)
+    refine card_eq_two_of_softmaxJacobian_mulVec_dotProduct_eq hp hp1 hv ?_
+    rw [hJ.isHermitian.mulVec_eigenvectorBasis j, hval, smul_dotProduct, smul_eq_mul]
+    simp only [dotProduct, ← sq]
     ring
   · rintro ⟨hcard, hhalf⟩
     obtain ⟨a, b, hab⟩ := Fintype.exists_pair_of_one_lt_card (by omega : 1 < Fintype.card ι)

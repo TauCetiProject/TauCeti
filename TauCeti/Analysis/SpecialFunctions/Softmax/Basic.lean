@@ -15,6 +15,7 @@ import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import TauCeti.LinearAlgebra.Matrix.Symmetric
 
 /-!
 # The softmax map and its Jacobian
@@ -120,13 +121,9 @@ theorem softmaxJacobian_apply (p : ι → ℝ) (i j : ι) :
 
 omit [Fintype ι] in
 /-- The softmax Jacobian is a symmetric matrix. -/
-theorem isHermitian_softmaxJacobian (p : ι → ℝ) : (softmaxJacobian p).IsHermitian :=
-  IsHermitian.ext fun i j ↦ by
-    rw [star_trivial, softmaxJacobian_apply, softmaxJacobian_apply]
-    by_cases h : i = j
-    · rw [h]
-    · simp only [h, Ne.symm h, ↓reduceIte]
-      ring
+theorem isHermitian_softmaxJacobian (p : ι → ℝ) : (softmaxJacobian p).IsHermitian := by
+  rw [softmaxJacobian_def, isHermitian_iff_isSymm]
+  exact (isSymm_diagonal p).sub (isSymm_vecMulVec_self p)
 
 /-- The softmax Jacobian acts by `(J v)_i = p_i (v_i - p ⬝ᵥ v)`. -/
 theorem softmaxJacobian_mulVec (p v : ι → ℝ) :
