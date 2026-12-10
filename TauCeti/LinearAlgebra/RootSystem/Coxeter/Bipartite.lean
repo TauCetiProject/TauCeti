@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.CoefficientReflection
 public import TauCeti.GroupTheory.Coxeter.Bipartite
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Matrix
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
@@ -127,5 +128,32 @@ theorem colorClassProd_smul [P.IsReduced] (c : (coxeterMatrixOfBase P b).graph.C
   · intro i hi j hj hij
     rw [← P.algebraMap_pairingIn ℤ, pairingIn_eq_zero_of_color_eq P b c hij
       ((Finset.mem_filter.1 hi).2.trans (Finset.mem_filter.1 hj).2.symm), map_zero]
+
+variable {P} in
+/-- A Weyl product from one colour class leaves coefficients of the other colour unchanged. -/
+lemma Base.rootCoefficients_colorClassProd_of_ne [P.IsReduced]
+    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (x : Bool) {j : b.support} (hj : c j ≠ x)
+    (r : ι) :
+    b.rootCoefficients (P.weylGroupToPerm ((weylCoxeterSystem P b).colorClassProd c x) r) j =
+      b.rootCoefficients r j := by
+  classical
+  have hfun : b.rootCoefficients
+      (P.weylGroupToPerm ((weylCoxeterSystem P b).colorClassProd c x) r) =
+      fun k : b.support ↦ b.rootCoefficients r k -
+        if c k = x then P.pairingIn ℤ r (k : ι) else 0 := by
+    rw [b.rootCoefficients_eq_iff, ← P.weylGroup_apply_root, RootPairing.colorClassProd_smul]
+    have h1 : (∑ k : b.support, b.rootCoefficients r k • P.root (k : ι)) = P.root r :=
+      b.sum_rootCoefficients_smul_root r
+    have h2 : (∑ k : b.support, (if c k = x then P.pairingIn ℤ r (k : ι) else 0) • P.root (k : ι)) =
+        ∑ k : b.support, (if c k = x then P.coroot' k (P.root r) else 0) • P.root (k : ι) :=
+      Finset.sum_congr rfl fun k _ ↦ by
+        by_cases hck : c k = x
+        · simp only [hck, ↓reduceIte]
+          rw [← algebraMap_smul (R := ℤ) (A := R) (P.pairingIn ℤ r (k : ι)) (P.root (k : ι)),
+            P.algebraMap_pairingIn ℤ, P.root_coroot'_eq_pairing]
+        · simp [hck]
+    rw [← h2, ← h1, ← Finset.sum_sub_distrib]
+    exact Finset.sum_congr rfl fun k _ ↦ by rw [sub_smul]
+  rw [congrFun hfun j]; simp [hj]
 
 end RootPairing

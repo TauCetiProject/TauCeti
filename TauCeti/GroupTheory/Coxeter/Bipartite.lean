@@ -183,6 +183,17 @@ theorem exists_wordProd_eq_bipartiteCoxeterElement :
   · rw [List.mem_append, hmem, hmem]
     cases c i <;> simp
 
+/-- Each colour-class product semiconjugates the bipartite Coxeter element to its inverse. -/
+theorem semiconjBy_colorClassProd_bipartiteCoxeterElement (x : Bool) :
+    SemiconjBy (cs.colorClassProd c x) (cs.bipartiteCoxeterElement c)
+      (cs.bipartiteCoxeterElement c)⁻¹ := by
+  rw [SemiconjBy, bipartiteCoxeterElement_def, mul_inv_rev]
+  simp_rw [colorClassProd_inv]
+  cases x
+  · simp only [mul_assoc]
+  · rw [← mul_assoc, colorClassProd_mul_self, one_mul, mul_assoc,
+      colorClassProd_mul_self, mul_one]
+
 /-- **Exchanging the colours inverts the bipartite Coxeter element.** -/
 theorem bipartiteCoxeterElement_recolorOfEquiv_boolNot :
     cs.bipartiteCoxeterElement (M.graph.recolorOfEquiv Equiv.boolNot c) =

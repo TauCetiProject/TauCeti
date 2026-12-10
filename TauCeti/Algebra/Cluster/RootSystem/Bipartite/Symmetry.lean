@@ -209,8 +209,7 @@ private lemma diag_mul_weylMat_walkProd [DecidableEq ι] (b : P.Base)
             walkProd, mul_one, weylMat_mul, Matrix.transpose_mul]
           congr 2; dsimp only [D, K, k]; simp only [Matrix.mul_assoc]
 
-/-- Weighted symmetry of simple-root coefficients along alternating bipartite Weyl walks. -/
-theorem rootCoefficients_weylWalk_weighted_symm (b : P.Base)
+private lemma rootCoefficients_weylWalk_weighted_symm_of_color_eq (b : P.Base)
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) {S : Type*} [CommRing S]
     (d : b.support → S)
     (hd : ∀ p q : b.support, d p * (P.pairingIn ℤ q p : S) = d q * (P.pairingIn ℤ p q : S))
@@ -219,9 +218,10 @@ theorem rootCoefficients_weylWalk_weighted_symm (b : P.Base)
       d q * (b.rootCoefficients (P.weylGroupToPerm (weylWalk b c (c p) n) (p : ι)) q : S) := by
   classical
   have hmat := congrFun (congrFun (diag_mul_weylMat_walkProd b c hd (walkList (c q) (n - 1))) p) q
+  have hn : n - 1 + 1 = n := by omega
   simp only [Matrix.diagonal_mul, Matrix.mul_diagonal, Matrix.transpose_apply, Matrix.smul_apply,
     smul_eq_mul, reverse_map_not_walkList, ← hcol, walkProd_walkList, walkList_length,
-    show n - 1 + 1 = n by omega, weylMat] at hmat
+    hn, weylMat] at hmat
   have hsign : (-1 : S) ^ (n - 1) * (if c p = true then 1 else -1) *
       (if c q = true then 1 else -1) = 1 := by
     rw [hcol]; exact boolSign_mul_altBool (c q) (n - 1)
@@ -233,6 +233,42 @@ theorem rootCoefficients_weylWalk_weighted_symm (b : P.Base)
           rw [hmat]; ring
     _ = d q * (b.rootCoefficients (P.weylGroupToPerm (weylWalk b c (c p) n) (p : ι)) q : S) := by
           rw [hsign, one_mul]
+
+/-- Weighted symmetry of simple-root coefficients along alternating bipartite Weyl walks,
+for any length and either choice of endpoint colours. -/
+theorem rootCoefficients_weylWalk_weighted_symm (b : P.Base)
+    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) {S : Type*} [CommRing S]
+    (d : b.support → S)
+    (hd : ∀ p q : b.support, d p * (P.pairingIn ℤ q p : S) = d q * (P.pairingIn ℤ p q : S))
+    (p q : b.support) (n : ℕ) :
+    d p * (b.rootCoefficients (P.weylGroupToPerm (weylWalk b c (c q) n) (q : ι)) p : S) =
+      d q * (b.rootCoefficients (P.weylGroupToPerm (weylWalk b c (c p) n) (p : ι)) q : S) := by
+  classical
+  have hid : d p * (b.rootCoefficients (q : ι) p : S) =
+      d q * (b.rootCoefficients (p : ι) q : S) := by
+    by_cases hpq : p = q
+    · subst q; rfl
+    · simp [b.rootCoefficients_coe, hpq, Ne.symm hpq]
+  cases n with
+  | zero => simpa using hid
+  | succ n =>
+    by_cases hcol : c p = altBool (c q) n
+    · exact rootCoefficients_weylWalk_weighted_symm_of_color_eq b c d hd p q
+        (Nat.succ_pos n) (by simpa using hcol)
+    · cases n with
+      | zero => simpa using hid
+      | succ m =>
+        -- With mismatched colours the last reflection changes neither displayed coefficient.
+        have hp : c p = altBool (c q) m := by
+          rw [altBool_succ] at hcol
+          exact (Bool.eq_not_iff.mpr hcol).trans (Bool.not_not _)
+        have hq : c q = altBool (c p) m := by rw [hp, altBool_altBool]
+        have hq' : c q ≠ altBool (c p) (m + 1) := by rw [altBool_succ, ← hq]; simp
+        simpa only [weylWalk_succ_succ, map_mul, Equiv.Perm.mul_apply,
+          b.rootCoefficients_colorClassProd_of_ne c _ hcol,
+          b.rootCoefficients_colorClassProd_of_ne c _ hq'] using
+          (rootCoefficients_weylWalk_weighted_symm_of_color_eq b c d hd p q
+            (Nat.succ_pos m) (by simpa using hp))
 
 end MatrixSymmetry
 
