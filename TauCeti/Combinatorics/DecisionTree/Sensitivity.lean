@@ -49,6 +49,9 @@ a certificate at `x` with at most as many elements as the depth of the tree.
 * `TauCeti.certComplexity_eq_max`: `C(f)` is the larger of the certificate complexities on the
   inputs with value `false` and on the inputs with value `true`.
 * `TauCeti.certComplexity_eq_zero_iff`: `C(f) = 0` exactly when `f` is constant.
+* `TauCeti.certComplexityOn_piecewise_le`: fixing a set of variables does not raise `C^(b)(f)`.
+* `TauCeti.blockSensitivityAt_eq_zero_iff`: the block sensitivity at `x` is `0` exactly when `f`
+  is constant.
 * `TauCeti.sensitivity_le_blockSensitivity`: `s(f) ≤ bs(f)`.
 * `TauCeti.blockSensitivity_le_certComplexity`: `bs(f) ≤ C(f)`.
 * `TauCeti.DecisionTree.isCertificate_queriedVars`: the variables that a decision tree queries on
@@ -297,6 +300,26 @@ theorem certComplexity_eq_max :
     · exact (certComplexityAt_le_certComplexityOn hx).trans (le_max_right _ _)
   all_goals exact certComplexityOn_le_certComplexity f _
 
+/-- Fixing the variables of `S` to the values of `a` does not raise the certificate complexity:
+at `y`, the function `fun z => f (S.piecewise a z)` has certificate complexity at most that of `f`
+at `S.piecewise a y`, the input that agrees with `a` on `S` and with `y` elsewhere. -/
+theorem certComplexityAt_piecewise_le {a y : Fin n → Bool} :
+    certComplexityAt (fun z => f (S.piecewise a z)) y ≤ certComplexityAt f (S.piecewise a y) := by
+  -- A certificate for `f` at `S.piecewise a y`, with the variables of `S` removed.
+  obtain ⟨T, hT, hcard⟩ := exists_isCertificate_card_eq f (S.piecewise a y)
+  refine certComplexityAt_le_iff.2 ⟨T \ S, isCertificate_iff.2 fun z hz => ?_,
+    hcard ▸ card_le_card sdiff_subset⟩
+  refine hT.apply_eq fun i hi => ?_
+  by_cases hiS : i ∈ S
+  · simp [hiS]
+  · simp [hiS, hz i (mem_sdiff.2 ⟨hi, hiS⟩)]
+
+/-- Fixing the variables of `S` to the values of `a` does not raise `C^(b)`. -/
+theorem certComplexityOn_piecewise_le {a : Fin n → Bool} {b : Bool} :
+    certComplexityOn (fun z => f (S.piecewise a z)) b ≤ certComplexityOn f b :=
+  certComplexityOn_le_iff.2 fun _ hy =>
+    certComplexityAt_piecewise_le.trans (certComplexityAt_le_certComplexityOn hy)
+
 /-! ### Sensitivity and block sensitivity -/
 
 variable (f x) in
@@ -421,13 +444,23 @@ theorem exists_blockSensitivityAt_eq_blockSensitivity :
   obtain ⟨x, -, hx⟩ := exists_mem_eq_sup univ univ_nonempty (blockSensitivityAt f)
   exact ⟨x, hx.symm⟩
 
+/-- The block sensitivity at `x` is `0` exactly when every input has the value `f x`. -/
+theorem blockSensitivityAt_eq_zero_iff : blockSensitivityAt f x = 0 ↔ ∀ y, f y = f x := by
+  refine ⟨fun h y => ?_, fun h => Nat.le_zero.1 <| blockSensitivityAt_le_iff.2 fun 𝓑 _ hf => ?_⟩
+  · -- Otherwise the variables where `y` differs from `x` form a sensitive block.
+    by_contra hy
+    have := card_lt_blockSensitivityAt (𝓑 := ∅) (by simp) (by simp) (D := {i | x i ≠ y i})
+      (by rwa [flipBlock_filter_ne]) (by simp)
+    rw [h, card_empty] at this
+    exact this.false
+  · rw [Nat.le_zero, card_eq_zero, eq_empty_iff_forall_notMem]
+    exact fun B hB => hf B hB (h _)
+
 /-- A constant Boolean function has block sensitivity `0` at every input. -/
 @[simp]
 theorem blockSensitivityAt_const (b : Bool) :
     blockSensitivityAt (fun _ : Fin n → Bool => b) x = 0 :=
-  Nat.le_zero.1 <| blockSensitivityAt_le_iff.2 fun 𝓑 _ hf => by
-    rw [Nat.le_zero, card_eq_zero, eq_empty_iff_forall_notMem]
-    exact fun B hB => hf B hB rfl
+  blockSensitivityAt_eq_zero_iff.2 fun _ => rfl
 
 /-! ### The chain `s(f) ≤ bs(f) ≤ C(f) ≤ D(f)` -/
 
