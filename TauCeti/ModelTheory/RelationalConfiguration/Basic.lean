@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Group.Arithmetic
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.SetTheory.Cardinal.Continuum
 public import TauCeti.Algebra.GroupAction.FiniteSupportPerm
+import Mathlib.MeasureTheory.Constructions.Cylinders
 
 /-!
 # Relational configurations
@@ -53,6 +54,8 @@ configuration by deciding its relations (`ofStructure`).
 
 * `TauCeti.RelationalConfiguration.measurable_iff` — a map into configurations is measurable
   exactly when each atom coordinate is;
+* `TauCeti.RelationalConfiguration.exists_countable_mem_iff_of_measurableSet` — a measurable set
+  of configurations is determined by countably many atoms, however many atoms there are;
 * `TauCeti.RelationalConfiguration.mk_eq_two_power` — there are `2 ^ #(Atom L V)`
   configurations;
 * `TauCeti.RelationalConfiguration.mk_le_continuum` and
@@ -324,6 +327,21 @@ theorem measurable_mk : Measurable (mk : (Atom L V → Bool) → RelationalConfi
 theorem measurable_iff {Ω : Type*} [MeasurableSpace Ω] {F : Ω → RelationalConfiguration L V} :
     Measurable F ↔ ∀ a, Measurable fun ω => (F ω).eval a :=
   measurable_pi_iff (X := fun _ : Atom L V => Bool)
+
+/-- **Measurable sets depend on countably many atoms.** Membership in a measurable set of
+configurations is decided by the values at some countable set of atoms, even when there are
+uncountably many atoms. -/
+theorem exists_countable_mem_iff_of_measurableSet {S : Set (RelationalConfiguration L V)}
+    (hS : MeasurableSet S) :
+    ∃ I : Set (Atom L V), I.Countable ∧
+      ∀ ⦃c d : RelationalConfiguration L V⦄, Set.EqOn c.eval d.eval I → (c ∈ S ↔ d ∈ S) := by
+  obtain ⟨I, t, hI, hSt⟩ := (hS.preimage measurable_mk).eq_preimage_restrict_countable
+  have hmem (c : RelationalConfiguration L V) : c ∈ S ↔ I.domRestrict c.eval ∈ t := by
+    rw [← Set.mem_preimage, ← hSt, Set.mem_preimage, ← equivFun_apply, ← equivFun_symm_apply,
+      Equiv.symm_apply_apply]
+  refine ⟨I, hI, fun c d hcd => ?_⟩
+  rw [hmem, hmem,
+    show I.domRestrict c.eval = I.domRestrict d.eval from funext fun a => hcd a.property]
 
 /-! ### Restriction -/
 
