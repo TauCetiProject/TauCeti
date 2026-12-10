@@ -8,7 +8,7 @@ module
 public import Mathlib.Data.Set.Pairwise.Basic
 
 /-!
-# Pairwise relations on images of sets
+# Pairwise relations on images of sets, and pairwise disjoint sequences
 
 * `Set.pairwise_image_of_refl`: for a reflexive relation, the image of a set under any map is
   pairwise related exactly when the set is pairwise related along the map. Unlike
@@ -16,6 +16,9 @@ public import Mathlib.Data.Set.Pairwise.Basic
   related along the map by reflexivity.
 * `Pairwise.injective_apply_of_disjoint_range`: maps with pairwise disjoint ranges, evaluated at
   any family of points, take pairwise distinct values.
+* `Set.exists_pairwise_disjoint_of_forall_exists_diff`: if every set with a property `P` contains
+  a piece with a property `Q` whose removal keeps `P`, removing pieces one at a time gives a
+  sequence of pairwise disjoint sets with `Q`.
 -/
 
 public section
@@ -32,6 +35,26 @@ theorem pairwise_image_of_refl [Std.Refl r] (s : Set ι) :
     (f '' s).Pairwise r ↔ s.Pairwise (r on f) :=
   ⟨fun h _ hx _ hy _ ↦ h.forall₂ (mem_image_of_mem f hx) (mem_image_of_mem f hy),
     Pairwise.image⟩
+
+/-- **Peeling off disjoint pieces.** Suppose every set with the property `P` contains a set with
+the property `Q` whose removal keeps `P`. Then a set `u` with `P` contains a sequence of pairwise
+disjoint sets with `Q`: remove one piece at a time. -/
+theorem exists_pairwise_disjoint_of_forall_exists_diff {P Q : Set α → Prop} {u : Set α}
+    (hu : P u) (h : ∀ v, P v → ∃ s ⊆ v, Q s ∧ P (v \ s)) :
+    ∃ s : ℕ → Set α, (∀ n, s n ⊆ u) ∧ (∀ n, Q (s n)) ∧ Pairwise (Disjoint on s) := by
+  choose S hSv hSQ hSP using h
+  -- `U n` is what remains after removing `n` pieces, and `S (U n)` is the next piece.
+  let U : ℕ → {v // P v} := fun n ↦
+    Nat.rec ⟨u, hu⟩ (fun _ v ↦ ⟨v.val \ S v.val v.property, hSP v.val v.property⟩) n
+  have hsucc (n : ℕ) : (U (n + 1)).val = (U n).val \ S (U n).val (U n).property := rfl
+  have hU : Antitone fun n ↦ (U n).val :=
+    antitone_nat_of_succ_le fun n ↦ (hsucc n).trans_subset sdiff_subset
+  refine ⟨fun n ↦ S (U n).val (U n).property, fun n ↦ (hSv _ _).trans (hU (Nat.zero_le n)),
+    fun n ↦ hSQ _ _, (pairwise_disjoint_on _).2 fun m n hmn ↦ disjoint_left.2 fun x hxm hxn ↦ ?_⟩
+  -- `S (U n) ⊆ U n ⊆ U (m + 1) = U m \ S (U m)` for `m < n`.
+  have hx : x ∈ (U (m + 1)).val := hU (Nat.succ_le_of_lt hmn) (hSv _ _ hxn)
+  rw [hsucc] at hx
+  exact hx.2 hxm
 
 end Set
 
