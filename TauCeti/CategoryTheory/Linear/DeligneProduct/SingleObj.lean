@@ -179,13 +179,6 @@ section MulOpposite
 
 open Opposite
 
-/-- The inverse of the ring isomorphism underlying an `R`-algebra isomorphism `e` acts as
-`e.symm`. -/
-private theorem ringEquivOfClass_symm_apply {C D : Type*} [Semiring C] [Semiring D] [Algebra R C]
-    [Algebra R D] (e : C ≃ₐ[R] D) (x : D) :
-    (RingEquiv.ofClass e).symm x = e.symm x :=
-  (RingEquiv.symm_apply_eq _).2 (by simp)
-
 variable (R A B) in
 /-- The `R`-linear equivalence between `SingleObj Aᵐᵒᵖ ⊗_R (SingleObj B)ᵒᵖ` and the one-object
 category of `(A ⊗[R] B)ᵐᵒᵖ`. At `Bᵐᵒᵖ` in place of `B`, the modules over the source are the
@@ -199,7 +192,7 @@ noncomputable def singleObjMulOppositeEquiv :
   (congr R (CategoryTheory.Equivalence.refl : SingleObj Aᵐᵒᵖ ≌ _)
     (SingleObj.mulOppositeEquiv B)).symm.trans <|
     (singleObjEquiv R Aᵐᵒᵖ Bᵐᵒᵖ).trans
-      (RingEquiv.ofClass (Algebra.TensorProduct.opAlgEquiv R R A B)).toMulEquiv.toSingleObjEquiv
+      (Algebra.TensorProduct.opAlgEquiv R R A B).toRingEquiv.toMulEquiv.toSingleObjEquiv
 
 /-- The forward comparison sends every object to the unique object. -/
 @[simp]
@@ -237,7 +230,7 @@ theorem singleObjMulOppositeEquiv_inverse_map_op_tmul {X Y : SingleObj (A ⊗[R]
       tmul (X := SingleObj.star Aᵐᵒᵖ) (X' := SingleObj.star Aᵐᵒᵖ)
         (Y := op (SingleObj.star B)) (Y' := op (SingleObj.star B)) (MulOpposite.op a)
         (Quiver.Hom.op b) := by
-  simp [singleObjMulOppositeEquiv, ringEquivOfClass_symm_apply]
+  simp [singleObjMulOppositeEquiv]
 
 /-- The unit component is the identity of the pair. -/
 @[simp]

@@ -24,7 +24,7 @@ with `Ring.toIntAlgebra`, or with `Algebra.id ℤ` when `A = ℤ`. The isomorphi
 * `CategoryTheory.SingleObj.linear : Linear R (SingleObj A)`, an instance.
 * The instances `(SingleObj.mulOppositeEquiv A).functor.Additive` and `.Linear R`.
 * The instances making `MulEquiv.toSingleObjEquiv` of a ring isomorphism additive, and that of
-  an `R`-algebra isomorphism `R`-linear.
+  an `R`-algebra isomorphism additive and `R`-linear.
 -/
 
 public section
@@ -89,9 +89,15 @@ instance (e : A ≃+* B) : e.toMulEquiv.toSingleObjEquiv.functor.Additive where
 
 variable [Algebra R B]
 
+/-- The equivalence of one-object categories induced by an `R`-algebra isomorphism is additive.
+The instance for ring isomorphisms does not apply here: `AlgEquiv` extends `RingEquiv`, so
+`e.toRingEquiv.toMulEquiv` is indexed as `AlgEquiv.toMulEquiv e`. -/
+instance (e : A ≃ₐ[R] B) : e.toRingEquiv.toMulEquiv.toSingleObjEquiv.functor.Additive where
+  map_add {_ _ f g} := map_add e f g
+
 /-- The equivalence of one-object categories induced by an `R`-algebra isomorphism is `R`-linear. -/
 instance (e : A ≃ₐ[R] B) :
-    (RingEquiv.ofClass e).toMulEquiv.toSingleObjEquiv.functor.Linear R where
+    e.toRingEquiv.toMulEquiv.toSingleObjEquiv.functor.Linear R where
   map_smul f r := map_smul e r f
 
 end CategoryTheory.SingleObj
