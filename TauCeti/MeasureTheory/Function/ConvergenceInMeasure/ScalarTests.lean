@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Local
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
@@ -24,10 +25,14 @@ space, `g` then agrees almost everywhere with an `m`-strongly measurable functio
 set of a scalar test may depend on the functional, and the functions need not be integrable or
 form a martingale.
 
-Under the same scalar convergence, an almost everywhere bound `‖fᵢ‖ ≤ b` passes to the limit:
-`‖g‖ ≤ b` almost everywhere (`TauCeti.ae_norm_le_of_tendstoInMeasure_restrict_strongDual`). Each
+Here the scalar convergence is along a nontrivial countably generated filter, such as `atTop` on
+`ℕ`. Under the same scalar convergence, now for functionals over any `RCLike` field `𝕜`, an
+almost everywhere bound `‖fᵢ‖ ≤ b` holding eventually along the filter passes to the limit:
+`‖g‖ ≤ b` almost everywhere
+(`MeasureTheory.AEStronglyMeasurable.ae_norm_le_of_tendstoInMeasure_restrict_strongDual`). Each
 test converges almost everywhere along a sequence, and countably many tests recover the norm of
-the essentially separably valued function `g`.
+the essentially separably valued function `g`. In particular `g` is integrable when `b` is
+(`MeasureTheory.AEStronglyMeasurable.integrable_of_tendstoInMeasure_restrict_strongDual`).
 
 For a sequence adapted to a filtration `F`, take `m = ⨆ n, F n`: a candidate limit identified
 only through scalar convergence has a version measurable for the terminal σ-algebra. This is the
@@ -72,24 +77,44 @@ theorem aestronglyMeasurable_of_tendstoInMeasure_restrict_strongDual
   exact MeasureTheory.aestronglyMeasurable_of_tendsto_ae'
     (fun n ↦ l.continuous.comp_aestronglyMeasurable (hf (ns n))) hns
 
+end TauCeti
+
+namespace MeasureTheory.AEStronglyMeasurable
+
+variable {Ω 𝕜 E ι : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} [SigmaFinite μ] [RCLike 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E] {u : Filter ι} [u.NeBot] [u.IsCountablyGenerated]
+  {f : ι → Ω → E} {g : Ω → E} {b : Ω → ℝ}
+
 /-- **Scalar convergence in measure preserves a.e. norm bounds.** On a σ-finite measure space,
-let `g` be a.e. strongly measurable and, for every continuous linear functional `l`, let the
-scalar functions `l ∘ f i` converge to `l ∘ g` in measure along a countably generated filter on
-every measurable set of finite measure. If every `‖f i‖` is bounded by `b` almost everywhere, then
-so is `‖g‖`. -/
-theorem ae_norm_le_of_tendstoInMeasure_restrict_strongDual
-    {Ω E ι : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} [SigmaFinite μ]
-    [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {u : Filter ι} [u.NeBot] [u.IsCountablyGenerated] {f : ι → Ω → E} {g : Ω → E} {b : Ω → ℝ}
-    (hg : AEStronglyMeasurable g μ) (hfb : ∀ i, ∀ᵐ ω ∂μ, ‖f i ω‖ ≤ b ω)
-    (hlim : ∀ l : StrongDual ℝ E, ∀ A, MeasurableSet A → μ A < ⊤ →
+let `g` be a.e. strongly measurable and, for every continuous `𝕜`-linear functional `l`, let the
+scalar functions `l ∘ f i` converge to `l ∘ g` in measure along a nontrivial countably generated
+filter on every measurable set of finite measure. If eventually along the filter `‖f i‖` is
+bounded by `b` almost everywhere, then so is `‖g‖`. -/
+theorem ae_norm_le_of_tendstoInMeasure_restrict_strongDual (hg : AEStronglyMeasurable g μ)
+    (hfb : ∀ᶠ i in u, ∀ᵐ ω ∂μ, ‖f i ω‖ ≤ b ω)
+    (hlim : ∀ l : StrongDual 𝕜 E, ∀ A, MeasurableSet A → μ A < ⊤ →
       TendstoInMeasure (μ.restrict A) (fun i ω ↦ l (f i ω)) u fun ω ↦ l (g ω)) :
     ∀ᵐ ω ∂μ, ‖g ω‖ ≤ b ω := by
-  refine hg.ae_norm_le_of_forall_ae_abs_re_le (𝕜 := ℝ) fun l hl ↦ ?_
-  obtain ⟨ns, -, hns⟩ := exists_seq_tendsto_ae_of_forall_restrict (hlim l)
-  filter_upwards [hns, ae_all_iff.2 fun n ↦ hfb (ns n)] with ω hω hb
-  refine le_of_tendsto hω.abs (Eventually.of_forall fun n ↦ ?_)
-  rw [← Real.norm_eq_abs]
-  exact (l.le_opNorm _).trans ((mul_le_of_le_one_left (norm_nonneg _) hl).trans (hb n))
+  refine hg.ae_norm_le_of_forall_ae_abs_re_le (𝕜 := 𝕜) fun l hl ↦ ?_
+  obtain ⟨ns, hns, hae⟩ := exists_seq_tendsto_ae_of_forall_restrict (hlim l)
+  -- Along `ns` the bound holds from some index `N` on; shift the sequence past `N`.
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (hns.eventually hfb)
+  filter_upwards [hae, ae_all_iff.2 fun n ↦ hN (n + N) (Nat.le_add_left N n)] with ω hω hb
+  refine le_of_tendsto' ((RCLike.continuous_re.tendsto _).comp
+    ((tendsto_add_atTop_iff_nat N).2 hω)).abs fun n ↦ ?_
+  simpa only [Function.comp_apply, one_mul] using
+    (RCLike.abs_re_le_norm _).trans (l.le_of_opNorm_le_of_le hl (hb n))
 
-end TauCeti
+/-- **Integrability of a dominated scalar limit in measure.** On a σ-finite measure space, let
+`g` be a.e. strongly measurable and, for every continuous `𝕜`-linear functional `l`, let `l ∘ f i`
+converge to `l ∘ g` in measure along a nontrivial countably generated filter on every measurable
+set of finite measure. If eventually along the filter `‖f i‖` is bounded almost everywhere by an
+integrable function `b`, then `g` is integrable. -/
+theorem integrable_of_tendstoInMeasure_restrict_strongDual (hg : AEStronglyMeasurable g μ)
+    (hb : Integrable b μ) (hfb : ∀ᶠ i in u, ∀ᵐ ω ∂μ, ‖f i ω‖ ≤ b ω)
+    (hlim : ∀ l : StrongDual 𝕜 E, ∀ A, MeasurableSet A → μ A < ⊤ →
+      TendstoInMeasure (μ.restrict A) (fun i ω ↦ l (f i ω)) u fun ω ↦ l (g ω)) :
+    Integrable g μ :=
+  hb.mono' hg (hg.ae_norm_le_of_tendstoInMeasure_restrict_strongDual hfb hlim)
+
+end MeasureTheory.AEStronglyMeasurable
