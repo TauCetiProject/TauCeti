@@ -20,10 +20,10 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.RestrictIoo
 /-!
 # The enstrophy of strong solutions
 
-Let `E` be a real inner product space of dimension three with Lebesgue measure and let `ν > 0`.
-This file proves the `H¹` energy identity of a strong solution `u` of the Navier–Stokes equations
-with no force and initial value in `H¹_σ(E)`, in dimensions three and two. In dimension three it
-reads
+Let `E` be a real inner product space of dimension two or three with Lebesgue measure and let
+`ν > 0`. This file proves the `H¹` energy identity of a strong solution `u` of the Navier–Stokes
+equations with no force and initial value in `H¹_σ(E)`, in dimensions three and two. In dimension
+three it reads
 
 `‖∇u(t)‖₂² + 2ν ∫ₛᵗ ‖Δu‖₂² = ‖∇u(s)‖₂² + 2 ∫ₛᵗ ∫ ⟪(u · ∇) u, Δu⟫`,
 
@@ -83,9 +83,10 @@ term against the Laplacian vanishes
 * `TauCeti.SolenoidalW1p.two_mul_integral_inner_le_of_mem_graph`: in dimension three,
   `2 ∫ ⟪(u · ∇) u, Δu⟫ ≤ ν ‖Δu‖₂² + 162 c⁶ ν⁻³ ‖Du‖₂⁶`.
 * `TauCeti.IsNavierStokesStrongSolution.exists_continuousOn_and_gradientForm_add_integral_eq`: the
-  `H¹` energy identity of strong solutions.
-* `TauCeti.IsNavierStokesStrongSolution.exists_continuousOn_and_gradientForm_add_integral_le`: the
-  differential inequality `d/dt ‖∇u‖₂² + ν ‖Δu‖₂² ≤ 162 c⁶ ν⁻³ ‖∇u‖₂⁶`, integrated.
+  `H¹` energy identity of strong solutions in dimension three.
+* `TauCeti.IsNavierStokesStrongSolution.exists_continuousOn_and_gradientForm_add_integral_le`: in
+  dimension three, the differential inequality `d/dt ‖∇u‖₂² + ν ‖Δu‖₂² ≤ 162 c⁶ ν⁻³ ‖∇u‖₂⁶`,
+  integrated.
 * `TauCeti.SolenoidalW1p.memLp_apply_and_sq_le_of_mem_graph_of_finrank_eq_two`: in dimension two,
   `‖(u · ∇) u‖₂² ≤ 4 ‖u‖₂ ‖Du‖₂² ‖L‖₂`.
 * `TauCeti.SolenoidalW1p.integral_inner_eq_zero_of_mem_graph_of_finrank_eq_two`: in dimension two,
