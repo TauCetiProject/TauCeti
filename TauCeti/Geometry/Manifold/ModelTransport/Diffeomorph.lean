@@ -28,8 +28,12 @@ For a `C^n` diffeomorphism of models `Φ : H ≃ₘ^n⟮I, I'⟯ H'`, these are
 `Diffeomorph.symm_trans_trans_mem_contDiffGroupoid`, `Diffeomorph.isManifold_chartedSpaceComp`,
 `Diffeomorph.chartedSpaceCompDiffeomorph`, `Diffeomorph.contMDiffAt_chartedSpaceComp_iff` and
 `Diffeomorph.contMDiff_chartedSpaceComp_iff`, for the charts `Φ.toHomeomorph.chartedSpaceComp M`.
-For instance, a model with corners described as a subset of `ℂ` can be compared with Mathlib's
-native half-spaces in this way.
+Smoothness of maps out of `M` is unchanged as well
+(`Diffeomorph.contMDiffWithinAt_chartedSpaceComp_left_iff`,
+`Diffeomorph.contMDiffAt_chartedSpaceComp_left_iff`,
+`Diffeomorph.contMDiffOn_chartedSpaceComp_left_iff`,
+`Diffeomorph.contMDiff_chartedSpaceComp_left_iff`). For instance, a model with corners described as
+a subset of `ℂ` can be compared with Mathlib's native half-spaces in this way.
 -/
 
 public section
@@ -255,5 +259,47 @@ theorem contMDiff_chartedSpaceComp_iff (Φ : H ≃ₘ^n⟮I, I'⟯ H')
     (letI := Φ.toHomeomorph.chartedSpaceComp M
      ContMDiff I'' I' n f) ↔ ContMDiff I'' I n f :=
   forall_congr' fun _ ↦ Φ.contMDiffAt_chartedSpaceComp_iff
+
+section Left
+
+variable (Φ : H ≃ₘ^n⟮I, I'⟯ H')
+  {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace 𝕜 E'']
+  {H'' : Type*} [TopologicalSpace H''] {I'' : ModelWithCorners 𝕜 E'' H''}
+  {X : Type*} [TopologicalSpace X] [ChartedSpace H'' X]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {f : M → X}
+
+/-- Changing the model space of `M` along a `C^n` diffeomorphism of models `Φ : H ≃ₘ^n⟮I, I'⟯ H'`
+leaves `C^n` smoothness within a set at a point of any map `f : M → X` unchanged. -/
+theorem contMDiffWithinAt_chartedSpaceComp_left_iff {s : Set M} {x : M} :
+    (letI := Φ.toHomeomorph.chartedSpaceComp M
+     ContMDiffWithinAt I' I'' n f s x) ↔ ContMDiffWithinAt I I'' n f s x :=
+  letI := Φ.toHomeomorph.chartedSpaceComp M
+  (Φ.chartedSpaceCompDiffeomorph M).contMDiffWithinAt_comp_diffeomorph_iff le_rfl
+
+/-- Changing the model space of `M` along a `C^n` diffeomorphism of models `Φ : H ≃ₘ^n⟮I, I'⟯ H'`
+leaves `C^n` smoothness at `x` of any map `f : M → X` unchanged. -/
+theorem contMDiffAt_chartedSpaceComp_left_iff {x : M} :
+    (letI := Φ.toHomeomorph.chartedSpaceComp M
+     ContMDiffAt I' I'' n f x) ↔ ContMDiffAt I I'' n f x :=
+  letI := Φ.toHomeomorph.chartedSpaceComp M
+  (Φ.chartedSpaceCompDiffeomorph M).contMDiffAt_comp_diffeomorph_iff le_rfl
+
+/-- Changing the model space of `M` along a `C^n` diffeomorphism of models `Φ : H ≃ₘ^n⟮I, I'⟯ H'`
+leaves `C^n` smoothness on a set of any map `f : M → X` unchanged. -/
+theorem contMDiffOn_chartedSpaceComp_left_iff {s : Set M} :
+    (letI := Φ.toHomeomorph.chartedSpaceComp M
+     ContMDiffOn I' I'' n f s) ↔ ContMDiffOn I I'' n f s :=
+  letI := Φ.toHomeomorph.chartedSpaceComp M
+  (Φ.chartedSpaceCompDiffeomorph M).contMDiffOn_comp_diffeomorph_iff le_rfl
+
+/-- Changing the model space of `M` along a `C^n` diffeomorphism of models `Φ : H ≃ₘ^n⟮I, I'⟯ H'`
+leaves `C^n` smoothness of any map `f : M → X` unchanged. -/
+theorem contMDiff_chartedSpaceComp_left_iff :
+    (letI := Φ.toHomeomorph.chartedSpaceComp M
+     ContMDiff I' I'' n f) ↔ ContMDiff I I'' n f :=
+  letI := Φ.toHomeomorph.chartedSpaceComp M
+  (Φ.chartedSpaceCompDiffeomorph M).contMDiff_comp_diffeomorph_iff le_rfl
+
+end Left
 
 end Diffeomorph

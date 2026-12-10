@@ -42,6 +42,8 @@ form.
 * `LieEquiv.IsCartanInvolution.killingForm_apply_self_neg_of_mem_fixedSubalgebra`,
   `LieEquiv.IsCartanInvolution.killingForm_apply_self_pos_of_mem_cartanP`: the Killing form is
   negative definite on `𝔨` and positive definite on `𝔭`.
+* `LieEquiv.IsCartanInvolution.lie_eq_zero_of_forall_killingForm_lie_eq_zero`: two elements `Z`
+  and `H` of `𝔭` with `B([X, Z], H) = 0` for every `X ∈ 𝔨` commute.
 * `LieEquiv.IsCartanInvolution.isKilling`, `LieEquiv.IsCartanInvolution.isSemisimple`: a Lie
   algebra with a Cartan involution has nondegenerate Killing form, hence is finite-dimensional
   (`LieEquiv.IsCartanInvolution.finiteDimensional`) and semisimple; a nontrivial abelian Lie
@@ -197,6 +199,17 @@ theorem killingForm_apply_self_pos_of_mem_cartanP (hθ : θ.IsCartanInvolution) 
     (hx : x ∈ θ.cartanP) (hx₀ : x ≠ 0) : 0 < killingForm K L x x := by
   have := hθ.killingForm_apply_apply_neg hx₀
   rwa [mem_cartanP.mp hx, map_neg, neg_lt_zero] at this
+
+/-- **A critical point of `B(·, H)` along `𝔨` commutes with `H`.** For a Cartan involution `θ`, two
+elements `Z` and `H` of `𝔭` with `B([X, Z], H) = 0` for every `X ∈ 𝔨` commute. -/
+theorem lie_eq_zero_of_forall_killingForm_lie_eq_zero (hθ : θ.IsCartanInvolution) {Z H : L}
+    (hZ : Z ∈ θ.cartanP) (hH : H ∈ θ.cartanP)
+    (h : ∀ X ∈ θ.toLieHom.fixedSubalgebra, killingForm K L ⁅X, Z⁆ H = 0) : ⁅Z, H⁆ = 0 := by
+  have hX := lie_mem_fixedSubalgebra_of_mem_cartanP hZ hH
+  by_contra hne
+  have hneg := hθ.killingForm_apply_self_neg_of_mem_fixedSubalgebra hX hne
+  rw [← traceForm_apply_lie_apply, h _ hX] at hneg
+  exact hneg.false
 
 /-- The Killing form restricted to a subspace of `𝔭` is positive definite. -/
 theorem killingForm_restrict_pos (hθ : θ.IsCartanInvolution) {𝔞 : Submodule K L}
