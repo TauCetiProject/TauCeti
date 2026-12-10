@@ -58,6 +58,9 @@ completed element by `f` once its image modulo `f` vanishes.
   `TauCeti.CycloCompletion.not_isUnit_fromPoly_cyclotomic`: the image of an index `f` is a unit
   exactly when `f = 1`; over a nonzero ring the image of a cyclotomic polynomial of positive order
   in `S` is not a unit.
+* `TauCeti.CycloCompletion.isUnit_iff_isUnit_proj_cycloProd`: for finite `S`, an element is a unit
+  exactly when its residue modulo the product of the cyclotomic polynomials of the orders of `S`
+  is.
 * `TauCeti.CycloCompletion.isRegular_fromPoly`: the image of an index is a regular element.
 * `TauCeti.CycloCompletion.ker_proj`, `TauCeti.CycloCompletion.proj_eq_zero_iff_dvd`: the finite
   quotient theorem.
@@ -216,6 +219,25 @@ theorem not_isUnit_fromPoly_cyclotomic [Nontrivial R] {n : ℕ} (hn : n ∈ S) (
   have hu' := hu.map (proj ⟨cyclotomic n R, cyclotomic_mem_cycloIndex hn⟩)
   rw [proj_fromPoly, AdjoinRoot.mk_self] at hu'
   exact not_isUnit_zero hu'
+
+/-- For a finite set of orders `S`, an element of `R[q]^S` is a unit exactly when its residue
+modulo the product of the cyclotomic polynomials of the orders of `S` is a unit. -/
+theorem isUnit_iff_isUnit_proj_cycloProd (hS : S.Finite) {x : CycloCompletion R S} :
+    IsUnit x ↔ IsUnit (proj ⟨cycloProd R hS, cycloProd_mem_cycloIndex R hS⟩ x) := by
+  refine ⟨fun h ↦ h.map _, fun h ↦ isUnit_iff_forall_isUnit_proj.2 fun f ↦ ?_⟩
+  -- An index `f` divides a power `F ^ (N + 1)` of the product `F`. Modulo `F ^ (N + 1)`, the
+  -- residue of `x` is the class of a polynomial `p` which is a unit modulo `F`, hence modulo
+  -- `F ^ (N + 1)`.
+  obtain ⟨N, hN⟩ := exists_dvd_cycloProd_pow hS f.property
+  have hg := pow_mem (cycloProd_mem_cycloIndex R hS) (N + 1)
+  obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (proj ⟨_, hg⟩ x)
+  rw [← algHomOfDvd_proj (i := f) (j := ⟨_, hg⟩) (hN.trans (pow_dvd_pow _ N.le_succ)), ← hp]
+  rw [← algHomOfDvd_proj (g := fun f : cycloIndex R S ↦ (f : R[X]))
+    (i := ⟨cycloProd R hS, cycloProd_mem_cycloIndex R hS⟩) (j := ⟨_, hg⟩)
+    (dvd_pow_self _ N.succ_ne_zero), ← hp, AdjoinRoot.algHomOfDvd_mk] at h
+  refine IsUnit.map _ ?_
+  have h' := (Ideal.Quotient.isUnit_mk_pow_iff_isUnit_mk _ N.succ_ne_zero).2 h
+  rwa [Ideal.span_singleton_pow] at h'
 
 /-- If `S` contains a positive order, the polynomial map `R[q] → R[q]^S` is injective. -/
 theorem fromPoly_injective {n : ℕ} (hn : n ∈ S) (hpos : 0 < n) :
