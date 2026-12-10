@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 public import Mathlib.RingTheory.PowerSeries.Basic
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.RingTheory.PowerSeries.Basic
 
 /-!
@@ -55,26 +56,6 @@ open Polynomial
 namespace TauCeti
 
 variable {σ R : Type*} [CommRing R]
-
-/-- The component at `D` of `Finsupp.linearCombination R[X] g x` is a sum over any finite set
-containing the generators `C` whose chain `g C` involves `D`. -/
-private theorem linearCombination_apply_eq_sum {g : σ → σ →₀ R[X]} (x : σ →₀ R[X]) (D : σ)
-    {s : Finset σ} (hs : ∀ C, g C D ≠ 0 → C ∈ s) :
-    Finsupp.linearCombination R[X] g x D = ∑ C ∈ s, x C * g C D := by
-  classical
-  induction x using Finsupp.induction_linear with
-  | zero => simp
-  | add x y hx hy =>
-    rw [map_add, Finsupp.add_apply, hx, hy, ← Finset.sum_add_distrib]
-    simp only [Finsupp.add_apply, add_mul]
-  | single C a =>
-    rw [Finsupp.linearCombination_single, Finsupp.smul_apply, smul_eq_mul]
-    by_cases hC : C ∈ s
-    · rw [Finset.sum_eq_single_of_mem C hC fun B _ hB => by simp [hB.symm]]
-      simp
-    · rw [not_ne_iff.1 (mt (hs C) hC), mul_zero]
-      exact (Finset.sum_eq_zero fun B hB => by
-        simp [(ne_of_mem_of_not_mem hB hC).symm]).symm
 
 variable (g : σ → σ →₀ R[X]) (hg : ∀ D, {C | g C D ≠ 0}.Finite)
 
@@ -136,8 +117,8 @@ theorem completedLinearCombination_coe (x : σ →₀ R[X]) :
       fun D => (Finsupp.linearCombination R[X] g x D : PowerSeries R) := by
   funext D
   have hs : ∀ C, g C D ≠ 0 → C ∈ (hg D).toFinset := fun _ hC => (hg D).mem_toFinset.mpr hC
-  rw [completedLinearCombination_apply_eq_sum hg _ D hs, linearCombination_apply_eq_sum x D hs,
-    Polynomial.coe_sum]
+  rw [completedLinearCombination_apply_eq_sum hg _ D hs,
+    Finsupp.linearCombination_apply_eq_sum_of_forall_ne_zero x D hs, Polynomial.coe_sum]
   exact Finset.sum_congr rfl fun C _ => by rw [Polynomial.coe_mul, mul_comm]
 
 /-- **The completed map squares to zero when the finite-support map does.** The component at `D`
@@ -161,7 +142,7 @@ theorem completedLinearCombination_comp_self
     have hB := congr_arg (fun x : σ →₀ R[X] => x D) (LinearMap.congr_fun h (Finsupp.single B 1))
     simp only [LinearMap.comp_apply, Finsupp.linearCombination_single, one_smul,
       LinearMap.zero_apply, Finsupp.zero_apply] at hB
-    rwa [linearCombination_apply_eq_sum _ D hs] at hB
+    rwa [Finsupp.linearCombination_apply_eq_sum_of_forall_ne_zero _ D hs] at hB
   rw [LinearMap.comp_apply, completedLinearCombination_apply_eq_sum hg _ D hs,
     Finset.sum_congr rfl fun C hC => by rw [hinner C hC], LinearMap.zero_apply, Pi.zero_apply]
   simp_rw [Finset.mul_sum]

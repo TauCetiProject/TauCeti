@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 public import TauCeti.Algebra.Homology.SquareZero.Bockstein.Tor
 public import TauCeti.LowDimTopology.Plumbing.Signed.Differential
+public import TauCeti.RingTheory.PowerSeries.Basic
 public import TauCeti.RingTheory.PowerSeries.CompletedLinearCombination
 import Mathlib.RingTheory.ZMod
 import TauCeti.Algebra.Exact.Pi
@@ -333,17 +334,11 @@ private theorem completedChainMap_zmod_two_surjective :
   Function.Surjective.piMap fun _ =>
     PowerSeries.map_surjective (Int.castRingHom (ZMod 2)) ZMod.intCast_surjective
 
-/-- The power series `2` over `ℤ` is nonzero, as its constant coefficient is. -/
-private theorem two_ne_zero_powerSeries_int : (2 : PowerSeries ℤ) ≠ 0 := fun h => by
-  have := congrArg (PowerSeries.constantCoeff (R := ℤ)) h
-  rw [map_ofNat, map_zero] at this
-  exact two_ne_zero this
-
 omit [LinearOrder V] [Fintype V] in
 /-- `2` acts injectively on the completed integral chains. -/
 private theorem isSMulRegular_two_completedChain :
     IsSMulRegular (PlumbingCube V → PowerSeries ℤ) (2 : PowerSeries ℤ) :=
-  IsSMulRegular.of_ne_zero two_ne_zero_powerSeries_int
+  IsSMulRegular.of_ne_zero two_ne_zero
 
 variable (P : PlumbingGraph V) (k : P.characteristicVectors)
 
@@ -491,7 +486,7 @@ noncomputable def completedLatticeTorOneMap :
         (ModuleCat.of (PowerSeries ℤ) (PowerSeries ℤ ⧸ Ideal.span {(2 : PowerSeries ℤ)})) :=
   LinearMap.bocksteinTorOneMap (P.completedSignedLatticeDifferential_comp_self ℤ k)
     (P.completedSignedLatticeDifferential_comp_self (ZMod 2) k)
-    (IsSMulRegular.of_ne_zero two_ne_zero_powerSeries_int) isSMulRegular_two_completedChain
+    (IsSMulRegular.of_ne_zero two_ne_zero) isSMulRegular_two_completedChain
     completedChainMap_zmod_two_surjective
     exact_two_smul_completedChainMap
     (completedChainMap_comp_completedSignedLatticeDifferential _ P k)
@@ -503,9 +498,7 @@ characteristic-two class to its Bockstein. -/
 theorem coe_torOneQuotientSpanSingletonIso_completedLatticeTorOneMap
     (x : (P.completedSignedLatticeDifferential (ZMod 2) k).homology
       (P.completedSignedLatticeDifferential_comp_self (ZMod 2) k)) :
-    ((ModuleCat.torOneQuotientSpanSingletonIso (IsSMulRegular.of_ne_zero fun h => two_ne_zero
-          (show (2 : ℤ) = 0 by
-            simpa only [map_ofNat, map_zero] using congrArg (PowerSeries.constantCoeff (R := ℤ)) h))
+    ((ModuleCat.torOneQuotientSpanSingletonIso (IsSMulRegular.of_ne_zero two_ne_zero)
         (ModuleCat.of (PowerSeries ℤ)
           ((P.completedSignedLatticeDifferential ℤ k).homology
             (P.completedSignedLatticeDifferential_comp_self ℤ k)))).toLinearEquiv

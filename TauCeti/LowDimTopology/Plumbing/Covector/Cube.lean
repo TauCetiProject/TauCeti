@@ -11,6 +11,7 @@ public import TauCeti.LowDimTopology.Plumbing.SpinC
 import Mathlib.Algebra.CharP.Two
 import Mathlib.LinearAlgebra.Finsupp.Span
 import Mathlib.LinearAlgebra.Matrix.Nondegenerate
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 import TauCeti.LowDimTopology.Plumbing.Cube.Face.Translation
 import TauCeti.LowDimTopology.Plumbing.OneVertex
 
@@ -170,20 +171,8 @@ set containing the generators whose differential involves `D`. -/
 theorem covectorDifferential_apply_eq_sum (x : P.CovectorChain) (D : P.CovectorCube)
     {s : Finset P.CovectorCube}
     (hs : ∀ C, P.covectorDifferentialOnGenerator C D ≠ 0 → C ∈ s) :
-    P.covectorDifferential x D = ∑ C ∈ s, x C * P.covectorDifferentialOnGenerator C D := by
-  classical
-  conv_lhs => rw [← Finsupp.sum_single x]
-  rw [map_finsuppSum, Finsupp.sum, Finsupp.finsetSum_apply]
-  simp only [covectorDifferential_single, Finsupp.smul_apply, smul_eq_mul]
-  have h₁ : ∑ C ∈ x.support, x C * P.covectorDifferentialOnGenerator C D =
-      ∑ C ∈ x.support ∪ s, x C * P.covectorDifferentialOnGenerator C D :=
-    Finset.sum_subset Finset.subset_union_left fun C _ hC => by
-      rw [Finsupp.notMem_support_iff.mp hC, zero_mul]
-  have h₂ : ∑ C ∈ s, x C * P.covectorDifferentialOnGenerator C D =
-      ∑ C ∈ x.support ∪ s, x C * P.covectorDifferentialOnGenerator C D :=
-    Finset.sum_subset Finset.subset_union_right fun C _ hC => by
-      rw [not_not.mp (mt (hs C) hC), mul_zero]
-  rw [h₁, h₂]
+    P.covectorDifferential x D = ∑ C ∈ s, x C * P.covectorDifferentialOnGenerator C D :=
+  Finsupp.linearCombination_apply_eq_sum_of_forall_ne_zero x D hs
 
 /-! ### Comparison with Némethi's complex -/
 
