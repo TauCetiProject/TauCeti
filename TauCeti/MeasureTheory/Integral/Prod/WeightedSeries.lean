@@ -69,7 +69,7 @@ second factors of integrated norm at most `V` and first factors of integrated no
 summable majorant `a`. The weight, bounded by `B`, need not factor. The motivating case is
 `g i = (A i).indicator 1` for slices `A i` of volume at most `V`. -/
 theorem norm_integral_tsum_mul_mul_sub_integral_le {𝕜 X Y ι : Type*}
-    [NormedRing 𝕜] [NormedSpace ℝ 𝕜]
+    [NonUnitalNormedRing 𝕜] [NormedSpace ℝ 𝕜]
     [Countable ι] [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y}
     (i₀ : ι) {k : ι → X → 𝕜} (hk : ∀ i, Integrable (k i) μ)
     {g : ι → Y → 𝕜} (hg : ∀ i, Integrable (g i) ν) {V : ℝ≥0}
@@ -81,7 +81,12 @@ theorem norm_integral_tsum_mul_mul_sub_integral_le {𝕜 X Y ι : Type*}
       ∫ z, F z * (k i₀ z.1 * g i₀ z.2) ∂μ.prod ν‖ ≤ (B : ℝ) * V * ∑' i, a i := by
   set f : ι → X × Y → 𝕜 := fun i z ↦ F z * (k i z.1 * g i z.2)
   have hf i : Integrable (f i) (μ.prod ν) := by
-    simpa only [f] using ((hk i).mul_prod (hg i)).bdd_mul hF hB
+    have hP : Integrable (fun z : X × Y ↦ k i z.1 * g i z.2) (μ.prod ν) :=
+      (hk i).op_fst_snd (op := (· * ·)) (continuous_fst.mul continuous_snd)
+        ⟨1, fun x y ↦ by simpa only [one_mul] using norm_mul_le x y⟩ (hg i)
+    refine (hP.norm.const_mul (B : ℝ)).mono' (hF.mul hP.aestronglyMeasurable) ?_
+    filter_upwards [hB] with z hz
+    exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right hz (norm_nonneg _))
   have hbound (i : ({i₀}ᶜ : Set ι)) :
       (∫ z, ‖f i z‖ ∂μ.prod ν) ≤ ((B : ℝ) * V) * a i := by
     calc
