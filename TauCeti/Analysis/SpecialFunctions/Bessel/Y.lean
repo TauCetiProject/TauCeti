@@ -61,14 +61,17 @@ computed by exchanging the derivatives in `z` and in `ν` of the jointly analyti
 * `Complex.hasDerivAt_besselY`, `Complex.hasDerivAt_besselY'`, `Complex.deriv_besselY`:
   `Y′_ν = (ν/z) Y_ν − Y_{ν+1} = Y_{ν−1} − (ν/z) Y_ν` on the slit plane (DLMF 10.6.2).
 * `Complex.besselY_ode`: Bessel's equation for `Y_ν` (DLMF 10.2.1), for every order.
+* `Complex.besselJ_neg_left`, `Complex.besselY_neg_left`: the connection formulas
+  `J_{−ν} = cos(νπ) J_ν − sin(νπ) Y_ν` and `Y_{−ν} = sin(νπ) J_ν + cos(νπ) Y_ν` (DLMF 10.4.7,
+  10.4.8), for every order.
 * `Complex.besselJ_add_one_mul_besselY_sub`, `Complex.besselJ_mul_deriv_besselY_sub`:
   `J_{ν+1} Y_ν − J_ν Y_{ν+1} = 2/(πz)` and the Wronskian `𝒲{J_ν, Y_ν} = 2/(πz)` (DLMF 10.5.2).
 
 ## References
 
-* *NIST Digital Library of Mathematical Functions*, 10.2.3, 10.2.4, 10.5.2, 10.6.1, 10.6.2 and
-  10.15.5, <https://dlmf.nist.gov/10.2>, <https://dlmf.nist.gov/10.5>,
-  <https://dlmf.nist.gov/10.6>, <https://dlmf.nist.gov/10.15>.
+* *NIST Digital Library of Mathematical Functions*, 10.2.3, 10.2.4, 10.4.7, 10.4.8, 10.5.2,
+  10.6.1, 10.6.2 and 10.15.5, <https://dlmf.nist.gov/10.2>, <https://dlmf.nist.gov/10.4>,
+  <https://dlmf.nist.gov/10.5>, <https://dlmf.nist.gov/10.6>, <https://dlmf.nist.gov/10.15>.
 * F. W. J. Olver, *Asymptotics and Special Functions*, Academic Press, 1974, Ch. 7, (5.03)–(5.05).
 * G. E. Andrews, R. Askey and R. Roy, *Special Functions*, Cambridge University Press, 1999,
   (4.5.5)–(4.5.6).
@@ -318,5 +321,45 @@ theorem besselJ_mul_deriv_besselY_sub (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane
   rw [deriv_besselY ν hz, deriv_besselJ ν hz,
     ← besselJ_add_one_mul_besselY_sub ν z]
   ring
+
+/-! ### Negative orders -/
+
+/-- The connection formula `J_{−ν}(z) = cos(νπ) J_ν(z) − sin(νπ) Y_ν(z)` (DLMF 10.4.7), for every
+order `ν` and every `z`. -/
+theorem besselJ_neg_left (ν z : ℂ) :
+    besselJ (-ν) z = cos (ν * π) * besselJ ν z - sin (ν * π) * besselY ν z := by
+  by_cases hν : ∃ n : ℤ, (n : ℂ) = ν
+  · obtain ⟨n, rfl⟩ := hν
+    rw [besselJ_neg_int, cos_int_mul_pi, sin_int_mul_pi]
+    ring
+  · have hν' : ν ∈ integerComplement := mem_integerComplement_iff.mpr hν
+    have hs : sin (ν * π) ≠ 0 := by
+      rw [mul_comm]
+      exact sin_pi_mul_ne_zero hν'
+    rw [besselY_eq_div_sin hν']
+    field_simp
+    ring
+
+/-- The connection formula `Y_{−ν}(z) = sin(νπ) J_ν(z) + cos(νπ) Y_ν(z)` (DLMF 10.4.8), for every
+order `ν` and every `z`; at an integer order `n` it is `Y_{−n} = (−1)ⁿ Y_n`. -/
+theorem besselY_neg_left (ν z : ℂ) :
+    besselY (-ν) z = sin (ν * π) * besselJ ν z + cos (ν * π) * besselY ν z := by
+  rcases eq_or_ne z 0 with rfl | hz
+  · rcases eq_or_ne ν 0 with rfl | hν
+    · simp
+    · simp [besselJ_zero, hν]
+  have hJ := (differentiable_besselJ_left hz).continuous
+  have hY := (differentiable_besselY_left hz).continuous
+  refine congrFun (Continuous.ext_on (f := fun ν => besselY (-ν) z)
+    (g := fun ν => sin (ν * π) * besselJ ν z + cos (ν * π) * besselY ν z)
+    dense_integerComplement (hY.comp continuous_neg) (by fun_prop) fun ν hν => ?_) ν
+  have hν' : -ν ∈ integerComplement := mem_integerComplement_iff.mpr fun ⟨n, hn⟩ =>
+    mem_integerComplement_iff.mp hν ⟨-n, by push_cast; rw [hn, neg_neg]⟩
+  have hs : sin (ν * π) ≠ 0 := by
+    rw [mul_comm]
+    exact sin_pi_mul_ne_zero hν
+  simp only [besselY_eq_div_sin hν', besselY_eq_div_sin hν, neg_neg, neg_mul, sin_neg, cos_neg]
+  field_simp
+  linear_combination -besselJ ν z * sin_sq_add_cos_sq (ν * π)
 
 end Complex

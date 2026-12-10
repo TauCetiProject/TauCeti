@@ -11,6 +11,7 @@ import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Derivative
+import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.OnePair
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Shift
 
 /-!
@@ -57,7 +58,9 @@ This file defines `Complex.struveH`, `Complex.struveL` and `Complex.lommelKernel
 * Struve's equation and the modified Struve equation (DLMF §11.2(ii)) on the slit plane
   (`Complex.struveH_ode`, `Complex.struveL_ode`).
 * the Lommel kernel `(z/2)^{a+b} 𝐅₁₂(a + 1, b + 1; σ (z/2)²)` shared with the Lommel functions:
-  its holomorphy, derivatives and inhomogeneous Bessel equation (`Complex.lommelKernel_ode`).
+  its holomorphy, also jointly in its parameters and argument
+  (`Complex.analyticAt_uncurry_lommelKernel`), derivatives and inhomogeneous Bessel equation
+  (`Complex.lommelKernel_ode`).
 
 The derivative formulas come from the Lommel kernel
 `L_{a,b}(z) = (z/2)^{a+b} 𝐅₁₂(a + 1, b + 1; σ (z/2)²)` (`Complex.lommelKernel`), which is `𝐇_ν`
@@ -145,6 +148,19 @@ theorem analyticAt_lommelKernel (σ a b : ℂ) {z : ℂ} (hz : z ∈ slitPlane) 
   have hp : AnalyticAt ℂ (fun w : ℂ => (w / 2) ^ (a + b)) z := by
     fun_prop (disch := exact TauCeti.div_ofReal_mem_slitPlane hz two_pos)
   exact hp.mul hF
+
+/-- The Lommel kernel `L_{a,b}(z)` is jointly analytic in its parameters `a`, `b` and its
+argument `z`, for `z` in the slit plane. -/
+theorem analyticAt_uncurry_lommelKernel (σ : ℂ) {p : ℂ × ℂ × ℂ} (hp : p.2.2 ∈ slitPlane) :
+    AnalyticAt ℂ (fun q : ℂ × ℂ × ℂ => lommelKernel σ q.1 q.2.1 q.2.2) p := by
+  have h2 : p.2.2 / 2 ∈ slitPlane := by simpa using TauCeti.div_ofReal_mem_slitPlane hp two_pos
+  have ha : AnalyticAt ℂ (fun q : ℂ × ℂ × ℂ => q.1) p := analyticAt_fst
+  have hb : AnalyticAt ℂ (fun q : ℂ × ℂ × ℂ => q.2.1) p := analyticAt_fst.comp analyticAt_snd
+  have hz : AnalyticAt ℂ (fun q : ℂ × ℂ × ℂ => q.2.2) p := analyticAt_snd.comp analyticAt_snd
+  simp only [lommelKernel_def]
+  exact (hz.div_const.cpow (ha.add hb) h2).mul
+    ((ha.add analyticAt_const).regularizedHGFun_one_pair (hb.add analyticAt_const)
+      (analyticAt_const.mul (hz.div_const.pow 2)))
 
 /-- The derivative of the Lommel kernel lowers `a`: on the slit plane,
 `L_{a,b}′(z) = ((b − a)/z) L_{a,b}(z) + L_{a−1,b}(z)`. -/
