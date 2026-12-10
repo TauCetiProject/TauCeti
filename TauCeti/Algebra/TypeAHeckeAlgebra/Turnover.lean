@@ -20,7 +20,7 @@ prefix inclusion `strandIncl`, which adds an uncrossed last strand, with the shi
 `tailIncl`, which adds an uncrossed first strand, and commutes with the real-parameter star
 involution.
 
-In any Coxeter system `cs` of type `A_(n-1)` possessing a longest element `w₀` whose conjugation
+In any Coxeter system `cs` of type `A_(n-1)` with an element `w₀` whose conjugation
 reverses the simple reflections (`w₀ * s i = s i.rev * w₀`), the basis element `Tw q cs w₀`
 implements diagram turnover as an inner automorphism:
 
@@ -43,8 +43,9 @@ commutative ring `R` and unit parameter `q`. Consequently it fixes every central
   `tailIncl`.
 * `TauCeti.TypeAHeckeAlgebra.strandRevEquiv_star`: diagram turnover commutes with the
   real-parameter involution.
-* `TauCeti.TypeAHeckeAlgebra.Tw_longest_mul` and `TauCeti.TypeAHeckeAlgebra.Tw_revPerm_mul`:
-  conjugation by the longest element implements `strandRevEquiv`.
+* `TauCeti.TypeAHeckeAlgebra.Tw_mul_of_conj_rev` and `TauCeti.TypeAHeckeAlgebra.Tw_revPerm_mul`:
+  a PBW element reversing the simple reflections implements `strandRevEquiv`; in particular,
+  this holds for the longest permutation `Fin.revPerm`.
 * `TauCeti.TypeAHeckeAlgebra.strandRevEquiv_Tw` and
   `TauCeti.TypeAHeckeAlgebra.strandRevEquiv_Tw_permCoxeterSystem`: action on the standard basis
   `T_w`.
@@ -178,18 +179,9 @@ section LongestElement
 
 variable {q : Rˣ} {n : ℕ} {W : Type*} [Group W]
 
-/-- If conjugation by `w₀` reverses the simple reflections of a type-`A` Coxeter system `cs`,
-then `Tw q cs w₀` intertwines `T q i` with `T q i.rev`. -/
-theorem Tw_longest_mul_T (cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W) {w₀ : W}
-    (hconj : ∀ i, w₀ * cs.simple i = cs.simple i.rev * w₀)
-    (i : Fin (n - 1)) :
-    Tw q cs w₀ * T q i = (T q i.rev * Tw q cs w₀ : TypeAHeckeAlgebra R q n) :=
-  (T_mul_Tw_eq_Tw_mul_T cs (hconj i).symm).symm
-
-/-- **Longest-element conjugation implements diagram turnover.** In any type-`A` Coxeter system
-with an element `w₀` reversing the simple reflections, `Tw q cs w₀ * x = strandRevEquiv q n x *
-Tw q cs w₀` for every `x`. -/
-theorem Tw_longest_mul (cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W) {w₀ : W}
+/-- If conjugation by `w₀` reverses the simple reflections, its PBW element implements diagram
+turnover: `Tw q cs w₀ * x = strandRevEquiv q n x * Tw q cs w₀` for every `x`. -/
+theorem Tw_mul_of_conj_rev (cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W) {w₀ : W}
     (hconj : ∀ i, w₀ * cs.simple i = cs.simple i.rev * w₀)
     (x : TypeAHeckeAlgebra R q n) :
     Tw q cs w₀ * x = strandRevEquiv q n x * Tw q cs w₀ := by
@@ -199,7 +191,7 @@ theorem Tw_longest_mul (cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W) {w₀ : 
   induction hx using Algebra.adjoin_induction with
   | mem y hy =>
     obtain ⟨i, rfl⟩ := hy
-    simpa using Tw_longest_mul_T cs hconj i
+    simpa using (T_mul_Tw_eq_Tw_mul_T cs (hconj i).symm).symm
   | algebraMap r =>
     rw [Algebra.algebraMap_eq_smul_one, map_smul, map_one, mul_smul_comm, mul_one, smul_mul_assoc,
       one_mul]
@@ -241,7 +233,7 @@ with its diagram turnover. -/
 theorem Tw_revPerm_mul (x : TypeAHeckeAlgebra R q n) :
     Tw q (permCoxeterSystem n) Fin.revPerm * x =
       strandRevEquiv q n x * Tw q (permCoxeterSystem n) Fin.revPerm :=
-  Tw_longest_mul (permCoxeterSystem n)
+  Tw_mul_of_conj_rev (permCoxeterSystem n)
     (fun i ↦ by simpa using BraidGroup.revPerm_mul_transposition i) x
 
 /-- On the permutation basis `Tw` of `TauCeti.permCoxeterSystem n`, diagram turnover conjugates the
