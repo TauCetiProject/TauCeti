@@ -294,6 +294,13 @@ theorem fiberSubgroupMulEquivStabilizer_symm_apply_coe (f : α → ι)
   conv_rhs => rw [← (fiberSubgroupMulEquivStabilizer f).apply_symm_apply g]
   rw [fiberSubgroupMulEquivStabilizer_apply_unop_coe, Equiv.symm_apply_apply]
 
+/-- The orbit of `f` under the domain action of `Equiv.Perm α` on `α → ι` consists of the
+precompositions `f ∘ σ`. -/
+theorem mem_orbit_domMulAct_iff {f g : α → ι} :
+    g ∈ MulAction.orbit (Equiv.Perm α)ᵈᵐᵃ f ↔ ∃ σ : Equiv.Perm α, f ∘ ⇑σ = g := by
+  simp only [MulAction.mem_orbit_iff, DomMulAct.mk.surjective.exists, funext_iff,
+    DomMulAct.smul_apply, Equiv.symm_apply_apply, Equiv.Perm.smul_def, Function.comp_apply]
+
 /-- Restricting a fiber-preserving permutation of `α` to each fiber of `f` is an isomorphism onto
 the product of the permutation groups of the fibers.
 
