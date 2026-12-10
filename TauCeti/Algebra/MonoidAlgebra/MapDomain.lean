@@ -288,8 +288,8 @@ variable {S ι : Type*} [CommSemiring S] [DecidableEq ι] {G : ι → Type*} [�
 /-- If `z` is supported where the `a`-th coordinate is `1`, the coefficient of
 `mapDomain (Pi.mulSingle a) y * z` at `g` is `y (g a)` times the coefficient of `z` at `g` with its
 `a`-th coordinate replaced by `1`. -/
-theorem coeff_mapDomain_mulSingle_mul (a : ι) (y : MonoidAlgebra S (G a))
-    (z : MonoidAlgebra S (∀ i, G i)) (hz : ∀ g, z.coeff g ≠ 0 → g a = 1) (g : ∀ i, G i) :
+theorem coeff_mapDomain_mulSingle_mul (a : ι) (y : MonoidAlgebra R (G a))
+    (z : MonoidAlgebra R (∀ i, G i)) (hz : ∀ g, z.coeff g ≠ 0 → g a = 1) (g : ∀ i, G i) :
     (mapDomain (Pi.mulSingle a) y * z).coeff g =
       y.coeff (g a) * z.coeff (Function.update g a 1) := by
   classical
