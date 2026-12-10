@@ -88,6 +88,9 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 * `TauCeti.FramedHermitianSpace.rationalPoints_smul`: `Γ_{V·g} = g⁻¹ Γ_V g`, and
   `TauCeti.FramedHermitianSpace.finiteRationalPoints_smul`: `Γ_{V·g, f} = g_f⁻¹ Γ_{V,f} g_f`.
 * `TauCeti.FramedHermitianSpace.mem_lattice_standard_iff`: the lattice of `I_n` is `𝓞_E^n`.
+* `TauCeti.FramedHermitianSpace.forall_col_mem_lattice_iff`: the columns of `Y` lie in `Λ_V`
+  exactly when `x_f⁻¹ Y` is an integral finite adelic matrix (adapted from Tau Ceti PR #51030 by
+  sqrt-of-2).
 
 ## References
 
@@ -426,6 +429,21 @@ theorem mem_lattice_iff {y : ι → E} :
   -- instance synthesis gives the linear map the structure `RingOfIntegers.instAlgebra E` through
   -- `E`, which agrees with it only up to unfolding.
   exact Iff.rfl
+
+/-- The columns of `Y` belong to the point lattice precisely when applying the inverse finite
+frame to `Y` yields an integral finite adelic matrix. -/
+theorem forall_col_mem_lattice_iff (Y : Matrix ι ι E) :
+    (∀ j, Y.col j ∈ V.lattice) ↔
+    ((↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * Y.map (algebraMap E 𝔸ᶠ[E])) ∈
+      (FiniteAdeleRing.integralAdeles (𝓞 E) E).toSubring.matrix := by
+  simp only [mem_lattice_iff]
+  have hcol (j : ι) : (Y.map (algebraMap E 𝔸ᶠ[E])).col j = algebraMap E 𝔸ᶠ[E] ∘ Y.col j :=
+    funext fun _ ↦ by simp only [col_apply, Matrix.map_apply, Function.comp_apply]
+  -- Matrix-subring membership is definitionally entrywise membership in the integral adeles.
+  change _ ↔ ∀ i j, ((↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * Y.map (algebraMap E 𝔸ᶠ[E])) i j ∈
+    FiniteAdeleRing.integralAdeles (𝓞 E) E
+  simp only [← col_apply (_ * _) _ _, col_mul_eq_mulVec_col, hcol]
+  exact forall_comm
 
 /-! ### Frame coordinates -/
 
