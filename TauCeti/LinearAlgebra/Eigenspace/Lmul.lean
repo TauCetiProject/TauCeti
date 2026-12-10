@@ -13,9 +13,10 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 For a finite-dimensional algebra `A` over a field `K`, the eigenvalues of left
 multiplication by `x` are exactly the spectrum of `x`
 (`Algebra.hasEigenvalue_lmul_iff_mem_spectrum`). In a nontrivial algebra without zero divisors
-over a commutative ring, of any dimension, left multiplication by `x` has an eigenvalue only when
-`x` is a scalar, and then that scalar is its only eigenvalue
-(`Algebra.hasEigenvalue_lmul_iff_eq_algebraMap`).
+over a commutative ring, of any dimension, the eigenvalues of left multiplication by `x` are
+precisely the scalars `μ` with `algebraMap μ = x`
+(`Algebra.hasEigenvalue_lmul_iff_eq_algebraMap`). So there is one only when `x` is in the image of
+the algebra map, and it is unique when that map is injective, e.g. over a field.
 -/
 
 public section
@@ -31,8 +32,8 @@ theorem hasEigenvalue_lmul_iff_mem_spectrum {K A : Type*} [Field K] [Ring A] [Al
   simp only [spectrum.mem_iff, ← (Algebra.lmul K A).commutes, ← map_sub, Algebra.lmul_isUnit_iff]
 
 /-- In a nontrivial algebra `A` without zero divisors over a commutative ring `K`, left
-multiplication by `x` has eigenvalue `μ` exactly when `x` is the scalar `μ`. No finiteness of `A`
-is needed. -/
+multiplication by `x` has eigenvalue `μ` exactly when `x` is the image of `μ` under the algebra
+map. No finiteness of `A` is needed. -/
 theorem hasEigenvalue_lmul_iff_eq_algebraMap {K A : Type*} [CommRing K] [Ring A] [NoZeroDivisors A]
     [Nontrivial A] [Algebra K A] {x : A} {μ : K} :
     (Algebra.lmul K A x).HasEigenvalue μ ↔ x = algebraMap K A μ := by
