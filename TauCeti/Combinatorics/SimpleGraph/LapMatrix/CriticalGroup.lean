@@ -112,8 +112,8 @@ private theorem map_singleParityCheckCodeEquiv_comap_range_lapMatrix (q : V) :
   · rintro _ ⟨z, hz, rfl⟩
     obtain ⟨v, hv⟩ := Submodule.mem_comap.1 hz
     refine ⟨fun y ↦ v y - v q, funext fun x ↦ ?_⟩
-    rw [mulVecLin_apply, reducedLapMatrix_mulVec_sub_apply, LinearEquiv.coe_toLinearMap,
-      singleParityCheckCodeEquiv_apply, ← mulVecLin_apply, hv, Submodule.subtype_apply]
+    rw [mulVecLin_apply] at hv
+    simp [reducedLapMatrix_mulVec_sub_apply, hv]
   · rintro _ ⟨u, rfl⟩
     -- extend `u` by `0` at `q`
     let w : V → ℤ := fun y ↦ if h : y = q then 0 else u ⟨y, h⟩
@@ -121,11 +121,8 @@ private theorem map_singleParityCheckCodeEquiv_comap_range_lapMatrix (q : V) :
       ⟨w, mulVecLin_apply _ _⟩
     refine ⟨⟨G.lapMatrix ℤ *ᵥ w, G.range_mulVecLin_lapMatrix_le_singleParityCheckCode hw⟩,
       Submodule.mem_comap.2 hw, funext fun x ↦ ?_⟩
-    rw [LinearEquiv.coe_toLinearMap, singleParityCheckCodeEquiv_apply, mulVecLin_apply,
-      Submodule.coe_mk, ← G.reducedLapMatrix_mulVec_sub_apply q w x]
-    congr 1
-    funext y
-    simp [w, y.property]
+    have hu : (fun y : {x // x ≠ q} ↦ w y - w q) = u := funext fun y ↦ by simp [w, y.property]
+    simpa [hu] using (G.reducedLapMatrix_mulVec_sub_apply q w x).symm
 
 /-- The **reduced-Laplacian presentation** of the critical group, as a linear equivalence:
 `K(G) ≅ ℤ^{V ∖ {q}} / L[V ∖ {q}] ℤ^{V ∖ {q}}`, induced by restriction to `V ∖ {q}`. -/
