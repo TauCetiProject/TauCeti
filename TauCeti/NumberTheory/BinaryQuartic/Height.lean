@@ -85,6 +85,11 @@ theorem pairHeight_sq_mul_pow_three_mul (t I J : ℝ) :
     abs_of_nonneg (sq_nonneg t)]
   congr 1 <;> ring
 
+/-- The height is a continuous function of the pair `(I, J)`. -/
+theorem continuous_pairHeight : Continuous fun p : ℝ × ℝ ↦ pairHeight p.1 p.2 := by
+  simp only [pairHeight_def]
+  fun_prop
+
 /-- A bound `H(I, J) ≤ X` bounds the first invariant: `|I| ≤ X^(1/3)`. -/
 theorem abs_le_rpow_of_pairHeight_le {I J X : ℝ} (h : pairHeight I J ≤ X) :
     |I| ≤ X ^ (1 / 3 : ℝ) := by
