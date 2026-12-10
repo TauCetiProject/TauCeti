@@ -15,6 +15,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.ResidueField
 
@@ -192,13 +193,11 @@ theorem pullback_fiberι_pullback_eq_one_iff {X' S' : Scheme.{u}} {i : X' ⟶ X}
     {h : S' ⟶ S} (H : IsPullback i g f h) (s' : S') :
     pullback (g.fiberι s') (pullback i c) = 1 ↔ pullback (f.fiberι (h s')) c = 1 := by
   -- The fibre of `g` over `s'` is the base change of the fibre of `f` over `h s'` along
-  -- `Spec κ(s') ⟶ Spec κ(h s')`.
-  obtain ⟨m, H', hm⟩ : ∃ m : g.fiber s' ⟶ f.fiber (h s'), IsPullback m
-      (g.fiberToSpecResidueField s') (f.fiberToSpecResidueField (h s'))
-      (Spec.map (h.residueFieldMap s')) ∧ m ≫ f.fiberι (h s') = g.fiberι s' ≫ i :=
-    ⟨_, isPullback_fiberToSpecResidueField_of_isPullback H s', Limits.pullback.lift_fst _ _ _⟩
-  rw [pullback_comp, ← hm, ← pullback_comp, ← pullback_one m]
-  exact (pullback_injective (k := S.residueField (h s')) H').eq_iff
+  -- `Spec κ(s') ⟶ Spec κ(h s')`, through the fibre comparison map `fiberBaseChangeMap`.
+  rw [pullback_comp, ← H.toCommSq.fiberBaseChangeMap_comp_fiberι s', ← pullback_comp,
+    ← pullback_one (H.toCommSq.fiberBaseChangeMap s'), CommSq.fiberBaseChangeMap_def]
+  exact (pullback_injective (k := S.residueField (h s')) (X := f.fiber (h s'))
+    (isPullback_fiberToSpecResidueField_of_isPullback H s')).eq_iff
 
 end Fiber
 
