@@ -71,12 +71,10 @@ theorem sum_zsmul_precomp_eq_zero_of_injective (s : Finset ι) (c : ι → ℤ) 
       (Ext.mk₀ (Functor.whiskerRight (f i) AddCommGrpCat.free)).precomp F (zero_add n) x =
       (Ext.mk₀ (∑ i ∈ s, c i • Functor.whiskerRight (f i) AddCommGrpCat.free)).precomp F
         (zero_add n) x := by
-    -- Fixing `x`, precomposition is additive in the class being precomposed.
-    let e := (Ext.bilinearComp (W ⋙ AddCommGrpCat.free) (Y ⋙ AddCommGrpCat.free) F 0 n n
-      (zero_add n)).flip x
-    have he (α) : e α = α.precomp F (zero_add n) x := AddMonoidHom.flip_apply _ α x
-    rw [hφ, ← he, map_sum e]
-    simp only [map_zsmul e, he]
+    -- Fixing `x`, precomposition `α ↦ α.comp x` is the additive map `Ext.postcomp x`.
+    rw [hφ]
+    exact ((map_sum (Ext.postcomp x (W ⋙ AddCommGrpCat.free) (zero_add n)) _ _).trans
+      (by simp [map_zsmul])).symm
   apply h
   rw [hx, map_zero, ← Function.comp_apply (f := (Ext.mk₀ _).precomp F _), ← Ext.precomp_mk₀_comp]
   simp
