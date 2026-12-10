@@ -53,7 +53,8 @@ The commensuration results
   `(levelGU n 𝔪).subgroupOf (levelGU n 𝔑)` has finite index, whose argument through the
   intersection with `GU` is generalised by `Subgroup.Commensurable.inf`
   (`src/Lib/Shimura/HeckeTower/Model.lean`). The source does not form the Hecke pair; here it
-  follows from compactness and openness of the principal congruence levels of `GL_n(𝔸_f)`.
+  follows from the commensuration of each `K_{GL}(𝔑)` by `GL_n(𝔸_f)`, which holds for `𝔑 ≠ 0`
+  because `K_{GL}(𝔑)` is compact and open, and for `𝔑 = 0` because `K_{GL}(0)` is trivial.
 -/
 
 public section
