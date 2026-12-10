@@ -42,7 +42,9 @@ These maps build the simple functions with values in an interpolation space of `
 Conversely, integration over a set `A` of finite measure, `u ↦ ∫_A u`, is a map
 `TauCeti.CompatibleCouple.bochnerSetIntegral : L^{p₀}(μ; X₀) + L^{p₁}(μ; X₁) → X₀ + X₁` over the
 complex numbers. It is the set integral of the function with values in `X₀ + X₁` that represents
-`u` in `L¹ + L^∞` (`TauCeti.CompatibleCouple.bochnerSetIntegral_eq_setIntegral`).
+`u` in `L¹ + L^∞` (`TauCeti.CompatibleCouple.bochnerSetIntegral_eq_setIntegral`). On a simple
+function `∑ i, 𝟙_{A i} x i` over pairwise disjoint cells it gives `μ(A i) x i`
+(`TauCeti.CompatibleCouple.bochnerSetIntegral_eq_measureReal_smul`).
 
 ## References
 
@@ -320,6 +322,40 @@ theorem bochnerSetIntegral_eq_setIntegral {q : ℝ≥0∞} [Fact (1 ≤ q)] {A :
     integral_congr_ae (ae_restrict_of_ae (C.sndToSum.coeFn_compLp (f₁ : Lp X₁ p₁ μ))),
     C.fstToSum.integral_comp_comm ((Lp.memLp f₀).restrict A |>.integrable Fact.out),
     C.sndToSum.integral_comp_comm ((Lp.memLp (f₁ : Lp X₁ p₁ μ)).restrict A |>.integrable Fact.out)]
+
+
+/-! ### Simple functions -/
+
+variable {ι : Type*} [Fintype ι] {A : ι → Set α} {hμA : ∀ i, μ (A i) ≠ ∞} {q : ℝ≥0∞} [Fact (1 ≤ q)]
+
+/-- The integral of `f = ∑ i, 𝟙_{A i} x i` over the cell `A i` is `μ(A i) x i`, for pairwise
+disjoint measurable sets `A i` of finite measure. -/
+theorem bochnerSetIntegral_eq_measureReal_smul (hA : ∀ i, MeasurableSet (A i))
+    (hd : Pairwise (Function.onFun Disjoint A)) (x : ι → C.SumSpace)
+    {u : (C.bochnerCouple p₀ p₁ μ).SumSpace}
+    (hu : (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed u =
+      L1AddLinfty.ofLp (∑ i, indicatorConstLp q (hA i) (hμA i) (x i))) (i : ι) :
+    C.bochnerSetIntegral p₀ p₁ (hμA i) u = μ.real (A i) • x i := by
+  classical
+  rw [C.bochnerSetIntegral_eq_setIntegral (hμA i) hu, ← Set.setIntegralLp_apply (𝕜 := ℂ) _
+    (hμA i).lt_top, map_sum, Finset.sum_eq_single i]
+  · rw [Set.setIntegralLp_apply, setIntegral_indicatorConstLp (hA i), Set.inter_self]
+  · intro j _ hj
+    rw [Set.setIntegralLp_apply, setIntegral_indicatorConstLp (hA i),
+      Disjoint.inter_eq (hd hj), measureReal_empty, zero_smul]
+  · simp
+
+/-- If `f = ∑ i, 𝟙_{A i} x i` vanishes, for pairwise disjoint measurable sets `A i` of finite
+measure, then so does its value `x i` on every cell of positive measure. -/
+theorem eq_zero_of_eq_sum_indicatorConstLp (hA : ∀ i, MeasurableSet (A i))
+    (hd : Pairwise (Function.onFun Disjoint A)) (x : ι → C.SumSpace)
+    {u : (C.bochnerCouple p₀ p₁ μ).SumSpace}
+    (hu : (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed u =
+      L1AddLinfty.ofLp (∑ i, indicatorConstLp q (hA i) (hμA i) (x i))) (hu₀ : u = 0) {i : ι}
+    (hi : μ (A i) ≠ 0) : x i = 0 := by
+  have hx := C.bochnerSetIntegral_eq_measureReal_smul hA hd x hu i
+  rwa [hu₀, map_zero, eq_comm,
+    smul_eq_zero_iff_right (r := μ.real (A i)) (ENNReal.toReal_pos hi (hμA i)).ne'] at hx
 
 end CompatibleCouple
 

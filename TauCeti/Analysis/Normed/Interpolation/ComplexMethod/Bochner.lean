@@ -483,36 +483,6 @@ theorem opNorm_bochnerToPiLpComplexMethod_le (hA : ∀ i, MeasurableSet (A i))
 variable {p q : ℝ≥0∞} [Fact (1 ≤ q)]
 
 omit [DecidableEq ι] in
-/-- The integral of `f = ∑ i, 𝟙_{A i} x i` over the cell `A i` is `μ(A i) x i`. -/
-private theorem bochnerSetIntegral_eq_measureReal_smul (hA : ∀ i, MeasurableSet (A i))
-    (hd : Pairwise (Function.onFun Disjoint A)) (x : ι → C.SumSpace)
-    {u : (C.bochnerCouple p₀ p₁ μ).SumSpace}
-    (hu : (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed u =
-      L1AddLinfty.ofLp (∑ i, indicatorConstLp q (hA i) (hμA i) (x i))) (i : ι) :
-    C.bochnerSetIntegral p₀ p₁ (hμA i) u = μ.real (A i) • x i := by
-  classical
-  rw [C.bochnerSetIntegral_eq_setIntegral (hμA i) hu, ← Set.setIntegralLp_apply (𝕜 := ℂ) _
-    (hμA i).lt_top, map_sum, Finset.sum_eq_single i]
-  · rw [Set.setIntegralLp_apply, setIntegral_indicatorConstLp (hA i), inter_self]
-  · intro j _ hj
-    rw [Set.setIntegralLp_apply, setIntegral_indicatorConstLp (hA i),
-      Disjoint.inter_eq (hd hj), measureReal_empty, zero_smul]
-  · simp
-
-omit [DecidableEq ι] in
-/-- If `f = ∑ i, 𝟙_{A i} x i` vanishes, then so does its value `x i` on every cell of positive
-measure. -/
-private theorem eq_zero_of_eq_sum_indicatorConstLp (hA : ∀ i, MeasurableSet (A i))
-    (hd : Pairwise (Function.onFun Disjoint A)) (x : ι → C.SumSpace)
-    {u : (C.bochnerCouple p₀ p₁ μ).SumSpace}
-    (hu : (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed u =
-      L1AddLinfty.ofLp (∑ i, indicatorConstLp q (hA i) (hμA i) (x i))) (hu₀ : u = 0) {i : ι}
-    (hi : μ (A i) ≠ 0) : x i = 0 := by
-  have hx := C.bochnerSetIntegral_eq_measureReal_smul hA hd x hu i
-  rwa [hu₀, map_zero, eq_comm,
-    smul_eq_zero_iff_right (r := μ.real (A i)) (ENNReal.toReal_pos hi (hμA i)).ne'] at hx
-
-omit [DecidableEq ι] in
 /-- On a cell of positive measure, the weighted cell integral of `f = ∑ i, 𝟙_{A i} x i` is
 `μ(A i) ^ (1 / p) x i`, where `1 / p = (1 - θ) / p₀ + θ / p₁`. -/
 private theorem weight_smul_bochnerSetIntegral_eq
