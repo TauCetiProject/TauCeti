@@ -97,19 +97,22 @@ theorem repr_tensorAction_basis (m : {s : (Fin d × Fin d) →₀ ℕ // s.degre
   rw [repr_tensorAction, wordMonomial_def, basis_apply]
   simp [Subtype.ext_iff, eq_comm]
 
+private theorem tensorAction_mem_centralizer (f : SchurAlgebra R (Fin d) n) :
+    tensorAction R d n f ∈ Subalgebra.centralizer R
+      ((permTensorActionAlgHom R d n).range :
+        Set (Module.End R (⨂[R] _ : Fin n, Fin d → R))) := by
+  rw [mem_centralizer_permTensorActionAlgHom_iff]
+  intro I J σ
+  rw [repr_tensorAction, repr_tensorAction, wordMonomial_comp_perm]
+
 /-- Schur operators commute with every place permutation, with no factorial hypothesis. -/
 theorem commute_tensorAction_permTensorAction (f : SchurAlgebra R (Fin d) n)
     (σ : Equiv.Perm (Fin n)) :
     Commute (tensorAction R d n f) (permTensorAction R d n σ) := by
-  apply (tensorPowerBasis R d n).ext
-  intro J
-  apply (tensorPowerBasis R d n).repr.injective
-  ext I
-  simp only [mul_apply_eq_comp, permTensorAction_tensorPowerBasis, repr_tensorAction,
-    repr_permTensorAction]
-  exact congrArg f.ofConv (by
-    simpa [Function.comp_def] using
-      (wordMonomial_comp_perm R I (J ∘ σ.symm) σ).symm)
+  have h := tensorAction_mem_centralizer R d n f
+  rw [AlgHom.coe_range, permTensorActionAlgHom_def,
+    Representation.mem_centralizer_range_asAlgebraHom_iff] at h
+  exact h σ
 
 /-- The action on tensor space is faithful in every dimension and tensor degree. -/
 theorem tensorAction_injective : Function.Injective (tensorAction R d n) := by
@@ -132,10 +135,7 @@ private noncomputable def toCentralizer :
       Subalgebra.centralizer R
         ((permTensorActionAlgHom R d n).range :
           Set (Module.End R (⨂[R] _ : Fin n, Fin d → R))) :=
-  (tensorAction R d n).codRestrict _ fun f => by
-    rw [AlgHom.coe_range, permTensorActionAlgHom_def,
-      Representation.mem_centralizer_range_asAlgebraHom_iff]
-    exact commute_tensorAction_permTensorAction R d n f
+  (tensorAction R d n).codRestrict _ (tensorAction_mem_centralizer R d n)
 
 /-- The restricted action has the same underlying tensor-space operator. -/
 @[simp]
