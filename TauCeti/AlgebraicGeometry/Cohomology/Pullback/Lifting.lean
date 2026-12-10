@@ -25,15 +25,24 @@ exactness of the pulled-back sequence.
 
 The main case is the reduction `M ⟶ M/fM` by a global function `f`. On `Yᵢ` the sequence is
 compared with the reduction of `gᵢ^* M` by `gᵢ^♯ f`
-(`AlgebraicGeometry.Scheme.Modules.pullbackScalarQuotientKernelSequenceHom`). If the reduction is
-surjective on global sections of every `gᵢ^* M` and the obstruction group `H¹(X, fM)` is detected
-on the `Yᵢ`, every global section of `M/fM` lifts to `M`
+(`AlgebraicGeometry.Scheme.Modules.pullbackScalarQuotientKernelSequenceHom`). If the obstruction
+group `H¹(X, fM)`, the first cohomology of the kernel `fM` of `M ⟶ M/fM`, is detected on the
+`Yᵢ`, a global section of `M/fM` lifts to `M` as soon as its image on every `Yᵢ` lifts
+(`AlgebraicGeometry.Scheme.Modules.mem_range_app_top_cokernel_π_of_cohomologyPullback`), so every
+global section lifts if the reduction is surjective on global sections of every `gᵢ^* M`
 (`AlgebraicGeometry.Scheme.Modules.surjective_app_top_cokernel_π_of_cohomologyPullback`).
 
-This is the deformation step in the proof of the theorem of the cube: for a line bundle on a
-product `U × V` over an Artinian ring which is trivial on the two coordinate faces and modulo a
-function `f` killed by the maximal ideal, the obstruction to extending a trivialization lies in
-`H¹(U × V, 𝒪)`. That group is detected on the faces by the Künneth formula.
+This has the shape of the deformation step in the proof of the theorem of the cube, which is not
+formalized here. There `X = U ×_k V ×_k Spec A` for proper geometrically integral schemes `U`
+and `V` over a field `k` with rational points `u₀`, `v₀`, and an Artinian local `k`-algebra `A`
+with residue field `k`; `f ∈ A` is nonzero and killed by the maximal ideal, and the line bundle
+`L` is trivial modulo `f`. The obstruction lies in `H¹(X, fL)`. Because `X` is flat over `A` and
+`fA ≅ k`, the sheaf `fL` is the restriction of `L` to the special fibre `X₀ = U ×_k V`, which is
+trivial since `f` lies in the maximal ideal; so `H¹(X, fL) ≅ H¹(X₀, 𝒪_{X₀})`. By the Künneth
+formula, which uses the hypotheses on `U` and `V`, this is `H¹(U, 𝒪_U) ⊕ H¹(V, 𝒪_V)`, detected
+by restriction to the faces `{u₀} × V` and `U × {v₀}`. If `L` is also trivial on the two faces,
+global functions on each face form `A`, which reduces surjectively modulo `f`, so the lifting
+hypothesis holds there.
 
 ## References
 
@@ -81,6 +90,41 @@ open TauCeti.AlgebraicGeometry.Scheme.Modules
 
 variable {X : Scheme.{u}}
 
+/-- Let `f` be a global function on `X` and `gᵢ : Yᵢ ⟶ X` a family of morphisms whose pullbacks
+jointly detect classes in `H¹(X, fM)`, the first cohomology of the kernel of `M ⟶ M/fM`. A global
+section `s` of `M/fM` lifts to `M` if, for every `i`, the image of `s` in `gᵢ^* M / (gᵢ^♯ f)`
+lifts to `gᵢ^* M`. -/
+theorem mem_range_app_top_cokernel_π_of_cohomologyPullback (M : X.Modules) (f : Γ(X, ⊤))
+    {ι : Type*} {Y : ι → Scheme.{u}} (g : ∀ i, Y i ⟶ X)
+    (hinj : ∀ c : Cohomology (kernel (cokernel.π (M.globalSectionsSmul f))) 1,
+      (∀ i, cohomologyMap (M.pullbackScalarQuotientKernelSequenceHom (g i) f).τ₁ 1
+        ((g i).cohomologyPullback _ 1 c) = 0) → c = 0)
+    (s : Γ(M.scalarQuotient f, ⊤))
+    (hs : ∀ i, (M.pullbackScalarQuotientIso (g i) f).hom.app ⊤ ((g i).pullbackSections _ ⊤ s) ∈
+      Set.range
+        ((cokernel.π (((pullback (g i)).obj M).globalSectionsSmul ((g i).appTop f))).app ⊤)) :
+    s ∈ Set.range ((cokernel.π (M.globalSectionsSmul f)).app ⊤) := by
+  have hx (i : ι) : cohomologyMap (M.pullbackScalarQuotientKernelSequenceHom (g i) f).τ₃ 0
+      ((g i).cohomologyPullback _ 0 ((cohomologyZeroEquiv _).symm s)) ∈
+        Set.range (cohomologyMap (cokernel.π (((pullback (g i)).obj M).globalSectionsSmul
+          ((g i).appTop f))) 0) := by
+    obtain ⟨t, ht⟩ := hs i
+    refine ⟨(cohomologyZeroEquiv _).symm t, (cohomologyZeroEquiv _).injective ?_⟩
+    rw [cohomologyZeroEquiv_cohomologyMap, AddEquiv.apply_symm_apply]
+    -- The pulled-back section lives over `gᵢ⁻¹ᵁ ⊤`, which is `⊤` only up to definitional
+    -- unfolding, so the degree-zero comparisons are chained as terms instead of rewritten.
+    refine ht.trans (Eq.trans ?_ (cohomologyZeroEquiv_cohomologyMap _ _).symm)
+    rw [pullbackScalarQuotientKernelSequenceHom_τ₃]
+    exact congrArg _ (((g i).cohomologyZeroEquiv_cohomologyPullback _ _).trans
+      (congrArg _ (AddEquiv.apply_symm_apply _ s))).symm
+  obtain ⟨y, hy⟩ := mem_range_cohomologyMap_of_cohomologyPullback
+    (TauCeti.kernelSequence_shortExact _) g (fun _ ↦ TauCeti.kernelSequence_shortExact _)
+    (fun i ↦ M.pullbackScalarQuotientKernelSequenceHom (g i) f) 0 hinj _ hx
+  have hs := cohomologyZeroEquiv_cohomologyMap
+    (ShortComplex.kernelSequence (cokernel.π (M.globalSectionsSmul f))).g y
+  rw [hy] at hs
+  exact ⟨cohomologyZeroEquiv _ y, (hs.symm.trans (AddEquiv.apply_symm_apply _ s))⟩
+
 /-- Let `f` be a global function on `X` and `gᵢ : Yᵢ ⟶ X` a family of morphisms. If every
 global section of `gᵢ^* M / (gᵢ^♯ f)` lifts to `gᵢ^* M`, and the pullbacks jointly detect classes
 in `H¹(X, fM)`, the first cohomology of the kernel of `M ⟶ M/fM`, then every global section of
@@ -92,24 +136,7 @@ theorem surjective_app_top_cokernel_π_of_cohomologyPullback (M : X.Modules) (f 
     (hinj : ∀ c : Cohomology (kernel (cokernel.π (M.globalSectionsSmul f))) 1,
       (∀ i, cohomologyMap (M.pullbackScalarQuotientKernelSequenceHom (g i) f).τ₁ 1
         ((g i).cohomologyPullback _ 1 c) = 0) → c = 0) :
-    Function.Surjective ((cokernel.π (M.globalSectionsSmul f)).app ⊤) := by
-  intro s
-  have hx (i : ι) : cohomologyMap (M.pullbackScalarQuotientKernelSequenceHom (g i) f).τ₃ 0
-      ((g i).cohomologyPullback _ 0 ((cohomologyZeroEquiv _).symm s)) ∈
-        Set.range (cohomologyMap (cokernel.π (((pullback (g i)).obj M).globalSectionsSmul
-          ((g i).appTop f))) 0) := by
-    obtain ⟨t, ht⟩ := hY i (cohomologyZeroEquiv _ (cohomologyMap
-      (M.pullbackScalarQuotientKernelSequenceHom (g i) f).τ₃ 0
-        ((g i).cohomologyPullback _ 0 ((cohomologyZeroEquiv _).symm s))))
-    refine ⟨(cohomologyZeroEquiv _).symm t, (cohomologyZeroEquiv _).injective ?_⟩
-    rw [cohomologyZeroEquiv_cohomologyMap, AddEquiv.apply_symm_apply]
-    exact ht
-  obtain ⟨y, hy⟩ := mem_range_cohomologyMap_of_cohomologyPullback
-    (TauCeti.kernelSequence_shortExact _) g (fun _ ↦ TauCeti.kernelSequence_shortExact _)
-    (fun i ↦ M.pullbackScalarQuotientKernelSequenceHom (g i) f) 0 hinj _ hx
-  have hs := cohomologyZeroEquiv_cohomologyMap
-    (ShortComplex.kernelSequence (cokernel.π (M.globalSectionsSmul f))).g y
-  rw [hy] at hs
-  exact ⟨cohomologyZeroEquiv _ y, (hs.symm.trans (AddEquiv.apply_symm_apply _ s))⟩
+    Function.Surjective ((cokernel.π (M.globalSectionsSmul f)).app ⊤) :=
+  fun s ↦ M.mem_range_app_top_cokernel_π_of_cohomologyPullback f g hinj s fun i ↦ hY i _
 
 end AlgebraicGeometry.Scheme.Modules
