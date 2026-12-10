@@ -14,7 +14,7 @@ import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Measure.Interval
 
 /-!
-# Left continuity of cumulative lower integrals
+# Monotonicity and one-sided continuity of cumulative lower integrals
 
 Cumulative nonnegative integrals over open initial segments are left-continuous, even when
 infinite. For an atomless measure the same holds for closed initial segments. No integrability

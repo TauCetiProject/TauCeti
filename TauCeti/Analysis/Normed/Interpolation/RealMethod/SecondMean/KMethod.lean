@@ -11,6 +11,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Hardy
 import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
+import TauCeti.MeasureTheory.Measure.Haar.MultHaar.PrefixIntegral
 
 /-!
 # From mean representations to the K-method
@@ -195,38 +196,6 @@ theorem secondMeanDomain_eq_kMethod (hθ : θ ∈ Ioo 0 1) {p : ℝ≥0∞} (hp 
 private theorem rpow_sub_one_mul_rpow_one_sub {r : ℝ} (hr : 0 < r) (θ : ℝ) :
     r ^ (θ - 1) * r ^ (1 - θ) = 1 := by
   rw [← Real.rpow_add hr, sub_add_sub_cancel, sub_self, Real.rpow_zero]
-
-omit [NormedAlgebra ℝ 𝕜] [NormedSpace ℝ X₀] [IsScalarTower ℝ 𝕜 X₀] [NormedSpace ℝ X₁]
-  [IsScalarTower ℝ 𝕜 X₁] [ContinuousAdd V] [T1Space V] [CompleteSpace X₀] [CompleteSpace X₁] in
-/-- With the second exponent `∞`, the tail integrals of the second endpoint norm of `u` decay like
-`s ^ (θ - 1)`: `∫_s^∞ ‖u(r)‖_{X₁} dr / r ≤ s ^ (θ - 1) / (1 - θ) ‖t ^ (1 - θ) u‖_{L^∞(X₁)}`. -/
-theorem setLIntegral_Ici_eNorm_interSnd_le {θ : ℝ} (hθ : θ < 1) (u : ℝ → C.inter) {s : ℝ}
-    (hs : 0 < s) :
-    ∫⁻ r in Ici s, ‖C.interSnd (u r)‖ₑ ∂multHaar ≤
-      ENNReal.ofReal (s ^ (θ - 1) / (1 - θ)) * C.meanENormSnd θ ⊤ u := by
-  set B := C.meanENormSnd θ ⊤ u
-  have hae : ∀ᵐ r ∂multHaar, ‖C.interSnd (u r)‖ₑ ≤ ENNReal.ofReal (r ^ (θ - 1)) * B := by
-    filter_upwards [ae_pos_multHaar, ae_le_eLpNormEssSup (μ := multHaar)
-      (f := fun r ↦ r ^ (1 - θ) * ‖C.interSnd (u r)‖)] with r hr hle
-    have hB : eLpNormEssSup (fun r ↦ r ^ (1 - θ) * ‖C.interSnd (u r)‖) multHaar ≤ B := by
-      simp only [B, meanENormSnd_def]
-      exact eLpNormEssSup_le_eLpNorm_top
-    calc ‖C.interSnd (u r)‖ₑ
-        = ENNReal.ofReal (r ^ (θ - 1)) * ‖r ^ (1 - θ) * ‖C.interSnd (u r)‖‖ₑ := by
-          rw [eNorm_mul, Real.eNorm_of_nonneg (Real.rpow_nonneg hr.le _), eNorm_norm, ← mul_assoc,
-            ← ENNReal.ofReal_mul (Real.rpow_nonneg hr.le _), rpow_sub_one_mul_rpow_one_sub hr,
-            ENNReal.ofReal_one, one_mul]
-      _ ≤ ENNReal.ofReal (r ^ (θ - 1)) * B := mul_le_mul_right (hle.trans hB) _
-  have hint : ∫⁻ r in Ici s, ENNReal.ofReal (r ^ (θ - 1)) ∂multHaar =
-      ENNReal.ofReal (s ^ (θ - 1) / (1 - θ)) := by
-    have := lintegral_Ici_multHaar_rpow_neg (θ := 1 - θ) (by linarith) hs
-    rwa [neg_sub, ← div_eq_mul_inv] at this
-  calc ∫⁻ r in Ici s, ‖C.interSnd (u r)‖ₑ ∂multHaar
-      ≤ ∫⁻ r in Ici s, ENNReal.ofReal (r ^ (θ - 1)) * B ∂multHaar :=
-        setLIntegral_mono_ae' measurableSet_Ici (hae.mono fun r hr _ ↦ hr)
-    _ = _ := by
-        rw [lintegral_mul_const B
-          (by fun_prop : Measurable fun r : ℝ ↦ ENNReal.ofReal (r ^ (θ - 1))), hint]
 
 /-- **Balancing the split.** Let `a(s) = ∫₀ˢ ψ(r) dr / r` be finite and not identically zero, and
 let `k` be at most `2 a(s)` whenever `r ^ (1 - θ) a(r)` exceeds `c t` at `r = s`. Then `k ^ P` is at
