@@ -52,6 +52,8 @@ difference of two vectors that are not.
 * `QuadraticMap.mk_mem_singularPoints_iff`: the point `[v]` is singular exactly when `Q v = 0`.
 * `QuadraticMap.smul_mem_singularPoints_iff`: an isometry preserves and reflects singularity of
   points.
+* `QuadraticMap.polar_rep_mk_eq_zero_iff`: orthogonality to the chosen representative of the
+  point `[w]` is orthogonality to `w`.
 * `QuadraticMap.exists_forall_apply_eq_smul_of_forall_mem_span`: a linear map preserving every
   singular line is a scalar.
 * `QuadraticMap.mem_center_of_forall_smul_eq`: an element of a group of isometries that fixes
@@ -139,6 +141,21 @@ theorem map_rep_eq_zero (p : singularPointsSubMulAction hH) : Q (p : ℙ K V).re
 end SubMulAction
 
 end Points
+
+section Polar
+
+variable {K V N : Type*} [Field K] [AddCommGroup V] [Module K V] [AddCommGroup N] [Module K N]
+  {Q : QuadraticMap K V N}
+
+/-- Whether a vector is orthogonal to the chosen representative of the point `[w]` does not depend
+on the choice: it is orthogonal to the representative exactly when it is orthogonal to `w`. -/
+theorem polar_rep_mk_eq_zero_iff {v w : V} (hw : w ≠ 0) :
+    polar Q v (Projectivization.mk K w hw).rep = 0 ↔ polar Q v w = 0 := by
+  obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep K w hw
+  rw [← ha, Units.smul_def, polar_smul_right]
+  exact a.isUnit.smul_eq_zero
+
+end Polar
 
 section Kernel
 

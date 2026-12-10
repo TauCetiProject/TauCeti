@@ -14,7 +14,9 @@ import Mathlib.LinearAlgebra.Center
 
 For a group `G` acting `K`-linearly on a module `V` over a division ring `K`, an element sending a
 nonzero vector `x` to a scalar multiple of a nonzero vector `y` sends `[x]` to `[y]`
-(`TauCeti.Projectivization.smul_mk_eq_mk_of_smul_eq_smul`).
+(`TauCeti.Projectivization.smul_mk_eq_mk_of_smul_eq_smul`, and
+`TauCeti.Projectivization.smul_eq_of_smul_rep_eq_smul` for the chosen representatives of two
+points).
 
 Over a field, an element of a group acting linearly on a vector space fixes every projective point
 iff its linear action is scalar (`TauCeti.Projectivization.forall_smul_eq_iff_exists_smul`). This
@@ -77,6 +79,14 @@ theorem smul_mk_eq_mk_of_smul_eq_smul {G K V : Type*} [Group G] [DivisionRing K]
     g • mk K x hx = mk K y hy := by
   rw [smul_mk, mk_eq_mk_iff']
   exact ⟨c, h.symm⟩
+
+/-- A linear group element sending the chosen representative of a point `p` to a scalar multiple
+of the chosen representative of a point `q` sends `p` to `q`. -/
+theorem smul_eq_of_smul_rep_eq_smul {G K V : Type*} [Group G] [DivisionRing K]
+    [AddCommGroup V] [Module K V] [DistribMulAction G V] [SMulCommClass G K V] {g : G}
+    {p q : ℙ K V} {c : K} (h : g • p.rep = c • q.rep) : g • p = q := by
+  rw [← p.mk_rep, ← q.mk_rep]
+  exact smul_mk_eq_mk_of_smul_eq_smul _ _ h
 
 variable {G K V : Type*} [Group G] [Field K] [AddCommGroup V] [Module K V]
   [DistribMulAction G V] [SMulCommClass G K V]
