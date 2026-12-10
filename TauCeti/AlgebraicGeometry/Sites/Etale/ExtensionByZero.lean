@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.Sites.Etale.BaseChange
+public import TauCeti.AlgebraicGeometry.Sites.Etale.DirectImage.BaseChange
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ModuleSheaf
 public import TauCeti.CategoryTheory.Sites.ExtensionByZero.FullyFaithful
 public import TauCeti.CategoryTheory.Sites.Point.Comap
@@ -47,6 +47,8 @@ pullback of `j_! F` along a morphism whose image avoids the image of `j` is zero
 * `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroCompSmallEtalePullbackIso` and
   `AlgebraicGeometry.Scheme.Hom.fullyFaithfulSmallEtaleExtensionByZero`: `j^* j_! ≅ 𝟭` for an
   étale monomorphism `j`, so `j_!` is fully faithful.
+* `AlgebraicGeometry.Scheme.Hom.smallEtaleExtensionByZeroBaseChangeIso`: pullback commutes with
+  extension by zero along an étale monomorphism.
 * `AlgebraicGeometry.Scheme.Hom.isZero_smallEtalePullback_smallEtaleExtensionByZero_obj`: the
   pullback of `j_! F` to a scheme mapping into the complement of the image of `j` is zero.
 
@@ -184,6 +186,23 @@ theorem shortExact_map_smallEtaleExtensionByZero {Λ : Type u} [Ring Λ]
     {T : ShortComplex (Sheaf (smallEtaleTopology X) (ModuleCat.{u} Λ))} (hT : T.ShortExact) :
     (T.map (j.smallEtaleExtensionByZero (ModuleCat.{u} Λ))).ShortExact :=
   hT.map_of_exact _
+
+/-- Pullback of an extension by zero along an étale monomorphism commutes with arbitrary scheme base
+change. The isomorphism is conjugate to the direct-image comparison for the Cartesian square. -/
+noncomputable def smallEtaleExtensionByZeroBaseChangeIso
+    {U' X' : Scheme.{u}}
+    {j' : U' ⟶ X'} {f : X' ⟶ Y} {f' : U' ⟶ X} (sq : IsPullback j' f' f j)
+    (Λ : Type u) [Ring Λ] :
+    haveI : Etale j' := MorphismProperty.of_isPullback sq.flip ‹Etale j›
+    haveI : Mono j' := sq.mono_fst_of_mono
+    j.smallEtaleExtensionByZero (ModuleCat.{u} Λ) ⋙ f.smallEtalePullback (ModuleCat.{u} Λ) ≅
+      f'.smallEtalePullback (ModuleCat.{u} Λ) ⋙ j'.smallEtaleExtensionByZero (ModuleCat.{u} Λ) := by
+  letI : Etale j' := MorphismProperty.of_isPullback sq.flip ‹Etale j›
+  letI : Mono j' := sq.mono_fst_of_mono
+  exact (conjugateIsoEquiv
+      ((f'.smallEtaleAdjunction _).comp (j'.smallEtaleExtensionByZeroAdjunction _))
+      ((j.smallEtaleExtensionByZeroAdjunction _).comp (f.smallEtaleAdjunction _))).symm
+      (smallEtalePushforwardCompPullbackIsoOfIsPullback sq.flip _).symm
 
 end Mono
 
