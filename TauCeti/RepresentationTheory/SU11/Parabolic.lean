@@ -27,7 +27,7 @@ one-parameter subgroups of `SU(1,1)`: elliptic, hyperbolic and parabolic.
 * `TauCeti.SU11.entryA_parabolic`, `TauCeti.SU11.entryB_parabolic`: its entries `1 + is/2` and
   `s/2`.
 * `TauCeti.SU11.parabolic_zero`, `TauCeti.SU11.parabolic_add`, `TauCeti.SU11.parabolic_neg`:
-  `parabolic` is a homomorphism from `ℝ`.
+  `parabolic` is a homomorphism from `ℝ`, continuous by `TauCeti.SU11.continuous_parabolic`.
 * `TauCeti.SU11.parabolic_eq_euler`: in Euler coordinates,
   `parabolic s = g(β, 2 arsinh (s/2), β)` with `β = arctan (s/2)`.
 
@@ -86,6 +86,16 @@ theorem parabolic_add (s s' : ℝ) : parabolic (s + s') = parabolic s * paraboli
       map_mul, Complex.conj_ofReal, Complex.conj_I]
     push_cast
     ring
+
+/-- The parabolic element depends continuously on its parameter. -/
+@[fun_prop]
+theorem continuous_parabolic : Continuous parabolic := by
+  rw [continuous_iff_entryA_entryB]
+  constructor
+  · simp only [entryA_parabolic]
+    fun_prop
+  · simp only [entryB_parabolic]
+    fun_prop
 
 /-- The parabolic element with parameter `-s` is the inverse of the one with parameter `s`. -/
 theorem parabolic_neg (s : ℝ) : parabolic (-s) = (parabolic s)⁻¹ :=
