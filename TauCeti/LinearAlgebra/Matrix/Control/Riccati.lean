@@ -169,6 +169,11 @@ theorem kalmanGain_zero_right : kalmanGain C R (0 : Matrix ι ι ℝ) = 0 := by
 theorem measurementUpdate_zero_right : measurementUpdate C R (0 : Matrix ι ι ℝ) = 0 := by
   simp [measurementUpdate_def]
 
+/-- From the prior covariance `0` the Riccati map returns the process noise `Q`. -/
+@[simp]
+theorem riccatiMap_zero_right : riccatiMap A C Q R (0 : Matrix ι ι ℝ) = Q := by
+  simp [riccatiMap_def, timeUpdate_def]
+
 end Defs
 
 /-! ### Symmetry -/
