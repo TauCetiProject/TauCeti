@@ -49,8 +49,8 @@ quotient of `E_B` by its centre is `W`
 * `TauCeti.HeisenbergGroup.Bilinear.bilinearExtension_pow`: the coordinates of a power.
 * `TauCeti.HeisenbergGroup.Bilinear.bilinearExtension_pow_char`: the `p`-th power in
   characteristic `p`.
-* `TauCeti.HeisenbergGroup.Bilinear.bilinearExtension_pow_char_of_odd`: in odd characteristic
-  `p`, every `p`-th power in `E_B` is trivial.
+* `TauCeti.HeisenbergGroup.Bilinear.bilinearExtension_pow_char_eq_one_of_odd`: in odd
+  characteristic `p`, every `p`-th power in `E_B` is trivial.
 * `TauCeti.HeisenbergGroup.Bilinear.isExtraspecial_bilinearExtension_iff`: the criterion for `E_B`
   to be extraspecial.
 * `TauCeti.HeisenbergGroup.Bilinear.natCard_bilinearExtension_zmod`: for a finite space `W` over
@@ -96,10 +96,9 @@ theorem bilinearExtension_pow (x : (bilinearFactorSet B).Extension) (n : ℕ) :
       rw [Nat.choose_succ_succ', Nat.choose_one_right]
     rw [pow_succ, ih]
     refine FactorSet.Extension.ext (toAdd.injective ?_) (toAdd.injective ?_)
-    · rw [bilinearExtension_toAdd_mul_left, toAdd_ofAdd, toAdd_ofAdd, toAdd_ofAdd, map_nsmul,
-        LinearMap.smul_apply, hchoose, add_nsmul _ n (n.choose 2), succ_nsmul]
+    · simp [hchoose, add_nsmul, succ_nsmul]
       abel
-    · rw [FactorSet.Extension.mul_right, toAdd_mul, toAdd_ofAdd, toAdd_ofAdd, succ_nsmul]
+    · simp [succ_nsmul]
 
 /-- **The `p`-th power in characteristic `p`**: in the Heisenberg group of a bilinear map `B` over
 a semiring of characteristic `p`, the `p`-th power of `(t, w)` is the element
@@ -109,14 +108,12 @@ theorem bilinearExtension_pow_char (p : ℕ) [CharP R p] (x : (bilinearFactorSet
       (ofAdd (p.choose 2 • B x.right.toAdd x.right.toAdd)) := by
   rw [bilinearExtension_pow]
   refine FactorSet.Extension.ext (toAdd.injective ?_) (toAdd.injective ?_)
-  · rw [toAdd_ofAdd, ← Nat.cast_smul_eq_nsmul R p, CharP.cast_eq_zero, zero_smul, zero_add,
-      FactorSet.inl_left, toAdd_ofAdd]
-  · rw [toAdd_ofAdd, ← Nat.cast_smul_eq_nsmul R p, CharP.cast_eq_zero, zero_smul,
-      FactorSet.inl_right, toAdd_one]
+  · simp [← Nat.cast_smul_eq_nsmul R p]
+  · simp [← Nat.cast_smul_eq_nsmul R p]
 
 /-- **The Heisenberg group of a bilinear map in odd characteristic `p` has exponent dividing
 `p`.** -/
-theorem bilinearExtension_pow_char_of_odd {p : ℕ} [CharP R p] (hp : Odd p)
+theorem bilinearExtension_pow_char_eq_one_of_odd {p : ℕ} [CharP R p] (hp : Odd p)
     (x : (bilinearFactorSet B).Extension) : x ^ p = 1 := by
   obtain ⟨m, hm⟩ : p ∣ p.choose 2 := by
     obtain ⟨k, rfl⟩ := hp
@@ -138,6 +135,12 @@ of `W`. -/
 theorem natCard_bilinearExtension :
     Nat.card (bilinearFactorSet B).Extension = Nat.card C * Nat.card W := by
   rw [FactorSet.Extension.natCard, Nat.card_congr toAdd, Nat.card_congr toAdd]
+
+/-- The coefficient group `C`, embedded in the Heisenberg group of `B : W × W → C`, has the order
+of `C`. -/
+theorem natCard_range_inl_bilinearFactorSet :
+    Nat.card (FactorSet.inl (bilinearFactorSet B)).range = Nat.card C :=
+  (Nat.card_range_of_injective (FactorSet.inl_injective _)).trans (Nat.card_congr toAdd)
 
 /-! ### The quotient by the centre -/
 
@@ -175,9 +178,7 @@ theorem isExtraspecial_bilinearExtension {p : ℕ} [Fact p.Prime] [CharP R p] [N
     IsExtraspecial p (bilinearFactorSet B).Extension := by
   have hcenter := bilinearExtension_center_eq_range_iff.2 hB
   refine ⟨Fact.out, ?_, ?_, fun x ↦ ?_, fun htop ↦ ?_⟩
-  · rw [hcenter, ← hC]
-    exact Nat.card_congr
-      ((MonoidHom.ofInjective (FactorSet.inl_injective _)).symm.toEquiv.trans toAdd)
+  · rw [hcenter, natCard_range_inl_bilinearFactorSet, hC]
   · rw [hcenter, _root_.commutator_def, commutator_le]
     exact fun x _ y _ ↦ ⟨_, bilinearExtension_commutatorElement_eq_inl.symm⟩
   · rw [hcenter, bilinearExtension_pow_char p]
@@ -199,13 +200,11 @@ theorem isExtraspecial_bilinearExtension_iff {p : ℕ} [Fact p.Prime] [CharP R p
   have hle : (FactorSet.inl (bilinearFactorSet B)).range ≤
       center (bilinearFactorSet B).Extension :=
     (FactorSet.range_inl_le_center_iff _).2 TauCeti.trivialMulDistribMulAction_smul
-  have hcard : Nat.card (FactorSet.inl (bilinearFactorSet B)).range = Nat.card C :=
-    Nat.card_congr ((MonoidHom.ofInjective (FactorSet.inl_injective _)).symm.toEquiv.trans toAdd)
   -- The coefficient group embeds in the centre, so its order is `1` or `p`; it is not `1`,
   -- because some commutator, a value of `B - Bᵀ`, is not trivial.
   have hC : Nat.card C = p := by
     refine ((Nat.dvd_prime h.prime).1 ?_).resolve_left fun hone ↦ ?_
-    · rw [← hcard, ← h.natCard_center]
+    · rw [← natCard_range_inl_bilinearFactorSet (B := B), ← h.natCard_center]
       exact card_dvd_of_le hle
     · have := (Nat.card_eq_one_iff_unique.1 hone).1
       obtain ⟨x, y, hxy⟩ := h.exists_commutatorElement_ne_one
@@ -215,7 +214,8 @@ theorem isExtraspecial_bilinearExtension_iff {p : ℕ} [Fact p.Prime] [CharP R p
   -- The coefficient group therefore fills the centre.
   have hcenter : center (bilinearFactorSet B).Extension =
       (FactorSet.inl (bilinearFactorSet B)).range :=
-    (eq_of_le_of_card_ge hle (by rw [hcard, hC, h.natCard_center])).symm
+    (eq_of_le_of_card_ge hle
+      (by rw [natCard_range_inl_bilinearFactorSet, hC, h.natCard_center])).symm
   refine ⟨hC, bilinearExtension_center_eq_range_iff.1 hcenter, ?_⟩
   by_contra hW
   rw [not_nontrivial_iff_subsingleton] at hW
