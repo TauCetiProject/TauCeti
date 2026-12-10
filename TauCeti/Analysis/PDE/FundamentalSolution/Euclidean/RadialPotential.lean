@@ -59,13 +59,12 @@ integration in polar coordinates gives the equality. At `x = 0` the two integran
   the shell.
 * `TauCeti.integral_toSphere_newtonianKernel_sub_smul_of_le_norm`: Newton's theorem on and outside
   the shell.
-* `TauCeti.toSphere_real_univ_mul_newtonianKernel`: `σ(S) Gₙ(y) = ‖y‖^(2 - n) / (n - 2)`.
 * `TauCeti.integral_newtonianKernel_sub_smul_sphere`: Newton's shell theorem in closed form.
 * `TauCeti.integral_newtonianKernel_mul_radial`: Newton's theorem for radial densities.
 
 ## References
 
-* O. D. Kellogg, *Foundations of Potential Theory*, Ch. I, Section 4, pp. 6-8.
+* O. D. Kellogg, *Foundations of Potential Theory*, Springer, 1929, Ch. I, Section 4, pp. 6-8.
 -/
 
 public section
@@ -158,12 +157,13 @@ theorem integral_toSphere_newtonianKernel_sub_smul_of_norm_eq (hn : 3 ≤ n)
   have hne : ∀ k (θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1),
       t k • x - s • (θ : EuclideanSpace ℝ (Fin n)) ≠ 0 := fun k θ ↦
     sub_ne_zero.2 <| ne_of_apply_ne norm <| by rw [hθ θ]; exact (htx k).ne'
+  have hcont : ∀ k, Continuous fun θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
+      newtonianKernel n (t k • x - s • (θ : EuclideanSpace ℝ (Fin n))) := fun k ↦
+    continuous_iff_continuousAt.2 fun θ ↦ ContinuousAt.comp' (g := newtonianKernel n)
+      (contDiffAt_newtonianKernel n (hne k θ)).continuousAt (by fun_prop)
   have hint : ∀ k, Integrable (fun θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
       newtonianKernel n (t k • x - s • (θ : _))) μ.toSphere := fun k ↦
-    (continuous_iff_continuousAt.2 fun θ ↦ (contDiffAt_newtonianKernel n
-      (hne k θ)).continuousAt.comp (f := fun θ : sphere (0 : EuclideanSpace ℝ (Fin n)) 1 ↦
-        t k • x - s • (θ : EuclideanSpace ℝ (Fin n))) (by fun_prop)).integrable_of_hasCompactSupport
-      (HasCompactSupport.of_compactSpace _)
+    (hcont k).integrable_of_hasCompactSupport (.of_compactSpace _)
   have hlim := lintegral_tendsto_of_tendsto_of_monotone
     (fun k ↦ ((measurable_newtonianKernel n).comp (by fun_prop)).ennreal_ofReal.aemeasurable)
     (ae_of_all _ fun θ k m hkm ↦ ENNReal.ofReal_le_ofReal (newtonianKernel_smul_sub_le
@@ -201,21 +201,6 @@ theorem integral_toSphere_newtonianKernel_sub_smul_of_le_norm (hn : 3 ≤ n)
   · exact integral_toSphere_newtonianKernel_sub_smul_of_norm_eq hn hsx.symm
 
 end Shell
-
-/-- The surface measure of the unit sphere times the Newtonian kernel:
-`σ(S) Gₙ(y) = ‖y‖^(2 - n) / (n - 2)`, the normalization `σ(S) = n ωₙ` cancelling the factor
-`n ωₙ` of the kernel. -/
-theorem toSphere_real_univ_mul_newtonianKernel (y : EuclideanSpace ℝ (Fin n)) :
-    (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere.real univ * newtonianKernel n y =
-      ‖y‖ ^ (2 - (n : ℝ)) / ((n : ℝ) - 2) := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp [Subsingleton.elim y 0]
-  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
-  have hω := (volume_real_unitBall_pos n).ne'
-  rw [Measure.toSphere_real_apply_univ, finrank_euclideanSpace_fin, newtonianKernel_def]
-  rcases eq_or_ne ((n : ℝ) - 2) 0 with h2 | h2
-  · simp [h2]
-  field_simp
 
 /-- **Newton's shell theorem.** For `n ≥ 3` and `R ≥ 0`, the integral of `Gₙ(x - R θ)` over the
 unit sphere with its surface measure is `max(‖x‖, R)^(2 - n) / (n - 2)`: outside the shell the
@@ -296,8 +281,6 @@ private theorem integrable_newtonianKernel_sub_mul_radial (hn : 3 ≤ n) {g : �
     (hg : Integrable fun y : EuclideanSpace ℝ (Fin n) ↦ g ‖y‖) {x : EuclideanSpace ℝ (Fin n)}
     (hx : x ≠ 0) :
     Integrable fun y : EuclideanSpace ℝ (Fin n) ↦ newtonianKernel n (x - y) * g ‖y‖ := by
-  have : Nontrivial (EuclideanSpace ℝ (Fin n)) :=
-    Module.nontrivial_of_finrank_pos (R := ℝ) (by rw [finrank_euclideanSpace_fin]; omega)
   have hc := inv_mul_measureReal_ball_nonneg hn
   have hHP :=
     (integrable_iff_integrable_prod_toSphere _).1 (integrable_max_rpow_mul_radial hn hg hx)

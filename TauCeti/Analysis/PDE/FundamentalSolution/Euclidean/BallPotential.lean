@@ -83,6 +83,8 @@ give the same conclusion.
 * `TauCeti.integral_toSphere_newtonianKernel_sub_smul_of_lt_norm`,
   `TauCeti.integral_toSphere_newtonianKernel_sub_smul_of_norm_lt`: Newton's theorems for a
   spherical shell, outside and inside.
+* `TauCeti.toSphere_real_univ_mul_newtonianKernel`: the total surface measure of the unit sphere
+  times the kernel, `σ(S) Gₙ(y) = ‖y‖^(2 - n) / (n - 2)`.
 * `TauCeti.setIntegral_ball_newtonianKernel_sub_of_le_norm_sub`: outside a ball its Newtonian
   potential is that of a point mass at the centre.
 * `TauCeti.setIntegral_ball_newtonianKernel_sub_of_norm_sub_le`: the Newtonian potential of a ball
@@ -178,6 +180,21 @@ theorem integral_toSphere_newtonianKernel_sub_smul_of_norm_lt {x : EuclideanSpac
   simp_rw [hswap, hconst, hu.integral_toSphere_eq (μ := μ) (norm_nonneg x), integral_const]
 
 end Shell
+
+/-- The surface measure of the unit sphere times the Newtonian kernel:
+`σ(S) Gₙ(y) = ‖y‖^(2 - n) / (n - 2)`, the normalization `σ(S) = n ωₙ` cancelling the factor
+`n ωₙ` of the kernel. -/
+theorem toSphere_real_univ_mul_newtonianKernel (y : EuclideanSpace ℝ (Fin n)) :
+    (volume : Measure (EuclideanSpace ℝ (Fin n))).toSphere.real univ * newtonianKernel n y =
+      ‖y‖ ^ (2 - (n : ℝ)) / ((n : ℝ) - 2) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [Subsingleton.elim y 0]
+  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
+  have hω := (volume_real_unitBall_pos n).ne'
+  rw [Measure.toSphere_real_apply_univ, finrank_euclideanSpace_fin, newtonianKernel_def]
+  rcases eq_or_ne ((n : ℝ) - 2) 0 with h2 | h2
+  · simp [h2]
+  field_simp
 
 /-! ### The Newtonian potential of a ball -/
 
