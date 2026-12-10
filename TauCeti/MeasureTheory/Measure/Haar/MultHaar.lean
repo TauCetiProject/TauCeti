@@ -69,7 +69,9 @@ with `0 < a` has finite mass (`TauCeti.multHaar_Icc_lt_top`), so for `1 ≤ p` a
 bounds between weighted integrals (`TauCeti.setLIntegral_rpow_weight_le_of_eLpNorm_multHaar_le`).
 A right-continuous function on `(0, ∞)` has `dt / t`-essential supremum equal to its pointwise
 supremum (`TauCeti.essSup_multHaar_eq_iSup_Ioi`). Half-line power integrals evaluate explicitly
-(`TauCeti.lintegral_Iic_multHaar_rpow`, `TauCeti.lintegral_Ici_multHaar_rpow_neg`). In
+(`TauCeti.lintegral_Iic_multHaar_rpow`, `TauCeti.lintegral_Ici_multHaar_rpow_neg`), and so do
+power integrals over the heights `t` with `g ≤ c t`
+(`TauCeti.lintegral_indicator_le_ofReal_mul_rpow_neg_multHaar`). In
 particular the Mellin transform `mellin f s = ∫_0^∞ t^(s-1) f(t) dt` is the integral of
 `t^s f(t)` against `dt / t` (`TauCeti.integral_multHaar_cpow_smul`), and Mathlib's
 `MellinConvergent` is the integrability of `t^s f(t)` against `dt / t`
@@ -770,6 +772,22 @@ theorem lintegral_Ici_multHaar_rpow_neg {θ t : ℝ} (hθ : 0 < θ) (ht : 0 < t)
     inter_eq_self_of_subset_left (Ici_subset_Ioi.2 ht), ← Measure.restrict_congr_set Ioi_ae_eq_Ici,
     lintegral_ofReal_rpow_Ioi_of_lt (by linarith) ht, sub_add_cancel, neg_div_neg_eq,
     div_eq_mul_inv]
+
+/-- `∫_{c t ≥ g} t ^ (-γ) dt / t = c ^ γ / γ · g ^ (-γ)` for `c, γ > 0` and every `g : ℝ≥0∞`. -/
+theorem lintegral_indicator_le_ofReal_mul_rpow_neg_multHaar {c γ : ℝ} (hc : 0 < c)
+    (hγ : 0 < γ) (g : ℝ≥0∞) :
+    ∫⁻ t, {t : ℝ | g ≤ ENNReal.ofReal (c * t)}.indicator
+      (fun t ↦ ENNReal.ofReal (t ^ (-γ))) t ∂multHaar = ENNReal.ofReal (c ^ γ / γ) * g ^ (-γ) := by
+  have hint := lintegral_indicator_le_ofReal_rpow_Ioi (s := -γ - 1) (by linarith) hc g
+  rw [show -γ - 1 + 1 = -γ by ring, neg_neg] at hint
+  rw [← hint, lintegral_multHaar_eq_setLIntegral]
+  refine setLIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
+  by_cases hgt : g ≤ ENNReal.ofReal (c * t)
+  · simp only [indicator, mem_ofPred_eq, hgt, ite_true]
+    rw [← ENNReal.ofReal_mul (inv_nonneg.2 ht.le), ← Real.rpow_neg_one, ← Real.rpow_add ht]
+    congr 2
+    ring
+  · simp [indicator, hgt]
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 

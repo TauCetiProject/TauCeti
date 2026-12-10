@@ -32,12 +32,14 @@ no longer reach the exponent `p`, and the split point has to depend on the repre
 supremum of the `r` with `r ^ (1 - θ) a(r) ≤ c t` bounds `K(t, x)` by twice `a` there. Writing
 `a(s) ^ p = p ∫₀ˢ a ^ (p - 1) ‖u‖_{X₀} dr / r`
 (`TauCeti.setLIntegral_Ioc_multHaar_rpow_add_one`) and exchanging the integrals in `t` and `r`,
-Hölder's inequality and the prefix Hardy inequality give
+Hölder's inequality and the prefix Hardy inequality
+(`TauCeti.lintegral_rpow_neg_mul_setLIntegral_Ioc_rpow_mul_le`) give
 `‖x‖_{θ,p} ≤ 2 (β / (1 - θ)) ^ θ θ ^ (θ - 1) ‖t ^ (-θ) u‖_{L^{p₀}(X₀)} ^ (1 - θ)`
-(`TauCeti.CompatibleCouple.IsMeanRepresentation.kMethodENorm_le_top`). Balancing the two weighted
-norms then bounds the `K`-method norm by `2 max(θ⁻¹, (1 - θ)⁻¹)` times the second mean
-(`TauCeti.CompatibleCouple.kMethodENorm_le_secondMean_top`), so elements of finite second mean
-lie in `(X₀, X₁)_{θ,p}` (`TauCeti.CompatibleCouple.mem_kMethod_of_secondMean_top_lt_top`).
+(`TauCeti.CompatibleCouple.IsMeanRepresentation.kMethodENorm_le_of_meanENormSnd_top_le`).
+Balancing the two weighted norms then bounds the `K`-method norm by `2 max(θ⁻¹, (1 - θ)⁻¹)` times
+the second mean (`TauCeti.CompatibleCouple.kMethodENorm_le_secondMean_top`), so elements of
+finite second mean lie in `(X₀, X₁)_{θ,p}`
+(`TauCeti.CompatibleCouple.mem_kMethod_of_secondMean_top_lt_top`).
 
 ## References
 
@@ -211,15 +213,8 @@ theorem setLIntegral_Ici_eNorm_interSnd_le {θ : ℝ} (hθ : θ < 1) (u : ℝ �
       _ ≤ ENNReal.ofReal (r ^ (θ - 1)) * B := mul_le_mul_right (hle.trans hB) _
   have hint : ∫⁻ r in Ici s, ENNReal.ofReal (r ^ (θ - 1)) ∂multHaar =
       ENNReal.ofReal (s ^ (θ - 1) / (1 - θ)) := by
-    rw [setLIntegral_multHaar_eq_setLIntegral measurableSet_Ici,
-      inter_eq_self_of_subset_left (Ici_subset_Ioi.2 hs),
-      ← Measure.restrict_congr_set Ioi_ae_eq_Ici,
-      setLIntegral_congr_fun measurableSet_Ioi fun r (hr : s < r) ↦ by
-        rw [← ENNReal.ofReal_mul (inv_nonneg.2 (hs.trans hr).le), ← Real.rpow_neg_one,
-          ← Real.rpow_add (hs.trans hr)],
-      lintegral_ofReal_rpow_Ioi_of_lt (by linarith) hs]
-    congr 1
-    rw [show -1 + (θ - 1) + 1 = θ - 1 by ring, neg_div, ← div_neg, neg_sub]
+    have := lintegral_Ici_multHaar_rpow_neg (θ := 1 - θ) (by linarith) hs
+    rwa [neg_sub, ← div_eq_mul_inv] at this
   calc ∫⁻ r in Ici s, ‖C.interSnd (u r)‖ₑ ∂multHaar
       ≤ ∫⁻ r in Ici s, ENNReal.ofReal (r ^ (θ - 1)) * B ∂multHaar :=
         setLIntegral_mono_ae' measurableSet_Ici (hae.mono fun r hr _ ↦ hr)
@@ -227,101 +222,8 @@ theorem setLIntegral_Ici_eNorm_interSnd_le {θ : ℝ} (hθ : θ < 1) (u : ℝ �
         rw [lintegral_mul_const B
           (by fun_prop : Measurable fun r : ℝ ↦ ENNReal.ofReal (r ^ (θ - 1))), hint]
 
-/-- Hölder's inequality `∫ h ^ (P - 1) φ ≤ ‖h‖_P ^ (P - 1) ‖φ‖_P` for `P ≥ 1`, in `eLpNorm` form;
-for `P > 1` this is `ENNReal.lintegral_mul_rpow_le_lintegral_rpow_mul_lintegral_rpow`. -/
-private theorem lintegral_rpow_sub_one_mul_le {μ : Measure ℝ} {h φ : ℝ → ℝ≥0∞}
-    (hh : AEMeasurable h μ) (hφ : AEMeasurable φ μ) {P : ℝ} (hP : 1 ≤ P) :
-    ∫⁻ r, h r ^ (P - 1) * φ r ∂μ ≤
-      eLpNorm h (ENNReal.ofReal P) μ ^ (P - 1) * eLpNorm φ (ENNReal.ofReal P) μ := by
-  have hP0 : 0 < P := by linarith
-  have hp0 : ENNReal.ofReal P ≠ 0 := (ENNReal.ofReal_pos.2 hP0).ne'
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top hh.aestronglyMeasurable,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top hφ.aestronglyMeasurable]
-  simp only [ENNReal.toReal_ofReal hP0.le, eNorm_eq_self]
-  rcases hP.eq_or_lt with rfl | hP1
-  · simp
-  have hconj : P.HolderConjugate (P / (P - 1)) := Real.HolderConjugate.conjExponent hP1
-  simp_rw [mul_comm (h _ ^ (P - 1))]
-  refine (ENNReal.lintegral_mul_rpow_le_lintegral_rpow_mul_lintegral_rpow hconj hφ hh).trans_eq ?_
-  rw [mul_comm, ← ENNReal.rpow_mul]
-  congr 2
-  field_simp
-
-/-! The prefix integral `a(s) = ∫₀ˢ ψ(r) dr / r` of a function with finite weighted norm
-`‖r ^ (-θ) ψ‖_{L^{p₀}(dr / r)}`, which the next results control. -/
-
-/-- The prefix integrals of `ψ` are finite when `‖r ^ (-θ) ψ‖_{L^{p₀}(dr / r)}` is: by the prefix
-Hardy inequality `r ↦ r ^ (-θ) a(r)` is finite almost everywhere, and `a` is monotone. -/
-private theorem setLIntegral_Ioc_multHaar_ne_top {θ : ℝ} {ψ : ℝ → ℝ≥0∞}
-    (hψ : AEMeasurable ψ multHaar) (hθ : 0 < θ) {p₀ : ℝ≥0∞} (hp₀ : 1 ≤ p₀) (hp₀top : p₀ ≠ ⊤)
-    (hA : eLpNorm (fun r ↦ ENNReal.ofReal (r ^ (-θ)) * ψ r) p₀ multHaar ≠ ⊤) (s : ℝ) :
-    ∫⁻ r in Ioc 0 s, ψ r ∂multHaar ≠ ⊤ := by
-  set a : ℝ → ℝ≥0∞ := fun s ↦ ∫⁻ r in Ioc 0 s, ψ r ∂multHaar
-  have ha_mono : Monotone a := fun s s' hss' ↦ lintegral_mono_set (Ioc_subset_Ioc_right hss')
-  set h : ℝ → ℝ≥0∞ := fun t ↦ ENNReal.ofReal (t ^ (-θ)) * a t with hhdef
-  have hh : AEMeasurable h multHaar :=
-    ((measurable_id.pow_const _).ennreal_ofReal.mul ha_mono.measurable).aemeasurable
-  have hp₀0 : p₀ ≠ 0 := (zero_lt_one.trans_le hp₀).ne'
-  have hh_ae : ∀ᵐ t ∂multHaar, h t < ⊤ := by
-    have hlt := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp₀0 hp₀top
-      ((eLpNorm_rpow_neg_mul_setLIntegral_Ioc_multHaar_le hθ hp₀ hψ).trans_lt
-        (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hA.lt_top))
-    filter_upwards [ae_lt_top' (hh.pow_const _) hlt.ne] with t ht
-    exact (ENNReal.rpow_lt_top_iff_of_pos (ENNReal.toReal_pos hp₀0 hp₀top)).1 ht
-  -- Some `t > max s 1` has `h t < ⊤`, since `[m + 1, m + 2]` has positive mass for `m ≥ 1`.
-  obtain ⟨t, hst, ht0, ht⟩ : ∃ t, s < t ∧ 0 < t ∧ h t < ⊤ := by
-    by_contra hcon
-    push Not at hcon
-    set m := max s 1
-    have hm : 1 ≤ m := le_max_right s 1
-    have hnull : multHaar (Icc (m + 1) (m + 2)) = 0 := by
-      refine measure_mono_null (fun t ht ↦ ?_) (ae_iff.1 hh_ae)
-      exact not_lt.2 (hcon t ((le_max_left s 1).trans_lt (by linarith [ht.1])) (by linarith [ht.1]))
-    rw [multHaar_Icc (by linarith) (by linarith), ENNReal.ofReal_eq_zero, sub_nonpos] at hnull
-    linarith [Real.log_lt_log (by linarith) (show m + 1 < m + 2 by linarith)]
-  refine ne_top_of_le_ne_top (fun hat ↦ ?_) (ha_mono hst.le)
-  rw [hhdef] at ht
-  simp only [hat, ENNReal.mul_top (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos ht0 _)).ne',
-    lt_self_iff_false] at ht
-
-/-- If `‖r ^ (-θ) ψ‖_{L^{p₀}(dr / r)} ≠ 0`, some prefix integral of `ψ` is nonzero. -/
-private theorem exists_setLIntegral_Ioc_multHaar_ne_zero {θ : ℝ} {ψ : ℝ → ℝ≥0∞}
-    (hψ : AEMeasurable ψ multHaar) {p₀ : ℝ≥0∞}
-    (hA : eLpNorm (fun r ↦ ENNReal.ofReal (r ^ (-θ)) * ψ r) p₀ multHaar ≠ 0) :
-    ∃ s, ∫⁻ r in Ioc 0 s, ψ r ∂multHaar ≠ 0 := by
-  by_contra hcon
-  push Not at hcon
-  apply hA
-  have hψ0 : ∀ᵐ r ∂multHaar, ψ r = 0 := by
-    have hn (n : ℕ) : ∀ᵐ r ∂multHaar, r ∈ Ioc 0 ((n : ℝ) + 1) → ψ r = 0 :=
-      (ae_restrict_iff' measurableSet_Ioc).1 ((lintegral_eq_zero_iff' hψ.restrict).1 (hcon _))
-    filter_upwards [ae_all_iff.2 hn, ae_pos_multHaar] with r hr hr0
-    exact hr ⌈r⌉₊ ⟨hr0, (Nat.le_ceil r).trans (by linarith)⟩
-  rw [← eLpNorm_zero (ε := ℝ≥0∞) (p := p₀) (μ := multHaar)]
-  exact eLpNorm_congr_ae (hψ0.mono fun r hr ↦ by simp [hr])
-
-/-- Finite prefix integrals are right-continuous in the endpoint. -/
-private theorem tendsto_setLIntegral_Ioc_multHaar {ψ : ℝ → ℝ≥0∞}
-    (hfin : ∀ s, ∫⁻ r in Ioc 0 s, ψ r ∂multHaar ≠ ⊤) (s' : ℝ) :
-    Tendsto (fun s ↦ ∫⁻ r in Ioc 0 s, ψ r ∂multHaar) (𝓝[>] s')
-      (𝓝 (∫⁻ r in Ioc 0 s', ψ r ∂multHaar)) := by
-  set ν := multHaar.withDensity ψ
-  have haν (s : ℝ) : ∫⁻ r in Ioc 0 s, ψ r ∂multHaar = ν (Ioc 0 s) :=
-    (withDensity_apply _ measurableSet_Ioc).symm
-  have hinter : ⋂ r > s', Ioc (0 : ℝ) r = Ioc 0 s' := by
-    ext y
-    simp only [mem_iInter, mem_Ioc]
-    exact ⟨fun hy ↦ ⟨(hy (s' + 1) (by linarith)).1,
-      le_of_forall_gt_imp_ge_of_dense fun r hr ↦ (hy r hr).2⟩,
-      fun hy r hr ↦ ⟨hy.1, hy.2.trans hr.le⟩⟩
-  have := tendsto_measure_biInter_gt (μ := ν) (s := fun r : ℝ ↦ Ioc (0 : ℝ) r) (a := s')
-    (fun _ _ ↦ measurableSet_Ioc.nullMeasurableSet)
-    (fun _ _ _ hij ↦ Ioc_subset_Ioc_right hij) ⟨s' + 1, by linarith, by rw [← haν]; exact hfin _⟩
-  rw [hinter, ← haν] at this
-  simpa only [Function.comp_def, ← haν] using this
-
-/-- The heights `t` with `r ^ (1 - θ) a(r) ≤ c t` for some `r ≥ s₁` are bounded, when
-`a(s₁) ≠ 0`: so the set of `r` with `r ^ (1 - θ) a(r) ≤ c t` is bounded above. -/
+/-- If `a` is monotone with `a(s₁)` neither `0` nor `∞`, then the set of `r > 0` with
+`r ^ (1 - θ) a(r) ≤ b` is bounded above. -/
 private theorem bddAbove_setOf_ofReal_rpow_mul_le {θ : ℝ} {a : ℝ → ℝ≥0∞} (ha : Monotone a)
     (hθ : θ < 1) {s₁ : ℝ} (hs₁ : a s₁ ≠ 0) (hs₁' : a s₁ ≠ ⊤) (b : ℝ) :
     BddAbove {r : ℝ | 0 < r ∧ ENNReal.ofReal (r ^ (1 - θ)) * a r ≤ ENNReal.ofReal b} := by
@@ -357,7 +259,7 @@ private theorem rpow_le_setLIntegral_of_balance {θ : ℝ} {ψ : ℝ → ℝ≥0
         ∫⁻ v in Ioc 0 r, ψ v ∂multHaar ≤ ENNReal.ofReal (c * t)},
       (∫⁻ v in Ioc 0 r, ψ v ∂multHaar) ^ (P - 1) * ψ r ∂multHaar := by
   set a : ℝ → ℝ≥0∞ := fun s ↦ ∫⁻ r in Ioc 0 s, ψ r ∂multHaar
-  have ha_mono : Monotone a := fun s s' hss' ↦ lintegral_mono_set (Ioc_subset_Ioc_right hss')
+  have ha_mono : Monotone a := monotone_setLIntegral_Ioc ψ 0
   set E : Set ℝ := {r | 0 < r ∧ ENNReal.ofReal (r ^ (1 - θ)) * a r ≤ ENNReal.ofReal (c * t)}
   have hE_bdd : BddAbove E := bddAbove_setOf_ofReal_rpow_mul_le ha_mono hθ hs₁ (hfin s₁) _
   set s' := sSup E with hs'def
@@ -375,8 +277,6 @@ private theorem rpow_le_setLIntegral_of_balance {θ : ℝ} {ψ : ℝ → ℝ≥0
     have := setLIntegral_Ioc_multHaar_rpow_add_one hψ (q := P - 1) (by linarith) (hfin s')
     rwa [sub_add_cancel] at this
   -- Below `s'` every `r > 0` lies in `E`, and `s'` itself is null.
-  have hsing : multHaar {s'} = 0 := multHaar_absolutelyContinuous_volume_Ioi
-    (nonpos_iff_eq_zero.1 ((Measure.restrict_apply_le _ _).trans (measure_singleton s').le))
   have hsub : Ioo 0 s' ⊆ E := by
     intro r hr
     have hne : E.Nonempty := by
@@ -390,26 +290,10 @@ private theorem rpow_le_setLIntegral_of_balance {θ : ℝ} {ψ : ℝ → ℝ≥0
   calc k ^ P ≤ (2 * a s') ^ P := ENNReal.rpow_le_rpow hKs (by linarith)
     _ = 2 ^ P * (ENNReal.ofReal P * ∫⁻ r in Ioo 0 s', a r ^ (P - 1) * ψ r ∂multHaar) := by
         rw [ENNReal.mul_rpow_of_nonneg _ _ (by linarith), hpow,
-          setLIntegral_congr (Ioo_ae_eq_Ioc' hsing)]
+          setLIntegral_congr Ioo_ae_eq_Ioc]
     _ ≤ 2 ^ P * (ENNReal.ofReal P * ∫⁻ r in E, a r ^ (P - 1) * ψ r ∂multHaar) :=
         mul_le_mul_right (mul_le_mul_right (lintegral_mono_set hsub) _) _
     _ = _ := by ring
-
-/-- `∫_{c t ≥ g} t ^ (-γ) dt / t = c ^ γ / γ · g ^ (-γ)` for `c, γ > 0`. -/
-private theorem lintegral_indicator_le_ofReal_mul_rpow_neg_multHaar {c γ : ℝ} (hc : 0 < c)
-    (hγ : 0 < γ) (g : ℝ≥0∞) :
-    ∫⁻ t, {t : ℝ | g ≤ ENNReal.ofReal (c * t)}.indicator
-      (fun t ↦ ENNReal.ofReal (t ^ (-γ))) t ∂multHaar = ENNReal.ofReal (c ^ γ / γ) * g ^ (-γ) := by
-  have hint := lintegral_indicator_le_ofReal_rpow_Ioi (s := -γ - 1) (by linarith) hc g
-  rw [show -γ - 1 + 1 = -γ by ring, neg_neg] at hint
-  rw [← hint, lintegral_multHaar_eq_setLIntegral]
-  refine setLIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
-  by_cases hgt : g ≤ ENNReal.ofReal (c * t)
-  · simp only [indicator, mem_ofPred_eq, hgt, ite_true]
-    rw [← ENNReal.ofReal_mul (inv_nonneg.2 ht.le), ← Real.rpow_neg_one, ← Real.rpow_add ht]
-    congr 2
-    ring
-  · simp [indicator, hgt]
 
 /-- The pointwise identity behind the exchange of integrals: for `r > 0`, `P₀ = (1 - θ) P ≥ 1` and
 finite `y`, `y ^ (P - 1) z (r ^ (1 - θ) y) ^ (-θ P) ≤ (r ^ (-θ) y) ^ (P₀ - 1) r ^ (-θ) z`, with
@@ -454,7 +338,7 @@ private theorem lintegral_rpow_mul_setLIntegral_le {θ : ℝ} {ψ : ℝ → ℝ�
         ∫⁻ v in Ioc 0 r, ψ v ∂multHaar) ^ (P₀ - 1) * (ENNReal.ofReal (r ^ (-θ)) * ψ r)
           ∂multHaar := by
   set a : ℝ → ℝ≥0∞ := fun s ↦ ∫⁻ r in Ioc 0 s, ψ r ∂multHaar
-  have ha_mono : Monotone a := fun s s' hss' ↦ lintegral_mono_set (Ioc_subset_Ioc_right hss')
+  have ha_mono : Monotone a := monotone_setLIntegral_Ioc ψ 0
   set G : ℝ → ℝ≥0∞ := fun r ↦ ENNReal.ofReal (r ^ (1 - θ)) * a r
   have hG : Measurable G := (measurable_id.pow_const _).ennreal_ofReal.mul ha_mono.measurable
   set F : ℝ → ℝ≥0∞ := fun r ↦ a r ^ (P - 1) * ψ r
@@ -488,12 +372,13 @@ private theorem lintegral_rpow_mul_setLIntegral_le {θ : ℝ} {ψ : ℝ → ℝ�
       lintegral_indicator_le_ofReal_mul_rpow_neg_multHaar hc hθP]
   calc _ = ∫⁻ t, ∫⁻ r, Φ t r ∂multHaar ∂multHaar := by
         refine lintegral_congr fun t ↦ ?_
-        have hE : MeasurableSet {r | 0 < r ∧ ENNReal.ofReal (r ^ (1 - θ)) *
-            ∫⁻ v in Ioc 0 r, ψ v ∂multHaar ≤ ENNReal.ofReal (c * t)} :=
+        have hE : MeasurableSet {r | 0 < r ∧ G r ≤ ENNReal.ofReal (c * t)} :=
           hS.preimage measurable_prodMk_left
         simp only [Φ]
         rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, ← lintegral_indicator hE]
-        rfl
+        -- The set integrated over is the slice `Prod.mk t ⁻¹' S`, where `F` is the integrand.
+        exact congrArg _ (lintegral_congr fun r ↦ indicator_comp_right (s := S)
+          (g := fun q ↦ F q.2) (Prod.mk t) (x := r))
     _ = ∫⁻ r, ∫⁻ t, Φ t r ∂multHaar ∂multHaar := lintegral_lintegral_swap hΦ
     _ ≤ ∫⁻ r, ENNReal.ofReal (c ^ (θ * P) / (θ * P)) * ((ENNReal.ofReal (r ^ (-θ)) * a r) ^
           (P₀ - 1) * (ENNReal.ofReal (r ^ (-θ)) * ψ r)) ∂multHaar := by
@@ -503,8 +388,8 @@ private theorem lintegral_rpow_mul_setLIntegral_le {θ : ℝ} {ψ : ℝ → ℝ�
         exact mul_le_mul_right (rpow_sub_one_mul_mul_rpow_neg_le hr hP hP₀ hP₀P (hfin r) _) _
     _ = _ := lintegral_const_mul' _ _ ENNReal.ofReal_ne_top
 
-/-- The constant of `IsMeanRepresentation.kMethodENorm_le_top`: with `P₀ = (1 - θ) P`, both sides
-are `2 ^ P c ^ (θ P) θ ^ (-P₀) α ^ P₀`. -/
+/-- The constant of `IsMeanRepresentation.kMethodENorm_le_of_meanENormSnd_top_le`: with
+`P₀ = (1 - θ) P`, both sides are `2 ^ P c ^ (θ P) θ ^ (-P₀) α ^ P₀`. -/
 private theorem two_rpow_mul_mul_eq_rpow {θ c α P P₀ : ℝ} (hθ : θ ∈ Ioo 0 1) (hc : 0 < c)
     (hα : 0 < α) (hP : 0 < P) (hP₀ : 1 ≤ P₀) (hP₀P : P₀ = (1 - θ) * P) :
     2 ^ P * ENNReal.ofReal P * (ENNReal.ofReal (c ^ (θ * P) / (θ * P)) *
@@ -591,17 +476,10 @@ private theorem IsMeanRepresentation.ofReal_kFunctional_le_two_mul
 /-- **The K-method norm against a mean representation with second exponent `∞`.** Let
 `0 < θ < 1`, `1 ≤ p₀ < ∞` and `1 / p = (1 - θ) / p₀`. If `x = ∫ u(t) dt / t` with
 `‖t ^ (1 - θ) u‖_{L^∞(X₁)} ≤ β`, then
-`‖x‖_{θ,p} ≤ 2 (β / (1 - θ)) ^ θ θ ^ (θ - 1) ‖t ^ (-θ) u‖_{L^{p₀}(X₀)} ^ (1 - θ)`.
-
-With `a(s) = ∫₀ˢ ‖u(r)‖_{X₀} dr / r` and `c = β / (1 - θ)`, splitting at `s` bounds `K(t, x)` by
-`a(s) + c t s ^ (θ - 1)`, which is at most `2 a(s)` once `s ^ (1 - θ) a(s) > c t`. Writing
-`a(s) ^ p = p ∫₀ˢ a ^ (p - 1) ‖u‖_{X₀} dr / r` and integrating `t ^ (-θ p)` over the heights `t`
-with `r ^ (1 - θ) a(r) ≤ c t` reduces `‖x‖_{θ,p} ^ p` to a multiple of
-`∫ (r ^ (-θ) a(r)) ^ (p₀ - 1) r ^ (-θ) ‖u(r)‖_{X₀} dr / r`, which Hölder's inequality and the
-prefix Hardy inequality bound by `θ ^ (1 - p₀)` times the `p₀`-th power of the first weighted
-norm. -/
-theorem IsMeanRepresentation.kMethodENorm_le_top (hu : C.IsMeanRepresentation u x)
-    {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {p₀ p : ℝ≥0∞} (hp₀ : 1 ≤ p₀) (hp₀top : p₀ ≠ ⊤)
+`‖x‖_{θ,p} ≤ 2 (β / (1 - θ)) ^ θ θ ^ (θ - 1) ‖t ^ (-θ) u‖_{L^{p₀}(X₀)} ^ (1 - θ)`. -/
+theorem IsMeanRepresentation.kMethodENorm_le_of_meanENormSnd_top_le
+    (hu : C.IsMeanRepresentation u x) {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {p₀ p : ℝ≥0∞} (hp₀ : 1 ≤ p₀)
+    (hp₀top : p₀ ≠ ⊤)
     (hp : (p⁻¹).toReal = (1 - θ) * (p₀⁻¹).toReal) {β : ℝ} (hβ : 0 < β)
     (hB : C.meanENormSnd θ ⊤ u ≤ ENNReal.ofReal β) :
     C.kMethodENorm θ p x ≤
@@ -646,19 +524,8 @@ theorem IsMeanRepresentation.kMethodENorm_le_top (hu : C.IsMeanRepresentation u 
         ENNReal.ofReal_ne_top
     have hholder : ∫⁻ r, (ENNReal.ofReal (r ^ (-θ)) * ∫⁻ v in Ioc 0 r, ψ v ∂multHaar) ^ (P₀ - 1) *
         (ENNReal.ofReal (r ^ (-θ)) * ψ r) ∂multHaar ≤ (ENNReal.ofReal θ⁻¹ * A) ^ (P₀ - 1) * A := by
-      have hh : AEMeasurable (fun r ↦ ENNReal.ofReal (r ^ (-θ)) *
-          ∫⁻ v in Ioc 0 r, ψ v ∂multHaar) multHaar :=
-        ((measurable_id.pow_const _).ennreal_ofReal.mul (Monotone.measurable fun s s' hss' ↦
-          lintegral_mono_set (Ioc_subset_Ioc_right hss'))).aemeasurable
-      have hφ : AEMeasurable (fun r ↦ ENNReal.ofReal (r ^ (-θ)) * ψ r) multHaar :=
-        (by fun_prop : Measurable fun r : ℝ ↦ ENNReal.ofReal (r ^ (-θ))).aemeasurable.mul hψ
-      have h1 := lintegral_rpow_sub_one_mul_le hh hφ hP₀
-      rw [ENNReal.ofReal_toReal hp₀top, ← hA] at h1
-      have hhardy : eLpNorm (fun r ↦ ENNReal.ofReal (r ^ (-θ)) *
-          ∫⁻ v in Ioc 0 r, ψ v ∂multHaar) p₀ multHaar ≤ ENNReal.ofReal θ⁻¹ * A := by
-        rw [hA]
-        exact eLpNorm_rpow_neg_mul_setLIntegral_Ioc_multHaar_le hθ0 hp₀ hψ
-      exact h1.trans (mul_le_mul_left (ENNReal.rpow_le_rpow hhardy (by linarith)) _)
+      rw [hA]
+      exact lintegral_rpow_neg_mul_setLIntegral_Ioc_rpow_mul_le hθ0 hp₀ hp₀top hψ
     rw [kMethodENorm_def, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 hptop
       (aestronglyMeasurable_rpow_neg_mul_kFunctional θ x), ← hPdef, ← ENNReal.rpow_mul,
       one_div_mul_cancel hPpos.ne', ENNReal.rpow_one]
@@ -687,23 +554,6 @@ theorem IsMeanRepresentation.kMethodENorm_le_top (hu : C.IsMeanRepresentation u 
   refine htotal.trans_eq ?_
   rw [hAα]
   exact two_rpow_mul_mul_eq_rpow ⟨hθ0, hθ1⟩ hc hα hPpos hP₀ hP₀P
-
-/-- `(1 - θ)⁻¹ ^ θ θ ^ (θ - 1)`, a weighted geometric mean of `θ⁻¹` and `(1 - θ)⁻¹`, is at most
-their maximum. -/
-private theorem inv_rpow_mul_rpow_sub_one_le_max {θ : ℝ} (hθ : θ ∈ Ioo 0 1) :
-    (1 - θ)⁻¹ ^ θ * θ ^ (θ - 1) ≤ max θ⁻¹ (1 - θ)⁻¹ := by
-  obtain ⟨hθ0, hθ1⟩ := hθ
-  have hm : 0 < max θ⁻¹ (1 - θ)⁻¹ := lt_max_of_lt_left (inv_pos.2 hθ0)
-  have hθpow : θ ^ (θ - 1) = θ⁻¹ ^ (1 - θ) := by
-    rw [Real.inv_rpow hθ0.le, ← Real.rpow_neg hθ0.le, neg_sub]
-  calc (1 - θ)⁻¹ ^ θ * θ ^ (θ - 1)
-      ≤ max θ⁻¹ (1 - θ)⁻¹ ^ θ * max θ⁻¹ (1 - θ)⁻¹ ^ (1 - θ) := by
-        rw [hθpow]
-        exact mul_le_mul (Real.rpow_le_rpow (by simp [hθ1.le]) (le_max_right _ _) hθ0.le)
-          (Real.rpow_le_rpow (by positivity) (le_max_left _ _) (by linarith)) (by positivity)
-          (by positivity)
-    _ = max θ⁻¹ (1 - θ)⁻¹ := by
-        rw [← Real.rpow_add hm, add_sub_cancel, Real.rpow_one]
 
 /-- **The K-method norm is controlled by the second mean with second exponent `∞`.** For
 `0 < θ < 1`, `1 ≤ p₀ < ∞` and `1 / p = (1 - θ) / p₀`, the `K`-method norm of `(X₀, X₁)_{θ,p}` is
@@ -736,11 +586,18 @@ theorem kMethodENorm_le_secondMean_top {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {p₀ p
     exact le_top
   set β := (C.meanENormSnd θ ⊤ u).toReal
   have hβ : 0 < β := ENNReal.toReal_pos hB0 hBtop
-  refine (hu.kMethodENorm_le_top ⟨hθ0, hθ1⟩ hp₀ hp₀top hp hβ
+  refine (hu.kMethodENorm_le_of_meanENormSnd_top_le ⟨hθ0, hθ1⟩ hp₀ hp₀top hp hβ
     (ENNReal.ofReal_toReal hBtop).ge).trans ?_
   have hconst : 2 * (β / (1 - θ)) ^ θ * θ ^ (θ - 1) ≤ 2 * max θ⁻¹ (1 - θ)⁻¹ * β ^ θ := by
     rw [div_eq_mul_inv, Real.mul_rpow hβ.le (inv_nonneg.2 hθ1'.le)]
-    have := inv_rpow_mul_rpow_sub_one_le_max ⟨hθ0, hθ1⟩
+    -- A weighted geometric mean of `(1 - θ)⁻¹` and `θ⁻¹` is at most their maximum.
+    have : (1 - θ)⁻¹ ^ θ * θ ^ (θ - 1) ≤ max θ⁻¹ (1 - θ)⁻¹ := by
+      rw [show θ ^ (θ - 1) = θ⁻¹ ^ (1 - θ) by
+        rw [Real.inv_rpow hθ0.le, ← Real.rpow_neg hθ0.le, neg_sub]]
+      refine (Real.geom_mean_le_arith_mean2_weighted hθ0.le hθ1'.le (by positivity)
+        (by positivity) (by ring)).trans ?_
+      linarith [mul_le_mul_of_nonneg_left (le_max_right θ⁻¹ (1 - θ)⁻¹) hθ0.le,
+        mul_le_mul_of_nonneg_left (le_max_left θ⁻¹ (1 - θ)⁻¹) hθ1'.le]
     have hβθ : 0 < β ^ θ := Real.rpow_pos_of_pos hβ θ
     nlinarith
   calc ENNReal.ofReal (2 * (β / (1 - θ)) ^ θ * θ ^ (θ - 1)) * C.meanENormFst θ p₀ u ^ (1 - θ)

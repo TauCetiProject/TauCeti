@@ -429,38 +429,15 @@ theorem clm_apply_eq_add_intervalIntegral
 
 end AbsolutelyContinuousOnInterval
 
-/-- For `g` interval integrable on `c..d`, with primitive `G s = ∫ u in c..s, g u`, the integral
-of `g * G ^ k` over `c..d` is `G d ^ (k + 1) / (k + 1)`, whatever the order of `c` and `d`. This
-is the finite-interval form of `MeasureTheory.IntegrableOn.integral_Ioi_mul_pow_integral_Ioi`;
-it gives the factorial decay of the Picard iterates of linear equations with integrable
-coefficients. -/
-theorem IntervalIntegrable.integral_mul_pow_integral {g : ℝ → ℝ} {c d : ℝ}
-    (hg : IntervalIntegrable g volume c d) (k : ℕ) :
-    ∫ s in c..d, g s * (∫ u in c..s, g u) ^ k = (∫ u in c..d, g u) ^ (k + 1) / (k + 1) := by
-  set G : ℝ → ℝ := fun s ↦ ∫ u in c..s, g u
-  have hpow : AbsolutelyContinuousOnInterval (fun s ↦ G s ^ (k + 1)) c d :=
-    (hg.absolutelyContinuousOnInterval_intervalIntegral left_mem_uIcc).comp_of_contDiffAt
-      (φ := fun x : ℝ ↦ x ^ (k + 1)) fun _ _ ↦ (contDiff_id.pow _).contDiffAt
-  have hderiv : ∀ᵐ s, s ∈ uIoc c d →
-      deriv (fun s ↦ G s ^ (k + 1)) s = (k + 1) * (g s * G s ^ k) := by
-    filter_upwards [hg.ae_hasDerivAt_integral] with s hs hsI
-    rw [((hs (uIoc_subset_uIcc hsI) c left_mem_uIcc).fun_pow (k + 1)).deriv]
-    push_cast
-    ring
-  have h := hpow.integral_deriv_eq_sub
-  rw [intervalIntegral.integral_congr_ae hderiv, intervalIntegral.integral_const_mul] at h
-  simp only [G, intervalIntegral.integral_same, zero_pow k.succ_ne_zero, sub_zero] at h
-  rw [← h]
-  field_simp
-
 /-- For `g` interval integrable on `c..d`, with primitive `G s = ∫ u in c..s, g u`, and a real
-exponent `q ≥ 0`, the integral of `g * G ^ q` over `c..d` is `G d ^ (q + 1) / (q + 1)`: the real
-power `x ↦ x ^ (q + 1)` is `C¹` because `q + 1 ≥ 1`, with derivative `(q + 1) x ^ q`. This is the
-real-exponent form of `IntervalIntegrable.integral_mul_pow_integral`. -/
+exponent `q ≥ 0`, the integral of `g * G ^ q` over `c..d` is `G d ^ (q + 1) / (q + 1)`, whatever
+the order of `c` and `d`. This is the real-exponent form of
+`IntervalIntegrable.integral_mul_pow_integral`. -/
 theorem IntervalIntegrable.integral_mul_rpow_integral {g : ℝ → ℝ} {c d : ℝ}
     (hg : IntervalIntegrable g volume c d) {q : ℝ} (hq : 0 ≤ q) :
     ∫ s in c..d, g s * (∫ u in c..s, g u) ^ q = (∫ u in c..d, g u) ^ (q + 1) / (q + 1) := by
   set G : ℝ → ℝ := fun s ↦ ∫ u in c..s, g u
+  -- The real power `x ↦ x ^ (q + 1)` is `C¹` since `q + 1 ≥ 1`, with derivative `(q + 1) x ^ q`.
   have hq1 : (1 : ℝ) ≤ q + 1 := by linarith
   have hpow : AbsolutelyContinuousOnInterval (fun s ↦ G s ^ (q + 1)) c d :=
     (hg.absolutelyContinuousOnInterval_intervalIntegral left_mem_uIcc).comp_of_contDiffAt
@@ -478,6 +455,20 @@ theorem IntervalIntegrable.integral_mul_rpow_integral {g : ℝ → ℝ} {c d : �
     Real.zero_rpow (by linarith : q + 1 ≠ 0), sub_zero] at h
   rw [← h]
   field_simp
+
+/-- For `g` interval integrable on `c..d`, with primitive `G s = ∫ u in c..s, g u`, the integral
+of `g * G ^ k` over `c..d` is `G d ^ (k + 1) / (k + 1)`, whatever the order of `c` and `d`. This
+is the finite-interval form of `MeasureTheory.IntegrableOn.integral_Ioi_mul_pow_integral_Ioi`;
+it gives the factorial decay of the Picard iterates of linear equations with integrable
+coefficients. -/
+theorem IntervalIntegrable.integral_mul_pow_integral {g : ℝ → ℝ} {c d : ℝ}
+    (hg : IntervalIntegrable g volume c d) (k : ℕ) :
+    ∫ s in c..d, g s * (∫ u in c..s, g u) ^ k = (∫ u in c..d, g u) ^ (k + 1) / (k + 1) := by
+  have h := hg.integral_mul_rpow_integral k.cast_nonneg
+  rw [show (k : ℝ) + 1 = ((k + 1 : ℕ) : ℝ) by push_cast; ring] at h
+  simp only [Real.rpow_natCast] at h
+  push_cast at h
+  exact h
 
 /-- For `g` interval integrable and almost everywhere nonnegative between `c` and `d`, with
 primitive `G s = ∫ u in c..s, g u`, the integral of `g * |G| ^ k` over `c..d` has absolute value
