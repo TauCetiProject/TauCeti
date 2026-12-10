@@ -50,22 +50,6 @@ section
 
 variable {C : Type u} [Category.{v} C] {W Y : C ⥤ Type w} {ι : Type u'}
 
-/-- Evaluating `∑ᵢ cᵢ ℤ[fᵢ] : ℤ[W] ⟶ ℤ[Y]` on the generator of a point `x ∈ W(A)` gives
-`∑ᵢ cᵢ [fᵢ(x)]`. -/
-lemma sum_zsmul_whiskerRight_free_app_freeMk (s : Finset ι) (c : ι → ℤ) (f : ι → (W ⟶ Y))
-    {A : C} (x : W.obj A) :
-    (∑ i ∈ s, c i • Functor.whiskerRight (f i) AddCommGrpCat.free).app A
-        (AddCommGrpCat.freeMk x) =
-      ∑ i ∈ s, c i • AddCommGrpCat.freeMk ((f i).app A x) := by
-  -- Evaluation at `[x]` is additive in the morphism.
-  let e := (AddMonoidHom.eval (AddCommGrpCat.freeMk x)).comp
-    (AddCommGrpCat.homAddEquiv (M := (W ⋙ AddCommGrpCat.free).obj A)
-      (N := (Y ⋙ AddCommGrpCat.free).obj A)).toAddMonoidHom
-  have he (g) : e g = g (AddCommGrpCat.freeMk x) := rfl
-  rw [NatTrans.app_sum, ← he, map_sum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [NatTrans.app_zsmul, map_zsmul, he, Functor.whiskerRight_app, AddCommGrpCat.free_map_apply]
-
 /-- The *relation locus* of maps `fᵢ : W ⟶ Y` and integers `cᵢ` (`i ∈ s`): the subfunctor of `W`
 of the points `x ∈ W(A)` with `∑ᵢ cᵢ [fᵢ(x)] = 0` in the free abelian group on `Y(A)`. -/
 def relationLocus (s : Finset ι) (c : ι → ℤ) (f : ι → (W ⟶ Y)) : Subfunctor W where
@@ -87,12 +71,13 @@ theorem le_relationLocus_iff (S : Subfunctor W) (s : Finset ι) (c : ι → ℤ)
     S ≤ relationLocus s c f ↔ Functor.whiskerRight S.ι AddCommGrpCat.free ≫
       ∑ i ∈ s, c i • Functor.whiskerRight (f i) AddCommGrpCat.free = 0 := by
   refine ⟨fun h ↦ AddCommGrpCat.free_natTrans_ext fun A x ↦ ?_, fun h A x hx ↦ ?_⟩
-  · rw [Subfunctor.whiskerRight_ι_free_comp_app_freeMk, sum_zsmul_whiskerRight_free_app_freeMk]
+  · rw [Subfunctor.whiskerRight_ι_free_comp_app_freeMk,
+      AddCommGrpCat.sum_zsmul_whiskerRight_free_app_freeMk]
     exact h A x.property
   · have := congrArg (fun g ↦ g.app A (AddCommGrpCat.freeMk (⟨x, hx⟩ : S.toFunctor.obj A))) h
     simpa only [Subfunctor.whiskerRight_ι_free_comp_app_freeMk,
-      sum_zsmul_whiskerRight_free_app_freeMk, NatTrans.app_zero, AddCommGrpCat.zero_apply,
-      mem_relationLocus_iff] using this
+      AddCommGrpCat.sum_zsmul_whiskerRight_free_app_freeMk, NatTrans.app_zero,
+      AddCommGrpCat.zero_apply, mem_relationLocus_iff] using this
 
 /-- The map `∑ᵢ cᵢ ℤ[fᵢ] : ℤ[W] ⟶ ℤ[Y]` vanishes on `ℤ[relationLocus s c f]`. -/
 @[reassoc (attr := simp)]
