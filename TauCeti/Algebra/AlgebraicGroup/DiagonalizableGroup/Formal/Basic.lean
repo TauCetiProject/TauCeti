@@ -42,7 +42,7 @@ lies in `I` and `I ^ (m + 1) = 0`, then every element of `1 + I` has order divid
   contributes nothing to `D̂(G)`.
 
 The representability of `D̂(G)` by the completion of `𝒪[G]` at the identity of the special fibre is
-not part of this file.
+in `TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Formal.Representability`.
 
 ## Main definitions
 
