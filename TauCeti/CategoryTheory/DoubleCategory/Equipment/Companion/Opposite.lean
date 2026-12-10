@@ -171,6 +171,14 @@ theorem Conjoint.looseOpEquivCompanion_symm_counit {a b : D} {f : a ⟶ b} (F : 
 theorem Conjoint.looseOpEquivCompanion_symm_unit {a b : D} {f : a ⟶ b} (F : Companion f) :
     ((Conjoint.looseOpEquivCompanion f).symm F).unit = LooseOp.Cell.lop F.unit := (rfl)
 
+/-- Transport of conjoints commutes with loose duality. -/
+@[simp]
+theorem Conjoint.looseOpEquivCompanion_cast {a b : D} {f g : a ⟶ b}
+    (C : Conjoint (LooseOp.lopHom f)) (h : f = g) :
+    Conjoint.looseOpEquivCompanion g (C.cast (congrArg LooseOp.lopHom h)) =
+      (Conjoint.looseOpEquivCompanion f C).cast h := by
+  subst h; simp
+
 @[simp]
 theorem hasCompanions_looseOp_iff : HasCompanions (LooseOp D) ↔ HasConjoints D := by
   constructor
@@ -224,15 +232,6 @@ theorem Companion.unlop_uniqueUpToIso_hom_symm {a b : D} {f : a ⟶ b}
       ((Companion.looseOpEquivConjoint f).symm G₂)).hom).unlop =
       (G₁.uniqueUpToIso G₂).hom :=
   Companion.unlop_uniqueUpToIso_hom _ _
-
-/-- Transport of conjoints commutes with loose duality. -/
-@[simp]
-theorem Conjoint.looseOpEquivCompanion_cast {a b : D} {f g : a ⟶ b}
-    (C : Conjoint (LooseOp.lopHom f)) (h : f = g) :
-    Conjoint.looseOpEquivCompanion g (C.cast (congrArg LooseOp.lopHom h)) =
-      (Conjoint.looseOpEquivCompanion f C).cast h := by
-  subst h; simp
-
 
 end LooseOpLawful
 
