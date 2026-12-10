@@ -31,6 +31,8 @@ nefness also shows that surjective pullback detects relative numerical trivialit
 
 * `LineBundleClass.isRelNef_pullback_iff_of_surjective`: surjective pullback
   detects relative nefness.
+* `LineBundleClass.RelNumericallyTrivial.pullback`: relative numerical triviality pulls back
+  along a morphism of proper schemes over the base.
 * `LineBundleClass.relNumericallyTrivial_pullback_iff_of_surjective`: surjective
   pullback detects relative numerical triviality.
 
@@ -184,6 +186,15 @@ theorem isRelNef_pullback_iff_of_surjective {f : Y ⟶ S} [IsSeparated f] [Local
   have : Surjective (g.fiberCompMap f s) :=
     MorphismProperty.of_isPullback (g.isPullback_fiberCompMap f s).flip inferInstance
   exact (isNef_pullback_iff_of_surjective _).mp ((isRelNef_comp_pullback_iff g f a).mp h s)
+
+/-- Relative numerical triviality for a proper morphism `f` pulls back along a morphism `g` with
+`g ≫ f` proper. -/
+theorem RelNumericallyTrivial.pullback {f : Y ⟶ S} [IsProper f] (g : X ⟶ Y) [IsProper (g ≫ f)]
+    {a : LineBundleClass Y} (ha : RelNumericallyTrivial f a) :
+    RelNumericallyTrivial (g ≫ f) (pullback g a) := by
+  rw [relNumericallyTrivial_iff_isRelNef_and_isRelNef_inv] at ha ⊢
+  rw [← pullback_inv]
+  exact ⟨ha.1.pullback g, ha.2.pullback g⟩
 
 /-- A surjective pullback detects relative numerical triviality of a line-bundle class.
 The target morphism is separated and locally of finite type, and the composite is proper. -/
