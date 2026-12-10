@@ -1,0 +1,132 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Sard.Basic
+public import TauCeti.MeasureTheory.Function.Coarea.Eilenberg
+import Mathlib.MeasureTheory.Integral.Average
+import TauCeti.Analysis.Calculus.Sard.EqualDimension
+import TauCeti.Geometry.Manifold.Measure.Differentiable
+
+/-!
+# Quantitative selection of transverse regular levels
+
+An integral bound on the lengths of level sets gives a regular level no longer than the
+mean length over the chosen interval. A single level can also be chosen regular for each
+of countably many differentiable side restrictions and away from prescribed corner values.
+Eilenberg's inequality supplies a measurable length bound using only the two-dimensional
+Hausdorff measure and the Lipschitz bound in the slab of allowed levels.
+-/
+
+public section
+
+open Function Manifold MeasureTheory Metric Set
+open scoped ContDiff ENNReal Manifold NNReal
+
+namespace TauCeti.Manifold
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {M : Type*} [MetricSpace M] [LindelofSpace M] [ChartedSpace H M]
+  {n : ℕ∞ω} [IsManifold I n M]
+  {f : M → ℝ} {D : Set M} {J : Type*} [Countable J]
+
+private theorem volume_image_deriv_eq_zero {g : ℝ → ℝ} {S : Set ℝ}
+    (hg : ∀ s ∈ S, DifferentiableAt ℝ g s) :
+    volume (g '' {s ∈ S | deriv g s = 0}) = 0 := by
+  refine addHaar_image_eq_zero_of_not_surjective_fderivWithin
+    (s := {s ∈ S | deriv g s = 0}) (f' := fderiv ℝ g) volume rfl
+    (fun s hs ↦ (hg s hs.1).hasFDerivAt.hasFDerivWithinAt) ?_
+  intro s hs hsurj
+  obtain ⟨x, hx⟩ := hsurj 1
+  rw [fderiv_eq_deriv_mul, hs.2, zero_mul] at hx
+  exact zero_ne_one hx
+
+private theorem exists_regularLevel_with_le_mean {g : ℝ → ℝ≥0∞} {a b : ℝ} (hab : a < b)
+    (hg : AEMeasurable g (volume.restrict (Ioo a b)))
+    (hn : ((Module.finrank ℝ E - 1 + 1 : ℕ) : ℕ∞ω) ≤ n)
+    (hf : ∀ x ∈ D, ContMDiffAt I 𝓘(ℝ) n f x)
+    (γ : J → ℝ → M) (S : J → Set ℝ)
+    (hγ : ∀ i s, s ∈ S i → DifferentiableAt ℝ (f ∘ γ i) s)
+    {B : Set ℝ} (hB : B.Countable) :
+    ∃ t ∈ Ioo a b, t ∉ B ∧ (∀ x ∈ D, f x = t → IsRegularPoint I 𝓘(ℝ) f x) ∧
+      (∀ i s, s ∈ S i → f (γ i s) = t → deriv (f ∘ γ i) s ≠ 0) ∧
+      g t ≤ (∫⁻ y in Ioo a b, g y) / ENNReal.ofReal (b - a) := by
+  let C := f '' {x ∈ D | ¬ IsRegularPoint I 𝓘(ℝ) f x}
+  let C' (i : J) := (f ∘ γ i) '' {s ∈ S i | deriv (f ∘ γ i) s = 0}
+  have hC : volume C = 0 := by
+    apply (isNullSet_modelWithCornersSelf_iff volume).mp
+    refine isNullSet_image_of_not_isRegularPoint_of_contMDiffAt ?_
+      (fun x hx ↦ hf x hx.1) (fun _ hx ↦ hx.2)
+    simpa only [Module.finrank_self] using hn
+  have hC' (i : J) : volume (C' i) = 0 := volume_image_deriv_eq_zero (hγ i)
+  let N := B ∪ C ∪ ⋃ i, C' i
+  have hN : volume N = 0 :=
+    measure_union_null (measure_union_null (hB.measure_zero _) hC)
+      (measure_iUnion_null_iff.mpr hC')
+  have hv : volume (Ioo a b) ≠ 0 := by
+    rw [Real.volume_Ioo]
+    exact (ENNReal.ofReal_pos.mpr (sub_pos.mpr hab)).ne'
+  have hfinite : volume (Ioo a b) ≠ ⊤ := by
+    rw [Real.volume_Ioo]
+    exact ENNReal.ofReal_ne_top
+  let T := {t ∈ Ioo a b | g t ≤ ⨍⁻ y in Ioo a b, g y}
+  have hT : 0 < volume T := measure_le_setLAverage_pos hv hfinite hg
+  obtain ⟨t, ⟨ht, htlen⟩, htN⟩ := nonempty_of_measure_ne_zero
+    (by simpa only [measure_sdiff_null hN] using hT.ne' : volume (T \ N) ≠ 0)
+  refine ⟨t, ht, fun htB ↦ htN (Or.inl (Or.inl htB)), ?_, ?_, ?_⟩
+  · intro x hx hxt
+    exact Classical.byContradiction fun hxC ↦ htN (Or.inl (Or.inr ⟨x, ⟨hx, hxC⟩, hxt⟩))
+  · intro i s hs hst hsC
+    exact htN (Or.inr (mem_iUnion.mpr ⟨i, s, ⟨hs, hsC⟩, hst⟩))
+  · simpa only [setLAverage_eq, Real.volume_Ioo] using htlen
+
+variable [MeasurableSpace M] [BorelSpace M]
+
+/-- An integral bound on actual level lengths gives a short regular level while also excluding
+critical intersections with prescribed sides and the prescribed corner values. -/
+theorem exists_short_regularLevel_of_lintegral_le {a b : ℝ} (hab : a < b)
+    (hn : ((Module.finrank ℝ E - 1 + 1 : ℕ) : ℕ∞ω) ≤ n)
+    (hf : ∀ x ∈ D, ContMDiffAt I 𝓘(ℝ) n f x)
+    (γ : J → ℝ → M) (S : J → Set ℝ)
+    (hγ : ∀ i s, s ∈ S i → DifferentiableAt ℝ (f ∘ γ i) s)
+    {B : Set ℝ} (hB : B.Countable)
+    (hμ : AEMeasurable (fun t ↦ μH[1] (D ∩ f ⁻¹' {t})) (volume.restrict (Ioo a b)))
+    {A : ℝ≥0∞} (hA : ∫⁻ t in Ioo a b, μH[1] (D ∩ f ⁻¹' {t}) ≤ A) :
+    ∃ t ∈ Ioo a b, t ∉ B ∧ (∀ x ∈ D, f x = t → IsRegularPoint I 𝓘(ℝ) f x) ∧
+      (∀ i s, s ∈ S i → f (γ i s) = t → deriv (f ∘ γ i) s ≠ 0) ∧
+      μH[1] (D ∩ f ⁻¹' {t}) ≤ A / ENNReal.ofReal (b - a) := by
+  obtain ⟨t, ht, htB, htreg, htγ, htlen⟩ := exists_regularLevel_with_le_mean hab hμ hn hf γ S hγ hB
+  refine ⟨t, ht, htB, htreg, htγ, htlen.trans ?_⟩
+  gcongr
+
+/-- A Lipschitz bound on the slab of allowed levels gives a regular transverse level whose
+Hausdorff length is controlled by the Hausdorff area of that slab. -/
+theorem exists_short_regularLevel_of_lipschitzOnWith {a b : ℝ} (hab : a < b)
+    (hn : ((Module.finrank ℝ E - 1 + 1 : ℕ) : ℕ∞ω) ≤ n)
+    (hf : ∀ x ∈ D, ContMDiffAt I 𝓘(ℝ) n f x)
+    (γ : J → ℝ → M) (S : J → Set ℝ)
+    (hγ : ∀ i s, s ∈ S i → DifferentiableAt ℝ (f ∘ γ i) s)
+    {B : Set ℝ} (hB : B.Countable) {K : ℝ≥0}
+    (hK : LipschitzOnWith K f (D ∩ f ⁻¹' Ioo a b)) :
+    ∃ t ∈ Ioo a b, t ∉ B ∧ (∀ x ∈ D, f x = t → IsRegularPoint I 𝓘(ℝ) f x) ∧
+      (∀ i s, s ∈ S i → f (γ i s) = t → deriv (f ∘ γ i) s ≠ 0) ∧
+      μH[1] (D ∩ f ⁻¹' {t}) ≤ (2 * K * μH[2] (D ∩ f ⁻¹' Ioo a b)) /
+        ENNReal.ofReal (b - a) := by
+  obtain ⟨g, hgm, hg, hgi⟩ := hK.exists_measurable_hausdorffMeasure_inter_preimage_le
+    (t := 1) volume
+  obtain ⟨t, ht, htB, htreg, htγ, htlen⟩ :=
+    exists_regularLevel_with_le_mean hab hgm.aemeasurable hn hf γ S hγ hB
+  have hslab : (D ∩ f ⁻¹' Ioo a b) ∩ f ⁻¹' {t} = D ∩ f ⁻¹' {t} := by
+    rw [inter_assoc, ← preimage_inter, inter_eq_right.mpr (singleton_subset_iff.mpr ht)]
+  refine ⟨t, ht, htB, htreg, htγ, ((hslab ▸ hg t).trans htlen).trans ?_⟩
+  gcongr
+  have hgi' : ∫⁻ y, g y ≤ 2 * K * μH[2] (D ∩ f ⁻¹' Ioo a b) := by
+    simpa only [Module.finrank_self, Real.volume_ball, mul_one, pow_one, Nat.cast_one,
+      (show (1 : ℝ) + 1 = 2 by norm_num), ENNReal.ofReal_ofNat] using hgi
+  exact (lintegral_mono' Measure.restrict_le_self le_rfl).trans hgi'
+
+end TauCeti.Manifold
