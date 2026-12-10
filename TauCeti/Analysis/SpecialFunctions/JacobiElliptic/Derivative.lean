@@ -45,7 +45,6 @@ the third after multiplication by `θ_d`, and `θ_s` and `θ_d` have no common z
 * `TauCeti.sq_deriv_jacobiSnTau`, `TauCeti.sq_deriv_jacobiCnTau`, `TauCeti.sq_deriv_jacobiDnTau`:
   the first-order differential equations.
 * `TauCeti.deriv_deriv_jacobiSnTau`: the second-order differential equation of `sn`.
-* `TauCeti.hasDerivAt_jacobiGlaisherTau`: the quotient rule for `pq(·|τ) = θ_p/θ_q`.
 * `TauCeti.deriv_nevilleTheta_s_mul_nevilleTheta_n_sub`,
   `TauCeti.deriv_nevilleTheta_c_mul_nevilleTheta_n_sub`,
   `TauCeti.deriv_nevilleTheta_d_mul_nevilleTheta_n_sub`: the three identities between Neville's
@@ -188,16 +187,6 @@ theorem deriv_nevilleTheta_d_mul_nevilleTheta_n_sub (τ u : ℂ) :
       nevilleTheta .c τ u * r
 
 /-! ### The derivatives of `sn`, `cn`, `dn` -/
-
-/-- The quotient rule for `pq(·|τ) = θ_p/θ_q` at a point where `θ_q` does not vanish. -/
-theorem hasDerivAt_jacobiGlaisherTau (p q : JacobiLetter) {τ u : ℂ}
-    (hu : nevilleTheta q τ u ≠ 0) :
-    HasDerivAt (jacobiGlaisherTau p q τ)
-      ((deriv (nevilleTheta p τ) u * nevilleTheta q τ u -
-        nevilleTheta p τ u * deriv (nevilleTheta q τ) u) / nevilleTheta q τ u ^ 2) u := by
-  rw [funext (jacobiGlaisherTau_def p q τ)]
-  exact (differentiable_nevilleTheta p τ u).hasDerivAt.div
-    (differentiable_nevilleTheta q τ u).hasDerivAt hu
 
 /-- `sn' = cn dn` where `θ_n(u|τ) ≠ 0` (DLMF Table 22.13.1). -/
 theorem hasDerivAt_jacobiSnTau {τ u : ℂ} (hu : nevilleTheta .n τ u ≠ 0) :
