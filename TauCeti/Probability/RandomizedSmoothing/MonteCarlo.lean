@@ -26,11 +26,12 @@ This file proves the guarantee of that procedure. The hit count has law `Bin(N, 
 the coverage of the Clopper–Pearson bound. Hence the procedure returns a false certificate with
 probability at most `α` (`measureReal_certifyFailure_le`). The same bound holds when `A` is
 selected from a second, independent sample (`measureReal_prod_certifyFailure_le`), by Fubini's
-theorem. Finally, for `σ ≥ 0` every returned radius is at most `σ Φ⁻¹ (α ^ (1 / N))`, the radius
-after `N` hits in `N` samples (`mul_quantile_cpLower_hitCount_le`), and this is the greatest
-returned radius (`isGreatest_mul_quantile_cpLower_hitCount`). Some radius is returned for some
-classifier and samples exactly when `N ≥ 1` and `α ^ (1 / N) > 1 / 2`
-(`exists_half_lt_cpLower_hitCount_iff`), so none is ever returned when `α ^ (1 / N) ≤ 1 / 2`.
+theorem. Finally, for `σ ≥ 0` and `α ∈ [0, 1)` every returned radius is at most
+`σ Φ⁻¹ (α ^ (1 / N))`, the radius after `N` hits in `N` samples
+(`mul_quantile_cpLower_hitCount_le`). Some radius is returned for some classifier and samples
+exactly when `N ≥ 1` and `α ^ (1 / N) > 1 / 2` (`exists_half_lt_cpLower_hitCount_iff`), so none is
+ever returned when `α ^ (1 / N) ≤ 1 / 2`; when some radius is returned, this bound is the greatest
+returned radius (`isGreatest_mul_quantile_cpLower_hitCount`).
 
 ## Main definitions
 
@@ -45,10 +46,11 @@ classifier and samples exactly when `N ≥ 1` and `α ^ (1 / N) > 1 / 2`
   has probability at most `α`.
 * `TauCeti.Probability.RandomizedSmoothing.measureReal_prod_certifyFailure_le`: the same, with
   the class selected from an independent sample.
-* `TauCeti.Probability.RandomizedSmoothing.isGreatest_mul_quantile_cpLower_hitCount`: the
-  greatest radius the procedure returns with `N` samples is `σ Φ⁻¹ (α ^ (1 / N))`.
-* `TauCeti.Probability.RandomizedSmoothing.exists_half_lt_cpLower_hitCount_iff`: some radius is
-  returned exactly when `N ≥ 1` and `α ^ (1 / N) > 1 / 2`.
+* `TauCeti.Probability.RandomizedSmoothing.isGreatest_mul_quantile_cpLower_hitCount`: for
+  `σ ≥ 0`, `α ∈ [0, 1)`, `N ≥ 1` and `α ^ (1 / N) > 1 / 2`, the greatest radius the procedure
+  returns with `N` samples is `σ Φ⁻¹ (α ^ (1 / N))`.
+* `TauCeti.Probability.RandomizedSmoothing.exists_half_lt_cpLower_hitCount_iff`: for
+  `α ∈ [0, 1)`, some radius is returned exactly when `N ≥ 1` and `α ^ (1 / N) > 1 / 2`.
 
 ## References
 
