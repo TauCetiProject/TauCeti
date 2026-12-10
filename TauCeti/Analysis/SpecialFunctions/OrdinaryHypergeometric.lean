@@ -57,6 +57,8 @@ transformations, are proved.
   bounds for real `0 ≤ x ≤ r < 1`.
 * `TauCeti.ordinaryHypergeometric_neg_nat_eq_sum`: a terminating `₂F₁(−n, b; c; z)` is the sum of
   its first `n + 1` terms.
+* `TauCeti.differentiable_ordinaryHypergeometric_neg_nat`: a terminating `₂F₁(−n, b; c; ·)` is
+  differentiable everywhere.
 * `TauCeti.ordinaryHypergeometricCoefficient_eq_div`: the coefficient as `(a)ₙ (b)ₙ / ((c)ₙ n!)`.
 * `TauCeti.ordinaryHypergeometricCoefficient_add_one`: the coefficient recurrence.
 * `TauCeti.iteratedDeriv_ordinaryHypergeometric_zero`: the iterated derivatives at `0`; in
@@ -268,6 +270,15 @@ theorem ordinaryHypergeometric_neg_nat_eq_sum (n : ℕ) (b c : 𝕂) (z : 𝔸) 
   refine tsum_eq_sum fun k hk => ?_
   rw [ascPochhammer_eval_neg_natCast_of_lt (by simpa using hk)]
   simp
+
+/-- A terminating `₂F₁(−n, b; c; ·)` is a polynomial, so it is differentiable everywhere, for all
+`b`, `c`. -/
+theorem differentiable_ordinaryHypergeometric_neg_nat {𝕂 𝔸 : Type*} [NontriviallyNormedField 𝕂]
+    [NormedRing 𝔸] [NormedAlgebra 𝕂 𝔸] (n : ℕ) (b c : 𝕂) :
+    Differentiable 𝕂 (ordinaryHypergeometric (-n : 𝕂) b c : 𝔸 → 𝔸) := by
+  rw [show (ordinaryHypergeometric (-n : 𝕂) b c : 𝔸 → 𝔸) = fun z ↦ _ from
+    funext (ordinaryHypergeometric_neg_nat_eq_sum n b c)]
+  fun_prop
 
 end Terminating
 

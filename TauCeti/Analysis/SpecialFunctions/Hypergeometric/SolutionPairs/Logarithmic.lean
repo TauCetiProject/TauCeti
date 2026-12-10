@@ -47,8 +47,9 @@ same for `b`, and every sum is finite.
 
 This file defines the three functions, proves that they are holomorphic and solve 15.10.1 on
 the slit unit disk `slitPlane ∩ Metric.ball 0 1` (for 15.10.10, whose sums are finite, on the
-whole slit plane), and computes their Wronskians with `F(a, b; n; z)`, which have no zero there.
-So each forms a fundamental pair of solutions with `F(a, b; n; z)`.
+whole slit plane), and computes their Wronskians with `F(a, b; n; z)`. These have no zero on the
+slit unit disk, and for 15.10.10 none on the slit plane away from `z = 1`. So each forms a
+fundamental pair of solutions with `F(a, b; n; z)` there.
 
 ## Main definitions
 
@@ -65,7 +66,8 @@ So each forms a fundamental pair of solutions with `F(a, b; n; z)`.
   slit plane.
 * `Complex.wronskian_ordinaryHypergeometric_hypergeometricLogSolution` and its analogues: the
   Wronskian with `F(a, b; n; z)` is `(−1)ⁿ⁻¹ ((n − 1)!)² / ((1 − a)ₙ₋₁ (1 − b)ₙ₋₁) z^{−n}
-  (1 − z)^{n−a−b−1}`, and it has no zero.
+  (1 − z)^{n−a−b−1}`, and it has no zero on the slit unit disk (for 15.10.10, on the slit plane
+  away from `z = 1`).
 
 ## Implementation notes
 
@@ -79,8 +81,10 @@ coefficient sequence `G` with this recurrence and radius of convergence at least
 coefficients `fₖ (αₖ + βₖ − ψ(1 + k) − ψ(n + k))` the recurrence is
 `αₖ₊₁ = αₖ + 1/(a + k)`, `βₖ₊₁ = βₖ + 1/(b + k)`, which `ψ(a + k)` satisfies by the recurrence
 of the digamma function and `ψ(1 + m − k)` for `a = −m` and `k < m` by the same recurrence read
-backwards. At `k = m` the factor `k + a` vanishes, and beyond it the coefficients of 15.10.9 and
-15.10.10 satisfy the two-term recurrence of `(k − 1 − m)! (b)ₖ / ((n)ₖ k!)`.
+backwards. At `k = m` the factor `k + a` vanishes, and beyond it the coefficients of 15.10.9
+satisfy the two-term recurrence of `(k − 1 − m)! (b)ₖ / ((n)ₖ k!)`. For 15.10.10 the roles of `a`
+and `b` are exchanged: the switch is at `k = ℓ`, and beyond it the coefficients follow
+`(k − 1 − ℓ)! (−m)ₖ / ((n)ₖ k!)`.
 
 The general logarithmic solution at a regular singularity (`TauCeti.regularSingular_log_solution`,
 DLMF 2.7.6) is stated with the recursions for the full Taylor coefficients of `z f(z)` and
@@ -685,6 +689,17 @@ attached to `a` and `b`. -/
 private def bracketCoeff (a b : ℂ) (n : ℕ) (α β : ℕ → ℂ) (k : ℕ) : ℂ :=
   ordinaryHypergeometricCoefficient a b (n : ℂ) k * (α k + β k - digamma (1 + k) - digamma (n + k))
 
+/-- `n + k ≠ 0` in `ℂ` for natural numbers `n ≠ 0` and `k`. -/
+private theorem natCast_add_natCast_ne_zero {n : ℕ} (hn : n ≠ 0) (k : ℕ) : (n : ℂ) + k ≠ 0 := by
+  norm_cast
+  omega
+
+/-- The digamma recurrence `ψ(x + k + 1) = ψ(x + k) + 1/(x + k)` along `x + k`, for
+`x ∉ {0, −1, −2, …}`. -/
+private theorem digamma_add_natCast_succ {x : ℂ} (hx : ∀ m : ℕ, x ≠ -m) (k : ℕ) :
+    digamma (x + (k + 1 : ℕ)) = digamma (x + k) + (x + k)⁻¹ := by
+  rw [Nat.cast_succ, ← add_assoc, digamma_apply_add_one _ (TauCeti.add_natCast_ne_neg_natCast hx k)]
+
 /-- The coefficient identity behind DLMF 15.10.8–15.10.10: if `αₖ₊₁ = αₖ + 1/(a + k)` and
 `βₖ₊₁ = βₖ + 1/(b + k)`, the coefficients `bracketCoeff a b n α β` satisfy the recurrence of
 `LogCoeffRecurrence` at `k`. -/
@@ -696,18 +711,12 @@ private theorem bracketCoeff_recurrence {a b : ℂ} {n k : ℕ} (hn : n ≠ 0) {
       (2 * k + a + b) * ordinaryHypergeometricCoefficient a b (n : ℂ) k -
         (2 * k + n + 1) * ordinaryHypergeometricCoefficient a b (n : ℂ) (k + 1) := by
   have hk1 : (k : ℂ) + 1 ≠ 0 := Nat.cast_add_one_ne_zero k
-  have hnk : (n : ℂ) + k ≠ 0 := by
-    have : ((n + k : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    exact_mod_cast this
+  have hnk := natCast_add_natCast_ne_zero hn k
   -- the digamma recurrence `ψ(x + 1) = ψ(x) + x⁻¹` at `1 + k` and `n + k`
-  have hψ (x : ℂ) (hx' : ∀ m : ℕ, x ≠ -m) :
-      digamma (x + (k + 1 : ℕ)) = digamma (x + k) + (x + k)⁻¹ := by
-    rw [Nat.cast_succ, ← add_assoc, digamma_apply_add_one]
-    intro m h
-    exact hx' (m + k) (by push_cast; linear_combination h)
   have h1 : (1 : ℂ) + k ≠ 0 := by rw [add_comm]; exact hk1
-  have hψ1 := hψ 1 (by simpa using TauCeti.natCast_ne_neg_natCast one_ne_zero)
-  have hψn := hψ n (TauCeti.natCast_ne_neg_natCast hn)
+  have hψ1 := digamma_add_natCast_succ
+    (by simpa using TauCeti.natCast_ne_neg_natCast (R := ℂ) one_ne_zero) k
+  have hψn := digamma_add_natCast_succ (TauCeti.natCast_ne_neg_natCast hn) k
   -- the recurrence of the Gauss coefficients
   have hrec := TauCeti.ordinaryHypergeometricCoefficient_add_one a b (n : ℂ) k
   simp only [bracketCoeff]
@@ -745,9 +754,7 @@ private theorem tailCoeff_succ {p k n : ℕ} (c : ℂ) (hn : n ≠ 0) (hpk : p <
   obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt hpk
   have hN := TauCeti.ascPochhammer_eval_ne_zero (R := ℂ)
     (TauCeti.natCast_ne_neg_natCast hn) (p + j + 1)
-  have hnk : (n : ℂ) + (p + j + 1 : ℕ) ≠ 0 := by
-    have : ((n + (p + j + 1) : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    exact_mod_cast this
+  have hnk := natCast_add_natCast_ne_zero hn (p + j + 1)
   simp only [tailCoeff]
   rw [ascPochhammer_succ_eval (p + j + 1) c, ascPochhammer_succ_eval (p + j + 1) (n : ℂ),
     show p + j + 1 + 1 - 1 - p = j + 1 by omega,
@@ -765,9 +772,7 @@ private theorem tailCoeff_boundary {p n : ℕ} (c : ℂ) (hn : n ≠ 0) :
       (p + c) * ordinaryHypergeometricCoefficient (-p : ℂ) c (n : ℂ) p := by
   have hN := TauCeti.ascPochhammer_eval_ne_zero (R := ℂ)
     (TauCeti.natCast_ne_neg_natCast hn) p
-  have hnp : (n : ℂ) + p ≠ 0 := by
-    have : ((n + p : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    exact_mod_cast this
+  have hnp := natCast_add_natCast_ne_zero hn p
   have hf : ((p ! : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
   simp only [tailCoeff, ordinaryHypergeometricCoefficient]
   rw [show p + 1 - 1 - p = 0 by omega, Nat.factorial_zero, ascPochhammer_succ_eval,
@@ -883,13 +888,9 @@ private theorem logCoeffRecurrence_logSeriesCoeff {a b : ℂ} {n : ℕ} (hn : n 
     (ha : ∀ m : ℕ, a ≠ -m) (hb : ∀ m : ℕ, b ≠ -m) :
     LogCoeffRecurrence a b n (logSeriesCoeff a b n) := by
   intro k
-  have hψ (x : ℂ) (hx' : ∀ m : ℕ, x ≠ -m) :
-      digamma (x + (k + 1 : ℕ)) = digamma (x + k) + (x + k)⁻¹ := by
-    rw [Nat.cast_succ, ← add_assoc, digamma_apply_add_one]
-    intro m h
-    exact hx' (m + k) (by push_cast; linear_combination h)
   exact bracketCoeff_recurrence hn (fun h ↦ ha k (by linear_combination h))
-    (fun h ↦ hb k (by linear_combination h)) (hψ a ha) (hψ b hb)
+    (fun h ↦ hb k (by linear_combination h)) (digamma_add_natCast_succ ha k)
+    (digamma_add_natCast_succ hb k)
 
 /-- The function `Complex.hypergeometricLogSolution a b n` of DLMF 15.10.8 is holomorphic on the
 slit unit disk, for `n ≠ 0` and `a, b ∉ {0, −1, −2, …}`. -/
@@ -984,11 +985,7 @@ private theorem logCoeffRecurrence_negNatLogCoeff {m : ℕ} {b : ℂ} {n : ℕ} 
     (hb : ∀ j : ℕ, b ≠ -j) : LogCoeffRecurrence (-m : ℂ) b n (negNatLogCoeff m b n) :=
   logCoeffRecurrence_ite hn fun k hk ↦ bracketCoeff_recurrence hn
     (neg_natCast_add_natCast_ne_zero hk.ne) (fun h ↦ hb k (by linear_combination h))
-    (digamma_one_add_sub_succ hk)
-    (by
-      rw [Nat.cast_succ, ← add_assoc, digamma_apply_add_one]
-      intro j h
-      exact hb (j + k) (by push_cast; linear_combination h))
+    (digamma_one_add_sub_succ hk) (digamma_add_natCast_succ hb k)
 
 /-- The Pochhammer hypotheses of the finite sum hold for `a = −m` and `b ∉ {n − 1, n − 2, …}`. -/
 private theorem negNat_pochhammer_ne_zero {m : ℕ} {b : ℂ} {n : ℕ}
@@ -1097,20 +1094,14 @@ private theorem hypergeometricLogSolutionNegNatNegNat_eq {m ℓ n : ℕ} (hℓm 
     show (1 : ℂ) - -(ℓ : ℂ) = ℓ + 1 by ring]
   ring
 
-/-- `F(−m, −ℓ; n; ·)` is a polynomial, so it is differentiable everywhere. -/
-private theorem differentiable_ordinaryHypergeometric_neg_natCast (m : ℕ) (b c : ℂ) :
-    Differentiable ℂ (ordinaryHypergeometric (-m : ℂ) b c : ℂ → ℂ) := by
-  rw [show (ordinaryHypergeometric (-m : ℂ) b c : ℂ → ℂ) = fun z ↦ _ from
-    funext (TauCeti.ordinaryHypergeometric_neg_nat_eq_sum m b c)]
-  fun_prop
-
 /-- The function `Complex.hypergeometricLogSolutionNegNatNegNat m ℓ n` of DLMF 15.10.10 is
 holomorphic on the slit plane: its sums are finite. -/
 theorem differentiableOn_hypergeometricLogSolutionNegNatNegNat (m ℓ n : ℕ) :
     DifferentiableOn ℂ (hypergeometricLogSolutionNegNatNegNat m ℓ n) slitPlane := by
   intro z hz
   have hz₀ : -z ≠ 0 := neg_ne_zero.mpr (slitPlane_ne_zero hz)
-  have hF := differentiable_ordinaryHypergeometric_neg_natCast m (-ℓ : ℂ) (n : ℂ) z
+  have hF :=
+    TauCeti.differentiable_ordinaryHypergeometric_neg_nat (𝔸 := ℂ) m (-ℓ : ℂ) (n : ℂ) z
   rw [show hypergeometricLogSolutionNegNatNegNat m ℓ n = fun z ↦ _ from
     funext (hypergeometricLogSolutionNegNatNegNat_def m ℓ n)]
   refine DifferentiableAt.differentiableWithinAt ?_
@@ -1187,7 +1178,7 @@ theorem wronskian_ordinaryHypergeometric_hypergeometricLogSolutionNegNatNegNat {
   set w := hypergeometricLogSolutionNegNatNegNat m ℓ n with hw_def
   set F : ℂ → ℂ := ordinaryHypergeometric (-m : ℂ) (-ℓ : ℂ) (n : ℂ) with hF_def
   have hF : AnalyticOnNhd ℂ F slitPlane := fun x _ ↦
-    (differentiable_ordinaryHypergeometric_neg_natCast m _ _).analyticAt x
+    (TauCeti.differentiable_ordinaryHypergeometric_neg_nat m _ _).analyticAt x
   have hw := (differentiableOn_hypergeometricLogSolutionNegNatNegNat m ℓ n).analyticOnNhd
     isOpen_slitPlane
   have hW : AnalyticOnNhd ℂ (fun z ↦ F z * deriv w z - deriv F z * w z) slitPlane :=
@@ -1220,7 +1211,7 @@ theorem wronskian_ordinaryHypergeometric_hypergeometricLogSolutionNegNatNegNat {
 
 /-- The Wronskian of `F(−m, −ℓ; n; z)` and the logarithmic solution of DLMF 15.10.10 has no zero
 on the slit plane away from `z = 1`, so the two form a fundamental pair of solutions of 15.10.1
-on `slitPlane ∩ {1 − z ∈ slitPlane}`. -/
+on the slit plane minus `{1}`. -/
 theorem wronskian_ordinaryHypergeometric_hypergeometricLogSolutionNegNatNegNat_ne_zero
     {m ℓ n : ℕ} (hn : n ≠ 0) (hℓm : ℓ ≤ m) {z : ℂ} (hz : z ∈ slitPlane) (hz₁ : z ≠ 1) :
     ordinaryHypergeometric (-m : ℂ) (-ℓ : ℂ) (n : ℂ) z *
