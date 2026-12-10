@@ -155,6 +155,18 @@ theorem orientationLocalSystemIsoEquiv_apply (d : ℕ)
   -- Both homomorphisms unfold to the whiskered `f.hom` followed by the interior comparison.
   Iso.ext rfl
 
+/-- Composing a local system `L` on `M` with the functor of the interior equivalence of fundamental
+groupoids is pulling `L` back along the inclusion of the interior. -/
+theorem interiorFundamentalGroupoidEquivalence_functor_comp {R : Type*} [Ring R]
+    (L : LocalCoefficientSystem.{_, w, w} R (TopCat.of M)) :
+    (I.interiorFundamentalGroupoidEquivalence M).functor ⋙ L =
+      (LocalCoefficientSystem.pullback (R := R)
+        (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of (I.interior M), TopCat.of M))).obj
+          L := by
+  rw [interiorFundamentalGroupoidEquivalence_functor]
+  -- Pulling back is precomposing with the induced functor of fundamental groupoids, by definition.
+  rfl
+
 variable {I M}
 
 /-! ### The fibres and their generators -/

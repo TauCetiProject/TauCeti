@@ -204,4 +204,50 @@ lemma twistedHomologyComplRestriction_comp_twistedHomologyConstantIso_hom {S T :
   exact (Category.assoc _ _ _).trans <| (congrArg (_ ≫ ·) h₁).trans <|
     (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _) h₃).trans (Category.id_comp _)
 
+section Generic
+
+variable (L) {L₁ L₂ : LocalCoefficientSystem.{u, v, max v w} R X}
+
+/-- **Restriction commutes with changing the coefficients.** For a morphism `η : L₁ ⟶ L₂` of local
+coefficient systems and `S ⊆ T`, the restrictions `Hₖ(X, X ∖ T) ⟶ Hₖ(X, X ∖ S)` with coefficients in
+`L₁` and `L₂` commute with the maps induced by `η`. -/
+@[reassoc]
+lemma twistedHomologyComplRestriction_naturality (η : L₁ ⟶ L₂) {S T : Set X} (h : S ⊆ T)
+    (k : ℕ) :
+    L₁.twistedHomologyComplRestriction h k ≫
+        (TopPair.ofSubset (Sᶜ : Set X)).twistedHomologyCoefficientMap η k =
+      (TopPair.ofSubset (Tᶜ : Set X)).twistedHomologyCoefficientMap η k ≫
+        L₂.twistedHomologyComplRestriction h k := by
+  rw [twistedHomologyComplRestriction_eq_twistedHomologyTotalToOuter,
+    twistedHomologyComplRestriction_eq_twistedHomologyTotalToOuter]
+  exact
+    (TopTriple.ofSubset (compl_subset_compl.2 h)).twistedHomologyTotalToOuter_naturality_coefficient
+      L₁ η k
+
+/-- The restriction along an inclusion `S ⊆ T` of equal sets is an isomorphism. -/
+lemma isIso_twistedHomologyComplRestriction_of_subset {S T : Set X} (h : S ⊆ T) (h' : T ⊆ S)
+    (k : ℕ) : IsIso (L.twistedHomologyComplRestriction h k) := by
+  obtain rfl := h.antisymm h'
+  rw [twistedHomologyComplRestriction_refl]
+  infer_instance
+
+/-- **Restriction commutes with excision, in the subset.** For `S ⊆ T` and a subset `U` of `X`,
+restricting from `T` to `S` after the excision inclusion `(U, U ∖ T) ⟶ (X, X ∖ T)` is the
+excision inclusion `(U, U ∖ S) ⟶ (X, X ∖ S)` after restricting, in `U` and with coefficients in
+the restriction of `L` to `U`, from the trace of `T` on `U` to that of `S`. -/
+@[reassoc]
+lemma twistedHomologyComplRestriction_preimage_comp_twistedHomologyMap_excisionMap (U : Set X)
+    {S T : Set X} (h : S ⊆ T) (k : ℕ) :
+    ((pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ : C(TopCat.of U, X))).obj
+          L).twistedHomologyComplRestriction (preimage_mono (f := Subtype.val) h) k ≫
+        TopPair.twistedHomologyMap (TopPair.excisionMap U Sᶜ) L k =
+      TopPair.twistedHomologyMap (TopPair.excisionMap U Tᶜ) L k ≫
+        L.twistedHomologyComplRestriction h k := by
+  rw [twistedHomologyMap_excisionMap_comp_twistedHomologyComplRestriction,
+    twistedHomologyComplRestriction_eq_twistedHomologyTotalToOuter]
+  -- The two triples in `U` differ only in the proof of the inclusion of their subspaces.
+  rfl
+
+end Generic
+
 end TauCeti.LocalCoefficientSystem
