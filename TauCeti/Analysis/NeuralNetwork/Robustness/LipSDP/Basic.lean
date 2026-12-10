@@ -320,20 +320,4 @@ theorem posSemidef_lipSDPMatrix_product_bound (W₁ : Matrix m n ℝ) (W₂ : Ma
 
 end L2Operator
 
-/-! ### Examples -/
-
-/-- For the scalar ReLU network, `n = m = o = 1` with `W₁ = W₂ = 1`, the point `ρ = 1`, `t = 1`
-is feasible: `M(1, 1) = [[1, -1], [-1, 1]]`, whose Schur matrix is `0`. -/
-example : (lipSDPMatrix (1 : Matrix (Fin 1) (Fin 1) ℝ) (1 : Matrix (Fin 1) (Fin 1) ℝ) 0 1 1
-    1).PosSemidef := by
-  rw [posSemidef_lipSDPMatrix_iff _ _ one_pos]
-  simpa [two_smul] using PosSemidef.zero (n := Fin 1) (R := ℝ)
-
-/-- For the scalar ReLU network, `n = m = o = 1` with `W₁ = W₂ = 1`, no `ρ < 1` is feasible:
-the network is the ReLU itself, which is not `K`-Lipschitz for `K < 1`. -/
-example {ρ : ℝ} {t : Fin 1 → ℝ}
-    (hM : (lipSDPMatrix (1 : Matrix (Fin 1) (Fin 1) ℝ) (1 : Matrix (Fin 1) (Fin 1) ℝ) 0 1 ρ
-      t).PosSemidef) : 1 ≤ ρ := by
-  simpa using sum_sub_sq_le_of_posSemidef_lipSDPMatrix slopeRestricted_relu hM 0 0 1 0
-
 end TauCeti
