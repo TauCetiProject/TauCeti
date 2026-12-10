@@ -31,6 +31,8 @@ Weyl-group element has integer coefficients, and its roots are closed under Galo
 
 * `RootPairing.Base.weylGroupToMatrix`: the integral matrix representation in simple-root
   coordinates, with coefficients cast to any ring.
+* `RootPairing.Base.actsBy_weylGroupToMatrix`: the integer matrix of a Weyl-group element
+  describes its action on the simple roots.
 * `RootPairing.Base.actsBy_wordProd`: a word in the simple reflections acts by the product of the
   corresponding reflection matrices.
 * `RootPairing.Base.ActsBy.orderOf_eq`: if `w` acts by `W`, then `orderOf w = orderOf W`.
@@ -166,6 +168,7 @@ noncomputable def weylGroupToMatrix [CharZero R] (b : P.Base) (S : Type*) [Ring 
 
 omit [P.IsCrystallographic] in
 /-- Each column is the simple-root coefficient vector of the corresponding transported root. -/
+@[simp]
 theorem weylGroupToMatrix_apply [CharZero R] (b : P.Base) (S : Type*) [Ring S]
     (w : P.weylGroup) (i j : b.support) :
     b.weylGroupToMatrix S w i j = (b.rootCoefficients (P.weylGroupToPerm w j) i : S) := by
@@ -174,6 +177,14 @@ theorem weylGroupToMatrix_apply [CharZero R] (b : P.Base) (S : Type*) [Ring S]
   rw [weylGroupToMatrix, MonoidHom.coe_mk, OneHom.coe_mk]
   exact (congrFun (congrFun h i) j).trans
     (Matrix.map_apply.trans (congrFun Int.coe_castRingHom _))
+
+omit [P.IsCrystallographic] in
+/-- The integer matrix of a Weyl-group element gives its action on the simple roots. -/
+theorem actsBy_weylGroupToMatrix [CharZero R] (b : P.Base) (w : P.weylGroup) :
+    b.ActsBy w (b.weylGroupToMatrix ℤ w) := by
+  intro j
+  simpa only [weylGroupToMatrix_apply, ← Int.coe_castRingHom, Int.castRingHom_int,
+    RingHom.id_apply] using actsBy_rootCoefficients b w j
 
 /-- If `w` acts by the integer matrix `W`, then `w` and `W` have the same order. -/
 theorem ActsBy.orderOf_eq [CharZero R] [Finite ι] [IsDomain R] {b : P.Base}

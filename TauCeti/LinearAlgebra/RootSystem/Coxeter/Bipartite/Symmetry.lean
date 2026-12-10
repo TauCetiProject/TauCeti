@@ -33,7 +33,7 @@ namespace RootPairing.Base
 
 open Matrix TauCeti
 open Bool (altBool altBool_altBool altBool_not altBool_succ neg_one_pow_mul_altBool_sign_mul_sign)
-open CoxeterSystem (alternatingWord length_alternatingWord map_alternatingWord)
+open CoxeterSystem (alternatingWord length_alternatingWord)
 
 section MatrixSymmetry
 

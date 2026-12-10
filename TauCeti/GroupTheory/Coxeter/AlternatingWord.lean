@@ -18,21 +18,10 @@ the left.
 
 public section
 
-namespace CoxeterSystem
-
-/-- Mapping an alternating word replaces its two letters. -/
-theorem map_alternatingWord {A B : Type*} (f : A → B) (a b : A) (n : ℕ) :
-    (alternatingWord a b n).map f = alternatingWord (f a) (f b) n := by
-  induction n generalizing a b with
-  | zero => simp [alternatingWord]
-  | succ n ih => simp [alternatingWord_succ, List.concat_eq_append, ih]
-
-end CoxeterSystem
-
 namespace TauCeti
 
 open Bool (altBool altBool_eq_iff_even altBool_eq_not_iff_odd)
-open CoxeterSystem (alternatingWord alternatingWord_succ alternatingWord_succ' map_alternatingWord)
+open CoxeterSystem (alternatingWord alternatingWord_succ alternatingWord_succ')
 
 /-- Reversing a Boolean alternating word makes its leftmost colour the rightmost colour. -/
 lemma reverse_alternatingWord_altBool (x : Bool) (n : ℕ) :
