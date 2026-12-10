@@ -29,6 +29,8 @@ and projects to `f` under `g ↦ Finsupp.mapDomain QuotientGroup.mk a.coeff g`.
 * `Representation.isHeckeOperatorOf_iff`: characterization of `IsHeckeOperatorOf` by a common
   group-algebra witness.
 * `Representation.isHeckeOperatorOf_one`: `1` on `W^K` is realized by the indicator of `K`.
+* `Representation.asAlgebraHom_apply_eq_heckeOperator`: on `W^K`, an element `a` of the group
+  algebra acts as the Hecke operator of its coset function.
 * `Representation.IsHeckeOperatorOf.apply_eq_heckeOperator`: a realized endomorphism agrees with
   `ρ.heckeOperator K f` on `W^K`.
 * `Representation.IsHeckeOperatorOf.heckeOperator_mul`: left composition with
@@ -91,23 +93,23 @@ theorem isHeckeOperatorOf_one (ρ : Representation A G W) (K : Subgroup G) :
   simp [MonoidAlgebra.one_def, Finsupp.mapDomain_single, Finsupp.single_apply,
     Set.indicator_apply, QuotientGroup.eq]
 
-/-- If `T` is the Hecke operator of `f` on `W^K`, then `T` agrees with `ρ.heckeOperator K f` on
-every `K`-fixed vector. -/
-theorem IsHeckeOperatorOf.apply_eq_heckeOperator {ρ : Representation A G W} {K : Subgroup G}
-    {T : Module.End A (weightSpace (ρ.comp K.subtype) 1)} {f : G → A}
-    (hT : IsHeckeOperatorOf ρ K T f) (v : weightSpace (ρ.comp K.subtype) 1) :
-    (T v : W) = ρ.heckeOperator K f v := by
+/-- **An element of the group algebra acts on `W^K` through its coset function.** For
+`a ∈ A[G]` and a `K`-fixed vector `v`, `ρ(a) v` is the Hecke operator of the coset function
+`g ↦ ∑_{b ∈ g K} a(b)` of `a` applied to `v`. -/
+theorem asAlgebraHom_apply_eq_heckeOperator (ρ : Representation A G W) (K : Subgroup G)
+    (a : MonoidAlgebra A G) (v : weightSpace (ρ.comp K.subtype) 1) :
+    ρ.asAlgebraHom a v =
+      ρ.heckeOperator K (fun g ↦ Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ K) a.coeff g) v := by
   classical
-  obtain ⟨a, hf, hTa⟩ := isHeckeOperatorOf_iff.mp hT
-  have h_out (q : G ⧸ K) : f q.out = Finsupp.mapDomain QuotientGroup.mk a.coeff q := by
-    rw [hf, QuotientGroup.out_eq']
+  set f : G → A := fun g ↦ Finsupp.mapDomain (QuotientGroup.mk : G → G ⧸ K) a.coeff g
+  have h_out (q : G ⧸ K) : f q.out = Finsupp.mapDomain QuotientGroup.mk a.coeff q :=
+    congrArg (Finsupp.mapDomain QuotientGroup.mk a.coeff) (QuotientGroup.out_eq' q)
   have h_fin : (support fun q : G ⧸ K ↦ f q.out).Finite :=
     (Finsupp.mapDomain QuotientGroup.mk a.coeff).support.finite_toSet.subset fun q hq ↦ by
       simpa [h_out] using hq
   have hfix : ∀ k : K, ρ k v = v := fun k ↦ by simpa using mem_weightSpace.mp v.property k
   calc
-    (T v : W) = ρ.asAlgebraHom a v := hTa v
-    _ = ∑ g ∈ a.coeff.support, a.coeff g • ρ g v := by
+    ρ.asAlgebraHom a v = ∑ g ∈ a.coeff.support, a.coeff g • ρ g v := by
       simp [asAlgebraHom_def, MonoidAlgebra.lift_apply, Finsupp.sum]
     _ = ∑ g ∈ a.coeff.support, a.coeff g • ρ (QuotientGroup.mk g : G ⧸ K).out v := by
       refine Finset.sum_congr rfl fun g _ ↦ congrArg (a.coeff g • ·) ?_
@@ -121,6 +123,15 @@ theorem IsHeckeOperatorOf.apply_eq_heckeOperator {ρ : Representation A G W} {K 
     _ = ρ.heckeOperator K f v := by
       rw [heckeOperator_eq_sum h_fin]
       simp
+
+/-- If `T` is the Hecke operator of `f` on `W^K`, then `T` agrees with `ρ.heckeOperator K f` on
+every `K`-fixed vector. -/
+theorem IsHeckeOperatorOf.apply_eq_heckeOperator {ρ : Representation A G W} {K : Subgroup G}
+    {T : Module.End A (weightSpace (ρ.comp K.subtype) 1)} {f : G → A}
+    (hT : IsHeckeOperatorOf ρ K T f) (v : weightSpace (ρ.comp K.subtype) 1) :
+    (T v : W) = ρ.heckeOperator K f v := by
+  obtain ⟨a, hf, hTa⟩ := isHeckeOperatorOf_iff.mp hT
+  rw [hTa, asAlgebraHom_apply_eq_heckeOperator, funext hf]
 
 /-- Composing a Hecke operator `T` of `f` with `Representation.heckeOperator (ρ.comp a) J F` along
 `a : G' →* G` yields a Hecke operator of the left-translated Hecke sum of `f`. -/
