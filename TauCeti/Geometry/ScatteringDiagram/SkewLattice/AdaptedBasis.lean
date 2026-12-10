@@ -467,21 +467,18 @@ theorem pair_directedNormal_eq_sum (d : SkewLatticeDatum N) {I : Type*} [Fintype
   conv_lhs => rw [← b.sum_repr n.val]
   simp only [map_sum, map_zsmul, zsmul_eq_mul]
 
-/-- In a rank-two adapted basis, the directed normal `-p₁^*(n)` pairs with `B.basis 0` to give
+/-- In a rank-two basis `b`, the directed normal `-p₁^*(n)` pairs with `b 0` to give
 `n_1 * {e_0, e_1}`. -/
-theorem pair_basis_zero_directedNormal (B : d.AdaptedBasis (Fin 2)) (n : d.unfrozen) :
-    d.pair (B.basis 0) (d.directedNormal n) =
-      (B.basis.repr n.val 1 : ℚ) * d.form (B.basis 0) (B.basis 1) := by
-  simp only [d.pair_directedNormal_eq_sum B.basis, Fin.sum_univ_two, d.form_self, mul_zero,
-    zero_add]
+theorem pair_basis_zero_directedNormal (b : Module.Basis (Fin 2) ℤ N) (n : d.unfrozen) :
+    d.pair (b 0) (d.directedNormal n) = (b.repr n.val 1 : ℚ) * d.form (b 0) (b 1) := by
+  simp only [d.pair_directedNormal_eq_sum b, Fin.sum_univ_two, d.form_self, mul_zero, zero_add]
 
-/-- In a rank-two adapted basis, the directed normal `-p₁^*(n)` pairs with `B.basis 1` to give
+/-- In a rank-two basis `b`, the directed normal `-p₁^*(n)` pairs with `b 1` to give
 `-n_0 * {e_0, e_1}`. -/
-theorem pair_basis_one_directedNormal (B : d.AdaptedBasis (Fin 2)) (n : d.unfrozen) :
-    d.pair (B.basis 1) (d.directedNormal n) =
-      -(B.basis.repr n.val 0 : ℚ) * d.form (B.basis 0) (B.basis 1) := by
-  rw [d.pair_directedNormal_eq_sum B.basis, Fin.sum_univ_two, d.form_self, mul_zero, add_zero,
-    d.form_skew (B.basis 1) (B.basis 0), mul_neg, neg_mul]
+theorem pair_basis_one_directedNormal (b : Module.Basis (Fin 2) ℤ N) (n : d.unfrozen) :
+    d.pair (b 1) (d.directedNormal n) = -(b.repr n.val 0 : ℚ) * d.form (b 0) (b 1) := by
+  rw [d.pair_directedNormal_eq_sum b, Fin.sum_univ_two, d.form_self, mul_zero, add_zero,
+    d.form_skew (b 1) (b 0), mul_neg, neg_mul]
 
 end DirectedNormal
 
