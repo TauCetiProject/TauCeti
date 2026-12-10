@@ -119,10 +119,10 @@ theorem finsum_mem_ellipticOrbits_map_sl2zToPSL2R_comp {M : Type*} [AddCommMonoi
   have hdisj : Disjoint {q : orbitRel.Quotient (H.map sl2zToPSL2R) ℍ | cardStabilizerOnOrbit q = 2}
       {q | cardStabilizerOnOrbit q = 3} :=
     Set.disjoint_left.mpr fun q h2 h3 ↦ by simp_all
-  rw [show (H.map sl2zToPSL2R).ellipticOrbits =
-      {q | cardStabilizerOnOrbit q = 2} ∪ {q | cardStabilizerOnOrbit q = 3} from
-      Set.ext H.mem_ellipticOrbits_map_sl2zToPSL2R_iff,
-    finsum_mem_union hdisj (H.finite_setOf_cardStabilizerOnOrbit_eq (Or.inl rfl))
+  have hunion : (H.map sl2zToPSL2R).ellipticOrbits =
+      {q | cardStabilizerOnOrbit q = 2} ∪ {q | cardStabilizerOnOrbit q = 3} :=
+    Set.ext H.mem_ellipticOrbits_map_sl2zToPSL2R_iff
+  rw [hunion, finsum_mem_union hdisj (H.finite_setOf_cardStabilizerOnOrbit_eq (Or.inl rfl))
       (H.finite_setOf_cardStabilizerOnOrbit_eq (Or.inr rfl)), hconst, hconst]
 
 /-- **The elliptic defect of a finite-index subgroup of `SL(2, ℤ)`.** Summing `1 - 1 / m` over the

@@ -19,6 +19,7 @@ import TauCeti.Analysis.Complex.Fuchsian.Compactification.Meromorphic
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Section
 import TauCeti.Analysis.Complex.Fuchsian.Elliptic.Finite
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
+import TauCeti.Data.Int.NegEDiv
 import TauCeti.Topology.OpenPartialHomeomorph.Continuity
 
 /-!
@@ -36,8 +37,10 @@ where `δ` is the orbifold defect: `1 - 1 / e` at an orbit whose stabilizer has 
 at a cusp (`Subgroup.CompactifiedQuotient.automorphySectionsEquivDivisorSections`). The floors
 record holomorphy on `ℍ`: at a point with stabilizer of order `e`, `F = (φ ∘ π) f ^ n` has order
 `e · ord φ + n (e · ord ω + e - 1)`, which is nonnegative exactly when
-`ord φ ≥ -(n · ord ω + ⌊n (e - 1) / e⌋)`. At a cusp the coefficient of `F` in the automorphy frame
-is `φ c ^ n (2πi / w) ^ n q ^ n` in the cusp chart, for `c` the coefficient of `ω`.
+`ord φ ≥ -(n · ord ω + ⌊n (e - 1) / e⌋)`
+(`Subgroup.CompactifiedQuotient.coe_neg_automorphyDivisor_le_iff`). At a cusp the coefficient of
+`F` in the automorphy frame is `φ c ^ n (2πi / w) ^ n q ^ n` in the cusp chart, for `c` the
+coefficient of `ω`.
 
 The degree is `n (2 g - 2) + n ε∞ + Σ ⌊n (e - 1) / e⌋`, the sum running over the elliptic orbits
 (`Subgroup.CompactifiedQuotient.degree_automorphyDivisor`); Riemann–Roch then gives the
@@ -79,36 +82,6 @@ variable {Γ : Subgroup PSL(2, ℝ)} [DiscreteTopology Γ] (ω : OneForm Γ.Comp
 
 /-! ### The divisor of weight `2 n` -/
 
-/-- **The integer bound at an elliptic point.** For `e > 0`, an integer `m` satisfies
-`e m + n (e o + e - 1) ≥ 0` exactly when `m ≥ -(n o + ⌊n (e - 1) / e⌋)`. -/
-private theorem neg_le_iff_nonneg_mul_add (m o : ℤ) {n e : ℕ} (he : 0 < e) :
-    -(n * o + ((n * (e - 1) : ℕ) : ℤ) / e) ≤ m ↔ 0 ≤ e * m + n * (o * e + ((e : ℤ) - 1)) := by
-  have he' : (0 : ℤ) < e := by exact_mod_cast he
-  have hcast : ((n * (e - 1) : ℕ) : ℤ) = n * ((e : ℤ) - 1) := by
-    rw [Nat.cast_mul, Nat.cast_sub he, Nat.cast_one]
-  rw [hcast]
-  constructor
-  · intro h
-    have h2 := (Int.le_ediv_iff_mul_le he').mp
-      (show -(m + n * o) ≤ n * ((e : ℤ) - 1) / e by linarith)
-    linarith
-  · intro h
-    have h2 := (Int.le_ediv_iff_mul_le he').mpr
-      (show -(m + n * o) * e ≤ n * ((e : ℤ) - 1) by linarith)
-    linarith
-
-/-- The same bound for orders, which may be `⊤`. -/
-private theorem coe_neg_le_iff_nonneg (m : WithTop ℤ) (o : ℤ) {n e : ℕ} (he : 0 < e) :
-    (((-(n * o + ((n * (e - 1) : ℕ) : ℤ) / e) : ℤ)) : WithTop ℤ) ≤ m ↔
-      0 ≤ (e : WithTop ℤ) * m + n • ((o : WithTop ℤ) * e + (((e : ℤ) - 1 : ℤ) : WithTop ℤ)) := by
-  induction m with
-  | top =>
-    have he0 : (e : WithTop ℤ) ≠ 0 := by exact_mod_cast he.ne'
-    simp [WithTop.mul_top he0]
-  | coe m =>
-    rw [WithTop.coe_le_coe, neg_le_iff_nonneg_mul_add m o he]
-    norm_cast
-
 section Divisor
 
 variable [CompactSpace Γ.CompactifiedQuotient]
@@ -143,10 +116,10 @@ theorem floor_mul_orbifoldDefect_ofQuotient (n : ℕ) (q : orbitRel.Quotient Γ 
   have he := cardStabilizerOnOrbit_pos q
   set e := cardStabilizerOnOrbit q
   have he' : (e : ℝ) ≠ 0 := by exact_mod_cast he.ne'
-  rw [show (n : ℝ) * (1 - (e : ℝ)⁻¹) = ((n * (e - 1) : ℕ) : ℝ) / (e : ℕ) by
-      rw [Nat.cast_mul, Nat.cast_sub he, Nat.cast_one]
-      field_simp,
-    Int.floor_div_natCast, Int.floor_natCast]
+  have hdiv : (n : ℝ) * (1 - (e : ℝ)⁻¹) = ((n * (e - 1) : ℕ) : ℝ) / (e : ℕ) := by
+    rw [Nat.cast_mul, Nat.cast_sub he, Nat.cast_one]
+    field_simp
+  rw [hdiv, Int.floor_div_natCast, Int.floor_natCast]
 
 omit [CompactSpace Γ.CompactifiedQuotient] in
 theorem floor_mul_orbifoldDefect_ofQuotient_mk (n : ℕ) (τ : ℍ) :
@@ -242,12 +215,11 @@ theorem div_pullbackCoeff_pow_smul
   rw [← hΓ] at hγ
   obtain ⟨g, hg, rfl⟩ := _root_.Subgroup.mem_map.mp hγ
   have hgΓ : ((g : PSL(2, ℝ))) ∈ Γ := hΓ ▸ _root_.Subgroup.mem_map_of_mem _ hg
-  have hd : denom (Matrix.SpecialLinearGroup.mapGL ℝ g) τ ^ (2 * n) ≠ 0 :=
-    pow_ne_zero _ (denom_ne_zero _ _)
+  have hd : (denom (Matrix.SpecialLinearGroup.mapGL ℝ g) τ ^ 2) ^ n ≠ 0 :=
+    pow_ne_zero _ (pow_ne_zero _ (denom_ne_zero _ _))
   simp only [Pi.div_apply, Pi.pow_apply]
   rw [QuotientGroup.mk'_apply, UpperHalfPlane.pslMk_smul, hF g hg τ, pullbackCoeff_smul ω hgΓ τ,
-    mul_pow, ← pow_mul, show (2 * (n : ℤ)) = ((2 * n : ℕ) : ℤ) by push_cast; ring, zpow_natCast,
-    mul_div_mul_left _ _ hd]
+    mul_pow, zpow_mul, zpow_ofNat, zpow_natCast, mul_div_mul_left _ _ hd]
 
 omit [DiscreteTopology Γ] in
 include hΓ in
@@ -421,6 +393,36 @@ section Divisor
 
 variable [CompactSpace Γ.CompactifiedQuotient]
 
+include hω₀ in
+/-- **The divisor bound at an orbit of `ℍ`, with the denominator cleared.** At `x = [τ]`, where the
+stabilizer of `τ` has order `e`, a lower bound `-D_{2 n}(x) ≤ m` holds exactly when `e m`, the
+order at `τ` of the pullback of a function of order `m` at `x`, plus the order at `τ` of `f ^ n` is
+nonnegative. -/
+theorem coe_neg_automorphyDivisor_le_iff (τ : ℍ) (m : WithTop ℤ) :
+    ((-automorphyDivisor ω n (ofQuotient (Quotient.mk _ τ)) : ℤ) : WithTop ℤ) ≤ m ↔
+      0 ≤ (Nat.card (stabilizer Γ τ) : WithTop ℤ) * m +
+        MeromorphicFunction.order τ (pullbackCoeffPow ω hω n) := by
+  have he := card_stabilizer_pos Γ τ
+  have hd := OneForm.coe_coeff_divisor hω (hω₀ (ofQuotient (Quotient.mk _ τ)))
+  rw [WeilDivisor.coeff] at hd
+  set e := Nat.card (stabilizer Γ τ) with he_def
+  set d := ω.divisor (ofQuotient (Quotient.mk (orbitRel Γ ℍ) τ)) with hd_def
+  -- the order of `f ^ n` at `τ` is `n (d e + e - 1)`
+  have hord : MeromorphicFunction.order τ (pullbackCoeffPow ω hω n) =
+      ((((n * (e - 1) : ℕ) : ℤ) + e * (n * d) : ℤ) : WithTop ℤ) := by
+    have h : ((n * (e - 1) : ℕ) : ℤ) + e * (n * d) = n • (d * e + ((e : ℤ) - 1)) := by
+      push_cast [Nat.cast_pred he]
+      ring
+    rw [order_pullbackCoeffPow, ← he_def, ← hd, h, WithTop.coe_nsmul, WithTop.coe_add,
+      WithTop.coe_mul, WithTop.coe_natCast]
+  -- the divisor at `x` is the quotient `⌊n (d e + e - 1) / e⌋`
+  have hdiv : automorphyDivisor ω n (ofQuotient (Quotient.mk _ τ)) =
+      (((n * (e - 1) : ℕ) : ℤ) + e * (n * d)) / e := by
+    rw [automorphyDivisor_apply, floor_mul_orbifoldDefect_ofQuotient_mk n τ, ← he_def, ← hd_def,
+      Int.add_mul_ediv_left _ _ (Int.natCast_ne_zero.mpr he.ne'), add_comm]
+  rw [hord, hdiv, WithTop.coe_neg_ediv_le_iff_mul_add_nonneg (Nat.cast_pos.mpr he),
+    WithTop.coe_natCast]
+
 /-- **The bound at an orbit of `ℍ`.** -/
 theorem neg_automorphyDivisor_le_order_ofQuotient
     (F : automorphySections Γ' (2 * n) (univ : Set Γ.CompactifiedQuotient)) (τ : ℍ) :
@@ -434,10 +436,8 @@ theorem neg_automorphyDivisor_le_order_ofQuotient
     rw [comap_automorphySectionsToMeromorphic_mul, MeromorphicFunction.order_nonneg_iff,
       MeromorphicFunction.ofMeromorphic_apply_of_continuousAt _ hFc]
     exact OnePoint.coe_ne_infty _
-  rw [AddValuation.map_mul, order_compactifiedQuotientUpperHalfPlaneComap, order_pullbackCoeffPow,
-    ← OneForm.coe_coeff_divisor hω (hω₀ _), WeilDivisor.coeff] at h0
-  rw [automorphyDivisor_apply, floor_mul_orbifoldDefect_ofQuotient_mk n τ]
-  exact (coe_neg_le_iff_nonneg _ _ (card_stabilizer_pos Γ τ)).mpr h0
+  rw [AddValuation.map_mul, order_compactifiedQuotientUpperHalfPlaneComap] at h0
+  exact (coe_neg_automorphyDivisor_le_iff ω hω hω₀ τ _).mpr h0
 
 /-- **The bound at a cusp.** -/
 theorem neg_automorphyDivisor_le_order_ofCusp
@@ -473,14 +473,9 @@ include hω₀ hφ in
 /-- Under the divisor bound, `(φ ∘ π) f ^ n` has no poles. -/
 theorem comap_mul_pullbackCoeffPow_ne_infty (τ : ℍ) :
     (compactifiedQuotientUpperHalfPlaneComap Γ φ * pullbackCoeffPow ω hω n) τ ≠ ∞ := by
-  have he := card_stabilizer_pos Γ τ
-  have hd := OneForm.coe_coeff_divisor hω (hω₀ (ofQuotient (Quotient.mk _ τ)))
-  rw [WeilDivisor.coeff] at hd
-  have h := hφ (ofQuotient (Quotient.mk _ τ))
-  rw [automorphyDivisor_apply, floor_mul_orbifoldDefect_ofQuotient_mk n τ] at h
   rw [← MeromorphicFunction.order_nonneg_iff, AddValuation.map_mul,
-    order_compactifiedQuotientUpperHalfPlaneComap, order_pullbackCoeffPow, ← hd]
-  exact (coe_neg_le_iff_nonneg _ _ he).mp h
+    order_compactifiedQuotientUpperHalfPlaneComap]
+  exact (coe_neg_automorphyDivisor_le_iff ω hω hω₀ τ _).mp (hφ _)
 
 include hω₀ hφ in
 theorem mdifferentiable_meromorphicLift :
@@ -515,8 +510,7 @@ theorem meromorphicLift_smul {g : SL(2, ℝ)} (hg : g ∈ Γ') (τ : ℍ) :
   have h1' : φ (ofQuotient (Quotient.mk _ (g • σ))) ≠ ∞ := by rwa [hσ]
   simp only [Function.comp_apply]
   rw [meromorphicLift_apply ω hω φ h1' h3.2, meromorphicLift_apply ω hω φ h1 h2.2, hσ,
-    pullbackCoeff_smul ω hgΓ σ, mul_pow, ← pow_mul,
-    show (2 * (n : ℤ)) = ((2 * n : ℕ) : ℤ) by push_cast; ring, zpow_natCast]
+    pullbackCoeff_smul ω hgΓ σ, mul_pow, zpow_mul, zpow_ofNat, zpow_natCast]
   ring
 
 include hω hω₀ hφ in

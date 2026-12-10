@@ -108,7 +108,7 @@ theorem automorphySections_two_eq_bot :
       (divisorSections.eq_zero_of_degree_neg hdeg g).symm⟩
   have :=
     (automorphySectionsEquivDivisorSections ω map_mk'_map_top hω hω₀ (n := 1)).toEquiv.subsingleton
-  rw [show (2 : ℤ) = 2 * ((1 : ℕ) : ℤ) by norm_num]
+  norm_num only at this
   exact Submodule.eq_bot_of_subsingleton
 
 /-- **In weight `3` the element `-I` forces every section to vanish.** -/
@@ -136,8 +136,10 @@ theorem finrank_automorphySections_four :
   have hRR := finrank_divisorSheaf_of_degree_gt (D := automorphyDivisor ω 2)
     (by rw [hdeg, hg]; norm_num)
   rw [hdeg, hg, (divisorSheafSectionsEquiv _ ⊤).finrank_eq] at hRR
-  rw [show (4 : ℤ) = 2 * ((2 : ℕ) : ℤ) by norm_num,
-    (automorphySectionsEquivDivisorSections ω map_mk'_map_top hω hω₀).finrank_eq]
+  -- at `n = 2` the weight `2 * 2` of the equivalence is `4` by computation; `norm_num` cannot
+  -- rewrite it inside `finrank`, whose module structure depends on the weight
+  refine LinearEquiv.finrank_eq
+    (automorphySectionsEquivDivisorSections ω map_mk'_map_top hω hω₀ (n := 2)) |>.trans ?_
   omega
 
 end TauCeti.Examples.AutomorphyDivisor

@@ -28,8 +28,6 @@ for modular forms of even weight.
 
 ## Main results
 
-* `Subgroup.map_mk'_map_specialLinearGroupMap`: the automorphy sections of the lift of `H` to
-  `SL(2, ℝ)` live on `X(H)`.
 * `Subgroup.degree_automorphyDivisor_map_sl2zToPSL2R`: the degree of `D_k`.
 
 ## References
@@ -46,19 +44,7 @@ open scoped MatrixGroups
 
 namespace Subgroup
 
-variable (H : Subgroup SL(2, ℤ))
-
-/-- The image in `PSL(2, ℝ)` of the lift of `H` to `SL(2, ℝ)` is the effective image of `H`, so
-the automorphy sections of the lift live on the modular curve `X(H)`. -/
-theorem map_mk'_map_specialLinearGroupMap :
-    (H.map (Matrix.SpecialLinearGroup.map (Int.castRingHom ℝ))).map
-        (QuotientGroup.mk' (center SL(2, ℝ))) = H.map sl2zToPSL2R := by
-  rw [map_map]
-  congr 1
-  ext g
-  simp [sl2zToPSL2R_apply]
-
-variable [H.FiniteIndex]
+variable (H : Subgroup SL(2, ℤ)) [H.FiniteIndex]
 
 /-- **The degree of the weight-`k` divisor of a modular curve**, for even `k = 2 n`:
 `deg D_k = k (g - 1) + ⌊k / 4⌋ ε₂ + ⌊k / 3⌋ ε₃ + (k / 2) ε∞`, where `g` is the genus of `X(H)`,

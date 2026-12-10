@@ -69,17 +69,14 @@ private theorem mdifferentiable_proj :
       (ofQuotient (Quotient.mk (orbitRel Γ ℍ) σ) : Γ.CompactifiedQuotient) :=
   (mdifferentiable_ofQuotient (Γ := Γ)).comp (mdifferentiable_quotientMk Γ)
 
-private theorem mdifferentiable_const_smul (g : SL(2, ℝ)) :
-    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) (fun σ : ℍ ↦ g • σ) := by
-  simpa only [Matrix.SpecialLinearGroup.mapGL_smul] using
-    mdifferentiable_smul (g := Matrix.SpecialLinearGroup.mapGL ℝ g) (by simp)
-
 /-- **The weight-two transformation law.** -/
 theorem pullbackCoeff_smul {g : SL(2, ℝ)} (hg : (g : PSL(2, ℝ)) ∈ Γ) (τ : ℍ) :
     pullbackCoeff ω (g • τ) =
       denom (Matrix.SpecialLinearGroup.mapGL ℝ g) τ ^ 2 * pullbackCoeff ω τ := by
   set π : ℍ → Γ.CompactifiedQuotient := fun σ ↦ ofQuotient (Quotient.mk (orbitRel Γ ℍ) σ)
-  have hgd := mdifferentiable_const_smul g
+  have hgd : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) fun σ : ℍ ↦ g • σ := by
+    simpa only [Matrix.SpecialLinearGroup.mapGL_smul] using
+      mdifferentiable_smul (g := Matrix.SpecialLinearGroup.mapGL ℝ g) (by simp)
   have hinv : π ∘ (fun σ : ℍ ↦ g • σ) = π := funext fun σ ↦
     congrArg ofQuotient (Quotient.sound ⟨⟨_, hg⟩, (UpperHalfPlane.pslMk_smul g σ)⟩)
   have h := OneForm.coeff_pullback (ω.pullback π) (chart_mem_maximalAtlas τ)
