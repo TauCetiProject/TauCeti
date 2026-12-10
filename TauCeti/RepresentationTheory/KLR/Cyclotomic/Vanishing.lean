@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Basic
 public import TauCeti.RepresentationTheory.KLR.SingleColour
 import TauCeti.RepresentationTheory.KLR.Cyclotomic.Integral
 

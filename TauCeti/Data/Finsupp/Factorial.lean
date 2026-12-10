@@ -12,7 +12,8 @@ public import Mathlib.Data.Nat.Factorial.Basic
 # Products of multi-index factorials
 
 Incrementing one coordinate of a finitely supported exponent vector changes only
-the factorial at that coordinate.
+the factorial at that coordinate. The product of these factorials is nonzero in characteristic
+zero.
 -/
 
 public section
@@ -36,5 +37,11 @@ theorem prod_factorial_add_single {σ R : Type*} [CommSemiring R]
       simp [weight, Finsupp.add_apply, Finsupp.erase_add, Nat.factorial_succ, mul_assoc]
     _ = ((d i : R) + 1) * d.prod weight := by
       rw [Finsupp.mul_prod_erase' d i weight hzero]
+
+/-- The product of the coordinate factorials is nonzero in a characteristic-zero semiring. -/
+theorem prod_factorial_ne_zero {σ R : Type*} [CommSemiring R] [CharZero R] (d : σ →₀ ℕ) :
+    (d.prod fun _ n ↦ (n.factorial : R)) ≠ 0 := by
+  rw [Finsupp.prod, ← Nat.cast_prod, Nat.cast_ne_zero]
+  exact Finset.prod_ne_zero_iff.mpr fun _ _ ↦ Nat.factorial_ne_zero _
 
 end Finsupp
