@@ -61,6 +61,7 @@ private theorem slideEquiv_def_unlop {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     (Companion.slideEquiv ((Companion.looseOpEquivConjoint g).symm G)
       ((Companion.looseOpEquivConjoint f).symm F) m n α).unlop =
       slideEquiv F G m.unlop n.unlop α.unlop := by
+  -- Generalize the loose boundaries so wrapper eta can be rewritten before transporting the cell.
   have htransport : ∀ {m' : Loose a b} {n' : Loose c d}
       {m₀ : Loose (LooseOp.lop b) (LooseOp.lop a)}
       {n₀ : Loose (LooseOp.lop d) (LooseOp.lop c)},
@@ -97,37 +98,9 @@ private theorem slideEquiv_symm_def_unlop {a b c d : D} {f : a ⟶ c} {g : b ⟶
     ((Companion.slideEquiv ((Companion.looseOpEquivConjoint g).symm G)
       ((Companion.looseOpEquivConjoint f).symm F) m n).symm φ).unlop =
       (slideEquiv F G m.unlop n.unlop).symm φ.unlop := by
-  have htransport : ∀ {m' : Loose a b} {n' : Loose c d}
-      {m₀ : Loose (LooseOp.lop b) (LooseOp.lop a)}
-      {n₀ : Loose (LooseOp.lop d) (LooseOp.lop c)},
-      LooseOp.lopLoose m' = m₀ → LooseOp.lopLoose n' = n₀ →
-      ∀ (φ' : Globular (F.loose ⊙ m') (n' ⊙ G.loose))
-        (φ₀ : Globular (m₀ ⊙ ((Companion.looseOpEquivConjoint f).symm F).loose)
-          (((Companion.looseOpEquivConjoint g).symm G).loose ⊙ n₀)),
-      HEq (LooseOp.lopCell φ') φ₀ →
-      HEq ((Companion.slideEquiv ((Companion.looseOpEquivConjoint g).symm G)
-        ((Companion.looseOpEquivConjoint f).symm F) m₀ n₀).symm φ₀).unlop
-        ((slideEquiv F G m' n').symm φ') := by
-    rintro m' n' _ _ rfl rfl φ' φ₀ hφ
-    cases eq_of_heq hφ
-    refine heq_of_eq ?_
-    let e₁ := LooseOp.cellEquivLop m' n' f g
-    let e₂ := Companion.slideEquiv ((Companion.looseOpEquivConjoint g).symm G)
-      ((Companion.looseOpEquivConjoint f).symm F) (LooseOp.lopLoose m') (LooseOp.lopLoose n')
-    let e₃ := (LooseOp.cellEquivLop (F.loose ⊙ m') (n' ⊙ G.loose) (𝟙 c) (𝟙 b)).symm
-    have h1 : (slideEquiv F G m' n').symm φ' = e₁.symm ((e₂.trans e₃).symm φ') :=
-      Equiv.symm_trans_apply e₁ (e₂.trans e₃) φ'
-    have h2 : (e₂.trans e₃).symm φ' = e₂.symm (e₃.symm φ') :=
-      Equiv.symm_trans_apply e₂ e₃ φ'
-    have h3 : e₃.symm φ' = LooseOp.lopCell φ' :=
-      (congrFun (congrArg DFunLike.coe (Equiv.symm_symm
-        (LooseOp.cellEquivLop (F.loose ⊙ m') (n' ⊙ G.loose) (𝟙 c) (𝟙 b)))) φ').trans
-        (LooseOp.cellEquivLop_apply φ')
-    have h4 : e₁.symm (e₂.symm (LooseOp.lopCell φ')) = (e₂.symm (LooseOp.lopCell φ')).unlop :=
-      LooseOp.cellEquivLop_symm_apply _
-    exact (h1.trans ((congrArg e₁.symm (h2.trans (congrArg e₂.symm h3))).trans h4)).symm
-  exact eq_of_heq (htransport (LooseOp.lopLoose_unlop m) (LooseOp.lopLoose_unlop n) φ.unlop φ
-    (heq_of_eq (LooseOp.lopCell_unlop φ)))
+  apply (Equiv.eq_symm_apply _).mpr
+  exact (slideEquiv_def_unlop F G m n _).symm.trans
+    (congrArg LooseOp.Cell.unlop (Equiv.apply_symm_apply _ φ))
 
 private theorem companion_slideEquiv_congr {a b c d : LooseOp D} {f : a ⟶ c} {g : b ⟶ d}
     {F₁ F₂ : Companion f} {G₁ G₂ : Companion g}

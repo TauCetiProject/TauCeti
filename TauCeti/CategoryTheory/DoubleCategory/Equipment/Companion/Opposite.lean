@@ -197,6 +197,7 @@ variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 theorem Companion.looseOpEquivConjoint_symm_id (a : D) :
     (Companion.looseOpEquivConjoint (𝟙 a)).symm (Conjoint.id a) =
       Companion.id (LooseOp.lop a) :=
+  -- Both identity units are cellId; the LooseOp cellId is defined by applying Cell.lop.
   Companion.ext_of_unit rfl HEq.rfl
 
 /-- Loose opposite duality preserves composition of conjoints. -/
@@ -205,6 +206,8 @@ theorem Companion.looseOpEquivConjoint_symm_comp {a b c : D} {f : a ⟶ b} {g : 
     (Companion.looseOpEquivConjoint (f ≫ g)).symm (F.comp G) =
       ((Companion.looseOpEquivConjoint f).symm F).comp
         ((Companion.looseOpEquivConjoint g).symm G) :=
+  -- LooseOp reverses hcomp and exchanges left/right unitors by definition, so both counits
+  -- reduce to Cell.lop of the conjoint composite counit.
   Companion.ext_of_counit rfl HEq.rfl
 
 /-- Loose opposite duality preserves the canonical comparison of conjoints. -/
@@ -220,6 +223,7 @@ theorem Companion.looseOpEquivConjoint_symm_uniqueUpToIso_hom {a b : D}
 theorem Conjoint.looseOpEquivCompanion_symm_id (a : D) :
     (Conjoint.looseOpEquivCompanion (𝟙 a)).symm (Companion.id a) =
       Conjoint.id (LooseOp.lop a) :=
+  -- Both identity units are cellId; the LooseOp cellId is defined by applying Cell.lop.
   Conjoint.ext_of_unit rfl HEq.rfl
 
 /-- Loose opposite duality preserves composition of companions. -/
@@ -228,6 +232,8 @@ theorem Conjoint.looseOpEquivCompanion_symm_comp {a b c : D} {f : a ⟶ b} {g : 
     (Conjoint.looseOpEquivCompanion (f ≫ g)).symm (F.comp G) =
       ((Conjoint.looseOpEquivCompanion f).symm F).comp
         ((Conjoint.looseOpEquivCompanion g).symm G) :=
+  -- LooseOp reverses hcomp and exchanges left/right unitors by definition, so both counits
+  -- reduce to Cell.lop of the companion composite counit.
   Conjoint.ext_of_counit rfl HEq.rfl
 
 /-- Loose opposite duality preserves the canonical comparison of companions. -/
