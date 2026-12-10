@@ -95,12 +95,9 @@ theorem integral_inv_sin_sq {a b : ℝ} (h : ∀ x ∈ uIcc a b, sin x ≠ 0) :
     (continuous_sin.pow 2).continuousOn.inv₀ fun x hx ↦ pow_ne_zero _ (h x hx)
   refine integral_eq_sub_of_hasDerivAt (f := fun x ↦ -cot x) (fun x hx ↦ ?_)
     hc.intervalIntegrable
-  have hsin : Complex.sin (x : ℂ) ≠ 0 := by
-    simpa only [← Complex.ofReal_sin, Complex.ofReal_ne_zero] using h x hx
-  simpa only [← Complex.ofReal_sin, ← Complex.ofReal_pow, ← Complex.ofReal_one,
-    ← Complex.ofReal_neg, ← Complex.ofReal_div, ← Complex.ofReal_cot, Complex.ofReal_re,
-    neg_div, neg_neg, one_div] using
-    (Complex.hasDerivAt_cot hsin).real_of_complex.fun_neg
+  have hcot : HasDerivAt cot (-1 / sin x ^ 2) x := by
+    exact mod_cast (Complex.hasDerivAt_cot (by exact_mod_cast h x hx)).real_of_complex
+  simpa only [neg_div, neg_neg, one_div] using hcot.fun_neg
 
 private theorem mul_sum_inv_sin_le_integral (q : ℕ) :
     (π / q) * (∑ k ∈ Finset.Ico 1 q, (sin (π * k / q))⁻¹) ≤
@@ -135,9 +132,7 @@ private theorem mul_sum_inv_sin_le_integral (q : ℕ) :
     obtain ⟨ha, hb⟩ := hends k hk
     have hsub : Icc (a k) (a (k + 1)) ⊆ Ioo 0 π := ordConnected_Ioo.out ha hb
     have hconv := convexOn_inv_sin_Ioo.subset hsub (convex_Icc _ _)
-    have hmidpoint := (TauCeti.hermite_hadamard (hlt k) hconv).1
-    rw [le_inv_mul_iff₀ (sub_pos.mpr (hlt k))] at hmidpoint
-    simpa only [hstep k, hmid k] using hmidpoint
+    simpa only [hstep k, hmid k] using hconv.sub_mul_le_intervalIntegral_midpoint (hlt k).le
   · intro k hk
     obtain ⟨ha, hb⟩ := hends k (Finset.mem_Ico.mpr hk)
     exact intervalIntegrable_inv_sin_of_mem_Ioo ha hb

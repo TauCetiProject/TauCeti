@@ -10,7 +10,9 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.Convex.HermiteHadamard
+import TauCeti.Analysis.Convex.Integral
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cosecant
+import TauCeti.Order.Interval.Set.Disjoint
 
 /-!
 # Weighted cosecant row bound
@@ -42,18 +44,11 @@ private theorem sum_spacing_mul_inv_sin_sq_le_integral {ι : Type*} (s : Finset 
     intro j hj k hk hjk
     have hjk' := hsep j hj k hk hjk
     have hkj' := hsep k hk j hj hjk.symm
-    rcases le_total (z j) (z k) with h | h
-    · rw [abs_of_nonpos (sub_nonpos.mpr h)] at hjk'
-      rw [abs_of_nonneg (sub_nonneg.mpr h)] at hkj'
-      exact Ioc_disjoint_Ioc_of_le (b := u j) (c := l k) (by dsimp only [u, l]; linarith)
-    · rw [abs_of_nonneg (sub_nonneg.mpr h)] at hjk'
-      rw [abs_of_nonpos (sub_nonpos.mpr h)] at hkj'
-      exact (Ioc_disjoint_Ioc_of_le (b := u k) (c := l j) (by dsimp only [u, l]; linarith)).symm
+    rw [abs_sub_comm] at hkj'
+    exact Ioc_disjoint_Ioc_of_add_le_abs_sub (r := r j / 2) (s := r k / 2) (by linarith)
   have hdom : Icc a b ⊆ Ioo 0 π := fun t ht ↦ ⟨ha.trans_le ht.1, ht.2.trans_lt hb⟩
-  have hc : ContinuousOn f (Icc a b) :=
-    (continuous_sin.pow 2).continuousOn.inv₀ fun t ht ↦ pow_ne_zero _
-      (sin_pos_of_pos_of_lt_pi (hdom ht).1 (hdom ht).2).ne'
-  have hint : IntegrableOn f (Ioc a b) := hc.integrableOn_Icc.mono_set Ioc_subset_Icc_self
+  have hconv := convexOn_inv_sin_sq_Ioo.subset hdom (convex_Icc a b)
+  have hint : IntegrableOn f (Ioc a b) := hconv.integrableOn_Icc.mono_set Ioc_subset_Icc_self
   have hcover : (⋃ j ∈ s, Ioc (l j) (u j)) ⊆ Ioc a b := by
     intro t ht
     obtain ⟨j, hj, hjt⟩ := Set.mem_iUnion₂.mp ht
@@ -64,11 +59,10 @@ private theorem sum_spacing_mul_inv_sin_sq_le_integral {ι : Type*} (s : Finset 
       refine Finset.sum_le_sum fun j hj ↦ ?_
       have hw : u j - l j = r j := by dsimp only [u, l]; ring
       rcases lt_or_ge (l j) (u j) with hlu | hlu
-      · have hconv := convexOn_inv_sin_sq_Ioo.subset ((hsub j hj).trans hdom) (convex_Icc _ _)
-        have hm := (hermite_hadamard hlu hconv).1
-        rw [le_inv_mul_iff₀ (sub_pos.mpr hlu), integral_of_le hlu.le] at hm
+      · have hconv' := hconv.subset (hsub j hj) (convex_Icc _ _)
         have hz : (l j + u j) / 2 = z j := by dsimp only [u, l]; ring
-        simpa only [hw, hz] using hm
+        simpa only [hw, hz, integral_of_le hlu.le] using
+          hconv'.sub_mul_le_intervalIntegral_midpoint hlu.le
       · rw [Ioc_eq_empty (not_lt.mpr hlu), setIntegral_empty]
         exact mul_nonpos_of_nonpos_of_nonneg (hw ▸ sub_nonpos.mpr hlu) (by positivity)
     _ = ∫ t in ⋃ j ∈ s, Ioc (l j) (u j), f t :=
@@ -108,8 +102,8 @@ private theorem halfSpacing_intervals_fract {ι : Type*} [DecidableEq ι] {s : F
     have hcomp : ((y j - y k : ℝ) : UnitAddCircle) = ((x j - x k : ℝ) : UnitAddCircle) := by
       simp only [AddCircle.coe_sub, hy, sub_sub_sub_cancel_right]
     have hdist : ‖((x j - x k : ℝ) : UnitAddCircle)‖ ≤ |y j - y k| := by
-      rw [← hcomp, ← Real.norm_eq_abs]
-      exact QuotientAddGroup.norm_mk_le_norm
+      rw [← hcomp, UnitAddCircle.norm_eq]
+      simpa only [Int.cast_zero, sub_zero] using round_le (y j - y k) 0
     simpa only [← mul_sub, abs_mul, abs_of_pos pi_pos] using mul_le_mul_of_nonneg_left
       ((hsep j (Finset.mem_of_mem_erase hj) k (Finset.mem_of_mem_erase hk) hne).trans hdist)
       pi_pos.le
@@ -149,10 +143,11 @@ theorem sum_spacing_div_sin_sq_le {ι : Type*} [DecidableEq ι] {s : Finset ι}
       rw [uIcc_of_le hab]
       exact fun _ h ↦ ⟨ha.trans_le h.1, h.2.trans_lt (sub_lt_self π ha)⟩
     rw [integral_inv_sin_sq (fun t ht ↦ (sin_pos_of_pos_of_lt_pi (hsub ht).1 (hsub ht).2).ne')]
-    simp only [cot_eq_cos_div_sin, cos_pi_sub, sin_pi_sub, neg_div, sub_neg_eq_add]
-    have hcot : cos a / sin a ≤ a⁻¹ := by
-      rw [← inv_div, ← tan_eq_sin_div_cos]
-      exact inv_anti₀ ha (lt_tan ha haπ).le
+    have hreflect : cot (π - a) = -cot a := by
+      simp only [← tan_inv_eq_cot, tan_periodic.sub_eq', tan_neg, inv_neg]
+    rw [hreflect, sub_neg_eq_add]
+    have hcot : cot a ≤ a⁻¹ := by
+      simpa only [tan_inv_eq_cot] using inv_anti₀ ha (le_tan ha.le haπ)
     calc
       _ ≤ a⁻¹ + a⁻¹ := add_le_add hcot hcot
       _ = _ := by dsimp only [a]; ring

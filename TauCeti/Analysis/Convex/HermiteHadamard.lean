@@ -25,6 +25,7 @@ A convex function on `[a, b]` need not be continuous at the endpoints, but it is
 ## Main results
 
 * `TauCeti.hermite_hadamard`: the Hermite–Hadamard inequality.
+* `ConvexOn.sub_mul_le_intervalIntegral_midpoint`: the lower bound without normalization.
 
 ## Implementation notes
 
@@ -76,3 +77,11 @@ theorem hermite_hadamard (hab : a < b) (hφ : ConvexOn ℝ (Icc a b) φ) :
     nlinarith
 
 end TauCeti
+
+/-- The integral of a convex function on an ordered interval is at least the width times
+its value at the midpoint. This is the lower Hermite–Hadamard bound without normalization. -/
+theorem ConvexOn.sub_mul_le_intervalIntegral_midpoint (hφ : ConvexOn ℝ (Icc a b) φ)
+    (hab : a ≤ b) : (b - a) * φ ((a + b) / 2) ≤ ∫ x in a..b, φ x := by
+  rcases hab.lt_or_eq with hlt | rfl
+  · exact (le_inv_mul_iff₀ (sub_pos.mpr hlt)).mp (TauCeti.hermite_hadamard hlt hφ).1
+  · simp
