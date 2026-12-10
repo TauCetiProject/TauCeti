@@ -129,10 +129,15 @@ open PowerSeries (exp)
 variable {A σ : Type*} [CommRing A] [Algebra ℚ A]
 
 /-- **The chain rule for the exponential in several variables**: `∂ᵢ (exp g) = ∂ᵢ g · exp g` for
-a substitutable series `g`. -/
-theorem pderiv_subst_exp {g : MvPowerSeries σ A} (hg : PowerSeries.HasSubst g) (i : σ) :
+a substitutable series `g` with coefficients in an algebra `S` over the `ℚ`-algebra `A`. -/
+theorem pderiv_subst_exp {S : Type*} [CommRing S] [Algebra A S] {g : MvPowerSeries σ S}
+    (hg : PowerSeries.HasSubst g) (i : σ) :
     pderiv i ((exp A).subst g) = pderiv i g * (exp A).subst g := by
-  rw [PowerSeries.pderiv_subst hg, PowerSeries.derivative_exp, mul_comm]
+  have h : (exp A).subst g = (PowerSeries.map (algebraMap A S) (exp A)).subst g := by
+    rw [← PowerSeries.coe_substAlgHom hg]
+    exact substAlgHom_apply_eq_subst_map hg.const (exp A)
+  rw [h, PowerSeries.pderiv_subst hg, PowerSeries.derivative_map, PowerSeries.derivative_exp,
+    mul_comm]
 
 /-- Given rescaled factorizations with substitutable exponents, rescaling a product of their
 powers multiplies the prefactors and exponentiates the multiplicity-weighted sum. The
