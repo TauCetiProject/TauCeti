@@ -84,7 +84,8 @@ theorem integral_arcsineMeasure_eq_intervalIntegral (g : ℝ → ℝ)
     (hg : AEStronglyMeasurable g arcsineMeasure) :
     ∫ y, g y ∂arcsineMeasure = (2 * π)⁻¹ * ∫ θ in 0..2 * π, g ((cos θ + 1) / 2) := by
   have : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
-  have hc : Continuous (cos_periodic.lift : AddCircle (2 * π) → ℝ) := Real.Angle.continuous_cos
+  have hc : Continuous (cos_periodic.lift : AddCircle (2 * π) → ℝ) :=
+    Real.continuous_cos.quotient_liftOn' _
   rw [← map_add_one_div_two_cos_haarAddCircle] at hg ⊢
   rw [integral_map (by fun_prop) hg, AddCircle.integral_haarAddCircle,
     smul_eq_mul, ← AddCircle.intervalIntegral_preimage (2 * π) 0, zero_add]
@@ -114,7 +115,7 @@ theorem HasLaw.add_one_div_two_cos_haarAddCircle
     HasLaw (fun ω ↦ (cos_periodic.lift (X ω) + 1) / 2) arcsineMeasure P :=
   (HasLaw.mk (by
     have hc : Continuous (cos_periodic.lift : AddCircle (2 * π) → ℝ) :=
-      Real.Angle.continuous_cos
+      Real.continuous_cos.quotient_liftOn' _
     have := hc.measurable
     fun_prop) map_add_one_div_two_cos_haarAddCircle).fun_comp hX
 
@@ -125,7 +126,7 @@ theorem HasLaw.add_one_div_two_sin_haarAddCircle
     HasLaw (fun ω ↦ (sin_periodic.lift (X ω) + 1) / 2) arcsineMeasure P :=
   (HasLaw.mk (by
     have hc : Continuous (sin_periodic.lift : AddCircle (2 * π) → ℝ) :=
-      Real.Angle.continuous_sin
+      Real.continuous_sin.quotient_liftOn' _
     have := hc.measurable
     fun_prop) map_add_one_div_two_sin_haarAddCircle).fun_comp hX
 

@@ -60,18 +60,10 @@ theorem integral_log_abs_sub_arcsineMeasure {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 
   set φ := arccos (2 * x - 1)
   have hφ : cos φ = 2 * x - 1 := Real.cos_arccos (by linarith [hx.1]) (by linarith [hx.2])
   have hmeas : Measurable fun y : ℝ ↦ Real.log |x - y| := by fun_prop
-  have hint : IntervalIntegrable (fun θ ↦ Real.log |cos φ - cos θ|) volume 0 (2 * π) := by
-    by_contra h
-    have := integral_log_abs_cos_sub_cos φ
-    rw [intervalIntegral.integral_undef h] at this
-    have hl : 0 < Real.log 2 := Real.log_pos one_lt_two
-    nlinarith [pi_pos]
-  have hae : ∀ᵐ θ : ℝ, cos θ ≠ cos φ := by
-    simpa only [ae_iff, ne_eq, not_not] using volume_setOf_cos_eq (cos φ)
   rw [integral_arcsineMeasure_eq_intervalIntegral _ hmeas.aestronglyMeasurable]
   have hcongr : ∫ θ in 0..2 * π, Real.log |x - (cos θ + 1) / 2| =
       ∫ θ in 0..2 * π, (Real.log |cos φ - cos θ| - Real.log 2) := by
-    refine intervalIntegral.integral_congr_ae (hae.mono fun θ hθ _ ↦ ?_)
+    refine intervalIntegral.integral_congr_ae ((ae_cos_ne (cos φ)).mono fun θ hθ _ ↦ ?_)
     have hne : cos φ - cos θ ≠ 0 := sub_ne_zero.2 hθ.symm
     -- Substituting `2 * x - 1 = cos φ` halves the cosine difference.
     have hhalf : x - (cos θ + 1) / 2 = (cos φ - cos θ) / 2 := by rw [hφ]; ring
@@ -79,7 +71,8 @@ theorem integral_log_abs_sub_arcsineMeasure {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 
   have hlog4 : Real.log 4 = 2 * Real.log 2 := by
     rw [← Real.log_rpow two_pos]
     norm_num
-  rw [hcongr, intervalIntegral.integral_sub hint intervalIntegrable_const,
+  rw [hcongr, intervalIntegral.integral_sub (intervalIntegrable_log_abs_cos_sub_cos φ)
+    intervalIntegrable_const,
     integral_log_abs_cos_sub_cos, intervalIntegral.integral_const, smul_eq_mul, hlog4]
   field_simp
   ring
@@ -87,11 +80,9 @@ theorem integral_log_abs_sub_arcsineMeasure {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 
 /-- The logarithmic kernel at a point of `[0, 1]` is integrable against the arcsine law. -/
 theorem integrable_log_abs_sub_arcsineMeasure {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 1) :
     Integrable (fun y ↦ Real.log |x - y|) arcsineMeasure := by
-  by_contra h
-  have := integral_log_abs_sub_arcsineMeasure hx
-  rw [integral_undef h] at this
-  have : 0 < Real.log 4 := Real.log_pos (by norm_num)
-  linarith
+  refine Integrable.of_integral_ne_zero ?_
+  rw [integral_log_abs_sub_arcsineMeasure hx, neg_ne_zero]
+  exact (Real.log_pos (by norm_num)).ne'
 
 /-- For `x ∈ [0, 1]` the absolute logarithmic kernel has integral `log 4` against the arcsine
 law, since `log |x - y| ≤ 0` on the unit square. -/
@@ -124,10 +115,6 @@ private theorem integral_log_abs_sub_prod_arcsineMeasure_of_ae {μ : Measure ℝ
   rw [integral_prod _ (integrable_log_abs_sub_prod_arcsineMeasure hμ)]
   rw [integral_congr_ae (hμ.mono fun x hx ↦ integral_log_abs_sub_arcsineMeasure hx)]
   simp
-
-/-- The arcsine law is carried by `[0, 1]`. -/
-private theorem ae_mem_Icc_arcsineMeasure : ∀ᵐ x ∂arcsineMeasure, x ∈ Icc (0 : ℝ) 1 :=
-  ae_mem_Ioo_arcsineMeasure.mono fun _ hx ↦ Ioo_subset_Icc_self hx
 
 /-- **The logarithmic energy of the arcsine law.** `∫∫ log |x - y| = -log 4`. -/
 theorem integral_log_abs_sub_prod_arcsineMeasure :
