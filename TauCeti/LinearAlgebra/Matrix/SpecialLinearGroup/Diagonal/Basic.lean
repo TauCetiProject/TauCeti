@@ -309,6 +309,17 @@ theorem diagonalTorusSeparatesCoordinates_of_exists_sq_ne_one
       ← Units.coe_prod, Fintype.prod_pi_mulSingle', Units.mul_inv]
   · simpa [Pi.mulSingle_apply, hij, hij.symm, eq_inv_iff_mul_eq_one, ← sq] using ha
 
+/-- **In rank two the determinant-one diagonal torus separates the two coordinates exactly when
+some unit has square different from one.** A determinant-one diagonal matrix is `diag(a, a⁻¹)`,
+and its two entries differ exactly when `a ^ 2 ≠ 1`. Over `𝔽₂` and `𝔽₃` every unit has square
+one, so there the torus of `SL₂` does not separate coordinates. -/
+theorem diagonalTorusSeparatesCoordinates_two_iff :
+    DiagonalTorusSeparatesCoordinates R 2 ↔ ∃ a : Rˣ, a ^ 2 ≠ 1 := by
+  refine ⟨fun hsep ↦ ?_, diagonalTorusSeparatesCoordinates_of_exists_sq_ne_one⟩
+  obtain ⟨t, htprod, htne⟩ := hsep 0 1 (by decide)
+  have h01 : t 0 * t 1 = 1 := Units.ext (by simpa [Fin.prod_univ_two] using htprod)
+  exact ⟨t 0, fun hsq ↦ htne (mul_left_cancel ((sq (t 0)).symm.trans (hsq.trans h01.symm)))⟩
+
 /-- Coordinate separation implies that the unit group is nontrivial when there are at least two
 coordinates. -/
 theorem DiagonalTorusSeparatesCoordinates.nontrivial_of_not_subsingleton
