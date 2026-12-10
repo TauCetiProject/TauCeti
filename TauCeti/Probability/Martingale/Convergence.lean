@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Telescoping
+import TauCeti.Probability.Process.Filtration.Comp
 import TauCeti.Topology.Algebra.Group.Telescoping
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 
@@ -522,25 +523,26 @@ theorem tendsto_ae_condExp_iSup {ℱ : Filtration ℕ mΩ} [SigmaFiniteFiltratio
 
 Along a filtration `ℱ` indexed by `ℤ`, the conditional expectations `μ[f | ℱ j]` converge to
 `μ[f | ⨆ j, ℱ j]` as `j → +∞` (Lévy's upward theorem); this follows from the theorems for
-filtrations indexed by `ℕ`, applied to `n ↦ ℱ n`. Given in addition a limit `g` of the
-`μ[f | ℱ j]` as `j → -∞`, the differences `μ[f | ℱ j] - μ[f | ℱ (j - 1)]` expand
+filtrations indexed by `ℕ`, applied to the sampled filtration `n ↦ ℱ n`. Given in addition a limit
+`g` of the `μ[f | ℱ j]` as `j → -∞`, the differences `μ[f | ℱ j] - μ[f | ℱ (j - 1)]` expand
 `μ[f | ⨆ j, ℱ j]` as `g` plus the ordered sum of all of them. For example `g` is the tail value
 `μ[f | ⨅ j, ℱ j]` by Lévy's downward theorem (`tendsto_ae_condExp_iInf` and
 `MemLp.tendsto_eLpNorm_condExp_iInf`, applied to `n ↦ ℱ (-n)`). -/
 
-/-- **Lévy's upward theorem along a filtration indexed by `ℤ`.** For a real function `f` and a
-filtration `ℱ` indexed by `ℤ`, `μ[f | ℱ j]` converges almost everywhere to `μ[f | ⨆ j, ℱ j]` as
-`j → +∞`. No integrability hypothesis is needed. -/
-theorem tendsto_ae_condExp_int [IsFiniteMeasure μ] {ℱ : Filtration ℤ mΩ} (f : Ω → ℝ) :
+/-- **Lévy's upward theorem along a filtration indexed by `ℤ`.** For a filtration `ℱ` indexed by
+`ℤ` on whose levels `μ` is σ-finite and a function `f` with values in a real Banach space,
+`μ[f | ℱ j]` converges almost everywhere to `μ[f | ⨆ j, ℱ j]` as `j → +∞`. No integrability
+hypothesis is needed. -/
+theorem tendsto_ae_condExp_int {ℱ : Filtration ℤ mΩ} [SigmaFiniteFiltration μ ℱ]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (f : Ω → E) :
     ∀ᵐ ω ∂μ, Tendsto (fun j => μ[f | ℱ j] ω) atTop (𝓝 (μ[f | ⨆ j, ℱ j] ω)) := by
-  -- The levels at the natural numbers form a filtration `𝒢` indexed by `ℕ` with the same
-  -- supremum. Its level `𝒢 n` is `ℱ n` by definition, so a limit along `𝒢` is the limit of the
-  -- sequence `n ↦ ℱ n`, which is the limit along `ℤ` since `ℕ` is cofinal in it.
-  let 𝒢 : Filtration ℕ mΩ := ⟨fun n => ℱ n, fun _ _ h => ℱ.mono (Int.ofNat_le.2 h), fun n => ℱ.le n⟩
-  have h𝒢 : ⨆ n, 𝒢 n = ⨆ j, ℱ j := ℱ.mono'.iSup_comp_tendsto_atTop tendsto_natCast_atTop_atTop
-  filter_upwards [h𝒢 ▸ tendsto_ae_condExp (ℱ := 𝒢) f] with ω hω
+  -- Sample `ℱ` at the natural numbers, which are cofinal in `ℤ`.
+  have h := ℱ.iSup_comp_of_tendsto_atTop Nat.mono_cast tendsto_natCast_atTop_atTop
+  have hlim := tendsto_ae_condExp_iSup (ℱ := ℱ.comp Nat.mono_cast) (μ := μ) f
+  rw [h] at hlim
+  filter_upwards [hlim] with ω hω
   rw [← Nat.map_cast_int_atTop, tendsto_map'_iff]
-  exact hω
+  simpa only [Function.comp_def, Filtration.comp_apply] using hω
 
 /-- **Lévy's upward theorem in `Lᵖ` along a filtration indexed by `ℤ`.** For a filtration `ℱ`
 indexed by `ℤ`, a finite exponent `p` and `f ∈ Lᵖ` with values in a real Banach space, `μ[f | ℱ j]`
@@ -549,13 +551,12 @@ theorem MemLp.tendsto_eLpNorm_condExp_int [IsFiniteMeasure μ] {ℱ : Filtration
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     {p : ℝ≥0∞} (hp : p ≠ ∞) {f : Ω → E} (hf : MemLp f p μ) :
     Tendsto (fun j => eLpNorm (μ[f | ℱ j] - μ[f | ⨆ j, ℱ j]) p μ) atTop (𝓝 0) := by
-  -- The levels at the natural numbers form a filtration `𝒢` indexed by `ℕ` with the same
-  -- supremum. Its level `𝒢 n` is `ℱ n` by definition, so a limit along `𝒢` is the limit of the
-  -- sequence `n ↦ ℱ n`, which is the limit along `ℤ` since `ℕ` is cofinal in it.
-  let 𝒢 : Filtration ℕ mΩ := ⟨fun n => ℱ n, fun _ _ h => ℱ.mono (Int.ofNat_le.2 h), fun n => ℱ.le n⟩
-  have h𝒢 : ⨆ n, 𝒢 n = ⨆ j, ℱ j := ℱ.mono'.iSup_comp_tendsto_atTop tendsto_natCast_atTop_atTop
+  -- Sample `ℱ` at the natural numbers, which are cofinal in `ℤ`.
+  have h := ℱ.iSup_comp_of_tendsto_atTop Nat.mono_cast tendsto_natCast_atTop_atTop
+  have hlim := hf.tendsto_eLpNorm_condExp (ℱ := ℱ.comp Nat.mono_cast) hp
+  rw [h] at hlim
   rw [← Nat.map_cast_int_atTop, tendsto_map'_iff]
-  exact h𝒢 ▸ hf.tendsto_eLpNorm_condExp (ℱ := 𝒢) hp
+  simpa only [Function.comp_def, Filtration.comp_apply] using hlim
 
 /-- **Expansion of a generated martingale into its differences, in `Lᵖ`.** Let `ℱ` be a
 filtration indexed by `ℤ`, `p` a finite exponent and `f ∈ Lᵖ` with values in a real Banach space,
@@ -572,12 +573,13 @@ theorem MemLp.tendsto_eLpNorm_add_sum_Ioc_condExp_sub [IsFiniteMeasure μ]
   TauCeti.tendsto_eLpNorm_add_sum_Ioc_sub_sub_one_sub hg (hf.tendsto_eLpNorm_condExp_int hp)
 
 /-- **Expansion of a generated martingale into its differences, almost everywhere.** Let `ℱ` be a
-filtration indexed by `ℤ` and `f` a real function, and let `μ[f | ℱ j]` converge almost
-everywhere to `g` as `j → -∞`. Then, almost everywhere, `g` plus the differences
-`μ[f | ℱ j] - μ[f | ℱ (j - 1)]` over `a < j ≤ b` converges to `μ[f | ⨆ j, ℱ j]` as `a → -∞` and
-`b → +∞` independently. -/
-theorem tendsto_ae_add_sum_Ioc_condExp [IsFiniteMeasure μ] {ℱ : Filtration ℤ mΩ}
-    {f g : Ω → ℝ} (hg : ∀ᵐ ω ∂μ, Tendsto (fun j => μ[f | ℱ j] ω) atBot (𝓝 (g ω))) :
+filtration indexed by `ℤ` on whose levels `μ` is σ-finite and `f` a function with values in a real
+Banach space, and let `μ[f | ℱ j]` converge almost everywhere to `g` as `j → -∞`. Then, almost
+everywhere, `g` plus the differences `μ[f | ℱ j] - μ[f | ℱ (j - 1)]` over `a < j ≤ b` converges to
+`μ[f | ⨆ j, ℱ j]` as `a → -∞` and `b → +∞` independently. -/
+theorem tendsto_ae_add_sum_Ioc_condExp {ℱ : Filtration ℤ mΩ} [SigmaFiniteFiltration μ ℱ]
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f g : Ω → E}
+    (hg : ∀ᵐ ω ∂μ, Tendsto (fun j => μ[f | ℱ j] ω) atBot (𝓝 (g ω))) :
     ∀ᵐ ω ∂μ, Tendsto (fun t : ℤ × ℤ => g ω +
       ∑ j ∈ Finset.Ioc t.1 t.2, (μ[f | ℱ j] ω - μ[f | ℱ (j - 1)] ω))
       (atBot ×ˢ atTop) (𝓝 (μ[f | ⨆ j, ℱ j] ω)) := by
