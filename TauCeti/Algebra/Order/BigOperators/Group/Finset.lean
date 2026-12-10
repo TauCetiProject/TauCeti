@@ -61,6 +61,59 @@ theorem abs_sum_le_card_nsmul {s : Finset ι} {f : ι → R} {B : R} (h : ∀ i 
 
 end AbsSum
 
+section Ordered
+
+variable {E : Type*} [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E]
+
+/-- The absolute value of a finite sum is bounded by the sum of absolute values. -/
+theorem abs_sum_le_sum_abs_lattice {ι : Type*} (s : Finset ι) (u : ι → E) :
+    |∑ i ∈ s, u i| ≤ ∑ i ∈ s, |u i| :=
+  le_sum_of_subadditive abs abs_zero.le abs_add_le s u
+
+/-- Taking the infimum with a nonnegative element is subadditive on nonnegative elements. -/
+theorem add_inf_le_inf_add_inf_of_nonneg {a b c : E} (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c) :
+    (a + b) ⊓ c ≤ a ⊓ c + b ⊓ c := by
+  rw [inf_add, add_inf, add_inf]
+  refine le_inf (le_inf ?_ ?_) (le_inf ?_ ?_)
+  · exact inf_le_left
+  · calc (a + b) ⊓ c ≤ c := inf_le_right
+      _ ≤ a + c := le_add_of_nonneg_left ha
+  · calc (a + b) ⊓ c ≤ c := inf_le_right
+      _ ≤ c + b := le_add_of_nonneg_right hb
+  · calc (a + b) ⊓ c ≤ c := inf_le_right
+      _ ≤ c + c := le_add_of_nonneg_left hc
+
+/-- The infimum of a nonnegative sum with a nonnegative element is at most the sum of infima. -/
+theorem sum_inf_le {ι : Type*} (S : Finset ι) (u : ι → E) (h0 : ∀ i, 0 ≤ u i) {c : E}
+    (hc : 0 ≤ c) : (∑ i ∈ S, u i) ⊓ c ≤ ∑ i ∈ S, u i ⊓ c :=
+  le_sum_of_subadditive_on_pred (fun x => x ⊓ c) (fun x => 0 ≤ x) (by simp [hc])
+    (fun _ _ ha hb => add_inf_le_inf_add_inf_of_nonneg ha hb hc)
+    (fun _ _ => add_nonneg) u (fun i _ => h0 i)
+
+/-- Sums over disjoint index sets of a disjoint family are disjoint. -/
+theorem abs_sum_inf_abs_sum_eq_zero {ι : Type*} (u : ι → E) {A B : Finset ι}
+    (hdis : ∀ i ∈ A, ∀ j ∈ B, |u i| ⊓ |u j| = 0) :
+    |∑ i ∈ A, u i| ⊓ |∑ j ∈ B, u j| = 0 := by
+  set a := ∑ i ∈ A, |u i|
+  set b := ∑ j ∈ B, |u j|
+  have hb0 : 0 ≤ b := sum_nonneg fun j _ => abs_nonneg _
+  have hab : a ⊓ b = 0 := by
+    apply le_antisymm
+    · calc a ⊓ b ≤ ∑ i ∈ A, |u i| ⊓ b := sum_inf_le A _ (fun i => abs_nonneg _) hb0
+        _ ≤ ∑ i ∈ A, ∑ j ∈ B, |u i| ⊓ |u j| := by
+            refine sum_le_sum fun i _ => ?_
+            rw [inf_comm]
+            refine (sum_inf_le B _ (fun j => abs_nonneg _) (abs_nonneg _)).trans ?_
+            exact le_of_eq (sum_congr rfl fun j _ => inf_comm _ _)
+        _ = 0 := sum_eq_zero fun i hi => sum_eq_zero fun j hj => hdis i hi j hj
+    · exact le_inf (sum_nonneg fun i _ => abs_nonneg _) hb0
+  apply le_antisymm
+  · rw [← hab]
+    exact inf_le_inf (abs_sum_le_sum_abs_lattice A u) (abs_sum_le_sum_abs_lattice B u)
+  · exact le_inf (abs_nonneg _) (abs_nonneg _)
+
+end Ordered
+
 /-- A counting form of Markov's inequality for a finite family of weight functions. Each term
 counted by `s` reaches the common threshold `r` in at least one of the weights indexed by `I`. -/
 theorem card_nsmul_le_sum_sum_of_exists_le {α ι R : Type*} [AddCommMonoid R] [Preorder R]
