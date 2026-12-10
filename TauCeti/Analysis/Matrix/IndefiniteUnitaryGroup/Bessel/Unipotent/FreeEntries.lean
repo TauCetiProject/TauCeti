@@ -39,7 +39,7 @@ and has the free entries of `1` as an element of `U⁰`, on which the free entri
 
 For `N` real and nonzero the free entries are also onto (`TauCeti.surjective_besselUFreeEntries`).
 The free coordinates vanishing at the positions whose column is a frame vector form the subspace
-`TauCeti.besselUFreeCoordsOffFrame`; they are exactly the free entries of elements of `U⁰`
+`TauCeti.besselUFreeCoordsOffFrame`; each of them is the free entries of an element of `U⁰`
 (`TauCeti.exists_mem_besselU0_besselUFreeEntries_eq`), and for `g ∈ U` the linear map `L_g` is
 injective and preserves this subspace.
 
@@ -127,8 +127,8 @@ instance [Fintype κ] : (volume : Measure (BesselUFreeCoords ϱ κ)).IsAddHaarMe
 
 variable (ϱ κ) in
 /-- The free coordinates of `U` that vanish at the free positions `(a, j)` whose column `j` is a
-frame vector `e_b` or `z`. They are the free entries of the elements of the subgroup `U⁰` fixing
-the frame (`TauCeti.exists_mem_besselU0_besselUFreeEntries_eq`). -/
+frame vector `e_b` or `z`. Each of them is the free entries of an element of the subgroup `U⁰`
+fixing the frame (`TauCeti.exists_mem_besselU0_besselUFreeEntries_eq`). -/
 def besselUFreeCoordsOffFrame : Submodule ℝ (BesselUFreeCoords ϱ κ) where
   carrier := {q | ∀ x : {x : Fin ϱ × BesselIndex ϱ κ // IsBesselUFreePos x},
     x.val.2 ∈ Set.range besselFrame → q.1 x = 0}

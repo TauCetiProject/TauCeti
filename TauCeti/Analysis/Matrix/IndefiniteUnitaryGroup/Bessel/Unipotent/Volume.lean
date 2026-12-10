@@ -8,19 +8,19 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Unipotent.FreeEntries
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Unipotent.Haar
 public import TauCeti.MeasureTheory.Measure.Haar.Unimodular
-public import TauCeti.Topology.Algebra.Group.Units
-public import TauCeti.Topology.MetricSpace.Polish.Matrix
 
 /-!
 # The measure `μ_U` on the unipotent Bessel group `U`
 
 Let `U = TauCeti.besselU ϱ (middleGram N)` be the group of complex isometries of the split form of
 `diag(1_κ, -N)` that are block upper unitriangular for the levels. It is a Polish space for every
-`N` (`TauCeti.polishSpace_besselU`). The measure `μ_U = TauCeti.besselUVolume ϱ κ N` is the
+`N` (`Matrix.polishSpace_besselU`). The measure `μ_U = TauCeti.besselUVolume ϱ κ N` is the
 pull-back of Lebesgue measure on `TauCeti.BesselUFreeCoords ϱ κ` along the free entries
 (`Matrix.besselUFreeEntries`); it is σ-finite for every `N`, and right invariant for `N ≠ 0`.
 
-For `N` real and nonzero the free entries are a measurable equivalence
+For `N ≠ 0` the free entries are a measurable embedding of `U`
+(`TauCeti.measurableEmbedding_besselUFreeEntries_besselU`). For `N` real and nonzero they are a
+measurable equivalence
 `TauCeti.besselUFreeEntriesMeasurableEquiv` from `U` onto `TauCeti.BesselUFreeCoords ϱ κ`, carrying
 `μ_U` to Lebesgue measure, and `μ_U` is a Haar measure on `U`, a positive finite multiple of every
 Haar measure on `U`. So the results of
@@ -34,9 +34,10 @@ Haar measure on `U`. So the results of
 
 ## Main results
 
-* `TauCeti.polishSpace_besselU`: `U` is a Polish space.
-* `TauCeti.measurePreserving_besselUFreeEntriesMeasurableEquiv`: the free entries carry `μ_U` to
-  Lebesgue measure.
+* `TauCeti.measurableEmbedding_besselUFreeEntries_besselU`: the free entries are a measurable
+  embedding of `U`, for every `N ≠ 0`.
+* `TauCeti.measurePreserving_besselUFreeEntriesMeasurableEquiv`, `TauCeti.besselUVolume_eq_map`:
+  the free entries carry `μ_U` to Lebesgue measure.
 * `TauCeti.isMulRightInvariant_besselUVolume`: `μ_U` is right invariant, for every `N ≠ 0`.
 * `TauCeti.exists_besselUVolume_eq_smul`: `μ_U = d • ν` with `0 < d < ∞`, for every Haar measure
   `ν` on `U`.
@@ -67,10 +68,10 @@ namespace TauCeti
 
 variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] {N : ℂ}
 
-/-- The free entries of the elements of the unipotent Bessel group `U` depend continuously on
-them. -/
-theorem continuous_besselUFreeEntries_besselU :
-    Continuous fun u : besselU ϱ (middleGram (κ := κ) N) ↦
+/-- The free entries of the elements of the unipotent Bessel group `U` of the split form of `T`
+depend continuously on them. -/
+theorem continuous_besselUFreeEntries_besselU {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) ℂ} :
+    Continuous fun u : besselU ϱ T ↦
       besselUFreeEntries ((u : GL (BesselIndex ϱ κ) ℂ) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :=
   continuous_besselUFreeEntries.comp
@@ -99,13 +100,16 @@ entries. -/
 instance sigmaFinite_besselUVolume : SigmaFinite (besselUVolume ϱ κ N) :=
   SigmaFinite.comap _ continuous_besselUFreeEntries_besselU.measurable.nullMeasurable
 
-/-- The unipotent Bessel group `U` of the split form of `diag(1_κ, -N)` is a Polish space, being
-closed in the unitary group of that form, which is closed in the Polish group `GL`. -/
-instance polishSpace_besselU : PolishSpace (besselU ϱ (middleGram (κ := κ) N)) :=
-  ((isClosed_unitaryGroupOf _).isClosedEmbedding_subtypeVal.comp
-    (isClosed_besselU (middleGram (κ := κ) N)).isClosedEmbedding_subtypeVal).polishSpace
-
 variable [NeZero N]
+
+/-- **The free entries are a measurable embedding of the unipotent Bessel group `U` into
+`TauCeti.BesselUFreeCoords ϱ κ`**, for the split form of `diag(1_κ, -N)` with `N ≠ 0`. -/
+theorem measurableEmbedding_besselUFreeEntries_besselU :
+    MeasurableEmbedding fun u : besselU ϱ (middleGram (κ := κ) N) ↦
+      besselUFreeEntries ((u : GL (BesselIndex ϱ κ) ℂ) :
+        Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) :=
+  continuous_besselUFreeEntries_besselU.measurableEmbedding
+    (injective_besselUFreeEntries (NeZero.ne N))
 
 /-- **The free entries are a measurable equivalence from the unipotent Bessel group `U` onto
 `TauCeti.BesselUFreeCoords ϱ κ`**, for the split form of `diag(1_κ, -N)` with `N` real and
@@ -118,8 +122,7 @@ noncomputable def besselUFreeEntriesMeasurableEquiv (hNs : star N = N) :
   measurable_invFun s hs := by
     -- the inverse image of `s` is the image of `s` under the free entries, a measurable embedding
     rw [← Equiv.image_eq_preimage_symm]
-    exact (continuous_besselUFreeEntries_besselU.measurableEmbedding
-      (injective_besselUFreeEntries (NeZero.ne N))).measurableSet_image' hs
+    exact measurableEmbedding_besselUFreeEntries_besselU.measurableSet_image' hs
 
 /-- The measurable equivalence `TauCeti.besselUFreeEntriesMeasurableEquiv` sends `u` to its free
 entries. -/
@@ -141,6 +144,13 @@ theorem measurePreserving_besselUFreeEntriesMeasurableEquiv (hNs : star N = N) :
     (besselUFreeEntriesMeasurableEquiv hNs).measurableEmbedding.map_comap,
     (besselUFreeEntriesMeasurableEquiv hNs).surjective.range_eq, Measure.restrict_univ]
 
+/-- **`μ_U` is the image of Lebesgue measure under the inverse of the free entries**, for the split
+form of `diag(1_κ, -N)` with `N` real and nonzero. -/
+theorem besselUVolume_eq_map (hNs : star N = N) :
+    besselUVolume ϱ κ N =
+      volume.map (besselUFreeEntriesMeasurableEquiv (ϱ := ϱ) (κ := κ) hNs).symm :=
+  ((measurePreserving_besselUFreeEntriesMeasurableEquiv hNs).symm _).map_eq.symm
+
 /-- **`μ_U` is right invariant**, for the split form of `diag(1_κ, -N)` with `N ≠ 0`: right
 translation by `g` acts on the free entries by `c ↦ L_g c + c(g)`, which preserves Lebesgue
 measure. -/
@@ -150,16 +160,14 @@ instance isMulRightInvariant_besselUVolume : (besselUVolume ϱ κ N).IsMulRightI
       besselUFreeEntries ((u : GL (BesselIndex ϱ κ) ℂ) :
         Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)
     have hG := (mem_besselU ϱ _).1 g.property
-    have hc : MeasurableEmbedding c := continuous_besselUFreeEntries_besselU.measurableEmbedding
-      (injective_besselUFreeEntries (NeZero.ne N))
+    have hc : MeasurableEmbedding c := measurableEmbedding_besselUFreeEntries_besselU
     -- right translation by `g` is the affine map `A` in the free entries
     set A := fun q ↦ besselUFreeCoordsMulRight ((g : GL (BesselIndex ϱ κ) ℂ) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ) q + c g
     have hA : MeasurePreserving A := (measurePreserving_add_right volume (c g)).comp
       (measurePreserving_besselUFreeCoordsMulRight hG)
-    have hcA (u : besselU ϱ (middleGram (κ := κ) N)) : c (u * g) = A (c u) := by
-      simp only [c, A, Subgroup.coe_mul, Units.val_mul]
-      exact besselUFreeEntries_mul ((mem_besselU ϱ _).1 u.property) hG
+    have hcA (u : besselU ϱ (middleGram (κ := κ) N)) : c (u * g) = A (c u) :=
+      besselUFreeEntries_coe_mul u g
     ext s hs
     have himage : c '' ((· * g) ⁻¹' s) = A ⁻¹' (c '' s) := by
       ext q
