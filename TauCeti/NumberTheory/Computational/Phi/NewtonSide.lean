@@ -256,6 +256,14 @@ theorem phiResidualCoeff_C (p : ℕ) (φ : ℤ[X]) (c : ℤ) (N : ℕ) :
     split_ifs <;> simp
   rw [phiResidualCoeff_def, hC, map_C, AdjoinRoot.mk_C, eq_intCast]
 
+/-- The residual coefficient of an integer `c`, as a constant polynomial, is the class of
+`c / p ^ N`. This is the simp normal form of `phiResidualCoeff_C`, since `simp` rewrites `C c` to
+`(c : ℤ[X])`. -/
+@[simp]
+theorem phiResidualCoeff_intCast (p : ℕ) (φ : ℤ[X]) (c : ℤ) (N : ℕ) :
+    phiResidualCoeff p φ (c : ℤ[X]) N = AdjoinRoot.of _ ((c / (p : ℤ) ^ N : ℤ) : ZMod p) := by
+  rw [← eq_intCast C c, phiResidualCoeff_C]
+
 /-- **A point strictly above the side gives zero.** If `N` is strictly below the coefficient
 valuation of `a`, then the residual coefficient of `a` at `N` is zero. -/
 theorem phiResidualCoeff_eq_zero_of_lt {p : ℕ} (φ : ℤ[X]) {a : ℤ[X]} {N : ℕ}
