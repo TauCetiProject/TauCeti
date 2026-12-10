@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.TypeAHeckeAlgebra.GroupAlgebra
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Seminormal
 import TauCeti.Algebra.TypeAHeckeAlgebra.ReducedWord
-import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Irreducible
 
 /-!
