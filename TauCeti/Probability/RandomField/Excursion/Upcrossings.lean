@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Basic.Real.Basic
-public import Mathlib.Order.Interval.Set.LinearOrder
+public import Mathlib.Analysis.Calculus.Deriv.Slope
 
 /-!
 # Upcrossings of a level by a real function
@@ -19,8 +18,10 @@ components of the excursion set `{t | u ≤ g t}`.
 The definition is by the signs of `g - u` on the two sides of `t`, not by the sign of a
 derivative: `t = 1` is an upcrossing of `u` by `u + (t - 1) ^ 3`, where the derivative vanishes,
 and the tangency point `t = 1` of `u - (t - 1) ^ 2` is not an upcrossing. Adler and Taylor ask for
-`g t = u` and `0 < g' t`; the two definitions agree on paths which have no point with `g t = u`
-and `g' t = 0`.
+`g t = u` and `0 < g' t`; the two definitions agree on differentiable paths which have no point
+with `g t = u` and `g' t = 0`: a point of the level with positive derivative is an upcrossing
+(`mem_upcrossings_of_hasDerivAt`), and the derivative at an upcrossing is nonnegative
+(`nonneg_of_hasDerivAt_of_mem_upcrossings`).
 
 The declarations are in the namespace `TauCeti.LevelCrossing`, to keep them apart from Mathlib's
 `MeasureTheory.upcrossings`, the number of upcrossings of an interval by a discrete-time process.
@@ -36,6 +37,9 @@ The declarations are in the namespace `TauCeti.LevelCrossing`, to keep them apar
 * `TauCeti.LevelCrossing.upcrossings_subset_Icc`,
   `TauCeti.LevelCrossing.apply_eq_of_mem_upcrossings`: upcrossings lie in `[0, T]` and on the
   level `u`.
+* `TauCeti.LevelCrossing.mem_upcrossings_of_hasDerivAt`,
+  `TauCeti.LevelCrossing.nonneg_of_hasDerivAt_of_mem_upcrossings`: comparison with the
+  derivative.
 * `TauCeti.LevelCrossing.upcrossings_mono`, `TauCeti.LevelCrossing.upcrossings_of_neg`: the set
   grows with `T` and is empty for `T < 0`.
 
@@ -47,7 +51,7 @@ The declarations are in the namespace `TauCeti.LevelCrossing`, to keep them apar
 
 public section
 
-open Set
+open Filter Set Topology
 
 namespace TauCeti
 
@@ -86,6 +90,30 @@ theorem upcrossings_mono (g : ℝ → ℝ) (u : ℝ) (hT : T ≤ T') :
 @[simp]
 theorem upcrossings_of_neg (g : ℝ → ℝ) (u : ℝ) (hT : T < 0) : upcrossings g u T = ∅ :=
   subset_empty_iff.1 fun _ ht ↦ (Icc_eq_empty hT.not_ge).subset (mem_upcrossings.1 ht).1
+
+/-- A point of `[0, T]` on the level `u` at which `g` has a positive derivative is an upcrossing
+of `u`. -/
+theorem mem_upcrossings_of_hasDerivAt {g' : ℝ} (ht : t ∈ Icc 0 T) (hgt : g t = u)
+    (hd : HasDerivAt g g' t) (hpos : 0 < g') : t ∈ upcrossings g u T := by
+  have h := (hasDerivAt_iff_tendsto_slope.1 hd).eventually (eventually_gt_nhds hpos)
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff_ball.1 (eventually_nhdsWithin_iff.1 h)
+  have hslope {s : ℝ} (hs : |s - t| < ε) (hst : s ≠ t) : 0 < (g s - u) / (s - t) := by
+    rw [← hgt, ← slope_def_field]
+    exact hball s (by rwa [Metric.mem_ball, Real.dist_eq]) hst
+  refine mem_upcrossings.2 ⟨ht, hgt, ε, hε, fun s hs ↦ ?_, fun s hs ↦ ?_⟩
+  · have h := hslope (abs_lt.2 ⟨by linarith [hs.1], by linarith [hs.2]⟩) hs.2.ne
+    linarith [((div_pos_iff.1 h).resolve_left fun h' ↦ (sub_neg.2 hs.2).not_gt h'.2).1]
+  · have h := hslope (abs_lt.2 ⟨by linarith [hs.1], by linarith [hs.2]⟩) hs.1.ne'
+    linarith [(div_pos_iff_of_pos_right (sub_pos.2 hs.1)).1 h]
+
+/-- The derivative of `g` at an upcrossing is nonnegative. -/
+theorem nonneg_of_hasDerivAt_of_mem_upcrossings {g' : ℝ} (hd : HasDerivAt g g' t)
+    (ht : t ∈ upcrossings g u T) : 0 ≤ g' := by
+  obtain ⟨-, hgt, ε, hε, -, hright⟩ := mem_upcrossings.1 ht
+  refine ge_of_tendsto ((hasDerivAt_iff_tendsto_slope.1 hd).mono_left (nhdsGT_le_nhdsNE t)) ?_
+  filter_upwards [Ioo_mem_nhdsGT (show t < t + ε by linarith)] with s hs
+  rw [slope_def_field, hgt]
+  exact div_nonneg (by linarith [hright s hs]) (by linarith [hs.1])
 
 end LevelCrossing
 
