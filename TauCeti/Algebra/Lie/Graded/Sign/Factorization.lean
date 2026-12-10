@@ -197,6 +197,25 @@ theorem signFactorizationEquiv_symm_of_mem {k : ℕ} {s : SignType}
     simp
   · simp [h]
 
+/-- The sign factors of a product of positive, zero and negative subgroup elements,
+multiplied in that order, are the respective elements. -/
+theorem signFactorizationEquiv_symm_mul_of_mem {k : ℕ}
+    {a b c : BCHGroup (d.truncatedLie ℒ k)}
+    (ha : a ∈ d.truncatedSignSubgroup ℒ θ k .pos)
+    (hb : b ∈ d.truncatedSignSubgroup ℒ θ k .zero)
+    (hc : c ∈ d.truncatedSignSubgroup ℒ θ k .neg) (t : SignType) :
+    ((d.signFactorizationEquiv ℒ θ k).symm (a * b * c) t : BCHGroup (d.truncatedLie ℒ k)) =
+      match t with
+      | .pos => a
+      | .zero => b
+      | .neg => c := by
+  let parts := (SignType.piEquivProd fun s => ↥(d.truncatedSignSubgroup ℒ θ k s)).symm
+    (⟨a, ha⟩, ⟨b, hb⟩, ⟨c, hc⟩)
+  have he : (d.signFactorizationEquiv ℒ θ k).symm (a * b * c) = parts :=
+    (d.signFactorizationEquiv ℒ θ k).symm_apply_eq.mpr (by simp [parts])
+  rw [he]
+  cases t <;> simp [parts]
+
 /-- The three factors of the identity at finite order are identities. -/
 @[simp]
 theorem signFactorizationEquiv_symm_one (k : ℕ) :
