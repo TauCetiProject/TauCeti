@@ -31,9 +31,10 @@ orders, applied to the dyadic filtration rooted at a cube.
 By Jensen's inequality on each ball the seminorm increases with the order: for `0 < q ≤ p`,
 `‖f‖_{BMO^q} ≤ ‖f‖_{BMO^p}` (`TauCeti.bmoSeminormLp_le_bmoSeminormLp_of_exponent_le`), with no
 measurability or integrability assumption on `f`; in particular `‖f‖_{BMO} ≤ ‖f‖_{BMO^p}` for
-`p ≥ 1`. In the other direction, on `ℝⁿ` the John–Nirenberg inequality bounds the average of
-`‖f - f_B‖ ^ p` over every cube `B` by a multiple of `‖f‖_{BMO} ^ p`
-(`TauCeti.setLAverage_enorm_sub_setAverage_rpow_le_of_bmoSeminorm_le`).
+`p ≥ 1`. In the other direction, for a Banach space `F`, an additive Haar measure on `ℝⁿ`
+(`n ≥ 1`) and a locally integrable `f` with `‖f‖_{BMO} ≤ M < ∞`, the John–Nirenberg inequality
+bounds the average of `‖f - f_B‖ ^ p` over every cube `B` by a multiple of `M ^ p`, for every
+`0 < p` (`TauCeti.setLAverage_enorm_sub_setAverage_rpow_le_of_bmoSeminorm_le`).
 
 Like the BMO seminorm, `‖f‖_{BMO^p}` depends only on the a.e. class of `f`, vanishes on constants
 and is homogeneous (for `0 < p`), is invariant under translation for a right-invariant measure, and
@@ -157,8 +158,8 @@ theorem bmoSeminormLp_const [CompleteSpace F] (hp : 0 < p) (b : F) :
 
 /-- For `0 < p`, the `BMO^p` seminorm of the zero function vanishes. -/
 @[simp]
-theorem bmoSeminormLp_zero [CompleteSpace F] (hp : 0 < p) : bmoSeminormLp (0 : X → F) p μ = 0 :=
-  bmoSeminormLp_const hp 0
+theorem bmoSeminormLp_zero (hp : 0 < p) : bmoSeminormLp (0 : X → F) p μ = 0 := by
+  simp [bmoSeminormLp_def, ENNReal.zero_rpow_of_pos hp, ENNReal.zero_rpow_of_pos (inv_pos.2 hp)]
 
 /-- For `0 < p`, the `BMO^p` seminorm is homogeneous: `‖k • f‖_{BMO^p} = ‖k‖ₑ ‖f‖_{BMO^p}`. -/
 @[simp]
