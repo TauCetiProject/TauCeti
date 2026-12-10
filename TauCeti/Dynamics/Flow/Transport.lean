@@ -46,8 +46,8 @@ which carries the initial value.
   equation in Lagrangian coordinates, for any flow and any s-finite measure.
 * `TauCeti.IsFlowOn.integral_integral_fderiv_smul_eq_neg_integral`: the weak transport equation
   for a density carried along by a measure-preserving flow.
-* `TauCeti.integrable_comp_invFun_and_integral_norm_comp_invFun_eq`: a density transported by
-  measure-preserving homeomorphic time maps is integrable and keeps its `L¹` norm.
+* `TauCeti.integrable_comp_invFun` and `TauCeti.integral_norm_comp_invFun`: a density transported
+  by measure-preserving homeomorphic time maps is integrable and keeps its `L¹` norm.
 * `TauCeti.IsFlowOn.continuousOn_integral_comp_invFun_mul`: the transported density
   `ω₀ ∘ (φ t)⁻¹` is weakly continuous in time.
 * `TauCeti.IsFlowOn.integral_integral_sub_comp_invFun_mul_eq_zero`: subtracting the transported
@@ -95,18 +95,28 @@ variable [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [SFinite μ] {φ : 
   {ψ : ℝ × E → ℝ}
 
 omit [NormedSpace ℝ E] [SFinite μ] in
-/-- **Transported densities keep their `L¹` norm.** If the time maps `φ t`, `t ∈ [a, b]`, are
+/-- **Transported densities are integrable.** If the time maps `φ t`, `t ∈ [a, b]`, are
 homeomorphisms preserving `μ` and `ω₀` is integrable, then at every `t ∈ [a, b]` the transported
-density `ω₀ ∘ (φ t)⁻¹` is integrable, with the `L¹` norm of `ω₀`. -/
-theorem integrable_comp_invFun_and_integral_norm_comp_invFun_eq
+density `ω₀ ∘ (φ t)⁻¹` is integrable. -/
+theorem integrable_comp_invFun
     (he : ∀ t ∈ Icc a b, ∃ e : E ≃ₜ E, ⇑e = φ t ∧ MeasurePreserving e μ μ) {ω₀ : E → ℝ}
     (hω₀ : Integrable ω₀ μ) {t : ℝ} (ht : t ∈ Icc a b) :
-    Integrable (fun y ↦ ω₀ (invFun (φ t) y)) μ ∧
-      ∫ y, ‖ω₀ (invFun (φ t) y)‖ ∂μ = ∫ x, ‖ω₀ x‖ ∂μ := by
+    Integrable (fun y ↦ ω₀ (invFun (φ t) y)) μ := by
   obtain ⟨e, he', hmp⟩ := he t ht
   rw [← he']
-  exact ⟨MeasurePreserving.integrable_comp_invFun (e := e.toMeasurableEquiv) hmp hω₀,
-    MeasurePreserving.integral_comp_invFun (e := e.toMeasurableEquiv) hmp fun x ↦ ‖ω₀ x‖⟩
+  exact MeasurePreserving.integrable_comp_invFun (e := e.toMeasurableEquiv) hmp hω₀
+
+omit [NormedSpace ℝ E] [SFinite μ] in
+/-- **Transported densities keep their `L¹` norm.** If the time maps `φ t`, `t ∈ [a, b]`, are
+homeomorphisms preserving `μ`, then at every `t ∈ [a, b]` the transported density
+`ω₀ ∘ (φ t)⁻¹` has the `L¹` norm of `ω₀`. -/
+theorem integral_norm_comp_invFun
+    (he : ∀ t ∈ Icc a b, ∃ e : E ≃ₜ E, ⇑e = φ t ∧ MeasurePreserving e μ μ) (ω₀ : E → ℝ)
+    {t : ℝ} (ht : t ∈ Icc a b) :
+    ∫ y, ‖ω₀ (invFun (φ t) y)‖ ∂μ = ∫ x, ‖ω₀ x‖ ∂μ := by
+  obtain ⟨e, he', hmp⟩ := he t ht
+  rw [← he']
+  exact MeasurePreserving.integral_comp_invFun (e := e.toMeasurableEquiv) hmp fun x ↦ ‖ω₀ x‖
 
 namespace IsFlowOn
 
@@ -277,8 +287,7 @@ theorem integral_integral_sub_comp_invFun_mul_eq_zero (hφ : IsFlowOn v φ a b) 
       0 := by
   have ha : a ∈ Icc a b := left_mem_Icc.2 hab.le
   -- The transported initial density is integrable, with the `L¹` norm of `w a`.
-  have hint (t : ℝ) (ht : t ∈ Icc a b) :=
-    integrable_comp_invFun_and_integral_norm_comp_invFun_eq he (hw a ha) ht
+  have hint (t : ℝ) (ht : t ∈ Icc a b) := integrable_comp_invFun he (hw a ha) ht
   set D : ℝ → E → ℝ := fun t x ↦ fderiv ℝ ψ (t, x) (1, v t x)
   have hK : IsCompact (Prod.snd '' tsupport ψ) := hψc.image continuous_snd
   have hD : ContinuousOn (fun p : ℝ × E ↦ D p.1 p.2) (Icc a b ×ˢ univ) :=
@@ -294,14 +303,15 @@ theorem integral_integral_sub_comp_invFun_mul_eq_zero (hφ : IsFlowOn v φ a b) 
       (hDt.memLp_top_of_hasCompactSupport (HasCompactSupport.intro hK (hDK t ht)) μ)
   have hX := continuousOn_integral_mul isCompact_Icc hw hA hc hK hD hDK
   have hY := continuousOn_integral_mul (ρ := fun t y ↦ w a (invFun (φ t) y)) isCompact_Icc
-    (fun t ht ↦ (hint t ht).1) (fun t ht ↦ ((hint t ht).2).trans_le (hA a ha))
+    hint
+    (fun t ht ↦ (integral_norm_comp_invFun he (w a) ht).trans_le (hA a ha))
     (fun g hg hgc ↦ hφ.continuousOn_integral_comp_invFun_mul he (hw a ha) hg hgc) hK hD hDK
   have hT := hφ.integral_integral_comp_invFun_mul_fderiv_eq_neg_integral hv hφc he (hw a ha) hψ hψc
     hψs
   have hsplit : ∀ t ∈ Ioo a b, ∫ x, (w t x - w a (invFun (φ t) x)) * D t x ∂μ =
       (∫ x, w t x * D t x ∂μ) - ∫ x, w a (invFun (φ t) x) * D t x ∂μ := fun t ht ↦ by
     have ht' := Ioo_subset_Icc_self ht
-    rw [← integral_sub (hDi t ht' (hw t ht')) (hDi t ht' (hint t ht').1)]; congr 1; ext x; ring
+    rw [← integral_sub (hDi t ht' (hw t ht')) (hDi t ht' (hint t ht'))]; congr 1; ext x; ring
   rw [setIntegral_congr_fun measurableSet_Ioo hsplit,
     integral_sub (hX.integrableOn_Icc.mono_set Ioo_subset_Icc_self)
       (hY.integrableOn_Icc.mono_set Ioo_subset_Icc_self), hT, eq_neg_of_add_eq_zero_left hweak,

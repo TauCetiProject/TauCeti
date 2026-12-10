@@ -29,8 +29,9 @@ transport equation, a bound on its spatial derivative, and where it vanishes.
 * `TauCeti.fderiv_comp_timeDependentFlow_apply_eq_zero`: `G` solves the transport equation.
 * `TauCeti.norm_fderiv_comp_timeDependentFlow_apply_le`: the spatial derivative of `G` is at most
   `Lζ exp (L (T - t))` for `t ≤ T`.
-* `TauCeti.comp_timeDependentFlow_eq_zero_and_fderiv_eq_zero`: `G` and its derivative vanish off
-  a thickening of `tsupport ζ`.
+* `TauCeti.comp_timeDependentFlow_eq_zero_of_notMem_cthickening` and
+  `TauCeti.fderiv_comp_timeDependentFlow_eq_zero_of_notMem_cthickening`: `G` and its derivative
+  vanish off a thickening of `tsupport ζ`.
 -/
 
 public section
@@ -132,27 +133,39 @@ theorem dist_timeDependentFlow_le {V : ℝ} (hWV : ∀ s x, ‖W s x‖ ≤ V) (
     (fun u _ ↦ hWV u _) (mem_univ T) (mem_univ s)
   rwa [timeDependentFlow_self, ← dist_eq_norm, Real.norm_eq_abs] at h
 
-/-- If `‖W‖ ≤ V` and `t, T ∈ [a, c]`, the transported test function `ζ (Y t T x)` and its derivative
-vanish off the `V (c - a + 2)`-thickening of `tsupport ζ`. -/
-theorem comp_timeDependentFlow_eq_zero_and_fderiv_eq_zero {V : ℝ} (hWV : ∀ s x, ‖W s x‖ ≤ V)
-    {a c : ℝ} (hT : T ∈ Icc a c) {t : ℝ} (ht : t ∈ Icc a c) {x : E}
-    (hx : x ∉ cthickening (V * (c - a + 2)) (tsupport ζ)) :
-    ζ (timeDependentFlow W hW t T x) = 0 ∧
-      fderiv ℝ (fun p : ℝ × E ↦ ζ (timeDependentFlow W hW p.1 T p.2)) (t, x) = 0 := by
+/-- If `‖W‖ ≤ V` and `T ∈ [a, c]`, the transported test function `ζ (Y s T y)` vanishes at times
+`s ∈ (a - 1, c + 1)` and points `y` off the `V (c - a + 2)`-thickening of `tsupport ζ`. -/
+private theorem comp_timeDependentFlow_eq_zero_of_mem_Ioo {V : ℝ} (hWV : ∀ s x, ‖W s x‖ ≤ V)
+    {a c : ℝ} (hT : T ∈ Icc a c) {s : ℝ} (hs : s ∈ Ioo (a - 1) (c + 1)) {y : E}
+    (hy : y ∉ cthickening (V * (c - a + 2)) (tsupport ζ)) :
+    ζ (timeDependentFlow W hW s T y) = 0 := by
   have hV : 0 ≤ V := (norm_nonneg _).trans (hWV 0 0)
-  have hsub : ∀ s ∈ Ioo (a - 1) (c + 1), ∀ y ∉ cthickening (V * (c - a + 2)) (tsupport ζ),
-      ζ (timeDependentFlow W hW s T y) = 0 := by
-    intro s hs y hy
-    refine comp_timeDependentFlow_eq_zero hW T (S := Ioo (a - 1) (c + 1)) hs
-      fun ⟨q, hq, hqy⟩ ↦ hy (mem_cthickening_of_dist_le y q.2 _ _ hq.2 ?_)
-    rw [← hqy]
-    refine (dist_timeDependentFlow_le hW T hWV q.1 q.2).trans (mul_le_mul_of_nonneg_left ?_ hV)
-    rw [abs_le]; constructor <;> linarith [hq.1.1, hq.1.2, hT.1, hT.2]
-  refine ⟨hsub t ⟨by linarith [ht.1], by linarith [ht.2]⟩ x hx, ?_⟩
+  refine comp_timeDependentFlow_eq_zero hW T (S := Ioo (a - 1) (c + 1)) hs
+    fun ⟨q, hq, hqy⟩ ↦ hy (mem_cthickening_of_dist_le y q.2 _ _ hq.2 ?_)
+  rw [← hqy]
+  refine (dist_timeDependentFlow_le hW T hWV q.1 q.2).trans (mul_le_mul_of_nonneg_left ?_ hV)
+  rw [abs_le]; constructor <;> linarith [hq.1.1, hq.1.2, hT.1, hT.2]
+
+/-- If `‖W‖ ≤ V` and `t, T ∈ [a, c]`, the transported test function `ζ (Y t T x)` vanishes off the
+`V (c - a + 2)`-thickening of `tsupport ζ`. -/
+theorem comp_timeDependentFlow_eq_zero_of_notMem_cthickening {V : ℝ}
+    (hWV : ∀ s x, ‖W s x‖ ≤ V) {a c : ℝ} (hT : T ∈ Icc a c) {t : ℝ} (ht : t ∈ Icc a c) {x : E}
+    (hx : x ∉ cthickening (V * (c - a + 2)) (tsupport ζ)) :
+    ζ (timeDependentFlow W hW t T x) = 0 :=
+  comp_timeDependentFlow_eq_zero_of_mem_Ioo hW T hWV hT
+    ⟨by linarith [ht.1], by linarith [ht.2]⟩ hx
+
+/-- If `‖W‖ ≤ V` and `t, T ∈ [a, c]`, the derivative of the transported test function
+`(s, y) ↦ ζ (Y s T y)` vanishes at `(t, x)` for `x` off the `V (c - a + 2)`-thickening of
+`tsupport ζ`. -/
+theorem fderiv_comp_timeDependentFlow_eq_zero_of_notMem_cthickening {V : ℝ}
+    (hWV : ∀ s x, ‖W s x‖ ≤ V) {a c : ℝ} (hT : T ∈ Icc a c) {t : ℝ} (ht : t ∈ Icc a c) {x : E}
+    (hx : x ∉ cthickening (V * (c - a + 2)) (tsupport ζ)) :
+    fderiv ℝ (fun p : ℝ × E ↦ ζ (timeDependentFlow W hW p.1 T p.2)) (t, x) = 0 := by
   have h : (fun p : ℝ × E ↦ ζ (timeDependentFlow W hW p.1 T p.2)) =ᶠ[𝓝 (t, x)] fun _ ↦ 0 := by
     filter_upwards [prod_mem_nhds (Ioo_mem_nhds (by linarith [ht.1] : a - 1 < t)
       (by linarith [ht.2] : t < c + 1)) (isClosed_cthickening.isOpen_compl.mem_nhds hx)] with q hq
-    exact hsub q.1 hq.1 q.2 hq.2
+    exact comp_timeDependentFlow_eq_zero_of_mem_Ioo hW T hWV hT hq.1 hq.2
   rw [h.fderiv_eq]
   exact fderiv_const_apply _
 

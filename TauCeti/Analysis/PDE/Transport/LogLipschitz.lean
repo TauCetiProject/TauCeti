@@ -123,7 +123,8 @@ lemma integral_mul_eq_intervalIntegral_fderiv (hac : a < c) {A : ℝ}
   set Kc := cthickening (V * (c - a + 2)) (tsupport ζ)
   have hK : IsCompact Kc := hζc.isCompact.cthickening
   have hK0 : ∀ t ∈ Icc a c, ∀ x ∉ Kc, G (t, x) = 0 ∧ fderiv ℝ G (t, x) = 0 := fun t ht x hx ↦
-    comp_timeDependentFlow_eq_zero_and_fderiv_eq_zero hW T hWV hT ht hx
+    ⟨comp_timeDependentFlow_eq_zero_of_notMem_cthickening hW T hWV hT ht hx,
+      fderiv_comp_timeDependentFlow_eq_zero_of_notMem_cthickening hW T hWV hT ht hx⟩
   have hk : ContinuousOn (fun t ↦ ∫ x, ρ t x * fderiv ℝ G (t, x) (0, v t x - W t x)) (Icc a c) :=
     continuousOn_integral_mul isCompact_Icc hρ hA hρc hK
       (G := fun t x ↦ fderiv ℝ G (t, x) (0, v t x - W t x))
@@ -190,7 +191,7 @@ lemma abs_integral_mul_le_of_norm_sub_le (hac : a < c) {A : ℝ}
               _).trans ?_
             exact mul_le_mul (mul_le_mul_of_nonneg_left he Lζ.coe_nonneg)
               (hB t ⟨ht.1.le, ht.2⟩ x hx) (norm_nonneg _) (by positivity)
-          · rw [(comp_timeDependentFlow_eq_zero_and_fderiv_eq_zero hW T hWV hT ht' hx).2]
+          · rw [fderiv_comp_timeDependentFlow_eq_zero_of_notMem_cthickening hW T hWV hT ht' hx]
             simp only [zero_apply, norm_zero]
             positivity)
     _ ≤ A * (Lζ * exp (L * (T - a)) * B) := by

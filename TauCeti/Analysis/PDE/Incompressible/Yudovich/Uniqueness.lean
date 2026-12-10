@@ -86,15 +86,14 @@ theorem comp_ae_eq_of_isFlowOn_convolution_biotSavartKernel (hac : a < c) {w : �
     obtain ⟨e, he, -⟩ := hφ.exists_homeomorph_of_logLipschitzWith hcont hLL ht
     exact ⟨e, he, he ▸ o.measurePreserving_of_isFlowOn_convolution_biotSavartKernel hω hA hM
       hcont hφ ht⟩
-  have hint (t : ℝ) (ht : t ∈ Icc a c) :=
-    integrable_comp_invFun_and_integral_norm_comp_invFun_eq he (hω a ha) ht
+  have hint (t : ℝ) (ht : t ∈ Icc a c) := integrable_comp_invFun he (hω a ha) ht
   have hbd {g : E → ℝ} (hg : Continuous g) (hgc : HasCompactSupport g) {f : E → ℝ}
       (hf : Integrable f) : Integrable fun x ↦ f x * g x :=
     hf.mul_of_top_left (hg.memLp_top_of_hasCompactSupport hgc _)
   have hρ0 := ae_eq_zero_of_weak_continuity_equation (A := 2 * A) (V := √(2 * A * M / π))
     (C := (7 * (A + M)).toNNReal) (ρ := fun t y ↦ w t y - w a (invFun (φ t) y))
     (v := fun t ↦ w t ⋆[lsmul ℝ ℝ] o.biotSavartKernel) hac
-    (fun t ht ↦ (hω t ht).sub (hint t ht).1) (fun t ht ↦ ?_) (fun g hg hgc ↦ ?_)
+    (fun t ht ↦ (hω t ht).sub (hint t ht)) (fun t ht ↦ ?_) (fun g hg hgc ↦ ?_)
     (fun t ht x ↦ o.norm_convolution_biotSavartKernel_le_of_integral_norm_le hM0 (hω t ht)
       (hA t ht) (hM t ht) x) hLL hcont fun ψ hψ hψc hψs ↦
       hφ.integral_integral_sub_comp_invFun_mul_eq_zero hac hω hA hc
@@ -110,14 +109,14 @@ theorem comp_ae_eq_of_isFlowOn_convolution_biotSavartKernel (hac : a < c) {w : �
       (EventuallyEq.of_eq (funext fun x ↦ congrArg (w a) (leftInverse_invFun e.injective x)))
   · calc ∫ y, ‖w t y - w a (invFun (φ t) y)‖
         ≤ ∫ y, (‖w t y‖ + ‖w a (invFun (φ t) y)‖) :=
-          integral_mono ((hω t ht).sub (hint t ht).1).norm ((hω t ht).norm.add (hint t ht).1.norm)
+          integral_mono ((hω t ht).sub (hint t ht)).norm ((hω t ht).norm.add (hint t ht).norm)
             fun y ↦ norm_sub_le _ _
       _ ≤ 2 * A := by
-          rw [integral_add (hω t ht).norm (hint t ht).1.norm, (hint t ht).2]
+          rw [integral_add (hω t ht).norm (hint t ht).norm, integral_norm_comp_invFun he (w a) ht]
           linarith [hA t ht, hA a ha]
   · refine ((hc g hg hgc).sub
       (hφ.continuousOn_integral_comp_invFun_mul he (hω a ha) hg hgc)).congr fun t ht ↦ ?_
-    rw [Pi.sub_apply, ← integral_sub (hbd hg hgc (hω t ht)) (hbd hg hgc (hint t ht).1)]
+    rw [Pi.sub_apply, ← integral_sub (hbd hg hgc (hω t ht)) (hbd hg hgc (hint t ht))]
     congr 1; ext x; ring
 
 /-- **Yudovich solutions are Lagrangian.** A Yudovich solution on `[a, b)` agrees at almost every

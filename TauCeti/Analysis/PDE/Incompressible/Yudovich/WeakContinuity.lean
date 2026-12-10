@@ -112,7 +112,6 @@ lemma integrableOn_integral_mul_fderiv (h : o.IsYudovichSolution ω₀ ω a b) {
     IntegrableOn (fun t ↦ ∫ x, ω t x * fderiv ℝ ζ x
       ((ω t ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x)) (Ioo a b) := by
   obtain ⟨A, M, -, hM0, hb⟩ := h.exists_bounds
-  obtain ⟨Bζ, hBζ⟩ := hζ.continuous.bounded_above_of_compact_support hζc
   obtain ⟨Dζ, hDζ⟩ :=
     (hζ.continuous_fderiv one_ne_zero).bounded_above_of_compact_support (hζc.fderiv ℝ)
   have hFc : Continuous fun q : E × E ↦ fderiv ℝ ζ q.1 q.2 :=
@@ -121,7 +120,7 @@ lemma integrableOn_integral_mul_fderiv (h : o.IsYudovichSolution ω₀ ω a b) {
     (h.aestronglyMeasurable.mul (hFc.comp_aestronglyMeasurable
       (measurable_snd.aestronglyMeasurable.prodMk h.aestronglyMeasurable_velocity))))
     _ (hb.mono fun t ht ↦
-      (o.integrable_mul_and_norm_integral_le hM0 ht.1 ht.2.1 ht.2.2 hζ hBζ hDζ).2.2.2)
+      o.norm_integral_mul_fderiv_convolution_biotSavartKernel_le hM0 ht.1 ht.2.1 ht.2.2 hDζ)
 
 /-- **The time identity.** For a Yudovich solution and a smooth compactly supported `ζ`, at almost
 every time `t ∈ (a, b)`,
@@ -132,18 +131,21 @@ theorem ae_integral_mul_eq (h : o.IsYudovichSolution ω₀ ω a b)
       ∫ s in a..t, ∫ x, ω s x * fderiv ℝ ζ x ((ω s ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) := by
   rcases le_or_gt b a with hba | hab
   · simp [Ioo_eq_empty_of_le hba]
-  obtain ⟨A, M, -, hM0, hb⟩ := h.exists_bounds
+  obtain ⟨A, M, -, -, hb⟩ := h.exists_bounds
   have hζ1 : ContDiff ℝ 1 ζ := hζ.of_le (by simp)
   obtain ⟨Bζ, hBζ⟩ := hζ1.continuous.bounded_above_of_compact_support hζc
   obtain ⟨Dζ, hDζ⟩ :=
     (hζ1.continuous_fderiv one_ne_zero).bounded_above_of_compact_support (hζc.fderiv ℝ)
-  have hI := fun t (ht : Integrable (ω t) ∧ ∫ y, ‖ω t y‖ ≤ A ∧ ∀ᵐ y, ‖ω t y‖ ≤ M) ↦
-    o.integrable_mul_and_norm_integral_le hM0 ht.1 ht.2.1 ht.2.2 hζ1 hBζ hDζ
+  have hBζ0 : 0 ≤ Bζ := (norm_nonneg _).trans (hBζ 0)
   -- The two time integrands are measurable and bounded, hence integrable on `(a, b)`.
   have hgi : IntegrableOn (fun t ↦ ∫ x, ω t x * ζ x) (Ioo a b) :=
     .of_bound measure_Ioo_lt_top (AEStronglyMeasurable.integral_prod_right'
       (h.aestronglyMeasurable.mul hζ.continuous.aestronglyMeasurable.comp_snd))
-      _ (hb.mono fun t ht ↦ (hI t ht).2.2.1)
+      (A * Bζ) (hb.mono fun t ht ↦ by
+        refine (norm_integral_le_of_norm_le (ht.1.norm.mul_const Bζ)
+          (ae_of_all _ fun x ↦ ?_)).trans ?_
+        · rw [norm_mul]; exact mul_le_mul_of_nonneg_left (hBζ x) (norm_nonneg _)
+        · rw [integral_mul_const]; exact mul_le_mul_of_nonneg_right ht.2.1 hBζ0)
   refine ae_eq_const_add_primitive hab hgi (h.integrableOn_integral_mul_fderiv hζ1 hζc)
     fun χ hχ hχc hχb ↦ ?_
   have hχ1 : Differentiable ℝ χ := hχ.differentiable (by simp)
@@ -156,7 +158,8 @@ theorem ae_integral_mul_eq (h : o.IsYudovichSolution ω₀ ω a b)
       fderiv ℝ ζ x ((ω t ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x)) = deriv χ t * (∫ x, ω t x * ζ x) +
       χ t * ∫ x, ω t x * fderiv ℝ ζ x ((ω t ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) := by
     filter_upwards [hb] with t ht
-    obtain ⟨hi₁, hi₂, -, -⟩ := hI t ht
+    have hi₁ := ht.1.mul_bdd hζ1.continuous.aestronglyMeasurable (ae_of_all _ hBζ)
+    have hi₂ := o.integrable_mul_fderiv_convolution_biotSavartKernel ht.1 ht.2.2 hζ1 hDζ
     rw [← integral_const_mul, ← integral_const_mul, ← integral_add (hi₁.const_mul _)
       (hi₂.const_mul _)]
     congr 1; ext x; ring

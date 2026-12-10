@@ -17,9 +17,10 @@ import TauCeti.MeasureTheory.Function.L2Space.Integral
 
 For a vorticity `w` with `∫ |w| ≤ A` and `|w| ≤ M` almost everywhere, the velocity
 `u = w ⋆ K` is bounded by `√(2 A M / π)`
-(`Orientation.norm_convolution_biotSavartKernel_le_of_integral_norm_le`), and the pairings
-`∫ w ζ` and `∫ w ⟪u, ∇ζ⟫` with a `C¹` function `ζ` are bounded accordingly
-(`Orientation.integrable_mul_and_norm_integral_le`).
+(`Orientation.norm_convolution_biotSavartKernel_le_of_integral_norm_le`), and the pairing
+`∫ w ⟪u, ∇ζ⟫` with a `C¹` function `ζ` is integrable
+(`Orientation.integrable_mul_fderiv_convolution_biotSavartKernel`) and bounded accordingly
+(`Orientation.norm_integral_mul_fderiv_convolution_biotSavartKernel_le`).
 
 Truncating the Biot–Savart integral to an annulus `r ≤ |x - y| ≤ R` changes it by at most
 `M r + A / (2 π R)` (`Orientation.norm_convolution_sub_setIntegral_le`). Each truncation is a
@@ -50,37 +51,35 @@ theorem norm_convolution_biotSavartKernel_le_of_integral_norm_le {w : E → ℝ}
     (div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_right
       (by linarith : 2 * ∫ y, ‖w y‖ ≤ 2 * A) hM0) Real.pi_pos.le))
 
+/-- Let `w` be an integrable vorticity with `|w| ≤ M` almost everywhere, with velocity
+`u = w ⋆ K`, and let `ζ` be `C¹` with `‖∇ζ‖ ≤ Dζ`. Then `w ⟪u, ∇ζ⟫` is integrable. -/
+theorem integrable_mul_fderiv_convolution_biotSavartKernel {w : E → ℝ} {M Dζ : ℝ} {ζ : E → ℝ}
+    (hw : Integrable w) (hM : ∀ᵐ y, ‖w y‖ ≤ M) (hζ : ContDiff ℝ 1 ζ)
+    (hDζ : ∀ x, ‖fderiv ℝ ζ x‖ ≤ Dζ) :
+    Integrable (fun x ↦ w x * fderiv ℝ ζ x ((w ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x)) :=
+  hw.mul_bdd ((hζ.continuous_fderiv one_ne_zero).clm_apply
+      (o.logLipschitzWith_convolution_biotSavartKernel hw hM).continuous).aestronglyMeasurable
+    (ae_of_all _ fun x ↦ (le_opNorm _ _).trans (mul_le_mul (hDζ x)
+      (o.norm_convolution_biotSavartKernel_le hw hM x) (norm_nonneg _)
+      ((norm_nonneg _).trans (hDζ 0))))
+
 /-- Let `w` be a vorticity with `∫ |w| ≤ A` and `|w| ≤ M` almost everywhere, with velocity
-`u = w ⋆ K`, and let `ζ` be `C¹` with `|ζ| ≤ Bζ` and `‖∇ζ‖ ≤ Dζ`. Then `w ζ` and `w ⟪u, ∇ζ⟫` are
-integrable, `‖∫ w ζ‖ ≤ A Bζ` and `‖∫ w ⟪u, ∇ζ⟫‖ ≤ A Dζ V`, where `V = √(2 A M / π)` bounds
+`u = w ⋆ K`, and let `‖∇ζ‖ ≤ Dζ`. Then `‖∫ w ⟪u, ∇ζ⟫‖ ≤ A Dζ V`, where `V = √(2 A M / π)` bounds
 `u`. -/
-theorem integrable_mul_and_norm_integral_le {w : E → ℝ} {A M Bζ Dζ : ℝ} {ζ : E → ℝ}
-    (hM0 : 0 ≤ M) (hw : Integrable w) (hA : ∫ y, ‖w y‖ ≤ A) (hM : ∀ᵐ y, ‖w y‖ ≤ M)
-    (hζ : ContDiff ℝ 1 ζ) (hBζ : ∀ x, ‖ζ x‖ ≤ Bζ) (hDζ : ∀ x, ‖fderiv ℝ ζ x‖ ≤ Dζ) :
-    Integrable (fun x ↦ w x * ζ x) ∧
-      Integrable (fun x ↦ w x * fderiv ℝ ζ x ((w ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x)) ∧
-      ‖∫ x, w x * ζ x‖ ≤ A * Bζ ∧
-      ‖∫ x, w x * fderiv ℝ ζ x ((w ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x)‖ ≤
-        A * (Dζ * √(2 * A * M / π)) := by
-  set V := √(2 * A * M / π)
-  have hBζ0 : 0 ≤ Bζ := (norm_nonneg _).trans (hBζ 0)
+theorem norm_integral_mul_fderiv_convolution_biotSavartKernel_le {w : E → ℝ} {A M Dζ : ℝ}
+    {ζ : E → ℝ} (hM0 : 0 ≤ M) (hw : Integrable w) (hA : ∫ y, ‖w y‖ ≤ A)
+    (hM : ∀ᵐ y, ‖w y‖ ≤ M) (hDζ : ∀ x, ‖fderiv ℝ ζ x‖ ≤ Dζ) :
+    ‖∫ x, w x * fderiv ℝ ζ x ((w ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x)‖ ≤
+      A * (Dζ * √(2 * A * M / π)) := by
   have hDζ0 : 0 ≤ Dζ := (norm_nonneg _).trans (hDζ 0)
-  have huc : Continuous (w ⋆[lsmul ℝ ℝ] o.biotSavartKernel) :=
-    (o.logLipschitzWith_convolution_biotSavartKernel hw hM).continuous
-  have hF : Continuous fun x ↦ fderiv ℝ ζ x ((w ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x) :=
-    (hζ.continuous_fderiv one_ne_zero).clm_apply huc
-  have hFb (x : E) : ‖fderiv ℝ ζ x ((w ⋆[lsmul ℝ ℝ] o.biotSavartKernel) x)‖ ≤ Dζ * V :=
-    (le_opNorm _ _).trans (mul_le_mul (hDζ x)
+  refine (norm_integral_le_of_norm_le (hw.norm.mul_const (Dζ * √(2 * A * M / π)))
+    (ae_of_all _ fun x ↦ ?_)).trans ?_
+  · rw [norm_mul]
+    exact mul_le_mul_of_nonneg_left ((le_opNorm _ _).trans (mul_le_mul (hDζ x)
       (o.norm_convolution_biotSavartKernel_le_of_integral_norm_le hM0 hw hA hM x)
-      (norm_nonneg _) hDζ0)
-  have hi₁ := hw.mul_bdd hζ.continuous.aestronglyMeasurable (ae_of_all _ hBζ)
-  have hi₂ := hw.mul_bdd hF.aestronglyMeasurable (ae_of_all _ hFb)
-  have hbound {f : E → ℝ} {C : ℝ} (hC : 0 ≤ C) (hf : ∀ x, ‖f x‖ ≤ C) :
-      ‖∫ x, w x * f x‖ ≤ A * C := by
-    refine (norm_integral_le_of_norm_le (hw.norm.mul_const C) (ae_of_all _ fun x ↦ ?_)).trans ?_
-    · rw [norm_mul]; exact mul_le_mul_of_nonneg_left (hf x) (norm_nonneg _)
-    · rw [integral_mul_const]; exact mul_le_mul_of_nonneg_right hA hC
-  exact ⟨hi₁, hi₂, hbound hBζ0 hBζ, hbound (mul_nonneg hDζ0 (Real.sqrt_nonneg _)) hFb⟩
+      (norm_nonneg _) hDζ0)) (norm_nonneg _)
+  · rw [integral_mul_const]
+    exact mul_le_mul_of_nonneg_right hA (mul_nonneg hDζ0 (Real.sqrt_nonneg _))
 
 /-- Outside the annulus `r ≤ |x - y| ≤ R`, the Biot–Savart integral of `w` at `x` is at most
 `M r + A / (2 π R)`. -/
