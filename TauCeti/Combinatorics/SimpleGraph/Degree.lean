@@ -24,7 +24,7 @@ set, without requiring a finite vertex set; a pretransitive one makes all such d
 
 A vertex outside a finite set `s` has, among the vertices of `s`, as many neighbours in `G` and in
 `Gᶜ` together as `s` has vertices: the degree count behind `SimpleGraph.degree_compl`, relative to
-`s`.
+`s`. A vertex with a neighbour outside `s` has fewer neighbours in `s` than its degree.
 
 ## Main results
 
@@ -36,6 +36,9 @@ A vertex outside a finite set `s` has, among the vertices of `s`, as many neighb
   neighbours.
 * `SimpleGraph.card_filter_adj_add_card_filter_compl_adj`: the neighbours in `s` of a vertex
   outside `s`, in `G` and in `Gᶜ`, number `#s` together.
+* `SimpleGraph.card_filter_adj_le_degree`, `SimpleGraph.card_filter_adj_lt_degree`: a vertex has
+  at most its degree many neighbours in a finite set `s`, and fewer when it has a neighbour
+  outside `s`.
 * `SimpleGraph.IsRegularOfDegree.two_mul_card_edgeFinset`: a `d`-regular graph on `n` vertices has
   `2 e = n d` edges, so for `d ≥ 2` it has at least as many edges as vertices
   (`SimpleGraph.IsRegularOfDegree.card_le_card_edgeFinset`).
@@ -123,6 +126,24 @@ theorem card_filter_adj_add_card_filter_compl_adj {V : Type*} {G : SimpleGraph V
   congr 2
   refine filter_congr fun w hw ↦ ?_
   simp [compl_adj, show v ≠ w from fun hvw ↦ hv (hvw ▸ hw)]
+
+open Finset in
+/-- A vertex has at most its degree many neighbours in a finite set `s`. -/
+theorem card_filter_adj_le_degree {V : Type*} {G : SimpleGraph V} [DecidableRel G.Adj] (v : V)
+    [Fintype (G.neighborSet v)] (s : Finset V) : #{w ∈ s | G.Adj v w} ≤ G.degree v := by
+  rw [← card_neighborFinset_eq_degree]
+  exact card_le_card fun w hw ↦ (G.mem_neighborFinset v w).2 (mem_filter.1 hw).2
+
+open Finset in
+/-- A vertex with a neighbour outside a finite set `s` has fewer than its degree many neighbours
+in `s`. -/
+theorem card_filter_adj_lt_degree {V : Type*} {G : SimpleGraph V} [DecidableRel G.Adj]
+    {v w : V} [Fintype (G.neighborSet v)] {s : Finset V} (hvw : G.Adj v w) (hw : w ∉ s) :
+    #{z ∈ s | G.Adj v z} < G.degree v := by
+  rw [← card_neighborFinset_eq_degree]
+  refine card_lt_card ((ssubset_iff_of_subset fun z hz ↦ ?_).2 ⟨w, by simpa using hvw, ?_⟩)
+  · exact (G.mem_neighborFinset v z).2 (mem_filter.1 hz).2
+  · simp [hw]
 
 open Finset in
 /-- **The handshake lemma for a regular graph**: a `d`-regular graph on `n` vertices has `e` edges

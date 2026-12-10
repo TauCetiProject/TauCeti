@@ -20,7 +20,8 @@ The equivalence does not change the vertex set of a component.
 Every vertex of a connected component with at least two vertices has a neighbour inside it.
 For a graph on a subset `s` of the vertices, the supports of distinct components have disjoint
 images in `V`, and for the subgraph induced on `s` a neighbour in `s` of a vertex of a component
-lies in the same component.
+lies in the same component. In a preconnected graph, every set of vertices other than the empty
+set and the whole vertex set has an edge leaving it.
 Deleting any vertex leaves each connected component not containing it as a single component.
 The functions on the connected components are the functions on the vertices that are constant
 along the edges; with finitely many components they number `Nat.card β` raised to the number of
@@ -32,6 +33,8 @@ components.
   reachability.
 * `SimpleGraph.Reachable.of_forall_adj_reachable`: reachability transfers from `G₁` to `G₂` when
   the ends of every edge of `G₁` are joined in `G₂`.
+* `SimpleGraph.Preconnected.exists_adj_of_mem_of_notMem`: in a preconnected graph, a set
+  containing one vertex and missing another has an edge leaving it.
 * `SimpleGraph.ConnectedComponent.funEquiv`: the functions on the connected components are the
   functions on the vertices that are constant along the edges.
 * `SimpleGraph.natCard_subtype_forall_adj_eq`: with finitely many components, those functions
@@ -187,6 +190,15 @@ theorem Reachable.of_forall_adj_reachable {V : Type*} {G₁ G₂ : SimpleGraph V
   rw [reachable_iff_reflTransGen] at huv ⊢
   exact Relation.ReflTransGen.lift' id
     (fun a b hab ↦ (reachable_iff_reflTransGen a b).mp (h hab)) _ _ huv
+
+/-- In a preconnected graph, a set of vertices that contains one vertex and misses another has a
+vertex with a neighbour outside it. -/
+theorem Preconnected.exists_adj_of_mem_of_notMem {V : Type*} {G : SimpleGraph V}
+    (hG : G.Preconnected) {s : Set V} {a b : V} (ha : a ∈ s) (hb : b ∉ s) :
+    ∃ v ∈ s, ∃ w ∉ s, G.Adj v w := by
+  obtain ⟨p⟩ := hG a b
+  obtain ⟨d, -, hd, hd'⟩ := p.exists_boundary_dart s ha hb
+  exact ⟨d.fst, hd, d.snd, hd', d.adj⟩
 
 /-- The functions on the connected components of a graph are the functions on its vertices that
 are constant along its edges. -/
