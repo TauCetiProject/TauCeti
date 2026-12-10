@@ -29,46 +29,6 @@ open scoped PseudoDoubleCategoryStruct CategoryTheory.Bicategory
 
 namespace Companion
 
-section UnitorCoherence
-
-variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
-
-private theorem whiskerLeft_rightUnitorInv_vcomp_associatorInv {a b c : D}
-    (m : Loose a b) (n : Loose b c) :
-    vcomp (hcomp (cellId m) (rightUnitorInv n)) (associatorInv m n (looseId c))
-        (Category.id_comp _) (Category.id_comp _) =
-      rightUnitorInv (m ⊙ n) := by
-  let a' : LooseBicat D := ⟨a⟩; let b' : LooseBicat D := ⟨b⟩; let c' : LooseBicat D := ⟨c⟩
-  let m' : a' ⟶ b' := m; let n' : b' ⟶ c' := n
-  have hb : CategoryTheory.Bicategory.whiskerLeft m'
-      (CategoryTheory.Bicategory.rightUnitor n').inv ≫
-      (CategoryTheory.Bicategory.associator m' n' (𝟙 c')).inv =
-      (CategoryTheory.Bicategory.rightUnitor (m' ≫ n')).inv := by bicategory
-  dsimp only [a', b', c', m', n', Quiver.Hom, CategoryStruct.comp, CategoryStruct.id,
-    Bicategory.homCategory, LooseHom.category, Bicategory.toCategoryStruct,
-    LooseBicat.categoryStruct] at hb
-  simpa only [LooseBicat.rightUnitor_inv, LooseBicat.associator_inv,
-    LooseBicat.whiskerLeft_def, Globular.comp_def, Globular.whiskerLeft_def] using hb
-
-private theorem associatorInv_vcomp_whiskerRight_leftUnitor {a b c : D}
-    (n : Loose a b) (p : Loose b c) :
-    vcomp (associatorInv (looseId a) n p) (hcomp (leftUnitor n) (cellId p))
-        (Category.id_comp _) (Category.id_comp _) =
-      leftUnitor (n ⊙ p) := by
-  let a' : LooseBicat D := ⟨a⟩; let b' : LooseBicat D := ⟨b⟩; let c' : LooseBicat D := ⟨c⟩
-  let n' : a' ⟶ b' := n; let p' : b' ⟶ c' := p
-  have hb : (CategoryTheory.Bicategory.associator (𝟙 a') n' p').inv ≫
-      CategoryTheory.Bicategory.whiskerRight
-        (CategoryTheory.Bicategory.leftUnitor n').hom p' =
-      (CategoryTheory.Bicategory.leftUnitor (n' ≫ p')).hom := by bicategory
-  dsimp only [a', b', c', n', p', Quiver.Hom, CategoryStruct.comp, CategoryStruct.id,
-    Bicategory.homCategory, LooseHom.category, Bicategory.toCategoryStruct,
-    LooseBicat.categoryStruct] at hb
-  simpa only [LooseBicat.leftUnitor_hom, LooseBicat.associator_inv,
-    LooseBicat.whiskerRight_def, Globular.comp_def, Globular.whiskerRight_def] using hb
-
-end UnitorCoherence
-
 section VComp
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
@@ -104,6 +64,17 @@ private theorem slideEquiv_symm_vcomp_top_left {a b d f' : D}
         (hcomp (cellId m) (rightUnitorInv G₁.loose))
         (hcomp (cellId m) (hcomp (cellId G₁.loose) G₂.unit))
         (f₁₂ := 𝟙 a) (g₁₂ := g₁) (f₂₃ := 𝟙 a) (g₂₃ := g₂)]
+  have hcoh :
+      vcomp (hcomp (cellId m) (rightUnitorInv G₁.loose))
+          (associatorInv m G₁.loose (looseId d))
+          (Category.id_comp _) (Category.id_comp _) =
+        rightUnitorInv (m ⊙ G₁.loose) := by
+    have hb := (CategoryTheory.Bicategory.rightUnitor_comp_inv
+      (a := (⟨a⟩ : LooseBicat D)) (b := ⟨b⟩) (c := ⟨d⟩) m G₁.loose).symm
+    simp only [LooseBicat.hom_comp_def, LooseBicat.rightUnitor_inv,
+      LooseBicat.associator_inv, LooseBicat.whiskerLeft_def,
+      Globular.whiskerLeft_def] at hb
+    exact hb
   rw [← PseudoDoubleCategory.vcomp_assoc (rightUnitorInv m) (hcomp (cellId m) G₁.unit) _
       (f₁₂ := 𝟙 a) (g₁₂ := g₁),
     PseudoDoubleCategory.vcomp_assoc (vcomp (rightUnitorInv m) (hcomp (cellId m) G₁.unit)
@@ -116,7 +87,7 @@ private theorem slideEquiv_symm_vcomp_top_left {a b d f' : D}
     ← globular_vcomp_vcomp (α := hcomp (cellId m) (rightUnitorInv G₁.loose))
       (β := associatorInv m G₁.loose (looseId d))
       (γ := hcomp (hcomp (cellId m) (cellId G₁.loose)) G₂.unit),
-    whiskerLeft_rightUnitorInv_vcomp_associatorInv m G₁.loose,
+    hcoh,
     PseudoDoubleCategory.hcomp_cellId m G₁.loose,
     ← PseudoDoubleCategory.vcomp_assoc (vcomp (rightUnitorInv m) (hcomp (cellId m) G₁.unit)
       (Category.id_comp (𝟙 a)) (Category.id_comp g₁)) (rightUnitorInv (m ⊙ G₁.loose))
@@ -241,6 +212,17 @@ private theorem slideEquiv_symm_vcomp_bot {a c e f' : D}
     rw [← PseudoDoubleCategory.vcomp_id (cellId p),
       PseudoDoubleCategory.interchange (hf := Category.comp_id f₁) (hg := Category.comp_id (𝟙 e))
         (hh := Category.comp_id (𝟙 f'))]
+  have hcoh :
+      vcomp (associatorInv (looseId c) F₂.loose p)
+          (hcomp (leftUnitor F₂.loose) (cellId p))
+          (Category.id_comp _) (Category.id_comp _) =
+        leftUnitor (F₂.loose ⊙ p) := by
+    have hb := (CategoryTheory.Bicategory.leftUnitor_comp
+      (a := (⟨c⟩ : LooseBicat D)) (b := ⟨e⟩) (c := ⟨f'⟩) F₂.loose p).symm
+    simp only [LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom,
+      LooseBicat.associator_inv, LooseBicat.whiskerRight_def,
+      Globular.whiskerRight_def] at hb
+    exact hb
   rw [← globular_vcomp_vcomp (α := associatorInv F₁.loose F₂.loose p)
       (β := vcomp (hcomp (hcomp F₁.counit (cellId F₂.loose)) (cellId p))
         (hcomp (leftUnitor F₂.loose) (cellId p)) (Category.comp_id f₁) (Category.comp_id (𝟙 f')))
@@ -252,7 +234,7 @@ private theorem slideEquiv_symm_vcomp_bot {a c e f' : D}
     PseudoDoubleCategory.hcomp_cellId F₂.loose p,
     vcomp_globular_vcomp (α := hcomp F₁.counit (cellId (F₂.loose ⊙ p)))
       (β := associatorInv (looseId c) F₂.loose p),
-    associatorInv_vcomp_whiskerRight_leftUnitor F₂.loose p,
+    hcoh,
     PseudoDoubleCategory.vcomp_assoc _
       (hcomp F₂.counit (cellId p)) (leftUnitor p)
       (f₁₂ := f₁ ≫ f₂) (g₁₂ := 𝟙 f') (f₂₃ := f₂) (g₂₃ := 𝟙 f'),
@@ -476,22 +458,8 @@ private theorem slideEquiv_symm_hcomp_top {a b c c' : D} {h : c ⟶ c'}
       (f₁₂ := 𝟙 a) (g₁₂ := h) (f₂₃ := 𝟙 a) (g₂₃ := h),
     PseudoDoubleCategory.associator_naturality (cellId m₁) (cellId m₂) H.unit,
     ← PseudoDoubleCategory.vcomp_assoc (rightUnitorInv (m₁ ⊙ m₂)) (associator m₁ m₂ (looseId c)) _
-      (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 c) (f₂₃ := 𝟙 a) (g₂₃ := h)]
-  have hcoh :
-      vcomp (rightUnitorInv (m₁ ⊙ m₂)) (associator m₁ m₂ (looseId c))
-        (Category.id_comp _) (Category.id_comp _) = hcomp (cellId m₁) (rightUnitorInv m₂) := by
-    let a' : LooseBicat D := ⟨a⟩; let b' : LooseBicat D := ⟨b⟩; let c' : LooseBicat D := ⟨c⟩
-    let m₁' : a' ⟶ b' := m₁; let m₂' : b' ⟶ c' := m₂
-    have hb : (CategoryTheory.Bicategory.rightUnitor (m₁' ≫ m₂')).inv ≫
-        (CategoryTheory.Bicategory.associator m₁' m₂' (𝟙 c')).hom =
-        CategoryTheory.Bicategory.whiskerLeft m₁'
-          (CategoryTheory.Bicategory.rightUnitor m₂').inv := by bicategory
-    dsimp only [a', b', c', m₁', m₂', Quiver.Hom, CategoryStruct.comp, CategoryStruct.id,
-      Bicategory.homCategory, LooseHom.category, Bicategory.toCategoryStruct,
-      LooseBicat.categoryStruct] at hb
-    simpa only [LooseBicat.rightUnitor_inv, LooseBicat.associator_hom, LooseBicat.whiskerLeft_def,
-      Globular.comp_def, Globular.whiskerLeft_def] using hb
-  rw [hcoh]
+      (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 c) (f₂₃ := 𝟙 a) (g₂₃ := h),
+    PseudoDoubleCategory.rightUnitorInv_vcomp_associator m₁ m₂]
 
 private theorem slideEquiv_symm_hcomp_bot {a a' b' c' : D} {f : a ⟶ a'}
     (F : Companion f) (n₁ : Loose a' b') (n₂ : Loose b' c') :
@@ -510,18 +478,14 @@ private theorem slideEquiv_symm_hcomp_bot {a a' b' c' : D} {f : a ⟶ a'}
       (β := associator (looseId a') n₁ n₂) (γ := leftUnitor (n₁ ⊙ n₂))]
   have hcoh :
       vcomp (associator (looseId a') n₁ n₂) (leftUnitor (n₁ ⊙ n₂))
-        (Category.id_comp _) (Category.id_comp _) = hcomp (leftUnitor n₁) (cellId n₂) := by
-    let a'' : LooseBicat D := ⟨a'⟩; let b'' : LooseBicat D := ⟨b'⟩; let c'' : LooseBicat D := ⟨c'⟩
-    let n₁' : a'' ⟶ b'' := n₁; let n₂' : b'' ⟶ c'' := n₂
-    have hb : (CategoryTheory.Bicategory.associator (𝟙 a'') n₁' n₂').hom ≫
-        (CategoryTheory.Bicategory.leftUnitor (n₁' ≫ n₂')).hom =
-        CategoryTheory.Bicategory.whiskerRight
-          (CategoryTheory.Bicategory.leftUnitor n₁').hom n₂' := by bicategory
-    dsimp only [a'', b'', c'', n₁', n₂', Quiver.Hom, CategoryStruct.comp, CategoryStruct.id,
-      Bicategory.homCategory, LooseHom.category, Bicategory.toCategoryStruct,
-      LooseBicat.categoryStruct] at hb
-    simpa only [LooseBicat.leftUnitor_hom, LooseBicat.associator_hom, LooseBicat.whiskerRight_def,
-      Globular.comp_def, Globular.whiskerRight_def] using hb
+          (Category.id_comp _) (Category.id_comp _) =
+        hcomp (leftUnitor n₁) (cellId n₂) := by
+    have hb := (CategoryTheory.Bicategory.leftUnitor_whiskerRight
+      (a := (⟨a'⟩ : LooseBicat D)) (b := ⟨b'⟩) (c := ⟨c'⟩) n₁ n₂).symm
+    simp only [LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom,
+      LooseBicat.associator_hom, LooseBicat.whiskerRight_def,
+      Globular.whiskerRight_def] at hb
+    exact hb
   rw [hcoh]
 
 private theorem slideEquiv_symm_hcomp_mid_assoc1 {a b b' c' : D} {g : b ⟶ b'}

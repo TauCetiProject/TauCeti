@@ -477,17 +477,6 @@ theorem slideEquiv_cellId {a b : D} (m : Loose a b) :
       Globular.comp (rightUnitor m) (leftUnitorInv m) := by
   rw [slideEquiv_globular, ← Globular.id_def m, Globular.id_comp]
 
-private theorem comp_leftUnitorInv_leftUnitor {a b : D} (m : Loose a b) :
-    vcomp (leftUnitorInv m) (leftUnitor m)
-      (Category.id_comp _) (Category.id_comp _) = cellId m := by
-  let m' : (⟨a⟩ : LooseBicat D) ⟶ ⟨b⟩ := m
-  have hb : (CategoryTheory.Bicategory.leftUnitor m').inv ≫
-      (CategoryTheory.Bicategory.leftUnitor m').hom = 𝟙 m' := by simp
-  dsimp only [m', Quiver.Hom, CategoryStruct.comp, CategoryStruct.id, Bicategory.homCategory,
-    LooseHom.category, Bicategory.toCategoryStruct, LooseBicat.categoryStruct] at hb
-  simpa only [LooseBicat.leftUnitor_inv, LooseBicat.leftUnitor_hom, Globular.comp_def,
-    ← Globular.id_def m] using hb
-
 /-- Under `Companion.slideEquiv F F`, `unitCell f` corresponds to the composite unitor
 `looseId a ⊙ F.loose ⟶ F.loose ⊙ looseId c`. -/
 @[simp]
@@ -505,7 +494,7 @@ theorem slideEquiv_unitCell {a c : D} {f : a ⟶ c} (F : Companion f) :
     arg 1; arg 1; arg 2
     rw [← vcomp_vcomp_globular (α := leftUnitorInv F.loose) (β := leftUnitor F.loose)
         (γ := rightUnitorInv F.loose),
-      comp_leftUnitorInv_leftUnitor]
+      PseudoDoubleCategory.leftUnitorInv_vcomp]
   rw [PseudoDoubleCategory.id_vcomp,
     PseudoDoubleCategory.vcomp_assoc F.unit (rightUnitorInv F.loose)
       (hcomp F.counit (cellId (looseId c))) (f₁₂ := 𝟙 a) (g₁₂ := f) (f₂₃ := f) (g₂₃ := 𝟙 c)
@@ -517,7 +506,7 @@ theorem slideEquiv_unitCell {a c : D} {f : a ⟶ c} (F : Companion f) :
     PseudoDoubleCategory.vcomp_assoc (unitCell f) (leftUnitorInv (looseId c))
       (leftUnitor (looseId c)) (f₁₂ := f) (g₁₂ := f) (f₂₃ := 𝟙 c) (g₂₃ := 𝟙 c)
       (f₁₂₃ := f) (g₁₂₃ := f),
-    comp_leftUnitorInv_leftUnitor, PseudoDoubleCategory.vcomp_id]
+    PseudoDoubleCategory.leftUnitorInv_vcomp, PseudoDoubleCategory.vcomp_id]
 
 /-- The image of `unitCell f` under `Companion.slideEquiv F F` is the canonical unitor
 isomorphism `(leftUnitor F.loose).trans (rightUnitor F.loose).symm` in `LooseBicat D`. -/
