@@ -55,6 +55,8 @@ comparison with `IsAlteration` requires an irreducible source.
   points are finite sets.
 * `Scheme.Hom.IsFiniteOverGenericPoints.pullback_fst_comp_comp`: if `f ≫ c` and `g ≫ c` are
   finite over the generic points of `W`, so is `X ×_Z Y ⟶ W`; nothing is assumed of `c : Z ⟶ W`.
+* `Scheme.Hom.IsFiniteOverGenericPoints.pullback_snd`: finiteness over the generic points is
+  stable under base change along maximally dominating morphisms, for instance flat ones.
 * `Scheme.Hom.isFiniteOverGenericPoints_of_isFinite_morphismRestrict`: a morphism finite over an
   open subscheme containing the component-generic points is finite over the generic points.
 * `Scheme.Hom.isFiniteOverGenericPoints_iff_exists_isFinite_morphismRestrict`:
@@ -242,6 +244,20 @@ theorem IsFiniteOverGenericPoints.pullback_fst_comp_comp {W : Scheme.{u}} {f : X
     (pullback.fst f g ≫ f ≫ c).IsFiniteOverGenericPoints := by
   have h := (hf.pullback_fst_comp hg).comp_of_isImmersion (i := pullback.mapDesc f g c)
   rwa [pullback.mapDesc, pullback.lift_fst_assoc] at h
+
+/-- **Base change.** If `f : X ⟶ Z` is finite over the generic points of `Z` and `g : Y ⟶ Z`
+is maximally dominating (for instance flat), the base change `X ×_Z Y ⟶ Y` is finite over the
+generic points of `Y`: over the scheme of generic points of `Y`, it is a base change of the
+restriction of `f` to the generic points of `Z`. -/
+theorem IsFiniteOverGenericPoints.pullback_snd {f : X ⟶ Z} {g : Y ⟶ Z}
+    (hf : f.IsFiniteOverGenericPoints) (hg : g.IsMaximallyDominating) :
+    (pullback.snd f g).IsFiniteOverGenericPoints := by
+  rw [isFiniteOverGenericPoints_iff] at hf ⊢
+  have h := (IsPullback.of_hasPullback (pullback.snd f g) Y.fromGenericPointScheme).paste_horiz
+    (IsPullback.of_hasPullback f g)
+  rw [← hg.genericPointSchemeMap_fromGenericPointScheme] at h
+  exact MorphismProperty.of_isPullback
+    (h.of_right' (IsPullback.of_hasPullback f Z.fromGenericPointScheme)) hf
 
 /-- A morphism that is finite over an open subscheme of its target containing every
 component-generic point is finite over the generic points of its target. -/
