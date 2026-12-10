@@ -230,8 +230,7 @@ theorem asAlgebraHom_tauHecke_apply_eq_doubleCosetOperator
   rw [doubleCosetOperator_apply_eq_finsum_of_isCosetSystem
     (isCosetSystem_heckeElement_tauHecke K₀ hw h𝔑 h𝔑' hϖ hπ hj γ hγ) hv,
     finsum_eq_sum_of_fintype, Finset.sum_coe_sort _ fun U ↦ ρ (heckeElement K₀ hw π j (γ U)) v,
-    tauHecke_def, map_sum, LinearMap.sum_apply]
-  simp only [asAlgebraHom_of]
+    asAlgebraHom_tauHecke_apply_eq_sum]
 
 /-- **`τ_{w,j}` acts on `K(𝔑)`-fixed vectors as its basis element in the Hecke ring.** For an
 imaginary quadratic field `K₀ ⊆ E`, let `𝔑` be contained in neither `w` nor `conj w`, `ϖ` a
@@ -261,8 +260,7 @@ theorem asAlgebraHom_tauHecke_apply_eq_invariantsAction {R : Type*} [CommRing R]
             heckeElement_minusculeDiag_mem_unitarySimilitudesPlus hw hπ n j⟩) 1) v := by
   rw [HeckeCosetModule.coe_invariantsAction_single_mk_apply_eq_sum_of_isCosetSystem ρ _
       (isCosetSystem_heckeElement_tauHecke K₀ hw h𝔑 h𝔑' hϖ hπ hj γ hγ),
-    Finset.sum_coe_sort _ fun U ↦ ρ (heckeElement K₀ hw π j (γ U)) v, tauHecke_def, map_sum,
-    LinearMap.sum_apply]
-  simp only [asAlgebraHom_of]
+    Finset.sum_coe_sort _ fun U ↦ ρ (heckeElement K₀ hw π j (γ U)) v,
+    asAlgebraHom_tauHecke_apply_eq_sum]
 
 end Representation
