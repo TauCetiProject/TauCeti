@@ -30,8 +30,8 @@ measurability of the maps `X i` is assumed: all sets are measured by the outer m
 * `TauCeti.isBoundedInProbabilityAlong_of_norm_le`,
   `TauCeti.TendstoInProbability.isBoundedInProbabilityAlong`: families with one bound on their
   norms, and families that converge in probability, are bounded in probability.
-* `TauCeti.IsBoundedInProbabilityAlong.tendstoInProbability_smul`: for finite measures, a family
-  bounded in probability times a family tending to `0` in probability tends to `0` in
+* `TauCeti.IsBoundedInProbabilityAlong.smul_tendstoInProbability_zero`: for finite measures, a
+  family bounded in probability times a family tending to `0` in probability tends to `0` in
   probability.
 
 ## References
@@ -161,7 +161,7 @@ theorem TendstoInProbability.isBoundedInProbabilityAlong {E : Type*} [Seminormed
 
 /-- **`O_P(1) · o_P(1) = o_P(1)`.** For finite measures, if `X i` is bounded in probability and
 `Y i → 0` in probability, then `X i • Y i → 0` in probability. -/
-theorem IsBoundedInProbabilityAlong.tendstoInProbability_smul {𝕜 E : Type*}
+theorem IsBoundedInProbabilityAlong.smul_tendstoInProbability_zero {𝕜 E : Type*}
     [SeminormedAddCommGroup 𝕜] [SeminormedAddGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
     [∀ i, IsFiniteMeasure (μ i)]
     {X : ∀ i, Ω i → 𝕜} {Y : ∀ i, Ω i → E} (hX : IsBoundedInProbabilityAlong μ X l)
