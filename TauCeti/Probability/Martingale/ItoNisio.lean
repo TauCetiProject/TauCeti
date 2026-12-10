@@ -49,10 +49,11 @@ the levels to the scalar limit
 scalar tests also show that `g` has a version measurable for the terminal σ-algebra `⨆ n, F n`,
 and Lévy's upward theorem gives the almost everywhere convergence.
 
-Almost everywhere convergence extends to a martingale on a cover (`TauCeti.MartingaleOnCover`),
+Given the scalar tests above, almost everywhere convergence to `g` extends to an `L¹`-bounded
+martingale on a finite measure space, and to a martingale on a cover (`TauCeti.MartingaleOnCover`),
 whose levels need not be integrable, as long as the integrals of `‖f n‖` over each set of finite
 measure measurable at time zero are bounded in `n`; in particular to every `Lᵖ`-bounded martingale
-on a cover, `1 ≤ p ≤ ∞`, whose limit then lies in `Lᵖ`. For such a martingale, almost everywhere
+on a cover, `1 ≤ p ≤ ∞`, and then `‖g‖_p ≤ liminf ‖f n‖_p`. For such a martingale, almost everywhere
 convergence in norm, convergence in measure on every set of finite measure, and the corresponding
 scalar assertions for every continuous linear functional are all equivalent.
 
@@ -78,6 +79,8 @@ path has bounded norms and agrees with its process stopped at `τ k` for large `
   `MeasureTheory.Martingale.tendsto_ae_iff_forall_ae_tendsto_strongDual`: almost everywhere
   convergence in norm is equivalent to scalar convergence locally in measure, and to scalar
   almost everywhere convergence.
+* `MeasureTheory.Martingale.tendsto_ae_of_tendstoInMeasure_strongDual_of_bdd`: the Itô–Nisio
+  theorem for `L¹`-bounded martingales on a finite measure space.
 * `TauCeti.MartingaleOnCover.tendsto_ae_of_tendstoInMeasure_restrict_strongDual`: the Itô–Nisio
   theorem for martingales on a cover with bounded integrals over the sets of finite measure
   measurable at time zero.
@@ -251,20 +254,15 @@ theorem tendsto_ae_iff_forall_tendstoInMeasure_restrict_strongDual (hf : Marting
       ((hf.tendsto_ae_iff_forall_ae_tendsto_strongDual hmax hg).1 h l) hA,
     hf.tendsto_ae_of_tendstoInMeasure_restrict_strongDual hmax hg⟩
 
-end MeasureTheory.Martingale
-
-open MeasureTheory
-
-namespace TauCeti.MartingaleOnCover
-
-variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [NormedAddCommGroup E]
-  [NormedSpace ℝ E] [CompleteSpace E] {F : Filtration ℕ m} {f : ℕ → Ω → E} {g : Ω → E}
-
-/-- Itô–Nisio for an `L¹`-bounded martingale on a finite measure space. Stopped when its norm first
-exceeds `k`, the martingale has integrable maximal function, and the stopped processes converge in
-measure under every functional. Almost every path has bounded norms, and so is never stopped for
-large `k`. -/
-private theorem tendsto_ae_of_tendstoInMeasure_strongDual_of_isFiniteMeasure [IsFiniteMeasure μ]
+omit [SigmaFiniteFiltration μ F] in
+/-- **Itô–Nisio for `L¹`-bounded martingales on a finite measure space.** Let `f` be an
+`L¹`-bounded martingale with values in a real Banach space, for a filtration indexed by `ℕ`, on a
+finite measure space, and let `g` be a.e. strongly measurable. If every scalar test `l ∘ f n`
+converges to `l ∘ g` in measure, then `f n` converges to `g` almost everywhere. Stopped when its
+norm first exceeds `k`, the martingale has integrable maximal function, and the stopped processes
+converge in measure under every functional. Almost every path has bounded norms, and so is never
+stopped for large `k`. -/
+theorem tendsto_ae_of_tendstoInMeasure_strongDual_of_bdd [IsFiniteMeasure μ]
     (hf : Martingale f F μ) (hbdd : ⨆ n, ∫⁻ ω, ‖f n ω‖ₑ ∂μ ≠ ∞) (hg : AEStronglyMeasurable g μ)
     (hlim : ∀ l : StrongDual ℝ E,
       TendstoInMeasure μ (fun n ω ↦ l (f n ω)) atTop fun ω ↦ l (g ω)) :
@@ -290,7 +288,7 @@ private theorem tendsto_ae_of_tendstoInMeasure_strongDual_of_isFiniteMeasure [Is
       ).tendsto_ae_of_tendstoInMeasure_restrict_strongDual hmax
       (hg.restrict.piecewise (hτ k).measurableSet_eq_top.nullMeasurableSet
         hsv.aestronglyMeasurable) fun l A _ _ ↦ ?_
-    have h := ((hlim l).stoppedProcess (hτ k)).mono_ac
+    have h := ((hlim l).stoppedProcess (hτ k).measurable'.nullMeasurable).mono_ac
       (Measure.absolutelyContinuous_of_le (Measure.restrict_le_self (s := A)))
     -- Stopping and the candidate limit commute with `l`: unfold `stoppedProcess`, `stoppedValue`.
     convert h using 1
@@ -315,6 +313,15 @@ private theorem tendsto_ae_of_tendstoInMeasure_strongDual_of_isFiniteMeasure [Is
   have h := hst k
   rw [Set.piecewise_eq_of_mem _ _ _ htop] at h
   exact h.congr fun n ↦ stoppedProcess_eq_of_le (htop ▸ le_top)
+
+end MeasureTheory.Martingale
+
+open MeasureTheory
+
+namespace TauCeti.MartingaleOnCover
+
+variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω} [NormedAddCommGroup E]
+  [NormedSpace ℝ E] [CompleteSpace E] {F : Filtration ℕ m} {f : ℕ → Ω → E} {g : Ω → E}
 
 /-- **Itô–Nisio for martingales on a cover.** Let `f` be a martingale on a cover with values in a
 real Banach space, for a filtration indexed by `ℕ` on whose levels `μ` is σ-finite, and suppose the
@@ -343,8 +350,7 @@ theorem tendsto_ae_of_tendstoInMeasure_restrict_strongDual [SigmaFiniteFiltratio
     have hmart : Martingale f F (μ.restrict (S k)) :=
       (martingaleOnCover_iff hint).1 (hf.restrict fun n ↦ F.mono (Nat.zero_le n) _ (hS k))
     refine (ae_restrict_iff' (F.le 0 _ (hS k))).1
-      (tendsto_ae_of_tendstoInMeasure_strongDual_of_isFiniteMeasure hmart hbS hg.restrict
-        fun l ↦ ?_)
+      (hmart.tendsto_ae_of_tendstoInMeasure_strongDual_of_bdd hbS hg.restrict fun l ↦ ?_)
     exact hlim l _ (F.le 0 _ (hS k)) hμS
   filter_upwards [ae_all_iff.2 hconv] with ω hω
   exact hω _ (mem_spanningSetsIndex _ ω)

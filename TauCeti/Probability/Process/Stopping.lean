@@ -39,9 +39,9 @@ membership up to the random time also passes to the stopped process, and, under 
 measure, almost-sure agreements with almost-everywhere strongly measurable stage variables along
 random times diverging to `⊤` converge in measure to the unstopped slice
 (`MeasureTheory.tendstoInMeasure_of_stoppedProcess_ae_eq`). Under a finite measure, stopping a
-sequence that converges in measure at a stopping time `τ` with values in `WithTop ℕ` gives a
-sequence converging in measure to the limit where `τ = ⊤` and to the stopped value elsewhere
-(`MeasureTheory.TendstoInMeasure.stoppedProcess`). Stopping also preserves
+sequence that converges in measure at a null measurable random time `τ` with values in
+`WithTop ℕ` gives a sequence converging in measure to the limit where `τ = ⊤` and to the stopped
+value elsewhere (`MeasureTheory.TendstoInMeasure.stoppedProcess`). Stopping also preserves
 indistinguishability (`ProbabilityTheory.Indistinguishable.stoppedProcess`). Under a finite
 measure, truncating an almost-everywhere measurable `WithTop ℝ≥0`-valued time at a deterministic
 bound `T : ℝ≥0` yields an integrable finite approximation
@@ -310,12 +310,12 @@ theorem tendstoInMeasure_of_stoppedProcess_ae_eq {ι Ω E : Type*} [LinearOrder 
       tendsto_const_nhds.congr' (hω.mono fun _ hk ↦ hk.symm))).congr_left hX_stop
 
 /-- **Stopping preserves convergence in measure.** On a finite measure space, let `u n` converge in
-measure to `v` and let `τ` be a stopping time for a filtration indexed by `ℕ`. Then the stopped
-process `u (min n τ)` converges in measure to the function equal to `v` where `τ = ⊤` and to the
-stopped value `u τ` where `τ` is finite. -/
+measure to `v` and let `τ` be a null measurable random time valued in `WithTop ℕ`. Then the
+stopped process `u (min n τ)` converges in measure to the function equal to `v` where `τ = ⊤` and
+to the stopped value `u τ` where `τ` is finite. -/
 theorem TendstoInMeasure.stoppedProcess {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-    [IsFiniteMeasure μ] [PseudoEMetricSpace E] {ℱ : Filtration ℕ mΩ} {τ : Ω → WithTop ℕ}
-    {u : ℕ → Ω → E} {v : Ω → E} (h : TendstoInMeasure μ u atTop v) (hτ : IsStoppingTime ℱ τ) :
+    [IsFiniteMeasure μ] [PseudoEMetricSpace E] {τ : Ω → WithTop ℕ} {u : ℕ → Ω → E} {v : Ω → E}
+    (h : TendstoInMeasure μ u atTop v) (hτ : NullMeasurable τ μ) :
     TendstoInMeasure μ (stoppedProcess u τ) atTop
       ({ω | τ ω = ⊤}.piecewise v (stoppedValue u τ)) := by
   intro ε hε
@@ -323,10 +323,10 @@ theorem TendstoInMeasure.stoppedProcess {Ω E : Type*} {mΩ : MeasurableSpace Ω
   -- differ from the limit only where `u n` is far from `v`, or where `n < τ < ⊤`.
   set S : ℕ → Set Ω := fun n ↦ {ω | (n : WithTop ℕ) < τ ω ∧ τ ω ≠ ⊤}
   have hS : Tendsto (fun n ↦ μ (S n)) atTop (𝓝 0) := by
-    have hmeas (n : ℕ) : MeasurableSet (S n) := by
+    have hmeas (n : ℕ) : NullMeasurableSet (S n) μ := by
       have : S n = {ω | τ ω ≤ n}ᶜ ∩ {ω | τ ω = ⊤}ᶜ := by ext; simp [S, not_le]
       rw [this]
-      exact (ℱ.le n _ (hτ n)).compl.inter hτ.measurableSet_eq_top.compl
+      exact (hτ measurableSet_Iic).compl.inter (hτ (measurableSet_singleton _)).compl
     have hanti : Antitone S := fun i j hij ω hω ↦
       ⟨lt_of_le_of_lt (WithTop.coe_le_coe.2 hij) hω.1, hω.2⟩
     have hempty : ⋂ n, S n = ∅ := by
@@ -334,7 +334,7 @@ theorem TendstoInMeasure.stoppedProcess {Ω E : Type*} {mΩ : MeasurableSpace Ω
       obtain ⟨j, hj⟩ := WithTop.ne_top_iff_exists.1 (Set.mem_iInter.1 hω 0).2
       exact (Set.mem_iInter.1 hω j).1.ne hj
     simpa only [hempty, measure_empty, Function.comp_def] using tendsto_measure_iInter_atTop
-      (fun n ↦ (hmeas n).nullMeasurableSet) hanti ⟨0, measure_ne_top μ _⟩
+      hmeas hanti ⟨0, measure_ne_top μ _⟩
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
     (by simpa only [add_zero] using (h ε hε).add hS) (fun _ ↦ zero_le) fun n ↦
       (measure_mono fun ω hω ↦ ?_).trans (measure_union_le _ _)
