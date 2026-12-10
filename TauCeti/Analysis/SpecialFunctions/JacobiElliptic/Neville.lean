@@ -41,7 +41,8 @@ lowest terms, and its junk values are exactly at its poles.
 
 ## Main results
 
-* `TauCeti.jacobiK_neg_inv`: `K(-1/τ) = -iτ K(τ)`, the complementary quarter period.
+* `TauCeti.jacobiK_neg_inv`: `K(-1/τ) = -iτ K(τ)`, for every `τ`; for `0 < τ.im` this is the
+  complementary quarter period `K′(τ)`.
 
 * `TauCeti.nevilleTheta_zero`: `θ_s(0) = 0`, `θ_s′(0) = 1` and `θ_c(0) = θ_d(0) = θ_n(0) = 1`,
   also as the separate lemmas `TauCeti.nevilleTheta_s_zero`, `TauCeti.nevilleTheta_c_zero`,
@@ -162,8 +163,9 @@ theorem jacobiGlaisherTau_mul_swap (p q : JacobiLetter) (τ u : ℂ)
 /-- The defining equation of `K(τ)`. -/
 theorem jacobiK_def (τ : ℂ) : jacobiK τ = π / 2 * jacobiThetaThree 0 τ ^ 2 := (rfl)
 
-/-- **The quarter period at `-1/τ`**: `K(-1/τ) = -iτ K(τ)`, which is `K′(τ)`, the quarter period `K`
-of the complementary modulus `k′`; for every `τ`. -/
+/-- **The quarter period at `-1/τ`**: `K(-1/τ) = -iτ K(τ)` for every `τ`. For `τ` in the upper
+half-plane, `-iτ K(τ)` is the complementary quarter period `K′(τ)` attached to `τ`, the quarter
+period `K` of the complementary modulus `k′`. -/
 theorem jacobiK_neg_inv (τ : ℂ) : jacobiK (-1 / τ) = -I * τ * jacobiK τ := by
   rw [jacobiK_def, jacobiK_def, jacobiThetaThree_zero_neg_inv, mul_pow, one_div, cpow_ofNat_inv_pow]
   ring

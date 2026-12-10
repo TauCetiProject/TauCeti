@@ -31,6 +31,8 @@ three follow from it by the half-period translations. All four hold for every `�
 * `TauCeti.jacobiThetaTwo_zero_neg_inv`, `TauCeti.jacobiThetaThree_zero_neg_inv`,
   `TauCeti.jacobiThetaFour_zero_neg_inv`, `TauCeti.deriv_jacobiThetaOne_zero_neg_inv`: the theta
   constants at `-1/τ`.
+* `TauCeti.neg_I_mul_cpow_half_ne_zero`: the factor `(-iτ)^{1/2}` of these laws is nonzero for
+  `τ ≠ 0`.
 
 ## Attribution
 
@@ -117,6 +119,10 @@ theorem jacobiThetaOne_neg_inv (z τ : ℂ) :
   field_simp
 
 /-! ### The theta constants -/
+
+/-- The factor `(-iτ)^{1/2}` of the theta inversion laws is nonzero for `τ ≠ 0`. -/
+theorem neg_I_mul_cpow_half_ne_zero {τ : ℂ} (hτ : τ ≠ 0) : (-I * τ) ^ (1 / 2 : ℂ) ≠ 0 :=
+  cpow_ne_zero_iff.mpr (Or.inl (mul_ne_zero (neg_ne_zero.2 I_ne_zero) hτ))
 
 /-- The theta constant `θ₃(0|-1/τ) = (-iτ)^{1/2} θ₃(0|τ)`, for every `τ`. -/
 theorem jacobiThetaThree_zero_neg_inv (τ : ℂ) :

@@ -90,21 +90,18 @@ theorem thetaModulus_sq_add_thetaComplModulus_sq {τ : ℂ} (hτ : 0 < τ.im) :
   linear_combination -(jacobiThetaThree_zero_pow_four τ)
 
 /-- **The modulus at `-1/τ`**: `k(-1/τ) = k′(τ)`, for every `τ`. -/
+@[simp]
 theorem thetaModulus_neg_inv (τ : ℂ) : thetaModulus (-1 / τ) = thetaComplModulus τ := by
   rcases eq_or_ne τ 0 with rfl | hτ
   · simp [thetaModulus_undef, thetaComplModulus_undef]
-  have hs : (-I * τ) ^ (1 / 2 : ℂ) ≠ 0 :=
-    cpow_ne_zero_iff.mpr (Or.inl (mul_ne_zero (neg_ne_zero.2 I_ne_zero) hτ))
   rw [thetaModulus_def, thetaComplModulus_def, jacobiThetaTwo_zero_neg_inv,
-    jacobiThetaThree_zero_neg_inv, mul_pow, mul_pow, mul_div_mul_left _ _ (pow_ne_zero 2 hs)]
+    jacobiThetaThree_zero_neg_inv, mul_pow, mul_pow,
+    mul_div_mul_left _ _ (pow_ne_zero 2 (neg_I_mul_cpow_half_ne_zero hτ))]
 
-/-- **The complementary modulus at `-1/τ`**: `k′(-1/τ) = k(τ)`, for every `τ`. -/
+/-- **The complementary modulus at `-1/τ`**: `k′(-1/τ) = k(τ)`, for every `τ`. It is the
+modulus law at `-1/τ`, since `τ ↦ -1/τ` is an involution. -/
+@[simp]
 theorem thetaComplModulus_neg_inv (τ : ℂ) : thetaComplModulus (-1 / τ) = thetaModulus τ := by
-  rcases eq_or_ne τ 0 with rfl | hτ
-  · simp [thetaModulus_undef, thetaComplModulus_undef]
-  have hs : (-I * τ) ^ (1 / 2 : ℂ) ≠ 0 :=
-    cpow_ne_zero_iff.mpr (Or.inl (mul_ne_zero (neg_ne_zero.2 I_ne_zero) hτ))
-  rw [thetaModulus_def, thetaComplModulus_def, jacobiThetaFour_zero_neg_inv,
-    jacobiThetaThree_zero_neg_inv, mul_pow, mul_pow, mul_div_mul_left _ _ (pow_ne_zero 2 hs)]
+  simpa [neg_div] using (thetaModulus_neg_inv (-1 / τ)).symm
 
 end TauCeti
