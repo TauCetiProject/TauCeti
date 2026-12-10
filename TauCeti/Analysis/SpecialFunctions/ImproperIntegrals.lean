@@ -17,8 +17,9 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 /-!
 # Improper-integral asymptotics and logarithmic decay
 
-This file extends Mathlib's improper-integral estimates with an asymptotic estimate for weighted
-integrals, an Abelian limit for the averages `ε ∫_1^∞ t ^ (-ε - 1) g t`, integrability of
+This file extends Mathlib's improper-integral estimates with a bound on tail integrals of
+functions dominated by `C * t ^ r`, `r < -1`, an Abelian limit for the averages
+`ε ∫_1^∞ t ^ (-ε - 1) g t`, integrability of
 `(x ^ 2 + c ^ 2)⁻¹` for `c ≠ 0`, integrability at infinity of `(t (1 + log t) ^ 2)⁻¹`, and the
 closed forms `∫_A^∞ dy / y² = 1 / A`, `∫_{-∞}^0 e^{a s} ds = ∫_0^∞ e^{-a s} ds = 1 / a`,
 `∫_c^∞ e^{a s} ds = -e^{a c} / a` and `∫_c^∞ t ^ a dt = -c ^ (a + 1) / (a + 1)` as Lebesgue
@@ -30,6 +31,8 @@ zero and one.
 
 ## Main declarations
 
+* `TauCeti.norm_integral_Ioi_le_of_norm_le_mul_rpow`: if `‖f t‖ ≤ C * t ^ r` for almost every
+  `t > x`, where `r < -1` and `0 < x`, then `‖∫ t in Ioi x, f t‖ ≤ C * (-x ^ (r + 1) / (r + 1))`.
 * `TauCeti.integrable_inv_sq_add_sq`: `(x ^ 2 + c ^ 2)⁻¹` is integrable for `c ≠ 0`.
 * `TauCeti.one_div_sqrt_mul_sqrt_le_inv_min_sq_add_sq` and
   `TauCeti.integrable_one_div_sqrt_mul_sqrt`: the inverse product of two quadratic square
@@ -76,10 +79,9 @@ namespace TauCeti
 open Asymptotics Filter MeasureTheory Real Set
 open scoped Topology
 
-/-- The tail integral of a function bounded by `C * t ^ r` on `(x, ∞)`, where `r < -1` and
-`0 < x`, almost everywhere, is bounded by the tail integral of the bound. No regularity of `f`
-is needed: if `f` is
-not integrable its integral is `0`. -/
+/-- If `‖f t‖ ≤ C * t ^ r` for almost every `t > x`, where `r < -1` and `0 < x`, then
+`‖∫ t in Ioi x, f t‖ ≤ C * (-x ^ (r + 1) / (r + 1))`, the tail integral of the bound. No
+regularity of `f` is needed: if `f` is not integrable, its integral is `0`. -/
 theorem norm_integral_Ioi_le_of_norm_le_mul_rpow {E : Type*}
     [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {C r x : ℝ} (hr : r < -1)
     (hx : 0 < x) (h : ∀ᵐ t ∂volume.restrict (Ioi x), ‖f t‖ ≤ C * t ^ r) :
@@ -192,42 +194,6 @@ theorem integrable_one_div_sqrt_mul_sqrt {a b : ℝ} (ha : 0 < a) (hb : 0 < b) :
   refine hC.mono' hcont.aestronglyMeasurable (Eventually.of_forall fun t ↦ ?_)
   rw [Real.norm_of_nonneg (by positivity)]
   exact one_div_sqrt_mul_sqrt_le_inv_min_sq_add_sq ha hb t
-
-/-- A remainder `E` that is interval integrable on `[a, b]` with `0 < a` makes `t ^ (τ - 1) * E t`
-interval integrable on `[a, b]`. -/
-lemma intervalIntegrable_rpow_sub_one_mul {E : ℝ → ℝ} (τ : ℝ) {a b : ℝ}
-    (hE : IntervalIntegrable E volume a b) (ha : 0 < a) (hab : a ≤ b) :
-    IntervalIntegrable (fun t ↦ t ^ (τ - 1) * E t) volume a b := by
-  refine hE.continuousOn_mul fun t ht ↦ ?_
-  rw [uIcc_of_le hab] at ht
-  exact (Real.continuousAt_rpow_const _ _ (Or.inl (by linarith [ht.1]))).continuousWithinAt
-
-/-- If `|E t| ≤ c * t` on `[T, x]` with `0 < T` and `τ ≠ -1`, then
-`∫ t in T..x, t ^ (τ - 1) * E t` is bounded in absolute value by `c * ∫ t in T..x, t ^ τ`,
-computed explicitly. -/
-lemma abs_integral_rpow_sub_one_mul_le {E : ℝ → ℝ} {τ c T x : ℝ} (hτ : τ ≠ -1)
-    (hT : 0 < T) (hx : T ≤ x)
-    (hint : IntervalIntegrable (fun t ↦ t ^ (τ - 1) * E t) volume T x)
-    (hbound : ∀ t ∈ Icc T x, |E t| ≤ c * t) :
-    |∫ t in T..x, t ^ (τ - 1) * E t| ≤ c * ((x ^ (τ + 1) - T ^ (τ + 1)) / (τ + 1)) := by
-  have h0 : (0 : ℝ) ∉ uIcc T x := by
-    rw [uIcc_of_le hx]
-    exact fun h ↦ hT.not_ge h.1
-  calc |∫ t in T..x, t ^ (τ - 1) * E t|
-      ≤ ∫ t in T..x, |t ^ (τ - 1) * E t| := intervalIntegral.abs_integral_le_integral_abs hx
-    _ ≤ ∫ t in T..x, c * t ^ τ := by
-        refine intervalIntegral.integral_mono_on hx hint.abs
-          ((intervalIntegral.intervalIntegrable_rpow (Or.inr h0)).const_mul c) fun t ht ↦ ?_
-        have ht0 : 0 < t := by linarith [ht.1]
-        rw [abs_mul, abs_of_pos (Real.rpow_pos_of_pos ht0 _)]
-        calc t ^ (τ - 1) * |E t| ≤ t ^ (τ - 1) * (c * t) := by
-              gcongr
-              exact hbound t ht
-          _ = c * t ^ τ := by
-              rw [Real.rpow_sub_one ht0.ne']
-              field_simp
-    _ = c * ((x ^ (τ + 1) - T ^ (τ + 1)) / (τ + 1)) := by
-        rw [intervalIntegral.integral_const_mul, integral_rpow (Or.inr ⟨hτ, h0⟩)]
 
 /-- Let `ε > 0`, `c ≥ 0`, and let `g` be locally integrable on `[1, ∞)`. If `‖g t - L‖ ≤ c` for
 all `t > T`, then `t ^ (-ε - 1) • (g t - L)` is integrable on `(1, ∞)`

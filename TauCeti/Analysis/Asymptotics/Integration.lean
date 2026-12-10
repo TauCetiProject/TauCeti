@@ -87,8 +87,8 @@ theorem IsBigOWith.integral_Ioi_rpow {f : ℝ → E} {C r : ℝ}
 
 /-- **Integration of a big-O relation over a tail**: if `f = O(t ^ r)` at `+∞`, then
 `∫ t in Ioi x, f t = O(x ^ (r + 1))`. No regularity of `f` is needed. The content is in the case
-`r < -1`; for `-1 ≤ r` the statement only says that the tail integral is bounded, and it tends
-to `0`. -/
+`r < -1`. At `r = -1` the statement says that the tail integral is bounded, and for `-1 < r` it
+says less than that; in both cases the tail integral in fact tends to `0`. -/
 theorem IsBigO.integral_Ioi_rpow {f : ℝ → E} {r : ℝ} (h : f =O[atTop] fun t : ℝ ↦ t ^ r) :
     (fun x ↦ ∫ t in Ioi x, f t) =O[atTop] fun x : ℝ ↦ x ^ (r + 1) := by
   rcases lt_or_ge r (-1) with hr | hr
