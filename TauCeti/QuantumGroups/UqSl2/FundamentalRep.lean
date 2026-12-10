@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.StarSqrt
 public import TauCeti.QuantumGroups.UqSl2.ClassicalSpecialization.Basic
 public import TauCeti.QuantumGroups.UqSl2.LadderModule.NormalizedBasis
 import TauCeti.Algebra.HopfAlgebra.Antipode
@@ -42,7 +43,7 @@ generators.
 * `TauCeti.UqSl2.fundamentalRep_one_eq_toMatrixAlgEquiv_basis`,
   `TauCeti.UqSl2.fundamentalRep_eq_toMatrixAlgEquiv_normalizedBasis`: comparison with the action
   on `L_1^+` in the ladder basis and in the orthonormal basis.
-* `TauCeti.UqSl2.star_mk0_inv_sqrt`: the orthonormal basis parameter satisfies the star
+* `Complex.star_mk0_inv_sqrt`: the orthonormal basis parameter satisfies the star
   normalization.
 * `TauCeti.UqSl2.fundamentalRep_star`: preservation of the compact star structure in a
   unitary normalization.
@@ -143,21 +144,6 @@ theorem fundamentalRep_eq_toMatrixAlgEquiv_normalizedBasis {q : ℝ} (hq : 0 < q
     simp [LinearMap.toMatrixAlgEquiv, LadderModule.toMatrix_rep_e_normalizedBasis_one,
       LadderModule.toMatrix_rep_f_normalizedBasis_one,
       LadderModule.toMatrix_rep_k_normalizedBasis_one]
-
-/-- The orthonormal basis parameter `β = q^(-1/2)` satisfies the star normalization
-required by `fundamentalRep_star` and the Hopf pairing star identities. -/
-theorem star_mk0_inv_sqrt {q : ℝ} (hq : 0 < q) :
-    star ((Units.mk0 (Real.sqrt q : ℂ)⁻¹
-      (inv_ne_zero (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hq).ne'))) : ℂ) =
-      (q : ℂ)⁻¹ * ((Units.mk0 (Real.sqrt q : ℂ)⁻¹
-        (inv_ne_zero (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hq).ne'))) : ℂ)⁻¹ := by
-  simp only [Units.val_mk0, star_inv₀, Complex.star_def, Complex.conj_ofReal, inv_inv]
-  have hs : (Real.sqrt q : ℂ) ^ 2 = (q : ℂ) := by
-    exact_mod_cast Real.sq_sqrt hq.le
-  have hq0 : (q : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hq.ne'
-  have hs0 : (Real.sqrt q : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hq).ne'
-  field_simp
-  linear_combination -hs
 
 /-- The fundamental representation preserves the compact star structure when the basis
 normalization satisfies `conj β = q⁻¹ β⁻¹`, equivalently `|β|² = q⁻¹`. -/
