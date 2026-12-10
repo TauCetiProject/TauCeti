@@ -10,6 +10,8 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.Algebra.Cellular.CellModule
+public import TauCeti.LinearAlgebra.PerfectPairing.BaseChange
+public import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.LinearAlgebra.TensorProduct.Opposite
 
 /-!
@@ -200,6 +202,15 @@ theorem gramMatrix_baseChange (μ : Λ) :
     Matrix.map_apply] at h₁ h₂
   exact h₁.symm.trans (congrArg (algebraMap R S) h₂)
 
+/-- A faithful coefficient extension preserves and reflects whether a cell form vanishes. -/
+@[simp]
+theorem cellForm_baseChange_eq_zero_iff [FaithfulSMul R S] (μ : Λ) :
+    (c.baseChange S).cellForm μ = 0 ↔ c.cellForm μ = 0 := by
+  rw [(c.baseChange S).cellForm_eq_zero_iff, c.cellForm_eq_zero_iff, c.gramMatrix_baseChange]
+  simpa only [Matrix.map_zero, map_zero] using
+    (Matrix.map_injective (FaithfulSMul.algebraMap_injective R S)).eq_iff
+      (a := c.gramMatrix μ) (b := 0)
+
 /-- Base change carries Gram determinants along `algebraMap R S`. -/
 theorem det_gramMatrix_baseChange (μ : Λ) :
     ((c.baseChange S).gramMatrix μ).det = algebraMap R S (c.gramMatrix μ).det := by
@@ -236,6 +247,42 @@ theorem cellForm_baseChangeCellModuleEquiv (μ : Λ) (x y : S ⊗[R] c.CellModul
     ((c.cellBasis μ).baseChange S).ext fun s ↦ ((c.cellBasis μ).baseChange S).ext fun t ↦ by
       simp [f, LinearMap.BilinForm.comp_apply, Algebra.algebraMap_eq_smul_one]
   simpa [f] using LinearMap.congr_fun (LinearMap.congr_fun hf x) y
+
+section Flat
+
+variable [Module.Flat R S]
+
+/-- A flat coefficient extension carries exactly the original cell radical to the radical
+of the extended form, under the canonical cell-module comparison. -/
+theorem baseChangeCellModuleEquiv_mem_cellRadical_iff (μ : Λ)
+    (x : S ⊗[R] c.CellModule μ) :
+    c.baseChangeCellModuleEquiv S μ x ∈ (c.baseChange S).cellRadical μ ↔
+      x ∈ ((c.cellRadical μ).restrictScalars R).baseChange S := by
+  have hker : LinearMap.ker ((c.cellForm μ).baseChange S) =
+      (LinearMap.ker (c.cellForm μ)).baseChange S := by
+    rw [LinearMap.BilinForm.baseChange_eq_baseChangePairing,
+      LinearMap.baseChangePairing_eq_toDualBaseChange_comp,
+      LinearMap.ker_comp_of_ker_eq_bot _
+        (LinearMap.ker_eq_bot.mpr
+          (TensorProduct.isBaseChange R (c.CellModule μ) S).toDualBaseChange.injective),
+      LinearMap.ker_baseChange]
+  rw [c.restrictScalars_cellRadical, ← hker, LinearMap.mem_ker,
+    (c.baseChange S).mem_cellRadical,
+    (c.baseChangeCellModuleEquiv S μ).surjective.forall]
+  simp only [LinearMap.ext_iff, cellForm_baseChangeCellModuleEquiv, LinearMap.zero_apply]
+
+/-- The scalar subspace of the extended cell radical is the image of the base change
+of the original radical. -/
+theorem cellRadical_baseChange (μ : Λ) :
+    ((c.baseChange S).cellRadical μ).restrictScalars S =
+      (((c.cellRadical μ).restrictScalars R).baseChange S).map
+        (c.baseChangeCellModuleEquiv S μ).toLinearMap := by
+  ext y
+  obtain ⟨x, rfl⟩ := (c.baseChangeCellModuleEquiv S μ).surjective y
+  simpa only [restrictScalars_mem, Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
+    using c.baseChangeCellModuleEquiv_mem_cellRadical_iff S μ x
+
+end Flat
 
 end Decidable
 
