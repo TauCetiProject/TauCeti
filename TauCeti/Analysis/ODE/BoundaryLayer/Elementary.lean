@@ -107,8 +107,7 @@ theorem abs_sub_elementaryComposite_le {M A₀ A₁ : ℝ} {f : ℝ → ℝ} (h�
   intro x hx
   have h := abs_le_of_convection (a := fun _ ↦ 1) (b := fun _ ↦ 0)
     (w := u - fun y ↦ A₁ - (∫ s in y..1, f s) + c * Real.exp (-y / ε)) (α := 1) (R := ε * M)
-    zero_lt_one hε
-    one_pos (fun _ _ ↦ le_rfl) (fun _ _ ↦ le_rfl)
+    hε one_pos (fun _ _ ↦ le_rfl) (fun _ _ ↦ le_rfl)
     (hu.sub hcont)
     (fun y hy ↦ (hu' y hy).sub (hcomp.contDiffAt (isOpen_Ioo.mem_nhds hy)))
     (fun y hy ↦ by

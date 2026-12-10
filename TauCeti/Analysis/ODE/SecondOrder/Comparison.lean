@@ -164,12 +164,17 @@ theorem abs_le_of_bvpOperator_lt_neg {R : ℝ} {w ψ : ℝ → ℝ} (hε : 0 < �
 /-- **Stability for a convection term** `a ≥ α > 0` and `b ≤ 0`, for every `ε > 0`: if
 `|bvpOperator ε a b w| ≤ R` on `(l, r)`, then `|w x| ≤ max (|w l|, |w r|) + R (r - x) / α`
 on `[l, r]`. The barrier is the right side. -/
-theorem abs_le_of_convection {α R : ℝ} {w : ℝ → ℝ} (hlr : l < r) (hε : 0 < ε) (hα : 0 < α)
+theorem abs_le_of_convection {α R : ℝ} {w : ℝ → ℝ} (hε : 0 < ε) (hα : 0 < α)
     (haα : ∀ x ∈ Ioo l r, α ≤ a x)
     (hb0 : ∀ x ∈ Ioo l r, b x ≤ 0) (hw : ContinuousOn w (Icc l r))
     (hw' : ∀ x ∈ Ioo l r, ContDiffAt ℝ 2 w x)
     (hR : ∀ x ∈ Ioo l r, |bvpOperator ε a b w x| ≤ R) :
     ∀ x ∈ Icc l r, |w x| ≤ max |w l| |w r| + R * (r - x) / α := by
+  rcases le_or_gt r l with hrl | hlr
+  · -- A degenerate interval is the single point `l = r`.
+    intro x hx
+    obtain rfl : r = x := le_antisymm (hrl.trans hx.1) hx.2
+    simp
   have hR0 : 0 ≤ R := (abs_nonneg _).trans (hR ((l + r) / 2) (by constructor <;> linarith))
   intro x hx
   refine le_of_forall_pos_le_add fun δ hδ ↦ ?_
