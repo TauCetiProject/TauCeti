@@ -53,7 +53,8 @@ theorem singletonPseudofunctor_comp_repPseudofunctor :
     intro a b f g α
     apply heq_of_eq
     apply InducedCategory.hom_ext
-    -- Compute the composite prelax map and the singleton inclusion's object wrappers.
+    -- The inherited prelax projection has semireducible object and induced-hom wrappers;
+    -- the projection simp lemmas cannot match until these carriers are re-elaborated.
     change ((R.repFunctor a.obj b.obj).map α.hom).hom = α.hom
     erw [R.repFunctor_map_hom]
     simp only [inductionData, Quiver.Hom.toPath, R.repIso_cons_nil, Iso.refl_hom,
@@ -64,7 +65,8 @@ theorem singletonPseudofunctor_comp_repPseudofunctor :
     rw [Pseudofunctor.comp_mapId]
     apply Iso.ext
     apply InducedCategory.hom_ext
-    -- Inclusion has the inverse nullary comparison; reduction conjugates it by repIso.
+    -- The composite hom-category is definitionally induced on generators; rewriting
+    -- its object map would require transporting the surrounding dependent hom types.
     change ((R.repIso (R.unit a.obj).toPath).inv ≫ (R.unitIso a.obj).inv ≫
       (R.repIso Quiver.Path.nil).hom) ≫ 𝟙 _ = 𝟙 _
     simp only [Quiver.Hom.toPath, R.repIso_cons_nil, R.repIso_nil,
@@ -75,8 +77,8 @@ theorem singletonPseudofunctor_comp_repPseudofunctor :
     rw [Pseudofunctor.comp_mapComp]
     apply Iso.ext
     apply InducedCategory.hom_ext
-    -- Inclusion uses the inverse binary comparison, and reduction on two singletons
-    -- already chooses their binary composite, so its composition comparison is reflexive.
+    -- Normalize the same induced-hom carriers for the binary constraint. The singleton
+    -- projection lemmas alone do not rewrite the nested map₂Iso and its category instance.
     let fp := @Quiver.Hom.toPath O H a.obj b.obj f
     let gp := @Quiver.Hom.toPath O H b.obj c.obj g
     change ((R.repIso (@Quiver.Hom.toPath O H a.obj c.obj (R.mul f g))).inv ≫
@@ -93,6 +95,18 @@ theorem singletonPseudofunctor_comp_repPseudofunctor :
     exact (Category.comp_id _).trans
       ((Category.id_comp _).trans (R.mulIso f g).inv_hom_id)
 
+private theorem rep_singleton_map₂ {a b : D.HorizontalBicategory} {p q : a ⟶ b}
+    (α : p ⟶ q) :
+    (R.repPseudofunctor.comp R.singletonPseudofunctor).map₂ α =
+      (R.repIso p.edge).inv ≫ α ≫ (R.repIso q.edge).hom := (rfl)
+
+private theorem rep_singleton_mapId_hom (a : D.HorizontalBicategory) :
+    ((R.repPseudofunctor.comp R.singletonPseudofunctor).mapId a).hom =
+      (R.unitIso a.obj).inv := by
+  rw [Pseudofunctor.comp_mapId, R.repPseudofunctor_mapId]
+  -- Singleton inclusion maps the induced identity to the identity globular cell.
+  exact Category.id_comp _
+
 private theorem rep_singleton_mapComp_hom {a b c : D.HorizontalBicategory}
     (p : a ⟶ b) (q : b ⟶ c) :
     ((R.repPseudofunctor.comp R.singletonPseudofunctor).mapComp p q).hom =
@@ -103,100 +117,95 @@ private theorem rep_singleton_mapComp_hom {a b c : D.HorizontalBicategory}
   change (R.repCompIso p q).hom.hom ≫ (R.mulIso (R.rep p.edge) (R.rep q.edge)).inv = _
   rw [R.repCompIso_hom_hom]
   simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id]
+  -- HorizontalBicategory composition wraps edgeComp; both remaining pastings have
+  -- the same underlying paths after this wrapper is unfolded.
   rfl
 
-private def repUnitNaturality {a b : D.HorizontalBicategory} (p : a ⟶ b) :
+/-- The recursive path comparison with the unitors required for identity object components.
+Its explicit path endpoints let it be used independently of the strong transformation. -/
+def repComparisonNaturality {a b : D.HorizontalBicategory} (p : a ⟶ b) :
     p ≫ 𝟙 b ≅ 𝟙 a ≫ (⟨(R.rep p.edge).toPath⟩ : D.HorizontalGlobular a.obj b.obj) :=
   (ρ_ p) ≪≫ R.repIso p.edge ≪≫
     (@leftUnitor D.HorizontalBicategory _ a b
       (⟨(R.rep p.edge).toPath⟩ : D.HorizontalGlobular a.obj b.obj)).symm
 
-private theorem repUnit_naturality {a b : D.HorizontalBicategory} {p q : a ⟶ b}
+/-- The underlying cell of the unitor-flanked recursive comparison. -/
+@[simp]
+theorem repComparisonNaturality_hom {a b : D.HorizontalBicategory} (p : a ⟶ b) :
+    (R.repComparisonNaturality p).hom =
+      (ρ_ p).hom ≫ (R.repIso p.edge).hom ≫
+        (@leftUnitor D.HorizontalBicategory _ a b
+          (⟨(R.rep p.edge).toPath⟩ : D.HorizontalGlobular a.obj b.obj)).inv := (rfl)
+
+private theorem repComparisonStrongTrans_naturality_naturality
+    {a b : D.HorizontalBicategory} {p q : a ⟶ b}
     (α : p ⟶ q) :
-    α ▷ 𝟙 b ≫ (R.repUnitNaturality q).hom =
-      (R.repUnitNaturality p).hom ≫
+    α ▷ 𝟙 b ≫ (R.repComparisonNaturality q).hom =
+      (R.repComparisonNaturality p).hom ≫
         𝟙 a ◁ (R.repPseudofunctor.comp R.singletonPseudofunctor).map₂ α := by
-  -- Compute the action of the composite on 2-cells, with its unchanged object map.
-  change α ▷ 𝟙 b ≫ ((ρ_ q) ≪≫ R.repIso q.edge ≪≫
-      (@leftUnitor D.HorizontalBicategory _ a b
-        (⟨(R.rep q.edge).toPath⟩ : D.HorizontalGlobular a.obj b.obj)).symm).hom =
-    ((ρ_ p) ≪≫ R.repIso p.edge ≪≫
-      (@leftUnitor D.HorizontalBicategory _ a b
-        (⟨(R.rep p.edge).toPath⟩ : D.HorizontalGlobular a.obj b.obj)).symm).hom ≫
+  rw [R.rep_singleton_map₂]
+  -- Normalize the composite's object wrappers before applying bicategorical naturality.
+  change α ▷ 𝟙 b ≫ (R.repComparisonNaturality q).hom =
+    (R.repComparisonNaturality p).hom ≫
       𝟙 a ◁ ((R.repIso p.edge).inv ≫ α ≫ (R.repIso q.edge).hom)
-  simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc]
+  simp only [repComparisonNaturality_hom, Category.assoc]
   simp only [rightUnitor_naturality_assoc, leftUnitor_inv_naturality]
   simp
 
-private theorem repUnit_id (a : D.HorizontalBicategory) :
-    (R.repUnitNaturality (𝟙 a)).hom ≫
+private theorem repComparisonStrongTrans_naturality_id (a : D.HorizontalBicategory) :
+    (R.repComparisonNaturality (𝟙 a)).hom ≫
         𝟙 a ◁ ((R.repPseudofunctor.comp R.singletonPseudofunctor).mapId a).hom =
       𝟙 (𝟙 a) ▷ 𝟙 a ≫ (λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv := by
-  have hid : ((R.repPseudofunctor.comp R.singletonPseudofunctor).mapId a).hom =
-      (R.unitIso a.obj).inv := by
-    rw [Pseudofunctor.comp_mapId, R.repPseudofunctor_mapId]
-    -- The induced identity forgets to the identity globular cell.
-    change 𝟙 _ ≫ (R.unitIso a.obj).inv = (R.unitIso a.obj).inv
-    exact Category.id_comp _
-  rw [hid]
-  dsimp only [repUnitNaturality]
-  -- At the empty path, the recursive comparison is exactly the nullary comparison.
-  erw [R.repIso_nil]
-  change ((ρ_ (𝟙 a)) ≪≫ R.unitIso a.obj ≪≫
-      (@leftUnitor D.HorizontalBicategory _ a a
-        (⟨(R.unit a.obj).toPath⟩ : D.HorizontalGlobular a.obj a.obj)).symm).hom ≫
-        𝟙 a ◁ (R.unitIso a.obj).inv =
+  rw [R.rep_singleton_mapId_hom]
+  -- The object map is the identity, but its wrappers prevent unitor rewriting.
+  change (R.repComparisonNaturality (𝟙 a)).hom ≫ 𝟙 a ◁ (R.unitIso a.obj).inv =
     𝟙 (𝟙 a) ▷ 𝟙 a ≫ (λ_ (𝟙 a)).hom ≫ (ρ_ (𝟙 a)).inv
-  simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc, leftUnitor_inv_naturality]
+  simp only [repComparisonNaturality_hom, HorizontalBicategory.id_edge]
+  -- repIso_nil uses the explicit path category; this goal uses bicategory identity edges.
+  erw [R.repIso_nil]
+  simp only [Category.assoc, leftUnitor_inv_naturality]
+  -- Whiskering sees the composite object map, which is definitionally the same object.
   erw [← whiskerLeft_comp, Iso.hom_inv_id, whiskerLeft_id]
   simpa only [Iso.trans_hom, Iso.symm_hom, whiskerLeft_id, Category.assoc] using
     (rightUnitor_trans_leftUnitor_symm_naturality_id (B := D.HorizontalBicategory)
       (𝟙 (𝟙 a)) (𝟙 (𝟙 a)) rfl rfl)
 
-private theorem repUnit_comp {a b c : D.HorizontalBicategory} (p : a ⟶ b) (q : b ⟶ c) :
-    (R.repUnitNaturality (p ≫ q)).hom ≫
+private theorem repComparisonStrongTrans_naturality_comp
+    {a b c : D.HorizontalBicategory} (p : a ⟶ b) (q : b ⟶ c) :
+    (R.repComparisonNaturality (p ≫ q)).hom ≫
         𝟙 a ◁ ((R.repPseudofunctor.comp R.singletonPseudofunctor).mapComp p q).hom =
       𝟙 (p ≫ q) ▷ 𝟙 c ≫ (α_ p q (𝟙 c)).hom ≫
-        p ◁ (R.repUnitNaturality q).hom ≫
+        p ◁ (R.repComparisonNaturality q).hom ≫
           (α_ p (𝟙 b) (⟨(R.rep q.edge).toPath⟩ : D.HorizontalGlobular b.obj c.obj)).inv ≫
-            (R.repUnitNaturality p).hom ▷
+            (R.repComparisonNaturality p).hom ▷
               (⟨(R.rep q.edge).toPath⟩ : D.HorizontalGlobular b.obj c.obj) ≫
                 (α_ (𝟙 a) (⟨(R.rep p.edge).toPath⟩ : D.HorizontalGlobular a.obj b.obj)
                   (⟨(R.rep q.edge).toPath⟩ : D.HorizontalGlobular b.obj c.obj)).hom := by
   rw [R.rep_singleton_mapComp_hom]
-  -- The naturality constraints have identity object components and compare p with [rep p].
-  change ((ρ_ (p ≫ q)) ≪≫ R.repIso (p ≫ q).edge ≪≫
-      (@leftUnitor D.HorizontalBicategory _ a c
-        (⟨(R.rep (p ≫ q).edge).toPath⟩ : D.HorizontalGlobular a.obj c.obj)).symm).hom ≫
-        𝟙 a ◁ ((R.repIso (p ≫ q).edge).inv ≫
-          (D.hCompIso (R.repIso p.edge) (R.repIso q.edge)).hom) =
+  -- Re-elaborate at the unchanged objects: the composite retains semireducible wrappers.
+  change (R.repComparisonNaturality (p ≫ q)).hom ≫
+      𝟙 a ◁ ((R.repIso (p ≫ q).edge).inv ≫
+        (D.hCompIso (R.repIso p.edge) (R.repIso q.edge)).hom) =
     𝟙 (p ≫ q) ▷ 𝟙 c ≫ (α_ p q (𝟙 c)).hom ≫
-      p ◁ ((ρ_ q).hom ≫ (R.repIso q.edge).hom ≫
-        (@leftUnitor D.HorizontalBicategory _ b c
-          (⟨(R.rep q.edge).toPath⟩ : D.HorizontalGlobular b.obj c.obj)).inv) ≫
-      (α_ p (𝟙 b) (⟨(R.rep q.edge).toPath⟩ : D.HorizontalGlobular b.obj c.obj)).inv ≫
-      ((ρ_ p).hom ≫ (R.repIso p.edge).hom ≫
-        (@leftUnitor D.HorizontalBicategory _ a b
-          (⟨(R.rep p.edge).toPath⟩ : D.HorizontalGlobular a.obj b.obj)).inv) ▷
+      p ◁ (R.repComparisonNaturality q).hom ≫
+        (α_ p (𝟙 b) (⟨(R.rep q.edge).toPath⟩ : D.HorizontalGlobular b.obj c.obj)).inv ≫
+          (R.repComparisonNaturality p).hom ▷
             (⟨(R.rep q.edge).toPath⟩ : D.HorizontalGlobular b.obj c.obj) ≫
-      (α_ (𝟙 a) (⟨(R.rep p.edge).toPath⟩ : D.HorizontalGlobular a.obj b.obj)
-        (⟨(R.rep q.edge).toPath⟩ : D.HorizontalGlobular b.obj c.obj)).hom
-  simp only [Iso.trans_hom, Iso.symm_hom, Category.assoc,
-    leftUnitor_inv_naturality]
+              (α_ (𝟙 a) (⟨(R.rep p.edge).toPath⟩ : D.HorizontalGlobular a.obj b.obj)
+                (⟨(R.rep q.edge).toPath⟩ : D.HorizontalGlobular b.obj c.obj)).hom
+  simp only [repComparisonNaturality_hom, Category.assoc, leftUnitor_inv_naturality]
   simp only [whiskerLeft_comp, Category.assoc, whiskerLeft_hom_inv_assoc]
-  have hpaste : (D.hCompIso (R.repIso p.edge) (R.repIso q.edge)).hom =
-      (R.repIso p.edge).hom ▷ q ≫
-        (⟨(R.rep p.edge).toPath⟩ : D.HorizontalGlobular a.obj b.obj) ◁
-          (R.repIso q.edge).hom := by
-    apply HorizontalGlobular.hom_ext
-    erw [hCompIso_hom, hCompHom_cell, HorizontalBicategory.hComp_cell]
-  rw [hpaste]
+  rw [D.hCompIso_hom_eq_whisker]
+  -- Cancel the comparison of the concatenation, then move the unitors through
+  -- whiskering. The remaining equation is the exchange law for the two comparisons.
   simp only [Quiver.pathCategory_comp, Quiver.Path.comp_toPath_eq_cons,
     HorizontalBicategory.comp_edge, whiskerRight_id, Category.id_comp, Iso.hom_inv_id,
     whiskerLeft_rightUnitor, id_whiskerLeft, whiskerLeft_comp, Iso.inv_hom_id_assoc,
     comp_whiskerRight, leftUnitor_inv_whiskerRight, Category.assoc, Iso.inv_hom_id,
     Category.comp_id, triangle_assoc_comp_right_assoc, whiskerLeft_inv_hom_assoc,
     Iso.hom_inv_id_assoc]
+  -- The unitor's carrier is the same horizontal hom-category through two wrappers;
+  -- ordinary rw cannot match it at reducible transparency.
   erw [← leftUnitor_inv_naturality]
   have h := congrArg (fun η ↦ η ≫
     (@leftUnitor D.HorizontalBicategory _ a c
@@ -210,30 +219,40 @@ private theorem repUnit_comp {a b c : D.HorizontalBicategory} (p : a ⟶ b) (q :
 to reduction followed by singleton inclusion, with identity object components.
 The body is exposed so its components compute in the dependent naturality-isomorphism type. -/
 @[expose]
-def repUnit : Pseudofunctor.StrongTrans (Pseudofunctor.id D.HorizontalBicategory)
+def repComparisonStrongTrans : Pseudofunctor.StrongTrans (Pseudofunctor.id D.HorizontalBicategory)
     (R.repPseudofunctor.comp R.singletonPseudofunctor) where
   app a := 𝟙 a
-  naturality {a b} p := by
-    -- Compute the unchanged object map before identifying the singleton boundary.
-    change (p ≫ 𝟙 b) ≅ (𝟙 a ≫
-      (⟨(R.rep p.edge).toPath⟩ : D.HorizontalGlobular a.obj b.obj))
-    exact (ρ_ p) ≪≫ R.repIso p.edge ≪≫
-      (@leftUnitor D.HorizontalBicategory _ a b
-        (⟨(R.rep p.edge).toPath⟩ : D.HorizontalGlobular a.obj b.obj)).symm
-  naturality_naturality α := by exact R.repUnit_naturality α
-  naturality_id a := by exact R.repUnit_id a
-  naturality_comp p q := by exact R.repUnit_comp p q
+  naturality p := R.repComparisonNaturality p
+  naturality_naturality α := by exact R.repComparisonStrongTrans_naturality_naturality α
+  naturality_id a := by exact R.repComparisonStrongTrans_naturality_id a
+  naturality_comp p q := by exact R.repComparisonStrongTrans_naturality_comp p q
 
 /-- The comparison is the identity on every object of the path bicategory. -/
 @[simp]
-theorem repUnit_app (a : D.HorizontalBicategory) : (R.repUnit).app a = 𝟙 a := (rfl)
+theorem repComparisonStrongTrans_app (a : D.HorizontalBicategory) :
+    (R.repComparisonStrongTrans).app a = 𝟙 a := (rfl)
 
 /-- The naturality isomorphism is the recursive path comparison, flanked by unitors. -/
 @[simp]
-theorem repUnit_naturality_iso {a b : D.HorizontalBicategory} (p : a ⟶ b) :
-    (R.repUnit).naturality p = (ρ_ p) ≪≫ R.repIso p.edge ≪≫
-      (@leftUnitor D.HorizontalBicategory _ a b
-        (⟨(R.rep p.edge).toPath⟩ : D.HorizontalGlobular a.obj b.obj)).symm := (rfl)
+theorem repComparisonStrongTrans_naturality {a b : D.HorizontalBicategory} (p : a ⟶ b) :
+    (R.repComparisonStrongTrans).naturality p = R.repComparisonNaturality p := (rfl)
+
+private theorem singleton_rep_map₂ {a b : R.GeneratorBicategory} {f g : a ⟶ b}
+    (η : f ⟶ g) :
+    (R.singletonPseudofunctor.comp R.repPseudofunctor).map₂ η = η :=
+  eq_of_heq (congr_arg_heq (fun F : R.GeneratorBicategory ⥤ᵖ R.GeneratorBicategory ↦ F.map₂ η)
+    R.singletonPseudofunctor_comp_repPseudofunctor)
+
+private theorem singleton_rep_mapId (a : R.GeneratorBicategory) :
+    (R.singletonPseudofunctor.comp R.repPseudofunctor).mapId a = Iso.refl (𝟙 a) :=
+  eq_of_heq (congr_arg_heq (fun F : R.GeneratorBicategory ⥤ᵖ R.GeneratorBicategory ↦ F.mapId a)
+    R.singletonPseudofunctor_comp_repPseudofunctor)
+
+private theorem singleton_rep_mapComp {a b c : R.GeneratorBicategory} (f : a ⟶ b) (g : b ⟶ c) :
+    (R.singletonPseudofunctor.comp R.repPseudofunctor).mapComp f g = Iso.refl (f ≫ g) :=
+  eq_of_heq (congr_arg_heq
+    (fun F : R.GeneratorBicategory ⥤ᵖ R.GeneratorBicategory ↦ F.mapComp f g)
+    R.singletonPseudofunctor_comp_repPseudofunctor)
 
 /-- The represented generator bicategory and its strict path bicategory are biequivalent.
 The forward map includes singleton paths, and the inverse recursively reduces paths.
@@ -242,16 +261,68 @@ The body is exposed so these maps compute in the types of the unit and counit. -
 def pathBiequivalence : Biequivalence R.GeneratorBicategory D.HorizontalBicategory where
   functor := R.singletonPseudofunctor
   inverse := R.repPseudofunctor
-  unitEquiv := by
-    rw [R.singletonPseudofunctor_comp_repPseudofunctor]
-    exact Bicategory.Equivalence.id _
-  counitEquiv := (R.repUnit.equivalenceMk (fun a ↦ 𝟙 a)
+  -- Give the record its pseudofunctors before elaborating the dependent naturality fields.
+  unitEquiv :=
+    (show Pseudofunctor.StrongTrans (Pseudofunctor.id R.GeneratorBicategory)
+        (R.singletonPseudofunctor.comp R.repPseudofunctor) from
+      { app a := 𝟙 a
+        naturality f := (ρ_ f) ≪≫ (λ_ f).symm
+        naturality_naturality η := by
+          rw [R.singleton_rep_map₂]
+          exact (Pseudofunctor.StrongTrans.id
+            (Pseudofunctor.id R.GeneratorBicategory)).naturality_naturality η
+        naturality_id a := by
+          rw [R.singleton_rep_mapId]
+          exact (Pseudofunctor.StrongTrans.id
+            (Pseudofunctor.id R.GeneratorBicategory)).naturality_id a
+        naturality_comp f g := by
+          rw [R.singleton_rep_mapComp]
+          exact (Pseudofunctor.StrongTrans.id
+            (Pseudofunctor.id R.GeneratorBicategory)).naturality_comp f g }).equivalenceMk
+      (fun a ↦ 𝟙 a) (fun a ↦ (ρ_ (𝟙 a)).symm) (fun a ↦ ρ_ (𝟙 a))
+      (fun a ↦ (Bicategory.Equivalence.id a).left_triangle)
+  counitEquiv := (R.repComparisonStrongTrans.equivalenceMk (fun a ↦ 𝟙 a)
     (fun a ↦ (ρ_ (𝟙 a)).symm) (fun a ↦ ρ_ (𝟙 a))
     (fun a ↦ (Bicategory.Equivalence.id a).left_triangle)).symm
+
+/-- The unit transformation has identity object components. -/
+@[simp]
+theorem pathBiequivalence_unitEquiv_hom_app (a : R.GeneratorBicategory) :
+    R.pathBiequivalence.unitEquiv.hom.app a = 𝟙 a := (rfl)
+
+/-- The inverse unit transformation has identity object components. -/
+@[simp]
+theorem pathBiequivalence_unitEquiv_inv_app (a : R.GeneratorBicategory) :
+    R.pathBiequivalence.unitEquiv.inv.app a = 𝟙 a := (rfl)
+
+/-- The unit naturality is the canonical comparison between right and left units. -/
+@[simp]
+theorem pathBiequivalence_unitEquiv_hom_naturality {a b : R.GeneratorBicategory}
+    (f : a ⟶ b) :
+    R.pathBiequivalence.unitEquiv.hom.naturality f = (ρ_ f) ≪≫ (λ_ f).symm := (rfl)
+
+/-- The inverse unit naturality is the inverse mate of the unit naturality. -/
+theorem pathBiequivalence_unitEquiv_inv_naturality {a b : R.GeneratorBicategory}
+    (f : a ⟶ b) :
+    R.pathBiequivalence.unitEquiv.inv.naturality f =
+      ((Bicategory.Equivalence.id a).mateIsoEquiv (Bicategory.Equivalence.id b)
+        ((ρ_ f) ≪≫ (λ_ f).symm)).symm := (rfl)
+
+/-- The counit transformation has identity object components. -/
+@[simp]
+theorem pathBiequivalence_counitEquiv_hom_app (a : D.HorizontalBicategory) :
+    R.pathBiequivalence.counitEquiv.hom.app a = 𝟙 a := (rfl)
+
+/-- The counit naturality is the inverse mate of the recursive comparison. -/
+theorem pathBiequivalence_counitEquiv_hom_naturality {a b : D.HorizontalBicategory}
+    (p : a ⟶ b) :
+    R.pathBiequivalence.counitEquiv.hom.naturality p =
+      ((Bicategory.Equivalence.id a).mateIsoEquiv (Bicategory.Equivalence.id b)
+        (R.repComparisonStrongTrans.naturality p)).symm := (rfl)
 
 /-- The inverse of the counit is the strong transformation of recursive path comparisons. -/
 @[simp]
 theorem pathBiequivalence_counitEquiv_inv :
-    (R.pathBiequivalence).counitEquiv.inv = R.repUnit := (rfl)
+    (R.pathBiequivalence).counitEquiv.inv = R.repComparisonStrongTrans := (rfl)
 
 end TauCeti.StrictDoubleCategory.HorizontalRepresentation
