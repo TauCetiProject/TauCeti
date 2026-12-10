@@ -146,6 +146,8 @@ finite average (`ENNReal.ofReal_sum_range_div_rpow`).
 * `ENNReal.pow_rpow_comm`: natural and real powers commute in `ℝ≥0∞`.
 * `ENNReal.le_rpow_inv_mul_of_rpow_le_mul_rpow`: `x ^ ρ ≤ c * y ^ ρ` gives `x ≤ c ^ ρ⁻¹ * y` for
   `ρ > 0`.
+* `ENNReal.rpow_one_div_le_rpow_one_div_mul_of_le_mul_rpow`: `a ≤ C * b ^ δ` gives
+  `a ^ (1 / δ) ≤ C ^ (1 / δ) * b` for `δ > 0`.
 * `ENNReal.le_of_rpow_le_mul_rpow_sub_one`: `X ^ r ≤ C * X ^ (r - 1)` gives `X ≤ C` for a finite
   `X`.
 * `ENNReal.mul_rpow_lt_of_lt_rpow_of_le_mul`: `C H < A ^ (1 / q)` and `A ≤ L H` give
@@ -249,6 +251,13 @@ theorem le_rpow_inv_mul_of_rpow_le_mul_rpow {x y c : ℝ≥0∞} {ρ : ℝ} (hρ
     (h : x ^ ρ ≤ c * y ^ ρ) : x ≤ c ^ ρ⁻¹ * y := by
   calc x ≤ (c * y ^ ρ) ^ ρ⁻¹ := (le_rpow_inv_iff hρ).2 h
     _ = c ^ ρ⁻¹ * y := by rw [mul_rpow_of_nonneg _ _ (inv_nonneg.2 hρ.le), rpow_rpow_inv hρ.ne']
+
+/-- Taking `δ`-th roots, `δ > 0`: if `a ≤ C * b ^ δ`, then `a ^ (1 / δ) ≤ C ^ (1 / δ) * b`. -/
+theorem rpow_one_div_le_rpow_one_div_mul_of_le_mul_rpow {a b C : ℝ≥0∞} {δ : ℝ} (hδ : 0 < δ)
+    (h : a ≤ C * b ^ δ) : a ^ (1 / δ) ≤ C ^ (1 / δ) * b :=
+  (rpow_le_rpow h (one_div_pos.2 hδ).le).trans_eq <| by
+    rw [mul_rpow_of_nonneg _ _ (one_div_pos.2 hδ).le, ← rpow_mul, mul_one_div_cancel hδ.ne',
+      rpow_one]
 
 /-- If `X ^ r ≤ C * X ^ (r - 1)` for a finite `X`, then `X ≤ C`. -/
 theorem le_of_rpow_le_mul_rpow_sub_one {X C : ℝ≥0∞} {r : ℝ} (hX : X ≠ ∞)
