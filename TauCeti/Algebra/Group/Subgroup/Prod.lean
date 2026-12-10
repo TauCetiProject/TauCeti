@@ -116,16 +116,14 @@ theorem prod_sup_prod (H₁ K₁ : Subgroup G) (H₂ K₂ : Subgroup G') :
   ac_rfl
 
 /-- The first component of `Subgroup.prodEquiv` is the first component of the pair. -/
-@[to_additive (attr := simp) /-- The first component of `AddSubgroup.prodEquiv` is the first
-component of the pair. -/]
+@[to_additive (attr := simp) /-- The first component of `AddSubgroup.prodEquiv`. -/]
 theorem prodEquiv_apply_fst (H : Subgroup G) (K : Subgroup G') (p : H.prod K) :
     (H.prodEquiv K p).1 = ⟨(p : G × G').1, (mem_prod.mp p.property).1⟩ :=
   -- `prodEquiv` is built from `Equiv.Set.prod`, which splits the pair into its components.
   (rfl)
 
 /-- The second component of `Subgroup.prodEquiv` is the second component of the pair. -/
-@[to_additive (attr := simp) /-- The second component of `AddSubgroup.prodEquiv` is the second
-component of the pair. -/]
+@[to_additive (attr := simp) /-- The second component of `AddSubgroup.prodEquiv`. -/]
 theorem prodEquiv_apply_snd (H : Subgroup G) (K : Subgroup G') (p : H.prod K) :
     (H.prodEquiv K p).2 = ⟨(p : G × G').2, (mem_prod.mp p.property).2⟩ :=
   -- By definition, as in `prodEquiv_apply_fst`.

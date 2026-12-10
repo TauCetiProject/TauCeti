@@ -48,6 +48,17 @@ def levelFormsKernels (ρ : Representation k Jᵐᵒᵖ M) (σ : Representation 
   (linHom (ρ.comp ((MonoidHom.fst J L).comp r).op)
     (σ.comp ((MonoidHom.snd J L).comp r).op)).levelForms (Γ.prod Δ)
 
+/-- The product level acts by inverse precomposition and postcomposition on the factors. -/
+private theorem linHom_prod_apply {ρ : Representation k Jᵐᵒᵖ M} {σ : Representation k Lᵐᵒᵖ N}
+    (p : J.prod L) (A : M →ₗ[k] N) :
+    linHom (ρ.comp ((MonoidHom.fst J L).comp (J.prodEquiv L).toMonoidHom).op)
+        (σ.comp ((MonoidHom.snd J L).comp (J.prodEquiv L).toMonoidHom).op) (op p) A =
+      (σ (op ⟨p.val.2, (Subgroup.mem_prod.mp p.property).2⟩)).comp
+        (A.comp (ρ (op ⟨p.val.1, (Subgroup.mem_prod.mp p.property).1⟩)⁻¹)) := by
+  simp only [linHom_apply, MonoidHom.coe_comp, Function.comp_apply, MonoidHom.op_apply_apply,
+    MulEquiv.coe_toMonoidHom, MonoidHom.coe_fst, MonoidHom.coe_snd, unop_op, map_inv,
+    Subgroup.prodEquiv_apply_fst, Subgroup.prodEquiv_apply_snd]
+
 /-- A kernel is unchanged by the left arithmetic actions and intertwines the right level
 actions contravariantly in the source and covariantly in the target. -/
 @[simp]
@@ -63,19 +74,13 @@ theorem mem_levelFormsKernels_iff {ρ : Representation k Jᵐᵒᵖ M} {σ : Rep
     refine ⟨fun γ hγ δ hδ g h ↦ ?_, fun u v g h ↦ ?_⟩
     · simpa only [Prod.mk_mul_mk] using
         hl (γ, δ) (Subgroup.mem_prod.mpr ⟨hγ, hδ⟩) (g, h)
-    simpa only [linHom_apply, MonoidHom.coe_comp, Function.comp_apply, MonoidHom.op_apply_apply,
-      MulEquiv.coe_toMonoidHom, MonoidHom.coe_fst, MonoidHom.coe_snd, unop_op, unop_inv, map_inv,
-      Prod.fst_inv, Prod.snd_inv, Subgroup.prodEquiv_apply_fst, Subgroup.prodEquiv_apply_snd,
-      op_inv, Prod.mk_mul_mk, Subtype.coe_eta] using
+    simpa only [linHom_prod_apply, Prod.mk_mul_mk, Subtype.coe_eta, op_inv] using
       hr ⟨(u, v), Subgroup.mem_prod.mpr ⟨u.property, v.property⟩⟩ (g, h)
   · rintro ⟨hl, hr⟩
     refine ⟨fun p hp ⟨g, h⟩ ↦ ?_, fun p ⟨g, h⟩ ↦ ?_⟩
     · obtain ⟨hp₁, hp₂⟩ := Subgroup.mem_prod.mp hp
       simpa only [Prod.mul_def] using hl p.1 hp₁ p.2 hp₂ g h
-    simpa only [Prod.mul_def, linHom_apply, MonoidHom.coe_comp, Function.comp_apply,
-      MonoidHom.op_apply_apply, MulEquiv.coe_toMonoidHom, MonoidHom.coe_fst, MonoidHom.coe_snd,
-      unop_op, unop_inv, map_inv, Prod.fst_inv, Prod.snd_inv, Subgroup.prodEquiv_apply_fst,
-      Subgroup.prodEquiv_apply_snd, op_inv, Prod.mk_mul_mk, Subtype.coe_eta] using
+    simpa only [Prod.mul_def, linHom_prod_apply, op_inv] using
       hr ⟨p.val.1, (Subgroup.mem_prod.mp p.property).1⟩
         ⟨p.val.2, (Subgroup.mem_prod.mp p.property).2⟩ g h
 
@@ -111,15 +116,12 @@ private def kernelLiftValue [Finite (DoubleCoset.Quotient (Γ : Set G) J)]
   refine ⟨fun h ↦ doubleCosetClassSum Γ J (fun g ↦ K.val (g, h) (f.val g)), ?_⟩
   obtain ⟨hleft, hright⟩ := mem_levelFormsKernels_iff.mp K.property
   refine mem_levelForms_iff.mpr ⟨fun δ hδ h ↦ ?_, fun v h ↦ ?_⟩
-  · congr 1
-    funext g
+  · refine congrArg _ (funext fun g ↦ ?_)
     simpa only [one_mul] using LinearMap.congr_fun (hleft 1 Γ.one_mem δ hδ g h) (f.val g)
   · refine Eq.trans ?_ (map_doubleCosetClassSum (σ (op v)).toAddMonoidHom _).symm
-    congr 1
-    funext g
-    simpa only [Subgroup.coe_one, mul_one, inv_one, op_one, map_one,
-      LinearMap.comp_apply, Function.comp_apply, LinearMap.toAddMonoidHom_coe,
-      one_apply_eq_self] using
+    refine congrArg _ (funext fun g ↦ ?_)
+    simpa only [Subgroup.coe_one, mul_one, inv_one, op_one, map_one, LinearMap.comp_apply,
+      Function.comp_apply, LinearMap.toAddMonoidHom_coe, one_apply_eq_self] using
       LinearMap.congr_fun (hright 1 v g h) (f.val g)
 
 private theorem kernelLiftValue_apply [Finite (DoubleCoset.Quotient (Γ : Set G) J)]
