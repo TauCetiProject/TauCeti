@@ -17,7 +17,7 @@ public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import TauCeti.LinearAlgebra.Dual.Basic
-import TauCeti.LinearAlgebra.Basis.NonnegRepr
+import TauCeti.LinearAlgebra.Basis.NonnegRepr.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import Mathlib.Topology.DiscreteSubset

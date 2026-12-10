@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Meromorphic.NormalForm
+public import Mathlib.Analysis.Meromorphic.RCLike
 
 /-!
 # Identity principles for meromorphic functions
 
 Equality of punctured germs propagates through a preconnected set of meromorphicity.
-For functions in meromorphic normal form this also determines the values, including the
-canonical value zero at poles. For arbitrary meromorphic representatives it does not.
+In particular, a meromorphic function on `ℝ` or `ℂ` with a constant punctured germ is
+constant off a discrete set. For functions in meromorphic normal form this also determines the
+values, including the canonical value zero at poles. For arbitrary meromorphic representatives
+it does not.
 
 The propagation uses Mathlib's
 `MeromorphicOn.meromorphicOrderAt_eq_top_of_isPreconnected`, applied to the difference.
@@ -22,6 +25,8 @@ public section
 
 open Filter Set
 open scoped Topology
+
+section
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -45,3 +50,16 @@ theorem MeromorphicNFOn.eqOn_of_isPreconnected
   intro y hy
   exact ((hf hy).eventuallyEq_nhdsNE_iff_eventuallyEq_nhds (hg hy) |>.mp
     (hf.meromorphicOn.eventuallyEq_of_isPreconnected hg.meromorphicOn hU hx hy hfg)).eq_of_nhds
+
+end
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E}
+
+/-- A meromorphic function on `ℝ` or `ℂ` that is equal to `c` on a punctured neighbourhood of
+one point is equal to `c` off a discrete set. -/
+theorem Meromorphic.eventuallyEq_codiscrete_const {c : E} {z₀ : 𝕜} (hf : Meromorphic f)
+    (h : ∀ᶠ z in 𝓝[≠] z₀, f z = c) : f =ᶠ[codiscrete 𝕜] fun _ ↦ c := by
+  have h0 := (hf.sub (Meromorphic.const c)).exists_meromorphicOrderAt_eq_top_iff_eventually_zero.1
+    ⟨z₀, meromorphicOrderAt_eq_top_iff.2 (h.mono fun z hz ↦ by rw [Pi.sub_apply, hz, sub_self])⟩
+  filter_upwards [h0] with z hz
+  exact sub_eq_zero.1 hz

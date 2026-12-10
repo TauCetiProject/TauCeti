@@ -35,8 +35,10 @@ with the norm and signed longitudinal coordinate of the end chart `φ_∞`
   lies beyond the height `T` of the end chart `c + φ'_∞` recentred at `c`, for `|c| ≤ 1`.
   Whenever `φ'_∞(ζ) = φ'_∞(ζ') + c`, read in `ℂ` the point `φ'_∞(ζ')` is `φ'_∞(ζ) - c`
   (`TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_inf_eq_sub`).
-* `TauCeti.Floer.positiveEndChart_inf_add_mem_thricePuncturedSphereReal`: beyond the height `1`,
-  the output end translated by `c` with `|c| ≤ 1` stays in `S`. Conversely, for such `c` a
+* `TauCeti.Floer.positiveEndChart_inf_add_mem_thricePuncturedSphereReal`: beyond the height `0`,
+  where `φ'_∞(ζ)` has norm at least `2`
+  (`TauCeti.Floer.two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf`), the output end
+  translated by `c` with `|c| ≤ 1` stays in `S`. Conversely, for such `c` a
   point beyond the height `T + 1` of the output end recentred at `c` lies beyond the height `T ≥ 0`
   of the output end (`TauCeti.Floer.lt_fst_positiveEndCoord_inf_of_add_one_lt`), and beyond the
   height `1` it lies in `S`
@@ -193,23 +195,35 @@ theorem equivRealProdCLM_symm_positiveEndChart_inf_eq_sub {c : ℝ} {ζ ζ' : �
       Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) - c := by
   rw [hζζ', TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero, add_sub_cancel_right]
 
-/-- A point beyond the height `1` of the output end, translated by `c` with `|c| ≤ 1`, lies on
-the pair of pants `S`: it is at distance at least `2` from `0`. -/
+/-- On the part `s ≥ 0` of the output end, the point `φ'_∞(ζ)` is at distance at least `2` from
+`0`. -/
+theorem two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
+    2 ≤ ‖Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)‖ := by
+  rw [norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2]
+  have := add_one_le_exp (2 * π * ζ.1)
+  nlinarith [pi_pos]
+
+/-- A point beyond the height `0` of the output end, translated by `c` with `|c| ≤ 1`, lies on
+the pair of pants `S`: the point `w = φ'_∞(ζ)` has `|w| > 2`, so `w + c` is neither `0` nor `1`. -/
 theorem positiveEndChart_inf_add_mem_thricePuncturedSphereReal {c : ℝ} (hc : |c| ≤ 1)
-    {ζ : ℝ × ℝ} (hζ : 1 ≤ ζ.1) : positiveEndChart inf ζ + (c, 0) ∈ thricePuncturedSphereReal := by
-  set Z := Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)
-  have hn : ‖Z‖ = 2 * exp (2 * π * ζ.1) :=
-    norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2
-  have h2π : 2 * π ≤ 2 * π * ζ.1 := le_mul_of_one_le_right (by positivity) hζ
-  have h14 : (14 : ℝ) ≤ 2 * exp (2 * π * ζ.1) :=
-    fourteen_le_two_mul_exp_two_pi.trans
-      (mul_le_mul_of_nonneg_left (exp_le_exp.2 h2π) zero_le_two)
+    {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) : positiveEndChart inf ζ + (c, 0) ∈ thricePuncturedSphereReal := by
+  set w := Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)
+  have hw : 2 < ‖w‖ := by
+    rw [norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2]
+    have := exp_lt_exp.2 (by positivity : (0 : ℝ) < 2 * π * ζ.1)
+    rw [exp_zero] at this
+    linarith
   have hcn : ‖(c : ℂ)‖ ≤ 1 := by rwa [Complex.norm_real, Real.norm_eq_abs]
-  refine mem_thricePuncturedSphereReal_of_two_le_norm ?_
-  rw [TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero]
-  have := norm_sub_norm_le Z (-(c : ℂ))
-  rw [sub_neg_eq_add, norm_neg] at this
-  linarith
+  rw [mem_thricePuncturedSphereReal_iff, TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero]
+  constructor
+  · intro h
+    rw [show w = -(c : ℂ) by linear_combination h, norm_neg] at hw
+    linarith
+  · intro h
+    have h₁ := norm_sub_le (1 : ℂ) (c : ℂ)
+    rw [show w = 1 - (c : ℂ) by linear_combination h] at hw
+    rw [norm_one] at h₁
+    linarith
 
 /-- Beyond the height `T + 1` of the output end recentred at `c` with `|c| ≤ 1`, a point lies
 beyond the height `T ≥ 0` of the output end. -/

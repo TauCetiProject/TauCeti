@@ -48,16 +48,25 @@ These are the locally finite counterparts of
 `TauCeti.sum_chartQuantization_sub_mem_classicalPseudodifferentialOperators` and
 `TauCeti.sum_chartQuantization_sub_sum_chartQuantization_mem_classicalPseudodifferentialOperators`.
 
-On a σ-compact manifold such data exist once and for all
-(`TauCeti.exists_patchedQuantization_sub_mem_classicalPseudodifferentialOperators`): there are
-cutoffs `ρᵢ` in the preferred charts at points `cᵢ` whose squares add up to `1`, and cutoffs `φᵢ`
-equal to `1` on their supports with locally finite chart preimages, such that every classical
-pseudodifferential operator `P` of every order `m` is the symmetric patched quantization of the
-symbols of its compressions `ρᵢ P ρᵢ`, modulo order `m - 2`. The square partition is supplied by
-`TauCeti.exists_locallyFinite_finsum_sq_cutoffPullback_eq_one_of_mem_source`.
-
 The order `m - 2` cannot be improved to `-∞`: on `ℝ`, with `D = -i ∂`, square partitions give
 `∑ᵢ χᵢ D² χᵢ = D² + ∑ᵢ (χᵢ')²`.
+
+Such data exist once and for all. Given a chart `eₓ` of the maximal atlas at each point `x`, a
+σ-compact manifold carries points `cᵢ`, cutoffs `ρᵢ` in the charts `e_{cᵢ}` whose squares, read on
+`M`, add up to `1`, and cutoffs `φᵢ` equal to `1` on the supports of the `ρᵢ` with locally finite
+chart preimages, such that every classical pseudodifferential operator `P` of every order `m` is the
+symmetric patched quantization of the symbols of its compressions `ρᵢ P ρᵢ`, localized by `φᵢ` on
+both sides, modulo order `m - 2`
+(`TauCeti.exists_patchedQuantization_sub_mem_classicalPseudodifferentialOperators`). On a compact
+manifold finitely many charts suffice, and the patched quantization is a finite sum of chart
+quantizations
+(`TauCeti.exists_sum_chartQuantization_sub_mem_classicalPseudodifferentialOperators`). These are the
+scalar counterparts of
+`TauCeti.exists_sectionPatchedQuantization_sub_mem_sectionClassicalPseudodifferentialOperators` and
+`TauCeti.exists_sum_sectionChartQuantization_sub_mem_sectionClassicalPseudodifferentialOperators`
+for operators between vector bundles. The square partitions are supplied by
+`TauCeti.exists_locallyFinite_finsum_sq_cutoffPullback_eq_one_of_mem_source` and
+`TauCeti.exists_sum_sq_complexCutoffPullback_eq_one`.
 
 ## Main results
 
@@ -70,9 +79,12 @@ The order `m - 2` cannot be improved to `-∞`: on `ℝ`, with `D = -i ∂`, squ
   `m - 2`.
 * `TauCeti.patchedQuantization_sub_patchedQuantization_mem_classicalPseudodifferentialOperators`:
   it differs from the ordinary patched quantization by an operator of order `m - 2`.
-* `TauCeti.exists_patchedQuantization_sub_mem_classicalPseudodifferentialOperators`: on a
-  σ-compact manifold, fixed charts and locally finite square cutoffs exhibit every classical
+* `TauCeti.exists_patchedQuantization_sub_mem_classicalPseudodifferentialOperators`: on a σ-compact
+  manifold, fixed charts and locally finite square cutoffs exhibit every classical
   pseudodifferential operator as a symmetric patched quantization modulo order `m - 2`.
+* `TauCeti.exists_sum_chartQuantization_sub_mem_classicalPseudodifferentialOperators`: on a compact
+  manifold, finitely many fixed charts and square cutoffs do the same with a finite sum of chart
+  quantizations.
 
 ## References
 
@@ -331,26 +343,30 @@ theorem patchedQuantization_sub_patchedQuantization_mem_classicalPseudodifferent
 
 end PatchedQuantization
 
-/-- **On a σ-compact manifold, classical pseudodifferential operators are symmetric patched
-quantizations modulo order `m - 2`.** If `M` is σ-compact, there are points `cᵢ`, cutoffs `ρᵢ` in
-the preferred charts at the `cᵢ` whose squares, read on `M`, add up to `1`, and cutoffs `φᵢ` equal
-to `1` on the supports of the `ρᵢ`, whose chart preimages form a locally finite family, such that
-every classical pseudodifferential operator `P` of any order `m` differs from the symmetric patched
-quantization `∑ᵢ Op_{eᵢ}(aᵢ)` (`TauCeti.patchedQuantization`), localized by `φᵢ` on both sides, by
-an operator of order `m - 2`. Here `aᵢ` is the symbol of the chart compression of `P` by `ρᵢ` and
-`ρᵢ`; the charts and cutoffs do not depend on `P`. This is the square counterpart of
-`TauCeti.exists_sub_patchedQuantization_mem_smoothingPseudodifferentialOperators`, and the scalar
-counterpart of
+/-! ### Existence of symmetric patched quantizations -/
+
+section Existence
+
+variable (e : M → OpenPartialHomeomorph M (CoordinateSpace n))
+  (he : ∀ x, e x ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (hmem : ∀ x, x ∈ (e x).source)
+
+include hmem in
+/-- **On a σ-compact manifold, operators are symmetric patched quantizations modulo order
+`m - 2`.** Let `M` be σ-compact, with a chart `eₓ` of the maximal atlas at each point `x`. There are
+points `cᵢ`, cutoffs `ρᵢ` in the targets of the charts `e_{cᵢ}` whose squares, read on `M`, add up
+to `1`, and cutoffs `φᵢ` equal to `1` on the supports of the `ρᵢ`, whose chart preimages form a
+locally finite family, such that every classical pseudodifferential operator `P` of any order `m`
+differs from the symmetric patched quantization `∑ᵢ Op_{e_{cᵢ}}(aᵢ)`
+(`TauCeti.patchedQuantization`), localized by `φᵢ` on both sides, by an operator of order `m - 2`.
+Here `aᵢ` is the symbol of the chart compression of `P` by `ρᵢ` and `ρᵢ`; the charts and cutoffs do
+not depend on `P`. This is the scalar counterpart of
 `TauCeti.exists_sectionPatchedQuantization_sub_mem_sectionClassicalPseudodifferentialOperators`. -/
 theorem exists_patchedQuantization_sub_mem_classicalPseudodifferentialOperators
     [SigmaCompactSpace M] :
-    ∃ (ι : Type u) (c : ι → M)
-      (ρ φ : ∀ i, 𝓓(⟨(chartAt (CoordinateSpace n) (c i)).target,
-        (chartAt (CoordinateSpace n) (c i)).open_target⟩, ℝ))
-      (hS : LocallyFinite fun i ↦
-        (chartAt (CoordinateSpace n) (c i)).symm '' (tsupport (φ i) ∪ tsupport (φ i))),
-      (∀ y, ∑ᶠ i, (chartAt (CoordinateSpace n) (c i)).cutoffPullback
-        (IsManifold.chart_mem_maximalAtlas (c i)) (ρ i) 1 y ^ 2 = 1) ∧
+    ∃ (ι : Type u) (c : ι → M) (ρ φ : ∀ i, 𝓓(⟨(e (c i)).target, (e (c i)).open_target⟩, ℝ))
+      (hS : LocallyFinite fun i ↦ (e (c i)).symm '' (tsupport (φ i) ∪ tsupport (φ i))),
+      (∀ y, ∑ᶠ i, (e (c i)).cutoffPullback (he (c i)) (ρ i) 1 y ^ 2 = 1) ∧
         (∀ i, EqOn (φ i) 1 (tsupport (ρ i))) ∧
         ∀ (m : ℝ) (P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
           C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
@@ -358,29 +374,64 @@ theorem exists_patchedQuantization_sub_mem_classicalPseudodifferentialOperators
             ∃ a : ι → ClassicalSymbol n ℂ ℂ m,
               (∀ i (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n),
                 quantizeSchwartzValue (a i).toSymbol.coefficient u x =
-                  (chartAt (CoordinateSpace n) (c i)).complexChartCompression
-                    (IsManifold.chart_mem_maximalAtlas (c i)) (ρ i) (ρ i) P
+                  (e (c i)).complexChartCompression (he (c i)) (ρ i) (ρ i) P
                     (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x) ∧
-              patchedQuantization (fun i ↦ IsManifold.chart_mem_maximalAtlas (c i)) φ φ a hS -
-                  P ∈
+              patchedQuantization (fun i ↦ he (c i)) φ φ a hS - P ∈
                 classicalPseudodifferentialOperators (m - 2) := by
-  -- Cutoffs `ρᵢ` in the preferred charts whose squares add up to `1`, inside open sets `Wᵢ` with
-  -- locally finite preimages, and cutoffs `φᵢ = 1` near `supp ρᵢ`, supported in `Wᵢ`.
-  obtain ⟨ι, c, ρ, W, hW, hWf, hρ⟩ :=
-    exists_locallyFinite_finsum_sq_cutoffPullback_eq_one_of_mem_source (M := M)
-      (chartAt (CoordinateSpace n)) IsManifold.chart_mem_maximalAtlas
-      (mem_chart_source (CoordinateSpace n))
-  set e := fun i ↦ chartAt (CoordinateSpace n) (c i)
-  choose φ _ hφ hφW using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨(e i).target, (e i).open_target⟩) (ρ i).hasCompactSupport.isCompact (hW i).1
-    (hW i).2.1 (hW i).2.2
-  have hS : LocallyFinite fun i ↦ (e i).symm '' (tsupport (φ i) ∪ tsupport (φ i)) :=
-    hWf.subset fun i ↦ image_mono (union_subset (hφW i) (hφW i))
+  -- Cutoffs `ρᵢ` whose squares add up to `1`, inside open sets `Uᵢ` with locally finite chart
+  -- preimages, and cutoffs `φᵢ = 1` near `supp ρᵢ`, supported in `Uᵢ`.
+  obtain ⟨ι, c, ρ, U, hU, hUf, hρ⟩ :=
+    exists_locallyFinite_finsum_sq_cutoffPullback_eq_one_of_mem_source e he hmem
+  choose φ _ hφ hφU using fun i ↦ TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
+    (Ω := ⟨(e (c i)).target, (e (c i)).open_target⟩) (ρ i).hasCompactSupport.isCompact (hU i).1
+    (hU i).2.1 (hU i).2.2
+  have hS : LocallyFinite fun i ↦ (e (c i)).symm '' (tsupport (φ i) ∪ tsupport (φ i)) :=
+    hUf.subset fun i ↦ image_mono (union_subset (hφU i) (hφU i))
   have hφρ (i : ι) : EqOn (φ i) 1 (tsupport (ρ i)) := fun y hy ↦ (hφ i).self_of_nhdsSet y hy
   refine ⟨ι, c, ρ, φ, hS, hρ, hφρ, fun m P hP ↦ ?_⟩
-  choose a ha using fun i ↦ (mem_classicalPseudodifferentialOperators_iff.1 hP).2 (e i)
-    (IsManifold.chart_mem_maximalAtlas (c i)) (ρ i) (ρ i)
+  choose a ha using fun i ↦
+    (mem_classicalPseudodifferentialOperators_iff.1 hP).2 (e (c i)) (he (c i)) (ρ i) (ρ i)
   exact ⟨a, ha,
     patchedQuantization_sub_mem_classicalPseudodifferentialOperators hP hρ ha hφρ hφρ hS⟩
+
+include hmem in
+/-- **On a compact manifold, operators are symmetric patched quantizations modulo order `m - 2`.**
+Let `M` be compact, with a chart `eₓ` of the maximal atlas at each point `x`. There are finitely
+many points `x`, cutoffs `ρₓ` in the targets of the charts `eₓ` whose squares, read on `M`, add up
+to `1`, and cutoffs `φₓ` equal to `1` on the supports of the `ρₓ`, such that every classical
+pseudodifferential operator `P` of any order `m` differs from the symmetric patched operator
+`∑ₓ Op_{eₓ}(aₓ)`, localized by `φₓ` on both sides, by an operator of order `m - 2`. Here `aₓ` is the
+symbol of the chart compression of `P` by `ρₓ` and `ρₓ`; the charts and cutoffs do not depend on
+`P`. This is the scalar counterpart of
+`TauCeti.exists_sum_sectionChartQuantization_sub_mem_sectionClassicalPseudodifferentialOperators`.
+-/
+theorem exists_sum_chartQuantization_sub_mem_classicalPseudodifferentialOperators
+    [CompactSpace M] :
+    ∃ (s : Finset M) (ρ φ : ∀ x, 𝓓(⟨(e x).target, (e x).open_target⟩, ℝ)),
+      ∑ x ∈ s, (e x).complexCutoffPullback (he x) (ρ x) 1 ^ 2 = 1 ∧
+        (∀ x, EqOn (φ x) 1 (tsupport (ρ x))) ∧
+        ∀ (m : ℝ) (P : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+          C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯),
+          P ∈ classicalPseudodifferentialOperators m →
+            ∃ a : M → ClassicalSymbol n ℂ ℂ m,
+              (∀ x (u : 𝓢(CoordinateSpace n, ℂ)) (y : CoordinateSpace n),
+                quantizeSchwartzValue (a x).toSymbol.coefficient u y =
+                  (e x).complexChartCompression (he x) (ρ x) (ρ x) P
+                    (ContMDiffMap.ofContDiff u (u.smooth ⊤)) y) ∧
+              ∑ x ∈ s, (e x).chartQuantization (he x) (φ x) (φ x) (a x) - P ∈
+                classicalPseudodifferentialOperators (m - 2) := by
+  -- Cutoffs `ρₓ` at the finitely many `x ∈ s` whose squares add up to `1`, and cutoffs `φₓ`
+  -- equal to `1` near their supports.
+  obtain ⟨s, ρ, hρ⟩ := exists_sum_sq_complexCutoffPullback_eq_one e he hmem
+  choose φ hφ using fun x ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
+    (ρ x).hasCompactSupport.isCompact (ρ x).tsupport_subset
+  have hφρ (x : M) : EqOn (φ x) 1 (tsupport (ρ x)) := fun y hy ↦ (hφ x).1.self_of_nhdsSet y hy
+  refine ⟨s, ρ, φ, hρ, hφρ, fun m P hP ↦ ?_⟩
+  choose a ha using fun x ↦
+    (mem_classicalPseudodifferentialOperators_iff.1 hP).2 (e x) (he x) (ρ x) (ρ x)
+  exact ⟨a, ha, sum_chartQuantization_sub_mem_classicalPseudodifferentialOperators hP hρ
+    (fun x _ ↦ ha x) (fun x _ ↦ hφρ x) fun x _ ↦ hφρ x⟩
+
+end Existence
 
 end TauCeti

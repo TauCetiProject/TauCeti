@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Group.Action.Pretransitive
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+
 /-!
 # Vertex degrees and graph actions
 
@@ -48,6 +50,20 @@ A vertex outside a finite set `s` has, among the vertices of `s`, as many neighb
 public section
 
 namespace SimpleGraph
+
+/-- The degree of a vertex in the subgraph induced on its connected component is its degree in the
+graph. -/
+theorem ConnectedComponent.degree_induce_supp {V : Type*} {G : SimpleGraph V}
+    (c : G.ConnectedComponent)
+    (v : c.supp) [Fintype (G.neighborSet v)] [Fintype ((G.induce c.supp).neighborSet v)] :
+    (G.induce c.supp).degree v = G.degree v := by
+  let : Fintype (G.neighborSet (Embedding.induce (G := G) c.supp v)) :=
+    inferInstanceAs (Fintype (G.neighborSet v))
+  symm
+  refine Embedding.degree_eq_of_neighborSet_subset_range
+    (f := Embedding.induce (G := G) c.supp) (v := v) ?_
+  intro w hw
+  exact ⟨⟨w, (c.mem_supp_congr_adj hw).mp v.property⟩, rfl⟩
 
 /-- **`k` distinct neighbours of `v` other than a given vertex `x`, indexed by `Fin k`, from a
 degree greater than `k`.** -/

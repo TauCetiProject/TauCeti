@@ -44,6 +44,8 @@ ambient monoid. The nonnegative half is `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow
   `B * K * A = K ↔ A * K⁻¹ * B = K⁻¹`.
 * `Units.val_zpow_eq_pow_toNat`: for a nonnegative integer exponent `a`, `((u ^ a : Mˣ) : M)`
   equals `(u : M) ^ a.toNat`.
+* `Units.mul_zpow_mul_zpow`: multiplying two elements scaled on the right by integer powers of
+  a unit `x` moves the first power past the middle factor by conjugation.
 * `IsUnit.mul_zpow_neg_natCast_succ_mul`: negative product powers give inverse monomials.
 -/
 
@@ -148,6 +150,13 @@ corresponding natural-number power of its underlying element. -/
 theorem val_zpow_eq_pow_toNat {M : Type*} [Monoid M] (u : Mˣ) {a : ℤ} (ha : 0 ≤ a) :
     ((u ^ a : Mˣ) : M) = (u : M) ^ a.toNat := by
   simpa only [← zpow_natCast, Int.toNat_of_nonneg ha] using Units.val_pow_eq_pow_val u a.toNat
+
+/-- Multiplying two elements scaled on the right by integer powers of a unit `x` moves the
+first power past the middle factor by conjugation. -/
+theorem mul_zpow_mul_zpow {M : Type*} [Monoid M] (x : Mˣ) (a b : M) (i j : ℤ) :
+    (a * ↑(x ^ i)) * (b * ↑(x ^ j)) =
+      (a * (↑(x ^ i) * b * ↑(x ^ (-i)))) * ↑(x ^ (i + j)) := by
+  simp only [zpow_add, zpow_neg, Units.val_mul, mul_assoc, Units.inv_mul_cancel_left]
 
 end Units
 

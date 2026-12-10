@@ -12,6 +12,7 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.Algebra.Lie.UniversalEnveloping.HopfAlgebra
 import TauCeti.Algebra.Lie.UniversalEnveloping.Basic
 import TauCeti.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.Quotient.Nilpotent
 
 /-!
 # The augmentation ideal of a universal enveloping algebra
@@ -318,10 +319,9 @@ theorem lowerCentralQuotientι_injective_iff (c : ℕ) :
 nilpotent. -/
 theorem isNilpotent_mk_ι (c : ℕ) (x : L) :
     IsNilpotent (Ideal.Quotient.mk ((HopfIdeal.augmentation R U).toIdeal ^ (c + 1))
-      (_root_.UniversalEnvelopingAlgebra.ι R x)) := by
-  refine ⟨c + 1, ?_⟩
-  rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem]
-  exact Ideal.pow_mem_pow (HopfIdeal.mem_toIdeal.mpr (ι_mem_augmentation R L x)) _
+      (_root_.UniversalEnvelopingAlgebra.ι R x)) :=
+  ⟨c + 1, Ideal.Quotient.mk_pow_eq_zero_of_mem
+    (HopfIdeal.mem_toIdeal.mpr (ι_mem_augmentation R L x)) (c + 1)⟩
 
 /-- Every element in the image of `lowerCentralQuotientι` is nilpotent. -/
 theorem isNilpotent_lowerCentralQuotientι (c : ℕ)
