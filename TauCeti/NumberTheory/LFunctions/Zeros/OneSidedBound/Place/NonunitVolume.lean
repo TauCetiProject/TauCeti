@@ -37,13 +37,6 @@ variable {P : Parameters} {C : ℝ≥0} {x : ℕ} (D : AdmissibleData P C x)
 
 local notation "E" => P.hostField (22 * D.e)
 
-/-- The inverse-ninth-power error at the auxiliary places is at most one half, since
-`b⁹ ≥ 2`. -/
-theorem two_le_b_pow_nine : 2 ≤ D.b ^ 9 := by
-  have hb : (2 : ℝ) ≤ D.b := by
-    linarith [Real.log_le_self (Nat.cast_nonneg D.b), D.sixty_four_le_log_b]
-  exact (Nat.cast_le.mp hb).trans (Nat.le_self_pow (by decide) D.b)
-
 private theorem rationalPrimeBelow_eq_p₀_or_p₁ {w : HeightOneSpectrum (𝓞 E)}
     (hw : ((D.p₀ * D.p₁ : ℕ) : 𝓞 E) ∈ w.asIdeal) :
     rationalPrimeBelow w = D.p₀ ∨ rationalPrimeBelow w = D.p₁ := by
