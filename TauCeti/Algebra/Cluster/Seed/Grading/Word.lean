@@ -203,12 +203,35 @@ noncomputable def upperClusterAlgebraGradedAlgebra [DecidableEq H] {s : Seed c r
 
 /-- The degree of each generator, transported along its word for mutable coordinates
 and computed in the initial chart for frozen coordinates and their inverses. -/
-@[expose]
 noncomputable def clusterGenDegree (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
     (g : (I →₀ ℤ) →ₗ[ℤ] H) : s.ClusterGenIndex S → H :=
   Sum.elim
     (fun ⟨⟨⟨w, _⟩, _⟩, k⟩ ↦ s.state.exchange.degreeMutationWord g w (Finsupp.single (row k) 1))
     (Sum.elim (fun j ↦ g (Finsupp.single j.val 1)) (fun j ↦ g (-Finsupp.single j.val.val 1)))
+
+/-- A mutable generator has the degree of its coordinate after transport along the word. -/
+@[simp]
+theorem clusterGenDegree_mutable {s t : Seed c row u B}
+    (S : Set {i : I // i ∉ Set.range row}) (g : (I →₀ ℤ) →ₗ[ℤ] H)
+    {w : List K} (hw : s.IsMutationWord w t) (k : K) :
+    s.clusterGenDegree S g (Sum.inl ⟨⟨⟨w, t⟩, hw⟩, k⟩) =
+      s.state.exchange.degreeMutationWord g w (Finsupp.single (row k) 1) :=
+  (rfl)
+
+/-- A frozen generator has the degree of its coordinate in the initial chart. -/
+@[simp]
+theorem clusterGenDegree_frozen (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (g : (I →₀ ℤ) →ₗ[ℤ] H)
+    (j : {i : I // i ∉ Set.range row}) :
+    s.clusterGenDegree S g (Sum.inr (Sum.inl j)) = g (Finsupp.single j.val 1) :=
+  (rfl)
+
+/-- A selected inverse generator has the degree of the negated frozen exponent. -/
+@[simp]
+theorem clusterGenDegree_frozen_inv (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (g : (I →₀ ℤ) →ₗ[ℤ] H) (j : S) :
+    s.clusterGenDegree S g (Sum.inr (Sum.inr j)) = g (-Finsupp.single j.val.val 1) :=
+  (rfl)
 
 /-- Under the Laurent property, each generator is homogeneous of its transported degree. -/
 theorem clusterGen_mem_grade {s : Seed c row u B} {g : (I →₀ ℤ) →ₗ[ℤ] H} (hg : s.IsGrading g)
@@ -217,8 +240,9 @@ theorem clusterGen_mem_grade {s : Seed c row u B} {g : (I →₀ ℤ) →ₗ[ℤ
     s.clusterGen S i ∈ (s.clusterAlgebra S).grading (s.chart.grade g.toAddMonoidHom)
       (s.clusterGenDegree S g i) := by
   rcases i with ⟨⟨⟨w, t⟩, hw⟩, k⟩ | j | j <;>
-    simp only [Subalgebra.mem_grading_iff, clusterGen, clusterGenDegree, Sum.elim_inl,
-      Sum.elim_inr, s.chart.monomial_inv s.isAlt]
+    simp only [Subalgebra.mem_grading_iff, coe_clusterGen_mutable, coe_clusterGen_frozen,
+      coe_clusterGen_frozen_inv, clusterGenDegree_mutable, clusterGenDegree_frozen,
+      clusterGenDegree_frozen_inv, s.chart.monomial_inv s.isAlt]
   · exact hw.coordinate_mem_grade_of_subset hg hU (row k)
   · exact s.chart.monomial_mem_grade g.toAddMonoidHom _
   · exact s.chart.monomial_mem_grade g.toAddMonoidHom _

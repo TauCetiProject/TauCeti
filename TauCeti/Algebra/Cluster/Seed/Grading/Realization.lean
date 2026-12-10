@@ -201,18 +201,17 @@ noncomputable def realizeClusterAlgebraGradedOfSubset {s : Seed c row u B}
   · rintro (⟨⟨⟨w, t⟩, hw⟩, k⟩ | j | j)
     · obtain ⟨a, ha, hae⟩ := hw.exists_mem_grade_coordinate ι hι hg hvar hcoord (row k)
       have heq : φ (s.clusterGen S (Sum.inl ⟨⟨⟨w, t⟩, hw⟩, k⟩)) = a := hι (by
-        simpa only [φ, clusterGen, Sum.elim_inl, apply_realizeClusterAlgebra] using hae.symm)
-      exact heq ▸ ha
+        simpa only [φ, apply_realizeClusterAlgebra, coe_clusterGen_mutable] using hae.symm)
+      simpa only [clusterGenDegree_mutable] using heq ▸ ha
     · obtain ⟨a, ha, hae⟩ := hcoord j.val
       have heq : φ (s.clusterGen S (Sum.inr (Sum.inl j))) = a := hι (by
-        simpa only [φ, clusterGen, Sum.elim_inl, Sum.elim_inr,
-          apply_realizeClusterAlgebra] using hae.symm)
-      exact heq ▸ ha
+        simpa only [φ, apply_realizeClusterAlgebra, coe_clusterGen_frozen] using hae.symm)
+      simpa only [clusterGenDegree_frozen] using heq ▸ ha
     · obtain ⟨a, ha, hae⟩ := s.exists_mem_grade_inv_coordinate ι hι g (hcoord j.val.val)
         (hinv j.val j.property)
       have heq : φ (s.clusterGen S (Sum.inr (Sum.inr j))) = a := hι (by
-        simpa only [φ, clusterGen, Sum.elim_inr, apply_realizeClusterAlgebra] using hae.symm)
-      exact heq ▸ ha
+        simpa only [φ, apply_realizeClusterAlgebra, coe_clusterGen_frozen_inv] using hae.symm)
+      simpa only [clusterGenDegree_frozen_inv] using heq ▸ ha
 
 /-- The underlying algebra homomorphism of `realizeClusterAlgebraGradedOfSubset` is
 `realizeClusterAlgebra`. -/

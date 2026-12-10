@@ -348,7 +348,6 @@ abbrev ClusterGenIndex (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range r
 
 /-- The generating coordinates and selected inverses of a cluster algebra, indexed using
 admitted words for the reachable mutable coordinates. -/
-@[expose]
 noncomputable def clusterGen (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) : s.ClusterGenIndex S → s.clusterAlgebra S :=
   Sum.elim
@@ -359,6 +358,30 @@ noncomputable def clusterGen (s : Seed c row u B)
         s.frozen_coordinate_mem_clusterAlgebra S j⟩)
       (fun j ↦ ⟨(((s.chart.monomial (Finsupp.single j.val.val 1))⁻¹ : Bˣ) : B),
         s.inv_frozen_mem_clusterAlgebra S j.property⟩))
+
+/-- A mutable generator evaluates to the chosen coordinate of the seed reached by the word. -/
+@[simp]
+theorem coe_clusterGen_mutable (S : Set {i : I // i ∉ Set.range row})
+    {w : List K} (hw : s.IsMutationWord w t) (k : K) :
+    (s.clusterGen S (Sum.inl ⟨⟨⟨w, t⟩, hw⟩, k⟩) : B) =
+      (t.chart.monomial (Finsupp.single (row k) 1) : B) :=
+  (rfl)
+
+/-- A frozen generator evaluates to its coordinate in the initial chart. -/
+@[simp]
+theorem coe_clusterGen_frozen (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
+    (j : {i : I // i ∉ Set.range row}) :
+    (s.clusterGen S (Sum.inr (Sum.inl j)) : B) =
+      (s.chart.monomial (Finsupp.single j.val 1) : B) :=
+  (rfl)
+
+/-- A selected inverse generator evaluates to the inverse of its frozen coordinate. -/
+@[simp]
+theorem coe_clusterGen_frozen_inv (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (j : S) :
+    (s.clusterGen S (Sum.inr (Sum.inr j)) : B) =
+      (((s.chart.monomial (Finsupp.single j.val.val 1))⁻¹ : Bˣ) : B) :=
+  (rfl)
 
 /-- The indexed family enumerates exactly the generators from `clusterAlgebra_def`, viewed
 as elements of the cluster algebra. -/
