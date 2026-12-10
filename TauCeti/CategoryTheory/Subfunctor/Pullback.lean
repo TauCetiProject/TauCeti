@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Subfunctor.Image
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
+public import Mathlib.CategoryTheory.Subfunctor.Equalizer
+public import Mathlib.CategoryTheory.Subfunctor.Image
 
 /-!
 # Pullbacks and kernel pairs of Type-valued functors
@@ -76,5 +77,71 @@ lemma NatTrans.kernelPair_map_apply {J : Type u} [Category.{v} J] {E Y : J ⥤ T
     {c d : J} (f : c ⟶ d) (p : u.kernelPair.obj c) :
     (u.kernelPair.map f p).val = (E.map f p.val.fst, E.map f p.val.snd) :=
   rfl
+
+/-- The first projection `u.kernelPair ⟶ E` of the kernel pair of `u : E ⟶ Y`. -/
+def NatTrans.kernelPairFst {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : E ⟶ Y) :
+    u.kernelPair ⟶ E where
+  app _ := TypeCat.ofHom fun p ↦ p.val.fst
+
+/-- The second projection `u.kernelPair ⟶ E` of the kernel pair of `u : E ⟶ Y`. -/
+def NatTrans.kernelPairSnd {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : E ⟶ Y) :
+    u.kernelPair ⟶ E where
+  app _ := TypeCat.ofHom fun p ↦ p.val.snd
+
+/-- Evaluating `u.kernelPairFst` at `c` extracts the first component of the pair. -/
+@[simp]
+lemma NatTrans.kernelPairFst_app_apply {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w}
+    (u : E ⟶ Y) (c : J) (p : u.kernelPair.obj c) :
+    u.kernelPairFst.app c p = p.val.fst :=
+  (rfl)
+
+/-- Evaluating `u.kernelPairSnd` at `c` extracts the second component of the pair. -/
+@[simp]
+lemma NatTrans.kernelPairSnd_app_apply {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w}
+    (u : E ⟶ Y) (c : J) (p : u.kernelPair.obj c) :
+    u.kernelPairSnd.app c p = p.val.snd :=
+  (rfl)
+
+/-- The kernel pair projections satisfy `u.kernelPairFst ≫ u = u.kernelPairSnd ≫ u`. -/
+@[reassoc]
+lemma NatTrans.kernelPairFst_comp {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : E ⟶ Y) :
+    u.kernelPairFst ≫ u = u.kernelPairSnd ≫ u := by
+  ext c p
+  exact p.property
+
+/-- The kernel pair square formed by `u.kernelPairFst` and `u.kernelPairSnd` is a pullback. -/
+lemma NatTrans.isPullback_kernelPair {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w}
+    (u : E ⟶ Y) :
+    IsPullback u.kernelPairFst u.kernelPairSnd u u := by
+  refine IsPullback.of_forall_isPullback_app fun c ↦ ?_
+  rw [Types.isPullback_iff]
+  refine ⟨NatTrans.congr_app u.kernelPairFst_comp c, fun x y h ↦ ?_,
+    fun x y h ↦ ⟨⟨(x, y), h⟩, rfl, rfl⟩⟩
+  exact Subtype.ext (Prod.ext h.1 h.2)
+
+/-- The subfunctor of the kernel pair `u.kernelPair` consisting of pairs `(a, b)` with the same
+image under `u` that have the same class modulo `u⁻¹ U` (either `a = b`, or both lie in `u⁻¹ U`). -/
+def Subfunctor.sameClassLocus {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w} (u : E ⟶ Y)
+    (U : Subfunctor Y) : Subfunctor u.kernelPair :=
+  Subfunctor.equalizer ((⊤ : Subfunctor u.kernelPair).ι ≫ u.kernelPairFst)
+      ((⊤ : Subfunctor u.kernelPair).ι ≫ u.kernelPairSnd) ⊔ U.preimage (u.kernelPairFst ≫ u)
+
+/-- Membership in `Subfunctor.sameClassLocus u U`. -/
+@[simp]
+theorem Subfunctor.mem_sameClassLocus_iff {J : Type u} [Category.{v} J] {E Y : J ⥤ Type w}
+    (u : E ⟶ Y) (U : Subfunctor Y) {c : J} (p : u.kernelPair.obj c) :
+    p ∈ (Subfunctor.sameClassLocus u U).obj c ↔
+      p.val.fst = p.val.snd ∨ (u.app c p.val.fst ∈ U.obj c ∧ u.app c p.val.snd ∈ U.obj c) := by
+  have heq : p ∈ (Subfunctor.equalizer ((⊤ : Subfunctor u.kernelPair).ι ≫ u.kernelPairFst)
+      ((⊤ : Subfunctor u.kernelPair).ι ≫ u.kernelPairSnd)).obj c ↔ p.val.fst = p.val.snd :=
+    Subfunctor.mem_equalizer_iff ((⊤ : Subfunctor u.kernelPair).ι ≫ u.kernelPairFst)
+      ((⊤ : Subfunctor u.kernelPair).ι ≫ u.kernelPairSnd) ⟨p, trivial⟩
+  have hpre : p ∈ (U.preimage (u.kernelPairFst ≫ u)).obj c ↔
+      u.app c p.val.fst ∈ U.obj c ∧ u.app c p.val.snd ∈ U.obj c := by
+    simp only [Subfunctor.preimage_obj, Set.mem_preimage, NatTrans.comp_app,
+      ConcreteCategory.comp_apply, NatTrans.kernelPairFst_app_apply]
+    exact ⟨fun h ↦ ⟨h, p.property ▸ h⟩, And.left⟩
+  simpa only [Subfunctor.sameClassLocus, Subfunctor.max_obj, Set.mem_union] using
+    or_congr heq hpre
 
 end CategoryTheory

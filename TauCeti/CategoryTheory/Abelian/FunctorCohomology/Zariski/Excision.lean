@@ -14,7 +14,6 @@ public import TauCeti.CategoryTheory.Subfunctor.Pullback
 import Mathlib.Algebra.Category.Grp.Abelian
 import Mathlib.Algebra.Category.Grp.EpiMono
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
-import Mathlib.CategoryTheory.Subfunctor.Equalizer
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Dense
 
@@ -183,35 +182,6 @@ end ZariskiLocallyZero
 section Excision
 
 variable {C : Type u} [Category.{v} C]
-
-/-- The subfunctor of the kernel pair `u.kernelPair` consisting of pairs `(a, b)` with the same
-image under `u` that have the same class modulo `u⁻¹ U` (either `a = b`, or both lie in `u⁻¹ U`). -/
-def Subfunctor.sameClassLocus {E Y : C ⥤ Type w} (u : E ⟶ Y) (U : Subfunctor Y) :
-    Subfunctor u.kernelPair :=
-  let p₁ : u.kernelPair ⟶ E := { app _ := TypeCat.ofHom fun p ↦ p.val.fst }
-  let p₂ : u.kernelPair ⟶ E := { app _ := TypeCat.ofHom fun p ↦ p.val.snd }
-  Subfunctor.equalizer ((⊤ : Subfunctor u.kernelPair).ι ≫ p₁)
-      ((⊤ : Subfunctor u.kernelPair).ι ≫ p₂) ⊔ U.preimage (p₁ ≫ u)
-
-/-- Membership in `Subfunctor.sameClassLocus u U`. -/
-@[simp]
-theorem Subfunctor.mem_sameClassLocus_iff {E Y : C ⥤ Type w} (u : E ⟶ Y) (U : Subfunctor Y)
-    {c : C} (p : u.kernelPair.obj c) :
-    p ∈ (Subfunctor.sameClassLocus u U).obj c ↔
-      p.val.fst = p.val.snd ∨ (u.app c p.val.fst ∈ U.obj c ∧ u.app c p.val.snd ∈ U.obj c) := by
-  let p₁ : u.kernelPair ⟶ E := { app _ := TypeCat.ofHom fun p ↦ p.val.fst }
-  let p₂ : u.kernelPair ⟶ E := { app _ := TypeCat.ofHom fun p ↦ p.val.snd }
-  have heq : p ∈ (Subfunctor.equalizer ((⊤ : Subfunctor u.kernelPair).ι ≫ p₁)
-      ((⊤ : Subfunctor u.kernelPair).ι ≫ p₂)).obj c ↔ p.val.fst = p.val.snd :=
-    Subfunctor.mem_equalizer_iff ((⊤ : Subfunctor u.kernelPair).ι ≫ p₁)
-      ((⊤ : Subfunctor u.kernelPair).ι ≫ p₂) ⟨p, trivial⟩
-  have hpre : p ∈ (U.preimage (p₁ ≫ u)).obj c ↔
-      u.app c p.val.fst ∈ U.obj c ∧ u.app c p.val.snd ∈ U.obj c := by
-    simp only [Subfunctor.preimage_obj, Set.mem_preimage, NatTrans.comp_app,
-      ConcreteCategory.comp_apply, p₁, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
-    exact ⟨fun h ↦ ⟨h, p.property ▸ h⟩, And.left⟩
-  simpa only [Subfunctor.sameClassLocus, Subfunctor.max_obj, Set.mem_union] using
-    or_congr heq hpre
 
 /-- If `u : E ⟶ Y` is componentwise injective, then `Subfunctor.sameClassLocus u U` is
 Zariski-locally everything. -/

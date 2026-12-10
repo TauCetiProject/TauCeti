@@ -12,7 +12,6 @@ public import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 public import Mathlib.CategoryTheory.Subfunctor.Image
 public import TauCeti.Algebra.Category.Grp.Adjunctions
 public import TauCeti.Algebra.Homology.Ext.Coproduct
-public import TauCeti.Algebra.Category.Grp.Adjunctions
 public import TauCeti.Algebra.Homology.Ext.EquivFor
 public import TauCeti.CategoryTheory.Subfunctor.Annihilator
 public import TauCeti.CategoryTheory.Subfunctor.Image
