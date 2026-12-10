@@ -21,8 +21,8 @@ is not wild and no cusp occurs. Inversion exchanges the zero and infinity cusps,
 cusp, and preserves the good and tame predicates, including when the datum is swapped.
 
 The definitions are total: Mathlib assigns valuation zero to zero, so both `t = 0` and `t = 1`
-have no cusp. Arithmetic applications to traces must separately require `t ≠ 0`. Away from
-`t = 1`, good primes are exactly the non-wild primes where `t` and `t - 1` have valuation zero.
+have no cusp. Arithmetic applications to traces must separately require `t ≠ 0`. Good primes
+are exactly the non-wild primes where `t` and `t - 1` have valuation zero.
 
 ## References
 

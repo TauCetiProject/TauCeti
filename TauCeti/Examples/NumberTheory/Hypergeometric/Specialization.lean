@@ -27,7 +27,8 @@ namespace TauCeti.Hypergeometric.Examples
 example : cuspAt (-3) 3 = some .zero ∧ legendre.IsTame (-3) 3 := by
   have hc : cuspAt (-3) 3 = some .zero := by
     rw [cuspAt_eq_some_zero_iff]
-    norm_num [padicValRat_def, padicValInt, Nat.multiplicity_self (by decide : 1 < 3)]
+    have hv : padicValRat 3 3 = 1 := padicValRat.self (by decide)
+    norm_num [hv]
   refine ⟨hc, ?_⟩
   rw [CyclotomicData.isTame_iff_cuspAt_ne_none]
   simp [hc, CyclotomicData.isWild_iff_mem, wildPrimes_legendre, Nat.prime_three]
@@ -35,36 +36,48 @@ example : cuspAt (-3) 3 = some .zero ∧ legendre.IsTame (-3) 3 := by
 example : legendre.IsGood (-3) 5 ∧ legendre.swap.IsGood ((-3 : ℚ)⁻¹) 5 := by
   have hg : legendre.IsGood (-3) 5 := by
     rw [CyclotomicData.isGood_iff]
-    norm_num [CyclotomicData.isWild_iff_mem, wildPrimes_legendre, padicValRat_def, padicValInt,
-      multiplicity_eq_zero_of_not_dvd (by decide : ¬ 5 ∣ 3),
-      multiplicity_eq_zero_of_not_dvd (by decide : ¬ 5 ∣ 4)]
+    have h3 : padicValRat 5 3 = 0 := by
+      simpa [multiplicity_eq_zero_of_not_dvd (by decide : ¬ 5 ∣ 3)] using
+        (padicValRat.of_nat (p := 5) (n := 3))
+    have h4 : padicValRat 5 4 = 0 := by
+      simpa [multiplicity_eq_zero_of_not_dvd (by decide : ¬ 5 ∣ 4)] using
+        (padicValRat.of_nat (p := 5) (n := 4))
+    norm_num [CyclotomicData.isWild_iff_mem, wildPrimes_legendre, h3, h4]
   exact ⟨hg, by simpa only [CyclotomicData.isGood_swap, CyclotomicData.isGood_inv] using hg⟩
 
 -- Positive valuation of `t - 1`, with `t` a unit, approaches one.
 example : cuspAt 8 7 = some .one := by
   rw [cuspAt_eq_some_one_iff]
-  norm_num [padicValRat_def, padicValInt, multiplicity_eq_zero_of_not_dvd (by decide : ¬ 7 ∣ 8),
-    Nat.multiplicity_self (by decide : 1 < 7)]
+  have h7 : padicValRat 7 7 = 1 := padicValRat.self (by decide)
+  have h8 : padicValRat 7 8 = 0 := by
+    simpa [multiplicity_eq_zero_of_not_dvd (by decide : ¬ 7 ∣ 8)] using
+      (padicValRat.of_nat (p := 7) (n := 8))
+  norm_num [h7, h8]
 
 example : legendre.IsTame 8 7 := by
   rw [CyclotomicData.isTame_iff]
-  norm_num [CyclotomicData.isWild_iff_mem, wildPrimes_legendre, padicValRat_def, padicValInt,
-    Nat.multiplicity_self (by decide : 1 < 7)]
+  have hv : padicValRat 7 7 = 1 := padicValRat.self (by decide)
+  norm_num [CyclotomicData.isWild_iff_mem, wildPrimes_legendre, hv]
 
 -- A denominator divisible by the prime approaches infinity.
 example : cuspAt (1 / 7) 7 = some .inf := by
-  rw [cuspAt_eq_some_inf_iff]
-  norm_num [padicValRat_def, padicValInt, Nat.multiplicity_self (by decide : 1 < 7)]
+  have : Fact (Nat.Prime 7) := ⟨by decide⟩
+  have hv : padicValRat 7 7 = 1 := padicValRat.self (by decide)
+  rw [cuspAt_eq_some_inf_iff, one_div, padicValRat.inv, hv]
+  norm_num
 
 example : legendre.IsTame (1 / 7) 7 := by
+  have : Fact (Nat.Prime 7) := ⟨by decide⟩
   rw [CyclotomicData.isTame_iff]
-  norm_num [CyclotomicData.isWild_iff_mem, wildPrimes_legendre, padicValRat_def, padicValInt,
-    Nat.multiplicity_self (by decide : 1 < 7)]
+  have h7 : padicValRat 7 7 = 1 := padicValRat.self (by decide)
+  have hv : padicValRat 7 (1 / 7) = -1 := by
+    rw [one_div, padicValRat.inv, h7]
+  norm_num [CyclotomicData.isWild_iff_mem, wildPrimes_legendre, hv]
 
 -- Wildness takes precedence over a cusp condition.
 example : cuspAt 2 2 = some .zero ∧ ¬ legendre.IsTame 2 2 ∧ ¬ legendre.IsGood 2 2 := by
-  norm_num [cuspAt_eq_some_zero_iff, padicValRat_def, padicValInt,
-    Nat.multiplicity_self (by decide : 1 < 2),
+  have hv : padicValRat 2 2 = 1 := padicValRat.self (by decide)
+  norm_num [cuspAt_eq_some_zero_iff, hv,
     CyclotomicData.isTame_iff_cuspAt_ne_none, CyclotomicData.isGood_iff_cuspAt_eq_none,
     CyclotomicData.isWild_iff_mem, wildPrimes_legendre]
 
