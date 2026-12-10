@@ -163,8 +163,9 @@ theorem pow_three_le_factorial {n : ℕ} (hn : 6 ≤ n) : n ^ 3 ≤ n ! := by
 theorem factorial_le_pow_sub_one (n : ℕ) : n ! ≤ n ^ (n - 1) := by
   rcases n with _ | n
   · simp
-  rw [Nat.add_sub_cancel, ← Nat.factorial_mul_descFactorial (Nat.le_add_right n 1),
-    Nat.add_sub_cancel_left, Nat.factorial_one, one_mul]
+  have h : (n + 1)! = (n + 1).descFactorial n := by
+    simpa using (Nat.factorial_mul_descFactorial (Nat.le_add_right n 1)).symm
+  rw [Nat.add_sub_cancel, h]
   exact Nat.descFactorial_le_pow _ _
 
 /-- Elementary factorial divisibility: `p ^ m` divides `j!` whenever `p * m ≤ j` and `0 < p`. -/
