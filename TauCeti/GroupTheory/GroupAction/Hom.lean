@@ -198,6 +198,17 @@ theorem iterate_map_smul {R F M : Type*} [SMul R M] [FunLike F M M]
     (f : F) (n : ℕ) (r : R) (x : M) : f^[n] (r • x) = r • f^[n] x := by
   simpa only [Function.iterate_id, id_eq] using iterate_map_smulₛₗ (σ := id) f n r x
 
+/-- If the iterate `f^[n]` of a map compatible with a twisted scalar action acts on `x` as a scalar
+`c` fixed by the twist, then `f^[n * m]` acts on `x` as `c ^ m`. -/
+theorem iterate_mul_apply_eq_pow_smul {R F M : Type*} {σ : R → R} [Monoid R] [MulAction R M]
+    [FunLike F M M] [MulActionSemiHomClass F σ M M] (f : F) {n : ℕ} {c : R} {x : M}
+    (hc : σ c = c) (hx : f^[n] x = c • x) (m : ℕ) : f^[n * m] x = c ^ m • x := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [Nat.mul_succ, Function.iterate_add_apply, hx, iterate_map_smulₛₗ, Function.iterate_fixed hc,
+      ih, smul_smul, pow_succ']
+
 open MulAction
 
 open scoped Pointwise
