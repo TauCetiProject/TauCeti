@@ -60,15 +60,8 @@ theorem range_aevalOfCommute :
 /-- An element commuting with every value commutes with every evaluation at those values. -/
 theorem commute_aevalOfCommute {a : A} (ha : ∀ i, Commute (x i) a)
     (p : MvPolynomial σ R) : Commute (aevalOfCommute x h p) a := by
-  induction p using induction_on with
-  | C r =>
-    rw [← algebraMap_eq, AlgHom.commutes]
-    exact Algebra.commute_algebraMap_left r a
-  | add p q hp hq =>
-    rw [map_add]
-    exact hp.add_left hq
-  | mul_X p i hp =>
-    rw [map_mul, aevalOfCommute_X]
-    exact hp.mul_left (ha i)
+  exact (Algebra.commute_of_mem_adjoin_of_forall_mem_commute
+    (range_aevalOfCommute (R := R) x h ▸ AlgHom.mem_range_self _ p)
+    (by rintro _ ⟨i, rfl⟩; exact (ha i).symm)).symm
 
 end MvPolynomial
