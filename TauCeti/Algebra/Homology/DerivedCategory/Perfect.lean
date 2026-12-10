@@ -118,7 +118,7 @@ variable (C) in
 /-- The objects of `C` without higher extensions by projectives placed in degree `n`, up to
 isomorphism. -/
 private def singleExtProjOrth (n : ℤ) : ObjectProperty (DerivedCategory C) :=
-  fun Y ↦ ∃ X : C, (∀ i : ℕ, (isProjective C).extLeftOrthogonal (i + 1) X) ∧
+  fun Y ↦ ∃ X : C, (isProjective C).positiveExtLeftOrthogonal X ∧
     Nonempty (Y ≅ (singleFunctor C n).obj X)
 
 /-- Shifting by `-a` moves objects placed in degree `n` to degree `n + a`. -/
@@ -135,7 +135,7 @@ from an object of `C` without higher extensions by projectives, placed in a degr
 vanishes. -/
 theorem exists_singleHom_eq_zero_of_perfect {K : DerivedCategory.Bounded C}
     (hK : TauCeti.DerivedCategory.Bounded.perfect C K) :
-    ∃ n₀ : ℤ, ∀ n ≥ n₀, ∀ X : C, (∀ i : ℕ, (isProjective C).extLeftOrthogonal (i + 1) X) →
+    ∃ n₀ : ℤ, ∀ n ≥ n₀, ∀ X : C, (isProjective C).positiveExtLeftOrthogonal X →
       ∀ f : (singleFunctor C n).obj X ⟶ DerivedCategory.Bounded.ι.obj K, f = 0 := by
   have := ObjectProperty.isStableUnderShift_eventuallyRightOrthogonal
     (singleExtProjOrth_shift (C := C))
@@ -147,7 +147,8 @@ theorem exists_singleHom_eq_zero_of_perfect {K : DerivedCategory.Bounded C}
     (fun Q hQ ↦ ObjectProperty.eventuallyRightOrthogonal_iff.2 ⟨1, fun n hn Y f ⟨X, hX, ⟨e⟩⟩ ↦ by
       obtain ⟨m, rfl⟩ : ∃ m : ℕ, n = (m + 1 : ℕ) := ⟨(n - 1).toNat, by lia⟩
       rw [← e.hom_inv_id_assoc f, singleFunctor_hom_eq_zero_of_ext
-        (ObjectProperty.extLeftOrthogonal_iff.1 (hX m) hQ) (e.inv ≫ f), comp_zero]⟩) K hK)
+        (ObjectProperty.extLeftOrthogonal_iff.1
+          (ObjectProperty.positiveExtLeftOrthogonal_iff.1 hX m) hQ) (e.inv ≫ f), comp_zero]⟩) K hK)
   exact ⟨n₀, fun n hn X hX f ↦ h n hn f ⟨X, hX, ⟨Iso.refl _⟩⟩⟩
 
 end ExtOrthogonal

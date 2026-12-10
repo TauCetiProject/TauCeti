@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Groupoid.Examples
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.Submersion.TransverseSection
 
 /-!
 # Local bisections of Lie groupoids
@@ -38,6 +39,13 @@ local bisection it is a partial diffeomorphism of the arrow manifold from `t⁻�
 fibres diffeomorphically while moving their targets along `φ`; this is how translations along
 bisections compare the geometry of a Lie groupoid at different arrows.
 
+Every arrow `g` of a Lie groupoid lies on a local bisection
+(`TauCeti.IsLieGroupoid.exists_isLocalBisection`). The kernels `ker ds_g` and `ker dt_g` have the
+same dimension, so they have a common complement, and a slice through `g` in that direction is a
+local section of the source along which the target is a local diffeomorphism
+(`TauCeti.exists_contMDiffOn_section_isLocalDiffeomorphOn_comp`). Such a local section is a local
+bisection once its arrows are typed by their targets (`TauCeti.exists_isLocalBisection_of_section`).
+
 For the pair groupoid every arrow between two objects is unique, so a local bisection is the same
 as an injective local diffeomorphism of an open set of objects
 (`TauCeti.PairGroupoid.isLocalBisection_iff`).
@@ -50,6 +58,13 @@ as an injective local diffeomorphism of an open set of objects
   the inverse of a local bisection.
 * `TauCeti.IsLocalBisection.leftMulPartialDiffeomorph`: left translation along a local bisection
   as a partial diffeomorphism of the arrow manifold.
+
+## Main results
+
+* `TauCeti.IsLieGroupoid.exists_isLocalBisection`: every arrow of a Lie groupoid lies on a local
+  bisection.
+* `TauCeti.exists_isLocalBisection_of_section`: a smooth local section of the source whose target
+  map is an injective local diffeomorphism is a local bisection.
 
 ## References
 
@@ -298,6 +313,41 @@ theorem mono (h : IsLocalBisection I J σ U) {V : Set C} (hV : IsOpen V) (hVU : 
 
 end IsLocalBisection
 
+section OfSection
+
+variable {E H E' H' : Type*}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+  {C : Type*} [CategoryStruct C] [TopologicalSpace C] [ChartedSpace H C]
+  [TopologicalSpace (Quiver.Total C)] [ChartedSpace H' (Quiver.Total C)]
+
+/-- A smooth local section `β` of the source map over an open set `U` of objects, whose target map
+`x ↦ t(β x)` is an injective local diffeomorphism on `U`, is a local bisection: its arrows,
+typed by their targets as `σ x : x ⟶ φ x`, are the total arrows `β x` on `U`. -/
+theorem exists_isLocalBisection_of_section {β : C → Quiver.Total C} {U : Set C} (hU : IsOpen U)
+    (hβ : ContMDiffOn I J ∞ β U) (hleft : ∀ x ∈ U, (β x).left = x)
+    (hright : IsLocalDiffeomorphOn I I ∞ (fun x ↦ (β x).right) U)
+    (hinj : InjOn (fun x ↦ (β x).right) U) :
+    ∃ (φ : C → C) (σ : ∀ x, x ⟶ φ x), IsLocalBisection I J σ U ∧
+      ∀ x ∈ U, (⟨x, φ x, σ x⟩ : Quiver.Total C) = β x := by
+  classical
+  -- Off `U`, where `β x` need not have source `x`, use the unit at `x` instead.
+  let τ : C → Quiver.Total C := fun x ↦ if (β x).left = x then β x else ⟨x, x, 𝟙 x⟩
+  have hτ (x : C) : (τ x).left = x := by
+    by_cases h : (β x).left = x <;> simp [τ, h]
+  have hτU : EqOn τ β U := fun x hx ↦ ite_eq_left_iff.2 fun h ↦ absurd (hleft x hx) h
+  have hmk : ∀ x ∈ U,
+      (⟨x, (τ x).right, Quiver.homOfEq (τ x).hom (hτ x) rfl⟩ : Quiver.Total C) = β x :=
+    fun x hx ↦ (Quiver.Total.mk_homOfEq _ _ _).trans (hτU hx)
+  have hright' : EqOn (fun x ↦ (τ x).right) (fun x ↦ (β x).right) U := fun x hx ↦
+    congrArg Quiver.Total.right (hτU hx)
+  refine ⟨fun x ↦ (τ x).right, fun x ↦ Quiver.homOfEq (τ x).hom (hτ x) rfl,
+    ⟨hU, hβ.congr hmk, fun x ↦ ?_, hinj.congr hright'.symm⟩, hmk⟩
+  exact (hright x).congr_of_eventuallyEq
+    (Filter.eventuallyEq_of_mem (hU.mem_nhds x.property) hright')
+
+end OfSection
+
 section LieGroupoid
 
 variable {E H E' H' : Type*}
@@ -317,6 +367,24 @@ theorem isLocalBisection_id : IsLocalBisection I J (fun x : C ↦ 𝟙 x) univ w
   contMDiffOn := (IsLieGroupoid.contMDiff_unit (I := I) (J := J) (C := C)).contMDiffOn
   isLocalDiffeomorphOn x := (Diffeomorph.refl I C ∞).isLocalDiffeomorph x
   injOn := injOn_id univ
+
+variable (I J) in
+/-- **Every arrow of a Lie groupoid lies on a local bisection.** For every arrow `g` there is a
+local bisection `σ` over an open neighbourhood `U` of its source whose arrow at the source of `g`
+is `g`. -/
+theorem IsLieGroupoid.exists_isLocalBisection (g : Quiver.Total C) :
+    ∃ (φ : C → C) (σ : ∀ x, x ⟶ φ x) (U : Set C), IsLocalBisection I J σ U ∧ g.left ∈ U ∧
+      (⟨g.left, φ g.left, σ g.left⟩ : Quiver.Total C) = g := by
+  -- A local section of the source through `g` along which the target is a local
+  -- diffeomorphism: a slice through `g` transverse to both `ker ds_g` and `ker dt_g`.
+  obtain ⟨β, U, hU, hgU, hβg, hβ, hleft, hright, hinj⟩ :=
+    exists_contMDiffOn_section_isLocalDiffeomorphOn_comp (by simp) isOpen_univ
+      (IsLieGroupoid.contMDiff_source I J C).contMDiffOn
+      (IsLieGroupoid.contMDiff_target I J C).contMDiffOn (mem_univ g)
+      (IsLieGroupoid.surjective_mfderiv_source I J C g)
+      (IsLieGroupoid.surjective_mfderiv_target I J C g)
+  obtain ⟨φ, σ, hσ, hσβ⟩ := exists_isLocalBisection_of_section hU hβ hleft hright hinj
+  exact ⟨φ, σ, U, hσ, hgU, (hσβ _ hgU).trans hβg⟩
 
 namespace IsLocalBisection
 

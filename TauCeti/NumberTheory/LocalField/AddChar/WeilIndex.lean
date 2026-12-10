@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.LocalField.NormalizedValuation
 import TauCeti.NumberTheory.LocalField.Haar.Module
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.NumberTheory.LocalField.Topology
+import TauCeti.Topology.Algebra.Group.CharacterAnnihilator
 import TauCeti.Topology.Algebra.QuadraticForm.Continuity
 
 /-!
@@ -47,8 +48,11 @@ of `Q ∘ g` is `det g ^ 2 det B_Q`; so isometric forms have the same Weil index
 (`AddChar.weilIndex_eq_of_isometryEquiv`).
 
 This file treats nonarchimedean `K` only. The identity `|γ_ψ(Q)| = 1` is
-`AddChar.norm_weilIndex` in `TauCeti/NumberTheory/LocalField/AddChar/WeilIndex/Norm.lean`. The
-distributional characterization above and the Gauss-sum formula are not formalized here.
+`AddChar.norm_weilIndex` in `TauCeti/NumberTheory/LocalField/AddChar/WeilIndex/Norm.lean`, and
+the Gauss-sum formula is `AddChar.weilIndex_eq_finsum_div_norm` in
+`TauCeti/NumberTheory/LocalField/AddChar/WeilIndex/GaussSum.lean`. The distributional
+characterization above is `AddChar.integral_mul_fourierIntegral_eq_weilIndex_mul` in
+`TauCeti/NumberTheory/LocalField/AddChar/WeilIndex/Distribution.lean`.
 
 ## Main definitions
 
@@ -57,6 +61,10 @@ distributional characterization above and the Gauss-sum formula are not formaliz
 
 ## Main results
 
+* `AddChar.coe_characterAnnihilator_polarBilin_valuationBox_subset`: the annihilator of a box for
+  `ψ ∘ B_Q` lies in the image of a box under the inverse Gram matrix of `B_Q`.
+* `AddChar.isCompact_characterAnnihilator_polarBilin`: the annihilator of an open subgroup for
+  `ψ ∘ B_Q` is compact.
 * `AddChar.exists_valuationBox_characterAnnihilator_le`: a small box `M` on which `ψ ∘ Q` is
   trivial such that every large enough box `L` contains `M` and its annihilator, while the
   annihilator of `L` lies in `M`.
@@ -64,6 +72,8 @@ distributional characterization above and the Gauss-sum formula are not formaliz
 * `AddChar.exists_setIntegral_eq_quadraticGaussIntegral`: the integral of `ψ ∘ Q` over a large
   compact subgroup is the stable Gauss integral.
 * `AddChar.exists_weilIndex_eq`: `γ_ψ(Q) = |det B_Q|^{1/2} G_m` for all small enough `m`.
+* `AddChar.exists_quadraticGaussIntegral_eq_weilIndex_mul`: `G_m = γ_ψ(Q) |det B_Q|^{-1/2}` for
+  all small enough `m`.
 * `AddChar.weilIndex_comp_linearEquiv`, `AddChar.weilIndex_comp_funCongrLeft`: invariance under
   linear automorphisms of `K^ι` and under reindexing the coordinates.
 * `AddChar.weilIndex_eq_of_isometryEquiv`: isometric quadratic forms have the same Weil index.
@@ -107,6 +117,40 @@ theorem quadraticGaussIntegral_def (m : ℤ) :
 
 variable {ψ Q}
 
+omit [MeasurableSpace K] [BorelSpace K] in
+/-- For a continuous nontrivial `ψ` and a quadratic form with nondegenerate polar form `B_Q` of
+Gram matrix `A`, the annihilator of the box `(P ^ j)^ι` for `ψ ∘ B_Q` lies in the image of the box
+`(P ^ (-ν(ψ) - j))^ι` under `A⁻¹`. -/
+theorem coe_characterAnnihilator_polarBilin_valuationBox_subset [DecidableEq ι]
+    (hψ : Continuous ψ) (h1 : ψ ≠ 1) (hQ : (QuadraticMap.polarBilin Q).Nondegenerate) (j : ℤ) :
+    ((valuationBox K ι j).characterAnnihilator ψ (QuadraticMap.polarBilin Q) : Set (ι → K)) ⊆
+      (fun y ↦ (LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q))⁻¹ *ᵥ y) ''
+        valuationBox K ι (-ψ.conductorExponent - j) := by
+  set A := LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q)
+  have hA : IsUnit A.det :=
+    isUnit_iff_ne_zero.mpr (LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero.mp hQ)
+  exact fun w hw ↦ ⟨A *ᵥ w, (coe_characterAnnihilator_valuationBox hψ h1 j).subset hw,
+    by simp [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hA]⟩
+
+omit [MeasurableSpace K] [BorelSpace K] [Fintype ι] in
+/-- For a continuous nontrivial `ψ` and a quadratic form with nondegenerate polar form `B_Q`, the
+annihilator of an open subgroup `L` of `K^ι` for `ψ ∘ B_Q` is compact. -/
+theorem isCompact_characterAnnihilator_polarBilin [Finite ι] (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+    (hQ : (QuadraticMap.polarBilin Q).Nondegenerate) {L : AddSubgroup (ι → K)}
+    (hL : IsOpen (L : Set (ι → K))) :
+    IsCompact (L.characterAnnihilator ψ (QuadraticMap.polarBilin Q) : Set (ι → K)) := by
+  classical
+  have := Fintype.ofFinite ι
+  obtain ⟨k, -, hk⟩ := (hasBasis_nhds_zero_valuationBox K ι).mem_iff.mp
+    (hL.mem_nhds L.zero_mem)
+  refine ((isCompact_valuationBox _).image
+    ((continuous_const (y := _)).matrix_mulVec continuous_id)).of_isClosed_subset
+    (L.isClosed_characterAnnihilator fun u _ ↦
+      hψ.comp (IsModuleTopology.continuous_of_linearMap (QuadraticMap.polarBilin Q u)))
+    ((SetLike.coe_subset_coe.mpr
+      (AddSubgroup.characterAnnihilator_anti (SetLike.coe_subset_coe.mp hk))).trans
+      (coe_characterAnnihilator_polarBilin_valuationBox_subset hψ h1 hQ k))
+
 omit [MeasurableSpace K] [BorelSpace K] [Fintype ι] in
 /-- **Boxes adapted to a quadratic form.** For a continuous nontrivial `ψ` and a quadratic form with
 nondegenerate polar form `B_Q`, there is a box `M = (P ^ k)^ι` on which `ψ ∘ Q` is trivial such
@@ -126,26 +170,21 @@ theorem exists_valuationBox_characterAnnihilator_le [Finite ι] (hψ : Continuou
     ((QuadraticMap.continuous Q).continuousAt.preimage_mem_nhds
       (by rw [QuadraticMap.map_zero]; exact setOf_eq_one_mem_nhds_zero hψ) :
       Q ⁻¹' {a | ψ a = 1} ∈ 𝓝 (0 : ι → K))
-  -- The annihilator of `(P ^ j)^ι` is the image of `(P ^ (-ν(ψ) - j))^ι` under `A⁻¹`.
+  -- The annihilator of `M` is compact, hence inside a box `(P ^ n)^ι`.
+  obtain ⟨n, hn⟩ := (isCompact_characterAnnihilator_polarBilin hψ h1 hQ
+    (isOpen_valuationBox k)).exists_subset_valuationBox
+  -- The annihilator of `(P ^ j)^ι` lies in the image of `(P ^ (-ν(ψ) - j))^ι` under `A⁻¹`.
   set A := LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q)
-  have hA : IsUnit A.det :=
-    isUnit_iff_ne_zero.mpr (LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero.mp hQ)
-  have hann (j : ℤ) : ((valuationBox K ι j).characterAnnihilator ψ (QuadraticMap.polarBilin Q) :
-      Set (ι → K)) ⊆ (fun y ↦ A⁻¹ *ᵥ y) '' (valuationBox K ι (-ψ.conductorExponent - j)) :=
-    fun w hw ↦ ⟨A *ᵥ w, (coe_characterAnnihilator_valuationBox hψ h1 j).subset hw,
-      by simp [Matrix.mulVec_mulVec, Matrix.nonsing_inv_mul _ hA]⟩
+  have hann := coe_characterAnnihilator_polarBilin_valuationBox_subset hψ h1 hQ
   have hA' : Continuous fun y : ι → K ↦ A⁻¹ *ᵥ y :=
     (continuous_const (y := A⁻¹)).matrix_mulVec continuous_id
-  -- The annihilator of `M` is compact, hence inside a box `(P ^ n)^ι`.
-  obtain ⟨n, hn⟩ :=
-    ((isCompact_valuationBox (K := K) (ι := ι) _).image hA').exists_subset_valuationBox
   -- `A⁻¹` carries a small box `(P ^ n')^ι` into `M`.
   obtain ⟨n', -, hn'⟩ := (hasBasis_nhds_zero_valuationBox K ι).mem_iff.mp
     (hA'.continuousAt.preimage_mem_nhds
       (by simpa using (hasBasis_nhds_zero_valuationBox K ι).mem_of_mem (i := k) trivial) :
       (fun y ↦ A⁻¹ *ᵥ y) ⁻¹' (valuationBox K ι k : Set (ι → K)) ∈ 𝓝 (0 : ι → K))
   refine ⟨k, fun x hx ↦ hk hx, min k (min n (-ψ.conductorExponent - n')), min_le_left _ _,
-    fun m hm ↦ ⟨fun w hw ↦ valuationBox_anti (by omega) (hn (hann k hw)), fun w hw ↦ ?_⟩⟩
+    fun m hm ↦ ⟨fun w hw ↦ valuationBox_anti (by omega) (hn hw), fun w hw ↦ ?_⟩⟩
   obtain ⟨y, hy, rfl⟩ := hann m hw
   exact hn' (valuationBox_anti (by omega) hy)
 
@@ -212,6 +251,21 @@ theorem exists_weilIndex_eq (hψ : Continuous ψ) (h1 : ψ ≠ 1)
   refine Tendsto.limUnder_eq (tendsto_const_nhds.congr' ?_)
   filter_upwards [eventually_ge_atTop m₀.natAbs] with n hn
   exact (hm₀ _ (by omega)).symm
+
+/-- The Gauss integral `∫_{(P ^ m)^ι} ψ (Q x) dx` is `γ_ψ(Q) |det B_Q|^{-1/2}` for every small
+enough `m`. -/
+theorem exists_quadraticGaussIntegral_eq_weilIndex_mul (hψ : Continuous ψ) (h1 : ψ ≠ 1)
+    (hQ : (QuadraticMap.polarBilin Q).Nondegenerate) :
+    ∃ m₀ : ℤ, ∀ m ≤ m₀, ψ.quadraticGaussIntegral Q m =
+      ψ.weilIndex Q * ((√(normalizedAbsoluteValue K
+        (LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q)).det : ℝ) : ℂ))⁻¹ := by
+  obtain ⟨m₀, hm₀⟩ := exists_weilIndex_eq hψ h1 hQ
+  refine ⟨m₀, fun m hm ↦ ?_⟩
+  have hA := LinearMap.BilinForm.nondegenerate_iff_det_toMatrix'_ne_zero.mp hQ
+  have hs : (√(normalizedAbsoluteValue K
+      (LinearMap.BilinForm.toMatrix' (QuadraticMap.polarBilin Q)).det : ℝ) : ℂ) ≠ 0 := by
+    exact_mod_cast (Real.sqrt_pos.mpr (by exact_mod_cast (normalizedAbsoluteValue K).pos hA)).ne'
+  rw [hm₀ m hm, mul_comm, ← mul_assoc, inv_mul_cancel₀ hs, one_mul]
 
 /-- If the polar form of `Q` is degenerate, the Weil index is the junk value `0`, because the
 factor `|det B_Q|^{1/2}` vanishes. -/
@@ -321,7 +375,7 @@ private theorem quadraticGaussIntegral_comp_linearEquiv (g : (ι → K) ≃ₗ[K
     ext x
     by_cases hx : x ∈ S
     · rw [indicator_of_mem hx, indicator_of_mem (mem_image_of_mem g hx), QuadraticMap.comp_apply,
-        LinearEquiv.coe_coe]
+        LinearEquiv.coe_toLinearMap]
     · rw [indicator_of_notMem hx, indicator_of_notMem (by rwa [g.injective.mem_set_image])]
   rw [quadraticGaussIntegral_def, ← coe_valuationBox, himg, ← integral_indicator hS,
     ← integral_indicator hgS, hind,
@@ -403,7 +457,7 @@ private theorem quadraticGaussIntegral_comp_funCongrLeft {ι' : Type*} [Fintype 
     exact (σ.forall_congr_left (p := fun i ↦ valuation K (x i) ≤ uniformizer K ^ m)).symm
   rw [quadraticGaussIntegral_def, quadraticGaussIntegral_def, ← hpre,
     ← he.setIntegral_preimage_emb e.measurableEmbedding]
-  simp only [QuadraticMap.comp_apply, LinearEquiv.coe_coe, hr]
+  simp only [QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap, hr]
 
 /-- **Invariance of the Weil index under reindexing.** Precomposing a quadratic form on `K^ι'` with
 the coordinate permutation `K^ι ≃ K^ι'` induced by `σ : ι ≃ ι'` does not change its Weil index. -/
@@ -421,7 +475,7 @@ theorem weilIndex_comp_funCongrLeft {ι' : Type*} [Fintype ι'] [DecidableEq ι'
         Equiv.symm_apply_eq]
     ext i j
     simp only [LinearMap.BilinForm.toMatrix'_apply, QuadraticMap.polarBilin_comp,
-      LinearMap.compl₁₂_apply, LinearEquiv.coe_coe, hs, Matrix.submatrix_apply]
+      LinearMap.compl₁₂_apply, LinearEquiv.coe_toLinearMap, hs, Matrix.submatrix_apply]
   simp only [weilIndex_def, hA, Matrix.det_submatrix_equiv_self,
     quadraticGaussIntegral_comp_funCongrLeft]
 
@@ -438,7 +492,7 @@ theorem weilIndex_eq_of_isometryEquiv {ι' : Type*} [Fintype ι'] [DecidableEq �
       Q.comp ((r.trans e.symm.toLinearEquiv : (ι → K) ≃ₗ[K] (ι → K)) :
         (ι → K) →ₗ[K] ι → K) := by
     ext x
-    simp only [QuadraticMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply]
+    simp only [QuadraticMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply]
     exact (e.symm.map_app (r x)).symm
   rw [← weilIndex_comp_funCongrLeft σ Q', ← weilIndex_comp_linearEquiv hψ h1
     (r.trans e.symm.toLinearEquiv), ← hQr]

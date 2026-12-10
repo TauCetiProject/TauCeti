@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Category.GaloisConnection
 public import Mathlib.Order.Bounds.Basic
 public import TauCeti.CategoryTheory.Abelian.Subobject
 public import TauCeti.CategoryTheory.Subobject.Basic
@@ -320,6 +321,12 @@ lemma preimage_image {S : Subobject A} (h₁ : P.B ≤ S) (h₂ : S ≤ P.Z) :
   rw [kernelSubobject_π]
   exact (Subobject.pullback _).monotone h₁
 
+/-- The image is strictly monotone on the interval `[B, Z]`. -/
+lemma image_lt_image {K L : Subobject A} (hBK : P.B ≤ K) (hLZ : L ≤ P.Z) (h : K < L) :
+    P.image K < P.image L :=
+  (P.image_monotone h.le).lt_of_ne fun e ↦ h.ne (by
+    rw [← P.preimage_image hBK (h.le.trans hLZ), e, P.preimage_image (hBK.trans h.le) hLZ])
+
 lemma preimage_injective : Function.Injective P.preimage :=
   Function.LeftInverse.injective P.image_preimage
 
@@ -573,6 +580,15 @@ lemma subquotient_B (I K : Subobject X) (h : I ≤ K) : (P.subquotient I K h).B 
 @[simp]
 lemma subquotient_Z (I K : Subobject X) (h : I ≤ K) : (P.subquotient I K h).Z = P.preimage K :=
   rfl
+
+/-- The projection of the presentation of the cokernel of `I ≤ K` is the restricted projection
+onto `K` followed by the cokernel projection. -/
+@[simp]
+lemma π_subquotient (I K : Subobject X) (h : I ≤ K) :
+    (P.subquotient I K h).π = P.preimageπ K ≫ cokernel.π (ofLE I K h) :=
+  -- `(quotient I K h).Z` is `K` by definition (`quotient_Z`), which also makes the statement
+  -- well-typed, so `π_trans` applies with `P.preimageπ K` as the restricted projection.
+  (P.π_trans _).trans (congrArg (P.preimageπ K ≫ ·) (π_quotient I K h))
 
 /-- Taking preimages along the presentation of a cokernel is taking preimages first along the
 presentation of that cokernel inside `X`, which identifies its subobjects with the interval

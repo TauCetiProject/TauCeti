@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.CurvedBoundary.Regularity
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.ContDiff
-import TauCeti.Analysis.Sobolev.LipschitzDomain.Trace.Exponent
+import TauCeti.Analysis.Sobolev.LipschitzDomain.MeasureDensity
+import TauCeti.Analysis.Sobolev.W1p.Hardy
+import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
 # `W^{2,q}` regularity of strong solutions of the Dirichlet problem
@@ -26,8 +28,9 @@ solution `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` of `L u = f` with `f ∈ L^q(Ω)`
 It adds the boundary condition at the larger exponent to
 `exists_wkp_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq_of_locallyLipschitz_fderiv_graph`
 (in the `TauCeti` namespace), which places `u` in `W^{2,q}(Ω)`: zero boundary values pass from
-`W^{1,p}_0(Ω)` to `W^{1,q}_0(Ω)` since the trace does not depend on the exponent
-(`TauCeti.W1p.mem_w1p0Submodule_of_value_ae_eq`).
+`W^{1,p}_0(Ω)` to `W^{1,q}_0(Ω)` since the complement of the Lipschitz domain `Ω` has measure
+density at least `θ > 0` at its points up to a scale `r₀ > 0`
+(`TauCeti.W1p.mem_w1p0Submodule_of_value_ae_eq_of_measureReal_ball_diff`).
 
 ## References
 
@@ -94,7 +97,12 @@ theorem exists_firstOrder_mem_w1p0Submodule_and_value_ae_eq_of_traceCLM_comp_add
     exists_wkp_value_ae_eq_of_traceCLM_comp_add_inner_add_mul_eq_of_locallyLipschitz_fderiv_graph
       hp hp_top (hp.trans_le hpq) hq_top hΩ hbdry hcont hell hb hbβ hc hcγ u hu0 hf heq
   obtain ⟨L, hL⟩ := exists_isLipschitzDomainWith_of_isBounded_of_locallyLipschitz_fderiv hΩ hbdry
-  refine ⟨v, W1p.mem_w1p0Submodule_of_value_ae_eq hp_top hq_top hpq hL hΩ hu0 ?_, hv, hvD⟩
+  obtain ⟨θ, hθ, hdens⟩ :=
+    hL.isLipschitzDomain.exists_pos_mul_measureReal_ball_le_measureReal_ball_diff
+      (μ := (volume : Measure (WithLp 2 (ℝ × E))))
+      hΩ.isCompact_frontier one_pos
+  refine ⟨v, W1p.mem_w1p0Submodule_of_value_ae_eq_of_measureReal_ball_diff hq_top hΩ hθ one_pos
+    hdens hu0 ?_, hv, hvD⟩
   rw [value_firstOrder, value_firstOrder]
   exact hv.symm
 

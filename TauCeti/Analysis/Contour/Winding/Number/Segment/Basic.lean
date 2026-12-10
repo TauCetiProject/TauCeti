@@ -65,7 +65,7 @@ private theorem truncated_inv_ofReal_odd (ε : ℝ) :
 private theorem integral_truncated_inv_ofReal (R ε : ℝ) :
     ∫ t in (-R)..R, (if ‖(Complex.ofRealCLM t) - 0‖ > ε then
       ((Complex.ofRealCLM t) - 0)⁻¹ * deriv (⇑Complex.ofRealCLM) t else 0) = 0 := by
-  refine intervalIntegral.integral_eq_zero_of_odd (fun t => ?_) R
+  refine intervalIntegral.integral_eq_zero_of_odd (.of_forall fun t => ?_) R
   simpa [Complex.ofRealCLM.deriv, Complex.ofRealCLM_apply]
     using truncated_inv_ofReal_odd ε t
 

@@ -78,10 +78,10 @@ theorem invariant_eq_padicValNat_nsmul_of_isProP
     haveI : Finite P := Finite.of_equiv _ eP.symm.toEquiv
     haveI : ContinuousSMul G P := ⟨continuous_snd.congr fun z ↦ (hPsmul z.1 z.2).symm⟩
     I M hM = padicValNat p (Nat.card M) •
-      I P (forall_exists_nsmul_eq_zero_of_addEquiv_zmod eP) := by
+      I P ((ZModModule.isAddPGroup p (ZMod p)).of_equiv eP.symm) := by
   have _ : Finite P := Finite.of_equiv _ eP.symm.toEquiv
   have _ : ContinuousSMul G P := ⟨continuous_snd.congr fun z ↦ (hPsmul z.1 z.2).symm⟩
-  have hP : IsAddPGroup p P := forall_exists_nsmul_eq_zero_of_addEquiv_zmod eP
+  have hP : IsAddPGroup p P := (ZModModule.isAddPGroup p (ZMod p)).of_equiv eP.symm
   obtain ⟨N, hN, h0, hmono, htop, _, hfactors⟩ :=
     exists_filtration_with_trivial_factors_of_isProP hG hM
   let _ (i : ℕ) := (N i).restrictDistribMulAction (hN i)
@@ -111,7 +111,7 @@ theorem invariant_eq_padicValNat_nsmul_of_isProP
       let _ : ContinuousSMul G Q :=
         ⟨by simpa only [htriv] using (continuous_snd : Continuous fun z : G × Q ↦ z.2)⟩
       let e : Q ≃+ P := eQ.trans eP.symm
-      have hQ : IsAddPGroup p Q := forall_exists_nsmul_eq_zero_of_addEquiv_zmod eQ
+      have hQ : IsAddPGroup p Q := (ZModModule.isAddPGroup p (ZMod p)).of_equiv eQ.symm
       have heq : I Q hQ = I P hP :=
         invariant_eq_of_equiv I hExact hQ e
           (by intro g y; rw [htriv, hPsmul])

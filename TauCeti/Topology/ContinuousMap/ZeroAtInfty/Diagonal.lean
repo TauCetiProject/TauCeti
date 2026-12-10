@@ -24,6 +24,11 @@ rescaled monomials the inclusion of power series restricted at a larger radius i
 restricted at a smaller one is a diagonal operator with geometrically decaying entries. Their row
 compactness is treated in `TauCeti.Analysis.Normed.Operator.RowCompact.Diagonal`.
 
+They are also the basic examples of non-strict injections. On an infinite index type, the
+diagonal operator of a family `d` tending to zero whose entries are right regular, such as
+`n ↦ c ^ n` on `ℕ` for a scalar `0 < ‖c‖ < 1`, is injective, but its range is not closed. When
+the entries are units the range is moreover dense.
+
 ## Main definitions
 
 * `ZeroAtInftyContinuousMap.diagonalCLM`: the diagonal operator of a bounded family.
@@ -38,8 +43,17 @@ compactness is treated in `TauCeti.Analysis.Normed.Operator.RowCompact.Diagonal`
 * `ZeroAtInftyContinuousMap.matrixCoeff_diagonalCLM`: the matrix is `Matrix.diagonal d`.
 * `ZeroAtInftyContinuousMap.diagonalCLM_one`, `ZeroAtInftyContinuousMap.diagonalCLM_mul`:
   the constant family `1` gives the identity, and products of families give composites.
+* `ZeroAtInftyContinuousMap.aeval_diagonalCLM_apply`: over a commutative ring, a polynomial `P`
+  in the diagonal operator of `d` multiplies the `i`-th coordinate by `P (d i)`.
 * `ZeroAtInftyContinuousMap.not_isFiniteRank_diagonalCLM`: over a ring with the strong rank
   condition, unit entries at infinitely many indices rule out finite rank.
+* `ZeroAtInftyContinuousMap.diagonalCLM_injective_iff`: a diagonal operator is injective exactly
+  when its entries are right regular.
+* `ZeroAtInftyContinuousMap.denseRange_diagonalCLM`: unit entries give dense range.
+* `ZeroAtInftyContinuousMap.not_isClosed_range_diagonalCLM_toBCF`: on an infinite index type, the
+  diagonal operator of a null family of right regular entries has non-closed range: the family
+  lies in the closure of the range (`ZeroAtInftyContinuousMap.mem_closure_range_diagonalCLM_toBCF`)
+  but not in the range (`ZeroAtInftyContinuousMap.notMem_range_diagonalCLM_toBCF`).
 
 ## References
 
@@ -54,7 +68,11 @@ open scoped ZeroAtInfty BoundedContinuousFunction TauCeti.RingOpNorm
 
 namespace ZeroAtInftyContinuousMap
 
-variable {I R : Type*} [TopologicalSpace I] [DiscreteTopology I] [SeminormedRing R]
+variable {I R : Type*} [TopologicalSpace I] [DiscreteTopology I]
+
+section SeminormedRing
+
+variable [SeminormedRing R]
 
 private theorem tendsto_mul_cofinite (d : I →ᵇ R) (x : C₀(I, R)) :
     Tendsto (fun i ↦ x i * d i) cofinite (𝓝 0) :=
@@ -142,6 +160,13 @@ dictated by multiplication on the right. -/
 theorem diagonalCLM_mul (d e : I →ᵇ R) : diagonalCLM (d * e) = diagonalCLM e * diagonalCLM d := by
   ext; simp [mul_assoc]
 
+/-- Powers of a diagonal operator are the diagonal operators of the powers of the family. -/
+@[simp]
+theorem diagonalCLM_pow (d : I →ᵇ R) (n : ℕ) : diagonalCLM (d ^ n) = diagonalCLM d ^ n := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [pow_succ, diagonalCLM_mul, ih, pow_succ']
+
 /-- **Diagonal operators of infinite rank**: over a ring with the strong rank condition, a
 diagonal operator whose entries are units at infinitely many indices does not have finite rank. -/
 theorem not_isFiniteRank_diagonalCLM [StrongRankCondition R] {d : I →ᵇ R}
@@ -152,5 +177,82 @@ theorem not_isFiniteRank_diagonalCLM [StrongRankCondition R] {d : I →ᵇ R}
   obtain ⟨Q, hQ, hrange⟩ := LinearMap.isFiniteRank_iff.1 h
   refine hd ((finite_setOf_single_one_mem hQ).subset fun i hi ↦ hrange ⟨single i ↑hi.unit⁻¹, ?_⟩)
   simp
+
+/-- **Injective diagonal operators**: the diagonal operator of `d` is injective exactly when every
+entry `d i` is right regular, that is, cancellable on the right. -/
+theorem diagonalCLM_injective_iff {d : I →ᵇ R} :
+    Function.Injective (diagonalCLM d) ↔ ∀ i, IsRightRegular (d i) := by
+  classical
+  refine ⟨fun h i a b hab ↦ single_injective i (h ?_), fun hd x y hxy ↦ ?_⟩
+  · simpa using congrArg (single i) hab
+  · ext i
+    exact hd i (by simpa using congr($hxy i))
+
+/-- A diagonal operator whose entries are right regular is injective. -/
+theorem diagonalCLM_injective {d : I →ᵇ R} (hd : ∀ i, IsRightRegular (d i)) :
+    Function.Injective (diagonalCLM d) :=
+  diagonalCLM_injective_iff.2 hd
+
+/-- **Dense range**: a diagonal operator whose entries are units has dense range, since its range
+contains every unit vector `single i 1`. -/
+theorem denseRange_diagonalCLM {d : I →ᵇ R} (hd : ∀ i, IsUnit (d i)) :
+    DenseRange (diagonalCLM d) := by
+  classical
+  have h : Submodule.span R (Set.range fun i ↦ single i (1 : R)) ≤ LinearMap.range
+      (diagonalCLM d : C₀(I, R) →ₗ[R] C₀(I, R)) :=
+    Submodule.span_le.2 <| Set.range_subset_iff.2 fun i ↦
+      LinearMap.mem_range.2 ⟨single i ((hd i).unit⁻¹ : Rˣ), by simp⟩
+  exact dense_span_single_one.mono fun x hx ↦ LinearMap.mem_range.1 (h hx)
+
+/-- A family `d` tending to zero lies in the closure of the range of its own diagonal operator:
+it is the limit of the images `diagonalCLM d.toBCF (∑ i ∈ s, single i 1)` over finite sets `s`. -/
+theorem mem_closure_range_diagonalCLM_toBCF (d : C₀(I, R)) :
+    d ∈ closure (Set.range (diagonalCLM d.toBCF)) := by
+  classical
+  exact mem_closure_of_tendsto (hasSum_single d) <| Eventually.of_forall fun s ↦
+    ⟨∑ i ∈ s, single i 1, by simp [map_sum]⟩
+
+end SeminormedRing
+
+section SeminormedCommRing
+
+variable [SeminormedCommRing R]
+
+/-- A polynomial `P` in a diagonal operator acts coordinatewise: it multiplies the `i`-th
+coordinate by `P (d i)`. -/
+@[simp]
+theorem aeval_diagonalCLM_apply (d : I →ᵇ R) (P : Polynomial R) (x : C₀(I, R)) (i : I) :
+    Polynomial.aeval (diagonalCLM d) P x i = x i * P.eval (d i) := by
+  induction P using Polynomial.induction_on' with
+  | add p q hp hq => simp [hp, hq, mul_add]
+  | monomial n a => simp [← diagonalCLM_pow, mul_left_comm]
+
+end SeminormedCommRing
+
+section NormedRing
+
+variable [NormedRing R] [Nontrivial R] [Infinite I]
+
+/-- On an infinite index type, a family `d` tending to zero whose entries are right regular is
+not in the range of its own diagonal operator: its only preimage candidate is the constant
+family `1`, which does not tend to zero. -/
+theorem notMem_range_diagonalCLM_toBCF {d : C₀(I, R)} (hd : ∀ i, IsRightRegular (d i)) :
+    d ∉ Set.range (diagonalCLM d.toBCF) := by
+  rintro ⟨x, hx⟩
+  have hx₁ : ⇑x = fun _ ↦ (1 : R) := funext fun i ↦ hd i (by simpa using congr($hx i))
+  have h := x.tendsto_cofinite
+  rw [hx₁] at h
+  exact one_ne_zero (tendsto_const_nhds_iff.1 h)
+
+/-- **Diagonal operators with non-closed range**: on an infinite index type, the diagonal
+operator of a family `d` tending to zero whose entries are right regular is injective
+(`diagonalCLM_injective`), but its range is not closed: `d` lies in the closure of the range
+(`mem_closure_range_diagonalCLM_toBCF`) but not in the range. Over a nontrivially normed field,
+any `c` with `0 < ‖c‖ < 1` gives such a family `n ↦ c ^ n` on `ℕ`. -/
+theorem not_isClosed_range_diagonalCLM_toBCF {d : C₀(I, R)} (hd : ∀ i, IsRightRegular (d i)) :
+    ¬IsClosed (Set.range (diagonalCLM d.toBCF)) := fun h ↦
+  notMem_range_diagonalCLM_toBCF hd (h.closure_subset (mem_closure_range_diagonalCLM_toBCF d))
+
+end NormedRing
 
 end ZeroAtInftyContinuousMap

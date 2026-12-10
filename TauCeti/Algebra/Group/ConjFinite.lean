@@ -22,6 +22,8 @@ groups `G` with a central element `ε` of order two such that every noncentral `
 * `ConjClasses.carrier_mk_one`: the class of `1` is `{1}`, with its counting form
   `ConjClasses.card_carrier_mk_one`.
 * `ConjClasses.card_carrier_pos`: a finite conjugacy class has positive size.
+* `ConjClasses.sum_card_carrier_eq_card`: the classes contained in a set closed under conjugacy
+  partition it, so their sizes add up to its size.
 * `ConjClasses.natCard_eq_natCard_center_add_ncard_noncenter`: when a group has finitely many
   conjugacy classes, they are its central elements and its nontrivial classes.
 * `ConjClasses.two_mul_natCard_eq_of_forall_noncenter`: if every nontrivial class has two
@@ -55,6 +57,26 @@ theorem card_carrier_pos (C : ConjClasses G) [Finite C.carrier] : 0 < Nat.card C
   obtain ⟨g, rfl⟩ := C.exists_rep
   have : Nonempty (ConjClasses.mk g).carrier := ⟨⟨g, mem_carrier_mk⟩⟩
   exact Nat.card_pos
+
+open scoped Classical in
+/-- **A set closed under conjugacy is the disjoint union of the classes it contains**: in a finite
+monoid, the sizes of the conjugacy classes contained in such a set add up to its size. -/
+theorem sum_card_carrier_eq_card [Fintype G] {X : Set G}
+    (hX : ∀ g ∈ X, ∀ h, IsConj g h → h ∈ X) :
+    ∑ C ∈ Finset.univ.filter (fun C : ConjClasses G ↦ C.carrier ⊆ X), Nat.card C.carrier =
+      Nat.card X := by
+  have hX' : X.toFinset = (Finset.univ.filter (fun C : ConjClasses G ↦ C.carrier ⊆ X)).biUnion
+      fun C ↦ C.carrier.toFinset := by
+    ext g
+    simp only [Set.mem_toFinset, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_univ, true_and]
+    refine ⟨fun hg ↦ ⟨ConjClasses.mk g, fun h hh ↦ hX g hg h ?_, mem_carrier_mk⟩,
+      fun ⟨_, hC, hg⟩ ↦ hC hg⟩
+    exact (mk_eq_mk_iff_isConj.mp (mem_carrier_iff_mk_eq.mp hh)).symm
+  rw [Nat.card_eq_card_toFinset, hX', Finset.card_biUnion]
+  · exact Finset.sum_congr rfl fun C _ ↦ Nat.card_eq_card_toFinset _
+  · intro C _ D _ hCD
+    refine Set.disjoint_toFinset.mpr (Set.disjoint_left.mpr fun g hC hD ↦ hCD ?_)
+    exact (mem_carrier_iff_mk_eq.mp hC).symm.trans (mem_carrier_iff_mk_eq.mp hD)
 
 section Group
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.PSeries
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.NumberTheory.Chebyshev
@@ -12,7 +13,8 @@ public import Mathlib.NumberTheory.Chebyshev
 /-!
 # Power tails over primes
 
-Chebyshev's bound gives `π(x) ≪ x / log x` for every `x ≥ 2`, and
+Chebyshev's bound gives `π(x) ≪ x / log x` for every `x ≥ 2`, hence `π(n) = o(n)`
+(`Nat.primeCounting_isLittleO_id`), and
 `∑_{p ≥ a} p⁻ˢ ≪ₛ a^(1-s) / log a` for `s > 1` and `a > 1`.
 The finite-set estimate includes a prime at the lower endpoint, so it also bounds
 prime sums over arbitrary bounded intervals. Summability is established before bounding
@@ -51,6 +53,35 @@ theorem primeCounting_floor_le {x : ℝ} (hx : 1 < x) :
       apply (le_div_iff₀ hl).2
       field_simp
       nlinarith
+
+end TauCeti
+
+namespace Nat
+
+/-- The prime counting function is sublinear: `π(n) = o(n)` as `n → ∞`. -/
+theorem primeCounting_isLittleO_id :
+    (fun n : ℕ ↦ (Nat.primeCounting n : ℝ)) =o[Filter.atTop] fun n : ℕ ↦ (n : ℝ) := by
+  have hO : (fun x : ℝ ↦ (Nat.primeCounting ⌊x⌋₊ : ℝ)) =O[Filter.atTop]
+      fun x : ℝ ↦ x / Real.log x := by
+    refine Asymptotics.IsBigO.of_bound (Real.log 4 + 1) ?_
+    filter_upwards [Chebyshev.eventually_primeCounting_le zero_lt_one,
+      Filter.eventually_gt_atTop (1 : ℝ)] with x hx hx1
+    have hl : 0 < Real.log x := Real.log_pos hx1
+    rw [Real.norm_of_nonneg (Nat.cast_nonneg _),
+      Real.norm_of_nonneg (div_nonneg (zero_lt_one.trans hx1).le hl.le), ← mul_div_assoc]
+    exact hx
+  have hdiv : (fun x : ℝ ↦ x / Real.log x) =o[Filter.atTop] id := by
+    rw [Asymptotics.isLittleO_iff_tendsto'
+      (by filter_upwards [Filter.eventually_gt_atTop (0 : ℝ)] with x hx h0; exact (hx.ne' h0).elim)]
+    refine Real.tendsto_log_atTop.inv_tendsto_atTop.congr' ?_
+    filter_upwards [Filter.eventually_gt_atTop (0 : ℝ)] with x hx
+    simp [div_eq_mul_inv, mul_comm, hx.ne']
+  simpa [Function.comp_def] using
+    (hO.trans_isLittleO hdiv).comp_tendsto tendsto_natCast_atTop_atTop
+
+end Nat
+
+namespace TauCeti
 
 -- Pointwise domination of the truncated prime kernel before integration.
 private theorem sum_prime_power_kernel_le {P : Finset ℕ} {s t : ℝ}
