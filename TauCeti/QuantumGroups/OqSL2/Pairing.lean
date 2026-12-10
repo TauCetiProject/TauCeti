@@ -385,14 +385,7 @@ theorem hopfPairing_star_left_normalized {q : ℝ} (hq : 0 < q) (hd : q - q⁻¹
         (Units.mk0 (Real.sqrt q : ℂ)⁻¹
           (inv_ne_zero (Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hq).ne'))) x
         (star (HopfAlgebra.antipode ℂ f))) := by
-  apply hopfPairing_star_left
-  simp only [Units.val_mk0, star_inv₀, Complex.star_def, Complex.conj_ofReal, inv_inv]
-  have hs : (Real.sqrt q : ℂ) ^ 2 = (q : ℂ) := by
-    exact_mod_cast Real.sq_sqrt hq.le
-  have hq0 : (q : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hq.ne'
-  have hs0 : (Real.sqrt q : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr (Real.sqrt_pos.mpr hq).ne'
-  field_simp
-  linear_combination -hs
+  exact hopfPairing_star_left _ _ (star_mk0_inv_sqrt hq) x f
 
 /-! ### Uniqueness -/
 
