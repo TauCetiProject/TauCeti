@@ -38,7 +38,9 @@ conditional mass of a point `y` given any event `s` is `(μ s)⁻¹ * μ {y}` wh
 otherwise (`ProbabilityTheory.cond_apply_singleton`).
 
 Conditioning on almost-everywhere equal events gives equal conditional measures, and a function
-bounded on a measurable event is integrable for the conditional measure on it. Conditioning a
+bounded on a measurable event is integrable for the conditional measure on it. The product of two
+conditional measures is the product of the restrictions, rescaled by the inverse masses of the
+conditioning events. Conditioning a
 measure on any set on which its restriction has null singletons preserves null singletons. A
 measurable embedding transports conditional measures on preimages of events, as well as on
 arbitrary events via their images, without measurability assumptions. A measurable map
@@ -65,6 +67,7 @@ elementary coupling bound between a law and its conditioning.
 
 * `ProbabilityTheory.sum_meas_smul_cond_fiber_of_countable`
 * `ProbabilityTheory.cond_congr_ae`
+* `ProbabilityTheory.cond_prod_cond` — products of conditional measures
 * `ProbabilityTheory.cond_apply_singleton` — the conditional mass of a point
 * `ProbabilityTheory.instNullSingletonClass_cond`
 * `ProbabilityTheory.integral_cond_eq_setAverage` — integrals under conditioning are set averages
@@ -120,6 +123,22 @@ instance instNullSingletonClass_cond {μ : Measure Ω} {s : Set Ω}
 theorem cond_congr_ae {μ : Measure Ω} {s t : Set Ω} (h : s =ᵐ[μ] t) :
     μ[|s] = μ[|t] := by
   rw [cond, cond, measure_congr h, Measure.restrict_congr_set h]
+
+/-- The product of two conditional measures is the product of the restrictions, rescaled by the
+inverse masses of the conditioning events. No measurability, finiteness or s-finiteness is needed:
+when the restriction of `ν` is not s-finite both sides are the junk product `0`. -/
+theorem cond_prod_cond (μ : Measure Ω) (ν : Measure β) (s : Set Ω) (t : Set β) :
+    (μ[|s]).prod (ν[|t]) = (μ s)⁻¹ • (ν t)⁻¹ • (μ.restrict s).prod (ν.restrict t) := by
+  by_cases hν : SFinite (ν.restrict t)
+  · rw [cond, cond, Measure.prod_smul_left, Measure.prod_smul_right]
+  have h0 : ν t ≠ 0 := fun h ↦ hν (by rw [Measure.restrict_eq_zero.mpr h]; infer_instance)
+  rcases eq_or_ne (ν t) ∞ with htop | htop
+  · simp [cond, htop]
+  have hν' : ¬ SFinite ((ν t)⁻¹ • ν.restrict t) := fun h ↦ hν <| by
+    rw [← one_smul ℝ≥0∞ (ν.restrict t), ← ENNReal.mul_inv_cancel h0 htop, mul_smul]
+    infer_instance
+  rw [cond, cond, Measure.prod_eq_zero_of_not_sfinite hν', Measure.prod_eq_zero_of_not_sfinite hν,
+    smul_zero, smul_zero]
 
 /-- Given a measurable event `s`, the real conditional mass of `t` is the real mass of `s ∩ t`
 divided by the real mass of `s`, for every measure. -/

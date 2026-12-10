@@ -7,12 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Support
 public import TauCeti.Probability.Distributions.BetaGas.LogarithmicEnergy
-import Mathlib.MeasureTheory.Measure.WithDensity
-import Mathlib.Probability.ConditionalProbability
-import Mathlib.Topology.Baire.CompleteMetrizable
-import Mathlib.Topology.Baire.Lemmas
-import TauCeti.Analysis.SpecialFunctions.Integrability.Log
-import TauCeti.MeasureTheory.Measure.Prod
+import TauCeti.Probability.ConditionalProbability
 
 /-!
 # Compact support of logarithmic energy minimizers
@@ -21,10 +16,9 @@ Let `f x = V x / 2 - log (1 + |x|)` be the confinement term of the weighted loga
 with a real floor `b ≤ f`. A global minimizer `μ` of the energy satisfies
 `f x + b ≤ E_V(μ)` for `μ`-almost every `x`. For a lower semicontinuous potential the support of
 `μ` therefore lies in the closed sublevel set `{x | f x + b ≤ E_V(μ)}`. The minimal energy is
-finite: by the Baire category theorem a lower semicontinuous potential is bounded above on some
-interval, and the normalized Lebesgue measure on that interval has finite energy. So when `f`
-tends to infinity at infinity the sublevel set is compact, and every minimizer has compact
-support.
+finite, since some probability measure has finite energy
+(`TauCeti.Probability.exists_logarithmicEnergy_lt_top`). So when `f` tends to infinity at infinity
+the sublevel set is compact, and every minimizer has compact support.
 
 ## Main results
 
@@ -32,9 +26,7 @@ support.
   holds almost everywhere for a minimizer.
 * `TauCeti.Probability.support_subset_of_isMinOn_logarithmicEnergy`: the support of a minimizer
   lies in a sublevel set of the confinement term.
-* `TauCeti.Probability.exists_logarithmicEnergy_lt_top` and
-  `TauCeti.Probability.logarithmicEnergy_lt_top_of_isMinOn`: some probability measure, and hence
-  every minimizer, has finite energy.
+* `TauCeti.Probability.logarithmicEnergy_lt_top_of_isMinOn`: every minimizer has finite energy.
 * `TauCeti.Probability.isCompact_support_of_isMinOn_logarithmicEnergy`: a minimizer for a lower
   semicontinuous confining potential has compact support.
 
@@ -84,10 +76,8 @@ private theorem mul_mul_lintegral_le_setLIntegral_prod_of_isMinOn {a : ℝ}
     exact EReal.coe_ennreal_le_coe_ennreal_iff.mp
       ((EReal.addLECancellable_coe _).add_le_add_iff_right.mp h)
   have hprod : (ν.prod ν).toMeasure = p⁻¹ • p⁻¹ • (μ.prod μ).toMeasure.restrict (A ×ˢ A) := by
-    rw [ProbabilityMeasure.toMeasure_prod, ProbabilityMeasure.toMeasure_prod]
-    change (μ.toMeasure[|A]).prod (μ.toMeasure[|A]) = _
-    rw [ProbabilityTheory.cond, Measure.prod_smul_left, Measure.prod_smul_right,
-      Measure.prod_restrict]
+    rw [ProbabilityMeasure.toMeasure_prod, ProbabilityMeasure.toMeasure_prod,
+      ProbabilityMeasure.coe_mk, cond_prod_cond, Measure.prod_restrict]
   rw [hprod, lintegral_smul_measure, lintegral_smul_measure] at hle
   calc p * p * ∫⁻ z, g z ∂(μ.prod μ).toMeasure
       ≤ p * p * (p⁻¹ * (p⁻¹ * ∫⁻ z in A ×ˢ A, g z ∂(μ.prod μ).toMeasure)) := by
@@ -220,58 +210,6 @@ theorem support_subset_of_isMinOn_logarithmicEnergy (hV : LowerSemicontinuous V)
       EReal.coe_strictMono.monotone
   exact Measure.support_subset_of_isClosed (hlsc.isClosed_preimage _)
     (ae_coe_logarithmicConfinement_add_le_of_isMinOn hV.measurable hb hμ)
-
-/-- A lower semicontinuous potential whose confinement term has a real floor admits a
-probability measure of finite weighted logarithmic energy. By the Baire category theorem the
-potential is bounded above on some interval, and the normalized Lebesgue measure on that interval
-has finite energy. -/
-theorem exists_logarithmicEnergy_lt_top (hV : LowerSemicontinuous V) {b : ℝ}
-    (hb : ∀ x, b ≤ logarithmicConfinement V x) :
-    ∃ μ : ProbabilityMeasure ℝ, logarithmicEnergy V μ < ⊤ := by
-  obtain ⟨n, x, hx⟩ := nonempty_interior_of_iUnion_of_closed
-    (f := fun n : ℕ ↦ {y | V y ≤ n}) (fun n ↦ hV.isClosed_preimage (n : ℝ))
-    (eq_univ_of_forall fun y ↦ mem_iUnion.mpr ⟨⌈V y⌉₊, Nat.le_ceil (V y)⟩)
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp isOpen_interior x hx
-  set I := Icc x (x + ε / 2)
-  have hVI (y : ℝ) (hy : y ∈ I) : V y ≤ n := by
-    refine interior_subset (s := {y | V y ≤ n}) (hball ?_)
-    rw [Metric.mem_ball, Real.dist_eq, abs_lt]
-    constructor <;> linarith [hy.1, hy.2]
-  have hvol : volume I ≠ 0 := by
-    rw [Real.volume_Icc]
-    exact (ENNReal.ofReal_pos.mpr (by linarith)).ne'
-  have : IsProbabilityMeasure (volume[|I]) :=
-    cond_isProbabilityMeasure_of_finite hvol measure_Icc_lt_top.ne
-  let μ : ProbabilityMeasure ℝ := ⟨volume[|I], inferInstance⟩
-  refine ⟨μ, ?_⟩
-  set Q := (volume.restrict I).prod (volume.restrict I)
-  have hP : (μ.prod μ).toMeasure = (volume I)⁻¹ • (volume I)⁻¹ • Q := by
-    rw [ProbabilityMeasure.toMeasure_prod]
-    change (volume[|I]).prod (volume[|I]) = _
-    rw [ProbabilityTheory.cond, Measure.prod_smul_left, Measure.prod_smul_right]
-  have hinv : (volume I)⁻¹ ≠ ⊤ := ENNReal.inv_ne_top.mpr hvol
-  have hint : Integrable (fun z : ℝ × ℝ ↦ |(n : ℝ) - 2 * b| + |Real.log (|z.1 - z.2|)|)
-      (μ.prod μ).toMeasure := by
-    rw [hP]
-    exact (((integrable_const _).add (integrable_log_abs_sub_restrict_Icc_prod _ _ _ _).abs
-      ).smul_measure hinv).smul_measure hinv
-  have hQ : ∀ᵐ z ∂Q, z ∈ I ×ˢ I ∧ z.1 ≠ z.2 := by
-    refine .and ?_ ((measure_eq_zero_iff_ae_notMem.mp (Measure.prod_graph_eq_zero
-      (μ := volume.restrict I) (ν := volume.restrict I) measurable_id)).mono
-      fun _ hz h ↦ hz h.symm)
-    rw [show Q = _ from Measure.prod_restrict I I]
-    exact ae_restrict_mem (measurableSet_Icc.prod measurableSet_Icc)
-  have hae : ∀ᵐ z ∂(μ.prod μ).toMeasure, z ∈ I ×ˢ I ∧ z.1 ≠ z.2 := by
-    rw [hP]
-    exact Measure.ae_smul_measure (Measure.ae_smul_measure hQ _) _
-  rw [logarithmicEnergy_eq_lintegral_sub_add μ (coe_two_mul_le_logarithmicEnergyKernel hb)]
-  refine EReal.add_lt_top (EReal.coe_ennreal_eq_top_iff.not.mpr ?_) (EReal.coe_ne_top _)
-  refine (lt_of_le_of_lt (lintegral_mono_ae ?_) hint.lintegral_lt_top).ne
-  filter_upwards [hae] with ⟨y, w⟩ ⟨⟨hy, hw⟩, hne⟩
-  rw [logarithmicEnergyKernel_of_ne V hne, ← EReal.coe_sub, EReal.real_coe_toENNReal]
-  refine ENNReal.ofReal_le_ofReal ?_
-  linarith [hVI y hy, hVI w hw, le_abs_self ((n : ℝ) - 2 * b),
-    neg_abs_le (Real.log |y - w|)]
 
 /-- A global minimizer of the weighted logarithmic energy for a lower semicontinuous potential
 whose confinement term has a real floor has finite energy. -/
