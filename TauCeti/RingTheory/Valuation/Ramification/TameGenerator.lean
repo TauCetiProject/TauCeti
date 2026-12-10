@@ -43,9 +43,10 @@ unity. The uniformiser and the root may depend on `n`, and the primitive root is
 The place `v` is a parameter, not read off `A`: the predicate makes sense for any `A`, and the
 consumers assume `A` is centred at `v` (`A.LiesOver v` for number fields). Being prime to the
 residue characteristic is `(n : R) ∉ v`, which for `A` centred at `v` is `A.valuation n = 1`
-(`ValuationSubring.IsCenteredAt.natCast_notMem_iff`); it excludes `n = 0`. A uniformiser at `v` is
-`v.valuation K π = exp (-1)`, which for a number field and `A` over `v` is irreducibility in `A ∩ K`
-(`ValuationSubring.LiesOver.irreducible_iff`). This is the convention of Tau Ceti's place API.
+(`ValuationSubring.IsCenteredAt.valuation_natCast_eq_one_iff`); it excludes `n = 0`. A uniformiser
+at `v` is `v.valuation K π = exp (-1)`, which for a number field and `A` over `v` is
+irreducibility in `A ∩ K` (`ValuationSubring.LiesOver.irreducible_iff`). This is the convention
+of Tau Ceti's place API.
 Inertia membership is stated in `Gal(Ω/K)`, as in `TauCeti.GaloisRep.inertiaAbove`, so a tame
 generator at `A` over `v ∈ T` lies in `I_T`
 (`TauCeti.GaloisRep.map_inertiaSubgroup_subset_inertiaAbove`). Tame generators are used to prescribe
@@ -148,7 +149,7 @@ theorem IsCenteredAt.isTameGeneratorAt_iff [Algebra R Ω] {A : ValuationSubring 
       γ ∈ (A.inertiaSubgroup K).map (A.decompositionSubgroup K).subtype ∧
         ∀ n : ℕ, A.valuation (n : Ω) = 1 → ∃ π : K, v.valuation K π = WithZero.exp (-1) ∧
           ∃ y : Ω, y ^ n = algebraMap K Ω π ∧ IsPrimitiveRoot (γ y / y) n :=
-  ⟨fun h ↦ ⟨h.mem_inertia, fun n hn ↦ h.exists_root n ((hA.natCast_notMem_iff n).mpr hn)⟩,
-    fun h ↦ ⟨h.1, fun n hn ↦ h.2 n ((hA.natCast_notMem_iff n).mp hn)⟩⟩
+  ⟨fun h ↦ ⟨h.mem_inertia, fun n hn ↦ h.exists_root n ((hA.valuation_natCast_eq_one_iff n).mp hn)⟩,
+    fun h ↦ ⟨h.1, fun n hn ↦ h.2 n ((hA.valuation_natCast_eq_one_iff n).mpr hn)⟩⟩
 
 end ValuationSubring
