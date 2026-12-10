@@ -80,12 +80,13 @@ namespace TauCeti.Probability
 
 /-- Integrals against the arcsine law are averages over a uniform angle of the rescaled
 cosine. -/
-theorem integral_arcsineMeasure_eq_intervalIntegral (g : ℝ → ℝ) (hg : Measurable g) :
+theorem integral_arcsineMeasure_eq_intervalIntegral (g : ℝ → ℝ)
+    (hg : AEStronglyMeasurable g arcsineMeasure) :
     ∫ y, g y ∂arcsineMeasure = (2 * π)⁻¹ * ∫ θ in 0..2 * π, g ((cos θ + 1) / 2) := by
   have : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
   have hc : Continuous (cos_periodic.lift : AddCircle (2 * π) → ℝ) := Real.Angle.continuous_cos
-  rw [← map_add_one_div_two_cos_haarAddCircle,
-    integral_map (by fun_prop) hg.aestronglyMeasurable, AddCircle.integral_haarAddCircle,
+  rw [← map_add_one_div_two_cos_haarAddCircle] at hg ⊢
+  rw [integral_map (by fun_prop) hg, AddCircle.integral_haarAddCircle,
     smul_eq_mul, ← AddCircle.intervalIntegral_preimage (2 * π) 0, zero_add]
   simp only [Function.Periodic.lift_coe]
 

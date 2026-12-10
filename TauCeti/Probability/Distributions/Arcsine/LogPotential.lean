@@ -68,7 +68,7 @@ theorem integral_log_abs_sub_arcsineMeasure {x : ℝ} (hx : x ∈ Icc (0 : ℝ) 
     nlinarith [pi_pos]
   have hae : ∀ᵐ θ : ℝ, cos θ ≠ cos φ := by
     simpa only [ae_iff, ne_eq, not_not] using volume_setOf_cos_eq (cos φ)
-  rw [integral_arcsineMeasure_eq_intervalIntegral _ hmeas]
+  rw [integral_arcsineMeasure_eq_intervalIntegral _ hmeas.aestronglyMeasurable]
   have hcongr : ∫ θ in 0..2 * π, Real.log |x - (cos θ + 1) / 2| =
       ∫ θ in 0..2 * π, (Real.log |cos φ - cos θ| - Real.log 2) := by
     refine intervalIntegral.integral_congr_ae (hae.mono fun θ hθ _ ↦ ?_)
@@ -148,12 +148,18 @@ theorem integral_log_abs_sub_prod_le_neg_log_four {μ : Measure ℝ} [IsProbabil
   linarith
 
 /-- **Uniqueness of the equilibrium measure of `[0, 1]`.** Among atomless probability measures
-carried by `[0, 1]` with integrable logarithmic kernel, the arcsine law is the only one with
-`∫∫ log |x - y| = -log 4`. -/
+carried by `[0, 1]`, the arcsine law is the only one with `∫∫ log |x - y| = -log 4`. A measure
+whose logarithmic kernel is not integrable has `∫∫ log |x - y| = 0` by convention. -/
 theorem integral_log_abs_sub_prod_eq_neg_log_four_iff {μ : Measure ℝ} [IsProbabilityMeasure μ]
-    [NullSingletonClass μ] (hμ : ∀ᵐ x ∂μ, x ∈ Icc (0 : ℝ) 1)
-    (hint : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod μ)) :
+    [NullSingletonClass μ] (hμ : ∀ᵐ x ∂μ, x ∈ Icc (0 : ℝ) 1) :
     ∫ z, Real.log |z.1 - z.2| ∂μ.prod μ = -Real.log 4 ↔ μ = arcsineMeasure := by
+  by_cases hint : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod μ)
+  swap
+  · have h4 : 0 < Real.log 4 := Real.log_pos (by norm_num)
+    rw [integral_undef hint]
+    refine ⟨fun h ↦ by linarith, ?_⟩
+    rintro rfl
+    exact absurd (integrable_log_abs_sub_prod_arcsineMeasure ae_mem_Icc_arcsineMeasure) hint
   rw [← integral_log_abs_sub_add_eq_iff (by simp) hint
     (integrable_log_abs_sub_prod_arcsineMeasure ae_mem_Icc_arcsineMeasure)
     (integrable_log_abs_sub_prod_arcsineMeasure hμ), integral_log_abs_sub_prod_arcsineMeasure,
