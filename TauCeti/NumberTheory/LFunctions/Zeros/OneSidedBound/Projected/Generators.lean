@@ -69,9 +69,7 @@ theorem AdmissibleData.span_auxiliaryVectors_inter_range_eq_range {P : Parameter
       2 * (D.x₁ : ℝ) ^ 2 * (D.b : ℝ) ^ 2 := by
     linarith only [hG, h₂, mul_le_mul_of_nonneg_right h₁ (sq_nonneg (D.b : ℝ))]
   refine le_antisymm (Submodule.span_le.mpr fun _ hv ↦ hv.2) ?_
-  refine (L.span_auxiliaryVectors_inter_range_eq_range ρ he hc γ X hX hshort hclear).symm.le.trans
-    (Submodule.span_mono fun v hv ↦ ⟨?_, hv.2⟩)
-  obtain ⟨hcl, hsh⟩ := L.mem_auxiliaryVectors_iff.1 hv.1
-  exact L.mem_auxiliaryVectors_iff.2 ⟨hcl, fun σ ↦ (hsh σ).trans (exp_le_exp.2 hbudget)⟩
+  exact (L.span_auxiliaryVectors_inter_range_eq_range ρ he hc γ X hX hshort hclear).symm.le.trans
+    (Submodule.span_mono (Set.inter_subset_inter_left _ (L.auxiliaryVectors_mono γ hbudget)))
 
 end TauCeti.OneSidedBound

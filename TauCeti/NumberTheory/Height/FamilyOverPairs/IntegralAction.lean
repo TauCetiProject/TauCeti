@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
 public import Mathlib.RepresentationTheory.Intertwining
 import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.RepresentationTheory.AsAlgebraHom
+import TauCeti.RepresentationTheory.GroupAlgebra.IdempotentCoefficients
 
 /-!
 # Prime-adic integrality under monoid-algebra actions
@@ -26,6 +27,16 @@ This is the integrality argument in `New.Data.goodProjTranslate_mem_integralForm
 public section
 
 open TauCeti
+
+/-- The group order times a coefficient of a central idempotent of `ℂ[G]` is integral at every
+finite place. -/
+theorem TauCeti.PrimePadicIso.card_mul_coeff_mem_integers {G : Type*} [Group G]
+    (ι : PrimePadicIso) {e : MonoidAlgebra ℂ G} (he : IsIdempotentElem e)
+    (hc : e ∈ Subring.center (MonoidAlgebra ℂ G)) (g : G) :
+    (Nat.card G : ℂ) * e.coeff g ∈ ι.integers := by
+  rw [PrimePadicIso.mem_integers]
+  apply IsUltrametricDist.norm_le_one_of_isIntegral (fun z n _ ↦ norm_pow z n)
+  exact (he.isIntegral_card_mul_coeff hc g).map ι.iso.toRingHom.toIntAlgHom
 
 namespace Representation.IntertwiningMap
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.Height.FamilyOverPairs.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation.ProjectedTranslate
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.NumberTheory.Height.FamilyOverPairs.IntegralAction
 import TauCeti.RepresentationTheory.GroupAlgebra.IdempotentCoefficients
 import TauCeti.RepresentationTheory.GroupAlgebra.Ultrametric
 
@@ -54,9 +55,8 @@ theorem norm_normalizedProjectedTranslate_le_of_seesaw (ι : PrimePadicIso)
   have hau : ∀ g ∈ a.coeff.support, ‖ι.iso.toRingHom (a.coeff g)‖ ≤ 1 := by
     intro g _
     simpa only [a, MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul,
-      RingHom.toIntAlgHom_apply] using
-      IsUltrametricDist.norm_le_one_of_isIntegral (fun _ _ _ ↦ norm_pow _ _)
-        ((he.isIntegral_card_mul_coeff hc' g).map ι.iso.toRingHom.toIntAlgHom)
+      RingEquiv.toRingHom_eq_coe, RingHom.coe_coe] using
+      PrimePadicIso.mem_integers.mp (ι.card_mul_coeff_mem_integers he hc' g)
   have horbit (g : G) : ‖f (ρ g v)‖ ≤ B := by
     rw [hf]
     simpa only [v, IntertwiningMap.isIntertwining, map_smul, hsee,

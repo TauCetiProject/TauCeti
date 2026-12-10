@@ -48,6 +48,11 @@ def auxiliaryVectors (L : TwistedLattice S C V) (γ : T → ℂ) (h : ℝ) : Set
       (∀ t ι (ht : L.allowed t ι.primeIndex), γ t • L.lift t v ∈ L.integral t ι ht) ∧
         ∀ σ : ℂ ≃+* ℂ, L.normSqAt σ v ≤ Real.exp h := Iff.rfl
 
+/-- Auxiliary vectors for a bound `h` are auxiliary vectors for any larger bound. -/
+theorem auxiliaryVectors_mono (L : TwistedLattice S C V) (γ : T → ℂ) {h h' : ℝ} (hh : h ≤ h') :
+    L.auxiliaryVectors γ h ⊆ L.auxiliaryVectors γ h' :=
+  fun _ hv ↦ ⟨hv.1, fun σ ↦ (hv.2 σ).trans (Real.exp_le_exp.2 hh)⟩
+
 /-- Suppose a surjection sends a spanning set to vectors with a common clearing scalar
 `c(t) / c(1)` and bounded conjugate lengths. Then the auxiliary vectors span, with a scalar
 of value `1` at the reference twist and modulus given by a single power of the twisting norms

@@ -10,7 +10,7 @@ public import Mathlib.RepresentationTheory.Basic
 import TauCeti.NumberTheory.Height.LatticeOverPairs.Seminorm
 import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.GroupAlgebra.IdempotentCoefficients
-import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.NumberTheory.Height.FamilyOverPairs.IntegralAction
 
 /-!
 # Short generators of a projected twisted lattice
@@ -37,16 +37,6 @@ Adapted from TauCetiProject/TauCeti#49823 by sqrt-of-2.
 public section
 
 namespace TauCeti
-
-/-- The group order times a coefficient of a central idempotent of `ℂ[G]` is integral at every
-finite place. -/
-theorem PrimePadicIso.card_mul_coeff_mem_integers {G : Type*} [Group G]
-    (ι : PrimePadicIso) {e : MonoidAlgebra ℂ G} (he : IsIdempotentElem e)
-    (hc : e ∈ Subring.center (MonoidAlgebra ℂ G)) (g : G) :
-    (Nat.card G : ℂ) * e.coeff g ∈ ι.integers := by
-  rw [PrimePadicIso.mem_integers]
-  apply IsUltrametricDist.norm_le_one_of_isIntegral (fun z n _ ↦ norm_pow z n)
-  exact (he.isIntegral_card_mul_coeff hc g).map ι.iso.toRingHom.toIntAlgHom
 
 namespace TwistedLattice
 
@@ -127,16 +117,18 @@ theorem span_auxiliaryVectors_inter_range_eq_range (L : TwistedLattice S C V)
   refine le_antisymm (Submodule.span_le.mpr fun _ hy ↦ hy.2) ?_
   refine hspan.symm.le.trans (Submodule.span_mono ?_)
   rintro _ ⟨x, hx, rfl⟩
-  have hsum : P x = ∑ g ∈ e.coeff.support, ((Nat.card G : ℂ) * e.coeff g) • ρ g x := by
-    simp only [P, ρ.asAlgebraHom_apply, LinearMap.smul_apply, Finsupp.sum, Finset.smul_sum,
-      smul_smul]
   refine ⟨L.mem_auxiliaryVectors_iff.2 ⟨?_, ?_⟩, ⟨(Nat.card G : ℂ) • x, by simp [P]⟩⟩
   · intro t ι ht
-    rw [hsum, map_sum, Finset.smul_sum]
-    refine Submodule.sum_mem _ fun g hg ↦ ?_
-    rw [map_smul, smul_comm (γ t)]
-    exact (L.integral t ι ht).smul_mem
-      (⟨_, ι.card_mul_coeff_mem_integers he hc g⟩ : ι.integers) (hclear x hx g hg t ι ht)
+    -- `P x` is the action of `|G| • e`, whose coefficients are integral at `ι`.
+    have h := ρ.asAlgebraHom_mem_of_coeff_mem (S := ι.integers.toSubsemiring)
+      ((L.integral t ι ht).comap ((γ t • L.lift t).restrictScalars ι.integers))
+      (a := (Nat.card G : ℂ) • e) (v := x)
+      (fun g _ ↦ by
+        simpa only [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul,
+          Subring.mem_toSubsemiring] using ι.card_mul_coeff_mem_integers he hc g)
+      (fun g hg ↦ hclear x hx g
+        (Finsupp.support_smul (by rwa [MonoidAlgebra.coeff_smul] at hg)) t ι ht)
+    simpa [P] using h
   · exact fun σ ↦ by
       simpa only [P, LinearMap.smul_apply] using
         L.normSqAt_card_smul_asAlgebraHom_apply_le ρ he hc σ x fun g hg ↦ hshort x hx g hg σ

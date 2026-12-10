@@ -15,8 +15,10 @@ import Mathlib.Algebra.Algebra.Hom.Rat
 
 Applying a complex field automorphism to the coordinates of the distinguished lift and
 then measuring in the rational Gram matrix gives a seminorm over `ℚ`, not in general over
-`ℂ`. This makes rational rescaling of the lifts valid at every conjugate without assuming
-that the field automorphism commutes with complex conjugation or is an isometry.
+`ℂ`, without assuming that the field automorphism commutes with complex conjugation or is an
+isometry. This file provides that seminorm, its triangle inequality and the scaling law
+`seminormAt_smul` with factor `‖σ c‖`. They bound the conjugated lengths of sums of translates,
+for example in `TauCeti.TwistedLattice.normSqAt_card_smul_asAlgebraHom_apply_le`.
 
 The squared norm is the one used for rational normalization in
 `New.Data.span_short_integralRamified_eq_top` in `New/Reduction/ShortAndEnough.lean` of
