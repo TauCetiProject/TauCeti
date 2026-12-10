@@ -53,7 +53,10 @@ dimension `dim M - dim N - 1` (`TauCeti.IsHorizontalMap.finrank_leviOrthogonal_a
 smooth one-form `α` has kernel `ξ` near `f y`, it consists of the vectors `v` with `α (v) = 0` and
 `dα (df_y w, v) = 0` for every `w ∈ T_y N` (`TauCeti.mem_leviOrthogonal_iff_of_ker_eq`,
 `TauCeti.mem_leviOrthogonal_iff_of_basis`). For a map into an open subset `U`, it is the same for
-the restriction of `ξ` to `U` as for `ξ` (`TauCeti.leviOrthogonal_comp_subtypeVal`).
+the restriction of `ξ` to `U` as for `ξ` (`TauCeti.leviOrthogonal_comp_subtypeVal`). Taking the
+Levi orthogonal twice gives back the part of the tangent image in `ξ_(f y)`: a vector of
+`ξ_(f y)` Levi-orthogonal to the Levi orthogonal lies in `df_y(T_y N)`
+(`TauCeti.IsContactDistribution.mem_range_mfderiv_of_forall_mem_leviOrthogonal`).
 
 The spaces are invariants of local contactomorphisms. Let `Φ : M → M₂` be a `C²` local
 diffeomorphism at `f y` whose differential carries `ξ` onto a `C¹` distribution `ξ₂` near `f y`.
@@ -719,6 +722,25 @@ theorem IsContactDistribution.injective_conformalSymplecticNormalForm
   have : FiniteDimensional ℝ (TangentSpace I (f y)) := inferInstanceAs (FiniteDimensional ℝ E)
   isAlt_distributionLeviForm.isRefl.injective_symplecticNormalForm
     (hD.bijective_distributionLeviForm (f y)).injective (hD.finrank_quotient (f y))
+
+/-- **Vectors Levi-orthogonal to the Levi orthogonal lie in the tangent image.** For a contact
+structure `D` and any map `f`, a vector of `D_(f y)` which the Levi form pairs to zero with every
+vector of the Levi orthogonal of the tangent image lies in the tangent image `df_y(T_y N)`. -/
+theorem IsContactDistribution.mem_range_mfderiv_of_forall_mem_leviOrthogonal
+    (hD : IsContactDistribution I n D) {a : D (f y)}
+    (ha : ∀ l : D (f y), (l : TangentSpace I (f y)) ∈ leviOrthogonal J D f y →
+      distributionLeviForm D (f y) l a = 0) :
+    (a : TangentSpace I (f y)) ∈ LinearMap.range (mfderiv J I f y).toLinearMap := by
+  have : FiniteDimensional ℝ (TangentSpace I (f y)) := inferInstanceAs (FiniteDimensional ℝ E)
+  -- The Levi form is a nondegenerate form with values in a line, so taking orthogonals twice
+  -- gives back every subspace of `D_(f y)`, here the part `W` of the tangent image in `D_(f y)`.
+  set W := (LinearMap.range (mfderiv J I f y).toLinearMap).comap (D (f y)).subtype
+  have hW := isAlt_distributionLeviForm.isRefl.orthogonalBilin_orthogonalBilin_of_injective
+    (hD.bijective_distributionLeviForm (f y)).injective (hD.finrank_quotient (f y)) W
+  have haW : a ∈ W := by
+    rw [← hW, Submodule.mem_orthogonalBilin]
+    exact fun l hl ↦ ha l ⟨l, hl, rfl⟩
+  simpa [W] using haW
 
 /-! ### Isotropic and Legendrian maps -/
 

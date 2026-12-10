@@ -9,7 +9,9 @@ public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Order.Bounds.Defs
 public import TauCeti.Analysis.NeuralNetwork.Robustness.Margin
 public import TauCeti.Geometry.Neuromanifold.MLP.Basic
+import TauCeti.Algebra.Module.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
+import TauCeti.Order.Monotone.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.Linarith
@@ -28,9 +30,18 @@ An affine layer `x ↦ W *ᵥ x + b` maps the box into the box whose centre is t
 absolute value `W.map abs` and `r` is the radius of the input box. When `l ≤ u` these bounds are
 exact coordinatewise: each lower and each upper bound is attained at a vertex of the input box.
 A monotone activation `σ` applied coordinatewise maps `Set.Icc l u` into
-`Set.Icc (σ ∘ l) (σ ∘ u)`, by `Monotone.comp_le_comp_left`. Composing these two steps along the
-layers of a multilayer perceptron bounds every prefix of the network. The composed bounds are not
-exact in general, since the layerwise boxes forget the correlations between coordinates.
+`Set.Icc (σ ∘ l) (σ ∘ u)`, and when `l ≤ u` it attains both bounds, at `l` and at `u`; without
+`l ≤ u` only the inclusion holds, since the box is then empty. These are Mathlib's
+`Monotone.mapsTo_Icc`, `Monotone.map_isLeast` and `Monotone.map_isGreatest` applied to the
+coordinatewise map `x ↦ σ ∘ x`, which is monotone by `Monotone.comp_left`. Composing these two
+steps along the layers of a multilayer perceptron bounds every prefix of the network when every
+hidden activation is monotone, and each step is exact coordinatewise: if the box of the prefix
+`i` is nonempty and the activation of the layer `i` is monotone on the values of the affine part
+of that layer on this box, then every coordinate of the bounds of the prefix `i + 1` is attained
+by the layer `i`.
+Monotonicity cannot be dropped: the activation `t ↦ t ^ 2` maps the bounds `[-1, 1]` to
+`[1, 1]`, which miss its value `0`. The composed bounds are not exact in general, since the
+layerwise boxes forget the correlations between coordinates.
 
 The output box `Set.Icc lo hi` certifies the class `i` on the input box when `hi j < lo i` for
 every other class `j`. A sharper test bounds each gap `y i - y j` of the output `y` directly: the
@@ -44,6 +55,7 @@ strictly larger.
 
 * `TauCeti.ibpAffine W b l u`: the lower and upper bounds of the image of the box `Set.Icc l u`
   under `x ↦ W *ᵥ x + b`.
+* `TauCeti.ibpAffine_sub_add`: these bounds on the box `Set.Icc (x₀ - r) (x₀ + r)`.
 * `TauCeti.mulVec_add_mem_ibpAffine`: the soundness of these bounds.
 * `TauCeti.isLeast_ibpAffine_fst`, `TauCeti.isGreatest_ibpAffine_snd`: their coordinatewise
   exactness on a nonempty box.
@@ -56,6 +68,10 @@ strictly larger.
 * `TauCeti.Neuromanifold.MLPSpec.evalPrefix_mem_ibpBounds`,
   `TauCeti.Neuromanifold.MLPSpec.realize_mem_ibpBounds`: the soundness of the propagated bounds
   for monotone hidden activations.
+* `TauCeti.Neuromanifold.MLPSpec.isLeast_ibpBounds_succ_fst`,
+  `TauCeti.Neuromanifold.MLPSpec.isGreatest_ibpBounds_succ_snd`: the coordinatewise exactness of
+  the propagated bounds of each layer on a nonempty box, for an activation that is monotone on
+  the values of the affine part of the layer.
 * `TauCeti.ibpAffine_fst_sub_ibpAffine_snd_le`: the bound of a gap from the specification layer
   is at least the difference of the bounds of the two coordinates.
 * `TauCeti.Neuromanifold.MLPSpec.ibpGapBounds`: the specification-layer lower bounds of the gaps
@@ -112,9 +128,17 @@ variable [IsStrictOrderedRing 𝕜]
 @[simp]
 theorem ibpAffine_self (W : Matrix m n 𝕜) (b : m → 𝕜) (l : n → 𝕜) :
     ibpAffine W b l l = (W *ᵥ l + b, W *ᵥ l + b) := by
-  have hc : (2 : 𝕜)⁻¹ • (l + l) = l := by
-    rw [← two_smul 𝕜 l, smul_smul, inv_mul_cancel₀ two_ne_zero, one_smul]
-  simp [ibpAffine, hc]
+  rw [ibpAffine, inv_two_smul_add_self]
+  simp
+
+/-- On the box `Set.Icc (x₀ - r) (x₀ + r)`, the box of radius vector `r` about `x₀` (the closed
+`ℓ∞` ball of radius `ε` when `r` is the constant `ε ≥ 0`), the interval bounds of an affine layer
+are its value at `x₀` minus and plus `|W|` applied to `r`. -/
+theorem ibpAffine_sub_add (W : Matrix m n 𝕜) (b : m → 𝕜) (x₀ r : n → 𝕜) :
+    ibpAffine W b (x₀ - r) (x₀ + r) =
+      (W *ᵥ x₀ + b - W.map abs *ᵥ r, W *ᵥ x₀ + b + W.map abs *ᵥ r) := by
+  rw [ibpAffine, sub_add_add_cancel, add_sub_sub_cancel, inv_two_smul_add_self,
+    inv_two_smul_add_self]
 
 /-- **Soundness of interval bounds for an affine layer.** If `x` lies in the box `Set.Icc l u`,
 then `W *ᵥ x + b` lies between the interval bounds `ibpAffine W b l u`. -/
@@ -304,7 +328,7 @@ theorem evalPrefix_mem_ibpBounds (A : MLPSpec 𝕜 L) (θ : A.Parameters)
     have h := mulVec_add_mem_ibpAffine (W := (θ i).1) (b := (θ i).2) ih
     have hm := A.monotone_layerActivation hσ i
     rw [evalPrefix_succ, ibpBounds_succ]
-    exact ⟨fun p => hm (h.1 p), fun p => hm (h.2 p)⟩
+    exact hm.comp_left.mapsTo_Icc h
 
 /-- **Interval bounds for the output of a multilayer perceptron.** If every hidden activation of
 `A` is monotone and the input `x` lies in the box `Set.Icc l u`, then the realization
@@ -323,6 +347,42 @@ theorem ibpBounds_fst_le_snd (A : MLPSpec 𝕜 L) (θ : A.Parameters)
     (i : Fin (L + 1)) : (A.ibpBounds θ l u i).1 ≤ (A.ibpBounds θ l u i).2 :=
   have h := A.evalPrefix_mem_ibpBounds θ hσ (left_mem_Icc.2 hlu) i
   h.1.trans h.2
+
+/-- **Exactness of the lower interval bound of a layer.** Let `σ` be the activation and `(W, b)`
+the parameters of the layer `i`. If the box of the prefix `i` is nonempty and `σ` is monotone on
+the values of `y ↦ (W *ᵥ y + b) p` on this box, then the coordinate `p` of the lower bound of the
+prefix `i + 1` is the least value of `y ↦ σ ((W *ᵥ y + b) p)` on this box. Every propagated box is
+nonempty when the input box is nonempty and every hidden activation is monotone
+(`TauCeti.Neuromanifold.MLPSpec.ibpBounds_fst_le_snd`). -/
+theorem isLeast_ibpBounds_succ_fst (A : MLPSpec 𝕜 L) (θ : A.Parameters)
+    {l u : Fin (A.width 0) → 𝕜} {i : Fin L}
+    (hlu : (A.ibpBounds θ l u i.castSucc).1 ≤ (A.ibpBounds θ l u i.castSucc).2)
+    (p : Fin (A.width i.succ))
+    (hσ : MonotoneOn (A.layerActivation i) ((fun y => ((θ i).1 *ᵥ y + (θ i).2) p) ''
+      Icc (A.ibpBounds θ l u i.castSucc).1 (A.ibpBounds θ l u i.castSucc).2)) :
+    IsLeast ((fun y => A.layerActivation i (((θ i).1 *ᵥ y + (θ i).2) p)) ''
+        Icc (A.ibpBounds θ l u i.castSucc).1 (A.ibpBounds θ l u i.castSucc).2)
+      ((A.ibpBounds θ l u i.succ).1 p) := by
+  rw [ibpBounds_succ, ← image_image]
+  exact hσ.map_isLeast (isLeast_ibpAffine_fst hlu p)
+
+/-- **Exactness of the upper interval bound of a layer.** Let `σ` be the activation and `(W, b)`
+the parameters of the layer `i`. If the box of the prefix `i` is nonempty and `σ` is monotone on
+the values of `y ↦ (W *ᵥ y + b) p` on this box, then the coordinate `p` of the upper bound of the
+prefix `i + 1` is the greatest value of `y ↦ σ ((W *ᵥ y + b) p)` on this box. Every propagated
+box is nonempty when the input box is nonempty and every hidden activation is monotone
+(`TauCeti.Neuromanifold.MLPSpec.ibpBounds_fst_le_snd`). -/
+theorem isGreatest_ibpBounds_succ_snd (A : MLPSpec 𝕜 L) (θ : A.Parameters)
+    {l u : Fin (A.width 0) → 𝕜} {i : Fin L}
+    (hlu : (A.ibpBounds θ l u i.castSucc).1 ≤ (A.ibpBounds θ l u i.castSucc).2)
+    (p : Fin (A.width i.succ))
+    (hσ : MonotoneOn (A.layerActivation i) ((fun y => ((θ i).1 *ᵥ y + (θ i).2) p) ''
+      Icc (A.ibpBounds θ l u i.castSucc).1 (A.ibpBounds θ l u i.castSucc).2)) :
+    IsGreatest ((fun y => A.layerActivation i (((θ i).1 *ᵥ y + (θ i).2) p)) ''
+        Icc (A.ibpBounds θ l u i.castSucc).1 (A.ibpBounds θ l u i.castSucc).2)
+      ((A.ibpBounds θ l u i.succ).2 p) := by
+  rw [ibpBounds_succ, ← image_image]
+  exact hσ.map_isGreatest (isGreatest_ibpAffine_snd hlu p)
 
 end Neuromanifold.MLPSpec
 
@@ -474,10 +534,74 @@ reversed box `l = 1`, `u = -1`, the layer `x ↦ (x, x)` has the bounds `lo = (1
 example : ibpAffine !![(1 : ℚ); 1] 0 1 (-1) = (1, -1) := by
   ext p <;> fin_cases p <;> norm_num [ibpAffine, mulVec, dotProduct, vecHead, vecTail]
 
-/-- ... while the specification-layer bound of the gap is `0`. -/
-example :
+/-- ... while on the box `l = -1`, `u = 1` the same layer has the bounds `lo = (-1, -1)` and
+`hi = (1, 1)`, so `lo 0 - hi 1 = -2`, ... -/
+example : ibpAffine !![(1 : ℚ); 1] 0 (-1) 1 = (-1, 1) := by
+  ext p <;> fin_cases p <;> norm_num [ibpAffine, mulVec, dotProduct, vecHead, vecTail]
+
+/-- ... and on every box, reversed or not, the specification-layer bound of the gap is `0`. So
+the comparison fails on the reversed box `l = 1`, `u = -1`, where `0 < 2`, and on the box
+`l = -1`, `u = 1` it reads `0 ≥ -2`. -/
+example (l u : Fin 1 → ℚ) :
     (ibpAffine (Matrix.of fun j => !![(1 : ℚ); 1] 0 - !![(1 : ℚ); 1] j)
-      (fun j => (0 : Fin 2 → ℚ) 0 - (0 : Fin 2 → ℚ) j) 1 (-1)).1 1 = 0 := by
+      (fun j => (0 : Fin 2 → ℚ) 0 - (0 : Fin 2 → ℚ) j) l u).1 1 = 0 := by
   norm_num [ibpAffine, mulVec, dotProduct, vecHead, vecTail]
+
+/-- For a network whose output layer has zero weights, and which is therefore constant, the
+output box and the specification layer give the same bound `lo i - hi j` of every gap. -/
+example {L : ℕ} (A : Neuromanifold.MLPSpec 𝕜 (L + 1))
+    (θ : A.Parameters) (l u : Fin (A.width 0) → 𝕜) (h : (θ (Fin.last L)).1 = 0)
+    (i j : Fin (A.width (Fin.last (L + 1)))) :
+    A.ibpGapBounds θ l u i j =
+      (A.ibpBounds θ l u (Fin.last (L + 1))).1 i - (A.ibpBounds θ l u (Fin.last (L + 1))).2 j := by
+  -- As in `ibpBounds_fst_sub_snd_le_ibpGapBounds`, the ascription relies on `(Fin.last L).succ`
+  -- reducing to `Fin.last (L + 1)`.
+  have e : A.ibpBounds θ l u (Fin.last (L + 1)) = _ := A.ibpBounds_succ θ l u (Fin.last L)
+  have h₀ : (Matrix.of fun j => (θ (Fin.last L)).1 i - (θ (Fin.last L)).1 j) = 0 := by
+    ext; simp [h]
+  rw [e, Neuromanifold.MLPSpec.ibpGapBounds_def, h₀]
+  -- Without an ordered ring structure, `|0| = 0` comes from `|a| = a ⊔ -a`.
+  have h₁ : |(0 : 𝕜)| = 0 := by simp [abs]
+  simp [ibpAffine, h, Matrix.map_zero _ h₁]
+
+/-- Monotonicity cannot be dropped from the soundness of interval bound propagation: with the
+hidden activation `t ↦ t ^ 2` and identity weights, the bounds of the hidden layer on the box
+`[-1, 1]` are `[1, 1]`, which miss the value `0` of the hidden layer at the input `0`. -/
+example :
+    let A : Neuromanifold.MLPSpec ℚ 2 := ⟨fun _ => 1, fun _ t => t ^ 2⟩
+    let θ : A.Parameters := fun _ => (1, 0)
+    A.ibpBounds θ (-1) 1 1 = (1, 1) ∧ (0 : Fin 1 → ℚ) ∈ Icc (-1) 1 ∧
+      A.evalPrefix θ 0 1 ∉ Icc (A.ibpBounds θ (-1) 1 1).1 (A.ibpBounds θ (-1) 1 1).2 := by
+  intro A θ
+  have hσ : A.layerActivation 0 = fun t => t ^ 2 := A.layerActivation_of_lt 0 (by decide)
+  -- The ascriptions rely on `(0 : Fin 2).succ` reducing to `1`; rewriting `1` into this form
+  -- would hit a dependent-type motive through `A.width`.
+  have e : A.ibpBounds θ (-1) 1 1 = _ := A.ibpBounds_succ θ (-1) 1 0
+  have e' : A.evalPrefix θ 0 1 = _ := A.evalPrefix_succ θ 0 0
+  have hb : A.ibpBounds θ (-1) 1 1 = (1, 1) := by
+    rw [e, hσ, Fin.castSucc_zero, Neuromanifold.MLPSpec.ibpBounds_zero]
+    ext p <;> fin_cases p <;> norm_num [θ, ibpAffine, mulVec, dotProduct]
+  refine ⟨hb, ⟨fun _ => by norm_num, fun _ => by norm_num⟩, fun h => ?_⟩
+  rw [hb, e', hσ, Fin.castSucc_zero, Neuromanifold.MLPSpec.evalPrefix_zero] at h
+  have := h.1 0
+  norm_num [θ] at this
+
+/-- Without `l ≤ u` an activation step keeps only the inclusion: for `l = 1` and `u = 0` the box is
+empty, so no point attains the bounds `σ ∘ l` and `σ ∘ u`. -/
+example (σ : ℚ → ℚ) : (fun x => σ ∘ x) '' Icc (1 : Fin 1 → ℚ) 0 = ∅ := by
+  have h : ¬(1 : Fin 1 → ℚ) ≤ 0 := fun h => absurd (h 0) (by norm_num)
+  rw [Icc_eq_empty h, image_empty]
+
+/-- ReLU on the box `[-1, 1]` attains its lower bound `0` at `-1` and its upper bound `1` at
+`1`. -/
+example :
+    IsLeast ((fun x => (fun t : ℚ => max t 0) ∘ x) '' Icc (-1 : Fin 1 → ℚ) 1) 0 ∧
+      IsGreatest ((fun x => (fun t : ℚ => max t 0) ∘ x) '' Icc (-1 : Fin 1 → ℚ) 1) 1 := by
+  have hσ : Monotone fun t : ℚ => max t 0 := fun _ _ h => max_le_max_right 0 h
+  have hlu : (-1 : Fin 1 → ℚ) ≤ 1 := fun _ => by norm_num
+  have h₀ : (fun t : ℚ => max t 0) ∘ (-1 : Fin 1 → ℚ) = 0 := by ext; norm_num
+  have h₁ : (fun t : ℚ => max t 0) ∘ (1 : Fin 1 → ℚ) = 1 := by ext; norm_num
+  exact ⟨h₀ ▸ hσ.comp_left.map_isLeast (isLeast_Icc hlu),
+    h₁ ▸ hσ.comp_left.map_isGreatest (isGreatest_Icc hlu)⟩
 
 end TauCeti

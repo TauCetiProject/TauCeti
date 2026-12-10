@@ -62,6 +62,11 @@ theorem commute_reesParameter (a : reesAlgebra R L) :
     Commute (reesParameter R L) a :=
   coeffSubalgebra.commute_X (pbwFiltration R L) (one_mem_pbwFiltration R L 1) a
 
+/-- The deformation parameter belongs to the canonical center of the PBW Rees algebra. -/
+theorem reesParameter_mem_center :
+    reesParameter R L ∈ Subalgebra.center R (reesAlgebra R L) :=
+  Subalgebra.mem_center_iff.mpr fun a ↦ (commute_reesParameter R L a).symm.eq
+
 /-- Left multiplication by the deformation parameter is injective on the PBW Rees algebra. -/
 theorem reesParameter_mul_injective :
     Function.Injective (fun a : reesAlgebra R L ↦ reesParameter R L * a) :=

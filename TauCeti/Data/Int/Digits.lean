@@ -7,20 +7,40 @@ module
 
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Order.Group.Unbundled.Int
+public import Mathlib.Data.Int.ModEq
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
+import Mathlib.Algebra.Order.Ring.Abs
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-!
-# Uniqueness of signed base-`b` digits
+# Signed base-`b` digits
 
 An integer combination `∑ k, c k * b ^ k` of the powers of `b` whose digits all satisfy
 `|c k| < b` vanishes only if every digit vanishes. Equivalently, two integers written in base `b`
 with digits whose differences are below `b` in absolute value agree only if the digits agree.
 Mathlib's `Nat.ofDigits_inj_of_len_eq` is the version for natural digits in `[0, b)`.
 
+Such a combination of `n` digits has absolute value at most `b ^ n - 1`. Reading the digits
+modulo `b ^ n - 1`, a cyclic rotation of a periodic digit sequence multiplies the number by a
+power of `b`, and a nonzero digit sequence with digit sum zero gives a number of absolute value
+strictly between `0` and `b ^ n - 1`, hence not divisible by `b ^ n - 1`. These are the digit
+estimates behind non-divisibility statements for exponents of characters of finite fields.
+
 ## Main results
 
 * `Int.eq_zero_of_sum_mul_pow_eq_zero`: if `∑ k, c k * b ^ k = 0` and every `|c k| < b`, then
   `c = 0`.
+* `Int.abs_sum_mul_pow_le`: if every `|c k| < b`, then `|∑ k, c k * b ^ k| ≤ b ^ n - 1`.
+* `Int.pow_mul_sum_range_add_mul_pow_modEq`: for a sequence `g` of period `D`, rotating its first
+  `D` digits by `j` places multiplies `∑ k < D, g k * b ^ k` by `b ^ (-j)` modulo `b ^ D - 1`.
+* `Int.dvd_sum_range_sub_mul_pow_of_dvd`: if `(b ^ D - 1) / (b ^ d - 1)`, for `d ∣ D`, divides a
+  number with `D`-periodic digits, then `b ^ D - 1` divides its difference with its rotation by
+  `D - d` digits.
+* `Int.not_dvd_sum_mul_pow_of_sum_eq_zero`: if every `|c k| < b`, the digits sum to zero and not
+  all vanish, then `b ^ n - 1` does not divide `∑ k, c k * b ^ k`.
 -/
 
 public section
@@ -46,5 +66,106 @@ theorem eq_zero_of_sum_mul_pow_eq_zero {n : ℕ} {b : ℤ} {c : Fin n → ℤ} (
     have hs : c ∘ Fin.succ = 0 := ih (fun k => hc k.succ) hsum
     ext k
     exact Fin.cases h0 (fun k => congrFun hs k) k
+
+/-- A combination `∑ k, c k * b ^ k` of `n` signed base-`b` digits, all with `|c k| < b`, has
+absolute value at most `b ^ n - 1`. -/
+theorem abs_sum_mul_pow_le {n : ℕ} {b : ℤ} {c : Fin n → ℤ} (hc : ∀ k, |c k| < b) :
+    |∑ k, c k * b ^ (k : ℕ)| ≤ b ^ n - 1 := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have hb : 0 < b := (abs_nonneg _).trans_lt (hc 0)
+    have hS := mul_le_mul_of_nonneg_right (ih fun k => hc k.succ) hb.le
+    have hsum : ∑ k, c k * b ^ (k : ℕ) = c 0 + (∑ k : Fin n, c k.succ * b ^ (k : ℕ)) * b := by
+      simp [Fin.sum_univ_succ, pow_succ, sum_mul, mul_assoc]
+    rw [hsum, pow_succ]
+    have := abs_add_le (c 0) ((∑ k : Fin n, c k.succ * b ^ (k : ℕ)) * b)
+    rw [abs_mul, abs_of_pos hb] at this
+    linarith [hc 0]
+
+/-- Rotating the digits of a periodic sequence multiplies by a power of the base modulo
+`b ^ D - 1`: if `g (k + D) = g k` for every `k`, then
+`b ^ j * ∑ k < D, g (k + j) * b ^ k ≡ ∑ k < D, g k * b ^ k [ZMOD b ^ D - 1]`. -/
+theorem pow_mul_sum_range_add_mul_pow_modEq {g : ℕ → ℤ} {D : ℕ} (hg : ∀ k, g (k + D) = g k)
+    (b : ℤ) (j : ℕ) :
+    b ^ j * ∑ k ∈ range D, g (k + j) * b ^ k ≡ ∑ k ∈ range D, g k * b ^ k [ZMOD b ^ D - 1] := by
+  induction j with
+  | zero => simp [Int.ModEq.refl]
+  | succ j ih =>
+    have h1 := sum_range_succ' (fun k => g (k + j) * b ^ k) D
+    have h2 := sum_range_succ (fun k => g (k + j) * b ^ k) D
+    simp only [zero_add, pow_zero, mul_one] at h1 h2
+    rw [add_comm D j, hg] at h2
+    have key : b * ∑ k ∈ range D, g (k + (j + 1)) * b ^ k =
+        ∑ k ∈ range D, g (k + j) * b ^ k + (b ^ D - 1) * g j := by
+      rw [mul_sum]
+      have h3 : ∀ k, b * (g (k + (j + 1)) * b ^ k) = g (k + 1 + j) * b ^ (k + 1) := by
+        intro k
+        rw [show k + (j + 1) = k + 1 + j by omega, pow_succ]
+        ring
+      simp_rw [h3]
+      linear_combination -h1 + h2
+    have hrot : b ^ (j + 1) * ∑ k ∈ range D, g (k + (j + 1)) * b ^ k =
+        b ^ j * ∑ k ∈ range D, g (k + j) * b ^ k + (b ^ D - 1) * (b ^ j * g j) := by
+      rw [pow_succ, mul_assoc, key]
+      ring
+    rw [hrot]
+    exact (Int.add_mul_emod_self_left _ _ _).trans ih
+
+/-- If `(b ^ D - 1) / (b ^ d - 1)` divides the number `∑ k < D, g k * b ^ k` with `D`-periodic
+digits `g`, for a divisor `d` of `D`, then the number is congruent modulo `b ^ D - 1` to its
+rotation by `D - d` digits: `b ^ D - 1` divides `∑ k < D, (g (k + (D - d)) - g k) * b ^ k`. -/
+theorem dvd_sum_range_sub_mul_pow_of_dvd {g : ℕ → ℤ} {D d : ℕ} (hg : ∀ k, g (k + D) = g k)
+    (hdD : d ∣ D) (b : ℤ) (h : (b ^ D - 1) / (b ^ d - 1) ∣ ∑ k ∈ range D, g k * b ^ k) :
+    b ^ D - 1 ∣ ∑ k ∈ range D, (g (k + (D - d)) - g k) * b ^ k := by
+  rcases Nat.eq_zero_or_pos D with rfl | hD
+  · simp
+  have hdD' : d ≤ D := Nat.le_of_dvd hD hdD
+  set y := ∑ k ∈ range D, g k * b ^ k
+  set y' := ∑ k ∈ range D, g (k + (D - d)) * b ^ k
+  have hbd : b ^ d - 1 ∣ b ^ D - 1 := by
+    obtain ⟨t, rfl⟩ := hdD
+    simpa [pow_mul] using sub_dvd_pow_sub_pow (b ^ d) 1 t
+  have hmul : b ^ D - 1 ∣ (b ^ d - 1) * y := by
+    rw [← Int.mul_ediv_cancel' hbd]
+    exact mul_dvd_mul_left _ h
+  have hrot : b ^ D - 1 ∣ y - b ^ (D - d) * y' :=
+    (pow_mul_sum_range_add_mul_pow_modEq hg b (D - d)).dvd
+  have hpow : b ^ d * b ^ (D - d) = b ^ D := by rw [← pow_add, Nat.add_sub_cancel' hdD']
+  have hlin : ∑ k ∈ range D, (g (k + (D - d)) - g k) * b ^ k =
+      -((b ^ D - 1) * y' + b ^ d * (y - b ^ (D - d) * y') - (b ^ d - 1) * y) := by
+    simp only [sub_mul, sum_sub_distrib, y, y']
+    linear_combination (-y') * hpow
+  rw [hlin]
+  exact dvd_neg.2 (dvd_sub (dvd_add (dvd_mul_right _ _) (hrot.mul_left _)) hmul)
+
+/-- A nonzero signed digit sequence with digit sum zero, all of whose digits satisfy
+`|c k| < b`, gives an integer `∑ k, c k * b ^ k` that `b ^ n - 1` does not divide: its absolute
+value lies strictly between `0` and `b ^ n - 1`. -/
+theorem not_dvd_sum_mul_pow_of_sum_eq_zero {n : ℕ} {b : ℤ} {c : Fin n → ℤ}
+    (hc : ∀ k, |c k| < b) (hs : ∑ k, c k = 0) (h0 : c ≠ 0) :
+    ¬b ^ n - 1 ∣ ∑ k, c k * b ^ (k : ℕ) := by
+  intro hdvd
+  have hne : ∑ k, c k * b ^ (k : ℕ) ≠ 0 := fun h => h0 (eq_zero_of_sum_mul_pow_eq_zero hc h)
+  obtain ⟨k₀, hk₀⟩ := Function.ne_iff.1 h0
+  have hb : 1 < b := by
+    have := hc k₀
+    have : 0 < |c k₀| := abs_pos.2 hk₀
+    omega
+  have hshift : ∑ k, c k * b ^ (k : ℕ) = ∑ k, c k * (b ^ (k : ℕ) - 1) := by
+    simp [mul_sub, sum_sub_distrib, hs]
+  have hlt : |∑ k, c k * (b ^ (k : ℕ) - 1)| < b ^ n - 1 := by
+    calc |∑ k, c k * (b ^ (k : ℕ) - 1)| ≤ ∑ k, |c k * (b ^ (k : ℕ) - 1)| := abs_sum_le_sum_abs _ _
+      _ ≤ ∑ k : Fin n, (b - 1) * (b ^ (k : ℕ) - 1) := by
+        refine sum_le_sum fun k _ => ?_
+        have hpow : 0 ≤ b ^ (k : ℕ) - 1 := sub_nonneg.2 (one_le_pow₀ hb.le)
+        rw [abs_mul, abs_of_nonneg hpow]
+        exact mul_le_mul_of_nonneg_right (by linarith [hc k]) hpow
+      _ < ∑ k : Fin n, (b - 1) * b ^ (k : ℕ) :=
+        sum_lt_sum_of_nonempty ⟨k₀, mem_univ _⟩ fun k _ => by nlinarith
+      _ = b ^ n - 1 := by
+        rw [← mul_sum, Fin.sum_univ_eq_sum_range (fun k => b ^ k), mul_comm, geom_sum_mul]
+  rw [hshift] at hdvd hne
+  exact absurd (Int.le_of_dvd (abs_pos.2 hne) ((dvd_abs _ _).2 hdvd)) (not_le.2 hlt)
 
 end Int

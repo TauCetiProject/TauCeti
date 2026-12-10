@@ -102,6 +102,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `W^u_{X₀}(p) ∩ W^s_{X₁}(q)` when `ind p = ind q`.
 * `pairSign_eq_one_or_eq_neg_one`, `intCast_signedPairCount`: the signs are `±1`, and the signed
   count reduces modulo two to the number of points.
+* `manifoldMorseIndex_eq_of_bijective_pairComparison`: where the comparison map is an isomorphism,
+  the two critical points have the same index.
 * `exists_pairSign_eq_and_map_eq`, `pairSign_eq_of_map_eq`: where the comparison map is an
   isomorphism, the sign is the unit by which it scales the target orientation; the second reads it
   off any linear equivalence agreeing with the comparison map.
@@ -226,6 +228,14 @@ theorem pairSign_eq_one_or_eq_neg_one_of_bijective {y : M}
     (h : Bijective (hX₀.pairComparison hX₁ φp φq y)) :
     hX₀.pairSign hX₁ φp φq op oq hpq y = 1 ∨ hX₀.pairSign hX₁ φp φq op oq hpq y = -1 :=
   Orientation.linearMapSign_eq_one_or_eq_neg_one_of_bijective h
+
+/-- **An isomorphism comparison map joins critical points of the same index**: its source and
+target have the dimensions `ind p` and `ind q`. -/
+theorem manifoldMorseIndex_eq_of_bijective_pairComparison {y : M}
+    (h : Bijective (hX₀.pairComparison hX₁ φp φq y)) :
+    manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ q := by
+  rw [← φp.finrank_negativeWeight_fun, ← φq.finrank_negativeWeight_fun]
+  exact (LinearEquiv.ofBijective (hX₀.pairComparison hX₁ φp φq y).toLinearMap h).finrank_eq
 
 /-- **The sign as a unit.** Where the comparison map is an isomorphism, it carries `op` to `oq`,
 reindexed, scaled by a unit sign `u`, and the sign of the point is `u`. -/

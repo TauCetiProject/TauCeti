@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.Spectrum
-public import TauCeti.Analysis.InnerProductSpace.CourantFischer
+public import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 public import TauCeti.Analysis.Matrix.EuclideanLin
 public import TauCeti.Order.Fin.Interlacing
 import TauCeti.Analysis.InnerProductSpace.TightInterlacing
@@ -26,7 +26,7 @@ Both inequalities are first proved for symmetric operators `S` on `F` and `T` on
 linear isometry `ι : F → E` with `⟪S x, x⟫ = ⟪T (ι x), ι x⟫`. The matrix statements follow by
 extending vectors by zero along `f`, which identifies the Rayleigh form of `B` with that of `A`
 on the range of the extension. The two bounds are the two directions of the Courant–Fischer
-theorem in `TauCeti.Analysis.InnerProductSpace.CourantFischer`: the upper bound transports a
+theorem in `TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic`: the upper bound transports a
 subspace of the smaller space into the larger one, and the lower bound pulls a subspace of the
 larger space back, with a dimension count.
 
@@ -43,7 +43,7 @@ of `S` is invariant under `A`, and `A * S = S * (Sᴴ * A * S)`
 
 * `LinearMap.IsSymmetric.eigenvalues_le_eigenvalues_of_isometry` and
   `LinearMap.IsSymmetric.eigenvalues_le_eigenvalues_of_isometry'` in
-  `TauCeti.Analysis.InnerProductSpace.CourantFischer`: the operator-level bounds.
+  `TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic`: the operator-level bounds.
 * `Matrix.IsHermitian.eigenvalues₀_submatrix_le`: `λᵢ(B) ≤ λᵢ(A)`.
 * `Matrix.IsHermitian.eigenvalues₀_le_eigenvalues₀_submatrix`:
   `λ_{i + (|n| - |m|)}(A) ≤ λᵢ(B)`.

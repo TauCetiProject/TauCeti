@@ -44,7 +44,9 @@ zero on `A` (`TauCeti.AlexanderSpanier.exists_isLocallyZero_restrict_of_cohomolo
 In degree zero the sequence starts with the injective map `H⁰(X, A; M) ⟶ H⁰(X; M)`
 (`TauCeti.AlexanderSpanier.relativeCohomologyMap_zero_injective`), and over the empty subspace the
 relative cochains are all cochains
-(`TauCeti.AlexanderSpanier.isIso_relativeCochainComplexι_empty`).
+(`TauCeti.AlexanderSpanier.isIso_relativeCochainComplexι_empty`), while over the whole space there
+are none, so the cohomology of the pair `(X, X)` vanishes
+(`TauCeti.AlexanderSpanier.subsingleton_relativeCohomology_univ`).
 
 A **map of pairs** `f : (Y, B) → (X, A)`, a continuous map `f : Y → X` sending `B` into `A`, pulls
 relative cochains back to relative cochains
@@ -312,6 +314,31 @@ instance isIso_relativeCochainComplexι_empty : IsIso (relativeCochainComplexι 
       (((restriction R M (∅ : Set X)).f n).hom c)
     rw [← hφ, show φ = 0 from funext fun y ↦ ((y 0).property : _ ∈ (∅ : Set X)).elim, map_zero]
   exact HomologicalComplex.Hom.isIso_of_components _
+
+variable {R M} in
+/-- Over the whole space there are no nonzero relative cochains: `C^n(X, X; M) = 0`. -/
+instance subsingleton_relativeCochainComplex_X_univ {n : ℕ} :
+    Subsingleton ((relativeCochainComplex R M (Set.univ : Set X)).X n) := by
+  have h (c : (relativeCochainComplex R M (Set.univ : Set X)).X n) :
+      ((relativeCochainComplexι R M _).f n).hom c = 0 := by
+    obtain ⟨φ, hφ⟩ := cochainClass_surjective (R := R) (M := M) n
+      (((relativeCochainComplexι R M (Set.univ : Set X)).f n).hom c)
+    have hmem :=
+      LinearMap.mem_range_self ((relativeCochainComplexι R M (Set.univ : Set X)).f n).hom c
+    rw [← hφ, mem_range_relativeCochainComplexι_f_iff] at hmem
+    rw [← hφ, cochainClass_eq_zero_iff]
+    -- Pull the locally zero restriction back along `X → univ`.
+    exact hmem.comp_continuous (f := fun x : X ↦ (⟨x, Set.mem_univ x⟩ : (Set.univ : Set X)))
+      (by fun_prop)
+  exact ⟨fun c c' ↦ relativeCochainComplexι_f_injective R M _ n (by rw [h, h])⟩
+
+variable {R M} in
+/-- **The cohomology of the pair `(X, X)` vanishes** in every degree. -/
+instance subsingleton_relativeCohomology_univ {n : ℕ} :
+    Subsingleton (relativeCohomology R M (Set.univ : Set X) n) := by
+  have : Subsingleton ((relativeCochainComplex R M (Set.univ : Set X)).cycles n) :=
+    (HomologicalComplex.moduleCat_iCycles_injective _ n).subsingleton
+  exact (HomologicalComplex.moduleCat_homologyπ_surjective _ n).subsingleton
 
 section MapOfPairs
 

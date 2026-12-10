@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
-import TauCeti.GroupTheory.QuotientGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Pi.Map
+import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
 # Compactness of the adelic quotient of a rational subspace
@@ -32,6 +34,10 @@ compactness holds for all subspaces of `K^ι`.
 
 * `Submodule.adelicPoints_le_iff`: `Z(𝔸)` lies in an `𝔸[K]`-submodule exactly when the images
   of the vectors of `Z` do.
+* `Submodule.star_comp_dotProduct_mulVec_comp_eq_zero`: the sesquilinear pairing of a matrix
+  over `K` that vanishes on `Z` vanishes, after mapping the matrix to `R`, on the images of
+  `Z(𝔸)` under a ring homomorphism `F : 𝔸[K] →+* R` whose composite
+  `F.comp (algebraMap K 𝔸[K])` with the embedding of `K` commutes with `star`.
 * `Submodule.mem_adelicPoints_iff_exists_sum_smul`: the adelic points of `Z` are the
   `𝔸[K]`-combinations of the images of a basis of `Z`.
 * `Submodule.exists_isCompact_forall_exists_sub_mem_rationalPoints`: a compact set of
@@ -83,6 +89,29 @@ theorem adelicPoints_le_iff {Z : Submodule K (ι → K)} {N : Submodule 𝔸[K] 
 theorem adelicPoints_mono {Z W : Submodule K (ι → K)} (h : Z ≤ W) :
     Z.adelicPoints ≤ W.adelicPoints :=
   adelicPoints_le_iff.mpr fun _ hz ↦ algebraMap_comp_mem_adelicPoints (h hz)
+
+open Matrix in
+/-- If the pairing `(u, v) ↦ star u ⬝ᵥ J *ᵥ v` of a matrix `J` over `K` vanishes on `Z`, and the
+composite `f = F.comp (algebraMap K 𝔸[K])` of a ring homomorphism `F` out of the adeles with the
+embedding of `K` commutes with `star` (`f (star c) = star (f c)` for `c : K`), then the pairing of
+`J.map f` vanishes on the images under `F` of the adelic points of `Z`:
+`star (F ∘ b) ⬝ᵥ J.map f *ᵥ (F ∘ a) = 0` for `a, b ∈ Z(𝔸)`. -/
+theorem star_comp_dotProduct_mulVec_comp_eq_zero [Star K] [Fintype ι] (Z : Submodule K (ι → K))
+    {R : Type*} [CommSemiring R] [StarRing R] (F : 𝔸[K] →+* R)
+    (hF : ∀ c : K, F.comp (algebraMap K 𝔸[K]) (star c) = star (F.comp (algebraMap K 𝔸[K]) c))
+    {J : Matrix ι ι K} (hZ : ∀ γ ∈ Z, ∀ η ∈ Z, star γ ⬝ᵥ J *ᵥ η = 0)
+    {a b : ι → 𝔸[K]} (ha : a ∈ Z.adelicPoints) (hb : b ∈ Z.adelicPoints) :
+    star (F ∘ b) ⬝ᵥ J.map (F.comp (algebraMap K 𝔸[K])) *ᵥ (F ∘ a) = 0 := by
+  -- `Z(𝔸)` maps under `F` into the `R`-span of the images of `Z`.
+  have h_le : Z.adelicPoints ≤ (span R ((F.comp (algebraMap K 𝔸[K]) ∘ ·) '' Z)).comap
+      (F.toSemilinearMap.compLeftSemilinear ι) :=
+    adelicPoints_le_iff.2 fun z hz ↦ subset_span ⟨z, hz, by ext; simp⟩
+  have h_map {c : ι → 𝔸[K]} (hc : c ∈ Z.adelicPoints) :
+      F ∘ c ∈ span R ((F.comp (algebraMap K 𝔸[K]) ∘ ·) '' Z) := by
+    convert mem_comap.1 (h_le hc) using 1
+    ext; simp
+  exact (F.comp (algebraMap K 𝔸[K])).star_dotProduct_map_mulVec_eq_zero_of_mem_span hF hZ
+    (h_map ha) (h_map hb)
 
 /-- An adelic point of `Z` is a rational point if and only if it is the coordinatewise image of
 a vector of `Z`. -/
@@ -152,6 +181,6 @@ instance compactSpace_adelicPoints_quotient (Z : Submodule K (ι → K)) [Finite
     Set.eq_univ_of_forall fun x ↦
       let ⟨y, hy, hxy⟩ := hcover x
       ⟨x - y, hxy, y, hy, sub_add_cancel x y⟩
-  exact ⟨QuotientAddGroup.image_mk_eq_univ_iff.mpr hCZ ▸ hC.image QuotientAddGroup.continuous_mk⟩
+  exact QuotientAddGroup.compactSpace_of_isCompact_add_eq_univ hC hCZ
 
 end Submodule

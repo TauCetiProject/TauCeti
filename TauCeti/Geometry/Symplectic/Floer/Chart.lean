@@ -219,6 +219,12 @@ theorem almostComplexInChartAt_apply_apply {y : E} (hy : y ∈ (extChartAt I α)
     Trivialization.symmL_continuousLinearMapAt _ hx, AlmostComplexStructure.apply_apply, map_neg,
     Trivialization.continuousLinearMapAt_symmL _ hx]
 
+/-- On the chart target, the structure in the chart squares to `-1`, as an operator. -/
+theorem almostComplexInChartAt_comp_self {y : E} (hy : y ∈ (extChartAt I α).target) (z : P) :
+    almostComplexInChartAt I α J (z, y) ∘L almostComplexInChartAt I α J (z, y) =
+      -ContinuousLinearMap.id ℝ E :=
+  ContinuousLinearMap.ext fun v ↦ by simpa using almostComplexInChartAt_apply_apply hy z v
+
 /-- Reparametrizing a family of structures reparametrizes the family read in the chart. -/
 theorem almostComplexInChartAt_comp {Q : Type*} (f : Q → P) (p : Q × E) :
     almostComplexInChartAt I α (fun z ↦ J (f z)) p = almostComplexInChartAt I α J (f p.1, p.2) :=
@@ -467,6 +473,18 @@ theorem contDiffOn_hamiltonianVectorFieldInChartAt_of_uncurry {P Q : Type*}
     ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α (K p)) S :=
   (hX.comp ((contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd).contDiffOn hS).congr
     fun _ _ ↦ (ω.hamiltonianVectorFieldInChartAt_uncurry α _ _ _ _).symm
+
+omit [FiniteDimensional ℝ E] in
+/-- The Hamiltonian vector field of a family of Hamiltonians reparametrized by a `Cⁿ` map `f` of
+the parameter, read in the chart, is as regular as that of the family read in the chart. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_comp {P Q : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] [NormedAddCommGroup Q] [NormedSpace ℝ Q] {n : WithTop ℕ∞} {K : P → M → ℝ}
+    {f : Q → P} {S : Set (Q × E)} {T : Set (P × E)}
+    (hX : ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α K) T) (hf : ContDiff ℝ n f)
+    (hS : MapsTo (fun q : Q × E ↦ (f q.1, q.2)) S T) :
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α fun q ↦ K (f q)) S :=
+  (hX.comp ((hf.comp contDiff_fst).prodMk contDiff_snd).contDiffOn hS).congr
+    fun p _ ↦ ω.hamiltonianVectorFieldInChartAt_comp α K f p
 
 omit [FiniteDimensional ℝ E] in
 /-- The Hamiltonian vector field read in the chart of the constant family `(r, q) ↦ K q` over a
@@ -786,8 +804,7 @@ theorem contDiffOn_extChartAt_comp_and_fderiv_stdComplexLineImag_sub (ω : Smoot
           (fderiv ℝ (extChartAt I α ∘ u) z stdComplexLineReal -
             ω.hamiltonianOneFormInChartAt α Ks Kt (z, (extChartAt I α ∘ u) z)
               stdComplexLineReal) := by
-  refine ⟨contMDiffOn_iff_contDiffOn.1 <| (contMDiffOn_extChartAt (n := n)).comp hu
-    fun z hz ↦ by rw [mem_preimage, ← extChartAt_source I]; exact hus hz, fun z hz ↦ ?_⟩
+  refine ⟨hu.contDiffOn_extChartAt_comp hus, fun z hz ↦ ?_⟩
   simpa only [hamiltonianOneFormInChartAt_stdComplexLineReal,
     hamiltonianOneFormInChartAt_stdComplexLineImag, Function.comp_apply] using
     (ω.isComplexLinearMap_perturbedMFDeriv_iff_fderiv_extChartAt_comp_stdComplexLineImag_sub

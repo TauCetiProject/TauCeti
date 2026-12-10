@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 public import TauCeti.Analysis.Semigroups.Group.Unitary
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Slope
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Prod.Basic
@@ -476,33 +477,16 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F] (ω : C(E, ℝ))
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The difference quotients `t⁻¹ (exp(i t ω(ξ)) - 1)` of the phase symbol at `t = 0` tend to
-`i ω(ξ)`. -/
-private theorem tendsto_inv_mul_phaseSymbol_sub_one (ξ : E) :
-    Tendsto (fun t : ℝ ↦ ((t⁻¹ : ℝ) : ℂ) * (phaseSymbol ω t ξ - 1)) (𝓝[≠] 0)
-      (𝓝 (I * ω ξ)) := by
-  have h : HasDerivAt (fun t : ℝ ↦ phaseSymbol ω t ξ) (I * ω ξ) 0 := by
-    have := (((hasDerivAt_id (0 : ℝ)).ofReal_comp).mul_const ((ω ξ : ℂ) * I)).cexp
-    convert this using 1
-    · ext t
-      simp [phaseSymbol_apply, mul_assoc]
-    · simp [mul_comm]
-  rw [hasDerivAt_iff_tendsto_slope] at h
-  refine h.congr fun t ↦ ?_
-  rw [slope_def_module, phaseSymbol_zero, sub_zero, Complex.real_smul]
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The difference quotients of the phase symbol are bounded by `|ω(ξ)|`. -/
-private theorem norm_inv_mul_phaseSymbol_sub_one_le (t : ℝ) (ξ : E) :
-    ‖((t⁻¹ : ℝ) : ℂ) * (phaseSymbol ω t ξ - 1)‖ ≤ |ω ξ| := by
-  rcases eq_or_ne t 0 with rfl | ht
-  · simp
-  rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_inv, phaseSymbol_apply, mul_comm _ I]
-  calc |t|⁻¹ * ‖cexp (I * ((t * ω ξ : ℝ) : ℂ)) - 1‖ ≤ |t|⁻¹ * ‖t * ω ξ‖ := by
-        gcongr
-        exact Real.norm_exp_I_mul_ofReal_sub_one_le
-    _ = |ω ξ| := by
-        rw [Real.norm_eq_abs, abs_mul, ← mul_assoc, inv_mul_cancel₀ (abs_ne_zero.2 ht), one_mul]
+/-- The difference quotient `t⁻¹ (exp(i t ω(ξ)) - 1)` of the phase symbol at `t = 0` is the
+difference quotient of `t ↦ exp(i ω(ξ) t)`, in the form of
+`TauCeti.tendsto_inv_smul_exp_mul_ofReal_sub_one` and
+`TauCeti.norm_inv_smul_exp_I_mul_ofReal_mul_ofReal_sub_one_sub_I_mul_ofReal_le`. -/
+private theorem inv_mul_phaseSymbol_sub_one_eq (t : ℝ) (ξ : E) :
+    ((t⁻¹ : ℝ) : ℂ) * (phaseSymbol ω t ξ - 1) = t⁻¹ • (cexp (I * ω ξ * t) - 1) := by
+  rw [phaseSymbol_apply, Complex.real_smul]
+  congr 3
+  push_cast
+  ring
 
 /-- On the Fourier side, the difference quotient `t⁻¹ (exp(itω(D)) f - f)` is multiplication by
 the difference quotient `t⁻¹ (exp(i t ω(ξ)) - 1)` of the symbol. -/
@@ -556,8 +540,10 @@ theorem coeFn_fourier_complexGenerator_phaseGroup
   filter_upwards [hae, ae_all_iff.2 fun n ↦ coeFn_fourier_smul_phasePropagator_sub ω (τ n)
     (f : Lp F 2 (volume : Measure E))] with ξ h₁ h₂
   refine tendsto_nhds_unique h₁ ?_
-  exact (((tendsto_inv_mul_phaseSymbol_sub_one ω ξ).comp hτ').smul_const _).congr
-    fun n ↦ (h₂ n).symm
+  refine (((tendsto_inv_smul_exp_mul_ofReal_sub_one (I * ω ξ)).comp hτ').smul_const _).congr
+    fun n ↦ ?_
+  rw [Function.comp_apply, ← inv_mul_phaseSymbol_sub_one_eq]
+  exact (h₂ n).symm
 
 /-- The difference quotients `t⁻¹ (exp(itω(D)) f - f)` converge to `g` in `L²` when
 `𝓕 g = i ω 𝓕 f`. -/
@@ -583,21 +569,18 @@ private theorem tendsto_smul_phasePropagator_sub {f g : Lp F 2 (volume : Measure
           2 * ‖(ω ξ : ℂ) • 𝓕 f ξ‖ := by
         rw [norm_smul, norm_smul, ← mul_assoc]
         refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-        calc ‖((t⁻¹ : ℝ) : ℂ) * (phaseSymbol ω t ξ - 1) - I * ω ξ‖
-            ≤ ‖((t⁻¹ : ℝ) : ℂ) * (phaseSymbol ω t ξ - 1)‖ + ‖I * ω ξ‖ := norm_sub_le _ _
-          _ ≤ |ω ξ| + |ω ξ| := by
-              gcongr
-              · exact norm_inv_mul_phaseSymbol_sub_one_le ω t ξ
-              · simp
-          _ = 2 * ‖(ω ξ : ℂ)‖ := by rw [Complex.norm_real, Real.norm_eq_abs]; ring
+        rw [inv_mul_phaseSymbol_sub_one_eq, Complex.norm_real, Real.norm_eq_abs]
+        exact norm_inv_smul_exp_I_mul_ofReal_mul_ofReal_sub_one_sub_I_mul_ofReal_le (ω ξ) t
       calc ‖_ - _‖ₑ = ENNReal.ofReal ‖(((t⁻¹ : ℝ) : ℂ) * (phaseSymbol ω t ξ - 1) - I * ω ξ) •
             𝓕 f ξ‖ := by rw [sub_smul, ofReal_norm]
         _ ≤ ENNReal.ofReal (2 * ‖(ω ξ : ℂ) • 𝓕 f ξ‖) := ENNReal.ofReal_le_ofReal hreal
         _ = 2 * ‖(ω ξ : ℂ) • 𝓕 f ξ‖ₑ := by
             rw [ENNReal.ofReal_mul zero_le_two, ofReal_norm]
             simp
-    · exact Eventually.of_forall fun ξ ↦ ((tendsto_inv_mul_phaseSymbol_sub_one ω ξ).mono_left
-        (nhdsWithin_mono _ fun t ht ↦ ne_of_gt ht)).smul_const _
+    · refine Eventually.of_forall fun ξ ↦ (((tendsto_inv_smul_exp_mul_ofReal_sub_one
+        (I * ω ξ)).mono_left (nhdsWithin_mono _ fun t ht ↦ ne_of_gt ht)).smul_const _).congr
+          fun t ↦ ?_
+      rw [inv_mul_phaseSymbol_sub_one_eq]
   have hinv :=
     ((FourierTransform.continuous_fourierInv (E := Lp F 2 (volume : Measure E))).tendsto _).comp key
   simpa only [Function.comp_def, FourierTransform.fourierInv_fourier_eq] using hinv

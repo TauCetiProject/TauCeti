@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.Hausdorff
+public import Mathlib.Topology.MetricSpace.HausdorffDimension
 public import TauCeti.Geometry.Euclidean.Volume.Measure
 public import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.MeasureTheory.Measure.PowerBound
 import TauCeti.MeasureTheory.Measure.Regular
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
@@ -37,23 +39,45 @@ monotonicity of `μH[t]`.
 The constant is not sharp: it comes from enclosing a set of diameter `d` in a ball of radius
 `d`, whereas the isodiametric inequality would give the optimal constant.
 
+The only property of `μ` the argument uses is a power bound on closed balls,
+`μ (closedBall y r) ≤ C * r ^ α` for every center `y` and radius `r`, which an additive Haar
+measure satisfies with `α = m` and `C = μ (ball 0 1)`
+(`MeasureTheory.Measure.addHaar_closedBall_le_mul_rpow`). So the inequality is proved first for any
+measure with such a bound on a metric space `Y`, a Frostman measure for instance, in the form
+`∫* μH[t] (A ∩ f ⁻¹' {y}) dμ(y) ≤ C * K ^ α * μH[α + t] A`, and the Haar statements are derived
+from it. Applied with `t` slightly above `dimH A - α`, it gives **Marstrand's slicing theorem**:
+for `μ`-almost every `y` the fiber `A ∩ f ⁻¹' {y}` has Hausdorff dimension at most `dimH A - α`
+(truncated at `0`). For the first coordinate of the plane and Lebesgue measure on the line this
+bounds the dimension of almost every vertical slice of a plane set by `dimH A - 1`.
+
 ## The argument
 
-Cover `A` by sets `c i` of diameter at most `δ` whose `(m + t)`-dimensional Hausdorff sum is
-close to `μH[m + t] A`. For every `y`, the sets `c i ∩ A ∩ f ⁻¹' {y}` cover the fiber over `y`,
-so its `δ`-approximate `t`-dimensional Hausdorff content is at most
+We describe it for a measure `μ` with `μ (closedBall y r) ≤ C * r ^ α`. Cover `A` by sets `c i`
+of diameter at most `δ` whose `(α + t)`-dimensional Hausdorff sum is close to `μH[α + t] A`. For
+every `y`, the sets `c i ∩ A ∩ f ⁻¹' {y}` cover the fiber over `y`, so its `δ`-approximate
+`t`-dimensional Hausdorff content is at most
 `∑ i, ediam (c i ∩ A) ^ t * 1[y ∈ closure (f '' (c i ∩ A))]`. The closure of
-`f '' (c i ∩ A)` has diameter at most `K * ediam (c i ∩ A)`, hence measure at most
-`μ (ball 0 1) * (K * ediam (c i ∩ A)) ^ m`, so the integral of this majorant is at most
-`μ (ball 0 1) * K ^ m * ∑ i, ediam (c i) ^ (m + t)`. Letting `δ → 0`, Fatou's lemma bounds the
+`f '' (c i ∩ A)` has diameter at most `K * ediam (c i ∩ A)`, hence lies in a closed ball of that
+radius and has measure at most `C * (K * ediam (c i ∩ A)) ^ α`, so the integral of this majorant
+is at most `C * K ^ α * ∑ i, ediam (c i) ^ (α + t)`. Letting `δ → 0`, Fatou's lemma bounds the
 integral of the lower limit of the majorants.
 
 For `t < 0` the inequality is degenerate: `μH[t]` is infinite on every nonempty set, and either
-`μH[m + t] A = ∞` or `μH[m] A = 0`. In the second case the majorant for `t = 0` has integral zero
+`μH[α + t] A = ∞` or `μH[α] A = 0`. In the second case the majorant for `t = 0` has integral zero
 and is positive on the image of `A`, so `∞` times it is a majorant with integral zero.
 
 ## Main declarations
 
+* `LipschitzOnWith.exists_measurable_hausdorffMeasure_inter_preimage_le_of_measure_closedBall_le`
+  and `LipschitzOnWith.lintegral_hausdorffMeasure_inter_preimage_le_of_measure_closedBall_le`:
+  Eilenberg's inequality for a target measure with a power bound on closed balls.
+* `LipschitzOnWith.ae_hausdorffMeasure_inter_preimage_eq_zero_of_measure_closedBall_le` and
+  `LipschitzOnWith.ae_hausdorffMeasure_inter_preimage_lt_top_of_measure_closedBall_le`: almost every
+  fiber is null, respectively of finite measure, for such a target measure.
+* `LipschitzOnWith.ae_dimH_inter_preimage_le`: Marstrand's slicing theorem, for a target measure
+  with a power bound on closed balls.
+* `TauCeti.ae_dimH_inter_preimage_le`: the same for the slices of a set in a Euclidean space by
+  the hyperplanes on which one coordinate is constant.
 * `LipschitzOnWith.exists_measurable_hausdorffMeasure_inter_preimage_le`: Eilenberg's inequality
   with a measurable majorant of the fiber measures.
 * `LipschitzOnWith.lintegral_hausdorffMeasure_inter_preimage_le`: the integral form.
@@ -79,6 +103,8 @@ and is positive on the image of `A`, so `∞` times it is a majorant with integr
 * H. Federer, *Geometric Measure Theory*, 2.10.25.
 * L. C. Evans, R. F. Gariepy, *Measure Theory and Fine Properties of Functions*, revised
   edition, §3.4.1 (the coarea formula, preliminaries).
+* C. J. Bishop, Y. Peres, *Fractals in Probability and Analysis*, Theorem 3.3.1 (Marstrand's
+  slicing theorem for a measure with a power bound on intervals) and Theorem 1.6.1.
 -/
 
 public section
@@ -86,24 +112,36 @@ public section
 open MeasureTheory Measure Metric Set Filter Module
 open scoped ENNReal NNReal
 
-variable {X Y : Type*} [EMetricSpace X]
-  [NormedAddCommGroup Y] [NormedSpace ℝ Y] [FiniteDimensional ℝ Y] [MeasurableSpace Y]
-  [BorelSpace Y] (μ : Measure Y) [μ.IsAddHaarMeasure] {K : ℝ≥0} {f : X → Y} {A : Set X} {t : ℝ}
+/-! ### Measures with a power bound on closed balls -/
+
+section PowerBound
+
+variable {Y : Type*} [PseudoMetricSpace Y] [MeasurableSpace Y] {μ : Measure Y} {C α : ℝ≥0}
+
+variable {X : Type*} [EMetricSpace X] {K : ℝ≥0} {f : X → Y} {A : Set X} {t : ℝ}
 
 namespace LipschitzOnWith
 
+/-- The constant in Eilenberg's inequality is finite. -/
+private lemma constant_ne_top (C K α : ℝ≥0) : (C : ℝ≥0∞) * K ^ (α : ℝ) ≠ ∞ :=
+  ENNReal.mul_ne_top ENNReal.coe_ne_top
+    (ENNReal.rpow_ne_top_of_nonneg α.coe_nonneg ENNReal.coe_ne_top)
+
+variable [OpensMeasurableSpace Y]
+
 /-- A single countable cover `c` of `A` yields a measurable function dominating, at every `y`,
 the approximate `t`-dimensional Hausdorff content of the fiber over `y` at every scale bounding
-the diameters of the cover. Its integral is controlled by the `(m + t)`-dimensional sum of the
+the diameters of the cover. Its integral is controlled by the `(α + t)`-dimensional sum of the
 cover. -/
-private lemma exists_measurable_of_cover (hf : LipschitzOnWith K f A) (ht : 0 ≤ t)
-    (c : ℕ → Set X) (hc : A ⊆ ⋃ n, c n) :
+private lemma exists_measurable_of_cover
+    (hμ : ∀ y r, μ (closedBall y r) ≤ C * ENNReal.ofReal r ^ (α : ℝ))
+    (hf : LipschitzOnWith K f A) (ht : 0 ≤ t) (c : ℕ → Set X) (hc : A ⊆ ⋃ n, c n) :
     ∃ G : Y → ℝ≥0∞, Measurable G ∧
       (∀ y r, (∀ n, ediam (c n) ≤ r) →
         ⨅ (u : ℕ → Set X) (_ : A ∩ f ⁻¹' {y} ⊆ ⋃ n, u n) (_ : ∀ n, ediam (u n) ≤ r),
           ∑' n, ⨆ _ : (u n).Nonempty, ediam (u n) ^ t ≤ G y) ∧
-      ∫⁻ y, G y ∂μ ≤ μ (ball 0 1) * K ^ finrank ℝ Y *
-        ∑' n, ⨆ _ : (c n).Nonempty, ediam (c n) ^ ((finrank ℝ Y : ℝ) + t) := by
+      ∫⁻ y, G y ∂μ ≤ C * K ^ (α : ℝ) *
+        ∑' n, ⨆ _ : (c n).Nonempty, ediam (c n) ^ ((α : ℝ) + t) := by
   have hmeas (n : ℕ) : Measurable ((closure (f '' (c n ∩ A))).indicator
       fun _ ↦ ediam (c n ∩ A) ^ t) :=
     measurable_const.indicator isClosed_closure.measurableSet
@@ -123,46 +161,41 @@ private lemma exists_measurable_of_cover (hf : LipschitzOnWith K f A) (ht : 0 �
     rcases (c n ∩ A).eq_empty_or_nonempty with h | h
     · simp [h]
     calc ediam (c n ∩ A) ^ t * μ (closure (f '' (c n ∩ A)))
-        ≤ ediam (c n ∩ A) ^ t *
-            (μ (ball 0 1) * K ^ finrank ℝ Y * ediam (c n ∩ A) ^ finrank ℝ Y) := by
+        ≤ ediam (c n ∩ A) ^ t * (C * K ^ (α : ℝ) * ediam (c n ∩ A) ^ (α : ℝ)) := by
           gcongr
-          exact addHaar_closure_image_le_mul_ediam_pow μ (hf.mono inter_subset_right)
-      _ = μ (ball 0 1) * K ^ finrank ℝ Y * ediam (c n ∩ A) ^ ((finrank ℝ Y : ℝ) + t) := by
-          rw [ENNReal.rpow_add_of_nonneg _ _ (Nat.cast_nonneg _) ht, ENNReal.rpow_natCast]
+          exact (hf.mono inter_subset_right).measure_closure_image_le_mul_ediam_rpow hμ
+      _ = C * K ^ (α : ℝ) * ediam (c n ∩ A) ^ ((α : ℝ) + t) := by
+          rw [ENNReal.rpow_add_of_nonneg _ _ α.coe_nonneg ht]
           ring
       _ ≤ _ := by
           rw [iSup_pos (h.mono inter_subset_left)]
           gcongr
           exact inter_subset_left
 
-omit [BorelSpace Y] in
-/-- The constant in Eilenberg's inequality is finite. -/
-private lemma constant_ne_top (K : ℝ≥0) : μ (ball 0 1) * K ^ finrank ℝ Y ≠ ∞ :=
-  ENNReal.mul_ne_top measure_ball_lt_top.ne (ENNReal.pow_ne_top ENNReal.coe_ne_top)
-
 variable [MeasurableSpace X] [BorelSpace X]
 
-/-- Eilenberg's inequality when `μH[m + t] A` is finite: use covers of mesh `1 / k` whose
-Hausdorff sums are within `1 / k` of `μH[m + t] A`, and take the lower limit of the
+/-- Eilenberg's inequality when `μH[α + t] A` is finite: use covers of mesh `1 / k` whose
+Hausdorff sums are within `1 / k` of `μH[α + t] A`, and take the lower limit of the
 corresponding majorants. -/
-private lemma exists_measurable_of_ne_top (hf : LipschitzOnWith K f A) (ht : 0 ≤ t)
-    (hA : μH[finrank ℝ Y + t] A ≠ ∞) :
+private lemma exists_measurable_of_ne_top
+    (hμ : ∀ y r, μ (closedBall y r) ≤ C * ENNReal.ofReal r ^ (α : ℝ))
+    (hf : LipschitzOnWith K f A) (ht : 0 ≤ t) (hA : μH[α + t] A ≠ ∞) :
     ∃ G : Y → ℝ≥0∞, Measurable G ∧ (∀ y, μH[t] (A ∩ f ⁻¹' {y}) ≤ G y) ∧
-      ∫⁻ y, G y ∂μ ≤ μ (ball 0 1) * K ^ finrank ℝ Y * μH[finrank ℝ Y + t] A := by
+      ∫⁻ y, G y ∂μ ≤ C * K ^ (α : ℝ) * μH[α + t] A := by
   have hpos (k : ℕ) : 0 < (k : ℝ≥0∞)⁻¹ := ENNReal.inv_pos.2 (ENNReal.natCast_ne_top k)
   have hcov (k : ℕ) : ∃ c : ℕ → Set X, A ⊆ ⋃ n, c n ∧ (∀ n, ediam (c n) ≤ (k : ℝ≥0∞)⁻¹) ∧
-      ∑' n, ⨆ _ : (c n).Nonempty, ediam (c n) ^ ((finrank ℝ Y : ℝ) + t) <
-        μH[finrank ℝ Y + t] A + (k : ℝ≥0∞)⁻¹ := by
+      ∑' n, ⨆ _ : (c n).Nonempty, ediam (c n) ^ ((α : ℝ) + t) <
+        μH[α + t] A + (k : ℝ≥0∞)⁻¹ := by
     have h := (le_iSup₂ (f := fun r (_ : 0 < r) ↦
       ⨅ (c : ℕ → Set X) (_ : A ⊆ ⋃ n, c n) (_ : ∀ n, ediam (c n) ≤ r),
-        ∑' n, ⨆ _ : (c n).Nonempty, ediam (c n) ^ ((finrank ℝ Y : ℝ) + t)) _ (hpos k)).trans_eq
+        ∑' n, ⨆ _ : (c n).Nonempty, ediam (c n) ^ ((α : ℝ) + t)) _ (hpos k)).trans_eq
       (hausdorffMeasure_apply _ A).symm
     obtain ⟨c, hc⟩ := iInf_lt_iff.1 (h.trans_lt (ENNReal.lt_add_right hA (hpos k).ne'))
     obtain ⟨hcA, hc⟩ := iInf_lt_iff.1 hc
     obtain ⟨hcr, hc⟩ := iInf_lt_iff.1 hc
     exact ⟨c, hcA, hcr, hc⟩
   choose c hcA hcr hcsum using hcov
-  choose G hGm hGle hGint using fun k ↦ exists_measurable_of_cover μ hf ht (c k) (hcA k)
+  choose G hGm hGle hGint using fun k ↦ exists_measurable_of_cover hμ hf ht (c k) (hcA k)
   refine ⟨fun y ↦ liminf (fun k ↦ G k y) atTop, Measurable.liminf hGm, fun y ↦ ?_, ?_⟩
   · rw [hausdorffMeasure_apply]
     refine iSup₂_le fun r hr ↦ le_liminf_of_le (by isBoundedDefault) ?_
@@ -170,28 +203,28 @@ private lemma exists_measurable_of_ne_top (hf : LipschitzOnWith K f A) (ht : 0 �
     exact hGle k y r fun n ↦ (hcr k n).trans hk.le
   calc ∫⁻ y, liminf (fun k ↦ G k y) atTop ∂μ ≤ liminf (fun k ↦ ∫⁻ y, G k y ∂μ) atTop :=
         lintegral_liminf_le hGm
-    _ ≤ liminf (fun k : ℕ ↦ μ (ball 0 1) * K ^ finrank ℝ Y *
-          (μH[finrank ℝ Y + t] A + (k : ℝ≥0∞)⁻¹)) atTop :=
+    _ ≤ liminf (fun k : ℕ ↦ C * K ^ (α : ℝ) * (μH[α + t] A + (k : ℝ≥0∞)⁻¹)) atTop :=
         liminf_le_liminf (Eventually.of_forall fun k ↦
           (hGint k).trans (by gcongr; exact (hcsum k).le))
-    _ = μ (ball 0 1) * K ^ finrank ℝ Y * μH[finrank ℝ Y + t] A := by
+    _ = C * K ^ (α : ℝ) * μH[α + t] A := by
         refine Tendsto.liminf_eq ?_
         simpa using ENNReal.Tendsto.const_mul
           (tendsto_const_nhds.add ENNReal.tendsto_inv_nat_nhds_zero)
-          (Or.inr (constant_ne_top μ K))
+          (Or.inr (constant_ne_top C K α))
 
-/-- Eilenberg's inequality when `t < 0` and `μH[m + t] A` is finite. Then `μH[m] A = 0`, so the
+/-- Eilenberg's inequality when `t < 0` and `μH[α + t] A` is finite. Then `μH[α] A = 0`, so the
 majorant `G` for `t = 0` has integral zero; it is at least `1` on the image of `A`, so `∞ * G`
 dominates the fiber measures, which are infinite on nonempty fibers. -/
-private lemma exists_measurable_of_neg (hf : LipschitzOnWith K f A) (ht : t < 0)
-    (hA : μH[finrank ℝ Y + t] A ≠ ∞) :
+private lemma exists_measurable_of_neg
+    (hμ : ∀ y r, μ (closedBall y r) ≤ C * ENNReal.ofReal r ^ (α : ℝ))
+    (hf : LipschitzOnWith K f A) (ht : t < 0) (hA : μH[α + t] A ≠ ∞) :
     ∃ G : Y → ℝ≥0∞, Measurable G ∧ (∀ y, μH[t] (A ∩ f ⁻¹' {y}) ≤ G y) ∧
-      ∫⁻ y, G y ∂μ ≤ μ (ball 0 1) * K ^ finrank ℝ Y * μH[finrank ℝ Y + t] A := by
-  have h0 : μH[finrank ℝ Y + 0] A = 0 := by
+      ∫⁻ y, G y ∂μ ≤ C * K ^ (α : ℝ) * μH[α + t] A := by
+  have h0 : μH[α + 0] A = 0 := by
     rw [add_zero]
     exact (hausdorffMeasure_zero_or_top (by linarith) A).resolve_right hA
   obtain ⟨G, hGm, hle, hint⟩ :=
-    exists_measurable_of_ne_top (t := 0) μ hf le_rfl (h0.trans_ne ENNReal.zero_ne_top)
+    exists_measurable_of_ne_top (t := 0) hμ hf le_rfl (h0.trans_ne ENNReal.zero_ne_top)
   rw [h0, mul_zero, nonpos_iff_eq_zero] at hint
   refine ⟨fun y ↦ ∞ * G y, hGm.const_mul _, fun y ↦ ?_, by simp [lintegral_const_mul _ hGm, hint]⟩
   rcases (A ∩ f ⁻¹' {y}).eq_empty_or_nonempty with h | ⟨x, hx⟩
@@ -200,21 +233,23 @@ private lemma exists_measurable_of_neg (hf : LipschitzOnWith K f A) (ht : t < 0)
     (measure_mono (singleton_subset_iff.2 hx)).trans (hle y)).ne'
   simp [ENNReal.top_mul hG]
 
-/-- **Eilenberg's inequality**, in its strong form. If `f` is `K`-Lipschitz on a set `A` with
-values in an `m`-dimensional real normed space with additive Haar measure `μ`, and `t` is real,
-then the fiber measures `y ↦ μH[t] (A ∩ f ⁻¹' {y})` have a measurable majorant whose integral is at
-most `μ (ball 0 1) * K ^ m * μH[m + t] A`. In other words, the upper integral of the fiber
-measures obeys this bound. Neither `A` nor the fibers need be measurable. -/
-theorem exists_measurable_hausdorffMeasure_inter_preimage_le (hf : LipschitzOnWith K f A) :
+/-- **Eilenberg's inequality** for a target measure with a power bound on closed balls. Let `f` be
+`K`-Lipschitz on a set `A` with values in a metric space `Y`, and let `μ` be a measure on `Y` with
+`μ (closedBall y r) ≤ C * r ^ α` for every center `y` and radius `r`. For every real `t`, the fiber
+measures `y ↦ μH[t] (A ∩ f ⁻¹' {y})` have a measurable majorant whose integral is at most
+`C * K ^ α * μH[α + t] A`. Neither `A` nor the fibers need be measurable. -/
+theorem exists_measurable_hausdorffMeasure_inter_preimage_le_of_measure_closedBall_le
+    (hμ : ∀ y r, μ (closedBall y r) ≤ C * ENNReal.ofReal r ^ (α : ℝ))
+    (hf : LipschitzOnWith K f A) :
     ∃ G : Y → ℝ≥0∞, Measurable G ∧ (∀ y, μH[t] (A ∩ f ⁻¹' {y}) ≤ G y) ∧
-      ∫⁻ y, G y ∂μ ≤ μ (ball 0 1) * K ^ finrank ℝ Y * μH[finrank ℝ Y + t] A := by
-  by_cases hA : μH[finrank ℝ Y + t] A ≠ ∞
+      ∫⁻ y, G y ∂μ ≤ C * K ^ (α : ℝ) * μH[α + t] A := by
+  by_cases hA : μH[α + t] A ≠ ∞
   · rcases le_or_gt 0 t with ht | ht
-    · exact exists_measurable_of_ne_top μ hf ht hA
-    · exact exists_measurable_of_neg μ hf ht hA
+    · exact exists_measurable_of_ne_top hμ hf ht hA
+    · exact exists_measurable_of_neg hμ hf ht hA
   rw [not_ne_iff] at hA
   -- Infinite measure: dominate by `∞` on the closure of the image, which is null when the
-  -- constant vanishes, that is, when `f` is constant on `A` and `m ≠ 0`.
+  -- constant vanishes, that is, when `C = 0`, or `f` is constant on `A` and `α ≠ 0`.
   refine ⟨(closure (f '' A)).indicator fun _ ↦ ∞,
     measurable_const.indicator isClosed_closure.measurableSet, fun y ↦ ?_, ?_⟩
   · by_cases hy : y ∈ closure (f '' A)
@@ -224,12 +259,116 @@ theorem exists_measurable_hausdorffMeasure_inter_preimage_le (hf : LipschitzOnWi
           hy (subset_closure (show y ∈ f '' A from ⟨x, hx.1, hx.2⟩))
       simp [this]
   · rw [lintegral_indicator_const isClosed_closure.measurableSet, hA]
-    rcases eq_or_ne (μ (ball 0 1) * K ^ finrank ℝ Y) 0 with hC | hC
+    rcases eq_or_ne ((C : ℝ≥0∞) * K ^ (α : ℝ)) 0 with hC | hC
     · have h0 : μ (closure (f '' A)) = 0 := by
-        simpa [hC] using addHaar_closure_image_le_mul_ediam_pow μ hf
+        simpa [hC] using hf.measure_closure_image_le_mul_ediam_rpow hμ
       simp [h0]
     · rw [ENNReal.mul_top hC]
       exact le_top
+
+/-- **Eilenberg's inequality**, integral form, for a target measure `μ` with
+`μ (closedBall y r) ≤ C * r ^ α`: for `f` `K`-Lipschitz on `A` and `t` real,
+`∫⁻ y, μH[t] (A ∩ f ⁻¹' {y}) ∂μ ≤ C * K ^ α * μH[α + t] A`. For a non-measurable integrand `∫⁻` is
+the lower Lebesgue integral; the upper-integral form is
+`LipschitzOnWith.exists_measurable_hausdorffMeasure_inter_preimage_le_of_measure_closedBall_le`. -/
+theorem lintegral_hausdorffMeasure_inter_preimage_le_of_measure_closedBall_le
+    (hμ : ∀ y r, μ (closedBall y r) ≤ C * ENNReal.ofReal r ^ (α : ℝ))
+    (hf : LipschitzOnWith K f A) :
+    ∫⁻ y, μH[t] (A ∩ f ⁻¹' {y}) ∂μ ≤ C * K ^ (α : ℝ) * μH[α + t] A := by
+  obtain ⟨G, -, hle, hint⟩ :=
+    hf.exists_measurable_hausdorffMeasure_inter_preimage_le_of_measure_closedBall_le hμ
+  exact (lintegral_mono hle).trans hint
+
+/-- If `f` is Lipschitz on `A` with values in a metric space carrying a measure `μ` with
+`μ (closedBall y r) ≤ C * r ^ α`, and `μH[α + t] A = 0`, then for `μ`-almost every `y` the fiber
+`A ∩ f ⁻¹' {y}` is `μH[t]`-null. -/
+theorem ae_hausdorffMeasure_inter_preimage_eq_zero_of_measure_closedBall_le
+    (hμ : ∀ y r, μ (closedBall y r) ≤ C * ENNReal.ofReal r ^ (α : ℝ))
+    (hf : LipschitzOnWith K f A) (hA : μH[α + t] A = 0) :
+    ∀ᵐ y ∂μ, μH[t] (A ∩ f ⁻¹' {y}) = 0 := by
+  obtain ⟨G, hGm, hle, hint⟩ :=
+    hf.exists_measurable_hausdorffMeasure_inter_preimage_le_of_measure_closedBall_le (t := t) hμ
+  rw [hA, mul_zero, nonpos_iff_eq_zero, lintegral_eq_zero_iff hGm] at hint
+  filter_upwards [hint] with y hy
+  exact nonpos_iff_eq_zero.1 ((hle y).trans_eq hy)
+
+/-- If `f` is Lipschitz on `A` with values in a metric space carrying a measure `μ` with
+`μ (closedBall y r) ≤ C * r ^ α`, and `μH[α + t] A < ∞`, then for `μ`-almost every `y` the fiber
+`A ∩ f ⁻¹' {y}` has finite `μH[t]` measure. -/
+theorem ae_hausdorffMeasure_inter_preimage_lt_top_of_measure_closedBall_le
+    (hμ : ∀ y r, μ (closedBall y r) ≤ C * ENNReal.ofReal r ^ (α : ℝ))
+    (hf : LipschitzOnWith K f A) (hA : μH[α + t] A ≠ ∞) :
+    ∀ᵐ y ∂μ, μH[t] (A ∩ f ⁻¹' {y}) < ∞ := by
+  obtain ⟨G, hGm, hle, hint⟩ :=
+    hf.exists_measurable_hausdorffMeasure_inter_preimage_le_of_measure_closedBall_le (t := t) hμ
+  filter_upwards [ae_lt_top hGm
+    (hint.trans_lt (ENNReal.mul_lt_top (constant_ne_top C K α).lt_top hA.lt_top)).ne]
+    with y hy
+  exact (hle y).trans_lt hy
+
+/-- **Marstrand's slicing theorem.** Let `f` be Lipschitz on a set `A` of an extended metric
+space, with values in a metric space carrying a measure `μ` with `μ (closedBall y r) ≤ C * r ^ α`
+for every center `y` and radius `r`. Then for `μ`-almost every `y` the fiber `A ∩ f ⁻¹' {y}` has
+Hausdorff dimension at most `dimH A - α`, the difference being truncated at `0`. No measurability
+of `A` or of the fibers is assumed. For the first coordinate of the plane and Lebesgue measure on
+the line (`α = 1`) this says that almost every vertical slice of a plane set `A` has dimension at
+most `dimH A - 1`. -/
+theorem ae_dimH_inter_preimage_le
+    (hμ : ∀ y r, μ (closedBall y r) ≤ C * ENNReal.ofReal r ^ (α : ℝ))
+    (hf : LipschitzOnWith K f A) :
+    ∀ᵐ y ∂μ, dimH (A ∩ f ⁻¹' {y}) ≤ dimH A - α := by
+  rcases eq_or_ne (dimH A) ∞ with hA | hA
+  · simp [hA]
+  set D := (dimH A).toNNReal
+  -- For each `n`, the exponent `d = D + 1 / (n + 1)` exceeds `dimH A`, so `μH[d] A = 0` and
+  -- almost every fiber is `μH[d - α]`-null.
+  have hn (n : ℕ) : ∀ᵐ y ∂μ, dimH (A ∩ f ⁻¹' {y}) ≤ ((D + (n + 1 : ℝ≥0)⁻¹ - α : ℝ≥0) : ℝ≥0∞) := by
+    set d : ℝ≥0 := D + (n + 1 : ℝ≥0)⁻¹
+    have hd : dimH A < (α + (d - α) : ℝ≥0) := by
+      rw [← ENNReal.coe_toNNReal hA, ENNReal.coe_lt_coe]
+      exact (lt_add_of_pos_right D (inv_pos.2 n.cast_add_one_pos)).trans_le le_add_tsub
+    have h0 : μH[α + (d - α : ℝ≥0)] A = 0 := by
+      simpa using hausdorffMeasure_of_dimH_lt hd
+    filter_upwards [hf.ae_hausdorffMeasure_inter_preimage_eq_zero_of_measure_closedBall_le hμ h0]
+      with y hy
+    exact dimH_le_of_hausdorffMeasure_ne_top (hy.trans_ne ENNReal.zero_ne_top)
+  filter_upwards [ae_all_iff.2 hn] with y hy
+  rw [← ENNReal.coe_toNNReal hA, ← ENNReal.coe_sub]
+  refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
+  obtain ⟨n, hn0, hnε⟩ := NNReal.exists_nat_pos_inv_lt hε
+  refine (hy n).trans ?_
+  rw [← ENNReal.coe_add, ENNReal.coe_le_coe, tsub_le_iff_right]
+  calc D + (n + 1 : ℝ≥0)⁻¹ ≤ D - α + α + ε := by
+        gcongr
+        · exact le_tsub_add
+        · exact (inv_anti₀ (by exact_mod_cast hn0) (by simp)).trans hnε.le
+    _ = D - α + ε + α := add_right_comm _ _ _
+
+end LipschitzOnWith
+
+end PowerBound
+
+/-! ### Additive Haar measures -/
+
+variable {X Y : Type*} [EMetricSpace X]
+  [NormedAddCommGroup Y] [NormedSpace ℝ Y] [FiniteDimensional ℝ Y] [MeasurableSpace Y]
+  [BorelSpace Y] (μ : Measure Y) [μ.IsAddHaarMeasure] {K : ℝ≥0} {f : X → Y} {A : Set X} {t : ℝ}
+
+namespace LipschitzOnWith
+
+variable [MeasurableSpace X] [BorelSpace X]
+
+/-- **Eilenberg's inequality**, in its strong form. If `f` is `K`-Lipschitz on a set `A` with
+values in an `m`-dimensional real normed space with additive Haar measure `μ`, and `t` is real,
+then the fiber measures `y ↦ μH[t] (A ∩ f ⁻¹' {y})` have a measurable majorant whose integral is at
+most `μ (ball 0 1) * K ^ m * μH[m + t] A`. In other words, the upper integral of the fiber
+measures obeys this bound. Neither `A` nor the fibers need be measurable. -/
+theorem exists_measurable_hausdorffMeasure_inter_preimage_le (hf : LipschitzOnWith K f A) :
+    ∃ G : Y → ℝ≥0∞, Measurable G ∧ (∀ y, μH[t] (A ∩ f ⁻¹' {y}) ≤ G y) ∧
+      ∫⁻ y, G y ∂μ ≤ μ (ball 0 1) * K ^ finrank ℝ Y * μH[finrank ℝ Y + t] A := by
+  simpa [ENNReal.coe_toNNReal measure_ball_lt_top.ne] using
+    hf.exists_measurable_hausdorffMeasure_inter_preimage_le_of_measure_closedBall_le (t := t)
+      (addHaar_closedBall_le_mul_rpow μ)
 
 /-- **Eilenberg's inequality**, integral form: for `f` `K`-Lipschitz on `A` with values in an
 `m`-dimensional real normed space with additive Haar measure `μ`, and `t` real,
@@ -257,10 +396,8 @@ theorem ae_hausdorffMeasure_inter_preimage_eq_zero (hf : LipschitzOnWith K f A)
   swap
   · rw [Module.finrank_of_not_finite hY, Nat.cast_zero, zero_add] at hA
     exact Filter.Eventually.of_forall fun y ↦ measure_mono_null inter_subset_left hA
-  obtain ⟨G, hGm, hle, hint⟩ := hf.exists_measurable_hausdorffMeasure_inter_preimage_le μ
-  rw [hA, mul_zero, nonpos_iff_eq_zero, lintegral_eq_zero_iff hGm] at hint
-  filter_upwards [hint] with y hy
-  exact nonpos_iff_eq_zero.1 ((hle y).trans_eq hy)
+  exact hf.ae_hausdorffMeasure_inter_preimage_eq_zero_of_measure_closedBall_le
+    (addHaar_closedBall_le_mul_rpow μ) (by simpa using hA)
 
 omit [FiniteDimensional ℝ Y] in
 /-- If `f` is Lipschitz on `A` with values in a real normed space `Y` and
@@ -272,11 +409,8 @@ theorem ae_hausdorffMeasure_inter_preimage_lt_top (hf : LipschitzOnWith K f A)
   swap
   · rw [Module.finrank_of_not_finite hY, Nat.cast_zero, zero_add] at hA
     exact Filter.Eventually.of_forall fun y ↦ (measure_mono inter_subset_left).trans_lt hA.lt_top
-  obtain ⟨G, hGm, hle, hint⟩ := hf.exists_measurable_hausdorffMeasure_inter_preimage_le μ
-  filter_upwards [ae_lt_top hGm
-    (hint.trans_lt (ENNReal.mul_lt_top (constant_ne_top μ K).lt_top hA.lt_top)).ne]
-    with y hy
-  exact (hle y).trans_lt hy
+  exact hf.ae_hausdorffMeasure_inter_preimage_lt_top_of_measure_closedBall_le
+    (addHaar_closedBall_le_mul_rpow μ) (by simpa using hA)
 
 omit [FiniteDimensional ℝ Y] in
 /-- If `f` is Lipschitz on `A` with values in a real normed space `Y` and
@@ -410,5 +544,23 @@ theorem ae_isDiscrete_preimage_prodMk [SecondCountableTopology X]
     (isOpen_interior.preimage (Continuous.prodMk_right w)).mem_nhds hxp
   rw [nhdsWithin_restrict' _ hV, ← preimage_inter]
   exact (isDiscrete_iff_nhdsWithin.1 (hw p hp).isDiscrete x ⟨hx, hxp⟩).le
+
+end TauCeti
+
+/-! ### Slices by a coordinate hyperplane -/
+
+namespace TauCeti
+
+/-- **Marstrand's slicing theorem** for the slices of a set `F` in a Euclidean space by the
+hyperplanes `{p | p i = x}`: if `μ` is a measure on `ℝ` with `μ (closedBall x r) ≤ C * r ^ α`
+for every center `x` and radius `r`, then for `μ`-almost every `x` the slice
+`F ∩ {p | p i = x}` has Hausdorff dimension at most `dimH F - α`, truncated at `0`. In the
+plane, with `i = 0`, these are the vertical slices. -/
+theorem ae_dimH_inter_preimage_le {ι : Type*} [Fintype ι] (i : ι) {μ : Measure ℝ} {C α : ℝ≥0}
+    (hμ : ∀ x r, μ (closedBall x r) ≤ C * ENNReal.ofReal r ^ (α : ℝ))
+    (F : Set (EuclideanSpace ℝ ι)) :
+    ∀ᵐ x ∂μ, dimH (F ∩ (fun p : EuclideanSpace ℝ ι ↦ p i) ⁻¹' {x}) ≤ dimH F - α :=
+  ((LipschitzWith.eval i).comp (PiLp.lipschitzWith_ofLp 2 _)).lipschitzOnWith
+    |>.ae_dimH_inter_preimage_le hμ
 
 end TauCeti
