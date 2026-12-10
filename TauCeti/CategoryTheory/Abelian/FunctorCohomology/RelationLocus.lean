@@ -88,7 +88,7 @@ theorem le_relationLocus_iff (S : Subfunctor W) (s : Finset ι) (c : ι → ℤ)
       ∑ i ∈ s, c i • Functor.whiskerRight (f i) AddCommGrpCat.free = 0 := by
   refine ⟨fun h ↦ AddCommGrpCat.free_natTrans_ext fun A x ↦ ?_, fun h A x hx ↦ ?_⟩
   · rw [Subfunctor.whiskerRight_ι_free_comp_app_freeMk, sum_zsmul_whiskerRight_free_app_freeMk]
-    exact h A x.2
+    exact h A x.property
   · have := congrArg (fun g ↦ g.app A (AddCommGrpCat.freeMk (⟨x, hx⟩ : S.toFunctor.obj A))) h
     simpa only [Subfunctor.whiskerRight_ι_free_comp_app_freeMk,
       sum_zsmul_whiskerRight_free_app_freeMk, NatTrans.app_zero, AddCommGrpCat.zero_apply,
@@ -99,7 +99,7 @@ theorem le_relationLocus_iff (S : Subfunctor W) (s : Finset ι) (c : ι → ℤ)
 theorem whiskerRight_relationLocus_ι_comp_sum (s : Finset ι) (c : ι → ℤ) (f : ι → (W ⟶ Y)) :
     Functor.whiskerRight (relationLocus s c f).ι AddCommGrpCat.free ≫
       ∑ i ∈ s, c i • Functor.whiskerRight (f i) AddCommGrpCat.free = 0 :=
-  (le_relationLocus_iff _ s c f).1 le_rfl
+  (le_relationLocus_iff _ s c f).mp le_rfl
 
 variable [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] {F : C ⥤ AddCommGrpCat.{w}}
 
