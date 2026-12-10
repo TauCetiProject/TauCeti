@@ -5,20 +5,52 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RepresentationTheory.Character.Twist
+public import TauCeti.RepresentationTheory.Intertwining
 public import TauCeti.RepresentationTheory.LinHom.Basic
 
 /-!
-# Removing a rank-one twist
+# Rank-one twists
 
 For a one-dimensional representation `V`, a linear equivalence `e : V ≃ k` identifies
 `V⁺ ⊗ P` with `Hom(V, P)`. This file packages the elementary equivariance calculation used
 when an isomorphism `P ≃ H` is equivariant up to the character of `V`.
+
+It also identifies the conjugation representation `Hom(V, P)` with `P` twisted by the inverse of
+the character `κ` of `V`: evaluation at the vector `v = e.symm 1` is an equivalence of
+representations `Hom(V, P) ≃ P(κ⁻¹)`, since `g` sends `f` to `σ g ∘ f ∘ ρ g⁻¹` and `ρ g⁻¹ v` is
+`κ(g)⁻¹ v`. When `V` is the Tate module of a Lubin–Tate formal group and `κ` its Galois
+character, `Hom(V, P)` is the inverse Tate twist of `P`, which turns a module of local units on
+which a tame group acts through `κ` into one on which it acts trivially. The character does not
+depend on the coordinate (`Representation.rankOneCharacter_eq_rankOneCharacter`), and replacing
+`v` by `b • v` multiplies the evaluation by `b`. Postcomposition with an intertwining map
+corresponds to applying that map after evaluation, and the invariants of `Hom(V, P)` are the maps
+sending `v` into the `κ`-eigenvectors of `P`.
 
 ## Main definitions
 
 * `LinearEquiv.rankOneHomEquiv`: the coordinate isomorphism `P ≃ Hom(V, P)`.
 * `Representation.rankOneTwistEquiv`: an isomorphism `H ≃ V⁺ ⊗ P` from an isomorphism
   `P ≃ H` equivariant up to the character of `V`.
+* `Representation.linHomEquivCharTwist`: evaluation at `e.symm 1`, the equivalence
+  `Hom(V, P) ≃ P(κ⁻¹)`.
+
+## Main results
+
+* `Representation.rankOneCharacter_eq_rankOneCharacter`: the character of a rank-one
+  representation does not depend on the coordinate.
+* `Representation.linHom_apply_apply_symm_one`: `(g • f)(v) = κ(g⁻¹) • σ g (f v)`.
+* `Representation.linHomEquivCharTwist_apply_eq_smul`: changing the coordinate multiplies the
+  evaluation by the coordinate of the new vector.
+* `Representation.linHomEquivCharTwist_comp_compRight`: evaluation is natural in `P`.
+* `Representation.mem_linHom_invariants_iff`: an invariant of `Hom(V, P)` is a map sending `v`
+  to a `κ`-eigenvector.
+
+## References
+
+* A. A. Burungale, S. Kobayashi and K. Ota, *Rubin's conjecture on local units in the
+  anticyclotomic tower at inert primes*, Annals of Mathematics 194 (2021), §2, for the inverse
+  Tate twist `M* = Hom(T, M)`.
 -/
 
 public section
@@ -60,6 +92,13 @@ theorem rankOneHomEquiv_symm_apply (e : V ≃ₗ[k] k) (f : V →ₗ[k] P) :
     e.rankOneHomEquiv.symm f = f (e.symm 1) :=
   by simp [rankOneHomEquiv]
 
+/-- Two linear maps out of a rank-one module agree exactly when they agree on the vector with
+coordinate `1`. -/
+theorem linearMap_ext_iff (e : V ≃ₗ[k] k) {f f' : V →ₗ[k] P} :
+    f = f' ↔ f (e.symm 1) = f' (e.symm 1) := by
+  rw [← e.rankOneHomEquiv_symm_apply, ← e.rankOneHomEquiv_symm_apply,
+    e.rankOneHomEquiv.symm.injective.eq_iff]
+
 end LinearEquiv
 
 namespace Representation
@@ -100,6 +139,13 @@ theorem rankOneCharacter_smul (rho : Representation k G V) (e : V ≃ₗ[k] k)
   rw [hv, map_smul, rankOneCharacter_apply]
   apply e.injective
   simp [mul_comm]
+
+/-- **The rank-one character does not depend on the coordinate.** -/
+theorem rankOneCharacter_eq_rankOneCharacter (rho : Representation k G V) (e e' : V ≃ₗ[k] k) :
+    rankOneCharacter rho e = rankOneCharacter rho e' := by
+  ext g
+  rw [rankOneCharacter_apply, rankOneCharacter_smul rho e' g, map_smul,
+    LinearEquiv.apply_symm_apply, smul_eq_mul, mul_one]
 
 end Monoid
 
@@ -175,8 +221,90 @@ theorem rankOneTwistEquiv_symm_apply (rho : Representation k G V)
   obtain ⟨y, rfl⟩ := (rankOneTwistEquiv rho sigma tau e Psi hPsi).surjective t
   simp
 
+/-- Evaluated on the vector `v` with coordinate `1`, the conjugate `g • f = σ g ∘ f ∘ ρ g⁻¹` of
+a linear map `f : V → P` is `κ(g⁻¹) • σ g (f v)`, where `κ` is the rank-one character of `V`. -/
+theorem linHom_apply_apply_symm_one (rho : Representation k G V) (sigma : Representation k G P)
+    (e : V ≃ₗ[k] k) (g : G) (f : V →ₗ[k] P) :
+    linHom rho sigma g f (e.symm 1) = rankOneCharacter rho e g⁻¹ • sigma g (f (e.symm 1)) := by
+  rw [linHom_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+    rankOneCharacter_smul rho e g⁻¹, map_smul, map_smul]
+
+/-- **Evaluation at a basis vector untwists `Hom(V, P)`.** For a rank-one representation `V` of
+character `κ` and a coordinate `e : V ≃ k`, evaluation at the vector `e.symm 1` is an equivalence
+between the conjugation representation `Hom(V, P)` and `P` twisted by `κ⁻¹`. Its inverse sends
+`x` to the linear map taking `e.symm 1` to `x`. -/
+def linHomEquivCharTwist (rho : Representation k G V) (sigma : Representation k G P)
+    (e : V ≃ₗ[k] k) :
+    (linHom rho sigma).Equiv (charTwist (rankOneCharacter rho e).toHomUnits⁻¹ sigma) :=
+  .mk e.rankOneHomEquiv.symm fun g ↦ by
+    ext f
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      e.rankOneHomEquiv_symm_apply, e.rankOneHomEquiv_symm_apply, linHom_apply_apply_symm_one,
+      charTwist_apply_apply, MonoidHom.inv_apply, ← map_inv, MonoidHom.coe_toHomUnits]
+
+/-- Evaluation at the vector with coordinate `1`. -/
+@[simp]
+theorem linHomEquivCharTwist_apply (rho : Representation k G V) (sigma : Representation k G P)
+    (e : V ≃ₗ[k] k) (f : V →ₗ[k] P) :
+    linHomEquivCharTwist rho sigma e f = f (e.symm 1) :=
+  e.rankOneHomEquiv_symm_apply f
+
+/-- The inverse of evaluation sends `x` to the linear map `v ↦ e v • x`. -/
+@[simp]
+theorem linHomEquivCharTwist_symm_apply_apply (rho : Representation k G V)
+    (sigma : Representation k G P) (e : V ≃ₗ[k] k) (x : P) (v : V) :
+    (linHomEquivCharTwist rho sigma e).symm x v = e v • x :=
+  e.rankOneHomEquiv_apply_apply x v
+
+/-- **Changing the basis vector.** If the vector with coordinate `1` for `e'` is `b • v`, where
+`v` is the vector with coordinate `1` for `e` and `b = e (e'.symm 1)`, then evaluation for `e'` is
+`b` times evaluation for `e`. -/
+theorem linHomEquivCharTwist_apply_eq_smul (rho : Representation k G V)
+    (sigma : Representation k G P) (e e' : V ≃ₗ[k] k) (f : V →ₗ[k] P) :
+    linHomEquivCharTwist rho sigma e' f = e (e'.symm 1) • linHomEquivCharTwist rho sigma e f := by
+  rw [linHomEquivCharTwist_apply, linHomEquivCharTwist_apply, ← map_smul]
+  congr 1
+  exact e.injective (by simp)
+
+variable {Q : Type*} [AddCommMonoid Q] [Module k Q]
+
+/-- **Evaluation is natural.** Postcomposing with an intertwining map `u : P → Q` and then
+evaluating is evaluating and then applying `u`, as a map to the twist of `Q`. -/
+theorem linHomEquivCharTwist_comp_compRight (rho : Representation k G V)
+    {sigma : Representation k G P} {tau : Representation k G Q} (e : V ≃ₗ[k] k)
+    (u : IntertwiningMap sigma tau) :
+    (linHomEquivCharTwist rho tau e).toIntertwiningMap.comp (u.compRight rho) =
+      (IntertwiningMap.charTwistLinearEquiv (rankOneCharacter rho e).toHomUnits⁻¹ u).comp
+        (linHomEquivCharTwist rho sigma e).toIntertwiningMap := by
+  ext f
+  simp
+
 end Group
 
 end Representation
 
 end CommSemiring
+
+section CommRing
+
+variable [CommRing k] [Group G] {V : Type w} [AddCommGroup V] [Module k V]
+  {P : Type x} [AddCommGroup P] [Module k P]
+
+namespace Representation
+
+/-- **Invariants of `Hom(V, P)`.** A linear map `f : V → P` is invariant under conjugation
+exactly when it sends the vector `v` with coordinate `1` to a vector on which `G` acts through the
+character `κ` of `V`. -/
+theorem mem_linHom_invariants_iff_rankOneCharacter_smul (rho : Representation k G V)
+    (sigma : Representation k G P) (e : V ≃ₗ[k] k) (f : V →ₗ[k] P) :
+    f ∈ (linHom rho sigma).invariants ↔
+      ∀ g, sigma g (f (e.symm 1)) = rankOneCharacter rho e g • f (e.symm 1) := by
+  simp only [mem_invariants, e.linearMap_ext_iff, linHom_apply_apply_symm_one]
+  refine forall_congr' fun g ↦ ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · conv_rhs => rw [← h]
+    rw [smul_smul, ← map_mul, mul_inv_cancel, (rankOneCharacter rho e).map_one, one_smul]
+  · rw [h, smul_smul, ← map_mul, inv_mul_cancel, (rankOneCharacter rho e).map_one, one_smul]
+
+end Representation
+
+end CommRing
