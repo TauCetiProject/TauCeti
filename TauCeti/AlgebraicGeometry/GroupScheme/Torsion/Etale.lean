@@ -11,7 +11,7 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.CommGrp_
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Basic
 import TauCeti.AlgebraicGeometry.GroupScheme.Etale
-import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Infinitesimal
+import TauCeti.AlgebraicGeometry.GroupScheme.InfinitesimalPoints.ZPow
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.FormallyEtale
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 
@@ -42,42 +42,27 @@ variable {K : Type u} [Field K]
 
 private theorem existsUnique_mulBy_lift (G : CommGrp (Over (Spec (.of K))))
     (B : CommRingCat.{u}) (t : Spec B ⟶ Spec (.of K))
-    (I : Ideal B) (hI : I ^ 2 = ⊥) (n : ℤ) (hn : (n : K) ≠ 0) :
-    let i := Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))
-    let j : Over.mk (i ≫ t) ⟶ Over.mk t := Over.homMk i
-    ∀ (x y : Over.mk t ⟶ G.X), j ≫ x ^ n = j ≫ y →
-      ∃! z : Over.mk t ⟶ G.X, j ≫ z = j ≫ x ∧ z ^ n = y := by
-  dsimp only
-  intro x y h
-  let i := Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I))
-  let j : Over.mk (i ≫ t) ⟶ Over.mk t := Over.homMk i
-  let G' := (CommGrp.forget₂Grp _).obj G
-  let r : (Over.mk t ⟶ G.X) →* (Over.mk (i ≫ t) ⟶ G.X) :=
-    ((yonedaGrp.obj G').map j.op).hom
-  -- The map of the group-valued Yoneda presheaf is precomposition by `j`.
-  have hr (a : Over.mk t ⟶ G.X) : r a = j ≫ a := rfl
+    (I : Ideal B) (hI : I ^ 2 = ⊥) (n : ℤ) (hn : (n : K) ≠ 0) (x y : Over.mk t ⟶ G.X)
+    (h : y / x ^ n ∈ infinitesimalPoints G.X (CommRingCat.ofHom (Ideal.Quotient.mk I)) t) :
+    ∃! z : Over.mk t ⟶ G.X,
+      z / x ∈ infinitesimalPoints G.X (CommRingCat.ofHom (Ideal.Quotient.mk I)) t ∧ z ^ n = y := by
   have hunit : IsUnit (n : B) := by
     obtain ⟨t', _⟩ := Spec.map_surjective t
     rw [← map_intCast t'.hom]
     exact (isUnit_iff_ne_zero.mpr hn).map t'.hom
-  have hb : Function.Bijective (fun x : r.ker ↦ x ^ n) :=
-    bijective_zpow_ker_squareZero G' t I hI n hunit
+  have hb := bijective_zpow_ker_squareZero G.X t I hI n hunit
   -- Divide the discrepancy between the desired image and the current image in the kernel.
-  let d : r.ker := ⟨y / x ^ n, by rw [MonoidHom.mem_ker, map_div, hr, hr, ← h, div_self']⟩
+  let d : infinitesimalPoints G.X (CommRingCat.ofHom (Ideal.Quotient.mk I)) t := ⟨y / x ^ n, h⟩
   obtain ⟨w, hw⟩ : ∃ w, w ^ n = d := hb.2 d
-  have hw' : (w : Over.mk t ⟶ G.X) ^ n = y / x ^ n := by
-    rw [← Subgroup.coe_zpow, hw]
-  refine ⟨(w : Over.mk t ⟶ G.X) * x, ⟨?_, ?_⟩, ?_⟩
-  · rw [← hr, map_mul, MonoidHom.mem_ker.mp w.property, one_mul, hr]
+  have hw' : (w : Over.mk t ⟶ G.X) ^ n = y / x ^ n := congrArg Subtype.val hw
+  refine ⟨(w : Over.mk t ⟶ G.X) * x, ⟨by simp, ?_⟩, ?_⟩
   · rw [mul_zpow, hw', div_mul_cancel]
   · rintro z ⟨hz, hzy⟩
-    let v : r.ker := ⟨z / x, by rw [MonoidHom.mem_ker, map_div, hr, hr, hz, div_self']⟩
+    let v : infinitesimalPoints G.X (CommRingCat.ofHom (Ideal.Quotient.mk I)) t := ⟨z / x, hz⟩
     have hv : v ^ n = w ^ n := by
       rw [hw]
-      apply Subtype.ext
-      simp only [Subgroup.coe_zpow, v, d, div_zpow, hzy]
-    have hwz : z / x = (w : Over.mk t ⟶ G.X) := congrArg Subtype.val (hb.1 hv)
-    exact div_eq_iff_eq_mul.mp hwz
+      exact Subtype.ext (by simp only [Subgroup.coe_zpow, v, div_zpow, hzy, d])
+    exact div_eq_iff_eq_mul.mp (congrArg Subtype.val (hb.1 hv))
 
 private theorem formallyEtale_openImmersion_comp_zpow
     (G : CommGrp (Over (Spec (.of K)))) [Smooth G.X.hom]
@@ -105,17 +90,16 @@ private theorem formallyEtale_openImmersion_comp_zpow
     apply Over.OverMorphism.ext
     simpa only [j, x, y, i, f, Over.comp_left, Over.homMk_left, ← Category.assoc, hl] using h
   obtain ⟨z, ⟨hz, hzb⟩, huniq⟩ :=
-    existsUnique_mulBy_lift G B t I hI n hn x y hx
+    existsUnique_mulBy_lift G B t I hI n hn x y (div_mem_infinitesimalPoints_iff.2 hx.symm)
   have hi : AlgebraicGeometry.IsFirstOrderThickening i :=
     AlgebraicGeometry.IsFirstOrderThickening.SpecMap_quotient_mk hI
   have hza : i ≫ z.left = a ≫ u := by
-    simpa only [x, Over.comp_left, Over.homMk_left, ← Category.assoc, hl]
-      using congrArg Over.Hom.left hz
+    simpa only [j, i, x, Over.comp_left, Over.homMk_left, ← Category.assoc, hl]
+      using congrArg Over.Hom.left (div_mem_infinitesimalPoints_iff.1 hz)
   -- The correction has the same reduction, so it still lands in the original chart.
   have hzu : Set.range z.left ⊆ Set.range u := by
-    rintro v ⟨v', rfl⟩
-    obtain ⟨v₀, rfl⟩ := i.surjective v'
-    exact ⟨a v₀, by rw [← Scheme.Hom.comp_apply, ← hza, Scheme.Hom.comp_apply]⟩
+    rw [← range_eq_range_of_surjective _ _ i rfl, hza, Scheme.Hom.comp_base, TopCat.coe_comp]
+    exact Set.range_comp_subset_range _ _
   let z' := IsOpenImmersion.lift u z.left hzu
   have hz'u : z' ≫ u = z.left := IsOpenImmersion.lift_fac _ _ _
   refine ⟨z', ⟨(cancel_mono u).1 ?_, ?_⟩, ?_⟩
@@ -132,7 +116,8 @@ private theorem formallyEtale_openImmersion_comp_zpow
       rw [← hpow]
       exact Over.OverMorphism.ext (by
         simpa only [z₁, y, f, Over.comp_left, Over.homMk_left, Category.assoc] using hz₀f)
-    exact (cancel_mono u).1 ((congrArg Over.Hom.left (huniq z₁ ⟨hz₁, hz₁f⟩)).trans hz'u.symm)
+    exact (cancel_mono u).1 ((congrArg Over.Hom.left
+      (huniq z₁ ⟨div_mem_infinitesimalPoints_iff.2 hz₁, hz₁f⟩)).trans hz'u.symm)
 
 /-- The multiplication-by-`n` endomorphism of a smooth commutative group scheme over a field
 is étale when `n` is nonzero in the field. -/

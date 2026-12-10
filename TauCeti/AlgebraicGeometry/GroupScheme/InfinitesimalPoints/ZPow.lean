@@ -6,24 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Pullbacks
-public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
+public import TauCeti.AlgebraicGeometry.GroupScheme.InfinitesimalPoints
 import TauCeti.AlgebraicGeometry.Morphisms.Thickening
 import TauCeti.AlgebraicGeometry.Scheme.AffinePoints
 
 /-!
-# Multiplication on the kernel of square-zero reduction
+# Powers of infinitesimal points for a square-zero reduction
 
-In affine coordinates near the identity of a group scheme over a field, an infinitesimal
-point differs from the identity by a square-zero correction. The product of two such points
-adds their corrections. Consequently multiplication by an integer invertible on the test
-ring acts bijectively on the kernel of reduction.
+In affine coordinates near the identity of a group scheme over a field, a point that is
+infinitesimal for the reduction `B ⟶ B ⧸ I` modulo a square-zero ideal differs from the identity
+by a square-zero correction. The product of two such points adds their corrections. Consequently
+multiplication by an integer invertible on the test ring acts bijectively on these
+infinitesimal points (`TauCeti.GroupScheme.infinitesimalPoints`).
 
 ## Main results
 
 * `TauCeti.GroupScheme.bijective_zpow_ker_squareZero`: for a group scheme over a field, an
   affine test scheme `Spec B` and an ideal `I` of `B` with `I ^ 2 = ⊥`, multiplication by an
-  integer that is a unit in `B` is bijective on the points over `Spec B` that reduce to the
-  identity modulo `I`.
+  integer that is a unit in `B` is bijective on the points over `Spec B` that are infinitesimal
+  for the reduction modulo `I`, that is, that reduce to the identity modulo `I`.
 
 ## References
 
@@ -170,55 +171,35 @@ private lemma tripleRing_spec_hom_ext {B R : CommRingCat.{u}} (I : Ideal B)
     (congrArg CommRingCat.Hom.hom (Spec.map_injective h₂))
     (congrArg CommRingCat.Hom.hom (Spec.map_injective h₃))
 
-private abbrev quotientPointHom {S : Scheme.{u}} {B : CommRingCat.{u}} (t : Spec B ⟶ S)
-    (I : Ideal B) :
-    Over.mk (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) ≫ t) ⟶ Over.mk t :=
-  Over.homMk (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)))
-
-private abbrev reductionKernel {S : Scheme.{u}} (G : Grp (Over S)) {B : CommRingCat.{u}}
-    (t : Spec B ⟶ S) (I : Ideal B) : Subgroup (Over.mk t ⟶ G.X) :=
-  ((yonedaGrp.obj G).map (quotientPointHom t I).op).hom.ker
-
-private lemma reduction_point_eq_one {S : Scheme.{u}} (G : Grp (Over S))
-    {B : CommRingCat.{u}} (t : Spec B ⟶ S) (I : Ideal B) (x : reductionKernel G t I) :
-    quotientPointHom t I ≫ (x : Over.mk t ⟶ G.X) = 1 :=
-  MonoidHom.mem_ker.mp x.property
-
-private lemma coordinate_eq_mod {S : Scheme.{u}} (G : Grp (Over S))
-    {B R : CommRingCat.{u}} {t : Spec B ⟶ S} {I : Ideal B} {x : reductionKernel G t I}
-    (inc : Spec R ⟶ G.X.left) [Mono inc] {a e : R →+* B}
-    (ha : Spec.map (CommRingCat.ofHom a) ≫ inc = (x : Over.mk t ⟶ G.X).left)
-    (he : Spec.map (CommRingCat.ofHom e) ≫ inc = (1 : Over.mk t ⟶ G.X).left) :
+private lemma coordinate_eq_mod {S : Scheme.{u}} (G : Over S) [GrpObj G]
+    {B R : CommRingCat.{u}} {t : Spec B ⟶ S} {I : Ideal B}
+    {x : infinitesimalPoints G (CommRingCat.ofHom (Ideal.Quotient.mk I)) t}
+    (inc : Spec R ⟶ G.left) [Mono inc] {a e : R →+* B}
+    (ha : Spec.map (CommRingCat.ofHom a) ≫ inc = (x : Over.mk t ⟶ G).left)
+    (he : Spec.map (CommRingCat.ofHom e) ≫ inc = (1 : Over.mk t ⟶ G).left) :
     (Ideal.Quotient.mk I).comp a = (Ideal.Quotient.mk I).comp e := by
   apply inc.eq_of_specMap_comp_eq (B := CommRingCat.of (B ⧸ I))
-  have h := (reduction_point_eq_one G t I x).trans
-    (MonObj.comp_one (M := G.X) (quotientPointHom t I)).symm
-  simpa only [Over.comp_left, quotientPointHom, Over.homMk_left,
-    CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc, ha, he] using congrArg Over.Hom.left h
+  simpa only [CommRingCat.ofHom_comp, Spec.map_comp, Category.assoc, ha, he] using
+    mem_infinitesimalPoints_iff_left.1 x.property
 
-private lemma chart_coordinates {S : Scheme.{u}} (G : Grp (Over S))
+private lemma chart_coordinates {S : Scheme.{u}} (G : Over S) [GrpObj G]
     {B R : CommRingCat.{u}} {t : Spec B ⟶ S} {I : Ideal B}
-    (hI : I ^ 2 = ⊥) (inc : Spec R ⟶ G.X.left) [IsOpenImmersion inc]
-    (hinc : Set.range (1 : Over.mk t ⟶ G.X).left ⊆ Set.range inc)
-    (x : reductionKernel G t I) :
-    ∃ a : R →+* B, Spec.map (CommRingCat.ofHom a) ≫ inc = (x : Over.mk t ⟶ G.X).left := by
-  apply inc.exists_specMap_comp_eq_of_range_subset
-  let j := quotientPointHom t I
-  have : IsFirstOrderThickening j.left :=
-    IsFirstOrderThickening.SpecMap_quotient_mk hI
-  have h := (reduction_point_eq_one G t I x).trans (MonObj.comp_one (M := G.X) j).symm
-  calc
-    Set.range (x : Over.mk t ⟶ G.X).left = Set.range (j ≫ (x : Over.mk t ⟶ G.X)).left :=
-      (range_eq_range_of_surjective _ _ j.left (by simp only [Over.comp_left])).symm
-    _ = Set.range (1 : Over.mk t ⟶ G.X).left :=
-      range_eq_range_of_surjective _ _ j.left (by
-        simpa only [Over.comp_left] using congrArg Over.Hom.left h.symm)
-    _ ⊆ Set.range inc := hinc
+    (hI : I ^ 2 = ⊥) (inc : Spec R ⟶ G.left) [IsOpenImmersion inc]
+    (hinc : (1 : Over.mk t ⟶ G).left ⁻¹ᵁ inc.opensRange = ⊤)
+    (x : infinitesimalPoints G (CommRingCat.ofHom (Ideal.Quotient.mk I)) t) :
+    ∃ a : R →+* B, Spec.map (CommRingCat.ofHom a) ≫ inc = (x : Over.mk t ⟶ G).left := by
+  have := IsFirstOrderThickening.SpecMap_quotient_mk hI
+  have hx := preimage_left_eq_top_of_mem_infinitesimalPoints hinc x.property
+  refine inc.exists_specMap_comp_eq_of_range_subset _ ?_
+  rintro _ ⟨p, rfl⟩
+  have hp : p ∈ (x : Over.mk t ⟶ G).left ⁻¹ᵁ inc.opensRange := hx ▸ trivial
+  exact hp
 
-private lemma chart_point_eq_of_coord {S : Scheme.{u}} (G : Grp (Over S))
+private lemma chart_point_eq_of_coord {S : Scheme.{u}} (G : Over S) [GrpObj G]
     {B R : CommRingCat.{u}} {t : Spec B ⟶ S} {I : Ideal B}
-    (inc : Spec R ⟶ G.X.left) (c : reductionKernel G t I → R →+* B)
-    (hc : ∀ x, Spec.map (CommRingCat.ofHom (c x)) ≫ inc = (x : Over.mk t ⟶ G.X).left) :
+    (inc : Spec R ⟶ G.left)
+    (c : infinitesimalPoints G (CommRingCat.ofHom (Ideal.Quotient.mk I)) t → R →+* B)
+    (hc : ∀ x, Spec.map (CommRingCat.ofHom (c x)) ≫ inc = (x : Over.mk t ⟶ G).left) :
     Function.Injective c := by
   intro x y h
   apply Subtype.ext
@@ -264,14 +245,14 @@ private lemma overTripleMap_comp_specMap {S X : Scheme.{u}} {B R : CommRingCat.{
     ← CommRingCat.ofHom_comp]
 
 private lemma exists_triple_point {A B R : CommRingCat.{u}}
-    (G : Grp (Over (Spec A))) {t : Spec B ⟶ Spec A} (I : Ideal B) (inc : Spec R ⟶ G.X.left)
-    {x y z : Over.mk t ⟶ G.X} {a b c : R →+* B}
+    (G : Over (Spec A)) {t : Spec B ⟶ Spec A} (I : Ideal B) (inc : Spec R ⟶ G.left)
+    {x y z : Over.mk t ⟶ G} {a b c : R →+* B}
     (ha : Spec.map (CommRingCat.ofHom a) ≫ inc = x.left)
     (hb : Spec.map (CommRingCat.ofHom b) ≫ inc = y.left)
     (hc : Spec.map (CommRingCat.ofHom c) ≫ inc = z.left)
     (h₁ : (Ideal.Quotient.mk I).comp a = (Ideal.Quotient.mk I).comp c)
     (h₂ : (Ideal.Quotient.mk I).comp b = (Ideal.Quotient.mk I).comp c) :
-    ∃ p : Over.mk (tripleBase t I) ⟶ G.X,
+    ∃ p : Over.mk (tripleBase t I) ⟶ G,
       p.left = Spec.map (CommRingCat.ofHom (tripleLift I a b c h₁ h₂)) ≫ inc ∧
       triplePointFst t I ≫ p = x ∧ triplePointSnd t I ≫ p = y ∧
       triplePointTrd t I ≫ p = z := by
@@ -284,20 +265,20 @@ private lemma exists_triple_point {A B R : CommRingCat.{u}}
   have hf₃ : (triplePointTrd t I).left ≫ f = z.left :=
     (overTripleMap_comp_specMap (t := t) inc lift (tripleTrd I) rfl).trans hc
   have hbase_of_projection (j : Over.mk t ⟶ Over.mk (tripleBase t I))
-      (g : Over.mk t ⟶ G.X) (hj : j.left ≫ f = g.left) :
-      j.left ≫ f ≫ G.X.hom = j.left ≫ tripleBase t I := by
+      (g : Over.mk t ⟶ G) (hj : j.left ≫ f = g.left) :
+      j.left ≫ f ≫ G.hom = j.left ≫ tripleBase t I := by
     rw [← Category.assoc, hj]
     exact (Over.w g).trans (Over.w j).symm
-  have hbase : f ≫ G.X.hom = tripleBase t I :=
+  have hbase : f ≫ G.hom = tripleBase t I :=
     tripleRing_spec_hom_ext I (hbase_of_projection (triplePointFst t I) x hf₁)
       (hbase_of_projection (triplePointSnd t I) y hf₂)
       (hbase_of_projection (triplePointTrd t I) z hf₃)
   exact ⟨Over.homMk f hbase, rfl, Over.OverMorphism.ext hf₁, Over.OverMorphism.ext hf₂,
     Over.OverMorphism.ext hf₃⟩
 
-private lemma comp_chart {S : Scheme.{u}} (G : Grp (Over S))
+private lemma comp_chart {S : Scheme.{u}} (G : Over S)
     {B R : CommRingCat.{u}} {t : Spec B ⟶ S} {I : Ideal B}
-    (inc : Spec R ⟶ G.X.left) {p : Over.mk (tripleBase t I) ⟶ G.X}
+    (inc : Spec R ⟶ G.left) {p : Over.mk (tripleBase t I) ⟶ G}
     {a : R →+* squareZeroTriple I} (ha : p.left = Spec.map (CommRingCat.ofHom a) ≫ inc)
     (f : squareZeroTriple I →+* B) (hf : f.comp (tripleDiagonal I) = RingHom.id B) :
     (overTripleMap t I f hf ≫ p).left =
@@ -313,11 +294,11 @@ private lemma tripleCombine_comp_tripleDiagonal {B : Type u} [CommRing B] (I : I
   simp [tripleDiagonal, tripleCombine_comp_tripleLift_apply]
 
 private lemma chart_coordinates_mul {A B R : CommRingCat.{u}}
-    (G : Grp (Over (Spec A))) {t : Spec B ⟶ Spec A} {I : Ideal B} (hI : I ^ 2 = ⊥)
-    (inc : Spec R ⟶ G.X.left) [IsOpenImmersion inc]
-    (c : reductionKernel G t I → R →+* B)
-    (hc : ∀ x, Spec.map (CommRingCat.ofHom (c x)) ≫ inc = (x : Over.mk t ⟶ G.X).left)
-    (x y : reductionKernel G t I) (r : R) :
+    (G : Over (Spec A)) [GrpObj G] {t : Spec B ⟶ Spec A} {I : Ideal B} (hI : I ^ 2 = ⊥)
+    (inc : Spec R ⟶ G.left) [IsOpenImmersion inc]
+    (c : infinitesimalPoints G (CommRingCat.ofHom (Ideal.Quotient.mk I)) t → R →+* B)
+    (hc : ∀ x, Spec.map (CommRingCat.ofHom (c x)) ≫ inc = (x : Over.mk t ⟶ G).left)
+    (x y : infinitesimalPoints G (CommRingCat.ofHom (Ideal.Quotient.mk I)) t) (r : R) :
     c (x * y) r - c 1 r = (c x r - c 1 r) + (c y r - c 1 r) := by
   have hx := coordinate_eq_mod G inc (hc x) (hc 1)
   have hy := coordinate_eq_mod G inc (hc y) (hc 1)
@@ -336,7 +317,8 @@ private lemma chart_coordinates_mul {A B R : CommRingCat.{u}}
     exact fun _ ↦ Set.mem_range_self _
   obtain ⟨d, hd⟩ := inc.exists_specMap_comp_eq_of_range_subset (p * q).left hrange
   have hd_comp (f : squareZeroTriple I →+* B)
-      (hf : f.comp (tripleDiagonal I) = RingHom.id B) (z : reductionKernel G t I)
+      (hf : f.comp (tripleDiagonal I) = RingHom.id B)
+      (z : infinitesimalPoints G (CommRingCat.ofHom (Ideal.Quotient.mk I)) t)
       (hz : overTripleMap t I f hf ≫ (p * q) = z) : f (d r) = c z r := by
     simpa only [RingHom.comp_apply] using RingHom.congr_fun
       (inc.eq_of_specMap_comp_eq ((comp_chart G inc hd.symm f hf).symm.trans
@@ -360,12 +342,13 @@ private lemma chart_coordinates_mul {A B R : CommRingCat.{u}}
   ring
 
 private lemma exists_scaled_coordinates {A B R : CommRingCat.{u}}
-    (G : Grp (Over (Spec A))) {t : Spec B ⟶ Spec A} {I : Ideal B} (hI : I ^ 2 = ⊥)
-    (inc : Spec R ⟶ G.X.left) [IsOpenImmersion inc]
-    (c : reductionKernel G t I → R →+* B)
-    (hc : ∀ x, Spec.map (CommRingCat.ofHom (c x)) ≫ inc = (x : Over.mk t ⟶ G.X).left)
-    (a : B) (x : reductionKernel G t I) :
-    ∃ y : reductionKernel G t I, ∀ r, c y r - c 1 r = a * (c x r - c 1 r) := by
+    (G : Over (Spec A)) [GrpObj G] {t : Spec B ⟶ Spec A} {I : Ideal B} (hI : I ^ 2 = ⊥)
+    (inc : Spec R ⟶ G.left) [IsOpenImmersion inc]
+    (c : infinitesimalPoints G (CommRingCat.ofHom (Ideal.Quotient.mk I)) t → R →+* B)
+    (hc : ∀ x, Spec.map (CommRingCat.ofHom (c x)) ≫ inc = (x : Over.mk t ⟶ G).left)
+    (a : B) (x : infinitesimalPoints G (CommRingCat.ofHom (Ideal.Quotient.mk I)) t) :
+    ∃ y : infinitesimalPoints G (CommRingCat.ofHom (Ideal.Quotient.mk I)) t,
+      ∀ r, c y r - c 1 r = a * (c x r - c 1 r) := by
   have hx := coordinate_eq_mod G inc (hc x) (hc 1)
   obtain ⟨p, hp, -, -, -⟩ := exists_triple_point G I inc (hc x) (hc 1) (hc 1) hx rfl
   let f := tripleCombine I hI a 0
@@ -380,14 +363,11 @@ private lemma exists_scaled_coordinates {A B R : CommRingCat.{u}}
     simp only [RingHom.comp_apply] at he
     rw [RingHom.comp_apply, tripleCombine_comp_tripleLift_apply]
     simp [he]
-  have hred : quotientPointHom t I ≫ (j ≫ p) = 1 := by
-    rw [← MonObj.comp_one (quotientPointHom t I)]
-    apply Over.OverMorphism.ext
-    have he : Spec.map (CommRingCat.ofHom (c 1)) ≫ inc = (1 : Over.mk t ⟶ G.X).left := hc 1
-    simp only [Over.comp_left _ _ _ (quotientPointHom t I), hd, ← he]
-    simp only [quotientPointHom, Over.homMk_left, ← Category.assoc, ← Spec.map_comp,
-      ← CommRingCat.ofHom_comp, hmod]
-  let y : reductionKernel G t I := ⟨j ≫ p, MonoidHom.mem_ker.mpr hred⟩
+  have hred : j ≫ p ∈ infinitesimalPoints G (CommRingCat.ofHom (Ideal.Quotient.mk I)) t := by
+    have he : Spec.map (CommRingCat.ofHom (c 1)) ≫ inc = (1 : Over.mk t ⟶ G).left := hc 1
+    rw [mem_infinitesimalPoints_iff_left, hd, ← he]
+    simp only [← Category.assoc, ← Spec.map_comp, ← CommRingCat.ofHom_comp, hmod]
+  let y : infinitesimalPoints G (CommRingCat.ofHom (Ideal.Quotient.mk I)) t := ⟨j ≫ p, hred⟩
   refine ⟨y, fun r ↦ ?_⟩
   have heq : c y = d := inc.eq_of_specMap_comp_eq ((hc y).trans hd)
   simp [heq, d, f, tripleCombine_comp_tripleLift_apply]
@@ -395,32 +375,31 @@ private lemma exists_scaled_coordinates {A B R : CommRingCat.{u}}
 /-- If an integer is a unit on an affine test scheme, multiplication by it is bijective on the
 kernel of reduction of points of a group scheme over a square-zero ideal. -/
 public theorem bijective_zpow_ker_squareZero {K : Type u} [Field K]
-    (G : Grp (Over (Spec (.of K)))) {B : CommRingCat.{u}} (t : Spec B ⟶ Spec (.of K))
+    (G : Over (Spec (.of K))) [GrpObj G] {B : CommRingCat.{u}} (t : Spec B ⟶ Spec (.of K))
     (I : Ideal B) (hI : I ^ 2 = ⊥) (n : ℤ) (hn : IsUnit (n : B)) :
-    let j : Over.mk (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) ≫ t) ⟶ Over.mk t :=
-      Over.homMk (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)))
-    Function.Bijective (fun x : ((yonedaGrp.obj G).map j.op).hom.ker ↦ x ^ n) := by
-  -- Name the subgroup in the statement using the same abbreviation as the coordinate lemmas.
-  change Function.Bijective (fun x : reductionKernel G t I ↦ x ^ n)
-  let e := η[G.X].left (default : Spec (.of K))
-  let cover := G.X.left.affineOpenCover
+    Function.Bijective
+      (fun x : infinitesimalPoints G (CommRingCat.ofHom (Ideal.Quotient.mk I)) t ↦ x ^ n) := by
+  let e := η[G].left (default : Spec (.of K))
+  let cover := G.left.affineOpenCover
   let i := cover.idx e
   let R := cover.X i
-  let inc : Spec R ⟶ G.X.left := cover.f i
-  have he : Set.range (1 : Over.mk t ⟶ G.X).left ⊆ Set.range inc := by
-    rintro _ ⟨w, rfl⟩
+  let inc : Spec R ⟶ G.left := cover.f i
+  have he : (1 : Over.mk t ⟶ G).left ⁻¹ᵁ inc.opensRange = ⊤ := by
+    refine top_le_iff.1 fun w _ ↦ ?_
+    change (1 : Over.mk t ⟶ G).left w ∈ Set.range inc
     -- The identity-valued point is the structure map followed by the unit section.
     rw [Hom.one_def, Over.comp_left, Over.toUnit_left, Scheme.Hom.comp_apply,
       Subsingleton.elim ((Over.mk t).hom w) default]
     exact cover.covers e
   choose c hc using chart_coordinates G hI inc he
-  let D : reductionKernel G t I →* Multiplicative (R → B) :=
+  let D : infinitesimalPoints G (CommRingCat.ofHom (Ideal.Quotient.mk I)) t →*
+      Multiplicative (R → B) :=
     { toFun := fun x ↦ Multiplicative.ofAdd (fun r ↦ c x r - c 1 r)
       map_one' := by ext r; exact sub_self _
       map_mul' := fun x y ↦ by
         ext r
         exact chart_coordinates_mul G hI inc c hc x y r }
-  have hpow (x : reductionKernel G t I) (r : R) :
+  have hpow (x : infinitesimalPoints G (CommRingCat.ofHom (Ideal.Quotient.mk I)) t) (r : R) :
       c (x ^ n) r - c 1 r = (n : B) * (c x r - c 1 r) := by
     have h := congrArg (fun d : Multiplicative (R → B) ↦ d.toAdd r) (D.map_zpow x n)
     simpa only [D, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd,
@@ -434,7 +413,7 @@ public theorem bijective_zpow_ker_squareZero {K : Type u} [Field K]
     have he : c x r - c 1 r = c y r - c 1 r := by
       apply hn.mul_right_injective
       exact (hpow x r).symm.trans
-        ((congrArg (fun z : reductionKernel G t I ↦ c z r - c 1 r) hxy).trans (hpow y r))
+        ((congrArg (fun z ↦ c z r - c 1 r) hxy).trans (hpow y r))
     exact sub_left_inj.mp he
   · intro x
     obtain ⟨u, hu⟩ := hn
