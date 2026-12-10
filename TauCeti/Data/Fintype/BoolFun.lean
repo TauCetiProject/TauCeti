@@ -17,12 +17,13 @@ A function `x : ι → Bool` on a finite type is the indicator of the finset `{i
 exactly `C(card ι, k)` such functions take the value `true` at `k` points. Consequently a sum
 over all Boolean functions of a quantity that depends only on the number of `true` values
 reduces to a sum over that number, weighted by binomial coefficients
-(`Fintype.sum_apply_card_filter_eq_true`). The functions with `k` values `true` that are
-`true` on a fixed finset `T` correspond to the `k`-element finsets that contain `T`
-(`Fintype.card_filter_card_eq_true_and_forall_mem`). This is the Boolean-function form of Mathlib's
+(`Fintype.sum_apply_card_filter_eq_true`). This is the Boolean-function form of Mathlib's
 `Finset.sum_powerset_apply_card`. Configurations of `±1` spins are Boolean functions, and their
 total spin depends only on this count, so the identity groups the configurations of a mean-field
 model by their magnetisation.
+
+The functions with `k` values `true` that are `true` on a fixed finset `T` correspond to the
+`k`-element finsets that contain `T` (`Fintype.card_filter_card_eq_true_and_forall_mem`).
 -/
 
 public section
