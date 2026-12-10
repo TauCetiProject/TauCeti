@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.QuantumTorus.Basic
+public import Mathlib.GroupTheory.OrderOfElement
 
 /-!
 # Faithful based charts
@@ -19,8 +20,10 @@ separate from any requirement that the chart generate the ambient algebra.
 algebra maps from the based quantum torus, with `BasedChart.evalEquiv` identifying
 these two presentations. `BasedChart.map` transports charts along injective ambient
 algebra maps, and `BasedChart.comap` pulls them back along injective lattice maps
-preserving the integral form. `BasedChart.ext_coordinate` shows that a chart is uniquely
-determined by its `BasedChart.coordinate` values in any lattice basis, and
+preserving the integral form, and at an infinite-order parameter
+`BasedChart.form_eq_of_map_monomial` recovers preservation of the integral form from
+monomial transport along an algebra map. `BasedChart.ext_coordinate` shows that a chart is
+uniquely determined by its `BasedChart.coordinate` values in any lattice basis, and
 `BasedChart.untwistedEquiv` recovers ordinary Laurent charts when the twists are one.
 
 ## References
@@ -82,6 +85,11 @@ noncomputable def eval (M : BasedChart u Λ B) : QuantumTorus R L u Λ →ₐ[R]
 theorem eval_monomial (M : BasedChart u Λ B) (a : L) :
     M.eval (QuantumTorus.monomial u Λ a) = M.monomial a :=
   QuantumTorus.lift_monomial ..
+
+/-- Every normalized monomial lies in the range of `M.eval`. -/
+theorem monomial_mem_range (M : BasedChart u Λ B) (a : L) :
+    (M.monomial a : B) ∈ M.eval.range :=
+  ⟨QuantumTorus.monomial u Λ a, M.eval_monomial a⟩
 
 /-- Chart evaluation is the linear extension along the normalized monomial basis. -/
 theorem eval_toLinearMap (M : BasedChart u Λ B) :
@@ -274,6 +282,16 @@ theorem eval_repr_symm (M : BasedChart u Λ B) (c : L →₀ R) :
   rw [← AlgHom.toLinearMap_apply, M.eval_toLinearMap, Module.Basis.constr_apply,
     LinearEquiv.apply_symm_apply]
 
+/-- If two charts agree on all monomials appearing in a finite coefficient family, its
+evaluations in the two charts are equal, even when their forms differ. -/
+theorem eval_repr_symm_eq_of_eqOn {u₂ : Rˣ} {Λ₂ : LinearMap.BilinForm ℤ L}
+    (M : BasedChart u Λ B) (N : BasedChart u₂ Λ₂ B)
+    (p : L →₀ R) (h : ∀ a ∈ p.support, M.monomial a = N.monomial a) :
+    M.eval ((QuantumTorus.basis u Λ).repr.symm p) =
+      N.eval ((QuantumTorus.basis u₂ Λ₂).repr.symm p) := by
+  rw [M.eval_repr_symm, N.eval_repr_symm]
+  exact Finset.sum_congr rfl fun a ha ↦ by simp only [h a ha]
+
 /-- The underlying inverse of a chart monomial, including the diagonal correction
 for a non-alternating form. -/
 theorem val_inv_monomial (M : BasedChart u Λ B) (a : L) :
@@ -449,6 +467,32 @@ theorem reindex_monomial (M : BasedChart u Λ B) (e : L ≃ₗ[ℤ] L')
     (M.reindex e he).monomial a = M.monomial (e.symm a) :=
   (rfl)
 
+/-- Reindexing a coefficient family and its chart together preserves its evaluation. -/
+theorem eval_reindex_repr_symm (M : BasedChart u Λ B) (e : L ≃ₗ[ℤ] L')
+    (he : ∀ a b, Λ' (e a) (e b) = Λ a b) (p : L →₀ R) :
+    (M.reindex e he).eval
+        ((QuantumTorus.basis u Λ').repr.symm (Finsupp.domLCongr (R := R) e.toEquiv p)) =
+      M.eval ((QuantumTorus.basis u Λ).repr.symm p) := by
+  simp only [eval_repr_symm, ← Finsupp.linearCombination_apply, Finsupp.domLCongr_apply,
+    Finsupp.domCongr_apply, Finsupp.linearCombination_equivMapDomain]
+  congr 2
+  funext a
+  simp
+
+/-- Reindexing the lattice leaves the embedded chart range unchanged. -/
+@[simp]
+theorem eval_range_reindex (M : BasedChart u Λ B) (e : L ≃ₗ[ℤ] L')
+    (he : ∀ a b, Λ' (e a) (e b) = Λ a b) :
+    (M.reindex e he).eval.range = M.eval.range := by
+  let e' := (QuantumTorus.basis u Λ).repr.trans
+    ((Finsupp.domLCongr e.toEquiv).trans (QuantumTorus.basis u Λ').repr.symm)
+  have heval : (M.reindex e he).eval ∘ e' = M.eval := by
+    funext p
+    simpa only [Function.comp_apply, e', LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
+      using M.eval_reindex_repr_symm e he ((QuantumTorus.basis u Λ).repr p)
+  apply SetLike.coe_injective
+  exact (e'.surjective.range_comp (M.reindex e he).eval).symm.trans (congrArg Set.range heval)
+
 @[simp]
 theorem reindex_refl (M : BasedChart u Λ B) :
     M.reindex (LinearEquiv.refl ℤ L) (fun _ _ ↦ rfl) = M := by
@@ -496,6 +540,20 @@ theorem reindex_map (M : BasedChart u Λ B) (e : L ≃ₗ[ℤ] L')
     (M.map f hf).reindex e he = (M.reindex e he).map f hf := by
   ext a
   simp
+
+/-- At an infinite-order parameter, an algebra map transporting the monomials of one based
+chart to another along an additive map forces the bilinear forms to agree on transported
+exponents. -/
+theorem form_eq_of_map_monomial (M : BasedChart u Λ D) (N : BasedChart u Λ' B)
+    (hu : ¬ IsOfFinOrder u) (e : L →+ L') (f : B →ₐ[R] D)
+    (hf : ∀ a, f (N.monomial (e a) : B) = M.monomial a) (a b : L) :
+    Λ' (e a) (e b) = Λ a b := by
+  apply injective_zpow_iff_not_isOfFinOrder.mpr hu
+  apply Units.ext
+  apply M.algebraMap_injective
+  have h := congrArg f (N.val_monomial_mul (e a) (e b))
+  simp only [map_mul, f.commutes, ← e.map_add, hf, M.val_monomial_mul, Algebra.smul_def] at h
+  exact ((M.monomial (a + b)).mul_left_inj.mp h).symm
 
 end Reindex
 

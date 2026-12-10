@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Contractible
-public import Mathlib.Analysis.InnerProductSpace.ProdL2
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
+public import TauCeti.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
+public import TauCeti.Geometry.Manifold.MFDeriv.Opens
 public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Action
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
@@ -52,6 +53,7 @@ this with completeness to construct a `TauCeti.HyperbolicMetric`.
   is the same formula for the bundled metric `riemannianMetric`);
   `TauCeti.UpperHalfSpace.norm_def` and `TauCeti.UpperHalfSpace.eNorm_def` are the corresponding
   norm forms.
+* `TauCeti.UpperHalfSpace.finrank_model`: the model space `E × ℝ` has dimension `dim E + 1`.
 * `TauCeti.UpperHalfSpace.contMDiff_coe_comp_iff`: a map into the upper half-space is `C^n` iff
   its composite with the inclusion into `E × ℝ` is.
 * `TauCeti.UpperHalfSpace.tangentSpaceCastModel_mfderiv` and
@@ -138,6 +140,12 @@ def mk (p : WithLp 2 (E × ℝ)) (hp : 0 < p.snd) : UpperHalfSpace E :=
 theorem coe_mk (p : WithLp 2 (E × ℝ)) (hp : 0 < p.snd) : (mk p hp : WithLp 2 (E × ℝ)) = p :=
   (rfl)
 
+/-- The horizontal coordinate of `mk p hp` is that of `p`. Not a simp lemma: simp already
+reaches the right-hand side through `coe_mk`. -/
+theorem fst_mk (p : WithLp 2 (E × ℝ)) (hp : 0 < p.snd) :
+    (mk p hp : WithLp 2 (E × ℝ)).fst = p.fst :=
+  (rfl)
+
 /-- A point of the upper half-space is determined by the point of `E × ℝ` it represents. -/
 theorem coe_injective : Function.Injective (coe : UpperHalfSpace E → WithLp 2 (E × ℝ)) :=
   Subtype.val_injective
@@ -163,6 +171,11 @@ theorem coe_ne_toLp (x : UpperHalfSpace E) (a : E) :
     (x : WithLp 2 (E × ℝ)) ≠ WithLp.toLp 2 (a, 0) := fun h ↦
   (height_pos x).ne' (by simpa [← snd_coe] using congrArg WithLp.snd h)
 
+/-- A point of the upper half-space has nonzero last coordinate in `E × ℝ`. -/
+theorem snd_coe_ne_zero (x : UpperHalfSpace E) : (x : WithLp 2 (E × ℝ)).snd ≠ 0 := by
+  rw [snd_coe]
+  exact (height_pos x).ne'
+
 @[simp]
 theorem mk_coe (x : UpperHalfSpace E) :
     mk (x : WithLp 2 (E × ℝ)) (by rw [snd_coe]; exact height_pos x) = x :=
@@ -171,6 +184,25 @@ theorem mk_coe (x : UpperHalfSpace E) :
 @[simp]
 theorem height_mk (p : WithLp 2 (E × ℝ)) (hp : 0 < p.snd) : height (mk p hp) = p.snd :=
   (rfl)
+
+/-- The base point `(0, 1)` of the upper half-space. -/
+def basePoint : UpperHalfSpace E :=
+  mk (WithLp.toLp 2 (0, 1)) (by simp)
+
+/-- The base point is the point of the upper half-space built from `(0, 1)`. -/
+theorem basePoint_def : (basePoint : UpperHalfSpace E) = mk (WithLp.toLp 2 (0, 1)) (by simp) :=
+  (rfl)
+
+/-- The base point is `(0, 1)` in `E × ℝ`. -/
+@[simp]
+theorem coe_basePoint :
+    (basePoint : UpperHalfSpace E) = (WithLp.toLp 2 ((0 : E), (1 : ℝ)) : WithLp 2 (E × ℝ)) :=
+  coe_mk _ _
+
+/-- The base point has height `1`. -/
+@[simp]
+theorem height_basePoint : height (basePoint : UpperHalfSpace E) = 1 :=
+  height_mk _ _
 
 /-- Two points of the upper half-space with the same horizontal coordinate and the same height
 are equal. -/
@@ -229,10 +261,44 @@ theorem contMDiff_coe :
       (coe : UpperHalfSpace E → WithLp 2 (E × ℝ)) :=
   contMDiff_subtypeVal (U := upperHalfSpaceOpens E)
 
+variable (E) in
+/-- The model space `E × ℝ` of the upper half-space has dimension `dim E + 1`. -/
+theorem finrank_model [FiniteDimensional ℝ E] :
+    Module.finrank ℝ (WithLp 2 (E × ℝ)) = Module.finrank ℝ E + 1 := by
+  simp
+
 /-- The height function of the upper half-space is analytic. -/
 theorem contMDiff_height :
     ContMDiff 𝓘(ℝ, WithLp 2 (E × ℝ)) 𝓘(ℝ) ω (height : UpperHalfSpace E → ℝ) :=
   (WithLp.sndL 2 ℝ E ℝ).contDiff.contMDiff.comp contMDiff_coe
+
+/-- The differential of the inclusion of the upper half-space into `E × ℝ` is the identification
+of tangent spaces with the model space. -/
+theorem mfderiv_coe (x : UpperHalfSpace E) :
+    mfderiv 𝓘(ℝ, WithLp 2 (E × ℝ)) 𝓘(ℝ, WithLp 2 (E × ℝ)) (coe : UpperHalfSpace E → _) x =
+      ((tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) x).trans
+        (NormedSpace.fromTangentSpace (coe x)).symm).toContinuousLinearMap := by
+  ext v
+  -- Both identifications of tangent vectors with the model space are the identity.
+  exact TauCeti.Manifold.mfderiv_subtype_val_apply (I := 𝓘(ℝ, WithLp 2 (E × ℝ)))
+    (U := upperHalfSpaceOpens E) x v
+
+/-- The manifold derivative of a function `h ∘ coe` in the direction of the tangent vector with
+model reading `a` is the Fréchet derivative of `h` at `coe x` applied to `a`. No differentiability
+is assumed: where `h` is not differentiable, both sides vanish. -/
+theorem mvfderiv_comp_coe_apply {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (h : WithLp 2 (E × ℝ) → F) (x : UpperHalfSpace E) (a : WithLp 2 (E × ℝ)) :
+    mvfderiv 𝓘(ℝ, WithLp 2 (E × ℝ)) (h ∘ coe) x
+        ((tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) x).symm a) =
+      fderiv ℝ h (coe x) a := by
+  -- `UpperHalfSpace E` is the open subset `upperHalfSpaceOpens E` and `coe` is `Subtype.val`.
+  have key : mvfderiv 𝓘(ℝ, WithLp 2 (E × ℝ)) (h ∘ coe) x =
+      mvfderiv 𝓘(ℝ, WithLp 2 (E × ℝ)) h (coe x) :=
+    TauCeti.Manifold.mvfderiv_comp_subtype_val (U := upperHalfSpaceOpens E) h x
+  rw [key]
+  -- On the model space the tangent space cast `tangentSpaceCastModel` is the identity, so
+  -- `(tangentSpaceCastModel _ x).symm a` is `a` by definition.
+  exact mvfderiv_eq_fderiv_apply h (coe x) _
 
 /-- The differential of the height function is the last coordinate of a tangent vector. -/
 theorem mvfderiv_height_apply (x : UpperHalfSpace E)
@@ -241,14 +307,9 @@ theorem mvfderiv_height_apply (x : UpperHalfSpace E)
       (tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) x v).snd := by
   -- By definition `height x = (coe x).snd`, which is `WithLp.sndL 2 ℝ E ℝ (coe x)`.
   rw [show height = WithLp.sndL 2 ℝ E ℝ ∘ coe from rfl,
-    mvfderiv_comp_apply x (WithLp.sndL 2 ℝ E ℝ).differentiableAt.mdifferentiableAt
-      ((contMDiff_coe x).mdifferentiableAt (by simp)) v, mvfderiv_eq_fderiv,
-    ContinuousLinearMap.fderiv,
-    show mfderiv 𝓘(ℝ, WithLp 2 (E × ℝ)) 𝓘(ℝ, WithLp 2 (E × ℝ)) coe x = _ from
-      TauCeti.Manifold.mfderiv_subtype_val (show upperHalfSpaceOpens E from x)]
-  -- The open-subset and model-space identifications of tangent vectors are both the identity.
-  exact congrArg (WithLp.sndL 2 ℝ E ℝ)
-    (TauCeti.Manifold.tangentSpaceOpenEquiv_apply (show upperHalfSpaceOpens E from x) v)
+    ← (tangentSpaceCastModel 𝓘(ℝ, WithLp 2 (E × ℝ)) x).symm_apply_apply v,
+    mvfderiv_comp_coe_apply,
+    ContinuousLinearMap.fderiv, ContinuousLinearEquiv.apply_symm_apply, WithLp.sndL_apply]
 
 /-- The conformal factor `t⁻²` of the hyperbolic metric is analytic on the upper half-space. -/
 theorem contMDiff_inv_height_sq :

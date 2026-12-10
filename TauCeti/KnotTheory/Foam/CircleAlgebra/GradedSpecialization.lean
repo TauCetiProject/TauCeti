@@ -19,6 +19,14 @@ Schur classes retain their quantum degrees after specialization, without flatnes
 characteristic assumptions. The degree pieces are submodules over the original ground
 ring, rather than over the whole specialized coefficient ring.
 
+The specialized presentation is moreover a commutative monoid object in the unsigned
+symmetric monoidal category of modules over its graded coefficient ring, with unit the
+coefficient-algebra map and product the balanced multiplication in the quotient. The
+graded comparison preserves both, so it is an isomorphism of commutative monoid objects
+between the image of the universal circle algebra under the strong symmetric monoidal
+functor `GradedModuleCat.extendScalars` (via Mathlib's `Functor.mapCommMon`) and the
+specialized presentation.
+
 The presentation follows H. Wu, *Equivariant colored sl(N)-homology for links*,
 arXiv:1002.2662v2, §2.3. The grading uses the balanced tensor over the internally graded
 equivariant coefficient ring.
@@ -43,19 +51,29 @@ variable {R S : Type u} [CommRing R] [CommRing S] [Algebra R S]
 
 namespace Specialization
 
+/-- The Chern-presentation equivalence `baseChangeEquiv`, as an `R`-linear equivalence. -/
+def baseChangeLinearEquiv : S ⊗[MvPolynomial (Fin N) R] CircleAlgebra R N a ≃ₗ[R]
+    Specialization a (fun i : Fin N ↦ algebraMap (MvPolynomial (Fin N) R) S (X i)) where
+  __ := (baseChangeEquiv (R := R) (S := S) (N := N) (a := a)).toEquiv
+  map_add' := map_add baseChangeEquiv
+  map_smul' r x := by
+    -- `baseChangeEquiv` is `S`-linear, and `R` acts through `algebraMap R S` on both sides.
+    have h := map_smul baseChangeEquiv (algebraMap R S r) x
+    rw [algebraMap_smul, algebraMap_smul] at h
+    exact h
+
 /-- The total grading on a specialized Chern presentation along a graded coefficient map. -/
 def grading : InternalGrading R
     (Specialization a (fun i : Fin N ↦ algebraMap (MvPolynomial (Fin N) R) S (X i))) ℤ :=
   (GradedModuleCat.extendScalarsObj hf (CircleAlgebra.gradedModule R N a)).grading.map
-    ((baseChangeEquiv (R := R) (S := S) (N := N) (a := a)).toLinearEquiv.restrictScalars R)
+    (baseChangeLinearEquiv (R := R) (S := S) (N := N) (a := a))
 
 /-- The specialized degree pieces are the images of the scalar-extension degree pieces. -/
 theorem grading_piece (d : ℤ) :
     (grading (a := a) 𝒮 hf).piece d =
       ((GradedModuleCat.extendScalarsObj hf (CircleAlgebra.gradedModule R N a)).grading.piece d).map
-        ((baseChangeEquiv (R := R) (S := S) (N := N) (a := a)).toLinearMap.restrictScalars R) := by
+        (baseChangeLinearEquiv (R := R) (S := S) (N := N) (a := a)).toLinearMap := by
   rw [grading, InternalGrading.map_piece]
-  rfl
 
 /-- The Chern-presentation equivalence preserves and reflects total degree. -/
 @[simp] theorem baseChangeEquiv_mem_grading_iff (d : ℤ)
@@ -86,7 +104,7 @@ instance : SetLike.GradedSMul 𝒮 (grading (a := a) 𝒮 hf).piece where
     exact ⟨s • x,
       (GradedModuleCat.extendScalarsObj hf (CircleAlgebra.gradedModule R N a)).gradedSMul.smul_mem
         hs hx,
-      (baseChangeEquiv (R := R) (S := S) (N := N) (a := a)).toLinearMap.map_smul s x⟩
+      map_smul (baseChangeEquiv (R := R) (S := S) (N := N) (a := a)) s x⟩
 
 /-- The specialized circle presentation as a module over the graded coefficient ring. -/
 abbrev gradedModule : GradedModuleCat 𝒮 where
@@ -97,7 +115,7 @@ abbrev gradedModule : GradedModuleCat 𝒮 where
 def gradedBaseChangeIso :
     (GradedModuleCat.extendScalars hf).obj (CircleAlgebra.gradedModule R N a) ≅
       gradedModule (a := a) 𝒮 hf :=
-  GradedModuleCat.isoMk (baseChangeEquiv (R := R) (S := S) (N := N) (a := a)).toLinearEquiv
+  GradedModuleCat.isoMk (baseChangeSLinearEquiv (R := R) (S := S) (N := N) (a := a))
     (fun d z ↦ (baseChangeEquiv_mem_grading_iff 𝒮 hf d z).symm)
 
 /-- The graded comparison is the existing Chern-presentation equivalence on elements. -/
@@ -177,6 +195,102 @@ instance : SetLike.GradedMonoid (grading (a := a) 𝒮 hf).piece where
 /-- The specialized presentation is a graded algebra, including over rings with zero divisors. -/
 instance : GradedAlgebra (grading (a := a) 𝒮 hf).piece :=
   (grading 𝒮 hf).isInternal.gradedAlgebra
+
+section Monoidal
+
+open MonoidalCategory
+open scoped MonObj CategoryTheory.Obj
+
+/-- The specialized circle algebra has its canonical graded unit and multiplication. -/
+instance instMonObjGradedModule : MonObj (gradedModule (a := a) 𝒮 hf) := by
+  exact MonObj.ofIso (M := GradedModuleCat.ofGradedAlgebra 𝒮 (grading 𝒮 hf).piece)
+    (GradedModuleCat.isoMk (LinearEquiv.refl S _) fun _ _ ↦ by
+      simp only [GradedModuleCat.ofGradedAlgebra, InternalGrading.ofDecomposition_piece,
+        LinearEquiv.refl_apply, gradedModule])
+
+/-- The monoid-object unit is the scalar-algebra map into the specialized quotient. -/
+@[simp] theorem gradedModule_one_apply (s : S) :
+    (η[gradedModule (a := a) 𝒮 hf]).hom s = algebraMap S _ s := by
+  simp only [MonObj.ofIso_one, GradedModuleCat.hom_comp,
+    GradedModuleCat.isoMk_hom_hom, LinearMap.comp_apply, LinearEquiv.refl_apply,
+    LinearEquiv.coe_toLinearMap, GradedModuleCat.ofGradedAlgebra_one]
+  exact GradedModuleCat.algebraUnit_apply 𝒮 (grading (a := a) 𝒮 hf).piece s
+
+/-- The monoid-object product is multiplication of specialized circle classes. -/
+@[simp] theorem gradedModule_mul_tmul
+    (x y : Specialization a (fun i : Fin N ↦ algebraMap (MvPolynomial (Fin N) R) S (X i))) :
+    (μ[gradedModule (a := a) 𝒮 hf]).hom (x ⊗ₜ[S] y) = x * y := by
+  simp only [MonObj.ofIso_mul, GradedModuleCat.hom_comp,
+    GradedModuleCat.isoMk_hom_hom, GradedModuleCat.isoMk_inv_hom,
+    GradedModuleCat.tensorHom_hom, LinearMap.comp_apply,
+    LinearEquiv.refl_apply, LinearEquiv.coe_toLinearMap,
+    GradedModuleCat.ofGradedAlgebra_mul]
+  exact GradedModuleCat.algebraMul_tmul 𝒮 (grading (a := a) 𝒮 hf).piece x y
+
+/-- The specialized circle algebra is commutative for the unsigned symmetry. -/
+instance : IsCommMonObj (gradedModule (a := a) 𝒮 hf) where
+  mul_comm := GradedModuleCat.tensor_ext fun x y ↦ by
+    simp [GradedModuleCat.hom_comp,
+      GradedModuleCat.braiding_hom_tmul (gradedModule 𝒮 hf) (gradedModule 𝒮 hf),
+      gradedModule_mul_tmul 𝒮 hf, mul_comm]
+
+/-- The graded base-change comparison preserves the canonical unit and balanced product. -/
+instance : IsMonHom (gradedBaseChangeIso (a := a) 𝒮 hf).hom where
+  one_hom := by
+    apply GradedModuleCat.hom_ext
+    apply LinearMap.ext
+    intro s
+    simp only [Functor.obj.η_def, GradedModuleCat.hom_comp, LinearMap.comp_apply,
+      GradedModuleCat.extendScalars_ε, GradedModuleCat.extendScalarsUnitIso_inv_apply]
+    -- `simp` does not unify these rewrites with the monoid-object structure maps.
+    rw [GradedModuleCat.extendScalars_map_tmul hf
+        η[CircleAlgebra.gradedModule R N a] s (1 : MvPolynomial (Fin N) R),
+      GradedModuleCat.ofGradedAlgebra_one, GradedModuleCat.algebraUnit_apply, map_one,
+      gradedBaseChangeIso_hom_apply, gradedModule_one_apply 𝒮 hf]
+    have h := map_smul (baseChangeEquiv (R := R) (S := S) (N := N) (a := a)) (show S from s) 1
+    rw [map_one] at h
+    simpa [Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def,
+      TensorProduct.smul_tmul'] using h
+  mul_hom := by
+    apply GradedModuleCat.hom_ext
+    apply TensorProduct.ext'
+    intro x y
+    induction x using TensorProduct.inductionOn with
+    | tmul s z =>
+      induction y using TensorProduct.inductionOn with
+      | tmul t w =>
+        simp only [Functor.obj.μ_def, GradedModuleCat.hom_comp, LinearMap.comp_apply,
+          GradedModuleCat.extendScalars_μ, GradedModuleCat.tensorHom_hom,
+          GradedModuleCat.extendScalarsTensorIso_inv_tmul hf _ _ s t z w]
+        -- As above, these rewrites are instantiated explicitly.
+        rw [GradedModuleCat.extendScalars_map_tmul hf
+            μ[CircleAlgebra.gradedModule R N a] (s * t) (z ⊗ₜ[MvPolynomial (Fin N) R] w),
+          GradedModuleCat.ofGradedAlgebra_mul, GradedModuleCat.algebraMul_tmul,
+          TensorProduct.map_tmul, gradedModule_mul_tmul 𝒮 hf]
+        -- The Chern-presentation equivalence already preserves algebra multiplication.
+        simp only [gradedBaseChangeIso_hom_apply 𝒮 hf, ← map_mul,
+          Algebra.TensorProduct.tmul_mul_tmul]
+      | add y y' hy hy' => simp_all [tmul_add]
+    | add x x' hx hx' => simp_all [add_tmul]
+
+/-- Graded scalar extension of the equivariant circle algebra is its specialized
+Chern presentation as a commutative monoid object. -/
+def monoidalBaseChangeIso :
+    (GradedModuleCat.extendScalars hf).mapCommMon.obj
+        (CommMon.mk (CircleAlgebra.gradedModule R N a)) ≅
+      CommMon.mk (gradedModule (a := a) 𝒮 hf) :=
+  CommMon.mkIso' (gradedBaseChangeIso 𝒮 hf)
+
+/-- Forgetting the commutative monoid structure recovers the graded module comparison. -/
+@[simp] theorem monoidalBaseChangeIso_hom_hom_hom :
+    (monoidalBaseChangeIso (a := a) 𝒮 hf).hom.hom.hom = (gradedBaseChangeIso 𝒮 hf).hom := (rfl)
+
+/-- The inverse comparison also has the existing graded base-change map as its underlying map. -/
+@[simp] theorem monoidalBaseChangeIso_inv_hom_hom :
+    (monoidalBaseChangeIso (a := a) 𝒮 hf).inv.hom.hom = (gradedBaseChangeIso 𝒮 hf).inv := (rfl)
+
+end Monoidal
+
 
 end Specialization
 end TauCeti.CircleAlgebra

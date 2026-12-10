@@ -32,6 +32,8 @@ notions agree.
   eventually in `𝓝 x`.
 * `ContDiffAt.differentiableAt_deriv_two`: the derivative of a function of one variable that is
   `C²` at `x` is differentiable at `x`.
+* `ContDiffAt.continuousAt_deriv`: the derivative of a function of one variable that is `C^n` at
+  `x`, with `n ≠ 0`, is continuous at `x`.
 * `ContDiffOn.differentiableOn_iteratedFDeriv_of_isOpen`: a map `C^n` on an open set has
   differentiable iterated derivatives of order `m < n` there.
 * `ContDiffOn.continuousOn_fderivWithin_of_inter`: the derivative within a set of unique
@@ -69,6 +71,13 @@ theorem ContDiffAt.eventually_differentiableAt (hf : ContDiffAt 𝕜 n f x) (hn 
 theorem ContDiffAt.differentiableAt_deriv_two {f : 𝕜 → F} {x : 𝕜} (hf : ContDiffAt 𝕜 2 f x) :
     DifferentiableAt 𝕜 (deriv f) x :=
   (hf.derivWithin (m := 1) (by norm_num)).differentiableAt (by norm_num)
+
+/-- The derivative of a function of one variable that is `C^n` at `x`, with `n ≠ 0`, is continuous
+at `x`. -/
+theorem ContDiffAt.continuousAt_deriv {f : 𝕜 → F} {x : 𝕜} (hf : ContDiffAt 𝕜 n f x) (hn : n ≠ 0) :
+    ContinuousAt (deriv f) x := by
+  simpa only [fderiv_apply_one_eq_deriv] using
+    (hf.continuousAt_fderiv hn).clm_apply (continuousAt_const (y := (1 : 𝕜)))
 
 /-- A map that is `C^n` on an open set has differentiable iterated derivatives of every order
 `m < n` there. -/

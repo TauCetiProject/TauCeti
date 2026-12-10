@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.SingularValues
 public import Mathlib.LinearAlgebra.Eigenspace.Matrix
 public import TauCeti.Analysis.InnerProductSpace.Adjoint
-public import TauCeti.Analysis.InnerProductSpace.CourantFischer
+public import TauCeti.Analysis.InnerProductSpace.CourantFischer.Basic
 public import TauCeti.Analysis.InnerProductSpace.Positive.SquareRoot
 public import TauCeti.Analysis.InnerProductSpace.RangeProjection
 public import TauCeti.Data.Finsupp.Antitone
@@ -110,6 +110,8 @@ Courant–Fischer min–max principle for their source Gram operators.
 * `LinearMap.singularValues_linearIsometryEquiv_comp`,
   `LinearMap.singularValues_comp_linearIsometryEquiv`: composing with isometric isomorphisms on
   either side leaves the singular values unchanged.
+* `LinearMap.eigenvalues_conj_operatorAbs_eq_singularValues`: the sorted eigenvalues of a
+  unitary conjugate `U |A| U⁻¹` of the modulus of `A` are the singular values of `A`.
 * `ContinuousLinearMap.singularValues_comp_starProjection_range`: an operator into any finite-
   dimensional inner product space has the same singular values after a range projection as
   after the corresponding isometric trial map.
@@ -222,6 +224,11 @@ theorem singularValues_of_finrank_le_right (A : E →ₗ[𝕜] F) {i : ℕ} (hi 
     A.singularValues i = 0 := by
   rw [← singularValues_adjoint]
   exact (adjoint A).singularValues_of_finrank_le hi
+
+/-- A singular value of `A` is nonzero exactly at the indices below the rank of `A`. -/
+theorem singularValues_ne_zero_iff_lt_finrank_range (A : E →ₗ[𝕜] F) {n : ℕ} :
+    A.singularValues n ≠ 0 ↔ n < finrank 𝕜 (range A) := by
+  rw [← singularValues_pos_iff_ne_zero, singularValues_pos_iff_lt_finrank_range]
 
 /-- A sum `∑ᵢ f(σᵢ(A))` over the first `dim E` singular values is the `Finsupp` sum of `f` over
 all singular values, provided `f 0 = 0`. -/
@@ -509,12 +516,17 @@ theorem leftSingularVector_eq_zero_iff {i : Fin (finrank 𝕜 E)} :
   rw [← inner_self_eq_zero (𝕜 := 𝕜), inner_leftSingularVector]
   simp
 
+/-- A left singular vector with nonzero singular value is a unit vector. -/
+theorem norm_leftSingularVector {i : Fin (finrank 𝕜 E)} (hi : A.singularValues i ≠ 0) :
+    ‖A.leftSingularVector i‖ = 1 :=
+  A.orthonormal_leftSingularVector.1 ⟨i, hi⟩
+
 /-- A left singular vector has norm at most one: it is a unit vector when its singular value is
 nonzero and zero otherwise. -/
 theorem norm_leftSingularVector_le_one (i : Fin (finrank 𝕜 E)) : ‖A.leftSingularVector i‖ ≤ 1 := by
   by_cases hσ : A.singularValues i = 0
   · simp [(A.leftSingularVector_eq_zero_iff).mpr hσ]
-  · exact (A.orthonormal_leftSingularVector.1 ⟨i, hσ⟩).le
+  · exact (A.norm_leftSingularVector hσ).le
 
 /-- **Bessel's inequality** for the left singular vectors: `∑ᵢ ‖⟪uᵢ, x⟫‖² ≤ ‖x‖²`. The vectors at
 the vanishing singular values are zero, so the orthonormal subfamily carries the whole sum. -/
@@ -674,6 +686,16 @@ theorem singularValues_operatorAbs (A : E →ₗ[𝕜] F) :
     A.operatorAbs.singularValues = A.singularValues :=
   singularValues_eq_of_norm_apply_eq A.norm_operatorAbs_apply
 
+/-- Every eigenvalue of the modulus `|A|` is a singular value of `A`. -/
+theorem exists_singularValues_eq_of_hasEigenvalue_operatorAbs (A : E →ₗ[𝕜] F) {μ : ℝ}
+    (hμ : Module.End.HasEigenvalue A.operatorAbs (μ : 𝕜)) :
+    ∃ i : Fin (finrank 𝕜 E), A.singularValues i = μ := by
+  obtain ⟨i, hi⟩ := A.isSymmetric_operatorAbs.exists_eigenvalues_eq rfl hμ
+  refine ⟨i, ?_⟩
+  rw [← A.singularValues_operatorAbs,
+    ← A.isPositive_operatorAbs.eigenvalues_eq_singularValues rfl i]
+  exact_mod_cast hi
+
 /-- Composing on the left with a linear isometry leaves the singular values unchanged. -/
 @[simp]
 theorem singularValues_linearIsometry_comp (W : F →ₗᵢ[𝕜] G) (A : E →ₗ[𝕜] F) :
@@ -700,6 +722,15 @@ theorem singularValues_comp_linearIsometryEquiv (A : E →ₗ[𝕜] F) (V : G �
     (A ∘ₗ (V : G →ₗ[𝕜] E)).singularValues = A.singularValues := by
   rw [← singularValues_adjoint, adjoint_comp, V.adjoint_coe_eq_symm,
     singularValues_linearIsometryEquiv_comp, singularValues_adjoint]
+
+/-- The sorted eigenvalues of a unitary conjugate `U |A| U⁻¹` of the modulus of `A` are the
+singular values of `A`. -/
+theorem eigenvalues_conj_operatorAbs_eq_singularValues (A : E →ₗ[𝕜] F) (U : E ≃ₗᵢ[𝕜] G)
+    (hG : ((U : E →ₗ[𝕜] G) ∘ₗ A.operatorAbs ∘ₗ (U.symm : G →ₗ[𝕜] E)).IsPositive) {n : ℕ}
+    (hn : finrank 𝕜 G = n) (j : Fin n) :
+    hG.isSymmetric.eigenvalues hn j = A.singularValues j := by
+  rw [hG.eigenvalues_eq_singularValues, ← comp_assoc, singularValues_comp_linearIsometryEquiv,
+    singularValues_linearIsometryEquiv_comp, singularValues_operatorAbs]
 
 /-- Scaling a map by `c` scales its singular values by `‖c‖`. -/
 @[simp]
@@ -840,7 +871,7 @@ theorem exists_linearIsometryEquiv_eq_comp_toLin_comp (A : E →ₗ[𝕜] F) {m 
   refine ⟨f.equiv w (.refl _), A.rightSingularBasis.equiv e (.refl _), ?_⟩
   refine A.rightSingularBasis.toBasis.ext fun i ↦ ?_
   simp only [coe_comp, Function.comp_apply, OrthonormalBasis.coe_toBasis, apply_rightSingularBasis,
-    LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+    LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, OrthonormalBasis.equiv_apply_basis,
     Equiv.refl_apply]
   rw [Matrix.toLin_of_ite_val_eq_apply (d := fun i ↦ (A.singularValues i : 𝕜))]
@@ -894,7 +925,7 @@ theorem exists_orthonormal_eq_sum_singularValues_smul_rankOne (A : E →ₗ[𝕜
   conv_lhs => rw [hA]
   simp only [OrthonormalBasis.toBasis_map, LinearIsometryEquiv.toLinearEquiv_symm,
     Basis.map_apply, OrthonormalBasis.coe_toBasis, LinearIsometryEquiv.coe_symm_toLinearEquiv,
-    coe_comp, LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv,
+    coe_comp, LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv,
     LinearIsometryEquiv.coe_toContinuousLinearEquiv, Function.comp_apply,
     LinearIsometryEquiv.apply_symm_apply, coe_sum, coe_smul, ContinuousLinearMap.coe_coe,
     Finset.sum_apply, Pi.smul_apply, InnerProductSpace.rankOne_apply,

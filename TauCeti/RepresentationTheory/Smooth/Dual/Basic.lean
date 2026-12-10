@@ -127,11 +127,21 @@ def IntertwiningMap.smoothDualMap (f : IntertwiningMap ρ σ) :
   (f.dualMap.comp σ.dual.smoothVectors.subtype).codRestrict ρ.dual.smoothVectors fun l ↦ by
     simpa using f.dualMap_mem_smoothVectors l.property
 
+/-- The underlying functional of a smooth transpose is the algebraic transpose. -/
 @[simp]
-theorem IntertwiningMap.smoothDualMap_apply_coe (f : IntertwiningMap ρ σ)
-    (l : σ.dual.smoothVectors.toSubmodule) (v : V) :
-    (f.smoothDualMap l : Dual A V) v = (l : Dual A W) (f v) := by
+theorem IntertwiningMap.coe_smoothDualMap_apply (f : IntertwiningMap ρ σ)
+    (l : σ.dual.smoothVectors.toSubmodule) :
+    (f.smoothDualMap l : Dual A V) = f.toLinearMap.dualMap l.val := by
+  ext v
   simp [smoothDualMap]
+
+/-- The smooth transpose of a surjective intertwining map is injective. -/
+theorem IntertwiningMap.smoothDualMap_injective_of_surjective (f : IntertwiningMap ρ σ)
+    (hf : Function.Surjective f) : Function.Injective f.smoothDualMap := by
+  intro a b h
+  apply Subtype.ext
+  exact LinearMap.dualMap_injective_of_surjective hf
+    (by simpa only [IntertwiningMap.coe_smoothDualMap_apply] using congrArg Subtype.val h)
 
 @[simp]
 theorem IntertwiningMap.smoothDualMap_id :
@@ -255,5 +265,6 @@ theorem smoothDualEval_surjective_iff [IsSmooth ρ] {U : Subgroup G} (hU : IsOpe
     TauCeti.Module.Dual.surjective_eval_iff_finiteDimensional]
 
 end Field
+
 
 end Representation

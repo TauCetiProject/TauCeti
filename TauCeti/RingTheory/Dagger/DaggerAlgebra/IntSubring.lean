@@ -36,6 +36,9 @@ unit of `A` whose inverse again has supremum seminorm at most one.
 ## Main definitions
 
 * `TauCeti.Dagger.intSubring K A`: the integral subring `A^int = τ⁻¹(Â°)` of a dagger algebra.
+* `TauCeti.Dagger.intSubalgebra K A`: the same ring as a subalgebra over the unit ball `K°` of `K`.
+* `AlgEquiv.mapIntSubalgebra`: the isomorphism of integral subalgebras induced by an isomorphism
+  of dagger algebras.
 
 ## Main results
 
@@ -117,6 +120,25 @@ nilpotent, hence topologically nilpotent and so power-bounded. -/
 theorem mem_intSubring_of_isNilpotent {a : A} (ha : IsNilpotent a) : a ∈ intSubring K A :=
   mem_intSubring_iff_isPowerBounded_toCompletion.mpr <|
     Huber.IsPowerBounded.of_isTopologicallyNilpotent (ha.map _).isTopologicallyNilpotent
+
+variable (K A) in
+/-- The integral subring `A^int` as a `K°`-subalgebra of `A`, for the unit ball
+`K° = Subring.unitClosedBall K`: scalars of norm at most one lie in `A^int`
+(`algebraMap_mem_intSubring`). Its fibre over the residue field of `K°` is the reduction of `A`. -/
+noncomputable def intSubalgebra : Subalgebra (Subring.unitClosedBall K) A where
+  __ := (intSubring K A).toSubsemiring
+  algebraMap_mem' c := algebraMap_mem_intSubring (Subring.mem_unitClosedBall.1 c.property)
+
+variable (K A) in
+/-- The integral subalgebra has the integral subring as underlying subring. -/
+@[simp]
+theorem intSubalgebra_toSubring : (intSubalgebra K A).toSubring = intSubring K A :=
+  (rfl)
+
+/-- Membership in the integral subalgebra is membership in the integral subring. -/
+@[simp]
+theorem mem_intSubalgebra {a : A} : a ∈ intSubalgebra K A ↔ a ∈ intSubring K A :=
+  Iff.rfl
 
 end Defs
 
@@ -223,5 +245,28 @@ theorem map_intSubring (e : A ≃ₐ[K] B) : (intSubring K A).map (e : A →+* B
   rw [← e.toRingEquiv_toRingHom, Subring.mem_map_equiv, AlgEquiv.toRingEquiv_symm,
     AlgEquiv.coe_toRingEquiv, mem_intSubring_iff_supSeminorm_le_one,
     mem_intSubring_iff_supSeminorm_le_one, e.symm.supSeminorm_eq]
+
+/-- An isomorphism of dagger algebras carries the integral subalgebra onto the integral
+subalgebra. -/
+@[simp]
+theorem map_intSubalgebra (e : A ≃ₐ[K] B) :
+    (intSubalgebra K A).map ((e : A →ₐ[K] B).restrictScalars (Subring.unitClosedBall K)) =
+      intSubalgebra K B := by
+  ext b
+  rw [Subalgebra.mem_map, mem_intSubalgebra, ← e.map_intSubring, Subring.mem_map]
+  simp
+
+/-- The isomorphism `A^int ≃ B^int` of integral subalgebras induced by an isomorphism of dagger
+algebras `A ≃ B`. -/
+noncomputable def mapIntSubalgebra (e : A ≃ₐ[K] B) :
+    intSubalgebra K A ≃ₐ[Subring.unitClosedBall K] intSubalgebra K B :=
+  ((e.restrictScalars (Subring.unitClosedBall K)).subalgebraMap (intSubalgebra K A)).trans
+    (Subalgebra.equivOfEq _ _ e.map_intSubalgebra)
+
+/-- The isomorphism of integral subalgebras induced by `e` is `e` on elements. -/
+@[simp]
+theorem coe_mapIntSubalgebra_apply (e : A ≃ₐ[K] B) (a : intSubalgebra K A) :
+    (e.mapIntSubalgebra a : B) = e a :=
+  (rfl)
 
 end AlgEquiv

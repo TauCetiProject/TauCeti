@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.MvPowerSeries.Substitution
 public import TauCeti.RingTheory.PowerSeries.Evaluation
 public import TauCeti.Topology.Algebra.Nonarchimedean.GeometricSeries
 public import TauCeti.Topology.Algebra.Nonarchimedean.LinearTopology
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # Exponential and logarithm of topologically nilpotent elements
@@ -64,6 +65,8 @@ logarithm series termwise, and the geometric series for `u⁻¹` gives `u * D (l
   identities.
 * `IsTopologicallyNilpotent.exp_add`, `IsTopologicallyNilpotent.log_mul`: the functional
   equations.
+* `IsTopologicallyNilpotent.inseparable_log_mul`: without separation, `log (u * v)` is
+  inseparable from `log u + log v`.
 * `IsTopologicallyNilpotent.hasSum_log_one_sub`: `log (1 - a) = -∑ aⁿ⁺¹ / (n + 1)`.
 * `IsTopologicallyNilpotent.hasSum_log_prod_one_sub`: for a finite product `∏_μ (1 - μ a)`, its
   logarithm is `-∑ₖ (∑_μ μᵏ⁺¹) aᵏ⁺¹ / (k + 1)`.
@@ -73,6 +76,7 @@ logarithm series termwise, and the geometric series for `u⁻¹` gives `u * D (l
   `u * D (log u) = D u`.
 * `IsTopologicallyNilpotent.map_exp`, `IsTopologicallyNilpotent.map_log`: continuous ring
   homomorphisms commute with the exponential and the logarithm.
+* `Ideal.exp_zsmul_log`: `exp (n • log u) = u ^ n` for a principal unit `u` and an integer `n`.
 -/
 
 public section
@@ -107,7 +111,8 @@ private theorem exp_eq_aeval (ha : IsTopologicallyNilpotent a) :
   rw [NormedSpace.exp_eq_tsum_rat]
   exact (hasSum_exp_aeval ha).tsum_eq
 
-private theorem log_eq_aeval (hu : IsTopologicallyNilpotent (u - 1)) :
+/-- The logarithm at a topologically nilpotent increment evaluates the formal logarithm. -/
+public theorem log_eq_aeval (hu : IsTopologicallyNilpotent (u - 1)) :
     NormedSpace.log u = PowerSeries.aeval (R := S) hu (PowerSeries.log S) := by
   rw [NormedSpace.log_eq_tsum ℚ]
   exact (hasSum_log_aeval hu).tsum_eq
@@ -259,23 +264,6 @@ section Applications
 
 variable [T2Space S] [CompleteSpace S] {a u : S} [Algebra ℚ S]
 
-/-- For a multiset `s` of scalars, the logarithm of `∏_{μ ∈ s} (1 - μ a)` is
-`-∑ₖ (∑_{μ ∈ s} μᵏ⁺¹) aᵏ⁺¹ / (k + 1)`. -/
-theorem hasSum_log_prod_one_sub {K : Type*} [CommRing K] [Algebra K S]
-    (ha : IsTopologicallyNilpotent a) (s : Multiset K) :
-    HasSum (fun k : ℕ ↦ -(((k + 1 : ℕ) : ℚ)⁻¹ • ((s.map (· ^ (k + 1))).sum • a ^ (k + 1))))
-      (NormedSpace.log (s.map fun μ ↦ 1 - algebraMap K S μ * a).prod) := by
-  induction s using Multiset.induction_on with
-  | empty => simp [NormedSpace.log_one]
-  | cons μ s ih =>
-    have hμ : IsTopologicallyNilpotent (algebraMap K S μ * a) := ha.mul_left _
-    have h1 : IsTopologicallyNilpotent ((1 - algebraMap K S μ * a) - 1) := by simpa using hμ.neg
-    rw [Multiset.map_cons, Multiset.prod_cons, h1.log_mul (ha.prod_one_sub_sub_one s)]
-    convert hμ.hasSum_log_one_sub.add ih using 1
-    funext k
-    simp only [Multiset.map_cons, Multiset.sum_cons, ← Algebra.smul_def, smul_pow,
-      add_smul, smul_add, neg_add]
-
 /-- A continuous derivation `D` differentiates the logarithm as `D (log u) = u⁻¹ * D u`, in the
 form `u * D (log u) = D u`, when `u - 1` is topologically nilpotent. -/
 theorem mul_derivation_log {R : Type*} [CommSemiring R] [Algebra R S] (D : Derivation R S S)
@@ -341,6 +329,54 @@ theorem map_exp {S' : Type*} [CommRing S'] [TopologicalSpace S'] [IsTopologicalR
   refine (ha.hasSum_exp.map ψ hψ).tsum_eq.symm.trans ?_
   rw [NormedSpace.exp_eq_tsum_rat]
   exact tsum_congr fun n => by simp [map_rat_smul]
+
+variable [CompleteSpace S] {u v : S} in
+/-- Without separation, the logarithm turns products into sums up to topological
+indistinguishability: `log (u * v)` is inseparable from `log u + log v` when `u - 1` and `v - 1`
+are topologically nilpotent. -/
+theorem inseparable_log_mul (hu : IsTopologicallyNilpotent (u - 1))
+    (hv : IsTopologicallyNilpotent (v - 1)) :
+    Inseparable (NormedSpace.log (u * v)) (NormedSpace.log u + NormedSpace.log v) := by
+  rcases isEmpty_or_nonempty (Algebra ℚ S) with _ | ⟨⟨_⟩⟩
+  · simpa using Inseparable.rfl
+  rw [addGroup_inseparable_iff, mem_closure_iff_nhds_zero]
+  intro U hU
+  obtain ⟨I, hI, hIU⟩ := (IsLinearTopology.hasBasis_open_ideal (R := S)).mem_iff.1 hU
+  refine ⟨0, rfl, hIU ?_⟩
+  rw [zero_sub]
+  refine I.neg_mem ?_
+  have : DiscreteTopology (S ⧸ I) := QuotientAddGroup.discreteTopology hI
+  let : UniformSpace (S ⧸ I) :=
+    (⊥ : UniformSpace (S ⧸ I)).replaceTopology DiscreteTopology.eq_bot
+  have : DiscreteUniformity (S ⧸ I) := ⟨UniformSpace.replaceTopology_eq _ _⟩
+  have hπ : Continuous (Ideal.Quotient.mk I) := continuous_quot_mk
+  have hu' : IsTopologicallyNilpotent (Ideal.Quotient.mk I u - 1) := by simpa using hu.map hπ
+  have hv' : IsTopologicallyNilpotent (Ideal.Quotient.mk I v - 1) := by simpa using hv.map hπ
+  have huv : IsTopologicallyNilpotent (u * v - 1) := by
+    rw [show u * v - 1 = (u - 1) * v + (v - 1) by ring]
+    exact (hu.mul_right v).add hv
+  have heq : Ideal.Quotient.mk I (NormedSpace.log (u * v)) =
+      Ideal.Quotient.mk I (NormedSpace.log u + NormedSpace.log v) := by
+    rw [huv.map_log _ hπ, map_mul, hu'.log_mul hv', ← hu.map_log _ hπ, ← hv.map_log _ hπ, map_add]
+  exact Ideal.Quotient.eq.mp heq
+
+variable [CompleteSpace S] {a : S} [Algebra ℚ S] in
+/-- For a multiset `s` of scalars, the logarithm of `∏_{μ ∈ s} (1 - μ a)` is
+`-∑ₖ (∑_{μ ∈ s} μᵏ⁺¹) aᵏ⁺¹ / (k + 1)`. -/
+theorem hasSum_log_prod_one_sub {K : Type*} [CommSemiring K] [Algebra K S]
+    (ha : IsTopologicallyNilpotent a) (s : Multiset K) :
+    HasSum (fun k : ℕ ↦ -(((k + 1 : ℕ) : ℚ)⁻¹ • ((s.map (· ^ (k + 1))).sum • a ^ (k + 1))))
+      (NormedSpace.log (s.map fun μ ↦ 1 - algebraMap K S μ * a).prod) := by
+  induction s using Multiset.induction_on with
+  | empty => simp [NormedSpace.log_one]
+  | cons μ s ih =>
+    have hμ : IsTopologicallyNilpotent (algebraMap K S μ * a) := ha.mul_left _
+    have h1 : IsTopologicallyNilpotent ((1 - algebraMap K S μ * a) - 1) := by simpa using hμ.neg
+    rw [Multiset.map_cons, Multiset.prod_cons,
+      (h1.inseparable_log_mul (ha.prod_one_sub_sub_one s)).hasSum_iff]
+    refine (hμ.hasSum_log_one_sub.add ih).congr_fun fun k ↦ ?_
+    simp only [Multiset.map_cons, Multiset.sum_cons, ← Algebra.smul_def, smul_pow,
+      add_smul, smul_add, neg_add]
 
 end IsTopologicallyNilpotent
 
@@ -410,5 +446,14 @@ theorem coe_expMulEquiv_apply (a : I) :
 theorem coe_expMulEquiv_symm_apply (u : I.principalUnitGroup) :
     (((I.expMulEquiv hI).symm u).toAdd : S) = NormedSpace.log ((u : Sˣ) : S) :=
   (rfl)
+
+include hI in
+/-- The exponential turns integer multiples of logarithms into powers: for a principal unit `u`
+of an ideal of topologically nilpotent elements and an integer `n`, `exp (n • log u) = u ^ n`. -/
+theorem exp_zsmul_log (u : I.principalUnitGroup) (n : ℤ) :
+    NormedSpace.exp (n • NormedSpace.log ((u : Sˣ) : S)) =
+      (((u ^ n : I.principalUnitGroup) : Sˣ) : S) := by
+  rw [← coe_expMulEquiv_symm_apply I hI u, ← Submodule.coe_smul_of_tower,
+    ← coe_expMulEquiv_apply I hI, ofAdd_zsmul, map_zpow, ofAdd_toAdd, MulEquiv.apply_symm_apply]
 
 end Ideal

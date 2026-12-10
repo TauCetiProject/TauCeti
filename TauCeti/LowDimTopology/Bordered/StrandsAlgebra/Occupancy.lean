@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
-public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Matched
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.StrandCount
 import Mathlib.LinearAlgebra.PiTensorProduct.Dual
+import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Matched.Generators
 
 /-!
 # The occupancy summands of the strands algebra and of the matched subalgebra
@@ -72,8 +72,9 @@ genus-one pointed matched circle this summand is the torus algebra.
   of its summands.
 * `TauCeti.StrandsAlgebra.isUngradedDGAlgebra_matchedSummandDifferential`: over a ring of
   characteristic two, each matched summand is an ungraded differential algebra.
-* `TauCeti.StrandsAlgebra.matchedSummandDifferential_apply_of_le_one`: the differential vanishes
-  on the matched summands with at most one strand.
+* `TauCeti.StrandsAlgebra.matchedSummandDifferential_apply_of_le_one`,
+  `Matrix.map_matchedSummandDifferential_of_le_one`: the differential vanishes on the matched
+  summands with at most one strand, and so entrywise on matrices over them.
 * `TauCeti.StrandsAlgebra.oneStrandIdem_mul_oneStrandIdem`,
   `TauCeti.StrandsAlgebra.sum_oneStrandIdem`: the idempotents `I({p})` are orthogonal and add up
   to the unit of the matched summand with one strand.
@@ -540,6 +541,13 @@ theorem matchedSummandDifferential_apply_of_le_one {k : ℕ} (hk : k ≤ 1)
   Subtype.ext <| differential_eq_zero_of_mem_strandCountPart hk <|
     mem_strandCountPart.2 fun φ hφ ↦ x.property.2 φ (Finsupp.mem_support_iff.1 hφ)
 
+/-- The differential vanishes entrywise on matrices over the matched summands with at most one
+strand. -/
+theorem _root_.Matrix.map_matchedSummandDifferential_of_le_one {m n : Type*} {k : ℕ}
+    (A : Matrix m n (matchedSummand R M k)) (hk : k ≤ 1) :
+    A.map (matchedSummandDifferential R M k) = 0 :=
+  Matrix.ext fun _ _ ↦ matchedSummandDifferential_apply_of_le_one hk _
+
 end Differential
 
 /-! ### The idempotents and chords of the matched summand with one strand -/
@@ -737,9 +745,10 @@ def matchedSummandAlgEquiv :
     rw [sum_matchedSummandOne_mul y.property] at h
     rw [← mul_assoc, h]
   map_add' x y := funext fun k ↦ Subtype.ext (mul_add _ _ _)
-  commutes' r := funext fun k ↦ Subtype.ext <| by
-    simp [Algebra.algebraMap_eq_smul_one,
-      mul_matchedOne_of_mem_matchedSubalgebra (matchedSummandOne_mem_matchedSummand M k).1]
+  map_smul' r x := funext fun k ↦ Subtype.ext <| by
+    -- `dsimp only` projects the values out of the anonymous constructors above.
+    dsimp only
+    simp
 
 /-- The component of `x` with `k` strands is `matchedSummandOne R M k * x`. -/
 @[simp]

@@ -98,6 +98,12 @@ instance : Subsingleton (F.obj.obj (residue Λ k)) := F.property.subsingleton
 
 instance : Nonempty (F.obj.obj (residue Λ k)) := F.property.nonempty
 
+/-- An isomorphism of predeformation functors is bijective at every coefficient algebra. -/
+theorem app_bijective_of_isIso {F G : PredeformationFunctor.{w} Λ k} (η : F ⟶ G)
+    [IsIso η] (A : ArtinLocalAlg Λ k) : Function.Bijective (η.hom.app A) :=
+  let ι := ObjectProperty.ι (IsPredeformationFunctor.{w} Λ k)
+  (isIso_iff_bijective _).mp (NatIso.isIso_app_of_isIso (ι.map η) A)
+
 section FiberProduct
 
 variable {A' A'' A : ArtinLocalAlg Λ k} (f : A' ⟶ A) (g : A'' ⟶ A)

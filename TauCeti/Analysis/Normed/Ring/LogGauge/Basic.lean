@@ -55,6 +55,9 @@ Mathlib's `Padic.addValuation`, see `TauCeti.NumberTheory.Padics.LogGauge`.
    `AddValuation.ofNorm` at base `‖ϖ‖⁻¹`.
 * `TauCeti.NormedRing.PseudoUniformizer.addValuation_eq_ofNorm`: the bundled equality with
   `AddValuation.ofNorm` at that base.
+* `TauCeti.NormedRing.PseudoUniformizer.logGauge_eq_map_of_norm_eq_rpow`: for a norm
+  recovered from a real additive valuation using any base `b > 1`, the gauge is that valuation
+  scaled by `log b / log (‖ϖ‖⁻¹)`.
 
 ## References
 
@@ -283,5 +286,18 @@ theorem addValuation_eq_ofNorm [IsUltrametricDist R] :
   rw [ϖ.addValuation_apply, ϖ.logGauge_eq_addValuation_ofNorm]
 
 end NormMulClass
+
+/-- If the norm is recovered from the real additive valuation `v` using a base `b > 1` as
+`‖x‖ = b ^ (-(v x).untop₀)` on nonzero elements, the logarithmic gauge is `v` scaled by
+`log b / log (‖ϖ‖⁻¹)`. The scaling preserves `⊤` at zero. -/
+theorem logGauge_eq_map_of_norm_eq_rpow {K : Type*} [NormedDivisionRing K]
+    (ϖ : PseudoUniformizer K) (v : AddValuation K (WithTop ℝ)) {b : ℝ} (hb : 1 < b)
+    (hv : ∀ x ≠ 0, ‖x‖ = b ^ (-(v x).untop₀)) (x : K) :
+    ϖ.logGauge x = (v x).map ((Real.log b / Real.log ‖(ϖ.unit : K)‖⁻¹) * ·) := by
+  have : IsUltrametricDist K := v.isUltrametricDist hb.le hv
+  have hbϖ : 1 < ‖(ϖ.unit : K)‖⁻¹ := (one_lt_inv₀ ϖ.norm_pos).2 ϖ.norm_lt_one
+  have hval : v = AddValuation.ofNorm b hb := v.eq_ofNorm_of_norm_eq_rpow hb hv
+  simpa only [ϖ.logGauge_eq_addValuation_ofNorm, hval] using
+    (AddValuation.ofNorm_eq_map_ofNorm hb hbϖ x)
 
 end TauCeti.NormedRing.PseudoUniformizer
