@@ -96,7 +96,8 @@ theorem IsPruferDomain.of_valuationRing_localization
       exact ⟨s, hs, I.algebraMap_mem_coeIdeal_mul_inv_of_dvd ha ha0 hdvd⟩
 
 /-- A Prüfer domain is integrally closed: its localizations at maximal ideals are valuation rings,
-which are integrally closed. -/
+which are integrally closed, and integral closedness is a local property
+(`IsIntegrallyClosed.of_localization_maximal`). -/
 instance (priority := 100) IsPruferDomain.isIntegrallyClosed [IsPruferDomain R] :
     IsIntegrallyClosed R :=
   IsIntegrallyClosed.of_localization_maximal fun _ _ _ ↦ inferInstance
