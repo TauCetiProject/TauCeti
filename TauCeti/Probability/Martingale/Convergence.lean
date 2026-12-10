@@ -523,30 +523,39 @@ theorem tendsto_ae_condExp_iSup {ℱ : Filtration ℕ mΩ} [SigmaFiniteFiltratio
 
 Along a filtration `ℱ` indexed by `ℤ`, the conditional expectations `μ[f | ℱ j]` converge to
 `μ[f | ⨆ j, ℱ j]` as `j → +∞` (Lévy's upward theorem); this follows from the theorems for
-filtrations indexed by `ℕ`, applied to the sampled filtration `n ↦ ℱ n`. Given in addition a limit
-`g` of the `μ[f | ℱ j]` as `j → -∞`, the differences `μ[f | ℱ j] - μ[f | ℱ (j - 1)]` expand
-`μ[f | ⨆ j, ℱ j]` as `g` plus the ordered sum of all of them. For example `g` is the tail value
-`μ[f | ⨅ j, ℱ j]` by Lévy's downward theorem (`tendsto_ae_condExp_iInf` and
-`MemLp.tendsto_eLpNorm_condExp_iInf`, applied to `n ↦ ℱ (-n)`). -/
+filtrations indexed by `ℕ`, applied to a sampled filtration `k ↦ ℱ (k + n)`. The almost everywhere
+form only needs `μ` to be σ-finite on one level `ℱ n`; the `Lᵖ` form is stated on a finite measure
+space. Given in addition a limit `g` of the `μ[f | ℱ j]` as `j → -∞`, the differences
+`μ[f | ℱ j] - μ[f | ℱ (j - 1)]` expand `μ[f | ⨆ j, ℱ j]` as `g` plus the ordered sum of all of
+them. For example, on a finite measure space Lévy's downward theorem applied to `k ↦ ℱ (-k)`
+provides such a limit `g` that agrees almost everywhere with the tail conditional expectation
+`μ[f | ⨅ k, ℱ (-k)]`: in `Lᵖ` for `f ∈ Lᵖ` with values in a real Banach space and finite `p`
+(`MemLp.tendsto_eLpNorm_condExp_iInf`), and almost everywhere for real-valued `f`
+(`tendsto_ae_condExp_iInf`). The expansions only use that `g` is such a limit; for `p = 0` the
+`Lᵖ` hypothesis holds for every `g`, so it does not determine `g`. -/
 
 /-- **Lévy's upward theorem along a filtration indexed by `ℤ`.** For a filtration `ℱ` indexed by
-`ℤ` on whose levels `μ` is σ-finite and a function `f` with values in a real Banach space,
-`μ[f | ℱ j]` converges almost everywhere to `μ[f | ⨆ j, ℱ j]` as `j → +∞`. No integrability
-hypothesis is needed. -/
-theorem tendsto_ae_condExp_int {ℱ : Filtration ℤ mΩ} [SigmaFiniteFiltration μ ℱ]
+`ℤ` such that `μ` is σ-finite on some level `ℱ n`, and a function `f` with values in a real Banach
+space, `μ[f | ℱ j]` converges almost everywhere to `μ[f | ⨆ j, ℱ j]` as `j → +∞`. No
+integrability hypothesis is needed. -/
+theorem tendsto_ae_condExp_int {ℱ : Filtration ℤ mΩ} (n : ℤ) [SigmaFinite (μ.trim (ℱ.le n))]
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (f : Ω → E) :
     ∀ᵐ ω ∂μ, Tendsto (fun j => μ[f | ℱ j] ω) atTop (𝓝 (μ[f | ⨆ j, ℱ j] ω)) := by
-  -- Sample `ℱ` at the natural numbers, which are cofinal in `ℤ`.
-  have h := ℱ.iSup_comp_of_tendsto_atTop Nat.mono_cast tendsto_natCast_atTop_atTop
-  have hlim := tendsto_ae_condExp_iSup (ℱ := ℱ.comp Nat.mono_cast) (μ := μ) f
+  -- Sample `ℱ` at the times `k + n` for `k : ℕ`, which are cofinal in `ℤ` and lie above `n`.
+  have hτ : Monotone (fun k : ℕ => (k : ℤ) + n) := Nat.mono_cast.add_const n
+  have := ℱ.sigmaFiniteFiltration_comp_of_le (μ := μ) hτ
+    fun k => le_add_of_nonneg_left (Nat.cast_nonneg k)
+  have h := ℱ.iSup_comp_of_tendsto_atTop hτ
+    (tendsto_atTop_add_const_right _ n tendsto_natCast_atTop_atTop)
+  have hlim := tendsto_ae_condExp_iSup (ℱ := ℱ.comp hτ) (μ := μ) f
   rw [h] at hlim
   filter_upwards [hlim] with ω hω
-  rw [← Nat.map_cast_int_atTop, tendsto_map'_iff]
+  rw [← map_add_atTop_eq n, ← Nat.map_cast_int_atTop, map_map, tendsto_map'_iff]
   simpa only [Function.comp_def, Filtration.comp_apply] using hω
 
-/-- **Lévy's upward theorem in `Lᵖ` along a filtration indexed by `ℤ`.** For a filtration `ℱ`
-indexed by `ℤ`, a finite exponent `p` and `f ∈ Lᵖ` with values in a real Banach space, `μ[f | ℱ j]`
-converges in `Lᵖ` to `μ[f | ⨆ j, ℱ j]` as `j → +∞`. -/
+/-- **Lévy's upward theorem in `Lᵖ` along a filtration indexed by `ℤ`.** On a finite measure
+space, for a filtration `ℱ` indexed by `ℤ`, a finite exponent `p` and `f ∈ Lᵖ` with values in a
+real Banach space, `μ[f | ℱ j]` converges in `Lᵖ` to `μ[f | ⨆ j, ℱ j]` as `j → +∞`. -/
 theorem MemLp.tendsto_eLpNorm_condExp_int [IsFiniteMeasure μ] {ℱ : Filtration ℤ mΩ}
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     {p : ℝ≥0∞} (hp : p ≠ ∞) {f : Ω → E} (hf : MemLp f p μ) :
@@ -558,11 +567,11 @@ theorem MemLp.tendsto_eLpNorm_condExp_int [IsFiniteMeasure μ] {ℱ : Filtration
   rw [← Nat.map_cast_int_atTop, tendsto_map'_iff]
   simpa only [Function.comp_def, Filtration.comp_apply] using hlim
 
-/-- **Expansion of a generated martingale into its differences, in `Lᵖ`.** Let `ℱ` be a
-filtration indexed by `ℤ`, `p` a finite exponent and `f ∈ Lᵖ` with values in a real Banach space,
-and let `μ[f | ℱ j]` converge in `Lᵖ` to `g` as `j → -∞`. Then `g` plus the differences
-`μ[f | ℱ j] - μ[f | ℱ (j - 1)]` over `a < j ≤ b` converges in `Lᵖ` to `μ[f | ⨆ j, ℱ j]` as
-`a → -∞` and `b → +∞` independently. -/
+/-- **Expansion of a generated martingale into its differences, in `Lᵖ`.** On a finite measure
+space, let `ℱ` be a filtration indexed by `ℤ`, `p` a finite exponent and `f ∈ Lᵖ` with values in
+a real Banach space, and let `μ[f | ℱ j]` converge in `Lᵖ` to `g` as `j → -∞`. Then `g` plus the
+differences `μ[f | ℱ j] - μ[f | ℱ (j - 1)]` over `a < j ≤ b` converges in `Lᵖ` to
+`μ[f | ⨆ j, ℱ j]` as `a → -∞` and `b → +∞` independently. -/
 theorem MemLp.tendsto_eLpNorm_add_sum_Ioc_condExp_sub [IsFiniteMeasure μ]
     {ℱ : Filtration ℤ mΩ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     {p : ℝ≥0∞} (hp : p ≠ ∞) {f g : Ω → E} (hf : MemLp f p μ)
@@ -573,17 +582,18 @@ theorem MemLp.tendsto_eLpNorm_add_sum_Ioc_condExp_sub [IsFiniteMeasure μ]
   TauCeti.tendsto_eLpNorm_add_sum_Ioc_sub_sub_one_sub hg (hf.tendsto_eLpNorm_condExp_int hp)
 
 /-- **Expansion of a generated martingale into its differences, almost everywhere.** Let `ℱ` be a
-filtration indexed by `ℤ` on whose levels `μ` is σ-finite and `f` a function with values in a real
-Banach space, and let `μ[f | ℱ j]` converge almost everywhere to `g` as `j → -∞`. Then, almost
-everywhere, `g` plus the differences `μ[f | ℱ j] - μ[f | ℱ (j - 1)]` over `a < j ≤ b` converges to
-`μ[f | ⨆ j, ℱ j]` as `a → -∞` and `b → +∞` independently. -/
-theorem tendsto_ae_add_sum_Ioc_condExp {ℱ : Filtration ℤ mΩ} [SigmaFiniteFiltration μ ℱ]
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {f g : Ω → E}
+filtration indexed by `ℤ` such that `μ` is σ-finite on some level `ℱ n`, and `f` a function with
+values in a real Banach space, and let `μ[f | ℱ j]` converge almost everywhere to `g` as
+`j → -∞`. Then, almost everywhere, `g` plus the differences `μ[f | ℱ j] - μ[f | ℱ (j - 1)]` over
+`a < j ≤ b` converges to `μ[f | ⨆ j, ℱ j]` as `a → -∞` and `b → +∞` independently. -/
+theorem tendsto_ae_add_sum_Ioc_condExp {ℱ : Filtration ℤ mΩ} (n : ℤ)
+    [SigmaFinite (μ.trim (ℱ.le n))] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {f g : Ω → E}
     (hg : ∀ᵐ ω ∂μ, Tendsto (fun j => μ[f | ℱ j] ω) atBot (𝓝 (g ω))) :
     ∀ᵐ ω ∂μ, Tendsto (fun t : ℤ × ℤ => g ω +
       ∑ j ∈ Finset.Ioc t.1 t.2, (μ[f | ℱ j] ω - μ[f | ℱ (j - 1)] ω))
       (atBot ×ˢ atTop) (𝓝 (μ[f | ⨆ j, ℱ j] ω)) := by
-  filter_upwards [hg, tendsto_ae_condExp_int (ℱ := ℱ) f] with ω hl hu
+  filter_upwards [hg, tendsto_ae_condExp_int (ℱ := ℱ) n f] with ω hl hu
   have h := (TauCeti.tendsto_sum_Ioc_sub_sub_one _ hl hu).const_add (g ω)
   rwa [add_sub_cancel] at h
 
