@@ -283,21 +283,13 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le
       (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed (MeanSpace.toSum w) =
         L1AddLinfty.ofLp (MeanSpace.toSum.compLp g) ∧ ‖w‖ ≤ ‖g‖ := by
   classical
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  -- the cells `A y = f ⁻¹' {y}` of the nonzero values `y` of `f`, of finite measure
-  set S : Finset (C.MeanSpace θ p₀ p₁) := f.range.erase 0
-  have hS (a : α) : f a ∉ S → f a = 0 := Finset.eq_of_mem_of_notMem_erase (f.mem_range_self a)
-  set A : S → Set α := fun y ↦ f ⁻¹' {y.val}
-  have hA (y : S) : MeasurableSet (A y) := f.measurableSet_fiber _
-  have hμA (y : S) : μ (A y) ≠ ∞ := (SimpleFunc.measure_preimage_lt_top_of_memLp hp0 hp_top f
-    ((Lp.memLp g).ae_eq hfg) y.val (Finset.ne_of_mem_erase y.property)).ne
-  have hd : Pairwise (Function.onFun Disjoint A) :=
-    (pairwise_disjoint_fiber (⇑f)).comp_of_injective Subtype.val_injective
+  -- `g` is the sum of the indicators of the cells `A y = f ⁻¹' {y}` of the nonzero values `y`
+  obtain ⟨hμA, hd, hg⟩ :=
+    exists_eq_sum_indicatorConstLp_fiber (zero_lt_one.trans_le Fact.out).ne' hp_top hfg
+  set A : (f.range.erase 0 : Finset _) → Set α := fun y ↦ f ⁻¹' {y.val}
+  have hA (y) : MeasurableSet (A y) := f.measurableSet_fiber _
   set x : (C.bochnerCouple p₀ p₁ μ).SumSpace :=
-    ∑ y : S, C.bochnerIndicator p₀ p₁ (hA y) (hμA y) (MeanSpace.toSum y.val)
-  -- `g` is the sum of the indicators of the cells `A y` with the values `y`
-  have hg : g = ∑ y : S, indicatorConstLp p (hA y) (hμA y) y.val :=
-    eq_sum_indicatorConstLp_fiber (φ := id) hS hμA hfg
+    ∑ y, C.bochnerIndicator p₀ p₁ (hA y) (hμA y) (MeanSpace.toSum y.val)
   -- the second mean of `x` is at most `‖f‖_p`
   have hle : (C.bochnerCouple p₀ p₁ μ).secondMean θ p₀ p₁ x ≤ eLpNorm g p μ := by
     refine (secondMean_sum_bochnerIndicator_le hθ.out hp hA hμA hd _).trans_eq ?_
@@ -341,8 +333,7 @@ def lpToBochnerMeanSpace (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + EN
     ((C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed.comp MeanSpace.toSum)
     (by
       rw [ContinuousLinearMap.coe_comp]
-      exact (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed_injective.comp fun x y h ↦
-        MeanSpace.ext (by simpa using h))
+      exact (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed_injective.comp MeanSpace.toSum_injective)
     fun g ↦ exists_sumSpaceEmbed_toSum_eq_and_norm_le_simpleFunc C hp hp_top g
 
 variable (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹) (hp_top : p ≠ ∞)
@@ -374,7 +365,7 @@ theorem lpToBochnerMeanSpace_injective :
     Function.Injective (C.lpToBochnerMeanSpace hp hp_top :
       Lp (C.MeanSpace θ p₀ p₁) p μ → (C.bochnerCouple p₀ p₁ μ).MeanSpace θ p₀ p₁) :=
   ContinuousLinearMap.liftOfSimpleFunc_injective _ hp_top fun f g hfg ↦
-    MeanSpace.toSum.compLp_injective (fun x y h ↦ MeanSpace.ext (by simpa using h))
+    MeanSpace.toSum.compLp_injective MeanSpace.toSum_injective
       (L1AddLinfty.ofLp_injective (by simpa using hfg))
 
 /-- **The second mean of the Bochner couple is at most the `Lᵖ` norm of the fibre second

@@ -228,15 +228,11 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le (hθ : θ ∈ Icc (0 :
         L1AddLinfty.ofLp (ComplexMethodSpace.toSum.compLp g) ∧ ‖v‖ ≤ ‖g‖ := by
   classical
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  -- the cells `A y = f ⁻¹' {y}` of the nonzero values `y` of `f`, of finite measure
+  -- `g` is the sum of the indicators of the cells `A y = f ⁻¹' {y}` of the nonzero values `y`
+  obtain ⟨hμA, hd, hg⟩ := exists_eq_sum_indicatorConstLp_fiber hp0 hp_top hfg
   set S : Finset (C.ComplexMethodSpace θ) := f.range.erase 0
-  have hS (a : α) : f a ∉ S → f a = 0 := Finset.eq_of_mem_of_notMem_erase (f.mem_range_self a)
   set A : S → Set α := fun y => f ⁻¹' {y.val}
   have hA (y : S) : MeasurableSet (A y) := f.measurableSet_fiber _
-  have hμA (y : S) : μ (A y) ≠ ∞ := (SimpleFunc.measure_preimage_lt_top_of_memLp hp0 hp_top f
-    ((Lp.memLp g).ae_eq hfg) y.val (Finset.ne_of_mem_erase y.property)).ne
-  have hd : Pairwise (Function.onFun Disjoint A) :=
-    (pairwise_disjoint_fiber (⇑f)).comp_of_injective Subtype.val_injective
   have ha : p.toReal⁻¹ = (1 - θ) * p₀.toReal⁻¹ + θ * p₁.toReal⁻¹ :=
     inv_toReal_eq_of_inv_eq (one_pos.trans_le Fact.out).ne' (one_pos.trans_le Fact.out).ne' hθ hp
   -- `u = (μ(A y) ^ (1 / p) y)_y` in `[ℓ^{p₀}(X₀), ℓ^{p₁}(X₁)]_θ`, and `T` with `T θ u = f`
@@ -245,13 +241,12 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le (hθ : θ ∈ Icc (0 :
   have hT := isBoundedAnalyticFamily_weightedIndicator C p₀ p₁ hA hμA p₀.toReal⁻¹ p₁.toReal⁻¹
   refine ⟨ComplexMethodSpace.analyticFamilyMap θ hT
     (ComplexMethodSpace.ofPiLp hθ hp (fun h => absurd h hp_top) u), ?_, ?_⟩
-  · rw [ComplexMethodSpace.toSum_analyticFamilyMap,
-      eq_sum_indicatorConstLp_fiber (φ := fun y => ComplexMethodSpace.toSum y)
-        (fun a ha => by rw [hS a ha, map_zero]) hμA
-        ((ContinuousLinearMap.coeFn_compLp' _ g).trans (hfg.fun_comp _)), map_sum]
+  · rw [ComplexMethodSpace.toSum_analyticFamilyMap, hg, ← ContinuousLinearMap.compLpL_apply,
+      map_sum, map_sum]
     simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
       Pi.smul_apply, ContinuousLinearMap.comp_apply, map_sum, map_smul]
     refine Finset.sum_congr rfl fun y _ => ?_
+    rw [ContinuousLinearMap.compLpL_apply, ContinuousLinearMap.compLp_indicatorConstLp]
     have hu_y : ComplexMethodSpace.toSum (u y) = (((μ.real (A y)) ^
         ((1 - θ) * p₀.toReal⁻¹ + θ * p₁.toReal⁻¹) : ℝ) : ℂ) • ComplexMethodSpace.toSum y.val := by
       simp [u, ha]
@@ -270,8 +265,8 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le (hθ : θ ∈ Icc (0 :
       simpa [indicatorConstLp_smul] using norm_sum_indicatorConstLp_smul_le hA hμA hd
         (c := fun y => weight p₀.toReal⁻¹ p₁.toReal⁻¹ (μ.real (A y)) (1 + t * I))
         (fun y => by simpa [norm_weight] using rpow_mul_exp_neg_mul_log_le measureReal_nonneg _) x
-    · rw [Real.one_rpow, Real.one_rpow, one_mul, one_mul, eq_sum_indicatorConstLp_fiber
-        (φ := id) hS hμA hfg, ← norm_toLp_smul_eq_norm_sum_indicatorConstLp hp0 hp_top hA hμA hd
+    · rw [Real.one_rpow, Real.one_rpow, one_mul, one_mul, hg,
+        ← norm_toLp_smul_eq_norm_sum_indicatorConstLp hp0 hp_top hA hμA hd
         (c := fun y => (((μ.real (A y)) ^ p.toReal⁻¹ : ℝ) : ℂ))
         (fun y => by simp [Real.rpow_nonneg measureReal_nonneg])]
       exact ComplexMethodSpace.norm_ofPiLp_le hθ hp _ u
