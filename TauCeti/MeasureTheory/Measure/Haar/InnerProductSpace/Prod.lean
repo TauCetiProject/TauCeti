@@ -113,3 +113,12 @@ theorem MeasureTheory.AEStronglyMeasurable.withLp_prod_smul (hg : AEStronglyMeas
     (hg.comp_fst.smul hf.comp_snd).comp_measurePreserving (volume_preserving_ofLp U V)
 
 end Tensor
+
+/-- The identification `EuclideanSpace.finAddEquivProd` of `ℝⁿ⁺ᵐ` with `ℝⁿ × ℝᵐ` preserves volume:
+it is a linear isometry onto the `L²` product `WithLp 2 (ℝⁿ × ℝᵐ)`, whose volume is the product of
+the volumes of the factors (`WithLp.volume_preserving_ofLp`). -/
+theorem EuclideanSpace.volume_preserving_finAddEquivProd {n m : ℕ} :
+    MeasureTheory.MeasurePreserving (EuclideanSpace.finAddEquivProd (𝕜 := ℝ) (n := n) (m := m)) :=
+  (WithLp.volume_preserving_ofLp _ _).comp (LinearIsometryEquiv.measurePreserving
+    ((LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ finSumFinEquiv.symm).trans
+      (PiLp.sumPiLpEquivProdLpPiLp 2 fun _ ↦ ℝ)))
