@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Probability.LargeDeviations.RateFunction
@@ -85,7 +84,7 @@ theorem gaussianLargestEigenvalueRate_def (β x : ℝ) :
   rw [gaussianLargestEigenvalueRate]
 
 /-- The defining formula of `J_β` on `[2, ∞)`. -/
-theorem gaussianLargestEigenvalueRate_of_two_le (hx : 2 ≤ x) :
+@[simp] theorem gaussianLargestEigenvalueRate_of_two_le (hx : 2 ≤ x) :
     gaussianLargestEigenvalueRate β x =
       ENNReal.ofReal (β / 2 * ∫ t in (2 : ℝ)..x, √(t ^ 2 - 4)) := by
   simp [gaussianLargestEigenvalueRate, hx]
@@ -105,12 +104,14 @@ private theorem integral_sqrt_sq_sub_four_nonneg (hx : 2 ≤ x) :
     0 ≤ ∫ t in (2 : ℝ)..x, √(t ^ 2 - 4) :=
   intervalIntegral.integral_nonneg hx fun _ _ ↦ sqrt_nonneg _
 
-/-- At the edge of the bulk the rate vanishes: `J_β(2) = 0`. -/
-@[simp] theorem gaussianLargestEigenvalueRate_two : gaussianLargestEigenvalueRate β 2 = 0 := by
-  simp [gaussianLargestEigenvalueRate_of_two_le le_rfl]
+/-- At the edge of the bulk the rate vanishes: `J_β(2) = 0`. It has high simp priority, so `simp`
+rewrites `J_β(2)` to `0` before unfolding it by `gaussianLargestEigenvalueRate_of_two_le`. -/
+@[simp high] theorem gaussianLargestEigenvalueRate_two : gaussianLargestEigenvalueRate β 2 = 0 := by
+  simp
 
-/-- For `β ≤ 0` the rate vanishes on `[2, ∞)`. -/
-@[simp] theorem gaussianLargestEigenvalueRate_of_nonpos (hβ : β ≤ 0) (hx : 2 ≤ x) :
+/-- For `β ≤ 0` the rate vanishes on `[2, ∞)`. It has high simp priority, so `simp` rewrites
+`J_β(x)` to `0` before unfolding it by `gaussianLargestEigenvalueRate_of_two_le`. -/
+@[simp high] theorem gaussianLargestEigenvalueRate_of_nonpos (hβ : β ≤ 0) (hx : 2 ≤ x) :
     gaussianLargestEigenvalueRate β x = 0 := by
   rw [gaussianLargestEigenvalueRate_of_two_le hx, ENNReal.ofReal_eq_zero]
   exact mul_nonpos_of_nonpos_of_nonneg (by linarith) (integral_sqrt_sq_sub_four_nonneg hx)
