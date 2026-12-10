@@ -36,68 +36,106 @@ namespace ModuleCat
 
 variable {R : Type u} {S : Type v} [CommRing R] [CommRing S] [Algebra R S] {M N : ModuleCat.{w} R}
 
-/-- Up to isomorphisms of its source and target, the comparison map of extension of scalars
-along `R → S` on the kernel of `d` is the base change map on kernels
-`S ⊗[R] ker d → ker (S ⊗ d)` (`LinearMap.tensorKer`). -/
-private lemma exists_kernelComparison_extendScalars_eq (d : M ⟶ N) :
-    ∃ (e₁ : (ModuleCat.extendScalars (algebraMap R S)).obj (kernel d) ≅
-        ModuleCat.of S (S ⊗[R] d.hom.ker))
-      (e₂ : kernel ((ModuleCat.extendScalars (algebraMap R S)).map d) ≅
-        ModuleCat.of S (LinearMap.ker (AlgebraTensorModule.lTensor S S d.hom)))
-      (c : ModuleCat.of S (S ⊗[R] d.hom.ker) ⟶
-        ModuleCat.of S (LinearMap.ker (AlgebraTensorModule.lTensor S S d.hom))),
-      c.hom = d.hom.tensorKer S S ∧
-        kernelComparison d (ModuleCat.extendScalars (algebraMap R S)) = e₁.hom ≫ c ≫ e₂.inv := by
-  let F := ModuleCat.extendScalars (algebraMap R S)
-  let eM := ModuleCat.extendScalarsAlgebraMapIso (S := S) M
-  let eN := ModuleCat.extendScalarsAlgebraMapIso (S := S) N
-  let d' := ModuleCat.ofHom (AlgebraTensorModule.lTensor S S d.hom)
-  let eK := F.mapIso (ModuleCat.kernelIsoKer d) ≪≫
-    ModuleCat.extendScalarsAlgebraMapIso (S := S) (ModuleCat.of R d.hom.ker)
-  have hcomm : F.map d ≫ eN.hom = eM.hom ≫ d' :=
-    ModuleCat.extendScalarsAlgebraMapIso_hom_naturality d
-  let eK' := kernel.mapIso (F.map d) d' eM eN hcomm ≪≫ ModuleCat.kernelIsoKer d'
-  refine ⟨eK, eK', ModuleCat.ofHom (d.hom.tensorKer S S), rfl, ?_⟩
-  have h' : eK'.hom ≫ ModuleCat.ofHom d'.hom.ker.subtype = kernel.ι (F.map d) ≫ eM.hom := by
-    dsimp only [eK', Iso.trans_hom]
-    rw [Category.assoc, ModuleCat.kernelIsoKer_hom_ker_subtype, kernel.mapIso_hom]
+/-- The comparison map of extension of scalars along `R → S` on the kernel of `d` is, as an arrow,
+the base change map on kernels `S ⊗[R] ker d → ker (S ⊗ d)` (`LinearMap.tensorKer`). Its source
+component is `ModuleCat.kernelIsoKer` followed by `ModuleCat.extendScalarsAlgebraMapIso`
+(`ModuleCat.kernelComparisonExtendScalarsArrowIso_hom_left`), and its target component is
+compatible with the inclusions of the kernels
+(`ModuleCat.kernelComparisonExtendScalarsArrowIso_hom_right_comp_subtype`). -/
+noncomputable def kernelComparisonExtendScalarsArrowIso (d : M ⟶ N) :
+    Arrow.mk (kernelComparison d (extendScalars (algebraMap R S))) ≅
+      Arrow.mk (ofHom (X := S ⊗[R] LinearMap.ker d.hom)
+        (Y := LinearMap.ker (AlgebraTensorModule.lTensor S S d.hom)) (d.hom.tensorKer S S)) := by
+  let F := extendScalars (algebraMap R S)
+  let eM := extendScalarsAlgebraMapIso (S := S) M
+  let d' := ofHom (AlgebraTensorModule.lTensor S S d.hom)
+  let eK := F.mapIso (kernelIsoKer d) ≪≫ extendScalarsAlgebraMapIso (of R (LinearMap.ker d.hom))
+  -- `S ⊗ d` is `LinearMap.baseChange`, so this is the naturality of `extendScalarsAlgebraMapIso`.
+  have hcomm : F.map d ≫ (extendScalarsAlgebraMapIso N).hom = eM.hom ≫ d' :=
+    extendScalarsAlgebraMapIso_hom_naturality d
+  let eK' := kernel.mapIso (F.map d) d' eM (extendScalarsAlgebraMapIso N) hcomm ≪≫ kernelIsoKer d'
+  have h' : eK'.hom ≫ ofHom d'.hom.ker.subtype = kernel.ι (F.map d) ≫ eM.hom := by
+    rw [Iso.trans_hom, Category.assoc, kernelIsoKer_hom_ker_subtype, kernel.mapIso_hom]
     exact kernel.lift_ι _ _ _
+  have : Mono (ofHom d'.hom.ker.subtype) := (mono_iff_injective _).2 Subtype.val_injective
   -- Both sides agree after the inclusion of `ker (S ⊗ d)` into `S ⊗[R] M`, where each is the base
   -- change of the inclusion of `ker d`.
-  have hc : ((eK.inv ≫ kernelComparison d F) ≫ eK'.hom) ≫ ModuleCat.ofHom d'.hom.ker.subtype =
-      ModuleCat.ofHom (d.hom.tensorKer S S) ≫ ModuleCat.ofHom d'.hom.ker.subtype := by
+  have hsq : kernelComparison d F ≫ eK'.hom = eK.hom ≫ ofHom (d.hom.tensorKer S S) := by
+    rw [← Iso.inv_comp_eq]
+    refine (cancel_mono (ofHom d'.hom.ker.subtype)).1 ?_
     simp only [eK, eM, Category.assoc, h', kernelComparison_comp_ι_assoc, Iso.trans_inv,
-      Functor.mapIso_inv, ← F.map_comp_assoc, ModuleCat.kernelIsoKer_inv_kernel_ι]
-    rw [ModuleCat.extendScalarsAlgebraMapIso_hom_naturality, Iso.inv_hom_id_assoc]
-    exact ModuleCat.hom_ext (LinearMap.ext fun x ↦ (LinearMap.tensorKer_coe S S d.hom x).symm)
-  have : Mono (ModuleCat.ofHom d'.hom.ker.subtype) :=
-    (ModuleCat.mono_iff_injective _).2 Subtype.val_injective
-  rw [← Iso.inv_comp_eq, Iso.eq_comp_inv]
-  exact (cancel_mono _).1 hc
+      Functor.mapIso_inv, ← F.map_comp_assoc, kernelIsoKer_inv_kernel_ι]
+    rw [extendScalarsAlgebraMapIso_hom_naturality, Iso.inv_hom_id_assoc]
+    exact hom_ext (LinearMap.ext fun x ↦ (LinearMap.tensorKer_coe S S d.hom x).symm)
+  exact Arrow.isoMk eK eK' hsq.symm
+
+@[simp]
+lemma kernelComparisonExtendScalarsArrowIso_hom_left (d : M ⟶ N) :
+    (kernelComparisonExtendScalarsArrowIso (S := S) d).hom.left =
+      (extendScalars (algebraMap R S)).map (kernelIsoKer d).hom ≫
+        (extendScalarsAlgebraMapIso (of R (LinearMap.ker d.hom))).hom := by
+  simp [kernelComparisonExtendScalarsArrowIso]
+
+@[simp]
+lemma kernelComparisonExtendScalarsArrowIso_inv_left (d : M ⟶ N) :
+    (kernelComparisonExtendScalarsArrowIso (S := S) d).inv.left =
+      (extendScalarsAlgebraMapIso (of R (LinearMap.ker d.hom))).inv ≫
+        (extendScalars (algebraMap R S)).map (kernelIsoKer d).inv := by
+  simp [kernelComparisonExtendScalarsArrowIso]
+
+/-- The target component of `ModuleCat.kernelComparisonExtendScalarsArrowIso`, followed by the
+inclusion of `ker (S ⊗ d)` into `S ⊗[R] M`, is the inclusion of the kernel of the extension of
+scalars of `d` followed by `ModuleCat.extendScalarsAlgebraMapIso`. -/
+@[reassoc (attr := simp)]
+lemma kernelComparisonExtendScalarsArrowIso_hom_right_comp_subtype (d : M ⟶ N) :
+    (kernelComparisonExtendScalarsArrowIso (S := S) d).hom.right ≫
+        ofHom (LinearMap.ker (AlgebraTensorModule.lTensor S S d.hom)).subtype =
+      kernel.ι ((extendScalars (algebraMap R S)).map d) ≫ (extendScalarsAlgebraMapIso M).hom := by
+  simp only [kernelComparisonExtendScalarsArrowIso, Arrow.isoMk_hom_right, Iso.trans_hom,
+    Category.assoc]
+  rw [kernelIsoKer_hom_ker_subtype]
+  exact kernel.lift_ι _ _ _
+
+/-- The inverse of the target component of `ModuleCat.kernelComparisonExtendScalarsArrowIso`,
+followed by the inclusion of the kernel of the extension of scalars of `d`, is the inclusion of
+`ker (S ⊗ d)` into `S ⊗[R] M` followed by the inverse of `ModuleCat.extendScalarsAlgebraMapIso`. -/
+@[reassoc (attr := simp)]
+lemma kernelComparisonExtendScalarsArrowIso_inv_right_comp_ι (d : M ⟶ N) :
+    (kernelComparisonExtendScalarsArrowIso (S := S) d).inv.right ≫
+        kernel.ι ((extendScalars (algebraMap R S)).map d) =
+      ofHom (LinearMap.ker (AlgebraTensorModule.lTensor S S d.hom)).subtype ≫
+        (extendScalarsAlgebraMapIso M).inv := by
+  rw [← cancel_epi (kernelComparisonExtendScalarsArrowIso (S := S) d).hom.right,
+    ← Arrow.comp_right_assoc, Iso.hom_inv_id, Arrow.id_right, Category.id_comp,
+    kernelComparisonExtendScalarsArrowIso_hom_right_comp_subtype_assoc, Iso.hom_inv_id,
+    Category.comp_id]
 
 /-- Extension of scalars along `R → S` preserves the kernel of `d` up to an epimorphism exactly
 when the base change map on kernels `S ⊗[R] ker d → ker (S ⊗ d)` is surjective. -/
 lemma epi_kernelComparison_extendScalars_iff (d : M ⟶ N) :
-    Epi (kernelComparison d (ModuleCat.extendScalars (algebraMap R S))) ↔
+    Epi (kernelComparison d (extendScalars (algebraMap R S))) ↔
       Function.Surjective (d.hom.tensorKer S S) := by
-  obtain ⟨e₁, e₂, c, hc, h⟩ := exists_kernelComparison_extendScalars_eq (S := S) d
-  rw [h, epi_comp_iff_of_epi, epi_comp_iff_of_isIso, ModuleCat.epi_iff_surjective, ← hc]
+  rw [← MorphismProperty.epimorphisms.iff, (MorphismProperty.epimorphisms _).arrow_mk_iso_iff
+      (kernelComparisonExtendScalarsArrowIso d),
+    MorphismProperty.epimorphisms.iff, epi_iff_surjective]
+  -- The underlying function of `ofHom f` is that of `f`.
+  simp only [hom_ofHom]
 
 /-- Extension of scalars preserves the kernel of a linear map into a projective module with
 projective cokernel. -/
 lemma isIso_kernelComparison_extendScalars_of_projective_quotient (d : M ⟶ N)
     [Module.Projective R N] [Module.Projective R (N ⧸ d.hom.range)] :
-    IsIso (kernelComparison d (ModuleCat.extendScalars (algebraMap R S))) := by
-  obtain ⟨e₁, e₂, c, hc, h⟩ := exists_kernelComparison_extendScalars_eq (S := S) d
+    IsIso (kernelComparison d (extendScalars (algebraMap R S))) := by
   have hk : Function.Injective (d.hom.ker.subtype.lTensor S) :=
     d.hom.ker.baseChange_subtype_injective_of_isComplemented
       d.hom.isComplemented_ker_of_projective_quotient
-  have : IsIso c := by
-    rw [ConcreteCategory.isIso_iff_bijective]
-    change Function.Bijective c.hom
-    exact hc ▸ ⟨(LinearMap.injective_tensorKer_iff S S d.hom).2 hk,
+  have hc : Function.Bijective (d.hom.tensorKer S S) :=
+    ⟨(LinearMap.injective_tensorKer_iff S S d.hom).2 hk,
       LinearMap.surjective_tensorKer_of_flat S S d.hom⟩
-  rw [h]
-  infer_instance
+  rw [← MorphismProperty.isomorphisms.iff, (MorphismProperty.isomorphisms _).arrow_mk_iso_iff
+      (kernelComparisonExtendScalarsArrowIso d),
+    MorphismProperty.isomorphisms.iff, ConcreteCategory.isIso_iff_bijective]
+  -- The underlying function of `ofHom f` is that of `f`.
+  simpa only [hom_ofHom] using hc
 
 end ModuleCat

@@ -61,6 +61,8 @@ every base change.
   cohomology of its pullback to `X ×_R R'`.
 * `TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomology_pullback`: the complex
   `P` above, with the quasi-isomorphism `ψ : P ⟶ Čₒ(U, M)`.
+* `TauCeti.AlgebraicGeometry.exists_finite_linearOrder_cover_isAffineOpen_inf`: a quasi-compact
+  scheme with affine diagonal has a finite ordered open cover with affine finite intersections.
 * `TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomology_pullback_of_compactSpace`:
   such a complex for a quasi-compact scheme with affine diagonal, built from a finite affine open
   cover.
@@ -219,6 +221,21 @@ theorem exists_finite_projective_complex_cohomology_pullback [LinearOrder ι] [I
       ≪≫ₗ e⟩
 
 
+variable (X) in
+/-- A quasi-compact scheme with affine diagonal has a finite, linearly ordered open cover whose
+nonempty finite intersections are affine: a finite subcover of its affine open cover, ordered
+through a bijection with `Fin n`. This is the cover on which the ordered Čech complex is built. -/
+theorem exists_finite_linearOrder_cover_isAffineOpen_inf [CompactSpace X]
+    [IsAffineHom (pullback.diagonal (terminal.from X))] :
+    ∃ (ι : Type u) (_ : Finite ι) (_ : LinearOrder ι) (U : ι → X.Opens),
+      (∀ s : Finset ι, s.Nonempty → IsAffineOpen (s.inf U)) ∧ ⨆ i, U i = ⊤ := by
+  -- A finite affine open cover has affine finite intersections, as `X` has affine diagonal.
+  let 𝒰 := X.affineCover.finiteSubcover
+  let : LinearOrder 𝒰.I₀ := LinearOrder.lift' _ (Finite.equivFin 𝒰.I₀).injective
+  exact ⟨𝒰.I₀, inferInstance, inferInstance, fun i ↦ (𝒰.f i).opensRange,
+    fun s hs ↦ IsAffineOpen.finset_inf s hs fun i _ ↦ isAffineOpen_opensRange (𝒰.f i),
+    𝒰.iSup_opensRange⟩
+
 /-- **A finite projective complex computing the cohomology of every base change**, for a
 quasi-compact scheme. Let `R` be a Noetherian ring, `X` a quasi-compact scheme over `R` with affine
 diagonal and `M` a quasi-coherent sheaf on `X` with stalks flat over `R` and finitely generated
@@ -239,17 +256,11 @@ theorem exists_finite_projective_complex_cohomology_pullback_of_compactSpace [Is
           (Spec.map (CommRingCat.ofHom (algebraMap R R'))) → ∀ n : ℕ,
         Nonempty ((((ModuleCat.extendScalars.{u, u, u} (algebraMap R R')).mapHomologicalComplex
           _).obj P).homology n ≃ₗ[R'] Cohomology ((Scheme.Modules.pullback g).obj M) n) := by
-  -- A finite affine open cover has affine finite intersections, as `X` has affine diagonal.
-  let 𝒰 := X.affineCover.finiteSubcover
-  let : LinearOrder 𝒰.I₀ := LinearOrder.lift' _ (Finite.equivFin 𝒰.I₀).injective
-  have hU (s : Finset 𝒰.I₀) (hs : s.Nonempty) :
-      IsAffineOpen (s.inf fun i : 𝒰.I₀ ↦ (𝒰.f i).opensRange) :=
-    IsAffineOpen.finset_inf s hs fun i _ ↦ isAffineOpen_opensRange (𝒰.f i)
-  obtain ⟨P, ψ, hP₀, -, hP, hψ, -, hPY⟩ := exists_finite_projective_complex_cohomology_pullback
-    (fun i : 𝒰.I₀ ↦ (𝒰.f i).opensRange) M hU 𝒰.iSup_opensRange hM hfin
+  obtain ⟨ι, _, _, U, hU, hcover⟩ := exists_finite_linearOrder_cover_isAffineOpen_inf X
+  obtain ⟨P, ψ, hP₀, -, hP, hψ, -, hPY⟩ :=
+    exists_finite_projective_complex_cohomology_pullback U M hU hcover hM hfin
   refine ⟨P, hP₀, hP, fun n ↦ ?_, hPY⟩
-  obtain ⟨e⟩ := nonempty_linearEquiv_homology_orderedCechComplex (R := R)
-    (fun i : 𝒰.I₀ ↦ (𝒰.f i).opensRange) M hU 𝒰.iSup_opensRange n
+  obtain ⟨e⟩ := nonempty_linearEquiv_homology_orderedCechComplex (R := R) U M hU hcover n
   exact ⟨(asIso (HomologicalComplex.homologyMap ψ n)).toLinearEquiv ≪≫ₗ e⟩
 
 end TauCeti.AlgebraicGeometry

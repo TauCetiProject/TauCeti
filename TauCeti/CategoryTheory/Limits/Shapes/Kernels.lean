@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Exact.Basic
-public import Mathlib.CategoryTheory.Comma.Arrow
 public import Mathlib.CategoryTheory.Limits.Shapes.Kernels
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 public import Mathlib.CategoryTheory.Preadditive.Basic
@@ -91,34 +90,58 @@ theorem IsColimit.exact_precomp {X Y : C} {f : X ⟶ Y} {s : CokernelCofork f}
   · obtain ⟨a, ha⟩ := CokernelCofork.IsColimit.desc' h b hb
     exact ⟨a, ha⟩
 
-/-- Preservation of a kernel by a functor transfers along a commutative square whose induced maps
-on kernels, before and after applying the functor, are isomorphisms. -/
-theorem isIso_kernelComparison_of_isIso_kernel_map {D : Type*} [Category* D] [HasZeroMorphisms D]
-    (G : C ⥤ D) [G.PreservesZeroMorphisms] {X Y X' Y' : C} (f : X ⟶ Y) (g : X' ⟶ Y')
-    [HasKernel f] [HasKernel (G.map f)] [HasKernel g] [HasKernel (G.map g)]
-    (p : X ⟶ X') (q : Y ⟶ Y') (hpq : f ≫ q = p ≫ g) [IsIso (kernel.map f g p q hpq)]
-    [IsIso (kernel.map (G.map f) (G.map g) (G.map p) (G.map q)
-      (by rw [← G.map_comp, hpq, G.map_comp]))]
-    [IsIso (kernelComparison f G)] : IsIso (kernelComparison g G) := by
-  have : IsIso (G.map (kernel.map f g p q hpq) ≫ kernelComparison g G) := by
-    rw [← kernelComparison_comp_kernel_map]
-    infer_instance
-  exact IsIso.of_isIso_comp_left (G.map (kernel.map f g p q hpq)) _
+section ArrowIso
+
+variable {D : Type*} [Category* D] [HasZeroMorphisms D] (G : C ⥤ D) [G.PreservesZeroMorphisms]
+  {X Y X' Y' : C} (f : X ⟶ Y) (g : X' ⟶ Y') [HasKernel f] [HasKernel (G.map f)] [HasKernel g]
+  [HasKernel (G.map g)] (p : X ⟶ X') (q : Y ⟶ Y') (hpq : f ≫ q = p ≫ g)
+  [IsIso (kernel.map f g p q hpq)]
+  [IsIso (kernel.map (G.map f) (G.map g) (G.map p) (G.map q)
+    ((G.map_comp f q).symm.trans ((congrArg G.map hpq).trans (G.map_comp p g))))]
 
 /-- A commutative square from `f` to `g` whose induced maps on kernels, before and after applying
 `G`, are isomorphisms identifies the kernel comparison maps of `f` and of `g` as arrows. So `G`
 preserves the kernel of `f` up to an epimorphism, or a monomorphism, exactly when it does so for
 `g`. -/
-noncomputable def kernelComparisonArrowIso {D : Type*} [Category* D] [HasZeroMorphisms D]
-    (G : C ⥤ D) [G.PreservesZeroMorphisms] {X Y X' Y' : C} (f : X ⟶ Y) (g : X' ⟶ Y')
-    [HasKernel f] [HasKernel (G.map f)] [HasKernel g] [HasKernel (G.map g)]
-    (p : X ⟶ X') (q : Y ⟶ Y') (hpq : f ≫ q = p ≫ g) [IsIso (kernel.map f g p q hpq)]
-    [IsIso (kernel.map (G.map f) (G.map g) (G.map p) (G.map q)
-      (by rw [← G.map_comp, hpq, G.map_comp]))] :
+noncomputable def kernelComparisonArrowIso :
     Arrow.mk (kernelComparison f G) ≅ Arrow.mk (kernelComparison g G) :=
   Arrow.isoMk (G.mapIso (asIso (kernel.map f g p q hpq)))
     (asIso (kernel.map (G.map f) (G.map g) (G.map p) (G.map q) _))
     (kernelComparison_comp_kernel_map f G g p q hpq).symm
+
+@[simp]
+lemma kernelComparisonArrowIso_hom_left :
+    (kernelComparisonArrowIso G f g p q hpq).hom.left = G.map (kernel.map f g p q hpq) := by
+  simp [kernelComparisonArrowIso]
+
+@[simp]
+lemma kernelComparisonArrowIso_hom_right :
+    (kernelComparisonArrowIso G f g p q hpq).hom.right =
+      kernel.map (G.map f) (G.map g) (G.map p) (G.map q)
+        ((G.map_comp f q).symm.trans ((congrArg G.map hpq).trans (G.map_comp p g))) := by
+  simp [kernelComparisonArrowIso]
+
+@[simp]
+lemma kernelComparisonArrowIso_inv_left :
+    (kernelComparisonArrowIso G f g p q hpq).inv.left = G.map (inv (kernel.map f g p q hpq)) := by
+  simp [kernelComparisonArrowIso]
+
+@[simp]
+lemma kernelComparisonArrowIso_inv_right :
+    (kernelComparisonArrowIso G f g p q hpq).inv.right =
+      inv (kernel.map (G.map f) (G.map g) (G.map p) (G.map q)
+        ((G.map_comp f q).symm.trans ((congrArg G.map hpq).trans (G.map_comp p g)))) := by
+  simp [kernelComparisonArrowIso]
+
+include p q hpq in
+/-- Preservation of a kernel by a functor transfers along a commutative square whose induced maps
+on kernels, before and after applying the functor, are isomorphisms. -/
+theorem isIso_kernelComparison_of_isIso_kernel_map [IsIso (kernelComparison f G)] :
+    IsIso (kernelComparison g G) :=
+  ((MorphismProperty.isomorphisms D).arrow_mk_iso_iff
+    (kernelComparisonArrowIso G f g p q hpq)).1 ‹_›
+
+end ArrowIso
 
 end CategoryTheory.Limits
 

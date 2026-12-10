@@ -71,9 +71,9 @@ All in the namespace `TauCeti.AlgebraicGeometry`:
 * `isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison`: if extension of scalars
   preserves the kernel of the Čech differential from degree zero to degree one, then pulling back
   global sections identifies `R' ⊗_R Γ(X, M)` with `Γ(Y, g^* M)`.
-* `epi_kernelComparison_of_epi_sectionsPullbackExtend_app_top`: conversely, if pulling back
-  global sections is surjective on `R' ⊗_R Γ(X, M)`, then extension of scalars preserves that
-  kernel up to an epimorphism.
+* `epi_kernelComparison_of_epi_sectionsPullbackExtend_app_top`: if the map from
+  `R' ⊗_R Γ(X, M)` onto `Γ(Y, g^* M)` given by pulling back global sections is surjective, then
+  the comparison map of extension of scalars on that kernel is an epimorphism.
 
 ## References
 
@@ -256,12 +256,14 @@ private noncomputable def sectionsPullbackExtendAppTopArrowIso [Finite ι] (U : 
     simp only [i, k, map_lift_kernelComparison_assoc, kernel.mapIso_hom, asIso_hom]
     exact (kernel.lift_map _ _ _ _ _ (cechAugmentation₀_comp_d V isTerminalTop Q) _ _ _
       (map_cechAugmentation₀_comp_cechComplexBaseChangeIso_hom_f_zero H U M hU) _).symm
-  refine Arrow.isoMk (F.mapIso (@asIso _ _ _ _ i hi)) (@asIso _ _ _ _ j hj ≪≫ k.symm) ?_
-  change F.map i ≫ kernelComparison (C.d 0 1) F =
-    (sectionsPullbackExtend H.toCommSq M).app (op ⊤) ≫ j ≫ k.inv
-  have h := hcomm =≫ k.inv
-  simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id] at h
-  exact h.symm
+  have hsq : F.map i ≫ kernelComparison (C.d 0 1) F =
+      (sectionsPullbackExtend H.toCommSq M).app (op ⊤) ≫ j ≫ k.inv := by
+    have h := hcomm =≫ k.inv
+    simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id] at h
+    exact h.symm
+  -- The square required by `Arrow.isoMk` is `hsq` after reducing its projections `Arrow.mk_hom`,
+  -- `Functor.mapIso_hom`, `asIso_hom`, `Iso.trans_hom` and `Iso.symm_hom`.
+  exact Arrow.isoMk (F.mapIso (@asIso _ _ _ _ i hi)) (@asIso _ _ _ _ j hj ≪≫ k.symm) hsq
 
 /-- If extension of scalars along `R → R'` preserves the kernel of the Čech differential of `M`
 from degree zero to degree one, then global sections commute with the base change: the component

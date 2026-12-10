@@ -51,7 +51,7 @@ A map of nonnegative cochain complexes that induces isomorphisms in degree-zero 
 before and after an additive functor transports the property that the functor preserves the
 kernel of the differential from degree zero to degree one
 (`CochainComplex.isIso_kernelComparison_d_zero_one_of_quasiIsoAt_zero`); the two comparison maps
-are isomorphic as arrows (`CochainComplex.kernelComparisonArrowIsoOfQuasiIsoAtZero`).
+are isomorphic as arrows (`CategoryTheory.Functor.kernelComparisonArrowIsoOfQuasiIsoAtZero`).
 
 ## References
 
@@ -222,7 +222,7 @@ lemma quasiIso_iSup_arrow [IsGrothendieckAbelian.{w} C] [c.HasNoLoop] [Small.{w}
 
 end HomologicalComplex
 
-namespace CochainComplex
+namespace CategoryTheory.Functor
 
 variable {C D : Type*} [Category C] [Abelian C] [Category D] [Abelian D] (F : C ⥤ D) [F.Additive]
   {K L : CochainComplex C ℤ} (f : K ⟶ L) [QuasiIsoAt f 0]
@@ -254,6 +254,28 @@ noncomputable def kernelComparisonArrowIsoOfQuasiIsoAtZero :
       ((HomologicalComplex.shortComplexFunctor' D (.up ℤ) (-1) 0 1).map (Fₗ.map f)) hFK hFL
   exact kernelComparisonArrowIso F (K.d 0 1) (L.d 0 1) (f.f 0) (f.f 1) (f.comm 0 1).symm
 
+@[simp]
+lemma kernelComparisonArrowIsoOfQuasiIsoAtZero_hom_left :
+    (F.kernelComparisonArrowIsoOfQuasiIsoAtZero f).hom.left =
+      F.map (kernel.map (K.d 0 1) (L.d 0 1) (f.f 0) (f.f 1) (f.comm 0 1).symm) := by
+  simp [kernelComparisonArrowIsoOfQuasiIsoAtZero]
+
+@[simp]
+lemma kernelComparisonArrowIsoOfQuasiIsoAtZero_hom_right :
+    (F.kernelComparisonArrowIsoOfQuasiIsoAtZero f).hom.right =
+      kernel.map (F.map (K.d 0 1)) (F.map (L.d 0 1)) (F.map (f.f 0)) (F.map (f.f 1))
+        ((F.map_comp _ _).symm.trans ((congrArg F.map (f.comm 0 1).symm).trans
+          (F.map_comp _ _))) := by
+  simp [kernelComparisonArrowIsoOfQuasiIsoAtZero]
+
+end CategoryTheory.Functor
+
+namespace CochainComplex
+
+variable {C D : Type*} [Category C] [Abelian C] [Category D] [Abelian D] (F : C ⥤ D) [F.Additive]
+  {K L : CochainComplex C ℤ} (f : K ⟶ L) [QuasiIsoAt f 0]
+  [QuasiIsoAt ((F.mapHomologicalComplex (.up ℤ)).map f) 0] [K.IsStrictlyGE 0] [L.IsStrictlyGE 0]
+
 include f in
 /-- A chain map inducing isomorphisms in degree-zero cohomology before and after applying an
 additive functor transports preservation of the kernel of the differential from degree zero to
@@ -261,6 +283,6 @@ degree one between nonnegative cochain complexes. -/
 lemma isIso_kernelComparison_d_zero_one_of_quasiIsoAt_zero
     [IsIso (kernelComparison (K.d 0 1) F)] : IsIso (kernelComparison (L.d 0 1) F) :=
   ((MorphismProperty.isomorphisms D).arrow_mk_iso_iff
-    (kernelComparisonArrowIsoOfQuasiIsoAtZero F f)).1 ‹_›
+    (F.kernelComparisonArrowIsoOfQuasiIsoAtZero f)).1 ‹_›
 
 end CochainComplex
