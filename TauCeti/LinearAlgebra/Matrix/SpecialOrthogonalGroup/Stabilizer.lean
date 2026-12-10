@@ -39,6 +39,9 @@ of `ℝ³`.
   the first standard basis vector in `SO(1 + m, R)`, through `B ↦ diag(1, B)`.
 * `TauCeti.Matrix.SpecialOrthogonalGroup.equivStabilizer`: `SO(2, R)` is the stabilizer of a unit
   vector `p` with an orthogonal unit vector `u`, through conjugation by the frame `(p, u, p ⨯₃ u)`.
+* `TauCeti.Matrix.SpecialOrthogonalGroup.nonempty_mulEquiv_stabilizer`: `SO(2, K)` is the
+  stabilizer of any vector `p` whose length `p ⬝ᵥ p` is a nonzero square, such as a nonzero vector
+  of `ℝ³`.
 * `TauCeti.Matrix.SpecialOrthogonalGroup.isCyclic_stabilizer`: a finite stabilizer of a vector `p`
   with `p ⬝ᵥ p ≠ 0` in a group of rotations is cyclic.
 * `TauCeti.Matrix.SpecialOrthogonalGroup.isCyclic_stabilizer_of_ne_zero`: over a linearly ordered
@@ -151,6 +154,30 @@ theorem coe_equivStabilizer_symm_apply (hp : p ⬝ᵥ p = 1) (hu : u ⬝ᵥ u = 
     simp [Matrix.mul_apply, mulVec, dotProduct, Fin.sum_univ_three, ofFrame_apply] <;> ring
 
 end Frame
+
+/-- **The stabilizer of a vector of nonzero square length is `SO(2)`.** Over a field in which
+`2 ≠ 0`, if `p ⬝ᵥ p` is a nonzero square `c²`, then `c⁻¹ p` is a unit vector with the same
+stabilizer as `p`, and completing it by an orthogonal unit vector identifies `SO(2, K)` with that
+stabilizer (`equivStabilizer`). Over `ℝ` this applies to every nonzero `p`. -/
+theorem nonempty_mulEquiv_stabilizer {K : Type*} [Field K] [NeZero (2 : K)] {p : Fin 3 → K}
+    (hp : p ⬝ᵥ p ≠ 0) (hsq : IsSquare (p ⬝ᵥ p)) :
+    Nonempty (specialOrthogonalGroup (Fin 2) K ≃*
+      stabilizer (specialOrthogonalGroup (Fin 3) K) p) := by
+  obtain ⟨c, hc⟩ := hsq
+  have hc0 : c ≠ 0 := by
+    rintro rfl
+    exact hp (by rw [hc, mul_zero])
+  have hq : (c⁻¹ • p) ⬝ᵥ (c⁻¹ • p) = 1 := by
+    rw [smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, hc]
+    field_simp
+  obtain ⟨u, hu, hqu⟩ := TauCeti.exists_dotProduct_self_eq_one_dotProduct_eq_zero hq
+  have hstab : stabilizer (specialOrthogonalGroup (Fin 3) K) (c⁻¹ • p) =
+      stabilizer (specialOrthogonalGroup (Fin 3) K) p := by
+    ext g
+    rw [Matrix.SpecialOrthogonalGroup.mem_stabilizer_iff_mulVec_eq_self,
+      Matrix.SpecialOrthogonalGroup.mem_stabilizer_iff_mulVec_eq_self, mulVec_smul]
+    exact (smul_right_injective _ (inv_ne_zero hc0)).eq_iff
+  exact ⟨(equivStabilizer hq hu hqu).trans (MulEquiv.subgroupCongr hstab)⟩
 
 /-- **A finite stabilizer of a vector `p` with `p ⬝ᵥ p ≠ 0` in a group of rotations is cyclic**,
 over an integral domain in which `2 ≠ 0`. After passing to an algebraically closed field and
