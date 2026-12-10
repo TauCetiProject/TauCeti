@@ -15,7 +15,7 @@ import Mathlib.Order.Monotone.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
-import TauCeti.Algebra.LinearRecurrence.VariableCoefficient
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # Recurrences of the Catalan numbers
