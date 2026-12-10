@@ -450,6 +450,34 @@ theorem isIso_iff {F G : OplaxDoubleFunctor D E} (τ : F ⟶ G) :
       ∀ {a b : D} (m : Loose a b), IsIsoCell (τ.appLoose m) :=
   (isIso_toPrelaxTightTrans_iff τ).symm.trans (PrelaxTightTrans.isIso_iff τ.toPrelaxTightTrans)
 
+/-- An oplax tight transformation respects pasting any cell into a loose identity with a unit
+comparison, with arbitrary choices of the resulting tight frames. -/
+theorem appLoose_vcomp_mapCell_mapUnit {F G : OplaxDoubleFunctor D E} (τ : OplaxTightTrans F G)
+    {a b c : D} {m : Loose a b} {f : a ⟶ c} {g : b ⟶ c} (u : Cell m (looseId c) f g)
+    {fF : F.obj a ⟶ F.obj c} {gF : F.obj b ⟶ F.obj c}
+    {fG : G.obj a ⟶ G.obj c} {gG : G.obj b ⟶ G.obj c}
+    {r : F.obj a ⟶ G.obj c} {s : F.obj b ⟶ G.obj c}
+    (hfF : F.map f ≫ 𝟙 (F.obj c) = fF) (hgF : F.map g ≫ 𝟙 (F.obj c) = gF)
+    (hfG : G.map f ≫ 𝟙 (G.obj c) = fG) (hgG : G.map g ≫ 𝟙 (G.obj c) = gG)
+    (hL : τ.app a ≫ fG = r) (hR : τ.app b ≫ gG = s)
+    (hL' : fF ≫ τ.app c = r) (hR' : gF ≫ τ.app c = s) :
+    vcomp (τ.appLoose m) (vcomp (G.mapCell u) (G.mapUnit c) hfG hgG) hL hR =
+      vcomp (vcomp (F.mapCell u) (F.mapUnit c) hfF hgF) (unitCell (τ.app c)) hL' hR' := by
+  have hfF' : F.map f = fF := by simpa only [Category.comp_id] using hfF
+  have hgF' : F.map g = gF := by simpa only [Category.comp_id] using hgF
+  have hfG' : G.map f = fG := by simpa only [Category.comp_id] using hfG
+  have hgG' : G.map g = gG := by simpa only [Category.comp_id] using hgG
+  subst hfF' hgF' hfG' hgG'
+  rw [← PseudoDoubleCategory.vcomp_assoc (τ.appLoose m) (G.mapCell u) (G.mapUnit c)
+      (hf₁₂ := hL) (hg₁₂ := hR)
+      (hf := Category.comp_id _) (hg := Category.comp_id _),
+    τ.appLoose_vcomp_mapCell u hL hR,
+    PseudoDoubleCategory.vcomp_assoc (F.mapCell u) (τ.appLoose (looseId c)) (G.mapUnit c)
+      (hf₂₃ := Category.comp_id _) (hg₂₃ := Category.comp_id _),
+    τ.mapUnit_compat c,
+    ← PseudoDoubleCategory.vcomp_assoc (F.mapCell u) (F.mapUnit c) (unitCell (τ.app c))
+      (hf₁₂ := Category.comp_id _) (hg₁₂ := Category.comp_id _)]
+
 end
 
 end OplaxTightTrans

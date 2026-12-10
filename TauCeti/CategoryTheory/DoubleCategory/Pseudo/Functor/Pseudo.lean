@@ -137,8 +137,17 @@ theorem toLax_mapUnit (F : PseudoDoubleFunctor D E) (a : D) :
 theorem toLax_mapComp (F : PseudoDoubleFunctor D E) {a b c : D} (m : Loose a b) (n : Loose b c) :
     F.toLax.mapComp m n = (F.mapComp m n).hom := (rfl)
 
+@[simp]
+theorem toLax_mapCell (F : PseudoDoubleFunctor D E) {a b c d : D}
+    {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
+    F.toLax.mapCell α = F.mapCell α := (rfl)
+
 instance isNormal_toLax (F : PseudoDoubleFunctor D E) : F.toLax.IsNormal where
   isIsoCell_mapUnit a := inferInstanceAs (IsIsoCell (F.mapUnit a).hom)
+
+@[simp]
+theorem toLax_mapUnitIso (F : PseudoDoubleFunctor D E) (a : D) :
+    F.toLax.mapUnitIso a = F.mapUnit a := CellIso.ext_hom (F.toLax.mapUnitIso_hom a)
 
 instance isIsoCell_toLax_mapComp (F : PseudoDoubleFunctor D E)
     {a b c : D} (m : Loose a b) (n : Loose b c) : IsIsoCell (F.toLax.mapComp m n) :=
@@ -268,6 +277,11 @@ theorem toOplax_mapUnit (F : PseudoDoubleFunctor D E) (a : D) :
 theorem toOplax_mapComp (F : PseudoDoubleFunctor D E) {a b c : D} (m : Loose a b) (n : Loose b c) :
     F.toOplax.mapComp m n = (F.mapComp m n).inv := (rfl)
 
+@[simp]
+theorem toOplax_mapCell (F : PseudoDoubleFunctor D E) {a b c d : D}
+    {m : Loose a b} {n : Loose c d} {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) :
+    F.toOplax.mapCell α = F.mapCell α := (rfl)
+
 -- The oplax comparisons are the forward maps of the pseudofunctor comparisons.
 @[simp]
 theorem toPseudofunctor_toOplax (F : PseudoDoubleFunctor D E) :
@@ -282,6 +296,11 @@ theorem toPseudofunctor_toOplax (F : PseudoDoubleFunctor D E) :
 
 instance isNormal_toOplax (F : PseudoDoubleFunctor D E) : F.toOplax.IsNormal where
   isIsoCell_mapUnit a := by simpa [toOplax] using (F.mapUnit a).symm.isIsoCell
+
+@[simp]
+theorem toOplax_mapUnitIso (F : PseudoDoubleFunctor D E) (a : D) :
+    F.toOplax.mapUnitIso a = (F.mapUnit a).symm :=
+  CellIso.ext_hom (by rw [F.toOplax.mapUnitIso_hom a, toOplax_mapUnit, CellIso.symm_hom])
 
 instance isIsoCell_toOplax_mapComp (F : PseudoDoubleFunctor D E)
     {a b c : D} (m : Loose a b) (n : Loose b c) : IsIsoCell (F.toOplax.mapComp m n) :=
