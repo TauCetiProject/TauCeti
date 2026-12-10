@@ -16,6 +16,8 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 the idele class group along `ideleDivConj`.
 `HeckeCharacter.conductorExponent_ofNormOne_eq_zero` gives unramifiedness away from the
 tame support and its conjugate, using the imported lemma `integralUnitsReduction_star_eq_one_iff`.
+By `ContinuousMonoidHom.finiteComponent_ofNormOne_conjPlace_eq_inv`, the components at conjugate
+places are inverse to each other.
 
 This is the character calculation used in
 `New.Data.charUnramifiedAt_rankTwist_of_N_mem` in
@@ -58,6 +60,19 @@ theorem finiteComponent_ofNormOne_apply
     (ofNormOne χ hχ).finiteComponent v u =
       χ (ideleDivConj (IdeleGroup.ofAdicCompletion (𝓞 E) E v u)) := by
   rw [finiteComponent_apply, IdeleClassGroup.ofAdicCompletion_apply, ofNormOne_apply_mk]
+
+/-- **Conjugate local components of a norm-one pullback are inverse.** Transporting a local
+unit to the conjugate place inverts the value of the component of the pullback, because
+division by the conjugate turns conjugation into inversion. -/
+@[simp high]
+theorem _root_.ContinuousMonoidHom.finiteComponent_ofNormOne_conjPlace_eq_inv
+    (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) (hχ)
+    (v : HeightOneSpectrum (𝓞 E)) (u : (v.adicCompletion E)ˣ) :
+    (ofNormOne χ hχ).finiteComponent v.conjPlace
+      (Units.map (v.adicCompletionCongr v.conjPlace (complexConj E).toRingEquiv
+        v.valuation_conjPlace).toMonoidHom u) = ((ofNormOne χ hχ).finiteComponent v u)⁻¹ := by
+  rw [finiteComponent_ofNormOne_apply, finiteComponent_ofNormOne_apply,
+    ← v.complexConj_smul_ofAdicCompletion, ideleDivConj_complexConj_smul, map_inv]
 
 /-- Suppose the restriction of a norm-one character to integral finite ideles is trivial
 whenever its reductions at the places of `Q` are all trivial. Then its Hecke pullback is
