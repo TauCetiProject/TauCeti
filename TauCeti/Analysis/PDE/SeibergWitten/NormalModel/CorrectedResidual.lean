@@ -79,7 +79,13 @@ only the slow defect `K`, which vanishes wherever `∂_s σ + i ∂_t σ = 0`, e
 while in the bound `2 h² ‖P‖` of the uncorrected pair
 (`TauCeti.SeibergWitten.sqrt_rescaledTargetNormSq_flatPhysicalSection_scaledFamily_zero_zero_le`)
 the base coupling `P` still contains the gauge part where the divisor is holomorphic. The regularity
-of `Η`, `K` and `N` is assumed in these bounds, as that of `P` is in the uncorrected ones.
+of `Η`, `K` and `N` that the bound uses holds for every `C^(s+1)` divisor, `s ≥ 1`: the gauge
+velocity and the kernel fields are jointly smooth in the divisor, the direction and the point
+(`TauCeti.Vortex.contDiff_gaugeVelocity_uncurry`,
+`TauCeti.Vortex.contDiff_normalizedVortexKernelEquiv_symm_uncurry`), so `Η` is `C^s` and `K`, `N`
+are `C^(s-1)`, and only the square-integrability of their derivatives remains to be supplied
+(`TauCeti.SeibergWitten.`
+`sqrt_rescaledTargetNormSq_flatPhysicalSection_gaugeVelocityCorrection_le_of_contDiff`).
 
 The statements are in a flat chart; the curvature of the normal tube, the background connection
 and the cutoffs are not treated here. In particular a global `O(h³)` bound is not stated: over the
@@ -100,6 +106,9 @@ be constant, so the order `h³` along a holomorphic divisor is a statement for t
 * `TauCeti.SeibergWitten.`
   `sqrt_rescaledTargetNormSq_flatPhysicalSection_normalizedVortex_gaugeVelocityCorrection_le`: its
   rescaled target norms.
+* `TauCeti.SeibergWitten.`
+  `sqrt_rescaledTargetNormSq_flatPhysicalSection_gaugeVelocityCorrection_le_of_contDiff`: the same
+  bound for a `C^(s+1)` divisor, with the regularity of `Η`, `K` and `N` derived.
 
 ## References
 
@@ -489,6 +498,65 @@ theorem sqrt_rescaledTargetNormSq_flatPhysicalSection_normalizedVortex_gaugeVelo
     _ ≤ h ^ 2 * (2 * √(rescaledTargetNormSq s 1 K) + h * (2 * √(rescaledTargetNormSq s 1 N))) := by
         gcongr
     _ = _ := by ring
+
+include hQ hkl he h₀ h₂ hρ hu₀ in
+/-- **The rescaled target norms of the residual of the corrected moving vortices, for a `C^(s+1)`
+moving divisor.** Let `s ≥ 1`, `0 < h ≤ 1` and `m ≥ 1`, and let `σ : ℂ → ℂᵐ` be `C^(s+1)`. Then
+the gauge-velocity correction `Η` is differentiable, and `K = E⁻¹ (∂_s σ + i ∂_t σ)` and
+`N = normalBaseCoupling (D_w Η)`, read at the coordinates `(w, z)`, are `C^(s-1)`
+(`contDiff_gaugeVelocityCorrection`,
+`TauCeti.Vortex.contDiff_normalizedVortexKernelEquiv_symm_uncurry`).
+So if the derivatives of `K` and `N` through order `s - 1` are square-integrable, the physical
+section at scale `h` at the pair of the moving normalized vortices and the increments `(b_Η, 0)`
+satisfies `‖S_h(b_Η, 0)‖_(F_(r,s-1)) ≤ 2 h² (‖K‖_(F_(1,s-1)) + h ‖N‖_(F_(1,s-1)))`. -/
+theorem sqrt_rescaledTargetNormSq_flatPhysicalSection_gaugeVelocityCorrection_le_of_contDiff
+    (s : ℕ) (hs : 1 ≤ s) (hh : 0 < h) (hh₁ : h ≤ 1) (hW : finrank ℂ (positiveHalfSpinors o ρ) = 2)
+    (hu₀₁ : ‖u₀‖ = 1) (hσ : ContDiff ℝ (s + 1) σ)
+    (hKm : ∀ j < s, MeasureTheory.MemLp (iteratedFDeriv ℝ j fun y ↦
+      ((Vortex.normalizedVortexKernelEquiv hm (σ (baseCoord e y))).symm
+        (fderiv ℝ σ (baseCoord e y) 1 + I • fderiv ℝ σ (baseCoord e y) I) :
+          ℂ → EuclideanSpace ℝ (Fin 4)) (normalCoord e y)) 2)
+    (hNm : ∀ j < s, MeasureTheory.MemLp (iteratedFDeriv ℝ j fun y ↦ normalBaseCoupling
+      (fderiv ℝ (fun w ↦ gaugeVelocityCorrection hm σ (w, normalCoord e y)) (baseCoord e y))) 2) :
+    √(rescaledTargetNormSq s h (fun y ↦ flatPhysicalSection o ρ e hkl h J.kahlerForm 0
+        (scaledFamilyConnection e h fun p ↦ Vortex.normalizedVortex (σ p.1) p.2)
+        (scaledFamilySpinor e u₀ h fun p ↦ Vortex.normalizedVortex (σ p.1) p.2)
+        (scaledPairedConnection e h (gaugeVelocityCorrection hm σ)) 0 y)) ≤
+      2 * h ^ 2 * (√(rescaledTargetNormSq s 1 fun y ↦
+          ((Vortex.normalizedVortexKernelEquiv hm (σ (baseCoord e y))).symm
+            (fderiv ℝ σ (baseCoord e y) 1 + I • fderiv ℝ σ (baseCoord e y) I) :
+              ℂ → EuclideanSpace ℝ (Fin 4)) (normalCoord e y)) +
+        h * √(rescaledTargetNormSq s 1 fun y ↦ normalBaseCoupling
+          (fderiv ℝ (fun w ↦ gaugeVelocityCorrection hm σ (w, normalCoord e y))
+            (baseCoord e y)))) := by
+  have hΗ : ContDiff ℝ s (gaugeVelocityCorrection hm σ) :=
+    contDiff_gaugeVelocityCorrection hm (n := s) (by exact_mod_cast hσ)
+  have hdσ : ContDiff ℝ s (fderiv ℝ σ) := hσ.fderiv_right le_rfl
+  have hs₁ : ((s - 1 : ℕ) : WithTop ℕ∞) + 1 ≤ s := by exact_mod_cast (Nat.sub_add_cancel hs).le
+  -- `K` reads the jointly smooth kernel fields at `(σ w, ∂_s σ + i ∂_t σ, z)`.
+  have hK : ContDiff ℝ (s - 1 : ℕ) fun y ↦
+      ((Vortex.normalizedVortexKernelEquiv hm (σ (baseCoord e y))).symm
+        (fderiv ℝ σ (baseCoord e y) 1 + I • fderiv ℝ σ (baseCoord e y) I) :
+          ℂ → EuclideanSpace ℝ (Fin 4)) (normalCoord e y) := by
+    have hq : ContDiff ℝ s fun y : V ↦ (σ (baseCoord e y),
+        fderiv ℝ σ (baseCoord e y) 1 + I • fderiv ℝ σ (baseCoord e y) I, normalCoord e y) :=
+      ((hσ.of_le le_self_add).comp (baseCoord e).contDiff).prodMk
+        ((((hdσ.clm_apply contDiff_const).add ((hdσ.clm_apply contDiff_const).const_smul I)).comp
+          (baseCoord e).contDiff).prodMk (normalCoord e).contDiff)
+    exact (contDiff_infty.1 (Vortex.contDiff_normalizedVortexKernelEquiv_symm_uncurry hm)
+      (s - 1)).comp (hq.of_le (le_self_add.trans hs₁))
+  -- `N` is a linear image of the base derivative of the `C^s` correction.
+  have hN : ContDiff ℝ (s - 1 : ℕ) fun y ↦ normalBaseCoupling
+      (fderiv ℝ (fun w ↦ gaugeVelocityCorrection hm σ (w, normalCoord e y)) (baseCoord e y)) := by
+    have hD := ContDiff.fderiv (f := fun (y : V) (w : ℂ) ↦
+        gaugeVelocityCorrection hm σ (w, normalCoord e y))
+      (hΗ.comp (contDiff_snd.prodMk ((normalCoord e).contDiff.comp contDiff_fst)))
+      (baseCoord e).contDiff hs₁
+    simpa only [Function.comp_def, LinearMap.coe_toContinuousLinearMap'] using
+      (LinearMap.toContinuousLinearMap normalBaseCoupling).contDiff.comp hD
+  exact sqrt_rescaledTargetNormSq_flatPhysicalSection_normalizedVortex_gaugeVelocityCorrection_le hQ
+    hkl he h₀ h₂ hρ hu₀ hm s hh hh₁ hW hu₀₁ (hσ.differentiable (by simp))
+    (hΗ.differentiable (by exact_mod_cast (by omega : s ≠ 0))) hK hKm hN hNm
 
 end Scaled
 

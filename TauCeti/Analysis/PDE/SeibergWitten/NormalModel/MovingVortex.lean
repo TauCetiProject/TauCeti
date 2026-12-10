@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Expansion
 public import TauCeti.Analysis.PDE.Vortex.Divisor.Kernel.Metric
 public import TauCeti.Analysis.PDE.Vortex.Divisor.Velocity
+public import TauCeti.Analysis.PDE.Vortex.FramedGauge.GaugeLaplacian
 public import TauCeti.Analysis.PDE.Vortex.WeakKernel
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.MeasureTheory.Function.L2Space
@@ -118,7 +119,9 @@ gauge-fixing row `d₀*`, so for the paired family
 
 the connection `-(u(∂_s σ) e⁰ + u(∂_t σ) e¹)` along the base with no section
 (`gaugeVelocityCorrection`), `L_x* Η (w, ·) = -(d₀ u(∂_s σ) + J d₀ u(∂_t σ))`
-(`gaugeFixedAdjoint_gaugeVelocityCorrection`). Hence the paired row of the variation with this
+(`gaugeFixedAdjoint_gaugeVelocityCorrection`). Since the gauge velocity is jointly smooth in the
+divisor, the direction and the point, the correction of a `C^(n+1)` divisor is `Cⁿ` in `(w, z)`
+(`contDiff_gaugeVelocityCorrection`). Hence the paired row of the variation with this
 paired family is exactly the kernel field `E⁻¹ (2 ∂bar σ)`
 (`gaugeFixedAdjoint_gaugeVelocityCorrection_add_pairedBaseCoupling`): `Η` solves the leading fast
 equation `L_x* Η = -(1 - Π) P`, `Π` the `L²` projection onto the kernel of `L_x`. The same holds
@@ -184,6 +187,7 @@ correction cut off in the normal direction as well.
   row vanish there.
 * `TauCeti.SeibergWitten.gaugeVelocityCorrection`: the paired connection along the base built from
   the gauge velocities of `∂_s σ` and `∂_t σ`.
+* `TauCeti.SeibergWitten.contDiff_gaugeVelocityCorrection`: for a `C^(n+1)` divisor it is `Cⁿ`.
 * `gaugeFixedAdjoint_gaugeVelocityCorrection_add_pairedBaseCoupling`, in the namespace
   `TauCeti.SeibergWitten`: with this paired family, the paired row of the moving normalized vortices
   is the kernel field with divisor coordinates `2 ∂bar σ`.
@@ -971,6 +975,27 @@ theorem gaugeVelocityCorrection_comp_smul (h : ℝ) (w z : ℂ) :
       gaugeVelocityCorrection_apply_one, gaugeVelocityCorrection_apply_two,
       gaugeVelocityCorrection_apply_three, PiLp.smul_apply, hd, map_smul, Pi.smul_apply,
       smul_eq_mul, mul_neg, mul_zero]
+
+variable {σ} in
+/-- **The gauge-velocity correction is one order less regular than the divisor.** For `m ≥ 1`
+and a `C^(n+1)` moving divisor `σ`, the gauge-velocity correction
+`(w, z) ↦ (-u_{σ w}(∂_s σ)(z), u_{σ w}(∂_t σ)(z), 0, 0)` is `Cⁿ` jointly in the base and normal
+coordinates `(w, z)`. -/
+theorem contDiff_gaugeVelocityCorrection {n : ℕ∞} (hσ : ContDiff ℝ (n + 1) σ) :
+    ContDiff ℝ n (gaugeVelocityCorrection hm σ) := by
+  have hu := (Vortex.contDiff_gaugeVelocity_uncurry hm).of_le (m := n)
+    (by exact_mod_cast le_top)
+  have hdσ (v : ℂ) : ContDiff ℝ n fun p : ℂ × ℂ ↦ Vortex.gaugeVelocity hm (σ p.1)
+      (fderiv ℝ σ p.1 v) p.2 :=
+    hu.comp (((hσ.of_le le_self_add).comp contDiff_fst).prodMk
+      ((((hσ.fderiv_right le_rfl).clm_apply contDiff_const).comp contDiff_fst).prodMk
+        contDiff_snd))
+  refine contDiff_euclidean.2 fun i ↦ ?_
+  fin_cases i
+  · simpa using (hdσ 1).neg
+  · simpa using hdσ I
+  · simpa using contDiff_const
+  · simpa using contDiff_const
 
 /-- **`L_x*` of the gauge-velocity correction.** For every plane field `x`, `L_x*` applied to the
 slice over `w` of the gauge-velocity correction is minus `d₀ u(∂_s σ) + J d₀ u(∂_t σ)`, the
