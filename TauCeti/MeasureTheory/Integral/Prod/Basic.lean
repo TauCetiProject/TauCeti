@@ -864,7 +864,11 @@ namespace MeasureTheory
 open scoped NNReal
 
 /-- The integrated norm of a separated product times an a.e. bounded weight is at most the weight
-bound times the product of the integrated norms of the factors. -/
+bound times the product of the integrated norms of the factors. Adapted from
+TauCetiProject/TauCeti#50485 by sqrt-of-2 and from the product-integration step of
+`New.Exchange.norm_poincare_period_sub_le` in
+[grh-lean](https://github.com/lsernau/grh-lean) (revision `72fead1`, Apache 2.0, Copyright 2026
+Anthropic, PBC). -/
 theorem Integrable.integral_norm_mul_mul_prod_le {𝕜 X Y : Type*} [NonUnitalNormedRing 𝕜]
     [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y}
     {k : X → 𝕜} (hk : Integrable k μ) {g : Y → 𝕜}

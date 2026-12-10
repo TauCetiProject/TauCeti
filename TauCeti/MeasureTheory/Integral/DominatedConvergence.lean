@@ -139,7 +139,10 @@ theorem integrable_of_hasSum_of_summable_integral_norm {E : Type*} [NormedAddCom
 
 /-- The norm of the error after removing one integrated term from an integrated series is at most
 the sum of the integrated norms of all other terms, provided those norms are summable and each
-term is integrable. Adapted from TauCetiProject/TauCeti#50485 by sqrt-of-2. -/
+term is integrable. Adapted from TauCetiProject/TauCeti#50485 by sqrt-of-2 and from the
+summation step of `New.Exchange.norm_poincare_period_sub_le` in
+[grh-lean](https://github.com/lsernau/grh-lean) (revision `72fead1`, Apache 2.0, Copyright 2026
+Anthropic, PBC). -/
 theorem norm_integral_tsum_sub_integral_le {E ι : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [Countable ι] (i₀ : ι) {f : ι → α → E} (hf : ∀ i, Integrable (f i) μ)
     (hs : Summable fun i : ({i₀}ᶜ : Set ι) ↦ ∫ x, ‖f i x‖ ∂μ) :
