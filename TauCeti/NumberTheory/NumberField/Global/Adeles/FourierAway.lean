@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.AddChar
-public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.AwayIntegers
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Decomposition
 public import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Fourier.CharacterAnnihilator
 
