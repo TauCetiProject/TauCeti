@@ -5,16 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.ConditionalProbability
+public import TauCeti.Probability.ConditionalProbability
 public import Mathlib.Probability.HasLaw
-public import Mathlib.Probability.Moments.Variance
 
 /-!
 # Stratified sampling
 
-The stratified estimate weights the average of each stratum by its mass. Sampling from
-the conditional laws gives an unbiased estimate. With pairwise independent draws its variance
-is the sum of the weighted within-stratum variances divided by the respective sample sizes.
+The estimate weights each stratum's sample average by its mass. For a probability measure,
+sampling from the conditional laws gives an unbiased estimate when every positive-mass stratum
+is sampled. With pairwise independent draws, its variance is the sum of the weighted within-stratum
+variances divided by the respective sample sizes.
 
 See Art B. Owen, *Monte Carlo theory, methods and examples*, Chapter 8, equations (8.7) and (8.8).
 -/
@@ -34,41 +34,21 @@ noncomputable def stratifiedEstimator (Q : Measure α) (s : α → ι) (n : ι �
   ∑ i, fun ω ↦ (Q.real (s ⁻¹' {i.1}) / n i.1) * f (X i ω)
 
 /-- The estimate is the weighted sum of the realized draws. -/
-theorem stratifiedEstimator_apply (Q : Measure α) (s : α → ι) (n : ι → ℕ)
+@[simp] theorem stratifiedEstimator_apply (Q : Measure α) (s : α → ι) (n : ι → ℕ)
     (X : (i : (h : ι) × Fin (n h)) → Ω → α) (f : α → ℝ) (ω : Ω) :
     stratifiedEstimator Q s n X f ω =
       ∑ i : (h : ι) × Fin (n h), Q.real (s ⁻¹' {i.1}) / n i.1 * f (X i ω) := by
   simp only [stratifiedEstimator, Finset.sum_apply]
 
-private theorem memLp_cond_of_memLp {Q : Measure α} {A : Set α} {f : α → ℝ}
-    (hf : MemLp f 2 Q) : MemLp f 2 (cond Q A) := by
-  by_cases h : Q A = 0
-  · simp [cond_eq_zero_of_meas_eq_zero h]
-  · exact (hf.restrict A).smul_measure (ENNReal.inv_ne_top.mpr h)
-
 variable [MeasurableSpace Ω] {Q : Measure α}
   {P : Measure Ω} {s : α → ι} {n : ι → ℕ}
   {X : (i : (h : ι) × Fin (n h)) → Ω → α} {f : α → ℝ}
 
-private theorem integrable_cond_of_integrable {A : Set α} (hf : Integrable f Q) :
-    Integrable f (cond Q A) := by
-  by_cases hz : Q A = 0
-  · simp [cond_eq_zero_of_meas_eq_zero hz]
-  · exact hf.restrict.smul_measure (ENNReal.inv_ne_top.mpr hz)
-
-private theorem sum_integral_cond_fiber [IsFiniteMeasure Q]
-    [MeasurableSpace ι] [DiscreteMeasurableSpace ι] (hs : Measurable s) (hf : Integrable f Q) :
-    ∑ h, Q.real (s ⁻¹' {h}) * ∫ x, f x ∂cond Q (s ⁻¹' {h}) = ∫ x, f x ∂Q := by
-  have he (h : ι) : Integrable f (Q (s ⁻¹' {h}) • cond Q (s ⁻¹' {h})) :=
-    (integrable_cond_of_integrable hf).smul_measure (measure_ne_top _ _)
-  conv_rhs => rw [← sum_meas_smul_cond_fiber hs Q, integral_finsetSum_measure (fun h _ ↦ he h)]
-  simp [integral_smul_measure, measureReal_def]
-
-/-- The expectation of a stratified estimate is the population mean as long as every stratum
-is sampled and each draw has its stratum's conditional law. -/
+/-- The expectation of a stratified estimate is the population integral when every
+positive-mass stratum is sampled and each draw has its stratum's conditional law. -/
 theorem integral_stratifiedEstimator [IsFiniteMeasure Q]
     [MeasurableSpace ι] [DiscreteMeasurableSpace ι]
-    (hs : Measurable s) (hn : ∀ h, n h ≠ 0) (hf : Integrable f Q)
+    (hs : Measurable s) (hn : ∀ h, Q (s ⁻¹' {h}) ≠ 0 → n h ≠ 0) (hf : Integrable f Q)
     (hX : ∀ i, HasLaw (X i) (cond Q (s ⁻¹' {i.1})) P) :
     ∫ ω, stratifiedEstimator Q s n X f ω ∂P = ∫ x, f x ∂Q := by
   have hi (h : ι) : Integrable f (cond Q (s ⁻¹' {h})) := integrable_cond_of_integrable hf
@@ -87,7 +67,9 @@ theorem integral_stratifiedEstimator [IsFiniteMeasure Q]
       rw [Fintype.sum_sigma]
       apply Finset.sum_congr rfl
       intro h _
-      simp [hn h, nsmul_eq_mul, div_mul_eq_mul_div, mul_div_cancel₀]
+      by_cases hz : Q (s ⁻¹' {h}) = 0
+      · simp [measureReal_def, hz]
+      · simp [hn h hz, nsmul_eq_mul, div_mul_eq_mul_div, mul_div_cancel₀]
     _ = _ := sum_integral_cond_fiber hs hf
 
 /-- For pairwise independent draws, the sampling variance is the sum of the within-stratum
@@ -107,11 +89,11 @@ theorem variance_stratifiedEstimator (hf : MemLp f 2 Q)
     intro h _
     have hv (j : Fin (n h)) : variance (fun ω ↦ c h * f (X ⟨h, j⟩ ω)) P =
         c h ^ 2 * variance f (cond Q (s ⁻¹' {h})) := by
-      rw [variance_const_mul, ← covariance_self, ← covariance_self]
-      · rw [(hX ⟨h, j⟩).covariance_fun_comp (memLp_cond_of_memLp hf).aemeasurable
-        (memLp_cond_of_memLp hf).aemeasurable]
-      · exact (memLp_cond_of_memLp hf).aemeasurable
-      · exact ((hX ⟨h, j⟩).memLp_comp (memLp_cond_of_memLp hf)).aemeasurable
+      rw [variance_const_mul, ← (hX ⟨h, j⟩).map_eq]
+      exact congrArg (c h ^ 2 * ·) (variance_map
+        ((hX ⟨h, j⟩).map_eq ▸ (memLp_cond_of_memLp hf).aemeasurable)
+        (hX ⟨h, j⟩).aemeasurable).symm
+    -- Fold the per-stratum coefficient before applying the draw-wise variance formula.
     change ∑ j : Fin (n h), variance (fun ω ↦ c h * f (X ⟨h, j⟩ ω)) P = _
     simp only [hv, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     by_cases hz : n h = 0
@@ -125,8 +107,8 @@ theorem variance_stratifiedEstimator (hf : MemLp f 2 Q)
 
 /-- Under proportional allocation, the exact variance gain is the weighted sum of squared
 differences between stratum means and the population integral, divided by `N`. When `Q` is a
-probability measure, `N` is the total sample size. -/
-theorem variance_sub_variance_stratifiedEstimator_of_proportional [IsFiniteMeasure Q]
+probability measure and `N > 0`, this compares sampling variances at the same sample size. -/
+theorem variance_div_sub_variance_stratifiedEstimator_of_proportional [IsFiniteMeasure Q]
     [MeasurableSpace ι] [DiscreteMeasurableSpace ι] (hs : Measurable s) (hf : MemLp f 2 Q)
     (hX : ∀ i, HasLaw (X i) (cond Q (s ⁻¹' {i.1})) P) (hind : Pairwise ((· ⟂ᵢ[P] ·) on X))
     {N : ℕ} (hn : ∀ h, (n h : ℝ) = N * Q.real (s ⁻¹' {h})) :
@@ -153,42 +135,54 @@ theorem variance_sub_variance_stratifiedEstimator_of_proportional [IsFiniteMeasu
     have hm : (∫ x, g x ∂cond Q (s ⁻¹' {h})) = (∫ x, f x ∂cond Q (s ⁻¹' {h})) - m := by
       simp [g, integral_sub (hc.integrable (by norm_num)) (integrable_const m)]
     rw [hm]
+    -- Fold the centered observable so its second moments cancel algebraically.
     change _ * _ - _ * ((∫ x, g x ^ 2 ∂_) - _) = _
     ring
   rw [variance_stratifiedEstimator hf hX hind]
   simp_rw [he]
   rw [← Finset.sum_div, ← sub_div, variance_eq_integral hf.aemeasurable]
+  -- Express the population variance as the integral of the same centered observable.
   change ((∫ x, g x ^ 2 ∂Q) - _) / _ = _
   rw [← sum_integral_cond_fiber hs hi, ← Finset.sum_sub_distrib]
   exact congrArg (· / (N : ℝ)) (Finset.sum_congr rfl fun h _ ↦ hv h)
 
 /-- Under proportional allocation the variance is at most `variance f Q / N`. For a probability
-measure `Q`, this is the variance of an ordinary sample mean with the same total sample size. -/
+measure `Q` and positive `N`, this is the variance of an ordinary sample mean of size `N`. -/
 theorem variance_stratifiedEstimator_le_of_proportional [IsFiniteMeasure Q]
     [MeasurableSpace ι] [DiscreteMeasurableSpace ι] (hs : Measurable s) (hf : MemLp f 2 Q)
     (hX : ∀ i, HasLaw (X i) (cond Q (s ⁻¹' {i.1})) P) (hind : Pairwise ((· ⟂ᵢ[P] ·) on X))
     {N : ℕ} (hn : ∀ h, (n h : ℝ) = N * Q.real (s ⁻¹' {h})) :
     variance (stratifiedEstimator Q s n X f) P ≤ variance f Q / N := by
   apply sub_nonneg.mp
-  rw [variance_sub_variance_stratifiedEstimator_of_proportional hs hf hX hind hn]
+  rw [variance_div_sub_variance_stratifiedEstimator_of_proportional hs hf hX hind hn]
   exact div_nonneg (Finset.sum_nonneg fun _ _ ↦ mul_nonneg measureReal_nonneg (sq_nonneg _))
     (Nat.cast_nonneg N)
 
 /-- Neyman's lower bound for the variance at a given total sample size. -/
-theorem sq_sum_le_variance_stratifiedEstimator (hn : ∀ h, 0 < n h) (hf : MemLp f 2 Q)
+theorem sq_sum_div_le_variance_stratifiedEstimator
+    (hn : ∀ h, n h = 0 → Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h}))) = 0)
+    (hf : MemLp f 2 Q)
     (hX : ∀ i, HasLaw (X i) (cond Q (s ⁻¹' {i.1})) P)
     (hind : Pairwise ((· ⟂ᵢ[P] ·) on X)) :
     (∑ h, Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h})))) ^ 2 / (∑ h, (n h : ℝ)) ≤
       variance (stratifiedEstimator Q s n X f) P := by
   rw [variance_stratifiedEstimator hf hX hind]
-  simpa only [mul_pow, Real.sq_sqrt (variance_nonneg _ _)] using
-    Finset.sq_sum_div_le_sum_sq_div Finset.univ
-      (fun h ↦ Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h}))))
-      (g := fun h ↦ (n h : ℝ)) (fun h _ ↦ Nat.cast_pos.mpr (hn h))
+  classical
+  let a := fun h ↦ Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h})))
+  let I := Finset.univ.filter fun h ↦ n h ≠ 0
+  have extend (g : ι → ℝ) (hg : ∀ h, n h = 0 → g h = 0) : ∑ h ∈ I, g h = ∑ h, g h := by
+    apply Finset.sum_subset (Finset.filter_subset _ _)
+    intro h _ hnot
+    exact hg h (by simpa [I] using hnot)
+  have bound := Finset.sq_sum_div_le_sum_sq_div I a (g := fun h ↦ (n h : ℝ))
+    (fun h hh ↦ Nat.cast_pos.mpr (Nat.pos_of_ne_zero (Finset.mem_filter.mp hh).2))
+  rw [extend a hn, extend (fun h ↦ (n h : ℝ)) (by simp_all),
+    extend (fun h ↦ a h ^ 2 / n h) (by simp_all)] at bound
+  simpa only [a, mul_pow, Real.sq_sqrt (variance_nonneg _ _)] using bound
 
 /-- Neyman allocation attains the lower bound. The common ratio is expressed without division
-so the condition also covers strata with zero variance. -/
-theorem variance_stratifiedEstimator_of_allocation (hn : ∀ h, 0 < n h) (hf : MemLp f 2 Q)
+so an unsampled stratum may have zero weighted standard deviation. -/
+theorem variance_stratifiedEstimator_of_neyman_allocation (hf : MemLp f 2 Q)
     (hX : ∀ i, HasLaw (X i) (cond Q (s ⁻¹' {i.1})) P)
     (hind : Pairwise ((· ⟂ᵢ[P] ·) on X)) {r : ℝ}
     (hr : ∀ h, Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h}))) = r * n h) :
@@ -198,7 +192,9 @@ theorem variance_stratifiedEstimator_of_allocation (hn : ∀ h, 0 < n h) (hf : M
   have he (h) : Q.real (s ⁻¹' {h}) ^ 2 * variance f (cond Q (s ⁻¹' {h})) / n h =
       r ^ 2 * n h := by
     rw [← Real.sq_sqrt (variance_nonneg f (cond Q (s ⁻¹' {h}))), ← mul_pow, hr]
-    field_simp [Nat.ne_of_gt (hn h)]
+    by_cases hz : n h = 0
+    · simp [hz]
+    · field_simp
   simp_rw [he, hr]
   rw [← Finset.mul_sum, ← Finset.mul_sum, mul_pow]
   by_cases hz : (∑ h, (n h : ℝ)) = 0
