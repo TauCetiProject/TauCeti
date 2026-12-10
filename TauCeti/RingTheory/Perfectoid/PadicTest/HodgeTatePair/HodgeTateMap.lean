@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.CommAlgCat.HodgePair
+public import TauCeti.Algebra.Category.CommAlgCat.HodgePair.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Total.Weighted.Basic
 public import TauCeti.RingTheory.Perfectoid.PadicTest.HodgeTatePair.ContractionPow
 

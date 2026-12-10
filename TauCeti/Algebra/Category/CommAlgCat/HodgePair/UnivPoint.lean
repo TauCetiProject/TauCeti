@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Yoneda
 public import Mathlib.RingTheory.Etale.Basic
-public import TauCeti.Algebra.Category.CommAlgCat.HodgePair
+public import TauCeti.Algebra.Category.CommAlgCat.HodgePair.Basic
 import TauCeti.LinearAlgebra.Basis.Semilinear
 import TauCeti.RingTheory.Etale.Coordinates
 
@@ -31,7 +31,7 @@ morphism `f : (R, R^ι) ⟶ P`.
 * `TauCeti.CommAlgCat.HodgePair.univPoint_comp_sqZeroExt_map_apply`: the point
   `u ≫ sqZeroExt.map f` attached to a morphism `f : (R, R^ι) ⟶ P`, with
   `fst_univPoint_comp_sqZeroExt_map` and `snd_univPoint_comp_sqZeroExt_map_coord`.
-* `TauCeti.CommAlgCat.HodgePair.bijective_univPoint_comp_sqZeroExt_map` and
+* `TauCeti.CommAlgCat.HodgePair.univPoint_comp_sqZeroExt_map_bijective` and
   `TauCeti.CommAlgCat.HodgePair.univPointCorepresentableBy`: `(R, R^ι)` with `u` corepresents
   `P ↦ Hom_k(R, sqZeroExt.obj P)` on Hodge pairs.
 
@@ -122,7 +122,7 @@ theorem snd_univPoint_comp_sqZeroExt_map_coord {P : HodgePair k} (f : (withIndex
 coordinates `x : ι → R` and every Hodge pair `P`, the map sending a morphism
 `f : (R, R^ι) ⟶ P` to `u ≫ sqZeroExt.map f` is a bijection onto the `k`-algebra maps
 `R → sqZeroExt.obj P`. -/
-theorem bijective_univPoint_comp_sqZeroExt_map (P : HodgePair k) :
+theorem univPoint_comp_sqZeroExt_map_bijective (P : HodgePair k) :
     Function.Bijective fun f : (withIndex ι).obj R ⟶ P ↦ univPoint hx ≫ sqZeroExt.map f := by
   refine ⟨fun f g hfg ↦ ?_, fun s ↦ ?_⟩
   · -- The first component recovers `f.alg`, and the values at the coordinates recover `f.mod`.
@@ -159,7 +159,13 @@ theorem bijective_univPoint_comp_sqZeroExt_map (P : HodgePair k) :
 pairs. -/
 noncomputable def univPointCorepresentableBy :
     (sqZeroExt ⋙ coyoneda.obj (Opposite.op R)).CorepresentableBy ((withIndex ι).obj R) where
-  homEquiv {P} := Equiv.ofBijective _ (bijective_univPoint_comp_sqZeroExt_map hx P)
+  homEquiv {P} := Equiv.ofBijective _ (univPoint_comp_sqZeroExt_map_bijective hx P)
   homEquiv_comp g f := by simp
+
+/-- The corepresentation sends a morphism `f : (R, R^ι) ⟶ P` to `u ≫ sqZeroExt.map f`. -/
+@[simp]
+theorem univPointCorepresentableBy_homEquiv {P : HodgePair k} (f : (withIndex ι).obj R ⟶ P) :
+    (univPointCorepresentableBy hx).homEquiv f = univPoint hx ≫ sqZeroExt.map f :=
+  (rfl)
 
 end TauCeti.CommAlgCat.HodgePair
