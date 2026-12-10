@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ScatteringDiagram.Path.Basic
-import TauCeti.Combinatorics.Quiver.Prefunctor
 import TauCeti.Analysis.Convex.Intrinsic
 
 /-!
@@ -77,13 +76,6 @@ instance : (wallCoverPrefunctor hclosed hcover).MapReverse where
 @[simp]
 theorem wallCoverPrefunctor_obj_val (x : WallComplement U) :
     ((wallCoverPrefunctor hclosed hcover).obj x).val = x.val := (rfl)
-
-/-- A wall-cover map leaves the entire ambient vertex list of an admissible path unchanged. -/
-theorem vertices_wallCoverPrefunctor {x y : WallComplement U} (p : AdmissiblePLPath x y) :
-    ((wallCoverPrefunctor hclosed hcover).mapPath p).vertices.map WallComplement.val =
-      p.vertices.map WallComplement.val := by
-  rw [Prefunctor.vertices_mapPath, List.map_map]
-  simp only [Function.comp_def, wallCoverPrefunctor_obj_val]
 
 end WallComplement
 end TauCeti

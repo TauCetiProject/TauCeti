@@ -131,11 +131,9 @@ theorem chamber_eq_of_mem_interior (x : WallComplement (fun Q : C.walls => (Q : 
     (P : C.cellsOfCodimension 0) (hx : x.val ∈ interior (P : Set V)) :
     A.chamber x = P := by
   apply Subtype.ext
-  exact C.eq_of_mem_intrinsicInterior
-    (FinitePolyhedralComplex.mem_cellsOfCodimension.mp (A.chamber x).property).1
-    (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).1
-    (interior_subset_intrinsicInterior (A.mem_interior_chamber x))
-    (interior_subset_intrinsicInterior hx)
+  exact (C.exists_unique_mem_interior_of_notMem_walls A.support_eq_univ
+    (fun Q hQ => x.notMem ⟨Q, hQ⟩)).unique
+    ⟨(A.chamber x).property, A.mem_interior_chamber x⟩ ⟨P.property, hx⟩
 
 /-- The vertex made from an interior point has the original chamber. -/
 @[simp]
