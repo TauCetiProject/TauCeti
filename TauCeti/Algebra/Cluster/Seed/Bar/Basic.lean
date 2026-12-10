@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Cluster.BasedChart.Bar
+public import TauCeti.Algebra.Algebra.Subalgebra.Equalizer
+public import TauCeti.Algebra.Cluster.BasedChart.Bar.Basic
 public import TauCeti.Algebra.Cluster.Seed.ClusterAlgebra
 public import TauCeti.Algebra.Cluster.Seed.OneExchange
 
@@ -21,7 +22,8 @@ bars agree on adjacent chart overlaps and descend to a canonical bar on
 The bar is involutive when `σ` is involutive.
 
 Without assuming fixed coefficients, an injective `σ`-semilinear anti-homomorphism transports a
-seed `s` to `s.barSeed` with `ψ`-mapped exchange polynomials.
+seed `s` to `s.barSeed` with exchange coefficients mapped by `ψ` in the coefficient system.
+When `ψ` is compatible with `σ`, their scalar images are transformed by `σ`.
 
 ## References
 
@@ -54,7 +56,7 @@ theorem Reachable.barCondition {s t : Seed c row u B} (h : s.Reachable t) {σ : 
 
 end BarCondition
 
-section IsBarFixed
+section HasBarFixedScalarCoefficients
 
 variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fintype I]
   [DecidableEq I] [Semiring B] [Algebra R B]
@@ -62,19 +64,26 @@ variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fint
 
 /-- A seed has `σ`-fixed exchange coefficients if `σ` fixes the scalar image of every
 coefficient of every exchange polynomial of `s`. -/
-def IsBarFixed (s : Seed c row u B) (σ : R →+* R) : Prop :=
+def HasBarFixedScalarCoefficients (s : Seed c row u B) (σ : R →+* R) : Prop :=
   ∀ k l, σ (c.toScalar ((s.state.polynomial k).coeff l)) =
     c.toScalar ((s.state.polynomial k).coeff l)
 
 @[simp]
-theorem isBarFixed_iff (s : Seed c row u B) (σ : R →+* R) :
-    s.IsBarFixed σ ↔ ∀ k l, σ (c.toScalar ((s.state.polynomial k).coeff l)) =
+theorem hasBarFixedScalarCoefficients_iff (s : Seed c row u B) (σ : R →+* R) :
+    s.HasBarFixedScalarCoefficients σ ↔ ∀ k l, σ (c.toScalar ((s.state.polynomial k).coeff l)) =
       c.toScalar ((s.state.polynomial k).coeff l) :=
   (Iff.rfl)
 
+/-- A scalar automorphism and its inverse fix the same realized exchange coefficients. -/
+theorem HasBarFixedScalarCoefficients.symm {s : Seed c row u B} {σ : R ≃+* R}
+    (h : s.HasBarFixedScalarCoefficients σ.toRingHom) :
+    s.HasBarFixedScalarCoefficients σ.symm.toRingHom :=
+  fun k l ↦ σ.symm_apply_eq.mpr ((h k l).symm)
+
 /-- Every binary seed has `σ`-fixed exchange coefficients for every ring endomorphism `σ`. -/
-theorem IsBarFixed.of_isBinary {s : Seed c row u B} (hb : s.state.IsBinary) (σ : R →+* R) :
-    s.IsBarFixed σ := by
+theorem HasBarFixedScalarCoefficients.of_isBinary {s : Seed c row u B}
+    (hb : s.state.IsBinary) (σ : R →+* R) :
+    s.HasBarFixedScalarCoefficients σ := by
   intro k l
   rw [hb.apply k]
   rcases l with _ | _ | l <;> simp
@@ -87,9 +96,11 @@ private theorem barFixed_coeff_reverse {σ : R →+* R} (H : ExchangePolynomial 
   · exact hH _
   · simp
 
-/-- In the trivial coefficient system, `IsBarFixed s σ` means `s.state.map σ = s.state`. -/
-theorem isBarFixed_trivial_iff {s : Seed (CoefficientSystem.trivial R) row u B} (σ : R →+* R) :
-    s.IsBarFixed σ ↔ s.state.map σ.toMonoidWithZeroHom = s.state := by
+/-- In the trivial coefficient system, fixed scalar coefficients mean the exchange data is fixed
+by `s.state.map σ`. -/
+theorem hasBarFixedScalarCoefficients_trivial_iff {s : Seed (CoefficientSystem.trivial R) row u B}
+    (σ : R →+* R) :
+    s.HasBarFixedScalarCoefficients σ ↔ s.state.map σ.toMonoidWithZeroHom = s.state := by
   constructor
   · intro h
     refine ExchangeData.ext (by simp) (funext fun k ↦ ?_)
@@ -99,17 +110,17 @@ theorem isBarFixed_trivial_iff {s : Seed (CoefficientSystem.trivial R) row u B} 
     simpa using hcoeff
 
 /-- In the trivial coefficient system, mutation preserves `σ`-fixed exchange coefficients. -/
-theorem IsMutation.isBarFixed_trivial [DecidableEq K]
+theorem IsMutation.hasBarFixedScalarCoefficients_trivial [DecidableEq K]
     {s t : Seed (CoefficientSystem.trivial R) row u B} {k : K} (h : s.IsMutation k t)
-    {σ : R →+* R} (hs : s.IsBarFixed σ) : t.IsBarFixed σ := by
-  rw [isBarFixed_trivial_iff] at hs ⊢
+    {σ : R →+* R} (hs : s.HasBarFixedScalarCoefficients σ) : t.HasBarFixedScalarCoefficients σ := by
+  rw [hasBarFixedScalarCoefficients_trivial_iff] at hs ⊢
   rw [h.state_eq, ExchangeData.map_mutation_trivial s.state σ.toMonoidWithZeroHom k, hs]
 
 /-- In the trivial coefficient system, reachability preserves `σ`-fixed exchange coefficients. -/
-theorem Reachable.isBarFixed_trivial [DecidableEq K]
+theorem Reachable.hasBarFixedScalarCoefficients_trivial [DecidableEq K]
     {s t : Seed (CoefficientSystem.trivial R) row u B} (h : s.Reachable t) {σ : R →+* R}
-    (hs : s.IsBarFixed σ) : t.IsBarFixed σ :=
-  h.induction_on hs fun _ _ _ _ hab ih ↦ hab.isBarFixed_trivial ih
+    (hs : s.HasBarFixedScalarCoefficients σ) : t.HasBarFixedScalarCoefficients σ :=
+  h.induction_on hs fun _ _ _ _ hab ih ↦ hab.hasBarFixedScalarCoefficients_trivial ih
 
 /-- When `σ` fixes the scalar coefficients of the `k`-th exchange polynomial, the chart bar
 fixes the `k`-th exchange element. -/
@@ -134,9 +145,10 @@ theorem val_bar_exchangeElement (s : Seed c row u B) {k : K} {σ : R →+* R}
   rw [heq, ← BasedChart.unop_barHom, map_sum (s.chart.barHom σ hσu), Finset.unop_sum,
     hsum, s.exchangeElement_def k]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [s.chart.unop_barHom, s.chart.val_bar_smul, hfix l, s.chart.val_bar_monomial]
+  rw [s.chart.unop_barHom, s.chart.bar_smul, Subalgebra.coe_smul, hfix l,
+    s.chart.val_bar_monomial]
 
-end IsBarFixed
+end HasBarFixedScalarCoefficients
 
 section ChartAndUpperBar
 
@@ -144,9 +156,12 @@ variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fint
   [DecidableEq I] [Semiring B] [Algebra R B]
   {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
 
+section ChartBar
+
+variable (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
+
 /-- The `σ`-semilinear bar anti-homomorphism on `s.chartAlgebra S`. -/
-noncomputable def chartBarHom (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) (σ : R →+* R)
+noncomputable def chartBarHom (σ : R →+* R)
     (hσu : QuantumTorus.BarCondition σ u s.form) :
     s.chartAlgebra S →+* (s.chartAlgebra S)ᵐᵒᵖ :=
   let e := (s.chartAlgebra S).equivOfEq _ (s.chartAlgebra_eq_subalgebra S)
@@ -154,21 +169,19 @@ noncomputable def chartBarHom (s : Seed c row u B)
     ((s.chart.subalgebraBarHom (chartExponents row S) σ hσu).comp e.toRingEquiv.toRingHom)
 
 /-- The unopped `σ`-semilinear bar map on `s.chartAlgebra S`. -/
-noncomputable def chartBar (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) (σ : R →+* R)
+noncomputable def chartBar (σ : R →+* R)
     (hσu : QuantumTorus.BarCondition σ u s.form)
     (x : s.chartAlgebra S) : s.chartAlgebra S :=
   MulOpposite.unop (s.chartBarHom S σ hσu x)
 
-theorem chartBar_def (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
-    {σ : R →+* R} (hσu : QuantumTorus.BarCondition σ u s.form)
+theorem chartBar_def {σ : R →+* R} (hσu : QuantumTorus.BarCondition σ u s.form)
     (x : s.chartAlgebra S) :
     s.chartBar S σ hσu x = MulOpposite.unop (s.chartBarHom S σ hσu x) :=
   (rfl)
 
+/-- The seed chart bar is the Laurent-range bar restricted to the seed chart algebra. -/
 @[simp]
-theorem val_chartBar (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
-    {σ : R →+* R} (hσu : QuantumTorus.BarCondition σ u s.form)
+theorem val_chartBar {σ : R →+* R} (hσu : QuantumTorus.BarCondition σ u s.form)
     (x : s.chartAlgebra S) :
     ((s.chartBar S σ hσu x : s.chartAlgebra S) : B) =
       (s.chart.bar σ hσu ⟨x.val, s.chartAlgebra_le_range S x.property⟩ : B) := by
@@ -178,8 +191,7 @@ theorem val_chartBar (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row
     Subalgebra.equivOfEq_apply, BasedChart.val_subalgebraBar]
 
 @[simp]
-theorem chartBar_algebraMap (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) {σ : R →+* R}
+theorem chartBar_algebraMap {σ : R →+* R}
     (hσu : QuantumTorus.BarCondition σ u s.form) (r : R) :
     s.chartBar S σ hσu (algebraMap R (s.chartAlgebra S) r) =
       algebraMap R (s.chartAlgebra S) (σ r) := by
@@ -189,8 +201,7 @@ theorem chartBar_algebraMap (s : Seed c row u B)
 
 /-- The bundled chart bar applies `σ` to scalars. -/
 @[simp]
-theorem chartBarHom_algebraMap (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) {σ : R →+* R}
+theorem chartBarHom_algebraMap {σ : R →+* R}
     (hσu : QuantumTorus.BarCondition σ u s.form) (r : R) :
     s.chartBarHom S σ hσu (algebraMap R (s.chartAlgebra S) r) =
       algebraMap R (s.chartAlgebra S)ᵐᵒᵖ (σ r) := by
@@ -199,38 +210,35 @@ theorem chartBarHom_algebraMap (s : Seed c row u B)
   exact s.chartBar_algebraMap S hσu r
 
 @[simp]
-theorem chartBar_zero (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
-    {σ : R →+* R} (hσu : QuantumTorus.BarCondition σ u s.form) :
+theorem chartBar_zero {σ : R →+* R} (hσu : QuantumTorus.BarCondition σ u s.form) :
     s.chartBar S σ hσu 0 = 0 :=
   congrArg MulOpposite.unop (s.chartBarHom S σ hσu).map_zero
 
 @[simp]
-theorem chartBar_one (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
-    {σ : R →+* R} (hσu : QuantumTorus.BarCondition σ u s.form) :
+theorem chartBar_one {σ : R →+* R} (hσu : QuantumTorus.BarCondition σ u s.form) :
     s.chartBar S σ hσu 1 = 1 :=
   congrArg MulOpposite.unop (s.chartBarHom S σ hσu).map_one
 
 @[simp]
-theorem chartBar_add (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
+theorem chartBar_add
     {σ : R →+* R} (hσu : QuantumTorus.BarCondition σ u s.form) (x y : s.chartAlgebra S) :
     s.chartBar S σ hσu (x + y) = s.chartBar S σ hσu x + s.chartBar S σ hσu y :=
   congrArg MulOpposite.unop ((s.chartBarHom S σ hσu).map_add x y)
 
 @[simp]
-theorem chartBar_mul (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
+theorem chartBar_mul
     {σ : R →+* R} (hσu : QuantumTorus.BarCondition σ u s.form) (x y : s.chartAlgebra S) :
     s.chartBar S σ hσu (x * y) = s.chartBar S σ hσu y * s.chartBar S σ hσu x := by
   simp only [chartBar_def, map_mul, MulOpposite.unop_mul]
 
 @[simp]
-theorem chartBar_smul (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
+theorem chartBar_smul
     {σ : R →+* R} (hσu : QuantumTorus.BarCondition σ u s.form) (r : R) (x : s.chartAlgebra S) :
     s.chartBar S σ hσu (r • x) = σ r • s.chartBar S σ hσu x := by
   rw [Algebra.smul_def, chartBar_mul, chartBar_algebraMap,
     ← Algebra.commutes, ← Algebra.smul_def]
 
-private theorem chartBar_chartBar_of_comp (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row})
+private theorem chartBar_chartBar_of_comp
     {σ τ : R →+* R} (hσu : QuantumTorus.BarCondition σ u s.form)
     (hτu : QuantumTorus.BarCondition τ u s.form) (hcomp : ∀ r, τ (σ r) = r) (x : s.chartAlgebra S) :
     s.chartBar S τ hτu (s.chartBar S σ hσu x) = x := by
@@ -243,11 +251,12 @@ private theorem chartBar_chartBar_of_comp (s : Seed c row u B)
 
 /-- The chart bar is involutive when the scalar map is involutive. -/
 @[simp]
-theorem chartBar_chartBar (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
-    {σ : R →+* R} (hσu : QuantumTorus.BarCondition σ u s.form)
+theorem chartBar_chartBar {σ : R →+* R} (hσu : QuantumTorus.BarCondition σ u s.form)
     (hσ : Function.Involutive σ) (x : s.chartAlgebra S) :
     s.chartBar S σ hσu (s.chartBar S σ hσu x) = x :=
   chartBar_chartBar_of_comp s S hσu hσu hσ x
+
+end ChartBar
 
 private noncomputable def infBarEqualizer (s t : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row})
@@ -351,7 +360,7 @@ bar at a reachable seed `t` agrees with the initial chart bar on `s.upperCluster
 theorem Reachable.chartBar_eq_of_mem_upperClusterAlgebra [DecidableEq K] {s t : Seed c row u B}
     (h : s.Reachable t) (S : Set {i : I // i ∉ Set.range row}) {σ : R →+* R}
     (hσu : QuantumTorus.BarCondition σ u s.form)
-    (hfix : ∀ t', s.Reachable t' → t'.IsBarFixed σ)
+    (hfix : ∀ t', s.Reachable t' → t'.HasBarFixedScalarCoefficients σ)
     {x : B} (hx : x ∈ s.upperClusterAlgebra S) :
     (t.chartBar S σ (h.barCondition hσu) ⟨x, s.upperClusterAlgebra_le_chartAlgebra h S hx⟩ : B) =
       (s.chartBar S σ hσu ⟨x, s.upperClusterAlgebra_le_chartAlgebra_self S hx⟩ : B) := by
@@ -370,7 +379,7 @@ theorem Reachable.chartBar_eq_of_mem_upperClusterAlgebra [DecidableEq K] {s t : 
 theorem chartBar_mem_upperClusterAlgebra [DecidableEq K] (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) {σ : R →+* R}
     (hσu : QuantumTorus.BarCondition σ u s.form)
-    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ)
+    (hfix : ∀ t, s.Reachable t → t.HasBarFixedScalarCoefficients σ)
     {x : B} (hx : x ∈ s.upperClusterAlgebra S) :
     (s.chartBar S σ hσu ⟨x, s.upperClusterAlgebra_le_chartAlgebra_self S hx⟩ : B) ∈
       s.upperClusterAlgebra S := by
@@ -380,36 +389,39 @@ theorem chartBar_mem_upperClusterAlgebra [DecidableEq K] (s : Seed c row u B)
   exact (t.chartBar S σ (ht.barCondition hσu)
     ⟨x, s.upperClusterAlgebra_le_chartAlgebra ht S hx⟩).property
 
+section UpperClusterAlgebraBar
+
+variable [DecidableEq K] (s : Seed c row u B) (S : Set {i : I // i ∉ Set.range row})
+
 /-- The canonical `σ`-semilinear bar anti-homomorphism on `s.upperClusterAlgebra S`. -/
-noncomputable def upperClusterAlgebraBarHom [DecidableEq K] (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) (σ : R →+* R)
+noncomputable def upperClusterAlgebraBarHom (σ : R →+* R)
     (hσu : QuantumTorus.BarCondition σ u s.form)
-    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ) :
+    (hfix : ∀ t, s.Reachable t → t.HasBarFixedScalarCoefficients σ) :
     s.upperClusterAlgebra S →+* (s.upperClusterAlgebra S)ᵐᵒᵖ :=
   Subalgebra.restrictOpHom (s.upperClusterAlgebra S) (s.upperClusterAlgebra_le_chartAlgebra_self S)
     (s.chartBarHom S σ hσu) (fun x ↦ s.chartBar_mem_upperClusterAlgebra S hσu hfix x.property)
 
 /-- The unopped canonical bar map on `s.upperClusterAlgebra S`. -/
-noncomputable def upperClusterAlgebraBar [DecidableEq K] (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) (σ : R →+* R)
+noncomputable def upperClusterAlgebraBar (σ : R →+* R)
     (hσu : QuantumTorus.BarCondition σ u s.form)
-    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ)
+    (hfix : ∀ t, s.Reachable t → t.HasBarFixedScalarCoefficients σ)
     (x : s.upperClusterAlgebra S) : s.upperClusterAlgebra S :=
   MulOpposite.unop (s.upperClusterAlgebraBarHom S σ hσu hfix x)
 
-theorem upperClusterAlgebraBar_def [DecidableEq K] (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) {σ : R →+* R}
+theorem upperClusterAlgebraBar_def {σ : R →+* R}
     (hσu : QuantumTorus.BarCondition σ u s.form)
-    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ) (x : s.upperClusterAlgebra S) :
+    (hfix : ∀ t, s.Reachable t → t.HasBarFixedScalarCoefficients σ)
+    (x : s.upperClusterAlgebra S) :
     s.upperClusterAlgebraBar S σ hσu hfix x =
       MulOpposite.unop (s.upperClusterAlgebraBarHom S σ hσu hfix x) :=
   (rfl)
 
+/-- The upper cluster bar is the restriction of the initial chart bar. -/
 @[simp]
-theorem val_upperClusterAlgebraBar [DecidableEq K] (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) {σ : R →+* R}
+theorem val_upperClusterAlgebraBar {σ : R →+* R}
     (hσu : QuantumTorus.BarCondition σ u s.form)
-    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ) (x : s.upperClusterAlgebra S) :
+    (hfix : ∀ t, s.Reachable t → t.HasBarFixedScalarCoefficients σ)
+    (x : s.upperClusterAlgebra S) :
     ((s.upperClusterAlgebraBar S σ hσu hfix x : s.upperClusterAlgebra S) : B) =
       (s.chartBar S σ hσu
         ⟨x.val, s.upperClusterAlgebra_le_chartAlgebra_self S x.property⟩ : B) :=
@@ -417,65 +429,42 @@ theorem val_upperClusterAlgebraBar [DecidableEq K] (s : Seed c row u B)
     (s.upperClusterAlgebra_le_chartAlgebra_self S) (s.chartBarHom S σ hσu)
     (fun y ↦ s.chartBar_mem_upperClusterAlgebra S hσu hfix y.property) x
 
-/-- The upper cluster bar agrees with the chart bar of every reachable seed. -/
-theorem val_upperClusterAlgebraBar_eq_chartBar [DecidableEq K] {s t : Seed c row u B}
-    (ht : s.Reachable t) (S : Set {i : I // i ∉ Set.range row}) {σ : R →+* R}
-    (hσu : QuantumTorus.BarCondition σ u s.form)
-    (hfix : ∀ t', s.Reachable t' → t'.IsBarFixed σ) (x : s.upperClusterAlgebra S) :
-    ((s.upperClusterAlgebraBar S σ hσu hfix x : s.upperClusterAlgebra S) : B) =
-      (t.chartBar S σ (ht.barCondition hσu)
-        ⟨x.val, s.upperClusterAlgebra_le_chartAlgebra ht S x.property⟩ : B) :=
-  (s.val_upperClusterAlgebraBar S hσu hfix x).trans
-    (ht.chartBar_eq_of_mem_upperClusterAlgebra S hσu hfix x.property).symm
-
-/-- The upper cluster bar fixes every reachable normalized monomial in its domain. -/
-theorem val_upperClusterAlgebraBar_monomial [DecidableEq K] {s t : Seed c row u B}
-    (ht : s.Reachable t) (S : Set {i : I // i ∉ Set.range row}) {σ : R →+* R}
-    (hσu : QuantumTorus.BarCondition σ u s.form)
-    (hfix : ∀ t', s.Reachable t' → t'.IsBarFixed σ) {a : I →₀ ℤ}
-    (ha : (t.chart.monomial a : B) ∈ s.upperClusterAlgebra S) :
-    ((s.upperClusterAlgebraBar S σ hσu hfix ⟨t.chart.monomial a, ha⟩ :
-        s.upperClusterAlgebra S) : B) = t.chart.monomial a := by
-  rw [val_upperClusterAlgebraBar_eq_chartBar ht S hσu hfix]
-  simp only [val_chartBar, BasedChart.val_bar_monomial]
-
 @[simp]
-theorem upperClusterAlgebraBar_one [DecidableEq K] (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) {σ : R →+* R}
-    (hσu : QuantumTorus.BarCondition σ u s.form) (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ) :
+theorem upperClusterAlgebraBar_one {σ : R →+* R}
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hfix : ∀ t, s.Reachable t → t.HasBarFixedScalarCoefficients σ) :
     s.upperClusterAlgebraBar S σ hσu hfix 1 = 1 :=
   congrArg MulOpposite.unop (s.upperClusterAlgebraBarHom S σ hσu hfix).map_one
 
 @[simp]
-theorem upperClusterAlgebraBar_zero [DecidableEq K] (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) {σ : R →+* R}
-    (hσu : QuantumTorus.BarCondition σ u s.form) (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ) :
+theorem upperClusterAlgebraBar_zero {σ : R →+* R}
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hfix : ∀ t, s.Reachable t → t.HasBarFixedScalarCoefficients σ) :
     s.upperClusterAlgebraBar S σ hσu hfix 0 = 0 :=
   congrArg MulOpposite.unop (s.upperClusterAlgebraBarHom S σ hσu hfix).map_zero
 
 @[simp]
-theorem upperClusterAlgebraBar_mul [DecidableEq K] (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) {σ : R →+* R}
+theorem upperClusterAlgebraBar_mul {σ : R →+* R}
     (hσu : QuantumTorus.BarCondition σ u s.form)
-    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ) (x y : s.upperClusterAlgebra S) :
+    (hfix : ∀ t, s.Reachable t → t.HasBarFixedScalarCoefficients σ)
+    (x y : s.upperClusterAlgebra S) :
     s.upperClusterAlgebraBar S σ hσu hfix (x * y) =
       s.upperClusterAlgebraBar S σ hσu hfix y * s.upperClusterAlgebraBar S σ hσu hfix x := by
   simp only [upperClusterAlgebraBar_def, map_mul, MulOpposite.unop_mul]
 
 @[simp]
-theorem upperClusterAlgebraBar_add [DecidableEq K] (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) {σ : R →+* R}
+theorem upperClusterAlgebraBar_add {σ : R →+* R}
     (hσu : QuantumTorus.BarCondition σ u s.form)
-    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ) (x y : s.upperClusterAlgebra S) :
+    (hfix : ∀ t, s.Reachable t → t.HasBarFixedScalarCoefficients σ)
+    (x y : s.upperClusterAlgebra S) :
     s.upperClusterAlgebraBar S σ hσu hfix (x + y) =
       s.upperClusterAlgebraBar S σ hσu hfix x + s.upperClusterAlgebraBar S σ hσu hfix y :=
   congrArg MulOpposite.unop ((s.upperClusterAlgebraBarHom S σ hσu hfix).map_add x y)
 
 @[simp]
-theorem upperClusterAlgebraBar_algebraMap [DecidableEq K] (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) {σ : R →+* R}
+theorem upperClusterAlgebraBar_algebraMap {σ : R →+* R}
     (hσu : QuantumTorus.BarCondition σ u s.form)
-    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ) (r : R) :
+    (hfix : ∀ t, s.Reachable t → t.HasBarFixedScalarCoefficients σ) (r : R) :
     s.upperClusterAlgebraBar S σ hσu hfix (algebraMap R (s.upperClusterAlgebra S) r) =
       algebraMap R (s.upperClusterAlgebra S) (σ r) := by
   apply Subtype.ext
@@ -490,40 +479,56 @@ theorem upperClusterAlgebraBar_algebraMap [DecidableEq K] (s : Seed c row u B)
 
 /-- The bundled upper cluster bar applies `σ` to scalars. -/
 @[simp]
-theorem upperClusterAlgebraBarHom_algebraMap [DecidableEq K] (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) {σ : R →+* R}
+theorem upperClusterAlgebraBarHom_algebraMap {σ : R →+* R}
     (hσu : QuantumTorus.BarCondition σ u s.form)
-    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ) (r : R) :
+    (hfix : ∀ t, s.Reachable t → t.HasBarFixedScalarCoefficients σ) (r : R) :
     s.upperClusterAlgebraBarHom S σ hσu hfix (algebraMap R (s.upperClusterAlgebra S) r) =
       algebraMap R (s.upperClusterAlgebra S)ᵐᵒᵖ (σ r) := by
   apply MulOpposite.unop_injective
   rw [← upperClusterAlgebraBar_def, MulOpposite.algebraMap_apply, MulOpposite.unop_op]
   exact s.upperClusterAlgebraBar_algebraMap S hσu hfix r
 
+private theorem upperClusterAlgebraBar_bar_of_comp {σ τ : R →+* R}
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hτu : QuantumTorus.BarCondition τ u s.form)
+    (hfix : ∀ t, s.Reachable t → t.HasBarFixedScalarCoefficients σ)
+    (hfix' : ∀ t, s.Reachable t → t.HasBarFixedScalarCoefficients τ)
+    (hcomp : ∀ r, τ (σ r) = r) (x : s.upperClusterAlgebra S) :
+    s.upperClusterAlgebraBar S τ hτu hfix' (s.upperClusterAlgebraBar S σ hσu hfix x) = x :=
+  Subalgebra.restrictOpHom_leftInverse (s.upperClusterAlgebra S)
+    (s.upperClusterAlgebra_le_chartAlgebra_self S) (s.chartBarHom S σ hσu) (s.chartBarHom S τ hτu)
+    (fun y ↦ s.chartBar_mem_upperClusterAlgebra S hσu hfix y.property)
+    (fun y ↦ s.chartBar_mem_upperClusterAlgebra S hτu hfix' y.property)
+    (chartBar_chartBar_of_comp s S hσu hτu hcomp) x
+
 /-- The upper cluster bar is involutive when the scalar map is involutive. -/
 @[simp]
-theorem upperClusterAlgebraBar_upperClusterAlgebraBar [DecidableEq K] (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) {σ : R →+* R}
+theorem upperClusterAlgebraBar_upperClusterAlgebraBar {σ : R →+* R}
     (hσu : QuantumTorus.BarCondition σ u s.form)
-    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ) (hσ : Function.Involutive σ)
-    (x : s.upperClusterAlgebra S) :
+    (hfix : ∀ t, s.Reachable t → t.HasBarFixedScalarCoefficients σ)
+    (hσ : Function.Involutive σ) (x : s.upperClusterAlgebra S) :
     s.upperClusterAlgebraBar S σ hσu hfix (s.upperClusterAlgebraBar S σ hσu hfix x) = x :=
-  Subalgebra.restrictOpHom_leftInverse (s.upperClusterAlgebra S)
-    (s.upperClusterAlgebra_le_chartAlgebra_self S) (s.chartBarHom S σ hσu) (s.chartBarHom S σ hσu)
-    (fun y ↦ s.chartBar_mem_upperClusterAlgebra S hσu hfix y.property)
-    (fun y ↦ s.chartBar_mem_upperClusterAlgebra S hσu hfix y.property)
-    (s.chartBar_chartBar S hσu hσ) x
+  upperClusterAlgebraBar_bar_of_comp s S hσu hσu hfix hfix hσ x
+
+@[simp]
+theorem upperClusterAlgebraBar_smul {σ : R →+* R}
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hfix : ∀ t, s.Reachable t → t.HasBarFixedScalarCoefficients σ)
+    (r : R) (x : s.upperClusterAlgebra S) :
+    s.upperClusterAlgebraBar S σ hσu hfix (r • x) =
+      σ r • s.upperClusterAlgebraBar S σ hσu hfix x := by
+  rw [Algebra.smul_def, upperClusterAlgebraBar_mul, upperClusterAlgebraBar_algebraMap,
+    ← Algebra.commutes, ← Algebra.smul_def]
 
 /-- The bar for a compatible scalar automorphism is an anti-automorphism of the upper cluster
 algebra when every reachable seed has fixed exchange coefficients. -/
-noncomputable def upperClusterAlgebraBarRingEquiv [DecidableEq K] (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
+noncomputable def upperClusterAlgebraBarRingEquiv (σ : R ≃+* R)
     (hσu : QuantumTorus.BarCondition σ u s.form)
-    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ.toRingHom) :
+    (hfix : ∀ t, s.Reachable t → t.HasBarFixedScalarCoefficients σ.toRingHom) :
     s.upperClusterAlgebra S ≃+* (s.upperClusterAlgebra S)ᵐᵒᵖ :=
   let hτu := QuantumTorus.barCondition_symm hσu
-  let hfix' : ∀ t, s.Reachable t → t.IsBarFixed σ.symm.toRingHom :=
-    fun t ht k l ↦ σ.symm_apply_eq.mpr ((hfix t ht k l).symm)
+  let hfix' : ∀ t, s.Reachable t → t.HasBarFixedScalarCoefficients σ.symm.toRingHom :=
+    fun t ht ↦ (hfix t ht).symm
   Subalgebra.restrictOpEquiv (s.upperClusterAlgebra S)
     (s.upperClusterAlgebra_le_chartAlgebra_self S)
     (s.chartBarHom S σ.toRingHom hσu) (s.chartBarHom S σ.symm.toRingHom hτu)
@@ -533,13 +538,81 @@ noncomputable def upperClusterAlgebraBarRingEquiv [DecidableEq K] (s : Seed c ro
     (chartBar_chartBar_of_comp s S hτu hσu σ.apply_symm_apply)
 
 @[simp]
-theorem upperClusterAlgebraBarRingEquiv_apply [DecidableEq K] (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
+theorem upperClusterAlgebraBarRingEquiv_apply (σ : R ≃+* R)
     (hσu : QuantumTorus.BarCondition σ u s.form)
-    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ.toRingHom) (x : s.upperClusterAlgebra S) :
+    (hfix : ∀ t, s.Reachable t → t.HasBarFixedScalarCoefficients σ.toRingHom)
+    (x : s.upperClusterAlgebra S) :
     s.upperClusterAlgebraBarRingEquiv S σ hσu hfix x =
       MulOpposite.op (s.upperClusterAlgebraBar S σ.toRingHom hσu hfix x) :=
   (Subalgebra.restrictOpEquiv_apply ..).trans (MulOpposite.op_unop _).symm
+
+/-- The inverse upper cluster bar uses the inverse scalar automorphism. -/
+@[simp]
+theorem upperClusterAlgebraBarRingEquiv_symm_apply (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hfix : ∀ t, s.Reachable t → t.HasBarFixedScalarCoefficients σ.toRingHom)
+    (x : (s.upperClusterAlgebra S)ᵐᵒᵖ) :
+    (s.upperClusterAlgebraBarRingEquiv S σ hσu hfix).symm x =
+      s.upperClusterAlgebraBar S σ.symm.toRingHom (QuantumTorus.barCondition_symm hσu)
+        (fun t ht ↦ (hfix t ht).symm) (MulOpposite.unop x) :=
+  Subalgebra.restrictOpEquiv_symm_apply ..
+
+end UpperClusterAlgebraBar
+
+/-- The upper cluster bar agrees with the chart bar of every reachable seed. -/
+theorem val_upperClusterAlgebraBar_eq_chartBar [DecidableEq K] {s t : Seed c row u B}
+    (ht : s.Reachable t) (S : Set {i : I // i ∉ Set.range row}) {σ : R →+* R}
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hfix : ∀ t', s.Reachable t' → t'.HasBarFixedScalarCoefficients σ)
+    (x : s.upperClusterAlgebra S) :
+    ((s.upperClusterAlgebraBar S σ hσu hfix x : s.upperClusterAlgebra S) : B) =
+      (t.chartBar S σ (ht.barCondition hσu)
+        ⟨x.val, s.upperClusterAlgebra_le_chartAlgebra ht S x.property⟩ : B) :=
+  (s.val_upperClusterAlgebraBar S hσu hfix x).trans
+    (ht.chartBar_eq_of_mem_upperClusterAlgebra S hσu hfix x.property).symm
+
+/-- The upper cluster bar fixes every reachable normalized monomial in its domain. -/
+theorem val_upperClusterAlgebraBar_monomial [DecidableEq K] {s t : Seed c row u B}
+    (ht : s.Reachable t) (S : Set {i : I // i ∉ Set.range row}) {σ : R →+* R}
+    (hσu : QuantumTorus.BarCondition σ u s.form)
+    (hfix : ∀ t', s.Reachable t' → t'.HasBarFixedScalarCoefficients σ) {a : I →₀ ℤ}
+    (ha : (t.chart.monomial a : B) ∈ s.upperClusterAlgebra S) :
+    ((s.upperClusterAlgebraBar S σ hσu hfix ⟨t.chart.monomial a, ha⟩ :
+        s.upperClusterAlgebra S) : B) = t.chart.monomial a := by
+  rw [val_upperClusterAlgebraBar_eq_chartBar ht S hσu hfix]
+  simp only [val_chartBar, BasedChart.val_bar_monomial]
+
+/-- An anti-homomorphism of an enclosing subalgebra preserves the cluster algebra if it
+sends scalars, reachable mutable coordinates, frozen coordinates and selected frozen inverses
+into the cluster algebra. -/
+theorem unop_apply_mem_clusterAlgebra_of_generators [DecidableEq K] (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) {U : Subalgebra R B}
+    (hcluster : s.clusterAlgebra S ≤ U) (f : U →+* Uᵐᵒᵖ)
+    (hscalar : ∀ r : R, (MulOpposite.unop (f (algebraMap R U r))).val ∈ s.clusterAlgebra S)
+    (hmut : ∀ t (ht : s.Reachable t) k,
+      (MulOpposite.unop (f ⟨t.chart.monomial (Finsupp.single (row k) 1),
+        hcluster (s.mutable_coordinate_mem_clusterAlgebra ht S k)⟩)).val ∈ s.clusterAlgebra S)
+    (hfr : ∀ i : {i : I // i ∉ Set.range row},
+      (MulOpposite.unop (f ⟨s.chart.monomial (Finsupp.single i.val 1),
+        hcluster (s.frozen_coordinate_mem_clusterAlgebra S i)⟩)).val ∈ s.clusterAlgebra S)
+    (hinv : ∀ i (hi : i ∈ S),
+      (MulOpposite.unop (f ⟨↑((s.chart.monomial (Finsupp.single i.val 1))⁻¹ : Bˣ),
+        hcluster (s.inv_frozen_mem_clusterAlgebra S hi)⟩)).val ∈ s.clusterAlgebra S)
+    {x : B} (hx : x ∈ s.clusterAlgebra S) :
+    (MulOpposite.unop (f ⟨x, hcluster hx⟩)).val ∈ s.clusterAlgebra S := by
+  let g := U.val.toRingHom.op.comp f
+  let V := (s.clusterAlgebra S).comapOp g hscalar
+  have hmem {y : B} (hy : y ∈ s.clusterAlgebra S)
+      (hf : (MulOpposite.unop (f ⟨y, hcluster hy⟩)).val ∈ s.clusterAlgebra S) :
+      y ∈ V.map U.val :=
+    Subalgebra.mem_map.mpr ⟨⟨y, hcluster hy⟩, (Subalgebra.mem_comapOp ..).mpr hf, rfl⟩
+  have hle : s.clusterAlgebra S ≤ V.map U.val := by
+    exact (s.clusterAlgebra_le_iff S _).mpr
+      ⟨fun t ht k ↦ hmem (s.mutable_coordinate_mem_clusterAlgebra ht S k) (hmut t ht k),
+        fun i ↦ hmem (s.frozen_coordinate_mem_clusterAlgebra S i) (hfr i),
+        fun i hi ↦ hmem (s.inv_frozen_mem_clusterAlgebra S hi) (hinv i hi)⟩
+  obtain ⟨⟨_, _⟩, hm, rfl⟩ := Subalgebra.mem_map.mp (hle hx)
+  exact (Subalgebra.mem_comapOp ..).mp hm
 
 /-- An anti-homomorphism of an enclosing subalgebra preserves the cluster algebra if it
 sends scalars into the cluster algebra and fixes the reachable normalized monomials in its
@@ -552,26 +625,19 @@ theorem unop_apply_mem_clusterAlgebra_of_fixes_monomials [DecidableEq K] (s : Se
       (MulOpposite.unop (f ⟨t.chart.monomial a, ha⟩)).val = t.chart.monomial a)
     {x : B} (hx : x ∈ s.clusterAlgebra S) :
     (MulOpposite.unop (f ⟨x, hcluster hx⟩)).val ∈ s.clusterAlgebra S := by
-  let g := U.val.toRingHom.op.comp f
-  let V := (s.clusterAlgebra S).comapOp g hscalar
-  have hmem {y : B} (hy : y ∈ s.clusterAlgebra S)
-      (hf : (MulOpposite.unop (f ⟨y, hcluster hy⟩)).val ∈ s.clusterAlgebra S) :
-      y ∈ V.map U.val :=
-    Subalgebra.mem_map.mpr ⟨⟨y, hcluster hy⟩, (Subalgebra.mem_comapOp ..).mpr hf, rfl⟩
-  have hle : s.clusterAlgebra S ≤ V.map U.val := by
-    refine (s.clusterAlgebra_le_iff S _).mpr ⟨fun t ht k ↦ ?_, fun j ↦ ?_, fun j hj ↦ ?_⟩
-    · have h := s.mutable_coordinate_mem_clusterAlgebra ht S k
-      exact hmem h ((hmon t ht _ (hcluster h)).symm ▸ h)
-    · have h := s.frozen_coordinate_mem_clusterAlgebra S j
-      exact hmem h ((hmon s (.refl s) _ (hcluster h)).symm ▸ h)
-    · have h := s.inv_frozen_mem_clusterAlgebra S hj
-      have hinv := congrArg Units.val (s.chart.monomial_inv s.isAlt (Finsupp.single j.val 1))
-      have heq : (⟨_, hcluster h⟩ : U) = ⟨_, hinv ▸ hcluster h⟩ := Subtype.ext hinv
-      apply hmem h
-      rw [heq, hmon s (.refl s), ← hinv]
-      exact h
-  obtain ⟨⟨_, _⟩, hm, rfl⟩ := Subalgebra.mem_map.mp (hle hx)
-  exact (Subalgebra.mem_comapOp ..).mp hm
+  refine s.unop_apply_mem_clusterAlgebra_of_generators S hcluster f hscalar ?_ ?_ ?_ hx
+  · intro t ht k
+    have h := s.mutable_coordinate_mem_clusterAlgebra ht S k
+    exact (hmon t ht _ (hcluster h)).symm ▸ h
+  · intro i
+    have h := s.frozen_coordinate_mem_clusterAlgebra S i
+    exact (hmon s (.refl s) _ (hcluster h)).symm ▸ h
+  · intro i hi
+    have h := s.inv_frozen_mem_clusterAlgebra S hi
+    have hinv := congrArg Units.val (s.chart.monomial_inv s.isAlt (Finsupp.single i.val 1))
+    have heq : (⟨_, hcluster h⟩ : U) = ⟨_, hinv ▸ hcluster h⟩ := Subtype.ext hinv
+    rw [heq, hmon s (.refl s), ← hinv]
+    exact h
 
 /-- Whenever Laurentness holds (`s.clusterAlgebra S ≤ s.upperClusterAlgebra S`), the canonical
 upper cluster bar preserves `s.clusterAlgebra S`. -/
@@ -579,18 +645,54 @@ theorem upperClusterAlgebraBar_mem_clusterAlgebra_of_le_upperClusterAlgebra [Dec
     (s : Seed c row u B)
     (S : Set {i : I // i ∉ Set.range row}) {σ : R →+* R}
     (hσu : QuantumTorus.BarCondition σ u s.form)
-    (hfix : ∀ t, s.Reachable t → t.IsBarFixed σ)
+    (hfix : ∀ t, s.Reachable t → t.HasBarFixedScalarCoefficients σ)
     (hcluster : s.clusterAlgebra S ≤ s.upperClusterAlgebra S)
     {x : B} (hx : x ∈ s.clusterAlgebra S) :
     (s.upperClusterAlgebraBar S σ hσu hfix ⟨x, hcluster hx⟩ : B) ∈ s.clusterAlgebra S := by
   refine s.unop_apply_mem_clusterAlgebra_of_fixes_monomials S hcluster
     (s.upperClusterAlgebraBarHom S σ hσu hfix) (fun r ↦ ?_) (fun t ht a ha ↦ ?_) hx
-  · -- The unopped homomorphism is the upper cluster bar.
-    change (s.upperClusterAlgebraBar S σ hσu hfix
-      (algebraMap R (s.upperClusterAlgebra S) r) : B) ∈ s.clusterAlgebra S
-    rw [upperClusterAlgebraBar_algebraMap, Subalgebra.coe_algebraMap]
+  · rw [← upperClusterAlgebraBar_def, upperClusterAlgebraBar_algebraMap,
+      Subalgebra.coe_algebraMap]
     exact algebraMap_mem _ _
   · exact val_upperClusterAlgebraBar_monomial ht S hσu hfix ha
+
+/-- When Laurentness holds, the upper cluster bar restricts to an anti-automorphism
+of the cluster algebra. -/
+noncomputable def clusterAlgebraBarRingEquivOfLaurent [DecidableEq K] (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ.toRingHom u s.form)
+    (hfix : ∀ t, s.Reachable t → t.HasBarFixedScalarCoefficients σ.toRingHom)
+    (hcluster : s.clusterAlgebra S ≤ s.upperClusterAlgebra S) :
+    s.clusterAlgebra S ≃+* (s.clusterAlgebra S)ᵐᵒᵖ :=
+  let hτu := QuantumTorus.barCondition_symm hσu
+  let hfix' := fun t ht ↦ (hfix t ht).symm
+  Subalgebra.restrictOpEquiv (s.clusterAlgebra S) hcluster
+    (s.upperClusterAlgebraBarHom S σ.toRingHom hσu hfix)
+    (s.upperClusterAlgebraBarHom S σ.symm.toRingHom hτu hfix')
+    (fun x ↦ s.upperClusterAlgebraBar_mem_clusterAlgebra_of_le_upperClusterAlgebra S hσu hfix
+      hcluster x.property)
+    (fun x ↦ s.upperClusterAlgebraBar_mem_clusterAlgebra_of_le_upperClusterAlgebra S hτu hfix'
+      hcluster x.property)
+    (upperClusterAlgebraBar_bar_of_comp s S hσu hτu hfix hfix' σ.symm_apply_apply)
+    (upperClusterAlgebraBar_bar_of_comp s S hτu hσu hfix' hfix σ.apply_symm_apply)
+
+/-- The inclusion into the upper cluster algebra intertwines the two bars under Laurentness. -/
+theorem inclusion_unop_clusterAlgebraBarRingEquivOfLaurent [DecidableEq K] (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (σ : R ≃+* R)
+    (hσu : QuantumTorus.BarCondition σ.toRingHom u s.form)
+    (hfix : ∀ t, s.Reachable t → t.HasBarFixedScalarCoefficients σ.toRingHom)
+    (hcluster : s.clusterAlgebra S ≤ s.upperClusterAlgebra S) (x : s.clusterAlgebra S) :
+    Subalgebra.inclusion hcluster
+        (MulOpposite.unop (s.clusterAlgebraBarRingEquivOfLaurent S σ hσu hfix hcluster x)) =
+      s.upperClusterAlgebraBar S σ.toRingHom hσu hfix (Subalgebra.inclusion hcluster x) := by
+  apply Subtype.ext
+  rw [Subalgebra.coe_inclusion]
+  refine Eq.trans ?_ (Subalgebra.val_unop_restrictOpHom (s.clusterAlgebra S) hcluster
+    (s.upperClusterAlgebraBarHom S σ.toRingHom hσu hfix)
+    (fun y ↦ s.upperClusterAlgebraBar_mem_clusterAlgebra_of_le_upperClusterAlgebra S hσu hfix
+      hcluster y.property) x)
+  exact congrArg (fun y : (s.clusterAlgebra S)ᵐᵒᵖ ↦ (MulOpposite.unop y).val)
+    (Subalgebra.restrictOpEquiv_apply ..)
 
 end ChartAndUpperBar
 
@@ -642,6 +744,7 @@ theorem barSeed_formMatrix (s : Seed c row u B) (σ : R ≃+* R)
     (s.barSeed σ hσu ψ hψ_norm j hj_inj hj_alg).formMatrix = s.formMatrix := by
   simp [formMatrix_def]
 
+/-- Each transported monomial is the unopped image of the original monomial under `j`. -/
 @[simp]
 theorem val_barSeed_monomial (s : Seed c row u B) (σ : R ≃+* R)
     (hσu : QuantumTorus.BarCondition σ u s.form) (ψ : 𝕂 →*₀ 𝕂)

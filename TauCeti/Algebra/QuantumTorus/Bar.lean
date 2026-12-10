@@ -62,10 +62,10 @@ theorem barCondition_of_map_eq_inv (hΛ : Λ.IsAlt) {σ : R →* R}
 /-- The inverse of a bar-compatible scalar automorphism also satisfies the bar
 compatibility condition. -/
 theorem barCondition_symm {σ : R ≃+* R}
-    (hσu : BarCondition σ u Λ) : BarCondition σ.symm u Λ := by
+    (hσu : BarCondition σ u Λ) : BarCondition σ.symm.toRingHom u Λ := by
   intro a b
   apply σ.injective
-  rw [RingEquiv.apply_symm_apply, hσu b a]
+  exact (σ.apply_symm_apply _).trans (hσu b a).symm
 
 end Condition
 
@@ -81,14 +81,10 @@ private noncomputable abbrev barAlgebra : Algebra R (QuantumTorus R L u Λ)ᵐ�
 private noncomputable def barAlgHom (hσu : BarCondition σ u Λ) :
     letI := barAlgebra (L := L) (u := u) (Λ := Λ) σ
     QuantumTorus R L u Λ →ₐ[R] (QuantumTorus R L u Λ)ᵐᵒᵖ := by
-  let scalar := algebraMap R (QuantumTorus R L u Λ)ᵐᵒᵖ
   letI := barAlgebra (L := L) (u := u) (Λ := Λ) σ
   refine lift u Λ (fun a ↦ MulOpposite.op (monomial u Λ a))
     (by rw [monomial_zero, MulOpposite.op_one]) fun a b ↦ ?_
-  -- Express the twisted scalar multiplication using the usual algebra map.
-  change MulOpposite.op (monomial u Λ a) * MulOpposite.op (monomial u Λ b) =
-    scalar (σ ↑(u ^ Λ a b)) * MulOpposite.op (monomial u Λ (a + b))
-  dsimp only [scalar]
+  rw [RingHom.smul_toAlgebra', RingHom.comp_apply]
   rw [← MulOpposite.op_mul, monomial_mul_monomial, Algebra.smul_def, hσu a b,
     add_comm b a, MulOpposite.algebraMap_apply, ← MulOpposite.op_mul, Algebra.commutes]
 
@@ -117,15 +113,19 @@ theorem op_bar (f : QuantumTorus R L u Λ) :
     MulOpposite.op (bar σ hσu f) = barHom σ hσu f :=
   MulOpposite.op_unop _
 
+/-- The bundled torus bar sends each normalized monomial to its opposite. -/
+@[simp]
+theorem barHom_monomial (a : L) :
+    barHom σ hσu (monomial u Λ a) = MulOpposite.op (monomial u Λ a) := by
+  let _ : Algebra R (QuantumTorus R L u Λ)ᵐᵒᵖ := barAlgebra σ
+  unfold barHom barAlgHom
+  exact lift_monomial (fun b ↦ MulOpposite.op (monomial u Λ b)) _ _ a
+
 /-- The torus bar fixes every normalized monomial. -/
 @[simp]
 theorem bar_monomial (a : L) :
-    bar σ hσu (monomial u Λ a) = monomial u Λ a := by
-  have h : barHom σ hσu (monomial u Λ a) = MulOpposite.op (monomial u Λ a) := by
-    let _ : Algebra R (QuantumTorus R L u Λ)ᵐᵒᵖ := barAlgebra σ
-    unfold barHom barAlgHom
-    exact lift_monomial _ _ _ a
-  exact congrArg MulOpposite.unop h
+    bar σ hσu (monomial u Λ a) = monomial u Λ a :=
+  congrArg MulOpposite.unop (barHom_monomial hσu a)
 
 @[simp]
 theorem bar_one : bar σ hσu (1 : QuantumTorus R L u Λ) = 1 :=
@@ -163,6 +163,7 @@ theorem bar_smul (r : R) (f : QuantumTorus R L u Λ) :
     bar σ hσu (r • f) = σ r • bar σ hσu f := by
   rw [Algebra.smul_def, bar_mul, bar_algebraMap, Algebra.smul_def, Algebra.commutes]
 
+/-- The bar applies `σ` coefficientwise in the normalized monomial basis. -/
 @[simp]
 theorem basis_repr_bar (f : QuantumTorus R L u Λ) (a : L) :
     (basis u Λ).repr (bar σ hσu f) a = σ ((basis u Λ).repr f a) := by
@@ -174,10 +175,9 @@ theorem basis_repr_bar (f : QuantumTorus R L u Λ) (a : L) :
       (Finsupp.mapRange.linearMap σ.toSemilinearMap).comp (basis u Λ).repr.toLinearMap := by
     apply (basis u Λ).ext
     intro b
-    -- Evaluate the composed maps on a basis vector.
-    change (basis u Λ).repr (bar σ hσu (basis u Λ b)) =
-      Finsupp.mapRange σ (map_zero σ) ((basis u Λ).repr (basis u Λ b))
-    rw [basis_apply, bar_monomial, basis_repr_monomial, Finsupp.mapRange_single, map_one]
+    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.mapRange.linearMap_apply,
+      RingHom.toSemilinearMap_apply, g, LinearMap.coe_mk, AddHom.coe_mk, basis_apply,
+      bar_monomial, basis_repr_monomial, Finsupp.mapRange_single, RingHom.toFun_eq_coe, map_one]
   exact congrArg (· a) (LinearMap.congr_fun h f)
 
 @[simp]
@@ -233,7 +233,7 @@ theorem eq_barHom_of_map_monomial
     intro a
     -- Use the underlying ring homomorphisms to apply the monomial formulas.
     change φ (monomial u Λ a) = barHom σ hσu (monomial u Λ a)
-    rw [hmon, ← op_bar, bar_monomial]
+    rw [hmon, barHom_monomial]
   exact congrArg AlgHom.toRingHom h
 
 end BarHom

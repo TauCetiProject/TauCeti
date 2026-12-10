@@ -98,9 +98,9 @@ theorem unop_mem_nonZeroDivisors_iff {R : Type*} [Semiring R]
   have hop : unop (e r) ∈ R⁰ ↔ e r ∈ (Rᵐᵒᵖ)⁰ := by
     simp only [mem_nonZeroDivisors_iff, (unop_surjective (α := R)).forall, ← unop_mul,
       unop_eq_zero_iff, and_comm]
-  rw [hop, ← MulEquivClass.map_nonZeroDivisors e.toMulEquiv]
-  -- Express the mapped submonoid using the monoid homomorphism of the equivalence.
-  change e.toMulEquiv r ∈ (R⁰).map e.toMulEquiv.toMonoidHom ↔ _
-  rw [Submonoid.mem_map_equiv, MulEquiv.symm_apply_apply]
+  rw [hop, ← MulEquivClass.map_nonZeroDivisors e.toMulEquiv,
+    Submonoid.map_equiv_eq_comap_symm, Submonoid.mem_comap]
+  have hr : e.toMulEquiv.symm (e r) = r := e.toMulEquiv.symm_apply_apply r
+  rw [hr]
 
 end RingEquiv

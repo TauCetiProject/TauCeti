@@ -22,23 +22,24 @@ open MulOpposite
 
 variable {R A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
 
+section Restriction
+
+variable (S : Subalgebra R A) {T : Subalgebra R A} (h : S ≤ T)
+
 /-- Restrict an anti-endomorphism of `T` to a subalgebra `S` that it preserves. -/
-def restrictOpHom (S : Subalgebra R A) {T : Subalgebra R A}
-    (h : S ≤ T) (f : T →+* Tᵐᵒᵖ)
+def restrictOpHom (f : T →+* Tᵐᵒᵖ)
     (hf : ∀ x : S, ((unop (f (inclusion h x)) : T) : A) ∈ S) : S →+* Sᵐᵒᵖ :=
   S.mopAlgEquivOp.symm.toRingEquiv.toRingHom.comp
     (((T.val.toRingHom.op).comp (f.comp (inclusion h).toRingHom)).codRestrict S.op hf)
 
 @[simp]
-theorem val_unop_restrictOpHom (S : Subalgebra R A) {T : Subalgebra R A}
-    (h : S ≤ T) (f : T →+* Tᵐᵒᵖ)
+theorem val_unop_restrictOpHom (f : T →+* Tᵐᵒᵖ)
     (hf : ∀ x : S, ((unop (f (inclusion h x)) : T) : A) ∈ S) (x : S) :
     ((unop (restrictOpHom S h f hf x) : S) : A) = ((unop (f (inclusion h x)) : T) : A) :=
   (rfl)
 
 /-- Restricting two opposite-valued maps preserves their unopped left-inverse relation. -/
-theorem restrictOpHom_leftInverse (S : Subalgebra R A) {T : Subalgebra R A}
-    (h : S ≤ T) (f g : T →+* Tᵐᵒᵖ)
+theorem restrictOpHom_leftInverse (f g : T →+* Tᵐᵒᵖ)
     (hf : ∀ x : S, ((unop (f (inclusion h x)) : T) : A) ∈ S)
     (hg : ∀ x : S, ((unop (g (inclusion h x)) : T) : A) ∈ S)
     (hgf : Function.LeftInverse (unop ∘ g) (unop ∘ f)) :
@@ -52,8 +53,7 @@ theorem restrictOpHom_leftInverse (S : Subalgebra R A) {T : Subalgebra R A}
 
 /-- Restrict an opposite-valued equivalence from two inverse anti-endomorphisms that preserve
 the smaller subalgebra. -/
-def restrictOpEquiv (S : Subalgebra R A) {T : Subalgebra R A}
-    (h : S ≤ T) (f g : T →+* Tᵐᵒᵖ)
+def restrictOpEquiv (f g : T →+* Tᵐᵒᵖ)
     (hf : ∀ x : S, ((unop (f (inclusion h x)) : T) : A) ∈ S)
     (hg : ∀ x : S, ((unop (g (inclusion h x)) : T) : A) ∈ S)
     (hgf : Function.LeftInverse (unop ∘ g) (unop ∘ f))
@@ -66,14 +66,25 @@ def restrictOpEquiv (S : Subalgebra R A) {T : Subalgebra R A}
     exact unop_injective (restrictOpHom_leftInverse S h g f hg hf hfg y)
 
 @[simp]
-theorem restrictOpEquiv_apply (S : Subalgebra R A) {T : Subalgebra R A}
-    (h : S ≤ T) (f g : T →+* Tᵐᵒᵖ)
+theorem restrictOpEquiv_apply (f g : T →+* Tᵐᵒᵖ)
     (hf : ∀ x : S, ((unop (f (inclusion h x)) : T) : A) ∈ S)
     (hg : ∀ x : S, ((unop (g (inclusion h x)) : T) : A) ∈ S)
     (hgf : Function.LeftInverse (unop ∘ g) (unop ∘ f))
     (hfg : Function.LeftInverse (unop ∘ f) (unop ∘ g)) (x : S) :
     restrictOpEquiv S h f g hf hg hgf hfg x = restrictOpHom S h f hf x :=
   (rfl)
+
+/-- The inverse restricted anti-equivalence is the other restricted map, unopped. -/
+@[simp]
+theorem restrictOpEquiv_symm_apply (f g : T →+* Tᵐᵒᵖ)
+    (hf : ∀ x : S, ((unop (f (inclusion h x)) : T) : A) ∈ S)
+    (hg : ∀ x : S, ((unop (g (inclusion h x)) : T) : A) ∈ S)
+    (hgf : Function.LeftInverse (unop ∘ g) (unop ∘ f))
+    (hfg : Function.LeftInverse (unop ∘ f) (unop ∘ g)) (x : Sᵐᵒᵖ) :
+    (restrictOpEquiv S h f g hf hg hgf hfg).symm x = unop (restrictOpHom S h g hg (unop x)) :=
+  (rfl)
+
+end Restriction
 
 /-- Preimage of an opposite subalgebra under a ring map that sends scalars into it. -/
 def comapOp (T : Subalgebra R A) {B : Type*} [Semiring B] [Algebra R B]
@@ -88,21 +99,3 @@ theorem mem_comapOp (T : Subalgebra R A) {B : Type*} [Semiring B] [Algebra R B]
   (Iff.rfl)
 
 end Subalgebra
-
-namespace RingHom
-
-variable {R A B : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B]
-
-/-- The subalgebra of elements on which two ring maps agree, provided they agree on scalars. -/
-def eqLocusSubalgebra (f g : A →+* B)
-    (h : ∀ r : R, f (algebraMap R A r) = g (algebraMap R A r)) : Subalgebra R A where
-  __ := f.eqLocusS g
-  algebraMap_mem' := h
-
-@[simp]
-theorem mem_eqLocusSubalgebra (f g : A →+* B)
-    (h : ∀ r : R, f (algebraMap R A r) = g (algebraMap R A r)) {x : A} :
-    x ∈ f.eqLocusSubalgebra g h ↔ f x = g x :=
-  RingHom.mem_eqLocusS
-
-end RingHom
