@@ -70,12 +70,26 @@ theorem exchangeElement_mul_coordinate_eq_laurentChart (s : Seed c row 1 B) (k :
   rw [exchangeElement_eq_laurentChart, ← s.laurentChart_X, ← map_mul, ← val_unitX, mul_assoc,
     Units.inv_mul, mul_one]
 
-/-- At parameter one, the cleared exchange evaluates the ordinary exchange polynomial. -/
-theorem exchangeElement_mul_coordinate_eq_polynomial (s : Seed c row 1 B) (k : K) :
+/-- At parameter one, clearing the old coordinate gives the chart evaluation of the ordinary
+multivariate exchange numerator. -/
+theorem exchangeElement_mul_coordinate_eq_laurentChart_toLaurent (s : Seed c row 1 B) (k : K) :
     s.exchangeElement k * (s.chart.monomial (Finsupp.single (row k) 1) : B) =
       s.laurentChart (MvPolynomial.toLaurent (s.state.exchangeNumeratorPolynomial c k)) := by
   rw [ExchangeData.toLaurent_exchangeNumeratorPolynomial,
     exchangeElement_mul_coordinate_eq_laurentChart]
+
+/-- Evaluating a polynomial in Laurent representatives agrees with evaluating in the target
+chart when the representatives evaluate to its coordinates. -/
+theorem laurentChart_aeval_eq {A : Type*} [CommSemiring A] [Algebra R A]
+    (s : Seed c row 1 B) (f : A →ₐ[R] B) (x : I → A)
+    (hx : ∀ i, f (x i) = (s.chart.monomial (Finsupp.single i 1) : B))
+    (p : MvPolynomial I R) :
+    f (MvPolynomial.aeval x p) = s.laurentChart (MvPolynomial.toLaurent p) := by
+  have h : f.comp (MvPolynomial.aeval x) = s.laurentChart.comp MvPolynomial.toLaurent :=
+    MvPolynomial.algHom_ext fun i ↦ by
+      simpa only [AlgHom.comp_apply, MvPolynomial.aeval_X, MvPolynomial.toLaurent_X, laurentChart_X]
+        using hx i
+  exact DFunLike.congr_fun h p
 
 /-- In a commutative ambient algebra, the Laurent chart evaluates at the seed coordinates. -/
 theorem laurentChart_eq_aeval {A : Type*} [CommSemiring A] [Algebra R A]

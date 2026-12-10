@@ -78,12 +78,16 @@ theorem untrop_tropicalEvaluation_zpow {f : K} (x : Qsf K) {a : ℤ}
     untrop (tropicalEvaluation f ((x ^ e : Qsf K) : QsfZero K)) =
       ((e * a : ℤ) : WithTop ℤ) := by
   let g := (withZeroEquiv (Γ := ℤ)).symm.toRingHom.comp (tropicalEvaluation f)
-  have h := map_zpow₀ g (x : QsfZero K) e
-  rw [← Units.val_zpow_eq_zpow_val] at h
-  simp only [g, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, hx,
-    withZeroEquiv_symm_trop, ← WithZero.coe_zpow] at h
-  rw [← (withZeroEquiv (Γ := ℤ)).apply_symm_apply (tropicalEvaluation f _), h,
-    withZeroEquiv_coe, untrop_trop, untrop_zpow, untrop_trop, Int.zsmul_eq_mul]
+  let f := WithZero.unitsWithZeroEquiv.toMonoidHom.comp (Units.map g.toMonoidHom)
+  have hf (y : Qsf K) : (f y : WithZero (MinTropical ℤ)) = g (y : QsfZero K) :=
+    WithZero.coe_unitsWithZeroEquiv_eq_units_val _
+  have hx' : f x = trop a := WithZero.coe_inj.mp (by
+    simp only [hf, g, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
+      RingEquiv.coe_toRingHom, hx, withZeroEquiv_symm_trop])
+  have he := congrArg (withZeroEquiv (Γ := ℤ)) (hf (x ^ e))
+  simp only [g, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    RingEquiv.apply_symm_apply, withZeroEquiv_coe, map_zpow, hx'] at he
+  rw [← he, untrop_trop, untrop_zpow, untrop_trop, Int.zsmul_eq_mul]
 
 private theorem tropicalEvaluation_comp_algebraMap (f : K) :
     (tropicalEvaluation f).comp (algebraMap (MvPolynomial K ℕ) (QsfZero K)) =

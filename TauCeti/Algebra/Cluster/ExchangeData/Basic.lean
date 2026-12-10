@@ -63,6 +63,32 @@ section Basic
 variable {𝕂 : Type*} [CommMonoidWithZero 𝕂] {R : Type*} [CommSemiring R]
   {I K : Type*} {row : K ↪ I}
 
+/-- Construct exchange data from finite coefficient vectors of the prescribed degrees. -/
+def ofCoefficients (B : ExchangeMatrix row) (r : K → ℕ) (hr : ∀ k, 0 < r k)
+    (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (a : ∀ k, Fin (r k + 1) → 𝕂)
+    (hzero : ∀ k, IsUnit (a k 0)) (hlast : ∀ k, IsUnit (a k (Fin.last (r k)))) :
+    ExchangeData 𝕂 row where
+  exchange := B
+  polynomial k := ExchangePolynomial.ofCoefficients (hr k) (a k) (hzero k) (hlast k)
+  degree_dvd i k := by simpa using hd i k
+
+/-- The coefficient-vector construction keeps the supplied exchange matrix. -/
+@[simp]
+theorem ofCoefficients_exchange (B : ExchangeMatrix row) (r : K → ℕ) (hr : ∀ k, 0 < r k)
+    (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (a : ∀ k, Fin (r k + 1) → 𝕂)
+    (hzero : ∀ k, IsUnit (a k 0)) (hlast : ∀ k, IsUnit (a k (Fin.last (r k)))) :
+    (ofCoefficients B r hr hd a hzero hlast).exchange = B :=
+  (rfl)
+
+/-- The exchange polynomials are those formed from the supplied coefficient vectors. -/
+@[simp]
+theorem ofCoefficients_polynomial (B : ExchangeMatrix row) (r : K → ℕ) (hr : ∀ k, 0 < r k)
+    (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (a : ∀ k, Fin (r k + 1) → 𝕂)
+    (hzero : ∀ k, IsUnit (a k 0)) (hlast : ∀ k, IsUnit (a k (Fin.last (r k)))) (k : K) :
+    (ofCoefficients B r hr hd a hzero hlast).polynomial k =
+      ExchangePolynomial.ofCoefficients (hr k) (a k) (hzero k) (hlast k) :=
+  (rfl)
+
 /-- The divided column `β_k i = b_{ik} / r_k`, using exact integer division by
 `(polynomial k).degree`. -/
 def dividedColumn (d : ExchangeData 𝕂 row) (k : K) (i : I) : ℤ :=
@@ -521,7 +547,7 @@ theorem degree_eq_of_map_eq {L : Type*} [CommMonoidWithZero L]
     congrArg (fun e ↦ (e.polynomial k).degree) h
 
 /-- Equality of mapped exchange data identifies the images of their polynomial coefficients. -/
-theorem coeff_eq_of_map_eq {L : Type*} [CommMonoidWithZero L]
+theorem map_coeff_eq_of_map_eq {L : Type*} [CommMonoidWithZero L]
     {φ : 𝕂 →*₀ L} {ψ : 𝕂' →*₀ L} {d : ExchangeData 𝕂 row} {d' : ExchangeData 𝕂' row}
     (h : d.map φ = d'.map ψ) (k : K) (l : ℕ) :
     φ ((d.polynomial k).coeff l) = ψ ((d'.polynomial k).coeff l) := by

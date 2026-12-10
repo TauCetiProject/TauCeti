@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Cluster.Laurent.FrozenOrder
 public import TauCeti.Algebra.Cluster.Laurent.Specialization
 public import TauCeti.Algebra.Cluster.Seed.Laurent.Classical
-public import TauCeti.Algebra.Cluster.Seed.Laurent.Common
 public import TauCeti.Algebra.Cluster.Seed.Regular
 public import TauCeti.Algebra.Cluster.YSeed.Principal.Point
 public import TauCeti.Algebra.MvPolynomial.Laurent.Sum
@@ -271,71 +270,6 @@ theorem upperBound_eq_of_state_eq_of_laurentChart_eq {s₁ s₂ : Seed c row 1 B
     withZeroForm_eq_of_state_eq_of_laurentChart_eq hstate hchart]
 
 end FormIndependence
-
-section DivisionRingLaurent
-
-variable {𝕂 R I K D : Type*} [CommMonoidWithZero 𝕂] [CommRing R] [Fintype I]
-  [DecidableEq I] [DecidableEq K] {c : CoefficientSystem 𝕂 R} {row : K ↪ I}
-  [DivisionRing D] [Algebra R D]
-
-/-- The unique finite Laurent representative of a reachable coordinate in the initial classical
-chart. -/
-def classicalLaurentExpansion (s : Seed c row 1 D) {t : Seed c row 1 D}
-    (ht : s.Reachable t) (i : I) : LaurentRing R I :=
-  (s.existsUnique_laurentChart_eq ht i).choose
-
-/-- Evaluating the classical Laurent expansion recovers the reachable coordinate. -/
-@[simp]
-theorem laurentChart_classicalLaurentExpansion (s : Seed c row 1 D) {t : Seed c row 1 D}
-    (ht : s.Reachable t) (i : I) :
-    s.laurentChart (s.classicalLaurentExpansion ht i) =
-      (t.chart.monomial (Finsupp.single i 1) : D) :=
-  (s.existsUnique_laurentChart_eq ht i).choose_spec.1
-
-/-- The classical Laurent expansion is uniquely determined by evaluating to the coordinate. -/
-theorem classicalLaurentExpansion_unique (s : Seed c row 1 D) {t : Seed c row 1 D}
-    (ht : s.Reachable t) (i : I) {p : LaurentRing R I}
-    (hp : s.laurentChart p = (t.chart.monomial (Finsupp.single i 1) : D)) :
-    p = s.classicalLaurentExpansion ht i :=
-  s.laurentChart_injective (hp.trans (s.laurentChart_classicalLaurentExpansion ht i).symm)
-
-/-- In its own chart, an initial coordinate expands to the corresponding Laurent variable. -/
-@[simp]
-theorem classicalLaurentExpansion_refl (s : Seed c row 1 D) (i : I) :
-    s.classicalLaurentExpansion (.refl s) i = LaurentRing.X i := by
-  symm
-  exact s.classicalLaurentExpansion_unique (.refl s) i (s.laurentChart_X i)
-
-/-- Transporting a classical seed along an injective ambient algebra map preserves all Laurent
-representatives of reachable coordinates. -/
-@[simp]
-theorem classicalLaurentExpansion_map {D' : Type*} [DivisionRing D'] [Algebra R D']
-    (s : Seed c row 1 D) {t : Seed c row 1 D} (ht : s.Reachable t) (i : I)
-    (f : D →ₐ[R] D') (hf : Function.Injective f) :
-    (s.map f hf).classicalLaurentExpansion (ht.map f hf) i =
-      s.classicalLaurentExpansion ht i := by
-  symm
-  apply (s.map f hf).classicalLaurentExpansion_unique (ht.map f hf) i
-  have hcomp : (s.map f hf).laurentChart = f.comp s.laurentChart := by
-    apply LaurentRing.algHom_ext
-    intro j
-    simp only [laurentChart_X, AlgHom.comp_apply, map_monomial, Units.coe_map,
-      AlgHom.coe_toMonoidHom]
-  simp only [hcomp, AlgHom.comp_apply, s.laurentChart_classicalLaurentExpansion ht i,
-    map_monomial, Units.coe_map, AlgHom.coe_toMonoidHom]
-
-/-- Equal initial and target Laurent charts give equal Laurent expansions. -/
-theorem classicalLaurentExpansion_eq_of_laurentChart_eq
-    {s₁ s₂ t₁ t₂ : Seed c row 1 D} (ht₁ : s₁.Reachable t₁) (ht₂ : s₂.Reachable t₂)
-    (hchart_s : s₁.laurentChart = s₂.laurentChart)
-    (hchart_t : t₁.laurentChart = t₂.laurentChart) (i : I) :
-    s₁.classicalLaurentExpansion ht₁ i = s₂.classicalLaurentExpansion ht₂ i := by
-  apply s₁.laurentChart_injective
-  rw [s₁.laurentChart_classicalLaurentExpansion, hchart_s,
-    s₂.laurentChart_classicalLaurentExpansion]
-  exact congrArg Units.val (monomial_eq_of_laurentChart_eq hchart_t (Finsupp.single i 1))
-
-end DivisionRingLaurent
 
 section ClassicalBinary
 

@@ -574,14 +574,14 @@ theorem untwistedEquiv_apply_single (h : ∀ a b, u ^ (Λ a b) = 1)
   simp [untwistedEquiv, evalEquiv]
 
 open LaurentRing in
-/-- At parameter one, a based monomial is the product of coordinate powers over its support. -/
+/-- In an untwisted chart, a based monomial is the product of coordinate powers over its support. -/
 theorem monomial_eq_finsupp_prod_zpow {R I B : Type*} [CommSemiring R]
     [CommSemiring B] [Algebra R B] {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)}
-    (M : BasedChart (1 : Rˣ) Λ B) (a : I →₀ ℤ) :
+    {u : Rˣ} (M : BasedChart u Λ B) (h : ∀ a b, u ^ (Λ a b) = 1) (a : I →₀ ℤ) :
     M.monomial a = a.prod (fun i n ↦ M.monomial (Finsupp.single i 1) ^ n) := by
   classical
   apply Units.ext
-  let f := (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) M).val
+  let f := (BasedChart.untwistedEquiv h M).val
   have hf : f = aeval (fun i ↦ M.monomial (Finsupp.single i 1)) :=
     aeval_unique _ _ fun i ↦ by simp [f, X_def]
   have hval := congrArg (fun φ : LaurentRing R I →ₐ[R] B ↦ φ (AddMonoidAlgebra.single a 1)) hf
@@ -589,13 +589,13 @@ theorem monomial_eq_finsupp_prod_zpow {R I B : Type*} [CommSemiring R]
   rw [BasedChart.untwistedEquiv_apply_single, one_smul, aeval_single, one_smul] at hval
   exact hval
 
-/-- On a finite index set, a parameter-one based monomial is the product over all
+/-- On a finite index set, an untwisted based monomial is the product over all
 coordinate powers. -/
 theorem monomial_eq_prod_zpow {R I B : Type*} [CommSemiring R] [Fintype I]
     [CommSemiring B] [Algebra R B] {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)}
-    (M : BasedChart (1 : Rˣ) Λ B) (a : I →₀ ℤ) :
+    {u : Rˣ} (M : BasedChart u Λ B) (h : ∀ a b, u ^ (Λ a b) = 1) (a : I →₀ ℤ) :
     M.monomial a = ∏ i : I, M.monomial (Finsupp.single i 1) ^ a i := by
-  rw [M.monomial_eq_finsupp_prod_zpow, Finsupp.prod_zpow]
+  rw [M.monomial_eq_finsupp_prod_zpow h, Finsupp.prod_zpow]
 
 /-- Untwisting evaluates after transporting along the quantum-torus equivalence. -/
 theorem untwistedEquiv_apply (h : ∀ a b, u ^ (Λ a b) = 1) (M : BasedChart u Λ B) :

@@ -221,6 +221,32 @@ theorem laurentChartExpansion_coordinate (i : I) :
       LaurentRing.X i := by
   rw [LaurentRing.X_def, laurentChartExpansion_monomial]
 
+/-- Expansion commutes with the inclusion for a larger set of inverted frozen coordinates. -/
+@[simp]
+theorem laurentChartExpansion_inclusion {T : Set {i : I // i ∉ Set.range row}}
+    (hST : S ⊆ T) (x : s.chartAlgebra S) :
+    s.laurentChartExpansion T (Subalgebra.inclusion (s.chartAlgebra_mono hST) x) =
+      s.laurentChartExpansion S x :=
+  (s.laurentChartExpansion_eq_iff T).2 (s.laurentChart_laurentChartExpansion S x)
+
+/-- Injective ambient transport preserves the classical Laurent representative. -/
+theorem laurentChartExpansion_map (f : B →ₐ[R] C) (hf : Function.Injective f)
+    {S : Set {i : I // i ∉ Set.range row}} (x : s.chartAlgebra S) :
+    (s.map f hf).laurentChartExpansion S ⟨f x, s.map_mem_chartAlgebra f hf x.property⟩ =
+      s.laurentChartExpansion S x := by
+  have hcomp : (s.map f hf).laurentChart = f.comp s.laurentChart := by
+    apply LaurentRing.algHom_ext
+    intro i
+    simp only [laurentChart_X, AlgHom.comp_apply, map_monomial, Units.coe_map,
+      AlgHom.coe_toMonoidHom]
+  rw [laurentChartExpansion_eq_iff, hcomp, AlgHom.comp_apply, s.laurentChart_laurentChartExpansion]
+
+/-- An exchange element expands to the formal exchange numerator divided by the old variable. -/
+theorem laurentChartExpansion_exchangeElement (k : K) :
+    s.laurentChartExpansion S ⟨s.exchangeElement k, s.exchangeElement_mem_chartAlgebra S k⟩ =
+      rename Subtype.val (s.state.exchangeNumerator c k) * ↑((unitX (R := R) (row k))⁻¹) :=
+  (s.laurentChartExpansion_eq_iff S).2 (s.exchangeElement_eq_laurentChart k).symm
+
 end Classical
 
 end TauCeti.Seed

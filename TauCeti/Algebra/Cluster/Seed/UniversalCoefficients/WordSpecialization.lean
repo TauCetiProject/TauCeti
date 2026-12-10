@@ -59,12 +59,6 @@ private theorem isMutationWord_laurentChart_step
   have hscalar : φ.toMonoidWithZeroHom.comp (CoefficientSystem.trivial _).toScalar =
       (CoefficientSystem.trivial C).toScalar.comp φ.toMonoidWithZeroHom := by
     simp [CoefficientSystem.trivial_toScalar]
-  have heval : s.laurentChart.comp (MvPolynomial.aeval (fun i ↦
-        AddMonoidAlgebra.mapRingHom (I →₀ ℤ) φ (laurentCoordOf s.state r hdeg w i))) =
-      t'.laurentChart.comp MvPolynomial.toLaurent :=
-    MvPolynomial.algHom_ext fun i ↦ by
-      simpa only [AlgHom.comp_apply, MvPolynomial.aeval_X, MvPolynomial.toLaurent_X, laurentChart_X]
-        using ih i
   have hleft : s.laurentChart (AddMonoidAlgebra.mapRingHom (I →₀ ℤ) φ
         (laurentCoordOf s.state r hdeg (w ++ [k]) (row k))) *
       (t'.chart.monomial (Finsupp.single (row k) 1) : B) =
@@ -73,8 +67,8 @@ private theorem isMutationWord_laurentChart_step
     rw [← map_mul, ← map_mul, hmul, MvPolynomial.map_aeval_eq_aeval_map φ _
       (AddMonoidAlgebra.mapRingHom_comp_algebraMap φ).symm,
       ExchangeData.map_exchangeNumeratorPolynomial φ hscalar, hstate,
-      t'.exchangeElement_mul_coordinate_eq_polynomial]
-    exact DFunLike.congr_fun heval _
+      t'.exchangeElement_mul_coordinate_eq_laurentChart_toLaurent]
+    exact t'.laurentChart_aeval_eq s.laurentChart _ ih _
   rw [hmut.coordinate_eq]
   exact (t'.chart.monomial (Finsupp.single (row k) 1)).isUnit.mul_right_cancel hleft
 

@@ -95,23 +95,82 @@ theorem clusterAlgebra_le_chartAlgebra_of_commRing (s : Seed cC row 1 B)
   (s.clusterAlgebra_le_upperClusterAlgebra_of_commRing S).trans
     (s.upperClusterAlgebra_le_chartAlgebra_self S)
 
+/-- The unique finite Laurent representative of a reachable coordinate in the initial classical
+chart. -/
+noncomputable def classicalLaurentExpansion (s : Seed cC row 1 B) {t : Seed cC row 1 B}
+    (ht : s.Reachable t) (i : I) : LaurentRing C I :=
+  s.laurentChartExpansion ∅ ⟨_, ht.coordinate_mem_chartAlgebra_empty i⟩
+
+/-- Only mutable variables can have negative exponents in a classical coordinate expansion. -/
+theorem classicalLaurentExpansion_mem_partiallyLaurent (s : Seed cC row 1 B)
+    {t : Seed cC row 1 B} (ht : s.Reachable t) (i : I) :
+    s.classicalLaurentExpansion ht i ∈ partiallyLaurent C (Set.range row) := by
+  simpa only [classicalLaurentExpansion, Set.image_empty, Set.union_empty] using
+    s.laurentChartExpansion_mem_partiallyLaurent ∅ ⟨_, ht.coordinate_mem_chartAlgebra_empty i⟩
+
+/-- Evaluating the classical Laurent expansion recovers the reachable coordinate. -/
+@[simp]
+theorem laurentChart_classicalLaurentExpansion (s : Seed cC row 1 B) {t : Seed cC row 1 B}
+    (ht : s.Reachable t) (i : I) :
+    s.laurentChart (s.classicalLaurentExpansion ht i) =
+      (t.chart.monomial (Finsupp.single i 1) : B) :=
+  s.laurentChart_laurentChartExpansion ∅ _
+
+/-- The classical Laurent expansion is uniquely determined by evaluating to the coordinate. -/
+theorem classicalLaurentExpansion_unique (s : Seed cC row 1 B) {t : Seed cC row 1 B}
+    (ht : s.Reachable t) (i : I) {p : LaurentRing C I}
+    (hp : s.laurentChart p = (t.chart.monomial (Finsupp.single i 1) : B)) :
+    p = s.classicalLaurentExpansion ht i :=
+  s.laurentChart_injective (hp.trans (s.laurentChart_classicalLaurentExpansion ht i).symm)
+
+/-- In its own chart, an initial coordinate expands to the corresponding Laurent variable. -/
+@[simp]
+theorem classicalLaurentExpansion_refl (s : Seed cC row 1 B) (i : I) :
+    s.classicalLaurentExpansion (.refl s) i = LaurentRing.X i := by
+  symm
+  exact s.classicalLaurentExpansion_unique (.refl s) i (s.laurentChart_X i)
+
+/-- Transporting a classical seed along an injective ambient algebra map preserves all Laurent
+representatives of reachable coordinates. -/
+@[simp]
+theorem classicalLaurentExpansion_map {D' : Type*} [Semiring D'] [Algebra C D']
+    (s : Seed cC row 1 B) {t : Seed cC row 1 B} (ht : s.Reachable t) (i : I)
+    (f : B →ₐ[C] D') (hf : Function.Injective f) :
+    (s.map f hf).classicalLaurentExpansion (ht.map f hf) i =
+      s.classicalLaurentExpansion ht i := by
+  unfold classicalLaurentExpansion
+  rw [← s.laurentChartExpansion_map f hf ⟨_, ht.coordinate_mem_chartAlgebra_empty i⟩]
+  congr 1
+  exact Subtype.ext (by simp only [map_monomial, Units.coe_map, AlgHom.coe_toMonoidHom])
+
+/-- Equal initial and target Laurent charts give equal Laurent expansions. -/
+theorem classicalLaurentExpansion_eq_of_laurentChart_eq
+    {s₁ s₂ t₁ t₂ : Seed cC row 1 B} (ht₁ : s₁.Reachable t₁) (ht₂ : s₂.Reachable t₂)
+    (hchart_s : s₁.laurentChart = s₂.laurentChart)
+    (hchart_t : t₁.laurentChart = t₂.laurentChart) (i : I) :
+    s₁.classicalLaurentExpansion ht₁ i = s₂.classicalLaurentExpansion ht₂ i := by
+  apply s₁.laurentChart_injective
+  rw [s₁.laurentChart_classicalLaurentExpansion, hchart_s,
+    s₂.laurentChart_classicalLaurentExpansion]
+  simpa only [laurentChart_X] using DFunLike.congr_fun hchart_t (LaurentRing.X i)
+
 /-- Every coordinate reachable from a classical polynomial seed over a commutative ring has a
 unique finite Laurent expansion with nonnegative exponents in the frozen variables. -/
-theorem existsUnique_laurentChart_eq_of_commRing (s : Seed cC row 1 B)
+theorem existsUnique_mem_partiallyLaurent_and_laurentChart_eq (s : Seed cC row 1 B)
     {t : Seed cC row 1 B} (ht : s.Reachable t) (i : I) :
     ∃! p : LaurentRing C I, p ∈ partiallyLaurent C (Set.range row) ∧
       s.laurentChart p = (t.chart.monomial (Finsupp.single i 1) : B) := by
-  refine ⟨s.laurentChartExpansion ∅ ⟨_, ht.coordinate_mem_chartAlgebra_empty i⟩,
-    ⟨by simpa using (s.laurentChartExpansion_mem_partiallyLaurent ∅
-        ⟨_, ht.coordinate_mem_chartAlgebra_empty i⟩), s.laurentChart_laurentChartExpansion ∅ _⟩,
-    fun q ⟨_, hq⟩ ↦ ((s.laurentChartExpansion_eq_iff ∅).2 hq).symm⟩
+  exact ⟨s.classicalLaurentExpansion ht i,
+    ⟨s.classicalLaurentExpansion_mem_partiallyLaurent ht i,
+      s.laurentChart_classicalLaurentExpansion ht i⟩,
+    fun _ hq ↦ s.classicalLaurentExpansion_unique ht i hq.2⟩
 
 /-- Every coordinate of a reachable classical seed over a commutative ring has a unique finite
 expansion in the initial Laurent ring, with uniqueness among all Laurent polynomials. -/
 theorem existsUnique_laurentChart_eq (s : Seed cC row 1 B)
     {t : Seed cC row 1 B} (ht : s.Reachable t) (i : I) :
     ∃! p : LaurentRing C I, s.laurentChart p = (t.chart.monomial (Finsupp.single i 1) : B) := by
-  obtain ⟨p, _, hp⟩ := (s.existsUnique_laurentChart_eq_of_commRing ht i).exists
+  obtain ⟨p, _, hp⟩ := (s.existsUnique_mem_partiallyLaurent_and_laurentChart_eq ht i).exists
   exact ⟨p, hp, fun q hq ↦ s.laurentChart_injective (hq.trans hp.symm)⟩
 
 end CommRingLaurent

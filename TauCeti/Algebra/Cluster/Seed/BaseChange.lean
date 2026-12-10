@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.Algebra.Cluster.Seed.ClusterAlgebra
 
 /-!

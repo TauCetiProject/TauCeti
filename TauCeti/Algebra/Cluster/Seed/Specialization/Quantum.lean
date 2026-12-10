@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Cluster.BasedChart.Expansion
 public import TauCeti.Algebra.Cluster.Seed.Classical
-public import TauCeti.Algebra.Cluster.Seed.Laurent.Common
 public import TauCeti.Algebra.Cluster.Seed.Principal
 public import TauCeti.Algebra.Cluster.Seed.Quantum
 public import TauCeti.Algebra.Cluster.Seed.Specialization.Basic

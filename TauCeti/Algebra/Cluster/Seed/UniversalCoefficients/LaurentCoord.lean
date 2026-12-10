@@ -23,6 +23,8 @@ unique Laurent representatives, with evaluation and exchange laws in the initial
 * S. Fomin and A. Zelevinsky, [*Cluster algebras IV:
   Coefficients*](https://arxiv.org/abs/math/0602259), §2, for universal expressions in the
   exchange coefficients.
+* `Seed.Reachable.coordinate_mem_chartAlgebra` in `Seed/Laurent/Common.lean` supplies
+  the rank-free Laurent theorem used to construct `laurentCoord`.
 -/
 
 public section
@@ -139,15 +141,10 @@ theorem laurentCoord_append_singleton_mul (B : ExchangeMatrix row) (r : K → �
   have hstate :
       t.state = (exchangeData B r hr hd).mutationWord (CoefficientSystem.trivial _) w := by
     rw [ht.state_eq, seed_state]
-  have heval : s.laurentChart.comp (MvPolynomial.aeval (laurentCoord B r hr hd w)) =
-      t.laurentChart.comp MvPolynomial.toLaurent :=
-    MvPolynomial.algHom_ext fun i ↦ by
-      simpa only [AlgHom.comp_apply, MvPolynomial.aeval_X, MvPolynomial.toLaurent_X,
-        Seed.laurentChart_X]
-        using laurentChart_laurentCoord_of_isMutationWord B r hr hd ht i
   apply s.laurentChart_injective
   rw [map_mul, laurentChart_laurentCoord, laurentChart_laurentCoord, hmut.coordinate_eq,
-    t.exchangeElement_mul_coordinate_eq_polynomial, hstate]
-  exact (DFunLike.congr_fun heval _).symm
+    t.exchangeElement_mul_coordinate_eq_laurentChart_toLaurent, hstate]
+  exact (t.laurentChart_aeval_eq s.laurentChart _
+    (laurentChart_laurentCoord_of_isMutationWord B r hr hd ht) _).symm
 
 end TauCeti.UniversalCoefficientRing
