@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 public import Mathlib.Analysis.CStarAlgebra.ContinuousMap
 public import TauCeti.Analysis.Complex.Circle.Basic
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 
 /-!
@@ -41,6 +42,8 @@ by an action on the circle, such as the rotation C⋆-algebras.
 * `Unitary.circleStarAlgHom_apply`: `Unitary.circleStarAlgHom u f` is `cfc g u` for any extension
   `g : ℂ → ℂ` of `f`.
 * `Unitary.eq_circleStarAlgHom_iff`: it is the only such ⋆-homomorphism.
+* `Unitary.norm_aeval_le`: `‖p(u)‖ ≤ c` for a complex polynomial `p` with `|p| ≤ c` on the
+  circle.
 
 ## References
 
@@ -131,5 +134,14 @@ theorem eq_circleStarAlgHom_iff (u : unitary A) (φ : C(Circle, ℂ) →⋆ₐ[�
   ⟨fun h => h ▸ circleStarAlgHom_coordinate u, fun h =>
     Circle.starAlgHom_ext (map_continuous φ) (map_continuous _)
       (h.trans (circleStarAlgHom_coordinate u).symm)⟩
+
+/-- **Polynomials in a unitary are bounded by their values on the circle.** If `|p(z)| ≤ c` for
+every `z` on the unit circle, then `‖p(u)‖ ≤ c` for every unitary `u` of a unital C⋆-algebra,
+since the spectrum of `u` lies on the circle. -/
+theorem norm_aeval_le (u : unitary A) (p : Polynomial ℂ) {c : ℝ}
+    (h : ∀ z ∈ Metric.sphere (0 : ℂ) 1, ‖p.eval z‖ ≤ c) : ‖Polynomial.aeval (u : A) p‖ ≤ c := by
+  rw [← cfc_polynomial p (u : A)]
+  exact norm_cfc_le ((norm_nonneg _).trans (h 1 (by simp)))
+    fun z hz => h z (spectrum.subset_circle_of_unitary u.property hz)
 
 end Unitary

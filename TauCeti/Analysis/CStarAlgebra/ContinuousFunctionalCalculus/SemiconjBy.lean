@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.NonUnit
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
 public import Mathlib.Topology.ContinuousMap.StoneWeierstrass
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Continuity
+public import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpow.Basic
 
 /-!
 # Intertwining self-adjoint elements through the real functional calculus
@@ -39,6 +40,9 @@ As `εₙ → 0`, `H_n → h` uniformly on the quasispectrum, so `y_n` converges
 * `SemiconjBy.mul_cfcₙ_real`: `x a = b x` gives `x g(a) = g(b) x`.
 * `TauCeti.mul_cfcₙ_star_mul_self`: `x g(x⋆x) = g(xx⋆) x`.
 * `TauCeti.exists_star_mul_self_eq_and_mul_star_self_eq`: `h(x⋆x)² = y⋆y` and `h(xx⋆)² = yy⋆`.
+* `SemiconjBy.cfcSqrt`: `x a = b x` for positive `a` and `b` gives `x √a = √b x`.
+* `CStarAlgebra.mul_cfcSqrt_one_sub_star_mul_self`: the defect operators are intertwined,
+  `x √(1 - x⋆x) = √(1 - xx⋆) x`.
 
 ## References
 
@@ -293,3 +297,39 @@ theorem exists_star_mul_self_eq_and_mul_star_self_eq (x : A) (h : ℝ → ℝ)
       (hg0 := hh0)]
 
 end TauCeti
+
+section Sqrt
+
+variable {A : Type*} [NonUnitalRing A] [StarRing A] [Module ℝ A] [IsScalarTower ℝ A A]
+variable [SMulCommClass ℝ A A] [TopologicalSpace A] [PartialOrder A] [StarOrderedRing A]
+variable [NonUnitalContinuousFunctionalCalculus ℝ A IsSelfAdjoint] [IsTopologicalRing A] [T2Space A]
+
+/-- **Intertwining square roots.** If `x a = b x` for positive `a` and `b`, then
+`x √a = √b x`. -/
+theorem SemiconjBy.cfcSqrt {x a b : A} (h : SemiconjBy x a b) (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    SemiconjBy x (CFC.sqrt a) (CFC.sqrt b) := by
+  rw [CFC.sqrt_eq_real_sqrt a ha, CFC.sqrt_eq_real_sqrt b hb]
+  exact h.mul_cfcₙ_real Real.sqrt (ha := ha.isSelfAdjoint) (hb := hb.isSelfAdjoint)
+
+end Sqrt
+
+section Defect
+
+variable {A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A]
+
+/-- **The defect operators are intertwined**: `x √(1 - x⋆x) = √(1 - xx⋆) x` for every `x` of a
+unital C⋆-algebra. When `‖x‖ ≤ 1` the two square roots are the defect operators of the contraction
+`x`; when `‖x‖ > 1` neither `1 - x⋆x` nor `1 - xx⋆` is positive and both sides are `0`. -/
+theorem CStarAlgebra.mul_cfcSqrt_one_sub_star_mul_self (x : A) :
+    x * CFC.sqrt (1 - star x * x) = CFC.sqrt (1 - x * star x) * x := by
+  have key (y : A) : 0 ≤ 1 - star y * y ↔ ‖y‖ ≤ 1 := by
+    rw [sub_nonneg, ← CStarAlgebra.norm_le_one_iff_of_nonneg _ (star_mul_self_nonneg y),
+      CStarRing.norm_star_mul_self, ← sq, sq_le_one_iff₀ (norm_nonneg y)]
+  have key' : 0 ≤ 1 - x * star x ↔ ‖x‖ ≤ 1 := by simpa using key (star x)
+  by_cases hx : ‖x‖ ≤ 1
+  · refine SemiconjBy.cfcSqrt ?_ ((key x).2 hx) (key'.2 hx)
+    simp only [SemiconjBy, mul_sub, sub_mul, mul_one, one_mul, mul_assoc]
+  · rw [CFC.sqrt_of_not_nonneg (mt (key x).1 hx), CFC.sqrt_of_not_nonneg (mt key'.1 hx),
+      mul_zero, zero_mul]
+
+end Defect
