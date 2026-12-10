@@ -60,7 +60,8 @@ variable {E : Type*}
 variable (o) in
 /-- A function `F` on matrices is a **density on the flags** of the order `o` if
 `F (y b) = |∏ i, b i i ^ (2ρ) i| ^ 2 • F y` for `y` invertible and `b` invertible and upper
-triangular for `o`, where `2ρ = twoRhoOn o ⊤`. -/
+triangular for `o`, where `2ρ = twoRhoOn o ⊤`. The matrices `b` are upper triangular in the order of
+increasing `o`, so this `2ρ` is minus the sum of the roots of the triangular group. -/
 def IsFlagDensity [SMul ℝ E] (F : Matrix n n ℂ → E) : Prop :=
   ∀ (y : GL n ℂ), ∀ b ∈ blockTriangularGroup ℂ o, F ((y * b : GL n ℂ) : Matrix n n ℂ) =
     ‖diagChar (twoRhoOn o fun _ _ ↦ True) (b : Matrix n n ℂ)‖ ^ 2 • F y
@@ -93,7 +94,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {Φ B : Matrix n
 
 /-- **The logarithmic derivative of the unitary factor.** Let `o` be injective and write each `y`
 of `G B` as `Φ y * B y` with `Φ y ∈ U(diag ε)` and `B y ∈ B` of positive diagonal. Let `c` have
-derivative `dc` at `y` with `c y ∈ U(diag ε')`, and let `p = x c y` lie in `G B`. Then
+derivative `dc` at `y` with `(c y)ᴴ J' (c y) = J'`, and let `p = x c y` lie in `G B`. Then
 `(Φ p)ᴴ J d(Φ (x c z)) v = J L (B p (J' ((c y)ᴴ J' dc v)) (B p)⁻¹)`, where `J = diag ε`,
 `J' = diag ε'` and `L = lowerLiePart ε 1 o 2⁻¹`. -/
 theorem star_mul_mul_fderiv_unitaryFactor_comp (ho : o.Injective)
@@ -101,49 +102,45 @@ theorem star_mul_mul_fderiv_unitaryFactor_comp (ho : o.Injective)
     (hB : ∀ y ∈ openFlagOrbit ε o, B y ∈ blockTriangularGroup ℂ o)
     (h_pos : ∀ y ∈ openFlagOrbit ε o, ∀ i, 0 < (B y : Matrix n n ℂ) i i)
     (h_factor : ∀ y ∈ openFlagOrbit ε o, ((Φ y * B y : GL n ℂ) : Matrix n n ℂ) = y)
-    (x : GL n ℂ) {c : V → GL n ℂ} {dc : V →L[ℝ] Matrix n n ℂ} {y : V}
-    (hc : c y ∈ Fock.unitaryGroup ε') (hdc : HasFDerivAt (fun z ↦ (c z : Matrix n n ℂ)) dc y)
-    (hy : ((x * c y : GL n ℂ) : Matrix n n ℂ) ∈ openFlagOrbit ε o) (v : V) :
-    star (Φ ((x * c y : GL n ℂ) : Matrix n n ℂ) : Matrix n n ℂ) * Fock.signMatrix ε *
-        fderiv ℝ (fun z ↦ (Φ ((x * c z : GL n ℂ) : Matrix n n ℂ) : Matrix n n ℂ)) y v =
+    (x : GL n ℂ) {c : V → Matrix n n ℂ} {dc : V →L[ℝ] Matrix n n ℂ} {y : V}
+    (hc : star (c y) * Fock.signMatrix ε' * c y = Fock.signMatrix ε')
+    (hdc : HasFDerivAt c dc y)
+    (hy : ((x : Matrix n n ℂ) * c y) ∈ openFlagOrbit ε o) (v : V) :
+    star (Φ ((x : Matrix n n ℂ) * c y) : Matrix n n ℂ) * Fock.signMatrix ε *
+        fderiv ℝ (fun z ↦ (Φ ((x : Matrix n n ℂ) * c z) : Matrix n n ℂ)) y v =
       Fock.signMatrix ε * lowerLiePart ε 1 o 2⁻¹
-        ((B ((x * c y : GL n ℂ) : Matrix n n ℂ) : Matrix n n ℂ) *
-          (Fock.signMatrix ε' * (star (c y : Matrix n n ℂ) * Fock.signMatrix ε' * dc v)) *
-            (↑(B ((x * c y : GL n ℂ) : Matrix n n ℂ))⁻¹ : Matrix n n ℂ)) := by
-  set p : Matrix n n ℂ := ((x * c y : GL n ℂ) : Matrix n n ℂ)
+        ((B ((x : Matrix n n ℂ) * c y) : Matrix n n ℂ) *
+          (Fock.signMatrix ε' * (star (c y) * Fock.signMatrix ε' * dc v)) *
+            (↑(B ((x : Matrix n n ℂ) * c y))⁻¹ : Matrix n n ℂ)) := by
+  set p : Matrix n n ℂ := (x : Matrix n n ℂ) * c y
   set u := Φ p
   set b := B p
-  have hcomp : HasFDerivAt (fun z ↦ ((x * c z : GL n ℂ) : Matrix n n ℂ))
-      ((x : Matrix n n ℂ) • dc) y := by
-    simpa only [Units.val_mul] using hdc.const_mul (x : Matrix n n ℂ)
-  have hd : HasFDerivAt (fun z ↦ (Φ ((x * c z : GL n ℂ) : Matrix n n ℂ) : Matrix n n ℂ)) _ y :=
-    HasFDerivAt.comp (f := fun z ↦ ((x * c z : GL n ℂ) : Matrix n n ℂ)) y
-      (hasFDerivAt_unitaryFactor ho hΦ hB h_pos h_factor hy) hcomp
+  set J' := Fock.signMatrix ε'
+  have hd : HasFDerivAt (fun z ↦ (Φ ((x : Matrix n n ℂ) * c z) : Matrix n n ℂ)) _ y :=
+    HasFDerivAt.comp (f := fun z ↦ (x : Matrix n n ℂ) * c z) y
+      (hasFDerivAt_unitaryFactor ho hΦ hB h_pos h_factor hy) (hdc.const_mul (x : Matrix n n ℂ))
   rw [hd.fderiv]
-  -- From `u b = x (c y)`: `u⁻¹ x = b (c y)⁻¹`, and `(c y)⁻¹ = J' (c y)ᴴ J'` as `c y ∈ U(J')`.
-  have hub : u * b = x * c y := Units.ext (h_factor p hy)
-  have hux : (↑u⁻¹ : Matrix n n ℂ) * (x : Matrix n n ℂ) =
-      (b : Matrix n n ℂ) * (↑(c y)⁻¹ : Matrix n n ℂ) := by
-    have h : u⁻¹ * x = b * (c y)⁻¹ := by
-      calc u⁻¹ * x = u⁻¹ * (x * c y) * (c y)⁻¹ := by group
-        _ = b * (c y)⁻¹ := by rw [← hub]; group
-    simpa only [Units.val_mul] using congrArg Units.val h
-  have hinv : (↑(c y)⁻¹ : Matrix n n ℂ) =
-      Fock.signMatrix ε' * star (c y : Matrix n n ℂ) * Fock.signMatrix ε' := by
-    refine Units.inv_eq_of_mul_eq_one_left ?_
-    calc Fock.signMatrix ε' * star (c y : Matrix n n ℂ) * Fock.signMatrix ε' * (c y : Matrix n n ℂ)
-        = Fock.signMatrix ε' *
-            (star (c y : Matrix n n ℂ) * Fock.signMatrix ε' * (c y : Matrix n n ℂ)) := by
+  -- `J' (c y)ᴴ J'` is a left inverse of `c y`, hence a right inverse, so `x = u b J' (c y)ᴴ J'`
+  -- from `u b = x (c y)`.
+  have hleft : J' * star (c y) * J' * c y = 1 := by
+    calc J' * star (c y) * J' * c y = J' * (star (c y) * J' * c y) := by
           simp only [Matrix.mul_assoc]
-      _ = 1 := by rw [mem_unitaryGroupOf_iff.mp hc, Fock.signMatrix_mul_signMatrix]
+      _ = 1 := by rw [hc, Fock.signMatrix_mul_signMatrix]
+  have hux : (↑u⁻¹ : Matrix n n ℂ) * (x : Matrix n n ℂ) =
+      (b : Matrix n n ℂ) * (J' * star (c y) * J') := by
+    have hx : (x : Matrix n n ℂ) = (u : Matrix n n ℂ) * b * (J' * star (c y) * J') := by
+      rw [← Units.val_mul, h_factor p hy, Matrix.mul_assoc, mul_eq_one_comm.mp hleft,
+        Matrix.mul_one]
+    rw [hx]
+    simp only [← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
   have hstar : star (u : Matrix n n ℂ) * Fock.signMatrix ε * u = Fock.signMatrix ε :=
     mem_unitaryGroupOf_iff.mp (hΦ p hy)
   simp only [ContinuousLinearMap.comp_apply, FunLike.coe_smul, Pi.smul_apply,
     ContinuousLinearMap.mulLeftRight_apply, smul_eq_mul]
   rw [← Matrix.mul_assoc (star (u : Matrix n n ℂ) * Fock.signMatrix ε), hstar,
-    ← Matrix.mul_assoc (↑u⁻¹ : Matrix n n ℂ), hux, hinv]
+    ← Matrix.mul_assoc (↑u⁻¹ : Matrix n n ℂ), hux]
   simp only [Matrix.mul_assoc]
-  rfl
+  rfl -- `b` abbreviates `B p`
 
 /-- **The Jacobian of the unitary factor.** In the setting of
 `star_mul_mul_fderiv_unitaryFactor_comp`, let `ℓc` and `ℓΦ` be real linear maps into the
@@ -156,20 +153,21 @@ theorem abs_det_logDeriv_unitaryFactor_comp (ho : o.Injective)
     (hB : ∀ y ∈ openFlagOrbit ε o, B y ∈ blockTriangularGroup ℂ o)
     (h_pos : ∀ y ∈ openFlagOrbit ε o, ∀ i, 0 < (B y : Matrix n n ℂ) i i)
     (h_factor : ∀ y ∈ openFlagOrbit ε o, ((Φ y * B y : GL n ℂ) : Matrix n n ℂ) = y)
-    (x : GL n ℂ) {c : V → GL n ℂ} {dc : V →L[ℝ] Matrix n n ℂ} {y : V}
-    (hc : c y ∈ Fock.unitaryGroup ε') (hdc : HasFDerivAt (fun z ↦ (c z : Matrix n n ℂ)) dc y)
-    (hy : ((x * c y : GL n ℂ) : Matrix n n ℂ) ∈ openFlagOrbit ε o)
+    (x : GL n ℂ) {c : V → Matrix n n ℂ} {dc : V →L[ℝ] Matrix n n ℂ} {y : V}
+    (hc : star (c y) * Fock.signMatrix ε' * c y = Fock.signMatrix ε')
+    (hdc : HasFDerivAt c dc y)
+    (hy : ((x : Matrix n n ℂ) * c y) ∈ openFlagOrbit ε o)
     (S : skewAdjoint.submodule ℝ (Matrix n n ℂ) ≃ₗ[ℝ] V)
     {ℓc ℓΦ : V →ₗ[ℝ] skewAdjoint.submodule ℝ (Matrix n n ℂ)}
-    (hℓc : ∀ v, (ℓc v : Matrix n n ℂ) = star (c y : Matrix n n ℂ) * Fock.signMatrix ε' * dc v)
+    (hℓc : ∀ v, (ℓc v : Matrix n n ℂ) = star (c y) * Fock.signMatrix ε' * dc v)
     (hℓΦ : ∀ v, (ℓΦ v : Matrix n n ℂ) =
-      star (Φ ((x * c y : GL n ℂ) : Matrix n n ℂ) : Matrix n n ℂ) * Fock.signMatrix ε *
-        fderiv ℝ (fun z ↦ (Φ ((x * c z : GL n ℂ) : Matrix n n ℂ) : Matrix n n ℂ)) y v) :
+      star (Φ ((x : Matrix n n ℂ) * c y) : Matrix n n ℂ) * Fock.signMatrix ε *
+        fderiv ℝ (fun z ↦ (Φ ((x : Matrix n n ℂ) * c z) : Matrix n n ℂ)) y v) :
     |LinearMap.det (S.toLinearMap ∘ₗ ℓΦ)| =
       ‖diagChar (twoRhoOn o fun _ _ ↦ True)
-          (B ((x * c y : GL n ℂ) : Matrix n n ℂ) : Matrix n n ℂ)‖ ^ 2 *
+          (B ((x : Matrix n n ℂ) * c y) : Matrix n n ℂ)‖ ^ 2 *
         |LinearMap.det (S.toLinearMap ∘ₗ ℓc)| := by
-  set b := B ((x * c y : GL n ℂ) : Matrix n n ℂ)
+  set b := B ((x : Matrix n n ℂ) * c y)
   -- `ℓΦ` is `flagTangentMap ε ε' o b` after `ℓc`.
   have h : ℓΦ = flagTangentMap ε ε' o b ∘ₗ ℓc := LinearMap.ext fun v ↦ Subtype.ext <| by
     rw [hℓΦ, star_mul_mul_fderiv_unitaryFactor_comp ho hΦ hB h_pos h_factor x hc hdc hy,
