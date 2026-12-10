@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Function.DecreasingRearrangement.BandTransport
+public import TauCeti.MeasureTheory.Function.DecreasingRearrangement.Band.Transport
 public import TauCeti.MeasureTheory.Measure.Mod0MeasureIso.Partition
 
 /-!
@@ -26,7 +26,8 @@ open scoped ENNReal Topology
 
 namespace MeasureTheory.Measure
 
-local instance : MeasurableSpace (Option ℤ) := ⊤
+/-- Dyadic band labels carry the discrete measurable structure in this file. -/
+local instance instMeasurableSpaceDyadicBand : MeasurableSpace (Option ℤ) := ⊤
 
 local instance : MeasurableSingletonClass (Option ℤ) where
   measurableSet_singleton _ := MeasurableSpace.measurableSet_top
