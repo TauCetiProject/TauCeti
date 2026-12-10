@@ -115,8 +115,9 @@ theorem struveL_def (ν z : ℂ) :
 
 /-- The Lommel kernel `(z/2)^{a+b} 𝐅₁₂(a + 1, b + 1; σ (z/2)²)`, with
 `𝐅₁₂(b₁, b₂; x) = Complex.regularizedHGFun {1} {b₁, b₂} x` and the principal power. At `a = ½`,
-`b = ν + ½` it is `𝐇_ν` for `σ = −1` and `𝐋_ν` for `σ = 1`; at `σ = −1` it is the Lommel function
-`s_{μ,ν}` divided by `2^{μ−1} Γ(a) Γ(b)`, for `a = ½(μ − ν + 1)` and `b = ½(μ + ν + 1)`. -/
+`b = ν + ½` it is `𝐇_ν` for `σ = −1` and `𝐋_ν` for `σ = 1`. At `σ = −1`, the Lommel function
+`s_{μ,ν}` is `2^{μ−1} Γ(a) Γ(b)` times it, for `a = ½(μ − ν + 1)` and `b = ½(μ + ν + 1)`; this
+normalization is `0` when `a` or `b` is a pole of `Γ`, and then `s_{μ,ν}` vanishes identically. -/
 def lommelKernel (σ a b z : ℂ) : ℂ :=
   (z / 2) ^ (a + b) * regularizedHGFun {1} {a + 1, b + 1} (σ * (z / 2) ^ 2)
 
