@@ -253,10 +253,17 @@ private theorem polynomialRelations :
       (LinearMap.completeOrthogonalIdempotents_single_comp_proj k
         (fun _ : Fin n → I ↦ MvPolynomial (Fin n) k)).complete
   dot_idempotent r i := by
-    apply LinearMap.pi_ext
-    intro j p
-    by_cases h : j = i <;>
-      simp [idempotentOp_single, Algebra.lsmul_apply, ← Pi.single_smul, smul_eq_mul, h]
+    have hdot : Algebra.lsmul k k ((Fin n → I) → MvPolynomial (Fin n) k)
+        (X r : MvPolynomial (Fin n) k) =
+        LinearMap.piMap (fun _ : Fin n → I ↦
+          Algebra.lsmul k k (MvPolynomial (Fin n) k) (X r : MvPolynomial (Fin n) k)) := by
+      apply LinearMap.ext
+      intro f
+      funext j
+      simp [Algebra.lsmul_apply]
+    simpa only [idempotentOp, hdot] using
+      (LinearMap.commute_single_comp_proj_piMap
+        (fun _ : Fin n → I ↦ Algebra.lsmul k k (MvPolynomial (Fin n) k) (X r)) i).symm.eq
   crossing_idempotent r i := by
     rw [strand_mk, strandSucc_mk, ← transposition_eq_swap]
     apply LinearMap.pi_ext
