@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Category.Grp.Abelian
 public import Mathlib.Algebra.Category.Grp.Adjunctions
 public import Mathlib.Algebra.Homology.CommSq
 public import Mathlib.CategoryTheory.Abelian.FunctorCategory
-public import Mathlib.CategoryTheory.Subfunctor.Basic
+public import Mathlib.CategoryTheory.Subfunctor.Image
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 import Mathlib.Algebra.Category.Grp.Biproducts
 import Mathlib.Algebra.Category.Grp.EpiMono
@@ -18,9 +18,11 @@ import Mathlib.CategoryTheory.Adjunction.Whiskering
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import Mathlib.CategoryTheory.Limits.Types.Coproducts
 import Mathlib.CategoryTheory.Limits.Types.Multicoequalizer
+import Mathlib.CategoryTheory.Limits.Types.Pushouts
 import Mathlib.Data.Finset.Lattice.Fold
 import Mathlib.Data.Fintype.Lattice
 import TauCeti.CategoryTheory.Subfunctor.Basic
+import TauCeti.CategoryTheory.Subfunctor.Pullback
 
 /-!
 # Mayer–Vietoris short exact sequence for subfunctors
@@ -37,6 +39,11 @@ every finite family `U` of members.
 
 * `CategoryTheory.Subfunctor.isPushout_free`: the free abelian group functor sends the
   intersection-union square of `U, V : Subfunctor Y` to a pushout square.
+* `CategoryTheory.Subfunctor.isPushout_preimage`,
+  `CategoryTheory.Subfunctor.isPushout_free_preimage`: for `u : V' ⟶ Y` injective off `u⁻¹ U`
+  (e.g. a monomorphism), the square formed by the inclusions `u⁻¹ U ⟶ V'`, `U ⟶ range u ⊔ U` and
+  the maps `u⁻¹ U ⟶ U`, `V' ⟶ range u ⊔ U` induced by `u` is a pushout, before and after applying
+  `AddCommGrpCat.free`.
 * `CategoryTheory.Subfunctor.mayerVietorisShortComplex`: the Mayer–Vietoris short complex
   `ℤ[U ⊓ V] ⟶ ℤ[U] ⊞ ℤ[V] ⟶ ℤ[U ⊔ V]` with maps `x ↦ (x, -x)` and `(a, b) ↦ a + b`.
 * `CategoryTheory.Subfunctor.shortExact_mayerVietorisShortComplex`: the Mayer–Vietoris short
@@ -81,6 +88,37 @@ theorem Subfunctor.isPushout_free (U V : Subfunctor Y) :
     have hsq : Lattice.BicartSq ((U ⊓ V).obj c) (U.obj c) (V.obj c) ((U ⊔ V).obj c) :=
       ⟨Subfunctor.max_obj U V c, Subfunctor.min_obj U V c⟩
     exact (Types.isPushout_of_bicartSq hsq).map AddCommGrpCat.free
+
+/-- Let `u : V' ⟶ Y` be injective off `u⁻¹ U` for a subfunctor `U` of `Y` (e.g. a monomorphism).
+The square with top the inclusion `u⁻¹ U ⟶ V'`, left the restriction `u⁻¹ U ⟶ U` of `u`, right the
+factorization `lift u _ : V' ⟶ range u ⊔ U` of `u` and bottom the inclusion `U ⟶ range u ⊔ U` is a
+pushout. -/
+theorem Subfunctor.isPushout_preimage {V' : C ⥤ Type w} (U : Subfunctor Y) (u : V' ⟶ Y)
+    (hu : ∀ c, Set.InjOn (u.app c) ((U.preimage u).obj c)ᶜ) :
+    IsPushout (U.preimage u).ι (U.fromPreimage u) (lift u (le_sup_left : range u ≤ range u ⊔ U))
+      (homOfLe (le_sup_right : U ≤ range u ⊔ U)) :=
+  -- `Subfunctor.isPushout_free` does not apply: `V'` need not be isomorphic to `range u`
+  IsPushout.of_forall_isPushout_app fun c ↦ by
+    have hsurj : Set.range ((homOfLe (le_sup_right : U ≤ range u ⊔ U)).app c) ⊔
+        Set.range ((lift u (le_sup_left : range u ≤ range u ⊔ U)).app c) = Set.univ := by
+      refine Set.eq_univ_of_forall fun ⟨x, hx⟩ ↦ ?_
+      rw [max_obj, range_obj] at hx
+      rcases hx with ⟨y, rfl⟩ | hx
+      · exact Or.inr ⟨y, rfl⟩
+      · exact Or.inl ⟨⟨x, hx⟩, rfl⟩
+    exact (Types.isPushout_of_isPullback_of_mono ((U.isPullback_fromPreimage u).app c).flip
+      (NatTrans.congr_app (homOfLe_ι _) c) (NatTrans.congr_app (lift_ι _ _) c) hsurj
+      fun x y hx hy ↦ hu c (fun h ↦ hx ⟨⟨x, h⟩, rfl⟩) fun h ↦ hy ⟨⟨y, h⟩, rfl⟩).flip
+
+/-- `Subfunctor.isPushout_preimage` after applying `AddCommGrpCat.free`. -/
+theorem Subfunctor.isPushout_free_preimage {V' : C ⥤ Type w} (U : Subfunctor Y) (u : V' ⟶ Y)
+    (hu : ∀ c, Set.InjOn (u.app c) ((U.preimage u).obj c)ᶜ) :
+    IsPushout (Functor.whiskerRight (U.preimage u).ι AddCommGrpCat.free)
+      (Functor.whiskerRight (U.fromPreimage u) AddCommGrpCat.free)
+      (Functor.whiskerRight (lift u (le_sup_left : range u ≤ range u ⊔ U)) AddCommGrpCat.free)
+      (Functor.whiskerRight (homOfLe (le_sup_right : U ≤ range u ⊔ U)) AddCommGrpCat.free) :=
+  IsPushout.of_forall_isPushout_app fun c ↦
+    ((U.isPushout_preimage u hu).app c).map AddCommGrpCat.free
 
 /-- The Mayer–Vietoris short complex `ℤ[U ⊓ V] ⟶ ℤ[U] ⊞ ℤ[V] ⟶ ℤ[U ⊔ V]` for two subfunctors
 `U, V` of `Y`, with maps `x ↦ (x, -x)` and `(a, b) ↦ a + b`. -/

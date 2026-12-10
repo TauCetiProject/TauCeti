@@ -11,18 +11,19 @@ public import TauCeti.CategoryTheory.Subfunctor.RelativeFree
 /-!
 # Excision for relative free abelian functors
 
-Let `F : C ⥤ AddCommGrpCat` be a coefficient functor. For a monomorphism `u : V' ⟶ V` and a
-subfunctor `U` of `V`, the sequence `0 ⟶ ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U] ⟶ ℤ[V] / ℤ[range u ⊔ U] ⟶ 0`
-is short exact (`CategoryTheory.Subfunctor.shortExact_relativeFreeMap`). With the local-to-global
-statement for dense subfunctors, its long exact `Ext` sequence gives two comparison results.
+Let `F : C ⥤ AddCommGrpCat` be a coefficient functor. For a subfunctor `U` of `V` and a map
+`u : V' ⟶ V` injective off `u⁻¹ U` (e.g. a monomorphism), the sequence
+`0 ⟶ ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U] ⟶ ℤ[V] / ℤ[range u ⊔ U] ⟶ 0` is short exact
+(`CategoryTheory.Subfunctor.shortExact_relativeFreeMap`). With the local-to-global statement for
+dense subfunctors, its long exact `Ext` sequence gives two comparison results.
 
 ## Main results
 
 * `CategoryTheory.Subfunctor.IsDenseFor.isExtEquivFor_relativeFreeMap_id`: if `U' ≤ U` and `U'` is
   dense in `U` for `F`, then `ℤ[V] / ℤ[U'] ⟶ ℤ[V] / ℤ[U]` is an equivalence for `F`.
-* `CategoryTheory.Subfunctor.IsDenseFor.isExtEquivFor_relativeFreeMap` (**excision**): if `u` is a
-  monomorphism and `range u ⊔ U` is dense in `V` for `F`, then `ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U]` is
-  an equivalence for `F`.
+* `CategoryTheory.Subfunctor.IsDenseFor.isExtEquivFor_relativeFreeMap` (**excision**): if `u` is
+  injective off `u⁻¹ U` (e.g. a monomorphism) and `range u ⊔ U` is dense in `V` for `F`, then
+  `ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U]` is an equivalence for `F`.
 
 ## References
 
@@ -36,8 +37,8 @@ formalization of these statements is by weiwensangsang
 `CategoryTheory.isExtEquivFor_relFreeMap_of_isZariskiLocallyTop` in
 `TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Excision` is a variant for coefficients
 with Zariski descent: `u` need not be a monomorphism, and density is replaced by Zariski-local
-conditions on `range u ⊔ U` and on the same-class locus of `u`. Here `u` is a monomorphism and
-the hypothesis is density for an arbitrary coefficient functor.
+conditions on `range u ⊔ U` and on the same-class locus of `u`. Here `u` is injective off
+`u⁻¹ U` and the hypothesis is density for an arbitrary coefficient functor.
 -/
 
 public section
@@ -57,7 +58,8 @@ theorem isExtEquivFor_relativeFreeMap_id {V : C ⥤ Type (max u v w)} {U' U : Su
     (h : U' ≤ U) (hd : (U'.preimage U.ι).IsDenseFor.{t} F) :
     IsExtEquivFor.{t} F (U'.relativeFreeMap U (𝟙 V) (h.trans U.preimage_id.ge)) := by
   -- by the short exact sequence of `U.ι`, the map onto `ℤ[V] / ℤ[range U.ι ⊔ U']` is one
-  have hg := isExtEquivFor_g_of_shortExact (shortExact_relativeFreeMap U.ι U')
+  have hg := isExtEquivFor_g_of_shortExact (U'.shortExact_relativeFreeMap U.ι
+    fun c ↦ (injective_of_mono (U.ι.app c)).injOn)
     ((isExtEquivFor_iff_of_shortExact (U'.preimage U.ι).shortExact_free).1 hd.isExtEquivFor)
   have hU : range U.ι ⊔ U' = U := by rw [range_ι, sup_eq_left.2 h]
   -- transport along `range U.ι ⊔ U' = U`
@@ -66,13 +68,14 @@ theorem isExtEquivFor_relativeFreeMap_id {V : C ⥤ Type (max u v w)} {U' U : Su
   subst hW
   exact hp
 
-/-- **Excision.** Let `u : V' ⟶ V` be a monomorphism and `U` a subfunctor of `V` such that
-`range u ⊔ U` is dense in `V` for `F`. Then `ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U]` is an equivalence
-for `F`. -/
-theorem isExtEquivFor_relativeFreeMap {V' V : C ⥤ Type (max u v w)} {u : V' ⟶ V} [Mono u]
-    {U : Subfunctor V} (hd : (range u ⊔ U).IsDenseFor.{t} F) :
+/-- **Excision.** Let `U` be a subfunctor of `V` and `u : V' ⟶ V` injective off `u⁻¹ U` (e.g. a
+monomorphism) such that `range u ⊔ U` is dense in `V` for `F`. Then
+`ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U]` is an equivalence for `F`. -/
+theorem isExtEquivFor_relativeFreeMap {V' V : C ⥤ Type (max u v w)} {U : Subfunctor V}
+    {u : V' ⟶ V} (hu : ∀ c, Set.InjOn (u.app c) ((U.preimage u).obj c)ᶜ)
+    (hd : (range u ⊔ U).IsDenseFor.{t} F) :
     IsExtEquivFor.{t} F ((U.preimage u).relativeFreeMap U u le_rfl) :=
-  (isExtEquivFor_iff_of_shortExact (shortExact_relativeFreeMap u U)).2
+  (isExtEquivFor_iff_of_shortExact (U.shortExact_relativeFreeMap u hu)).2
     ((isExtEquivFor_iff_of_shortExact (range u ⊔ U).shortExact_free).1 hd.isExtEquivFor)
 
 end CategoryTheory.Subfunctor.IsDenseFor
