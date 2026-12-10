@@ -11,6 +11,7 @@ import Mathlib.Analysis.Normed.Group.Continuity
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 import Mathlib.Analysis.Normed.Group.Indicator
 import Mathlib.Analysis.Normed.Field.Basic
+import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
@@ -78,11 +79,7 @@ theorem lintegral_enorm_rpow_sum_indicator_const {α ι E : Type*} [MeasurableSp
       ∑ i ∈ F, (A i).indicator (fun _ ↦ ‖c i‖ₑ ^ r) x := by
     by_cases hx : ∃ i ∈ F, x ∈ A i
     · obtain ⟨i, hi, hxi⟩ := hx
-      have hnot (j : ι) (hj : j ∈ F) (hji : j ≠ i) : x ∉ A j := fun hxj ↦
-        disjoint_left.1 (hd hj hi hji) hxj hxi
-      rw [Finset.sum_eq_single_of_mem i hi fun j hj hji ↦ indicator_of_notMem (hnot j hj hji) _,
-        Finset.sum_eq_single_of_mem i hi fun j hj hji ↦ indicator_of_notMem (hnot j hj hji) _,
-        indicator_of_mem hxi, indicator_of_mem hxi]
+      rw [Finset.sum_indicator_apply_of_mem hd hi hxi, Finset.sum_indicator_apply_of_mem hd hi hxi]
     · push Not at hx
       rw [Finset.sum_eq_zero fun i hi ↦ indicator_of_notMem (hx i hi) _,
         Finset.sum_eq_zero fun i hi ↦ indicator_of_notMem (hx i hi) _, eNorm_zero,

@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
+import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Measure.WithDensity.Trim
 
 /-!
@@ -38,8 +39,7 @@ everywhere on a measurable set `s` of positive measure has `K μ(s)^{1/p} ≤ �
 `p = ∞` (`TauCeti.mul_rpow_le_eLpNorm_of_ae_le`).
 
 A function constant on finitely many pairwise disjoint measurable cells, with values in `ℝ≥0∞`
-bounded by `C`, has `L^∞` norm at most `C` (`TauCeti.eLpNorm_top_sum_indicator_le`); such step
-functions are measurable (`TauCeti.measurable_sum_indicator_const`).
+bounded by `C`, has `L^∞` norm at most `C` (`TauCeti.eLpNorm_top_sum_indicator_le`).
 
 Conversely, a bound `M` on the `Lᵖ` seminorms of the restrictions `1_{A k} f` to an exhausting
 sequence of measurable sets bounds `‖f‖_p` (`TauCeti.eLpNorm_le_of_forall_eLpNorm_indicator_le`).
@@ -186,13 +186,6 @@ theorem eLpNorm_le_of_forall_eLpNorm_indicator_le {α E : Type*} [MeasurableSpac
       ((Set.indicator_apply_eq_self (s := A k) (f := f)).2 fun _ ↦ h0).symm
   · filter_upwards [hx h0] with k hk
     rw [Set.indicator_of_mem hk]
-
-/-- A step function `∑ i ∈ s, 𝟙_{A i} c i` over measurable sets `A i` is measurable. -/
-theorem measurable_sum_indicator_const {α ι β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    [AddCommMonoid β] [MeasurableAdd₂ β] {s : Finset ι} {A : ι → Set α}
-    (hA : ∀ i ∈ s, MeasurableSet (A i)) (c : ι → β) :
-    Measurable fun x ↦ ∑ i ∈ s, (A i).indicator (fun _ ↦ c i) x :=
-  Finset.measurable_fun_sum _ fun i hi ↦ measurable_const.indicator (hA i hi)
 
 /-- A function constant on finitely many pairwise disjoint measurable cells, with every value at
 most `C`, has `L^∞` norm at most `C`. -/

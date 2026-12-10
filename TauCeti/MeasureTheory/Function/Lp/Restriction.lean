@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Order.Module.PositiveLinearMap
 public import Mathlib.MeasureTheory.Function.LpOrder
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import Mathlib.MeasureTheory.Integral.Average
-public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Data.ENNReal.Inv
@@ -40,9 +39,10 @@ finite-measure sets.
   `Lᵖ`.
 * `Set.setIntegralLp_apply`: the pointwise formula for this map.
 * `Set.setAverageLp`: averaging over a finite-measure set as a continuous linear map on `Lᵖ`,
-  with the pointwise formula `Set.setAverageLp_apply`.
-* `TauCeti.aestronglyMeasurable_setAverage`: averages over a finite-measure set of a strongly
-  measurable family of `Lᵖ` classes form a strongly measurable family.
+  with the pointwise formula `Set.setAverageLp_apply` and the bundled formula
+  `Set.setAverageLp_def`.
+* `TauCeti.aestronglyMeasurable_setAverage`: the averages over a set of an almost everywhere
+  strongly measurable family of `Lᵖ` classes form an almost everywhere strongly measurable family.
 * `MeasureTheory.L1.setIntegralCLM`: integration on an arbitrary set as a continuous linear map on
   `L¹`, with the pointwise formula `MeasureTheory.L1.setIntegralCLM_apply`, the contraction
   bound `MeasureTheory.L1.norm_setIntegralCLM_le_one` and its agreement
@@ -152,18 +152,23 @@ theorem setIntegralLp_apply (s : Set E) (hμs : μ s < ∞)
   rw [setIntegralLp, ContinuousLinearMap.comp_apply]
   exact L1.integralCLM'_eq_integral_of_ae_eq 𝕜 _ (LpToL1RestrictCLM_coeFn s hμs f)
 
-variable [SMulCommClass 𝕜 ℝ F]
-
 /-- Average an `Lᵖ` class over a set of finite measure, as a continuous linear map. -/
 noncomputable def setAverageLp (s : Set E) (hμs : μ s < ∞) : Lp F p μ →L[𝕜] F :=
+  letI := SMulCommClass.symm ℝ 𝕜 F
   (μ.real s)⁻¹ • setIntegralLp (𝕜 := 𝕜) s hμs
+
+/-- The set average map is the set integral map scaled by the reciprocal of the measure. -/
+theorem setAverageLp_def [SMulCommClass 𝕜 ℝ F] (s : Set E) (hμs : μ s < ∞) :
+    setAverageLp (𝕜 := 𝕜) (F := F) (p := p) s hμs = (μ.real s)⁻¹ • setIntegralLp s hμs :=
+  (rfl)
 
 /-- The average of an `Lᵖ` class over a set of finite measure is the average of its
 representative. -/
 @[simp]
 theorem setAverageLp_apply (s : Set E) (hμs : μ s < ∞) (f : Lp F p μ) :
     setAverageLp (𝕜 := 𝕜) s hμs f = ⨍ x in s, f x ∂μ := by
-  simp [setAverageLp, setAverage_eq]
+  have := SMulCommClass.symm ℝ 𝕜 F
+  simp [setAverageLp_def, setAverage_eq]
 
 end Set
 
@@ -172,13 +177,16 @@ namespace TauCeti
 open _root_.MeasureTheory
 open scoped ENNReal
 
-/-- The average over a set of finite measure of a strongly measurable family of `Lᵖ` classes is
-strongly measurable. -/
+/-- The averages over a set `s` of an almost everywhere strongly measurable family of `Lᵖ`
+classes form an almost everywhere strongly measurable family, both with respect to `ν`. When
+`μ s = ∞` every average is `0`. -/
 theorem aestronglyMeasurable_setAverage {α β F : Type*} [MeasurableSpace α] {μ : Measure α}
     [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] [MeasurableSpace β]
-    {ν : Measure β} {p : ℝ≥0∞} [Fact (1 ≤ p)] {s : Set α} (hμs : μ s ≠ ∞) {v : β → Lp F p μ}
+    {ν : Measure β} {p : ℝ≥0∞} [Fact (1 ≤ p)] (s : Set α) {v : β → Lp F p μ}
     (hv : AEStronglyMeasurable v ν) :
     AEStronglyMeasurable (fun t ↦ ⨍ x in s, v t x ∂μ) ν := by
+  rcases eq_or_ne (μ s) ∞ with hμs | hμs
+  · simpa [setAverage_eq, Measure.real, hμs] using aestronglyMeasurable_const
   simpa using (Set.setAverageLp (𝕜 := ℝ) (F := F) (p := p) s
     hμs.lt_top).continuous.comp_aestronglyMeasurable hv
 

@@ -14,9 +14,15 @@ The average over a set `t` of the norm of the indicator of a measurable set `s`,
 is the proportion `μ (s ∩ t) / μ t` of `t` that `s` covers. No assumption is made on `t`: when
 `μ t` is `0` or `∞` both sides follow the conventions of `ENNReal` division.
 
+Likewise the average over a measurable set `s` of the `Lᵖ` class `𝟙_t x` of an indicator is
+`(μ s)⁻¹ μ (t ∩ s) x`. In particular it is `x` over `s = t` when `0 < μ t < ∞`, and `0` over a set
+disjoint from `t`.
+
 ## Main results
 
 * `TauCeti.setLAverage_enorm_indicator_one`: `⨍⁻_t ‖1_s‖ₑ ∂μ = μ (s ∩ t) / μ t`.
+* `TauCeti.setAverage_indicatorConstLp`: `⨍_s 𝟙_t x ∂μ = (μ s)⁻¹ μ (t ∩ s) x` for the indicator
+  class `𝟙_t x` in `Lᵖ`.
 -/
 
 public section
@@ -24,6 +30,7 @@ public section
 namespace TauCeti
 
 open MeasureTheory
+open scoped ENNReal
 
 /-- The average over a set `t` of the norm of the indicator of a measurable set `s` is the
 proportion of `t` that `s` covers. -/
@@ -33,5 +40,13 @@ theorem setLAverage_enorm_indicator_one {X G : Type*} [MeasurableSpace X]
     ⨍⁻ z in t, ‖s.indicator (1 : X → G) z‖ₑ ∂μ = μ (s ∩ t) / μ t := by
   simp_rw [eNorm_indicator_eq_indicator_eNorm, Pi.one_apply, eNorm_one]
   rw [setLAverage_eq, lintegral_indicator_const hs, one_mul, Measure.restrict_apply hs]
+
+/-- The average over a measurable set `s` of the indicator class `𝟙_t x` in `Lᵖ` is
+`(μ s)⁻¹ μ (t ∩ s) x`. -/
+theorem setAverage_indicatorConstLp {X E : Type*} [MeasurableSpace X] {μ : Measure X}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {p : ℝ≥0∞} {s t : Set X}
+    (hs : MeasurableSet s) (ht : MeasurableSet t) (hμt : μ t ≠ ∞) (x : E) :
+    ⨍ a in s, indicatorConstLp p ht hμt x a ∂μ = (μ.real s)⁻¹ • μ.real (t ∩ s) • x := by
+  rw [setAverage_eq, setIntegral_indicatorConstLp hs ht hμt]
 
 end TauCeti

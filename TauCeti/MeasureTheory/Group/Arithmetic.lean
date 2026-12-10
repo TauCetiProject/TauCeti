@@ -23,7 +23,8 @@ a jointly measurable action to an invariant subset (a `SubMulAction`) is jointly
 the diagonal action on a product of spaces with measurable constant scalar multiplications has
 measurable constant scalar multiplications. An action on configurations `I → S` by reindexing,
 `m • ω = ω ∘ σ m`, such as one induced by an action on the index set,
-`(g • ω) i = ω (g⁻¹ • i)`, is by measurable maps.
+`(g • ω) i = ω (g⁻¹ • i)`, is by measurable maps. A finite sum of constants times indicators of
+measurable sets, valued in a monoid with measurable addition, is measurable.
 
 ## Main declarations
 
@@ -51,6 +52,8 @@ measurable constant scalar multiplications. An action on configurations `I → S
 * `TauCeti.measurableConstSMul_of_smul_apply`, `TauCeti.measurableConstVAdd_of_vadd_apply`: an
   action on `I → S` given by `(g • ω) i = ω (g⁻¹ • i)` has measurable constant scalar
   multiplications, and likewise for additive actions.
+* `TauCeti.measurable_sum_indicator_const`: a step function `∑ i ∈ s, 𝟙_{A i} c i` over
+  measurable sets is measurable.
 -/
 
 public section
@@ -149,5 +152,12 @@ theorem measurableConstSMul_of_smul_apply {Γ I S : Type*} [Group Γ] [MulAction
     [MeasurableSpace S] [SMul Γ (I → S)] (hσ : ∀ (g : Γ) (ω : I → S) i, (g • ω) i = ω (g⁻¹ • i)) :
     MeasurableConstSMul Γ (I → S) :=
   measurableConstSMul_of_reindex (σ := fun g i => g⁻¹ • i) fun g ω => funext (hσ g ω)
+
+/-- A step function `∑ i ∈ s, 𝟙_{A i} c i` over measurable sets `A i` is measurable. -/
+theorem measurable_sum_indicator_const {α ι β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [AddCommMonoid β] [MeasurableAdd₂ β] {s : Finset ι} {A : ι → Set α}
+    (hA : ∀ i ∈ s, MeasurableSet (A i)) (c : ι → β) :
+    Measurable fun x ↦ ∑ i ∈ s, (A i).indicator (fun _ ↦ c i) x :=
+  Finset.measurable_fun_sum _ fun i hi ↦ measurable_const.indicator (hA i hi)
 
 end TauCeti

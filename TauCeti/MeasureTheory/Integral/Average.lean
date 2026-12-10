@@ -61,9 +61,6 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
   average over an arbitrary set, in `∫⁻` and `Lᵖ` form.
 * `TauCeti.sum_measure_mul_eNorm_setAverage_rpow_le`: replacing a function by its averages on
   finitely many pairwise disjoint measurable cells does not increase `∫⁻ ‖f‖ₑ ^ r`, `1 ≤ r`.
-* `TauCeti.setAverage_indicatorConstLp_self`, `TauCeti.setAverage_indicatorConstLp_of_disjoint`:
-  the average of an indicator class `𝟙_t x` over `t` is `x`, and over a set disjoint from `t` is
-  `0`.
 * `TauCeti.enorm_setAverage_le_setLAverage`: the extended norm of an average over a set is at most
   the average of the extended norm over the set.
 * `TauCeti.measure_mul_enorm_setAverage_le`: the measure of a set times the extended norm of the
@@ -299,22 +296,6 @@ theorem sum_measure_mul_eNorm_setAverage_rpow_le [Fintype ι] {A : ι → Set α
     _ = ∫⁻ x in ⋃ i, A i, ‖f x‖ₑ ^ r ∂μ := by
         rw [lintegral_iUnion hA hd, tsum_fintype]
     _ ≤ ∫⁻ x, ‖f x‖ₑ ^ r ∂μ := setLIntegral_le_lintegral _ _
-
-/-- The average over a set `s` of finite positive measure of the indicator class `𝟙_s x` is `x`. -/
-theorem setAverage_indicatorConstLp_self [CompleteSpace X] {q : ℝ≥0∞} {s : Set α}
-    (hs : MeasurableSet s) (hμs : μ s ≠ ∞) (hμs₀ : μ s ≠ 0) (x : X) :
-    ⨍ a in s, (indicatorConstLp q hs hμs x : Lp X q μ) a ∂μ = x := by
-  rw [setAverage_congr_fun hs (indicatorConstLp_coeFn.mono fun a ha has ↦
-      ha.trans (Set.indicator_of_mem has _)),
-    setAverage_const hμs₀ hμs]
-
-/-- The average over a set `s` of the indicator class `𝟙_t x` of a set disjoint from `s` is `0`. -/
-theorem setAverage_indicatorConstLp_of_disjoint {q : ℝ≥0∞} {s t : Set α} (hs : MeasurableSet s)
-    (ht : MeasurableSet t) (hμt : μ t ≠ ∞) (hst : Disjoint s t) (x : X) :
-    ⨍ a in s, (indicatorConstLp q ht hμt x : Lp X q μ) a ∂μ = 0 := by
-  rw [setAverage_congr_fun hs (indicatorConstLp_coeFn.mono fun a ha has ↦
-      ha.trans (Set.indicator_of_notMem (Set.disjoint_left.1 hst has) _))]
-  simp
 
 end Cells
 
