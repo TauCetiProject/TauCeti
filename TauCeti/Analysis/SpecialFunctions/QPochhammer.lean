@@ -141,6 +141,18 @@ convergence and holomorphy argument is adapted from `Mathlib.NumberTheory.Modula
 
 public section
 
+/-- Finite q-Pochhammer products of differentiable parameters are differentiable. -/
+@[fun_prop]
+theorem Differentiable.qPochhammer {𝕜 E A : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedCommRing A] [NormedAlgebra 𝕜 A]
+    {f g : E → A} (hf : Differentiable 𝕜 f) (hg : Differentiable 𝕜 g) (n : ℕ) :
+    Differentiable 𝕜 (fun z ↦ TauCeti.qPochhammer (f z) (g z) n) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp only [TauCeti.qPochhammer_succ]
+    exact ih.mul ((differentiable_const (1 : A)).sub (hf.mul (hg.pow n)))
+
 namespace TauCeti
 
 section NormedField

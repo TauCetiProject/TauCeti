@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.TensorAlgebra.Relative
+public import TauCeti.LinearAlgebra.TensorAlgebra.Relative.Basic
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.OfArrows
 public import TauCeti.RingTheory.Idempotents.Combination
 import Mathlib.Algebra.BigOperators.Pi
+import TauCeti.Algebra.Group.Pi.Lemmas
 
 /-
 Adapted from stages 09 and 12 of the unpublished DGAInfinity-11.1-remaining-milestones
@@ -60,6 +61,7 @@ instance [AddCommGroup k] : AddCommGroup V where
   zsmul_succ' := by
     intro n x
     funext a
+    -- Unfold the shared coordinate action and the successor cast to use scalar laws in k.
     change ((n : ℤ) + 1) • x a = (n : ℤ) • x a + x a
     rw [add_smul, one_smul]
   zsmul_neg' := by intro n x; funext a; exact neg_zsmul (x a) (Int.ofNat (n + 1))
@@ -96,6 +98,13 @@ variable {k Q} in
 @[simp] theorem coord_add [AddCommMonoid k] (x y : V) (a : J) :
     coord k Q (x + y) a = coord k Q x a + coord k Q y a := (rfl)
 
+/-- The coordinate of a finite sum is the sum of the corresponding coordinates. -/
+@[simp] theorem coord_sum [AddCommMonoid k] {ι : Type*} (s : Finset ι) (f : ι → V) (a : J) :
+    coord k Q (∑ i ∈ s, f i) a = ∑ i ∈ s, coord k Q (f i) a := by
+  induction s using Finset.cons_induction with
+  | empty => simp only [Finset.sum_empty, coord_zero]
+  | cons i s hi ih => simp only [Finset.sum_cons, coord_add, ih]
+
 /-- Negation of an arrow vector negates each coordinate. -/
 @[simp] theorem coord_neg [AddCommGroup k] (x : V) (a : J) :
     coord k Q (-x) a = -coord k Q x a := (rfl)
@@ -113,6 +122,10 @@ def arrow [Zero k] [One k] (a : J) : V :=
 @[simp] theorem coord_arrow [Zero k] [One k] [DecidableEq (Σ a b : Q, a ⟶ b)] (a b : J) :
     coord k Q (arrow k Q a) b = if b = a then 1 else 0 := by
   by_cases h : b = a <;> simp [coord, arrow, h]
+
+/-- Evaluate a vertex scalar at the target of every arrow. -/
+def targetMap [NonAssocSemiring k] : S →+* (J → k) :=
+  RingHom.pi fun a ↦ Pi.evalRingHom (fun _ : Q ↦ k) a.2.1
 
 section Semiring
 
@@ -143,46 +156,27 @@ def coordEquiv : V ≃ₗ[k] (J → k) := LinearEquiv.refl k (J → k)
 @[simp] theorem coord_ground_smul (c : k) (x : V) (a : J) :
     coord k Q (c • x) a = c * coord k Q x a := (rfl)
 
-end Semiring
-
-/-- Evaluate a vertex scalar at the target of every arrow. -/
-def targetMap [NonAssocSemiring k] : S →+* (J → k) :=
-  RingHom.pi fun a ↦ Pi.evalRingHom (fun _ : Q ↦ k) a.2.1
-
-section CommSemiring
-
-variable [CommSemiring k]
-
-/-- Evaluate an opposite vertex scalar at the source of every arrow. -/
-def sourceMap : Sᵐᵒᵖ →+* (J → k) :=
-  RingHom.pi fun a ↦ (Pi.evalRingHom (fun _ : Q ↦ k) a.1).comp
-    (RingEquiv.toOpposite S).symm.toRingHom
+/-- Each arrow vector is reconstructed by summing its coordinates along the arrow generators. -/
+theorem sum_coord_smul_arrow [Fintype (Σ a b : Q, a ⟶ b)] (x : V) :
+    ∑ a : J, coord k Q x a • arrow k Q a = x := by
+  apply ArrowBimodule.ext
+  intro b
+  simp only [coord_sum, coord_ground_smul, coord_arrow, mul_ite, mul_one, mul_zero,
+    Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte]
 
 instance : Module S V :=
   letI : Module S (J → k) := Module.compHom (J → k) (targetMap k Q)
   inferInstanceAs (Module S (J → k))
 
-instance : Module Sᵐᵒᵖ V :=
-  letI : Module Sᵐᵒᵖ (J → k) := Module.compHom (J → k) (sourceMap k Q)
-  inferInstanceAs (Module Sᵐᵒᵖ (J → k))
-
 instance : IsScalarTower k S V := ⟨fun c s x ↦ funext fun a ↦ mul_assoc c (s a.2.1) (x a)⟩
-instance : IsScalarTower k Sᵐᵒᵖ V :=
-  ⟨fun c s x ↦ funext fun a ↦ mul_assoc c (s.unop a.1) (x a)⟩
-instance : SMulCommClass S Sᵐᵒᵖ V :=
-  ⟨fun s r x ↦ funext fun a ↦ mul_left_comm (s a.2.1) (r.unop a.1) (x a)⟩
 
 /-- Left vertex scalars act on coordinates through the target vertex. -/
 @[simp] theorem coord_smul (s : S) (x : V) (a : J) :
     coord k Q (s • x) a = s a.2.1 * coord k Q x a := (rfl)
 
-/-- Right vertex scalars act on coordinates through the source vertex. -/
-@[simp] theorem coord_op_smul (s : Sᵐᵒᵖ) (x : V) (a : J) :
-    coord k Q (s • x) a = s.unop a.1 * coord k Q x a := (rfl)
-
 /-- The left vertex action uses the arrow's target. -/
 theorem smul_arrow (s : S) (a : J) : s • arrow k Q a = s a.2.1 • arrow k Q a := by
-  refine funext fun b ↦ ?_
+  refine ArrowBimodule.ext fun b ↦ ?_
   calc
     coord k Q (s • arrow k Q a) b = s b.2.1 * coord k Q (arrow k Q a) b := coord_smul k Q _ _ _
     _ = s a.2.1 * coord k Q (arrow k Q a) b := by
@@ -191,21 +185,6 @@ theorem smul_arrow (s : S) (a : J) : s • arrow k Q a = s a.2.1 • arrow k Q a
         rfl
       · simp [h]
     _ = coord k Q (s a.2.1 • arrow k Q a) b := (coord_ground_smul k Q _ _ _).symm
-
-/-- The right vertex action uses the arrow's source. -/
-theorem op_smul_arrow (s : S) (a : J) : op s • arrow k Q a = s a.1 • arrow k Q a := by
-  refine funext fun b ↦ ?_
-  calc
-    coord k Q (op s • arrow k Q a) b = s b.1 * coord k Q (arrow k Q a) b :=
-      coord_op_smul k Q (op s) _ _
-    _ = s a.1 * coord k Q (arrow k Q a) b := by
-      by_cases h : b = a <;> simp [h]
-    _ = coord k Q (s a.1 • arrow k Q a) b := (coord_ground_smul k Q _ _ _).symm
-
-/-- Each arrow vector is reconstructed by summing its coordinates along the arrow generators. -/
-theorem sum_coord_smul_arrow [Fintype (Σ a b : Q, a ⟶ b)] (x : V) :
-    ∑ a : J, coord k Q x a • arrow k Q a = x :=
-  (pi_eq_sum_univ' (x : J → k)).symm
 
 variable [Finite (Σ a b : Q, a ⟶ b)] in
 /-- Map a coordinate vector to the corresponding linear combination of native arrows. -/
@@ -230,6 +209,40 @@ variable [Finite (Σ a b : Q, a ⟶ b)] in
     by_cases hb : b = a <;> simp [hb]
   rw [arrowToPathAlgebra, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, h,
     Fintype.linearCombination_apply_single, one_smul]
+
+end Semiring
+
+section CommSemiring
+
+variable [CommSemiring k]
+
+/-- Evaluate an opposite vertex scalar at the source of every arrow. -/
+def sourceMap : Sᵐᵒᵖ →+* (J → k) :=
+  RingHom.pi fun a ↦ (Pi.evalRingHom (fun _ : Q ↦ k) a.1).comp
+    (RingEquiv.toOpposite S).symm.toRingHom
+
+instance : Module Sᵐᵒᵖ V :=
+  letI : Module Sᵐᵒᵖ (J → k) := Module.compHom (J → k) (sourceMap k Q)
+  inferInstanceAs (Module Sᵐᵒᵖ (J → k))
+
+instance : IsScalarTower k Sᵐᵒᵖ V :=
+  ⟨fun c s x ↦ funext fun a ↦ mul_assoc c (s.unop a.1) (x a)⟩
+instance : SMulCommClass S Sᵐᵒᵖ V :=
+  ⟨fun s r x ↦ funext fun a ↦ mul_left_comm (s a.2.1) (r.unop a.1) (x a)⟩
+
+/-- Right vertex scalars act on coordinates through the source vertex. -/
+@[simp] theorem coord_op_smul (s : Sᵐᵒᵖ) (x : V) (a : J) :
+    coord k Q (s • x) a = s.unop a.1 * coord k Q x a := (rfl)
+
+/-- The right vertex action uses the arrow's source. -/
+theorem op_smul_arrow (s : S) (a : J) : op s • arrow k Q a = s a.1 • arrow k Q a := by
+  refine ArrowBimodule.ext fun b ↦ ?_
+  calc
+    coord k Q (op s • arrow k Q a) b = s b.1 * coord k Q (arrow k Q a) b :=
+      coord_op_smul k Q (op s) _ _
+    _ = s a.1 * coord k Q (arrow k Q a) b := by
+      by_cases h : b = a <;> simp [h]
+    _ = coord k Q (s a.1 • arrow k Q a) b := (coord_ground_smul k Q _ _ _).symm
 
 variable [Finite Q]
 
@@ -328,8 +341,7 @@ def fromPathAlgebra : P →ₐ[k] A :=
 /-- The stationary path at a vertex maps to the corresponding base idempotent. -/
 @[simp] theorem fromPathAlgebra_vertex [d : DecidableEq Q] (i : Q) :
     fromPathAlgebra k Q (vertexIdempotent k i) = b₀ (ε i) := by
-  have hd : d = Classical.decEq Q := Subsingleton.elim _ _
-  subst d
+  simp only [Pi.single_decidableEq]
   exact liftAlgHomOfArrows_vertexIdempotent k _ _ _ (target_gen k Q) (gen_source k Q) i
 
 /-- An arrow maps to the corresponding free generator. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Relative.Tensor
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual
+import TauCeti.Algebra.Group.Pi.Lemmas
 
 /-
 Adapted from stages 09 and 12 of the unpublished DGAInfinity-11.1-remaining-milestones
@@ -60,8 +61,7 @@ def dualArrow (a : J) : D where
 /-- A dual generator is supported at the source of the corresponding arrow. -/
 @[simp] theorem dualArrow_apply [d : DecidableEq Q] (a : J) (x : V) :
     dualArrow k Q a x = coord k Q x a • ε a.1 := by
-  have hd : d = Classical.decEq Q := Subsingleton.elim _ _
-  subst d
+  simp only [Pi.single_decidableEq]
   rfl
 
 /-- A dual generator is zero on the other arrows and a source idempotent on its own arrow. -/
@@ -129,8 +129,9 @@ variable [Finite (Σ a b : Q, a ⟶ b)]
 /-- A finite enumeration of all arrows. -/
 local instance arrowDualFintypeArrows : Fintype J := Fintype.ofFinite J
 
-/-- Opposing coefficients interchanges the two vertex actions while preserving the
-underlying `k`-semimodule on the arrow basis. -/
+/-- The `k`-linear equivalence from the right dual to the arrow bimodule, reading each arrow's
+coordinate at its source vertex. It exchanges the vertex actions; see `dualCoordEquiv_smul`
+and `dualCoordEquiv_op_smul`. -/
 def dualCoordEquiv : D ≃ₗ[k] V where
   toFun f := (coordEquiv k Q).symm (dualCoord k Q f)
   invFun x := ∑ a : J, coord k Q x a • dualArrow k Q a

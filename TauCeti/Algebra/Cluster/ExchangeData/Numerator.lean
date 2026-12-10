@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.ExchangeData.Basic
+public import TauCeti.Algebra.Cluster.ExponentLattice
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Factorization
 public import TauCeti.Algebra.MvPolynomial.Laurent.Basic
 
@@ -82,6 +83,29 @@ theorem exchangeExponent_nonneg_of_ne [Finite I] (d : ExchangeData 𝕂 row)
   rw [d.exchangeExponent_apply_of_ne k l hi]
   exact add_nonneg (mul_nonneg (Int.natCast_nonneg _) (posPart_nonneg _))
     (mul_nonneg (Int.natCast_nonneg _) (negPart_nonneg _))
+
+/-- Below the leading degree, the exchange exponent is at least one at every row where
+the selected divided column is negative. -/
+theorem one_le_exchangeExponent_apply_of_dividedColumn_neg [Finite I]
+    (d : ExchangeData 𝕂 row) {k : K} {i : I} (hi : d.dividedColumn k i < 0)
+    {l : ℕ} (hl : l < (d.polynomial k).degree) :
+    1 ≤ d.exchangeExponent k l i := by
+  have hne : i ≠ row k := fun he ↦ hi.ne (he ▸ d.dividedColumn_row_self k)
+  rw [d.exchangeExponent_apply_of_ne k l hne, posPart_eq_zero.mpr hi.le, mul_zero, zero_add,
+    negPart_eq_neg.mpr hi.le]
+  exact Int.add_one_le_of_lt (mul_pos (Int.natCast_pos.mpr (Nat.sub_pos_of_lt hl)) (neg_pos.mpr hi))
+
+/-- At a negative divided-column entry, a below-leading exchange exponent stays in the
+pair halfspace after clearing its mutable denominator and subtracting one from that entry. -/
+theorem neg_single_add_exchangeExponent_add_single_mem_pairHalfspace [Finite I]
+    (d : ExchangeData 𝕂 row) {k j : K} (h : d.dividedColumn k (row j) < 0)
+    {l : ℕ} (hl : l < (d.polynomial k).degree) :
+    -Finsupp.single (row j) 1 + (d.exchangeExponent k l + Finsupp.single (row k) 1) ∈
+      pairHalfspace (row k) (row j) := by
+  have hjk : row j ≠ row k := fun he ↦ h.ne (he ▸ d.dividedColumn_row_self k)
+  refine mem_pairHalfspace.mpr ⟨by simp [hjk.symm], ?_⟩
+  simpa [hjk, neg_add_eq_sub, sub_nonneg] using
+    d.one_le_exchangeExponent_apply_of_dividedColumn_neg h hl
 
 /-- Adding the selected coordinate's unit exponent makes every entry of an exchange exponent
 nonnegative. -/

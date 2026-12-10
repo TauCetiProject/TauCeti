@@ -118,7 +118,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 
 /-- Prescribe the value of an exposing functional on a transverse direction while
 preserving its maximizers on the base. -/
-private theorem exists_eq_toExposed_of_transverse (hF : IsExposed ℝ P F) (hne : F.Nonempty)
+theorem exists_eq_toExposed_of_transverse (hF : IsExposed ℝ P F) (hne : F.Nonempty)
     (hn : n ∉ vectorSpan ℝ P) (a : ℝ) :
     ∃ g : StrongDual ℝ V, g n = a ∧ F = g.toExposed P := by
   obtain ⟨l, rfl⟩ := hF hne

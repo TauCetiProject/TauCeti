@@ -51,57 +51,6 @@ local notation "dual" => dualArrow k Q
 local notation "vOf" => arrow k Q
 local notation "pair" => BimoduleRightDual.tensorBimoduleMap k S V V
 
-section Words
-
-variable [CommSemiring k]
-
-private theorem twoArrowPath_eq_iff {i j m p q o : Q}
-    (a : i ⟶ j) (b : j ⟶ m) (d : p ⟶ q) (c : q ⟶ o) :
-    (⟨i, m, a.toPath.cons b⟩ : Quiver.TotalPath Q) = ⟨p, o, d.toPath.cons c⟩ ↔
-      (⟨i, j, a⟩ : J) = ⟨p, q, d⟩ ∧ (⟨j, m, b⟩ : J) = ⟨q, o, c⟩ := by
-  constructor
-  · intro h
-    obtain rfl : m = o := congrArg (fun z : Quiver.TotalPath Q ↦ z.2.1) h
-    obtain ⟨hp, hc⟩ := Quiver.TotalPath.mk_cons_eq_mk_cons_iff.mp h
-    obtain rfl : j = q := congrArg Sigma.fst hc
-    obtain rfl : i = p := congrArg Sigma.fst hp
-    obtain rfl : b = c := eq_of_heq (Sigma.mk.inj hc).2
-    have e : a.toPath = d.toPath := eq_of_heq (Sigma.mk.inj (eq_of_heq (Sigma.mk.inj hp).2)).2
-    cases e
-    exact ⟨rfl, rfl⟩
-  · rintro ⟨h₁, h₂⟩
-    cases h₁
-    cases h₂
-    rfl
-
-open Classical in
-private theorem pathPairing_words (a b c d : J) :
-    pathPairing k Q (ofArrow b.2.2 * ofArrow a.2.2) (ofArrow c.2.2 * ofArrow d.2.2) =
-      if a = d ∧ b = c ∧ a.2.1 = b.1 then 1 else 0 := by
-  classical
-  obtain ⟨i, j, a⟩ := a
-  obtain ⟨l, m, b⟩ := b
-  obtain ⟨n, o, c⟩ := c
-  obtain ⟨p, q, d⟩ := d
-  by_cases h : j = l
-  · subst l
-    by_cases h' : q = n
-    · subst n
-      simp only [ofArrow_eq_ofPath]
-      rw [ofPath_mul_ofPath_of_comp, ofPath_mul_ofPath_of_comp]
-      simp only [_root_.Quiver.Path.comp_toPath_eq_cons, pathPairing_apply_ofPath]
-      rw [ofPath_eq_single, pathAlgebraBasis_repr_single]
-      simp only [and_true, Finsupp.single_apply, twoArrowPath_eq_iff]
-    · have hn : ¬ ((⟨i, j, a⟩ : J) = ⟨p, q, d⟩ ∧ (⟨j, m, b⟩ : J) = ⟨n, o, c⟩ ∧ True) := by
-        rintro ⟨h₁, h₂, _⟩
-        exact h' ((congrArg (fun z : J ↦ z.2.1) h₁).symm.trans (congrArg Sigma.fst h₂))
-      rw [ofArrow_eq_ofPath c, ofArrow_eq_ofPath d, ofPath_mul_ofPath_of_not_composable h']
-      simp only [hn, ↓reduceIte, map_zero]
-  · rw [ofArrow_eq_ofPath b, ofArrow_eq_ofPath a, ofPath_mul_ofPath_of_not_composable h]
-    simp [h]
-
-end Words
-
 variable [CommRing k]
 
 /-- The original tensor square has the outer action on its first factor. -/
@@ -132,7 +81,8 @@ private def unreverseDualWords : T →ₗ[k] U := by
     e, LinearEquiv.coe_toLinearMap, dualCoordEquiv_symm_smul, dualCoordEquiv_symm_op_smul]
   exact (BalancedTensorProduct.balance k S s _ _).symm
 
-/-- Reversed arrow tensors in the path algebra's original orientation. -/
+/-- The `k`-linear equivalence from the balanced dual square to the balanced arrow square that
+swaps the two factors and applies `dualCoordEquiv` to each. -/
 def dualReverse : U ≃ₗ[k] T :=
   LinearEquiv.ofLinearMap (reverseDualWords k Q) (unreverseDualWords k Q)
     (BalancedTensorProduct.hom_ext fun _ _ ↦ by simp [reverseDualWords, unreverseDualWords])
@@ -229,7 +179,7 @@ private theorem trace_words (a b c d : J) :
     ∑ i, pair (tm (dual a) (dual b)) (tm (vOf c) (vOf d)) i =
       pathPairing k Q (ofArrow b.2.2 * ofArrow a.2.2) (ofArrow c.2.2 * ofArrow d.2.2) := by
   classical
-  rw [pathPairing_words]
+  rw [TauCeti.PathAlgebra.pathPairing_words k Q]
   simp only [BimoduleRightDual.tensorBimoduleMap_tmul_tmul, dualArrow_arrow]
   by_cases h : b = c
   · subst c

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.RightDual
 public import Mathlib.LinearAlgebra.Pi
 import TauCeti.Algebra.GroupWithZero.Pi
+import TauCeti.Algebra.Group.Pi.Lemmas
 
 /-
 Adapted from stage 08 of the unpublished DGAInfinity-11.1-remaining-milestones formalisation by
@@ -29,19 +30,24 @@ noncomputable section
 
 open MulOpposite
 
-namespace TauCeti.BimoduleRightDual
+namespace TauCeti
 
 open scoped TauCeti.BimoduleRightDual
 
-variable (k I : Type*) [CommSemiring k]
+variable (k I : Type*)
 local notation "S" => I → k
 local notation "ε" => (fun i : I ↦ (Pi.single i (1 : k) : I → k))
 
 /-- Classical equality for the vertex coordinates. -/
 local instance vertexComponentsDecidableEq : DecidableEq I := Classical.decEq I
 
-variable (M : Type*) [AddCommMonoid M] [Module k M] [Module (I → k) M] [Module (I → k)ᵐᵒᵖ M]
-  [IsScalarTower k (I → k) M] [IsScalarTower k (I → k)ᵐᵒᵖ M]
+section Components
+
+variable [Semiring k] (M : Type*) [AddCommMonoid M] [Module k M]
+  [Module (I → k) M] [Module (I → k)ᵐᵒᵖ M]
+  [SMulCommClass (I → k) k M] [SMulCommClass (I → k)ᵐᵒᵖ k M]
+
+namespace PiBimodule
 
 /-- Vectors fixed by the left idempotent at the target and the right idempotent at the source. -/
 def vertexComponent (i j : I) : Submodule k M where
@@ -57,8 +63,8 @@ theorem mem_vertexComponent_iff [decEq : DecidableEq I] (i j : I) (x : M) :
     x ∈ vertexComponent k I M i j ↔
       @Pi.single I (fun _ ↦ k) _ decEq i 1 • x = x ∧
         op (@Pi.single I (fun _ ↦ k) _ decEq j 1) • x = x := by
-  obtain rfl : decEq = vertexComponentsDecidableEq I := Subsingleton.elim _ _
-  exact Iff.rfl
+  simp only [Pi.single_decidableEq]
+  rfl
 
 variable [SMulCommClass (I → k) (I → k)ᵐᵒᵖ M]
 
@@ -78,7 +84,7 @@ def projectVertex (i j : I) : M →ₗ[k] vertexComponent k I M i j where
 @[simp] theorem coe_projectVertex [decEq : DecidableEq I] (i j : I) (x : M) :
     (projectVertex k I M i j x : M) =
       @Pi.single I (fun _ ↦ k) _ decEq i 1 • (op (@Pi.single I (fun _ ↦ k) _ decEq j 1) • x) := by
-  obtain rfl : decEq = vertexComponentsDecidableEq I := Subsingleton.elim _ _
+  simp only [Pi.single_decidableEq]
   rfl
 
 /-- Compression fixes vectors already in the selected component. -/
@@ -88,7 +94,7 @@ def projectVertex (i j : I) : M →ₗ[k] vertexComponent k I M i j where
   rw [coe_projectVertex, x.property.2, x.property.1]
 
 /-- The right action on the compressed vector uses only its source coordinate. -/
-theorem projectVertex_op_smul (i j : I) (s : Sᵐᵒᵖ) (x : M) :
+theorem projectVertex_op_smul [IsScalarTower k (I → k)ᵐᵒᵖ M] (i j : I) (s : Sᵐᵒᵖ) (x : M) :
     projectVertex k I M i j (s • x) = s.unop j • projectVertex k I M i j x := by
   apply Subtype.ext
   rw [Submodule.coe_smul, coe_projectVertex, coe_projectVertex]
@@ -97,6 +103,22 @@ theorem projectVertex_op_smul (i j : I) (s : Sᵐᵒᵖ) (x : M) :
   apply congrArg (· • x)
   apply unop_injective
   rw [unop_mul, unop_smul, unop_op, Pi.smul_single_one, ← Pi.single_mul_right, mul_one]
+
+end PiBimodule
+
+end Components
+
+section Dual
+
+variable [CommSemiring k] (M : Type*) [AddCommMonoid M] [Module k M]
+  [Module (I → k) M] [Module (I → k)ᵐᵒᵖ M]
+  [IsScalarTower k (I → k) M] [IsScalarTower k (I → k)ᵐᵒᵖ M]
+
+namespace BimoduleRightDual
+
+open PiBimodule
+
+variable [SMulCommClass (I → k) (I → k)ᵐᵒᵖ M]
 
 local notation "D" => BimoduleRightDual S M
 
@@ -170,7 +192,11 @@ with its value supported at the original source vertex. -/
     (h : Module.Dual k (vertexComponent k I M i j)) (x : M) :
     ((vertexDualEquiv k I M i j).symm h).val x =
       @Pi.single I (fun _ ↦ k) _ decEq j (h (projectVertex k I M i j x)) := by
-  obtain rfl : decEq = vertexComponentsDecidableEq I := Subsingleton.elim _ _
+  simp only [Pi.single_decidableEq]
   rfl
 
-end TauCeti.BimoduleRightDual
+end BimoduleRightDual
+
+end Dual
+
+end TauCeti
