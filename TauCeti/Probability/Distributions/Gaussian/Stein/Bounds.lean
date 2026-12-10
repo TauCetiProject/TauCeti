@@ -33,6 +33,11 @@ For the indicator of a half-line `(-∞, z]` the solution has the closed form
 decreasing after, so its maximum is `Φ(z) (1 - Φ(z)) / φ(z) ≤ √(2π)/4`, and the version
 `w f_z(w) + 1_{w ≤ z} - Φ(z)` of its derivative lies in `[-1, 1]`, so `f_z` is `1`-Lipschitz.
 
+For a test function with values in an interval `[a, b]` the bounds depend only on the length
+`b - a`: splitting `∫ h dγ` at `w` gives `|f_h(w)| ≤ (b - a) Φ(w) (1 - Φ(w)) / φ(w)`, hence
+`|f_h| ≤ (b - a) √(2π)/4`, and the two-sided representation of `w f_h(w) + h(w) - ∫ h dγ`
+bounds it by `b - a`. These are the half-line constants, attained by the half-line indicators.
+
 For a `K`-Lipschitz test function, `|f_h| ≤ K`, by comparison with the identity test function
 using the two integral forms of the Stein solution.
 
@@ -50,6 +55,12 @@ using the two integral forms of the Stein solution.
   `|f_h| ≤ M √(π/2)`, `|w f_h(w)| ≤ M`, and `f_h` is `2M`-Lipschitz.
 * `TauCeti.Probability.abs_steinSolution_le_of_mem_Icc`: for an almost everywhere strongly
   measurable `h` with values in `[0, 1]`, `|f_h| ≤ √(π/2)` and `f_h` is `2`-Lipschitz.
+* `TauCeti.Probability.abs_steinSolution_le_mul_cdf_mul_one_sub_cdf_div`,
+  `TauCeti.Probability.abs_steinSolution_le_mul_sqrt_two_mul_pi_div_four`: for an almost
+  everywhere strongly measurable `h` with values in `[a, b]`,
+  `|f_h(w)| ≤ (b - a) Φ(w) (1 - Φ(w)) / φ(w) ≤ (b - a) √(2π)/4`.
+* `TauCeti.Probability.abs_mul_steinSolution_add_sub_integral_le`: for the same `h`,
+  `|w f_h(w) + h(w) - ∫ h dγ| ≤ b - a` at every `w`.
 * `TauCeti.Probability.steinSolution_indicator_Iic_of_le`,
   `TauCeti.Probability.steinSolution_indicator_Iic_of_lt`: the closed form of the Stein solution
   of the indicator of `(-∞, z]`.
@@ -174,6 +185,112 @@ theorem abs_steinSolution_le_of_mem_Icc {h : ℝ → ℝ} (hm : AEStronglyMeasur
     constructor <;> linarith [(hh t).1, (hh t).2, hc.1, hc.2]
   obtain ⟨hb, -, hL⟩ := abs_steinSolution_le_of_abs_sub_le hint hM
   exact ⟨fun x ↦ (hb x).trans_eq (by simp), by simpa using hL⟩
+
+/-! ### Test functions with values in an interval -/
+
+/-- **The Stein solution of a test function with values in an interval.** If `h` is almost
+everywhere strongly measurable for the standard normal law and takes values in `[a, b]`, then
+`|f_h(w)| ≤ (b - a) Φ(w) (1 - Φ(w)) / φ(w)`. For the indicator of `(-∞, w]` this is an equality at
+`w`. -/
+theorem abs_steinSolution_le_mul_cdf_mul_one_sub_cdf_div {h : ℝ → ℝ}
+    (hm : AEStronglyMeasurable h (gaussianReal 0 1)) {a b : ℝ} (hh : ∀ x, h x ∈ Icc a b)
+    (w : ℝ) :
+    |steinSolution h w| ≤
+      (b - a) * (cdf (gaussianReal 0 1) w * (1 - cdf (gaussianReal 0 1) w)) /
+        gaussianPDFReal 0 1 w := by
+  have hint : Integrable h (gaussianReal 0 1) :=
+    .of_mem_Icc a b hm.aemeasurable (ae_of_all _ hh)
+  set Φ := cdf (gaussianReal 0 1) w with hΦ
+  -- `∫_{t ≤ w} (h - ∫ h dγ) dγ = (1 - Φ) ∫_{t ≤ w} h dγ - Φ ∫_{t > w} h dγ`
+  set I₁ := ∫ t in Iic w, h t ∂gaussianReal 0 1
+  set I₂ := ∫ t in Ioi w, h t ∂gaussianReal 0 1
+  have hsum : I₁ + I₂ = ∫ t, h t ∂gaussianReal 0 1 :=
+    intervalIntegral.integral_Iic_add_Ioi hint.integrableOn hint.integrableOn
+  have hN : ∫ t in Iic w, h t - ∫ x, h x ∂gaussianReal 0 1 ∂gaussianReal 0 1 =
+      (1 - Φ) * I₁ - Φ * I₂ := by
+    rw [integral_sub hint.integrableOn (integrable_const _).integrableOn, setIntegral_const,
+      smul_eq_mul, hΦ, cdf_eq_real, ← hsum]
+    ring
+  -- `a Φ ≤ I₁ ≤ b Φ` and `a (1 - Φ) ≤ I₂ ≤ b (1 - Φ)`
+  have hbounds (S : Set ℝ) (hS : MeasurableSet S) :
+      a * (gaussianReal 0 1).real S ≤ ∫ t in S, h t ∂gaussianReal 0 1 ∧
+        ∫ t in S, h t ∂gaussianReal 0 1 ≤ b * (gaussianReal 0 1).real S := by
+    constructor
+    · rw [mul_comm, ← smul_eq_mul, ← setIntegral_const]
+      exact setIntegral_mono_on (integrable_const _).integrableOn hint.integrableOn hS
+        fun x _ ↦ (hh x).1
+    · rw [mul_comm, ← smul_eq_mul, ← setIntegral_const]
+      exact setIntegral_mono_on hint.integrableOn (integrable_const _).integrableOn hS
+        fun x _ ↦ (hh x).2
+  obtain ⟨h₁, h₁'⟩ := hbounds _ measurableSet_Iic
+  obtain ⟨h₂, h₂'⟩ := hbounds _ measurableSet_Ioi
+  rw [← cdf_eq_real, ← hΦ] at h₁ h₁'
+  rw [Measure.measureReal_Ioi_eq_one_sub_cdf, ← hΦ] at h₂ h₂'
+  have hΦ0 : 0 ≤ Φ := cdf_nonneg _ _
+  have hΦ1 : Φ ≤ 1 := cdf_le_one _ _
+  have hφ := gaussianPDFReal_pos 0 1 w one_ne_zero
+  rw [steinSolution_eq_integral_gaussianReal, hN, abs_div, abs_of_pos hφ]
+  refine div_le_div_of_nonneg_right (abs_le.2 ⟨?_, ?_⟩) hφ.le
+  · nlinarith [mul_le_mul_of_nonneg_left h₁ (sub_nonneg.2 hΦ1), mul_le_mul_of_nonneg_left h₂' hΦ0]
+  · nlinarith [mul_le_mul_of_nonneg_left h₁' (sub_nonneg.2 hΦ1), mul_le_mul_of_nonneg_left h₂ hΦ0]
+
+/-- **Bound for a test function with values in an interval.** If `h` is almost everywhere strongly
+measurable for the standard normal law and takes values in `[a, b]`, then
+`|f_h| ≤ (b - a) √(2π)/4`. This sharpens the constant `√(π/2)` of
+`TauCeti.Probability.abs_steinSolution_le_of_mem_Icc` to the one of the half-line indicators,
+which attain it. -/
+theorem abs_steinSolution_le_mul_sqrt_two_mul_pi_div_four {h : ℝ → ℝ}
+    (hm : AEStronglyMeasurable h (gaussianReal 0 1)) {a b : ℝ} (hh : ∀ x, h x ∈ Icc a b)
+    (w : ℝ) :
+    |steinSolution h w| ≤ (b - a) * (√(2 * π) / 4) := by
+  have hab : 0 ≤ b - a := sub_nonneg.2 ((hh 0).1.trans (hh 0).2)
+  have hφ := gaussianPDFReal_pos 0 1 w one_ne_zero
+  refine (abs_steinSolution_le_mul_cdf_mul_one_sub_cdf_div hm hh w).trans ?_
+  rw [mul_div_assoc]
+  refine mul_le_mul_of_nonneg_left ?_ hab
+  rw [div_le_iff₀ hφ]
+  refine (cdf_gaussianReal_mul_one_sub_cdf_le_exp_div_four w).trans_eq ?_
+  rw [neg_div, exp_neg_sq_div_two_eq_mul_gaussianPDFReal]
+  ring
+
+/-- **Derivative bound for a test function with values in an interval.** If `h` is almost
+everywhere strongly measurable for the standard normal law and takes values in `[a, b]`, then the
+version `w f_h(w) + h(w) - ∫ h dγ` of `f_h′` is bounded by `b - a` at every `w`, which is
+`|f_h′(w)| ≤ b - a` wherever `h` is continuous; with
+`TauCeti.Probability.lipschitzWith_steinSolution_of_abs_le` it makes `f_h` `(b - a)`-Lipschitz. -/
+theorem abs_mul_steinSolution_add_sub_integral_le {h : ℝ → ℝ}
+    (hm : AEStronglyMeasurable h (gaussianReal 0 1)) {a b : ℝ} (hh : ∀ x, h x ∈ Icc a b)
+    (w : ℝ) :
+    |w * steinSolution h w + h w - ∫ x, h x ∂gaussianReal 0 1| ≤ b - a := by
+  have hint : Integrable h (gaussianReal 0 1) :=
+    .of_mem_Icc a b hm.aemeasurable (ae_of_all _ hh)
+  set Φ := cdf (gaussianReal 0 1) w with hΦ
+  set φ := gaussianPDFReal 0 1 w
+  -- both coefficients of the two-sided representation are nonnegative
+  have hA : 0 ≤ 1 - w * ((1 - Φ) / φ) := by
+    have := one_add_mul_cdf_div_gaussianPDFReal_nonneg (-w)
+    rwa [← one_sub_cdf_div_gaussianPDFReal_eq_cdf_neg_div, neg_mul, ← sub_eq_add_neg] at this
+  have hB : 0 ≤ 1 + w * (Φ / φ) := one_add_mul_cdf_div_gaussianPDFReal_nonneg w
+  -- each integral of `h(w) - h(t)` is at most `b - a` times the mass of its half-line
+  have hle (S : Set ℝ) :
+      |∫ t in S, h w - h t ∂gaussianReal 0 1| ≤ (b - a) * (gaussianReal 0 1).real S := by
+    rw [← Real.norm_eq_abs]
+    refine norm_setIntegral_le_of_norm_le_const (measure_lt_top _ _) fun t _ ↦ ?_
+    rw [Real.norm_eq_abs, abs_le]
+    constructor <;> linarith [(hh w).1, (hh w).2, (hh t).1, (hh t).2]
+  have h₁ := hle (Iic w)
+  have h₂ := hle (Ioi w)
+  rw [← cdf_eq_real, ← hΦ] at h₁
+  rw [Measure.measureReal_Ioi_eq_one_sub_cdf, ← hΦ] at h₂
+  -- the two coefficients, weighted by the masses, add up to `1`
+  have hsum : (1 - w * ((1 - Φ) / φ)) * Φ + (1 + w * (Φ / φ)) * (1 - Φ) = 1 := by ring
+  rw [mul_steinSolution_add_sub_integral_eq_integral_sub hint w, ← hΦ]
+  refine (abs_add_le _ _).trans ?_
+  rw [abs_mul, abs_mul, abs_of_nonneg hA, abs_of_nonneg hB]
+  calc _ ≤ (1 - w * ((1 - Φ) / φ)) * ((b - a) * Φ) + (1 + w * (Φ / φ)) * ((b - a) * (1 - Φ)) :=
+        add_le_add (mul_le_mul_of_nonneg_left h₁ hA) (mul_le_mul_of_nonneg_left h₂ hB)
+    _ = (b - a) * ((1 - w * ((1 - Φ) / φ)) * Φ + (1 + w * (Φ / φ)) * (1 - Φ)) := by ring
+    _ = b - a := by rw [hsum, mul_one]
 
 /-! ### Half-lines -/
 
