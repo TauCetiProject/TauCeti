@@ -38,7 +38,8 @@ The coordinate bounds behind the constants `√2` and `2` are
 * `TauCeti.certifiedOn_ball_iff_le_certifiedRadius`: a ball is certified exactly when its radius
   is at most the certified radius; `TauCeti.certifiedRadius_le_iff` bounds the certified radius
   above by the balls that are not certified; `TauCeti.certifiedRadius_eq_top_iff` and
-  `TauCeti.certifiedRadius_eq_zero` treat the two extreme values.
+  `TauCeti.certifiedRadius_eq_zero` treat the two extreme values, and
+  `TauCeti.certifiedRadius_eq_top_of_subsingleton` gives the value `⊤` with a single class.
 * `TauCeti.certifiedRadius_le_certifiedRadius_ofLp`: the sup-norm certified radius is at most the
   `ℓᵖ` certified radius.
 * `TauCeti.certifiedOn_ball_of_lipschitzWith_gap`: the certificate from one Lipschitz constant
@@ -172,6 +173,12 @@ theorem certifiedRadius_eq_top_iff : certifiedRadius f x i = ⊤ ↔ CertifiedOn
     simp [← coe_nnDist]
   · refine eq_top_iff.2 (ENNReal.le_of_forall_nnreal_lt fun r _ ↦ ?_)
     exact certifiedOn_ball_iff_le_certifiedRadius.1 (h.mono (subset_univ _))
+
+/-- With a single class there is no rival, so every set is certified and the certified radius is
+`⊤`. -/
+@[simp]
+theorem certifiedRadius_eq_top_of_subsingleton [Subsingleton ι] : certifiedRadius f x i = ⊤ :=
+  certifiedRadius_eq_top_iff.2 <| certifiedOn_iff.2 fun _ _ j hj ↦ (hj (Subsingleton.elim j i)).elim
 
 /-- The certified radius is at most `r` exactly when no open ball about `x` of radius greater
 than `r` is certified. -/
