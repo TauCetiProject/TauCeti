@@ -25,7 +25,8 @@ under such products:
   preorders, and by products of finitely many; for nonempty factors, a finite product has one of
   these properties exactly when every factor has it;
 * the product of a preorder with the Knaster property and a ccc preorder is ccc;
-* a product of two preorders is ccc only if each factor with a nonempty partner is.
+* a product of two preorders, or of any family of nonempty preorders, is ccc only if each
+  factor with nonempty partners is, and likewise for the other three properties.
 
 The Knaster hypothesis in the third item cannot simply be dropped: if there is a Suslin tree, the
 tree is ccc as a forcing notion but its product with itself is not. Finiteness of the index type
@@ -43,8 +44,8 @@ antichain of the size of the continuum. All sets and cardinalities are external.
 * `TauCeti.Forcing.isCCC_prod_of_isKnaster_of_isCCC`,
   `TauCeti.Forcing.isCCC_prod_of_isCCC_of_isKnaster`: a Knaster preorder times a ccc preorder is
   ccc.
-* `TauCeti.Forcing.IsCCC.of_prod_left` and its analogues: the factors inherit each property from
-  the product.
+* `TauCeti.Forcing.IsCCC.of_prod_left`, `TauCeti.Forcing.IsCCC.of_pi` and their analogues: the
+  factors inherit each property from the product.
 * `TauCeti.Forcing.isKnaster_prod_iff`, `TauCeti.Forcing.isKnaster_pi_iff` and their analogues.
 
 ## References
@@ -64,6 +65,21 @@ universe u v
 
 variable {P : Type u} {Q : Type v}
 
+/-- Two conditions of a product of two preorders are compatible exactly when their components
+are. -/
+private theorem Prod.exists_le_le_iff [LE P] [LE Q] {x y : P × Q} :
+    (∃ r, r ≤ x ∧ r ≤ y) ↔ (∃ p, p ≤ x.1 ∧ p ≤ y.1) ∧ ∃ q, q ≤ x.2 ∧ q ≤ y.2 :=
+  ⟨fun ⟨r, hrx, hry⟩ ↦ ⟨⟨r.1, hrx.1, hry.1⟩, r.2, hrx.2, hry.2⟩,
+    fun ⟨⟨p, hpx, hpy⟩, q, hqx, hqy⟩ ↦ ⟨(p, q), ⟨hpx, hqx⟩, ⟨hpy, hqy⟩⟩⟩
+
+/-- Two conditions of a product of a family of preorders are compatible exactly when their values
+at each coordinate are. -/
+private theorem Pi.exists_le_le_iff {ι : Type*} {P : ι → Type*} [∀ i, LE (P i)]
+    {x y : ∀ i, P i} : (∃ r, r ≤ x ∧ r ≤ y) ↔ ∀ i, ∃ r, r ≤ x i ∧ r ≤ y i := by
+  refine ⟨fun ⟨r, hrx, hry⟩ i ↦ ⟨r i, hrx i, hry i⟩, fun h ↦ ?_⟩
+  choose r hrx hry using h
+  exact ⟨r, hrx, hry⟩
+
 namespace Set
 
 /-! ### Products of linked and centered sets -/
@@ -73,11 +89,9 @@ section Prod
 variable [LE P] [LE Q] {A : Set P} {B : Set Q}
 
 /-- The product of two linked sets of conditions is linked. -/
-theorem IsLinked.prod (hA : A.IsLinked) (hB : B.IsLinked) : (A ×ˢ B).IsLinked := by
-  refine isLinked_iff.2 fun x hx y hy ↦ ?_
-  obtain ⟨p, hpx, hpy⟩ := isLinked_iff.1 hA x.1 hx.1 y.1 hy.1
-  obtain ⟨q, hqx, hqy⟩ := isLinked_iff.1 hB x.2 hx.2 y.2 hy.2
-  exact ⟨(p, q), Prod.le_def.2 ⟨hpx, hqx⟩, Prod.le_def.2 ⟨hpy, hqy⟩⟩
+theorem IsLinked.prod (hA : A.IsLinked) (hB : B.IsLinked) : (A ×ˢ B).IsLinked :=
+  isLinked_iff.2 fun x hx y hy ↦ Prod.exists_le_le_iff.2
+    ⟨isLinked_iff.1 hA x.1 hx.1 y.1 hy.1, isLinked_iff.1 hB x.2 hx.2 y.2 hy.2⟩
 
 /-- The product of two centered sets of conditions is centered. -/
 theorem IsCentered.prod (hA : A.IsCentered) (hB : B.IsCentered) : (A ×ˢ B).IsCentered := by
@@ -98,10 +112,9 @@ section Pi
 variable {ι : Type*} {P : ι → Type*} [∀ i, LE (P i)] {A : ∀ i, Set (P i)}
 
 /-- The product of a family of linked sets of conditions is linked. -/
-theorem IsLinked.pi (h : ∀ i, (A i).IsLinked) : (univ.pi A).IsLinked := by
-  refine isLinked_iff.2 fun p hp q hq ↦ ?_
-  choose r hrp hrq using fun i ↦ isLinked_iff.1 (h i) (p i) (hp i trivial) (q i) (hq i trivial)
-  exact ⟨r, Pi.le_def.2 hrp, Pi.le_def.2 hrq⟩
+theorem IsLinked.pi (h : ∀ i, (A i).IsLinked) : (univ.pi A).IsLinked :=
+  isLinked_iff.2 fun p hp q hq ↦ Pi.exists_le_le_iff.2 fun i ↦
+    isLinked_iff.1 (h i) (p i) (hp i trivial) (q i) (hq i trivial)
 
 /-- The product of a family of centered sets of conditions is centered. -/
 theorem IsCentered.pi (h : ∀ i, (A i).IsCentered) : (univ.pi A).IsCentered := by
@@ -154,10 +167,8 @@ theorem IsKnaster.prod (hP : IsKnaster P) (hQ : IsKnaster Q) : IsKnaster (P × Q
   -- second components.
   obtain ⟨B, hBA, hB, hBP⟩ := hP.exists_not_countable_subset hA Prod.fst
   obtain ⟨C, hCB, hC, hCQ⟩ := hQ.exists_not_countable_subset hB Prod.snd
-  refine ⟨C, hCB.trans hBA, hC, isLinked_iff.2 fun x hx y hy ↦ ?_⟩
-  obtain ⟨p, hpx, hpy⟩ := hBP x (hCB hx) y (hCB hy)
-  obtain ⟨q, hqx, hqy⟩ := hCQ x hx y hy
-  exact ⟨(p, q), Prod.le_def.2 ⟨hpx, hqx⟩, Prod.le_def.2 ⟨hpy, hqy⟩⟩
+  exact ⟨C, hCB.trans hBA, hC, isLinked_iff.2 fun x hx y hy ↦
+    Prod.exists_le_le_iff.2 ⟨hBP x (hCB hx) y (hCB hy), hCQ x hx y hy⟩⟩
 
 /-- **A Knaster preorder times a ccc preorder is ccc.** If `P` has the Knaster property and `Q`
 has the countable chain condition, then `P × Q` has the countable chain condition. -/
@@ -167,9 +178,8 @@ theorem isCCC_prod_of_isKnaster_of_isCCC (hP : IsKnaster P) (hQ : IsCCC Q) : IsC
   -- An uncountable subfamily has pairwise compatible first components, so its second components
   -- are pairwise incompatible, which the countable chain condition of `Q` forbids.
   obtain ⟨B, hBA, hB, hBP⟩ := hP.exists_not_countable_subset hAc Prod.fst
-  refine hB (hQ.countable_of_pairwise Prod.snd fun x hx y hy hxy ⟨q, hqx, hqy⟩ ↦ ?_)
-  obtain ⟨p, hpx, hpy⟩ := hBP x hx y hy
-  exact hA (hBA hx) (hBA hy) hxy ⟨(p, q), Prod.le_def.2 ⟨hpx, hqx⟩, Prod.le_def.2 ⟨hpy, hqy⟩⟩
+  exact hB (hQ.countable_of_pairwise Prod.snd fun x hx y hy hxy hq ↦
+    hA (hBA hx) (hBA hy) hxy (Prod.exists_le_le_iff.2 ⟨hBP x hx y hy, hq⟩))
 
 /-- **A ccc preorder times a Knaster preorder is ccc.** If `P` has the countable chain condition
 and `Q` has the Knaster property, then `P × Q` has the countable chain condition. -/
@@ -283,32 +293,45 @@ theorem isKnaster_pi [Finite ι] (h : ∀ i, IsKnaster (P i)) : IsKnaster (∀ i
   refine isKnaster_iff.2 fun A hA ↦ ?_
   obtain ⟨t, htA, ht, hcompat⟩ :=
     exists_not_countable_subset_forall_mem_finset h hA id Finset.univ
-  refine ⟨t, htA, ht, isLinked_iff.2 fun p hp q hq ↦ ?_⟩
-  choose r hrp hrq using fun i ↦ hcompat i (Finset.mem_univ i) p hp q hq
-  exact ⟨r, Pi.le_def.2 hrp, Pi.le_def.2 hrq⟩
+  exact ⟨t, htA, ht, isLinked_iff.2 fun p hp q hq ↦
+    Pi.exists_le_le_iff.2 fun i ↦ hcompat i (Finset.mem_univ i) p hp q hq⟩
+
+/-! ### Factors of a product of a family -/
 
 variable [∀ i, Nonempty (P i)]
+
+/-- Each factor of a ccc product of a family of nonempty preorders is ccc. -/
+theorem IsCCC.of_pi (h : IsCCC (∀ i, P i)) (i : ι) : IsCCC (P i) :=
+  h.of_isCoinitial_range (Function.monotone_eval i) (by rw [range_eval]; exact .univ)
+
+/-- Each factor of a product of a family of nonempty preorders with the Knaster property has the
+Knaster property. -/
+theorem IsKnaster.of_pi (h : IsKnaster (∀ i, P i)) (i : ι) : IsKnaster (P i) :=
+  h.of_isCoinitial_range (Function.monotone_eval i) (by rw [range_eval]; exact .univ)
+
+/-- Each factor of a σ-linked product of a family of nonempty preorders is σ-linked. -/
+theorem IsSigmaLinked.of_pi (h : IsSigmaLinked (∀ i, P i)) (i : ι) : IsSigmaLinked (P i) :=
+  h.of_isCoinitial_range (Function.monotone_eval i) (by rw [range_eval]; exact .univ)
+
+/-- Each factor of a σ-centered product of a family of nonempty preorders is σ-centered. -/
+theorem IsSigmaCentered.of_pi (h : IsSigmaCentered (∀ i, P i)) (i : ι) :
+    IsSigmaCentered (P i) :=
+  h.of_isCoinitial_range (Function.monotone_eval i) (by rw [range_eval]; exact .univ)
 
 /-- A product of finitely many nonempty preorders is σ-centered exactly when every factor is. -/
 theorem isSigmaCentered_pi_iff [Finite ι] :
     IsSigmaCentered (∀ i, P i) ↔ ∀ i, IsSigmaCentered (P i) :=
-  ⟨fun h i ↦ h.of_isCoinitial_range (Function.monotone_eval i)
-    (by rw [range_eval]; exact .univ),
-    isSigmaCentered_pi⟩
+  ⟨fun h i ↦ h.of_pi i, isSigmaCentered_pi⟩
 
 /-- A product of finitely many nonempty preorders is σ-linked exactly when every factor is. -/
 theorem isSigmaLinked_pi_iff [Finite ι] :
     IsSigmaLinked (∀ i, P i) ↔ ∀ i, IsSigmaLinked (P i) :=
-  ⟨fun h i ↦ h.of_isCoinitial_range (Function.monotone_eval i)
-    (by rw [range_eval]; exact .univ),
-    isSigmaLinked_pi⟩
+  ⟨fun h i ↦ h.of_pi i, isSigmaLinked_pi⟩
 
 /-- A product of finitely many nonempty preorders has the Knaster property exactly when every
 factor does. -/
 theorem isKnaster_pi_iff [Finite ι] : IsKnaster (∀ i, P i) ↔ ∀ i, IsKnaster (P i) :=
-  ⟨fun h i ↦ h.of_isCoinitial_range (Function.monotone_eval i)
-    (by rw [range_eval]; exact .univ),
-    isKnaster_pi⟩
+  ⟨fun h i ↦ h.of_pi i, isKnaster_pi⟩
 
 end Pi
 
