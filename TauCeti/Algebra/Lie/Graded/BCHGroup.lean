@@ -53,6 +53,25 @@ theorem ker_truncationMap {k l : ℕ} (h : k ≤ l) :
   ext x
   simp
 
+/-- The logarithm of an element of the successive truncation kernel lies in the Lie center. -/
+theorem log_mem_center_of_mem_truncationMap_ker_succ (k : ℕ)
+    {b : BCHGroup (d.truncatedLie ℒ (k + 1))}
+    (hb : b ∈ (truncationMap d ℒ (Nat.le_succ k)).ker) :
+    log b ∈ LieAlgebra.center R (d.truncatedLie ℒ (k + 1)) := by
+  rw [ker_truncationMap, LieSubalgebra.mem_bchSubgroup, LieIdeal.mem_toLieSubalgebra,
+    LieSubmodule.mem_restrictScalars] at hb
+  exact d.ker_truncationMap_succ_le_center ℒ k hb
+
+/-- Right multiplication by an element of the successive truncation kernel adds its logarithm. -/
+theorem log_mul_of_right_mem_truncationMap_ker_succ (k : ℕ)
+    (a : BCHGroup (d.truncatedLie ℒ (k + 1))) {b : BCHGroup (d.truncatedLie ℒ (k + 1))}
+    (hb : b ∈ (truncationMap d ℒ (Nat.le_succ k)).ker) :
+    log (a * b) = log a + log b := by
+  have hc := log_mem_center_of_mem_truncationMap_ker_succ d ℒ k hb
+  have hz := (LieModule.mem_maxTrivSubmodule R _ _ _).mp hc (log a)
+  apply exp.injective
+  simp only [exp_log, exp_add_of_lie_eq_zero hz]
+
 /-- BCH transitions are surjective. -/
 theorem truncationMap_surjective {k l : ℕ} (h : k ≤ l) :
     Function.Surjective (truncationMap d ℒ h) := by

@@ -69,24 +69,6 @@ theorem map_truncatedSignSubgroup {k l : ℕ} (h : k ≤ l) (s : SignType) :
     exact ⟨exp b, (d.mem_truncatedSignSubgroup ℒ θ).mpr (by simpa using hb),
       by rw [truncationMap_exp, he, exp_log]⟩
 
-private theorem log_mem_center_of_mem_truncationMap_ker_succ (k : ℕ)
-    {a : BCHGroup (d.truncatedLie ℒ (k + 1))}
-    (ha : a ∈ (BCHGroup.truncationMap d ℒ (Nat.le_succ k)).ker) :
-    log a ∈ LieAlgebra.center ℚ (d.truncatedLie ℒ (k + 1)) := by
-  rw [ker_truncationMap, LieSubalgebra.mem_bchSubgroup, LieIdeal.mem_toLieSubalgebra,
-    LieSubmodule.mem_restrictScalars] at ha
-  exact d.ker_truncationMap_succ_le_center ℒ k ha
-
-private theorem log_mul_of_right_mem_truncationMap_ker_succ (k : ℕ)
-    (a : BCHGroup (d.truncatedLie ℒ (k + 1)))
-    (b : (BCHGroup.truncationMap d ℒ (Nat.le_succ k)).ker) :
-    log (a * (b : BCHGroup (d.truncatedLie ℒ (k + 1)))) =
-      log a + log (b : BCHGroup (d.truncatedLie ℒ (k + 1))) := by
-  have hc := d.log_mem_center_of_mem_truncationMap_ker_succ ℒ k b.property
-  have hz := (LieModule.mem_maxTrivSubmodule ℚ _ _ _).mp hc (log a)
-  apply exp.injective
-  simp only [exp_log, exp_add_of_lie_eq_zero hz]
-
 private theorem exp_signDecomposition_log_mem_truncationMap_ker_succ (k : ℕ)
     (a : (BCHGroup.truncationMap d ℒ (Nat.le_succ k)).ker) (s : SignType) :
     exp (signDecomposition (d.truncatedGrading ℒ (k + 1)) θ (log a) s :
@@ -124,8 +106,8 @@ private theorem bijective_mul_kernelSigns (k : ℕ) :
       log (((f .pos : p.ker) * f .zero * f .neg : p.ker) : BCHGroup (d.truncatedLie ℒ (k + 1))) =
         ∑ s, log ((f s : p.ker) : BCHGroup (d.truncatedLie ℒ (k + 1))) := by
     rw [Subgroup.coe_mul, Subgroup.coe_mul,
-      d.log_mul_of_right_mem_truncationMap_ker_succ ℒ k _ (f .neg : p.ker),
-      d.log_mul_of_right_mem_truncationMap_ker_succ ℒ k _ (f .zero : p.ker)]
+      log_mul_of_right_mem_truncationMap_ker_succ d ℒ k _ (f .neg : p.ker).property,
+      log_mul_of_right_mem_truncationMap_ker_succ d ℒ k _ (f .zero : p.ker).property]
     simp only [SignType.sum_univ, SignType.pos_eq_one, SignType.zero_eq_zero,
       SignType.neg_eq_neg_one]
   refine ⟨?_, ?_⟩
@@ -163,7 +145,7 @@ private theorem bijective_mul_truncatedSigns (k : ℕ) :
       intro a ha
       rw [Subgroup.mem_center_iff]
       intro b
-      have ha' := d.log_mem_center_of_mem_truncationMap_ker_succ ℒ k ha
+      have ha' := log_mem_center_of_mem_truncationMap_ker_succ d ℒ k ha
       have hz := (LieModule.mem_maxTrivSubmodule ℚ _ _ _).mp ha' (log b)
       simpa only [exp_log] using (commute_exp_of_lie_eq_zero hz).eq
     have hbottom : Function.Bijective (fun (a :

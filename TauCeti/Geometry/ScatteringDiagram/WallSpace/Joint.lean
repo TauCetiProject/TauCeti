@@ -166,17 +166,12 @@ theorem homogeneousComponent_mem_iSup_wall_of_mem_transverseJointSubmodule {x : 
     (hx : x ∈ H.transverseJointSubmodule W) (n : Γ) :
     homogeneousComponent ℒ n x ∈
       ⨆ m : {m : Λ →+ ℤ // ∀ v ∈ W, m v = 0}, H.wall n m := by
-  let S := ⨆ m : {m : Λ →+ ℤ // ∀ v ∈ W, m v = 0}, H.wall n m
-  suffices hmap : (H.transverseJointSubmodule W).map (homogeneousComponent ℒ n) ≤ S from
-    hmap (Submodule.mem_map_of_mem hx)
-  rw [H.transverseJointSubmodule_eq_iSup, Submodule.map_iSup]
-  refine iSup_le fun p => Submodule.map_le_iff_le_comap.mpr fun y hy => ?_
-  rw [Submodule.mem_comap]
-  by_cases hn : p.val.1 = n
-  · rw [homogeneousComponent_apply_of_mem ℒ (hn ▸ H.wall_le_piece _ _ hy)]
-    exact Submodule.mem_iSup_of_mem p.val.2 (hn ▸ hy)
-  · rw [homogeneousComponent_apply_of_mem_ne ℒ (H.wall_le_piece _ _ hy) hn]
-    exact S.zero_mem
+  rw [H.transverseJointSubmodule_eq_iSup] at hx
+  refine homogeneousComponent_mem_of_mem_iSup ℒ
+    (fun p : {p : JointIndex Γ W // ρ p.1 ∉ W} => p.val.1)
+    (fun _ => H.wall_le_piece _ _) (fun p hp => ?_) hx
+  rw [hp]
+  exact le_iSup (fun m : {m : Λ →+ ℤ // ∀ v ∈ W, m v = 0} => H.wall n m) p.val.2
 
 variable {W} in
 /-- A transverse element has zero component in every degree whose geometric

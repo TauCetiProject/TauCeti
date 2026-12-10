@@ -97,18 +97,15 @@ theorem loopObstruction_eq_zero_iff :
 @[simp]
 theorem loopObstruction_comp (q : AdmissiblePLPath x x) :
     D.loopObstruction hk (p.comp q) = D.loopObstruction hk p + D.loopObstruction hk q := by
-  let A : BCHGroup (d.truncatedLie ℒℚ (k + 1)) := D.levelPathProduct (k + 1) p
-  let B : BCHGroup (d.truncatedLie ℒℚ (k + 1)) := D.levelPathProduct (k + 1) q
-  have hcenter : log A ∈ LieAlgebra.center ℚ (d.truncatedLie ℒℚ (k + 1)) :=
-    D.loopObstruction_mem_center hk p
-  have hzero : ⁅log B, log A⁆ = 0 :=
-    (LieModule.mem_maxTrivSubmodule ℚ _ _ _).mp hcenter (log B)
-  have hprod : log (L := d.truncatedLie ℒℚ (k + 1)) (D.levelPathProduct (k + 1) (p.comp q)) =
-      log (B * A) :=
-    congrArg (log (L := d.truncatedLie ℒℚ (k + 1))) (D.levelPathProduct_comp (k + 1) p q)
+  let a : BCHGroup (d.truncatedLie ℒℚ (k + 1)) := D.levelPathProduct (k + 1) p
+  have hp : a ∈ (truncationMap d ℒℚ (Nat.le_succ k)).ker := by
+    rw [ker_truncationMap, LieSubalgebra.mem_bchSubgroup, LieIdeal.mem_toLieSubalgebra,
+      LieSubmodule.mem_restrictScalars]
+    exact (D.loopObstruction hk p).property
   apply Subtype.ext
-  simp only [coe_loopObstruction, LieSubmodule.coe_add, hprod]
-  exact (log_mul B A).trans ((bch_eq_add_of_lie_eq_zero hzero).trans (add_comm _ _))
+  simp only [coe_loopObstruction, LieSubmodule.coe_add, D.levelPathProduct_comp]
+  exact (log_mul_of_right_mem_truncationMap_ker_succ d ℒℚ k
+    (D.levelPathProduct (k + 1) q) hp).trans (add_comm _ _)
 
 end Successor
 
@@ -236,12 +233,15 @@ theorem homogeneousComponent_log_levelPathProduct_mem_wallBracketNormal
   have hnt : ρ n ∉ f.ker ⊓ g.ker := by
     intro ht
     exact hn (Set.mem_preimage.mp (hpre ▸ ht))
-  have hle : (⨆ m : {m : Λ →+ ℤ // ∀ v ∈ f.ker ⊓ g.ker, m v = 0}, (Hₖ).wall n m) ≤
-      (Hₖ).wall n (wallBracketNormal ρ n n f g) :=
-    iSup_le fun m =>
-      (Hₖ).wall_le_wall_wallBracketNormal_of_inf_ker_le f g m.val hnt
-        (fun v hv => AddMonoidHom.mem_ker.mpr (m.property v hv))
-  exact (D.homogeneousComponent_log_levelPathProduct_loop_eq p n hfull).symm ▸ hle hmem
+  have hsup :
+      (⨆ m : {m : Λ →+ ℤ // ∀ v ∈ (↑(f.ker ⊓ g.ker) : Set Λ), m v = 0}, (Hₖ).wall n m) =
+        ⨆ (m : Λ →+ ℤ) (_ : f.ker ⊓ g.ker ≤ m.ker), (Hₖ).wall n m := by
+    rw [iSup_subtype]
+    refine iSup_congr fun m => iSup_congr_Prop ?_ (fun _ => rfl)
+    exact ⟨fun hm _ hv => AddMonoidHom.mem_ker.mpr (hm _ hv),
+      fun hm _ hv => AddMonoidHom.mem_ker.mp (hm hv)⟩
+  rw [hsup, (Hₖ).iSup_wall_eq_wall_wallBracketNormal_of_notMem_inf_ker f g hnt] at hmem
+  exact (D.homogeneousComponent_log_levelPathProduct_loop_eq p n hfull).symm ▸ hmem
 
 include hfull in
 /-- At a nonempty rational-normal joint, the transverse degree component of the
@@ -255,25 +255,21 @@ theorem exists_homogeneousComponent_log_levelPathProduct_mem_wall
     ∃ m : Λ →+ ℤ, m ≠ 0 ∧
       (h.realCharacter m).ker = (affineSpan ℝ P).direction ⊔ ℝ ∙ i (ρ n) ∧
       homogeneousComponent Gₖ n (levelLog (D.levelPathProduct k p)) ∈ (Hₖ).wall n m := by
-  obtain ⟨m, hm, hker⟩ := hP.exists_swept_direction_normal hne hdim (ρ n) hn
-  obtain ⟨f, g, -, hfg⟩ := hP.exists_direction_eq_inf_ker hne hdim
+  obtain ⟨f, g, hind, hfg⟩ := hP.exists_direction_eq_inf_ker hne hdim
+  have hn' := hfg ▸ hn
+  have hm : wallBracketNormal ρ n n f g = f (ρ n) • g - g (ρ n) • f := by
+    ext v
+    simp [wallBracketNormal_apply]
   have hnormal (S : Finset (D.active k × ℤ)) (hS : S ∈ p.signedCrossingEvents ν)
       (a : D.active k × ℤ) (ha : a ∈ S) :
       (h.realCharacter f).ker ⊓ (h.realCharacter g).ker ≤ (ν a.1).ker := by
     rw [← hfg, ← (D.wall a.1).direction_support]
     exact AffineSubspace.direction_le (affineSpan_mono ℝ (hcross S hS a ha))
-  have hmem := D.homogeneousComponent_log_levelPathProduct_mem_wallBracketNormal
-    p hfull f g (hfg ▸ hn) hnormal
-  have heq : (wallBracketNormal ρ n n f g).ker = m.ker := by
-    have hnormalEq : wallBracketNormal ρ n n f g = f (ρ n) • g - g (ρ n) • f := by
-      ext v
-      simp [wallBracketNormal_apply]
-    have hr : (h.realCharacter (wallBracketNormal ρ n n f g)).ker = (h.realCharacter m).ker := by
-      rw [hnormalEq, h.ker_realCharacter_apply_smul_sub_apply_smul f g _ (hfg ▸ hn), ← hfg, hker]
-    ext v
-    simpa only [AddMonoidHom.mem_ker, LinearMap.mem_ker, h.realCharacter_apply,
-      Int.cast_eq_zero] using SetLike.ext_iff.mp hr (i v)
-  exact ⟨m, hm, hker, ((Hₖ).wall_eq_of_ker_eq n heq) ▸ hmem⟩
+  refine ⟨wallBracketNormal ρ n n f g, ?_, ?_,
+    D.homogeneousComponent_log_levelPathProduct_mem_wallBracketNormal p hfull f g hn' hnormal⟩
+  · rw [hm]
+    exact h.apply_smul_sub_apply_smul_ne_zero f g hind hn'
+  · rw [hm, h.ker_realCharacter_apply_smul_sub_apply_smul f g _ hn', ← hfg]
 
 end Homogeneous
 

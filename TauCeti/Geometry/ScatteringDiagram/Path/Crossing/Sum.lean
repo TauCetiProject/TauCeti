@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ScatteringDiagram.Path.Product
+import TauCeti.Combinatorics.Quiver.Path.Weight
 
 /-!
 # Additive crossing sums
@@ -52,13 +53,9 @@ theorem wallCrossingSum_def (p : AdmissiblePLPath x y) (ν : ι → V →ₗ[ℝ
     p.wallCrossingSum ν c =
       ((p.signedCrossingEvents ν).map (fun S => ∑ a ∈ S, a.2 • c a.1)).sum := by
   classical
-  simp only [wallCrossingSum_eq_sum_flatMap, List.flatMap_def, List.map_flatten, List.sum_flatten,
-    List.map_map, List.map_reverse, List.sum_reverse, Function.comp_def]
-  congr 1
-  apply List.map_congr_left
-  intro S _
-  rw [← List.sum_toFinset _ (Finset.nodup_toList S)]
-  simp
+  simp only [wallCrossingSum, wallPathProduct_eq_prod_signedCrossingEvents, toAdd_list_sum,
+    List.map_map, Function.comp_def, toAdd_zpow, toAdd_ofAdd, Finset.sum_map_toList,
+    List.map_reverse, List.sum_reverse]
 
 /-- The empty path has zero crossing sum. -/
 @[simp]
@@ -172,11 +169,32 @@ theorem wallCrossingSum_eq_sum_side_sub (p : AdmissiblePLPath x y)
     by_cases hj : c j = 0
     · simp [hj]
     · rw [crossingExponent_eq_side_sub u v (ν j) (b j) j (hW j hj)]
-  induction p with
-  | nil => simp
-  | cons p e ih =>
-    rw [← comp_toPath_eq_cons, wallCrossingSum_comp, ih, he, ← Finset.sum_add_distrib]
-    simp only [← add_zsmul, sub_add_sub_cancel]
+  let side (u : WallComplement W) : E := ∑ j, (if b j < ν j u.val then 1 else 0 : ℤ) • c j
+  have hside (u v : WallComplement W) : side u - side v = ∑ j,
+      ((if b j < ν j u.val then 1 else 0 : ℤ) -
+        (if b j < ν j v.val then 1 else 0)) • c j := by
+    simp only [side, sub_eq_add_neg, add_zsmul, neg_zsmul, Finset.sum_add_distrib,
+      Finset.sum_neg_distrib]
+  rw [wallCrossingSum, wallPathProduct_eq_unop_weight, ← MulOpposite.coe_symm_opMulEquiv,
+    map_weight]
+  simp only [MulOpposite.coe_symm_opMulEquiv, MulOpposite.unop_op]
+  have hweight :
+      p.weight (fun e => segmentPathProduct ν (Multiplicative.ofAdd ∘ c)
+        (fun _ _ _ => Commute.all _ _) e) =
+      p.weight (fun e => Multiplicative.ofAdd (e.toPath.wallCrossingSum ν c)) := by
+    apply weight_congr
+    intro u v e
+    simp only [wallCrossingSum, wallPathProduct_toPath, ofAdd_toAdd]
+  rw [hweight, weight_ofAdd, toAdd_ofAdd]
+  calc
+    _ = p.addWeight (fun {u v} _ => -(-side u) + 0 + (-side v)) := by
+      apply addWeight_congr
+      intro u v e
+      rw [he, ← hside]
+      simp only [neg_neg, add_zero, sub_eq_add_neg]
+    _ = _ := by
+      rw [p.addWeight_neg_add_add (fun u => -side u) (fun _ => 0), ← hside]
+      simp only [addWeight_const, nsmul_zero, neg_neg, add_zero, sub_eq_add_neg]
 
 /-- Linear contributions of full affine hyperplanes cancel along a closed admissible path,
 even in the presence of arbitrary walls with zero coefficients. -/
