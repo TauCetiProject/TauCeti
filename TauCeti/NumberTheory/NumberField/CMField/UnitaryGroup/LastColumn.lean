@@ -71,25 +71,6 @@ private theorem frame_sum_standard_fst_mulVec_single (x : adelicUnitaryGroup E s
   | inl i => simp
   | inr i => cases i; simp
 
-/-- In the standard space, every standard basis vector has length `√f`, where `f` is the
-number of infinite places. -/
-@[simp]
-theorem vectorLength_standard_single {κ : Type*} [Fintype κ] [DecidableEq κ] (j : κ) :
-    (standard E κ).vectorLength (Pi.single j 1) = √(Fintype.card (InfinitePlace E) : ℝ) := by
-  -- the standard frame is `1`, so the archimedean coordinates are those of the unit vector
-  have hcoord (i : κ) (w : InfinitePlace E) :
-      (standard E κ).archCoords (Pi.single j 1) (i, w) = (Pi.single j 1 : κ → ℂ) i := by
-    rw [archCoords_apply, frame_standard, Prod.fst_one, inv_one, Units.val_one, one_mulVec,
-      Function.comp_apply]
-    by_cases h : i = j
-    · subst h
-      rw [Pi.single_eq_same, map_one, Pi.single_eq_same]
-      simpa using map_one (infiniteAdeleToComplex E w)
-    · rw [Pi.single_eq_of_ne h, map_zero, Pi.single_eq_of_ne h]
-      simp
-  rw [vectorLength_def, EuclideanSpace.norm_eq, Fintype.sum_prod_type, Finset.sum_comm]
-  simp [hcoord, Pi.single_apply, apply_ite (fun z : ℂ ↦ ‖z‖ ^ 2)]
-
 /-- In a frame moved by the smaller group, the standard last vector has length `√f`, where `f`
 is the number of infinite places. -/
 @[simp]
@@ -154,9 +135,8 @@ theorem vectorLength_smul_sum_standard_col_le (x k : adelicUnitaryGroup E s)
         (Finset.singleton_subset_iff.mpr (Finset.mem_univ w))
         (fun _ _ ↦ norm_nonneg _) (fun v _ _ ↦ hnorm v)
   refine le_of_sq_le_sq ?_ (by positivity)
-  rw [vectorLength_def, EuclideanSpace.norm_sq_eq, Fintype.sum_prod_type, Finset.sum_comm,
-    mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)]
-  simp_rw [V.archCoords_smul_sum_standard_col x k γ]
+  rw [vectorLength_sq_eq_sum_norm_archCoordsAt_sq, mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)]
+  simp_rw [EuclideanSpace.norm_sq_eq, archCoordsAt_apply, V.archCoords_smul_sum_standard_col x k γ]
   calc
     _ ≤ ∑ _w : InfinitePlace E, (∏ v, ‖A v‖) ^ 2 := Finset.sum_le_sum fun w _ ↦
       (hcol w).trans (pow_le_pow_left₀ (norm_nonneg _) (hprod w) 2)
