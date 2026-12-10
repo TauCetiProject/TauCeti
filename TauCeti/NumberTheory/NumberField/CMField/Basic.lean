@@ -12,6 +12,7 @@ public import TauCeti.Analysis.Complex.Basic
 public import TauCeti.FieldTheory.Galois.Hilbert90
 public import TauCeti.RingTheory.Norm.Quadratic
 import TauCeti.FieldTheory.Galois.Restriction
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.RingTheory.Ideal.Pointwise
@@ -98,6 +99,19 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   subfield of a degree-`2` CM field has degree `1` over `ℚ`.
 * `NumberField.IsCMField.map_mem_unitaryGroup`: a matrix with `γᴴ * γ = 1` over a CM field is
   unitary at every complex embedding.
+* `NumberField.IsCMField.apply_conjTranspose_mul_self_apply` (and its `embedding_` form),
+  `NumberField.IsCMField.sum_sq_mulVec_eq_of_conjTranspose_mul_eq_diagonal`: `w ((yᴴ y) i i)` is
+  the squared length at `w` of the column `y i`, and if `yᴴ y = diagonal q`, then
+  `∑ i, w (q i) * w (c i) ^ 2` is that of `y c`; `apply_conjTranspose_mul_self_apply_pos`:
+  `w ((yᴴ y) i i) > 0` if the column `y i` is nonzero.
+
+## Attribution
+
+`sum_sq_mulVec_eq_of_conjTranspose_mul_eq_diagonal` is adapted from grh-lean
+(https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207,
+Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`grh/src/New/Spanning/RemainingTerms/SiegelLemma.lean`, declaration
+`New.Filling.norm_archCoords_mulVec`.
 
 ## References
 
@@ -167,6 +181,13 @@ theorem star_apply_mul_apply_eq_apply_iff {φ : K →+* ℂ} {x a : K} :
     star (φ x) * φ x = φ a ↔ star x * x = a := by
   rw [← φ.injective.eq_iff, map_mul, star_eq_complexConj, complexEmbedding_complexConj,
     starRingEnd_apply]
+
+variable {K} in
+/-- At a complex embedding `φ` of a CM field, `φ (star z * z) = ‖φ z‖ ^ 2`. -/
+theorem _root_.RingHom.map_star_mul_self (φ : K →+* ℂ) (z : K) :
+    φ (star z * z) = ((‖φ z‖ ^ 2 : ℝ) : ℂ) := by
+  rw [map_mul, star_eq_complexConj, complexEmbedding_complexConj, Complex.conj_mul',
+    Complex.ofReal_pow]
 
 variable {K} in
 /-- An element of a CM field fixed by complex conjugation is real under every complex
@@ -503,3 +524,50 @@ theorem apply_eq_one_of_mul_complexConj_eq_one {E : Type*} [Field E] [CharZero E
   exact (sq_eq_sq₀ (apply_nonneg v u) zero_le_one).mp (by simpa [sq] using hu')
 
 end NumberField.InfinitePlace
+
+namespace NumberField.IsCMField
+
+open Matrix
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {κ ι : Type*} [Fintype κ]
+
+/-- `w.embedding ((yᴴ * y) i i)` is the real number `∑ k, w (y k i) ^ 2`. -/
+theorem embedding_conjTranspose_mul_self_apply (y : Matrix κ ι E) (w : InfinitePlace E) (i : ι) :
+    w.embedding ((yᴴ * y) i i) = ((∑ k, w (y k i) ^ 2 : ℝ) : ℂ) := by
+  rw [Matrix.mul_apply, map_sum, Complex.ofReal_sum]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [conjTranspose_apply, RingHom.map_star_mul_self, w.norm_embedding_eq]
+
+/-- At every infinite place `w`, `w ((yᴴ * y) i i)` is the squared length at `w` of the `i`-th
+column of `y`. -/
+theorem apply_conjTranspose_mul_self_apply (y : Matrix κ ι E) (w : InfinitePlace E) (i : ι) :
+    w ((yᴴ * y) i i) = ∑ k, w (y k i) ^ 2 := by
+  rw [← w.norm_embedding_eq, embedding_conjTranspose_mul_self_apply,
+    Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+
+/-- If the `i`-th column of `y` is nonzero, then `w ((yᴴ * y) i i) > 0`. -/
+theorem apply_conjTranspose_mul_self_apply_pos {y : Matrix κ ι E} {i : ι} (hi : y.col i ≠ 0)
+    (w : InfinitePlace E) : 0 < w ((yᴴ * y) i i) := by
+  refine w.pos_iff.2 fun h0 ↦ hi (funext fun k ↦ ?_)
+  have h := apply_conjTranspose_mul_self_apply y w i
+  rw [h0, map_zero, eq_comm, Finset.sum_eq_zero_iff_of_nonneg fun _ _ ↦ by positivity] at h
+  simpa using h k (Finset.mem_univ k)
+
+/-- If the columns of `y` are orthogonal, `yᴴ y = diagonal q`, then at every infinite place `w`
+the squared length of `y c` is `∑ i, w (q i) * w (c i) ^ 2`. -/
+theorem sum_sq_mulVec_eq_of_conjTranspose_mul_eq_diagonal [Fintype ι] [DecidableEq ι]
+    {y : Matrix κ ι E} {q : ι → E} (hq : yᴴ * y = diagonal q) (w : InfinitePlace E) (c : ι → E) :
+    ∑ k, w ((y *ᵥ c) k) ^ 2 = ∑ i, w (q i) * w (c i) ^ 2 := by
+  have hdot : star (y *ᵥ c) ⬝ᵥ (y *ᵥ c) = ∑ i, q i * (star (c i) * c i) := by
+    rw [← star_dotProduct_conjTranspose_mul_mulVec y y c c, hq]
+    simp only [dotProduct, mulVec_diagonal, Pi.star_apply]
+    exact Finset.sum_congr rfl fun i _ ↦ by ring
+  have hqi (i : ι) : q i = (yᴴ * y) i i := by rw [hq, diagonal_apply_eq]
+  have h := congrArg w.embedding hdot
+  rw [dotProduct, map_sum, map_sum] at h
+  simp only [Pi.star_apply, map_mul, hqi, embedding_conjTranspose_mul_self_apply] at h
+  simp only [← map_mul, RingHom.map_star_mul_self, w.norm_embedding_eq] at h
+  simp only [hqi, apply_conjTranspose_mul_self_apply]
+  exact_mod_cast h
+
+end NumberField.IsCMField

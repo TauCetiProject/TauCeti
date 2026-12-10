@@ -54,6 +54,19 @@ power `2_∞ ^ N` makes `a 2_∞ ^ N b` a nonzero element `ξ ∈ K` for some `b
   entry of `y⁻¹ Y D(x)⁻¹` is `2_∞ ^ (-x j)` times the `i`-th coordinate of `y⁻¹ Y_j`.
 * `Matrix.GeneralLinearGroup.exists_isCompact_forall_exists_inv_mul_map_mul_inv_diagGL_mem`:
   reduction theory by dyadic profiles.
+* `Matrix.GeneralLinearGroup.frameLength_prodEquiv_symm_diagGL_sq`: the squared frame length at
+  the adelic matrix with diagonal infinite part `diag d`.
+* `Matrix.GeneralLinearGroup.det_prodEquiv_symm_diagGL`: the determinant of the adelic matrix
+  with infinite part `diag (δ i)_∞` and finite part `a`, for ideles `δ i` with finite part `1`.
+
+## Attribution
+
+`Matrix.GeneralLinearGroup.frameLength_prodEquiv_symm_diagGL_sq` is adapted from
+`New.Filling.frameLength_mkAdelicGL` in `grh/src/New/Spanning/RemainingTerms/SiegelLemma.lean` of
+grh-lean (https://github.com/lsernau/grh-lean at commit
+72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC). There the
+infinite part is an arbitrary matrix `r v` at each place of a CM field; here it is diagonal, over
+any number field.
 
 ## References
 
@@ -270,5 +283,51 @@ theorem exists_isCompact_forall_exists_inv_mul_map_mul_inv_diagGL_mem :
       rw [Nat.cast_pow, Nat.cast_ofNat]
       exact hvol.trans' (le_mul_of_one_le_left (by positivity) h1)
     exact (Int.zpow_le_iff_le_log (Nat.one_lt_two_pow finrank_pos.ne') hC).1 h2
+
+/-- At the adelic matrix with infinite part `diag d` and finite part `a`, the squared length of
+`c ∈ K^ι` is `∑ i, ∑ w, w (c i) ^ 2 / ‖(d i) w‖ ^ 2`. -/
+theorem frameLength_prodEquiv_symm_diagGL_sq (d : ι → (InfiniteAdeleRing K)ˣ) (a : GL ι 𝔸ᶠ[K])
+    (c : ι → K) :
+    GeneralLinearGroup.frameLength
+        ((GeneralLinearGroup.prodEquiv ι _ _).symm (diagGL d, a) : GL ι 𝔸[K]) c ^ 2 =
+      ∑ i, ∑ w : InfinitePlace K, w (c i) ^ 2 / ‖(d i : InfiniteAdeleRing K) w‖ ^ 2 := by
+  set g : GL ι 𝔸[K] := (GeneralLinearGroup.prodEquiv ι _ _).symm (diagGL d, a)
+  rw [GeneralLinearGroup.frameLength_def, Real.sq_sqrt (by positivity)]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun w _ ↦ ?_
+  have hM : (↑g⁻¹ : Matrix ι ι 𝔸[K]).map (RingHom.fst _ _) =
+      diagonal fun i ↦ (((d i)⁻¹ : (InfiniteAdeleRing K)ˣ) : InfiniteAdeleRing K) := by
+    rw [← diagGL_coe, ← Pi.inv_def, map_inv]
+    simp only [g, ← map_inv, Prod.inv_mk, GeneralLinearGroup.val_prodEquiv_symm_apply]
+    -- `(prodRingEquiv _ _).symm` followed by `map (RingHom.fst _ _)` is `Prod.fst` entrywise by
+    -- definition; `apply_symm_apply` does not apply without extra type ascriptions.
+    rfl
+  have hcoord := RingHom.map_mulVec (RingHom.fst _ _) (↑g⁻¹ : Matrix ι ι 𝔸[K])
+    (algebraMap K 𝔸[K] ∘ c) i
+  rw [hM, mulVec_diagonal, RingHom.coe_fst] at hcoord
+  have hinv : (((d i)⁻¹ : (InfiniteAdeleRing K)ˣ) : InfiniteAdeleRing K) w =
+      ((d i : InfiniteAdeleRing K) w)⁻¹ := by
+    exact (Units.coe_map_inv (Pi.evalMonoidHom _ w) (d i)).symm.trans (Units.val_inv_eq_inv_val _)
+  rw [hcoord, Function.comp_apply, Function.comp_apply, AdeleRing.algebraMap_fst_def,
+    InfiniteAdeleRing.mul_apply, InfiniteAdeleRing.algebraMap_apply, hinv, ← div_eq_inv_mul,
+    norm_div, div_pow]
+  exact congrArg (· ^ 2 / _) (AbsoluteValue.Completion.norm_coe _)
+
+/-- The determinant of the adelic matrix with infinite part `diag (δ i)_∞` and finite part `a`,
+for ideles `δ i` with finite part `1`, is `∏ i, δ i` times `det a`. -/
+theorem det_prodEquiv_symm_diagGL (δ : ι → IdeleGroup (𝓞 K) K)
+    (hδ : ∀ i, (δ i : 𝔸[K]).2 = 1) (a : GL ι 𝔸ᶠ[K]) :
+    GeneralLinearGroup.det ((GeneralLinearGroup.prodEquiv ι _ _).symm
+        (diagGL fun i ↦ (Units.map (MonoidHom.fst _ _) (δ i) : (InfiniteAdeleRing K)ˣ), a) :
+          GL ι 𝔸[K]) =
+      (∏ i, δ i) * IdeleGroup.ofFiniteIdele (𝓞 K) K (GeneralLinearGroup.det a) := by
+  refine Units.ext ?_
+  rw [GeneralLinearGroup.val_det_apply, GeneralLinearGroup.val_prodEquiv_symm_apply,
+    det_prodRingEquiv_symm]
+  refine Prod.ext ?_ ?_
+  -- `Units.map (MonoidHom.fst _ _)` is `Prod.fst` on the underlying adeles.
+  · simp only [diagGL_coe, Units.coe_map, det_diagonal, Units.val_mul, Units.coe_prod,
+      IdeleGroup.coe_ofFiniteIdele, val_det_apply, Prod.fst_mul, Prod.fst_prod, mul_one]
+    rw [MonoidHom.coe_fst]
+  · simp [Units.coe_prod, Prod.snd_prod, hδ, GeneralLinearGroup.val_det_apply]
 
 end Matrix.GeneralLinearGroup
