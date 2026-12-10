@@ -22,6 +22,7 @@ commutative monoid with one, the count being cast from `ℕ`.
 ## Main results
 
 * `Finsupp.card_toMultiset_eq_degree`: `card (toMultiset e) = e.degree`.
+* `Finsupp.sum_map_toMultiset`: the sum of mapped multiset entries counts their multiplicities.
 * `Finsupp.toMultiset_add_single_one`: `toMultiset (e + single a 1) = a ::ₘ toMultiset e`.
 * `Finsupp.induction_add_single_one`: induction on exponent vectors by unit steps.
 * `Finsupp.toMultiset_sum_single_one`: `toMultiset (∑ i ∈ s, single (p i) 1) = s.val.map p`.
@@ -63,6 +64,14 @@ theorem card_toMultiset_eq_degree {α : Type*} (d : α →₀ ℕ) :
     Multiset.card d.toMultiset = d.degree := by
   rw [card_toMultiset, degree_apply]
   rfl
+
+/-- Summing values over the multiset of a finitely supported multiplicity function weights each
+value by its multiplicity. -/
+theorem sum_map_toMultiset {α A : Type*} [AddCommMonoid A] (s : α →₀ ℕ) (f : α → A) :
+    (s.toMultiset.map f).sum = s.sum (fun a n ↦ n • f a) := by
+  rw [toMultiset_apply, multiset_map_sum, multiset_sum_sum]
+  simp only [Multiset.map_nsmul, Multiset.map_singleton, Multiset.sum_nsmul, Multiset.sum_singleton,
+    Finsupp.sum]
 
 /-- Adding one unit step at `a` to an exponent vector conses `a` onto its multiset. -/
 theorem toMultiset_add_single_one {α : Type*} (e : α →₀ ℕ) (a : α) :

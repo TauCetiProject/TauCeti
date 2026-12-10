@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.FiniteCWType
 public import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
 public import TauCeti.Geometry.Lie.Subgroup.Torus
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
@@ -26,7 +27,9 @@ that the coadjoint stabilizer of the covector `B μ` is `T`
 (`IsMaximalTorus.stabilizer_coadjointRepresentation_eq_of_closedOneParameterSubgroup_eq`, in the
 namespace `TauCeti.Lie`), so that the coadjoint orbit of `B μ` is the full flag manifold `G ⧸ T`.
 In particular every maximal torus is a coadjoint stabilizer
-(`TauCeti.Lie.IsMaximalTorus.exists_stabilizer_coadjointRepresentation_eq`). For an element of a
+(`TauCeti.Lie.IsMaximalTorus.exists_stabilizer_coadjointRepresentation_eq`), and the Euler
+characteristic of `G ⧸ T`, which counts the critical points of a Morse height on that orbit, is
+positive (`TauCeti.Lie.IsMaximalTorus.eulerChar_quotient_pos`). For an element of a
 root-plane decomposition the stabilizer is `T` exactly when no root vanishes at it
 (`TauCeti.IsRootPlaneDecomposition.stabilizer_coadjointRepresentation_apply_eq_iff`); a generator
 needs no root-plane decomposition.
@@ -67,6 +70,7 @@ In the namespace `TauCeti.Lie`:
   generator `μ` of the maximal torus `T`, the coadjoint stabilizer of `B μ` is `T`.
 * `IsMaximalTorus.exists_stabilizer_coadjointRepresentation_eq`: every maximal torus
   is the coadjoint stabilizer of some covector, so `G ⧸ T` is a coadjoint orbit.
+* `IsMaximalTorus.eulerChar_quotient_pos`: the Euler characteristic of `G ⧸ T` is positive.
 
 ## References
 
@@ -137,5 +141,16 @@ theorem IsMaximalTorus.exists_stabilizer_coadjointRepresentation_eq {T : Subgrou
     exists_bilinForm_isInvariantForm_adjointRepresentation (I := I) (G := G)
   obtain ⟨μ, hμ⟩ := hT.isTorus.exists_closedOneParameterSubgroup_eq I
   exact ⟨B μ, hT.stabilizer_coadjointRepresentation_eq_of_closedOneParameterSubgroup_eq hB hB' hμ⟩
+
+variable (I) in
+include I in
+/-- **The full flag manifold has positive Euler characteristic.** For a maximal torus `T` of a
+compact connected Lie group `G`, the flag manifold `G ⧸ T` is a coadjoint orbit, and the Euler
+characteristic of a coadjoint orbit counts the critical points of a Morse height. So
+`0 < χ(G ⧸ T)`. -/
+theorem IsMaximalTorus.eulerChar_quotient_pos {T : Subgroup G} (hT : IsMaximalTorus T)
+    [FiniteCWType (G ⧸ T)] : 0 < eulerChar (G ⧸ T) := by
+  obtain ⟨ν, rfl⟩ := hT.exists_stabilizer_coadjointRepresentation_eq (I := I)
+  exact ν.eulerChar_quotient_stabilizer_coadjointRepresentation_pos
 
 end TauCeti.Lie

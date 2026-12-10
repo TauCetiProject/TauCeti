@@ -10,6 +10,7 @@ public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Basic
 public import TauCeti.CategoryTheory.FiberedCategory.Opposite
 public import TauCeti.CategoryTheory.Bicategory.Span.Adjunction
 public import Mathlib.CategoryTheory.Limits.EpiMono
+import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Adjunction.Basic
 
 /-!
 # Span equipment properties: companions, restrictions, extensions, and checks
@@ -544,63 +545,60 @@ end Extension
 
 section AdjunctionChecks
 
+private noncomputable def companionData {a b : SpanDbl C} (f : a ⟶ b) : Companion f where
+  loose := companion f
+  unit := companionUnit f
+  counit := companionCounit f
+  unit_vcomp_counit := companionUnit_vcomp_counit f
+  leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor := companionUnit_hcomp_counit f
+
+private noncomputable def conjointData {a b : SpanDbl C} (f : a ⟶ b) : Conjoint f where
+  loose := conjoint f
+  unit := conjointUnit f
+  counit := conjointCounit f
+  unit_vcomp_counit := conjointUnit_vcomp_counit f
+  rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor := conjointCounit_hcomp_unit f
+
 /-- Every companion span is left adjoint to the corresponding conjoint span in
 `LooseBicat (SpanDbl C)`. -/
 noncomputable def companionAdjunction {a b : SpanDbl C} (f : a ⟶ b) :
     @Bicategory.Adjunction (LooseBicat (SpanDbl C)) _ ⟨a⟩ ⟨b⟩ (companion f) (conjoint f) :=
-  (ofSpanBicatStrict C).mapAdjunction
-    (SpanBicat.ofHomAdjunction (Wₗ := ⊤) (Wᵣ := ⊤) (X := ⟨a.of⟩) (Y := ⟨b.of⟩)
-      f.hom trivial trivial)
-
-private theorem looseHom_eqToHom_comp_eq {a b : LooseBicat (SpanDbl C)}
-    {m₁ n₁ m₂ n₂ : a ⟶ b} (h₁ : m₁ = n₁) (h₂ : m₂ = n₂) {f : n₁ ⟶ m₂}
-    {g : m₁.apex ⟶ n₂.apex} (hg : HEq (FramedHom.hom f) g) :
-    FramedHom.hom (eqToHom h₁ ≫ f ≫ eqToHom h₂) = g := by
-  subst h₁ h₂
-  rw [looseHom_comp_hom, looseHom_comp_hom, eqToHom_refl, eqToHom_refl, looseHom_id_hom,
-    looseHom_id_hom, Category.id_comp, Category.comp_id]
-  exact eq_of_heq hg
-
-private theorem ofSpanBicat_mapAdjunction_unit_hom {x y : SpanBicat C ⊤ ⊤}
-    {l : x ⟶ y} {r : y ⟶ x} (adj : Bicategory.Adjunction l r) :
-    FramedHom.hom ((ofSpanBicatStrict C).mapAdjunction adj).unit = adj.unit.hom := by
-  rw [StrictPseudofunctor.mapAdjunction_unit']
-  -- `globularEquiv.symm` preserves the apex morphism definitionally.
-  exact looseHom_eqToHom_comp_eq _ _ HEq.rfl
-
-private theorem ofSpanBicat_mapAdjunction_counit_hom {x y : SpanBicat C ⊤ ⊤}
-    {l : x ⟶ y} {r : y ⟶ x} (adj : Bicategory.Adjunction l r) :
-    FramedHom.hom ((ofSpanBicatStrict C).mapAdjunction adj).counit = adj.counit.hom := by
-  rw [StrictPseudofunctor.mapAdjunction_counit']
-  -- `globularEquiv.symm` preserves the apex morphism definitionally.
-  exact looseHom_eqToHom_comp_eq _ _ HEq.rfl
+  (companionData f).adjunction (conjointData f)
 
 @[reassoc (attr := simp)]
 theorem companionAdjunction_unit_hom_πₗ {a b : SpanDbl C} (f : a ⟶ b) :
     FramedHom.hom (companionAdjunction f).unit ≫
         SpanBicat.πₗ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨a.of⟩) (companion f) (conjoint f) =
       𝟙 a.of := by
-  rw [companionAdjunction, ofSpanBicat_mapAdjunction_unit_hom]
-  exact SpanBicat.ofHomAdjunction_unit_hom_πₗ (Wₗ := ⊤) (Wᵣ := ⊤) (X := ⟨a.of⟩) (Y := ⟨b.of⟩)
-    f.hom trivial trivial
+  rw [companionAdjunction, Companion.adjunction_unit, vcomp_hom]
+  dsimp only [companionData, conjointData]
+  rw [Category.assoc, hcomp_hom_πₗ (α := companionUnit f) (β := conjointUnit f),
+    rightUnitorInv_hom]
+  erw [SpanBicat.rightUnitor_inv_hom_πₗ_assoc]
+  simp
 
 @[reassoc (attr := simp)]
 theorem companionAdjunction_unit_hom_πᵣ {a b : SpanDbl C} (f : a ⟶ b) :
     FramedHom.hom (companionAdjunction f).unit ≫
         SpanBicat.πᵣ (X := ⟨a.of⟩) (Y := ⟨b.of⟩) (Z := ⟨a.of⟩) (companion f) (conjoint f) =
       𝟙 a.of := by
-  rw [companionAdjunction, ofSpanBicat_mapAdjunction_unit_hom]
-  exact SpanBicat.ofHomAdjunction_unit_hom_πᵣ (Wₗ := ⊤) (Wᵣ := ⊤) (X := ⟨a.of⟩) (Y := ⟨b.of⟩)
-    f.hom trivial trivial
+  rw [companionAdjunction, Companion.adjunction_unit, vcomp_hom]
+  dsimp only [companionData, conjointData]
+  rw [Category.assoc, hcomp_hom_πᵣ (α := companionUnit f) (β := conjointUnit f),
+    rightUnitorInv_hom]
+  erw [SpanBicat.rightUnitor_inv_hom_πᵣ_assoc]
+  simp [looseId]
 
 @[simp]
 theorem companionAdjunction_counit_hom {a b : SpanDbl C} (f : a ⟶ b) :
     FramedHom.hom (companionAdjunction f).counit =
       SpanBicat.πₗ (X := ⟨b.of⟩) (Y := ⟨a.of⟩) (Z := ⟨b.of⟩) (conjoint f) (companion f) ≫
         f.hom := by
-  rw [companionAdjunction, ofSpanBicat_mapAdjunction_counit_hom]
-  exact SpanBicat.ofHomAdjunction_counit_hom (Wₗ := ⊤) (Wᵣ := ⊤) (X := ⟨a.of⟩) (Y := ⟨b.of⟩)
-    f.hom trivial trivial
+  rw [companionAdjunction, Companion.adjunction_counit, vcomp_hom, rightUnitor_hom,
+    SpanBicat.rightUnitor_hom_hom]
+  dsimp only [companionData, conjointData]
+  erw [hcomp_hom_πₗ (α := conjointCounit f) (β := companionCounit f)]
+  simp
 
 /-- Adjunctions in `LooseBicat (SpanDbl C)` are precisely the pairs isomorphic to
 `companion f ⊣ conjoint f`. -/
@@ -727,9 +725,20 @@ theorem mateEquiv_commSqCompIso (w : f ≫ u = h ≫ p) :
     f.hom trivial trivial
   let adjp := SpanBicat.ofHomAdjunction (Wₗ := ⊤) (Wᵣ := ⊤) (X := ⟨a.of⟩) (Y := ⟨x.of⟩)
     p.hom trivial trivial
-  refine (mateEquiv_hom_eq_spanBicat (companionAdjunction f) adjf
-    (ofSpanBicat_mapAdjunction_counit_hom _) (companionAdjunction p) adjp
-    (ofSpanBicat_mapAdjunction_unit_hom _) (commSqCompIso w).hom
+  have hf : FramedHom.hom (companionAdjunction f).counit = adjf.counit.hom :=
+    (companionAdjunction_counit_hom f).trans
+      (SpanBicat.ofHomAdjunction_counit_hom (Wₗ := ⊤) (Wᵣ := ⊤) (X := ⟨a'.of⟩) (Y := ⟨x'.of⟩)
+        f.hom trivial trivial).symm
+  have hp : FramedHom.hom (companionAdjunction p).unit = adjp.unit.hom := by
+    apply SpanBicat.comp_hom_ext_apex (X := ⟨a.of⟩) (Y := ⟨x.of⟩) (Z := ⟨a.of⟩)
+    · rw [companionAdjunction_unit_hom_πₗ]
+      exact (SpanBicat.ofHomAdjunction_unit_hom_πₗ (Wₗ := ⊤) (Wᵣ := ⊤) (X := ⟨a.of⟩)
+        (Y := ⟨x.of⟩) p.hom trivial trivial).symm
+    · rw [companionAdjunction_unit_hom_πᵣ]
+      exact (SpanBicat.ofHomAdjunction_unit_hom_πᵣ (Wₗ := ⊤) (Wᵣ := ⊤) (X := ⟨a.of⟩)
+        (Y := ⟨x.of⟩) p.hom trivial trivial).symm
+  refine (mateEquiv_hom_eq_spanBicat (companionAdjunction f) adjf hf
+    (companionAdjunction p) adjp hp (commSqCompIso w).hom
     (SpanBicat.commSqCompIso (Wₗ := ⊤) (Wᵣ := ⊤) (X' := ⟨x'.of⟩) (X := ⟨x.of⟩) (A' := ⟨a'.of⟩)
       (A := ⟨a.of⟩) trivial trivial trivial trivial
       (congrArg (InducedCategory.Hom.hom (F := SpanDbl.of)) w)).hom rfl).trans ?_

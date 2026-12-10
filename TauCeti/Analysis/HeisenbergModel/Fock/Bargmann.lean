@@ -68,24 +68,20 @@ variable (ε) in
 functions on `ι → ℂ`, with `ζ` the holomorphic coordinates. Its values are entire functions
 (`TauCeti.Fock.differentiable_bargmann`), and it is isometric for the norm
 `∫ |F(z)| exp (-|z|² / 2) dμ(z)` (`TauCeti.Fock.integral_norm_bargmann_mul_exp`). -/
-def bargmann : FockSpace ε →ₗ[ℂ] (ι → ℂ) → ℂ where
-  toFun v z := cexp ((∑ i, (‖z i‖ : ℂ) ^ 2) / 2) * v (holomorphicCoord ε z)
-  map_add' v w := by
-    ext z
-    simp [mul_add]
-  map_smul' c v := by
-    ext z
-    simp only [ReproducingModel.smul_apply, RingHom.id_apply, Pi.smul_apply, smul_eq_mul]
-    ring
+def bargmann : FockSpace ε →ₗ[ℂ] (ι → ℂ) → ℂ :=
+  LinearMap.pi fun z ↦ cexp ((∑ i, (‖z i‖ : ℂ) ^ 2) / 2) •
+    (ReproducingModel.evalCLM (holomorphicCoord ε z)).toLinearMap
 
-/-- Definitional unfolding of `TauCeti.Fock.bargmann`. -/
+/-- The values of the Bargmann map: `(𝔟 v)(z) = exp (|z|² / 2) v(ζ(z))`. -/
 theorem bargmann_apply (v : FockSpace ε) (z : ι → ℂ) :
-    bargmann ε v z = cexp ((∑ i, (‖z i‖ : ℂ) ^ 2) / 2) * v (holomorphicCoord ε z) := (rfl)
+    bargmann ε v z = cexp ((∑ i, (‖z i‖ : ℂ) ^ 2) / 2) * v (holomorphicCoord ε z) := by
+  simp [bargmann]
 
 /-- `𝔟 v (z) e(z) = v(ζ(z))`. -/
 theorem bargmann_mul_gaussian (v : FockSpace ε) (z : ι → ℂ) :
     bargmann ε v z * gaussian ι z = v (holomorphicCoord ε z) := by
-  rw [bargmann_apply, mul_right_comm, cexp_mul_gaussian, one_mul]
+  rw [bargmann_apply]
+  linear_combination v (holomorphicCoord ε z) * cexp_mul_gaussian z
 
 /-- `𝔟 v (z) = v(ζ(z)) / e(z)`. -/
 theorem bargmann_apply_eq_div (v : FockSpace ε) (z : ι → ℂ) :
@@ -97,8 +93,8 @@ theorem bargmann_apply_eq_div (v : FockSpace ε) (z : ι → ℂ) :
 theorem bargmann_polyVector (P : MvPolynomial ι ℂ) :
     bargmann ε (polyVector ε P) = fun z ↦ eval z P := by
   ext z
-  rw [bargmann_apply, polyVector_apply, holomorphicCoord_holomorphicCoord,
-    gaussian_holomorphicCoord, mul_left_comm, cexp_mul_gaussian, mul_one]
+  rw [bargmann_apply_eq_div, polyVector_apply, holomorphicCoord_holomorphicCoord,
+    gaussian_holomorphicCoord, mul_div_cancel_right₀ _ (gaussian_ne_zero z)]
 
 /-- The vacuum is sent to the constant function `1`. -/
 @[simp]
@@ -127,10 +123,7 @@ private theorem norm_bargmann_integrand_le (v : FockSpace ε) {z₀ z : ι → �
     (hz : z ∈ Metric.ball z₀ 1) (y : ι → ℂ) :
     ‖v y * gaussian ι y * cexp (∑ i, conj (holomorphicCoord ε y i) * z i)‖ ≤
       ‖v‖ * (Real.exp (Fintype.card ι * (‖z₀‖ + 1) * ‖y‖) * ‖gaussian ι y‖) := by
-  have hz' : ‖z‖ ≤ ‖z₀‖ + 1 := by
-    have := norm_le_norm_add_norm_sub' z z₀
-    rw [← dist_eq_norm] at this
-    linarith [Metric.mem_ball.mp hz]
+  have hz' : ‖z‖ ≤ ‖z₀‖ + 1 := (norm_lt_of_mem_ball hz).le
   rw [norm_mul, norm_mul, Complex.norm_exp, mul_assoc, mul_comm (Real.exp _)]
   gcongr
   · exact ReproducingModel.norm_apply_le v y
@@ -188,7 +181,8 @@ theorem innerSL_eq_integral_bargmann (v w : FockSpace ε) :
       ∫ z, conj (bargmann ε v z) * bargmann ε w z * Real.exp (-∑ i, ‖z i‖ ^ 2) ∂measure ι := by
   have h (z : ι → ℂ) : conj (bargmann ε v z) * bargmann ε w z * Real.exp (-∑ i, ‖z i‖ ^ 2) =
       conj (v (holomorphicCoord ε z)) * w (holomorphicCoord ε z) := by
-    rw [← bargmann_mul_gaussian, ← bargmann_mul_gaussian, ← conj_gaussian_mul_gaussian, map_mul]
+    rw [← bargmann_mul_gaussian v, ← bargmann_mul_gaussian w, ← conj_gaussian_mul_gaussian,
+      map_mul]
     ring
   simp_rw [h]
   rw [measurePreserving_holomorphicCoord.integral_comp measurableEmbedding_holomorphicCoord
@@ -213,7 +207,8 @@ theorem bargmann_heisenbergRep (y : ι → ℂ) (v : FockSpace ε) (z : ι → �
     congr 1
     ring
   -- Clear the Gaussian denominators of `𝔟 = v ∘ ζ / e`: what remains is `v(ζ(z) - y)` times `hk`.
-  rw [bargmann_apply_eq_div, bargmann_apply_eq_div, ReproducingModel.heisenbergRep_apply, hE, hζ,
+  rw [bargmann_apply_eq_div (ReproducingModel.heisenbergRep y v), bargmann_apply_eq_div v,
+    ReproducingModel.heisenbergRep_apply, hE, hζ,
     mul_div_assoc', div_eq_div_iff (gaussian_ne_zero _) (gaussian_ne_zero _)]
   linear_combination v (holomorphicCoord ε z - y) * hk
 

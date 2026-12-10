@@ -103,15 +103,15 @@ example (n : ℕ) :
           ⟨padicScalar n p, padicScalar_mem_padicIntEntries n p⟩) 1) *
       HeckeCosetModule.single ℤ (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
         ⟨(padicScalar n p)⁻¹, Submonoid.mem_top _⟩) 1 = 1 := by
-  rw [← val_padicScalarUnit, ← val_inv_padicScalarUnit, Units.mul_inv]
+  rw [← padicScalarElem_def, ← val_padicScalarUnit, ← val_inv_padicScalarUnit, Units.mul_inv]
 
 /-- **The localization generator**: the comparison sends `T(p, …, p)` to the double coset of
 `p I`, whose image in the rational local Hecke ring is the unit `padicScalarUnit`. -/
 example (n : ℕ) [NeZero n] :
     padicIntegralToRationalRingHom n p ℤ
         (pLocalSubringPadicEquiv n p ⟨heckeGen n p (Fin.rev 0), heckeGen_mem_pLocalSubring n p _⟩) =
-      padicScalarUnit n p := by
-  rw [pLocalSubringPadicEquiv_heckeGen_rev_zero, val_padicScalarUnit]
+      padicScalarUnit n p ℤ := by
+  rw [pLocalSubringPadicEquiv_heckeGen_rev_zero, ← padicScalarElem_def, val_padicScalarUnit]
 
 /-- **Rank one, integral side**: every double coset of the integral local Hecke ring of `GL₁` is
 that of `p^e` for some `e ≥ 0`. -/

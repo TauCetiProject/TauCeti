@@ -107,21 +107,40 @@ lemma toExt_precompLinearMap {P P' : C} {m : ℕ} (α : Ext P P' m) {n n' : ℕ}
     (x : ExtWithAction ρ P' n) : toExt ρ (precompLinearMap ρ α h x) = α.comp (toExt ρ x) h :=
   (rfl)
 
+/-- Precomposition with the identity morphism is the identity map. -/
+@[simp]
+lemma precompLinearMap_mk₀_id {P : C} (n : ℕ) :
+    precompLinearMap ρ (mk₀ (𝟙 P)) (zero_add n) = LinearMap.id := by
+  ext x
+  apply (toExt ρ).injective
+  rw [toExt_precompLinearMap, mk₀_id_comp, LinearMap.id_apply]
+
+/-- Precomposition reverses composition: precomposing with `α.comp β` is precomposing with `β`,
+then with `α`. -/
+lemma precompLinearMap_comp {P P' P'' : C} {a b c : ℕ} (α : Ext P P' a) (β : Ext P' P'' b)
+    (h : a + b = c) {n n' n'' : ℕ} (h₁ : b + n = n') (h₂ : a + n' = n'') (h₃ : c + n = n'') :
+    precompLinearMap ρ (α.comp β h) h₃ =
+      (precompLinearMap ρ α h₂).comp (precompLinearMap ρ β h₁) := by
+  ext x
+  apply (toExt ρ).injective
+  rw [LinearMap.comp_apply, toExt_precompLinearMap, toExt_precompLinearMap, toExt_precompLinearMap]
+  exact comp_assoc α β (toExt ρ x) h h₁ (by omega)
+
+/-- Precomposing with `f ≫ g` is precomposing with `g`, then with `f`. -/
+lemma precompLinearMap_mk₀_comp {P P' P'' : C} (f : P ⟶ P') (g : P' ⟶ P'') (n : ℕ) :
+    precompLinearMap ρ (mk₀ (f ≫ g)) (zero_add n) =
+      (precompLinearMap ρ (mk₀ f) (zero_add n)).comp
+        (precompLinearMap ρ (mk₀ g) (zero_add n)) := by
+  rw [← mk₀_comp_mk₀]
+  exact precompLinearMap_comp ρ _ _ _ _ _ _
+
 /-- Precomposition with an isomorphism, as an `A`-linear equivalence. -/
 noncomputable def precompLinearEquiv {P P' : C} (e : P ≅ P') (n : ℕ) :
     ExtWithAction ρ P' n ≃ₗ[A] ExtWithAction ρ P n :=
   LinearEquiv.ofLinearMap (precompLinearMap ρ (mk₀ e.hom) (zero_add n))
     (precompLinearMap ρ (mk₀ e.inv) (zero_add n))
-    (LinearMap.ext fun x ↦ by
-      -- Forget the transported module structure and compute composition in Ext.
-      change (mk₀ e.hom).comp ((mk₀ e.inv).comp (toExt ρ x) (zero_add n)) (zero_add n) =
-        toExt ρ x
-      rw [← comp_assoc_of_second_deg_zero, mk₀_comp_mk₀, e.hom_inv_id, mk₀_id_comp])
-    (LinearMap.ext fun x ↦ by
-      -- Forget the transported module structure and compute composition in Ext.
-      change (mk₀ e.inv).comp ((mk₀ e.hom).comp (toExt ρ x) (zero_add n)) (zero_add n) =
-        toExt ρ x
-      rw [← comp_assoc_of_second_deg_zero, mk₀_comp_mk₀, e.inv_hom_id, mk₀_id_comp])
+    (by rw [← precompLinearMap_mk₀_comp, e.hom_inv_id, precompLinearMap_mk₀_id])
+    (by rw [← precompLinearMap_mk₀_comp, e.inv_hom_id, precompLinearMap_mk₀_id])
 
 @[simp]
 lemma toExt_precompLinearEquiv {P P' : C} (e : P ≅ P') (n : ℕ) (x : ExtWithAction ρ P' n) :

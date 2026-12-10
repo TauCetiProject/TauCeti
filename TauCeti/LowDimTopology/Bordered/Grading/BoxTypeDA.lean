@@ -8,6 +8,7 @@ module
 public import TauCeti.LowDimTopology.Bordered.Grading.TypeA.Basic
 public import TauCeti.LowDimTopology.Bordered.Grading.TypeDA.Basic
 public import TauCeti.LowDimTopology.Bordered.TypeDA.Box.TypeDA
+public import TauCeti.Topology.Covering.BalancedProduct.Biset
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.Group.Action.Pow
 
@@ -43,13 +44,22 @@ and the differentials of `M` and `P` have the same degree `l_B` (`λ⁻¹` in th
   left `G_A`-set `V` (`TauCeti.boxGradedPartAlong`): `ψ` has degree `v` when each `ψ y` is a sum of
   elements of the `Mg s` with `π s (gr y) = v`. Let `π` be balanced, `π (h • s) u = π s (h⁻¹ • u)`,
   equivariant for the right actions of `G_A`, `π s (u · g) = g⁻¹ • π s u`, and identify `l_B` with
-  `l_A`, `π s (l_B • u) = l_A⁻¹ • π s u`; for instance the quotient map to the balanced
-  product `S ×_{G_B} U` when the actions on `U` commute and `l_B • u = u · l_A`. Then `M ⊠ P` is
-  graded with differentials of degree `l_A` (`TauCeti.TypeDAStructure.IsGraded.typeABoxModule`):
-  along a cut of `a₁, …, aₙ` into `k` blocks, the blocks contribute `l_B^{k-n}` and the operation
-  `m_{k+1}` of `M` contributes `l_B^{1-k}`, which `π` turns into the degree `l_A^{1-n}` of
-  `m_{n+1}`. For the identity bimodule, `M ⊠ [I]` is graded as `M`, entrywise
+  `l_A`, `π s (l_B • u) = l_A⁻¹ • π s u`. Then `M ⊠ P` is graded with differentials of degree `l_A`
+  (`TauCeti.TypeDAStructure.IsGraded.typeABoxModule`): along a cut of `a₁, …, aₙ` into `k` blocks,
+  the blocks contribute `l_B^{k-n}` and the operation `m_{k+1}` of `M` contributes `l_B^{1-k}`,
+  which `π` turns into the degree `l_A^{1-n}` of `m_{n+1}`. In particular, when the actions on `U`
+  commute and `l_B • u = u · l_A`, `M ⊠ P` is graded by the balanced product `S ×_{G_B} U`, on
+  which `G_A` acts through `U` in the inverse convention
+  (`TauCeti.TypeDAStructure.IsGraded.typeABoxModule_balancedProduct`). For the identity bimodule,
+  `M ⊠ [I]` is graded as `M`, entrywise
   (`TauCeti.TypeDAStructure.isGraded_typeABoxModule_identity`).
+* **Associativity.** With these gradings, `(M ⊠ P) ⊠ N` is graded by `(S ×_{G_B} U) ×_{G_A} T`
+  and `M ⊠ (P ⊠ N)` by `S ×_{G_B} (U ×_{G_A} T)`, where `T` grades `N`. A row vector of the first
+  has degree `w` exactly when the corresponding row vector of the second has the degree
+  corresponding to `w` under the associator of the balanced products
+  (`TauCeti.mem_boxGradedPart_boxGradedPart_iff`, `TauCeti.BalancedProduct.bisetProductAssoc`), and
+  the associator matches the degree shifts `l_A` and `l_B` of the two differentials
+  (`TauCeti.BalancedProduct.bisetProductAssoc_center_smul`).
 * **`P ⊠ Q`.** Let `Q` be graded by `grQ : Z → W` with differentials of degree `l_A`, and let
   `π : U → W → V` into a set with a left `G_B` action and a right `G_C` action be balanced,
   `π (u · g) w = π u (g • w)`, equivariant for both actions, and identify `l_A` with `l_B`,
@@ -74,6 +84,10 @@ product.
   entries of the block matrix.
 * `TauCeti.TypeDAStructure.IsGraded.typeABoxModule`: the box tensor product `M ⊠ P` of a graded
   `A∞` module with a graded type `DA` bimodule is a graded `A∞` module.
+* `TauCeti.TypeDAStructure.IsGraded.typeABoxModule_balancedProduct`: it is graded by the balanced
+  product of the grading sets.
+* `TauCeti.mem_boxGradedPart_boxGradedPart_iff`: the gradings of `(M ⊠ P) ⊠ N` and `M ⊠ (P ⊠ N)`
+  correspond under the associator.
 * `TauCeti.TypeDAStructure.IsGraded.boxTypeDA`: the box tensor product `P ⊠ Q` of graded type `DA`
   bimodules is a graded type `DA` bimodule.
 * `TauCeti.TypeDAStructure.IsGraded.boxTypeDA_bisetProduct`: it is graded by the balanced product
@@ -210,6 +224,21 @@ theorem IsGraded.typeABoxModule [CharP R 2] (hP : P.IsGraded Ag Bg gr lB)
   have hop : π (lB ^ ((k : ℤ) - 1) • s) (gr (y 0)) = lA ^ ((k : ℤ) - 1) • v := by
     rw [apply_zpow_smul_left hπB hπl, hs]
   rw [hpath, hop, smul_smul, mul_assoc, ← zpow_add, sub_add_sub_cancel, smul_smul]
+
+/-- **The box tensor product `M ⊠ P` is graded by the balanced product of the grading sets.** Let
+`M` be an `A∞` right module over `B` graded by `Mg` over a `G_B`-set `S`, and `P = ^B P_A` graded
+by `gr : Y → U`, both with differentials of degree `l_B`, where the actions of `G_B` and `G_A` on
+`U` commute and `u · l_A = l_B • u`. Then the `A∞` module `M ⊠ P` over `A` is graded, with
+differentials of degree `l_A`, by the row vectors of each degree in the balanced product
+`S ×_{G_B} U`, on which `G_A` acts through `U` in the inverse convention of type `A` gradings,
+`g • ⟦s, u⟧ = ⟦s, u · g⁻¹⟧`. -/
+theorem IsGraded.typeABoxModule_balancedProduct [CharP R 2] [SMulCommClass GB GAᵐᵒᵖ U]
+    (hP : P.IsGraded Ag Bg gr lB) (hMm : Mm.IsGraded Bg Mg lB)
+    (hM : ∃ K, ∀ k, K ≤ k → Mm.act k = 0) (hl : ∀ u : U, op (lA : GA) • u = lB • u) :
+    (P.typeABoxModule Mm hM).IsGraded Ag (boxGradedPart (G := GB) Mg gr) lA := by
+  rw [← boxGradedPartAlong_mk]
+  exact hP.typeABoxModule hMm hM BalancedProduct.mk_smul_left BalancedProduct.mk_op_smul
+    fun s u ↦ by rw [← hl, BalancedProduct.mk_op_smul]
 
 end Along
 
@@ -355,5 +384,40 @@ theorem isGraded_boxTypeDA_identity {C : Type*} [Ring C] [Algebra R C] {GC : Typ
 end Identity
 
 end TypeDAStructure
+
+/-! ### Associativity of the gradings -/
+
+section Assoc
+
+variable {R : Type*} [CommSemiring R] {GA GB : Type*} [Group GA] [Group GB] {S U T : Type*}
+  [MulAction GB S] [MulAction GB U] [MulAction GAᵐᵒᵖ U] [SMulCommClass GB GAᵐᵒᵖ U]
+  [MulAction GA T] {M : Type*} [AddCommMonoid M] [Module R M] {Mg : S → Submodule R M}
+  {X Y : Type*} [Finite Y]
+
+/-- **The gradings of `(M ⊠ P) ⊠ N` and `M ⊠ (P ⊠ N)` agree.** Let `M` be graded by `Mg` over a
+`G_B`-set `S`, the generators `Y` of a bimodule `P = ^B P_A` by `gr : Y → U` into a
+`(G_B, G_A)`-biset, and the generators `X` of a type `D` structure (or a bimodule) `N` over `A` by
+`grN : X → T` into a `G_A`-set. Grade `M ⊠ P` by the balanced product `S ×_{G_B} U`
+(`TauCeti.TypeDAStructure.IsGraded.typeABoxModule_balancedProduct`), so that `(M ⊠ P) ⊠ N` is graded
+by `(S ×_{G_B} U) ×_{G_A} T`, and grade `P ⊠ N` by the biset composition `U ×_{G_A} T`, so that
+`M ⊠ (P ⊠ N)` is graded by `S ×_{G_B} (U ×_{G_A} T)`. Then a row vector of `(M ⊠ P) ⊠ N` has
+degree `w` exactly when the corresponding row vector of `M ⊠ (P ⊠ N)`, over the generators
+`Y × X`, has the degree corresponding to `w` under the associator of the balanced products. This
+is the identification of row vectors under which the associativity
+`TauCeti.TypeDAStructure.typeABoxDifferential_typeABoxModule` holds. -/
+theorem mem_boxGradedPart_boxGradedPart_iff {gr : Y → U} {grN : X → T}
+    {w : BalancedProduct GA (BalancedProduct GB S U) T} {φ : X → Y → M} :
+    φ ∈ boxGradedPart (boxGradedPart Mg gr) grN w ↔
+      (fun p : Y × X ↦ φ p.2 p.1) ∈
+        boxGradedPart Mg (fun p ↦ BisetProduct.mk GA (gr p.1) (grN p.2))
+          (BalancedProduct.bisetProductAssoc GB S GA U T w) := by
+  simp only [← boxGradedPartAlong_mk, mem_boxGradedPartAlong_iff,
+    mem_iSup_boxGradedPartAlong_iff, Prod.forall]
+  rw [forall_comm]
+  refine forall₂_congr fun y x ↦ ?_
+  -- The associator matches the conditions on the degrees of the entries.
+  simp only [iSup_subtype, ← BalancedProduct.bisetProductAssoc_mk_mk, Equiv.apply_eq_iff_eq]
+
+end Assoc
 
 end TauCeti
