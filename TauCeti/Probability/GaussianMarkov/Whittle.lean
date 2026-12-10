@@ -36,8 +36,9 @@ and solves it: for `κ ≠ 0`, the only solution is the measure with the Whittle
   in spectral form if and only if it is the measure with density `whittleDensity d ν κ`.
 * `TauCeti.Probability.IsWhittleSpectral.unique`: for `κ ≠ 0`, the solution is unique.
 
-The exponential solutions `x ↦ exp (κ ⟪e, x⟫)` of `(κ² - Δ) u = 0`, which show that the equation
-itself has nonstationary solutions, are `TauCeti.helmholtz_exp_inner`.
+For a unit vector `e`, the exponentials `x ↦ exp (κ ⟪e, x⟫)` solve the integer-order equation
+`(κ² - Δ) u = 0` (`TauCeti.helmholtz_exp_inner`), so for a positive integer `α/2` adding them to a
+stationary solution gives nonstationary solutions.
 
 ## References
 
