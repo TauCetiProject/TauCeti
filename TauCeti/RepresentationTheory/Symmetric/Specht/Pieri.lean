@@ -30,9 +30,9 @@ when comparing parabolic induction with deformations of the symmetric-group alge
 
 public section
 
-namespace TauCeti
+namespace Nat.Partition
 
-open Equiv ClassFunction
+open TauCeti Equiv ClassFunction
 
 open scoped Classical in
 /-- Inducing the external product of a Specht character with the trivial character adds a
@@ -67,4 +67,4 @@ theorem characterPairing_inductionProduct_spechtCharacter_trivial {n : ℕ}
   simp only [Finset.sum_apply', Finsupp.single_apply]
   simp
 
-end TauCeti
+end Nat.Partition
