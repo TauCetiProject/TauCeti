@@ -16,6 +16,8 @@ import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Normed.Group.NullSequence
 import TauCeti.Analysis.Normed.Module.Dual.Norming
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Function.ConditionalLExpectation
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
@@ -155,6 +157,8 @@ then on `m₁` is conditioning on `m₁` (`TauCeti.IsRelativeCondExp.isRelativeC
 * `TauCeti.isRelativeCondExp_comap_iff`: countable partitions.
 * `TauCeti.IsRelativeCondExp.ae_le`, `TauCeti.IsRelativeCondExp.ae_norm_le`: order preservation
   and the norm inequality.
+* `TauCeti.IsRelativeCondExp.ae_eNorm_rpow_le_condLExp`: conditional Jensen for `‖·‖ ^ p`,
+  `1 ≤ p`, against Mathlib's nonnegative conditional expectation.
 * `TauCeti.IsRelativeCondExp.ae_monotone_and_tendsto_of_monotone`: conditional monotone
   convergence.
 * `TauCeti.IsRelativeCondExp.ae_ofReal_le_liminf`: conditional Fatou lemma.
@@ -172,7 +176,7 @@ then on `m₁` is conditioning on `m₁` (`TauCeti.IsRelativeCondExp.isRelativeC
 public section
 
 open Filter Function MeasureTheory Set
-open scoped ENNReal Topology
+open scoped ENNReal NNReal Topology
 
 namespace TauCeti
 
@@ -641,6 +645,47 @@ theorem integrableOn (h : IsRelativeCondExp hm μ f g) {s : Set α} (hs : Measur
 /-- A relative conditional expectation of an integrable function is integrable. -/
 theorem integrable (h : IsRelativeCondExp hm μ f g) (hf : Integrable f μ) : Integrable g μ := by
   simpa only [integrableOn_univ] using h.integrableOn MeasurableSet.univ hf.integrableOn
+
+/-- **Conditional Jensen inequality for powers of the norm.** Let `μ.trim hm` be σ-finite, let `f`
+be almost everywhere strongly measurable and let `g` be a relative conditional expectation of `f`.
+For `1 ≤ p` we have `‖g‖ ^ p ≤ E[‖f‖ ^ p | m]` almost everywhere, with Mathlib's nonnegative
+conditional expectation `MeasureTheory.condLExp` on the right. Neither `f` nor `‖f‖ ^ p` needs to
+be σ-integrable. -/
+theorem ae_eNorm_rpow_le_condLExp [SigmaFinite (μ.trim hm)] (h : IsRelativeCondExp hm μ f g)
+    (hf : AEStronglyMeasurable f μ) {p : ℝ} (hp : 1 ≤ p) :
+    ∀ᵐ x ∂μ, ‖g x‖ₑ ^ p ≤ μ⁻[fun x ↦ ‖f x‖ₑ ^ p | m] x := by
+  have hp0 : 0 < p := zero_lt_one.trans_le hp
+  -- On each conditioning set of finite measure, Hölder's inequality bounds the average of `‖g‖`.
+  have hset : ∀ A, MeasurableSet[m] A → μ A < ∞ → ∫⁻ x in A, ‖g x‖ₑ ∂μ ≤
+      ((1 : ℝ≥0) : ℝ≥0∞) * (∫⁻ x in A, ‖f x‖ₑ ^ p ∂μ) ^ (1 / p) * μ A ^ (1 - 1 / p) := by
+    intro A hA _
+    have hHolder := rpow_lintegral_le_measure_univ_rpow_mul (μ := μ.restrict A)
+      (u := fun x ↦ ‖f x‖ₑ) hp
+    rw [Measure.restrict_apply_univ] at hHolder
+    -- When `∫_A ‖f‖` is finite, `f` is integrable on `A`, where conditioning contracts it.
+    have hgf : ∫⁻ x in A, ‖g x‖ₑ ∂μ ≤ ∫⁻ x in A, ‖f x‖ₑ ∂μ := by
+      rcases eq_top_or_lt_top (∫⁻ x in A, ‖f x‖ₑ ∂μ) with hfA | hfA
+      · exact hfA ▸ le_top
+      exact h.setLIntegral_eNorm_le hA (Integrable.sigmaIntegrable ⟨hf.restrict, hfA⟩)
+    calc ∫⁻ x in A, ‖g x‖ₑ ∂μ ≤ ∫⁻ x in A, ‖f x‖ₑ ∂μ := hgf
+      _ = ((∫⁻ x in A, ‖f x‖ₑ ∂μ) ^ p) ^ (1 / p) := by
+        rw [← ENNReal.rpow_mul, mul_one_div_cancel hp0.ne', ENNReal.rpow_one]
+      _ ≤ (μ A ^ (p - 1) * ∫⁻ x in A, ‖f x‖ₑ ^ p ∂μ) ^ (1 / p) := by gcongr
+      _ = _ := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul, ENNReal.coe_one,
+          one_mul, mul_comm, sub_mul, one_mul, mul_one_div_cancel hp0.ne']
+  -- Since `‖g‖` is `m`-measurable up to a null set, it is its own conditional expectation.
+  obtain ⟨g₀, hg₀, hgg₀⟩ := h.aestronglyMeasurable
+  have hself : μ⁻[fun x ↦ ‖g x‖ₑ | m] =ᵐ[μ] fun x ↦ ‖g x‖ₑ := by
+    have hgg₀' : (fun x ↦ ‖g x‖ₑ) =ᵐ[μ] fun x ↦ ‖g₀ x‖ₑ := hgg₀.fun_comp _
+    filter_upwards [condLExp_congr_ae (mΩ := m) hgg₀', hgg₀'] with x hx hx'
+    rw [hx, condLExp_eq_self hm μ hg₀.eNorm, hx']
+  filter_upwards [hself, MeasureTheory.condLExp_le_mul_condLExp_rpow_of_setLIntegral_le
+    (one_div_nonneg.2 hp0.le) 1 hset] with x hx hle
+  rw [hx, ENNReal.coe_one, one_mul] at hle
+  calc ‖g x‖ₑ ^ p ≤ ((μ⁻[fun x ↦ ‖f x‖ₑ ^ p | m] x) ^ (1 / p)) ^ p := by gcongr
+    _ = μ⁻[fun x ↦ ‖f x‖ₑ ^ p | m] x := by
+      rw [← ENNReal.rpow_mul, one_div_mul_cancel hp0.ne', ENNReal.rpow_one]
 
 /-- A relative conditional expectation of `f` has the same integral as `f` over every
 `m`-measurable set on which `f` is integrable. -/

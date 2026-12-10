@@ -20,8 +20,9 @@ is constant. The selection sample must be independent of the estimation sample: 
 level `3 / 4`, reading the class from the estimation sample itself makes a half-space classifier
 with `x` on its boundary fail with probability `1`, while the same rule applied to an independent
 sample fails with probability at most `3 / 4`. With one sample at level `3 / 4` the radius is at
-most `σ Φ⁻¹ (3 / 4)`, and at level `1 / 2` no radius is returned. With `100000` samples at
-level `1 / 1000` the cap `Φ⁻¹ ((1 / 1000) ^ (1 / 100000))` lies in `(3.80, 3.83)`, so every
+most `σ Φ⁻¹ (3 / 4)`, and at level `1 / 2` no radius is returned. Two-point halfspace samples
+also check the requested class and the convention at the decision boundary. With `100000` samples
+at level `1 / 1000` the cap `Φ⁻¹ ((1 / 1000) ^ (1 / 100000))` lies in `(3.80, 3.83)`, so every
 returned radius is below `3.83 σ`, while a constant classifier returns a radius above `3.8 σ`.
 The decimal bounds come from the Mills ratio bounds on the Gaussian tail and the decimal values
 of `log 2`, `e⁻¹` and `(2π)^{-1/2}`.
@@ -100,6 +101,21 @@ example {k : ℕ} {σ : ℝ} (hσ : 0 ≤ σ) (C : E → Fin k) (x : E) (A : Fin
 example {k : ℕ} (σ : ℝ) (C : E → Fin k) (x : E) (A : Fin k) (ω : Fin 1 → E) :
     ¬ 1 / 2 < cpLower (1 / 2) 1 (hitCount σ C x A ω) := by
   simpa using cpLower_le_rpow (α := 1 / 2) (by norm_num) (hitCount_le σ C x A ω)
+
+example : hitCount 1 (fun t : ℝ => if t ≤ 0 then (0 : Fin 2) else 1) 0 0
+    ![-1, 1] = 1 := by
+  rw [hitCount_eq_sum_indicator, Fin.sum_univ_two]
+  norm_num [Set.indicator]
+
+example : hitCount 1 (fun t : ℝ => if t ≤ 0 then (0 : Fin 2) else 1) 0 0
+    ![-1, 0] = 2 := by
+  rw [hitCount_eq_sum_indicator, Fin.sum_univ_two]
+  norm_num [Set.indicator]
+
+example : hitCount 1 (fun t : ℝ => if t ≤ 0 then (0 : Fin 2) else 1) 0 1
+    ![-1, 0] = 0 := by
+  rw [hitCount_eq_sum_indicator, Fin.sum_univ_two]
+  norm_num [Set.indicator]
 
 /- Independence of the two samples is needed. Take `N = 1`, `α = 3 / 4`, the two-class
 half-space classifier whose boundary passes through `x`, and read the class `A = C (x + σ • ω 0)`
