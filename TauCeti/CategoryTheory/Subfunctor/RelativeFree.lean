@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Category.Grp.Adjunctions
 public import Mathlib.Algebra.Category.Grp.Colimits
-public import Mathlib.CategoryTheory.Limits.FunctorCategory.Basic
 public import TauCeti.CategoryTheory.Subfunctor.Image
 
 /-!
@@ -31,9 +30,8 @@ triple `(V, U, W)`.
 
 ## References
 
-The construction follows `New.Variety.relFreeAb.map` in
-`src/Lib/Cohomology/Etale/RelativeChains.lean` of `grh-lean`
-(https://github.com/lsernau/grh-lean, commit `cf8d57980d503952316f62ee86a46790e7d60e8c`,
+The construction follows `New.Variety.relFreeAb.map` in `grh-lean`
+(https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Cohomology/Etale/RelativeChains.lean,
 Apache 2.0, Copyright 2026 Anthropic, PBC), and a first Tau Ceti formalization by
 weiwensangsang.
 -/
