@@ -68,14 +68,12 @@ theorem hasInjectiveDimensionLT_op_iff (X : C) (n : ℕ) :
 
 /-- Opposite objects have the same projective dimension bounds `≤ n` as the original objects have
 injective dimension bounds `≤ n`. -/
-@[simp]
 theorem hasProjectiveDimensionLE_op_iff (X : C) (n : ℕ) :
     HasProjectiveDimensionLE (op X) n ↔ HasInjectiveDimensionLE X n :=
   hasProjectiveDimensionLT_op_iff X (n + 1)
 
 /-- Opposite objects have the same injective dimension bounds `≤ n` as the original objects have
 projective dimension bounds `≤ n`. -/
-@[simp]
 theorem hasInjectiveDimensionLE_op_iff (X : C) (n : ℕ) :
     HasInjectiveDimensionLE (op X) n ↔ HasProjectiveDimensionLE X n :=
   hasInjectiveDimensionLT_op_iff X (n + 1)
