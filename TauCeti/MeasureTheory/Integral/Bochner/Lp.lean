@@ -53,6 +53,8 @@ the sample measure is restricted to an s-finite piece carrying the representativ
   samplewise integrals represent its Bochner integral.
 * `MeasureTheory.Integrable.coeFn_integral_Lp_ae_eq`: on an s-finite sample measure, curves in `Lᵖ`
   and `L^q` that agree almost everywhere have Bochner integrals that agree almost everywhere.
+* `MeasureTheory.SimpleFunc.coeFn_integral_Lp`: for an integrable simple function with values in
+  `Lᵖ`, the samplewise integral represents the Bochner integral, for arbitrary measures.
 
 ## References
 
@@ -162,6 +164,35 @@ private theorem Integrable.exists_stronglyMeasurable_ae_eq_Lp [CompleteSpace E]
       exact hz (Set.mem_iUnion.2 ⟨(⟨k, G k z.1, (G k).mem_range_self z.1⟩, n), hn⟩)
     simp only [hzero]
     exact tendsto_const_nhds.limUnder_eq
+
+/-- **The integral of an `Lᵖ`-valued simple function, samplewise.** For an integrable simple
+function `φ` with values in `Lp E p P`, the samplewise integral of the representatives,
+`ω ↦ ∫ t, φ t ω ∂μ`, represents the Bochner integral of `φ`. Unlike
+`MeasureTheory.Integrable.coeFn_integral_Lp`, this needs neither s-finite measures nor jointly
+measurable representatives: the integral is a finite linear combination of the values of `φ`. -/
+theorem SimpleFunc.coeFn_integral_Lp [NormedSpace ℝ E] [CompleteSpace E]
+    (φ : SimpleFunc α (Lp E p P)) (hφ : Integrable φ μ) :
+    ⇑(∫ t, φ t ∂μ) =ᵐ[P] fun ω ↦ ∫ t, (φ t : Ω → E) ω ∂μ := by
+  have hsmul : ∀ᵐ ω ∂P, ∀ y ∈ φ.range,
+      (⇑(μ.real (φ ⁻¹' {y}) • y) : Ω → E) ω = μ.real (φ ⁻¹' {y}) • (y : Ω → E) ω :=
+    (Filter.eventually_all_finset _).2 fun y _ ↦ (Lp.coeFn_smul _ y).mono fun ω hω ↦ by
+      rw [hω, Pi.smul_apply]
+  filter_upwards [Lp.coeFn_finsetSum φ.range fun y ↦ μ.real (φ ⁻¹' {y}) • y, hsmul,
+    Lp.coeFn_zero E p P] with ω hsum hsmul h0
+  -- The evaluation at `ω` vanishes at `0`, so `SimpleFunc.map_integral` applies.
+  have hg0 : (⇑(0 : Lp E p P) : Ω → E) ω = 0 := h0
+  have hmap : Integrable (φ.map fun y : Lp E p P ↦ (y : Ω → E) ω) μ :=
+    integrable_iff_finMeasSupp.2 ((integrable_iff_finMeasSupp.1 hφ).map hg0)
+  calc ⇑(∫ t, φ t ∂μ) ω = ⇑(∑ y ∈ φ.range, μ.real (φ ⁻¹' {y}) • y) ω := by
+        rw [← φ.integral_eq_integral hφ, SimpleFunc.integral_eq]
+    _ = ∑ y ∈ φ.range, μ.real (φ ⁻¹' {y}) • (y : Ω → E) ω := by
+        rw [hsum, Finset.sum_apply]
+        exact Finset.sum_congr rfl hsmul
+    _ = (φ.map fun y : Lp E p P ↦ (y : Ω → E) ω).integral μ :=
+        (SimpleFunc.map_integral φ _ hφ hg0).symm
+    _ = ∫ t, (φ t : Ω → E) ω ∂μ := by
+        rw [SimpleFunc.integral_eq_integral _ hmap]
+        simp only [SimpleFunc.coe_map, Function.comp_apply]
 
 section SFinite
 
