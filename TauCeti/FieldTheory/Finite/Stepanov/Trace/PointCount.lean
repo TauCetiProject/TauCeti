@@ -11,8 +11,11 @@ import TauCeti.Algebra.Polynomial.HasseDeriv
 /-!
 # A Stepanov bound for trace fibers
 
-A nonzero auxiliary polynomial has multiplicity at least `M` at each zero. The resulting
-parameterized bound applies to shifted trace polynomials, including nonzero trace fibers.
+For a finite field extension `E/F` of degree `n + 1`, this module bounds the size of each
+fiber `Tr(f(x)) = b` when the degree of `f` is coprime to `q = |F|`. The degree budget
+`D < q^n` and an excess of interpolation unknowns over conditions give the bound in
+`Polynomial.mul_card_filter_trace_eval_eq_le`. The parameters remain free for the subsequent
+square-root estimate.
 
 ## References
 
@@ -64,8 +67,9 @@ theorem mul_card_filter_eval_eq_zero_le_of_natDegree_hasseDeriv_le
   · rw [natDegree_X_pow]
     exact Nat.mul_le_mul_right _ (by have := u.2.isLt; omega)
 
-/-- The parameterized count of any fiber of the trace of a polynomial. The coefficients
-may lie in the extension. -/
+/-- Let `E/F` have degree `n + 1` and let `f` over `E` have degree `m` coprime to `q = |F|`.
+If `D < q^n` and the interpolation has fewer conditions than unknowns, then `M` times the number
+of solutions in `E` of `Tr(f(x)) = b` is at most `D + (q - 1) * m * q^n + (J - 1) * |E|`. -/
 theorem mul_card_filter_trace_eval_eq_le (F : Type*) [Field F] [Finite F]
     {E : Type*} [Field E] [Fintype E] [Algebra F E] [DecidableEq F] (f : E[X]) (b : F)
     {n m D J M : ℕ} (hn : Module.finrank F E = n + 1) (hm : f.natDegree = m)
