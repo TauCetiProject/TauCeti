@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.ModelTheory.Syntax
 public import Mathlib.Logic.Relation
 import TauCeti.ModelTheory.Term.Substitution
 public import TauCeti.ModelTheory.Term.Symbols
@@ -136,8 +135,7 @@ theorem IsMonotoneTermRel.func_eq_or_rel [IsTrans (L.Term α) r] (hmono : IsMono
         exact .inr hstep
       · exact .inr (_root_.trans ih hstep)
 
-/-- In a relation with the subterm property, every argument of a term lies below the term. This
-is the application form of `HasSubtermProperty` for other modules, which do not see its body. -/
+/-- In a relation with the subterm property, every argument of a term lies below the term. -/
 theorem HasSubtermProperty.rel_func (h : HasSubtermProperty r) {n : ℕ} (f : L.Functions n)
     (ts : Fin n → L.Term α) (i : Fin n) : r (ts i) (func f ts) :=
   h f ts i
@@ -196,10 +194,8 @@ theorem Rewrites.functionsIn_subset [DecidableEq α]
   | @arg n f ts i u _ ih =>
     simp only [functionsIn_func]
     refine Set.union_subset (fun x hx => .inl (.inl hx)) (Set.iUnion_subset fun j => ?_)
-    have hj : (ts j).functionsIn ⊆ (func f ts).functionsIn := by
-      rw [functionsIn_func]
-      exact Set.subset_union_of_subset_right (Set.subset_iUnion (fun k => (ts k).functionsIn) j) _
-    rw [functionsIn_func] at hj
+    have hj : (ts j).functionsIn ⊆ {⟨n, f⟩} ∪ ⋃ k, (ts k).functionsIn :=
+      Set.subset_union_of_subset_right (Set.subset_iUnion (fun k => (ts k).functionsIn) j) _
     rcases eq_or_ne j i with rfl | hji
     · simpa using ih.trans (Set.union_subset_union_left _ hj)
     · simpa [hji] using hj.trans Set.subset_union_left

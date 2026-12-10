@@ -55,10 +55,13 @@ def toPlaneTree : L.Term α → PlaneTree ((Σ n, L.Functions n) ⊕ α)
   | var x => .node (.inr x) []
   | func f ts => .node (.inl ⟨_, f⟩) (List.ofFn fun i => toPlaneTree (ts i))
 
+/-- The tree of a variable `x` is the leaf labelled `x`. -/
 @[simp]
 theorem toPlaneTree_var (x : α) : (var x : L.Term α).toPlaneTree = .node (.inr x) [] := by
   rw [toPlaneTree]
 
+/-- The tree of `func f ts` is the node labelled `f` whose children are the trees of the
+arguments, in order. -/
 @[simp]
 theorem toPlaneTree_func {n : ℕ} (f : L.Functions n) (ts : Fin n → L.Term α) :
     (func f ts).toPlaneTree = .node (.inl ⟨n, f⟩) (List.ofFn fun i => (ts i).toPlaneTree) := by
