@@ -98,6 +98,25 @@ theorem det_cross_cross_eq_det_conicMatrix (u : Fin 6 → Fin 3 → R) :
     Fin.reduceLT, Fin.lt_one_iff, Fin.reduceEq, cons_val_succ]
   ring
 
+/-- The six quadratic monomials `x², y², z², xy, xz, yz` on `R³` are linearly independent as
+functions: a combination that vanishes at every vector has zero coefficients. -/
+private theorem eq_zero_of_forall_conic_eq_zero (c : Fin 6 → R)
+    (e : ∀ v : Fin 3 → R, c 0 * (v 0 * v 0) + c 1 * (v 1 * v 1) + c 2 * (v 2 * v 2) +
+      c 3 * (v 0 * v 1) + c 4 * (v 0 * v 2) + c 5 * (v 1 * v 2) = 0) : c = 0 := by
+  have e0 := e ![1, 0, 0]
+  have e1 := e ![0, 1, 0]
+  have e2 := e ![0, 0, 1]
+  have e3 := e ![1, 1, 0]
+  have e4 := e ![1, 0, 1]
+  have e5 := e ![0, 1, 1]
+  simp only [Fin.isValue, cons_val_zero, mul_one, cons_val_one, mul_zero, add_zero, cons_val,
+    zero_add] at e0 e1 e2 e3 e4 e5
+  have h3 : c 3 = 0 := by linear_combination e3 - e0 - e1
+  have h4 : c 4 = 0 := by linear_combination e4 - e0 - e2
+  have h5 : c 5 = 0 := by linear_combination e5 - e1 - e2
+  ext k
+  fin_cases k <;> simp [e0, e1, e2, h3, h4, h5]
+
 variable [IsDomain R]
 
 /-- Six vectors of `R³` lie on the zero set of a nonzero quadratic form exactly when their conic
@@ -139,23 +158,9 @@ theorem exists_quadraticForm_ne_zero_iff_det_conicMatrix_eq_zero (u : Fin 6 → 
         c 3 * (v 0 * v 1) + c 4 * (v 0 * v 2) + c 5 * (v 1 * v 2) := by
       simp [Q]
     refine ⟨Q, fun h0 => hc ?_, fun i => ?_⟩
-    · have e (v : Fin 3 → R) : c 0 * (v 0 * v 0) + c 1 * (v 1 * v 1) + c 2 * (v 2 * v 2) +
-          c 3 * (v 0 * v 1) + c 4 * (v 0 * v 2) + c 5 * (v 1 * v 2) = 0 := by
-        rw [← hQ, h0]
-        simp
-      have e0 := e ![1, 0, 0]
-      have e1 := e ![0, 1, 0]
-      have e2 := e ![0, 0, 1]
-      have e3 := e ![1, 1, 0]
-      have e4 := e ![1, 0, 1]
-      have e5 := e ![0, 1, 1]
-      simp only [Fin.isValue, cons_val_zero, mul_one, cons_val_one, mul_zero, add_zero, cons_val,
-        zero_add] at e0 e1 e2 e3 e4 e5
-      have h3 : c 3 = 0 := by linear_combination e3 - e0 - e1
-      have h4 : c 4 = 0 := by linear_combination e4 - e0 - e2
-      have h5 : c 5 = 0 := by linear_combination e5 - e1 - e2
-      ext k
-      fin_cases k <;> simp [e0, e1, e2, h3, h4, h5]
+    · refine eq_zero_of_forall_conic_eq_zero c fun v => ?_
+      rw [← hQ, h0]
+      simp
     · rw [hQ]
       have h := congrFun hMc i
       simp only [mulVec, dotProduct, conicMatrix_apply, Fin.isValue, Fin.sum_univ_succ,
