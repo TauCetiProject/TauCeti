@@ -79,8 +79,8 @@ rather than restricting scalars, so that no algebra diamond arises.
   affine map `x ↦ A x + b` between Euclidean spaces.
 * `Matrix.l2_opNorm_sq_le_iff_posSemidef`: for `C ≥ 0`, `‖A‖² ≤ C` exactly when
   `C • 1 - Aᴴ * A` is positive semidefinite. For a rational matrix and a rational `C`,
-  `Matrix.l2_opNorm_map_ratCast_sq_le_iff` states the condition over `ℚ`, where a rational
-  `LDLᵀ` factorization certifies it exactly.
+  `Matrix.l2_opNorm_map_ratCast_sq_le_iff_posSemidef` states the condition over `ℚ`, where a
+  rational `LDLᵀ` factorization certifies it exactly.
 * `Matrix.forall_sum_norm_sq_mulVec_le_iff_conjTranspose` and
   `Matrix.forall_sum_norm_sq_mulVec_le_iff_vecMul`: the duality principle of the large sieve.
   For `C ≥ 0`, the inequality `∑ᵢ |∑ⱼ Aᵢⱼ aⱼ|² ≤ C ∑ⱼ |aⱼ|²` for all `a` holds exactly when
@@ -529,8 +529,8 @@ the rational matrix `c • 1 - Aᵀ * A` is positive semidefinite. Combined with
 `Matrix.posSemidef_iff_exists_LDL`, a bound `‖A‖ ≤ √c` is thus certified exactly, over `ℚ`, by a
 factorization `c • 1 - Aᵀ * A = L * diagonal d * Lᵀ` with rational `L` and `d ≥ 0`, and every true
 bound of this form has such a certificate. The hypothesis `0 ≤ c` is needed when `n` is empty. -/
-theorem l2_opNorm_map_ratCast_sq_le_iff {m : Type*} [Fintype m] {A : Matrix m n ℚ} {c : ℚ}
-    (hc : 0 ≤ c) : ‖A.map ((↑) : ℚ → ℝ)‖ ^ 2 ≤ c ↔ (c • 1 - Aᵀ * A).PosSemidef := by
+theorem l2_opNorm_map_ratCast_sq_le_iff_posSemidef {m : Type*} [Fintype m] {A : Matrix m n ℚ}
+    {c : ℚ} (hc : 0 ≤ c) : ‖A.map ((↑) : ℚ → ℝ)‖ ^ 2 ≤ c ↔ (c • 1 - Aᵀ * A).PosSemidef := by
   have h : (c • 1 - Aᵀ * A).map ((↑) : ℚ → ℝ) = (c : ℝ) • 1 - (A.map (↑))ᴴ * A.map (↑) := by
     ext i j
     simp [Matrix.mul_apply, Matrix.one_apply, apply_ite]
