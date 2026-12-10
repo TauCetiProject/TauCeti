@@ -8,7 +8,7 @@ module
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.NumberTheory.DirichletCharacter.Basic
 public import Mathlib.Order.PiLex
-public import TauCeti.NumberTheory.MulChar.GaloisOrbit
+public import TauCeti.NumberTheory.MulChar.Galois.Orbit
 import Mathlib.Data.Set.Card
 import Mathlib.NumberTheory.MulChar.Duality
 import Mathlib.Order.Interval.Set.Nat

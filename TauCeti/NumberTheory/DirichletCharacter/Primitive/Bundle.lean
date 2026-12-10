@@ -52,6 +52,8 @@ product can be read at any common multiple of the levels
 * `TauCeti.PrimitiveDirichletCharacter.of_injective`,
   `TauCeti.PrimitiveDirichletCharacter.of_mul`, `TauCeti.PrimitiveDirichletCharacter.of_zpow`: at
   a fixed level `of` is an injective group homomorphism.
+* `TauCeti.PrimitiveDirichletCharacter.orderOf_of`,
+  `TauCeti.PrimitiveDirichletCharacter.orderOf_character`: a bundle has the order of its character.
 * `TauCeti.PrimitiveDirichletCharacter.of_changeLevel_mul_changeLevel`: the bundle of a product of
   characters, read at any common multiple of their levels, is the product of their bundles.
 * `TauCeti.PrimitiveDirichletCharacter.changeLevel_character_mul`: at a common multiple of the
@@ -337,6 +339,16 @@ bundle. -/
 @[simp]
 theorem of_zpow [NeZero N] (χ : DirichletCharacter ℂ N) (l : ℤ) : of (χ ^ l) = of χ ^ l :=
   map_zpow (ofMonoidHom N) χ l
+
+/-- At a fixed level, the bundle of a character has the order of the character. -/
+@[simp]
+theorem orderOf_of [NeZero N] (χ : DirichletCharacter ℂ N) : orderOf (of χ) = orderOf χ :=
+  orderOf_injective (ofMonoidHom N) of_injective χ
+
+/-- A primitive character has the order of its character. -/
+@[simp]
+theorem orderOf_character (ψ : PrimitiveDirichletCharacter) : orderOf ψ.character = orderOf ψ := by
+  rw [← orderOf_of, of_character]
 
 end PrimitiveDirichletCharacter
 

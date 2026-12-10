@@ -5,17 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.DirichletCharacter.GaloisAction
 public import TauCeti.NumberTheory.DirichletCharacter.Primitive.Bundle
-public import TauCeti.NumberTheory.MulChar.GaloisAction
-import TauCeti.NumberTheory.DirichletCharacter.Basic
-import TauCeti.NumberTheory.DirichletCharacter.Conductor
 
 /-!
 # The Galois action on primitive Dirichlet characters
 
 An automorphism `σ` of the algebraic numbers `ℚᵃˡᵍ ⊆ ℂ` acts on Dirichlet characters through their
 values (`MulChar.instMulDistribMulActionAlgEquivAlgebraicClosure`). Conjugation by `σ` preserves
-primitivity and commutes with raising the level, so it acts on the primitive characters bundled
+primitivity and commutes with raising the level (`DirichletCharacter.isPrimitive_smul_iff`,
+`DirichletCharacter.changeLevel_smul`), so it acts on the primitive characters bundled
 with their conductor (`TauCeti.PrimitiveDirichletCharacter`), level by level, and by automorphisms
 of their group. This is the action of `Gal(ℚᵃˡᵍ/ℚ)` on characters in the composition law of the
 inner twists of a newform.
@@ -27,8 +26,6 @@ inner twists of a newform.
 
 ## Main results
 
-* `DirichletCharacter.isPrimitive_smul_iff`, `DirichletCharacter.changeLevel_smul`: Galois
-  conjugation preserves primitivity and commutes with raising the level.
 * `TauCeti.PrimitiveDirichletCharacter.level_smul`,
   `TauCeti.PrimitiveDirichletCharacter.character_smul`: the conjugate of a bundle has the same
   level and the conjugate character.
@@ -44,26 +41,6 @@ inner twists of a newform.
 public section
 
 open DirichletCharacter
-
-namespace DirichletCharacter
-
-variable {N M : ℕ}
-
-/-- The Galois conjugate of a Dirichlet character is primitive exactly when the character is. -/
-@[simp]
-theorem isPrimitive_smul_iff (σ : algebraicClosure ℚ ℂ ≃ₐ[ℚ] algebraicClosure ℚ ℂ)
-    (χ : DirichletCharacter ℂ N) : (σ • χ).IsPrimitive ↔ χ.IsPrimitive := by
-  obtain ⟨τ, -, hτ⟩ := MulChar.exists_ringEquiv_smul_eq_ringHomComp σ
-  rw [hτ]
-  exact isPrimitive_ringHomComp_iff χ _ τ.injective
-
-/-- Raising the level commutes with Galois conjugation. -/
-theorem changeLevel_smul (h : N ∣ M) (σ : algebraicClosure ℚ ℂ ≃ₐ[ℚ] algebraicClosure ℚ ℂ)
-    (χ : DirichletCharacter ℂ N) : changeLevel h (σ • χ) = σ • changeLevel h χ := by
-  obtain ⟨τ, -, hτ⟩ := MulChar.exists_ringEquiv_smul_eq_ringHomComp σ
-  rw [hτ, hτ, changeLevel_ringHomComp]
-
-end DirichletCharacter
 
 namespace TauCeti.PrimitiveDirichletCharacter
 
@@ -101,14 +78,18 @@ noncomputable instance instMulDistribMulActionAlgEquivAlgebraicClosure :
     MulDistribMulAction (algebraicClosure ℚ ℂ ≃ₐ[ℚ] algebraicClosure ℚ ℂ)
       PrimitiveDirichletCharacter where
   one_smul ψ := by
-    rw [← of_character ψ, ← of_smul, one_smul]
+    simpa only [of_smul, of_character] using
+      congrArg of (one_smul (algebraicClosure ℚ ℂ ≃ₐ[ℚ] algebraicClosure ℚ ℂ) ψ.character)
   mul_smul σ τ ψ := by
-    rw [← of_character ψ, ← of_smul, ← of_smul, ← of_smul, mul_smul]
+    simpa only [of_smul, of_character] using congrArg of (mul_smul σ τ ψ.character)
   smul_one σ := by
-    rw [← of_one (N := 1), ← of_smul, smul_one]
-  smul_mul σ ψ ψ' := by
-    rw [mul_def, ← of_smul, DirichletCharacter.mul, smul_mul', ← changeLevel_smul,
-      ← changeLevel_smul, of_changeLevel_mul_changeLevel, of_smul, of_smul, of_character,
-      of_character]
+    simpa only [of_smul, of_one] using
+      congrArg of (smul_one σ : σ • (1 : DirichletCharacter ℂ 1) = 1)
+  smul_mul σ ψ ψ' := calc
+    σ • (ψ * ψ') = of (σ • ψ.character.mul ψ'.character) := by rw [mul_def, of_smul]
+    _ = of (changeLevel (Nat.dvd_lcm_left ψ.level ψ'.level) (σ • ψ.character) *
+          changeLevel (Nat.dvd_lcm_right ψ.level ψ'.level) (σ • ψ'.character)) := by
+      simp only [DirichletCharacter.mul, smul_mul', changeLevel_smul]
+    _ = σ • ψ * σ • ψ' := by simp only [of_changeLevel_mul_changeLevel, of_smul, of_character]
 
 end TauCeti.PrimitiveDirichletCharacter

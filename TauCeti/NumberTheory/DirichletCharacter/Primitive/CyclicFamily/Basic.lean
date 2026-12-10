@@ -12,10 +12,11 @@ import TauCeti.NumberTheory.MulChar.Lemmas
 /-!
 # Cyclic families of primitive Dirichlet characters
 
-The cyclic family of a primitive character consists of the primitive sources of its powers.
-Even though a power can have smaller conductor than the generator, different powers at the
-original level have different primitive sources: lifting back to that level recovers the power.
-This lets one index a sum over the family by exponents modulo the order of the generator.
+The cyclic family of a primitive character `ψ` consists of its powers in the group of primitive
+characters, which are the primitive sources of the powers of `ψ.character`. A power can have
+smaller conductor than the generator, but `ψ` has the order of `ψ.character`
+(`TauCeti.PrimitiveDirichletCharacter.orderOf_character`), so the family is indexed without
+repetition by exponents modulo the order of `ψ`.
 
 The family is the one in Levent Alpöge's formalization of the Riemann hypothesis for
 Dirichlet L-functions (`Formalism.HC.Level.cyc` and `Formalism.HC.Level.ofSub`, in
@@ -30,41 +31,49 @@ open DirichletCharacter
 
 namespace TauCeti.PrimitiveDirichletCharacter
 
+/-- Every primitive character has finite order, the order of its character. -/
+theorem isOfFinOrder (ψ : PrimitiveDirichletCharacter) : IsOfFinOrder ψ := by
+  rw [← orderOf_pos_iff, ← orderOf_character]
+  exact orderOf_pos ψ.character
+
+/-- The order of a primitive character is nonzero, so exponents modulo it form a finite ring. -/
+instance instNeZeroOrderOf (ψ : PrimitiveDirichletCharacter) : NeZero (orderOf ψ) :=
+  ⟨ψ.isOfFinOrder.orderOf_pos.ne'⟩
+
 open scoped Classical in
-/-- The cyclic family of `ψ`: the primitive sources of the powers of `ψ.character`. -/
+/-- The cyclic family of `ψ`: the powers `ψ ^ l` with `l` below the order of `ψ`. They are the
+primitive sources of the powers of `ψ.character` (`TauCeti.PrimitiveDirichletCharacter.of_pow`). -/
 noncomputable def cyclicFamily (ψ : PrimitiveDirichletCharacter) :
     Finset PrimitiveDirichletCharacter :=
-  (Finset.range (orderOf ψ.character)).image fun l ↦ of (ψ.character ^ l)
+  (Finset.range (orderOf ψ)).image (ψ ^ ·)
 
 open scoped Classical in
 /-- The cyclic family as the image of the standard range of exponents. -/
 theorem cyclicFamily_def (ψ : PrimitiveDirichletCharacter) :
-    ψ.cyclicFamily = (Finset.range (orderOf ψ.character)).image (fun l ↦ of (ψ.character ^ l)) :=
+    ψ.cyclicFamily = (Finset.range (orderOf ψ)).image (ψ ^ ·) :=
   (rfl)
 
 variable {ψ κ : PrimitiveDirichletCharacter}
 
 /-- Membership in the cyclic family, with the exponent chosen in its standard range. -/
-theorem mem_cyclicFamily_iff :
-    κ ∈ ψ.cyclicFamily ↔ ∃ l < orderOf ψ.character, of (ψ.character ^ l) = κ := by
+theorem mem_cyclicFamily_iff : κ ∈ ψ.cyclicFamily ↔ ∃ l < orderOf ψ, ψ ^ l = κ := by
   simp only [cyclicFamily_def, Finset.mem_image, Finset.mem_range]
 
-/-- Every integer power of `ψ` belongs to its cyclic family: it is the primitive source of the
-same power of `ψ.character`, whose exponent can be reduced modulo the order. -/
+/-- Every integer power of `ψ` belongs to its cyclic family: its exponent can be reduced modulo
+the order of `ψ`. -/
 @[simp]
 theorem zpow_mem_cyclicFamily (ψ : PrimitiveDirichletCharacter) (l : ℤ) :
     ψ ^ l ∈ ψ.cyclicFamily := by
   classical
-  have hl : ψ.character ^ l ∈ Subgroup.zpowers ψ.character := Subgroup.zpow_mem_zpowers _ _
-  obtain ⟨n, hn, hn'⟩ := Finset.mem_image.mp (mem_zpowers_iff_mem_range_orderOf.mp hl)
-  refine mem_cyclicFamily_iff.mpr ⟨n, Finset.mem_range.mp hn, (congrArg of hn').trans ?_⟩
-  rw [of_zpow, of_character]
+  obtain ⟨n, hn, hn'⟩ := Finset.mem_image.mp
+    (ψ.isOfFinOrder.mem_zpowers_iff_mem_range_orderOf.mp (Subgroup.zpow_mem_zpowers ψ l))
+  exact mem_cyclicFamily_iff.mpr ⟨n, Finset.mem_range.mp hn, hn'⟩
 
 /-- Membership in the cyclic family is equivalent to being an integer power of the generator. -/
 theorem mem_cyclicFamily_iff_exists_zpow : κ ∈ ψ.cyclicFamily ↔ ∃ l : ℤ, ψ ^ l = κ := by
   refine ⟨fun h ↦ ?_, ?_⟩
   · obtain ⟨l, -, rfl⟩ := mem_cyclicFamily_iff.mp h
-    exact ⟨l, by rw [zpow_natCast, of_pow, of_character]⟩
+    exact ⟨l, zpow_natCast ψ l⟩
   · rintro ⟨l, rfl⟩
     exact zpow_mem_cyclicFamily ψ l
 
@@ -116,25 +125,21 @@ theorem inv_mem_cyclicFamily : κ⁻¹ ∈ ψ.cyclicFamily ↔ κ ∈ ψ.cyclicF
 theorem level_dvd_of_mem_cyclicFamily (h : κ ∈ ψ.cyclicFamily) :
     (κ.level : ℕ) ∣ (ψ.level : ℕ) := by
   obtain ⟨l, -, rfl⟩ := mem_cyclicFamily_iff.mp h
-  exact level_of_dvd _
+  simpa only [of_pow, of_character] using level_of_dvd (ψ.character ^ l)
 
-/-- Exponents modulo the order of `ψ.character` index its cyclic family without repetition. -/
+/-- Exponents modulo the order of `ψ` index its cyclic family without repetition. -/
 noncomputable def cyclicFamilyEquiv (ψ : PrimitiveDirichletCharacter) :
-    ZMod (orderOf ψ.character) ≃ ↥ψ.cyclicFamily := by
-  haveI : NeZero (orderOf ψ.character) := ⟨(orderOf_pos _).ne'⟩
-  refine Equiv.ofBijective (fun l ↦ ⟨ψ ^ l.val, pow_mem_cyclicFamily ψ l.val⟩) ⟨?_, ?_⟩
-  · intro l m hlm
-    have h : of (ψ.character ^ l.val) = of (ψ.character ^ m.val) := by
-      simpa only [of_pow, of_character] using congrArg Subtype.val hlm
-    exact ZMod.val_injective _ (pow_injOn_Iio_orderOf l.val_lt m.val_lt (of_injective h))
-  · rintro ⟨κ, hκ⟩
-    obtain ⟨l, hl, rfl⟩ := mem_cyclicFamily_iff.mp hκ
-    exact ⟨l, Subtype.ext (by simp only [ZMod.val_natCast_of_lt hl, of_pow, of_character])⟩
+    ZMod (orderOf ψ) ≃ ↥ψ.cyclicFamily :=
+  Equiv.ofBijective (fun l ↦ ⟨ψ ^ l.val, pow_mem_cyclicFamily ψ l.val⟩)
+    ⟨fun l m hlm ↦ ZMod.val_injective _
+      (pow_injOn_Iio_orderOf l.val_lt m.val_lt (congrArg Subtype.val hlm)), by
+      rintro ⟨κ, hκ⟩
+      obtain ⟨l, hl, rfl⟩ := mem_cyclicFamily_iff.mp hκ
+      exact ⟨l, Subtype.ext (by simp only [ZMod.val_natCast_of_lt hl])⟩⟩
 
 /-- The member indexed by an exponent is the corresponding power of the generator. -/
 @[simp]
-theorem coe_cyclicFamilyEquiv_apply (ψ : PrimitiveDirichletCharacter)
-    (l : ZMod (orderOf ψ.character)) :
+theorem coe_cyclicFamilyEquiv_apply (ψ : PrimitiveDirichletCharacter) (l : ZMod (orderOf ψ)) :
     (ψ.cyclicFamilyEquiv l : PrimitiveDirichletCharacter) = ψ ^ l.val :=
   (rfl)
 
@@ -142,18 +147,13 @@ theorem coe_cyclicFamilyEquiv_apply (ψ : PrimitiveDirichletCharacter)
 representative explicitly. -/
 @[simp]
 theorem cyclicFamilyEquiv_intCast (ψ : PrimitiveDirichletCharacter) (l : ℤ) :
-    ψ.cyclicFamilyEquiv (l : ZMod (orderOf ψ.character)) = ⟨ψ ^ l, zpow_mem_cyclicFamily ψ l⟩ := by
-  have : NeZero (orderOf ψ.character) := ⟨(orderOf_pos _).ne'⟩
-  have h : ψ ^ orderOf ψ.character = 1 := by
-    simpa only [of_pow, of_character, of_one] using congrArg of (pow_orderOf_eq_one ψ.character)
-  apply Subtype.ext
-  rw [coe_cyclicFamilyEquiv_apply, ← zpow_natCast, ZMod.val_intCast, ← zpow_eq_zpow_emod' l h]
+    ψ.cyclicFamilyEquiv (l : ZMod (orderOf ψ)) = ⟨ψ ^ l, zpow_mem_cyclicFamily ψ l⟩ :=
+  Subtype.ext (by
+    rw [coe_cyclicFamilyEquiv_apply, ← zpow_natCast, ZMod.val_intCast, zpow_mod_orderOf])
 
-/-- The cyclic family has as many members as the order of its generating character. -/
+/-- The cyclic family has as many members as the order of its generator. -/
 @[simp]
-theorem card_cyclicFamily (ψ : PrimitiveDirichletCharacter) :
-    ψ.cyclicFamily.card = orderOf ψ.character := by
-  have : NeZero (orderOf ψ.character) := ⟨(orderOf_pos _).ne'⟩
+theorem card_cyclicFamily (ψ : PrimitiveDirichletCharacter) : ψ.cyclicFamily.card = orderOf ψ := by
   rw [← Fintype.card_coe, ← Fintype.card_congr ψ.cyclicFamilyEquiv, ZMod.card]
 
 end TauCeti.PrimitiveDirichletCharacter

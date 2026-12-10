@@ -35,6 +35,8 @@ gives the same character `τ ∘ χ` (`MulChar.smul_eq_ringHomComp`), and one ex
 ## Main results
 
 * `MulChar.apply_mem_algebraicClosure`: the values of a complex character are algebraic.
+* `MulChar.ringHomComp_toAlgebraicClosure_algebraMap`: including the values of
+  `MulChar.toAlgebraicClosure χ` back into `ℂ` recovers `χ`.
 * `MulChar.smul_apply`: `(σ • χ)(a) = σ(χ(a))`.
 * `MulChar.smul_eq_ringHomComp`: `σ • χ = τ ∘ χ` for every ring endomorphism `τ` of `ℂ`
   extending `σ`.
@@ -67,6 +69,13 @@ def toAlgebraicClosure (χ : MulChar M ℂ) : MulChar M (algebraicClosure ℚ �
 theorem coe_toAlgebraicClosure_apply (χ : MulChar M ℂ) (a : M) :
     (χ.toAlgebraicClosure a : ℂ) = χ a :=
   (rfl)
+
+/-- Including the values of `MulChar.toAlgebraicClosure χ` back into `ℂ` recovers `χ`. -/
+@[simp]
+theorem ringHomComp_toAlgebraicClosure_algebraMap (χ : MulChar M ℂ) :
+    χ.toAlgebraicClosure.ringHomComp (algebraMap (algebraicClosure ℚ ℂ) ℂ) = χ :=
+  ext fun a ↦ by
+    rw [ringHomComp_apply, IntermediateField.algebraMap_apply, coe_toAlgebraicClosure_apply]
 
 /-- The trivial character restricts to the trivial character. -/
 @[simp]
@@ -112,14 +121,14 @@ theorem toAlgebraicClosure_smul (σ : algebraicClosure ℚ ℂ ≃ₐ[ℚ] algeb
 noncomputable instance instMulDistribMulActionAlgEquivAlgebraicClosure :
     MulDistribMulAction (algebraicClosure ℚ ℂ ≃ₐ[ℚ] algebraicClosure ℚ ℂ) (MulChar M ℂ) where
   one_smul χ := ext fun u ↦ by
-    rw [smul_apply, AlgEquiv.one_apply, coe_toAlgebraicClosure_apply]
+    simp only [smul_apply, AlgEquiv.one_apply, coe_toAlgebraicClosure_apply]
   mul_smul σ τ χ := ext fun u ↦ by
-    rw [smul_apply, smul_apply, toAlgebraicClosure_smul, ringHomComp_apply, RingHom.coe_coe,
+    simp only [smul_apply, toAlgebraicClosure_smul, ringHomComp_apply, RingHom.coe_coe,
       AlgEquiv.mul_apply]
   smul_one σ := by
-    rw [smul_def, toAlgebraicClosure_one, ringHomComp_one, ringHomComp_one]
+    simp only [smul_def, toAlgebraicClosure_one, ringHomComp_one]
   smul_mul σ χ χ' := by
-    rw [smul_def, smul_def, smul_def, toAlgebraicClosure_mul, ringHomComp_mul, ringHomComp_mul]
+    simp only [smul_def, toAlgebraicClosure_mul, ringHomComp_mul]
 
 /-- The conjugate `σ • χ` is `χ` composed with any ring endomorphism of `ℂ` extending `σ`. -/
 theorem smul_eq_ringHomComp (σ : algebraicClosure ℚ ℂ ≃ₐ[ℚ] algebraicClosure ℚ ℂ)

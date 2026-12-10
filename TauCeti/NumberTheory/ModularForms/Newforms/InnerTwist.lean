@@ -127,9 +127,15 @@ noncomputable def innerTwists (f : Newform N k) :
     Subgroup (PrimitiveDirichletCharacter ⋊[MulDistribMulAction.toMulAut _ _]
       (algebraicClosure ℚ ℂ ≃ₐ[ℚ] algebraicClosure ℚ ℂ)) where
   carrier := {x | f.IsInnerTwist x.left x.right}
-  one_mem' := f.isInnerTwist_one
-  mul_mem' h h' := h.mul h'
-  inv_mem' h := h.inv
+  one_mem' := by
+    simpa only [Set.mem_ofPred_eq, SemidirectProduct.one_left, SemidirectProduct.one_right] using
+      f.isInnerTwist_one
+  mul_mem' h h' := by
+    simpa only [Set.mem_ofPred_eq, SemidirectProduct.mul_left, SemidirectProduct.mul_right,
+      MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply] using h.mul h'
+  inv_mem' h := by
+    simpa only [Set.mem_ofPred_eq, SemidirectProduct.inv_left, SemidirectProduct.inv_right,
+      MulDistribMulAction.toMulAut_apply, MulDistribMulAction.toMulEquiv_apply] using h.inv
 
 /-- Membership in the group of inner twists of `f`. -/
 @[simp]
