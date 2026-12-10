@@ -23,8 +23,9 @@ For odd `m`, the alternating sum `∑_{i < m} (-1) ^ i q ^ i` is a unit of the c
 positive orders coprime to `2 m`. For `m = 3` it is `1 - q + q ^ 2 = Φ₆`.
 
 Finally, the geometric series `∑ q ^ n` does not define an element of a cyclotomic completion
-with a positive order. Its partial sums have value `N` at one, and they are not Cauchy. The usual
-manipulation of geometric series would wrongly make the nonunit `1 - q` invertible.
+with a positive order: its partial sums are not Cauchy. When `S` contains one, as for the Habiro
+ring, the partial sums have value `N` at one, and the usual manipulation of geometric series would
+wrongly make the nonunit `1 - q` invertible.
 
 ## References
 
