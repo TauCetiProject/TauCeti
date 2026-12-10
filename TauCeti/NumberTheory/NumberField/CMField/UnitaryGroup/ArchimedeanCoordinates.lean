@@ -8,10 +8,10 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 import Mathlib.Algebra.Module.LinearMap.Rat
-import Mathlib.Topology.Algebra.Module.FiniteDimension
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
+import TauCeti.Topology.Algebra.Module.FiniteDimension.Span
 
 /-!
 # Archimedean coordinates in a framed hermitian space
@@ -108,7 +108,9 @@ def archCoordsLinearMap : (ι → E) →ₗ[ℚ] EuclideanSpace ℂ (ι × Infin
 
 /-- The rational linear map gives the unscaled coordinates. -/
 @[simp] theorem archCoordsLinearMap_apply (x : ι → E) :
-    V.archCoordsLinearMap x = V.archCoords x := (rfl)
+    V.archCoordsLinearMap x = V.archCoords x := by
+  rw [archCoordsLinearMap, AddMonoidHom.coe_toRatLinearMap]
+  rfl
 
 /-- The rational points are dense in the unscaled archimedean coordinates. -/
 theorem denseRange_archCoordsLinearMap : DenseRange V.archCoordsLinearMap := by
@@ -124,13 +126,8 @@ theorem denseRange_archCoordsLinearMap : DenseRange V.archCoordsLinearMap := by
     ext ⟨i, w⟩
     simp [A, mulVec_mulVec, hz]
   have hcont : Continuous V.adeleCoords := by
-    have h : V.adeleCoords =
-        WithLp.toLp 2 ∘ fun z (p : ι × InfinitePlace E) ↦ V.adeleCoords z p := by
-      funext z
-      exact (WithLp.toLp_ofLp 2 _).symm
-    rw [h]
+    unfold adeleCoords
     refine (PiLp.continuous_toLp 2 _).comp (continuous_pi fun ⟨i, w⟩ ↦ ?_)
-    simp only [adeleCoords_apply]
     exact (InfinitePlace.Completion.isometry_extensionEmbedding w).continuous.comp
       ((continuous_apply w).comp ((continuous_apply i).comp
         (continuous_const.matrix_mulVec continuous_id)))
@@ -151,12 +148,8 @@ theorem span_map_archCoordsLinearMap_eq_top (L : Submodule ℤ (ι → E))
     (hL : Submodule.span ℚ (L : Set (ι → E)) = ⊤) :
     Submodule.span ℝ (L.map (V.archCoordsLinearMap.restrictScalars ℤ) :
       Set (EuclideanSpace ℂ (ι × InfinitePlace E))) = ⊤ := by
-  rw [Submodule.map_coe, LinearMap.coe_restrictScalars, ← Submodule.span_span_of_tower ℚ,
-    Submodule.span_image, hL, Submodule.map_top, LinearMap.coe_range]
-  let S := Submodule.span ℝ (Set.range V.archCoordsLinearMap)
-  have hdense : Dense (S : Set (EuclideanSpace ℂ (ι × InfinitePlace E))) :=
-    V.denseRange_archCoordsLinearMap.mono Submodule.subset_span
-  exact SetLike.coe_injective (S.isClosed_of_finiteDimensional.dense_iff.mp hdense)
+  simpa only [Submodule.map_coe, LinearMap.coe_restrictScalars] using
+    V.denseRange_archCoordsLinearMap.span_image_eq_top (𝕜 := ℝ) hL
 
 /-- Negating a vector negates its archimedean coordinates. -/
 @[simp]

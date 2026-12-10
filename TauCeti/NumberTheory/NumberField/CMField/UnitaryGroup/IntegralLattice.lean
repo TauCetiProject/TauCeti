@@ -41,7 +41,9 @@ theorem isIntegral_map_archCoordsLinearMap {ζ : E} (hζ : IsPrimitiveRoot ζ 4)
     (hL : ∀ x ∈ L, ∀ y ∈ L, IsIntegral ℤ (star x ⬝ᵥ V.gram *ᵥ y)) :
     ZLattice.IsIntegral (L.map (V.archCoordsLinearMap.restrictScalars ℤ)) := by
   rw [ZLattice.isIntegral_iff]
-  rintro _ ⟨x, hx, rfl⟩ _ ⟨y, hy, rfl⟩
+  intro u hu v hv
+  obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.mp hu
+  obtain ⟨y, hy, rfl⟩ := Submodule.mem_map.mp hv
   obtain ⟨a, ha⟩ := hζ.exists_int_trace_eq_two_mul (hL x hx y hy)
   have heq : (Algebra.trace ℚ E (star x ⬝ᵥ V.gram *ᵥ y) : ℝ) = 2 * (a : ℝ) := by
     exact_mod_cast ha
@@ -70,8 +72,8 @@ theorem exists_isAddFundamentalDomain_archCoords {ζ : E} (hζ : IsPrimitiveRoot
     have hd := hM.one_le_det
     rw [ZLattice.det_def] at hd
     nlinarith [ZLattice.covolume_pos M volume]
-  have hreal := ZLattice.covolume_eq_measure_fundamentalDomain M volume hD
-  rw [← ENNReal.ofReal_one, ← ENNReal.ofReal_toReal hfinite.ne]
-  exact ENNReal.ofReal_le_ofReal (hc.trans_eq hreal)
+  rw [ZLattice.covolume_eq_measure_fundamentalDomain M volume hD, measureReal_def] at hc
+  simpa only [ENNReal.ofReal_one, ENNReal.ofReal_toReal hfinite.ne] using
+    ENNReal.ofReal_le_ofReal hc
 
 end TauCeti.FramedHermitianSpace

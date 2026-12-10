@@ -103,6 +103,13 @@ theorem one_add_pow_three_dvd_iff_four_dvd_mul [IsDomain R] (h2 : (2 : R) ≠ 0)
     refine ⟨-c, mul_right_cancel₀ hne ?_⟩
     linear_combination hc + c * one_add_pow_four_of_sq_eq_neg_one hx
 
+/-- The fourth cyclotomic field `ℚ(i)` has degree `2` over `ℚ`. -/
+theorem finrank_eq_two_of_isCyclotomicExtension_four
+    {K : Type*} [Field K] [CharZero K] [IsCyclotomicExtension {4} ℚ K] :
+    Module.finrank ℚ K = 2 := by
+  rw [IsCyclotomicExtension.Rat.finrank 4 K]
+  decide
+
 end TauCeti
 
 namespace IsPrimitiveRoot
@@ -140,12 +147,9 @@ theorem trace_ratCast_add_ratCast_mul_of_four [CharZero K] [IsCyclotomicExtensio
   have htrace : Algebra.trace ℚ K ζ = 0 := by
     simpa only [hζ.coe_toInteger] using _root_.NumberField.trace_gen_eq_zero
       (GaussianRationals.minpoly_eq_X_sq_sub_C hζ.minpoly_toInteger_eq_X_sq_add_one)
-  have hdim : Module.finrank ℚ K = 2 := by
-    rw [IsCyclotomicExtension.Rat.finrank 4 K]
-    decide
   rw [← Rat.smul_def, ← eq_ratCast (algebraMap ℚ K) a]
   simp only [map_add, map_smul, htrace, smul_zero, add_zero, Algebra.trace_algebraMap,
-    hdim, two_nsmul, two_mul]
+    TauCeti.finrank_eq_two_of_isCyclotomicExtension_four, two_nsmul, two_mul]
 
 variable [NumberField K] [IsCyclotomicExtension {4} ℚ K]
 
@@ -185,13 +189,6 @@ theorem isUnit_intCast_add_intCast_mul_toInteger_iff_of_four {a b : ℤ} :
 end IsPrimitiveRoot
 
 namespace TauCeti
-
-/-- The fourth cyclotomic field `ℚ(i)` has degree `2` over `ℚ`. -/
-theorem finrank_eq_two_of_isCyclotomicExtension_four
-    {K : Type*} [Field K] [CharZero K] [IsCyclotomicExtension {4} ℚ K] :
-    Module.finrank ℚ K = 2 := by
-  rw [IsCyclotomicExtension.Rat.finrank 4 K]
-  decide
 
 variable (K : Type*) [Field K] [NumberField K] [IsCyclotomicExtension {4} ℚ K]
 

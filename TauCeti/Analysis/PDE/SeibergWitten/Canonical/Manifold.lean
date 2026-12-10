@@ -104,7 +104,11 @@ and `D_∇ u = 0` there, the canonical component of a spinor `χ` is `P χ = α 
 Hilbert–Schmidt norm is at most `8 n |dα + i θ α|² + 8 n |∇P|² |χ|²` in dimension `n`
 (`TauCeti.SeibergWitten.innerCovariantDerivative_le_of_phaseForm_eq_zero`), and a solution of
 `D_{∇'} χ = 0` has `|∂bar_θ α|² ≤ ⟪∇'β, ∇'β⟫` for `β = χ - P χ`
-(`TauCeti.SeibergWitten.norm_sq_le_innerCovariantDerivative_of_diracOperator_eq_zero`).
+(`TauCeti.SeibergWitten.norm_sq_le_innerCovariantDerivative_of_diracOperator_eq_zero`). For an
+arbitrary reference connection `∇`, with adapted connection `∇'` and `∇'' = ∇' + b ⊗ J_V`, the
+derivative `∇''(α u) = (dα + i b α) u + α ∇'u` has squared Hilbert–Schmidt norm at most
+`2 n |dα + i b α|² + 2 n |∇'u|² |α|²`
+(`TauCeti.SeibergWitten.innerCovariantDerivative_smul_add_smul_le`).
 
 The construction of the spinor bundle, of `u₀` and of the spin connection of `A₀` of an actual
 `Spinᶜ` structure is not done here: the statements are for an abstract Clifford module bundle with
@@ -127,6 +131,8 @@ a unit section on its canonical line, as in
   same bound `|∂bar_θ α|² ≤ ⟪∇'β, ∇'β⟫` for the canonical decomposition `χ = P χ + β`.
 * `TauCeti.SeibergWitten.innerCovariantDerivative_le_of_phaseForm_eq_zero`: the bound on the
   derivative of the canonical component `P χ`.
+* `TauCeti.SeibergWitten.innerCovariantDerivative_smul_add_smul_le`: the bound on the derivative
+  of `α u` for the twisted adapted connection `∇''`.
 
 ## References
 
@@ -599,45 +605,91 @@ theorem innerCovariantDerivative_le_of_phaseForm_eq_zero
         (fun y ↦ P y (σ y)) x ≤
       8 * finrank ℝ E * ‖L‖ ^ 2 + 8 * finrank ℝ E * ‖cov.hom cov P x‖ ^ 2 * ‖σ x‖ ^ 2 := by
   set cov' := cov.addOneForm (smulRightOneForm θ J)
-  set b := stdOrthonormalBasis ℝ (TangentSpace I x)
   have hJn := norm_apply_of_skew_of_sq_neg_id (hJ x) hJJ
   have hdu := hcov.norm_le_norm_hom_of_phaseForm_eq_zero J u hJ hu hu₁ hPu hP hphase
   have hf : |⟪u x, σ x⟫| ≤ ‖σ x‖ := by simpa [hu₁ x] using abs_real_inner_le_norm (u x) (σ x)
   have hg : |⟪J x (u x), σ x⟫| ≤ ‖σ x‖ := by
     simpa [hJn, hu₁ x] using abs_real_inner_le_norm (J x (u x)) (σ x)
-  -- Each unit vector `w` has `|∇'_w (P χ)| ≤ 2 |L| + 2 |∇P| |χ|`.
-  have hw (k : Fin (finrank ℝ E)) : ‖cov' (fun y ↦ P y (σ y)) x (b k)‖ ≤
-      2 * ‖L‖ + 2 * (‖cov.hom cov P x‖ * ‖σ x‖) := by
-    have hbk : ‖b k‖ = 1 := b.orthonormal.1 k
-    have hLk : ‖L (b k)‖ ≤ ‖L‖ := by simpa [hbk] using L.le_opNorm (b k)
-    have huk : ‖cov u x (b k)‖ ≤ ‖cov.hom cov P x‖ :=
-      ((cov u x).le_opNorm (b k)).trans (by rw [hbk, mul_one]; exact hdu)
+  -- `|∇'_w (P χ)| ≤ 2 |L| |w| + 2 |∇P| |χ| |w|`.
+  have hop : ‖cov' (fun y ↦ P y (σ y)) x‖ ≤ 2 * ‖L‖ + 2 * (‖cov.hom cov P x‖ * ‖σ x‖) := by
+    refine (cov' _ x).opNorm_le_bound (by positivity) fun w ↦ ?_
+    have huw : ‖cov u x w‖ ≤ ‖cov.hom cov P x‖ * ‖w‖ :=
+      ((cov u x).le_opNorm w).trans (by gcongr)
     rw [covariantDerivative_clm_apply_eq_of_phaseForm_eq_zero hJs hJpar hJJ hu hPu hphase θ hσ hL]
-    calc _ ≤ ‖(L (b k)).re • u x + (L (b k)).im • J x (u x)‖ +
-          ‖⟪u x, σ x⟫ • cov u x (b k) + ⟪J x (u x), σ x⟫ • J x (cov u x (b k))‖ :=
+    calc _ ≤ ‖(L w).re • u x + (L w).im • J x (u x)‖ +
+          ‖⟪u x, σ x⟫ • cov u x w + ⟪J x (u x), σ x⟫ • J x (cov u x w)‖ :=
           norm_add_le _ _
-      _ ≤ (|(L (b k)).re| + |(L (b k)).im|) +
-          (|⟪u x, σ x⟫| * ‖cov u x (b k)‖ + |⟪J x (u x), σ x⟫| * ‖cov u x (b k)‖) := by
+      _ ≤ (|(L w).re| + |(L w).im|) +
+          (|⟪u x, σ x⟫| * ‖cov u x w‖ + |⟪J x (u x), σ x⟫| * ‖cov u x w‖) := by
         gcongr
         · refine (norm_add_le _ _).trans ?_
           simp [norm_smul, hu₁ x, hJn]
         · refine (norm_add_le _ _).trans ?_
           simp [norm_smul, hJn]
-      _ ≤ (‖L (b k)‖ + ‖L (b k)‖) +
-          (‖σ x‖ * ‖cov.hom cov P x‖ + ‖σ x‖ * ‖cov.hom cov P x‖) := by
+      _ ≤ (‖L w‖ + ‖L w‖) + (‖σ x‖ * ‖cov u x w‖ + ‖σ x‖ * ‖cov u x w‖) := by
         gcongr
         exacts [Complex.abs_re_le_norm _, Complex.abs_im_le_norm _]
-      _ ≤ _ := by nlinarith
-  rw [cov'.innerCovariantDerivative_eq_sum _ _ x b]
-  calc ∑ k, ⟪cov' (fun y ↦ P y (σ y)) x (b k), cov' (fun y ↦ P y (σ y)) x (b k)⟫
-      = ∑ k, ‖cov' (fun y ↦ P y (σ y)) x (b k)‖ ^ 2 := by
-        simp only [real_inner_self_eq_norm_sq]
-    _ ≤ ∑ _k : Fin (finrank ℝ E), (2 * ‖L‖ + 2 * (‖cov.hom cov P x‖ * ‖σ x‖)) ^ 2 :=
-        Finset.sum_le_sum fun k _ ↦ pow_le_pow_left₀ (norm_nonneg _) (hw k) 2
-    _ ≤ _ := by
-        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-        nlinarith [mul_nonneg (Nat.cast_nonneg (α := ℝ) (finrank ℝ E))
-          (sq_nonneg (‖L‖ - ‖cov.hom cov P x‖ * ‖σ x‖))]
+      _ ≤ (‖L‖ * ‖w‖ + ‖L‖ * ‖w‖) +
+          (‖σ x‖ * (‖cov.hom cov P x‖ * ‖w‖) + ‖σ x‖ * (‖cov.hom cov P x‖ * ‖w‖)) := by
+        gcongr <;> exact L.le_opNorm w
+      _ = _ := by ring
+  exact (cov'.innerCovariantDerivative_self_le_of_norm_le_add _ x hop).trans_eq (by ring)
+
+omit [FiniteDimensional ℂ W]
+  [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I 1 F V] in
+/-- **The covariant derivative of `α u`, in norm.** Under the hypotheses of
+`TauCeti.SeibergWitten.covariantDerivative_smul_add_smul_add_apply_eq`, let `u x` be a unit vector
+and `J` skew-adjoint at `x`. For the connection `∇''` equal at `x` to `∇' + b ⊗ J`, with `∇'` the
+connection adapted to `u`, the derivative of `α u = f u + g J u` satisfies, in squared
+Hilbert–Schmidt norm,
+
+`|∇''(α u)|² ≤ 2 n |L|² + 2 n |∇'u|² |α u|²`
+
+at `x`, for `n` the dimension of `M` and the operator norms `|L|` and `|∇'u|`: the two summands of
+`∇''_w (α u) = L(w) u + α ∇'_w u` have norms `|L(w)|` and `|α| |∇'_w u|`. -/
+theorem innerCovariantDerivative_smul_add_smul_le
+    (hJs : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun y ↦ V y →L[ℝ] V y) y (J y)) x)
+    (hJpar : cov.hom cov J x = 0) (hJ : ∀ a b : V x, ⟪J x a, b⟫ = -⟪a, J x b⟫)
+    (hJJ : ∀ s, J x (J x s) = -s) {u : Π y : M, V y} (hu : MDiffAt (T% u) x) (hu₁ : ‖u x‖ = 1)
+    {cov' : _root_.CovariantDerivative I F V} {b : TangentSpace I x →L[ℝ] ℝ}
+    (hcov' : ∀ (σ : Π y : M, V y) w,
+      cov' σ x w = cov.unitSectionConnection J u σ x w + b w • J x (σ x))
+    {f g : M → ℝ} (hf : MDiffAt f x) (hg : MDiffAt g x) {L : TangentSpace I x →L[ℝ] ℂ}
+    (hL : ∀ w, L w = ⟨mvfderiv I f x w - b w * g x, mvfderiv I g x w + b w * f x⟩) :
+    cov'.innerCovariantDerivative (f • u + g • fun y ↦ J y (u y))
+        (f • u + g • fun y ↦ J y (u y)) x ≤
+      2 * finrank ℝ E * ‖L‖ ^ 2 + 2 * finrank ℝ E * ‖cov.unitSectionConnection J u u x‖ ^ 2 *
+        ‖(f • u + g • fun y ↦ J y (u y)) x‖ ^ 2 := by
+  set du := cov.unitSectionConnection J u u x
+  set φ : Π y : M, V y := f • u + g • fun y ↦ J y (u y)
+  -- `s` and `J s` are orthogonal of the same norm.
+  have hnorm := norm_smul_add_smul_apply_sq_of_skew_of_sq_neg_id hJ hJJ
+  have hφx : ‖φ x‖ ^ 2 = f x ^ 2 + g x ^ 2 := by
+    simp only [φ, Pi.add_apply, Pi.smul_apply']
+    rw [hnorm, hu₁, one_pow, mul_one]
+  -- `∇''_w (α u) = L(w) u + α ∇'_w u`: the formula for `α u + β` at `β = 0`.
+  have hφ (w : TangentSpace I x) : cov' φ x w =
+      ((L w).re • u x + (L w).im • J x (u x)) + (f x • du w + g x • J x (du w)) := by
+    have h := covariantDerivative_smul_add_smul_add_apply_eq hJs hJpar hJJ hu hcov' hf hg
+      (mdifferentiableAt_zeroSection ..) hL w
+    rw [← Pi.zero_def, add_zero, cov'.zero] at h
+    simp only [Pi.zero_apply, zero_apply, add_zero] at h
+    exact h
+  -- The two summands of `∇''_w (α u)` have norms `|L(w)|` and `|α| |∇'_w u|`.
+  have hop : ‖cov' φ x‖ ≤ ‖L‖ + ‖du‖ * ‖φ x‖ := by
+    refine (cov' φ x).opNorm_le_bound (by positivity) fun w ↦ ?_
+    have h₁ : ‖(L w).re • u x + (L w).im • J x (u x)‖ = ‖L w‖ := by
+      rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), hnorm, hu₁, Complex.sq_norm,
+        Complex.normSq_apply]
+      ring
+    have h₂ : ‖f x • du w + g x • J x (du w)‖ = ‖φ x‖ * ‖du w‖ := by
+      rw [← sq_eq_sq₀ (norm_nonneg _) (by positivity), hnorm, mul_pow, hφx]
+    rw [hφ]
+    calc _ ≤ ‖L w‖ + ‖φ x‖ * ‖du w‖ := (norm_add_le _ _).trans_eq (by rw [h₁, h₂])
+      _ ≤ ‖L‖ * ‖w‖ + ‖φ x‖ * (‖du‖ * ‖w‖) := by gcongr <;> exact ContinuousLinearMap.le_opNorm _ _
+      _ = _ := by ring
+  exact (cov'.innerCovariantDerivative_self_le_of_norm_le_add φ x hop).trans_eq (by ring)
 
 omit [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] in
 include hQ h₀ h₂ in
