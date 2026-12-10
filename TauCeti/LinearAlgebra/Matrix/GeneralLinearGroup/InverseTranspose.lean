@@ -242,10 +242,9 @@ variable {R n : Type*} [CommRing R] [StarRing R] [Fintype n] [DecidableEq n]
 /-- On the unitary group, inverse transpose is entrywise star conjugation: viewed in the general
 linear group, `Matrix.UnitaryGroup.conj u` is the inverse transpose of `u`. -/
 theorem toUnits_conj_eq_inverseTranspose (u : unitaryGroup n R) :
-    Unitary.toUnits (conj u) = GeneralLinearGroup.inverseTranspose (Unitary.toUnits u) :=
-  Units.ext <| by
-    rw [Unitary.val_toUnits_apply, coe_conj, GeneralLinearGroup.coe_inverseTranspose,
-      Unitary.val_inv_toUnits_apply, inv_val, star_eq_conjTranspose, conjTranspose_transpose]
-    rfl
+    Unitary.toUnits (conj u) = GeneralLinearGroup.inverseTranspose (Unitary.toUnits u) := by
+  ext i j
+  simp [Unitary.val_toUnits_apply, GeneralLinearGroup.coe_inverseTranspose,
+    Unitary.val_inv_toUnits_apply, Matrix.star_apply, starRingEnd_apply]
 
 end Matrix.UnitaryGroup
