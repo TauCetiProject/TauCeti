@@ -9,6 +9,7 @@ public import TauCeti.Probability.Distributions.Chi.Basic
 public import TauCeti.Probability.Distributions.Gaussian.ChiSquared
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.CDF
+import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Probability.Distributions.Gaussian.Cdf
 import TauCeti.Probability.Distributions.Tilted
 
@@ -100,6 +101,18 @@ theorem integral_norm_sq_stdGaussian (E : Type*) [NormedAddCommGroup E] [InnerPr
     ∫ x, ‖x‖ ^ 2 ∂stdGaussian E = Module.finrank ℝ E := by
   rw [← integral_id_chiSquaredMeasure (Nat.cast_nonneg _), ← stdGaussian_map_norm_sq,
     integral_map (by fun_prop) (f := fun x ↦ x) aestronglyMeasurable_id]
+
+/-- The second moment of a standard Gaussian vector is the dimension, as a lower integral. -/
+@[simp]
+theorem lintegral_enorm_sq_stdGaussian (E : Type*) [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
+    ∫⁻ x, ‖x‖ₑ ^ 2 ∂stdGaussian E = Module.finrank ℝ E := by
+  have h := ofReal_integral_eq_lintegral_ofReal
+    (IsGaussian.memLp_two_id (μ := stdGaussian E)).integrable_norm_pow'
+    (ae_of_all _ fun x ↦ by positivity)
+  simp only [id, integral_norm_sq_stdGaussian, ENNReal.ofReal_natCast] at h
+  rw [h]
+  exact lintegral_congr fun x ↦ by rw [ENNReal.ofReal_pow (norm_nonneg _), ofReal_norm]
 
 variable {ι : Type*} [Fintype ι] {v : ℝ≥0}
 
