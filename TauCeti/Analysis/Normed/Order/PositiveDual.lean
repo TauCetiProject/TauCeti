@@ -205,6 +205,23 @@ theorem le_posPartOn_apply (φ : StrongDual ℝ E) {I : AddSubmonoid E}
   rw [posPartOn_apply_of_nonneg φ hI hx]
   exact le_posPartSupOn hx le_rfl hxI
 
+/-- A positive functional dominating `φ` on nonnegative elements of `I` dominates
+the positive part relative to `I`. -/
+theorem posPartOn_apply_le_of_le (φ : StrongDual ℝ E) {I : AddSubmonoid E}
+    (hI : TauCeti.IsHereditary I) (g : E →P[ℝ] ℝ)
+    (hg : ∀ x, 0 ≤ x → x ∈ I → φ x ≤ g x) {x : E} (hx : 0 ≤ x) :
+    φ.posPartOn hI x ≤ g x := by
+  rw [posPartOn_apply_of_nonneg φ hI hx]
+  exact posPartSupOn_le hx fun y hy hyx hyI => (hg y hy hyI).trans (g.monotone hyx)
+
+/-- Taking a positive part relative to a hereditary submonoid is norm contractive. -/
+theorem norm_posPartOn_le (φ : StrongDual ℝ E) {I : AddSubmonoid E}
+    (hI : TauCeti.IsHereditary I) : ‖(φ.posPartOn hI).toContinuousLinearMap‖ ≤ ‖φ‖ := by
+  rw [posPartOn, PositiveContinuousLinearMap.toContinuousLinearMap_mk₀]
+  exact ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg φ) fun x => by
+    rw [posPartContinuousOn_apply]
+    exact norm_posPartAddOn_le φ hI x
+
 /-- The positive part given by the Riesz–Kantorovich formula on the whole space. -/
 def posPart (φ : StrongDual ℝ E) : E →P[ℝ] ℝ :=
   φ.posPartOn AddSubmonoid.isHereditary_top
@@ -225,11 +242,13 @@ theorem le_posPart_apply (φ : StrongDual ℝ E) {x : E} (hx : 0 ≤ x) :
   φ.le_posPartOn_apply AddSubmonoid.isHereditary_top hx (AddSubmonoid.mem_top x)
 
 /-- A positive functional dominating `φ` on nonnegative vectors also dominates its positive part. -/
-theorem posPart_apply_le (φ : StrongDual ℝ E) (g : E →P[ℝ] ℝ)
-    (hg : ∀ x, 0 ≤ x → φ x ≤ g x) {x : E} (hx : 0 ≤ x) : φ.posPart x ≤ g x := by
-  rw [posPart_apply_of_nonneg φ hx]
-  exact posPartSupOn_le hx fun y hy hyx _ ↦
-    (hg y hy).trans (g.monotone hyx)
+theorem posPart_apply_le_of_le (φ : StrongDual ℝ E) (g : E →P[ℝ] ℝ)
+    (hg : ∀ x, 0 ≤ x → φ x ≤ g x) {x : E} (hx : 0 ≤ x) : φ.posPart x ≤ g x :=
+  φ.posPartOn_apply_le_of_le AddSubmonoid.isHereditary_top g (fun y hy _ => hg y hy) hx
+
+/-- The positive part has operator norm bounded by that of the original functional. -/
+theorem norm_posPart_le (φ : StrongDual ℝ E) : ‖φ.posPart.toContinuousLinearMap‖ ≤ ‖φ‖ :=
+  φ.norm_posPartOn_le AddSubmonoid.isHereditary_top
 
 /-- The negative part is the difference of the positive part and the original functional. -/
 def negPart (φ : StrongDual ℝ E) : E →P[ℝ] ℝ :=
@@ -242,6 +261,29 @@ theorem negPart_apply (φ : StrongDual ℝ E) (x : E) :
     φ.negPart x = φ.posPart x - φ x := by
   rw [negPart, PositiveContinuousLinearMap.mk₀_apply, sub_apply,
     PositiveContinuousLinearMap.coe_toContinuousLinearMap]
+
+/-- The negative part dominates the negated functional on the positive cone. -/
+theorem neg_apply_le_negPart_apply (φ : StrongDual ℝ E) {x : E} (hx : 0 ≤ x) :
+    -φ x ≤ φ.negPart x := by
+  rw [negPart_apply]
+  exact neg_le_sub_iff_le_add.2 (by simpa using φ.posPart.monotone hx)
+
+/-- Every positive majorant of the negated functional bounds its negative part. -/
+theorem negPart_apply_le_of_le (φ : StrongDual ℝ E) (g : E →P[ℝ] ℝ)
+    (hg : ∀ x, 0 ≤ x → -φ x ≤ g x) {x : E} (hx : 0 ≤ x) : φ.negPart x ≤ g x := by
+  let G := PositiveContinuousLinearMap.mk₀ (g.toContinuousLinearMap + φ) fun y hy => by
+    simpa [add_apply, ← neg_le_iff_add_nonneg] using hg y hy
+  have hG (y : E) (hy : 0 ≤ y) : φ y ≤ G y := by
+    change φ y ≤ g y + φ y
+    simpa using g.monotone hy
+  have h := φ.posPart_apply_le_of_le G hG hx
+  change φ.posPart x ≤ g x + φ x at h
+  exact (φ.negPart_apply x).trans_le (sub_le_iff_le_add.2 h)
+
+/-- The operator norm of the negative part is at most twice the original norm. -/
+theorem norm_negPart_le (φ : StrongDual ℝ E) : ‖φ.negPart.toContinuousLinearMap‖ ≤ 2 * ‖φ‖ := by
+  rw [negPart, PositiveContinuousLinearMap.toContinuousLinearMap_mk₀, two_mul]
+  exact (norm_sub_le _ _).trans (add_le_add_left φ.norm_posPart_le _)
 
 /-- Subtracting the negative part from the positive part recovers the original functional. -/
 @[simp] theorem posPart_sub_negPart (φ : StrongDual ℝ E) :
