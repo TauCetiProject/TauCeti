@@ -52,7 +52,7 @@ private noncomputable def wordMatrix :
   map_mul' f g := by
     ext I J
     simp only [Matrix.mul_apply, Matrix.of_apply]
-    exact mul_wordMonomial R (Fin d) n f g I J
+    exact mul_apply_wordMonomial R (Fin d) n f g I J
   map_zero' := by ext; simp
   map_add' f g := by ext I J; simp [Matrix.add_apply]
   commutes' r := by
@@ -199,7 +199,7 @@ theorem coe_equivCentralizer (f : SchurAlgebra R (Fin d) n) :
 
 /-- The inverse centralizer comparison recovers a functional from the operator's word entries. -/
 @[simp]
-theorem equivCentralizer_symm_wordMonomial
+theorem equivCentralizer_symm_apply_wordMonomial
     (T : Subalgebra.centralizer R
       ((permTensorActionAlgHom R d n).range :
         Set (Module.End R (⨂[R] _ : Fin n, Fin d → R))))
