@@ -7,7 +7,11 @@ module
 
 public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.AlgebraicClosure
+import Mathlib.Algebra.Field.Shrink
+import Mathlib.Algebra.Ring.Shrink
+import Mathlib.RingTheory.Finiteness.Small
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Transport
 
 /-!
 # Cyclotomic extensions and subfields of CM fields
@@ -35,6 +39,8 @@ complex conjugations of an algebraic closure of `ℚ` fixes it pointwise
 * `TauCeti.NumberField.isTotallyReal_or_isCMField_of_isCyclotomicExtension`: a cyclotomic
   extension of a totally real or CM field is totally real or CM.
 * `NumberField.IsCMField.of_isCyclotomicExtension`: a cyclotomic extension of a CM field is CM.
+* `TauCeti.NumberField.IsCMField.induction_on_type`: a statement about a CM field follows from its
+  proof for the CM fields in `Type` isomorphic to it.
 
 ## References
 
@@ -113,6 +119,25 @@ theorem of_isCyclotomicExtension (S : Set ℕ) (K L : Type*) [Field K] [CharZero
     (.inr ‹_›)).resolve_left IsTotallyComplex.not_isTotallyReal
 
 end NumberField.IsCMField
+
+namespace TauCeti.NumberField.IsCMField
+
+/-- **Reduction to CM fields in `Type`.** A proposition `P` about a CM field `L : Type*` follows
+from its proof for every CM field `L' : Type` with a ring isomorphism `L' ≃+* L`. Such a field
+exists, namely the copy `Shrink L` of `L`; this transports results that rely on the norm index
+theorem, which is available for fields in `Type`. -/
+theorem induction_on_type (L : Type*) [Field L] [NumberField L] [IsCMField L] {P : Prop}
+    (h : ∀ (L' : Type) [Field L'] [NumberField L'] [IsCMField L'], (L' ≃+* L) → P) : P := by
+  have : Small.{0} L := Module.Finite.small.{0} ℚ L
+  let e : Shrink.{0} L ≃+* L := Shrink.ringEquiv L
+  have : NumberField (Shrink.{0} L) := .of_ringEquiv L (Shrink.{0} L) e.symm
+  have : IsTotallyComplex (Shrink.{0} L) := ⟨fun w ↦
+    (InfinitePlace.isComplex_equivOfRingEquiv_iff e w).mp (IsTotallyComplex.isComplex _)⟩
+  let : Algebra (Shrink.{0} L) L := e.toRingHom.toAlgebra
+  have : IsCMField (Shrink.{0} L) := NumberField.IsCMField.of_algebra _ L
+  exact h _ e
+
+end TauCeti.NumberField.IsCMField
 
 namespace IntermediateField
 
