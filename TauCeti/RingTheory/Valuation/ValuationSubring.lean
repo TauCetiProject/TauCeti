@@ -81,6 +81,8 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
   contains the base valuation subring contains its integral closure.
 * `ValuationSubring.mem_of_isAlgebraic`: a valuation subring containing a subfield contains every
   element algebraic over it.
+* `ValuationSubring.eq_top_of_forall_algebraMap_mem`: for `L` algebraic over `k`, a valuation
+  subring containing `k` is all of `L`.
 * `ValuationSubring.valuation_algebraMap_integralClosure_le_one`: the valuation of a
   valuation subring is at most `1` on the image of the integral closure of a ring integral
   over `ℤ`.
@@ -395,6 +397,13 @@ theorem mem_of_isAlgebraic {k : Type*} [Field k] [Algebra k L] (A : ValuationSub
     (hk : ∀ c : k, algebraMap k L c ∈ A) {x : L} (hx : IsAlgebraic k x) : x ∈ A := by
   have : A.valuation.IsTrivialOn k := .of_le_one _ fun c ↦ (A.valuation_le_one_iff _).2 (hk c)
   exact Subring.isIntegrallyClosed_iff.mp inferInstance (hx.isIntegral.tower_top (A := A))
+
+/-- **A valuation subring containing `k` is everything, for `L` algebraic over `k`.** Every
+element of `L` is algebraic over `k`, so lies in `A` by `mem_of_isAlgebraic`. -/
+theorem eq_top_of_forall_algebraMap_mem {k : Type*} [Field k] [Algebra k L]
+    [Algebra.IsAlgebraic k L] (A : ValuationSubring L) (hk : ∀ c : k, algebraMap k L c ∈ A) :
+    A = ⊤ :=
+  _root_.eq_top_iff.2 fun x _ ↦ A.mem_of_isAlgebraic hk (Algebra.IsAlgebraic.isAlgebraic x)
 
 /-- The valuation of a valuation subring of `L` is at most `1` on the image of the integral
 closure in `L` of a ring `R` integral over `ℤ` (such as `ℤ` itself or the ring of integers of a

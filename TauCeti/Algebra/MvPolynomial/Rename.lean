@@ -10,7 +10,9 @@ public import Mathlib.Algebra.MvPolynomial.Division
 public import Mathlib.Algebra.MvPolynomial.Expand
 public import Mathlib.Algebra.Polynomial.Eval.Coeff
 public import Mathlib.Algebra.Ring.CompTypeclasses
+public import Mathlib.Algebra.Ring.SumsOfSquares
 public import Mathlib.Data.Finsupp.Fin
+import TauCeti.Algebra.Ring.Semireal
 import TauCeti.Data.Finsupp.Fin
 
 /-!
@@ -40,6 +42,8 @@ discarding `X a` and renaming back.
 * `IsRegular.rename_equiv`: equivalence renaming preserves regular polynomials.
 * `MvPolynomial.coeff_rename_eq_embDomain`: injective renaming embeds the coefficient vector
   along the induced map of exponents.
+* `MvPolynomial.isSumSq_rename_iff`: along an injective renaming, a polynomial is a sum of squares
+  exactly when its renaming is.
 * `MvPolynomial.killCompl_X_of_notMem_range`: a variable outside the range of an injective
   renaming is killed by `killCompl`.
 * `MvPolynomial.aeval_snoc_X_zero_eq_killCompl`: setting the last of `n + 1` variables to zero is
@@ -112,6 +116,15 @@ theorem killCompl_monomial_of_apply_zero {n : ℕ} {α : Fin (n + 1) →₀ ℕ}
     killCompl_monomial_mapDomain]
 
 variable {σ τ R : Type*} [CommSemiring R] {f : σ → τ} (hf : Function.Injective f) {a : τ}
+
+/-- Along an injective renaming of the variables, a polynomial is a sum of squares exactly when its
+renaming is. -/
+@[simp]
+theorem isSumSq_rename_iff (hf : Function.Injective f) {p : MvPolynomial σ R} :
+    IsSumSq (rename f p) ↔ IsSumSq p :=
+  -- `killCompl hf` is a left inverse of the renaming, and ring homomorphisms map sums of squares
+  -- to sums of squares.
+  ⟨fun h ↦ by simpa using h.map (killCompl hf), fun h ↦ h.map (rename f)⟩
 
 /-- A variable outside the range of an injective renaming is killed by `killCompl`. -/
 @[simp]
