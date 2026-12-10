@@ -26,8 +26,6 @@ coordinates and `a` a normalization, and neither `e` nor the scales change the p
   the normalized projected translates as orthogonal projections of translates.
 * `Representation.IntertwiningMap.isSpread_normalizedProjectedTranslate_of_isNearIsometry`: a
   near isometry with error `ε` and moment excess `ε` give spreading with error `3ε/2`.
-* `Representation.IntertwiningMap.isSpread_normalizedProjectedTranslate_of_seventyTwo_le_sq`: the
-  constants `5/b⁴`, `9/b⁴` and `3/(16 b²)` of the spanning theorem, for `72 ≤ b²`.
 
 ## Provenance
 
@@ -116,25 +114,5 @@ theorem isSpread_normalizedProjectedTranslate_of_isNearIsometry (hρ : ∀ g x, 
   rw [normalizedProjectedTranslate_eq_orthogonalProjectionOnto_comp hp, LinearMap.comp_assoc,
     LinearMap.comp_assoc, LinearMap.smul_comp, LinearMap.comp_assoc,
     LinearEquiv.symm_comp, LinearMap.comp_id]
-
-/-- **The constants of the spanning theorem.** For `72 ≤ b²`, a projected near-isometry error
-`5/b⁴` and a moment excess `9/b⁴` give spreading with error `3/(16 b²)`. -/
-theorem isSpread_normalizedProjectedTranslate_of_seventyTwo_le_sq (hρ : ∀ g x, ‖ρ g x‖ = ‖x‖)
-    (hp : p.toLinearMap.IsSymmetricProjection) (P : V →ₗ[𝕜] T) (e : V ≃ₗ[𝕜] S) {a c : 𝕜}
-    (hc : c ≠ 0) {b : ℝ} (hb : 72 ≤ b ^ 2)
-    (hnear : (p.normalizedProjectedTranslate (P ∘ₗ e.symm.toLinearMap) a 1).IsNearIsometry
-      (5 / b ^ 4))
-    (hmoment : finrank 𝕜 p.range.toSubmodule * ∑ g : G,
-      frobenius 𝕜 S S ((a • (P ∘ₗ e.symm.toLinearMap)).adjoint ∘ₗ ρ g ∘ₗ
-        (a • (P ∘ₗ e.symm.toLinearMap))) ^ 2 ≤
-        Fintype.card G * ((1 + 9 / b ^ 4) * finrank 𝕜 S ^ 2)) :
-    IsSpread (p.normalizedProjectedTranslate P c) (3 / (16 * b ^ 2)) := by
-  have hb₂ : 0 < b ^ 2 := by linarith
-  have hpow : b ^ 4 = b ^ 2 * b ^ 2 := by ring
-  have hb₄ : 0 < b ^ 4 := by rw [hpow]; exact mul_pos hb₂ hb₂
-  refine (isSpread_normalizedProjectedTranslate_of_isNearIsometry hρ hp P e hc
-    (hnear.mono (div_le_div_of_nonneg_right (by norm_num) hb₄.le)) hmoment).mono ?_
-  rw [← mul_div_assoc, div_le_div_iff₀ hb₄ (mul_pos (by norm_num) hb₂), hpow]
-  nlinarith [mul_le_mul_of_nonneg_right hb hb₂.le]
 
 end Representation.IntertwiningMap
