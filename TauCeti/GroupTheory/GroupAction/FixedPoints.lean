@@ -154,6 +154,17 @@ theorem mem_fixedPoints_iff_of_coe_eq_image (hK : (K : Set G) = f '' S) {y : α}
     obtain ⟨a, ha, rfl⟩ := hg
     exact hy a ha
 
+variable {G α} {K : Subgroup G} in
+/-- An element normalizing the subgroup `K` carries the fixed set `α^K` into itself: `k • a • x`
+is `a • (a⁻¹ k a) • x`, and `a⁻¹ k a ∈ K` fixes `x`. This generalizes
+`smul_mem_fixedPoints_of_normal` from normal subgroups to the normalizer of any subgroup. -/
+theorem smul_mem_fixedPoints_of_mem_normalizer {a : G} (ha : a ∈ Subgroup.normalizer (K : Set G))
+    {x : α} (hx : x ∈ fixedPoints K α) : a • x ∈ fixedPoints K α := fun k ↦ by
+  have hk : a⁻¹ * k * a ∈ K := (Subgroup.mem_normalizer_iff''.1 ha k).1 k.property
+  rw [Subgroup.smul_def, smul_smul, show (k : G) * a = a * (a⁻¹ * k * a) by
+    rw [mul_assoc, mul_inv_cancel_left], mul_smul,
+    show (a⁻¹ * k * a) • x = x from hx ⟨_, hk⟩]
+
 end FixedPoints
 
 section Compare

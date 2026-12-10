@@ -515,7 +515,8 @@ theorem exists_isNondegenerateCriticalSubmanifold_orbit [CompactSpace G] [SigmaC
   have hsub : MulAction.orbit Z p ⊆
       fixedPointsOfFinrank 𝓘(ℝ, E') (Lie.closedOneParameterSubgroup ξ) M d := by
     rintro _ ⟨k, rfl⟩
-    exact (smul_mem_fixedPointsOfFinrank_iff (n := ∞) (by simp) (hZ k.property)).2
+    exact (smul_mem_fixedPointsOfFinrank_iff (n := ∞) (by simp)
+      (Subgroup.centralizer_le_normalizer _ (hZ k.property))).2
       (mem_fixedPointsOfFinrank.2 ⟨hcrit ▸ hp, hd⟩)
   -- Finitely many closed `Z`-orbits meet `M^{T_ξ}_d`, so each of them is open in it.
   have hU := (isClopen_preimage_val_orbit_of_finite (hfin.subset <| image_mono <|
