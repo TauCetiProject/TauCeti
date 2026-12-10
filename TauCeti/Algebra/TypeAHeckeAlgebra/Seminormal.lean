@@ -50,7 +50,7 @@ modules is not treated.
   coefficients of the seminormal form as functions of the axial distance.
 * `TauCeti.TypeAHeckeAlgebra.seminormalRepOn`: the seminormal representation on the functions on
   a family of standard tableaux, when the coefficients met along the family are defined and the
-  generators do not move the family's basis vectors out of it.
+  restriction to the family intertwines the ambient operators with the operators on the family.
 * `TauCeti.TypeAHeckeAlgebra.seminormalRep`: the seminormal representation, on all standard
   tableaux.
 

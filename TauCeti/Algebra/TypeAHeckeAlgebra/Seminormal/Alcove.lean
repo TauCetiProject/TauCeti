@@ -33,7 +33,8 @@ and shows that it gives a representation `TauCeti.TypeAHeckeAlgebra.alcoveSemino
   (`TauCeti.StandardYoungTableau.IsHeckeAdmissible.swap`), where the off-diagonal coefficient
   `Q [l]_Q [l - 2]_Q / [l - 1]_Q ^ 2` vanishes
   (`TypeAHeckeAlgebra.seminormalOffDiag_axialDistance_eq_zero_of_not_isHeckeAdmissible_swap`).
-  So the generators never move a basis vector of an admissible tableau out of the alcove.
+  Thus restriction to the admissible tableaux intertwines the ambient operators with the
+  operators on functions on these tableaux.
 
 The general construction `TauCeti.TypeAHeckeAlgebra.seminormalRepOn` then applies. The tableau
 vectors diagonalize the Jucys–Murphy elements, with the same eigenvalues `[content]_Q` and
