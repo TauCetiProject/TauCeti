@@ -68,8 +68,8 @@ open Classical in
 strips. The Gamma contribution is `L(ρ, χ) f(ρ)`; the principal-character contribution is the
 residue of `L(s, χ)` at `1` times the other factors evaluated there. The bounds on `Re ρ` ensure
 that the shift crosses no other Gamma poles. -/
-theorem mellinInv_Gamma_mul_LFunction_shift {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N)
-    {f : ℂ → ℂ} (hf : AnalyticOnNhd ℂ f {s : ℂ | s.re ∈ Icc (1 / 2) 2})
+theorem mellinInv_Gamma_mul_LFunction_eq_mellinInv_add {N : ℕ} [NeZero N]
+    (χ : DirichletCharacter ℂ N) {f : ℂ → ℂ} (hf : AnalyticOnNhd ℂ f {s : ℂ | s.re ∈ Icc (1 / 2) 2})
     (hg : HasVerticalStripGrowth f) {ρ : ℂ} (hρ₀ : 1 / 2 < ρ.re) (hρ₁ : ρ.re < 3 / 2)
     (hρ : ρ ≠ 1) {x : ℝ} (hx : 0 < x) :
     let F : ℂ → ℂ := fun z ↦ Gamma z * (χ.LFunction (z + ρ) * f (z + ρ))

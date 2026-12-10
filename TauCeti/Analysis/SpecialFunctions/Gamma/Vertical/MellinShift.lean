@@ -25,26 +25,34 @@ open Complex Filter Set
 
 namespace TauCeti.HasVerticalStripGrowth
 
+-- Put the strip-growth bound in the natural-power form used by the Gamma estimates.
+private theorem norm_le_mul_pow_ceil {f : ℂ → ℂ} {z : ℂ} {C A u : ℝ}
+    (hf : ‖f z‖ ≤ C * (1 + |z.im|) ^ A) (hu : 1 + |z.im| ≤ 2 * u) :
+    ‖f z‖ ≤ (C * 2 ^ ⌈A⌉₊) * u ^ ⌈A⌉₊ := by
+  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans hf)
+    (Real.rpow_pos_of_pos (by positivity) _)
+  calc
+    ‖f z‖ ≤ C * (1 + |z.im|) ^ A := hf
+    _ ≤ C * (1 + |z.im|) ^ ⌈A⌉₊ := by
+      rw [← Real.rpow_natCast]
+      exact mul_le_mul_of_nonneg_left
+        (Real.rpow_le_rpow_of_exponent_le
+          (le_add_of_nonneg_right (abs_nonneg z.im)) (Nat.le_ceil A)) hC
+    _ ≤ C * (2 * u) ^ ⌈A⌉₊ := by gcongr
+    _ = _ := by rw [mul_pow, mul_assoc]
+
 /-- Multiplication by `Γ` makes a polynomially growing function vertically integrable on any
 line on which the function is continuous and `Γ` has no poles. -/
 theorem verticalIntegrable_Gamma_mul {f : ℂ → ℂ} (hf : HasVerticalStripGrowth f) {σ : ℝ}
     (hσ : ∀ n : ℕ, σ ≠ -n) (hc : ContinuousOn f {s : ℂ | s.re = σ}) :
     VerticalIntegrable (fun z ↦ Gamma z * f z) σ := by
-  obtain ⟨C, hC, A, -, hb⟩ := hf.exists_bound_of_continuousOn (a := σ) (b := σ) (by simpa)
+  obtain ⟨C, -, A, -, hb⟩ := hf.exists_bound_of_continuousOn (a := σ) (b := σ) (by simpa)
   have hline : Continuous fun t : ℝ ↦ f (σ + t * I) :=
     hc.comp_continuous (by fun_prop) (by simp)
   refine verticalIntegrable_Gamma_smul_of_norm_le (m := ⌈A⌉₊) (C := C * 2 ^ ⌈A⌉₊) hσ
     hline.aestronglyMeasurable (Eventually.of_forall fun t ↦ ?_)
   have ht : 1 + |t| ≤ 2 * (1 + t ^ 2) := by nlinarith [sq_abs t, sq_nonneg (|t| - 1)]
-  calc
-    ‖f (σ + t * I)‖ ≤ C * (1 + |t|) ^ A := by simpa using hb (σ + t * I) (by simp)
-    _ ≤ C * (1 + |t|) ^ ⌈A⌉₊ := by
-      rw [← Real.rpow_natCast]
-      exact mul_le_mul_of_nonneg_left
-        (Real.rpow_le_rpow_of_exponent_le
-          (le_add_of_nonneg_right (abs_nonneg t)) (Nat.le_ceil A)) hC.le
-    _ ≤ C * (2 * (1 + t ^ 2)) ^ ⌈A⌉₊ := by gcongr
-    _ = _ := by rw [mul_pow, mul_assoc]
+  exact norm_le_mul_pow_ceil (hb (σ + t * I) (by simp)) (by simpa using ht)
 
 /-- On a closed vertical strip, the product of `Γ` with a polynomially growing function is
 bounded by `D / |Im z|` at all sufficiently large absolute heights. -/
@@ -52,22 +60,15 @@ theorem exists_norm_Gamma_mul_le_div_abs_im {f : ℂ → ℂ} (hf : HasVerticalS
     (a b : ℝ) :
     ∃ D T : ℝ, 1 ≤ T ∧ ∀ z : ℂ, z.re ∈ Icc a b → T ≤ |z.im| →
       ‖Gamma z * f z‖ ≤ D / |z.im| := by
-  obtain ⟨C, hC, A, -, T, -, hb⟩ := hf.exists_bound (le_max_left a b)
+  obtain ⟨C, -, A, -, T, -, hb⟩ := hf.exists_bound (le_max_left a b)
   let m := ⌈A⌉₊
   obtain ⟨K, hK, hΓ⟩ := exists_norm_Gamma_le_div_pow_of_re_mem_Icc a b (m + 1)
   refine ⟨K * (C * 2 ^ m), max 1 T, le_max_left _ _, fun z hz ht ↦ ?_⟩
   have ht₁ := (le_max_left 1 T).trans ht
   have ht₀ : 0 < |z.im| := zero_lt_one.trans_le ht₁
-  have hfn : ‖f z‖ ≤ (C * 2 ^ m) * |z.im| ^ m := calc
-    ‖f z‖ ≤ C * (1 + |z.im|) ^ A :=
-      hb z ⟨hz.1, hz.2.trans (le_max_right a b)⟩ ((le_max_right 1 T).trans ht)
-    _ ≤ C * (1 + |z.im|) ^ m := by
-      rw [← Real.rpow_natCast]
-      exact mul_le_mul_of_nonneg_left
-        (Real.rpow_le_rpow_of_exponent_le
-          (le_add_of_nonneg_right (abs_nonneg z.im)) (Nat.le_ceil A)) hC.le
-    _ ≤ C * (2 * |z.im|) ^ m := by gcongr; linarith
-    _ = _ := by rw [mul_pow, mul_assoc]
+  have hfn : ‖f z‖ ≤ (C * 2 ^ m) * |z.im| ^ m :=
+    norm_le_mul_pow_ceil
+      (hb z ⟨hz.1, hz.2.trans (le_max_right a b)⟩ ((le_max_right 1 T).trans ht)) (by linarith)
   rw [norm_mul]
   calc
     ‖Gamma z‖ * ‖f z‖ ≤ K / |z.im| ^ (m + 1) * ((C * 2 ^ m) * |z.im| ^ m) :=
