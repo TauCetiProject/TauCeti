@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.Grp.AB
-public import Mathlib.CategoryTheory.Limits.Connected
+public import Mathlib.CategoryTheory.Limits.Constructions.EventuallyConstant
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.Augmentation
 
 /-!
@@ -22,11 +22,16 @@ direct-sum total with differential `δ + (-1)^p d`. It does not require a lower 
 no convergence or derived comparison for unbounded complexes is asserted.
 
 The descent map and its uniqueness allow comparison maps to be constructed from compatible
-fixed-family cohomology maps. When the system of families is connected and every total
-augmentation `P(T) ⟶ Tot Č(E j, P)` is a quasi-isomorphism, the cohomology of the sections over
-the terminal object is the Čech hypercohomology
-(`TauCeti.CategoryTheory.homologyIsoCechHypercohomology`). The specialization to small systems
-of open covers is in `TauCeti.Topology.Sheaves.Cech.Hypercohomology`.
+fixed-family cohomology maps. The augmentations from the sections over a terminal object, followed
+by the structure maps, agree for all families of a directed system
+(`homologyMap_cechTotalComplexAugmentation_comp_cechHypercohomologyι_app_eq`), and the
+composite is an isomorphism as soon as the augmentations of all finer families are
+quasi-isomorphisms in that degree
+(`isIso_homologyMap_cechTotalComplexAugmentation_comp_cechHypercohomologyι_app`), and likewise
+when this holds along a final subsystem
+(`isIso_homologyMap_cechTotalComplexAugmentation_comp_cechHypercohomologyι_app_of_final`).
+The specialization to small systems of open covers is in
+`TauCeti.Topology.Sheaves.Cech.Hypercohomology`.
 
 ## References
 
@@ -42,7 +47,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits Opposite
+open CategoryTheory Limits
 
 universe w t v v' u u'
 
@@ -237,55 +242,97 @@ lemma isZero_cechHypercohomology_obj (hE₀ : ∀ j, ∃ k, j ≤ k ∧ IsEmpty 
   rw [NatTrans.comp_app, hzero, comp_zero] at hι
   rw [← hι, zero_comp, zero_comp]
 
+/-! ### The augmentation from sections over a terminal object -/
+
 section Augmentation
 
-variable {T : C} (hT : IsTerminal T) [IsConnected J] (P : Cᵒᵖ ⥤ CochainComplex A ℤ)
+variable {E hE n} {T : C} (hT : IsTerminal T) (P : Cᵒᵖ ⥤ CochainComplex A ℤ)
 
-/-- The total augmentations `Hⁿ(P(T)) ⟶ Hⁿ(Tot Č(E j, P))`, as a natural transformation from the
-constant diagram. -/
-private def cechHypercohomologyConstAugmentation :
-    (Functor.const J).obj ((P.obj (op T)).homology n) ⟶
-      (cechHypercohomologyDiagram A E hE n).flip.obj P where
-  app j := HomologicalComplex.homologyMap (cechTotalComplexAugmentation (E j).obj hT P) n
-  naturality {i j} f := by
-    rw [Functor.flip_obj_map, cechHypercohomologyDiagram_map A E hE n f (hE (leOfHom f)).some,
-      cechTotalComplexHomologyMap_app, Functor.const_obj_map,
-      ← HomologicalComplex.homologyMap_comp, cechTotalComplexAugmentation_refinement]
-    exact Category.id_comp _
-
-/-- If the total augmentation `P(T) ⟶ Tot Č(E j, P)` is a quasi-isomorphism for every family of
-the connected system `E`, then the cohomology of `P(T)` is the Čech hypercohomology of `P` for the
-system, in every degree. -/
-def homologyIsoCechHypercohomology
-    (h : ∀ j, QuasiIso (cechTotalComplexAugmentation (E j).obj hT P)) :
-    (P.obj (op T)).homology n ≅ (cechHypercohomology A E hE n).obj P :=
-  have (j : J) : IsIso ((cechHypercohomologyConstAugmentation E hE n hT P).app j) :=
-    have := h j
-    inferInstanceAs (IsIso (HomologicalComplex.homologyMap _ n))
-  have : IsIso (cechHypercohomologyConstAugmentation E hE n hT P) := NatIso.isIso_of_isIso_app _
-  (colimit.isoColimitCocone ⟨_, isColimitConstCocone J ((P.obj (op T)).homology n)⟩).symm ≪≫
-    HasColimit.isoOfNatIso (asIso (cechHypercohomologyConstAugmentation E hE n hT P))
-
-/-- The identification of the cohomology of `P(T)` with Čech hypercohomology is the map induced
-on cohomology by the total augmentation of any family of the system, followed by its structure
-map. -/
-theorem homologyIsoCechHypercohomology_hom
-    (h : ∀ j, QuasiIso (cechTotalComplexAugmentation (E j).obj hT P)) (j : J) :
-    (homologyIsoCechHypercohomology E hE n hT P h).hom =
+/-- The augmentations into the total Čech complexes of comparable families, followed by the
+structure maps, agree in hypercohomology. -/
+lemma homologyMap_cechTotalComplexAugmentation_comp_cechHypercohomologyι_app_of_le {i j : J}
+    (h : i ≤ j) :
+    HomologicalComplex.homologyMap (cechTotalComplexAugmentation (E i).obj hT P) n ≫
+        (cechHypercohomologyι E hE n i).app P =
       HomologicalComplex.homologyMap (cechTotalComplexAugmentation (E j).obj hT P) n ≫
-        (cechHypercohomologyι E hE n j).app P :=
-  -- the inverse of the identification of `Hⁿ(P(T))` with the colimit of the constant diagram is
-  -- the insertion at `j`, whose composite with the induced map of colimits is the component at
-  -- `j`
-  by
-  have hι := colimit.isoColimitCocone_ι_inv
-    ⟨_, isColimitConstCocone J ((P.obj (op T)).homology n)⟩ j
-  rw [constCocone_ι, NatTrans.id_app, Category.id_comp] at hι
-  -- the codomain `(cechHypercohomology A E hE n).obj P` of the identification is the colimit
-  -- only after unfolding, so the composite is split and closed by unification, not by `rw`
-  refine (Iso.trans_hom _ _).trans ?_
-  rw [Iso.symm_hom, hι]
-  exact HasColimit.ι_isoOfNatIso_hom _ j
+        (cechHypercohomologyι E hE n j).app P := by
+  rw [← cechTotalComplexAugmentation_refinement (E j).obj hT P (hE h).some,
+    HomologicalComplex.homologyMap_comp, Category.assoc,
+    homologyMap_cechTotalComplexMap_comp_cechHypercohomologyι_app E hE n h (hE h).some P]
+
+/-- **The augmentation into hypercohomology does not depend on the family.** In a directed system
+of families, the augmentations into the total Čech complexes of any two families, followed by
+the structure maps, agree in hypercohomology. -/
+lemma homologyMap_cechTotalComplexAugmentation_comp_cechHypercohomologyι_app_eq
+    [IsDirectedOrder J] (i j : J) :
+    HomologicalComplex.homologyMap (cechTotalComplexAugmentation (E i).obj hT P) n ≫
+        (cechHypercohomologyι E hE n i).app P =
+      HomologicalComplex.homologyMap (cechTotalComplexAugmentation (E j).obj hT P) n ≫
+        (cechHypercohomologyι E hE n j).app P := by
+  obtain ⟨k, hik, hjk⟩ := directed_of (· ≤ ·) i j
+  exact (homologyMap_cechTotalComplexAugmentation_comp_cechHypercohomologyι_app_of_le hT P
+    hik).trans
+    (homologyMap_cechTotalComplexAugmentation_comp_cechHypercohomologyι_app_of_le hT P hjk).symm
+
+/-- The augmentation into hypercohomology through a family is natural in the presheaf of
+complexes. -/
+@[reassoc]
+lemma homologyMap_cechTotalComplexAugmentation_comp_cechHypercohomologyι_app_naturality (j : J)
+    {Q : Cᵒᵖ ⥤ CochainComplex A ℤ} (α : P ⟶ Q) :
+    HomologicalComplex.homologyMap (cechTotalComplexAugmentation (E j).obj hT P) n ≫
+        (cechHypercohomologyι E hE n j).app P ≫ (cechHypercohomology A E hE n).map α =
+      HomologicalComplex.homologyMap (α.app (Opposite.op T)) n ≫
+        HomologicalComplex.homologyMap (cechTotalComplexAugmentation (E j).obj hT Q) n ≫
+          (cechHypercohomologyι E hE n j).app Q := by
+  rw [cechHypercohomologyι_naturality, ← HomologicalComplex.homologyMap_comp_assoc,
+    cechTotalComplexAugmentation_naturality, HomologicalComplex.homologyMap_comp_assoc]
+
+/-- **Augmentations that are eventually isomorphisms along a final subsystem give an isomorphism
+onto hypercohomology.** Let `Φ : J' ⥤ J` be a final functor from a directed order, such as the
+inclusion of a cofinal subsystem of families. If the augmentations into the total Čech complexes of
+the families `E (Φ.obj k)` for all `k ≥ j` induce isomorphisms in degree `n`, then the augmentation
+through `Φ.obj j` followed by its structure map is an isomorphism onto hypercohomology, since the
+diagram restricted along `Φ` is constant from `j` on. -/
+lemma isIso_homologyMap_cechTotalComplexAugmentation_comp_cechHypercohomologyι_app_of_final
+    {J' : Type*} [Preorder J'] [IsDirectedOrder J'] (Φ : J' ⥤ J) [Φ.Final] (j : J')
+    (h : ∀ k, j ≤ k →
+      IsIso (HomologicalComplex.homologyMap
+        (cechTotalComplexAugmentation (E (Φ.obj k)).obj hT P) n)) :
+    IsIso (HomologicalComplex.homologyMap
+        (cechTotalComplexAugmentation (E (Φ.obj j)).obj hT P) n ≫
+      (cechHypercohomologyι E hE n (Φ.obj j)).app P) := by
+  have : Nonempty J' := ⟨j⟩
+  let D := (cechHypercohomologyDiagram A E hE n).flip.obj P
+  have heventual : (Φ ⋙ D).IsEventuallyConstantFrom j := by
+    intro k f
+    have := h k (leOfHom f)
+    have := h j le_rfl
+    dsimp only [D, Functor.comp_map, Functor.flip_obj_map]
+    rw [cechHypercohomologyDiagram_map A E hE n (Φ.map f) (hE (leOfHom (Φ.map f))).some,
+      cechTotalComplexHomologyMap_app]
+    have hf := congrArg (fun a ↦ HomologicalComplex.homologyMap a n)
+      (cechTotalComplexAugmentation_refinement (E (Φ.obj k)).obj hT P
+        (hE (leOfHom (Φ.map f))).some)
+    simp only [HomologicalComplex.homologyMap_comp] at hf
+    exact IsIso.of_isIso_fac_left hf
+  rw [cechHypercohomologyι_app, ← colimit.ι_pre D Φ j]
+  exact IsIso.comp_isIso' (h j le_rfl) (IsIso.comp_isIso'
+    (heventual.isIso_ι_of_isColimit (colimit.isColimit (Φ ⋙ D)))
+    (Functor.Final.colimit_pre_isIso Φ))
+
+/-- **Augmentations that are eventually isomorphisms give an isomorphism onto hypercohomology.**
+In a directed system of families, if the augmentations into the total Čech complexes of all
+families finer than `j` induce isomorphisms in degree `n`, then the augmentation through `j`
+followed by its structure map is an isomorphism onto hypercohomology, since the diagram is
+constant from `j` on. -/
+lemma isIso_homologyMap_cechTotalComplexAugmentation_comp_cechHypercohomologyι_app
+    [IsDirectedOrder J] (j : J)
+    (h : ∀ k, j ≤ k →
+      IsIso (HomologicalComplex.homologyMap (cechTotalComplexAugmentation (E k).obj hT P) n)) :
+    IsIso (HomologicalComplex.homologyMap (cechTotalComplexAugmentation (E j).obj hT P) n ≫
+      (cechHypercohomologyι E hE n j).app P) :=
+  isIso_homologyMap_cechTotalComplexAugmentation_comp_cechHypercohomologyι_app_of_final hT P
+    (𝟭 J) j h
 
 end Augmentation
 

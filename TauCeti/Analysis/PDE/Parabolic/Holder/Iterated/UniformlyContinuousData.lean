@@ -40,7 +40,8 @@ datum enters: no derivative of `g` is needed at positive times.
   (`TauCeti.ParabolicCkHolderSpace.euclideanInitialDataCLE`).
 * `TauCeti.ParabolicCkHolderSpace.euclideanCauchySolutionBUCRestrictL_apply`: its values are those
   of `TauCeti.ParabolicC2HolderSpace.euclideanCauchySolutionBUC`, with the coefficients and the
-  forcing read in `C_b^{α,α/2}`. So the maximum principle, the uniform attainment of the initial
+  forcing read in `C_b^{α,α/2}` (`TauCeti.ParabolicCkHolderSpace.exists_holderSpace_coeff_coe_eq`
+  supplies such coefficients). So the maximum principle, the uniform attainment of the initial
   datum and the uniqueness among bounded classical solutions proved there apply to it.
 * `TauCeti.ParabolicCkHolderSpace.parabolicOperatorL_euclideanCauchySolutionBUCRestrictL`: it
   solves `P u = f` on `ℝⁿ × [δ, T]`.
@@ -230,6 +231,30 @@ theorem euclideanCauchySolutionBUCRestrictL_toBUC
     euclideanCauchySolutionBUCRestrictL hα₀ hα₁ a b c ha hδ hδT (f, toBUC g) =
       restrictL hδ.le le_rfl hδT ((euclideanInitialDataCLE hα₀ hα₁ a b c ha).symm (f, g)) :=
   euclideanCauchySolutionBUCRestrictL_cauchyDataToBUC hα₀ hα₁ ha hδ hδT (f, g)
+
+variable (a b c) in
+include ha in
+/-- **The coefficients and the forcing read in `C_b^{α,α/2}`.** For `α ≤ 1`, coefficients `aⁱʲ`,
+`bⁱ`, `c` and a forcing `f` in `C_{par,b}^{k+α}(ℝⁿ × [0, T])`, with `a` uniformly elliptic, have
+counterparts `a'`, `b'`, `c'`, `f'` in `C_b^{α,α/2}` with the same values, and `a'` is uniformly
+elliptic. These are the witnesses that `euclideanCauchySolutionBUCRestrictL_apply` and
+`euclideanTerminalSolutionBUCRestrictL_apply` take. -/
+theorem exists_holderSpace_coeff_coe_eq (hα : α ≤ 1)
+    (f : ParabolicCkHolderSpace k α (EuclideanSpace ℝ ι) ℝ hT) :
+    ∃ (a' : ι → ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
+      (b' : ι → HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
+      (c' : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ)
+      (f' : HolderSpace α (slab (E := EuclideanSpace ℝ ι) 0 T) ℝ),
+      (∃ lam : ℝ, 0 < lam ∧ ∀ p (ξ : EuclideanSpace ℝ ι),
+        lam * ‖ξ‖ ^ 2 ≤ (Matrix.of fun i j ↦ a' i j p).toQuadraticForm' ξ) ∧
+      (∀ i j, ⇑(a' i j) = ⇑(a i j)) ∧ (∀ i, ⇑(b' i) = ⇑(b i)) ∧ ⇑c' = ⇑c ∧ ⇑f' = ⇑f := by
+  choose a' haa' using fun i j ↦ exists_holderSpace_coe_eq hα (a i j)
+  choose b' hbb' using fun i ↦ exists_holderSpace_coe_eq hα (b i)
+  obtain ⟨c', hcc'⟩ := exists_holderSpace_coe_eq hα c
+  obtain ⟨f', hff'⟩ := exists_holderSpace_coe_eq hα f
+  obtain ⟨lam, hlam, h⟩ := ha
+  exact ⟨a', b', c', f', ⟨lam, hlam, fun p ξ ↦ by simpa only [haa'] using h p ξ⟩, haa', hbb', hcc',
+    hff'⟩
 
 /-- **The values are those of the extended solution.** On `ℝⁿ × [δ, T]`, the values of
 `euclideanCauchySolutionBUCRestrictL` are those of the solution

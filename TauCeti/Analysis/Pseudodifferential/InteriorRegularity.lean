@@ -91,6 +91,12 @@ For a scalar symbol `a`, the same argument runs once on all tempered distributio
   operator `TauCeti.Symbol.quantizeUniformBesselPotentialSpace`, which is `Op(a)` on the tempered
   distributions of the elements of `H^{s,p}`
   (`TauCeti.Symbol.HasBesselPotentialSpaceExtension.toDistr_quantizeUniformBesselPotentialSpace`).
+* `TauCeti.Symbol.postcomp_toDistr_quantizeUniformBesselPotentialSpace`: for a symbol `a` with
+  values in `V →L[ℂ] W` and compact spatial support, the component `ℓ ∘ Op(a) u` of its
+  quantization on `H^{s,p}`, `1 < p < ∞`, is the sum of the scalar quantizations of the entries
+  `ℓ ∘ a ∘ e_j` applied to the coordinates of `u`, the `H^{s,p}` form of
+  `TauCeti.Symbol.postcomp_toDistr_quantizeSobolev`. It rests on
+  `TauCeti.Symbol.quantizeUniformBesselPotentialSpace_map`.
 * `TauCeti.Symbol.memSobolev_smulLeftCLM_of_memSobolev_quantizeSobolev_of_one_lt` and
   `TauCeti.Symbol.memLittleBesov_smulLeftCLM_of_memLittleBesov_quantizeSobolev`: interior
   regularity of systems on `H^{s,p}`, `1 < p < ∞`, and on the little Besov spaces `b^s_{p,∞}`,
@@ -673,6 +679,49 @@ theorem memSobolev_smulLeftCLM_of_memSobolev_quantizeTempered
   exact hψu u ▸ h₁.sub h₂
 
 end Tempered
+
+/-! ### Matrix-valued symbols on `H^{s,p}` -/
+
+section MatrixBesselPotential
+
+variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
+  [FiniteDimensional ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W] [CompleteSpace W]
+  [FiniteDimensional ℂ W] {a : Symbol n V W m} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+
+/-- **Components of a matrix-valued quantization on `H^{s,p}`.** Let `1 < p < ∞`. For a functional
+`ℓ` on `W` and a basis `(e_j)` of `V` with dual basis `(c_j)`, the component `ℓ ∘ Op(a) u` of the
+quantization on `H^{s,p}` of a symbol `a` with compact spatial support is the sum over `j` of the
+scalar quantizations of the entries `ℓ ∘ a ∘ e_j`, applied to the coordinates `c_j u`. This is the
+`H^{s,p}` form of `TauCeti.Symbol.postcomp_toDistr_quantizeSobolev`. -/
+theorem postcomp_toDistr_quantizeUniformBesselPotentialSpace (ha : a.HasCompactSpatialSupport)
+    (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) {ι : Type*} [Fintype ι] (b : Module.Basis ι ℂ V)
+    (ℓ : W →L[ℂ] ℂ) {s : ℝ}
+    (u : H^{s, p}(CoordinateSpace n, V)) :
+    PointwiseConvergenceCLM.postcomp _ ℓ
+        (a.quantizeUniformBesselPotentialSpace ha.isUniform s p u).toDistr =
+      ∑ j, quantizeTempered ℂ (a.map (entryMap ℓ (b j))) (ha.map _).isUniform
+        (PointwiseConvergenceCLM.postcomp _ (b.coord j).toContinuousLinearMap u.toDistr) := by
+  -- The term of `u = ∑ⱼ (c_j u) e_j` along `e_j` contributes the scalar quantization of the entry
+  -- `ℓ ∘ a ∘ e_j`.
+  have h (j : ι) : PointwiseConvergenceCLM.postcomp _ ℓ
+      (a.quantizeUniformBesselPotentialSpace ha.isUniform s p
+        (BesselPotentialSpace.postcomp _ s p (ContinuousLinearMap.toSpanSingleton ℂ (b j))
+          (BesselPotentialSpace.postcomp _ s p (b.coord j).toContinuousLinearMap u))).toDistr =
+      quantizeTempered ℂ (a.map (entryMap ℓ (b j))) (ha.map _).isUniform
+        (PointwiseConvergenceCLM.postcomp _ (b.coord j).toContinuousLinearMap u.toDistr) := by
+    have hj := congrArg (fun L ↦
+        (L (BesselPotentialSpace.postcomp _ s p (b.coord j).toContinuousLinearMap u)).toDistr)
+      (quantizeUniformBesselPotentialSpace_map ha hp hp_top ℓ _ (entryMap_apply ℓ (b j)) s)
+    simp only [ContinuousLinearMap.comp_apply] at hj
+    rw [← BesselPotentialSpace.toDistr_postcomp, ← hj,
+      ((ha.map _).hasBesselPotentialSpaceExtension hp
+        hp_top).toDistr_quantizeUniformBesselPotentialSpace hp_top,
+      BesselPotentialSpace.toDistr_postcomp]
+  conv_lhs => rw [← BesselPotentialSpace.sum_postcomp_toSpanSingleton_coord b u]
+  rw [map_sum, ← _root_.BesselPotentialSpace.toDistrCLM_apply, map_sum, map_sum]
+  simp only [_root_.BesselPotentialSpace.toDistrCLM_apply, h]
+
+end MatrixBesselPotential
 
 /-! ### Interior regularity of systems on `H^{s,p}` and little Besov spaces -/
 
