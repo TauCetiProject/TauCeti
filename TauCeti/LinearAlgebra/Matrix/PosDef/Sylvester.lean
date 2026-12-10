@@ -7,7 +7,6 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.LinearAlgebra.Matrix.LU
-public import TauCeti.LinearAlgebra.Matrix.Minor
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Algebra.Order.Star.Basic
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
