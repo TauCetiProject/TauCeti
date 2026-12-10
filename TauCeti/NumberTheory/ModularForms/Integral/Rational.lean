@@ -53,7 +53,7 @@ function field of `X(N)` rather than by applying the discontinuous `τ` to a hol
   `q`-expansion coefficients at `∞` in `K`, as a `K`-subspace of `S_k(Γ₁(N))`.
 * `TauCeti.CuspForm.basisDefinedOver K b hb`: a basis `b` of `S_k(Γ₁(N))` made of forms defined
   over `K`, as a `K`-basis of `definedOver K N k`, with the coordinates of `b`
-  (`TauCeti.CuspForm.basisDefinedOver_repr_apply`).
+  (`Module.Basis.basisDefinedOver_repr_apply`).
 
 ## Main results
 
@@ -64,7 +64,7 @@ function field of `X(N)` rather than by applying the discontinuous `τ` to a hol
   only if all its diamond translates are.
 * `TauCeti.CuspForm.exists_basis_mem_definedOver_bot`: a basis of forms with rational
   coefficients.
-* `TauCeti.CuspForm.repr_mem_of_mem_definedOver`, `TauCeti.CuspForm.definedOver_eq_span`: in a
+* `Module.Basis.repr_mem_of_mem_definedOver`, `Module.Basis.definedOver_eq_span`: in a
   basis made of forms defined over `K`, the forms defined over `K` are those with coordinates in
   `K`.
 * `TauCeti.CuspForm.span_definedOver_of_le`: for `K ⊆ L`, the forms defined over `K` span those
@@ -157,7 +157,7 @@ theorem mem_definedOver_iff_mem_diamondIntegral {f : CuspForm ((Gamma1 N).map (m
 
 /-- **Descent of coordinates.** In a basis `b` of `S_k(Γ₁(N))` made of forms defined over `K`, a
 cusp form defined over `K` has all its coordinates in `K`. -/
-theorem repr_mem_of_mem_definedOver {ι : Type*}
+theorem _root_.Module.Basis.repr_mem_of_mem_definedOver {ι : Type*}
     (b : Basis ι ℂ (CuspForm ((Gamma1 N).map (mapGL ℝ)) k)) (hb : ∀ i, b i ∈ definedOver K N k)
     {f : CuspForm ((Gamma1 N).map (mapGL ℝ)) k} (hf : f ∈ definedOver K N k) (i : ι) :
     b.repr f i ∈ K := by
@@ -186,12 +186,12 @@ theorem repr_mem_of_mem_definedOver {ι : Type*}
 
 /-- **Descent.** For a basis `b` of `S_k(Γ₁(N))` made of forms defined over `K`, the cusp forms
 defined over `K` are exactly the `K`-linear combinations of the `b i`. -/
-theorem definedOver_eq_span {ι : Type*}
+theorem _root_.Module.Basis.definedOver_eq_span {ι : Type*}
     (b : Basis ι ℂ (CuspForm ((Gamma1 N).map (mapGL ℝ)) k)) (hb : ∀ i, b i ∈ definedOver K N k) :
     definedOver K N k = Submodule.span K (Set.range b) := by
   refine le_antisymm (fun f hf ↦ (b.mem_span_iff_repr_mem K f).mpr fun i ↦ ?_)
     (Submodule.span_le.mpr ?_)
-  · simpa using repr_mem_of_mem_definedOver b hb hf i
+  · simpa using b.repr_mem_of_mem_definedOver hb hf i
   · rintro _ ⟨i, rfl⟩
     exact hb i
 
@@ -201,11 +201,11 @@ defined over `K`. -/
 noncomputable def basisDefinedOver {ι : Type*}
     (b : Basis ι ℂ (CuspForm ((Gamma1 N).map (mapGL ℝ)) k)) (hb : ∀ i, b i ∈ definedOver K N k) :
     Basis ι K (definedOver K N k) :=
-  (b.restrictScalars K).map (LinearEquiv.ofEq _ _ (definedOver_eq_span b hb).symm)
+  (b.restrictScalars K).map (LinearEquiv.ofEq _ _ (b.definedOver_eq_span hb).symm)
 
 /-- The vectors of `basisDefinedOver K b hb` are those of `b`. -/
 @[simp]
-theorem coe_basisDefinedOver_apply {ι : Type*}
+theorem _root_.Module.Basis.coe_basisDefinedOver_apply {ι : Type*}
     (b : Basis ι ℂ (CuspForm ((Gamma1 N).map (mapGL ℝ)) k)) (hb : ∀ i, b i ∈ definedOver K N k)
     (i : ι) : (basisDefinedOver K b hb i : CuspForm ((Gamma1 N).map (mapGL ℝ)) k) = b i := by
   simp [basisDefinedOver]
@@ -213,7 +213,7 @@ theorem coe_basisDefinedOver_apply {ι : Type*}
 /-- The coordinates of a form defined over `K` in `basisDefinedOver K b hb` are its coordinates
 in `b`. -/
 @[simp]
-theorem basisDefinedOver_repr_apply {ι : Type*}
+theorem _root_.Module.Basis.basisDefinedOver_repr_apply {ι : Type*}
     (b : Basis ι ℂ (CuspForm ((Gamma1 N).map (mapGL ℝ)) k)) (hb : ∀ i, b i ∈ definedOver K N k)
     (f : definedOver K N k) (i : ι) : ((basisDefinedOver K b hb).repr f i : ℂ) = b.repr f i := by
   rw [← IntermediateField.algebraMap_apply]
@@ -261,7 +261,7 @@ theorem span_definedOver_of_le {L : IntermediateField ℚ ℂ} (h : K ≤ L) :
       definedOver L N k := by
   obtain ⟨b, hb⟩ := exists_basis_mem_definedOver_bot N k
   refine le_antisymm (Submodule.span_le.mpr fun f hf ↦ mem_definedOver_of_le h hf) ?_
-  rw [definedOver_eq_span (K := L) b fun i ↦ mem_definedOver_of_le bot_le (hb i)]
+  rw [b.definedOver_eq_span (K := L) fun i ↦ mem_definedOver_of_le bot_le (hb i)]
   exact Submodule.span_mono (Set.range_subset_iff.mpr fun i ↦ mem_definedOver_of_le bot_le (hb i))
 
 /-- **The `K`-structure.** The cusp forms defined over `K` are a full `K`-lattice in
@@ -269,7 +269,7 @@ theorem span_definedOver_of_le {L : IntermediateField ℚ ℂ} (h : K ≤ L) :
 `K`-linearly independent families are linearly independent over `ℂ`. -/
 instance instIsFullLatticeDefinedOver : (definedOver K N k).IsFullLattice ℂ := by
   obtain ⟨b, hb⟩ := exists_basis_mem_definedOver_bot N k
-  rw [definedOver_eq_span b fun i ↦ mem_definedOver_of_le bot_le (hb i)]
+  rw [b.definedOver_eq_span fun i ↦ mem_definedOver_of_le bot_le (hb i)]
   infer_instance
 
 /-- **Base change.** The inclusion of the cusp forms defined over `K` exhibits `S_k(Γ₁(N))` as
