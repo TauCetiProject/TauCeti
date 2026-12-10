@@ -521,7 +521,7 @@ theorem _root_.Subgroup.commutator_le_goursatFst {A : Type*} [CommGroup A]
   simp [commutatorElement_def, mul_inv_cancel_comm]
 
 /-- The commutator subgroup of a product is the product of the commutator subgroups. -/
-theorem _root_.commutator_prod (H : Type*) [Group H] :
+theorem _root_.commutator_prod {H : Type*} [Group H] :
     _root_.commutator (G × H) = (_root_.commutator G).prod (_root_.commutator H) := by
   rw [_root_.commutator_def, ← top_prod_top, commutator_prod_prod, ← _root_.commutator_def,
     ← _root_.commutator_def]

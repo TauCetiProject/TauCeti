@@ -34,13 +34,16 @@ than isomorphism: a group `G` is isoclinic to `G × A` for every commutative gro
   `TauCeti.Isoclinism.coe_derived_mem_derivedSeries_iff`: the isomorphism of commutator subgroups
   matches the terms of the lower central series and of the derived series from the second on.
 * `TauCeti.Isoclinic.isNilpotent_iff`: isoclinic groups are nilpotent together.
-* `TauCeti.Isoclinic.nilpotencyClass_eq`, `TauCeti.Isoclinic.derivedLength_eq`: nontrivial
-  isoclinic groups have the same nilpotency class and the same derived length.
+* `TauCeti.Isoclinic.nilpotencyClass_eq`: nontrivial nilpotent isoclinic groups have the same
+  nilpotency class.
+* `TauCeti.Isoclinic.derivedLength_eq`: nontrivial isoclinic groups have the same derived length.
 
 ## References
 
 * P. Hall, *The classification of prime-power groups*, J. reine angew. Math. 182 (1940),
-  130-141.
+  130-141: the definition pp. 132-133, the equivalence relation p. 133, the terms of the lower
+  central and derived series from the second on as invariants p. 134, `G` isoclinic to `G × A`
+  for commutative `A` p. 135.
 -/
 
 public section
@@ -66,6 +69,11 @@ structure Isoclinism where
 
 /-- The groups `G` and `H` are isoclinic: there is an isoclinism from `G` to `H`. -/
 def Isoclinic : Prop := Nonempty (Isoclinism G H)
+
+variable {G H} in
+/-- Two groups are isoclinic exactly when there is an isoclinism between them. -/
+theorem isoclinic_iff_nonempty : Isoclinic G H ↔ Nonempty (Isoclinism G H) :=
+  (Iff.rfl)
 
 namespace Isoclinism
 
@@ -127,6 +135,10 @@ theorem trans_derived (e : Isoclinism G H) (f : Isoclinism H K) :
     (e.trans f).derived = e.derived.trans f.derived :=
   (rfl)
 
+/-- An isoclinism shows that its two groups are isoclinic. -/
+theorem isoclinic (e : Isoclinism G H) : Isoclinic G H :=
+  isoclinic_iff_nonempty.2 ⟨e⟩
+
 /-- On the commutator subgroup, the isomorphism of central quotients is induced by the
 isomorphism of commutator subgroups. -/
 @[simp]
@@ -148,9 +160,7 @@ theorem centralQuotient_mk_coe (e : Isoclinism G H) (g : commutator G) :
         (e.derived (commutatorMap G (a : G ⧸ center G) (b : G ⧸ center G)) : H)
     rw [e.compat, coe_commutatorMap_mk, ← ha', ← hb', coe_commutatorMap_mk]
     simp only [map_commutatorElement, QuotientGroup.mk'_apply, ha', hb']
-  obtain ⟨g', hg', hgg'⟩ := Subgroup.mem_map.1 (hle g.property)
-  obtain rfl : g' = g := Subtype.ext hgg'
-  exact hg'
+  exact (Subgroup.mem_map_iff_mem (commutator G).subtype_injective).1 (hle g.property)
 
 /-- An element of `⁅A, B⁆` is sent by the isomorphism of commutator subgroups into `⁅A', B'⁆`
 when the isomorphism of central quotients sends the classes of `A` into the classes of `A'`
@@ -170,9 +180,7 @@ theorem coe_derived_mem_commutator (e : Isoclinism G H) {A B : Subgroup G} {A' B
     change (e.derived (commutatorMap G (a : G ⧸ center G) (b : G ⧸ center G)) : H) ∈ ⁅A', B'⁆
     rw [e.compat, hea, heb, coe_commutatorMap_mk]
     exact commutator_mem_commutator ha' hb'
-  obtain ⟨g', hg', hgg'⟩ := Subgroup.mem_map.1 (hle hg)
-  obtain rfl : g' = g := Subtype.ext hgg'
-  exact hg'
+  exact (Subgroup.mem_map_iff_mem (commutator G).subtype_injective).1 (hle hg)
 
 /-- The isomorphism of commutator subgroups sends the term `k + 1` of the lower central series
 of `G` into the term `k + 1` of the lower central series of `H`. -/
@@ -180,7 +188,9 @@ theorem coe_derived_mem_lowerCentralSeries (e : Isoclinism G H) {k : ℕ} {g : c
     (hg : (g : G) ∈ lowerCentralSeries (⊤ : Subgroup G) (k + 1)) :
     (e.derived g : H) ∈ lowerCentralSeries (⊤ : Subgroup H) (k + 1) := by
   induction k generalizing g with
-  | zero => exact (e.derived g).property
+  | zero =>
+    rw [top_lowerCentralSeries_one]
+    exact (e.derived g).property
   | succ k ih =>
     rw [lowerCentralSeries_succ] at hg ⊢
     refine e.coe_derived_mem_commutator (fun a ha ↦ ?_) (fun b _ ↦ ?_) hg
@@ -348,32 +358,34 @@ variable (G) in
 /-- Every group is isoclinic to itself. -/
 @[refl]
 theorem refl : Isoclinic G G :=
-  ⟨Isoclinism.refl G⟩
+  (Isoclinism.refl G).isoclinic
 
 /-- Isoclinism is symmetric. -/
 @[symm]
 theorem symm (h : Isoclinic G H) : Isoclinic H G :=
-  h.map Isoclinism.symm
+  let ⟨e⟩ := isoclinic_iff_nonempty.1 h
+  e.symm.isoclinic
 
 /-- Isoclinism is transitive. -/
 @[trans]
 theorem trans (h₁ : Isoclinic G H) (h₂ : Isoclinic H K) : Isoclinic G K :=
-  let ⟨e⟩ := h₁
-  h₂.map e.trans
+  let ⟨e⟩ := isoclinic_iff_nonempty.1 h₁
+  let ⟨f⟩ := isoclinic_iff_nonempty.1 h₂
+  (e.trans f).isoclinic
 
 /-- Isoclinic groups have isomorphic central quotients. -/
 theorem nonempty_centralQuotient_mulEquiv (h : Isoclinic G H) :
     Nonempty (G ⧸ center G ≃* H ⧸ center H) :=
-  h.map Isoclinism.centralQuotient
+  (isoclinic_iff_nonempty.1 h).map Isoclinism.centralQuotient
 
 /-- Isoclinic groups have isomorphic commutator subgroups. -/
 theorem nonempty_commutator_mulEquiv (h : Isoclinic G H) :
     Nonempty (commutator G ≃* commutator H) :=
-  h.map Isoclinism.derived
+  (isoclinic_iff_nonempty.1 h).map Isoclinism.derived
 
 /-- Isoclinic groups are nilpotent together. -/
 theorem isNilpotent_iff (h : Isoclinic G H) : Group.IsNilpotent G ↔ Group.IsNilpotent H := by
-  obtain ⟨e⟩ := h
+  obtain ⟨e⟩ := isoclinic_iff_nonempty.1 h
   simp only [nilpotent_iff_lowerCentralSeries]
   refine ⟨fun ⟨n, hn⟩ ↦ ⟨n + 1, ?_⟩, fun ⟨n, hn⟩ ↦ ⟨n + 1, ?_⟩⟩
   · exact (e.lowerCentralSeries_succ_eq_bot_iff n).1
@@ -385,7 +397,7 @@ theorem isNilpotent_iff (h : Isoclinic G H) : Group.IsNilpotent G ↔ Group.IsNi
 theorem nilpotencyClass_eq (h : Isoclinic G H) [Nontrivial G] [Nontrivial H]
     [Group.IsNilpotent G] [Group.IsNilpotent H] :
     Group.nilpotencyClass G = Group.nilpotencyClass H := by
-  obtain ⟨e⟩ := h
+  obtain ⟨e⟩ := isoclinic_iff_nonempty.1 h
   have key : ∀ n, lowerCentralSeries (⊤ : Subgroup G) n = ⊥ ↔
       lowerCentralSeries (⊤ : Subgroup H) n = ⊥
     | 0 => by simp only [lowerCentralSeries_zero, top_ne_bot]
@@ -399,7 +411,7 @@ theorem nilpotencyClass_eq (h : Isoclinic G H) [Nontrivial G] [Nontrivial H]
 /-- Nontrivial isoclinic groups have the same derived length. -/
 theorem derivedLength_eq (h : Isoclinic G H) [Nontrivial G] [Nontrivial H] :
     derivedLength G = derivedLength H := by
-  obtain ⟨e⟩ := h
+  obtain ⟨e⟩ := isoclinic_iff_nonempty.1 h
   have key : ∀ n, Subgroup.derivedSeries G n = ⊥ ↔ Subgroup.derivedSeries H n = ⊥
     | 0 => by simp only [Subgroup.derivedSeries_zero, top_ne_bot]
     | n + 1 => e.derivedSeries_succ_eq_bot_iff n
@@ -410,6 +422,6 @@ end Isoclinic
 variable (G) in
 /-- Every group `G` is isoclinic to `G × A` for a commutative group `A`. -/
 theorem isoclinic_prod (A : Type*) [Group A] [IsMulCommutative A] : Isoclinic G (G × A) :=
-  ⟨Isoclinism.inl G A⟩
+  (Isoclinism.inl G A).isoclinic
 
 end TauCeti
