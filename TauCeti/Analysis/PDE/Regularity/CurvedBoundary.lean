@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.FlatBoundary
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
+public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
 import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.PDE.DirichletProblem
@@ -193,7 +194,7 @@ operator from `W^{k,2}` to `W^{k,2}` on every open set lying in a compact subset
 mapping `Ω ∩ O` back into `Ω'`. On the open neighbourhood `V = U ∩ Ψ⁻¹ B(y₀, r / 2)` of `Φ y₀`
 there is a bounded operator `T` from `W^{k,2}(Ω' ∩ B(y₀, r / 2))` to `W^{k,2}(Ω ∩ V)` such that
 whenever `w''` has the value `u ∘ Φ`, `T w''` has the value of `u`. -/
-private theorem exists_value_eq_value_restrictL_of_push {k : ℕ}
+theorem exists_value_eq_value_restrictL_of_push {k : ℕ}
     {U' U O Ω' : Opens (EuclideanSpace ℝ ι)} {Φ Ψ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
     {L : ℝ} (hΦ : Wkp.IsChangeOfVariables 1 U' U Φ L 1)
     (hΨ : Wkp.IsChangeOfVariables 1 U U' Ψ L 1)
@@ -251,7 +252,7 @@ part of `U'` in an open set `H` onto `Ω ∩ U`. Let `y₀ ∈ U'` lie in the cl
 `Φ y₀ ∈ W`. Then there is a closed ball `closedBall y₀ r ⊆ U' ∩ Φ⁻¹ W` whose open ball meets `H`,
 and on `O = U ∩ Ψ⁻¹ B(y₀, r) ⊆ W`, into which `Φ` maps `B(y₀, r)`, the maps `Φ` and `Ψ` restrict to
 mutually inverse changes of variables between `H ∩ B(y₀, r)` and `Ω ∩ O`. -/
-private theorem exists_ball_and_isChangeOfVariables_inf_ball
+theorem exists_ball_and_isChangeOfVariables_inf_ball
     {U' U H : Opens (EuclideanSpace ℝ ι)} {Φ Ψ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {L : ℝ}
     (hΦ : Wkp.IsChangeOfVariables 1 U' U Φ L 1) (hΨ : Wkp.IsChangeOfVariables 1 U U' Ψ L 1)
     (hΨΦ : ∀ x, Ψ (Φ x) = x) (hΦΨ : ∀ y, Φ (Ψ y) = y) (hΦc : Continuous Φ)
