@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.Defs
-public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.LinearAlgebra.Matrix.Dual
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.RingTheory.IntegralDomain
@@ -105,18 +104,21 @@ theorem mulVec_eq_self_of_mem_hyperplaneFixingSubgroup {R r : Type*} [Ring R] [F
   obtain ⟨v, hv⟩ := hs
   simp [hv, add_mulVec, vecMulVec_mulVec, hx]
 
-/-- Over a commutative ring `R`, if `l : r → R` is unimodular (`∃ w, l ⬝ᵥ w = 1`), an invertible
-matrix lies in `hyperplaneFixingSubgroup l` exactly when it fixes `{x | l ⬝ᵥ x = 0}` pointwise. -/
-theorem mem_hyperplaneFixingSubgroup_iff_forall_mulVec_eq_self {R r : Type*} [CommRing R]
+/-- If `l : r → R` is unimodular (`∃ w, l ⬝ᵥ w = 1`), an invertible matrix lies in
+`hyperplaneFixingSubgroup l` exactly when it fixes `{x | l ⬝ᵥ x = 0}` pointwise. -/
+theorem mem_hyperplaneFixingSubgroup_iff_forall_mulVec_eq_self {R r : Type*} [Ring R]
     [Fintype r] [DecidableEq r] {l : r → R} (hl : ∃ w : r → R, l ⬝ᵥ w = 1) {s : GL r R} :
     s ∈ hyperplaneFixingSubgroup l ↔ ∀ x : r → R, l ⬝ᵥ x = 0 → (s : Matrix r r R) *ᵥ x = x := by
   refine ⟨fun hs _ hx ↦ mulVec_eq_self_of_mem_hyperplaneFixingSubgroup hs hx, fun h ↦ ?_⟩
   obtain ⟨w, hw⟩ := hl
-  refine ⟨(s : Matrix r r R) *ᵥ w - w, mulVec_injective (funext fun x ↦ ?_)⟩
-  -- `x - (l ⬝ᵥ x) • w` lies on the hyperplane, so `s` fixes it.
-  have hx := h (x - (l ⬝ᵥ x) • w) (by simp [dotProduct_sub, dotProduct_smul, hw])
+  refine mem_hyperplaneFixingSubgroup_iff.mpr
+    ⟨(s : Matrix r r R) *ᵥ w - w, mulVec_injective (funext fun x ↦ ?_)⟩
+  -- `x - w (l ⬝ᵥ x)` lies on the hyperplane, so `s` fixes it.
+  have hx := h (x - MulOpposite.op (l ⬝ᵥ x) • w) (by
+    rw [dotProduct_sub, dotProduct_smul, hw, MulOpposite.smul_eq_mul_unop, MulOpposite.unop_op,
+      one_mul, sub_self])
   rw [mulVec_sub, mulVec_smul, sub_eq_iff_eq_add] at hx
-  simp only [add_mulVec, one_mulVec, vecMulVec_mulVec, op_smul_eq_smul, hx, smul_sub]
+  simp only [add_mulVec, one_mulVec, vecMulVec_mulVec, hx, smul_sub]
   abel
 
 /-- Over a commutative ring `R`, for unimodular `l`, the automorphism `toLin s` of `r → R` fixes the

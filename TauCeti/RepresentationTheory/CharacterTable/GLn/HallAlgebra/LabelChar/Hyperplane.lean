@@ -17,10 +17,13 @@ import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelChar.Ort
 # Hyperplane character sums annihilate label idempotents
 
 Let `l : n → k` be nonzero and let `N = hyperplaneFixingSubgroup l` be the group of invertible
-matrices `1 + v lᵀ`, which fix the hyperplane `l ⬝ᵥ x = 0` pointwise. If `χ : MulChar k ℂ` is the
-character named by `a ∈ kˣ` and `a` is not a root of `c`, then the character sum
-`∑_{h ∈ N} χ⁻¹ (det h) h` times the label idempotent `e_c = labelIdempotent T n c` is zero in
-`ℂ[GL n k]`.
+matrices `1 + v lᵀ`, which fix the hyperplane `l ⬝ᵥ x = 0` pointwise. Let `K ⊇ k` be
+algebraically closed and let `T : MulChar K ℂ` be injective on the roots of unity of order
+`|k| ^ deg P - 1` for every irreducible `P ∈ k[X]` of degree at most `|n|`. If `χ : MulChar k ℂ`
+is the character `T.thetaChar (|k| - 1) a` named by `a ∈ kˣ` and `a` is not a root of `c`, then
+the character sum `∑_{h ∈ N} χ⁻¹ (det h) h` times the label idempotent
+`e_c = labelIdempotent T n c` is zero in `ℂ[GL n k]`. So `e_c` kills every vector on which `N`
+acts by `χ ∘ det`.
 
 ## Main results
 
@@ -35,6 +38,8 @@ vanishes iff `∑_{h ∈ N} χ⁻¹ (det h) Ξ_c(h) = 0`
 `Matrix.GeneralLinearGroup.toLin`, `N` is the pointwise fixer of the kernel of `l ⬝ᵥ ·`, so the sum
 is a multiple of the average `expect_ofEnd_mul_inv_det_fixingSubgroup`, a value of the rank-one
 adjoint `∂_{1, χ ∘ det} Ξ_c`, which vanishes by `mulAdjoint_rankPart_detChar_labelChar_eq_zero`.
+In representation-theoretic terms: the irreducible representation with character `Ξ_c` has no
+nonzero vector on which `N` acts by `χ ∘ det`.
 
 ## Formalization source
 
@@ -103,9 +108,10 @@ theorem subgroupCharSum_hyperplaneFixingSubgroup_mul_labelIdempotent_eq_zero [Is
   have h_adj := mulAdjoint_rankPart_detChar_labelChar_eq_zero T ha χ hχ hT1 hlab'.2.2 h_eval
   rw [mulAdjoint_rankPart_left, ite_eq_left rfl] at h_adj
   have h_avg := expect_ofEnd_mul_inv_det_fixingSubgroup hφ χ (labelChar T c)
-  rw [h_adj, zero_apply, Finset.expect_eq_sum_div_card, div_eq_zero_iff] at h_avg
-  refine (Fintype.sum_equiv e _ _ fun s ↦ ?_).trans (h_avg.resolve_right (by simp))
+  rw [h_adj, zero_apply] at h_avg
+  refine (Fintype.sum_equiv e _ _ fun s ↦ ?_).trans
+    (by rw [← Fintype.card_smul_expect, h_avg, smul_zero])
   rw [mul_comm]
-  simp [e]
+  simp [e, Matrix.toLin'_apply']
 
 end TauCeti.HallAlgebra
