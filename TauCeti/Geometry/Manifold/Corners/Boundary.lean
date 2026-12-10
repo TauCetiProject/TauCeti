@@ -159,7 +159,7 @@ theorem euclideanQuadrantBoundaryParam_euclideanQuadrantBoundaryProj
   -- Its smallest coordinate is `-z₀`, since the smallest coordinate of `z` is `0`.
   have hmin : minCoord (fun j ↦ z.val j - z.val 0) = -z.val 0 := by
     obtain ⟨j, hj⟩ := hz
-    rw [minCoord_sub, minCoord_eq_of_forall_le z.property hj, zero_sub]
+    rw [minCoord_sub, minCoord_eq_of_forall_ge z.property hj, zero_sub]
   ext j
   simp [euclideanQuadrantBoundaryParam, haux, hmin]
 

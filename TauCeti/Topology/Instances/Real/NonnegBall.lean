@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Real
 public import Mathlib.Topology.MetricSpace.Pseudo.Pi
+public import Mathlib.Topology.Order.DenselyOrdered
 
 /-!
 # Balls around `0` in nonnegative real coordinates
@@ -14,14 +15,19 @@ public import Mathlib.Topology.MetricSpace.Pseudo.Pi
 On the nonnegative reals the ball `B(0, δ)` is the interval `[0, δ)`
 (`Real.Ici_inter_ball_zero_eq_Ico`), and for a finite type `ι` and `δ > 0`, on the nonnegative
 orthant of `ι → ℝ` with the supremum metric, it is the box `[0, δ)^ι`
-(`TauCeti.setOf_forall_nonneg_inter_ball_zero_eq_pi_univ_Ico`). These are the depth coordinates of
-the half-ball and corner-ball models of `TauCeti.Geometry.Manifold.Boundary.Collar.HalfBall` and
+(`TauCeti.setOf_forall_nonneg_inter_ball_zero_eq_pi_univ_Ico`). In a product `ℝ × F` or
+`(ι → ℝ) × F` with a normed group `F`, the closed half-space and the closed orthant meet the ball in
+the half-ball `[0, δ) × B(0, δ)` and the corner ball `[0, δ)^ι × B(0, δ)`, and they lie in the
+closure of the open half-space and the open orthant. These are the models of
+`TauCeti.Geometry.Manifold.Boundary.Collar.HalfBall` and
 `TauCeti.Geometry.Manifold.Corners.CornerBall`.
 -/
 
 public section
 
 open Set Metric
+
+variable {F : Type*} [NormedAddCommGroup F]
 
 namespace TauCeti
 
@@ -40,5 +46,43 @@ theorem setOf_forall_nonneg_inter_ball_zero_eq_pi_univ_Ico {ι : Type*} [Fintype
   rw [ball_pi _ hδ, ← Real.Ici_inter_ball_zero_eq_Ico]
   ext a
   simp [forall_and]
+
+/-- The closed half-space `{s | 0 ≤ s.1}` of `ℝ × F` meets the ball `B(0, δ)` in the half-ball
+`[0, δ) × B(0, δ)`. -/
+theorem setOf_nonneg_fst_inter_ball_zero_eq (δ : ℝ) :
+    {s : ℝ × F | 0 ≤ s.1} ∩ ball 0 δ = Ico 0 δ ×ˢ ball 0 δ := by
+  rw [← Prod.mk_zero_zero, ← ball_prod_same, ← Real.Ici_inter_ball_zero_eq_Ico]
+  ext s
+  simp only [mem_inter_iff, mem_prod, mem_Ici]
+  tauto
+
+/-- The closed half-space `{s | 0 ≤ s.1}` of `ℝ × F` lies in the closure of the open one. -/
+theorem setOf_nonneg_fst_subset_closure :
+    {s : ℝ × F | 0 ≤ s.1} ⊆ closure {s | 0 < s.1} := by
+  have h : {s : ℝ × F | 0 < s.1} = Ioi 0 ×ˢ univ := by
+    ext s
+    simp
+  rw [h, closure_prod_eq, closure_Ioi, closure_univ]
+  exact fun s hs ↦ ⟨hs, mem_univ _⟩
+
+/-- For a finite type `ι` and `δ > 0`, the closed orthant `{s | ∀ i, 0 ≤ s.1 i}` of `(ι → ℝ) × F`
+meets the ball `B(0, δ)` in the corner ball `[0, δ)^ι × B(0, δ)`. -/
+theorem setOf_forall_nonneg_fst_inter_ball_zero_eq {ι : Type*} [Fintype ι] {δ : ℝ} (hδ : 0 < δ) :
+    {s : (ι → ℝ) × F | ∀ i, 0 ≤ s.1 i} ∩ ball 0 δ = (Set.univ.pi fun _ ↦ Ico 0 δ) ×ˢ ball 0 δ := by
+  rw [← Prod.mk_zero_zero, ← ball_prod_same,
+    ← setOf_forall_nonneg_inter_ball_zero_eq_pi_univ_Ico hδ]
+  ext s
+  simp only [mem_inter_iff, mem_prod]
+  tauto
+
+/-- The closed orthant `{s | ∀ i, 0 ≤ s.1 i}` of `(ι → ℝ) × F` lies in the closure of the open
+one. -/
+theorem setOf_forall_nonneg_fst_subset_closure {ι : Type*} :
+    {s : (ι → ℝ) × F | ∀ i, 0 ≤ s.1 i} ⊆ closure {s | ∀ i, 0 < s.1 i} := by
+  have h : {s : (ι → ℝ) × F | ∀ i, 0 < s.1 i} = (Set.univ.pi fun _ ↦ Ioi 0) ×ˢ univ := by
+    ext s
+    simp
+  rw [h, closure_prod_eq, closure_pi_set, closure_univ]
+  exact fun s hs ↦ ⟨fun i _ ↦ by simpa using hs i, mem_univ _⟩
 
 end TauCeti

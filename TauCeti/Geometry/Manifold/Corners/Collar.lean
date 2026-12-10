@@ -89,7 +89,7 @@ private theorem minCoord_add_of_mem_boundary {z : EuclideanQuadrant n}
     minCoord (fun i ↦ z.val i + t) = t := by
   obtain ⟨i, hi⟩ : ∃ i, z.val i = 0 :=
     (ModelWithCorners.mem_boundary_euclideanQuadrant_iff (e := .refl _) (mem_univ z)).1 hz
-  rw [minCoord_add, minCoord_eq_of_forall_le z.property hi, zero_add]
+  rw [minCoord_add, minCoord_eq_of_forall_ge z.property hi, zero_add]
 
 /-- The translate `w - m • (1, …, 1)` of a point `w` of the quadrant by its smallest coordinate
 `m`, a point of the boundary of the quadrant. -/

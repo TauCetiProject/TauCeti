@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Basic
+import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # Charts from maps injective on a compact neighbourhood
@@ -15,7 +16,8 @@ neighbourhood `N` of a point `w`, with values in a set `S ⊆ Y` there, and let 
 closure contains `S`. Suppose that the points `y` of `S'` near `Ξ w` are hit, `Ξ (Λ y) = y`, by
 points `Λ y` that converge to `w` as `y` tends to `Ξ w` in `S'`. Then `Ξ` restricts to a
 homeomorphism from an open neighbourhood of `w` inside `N` onto `S ∩ B(Ξ w, δ)` for some `δ > 0`
-(`TauCeti.exists_homeomorph_inter_ball_of_injOn`).
+(`TauCeti.exists_homeomorph_inter_ball_of_injOn`). When `Ξ w = 0` and `S ∩ B(0, δ)` is a model
+set `T δ`, the chart lands in `T δ` (`TauCeti.exists_homeomorph_of_injOn_of_inter_ball_eq`).
 
 Compactness of `N` turns the continuous injection into an embedding of `N`, which keeps the points
 of `N` with values near `Ξ w` in the interior of `N`. The image of `N` is closed and contains the
@@ -85,5 +87,25 @@ theorem exists_homeomorph_inter_ball_of_injOn {S S' : Set Y} (hS : S ⊆ closure
   exact ⟨O, δ, hembO.toHomeomorphOfSurjective hsurj, hOopen,
     ⟨mem_interior_iff_mem_nhds.2 hNw, mem_ball_self hδ⟩, fun _ h ↦ interior_subset h.1, hδ,
     fun ρ ↦ congrArg Subtype.val (IsEmbedding.toHomeomorphOfSurjective_apply _ _ ρ)⟩
+
+/-- **A chart onto a model set.** The case `Ξ w = 0` of
+`TauCeti.exists_homeomorph_inter_ball_of_injOn`, with the target retyped along identities
+`S ∩ B(0, δ) = T δ` for `δ > 0`. -/
+theorem exists_homeomorph_of_injOn_of_inter_ball_eq [Zero Y] {S S' : Set Y} (hS : S ⊆ closure S')
+    {T : ℝ → Set Y} (hT : ∀ δ > 0, S ∩ ball 0 δ = T δ) {Ξ : L → Y} {w : L} {N : Set L}
+    (hNw : N ∈ 𝓝 w) (hNc : IsCompact N) (hcont : ContinuousOn Ξ N) (hinj : InjOn Ξ N)
+    (hmem : ∀ ρ ∈ N, Ξ ρ ∈ S) (hw0 : Ξ w = 0) {Λ : Y → L} (hΛ : Tendsto Λ (𝓝[S'] 0) (𝓝 w))
+    (hΞΛ : ∀ᶠ y in 𝓝[S'] 0, Ξ (Λ y) = y) :
+    ∃ (O : Set L) (δ : ℝ) (χ : O ≃ₜ T δ),
+      IsOpen O ∧ w ∈ O ∧ O ⊆ N ∧ 0 < δ ∧ ∀ ρ, (χ ρ : Y) = Ξ ρ := by
+  rw [← hw0] at hΛ hΞΛ
+  obtain ⟨O, δ, χ, hO, hwO, hON, hδ, hχ⟩ :=
+    exists_homeomorph_inter_ball_of_injOn hS hNw hNc hcont hinj hmem hΛ hΞΛ
+  have hset : S ∩ ball (Ξ w) δ = T δ := by
+    rw [hw0]
+    exact hT δ hδ
+  refine ⟨O, δ, χ.trans (Homeomorph.setCongr hset), hO, hwO, hON, hδ, fun ρ ↦ ?_⟩
+  rw [Homeomorph.trans_apply, Homeomorph.setCongr_apply]
+  exact hχ ρ
 
 end TauCeti

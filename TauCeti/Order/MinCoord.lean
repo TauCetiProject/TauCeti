@@ -79,12 +79,12 @@ theorem exists_eq_maxCoord (a : ι → α) : ∃ i, a i = maxCoord a :=
   ⟨i, hi.symm⟩
 
 /-- A lower bound of the coordinates that is one of them is the smallest coordinate. -/
-theorem minCoord_eq_of_forall_le {a : ι → α} {b : α} (h : ∀ i, b ≤ a i) {i : ι} (hi : a i = b) :
+theorem minCoord_eq_of_forall_ge {a : ι → α} {b : α} (h : ∀ i, b ≤ a i) {i : ι} (hi : a i = b) :
     minCoord a = b :=
   le_antisymm (hi ▸ minCoord_le a i) (le_minCoord_iff.2 h)
 
 /-- An upper bound of the coordinates that is one of them is the largest coordinate. -/
-theorem maxCoord_eq_of_forall_ge {a : ι → α} {b : α} (h : ∀ i, a i ≤ b) {i : ι} (hi : a i = b) :
+theorem maxCoord_eq_of_forall_le {a : ι → α} {b : α} (h : ∀ i, a i ≤ b) {i : ι} (hi : a i = b) :
     maxCoord a = b :=
   le_antisymm (maxCoord_le_iff.2 h) (hi ▸ le_maxCoord a i)
 

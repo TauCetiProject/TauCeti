@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
 public import TauCeti.Topology.Compactness.InjOnChart
 public import TauCeti.Topology.Instances.Real.NonnegBall
 public import TauCeti.Topology.Order.MinCoord
-import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
 # Corner-ball charts and local collars at corners
@@ -142,7 +141,7 @@ noncomputable def cornerBallFacesCollar (δ : ℝ) :
     obtain ⟨⟨⟨⟨a, v⟩, hs⟩, ha⟩, t⟩ := q
     have h0 : minCoord a = 0 :=
       let ⟨i, hi⟩ := ha
-      minCoord_eq_of_forall_le (fun j ↦ ((mem_cornerBall.1 hs).1 j).1) hi
+      minCoord_eq_of_forall_ge (fun j ↦ ((mem_cornerBall.1 hs).1 j).1) hi
     have hg : δ - maxCoord a ≠ 0 := (sub_pos.2 (maxCoord_fst_lt ⟨(a, v), hs⟩)).ne'
     -- Pushing every coordinate by `τ` adds `τ` to the smallest and to the largest one.
     refine Prod.ext (Subtype.ext (Subtype.ext (Prod.ext (funext fun i ↦ ?_) rfl))) (Subtype.ext ?_)
@@ -167,6 +166,7 @@ noncomputable def cornerBallFacesCollar (δ : ℝ) :
     fun_prop (disch := exact fun s ↦ (depth_denom_pos s).ne')
 
 /-- The diagonal collar is the push `(a, v) ↦ (a + t (δ - max a), v)`. -/
+@[simp]
 theorem coe_cornerBallFacesCollar_apply {δ : ℝ} (q : cornerBallFaces ι F δ × Ico (0 : ℝ) 1) :
     (cornerBallFacesCollar ι F δ q : (ι → ℝ) × F) =
       ((fun i ↦ (q.1.val : (ι → ℝ) × F).1 i + q.2 * (δ - maxCoord (q.1.val : (ι → ℝ) × F).1)),
@@ -174,12 +174,14 @@ theorem coe_cornerBallFacesCollar_apply {δ : ℝ} (q : cornerBallFaces ι F δ 
   rfl
 
 /-- The face point of `(a, v)` under the diagonal collar is `(a - min a, v)`. -/
+@[simp]
 theorem coe_cornerBallFacesCollar_symm_apply_fst {δ : ℝ} (s : cornerBall ι F δ) :
     (((cornerBallFacesCollar ι F δ).symm s).1 : (ι → ℝ) × F) =
       ((fun i ↦ (s : (ι → ℝ) × F).1 i - minCoord (s : (ι → ℝ) × F).1), (s : (ι → ℝ) × F).2) := by
   rfl
 
 /-- The depth of `(a, v)` under the diagonal collar is `min a / (δ - max a + min a)`. -/
+@[simp]
 theorem coe_cornerBallFacesCollar_symm_apply_snd {δ : ℝ} (s : cornerBall ι F δ) :
     (((cornerBallFacesCollar ι F δ).symm s).2 : ℝ) =
       minCoord (s : (ι → ℝ) × F).1 /
@@ -223,24 +225,8 @@ theorem exists_homeomorph_cornerBall_of_injOn [Finite ι] {Ξ : L → (ι → �
     ∃ (O : Set L) (δ : ℝ) (χ : O ≃ₜ cornerBall ι F δ),
       IsOpen O ∧ w ∈ O ∧ O ⊆ N ∧ 0 < δ ∧ ∀ ρ, (χ ρ : (ι → ℝ) × F) = Ξ ρ := by
   cases nonempty_fintype ι
-  -- The closed orthant is the closure of the open one.
-  have hS : {s : (ι → ℝ) × F | ∀ i, 0 ≤ s.1 i} ⊆ closure {s | ∀ i, 0 < s.1 i} := by
-    have h : {s : (ι → ℝ) × F | ∀ i, 0 < s.1 i} = (Set.univ.pi fun _ ↦ Ioi 0) ×ˢ univ := by
-      ext s
-      simp
-    rw [h, closure_prod_eq, closure_pi_set, closure_univ]
-    exact fun s hs ↦ ⟨fun i _ ↦ by simpa using hs i, mem_univ _⟩
-  rw [← hw0] at hΛ hΞΛ
-  obtain ⟨O, δ, χ, hO, hwO, hON, hδ, hχ⟩ :=
-    exists_homeomorph_inter_ball_of_injOn hS hNw hNc hcont hinj hnonneg hΛ hΞΛ
-  have hset : {s : (ι → ℝ) × F | ∀ i, 0 ≤ s.1 i} ∩ ball (Ξ w) δ = cornerBall ι F δ := by
-    rw [hw0, ← Prod.mk_zero_zero, ← ball_prod_same, cornerBall_def,
-      ← setOf_forall_nonneg_inter_ball_zero_eq_pi_univ_Ico hδ]
-    ext s
-    simp only [mem_inter_iff, mem_prod]
-    tauto
-  refine ⟨O, δ, χ.trans (Homeomorph.setCongr hset), hO, hwO, hON, hδ, fun ρ ↦ ?_⟩
-  rw [Homeomorph.trans_apply, Homeomorph.setCongr_apply]
-  exact hχ ρ
+  exact exists_homeomorph_of_injOn_of_inter_ball_eq setOf_forall_nonneg_fst_subset_closure
+    (fun δ hδ ↦ (setOf_forall_nonneg_fst_inter_ball_zero_eq hδ).trans (cornerBall_def δ).symm)
+    hNw hNc hcont hinj hnonneg hw0 hΛ hΞΛ
 
 end TauCeti
