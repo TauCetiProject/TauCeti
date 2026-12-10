@@ -12,7 +12,6 @@ public import TauCeti.Analysis.PositiveDefinite.AddGroup
 import Mathlib.Analysis.Fourier.Inversion
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.OpenPos
-import TauCeti.Analysis.Bochner.Fourier.Convention
 import TauCeti.Analysis.Bochner.Fourier.Nonneg
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.L1Inversion
@@ -143,7 +142,7 @@ theorem ae_exists_fourier_fst_of_isPositiveDefiniteSub {C : V × W → ℂ} (hc 
   have hGi : Integrable G := hi.comp_withLp_addEquiv
   have hG (ξ : V) (τ : W) : 𝓕 G (e.symm (ξ, τ)) = 𝓕 (P ξ) τ :=
     Real.fourier_comp_addEquiv_symm_apply hi ξ τ
-  have hpd : IsPositiveDefiniteSub G := (e.isPositiveDefiniteSub_comp_iff).mpr h
+  have hpd : IsPositiveDefiniteSub G := (IsPositiveDefiniteSub.comp_addEquiv_iff e).mpr h
   have hint := integrable_fourier_of_posSemidef G hpd.posSemidef hGi hGc
   have hprod : Integrable (fun q : V × W ↦ 𝓕 G (e.symm q))
       ((volume : Measure V).prod (volume : Measure W)) := by
@@ -185,7 +184,7 @@ theorem isPositiveDefiniteSub_of_ae_exists_fourier_fst {C : V × W → ℂ} (hc 
     intro w
     have h := hpt (e w).2 (e w).1
     rwa [Prod.mk.eta, e.symm_apply_apply] at h
-  exact (e.isPositiveDefiniteSub_comp_iff).mp hGpd
+  exact (IsPositiveDefiniteSub.comp_addEquiv_iff e).mp hGpd
 
 /-- **Partial-Fourier criterion** on a product: a continuous integrable `C` on `V × W` is
 positive definite if and only if, for almost every `ξ`, the partial Fourier transform

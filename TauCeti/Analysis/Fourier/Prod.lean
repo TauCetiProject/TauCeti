@@ -48,6 +48,12 @@ A partial transform sends a tensor product to the tensor product with the transf
 provided the fibre and its Fourier transform are integrable and the fibre is continuous at the
 reflected point. `SchwartzMap.partialFourierSnd` and `SchwartzMap.partialFourierFst` show that the
 partial transforms preserve Schwartz space.
+
+The integrability and iterated-transform lemmas `Real.integrable_fourier_fst`,
+`Real.integrable_fourier_snd`, `Real.fourier_comp_addEquiv_symm_apply` and
+`Real.fourier_comp_addEquiv_symm_apply_snd` are adapted, with AI assistance (Claude), from
+`MSSS/RandomFields/SpaceTime.lean` of B. Braams, `lean-MSSS`
+(<https://github.com/bjbraams/lean-MSSS>).
 -/
 
 public section

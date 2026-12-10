@@ -47,7 +47,7 @@ This instantiation is the predicate in which Bochner's theorem is stated, in
 * `TauCeti.IsPositiveDefiniteSub.add`, `const_mul`, `real_smul`, `mul`, `sum`, `prod`,
   `TauCeti.isPositiveDefiniteSub_const`: closure properties.
 * `TauCeti.IsPositiveDefiniteSub.comp_addMonoidHom`, `comp_smul`, `comp_neg`: pullbacks.
-* `AddEquiv.isPositiveDefiniteSub_comp_iff`: invariance under additive equivalences.
+* `TauCeti.IsPositiveDefiniteSub.comp_addEquiv_iff`: invariance under additive equivalences.
 * `TauCeti.IsPositiveDefiniteSub.mul_comp_fst_snd`: products of functions on the two factors.
 * `TauCeti.IsPositiveDefiniteSub.of_tendsto`: pointwise limits.
 * `TauCeti.IsPositiveDefiniteSub.normalize`: normalization to value `1` at the origin.
@@ -322,10 +322,10 @@ theorem comp_addMonoidHom {N : Type*} [AddCommGroup N] (hF : IsPositiveDefiniteS
 
 /-- Positive definiteness is invariant under precomposition with an additive equivalence. -/
 @[simp]
-theorem _root_.AddEquiv.isPositiveDefiniteSub_comp_iff {N : Type*} [AddCommGroup N] (e : N ≃+ G) :
-    IsPositiveDefiniteSub (F ∘ e) ↔ IsPositiveDefiniteSub F := by
+theorem comp_addEquiv_iff {N : Type*} [AddCommGroup N] (e : N ≃+ G) :
+    IsPositiveDefiniteSub (fun x => F (e x)) ↔ IsPositiveDefiniteSub F := by
   refine ⟨fun h => ?_, fun h => h.comp_addMonoidHom e.toAddMonoidHom⟩
-  simpa only [Function.comp_apply, AddEquiv.coe_toAddMonoidHom, e.apply_symm_apply] using
+  simpa only [AddEquiv.coe_toAddMonoidHom, e.apply_symm_apply] using
     h.comp_addMonoidHom e.symm.toAddMonoidHom
 
 /-- The product of positive definite functions on the two factors is positive definite on
