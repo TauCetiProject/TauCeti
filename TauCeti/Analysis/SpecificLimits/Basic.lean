@@ -21,7 +21,8 @@ coefficients are nonnegative from some index `m` onward and whose coefficient at
 positive, with rescaling a convergent sequence `(n : ℝ)⁻¹ • u n` along Euclidean division
 `n / m`, with the bound `c / (1 - q)` on the limsup of a sequence with eventual
 `aᵢ₊₁ ≤ q aᵢ + c` and `0 ≤ q < 1`, provided some real `L` satisfies `L ≤ aᵢ` for arbitrarily
-large `i`, and with series dominated by a geometric sequence `b / x ^ e`.
+large `i`, with series dominated by a geometric sequence `b / x ^ e`, and with the stability of a
+limit under the correction `d / (n + 1)`.
 
 ## Main results
 
@@ -52,6 +53,7 @@ large `i`, and with series dominated by a geometric sequence `b / x ^ e`.
   `1 < x`, is summable.
 * `TauCeti.tsum_nat_add_le_of_le_div_pow`: its tail from `n` is at most
   `(1 - x⁻¹)⁻¹ b / x ^ n`.
+* `Filter.Tendsto.add_div_natCast_add_one`: if `r n → t`, then `r n + d / (n + 1) → t`.
 
 The limsup bound follows `limsup_le_div_one_sub_of_le_mul_add` in B. Braams, `lean-NASC`,
 <https://github.com/bjbraams/lean-NASC>, file `NASC/DirectMethods/QR.lean`.
@@ -257,5 +259,13 @@ theorem tsum_nat_add_le_of_le_div_pow {x b : ℝ} (hx : 1 < x) {t : ℕ → ℝ}
           h_geom ((summable_geometric_of_lt_one (by positivity) hx').mul_left _)
     _ = (1 - x⁻¹)⁻¹ * b / x ^ n := by
         rw [tsum_mul_left, tsum_geometric_of_lt_one (by positivity) hx']; ring
+
+/-- A sequence keeps its limit after the correction `d / (n + 1)` is added. -/
+theorem _root_.Filter.Tendsto.add_div_natCast_add_one {𝕜 : Type*} [DivisionSemiring 𝕜]
+    [CharZero 𝕜] [TopologicalSpace 𝕜] [ContinuousSMul ℚ≥0 𝕜] [ContinuousMul 𝕜] [ContinuousAdd 𝕜]
+    {r : ℕ → 𝕜} {t : 𝕜} (hr : Tendsto r atTop (nhds t)) (d : 𝕜) :
+    Tendsto (fun n : ℕ ↦ r n + d / ((n + 1 : ℕ) : 𝕜)) atTop (nhds t) := by
+  simpa only [add_zero, Function.comp_def] using
+    hr.add ((tendsto_const_div_atTop_nhds_zero_nat d).comp (tendsto_add_atTop_nat 1))
 
 end TauCeti
