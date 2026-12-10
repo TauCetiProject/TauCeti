@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Bialgebra.Basic
 public import Mathlib.RingTheory.TensorProduct.MvPolynomial
-public import TauCeti.Algebra.BigOperators.NatAntidiagonal
+public import TauCeti.Algebra.Bialgebra.NatAntidiagonal
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Generators
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Sum
 
@@ -51,7 +51,8 @@ sums are primitive.
   Section 5, Example 25: the comultiplication of `Λ` and the alphabet-splitting description.
 * The bialgebra instance is built with `Bialgebra.ofAlgHom`, following the construction of
   `SymmetricAlgebra.instBialgebra` and `SymmetricAlgebra.instIsCocomm` in Mathlib's
-  `Mathlib.RingTheory.Bialgebra.SymmetricAlgebra`.
+  `Mathlib.RingTheory.Bialgebra.SymmetricAlgebra`; the bialgebra laws on the generators are those
+  of `TauCeti.Algebra.Bialgebra.NatAntidiagonal`.
 -/
 
 public section
@@ -101,51 +102,6 @@ private theorem counit_aux_of_stableEsymm (n : ℕ) :
     rw [stableEsymm_zero, of_stableSymmetricOne, map_one]
   · exact counit_aux_of_ne_zero R hn _
 
-section Laws
-
-variable {R} {Δ : SymmetricFunction R →ₐ[R] SymmetricFunction R ⊗[R] SymmetricFunction R}
-  {ε : SymmetricFunction R →ₐ[R] R}
-
-/-- A comultiplication with `Δ(e_n) = ∑_{i + j = n} e_i ⊗ e_j` is coassociative. -/
-private theorem coassoc_of_comul_stableEsymm
-    (hΔ : ∀ n, Δ (DirectSum.of _ n (stableEsymm R n)) = ∑ p ∈ antidiagonal n,
-      (DirectSum.of _ p.1 (stableEsymm R p.1) : SymmetricFunction R) ⊗ₜ[R]
-        (DirectSum.of _ p.2 (stableEsymm R p.2) : SymmetricFunction R)) :
-    (Algebra.TensorProduct.assoc R R R _ _ _).toAlgHom.comp
-        ((Algebra.TensorProduct.map Δ (.id R _)).comp Δ) =
-      (Algebra.TensorProduct.map (.id R _) Δ).comp Δ := by
-  refine algHom_ext fun n => ?_
-  simp only [AlgHom.comp_apply, hΔ, map_sum, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
-    sum_tmul, tmul_sum, AlgEquiv.coe_toAlgHom, Algebra.TensorProduct.assoc_tmul]
-  exact Finset.Nat.sum_antidiagonal_sum_antidiagonal_fst _ fun a b c =>
-    (DirectSum.of _ a (stableEsymm R a) : SymmetricFunction R) ⊗ₜ[R]
-      ((DirectSum.of _ b (stableEsymm R b) : SymmetricFunction R) ⊗ₜ[R]
-        (DirectSum.of _ c (stableEsymm R c) : SymmetricFunction R))
-
-/-- The left counit law for `Δ(e_n) = ∑_{i + j = n} e_i ⊗ e_j` and `ε(e_n) = δ_{n0}`. -/
-private theorem rTensor_counit_comp_comul_of_stableEsymm
-    (hΔ : ∀ n, Δ (DirectSum.of _ n (stableEsymm R n)) = ∑ p ∈ antidiagonal n,
-      (DirectSum.of _ p.1 (stableEsymm R p.1) : SymmetricFunction R) ⊗ₜ[R]
-        (DirectSum.of _ p.2 (stableEsymm R p.2) : SymmetricFunction R))
-    (hε : ∀ n, ε (DirectSum.of _ n (stableEsymm R n)) = if n = 0 then 1 else 0) :
-    (Algebra.TensorProduct.map ε (.id R _)).comp Δ =
-      (Algebra.TensorProduct.lid R (SymmetricFunction R)).symm :=
-  algHom_ext fun n => by
-    simp [hΔ, hε, Finset.Nat.sum_antidiagonal_succ]
-
-/-- The right counit law for `Δ(e_n) = ∑_{i + j = n} e_i ⊗ e_j` and `ε(e_n) = δ_{n0}`. -/
-private theorem lTensor_counit_comp_comul_of_stableEsymm
-    (hΔ : ∀ n, Δ (DirectSum.of _ n (stableEsymm R n)) = ∑ p ∈ antidiagonal n,
-      (DirectSum.of _ p.1 (stableEsymm R p.1) : SymmetricFunction R) ⊗ₜ[R]
-        (DirectSum.of _ p.2 (stableEsymm R p.2) : SymmetricFunction R))
-    (hε : ∀ n, ε (DirectSum.of _ n (stableEsymm R n)) = if n = 0 then 1 else 0) :
-    (Algebra.TensorProduct.map (.id R _) ε).comp Δ =
-      (Algebra.TensorProduct.rid R R (SymmetricFunction R)).symm :=
-  algHom_ext fun n => by
-    simp [hΔ, hε, Finset.Nat.sum_antidiagonal_succ']
-
-end Laws
-
 /-- **The bialgebra of symmetric functions**: the comultiplication sends the elementary symmetric
 function `e_n` to `∑_{i + j = n} e_i ⊗ e_j`, and the counit takes the constant term. -/
 noncomputable instance instBialgebra : Bialgebra R (SymmetricFunction R) :=
@@ -153,13 +109,17 @@ noncomputable instance instBialgebra : Bialgebra R (SymmetricFunction R) :=
     ((aeval fun r => ∑ p ∈ antidiagonal (r + 1), DirectSum.of _ p.1 (stableEsymm R p.1) ⊗ₜ[R]
         DirectSum.of _ p.2 (stableEsymm R p.2)).comp (esymmAlgEquiv R).symm.toAlgHom)
     ((isEmptyAlgEquiv R (Fin 0)).toAlgHom.comp (specialization R 0))
-    (by exact coassoc_of_comul_stableEsymm (comul_aux_of_stableEsymm R))
-    (by
-      exact rTensor_counit_comp_comul_of_stableEsymm (comul_aux_of_stableEsymm R)
-        (counit_aux_of_stableEsymm R))
-    (by
-      exact lTensor_counit_comp_comul_of_stableEsymm (comul_aux_of_stableEsymm R)
-        (counit_aux_of_stableEsymm R))
+    (algHom_ext fun n => by
+      exact Bialgebra.coassoc_apply_of_comul_eq_sum_antidiagonal (comul_aux_of_stableEsymm R)
+        (n + 1))
+    (algHom_ext fun n => by
+      exact (Bialgebra.rTensor_counit_comul_apply_of_eq_sum_antidiagonal
+        (comul_aux_of_stableEsymm R) (counit_aux_of_stableEsymm R) (n + 1)).trans
+          (Algebra.TensorProduct.lid_symm_apply R _).symm)
+    (algHom_ext fun n => by
+      exact (Bialgebra.lTensor_counit_comul_apply_of_eq_sum_antidiagonal
+        (comul_aux_of_stableEsymm R) (counit_aux_of_stableEsymm R) (n + 1)).trans
+          (Algebra.TensorProduct.rid_symm_apply R R _).symm)
 
 /-- **The coproduct of an elementary symmetric function**: `Δ(e_n) = ∑_{i + j = n} e_i ⊗ e_j`. -/
 @[simp]
@@ -188,9 +148,10 @@ instance instIsCocomm : Coalgebra.IsCocomm R (SymmetricFunction R) where
     have h : (Algebra.TensorProduct.comm R (SymmetricFunction R)
         (SymmetricFunction R)).toAlgHom.comp (Bialgebra.comulAlgHom R _) =
         Bialgebra.comulAlgHom R (SymmetricFunction R) :=
-      algHom_ext fun n => by
-        simp only [AlgHom.comp_apply, Bialgebra.comulAlgHom_apply, comul_of_stableEsymm, map_sum]
-        exact Finset.Nat.sum_antidiagonal_swap.symm.trans (by simp)
+      algHom_ext fun n =>
+        Bialgebra.comm_comul_apply_of_eq_sum_antidiagonal
+          (a := fun k => (DirectSum.of _ k (stableEsymm R k) : SymmetricFunction R))
+          (fun k => (Bialgebra.comulAlgHom_apply R _ _).trans (comul_of_stableEsymm R k)) (n + 1)
     congrm ($h).toLinearMap
 
 /-- **The specialization of `Λ_R ⊗ Λ_R` to two disjoint alphabets**: the first tensor factor is

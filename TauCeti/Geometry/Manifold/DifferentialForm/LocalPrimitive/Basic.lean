@@ -56,6 +56,10 @@ exactness of closed `1`-forms on simply connected manifolds and the period homom
 * `TauCeti.PrimitiveSpace.isCoveringMap_proj_of_forall_exists_isPrimitiveOn`: its projection is a
   covering map when `φ` has a primitive near every point, and
   `TauCeti.PrimitiveSpace.isCoveringMap_proj` when `φ` is closed.
+* `TauCeti.PrimitiveSpace.continuous_value_of_forall_exists_isPrimitiveOn` and
+  `TauCeti.PrimitiveSpace.t2Space_of_forall_exists_isPrimitiveOn`: the value is continuous, and
+  the space is Hausdorff when `M` is (`TauCeti.PrimitiveSpace.continuous_value` and
+  `TauCeti.PrimitiveSpace.t2Space` when `φ` is closed).
 * `TauCeti.PrimitiveSpace.eventually_value_eq_add_const` and
   `TauCeti.PrimitiveSpace.exists_isPrimitiveOn_eventually_value_eq`: near each parameter, a
   continuous map into `PrimitiveSpace φ` runs along the graph of a translate of a local primitive.
@@ -508,6 +512,35 @@ theorem isCoveringMap_proj_of_forall_exists_isPrimitiveOn [IsManifold I 1 M]
       ext rfl ?_⟩
     simp only [value_graph, c, WithTopology.ofTopology_toTopology, add_sub_cancel]
 
+/-- **The value is continuous.** When `φ` has a primitive near every point, the value of an element
+of `PrimitiveSpace φ` depends continuously on it: on the graph of a primitive `g`, an open set, the
+value is `g` of the point. -/
+theorem continuous_value_of_forall_exists_isPrimitiveOn [IsManifold I 1 M]
+    (hφ : ∀ x, ∃ g : M → F, ∃ U, x ∈ U ∧ IsPrimitiveOn φ g U) : Continuous (value φ) := by
+  have hproj := (isCoveringMap_proj_of_forall_exists_isPrimitiveOn hφ).continuous
+  refine continuous_iff_continuousAt.2 fun e ↦ ?_
+  obtain ⟨g, U, hxU, hgU⟩ := hφ (proj φ e)
+  -- `e` lies on the graph of the translate of `g` through it
+  have hg := hgU.add_const (value φ e - g (proj φ e))
+  have he : e ∈ graph φ (fun y ↦ g y + (value φ e - g (proj φ e))) '' U :=
+    ⟨proj φ e, hxU, ext (proj_graph _) (by simp)⟩
+  have hev : (fun y ↦ g y + (value φ e - g (proj φ e))) ∘ proj φ =ᶠ[𝓝 e] value φ := by
+    filter_upwards [(isOpen_image_graph hg).mem_nhds he] with _ he'
+    obtain ⟨y, -, rfl⟩ := he'
+    rw [Function.comp_apply, proj_graph, value_graph]
+  exact ((hg.mdifferentiableOn.continuousOn.continuousAt (hgU.isOpen.mem_nhds hxU)).comp
+    hproj.continuousAt).congr hev
+
+/-- When `M` is Hausdorff and `φ` has a primitive near every point, `PrimitiveSpace φ` is
+Hausdorff. -/
+theorem t2Space_of_forall_exists_isPrimitiveOn [IsManifold I 1 M] [T2Space M]
+    (hφ : ∀ x, ∃ g : M → F, ∃ U, x ∈ U ∧ IsPrimitiveOn φ g U) : T2Space (PrimitiveSpace φ) :=
+  -- it embeds continuously and injectively in `M × F` by the point and the value
+  .of_injective_continuous (f := fun e ↦ (proj φ e, value φ e))
+    (fun _ _ h ↦ ext congr($h.1) congr($h.2))
+    ((isCoveringMap_proj_of_forall_exists_isPrimitiveOn hφ).continuous.prodMk
+      (continuous_value_of_forall_exists_isPrimitiveOn hφ))
+
 end PrimitiveSpace
 
 variable [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] [CompleteSpace F]
@@ -537,6 +570,16 @@ set `U` carrying a primitive `g`, the sheets are the graphs of the translates `g
 theorem isCoveringMap_proj {r : ℕ∞} (hr : 1 ≤ r) (hφ : IsSmoothForm I r φ)
     (hclosed : mextDeriv φ = 0) : IsCoveringMap (proj φ) :=
   isCoveringMap_proj_of_forall_exists_isPrimitiveOn (forall_exists_isPrimitiveOn hr hφ hclosed)
+
+/-- The value of an element of `PrimitiveSpace φ` depends continuously on it when `φ` is closed. -/
+theorem continuous_value {r : ℕ∞} (hr : 1 ≤ r) (hφ : IsSmoothForm I r φ)
+    (hclosed : mextDeriv φ = 0) : Continuous (value φ) :=
+  continuous_value_of_forall_exists_isPrimitiveOn (forall_exists_isPrimitiveOn hr hφ hclosed)
+
+/-- `PrimitiveSpace φ` is Hausdorff when `φ` is closed. -/
+theorem t2Space {r : ℕ∞} (hr : 1 ≤ r) (hφ : IsSmoothForm I r φ) (hclosed : mextDeriv φ = 0) :
+    T2Space (PrimitiveSpace φ) :=
+  t2Space_of_forall_exists_isPrimitiveOn (forall_exists_isPrimitiveOn hr hφ hclosed)
 
 /-- **Lifts run along local primitives.** Near each parameter `t`, a continuous map `Γ` into
 `PrimitiveSpace φ`, for a closed `C^r` form `φ` (`1 ≤ r`), runs along the graph of a translate

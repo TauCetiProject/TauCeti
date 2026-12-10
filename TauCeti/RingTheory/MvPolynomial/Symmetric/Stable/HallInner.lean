@@ -58,6 +58,8 @@ such as `(3 s_(2) + 4 s_(1,1)) / 5`.
   orthonormal.
 * `TauCeti.SymmetricFunction.hallInner_apply`: the Hall inner product on `Λ_R` is the sum of the
   Hall inner products of the homogeneous components.
+* `TauCeti.SymmetricFunction.hallInner_of_stableSchur_sum_smul`: pairing `s_μ` with
+  `∑_(κ ∈ s) c_κ s_κ` gives `c_μ` if `μ ∈ s`, and `0` otherwise.
 * `TauCeti.SymmetricFunction.isSymm_hallInner`, `TauCeti.SymmetricFunction.nondegenerate_hallInner`:
   the Hall inner product on `Λ_R` is symmetric and nondegenerate.
 * `TauCeti.posDef_toQuadraticMap_stableHallInner`,
@@ -224,6 +226,21 @@ theorem hallInner_of_of_of_ne {m : ℕ} (h : n ≠ m) (f : stableSymmetricSubmod
   have : hallInner R (of _ n f) ∘ₗ lof R ℕ _ m = 0 :=
     (stableSchurBasis R m).ext fun μ => by simp [lof_eq_of, of_eq_of_ne _ _ _ h.symm]
   exact LinearMap.congr_fun this g
+
+/-- **Pairing a Schur function with a combination of Schur functions of its degree**: the Hall
+inner product of `s_μ` with `∑_(κ ∈ s) c_κ s_κ` is `c_μ` if `μ ∈ s`, and `0` otherwise. -/
+theorem hallInner_of_stableSchur_sum_smul (μ : n.Partition) (s : Finset n.Partition)
+    (c : n.Partition → R) :
+    hallInner R (of _ n (stableSchur R μ)) (∑ κ ∈ s, c κ • of _ n (stableSchur R κ)) =
+      if μ ∈ s then c μ else 0 := by
+  simp [Finsupp.single_apply]
+
+/-- **Pairing a Schur function with a sum of Schur functions of its degree** gives `1` if the sum
+contains it, and `0` otherwise. -/
+theorem hallInner_of_stableSchur_sum (μ : n.Partition) (s : Finset n.Partition) :
+    hallInner R (of _ n (stableSchur R μ)) (∑ κ ∈ s, of _ n (stableSchur R κ)) =
+      if μ ∈ s then 1 else 0 := by
+  simpa only [one_smul] using hallInner_of_stableSchur_sum_smul μ s fun _ => (1 : R)
 
 /-- **Pairing with a symmetric function of degree `n` on the left pairs it with the homogeneous
 component of degree `n`.** -/
