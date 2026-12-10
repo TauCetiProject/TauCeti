@@ -67,7 +67,7 @@ theorem existsUnique_comp_mulBy_eq_iff {n : ℤ} [Surjective (Hom.toSchemeHom (m
       ∀ (T : Over (Spec (.of K))) (x : T ⟶ A.toOver), x ^ n = 1 → x ≫ Hom.toOverHom f = 1 := by
   simp_rw [← mulBy_comp]
   rw [existsUnique_comp_eq_iff_kernel_ι_comp_eq_zero, GroupScheme.kernel_ι_comp_eq_zero_iff]
-  exact forall₂_congr fun T x ↦ by rw [← comp_toOverHom_mulBy x n]; rfl
+  simp only [← comp_toOverHom_mulBy, toOverHom_eq_forget₂Grp_map, CommGrp.forget₂Grp_map_hom]
 
 /-- **Torsion detects divisibility.** Let multiplication by `n` on `A` be surjective. A
 homomorphism `f : A ⟶ B` is `n` times a unique homomorphism `h`, that is `f = h ≫ [n]`, if and

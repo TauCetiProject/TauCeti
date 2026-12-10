@@ -52,13 +52,24 @@ abelian schemes is
 theorem existsUnique_comp_eq_iff_kernel_ι_comp_eq_zero (f : A ⟶ B) (g : A ⟶ C)
     [Surjective (Hom.toSchemeHom f)] :
     (∃! h : B ⟶ C, f ≫ h = g) ↔ kernel.ι f.hom.hom ≫ g.hom.hom = 0 := by
-  -- The fully faithful functor to group schemes over `Spec K`, and the properties of `f` there.
+  -- The fully faithful functor to group schemes over `Spec K`; it sends `f` to `f.hom.hom`.
   let F := inducedFunctor (fun A : AbelianVariety K ↦ CommGrp.mk A.toOver) ⋙
     CommGrp.forget₂Grp _
-  have : Flat (F.map f).hom.hom.left := flat_of_surjective f
-  have : IsProper (F.map f).hom.hom.left := isProper_toSchemeHom f
-  have : Surjective (F.map f).hom.hom.left := ‹Surjective (Hom.toSchemeHom f)›
-  exact GroupScheme.existsUnique_comp_eq_iff_kernel_ι_comp_eq_zero_of_fullyFaithful
-    ((fullyFaithfulInducedFunctor _).comp (CommGrp.fullyFaithfulForget₂Grp _)) f g
+  have hF {X Y : AbelianVariety K} (u : X ⟶ Y) : F.map u = u.hom.hom := Grp.hom_ext _ _ <| by
+    simp only [F, Functor.comp_map, inducedFunctor_map, CommGrp.forget₂Grp_map_hom]
+  have : Flat (F.map f).hom.hom.left := by
+    rw [hF, ← toSchemeHom_eq_hom_hom_hom_hom_left]
+    exact flat_of_surjective f
+  have : IsProper (F.map f).hom.hom.left := by
+    rw [hF, ← toSchemeHom_eq_hom_hom_hom_hom_left]
+    exact isProper_toSchemeHom f
+  have : Surjective (F.map f).hom.hom.left := by
+    rwa [hF, ← toSchemeHom_eq_hom_hom_hom_hom_left]
+  rw [GroupScheme.existsUnique_comp_eq_iff_kernel_ι_comp_eq_zero_of_fullyFaithful (F := F)
+    ((fullyFaithfulInducedFunctor _).comp (CommGrp.fullyFaithfulForget₂Grp _)) f g]
+  -- After rewriting the morphisms, the two sides differ only in how the objects are written:
+  -- `F.obj X` is by definition `X` viewed as a group scheme.
+  rw [hF, hF]
+  exact Iff.rfl
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
