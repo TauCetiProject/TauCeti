@@ -16,12 +16,16 @@ For a morphism `f : P₁ ⟶ P₀` between finitely generated projective left mo
 preadditive category `C`, the Auslander–Bridger transpose `Tr f` (`TauCeti.ModCat.transpose`) is
 the right module `coker(P₀^∨ ⟶ P₁^∨)`, where `(-)^∨` is the regular dual of finitely generated
 projectives (`TauCeti.ModCat.projDualFunctor`). When `f` presents `X = coker f`, the transpose
-`Tr f` is the input of Auslander–Bridger duality for finitely presented modules.
+`Tr f` is the input of Auslander–Bridger duality for finitely presented modules. A morphism
+`a : g ⟶ f` of presentations induces a map `Tr f ⟶ Tr g`, so the transpose is a contravariant
+functor of the presentation (`TauCeti.ModCat.transposeFunctor`).
 
 Since tensoring with the dual `P^∨` represents `Hom(P, -)` and tensoring is right exact,
 `Tr f ⊗_C M` is the cokernel of precomposition `Hom(P₀, M) ⟶ Hom(P₁, M)` with `f`, naturally in
-the left module `M` (`TauCeti.ModCat.transposeTensorObjAddEquiv`). This is the comparison used to
-compute `Tor₁(Tr f, -)`.
+the left module `M` (`TauCeti.ModCat.transposeTensorObjAddEquiv`) and in the presentation, where
+the map of transposes acts on these cokernels by precomposition
+(`TauCeti.ModCat.transposeTensorObjAddEquiv_tensor_map_transposeFunctor_map_symm_mk`). This is the
+comparison used to compute `Tor₁(Tr f, -)`.
 
 ## References
 
@@ -49,6 +53,34 @@ variable {C : Type u} [Category.{v} C] [Preadditive C]
 projective left modules: the cokernel of the dual map `P₀^∨ ⟶ P₁^∨`, a right module. -/
 abbrev transpose {P₁ P₀ : (proj C).FullSubcategory} (f : P₁ ⟶ P₀) : ModCat.{v} Cᵒᵖ :=
   cokernel ((projDualFunctor C).map f.op).hom
+
+section Functor
+
+variable (C) in
+/-- The Auslander–Bridger transpose as a contravariant functor of the presentation: a morphism
+`a : g ⟶ f` of presentations dualizes to a morphism of the dual presentations (`projDualArrow`),
+and so induces a map `Tr f ⟶ Tr g` of their cokernels (`presentationCokernel`). The object
+function is spelled `transpose` so that the values unfold reducibly to cokernels. -/
+abbrev transposeFunctor : (Arrow (proj C).FullSubcategory)ᵒᵖ ⥤ ModCat.{v} Cᵒᵖ where
+  obj f := transpose f.unop.hom
+  map a := (ofFinitelyPresented Cᵒᵖ).map ((presentationCokernel Cᵒᵖ).map ((projDualArrow C).map a))
+  map_id f := (projDualArrow C ⋙ presentationCokernel Cᵒᵖ ⋙ ofFinitelyPresented Cᵒᵖ).map_id f
+  map_comp a b :=
+    (projDualArrow C ⋙ presentationCokernel Cᵒᵖ ⋙ ofFinitelyPresented Cᵒᵖ).map_comp a b
+
+instance : (transposeFunctor C).Additive :=
+  inferInstanceAs (projDualArrow C ⋙ presentationCokernel Cᵒᵖ ⋙ ofFinitelyPresented Cᵒᵖ).Additive
+
+/-- The map of transposes induced by a morphism of presentations is induced on cokernels by the
+dual of the source component. -/
+@[reassoc]
+theorem π_transposeFunctor_map {f g : (Arrow (proj C).FullSubcategory)ᵒᵖ} (a : f ⟶ g) :
+    cokernel.π ((projDualFunctor C).map f.unop.hom.op).hom ≫ (transposeFunctor C).map a =
+      ((projDualFunctor C).map a.unop.left.op).hom ≫
+        cokernel.π ((projDualFunctor C).map g.unop.hom.op).hom :=
+  cokernel.π_desc _ _ _
+
+end Functor
 
 variable {P₁ P₀ : (proj C).FullSubcategory} (f : P₁ ⟶ P₀)
 
@@ -123,6 +155,27 @@ theorem transposeTensorObjAddEquiv_map_symm_mk {M M' : ModCat.{v} C} (u : M ⟶ 
   simp only [ConcreteCategory.comp_apply] at hn
   rw [transposeTensorObjAddEquiv_symm_mk, ← hn, transposeTensorObjAddEquiv_tensor_map_π,
     tensorObjProjDualAddEquiv_naturality_right, AddEquiv.apply_symm_apply]
+
+/-- The equivalence is natural in the presentation: the map of transposes induced by a morphism
+`a : g ⟶ f` of presentations acts on cokernels of precomposition by precomposition with the
+source component of `a`. -/
+theorem transposeTensorObjAddEquiv_tensor_map_transposeFunctor_map_symm_mk
+    {f g : Arrow (proj C).FullSubcategory} (a : g ⟶ f) (M : ModCat.{v} C)
+    (φ : f.left.obj ⟶ M) :
+    transposeTensorObjAddEquiv g.hom M ((tensor.map ((transposeFunctor C).map a.op)).app M
+        ((transposeTensorObjAddEquiv f.hom M).symm φ)) =
+      (a.left.hom ≫ φ : (g.left.obj ⟶ M) ⧸ (Preadditive.leftComp M g.hom.hom).range) := by
+  have h : (tensor.map ((transposeFunctor C).map a.op)).app M
+      ((tensor.map (cokernel.π ((projDualFunctor C).map f.hom.op).hom)).app M
+        ((tensorObjProjDualAddEquiv f.left M).symm φ)) =
+      (tensor.map (cokernel.π ((projDualFunctor C).map g.hom.op).hom)).app M
+        ((tensor.map ((projDualFunctor C).map a.left.op).hom).app M
+          ((tensorObjProjDualAddEquiv f.left M).symm φ)) := by
+    rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply, ← NatTrans.comp_app,
+      ← NatTrans.comp_app, ← Functor.map_comp, ← Functor.map_comp, π_transposeFunctor_map,
+      Quiver.Hom.unop_op]
+  rw [transposeTensorObjAddEquiv_symm_mk, h, transposeTensorObjAddEquiv_tensor_map_π,
+    tensorObjProjDualAddEquiv_naturality_left, AddEquiv.apply_symm_apply]
 
 end Tensor
 

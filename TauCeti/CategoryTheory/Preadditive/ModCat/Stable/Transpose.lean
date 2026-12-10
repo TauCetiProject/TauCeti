@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj.Dual
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj.Transpose
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Stable
 
 /-!
@@ -26,6 +26,10 @@ hypothesis on `C`. The transpose is the first argument of `Tor₁` in the Auslan
   `(underline{mod C})ᵒᵖ ≌ underline{mod Cᵒᵖ}`.
 * `TauCeti.ModCat.ofPresentationFunctorOpCompStableTransposeIso`: the transpose duality takes
   the class of `coker f` to the class of `coker f^∨`, naturally in the presentation `f`.
+* `TauCeti.ModCat.transposeProjectiveStableMap`: the transpose `Tr u : Tr f ⟶ Tr g` of a stable
+  map `u : coker g ⟶ coker f`, in the projective stable category of all right modules. When `u`
+  is the class of a morphism of presentations, `Tr u` is the class of the induced map of
+  transposes (`TauCeti.ModCat.transposeProjectiveStableMap_ofPresentationFunctor_map`).
 
 ## Main results
 
@@ -154,6 +158,64 @@ def stableTransposeEquivalenceObjOfPresentationIso {P₁ P₀ : (proj C).FullSub
       -- The dual of the presentation `Arrow.mk f` is `f^∨` by `projDualArrow_obj_hom`, which is
       -- `rfl`; it cannot be rewritten, as the endpoints of `f^∨` are implicit in `ofPresentation`.
       eqToIso (by rw [Functor.comp_obj, ofPresentationFunctor_obj, projDual_functor]; rfl)
+
+section ProjectiveStable
+
+variable (C) in
+/-- In the projective stable category of all right modules, the transpose duality takes the class
+of the cokernel of a presentation `f` to the stable class of the transpose `Tr f`, naturally in
+the presentation. -/
+def stableTransposeProjectiveStableIso :
+    (ofPresentationFunctor C).op ⋙ (stableTransposeEquivalence C).functor ⋙
+        stableFPToProjectiveStable Cᵒᵖ ≅
+      transposeFunctor C ⋙ (ExactStructure.abelian (ModCat.{v} Cᵒᵖ)).projectiveStableFunctor :=
+  (Functor.associator _ _ _).symm ≪≫
+    Functor.isoWhiskerRight (ofPresentationFunctorOpCompStableTransposeIso C) _ ≪≫
+    Functor.associator _ _ _ ≪≫
+    Functor.isoWhiskerLeft _ (ofPresentationFunctorCompStableFPToProjectiveStableIso Cᵒᵖ)
+
+variable {f g h : Arrow (proj C).FullSubcategory}
+
+/-- The **Auslander–Bridger transpose of a stable map** `u : coker g ⟶ coker f` between cokernels
+of presentations: the image of `u` under the transpose duality, as a stable map `Tr f ⟶ Tr g` of
+right modules. -/
+def transposeProjectiveStableMap
+    (u : (ofPresentationFunctor C).obj g ⟶ (ofPresentationFunctor C).obj f) :
+    (ExactStructure.abelian (ModCat.{v} Cᵒᵖ)).projectiveStableFunctor.obj (transpose f.hom) ⟶
+      (ExactStructure.abelian (ModCat.{v} Cᵒᵖ)).projectiveStableFunctor.obj (transpose g.hom) :=
+  (stableTransposeProjectiveStableIso C).inv.app (op f) ≫
+    (stableFPToProjectiveStable Cᵒᵖ).map ((stableTransposeEquivalence C).functor.map u.op) ≫
+      (stableTransposeProjectiveStableIso C).hom.app (op g)
+
+/-- The transpose of the stable class of a morphism `a` of presentations is the stable class of
+the map of transposes induced by `a`. -/
+@[simp]
+theorem transposeProjectiveStableMap_ofPresentationFunctor_map (a : g ⟶ f) :
+    transposeProjectiveStableMap ((ofPresentationFunctor C).map a) =
+      (ExactStructure.abelian (ModCat.{v} Cᵒᵖ)).projectiveStableFunctor.map
+        ((transposeFunctor C).map a.op) := by
+  have h := (stableTransposeProjectiveStableIso C).inv.naturality a.op
+  dsimp only [Functor.comp_map, Functor.op_map] at h
+  rw [Quiver.Hom.unop_op] at h
+  rw [transposeProjectiveStableMap, ← Category.assoc, ← h, Category.assoc, Iso.inv_hom_id_app,
+    Category.comp_id]
+
+/-- The transpose of the identity is the identity. -/
+@[simp]
+theorem transposeProjectiveStableMap_id (f : Arrow (proj C).FullSubcategory) :
+    transposeProjectiveStableMap (𝟙 ((ofPresentationFunctor C).obj f)) = 𝟙 _ := by
+  simp [transposeProjectiveStableMap]
+
+/-- The transpose reverses composition. -/
+@[simp]
+theorem transposeProjectiveStableMap_comp
+    (u : (ofPresentationFunctor C).obj g ⟶ (ofPresentationFunctor C).obj f)
+    (u' : (ofPresentationFunctor C).obj h ⟶ (ofPresentationFunctor C).obj g) :
+    transposeProjectiveStableMap (u' ≫ u) =
+      transposeProjectiveStableMap u ≫ transposeProjectiveStableMap u' := by
+  simp [transposeProjectiveStableMap]
+
+end ProjectiveStable
 
 variable (C) in
 /-- **Auslander–Bridger transpose duality**: one equivalence
