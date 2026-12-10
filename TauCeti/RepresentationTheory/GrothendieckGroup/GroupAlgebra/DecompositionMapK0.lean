@@ -9,6 +9,7 @@ public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Reduct
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Ring
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.StableLattice
 public import TauCeti.RepresentationTheory.Lattice
+public import TauCeti.RepresentationTheory.Subrepresentation
 
 import Mathlib.RingTheory.Flat.Equalizer
 import TauCeti.Algebra.Module.Lattice
@@ -141,66 +142,6 @@ private lemma fdRepReductionObj_eq_of_equiv
   exact reductionK0_eq_of_nonempty_equiv_baseChange_of_ker_eq_maximalIdeal K
     (hk := hπ_surj) (hker_max := hπ_ker) (h := ⟨e₀.trans e.symm⟩)
 
-/-- The subrepresentation obtained by pulling a lattice `L₂` in `V₂` back along an
-intertwining map `f : V₁ →ₗ[K] V₂`. -/
-private def fdRepShortExactComapLattice {V₁ V₂ : Type u} [AddCommGroup V₁] [Module K V₁]
-    [Module R V₁] [IsScalarTower R K V₁] [AddCommGroup V₂] [Module K V₂] [Module R V₂]
-    [IsScalarTower R K V₂]
-    {ρ₁ : _root_.Representation K G V₁} {ρ₂ : _root_.Representation K G V₂}
-    (f : V₁ →ₗ[K] V₂) (hf : ∀ (γ : G) (v : V₁), f (ρ₁ γ v) = ρ₂ γ (f v))
-    (L₂ : Subrepresentation (_root_.Representation.restrictScalars R ρ₂)) :
-    Subrepresentation (_root_.Representation.restrictScalars R ρ₁) where
-  toSubmodule := L₂.toSubmodule.comap (f.restrictScalars R)
-  apply_mem_toSubmodule := fun γ x hx ↦ by
-    rw [Submodule.mem_comap, LinearMap.restrictScalars_apply] at hx
-    rw [Submodule.mem_comap, _root_.Representation.restrictScalars_apply,
-      LinearMap.restrictScalars_apply, hf]
-    simpa using L₂.apply_mem_toSubmodule γ hx
-
-/-- The subrepresentation obtained by pushing a lattice `L₂` in `V₂` forward along an
-intertwining map `g : V₂ →ₗ[K] V₃`. -/
-private def fdRepShortExactMapLattice {V₂ V₃ : Type u} [AddCommGroup V₂] [Module K V₂]
-    [Module R V₂] [IsScalarTower R K V₂] [AddCommGroup V₃] [Module K V₃] [Module R V₃]
-    [IsScalarTower R K V₃]
-    {ρ₂ : _root_.Representation K G V₂} {ρ₃ : _root_.Representation K G V₃}
-    (g : V₂ →ₗ[K] V₃) (hg : ∀ (γ : G) (v : V₂), g (ρ₂ γ v) = ρ₃ γ (g v))
-    (L₂ : Subrepresentation (_root_.Representation.restrictScalars R ρ₂)) :
-    Subrepresentation (_root_.Representation.restrictScalars R ρ₃) where
-  toSubmodule := L₂.toSubmodule.map (g.restrictScalars R)
-  apply_mem_toSubmodule := fun γ z hz ↦ by
-    rcases Submodule.mem_map.mp hz with ⟨y, hy, rfl⟩
-    rw [_root_.Representation.restrictScalars_apply, LinearMap.restrictScalars_apply]
-    have h₂ : ρ₂ γ y ∈ L₂.toSubmodule := by
-      simpa using L₂.apply_mem_toSubmodule γ hy
-    exact Submodule.mem_map.mpr ⟨ρ₂ γ y, h₂, by
-      rw [LinearMap.restrictScalars_apply, hg]⟩
-
-omit [Finite G] in
-/-- The pulled-back lattice is again a full lattice when the map is injective. -/
-private lemma fdRepShortExactComapLattice_isFullLattice {V₁ V₂ : Type u}
-    [AddCommGroup V₁] [Module K V₁] [Module R V₁] [IsScalarTower R K V₁]
-    [AddCommGroup V₂] [Module K V₂] [Module R V₂] [IsScalarTower R K V₂]
-    {ρ₁ : _root_.Representation K G V₁} {ρ₂ : _root_.Representation K G V₂}
-    (f : V₁ →ₗ[K] V₂) (hf : ∀ (γ : G) (v : V₁), f (ρ₁ γ v) = ρ₂ γ (f v))
-    (hf_inj : Injective f)
-    (L₂ : Subrepresentation (_root_.Representation.restrictScalars R ρ₂))
-    [L₂.toSubmodule.IsFullLattice K] :
-    (fdRepShortExactComapLattice f hf L₂).toSubmodule.IsFullLattice K :=
-  Submodule.isFullLattice_comap L₂.toSubmodule f hf_inj
-
-omit [IsDomain R] [IsDiscreteValuationRing R] [Finite G] in
-/-- The pushed-forward lattice is again a full lattice when the map is surjective. -/
-private lemma fdRepShortExactMapLattice_isFullLattice {V₂ V₃ : Type u}
-    [AddCommGroup V₂] [Module K V₂] [Module R V₂] [IsScalarTower R K V₂]
-    [AddCommGroup V₃] [Module K V₃] [Module R V₃] [IsScalarTower R K V₃]
-    {ρ₂ : _root_.Representation K G V₂} {ρ₃ : _root_.Representation K G V₃}
-    (g : V₂ →ₗ[K] V₃) (hg : ∀ (γ : G) (v : V₂), g (ρ₂ γ v) = ρ₃ γ (g v))
-    (hg_surj : Surjective g)
-    (L₂ : Subrepresentation (_root_.Representation.restrictScalars R ρ₂))
-    [L₂.toSubmodule.IsFullLattice K] :
-    (fdRepShortExactMapLattice g hg L₂).toSubmodule.IsFullLattice K :=
-  Submodule.isFullLattice_map L₂.toSubmodule g hg_surj
-
 omit [IsDomain R] [IsDiscreteValuationRing R] [IsFractionRing R K] [Finite G] in
 /-- The intertwining maps between the pulled-back, chosen and pushed-forward lattices of a
 short exact sequence, with their exactness over `R`. -/
@@ -215,13 +156,28 @@ private lemma fdRepShortExact_latticeMaps {V₁ V₂ V₃ : Type u}
     (hg : ∀ (γ : G) (v : V₂), g (ρ₂ γ v) = ρ₃ γ (g v))
     (hf_inj : Injective f) (hfg_ex : Exact f g)
     (L₂ : Subrepresentation (_root_.Representation.restrictScalars R ρ₂)) :
-    ∃ (φ : IntertwiningMap (fdRepShortExactComapLattice f hf L₂).toRepresentation
+    ∃ (φ : IntertwiningMap
+        (L₂.comap ((f.restrictScalars R).intertwiningMap_of_isIntertwiningMap
+          (_root_.Representation.restrictScalars R ρ₁)
+          (_root_.Representation.restrictScalars R ρ₂) fun γ v ↦ by
+            simpa [_root_.Representation.restrictScalars_apply] using hf γ v)).toRepresentation
         L₂.toRepresentation)
       (ψ : IntertwiningMap L₂.toRepresentation
-        (fdRepShortExactMapLattice g hg L₂).toRepresentation),
+        (L₂.map ((g.restrictScalars R).intertwiningMap_of_isIntertwiningMap
+          (_root_.Representation.restrictScalars R ρ₂)
+          (_root_.Representation.restrictScalars R ρ₃) fun γ v ↦ by
+            simpa [_root_.Representation.restrictScalars_apply] using hg γ v)).toRepresentation),
       Injective φ ∧ Exact φ ψ ∧ Surjective ψ := by
-  let L₁ := fdRepShortExactComapLattice f hf L₂
-  let L₃ := fdRepShortExactMapLattice g hg L₂
+  let fI : IntertwiningMap (_root_.Representation.restrictScalars R ρ₁)
+      (_root_.Representation.restrictScalars R ρ₂) :=
+    (f.restrictScalars R).intertwiningMap_of_isIntertwiningMap _ _ fun γ v ↦ by
+      simpa [_root_.Representation.restrictScalars_apply] using hf γ v
+  let gI : IntertwiningMap (_root_.Representation.restrictScalars R ρ₂)
+      (_root_.Representation.restrictScalars R ρ₃) :=
+    (g.restrictScalars R).intertwiningMap_of_isIntertwiningMap _ _ fun γ v ↦ by
+      simpa [_root_.Representation.restrictScalars_apply] using hg γ v
+  let L₁ := L₂.comap fI
+  let L₃ := L₂.map gI
   let fR : V₁ →ₗ[R] V₂ := f.restrictScalars R
   let gR : V₂ →ₗ[R] V₃ := g.restrictScalars R
   let φ : IntertwiningMap L₁.toRepresentation L₂.toRepresentation :=
@@ -249,7 +205,9 @@ private lemma fdRepShortExact_latticeMaps {V₁ V₂ V₃ : Type u}
       have hg0 : g x.val = 0 := congrArg Subtype.val hx
       obtain ⟨v₁, hv₁⟩ := (hfg_ex x.val).mp hg0
       have hv₁_mem : v₁ ∈ L₁.toSubmodule :=
-        Submodule.mem_comap.mpr (by rw [LinearMap.restrictScalars_apply, hv₁]; exact x.property)
+        Submodule.mem_comap.mpr (by
+          have h1 : fI.toLinearMap v₁ = f v₁ := rfl
+          rw [h1, hv₁]; exact x.property)
       exact ⟨⟨v₁, hv₁_mem⟩, Subtype.ext hv₁⟩
     · rintro ⟨y, rfl⟩
       exact Subtype.ext (hfg_ex.apply_apply_eq_zero y.val)
@@ -340,12 +298,22 @@ private lemma fdRepReductionObj_shortExact
   have : L₂.toSubmodule.IsFullLattice K := hfull₂
   have : Module.Finite R L₂.toSubmodule := hfin₂
   have : Module.Free R L₂.toSubmodule := hfree₂
-  let L₁ := fdRepShortExactComapLattice fK hf_comm L₂
-  let L₃ := fdRepShortExactMapLattice gK hg_comm L₂
-  have hfull₁ : L₁.toSubmodule.IsFullLattice K :=
-    fdRepShortExactComapLattice_isFullLattice fK hf_comm hf_inj L₂
-  have hfull₃ : L₃.toSubmodule.IsFullLattice K :=
-    fdRepShortExactMapLattice_isFullLattice gK hg_comm hg_surj L₂
+  let fI : IntertwiningMap (_root_.Representation.restrictScalars R S.X₁.ρ)
+      (_root_.Representation.restrictScalars R S.X₂.ρ) :=
+    (fK.restrictScalars R).intertwiningMap_of_isIntertwiningMap _ _ fun γ v ↦ by
+      simpa [_root_.Representation.restrictScalars_apply] using hf_comm γ v
+  let gI : IntertwiningMap (_root_.Representation.restrictScalars R S.X₂.ρ)
+      (_root_.Representation.restrictScalars R S.X₃.ρ) :=
+    (gK.restrictScalars R).intertwiningMap_of_isIntertwiningMap _ _ fun γ v ↦ by
+      simpa [_root_.Representation.restrictScalars_apply] using hg_comm γ v
+  let L₁ := L₂.comap fI
+  let L₃ := L₂.map gI
+  have hfull₁ : L₁.toSubmodule.IsFullLattice K := by
+    rw [Subrepresentation.toSubmodule_comap]
+    exact Submodule.isFullLattice_comap L₂.toSubmodule fK hf_inj
+  have hfull₃ : L₃.toSubmodule.IsFullLattice K := by
+    rw [Subrepresentation.toSubmodule_map]
+    exact Submodule.isFullLattice_map L₂.toSubmodule gK hg_surj
   have : L₁.toSubmodule.IsFullLattice K := hfull₁
   have : L₃.toSubmodule.IsFullLattice K := hfull₃
   have : Module.IsTorsionFree R S.X₁ := .trans_faithfulSMul R K S.X₁

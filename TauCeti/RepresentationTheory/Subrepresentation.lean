@@ -68,6 +68,12 @@ subrepresentations of `ρ` and of its dual: `Subrepresentation.dualAnnihilator` 
 `Subrepresentation.dualCoannihilator` carry `Submodule.dualAnnihilator` and
 `Submodule.dualCoannihilator`.
 
+Pullback and pushforward of a subrepresentation along an intertwining map are
+`Subrepresentation.comap` and `Subrepresentation.map`: they carry `Submodule.comap` and
+`Submodule.map` across the subrepresentation lattice, with the underlying submodule computed
+by `Subrepresentation.toSubmodule_comap` and `Subrepresentation.toSubmodule_map`. These two
+constructions are original to TauCeti, not ported from PaperLib.
+
 The subrepresentations whose underlying submodule is finitely generated form a join-semilattice
 (`Subrepresentation.instSemilatticeSupFG`), as the finitely generated submodules do in Mathlib, so
 they can index a filtered colimit.
@@ -134,6 +140,12 @@ algebra keeps the invariant submodules too
 * `Subrepresentation.ker_subtype`
 * `Subrepresentation.subtype_eq_zero_iff`
 * `Subrepresentation.subtype_surjective_iff`
+* `Subrepresentation.comap`
+* `Subrepresentation.map`
+* `Subrepresentation.toSubmodule_comap`
+* `Subrepresentation.toSubmodule_map`
+* `Subrepresentation.mem_comap`
+* `Subrepresentation.mem_map`
 * `Subrepresentation.isIntertwiningMap_dualRestrict`
 * `Subrepresentation.dualAnnihilator`
 * `Subrepresentation.mem_dualAnnihilator`
@@ -354,6 +366,67 @@ whole representation. -/
 theorem subtype_surjective_iff (ρ' : Subrepresentation ρ) :
     Function.Surjective ρ'.subtype ↔ ρ' = ⊤ := by
   rw [Representation.IntertwiningMap.surjective_iff_range_eq_top, range_subtype]
+
+section ComapMap
+
+variable {V : Type*} [AddCommMonoid V] [Module A V] {σ : Representation A G V}
+
+/-- **The pullback of a subrepresentation along an intertwining map.** For
+`f : Representation.IntertwiningMap ρ σ` and `S : Subrepresentation σ`, `S.comap f` is the
+subrepresentation of `ρ` whose carrier is the preimage of `S` under `f`, the representation
+counterpart of `Submodule.comap`. -/
+@[expose]
+def comap (f : Representation.IntertwiningMap ρ σ) (S : Subrepresentation σ) :
+    Subrepresentation ρ where
+  toSubmodule := S.toSubmodule.comap f.toLinearMap
+  apply_mem_toSubmodule γ x hx := by
+    have hx' : f.toLinearMap x ∈ S.toSubmodule := Submodule.mem_comap.mp hx
+    have h : f.toLinearMap (ρ γ x) = σ γ (f.toLinearMap x) :=
+      f.isIntertwining _ _ γ x
+    rw [Submodule.mem_comap, h]
+    exact S.apply_mem_toSubmodule γ hx'
+
+/-- **The pushforward of a subrepresentation along an intertwining map.** For
+`f : Representation.IntertwiningMap ρ σ` and `S : Subrepresentation ρ`, `S.map f` is the
+subrepresentation of `σ` whose carrier is the image of `S` under `f`, the representation
+counterpart of `Submodule.map`. -/
+@[expose]
+def map (f : Representation.IntertwiningMap ρ σ) (S : Subrepresentation ρ) :
+    Subrepresentation σ where
+  toSubmodule := S.toSubmodule.map f.toLinearMap
+  apply_mem_toSubmodule γ z hz := by
+    rcases Submodule.mem_map.mp hz with ⟨y, hy, rfl⟩
+    exact Submodule.mem_map.mpr
+      ⟨ρ γ y, S.apply_mem_toSubmodule γ hy, f.isIntertwining _ _ γ y⟩
+
+/-- The pullback of a subrepresentation carries the pullback of its underlying submodule. -/
+@[simp]
+lemma toSubmodule_comap (f : Representation.IntertwiningMap ρ σ) (S : Subrepresentation σ) :
+    (S.comap f).toSubmodule = S.toSubmodule.comap f.toLinearMap :=
+  rfl
+
+/-- The pushforward of a subrepresentation carries the pushforward of its underlying
+submodule. -/
+@[simp]
+lemma toSubmodule_map (f : Representation.IntertwiningMap ρ σ) (S : Subrepresentation ρ) :
+    (S.map f).toSubmodule = S.toSubmodule.map f.toLinearMap :=
+  rfl
+
+/-- A vector lies in the pullback of a subrepresentation exactly when its image under the
+intertwining map lies in the subrepresentation. -/
+@[simp]
+lemma mem_comap (f : Representation.IntertwiningMap ρ σ) (S : Subrepresentation σ) {v : W} :
+    v ∈ S.comap f ↔ f v ∈ S :=
+  Submodule.mem_comap
+
+/-- A vector lies in the pushforward of a subrepresentation exactly when it is the image under
+the intertwining map of a vector of the subrepresentation. -/
+@[simp]
+lemma mem_map (f : Representation.IntertwiningMap ρ σ) (S : Subrepresentation ρ) {w : V} :
+    w ∈ S.map f ↔ ∃ v ∈ S, f v = w :=
+  Submodule.mem_map
+
+end ComapMap
 
 /-- Restricting linear forms to a subrepresentation intertwines the dual representation with the
 dual of the subrepresentation: it is the transpose of the inclusion. -/
