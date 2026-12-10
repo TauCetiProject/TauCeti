@@ -121,22 +121,15 @@ theorem lowerSemicontinuous_brycRate (Λ : (X →ᵇ ℝ) → ℝ) : LowerSemico
 
 /-- Each difference `f x - Λ f` is at most the rate function, in `EReal`. -/
 theorem coe_sub_le_coe_brycRate (Λ : (X →ᵇ ℝ) → ℝ) (f : X →ᵇ ℝ) (x : X) :
-    ((f x - Λ f : ℝ) : EReal) ≤ (brycRate Λ x : EReal) :=
-  calc ((f x - Λ f : ℝ) : EReal) ≤ (ENNReal.ofReal (f x - Λ f) : EReal) := by
-        rw [EReal.coe_ennreal_ofReal]
-        exact le_max_left ((f x - Λ f : ℝ) : EReal) 0
-    _ ≤ (brycRate Λ x : EReal) :=
-        EReal.coe_ennreal_le_coe_ennreal_iff.2 (ofReal_sub_le_brycRate Λ f x)
+    ((f x - Λ f : ℝ) : EReal) ≤ (brycRate Λ x : EReal) := by
+  simpa only [EReal.coe_sub] using (brycRate_le_iff.1 le_rfl f)
 
 /-- For every bounded continuous `f` and every point `x`, `f x - I x ≤ Λ f` in `EReal`, for the
 rate function `I = brycRate Λ`. -/
 theorem coe_sub_coe_brycRate_le (Λ : (X →ᵇ ℝ) → ℝ) (f : X →ᵇ ℝ) (x : X) :
     (f x : EReal) - (brycRate Λ x : EReal) ≤ (Λ f : EReal) := by
-  rw [EReal.sub_le_iff_le_add (.inl (EReal.coe_ennreal_ne_bot _)) (.inr (EReal.coe_ne_bot _))]
-  calc (f x : EReal) = (Λ f : EReal) + ((f x - Λ f : ℝ) : EReal) := by
-        rw [← EReal.coe_add, add_sub_cancel]
-    _ ≤ (Λ f : EReal) + (brycRate Λ x : EReal) :=
-        add_le_add le_rfl (coe_sub_le_coe_brycRate Λ f x)
+  rw [EReal.coe_sub_le_comm, ← EReal.coe_sub]
+  exact coe_sub_le_coe_brycRate Λ f x
 
 /-- When `Λ 0 ≤ 0`, Bryc's rate function is the supremum of the differences `f x - Λ f` in
 `EReal`: the term `f = 0` is nonnegative, so the truncation at `0` does not change the
