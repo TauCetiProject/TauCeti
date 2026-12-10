@@ -54,7 +54,10 @@ in `U`, and its image under `φ` projects to `M` by a diffeomorphism `g`, which 
 `f^* (k_p^* σ - σ) = -dθ`. Hence `k_p` preserves `σ` exactly when `θ` is closed
 (`Diffeomorph.eventually_exists_smoothForm_symm_section_eq_graph`). No map `k_p` is assumed to be a
 diffeomorphism. The one-form is determined by the graph of `k_p`: a one-form whose graph is carried
-into the graph of `k_p` by `φ⁻¹` is `θ` (`Diffeomorph.eq_of_symm_section_mem_graph`).
+into the graph of `k_p` by `φ⁻¹` is `θ` (`Diffeomorph.eq_of_symm_section_mem_graph`). The one-forms
+`θ_p` depend smoothly on `p`, on an open neighbourhood of `p₀`, and `θ_{p₀} = 0`
+(`Diffeomorph.exists_contMDiff_symm_section_eq_graph`), since `g⁻¹` is a smooth family together
+with `g`.
 
 ## Main results
 
@@ -65,14 +68,17 @@ into the graph of `k_p` by `φ⁻¹` is `θ` (`Diffeomorph.eq_of_symm_section_me
 * `Diffeomorph.mpullback_mpullback_sub_of_symm_section_eq_graph`,
   `Diffeomorph.mpullback_eq_iff_isClosed_of_symm_section_eq_graph`: if the image of the graph of
   `α` is the graph of a diffeomorphism `h`, then `h` preserves `σ` exactly when `α` is closed.
+* `Diffeomorph.exists_symm_section_eq_of_eq_zero`: a chart sending the diagonal to the zero
+  section carries the graph of the zero one-form back onto the diagonal.
 * `Diffeomorph.eventually_exists_symm_section_eq_graph`: in a smooth family of one-forms vanishing
   at `p₀`, the images of the graphs near `p₀` are graphs of diffeomorphisms `h_p`, symplectic
   exactly when the one-form is closed.
 * `Diffeomorph.eventually_exists_symm_section_smul_eq_graph`: for a closed one-form `α` and `t`
   near `0`, the image of the graph of `t α` is the graph of a symplectomorphism.
-* `Diffeomorph.eventually_exists_smoothForm_symm_section_eq_graph`: in a smooth family of maps
-  through the identity, the graphs of the maps near the identity are images of graphs of one-forms
-  `θ`, closed exactly when the map preserves `σ`.
+* `Diffeomorph.exists_contMDiff_symm_section_eq_graph`,
+  `Diffeomorph.eventually_exists_smoothForm_symm_section_eq_graph`: in a smooth family of maps
+  through the identity, the graphs of the maps near the identity are images of graphs of a smooth
+  family of one-forms `θ`, closed exactly when the map preserves `σ`.
 * `Diffeomorph.eq_of_symm_section_mem_graph`: the one-form whose graph is carried onto the graph of
   a map is unique.
 
@@ -217,6 +223,26 @@ theorem mpullback_eq_iff_isClosed_of_symm_section_eq_graph
   have := congrArg (SmoothForm.mpullback f.symm f.symm.contMDiff) h0
   rwa [SmoothForm.mpullback_symm_mpullback, map_zero] at this
 
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+/-- **The chart carries the zero section back to the diagonal.** If the chart `φ` sends each
+diagonal point `(x, x)` to the zero covector at `x`, then the graph of a vanishing one-form `α`
+lies in `V` and `φ⁻¹` carries it onto the diagonal. -/
+theorem exists_symm_section_eq_of_eq_zero
+    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
+      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
+    {α : SmoothForm I M ℝ 1} (hα : α = 0) :
+    ∃ hV : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv α x) ∈ V,
+      ∀ x, (φ.symm ⟨_, hV x⟩ : M × M) = (x, x) := by
+  subst hα
+  have hzero (x : M) : TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x
+      (SmoothForm.degreeOneEquiv 0 x) = φ ⟨(x, x), (hφ₀ x).1⟩ := by
+    rw [(hφ₀ x).2]
+    simp [zeroSection]
+  refine ⟨fun x ↦ hzero x ▸ (φ _).property, fun x ↦ ?_⟩
+  have hpt : (⟨_, hzero x ▸ (φ _).property⟩ : V) = φ ⟨(x, x), (hφ₀ x).1⟩ :=
+    Subtype.ext (hzero x)
+  rw [hpt, φ.symm_apply_apply]
+
 variable {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [CompleteSpace EP]
   [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
   [IsManifold IP ∞ P] [BoundarylessManifold IP P]
@@ -236,17 +262,8 @@ private theorem eventually_exists_diffeomorph_eq_comp_symm_section [CompactSpace
     ∀ᶠ p in 𝓝 p₀, ∃ (hV : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x
         (SmoothForm.degreeOneEquiv (α p) x) ∈ V) (f : M ≃ₘ⟮I, I⟯ M),
       ∀ x, f x = pr (φ.symm ⟨_, hV x⟩) := by
-  set S : P × M → CotangentBundle I M := fun q ↦
-    TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) q.2
-      (SmoothForm.degreeOneEquiv (α q.1) q.2) with hS
   -- At `p₀` the graph is the zero section, which the chart sends back to the diagonal.
-  have hS₀ (x : M) : S (p₀, x) = φ ⟨(x, x), (hφ₀ x).1⟩ := by
-    rw [(hφ₀ x).2, hS]
-    simp [hα₀, zeroSection]
-  have hSV₀ (x : M) : S (p₀, x) ∈ V := hS₀ x ▸ (φ ⟨(x, x), (hφ₀ x).1⟩).property
-  have hsymm₀ (x : M) : (φ.symm ⟨S (p₀, x), hSV₀ x⟩ : M × M) = (x, x) := by
-    have hpt : (⟨S (p₀, x), hSV₀ x⟩ : V) = φ ⟨(x, x), (hφ₀ x).1⟩ := Subtype.ext (hS₀ x)
-    rw [hpt, φ.symm_apply_apply]
+  obtain ⟨hSV₀, hsymm₀⟩ := φ.exists_symm_section_eq_of_eq_zero hφ₀ hα₀
   exact eventually_exists_diffeomorph_comp_of_mem hα
     (ψ := fun v : V ↦ pr (φ.symm v : M × M)) (hpr.comp (contMDiff_subtypeVal.comp
       φ.symm.contMDiff)) (by simp) hSV₀ (Diffeomorph.refl I M ∞)
@@ -355,6 +372,78 @@ private theorem eventually_exists_diffeomorph_proj_graph [CompactSpace M] [T2Spa
     ((Bundle.contMDiff_proj _).comp (contMDiff_subtypeVal.comp φ.contMDiff)) (by simp) hGU₀
     (Diffeomorph.refl I M ∞) hproj₀
 
+/-- **Maps near the identity are read in the Weinstein chart of the diagonal as a smooth family of
+one-forms.** Let `M` be compact and let `φ : U ≃ V` be a chart from a neighbourhood of the diagonal
+of `M × M` to a neighbourhood of the zero section of `T*M`, sending `(x, x)` to the zero covector at
+`x`. Let `k_p`, `p ∈ P`, be a smooth family of maps of `M` with `k_{p₀} = id`. Then there are an
+open neighbourhood `W` of `p₀`, one-forms `θ_p`, `p ∈ W`, depending smoothly on `p`, with
+`θ_{p₀} = 0` and graphs in `V`, and diffeomorphisms `f_p` of `M` such that
+`φ⁻¹(θ_p x) = (f_p x, k_p (f_p x))`: the image of the graph of `θ_p` is the whole graph of `k_p`.
+Each `θ_p` is determined by this property (`Diffeomorph.eq_of_symm_section_mem_graph`). -/
+theorem exists_contMDiff_symm_section_eq_graph [CompactSpace M] [T2Space M]
+    (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
+      zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
+    {k : P → M → M} (hk : ContMDiff (IP.prod I) I ∞ fun q : P × M ↦ k q.1 q.2) {p₀ : P}
+    (hk₀ : ∀ x, k p₀ x = x) :
+    ∃ (W : Opens P) (hp₀ : p₀ ∈ W) (θ : W → SmoothForm I M ℝ 1),
+      ContMDiff (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ (fun q : W × M ↦
+        TotalSpace.mk' (E →L[ℝ] ℝ) (E := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) q.2
+          (SmoothForm.degreeOneEquiv (θ q.1) q.2)) ∧
+      θ ⟨p₀, hp₀⟩ = 0 ∧
+      ∃ (hV : ∀ p x, TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv (θ p) x) ∈ V)
+        (f : W → M ≃ₘ⟮I, I⟯ M), ∀ p x, (φ.symm ⟨_, hV p x⟩ : M × M) = (f p x, k p (f p x)) := by
+  -- Let `W` be the interior of the set of `p` for which the graph of `k_p` lies in `U` and projects
+  -- to `M` by a diffeomorphism `g_p`, and choose these data on `W`.
+  let W : Opens P := ⟨interior {p | ∃ (hU : ∀ x, (x, k p x) ∈ U) (g : M ≃ₘ⟮I, I⟯ M),
+    ∀ x, g x = (φ ⟨(x, k p x), hU x⟩ : CotangentBundle I M).proj}, isOpen_interior⟩
+  have hp₀ : p₀ ∈ W :=
+    mem_interior_iff_mem_nhds.2 (φ.eventually_exists_diffeomorph_proj_graph hφ₀ hk hk₀)
+  choose hU g hg using fun p : W ↦ interior_subset p.property
+  have hkW : ContMDiff (IP.prod I) I ∞ fun q : W × M ↦ k q.1 q.2 :=
+    hk.comp ((contMDiff_subtypeVal.comp contMDiff_fst).prodMk contMDiff_snd)
+  -- The graphs of the `k_p` form a smooth family in `U`, and the `g_p` and their inverses are
+  -- smooth families of diffeomorphisms.
+  have hgraphU : ContMDiff (IP.prod I) (I.prod I) ∞ fun q : W × M ↦
+      (⟨(q.2, k q.1 q.2), hU q.1 q.2⟩ : U) :=
+    (ContMDiff.subtypeVal_comp_iff U _).1 (contMDiff_snd.prodMk hkW)
+  have hgs : ContMDiff (IP.prod I) I ∞ fun q : W × M ↦ g q.1 q.2 :=
+    ((Bundle.contMDiff_proj _).comp (contMDiff_subtypeVal.comp (φ.contMDiff.comp hgraphU))).congr
+      fun q ↦ hg q.1 q.2
+  have hgi := Diffeomorph.contMDiff_symm_family hgs (by simp)
+  -- The covector over `y` is the image under `φ` of the point of the graph of `k_p` over
+  -- `g_p⁻¹ y`; it depends smoothly on `(p, y)`.
+  set S : W × M → CotangentBundle I M := fun q ↦
+    φ ⟨((g q.1).symm q.2, k q.1 ((g q.1).symm q.2)), hU _ _⟩ with hS
+  have hSproj (q : W × M) : (S q).proj = q.2 := by
+    rw [hS, ← hg, (g q.1).apply_symm_apply]
+  have hSc : ContMDiff (IP.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ S :=
+    contMDiff_subtypeVal.comp (φ.contMDiff.comp (hgraphU.comp (contMDiff_fst.prodMk hgi)))
+  have hSmk (q : W × M) : TotalSpace.mk' (E →L[ℝ] ℝ)
+      (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) q.2 (S q).snd = S q :=
+    TotalSpace.ext (hSproj q).symm HEq.rfl
+  -- Read over its base point, `S` is a smooth family of sections of `T*M`, the graphs of `θ_p`.
+  let θ : W → SmoothForm I M ℝ 1 := fun p ↦ SmoothForm.degreeOneEquiv.symm
+    ⟨fun y ↦ (S (p, y)).snd,
+      (hSc.comp (contMDiff_const.prodMk contMDiff_id)).congr fun y ↦ hSmk (p, y)⟩
+  have hθ (q : W × M) : TotalSpace.mk' (E →L[ℝ] ℝ) q.2
+      (SmoothForm.degreeOneEquiv (θ q.1) q.2) = S q := by
+    simp only [θ, LinearEquiv.apply_symm_apply]
+    exact hSmk q
+  have hV (p : W) (y : M) :
+      TotalSpace.mk' (E →L[ℝ] ℝ) y (SmoothForm.degreeOneEquiv (θ p) y) ∈ V := by
+    rw [hθ (p, y)]
+    exact (φ _).property
+  have hsymm (p : W) (y : M) :
+      (φ.symm ⟨_, hV p y⟩ : M × M) = ((g p).symm y, k p ((g p).symm y)) := by
+    have hpt : (⟨_, hV p y⟩ : V) = φ ⟨((g p).symm y, k p ((g p).symm y)), hU _ _⟩ :=
+      Subtype.ext (hθ (p, y))
+    rw [hpt, φ.symm_apply_apply]
+  refine ⟨W, hp₀, θ, hSc.congr hθ, ?_, hV, fun p ↦ (g p).symm, hsymm⟩
+  -- At `p₀` the graph of `k_{p₀}` is the diagonal, the image of the zero section.
+  obtain ⟨h0V, h0⟩ := φ.exists_symm_section_eq_of_eq_zero hφ₀ (α := 0) rfl
+  exact φ.eq_of_symm_section_mem_graph h0V (hV ⟨p₀, hp₀⟩) (k := k p₀)
+    (fun z ↦ ⟨z, by rw [h0, hk₀]⟩) fun x ↦ ⟨_, hsymm ⟨p₀, hp₀⟩ x⟩
+
 /-- **Maps near the identity are read in the Weinstein chart of the diagonal as one-forms.** Let `M`
 be compact and let `φ : U ≃ V` be a chart from a neighbourhood of the diagonal of `M × M` to a
 neighbourhood of the zero section of `T*M`, sending `(x, x)` to the zero covector at `x` and
@@ -381,44 +470,24 @@ theorem eventually_exists_smoothForm_symm_section_eq_graph [CompactSpace M] [T2S
         -mextDerivₗ I 1 θ ∧
       (SmoothForm.mpullback (k p) (hk.comp (contMDiff_const.prodMk contMDiff_id)) σ = σ ↔
         θ.IsClosed) := by
-  filter_upwards [φ.eventually_exists_diffeomorph_proj_graph hφ₀ hk hk₀] with p ⟨hU, g, hg⟩
+  obtain ⟨W, hp₀, θ, -, -, hV, f, hgraph⟩ := φ.exists_contMDiff_symm_section_eq_graph hφ₀ hk hk₀
+  filter_upwards [W.isOpen.mem_nhds hp₀] with p hp
   have hkp : ContMDiff I I ∞ (k p) := hk.comp (contMDiff_const.prodMk contMDiff_id)
-  -- The covector over `y` is the image under `φ` of the point of the graph of `k_p` over `g⁻¹ y`.
-  set S : M → CotangentBundle I M := fun y ↦ φ ⟨(g.symm y, k p (g.symm y)), hU _⟩ with hS
-  have hSproj (y : M) : (S y).proj = y := by
-    rw [hS, ← hg, g.apply_symm_apply]
-  have hSc : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ S :=
-    contMDiff_subtypeVal.comp (φ.contMDiff.comp ((ContMDiff.subtypeVal_comp_iff U _).1
-      ((contMDiff_id.prodMk hkp).comp g.symm.contMDiff)))
-  -- Read over its base point, `S` is a smooth section of `T*M`, the graph of a one-form `θ`.
-  have hSmk (y : M) : TotalSpace.mk' (E →L[ℝ] ℝ)
-      (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) y (S y).snd = S y :=
-    TotalSpace.ext (hSproj y).symm HEq.rfl
-  let θ : SmoothForm I M ℝ 1 := SmoothForm.degreeOneEquiv.symm
-    ⟨fun y ↦ (S y).snd, hSc.congr hSmk⟩
-  have hθ (y : M) : TotalSpace.mk' (E →L[ℝ] ℝ) y (SmoothForm.degreeOneEquiv θ y) = S y := by
-    simp only [θ, LinearEquiv.apply_symm_apply]
-    exact hSmk y
-  have hV (y : M) : TotalSpace.mk' (E →L[ℝ] ℝ) y (SmoothForm.degreeOneEquiv θ y) ∈ V := by
-    rw [hθ]
-    exact (φ _).property
-  have hsymm (y : M) : (φ.symm ⟨_, hV y⟩ : M × M) = (g.symm y, k p (g.symm y)) := by
-    have hpt : (⟨_, hV y⟩ : V) = φ ⟨(g.symm y, k p (g.symm y)), hU _⟩ := Subtype.ext (hθ y)
-    rw [hpt, φ.symm_apply_apply]
-  have hf' : ⇑g.symm = fun y ↦ (φ.symm ⟨_, hV y⟩ : M × M).1 := funext fun y ↦ by rw [hsymm]
-  have hkf' : k p ∘ ⇑g.symm = fun y ↦ (φ.symm ⟨_, hV y⟩ : M × M).2 :=
-    funext fun y ↦ by rw [hsymm]; rfl
-  have hpull : SmoothForm.mpullback g.symm g.symm.contMDiff
-      (SmoothForm.mpullback (k p) hkp σ - σ) = -mextDerivₗ I 1 θ := by
+  set q : W := ⟨p, hp⟩
+  have hf' : ⇑(f q) = fun y ↦ (φ.symm ⟨_, hV q y⟩ : M × M).1 := funext fun y ↦ by rw [hgraph]
+  have hkf' : k p ∘ ⇑(f q) = fun y ↦ (φ.symm ⟨_, hV q y⟩ : M × M).2 :=
+    funext fun y ↦ by rw [hgraph]; rfl
+  have hpull : SmoothForm.mpullback (f q) (f q).contMDiff
+      (SmoothForm.mpullback (k p) hkp σ - σ) = -mextDerivₗ I 1 (θ q) := by
     rw [map_sub, SmoothForm.mpullback_mpullback,
-      SmoothForm.mpullback_congr _ (contMDiff_snd.comp (φ.contMDiff_symm_section hV)) hkf',
-      SmoothForm.mpullback_congr _ (contMDiff_fst.comp (φ.contMDiff_symm_section hV)) hf']
-    exact φ.mpullback_snd_sub_mpullback_fst_symm_section hφσ hV
-  refine ⟨θ, hV, g.symm, hsymm, hpull, ?_⟩
-  -- Pullback along the diffeomorphism `g⁻¹` is injective.
+      SmoothForm.mpullback_congr _ (contMDiff_snd.comp (φ.contMDiff_symm_section (hV q))) hkf',
+      SmoothForm.mpullback_congr _ (contMDiff_fst.comp (φ.contMDiff_symm_section (hV q))) hf']
+    exact φ.mpullback_snd_sub_mpullback_fst_symm_section hφσ (hV q)
+  refine ⟨θ q, hV q, f q, hgraph q, hpull, ?_⟩
+  -- Pullback along the diffeomorphism `f` is injective.
   rw [SmoothForm.isClosed_iff_mextDerivₗ_eq_zero, ← neg_eq_zero, ← hpull, ← sub_eq_zero]
   refine ⟨fun h0 ↦ by rw [h0, map_zero], fun h0 ↦ ?_⟩
-  have := congrArg (SmoothForm.mpullback g g.contMDiff) h0
-  rwa [SmoothForm.mpullback_mpullback_symm, map_zero] at this
+  have := congrArg (SmoothForm.mpullback (f q).symm (f q).symm.contMDiff) h0
+  rwa [SmoothForm.mpullback_symm_mpullback, map_zero] at this
 
 end Diffeomorph

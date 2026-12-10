@@ -23,6 +23,14 @@ import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
 If a series has order at least `p`, the degree-`n * p` homogeneous component of its `n`-th power
 is the `n`-th power of its degree-`p` component, and similarly for finite products. This reduces
 lowest-degree coefficient computations for powers to homogeneous series, over arbitrary semirings.
+As an application, if series `G j` with zero constant coefficient have linear parts spanning
+`s x • X x`, a polynomial in the `G j` realizes the coefficient `constantCoeff F * ∏ s x ^ d x` of
+`F` times it at a multidegree `d`
+(`MvPowerSeries.exists_coeff_mul_aeval_eq_of_mem_span_homogeneousComponent_one`,
+adapted from TauCetiProject/TauCeti#49073 by sqrt-of-2, after
+`New.CMLattice.leastValLE_zero_of_span` in
+`grh/src/New/Derivatives/Sharpness/LeastValuation.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean), revision `72fead1`).
 
 The same holds for substitution: if `f` has order at least `p` and the series `a i` have zero
 constant coefficient, the degree-`p` component of `f(a)` only depends on the degree-`p` component
@@ -310,6 +318,44 @@ theorem homogeneousComponent_degree_prod_pow {ι : Type*} {a : ι → MvPowerSer
   · exact Finset.prod_congr rfl fun i _ ↦
       homogeneousComponent_pow_of_constantCoeff_eq_zero (ha₀ i) _
   · simpa using le_order_pow_of_constantCoeff_eq_zero (d i) (ha₀ i)
+
+/-- Let the series `G j` have zero constant coefficient, and suppose their linear parts span
+`s x • X x` over `A` for each variable `x` occurring in `d`. Then some polynomial `P` over `A`,
+evaluated at the `G j`, makes `F * P(G)` have coefficient `constantCoeff F * ∏ x, s x ^ d x` at
+the multidegree `d`. -/
+theorem exists_coeff_mul_aeval_eq_of_mem_span_homogeneousComponent_one {A ι : Type*}
+    [CommSemiring A] [Algebra A R] (F : MvPowerSeries σ R) {G : ι → MvPowerSeries σ R}
+    (hG : ∀ j, constantCoeff (G j) = 0) (d : σ →₀ ℕ) {s : σ → R}
+    (hspan : ∀ x ∈ d.support,
+      s x • X x ∈ Submodule.span A (Set.range fun j ↦ homogeneousComponent 1 (G j))) :
+    ∃ P : MvPolynomial ι A,
+      coeff d (F * MvPolynomial.aeval G P) = constantCoeff F * d.prod fun x k ↦ s x ^ k := by
+  classical
+  choose a ha using fun x hx ↦ Finsupp.mem_span_range_iff_exists_finsupp.mp (hspan x hx)
+  -- `L x` is a linear form in the `G j` whose linear part is `s x • X x` when `x ∈ d.support`
+  let c (x : σ) : ι →₀ A := if hx : x ∈ d.support then a x hx else 0
+  let L (x : σ) : MvPolynomial ι A := (c x).sum fun j b ↦ b • MvPolynomial.X j
+  have hL (x : σ) : MvPolynomial.aeval G (L x) = (c x).sum fun j b ↦ b • G j := by
+    simp [L, Finsupp.sum]
+  have hL₀ (x : σ) : constantCoeff (MvPolynomial.aeval G (L x)) = 0 := by
+    simp [hL, Finsupp.sum, algebra_compatible_smul R, hG]
+  have hL₁ (x : σ) (hx : x ∈ d.support) :
+      homogeneousComponent 1 (MvPolynomial.aeval G (L x)) = s x • X x := by
+    rw [hL, show c x = a x hx from dite_eq_left hx]
+    simpa [Finsupp.sum, algebra_compatible_smul R] using ha x hx
+  refine ⟨d.prod fun x k ↦ L x ^ k, ?_⟩
+  have hP : MvPolynomial.aeval G (d.prod fun x k ↦ L x ^ k) =
+      d.prod fun x k ↦ MvPolynomial.aeval G (L x) ^ k := by
+    simp [Finsupp.prod]
+  -- the product has order at least `|d|`, and its degree-`|d|` part is the monomial
+  have hcomp : homogeneousComponent d.degree (F * MvPolynomial.aeval G (d.prod fun x k ↦ L x ^ k)) =
+      C (constantCoeff F) * monomial d (d.prod fun x k ↦ s x ^ k) := by
+    rw [hP, ← Nat.zero_add d.degree,
+      homogeneousComponent_mul_of_le_order (by simp) (degree_le_order_prod_pow hL₀ d),
+      homogeneousComponent_zero, homogeneousComponent_degree_prod_pow hL₀, monomial_eq d s]
+    congr 1
+    exact Finsupp.prod_congr fun x hx ↦ by rw [hL₁ x hx]
+  simpa [coeff_homogeneousComponent, coeff_C_mul] using congrArg (coeff d) hcomp
 
 end Products
 

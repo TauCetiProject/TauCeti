@@ -107,9 +107,9 @@ private theorem continuousOn_floerEnergyDensity_zero {U : Set (ℝ × ℝ)} {u :
     (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_zero ω α (n := 0)).continuousOn)
 
 omit [FiniteDimensional ℝ E] in
-/-- The energy density of a `C¹` pseudoholomorphic map, read in the complex coordinate, is
+/-- The energy density of a `C¹` map with zero perturbation, read in the complex coordinate, is
 integrable on every closed annulus whose points lie in its domain. -/
-private theorem integrableOn_floerEnergyDensity_annulus {U : Set (ℝ × ℝ)} {u : ℝ × ℝ → M}
+theorem integrableOn_floerEnergyDensity_annulus {U : Set (ℝ × ℝ)} {u : ℝ × ℝ → M}
     (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U) {w₀ : ℂ} {r₁ r₂ : ℝ}
     (hAU : ∀ w ∈ {w : ℂ | r₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂}, equivRealProdCLM w ∈ U) :
     IntegrableOn (fun w ↦ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u (equivRealProdCLM w))
@@ -120,7 +120,7 @@ private theorem integrableOn_floerEnergyDensity_annulus {U : Set (ℝ × ℝ)} {
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- The energy density of a pseudoholomorphic map, read in the complex coordinate, is nonnegative
 on every closed annulus whose points lie in its domain. -/
-private theorem IsNondegenerate.ae_nonneg_floerEnergyDensity_annulus (hω : ω.IsNondegenerate)
+theorem IsNondegenerate.ae_nonneg_floerEnergyDensity_annulus (hω : ω.IsNondegenerate)
     {J₀ : SmoothAlmostComplexStructure I M}
     (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x))
     {U : Set (ℝ × ℝ)} {u : ℝ × ℝ → M}
@@ -132,6 +132,26 @@ private theorem IsNondegenerate.ae_nonneg_floerEnergyDensity_annulus (hω : ω.I
       fun w ↦ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u (equivRealProdCLM w) :=
   (ae_restrict_iff' (isCompact_setOf_le_norm_sub_le _ _ _).isClosed.measurableSet).2
     (Eventually.of_forall fun w hw ↦ floerEnergyDensity_nonneg hω (hJ₀ _) (hhol _ (hAU w hw)))
+
+omit [FiniteDimensional ℝ E] in
+/-- The energy of a `C¹` pseudoholomorphic map over a closed annulus is at most its energy over a
+closed annulus in its domain containing it. -/
+theorem IsNondegenerate.setIntegral_annulus_le_setIntegral_annulus (hω : ω.IsNondegenerate)
+    {J₀ : SmoothAlmostComplexStructure I M}
+    (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x))
+    {U : Set (ℝ × ℝ)} {u : ℝ × ℝ → M} (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
+    (hhol : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J₀.almostComplexStructureAt (u z))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) u z).toLinearMap) {w₀ : ℂ}
+    {r₁ r₂ r₁' r₂' : ℝ}
+    (hAU : ∀ w ∈ {w : ℂ | r₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂}, equivRealProdCLM w ∈ U)
+    (h : {w : ℂ | r₁' ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂'} ⊆ {w : ℂ | r₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂}) :
+    ∫ w in {w : ℂ | r₁' ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂'},
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u (equivRealProdCLM w) ≤
+      ∫ w in {w : ℂ | r₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ r₂},
+        ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) u (equivRealProdCLM w) :=
+  setIntegral_mono_set (integrableOn_floerEnergyDensity_annulus hU hu hAU)
+    (hω.ae_nonneg_floerEnergyDensity_annulus hJ₀ hhol hAU) (Eventually.of_forall h)
 
 /-- A `C¹` pseudoholomorphic map is `C³`, by elliptic regularity. -/
 private theorem contMDiffOn_three_of_isComplexLinearMap (J₀ : SmoothAlmostComplexStructure I M)
@@ -238,8 +258,7 @@ private theorem IsNondegenerate.exists_neck_estimates_chart (hω : ω.IsNondegen
       IntegrableOn (fun w ↦ ρ (L' w)) (A r₁ r₂) :=
     integrableOn_floerEnergyDensity_annulus hU hu fun w hw ↦ hAU w (h hw)
   have hEle {r₁ r₂ : ℝ} (h : A r₁ r₂ ⊆ A (a / 4) (2 * b)) : ∫ w in A r₁ r₂, ρ (L' w) ≤ Eb :=
-    (setIntegral_mono_set (hint subset_rfl) (hω.ae_nonneg_floerEnergyDensity_annulus hJ₀ hhol hAU)
-      (Eventually.of_forall h)).trans hEb
+    (hω.setIntegral_annulus_le_setIntegral_annulus hJ₀ hU hu hhol hAU h).trans hEb
   /- **The coordinate expression.** Where `u` lies in the chart, `v = L ∘ φ ∘ u` is `C³` and
   solves `∂ₜv = J(v) ∂ₛv`; where it lies in `S`, `c₁ ‖∂ₛv‖² ≤ ρ ≤ C₁ ‖∂ₛv‖²`. -/
   have hvCR {w : ℂ} (hw : w ∈ A (a / 4) (2 * b)) (hws : u (L' w) ∈ φ.source) :=

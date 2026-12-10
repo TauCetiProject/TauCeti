@@ -8,6 +8,8 @@ module
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 public import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Basic
 public import TauCeti.Probability.Distributions.Gaussian.Stein.Solution
+import TauCeti.Analysis.Calculus.MeanValue.Quadratic
+import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.KantorovichRubinstein
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.Stein.Bounds
@@ -40,8 +42,15 @@ against `μ` are controlled by the supremum, while they increase to `∫ |x| dμ
 
 ## Main results
 
+* `TauCeti.Probability.abs_sub_sub_mul_deriv_le_sq`: the first-order Taylor remainder of a
+  function in the Stein class is at most the square of the increment.
+* `TauCeti.Probability.integrable_deriv_comp_of_mem_steinClass`,
+  `TauCeti.Probability.integrable_mul_comp_of_mem_steinClass`: for `f` in the Stein class,
+  `f′(Y)` is integrable for a finite measure, and `X f(Y)` is integrable for integrable `X`.
 * `TauCeti.Probability.steinSolution_mem_steinClass`: the Stein solution of a `1`-Lipschitz test
   function lies in the Stein class.
+* `TauCeti.Probability.abs_sub_sub_mul_deriv_le_of_mem_steinClass`: Taylor's formula on the Stein
+  class, `|f(y) - f(x) - (y - x) f′(x)| ≤ (y - x)²`.
 * `TauCeti.Probability.integral_stein_steinSolution`: for continuous `h` integrable against `γ`
   and against a probability measure `μ`, `∫ (f_h′(x) - x f_h(x)) dμ(x) = ∫ h dμ - ∫ h dγ`.
 * `TauCeti.Probability.iSup_steinClass_eq_top_of_not_hasFiniteMoment`: without a finite first
@@ -84,6 +93,46 @@ theorem mem_steinClass {f : ℝ → ℝ} :
   rw [steinClass]
   exact Iff.rfl
 
+/-- The first-order Taylor remainder of a function in the Stein class is at most the square of
+the increment: `|f (x + h) - f x - h f′(x)| ≤ h²`, since `f′` is `2`-Lipschitz. -/
+theorem abs_sub_sub_mul_deriv_le_sq {f : ℝ → ℝ} (hf : f ∈ steinClass) (x h : ℝ) :
+    |f (x + h) - f x - h * deriv f x| ≤ h ^ 2 := by
+  obtain ⟨hfd, -, -, hf3⟩ := mem_steinClass.1 hf
+  -- `f′`, as a continuous linear map `ℝ →L[ℝ] ℝ`, is `2`-Lipschitz, so the quadratic mean value
+  -- inequality bounds the Taylor remainder by `(2 / 2) h²`
+  have hlip : LipschitzWith 2 fun w => ContinuousLinearMap.toSpanSingleton ℝ (deriv f w) := by
+    simpa [Function.comp_def] using
+      (ContinuousLinearMap.toSpanSingletonLIE ℝ ℝ).isometry.lipschitzWith.comp hf3
+  have hR := convex_univ.norm_image_sub_sub_le_of_lipschitzOnWith
+    (fun w _ => (hfd w).hasDerivAt.hasFDerivAt.hasFDerivWithinAt) hlip.lipschitzOnWith
+    (Set.mem_univ x) (Set.mem_univ x) (Set.mem_univ (x + h))
+  simp only [add_sub_cancel_left, sub_self, norm_zero, zero_add,
+    ContinuousLinearMap.toSpanSingleton_apply, smul_eq_mul, NNReal.coe_ofNat] at hR
+  rw [← Real.norm_eq_abs]
+  refine hR.trans_eq ?_
+  rw [Real.norm_eq_abs, mul_assoc, abs_mul_abs_self]
+  ring
+
+/-- The derivative of a function in the Stein class is bounded by `√(2/π)`, so its composite
+with an almost everywhere measurable `Y` is integrable for a finite measure. -/
+theorem integrable_deriv_comp_of_mem_steinClass {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} [IsFiniteMeasure P] {f : ℝ → ℝ} (hf : f ∈ steinClass) {Y : Ω → ℝ}
+    (hY : AEMeasurable Y P) :
+    Integrable (fun ω => deriv f (Y ω)) P := by
+  obtain ⟨-, -, hf2, hf3⟩ := mem_steinClass.1 hf
+  exact .of_bound (hf3.continuous.comp_aestronglyMeasurable hY.aestronglyMeasurable) √(2 / π)
+    (.of_forall fun ω => hf2 (Y ω))
+
+/-- A function in the Stein class is bounded by `1`, so `X f(Y)` is integrable for integrable `X`
+and almost everywhere measurable `Y`. -/
+theorem integrable_mul_comp_of_mem_steinClass {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} {f : ℝ → ℝ} (hf : f ∈ steinClass) {X Y : Ω → ℝ} (hX : Integrable X P)
+    (hY : AEMeasurable Y P) :
+    Integrable (fun ω => X ω * f (Y ω)) P := by
+  obtain ⟨hfd, hf1, -, -⟩ := mem_steinClass.1 hf
+  exact hX.mul_bdd (hfd.continuous.comp_aestronglyMeasurable hY.aestronglyMeasurable)
+    (.of_forall fun ω => (Real.norm_eq_abs _).trans_le (hf1 _))
+
 /-- The Stein solution of a `1`-Lipschitz test function lies in the Stein class. See Ross,
 Lemma 2.5, and Daly, (1.6) and Theorem 1.1. -/
 theorem steinSolution_mem_steinClass {h : ℝ → ℝ} (hh : LipschitzWith 1 h) :
@@ -93,6 +142,31 @@ theorem steinSolution_mem_steinClass {h : ℝ → ℝ} (hh : LipschitzWith 1 h) 
   · simpa using abs_steinSolution_le hh w
   · simpa using abs_deriv_steinSolution_le hh w
   · simpa using lipschitzWith_deriv_steinSolution hh
+
+/-- **Taylor's formula on the Stein class.** The derivative of a function of the Stein class is
+`2`-Lipschitz, so its first-order Taylor remainder is at most the square of the increment:
+`|f(y) - f(x) - (y - x) f′(x)| ≤ (y - x)²`. This is the expansion that Stein's method applies to
+sums of random variables. -/
+theorem abs_sub_sub_mul_deriv_le_of_mem_steinClass {f : ℝ → ℝ} (hf : f ∈ steinClass) (x y : ℝ) :
+    |f y - f x - (y - x) * deriv f x| ≤ (y - x) ^ 2 := by
+  obtain ⟨hd, -, -, hL⟩ := mem_steinClass.1 hf
+  -- on `ℝ`, `fderiv ℝ f a = toSpanSingleton ℝ (deriv f a)`, and `toSpanSingleton` is an isometry
+  have hfd (a b : ℝ) : ‖fderiv ℝ f a - fderiv ℝ f b‖ = |deriv f a - deriv f b| := by
+    simp only [← toSpanSingleton_deriv, ← ContinuousLinearMap.toSpanSingleton_sub,
+      ContinuousLinearMap.norm_toSpanSingleton, Real.norm_eq_abs]
+  have h := TauCeti.norm_add_sub_sub_fderiv_le_integral (f := f) x (y - x) (φ := fun t => 2 * t)
+    (fun w _ => hd _) (fun a _ b _ hab => by linarith) fun w _ => by
+      rw [hfd, ← Real.dist_eq]
+      simpa using hL.dist_le_mul (x + w) x
+  -- the remainder in terms of `deriv`, and the integral of the bound `2 t` up to `|y - x|`
+  have hrem : f (x + (y - x)) - f x - fderiv ℝ f x (y - x) = f y - f x - (y - x) * deriv f x := by
+    rw [add_sub_cancel, ← toSpanSingleton_deriv, ContinuousLinearMap.toSpanSingleton_apply,
+      smul_eq_mul]
+  have hint : ∫ t in (0 : ℝ)..‖y - x‖, 2 * t = (y - x) ^ 2 := by
+    rw [intervalIntegral.integral_const_mul, integral_id, Real.norm_eq_abs, sq_abs]
+    ring
+  rw [hrem, hint, Real.norm_eq_abs] at h
+  exact h
 
 /-- **The integrated Stein equation.** For a continuous `h` integrable against both the standard
 normal law and a probability measure `μ`, the Stein operator applied to the Stein solution `f_h`

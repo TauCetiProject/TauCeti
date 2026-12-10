@@ -36,6 +36,10 @@ recovered from positive semidefinite Hankel matrices.
 * `TauCeti.posSemidef_hankel_iff_forall_posSemidef_hankelMatrix`,
   `TauCeti.posSemidef_hankel_iff`: the infinite Hankel matrix is positive semidefinite iff all
   its sections are, iff the Riesz functional is nonnegative on squares.
+* `TauCeti.posSemidef_hankel_of_isSolution`: a solution of a linear recurrence of order `r` whose
+  section of size `r` is positive semidefinite has a positive semidefinite infinite Hankel matrix;
+  `TauCeti.not_posDef_hankelMatrix_of_isSolution`: its section of size `r + 1` is not positive
+  definite.
 * `TauCeti.sq_rieszFunctional_mul_le_of_posSemidef_hankel`: the Cauchy–Schwarz inequality.
 * `TauCeti.rieszFunctional_mul_eq_zero_of_posSemidef_hankel`: the polynomials `p` with
   `L_m (p * p) = 0` satisfy `L_m (p * q) = 0` for every `q`, so they form an ideal.
@@ -47,6 +51,9 @@ degree less than its size.
 
 * K. Schmüdgen, *Ten Lectures on the Moment Problem*, arXiv:2008.12698, Theorem 1.12,
   pp. 14–15, and Propositions 9.2 and 9.3, pp. 68–69.
+* R. E. Curto and L. A. Fialkow, *Recursiveness, positivity, and truncated moment problems*,
+  Houston J. Math. 17 (1991), 603–635, Theorem 2.4, for
+  `TauCeti.posSemidef_hankel_of_isSolution` and `TauCeti.not_posDef_hankelMatrix_of_isSolution`.
 -/
 
 public section
@@ -149,6 +156,44 @@ theorem posSemidef_hankel_iff (m : ℕ → R) :
     fun h _ p _ => h p⟩
 
 end Infinite
+
+section Recurrence
+
+variable [CommRing R] [PartialOrder R] [StarRing R] [TrivialStar R]
+
+/-- **Positive semidefinite recursively generated sequences.** If `m` solves a linear recurrence
+`E` of order `r` and the Hankel section of size `r` is positive semidefinite, then the infinite
+Hankel matrix `(m (i + j))_{i,j ∈ ℕ}` is positive semidefinite. -/
+theorem posSemidef_hankel_of_isSolution {E : LinearRecurrence R} {m : ℕ → R}
+    (hE : E.IsSolution m) (hm : (hankelMatrix m E.order).PosSemidef) :
+    (Matrix.of fun i j : ℕ => m (i + j)).PosSemidef := by
+  -- Every polynomial is congruent, modulo the characteristic polynomial of `E`, to one of degree
+  -- less than `r`, and `L_m` vanishes on the multiples of the characteristic polynomial.
+  refine (posSemidef_hankel_iff m).mpr fun p => ?_
+  nontriviality R
+  set r := p %ₘ E.charPoly
+  set d := p /ₘ E.charPoly
+  have hp : p * p = r * r + E.charPoly * (d * (r + r + E.charPoly * d)) := by
+    conv_lhs => rw [← modByMonic_add_div p E.charPoly]
+    ring
+  rw [hp, map_add, rieszFunctional_charPoly_mul_eq_zero hE, add_zero]
+  exact (posSemidef_hankelMatrix_iff m _).mp hm r
+    ((degree_modByMonic_lt p E.charPoly_monic).trans_eq E.charPoly_degree_eq_order)
+
+/-- If `m` solves a linear recurrence `E` of order `r`, the Hankel section of size `r + 1` is not
+positive definite. -/
+theorem not_posDef_hankelMatrix_of_isSolution [Nontrivial R] {E : LinearRecurrence R}
+    {m : ℕ → R} (hE : E.IsSolution m) : ¬ (hankelMatrix m (E.order + 1)).PosDef := by
+  -- The coefficient vector of the characteristic polynomial of `E` is isotropic.
+  rw [posDef_hankelMatrix_iff]
+  intro h
+  have := h E.charPoly E.charPoly_monic.ne_zero (by
+    rw [E.charPoly_degree_eq_order]
+    exact_mod_cast Nat.lt_succ_self _)
+  rw [rieszFunctional_charPoly_mul_eq_zero hE] at this
+  exact lt_irrefl _ this
+
+end Recurrence
 
 section CauchySchwarz
 

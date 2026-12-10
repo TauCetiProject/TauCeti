@@ -129,7 +129,7 @@ only in the presence of the triple relations, which every result below assumes t
 noncomputable def weylAut (_t : IsSl2Triple h e f) (he : ∀ y, ∃ k, ((ad K L e) ^ k) y = 0)
     (hf : ∀ y, ∃ k, ((ad K L f) ^ k) y = 0) : L ≃ₗ⁅K⁆ L :=
   (expAd e he).trans
-    ((expAd (-f) fun y ↦ (hf y).imp fun _ ↦ ad_neg_pow_apply_eq_zero).trans (expAd e he))
+    ((expAd (-f) fun y ↦ (hf y).imp fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr).trans (expAd e he))
 
 variable (he : ∀ y, ∃ k, ((ad K L e) ^ k) y = 0) (hf : ∀ y, ∃ k, ((ad K L f) ^ k) y = 0)
   (hf' : ∀ y, ∃ k, ((ad K L (-f)) ^ k) y = 0)
@@ -138,7 +138,7 @@ variable (he : ∀ y, ∃ k, ((ad K L e) ^ k) y = 0) (hf : ∀ y, ∃ k, ((ad K 
 `ad (-f)` is not asked of the caller: it is that of `ad f`, and any two proofs of it agree. -/
 lemma weylAut_apply (t : IsSl2Triple h e f) (y : L) :
     weylAut t he hf y =
-      expAd e he (expAd (K := K) (-f) (fun z ↦ (hf z).imp fun _ ↦ ad_neg_pow_apply_eq_zero)
+      expAd e he (expAd (K := K) (-f) (fun z ↦ (hf z).imp fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr)
         (expAd e he y)) := by
   rw [weylAut]
   rfl
@@ -189,7 +189,7 @@ lemma expAd_neg_f_apply_e (t : IsSl2Triple h e f) : expAd (-f) hf' e = e + h - f
 @[simp]
 lemma weylAut_apply_h (t : IsSl2Triple h e f) : weylAut t he hf h = -h := by
   have hf' : ∀ y, ∃ k, ((ad K L (-f)) ^ k) y = 0 := fun y ↦
-    (hf y).imp fun _ ↦ ad_neg_pow_apply_eq_zero
+    (hf y).imp fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr
   have s₁ : expAd (-f) hf' (h - 2 • e) = -h - 2 • e := by
     simp only [map_sub, map_nsmul, expAd_neg_f_apply_h hf' t, expAd_neg_f_apply_e hf' t]
     abel
@@ -202,7 +202,7 @@ lemma weylAut_apply_h (t : IsSl2Triple h e f) : weylAut t he hf h = -h := by
 @[simp]
 lemma weylAut_apply_e (t : IsSl2Triple h e f) : weylAut t he hf e = -f := by
   have hf' : ∀ y, ∃ k, ((ad K L (-f)) ^ k) y = 0 := fun y ↦
-    (hf y).imp fun _ ↦ ad_neg_pow_apply_eq_zero
+    (hf y).imp fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr
   have s₁ : expAd e he (e + h - f) = -f := by
     simp only [map_sub, map_add, expAd_apply_self e he, expAd_e_apply_h he t,
       expAd_e_apply_f he t]
@@ -213,7 +213,7 @@ lemma weylAut_apply_e (t : IsSl2Triple h e f) : weylAut t he hf e = -f := by
 @[simp]
 lemma weylAut_apply_f (t : IsSl2Triple h e f) : weylAut t he hf f = -e := by
   have hf' : ∀ y, ∃ k, ((ad K L (-f)) ^ k) y = 0 := fun y ↦
-    (hf y).imp fun _ ↦ ad_neg_pow_apply_eq_zero
+    (hf y).imp fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr
   have hff : expAd (-f) hf' f = f := expAd_apply_of_lie_eq_zero hf' (by simp)
   have s₁ : expAd (-f) hf' (f + h - e) = -e := by
     simp only [map_sub, map_add, hff, expAd_neg_f_apply_h hf' t, expAd_neg_f_apply_e hf' t]
@@ -225,7 +225,7 @@ lemma weylAut_apply_of_lie_eq_zero (t : IsSl2Triple h e f) {y : L} (hye : ⁅y, 
     (hyf : ⁅y, f⁆ = 0) :
     weylAut t he hf y = y := by
   have hf' : ∀ y, ∃ k, ((ad K L (-f)) ^ k) y = 0 := fun y ↦
-    (hf y).imp fun _ ↦ ad_neg_pow_apply_eq_zero
+    (hf y).imp fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr
   have hey : ⁅e, y⁆ = 0 := by rw [← lie_skew e y, hye, neg_zero]
   rw [weylAut_apply he hf t, expAd_apply_of_lie_eq_zero he hey,
     expAd_apply_of_lie_eq_zero hf' (by rw [neg_lie, ← lie_skew f y, hyf]; simp),
@@ -240,7 +240,7 @@ lemma weylAut_apply_of_lie_eq_smul (t : IsSl2Triple h e f) {y : L} {c : K}
     (hye : ⁅y, e⁆ = c • e) (hyf : ⁅y, f⁆ = -(c • f)) :
     weylAut t he hf y = y - c • h := by
   have hf' : ∀ y, ∃ k, ((ad K L (-f)) ^ k) y = 0 := fun y ↦
-    (hf y).imp fun _ ↦ ad_neg_pow_apply_eq_zero
+    (hf y).imp fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr
   have hey : ⁅e, y⁆ = -(c • e) := by rw [← lie_skew e y, hye]
   have hfy : ⁅-f, y⁆ = -(c • f) := by rw [neg_lie, ← lie_skew f y, hyf]; simp
   have h₁ : expAd e he y = y - c • e := by
@@ -298,7 +298,7 @@ and it is what makes the Weyl automorphism symmetric under the exchange of `e` w
 lemma weylAut_apply_eq_expAd_neg_expAd_expAd_neg (t : IsSl2Triple h e f) (y : L) :
     weylAut t he hf y = expAd (-f) hf' (expAd e he (expAd (-f) hf' y)) := by
   have he' : ∀ z, ∃ k, ((ad K L (-e)) ^ k) z = 0 := fun z ↦
-    (he z).imp fun _ ↦ ad_neg_pow_apply_eq_zero
+    (he z).imp fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr
   set W := weylAut t he hf
   -- `exp (ad (-e))` and `exp (ad f)` invert `exp (ad e)` and `exp (ad (-f))`
   have hEi (z : L) : expAd (-e) he' (expAd e he z) = z := by
@@ -349,9 +349,9 @@ theorem _root_.LieHom.map_weylAut_of_eq {L' : Type*} [LieRing L'] [LieAlgebra K 
     (hωe : ω e = e') (hωf : ω f = f') (y : L) :
     ω (weylAut t he hf y) = weylAut t' he' hf' (ω y) := by
   have hnf : ∀ z, ∃ k, ((ad K L (-f)) ^ k) z = 0 := fun z ↦
-    (hf z).imp fun _ ↦ ad_neg_pow_apply_eq_zero
+    (hf z).imp fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr
   have hnf' : ∀ z, ∃ k, ((ad K L' (-f')) ^ k) z = 0 := fun z ↦
-    (hf' z).imp fun _ ↦ ad_neg_pow_apply_eq_zero
+    (hf' z).imp fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr
   have hωnf : ω (-f) = -f' := by simp only [map_neg, hωf]
   have hE (z : L) : ω (expAd e he z) = expAd e' he' (ω z) := by
     simpa only [hωe] using ω.map_expAd he (by rwa [hωe]) z
@@ -369,9 +369,9 @@ theorem _root_.LieHom.map_weylAut (ω : L →ₗ⁅K⁆ L) (t : IsSl2Triple h e 
     (hωf : ω f = -e) (y : L) :
     ω (weylAut t he hf y) = weylAut t he hf (ω y) := by
   have hf' : ∀ z, ∃ k, ((ad K L (-f)) ^ k) z = 0 := fun z ↦
-    (hf z).imp fun _ ↦ ad_neg_pow_apply_eq_zero
+    (hf z).imp fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr
   have he' : ∀ z, ∃ k, ((ad K L (-e)) ^ k) z = 0 := fun z ↦
-    (he z).imp fun _ ↦ ad_neg_pow_apply_eq_zero
+    (he z).imp fun _ ↦ ad_neg_pow_apply_eq_zero_iff.mpr
   exact (ω.map_weylAut_of_eq t t.neg_symm he hf hf' he' hωe hωf y).trans
     (t.weylAut_neg_symm he hf hf' he' (ω y))
 

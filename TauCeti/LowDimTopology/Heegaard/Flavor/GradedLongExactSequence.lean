@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.GradedModule.Connecting
+public import TauCeti.Algebra.Module.GradedModule.EulerCharacteristic
 public import TauCeti.LowDimTopology.Heegaard.Flavor.LongExactSequence
 public import TauCeti.LowDimTopology.Heegaard.Flavor.Tower
 
@@ -33,7 +34,9 @@ has degree `gr(x) - 2 k` and `U` lowers degrees by two:
 * `HF⁻ → HF^∞ → HF⁺ → HF⁻`: the first two maps have degree `0`
   (`IsMaslovGrading.isHomogeneous_minusToInfinity`,
   `IsMaslovGrading.isHomogeneous_infinityToPlus`), and the connecting map lowers degrees by one
-  (`IsMaslovGrading.isHomogeneous_plusToMinus`).
+  (`IsMaslovGrading.isHomogeneous_plusToMinus`). Since `HF⁻` vanishes above the grading of every
+  generator, a class of `HF⁺` of high enough degree therefore comes from `HF^∞`
+  (`IsMaslovGrading.mem_range_infinityToPlus_of_forall_lt`).
 
 The degrees of the connecting maps come from the general computation of the degree of a
 connecting map, `TauCeti.InternalGrading.exists_homogeneous_connecting_lift`, applied to the
@@ -75,6 +78,9 @@ of domains, and `∂⁻ ∘ ∂⁻ = 0` is a hypothesis.
   differentials of degree `-1`.
 * `TauCeti.HeegaardRegionSystem.exists_mem_homology_piece_homologyHatToPlus_eq`: exactness at the
   source of `U` on `H(dp)`, degree by degree, for any coefficients and any such differentials.
+* `finrank_hatHomologyGrading_piece_of_hatDifferential_eq_zero`, in the namespace
+  `TauCeti.HeegaardRegionSystem.IsMaslovGrading` (the fully qualified name exceeds the line limit):
+  when the hat differential vanishes, `HF̂_q` has dimension the number of generators of degree `q`.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.minusToHat_mem_hatHomologyGrading_piece`: the map
   `HF⁻ → HF̂` has degree `0`.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_hatToMinus`: the Bockstein map
@@ -85,6 +91,8 @@ of domains, and `∂⁻ ∘ ∂⁻ = 0` is a hypothesis.
   `HF⁺ → HF̂` has degree `-1`.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_plusToMinus`: the connecting map
   `HF⁺ → HF⁻` has degree `-1`.
+* `TauCeti.HeegaardRegionSystem.IsMaslovGrading.mem_range_infinityToPlus_of_forall_lt`: a class
+  of `HF⁺` of degree `q` comes from `HF^∞` when `q - 1` exceeds the grading of every generator.
 * `IsMaslovGrading.exists_mem_hatHomologyGrading_piece_hatToPlusHomology_eq`: a class of `HF⁺`
   killed by `U` comes from `HF̂`, in degree two less.
 * `IsMaslovGrading.exists_mem_hatHomologyGrading_piece_towerBottom_sub_two`: the bottom of the
@@ -290,6 +298,18 @@ theorem mem_hatHomologyGrading_piece_iff (h : H.IsMaslovGrading χ gr)
           (H.hatDifferential χ).homologyπ hd c = y :=
   InternalGrading.mem_homology_piece_iff _ _ _
 
+/-- **`HF̂` of a diagram whose hat differential vanishes**: its degree-`q` piece has dimension the
+number of generators of degree `q`. -/
+theorem finrank_hatHomologyGrading_piece_of_hatDifferential_eq_zero (h : H.IsMaslovGrading χ gr)
+    (h₀ : H.hatDifferential χ = 0) (hd : H.hatDifferential χ ∘ₗ H.hatDifferential χ = 0)
+    (q : ℚ) :
+    Module.finrank (ZMod 2) ((h.hatHomologyGrading hd).piece q) = Nat.card {x // gr x = q} := by
+  have hq := (H.hatGrading (ZMod 2) gr).finrank_piece_eq_finrank_homology_piece_add
+    h.isHomogeneous_hatDifferential hd q
+  rw [LinearMap.range_eq_bot.2 h₀, inf_bot_eq, inf_bot_eq, finrank_bot, add_zero, add_zero,
+    InternalGrading.finrank_finsupp_piece] at hq
+  rw [hatHomologyGrading_def, ← hq]
+
 end HatGrading
 
 variable {hfin : ∀ x y, (H.minusDomains χ x y).Finite}
@@ -354,6 +374,21 @@ theorem isHomogeneous_plusToMinus (h : H.IsMaslovGrading χ gr) :
     ← homologyPlusToMinus_eq_plusToMinus]
   exact isHomogeneous_homologyPlusToMinus infinityDifferential_mapRange_toLaurent
     plusDifferential_mk hd _ h.isHomogeneous_plusDifferential h.isHomogeneous_infinityDifferential
+
+/-- **In high degrees, `HF⁺` is all tower.** A class of `HF⁺` of degree `q` comes from `HF^∞` when
+`q - 1` exceeds the grading of every generator: its image under the connecting map `HF⁺ → HF⁻` has
+degree `q - 1`, above every degree of a nonzero class of `HF⁻`, so it vanishes. -/
+theorem mem_range_infinityToPlus_of_forall_lt (h : H.IsMaslovGrading χ gr) {q : ℚ}
+    (hq : ∀ x, gr x < q - 1) {y : H.plusHomology χ hd}
+    (hy : y ∈ (h.plusHomologyGrading hd).piece q) :
+    y ∈ LinearMap.range (H.infinityToPlus hd) := by
+  refine (exact_infinityToPlus_plusToMinus hd y).mp ?_
+  by_contra hδ
+  obtain ⟨x, k, hxk⟩ := h.exists_eq_sub_two_mul_of_mem_minusHomologyGrading_piece
+    (h.isHomogeneous_plusToMinus.map_mem hy) hδ
+  have := hq x
+  have : (0 : ℚ) ≤ k := k.cast_nonneg
+  linarith
 
 /-! ### The bottom of the tower comes from `HF̂` -/
 

@@ -40,6 +40,8 @@ along a smooth map of smooth sections along smooth vector fields is smooth
   derivative composed with the differential of the map.
 * `CovariantDerivative.contMDiffCovariantDerivative_pullback`: the pullback of a smooth connection
   along a smooth map is smooth.
+* `CovariantDerivative.contMDiffCovariantDerivative_pullback_ofClass`: the same, as an instance for
+  the pullback along the continuous map underlying a bundled smooth map.
 
 ## References
 
@@ -130,5 +132,12 @@ theorem contMDiffCovariantDerivative_pullback [FiniteDimensional ℝ F] [T2Space
     simpa using (inferInstance : ContMDiffVectorBundle ∞ F₀ B I)
   exact cov.contMDiffAt_alongMap_apply_of_contMDiffAt (n := ∞) ((hf x).of_le (by simp))
     (((Bundle.Pullback.contMDiffAt_iff f (hf x)).1 (hσ x)).2.of_le (by simp)) (hX x)
+
+/-- **The pullback of a smooth connection along a smooth map is smooth**, as an instance for
+the pullback bundle `f*B` along the continuous map underlying a smooth map `f`. -/
+instance contMDiffCovariantDerivative_pullback_ofClass [FiniteDimensional ℝ F] [T2Space N]
+    (f : C^∞⟮J, N; I, M⟯) :
+    ContMDiffCovariantDerivative (cov.pullback (J := J) (ContinuousMap.ofClass f)) ∞ :=
+  cov.contMDiffCovariantDerivative_pullback (f := ContinuousMap.ofClass f) f.contMDiff
 
 end CovariantDerivative

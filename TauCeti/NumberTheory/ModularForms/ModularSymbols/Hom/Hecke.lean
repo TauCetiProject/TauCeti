@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.HeckeRing.GL2.Sigma0.Basic
 public import TauCeti.NumberTheory.ModularForms.ModularSymbols.Hom.Basic
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.GroupTheory.Coset.RightCosetFamily
+import TauCeti.GroupTheory.DoubleCoset.Normalizer
 import TauCeti.NumberTheory.HeckeRing.GL2.Gamma0.Diagonal.PrimeCosets
 import TauCeti.NumberTheory.HeckeRing.GL2.Sigma0.Action
 
@@ -81,6 +82,10 @@ commutes with `U_q` for `q ∣ N`. This is the commutativity of the Hecke operat
   cosets of a double coset `Γ g Γ` preserves `Symb_Γ(V)`.
 * `TauCeti.ModularSymbol.heckeT_eq_slashSum_of_coprime`: for `p ∤ N`, `T_p` is the sum over the
   `p + 1` representatives of the right cosets of `Γ₀(N) diag(1, p) Γ₀(N)`.
+* `TauCeti.ModularSymbol.slash_gamma0ToSigma0_mem_symb`: the slash by an element of `Γ₀(N)`
+  normalising `Γ` preserves `Symb_Γ(V)`.
+* `TauCeti.ModularSymbol.slash_slashSum_of_mem_normalizer`: such a slash commutes with the
+  operator of a double coset that conjugation by it fixes.
 * `TauCeti.ModularSymbol.heckeT_mem_symb`, `TauCeti.ModularSymbol.heckeU_mem_symb`: `T_p` for every
   prime `p` and `U_q` for a prime `q ∣ N` preserve `Symb_{Γ₀(N)}(V)`.
 * `TauCeti.ModularSymbol.heckeU_mul`, `TauCeti.ModularSymbol.heckeU_pow`,
@@ -287,6 +292,64 @@ theorem slashSum_mem_symb (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ Gamma0 
       Sigma0.apply_sum_apply_eq (A := slashRep act) hΓ
         (fun _ ↦ slashRep_gamma0ToSigma0_eq_self hact hφ) hcover hinj
         γ.property
+
+/-- **The slash by a normalising element preserves the modular symbols**: if `c ∈ Γ₀(N)`
+normalises `Γ ≤ Γ₀(N)`, then `φ ↦ φ ∣ c` maps `Symb_Γ(V)` to itself, since `c γ = (c γ c⁻¹) c`
+with `c γ c⁻¹ ∈ Γ`. Only `act` is asked to see `c`: `ρ` is a representation of `Γ` alone. -/
+theorem slash_gamma0ToSigma0_mem_symb (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ Gamma0 N)
+    {c : Gamma0 N} (hc : (c : SL(2, ℤ)) ∈ Subgroup.normalizer (Γ : Set SL(2, ℤ)))
+    {φ : degreeZero ℤ →+ V} (hφ : φ ∈ symb ρ) :
+    slash act (gamma0ToSigma0 N c) φ ∈ symb ρ := by
+  refine (mem_symb_iff_slash_eq hact hΓ).mpr fun γ ↦ ?_
+  set γ' : Gamma0 N := Subgroup.inclusion hΓ γ
+  have hmem : ((c * γ' * c⁻¹ : Gamma0 N) : SL(2, ℤ)) ∈ Γ :=
+    (Subgroup.mem_normalizer_iff.mp hc γ).mp γ.property
+  have hmul : gamma0ToSigma0 N c * gamma0ToSigma0 N γ' =
+      gamma0ToSigma0 N (c * γ' * c⁻¹) * gamma0ToSigma0 N c := by
+    rw [← map_mul, ← map_mul, inv_mul_cancel_right]
+  rw [slash_slash, hmul, ← slash_slash, slash_gamma0ToSigma0_eq_self hact hφ hmem]
+
+/-- **The slash by a normalising element commutes with the operator of a double coset it fixes.**
+Let `c ∈ Γ₀(N)` normalise `Γ ≤ Γ₀(N)`, and let `δ` be a finite family in `Σ₀(N)` whose right
+cosets `Γ δᵢ` are pairwise distinct and cover `Γ g Γ`. If `c⁻¹ g c ∈ Γ g Γ`, then
+`(∑ᵢ φ ∣ δᵢ) ∣ c = ∑ᵢ (φ ∣ c) ∣ δᵢ` for every `φ ∈ Symb_Γ(V)`: the conjugates `c⁻¹ δᵢ c` name the
+right cosets of the same double coset, and `δᵢ c = c (c⁻¹ δᵢ c)`. -/
+theorem slash_slashSum_of_mem_normalizer (hact : IsSlashExtension act ρ) (hΓ : Γ ≤ Gamma0 N)
+    {ι : Type*} [Fintype ι] {δ : ι → Sigma0 N} {g : GL (Fin 2) ℚ}
+    (hcover : doubleCoset g (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) (Γ.map (mapGL ℚ)) =
+      ⋃ i, op (Sigma0.toGL N (δ i)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)))
+    (hinj : Function.Injective fun i ↦
+      op (Sigma0.toGL N (δ i)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)))
+    {c : Gamma0 N} (hc : (c : SL(2, ℤ)) ∈ Subgroup.normalizer (Γ : Set SL(2, ℤ)))
+    (hcg : (mapGL ℚ (c : SL(2, ℤ)))⁻¹ * g * mapGL ℚ (c : SL(2, ℤ)) ∈
+      doubleCoset g (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) (Γ.map (mapGL ℚ)))
+    {φ : degreeZero ℤ →+ V} (hφ : φ ∈ symb ρ) :
+    slash act (gamma0ToSigma0 N c) (slashSum act δ φ) =
+      slashSum act δ (slash act (gamma0ToSigma0 N c) φ) := by
+  set C := mapGL ℚ (c : SL(2, ℤ))
+  have hC : C ∈ Subgroup.normalizer (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) :=
+    Subgroup.le_normalizer_map _ (Subgroup.mem_map_of_mem _ hc)
+  -- The conjugated family `c⁻¹ δᵢ c` names the right cosets of the same double coset.
+  set δ' : ι → Sigma0 N := fun i ↦ gamma0ToSigma0 N c⁻¹ * δ i * gamma0ToSigma0 N c
+  have htoGL (i : ι) : Sigma0.toGL N (δ' i) = C⁻¹ * Sigma0.toGL N (δ i) * C := by
+    simp [δ', C]
+  have hcover' : doubleCoset g (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) (Γ.map (mapGL ℚ)) =
+      ⋃ i, op (Sigma0.toGL N (δ' i)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
+    simp_rw [htoGL]
+    rw [← doubleCoset_eq_of_mem hcg]
+    exact (doubleCoset_conj_eq_iUnion_rightCosets_conj_iff hC hC _).mpr hcover
+  have hinj' : Function.Injective fun i ↦
+      op (Sigma0.toGL N (δ' i)) • (Γ.map (mapGL ℚ) : Set (GL (Fin 2) ℚ)) := by
+    simp_rw [htoGL]
+    exact (injective_rightCoset_conj_iff _ hC).mpr hinj
+  have hδ' (i : ι) : δ i * gamma0ToSigma0 N c = gamma0ToSigma0 N c * δ' i := by
+    simp only [δ', ← mul_assoc, ← map_mul, mul_inv_cancel, map_one, one_mul]
+  calc slash act (gamma0ToSigma0 N c) (slashSum act δ φ)
+      = slashSum act δ' (slash act (gamma0ToSigma0 N c) φ) := by
+        simp only [slashSum_apply, map_sum, slash_slash, hδ']
+    _ = slashSum act δ (slash act (gamma0ToSigma0 N c) φ) :=
+        slashSum_eq_of_iUnion_eq hact hΓ (slash_gamma0ToSigma0_mem_symb hact hΓ hc hφ)
+          (hcover'.symm.trans hcover) hinj' hinj
 
 /-- **The Hecke operator of a double coset on the modular symbols**: `slashSum act δ` restricted to
 an endomorphism of `Symb_Γ(V)`, when the right cosets `Γ δᵢ` are pairwise distinct and cover the

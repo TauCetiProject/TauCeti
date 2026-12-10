@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Perfection
-public import TauCeti.Algebra.CharP.Frobenius.PowRingHom
+public import TauCeti.RingTheory.Ideal.Quotient.PowLift
 public import TauCeti.RingTheory.Ideal.Span.Basic
 public import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 public import TauCeti.RingTheory.IntegralClosure.PRootClosure
@@ -19,8 +19,8 @@ public import TauCeti.RingTheory.IntegralClosure.PRootClosure
 Let `A` be a commutative ring, `p` a prime and `I, J` ideals of `A` with `p ∈ J` and `x ^ p ∈ J`
 for every `x ∈ I`. Then `x ↦ x ^ p` induces a ring homomorphism `A ⧸ I →+* A ⧸ J`: it is the
 `p`-th power map `TauCeti.powRingHom` of `A ⧸ J`, in which `p` vanishes, composed with the
-projection `A → A ⧸ J`, and it kills `I`. No ring in sight need have characteristic `p`, so this is
-not an instance of Mathlib's `frobenius`.
+projection `A → A ⧸ J` (`Ideal.Quotient.powMk`), and it kills `I`. No ring in sight need have
+characteristic `p`, so this is not an instance of Mathlib's `frobenius`.
 
 The main case is `I = (ϖ)` and `J = (ϖ ^ p)` for an element `ϖ` with `ϖ ^ p ∣ p`, the map
 `A ⧸ ϖ → A ⧸ ϖ ^ p` whose bijectivity on the power-bounded subring defines perfectoid Tate rings
@@ -93,12 +93,9 @@ variable {A : Type*} [CommRing A] (I J : Ideal A) (p : ℕ) [Fact p.Prime]
 `x ^ p ∈ J` for every `x ∈ I`. -/
 noncomputable def frobeniusQuot (hpJ : (p : A) ∈ J) (hIJ : ∀ x ∈ I, x ^ p ∈ J) :
     A ⧸ I →+* A ⧸ J :=
-  Quotient.lift I ((TauCeti.powRingHom (A ⧸ J) p
-      (by rw [← map_natCast (Quotient.mk J), Quotient.eq_zero_iff_mem]; exact hpJ)).comp
-        (Quotient.mk J))
-    fun x hx ↦ by
-      rw [RingHom.comp_apply, TauCeti.powRingHom_apply, ← map_pow, Quotient.eq_zero_iff_mem]
-      exact hIJ x hx
+  Quotient.lift I (Quotient.powMk p hpJ) fun x hx ↦ by
+    rw [Quotient.powMk_apply, Quotient.eq_zero_iff_mem]
+    exact hIJ x hx
 
 variable {I J p} (hpJ : (p : A) ∈ J) (hIJ : ∀ x ∈ I, x ^ p ∈ J)
 
@@ -106,7 +103,7 @@ variable {I J p} (hpJ : (p : A) ∈ J) (hIJ : ∀ x ∈ I, x ^ p ∈ J)
 @[simp]
 theorem frobeniusQuot_mk (x : A) :
     frobeniusQuot I J p hpJ hIJ (Quotient.mk I x) = Quotient.mk J (x ^ p) := by
-  rw [frobeniusQuot, Quotient.lift_mk, RingHom.comp_apply, TauCeti.powRingHom_apply, map_pow]
+  rw [frobeniusQuot, Quotient.lift_mk, Quotient.powMk_apply]
 
 /-- `[x] ↦ [x ^ p]` is surjective exactly when every element is a `p`-th power modulo `J`. -/
 theorem frobeniusQuot_surjective_iff :

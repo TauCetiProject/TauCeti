@@ -12,7 +12,8 @@ public import Mathlib.CategoryTheory.Sites.Subsheaf
 
 For a subfunctor `G` of a presheaf `F`, Mathlib defines the sieve `G.sieveOfSection s` of arrows
 along which a section `s` lands in `G`, and the sheafification `G.sheafify J` as the sections whose
-sieve covers. This file records both definitions as membership lemmas.
+sieve covers. This file records both definitions as membership lemmas, together with membership
+in the sieve of a section in a supremum of subfunctors.
 -/
 
 public section
@@ -27,6 +28,13 @@ variable {C : Type u} [Category.{v} C] {F : Cᵒᵖ ⥤ Type w} (G : Subfunctor 
 theorem mem_sieveOfSection_iff {U : Cᵒᵖ} (s : F.obj U) {V : C} (f : V ⟶ Opposite.unop U) :
     G.sieveOfSection s f ↔ F.map f.op s ∈ G.obj (Opposite.op V) :=
   Iff.rfl
+
+/-- An arrow lies in the sieve of a section `s` in a supremum of subfunctors iff `s` restricts along
+it into one of them. -/
+theorem mem_sieveOfSection_iSup_iff {ι : Sort*} {U : ι → Subfunctor F} {W : Cᵒᵖ} (s : F.obj W)
+    {V : C} (f : V ⟶ Opposite.unop W) :
+    (⨆ i, U i).sieveOfSection s f ↔ ∃ i, F.map f.op s ∈ (U i).obj (Opposite.op V) := by
+  rw [mem_sieveOfSection_iff, iSup_obj, Set.mem_iUnion]
 
 /-- A section lies in the sheafification of `G` iff its sieve in `G` is a covering sieve. -/
 theorem mem_sheafify_iff (J : GrothendieckTopology C) {U : Cᵒᵖ} (s : F.obj U) :

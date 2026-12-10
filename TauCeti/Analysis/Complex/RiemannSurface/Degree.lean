@@ -184,6 +184,18 @@ theorem degree_eq_zero_of_isEmpty [IsEmpty X] (f : X → Y) : degree f = 0 :=
   Nat.eq_zero_of_le_zero (ciSup_le' fun y ↦ by
     simp [fiberMultiplicitySum_def, eq_empty_of_isEmpty])
 
+/-- A constant map has degree zero: every local multiplicity of it vanishes. -/
+@[simp]
+theorem degree_const (y : Y) : degree (fun _ : X ↦ y) = 0 := by
+  have : Nonempty Y := ⟨y⟩
+  simp [degree_def, fiberMultiplicitySum_def]
+
+/-- The identity of a nonempty Riemann surface has degree one: each fibre is a single point, of
+local multiplicity one. -/
+@[simp]
+theorem degree_id [Nonempty X] : degree (id : X → X) = 1 := by
+  simp [degree_def, fiberMultiplicitySum_def]
+
 /-! ### Finite holomorphic maps -/
 
 /-- A **finite holomorphic map** between Riemann surfaces: a holomorphic map which takes two

@@ -84,6 +84,8 @@ up to these isomorphisms.
   linear on Sobolev sections and on `(0,1)`-forms.
 * `TauCeti.torusFrameSobolevEquiv_const_I`, `TauCeti.torusFrameZeroOneEquiv_const_I`: the change
   of trivialization by the constant `i` is multiplication by `i`.
+* `TauCeti.torusFrameZeroOneEquiv_const_one`: the change of trivialization by the constant `1` is
+  the identity on `(0,1)`-forms.
 * `TauCeti.torusCauchyRiemannSobolevL_almostComplexStructure_eq_almostComplexStructure_neg_coeff`:
   the realization of `∂bar + ν + μ conj` applied to `i w` is `i` times that of `∂bar + ν - μ conj`
   applied to `w`.
@@ -381,6 +383,18 @@ theorem torusFrameZeroOneEquiv_const_I (w : zeroOneSobolevSections A volume p 0)
   have h₂ (i : Fin A.n) := zeroOneSobolevSections.chartValueL_complexStructureL_ae_coord (hθ i)
   rw [zeroOneSobolevSections.almostComplexStructure_apply]
   exact Subtype.ext (SobolevSection.eq_of_ae_eq_coord h₁ h₂)
+
+variable {A p} in
+/-- **The constant frame `1` is the trivial change of trivialization.** On `Lᵖ(ℂ ⧸ Λ, Λ^{0,1})` the
+multiplication by the constant function `1` (`TauCeti.torusFrameZeroOneEquiv`) is the identity. -/
+theorem torusFrameZeroOneEquiv_const_one :
+    torusFrameZeroOneEquiv A p (e := fun _ ↦ (1 : ℂ)) contMDiff_const (fun _ ↦ one_ne_zero) =
+      ContinuousLinearEquiv.refl ℝ (zeroOneSobolevSections A volume p 0) := by
+  refine ContinuousLinearEquiv.ext (funext fun w ↦ ?_)
+  obtain ⟨θ, hθ⟩ := (w : SobolevSection A.tangentHom volume p 0).exists_ae_eq_coord
+  refine Subtype.ext (SobolevSection.eq_of_ae_eq_coord (fun i ↦ ?_) hθ)
+  simpa only [one_smul] using
+    chartValueL_torusFrameZeroOneEquiv_ae_coord contMDiff_const (fun _ ↦ one_ne_zero) hθ i
 
 end Frame
 
