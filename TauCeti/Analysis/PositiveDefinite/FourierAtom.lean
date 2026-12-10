@@ -68,6 +68,11 @@ theorem fourierAtom_eq_fourierChar (q : V) (v : V) :
     fourierAtom q v = (Real.fourierChar (-(inner ℝ v q)) : ℂ) :=
   by simp [fourierAtom]
 
+/-- A Fourier atom at negative frequency is the positive-phase plane wave. -/
+theorem fourierAtom_neg_eq_fourierChar (q v : V) :
+    fourierAtom (-q) v = (Real.fourierChar (inner ℝ v q) : ℂ) := by
+  rw [fourierAtom_eq_fourierChar, inner_neg_right, neg_neg]
+
 /-- The raw exponential form of a Fourier atom. -/
 @[simp]
 theorem fourierAtom_apply (q : V) (v : V) :
@@ -77,6 +82,11 @@ theorem fourierAtom_apply (q : V) (v : V) :
   congr 1
   norm_num [Complex.ofReal_mul, Complex.ofReal_neg]
   ring
+
+/-- Fourier atoms are symmetric in their frequency and evaluation arguments over a real
+inner product space. -/
+theorem fourierAtom_comm (q v : V) : fourierAtom q v = fourierAtom v q := by
+  simp only [fourierAtom_eq_fourierChar, real_inner_comm]
 
 /-- A Fourier atom at the zero frequency is `1`.
 
@@ -182,9 +192,8 @@ at every point. -/
 theorem _root_.Real.norm_iteratedFDeriv_fourierChar_inner_le (η : W) (k : ℕ) (x : W) :
     ‖iteratedFDeriv ℝ k (fun x : W ↦ (Real.fourierChar (inner ℝ x η) : ℂ)) x‖ ≤
       (2 * Real.pi * ‖η‖) ^ k := by
-  have h : (fun x : W ↦ (Real.fourierChar (inner ℝ x η) : ℂ)) = fourierAtom (-η) := by
-    funext x
-    rw [fourierAtom_eq_fourierChar, inner_neg_right, neg_neg]
+  have h : (fun x : W ↦ (Real.fourierChar (inner ℝ x η) : ℂ)) = fourierAtom (-η) :=
+    funext fun x ↦ (fourierAtom_neg_eq_fourierChar η x).symm
   rw [h, ← norm_neg η]
   exact norm_iteratedFDeriv_fourierAtom_le (-η) x k
 
@@ -256,7 +265,7 @@ definite. -/
 theorem continuous_and_isPositiveDefiniteSub_fourierAtom (ξ : V) :
     Continuous (fun v => fourierAtom v ξ) ∧ IsPositiveDefiniteSub (fun v => fourierAtom v ξ) := by
   have h : (fun v => fourierAtom v ξ) = fourierAtom ξ :=
-    funext fun v => by simp only [fourierAtom, real_inner_comm]
+    funext fun v => fourierAtom_comm v ξ
   rw [h]
   exact ⟨continuous_fourierAtom ξ, .of_posSemidef (posSemidef_fourierAtom ξ)⟩
 
