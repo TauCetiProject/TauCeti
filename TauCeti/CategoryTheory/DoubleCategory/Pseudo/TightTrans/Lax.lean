@@ -282,6 +282,22 @@ theorem hcomp_comp {F₁ F₂ F₃ : LaxDoubleFunctor D E} {G₁ G₂ G₃ : Lax
     hcomp (τ₁ ≫ τ₂) (σ₁ ≫ σ₂) = hcomp τ₁ σ₁ ≫ hcomp τ₂ σ₂ :=
   ext_toPrelax (PrelaxTightTrans.hcomp_comp _ _ _ _)
 
+/-- Left whiskering takes equality transports to equality transports. -/
+@[simp]
+theorem whiskerLeft_eqToHom (F : LaxDoubleFunctor D E)
+    {G H : LaxDoubleFunctor E K} (h : G = H) :
+    whiskerLeft F (eqToHom h) = eqToHom (congrArg F.comp h) := by
+  subst h
+  exact whiskerLeft_id F G
+
+/-- Right whiskering takes equality transports to equality transports. -/
+@[simp]
+theorem eqToHom_whiskerRight {F G : LaxDoubleFunctor D E} (h : F = G)
+    (H : LaxDoubleFunctor E K) :
+    whiskerRight (eqToHom h) H = eqToHom (congrArg (fun F ↦ F.comp H) h) := by
+  subst h
+  exact id_whiskerRight F H
+
 /-- Left unitor coherence for left whiskering by `LaxDoubleFunctor.id D`, transporting along
 `LaxDoubleFunctor.id_comp`. -/
 theorem whiskerLeft_id_comp {F G : LaxDoubleFunctor D E} (τ : F ⟶ G) :
