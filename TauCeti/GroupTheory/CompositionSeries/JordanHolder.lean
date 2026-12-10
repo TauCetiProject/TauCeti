@@ -54,6 +54,10 @@ series of `G`; hence the composition factors of `G` are those of `N` together wi
 * `TauCeti.GroupCompositionSeries.factors_add`: the factors of composition series of `G ⧸ N` and
   of `N` add up to the factors of a composition series of `G`.
 * `TauCeti.compositionLength_quotient_add`: `ℓ(G ⧸ N) + ℓ(N) = ℓ(G)`.
+* `TauCeti.compositionFactors_quotient_subgroupOf_add`: the same additivity for a subgroup `A`
+  normal in a larger subgroup `B`.
+* `TauCeti.compositionFactors_congr`, `TauCeti.compositionLength_congr`: composition factors and
+  composition length are isomorphism invariants.
 * `TauCeti.compositionLength_eq_zero_iff`, `TauCeti.compositionLength_eq_one_iff`: a finite group
   has composition length `0` exactly when it is trivial, and `1` exactly when it is simple.
 
@@ -359,6 +363,53 @@ theorem compositionLength_quotient_add (N : Subgroup G) [N.Normal] :
   rw [← card_compositionFactors, ← card_compositionFactors, ← card_compositionFactors,
     ← Multiset.card_add, compositionFactors_quotient_add]
 
+/-- Pulling subgroups back along a group isomorphism preserves composition steps. -/
+private def comapMulEquivHom {H : Type*} [Group H] (e : G ≃* H) :
+    SetRel.Hom {p : Subgroup H × Subgroup H | p.1.IsCompositionStep p.2}
+      {p : Subgroup G × Subgroup G | p.1.IsCompositionStep p.2} :=
+  ⟨fun K ↦ K.comap (e : G →* H), fun {_ _} h ↦ h.comap _ e.surjective⟩
+
+/-- The composition series of `G` whose terms are the preimages of the terms of a composition
+series of `H` under an isomorphism `e : G ≃* H`. -/
+private def GroupCompositionSeries.comapMulEquiv {H : Type*} [Group H] (e : G ≃* H)
+    (s : GroupCompositionSeries H) : GroupCompositionSeries G where
+  toRelSeries := s.toRelSeries.map (comapMulEquivHom e)
+  head_eq_bot := by
+    simpa [comapMulEquivHom, s.head_eq_bot] using (MonoidHom.ker_eq_bot_iff _).2 e.injective
+  last_eq_top := by simp [comapMulEquivHom, s.last_eq_top]
+
+/-- Pulling a composition series back along an isomorphism does not change its factors. -/
+private theorem GroupCompositionSeries.factors_comapMulEquiv {H : Type*} [Group H] [Finite H]
+    (e : G ≃* H) (s : GroupCompositionSeries H) : (s.comapMulEquiv e).factors = s.factors := by
+  -- The pulled-back series has the length of `s` and the preimages of its terms, by definition of
+  -- `RelSeries.map`; restating this lets both sides be indexed by `Fin s.length`.
+  change (Finset.univ.val.map fun i : Fin s.length ↦
+    IsoClass.mk ((s i.succ).comap (e : G →* H) ⧸
+      ((s i.castSucc).comap (e : G →* H)).subgroupOf ((s i.succ).comap (e : G →* H)))) = _
+  rw [factors_def]
+  refine Multiset.map_congr rfl fun i _ ↦ ?_
+  exact IsoClass.mk_eq_mk_of_mulEquiv
+    ((e : G →* H).comapSubquotientEquivOfSurjective e.surjective (s i.castSucc) (s i.succ))
+
+/-- Isomorphic finite groups have the same composition factors. -/
+theorem compositionFactors_congr {H : Type*} [Group H] [Finite H] (e : G ≃* H) :
+    compositionFactors G = compositionFactors H := by
+  obtain ⟨s⟩ := nonempty_groupCompositionSeries (G := H)
+  rw [← s.factors_eq_compositionFactors, ← (s.comapMulEquiv e).factors_eq_compositionFactors,
+    s.factors_comapMulEquiv]
+
+/-- Isomorphic finite groups have the same composition length. -/
+theorem compositionLength_congr {H : Type*} [Group H] [Finite H] (e : G ≃* H) :
+    compositionLength G = compositionLength H := by
+  rw [← card_compositionFactors, compositionFactors_congr e, card_compositionFactors]
+
+/-- For subgroups `A ≤ B` of a finite group with `A` normal in `B`, the composition factors of `B`
+are those of `A` together with those of `B ⧸ A`. -/
+theorem compositionFactors_quotient_subgroupOf_add {A B : Subgroup G} (h : A ≤ B)
+    [(A.subgroupOf B).Normal] :
+    compositionFactors (B ⧸ A.subgroupOf B) + compositionFactors A = compositionFactors B := by
+  rw [← compositionFactors_congr (Subgroup.subgroupOfEquivOfLe h), compositionFactors_quotient_add]
+
 /-- A finite group has composition length `0` exactly when it is trivial. -/
 theorem compositionLength_eq_zero_iff : compositionLength G = 0 ↔ Subsingleton G := by
   obtain ⟨s⟩ := nonempty_groupCompositionSeries (G := G)
@@ -370,6 +421,10 @@ theorem compositionLength_eq_zero_iff : compositionLength G = 0 ↔ Subsingleton
     have h0 : (0 : Fin (s.length + 1)) < Fin.last s.length :=
       Fin.lt_def.2 (by simpa using Nat.pos_of_ne_zero h)
     exact (s.strictMono h0).ne (Subsingleton.elim _ _)
+
+/-- A finite group has no composition factors exactly when it is trivial. -/
+theorem compositionFactors_eq_zero_iff : compositionFactors G = 0 ↔ Subsingleton G := by
+  rw [← Multiset.card_eq_zero, card_compositionFactors, compositionLength_eq_zero_iff]
 
 /-- A composition series of length one has the group itself as its only factor. -/
 private theorem GroupCompositionSeries.factors_eq_singleton_of_length_eq_one

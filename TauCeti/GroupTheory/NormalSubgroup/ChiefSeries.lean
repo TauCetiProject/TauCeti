@@ -11,6 +11,8 @@ public import Mathlib.Order.JordanHolder
 public import Mathlib.Order.RelSeries
 public import TauCeti.Algebra.Category.Grp.FiniteGrp
 public import TauCeti.GroupTheory.NormalSubgroup.Lattice
+public import TauCeti.GroupTheory.NormalSubgroup.MinimalNormal
+import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 
 /-!
 # Chief series and the Jordan–Hölder theorem for chief factors
@@ -41,6 +43,10 @@ subgroups, combined with the second isomorphism theorem: the elementary isomorph
   a finite group, has a chief series from `⊥` to `⊤`.
 * `TauCeti.chiefFactors_eq`: **Jordan–Hölder for chief series**: two chief series of a finite
   group with the same first and last terms have the same multiset of chief factors.
+* `TauCeti.NormalSubgroup.isMinimalNormal_map_mk'_of_covBy`: a chief factor `N ⧸ M` is a minimal
+  normal subgroup of `G ⧸ M`, as the image of `N`.
+* `TauCeti.ChiefSeries.exists_mulEquiv_pi`: every chief factor of a finite group is isomorphic to
+  a power `S^k` of a simple group `S`.
 
 ## References
 
@@ -50,6 +56,8 @@ subgroups, combined with the second isomorphism theorem: the elementary isomorph
 public section
 
 open Subgroup
+
+universe u
 
 namespace TauCeti
 
@@ -96,7 +104,44 @@ theorem factor_eq_of_iso {p q : NormalSubgroup G × NormalSubgroup G}
   JordanHolderLattice.Iso.rel (fun p q ↦ factor p.1 p.2 = factor q.1 q.2) rfl Eq.symm Eq.trans
     (fun _ ↦ factor_sup_left _ _) h
 
+omit [Finite G] in
+/-- If `M ⋖ N` in the lattice of normal subgroups, the image of `N` in `G ⧸ M` is a minimal normal
+subgroup: normal subgroups of `G ⧸ M` below it pull back to normal subgroups of `G` between `M` and
+`N`. -/
+theorem isMinimalNormal_map_mk'_of_covBy {M N : NormalSubgroup G} (h : M ⋖ N) :
+    ((N : Subgroup G).map (QuotientGroup.mk' (M : Subgroup G))).IsMinimalNormal := by
+  set π := QuotientGroup.mk' (M : Subgroup G)
+  have hsurj : Function.Surjective π := QuotientGroup.mk'_surjective _
+  refine isMinimalNormal_iff.2 ⟨Normal.map inferInstance π hsurj, ?_, fun L hL hLn ↦ ?_⟩
+  · rw [Ne, Subgroup.map_eq_bot_iff, QuotientGroup.ker_mk']
+    exact fun hle ↦ h.lt.not_ge (Subtype.coe_le_coe.mp hle)
+  · let K : NormalSubgroup G := ⟨L.comap π, mem_normalSubgroups.mpr (hLn.comap π)⟩
+    have hMK : M ≤ K := by
+      rw [← Subtype.coe_le_coe, ← QuotientGroup.ker_mk' (M : Subgroup G)]
+      exact ker_le_comap π L
+    have hKN : K ≤ N := by
+      rw [← Subtype.coe_le_coe]
+      refine (comap_mono hL).trans ?_
+      rw [QuotientGroup.comap_map_mk', sup_eq_right.mpr (Subtype.coe_le_coe.mpr h.le)]
+    rw [← map_comap_eq_self_of_surjective hsurj L]
+    rcases h.eq_or_eq hMK hKN with e | e
+    · exact Or.inl (by
+        rw [show L.comap π = M from congr(Subtype.val $e), QuotientGroup.map_mk'_self])
+    · exact Or.inr (by rw [show L.comap π = N from congr(Subtype.val $e)])
+
 end NormalSubgroup
+
+/-- Every chief factor `s (i + 1) ⧸ s i` of a finite group is isomorphic to a power `Fin k → S` of
+a simple group `S`: it is a minimal normal subgroup of `G ⧸ s i`. -/
+theorem ChiefSeries.exists_mulEquiv_pi {G : Type u} [Group G] [Finite G] (s : ChiefSeries G)
+    (i : Fin s.length) :
+    ∃ (S : Type u) (_ : Group S), IsSimpleGroup S ∧ ∃ k : ℕ,
+      Nonempty ((s i.succ : Subgroup G) ⧸ (s i.castSucc : Subgroup G).subgroupOf (s i.succ) ≃*
+        (Fin k → S)) := by
+  obtain ⟨S, -, hS, k, ⟨e⟩⟩ :=
+    (NormalSubgroup.isMinimalNormal_map_mk'_of_covBy (s.step i)).exists_mulEquiv_pi
+  exact ⟨S, inferInstance, hS, k,
+    ⟨(quotientSubgroupOfMulEquivMap (s i.castSucc : Subgroup G) (s i.succ)).trans e⟩⟩
 
 variable [Finite G]
 
