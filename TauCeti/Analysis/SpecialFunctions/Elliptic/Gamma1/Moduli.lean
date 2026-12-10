@@ -63,12 +63,12 @@ embedding `μ_{NM} ↪ E[NM]` to `μ_N`, using compatible primitive roots
   with the point of `(c z + d) / N` to `(E_{γ z}, P_{γ z})`.
 * `UpperHalfPlane.exists_smul_pointedWeierstrassCurve_eq`: every complex elliptic curve with a
   point of exact order `N` is isomorphic to some `(E_z, P_z)`.
+* `UpperHalfPlane.smul_pointedWeierstrassCurve_of_mem_Gamma1`: for `γ ∈ Γ₁(N)`, rescaling by
+  `(c z + d)⁻¹` carries `(E_z, P_z)` to `(E_{γ z}, P_{γ z})`.
 * `UpperHalfPlane.exists_smul_pointedWeierstrassCurve_eq_iff`: `(E_z, P_z)` and `(E_{z'}, P_{z'})`
   are isomorphic exactly when `z' ∈ Γ₁(N) z`.
 * `UpperHalfPlane.smul_mk_zsmul_weierstrassPoint_one_div`: for `γ ∈ Γ₀(N)` with lower-right
   entry `d`, rescaling by `(c z + d)⁻¹` carries `(E_z, d • P_z)` to `(E_{γ z}, P_{γ z})`.
-* `UpperHalfPlane.neg_weierstrassPoint_one_div_eq_iff`: the automorphism `-1` of `E_z` fixes
-  `P_z` exactly for `N ≤ 2`, matching `-I ∈ Γ₁(N)`.
 * `TauCeti.gamma1QuotientEquivExactOrder_mk_smul`: for `γ ∈ Γ₀(N)` with lower-right entry `d`, the
   class of `γ z` corresponds to the class of `d • (E_z, P_z)`.
 * `TauCeti.gamma1QuotientEquivExactOrder_smul`: the moduli bijection carries the diamond
@@ -168,6 +168,19 @@ theorem exists_smul_pointedWeierstrassCurve_eq [NeZero N] {X : PointedWeierstras
   refine ⟨γ • τ, (⟨(Units.mk0 _ (denom_ne_zero γ τ))⁻¹, 0, 0, 0⟩ * C⁻¹)⁻¹, ?_⟩
   rw [inv_smul_eq_iff, mul_smul, hQ, hwD, smul_mk_weierstrassPoint_denom_div]
 
+/-- **`Γ₁(N)`-equivalent pairs `(E_z, P_z)` are isomorphic**: for `γ ∈ Γ₁(N)`, `1 / N` is
+`(c z + d) / N` modulo `ℤ z + ℤ`, so rescaling by `(c z + d)⁻¹` carries `(E_z, P_z)` to
+`(E_{γ z}, P_{γ z})` (`UpperHalfPlane.smul_mk_weierstrassPoint_denom_div`). -/
+theorem smul_pointedWeierstrassCurve_of_mem_Gamma1 {γ : SL(2, ℤ)} (hγ : γ ∈ Gamma1 N) (z : ℍ) :
+    (⟨(Units.mk0 _ (denom_ne_zero γ z))⁻¹, 0, 0, 0⟩ : VariableChange ℂ) •
+        z.pointedWeierstrassCurve N = (γ • z).pointedWeierstrassCurve N := by
+  obtain ⟨-, h₁, h₀⟩ := (Gamma1_mem N γ).mp hγ
+  have hD : z.periodPair.weierstrassPoint (1 / N) =
+      z.periodPair.weierstrassPoint (denom γ z / N) := by
+    simpa using weierstrassPoint_div_eq_weierstrassPoint_denom_div (z := z) (m := 0) (n := 1)
+      (by simpa using h₀) (by simpa using h₁)
+  rw [pointedWeierstrassCurve_def z, hD, smul_mk_weierstrassPoint_denom_div]
+
 /-- **Isomorphic pairs `(E_z, P_z)` are `Γ₁(N)`-equivalent**: `(E_z, P_z)` and `(E_{z'}, P_{z'})`
 are isomorphic by a change of variables exactly when `z' = γ z` for some `γ ∈ Γ₁(N)`. -/
 theorem exists_smul_pointedWeierstrassCurve_eq_iff [NeZero N] {z z' : ℍ} :
@@ -199,14 +212,7 @@ theorem exists_smul_pointedWeierstrassCurve_eq_iff [NeZero N] {z z' : ℍ} :
         (R := ZMod N) σ
     exact ⟨σ⁻¹, inv_mem hσ₁, by rw [← hσ, inv_smul_smul]⟩
   · rintro ⟨γ, hγ, rfl⟩
-    -- For `γ ∈ Γ₁(N)`, `1 / N` is `(c z + d) / N` modulo `ℤ z + ℤ`; rescale by `(c z + d)⁻¹`.
-    obtain ⟨-, h₁, h₀⟩ := (Gamma1_mem N γ).mp hγ
-    have hD : z.periodPair.weierstrassPoint (1 / N) =
-        z.periodPair.weierstrassPoint (denom γ z / N) := by
-      simpa using weierstrassPoint_div_eq_weierstrassPoint_denom_div (z := z) (m := 0) (n := 1)
-        (by simpa using h₀) (by simpa using h₁)
-    refine ⟨⟨(Units.mk0 _ (denom_ne_zero γ z))⁻¹, 0, 0, 0⟩, ?_⟩
-    rw [pointedWeierstrassCurve_def z, hD, smul_mk_weierstrassPoint_denom_div]
+    exact ⟨_, smul_pointedWeierstrassCurve_of_mem_Gamma1 hγ z⟩
 
 variable (N) in
 /-- **Diamond operators on `(E_z, P_z)`**: for `γ ∈ Γ₀(N)` with lower-right entry `d`, rescaling
@@ -229,28 +235,6 @@ theorem smul_mk_zsmul_weierstrassPoint_one_div {γ : SL(2, ℤ)} (hγ : γ ∈ G
     _ = _ := weierstrassPoint_div_eq_weierstrassPoint_denom_div
       (by simpa using Gamma0_mem.mp hγ) rfl
   rw [hD, smul_mk_weierstrassPoint_denom_div]
-
-variable (N) in
-/-- **`-1` fixes the point `1 / N` exactly for `N ≤ 2`**: `-1 / N ≡ 1 / N` modulo `ℤ z + ℤ`
-means `2 / N ∈ ℤ z + ℤ`. For `N ≥ 1` this is `N ∣ 2`, the condition for `-I ∈ Γ₁(N)`
-(`CongruenceSubgroup.neg_one_mem_Gamma1_iff`); at `N = 0` the point is `0`, as `1 / 0 = 0`. -/
-theorem neg_weierstrassPoint_one_div_eq_iff (z : ℍ) :
-    -z.periodPair.weierstrassPoint (1 / N) = z.periodPair.weierstrassPoint (1 / N) ↔ N ≤ 2 := by
-  rcases eq_or_ne N 0 with rfl | hN
-  · simp
-  have : NeZero N := ⟨hN⟩
-  have hsub : -1 / (N : ℂ) - 1 / N =
-      ((0 : ℤ) * z.periodPair.ω₁ + (-2 : ℤ) * z.periodPair.ω₂) / N := by
-    rw [periodPair_ω₂]
-    push_cast
-    ring
-  have hdvd : ((-2 : ℤ) : ZMod N) = 0 ↔ N ≤ 2 := by
-    rw [ZMod.intCast_zmod_eq_zero_iff_dvd, Int.dvd_neg, Int.natCast_dvd_ofNat,
-      Nat.dvd_prime Nat.prime_two]
-    omega
-  rw [← PeriodPair.weierstrassPoint_neg, ← neg_div,
-    PeriodPair.weierstrassPoint_eq_weierstrassPoint_iff, hsub,
-    PeriodPair.div_mem_lattice_iff_intCast_eq_zero, and_iff_right Int.cast_zero, hdvd]
 
 end UpperHalfPlane
 

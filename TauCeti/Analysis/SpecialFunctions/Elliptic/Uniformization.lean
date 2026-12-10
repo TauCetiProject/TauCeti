@@ -276,7 +276,7 @@ discriminant `(2 π)¹² Δ(τ) / (2 π i)¹² = Δ(τ)`. -/
 lemma weierstrassCurve_Δ_two_pi_I_smul_periodPair (τ : ℍ) :
     (Units.mk0 (2 * π * I) two_pi_I_ne_zero • τ.periodPair).weierstrassCurve.Δ =
       discriminant τ := by
-  have hI : I ^ 12 = 1 := by rw [show 12 = 4 * 3 by norm_num, pow_mul, I_pow_four, one_pow]
+  have hI : I ^ 12 = 1 := by simp
   rw [PeriodPair.weierstrassCurve_smul, variableChange_Δ, weierstrassCurve_Δ_periodPair,
     Units.val_inv_eq_inv_val, Units.val_mk0, inv_pow, mul_pow, hI, mul_one]
   field_simp
