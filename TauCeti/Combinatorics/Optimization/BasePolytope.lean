@@ -11,9 +11,9 @@ public import TauCeti.GameTheory.Cooperative.Core
 public import TauCeti.GameTheory.Cooperative.MarginalVector
 public import TauCeti.Order.Lattice.Submodular
 import Mathlib.Topology.Algebra.Group.ContinuousInv
-import TauCeti.Algebra.Order.BigOperators.Sum.PrefixSumSign
 import TauCeti.Data.Fintype.Sort
 import TauCeti.GameTheory.Cooperative.ConvexCore
+import TauCeti.GameTheory.Cooperative.Weber
 
 /-!
 # The base polytope of a set function
@@ -27,7 +27,8 @@ The base polytope of `f` is the negative of the core of the cooperative game `-f
 (`TauCeti.basePolytope_eq_neg_core`), so it is convex and compact.
 
 For `f ∅ = 0`, every point `x` of the base polytope satisfies
-`∑ i, w i * x i ≤ lovaszExtension f w` for every `w`; submodularity is not needed. When `f` is
+`∑ i, w i * x i ≤ lovaszExtension f w` for every `w`; submodularity is not needed. This is the
+inequality `TauCeti.sum_mul_marginalVector_le_of_mem_core` for the core of `-f`. When `f` is
 moreover submodular, the marginal vector of `f` along a listing of `α` by nonincreasing values of
 `w` lies in the base polytope and attains this bound. This is Edmonds' greedy theorem: the Lovász
 extension at `w` is the greatest value of `x ↦ ∑ i, w i * x i` on the base polytope. As a
@@ -122,37 +123,6 @@ theorem lovaszExtension_eq_sum_mul_marginalVector (f : Finset α → ℝ) (w : �
     simp only [mem_filter, mem_univ, true_and, Equiv.symm_symm, mem_orderPrefix, Fin.lt_def]
   rw [marginalVector_symm_apply, h₁, h₂]
 
-/-- Let `f ∅ = 0` and let the listing `σ` of `α` order the values of `w` nonincreasingly. Then
-the linear function `x ↦ ∑ i, w i * x i` is at most its value at the marginal vector of `f` along
-`σ` on the base polytope of `f`. Submodularity is not needed. -/
-theorem sum_mul_le_sum_mul_marginalVector {f : Finset α → ℝ} {x w : α → ℝ}
-    (σ : α ≃ Fin (Fintype.card α)) (hw : Antitone (w ∘ σ.symm)) (h0 : f ∅ = 0)
-    (hx : x ∈ basePolytope f) :
-    ∑ i, w i * x i ≤ ∑ i, w i * marginalVector f σ i := by
-  -- `d k` is the slack of `x` at the element in position `k` of the listing
-  let d : Fin (Fintype.card α) → ℝ := fun k ↦ marginalVector f σ (σ.symm k) - x (σ.symm k)
-  have hd (k : Fin (Fintype.card α)) :
-      d k = marginalVector f σ (σ.symm k) - x (σ.symm k) := rfl
-  have hpre (k : ℕ) : prefixSum k d = f (orderPrefix σ k) - ∑ i ∈ orderPrefix σ k, x i := by
-    rw [prefixSum_def, sum_equiv σ.symm (t := orderPrefix σ k) (g := fun i ↦
-      marginalVector f σ i - x i) (by simp) (fun k _ ↦ hd k), sum_sub_distrib,
-      sum_orderPrefix_marginalVector, h0, sub_zero]
-  have htot : ∑ k, d k = 0 := by
-    rw [← prefixSum_of_le le_rfl, hpre, orderPrefix_card_eq_univ, sum_eq_of_mem_basePolytope hx,
-      sub_self]
-  -- shift `w` by a constant to make it nonnegative; this does not change the weighted sum of `d`
-  set c := ∑ i, |w i|
-  have hc (i : α) : 0 ≤ w i + c := by
-    have := single_le_sum (fun j _ ↦ abs_nonneg (w j)) (mem_univ i)
-    linarith [neg_abs_le (w i)]
-  have h := Antitone.sum_smul_nonneg_of_antitone_of_prefixSum_nonneg
-    (a := fun k ↦ w (σ.symm k) + c) (w := d)
-    (fun j k hjk ↦ by simpa only [Function.comp_apply, add_le_add_iff_right] using hw hjk)
-    (fun k ↦ hc _) fun k ↦ by rw [hpre, sub_nonneg]; exact sum_le_of_mem_basePolytope hx _
-  simp only [smul_eq_mul, add_mul, sum_add_distrib, ← mul_sum, htot, mul_zero, add_zero] at h
-  rw [← sub_nonneg, ← sum_sub_distrib, ← Equiv.sum_comp σ.symm]
-  simpa only [hd, mul_sub] using h
-
 /-- For a submodular `f` with `f ∅ = 0`, every marginal vector of `f` lies in the base
 polytope of `f`. -/
 theorem marginalVector_mem_basePolytope {f : Finset α → ℝ} (hf : IsSubmodular f) (h0 : f ∅ = 0)
@@ -173,8 +143,10 @@ theorem sum_mul_le_lovaszExtension {f : Finset α → ℝ} {x : α → ℝ} (h0 
     (hx : x ∈ basePolytope f) (w : α → ℝ) : ∑ i, w i * x i ≤ lovaszExtension f w := by
   classical
   obtain ⟨σ, hσ⟩ := Fintype.exists_equiv_fin_antitone_comp_symm w
+  rw [basePolytope_eq_neg_core, Set.mem_neg] at hx
+  have h := sum_mul_marginalVector_le_of_mem_core (by simp [h0]) hx w σ hσ
   rw [lovaszExtension_eq_sum_mul_marginalVector f w σ hσ]
-  exact sum_mul_le_sum_mul_marginalVector σ hσ h0 hx
+  simpa only [marginalVector_neg, Pi.neg_apply, mul_neg, sum_neg_distrib, neg_le_neg_iff] using h
 
 /-- **Edmonds' greedy theorem.** For a submodular `f` with `f ∅ = 0`, the Lovász extension at
 `w` is the greatest value of the linear function `x ↦ ∑ i, w i * x i` on the base polytope of

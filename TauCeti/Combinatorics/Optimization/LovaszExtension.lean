@@ -36,7 +36,7 @@ added to `f`, so statements about it need no normalization of `f ∅`. The exten
 submodular set functions to convex functions: by a theorem of Lovász it is convex exactly when `f`
 is submodular, and by a theorem of Edmonds, for submodular `f` with `f ∅ = 0`, it is the greatest
 value of a linear function on the base polytope of `f`. This file develops the extension itself;
-those theorems are not proved here.
+those theorems are in `TauCeti.Combinatorics.Optimization.BasePolytope`.
 
 ## Main declarations
 
@@ -163,24 +163,28 @@ theorem lovaszExtension_indicator_add_indicator [DecidableEq α] (f : Finset α 
     lovaszExtension f ((S : Set α).indicator 1 + (T : Set α).indicator 1) =
       f (S ∪ T) + f (S ∩ T) - 2 * f ∅ := by
   set u : α → ℝ := (S : Set α).indicator 1 + (T : Set α).indicator 1 with hu
+  -- `u` takes the value `2` on `S ∩ T`, `1` on the rest of `S ∪ T` and `0` elsewhere
+  have key (i : α) : (1 ≤ u i ↔ i ∈ S ∪ T) ∧ (1 < u i ↔ i ∈ S ∩ T) ∧ (2 ≤ u i ↔ i ∈ S ∩ T) ∧
+      ¬2 < u i ∧ u i ∈ ({0, 1, 2} : Finset ℝ) := by
+    by_cases hS : i ∈ S <;> by_cases hT : i ∈ T <;> norm_num [hu, hS, hT]
   have h₁ : ({i | (1 : ℝ) ≤ u i} : Finset α) = S ∪ T := by
     ext i
-    by_cases hS : i ∈ S <;> by_cases hT : i ∈ T <;> norm_num [hu, hS, hT]
+    simp [(key i).1]
   have h₂ : ({i | (1 : ℝ) < u i} : Finset α) = S ∩ T := by
     ext i
-    by_cases hS : i ∈ S <;> by_cases hT : i ∈ T <;> norm_num [hu, hS, hT]
+    simp [(key i).2.1]
   have h₃ : ({i | (2 : ℝ) ≤ u i} : Finset α) = S ∩ T := by
     ext i
-    by_cases hS : i ∈ S <;> by_cases hT : i ∈ T <;> norm_num [hu, hS, hT]
+    simp [(key i).2.2.1]
   have h₄ : ({i | (2 : ℝ) < u i} : Finset α) = ∅ := by
     ext i
-    by_cases hS : i ∈ S <;> by_cases hT : i ∈ T <;> norm_num [hu, hS, hT]
+    simp [(key i).2.2.2.1]
   rw [lovaszExtension_eq_sum_of_image_subset (T := {0, 1, 2}), sum_insert (by norm_num),
     sum_pair (by norm_num), h₁, h₂, h₃, h₄]
   · ring
   · intro t ht
     obtain ⟨i, -, rfl⟩ := mem_image.1 ht
-    by_cases hS : i ∈ S <;> by_cases hT : i ∈ T <;> norm_num [hu, hS, hT]
+    exact (key i).2.2.2.2
 
 /-- The Lovász extension at the constant vector `1`, the indicator of `univ`, is
 `f univ - f ∅`. -/
