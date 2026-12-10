@@ -7,6 +7,9 @@ module
 
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.InfinitePi
+import Mathlib.MeasureTheory.Measure.WithDensityFinite
+import TauCeti.MeasureTheory.Measure.PiWithDensity
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import TauCeti.Probability.Independence.DisjointBlocks
 
 /-!
@@ -21,8 +24,11 @@ conditionally independent process is split into observed and unobserved coordina
 
 When one of two factors has no atoms, the two corresponding coordinates of a product sample are
 moreover almost surely different, so a sample can be used to order the indices it is attached to.
+For a finite product of σ-finite measures with null singletons, almost every sample has pairwise
+distinct coordinates (`TauCeti.Probability.ae_injective_pi`).
 A product law pushed forward coordinatewise by measurable maps gives the product of the
-pushed-forward marginal laws.
+pushed-forward marginal laws, and independent random variables with a common law keep their joint
+law when they are reindexed along an injective map.
 -/
 
 public section
@@ -43,6 +49,19 @@ theorem HasLaw.infinitePi_map_pi
   HasLaw.fun_comp
     ⟨(measurable_pi_iff.mpr fun i => (hf i).comp (measurable_pi_apply i)).aemeasurable,
       Measure.infinitePi_map_pi μ hf⟩ hX
+
+/-- Reindexing independent random variables with a common law along an injective map of the index
+set does not change their joint law: for instance, a shifted or partly reversed i.i.d. sequence has
+the law of the sequence itself. -/
+theorem iIndepFun.map_fun_comp_eq_map_fun {Ω ι β : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace β] {P : Measure Ω} {X : ι → Ω → β} {μ : Measure β}
+    (hX : AEMeasurable (fun ω i => X i ω) P) (h : iIndepFun X P)
+    (hlaw : ∀ i, HasLaw (X i) μ P)
+    {g : ι → ι} (hg : Function.Injective g) :
+    P.map (fun ω i => X (g i) ω) = P.map (fun ω i => X i ω) := by
+  rw [((h.precomp hg).hasLaw_infinitePi (fun i => hlaw (g i))
+      ((measurable_pi_iff.mpr fun i => measurable_pi_apply (g i)).comp_aemeasurable hX)).map_eq,
+    (h.hasLaw_infinitePi hlaw hX).map_eq]
 
 end ProbabilityTheory
 
@@ -100,6 +119,19 @@ theorem infinitePi_map_pair_domRestrict (P : ∀ i, Measure (α i))
     (Set.measurable_restrict S).aemeasurable (Set.measurable_restrict T).aemeasurable
   simpa only [Measure.infinitePi_map_restrict'] using hprod
 
+/-- Under a product probability law, selections of coordinates along maps with disjoint ranges are
+independent. Neither selection needs to be injective. -/
+theorem indepFun_comp_infinitePi {ι κ₁ κ₂ β : Type*} [MeasurableSpace β] (P : ι → Measure β)
+    [∀ i, IsProbabilityMeasure (P i)] {e : κ₁ → ι} {g : κ₂ → ι}
+    (heg : Disjoint (Set.range e) (Set.range g)) :
+    IndepFun (fun x : ι → β => fun a => x (e a)) (fun x b => x (g b)) (Measure.infinitePi P) := by
+  have hS (a : κ₁) : e a ∈ (Set.range g)ᶜ := Set.disjoint_left.mp heg ⟨a, rfl⟩
+  have hφ : Measurable fun (y : ↥(Set.range g)ᶜ → β) a => y ⟨e a, hS a⟩ :=
+    Measurable.of_eval fun a => measurable_pi_apply _
+  have hψ : Measurable fun (y : ↥(Set.range g) → β) b => y ⟨g b, b, rfl⟩ :=
+    Measurable.of_eval fun b => measurable_pi_apply _
+  exact (indepFun_domRestrict_infinitePi P disjoint_compl_left).comp hφ hψ
+
 /-- Under a product law, selections along maps with disjoint ranges are independent, and an
 injective selection has the product of the selected factors as its law. The first selection need
 not be injective. -/
@@ -109,15 +141,7 @@ theorem infinitePi_map_pair_comp {ι κ₁ κ₂ β : Type*} [MeasurableSpace β
     (Measure.infinitePi P).map (fun x => (fun a => x (e a), fun b => x (g b))) =
       ((Measure.infinitePi P).map fun x a => x (e a)).prod
         (Measure.infinitePi fun b => P (g b)) := by
-  have hS (a : κ₁) : e a ∈ (Set.range g)ᶜ := Set.disjoint_left.mp heg ⟨a, rfl⟩
-  have hφ : Measurable fun (y : ↥(Set.range g)ᶜ → β) a => y ⟨e a, hS a⟩ :=
-    Measurable.of_eval fun a => measurable_pi_apply _
-  have hψ : Measurable fun (y : ↥(Set.range g) → β) b => y ⟨g b, b, rfl⟩ :=
-    Measurable.of_eval fun b => measurable_pi_apply _
-  have hind : IndepFun (fun x : ι → β => fun a => x (e a)) (fun x b => x (g b))
-      (Measure.infinitePi P) :=
-    (indepFun_domRestrict_infinitePi P disjoint_compl_left).comp hφ hψ
-  rw [hind.map_prod_eq_prod_map_map
+  rw [(indepFun_comp_infinitePi P heg).map_prod_eq_prod_map_map
     (Measurable.of_eval fun a => measurable_pi_apply _).aemeasurable
     (Measurable.of_eval fun b => measurable_pi_apply _).aemeasurable,
     Measure.map_infinitePi_infinitePi_of_inj hg]
@@ -149,5 +173,26 @@ theorem ae_injective_infinitePi {ι β : Type*} [Countable ι] [MeasurableSpace 
   by_cases hij : i = j
   · exact Filter.Eventually.of_forall fun _ h ↦ (h hij).elim
   · exact (ae_eval_ne_eval_infinitePi P hij).mono fun _ h _ ↦ h
+
+/-- A finite product sample of σ-finite measures with null singletons has pairwise distinct
+coordinates almost everywhere. Each factor is equivalent to a probability measure with null
+singletons, so this reduces to `TauCeti.Probability.ae_injective_infinitePi`. -/
+theorem ae_injective_pi {ι β : Type*} [Fintype ι] [MeasurableSpace β] [MeasurableEq β]
+    (P : ι → Measure β) [∀ i, SigmaFinite (P i)] [∀ i, NullSingletonClass (P i)] :
+    ∀ᵐ x ∂Measure.pi P, Function.Injective x := by
+  by_cases h0 : ∃ i, P i = 0
+  · obtain ⟨i, hi⟩ := h0
+    have : Measure.pi P = 0 := by
+      rw [← Measure.measure_univ_eq_zero, Measure.pi_univ]
+      exact Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])
+    simp [this]
+  simp only [not_exists] at h0
+  have (i : ι) : NeZero (P i) := ⟨h0 i⟩
+  have (i : ι) : NullSingletonClass (P i).toFinite :=
+    .of_absolutelyContinuous (toFinite_absolutelyContinuous (P i))
+  have h : ∀ᵐ x ∂Measure.pi fun i ↦ (P i).toFinite, Function.Injective x := by
+    simpa only [Measure.infinitePi_eq_pi] using ae_injective_infinitePi fun i ↦ (P i).toFinite
+  exact h.filter_mono
+    (Measure.AbsolutelyContinuous.pi fun i ↦ absolutelyContinuous_toFinite (P i)).ae_le
 
 end TauCeti.Probability

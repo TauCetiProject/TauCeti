@@ -57,6 +57,9 @@ with pair of definition `(A_inf, (p, [ϖ]))`.
   `(a, c)`-adically complete whenever `ϖ` divides the zeroth Witt coordinates of `a` and `c`.
 * `TauCeti.WittVector.completeSpace_and_t2Space_adicTopology_span_p_teichmuller`: under the same
   hypotheses, the `(p, [ϖ])`-adic topology on `𝕎 R` is complete and Hausdorff.
+* `TauCeti.WittVector.surjective_of_surjective_constantCoeff_comp`: if `R` is perfect of
+  characteristic `p`, an additive endomorphism of `𝕎 R` that is surjective modulo `p`, that is,
+  after composing with the zeroth coordinate, is surjective.
 * `Valuation.Integers.isAdicComplete_span_p_teichmuller`: for the ring of integers `𝒪_F` of a
   complete perfect nonarchimedean field `F` of characteristic `p` and `ϖ ∈ 𝒪_F` with `‖ϖ‖ < 1`,
   the ring `A_inf = W(𝒪_F)` is `(p, [ϖ])`-adically complete.
@@ -199,7 +202,8 @@ theorem teichmuller_sub_teichmuller_mem_span_p_teichmuller_pow {ϖ a b : R} {k :
     mem_span_p_teichmuller_iff.mpr ⟨e.symm c, by
       rw [← hroot, ← constantCoeff_apply, map_sub, constantCoeff_apply, constantCoeff_apply,
         teichmuller_coeff_zero, teichmuller_coeff_zero]⟩
-  have hpow := Ideal.pow_pow_sub_pow_pow_mem_pow_succ (n := p) (subset_span (by simp)) hmem k
+  have hpow := Ideal.pow_pow_sub_pow_pow_mem_pow_succ (n := p) (subset_span (by simp))
+    (Commute.all _ _) hmem k
   -- The `p ^ k`-th powers of the `p ^ k`-th roots are `a` and `b` again.
   have hpk (x : R) : e.symm x ^ p ^ k = x := by
     rw [← iterateFrobeniusEquiv_def, e.apply_symm_apply]
@@ -246,6 +250,15 @@ theorem eq_span_singleton_of_coeff_zero_dvd (c : 𝕎 R) {I : Ideal (𝕎 R)} (h
     exact neg_mem (Submodule.smul_mem_smul (mem_span_singleton_self _) trivial)
   obtain ⟨b, hb⟩ := surjective_of_mkQ_comp_surjective hsurj ⟨x, hx⟩
   exact mem_span_singleton'.mpr ⟨b, congrArg Subtype.val hb⟩
+
+/-- Over a perfect ring `R` of characteristic `p`, a `p`-saturated ideal of `W(R)` whose
+elements all have zeroth Witt coordinate `0` is `⊥`. -/
+theorem eq_bot_of_coeff_zero_eq_zero {I : Ideal (𝕎 R)}
+    (hsat : ∀ x, (p : 𝕎 R) * x ∈ I → x ∈ I) (hzero : ∀ x ∈ I, x.coeff 0 = 0) :
+    I = ⊥ := by
+  have h := eq_span_singleton_of_coeff_zero_dvd (p := p) (0 : 𝕎 R) (zero_mem I) hsat
+    fun x hx ↦ by rw [zero_coeff, hzero x hx]
+  rw [h, span_singleton_eq_bot]
 
 /-- If `R` is perfect of characteristic `p` and `ϖ`-adically precomplete, then `𝕎 R` is
 precomplete for the `(p, [ϖ])`-adic filtration. -/
@@ -305,6 +318,32 @@ end CharP
 end WittVector
 
 namespace TauCeti.WittVector
+
+/-- An additive endomorphism of the Witt vectors of a perfect ring of characteristic `p` is
+surjective if it is surjective modulo `p`, that is, after composing with the constant
+coefficient.
+
+This is the lifting argument of `New.Period.Witt.exists_map_sub_mul_map_eq` (file
+`src/Lib/PadicHodge/PeriodRings/Ainf.lean`) in grh-lean (https://github.com/lsernau/grh-lean,
+Apache 2.0, Copyright 2026 Anthropic, PBC), stated for an arbitrary additive map. -/
+theorem surjective_of_surjective_constantCoeff_comp {p : ℕ} [Fact p.Prime] {R : Type*}
+    [CommRing R] [CharP R p] [PerfectRing R p] (P : _root_.WittVector p R →+ _root_.WittVector p R)
+    (h : Function.Surjective (_root_.WittVector.constantCoeff ∘ P)) : Function.Surjective P := by
+  let I : Ideal ℤ := Ideal.span {(p : ℤ)}
+  have hI : I.map (algebraMap ℤ (_root_.WittVector p R)) =
+      Ideal.span {(p : _root_.WittVector p R)} := by
+    simp [I, Ideal.map_span]
+  have : IsAdicComplete I (_root_.WittVector p R) :=
+    (IsAdicComplete.map_algebraMap_iff (R := ℤ) (S := _root_.WittVector p R) I
+      (_root_.WittVector p R)).mp (hI ▸ inferInstance)
+  apply surjective_of_mkQ_comp_surjective (I := I) (f := P.toIntLinearMap)
+  intro y
+  obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective (I • ⊤) y
+  obtain ⟨t, ht⟩ := h (_root_.WittVector.constantCoeff x)
+  refine ⟨t, (Submodule.Quotient.eq _).2 ?_⟩
+  rw [Ideal.smul_top_eq_map, hI, Submodule.restrictScalars_mem,
+    ← _root_.WittVector.ker_constantCoeff, RingHom.mem_ker, map_sub, sub_eq_zero]
+  exact ht
 
 variable (p : ℕ) [Fact p.Prime] {R : Type*} [CommRing R] [CharP R p] [PerfectRing R p]
 

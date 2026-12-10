@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cohomology.Twisted.Relative
 public import TauCeti.AlgebraicTopology.Singular.Twisted.Coefficients
-public import TauCeti.AlgebraicTopology.Singular.Twisted.ConstantNaturality
+public import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Naturality
 public import TauCeti.Topology.VectorBundle.Thom.Orientation.Cover.Basic
 public import TauCeti.Topology.VectorBundle.Thom.Sign.Class
 
@@ -255,6 +255,23 @@ theorem thomPairSignChainMap_def :
         (thomPair F E).twistedChainComplexCoefficientMap
           (eqToHom (thomPairSignLocalSystem_def (F := F) (E := E) (R := R) hι).symm) := by
   rw [thomPairSignChainMap, thomPairSignChainMapAux, Category.assoc, Category.assoc]
+
+/-- The chain map `TauCeti.VectorBundleOrientationCover.thomPairSignChainMap` as the comparison of
+`C(E', E'₀; R)` with chains twisted by the constant system, a single change of coefficients, and
+the push-forward along `q` into chains twisted by `π^*o(E)`. -/
+theorem thomPairSignChainMap_eq_comp :
+    thomPairSignChainMap F E hι R =
+      ((thomPair F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)
+          ).twistedChainComplexConstantIso (ModuleCat.of R R)).inv ≫
+        (thomPair F _).twistedChainComplexCoefficientMap
+          ((pullbackThomPairSignLocalSystemIso F E hι R).inv ≫
+            (LocalCoefficientSystem.pullback (TopPair.Hom.fst (coverThomPairMap F E ι)).hom).map
+              (eqToHom (thomPairSignLocalSystem_def (F := F) (E := E) (R := R) hι).symm)) ≫
+        TopPair.twistedChainComplexMap (coverThomPairMap F E ι)
+          (thomPairSignLocalSystem F E R hι) := by
+  rw [thomPairSignChainMap_def, TopPair.twistedChainComplexCoefficientMap_comp_assoc]
+  exact congrArg (_ ≫ ·) (congrArg (_ ≫ ·)
+    (TopPair.twistedChainComplexMap_naturality (coverThomPairMap F E ι) _ _))
 
 /-- The trivializations of the pulled-back orientation system at `v` and at `δ v` differ by sign,
 read on the coefficient systems through the identification of `δ ≫ q` with `q`. -/

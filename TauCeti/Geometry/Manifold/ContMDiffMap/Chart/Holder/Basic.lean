@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Banach
 public import Mathlib.Topology.MetricSpace.HolderNorm
 import Mathlib.Analysis.Normed.Operator.Banach
 import TauCeti.Topology.MetricSpace.Holder
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 
 /-!
 # Hölder spaces `C^{k,α}` on a compact manifold
@@ -43,6 +44,8 @@ completeness theorem also apply to manifolds with boundary and corners.
 * `ContMDiffMap.finiteAtlasHolderSubmodule`: the maps whose `k`th coordinate derivatives are
   `α`-Hölder on every piece of a finite family.
 * `TauCeti.CompactChartAtlas.CkHolderSpace`: the normed space `C^{k,α}(M, F)` of an atlas.
+* `TauCeti.CompactChartAtlas.CkHolderSpace.const`: the constant maps, of norm `‖v‖` on a nonempty
+  manifold (`TauCeti.CompactChartAtlas.CkHolderSpace.norm_const`).
 
 ## Main results
 
@@ -139,6 +142,25 @@ theorem memChartHolder_zero : MemChartHolder (F := F) x K k hk α 0 := by
 @[simp]
 theorem chartHolderNorm_zero : chartHolderNorm (F := F) x K k hk α 0 = 0 := by
   rw [chartHolderNorm, coe_restrict_chartIteratedFDeriv_zero, nnHolderNorm_zero]
+
+/-- The coordinate derivatives of a constant map are `0`-Hölder: they do not depend on the
+point. -/
+theorem holderWith_zero_chartIteratedFDeriv_const (v : F) :
+    HolderWith 0 α (chartIteratedFDeriv (const v : C^n⟮I, M; 𝓘(𝕜, F), F⟯) x k hk) :=
+  holderWith_zero_iff.2 (chartIteratedFDeriv_const_eq v x hk)
+
+/-- A constant map has Hölder coordinate derivatives. -/
+@[simp]
+theorem memChartHolder_const (v : F) :
+    MemChartHolder x K k hk α (const v : C^n⟮I, M; 𝓘(𝕜, F), F⟯) :=
+  .of_holderOnWith ((holderWith_zero_chartIteratedFDeriv_const v).holderOnWith K)
+
+/-- The Hölder seminorm of the coordinate derivatives of a constant map is zero. -/
+@[simp]
+theorem chartHolderNorm_const (v : F) :
+    chartHolderNorm x K k hk α (const v : C^n⟮I, M; 𝓘(𝕜, F), F⟯) = 0 :=
+  nonpos_iff_eq_zero.mp <| chartHolderNorm_le_of_holderOnWith <|
+    (holderWith_zero_chartIteratedFDeriv_const v).holderOnWith K
 
 theorem MemChartHolder.add {f g : C^n⟮I, M; 𝓘(𝕜, F), F⟯} (hf : MemChartHolder x K k hk α f)
     (hg : MemChartHolder x K k hk α g) : MemChartHolder x K k hk α (f + g) := by
@@ -418,9 +440,7 @@ private theorem norm_eq_zero_iff' (f : A.CkHolderSpace k α F) : ‖f‖ = 0 ↔
       linarith
     refine toContMDiffMap_injective ?_
     rw [map_zero]
-    exact (ContMDiffMap.finiteAtlasSeminorm_eq_zero_iff
-      (fun y ↦ (A.interior_cover y).imp fun _ ⟨hy, hyK⟩ ↦ ⟨hy, interior_subset hyK⟩)
-      k le_rfl _).mp h0
+    exact (ContMDiffMap.finiteAtlasSeminorm_eq_zero_iff A.piece_cover k le_rfl _).mp h0
   · rintro rfl
     rw [norm_def, map_zero, map_zero, zero_add]
     exact Finset.sum_eq_zero fun i _ ↦ by
@@ -485,6 +505,56 @@ theorem norm_apply_le (f : A.CkHolderSpace k α F) (y : M) : ‖f y‖ ≤ ‖f�
   refine le_of_eq_of_le ?_ (norm_chartIteratedFDeriv_le f i (Nat.zero_le k) (interior_subset hyK))
   rw [ContMDiffMap.chartIteratedFDeriv_self_target_apply, norm_iteratedFDerivWithin_zero,
     Function.comp_apply, (extChartAt I (A.center i)).left_inv hy, coe_toContMDiffMap]
+
+variable (A k α) in
+/-- The constant map with value `v`, as an element of `C^{k,α}(M, F)`. -/
+def const (v : F) : A.CkHolderSpace k α F :=
+  mk (ContMDiffMap.const v) fun _ ↦ ContMDiffMap.memChartHolder_const v
+
+/-- The underlying `C^k` map of a constant element is the constant map. -/
+@[simp]
+theorem toContMDiffMap_const (v : F) :
+    toContMDiffMap A k α F (const A k α v) = ContMDiffMap.const v :=
+  toContMDiffMap_mk _ _
+
+/-- The constant map with value `v` takes the value `v` everywhere. -/
+@[simp]
+theorem const_apply (v : F) (y : M) : const A k α v y = v := by
+  rw [← coe_toContMDiffMap, toContMDiffMap_const, ContMDiffMap.const_apply]
+
+/-- The constant map with value `0` is zero. -/
+@[simp]
+theorem const_zero : const A k α (0 : F) = 0 :=
+  ext fun _ ↦ by simp
+
+/-- Sums of constant maps are constant. -/
+@[simp]
+theorem const_add (v w : F) : const A k α v + const A k α w = const A k α (v + w) :=
+  ext fun _ ↦ by simp
+
+/-- Negatives of constant maps are constant. -/
+@[simp]
+theorem const_neg (v : F) : -const A k α v = const A k α (-v) :=
+  ext fun _ ↦ by simp
+
+/-- Differences of constant maps are constant. -/
+@[simp]
+theorem const_sub (v w : F) : const A k α v - const A k α w = const A k α (v - w) :=
+  ext fun _ ↦ by simp
+
+/-- Scalar multiples of constant maps are constant. -/
+@[simp]
+theorem const_smul (c : 𝕜) (v : F) : c • const A k α v = const A k α (c • v) :=
+  ext fun _ ↦ by simp
+
+/-- On a nonempty manifold the norm of the constant map with value `v` is `‖v‖`. -/
+@[simp]
+theorem norm_const [Nonempty M] (v : F) : ‖const A k α v‖ = ‖v‖ := by
+  -- The finite-atlas `C^k` norm is `‖v‖` and the Hölder seminorms of the coordinate derivatives
+  -- vanish.
+  rw [norm_def, toContMDiffMap_const, ContMDiffMap.finiteAtlasSeminorm_const A.piece_cover]
+  exact add_eq_left.mpr (Finset.sum_eq_zero fun i _ ↦ by
+    rw [ContMDiffMap.chartHolderNorm_const, NNReal.coe_zero])
 
 variable (A k α F) in
 /-- Evaluation at a point, as a continuous linear map on `C^{k,α}(M, F)` of norm at most one. -/

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LowDimTopology.Heegaard.AlexanderGrading
-public import TauCeti.LowDimTopology.Heegaard.Knot.Full
+public import TauCeti.LowDimTopology.Heegaard.Knot.Full.Basic
 
 import TauCeti.Algebra.MvPolynomial.AevalConstX
 
@@ -36,9 +36,10 @@ counting nonnegative domains in place of holomorphic disks, as the hat and minus
   with the actions of `U` and `V`.
 
 These are the full coefficient and the full differential
-(`TauCeti.LowDimTopology.Heegaard.Knot.Full`) of the diagram pointed at `w` and `z` alone, with
-`U` the variable of `w` and `V` that of `z` (`fullCoefficient_withBasepoints_eq_knotCoefficient`),
-and their basic API is derived from the full one.
+(`TauCeti.LowDimTopology.Heegaard.Knot.Full.Basic`) of the diagram pointed at `w` and `z` alone,
+with `U` the variable of `w` and `V` that of `z`
+(`fullCoefficient_withBasepoints_eq_knotCoefficient`), and their basic API is derived from the full
+one.
 
 The domains counted do not involve the basepoints, so these are the domains of the singly pointed
 diagram `(Σ, α, β, w)` of the ambient manifold as well (`minusDomains_withBasepoints`); if that
@@ -225,6 +226,18 @@ theorem aeval_knotCoefficient {S : Type*} [CommSemiring S] [Algebra (ZMod 2) S] 
     aeval_fullCoefficient g fun m => by simpa [Fin.prod_univ_two] using hg (m 0) (m 1),
     minusDomains_withBasepoints]
   simp [Fin.prod_univ_two]
+
+/-- **Exchanging the basepoints exchanges the variables.** The knot coefficient of the diagram
+with the basepoints `z` and `w` in this order is that of `w` and `z` with `U` and `V` exchanged. -/
+theorem rename_swap_knotCoefficient :
+    rename (Equiv.swap (0 : Fin 2) 1) (H.knotCoefficient χ w z x y) =
+      H.knotCoefficient χ z w x y := by
+  by_cases hfin : (H.minusDomains χ x y).Finite
+  · rw [knotCoefficient_eq_sum hfin, knotCoefficient_eq_sum hfin, map_sum]
+    refine Finset.sum_congr rfl fun D _ => ?_
+    simp [mul_comm]
+  · rw [knotCoefficient_eq_zero_of_infinite hfin, knotCoefficient_eq_zero_of_infinite hfin,
+      map_zero]
 
 end Coefficient
 

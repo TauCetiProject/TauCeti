@@ -347,6 +347,16 @@ theorem verticalCellEquiv_apply {a b : B} (l r : a ⟶ b)
     verticalCellEquiv l r α =
       (λ_ r).inv ≫ cellEquiv (𝟙 a) (𝟙 b) l r α ≫ (ρ_ l).hom := (rfl)
 
+/-- Vertical pasting is horizontal composition of the reversed 2-cells. -/
+@[simp]
+theorem verticalCellEquiv_vComp {a b c : B} {f f' : a ⟶ b} {g g' : b ⟶ c}
+    (α : (quintet B).Cell (𝟙 a) (𝟙 b) f f')
+    (β : (quintet B).Cell (𝟙 b) (𝟙 c) g g') :
+    verticalCellEquiv (f ≫ g) (f' ≫ g') ((quintet B).vComp α β) =
+      verticalCellEquiv f f' α ▷ g' ≫ f ◁ verticalCellEquiv g g' β := by
+  simp only [verticalCellEquiv_apply, cellEquiv_vComp]
+  bicategory
+
 theorem cellEquiv_verticalCellEquiv_symm {a b : B} (l r : a ⟶ b) (α : r ⟶ l) :
     cellEquiv (𝟙 a) (𝟙 b) l r ((verticalCellEquiv l r).symm α) =
       (λ_ r).hom ≫ α ≫ (ρ_ l).inv := (rfl)
@@ -405,6 +415,81 @@ instance (a b : B) : (verticalGlobularEvaluation (B := B) a b).Full :=
 
 instance (a b : B) : (verticalGlobularEvaluation (B := B) a b).Faithful :=
   (fullyFaithfulVerticalGlobularEvaluation a b).faithful
+
+section BoundaryChange
+
+variable {a b c d : B} {p p' : a ⟶ b} {q q' : c ⟶ d}
+  {l l' : a ⟶ c} {r r' : b ⟶ d}
+
+/-- Prepending on the top boundary precomposes a quintet square by the globular
+2-cell, whiskered by the right boundary. -/
+@[simp]
+theorem cellEquiv_prependTop (σ : (⟨p'⟩ : (quintet B).HorizontalGlobular a b) ⟶ ⟨p⟩)
+    (α : (quintet B).Cell p q l r) :
+    cellEquiv p' q l r ((quintet B).prependTop σ α) =
+      horizontalCellEquiv _ _ σ ▷ r ≫ cellEquiv p q l r α := by
+  rw [prependTop_def, cellEquiv_cast, cellEquiv_vComp, horizontalCellEquiv_apply]
+  dsimp only [edgeId]
+  simp only [eqToHom_refl, Bicategory.whiskerLeft_id, Bicategory.id_whiskerRight,
+    Category.id_comp, Category.comp_id]
+  rw [← eqToIso.hom (Bicategory.Strict.id_comp l),
+    ← eqToIso.inv (Bicategory.Strict.id_comp r),
+    ← Bicategory.Strict.leftUnitor_eqToIso, ← Bicategory.Strict.leftUnitor_eqToIso]
+  bicategory
+
+/-- Appending on the bottom boundary postcomposes by the evaluated globular 2-cell,
+whiskered by the left boundary. -/
+@[simp]
+theorem cellEquiv_appendBottom (σ : (⟨q⟩ : (quintet B).HorizontalGlobular c d) ⟶ ⟨q'⟩)
+    (α : (quintet B).Cell p q l r) :
+    cellEquiv p q' l r ((quintet B).appendBottom σ α) =
+      cellEquiv p q l r α ≫ l ◁ horizontalCellEquiv _ _ σ := by
+  rw [appendBottom_def, cellEquiv_cast, cellEquiv_vComp, horizontalCellEquiv_apply]
+  dsimp only [edgeId]
+  simp only [eqToHom_refl, Bicategory.whiskerLeft_id, Bicategory.id_whiskerRight,
+    Category.id_comp, Category.comp_id]
+  rw [← eqToIso.hom (Bicategory.Strict.comp_id l),
+    ← eqToIso.inv (Bicategory.Strict.comp_id r),
+    ← Bicategory.Strict.rightUnitor_eqToIso, ← Bicategory.Strict.rightUnitor_eqToIso]
+  bicategory
+
+/-- Prepending on the left boundary postcomposes the square by the reversed vertical
+globular 2-cell, whiskered by the bottom boundary. -/
+@[simp]
+theorem cellEquiv_prependLeft (τ : (⟨l'⟩ : (quintet B).VerticalGlobular a c) ⟶ ⟨l⟩)
+    (α : (quintet B).Cell p q l r) :
+    cellEquiv p q l' r ((quintet B).prependLeft τ α) =
+      cellEquiv p q l r α ≫ verticalCellEquiv l' l τ.cell ▷ q := by
+  rw [prependLeft_def]
+  erw [cellEquiv_cast, cellEquiv_hComp]
+  erw [verticalCellEquiv_apply]
+  dsimp only [edgeId]
+  simp only [eqToHom_refl, Bicategory.whiskerLeft_id, Bicategory.id_whiskerRight,
+    Category.id_comp]
+  erw [← eqToIso.inv (Bicategory.Strict.id_comp p),
+    ← eqToIso.hom (Bicategory.Strict.id_comp q),
+    ← Bicategory.Strict.leftUnitor_eqToIso, ← Bicategory.Strict.leftUnitor_eqToIso]
+  bicategory
+
+/-- Appending on the right boundary precomposes the square by the reversed vertical
+globular 2-cell, whiskered by the top boundary. -/
+@[simp]
+theorem cellEquiv_appendRight (τ : (⟨r⟩ : (quintet B).VerticalGlobular b d) ⟶ ⟨r'⟩)
+    (α : (quintet B).Cell p q l r) :
+    cellEquiv p q l r' ((quintet B).appendRight τ α) =
+      p ◁ verticalCellEquiv r r' τ.cell ≫ cellEquiv p q l r α := by
+  rw [appendRight_def]
+  erw [cellEquiv_cast, cellEquiv_hComp]
+  erw [verticalCellEquiv_apply]
+  dsimp only [edgeId]
+  simp only [eqToHom_refl, Bicategory.whiskerLeft_id, Bicategory.id_whiskerRight,
+    Category.id_comp]
+  erw [← eqToIso.inv (Bicategory.Strict.comp_id p),
+    ← eqToIso.hom (Bicategory.Strict.comp_id q),
+    ← Bicategory.Strict.rightUnitor_eqToIso, ← Bicategory.Strict.rightUnitor_eqToIso]
+  bicategory
+
+end BoundaryChange
 
 end quintet
 

@@ -9,31 +9,35 @@ public import TauCeti.Topology.ImplicitAtlas.Basic
 import TauCeti.Topology.Constructions.Basic
 
 /-!
-# Restricting an implicit atlas to closed subthickenings
+# Restricting an implicit atlas to subthickenings
 
 Several constructions of Pardon's theory produce a new implicit atlas by keeping the same index
-set, groups and obstruction spaces and cutting every thickening `X_I` down to a closed subset
+set, groups and obstruction spaces and cutting every thickening `X_I` down to a subset
 `C_I ⊆ X_I`: the restriction of an atlas with boundary to its boundary (`C_I = ∂X_I`, Pardon,
-Definition 3.2.3) and the restriction of a cell-like stratified atlas to a closed stratum
-(`C_I = X_I^≤s`, Pardon, Definition 6.1.6). This file isolates what such a family must satisfy for
-every datum and axiom of an implicit atlas other than its local product model to restrict.
+Definition 3.2.3), the restriction of a cell-like stratified atlas to a closed stratum
+(`C_I = X_I^≤s`, Pardon, Definition 6.1.6), and the shrinking of an atlas to open subsets of its
+thickenings (Pardon, Section 5.2; `TauCeti.ImplicitAtlas.restrictThickening`). This file isolates
+what such a family must satisfy for every datum and axiom of an implicit atlas other than its
+local product model to restrict.
 
-A *closed subthickening* of `𝒜 : TauCeti.ImplicitAtlas.Core`
-(`TauCeti.ImplicitAtlas.Core.IsClosedSubthickening`) is a family of closed `Γ_I`-invariant
-subsets `C_I ⊆ X_I` compatible with the footprint maps: `ψ_IJ⁻¹(C_I) = Z_IJ ∩ C_J`. For such a
-family and a subset `Y` of the base with `C_∅ = X_∅ ∩ Y` under the identification `X_∅ ≃ₜ X`, the
+A *subthickening* of `𝒜 : TauCeti.ImplicitAtlas.Core`
+(`TauCeti.ImplicitAtlas.Core.IsSubthickening`) is a family of `Γ_I`-invariant subsets
+`C_I ⊆ X_I` compatible with the footprint maps: `ψ_IJ⁻¹(C_I) = Z_IJ ∩ C_J`. For such a family and
+a subset `Y` of the base with `C_∅ = X_∅ ∩ Y` under the identification `X_∅ ≃ₜ X`, the
 restrictions of the actions (`TauCeti.ImplicitAtlas.restrictAct`), of the Kuranishi maps, of the
 regular loci and of the footprint maps form an `ImplicitAtlas.Core` on `Y`
 (`TauCeti.ImplicitAtlas.Core.restrictThickening`). The compatibility is what keeps the footprint
-maps defined on the restricted zero sets and the regular footprints covering `Y`; closedness is
-what keeps the restricted footprint maps quotient maps onto their images, because a closed
-embedding of a saturated subset of `Z_IJ` restricts a quotient map to a quotient map
-(`Topology.IsQuotientMap.of_comp_eq_comp`). The regular footprints of the restriction are the
+maps defined on the restricted zero sets and the regular footprints covering `Y`. It also keeps
+the restricted footprint maps quotient maps onto their images: the footprint maps are open
+quotient maps (`TauCeti.ImplicitAtlas.Core.isOpenQuotientMap_footprintMap`), and the restriction
+of an open map over any subset of its target is open (`IsOpenMap.of_comp_eq_comp`), so no
+topological condition on the `C_I` is needed. The regular footprints of the restriction are the
 traces on `Y` of those of `𝒜` (`TauCeti.ImplicitAtlas.Core.footprint_restrictThickening`).
 
 The local product model over the regular locus is the one axiom that does not restrict formally:
 each application supplies its own charts of the restricted thickenings, such as the hyperplane
-charts of the boundary (`TauCeti.ImplicitAtlasWithBoundary.boundaryAtlas`).
+charts of the boundary (`TauCeti.ImplicitAtlasWithBoundary.boundaryAtlas`), or the restrictions of
+the charts of `𝒜` when the `C_I` are open (`TauCeti.ImplicitAtlas.restrictThickening`).
 
 ## References
 
@@ -51,28 +55,6 @@ variable {A : Type*}
 
 namespace ImplicitAtlas
 
-/-- The action of `Γ_I` on an invariant subset `C_I` of the thickening `X_I`. -/
-def restrictAct {Γ : A → Type*} [∀ α, Group (Γ α)] {T : Finset A → Type*}
-    [∀ I, TopologicalSpace (T I)] (act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I))
-    (C : ∀ I : Finset A, Set (T I)) (hC : ∀ (I : Finset A) (g : (α : I) → Γ α) (x : T I),
-      x ∈ C I → act I g x ∈ C I) (I : Finset A) : ((α : I) → Γ α) →* (C I ≃ₜ C I) where
-  toFun g := (act I g).subtype fun x ↦ ⟨hC I g x, fun h ↦ by
-    simpa [map_inv] using hC I g⁻¹ _ h⟩
-  map_one' := by
-    ext
-    simp
-  map_mul' g g' := by
-    ext
-    simp
-
-@[simp]
-theorem coe_restrictAct_apply {Γ : A → Type*} [∀ α, Group (Γ α)] {T : Finset A → Type*}
-    [∀ I, TopologicalSpace (T I)] {act : ∀ I : Finset A, ((α : I) → Γ α) →* (T I ≃ₜ T I)}
-    {C : ∀ I : Finset A, Set (T I)} {hC : ∀ (I : Finset A) (g : (α : I) → Γ α) (x : T I),
-      x ∈ C I → act I g x ∈ C I} {I : Finset A} (g : (α : I) → Γ α) (x : C I) :
-    (restrictAct act C hC I g x : T I) = act I g x :=
-  (rfl)
-
 variable [DecidableEq A] {Γ : A → Type*} [∀ α, Group (Γ α)] [∀ α, Finite (Γ α)]
   {E : A → Type*} [∀ α, NormedAddCommGroup (E α)] [∀ α, NormedSpace ℝ (E α)]
   [∀ α, FiniteDimensional ℝ (E α)] {ρ : ∀ α, Representation ℝ (Γ α) (E α)}
@@ -84,12 +66,10 @@ namespace Core
 
 variable (𝒜 : ImplicitAtlas.Core Γ E ρ T act X)
 
-/-- A **closed subthickening** of an implicit atlas: closed `Γ_I`-invariant subsets `C_I ⊆ X_I`
-of the thickenings with `ψ_IJ⁻¹(C_I) = Z_IJ ∩ C_J` for all `I ⊆ J`. The atlas restricts to it
+/-- A **subthickening** of an implicit atlas: `Γ_I`-invariant subsets `C_I ⊆ X_I` of the
+thickenings with `ψ_IJ⁻¹(C_I) = Z_IJ ∩ C_J` for all `I ⊆ J`. The atlas restricts to it
 (`TauCeti.ImplicitAtlas.Core.restrictThickening`). -/
-structure IsClosedSubthickening (C : ∀ I : Finset A, Set (T I)) : Prop where
-  /-- Each `C_I` is closed in `X_I`. -/
-  isClosed : ∀ I : Finset A, IsClosed (C I)
+structure IsSubthickening (C : ∀ I : Finset A, Set (T I)) : Prop where
   /-- Each `C_I` is invariant under `Γ_I`. -/
   act_mem : ∀ (I : Finset A) (g : (α : I) → Γ α) (x : T I), x ∈ C I → act I g x ∈ C I
   /-- `ψ_IJ⁻¹(C_I) = Z_IJ ∩ C_J`. -/
@@ -131,21 +111,18 @@ private theorem range_zeroSetInclusion {I J : Finset A} :
     range (zeroSetInclusion (𝒜 := 𝒜) (C := C) (I := I) (J := J)) = Subtype.val ⁻¹' C J :=
   Subset.antisymm (range_subset_iff.2 fun x ↦ x.val.property) fun z hz ↦ ⟨zeroSetLift z hz, rfl⟩
 
-private theorem isClosedEmbedding_zeroSetInclusion (hC : ∀ I, IsClosed (C I)) {I J : Finset A} :
-    IsClosedEmbedding (zeroSetInclusion (𝒜 := 𝒜) (C := C) (I := I) (J := J)) := by
+private theorem isEmbedding_zeroSetInclusion {I J : Finset A} :
+    IsEmbedding (zeroSetInclusion (𝒜 := 𝒜) (C := C) (I := I) (J := J)) := by
   have hcomp : Subtype.val ∘ zeroSetInclusion (𝒜 := 𝒜) (C := C) (I := I) (J := J) =
       fun x ↦ (x.val : T J) :=
     funext coe_zeroSetInclusion
-  refine ⟨⟨IsInducing.subtypeVal.of_comp_iff.1 ?_,
-    Function.Injective.of_comp (f := Subtype.val) ?_⟩, ?_⟩
+  refine ⟨IsInducing.subtypeVal.of_comp_iff.1 ?_, Function.Injective.of_comp (f := Subtype.val) ?_⟩
   · rw [hcomp]
     exact IsInducing.subtypeVal.comp IsInducing.subtypeVal
   · rw [hcomp]
     exact Subtype.val_injective.comp Subtype.val_injective
-  rw [range_zeroSetInclusion]
-  exact (hC J).preimage continuous_subtypeVal
 
-variable (hC : 𝒜.IsClosedSubthickening C)
+variable (hC : 𝒜.IsSubthickening C)
 include hC
 
 /-- A point of `Z_IJ` whose image under `ψ_IJ` lies in `C_I` comes from `Z_IJ ∩ C_J`. -/
@@ -157,9 +134,14 @@ private theorem mem_range_zeroSetInclusion {I J : Finset A} (h : I ⊆ J)
 
 omit hC in
 /-- The footprint maps restricted to the subthickenings. -/
-private def subFootprintMap (hC : 𝒜.IsClosedSubthickening C) {I J : Finset A} (h : I ⊆ J)
+private def subFootprintMap (hC : 𝒜.IsSubthickening C) {I J : Finset A} (h : I ⊆ J)
     (x : kuranishiZeroSet (subKuranishi 𝒜 C) I J) : C I :=
   ⟨𝒜.footprintMap h (zeroSetInclusion x), (hC.footprintMap_mem_iff h _).2 x.val.property⟩
+
+private theorem coe_subFootprintMap {I J : Finset A} (h : I ⊆ J)
+    (x : kuranishiZeroSet (subKuranishi 𝒜 C) I J) :
+    (subFootprintMap hC h x : T I) = 𝒜.footprintMap h (zeroSetInclusion x) :=
+  (rfl)
 
 private theorem mem_range_subFootprintMap {I J : Finset A} (h : I ⊆ J) {y : C I} :
     y ∈ range (subFootprintMap hC h) ↔ (y : T I) ∈ range (𝒜.footprintMap h) := by
@@ -171,14 +153,15 @@ private theorem range_subFootprintMap {I J : Finset A} (h : I ⊆ J) :
     range (subFootprintMap hC h) = Subtype.val ⁻¹' range (𝒜.footprintMap h) :=
   Set.ext fun _ ↦ mem_range_subFootprintMap hC h
 
-/-- The restricted footprint maps are quotient maps onto their images. -/
-private theorem isQuotientMap_subFootprintMap {I J : Finset A} (h : I ⊆ J) :
-    IsQuotientMap (rangeFactorization (subFootprintMap hC h)) := by
-  have hemb := isClosedEmbedding_zeroSetInclusion (𝒜 := 𝒜) hC.isClosed (I := I) (J := J)
-  refine (𝒜.isQuotientMap_footprintMap h).of_comp_eq_comp
+/-- The restricted footprint maps are open quotient maps onto their images: they are the
+restrictions of the open quotient maps `ψ_IJ` over the subsets `C_I`. -/
+private theorem isOpenQuotientMap_subFootprintMap {I J : Finset A} (h : I ⊆ J) :
+    IsOpenQuotientMap (rangeFactorization (subFootprintMap hC h)) := by
+  have hemb := isEmbedding_zeroSetInclusion (𝒜 := 𝒜) (C := C) (I := I) (J := J)
+  refine ⟨rangeFactorization_surjective,
+    (((𝒜.continuous_footprintMap h).comp hemb.continuous).subtype_mk _).rangeFactorization, ?_⟩
+  refine (𝒜.isOpenQuotientMap_footprintMap h).isOpenMap.of_comp_eq_comp hemb.isInducing
     (j := fun y ↦ ⟨y.val.val, (mem_range_subFootprintMap hC h).1 y.property⟩)
-    (((𝒜.continuous_footprintMap h).comp hemb.continuous).subtype_mk _).rangeFactorization
-    rangeFactorization_surjective hemb.isClosedMap
     ((continuous_subtypeVal.comp continuous_subtypeVal).subtype_mk _)
     (fun y y' hyy' ↦ Subtype.ext (Subtype.ext
       (congrArg (fun z : range (𝒜.footprintMap h) ↦ (z : T I)) hyy')))
@@ -188,26 +171,34 @@ private theorem isQuotientMap_subFootprintMap {I J : Finset A} (h : I ⊆ J) :
   exact mem_range_zeroSetInclusion hC h (hz ▸ y.val.property)
 
 omit hC in
-/-- **The restriction of an implicit atlas to a closed subthickening.** The closed invariant
-subsets `C_I ⊆ X_I` with `ψ_IJ⁻¹(C_I) = Z_IJ ∩ C_J`, with the restricted actions, Kuranishi maps,
+/-- **The restriction of an implicit atlas to a subthickening.** The invariant subsets
+`C_I ⊆ X_I` with `ψ_IJ⁻¹(C_I) = Z_IJ ∩ C_J`, with the restricted actions, Kuranishi maps,
 regular loci and footprint maps, carry the data and axioms of an implicit atlas other than its
 local product model, on the subset `Y` of the base corresponding to `C_∅`. -/
-noncomputable def restrictThickening (hC : 𝒜.IsClosedSubthickening C) (Y : Set X)
+noncomputable def restrictThickening (hC : 𝒜.IsSubthickening C) (Y : Set X)
     (hY : C ∅ = 𝒜.baseHomeomorph ⁻¹' Y) :
     ImplicitAtlas.Core Γ E ρ (fun I ↦ C I) (restrictAct act C hC.act_mem) Y where
   baseHomeomorph := 𝒜.baseHomeomorph.sets hY
   kuranishi := subKuranishi 𝒜 C
   continuous_kuranishi I α := (𝒜.continuous_kuranishi I α).comp continuous_subtypeVal
-  kuranishi_act I α g x := 𝒜.kuranishi_act I α g x
+  kuranishi_act I α g x := by
+    simpa only [subKuranishi_apply, coe_restrictAct_apply] using 𝒜.kuranishi_act I α g x
   regLocus I := Subtype.val ⁻¹' 𝒜.regLocus I
   isOpen_regLocus I := (𝒜.isOpen_regLocus I).preimage continuous_subtypeVal
-  act_mem_regLocus I g x hx := 𝒜.act_mem_regLocus I g x hx
+  act_mem_regLocus I g x hx := by
+    simpa only [mem_preimage, coe_restrictAct_apply] using 𝒜.act_mem_regLocus I g x hx
   footprintMap _ _ := subFootprintMap hC
   continuous_footprintMap _ _ h :=
     ((𝒜.continuous_footprintMap h).comp
-      (isClosedEmbedding_zeroSetInclusion hC.isClosed).continuous).subtype_mk _
-  footprintMap_act _ _ h g x hx := Subtype.ext
-    (𝒜.footprintMap_act h g (zeroSetInclusion x) (mem_kuranishiZeroSet_subKuranishi.1 hx))
+      isEmbedding_zeroSetInclusion.continuous).subtype_mk _
+  footprintMap_act _ _ h g x hx := Subtype.ext <| by
+    have hx' := mem_kuranishiZeroSet_subKuranishi.1 hx
+    rw [coe_restrictAct_apply] at hx'
+    rw [coe_subFootprintMap, coe_restrictAct_apply, coe_subFootprintMap,
+      ← 𝒜.footprintMap_act h g _ hx']
+    congr 1
+    ext
+    simp only [coe_zeroSetInclusion, coe_restrictAct_apply]
   footprintMap_self I x := Subtype.ext (𝒜.footprintMap_self I x)
   footprintMap_footprintMap _ _ _ hIJ hJK x hx hx' :=
     Subtype.ext (𝒜.footprintMap_footprintMap hIJ hJK (zeroSetInclusion x)
@@ -222,7 +213,7 @@ noncomputable def restrictThickening (hC : 𝒜.IsClosedSubthickening C) (Y : Se
   footprintMap_mem_range_iff _ _ _ hIJ hJK x := by
     rw [mem_range_subFootprintMap hC, mem_range_subFootprintMap hC]
     exact 𝒜.footprintMap_mem_range_iff hIJ hJK (zeroSetInclusion x)
-  isQuotientMap_footprintMap _ _ := isQuotientMap_subFootprintMap hC
+  isQuotientMap_footprintMap _ _ h := (isOpenQuotientMap_subFootprintMap hC h).isQuotientMap
   footprintMap_eq_footprintMap_iff _ _ h x y := by
     rw [Subtype.ext_iff]
     refine (𝒜.footprintMap_eq_footprintMap_iff h (zeroSetInclusion x)
@@ -231,7 +222,8 @@ noncomputable def restrictThickening (hC : 𝒜.IsClosedSubthickening C) (Y : Se
   mem_regLocus_of_footprintMap_mem _ _ h x hx :=
     𝒜.mem_regLocus_of_footprintMap_mem h (zeroSetInclusion x) hx
   eq_one_of_act_eq _ _ h x hx g hg hgx :=
-    𝒜.eq_one_of_act_eq h (zeroSetInclusion x) hx g hg (congrArg Subtype.val hgx)
+    𝒜.eq_one_of_act_eq h (zeroSetInclusion x) hx g hg <| by
+      simpa only [coe_restrictAct_apply, coe_zeroSetInclusion] using congrArg Subtype.val hgx
   exists_footprintMap_eq y := by
     obtain ⟨I, x, hreg, hx⟩ := 𝒜.exists_footprintMap_eq y.val
     have hxC : x.val ∈ C I := (hC.footprintMap_mem_iff _ x).1 <| by
@@ -252,6 +244,13 @@ theorem coe_baseHomeomorph_restrictThickening (x : C ∅) :
 theorem kuranishi_restrictThickening (I : Finset A) (α : I) (x : C I) :
     (𝒜.restrictThickening hC Y hY).kuranishi I α x = 𝒜.kuranishi I α x :=
   (rfl)
+
+/-- The extra obstructions `s_(J \ I)` of the restriction are the restrictions of those of `𝒜`. -/
+@[simp]
+theorem kuranishiSdiff_restrictThickening (I J : Finset A) (x : C J) :
+    kuranishiSdiff (𝒜.restrictThickening hC Y hY).kuranishi I J x =
+      kuranishiSdiff 𝒜.kuranishi I J x :=
+  funext fun _ ↦ by simp only [kuranishiSdiff_apply, kuranishi_restrictThickening]
 
 /-- The zero sets of the restriction are the zero sets of `𝒜` intersected with the
 subthickenings. -/

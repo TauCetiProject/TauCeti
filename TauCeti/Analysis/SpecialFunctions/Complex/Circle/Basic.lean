@@ -45,6 +45,7 @@ the integers.
 * `TauCeti.isPrimitiveRoot_expCircle`: its value at the class of `1 / n` is a primitive `n`-th
   root of unity; more generally, by `TauCeti.isPrimitiveRoot_expCircle_addOrderOf`, its value at
   a class of additive order `n` is.
+* `TauCeti.mem_range_expCircle_iff`: its values are exactly the complex roots of unity.
 * `CharacterModule.sum_expCircle`: the orthogonality relation
   `∑ m, e^{2πi χ(m)} = if χ = 0 then #M else 0` for a `ℚ/ℤ`-valued character `χ` of a finite
   abelian group `M`.
@@ -52,7 +53,7 @@ the integers.
   leaves `ω`, that is, `t ↦ ω * Circle.exp t` maps punctured neighbourhoods of `0` into punctured
   neighbourhoods of `ω`.
 * `Real.fourierChar_eq_one_iff`: the real Fourier character `x ↦ e^{2πi x}` takes the value `1`
-  exactly at the integers.
+  exactly at the integers; `Real.preimage_fourierChar_one` is the same fact as a preimage.
 
 ## References
 
@@ -161,6 +162,18 @@ theorem isPrimitiveRoot_expCircle_addOrderOf (x : AddCircle (1 : ℚ)) :
   rw [expCircle_coe, h]
   exact Complex.isPrimitiveRoot_exp_rat r
 
+/-- **The values of `expCircle` are the roots of unity**: a complex number is a value of
+`expCircle` exactly when some positive power of it is `1`. -/
+theorem mem_range_expCircle_iff {z : ℂ} : z ∈ Set.range expCircle ↔ ∃ n ≠ 0, z ^ n = 1 := by
+  refine ⟨?_, fun ⟨n, hn, hz⟩ ↦ ?_⟩
+  · rintro ⟨x, rfl⟩
+    induction x using QuotientAddGroup.induction_on with | H r =>
+    rw [expCircle_coe]
+    exact ⟨r.den, r.den_ne_zero, (Complex.isPrimitiveRoot_exp_rat r).pow_eq_one⟩
+  · have : NeZero n := ⟨hn⟩
+    obtain ⟨i, -, hi⟩ := (isPrimitiveRoot_expCircle n hn).eq_pow_of_pow_eq_one hz
+    exact ⟨i • ((1 / n : ℚ) : AddCircle (1 : ℚ)), by rw [AddChar.map_nsmul_eq_pow, hi]⟩
+
 end TauCeti
 
 namespace CharacterModule
@@ -213,5 +226,12 @@ theorem fourierChar_eq_one_iff {x : ℝ} : fourierChar x = 1 ↔ ∃ n : ℤ, x 
   constructor <;> intro h
   · nlinarith [pi_pos]
   · rw [h]; ring
+
+/-- The preimage of `1` under the real Fourier character `x ↦ e^{2πi x}` is `ℤ`. -/
+theorem preimage_fourierChar_one :
+    (fourierChar : ℝ → Circle) ⁻¹' {1} = Set.range ((↑) : ℤ → ℝ) := by
+  ext t
+  simp only [Set.mem_preimage, Set.mem_singleton_iff, fourierChar_eq_one_iff, Set.mem_range]
+  exact exists_congr fun _ ↦ eq_comm
 
 end Real

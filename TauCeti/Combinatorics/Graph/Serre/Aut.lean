@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Graph.Serre.Convex.Hull
-public import TauCeti.Combinatorics.Graph.Serre.Dist
+public import TauCeti.Combinatorics.Graph.Serre.Leaf
 public import TauCeti.Combinatorics.Graph.Serre.Iso
 public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.Algebra.Group.Action.Pointwise.Set.Basic
@@ -28,6 +28,10 @@ reversal and is compatible with the group law. Hence automorphisms preserve dist
 `n`-th power of an automorphism moves a vertex joined to its image by at most `|n|` times as
 much as the automorphism. In an acyclic graph an automorphism fixing two vertices fixes every
 dart of the reduced path between them, so the fixed vertices of an automorphism form a convex set.
+It also fixes a vertex as soon as it fixes the targets of two distinct darts issuing from it. In a
+finite tree, an automorphism fixing a vertex and moving only vertices of degree at least three is
+therefore the identity (`SerreGraph.IsTree.eq_one_of_three_le_degree`): a moved vertex farthest
+from the fixed one would have two darts leading away from it to fixed vertices.
 Automorphisms map convex sets of vertices to convex sets, commute with convex hulls, and map the
 darts induced by a set of vertices to the darts induced by its translate.
 
@@ -266,6 +270,21 @@ theorem isConvex_fixedBy (h : Γ.IsAcyclic) (φ : Γ.Aut) :
   rw [MulAction.mem_fixedBy, ← src_smul,
     smul_eq_of_mem_darts h φ (MulAction.mem_fixedBy.mp ha) (MulAction.mem_fixedBy.mp hb) hp he]
 
+/-- In an acyclic graph, an automorphism fixing the targets of two distinct darts with a common
+source fixes that source. -/
+theorem smul_src_eq_of_smul_tgt_eq (h : Γ.IsAcyclic) (φ : Γ.Aut) {e f : Γ.E} (hef : e ≠ f)
+    (hsrc : Γ.src e = Γ.src f) (he : φ • Γ.tgt e = Γ.tgt e) (hf : φ • Γ.tgt f = Γ.tgt f) :
+    φ • Γ.src f = Γ.src f := by
+  -- The reverse of `e` followed by `f` is a reduced path between the two fixed targets.
+  let p : Γ.Path (Γ.tgt e) (Γ.tgt f) :=
+    (Quiver.Path.nil.cons (Γ.dart (Γ.rev e))).cons ⟨f, by rw [tgt_rev, hsrc], rfl⟩
+  have hp : Path.IsReduced Γ p :=
+    (Path.isReduced_cons_cons Γ _ _ _).mpr
+      ⟨Path.isReduced_toPath Γ _, by simpa [dart_def] using hef.symm⟩
+  have hfp : f ∈ Path.darts Γ p :=
+    (Path.darts_cons Γ _ _).symm ▸ List.mem_append_right _ (List.mem_singleton_self f)
+  exact (isConvex_fixedBy h φ).src_mem he hf hp hfp
+
 /-! ### Translates of sets of vertices -/
 
 open scoped Pointwise in
@@ -302,6 +321,50 @@ theorem convexHull_smul_set (φ : Γ.Aut) (S : Set Γ.V) :
     (by rw [← Set.smul_set_subset_iff_subset_inv_smul_set]; exact subset_convexHull _)
 
 end Aut
+
+/-! ### Automorphisms of finite trees fixing a vertex -/
+
+variable {Γ}
+
+/-- **Automorphisms of finite trees fixing a vertex.** In a tree with finitely many vertices, an
+automorphism fixing a vertex `a` fixes every vertex, provided every vertex it moves has degree at
+least three. A moved vertex farthest from `a` would have two darts leading away from `a` to fixed
+vertices, which forces it to be fixed. -/
+theorem IsTree.smul_eq_of_three_le_degree [Finite Γ.V] (h : Γ.IsTree) (φ : Γ.Aut) {a : Γ.V}
+    (ha : φ • a = a) (hdeg : ∀ v, φ • v ≠ v → 3 ≤ Γ.degree v) (v : Γ.V) : φ • v = v := by
+  by_contra hv
+  -- A moved vertex `w` farthest from `a` has a dart `g` such that every other dart at `w` leads
+  -- to a fixed vertex.
+  obtain ⟨w, hw, g, -, hfar⟩ :=
+    h.exists_mem_forall_tgt_notMem (S := {x | φ • x ≠ x}) (fun h ↦ h ha) ⟨v, hv⟩
+  have key (e : Γ.E) (hes : Γ.src e = w) (her : e ≠ g) : φ • Γ.tgt e = Γ.tgt e :=
+    not_not.1 (hfar e hes her).2
+  obtain ⟨e₁, e₂, e₃, h₁, h₂, h₃, h₁₂, h₁₃, h₂₃⟩ := three_le_degree_iff.mp (hdeg w hw)
+  obtain ⟨e, f, hes, hfs, hef, her, hfr⟩ : ∃ e f, Γ.src e = w ∧ Γ.src f = w ∧ e ≠ f ∧
+      e ≠ g ∧ f ≠ g := by
+    by_cases hr₁ : e₁ = g
+    · exact ⟨e₂, e₃, h₂, h₃, h₂₃, fun h ↦ h₁₂ (hr₁.trans h.symm),
+        fun h ↦ h₁₃ (hr₁.trans h.symm)⟩
+    by_cases hr₂ : e₂ = g
+    · exact ⟨e₁, e₃, h₁, h₃, h₁₃, hr₁, fun h ↦ h₂₃ (hr₂.trans h.symm)⟩
+    · exact ⟨e₁, e₂, h₁, h₂, h₁₂, hr₁, hr₂⟩
+  apply hw
+  rw [← hfs]
+  exact Aut.smul_src_eq_of_smul_tgt_eq h.isAcyclic φ hef (hes.trans hfs.symm) (key e hes her)
+    (key f hfs hfr)
+
+/-- **Rigidity of automorphisms of finite trees.** In a tree with finitely many vertices, an
+automorphism fixing a vertex is the identity, provided every vertex it moves has degree at least
+three. -/
+theorem IsTree.eq_one_of_three_le_degree [Finite Γ.V] (h : Γ.IsTree) (φ : Γ.Aut) {a : Γ.V}
+    (ha : φ • a = a) (hdeg : ∀ v, φ • v ≠ v → 3 ≤ Γ.degree v) : φ = 1 := by
+  have hV := h.smul_eq_of_three_le_degree φ ha hdeg
+  refine Iso.ext (fun v ↦ by simpa [Aut.smul_vertex_def] using hV v) fun e ↦ ?_
+  have he : φ • e = e := h.isAcyclic.eq_of_src_eq_of_tgt_eq (by rw [Aut.src_smul, hV])
+    (by rw [Aut.tgt_smul, hV])
+  simpa [Aut.smul_dart_def] using he
+
+variable (Γ)
 
 /-- The trivial action of a monoid on a Serre graph maps no dart to its reverse. -/
 theorem one_apply_smul_ne_rev (M : Type*) [MulOneClass M] (g : M) (e : Γ.E) :

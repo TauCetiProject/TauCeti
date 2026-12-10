@@ -32,8 +32,10 @@ By the projection formula `f_*(z_X ⌢ f^*α) = f_*z_X ⌢ α` (`TopCat.singular
 (`TopCat.map_shriek`). So the kernel of `f_!` consists of classes killed by `d`
 (`TopCat.zsmul_eq_zero_of_shriek_eq_zero`), and `f_!` is injective when `d = ±1`
 (`TopCat.injective_shriek_of_isUnit`). The other composite `f_! ∘ f_*` is not `d • id` in
-general: for a degree-one map `T² → S²` collapsing the complement of a disc, `f_!` vanishes on
-`H₁(S²) = 0`, so `f_! ∘ f_*` kills `H₁(T²) = ℤ²`.
+general: for a map `T² → S²` of degree `±1`, such as the collapse of the complement of a disc,
+`f_!` vanishes on `H₁(S²) = 0`, so `f_! ∘ f_*` kills `H₁(T²) = ℤ²`
+(`TauCeti.HomologicalOrientation.shriek_singularHomologyMap_eq_zero_of_isZero`,
+`TauCeti.HomologicalOrientation.exists_shriek_singularHomologyMap_ne_degree_smul_torus`).
 
 If capping with the class of the constant unit cocycle is the identity, as it is for the
 coefficient morphisms of fundamental classes, then `z_Y = z_Y ⌢ 1` and `f^*1 = 1`, so `f_!` sends
@@ -62,7 +64,9 @@ same dimension, the augmentation of `f_!(y)` is `deg f` times that of `y`
 path-connected, `f_!` sends the class of a point of `N` to `deg f` times the class of a point of
 `M` (`TauCeti.HomologicalOrientation.shriek_singularHomology₀Section_eq_degree_smul`). For an
 orientation-preserving covering with `d` sheets this is the sum of the classes of the `d`
-preimages of the point.
+preimages of the point. Applied to `[N] ⌢ α` for a class `α ∈ Hⁿ(N; L)`, this computes the cap
+product of `[M]` with the pulled-back class: `[M] ⌢ f^*α = deg f • [x] ⟨α, [N]⟩`
+(`TauCeti.HomologicalOrientation.singularCapAddHom_singularCohomologyMap_eq_degree_smul`).
 
 ## Main definitions
 
@@ -83,10 +87,14 @@ preimages of the point.
   of closed oriented manifolds of the same dimension.
 * `TauCeti.HomologicalOrientation.zsmul_eq_zero_of_shriek_eq_zero`: the kernel of `f_!` is
   `deg(f)`-torsion.
+* `TauCeti.HomologicalOrientation.shriek_singularHomologyMap_eq_zero_of_isZero`: `f_! ∘ f_*`
+  vanishes in a degree in which the target has no homology.
 * `TauCeti.HomologicalOrientation.shriek_fundamentalClass`: `f_![N] = [M]`.
 * `TauCeti.HomologicalOrientation.singularHomology₀ε_shriek_eq_degree_smul` and
   `TauCeti.HomologicalOrientation.shriek_singularHomology₀Section_eq_degree_smul`: in degree zero
   `f_!` multiplies augmentations, and the classes of points, by `deg(f)`.
+* `TauCeti.HomologicalOrientation.singularCapAddHom_singularCohomologyMap_eq_degree_smul`:
+  `[M] ⌢ f^*α = deg f • [x] ⟨α, [N]⟩` for a top-degree class `α`.
 
 ## References
 
@@ -340,6 +348,20 @@ theorem shriek_comp (oO : HomologicalOrientation O G l) (hl : finrank ℝ G = l)
       (oM.shriek hm oN hn L f hq' hq'').comp (oN.shriek hn oO hl L g hq hq') :=
   TopCat.shriek_comp (TopCat.ofHom f) (TopCat.ofHom g) hq'' hq' hq _ _ _ _ _
 
+/-- **`f_! ∘ f_*` vanishes where the target has no homology.** For a map `f : M → N` of closed
+oriented manifolds and a degree `q` with `H_q(N; L) = 0`, the composite of `f_*` with the shriek
+map `f_! : H_q(N; L) → H_{q'}(M; L)` is zero. -/
+theorem shriek_singularHomologyMap_eq_zero_of_isZero (f : C(M, N)) (hq : p + q = n)
+    (hq' : p + q' = m)
+    (hN : IsZero (((singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj L).obj (TopCat.of N)))
+    (y : ((singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj L).obj (TopCat.of M)) :
+    oM.shriek hm oN hn L f hq hq'
+      ((((singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj L).map (TopCat.ofHom f)).hom y) =
+      0 := by
+  have := ModuleCat.isZero_iff_subsingleton.1 hN
+  rw [Subsingleton.elim ((((singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj L).map
+    (TopCat.ofHom f)).hom y) 0, map_zero]
+
 end Shriek
 
 section Degree
@@ -450,6 +472,26 @@ theorem shriek_singularHomology₀Section_eq_degree_smul [PathConnectedSpace M] 
       oM.degree oN hm f • (singularHomology₀Section L (X := TopCat.of M) x).hom r :=
   oM.shriek_singularHomology₀Section hm oN hn L f
     (oM.mapFundamentalClass_eq_degree_smul oN hm hn f) x y r
+
+/-- **Capping the fundamental class with a pulled-back top-degree class**: for a continuous map
+`f : M → N` of closed oriented manifolds of the same dimension `n` with `M` path-connected and `N`
+preconnected, and a class `α ∈ Hⁿ(N; L)`, `[M] ⌢ f^*α = deg f • [x] ⟨α, [N]⟩` for any point `x`
+of `M`. Here `⟨α, [N]⟩ ∈ L` is the augmentation of `[N] ⌢ α`, and `[x] r ∈ H₀(M; L)` is the class
+of `x` with coefficient `r`. -/
+theorem singularCapAddHom_singularCohomologyMap_eq_degree_smul [PathConnectedSpace M]
+    [PreconnectedSpace N] (f : C(M, N))
+    (α : (TopCat.of N).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ L n) (x : M) :
+    (TopCat.of M).singularCapAddHom ℤ (ρ_ _).inv (ρ_ L).hom (Nat.add_zero n)
+        (oM.fundamentalClass hm) ((TopCat.singularCohomologyMap (TopCat.ofHom f) n).hom α) =
+      oM.degree oN hm f • (singularHomology₀Section L (X := TopCat.of M) x).hom
+        (((TopCat.of N).singularHomology₀ε L).hom ((TopCat.of N).singularCapAddHom ℤ (ρ_ _).inv
+          (ρ_ L).hom (Nat.add_zero n) (oN.fundamentalClass hn) α)) := by
+  rw [← oM.shriek_singularCapAddHom hm oN hn L f (Nat.add_zero n) (Nat.add_zero n)]
+  -- On a path-connected space the augmentation of zeroth homology is injective.
+  refine (ConcreteCategory.injective_of_mono_of_preservesPullback
+    ((TopCat.of M).singularHomology₀ε L)) ?_
+  rw [oM.singularHomology₀ε_shriek_eq_degree_smul hm oN hn L f, map_zsmul]
+  simp
 
 end DegreeZero
 

@@ -24,7 +24,8 @@ that `f` parametrizes a symplectic submanifold. Each ambient tangent space then 
 
 `T_(f x) N = df_x(T_x M) ⊕ df_x(T_x M)^σ`,
 
-and the second summand, the *symplectic normal space* `(T M)^σ`, is a canonical complement of the
+and the second summand, the *symplectic normal space* `(T M)^σ`
+(`TauCeti.SmoothEmbedding.symplecticNormalSpace`), is a canonical complement of the
 tangent space. This file identifies the intrinsic normal space `T_(f x) N / df_x(T_x M)` of the
 embedding with it: every normal class contains exactly one vector of the symplectic complement,
 its **symplectic representative** (`TauCeti.SmoothEmbedding.symplecticNormalRepresentative`). This
@@ -43,6 +44,8 @@ Concretely, the symplectic representative of the class of `v` is `v - df_x u`, w
 tangent vector of `M` with `(f^* σ)(u, ·) = σ(v, df_x ·)`; it exists and is unique because
 `f^* σ` is nondegenerate
 (`TauCeti.SmoothEmbedding.symplecticNormalRepresentative_normalClass_eq_sub_mfderiv_inverse`).
+This `u` is the **tangential part** of `v` (`TauCeti.SmoothEmbedding.symplecticTangentialPart`),
+smooth along a smooth embedding (`TauCeti.SmoothEmbedding.contMDiff_symplecticTangentialPart`).
 Inverting the flat map of the pulled-back form `f^* σ` along `M` therefore makes the
 representatives depend smoothly on the base point and the normal vector: for a `C^n` embedding
 the map from the normal bundle to the ambient tangent bundle is `C^m` when `m + 1 ≤ n` and
@@ -56,11 +59,16 @@ is used.
 
 ## Main definitions
 
+* `TauCeti.SmoothEmbedding.symplecticNormalSpace`: the symplectic complement of the tangent space.
 * `TauCeti.SmoothEmbedding.normalSpaceSymplecticComplementEquiv`: the normal space at `x` is
   isomorphic to the symplectic complement of the tangent space.
 * `TauCeti.SmoothEmbedding.symplecticNormalRepresentative`: the symplectic representative of a
   normal class, as a continuous linear map into the ambient tangent space.
+* `TauCeti.SmoothEmbedding.symplecticNormalSpaceForm`: the restriction of `σ` to the symplectic
+  complement, a linear symplectic form there.
 * `TauCeti.SmoothEmbedding.symplecticNormalForm`: the linear symplectic form on each normal space.
+* `TauCeti.SmoothEmbedding.symplecticTangentialPart`: the tangential part of an ambient tangent
+  vector, the component in `T_x M` of the splitting `T_(f x) N = df_x(T_x M) ⊕ df_x(T_x M)^σ`.
 
 ## Main results
 
@@ -120,12 +128,60 @@ private theorem isSymplectic_tangentRange (f : SmoothEmbedding I J n M N)
     (hσ.symplecticFormAt (f x)).IsSymplectic (f.isImmersion.tangentRange x hn) :=
   IsNondegenerate.hasSymplecticTangentImages_iff_forall.1 h x
 
-/-- In a finite-dimensional manifold, a symplectic tangent space and its symplectic complement
-are topological complements. -/
-private theorem isTopCompl_tangentRange_orthogonal (f : SmoothEmbedding I J n M N)
+/-- The **symplectic normal space** of an embedding `f` at `x` for a nondegenerate two-form `σ`:
+the symplectic complement `df_x(T_x M)^σ` of the tangent space in `T_(f x) N`. -/
+def symplecticNormalSpace (f : SmoothEmbedding I J n M N) (hσ : σ.IsNondegenerate) (x : M)
+    (hn : n ≠ 0) : Submodule ℝ (TangentSpace J (f x)) :=
+  (hσ.symplecticFormAt (f x)).orthogonal (f.isImmersion.tangentRange x hn)
+
+omit [FiniteDimensional ℝ V] in
+/-- The symplectic normal space is the symplectic complement of the tangent range. -/
+theorem symplecticNormalSpace_def (f : SmoothEmbedding I J n M N) (hσ : σ.IsNondegenerate)
+    (x : M) (hn : n ≠ 0) :
+    f.symplecticNormalSpace hσ x hn =
+      (hσ.symplecticFormAt (f x)).orthogonal (f.isImmersion.tangentRange x hn) :=
+  (rfl)
+
+omit [FiniteDimensional ℝ V] in
+/-- An ambient tangent vector lies in the symplectic normal space exactly when `σ` pairs every
+tangent vector of the embedded submanifold with it to zero. -/
+@[simp]
+theorem mem_symplecticNormalSpace_iff {f : SmoothEmbedding I J n M N} {x : M} {hn : n ≠ 0}
+    {w : TangentSpace J (f x)} :
+    w ∈ f.symplecticNormalSpace hσ x hn ↔
+      ∀ u : TangentSpace I x, SmoothBundleForm.eval₂ σ (f x) (mfderiv I J f x u) w = 0 := by
+  simp [symplecticNormalSpace_def]
+
+/-- At a point of a symplectic submanifold embedding the symplectic normal space is a symplectic
+subspace. -/
+theorem isSymplectic_symplecticNormalSpace (f : SmoothEmbedding I J n M N)
     (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) :
-    Submodule.IsTopCompl (f.isImmersion.tangentRange x hn)
-      ((hσ.symplecticFormAt (f x)).orthogonal (f.isImmersion.tangentRange x hn)) := by
+    (hσ.symplecticFormAt (f x)).IsSymplectic (f.symplecticNormalSpace hσ x hn) :=
+  (isSymplectic_tangentRange f h x hn).orthogonal
+
+/-- The **fibre form of the symplectic normal space** of a symplectic submanifold embedding at
+`x`: the restriction of `σ_(f x)` to the symplectic complement of the tangent space, a linear
+symplectic form there. -/
+def symplecticNormalSpaceForm (f : SmoothEmbedding I J n M N)
+    (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) :
+    SymplecticForm (f.symplecticNormalSpace hσ x hn) :=
+  (hσ.symplecticFormAt (f x)).restrict _
+    (f.isSymplectic_symplecticNormalSpace h x hn).nondegenerate_restrict
+
+/-- The fibre form of the symplectic normal space evaluates as `σ`. -/
+@[simp]
+theorem symplecticNormalSpaceForm_apply (f : SmoothEmbedding I J n M N)
+    (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0)
+    (v w : f.symplecticNormalSpace hσ x hn) :
+    f.symplecticNormalSpaceForm h x hn v w = SmoothBundleForm.eval₂ σ (f x) v w := by
+  rw [symplecticNormalSpaceForm, SymplecticForm.restrict_apply,
+    IsNondegenerate.symplecticFormAt_apply]
+
+/-- In a finite-dimensional manifold, a symplectic tangent space and its symplectic complement,
+the symplectic normal space, are topological complements. -/
+theorem isTopCompl_tangentRange_symplecticNormalSpace (f : SmoothEmbedding I J n M N)
+    (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) :
+    Submodule.IsTopCompl (f.isImmersion.tangentRange x hn) (f.symplecticNormalSpace hσ x hn) := by
   have : FiniteDimensional ℝ (TangentSpace J (f x)) := inferInstanceAs (FiniteDimensional ℝ V)
   exact ⟨(isSymplectic_tangentRange f h x hn).isCompl,
     LinearMap.continuous_of_finiteDimensional _⟩
@@ -134,16 +190,15 @@ private theorem isTopCompl_tangentRange_orthogonal (f : SmoothEmbedding I J n M 
 embedding with the symplectic complement of its tangent space. -/
 def normalSpaceSymplecticComplementEquiv (f : SmoothEmbedding I J n M N)
     (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) :
-    f.isImmersion.NormalSpace x hn ≃L[ℝ] (hσ.symplecticFormAt (f x)).orthogonal
-        (f.isImmersion.tangentRange x hn) :=
-  f.normalSpaceComplementEquiv x hn (isTopCompl_tangentRange_orthogonal f h x hn)
+    f.isImmersion.NormalSpace x hn ≃L[ℝ] f.symplecticNormalSpace hσ x hn :=
+  f.normalSpaceComplementEquiv x hn (f.isTopCompl_tangentRange_symplecticNormalSpace h x hn)
 
 /-- The inverse of the symplectic-representative equivalence takes the normal class of a vector of
 the symplectic complement. -/
 @[simp]
 theorem normalSpaceSymplecticComplementEquiv_symm_apply (f : SmoothEmbedding I J n M N)
     (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0)
-    (v : (hσ.symplecticFormAt (f x)).orthogonal (f.isImmersion.tangentRange x hn)) :
+    (v : f.symplecticNormalSpace hσ x hn) :
     (f.normalSpaceSymplecticComplementEquiv h x hn).symm v = f.isImmersion.normalClass x hn v :=
   f.normalSpaceComplementEquiv_symm_apply x hn _ v
 
@@ -152,7 +207,7 @@ the unique vector of the class lying in the symplectic complement of the tangent
 def symplecticNormalRepresentative (f : SmoothEmbedding I J n M N)
     (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) :
     f.isImmersion.NormalSpace x hn →L[ℝ] TangentSpace J (f x) :=
-  f.complementRepresentative x hn (isTopCompl_tangentRange_orthogonal f h x hn)
+  f.complementRepresentative x hn (f.isTopCompl_tangentRange_symplecticNormalSpace h x hn)
 
 /-- The symplectic representative is the vector given by the symplectic-representative
 equivalence. -/
@@ -170,12 +225,11 @@ theorem normalClass_symplecticNormalRepresentative (f : SmoothEmbedding I J n M 
     f.isImmersion.normalClass x hn (f.symplecticNormalRepresentative h x hn v) = v :=
   f.normalClass_complementRepresentative x hn _ v
 
-/-- Symplectic representatives lie in the symplectic complement of the tangent space. -/
-theorem symplecticNormalRepresentative_mem_orthogonal (f : SmoothEmbedding I J n M N)
+/-- Symplectic representatives lie in the symplectic normal space. -/
+theorem symplecticNormalRepresentative_mem_symplecticNormalSpace (f : SmoothEmbedding I J n M N)
     (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0)
         (v : f.isImmersion.NormalSpace x hn) :
-    f.symplecticNormalRepresentative h x hn v ∈
-      (hσ.symplecticFormAt (f x)).orthogonal (f.isImmersion.tangentRange x hn) :=
+    f.symplecticNormalRepresentative h x hn v ∈ f.symplecticNormalSpace hσ x hn :=
   f.complementRepresentative_mem x hn _ v
 
 /-- The symplectic representative is the unique vector of the symplectic complement of the tangent
@@ -185,8 +239,7 @@ theorem symplecticNormalRepresentative_eq_iff (f : SmoothEmbedding I J n M N)
         (v : f.isImmersion.NormalSpace x hn)
     (w : TangentSpace J (f x)) :
     f.symplecticNormalRepresentative h x hn v = w ↔
-      w ∈ (hσ.symplecticFormAt (f x)).orthogonal (f.isImmersion.tangentRange x hn) ∧
-        f.isImmersion.normalClass x hn w = v :=
+      w ∈ f.symplecticNormalSpace hσ x hn ∧ f.isImmersion.normalClass x hn w = v :=
   f.complementRepresentative_eq_iff x hn _ v w
 
 /-- A vector of the symplectic complement is the symplectic representative of its own normal
@@ -194,7 +247,7 @@ class. -/
 @[simp]
 theorem symplecticNormalRepresentative_normalClass_of_mem (f : SmoothEmbedding I J n M N)
     (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) {w : TangentSpace J (f x)}
-    (hw : w ∈ (hσ.symplecticFormAt (f x)).orthogonal (f.isImmersion.tangentRange x hn)) :
+    (hw : w ∈ f.symplecticNormalSpace hσ x hn) :
     f.symplecticNormalRepresentative h x hn (f.isImmersion.normalClass x hn w) = w :=
   f.complementRepresentative_normalClass_of_mem x hn _ hw
 
@@ -202,7 +255,7 @@ theorem symplecticNormalRepresentative_normalClass_of_mem (f : SmoothEmbedding I
 theorem range_symplecticNormalRepresentative (f : SmoothEmbedding I J n M N)
     (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) :
     LinearMap.range (f.symplecticNormalRepresentative h x hn).toLinearMap =
-      (hσ.symplecticFormAt (f x)).orthogonal (f.isImmersion.tangentRange x hn) :=
+      f.symplecticNormalSpace hσ x hn :=
   f.range_complementRepresentative x hn _
 
 /-- Taking symplectic representatives is injective. -/
@@ -221,7 +274,7 @@ theorem eval₂_symplecticNormalRepresentative_mfderiv (f : SmoothEmbedding I J 
       (mfderiv I J f x w) = 0 := by
   rw [← IsNondegenerate.symplecticFormAt_apply hσ]
   exact SymplecticForm.mem_orthogonal_iff'.1
-    (f.symplecticNormalRepresentative_mem_orthogonal h x hn v) _ ⟨w, rfl⟩
+    (f.symplecticNormalRepresentative_mem_symplecticNormalSpace h x hn v) _ ⟨w, rfl⟩
 
 /-- Every tangent vector of the embedded submanifold pairs to zero under `σ` with a symplectic
 representative. -/
@@ -233,7 +286,7 @@ theorem eval₂_mfderiv_symplecticNormalRepresentative (f : SmoothEmbedding I J 
       (f.symplecticNormalRepresentative h x hn v) = 0 := by
   rw [← IsNondegenerate.symplecticFormAt_apply hσ]
   exact SymplecticForm.mem_orthogonal_iff.1
-    (f.symplecticNormalRepresentative_mem_orthogonal h x hn v) _ ⟨w, rfl⟩
+    (f.symplecticNormalRepresentative_mem_symplecticNormalSpace h x hn v) _ ⟨w, rfl⟩
 
 /-- The pairings `v ↦ σ(v, df_x ·)` of an ambient tangent vector with the tangent space of the
 embedded manifold, as covectors on `T_x M`. -/
@@ -303,29 +356,63 @@ theorem symplecticNormalRepresentative_normalClass_eq_sub_mfderiv_inverse
     exact sub_eq_zero.2 hpair.symm
   · rw [map_sub, Manifold.IsImmersion.normalClass_mfderiv, sub_zero]
 
+/-- The **tangential part** of an ambient tangent vector `v` along a symplectic submanifold
+`f : M → N`: the tangent vector `u` of `M` with `df_x u = v - r`, where `r` is the symplectic
+representative of the normal class of `v` (`SmoothEmbedding.mfderiv_symplecticTangentialPart`).
+With the symplectic projection, it splits `T_(f x) N` as `T_x M × (T_x M)^σ`. -/
+def symplecticTangentialPart (σ : SmoothTwoForm J N) (f : SmoothEmbedding I J n M N) (x : M) :
+    TangentSpace J (f x) →L[ℝ] TangentSpace I x :=
+  ((f.tangentPairing σ x).comp (mfderiv I J f x)).inverse.comp (f.tangentPairing σ x)
+
+omit [FiniteDimensional ℝ V] in
+/-- The tangential part of `v` inverts the induced form on the pairings `σ(v, df_x ·)`. -/
+private theorem symplecticTangentialPart_apply (σ : SmoothTwoForm J N)
+    (f : SmoothEmbedding I J n M N) (x : M) (v : TangentSpace J (f x)) :
+    symplecticTangentialPart σ f x v = ((f.tangentPairing σ x).comp (mfderiv I J f x)).inverse
+      ((flat σ (f x) v).comp (mfderiv I J f x)) := by
+  rw [symplecticTangentialPart, ContinuousLinearMap.comp_apply, tangentPairing_apply]
+
+/-- The tangential part of `v` is sent by `df_x` to `v` minus the symplectic representative of the
+normal class of `v`. -/
+theorem mfderiv_symplecticTangentialPart [FiniteDimensional ℝ E] (f : SmoothEmbedding I J n M N)
+    (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) (v : TangentSpace J (f x)) :
+    mfderiv I J f x (symplecticTangentialPart σ f x v) =
+      v - f.symplecticNormalRepresentative h x hn (f.isImmersion.normalClass x hn v) := by
+  rw [f.symplecticNormalRepresentative_normalClass_eq_sub_mfderiv_inverse h x hn _
+    (f.tangentPairing_comp_apply σ x) v, sub_sub_cancel, symplecticTangentialPart_apply]
+
+/-- The tangential part of the tangent vector `df_x u` of the submanifold is `u`. -/
+@[simp]
+theorem symplecticTangentialPart_mfderiv [FiniteDimensional ℝ E] (f : SmoothEmbedding I J n M N)
+    (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) (u : TangentSpace I x) :
+    symplecticTangentialPart σ f x (mfderiv I J f x u) = u := by
+  apply f.isImmersion.mfderiv_injective hn x
+  simp [mfderiv_symplecticTangentialPart f h x hn]
+
+/-- The tangential part of a symplectic representative is zero. -/
+@[simp]
+theorem symplecticTangentialPart_symplecticNormalRepresentative [FiniteDimensional ℝ E]
+    (f : SmoothEmbedding I J n M N) (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0)
+    (ν : f.isImmersion.NormalSpace x hn) :
+    symplecticTangentialPart σ f x (f.symplecticNormalRepresentative h x hn ν) = 0 := by
+  apply f.isImmersion.mfderiv_injective hn x
+  simp [mfderiv_symplecticTangentialPart f h x hn]
+
 end Pointwise
 
 /-! ### The normal symplectic form -/
 
 section NormalForm
 
-/-- The symplectic complement of a symplectic tangent space is symplectic, so `σ` restricts to it
-nondegenerately. -/
-private theorem nondegenerate_restrict_orthogonal (f : SmoothEmbedding I J n M N)
-    (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) :
-    ((hσ.symplecticFormAt (f x)).toBilinForm.restrict
-      ((hσ.symplecticFormAt (f x)).orthogonal (f.isImmersion.tangentRange x hn))).Nondegenerate :=
-  (SymplecticForm.isSymplectic_orthogonal_iff.2
-    (isSymplectic_tangentRange f h x hn)).nondegenerate_restrict
-
 /-- The **normal symplectic form** of a symplectic submanifold embedding at `x`: the linear
 symplectic form on the normal space under which two normal classes pair as their symplectic
 representatives under `σ`. It is the restriction of `σ` to the symplectic complement of the
-tangent space, transported to the normal space. -/
+tangent space (`TauCeti.SmoothEmbedding.symplecticNormalSpaceForm`), transported to the normal
+space. -/
 def symplecticNormalForm (f : SmoothEmbedding I J n M N)
     (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) :
     SymplecticForm (f.isImmersion.NormalSpace x hn) :=
-  ((hσ.symplecticFormAt (f x)).restrict _ (nondegenerate_restrict_orthogonal f h x hn)).transport
+  (f.symplecticNormalSpaceForm h x hn).transport
     (f.normalSpaceSymplecticComplementEquiv h x hn).symm.toLinearEquiv
 
 /-- The normal symplectic form pairs two normal classes as their symplectic representatives. -/
@@ -336,8 +423,8 @@ theorem symplecticNormalForm_apply (f : SmoothEmbedding I J n M N)
     f.symplecticNormalForm h x hn v w =
       SmoothBundleForm.eval₂ σ (f x) (f.symplecticNormalRepresentative h x hn v)
         (f.symplecticNormalRepresentative h x hn w) := by
-  rw [symplecticNormalForm, SymplecticForm.transport_apply, SymplecticForm.restrict_apply,
-    IsNondegenerate.symplecticFormAt_apply, ContinuousLinearEquiv.coe_symm_toLinearEquiv,
+  rw [symplecticNormalForm, SymplecticForm.transport_apply, symplecticNormalSpaceForm_apply,
+    ContinuousLinearEquiv.coe_symm_toLinearEquiv,
     ContinuousLinearEquiv.symm_symm, ← symplecticNormalRepresentative_apply,
     ← symplecticNormalRepresentative_apply]
 
@@ -363,7 +450,7 @@ theorem symplecticNormalForm_normalClass (f : SmoothEmbedding I J n M N)
 theorem symplecticNormalForm_normalClass_normalClass (f : SmoothEmbedding I J n M N)
     (h : hσ.HasSymplecticTangentImages I f) (x : M) (hn : n ≠ 0) (v : TangentSpace J (f x))
     {w : TangentSpace J (f x)}
-    (hw : w ∈ (hσ.symplecticFormAt (f x)).orthogonal (f.isImmersion.tangentRange x hn)) :
+    (hw : w ∈ f.symplecticNormalSpace hσ x hn) :
     f.symplecticNormalForm h x hn (f.isImmersion.normalClass x hn v)
         (f.isImmersion.normalClass x hn w) =
       SmoothBundleForm.eval₂ σ (f x) v w := by
@@ -429,6 +516,27 @@ theorem contMDiff_symplecticNormalRepresentative_normalClass (f : SmoothEmbeddin
     (fun x ↦ isInvertible_of_eval₂_mfderiv f h x hn (a x) (ha x)) ((contMDiff_flat σ).of_le hmtop)
     _ fun x v ↦
       f.symplecticNormalRepresentative_normalClass_eq_sub_mfderiv_inverse h x hn (a x) (ha x) v
+
+omit [FiniteDimensional ℝ V] in
+/-- **Smoothness of the tangential part.** Along a `C^n` symplectic submanifold embedding, the
+tangential part of an ambient tangent vector is a `C^m` map from the pulled-back ambient tangent
+bundle to the tangent bundle of the submanifold, for `m + 1 ≤ n` and `m + 1 ≤ ∞` (so `m` is
+finite or `∞`, not analytic). -/
+theorem contMDiff_symplecticTangentialPart (f : SmoothEmbedding I J n M N)
+    (h : hσ.HasSymplecticTangentImages I f) (hm : m + 1 ≤ n) (hm' : m + 1 ≤ ∞) :
+    ContMDiff (I.prod 𝓘(ℝ, V)) (I.prod 𝓘(ℝ, E)) m
+      (fun p : TotalSpace V ((f : M → N) *ᵖ (TangentSpace J)) ↦
+        (⟨p.proj, symplecticTangentialPart σ f p.proj p.snd⟩ : TangentBundle I M)) := by
+  have hn : n ≠ 0 := by rintro rfl; simp at hm
+  have : IsManifold I 1 M := .of_le (n := ∞) (by simp)
+  have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
+  have : IsManifold I (m + 1) M := .of_le hm'
+  have : IsManifold J (m + 1) N := .of_le hm'
+  exact (f.contMDiff_inverse_comp_mfderiv hm
+    (f.contMDiff_of_eval₂_mfderiv hm hm' (f.tangentPairing_comp_apply σ))
+    (fun x ↦ f.isInvertible_of_eval₂_mfderiv h x hn _ (f.tangentPairing_comp_apply σ x))
+    ((contMDiff_flat σ).of_le (le_self_add.trans hm'))).congr fun p ↦
+    congrArg (TotalSpace.mk p.proj) (symplecticTangentialPart_apply σ f p.proj p.snd)
 
 variable {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
 

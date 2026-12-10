@@ -53,7 +53,11 @@ and mod-two vanishing for the double loop space applies.
 
 The source identifies this kernel with the kernel of the map `i_{Q*}` induced by the constant loops
 `Q → 𝓛₀Q` on DG Morse homology with coefficients in the chains on the based loops of `𝓛₀Q`, through
-the fibration theorem; that identification is not formalized here.
+the fibration theorem. For the direct map of a Brown model that identification is
+`TauCeti.BrownModel.homologyMap_directMap_moorePathFromSingularHomologyIso_hom`, and the results of
+this file transfer to `ker i_{Q*}` as
+`TauCeti.BrownModel.exists_smul_ne_zero_homologyMap_directMap_constContractibleLoop` and
+`TauCeti.BrownModel.exists_ne_zero_homologyMap_directMap_constContractibleLoop_zmod_two`.
 
 ## Main definitions
 
@@ -173,6 +177,21 @@ theorem of_not_isMulTorsion (hd : d ≠ 0) {ℓ : ℕ} (h : ¬ IsMulTorsion (π_
 
 end HomotopyGroupsDetectDegree
 
+/-- **A group killed by a power of a divisor of `d` fails the third alternative.** If a power of
+`e` annihilates `π_{ℓ+3}(Q, x)` and `e ∣ d`, then some power `d ^ m`, `m ≥ 1`, annihilates
+`π_{ℓ+3}(Q, x)` as well. -/
+theorem not_forall_exists_zpow_pow_ne_one_of_isKilledBySomePower {ℓ e : ℕ}
+    (he : AddCommGrpCat.isKilledBySomePower e (AddCommGrpCat.of (Additive (π_ (ℓ + 3) Q x))))
+    (hed : (e : ℤ) ∣ d) : ¬ ∀ m : ℕ, 1 ≤ m → ∃ a : π_ (ℓ + 3) Q x, a ^ (d ^ m) ≠ 1 := by
+  intro hℓ
+  obtain ⟨n, hn⟩ := (AddCommGrpCat.prop_isKilledBySomePower_iff _ _).1 he
+  obtain ⟨a, ha⟩ := hℓ (n + 1) (Nat.le_add_left 1 n)
+  -- `e ^ n` divides `d ^ (n + 1)`, so `d ^ (n + 1)` kills `π_{ℓ+3}` as well.
+  obtain ⟨c, hc⟩ : (e : ℤ) ^ n ∣ d ^ (n + 1) :=
+    (pow_dvd_pow_of_dvd hed n).trans (pow_dvd_pow d n.le_succ)
+  refine ha (Additive.ofMul.injective ?_)
+  simpa [ofMul_zpow, hc, mul_smul] using hn (c • Additive.ofMul a)
+
 /-- **For `d = ±1` the alternatives say that a higher homotopy group is nontrivial.** If `d` is a
 unit of `ℤ`, the homotopy groups of `Q` at `x` detect `d` exactly when some
 `π_{j+2}(Q, x)` is nontrivial: the first such group has a nontrivial element `a`, and
@@ -281,13 +300,8 @@ theorem exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths
   · -- `π_{ℓ+3}` is annihilated by no power of `|d|`, so Hurewicz modulo that class applies.
     refine (TauCeti.exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths d.natAbs x
       (n := ℓ) fun hT ↦ ?_).imp fun i ⟨_, z, hz, hdz⟩ ↦ ⟨z, hz, fun h ↦ hdz ?_⟩
-    · obtain ⟨n, hn⟩ := (AddCommGrpCat.prop_isKilledBySomePower_iff _ _).1 hT
-      obtain ⟨a, ha⟩ := hℓ (n + 1) (Nat.le_add_left 1 n)
-      -- `|d| ^ n` divides `d ^ (n + 1)`, so `d ^ (n + 1)` kills `π_{ℓ+3}` as well.
-      obtain ⟨c, hc⟩ : ((d.natAbs : ℤ) ^ n) ∣ d ^ (n + 1) :=
-        (pow_dvd_pow_of_dvd (Int.natAbs_dvd.2 dvd_rfl) n).trans (pow_dvd_pow d n.le_succ)
-      refine ha (Additive.ofMul.injective ?_)
-      simpa [ofMul_zpow, hc, mul_smul] using hn (c • Additive.ofMul a)
+    · exact not_forall_exists_zpow_pow_ne_one_of_isKilledBySomePower hT
+        (Int.natAbs_dvd.2 dvd_rfl) hℓ
     · -- `d` and `|d|` kill the same elements.
       rcases Int.natAbs_eq d with hd | hd
       · rwa [← hd]

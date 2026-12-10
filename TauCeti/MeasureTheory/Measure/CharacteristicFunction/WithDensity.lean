@@ -1,0 +1,105 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+public import TauCeti.Analysis.Fourier.LpSpace
+import TauCeti.Analysis.Bochner.CharFun.Basic
+
+/-!
+# The characteristic function of a measure with a density
+
+On a finite-dimensional real inner product space `V`, the characteristic function of the measure
+`volume.withDensity g` is the Fourier integral of the density, read at a rescaled frequency:
+
+`charFun (volume.withDensity g) t = 𝓕 (fun x ↦ (g x).toReal) (-(2π)⁻¹ • t)`
+
+(`MeasureTheory.charFun_withDensity_eq_fourier`), since Mathlib's characteristic function uses the
+phase `exp (i ⟪x, t⟫)` and its Fourier integral the phase `exp (-2πi ⟪x, ξ⟫)`.
+
+Plancherel's theorem on `L¹ ∩ L²` (`MeasureTheory.Integrable.memLp_fourier_two`) then shows that
+a finite measure with a square-integrable density has a square-integrable characteristic function,
+and in particular so does a finite measure with a bounded density. On the line this is the
+converse half of the smoothing condition of the local limit theorem for densities: a sum of
+independent identically distributed summands with a bounded density has a characteristic
+function `φⁿ` whose square `|φ|²ⁿ` is integrable.
+
+## Main results
+
+* `MeasureTheory.charFun_withDensity_eq_fourier`: the characteristic function of a measure with a
+  density is the Fourier integral of the density at `-(2π)⁻¹ • t`.
+* `MeasureTheory.memLp_charFun_withDensity_two`: a finite measure with a square-integrable density
+  has a square-integrable characteristic function.
+* `MeasureTheory.memLp_charFun_withDensity_two_of_ae_le`: the same for a bounded density.
+
+## References
+
+* Sergey G. Bobkov and Arnaud Marsiglietti, *Asymptotic behavior of Rényi entropy in the central
+  limit theorem*, arXiv:1802.10212, §2, the paragraph after (2.1).
+-/
+
+public section
+
+open Complex
+open scoped ENNReal FourierTransform NNReal Real
+
+namespace MeasureTheory
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V] {g : V → ℝ≥0∞}
+
+/-- The characteristic function of `volume.withDensity g`, for an almost everywhere finite density
+`g`, is the Fourier integral of the density at `-(2π)⁻¹ • t`. -/
+theorem charFun_withDensity_eq_fourier (hg : AEMeasurable g) (hg_lt : ∀ᵐ x, g x < ∞) (t : V) :
+    charFun (volume.withDensity g) t = 𝓕 (fun x ↦ ((g x).toReal : ℂ)) (-(2 * π)⁻¹ • t) := by
+  rw [charFun_apply, integral_withDensity_eq_integral_toReal_smul₀ hg hg_lt, Real.fourier_eq']
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  have h : -2 * π * inner ℝ x (-(2 * π)⁻¹ • t) = inner ℝ x t := by
+    rw [inner_smul_right]
+    field_simp
+  simp only
+  rw [h, smul_eq_mul, Complex.real_smul, mul_comm]
+
+/-- **Plancherel for characteristic functions.** A measure `volume.withDensity g` whose density
+`g` is square integrable has a square-integrable characteristic function. (If the measure is not
+finite, its characteristic function is zero.) -/
+theorem memLp_charFun_withDensity_two (hg : AEMeasurable g)
+    (hg₂ : MemLp (fun x ↦ (g x).toReal) 2) :
+    MemLp (charFun (volume.withDensity g)) 2 := by
+  by_cases hfin : IsFiniteMeasure (volume.withDensity g)
+  swap
+  · rw [TauCeti.charFun_of_not_isFiniteMeasure hfin]
+    exact MemLp.zero
+  have hlt : ∫⁻ x, g x ≠ ∞ := isFiniteMeasure_withDensity_iff.mp hfin
+  have hint : Integrable (fun x ↦ ((g x).toReal : ℂ)) :=
+    (integrable_toReal_of_lintegral_ne_top hg hlt).ofReal
+  have hF := hint.memLp_fourier_two hg₂.ofReal
+  have hc : (-(2 * π) : ℝ) ≠ 0 := by simp [Real.pi_ne_zero]
+  have heq : charFun (volume.withDensity g) =
+      fun t ↦ 𝓕 (fun x ↦ ((g x).toReal : ℂ)) ((-(2 * π))⁻¹ • t) := by
+    ext t
+    rw [charFun_withDensity_eq_fourier hg (ae_lt_top' hg hlt), inv_neg]
+  rw [heq, memLp_iff, Measure.eLpNorm_comp_inv_smul volume _ hc]
+  exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hF.eLpNorm_lt_top
+
+/-- A measure `volume.withDensity g` with an almost everywhere bounded density has a
+square-integrable characteristic function. (If the measure is not finite, its characteristic
+function is zero.) -/
+theorem memLp_charFun_withDensity_two_of_ae_le (hg : AEMeasurable g) {C : ℝ≥0}
+    (hgC : ∀ᵐ x, g x ≤ C) : MemLp (charFun (volume.withDensity g)) 2 := by
+  by_cases hfin : IsFiniteMeasure (volume.withDensity g)
+  swap
+  · rw [TauCeti.charFun_of_not_isFiniteMeasure hfin]
+    exact MemLp.zero
+  refine memLp_charFun_withDensity_two hg ?_
+  have hint := integrable_toReal_of_lintegral_ne_top hg (isFiniteMeasure_withDensity_iff.mp hfin)
+  refine (memLp_two_iff_integrable_sq hint.aestronglyMeasurable).2 <|
+    (hint.const_mul C).mono' (hint.aestronglyMeasurable.pow 2) ?_
+  filter_upwards [hgC] with x hx
+  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), sq]
+  exact mul_le_mul_of_nonneg_right (ENNReal.toReal_le_coe_of_le_coe hx) ENNReal.toReal_nonneg
+
+end MeasureTheory

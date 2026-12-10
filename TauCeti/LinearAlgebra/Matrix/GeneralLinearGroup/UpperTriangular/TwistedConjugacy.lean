@@ -12,7 +12,9 @@ public import Mathlib.Algebra.Order.Archimedean.Basic
 -- `Valued` supplies the valuation topology on `K`, `Matrix m m K`, and `GL m K`.
 public import Mathlib.Topology.Algebra.Valued.ValuationTopology
 -- `TauCeti.mem_map_iwahoriOne_iff`, `diagGL_mem_map_iwahoriOne_iff`, and Iwahori conjugation.
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
+public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 -- `TauCeti.mem_map_iwahoriOne_iff_valued`, `isOpen_map_iwahoriOne`, `isCompact_map_iwahoriOne`.
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Iwahori
 -- `Valued.continuous_of_valuation_eq`.
@@ -291,5 +293,36 @@ theorem exists_inv_mul_mul_map_eq_diagGL_mul [MulArchimedean Γ₀ˣ]
     exact (Valuation.isEquiv_valuation_valuationSubring Valued.v).lt_one_iff_lt_one.mp
       (by simpa [d] using hX_diag i)
   · rw [map_mul, hX, twistedConj, mul_inv_cancel_left]
+
+/-- Every `δ ∈ I₁ · diag(t) · I₁` is `σ`-conjugate by `k ∈ I₁` to `diag(t * d)` with
+`diag(d) ∈ I₁`, and the same `k` conjugates `N_σ(δ)` to `N_σ(diag(t * d))`. -/
+theorem exists_twisted_conj_diagGL_and_twistedNorm_conj {K Γ₀ m : Type*} [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] [Valued K Γ₀] [MulArchimedean Γ₀ˣ]
+    [CompactSpace (Valued.v (R := K)).valuationSubring] [Fintype m] [LinearOrder m]
+    {σ : K →+* K} {p : ℕ} (hv : ∀ x : K, Valued.v (σ x) = Valued.v x) (hσ : σ ^ p = 1)
+    (hp : 0 < p) {t : m → Kˣ} (ht_mono : StrictMono fun i : m ↦ Valued.v (t i : K))
+    {δ : GL m K} (hδ : δ ∈ DoubleCoset.doubleCoset (diagGL t)
+      ((iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K)))
+      ((iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K)))) :
+    ∃ k ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K)),
+      ∃ d : m → Kˣ, diagGL d ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+          (GeneralLinearGroup.map (algebraMap _ K)) ∧
+        k⁻¹ * δ * GeneralLinearGroup.map σ k = diagGL (t * d) ∧
+        k⁻¹ * MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p δ * k =
+          MonoidHom.twistedNorm (GeneralLinearGroup.map σ) p (diagGL (t * d)) := by
+  have hσ_surj : Function.Surjective σ := Function.RightInverse.surjective (g := ⇑(σ ^ (p - 1)))
+    fun y ↦ by
+      rw [← RingHom.comp_apply, ← RingHom.mul_def, ← pow_succ', Nat.sub_add_cancel hp, hσ,
+        RingHom.one_def, RingHom.id_apply]
+  have h_period (k : GL m K) : (GeneralLinearGroup.map σ)^[p] k = k := by
+    rw [GeneralLinearGroup.map_iterate, hσ, RingHom.one_def, GeneralLinearGroup.map_id,
+      MonoidHom.id_apply]
+  obtain ⟨k, hk, d, hd, h_conj⟩ := exists_inv_mul_mul_map_eq_diagGL_mul ht_mono σ hv hσ_surj hδ
+  have htw := MonoidHom.twistedNorm_mul_mul_inv_apply (GeneralLinearGroup.map σ) p k⁻¹ δ
+  rw [map_inv, inv_inv, h_conj, h_period k⁻¹, inv_inv] at htw
+  exact ⟨k, hk, d, hd, h_conj, htw.symm⟩
 
 end TauCeti

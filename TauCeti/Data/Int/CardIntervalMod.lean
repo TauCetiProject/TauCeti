@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Int.CardIntervalMod
+import Mathlib.Algebra.Ring.Divisibility.Basic
+import TauCeti.Algebra.Order.Floor.Abs
 
 /-!
-# An upper bound for the integers of an interval with given residue
+# Bounds for the integers of an interval with given residue
 
 Mathlib's `Int.Ico_filter_modEq_card` counts the integers of `[a, b)` congruent to `v` modulo
 `r > 0` exactly, as a difference of two ceilings. For estimates, the useful consequence is the
@@ -18,7 +20,21 @@ contains at most `(L / r + 1) ^ n` points of any one residue class modulo `r`.
 For `q > 0`, the integers `x` of `[a, b)` with `q ∣ t - k x`, for any `t` and `k`, are congruent
 to each other modulo `q / gcd(q, k)`, so there are at most `gcd(q, k) #(Ico a b) / q + 1` of
 them, where `#(Ico a b)` is `b - a` when `a ≤ b` and `0` otherwise, so that the interval may be
-empty (`Int.card_Ico_filter_dvd_sub_mul_le`).
+empty (`Int.card_Ico_filter_dvd_sub_mul_le`). Similarly, a closed interval `[a, b]` contains at
+most `(b - a).toNat / q + 1` multiples of `q : ℕ` (`Int.card_Icc_filter_dvd_le`).
+
+For the integers of `(a, b]`, `Int.abs_card_Ioc_filter_modEq_sub_div_lt` is the two-sided form:
+the count differs from `(b - a) / r` by less than one.
+`Nat.abs_card_Ioc_filter_modEq_sub_div_lt` is the same statement for natural endpoints, modulus
+and residue. This is the remainder bound for a sieve
+on an arithmetic progression.
+
+## Provenance
+
+`Int.card_Icc_filter_dvd_le` is adapted from `grh-lean`
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+PBC), `grh/src/New/Congruences/Lifting/SidePoints.lean`
+(`New.Lift.card_filter_dvd_Icc_le`), generalized to arbitrary integer intervals `Finset.Icc a b`.
 -/
 
 public section
@@ -75,4 +91,61 @@ theorem card_Ico_filter_dvd_sub_mul_le (t k : ℤ) {q : ℤ} (hq : 0 < q) (a b :
     rw [filter_false_of_mem fun x _ ↦ h x, card_empty, Nat.cast_zero]
     positivity
 
+/-- An interval `[a, b]` of integers, possibly empty, contains at most `(b - a).toNat / q + 1`
+multiples of `q : ℕ`. For `q = 0` the only multiple is `0`. -/
+theorem card_Icc_filter_dvd_le (a b : ℤ) (q : ℕ) :
+    #{k ∈ Finset.Icc a b | (q : ℤ) ∣ k} ≤ (b - a).toNat / q + 1 := by
+  rcases Nat.eq_zero_or_pos q with rfl | hq
+  · suffices #{k ∈ Finset.Icc a b | (0 : ℤ) ∣ k} ≤ 1 by simpa using this
+    exact Finset.card_le_one.2 fun x hx y hy ↦ by
+      have hx0 : x = 0 := zero_dvd_iff.1 (Finset.mem_filter.1 hx).2
+      have hy0 : y = 0 := zero_dvd_iff.1 (Finset.mem_filter.1 hy).2
+      rw [hx0, hy0]
+  by_cases hab : a ≤ b
+  · have hq_pos : (0 : ℤ) < q := Int.natCast_pos.2 hq
+    have h_card : #(Finset.Icc (0 : ℤ) ((b - a).toNat / q : ℕ)) = (b - a).toNat / q + 1 := by
+      rw [Int.card_Icc, sub_zero]
+      norm_cast
+    rw [← h_card]
+    refine Finset.card_le_card_of_injOn (fun k ↦ (k - a) / q) ?_ ?_
+    · intro k hk
+      obtain ⟨h_lower, h_upper⟩ := Finset.mem_Icc.1 (Finset.mem_filter.1 hk).1
+      refine Finset.mem_coe.2 (Finset.mem_Icc.2 ⟨Int.ediv_nonneg (by omega) hq_pos.le, ?_⟩)
+      exact_mod_cast Int.ediv_le_ediv hq_pos (by omega : k - a ≤ (b - a).toNat)
+    · intro k hk l hl h_eq
+      obtain ⟨-, x, rfl⟩ := Finset.mem_filter.1 hk
+      obtain ⟨-, y, rfl⟩ := Finset.mem_filter.1 hl
+      simp only [sub_eq_neg_add _ a, Int.add_mul_ediv_left _ _ hq_pos.ne', add_right_inj] at h_eq
+      rw [h_eq]
+  · simp [Finset.Icc_eq_empty hab]
+
+/-- An interval `(a, b]` of integers with `a ≤ b` contains `(b - a) / r` integers congruent to `v`
+modulo `r > 0`, up to an error of absolute value less than one, whatever the residue `v`. -/
+theorem abs_card_Ioc_filter_modEq_sub_div_lt {r : ℤ} (hr : 0 < r) {a b : ℤ} (hab : a ≤ b)
+    (v : ℤ) : |(#{x ∈ Ioc a b | x ≡ v [ZMOD r]} : ℚ) - ((b : ℚ) - a) / r| < 1 := by
+  have hr' : (0 : ℚ) < r := by exact_mod_cast hr
+  have hcard : ((#{x ∈ Ioc a b | x ≡ v [ZMOD r]} : ℤ) : ℚ) =
+      ((max (⌊((b : ℚ) - v) / r⌋ - ⌊((a : ℚ) - v) / r⌋) 0 : ℤ) : ℚ) := by
+    rw [Ioc_filter_modEq_card _ _ hr]
+  have hmono : ⌊((a : ℚ) - v) / r⌋ ≤ ⌊((b : ℚ) - v) / r⌋ :=
+    Int.floor_mono (div_le_div_of_nonneg_right
+      (sub_le_sub_right (by exact_mod_cast hab) _) hr'.le)
+  have hsplit : ((b : ℚ) - a) / r = ((b : ℚ) - v) / r - ((a : ℚ) - v) / r := by ring
+  rw [Int.cast_natCast] at hcard
+  rw [hcard, max_eq_left (sub_nonneg.2 hmono), hsplit]
+  exact Int.abs_floor_sub_floor_sub_lt _ _
+
 end Int
+
+namespace Nat
+
+/-- An interval `(a, b]` of naturals with `a ≤ b` contains `(b - a) / r` integers congruent to `v`
+modulo `r > 0`, up to an error of absolute value less than one, whatever the residue `v`. -/
+theorem abs_card_Ioc_filter_modEq_sub_div_lt {r : ℕ} (hr : 0 < r) {a b : ℕ} (hab : a ≤ b)
+    (v : ℕ) : |(#{x ∈ Ioc a b | x ≡ v [MOD r]} : ℚ) - ((b : ℚ) - a) / r| < 1 := by
+  have h := Int.abs_card_Ioc_filter_modEq_sub_div_lt (r := r) (by exact_mod_cast hr)
+    (a := a) (b := b) (by exact_mod_cast hab) v
+  rw [← Nat.Ioc_filter_modEq_cast a b, card_map] at h
+  simpa only [Int.cast_natCast] using h
+
+end Nat

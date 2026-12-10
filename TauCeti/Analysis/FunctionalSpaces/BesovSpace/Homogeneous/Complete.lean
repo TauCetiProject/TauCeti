@@ -103,8 +103,8 @@ private theorem exists_summable_two_rpow_mul_norm_block_neg_and_tsum_le
   -- The weighted block norms `2^{js} ‖Pⱼ u‖_p` form an `ℓ^q` sequence.
   have hsum (u : HomogeneousBesovSpace F φ s p q) : Summable fun k : ℕ ↦
       (2 : ℝ) ^ (Module.finrank ℝ E * p.toReal⁻¹ * (-k : ℤ)) * ‖u.block (-k)‖ := by
-    refine ((memℓp_norm_iff.2 u.weightedBlocks.prop).summable_two_rpow_mul_neg
-      (fun _ ↦ norm_nonneg _) hs).congr fun k ↦ ?_
+    refine ((memℓp_norm_iff.2 u.weightedBlocks.prop).summable_two_rpow_mul_neg hs).congr
+      fun k ↦ ?_
     rw [norm_weightedBlocks_apply, ← mul_assoc, Real.rpow_sub_mul_mul_rpow_mul two_pos]
   rcases hs with hs | ⟨rfl, hq⟩
   · -- The weights `2^{-k (n/p - s)}` decay geometrically, and `2^{-ks} ‖P₋ₖ u‖_p ≤ ‖u‖`.
@@ -203,7 +203,9 @@ variable (F φ s p q) in
 potential `J^{s-1}`, as a bounded linear map into `Lᵖ`. -/
 private def highFrequencyLp : HomogeneousBesovSpace F φ s p q →L[ℂ] Lp F p (volume : Measure E) :=
   .ofTendstoOfInjective (besselPotential E F (1 - s) ∘L Lp.toTemperedDistributionCLM F volume p)
-    ((besselPotential_injective _).comp Lp.toTemperedDistribution_injective)
+    (by
+      rw [ContinuousLinearMap.coe_comp]
+      exact (besselPotential_injective _).comp Lp.toTemperedDistribution_injective)
     (fun b ↦ blockSum F φ s p q 0 b) exists_tendsto_blockSum_atTop_and_norm_le.choose_spec
 
 /-- The realisation is the sum of its low-frequency part and of `J^{1-s}` of its high-frequency

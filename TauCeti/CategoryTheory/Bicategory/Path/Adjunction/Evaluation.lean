@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.FullyFaithful
 public import TauCeti.CategoryTheory.Bicategory.Path.Adjunction.Basic
 public import TauCeti.CategoryTheory.Bicategory.Path.Functor
+public import TauCeti.CategoryTheory.Bicategory.Adj.Functor
 
 /-!
 # Specified adjunctions under path evaluation
@@ -19,6 +20,12 @@ trips recover the full unit and counit, even when one of the paths is empty.
 
 The inverse reflects the adjunction along the locally fully faithful evaluation pseudofunctor.
 No strictness of the ambient bicategory is assumed.
+
+Evaluation also lifts to the bicategory of specified path adjunctions, using
+`Pseudofunctor.mapAdj`. Its local functors are equivalences on the categories of
+specified adjunctions and conjugate pairs, not just on adjunctions with fixed adjoints.
+The singleton pseudofunctor's action on specified adjunctions agrees with `toPaths`,
+so its identity and composite comparisons apply to transferred singleton adjunctions.
 
 ## References
 
@@ -97,5 +104,35 @@ theorem liftAdjunction_toPath (adj : f ⊣ g) :
   · erw [liftAdjunction_counit, Adjunction.toPaths_counit]
     erw [Path.evalComp_toPath, Path.evalCons_cons]
     exact Category.id_comp _
+
+variable (B)
+
+/-- Evaluation of specified path adjunctions is an equivalence on each hom-category.
+Every ambient adjunction is represented by its lift between singleton paths. -/
+instance adjunctionEvaluationIsEquivalence (a b : Paths B) :
+    ((evaluation B).mapAdj.mapFunctor (Adj.mk a) (Adj.mk b)).IsEquivalence where
+  essSurj := {
+    mem_essImage f := by
+      refine ⟨Adj.Hom.mk (liftAdjunction (a := a) (b := b)
+        f.l.toPath f.r.toPath f.adj), ⟨eqToIso ?_⟩⟩
+      exact congrArg Adj.Hom.mk (mapAdjunction_liftAdjunction
+        (a := a) (b := b) f.l.toPath f.r.toPath f.adj) }
+
+variable {B}
+
+/-- Mapping a specified adjunction by the singleton pseudofunctor agrees with transferring it
+to singleton paths. -/
+@[simp]
+theorem singleton_mapAdjunction {a b : B} {f : a ⟶ b} {g : b ⟶ a} (adj : f ⊣ g) :
+    (singleton B).mapAdjunction adj = adj.toPaths := by
+  ext
+  · simp only [Pseudofunctor.mapAdjunction_unit, singleton_mapId_inv, singleton_map₂,
+      singleton_mapComp_hom, Adjunction.toPaths_unit]
+    -- Path vertical composition is composition in the ambient hom-category.
+    erw [Paths.comp₂_def, Paths.comp₂_def, Category.id_comp, Category.comp_id]
+  · simp only [Pseudofunctor.mapAdjunction_counit, singleton_mapComp_inv, singleton_map₂,
+      singleton_mapId_hom, Adjunction.toPaths_counit]
+    -- Path vertical composition is composition in the ambient hom-category.
+    erw [Paths.comp₂_def, Paths.comp₂_def, Category.id_comp, Category.comp_id]
 
 end TauCeti.Bicategory.Paths

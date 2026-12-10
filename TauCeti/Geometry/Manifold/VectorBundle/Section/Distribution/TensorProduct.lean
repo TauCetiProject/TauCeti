@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.Pushforward
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel
+import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Transpose
 
 /-!
 # External tensor products of distribution densities on manifolds
@@ -43,7 +44,9 @@ From the characterization:
   that of `T`, then `f × g` is proper on the support of `S ⊠ T`
   (`TauCeti.BundleTest.IsProperOnSupport.tensorProduct`) and
   `(f × g)_* (S ⊠ T) = f_* S ⊠ g_* T` (`TauCeti.BundleTest.pushforward_tensorProduct`), and
-  likewise for pushforward along proper maps (`TauCeti.BundleTest.pushforwardCLM_tensorProduct`).
+  likewise for pushforward along proper maps (`TauCeti.BundleTest.pushforwardCLM_tensorProduct`);
+* **Fubini's theorem**: for values in a commutative algebra, `S ⊠ T` evaluated on a swapped test
+  `Φ ∘ swap` is `T ⊠ S` evaluated on `Φ` (`TauCeti.BundleTest.tensorProduct_swapCLM`).
 
 The support bound is the localization step behind the wave front set bound for tensor products,
 and the product of two distributions on a manifold is the pullback of their external tensor
@@ -58,6 +61,7 @@ product along the diagonal.
 * `TauCeti.BundleTest.dsupport_tensorProduct_subset`, `TauCeti.BundleTest.dsupport_tensorProduct`:
   its support.
 * `TauCeti.BundleTest.pushforward_tensorProduct`: compatibility with pushforward.
+* `TauCeti.BundleTest.tensorProduct_swapCLM`: Fubini's theorem, swapping the factors.
 
 ## References
 
@@ -292,16 +296,9 @@ omit [FiniteDimensional ℝ F] [K.Boundaryless] [IsManifold K ∞ X] [SigmaCompa
 support of `S ⊠ T`. -/
 theorem IsProperOnSupport.tensorProduct (hS : IsProperOnSupport ⇑S f)
     (hT : IsProperOnSupport ⇑T g) : IsProperOnSupport ⇑(tensorProduct S T) (f.prodMap g) := by
-  rw [isProperOnSupport_iff]
-  intro L hL
-  refine ((hS.isCompact (hL.image continuous_fst)).prod
-    (hT.isCompact (hL.image continuous_snd))).of_isClosed_subset
-    ((isClosed_dsupport _).inter (hL.isClosed.preimage (f.prodMap g).contMDiff.continuous))
-    fun z hz ↦ ?_
-  obtain ⟨hz, hzL⟩ := hz
-  obtain ⟨hzS, hzT⟩ := dsupport_tensorProduct_subset S T hz
-  exact ⟨⟨hzS, _, hzL, by rw [ContMDiffMap.prodMap_apply]⟩,
-    ⟨hzT, _, hzL, by rw [ContMDiffMap.prodMap_apply]⟩⟩
+  rw [ContMDiffMap.coe_prodMap]
+  exact hS.prodMap hT (dsupport_tensorProduct_subset S T) f.contMDiff.continuous
+    g.contMDiff.continuous
 
 /-- **Pushforward commutes with the tensor product.** If `f` is proper on the support of `S` and
 `g` on that of `T`, then `(f × g)_* (S ⊠ T) = f_* S ⊠ g_* T`. -/
@@ -334,5 +331,25 @@ theorem pushforwardCLM_tensorProduct (hf : IsProperMap f) (hg : IsProperMap g)
     rw [ContMDiffMap.prodMap_apply]
 
 end Pushforward
+
+/-! ### Swapping the factors -/
+
+/-- **Fubini's theorem for distribution densities on manifolds.** The tensor product `S ⊠ T`
+evaluated on a swapped test `Φ ∘ swap` is `T ⊠ S` evaluated on `Φ`, where `swap (x, y) = (y, x)`
+(`TauCeti.BundleTest.swapCLM`), for functionals with values in a commutative algebra `A'` such as
+`ℝ` or `ℂ`. -/
+theorem tensorProduct_swapCLM {A' : Type*} [NormedCommRing A'] [NormedAlgebra ℝ A']
+    [CompleteSpace A'] (S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] A')
+    (T : BundleTest J ℝ (Trivial N ℝ) →L_c[ℝ] A')
+    (Φ : BundleTest (J.prod I) ℝ (Trivial (N × M) ℝ)) :
+    tensorProduct S T (swapCLM Φ) = tensorProduct T S Φ := by
+  -- `T ⊠ S` is the kernel of the transpose of `(φ, ψ) ↦ S φ * T ψ`, whose kernel is `S ⊠ T`. The
+  -- functionals `→L_c[ℝ]` of compact convergence are a type synonym of `→L[ℝ]`, read as such by
+  -- `TauCeti.BundleTest.eq_comp_swapCLM_of_tensor` as in `TauCeti.BundleTest.eq_tensorProduct_iff`.
+  have h := eq_comp_swapCLM_of_tensor (B := fun φ ψ ↦ S φ * T ψ)
+    (K := (tensorProduct S T : BundleTest (I.prod J) ℝ (Trivial (M × N) ℝ) →L[ℝ] A'))
+    (K' := (tensorProduct T S : BundleTest (J.prod I) ℝ (Trivial (N × M) ℝ) →L[ℝ] A'))
+    (tensorProduct_tensor S T) fun ψ φ ↦ (tensorProduct_tensor T S ψ φ).trans (mul_comm _ _)
+  exact (DFunLike.congr_fun h Φ).symm
 
 end TauCeti.BundleTest

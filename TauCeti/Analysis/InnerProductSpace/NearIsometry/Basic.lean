@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Trace
+import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.ProjectionBounds
 
 /-!
 # Near isometries in mean square
@@ -92,29 +93,19 @@ theorem isNearIsometry_of_sq_frobenius_le {A : S →ₗ[𝕜] T} {ε : ℝ} (hε
     (h : UnitarilyInvariantSeminorm.frobenius 𝕜 S S (A.adjoint ∘ₗ A - 1) ^ 2 ≤
       ε ^ 2 * finrank 𝕜 S) :
     A.IsNearIsometry ε := by
-  -- On each subspace `U`, `‖A pr_U‖² - dim U` is the Hilbert–Schmidt inner product of `pr_U` with
-  -- `A† A - 1`, and Cauchy–Schwarz bounds it by `√(dim U) · ε √(dim S) ≤ ε dim S`.
+  -- On each subspace `U`, `|‖A pr_U‖² - dim U| ≤ √(dim U) · ‖A† A - 1‖_F`, and
+  -- `√(dim U) · ε √(dim S) ≤ ε dim S`.
   intro U
-  set p : S →ₗ[𝕜] S := (U.starProjection : S →ₗ[𝕜] S)
-  have h_diff : UnitarilyInvariantSeminorm.frobenius 𝕜 S T (A ∘ₗ p) ^ 2 - finrank 𝕜 U =
-      RCLike.re (trace 𝕜 S (p.adjoint ∘ₗ (A.adjoint ∘ₗ A - 1))) := by
-    have h_dim : ((UnitarilyInvariantSeminorm.frobenius 𝕜 S S p ^ 2 : ℝ) : 𝕜) =
-        trace 𝕜 S (p.adjoint ∘ₗ 1) := by
-      simpa [Module.End.one_eq_id] using sq_frobenius_comp_starProjection (1 : S →ₗ[𝕜] S) U
-    rw [comp_sub, map_sub, map_sub, ← sq_frobenius_comp_starProjection, ← h_dim,
-      sq_frobenius_starProjection, RCLike.ofReal_re, RCLike.ofReal_re]
   set D := UnitarilyInvariantSeminorm.frobenius 𝕜 S S (A.adjoint ∘ₗ A - 1)
-  have h_bound : UnitarilyInvariantSeminorm.frobenius 𝕜 S S p * D ≤ ε * finrank 𝕜 S := by
+  have h_bound : √(finrank 𝕜 U : ℝ) * D ≤ ε * finrank 𝕜 S := by
     refine (abs_le_of_sq_le_sq' ?_ (by positivity)).2
-    calc (UnitarilyInvariantSeminorm.frobenius 𝕜 S S p * D) ^ 2
+    calc (√(finrank 𝕜 U : ℝ) * D) ^ 2
         ≤ finrank 𝕜 S * (ε ^ 2 * finrank 𝕜 S) := by
-          rw [mul_pow, sq_frobenius_starProjection]
+          rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)]
           gcongr
           exact_mod_cast U.finrank_le
       _ = (ε * finrank 𝕜 S) ^ 2 := by ring
-  have h_cs := (RCLike.abs_re_le_norm _).trans
-    ((norm_trace_adjoint_comp_le p (A.adjoint ∘ₗ A - 1)).trans h_bound)
-  linarith [(abs_le.1 h_cs).1]
+  linarith [(abs_le.1 (A.abs_sq_frobenius_comp_starProjection_sub_finrank_le U)).1]
 
 /-- **Projecting a near isometry.** If `A` is a near isometry with error `ε` and the orthogonal
 projection `pr` of the target misses at most `δ dim S` of the squared Frobenius seminorm of `A`,

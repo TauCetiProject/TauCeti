@@ -7,6 +7,10 @@ module
 
 public import Mathlib.Topology.MetricSpace.Contracting
 
+import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Data.Fintype.Order
+
 /-!
 # Iterated function systems and their attractors
 
@@ -14,7 +18,8 @@ An iterated function system `F : TauCeti.IFS ι X` on a metric space `X` is a fa
 `F i : X → X`, indexed by `i : ι`, together with numbers `F.ratio i` in the open interval `(0, 1)`
 such that `F i` is Lipschitz with constant `F.ratio i`. The ratio is data: it is a prescribed upper
 bound for the Lipschitz constant, not the Lipschitz constant itself. An attractor of `F` is a
-nonempty compact set `K` with `⋃ i, F i '' K = K` (`TauCeti.IFS.IsAttractor`).
+nonempty compact set `K` with `⋃ i, F i '' K = K` (`TauCeti.IFS.IsAttractor`). A system restricts
+to every set that each of its maps sends into itself (`TauCeti.IFS.restrict`), keeping its ratios.
 
 A word `w = [i₁, …, iₙ]` has the composite `F.wordMap w = F i₁ ∘ ⋯ ∘ F iₙ` (the first letter is
 applied last) and the ratio `F.wordRatio w = F.ratio i₁ * ⋯ * F.ratio iₙ`; the empty word has the
@@ -26,7 +31,10 @@ identity and the ratio `1`. The composite of a word is Lipschitz with the ratio 
 An attractor is the union of its images under the words of each fixed length
 (`TauCeti.IFS.IsAttractor.iUnion_wordMap_image_eq`), and the image of a set under the word `w`
 has diameter at most `F.wordRatio w` times the diameter of the set
-(`TauCeti.IFS.ediam_wordMap_image_le`, `TauCeti.IFS.diam_wordMap_image_le`).
+(`TauCeti.IFS.ediam_wordMap_image_le`, `TauCeti.IFS.diam_wordMap_image_le`). A fixed point of
+one of the maps lies in every attractor (`TauCeti.IFS.IsAttractor.mem_of_isFixedPt`), and for
+finitely many maps the images of a point of an attractor under all words are dense in it
+(`TauCeti.IFS.IsAttractor.closure_range_wordMap`).
 An empty index type has no attractor (`TauCeti.IFS.not_isAttractor_of_isEmpty`), and a singleton
 is an attractor exactly when its point is fixed by every map
 (`TauCeti.IFS.isAttractor_singleton_iff`).
@@ -40,7 +48,7 @@ is an attractor exactly when its point is fixed by every map
 
 public section
 
-open Function Metric Set
+open Filter Function Metric Set Topology
 open scoped NNReal ENNReal
 
 namespace TauCeti
@@ -126,6 +134,16 @@ theorem maxRatio_lt_one [Finite ι] : F.maxRatio < 1 := by
     rw [maxRatio, ← hi]
     exact F.ratio_lt_one i
 
+/-- For finitely many maps, `F.maxRatio ^ n * c` tends to `0`. -/
+theorem tendsto_maxRatio_pow_mul [Finite ι] (c : ℝ) :
+    Tendsto (fun n : ℕ ↦ (F.maxRatio : ℝ) ^ n * c) atTop (𝓝 0) := by
+  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one F.maxRatio.coe_nonneg
+    (by exact_mod_cast F.maxRatio_lt_one)).mul_const c
+
+/-- For finitely many maps, the least ratio is positive. -/
+theorem iInf_ratio_pos [Finite ι] [Nonempty ι] : 0 < ⨅ i, F.ratio i :=
+  Finite.lt_ciInf_iff.2 F.ratio_pos
+
 /-! ### Words -/
 
 /-- The composite `F i₁ ∘ ⋯ ∘ F iₙ` of the maps along the word `w = [i₁, …, iₙ]`; the first letter
@@ -164,6 +182,12 @@ theorem wordRatio_cons (i : ι) (w : List ι) : F.wordRatio (i :: w) = F.ratio i
 theorem wordRatio_append (v w : List ι) : F.wordRatio (v ++ w) = F.wordRatio v * F.wordRatio w := by
   simp [wordRatio]
 
+/-- The ratio of the word `[v 0, …, v (n - 1)]` is the product of the ratios of its letters. -/
+@[simp]
+theorem wordRatio_ofFn {n : ℕ} (v : Fin n → ι) :
+    F.wordRatio (List.ofFn v) = ∏ k, F.ratio (v k) := by
+  simp [wordRatio, List.map_ofFn, List.prod_ofFn]
+
 theorem wordRatio_pos (w : List ι) : 0 < F.wordRatio w := by
   induction w with
   | nil => simp
@@ -180,6 +204,12 @@ theorem wordRatio_le_maxRatio_pow (w : List ι) : F.wordRatio w ≤ F.maxRatio ^
   | nil => simp
   | cons i w ih =>
     simpa [pow_succ'] using mul_le_mul' (F.ratio_le_maxRatio i) ih
+
+/-- The ratio of a word is at most that of each of its prefixes. -/
+theorem wordRatio_le_of_prefix {v w : List ι} (h : v <+: w) : F.wordRatio w ≤ F.wordRatio v := by
+  obtain ⟨u, rfl⟩ := h
+  rw [wordRatio_append]
+  exact mul_le_of_le_one_right' (F.wordRatio_le_one u)
 
 /-- The composite of the maps along a word is Lipschitz with the ratio of the word. -/
 theorem lipschitzWith_wordMap (w : List ι) : LipschitzWith (F.wordRatio w) (F.wordMap w) := by
@@ -198,6 +228,45 @@ word times the diameter of the set. -/
 theorem diam_wordMap_image_le (w : List ι) {s : Set X} (hs : Bornology.IsBounded s) :
     diam (F.wordMap w '' s) ≤ F.wordRatio w * diam s :=
   (F.lipschitzWith_wordMap w).diam_image_le s hs
+
+/-! ### Restriction to an invariant set -/
+
+/-- The restriction of an iterated function system to a set `s` that every map sends into itself:
+the system on the subtype `s` with the restricted maps and the same ratios. -/
+def restrict (s : Set X) (hs : ∀ i, MapsTo (F i) s s) : IFS ι s where
+  toFun i := (hs i).restrict
+  ratio := F.ratio
+  ratio_pos := F.ratio_pos
+  ratio_lt_one := F.ratio_lt_one
+  lipschitz i := ((F.lipschitz i).comp (LipschitzWith.subtypeVal s)).subtype_mk _ |>.weaken
+    (by simp)
+
+@[simp]
+theorem coe_restrict_apply (s : Set X) (hs : ∀ i, MapsTo (F i) s s) (i : ι) (x : s) :
+    (F.restrict s hs i x : X) = F i x :=
+  (rfl)
+
+@[simp]
+theorem ratio_restrict (s : Set X) (hs : ∀ i, MapsTo (F i) s s) :
+    (F.restrict s hs).ratio = F.ratio :=
+  (rfl)
+
+@[simp]
+theorem wordRatio_restrict (s : Set X) (hs : ∀ i, MapsTo (F i) s s) :
+    (F.restrict s hs).wordRatio = F.wordRatio :=
+  (rfl)
+
+@[simp]
+theorem maxRatio_restrict (s : Set X) (hs : ∀ i, MapsTo (F i) s s) :
+    (F.restrict s hs).maxRatio = F.maxRatio :=
+  (rfl)
+
+@[simp]
+theorem coe_wordMap_restrict (s : Set X) (hs : ∀ i, MapsTo (F i) s s) (w : List ι) (x : s) :
+    ((F.restrict s hs).wordMap w x : X) = F.wordMap w x := by
+  induction w with
+  | nil => simp
+  | cons i w ih => simp [ih]
 
 /-! ### Attractors -/
 
@@ -267,6 +336,31 @@ diameter of the attractor (Hutchinson 1981, 3.1(3)(ii)). -/
 theorem diam_wordMap_image_le (hK : F.IsAttractor K) (w : List ι) :
     diam (F.wordMap w '' K) ≤ F.wordRatio w * diam K :=
   F.diam_wordMap_image_le w hK.isCompact.isBounded
+
+/-- A fixed point of one of the maps of the system lies in every attractor. -/
+theorem mem_of_isFixedPt (hK : F.IsAttractor K) {i : ι} {x : X} (hx : IsFixedPt (F i) x) :
+    x ∈ K := by
+  obtain ⟨y, hy⟩ := hK.nonempty
+  obtain ⟨z, hzK, hz, -⟩ := ContractingWith.exists_fixedPoint' hK.isCompact.isComplete
+    (hK.mapsTo i) ((F.contractingWith i).restrict _) hy (edist_ne_top _ _)
+  exact (F.contractingWith i).fixedPoint_unique' hx hz ▸ hzK
+
+/-- For finitely many maps, the images of any point of an attractor under all words are dense in
+the attractor (Hutchinson 1981, 3.1(3)(iii)). -/
+theorem closure_range_wordMap [Finite ι] (hK : F.IsAttractor K) {p : X} (hp : p ∈ K) :
+    closure (range fun w : List ι ↦ F.wordMap w p) = K := by
+  refine (closure_minimal (range_subset_iff.2 fun w ↦ hK.wordMap_image_subset w
+    (mem_image_of_mem _ hp)) hK.isCompact.isClosed).antisymm fun x hx ↦ ?_
+  refine Metric.mem_closure_iff.2 fun ε hε ↦ ?_
+  obtain ⟨n, hn⟩ := ((F.tendsto_maxRatio_pow_mul (diam K)).eventually (gt_mem_nhds hε)).exists
+  obtain ⟨w, rfl, z, hz, rfl⟩ := hK.exists_mem_wordMap_image hx n
+  refine ⟨_, mem_range_self w, lt_of_le_of_lt ?_ hn⟩
+  calc dist (F.wordMap w z) (F.wordMap w p) ≤ F.wordRatio w * dist z p :=
+        (F.lipschitzWith_wordMap w).dist_le_mul z p
+    _ ≤ (F.maxRatio : ℝ) ^ w.length * diam K := by
+        gcongr
+        · exact_mod_cast F.wordRatio_le_maxRatio_pow w
+        · exact dist_le_diam_of_mem hK.isCompact.isBounded hz hp
 
 end IsAttractor
 

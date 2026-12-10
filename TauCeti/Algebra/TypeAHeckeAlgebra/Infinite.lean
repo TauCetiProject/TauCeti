@@ -9,6 +9,7 @@ public import Mathlib.Algebra.FreeAlgebra
 public import Mathlib.Algebra.RingQuot
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.Algebra.Algebra.Subalgebra.Prefix
+public import TauCeti.Algebra.Algebra.Tower
 public import TauCeti.GroupTheory.SpecificGroups.Braid.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Lattice
 import Mathlib.Tactic.LinearCombination
@@ -337,6 +338,37 @@ theorem stage_le_iff {n : ℕ} {S : Subalgebra R (InfiniteTypeAHeckeAlgebra R q)
 /-- The stages increase with the number of strands. -/
 theorem stage_mono : Monotone (stage R q) :=
   fun _ _ hmn ↦ stage_le_iff.2 fun _ hi ↦ T_mem_stage (by omega)
+
+section RightStage
+
+open MulOpposite
+
+/-- Right multiplication by the preceding stage, expressed as an action of its opposite ring.
+Install this action locally when using the right coset basis or forming an induced module. -/
+noncomputable abbrev rightStageModule (n : ℕ) :
+    Module (stage R q n)ᵐᵒᵖ (stage R q (n + 1)) :=
+  Module.compHom _ (Subalgebra.inclusion (stage_mono n.le_succ)).toRingHom.op
+
+attribute [local instance] rightStageModule
+
+/-- The right action is multiplication by the included element of the preceding stage. -/
+@[simp]
+theorem rightStageModule_smul (n : ℕ) (b : (stage R q n)ᵐᵒᵖ)
+    (x : stage R q (n + 1)) :
+    b • x = x * Subalgebra.inclusion (stage_mono n.le_succ) (unop b) := (rfl)
+
+/-- Restriction of the right-stage action agrees with the coefficient-ring action. -/
+instance isScalarTower_rightStage (n : ℕ) :
+    IsScalarTower R (stage R q n)ᵐᵒᵖ (stage R q (n + 1)) :=
+  (AlgHom.op (Subalgebra.inclusion (stage_mono n.le_succ))).isScalarTower_compHom
+
+/-- Left multiplication by the larger stage commutes with the right action of the smaller one. -/
+instance smulCommClass_rightStage (n : ℕ) :
+    SMulCommClass (stage R q (n + 1)) (stage R q n)ᵐᵒᵖ (stage R q (n + 1)) :=
+  SMul.comp.smulCommClass' (α := stage R q (n + 1)) (β := stage R q (n + 1))
+    (Subalgebra.inclusion (stage_mono n.le_succ)).toRingHom.op
+
+end RightStage
 
 /-- On at most one strand there are no generators, so the stage consists of the scalars. -/
 theorem stage_eq_bot_of_le_one {n : ℕ} (h : n ≤ 1) : stage R q n = ⊥ := by

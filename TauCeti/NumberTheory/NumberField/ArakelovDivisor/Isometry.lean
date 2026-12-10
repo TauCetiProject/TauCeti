@@ -63,7 +63,7 @@ theorem exists_coe_apply_eq_mul_and_add_principal_eq_of_isometryEquiv
   -- The modules: `J = f I`.
   have hJ : J = spanSingleton _ f * I :=
     e.toLinearEquiv.toLinearMap.eq_spanSingleton_mul_of_surjective e.toLinearEquiv.surjective hf
-  simp only [LinearEquiv.coe_coe, HermitianMetric.IsometryEquiv.coe_toLinearEquiv] at hf
+  simp only [LinearEquiv.coe_toLinearMap, HermitianMetric.IsometryEquiv.coe_toLinearEquiv] at hf
   obtain ⟨x₀, hx₀I, hx₀⟩ := Submodule.exists_mem_ne_zero_of_ne_bot
     ((FractionalIdeal.coeToSubmodule_ne_bot).mpr (Units.ne_zero (D.finitePart⁻¹)))
   set x₀' : I := ⟨x₀, hx₀I⟩

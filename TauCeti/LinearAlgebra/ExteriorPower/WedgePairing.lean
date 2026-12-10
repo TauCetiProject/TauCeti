@@ -20,6 +20,7 @@ wedge product of pure exterior products concatenates their vector families. Pair
 trivialisation in a specified top degree gives the wedge pairing by composing the wedge product
 with that trivialisation; the degree transports disappear after identifying the degree with the
 finrank, and a wedge pairing is the trivialisation of the exterior-algebra product of its arguments.
+In particular, rescaling the trivialisation by `α` rescales the wedge pairing by `α`.
 On the exterior-power bases induced by a basis `b`, the wedge pairing of `e_s` and `e_t` is the
 shuffle sign of `s` times the volume of `b` when `s` and `t` are disjoint, and zero otherwise. For
 the basis-induced trivialisation `b.exteriorPowerFinrankEquiv`, the volume of `b.topVector` is `1`,
@@ -120,6 +121,18 @@ theorem wedgePairing_apply_eq_of_coe_mul_eq (vol : ⋀[R]^(Module.finrank R M) M
     rintro d e rfl f w w' hw
     exact congrArg f (Subtype.ext hw)
   exact key _ _ _ _ (by simpa using h)
+
+/-- Rescaling the trivialisation rescales the wedge pairing: if `vol' = α • vol`, then the wedge
+pairing for `vol'` is `α` times the wedge pairing for `vol`. -/
+theorem wedgePairing_apply_of_apply_eq_mul {vol vol' : ⋀[R]^(Module.finrank R M) M ≃ₗ[R] R}
+    (hkl : k + l = Module.finrank R M) {α : R} (h : ∀ z, vol' z = α * vol z)
+    (x : ⋀[R]^k M) (y : ⋀[R]^l M) :
+    wedgePairing vol' hkl x y = α * wedgePairing vol hkl x y := by
+  -- Both pairings are their trivialisation applied to the product `x * y` in the top degree.
+  have hz : (x : ExteriorAlgebra R M) * y ∈ ⋀[R]^(Module.finrank R M) M :=
+    hkl ▸ coe_wedge x y ▸ (wedge R M k l x y).property
+  rw [wedgePairing_apply_eq_of_coe_mul_eq vol' hkl x y ⟨_, hz⟩ rfl,
+    wedgePairing_apply_eq_of_coe_mul_eq vol hkl x y ⟨_, hz⟩ rfl, h]
 
 /-- For a free module of finrank `n = k + l` and any linear functional `vol` on `⋀^n M`,
 precomposing `wedge` followed by `vol` with the exterior powers of an endomorphism `f` scales it

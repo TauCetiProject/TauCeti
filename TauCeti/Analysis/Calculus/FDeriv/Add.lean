@@ -26,6 +26,15 @@ corresponding point of the segment between their derivatives
 
 The derivative of the composition `y ↦ f (c - y)` with a point reflection is `-f'(c - y)`
 (`TauCeti.fderiv_comp_const_sub`).
+
+Subtracting a constant does not change the derivative, as an equality of functions
+(`TauCeti.fderiv_sub_const_fun`).
+
+If `f (x + a) = f x + b` for every `x`, then the derivative of `f` is invariant under the
+translation by `a` (`TauCeti.fderiv_add_eq_of_forall_add_eq_add`).
+
+The affine map `z ↦ w + A (z - c)` given by a continuous linear map `A` has derivative `A`
+everywhere (`ContinuousLinearMap.hasFDerivAt_const_add_comp_sub`).
 -/
 
 public section
@@ -78,7 +87,34 @@ theorem fderiv_comp_const_sub {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
   ext v
   simpa [Function.comp_def, sub_eq_add_neg, fderiv_comp_add_left] using congr($h v)
 
+/-- Subtracting a constant does not change the derivative: the function form of
+`fderiv_sub_const`, as `deriv_sub_const_fun` is for `deriv`. -/
+@[simp]
+theorem fderiv_sub_const_fun {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : E → F} (c : F) : fderiv 𝕜 (f · - c) = fderiv 𝕜 f :=
+  funext fun _ ↦ fderiv_sub_const c
+
+/-- If translating the argument of `f` by `a` translates its value by `b`, then the derivative of
+`f` is invariant under the translation by `a`; no differentiability hypothesis is needed. -/
+theorem fderiv_add_eq_of_forall_add_eq_add {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : E → F} {a : E} {b : F} (hf : ∀ x, f (x + a) = f x + b) (x : E) :
+    fderiv 𝕜 f (x + a) = fderiv 𝕜 f x := by
+  have h := congrArg (fun F ↦ fderiv 𝕜 F x) (funext hf : (fun y ↦ f (y + a)) = _)
+  simpa only [fderiv_comp_add_right, fderiv_add_const] using h
+
 end TauCeti
+
+namespace ContinuousLinearMap
+
+/-- The affine map `z ↦ w + A (z - c)` has derivative `A` everywhere. -/
+theorem hasFDerivAt_const_add_comp_sub {𝕜 E F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (A : E →L[𝕜] F) (w : F) (c x : E) : HasFDerivAt (fun z ↦ w + A (z - c)) A x :=
+  (hasFDerivAt_const_add_iff w).2 ((hasFDerivAt_comp_sub c).2 A.hasFDerivAt)
+
+end ContinuousLinearMap
 
 namespace LinearMap
 

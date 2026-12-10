@@ -14,6 +14,8 @@ public import Mathlib.RingTheory.LocalRing.ResidueField.Defs
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.TwoBlockLabel
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 
+import Mathlib.Algebra.CharP.Basic
+import Mathlib.Algebra.CharP.CharAndCard
 import Mathlib.Data.Nat.Prime.Int
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.Periodic
@@ -235,6 +237,11 @@ theorem even : Even N := by
   · simpa using hN
   · cases T.isEven 0 <;> simp_all
 
+include T in
+/-- A Frobenius cycle has at least two letters, since its length is even and nonzero. -/
+theorem two_le_numLetters : 2 ≤ N :=
+  Nat.one_lt_of_ne_zero_of_even T.neZero.ne T.even
+
 /-- The parity of every letter is determined by the parity of the letter `0`. The two cycles may
 have different target rings. -/
 theorem isEven_eq_of_isEven_zero_eq {S : Type*} [CommRing S] {T : FrobeniusCycle W R N}
@@ -251,6 +258,18 @@ theorem e_ne_zero : T.e ≠ 0 := fun h ↦ by
   have h5 := T.five_le_pow
   rw [h, pow_zero] at h5
   omega
+
+/-- The prime of a Frobenius cycle is not a unit in the source local ring. -/
+theorem not_isUnit_natCast_p : ¬ IsUnit (T.p : W) := by
+  have := T.neZero
+  have := T.finite_residueField
+  let : Fintype (ResidueField W) := Fintype.ofFinite _
+  have : Fact T.p.Prime := ⟨T.prime⟩
+  have hdvd : T.p ∣ Fintype.card (ResidueField W) := by
+    rw [← Nat.card_eq_fintype_card, T.card_residueField, ← pow_mul]
+    exact dvd_pow_self _ (mul_ne_zero T.e_ne_zero (NeZero.ne N))
+  intro h
+  exact not_isUnit_prime_of_dvd_card hdvd (by simpa using h.map (residue W))
 
 /-- The cycle prime `p` is at most the Frobenius power `P = p ^ e`. -/
 theorem p_le_P : T.p ≤ T.P := by
@@ -282,6 +301,19 @@ theorem ext {T T' : FrobeniusCycle W R N} (hι : T.ι = T'.ι) (hisEven : T.isEv
   subst hp he hι hpar hw
   rfl
 
+/-- One of `2 b` and `2 b + 1` is `j` with `i - j` an even letter. -/
+theorem exists_div_two_eq_and_isEven_sub (i : ZMod N) (b : ℕ) :
+    ∃ j : ℕ, j / 2 = b ∧ T.isEven (i - j) = true := by
+  have h : T.isEven (i - (2 * b : ℕ)) = !T.isEven (i - (2 * b + 1 : ℕ)) := by
+    rw [← T.isEven_add_one]
+    congr 1
+    push_cast
+    ring
+  cases h' : T.isEven (i - (2 * b : ℕ))
+  · refine ⟨2 * b + 1, by omega, ?_⟩
+    cases h2 : T.isEven (i - ((2 * b + 1 : ℕ) : ZMod N)) <;> simp_all
+  · exact ⟨2 * b, by omega, h'⟩
+
 /-- Iterating the Frobenius congruences: `ι (s + j) y ≡ ι s y ^ P ^ j` modulo `p`. -/
 theorem dvd_ι_add_natCast_sub_pow (s : ZMod N) (y : W) (j : ℕ) :
     (T.p : R) ∣ T.ι (s + j) y - T.ι s y ^ T.P ^ j := by
@@ -294,6 +326,12 @@ theorem dvd_ι_add_natCast_sub_pow (s : ZMod N) (y : W) (j : ℕ) :
     have h := dvd_add hstep (ih.trans (sub_dvd_pow_sub_pow _ _ T.P))
     rw [sub_add_sub_cancel, ← pow_mul, ← pow_succ] at h
     rwa [Nat.cast_succ, ← add_assoc]
+
+/-- In characteristic `p`, advancing by `j` letters raises each value to `P ^ j`. -/
+theorem ι_add_natCast [CharP R T.p] (s : ZMod N) (a : W) (j : ℕ) :
+    T.ι (s + j) a = T.ι s a ^ T.P ^ j := by
+  have h := T.dvd_ι_add_natCast_sub_pow s a j
+  rwa [CharP.cast_eq_zero, zero_dvd_iff, sub_eq_zero] at h
 
 /-- The letter maps send the maximal ideal into `p R`. -/
 theorem dvd_ι_of_mem_maximalIdeal {y : W} (hy : y ∈ maximalIdeal W) (s : ZMod N) :
@@ -367,9 +405,29 @@ theorem isDeep_iff (r : ℕ) (x : Fin k × ZMod N) :
 instance (r : ℕ) : DecidablePred (T.IsDeep (k := k) r) := fun x ↦
   decidable_of_iff _ (T.isDeep_iff r x).symm
 
+/-- Shifting the letter by one swaps deep and shallow, so half of the letters make `(b, s)`
+deep. -/
+theorem two_mul_sum_isDeep [NeZero N] (r : ℕ) (b : Fin k) :
+    2 * ∑ s : ZMod N, (if T.IsDeep r (b, s) then 1 else 0) = N := by
+  have h_pair (s : ZMod N) : (if T.IsDeep r (b, s + 1) then 1 else 0) +
+      (if T.IsDeep r (b, s) then 1 else 0) = 1 := by
+    simp only [isDeep_iff, T.isEven_add_one]
+    cases T.isEven s <;> by_cases hb : r ≤ (b : ℕ) <;> simp [hb]
+  have h_shift : ∑ s : ZMod N, (if T.IsDeep r (b, s + 1) then 1 else 0) =
+      ∑ s : ZMod N, (if T.IsDeep r (b, s) then 1 else 0) :=
+    Equiv.sum_comp (Equiv.addRight (1 : ZMod N)) fun s ↦ if T.IsDeep r (b, s) then 1 else 0
+  have h := Finset.sum_congr rfl fun s (_ : s ∈ Finset.univ) ↦ h_pair s
+  rw [Finset.sum_add_distrib, h_shift] at h
+  simpa [two_mul] using h
+
 /-- `depth r β` is the degree of `x ^ β` in the variables that are deep for `r`. -/
 noncomputable def depth (r : ℕ) : (Fin k × ZMod N →₀ ℕ) →+ ℕ :=
   Finsupp.weight fun x ↦ if T.IsDeep r x then 1 else 0
+
+/-- Depth is the weighted degree that assigns weight one to deep variables and zero to the rest. -/
+theorem depth_eq_weight (r : ℕ) :
+    T.depth (k := k) r = Finsupp.weight (fun x ↦ if T.IsDeep r x then 1 else 0) :=
+  (rfl)
 
 /-- Unfolding `depth`. -/
 theorem depth_apply (r : ℕ) (β : Fin k × ZMod N →₀ ℕ) :

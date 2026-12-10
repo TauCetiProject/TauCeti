@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DifferentialForm.Closed
+public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 import TauCeti.Logic.Equiv.PartialEquiv
 
 /-!
@@ -49,13 +49,13 @@ variable {E H M E' F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topolo
   {φ : E' → M} {U : Set E'}
 
 omit [IsManifold I ∞ M] in
-/-- Reading a form through the inverse of a partial homeomorphism `e : M → E` and pulling the
+/-- Reading a form through the inverse of a partial homeomorphism `e : M → E'` and pulling the
 result back along `e` recovers the form at a point of the source of `e` where `e` and `e.symm` are
 differentiable. -/
-theorem _root_.OpenPartialHomeomorph.mpullback_mpullback_symm_apply (e : OpenPartialHomeomorph M E)
-    (η : RoughForm I M F k) {x : M} (hx : x ∈ e.source) (hd : MDifferentiableAt I 𝓘(ℝ, E) e x)
-    (hds : MDifferentiableAt 𝓘(ℝ, E) I e.symm (e x)) :
-    mpullback I 𝓘(ℝ, E) e (mpullback 𝓘(ℝ, E) I e.symm η) x = η x := by
+theorem _root_.OpenPartialHomeomorph.mpullback_mpullback_symm_apply
+    (e : OpenPartialHomeomorph M E') (η : RoughForm I M F k) {x : M} (hx : x ∈ e.source)
+    (hd : MDifferentiableAt I 𝓘(ℝ, E') e x) (hds : MDifferentiableAt 𝓘(ℝ, E') I e.symm (e x)) :
+    mpullback I 𝓘(ℝ, E') e (mpullback 𝓘(ℝ, E') I e.symm η) x = η x := by
   have hid : e.symm ∘ e =ᶠ[𝓝 x] id := e.eventually_left_inverse hx
   rw [← mpullback_comp_at hd hds, hid.mpullback_eq, mpullback_id]
 
@@ -96,7 +96,7 @@ theorem IsClosed.extDeriv_mpullback_eq_zero {η : SmoothForm I M F k} (hη : η.
     extDeriv (TauCeti.mpullback 𝓘(ℝ, E') I φ η.val : E' → E' [⋀^Fin k]→L[ℝ] F) y = 0 := by
   -- `d (φ^* η) = φ^* dη = 0` at `y`, by naturality of the exterior derivative.
   rw [← mextDeriv_eq_extDeriv, ← mpullback_mextDeriv_at hφ ((η.contMDiff (φ y)).of_le (by simp)),
-    (isClosed_def η).1 hη, TauCeti.mpullback_zero]
+    (isClosed_def η).1 hη, map_zero]
   -- The zero rough form at `y` takes values in alternating maps on `TangentSpace 𝓘(ℝ, E') y`,
   -- which is `E'` by definition, so it is the flat zero form at `y`.
   rfl

@@ -72,6 +72,8 @@ All declarations are in the namespace `TauCeti.Matrix.SpecialOrthogonalGroup`.
 * `nonempty_poles_iff`: `K` has a pole exactly when it is nontrivial.
 * `one_lt_cardStabilizerOnOrbit_poles`: for finite `K`, every orbit of poles has a stabilizer of
   order at least `2`.
+* `smul_eq_or_eq_neg_of_natCard_orbit_le_two`: for finite `K`, a pole with at most two images
+  spans a line preserved by `K`.
 * `card_poles_add_two_mul`: the double count `|P| + 2 (|K| - 1) = s |K|`.
 * `finsum_one_sub_inv_cardStabilizerOnOrbit_poles_eq_two_sub_two_div_card`: the pole-orbit
   equation `Σⱼ (1 - 1 / mⱼ) = 2 - 2 / |K|`, with the stabilizer orders read off as
@@ -145,6 +147,12 @@ instance : InvolutiveNeg (poles K) where
 
 @[simp, norm_cast]
 theorem coe_neg (p : poles K) : ((-p : poles K) : Fin 3 → ℝ) = -p :=
+  rfl
+
+/-- An element of `K` acts on a pole by multiplying it by its matrix. -/
+theorem coe_smul_eq_mulVec (k : K) (p : poles K) :
+    ((k • p : poles K) : Fin 3 → ℝ) =
+      ((k : specialOrthogonalGroup (Fin 3) ℝ) : Matrix (Fin 3) (Fin 3) ℝ) *ᵥ p :=
   rfl
 
 /-- A pole is distinct from its antipode. -/
@@ -230,6 +238,29 @@ instance (p : poles K) : Nontrivial (stabilizer K p) := by
   exact ⟨⟨g, mem_stabilizer_iff.mpr (Subtype.ext (by rw [SubMulAction.val_smul, hgp]))⟩, 1,
     fun h ↦ hg ((Subgroup.mk_eq_one _).mp h)⟩
 
+/-- **A pole with at most two images spans an invariant axis.** If the orbit of a pole `p` of a
+finite group `K` of rotations has at most two points, then every element of `K` fixes `p` or sends
+it to its antipode `-p`, so `K` preserves the line through `p`. The orbits of poles of a cyclic
+group of rotations are single points, and a dihedral group of order `2n` has the orbit `{p, -p}`
+of the endpoints of its axis of order `n`. -/
+theorem smul_eq_or_eq_neg_of_natCard_orbit_le_two [Finite K] {p : poles K}
+    (hp : Nat.card (orbit K p) ≤ 2) (k : K) : k • p = p ∨ k • p = -p := by
+  refine or_iff_not_imp_left.mpr fun hkp ↦ ?_
+  -- A nonidentity rotation `g` fixing `p` permutes the orbit `{p, k • p}`, so it fixes `k • p`.
+  obtain ⟨g, hg⟩ := exists_ne (1 : stabilizer K p)
+  have hgp : (g : K) • p = p := mem_stabilizer_iff.mp g.property
+  have hgk : (g : K) • k • p = k • p := by
+    by_contra hne
+    have hpg : p ≠ (g : K) • k • p := fun h ↦ hkp <| by
+      rw [← inv_smul_smul (g : K) (k • p), ← h, inv_smul_eq_iff, hgp]
+    rw [Nat.card_coe_set_eq] at hp
+    exact hp.not_gt ((Set.two_lt_ncard_iff).mpr ⟨p, k • p, (g : K) • k • p, mem_orbit_self p,
+      mem_orbit p k, by rw [← mul_smul]; exact mem_orbit p _, Ne.symm hkp, hpg, Ne.symm hne⟩)
+  -- The poles fixed by `g` are `p` and `-p`.
+  have hmem : k • p ∈ fixedBy (poles K) (g : K) := mem_fixedBy.mpr hgk
+  rw [fixedBy_poles_eq_pair (fun h ↦ hg (Subtype.ext h)) hgp] at hmem
+  exact hmem.resolve_left hkp
+
 /-- **The stabilizer of a pole is cyclic**, for a finite group of rotations: it is a finite group
 of rotations about the axis through the pole (`isCyclic_stabilizer_of_ne_zero`). -/
 instance [Finite K] (p : poles K) : IsCyclic (stabilizer K p) := by
@@ -240,7 +271,7 @@ instance [Finite K] (p : poles K) : IsCyclic (stabilizer K p) := by
 rotations: the stabilizer of a pole contains a nonidentity rotation. -/
 theorem one_lt_cardStabilizerOnOrbit_poles [Finite K] (ω : orbitRel.Quotient K (poles K)) :
     1 < cardStabilizerOnOrbit ω := by
-  induction ω using Quotient.inductionOn' with | h p => ?_
+  induction ω using Quotient.inductionOn with | h p => ?_
   rw [cardStabilizerOnOrbit_mk]
   exact Finite.one_lt_card
 

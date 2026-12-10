@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSystemHomotopy
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSystem.Homotopy
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Cubical
 
 /-!
@@ -39,8 +39,9 @@ of spaces with this structure. The existence of representing chain systems of fu
 on such spaces, when `1` is the only unit of the coefficients and under further hypotheses on the
 boundary faces and the classes `μ`, is
 `TauCeti.TwistingChainSystem.exists_isRepresenting_of_subsingleton_units`. For the Morse
-trajectory spaces in index differences at most two, uniqueness is proved directly from the
-discreteness of their boundaries
+trajectory spaces in index differences at most three, uniqueness of chain systems representing
+the same classes is proved directly from the vanishing of the homology of their boundaries, which
+are manifolds of one dimension less
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.nonempty_homotopy_of_isRepresenting`).
 
 ## Main results

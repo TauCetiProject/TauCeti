@@ -48,6 +48,9 @@ prove simplicity for every group isomorphic to it.
   the hypotheses on `U` of Tits's simplicity criterion.
 * `TauCeti.SplitTitsSystem.isIrreducible_comap_iff`: the pullback is irreducible exactly when the
   original split Tits system is.
+* `TauCeti.SplitTitsSystem.normalCore_comap_subgroupB_inf_comap_subgroupU_eq_bot_iff` and
+  `TauCeti.SplitTitsSystem.comap_subgroupU_eq_bot_iff`: the conditions `Z ∩ U = 1` and `U ≠ 1`
+  hold for the pullback exactly when they hold for the original split Tits system.
 * `TauCeti.SplitTitsSystem.center_commutator_eq_normalCore_subgroupOf`: the centre of `[G, G]` is
   `Z ∩ [G, G]`.
 * `TauCeti.SplitTitsSystem.isSimpleGroup_derivedCentralQuotient`: the derived central quotient is
@@ -156,6 +159,20 @@ Weyl groups are identified, with their simple reflections, by
 theorem isIrreducible_comap_iff :
     (S.comap e).IsIrreducible ↔ S.IsIrreducible :=
   S.toTitsSystem.isIrreducible_comap_iff e.toMonoidHom _
+
+/-- The `U` subgroup of the pullback is trivial exactly when `U` is. -/
+theorem comap_subgroupU_eq_bot_iff : (S.comap e).subgroupU = ⊥ ↔ S.subgroupU = ⊥ := by
+  rw [comap_subgroupU, Subgroup.comap_equiv_eq_map_symm',
+    Subgroup.map_eq_bot_iff_of_injective _ e.symm.injective]
+
+/-- **The condition `Z ∩ U = 1` transports along the pullback**: the normal core of `B` meets `U`
+trivially in the pullback exactly when it does in the original split Tits system. -/
+theorem normalCore_comap_subgroupB_inf_comap_subgroupU_eq_bot_iff :
+    (S.comap e).subgroupB.normalCore ⊓ (S.comap e).subgroupU = ⊥ ↔
+      S.subgroupB.normalCore ⊓ S.subgroupU = ⊥ := by
+  rw [comap_toTitsSystem, TitsSystem.normalCore_comap_subgroupB, comap_subgroupU,
+    ← Subgroup.comap_inf, Subgroup.comap_equiv_eq_map_symm',
+    Subgroup.map_eq_bot_iff_of_injective _ e.symm.injective]
 
 /-! ### Simplicity -/
 

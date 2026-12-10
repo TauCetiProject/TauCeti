@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Boundary.Collar.Global
 public import TauCeti.Geometry.Manifold.Boundary.OneDimensional
+import TauCeti.Geometry.Manifold.Boundary.Collar.Topological
 import TauCeti.Topology.Instances.Real.IcoScale
 import TauCeti.Topology.OpenPartialHomeomorph.Constructions
 
@@ -22,7 +24,8 @@ the counts of boundary points of compact one-dimensional manifolds from
 
 * the points with a half-open model are finitely many
   (`TauCeti.finite_of_forall_exists_homeomorph_Ico`) and, in a Hausdorff space, even in number
-  (`TauCeti.even_ncard_of_forall_exists_homeomorph_Ico`);
+  (`TauCeti.even_ncard_of_forall_exists_homeomorph_Ico`) and collared
+  (`TauCeti.isCollared_of_forall_exists_homeomorph_Ico`);
 * if the remaining points are oriented by charts to `ℝ` with increasing transition maps, the
   points with a half-open model along which the orientation points outward are as many as those
   along which it points inward (`TauCeti.ncard_eq_ncard_of_forall_exists_homeomorph_Ico`).
@@ -37,8 +40,8 @@ of a set `P` near `ι a`, a half-open model of `R` at `a` gives one of the closu
 (`TauCeti.exists_homeomorph_Ico_closure_of_homeomorph_Ico`), through the lemmas on continuous maps
 on `[0, δ)` of `TauCeti.Topology.Instances.Real.IcoScale`.
 
-When a set `P` is open in its closure and is a copy of a one-dimensional manifold, its closure is
-locally homeomorphic to open subsets of `ℝ` at the points of `P`
+When a set `P` is open in a larger set `B`, for instance its closure, and is a copy of a
+one-dimensional manifold, `B` is locally homeomorphic to open subsets of `ℝ` at the points of `P`
 (`TauCeti.exists_nhds_homeomorph_of_isOpen_preimage_val`), in particular when `P` records the
 points of such a manifold along a map with a left inverse continuous on the records
 (`TauCeti.exists_nhds_homeomorph_of_leftInvOn`).
@@ -183,16 +186,16 @@ private theorem exists_path_of_homeomorph_Ico {x : X} {N : Set X} {ε : ℝ} (h�
     simp only [comp_apply, hγ r hrI, hγ r' hr'I]
     exact hmono (hVU (mem_preimage.2 hr.1)) (hVU (mem_preimage.2 hr'.1)) (Subtype.mk_lt_mk.2 hrr')
 
-/-- **A one-dimensional set open in its closure.** If `P` is open in its closure and homeomorphic
-to a space charted on a one-dimensional space `F`, every point of `P` has a neighbourhood in the
-closure of `P` homeomorphic to an open subset of `ℝ`. -/
-theorem exists_nhds_homeomorph_of_isOpen_preimage_val {P : Set X}
-    (hP : IsOpen ((↑) ⁻¹' P : Set (closure P))) (hF : Module.finrank ℝ F = 1) {S : Type*}
-    [TopologicalSpace S] [ChartedSpace F S] (Φ : P ≃ₜ S) {w : X} (hw : w ∈ closure P)
-    (hwP : w ∈ P) : ∃ N ∈ 𝓝 (⟨w, hw⟩ : closure P), ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) := by
+/-- **A one-dimensional set open in a larger set.** If `P` is open in a set `B ⊇ P`, for instance
+its closure, and homeomorphic to a space charted on a one-dimensional space `F`, every point of `P`
+has a neighbourhood in `B` homeomorphic to an open subset of `ℝ`. -/
+theorem exists_nhds_homeomorph_of_isOpen_preimage_val {P B : Set X} (hPB : P ⊆ B)
+    (hP : IsOpen ((↑) ⁻¹' P : Set B)) (hF : Module.finrank ℝ F = 1) {S : Type*}
+    [TopologicalSpace S] [ChartedSpace F S] (Φ : P ≃ₜ S) {w : X} (hw : w ∈ B)
+    (hwP : w ∈ P) : ∃ N ∈ 𝓝 (⟨w, hw⟩ : B), ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) := by
   have := Module.finite_of_finrank_eq_succ hF
   have hF1 : Module.finrank ℝ F = Module.finrank ℝ ℝ := by rw [Module.finrank_self, hF]
-  let ι : P → closure P := fun x ↦ ⟨x.val, subset_closure x.property⟩
+  let ι : P → B := fun x ↦ ⟨x.val, hPB x.property⟩
   have hι : IsOpenEmbedding ι := by
     refine ⟨(IsEmbedding.of_comp_iff IsEmbedding.subtypeVal).1 IsEmbedding.subtypeVal, ?_⟩
     convert hP
@@ -210,19 +213,20 @@ theorem exists_nhds_homeomorph_of_isOpen_preimage_val {P : Set X}
 
 /-- **A one-dimensional set recorded in another space.** Let `S` be a set in a space `Y`, charted
 on a one-dimensional space `F`, and record its points by a map `ρ : Y → X` continuous on `S`, with a
-left inverse `π` on `S` that is continuous on the records `ρ '' S`. If the records are open in their
-closure, every record has a neighbourhood in that closure homeomorphic to an open subset of `ℝ`.
-This is `TauCeti.exists_nhds_homeomorph_of_isOpen_preimage_val` for the copy `ρ '' S` of `S`. -/
+left inverse `π` on `S` that is continuous on the records `ρ '' S`. If the records are open in a set
+`B` containing them, for instance their closure, every record has a neighbourhood in `B`
+homeomorphic to an open subset of `ℝ`. This is
+`TauCeti.exists_nhds_homeomorph_of_isOpen_preimage_val` for the copy `ρ '' S` of `S`. -/
 theorem exists_nhds_homeomorph_of_leftInvOn {Y : Type*} [TopologicalSpace Y] {S : Set Y}
     [ChartedSpace F S] (hF : Module.finrank ℝ F = 1) {ρ : Y → X} {π : X → Y}
-    (hρ : ContinuousOn ρ S) (hπ : ContinuousOn π (ρ '' S)) (hπρ : LeftInvOn π ρ S)
-    (hP : IsOpen ((↑) ⁻¹' (ρ '' S) : Set (closure (ρ '' S)))) {w : X}
-    (hw : w ∈ closure (ρ '' S)) (hwP : w ∈ ρ '' S) :
-    ∃ N ∈ 𝓝 (⟨w, hw⟩ : closure (ρ '' S)), ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) := by
+    (hρ : ContinuousOn ρ S) (hπ : ContinuousOn π (ρ '' S)) (hπρ : LeftInvOn π ρ S) {B : Set X}
+    (hB : ρ '' S ⊆ B) (hP : IsOpen ((↑) ⁻¹' (ρ '' S) : Set B)) {w : X} (hw : w ∈ B)
+    (hwP : w ∈ ρ '' S) :
+    ∃ N ∈ 𝓝 (⟨w, hw⟩ : B), ∃ V : Set ℝ, IsOpen V ∧ Nonempty (V ≃ₜ N) := by
   have hmem (v : ρ '' S) : π v ∈ S := by
     obtain ⟨_, y, hy, rfl⟩ := v
     rwa [hπρ hy]
-  exact exists_nhds_homeomorph_of_isOpen_preimage_val (S := S) hP hF
+  exact exists_nhds_homeomorph_of_isOpen_preimage_val (S := S) hB hP hF
     { toFun v := ⟨π v, hmem v⟩
       invFun y := ⟨ρ y, mem_image_of_mem ρ y.property⟩
       left_inv := by rintro ⟨_, y, hy, rfl⟩; exact Subtype.ext (congrArg ρ (hπρ hy))
@@ -270,6 +274,29 @@ theorem even_ncard_of_forall_exists_homeomorph_Ico [T2Space X] (hF : Module.finr
     Even B.ncard := by
   obtain ⟨C, hC⟩ := exists_chartedSpace_euclideanHalfSpace_one_boundary_eq hF hB hX
   exact hC ▸ ModelWithCorners.even_ncard_boundary_euclideanHalfSpace_one
+
+/-- **The endpoints of a compact Hausdorff space locally modelled on the half-line are collared.**
+Let `X` be compact and Hausdorff, and let `B` be a set of points of `X` such that
+
+* each `x ∈ B` has a neighbourhood `N` with a homeomorphism `[0, ε) ≃ₜ N` sending `0` to `x`, and
+* each `x ∉ B` has a neighbourhood homeomorphic to an open subset of a one-dimensional real
+  normed space `F`.
+
+Then the inclusion of `B` has a collar: an open embedding `B × [0, 1) → X` which is the inclusion
+at depth `0`. The local models make `X` a compact space modelled on the half-line whose boundary is
+`B` (`TauCeti.exists_chartedSpace_euclideanHalfSpace_one_boundary_eq`), and the boundary of a
+compact manifold is collared (`TauCeti.isCollared_subtypeVal_boundary_of_compactSpace`). -/
+theorem isCollared_of_forall_exists_homeomorph_Ico [T2Space X] (hF : Module.finrank ℝ F = 1)
+    (hB : ∀ x ∈ B, ∃ N ∈ 𝓝 x, ∃ (ε : ℝ) (hε : 0 < ε) (e : Ico (0 : ℝ) ε ≃ₜ N),
+      (e ⟨0, left_mem_Ico.2 hε⟩ : X) = x)
+    (hX : ∀ x ∉ B, ∃ N ∈ 𝓝 x, ∃ V : Set F, IsOpen V ∧ Nonempty (V ≃ₜ N)) :
+    IsCollared ((↑) : B → X) := by
+  obtain ⟨C, hC⟩ := exists_chartedSpace_euclideanHalfSpace_one_boundary_eq hF hB hX
+  -- Install the charted structure `C`, so that the boundary `(𝓡∂ 1).boundary` below elaborates.
+  let _ := C
+  have hcol : IsCollared ((↑) : (𝓡∂ 1).boundary X → X) :=
+    isCollared_subtypeVal_boundary_of_compactSpace (n := 0)
+  exact hC ▸ hcol
 
 /-- **A compact oriented space locally modelled on the half-line has as many outward as inward
 endpoints.** Let `X` be compact and Hausdorff, oriented away from two sets `Bₒ` and `Bᵢ` by a set

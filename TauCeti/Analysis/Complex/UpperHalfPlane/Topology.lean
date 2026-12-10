@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.Algebra.Module.Cardinality
 import Mathlib.Topology.Bornology.BoundedOperation
+import TauCeti.Analysis.Normed.Field.Inversion
 import TauCeti.Logic.Function.Update
 
 /-!
@@ -19,8 +20,9 @@ import TauCeti.Logic.Function.Update
 
 Every real point lies in the closure of the open upper half-plane, so limits taken along the
 half-plane at a real point are well posed; along them `Im z → 0⁺` and `Re z` tends to the real
-point.  The half-plane is also unbounded, so the filter along
-which it approaches infinity is nontrivial and limits taken along it are unique.
+point.  The half-plane is also unbounded: the positive imaginary axis runs off to infinity
+inside it, so the filter along which it approaches infinity is nontrivial and limits taken along
+it are unique.
 
 For a function conjugation-symmetric near infinity, decay along the upper half-plane implies
 decay along the whole plane, provided it is continuous at sufficiently distant real points.
@@ -52,26 +54,36 @@ many points, such as the vertices of a tessellation, therefore keeps `ℍ` conne
 
 ## Main declarations
 
+* `TauCeti.add_mul_I_mem_upperHalfPlaneSet`: `x + y i ∈ ℂ₊` for `y > 0`.
+* `TauCeti.reProdIm_univ_Ioi_zero`: `ℂ₊ = univ ×ℂ Ioi 0`.
 * `Real.nhdsWithin_upperHalfPlaneSet_neBot`.
 * `Real.tendsto_im_nhdsWithin_upperHalfPlaneSet`,
   `Real.tendsto_re_nhdsWithin_upperHalfPlaneSet`: the coordinates along the half-plane at a
   real point.
 * `TauCeti.mem_closedBall_and_eq_of_tendsto` — transport a boundary limit through a map
   continuous on the closed unit disc.
+* `TauCeti.tendsto_ofReal_mul_I_cobounded_inf_principal_upperHalfPlaneSet`: the positive
+  imaginary axis approaches infinity inside the half-plane.
 * `TauCeti.cobounded_inf_principal_upperHalfPlaneSet_neBot`.
 * `TauCeti.tendsto_zero_cobounded_of_tendsto_upperHalfPlaneSet`.
 * `TauCeti.tendsto_zero_cobounded_of_tendsto_mul_upperHalfPlaneSet`.
 * `TauCeti.mem_frontier_image_upperHalfPlaneSet_of_im_eq_zero`.
 * `TauCeti.notMem_image_upperHalfPlaneSet_of_im_eq_zero`.
-* `TauCeti.im_neg_inv_nonneg`.
+* `TauCeti.im_neg_inv_nonneg`, `TauCeti.mapsTo_neg_inv_inter_ball_diff_singleton`: the map
+  `w ↦ -w⁻¹` preserves the closed upper half-plane and sends punctured half-discs about `0` to the
+  half-plane outside discs.
+* `TauCeti.im_neg_inv`, `TauCeti.im_mul_im_neg_inv_le_one`: `Im(-1 / w) = Im w / |w|²`, so
+  `Im w · Im(-1 / w) ≤ 1`.
 * `TauCeti.bijOn_const_sub_inv_upperHalfPlaneSet`.
-* `TauCeti.tendsto_comp_neg_inv_nhdsWithin_zero`, `TauCeti.continuousOn_comp_neg_inv`.
+* `TauCeti.tendsto_neg_inv_cobounded`, `TauCeti.tendsto_comp_neg_inv_nhdsWithin_zero`,
+  `TauCeti.continuousOn_comp_neg_inv`.
 * `TauCeti.continuousOn_update_comp_const_sub_inv`,
   `TauCeti.tendsto_update_comp_const_sub_inv_cobounded`,
   `TauCeti.insert_image_update_comp_const_sub_inv`,
   `TauCeti.injOn_update_comp_const_sub_inv`: moving infinity to a real point.
 * `TauCeti.continuousOn_update_div_sub_neg_inv`, `TauCeti.injOn_update_div_sub_neg_inv`: the
   reciprocal `b / (f (-w⁻¹) - c)`, extended by `0` at the origin.
+* `TauCeti.upperHalfPlaneOpens`: the upper half-plane as an open subset of `ℂ`.
 * `TauCeti.UpperHalfPlane.periodic_comp_ofComplex_iff`.
 * `TauCeti.UpperHalfPlane.closure_preimage_re`, `closure_setOfPred_lt_re`,
   `closure_setOfPred_re_lt`.
@@ -90,6 +102,25 @@ many points, such as the vertices of a tessellation, therefore keeps `ℍ` conne
 public section
 
 open Bornology Complex Filter Metric Set Topology UpperHalfPlane
+
+/-- A point `x + y i` with `y > 0` lies in the upper half-plane. -/
+theorem TauCeti.add_mul_I_mem_upperHalfPlaneSet (x : ℝ) {y : ℝ} (hy : 0 < y) :
+    (x : ℂ) + y * Complex.I ∈ upperHalfPlaneSet := by
+  simpa using hy
+
+/-- The upper half-plane is the product `univ ×ℂ Ioi 0` of the real line and the positive
+half-line. -/
+theorem TauCeti.reProdIm_univ_Ioi_zero :
+    (univ : Set ℝ) ×ℂ Ioi (0 : ℝ) = upperHalfPlaneSet := by
+  ext; simp [upperHalfPlaneSet, mem_reProdIm]
+
+/-- Restrict a continuous function on the upper half-plane to a horizontal line of positive
+height. -/
+theorem ContinuousOn.comp_ofReal_add_mul_I_upperHalfPlane {Y : Type*} [TopologicalSpace Y]
+    {F : ℂ → Y} (hF : ContinuousOn F upperHalfPlaneSet) {y : ℝ} (hy : 0 < y) :
+    Continuous (fun x : ℝ ↦ F (x + y * Complex.I)) :=
+  hF.comp_continuous (continuous_ofReal.add continuous_const) fun x ↦
+    TauCeti.add_mul_I_mem_upperHalfPlaneSet x hy
 
 namespace Real
 
@@ -133,21 +164,20 @@ theorem mem_closedBall_and_eq_of_tendsto {Y : Type*} [TopologicalSpace Y] [T2Spa
   exact ((hGc _ hmem).tendsto.comp (tendsto_nhdsWithin_iff.mpr ⟨hh.tendsto, hev⟩)).congr'
     (eventually_nhdsWithin_of_forall fun z hz => (hf z hz).symm)
 
+/-- The positive imaginary axis runs off to infinity inside the open upper half-plane. -/
+theorem tendsto_ofReal_mul_I_cobounded_inf_principal_upperHalfPlaneSet :
+    Tendsto (fun y : ℝ ↦ (y : ℂ) * Complex.I) atTop (cobounded ℂ ⊓ 𝓟 upperHalfPlaneSet) := by
+  refine tendsto_inf.mpr ⟨?_, tendsto_principal.mpr ?_⟩
+  · rw [← tendsto_norm_atTop_iff_cobounded]
+    simpa only [norm_mul, norm_I, mul_one, norm_real] using tendsto_norm_atTop_atTop
+  · filter_upwards [eventually_gt_atTop (0 : ℝ)] with y hy
+    simpa only [upperHalfPlaneSet, mem_ofPred_eq, mul_I_im, ofReal_re] using hy
+
 /-- The upper half-plane is unbounded, so the filter along which it approaches infinity is
 nontrivial and limits taken along it are unique. -/
 instance cobounded_inf_principal_upperHalfPlaneSet_neBot :
-    (cobounded ℂ ⊓ 𝓟 upperHalfPlaneSet).NeBot := by
-  -- The imaginary axis runs off to infinity inside the half-plane, so the filter it pushes
-  -- forward from `atTop` is below both factors.
-  have hcob : Tendsto (fun t : ℝ => (t : ℂ) * Complex.I) atTop (cobounded ℂ) := by
-    rw [← tendsto_norm_atTop_iff_cobounded]
-    simpa using tendsto_abs_atTop_atTop
-  refine Filter.neBot_of_le (f := map (fun t : ℝ => (t : ℂ) * Complex.I) atTop)
-    (le_inf hcob ?_)
-  rw [le_principal_iff, mem_map]
-  filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
-  simp only [Set.mem_preimage, upperHalfPlaneSet, Set.mem_ofPred_eq]
-  simpa using ht
+    (cobounded ℂ ⊓ 𝓟 upperHalfPlaneSet).NeBot :=
+  tendsto_ofReal_mul_I_cobounded_inf_principal_upperHalfPlaneSet.neBot
 
 /-- For a function conjugation-symmetric near infinity and continuous within the upper half-plane
 at all sufficiently distant real points, decay along the upper half-plane implies decay along the
@@ -218,20 +248,38 @@ theorem notMem_image_upperHalfPlaneSet_of_im_eq_zero {f : ℂ → ℂ}
   have hyz : y = z := hfi hypos.le hz.symm.le heq
   simp [upperHalfPlaneSet, hyz, hz] at hy
 
+/-- The imaginary part of `-w⁻¹` is `Im w / |w|²`. -/
+theorem im_neg_inv (w : ℂ) : (-w⁻¹).im = w.im / normSq w := by
+  simp [neg_div]
+
 /-- The inversion `w ↦ -w⁻¹` sends `w` into the closed upper half-plane exactly when `w` lies in
 it. -/
 theorem im_neg_inv_nonneg {w : ℂ} : 0 ≤ (-w⁻¹).im ↔ 0 ≤ w.im := by
   rcases eq_or_ne w 0 with rfl | hw
   · simp
-  · have him : (-w⁻¹).im = w.im / normSq w := by simp [neg_div]
-    rw [him, le_div_iff₀ (normSq_pos.mpr hw), zero_mul]
+  · rw [im_neg_inv, le_div_iff₀ (normSq_pos.mpr hw), zero_mul]
 
 /-- The inversion `w ↦ -w⁻¹` preserves the open upper half-plane. -/
 theorem im_neg_inv_pos {w : ℂ} : 0 < (-w⁻¹).im ↔ 0 < w.im := by
   rcases eq_or_ne w 0 with rfl | hw
   · simp
-  · have him : (-w⁻¹).im = w.im / normSq w := by simp [neg_div]
-    rw [him, lt_div_iff₀ (normSq_pos.mpr hw), zero_mul]
+  · rw [im_neg_inv, lt_div_iff₀ (normSq_pos.mpr hw), zero_mul]
+
+/-- `Im w · Im(-1 / w) = (Im w)² / |w|² ≤ 1` for every complex `w`. -/
+theorem im_mul_im_neg_inv_le_one (w : ℂ) : w.im * (-w⁻¹).im ≤ 1 := by
+  rcases eq_or_ne w 0 with rfl | hw
+  · simp
+  rw [im_neg_inv, ← mul_div_assoc, div_le_one (normSq_pos.2 hw), normSq_apply]
+  nlinarith [mul_self_nonneg w.re]
+
+/-- The map `w ↦ -w⁻¹` sends the punctured half-disc `{0 ≤ im w} ∩ B(0, R⁻¹) \ {0}` into the part
+`{0 ≤ im z} ∩ {‖z‖ > R}` of the closed upper half-plane outside the disc of radius `R`. -/
+theorem mapsTo_neg_inv_inter_ball_diff_singleton (R : ℝ) :
+    MapsTo (fun w : ℂ ↦ -w⁻¹) ({z | 0 ≤ z.im} ∩ (ball 0 R⁻¹ \ {0}))
+      ({z | 0 ≤ z.im} ∩ (closedBall 0 R)ᶜ) := fun w hw ↦
+  ⟨im_neg_inv_nonneg.2 hw.1, by
+    simpa [mem_compl_iff, mem_closedBall_zero_iff, norm_neg] using
+      mapsTo_inv_ball_diff_singleton_compl_closedBall (𝕜 := ℂ) R hw.2⟩
 
 /-- For real `c`, the Möbius map `z ↦ c - z⁻¹`, which sends `0` to infinity and infinity to `c`, is
 a bijection of the open upper half-plane. -/
@@ -263,6 +311,17 @@ theorem tendsto_const_sub_inv_nhdsWithin_zero (c : ℝ) :
       (tendsto_inv₀_nhdsNE_zero.mono_left (nhdsWithin_mono _ fun _ hz => hz.2)),
     tendsto_principal.mpr (eventually_nhdsWithin_of_forall fun _ hz =>
       (im_const_sub_inv_nonneg c).mpr hz.1)⟩
+
+/-- `z ↦ -z⁻¹` carries the closed upper half-plane near infinity to the punctured closed upper
+half-plane near `0`. -/
+theorem tendsto_neg_inv_cobounded :
+    Tendsto (fun z : ℂ => -z⁻¹) (cobounded ℂ ⊓ 𝓟 {z : ℂ | 0 ≤ z.im})
+      (𝓝[{z : ℂ | 0 ≤ z.im} \ {0}] 0) := by
+  refine tendsto_nhdsWithin_iff.mpr ⟨?_, ?_⟩
+  · simpa using (tendsto_inv₀_cobounded (α := ℂ)).neg.mono_left inf_le_left
+  · filter_upwards [(eventually_ne_cobounded 0).filter_mono inf_le_left,
+      mem_inf_of_right (mem_principal_self _)] with z hz0 hz
+    exact ⟨im_neg_inv_nonneg.mpr hz, by simpa using hz0⟩
 
 /-- `w ↦ -w⁻¹` carries the closed upper half-plane near `0` to the closed upper half-plane near
 infinity, so a limit of `f` at infinity in the closed upper half-plane is a limit of `w ↦ f (-w⁻¹)`
@@ -392,6 +451,20 @@ theorem injOn_update_div_sub_neg_inv {f : ℂ → ℂ} {r : ℝ} {c b : ℂ} (hb
   have h' := congrArg (·⁻¹) h
   simp only [inv_div, div_left_inj₀ hb, sub_left_inj] at h'
   simpa using hfi (im_neg_inv_nonneg.mpr hw₁.1.2) (im_neg_inv_nonneg.mpr hw₂.1.2) h'
+
+/-- The upper half-plane `{z | 0 < z.im}` as an open subset of `ℂ`. -/
+def upperHalfPlaneOpens : TopologicalSpace.Opens ℂ :=
+  ⟨upperHalfPlaneSet, isOpen_upperHalfPlaneSet⟩
+
+/-- The underlying set of `TauCeti.upperHalfPlaneOpens` is `UpperHalfPlane.upperHalfPlaneSet`. -/
+@[simp]
+theorem coe_upperHalfPlaneOpens : (upperHalfPlaneOpens : Set ℂ) = upperHalfPlaneSet :=
+  (rfl)
+
+/-- Membership in `TauCeti.upperHalfPlaneOpens` is positivity of the imaginary part. -/
+@[simp]
+theorem mem_upperHalfPlaneOpens {z : ℂ} : z ∈ upperHalfPlaneOpens ↔ 0 < z.im :=
+  Iff.rfl
 
 end TauCeti
 

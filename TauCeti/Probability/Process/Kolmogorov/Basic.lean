@@ -87,18 +87,18 @@ Only coordinate measurability, not joint process measurability or path regularit
 theorem isKolmogorovProcess_of_hasLaw_sub_gaussianReal {T Ω : Type*}
     [PseudoMetricSpace T] [MeasurableSpace Ω] {P : Measure Ω} {X : T → Ω → ℝ}
     (hX : ∀ t, Measurable (X t))
-    (h : ∀ s t, HasLaw (fun ω ↦ X s ω - X t ω) (gaussianReal 0 (nndist s t)) P)
+    (h : ∀ s t, HasLaw (fun ω ↦ X s ω - X t ω) (gaussianReal 0 (nnDist s t)) P)
     {n : ℕ} (hn : n ≠ 0) :
     IsKolmogorovProcess X P (2 * n : ℕ) n (2 * n - 1)‼ := by
   have hn' : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
   refine IsKolmogorovProcess.mk_of_secondCountableTopology hX (fun s t ↦ ?_)
     (by positivity) hn'
   have hl := ofReal_integral_eq_lintegral_ofReal
-    (TauCeti.integrable_pow_gaussianReal 0 (nndist s t) (2 * n))
+    (TauCeti.integrable_pow_gaussianReal 0 (nnDist s t) (2 * n))
     (Filter.Eventually.of_forall (fun x ↦ (even_two_mul n).pow_nonneg x))
-  have he : ∫ x : ℝ, x ^ (2 * n) ∂gaussianReal 0 (nndist s t) =
+  have he : ∫ x : ℝ, x ^ (2 * n) ∂gaussianReal 0 (nnDist s t) =
       (dist s t) ^ n * (2 * n - 1 : ℕ)‼ := by
-    simpa using TauCeti.Probability.integral_sub_pow_two_mul_gaussianReal 0 (nndist s t) n
+    simpa using TauCeti.Probability.integral_sub_pow_two_mul_gaussianReal 0 (nnDist s t) n
   have hd (x y : ℝ) : edist x y ^ ((2 * n : ℕ) : ℝ) =
       ENNReal.ofReal ((x - y) ^ (2 * n)) := by
     simp only [edist_dist, Real.dist_eq, ENNReal.rpow_natCast]

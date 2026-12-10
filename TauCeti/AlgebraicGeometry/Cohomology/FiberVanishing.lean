@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.FiberVanishing
 public import TauCeti.AlgebraicGeometry.Cohomology.Cech.FiniteProjective
+public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
+import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Kernel
 
 /-!
 # Cohomology vanishing on every fibre
@@ -26,7 +28,9 @@ closed point `m` and `M_m` for the pullback of `M` to it. Fix a degree `n` and s
   (`nonempty_linearEquiv_tensor_cohomology_pullback_of_forall_subsingleton_cohomology_succ_fiber`);
 * for `n = 1`, the module of global sections `H⁰(X, M)` is finite projective, that is a locally
   free sheaf on `Spec R`
-  (`projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber`).
+  (`projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber`), and the canonical
+  comparison on global sections is bijective after arbitrary scalar extension
+  (`bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber`).
 
 All declarations are in the namespace `TauCeti.AlgebraicGeometry`.
 
@@ -55,6 +59,7 @@ public section
 noncomputable section
 
 open CategoryTheory Limits AlgebraicGeometry Module TensorProduct
+open TauCeti.CategoryTheory
 open AlgebraicGeometry.Scheme.Modules TauCeti.AlgebraicGeometry.Scheme.Modules
 
 universe u
@@ -155,11 +160,11 @@ theorem nonempty_linearEquiv_tensor_cohomology_pullback_of_forall_subsingleton_c
   have := (hP ((n + 1 : ℕ) + 1 : ℤ)).2
   obtain ⟨e⟩ := hPX n
   obtain ⟨e'⟩ := hPY R' Y g H n
-  obtain ⟨e''⟩ := P.nonempty_linearEquiv_tensor_homology_prev_of_forall_subsingleton
+  have hbc := P.homologyBaseChange_bijective_prev_of_forall_subsingleton
     (i := (n : ℤ)) (by simp) (CochainComplex.next ℤ _)
     (subsingleton_homology_extendScalars_residueField M P hPY h)
     (CochainComplex.prev ℤ n) (by simp) R'
-  exact ⟨(LinearEquiv.baseChange R R' _ _ e).symm ≪≫ₗ e'' ≪≫ₗ e'⟩
+  exact ⟨(LinearEquiv.baseChange R R' _ _ e).symm ≪≫ₗ LinearEquiv.ofBijective _ hbc ≪≫ₗ e'⟩
 
 /-- **Fibre vanishing in degree one: global sections are locally free.** Let `R` be a Noetherian
 ring, `X` a quasi-compact scheme over `R` with affine diagonal and `M` a quasi-coherent sheaf on
@@ -188,5 +193,35 @@ theorem projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber
   have := hfin 0
   have := Module.finitePresentation_of_finite R (Cohomology M 0)
   exact Module.Flat.projective_of_finitePresentation
+
+/-- If the first cohomology vanishes on every closed fibre, the canonical map on global sections
+is bijective after any scalar extension, including over a nonreduced Noetherian base. -/
+theorem bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber
+    (h : ∀ (I : Ideal R) [I.IsMaximal], Subsingleton
+      (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
+        (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField))))).obj M) 1))
+    {R' : Type u} [CommRing R'] [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
+    {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :
+    Function.Bijective (cohomologyBaseChange H M 0) := by
+  let 𝒰 := X.affineCover.finiteSubcover
+  let U : 𝒰.I₀ → X.Opens := fun i ↦ (𝒰.f i).opensRange
+  let : LinearOrder 𝒰.I₀ := LinearOrder.lift' _ (Finite.equivFin 𝒰.I₀).injective
+  have hU (s : Finset 𝒰.I₀) (hs : s.Nonempty) : IsAffineOpen (s.inf U) :=
+    IsAffineOpen.finset_inf s hs fun i _ ↦ isAffineOpen_opensRange (𝒰.f i)
+  obtain ⟨P, ψ, hP₀, -, hP, hψ, hψ', hPY⟩ :=
+    exists_finite_projective_complex_cohomology_pullback U M hU 𝒰.iSup_opensRange hM hfin
+  have := (hP 1).1
+  have := (hP 1).2
+  have := (hP 2).2
+  have := P.projective_quotient_range_of_forall_subsingleton (i := 0) (j := 1) (k := 2)
+    (by simp) (by simp) (subsingleton_homology_extendScalars_residueField M P hPY h)
+  have := ModuleCat.isIso_kernelComparison_extendScalars_of_projective_quotient (S := R')
+    (P.d 0 1)
+  have := hψ' R' (algebraMap R R')
+  have := isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered (R' := R') U M P ψ
+  have := isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison H U M hU
+    𝒰.iSup_opensRange
+  exact bijective_cohomologyBaseChange_zero_of_isIso_sectionsPullbackExtend H M
 
 end TauCeti.AlgebraicGeometry

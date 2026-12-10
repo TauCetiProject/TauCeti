@@ -58,6 +58,10 @@ basis. It reduces statements about `A u` to the scalar multiplication and to con
   the identity (`TemperedDistribution.mulLeftCLM_id_apply`).
 * `TemperedDistribution.mulLeftCLM_toTemperedDistributionCLM_eq`: on Schwartz functions `A u` is
   the pointwise product, for the embedding against any measure of temperate growth.
+* `TemperedDistribution.postcomp_smulLeftCLM`: a constant operator acting on the values commutes
+  with the scalar multiplication.
+* `TemperedDistribution.fourier_postcomp`, `TemperedDistribution.fourierInv_postcomp`: a constant
+  operator acting on the values commutes with the Fourier transform and its inverse.
 -/
 
 public section
@@ -72,6 +76,39 @@ namespace TemperedDistribution
 variable {E F G H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [NormedAddCommGroup F] [NormedSpace ℂ F] [NormedAddCommGroup G] [NormedSpace ℂ G]
   [NormedAddCommGroup H] [NormedSpace ℂ H]
+
+/-- Applying an operator `L` to the values of a tempered distribution commutes with multiplication
+by a scalar function. -/
+theorem postcomp_smulLeftCLM (L : F →L[ℂ] G) (c : E → ℂ) (u : 𝓢'(E, F)) :
+    PointwiseConvergenceCLM.postcomp _ L (smulLeftCLM F c u) =
+      smulLeftCLM G c (PointwiseConvergenceCLM.postcomp _ L u) := by
+  ext φ
+  simp only [PointwiseConvergenceCLM.postcomp_apply_apply, smulLeftCLM_apply_apply]
+
+section Fourier
+
+open FourierTransform
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+/-- Applying an operator `L` to the values of a tempered distribution commutes with the Fourier
+transform. -/
+theorem fourier_postcomp (L : F →L[ℂ] G) (u : 𝓢'(E, F)) :
+    𝓕 (PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) L u) =
+      PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) L (𝓕 u) := by
+  ext φ
+  simp only [fourier_apply, PointwiseConvergenceCLM.postcomp_apply_apply]
+
+/-- Applying an operator `L` to the values of a tempered distribution commutes with the inverse
+Fourier transform. -/
+theorem fourierInv_postcomp (L : F →L[ℂ] G) (u : 𝓢'(E, F)) :
+    𝓕⁻ (PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) L u) =
+      PointwiseConvergenceCLM.postcomp 𝓢(E, ℂ) L (𝓕⁻ u) := by
+  ext φ
+  simp only [fourierInv_apply, PointwiseConvergenceCLM.postcomp_apply_apply]
+
+end Fourier
 
 variable [FiniteDimensional ℂ F] [FiniteDimensional ℂ G]
 

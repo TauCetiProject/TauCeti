@@ -118,11 +118,12 @@ theorem koszulTwist_one_shift_one {R : Type u} {M : Type v} [CommRing R] [AddCom
 end InternalGrading
 
 /-- Shifting the source and the target internal grading by the same amount leaves the degree of a
-homogeneous linear map unchanged. -/
-theorem _root_.LinearMap.isHomogeneous_shift_piece_iff {R : Type u} {M N : Type*} [Semiring R]
-    {ι : Type*} [DecidableEq ι] [AddCommGroup ι]
-    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] {G : InternalGrading R M ι}
-    {H : InternalGrading R N ι} {f : M →ₗ[R] N} {c q : ι} :
+homogeneous linear map unchanged. The map may be linear over a ring `S` other than the ring `R` of
+the gradings. -/
+theorem _root_.LinearMap.isHomogeneous_shift_piece_iff {R S : Type*} {M N : Type*} [Semiring R]
+    [Semiring S] {ι : Type*} [DecidableEq ι] [AddCommGroup ι]
+    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N] [Module S M] [Module S N]
+    {G : InternalGrading R M ι} {H : InternalGrading R N ι} {f : M →ₗ[S] N} {c q : ι} :
     LinearMap.IsHomogeneous f (G.shift c).piece (H.shift c).piece q ↔
       LinearMap.IsHomogeneous f G.piece H.piece q := by
   simp only [LinearMap.isHomogeneous_def, InternalGrading.shift_piece]
