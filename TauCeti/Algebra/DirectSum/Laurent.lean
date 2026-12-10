@@ -134,6 +134,24 @@ theorem eval₂_one_decomposeLaurent (x : A) :
 
 end CommSemiring
 
+section GradedRing
+
+variable {A σ : Type*} [Semiring A] [SetLike σ A] [AddSubmonoidClass σ A]
+    (𝒜 : ℤ → σ) [GradedRing 𝒜]
+
+/-- For a `ℤ`-graded semiring, the decomposition Laurent polynomial is a ring homomorphism
+`A →+* A[T;T⁻¹]`: the coaction of the multiplicative group on `Spec A` defined by the grading. -/
+def decomposeLaurentRingHom : A →+* A[T;T⁻¹] where
+  __ := decomposeLaurent 𝒜
+  map_one' := decomposeLaurent_one 𝒜
+  map_mul' a b := decomposeLaurent_mul 𝒜 𝒜 a b
+
+@[simp]
+theorem coe_decomposeLaurentRingHom : ⇑(decomposeLaurentRingHom 𝒜) = decomposeLaurent 𝒜 :=
+  (rfl)
+
+end GradedRing
+
 end
 
 end TauCeti
