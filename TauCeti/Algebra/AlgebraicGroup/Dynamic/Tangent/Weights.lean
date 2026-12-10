@@ -314,6 +314,7 @@ theorem lieSubalgebra_leviDefiningHopfIdeal_eq_top_iff (l : H →ₐc[R] Laurent
     Derivation.nontrivialAdjointWeights_eq_empty_iff]
 
 /-- **The opposite cocharacter has the opposite adjoint weights.** -/
+@[simp]
 theorem adjointWeightSpace_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomial R) (n : ℤ) :
     Derivation.adjointWeightSpace
         ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp
@@ -321,29 +322,11 @@ theorem adjointWeightSpace_oppositeCocharacter (l : H →ₐc[R] LaurentPolynomi
       Derivation.adjointWeightSpace
         ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l)
         (Multiplicative.ofAdd (-n)) := by
-  have hcomp : (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp
-      l.oppositeCocharacter =
-      (MonoidAlgebra.domCongrBialgEquiv R R (MulEquiv.inv (Multiplicative ℤ))).toBialgHom.comp
-        ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp l) := by
-    ext h : 1
-    simp only [BialgHom.comp_apply, oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg]
-    induction l h using AddMonoidAlgebra.induction_linear with
-    | zero => simp only [map_zero]
-    | add p q hp hq => simp only [map_add, hp, hq]
-    | single m r =>
-      -- Both sides are the monomial of the character `-m`.
-      have hneg : AddMonoidAlgebra.domCongrBialgEquiv R R (AddEquiv.neg ℤ)
-          (AddMonoidAlgebra.single m r) = AddMonoidAlgebra.single (-m) r :=
-        AddMonoidAlgebra.domCongr_single (R := R) (AddEquiv.neg ℤ) m r
-      have hinv : MonoidAlgebra.domCongrBialgEquiv R R (MulEquiv.inv (Multiplicative ℤ))
-          (MonoidAlgebra.single (Multiplicative.ofAdd m) r) =
-          MonoidAlgebra.single (Multiplicative.ofAdd (-m)) r :=
-        MonoidAlgebra.domCongr_single (R := R) (MulEquiv.inv (Multiplicative ℤ)) _ r
-      simp only [BialgEquiv.coe_toBialgHom, hneg, hinv,
-        AddMonoidAlgebra.toMultiplicativeBialgEquiv_single]
-  rw [hcomp, ← Derivation.adjointWeightSpace_domCongr (MulEquiv.inv (Multiplicative ℤ)) _
-    (Multiplicative.ofAdd (-n))]
-  simp only [ofAdd_neg, MulEquiv.inv_apply, inv_inv]
+  rw [oppositeCocharacter_eq_comp_domCongrBialgEquiv_neg, ← BialgHom.comp_assoc,
+    AddMonoidAlgebra.toMultiplicativeBialgEquiv_comp_domCongrBialgEquiv, BialgHom.comp_assoc,
+    ← Derivation.adjointWeightSpace_domCongr (AddEquiv.toMultiplicative (AddEquiv.neg ℤ)) _
+      (Multiplicative.ofAdd (-n))]
+  simp only [AddEquiv.toMultiplicative_apply_apply, toAdd_ofAdd, AddEquiv.neg_apply, neg_neg]
 
 /-- Over a characteristic-zero domain `R`, the `m`-adjoint weight space of a cocharacter
 `l : H →ₐc[R] R[T;T⁻¹]` coincides with the `(m : R)`-eigenspace of `ad` of its unit tangent

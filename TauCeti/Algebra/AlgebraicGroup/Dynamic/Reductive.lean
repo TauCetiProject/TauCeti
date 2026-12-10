@@ -172,7 +172,7 @@ theorem nontrivialAdjointWeights_eq_empty_iff_forall_neg (hH : reductiveCommHopf
         (Multiplicative.ofAdd n) = ⊥ := by
   have := hH.smooth
   rw [hH.nontrivialAdjointWeights_eq_empty_iff,
-    l.parabolicDefiningHopfIdeal_eq_bot_iff_forall_adjointWeightSpace_eq_bot
+    l.parabolicDefiningHopfIdeal_eq_bot_iff_forall_neg_adjointWeightSpace_eq_bot
       hH.geometricallyConnected]
 
 /-- A cocharacter of a reductive group has no nontrivial adjoint weights exactly when it has no

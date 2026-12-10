@@ -34,7 +34,7 @@ such `χ`.
 
 ## Main declarations
 
-* `BialgHom.parabolicDefiningHopfIdeal_eq_bot_iff_forall_adjointWeightSpace_eq_bot`: `P(λ) = G`
+* `BialgHom.parabolicDefiningHopfIdeal_eq_bot_iff_forall_neg_adjointWeightSpace_eq_bot`: `P(λ) = G`
   if and only if `λ` has no negative adjoint weights.
 * `BialgHom.leviDefiningHopfIdeal_eq_bot_iff_nontrivialAdjointWeights_eq_empty`: `Z(λ) = G` if and
   only if `λ` has no nontrivial adjoint weights.
@@ -61,7 +61,7 @@ variable {k : Type u} [Field k] {H : FiniteTypeCommHopfAlgCat.{u, u} k} [Algebra
 /-- **The dynamic parabolic of a cocharacter of a smooth geometrically connected affine group of
 finite type over a field is the whole group exactly when the cocharacter has no negative adjoint
 weights.** The field and its characteristic are arbitrary. -/
-theorem parabolicDefiningHopfIdeal_eq_bot_iff_forall_adjointWeightSpace_eq_bot
+theorem parabolicDefiningHopfIdeal_eq_bot_iff_forall_neg_adjointWeightSpace_eq_bot
     (hH : geometricallyConnectedCommHopfAlgProperty k H.obj)
     (l : H →ₐc[k] LaurentPolynomial k) :
     parabolicDefiningHopfIdeal l = ⊥ ↔ ∀ n : ℤ, n < 0 →
@@ -101,7 +101,7 @@ theorem parabolicDefiningHopfIdeal_cocharacter_eq_bot_iff
     (ψ : X →* Multiplicative ℤ) :
     parabolicDefiningHopfIdeal (π.cocharacter ψ) = ⊥ ↔
       ∀ χ ∈ Derivation.nontrivialAdjointWeights π, 0 ≤ DiagonalizableGroup.pairing χ ψ := by
-  rw [parabolicDefiningHopfIdeal_eq_bot_iff_forall_adjointWeightSpace_eq_bot hH]
+  rw [parabolicDefiningHopfIdeal_eq_bot_iff_forall_neg_adjointWeightSpace_eq_bot hH]
   refine ⟨fun h χ hχ ↦ not_lt.mp fun hlt ↦ ?_, fun h n hn ↦ ?_⟩
   · exact (π.adjointWeightSpace_cocharacter_eq_bot_iff ψ hlt.ne).mp (h _ hlt) χ hχ rfl
   · exact (π.adjointWeightSpace_cocharacter_eq_bot_iff ψ hn.ne).mpr
