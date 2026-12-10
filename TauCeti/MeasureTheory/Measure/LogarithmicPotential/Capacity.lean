@@ -56,11 +56,15 @@ On the real line a nondegenerate interval has positive capacity, and the capacit
   energy.
 * `MeasureTheory.ProbabilityMeasure.logarithmicEnergy_map_of_edist_eq`: a measurable equivalence
   that multiplies distances by `r` lowers the energy by `log r`.
+* `TauCeti.logarithmicCapacity_eq_zero_iff` and `TauCeti.logarithmicCapacity_ne_zero_iff`: a set
+  has positive capacity exactly when some probability measure carried by a compact subset of it
+  has finite energy.
 * `TauCeti.logarithmicCapacity_le_ediam`: capacity is at most the diameter.
 * `Set.Countable.logarithmicCapacity_eq_zero`: countable sets have capacity zero.
-* `DilationEquiv.logarithmicCapacity_image`, `IsometryEquiv.logarithmicCapacity_image`,
-  `TauCeti.logarithmicCapacity_smul` and `TauCeti.logarithmicCapacity_vadd`: behaviour under
-  dilations, isometries, scalings and translations.
+* `DilationEquiv.logarithmicCapacity_image_of_edist_eq`, `DilationEquiv.logarithmicCapacity_image`,
+  `IsometryEquiv.logarithmicCapacity_image`, `TauCeti.logarithmicCapacity_smul` and
+  `TauCeti.logarithmicCapacity_vadd`: behaviour under dilations, isometries, scalings and
+  translations.
 * `TauCeti.logarithmicCapacity_Icc` and `TauCeti.logarithmicCapacity_Icc_pos`: intervals.
 
 ## Implementation notes
@@ -250,7 +254,22 @@ theorem logarithmicCapacity_le_iff {E : Set α} {c : ℝ≥0∞} :
   rw [logarithmicCapacity_def]
   simp only [iSup_le_iff, forall_exists_index, and_imp]
 
+/-- A set has capacity zero exactly when every probability measure carried by a compact subset of
+it has infinite logarithmic energy. -/
+theorem logarithmicCapacity_eq_zero_iff {E : Set α} :
+    logarithmicCapacity E = 0 ↔ ∀ (μ : ProbabilityMeasure α) (K : Set α), K ⊆ E → IsCompact K →
+      μ.toMeasure Kᶜ = 0 → μ.logarithmicEnergy = ⊤ := by
+  simp [logarithmicCapacity_def, ENNReal.iSup_eq_zero]
+
+/-- A set has nonzero capacity exactly when some probability measure carried by a compact subset
+of it has finite logarithmic energy. -/
+theorem logarithmicCapacity_ne_zero_iff {E : Set α} :
+    logarithmicCapacity E ≠ 0 ↔ ∃ (μ : ProbabilityMeasure α) (K : Set α), K ⊆ E ∧ IsCompact K ∧
+      μ.toMeasure Kᶜ = 0 ∧ μ.logarithmicEnergy < ⊤ := by
+  simp [logarithmicCapacity_eq_zero_iff, lt_top_iff_ne_top]
+
 /-- Capacity is monotone. -/
+@[gcongr]
 theorem logarithmicCapacity_mono {E F : Set α} (h : E ⊆ F) :
     logarithmicCapacity E ≤ logarithmicCapacity F :=
   logarithmicCapacity_le_iff.mpr fun _ _ hKE hK hμ ↦
@@ -301,18 +320,16 @@ theorem logarithmicCapacity_singleton (x : α) : logarithmicCapacity ({x} : Set 
 /-- A countable set has capacity zero: every probability measure carried by it has an atom. -/
 theorem _root_.Set.Countable.logarithmicCapacity_eq_zero [MeasurableSingletonClass α]
     {E : Set α} (hE : E.Countable) : logarithmicCapacity E = 0 := by
-  refine nonpos_iff_eq_zero.mp (logarithmicCapacity_le_iff.mpr fun μ K hKE _ hμ ↦ ?_)
+  refine logarithmicCapacity_eq_zero_iff.mpr fun μ K hKE _ hμ ↦ ?_
   have hK : μ.toMeasure K ≠ 0 := fun hK ↦ by
     have h := measure_univ_le_add_compl (μ := μ.toMeasure) K
     rw [hK, hμ, add_zero, measure_univ] at h
     exact one_ne_zero (nonpos_iff_eq_zero.mp h)
   obtain ⟨x, -, hx⟩ := exists_mem_measure_singleton_ne_zero (hE.mono hKE) hK
-  rw [μ.logarithmicEnergy_eq_top_of_atom hx]
-  simp
+  exact μ.logarithmicEnergy_eq_top_of_atom hx
 
-/-- If every probability measure carried by a compact subset of `E` is mapped to one carried by
-a compact subset of `F` with `exp (-I)` multiplied by `r`, then `r` times the capacity of `E` is
-at most the capacity of `F`. -/
+/-- A homeomorphism that multiplies all distances by `r ≠ 0` satisfies
+`r * cap E ≤ cap (f '' E)`. -/
 private theorem mul_logarithmicCapacity_le_image [BorelSpace α] [BorelSpace β] (f : α ≃ₜ β)
     {r : ℝ≥0} (hr : r ≠ 0) (hf : ∀ x y, edist (f x) (f y) = r * edist x y) (E : Set α) :
     (r : ℝ≥0∞) * logarithmicCapacity E ≤ logarithmicCapacity (f '' E) := by
@@ -351,12 +368,26 @@ private theorem logarithmicCapacity_image_of_edist_eq [BorelSpace α] [BorelSpac
         one_mul]
     _ ≤ r * logarithmicCapacity E := by gcongr
 
+/-- A dilation equivalence that multiplies all distances by `r` multiplies capacity by `r`. Any
+such `r` may be used. It need not be `Dilation.ratio e`, which is `1` when every distance is `0`
+or `∞`, for instance for `x ↦ c • x` on a space whose seminorm vanishes identically. For `r = 0`
+all distances in `β` vanish, and both sides are `0`. -/
+theorem _root_.DilationEquiv.logarithmicCapacity_image_of_edist_eq [BorelSpace α] [BorelSpace β]
+    (e : α ≃ᵈ β) {r : ℝ≥0} (hf : ∀ x y, edist (e x) (e y) = r * edist x y) (E : Set α) :
+    logarithmicCapacity (e '' E) = r * logarithmicCapacity E := by
+  rcases eq_or_ne r 0 with rfl | hr
+  · rw [ENNReal.coe_zero, zero_mul, logarithmicCapacity_eq_zero_iff]
+    refine fun μ _ _ _ _ ↦ top_unique (μ.le_logarithmicEnergy_of_ae_le (.of_forall fun z ↦ ?_))
+    obtain ⟨x, hx⟩ := EquivLike.surjective e z.1
+    obtain ⟨y, hy⟩ := EquivLike.surjective e z.2
+    simp [← hx, ← hy, hf]
+  exact TauCeti.logarithmicCapacity_image_of_edist_eq e.toHomeomorph hr hf E
+
 /-- A dilation equivalence multiplies capacity by its ratio. -/
 theorem _root_.DilationEquiv.logarithmicCapacity_image [BorelSpace α] [BorelSpace β]
     (e : α ≃ᵈ β) (E : Set α) :
     logarithmicCapacity (e '' E) = Dilation.ratio e * logarithmicCapacity E :=
-  logarithmicCapacity_image_of_edist_eq e.toHomeomorph (Dilation.ratio_ne_zero e)
-    (Dilation.edist_eq e) E
+  e.logarithmicCapacity_image_of_edist_eq (Dilation.edist_eq e) E
 
 /-- An isometry equivalence preserves capacity. -/
 @[simp]

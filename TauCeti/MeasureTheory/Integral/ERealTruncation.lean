@@ -24,15 +24,17 @@ integrable real function `k`, its infimum over all levels is `∫ z, k z ∂μ`.
   the level.
 * `MeasureTheory.coe_lintegral_toENNReal_sub_add_eq_of_ae_le`: below an almost sure lower bound,
   the truncated integral does not depend on the level.
+* `MeasureTheory.coe_lintegral_toENNReal_sub_add_eq_integral_max`: for an integrable real
+  function, the truncated integral at a level `a` is the integral of `max k a`.
 * `MeasureTheory.iInf_coe_lintegral_toENNReal_sub_add_eq_integral`: for an integrable real
   function, the infimum over the levels is the integral.
 
 ## Implementation notes
 
-The level-independence identity was first proved inside
-`TauCeti.Probability.logarithmicEnergy_eq_lintegral_sub_add`, for the weighted logarithmic kernel
-of a confining potential on the real line. It is shared here by that weighted energy and the
-unweighted energy `MeasureTheory.ProbabilityMeasure.logarithmicEnergy`.
+These truncated integrals define both the weighted logarithmic energy
+`TauCeti.Probability.logarithmicEnergy` of a confining potential on the real line, whose kernel is
+bounded below, and the unweighted logarithmic energy
+`MeasureTheory.ProbabilityMeasure.logarithmicEnergy`, whose kernel is not.
 -/
 
 public section
@@ -44,20 +46,6 @@ namespace MeasureTheory
 
 variable {γ : Type*} [MeasurableSpace γ] {μ : Measure γ} [IsProbabilityMeasure μ]
 
-/-- Lowering the level from `b` to `a` adds `b - a` to the part above the level. -/
-private theorem sub_coe_eq_sub_coe_add (k : EReal) (a b : ℝ) :
-    k - a = (k - b) + ((b - a : ℝ) : EReal) := by
-  induction k with
-  | bot => simp
-  | coe k => norm_cast; ring
-  | top => rw [EReal.top_sub_coe, EReal.top_sub_coe, EReal.top_add_coe]
-
-/-- Adding `ENNReal.ofReal (b - a)` to `L` and then `a` is adding `b`. -/
-private theorem coe_add_ofReal_sub_add (L : ℝ≥0∞) {a b : ℝ} (hab : a ≤ b) :
-    ((L + ENNReal.ofReal (b - a) : ℝ≥0∞) : EReal) + a = (L : EReal) + b := by
-  rw [EReal.coe_ennreal_add, EReal.coe_ennreal_ofReal, max_eq_left (sub_nonneg.mpr hab),
-    add_assoc, EReal.coe_sub, EReal.sub_add_cancel]
-
 variable (μ) in
 /-- The truncated integral `↑(∫⁻ z, (K z - a).toENNReal ∂μ) + a` is monotone in the level `a`. -/
 theorem monotone_coe_lintegral_toENNReal_sub_add (K : γ → EReal) :
@@ -68,14 +56,14 @@ theorem monotone_coe_lintegral_toENNReal_sub_add (K : γ → EReal) :
       ∫⁻ z, (K z - b).toENNReal ∂μ + ENNReal.ofReal (b - a) := by
     refine (lintegral_mono fun z ↦ ?_).trans_eq (b := ∫⁻ z, (K z - b).toENNReal +
       ENNReal.ofReal (b - a) ∂μ) ?_
-    · rw [sub_coe_eq_sub_coe_add (K z) a b, ← EReal.real_coe_toENNReal]
+    · rw [EReal.sub_coe_eq_sub_coe_add (K z) a b, ← EReal.real_coe_toENNReal]
       exact EReal.toENNReal_add_le
     · rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one]
   calc
     _ ≤ (((∫⁻ z, (K z - b).toENNReal ∂μ) + ENNReal.ofReal (b - a) : ℝ≥0∞) : EReal) + a := by
       gcongr
       exact_mod_cast hint
-    _ = _ := coe_add_ofReal_sub_add _ hab
+    _ = _ := EReal.coe_ennreal_add_ofReal_sub_add _ hab
 
 /-- Below an almost sure lower bound `b` of `K`, the truncated integral
 `↑(∫⁻ z, (K z - a).toENNReal ∂μ) + a` does not depend on the level `a`. -/
@@ -85,15 +73,15 @@ theorem coe_lintegral_toENNReal_sub_add_eq_of_ae_le {K : γ → EReal} {a b : �
       ((∫⁻ z, (K z - b).toENNReal ∂μ : ℝ≥0∞) : EReal) + b := by
   have hsub : ∀ᵐ z ∂μ, (K z - a).toENNReal = (K z - b).toENNReal + ENNReal.ofReal (b - a) := by
     filter_upwards [hb] with z hz
-    rw [sub_coe_eq_sub_coe_add (K z) a b, EReal.toENNReal_add (EReal.sub_nonneg
+    rw [EReal.sub_coe_eq_sub_coe_add (K z) a b, EReal.toENNReal_add (EReal.sub_nonneg
       (Or.inr (EReal.coe_ne_top _)) (Or.inr (EReal.coe_ne_bot _)) |>.mpr hz)
       (EReal.coe_nonneg.mpr (sub_nonneg.mpr hab)), EReal.real_coe_toENNReal]
   rw [lintegral_congr_ae hsub, lintegral_add_right _ measurable_const, lintegral_const,
-    measure_univ, mul_one, coe_add_ofReal_sub_add _ hab]
+    measure_univ, mul_one, EReal.coe_ennreal_add_ofReal_sub_add _ hab]
 
 /-- When `K` is almost everywhere an integrable real function `k`, the truncated integral at the
 level `a` is the integral of `max k a`. -/
-private theorem coe_lintegral_toENNReal_sub_add_eq_integral_max {K : γ → EReal} {k : γ → ℝ}
+theorem coe_lintegral_toENNReal_sub_add_eq_integral_max {K : γ → EReal} {k : γ → ℝ}
     (hk : Integrable k μ) (hK : ∀ᵐ z ∂μ, K z = k z) (a : ℝ) :
     ((∫⁻ z, (K z - a).toENNReal ∂μ : ℝ≥0∞) : EReal) + a = ((∫ z, max (k z) a ∂μ : ℝ) : EReal) := by
   have hmax : Integrable (fun z ↦ max (k z) a) μ := hk.sup (integrable_const a)
