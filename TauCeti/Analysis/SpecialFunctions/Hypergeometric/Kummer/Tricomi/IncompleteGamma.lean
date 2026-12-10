@@ -60,22 +60,23 @@ theorem kummerU_self (a : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
     ((differentiable_kummerU_left z).continuous.comp (continuous_id.prodMk continuous_id))
     (continuous_const.mul ((differentiable_upperIncompleteGamma_left hz).continuous.comp
       (continuous_const.sub continuous_id))) fun a ha ↦ ?_) a
-  have hb (n : ℤ) : a ≠ n := fun h ↦ ha ⟨n, h.symm⟩
-  have hG : Gamma (1 - a) ≠ 0 := Gamma_ne_zero fun n h ↦
-    ha ⟨n + 1, by rw [Int.cast_add, Int.cast_natCast, Int.cast_one]; linear_combination h⟩
-  have hGa : Gamma a ≠ 0 := Gamma_ne_zero fun n h ↦
-    ha ⟨-n, by rw [Int.cast_neg, Int.cast_natCast, h]⟩
+  have hb (n : ℤ) : a ≠ n := fun h ↦ mem_integerComplement_iff.mp ha ⟨n, h.symm⟩
+  have hG : Gamma (1 - a) ≠ 0 := Gamma_ne_zero fun n h ↦ hb (n + 1) <| by
+    rw [Int.cast_add, Int.cast_natCast, Int.cast_one]; linear_combination -h
+  have hGa : Gamma a ≠ 0 := Gamma_ne_zero fun n h ↦ hb (-n) <| by
+    rw [Int.cast_neg, Int.cast_natCast, h]
   have he : exp z * exp (-z) = 1 := by rw [← exp_add, add_neg_cancel, exp_zero]
-  have hQ := regularizedGammaQ_eq_upperIncompleteGamma_div (1 - a) hz
-  -- The unfolded Tricomi incomplete Gamma has denominator parameter (1 - a) + 1;
-  -- the ring identity puts it in the form 2 - a needed when rewriting with hQ below.
-  rw [regularizedGammaQ_def, regularizedGamma_def, tricomiIncompleteGamma_def,
-    show 1 - a + 1 = 2 - a by ring, eq_div_iff hG] at hQ
+  have h₂ : 1 - a + 1 = 2 - a := by ring
   dsimp only
-  rw [kummerU_eq_div_sin a hb (slitPlane_ne_zero hz), sub_self, zero_add, Gamma_one, div_one,
-    regularizedHGFun_singleton_self, ← Gamma_mul_Gamma_one_sub, ← hQ]
-  field_simp
-  linear_combination (z ^ (1 - a) * regularizedHGFun {1} {2 - a} z) * he
+  calc kummerU a a z
+      = exp z * (regularizedGammaQ (1 - a) z * Gamma (1 - a)) := by
+        rw [kummerU_eq_div_sin a hb (slitPlane_ne_zero hz), sub_self, zero_add, Gamma_one, div_one,
+          regularizedHGFun_singleton_self, ← Gamma_mul_Gamma_one_sub, regularizedGammaQ_def,
+          regularizedGamma_def, tricomiIncompleteGamma_def, h₂]
+        field_simp
+        linear_combination (z ^ (1 - a) * regularizedHGFun {1} {2 - a} z) * he
+    _ = exp z * upperIncompleteGamma (1 - a) z := by
+        rw [regularizedGammaQ_eq_upperIncompleteGamma_div _ hz, div_mul_cancel₀ _ hG]
 
 /-- **DLMF 13.6.8**: `U(½, ½, z²) = √π e^{z²} erfc z` for `Re z > 0`. The condition is needed: at
 `z = -1` the left side is `√π e erfc 1`. -/
@@ -103,9 +104,7 @@ theorem kummerU_one_sub_one_sub {s x : ℝ} (hs : 0 < s) (hx : 0 < x) :
     kummerU (1 - s) (1 - s) x =
       cexp x * ((Real.Gamma s - TauCeti.lowerIncompleteGamma s x : ℝ) : ℂ) := by
   have hmem : (x : ℂ) ∈ slitPlane := ofReal_mem_slitPlane.mpr hx
-  have hs' (n : ℕ) : (s : ℂ) ≠ -n := fun h ↦ by
-    have h' : s = -n := by exact_mod_cast h
-    linarith [n.cast_nonneg (α := ℝ)]
+  have hs' : ∀ n : ℕ, (s : ℂ) ≠ -n := ne_neg_natCast_of_re_pos (by rwa [ofReal_re])
   rw [kummerU_self _ hmem, sub_sub_cancel, ofReal_sub, ← Gamma_ofReal,
     ← lowerIncompleteGamma_ofReal hs hx.le,
     ← upperIncompleteGamma_add_lowerIncompleteGamma hs' hmem, add_sub_cancel_right]

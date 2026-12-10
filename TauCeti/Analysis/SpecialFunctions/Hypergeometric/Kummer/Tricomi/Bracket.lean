@@ -224,13 +224,16 @@ the constant `1 / Γ(1 - a)`. Since `sin π(a + 1) = -sin πa`, this is `U(a, a 
 (DLMF 13.6.4). -/
 theorem kummerUBracket_add_one (a w : ℂ) :
     kummerUBracket a (a + 1) w = -(exp (-(a * w)) * sin (π * a) / π) := by
+  have h₁ : a - (a + 1) + 1 = 0 := by ring
+  have h₂ : (2 : ℂ) - (a + 1) = 1 - a := by ring
+  have h₃ : (1 : ℂ) - (a + 1) = -a := by ring
   have hM : regularizedHGFun {0} {1 - a} (exp w) = (Gamma (1 - a))⁻¹ := by
     simp [regularizedHGFun_of_zero_mem]
-  -- Rewriting does not normalize parameter arithmetic: the three ring identities expose
-  -- Γ(0), the parameters of hM, and the exponent -a in the unfolded bracket.
-  rw [kummerUBracket_def, show a - (a + 1) + 1 = 0 by ring, show (2 : ℂ) - (a + 1) = 1 - a by ring,
-    show (1 : ℂ) - (a + 1) = -a by ring, Gamma_zero, div_zero, zero_sub, hM, neg_mul, mul_div_assoc,
-    mul_div_assoc, div_eq_mul_inv (Gamma (1 - a))⁻¹, mul_comm (Gamma (1 - a))⁻¹,
-    inv_Gamma_mul_inv_Gamma_one_sub]
+  calc kummerUBracket a (a + 1) w
+      = -(exp (-(a * w)) * ((Gamma a)⁻¹ * (Gamma (1 - a))⁻¹)) := by
+        rw [kummerUBracket_def, h₁, h₂, h₃, hM, Gamma_zero, div_zero, neg_mul]
+        ring
+    _ = -(exp (-(a * w)) * sin (π * a) / π) := by
+        rw [inv_Gamma_mul_inv_Gamma_one_sub, mul_div_assoc]
 
 end Complex

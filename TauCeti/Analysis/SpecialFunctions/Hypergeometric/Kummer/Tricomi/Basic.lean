@@ -256,8 +256,9 @@ theorem kummerULog_add_one (a w : ℂ) : kummerULog a (a + 1) w = exp (-(a * w))
   refine congrFun (Continuous.ext_on dense_integerComplement
     (f := fun a ↦ kummerULog a (a + 1) w) (g := fun a ↦ exp (-(a * w)))
     (by fun_prop) (by fun_prop) fun a ha ↦ ?_) a
-  have hb (n : ℤ) : a + 1 ≠ n := fun h ↦
-    ha ⟨n - 1, by rw [Int.cast_sub, Int.cast_one, ← h, add_sub_cancel_right]⟩
+  have ha1 := (add_intCast_mem_integerComplement 1).mpr ha
+  rw [Int.cast_one] at ha1
+  have hb (n : ℤ) : a + 1 ≠ n := fun h ↦ mem_integerComplement_iff.mp ha1 ⟨n, h.symm⟩
   have hs : sin (π * a) ≠ 0 := sin_pi_mul_ne_zero ha
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
   dsimp only
