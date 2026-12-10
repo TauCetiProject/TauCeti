@@ -29,10 +29,10 @@ A bilinear form `B = c ⟪·, ·⟫` has `(B(u, u) B(v, v) - B(u, v)²) / det Gr
 linearly independent pairs
 (`TauCeti.apply_self_mul_apply_self_sub_sq_div_det_gram_of_eq_mul_inner`).
 
-Over any `RCLike` scalar field `𝕜`, the real part of `(Matrix.gram 𝕜 ![u, v]).det` is
-`‖u‖² ‖v‖² - ‖⟪u, v⟫_𝕜‖²` (`TauCeti.re_det_gram_fin_two`), which is nonnegative and vanishes iff
-Cauchy–Schwarz is saturated (adapted from `naype888-cloud/nava-robertson-schrodinger`,
-`D1_CauchyGramInequality`).
+Over any `RCLike` scalar field `𝕜`, `(Matrix.gram 𝕜 ![u, v]).det` is the real number
+`‖u‖² ‖v‖² - ‖⟪u, v⟫_𝕜‖²` coerced into `𝕜` (`TauCeti.rclike_det_gram_fin_two`); its real
+part vanishes iff Cauchy–Schwarz is saturated (`TauCeti.re_det_gram_fin_two_eq_zero_iff`)
+(adapted from `naype888-cloud/nava-robertson-schrodinger`, `D1_CauchyGramInequality`).
 -/
 
 public section
@@ -86,16 +86,10 @@ theorem rclike_det_gram_fin_two (u v : E) :
   push_cast
   ring
 
-/-- The real part of the Gram determinant of a pair in a real or complex inner-product space is
-`‖u‖² ‖v‖² - ‖⟪u, v⟫_𝕜‖²`. -/
-theorem re_det_gram_fin_two (u v : E) :
-    RCLike.re (Matrix.gram 𝕜 ![u, v]).det = ‖u‖ ^ 2 * ‖v‖ ^ 2 - ‖⟪u, v⟫_𝕜‖ ^ 2 := by
-  rw [rclike_det_gram_fin_two, RCLike.ofReal_re]
-
 /-- Cauchy–Schwarz is saturated iff the real part of the pair Gram determinant vanishes. -/
 theorem re_det_gram_fin_two_eq_zero_iff (u v : E) :
     RCLike.re (Matrix.gram 𝕜 ![u, v]).det = 0 ↔ ‖⟪u, v⟫_𝕜‖ = ‖u‖ * ‖v‖ := by
-  rw [re_det_gram_fin_two, sub_eq_zero, ← mul_pow]
+  rw [rclike_det_gram_fin_two, RCLike.ofReal_re, sub_eq_zero, ← mul_pow]
   exact (sq_eq_sq₀ (by positivity) (norm_nonneg _)).trans eq_comm
 
 end RCLike
