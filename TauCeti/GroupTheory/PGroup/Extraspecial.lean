@@ -40,8 +40,10 @@ whole group as soon as it maps onto `G / Z(G)`; this is how the normal subgroups
 normal extraspecial subgroup, such as the involution centralizer `2^{1+24}.Co₁` of the Monster,
 are listed from the action on `G / Z(G)`.
 
-The extraspecial groups of order `p^{1+2n}` are constructed, from bilinear forms over `ZMod p`, in
-`TauCeti.GroupTheory.SpecificGroups.Heisenberg.Extraspecial`.
+Examples of finite extraspecial groups, of order `p^{1+2n}`, are constructed from bilinear forms on
+finite spaces over `ZMod p` in `TauCeti.GroupTheory.SpecificGroups.Heisenberg.Extraspecial`. For
+odd `p` the groups constructed there have exponent `p`, so the extraspecial groups of exponent
+`p^2` are not among them.
 
 ## Main definitions
 

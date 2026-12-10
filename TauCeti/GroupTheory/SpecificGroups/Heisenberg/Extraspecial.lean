@@ -20,8 +20,10 @@ import TauCeti.Algebra.CharP.Two
 The Heisenberg group `E_B` of a bilinear map `B : W × W → C` has elements `(t, w)` and law
 `(t, w) * (s, v) = (t + s + B w v, w + v)`. This file computes its powers and shows that in
 characteristic `p` it is an extraspecial `p`-group exactly when `C` has order `p`, the skew part
-`B - Bᵀ` has trivial left radical and `W` is nontrivial. Over `ZMod p` these are the extraspecial
-groups `p^{1+2n}`, where `2n` is the dimension of `W`.
+`B - Bᵀ` has trivial left radical and `W` is nontrivial. Over `ZMod p`, when `W` is finite of
+dimension `2n`, these are examples of extraspecial groups of order `p^{1+2n}`. They are not all of
+them: for odd `p` the group `E_B` has exponent `p`, so the extraspecial groups of exponent `p^2` do
+not arise in this way.
 
 The `n`-th power of `(t, w)` is `(n t + \binom{n}{2} B(w, w), n w)`. So in characteristic `p` the
 `p`-th power of `(t, w)` is the central element `\binom{p}{2} B(w, w)`: for odd `p` every `p`-th
@@ -51,8 +53,8 @@ quotient of `E_B` by its centre is `W`
   `p`, every `p`-th power in `E_B` is trivial.
 * `TauCeti.HeisenbergGroup.Bilinear.isExtraspecial_bilinearExtension_iff`: the criterion for `E_B`
   to be extraspecial.
-* `TauCeti.HeisenbergGroup.Bilinear.natCard_bilinearExtension_zmod`: over `ZMod p` the group `E_B`
-  has order `p ^ (dim W + 1)`.
+* `TauCeti.HeisenbergGroup.Bilinear.natCard_bilinearExtension_zmod`: for a finite space `W` over
+  `ZMod p`, the group `E_B` has order `p ^ (dim W + 1)`.
 * `TauCeti.HeisenbergGroup.Bilinear.bilinearExtension_sq`,
   `TauCeti.HeisenbergGroup.Bilinear.bilinearExtension_commutatorElement_eq_inl_polar`,
   `TauCeti.HeisenbergGroup.Bilinear.isExtraspecial_two_bilinearExtension_iff`: in characteristic
