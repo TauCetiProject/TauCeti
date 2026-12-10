@@ -11,6 +11,7 @@ public import TauCeti.Analysis.ODE.RungeKutta.Embedded
 public import TauCeti.Analysis.ODE.RungeKutta.ExplicitEuler
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.Analysis.ODE.RungeKutta.Solvability
 import TauCeti.LinearAlgebra.Matrix.AbsoluteValue
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
@@ -169,24 +170,16 @@ theorem norm_stages_sub_le_of_isExplicit (hT : T.IsExplicit) (hf : ∀ t, Lipsch
   | ind i ih =>
     set k := T.stages f t y h
     set k' := T.stages f t y' h
-    have hk : k i = f (t + T.c i * h) (y + h • ∑ j, T.A i j • k j) :=
-      isStage_iff.mp hT.isStage_stages i
-    have hk' : k' i = f (t + T.c i * h) (y' + h • ∑ j, T.A i j • k' j) :=
-      isStage_iff.mp hT.isStage_stages i
-    have hdiff : (y + h • ∑ j, T.A i j • k j) - (y' + h • ∑ j, T.A i j • k' j) =
-        (y - y') + h • ∑ j, T.A i j • (k j - k' j) := by
-      simp only [smul_sub, sum_sub_distrib]
-      abel
-    have hsum : ‖h • ∑ j, T.A i j • (k j - k' j)‖ ≤ |h| * ∑ j, |T.A i j| * ‖k j - k' j‖ := by
-      rw [norm_smul, Real.norm_eq_abs]
-      refine mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans_eq ?_) (abs_nonneg h)
-      simp [norm_smul]
-    calc ‖k i - k' i‖ ≤ L * ‖(y - y') + h • ∑ j, T.A i j • (k j - k' j)‖ := by
-          rw [hk, hk', ← hdiff]
-          exact (hf _).norm_sub_le _ _
+    have hk : Function.IsFixedPt (T.stageMap f t y h) k :=
+      isStage_iff_isFixedPt.mp hT.isStage_stages
+    have hk' : Function.IsFixedPt (T.stageMap f t y' h) k' :=
+      isStage_iff_isFixedPt.mp hT.isStage_stages
+    calc ‖k i - k' i‖ ≤ L * (‖y - y'‖ + |h| * ‖∑ j, T.A i j • (k j - k' j)‖) := by
+          simpa only [hk.eq, hk'.eq] using
+            norm_stageMap_apply_sub_stageMap_apply_le (T := T) hf t y y' h k k' i
       _ ≤ L * (‖y - y'‖ + |h| * ∑ j, |T.A i j| * ‖k j - k' j‖) := by
           gcongr
-          exact (norm_add_le _ _).trans (add_le_add le_rfl hsum)
+          exact (norm_sum_le _ _).trans_eq (by simp [norm_smul])
       _ = L * ‖y - y'‖ + ∑ j, N i j * ‖k j - k' j‖ := by
           simp only [hN, Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, mul_add, mul_sum]
           exact congrArg _ (sum_congr rfl fun j _ ↦ by ring)

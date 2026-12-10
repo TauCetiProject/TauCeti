@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Opposite
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import TauCeti.Analysis.InnerProductSpace.QuaternionicStructure
 
@@ -19,17 +20,26 @@ it commutes with adjoints. This is the conjugate-linear counterpart of Mathlib's
 `LinearIsometryEquiv.conjStarAlgEquiv`. Examples are conjugation of operators by the coordinatewise
 conjugation of an orthonormal basis and by the modular conjugation of a tracial GNS space.
 
+Composing with the adjoint, which is also conjugate linear and reverses products, turns a
+`⋆`-representation `π` of `A` on `E` into the *opposite representation* `b ↦ e π(b)⋆ e⁻¹` of
+`Aᵐᵒᵖ` on `F`, which is complex linear. For the real structure `J` of a spectral triple this is
+the right action `b° = J π(b⋆) J⁻¹` of noncommutative geometry.
+
 ## Main definitions
 
 * `LinearIsometryEquiv.conjOperator e`: the conjugate-linear isometric equivalence
   `A ↦ e ∘ A ∘ e⁻¹` of operator spaces.
+* `LinearIsometryEquiv.oppositeRep e π`: the opposite representation `b ↦ e π(b)⋆ e⁻¹`, a unital
+  `⋆`-algebra homomorphism `Aᵐᵒᵖ →⋆ₐ[𝕜] (F →L[𝕜] F)`.
 
 ## Main statements
 
 * `LinearIsometryEquiv.conjOperator_symm`: its inverse is conjugation by `e⁻¹`.
 * `LinearIsometryEquiv.conjOperator_one`, `LinearIsometryEquiv.conjOperator_mul`: it is unital
   and multiplicative.
+* `LinearIsometryEquiv.conjOperator_algebraMap`: it sends the scalar operator `c` to `conj c`.
 * `LinearIsometryEquiv.conjOperator_star`: it commutes with adjoints.
+* `LinearIsometryEquiv.commute_conjOperator_iff`: it preserves and reflects commutation.
 -/
 
 public section
@@ -70,12 +80,25 @@ theorem conjOperator_one : e.conjOperator 1 = 1 := by
   ext x
   simp
 
+/-- Conjugation by `e` sends the scalar operator `c` to the scalar operator `conj c`. -/
+@[simp]
+theorem conjOperator_algebraMap (c : 𝕜) :
+    e.conjOperator (algebraMap 𝕜 (E →L[𝕜] E) c) = algebraMap 𝕜 (F →L[𝕜] F) (starRingEnd 𝕜 c) := by
+  rw [Algebra.algebraMap_eq_smul_one, Algebra.algebraMap_eq_smul_one, map_smulₛₗ,
+    conjOperator_one]
+
 /-- Conjugation by `e` is multiplicative. -/
 @[simp]
 theorem conjOperator_mul (A B : E →L[𝕜] E) :
     e.conjOperator (A * B) = e.conjOperator A * e.conjOperator B := by
   ext x
   simp
+
+/-- Conjugation by `e` preserves and reflects commutation of operators. -/
+@[simp]
+theorem commute_conjOperator_iff {A B : E →L[𝕜] E} :
+    Commute (e.conjOperator A) (e.conjOperator B) ↔ Commute A B := by
+  simp only [Commute, SemiconjBy, ← conjOperator_mul, e.conjOperator.injective.eq_iff]
 
 end Normed
 
@@ -97,6 +120,34 @@ theorem conjOperator_star (A : E →L[𝕜] E) :
     (e.toLinearIsometry.inner_map_map_eq_conj x y).trans (inner_conj_symm y x)
   rw [conjOperator_apply, conjOperator_apply, ← e.apply_symm_apply v, h,
     ContinuousLinearMap.adjoint_inner_right, ← h, e.apply_symm_apply, e.symm_apply_apply]
+
+variable {A : Type*} [Semiring A] [Algebra 𝕜 A] [Star A]
+
+/-- The **opposite representation** `b ↦ e π(b)⋆ e⁻¹` of a `⋆`-representation `π` of `A` on `E`,
+transported by the conjugate-linear isometric equivalence `e : E ≃ₗᵢ⋆[𝕜] F`. Taking adjoints and
+conjugating by `e` are both conjugate linear and the adjoint reverses products, so this is a unital
+`⋆`-algebra homomorphism out of the opposite algebra `Aᵐᵒᵖ`. -/
+noncomputable def oppositeRep (π : A →⋆ₐ[𝕜] E →L[𝕜] E) : Aᵐᵒᵖ →⋆ₐ[𝕜] F →L[𝕜] F where
+  toFun b := e.conjOperator (star (π b.unop))
+  map_one' := by simp
+  map_mul' a b := by simp
+  map_zero' := by simp
+  map_add' a b := by simp
+  commutes' c := by simp [AlgHomClass.commutes, ← algebraMap_star_comm]
+  map_star' b := by simp [map_star]
+
+variable (π : A →⋆ₐ[𝕜] E →L[𝕜] E)
+
+/-- The opposite representation is `b ↦ e π(b)⋆ e⁻¹`. -/
+theorem oppositeRep_apply (b : Aᵐᵒᵖ) :
+    e.oppositeRep π b = e.conjOperator (star (π b.unop)) :=
+  (rfl)
+
+/-- The opposite representation acts by `x ↦ e (π(b)⋆ (e⁻¹ x))`. -/
+@[simp]
+theorem oppositeRep_apply_apply (b : Aᵐᵒᵖ) (x : F) :
+    e.oppositeRep π b x = e (star (π b.unop) (e.symm x)) :=
+  (rfl)
 
 end InnerProduct
 
