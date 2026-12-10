@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Analysis.PDE.Regularity.Interior.Basic
+public import TauCeti.Analysis.Sobolev.Wkp.Seminorm
+public import TauCeti.MeasureTheory.Function.MemLpLoc
 import TauCeti.Analysis.PDE.Caccioppoli.LowerOrder
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.Data.ENNReal.Mul
@@ -61,12 +63,15 @@ on these balls glue to weak derivatives on `V`
   **the interior `H²` estimate on balls** in terms of the forcing and the solution.
 * `TauCeti.PDE.exists_toReal_eLpNorm_gradient_le_of_thickening`: the interior gradient
   estimate on a set at distance `δ` from the boundary.
-* `TauCeti.PDE.UniformlyEllipticOn.exists_norm_restrictL_le_of_continuousOn`: for continuous
-  lower-order coefficients, the `H¹` norm of `u` on a compactly contained open set in terms of the
-  `L²` norms of `f` and `u` on `Ω`.
+* `TauCeti.PDE.UniformlyEllipticOn.exists_norm_restrictL_le_of_memLpLoc`: for locally essentially
+  bounded lower-order coefficients, the `H¹` norm of `u` on a compactly contained open set in terms
+  of the `L²` norms of `f` and `u` on `Ω`.
 * **The interior `H²` estimate on a set at distance `δ` from the boundary**, in the
   `TauCeti.PDE` namespace:
   `UniformlyEllipticOn.exists_norm_le_eLpNorm_value_hasWeakLineDerivOn_gradient_of_thickening`.
+* `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_and_seminorm_le_of_thickening`:
+  the same estimate in scaled form, seminorm by seminorm:
+  `δ ^ l |u|_{l,2; V} ≤ C (δ² ‖f‖ / λ + ‖u‖)` for `l ≤ 2`.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_and_norm_le_of_thickening`:
   the same estimate in the norm of `W^{2,2}(V)`.
 
@@ -350,22 +355,25 @@ theorem exists_toReal_eLpNorm_gradient_le_of_thickening [DecidableEq ι] (M : �
       hu).trans_eq (by ring))
 
 /-- **Caccioppoli's inequality on a compactly contained set.** Let `a` be uniformly elliptic and
-measurable on `Ω`, let the drift `b` and the mass `c` be continuous on `Ω`, and let `W` be an open
-set whose closure is compact and contained in `Ω`. Then there is a constant `C`, depending on `W`,
-`Ω` and the coefficients, such that every weak solution `u ∈ H¹(Ω)` of
+measurable on `Ω`, let the drift `b` and the mass `c` be locally essentially bounded on `Ω`, that
+is, essentially bounded on every compact subset of `Ω` (for instance continuous on `Ω`, by
+`ContinuousOn.memLpLoc`), and let `W` be an open set whose closure is compact and contained in
+`Ω`. Then there is a constant `C`, depending on `W`, `Ω` and the coefficients, such that every weak
+solution `u ∈ H¹(Ω)` of
 
 `-∂ᵢ(aⁱʲ ∂ⱼu) + ⟪b, ∇u⟫ + c u = f` in `Ω`, with `f ∈ L²(Ω)`,
 
 and no boundary condition satisfies `‖u‖_{H¹(W)} ≤ C (‖f‖_{L²(Ω)} + ‖u‖_{L²(Ω)})`. This is
 `TauCeti.PDE.exists_toReal_eLpNorm_gradient_le_of_thickening` on a thickening of `W` inside a
-compact subset of `Ω`, where `b` and `c` are bounded. -/
-theorem UniformlyEllipticOn.exists_norm_restrictL_le_of_continuousOn [DecidableEq ι]
+compact subset of `Ω`, where `b` and `c` are essentially bounded. -/
+theorem UniformlyEllipticOn.exists_norm_restrictL_le_of_memLpLoc [DecidableEq ι]
     {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaarMeasure] {Omega : Opens (EuclideanSpace ℝ ι)}
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {lam Lam : ℝ}
     (ha : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
     (ham : AEStronglyMeasurable a (mu.restrict Omega))
     {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
-    (hb : ContinuousOn b Omega) (hc : ContinuousOn c Omega)
+    (hb : MemLpLoc ∞ (Omega : Set (EuclideanSpace ℝ ι)) b mu)
+    (hc : MemLpLoc ∞ (Omega : Set (EuclideanSpace ℝ ι)) c mu)
     {W : Opens (EuclideanSpace ℝ ι)} (hW : IsCompact (closure (W : Set (EuclideanSpace ℝ ι))))
     (hWΩ : closure (W : Set (EuclideanSpace ℝ ι)) ⊆ Omega) :
     ∃ C, 0 ≤ C ∧ ∀ (f : Lp ℝ 2 (mu.restrict Omega)) (u : W1p mu Omega 2),
@@ -378,14 +386,16 @@ theorem UniformlyEllipticOn.exists_norm_restrictL_le_of_continuousOn [DecidableE
     exists_open_between_and_isCompact_closure hW Omega.isOpen hWΩ
   obtain ⟨δ, hδ, hδW⟩ := hW.exists_thickening_subset_open hW₂ hWW₂
   set T := Metric.thickening δ (W : Set (EuclideanSpace ℝ ι))
-  have hTW₂ : T ⊆ closure W₂ :=
-    ((Metric.thickening_subset_of_subset δ subset_closure).trans hδW).trans subset_closure
-  have hTΩ : T ⊆ Omega := hTW₂.trans hW₂Ω
-  have hmT : MeasurableSet T := Metric.isOpen_thickening.measurableSet
+  have hTW₂ : T ⊆ W₂ := (Metric.thickening_subset_of_subset δ subset_closure).trans hδW
+  have hTΩ : T ⊆ Omega := hTW₂.trans (subset_closure.trans hW₂Ω)
   have hTm : mu.restrict T ≤ mu.restrict Omega := Measure.restrict_mono hTΩ le_rfl
-  -- The lower-order coefficients are bounded on `closure W₂`.
-  obtain ⟨β, hβ⟩ := hW₂c.exists_bound_of_continuousOn (hb.mono hW₂Ω)
-  obtain ⟨γ, hγ⟩ := hW₂c.exists_bound_of_continuousOn (hc.mono hW₂Ω)
+  -- The lower-order coefficients are essentially bounded on `W₂ ⊇ T`.
+  have hbT := (hb.memLp_restrict_of_isCompact_closure hW₂c hW₂Ω).mono_measure
+    (Measure.restrict_mono hTW₂ le_rfl)
+  have hcT := (hc.memLp_restrict_of_isCompact_closure hW₂c hW₂Ω).mono_measure
+    (Measure.restrict_mono hTW₂ le_rfl)
+  set β := lpNorm b ∞ (mu.restrict T)
+  set γ := lpNorm c ∞ (mu.restrict T)
   have hlam := ha.pos
   obtain ⟨C₂, hC₂, hgrad⟩ := exists_toReal_eLpNorm_gradient_le_of_thickening (ι := ι)
     (max (Lam / lam) (max (δ * β / lam) (δ ^ 2 * γ / lam)))
@@ -393,17 +403,15 @@ theorem UniformlyEllipticOn.exists_norm_restrictL_le_of_continuousOn [DecidableE
   have hWΩ' : (W : Set (EuclideanSpace ℝ ι)) ⊆ Omega := subset_closure.trans hWΩ
   -- Caccioppoli's inequality at distance `δ` from `∂Ω` bounds the gradient on `W`.
   have hgradW := hgrad mu hδ hTΩ (ha.mono_set hTΩ) (ham.mono_measure hTm)
-    ((hb.mono hTΩ).aestronglyMeasurable hmT) ((hc.mono hTΩ).aestronglyMeasurable hmT)
-    (ae_restrict_of_forall_mem hmT fun x hx => hβ x (hTW₂ hx))
-    (ae_restrict_of_forall_mem hmT fun x hx => (Real.norm_eq_abs _).symm.trans_le (hγ x (hTW₂ hx)))
+    hbT.aestronglyMeasurable hcT.aestronglyMeasurable (ae_le_lpNorm_exponent_top hbT)
+    ((ae_le_lpNorm_exponent_top hcT).mono fun x hx => (Real.norm_eq_abs _).symm.trans_le hx)
     (by rw [← div_le_iff₀ hlam]; exact le_max_left _ _)
     (by rw [← div_le_iff₀ hlam]; exact (le_max_left _ _).trans (le_max_right _ _))
     (by rw [← div_le_iff₀ hlam]; exact (le_max_right _ _).trans (le_max_right _ _)) hu
   set A := ‖f‖
   set B := ‖W1p.value u‖
-  have hval : ‖W1p.value (W1p.restrictL (SetLike.coe_subset_coe.mp hWΩ') u)‖ ≤ B := by
-    rw [Lp.norm_def, eLpNorm_congr_ae (W1p.value_restrictL_ae _ u)]
-    exact Lp.toReal_eLpNorm_restrict_le_norm _ hWΩ'
+  have hval : ‖W1p.value (W1p.restrictL (SetLike.coe_subset_coe.mp hWΩ') u)‖ ≤ B :=
+    W1p.norm_value_restrictL_le _ u
   have hgrad' : ‖W1p.gradient (W1p.restrictL (SetLike.coe_subset_coe.mp hWΩ') u)‖ ≤
       C₂ * (δ * A / lam + B / δ) := by
     rw [Lp.norm_def, eLpNorm_congr_ae (W1p.gradient_restrictL_ae _ u)]
@@ -509,6 +517,96 @@ theorem exists_norm_le_eLpNorm_value_hasWeakLineDerivOn_gradient_of_thickening
 
 end UniformlyEllipticOn
 
+/-- **The scaled interior `H²` estimate on a set at positive distance from the boundary.** Fix
+`M`. There is a constant `C`, depending only on the dimension `n` and on `M`, with the following
+property. Let `V` be open, let `δ > 0`, and let the `δ`-thickening `V_δ` of `V` lie in `Ω`. Let
+`a` be uniformly elliptic on `V_δ` with constants `λ ≤ Λ`, with `x ↦ a(x)` `K`-Lipschitz there in
+the operator norm of its bilinear forms, let `b, c ∈ L∞(Ω)` with `‖b‖ ≤ β` and `|c| ≤ γ` almost
+everywhere on `V_δ`, and suppose that `Λ ≤ M λ`, `δ β ≤ M λ`, `δ K ≤ M λ` and `δ² γ ≤ M λ`. Let
+`u ∈ H¹(Ω)` be a weak solution of
+
+`-∂ᵢ(aⁱʲ ∂ⱼu) + ⟨b, ∇u⟩ + c u = f` in `Ω`, with `f ∈ L²(Ω)`
+
+and no boundary condition. Then the restriction of `u` to `V` is the first-order part of some
+`U ∈ W^{2,2}(V)` with
+
+`δ ^ l |U|_{l,2} ≤ C (δ² ‖f‖ / λ + ‖u‖)` for `l ≤ 2`,
+
+the norms on the right being those of `L²(V_δ)`. Every term has the scaling of the dilation
+`x ↦ δ x`, which is why `C` does not depend on `δ`. -/
+theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_and_seminorm_le_of_thickening
+    [DecidableEq ι] (M : ℝ) :
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (mu : Measure (EuclideanSpace ℝ ι)) [mu.IsAddHaarMeasure]
+      ⦃Omega V : Opens (EuclideanSpace ℝ ι)⦄ ⦃a : EuclideanSpace ℝ ι → Matrix ι ι ℝ⦄
+      ⦃b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι⦄ ⦃c : EuclideanSpace ℝ ι → ℝ⦄
+      ⦃δ lam Lam β γ : ℝ⦄ ⦃K : ℝ≥0⦄
+      ⦃f : Lp ℝ 2 (mu.restrict Omega)⦄ ⦃u : W1p mu Omega 2⦄ (hδ : 0 < δ)
+      (hΩ : Metric.thickening δ (V : Set (EuclideanSpace ℝ ι)) ⊆ Omega),
+      UniformlyEllipticOn (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))) a lam Lam →
+      LipschitzOnWith K (fun x => matrixBilinearForm (a x))
+        (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))) →
+      MemLp b ⊤ (mu.restrict Omega) → MemLp c ⊤ (mu.restrict Omega) →
+      (∀ᵐ x ∂mu.restrict (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))), ‖b x‖ ≤ β) →
+      (∀ᵐ x ∂mu.restrict (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))), |c x| ≤ γ) →
+      Lam ≤ M * lam → δ * β ≤ M * lam → δ * K ≤ M * lam → δ ^ 2 * γ ≤ M * lam →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) =
+        ∫ x in Omega, f x * W1p.value (v : W1p mu Omega 2) x ∂mu) →
+      ∃ U : Wkp mu V 2 2, Wkp.lowerOrder 1 U = W1p.restrictL (SetLike.coe_subset_coe.mp
+          ((Metric.self_subset_thickening hδ _).trans hΩ)) u ∧
+        ∀ l (hl : l ≤ 2), δ ^ l * Wkp.seminorm 2 l hl U ≤ C * (δ ^ 2 * (eLpNorm f 2
+            (mu.restrict (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))))).toReal / lam +
+          (eLpNorm (W1p.value u) 2
+            (mu.restrict (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))))).toReal) := by
+  obtain ⟨C₁, hC₁, hsecond⟩ :=
+    exists_norm_le_eLpNorm_value_hasWeakLineDerivOn_gradient_of_thickening (ι := ι) M
+  obtain ⟨C₂, hC₂, hgrad⟩ := exists_toReal_eLpNorm_gradient_le_of_thickening (ι := ι) M
+  refine ⟨1 + C₂ + Fintype.card ι ^ 2 * C₁, by positivity, ?_⟩
+  intro mu _ Omega V a b c δ lam Lam β γ K f u hδ hΩ ha hK hb hc hβ hγ hMΛ hMβ hMK hMγ hu
+  have hgradV := hgrad mu hδ hΩ ha
+    ((continuousOn_of_continuousOn_matrixBilinearForm hK.continuousOn).aestronglyMeasurable
+      Metric.isOpen_thickening.measurableSet)
+    (hb.aestronglyMeasurable.mono_measure (Measure.restrict_mono hΩ le_rfl))
+    (hc.aestronglyMeasurable.mono_measure (Measure.restrict_mono hΩ le_rfl)) hβ hγ hMΛ hMβ hMγ hu
+  set T := Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))
+  have hVT : (V : Set (EuclideanSpace ℝ ι)) ⊆ T := Metric.self_subset_thickening hδ _
+  set hVΩ : V ≤ Omega := SetLike.coe_subset_coe.mp (hVT.trans hΩ)
+  -- The second derivatives `∂ᵢ ⟪∇u, eⱼ⟫` on `V` give `U ∈ W^{2,2}(V)`.
+  set F := (eLpNorm f 2 (mu.restrict T)).toReal
+  set W := (eLpNorm (W1p.value u) 2 (mu.restrict T)).toReal
+  obtain ⟨U, hU, hHess⟩ := W1p.exists_lowerOrder_eq_restrictL_and_norm_iteratedGradient_one_le hVΩ u
+    (X := C₁ * (F / lam + W / δ ^ 2)) fun y w =>
+      let ⟨G, hG, hGd⟩ := hsecond mu hδ hΩ ha hK hb hc hβ hγ hMΛ hMβ hMK hMγ hu y w
+      ⟨G, hG.trans_eq (by ring), hGd⟩
+  rw [finrank_euclideanSpace] at hHess
+  have hlam := ha.pos
+  refine ⟨U, hU, fun l hl => ?_⟩
+  -- The bounds on `V` in terms of `P = δ² ‖f‖ / λ + ‖u‖`.
+  set P := δ ^ 2 * F / lam + W with hPdef
+  have hP : 0 ≤ P := by positivity
+  have hN : (0 : ℝ) ≤ Fintype.card ι ^ 2 * C₁ := by positivity
+  have hC : 1 ≤ 1 + C₂ + Fintype.card ι ^ 2 * C₁ := by linarith
+  interval_cases l
+  · -- The value: `|U|_{0,2} = ‖u‖_{L²(V)}`.
+    rw [pow_zero, one_mul, Wkp.seminorm_zero_apply, ← Wkp.value_firstOrder, Wkp.firstOrder_one,
+      hU, Lp.norm_def, eLpNorm_congr_ae (W1p.value_restrictL_ae hVΩ u)]
+    exact (Lp.toReal_eLpNorm_restrict_mono _ hVT hΩ).trans ((le_add_of_nonneg_left
+      (by positivity)).trans (le_mul_of_one_le_left hP hC))
+  · -- The gradient, by Caccioppoli's inequality on `V_δ`.
+    have h1 : Wkp.seminorm 2 1 hl U = (eLpNorm (W1p.gradient u) 2 (mu.restrict V)).toReal := by
+      rw [Wkp.seminorm_one_apply, Wkp.firstOrder_one, hU, Lp.norm_def,
+        eLpNorm_congr_ae (W1p.gradient_restrictL_ae hVΩ u)]
+    rw [h1, pow_one]
+    calc δ * (eLpNorm (W1p.gradient u) 2 (mu.restrict V)).toReal
+        ≤ δ * (C₂ * (δ * F / lam + W / δ)) := by gcongr
+      _ = C₂ * P := by rw [hPdef]; field_simp
+      _ ≤ _ := mul_le_mul_of_nonneg_right (by linarith) hP
+  · -- The Hessian.
+    rw [Wkp.seminorm_succ_self_apply]
+    calc δ ^ 2 * ‖Wkp.iteratedGradient 1 U‖
+        ≤ δ ^ 2 * (Fintype.card ι ^ 2 * (C₁ * (F / lam + W / δ ^ 2))) := by gcongr
+      _ = Fintype.card ι ^ 2 * C₁ * P := by rw [hPdef]; field_simp
+      _ ≤ _ := mul_le_mul_of_nonneg_right (by linarith) hP
+
 /-- **The interior `H²` estimate on a set at positive distance from the boundary, in the norm of
 `W^{2,2}`.** Fix `M`. There is a constant `C`, depending only on the dimension `n` and on `M`, with
 the following property. Let `V` be open, let `δ > 0`, and let the `δ`-thickening `V_δ` of `V` lie
@@ -526,7 +624,8 @@ and no boundary condition. Then the restriction of `u` to `V` is the first-order
 
 the norms on the right being those of `L²(V_δ)`. This is the estimate
 `‖u‖_{H²(V)} ≤ C (‖f‖_{L²(Ω)} + ‖u‖_{L²(Ω)})` of Evans, §6.3.1, Theorem 1, with the dependence of
-`C` on `dist(V, ∂Ω) ≥ δ` explicit. -/
+`C` on `dist(V, ∂Ω) ≥ δ` explicit. It follows from the scaled bounds on the seminorms,
+`TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_and_seminorm_le_of_thickening`. -/
 theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_and_norm_le_of_thickening
     [DecidableEq ι] (M : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (mu : Measure (EuclideanSpace ℝ ι)) [mu.IsAddHaarMeasure]
@@ -550,52 +649,33 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_and_norm_le_of_thicke
             (mu.restrict (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))))).toReal / lam +
           (eLpNorm (W1p.value u) 2
             (mu.restrict (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))))).toReal) := by
-  obtain ⟨C₁, hC₁, hsecond⟩ :=
-    exists_norm_le_eLpNorm_value_hasWeakLineDerivOn_gradient_of_thickening (ι := ι) M
-  obtain ⟨C₂, hC₂, hgrad⟩ := exists_toReal_eLpNorm_gradient_le_of_thickening (ι := ι) M
-  refine ⟨1 + C₂ + Fintype.card ι ^ 2 * C₁, by positivity, ?_⟩
+  obtain ⟨C, hC, hsem⟩ := exists_lowerOrder_eq_restrictL_and_seminorm_le_of_thickening (ι := ι) M
+  refine ⟨3 * C, by positivity, ?_⟩
   intro mu _ Omega V a b c δ lam Lam β γ K f u hδ hΩ ha hK hb hc hβ hγ hMΛ hMβ hMK hMγ hu
-  have hgradV := hgrad mu hδ hΩ ha
-    ((continuousOn_of_continuousOn_matrixBilinearForm hK.continuousOn).aestronglyMeasurable
-      Metric.isOpen_thickening.measurableSet)
-    (hb.aestronglyMeasurable.mono_measure (Measure.restrict_mono hΩ le_rfl))
-    (hc.aestronglyMeasurable.mono_measure (Measure.restrict_mono hΩ le_rfl)) hβ hγ hMΛ hMβ hMγ hu
-  set T := Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))
-  set e := EuclideanSpace.basisFun ι ℝ
-  have hVT : (V : Set (EuclideanSpace ℝ ι)) ⊆ T := Metric.self_subset_thickening hδ _
-  set hVΩ : V ≤ Omega := SetLike.coe_subset_coe.mp (hVT.trans hΩ)
-  set F := (eLpNorm f 2 (mu.restrict T)).toReal
-  set W := (eLpNorm (W1p.value u) 2 (mu.restrict T)).toReal
-  have hlam := ha.pos
-  -- The second derivatives `∂ᵢ ⟪∇u, eⱼ⟫` on `V` give `U ∈ W^{2,2}(V)`.
-  choose G hGle hG using fun i j => hsecond mu hδ hΩ ha hK hb hc hβ hγ hMΛ hMβ hMK hMγ hu
-    (e j) (e i)
-  have hG' : ∀ i j, HasWeakLineDerivOn mu V
-      (fun x => ⟪W1p.gradient (W1p.restrictL hVΩ u) x, e j⟫_ℝ) (G i j) (e i) := fun i j =>
-    (hG i j).congr_ae ((W1p.gradient_restrictL_ae hVΩ u).mono fun x hx => by simp only [hx])
-  obtain ⟨U, hU⟩ :=
-    W1p.exists_lowerOrder_eq_of_forall_hasWeakLineDerivOn (W1p.restrictL hVΩ u) e
-      fun i j => ⟨G i j, hG' i j⟩
+  obtain ⟨U, hU, hUb⟩ := hsem mu hδ hΩ ha hK hb hc hβ hγ hMΛ hMβ hMK hMγ hu
   refine ⟨U, hU, ?_⟩
-  -- The bounds on `V` in terms of `t = δ⁻¹` and `P = δ² ‖f‖ / λ + ‖u‖`.
-  have hP : 0 ≤ δ ^ 2 * F / lam + W := by positivity
-  have hlow : ‖W1p.restrictL hVΩ u‖ ≤ W + C₂ * (δ⁻¹ * (δ ^ 2 * F / lam + W)) := by
-    refine (W1p.norm_le_norm_value_add_norm_gradient _).trans (add_le_add ?_ ?_)
-    · rw [Lp.norm_def, eLpNorm_congr_ae (W1p.value_restrictL_ae hVΩ u)]
-      exact Lp.toReal_eLpNorm_restrict_mono _ hVT hΩ
-    · rw [Lp.norm_def, eLpNorm_congr_ae (W1p.gradient_restrictL_ae hVΩ u)]
-      exact hgradV.trans_eq (by field_simp)
-  have hHess : ‖Wkp.iteratedGradient 1 U‖ ≤
-      Fintype.card ι ^ 2 * C₁ * (δ⁻¹ ^ 2 * (δ ^ 2 * F / lam + W)) := by
-    refine (Wkp.norm_iteratedGradient_one_le_sum U e (g := G) (by rw [hU]; exact hG')).trans ?_
-    refine (Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hGle i j).trans_eq ?_
-    simp only [e.orthonormal.1 _, mul_one, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-    field_simp
-    ring
-  calc ‖U‖ ≤ ‖Wkp.lowerOrder 1 U‖ + ‖Wkp.iteratedGradient 1 U‖ :=
-        Wkp.norm_le_norm_lowerOrder_add_norm_iteratedGradient 1 U
-    _ ≤ _ := by rw [hU]; exact add_le_add hlow hHess
-    _ ≤ _ := add_mul_add_mul_le (le_add_of_nonneg_left (by positivity)) hP hC₂ (by positivity)
+  have hlam := ha.pos
+  set Q := δ ^ 2 * (eLpNorm f 2
+      (mu.restrict (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))))).toReal / lam +
+    (eLpNorm (W1p.value u) 2
+      (mu.restrict (Metric.thickening δ (V : Set (EuclideanSpace ℝ ι))))).toReal
+  have hQ : 0 ≤ C * Q := by positivity
+  -- The seminorm of order `l` is at most `δ⁻ˡ C Q`, and the norm is at most their sum.
+  set s₀ := Wkp.seminorm 2 0 (by norm_num) U
+  set s₁ := Wkp.seminorm 2 1 (by norm_num) U
+  set s₂ := Wkp.seminorm 2 2 le_rfl U
+  have h₀ : s₀ ≤ C * Q := by simpa using hUb 0 (by norm_num)
+  have h₁ : s₁ ≤ δ⁻¹ * (C * Q) := (le_inv_mul_iff₀ hδ).2 (by simpa using hUb 1 (by norm_num))
+  have h₂ : s₂ ≤ δ⁻¹ ^ 2 * (C * Q) := by
+    rw [inv_pow]
+    exact (le_inv_mul_iff₀ (by positivity)).2 (hUb 2 le_rfl)
+  have hs : ‖U‖ ≤ s₀ + s₁ + s₂ := by
+    refine (Wkp.norm_le_sum_seminorm 2 U).trans_eq ?_
+    rw [Fin.sum_univ_three]
+    simp only [Fin.isValue, Fin.val_zero, Fin.val_one, Fin.val_two, s₀, s₁, s₂]
+  calc ‖U‖ ≤ s₀ + 1 * (δ⁻¹ * (C * Q)) + 1 * (δ⁻¹ ^ 2 * (C * Q)) := by linarith
+    _ ≤ (1 + 1 + 1) * (1 + δ⁻¹ ^ 2) * (C * Q) := add_mul_add_mul_le h₀ hQ zero_le_one zero_le_one
+    _ = _ := by ring
 
 end PDE
 

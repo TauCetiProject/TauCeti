@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.GroupTheory.DoubleCoset
-public import TauCeti.LinearAlgebra.Matrix.ResidueKernel
+public import TauCeti.LinearAlgebra.Matrix.Residue.Kernel
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 
 /-!
@@ -25,12 +26,16 @@ reduction `kⁿ → kⁿ` of an integral representative of `g`, written `ker g` 
   `det A ~ ϖ ^ j`. In particular `K₀ g K₀ = D_j` for every `g ∈ D_j`
   (`DoubleCoset.doubleCoset_eq_of_mem`), and `D_j` is empty for `j > n`
   (`Matrix.le_card_of_associated_det`).
+* `HeckeRing.GLn.mem_doubleCoset_minusculeDiag_iff_forall_mem_range`: the same description of
+  `K₀ η_j K₀` by integrality: `g`, `π g⁻¹` are integral and `det g` is `π ^ j` times a unit of `R`.
 * `HeckeRing.GLn.mul_inv_mem_integralGL_iff_residueKer_eq`: two such `g, g'` (of any valuations)
   satisfy `g g'⁻¹ ∈ K₀`, that is `K₀ g = K₀ g'`, exactly when the reductions of their integral
   representatives have the same kernel; that kernel has dimension `j` for `g ∈ D_j`
   (`Matrix.finrank_residueKer_eq_of_associated_det`).
 * `HeckeRing.GLn.exists_residueKer_minusculeDiagLift_mul_eq`: every `j`-dimensional subspace of
   `kⁿ` is that kernel for some `η_j u` with `u ∈ K₀`.
+* `HeckeRing.GLn.exists_mul_eq_smul_one_and_residueKer_eq`: in particular every subspace of `kⁿ`
+  is the kernel of the reduction of an integral `A` with `A B = ϖ 1` for an integral `B`.
 
 Together, `K₀ g ↦ ker g` is a bijection from the single cosets `K₀ g ⊆ K₀ η_j K₀` to the
 `j`-dimensional subspaces of `kⁿ`, with representatives `η_j u`. The number of left cosets
@@ -92,6 +97,19 @@ theorem exists_residueKer_minusculeDiagLift_mul_eq (hϖ : Irreducible ϖ) {j : �
   rw [hW, finrank_residueKer_eq_of_associated_det hϖ
     (minusculeDiagLift_mul_minusculeDiagLiftCompl ϖ n j) (by rw [det_minusculeDiagLift ϖ hj])]
 
+/-- **Representatives for the subspaces of the residue space.** For a uniformizer `ϖ`, every
+subspace `W` of `kⁿ` is the kernel of the reduction of an integral matrix `A` with `A B = ϖ 1` for
+an integral `B`: for `W` of dimension `j`, take `A = diag(ϖ^{(j)}, 1^{(n - j)}) u` with
+`u ∈ GL_n(R)`. -/
+theorem exists_mul_eq_smul_one_and_residueKer_eq (hϖ : Irreducible ϖ)
+    (W : Submodule (ResidueField R) (Fin n → ResidueField R)) :
+    ∃ A B : Matrix (Fin n) (Fin n) R, A * B = ϖ • 1 ∧ A.residueKer = W := by
+  obtain ⟨u, hu⟩ := exists_residueKer_minusculeDiagLift_mul_eq hϖ (W := W) rfl
+  refine ⟨_, ((u⁻¹ : GL (Fin n) R) : Matrix (Fin n) (Fin n) R) *
+    minusculeDiagLiftCompl ϖ n (finrank (ResidueField R) W), ?_, hu⟩
+  rw [Matrix.mul_assoc, ← Matrix.mul_assoc (u : Matrix (Fin n) (Fin n) R), ← Units.val_mul,
+    mul_inv_cancel, Units.val_one, Matrix.one_mul, minusculeDiagLift_mul_minusculeDiagLiftCompl]
+
 /-- **The double coset `K₀ η_j K₀`.** For `j ≤ n`, an element `g ∈ GL_n(K)` lies in
 `GL_n(R) η_j GL_n(R)` exactly when it is the image of an integral matrix `A` with
 `A * B = ϖ • 1` for some integral `B` (so that `π g⁻¹` is integral) and `det A` associated to
@@ -130,5 +148,59 @@ theorem mem_doubleCoset_minusculeDiag_iff (hϖ : Irreducible ϖ) (hπ : algebraM
     obtain ⟨v, hv⟩ := (exists_eq_mul_iff_residueKer_eq hϖ hDu h).mpr hu
     refine mem_doubleCoset.mpr ⟨_, ⟨v, rfl⟩, _, ⟨u, rfl⟩, Units.ext ?_⟩
     rw [← hA, hv, ← Matrix.mul_assoc, hmap v u]
+
+/-- **The double coset `K₀ η_j K₀` by integrality.** For `j ≤ n`, an element `g ∈ GL_n(K)` lies in
+`GL_n(R) η_j GL_n(R)`, where `η_j = diag(π^{(j)}, 1^{(n - j)})`, exactly when the entries of `g`
+and of `π g⁻¹` lie in `R` and `det g` is `π ^ j` times a unit of `R`. -/
+theorem mem_doubleCoset_minusculeDiag_iff_forall_mem_range (hϖ : Irreducible ϖ)
+    (hπ : algebraMap R K ϖ = π) {j : ℕ} (hj : j ≤ n) (g : GL (Fin n) K) :
+    g ∈ doubleCoset (minusculeDiag π n j) (integralGL R K (Fin n)) (integralGL R K (Fin n)) ↔
+      (∀ a b, (g : Matrix (Fin n) (Fin n) K) a b ∈ (algebraMap R K).range) ∧
+      (∀ a b, (π : K) * ((g⁻¹ : GL (Fin n) K) : Matrix (Fin n) (Fin n) K) a b ∈
+        (algebraMap R K).range) ∧
+      ∃ u : Rˣ, (g : Matrix (Fin n) (Fin n) K).det = algebraMap R K u * (π : K) ^ j := by
+  have hinj := IsDiscreteValuationRing.injective_algebraMap_of_irreducible (K := K) hϖ hπ
+  -- the image of the scalar matrix `ϖ • 1` is `π • 1`
+  have hscalar : (ϖ • (1 : Matrix (Fin n) (Fin n) R)).map (algebraMap R K) =
+      (π : K) • (1 : Matrix (Fin n) (Fin n) K) := by
+    ext a b
+    by_cases hab : a = b <;> simp [hab, hπ]
+  have hg : (g : Matrix (Fin n) (Fin n) K) * ((g⁻¹ : GL (Fin n) K) : Matrix (Fin n) (Fin n) K) =
+      1 := by
+    rw [← Units.val_mul, mul_inv_cancel, Units.val_one]
+  have hg' : ((g⁻¹ : GL (Fin n) K) : Matrix (Fin n) (Fin n) K) * g = 1 := by
+    rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
+  rw [mem_doubleCoset_minusculeDiag_iff hϖ hπ hj]
+  constructor
+  · rintro ⟨A, B, hA, hAB, u, hu⟩
+    -- `B` is an integral representative of `π g⁻¹`
+    have hB : B.map (algebraMap R K) =
+        (π : K) • ((g⁻¹ : GL (Fin n) K) : Matrix (Fin n) (Fin n) K) := by
+      have h := congrArg (fun M ↦
+        ((g⁻¹ : GL (Fin n) K) : Matrix (Fin n) (Fin n) K) * M.map (algebraMap R K)) hAB
+      simp only [Matrix.map_mul, hA, hscalar, ← Matrix.mul_assoc, hg', Matrix.one_mul,
+        Matrix.mul_smul, Matrix.mul_one] at h
+      exact h
+    refine ⟨fun a b ↦ ⟨A a b, by rw [← hA, map_apply]⟩,
+      fun a b ↦ ⟨B a b, by rw [← smul_eq_mul, ← Matrix.smul_apply, ← hB, map_apply]⟩,
+      u⁻¹, ?_⟩
+    have hdet : A.det = ↑u⁻¹ * ϖ ^ j := by rw [Units.eq_inv_mul_iff_mul_eq, mul_comm, hu]
+    rw [← hA, ← RingHom.mapMatrix_apply, ← RingHom.map_det, hdet, map_mul, map_pow, hπ]
+  · rintro ⟨hA, hB, u, hu⟩
+    choose A hA using fun a b ↦ RingHom.mem_range.mp (hA a b)
+    choose B hB using fun a b ↦ RingHom.mem_range.mp (hB a b)
+    have hAg : (Matrix.of A).map (algebraMap R K) = g := by
+      ext a b
+      simp [hA]
+    have hBg : (Matrix.of B).map (algebraMap R K) =
+        (π : K) • ((g⁻¹ : GL (Fin n) K) : Matrix (Fin n) (Fin n) K) := by
+      ext a b
+      simp [hB]
+    refine ⟨Matrix.of A, Matrix.of B, hAg, Matrix.map_injective hinj ?_, ⟨u⁻¹, ?_⟩⟩
+    · dsimp only
+      rw [Matrix.map_mul, hAg, hBg, hscalar, Matrix.mul_smul, hg]
+    · have hdet : (Matrix.of A).det = u * ϖ ^ j := hinj (by
+        rw [RingHom.map_det, RingHom.mapMatrix_apply, hAg, hu, map_mul, map_pow, hπ])
+      rw [hdet, mul_comm (u : R), _root_.mul_assoc, Units.mul_inv, mul_one]
 
 end HeckeRing.GLn

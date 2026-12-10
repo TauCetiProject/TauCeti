@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.QuadraticForm.Prod
 public import Mathlib.LinearAlgebra.TensorProduct.Prod
 public import Mathlib.RingTheory.IsTensorProduct
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
+import TauCeti.LinearAlgebra.QuadraticForm.Diagonal.Basic
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
@@ -30,6 +31,8 @@ on pure tensors with first factor one.
 * `QuadraticForm.IsometryEquiv.tmulProd`: tensor product distributes over orthogonal product.
 * `QuadraticForm.basisRepr_tmul_tensorProduct`: in the tensor product of orthogonal bases, the
   tensor product of two quadratic forms is the diagonal form of the products of their values.
+* `QuadraticForm.tmul_weightedSumSquares_equivalent`: the tensor product of two weighted sums of
+  squares is the weighted sum of squares with the product weights.
 -/
 
 public section
@@ -217,6 +220,20 @@ theorem _root_.QuadraticForm.basisRepr_tmul_tensorProduct [Fintype ι] [Fintype 
       weightedSumSquares R fun p : ι × κ ↦ Q₁ (v p.1) * Q₂ (w p.2) := by
   rw [basisRepr_eq_of_iIsOrtho _ _ (QuadraticForm.isOrthoᵢ_associated_tmul_tensorProduct hv hw)]
   simp only [QuadraticForm.tmul_tensorProduct_apply]
+
+/-- The tensor product of two weighted sums of squares is the weighted sum of squares on the
+product index type, whose weights are the products of the weights of the factors. -/
+theorem _root_.QuadraticForm.tmul_weightedSumSquares_equivalent [Fintype ι] [Fintype κ]
+    (u : ι → R) (w : κ → R) :
+    (QuadraticForm.tmul (weightedSumSquares R u) (weightedSumSquares R w)).Equivalent
+      (weightedSumSquares R fun p : ι × κ ↦ u p.1 * w p.2) := by
+  classical
+  have h := QuadraticForm.basisRepr_tmul_tensorProduct
+    (v := Pi.basisFun R ι) (w := Pi.basisFun R κ)
+    (isOrthoᵢ_associated_weightedSumSquares u) (isOrthoᵢ_associated_weightedSumSquares w)
+  simp only [Pi.basisFun_apply, weightedSumSquares_apply_single, smul_eq_mul, mul_one] at h
+  exact ⟨h ▸ (QuadraticForm.tmul (weightedSumSquares R u)
+    (weightedSumSquares R w)).isometryEquivBasisRepr _⟩
 
 end Basis
 

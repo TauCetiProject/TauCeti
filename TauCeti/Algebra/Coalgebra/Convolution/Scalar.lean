@@ -16,7 +16,11 @@ not just over the base ring. In particular, transposing bialgebra multiplication
 is a homomorphism of convolution algebras over the coefficients.
 Tensoring with either counit gives two more such homomorphisms, the exterior products
 with the convolution unit; by `WithConv.mulTensor_convMul` and `WithConv.mulTensor_one_one`
-their products recover the exterior product of arbitrary linear maps.
+their products recover the exterior product of arbitrary linear maps, and their images commute
+(`WithConv.commute_mulTensor_one_mulTensor_one`). Post-composition with an algebra map of the
+coefficients commutes with transposed multiplication
+(`TauCeti.Bialgebra.convolutionDelta_convPostcomp`), and so preserves the Leibniz rule
+`δ ∘ mul = 1 ⊠ δ + δ ⊠ 1` (`AlgHom.toConv_convPostcomp_comp_mul'`).
 
 ## References
 
@@ -103,6 +107,18 @@ def convolutionDelta : WithConv (A →ₗ[R] C) →ₐ[C] WithConv (A ⊗[R] A �
 theorem convolutionDelta_def :
     convolutionDelta R C A = (_root_.Bialgebra.mulCoalgHom R A).convPrecompCoefficients := (rfl)
 
+/-- Transposed multiplication is composition with the multiplication map. -/
+theorem convolutionDelta_apply (f : WithConv (A →ₗ[R] C)) :
+    convolutionDelta R C A f = toConv (f.ofConv ∘ₗ LinearMap.mul' R A) :=
+  (rfl)
+
+/-- Transposed multiplication commutes with post-composition by an algebra map of the
+coefficients. -/
+theorem convolutionDelta_convPostcomp {C' : Type*} [CommSemiring C'] [Algebra R C']
+    (φ : C →ₐ[R] C') (f : WithConv (A →ₗ[R] C)) :
+    convolutionDelta R C' A (φ.convPostcomp f) = φ.convPostcomp (convolutionDelta R C A f) :=
+  DFunLike.congr_fun ((_root_.Bialgebra.mulCoalgHom R A).convPrecomp_comp_convPostcomp φ) f
+
 /-- The transposed multiplication evaluates at the product on a pure tensor. -/
 @[simp]
 theorem convolutionDelta_apply_tmul (f : WithConv (A →ₗ[R] C)) (a b : A) :
@@ -111,3 +127,15 @@ theorem convolutionDelta_apply_tmul (f : WithConv (A →ₗ[R] C)) (a b : A) :
 
 end Bialgebra
 end TauCeti
+
+/-- Post-composition with an algebra map of the coefficients preserves the Leibniz rule
+`δ ∘ mul = 1 ⊠ δ + δ ⊠ 1` in the convolution algebra. -/
+theorem AlgHom.toConv_convPostcomp_comp_mul' {R C C' A : Type*} [CommSemiring R]
+    [CommSemiring C] [Algebra R C] [CommSemiring C'] [Algebra R C'] [Semiring A] [Bialgebra R A]
+    (φ : C →ₐ[R] C') {δ : WithConv (A →ₗ[R] C)}
+    (hδ : toConv (δ.ofConv ∘ₗ LinearMap.mul' R A) = mulTensor 1 δ + mulTensor δ 1) :
+    toConv ((φ.convPostcomp δ).ofConv ∘ₗ LinearMap.mul' R A) =
+      mulTensor 1 (φ.convPostcomp δ) + mulTensor (φ.convPostcomp δ) 1 := by
+  rw [← TauCeti.Bialgebra.convolutionDelta_apply, TauCeti.Bialgebra.convolutionDelta_convPostcomp,
+    TauCeti.Bialgebra.convolutionDelta_apply, hδ, map_add, AlgHom.convPostcomp_mulTensor,
+    AlgHom.convPostcomp_mulTensor, map_one]

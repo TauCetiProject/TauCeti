@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.CartanMatrix
-public import TauCeti.LinearAlgebra.Matrix.Submatrix
+public import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 public import TauCeti.LinearAlgebra.RootSystem.HighestRoot.Basic
 import TauCeti.LinearAlgebra.RootSystem.HomInvariance
+import TauCeti.LinearAlgebra.RootSystem.IsValuedIn
 import TauCeti.LinearAlgebra.RootSystem.Isomorphism.Basic
 
 /-!
@@ -151,7 +152,7 @@ theorem affineMarks_some_eq_of_root_highestRoot_eq_sum {f : b.support → ℤ}
 open scoped Classical in
 /-- The expansion `RootPairing.Base.root_highestRoot_eq_sum_affineMarks` as a sum over the simple
 roots indexed in `ι`, with the marks extended by zero off the base: the shape consumed by
-`RootPairing.Base.height_eq_sum` and `RootPairing.pairingIn_eq_sum_of_root_eq_sum`. -/
+`RootPairing.Base.height_eq_sum`. -/
 private theorem root_highestRoot_eq_sum_dite :
     P.root b.highestRoot = ∑ k ∈ b.support,
       (if h : k ∈ b.support then b.affineMarks (some ⟨k, h⟩) else 0) • P.root k := by
@@ -293,11 +294,8 @@ end IsDomain
 /-- Pairing the highest root with a coroot expands along the marks. -/
 private theorem pairingIn_highestRoot_eq_sum_affineMarks (l : ι) :
     P.pairingIn ℤ b.highestRoot l =
-      ∑ i : b.support, b.affineMarks (some i) * P.pairingIn ℤ i l := by
-  classical
-  rw [RootPairing.pairingIn_eq_sum_of_root_eq_sum b.root_highestRoot_eq_sum_dite,
-    ← Finset.sum_coe_sort b.support]
-  simp
+      ∑ i : b.support, b.affineMarks (some i) * P.pairingIn ℤ i l :=
+  pairingIn_eq_sum_of_root_eq_sum b.root_highestRoot_eq_sum_affineMarks l
 
 /-- **The null-root relation**: the marks are a left null vector of the affine Cartan matrix,
 since `∑ₖ mₖ αₖ = 0` with `α₀ = -θ`. In an affine realization, where `α₀ = δ - θ`, this says that

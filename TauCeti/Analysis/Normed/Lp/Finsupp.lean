@@ -23,9 +23,9 @@ criterion for amenability.
 
 Every finitely supported function `f : α → E` lies in `ℓᵖ(α, E)` for every exponent `p : ℝ≥0∞`:
 it lies in `ℓ⁰` by finiteness of its support and therefore in `ℓᵖ` by monotonicity of `Memℓp`.
-Bundling this gives the additive and `𝕜`-linear inclusions `Finsupp.toLpAddMonoidHom` and
-`Finsupp.toLpLinearMap` from `α →₀ E` into `lp (fun _ : α ↦ E) p`, sending `Finsupp.single a v`
-to `lp.single p a v` and turning the `ℓ¹` norm and series sum into finite sums over the support.
+Bundling this gives the additive inclusion `Finsupp.toLp p` of `α →₀ E` into
+`lp (fun _ : α ↦ E) p`, sending `Finsupp.single a v` to `lp.single p a v` and turning the `ℓ¹`
+norm and series sum into finite sums over the support.
 
 Applied to the weight function of a finitely supported probability `s : Convexity.StdSimplex ℝ α`,
 this embeds `StdSimplex ℝ α` into `lp (fun _ : α ↦ ℝ) p` (`Convexity.StdSimplex.toLp`). Point
@@ -37,8 +37,7 @@ elements of `ℓᵖ` as the nonnegative finitely supported sequences of sum `1`
 
 ## Main definitions
 
-* `Finsupp.toLp`, `Finsupp.toLpAddMonoidHom`, `Finsupp.toLpLinearMap`: inclusion of `α →₀ E` into
-  `lp (fun _ : α ↦ E) p`.
+* `Finsupp.toLp`: the additive inclusion of `α →₀ E` into `lp (fun _ : α ↦ E) p`.
 * `Convexity.StdSimplex.toLp`: inclusion of finitely supported probabilities `StdSimplex ℝ α` into
   `lp (fun _ : α ↦ ℝ) p`.
 
@@ -46,8 +45,10 @@ elements of `ℓᵖ` as the nonnegative finitely supported sequences of sum `1`
 
 * `Finsupp.mem_range_toLp_iff`: an element of `ℓᵖ(α, E)` lies in the range of `Finsupp.toLp` iff it
   has finite support.
-* `Finsupp.norm_toLp_one`, `Finsupp.tsum_toLp`: the `ℓ¹` norm and series sum of `f.toLp` reduce to
-  `Finsupp.sum`.
+* `Finsupp.norm_toLp_one`, `Finsupp.tsum_toLp`: the `ℓ¹` norm and series sum of `Finsupp.toLp`
+  reduce to `Finsupp.sum`.
+* `lp.ext_continuousLinearMap_toLp`: for `p ≠ ∞`, continuous linear maps out of `ℓᵖ(α, E)` are
+  determined by their values on the finitely supported functions.
 * `Convexity.StdSimplex.norm_toLp_one`, `Convexity.StdSimplex.tsum_toLp`: a finitely supported
   probability has `ℓ¹` norm `1` and series sum `1`.
 * `Convexity.StdSimplex.range_toLp_eq_convexHull`: the finitely supported probabilities in `ℓᵖ`
@@ -73,113 +74,76 @@ variable {α β E : Type*} [NormedAddCommGroup E] {p : ℝ≥0∞}
 theorem memℓp (f : α →₀ E) (p : ℝ≥0∞) : Memℓp f p :=
   f.hasFiniteSupport.memℓp p
 
-/-- View a finitely supported function `f : α →₀ E` as an element of `lp (fun _ : α ↦ E) p`. -/
-def toLp (f : α →₀ E) (p : ℝ≥0∞) : lp (fun _ : α ↦ E) p :=
-  ⟨⇑f, f.memℓp p⟩
+/-- Inclusion of `α →₀ E` into `lp (fun _ : α ↦ E) p` as an additive monoid homomorphism. -/
+def toLp (p : ℝ≥0∞) : (α →₀ E) →+ lp (fun _ : α ↦ E) p where
+  toFun f := ⟨⇑f, f.memℓp p⟩
+  map_zero' := lp.ext rfl
+  map_add' _ _ := lp.ext rfl
+
+variable (p)
 
 @[simp]
-theorem coeFn_toLp (f : α →₀ E) (p : ℝ≥0∞) : ⇑(f.toLp p) = ⇑f := by
+theorem coeFn_toLp (f : α →₀ E) : ⇑(toLp p f) = ⇑f := by
   rfl
 
-theorem toLp_apply (f : α →₀ E) (p : ℝ≥0∞) (a : α) : f.toLp p a = f a := by
+theorem toLp_apply (f : α →₀ E) (a : α) : toLp p f a = f a := by
   rfl
 
-theorem toLp_injective (p : ℝ≥0∞) : Function.Injective (fun f : α →₀ E ↦ f.toLp p) :=
+theorem toLp_injective : Function.Injective (toLp (α := α) (E := E) p) :=
   fun _ _ h ↦ ext fun a ↦ by simpa using congrArg (fun u : lp (fun _ : α ↦ E) p ↦ u a) h
 
+variable {p}
+
 @[simp]
-theorem toLp_inj {f g : α →₀ E} : f.toLp p = g.toLp p ↔ f = g :=
+theorem toLp_inj {f g : α →₀ E} : toLp p f = toLp p g ↔ f = g :=
   (toLp_injective p).eq_iff
 
-theorem hasFiniteSupport_toLp (f : α →₀ E) (p : ℝ≥0∞) : (⇑(f.toLp p)).HasFiniteSupport := by
+@[simp]
+theorem toLp_eq_zero {f : α →₀ E} : toLp p f = 0 ↔ f = 0 :=
+  map_eq_zero_iff _ (toLp_injective p)
+
+@[simp]
+theorem toLp_smul {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+    (c : 𝕜) (f : α →₀ E) : toLp p (c • f) = c • toLp p f :=
+  lp.ext rfl
+
+theorem hasFiniteSupport_toLp (f : α →₀ E) : (⇑(toLp p f)).HasFiniteSupport := by
   simpa using f.hasFiniteSupport
 
 @[simp]
 theorem toLp_ofSupportFinite {u : lp (fun _ : α ↦ E) p} (hu : (⇑u).HasFiniteSupport) :
-    (Finsupp.ofSupportFinite ⇑u hu).toLp p = u :=
-  lp.ext <| (coeFn_toLp _ p).trans ofSupportFinite_coe
+    toLp p (Finsupp.ofSupportFinite ⇑u hu) = u :=
+  lp.ext <| (coeFn_toLp p _).trans ofSupportFinite_coe
 
 /-- An element of `lp (fun _ : α ↦ E) p` lies in the range of `Finsupp.toLp` if and only if it has
 finite support. -/
 theorem mem_range_toLp_iff {u : lp (fun _ : α ↦ E) p} :
-    u ∈ (Set.range fun f : α →₀ E ↦ f.toLp p) ↔ (⇑u).HasFiniteSupport :=
-  ⟨by rintro ⟨f, rfl⟩; exact f.hasFiniteSupport_toLp p,
+    u ∈ Set.range (toLp (α := α) p) ↔ (⇑u).HasFiniteSupport :=
+  ⟨by rintro ⟨f, rfl⟩; exact f.hasFiniteSupport_toLp,
     fun hu ↦ ⟨Finsupp.ofSupportFinite ⇑u hu, toLp_ofSupportFinite hu⟩⟩
 
 @[simp]
-theorem toLp_zero (p : ℝ≥0∞) : (0 : α →₀ E).toLp p = 0 :=
-  lp.ext <| by rw [coeFn_toLp, ← lp.coeFnAddMonoidHom_apply, map_zero]; simp
-
-@[simp]
-theorem toLp_eq_zero {f : α →₀ E} : f.toLp p = 0 ↔ f = 0 := by
-  rw [← toLp_zero p, toLp_inj]
-
-@[simp]
-theorem toLp_add (f g : α →₀ E) (p : ℝ≥0∞) : (f + g).toLp p = f.toLp p + g.toLp p :=
-  lp.ext <| by rw [coeFn_toLp, ← lp.coeFnAddMonoidHom_apply, map_add]; simp
-
-@[simp]
-theorem toLp_neg (f : α →₀ E) (p : ℝ≥0∞) : (-f).toLp p = -f.toLp p :=
-  lp.ext <| by rw [coeFn_toLp, ← lp.coeFnAddMonoidHom_apply, map_neg]; simp
-
-@[simp]
-theorem toLp_sub (f g : α →₀ E) (p : ℝ≥0∞) : (f - g).toLp p = f.toLp p - g.toLp p :=
-  lp.ext <| by rw [coeFn_toLp, ← lp.coeFnAddMonoidHom_apply, map_sub]; simp
-
-@[simp]
-theorem toLp_smul {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
-    (c : 𝕜) (f : α →₀ E) (p : ℝ≥0∞) : (c • f).toLp p = c • f.toLp p :=
-  lp.ext <| by simp
-
-/-- Inclusion of `α →₀ E` into `lp (fun _ : α ↦ E) p` as an additive monoid homomorphism. -/
-def toLpAddMonoidHom (p : ℝ≥0∞) : (α →₀ E) →+ lp (fun _ : α ↦ E) p where
-  toFun f := f.toLp p
-  map_zero' := toLp_zero p
-  map_add' f g := toLp_add f g p
-
-@[simp]
-theorem toLpAddMonoidHom_apply (p : ℝ≥0∞) (f : α →₀ E) :
-    toLpAddMonoidHom p f = f.toLp p := by
-  rfl
-
-@[simp]
-theorem toLp_sum {ι : Type*} (s : Finset ι) (f : ι → α →₀ E) (p : ℝ≥0∞) :
-    (∑ i ∈ s, f i).toLp p = ∑ i ∈ s, (f i).toLp p :=
-  map_sum (toLpAddMonoidHom p) f s
-
-/-- Inclusion of `α →₀ E` into `lp (fun _ : α ↦ E) p` as a `𝕜`-linear map. -/
-def toLpLinearMap (p : ℝ≥0∞) (𝕜 : Type*) [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] :
-    (α →₀ E) →ₗ[𝕜] lp (fun _ : α ↦ E) p where
-  __ := toLpAddMonoidHom p
-  map_smul' c f := toLp_smul c f p
-
-@[simp]
-theorem toLpLinearMap_apply (p : ℝ≥0∞) {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 E]
-    [IsBoundedSMul 𝕜 E] (f : α →₀ E) : toLpLinearMap p 𝕜 f = f.toLp p := by
-  rfl
-
-@[simp]
-theorem toLp_single [DecidableEq α] (a : α) (v : E) (p : ℝ≥0∞) :
-    (Finsupp.single a v).toLp p = lp.single p a v := by
+theorem toLp_single [DecidableEq α] (a : α) (v : E) :
+    toLp p (Finsupp.single a v) = lp.single p a v := by
   ext b
   simp [lp.single_apply, Finsupp.single_apply, Pi.single_apply, eq_comm]
 
-/-- Every `f.toLp p` decomposes as a finite sum over `f.support` of coordinate vectors. -/
-theorem toLp_eq_sum_single [DecidableEq α] (f : α →₀ E) (p : ℝ≥0∞) :
-    f.toLp p = ∑ a ∈ f.support, lp.single p a (f a) := by
+/-- Every `toLp p f` decomposes as a finite sum over `f.support` of coordinate vectors. -/
+theorem toLp_eq_sum_single [DecidableEq α] (f : α →₀ E) :
+    toLp p f = ∑ a ∈ f.support, lp.single p a (f a) := by
   conv_lhs => rw [← f.sum_single]
   simp [Finsupp.sum]
 
-/-- The series sum of `f.toLp p` equals the finite sum `f.sum`. -/
-theorem tsum_toLp (f : α →₀ E) (p : ℝ≥0∞) :
-    ∑' a, f.toLp p a = f.sum fun _ v ↦ v := by
+/-- The series sum of `toLp p f` equals the finite sum `f.sum`. -/
+theorem tsum_toLp (f : α →₀ E) :
+    ∑' a, toLp p f a = f.sum fun _ v ↦ v := by
   rw [Finsupp.sum]
   simp_rw [toLp_apply]
   exact tsum_eq_sum fun _ ha ↦ notMem_support_iff.mp ha
 
-/-- The `ℓ¹` norm of `f.toLp 1` is the finite sum of the norms of its values. -/
+/-- The `ℓ¹` norm of `toLp 1 f` is the finite sum of the norms of its values. -/
 theorem norm_toLp_one (f : α →₀ E) :
-    ‖f.toLp 1‖ = f.sum fun _ v ↦ ‖v‖ := by
+    ‖toLp 1 f‖ = f.sum fun _ v ↦ ‖v‖ := by
   rw [lp.norm_eq_tsum_rpow (by simp), Finsupp.sum]
   simp only [ENNReal.toReal_one, Real.rpow_one, one_div_one, coeFn_toLp]
   exact tsum_eq_sum fun _ ha ↦ by simp [notMem_support_iff.mp ha]
@@ -187,18 +151,29 @@ theorem norm_toLp_one (f : α →₀ E) :
 /-- Reindexing `f : α →₀ E` along `e : α ≃ β` via `equivMapDomain` corresponds to
 `AddEquiv.lpCongrLeft`. -/
 @[simp]
-theorem toLp_equivMapDomain (e : α ≃ β) (f : α →₀ E) (p : ℝ≥0∞) :
-    (f.equivMapDomain e).toLp p = AddEquiv.lpCongrLeft p E e (f.toLp p) := by
+theorem toLp_equivMapDomain (e : α ≃ β) (f : α →₀ E) :
+    toLp p (f.equivMapDomain e) = AddEquiv.lpCongrLeft p E e (toLp p f) := by
   ext b
   simp
 
 /-- Pushing `f : α →₀ E` forward along `e : α ≃ β` via `mapDomain` corresponds to
 `AddEquiv.lpCongrLeft`. -/
-theorem toLp_mapDomain_equiv (e : α ≃ β) (f : α →₀ E) (p : ℝ≥0∞) :
-    (f.mapDomain e).toLp p = AddEquiv.lpCongrLeft p E e (f.toLp p) := by
+theorem toLp_mapDomain_equiv (e : α ≃ β) (f : α →₀ E) :
+    toLp p (f.mapDomain e) = AddEquiv.lpCongrLeft p E e (toLp p f) := by
   rw [← equivMapDomain_eq_mapDomain, toLp_equivMapDomain]
 
 end Finsupp
+
+/-- Two continuous linear maps out of `ℓᵖ(α, E)`, `p ≠ ∞`, that agree on the finitely supported
+functions are equal, since these are dense. -/
+theorem lp.ext_continuousLinearMap_toLp {α E 𝕜 F : Type*} [NormedAddCommGroup E] [NormedRing 𝕜]
+    [Module 𝕜 E] [IsBoundedSMul 𝕜 E] [AddCommMonoid F] [Module 𝕜 F] [TopologicalSpace F]
+    [T2Space F] {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : p ≠ ∞)
+    ⦃A B : lp (fun _ : α ↦ E) p →L[𝕜] F⦄
+    (h : ∀ f : α →₀ E, A (Finsupp.toLp p f) = B (Finsupp.toLp p f)) : A = B := by
+  classical
+  refine lp.ext_continuousLinearMap hp fun a ↦ ContinuousLinearMap.ext fun v ↦ ?_
+  simpa using h (Finsupp.single a v)
 
 namespace Convexity.StdSimplex
 
@@ -207,9 +182,9 @@ variable {α β : Type*} {p : ℝ≥0∞}
 /-- View a finitely supported probability `s : StdSimplex ℝ α` as an element of
 `lp (fun _ : α ↦ ℝ) p`. -/
 def toLp (s : StdSimplex ℝ α) (p : ℝ≥0∞) : lp (fun _ : α ↦ ℝ) p :=
-  s.weights.toLp p
+  Finsupp.toLp p s.weights
 
-theorem toLp_def (s : StdSimplex ℝ α) (p : ℝ≥0∞) : s.toLp p = s.weights.toLp p := by
+theorem toLp_def (s : StdSimplex ℝ α) (p : ℝ≥0∞) : s.toLp p = Finsupp.toLp p s.weights := by
   rfl
 
 @[simp]
@@ -244,7 +219,7 @@ theorem toLp_single [DecidableEq α] (x : α) (p : ℝ≥0∞) :
 its support. -/
 theorem toLp_eq_sum_single [DecidableEq α] (s : StdSimplex ℝ α) (p : ℝ≥0∞) :
     s.toLp p = ∑ x ∈ s.weights.support, s.weights x • lp.single p x 1 := by
-  rw [toLp, s.weights.toLp_eq_sum_single p]
+  rw [toLp, Finsupp.toLp_eq_sum_single]
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [← lp.single_smul, smul_eq_mul, mul_one]
 
@@ -260,7 +235,7 @@ theorem toLp_convexCombPair {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a +
 theorem toLp_iConvexComb {ι : Type*} (w : StdSimplex ℝ ι) (f : ι → StdSimplex ℝ α) (p : ℝ≥0∞) :
     (w.iConvexComb f).toLp p = w.weights.sum fun i r ↦ r • (f i).toLp p := by
   have hw := (isAffineMap_weights ℝ α).map_iConvexComb w f
-  rw [toLp, hw, iConvexComb_eq_sum, ← Finsupp.toLpLinearMap_apply p (𝕜 := ℝ), map_finsuppSum]
+  rw [toLp, hw, iConvexComb_eq_sum, map_finsuppSum]
   simp [toLp]
 
 /-- The coordinates of a finitely supported probability sum to `1`. -/
@@ -270,7 +245,7 @@ theorem tsum_toLp (s : StdSimplex ℝ α) (p : ℝ≥0∞) : ∑' a, s.toLp p a 
 /-- Every finitely supported probability has `ℓ¹` norm equal to `1`. -/
 @[simp]
 theorem norm_toLp_one (s : StdSimplex ℝ α) : ‖s.toLp 1‖ = 1 := by
-  rw [toLp, s.weights.norm_toLp_one, Finsupp.sum]
+  rw [toLp, Finsupp.norm_toLp_one, Finsupp.sum]
   refine (Finset.sum_congr rfl fun a _ ↦ Real.norm_of_nonneg (s.nonneg a)).trans ?_
   exact s.total
 
@@ -278,7 +253,7 @@ theorem norm_toLp_one (s : StdSimplex ℝ α) : ‖s.toLp 1‖ = 1 := by
 `AddEquiv.lpCongrLeft`. -/
 theorem toLp_map_equiv (e : α ≃ β) (s : StdSimplex ℝ α) (p : ℝ≥0∞) :
     (s.map e).toLp p = AddEquiv.lpCongrLeft p ℝ e (s.toLp p) := by
-  simpa [toLp] using s.weights.toLp_mapDomain_equiv e p
+  simpa [toLp] using Finsupp.toLp_mapDomain_equiv e s.weights
 
 /-- The image of `StdSimplex ℝ α` in `lp (fun _ : α ↦ ℝ) p` is convex. -/
 theorem convex_range_toLp (p : ℝ≥0∞) : Convex ℝ (Set.range fun s : StdSimplex ℝ α ↦ s.toLp p) := by

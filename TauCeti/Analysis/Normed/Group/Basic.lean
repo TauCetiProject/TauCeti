@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Analysis.Normed.Group.Continuity
+import Mathlib.Algebra.BigOperators.Group.Finset.Indicator
+import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+import Mathlib.Analysis.Normed.Group.Indicator
 import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.MetricSpace.Bounded
 
@@ -24,6 +27,11 @@ extended-norm bound, and `‖x‖ₑ < ENNReal.ofReal r` exactly when `‖x‖ <
 `b`, a bound `c ‖a - b‖² ≤ r` with `c > 0` bounds `‖a‖²` by `2 / c * r + 2 ‖b‖²`. The
 reciprocal transform `(1 + ‖x - a‖²)⁻¹` of a squared distance is at most `1`.
 
+A bound `α ‖u_h - v‖ ≤ c + K ‖u - v‖` with `α > 0` gives a bound on `‖u - u_h‖`
+by the triangle inequality (`TauCeti.norm_sub_le_of_mul_norm_sub_le`).
+An inf-sup bound `c ‖x‖ ≤ ‖y‖` with `c > 0` forces `x = 0` when `y = 0`
+(`TauCeti.eq_zero_of_mul_norm_le_norm`).
+
 An unbounded set stays unbounded after removing a closed ball, since a closed ball is bounded.
 
 A bound on the norms of a set with two distinct points is positive, since one of the points is
@@ -38,7 +46,7 @@ values there.
 Near `0`, the product `‖x‖ * R` is eventually less than any positive bound. Eventual bounds
 `‖g i‖ < r` for every `r > s` pass to `f` along a filter on which `‖f i - g i‖ → 0`.
 
-A sum `z + a` with `‖a‖ < ‖z‖` is nonzero.
+A sum `z + a` with `‖a‖ < ‖z‖` is nonzero. A point `x = n • y` has `‖x‖ / n ≤ ‖y‖`.
 
 The sum of the squared norms of a nonzero finite family is positive.
 
@@ -54,6 +62,9 @@ The points at which a map comes within `ε` of a set form the preimage of the un
 
 A point off a finite set stays farther than `ε` from all of its points for every small enough
 `ε > 0`.
+
+Over a pairwise disjoint family of sets `Aᵢ`, a finite sum `∑ᵢ 𝟙_{Aᵢ} cᵢ` is bounded in norm by
+any bound on its coefficients (`Pairwise.norm_sum_indicator_le`).
 
 A fixed point `v` of a map `T` with `‖T v‖ ≤ R + γ ‖v‖` and `γ < 1` has norm at most
 `R / (1 - γ)`.
@@ -96,6 +107,7 @@ nonzero bounded function into a normed additive group attains a peak (`TauCeti.e
 * `Filter.Tendsto.eventually_norm_lt_of_eventually_norm_lt` -- eventual bounds `‖g i‖ < r` for
   all `r > s` pass to `f` when `‖f i - g i‖ → 0`.
 * `TauCeti.add_ne_zero_of_norm_lt` -- `z + a ≠ 0` when `‖a‖ < ‖z‖`.
+* `TauCeti.norm_div_le_of_nsmul_eq` -- `‖x‖ / n ≤ ‖y‖` when `n • y = x`.
 * `TauCeti.sum_norm_sq_pos` -- `0 < ∑ i, ‖v i‖ ^ 2` for a nonzero finite family `v`.
 * `TauCeti.ne_zero_of_strictAnti_norm` -- the terms of a family with strictly decreasing norms,
   indexed without a maximum, are nonzero.
@@ -138,6 +150,25 @@ theorem exists_nnreal_norm_le_of_norm_le {α β : Type*} [SeminormedAddGroup α]
     ∃ C : ℝ≥0, ∀ x, ‖f x‖ ≤ C * ‖x‖ :=
   ⟨⟨max L 0, le_max_right L 0⟩, fun x ↦
     (hf x).trans (mul_le_mul_of_nonneg_right (le_max_left L 0) (norm_nonneg x))⟩
+
+/-- A bound `α ‖u_h - v‖ ≤ c + K ‖u - v‖` with `α > 0` gives
+`‖u - u_h‖ ≤ (1 + K / α) ‖u - v‖ + c / α` by the triangle inequality. -/
+theorem norm_sub_le_of_mul_norm_sub_le {V : Type*} [SeminormedAddCommGroup V]
+    {α c K : ℝ} (hα : 0 < α) {u uh v : V}
+    (h : α * ‖uh - v‖ ≤ c + K * ‖u - v‖) :
+    ‖u - uh‖ ≤ (1 + K / α) * ‖u - v‖ + c / α := by
+  have h' : ‖uh - v‖ ≤ K / α * ‖u - v‖ + c / α := by
+    rw [div_mul_eq_mul_div, ← add_div, le_div_iff₀' hα]
+    linarith
+  calc ‖u - uh‖ ≤ ‖u - v‖ + ‖uh - v‖ := by
+        rw [norm_sub_rev uh]; exact norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ ≤ ‖u - v‖ + (K / α * ‖u - v‖ + c / α) := by gcongr
+    _ = (1 + K / α) * ‖u - v‖ + c / α := by ring
+
+/-- An inf-sup bound `c ‖x‖ ≤ ‖y‖` with `c > 0` forces `x = 0` when `y = 0`. -/
+theorem eq_zero_of_mul_norm_le_norm {E F : Type*} [NormedAddGroup E] [SeminormedAddGroup F]
+    {c : ℝ} (hc : 0 < c) {x : E} {y : F} (h : c * ‖x‖ ≤ ‖y‖) (hy : y = 0) : x = 0 :=
+  norm_le_zero_iff.1 (nonpos_of_mul_nonpos_right (by simpa [hy] using h) hc)
 
 /-- **Squared triangle inequality.** The squared distance from `a` to `b` is at most twice the sum
 of the squared distances from `a` and from `b` to an intermediate point `c`. -/
@@ -242,6 +273,15 @@ theorem _root_.Filter.Tendsto.eventually_norm_lt_of_eventually_norm_lt {ι : Typ
 theorem add_ne_zero_of_norm_lt {E : Type*} [SeminormedAddGroup E] {a z : E} (h : ‖a‖ < ‖z‖) :
     z + a ≠ 0 :=
   fun h' ↦ h.ne' (by rw [eq_neg_of_add_eq_zero_left h', norm_neg])
+
+/-- If `n • y = x`, then `‖x‖ / n ≤ ‖y‖`: a point `y` is at least `1 / n` times as long as its
+multiple `n • y`. For `n = 0` both sides degenerate to `0 ≤ ‖y‖`. -/
+theorem norm_div_le_of_nsmul_eq {E : Type*} [SeminormedAddGroup E] {n : ℕ} {x y : E}
+    (h : n • y = x) : ‖x‖ / n ≤ ‖y‖ := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp
+  rw [div_le_iff₀ (Nat.cast_pos.2 (Nat.pos_of_ne_zero hn)), mul_comm, ← h]
+  exact norm_nsmul_le
 
 /-- The sum `∑ i, ‖v i‖ ^ 2` of the squared norms of a nonzero finite family `v` is positive. -/
 theorem sum_norm_sq_pos {ι E : Type*} [Fintype ι] [NormedAddGroup E] {v : ι → E} (hv : v ≠ 0) :
@@ -397,3 +437,18 @@ theorem exists_isPeak {X E : Type*} [NormedAddGroup E] {F : X → E}
     exact ⟨y, norm_pos_iff.mpr hy⟩
 
 end TauCeti
+
+/-- Over a pairwise disjoint family of sets `Aᵢ`, a finite sum `∑ᵢ 𝟙_{Aᵢ} cᵢ` of indicators of
+constants is bounded in norm by any nonnegative bound on the coefficients. -/
+theorem Pairwise.norm_sum_indicator_le {ι α E : Type*} [SeminormedAddCommGroup E]
+    {A : ι → Set α} (hd : Pairwise (Function.onFun Disjoint A)) {s : Finset ι} {c : ι → E}
+    {C : ℝ} (hC : 0 ≤ C) (hc : ∀ i ∈ s, ‖c i‖ ≤ C) (x : α) :
+    ‖∑ i ∈ s, (A i).indicator (fun _ => c i) x‖ ≤ C := by
+  calc ‖∑ i ∈ s, (A i).indicator (fun _ => c i) x‖
+      ≤ ∑ i ∈ s, (A i).indicator (fun _ => C) x := by
+        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i hi => ?_)
+        rw [norm_indicator_eq_indicator_norm]
+        exact Set.indicator_le_indicator (hc i hi)
+    _ = (⋃ i ∈ s, A i).indicator (fun _ => C) x :=
+        (Finset.indicator_biUnion_apply s A (fun i _ j _ hij => hd hij) x).symm
+    _ ≤ C := Set.indicator_apply_le' (fun _ => le_rfl) fun _ => hC

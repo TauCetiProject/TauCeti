@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.Rank
 public import Mathlib.Topology.Compactness.Compact
 public import TauCeti.Topology.Algebra.Group.GeneratingTuples
-public import TauCeti.Topology.Algebra.Group.Generation
+public import TauCeti.Topology.Algebra.Group.Generation.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.Basic
 import Mathlib.Topology.Separation.Connected
 import TauCeti.GroupTheory.Coset.Basic
@@ -25,7 +25,7 @@ every quotient by an open normal subgroup
 of the notion, and everything else here is read off from it.
 
 Topological *finite* generation — `TauCeti.IsTopologicallyFinitelyGenerated`, whose general API
-is in `TauCeti/Topology/Algebra/Group/Generation.lean` — is likewise detected by the finite
+is in `TauCeti/Topology/Algebra/Group/Generation/Basic.lean` — is likewise detected by the finite
 quotients, but only in a *uniform* form: `G` is topologically finitely generated if and only if
 the minimal number of generators of its finite quotients is bounded
 (`isTopologicallyFinitelyGenerated_iff_exists_rank_le`). A bound on `Group.rank (G ⧸ U)` for

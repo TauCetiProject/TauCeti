@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Subgroup
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.Subsystem
+import TauCeti.Algebra.Group.Subgroup.OrderedProduct
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootSubgroup.PositiveSubsystem
 import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Weight.Order
 
@@ -24,6 +25,10 @@ transports its elements into `D.points A` in the weight basis.
 `TauCeti.Algebra.AlgebraicGroup.Chevalley.Positive.Basic` and
 `TauCeti.Algebra.AlgebraicGroup.Chevalley.Opposite` specialize both constructions to positive
 and negative roots.
+
+If the root subgroups indexed by a list of distinct roots commute pairwise, the point subgroup
+of that list consists of the ordered products of one root element per root
+(`mem_subsystemPoints_iff_exists_list_prod_of_commute`).
 
 An additive degree positive on the chosen roots makes either realization nilpotent.
 This uses the ordered-weight-basis construction and
@@ -288,6 +293,28 @@ theorem rootSubgroupPoints_mem_subsystemPoints {S : Set (Fin t.numRoots)}
     (hγ : γ ∈ S) (u : Multiplicative A) :
     D.rootSubgroupPoints γ A u ∈ D.subsystemPoints S A :=
   (D.subsystemPoints_le_iff.mp le_rfl) γ hγ u
+
+/-- **Ordered products of commuting root subgroups.** If the root subgroups of a list `l` of
+distinct roots commute pairwise, the subgroup they generate consists of the ordered products
+`∏_{γ ∈ l} x_γ(u_γ)`. -/
+theorem mem_subsystemPoints_iff_exists_list_prod_of_commute {A : Type v} [CommRing A]
+    {l : List (Fin t.numRoots)} (hl : l.Nodup)
+    (hcomm : {γ | γ ∈ l}.Pairwise fun β γ => ∀ u v : Multiplicative A,
+      Commute (D.rootSubgroupPoints β A u) (D.rootSubgroupPoints γ A v)) {g : D.points A} :
+    g ∈ D.subsystemPoints {γ | γ ∈ l} A ↔ ∃ u : Fin t.numRoots → A,
+      (l.map fun γ => D.rootSubgroupPoints γ A (Multiplicative.ofAdd (u γ))).prod = g := by
+  classical
+  have hS : D.subsystemPoints {γ | γ ∈ l} A =
+      ⨆ γ ∈ l.toFinset, (D.rootSubgroupPoints γ A).range := by
+    simp only [subsystemPoints_eq_iSup, Set.mem_ofPred_eq, List.mem_toFinset]
+  rw [hS]
+  -- Commuting subgroups satisfy the graded commutator hypothesis for the constant grading.
+  refine mem_biSup_range_iff_exists_list_prod_map (ht := fun _ => (0 : ℕ))
+    (fun r hr s hs hrs => ?_) hl fun γ => List.mem_toFinset.symm
+  refine Subgroup.commutator_le.mpr fun _ ⟨u, hu⟩ _ ⟨v, hv⟩ => ?_
+  subst hu hv
+  rw [(hcomm (List.mem_toFinset.mp hr) (List.mem_toFinset.mp hs) hrs u v).commutator_eq]
+  exact one_mem _
 
 /-- The actual character-lattice torus normalizes every root-set point subgroup. -/
 theorem range_torusPoints_le_normalizer_subsystemPoints (A : Type v) [CommRing A] :

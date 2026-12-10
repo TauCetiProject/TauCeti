@@ -50,6 +50,10 @@ after their stronger level-preserving notion of non-ambient isotopy (Definition 
   continuous map `ρ : T → I`.
 * `TauCeti.AmbientIsotopy.trans` / `TauCeti.AmbientIsotopy.symm`: the composition and inverse of
   ambient isotopies, the closure operations that make ambient isotopy an equivalence relation.
+* `TauCeti.Isotopy.totalMap`: the level-preserving total map `(t, y) ↦ (t, F (t, f₀⁻¹ y))` of an
+  isotopy `F` starting at a homeomorphism `f₀`.
+* `TauCeti.AmbientIsotopy.ofIsotopy`: the ambient isotopy induced by an isotopy starting at a
+  homeomorphism whose total map is a homeomorphism.
 
 ## Main results
 
@@ -64,9 +68,19 @@ after their stronger level-preserving notion of non-ambient isotopy (Definition 
 * `TauCeti.AmbientIsotopy.final_trans` / `TauCeti.AmbientIsotopy.symm_final_final` /
   `TauCeti.AmbientIsotopy.final_symm_final`: the final maps of the composite and inverse ambient
   isotopies, and that the inverse final map undoes the original on both sides.
+* `TauCeti.AmbientIsotopy.symm_final_of_final`: if `Φ_1 ∘ φ = ψ`, then `Φ⁻¹_1 ∘ ψ = φ`.
 * `TauCeti.AmbientIsotopy.symm_apply_apply_slice` /
   `TauCeti.AmbientIsotopy.apply_symm_apply_slice`: at every time `t`, the slices of an ambient
   isotopy and of its inverse undo each other on both sides.
+* `TauCeti.AmbientIsotopy.symm_apply_eq_self_iff`: the inverse ambient isotopy fixes exactly
+  the points the original fixes at the same time.
+* `TauCeti.AmbientIsotopy.eqOn_id_trans` / `TauCeti.AmbientIsotopy.eqOn_id_symm`: support bounds
+  are preserved by composition and inversion.
+* `TauCeti.AmbientIsotopy.mapsTo_final_of_forall_notMem`: an ambient isotopy fixing everything
+  outside `K ⊆ W` at all times maps `W` into itself at the final time.
+* `TauCeti.Isotopy.isHomeomorph_totalMap_of_compactSpace`: the level-preserving total map of an
+  isotopy starting at a homeomorphism onto a compact Hausdorff space, with onto slices, is a
+  homeomorphism.
 -/
 
 public section
@@ -232,7 +246,7 @@ theorem finalHomeomorph_apply (y : Y) : Φ.finalHomeomorph y = Φ.final y :=
 
 /-- The continuous map underlying the final homeomorphism is the final map. -/
 @[simp]
-theorem ofClass_finalHomeomorph : (Φ.finalHomeomorph : C(Y, Y)) = Φ.final :=
+theorem ofClass_finalHomeomorph : Φ.finalHomeomorph.toContinuousMap = Φ.final :=
   ContinuousMap.ext Φ.finalHomeomorph_apply
 
 /-- An ambient isotopy is a homotopy from the identity of `Y` to its final map. -/
@@ -318,6 +332,17 @@ def trans (Ψ : AmbientIsotopy Y) : AmbientIsotopy Y where
 theorem trans_apply (Ψ : AmbientIsotopy Y) (p : I × Y) :
     (Φ.trans Ψ).toContinuousMap p = Ψ.toContinuousMap (p.1, Φ.toContinuousMap p) := (rfl)
 
+/-- If two ambient isotopies are the identity outside `K` and outside `L` at every time,
+their pointwise composite is the identity outside `K ∪ L` at every time. -/
+theorem eqOn_id_trans {Φ Ψ : AmbientIsotopy Y} {K L : Set Y}
+    (hΦ : ∀ t, Set.EqOn (fun x ↦ Φ.toContinuousMap (t, x)) id Kᶜ)
+    (hΨ : ∀ t, Set.EqOn (fun x ↦ Ψ.toContinuousMap (t, x)) id Lᶜ) (t : I) :
+    Set.EqOn (fun x ↦ (Φ.trans Ψ).toContinuousMap (t, x)) id (K ∪ L)ᶜ := by
+  intro x hx
+  rw [Set.compl_union] at hx
+  simp only [trans_apply, hΦ t hx.1, id_eq]
+  exact hΨ t hx.2
+
 /-- The final map of the composite ambient isotopy `Φ.trans Ψ` is the composition of the final
 maps of `Φ` and `Ψ`: at the endpoint it is `Ψ.final ∘ Φ.final`. -/
 @[simp 1100]
@@ -366,6 +391,24 @@ theorem apply_symm_apply_slice (t : I) (y : Y) :
   obtain ⟨z, rfl⟩ := (Φ.isHomeomorph_apply t).surjective y
   simp only [symm_apply_apply_slice]
 
+/-- A point is fixed by the inverse ambient isotopy at time `t` exactly when it is fixed by the
+original ambient isotopy at time `t`. -/
+theorem symm_apply_eq_self_iff {t : I} {y : Y} :
+    Φ.symm.toContinuousMap (t, y) = y ↔ Φ.toContinuousMap (t, y) = y := by
+  constructor
+  · intro h
+    conv_lhs => rw [← h]
+    exact Φ.apply_symm_apply_slice t y
+  · intro h
+    conv_lhs => rw [← h]
+    exact Φ.symm_apply_apply_slice t y
+
+/-- If an ambient isotopy is the identity outside `K` at every time, so is its inverse. -/
+theorem eqOn_id_symm {Φ : AmbientIsotopy Y} {K : Set Y}
+    (hΦ : ∀ t, Set.EqOn (fun x ↦ Φ.toContinuousMap (t, x)) id Kᶜ) (t : I) :
+    Set.EqOn (fun x ↦ Φ.symm.toContinuousMap (t, x)) id Kᶜ :=
+  fun _ hx ↦ Φ.symm_apply_eq_self_iff.2 (hΦ t hx)
+
 /-- The inverse ambient isotopy undoes the original: its final map is a left inverse of the
 original final map. -/
 @[simp↓ 1100]
@@ -377,6 +420,21 @@ the inverse final map. -/
 @[simp↓ 1100]
 theorem final_symm_final (y : Y) : Φ.final (Φ.symm.final y) = y := by
   simp only [final_apply, apply_symm_apply_slice]
+
+/-- If the final map of `Φ` carries `φ` to `ψ`, `Φ_1 ∘ φ = ψ`, then the final map of the inverse
+ambient isotopy carries `ψ` back to `φ`. -/
+theorem symm_final_of_final {φ ψ : Y → Y} (h : ∀ x, Φ.final (φ x) = ψ x) (y : Y) :
+    Φ.symm.final (ψ y) = φ y := by
+  rw [← h, symm_final_final]
+
+/-- An ambient isotopy fixing every point outside `K ⊆ W` at all times maps `W` into itself at
+the final time. -/
+theorem mapsTo_final_of_forall_notMem {Φ : AmbientIsotopy Y} {K W : Set Y} (hKW : K ⊆ W)
+    (hΦK : ∀ t x, x ∉ K → Φ.toContinuousMap (t, x) = x) : Set.MapsTo Φ.final W W := by
+  have hfix : Set.EqOn Φ.final id Wᶜ := fun x hx ↦ by
+    simpa only [final_apply, id_eq] using hΦK 1 x fun hxK ↦ hx (hKW hxK)
+  simpa only [compl_compl] using
+    ((Set.surjOn_id Wᶜ).congr hfix.symm).mapsTo_compl Φ.isHomeomorph_final.injective
 
 /-- Every time slice of the inverse ambient isotopy is the inverse of the corresponding
 time slice. -/
@@ -416,5 +474,77 @@ theorem finalHomeomorph_symm : Φ.symm.finalHomeomorph = Φ.finalHomeomorph.symm
   rw [finalHomeomorph, finalHomeomorph, homeomorph_symm]
 
 end AmbientIsotopy
+
+/-! ### Isotopies starting at a homeomorphism -/
+
+section OfHomeomorph
+
+open Function
+
+variable (f₀ : X ≃ₜ Y) {f₁ : C(X, Y)} (F : Isotopy f₀.toContinuousMap f₁)
+
+namespace Isotopy
+
+/-- The level-preserving total map `(t, y) ↦ (t, F (t, f₀⁻¹ y))` of an isotopy starting at a
+homeomorphism `f₀`. -/
+def totalMap : C(I × Y, I × Y) where
+  toFun p := (p.1, F (p.1, f₀.symm p.2))
+  continuous_toFun := continuous_fst.prodMk (F.continuous.comp (by fun_prop))
+
+@[simp]
+theorem totalMap_apply (p : I × Y) : F.totalMap f₀ p = (p.1, F (p.1, f₀.symm p.2)) := (rfl)
+
+/-- The level-preserving total map is injective, since every time slice is. -/
+theorem injective_totalMap : Injective (F.totalMap f₀) := by
+  rintro ⟨t, y⟩ ⟨t', y'⟩ h
+  obtain ⟨rfl, h⟩ := Prod.mk.inj h
+  exact Prod.ext rfl (f₀.symm.injective ((F.isEmbedding_apply t).injective h))
+
+/-- Onto time slices give a surjective level-preserving total map. -/
+theorem surjective_totalMap (hF : ∀ t, Surjective fun x ↦ F (t, x)) :
+    Surjective (F.totalMap f₀) := by
+  rintro ⟨t, y⟩
+  obtain ⟨x, hx⟩ := hF t y
+  exact ⟨(t, f₀ x), by simpa using hx⟩
+
+/-- If the target is compact Hausdorff and the slices are onto, the level-preserving
+total map is a homeomorphism by compactness. -/
+theorem isHomeomorph_totalMap_of_compactSpace [CompactSpace Y] [T2Space Y]
+    (hF : ∀ t, Surjective fun x ↦ F (t, x)) :
+    IsHomeomorph (F.totalMap f₀) :=
+  isHomeomorph_iff_continuous_bijective.2
+    ⟨(F.totalMap f₀).continuous, F.injective_totalMap f₀, F.surjective_totalMap f₀ hF⟩
+
+end Isotopy
+
+namespace AmbientIsotopy
+
+variable (htotal : IsHomeomorph (F.totalMap f₀))
+
+/-- An isotopy starting at a homeomorphism induces an ambient isotopy if its
+level-preserving total map is a homeomorphism. -/
+def ofIsotopy : AmbientIsotopy Y where
+  toFun p := F (p.1, f₀.symm p.2)
+  continuous_toFun := F.continuous.comp (by fun_prop)
+  isHomeomorph_total' := htotal
+  map_zero_left' := fun y ↦ by simp
+
+@[simp]
+theorem ofIsotopy_apply (p : I × Y) :
+    (ofIsotopy f₀ F htotal).toContinuousMap p = F (p.1, f₀.symm p.2) := by
+  rfl
+
+/-- The total map of the induced ambient isotopy is the total map of the isotopy. -/
+@[simp]
+theorem totalMap_ofIsotopy : (ofIsotopy f₀ F htotal).totalMap = F.totalMap f₀ :=
+  ContinuousMap.ext fun p ↦ by simp
+
+/-- The ambient isotopy traced by an isotopy carries its starting map to its endpoint. -/
+theorem final_ofIsotopy_apply (x : X) : (ofIsotopy f₀ F htotal).final (f₀ x) = f₁ x := by
+  simp
+
+end AmbientIsotopy
+
+end OfHomeomorph
 
 end TauCeti

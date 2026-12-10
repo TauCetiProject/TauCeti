@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.SquareZero
-public import TauCeti.LowDimTopology.Bordered.TypeA.Basic
+public import TauCeti.LowDimTopology.Bordered.TypeA.Morphism
 
 /-!
 # The homology of box tensor products over the idempotents
@@ -36,8 +36,10 @@ structures act on it.
 
 ## Main results
 
-* `TauCeti.TypeDStructure.typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero`: the box
-  tensor differential over the idempotents squares to zero.
+* `TauCeti.TypeDStructure.typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero` and
+  `TauCeti.TypeDStructure.typeABoxTensorDifferential_comp_self_eq_zero_of_isBounded`: the box
+  tensor differential over the idempotents squares to zero when the module, respectively the type
+  `D` structure, is bounded.
 * `TauCeti.TypeDStructure.typeABoxTensorMap_comp_typeABoxTensorDifferential`: homomorphisms induce
   chain maps.
 * `TauCeti.TypeDStructure.exists_typeABoxTensorMap_comp_typeABoxTensorMap_sub_id`: homotopy
@@ -89,6 +91,20 @@ theorem typeABoxTensorDifferential_comp_self_eq_zero_of_act_eq_zero :
     N.typeABoxTensorDifferential hMm hι ∘ₗ N.typeABoxTensorDifferential hMm hι = 0 :=
   LinearMap.ext fun φ =>
     typeABoxTensorDifferential_typeABoxTensorDifferential_of_act_eq_zero hMm hι hK φ
+
+/-- The box tensor differential with a bounded type `D` structure squares to zero on `M ⊗ N`, as a
+linear map, whatever the operations of the strictly unital module. -/
+theorem typeABoxTensorDifferential_comp_self_eq_zero_of_isBounded (hN : N.IsBounded) :
+    N.typeABoxTensorDifferential hMm hι ∘ₗ N.typeABoxTensorDifferential hMm hι = 0 :=
+  LinearMap.ext fun φ =>
+    typeABoxTensorDifferential_typeABoxTensorDifferential_of_isBounded hMm hι hN φ
+
+/-- The box tensor differential squares to zero on `M ⊗ N` when it squares to zero on all row
+vectors, whether or not `M` or `N` is bounded. -/
+theorem typeABoxTensorDifferential_comp_self_eq_zero_of_typeABoxDifferential_comp_self_eq_zero
+    (h : N.typeABoxDifferential Mm ∘ₗ N.typeABoxDifferential Mm = 0) :
+    N.typeABoxTensorDifferential hMm hι ∘ₗ N.typeABoxTensorDifferential hMm hι = 0 :=
+  LinearMap.ext fun φ => Subtype.ext (by simpa using LinearMap.congr_fun h φ)
 
 include hK in
 /-- **A homomorphism induces a chain map of box tensor products over the idempotents**, for a

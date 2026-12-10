@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Basic
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
+import TauCeti.Analysis.Complex.UpperHalfPlane.Hardy.Cauchy
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 
 /-!
@@ -24,6 +25,10 @@ kernel `P((y + 1) i, x)`, so `∫ |F(x + iy)|² dx = π / (y + 1)`
 The product of `F` with itself has boundary integral `∫ dx / (x + i)² = 0`
 (`integral_inv_ofReal_add_I_sq`), as the product law for `H²(ℂ₊)` requires: `-1 / (x + i)` is a
 primitive tending to `0` at both ends.
+
+The Cauchy point bound `|F(z)|² ≤ ‖F‖² / (4π Im z)` of `TauCeti.MemUpperHalfPlaneHardy.norm_sq_le`
+is attained by `F` at `z = i`: both sides are `1 / 4`
+(`norm_inv_I_add_I_sq_eq_and_upperHalfPlaneHardyNorm_two_inv_add_I_sq_div_eq`).
 -/
 
 public section
@@ -122,5 +127,23 @@ theorem integral_inv_ofReal_add_I_sq : ∫ x : ℝ, (((x : ℂ) + I) ^ 2)⁻¹ =
   rw [integral_of_hasDerivAt_of_tendsto hderiv hint (hlim _ tendsto_abs_atBot_atTop)
     (hlim _ tendsto_abs_atTop_atTop)]
   simp
+
+/-- **The Cauchy point bound is attained**: for `F(z) = 1 / (z + i)` at `z = i`,
+`|F(i)|² = 1 / 4 = ‖F‖² / (4π Im i)`, the bound of `TauCeti.MemUpperHalfPlaneHardy.norm_sq_le`. -/
+theorem norm_inv_I_add_I_sq_eq_and_upperHalfPlaneHardyNorm_two_inv_add_I_sq_div_eq :
+    ‖(I + I)⁻¹‖ ^ 2 = 1 / 4 ∧
+      (upperHalfPlaneHardyNorm 2 (fun z : ℂ ↦ (z + I)⁻¹)).toReal ^ 2 / (4 * π * I.im) = 1 / 4 := by
+  refine ⟨?_, ?_⟩
+  · rw [← two_mul]
+    norm_num
+  · rw [upperHalfPlaneHardyNorm_two_inv_add_I, ENNReal.toReal_ofReal (Real.sqrt_nonneg _),
+      Real.sq_sqrt Real.pi_pos.le, I_im, mul_one]
+    field_simp
+
+/-- The Cauchy point bound for `1 / (z + i)` at `z = i`, as an instance of
+`TauCeti.MemUpperHalfPlaneHardy.norm_sq_le`. -/
+example : ‖(I + I)⁻¹‖ ^ 2 ≤
+    (upperHalfPlaneHardyNorm 2 (fun z : ℂ ↦ (z + I)⁻¹)).toReal ^ 2 / (4 * π * I.im) :=
+  memUpperHalfPlaneHardy_two_inv_add_I.norm_sq_le (z := I) (by simp)
 
 end TauCeti.Examples.Hardy

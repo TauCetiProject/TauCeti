@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.BesselPotential.LowerExponent
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density.Lp
 
 /-!
 # Lowering the exponent of the spaces `H^{s,p}` of a square chart partition
@@ -27,7 +28,11 @@ too slowly at infinity to lie in `L^q` for `q < p`. The spaces of `A` see only t
 * the inclusion is a bounded operator
   `TauCeti.SquareChartPartition.besselPotentialExponentInclusion` between the Bessel-potential
   spaces, which represents the same functional on bundle tests
-  (`TauCeti.SquareChartPartition.besselPotentialToDistribution_besselPotentialExponentInclusion`).
+  (`TauCeti.SquareChartPartition.besselPotentialToDistribution_besselPotentialExponentInclusion`);
+* the inclusion has dense range
+  (`TauCeti.SquareChartPartition.denseRange_besselPotentialExponentInclusion`), since the
+  functionals reconstructed from tuples of Schwartz functions lie in every `H^{s,p}` and are dense
+  in `H^{s,q}`.
 
 A Schwartz function `φ` equal to `1` on every chart support exists
 (`TauCeti.SquareChartPartition.exists_schwartzMap_eqOn_one_chartSupport`), and multiplication by
@@ -49,6 +54,8 @@ Composed with the Rellich theorem at the exponent `q`, this inclusion gives the 
   `TauCeti.SquareChartPartition.toDistr_besselPotentialExponentInclusion_apply` (it does not change
   the components as tempered distributions) and its compatibility with the order inclusions
   `TauCeti.SquareChartPartition.besselPotentialInclusion`.
+* `TauCeti.SquareChartPartition.denseRange_besselPotentialExponentInclusion`: the inclusion has
+  dense range.
 
 ## References
 
@@ -176,6 +183,19 @@ theorem besselPotentialInclusion_besselPotentialExponentInclusion {r : ℝ} (h :
     A.besselPotentialInclusion h (A.besselPotentialExponentInclusion s hq hp_top hqp u) =
       A.besselPotentialExponentInclusion r hq hp_top hqp (A.besselPotentialInclusion h u) :=
   A.besselPotentialToDistribution_injective (by simp)
+
+/-- **Density of the higher exponents.** For `1 < q ≤ p < ∞`, the inclusion `H^{s,p} ⊆ H^{s,q}` of
+the Bessel-potential spaces of `A` has dense range: the reconstructions of Schwartz tuples, which
+are dense in `H^{s,q}`, lie in its range. -/
+theorem denseRange_besselPotentialExponentInclusion (hq : 1 < q) (hp_top : p ≠ (∞ : ℝ≥0∞))
+    (hqp : q ≤ p) : DenseRange (A.besselPotentialExponentInclusion s hq hp_top hqp) :=
+  (A.denseRange_besselPotentialReconstruction_toBesselPotentialSpaceCLM s hq
+    (ne_top_of_le_ne_top hp_top hqp)).mono <| by
+    rintro _ ⟨f, rfl⟩
+    refine ⟨A.besselPotentialReconstruction s (hq.trans_le hqp) hp_top
+      (fun k ↦ SchwartzMap.toBesselPotentialSpaceCLM s p (f k)), ?_⟩
+    simp only [besselPotentialReconstruction_toBesselPotentialSpaceCLM,
+      besselPotentialExponentInclusion_ofMemBesselPotential]
 
 end SquareChartPartition
 

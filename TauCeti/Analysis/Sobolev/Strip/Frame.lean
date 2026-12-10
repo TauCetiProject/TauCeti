@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # Changes of frame acting on jets
@@ -33,9 +34,11 @@ proves the properties that let it act on Sobolev spaces of jets:
 * first-order operators `∂s + A ∂t + C` (`TauCeti.firstOrderJetCoeff`) are carried to operators of
   the same form: if `Ψ z` is a left inverse of `Φ z`, then reading `∂s + A ∂t + C` in the frame
   gives `∂s + (Ψ A Φ) ∂t + Ψ (C Φ + ∂s Φ + A ∂t Φ)`
-  (`TauCeti.StripSobolev.comp_firstOrderJetCoeff_comp_frameJetCoeff`). For `A = J` the new
-  zeroth-order coefficient is the one that `TauCeti.frameCoeff` records for Cauchy–Riemann
-  operators on domains of `ℂ`.
+  (`TauCeti.StripSobolev.comp_firstOrderJetCoeff_comp_frameJetCoeff`), with an essentially
+  bounded coefficient field when `∂s + A ∂t + C` has one, `Φ` is `C¹` with `Φ` and `dΦ` bounded
+  and `Ψ` is essentially bounded (`TauCeti.StripSobolev.memLp_firstOrderJetCoeff_frame`). For
+  `A = J` the new zeroth-order coefficient is the one that `TauCeti.frameCoeff` records for
+  Cauchy–Riemann operators on domains of `ℂ`.
 
 Multiplication by a differentiable function `β(s)`, `TauCeti.StripSobolev.cutoffCoeff`, is the
 change of frame by the scalar frame `β(s) • id`
@@ -183,6 +186,21 @@ theorem comp_firstOrderJetCoeff_comp_frameJetCoeff {Φ : ℝ × ℝ → V →L[�
   simp only [ContinuousLinearMap.comp_apply, frameJetCoeff_apply, firstOrderJetCoeff_apply,
     add_apply, map_add, h]
   abel
+
+/-- **Bounded first-order operators in a frame.** If `∂s + A ∂t + C` has an essentially bounded
+coefficient field, `Φ` is `C¹` with `Φ` and `dΦ` bounded, and `Ψ` is an essentially bounded field
+of left inverses of `Φ`, then the operator read in the frame,
+`∂s + (Ψ A Φ) ∂t + Ψ (C Φ + ∂s Φ + A ∂t Φ)`, has an essentially bounded coefficient field. -/
+theorem memLp_firstOrderJetCoeff_frame {Φ : ℝ × ℝ → V →L[ℝ] W} (hΦ : ContDiff ℝ 1 Φ) {B B' : ℝ}
+    (hΦB : ∀ z, ‖Φ z‖ ≤ B) (hΦ'B : ∀ z, ‖fderiv ℝ Φ z‖ ≤ B') {Ψ : ℝ × ℝ → W →L[ℝ] V}
+    (hΨ : MemLp Ψ ∞ stripMeasure) (hΨΦ : ∀ z, (Ψ z).comp (Φ z) = ContinuousLinearMap.id ℝ V)
+    {A C : ℝ × ℝ → W →L[ℝ] W}
+    (hAC : MemLp (fun z ↦ firstOrderJetCoeff (A z) (C z)) ∞ stripMeasure) :
+    MemLp (fun z ↦ firstOrderJetCoeff ((Ψ z).comp ((A z).comp (Φ z)))
+      ((Ψ z).comp ((C z).comp (Φ z) + fderiv ℝ Φ z (1, 0) +
+        (A z).comp (fderiv ℝ Φ z (0, 1))))) ∞ stripMeasure := by
+  have h := (hΨ.clm_comp ∞ hAC).clm_comp ∞ (memLp_frameJetCoeff hΦ hΦB hΦ'B)
+  rwa [funext fun z ↦ comp_firstOrderJetCoeff_comp_frameJetCoeff (hΨΦ z)] at h
 
 end StripSobolev
 

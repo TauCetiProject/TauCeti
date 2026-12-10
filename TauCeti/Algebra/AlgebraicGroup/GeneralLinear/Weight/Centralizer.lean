@@ -166,7 +166,7 @@ theorem _root_.BialgHom.mem_centralizerPointsSubgroup_iff_isDiag_of_comp
   have h := BialgHom.centralizerHopfIdeal_comp_le_ker_iff ρ hρ π g
   rw [hcomp, centralizerHopfIdeal_weightTorus_le_ker_iff_isDiag _ hwt] at h
   rw [BialgHom.centralizerPointsSubgroup, CommHopfAlgCat.mem_quotientPointsSubgroup_iff]
-  simpa only [IsConcreteLE.le_iff, RingHom.mem_ker, HopfIdeal.mem_toIdeal] using h.symm
+  simpa only [IsMemLE.le_iff_mem_imp_mem, RingHom.mem_ker, HopfIdeal.mem_toIdeal] using h.symm
 
 /-- The schematic centralizer of a multiplicity-free weight torus in a closed matrix subgroup
 is the inverse image of the ambient diagonal torus, over every value algebra. -/

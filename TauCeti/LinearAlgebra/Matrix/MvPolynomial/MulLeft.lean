@@ -5,9 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.LinearAlgebra.Matrix.MvPolynomial
+public import Mathlib.Order.Hom.PowersetCard
 public import Mathlib.RingTheory.MvPolynomial.DeterminantalIdeal
 public import TauCeti.RingTheory.MvPolynomial.Rescale
+
+import TauCeti.LinearAlgebra.ExteriorPower.Plucker
 
 /-!
 # Substituting `z * X` for a rectangular generic matrix
@@ -27,14 +31,24 @@ This is the action of matrices on the rows of the polynomial model of the dual W
 
 * `Matrix.mvPolynomialMulLeft z`: the algebra map from `MvPolynomial (m' × n) R` to
   `MvPolynomial (m × n) R` replacing the generic `m' × n` matrix by `z * X`.
+* `Matrix.prodMvPolynomialMulLeft z`: the multi-place blockwise left matrix action on
+  `MvPolynomial (Σ τ : Φ, m' τ × n τ) R`.
 
 ## Main results
 
 * `Matrix.aeval_mvPolynomialMulLeft`, `Matrix.mvPolynomialMulLeft_mul` and
   `Matrix.map_mvPolynomialMulLeft`: evaluation, composition and change of coefficients.
+* `Matrix.pderiv_mvPolynomialMulLeft`: the chain rule, summed over the rows in the
+  differentiated column.
 * `Matrix.mvPolynomialMulLeft_diagonal`: a diagonal matrix rescales the rows.
 * `Matrix.mvPolynomialMulLeft_mvPolynomialMinor`: a square `g` multiplies a maximal minor by
   `det g`.
+* `Matrix.mvPolynomialMulLeft_mvPolynomialMinor_eq_sum`: by the Cauchy–Binet formula, a
+  rectangular `g` sends a minor to a combination of minors, with the minors of `g` as coefficients.
+* `Matrix.prodMvPolynomialMulLeft_def`, `Matrix.prodMvPolynomialMulLeft_X`,
+  `Matrix.prodMvPolynomialMulLeft_one`, `Matrix.prodMvPolynomialMulLeft_mul`, and
+  `Matrix.prodMvPolynomialMulLeft_rename`: definition, identity, composition, and evaluation of
+  `Matrix.prodMvPolynomialMulLeft` on variables and on single-place renamed polynomials.
 -/
 
 public section
@@ -64,6 +78,30 @@ theorem mvPolynomialMulLeft_def (z : Matrix m' m R) :
 theorem mvPolynomialMulLeft_X (z : Matrix m' m R) (p : m' × n) :
     mvPolynomialMulLeft z (X p) = ∑ a, C (z p.1 a) * X (a, p.2) := by
   simp [mvPolynomialMulLeft_def, Matrix.mul_apply]
+
+/-- In the chain rule for substituting `g * X`, differentiation with respect to the variable
+`X i` only uses derivatives of the input polynomial in column `i.2`. -/
+theorem pderiv_mvPolynomialMulLeft [Fintype m'] (g : Matrix m' m R) (i : m × n)
+    (q : MvPolynomial (m' × n) R) :
+    pderiv i (g.mvPolynomialMulLeft q) =
+      ∑ a, g a i.1 • g.mvPolynomialMulLeft (pderiv (a, i.2) q) := by
+  classical
+  induction q using MvPolynomial.induction_on with
+  | C r => simp
+  | add q r hq hr => simp [hq, hr, smul_add, Finset.sum_add_distrib]
+  | mul_X q j hq =>
+    -- Only the substituted variables in the differentiated column contribute.
+    have hX : pderiv i (g.mvPolynomialMulLeft (X j)) =
+        if j.2 = i.2 then C (g j.1 i.1) else 0 := by
+      by_cases h : j.2 = i.2 <;>
+        simp [mvPolynomialMulLeft_X, pderiv_X, Pi.single_apply, Prod.ext_iff, h, mul_ite]
+    simp only [map_mul, Derivation.leibniz, hq, map_add, smul_eq_mul, smul_add, hX,
+      Finset.sum_add_distrib, Finset.mul_sum]
+    congr 1
+    · by_cases h : j.2 = i.2 <;>
+        simp [pderiv_X, Pi.single_apply, Prod.ext_iff, h, eq_comm, smul_ite,
+          smul_eq_C_mul, mul_comm]
+    · exact Finset.sum_congr rfl fun a _ ↦ mul_smul_comm _ _ _
 
 /-- Evaluating `f (z * X)` at a matrix `Y` over an `R`-algebra evaluates `f` at `z * Y`. -/
 theorem aeval_mvPolynomialMulLeft {S : Type*} [CommSemiring S] [Algebra R S] (z : Matrix m' m R)
@@ -128,5 +166,75 @@ theorem mvPolynomialMulLeft_mvPolynomialMinor {R : Type*} [CommRing R] [Decidabl
   rw [mvPolynomialMulLeft_def, aeval_mvPolynomialMinor,
     submatrix_mul _ _ _ id _ Function.bijective_id, det_mul]
   simp [mvPolynomialMinor_eq_det_submatrix, RingHom.map_det]
+
+/-- **Substitution in a minor, by the Cauchy–Binet formula.** Substituting `g * X` for a rectangular
+matrix `g : Matrix m' m R` sends the minor of the generic `m' × n` matrix on the rows `row` and the
+columns `col` to the sum, over the `r`-subsets `T` of `m`, of the minor of `g` on the rows `row`
+and the columns `T` times the minor of the generic `m × n` matrix on the rows `T` and the columns
+`col`, the subsets listed in increasing order. -/
+theorem mvPolynomialMulLeft_mvPolynomialMinor_eq_sum {R : Type*} [CommRing R] [LinearOrder m]
+    {r : ℕ} (g : Matrix m' m R) (row : Fin r → m') (col : Fin r → n) :
+    mvPolynomialMulLeft g (mvPolynomialMinor R row col) =
+      ∑ T : Set.powersetCard m r, C (g.submatrix row (Set.powersetCard.ofFinEmbEquiv.symm T)).det *
+        mvPolynomialMinor R (Set.powersetCard.ofFinEmbEquiv.symm T) col := by
+  rw [mvPolynomialMulLeft_def, aeval_mvPolynomialMinor, det_submatrix_mul_eq_sum]
+  refine Finset.sum_congr rfl fun T _ ↦ ?_
+  rw [RingHom.map_det, RingHom.mapMatrix_apply, submatrix_map, mvPolynomialMinor_eq_det_submatrix]
+
+/-- The multi-place left matrix action `(z y)_{(τ, b), i} = ∑ a, z τ b a * y_{(τ, a), i}` as an
+`R`-algebra homomorphism on `MvPolynomial`. -/
+noncomputable def prodMvPolynomialMulLeft {Φ : Type*} {m m' n : Φ → Type*} [∀ τ, Fintype (m τ)]
+    (z : ∀ τ : Φ, Matrix (m' τ) (m τ) R) :
+    MvPolynomial (Σ τ : Φ, m' τ × n τ) R →ₐ[R] MvPolynomial (Σ τ : Φ, m τ × n τ) R :=
+  aeval fun p ↦ ∑ a : m p.fst, C (z p.fst p.snd.fst a) * X ⟨p.fst, a, p.snd.snd⟩
+
+/-- The defining formula of `Matrix.prodMvPolynomialMulLeft`. -/
+theorem prodMvPolynomialMulLeft_def {Φ : Type*} {m m' n : Φ → Type*} [∀ τ, Fintype (m τ)]
+    (z : ∀ τ : Φ, Matrix (m' τ) (m τ) R) :
+    prodMvPolynomialMulLeft (n := n) z =
+      aeval fun p ↦ ∑ a : m p.fst, C (z p.fst p.snd.fst a) * X ⟨p.fst, a, p.snd.snd⟩ := by
+  rfl
+
+/-- The multi-place substitution of `z * X` replaces the variable `X ⟨τ, b, i⟩` by
+`∑ a, z τ b a * X ⟨τ, a, i⟩`. -/
+@[simp]
+theorem prodMvPolynomialMulLeft_X {Φ : Type*} {m m' n : Φ → Type*} [∀ τ, Fintype (m τ)]
+    (z : ∀ τ : Φ, Matrix (m' τ) (m τ) R) (p : Σ τ : Φ, m' τ × n τ) :
+    prodMvPolynomialMulLeft z (X p) =
+      ∑ a : m p.fst, C (z p.fst p.snd.fst a) * X ⟨p.fst, a, p.snd.snd⟩ :=
+  aeval_X _ p
+
+/-- Multi-place substitution by identity matrices is the identity. -/
+@[simp]
+theorem prodMvPolynomialMulLeft_one {Φ : Type*} {m n : Φ → Type*}
+    [∀ τ, Fintype (m τ)] [∀ τ, DecidableEq (m τ)] :
+    prodMvPolynomialMulLeft (n := n) (fun τ : Φ ↦ (1 : Matrix (m τ) (m τ) R)) =
+      AlgHom.id R (MvPolynomial (Σ τ : Φ, m τ × n τ) R) :=
+  algHom_ext fun p ↦ by simp [Matrix.one_apply]
+
+/-- Multi-place substitution of `g * X` followed by `z * X` substitutes `(g * z) * X`. -/
+theorem prodMvPolynomialMulLeft_mul {Φ : Type*} {m m' m'' n : Φ → Type*}
+    [∀ τ, Fintype (m τ)] [∀ τ, Fintype (m' τ)]
+    (g : ∀ τ : Φ, Matrix (m'' τ) (m' τ) R) (z : ∀ τ : Φ, Matrix (m' τ) (m τ) R) :
+    prodMvPolynomialMulLeft (n := n) (fun τ ↦ g τ * z τ) =
+      (prodMvPolynomialMulLeft z).comp (prodMvPolynomialMulLeft g) :=
+  algHom_ext fun p ↦ by
+    simp only [prodMvPolynomialMulLeft_X, AlgHom.comp_apply, map_sum, map_mul, algHom_C,
+      algebraMap_eq, Matrix.mul_apply, Finset.mul_sum, Finset.sum_mul, mul_assoc]
+    exact Finset.sum_comm
+
+/-- On variables from a single place `τ`, `Matrix.prodMvPolynomialMulLeft z` agrees with the
+one-place action `Matrix.mvPolynomialMulLeft (z τ)`. -/
+@[simp]
+theorem prodMvPolynomialMulLeft_rename {Φ : Type*} {m m' n : Φ → Type*} [∀ τ, Fintype (m τ)]
+    (z : ∀ τ : Φ, Matrix (m' τ) (m τ) R) (τ : Φ) (f : MvPolynomial (m' τ × n τ) R) :
+    prodMvPolynomialMulLeft z (rename (Sigma.mk τ) f) =
+      rename (Sigma.mk τ) (mvPolynomialMulLeft (z τ) f) := by
+  have h : (prodMvPolynomialMulLeft (n := n) z).comp (rename (Sigma.mk τ)) =
+      (rename (Sigma.mk τ)).comp (mvPolynomialMulLeft (z τ)) := by
+    apply MvPolynomial.algHom_ext
+    intro ⟨b, i⟩
+    simp [mvPolynomialMulLeft_X, map_sum, map_mul]
+  exact AlgHom.congr_fun h f
 
 end Matrix

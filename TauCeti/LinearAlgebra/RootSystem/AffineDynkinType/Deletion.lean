@@ -57,12 +57,14 @@ with the node it is deleted from. So the theorems below assume only
   complement of the affine node**, so it does describe a deletion.
 * `TauCeti.AffineDynkinType.cartanMatrix_submatrix_bourbakiNode`: **deleting the affine node from
   the generalized Cartan matrix gives the standard Cartan matrix of the finite type**, in the
-  Bourbaki numbering.
+  numbering of `TauCeti.DynkinType.cartanMatrix`.
 * `TauCeti.AffineDynkinType.comap_graph_bourbakiNode`: the same statement for the diagrams
   themselves.
 * `TauCeti.AffineDynkinType.rank_finiteType_add_one` and
   `TauCeti.AffineDynkinType.Valid.finiteType`: the finite type has one node fewer, and is valid
   when the affine type is.
+* `TauCeti.DynkinType.exists_affineDynkinType_embedding`: every valid Dynkin diagram
+  is an induced subgraph of the graph of a valid affine diagram other than `Ã₁`.
 
 ## References
 
@@ -118,8 +120,9 @@ lemma isSimplyLaced_finiteType (t : AffineDynkinType) : t.finiteType.IsSimplyLac
 /-! ## The relabelling -/
 
 /-- The **Bourbaki relabelling**: the node of an affine simply-laced diagram carrying the node
-numbered `i` in the Bourbaki numbering of the finite type it extends. It is injective and its image
-is the complement of `TauCeti.AffineDynkinType.affineNode`
+numbered `i` in the numbering of `TauCeti.DynkinType.cartanMatrix` for the finite type it extends
+(Bourbaki's, except in type `D`, where it is Mathlib's reverse numbering). It is injective and its
+image is the complement of `TauCeti.AffineDynkinType.affineNode`
 (`TauCeti.AffineDynkinType.range_bourbakiNode`), so it exhibits the finite diagram as the affine
 one with its affine node deleted.
 
@@ -129,7 +132,7 @@ the length-two arm, and its long arm outwards along the long arm of the affine d
 def bourbakiNode : (t : AffineDynkinType) → Fin t.finiteType.rank → Fin t.nodes
   | .A _ => Fin.succ
   | .D n => fun i ↦
-      ⟨if (i : ℕ) = 0 then n - 1 else if (i : ℕ) = n - 1 then n else (i : ℕ), by
+      ⟨if (i : ℕ) = 0 then n else if (i : ℕ) = n - 1 then n - 1 else n - 1 - (i : ℕ), by
         have hi : (i : ℕ) < n := i.isLt
         have hnodes : (D n).nodes = n + 1 := rfl
         rw [hnodes]
@@ -144,11 +147,12 @@ lemma bourbakiNode_A (n : ℕ) : (A n).bourbakiNode = Fin.succ := (rfl)
 @[simp] lemma bourbakiNode_A_val (n : ℕ) (i : Fin (A n).finiteType.rank) :
     (((A n).bourbakiNode i : Fin (A n).nodes) : ℕ) = (i : ℕ) + 1 := (rfl)
 
-/-- The relabelling of the affine `Dₙ` moves only the two ends: the Bourbaki node `0` sits at the
-affine leaf `n - 1`, and the Bourbaki node `n - 1` at the affine leaf `n`. -/
+/-- The relabelling of the affine `Dₙ`. The finite nodes are numbered as in `CartanMatrix.D`, the
+reverse of Bourbaki's order: the fork node `0` sits at the affine leaf `n`, the end node `n - 1` of
+the long arm at the affine leaf `n - 1`, and every other node `i` at the affine node `n - 1 - i`. -/
 @[simp] lemma bourbakiNode_D_val (n : ℕ) (i : Fin (D n).finiteType.rank) :
     (((D n).bourbakiNode i : Fin (D n).nodes) : ℕ) =
-      if (i : ℕ) = 0 then n - 1 else if (i : ℕ) = n - 1 then n else (i : ℕ) := (rfl)
+      if (i : ℕ) = 0 then n else if (i : ℕ) = n - 1 then n - 1 else n - 1 - (i : ℕ) := (rfl)
 
 @[simp] lemma bourbakiNode_E6 : E6.bourbakiNode = ![4, 1, 3, 0, 5, 6] := (rfl)
 @[simp] lemma bourbakiNode_E7 : E7.bourbakiNode = ![3, 1, 2, 0, 5, 6, 7] := (rfl)
@@ -191,6 +195,8 @@ theorem bourbakiNode_ne_affineNode {t : AffineDynkinType} (ht : t.Valid)
       omega
   | D n =>
       have hn : 4 ≤ n := valid_D.mp ht
+      have hr : (D n).finiteType.rank = n := rfl
+      have hi : (i : ℕ) < (D n).finiteType.rank := i.isLt
       rw [affineNode_D, Ne, Fin.ext_iff, bourbakiNode_D_val, Fin.val_zero]
       split_ifs <;> omega
   | E6 =>
@@ -221,20 +227,19 @@ theorem exists_bourbakiNode_eq {t : AffineDynkinType} (ht : t.Valid) {x : Fin t.
   | D n =>
       have hn : 4 ≤ n := valid_D.mp ht
       rw [affineNode_D, Ne, Fin.ext_iff, Fin.val_zero] at hx
-      have hlt : (x : ℕ) < n + 1 := x.isLt
       have hr : (D n).finiteType.rank = n := rfl
-      rcases eq_or_ne (x : ℕ) (n - 1) with hx1 | hx1
+      have hnodes : (D n).nodes = n + 1 := rfl
+      rcases eq_or_ne (x : ℕ) n with hx1 | hx1
       · refine ⟨⟨0, by omega⟩, Fin.ext ?_⟩
         rw [bourbakiNode_D_val, Fin.val_mk]
         split_ifs <;> omega
-      · rcases eq_or_ne (x : ℕ) n with hx2 | hx2
+      · rcases eq_or_ne (x : ℕ) (n - 1) with hx2 | hx2
         · refine ⟨⟨n - 1, by omega⟩, Fin.ext ?_⟩
           rw [bourbakiNode_D_val, Fin.val_mk]
           split_ifs <;> omega
-        · refine ⟨⟨(x : ℕ), by omega⟩, Fin.ext ?_⟩
+        · refine ⟨⟨n - 1 - (x : ℕ), by omega⟩, Fin.ext ?_⟩
           rw [bourbakiNode_D_val, Fin.val_mk]
-          split_ifs
-          omega
+          split_ifs <;> omega
   | E6 =>
       have h : ∀ y : Fin 7, y ≠ (2 : Fin 7) →
           ∃ a : Fin 6, (![4, 1, 3, 0, 5, 6] : Fin 6 → Fin 7) a = y := by decide
@@ -317,10 +322,10 @@ private lemma cartanMatrix_d_eq (n : ℕ) (i j : Fin n) :
     CartanMatrix.D n i j =
       if i = j then 2 else
       if n ≤ 2 then 0 else
-      if (i : ℕ) + 1 = (j : ℕ) ∧ (j : ℕ) + 2 < n then -1 else
-      if (j : ℕ) + 1 = (i : ℕ) ∧ (i : ℕ) + 2 < n then -1 else
-      if (i : ℕ) + 3 = n ∧ ((j : ℕ) + 2 = n ∨ (j : ℕ) + 1 = n) then -1 else
-      if (j : ℕ) + 3 = n ∧ ((i : ℕ) + 2 = n ∨ (i : ℕ) + 1 = n) then -1 else 0 :=
+      if (i : ℕ) = 2 ∧ (j : ℕ) < 2 then -1 else
+      if (j : ℕ) = 2 ∧ (i : ℕ) < 2 then -1 else
+      if (i : ℕ) + 1 = (j : ℕ) ∧ (i : ℕ) ≥ 2 then -1 else
+      if (j : ℕ) + 1 = (i : ℕ) ∧ (j : ℕ) ≥ 2 then -1 else 0 :=
   rfl
 
 /-- The standard Cartan matrix of type `E6`, entry by entry, against the edge list of the affine
@@ -365,9 +370,8 @@ Bourbaki-numbered finite `Dₙ` diagram, the path `0 - ⋯ - (n-3)` forking into
 `n - 1`. -/
 private lemma graph_D_adj_bourbakiNode {n : ℕ} (hn : 4 ≤ n) (i j : Fin (D n).finiteType.rank) :
     (D n).graph.Adj ((D n).bourbakiNode i) ((D n).bourbakiNode j) ↔
-      ((i : ℕ) + 1 = (j : ℕ) ∧ (j : ℕ) + 2 < n) ∨ ((j : ℕ) + 1 = (i : ℕ) ∧ (i : ℕ) + 2 < n) ∨
-        ((i : ℕ) + 3 = n ∧ ((j : ℕ) + 2 = n ∨ (j : ℕ) + 1 = n)) ∨
-        ((j : ℕ) + 3 = n ∧ ((i : ℕ) + 2 = n ∨ (i : ℕ) + 1 = n)) := by
+      ((i : ℕ) + 1 = (j : ℕ) ∧ 2 ≤ (i : ℕ)) ∨ ((j : ℕ) + 1 = (i : ℕ) ∧ 2 ≤ (j : ℕ)) ∨
+        ((i : ℕ) = 2 ∧ (j : ℕ) < 2) ∨ ((j : ℕ) = 2 ∧ (i : ℕ) < 2) := by
   have hi : (i : ℕ) < n := i.isLt
   have hj : (j : ℕ) < n := j.isLt
   rw [graph_D_adj (n := n) hn (i := (D n).bourbakiNode i) (j := (D n).bourbakiNode j),
@@ -419,9 +423,9 @@ private lemma cartanMatrix_submatrix_bourbakiNode_D {n : ℕ} (ht : (D n).Valid)
     split_ifs <;> omega
 
 /-- **Deleting the affine node from the generalized Cartan matrix gives the standard Cartan matrix
-of the finite type**, in the Bourbaki numbering: the principal submatrix of `t.cartanMatrix` on the
-nodes other than `t.affineNode`, read along `TauCeti.AffineDynkinType.bourbakiNode`, is
-`t.finiteType.cartanMatrix`. -/
+of the finite type**, in the numbering of `TauCeti.DynkinType.cartanMatrix`: the principal submatrix
+of `t.cartanMatrix` on the nodes other than `t.affineNode`, read along
+`TauCeti.AffineDynkinType.bourbakiNode`, is `t.finiteType.cartanMatrix`. -/
 theorem cartanMatrix_submatrix_bourbakiNode {t : AffineDynkinType} (ht : t.Valid) :
     t.cartanMatrix.submatrix t.bourbakiNode t.bourbakiNode = t.finiteType.cartanMatrix := by
   cases t with
@@ -487,5 +491,49 @@ def bourbakiGraphEmbedding {t : AffineDynkinType} (ht : t.Valid) :
     (i : Fin t.finiteType.rank) : bourbakiGraphEmbedding ht i = t.bourbakiNode i := (rfl)
 
 end AffineDynkinType
+
+/-- **Every Dynkin diagram is an induced subgraph of an affine diagram.** The underlying simple
+graph of a valid Dynkin type embeds, as an induced subgraph, into the graph of a valid affine
+simply-laced diagram other than `Ã₁`. First replace the type by a simply-laced one with the same
+diagram. For every such type but `A₁`, use the affine diagram of the same name and the deletion
+embedding `TauCeti.AffineDynkinType.bourbakiGraphEmbedding`; send the single node of `A₁` into the
+triangle `Ã₂`, since the affine diagram `Ã₁` of the same name is not a simple graph. -/
+theorem DynkinType.exists_affineDynkinType_embedding {s : DynkinType} (hs : s.Valid) :
+    ∃ t : AffineDynkinType, t.Valid ∧ t.IsGraphical ∧
+      Nonempty (diagramGraph s.cartanMatrix ↪g t.graph) := by
+  obtain ⟨s, hl, hv, ⟨e⟩⟩ := s.exists_isSimplyLaced_diagramGraph_iso
+  have hs := hv hs
+  suffices ∃ t : AffineDynkinType, t.Valid ∧ t.IsGraphical ∧
+      Nonempty (diagramGraph s.cartanMatrix ↪g t.graph) by
+    obtain ⟨t, ht, hg, ⟨f⟩⟩ := this
+    exact ⟨t, ht, hg, ⟨e.toEmbedding.trans f⟩⟩
+  cases s with
+  | A n =>
+    obtain rfl | hn := eq_or_ne n 1
+    · -- The diagram of `A₁` has one node, so any map out of it is an embedding.
+      have : Subsingleton (Fin (DynkinType.A 1).rank) := Fin.subsingleton_one
+      refine ⟨.A 2, by simp, by simp,
+        ⟨⟨⟨fun _ ↦ 0, fun i j _ ↦ Subsingleton.elim i j⟩, fun {i j} ↦ ?_⟩⟩⟩
+      rw [Subsingleton.elim i j]
+      exact iff_of_false (SimpleGraph.irrefl _) (SimpleGraph.irrefl _)
+    · have ht : (AffineDynkinType.A n).Valid :=
+        AffineDynkinType.valid_A.mpr (DynkinType.valid_A.mp hs)
+      exact ⟨.A n, ht, AffineDynkinType.isGraphical_A.mpr hn,
+        ⟨AffineDynkinType.bourbakiGraphEmbedding ht⟩⟩
+  | D n =>
+    have ht : (AffineDynkinType.D n).Valid :=
+      AffineDynkinType.valid_D.mpr (DynkinType.valid_D.mp hs)
+    exact ⟨.D n, ht, AffineDynkinType.isGraphical_D n,
+      ⟨AffineDynkinType.bourbakiGraphEmbedding ht⟩⟩
+  | E6 => exact ⟨.E6, AffineDynkinType.valid_E6, AffineDynkinType.isGraphical_E6,
+      ⟨AffineDynkinType.bourbakiGraphEmbedding AffineDynkinType.valid_E6⟩⟩
+  | E7 => exact ⟨.E7, AffineDynkinType.valid_E7, AffineDynkinType.isGraphical_E7,
+      ⟨AffineDynkinType.bourbakiGraphEmbedding AffineDynkinType.valid_E7⟩⟩
+  | E8 => exact ⟨.E8, AffineDynkinType.valid_E8, AffineDynkinType.isGraphical_E8,
+      ⟨AffineDynkinType.bourbakiGraphEmbedding AffineDynkinType.valid_E8⟩⟩
+  | B n => exact absurd hl (DynkinType.not_isSimplyLaced_B n)
+  | C n => exact absurd hl (DynkinType.not_isSimplyLaced_C n)
+  | F4 => exact absurd hl DynkinType.not_isSimplyLaced_F4
+  | G2 => exact absurd hl DynkinType.not_isSimplyLaced_G2
 
 end TauCeti

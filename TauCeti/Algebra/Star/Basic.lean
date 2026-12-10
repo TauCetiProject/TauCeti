@@ -32,7 +32,8 @@ centralizers.
 
 A star-linear (conjugate-linear) equivalence `V ≃ₗ⋆[S] W` is linear over any scalars `R` acting on
 `S` with trivial star (`LinearEquiv.restrictScalarsₛₗ`). For example, a conjugate-linear
-equivalence of complex vector spaces is real-linear.
+equivalence of complex vector spaces is real-linear. When `2` is invertible in such scalars, the
+skew-adjoint part `skewAdjointPart R x` of a skew-adjoint element `x` is `x` itself.
 
 ## Main results
 
@@ -56,6 +57,8 @@ equivalence of complex vector spaces is real-linear.
 * `TauCeti.faithfulSMul_mulOpposite_of_isProperStar`: if `c * x = c * y` for all `c`, then
   `x = y`.
 * `TauCeti.faithfulSMul_of_isProperStar`: if `x * c = y * c` for all `c`, then `x = y`.
+* `TauCeti.star_algebraMap`: the involution of a star module over a ring with trivial involution
+  fixes the image of `algebraMap`.
 * `TauCeti.mul_smul_comm_of_starModule`: in a star module with a multiplicative star and a scalar
   tower, scalars commute with left multiplication, so no `SMulCommClass` assumption is needed
   there.
@@ -63,8 +66,12 @@ equivalence of complex vector spaces is real-linear.
   involution, `b + star b + c = 0` implies `b⁻¹ + star b⁻¹ + b⁻¹ star b⁻¹ c = 0`, also at `b = 0`.
 * `TauCeti.star_eq_div_of_star_mul_self_eq`: in a division ring with involution,
   `star z * z = a` implies `star z = a / z`, also at `z = 0`.
+* `skewAdjoint.coe_skewAdjointPart_apply`: the skew-adjoint part of a skew-adjoint element is the
+  element itself.
 * `LinearEquiv.restrictScalarsₛₗ`: a star-linear equivalence over `S` is `R`-linear when `R` acts
   on `S` with trivial star.
+* `Units.star_inv_mul_eq_of_star_mul_mul_eq`: for a unit `x` of a monoid with an
+  antimultiplicative involution, `x* A x = B` implies `(x⁻¹)* B = A x`.
 * `Units.star_neg`: in a star ring, `star (-u) = -star u` for a unit `u`; in particular `star`
   fixes the unit `-1`.
 * `RingHom.star_comp_right`: conjugating a ring homomorphism into a star ring commutes with
@@ -218,6 +225,13 @@ end TauCeti
 
 namespace TauCeti
 
+/-- The involution fixes the image of a ring with trivial involution. -/
+@[simp]
+theorem star_algebraMap {F E : Type*} [CommSemiring F] [StarMul F] [TrivialStar F] [Semiring E]
+    [StarMul E] [Algebra F E] [StarModule F E] (r : F) :
+    star (algebraMap F E r) = algebraMap F E r := by
+  rw [Algebra.algebraMap_eq_smul_one, star_smul, star_trivial, star_one]
+
 /-- Admissibility for the scalar equation `a + star a + a * star a * d = 0` is preserved by
 conjugating the parameter. -/
 theorem add_star_add_mul_eq_zero_star {R : Type*} [CommSemiring R] [StarRing R]
@@ -277,6 +291,13 @@ theorem star_eq_div_of_star_mul_self_eq {K : Type*} [DivisionRing K] [StarRing K
 
 end TauCeti
 
+/-- If `2` is invertible in a ring of scalars, the skew-adjoint part of a skew-adjoint element is
+the element itself: the skew-adjoint analogue of `IsSelfAdjoint.coe_selfAdjointPart_apply`. -/
+theorem skewAdjoint.coe_skewAdjointPart_apply (R : Type*) {A : Type*} [Semiring R] [StarMul R]
+    [TrivialStar R] [Invertible (2 : R)] [AddCommGroup A] [Module R A] [StarAddMonoid A]
+    [StarModule R A] {x : A} (hx : x ∈ skewAdjoint A) : (skewAdjointPart R x : A) = x :=
+  congrArg Subtype.val (LinearMap.congr_fun (skewAdjointPart_comp_subtype_skewAdjoint R) ⟨x, hx⟩)
+
 namespace LinearEquiv
 
 variable (R : Type*) {S V W : Type*} [Semiring R] [Star R] [TrivialStar R] [CommSemiring S]
@@ -308,6 +329,13 @@ theorem restrictScalarsₛₗ_symm (f : V ≃ₗ⋆[S] W) :
 end LinearEquiv
 
 namespace Units
+
+/-- An equation `x* A x = B` for a unit `x` of a monoid with an antimultiplicative involution
+gives `(x⁻¹)* B = A x`, by multiplying by `(x⁻¹)*` on the left. For matrices this turns a frame
+equation `x* J x = B` into `(x⁻¹)* B = J x`. -/
+theorem star_inv_mul_eq_of_star_mul_mul_eq {R : Type*} [Monoid R] [StarMul R] {x : Rˣ}
+    {A B : R} (h : star (x : R) * A * x = B) : star (↑x⁻¹ : R) * B = A * x := by
+  simp [← h, ← mul_assoc, ← star_mul]
 
 variable {R : Type*} [Ring R] [StarRing R]
 

@@ -303,7 +303,7 @@ theorem associated_of_ringEquiv_nodeEquation {s t : A}
     Associated s t :=
   -- The base ideals cut out by the derivations of the two isomorphic algebras agree.
   Ideal.span_singleton_eq_span_singleton.1 <| (comap_derivationIdeal_nodeEquation b s).symm.trans <|
-    (AlgEquiv.comap_algebraMap_derivationIdeal ({ e with commutes' := he } : _ ≃ₐ[A] _)).symm.trans
+    (AlgEquiv.comap_algebraMap_derivationIdeal (AlgEquiv.ofCommutes e he)).symm.trans
       (comap_derivationIdeal_nodeEquation b t)
 
 end TauCeti.holomorphicStructureSheaf

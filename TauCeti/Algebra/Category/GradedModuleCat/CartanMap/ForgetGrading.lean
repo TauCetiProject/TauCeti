@@ -349,7 +349,7 @@ theorem gradedFiniteModulesForgetK0EquivOfSimpleFamilies_mk_of
         (LaurentSpecialization.mk 1
           (LaurentK0.of.{uA'} (gradedFiniteModulesExactStructure 𝒜') M)) =
       ExactK0.of.{uA'} ((gradedFiniteModulesForget 𝒜').obj M) := by
-  rw [← LinearEquiv.coe_coe,
+  rw [← LinearEquiv.coe_toLinearMap,
     gradedFiniteModulesForgetK0EquivOfSimpleFamilies_toLinearMap]
   exact gradedFiniteModulesForgetK0_mk_of 𝒜' M
 

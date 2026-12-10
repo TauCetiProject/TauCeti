@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Measure.Atom
 public import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 public import Mathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import Mathlib.MeasureTheory.MeasurableSpace.CountablyGenerated
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 
 /-!
 # Pure point, absolutely continuous and singular continuous parts of a measure
@@ -33,6 +34,8 @@ pure point, absolutely continuous and singular continuous spectral types.
 
 * `MeasureTheory.Measure.not_isAtom_singularContinuousPart`: the singular continuous part of a
   σ-finite measure on a countably separated space has no atoms.
+* `MeasureTheory.Measure.singularContinuousPart_eq_restrict_singularPart`: it is the restriction
+  of the singular part to the points of zero singleton mass.
 * `MeasureTheory.Measure.atomicPart_add_withDensity_rnDeriv_add_singularContinuousPart`: the
   pure point, absolutely continuous and singular continuous split.
 * `eq_atomicPart_and_eq_withDensity_rnDeriv_and_eq_singularContinuousPart_of_eq_add` (in
@@ -141,6 +144,23 @@ theorem singularContinuousPart_eq_singularPart [NullSingletonClass μ] (ν : Mea
   have : (positiveSingletons μ)ᶜ = univ := eq_univ_of_forall fun x ↦ by simp
   rw [singularContinuousPart_def, diffusePart_def, this, restrict_univ]
 
+/-- With measurable singletons, a measure is its own singular continuous part exactly when it is
+mutually singular to the reference measure and gives zero mass to every singleton. -/
+theorem singularContinuousPart_eq_self [MeasurableSingletonClass X] :
+    singularContinuousPart μ ν = μ ↔ μ ⟂ₘ ν ∧ NullSingletonClass μ := by
+  refine ⟨fun h ↦ ?_, fun ⟨h, _⟩ ↦ ?_⟩
+  · rw [← h]
+    exact ⟨mutuallySingular_singularContinuousPart μ ν, inferInstance⟩
+  · rw [singularContinuousPart_eq_singularPart, singularPart_eq_self.2 h]
+
+/-- The singular continuous part is the restriction of the singular part to the points of zero
+singleton mass. -/
+theorem singularContinuousPart_eq_restrict_singularPart [MeasurableSingletonClass X]
+    (μ ν : Measure X) [SFinite μ] [HaveLebesgueDecomposition μ ν] :
+    singularContinuousPart μ ν = (μ.singularPart ν).restrict (positiveSingletons μ)ᶜ := by
+  rw [singularContinuousPart_def, diffusePart_def,
+    singularPart_restrict μ ν (measurableSet_positiveSingletons μ).compl]
+
 /-- The singular continuous part of a σ-finite measure on a countably separated space has no
 atoms. -/
 theorem not_isAtom_singularContinuousPart [CountablySeparated X] (μ ν : Measure X)
@@ -159,8 +179,8 @@ theorem atomicPart_add_withDensity_rnDeriv_add_singularContinuousPart [Measurabl
   have hat : atomicPart μ = (μ.singularPart ν).restrict (positiveSingletons μ) := by
     rw [← singularPart_eq_self.2 (mutuallySingular_atomicPart μ ν), atomicPart_def,
       singularPart_restrict μ ν hA]
-  rw [singularContinuousPart_def, diffusePart_def, singularPart_restrict μ ν hA.compl, hat,
-    add_right_comm, restrict_add_restrict_compl hA, singularPart_add_rnDeriv]
+  rw [singularContinuousPart_eq_restrict_singularPart μ ν, hat, add_right_comm,
+    restrict_add_restrict_compl hA, singularPart_add_rnDeriv]
 
 /-- **Uniqueness of the pure point, absolutely continuous and singular continuous split.**
 Relative to a measure `ν` with zero singleton masses, if `μ = a + ν.withDensity f + s`, where `a`
@@ -175,8 +195,7 @@ theorem eq_atomicPart_and_eq_withDensity_rnDeriv_and_eq_singularContinuousPart_o
       s = singularContinuousPart μ ν := by
   have : NullSingletonClass (ν.withDensity f + s) := ⟨fun x ↦ by simp⟩
   obtain ⟨ha', hd⟩ := eq_atomicPart_and_eq_diffusePart_of_eq_add hS ha (h.trans (add_assoc _ _ _))
-  have haν : a ⟂ₘ ν := .mk ha (hS.measure_zero ν) (by simp)
-  refine ⟨ha', eq_withDensity_rnDeriv hf (haν.add_left hs) ?_, ?_⟩
+  refine ⟨ha', eq_withDensity_rnDeriv hf ((MutuallySingular.of_countable hS ha).add_left hs) ?_, ?_⟩
   · rw [h, add_right_comm]
   · exact eq_singularPart hf hs (hd.symm.trans (add_comm _ _))
 

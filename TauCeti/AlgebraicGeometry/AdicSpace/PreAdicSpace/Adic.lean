@@ -88,6 +88,8 @@ subspaces (`isPreAdic.isSheafy_iff`), the mechanism of Wedhorn's Remark 8.27.
   for the rational localisation as a pair.
 * `TauCeti.Huber.isSheafyForEveryPresentation_rationalLocalizationPair`: rational localisation
   preserves `TauCeti.Huber.IsSheafyForEveryPresentation`.
+* `TauCeti.PreAdicSpace.isSheaf_of_restrict_iso`, `TauCeti.AdicSpace.isSheaf_of_restrict_iso`:
+  transferring sheafiness from an open subspace across a chart isomorphism.
 
 ## References
 
@@ -338,12 +340,21 @@ a monomorphism in `AdicSpace`. -/
 instance mono_of_isOpenImmersion (i : X ⟶ Y) [PreAdicSpace.IsOpenImmersion i.hom] : Mono i :=
   (ObjectProperty.ι PreAdicSpace.isAdic).mono_of_mono_map (inferInstanceAs (Mono i.hom))
 
+/-- On underlying spaces, composition in `AdicSpace` is function composition. -/
+theorem comp_hom_base (f : X ⟶ Y) (g : Y ⟶ Z) :
+    ⇑(f ≫ g).hom.base = g.hom.base ∘ f.hom.base := by
+  rw [ObjectProperty.FullSubcategory.comp_hom, PreAdicSpace.comp_base, TopCat.coe_comp]
+
 /-- On underlying points, composition in `AdicSpace` is function composition. -/
 @[simp]
 theorem comp_hom_base_apply (f : X ⟶ Y) (g : Y ⟶ Z) (x : X.obj) :
     (f ≫ g).hom.base x = g.hom.base (f.hom.base x) := by
-  rw [ObjectProperty.FullSubcategory.comp_hom, PreAdicSpace.comp_base, TopCat.coe_comp,
-    Function.comp_apply]
+  rw [comp_hom_base, Function.comp_apply]
+
+/-- The underlying map of an isomorphism of adic spaces is a homeomorphism. -/
+theorem isHomeomorph_hom_base_of_isIso (f : X ⟶ Y) [IsIso f] : IsHomeomorph f.hom.base :=
+  have : IsIso f.hom := (ObjectProperty.ι PreAdicSpace.isAdic).map_isIso f
+  PreAdicSpace.isHomeomorph_base_of_isIso f.hom
 
 /-- The restriction `X|_{f⁻¹(V)} ⟶ Y|_V` of a morphism `f : X ⟶ Y` of adic spaces over an open
 `V : Opens Y.obj`. -/
@@ -497,7 +508,7 @@ theorem exists_comp_eq_iff_of_isOpenImmersion :
     (∃ l : Y ⟶ X, l ≫ f = g) ↔ Set.range g.hom.base ⊆ Set.range f.hom.base := by
   refine ⟨?_, fun H ↦ ⟨liftOfIsOpenImmersion f g H, liftOfIsOpenImmersion_fac f g H⟩⟩
   rintro ⟨l, rfl⟩
-  rw [ObjectProperty.FullSubcategory.comp_hom, PreAdicSpace.comp_base, TopCat.coe_comp]
+  rw [comp_hom_base]
   exact Set.range_comp_subset_range _ _
 
 end Lift
@@ -748,6 +759,44 @@ theorem isAdic_presentationLimitPreAdicSpace_of_isSheafyRing {A : Type u} [CommR
     (isSheaf_presentationLimitPresheaf_of_isSheafyRing P hAplus hP hA)
 
 end ValuationSpectrum
+
+namespace PreAdicSpace
+
+open Huber ValuationSpectrum
+
+/-- Transfer sheafiness from a sheafy pre-adic space `X` restricted to `V` across a `PreAdicSpace`
+chart isomorphism `X.restrict V ≅ Spa(A, A⁺)`. -/
+theorem isSheaf_of_restrict_iso {X : PreAdicSpace.{u}} {V : Opens X} (hX : isSheafy X)
+    {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+    {SA : Pair A} (PA : PairOfDefinition A) (hPA : PA.ringOfDefinition ≤ SA.plus)
+    (eV₀ : X.restrict V.isOpenEmbedding ≅
+      presentationLimitPreAdicSpace PA SA.plus SA.isRingOfIntegralElements.isPowerBounded_of_mem
+        hPA) :
+    Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa SA.plus))
+      (presentationLimitPresheaf PA SA.plus) :=
+  (isSheafy_presentationLimitPreAdicSpace_iff PA SA.plus _ hPA).mp
+    (ObjectProperty.prop_of_iso PreAdicSpace.isSheafy eV₀
+      (PreAdicSpace.isSheafy_restrict V.isOpenEmbedding hX))
+
+end PreAdicSpace
+
+namespace AdicSpace
+
+open Huber PreAdicSpace ValuationSpectrum
+
+/-- Transfer sheafiness from an open adic subspace `S.restrict V` across a `PreAdicSpace` chart
+isomorphism `S.obj.restrict V ≅ Spa(A, A⁺)`. -/
+theorem isSheaf_of_restrict_iso {S : AdicSpace.{u}} {V : Opens S.obj}
+    {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+    {SA : Pair A} (PA : PairOfDefinition A) (hPA : PA.ringOfDefinition ≤ SA.plus)
+    (eV₀ : S.obj.restrict V.isOpenEmbedding ≅
+      presentationLimitPreAdicSpace PA SA.plus SA.isRingOfIntegralElements.isPowerBounded_of_mem
+        hPA) :
+    Presheaf.IsSheaf (Opens.grothendieckTopology ↥(spa SA.plus))
+      (presentationLimitPresheaf PA SA.plus) :=
+  PreAdicSpace.isSheaf_of_restrict_iso S.property.isSheafy PA hPA eV₀
+
+end AdicSpace
 
 end TauCeti
 

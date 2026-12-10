@@ -47,7 +47,7 @@ lemma ext {D E : EffectiveDivisorOfDegree X d} (h : (D : WeilDivisor X) = E) : D
 
 /-- The zero effective divisor, regarded as the unique effective divisor of degree `0`. -/
 abbrev zero (X : Type*) : EffectiveDivisorOfDegree X 0 :=
-  ⟨0, le_rfl, degree_zero⟩
+  ⟨0, le_rfl, map_zero degree⟩
 
 /-- The underlying Weil divisor of the degree-zero effective divisor is zero. -/
 @[simp]
@@ -99,31 +99,22 @@ lemma coeff_ofFinsupp (m : X →₀ ℕ) (hm : m.sum (fun _ n => n) = d) (x : X)
   WeilDivisor.coeff_ofFinsupp m x
 
 /-- The finitely supported natural multiplicity function underlying an effective divisor. -/
-abbrev multiplicityFinsupp (D : EffectiveDivisorOfDegree X d) : X →₀ ℕ :=
-  Finsupp.ofSupportFinite (fun x => (coeff (D : WeilDivisor X) x).toNat) <|
-    (D : WeilDivisor X).support.finite_toSet.subset <| by
-      intro x hx
-      -- `support.finite_toSet` exposes membership in the set coercion of the finset support;
-      -- switch to finset membership before using the coefficient support lemma.
-      change x ∈ (D : WeilDivisor X).support
-      rw [WeilDivisor.mem_support_iff]
-      intro hcoeff
-      exact hx (by simp [hcoeff])
+def multiplicityFinsupp (D : EffectiveDivisorOfDegree X d) : X →₀ ℕ :=
+  nonnegEquivFinsupp ⟨D.val, D.property.1⟩
 
+/-- The natural multiplicity at a point is the divisor coefficient at that point. -/
 @[simp]
 lemma multiplicityFinsupp_apply (D : EffectiveDivisorOfDegree X d) (x : X) :
-    D.multiplicityFinsupp x = (coeff (D : WeilDivisor X) x).toNat :=
-  by
-    rw [multiplicityFinsupp, Finsupp.ofSupportFinite_coe]
+    D.multiplicityFinsupp x = (coeff (D : WeilDivisor X) x).toNat := by
+  unfold multiplicityFinsupp
+  exact nonnegEquivFinsupp_apply _ x
 
 /-- Rebuilding an effective divisor from its natural multiplicity function recovers the
 underlying Weil divisor. -/
 @[simp]
 lemma ofFinsupp_multiplicityFinsupp (D : EffectiveDivisorOfDegree X d) :
     WeilDivisor.ofFinsupp D.multiplicityFinsupp = (D : WeilDivisor X) := by
-  ext x
-  rw [WeilDivisor.coeff_ofFinsupp, multiplicityFinsupp_apply]
-  exact Int.toNat_of_nonneg (coeff_nonneg D.coe_nonneg x)
+  rw [multiplicityFinsupp, ← nonnegEquivFinsupp_symm_apply, Equiv.symm_apply_apply]
 
 /-- The natural multiplicity function of a degree-`d` effective divisor has total mass `d`. -/
 lemma sum_multiplicityFinsupp (D : EffectiveDivisorOfDegree X d) :
@@ -147,7 +138,7 @@ that function. -/
 lemma multiplicityFinsupp_ofFinsupp (m : X →₀ ℕ) (hm : m.sum (fun _ n => n) = d) :
     (ofFinsupp m hm).multiplicityFinsupp = m := by
   ext x
-  simp
+  simp only [multiplicityFinsupp_apply, WeilDivisor.coeff_ofFinsupp, Int.toNat_natCast]
 
 /-- Fixed-degree effective divisors are equivalently finitely supported natural multiplicities
 with total mass `d`. -/

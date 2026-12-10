@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.Exponent
 public import Mathlib.NumberTheory.MulChar.Basic
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
-import TauCeti.RingTheory.RootsOfUnity.Basic
+import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.RootsOfUnity.Endomorphism
 
 /-!
@@ -28,7 +28,9 @@ This is how Galois automorphisms of a number field act on characters such as pow
 symbols.
 
 Since `(-1) * (-1) = 1`, every multiplicative character satisfies `χ (-1) * χ (-1) = 1`
-(`MulChar.apply_neg_one_mul_self`), so `χ (-1) = ±1` when the coefficients form a domain; in
+(`MulChar.apply_neg_one_mul_self`), so `χ (-1) = ±1` when the coefficients form a domain. On a
+commutative ring, `χ (a - b) = χ (-1) χ (b - a)`
+(`MulChar.apply_sub_eq_apply_neg_one_mul_apply_sub`). In
 the form used for parity conditions, `χ (-1)` is `(-1) ^ k` or `-(-1) ^ k` for every `k`
 (`MulChar.apply_neg_one_eq_neg_one_pow_or`). The same holds for every integer power of `χ (-1)`
 (`MulChar.apply_neg_one_zpow_mul_self`).
@@ -36,7 +38,8 @@ the form used for parity conditions, `χ (-1)` is `(-1) ^ k` or `-(-1) ^ k` for 
 A character of order dividing two is `1` at the square of every unit
 (`MulChar.apply_sq_eq_one_of_sq_eq_one`). An integer-valued character pushed into a ring along
 `Int.castRingHom` takes the casts of its integer values
-(`MulChar.ringHomComp_intCast_apply_of_apply_eq`).
+(`MulChar.ringHomComp_intCast_apply_of_apply_eq`). Extending a unit homomorphism by zero commutes
+with pushing its values along a ring homomorphism (`MulChar.ofUnitHom_comp_unitsMap`).
 
 The trivial character is quadratic (`MulChar.isQuadratic_one`), and `MulChar.equivToUnitHom` and
 its inverse carry the trivial character `1` and the trivial unit homomorphism `1` to each other
@@ -47,7 +50,11 @@ Pushing a character along an injective ring homomorphism of the coefficients pre
 primitive `n`-th root of unity `μ` to `μ ^ t`, then `σ ∘ χ = χ ^ t` (`MulChar.ringHomComp_eq_pow`).
 The order of a character divides the exponent of `Mˣ` (`MulChar.orderOf_dvd_exponent`), with
 equality for a character that is injective on units
-(`MulChar.orderOf_eq_exponent_of_injective_toUnitHom`).
+(`MulChar.orderOf_eq_exponent_of_injective_toUnitHom`). In general, the order of a character is
+the exponent of its image on units (`MulChar.orderOf_eq_exponent_range_toUnitHom`). On a
+commutative group with zero, a character into a nontrivial commutative monoid with zero is
+injective if and only if its restriction `toUnitHom` to units is injective
+(`MulChar.injective_iff_injective_toUnitHom`).
 
 A quadratic character takes the value `1` or `-1` at every unit
 (`MulChar.IsQuadratic.apply_eq_one_or_eq_neg_one`), so it is trivial when `2 = 0` in the
@@ -62,7 +69,9 @@ takes the product of their values (`MulChar.prod_apply_coe`). With values in a d
 a character over a finite commutative monoid `M` is the cast of `#Mˣ` for the trivial character
 and zero otherwise (`MulChar.sum_eq_ite`). A nontrivial character still sums to zero after a
 dilation (`MulChar.sum_apply_mul_eq_zero_of_ne_one`) or, on a finite ring, a translation
-(`MulChar.sum_apply_add_eq_zero_of_ne_one`) of its argument.
+(`MulChar.sum_apply_add_eq_zero_of_ne_one`, `MulChar.sum_apply_sub_eq_zero_of_ne_one`) of its
+argument. A character of a finite field with
+`q` elements satisfies `χ ^ (q - 1) = 1` (`MulChar.pow_card_sub_one_eq_one`).
 
 With values in a commutative group with zero, an integer power of a character at a unit is the
 integer power of its value (`MulChar.zpow_apply_coe_eq_zpow`), the `ℤ`-exponent form of Mathlib's
@@ -80,7 +89,15 @@ over its units (`MulChar.sum_mul_eq_sum_units`). On the units, the restriction
 
 On a finite commutative ring, the convolution `S(t) = ∑ x, χ x ψ (t - x)` of two characters
 satisfies `S(u t) = (χ ψ)(u) S(t)` for every unit `u` (`MulChar.sum_mul_apply_mul_sub_eq`), with
-values in any commutative semiring.
+values in any commutative semiring. A nontrivial character sums to zero over a finite unit group
+(`MulChar.sum_apply_units_eq_zero_of_ne_one`) and over a finite commutative monoid
+(`MulChar.sum_eq_zero_of_ne_one_of_isCancelMulZero`) with values in any commutative semiring in
+which nonzero factors cancel, weakening Mathlib's `MulChar.sum_eq_zero_of_ne_one`.
+
+By Dedekind's linear independence of characters (`linearIndependent_monoidHom`), distinct
+multiplicative characters of any commutative monoid `M` with values in a commutative ring without
+zero divisors are linearly independent as functions on `Mˣ`
+(`TauCeti.linearIndependent_mulChar_apply_units`).
 -/
 
 public section
@@ -133,6 +150,12 @@ theorem apply_neg_one_mul_self {R R' : Type*} [CommMonoid R] [HasDistribNeg R]
     [CommMonoidWithZero R'] (χ : MulChar R R') : χ (-1) * χ (-1) = 1 := by
   rw [← map_mul, neg_one_mul, neg_neg, map_one]
 
+/-- On a commutative ring, a multiplicative character takes at `a - b` the value at `-1` times
+its value at `b - a`. -/
+theorem apply_sub_eq_apply_neg_one_mul_apply_sub {R R' : Type*} [CommRing R]
+    [CommMonoidWithZero R'] (χ : MulChar R R') (a b : R) : χ (a - b) = χ (-1) * χ (b - a) := by
+  rw [← map_mul, neg_one_mul, neg_sub]
+
 /-- With values in a ring without zero divisors, a multiplicative character takes the value
 `(-1) ^ k` or `-(-1) ^ k` at `-1`, for every `k`: both are `±1`. -/
 theorem apply_neg_one_eq_neg_one_pow_or {R R' : Type*} [CommMonoid R] [HasDistribNeg R]
@@ -156,6 +179,14 @@ theorem ringHomComp_intCast_apply_of_apply_eq {R R' : Type*} [CommMonoid R] [Com
     (χ : MulChar R ℤ) {a : R} {b : ℤ} (h : χ a = b) :
     χ.ringHomComp (Int.castRingHom R') a = b := by
   rw [ringHomComp_apply, h, eq_intCast]
+
+/-- Extending a homomorphism of unit groups by zero commutes with a change of coefficients. -/
+theorem ofUnitHom_comp_unitsMap {M R S : Type*} [CommMonoid M] [CommRing R] [CommRing S]
+    (χ : Mˣ →* Rˣ) (σ : R →+* S) :
+    ofUnitHom ((Units.map (σ : R →* S)).comp χ) = (ofUnitHom χ).ringHomComp σ := by
+  refine MulChar.ext fun u ↦ ?_
+  simp only [ofUnitHom_coe, ringHomComp_apply, MonoidHom.comp_apply, Units.coe_map,
+    MonoidHom.coe_ofClass]
 
 /-- Pushing a multiplicative character along an injective ring homomorphism of the coefficients
 preserves its order. -/
@@ -190,6 +221,36 @@ theorem orderOf_eq_exponent_of_injective_toUnitHom {M R : Type*} [CommMonoid M]
     (Monoid.exponent_dvd_of_forall_pow_eq_one fun u ↦ hω <| Units.ext ?_)
   rw [map_pow, map_one, Units.val_pow_eq_pow_val, coe_toUnitHom, ← pow_apply_coe,
     pow_orderOf_eq_one, one_apply_coe, Units.val_one]
+
+/-- The order of a character is the exponent of its image on units. -/
+theorem orderOf_eq_exponent_range_toUnitHom {M R : Type*} [CommMonoid M] [CommMonoidWithZero R]
+    (χ : MulChar M R) : orderOf χ = Monoid.exponent χ.toUnitHom.range := by
+  refine Nat.dvd_antisymm (orderOf_dvd_of_pow_eq_one <| MulChar.ext fun u ↦ ?_)
+    (Monoid.exponent_dvd_of_forall_pow_eq_one ?_)
+  · have h := congrArg (fun w : χ.toUnitHom.range ↦ ((w : Rˣ) : R))
+      (Monoid.pow_exponent_eq_one (⟨χ.toUnitHom u, u, rfl⟩ : χ.toUnitHom.range))
+    simp only [SubgroupClass.coe_pow, Units.val_pow_eq_pow_val, coe_toUnitHom,
+      OneMemClass.coe_one, Units.val_one] at h
+    rw [pow_apply_coe, h, one_apply_coe]
+  · rintro ⟨_, u, rfl⟩
+    refine Subtype.ext (Units.ext ?_)
+    rw [SubgroupClass.coe_pow, Units.val_pow_eq_pow_val, coe_toUnitHom, ← pow_apply_coe,
+      pow_orderOf_eq_one, one_apply_coe, OneMemClass.coe_one, Units.val_one]
+
+/-- On a commutative group with zero, a multiplicative character into a nontrivial commutative
+monoid with zero is injective if and only if its restriction `toUnitHom` to units is injective. -/
+theorem injective_iff_injective_toUnitHom {K R : Type*} [CommGroupWithZero K]
+    [CommMonoidWithZero R] [Nontrivial R] {χ : MulChar K R} :
+    Function.Injective χ ↔ Function.Injective χ.toUnitHom := by
+  refine ⟨fun h u v huv ↦ Units.ext <| h <| by simpa using congrArg Units.val huv,
+    fun h x y hxy ↦ ?_⟩
+  have hzero : x = 0 ↔ y = 0 := by
+    simp [← not_iff_not, ← isUnit_iff_ne_zero, ← χ.apply_eq_zero_iff, hxy]
+  by_cases hx : x = 0
+  · exact hx.trans (hzero.mp hx).symm
+  · have hy : y ≠ 0 := mt hzero.mpr hx
+    exact congrArg Units.val <| h <| Units.ext (u := χ.toUnitHom (Units.mk0 x hx))
+      (v := χ.toUnitHom (Units.mk0 y hy)) (by simpa using hxy)
 
 /-- A quadratic character takes the value `1` or `-1` at a unit. -/
 theorem IsQuadratic.apply_eq_one_or_eq_neg_one {M R : Type*} [CommMonoid M] [CommRing R]
@@ -279,6 +340,12 @@ theorem sum_apply_add_eq_zero_of_ne_one {R R' : Type*} [CommRing R] [Fintype R] 
     [IsDomain R'] {χ : MulChar R R'} (hχ : χ ≠ 1) (a : R) : ∑ u, χ (u + a) = 0 :=
   (Equiv.sum_comp (Equiv.addRight a) χ).trans (sum_eq_zero_of_ne_one hχ)
 
+/-- A nontrivial character of a finite ring with values in a domain sums to zero against any
+translation, in subtraction form: `∑ᵤ χ(u - a) = 0`. -/
+theorem sum_apply_sub_eq_zero_of_ne_one {R R' : Type*} [CommRing R] [Fintype R] [CommRing R']
+    [IsDomain R'] {χ : MulChar R R'} (hχ : χ ≠ 1) (a : R) : ∑ u, χ (u - a) = 0 :=
+  (Equiv.sum_comp (Equiv.subRight a) χ).trans (sum_eq_zero_of_ne_one hχ)
+
 /-- With values in a commutative group with zero, an integer power of a character takes the
 integer power of its value at a unit: `(χ ^ n) a = χ a ^ n`. Mathlib's `MulChar.zpow_apply_coe`
 instead moves the power onto the unit, `(χ ^ n) a = χ (a ^ n)`. -/
@@ -323,6 +390,29 @@ theorem sum_mul_eq_sum_units {M R : Type*} [CommMonoid M] [CommSemiring R] [Fint
   · have ha' : ¬ IsUnit a := fun ⟨u, hu⟩ ↦ ha (by simp [← hu])
     simp [χ.map_nonunit ha']
 
+/-- A nontrivial character sums to zero over a finite unit group, with values in any commutative
+semiring in which nonzero factors cancel. -/
+theorem sum_apply_units_eq_zero_of_ne_one {F K : Type*} [CommMonoid F] [Fintype Fˣ]
+    [CommSemiring K] [IsCancelMulZero K] {χ : MulChar F K} (hχ : χ ≠ 1) :
+    ∑ t : Fˣ, χ (t : F) = 0 := by
+  -- Uses the unit-translation cancellation argument of Mathlib's `MulChar.sum_eq_zero_of_ne_one`.
+  obtain ⟨b, hb⟩ := ne_one_iff.mp hχ
+  refine eq_zero_of_mul_eq_self_left hb ?_
+  simp only [Finset.mul_sum, ← map_mul, ← Units.val_mul]
+  exact (Equiv.mulLeft b).bijective.sum_comp (fun t : Fˣ ↦ χ (t : F))
+
+/-- A nontrivial multiplicative character on a finite commutative monoid with values in a
+commutative semiring in which nonzero factors cancel sums to zero. This weakens the target
+assumptions of Mathlib's `MulChar.sum_eq_zero_of_ne_one` from an integral domain to a cancellative
+commutative semiring. -/
+theorem sum_eq_zero_of_ne_one_of_isCancelMulZero {M R : Type*} [CommMonoid M] [Fintype M]
+    [CommSemiring R] [IsCancelMulZero R] {χ : MulChar M R} (hχ : χ ≠ 1) :
+    ∑ a, χ a = 0 := by
+  classical
+  have h := sum_mul_eq_sum_units χ (fun _ ↦ (1 : R))
+  simp only [mul_one] at h
+  exact h.trans (sum_apply_units_eq_zero_of_ne_one hχ)
+
 /-- **Scaling the shift of a convolution.** On a finite commutative ring, for a unit `u` and any
 `t`, `∑ x, χ x ψ (u t - x) = (χ ψ)(u) ∑ x, χ x ψ (t - x)`, by the substitution `x = u y`. This is
 the two-character case of `TauCeti.multiJacobiSum_mul_of_isUnit`, with values in a commutative
@@ -335,6 +425,14 @@ theorem sum_mul_apply_mul_sub_eq {F R : Type*} [CommRing F] [Fintype F] [CommSem
   refine Finset.sum_congr rfl fun x _ ↦ ?_
   rw [← mul_sub, map_mul, map_mul, mul_apply]
   ring
+
+/-- A multiplicative character of a finite field with `q` elements satisfies `χ ^ (q - 1) = 1`,
+as the unit group has `q - 1` elements. -/
+theorem pow_card_sub_one_eq_one {F R : Type*} [Field F] [Fintype F] [CommMonoidWithZero R]
+    (χ : MulChar F R) : χ ^ (Fintype.card F - 1) = 1 := by
+  classical
+  rw [← Fintype.card_units]
+  exact χ.pow_card_eq_one
 
 section Transport
 
@@ -363,3 +461,22 @@ theorem map_pow_apply_of_map_apply (h : ∀ a, f (χ a) = χ' (e a)) (n : ℕ) (
 end Transport
 
 end MulChar
+
+namespace TauCeti
+
+/-- **Dedekind linear independence for multiplicative characters.** Distinct multiplicative
+characters of a commutative monoid `M` with values in a commutative ring without zero divisors
+are linearly independent as functions on `Mˣ`. This lifts Mathlib's
+`linearIndependent_monoidHom` from `Mˣ →* R` to `MulChar M R`. -/
+theorem linearIndependent_mulChar_apply_units (M R : Type*) [CommMonoid M] [CommRing R]
+    [NoZeroDivisors R] :
+    LinearIndependent R (fun (χ : MulChar M R) (u : Mˣ) ↦ χ u) := by
+  rcases subsingleton_or_nontrivial R with _ | _
+  · exact linearIndependent_iff'.2 fun _ _ _ _ _ ↦ Subsingleton.elim _ _
+  have : IsDomain R := NoZeroDivisors.to_isDomain R
+  exact (linearIndependent_monoidHom Mˣ R).comp
+    (fun χ : MulChar M R ↦ (χ : M →* R).comp (Units.coeHom M))
+    (fun _ _ h ↦ MulChar.ext fun u ↦ by
+      simpa only [MulChar.coe_comp_coeHom_apply] using DFunLike.congr_fun h u)
+
+end TauCeti

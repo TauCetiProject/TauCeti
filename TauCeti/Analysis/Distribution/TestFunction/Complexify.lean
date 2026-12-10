@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.OperatorNorm
 public import TauCeti.Analysis.Distribution.TestFunction.Postcomp
+import TauCeti.Analysis.Distribution.ContDiffMapSupportedIn
 
 /-!
 # Complexifying bilinear maps on test functions
