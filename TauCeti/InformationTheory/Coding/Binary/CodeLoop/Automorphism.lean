@@ -229,8 +229,8 @@ theorem mem_range_diagonalAut_iff {f : MulAut (CodeLoop θ)} :
     grind
   refine ⟨Multiplicative.ofAdd (AddMonoidHom.toZModLinearMap 2
     (AddMonoidHom.mk' (fun d ↦ (f ⟨0, d⟩).sign) hadd)), MulEquiv.ext fun x ↦ ?_⟩
-  rw [hsplit x, diagonalAut_apply]
-  rfl
+  rw [hsplit x, diagonalAut_apply, toAdd_ofAdd, AddMonoidHom.coe_toZModLinearMap,
+    AddMonoidHom.mk'_apply]
 
 /-! ### Standard automorphisms -/
 
@@ -246,6 +246,7 @@ def standardAut (θ : LoopFactorSet C) : Subgroup (MulAut (CodeLoop θ) × permu
   inv_mem' {p} hp x := by
     rw [Prod.fst_inv, Prod.snd_inv, eq_inv_smul_iff, ← hp, MulAut.apply_inv_self]
 
+@[simp]
 theorem mem_standardAut_iff {p : MulAut (CodeLoop θ) × permutationAut C} :
     p ∈ standardAut θ ↔ ∀ x, (p.1 x).word = p.2 • x.word :=
   Iff.rfl
@@ -269,6 +270,7 @@ theorem standardAutToPermutationAut_apply (p : standardAut θ) :
 
 /-- A standard automorphism carries the elements above a codeword `d` to the elements above the
 image of `d` under its coordinate permutation. -/
+@[simp]
 theorem word_standardAut_apply (p : standardAut θ) (x : CodeLoop θ) :
     (p.val.1 x).word = p.val.2 • x.word :=
   p.property x
@@ -327,7 +329,7 @@ theorem range_diagonalStandardAut :
   rw [MonoidHom.mem_ker, standardAutToPermutationAut_apply]
   refine ⟨?_, fun hp ↦ ?_⟩
   · rintro ⟨χ, rfl⟩
-    rfl
+    rw [coe_diagonalStandardAut_apply]
   · obtain ⟨χ, hχ⟩ := mem_range_diagonalAut_iff.mpr fun x ↦ by
       rw [p.property x, hp, one_smul]
     exact ⟨χ, Subtype.ext (Prod.ext hχ hp.symm)⟩
