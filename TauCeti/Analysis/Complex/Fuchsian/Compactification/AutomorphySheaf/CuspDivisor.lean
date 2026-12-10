@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.WeilDivisor.FiniteSum
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Divisor
+public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Compactness
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.AutomorphySheaf.Invertible
-import TauCeti.Analysis.Complex.Fuchsian.Compactification.Compactness
 import TauCeti.Analysis.Complex.Fuchsian.Cusp.Automorphy.Section
 
 /-!
@@ -21,12 +21,13 @@ when the meromorphic function `F / f ^ n` on `X(Γ)` has order at least `1 - D_{
 cusp orbit `c` (`Subgroup.CompactifiedQuotient.isZeroAt_iff_le_order_ofCusp`). Both say that the
 coefficient `G` of `F` in the automorphy frame at the cusp vanishes at `q = 0`: the order of
 `F / f ^ n` at `c` is the order of `G` at `0` minus `D_{2 n}(c)`
-(`Subgroup.CompactifiedQuotient.order_ofCusp_automorphySectionsToMeromorphic`), and `F` tends to
-`G 0` at the cusp (`TauCeti.Subgroup.CuspDatum.tendsto_slash_automorphySection`).
+(`Subgroup.CompactifiedQuotient.order_ofCusp_automorphySectionsToMeromorphic`), and if the cusp
+is that of a cusp datum `D` and `s` lifts `D.scaling`, then `F ∣[2 * n] s⁻¹` tends to `G 0` at
+`i∞` (`TauCeti.Subgroup.CuspDatum.tendsto_slash_automorphySection`).
 
 So `F` vanishes at every cusp exactly when `F / f ^ n` is a global section of `𝒪(D_{2 n} - C)`,
-for the cusp divisor `C = Σ_c [c]` (`Subgroup.CompactifiedQuotient.forall_isZeroAt_iff`). In
-weight `2` the divisor `D_2 - C` is `div ω`
+for the cusp divisor `C = Σ_c [c]` (`Subgroup.CompactifiedQuotient.forall_isZeroAt_iff`), which
+only needs finitely many cusps. In weight `2` the divisor `D_2 - C` is `div ω`
 (`Subgroup.CompactifiedQuotient.automorphyDivisor_one_sub_cuspDivisor`), a canonical divisor:
 the sections of weight `2` vanishing at the cusps are the holomorphic `1`-forms on `X(Γ)`.
 
@@ -54,15 +55,17 @@ open TauCeti.AlgebraicGeometry (WeilDivisor)
 
 namespace Subgroup.CompactifiedQuotient
 
-variable {Γ : Subgroup PSL(2, ℝ)} [DiscreteTopology Γ] [CompactSpace Γ.CompactifiedQuotient]
+variable {Γ : Subgroup PSL(2, ℝ)}
 
 /-! ### The cusp divisor -/
 
+section CuspDivisor
+
+variable [Finite Γ.CuspOrbit]
+
 variable (Γ) in
-/-- **The cusp divisor** `C = Σ_c [c]` of `X(Γ)`, the sum of its cusps, which are finitely many
-since `X(Γ)` is compact. -/
+/-- **The cusp divisor** `C = Σ_c [c]` of `X(Γ)`, the sum of its finitely many cusps. -/
 def cuspDivisor : WeilDivisor Γ.CompactifiedQuotient :=
-  have := finite_cuspOrbit (Γ := Γ)
   WeilDivisor.ofFinset (Set.finite_range ofCusp).toFinset
 
 @[simp]
@@ -82,10 +85,16 @@ theorem cuspDivisor_nonneg : 0 ≤ cuspDivisor Γ :=
 
 /-- The degree of the cusp divisor is the number of cusps. -/
 theorem degree_cuspDivisor : WeilDivisor.degree (cuspDivisor Γ) = Nat.card Γ.CuspOrbit := by
-  have := finite_cuspOrbit (Γ := Γ)
   rw [cuspDivisor, WeilDivisor.degree_ofFinset,
     ← Set.ncard_eq_toFinset_card (range ofCusp) (Set.finite_range ofCusp),
     Set.ncard_range_of_injective fun _ _ h ↦ ofCusp.inj h]
+
+end CuspDivisor
+
+variable [DiscreteTopology Γ] [CompactSpace Γ.CompactifiedQuotient]
+
+-- a compact `X(Γ)` has finitely many cusps, so its cusp divisor is defined
+attribute [local instance] finite_cuspOrbit
 
 variable (ω : OneForm Γ.CompactifiedQuotient)
 
@@ -113,8 +122,8 @@ variable {Γ' : _root_.Subgroup SL(2, ℝ)}
 
 /-- **Vanishing at a cusp, in terms of the order.** A global section `F` of weight `2 n` vanishes
 at the cusp of `D` exactly when `F / f ^ n` has order at least `1 - D_{2 n}(c)` at its cusp
-orbit `c`. Both say that the coefficient `G` of `F` in the automorphy frame vanishes at `q = 0`,
-the value at `i∞` of `F` after slashing by a lift of the scaling of `D` being `G 0`. -/
+orbit `c`. Both say that the coefficient `G` of `F` in the automorphy frame vanishes at `q = 0`:
+if `s` lifts `D.scaling`, then `F ∣[2 * n] s⁻¹` tends to `G 0` at `i∞`. -/
 theorem isZeroAt_iff_le_order_ofCusp
     (F : automorphySections Γ' (2 * n) (univ : Set Γ.CompactifiedQuotient)) (D : Γ.CuspDatum) :
     OnePoint.IsZeroAt D.cusp F (2 * n) ↔
