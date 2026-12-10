@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.Free
+public import TauCeti.RingTheory.GradedAlgebra.Rescale
 public import TauCeti.Algebra.OreExtension.Triangular
 public import TauCeti.Algebra.BigOperators.Fin
 
@@ -92,6 +93,16 @@ def freeHalfScale (c : I → R) : FreeAlgebra R I →ₐ[R] FreeAlgebra R I :=
 @[simp]
 theorem freeHalfScale_ι (c : I → R) (j : I) : freeHalfScale c (ι R j) = c j • ι R j :=
   lift_ι_apply _ _
+
+/-- When the free generators are homogeneous, rescaling by a character of the degrees
+agrees with diagonal scaling by its values on the generator degrees. -/
+theorem rescale_toAlgHom_eq_freeHalfScale {G : Type*} [AddMonoid G] [DecidableEq G]
+    (𝒯 : G → Submodule R (FreeAlgebra R I)) [GradedAlgebra 𝒯]
+    {deg : I → G} (hι : ∀ i, ι R i ∈ 𝒯 (deg i)) (φ : AddChar G R) :
+    (GradedAlgebra.rescale 𝒯 φ).toAlgHom = freeHalfScale (fun j => φ (deg j)) := by
+  ext j
+  simp only [Function.comp_apply, freeHalfScale_ι, GradedAlgHom.coe_toAlgHom,
+    GradedAlgebra.rescale_of_mem _ _ (hι j)]
 
 @[simp]
 theorem freeHalfScale_one : freeHalfScale (1 : I → R) = AlgHom.id R (FreeAlgebra R I) := by

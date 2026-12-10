@@ -156,6 +156,7 @@ theorem freePairing_ι_ι (i j : I) :
 
 /-- Pairing a generator with a product headed by a generator gives their Kronecker delta
 times the constant term of the remaining factor. -/
+@[simp high]
 theorem freePairing_ι_right_mul (i j : I) (a : FreeAlgebra R I) :
     freePairing χ (ι R i) (ι R j * a) = (if i = j then 1 else 0 : R) * algebraMapInv a := by
   rw [freePairing_ι_left, freeRemove_ι_mul]
@@ -210,6 +211,13 @@ theorem freePairing_freeHalfScale_left (c : I → R) (x z : FreeAlgebra R I) :
   | add a b ha hb => simp [ha, hb]
   | ι_mul i a ha =>
     simp [ha, freeRemove_freeHalfScale]
+
+/-- Rescaling the second argument of a generator's pairing scales its value by that
+generator's diagonal coefficient. -/
+theorem freePairing_ι_freeHalfScale (c : I → R) (i : I) (z : FreeAlgebra R I) :
+    freePairing χ (ι R i) (freeHalfScale c z) = c i * freePairing χ (ι R i) z := by
+  rw [← freePairing_freeHalfScale_left, freeHalfScale_ι, map_smul,
+    LinearMap.smul_apply, smul_eq_mul]
 
 /-- **Adjunction of the right skew derivative and right multiplication**:
 `B(Rᵢ x, y) = B(x, y θᵢ)`. -/

@@ -9,6 +9,8 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Serre.Grading
 public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Augmentation
 public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Grading
 
+import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Primitive
+
 /-!
 # The braided coproduct of the Serre half algebra
 
@@ -111,11 +113,9 @@ theorem halfSerreComul_coassoc :
         (mapGraded χ (halfSerreComul D q χ hχ hfac) (.id K ℋ))).comp
         (halfSerreComul D q χ hχ hfac) =
       (mapGraded χ (.id K ℋ) (halfSerreComul D q χ hχ hfac)).comp
-        (halfSerreComul D q χ hχ hfac) := by
-  apply GradedAlgHom.coe_toAlgHom_injective
-  apply halfSerre_algHom_ext
-  intro i
-  simp [assocGraded_tmul_one, assocGraded_one_tmul, add_assoc]
+        (halfSerreComul D q χ hχ hfac) :=
+  coassoc_of_primitive (adjoin_range_halfSerreGenerator D q)
+    (halfSerreComul_generator D q χ hχ hfac)
 
 /-- The left counit identity for the Serre coproduct. -/
 @[simp]
@@ -123,10 +123,10 @@ theorem augmentLeft_comp_halfSerreComul :
     (augmentLeft ℋ ℋ χ (halfSerreAugmentation D q)
         (fun _ _ hν hx => halfSerreAugmentation_eq_zero_of_mem D q hν hx)).comp
         (halfSerreComul D q χ hχ hfac).toAlgHom =
-      AlgHom.id K (HalfSerre D q) := by
-  apply halfSerre_algHom_ext
-  intro i
-  simp
+      AlgHom.id K (HalfSerre D q) :=
+  augmentLeft_comp_eq_id_of_primitive (adjoin_range_halfSerreGenerator D q)
+    (halfSerreComul_generator D q χ hχ hfac)
+    (fun _ _ hν hx => halfSerreAugmentation_eq_zero_of_mem D q hν hx) (by simp)
 
 /-- The right counit identity for the Serre coproduct. -/
 @[simp]
@@ -134,10 +134,10 @@ theorem augmentRight_comp_halfSerreComul :
     (augmentRight ℋ ℋ χ (halfSerreAugmentation D q)
         (fun _ _ hν hx => halfSerreAugmentation_eq_zero_of_mem D q hν hx)).comp
         (halfSerreComul D q χ hχ hfac).toAlgHom =
-      AlgHom.id K (HalfSerre D q) := by
-  apply halfSerre_algHom_ext
-  intro i
-  simp
+      AlgHom.id K (HalfSerre D q) :=
+  augmentRight_comp_eq_id_of_primitive (adjoin_range_halfSerreGenerator D q)
+    (halfSerreComul_generator D q χ hχ hfac)
+    (fun _ _ hν hx => halfSerreAugmentation_eq_zero_of_mem D q hν hx) (by simp)
 
 end Coproduct
 
