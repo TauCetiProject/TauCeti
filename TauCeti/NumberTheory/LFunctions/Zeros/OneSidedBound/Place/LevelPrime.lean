@@ -72,33 +72,23 @@ theorem ncard_primesOver_levelPrime : ((span {(D.N : ℤ)}).primesOver (𝓞 E))
   let : Fact D.N.Prime := ⟨D.prime_N⟩
   exact P.ncard_primesOver_hostField_eq_finrank (22 * D.e) D.N_modEq_one_q₂
 
-section
-
-local instance : IsCMField E := IsCMField.of_isAbelianGalois E
-
 /-- The conjugate of a prime dividing the level factor does not divide that factor. -/
 theorem conjPlace_notMem_levelPrimePlaces (w : D.levelPrimePlaces) :
     w.val.conjPlace ∉ D.levelPrimePlaces := by
-  intro hw
-  let σ := (ringOfIntegersComplexConj E).toRingEquiv
-  have hmem : σ D.πN ∈ w.val.asIdeal :=
-    (w.val.mem_asIdeal_conjPlace_iff D.πN).mp (D.mem_levelPrimePlaces_iff.mp hw)
   let := D.liesOver_of_mem_levelPrimePlaces w.property
   have he : w.val.asIdeal.ramificationIdx ℤ = 1 :=
     w.val.asIdeal.ramificationIdx_eq_one_of_ncard_primesOver_int_eq_finrank
       (Ideal.span {(D.N : ℤ)}) D.ncard_primesOver_levelPrime
-  have hmul := (w.val.asIdeal.mem_and_notMem_sq_algebraMap_mul (c := (1 : ℤ))
-    (r := (D.N : ℤ)) (by simpa using (Nat.cast_ne_zero.mpr D.prime_N.ne_zero :
-      (D.N : 𝓞 E) ≠ 0)) (fun h ↦ D.prime_N.not_dvd_one
-        (Int.natCast_dvd_natCast.mp (Ideal.mem_span_singleton.mp h))) he).2
-  have hprod : D.πN * σ D.πN ∈ w.val.asIdeal ^ 2 := by
-    rw [pow_two]
-    exact Ideal.mul_mem_mul (D.mem_levelPrimePlaces_iff.mp w.property) hmem
-  have hnorm : D.πN * σ D.πN = (D.N : 𝓞 E) := D.πN_mul_conj
-  rw [hnorm] at hprod
-  exact hmul (by simpa using hprod)
-
-end
+  have hprod : D.πN * ringOfIntegersComplexConj E D.πN =
+      algebraMap ℤ (𝓞 E) ((D.N : ℤ) * 1) := by simpa using D.πN_mul_conj
+  have hfactors := w.val.intValuation_factors_of_mul_eq_algebraMap
+    (by simpa using (Nat.cast_ne_zero.mpr D.prime_N.ne_zero : (D.N : 𝓞 E) ≠ 0))
+    (fun h ↦ D.prime_N.not_dvd_one (Int.natCast_dvd_natCast.mp (Ideal.mem_span_singleton.mp h)))
+    he hprod
+  simp only [HeightOneSpectrum.intValuation_eq_one_iff] at hfactors
+  have hconj := (hfactors.resolve_right fun h ↦ h.1 (D.mem_levelPrimePlaces_iff.mp w.property)).2
+  intro hw
+  exact hconj ((w.val.mem_asIdeal_conjPlace_iff D.πN).mp (D.mem_levelPrimePlaces_iff.mp hw))
 
 /-- Reduction of integers identifies the prime field with the residue field at each place
 of the level factor. -/

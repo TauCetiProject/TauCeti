@@ -37,7 +37,6 @@ variable {P : Parameters} {C : ℝ≥0} {x : ℕ} (D : AdmissibleData P C x)
   {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 local notation "E" => P.hostField (22 * D.e)
-local instance : IsCMField E := IsCMField.of_isAbelianGalois E
 
 /-- An integral norm-one idele supported on the chosen pair with full residue order. -/
 private theorem exists_scalingIdele (w : D.levelPrimePlaces) :
