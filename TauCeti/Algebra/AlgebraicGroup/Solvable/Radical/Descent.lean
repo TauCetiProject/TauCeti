@@ -16,7 +16,7 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Descent
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Isomorphism
 
 /-!
-# Descent and separable base change of the solvable radical
+# Descent and base change of the solvable radical
 
 The conditions defining a solvable-radical candidate — normality, geometric connectedness,
 smoothness and solvability of the geometric points of the represented closed subgroup — are all
@@ -26,7 +26,8 @@ solvable-radical candidate after scalar extension if and only if the original Ho
 Together with the isomorphism invariance of the solvable radical `R(G)` and the inclusion
 `R(G)_K ≤ R(G_K)`, this makes the defining ideals of the solvable radicals a radical family
 (`TauCeti.FiniteTypeCommHopfAlgCat.IsRadicalFamily`). The descent theorems for radical families
-then give the invariance of the solvable radical along separable algebraic extensions:
+then give the invariance of the solvable radical along separable algebraic extensions, and along
+every extension of a perfect field:
 
 1. Along any field extension `K / k`, the solvable radical of `K ⊗[k] H` descends to a Hopf ideal
    over `k` if and only if it equals the base change of the solvable radical of `H`. Along a
@@ -42,10 +43,10 @@ then give the invariance of the solvable radical along separable algebraic exten
    which is Galois over `k`. After extension to `SeparableClosure k`, the base change to `K` of
    the solvable radical over `k` becomes the solvable radical over `SeparableClosure k`, so by
    step 1, applied over `K`, it is the solvable radical over `K`.
-4. Over a perfect field `k`, the same argument applies to every field extension `K / k`,
-   transcendental or inseparable, with an algebraic closure `Ω` of `K` in place of the separable
-   closure: the automorphisms of the algebraically closed field `Ω` over the perfect field `k`
-   fix only `k`, so the solvable radical over `Ω` descends to `k`.
+4. Over a perfect field `k`, the same argument applies to every field extension `K / k`, which
+   may be transcendental (not necessarily algebraic), with an algebraic closure `Ω` of `K` in
+   place of the separable closure: the automorphisms of the algebraically closed field `Ω` over
+   the perfect field `k` fix only `k`, so the solvable radical over `Ω` descends to `k`.
 
 Over a perfect field `k`, the solvable radical therefore commutes with every field extension; in
 particular the base change of the solvable radical over `k` to `AlgebraicClosure k` is the
@@ -297,9 +298,10 @@ section PerfectField
 variable {k K : Type u} [Field k] [PerfectField k] [Field K] [Algebra k K]
 
 /-- **Formation of the solvable radical commutes with every extension of a perfect field.** The
-extension `K / k` may be transcendental or inseparable. Over an imperfect ground field this holds
-along separable algebraic extensions (`baseChangeHopfIdeal_solvableRadicalDefiningIdeal`), and
-only the inclusion `solvableRadicalDefiningIdeal_baseChange_le` holds in general. -/
+extension `K / k` may be transcendental (not necessarily algebraic). Over an imperfect ground
+field this holds along separable algebraic extensions
+(`baseChangeHopfIdeal_solvableRadicalDefiningIdeal`), and only the inclusion
+`solvableRadicalDefiningIdeal_baseChange_le` holds in general. -/
 @[simp]
 theorem baseChangeHopfIdeal_solvableRadicalDefiningIdeal_of_perfectField
     (H : FiniteTypeCommHopfAlgCat.{u, u} k) :

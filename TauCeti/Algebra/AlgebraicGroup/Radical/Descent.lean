@@ -181,7 +181,7 @@ theorem baseChangeHopfIdeal_eq (hR : IsRadicalFamily R) [Algebra.IsSeparable k K
     (hR.baseChangeHopfIdeal_eq_of_isInvariant (K := SeparableClosure k) H)
 
 /-- **A radical family commutes with every extension of a perfect field.** The extension `K / k`
-may be transcendental or inseparable. -/
+may be transcendental (not necessarily algebraic). -/
 theorem baseChangeHopfIdeal_eq_of_perfectField (hR : IsRadicalFamily R) [PerfectField k]
     (H : FiniteTypeCommHopfAlgCat.{u, u} k) :
     CommHopfAlgCat.baseChangeHopfIdeal (K := K) (R k H) = R K (baseChange (K := K) H) :=
