@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.ThetaLift.Grid.Centers
+public import TauCeti.NumberTheory.ModularForms.ThetaLift.Grid.Gap
 public import TauCeti.NumberTheory.ModularForms.ThetaLift.Grid.Signature
-import Mathlib.Data.Fintype.Fin
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Fin.PrefixCount
 import TauCeti.NumberTheory.ModularForms.ThetaLift.Grid.Rank
 
 /-!
@@ -18,27 +18,32 @@ At one infinite place, with source rank `k`, base weight `κ`, half-gap `g`, `m`
 length `t` and offset `o`, the node `(i, j)` of a grid has the index type
 `TauCeti.ThetaLift.GridIndex enlarged (k - 1 + m) t i j`: the base, then `i` blocks of the first
 kind and `j` blocks of the second kind. Its *doubled parameter* `TauCeti.ThetaLift.gridParam` is
-`2 ς_n + e` on the base index `n`, where `ς = TauCeti.OneSidedBound.targetParameter k κ g` and `e`
-is `1` in the enlarged grid and `0` otherwise; the `l`-th block of the first kind is the doubled
-block of length `t + e` centred at `κ_{l+1}`, and the `l`-th block of the second kind the doubled
-block of length `t - e` centred at `-κ_{o+l+1}`, where `κ_a = κ + (2 a + 1) g`. In the ordinary
-grid all entries are lowered by `1` when `i + j` is odd. The entries before the lowering are
-`TauCeti.ThetaLift.gridEntry`.
+the vector `g(i, j)` of the node in the ordinary grid (`enlarged = false`) and the vector
+`g̃(i, j)` in the enlarged grid (`enlarged = true`); the doubled parameter of the space at a node
+of the enlarged grid is `-g̃(i, j)`. It is `2 ς_n + e` on the base index `n`, where
+`ς = TauCeti.OneSidedBound.targetParameter k κ g` and `e` is `1` in the enlarged grid and `0`
+otherwise; the `l`-th block of the first kind is the doubled block of length `t + e` centred at
+`κ_{l+1}`, and the `l`-th block of the second kind the doubled block of length `t - e` centred at
+`-κ_{o+l+1}`, where `κ_a = κ + (2 a + 1) g`. In the ordinary grid all entries are lowered by `1`
+when `i + j` is odd. The entries before the lowering are `TauCeti.ThetaLift.gridEntry`.
 
-For `i ≤ m`, `o + j ≤ m` and odd `k - 1 + m`, under the size conditions `0 < g` and
-`k ≤ k / 2 + κ + 2 g` of `TauCeti.OneSidedBound.card_thetaGridCenterSystem_stem`, these are the
-entries of the parameter `λ_B` of the centre system
-`TauCeti.OneSidedBound.thetaGridCenterSystem k κ g m t enlarged` for the set
-`TauCeti.ThetaLift.gridBlocks m o i j` of the up centres `κ_{l+1}`, `l < i`, and the down centres
-`-κ_{l+1}`, `o ≤ l < o + j`: the lowering of the node is that of the system
+Let `i ≤ m` and `o + j ≤ m`, let the stem of the centre system
+`TauCeti.OneSidedBound.thetaGridCenterSystem k κ g m t enlarged` have `k - 1 + m + e` entries (as
+it does for `0 < g` and `k ≤ k / 2 + κ + 2 g`, by
+`TauCeti.OneSidedBound.card_thetaGridCenterSystem_stem`), and let `k - 1 + m` be odd when `i + j`
+is. Then the entries `gridEntry` are the raised entries `λ⁺_B` of the parameter `λ_B` of the
+system for the set `TauCeti.ThetaLift.gridBlocks m o i j` of the up centres `κ_{l+1}`, `l < i`,
+and the down centres `-κ_{l+1}`, `o ≤ l < o + j`: the lowering of the node is that of the system
 (`TauCeti.ThetaLift.gridParam_add_lowering`), the rank of the node is the rank of `B`
 (`TauCeti.ThetaLift.card_gridIndex_eq_rank`), and the raised entries are the entries of `B`
 (`TauCeti.ThetaLift.image_gridEntry`). So the doubled parameter is `λ_B` for signs `s` exactly when
-`s` is `σ` times the sign of the system at each entry
+`s` is `σ` times the sign of the system evaluated at the raised entry `gridEntry x`
 (`TauCeti.ThetaLift.isParam_gridParam_iff`), and it is `λ_B` for the signs of the system
-(`TauCeti.ThetaLift.isParam_gridParam`). For a separated system its entries are then distinct
-(`TauCeti.ThetaLift.gridParam_injective`). Each step of the grid inserts one centre
-(`TauCeti.ThetaLift.gridBlocks_succ_left`, `TauCeti.ThetaLift.gridBlocks_succ_right`).
+(`TauCeti.ThetaLift.isParam_gridParam`). For odd `t < 2 g`, odd `k - 1 + m` and the size conditions
+it then has the gap `2 g` for these signs (`TauCeti.ThetaLift.hasGap_gridParam`). An up step
+`(i, j) → (i + 1, j)` with `i < m` inserts the up centre `κ_{i+1}`
+(`TauCeti.ThetaLift.gridBlocks_succ_left`), and a down step `(i, j) → (i, j + 1)` with `o + j < m`
+inserts the down centre `-κ_{o+j+1}` (`TauCeti.ThetaLift.gridBlocks_succ_right`).
 
 ## Main definitions
 
@@ -52,18 +57,19 @@ entries of the parameter `λ_B` of the centre system
   `TauCeti.ThetaLift.gridParam_add_lowering`: the rank, entries and lowering of the node.
 * `TauCeti.ThetaLift.isParam_gridParam_iff`, `TauCeti.ThetaLift.isParam_gridParam`: the node is
   `λ_B` up to the signs.
-* `TauCeti.ThetaLift.gridParam_injective`: its entries are distinct.
+* `TauCeti.ThetaLift.hasGap_gridParam`: it has the gap `2 g` for the signs of the system.
 
 ## Provenance
 
 `New.Data.gridParam`, `New.Data.gridBlocks`, `New.Data.gridBlocks_succ_left`,
-`New.Data.gridBlocks_succ_right`, `New.Data.gridParam_add_lowering`,
-`New.Data.isParam_compactForm_gridParam` and `New.Data.gridParam_injective` in
-[`New/UpperBound/Objects/Parameters.lean`][params] of grh-lean (Apache 2.0, Copyright 2026
-Anthropic PBC). There the parameters depend on admissible data and an infinite place, the index
-type is split by a chosen equivalence and the centres are indexed by `ℕ ⊕ ℕ`; here they depend on
-the numbers `k κ g m t` of main's `thetaGridCenterSystem`, on main's `GridIndex`, and the centres
-are indexed by `Fin m ⊕ Fin m`.
+`New.Data.gridBlocks_succ_right`, `New.Data.gridParam_add_lowering`, `New.Data.isParam_gridParam`
+and `New.Data.gridParam_injective` in [`New/UpperBound/Objects/Parameters.lean`][params] of
+grh-lean (Apache 2.0, Copyright 2026 Anthropic PBC). Of `New.Data.isParam_gridParam`, this file
+formalizes the direct comparison of ranks and entries with those of `λ_B`, leaving the signs as a
+hypothesis; the gap replaces the injectivity, which is its projection. There the parameters
+depend on admissible data and an infinite place, the index type is split by a chosen equivalence
+and the centres are indexed by `ℕ ⊕ ℕ`; here they depend on the numbers `k κ g m t` of main's
+`thetaGridCenterSystem`, on main's `GridIndex`, and the centres are indexed by `Fin m ⊕ Fin m`.
 
 [params]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/UpperBound/Objects/Parameters.lean
 -/
@@ -84,6 +90,12 @@ def gridBlocks (m o i j : ℕ) : Finset (Fin m ⊕ Fin m) :=
 
 variable {m o i j : ℕ}
 
+/-- The defining formula of `TauCeti.ThetaLift.gridBlocks`. -/
+theorem gridBlocks_def : gridBlocks m o i j =
+    ({l : Fin m | (l : ℕ) < i} : Finset (Fin m)).disjSum
+      {l : Fin m | o ≤ (l : ℕ) ∧ (l : ℕ) < o + j} :=
+  (rfl)
+
 /-- The up centre `l` is present at the node `(i, j)` exactly when `l < i`. -/
 @[simp] theorem inl_mem_gridBlocks {l : Fin m} : .inl l ∈ gridBlocks m o i j ↔ (l : ℕ) < i := by
   simp [gridBlocks]
@@ -93,7 +105,11 @@ variable {m o i j : ℕ}
     .inr l ∈ gridBlocks m o i j ↔ o ≤ (l : ℕ) ∧ (l : ℕ) < o + j := by
   simp [gridBlocks]
 
-/-- The step from `(i, j)` to `(i + 1, j)` adds the up centre `i`. -/
+/-- No centre is present at the initial node `(0, 0)`. -/
+@[simp] theorem gridBlocks_zero_zero : gridBlocks m o 0 0 = ∅ := by
+  ext (l | l) <;> simp
+
+/-- For `i < m`, the step from `(i, j)` to `(i + 1, j)` adds the up centre `i`. -/
 theorem gridBlocks_succ_left (hi : i < m) :
     gridBlocks m o (i + 1) j = insert (.inl ⟨i, hi⟩) (gridBlocks m o i j) := by
   ext (l | l)
@@ -101,7 +117,7 @@ theorem gridBlocks_succ_left (hi : i < m) :
     omega
   · simp
 
-/-- The step from `(i, j)` to `(i, j + 1)` adds the down centre `o + j`. -/
+/-- For `o + j < m`, the step from `(i, j)` to `(i, j + 1)` adds the down centre `o + j`. -/
 theorem gridBlocks_succ_right (hj : o + j < m) :
     gridBlocks m o i (j + 1) = insert (.inr ⟨o + j, hj⟩) (gridBlocks m o i j) := by
   ext (l | l)
@@ -109,19 +125,10 @@ theorem gridBlocks_succ_right (hj : o + j < m) :
   · simp only [inr_mem_gridBlocks, mem_insert, Sum.inr.injEq, Fin.ext_iff]
     omega
 
-private theorem card_filter_Ico (hj : o + j ≤ m) :
-    #{l : Fin m | o ≤ (l : ℕ) ∧ (l : ℕ) < o + j} = j := by
-  have h : ({l : Fin m | o ≤ (l : ℕ) ∧ (l : ℕ) < o + j} : Finset (Fin m)).map Fin.valEmbedding =
-      Ico o (o + j) := by
-    ext n
-    simp only [mem_map, mem_filter, mem_univ, true_and, Fin.valEmbedding_apply, mem_Ico]
-    exact ⟨fun ⟨_, hl, h⟩ ↦ h ▸ hl, fun h ↦ ⟨⟨n, by omega⟩, h, rfl⟩⟩
-  rw [← card_map, h, Nat.card_Ico]
-  omega
-
 /-- For `i ≤ m` and `o + j ≤ m`, there are `i + j` centres at the node `(i, j)`. -/
 theorem card_gridBlocks (hi : i ≤ m) (hj : o + j ≤ m) : #(gridBlocks m o i j) = i + j := by
-  rw [gridBlocks, card_disjSum, Fin.card_filter_val_lt, min_eq_right hi, card_filter_Ico hj]
+  rw [gridBlocks, card_disjSum, Fin.card_filter_val_lt, Fin.card_filter_le_val_lt]
+  omega
 
 /-! ### The doubled entries of a node -/
 
@@ -140,7 +147,9 @@ def gridEntry (enlarged : Bool) (k κ g m t o i j : ℕ) :
         2 * (p.2 : ℤ)
 
 /-- The doubled parameter of the node `(i, j)` with offset `o`: the entries `gridEntry`, all
-lowered by `1` in the ordinary grid when `i + j` is odd. -/
+lowered by `1` in the ordinary grid when `i + j` is odd. This is `g(i, j)` in the ordinary grid and
+`g̃(i, j)` in the enlarged grid, where the space of the node has the doubled parameter
+`-g̃(i, j)`. -/
 def gridParam (enlarged : Bool) (k κ g m t o i j : ℕ) :
     GridIndex enlarged (k - 1 + m) t i j → ℤ :=
   fun x ↦ gridEntry enlarged k κ g m t o i j x - if enlarged = false ∧ Odd (i + j) then 1 else 0
@@ -175,95 +184,107 @@ second kind. -/
 
 local notation "𝒦" => thetaGridCenterSystem k κ g m t enlarged
 
-/-- The rank of the node `(i, j)` is the rank of its centres. -/
-theorem card_gridIndex_eq_rank (hg : 0 < g) (hk : k ≤ k / 2 + κ + 2 * g) (hi : i ≤ m)
+/-- For `i ≤ m`, `o + j ≤ m` and a stem of `k - 1 + m + e` entries, the rank of the node `(i, j)`
+is the rank of its centres. -/
+theorem card_gridIndex_eq_rank (hs : #(𝒦).stem = k - 1 + m + enlarged.toNat) (hi : i ≤ m)
     (hj : o + j ≤ m) :
     Fintype.card (GridIndex enlarged (k - 1 + m) t i j) = (𝒦).rank (gridBlocks m o i j) := by
-  rw [← Nat.card_eq_fintype_card, card_gridIndex, CenterSystem.rank_def,
-    card_thetaGridCenterSystem_stem hg hk, gridBlocks, sum_disjSum]
-  simp only [thetaGridCenterSystem_length_inl, thetaGridCenterSystem_length_inr, sum_const,
-    Fin.card_filter_val_lt, min_eq_right hi, card_filter_Ico hj, smul_eq_mul]
+  have hj' : min m (o + j) - o = j := by omega
+  rw [← Nat.card_eq_fintype_card, card_gridIndex]
+  simp [CenterSystem.rank_def, hs, gridBlocks_def, sum_disjSum, Fin.card_filter_val_lt,
+    min_eq_right hi, Fin.card_filter_le_val_lt, hj']
 
-/-- The entries of the node `(i, j)` before the lowering are the entries of its centres: the stem
-and the blocks of the centres in `gridBlocks m o i j`. -/
+/-- The entries of a centred block, indexed by its positions: `y` lies in `centeredBlock e d`
+exactly when `y = 2 e + d - 1 - 2 b` for a position `b < d`. -/
+private theorem mem_centeredBlock_iff_exists_lt {e : ℤ} {d : ℕ} {y : ℤ} :
+    y ∈ centeredBlock e d ↔ ∃ b < d, y = 2 * e + d - 1 - 2 * (b : ℤ) := by
+  simp only [centeredBlock_def, doubledBlock_def, image_image, mem_image, mem_range,
+    Function.comp_apply]
+  exact ⟨fun ⟨b, hb, h⟩ ↦ ⟨b, hb, by rw [← h]; ring⟩, fun ⟨b, hb, h⟩ ↦ ⟨b, hb, by rw [h]; ring⟩⟩
+
+/-- For `i ≤ m` and `o + j ≤ m`, the entries of the node `(i, j)` before the lowering are the
+entries of its centres: the stem and the blocks of the centres in `gridBlocks m o i j`. -/
 theorem image_gridEntry (hi : i ≤ m) (hj : o + j ≤ m) :
     univ.image (gridEntry enlarged k κ g m t o i j) = (𝒦).entries (gridBlocks m o i j) := by
   ext y
   simp only [mem_image, mem_univ, true_and, CenterSystem.mem_entries,
-    mem_thetaGridCenterSystem_stem, centeredBlock_def, doubledBlock_def]
+    mem_thetaGridCenterSystem_stem, mem_centeredBlock_iff_exists_lt]
   constructor
   · rintro ⟨n | ⟨l, b⟩ | ⟨l, b⟩, rfl⟩
     · exact .inl ⟨n, gridEntry_inl n⟩
-    · refine .inr ⟨.inl ⟨l, by omega⟩, by simp, ?_⟩
-      simp only [thetaGridCenterSystem_center_inl, thetaGridCenterSystem_length_inl, mem_range]
-      exact ⟨_, ⟨b, b.isLt, rfl⟩, by rw [gridEntry_inr_inl]; ring⟩
-    · refine .inr ⟨.inr ⟨o + l, by omega⟩, by simp, ?_⟩
-      simp only [thetaGridCenterSystem_center_inr, thetaGridCenterSystem_length_inr, mem_range]
-      exact ⟨_, ⟨b, b.isLt, rfl⟩, by rw [gridEntry_inr_inr]; push_cast; ring⟩
-  · rintro (⟨n, rfl⟩ | ⟨l | l, hl, hy⟩)
+    · refine .inr ⟨.inl ⟨l, by omega⟩, by simp, b, by simp, ?_⟩
+      simp only [gridEntry_inr_inl, thetaGridCenterSystem_center_inl,
+        thetaGridCenterSystem_length_inl]
+    · refine .inr ⟨.inr ⟨o + l, by omega⟩, by simp, b, by simp, ?_⟩
+      simp only [gridEntry_inr_inr, thetaGridCenterSystem_center_inr,
+        thetaGridCenterSystem_length_inr]
+      ring
+  · rintro (⟨n, rfl⟩ | ⟨l | l, hl, b, hb, rfl⟩)
     · exact ⟨.inl n, gridEntry_inl n⟩
     · rw [inl_mem_gridBlocks] at hl
-      simp only [thetaGridCenterSystem_center_inl, thetaGridCenterSystem_length_inl,
-        mem_range] at hy
-      obtain ⟨_, ⟨b, hb, rfl⟩, rfl⟩ := hy
-      refine ⟨.inr (.inl (⟨l, hl⟩, ⟨b, hb⟩)), ?_⟩
-      rw [gridEntry_inr_inl]
-      ring
+      rw [thetaGridCenterSystem_length_inl] at hb
+      exact ⟨.inr (.inl (⟨l, hl⟩, ⟨b, hb⟩)), by simp⟩
     · rw [inr_mem_gridBlocks] at hl
-      simp only [thetaGridCenterSystem_center_inr, thetaGridCenterSystem_length_inr,
-        mem_range] at hy
-      obtain ⟨_, ⟨b, hb, rfl⟩, rfl⟩ := hy
+      rw [thetaGridCenterSystem_length_inr] at hb
       refine ⟨.inr (.inr (⟨l - o, by omega⟩, ⟨b, hb⟩)), ?_⟩
+      -- the block of the second kind with number `l - o` is centred at `-κ_{o+(l-o)+1}`
       have hl' : ((o + (l - o) : ℕ) : ℤ) = (l : ℤ) := by omega
-      rw [gridEntry_inr_inr, hl']
+      simp only [gridEntry_inr_inr, thetaGridCenterSystem_center_inr,
+        thetaGridCenterSystem_length_inr, hl']
       ring
 
-/-- The lowering of the node `(i, j)` is the lowering of its centres, for odd `k - 1 + m`: raising
-the doubled parameter by the lowering of `gridBlocks m o i j` gives the entries `gridEntry`. -/
-theorem gridParam_add_lowering (hg : 0 < g) (hk : k ≤ k / 2 + κ + 2 * g) (hr : Odd (k - 1 + m))
-    (hi : i ≤ m) (hj : o + j ≤ m) (x : GridIndex enlarged (k - 1 + m) t i j) :
+/-- For `i ≤ m`, `o + j ≤ m`, a stem of `k - 1 + m + e` entries, and `k - 1 + m` odd when `i + j`
+is, the lowering of the node `(i, j)` is the lowering of its centres: raising the doubled parameter
+by the lowering of `gridBlocks m o i j` gives the entries `gridEntry`. -/
+theorem gridParam_add_lowering (hs : #(𝒦).stem = k - 1 + m + enlarged.toNat)
+    (hr : Odd (i + j) → Odd (k - 1 + m)) (hi : i ≤ m) (hj : o + j ≤ m)
+    (x : GridIndex enlarged (k - 1 + m) t i j) :
     gridParam enlarged k κ g m t o i j x + (𝒦).lowering (gridBlocks m o i j) =
       gridEntry enlarged k κ g m t o i j x := by
-  rw [gridParam_apply, CenterSystem.lowering_eq_mod_two, card_thetaGridCenterSystem_stem hg hk,
-    card_gridBlocks hi hj, Nat.mul_mod]
-  have hr' := Nat.odd_iff.1 hr
-  cases enlarged
-  · rw [Bool.toNat_false, add_zero, hr', one_mul, Nat.mod_mod]
-    by_cases h : Odd (i + j)
-    · simp [h, Nat.odd_iff.1 h]
-    · simp [h, Nat.not_odd_iff.1 h]
-  · have h2 : (k - 1 + m + true.toNat) % 2 = 0 := by rw [Bool.toNat_true]; omega
-    rw [h2, zero_mul, Nat.zero_mod]
-    simp
+  rw [gridParam_apply, CenterSystem.lowering_eq_mod_two, hs, card_gridBlocks hi hj]
+  by_cases h : Odd (i + j)
+  · cases enlarged
+    · rw [Nat.odd_iff.1 (Nat.odd_mul.2 ⟨by simpa using hr h, h⟩)]
+      simp [h]
+    · rw [Nat.even_iff.1 (Nat.even_mul.2 (.inl (by simpa using (hr h).add_one)))]
+      simp
+  · rw [Nat.even_iff.1 (Nat.even_mul.2 (.inr (Nat.not_odd_iff_even.1 h)))]
+    simp [h]
 
-/-- For odd `k - 1 + m`, the doubled parameter of the node `(i, j)` is the parameter `λ_B` of
-`gridBlocks m o i j` with the signs `s` and the common sign `σ` exactly when each sign `s x` is `σ`
-times the sign of the system at the entry `gridEntry x`. -/
-theorem isParam_gridParam_iff (hg : 0 < g) (hk : k ≤ k / 2 + κ + 2 * g) (hr : Odd (k - 1 + m))
-    (hi : i ≤ m) (hj : o + j ≤ m) {σ : ℤˣ} {s : GridIndex enlarged (k - 1 + m) t i j → ℤˣ} :
+/-- For `i ≤ m`, `o + j ≤ m`, a stem of `k - 1 + m + e` entries, and `k - 1 + m` odd when `i + j`
+is, the doubled parameter of the node `(i, j)` is the parameter `λ_B` of `gridBlocks m o i j` with
+the signs `s` and the common sign `σ` exactly when each sign `s x` is `σ` times the sign of the
+system evaluated at the raised entry `gridEntry x`. -/
+theorem isParam_gridParam_iff (hs : #(𝒦).stem = k - 1 + m + enlarged.toNat)
+    (hr : Odd (i + j) → Odd (k - 1 + m)) (hi : i ≤ m) (hj : o + j ≤ m) {σ : ℤˣ}
+    {s : GridIndex enlarged (k - 1 + m) t i j → ℤˣ} :
     (𝒦).IsParam (gridBlocks m o i j) σ s (gridParam enlarged k κ g m t o i j) ↔
       ∀ x, s x = σ * (𝒦).sign (gridBlocks m o i j) (gridEntry enlarged k κ g m t o i j x) := by
-  have h := gridParam_add_lowering (enlarged := enlarged) (t := t) (o := o) hg hk hr hi hj
-  refine ⟨fun hl x ↦ by rw [hl.sign_eq x, h x], fun hs ↦
-    ⟨card_gridIndex_eq_rank hg hk hi hj, ?_, fun x ↦ by rw [hs x, h x]⟩⟩
+  have h := gridParam_add_lowering (t := t) (o := o) hs hr hi hj
+  refine ⟨fun hl x ↦ by rw [hl.sign_eq x, h x], fun hσ ↦
+    ⟨card_gridIndex_eq_rank hs hi hj, ?_, fun x ↦ by rw [hσ x, h x]⟩⟩
   rw [funext h]
   exact image_gridEntry hi hj
 
-/-- For odd `k - 1 + m`, the doubled parameter of the node `(i, j)` is the parameter `λ_B` of
-`gridBlocks m o i j` for the signs of the system at its entries. -/
-theorem isParam_gridParam (hg : 0 < g) (hk : k ≤ k / 2 + κ + 2 * g) (hr : Odd (k - 1 + m))
-    (hi : i ≤ m) (hj : o + j ≤ m) :
+/-- For `i ≤ m`, `o + j ≤ m`, a stem of `k - 1 + m + e` entries, and `k - 1 + m` odd when `i + j`
+is, the doubled parameter of the node `(i, j)` is the parameter `λ_B` of `gridBlocks m o i j` for
+the signs of the system evaluated at its raised entries. -/
+theorem isParam_gridParam (hs : #(𝒦).stem = k - 1 + m + enlarged.toNat)
+    (hr : Odd (i + j) → Odd (k - 1 + m)) (hi : i ≤ m) (hj : o + j ≤ m) :
     (𝒦).IsParam (gridBlocks m o i j) 1
       (fun x ↦ (𝒦).sign (gridBlocks m o i j) (gridEntry enlarged k κ g m t o i j x))
       (gridParam enlarged k κ g m t o i j) :=
-  (isParam_gridParam_iff hg hk hr hi hj).2 fun _ ↦ (one_mul _).symm
+  (isParam_gridParam_iff hs hr hi hj).2 fun _ ↦ (one_mul _).symm
 
-/-- For a separated centre system, the doubled parameter of the node `(i, j)` has distinct
-entries. -/
-theorem gridParam_injective (ht : Odd t) (htg : t < 2 * g) (hr : Odd (k - 1 + m))
+/-- For odd `t < 2 g`, odd `k - 1 + m`, `k ≤ k / 2 + κ + 2 g`, `i ≤ m` and `o + j ≤ m`, the doubled
+parameter of the node `(i, j)` has the gap `2 g` for the signs of the system at its raised entries:
+its entries are distinct, and entries of opposite signs are at least `4 g` apart. -/
+theorem hasGap_gridParam (ht : Odd t) (htg : t < 2 * g) (hr : Odd (k - 1 + m))
     (hk : k ≤ k / 2 + κ + 2 * g) (hi : i ≤ m) (hj : o + j ≤ m) :
-    Function.Injective (gridParam enlarged k κ g m t o i j) :=
-  ((isParam_gridParam (by omega) hk hr hi hj).hasGap
-    (isSeparated_thetaGridCenterSystem ht htg hr hk)).injective
+    HasGap (2 * g)
+      (fun x ↦ (𝒦).sign (gridBlocks m o i j) (gridEntry enlarged k κ g m t o i j x))
+      (gridParam enlarged k κ g m t o i j) :=
+  (isParam_gridParam (card_thetaGridCenterSystem_stem (by omega) hk) (fun _ ↦ hr) hi
+    hj).hasGap_thetaGridCenterSystem ht htg hr hk
 
 end TauCeti.ThetaLift
