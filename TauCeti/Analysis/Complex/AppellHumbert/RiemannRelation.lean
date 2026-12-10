@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.SchurOrthogonality
+import TauCeti.Analysis.Complex.Circle.BigOperators
 
 /-!
 # Riemann's theta relation for products of theta functions
@@ -38,7 +39,12 @@ For functions `f k : V → ℂ`, the **product along the tuple** is `z ↦ ∏ k
   (`TauCeti.IsRiemannTuple.twistedTranslate_prod`).
 * If each `A k` maps the lattice `L` of `D'` into the lattice of `D k`, the semicharacter of `D'`
   is `l ↦ ∏ k, χ_k (A k l)`, and each `f k` is a theta function of `D k`, then the product is a
-  theta function of `D'` (`TauCeti.IsRiemannTuple.prod_mem_thetaSpace`).
+  theta function of `D'` (`TauCeti.IsRiemannTuple.prod_mem_thetaSpace`). When all
+  semicharacters are the canonical ones `l ↦ exp (π i E (l, b l))` for endomorphisms intertwined
+  on the lattice, the semicharacter condition holds automatically
+  (`TauCeti.IsRiemannTuple.prod_mem_thetaSpace_of_semichar_eq_circleExp`).
+* Along a Riemann tuple, the Riemann form of the target is the sum of the pulled-back Riemann
+  forms (`TauCeti.IsRiemannTuple.riemannForm_eq_sum`).
 * **Riemann's theta relation.** Let `D'` be positive, for a full lattice `L` in a
   finite-dimensional space, with theta functions of dimension `n`, and let `a : T → L^⊥` be a
   finite family whose classes modulo `L` are permuted by translation by every element of the dual
@@ -97,6 +103,7 @@ formula; this specialisation is not formalized here.
 public section
 
 open Complex Module
+open scoped Real
 
 namespace TauCeti
 
@@ -142,6 +149,14 @@ theorem sum_apply_add_apply_div_two {B : K → V →L[ℝ] V →L[ℂ] ℂ} {B' 
   simp only [map_add, Finset.sum_add_distrib, ← Finset.sum_div, h.sum_apply_map_map,
     h.sum_apply_map, add_zero]
 
+/-- Along a Riemann tuple, the Riemann form of the target is the sum of the pulled-back Riemann
+forms. -/
+theorem riemannForm_eq_sum {B : K → V →L[ℝ] V →L[ℂ] ℂ} {B' : W →L[ℝ] W →L[ℂ] ℂ}
+    (h : IsRiemannTuple B B' A c) (u v : W) :
+    B'.riemannForm u v = ∑ k, (B k).riemannForm (A k u) (A k v) := by
+  simp only [ContinuousLinearMap.riemannForm_apply, ← h.sum_apply_map_map, ← Finset.sum_sub_distrib,
+    Complex.im_sum, Finset.sum_div]
+
 variable {M : K → Submodule ℤ V} {L : Submodule ℤ W} {D : ∀ k, AppellHumbertData (M k)}
   {D' : AppellHumbertData L} {A : K → W →L[ℂ] V} {c : K → V}
 
@@ -183,6 +198,26 @@ theorem prod_mem_thetaSpace (h : IsRiemannTuple (fun k ↦ (D k).form) D'.form A
     exact map_prod Circle.coeHom _ _
   simp only [hk, AppellHumbertData.factor_def, Finset.prod_mul_distrib, ← exp_sum, hχ']
   rw [h.sum_apply_add_apply_div_two l z]
+
+/-- **Theta products along a Riemann tuple, canonical semicharacters.** Let `(A, c)` be a Riemann
+tuple with each `A k` mapping the lattice of `D'` into that of `D k` and intertwining `b` with
+`b' k` on the lattice. If the semicharacters of `D'` and of the `D k` are the canonical ones
+`l ↦ exp (π i E (l, b l))`, a product of theta functions along the tuple is a theta function
+of `D'`. -/
+theorem prod_mem_thetaSpace_of_semichar_eq_circleExp
+    (h : IsRiemannTuple (fun k ↦ (D k).form) D'.form A c)
+    (hA : ∀ k, ∀ l ∈ L, A k l ∈ M k) (b : W →L[ℂ] W) (b' : K → V →L[ℂ] V)
+    (hb : ∀ k, ∀ l ∈ L, A k (b l) = b' k (A k l))
+    (hD' : ∀ l : L, D'.semichar l = Circle.exp (π * D'.riemannForm l (b l)))
+    (hD : ∀ k (l : L), (D k).semichar ⟨A k l, hA k l l.property⟩ =
+      Circle.exp (π * (D k).riemannForm (A k l) (b' k (A k l))))
+    {f : K → V → ℂ} (hf : ∀ k, f k ∈ (D k).thetaSpace) :
+    (fun z ↦ ∏ k, f k (A k z + c k)) ∈ D'.thetaSpace := by
+  refine h.prod_mem_thetaSpace hA (fun l ↦ Subtype.ext ?_) hf
+  rw [hD', AppellHumbertData.riemannForm_eq_form_riemannForm, h.riemannForm_eq_sum,
+    Finset.mul_sum]
+  simp only [Circle.coe_prod, hD, fun k ↦ hb k l l.property, Circle.coe_exp, ofReal_sum,
+    Finset.sum_mul, exp_sum, AppellHumbertData.riemannForm_eq_form_riemannForm]
 
 end IsRiemannTuple
 

@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Complex.AppellHumbert.RiemannRelation
 public import TauCeti.Analysis.Complex.AppellHumbert.StarDotProduct
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
-import TauCeti.Analysis.Complex.Circle.BigOperators
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.Topology.Algebra.Module.Matrix
 
@@ -24,12 +23,9 @@ common scalar endomorphism, the semicharacters match automatically.
 
 ## Main results
 
-* `TauCeti.IsRiemannTuple.riemannForm_eq_sum`: along a Riemann tuple, the Riemann form of the
-  target is the sum of the pulled-back Riemann forms.
-* `TauCeti.IsRiemannTuple.prod_mem_thetaSpace_of_semichar_eq_circleExp`: a product of theta
-  functions along a Riemann tuple is a theta function when all semicharacters are canonical.
 * `TauCeti.AppellHumbertData.prod_mulVec_mem_thetaSpace_of_tightFrame`: theta products along a
-  scaled tight frame.
+  scaled tight frame, through
+  `TauCeti.IsRiemannTuple.prod_mem_thetaSpace_of_semichar_eq_circleExp`.
 
 The weighted frame identity is
 `Matrix.star_dotProduct_eq_sum_of_smul_conjTranspose_mul_diagonal_mul_eq_one`. It and the product
@@ -51,41 +47,6 @@ namespace TauCeti
 
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [NormedAddCommGroup W]
   [NormedSpace ℂ W] {K : Type*} [Fintype K]
-
-namespace IsRiemannTuple
-
-variable {M : K → Submodule ℤ V} {L : Submodule ℤ W} {D : ∀ k, AppellHumbertData (M k)}
-  {D' : AppellHumbertData L} {A : K → W →L[ℂ] V} {c : K → V}
-
-/-- Along a Riemann tuple, the Riemann form of the target is the sum of the pulled-back Riemann
-forms. -/
-theorem riemannForm_eq_sum {B : K → V →L[ℝ] V →L[ℂ] ℂ} {B' : W →L[ℝ] W →L[ℂ] ℂ}
-    (h : IsRiemannTuple B B' A c) (u v : W) :
-    B'.riemannForm u v = ∑ k, (B k).riemannForm (A k u) (A k v) := by
-  simp only [ContinuousLinearMap.riemannForm_apply, ← h.sum_apply_map_map, ← sum_sub_distrib,
-    Complex.im_sum, Finset.sum_div]
-
-/-- **Theta products along a Riemann tuple, canonical semicharacters.** Let `(A, c)` be a Riemann
-tuple with each `A k` mapping the lattice of `D'` into that of `D k` and intertwining `b` with
-`b' k` on the lattice. If the semicharacters of `D'` and of the `D k` are the canonical ones
-`l ↦ exp (π i E (l, b l))`, a product of theta functions along the tuple is a theta function
-of `D'`. -/
-theorem prod_mem_thetaSpace_of_semichar_eq_circleExp
-    (h : IsRiemannTuple (fun k ↦ (D k).form) D'.form A c)
-    (hA : ∀ k, ∀ l ∈ L, A k l ∈ M k) (b : W →L[ℂ] W) (b' : K → V →L[ℂ] V)
-    (hb : ∀ k, ∀ l ∈ L, A k (b l) = b' k (A k l))
-    (hD' : ∀ l : L, D'.semichar l = Circle.exp (π * D'.riemannForm l (b l)))
-    (hD : ∀ k (l : L), (D k).semichar ⟨A k l, hA k l l.property⟩ =
-      Circle.exp (π * (D k).riemannForm (A k l) (b' k (A k l))))
-    {f : K → V → ℂ} (hf : ∀ k, f k ∈ (D k).thetaSpace) :
-    (fun z ↦ ∏ k, f k (A k z + c k)) ∈ D'.thetaSpace := by
-  refine h.prod_mem_thetaSpace hA (fun l ↦ Subtype.ext ?_) hf
-  rw [hD', AppellHumbertData.riemannForm_eq_form_riemannForm, h.riemannForm_eq_sum,
-    mul_sum]
-  simp only [Circle.coe_prod, hD, fun k ↦ hb k l l.property, Circle.coe_exp, ofReal_sum, sum_mul,
-    exp_sum, AppellHumbertData.riemannForm_eq_form_riemannForm]
-
-end IsRiemannTuple
 
 namespace AppellHumbertData
 
