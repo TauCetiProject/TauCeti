@@ -56,6 +56,8 @@ uses it rather than repeating the composition of `MulEquiv.subgroupMap` with
   `f(H) ⊓ K`.
 * `Subgroup.map_equiv_eq_of_forall_mem_iff`, `AddSubgroup.map_equiv_eq_of_forall_mem_iff`: an
   isomorphism `e` with `e x ∈ B ↔ x ∈ A` carries `A` onto `B`.
+* `Subgroup.eq_bot_iff_eq_bot_of_forall_mem_iff`, `AddSubgroup.eq_bot_iff_eq_bot_of_forall_mem_iff`:
+  an isomorphism `↥A ≃* ↥B` that matches `L ≤ A` with `L' ≤ B` matches their triviality.
 * `Subgroup.normalCore_comap_of_forall_exists_mul_eq`: the normal core of `f⁻¹(B)` is the preimage
   of the normal core of `B` when every element is `f x * b` with `b` in the normalizer of `B`.
 * `Subgroup.normalCore_inf_eq_bot_of_disjoint_map_conj`,
@@ -219,6 +221,22 @@ theorem _root_.Subgroup.map_equiv_eq_of_forall_mem_iff (e : G ≃* H) {A : Subgr
     {B : Subgroup H} (h : ∀ x, e x ∈ B ↔ x ∈ A) : A.map (e : G →* H) = B := by
   ext y
   exact Subgroup.mem_map_equiv.trans (by rw [← h, e.apply_symm_apply])
+
+/-- Let `e : ↥A ≃* ↥B` be an isomorphism of subgroups, and let `L ≤ A` and `L' ≤ B` be subgroups
+with `e x ∈ L' ↔ x ∈ L` for every `x`. Then `L` is trivial exactly when `L'` is trivial. -/
+@[to_additive /-- Let `e : ↥A ≃+ ↥B` be an isomorphism of additive subgroups, and let `L ≤ A` and
+`L' ≤ B` be additive subgroups with `e x ∈ L' ↔ x ∈ L` for every `x`. Then `L` is trivial exactly
+when `L'` is trivial. -/]
+theorem _root_.Subgroup.eq_bot_iff_eq_bot_of_forall_mem_iff {A : Subgroup G} {B : Subgroup H}
+    (e : A ≃* B) {L : Subgroup G} {L' : Subgroup H} (hL : L ≤ A) (hL' : L' ≤ B)
+    (h : ∀ x : A, (e x : H) ∈ L' ↔ (x : G) ∈ L) : L = ⊥ ↔ L' = ⊥ := by
+  have hmap : (L.subgroupOf A).map (e : A →* B) = L'.subgroupOf B :=
+    Subgroup.map_equiv_eq_of_forall_mem_iff e fun x ↦ by
+      rw [Subgroup.mem_subgroupOf, Subgroup.mem_subgroupOf]
+      exact h x
+  rw [← inf_eq_left.2 hL, ← inf_eq_left.2 hL', ← disjoint_iff, ← disjoint_iff,
+    ← Subgroup.subgroupOf_eq_bot, ← Subgroup.subgroupOf_eq_bot, ← hmap,
+    Subgroup.map_eq_bot_iff_of_injective (f := (e : A →* B)) _ e.injective]
 
 /-- The isomorphism of subgroups restricted from an isomorphism of groups carrying the one onto the
 other. -/
