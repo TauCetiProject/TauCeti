@@ -88,31 +88,27 @@ theorem character_smul (σ : algebraicClosure ℚ ℂ ≃ₐ[ℚ] algebraicClosu
     (ψ : PrimitiveDirichletCharacter) : (σ • ψ).character = σ • ψ.character :=
   (rfl)
 
-/-- **The Galois action on primitive characters** is an action by group automorphisms. -/
-noncomputable instance instMulDistribMulActionAlgEquivAlgebraicClosure :
-    MulDistribMulAction (algebraicClosure ℚ ℂ ≃ₐ[ℚ] algebraicClosure ℚ ℂ)
-      PrimitiveDirichletCharacter where
-  one_smul ψ := by
-    refine eq_of_changeLevel_eq (L := ψ.level) dvd_rfl dvd_rfl ?_
-    rw [character_smul, one_smul]
-  mul_smul σ τ ψ := by
-    refine eq_of_changeLevel_eq (L := ψ.level) dvd_rfl dvd_rfl ?_
-    rw [character_smul, character_smul, character_smul, mul_smul]
-  smul_one σ := by
-    rw [← character_eq_one_iff, character_smul, character_one, smul_one]
-  smul_mul σ ψ ψ' := by
-    have h := dvd_mul_right (ψ.level : ℕ) ψ'.level
-    have h' := dvd_mul_left (ψ'.level : ℕ) ψ.level
-    refine eq_of_changeLevel_eq (ψ := σ • (ψ * ψ')) (level_mul_dvd h h') (level_mul_dvd h h') ?_
-    rw [changeLevel_character_mul (ψ := σ • ψ) (ψ' := σ • ψ') h h', character_smul,
-      character_smul, character_smul, changeLevel_smul, changeLevel_smul, changeLevel_smul,
-      changeLevel_character_mul h h', smul_mul']
-
 /-- The bundle of the Galois conjugate of a character is the conjugate of its bundle. -/
 @[simp]
 theorem of_smul [NeZero N] (σ : algebraicClosure ℚ ℂ ≃ₐ[ℚ] algebraicClosure ℚ ℂ)
     (χ : DirichletCharacter ℂ N) : of (σ • χ) = σ • of χ :=
-  of_eq_iff.mpr ⟨level_of_dvd χ, by
+  of_eq_iff.mpr ⟨level_smul σ (of χ) ▸ level_of_dvd χ, by
     rw [character_smul, changeLevel_smul, changeLevel_character_of]⟩
+
+/-- **The Galois action on primitive characters** is an action by group automorphisms. Each law
+is read on the characters through `of_smul`. -/
+noncomputable instance instMulDistribMulActionAlgEquivAlgebraicClosure :
+    MulDistribMulAction (algebraicClosure ℚ ℂ ≃ₐ[ℚ] algebraicClosure ℚ ℂ)
+      PrimitiveDirichletCharacter where
+  one_smul ψ := by
+    rw [← of_character ψ, ← of_smul, one_smul]
+  mul_smul σ τ ψ := by
+    rw [← of_character ψ, ← of_smul, ← of_smul, ← of_smul, mul_smul]
+  smul_one σ := by
+    rw [← of_one (N := 1), ← of_smul, smul_one]
+  smul_mul σ ψ ψ' := by
+    rw [mul_def, ← of_smul, DirichletCharacter.mul, smul_mul', ← changeLevel_smul,
+      ← changeLevel_smul, of_changeLevel_mul_changeLevel, of_smul, of_smul, of_character,
+      of_character]
 
 end TauCeti.PrimitiveDirichletCharacter
