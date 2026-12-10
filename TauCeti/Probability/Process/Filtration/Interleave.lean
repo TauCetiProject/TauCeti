@@ -34,6 +34,8 @@ conditional difference projections on mixed `Lʳ(ℓ¹)` norms.
 ## Main declarations
 
 * `MeasureTheory.Filtration.interleave`: the interleaved filtration.
+* `MeasureTheory.Filtration.le_interleave`, `MeasureTheory.Filtration.le_interleave_of_lt`,
+  `MeasureTheory.Filtration.interleave_le_iff`: what a level contains and what contains it.
 * `MeasureTheory.Filtration.condExp_interleave_sub_ae_eq`: the conditional difference at the
   step revealing `𝓛 j`.
 
@@ -89,10 +91,26 @@ theorem interleave_two_mul_add_one (j : ℕ) :
   have h₂ : (2 * j + 1 + 1) / 2 = j + 1 := by omega
   rw [interleave_two_mul, interleave_apply, h₁, h₂, Nat.iSup_lt_succ, sup_assoc]
 
+/-- Level `n` of the interleaved filtration contains the level `ℱ (n / 2)`. -/
+theorem le_interleave (n : ℕ) : ℱ (n / 2) ≤ ℱ.interleave 𝓛 h𝓛 n := by
+  rw [interleave_apply]
+  exact le_sup_left
+
+/-- Level `n` of the interleaved filtration contains the σ-algebras `𝓛 i` with
+`i < (n + 1) / 2`. -/
+theorem le_interleave_of_lt {i n : ℕ} (hi : i < (n + 1) / 2) : 𝓛 i ≤ ℱ.interleave 𝓛 h𝓛 n := by
+  rw [interleave_apply]
+  exact le_sup_of_le_right (le_iSup₂_of_le i hi le_rfl)
+
+/-- Level `n` of the interleaved filtration lies below `m` if and only if `ℱ (n / 2)` and the
+`𝓛 i` with `i < (n + 1) / 2` do. -/
+theorem interleave_le_iff {n : ℕ} {m : MeasurableSpace Ω} :
+    ℱ.interleave 𝓛 h𝓛 n ≤ m ↔ ℱ (n / 2) ≤ m ∧ ∀ i < (n + 1) / 2, 𝓛 i ≤ m := by
+  rw [interleave_apply, sup_le_iff, iSup₂_le_iff]
+
 /-- Interleaving a σ-finite filtration keeps it σ-finite: level `n` contains `ℱ (n / 2)`. -/
 instance [SigmaFiniteFiltration μ ℱ] : SigmaFiniteFiltration μ (ℱ.interleave 𝓛 h𝓛) :=
-  ⟨fun n => sigmaFiniteTrim_mono ((ℱ.interleave 𝓛 h𝓛).le n)
-    (le_sup_left : ℱ (n / 2) ≤ ℱ.interleave 𝓛 h𝓛 n)⟩
+  ⟨fun n => sigmaFiniteTrim_mono ((ℱ.interleave 𝓛 h𝓛).le n) (le_interleave n)⟩
 
 /-! ### Conditional differences of the interleaved filtration -/
 

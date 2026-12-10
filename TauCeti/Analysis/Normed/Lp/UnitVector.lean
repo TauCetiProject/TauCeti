@@ -10,12 +10,13 @@ public import Mathlib.Analysis.Normed.Lp.lpSpace
 /-!
 # Centred unit vectors of `ℓ¹`
 
-The `ℓ¹` distance between the unit vector `e_k` and the uniform distribution
-`N⁻¹ ∑_{i < N} eᵢ` on the first `N` coordinates is `2 - 2 / N` whenever `k < N`. Scaling by a
-real number `c` multiplies this distance by `‖c‖`.
+A unit vector `e_k` of `ℓ¹` has extended norm one. The `ℓ¹` distance between `e_k` and the
+uniform distribution `N⁻¹ ∑_{i < N} eᵢ` on the first `N` coordinates is `2 - 2 / N` whenever
+`k < N`. Scaling by a real number `c` multiplies this distance by `‖c‖`.
 
 ## Main declarations
 
+* `TauCeti.eNorm_lp_single_one`: the extended norm of `e_k`.
 * `TauCeti.norm_lp_single_sub_smul_sum_lp_single`: the norm of `e_k - N⁻¹ ∑_{i < N} eᵢ`.
 * `TauCeti.eNorm_smul_lp_single_sub_smul_sum_lp_single`: the extended norm of a real multiple
   of it.
@@ -27,6 +28,10 @@ open Finset
 open scoped ENNReal
 
 namespace TauCeti
+
+/-- A unit vector of `ℓ¹` has extended norm one. -/
+theorem eNorm_lp_single_one (k : ℕ) : ‖(lp.single 1 k (1 : ℝ) : lp (fun _ : ℕ => ℝ) 1)‖ₑ = 1 := by
+  rw [← ofReal_norm, lp.norm_single zero_lt_one, norm_one, ENNReal.ofReal_one]
 
 /-- Centring a unit vector of `ℓ¹` at the uniform distribution on the first `N` coordinates
 moves it by `2 - 2 / N`. -/
