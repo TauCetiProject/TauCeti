@@ -44,6 +44,8 @@ real and imaginary parts `X` and `Y` of a unitary matrix `X + i Y` satisfy `Xᵀ
   preserves the identity and commutes with the trace.
 * `Matrix.mulVec_re`, `Matrix.mulVec_im`: a real matrix acts on the real and imaginary parts of a
   complex vector separately.
+* `Matrix.im_dotProduct_map_ofReal_mulVec_star`: the imaginary part of `zᵀ X (conj w)` for a real
+  matrix `X`, in terms of the real and imaginary parts of `z` and `w`.
 * `Matrix.isUnit_map_ofReal_iff`: a real matrix is invertible exactly when it is invertible as a
   complex matrix.
 * `Matrix.det_map_ofReal`: the determinant of a real matrix is unchanged as a complex matrix.
@@ -161,6 +163,19 @@ theorem mulVec_im [Fintype n] (X : Matrix m n ℝ) (z : n → ℂ) :
     X *ᵥ (fun j ↦ (z j).im) = fun i ↦ ((X.map ((↑) : ℝ → ℂ) *ᵥ z) i).im := by
   ext i
   simp [mulVec, dotProduct, Complex.im_sum]
+
+/-- For a real matrix `X` and complex vectors `z = x + i y` and `w = u + i v`, the imaginary part
+of the sesquilinear expression `zᵀ X (conj w)` is `yᵀ X u - xᵀ X v`. -/
+theorem im_dotProduct_map_ofReal_mulVec_star [Fintype m] [Fintype n] (X : Matrix m n ℝ)
+    (z : m → ℂ) (w : n → ℂ) :
+    (z ⬝ᵥ (X.map ((↑) : ℝ → ℂ) *ᵥ star w)).im =
+      (fun i ↦ (z i).im) ⬝ᵥ (X *ᵥ fun i ↦ (w i).re) -
+        (fun i ↦ (z i).re) ⬝ᵥ (X *ᵥ fun i ↦ (w i).im) := by
+  simp only [dotProduct, mulVec, Complex.im_sum, Complex.mul_im, map_apply,
+    Complex.ofReal_re, Complex.ofReal_im, Pi.star_apply, Complex.star_def, Complex.conj_re,
+    Complex.conj_im, Complex.mul_re, Finset.mul_sum, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
+  ring
 
 /-- The entrywise coercion of the real identity matrix is the complex identity matrix. -/
 theorem map_ofReal_one [DecidableEq n] : (1 : Matrix n n ℝ).map ((↑) : ℝ → ℂ) = 1 :=
