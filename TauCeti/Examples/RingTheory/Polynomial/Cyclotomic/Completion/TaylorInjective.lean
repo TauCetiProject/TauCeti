@@ -51,7 +51,8 @@ example {n : ℕ} [NeZero n] {ζ : ℂ} (hζ : aeval ζ (cyclotomic n ℤ) = 0) 
 /-- *test_cyclotomic_four_char_two*: over `𝔽₂` the order `4` is zero and `1` is a root of
 `Φ₄ = (q + 1) ^ 2`. -/
 example : aeval (1 : ZMod 2) (cyclotomic 4 (ZMod 2)) = 0 := by
-  rw [show (4 : ℕ) = 2 ^ (1 + 1) by norm_num, coe_aeval_eq_eval, eval_one_cyclotomic_prime_pow]
+  have h4 : (4 : ℕ) = 2 ^ (1 + 1) := by norm_num
+  rw [h4, coe_aeval_eq_eval, eval_one_cyclotomic_prime_pow]
   exact ZMod.natCast_self 2
 
 /-- *test_taylor_char_two*: the Taylor expansion of `𝔽₂[q]^{4}` at the root `1` of `Φ₄` is

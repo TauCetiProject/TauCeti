@@ -165,18 +165,23 @@ theorem _root_.IsCoprime.not_radicalRel {f g : R[X]} (hfg : IsCoprime f g) (hg :
 theorem radicalRel_X_sub_C_iff {a b : R} :
     RadicalRel (X - C a) (X - C b) ↔ IsHausdorff (Ideal.span {a - b}) R := by
   refine ⟨fun ⟨I, hI, k, hk⟩ ↦ ?_, fun h ↦ ⟨_, h, Ideal.le_radical ?_⟩⟩
-  · -- Evaluating `(X - a) ^ k ∈ (X - b) + I[X]` at `b` puts `(b - a) ^ k` in `I`.
-    have h := Ideal.mem_map_of_mem (evalRingHom b) hk
-    rw [Ideal.map_sup, Ideal.map_span, Set.image_singleton, Ideal.map_map,
-      show (evalRingHom b).comp C = RingHom.id R from RingHom.ext fun _ ↦ eval_C,
-      Ideal.map_id] at h
-    simp only [coe_evalRingHom, eval_pow, eval_sub, eval_X, eval_C, sub_self,
-      Ideal.span_singleton_eq_bot.2, bot_sup_eq] at h
+  · -- Evaluation at `b` is the identity on constants and kills `X - b`, so it maps
+    -- `(X - b) + I[X]` onto `I`.
+    have hevalC : (evalRingHom b).comp C = RingHom.id R := RingHom.ext fun _ ↦ eval_C
+    have hmap : (Ideal.span {X - C b} ⊔ I.map C).map (evalRingHom b) = I := by
+      rw [Ideal.map_sup, Ideal.map_span, Set.image_singleton, Ideal.map_map, hevalC, Ideal.map_id]
+      simp
+    -- So evaluating `(X - a) ^ k ∈ (X - b) + I[X]` at `b` puts `(b - a) ^ k` in `I`.
+    have h : (b - a) ^ k ∈ I := by
+      simpa [hmap] using Ideal.mem_map_of_mem (evalRingHom b) hk
     refine IsHausdorff.of_pow_le (I := I) (k := k) ?_
     rw [Ideal.span_singleton_pow, Ideal.span_singleton_le_iff_mem, ← neg_sub, neg_pow]
     exact I.mul_mem_left _ h
   · -- The ideal `(a - b)` witnesses the relation, as `X - a = (X - b) - (a - b)`.
-    rw [show X - C a = X - C b - C (a - b) by rw [C_sub]; ring]
+    have hlin : X - C a = X - C b - C (a - b) := by
+      rw [C_sub]
+      ring
+    rw [hlin]
     exact sub_mem (Ideal.mem_sup_left (Ideal.mem_span_singleton_self _))
       (Ideal.mem_sup_right (Ideal.mem_map_of_mem C (Ideal.mem_span_singleton_self _)))
 

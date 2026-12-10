@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Submonoid.Defs
 public import TauCeti.RingTheory.Polynomial.Monic.Separation
 public import TauCeti.RingTheory.RootsOfUnity.Adjacency
 
@@ -70,11 +71,10 @@ nonempty subset. -/
 theorem PolyFamilyLimit.reduce_injective_of_rootChain {Z Z' : Set R}
     (hchain : ∀ ζ ∈ Z, ∃ ζ' ∈ Z',
       ReflTransGen (fun a b ↦ a ∈ Z ∧ b ∈ Z ∧ RootAdjacent R a b) ζ' ζ)
-    (hd : Directed (· ∣ ·) fun F : Submonoid.closure ((fun ζ ↦ X - C ζ) '' Z) ↦ (F : R[X]))
     (hdom : ∀ F : Submonoid.closure ((fun ζ ↦ X - C ζ) '' Z'),
       ∃ G : Submonoid.closure ((fun ζ ↦ X - C ζ) '' Z), (F : R[X]) ∣ G) :
-    Function.Injective (reduce hd hdom) :=
+    Function.Injective (reduce (directed_dvd_coe _) hdom) :=
   reduce_injective_of_monicSeparates (by rintro _ ⟨ζ, -, rfl⟩; exact monic_X_sub_C ζ)
-    (monicSeparates_image_X_sub_C hchain) hd hdom
+    (monicSeparates_image_X_sub_C hchain) (directed_dvd_coe _) hdom
 
 end TauCeti

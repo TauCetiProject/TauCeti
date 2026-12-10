@@ -149,9 +149,12 @@ theorem natCast_eq_zero_of_isRoot_cyclotomic_mul {R : Type*} [CommRing R] {d c :
   obtain ⟨g, hg⟩ := X_pow_sub_one_mul_cyclotomic_dvd_X_pow_sub_one_of_dvd R
     (Nat.mem_properDivisors.2 ⟨dvd_mul_right d c,
       lt_mul_of_one_lt_right (Nat.pos_of_ne_zero hd0) (by omega)⟩)
+  have hgeom : (X ^ d - 1 : R[X]) * ∑ i ∈ Finset.range c, (X ^ d) ^ i = X ^ (d * c) - 1 := by
+    rw [mul_geom_sum, ← pow_mul]
+  -- Cancel the monic factor `X ^ d - 1` from `hgeom` and `hg`.
   have h : ∑ i ∈ Finset.range c, (X ^ d : R[X]) ^ i = cyclotomic (d * c) R * g := by
     refine sub_eq_zero.1 (((monic_X_pow_sub_C (1 : R) hd0).mul_right_eq_zero_iff).1 ?_)
-    rw [C_1, mul_sub, mul_geom_sum, ← pow_mul, ← mul_assoc, ← hg, sub_self]
+    rw [C_1, mul_sub, hgeom, hg, mul_assoc, sub_self]
   simpa [eval_finsetSum, hζd, hζ.eq_zero] using congrArg (eval ζ) h
 
 /-- In any commutative ring, a root `ζ` of `Φ_n` is a primitive `m`-th root of unity for a positive
@@ -174,9 +177,12 @@ theorem exists_isPrimitiveRoot_of_isRoot_cyclotomic {R : Type*} [CommRing R] {n 
   -- Every prime factor of `c` vanishes in `R`, so `c` is a power of the characteristic `p`.
   have hc0 (q : ℕ) (hq : q.Prime) (hqc : q ∣ c) : (q : R) = 0 := by
     obtain ⟨c', rfl⟩ := hqc
+    have hn' : orderOf ζ * c' * q = n := by
+      rw [hc]
+      ring
     refine natCast_eq_zero_of_isRoot_cyclotomic_mul (d := orderOf ζ * c') ?_ hq.ne_one
       (by rw [pow_mul, pow_orderOf_eq_one, one_pow])
-    rwa [show orderOf ζ * c' * q = n by rw [hc]; ring]
+    rwa [hn']
   have hp := Nat.minFac_prime hc1
   have := Fact.mk hp
   have : CharP R c.minFac := (CharP.charP_iff_prime_eq_zero hp).2 (hc0 _ hp c.minFac_dvd)
