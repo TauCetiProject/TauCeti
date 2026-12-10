@@ -129,11 +129,12 @@ theorem isUnit_det_lowerChainGram_iff (R : Type*) [CommRing R] (j : ℕ) :
   · have hm := Nat.le_of_not_gt hj
     simp [D.lowerChainGram_eq_one_of_le R ((Nat.sub_le _ _).trans hm), hm]
 
--- `high`: over the field, `simp` would otherwise first rewrite `IsUnit` to `≠ 0`.
-/-- The lower-space Gram matrix over the cyclotomic host is nonsingular. -/
-@[simp high] theorem isUnit_det_lowerChainGram_hostField (j : ℕ) :
-    IsUnit (D.lowerChainGram (P.hostField (22 * D.e)) j).det :=
-  (D.isUnit_det_lowerChainGram_iff _ j).2 <|
+-- `high`: over a field, `simp` would otherwise first rewrite `IsUnit` to `≠ 0`.
+/-- The lower-space Gram matrix is nonsingular over every field of characteristic zero, for
+example the cyclotomic host field. -/
+@[simp high] theorem isUnit_det_lowerChainGram_of_charZero (R : Type*) [Field R] [CharZero R]
+    (j : ℕ) : IsUnit (D.lowerChainGram R j).det :=
+  (D.isUnit_det_lowerChainGram_iff R j).2 <|
     Or.inr <| Or.inr <| (Nat.cast_ne_zero.mpr D.prime_N.ne_zero).isUnit
 
 end TauCeti.OneSidedBound.AdmissibleData
