@@ -34,6 +34,9 @@ the case `a = 2` of the last limit.
 * `TauCeti.sq_sub_div_two_le_integral_sqrt_sq_sub_sq`: the lower bound `(x - a)² / 2`.
 * `TauCeti.strictMonoOn_integral_sqrt_sq_sub_sq` and `TauCeti.integral_sqrt_sq_sub_sq_pos`: the
   integral is strictly increasing on `[a, ∞)`, hence positive for `x > a`.
+* `TauCeti.mul_rpow_le_integral_sqrt_sq_sub_sq` and
+  `TauCeti.integral_sqrt_sq_sub_sq_le_mul_rpow`: the bounds
+  `(2 / 3) √(2a) (x - a)^(3/2) ≤ ∫ₐˣ √(t² - a²) dt ≤ (2 / 3) √(x + a) (x - a)^(3/2)`.
 * `TauCeti.tendsto_integral_sqrt_sq_sub_sq_div_rpow`: the behaviour at the vertex.
 -/
 
@@ -120,46 +123,55 @@ theorem integral_sqrt_sq_sub_sq_pos (ha : 0 ≤ a) (hx : a < x) :
     0 < ∫ t in a..x, √(t ^ 2 - a ^ 2) := by
   simpa using strictMonoOn_integral_sqrt_sq_sub_sq ha self_mem_Ici hx.le hx
 
+/-- **A lower bound at the vertex.** For `a ≤ x`,
+`(2 / 3) √(2a) (x - a)^(3/2) ≤ ∫ₐˣ √(t² - a²) dt`, since on `[a, x]`,
+`√(t² - a²) = √(t + a) √(t - a) ≥ √(2a) √(t - a)` and
+`∫ₐˣ √(t - a) dt = (2 / 3) (x - a)^(3/2)`. -/
+theorem mul_rpow_le_integral_sqrt_sq_sub_sq (hx : a ≤ x) :
+    2 / 3 * √(2 * a) * (x - a) ^ (3 / 2 : ℝ) ≤ ∫ t in a..x, √(t ^ 2 - a ^ 2) := by
+  rw [mul_right_comm, ← integral_sqrt_sub, ← intervalIntegral.integral_mul_const]
+  refine intervalIntegral.integral_mono_on hx (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (Continuous.intervalIntegrable (by fun_prop) _ _) fun t ht ↦ ?_
+  rw [sq_sub_sq, sqrt_mul' _ (sub_nonneg.2 ht.1), mul_comm (√(t - a))]
+  gcongr
+  linarith [ht.1]
+
+/-- **An upper bound at the vertex.** `∫ₐˣ √(t² - a²) dt ≤ (2 / 3) √(x + a) (x - a)^(3/2)`: for
+`a ≤ x`, on `[a, x]`, `√(t² - a²) = √(t + a) √(t - a) ≤ √(x + a) √(t - a)` and
+`∫ₐˣ √(t - a) dt = (2 / 3) (x - a)^(3/2)`; for `x < a` the integral is nonpositive and the real
+power `(x - a)^(3/2)` of a negative number is `0`. -/
+theorem integral_sqrt_sq_sub_sq_le_mul_rpow (a x : ℝ) :
+    ∫ t in a..x, √(t ^ 2 - a ^ 2) ≤ 2 / 3 * √(x + a) * (x - a) ^ (3 / 2 : ℝ) := by
+  rcases lt_or_ge x a with hx | hx
+  · have hπ : (3 / 2 : ℝ) * π = π / 2 + π := by ring
+    rw [rpow_def_of_neg (sub_neg.2 hx), hπ, cos_add_pi, cos_pi_div_two, neg_zero, mul_zero,
+      mul_zero, intervalIntegral.integral_symm, neg_nonpos]
+    exact intervalIntegral.integral_nonneg hx.le fun _ _ ↦ sqrt_nonneg _
+  rw [mul_right_comm, ← integral_sqrt_sub, ← intervalIntegral.integral_mul_const]
+  refine intervalIntegral.integral_mono_on hx (Continuous.intervalIntegrable (by fun_prop) _ _)
+    (Continuous.intervalIntegrable (by fun_prop) _ _) fun t ht ↦ ?_
+  rw [sq_sub_sq, sqrt_mul' _ (sub_nonneg.2 ht.1), mul_comm (√(t - a))]
+  gcongr
+  linarith [ht.2]
+
 /-- **The behaviour of `∫ₐˣ √(t² - a²) dt` at the vertex.** As `x ↓ a`,
-`(∫ₐˣ √(t² - a²) dt) / (x - a)^(3/2) → (2 / 3) √(2a)`: on `[a, x]`, `√(t² - a²)` lies between
-`√(2a) √(t - a)` and `√(x + a) √(t - a)`. -/
+`(∫ₐˣ √(t² - a²) dt) / (x - a)^(3/2) → (2 / 3) √(2a)`: divide the bounds
+`TauCeti.mul_rpow_le_integral_sqrt_sq_sub_sq` and `TauCeti.integral_sqrt_sq_sub_sq_le_mul_rpow`
+by `(x - a)^(3/2)` and squeeze. -/
 theorem tendsto_integral_sqrt_sq_sub_sq_div_rpow (a : ℝ) :
     Tendsto (fun x ↦ (∫ t in a..x, √(t ^ 2 - a ^ 2)) / (x - a) ^ (3 / 2 : ℝ)) (𝓝[>] a)
       (𝓝 (2 / 3 * √(2 * a))) := by
-  have hi : Continuous fun t : ℝ ↦ √(t ^ 2 - a ^ 2) := by fun_prop
-  have hsplit : ∀ t, a ≤ t → √(t ^ 2 - a ^ 2) = √(t - a) * √(t + a) := fun t ht ↦ by
-    rw [← sqrt_mul (sub_nonneg.2 ht)]
-    ring_nf
   -- The upper comparison function `(2 / 3) √(x + a)` tends to `(2 / 3) √(2a)`.
   have hup : Tendsto (fun x ↦ 2 / 3 * √(x + a)) (𝓝[>] a) (𝓝 (2 / 3 * √(2 * a))) := by
     have : Tendsto (fun x ↦ 2 / 3 * √(x + a)) (𝓝 a) (𝓝 (2 / 3 * √(a + a))) :=
       ((continuous_sqrt.comp (continuous_id.add continuous_const)).const_mul _).tendsto a
     rw [two_mul]
     exact this.mono_left nhdsWithin_le_nhds
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hup ?_ ?_
-  · filter_upwards [self_mem_nhdsWithin] with x (hx : a < x)
-    have hpow : 0 < (x - a) ^ (3 / 2 : ℝ) := rpow_pos_of_pos (sub_pos.2 hx) _
-    rw [le_div_iff₀ hpow]
-    have hlow : ∫ t in a..x, √(2 * a) * √(t - a) ≤ ∫ t in a..x, √(t ^ 2 - a ^ 2) :=
-      intervalIntegral.integral_mono_on hx.le
-        (Continuous.intervalIntegrable (by fun_prop) _ _) (hi.intervalIntegrable _ _)
-        fun t ht ↦ by
-          rw [hsplit t ht.1, mul_comm (√(t - a))]
-          gcongr
-          linarith [ht.1]
-    rw [intervalIntegral.integral_const_mul, integral_sqrt_sub a x] at hlow
-    linarith
-  · filter_upwards [self_mem_nhdsWithin] with x (hx : a < x)
-    have hpow : 0 < (x - a) ^ (3 / 2 : ℝ) := rpow_pos_of_pos (sub_pos.2 hx) _
-    rw [div_le_iff₀ hpow]
-    have hhigh : ∫ t in a..x, √(t ^ 2 - a ^ 2) ≤ ∫ t in a..x, √(x + a) * √(t - a) :=
-      intervalIntegral.integral_mono_on hx.le (hi.intervalIntegrable _ _)
-        (Continuous.intervalIntegrable (by fun_prop) _ _)
-        fun t ht ↦ by
-          rw [hsplit t ht.1, mul_comm (√(t - a))]
-          gcongr
-          linarith [ht.2]
-    rw [intervalIntegral.integral_const_mul, integral_sqrt_sub a x] at hhigh
-    linarith
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hup ?_ ?_ <;>
+    filter_upwards [self_mem_nhdsWithin] with x (hx : a < x)
+  · exact (le_div_iff₀ (rpow_pos_of_pos (sub_pos.2 hx) _)).2
+      (mul_rpow_le_integral_sqrt_sq_sub_sq hx.le)
+  · exact (div_le_iff₀ (rpow_pos_of_pos (sub_pos.2 hx) _)).2
+      (integral_sqrt_sq_sub_sq_le_mul_rpow a x)
 
 end TauCeti

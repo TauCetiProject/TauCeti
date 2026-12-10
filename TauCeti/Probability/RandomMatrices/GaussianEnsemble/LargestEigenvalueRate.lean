@@ -168,11 +168,10 @@ theorem strictMonoOn_gaussianLargestEigenvalueRate (hβ : 0 < β) :
     StrictMonoOn (gaussianLargestEigenvalueRate β) (Ici 2) := by
   intro x hx y hy hxy
   have h := strictMonoOn_integral_sqrt_sq_sub_sq zero_le_two hx hy hxy
-  have h0 : 0 ≤ β / 2 * ∫ t in (2 : ℝ)..x, √(t ^ 2 - 2 ^ 2) :=
-    mul_nonneg (by positivity) (intervalIntegral.integral_nonneg hx fun _ _ ↦ sqrt_nonneg _)
-  simp only [gaussianLargestEigenvalueRate_of_two_le hx, gaussianLargestEigenvalueRate_of_two_le hy,
-    integral_sqrt_sq_sub_four]
-  rw [ENNReal.ofReal_lt_ofReal_iff_of_nonneg h0]
+  rw [gaussianLargestEigenvalueRate_of_two_le hx, gaussianLargestEigenvalueRate_of_two_le hy,
+    ENNReal.ofReal_lt_ofReal_iff_of_nonneg
+      (mul_nonneg (by positivity) (integral_sqrt_sq_sub_four_nonneg hx))]
+  simp only [integral_sqrt_sq_sub_four]
   exact mul_lt_mul_of_pos_left h (by positivity)
 
 /-- **The only zero of `J_β` is the edge `2`**, for `β > 0`. -/
