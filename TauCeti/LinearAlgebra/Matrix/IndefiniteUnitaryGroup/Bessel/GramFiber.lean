@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 public import Mathlib.Analysis.Complex.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
+import TauCeti.LinearAlgebra.Matrix.Nonsingular.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Witt
 
 /-!
@@ -33,7 +34,6 @@ section Fiber
 
 variable {r : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
 
-local notation "Fidx" => Fin (r + 1)
 local notation "T" => middleGram (κ := κ) (1 : ℂ)
 local notation "J" => splitGram r T
 local notation "G" => unitaryGroupOf J
@@ -41,27 +41,6 @@ local notation "S" => frameFixingSubgroup r T
 local notation "mat" => fun g : G ↦ (g.val : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ)
 local notation "E" => Matrix.submatrix (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ)
   (Equiv.refl _) (besselFrame (ϱ := r) (κ := κ))
-
-private theorem frameColumns_gram (g : G) :
-    Eᴴ * J * (mat g * E) = frameGram T (mat g) := by
-  rw [Matrix.mul_assoc, ← Matrix.mul_assoc J, Matrix.mul_submatrix_one (Equiv.refl _),
-    conjTranspose_submatrix, conjTranspose_one, Matrix.one_submatrix_mul _ (Equiv.refl _)]
-  ext i j
-  simp
-
-private theorem frameColumns_gram_self :
-    Eᴴ * J * E = single (Fin.last r) (Fin.last r) (-1 : ℂ) := by
-  simpa using frameColumns_gram (κ := κ) (r := r) (1 : G)
-
-private theorem mem_frameFixingSubgroup_iff_mul_frameColumns {g : G} :
-    g ∈ S ↔ mat g * E = E := by
-  rw [Matrix.mul_submatrix_one (Equiv.refl _), mem_frameFixingSubgroup]
-  constructor
-  · intro h
-    ext i j
-    exact h i (besselFrame j) ⟨j, rfl⟩
-  · rintro h i _ ⟨j, rfl⟩
-    exact congr_fun (congr_fun h i) j
 
 private theorem frameColumns_gram_pair_eq {g h : G}
     (heq : frameGram T (mat g) = frameGram T (mat h)) :
@@ -79,28 +58,15 @@ private theorem frameColumns_gram_pair_det_ne_zero (g : G)
     (hd : ‖((frameGram T (mat g)).submatrix Fin.castSucc Fin.castSucc).det‖ <
         ‖(frameGram T (mat g)).det‖) :
     ((fromCols E (mat g * E))ᴴ * J * fromCols E (mat g * E)).det ≠ 0 := by
+  have hself : Eᴴ * J * E = single (Fin.last r) (Fin.last r) (-1 : ℂ) := by
+    simpa only [middleGram_inr_inr] using frameColumns_gram_self (ϱ := r) T
   rw [det_conjTranspose_fromCols_mul_mul_fromCols_mul_of_frame
       (isHermitian_splitGram (isHermitian_middleGram (by simp)))
-      (mem_unitaryGroupOf_iff.1 g.property) frameColumns_gram_self frameColumns_gram_self,
-    frameColumns_gram, one_mul, one_mul]
+      (mem_unitaryGroupOf_iff.1 g.property) hself hself, frameColumns_gram, one_mul, one_mul]
   refine mul_ne_zero (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)) (sub_ne_zero.mpr ?_)
   simpa only [Complex.star_def, Complex.mul_conj', ← Complex.ofReal_pow,
     ne_eq, Complex.ofReal_inj] using
     (pow_lt_pow_left₀ hd (norm_nonneg _) (by decide : 2 ≠ 0)).ne'
-
-private theorem frameGram_mul_of_mem_frameFixingSubgroup {a b : G} (ha : a ∈ S) (hb : b ∈ S)
-    (g : G) : frameGram T (mat (a * g * b)) = frameGram T (mat g) := by
-  have hae := mem_frameFixingSubgroup_iff_mul_frameColumns.1 ha
-  have hbe := mem_frameFixingSubgroup_iff_mul_frameColumns.1 hb
-  rw [← frameColumns_gram, ← frameColumns_gram]
-  have hleft : Eᴴ * J * mat a = Eᴴ * J := by
-    calc
-      Eᴴ * J * mat a = (mat a * E)ᴴ * J * mat a := by rw [hae]
-      _ = Eᴴ * J := by
-        rw [conjTranspose_mul, ← star_eq_conjTranspose (mat a), Matrix.mul_assoc Eᴴ,
-          Matrix.mul_assoc Eᴴ, mem_unitaryGroupOf_iff.1 a.property]
-  simpa only [Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc, hbe] using
-    congrArg (fun A ↦ A * (mat g * E)) hleft
 
 /-- If the last principal cofactor of the frame Gram matrix is strictly smaller in norm than
 its determinant, the Gram fiber is exactly the double coset of the pointwise frame stabilizer.
@@ -114,20 +80,17 @@ theorem frameGram_eq_iff_exists_mul_mul_of_norm_minor_lt (g h : G)
   · let A := fromCols E (mat g * E)
     let B := fromCols E (mat h * E)
     have hab := frameColumns_gram_pair_eq heq
-    have hdet := frameColumns_gram_pair_det_ne_zero g hd
-    have hli (C : Matrix (BesselIndex r κ) (Fidx ⊕ Fidx) ℂ)
-        (hc : (Cᴴ * J * C).det ≠ 0) : LinearIndependent ℂ C.col := by
-      rw [← Matrix.mulVec_injective_iff]
-      have hinj := Matrix.mulVec_injective_of_isUnit
-        ((Matrix.isUnit_iff_isUnit_det _).2 (isUnit_iff_ne_zero.2 hc))
-      exact fun x y hxy ↦ hinj (by simp only [← Matrix.mulVec_mulVec, hxy])
+    have hdet : (Aᴴ * J * A).Nonsingular :=
+      Matrix.nonsingular_iff_det_ne_zero.2 (frameColumns_gram_pair_det_ne_zero g hd)
+    have hdet' : (Bᴴ * J * B).Nonsingular := hab ▸ hdet
     obtain ⟨a, ha⟩ := exists_unitaryGroupOf_mul_eq_of_gram_eq
       (isHermitian_splitGram (isHermitian_middleGram (by simp)))
       (isUnit_iff_exists_inv.2 ⟨J, splitGram_middleGram_one_mul_self⟩)
       ⟨Complex.I, by
         intro he
         have him := congrArg Complex.im he
-        norm_num [Complex.star_def] at him⟩ (hli A hdet) (hli B (hab ▸ hdet)) hab
+        norm_num [Complex.star_def] at him⟩
+      hdet.linearIndependent_col_of_mul hdet'.linearIndependent_col_of_mul hab
     have hcols : mat a * fromCols E (mat g * E) = fromCols E (mat h * E) := ha
     rw [Matrix.mul_fromCols, Matrix.fromCols_ext_iff] at hcols
     have ha₁ : mat (a * g) * E = mat h * E := by
@@ -135,8 +98,8 @@ theorem frameGram_eq_iff_exists_mul_mul_of_norm_minor_lt (g h : G)
     refine ⟨a, mem_frameFixingSubgroup_iff_mul_frameColumns.2 hcols.1,
       (a * g)⁻¹ * h, mem_frameFixingSubgroup_iff_mul_frameColumns.2 ?_, ?_⟩
     · have hcancel : mat ((a * g)⁻¹) * mat (a * g) = 1 := by
-        rw [← Units.val_mul, ← Subgroup.coe_mul, inv_mul_cancel]
-        rfl
+        rw [← Units.val_mul, ← Subgroup.coe_mul, inv_mul_cancel, Subgroup.coe_one,
+          Matrix.GeneralLinearGroup.coe_one]
       simp only [Subgroup.coe_mul, Units.val_mul, Matrix.mul_assoc]
       rw [← ha₁, ← Matrix.mul_assoc, hcancel, Matrix.one_mul]
     · rw [← mul_assoc, mul_inv_cancel, one_mul]
@@ -151,11 +114,13 @@ theorem frameGram_eq_iff_exists_mul_mul_of_norm_inv_lt_one (g h : G)
     frameGram T (mat g) = frameGram T (mat h) ↔
       ∃ a ∈ S, ∃ b ∈ S, h = a * g * b := by
   apply frameGram_eq_iff_exists_mul_mul_of_norm_minor_lt
-  have hdet := (Matrix.isUnit_iff_isUnit_det _).1 hZ
-  rw [Matrix.nonsing_inv_apply _ hdet, Matrix.smul_apply, smul_eq_mul,
-    Matrix.adjugate_last_last_eq_det_submatrix_castSucc, Units.val_inv_eq_inv_val,
-    IsUnit.unit_spec, norm_mul, norm_inv, ← div_eq_inv_mul,
-    div_lt_iff₀ (norm_pos_iff.2 hdet.ne_zero), one_mul] at hξ
+  let Z := frameGram T (mat g)
+  have hratio : ‖Z⁻¹ (Fin.last r) (Fin.last r)‖ =
+      ‖(Z.submatrix Fin.castSucc Fin.castSucc).det‖ / ‖Z.det‖ := by
+    simp only [Matrix.inv_def, Ring.inverse_eq_inv, Matrix.smul_apply, smul_eq_mul,
+      Matrix.adjugate_last_last_eq_det_submatrix_castSucc, norm_mul, norm_inv, div_eq_inv_mul]
+  have hdet : 0 < ‖Z.det‖ := norm_pos_iff.2 ((Matrix.isUnit_iff_isUnit_det _).1 hZ).ne_zero
+  rw [hratio, div_lt_iff₀ hdet, one_mul] at hξ
   exact hξ
 
 end Fiber

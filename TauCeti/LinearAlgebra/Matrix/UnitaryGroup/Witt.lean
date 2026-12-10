@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
-public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Basic
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Witt.Basic
 
 /-!
@@ -37,10 +37,8 @@ theorem exists_unitaryGroupOf_mul_eq_of_gram_eq {K ι : Type*} [Field K] [StarRi
   let hreg := hu.isRegular.right
   let H := hJ.signedHermitianSpace hreg
   have hpair (i j : ι) : H.form (A.col i) (A.col j) = H.form (B.col i) (B.col j) := by
-    simp only [Matrix.mul_assoc] at hAB
-    simpa only [H, hJ.signedHermitianSpace_form, Matrix.mul_apply,
-      conjTranspose_apply, col_apply, dotProduct, mulVec, Pi.star_apply] using
-      congr_fun (congr_fun hAB i) j
+    simpa only [H, hJ.signedHermitianSpace_form, conjTranspose_mul_mul_apply] using
+      congr_fun₂ hAB i j
   obtain ⟨e, he, heAB⟩ := H.exists_mem_quasiReflectionSubgroup_apply_eq hstar hA hB hpair
   let g := GeneralLinearGroup.toLin.symm (LinearMap.GeneralLinearGroup.ofLinearEquiv e)
   have hg (x : n → K) : (g : Matrix n n K) *ᵥ x = e x := by
@@ -51,6 +49,6 @@ theorem exists_unitaryGroupOf_mul_eq_of_gram_eq {K ι : Type*} [Field K] [StarRi
   · rw [hg, hg, ← hJ.signedHermitianSpace_form hreg, ← hJ.signedHermitianSpace_form hreg]
     exact LinearMap.mem_isometryGroup_iff.1 (H.quasiReflectionSubgroup_le_isometryGroup he) x y
   · ext i j
-    exact congr_fun ((hg (A.col j)).trans (heAB j)) i
+    rw [← col_apply ((g : Matrix n n K) * A), col_mul_eq_mulVec_col, hg, heAB, col_apply]
 
 end Matrix
