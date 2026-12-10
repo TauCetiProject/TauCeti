@@ -12,6 +12,7 @@ import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 import TauCeti.AlgebraicGeometry.Modules.Pullback.ToSheaf
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.CategoryTheory.Abelian.Injective.Resolution.Basic
+import TauCeti.CategoryTheory.Sites.EpiMono
 import TauCeti.CategoryTheory.Sites.ShortExact
 import TauCeti.CategoryTheory.Sites.SheafCohomology.AcyclicResolution.Pullback
 
@@ -205,7 +206,7 @@ private lemma eq_of_d_eq_of_lift_unit_eq
   -- `(𝟭 _).obj (R.cocomplex.X 0)` (see `sheafAdj`).
   suffices φ.hom.app (op (g ⁻¹ᵁ V)) (((sheafAdj g).unit.app F).hom.app (op V) h) = 0 by
     rw [show h = 0 from hinj (by beta_reduce; rw [this]; erw [map_zero, map_zero]), map_zero]
-  refine RG.ι₀_hom_app_injective _ ((lift_unit_ι₀ ψ hψ V h).symm.trans ?_)
+  refine Sheaf.injective_app_of_mono RG.ι₀ _ ((lift_unit_ι₀ ψ hψ V h).symm.trans ?_)
   erw [hh, map_sub, map_sub, hb, sub_self, map_zero]
 
 /-- Primitives of a cocycle `t` of `I¹` on the members of a cover glue, as soon as their images in

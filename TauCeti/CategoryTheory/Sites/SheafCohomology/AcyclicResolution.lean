@@ -76,9 +76,8 @@ shown to vanish.
   and the comparison `homologyIsoCohomologyPresheaf` are natural in morphisms of resolutions.
 * `CategoryTheory.InjectiveResolution.presheafComplex`: the complex of presheaves underlying an
   injective resolution of an abelian sheaf.
-* `CategoryTheory.InjectiveResolution.ι₀_hom_app_injective` and
-  `CategoryTheory.InjectiveResolution.ι₀_comp_d_hom_app_apply`: on sections, the augmentation
-  `F ⟶ I⁰` of an injective resolution is injective and is killed by the differential.
+* `CategoryTheory.InjectiveResolution.ι₀_comp_d_hom_app_apply`: on sections, the augmentation
+  `F ⟶ I⁰` of an injective resolution is killed by the differential.
 
 ## References
 
@@ -521,13 +520,6 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
 /-- The cochain complex of presheaves underlying an injective resolution of an abelian sheaf. -/
 abbrev presheafComplex (R : InjectiveResolution F) : CochainComplex (Cᵒᵖ ⥤ AddCommGrpCat.{v}) ℕ :=
   ((sheafToPresheaf J AddCommGrpCat.{v}).mapHomologicalComplex _).obj R.cocomplex
-
-/-- The augmentation `F ⟶ I⁰` of an injective resolution is injective on sections. -/
-theorem ι₀_hom_app_injective (R : InjectiveResolution F) (U : Cᵒᵖ) :
-    Function.Injective (R.ι₀.hom.app U) :=
-  (AddCommGrpCat.mono_iff_injective _).mp
-    ((sheafToPresheaf J AddCommGrpCat.{v} ⋙ (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj U).map_mono
-      R.ι₀)
 
 /-- The differential `I⁰ ⟶ I¹` of an injective resolution kills the sections coming from the
 resolved sheaf: the elementwise form of `CategoryTheory.InjectiveResolution.ι₀_comp_d`. -/
