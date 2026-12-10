@@ -476,7 +476,11 @@ theorem sum_signedCoordinateVectors : ∑ v ∈ signedCoordinateVectors ι, v = 
     sum_image (neg_single_left_injective one_ne_zero).injOn]
   simp
 
+end TauCeti
+
 /-! ### Weighted pairings -/
+
+namespace TauCeti
 
 /-- Coordinate scaling with `w z * s z ^ 2 = 1` turns the weighted pairing of the scaled
 vectors into the ordinary pairing of the original vectors. -/
