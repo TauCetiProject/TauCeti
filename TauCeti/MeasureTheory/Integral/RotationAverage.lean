@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Dynamics.BirkhoffSum.Average
-public import Mathlib.MeasureTheory.Function.ContinuousMapDense
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 import TauCeti.Algebra.Order.Floor.Ring
