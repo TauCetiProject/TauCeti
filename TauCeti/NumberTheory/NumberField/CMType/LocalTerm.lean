@@ -70,9 +70,9 @@ open Polynomial Finset NumberField
 
 namespace TauCeti
 
-section LocalTerm
+section LieRoot
 
-variable {E : Type*} [Field E] (Φ : CMType E) (φ₀ : Φ)
+variable {E : Type*} [CommRing E] (Φ : CMType E) (φ₀ : Φ)
 
 open scoped Classical in
 /-- A complex number `r` is a **Lie root** at the embedding `σ : E → ℂ` for the mark `μ ∈ ℂ` if
@@ -91,36 +91,6 @@ open scoped Classical in
 theorem localTermRootPolynomials_def (P : E[X]) (μ : ℂ) (σ : E →+* ℂ) :
     localTermRootPolynomials Φ φ₀ P μ σ =
       (P.map σ).roots.map fun r ↦ if IsLieRoot Φ φ₀ σ μ r then C r * X else C r := by
-  -- the definition is not exposed, so it unfolds only inside a proof
-  rfl
-
-/-- The **local term** `p_{α,P,j}` of `α ∈ 𝓞_Eᶥ`, `P ∈ E[X]` and `j ∈ n`: with `r` the numbered
-roots of `φ₀(P)` and `L_j = Lagrange.basis univ r j` (when the `r_i` are distinct, the Lagrange
-basis polynomial that is `1` at `r_j` and `0` at the other `r_i`), it is `L_j(r_j X)` times the
-product of `1 - σ(α_i) η` over `i ∈ ι`, the embeddings `σ : E → ℂ` and the entries `η` of
-`TauCeti.localTermRootPolynomials` at `σ` for the mark `r_j`.
-
-The `r_i` list the roots of `φ₀(P)` with multiplicity only when `P.natDegree = Fintype.card n`;
-for other index sets they are unspecified values. When `P` is the characteristic polynomial of
-`y ∈ GL_n(E)`, the mark `j` names the same root as
-`Matrix.GeneralLinearGroup.markedReflection y φ₀ j`. -/
-noncomputable def localTerm [NumberField E] {ι : Type*} [Fintype ι] (α : ι → 𝓞 E) (P : E[X])
-    {n : Type*} [Fintype n] [DecidableEq n] (j : n) : ℂ[X] :=
-  let r := (P.map (φ₀ : E →+* ℂ)).rootEnumeration ℂ n
-  (Lagrange.basis univ r j).comp (C (r j) * X) *
-    ∏ i, ∏ σ : E →+* ℂ,
-      ((localTermRootPolynomials Φ φ₀ P (r j) σ).map fun η ↦ 1 - C (σ (α i)) * η).prod
-
-/-- The local term written out with the numbered roots `r` of `φ₀(P)` (`Polynomial.rootEnumeration`,
-which lists the roots with multiplicity when `P.natDegree = Fintype.card n`). -/
-theorem localTerm_def [NumberField E] {ι : Type*} [Fintype ι] (α : ι → 𝓞 E) (P : E[X])
-    {n : Type*} [Fintype n] [DecidableEq n] (j : n) :
-    localTerm Φ φ₀ α P j =
-      (Lagrange.basis univ ((P.map (φ₀ : E →+* ℂ)).rootEnumeration ℂ n) j).comp
-          (C ((P.map (φ₀ : E →+* ℂ)).rootEnumeration ℂ n j) * X) *
-        ∏ i, ∏ σ : E →+* ℂ, ((localTermRootPolynomials Φ φ₀ P
-          ((P.map (φ₀ : E →+* ℂ)).rootEnumeration ℂ n j) σ).map
-            fun η ↦ 1 - C (σ (α i)) * η).prod := by
   -- the definition is not exposed, so it unfolds only inside a proof
   rfl
 
@@ -170,6 +140,44 @@ theorem map_eval_zero_localTermRootPolynomials (P : E[X]) (μ : ℂ) (σ : E →
   rw [localTermRootPolynomials, Multiset.map_map]
   refine Multiset.map_congr rfl fun r _ ↦ ?_
   by_cases h : IsLieRoot Φ φ₀ σ μ r <;> simp [h]
+
+end LieRoot
+
+section LocalTerm
+
+variable {E : Type*} [Field E] (Φ : CMType E) (φ₀ : Φ)
+
+/-- The **local term** `p_{α,P,j}` of `α ∈ 𝓞_Eᶥ`, `P ∈ E[X]` and `j ∈ n`: with `r` the numbered
+roots of `φ₀(P)` and `L_j = Lagrange.basis univ r j` (when the `r_i` are distinct, the Lagrange
+basis polynomial that is `1` at `r_j` and `0` at the other `r_i`), it is `L_j(r_j X)` times the
+product of `1 - σ(α_i) η` over `i ∈ ι`, the embeddings `σ : E → ℂ` and the entries `η` of
+`TauCeti.localTermRootPolynomials` at `σ` for the mark `r_j`.
+
+The `r_i` list the roots of `φ₀(P)` with multiplicity only when `P.natDegree = Fintype.card n`;
+for other index sets they are unspecified values. When `P` is the characteristic polynomial of
+`y ∈ GL_n(E)`, the mark `j` names the same root as
+`Matrix.GeneralLinearGroup.markedReflection y φ₀ j`. -/
+noncomputable def localTerm [NumberField E] {ι : Type*} [Fintype ι] (α : ι → 𝓞 E) (P : E[X])
+    {n : Type*} [Fintype n] [DecidableEq n] (j : n) : ℂ[X] :=
+  let r := (P.map (φ₀ : E →+* ℂ)).rootEnumeration ℂ n
+  (Lagrange.basis univ r j).comp (C (r j) * X) *
+    ∏ i, ∏ σ : E →+* ℂ,
+      ((localTermRootPolynomials Φ φ₀ P (r j) σ).map fun η ↦ 1 - C (σ (α i)) * η).prod
+
+/-- The local term written out with the numbered roots `r` of `φ₀(P)` (`Polynomial.rootEnumeration`,
+which lists the roots with multiplicity when `P.natDegree = Fintype.card n`). -/
+theorem localTerm_def [NumberField E] {ι : Type*} [Fintype ι] (α : ι → 𝓞 E) (P : E[X])
+    {n : Type*} [Fintype n] [DecidableEq n] (j : n) :
+    localTerm Φ φ₀ α P j =
+      (Lagrange.basis univ ((P.map (φ₀ : E →+* ℂ)).rootEnumeration ℂ n) j).comp
+          (C ((P.map (φ₀ : E →+* ℂ)).rootEnumeration ℂ n j) * X) *
+        ∏ i, ∏ σ : E →+* ℂ, ((localTermRootPolynomials Φ φ₀ P
+          ((P.map (φ₀ : E →+* ℂ)).rootEnumeration ℂ n j) σ).map
+            fun η ↦ 1 - C (σ (α i)) * η).prod := by
+  -- the definition is not exposed, so it unfolds only inside a proof
+  rfl
+
+variable {Φ φ₀}
 
 /-- **The local term at `1`**: when the numbered roots `r` of `φ₀(P)` are distinct, the value of
 the local term at `1` is the product of `1 - σ(α_i) r` over `i ∈ ι`, the embeddings `σ : E → ℂ`
@@ -256,8 +264,10 @@ theorem sum_card_filter_isLieRoot [NumberField E] (P : E[X]) (μ : ℂ) :
           Multiset.count_map_eq_count' _ _ (starRingEnd ℂ).injective]
       rw [Multiset.card_add, hcount, hcard] at hsum
       have hd : c ≤ d := by omega
-      rw [hfilter, show Multiset.card ((P.map (star (φ₀ : E →+* ℂ))).roots.filter
-          (· ≠ star μ)) = d - c by omega, Nat.cast_sub hd]
+      -- the roots of `(star φ₀)(P)` other than `star μ` are the `d` roots minus the `c` copies
+      have hne : Multiset.card ((P.map (star (φ₀ : E →+* ℂ))).roots.filter (· ≠ star μ)) =
+          d - c := by omega
+      rw [hfilter, hne, Nat.cast_sub hd]
       simp [(Φ.star_mem_iff _).not.2 (not_not.2 φ₀.property), h₀]
     by_cases hΦ : σ ∈ Φ
     · rw [Multiset.filter_eq_self.2 fun r _ ↦ isLieRoot_of_mem hΦ h₀ μ r, hcard]
