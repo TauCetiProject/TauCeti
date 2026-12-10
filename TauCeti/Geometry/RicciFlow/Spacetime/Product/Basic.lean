@@ -8,6 +8,8 @@ module
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Prod
 public import TauCeti.Geometry.Manifold.MFDeriv.Prod
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Ricci
+public import TauCeti.Geometry.Manifold.VectorField.Constant
+public import TauCeti.Geometry.Manifold.VectorField.Prod
 
 /-!
 # The ordinary product spacetime
@@ -102,6 +104,26 @@ theorem tangentSpaceProdEquiv_productTimeVector (p : ℝ × M) :
     tangentSpaceProdEquiv (I := 𝓘(ℝ)) (J := I) p (productTimeVector I p) =
       ((1 : ℝ), (0 : TangentSpace I p.2)) :=
   (tangentSpaceProdEquiv p).apply_symm_apply ((1 : ℝ), 0)
+
+/-- The time vector is the product of the constant unit time field and the zero spatial field. -/
+theorem productTimeVector_eq_prodVectorField :
+    productTimeVector (M := M) I =
+      prodVectorField (I := 𝓘(ℝ)) (M := ℝ) (TauCeti.constVectorField (1 : ℝ)) 0 := by
+  funext p
+  apply (tangentSpaceProdEquiv p).injective
+  rw [tangentSpaceProdEquiv_prodVectorField, tangentSpaceProdEquiv_productTimeVector,
+    TauCeti.constVectorField_eq]
+  exact congrArg (fun v : TangentSpace I p.2 ↦ ((1 : ℝ), v))
+    (Pi.zero_apply (M := fun x : M ↦ TangentSpace I x) p.2).symm
+
+/-- The longitudinal time field is differentiable as a tangent-bundle section. -/
+theorem mdifferentiable_productTimeVector [IsManifold I 1 M] :
+    MDiff (T% (productTimeVector (M := M) I)) := by
+  rw [productTimeVector_eq_prodVectorField]
+  intro p
+  exact mdifferentiableAt_prodVectorField
+    ((TauCeti.mdifferentiable_constVectorField (1 : ℝ)).mdifferentiableAt (x := p.1))
+    (mdifferentiableAt_zeroSection ℝ (TangentSpace I))
 
 /-- The velocity of a product worldline is its longitudinal time vector. -/
 @[simp]
