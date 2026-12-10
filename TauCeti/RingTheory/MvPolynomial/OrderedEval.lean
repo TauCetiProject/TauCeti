@@ -152,17 +152,24 @@ theorem commute_orderedProdEval {x : Fin m → B} {c : B} (hc : ∀ t, Commute c
       exact (hc t).pow_right _).smul_right r
   | add p q hp hq => simpa only [map_add] using hp.add_right hq
 
-open scoped IsMulCommutative in
+/-- Ordered evaluation at commuting points agrees with the algebra homomorphism evaluating
+at those points. -/
+theorem orderedProdEval_eq_aevalOfCommute (x : Fin m → B)
+    (hx : ∀ i j, Commute (x i) (x j)) (p : MvPolynomial (Fin m) R) :
+    orderedProdEval x p = aevalOfCommute x hx p := by
+  simpa only [Function.comp_def, aevalOfCommute_X, orderedProdEval_eq_aeval,
+    aeval_X_left_apply] using
+    ((aevalOfCommute x hx).map_orderedProdEval (fun i => X i) p).symm
+
 /-- At a pairwise commuting family, ordered evaluation is multiplicative. -/
 theorem orderedProdEval_mul_of_pairwise_commute {x : Fin m → B}
     (hx : Pairwise fun i j => Commute (x i) (x j)) (p q : MvPolynomial (Fin m) R) :
     orderedProdEval x (p * q) = orderedProdEval x p * orderedProdEval x q := by
-  have := Algebra.isMulCommutative_adjoin R hx.range_pairwise
-  let z : Fin m → Algebra.adjoin R (Set.range x) := fun i => ⟨x i, Algebra.subset_adjoin ⟨i, rfl⟩⟩
-  have hxz : x = (Algebra.adjoin R (Set.range x)).val ∘ z := rfl
-  rw [hxz, ← AlgHom.map_orderedProdEval, ← AlgHom.map_orderedProdEval,
-    ← AlgHom.map_orderedProdEval, orderedProdEval_eq_aeval, orderedProdEval_eq_aeval,
-    orderedProdEval_eq_aeval, map_mul, map_mul]
+  have hc : ∀ i j, Commute (x i) (x j) := fun i j =>
+    hx.range_pairwise.forall₂ (Set.mem_range_self i) (Set.mem_range_self j)
+  rw [orderedProdEval_eq_aevalOfCommute x hc, orderedProdEval_eq_aevalOfCommute x hc,
+    orderedProdEval_eq_aevalOfCommute x hc]
+  exact map_mul (aevalOfCommute x hc) p q
 
 /-- Ordered evaluations at two families of points agree next to `ε` if the points agree next
 to `ε` and the points of the second family commute with `ε`. -/
@@ -261,15 +268,6 @@ theorem orderedProdEval_mul_eq_rescale_of_mul_eq {x z : Fin m → B} {c : Fin m 
   rw [orderedProdEval_rescale]
   exact orderedProdEval_mul_eq_of_mul_eq (fun t => by rw [hx, smul_mul_assoc])
     (fun t => (hz t).smul_left _) p
-
-/-- Ordered evaluation at commuting points agrees with the algebra homomorphism evaluating
-at those points. -/
-theorem orderedProdEval_eq_aevalOfCommute (x : Fin m → B)
-    (hx : ∀ i j, Commute (x i) (x j)) (p : MvPolynomial (Fin m) R) :
-    orderedProdEval x p = aevalOfCommute x hx p := by
-  simpa only [Function.comp_def, aevalOfCommute_X, orderedProdEval_eq_aeval,
-    aeval_X_left_apply] using
-    ((aevalOfCommute x hx).map_orderedProdEval (fun i => X i) p).symm
 
 /-- For a pairwise commuting family, ordered evaluation of a renamed polynomial is ordered
 evaluation at the reindexed family. -/

@@ -58,28 +58,17 @@ section Indices
 
 variable {n : ℕ}
 
-/-- The equal-colour correction is unchanged by exchanging the two colours it compares. -/
-private theorem ite_mul_e_comp_swap [DecidableEq I] {B : Type*} [Semiring B]
-    (E : (Fin n → I) → B) (i : Fin n → I) (a b : Fin n) :
-    (if i b = i a then (1 : B) else 0) * E (i ∘ Equiv.swap a b) =
-      (if i a = i b then 1 else 0) * E i := by
-  by_cases hab : i a = i b
-  · simp [hab, (funext (Equiv.apply_swap_eq_self hab) : i ∘ Equiv.swap a b = i)]
-  · simp [hab, Ne.symm hab]
-
 /-- The mirror of the right strand of crossing `r` is the left strand of the mirror crossing. -/
 private theorem rev_mk_succ (r : Fin (n - 1)) (h : (r : ℕ) + 1 < n) :
     (⟨r + 1, h⟩ : Fin n).rev = ⟨r.rev, by have := r.rev.isLt; omega⟩ := by
-  apply Fin.ext
-  simpa only [BraidGroup.val_strand, BraidGroup.val_strandSucc, Fin.val_rev] using
-    congrArg Fin.val (BraidGroup.strand_rev r).symm
+  simpa only [BraidGroup.mk_eq_strand, BraidGroup.mk_eq_strandSucc] using
+    (BraidGroup.strand_rev r).symm
 
 /-- The mirror of the left strand of crossing `r` is the right strand of the mirror crossing. -/
 private theorem rev_mk (r : Fin (n - 1)) (h : (r : ℕ) < n) :
     (⟨r, h⟩ : Fin n).rev = ⟨r.rev + 1, by have := r.rev.isLt; omega⟩ := by
-  apply Fin.ext
-  simpa only [BraidGroup.val_strand, BraidGroup.val_strandSucc, Fin.val_rev] using
-    congrArg Fin.val (BraidGroup.strandSucc_rev r).symm
+  simpa only [BraidGroup.mk_eq_strand, BraidGroup.mk_eq_strandSucc] using
+    (BraidGroup.strandSucc_rev r).symm
 
 /-- The mirror of the left strand of the mirror crossing is the right strand of crossing `r`. -/
 private theorem rev_mk_rev (r : Fin (n - 1)) (h : (r.rev : ℕ) < n) :
@@ -119,16 +108,12 @@ private theorem comp_rev_comp_swap (i : Fin n → I) (r : Fin (n - 1)) :
     (i ∘ Fin.rev) ∘ Equiv.swap ⟨r.rev, by have := r.rev.isLt; omega⟩
         ⟨r.rev + 1, by have := r.rev.isLt; omega⟩ =
       (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) ∘ Fin.rev := by
-  have hs (t : Fin (n - 1)) :
-      BraidGroup.strand t = (⟨t, by omega⟩ : Fin n) :=
-    Fin.ext (BraidGroup.val_strand t)
-  have ht (t : Fin (n - 1)) :
-      BraidGroup.strandSucc t = (⟨t + 1, by omega⟩ : Fin n) :=
-    Fin.ext (BraidGroup.val_strandSucc t)
   have he := BraidGroup.revPerm_mul_transposition r.rev
-  rw [BraidGroup.transposition_eq_swap, BraidGroup.transposition_eq_swap,
-    Fin.rev_rev, hs, ht, hs, ht] at he
-  exact congrArg (fun σ : Equiv.Perm (Fin n) => i ∘ σ) he
+  rw [BraidGroup.transposition_eq_swap, BraidGroup.transposition_eq_swap, Fin.rev_rev] at he
+  ext t
+  simpa only [Equiv.Perm.mul_apply, Fin.revPerm_apply, BraidGroup.mk_eq_strand,
+    BraidGroup.mk_eq_strandSucc, Function.comp_apply] using
+    congrArg i (DFunLike.congr_fun he t)
 
 end Indices
 
@@ -171,8 +156,11 @@ private theorem e_mul_eq_add_ite (r : Fin (n - 1)) (i : Fin n → I) {a b : B}
       (b + if i ⟨r + 1, by omega⟩ = i ⟨r, by omega⟩ then 1 else 0) *
         E (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩)) :
     E i * a = E i * (b + if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) := by
-  rw [ha, hab, add_mul, ite_mul_e_comp_swap, mul_add, hb]
-  split_ifs <;> simp
+  rw [ha, hab, add_mul, mul_add, hb]
+  by_cases hc : i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩
+  · simp [hc, (funext (Equiv.apply_swap_eq_self hc) :
+      i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩ = i)]
+  · simp [hc, Ne.symm hc]
 
 /-- The first dot–crossing relation with the sequence idempotent on the left. -/
 private theorem Relations.e_mul_y_mul_psi (h : Relations (P := P) E Y Ψ) (r : Fin (n - 1))
