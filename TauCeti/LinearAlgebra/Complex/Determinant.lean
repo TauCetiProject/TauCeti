@@ -62,6 +62,28 @@ theorem det_complex (L : ℂ →ₗ[ℝ] ℂ) :
   rw [← LinearMap.det_toMatrix Complex.basisOneI, Matrix.det_fin_two]
   simp [LinearMap.toMatrix_apply, Complex.coe_basisOneI, Complex.coe_basisOneI_repr]
 
+/-- A real-linear map of the complex plane is the sum of a complex-linear map and a
+conjugate-linear one: `L z = a z + b conj z`, with `a = (L 1 - I L I) / 2` and
+`b = (L 1 + I L I) / 2`. -/
+theorem apply_eq_mul_add_mul_conj (L : ℂ →ₗ[ℝ] ℂ) (z : ℂ) :
+    L z = (L 1 - Complex.I * L Complex.I) / 2 * z +
+      (L 1 + Complex.I * L Complex.I) / 2 * starRingEnd ℂ z := by
+  have hL : L z = z.re • L 1 + z.im • L Complex.I := by
+    rw [← map_smul, ← map_smul, ← map_add]
+    congr 1
+    simp [Complex.real_smul, Complex.re_add_im]
+  rw [hL]
+  apply Complex.ext <;> simp <;> ring
+
+/-- The real determinant of the map `z ↦ a z + b conj z` of `LinearMap.apply_eq_mul_add_mul_conj`
+is `|a|² - |b|²`. -/
+theorem det_complex_eq_normSq_sub_normSq (L : ℂ →ₗ[ℝ] ℂ) :
+    L.det = Complex.normSq ((L 1 - Complex.I * L Complex.I) / 2) -
+      Complex.normSq ((L 1 + Complex.I * L Complex.I) / 2) := by
+  rw [det_complex]
+  simp [Complex.normSq_apply]
+  ring
+
 variable {E : Type*} [AddCommGroup E] [Module ℂ E] [Module ℝ E] [IsScalarTower ℝ ℂ E]
 
 /-- The real determinant of a complex-linear endomorphism is the squared modulus of its complex
