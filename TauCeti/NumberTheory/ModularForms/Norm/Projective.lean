@@ -57,6 +57,8 @@ The passage divides the whole native identity by `δ = [±Γ : Γ]`, which is `1
 * `cuspTranslationOrbitWidth_dvd_two_mul_cuspTranslationOrbitWidth_adjoinNegOne` (in
   `TauCeti.ModularForm`): a cusp translation orbit of `Γ` has width dividing twice the width of the
   cusp below it.
+* `TauCeti.ModularForm.coe_inv_mul_TSL_pow_mul`: the image of `x⁻¹ T ^ n x` in `GL(2, ℝ)` is
+  `x⁻¹ [1, n; 0, 1] x`.
 * `TauCeti.SlashInvariantForm.isBoundedAtImInfty_quotientFunc_mk` and
   `TauCeti.SlashInvariantForm.analyticAt_cuspFunction_quotientFunc_mk`: at a cusp of positive
   width `h` the coset factor of a modular form is bounded at `i∞`, and its cusp function in
@@ -186,11 +188,21 @@ private lemma periodic_quotientFunc_two_mul_minimalPeriod_adjoinNegOne
   push_cast
   ring
 
+/-- **`x⁻¹ T ^ n x` in `GL(2, ℝ)`**: the image of `TSL ^ n` is the translation `[1, n; 0, 1]`, so
+the image of its conjugate by `x` is `x⁻¹ [1, n; 0, 1] x`. -/
+theorem coe_inv_mul_TSL_pow_mul (x : 𝒮ℒ) (n : ℕ) :
+    ((x⁻¹ * TSL ^ n * x : 𝒮ℒ) : GL (Fin 2) ℝ) =
+      (x : GL (Fin 2) ℝ)⁻¹ * Matrix.GeneralLinearGroup.upperRightHom (n : ℝ) * x := by
+  have hT : ((TSL ^ n : 𝒮ℒ) : GL (Fin 2) ℝ) =
+      Matrix.GeneralLinearGroup.upperRightHom (n : ℝ) := by
+    simpa [Matrix.SpecialLinearGroup.coe_GL_eq_mapGL, -map_pow] using coe_TSL_zpow n
+  simp only [Subgroup.coe_mul, InvMemClass.coe_inv, hT]
+
 end ModularForm
 
 namespace SlashInvariantForm
 
-open TauCeti.ModularForm (TSL coe_TSL_zpow)
+open TauCeti.ModularForm (TSL coe_inv_mul_TSL_pow_mul)
 
 variable {Γ : Subgroup SL(2, ℤ)} {k : ℤ} {F : Type*} [FunLike F ℍ ℂ]
   [ModularFormClass F (Γ : Subgroup (GL (Fin 2) ℝ)) k]
@@ -216,11 +228,8 @@ theorem isBoundedAtImInfty_quotientFunc_mk (f : F) (x : 𝒮ℒ)
   have hper : ((2 * h : ℕ) : ℝ) ∈
       (ConjAct.toConjAct (x : GL (Fin 2) ℝ) • (Γ : Subgroup (GL (Fin 2) ℝ))).strictPeriods := by
     rw [Subgroup.mem_strictPeriods_iff, Subgroup.mem_pointwise_smul_iff_inv_smul_mem,
-      ← ConjAct.toConjAct_inv, ConjAct.toConjAct_smul, inv_inv]
-    convert hmem using 1
-    rw [← zpow_natCast, Subgroup.coe_mul, Subgroup.coe_mul, InvMemClass.coe_inv, coe_TSL_zpow,
-      zpow_natCast, Matrix.SpecialLinearGroup.coe_GL_eq_mapGL,
-      ModularGroup.mapGL_T_pow_eq_upperRightHom]
+      ← ConjAct.toConjAct_inv, ConjAct.toConjAct_smul, inv_inv, ← coe_inv_mul_TSL_pow_mul]
+    exact hmem
   have hcusp : IsCusp ((x : GL (Fin 2) ℝ)⁻¹ • OnePoint.infty) (Γ : Subgroup (GL (Fin 2) ℝ)) := by
     have := (Subgroup.isCusp_of_mem_strictPeriods (by positivity) hper).smul (x : GL (Fin 2) ℝ)⁻¹
     rwa [ConjAct.toConjAct_inv, inv_smul_smul] at this
