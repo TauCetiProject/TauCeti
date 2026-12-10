@@ -336,8 +336,7 @@ of `i J_y`. -/
 theorem hasDerivAt_matrixElement_eulerMiddle (i k : Fin (d + 1)) :
     HasDerivAt (fun t ↦ matrixElement d i k (eulerMiddle t)) (lieMatrixY d i k) 0 := by
   simp only [matrixElement_eulerMiddle]
-  refine (hasDerivAt_wignerSmallD_zero (Nat.le_of_lt_succ i.isLt)
-    (Nat.le_of_lt_succ k.isLt)).ofReal_comp.congr_deriv ?_
+  refine (hasDerivAt_wignerSmallD_zero (Nat.le_of_lt_succ k.isLt)).ofReal_comp.congr_deriv ?_
   rw [lieMatrixY_apply]
   split_ifs <;> simp
 

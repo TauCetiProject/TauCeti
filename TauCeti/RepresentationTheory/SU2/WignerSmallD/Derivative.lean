@@ -54,12 +54,17 @@ private theorem hasDerivAt_wignerSmallD_zero_sum {d i k : ℕ} (hi : i ≤ d) (h
       (-1) ^ (d - i - s))
 
 /-- The coefficient sum of `hasDerivAt_wignerSmallD_zero_sum` on the subdiagonal `i = k + 1`. -/
-private theorem wignerSmallD_deriv_sum_succ_left {d k : ℕ} (hk : k + 1 ≤ d) :
+private theorem wignerSmallD_deriv_sum_succ_left (d k : ℕ) :
     Real.sqrt (((k + 1).factorial * (d - (k + 1)).factorial : ℕ) /
           (k.factorial * (d - k).factorial : ℕ)) *
         ∑ s ∈ range (d - (k + 1) + 1), ((k.choose (d - (k + 1) - s) * (d - k).choose s : ℕ) : ℝ) *
           (-1) ^ (d - (k + 1) - s) * (if 2 * d - (k + 1) - k - 2 * s = 1 then 1 / 2 else 0) =
       1 / 2 * Real.sqrt ((d - k : ℕ) * ((k : ℝ) + 1)) := by
+  by_cases hk : k + 1 ≤ d
+  swap
+  · rw [Finset.sum_eq_zero fun s _ ↦ by rw [ite_eq_right (by omega), mul_zero],
+      show d - k = 0 by omega]
+    simp
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le hk
   have h₁ : k + 1 + n - (k + 1) = n := by omega
   have h₂ : k + 1 + n - k = n + 1 := by omega
@@ -118,19 +123,31 @@ private theorem wignerSmallD_deriv_sum_eq_zero {d i k : ℕ} (hi : i ≤ d) (hk 
       zero_mul]
   · rw [ite_eq_right hc, mul_zero]
 
-/-- **The derivative of `d^j` at the identity.** For admissible indices `i, k ≤ d`, the
-derivative of `β ↦ d^j_{m'm}(β)` at `β = 0` is `-(1 / 2) √(k (d - k + 1))` if `i + 1 = k`,
+/-- **The derivative of `d^j` at the identity.** For `k ≤ d`, the derivative of
+`β ↦ d^j_{m'm}(β)` at `β = 0` is `-(1 / 2) √(k (d - k + 1))` if `i + 1 = k`,
 `(1 / 2) √((d - k) (k + 1))` if `i = k + 1`, and `0` otherwise: the entries of `i J_y`. -/
-theorem hasDerivAt_wignerSmallD_zero {d i k : ℕ} (hi : i ≤ d) (hk : k ≤ d) :
+theorem hasDerivAt_wignerSmallD_zero {d i k : ℕ} (hk : k ≤ d) :
     HasDerivAt (wignerSmallD d i k)
       (if i + 1 = k then -(1 / 2 * Real.sqrt ((k : ℝ) * (d - k + 1 : ℕ)))
         else if i = k + 1 then 1 / 2 * Real.sqrt ((d - k : ℕ) * ((k : ℝ) + 1)) else 0) 0 := by
+  by_cases hi : i ≤ d
+  swap
+  · -- For `i > d` the function vanishes identically and the claimed derivative is `0`.
+    have hf : wignerSmallD d i k = fun _ ↦ 0 :=
+      funext fun β ↦ by rw [wignerSmallD_def, ite_eq_right fun h ↦ hi h.1]
+    rw [hf]
+    refine (hasDerivAt_const (0 : ℝ) (0 : ℝ)).congr_deriv ?_
+    split_ifs with h₁ h₂
+    · omega
+    · rw [show d - k = 0 by omega]
+      simp
+    · rfl
   refine (hasDerivAt_wignerSmallD_zero_sum hi hk).congr_deriv ?_
   split_ifs with h₁ h₂
   · subst h₁
     exact wignerSmallD_deriv_sum_succ_right hk
   · subst h₂
-    exact wignerSmallD_deriv_sum_succ_left hi
+    exact wignerSmallD_deriv_sum_succ_left d k
   · rw [wignerSmallD_deriv_sum_eq_zero hi hk h₁ h₂, mul_zero]
 
 end TauCeti.SU2
