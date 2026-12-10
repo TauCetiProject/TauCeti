@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
-public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
@@ -31,8 +30,6 @@ estimates such as van der Corput's lemma pass from the bare oscillatory factor t
 
 ## Main declarations
 
-* `TauCeti.intervalIntegral.integral_mul_iteratedDeriv`: iterated integration by parts with
-  vanishing boundary terms.
 * `TauCeti.intervalIntegral.integral_two_mul_smul_comp_sq`
 * `TauCeti.intervalIntegral.integral_integral_deriv_smul_comp_of_deriv_nonneg`
 * `TauCeti.intervalIntegral.norm_integral_smul_le_of_forall_norm_integral_le`
@@ -46,31 +43,6 @@ open scoped Interval
 namespace TauCeti
 
 namespace intervalIntegral
-
-/-- **Iterated integration by parts.** If `f` and `g`, with values in a complete normed
-`ℝ`-algebra, are of class `Cᵏ` on all of `ℝ` and the derivatives of `g` of order `< k` vanish at
-both endpoints, then `∫ₐᵇ f · g⁽ᵏ⁾ = (-1)ᵏ ∫ₐᵇ f⁽ᵏ⁾ · g`. -/
-theorem integral_mul_iteratedDeriv {A : Type*} [NormedRing A] [NormedAlgebra ℝ A]
-    [CompleteSpace A] {a b : ℝ} {f g : ℝ → A} {k : ℕ}
-    (hf : ContDiff ℝ k f) (hg : ContDiff ℝ k g)
-    (ha : ∀ j < k, iteratedDeriv j g a = 0) (hb : ∀ j < k, iteratedDeriv j g b = 0) :
-    ∫ x in a..b, f x * iteratedDeriv k g x =
-      (-1) ^ k * ∫ x in a..b, iteratedDeriv k f x * g x := by
-  induction k generalizing f with
-  | zero => simp
-  | succ k ih =>
-    have hgd := hg.differentiable_iteratedDeriv' k
-    have hibp := _root_.intervalIntegral.integral_mul_deriv_eq_deriv_mul
-      (a := a) (b := b) (fun x _ => (hf.differentiable (by simp) x).hasDerivAt)
-      (fun x _ => (hgd x).hasDerivAt)
-      ((hf.continuous_deriv (by norm_cast; omega)).intervalIntegrable _ _)
-      (by simpa only [← iteratedDeriv_succ] using
-        (hg.continuous_iteratedDeriv' (k + 1)).intervalIntegrable a b)
-    rw [iteratedDeriv_succ, hibp, ha k k.lt_succ_self, hb k k.lt_succ_self,
-      ih hf.deriv' (hg.of_le (by exact_mod_cast k.le_succ))
-        (fun j hj => ha j (hj.trans k.lt_succ_self))
-        (fun j hj => hb j (hj.trans k.lt_succ_self)), ← iteratedDeriv_succ', pow_succ]
-    simp
 
 /-- **Substituting `u = x²`.** For `0 ≤ a` and `0 ≤ b`,
 `∫ x in a..b, (2 x) • g (x²) = ∫ u in a²..b², g u` for every `g` with values in a real normed
