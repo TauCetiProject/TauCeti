@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
-import TauCeti.Algebra.Group.Hom.Lift
+import TauCeti.Algebra.BigOperators.Pi
 import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 import TauCeti.NumberTheory.NumberField.CMField.SplitIdele
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
@@ -38,8 +38,9 @@ both in `Q`, the reductions of a norm-one idele are not independent.
 
 * `TauCeti.GlobalNumberFields.normOneResidueReduction_surjective`: surjectivity at a set of places
   disjoint from its complex conjugate.
-* `TauCeti.GlobalNumberFields.existsUnique_residueCharacter_iff`: the residue factorization of a
-  character of the integral norm-one ideles.
+* `TauCeti.GlobalNumberFields.existsUnique_normOneResidueReduction_iff_ker_le`: a character of the
+  integral norm-one ideles is a product of unique residue characters exactly when it kills the
+  kernel of the residue reduction.
 
 ## Provenance
 
@@ -125,7 +126,7 @@ theorem normOneResidueReduction_surjective
 /-- At a set of places disjoint from its complex conjugate, a character of the integral norm-one
 ideles is a product of uniquely determined residue characters exactly when it kills the kernel of
 the residue reduction. -/
-theorem existsUnique_residueCharacter_iff {C : Type*} [CommMonoid C]
+theorem existsUnique_normOneResidueReduction_iff_ker_le {C : Type*} [CommMonoid C]
     (hQ : Disjoint (Q : Set (HeightOneSpectrum (𝓞 L)))
       (complexConj L • (Q : Set (HeightOneSpectrum (𝓞 L)))))
     (χ : normOneIntegralIdeles (maximalRealSubfield L) L →* C) :

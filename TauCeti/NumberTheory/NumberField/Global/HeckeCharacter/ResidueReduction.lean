@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Tame
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.ResidueReduction
-import TauCeti.Algebra.Group.Hom.Lift
+import TauCeti.Algebra.BigOperators.Pi
 
 /-!
 # Tame characters and residue reduction
