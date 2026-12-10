@@ -48,6 +48,9 @@ This file computes norms through this pairing, for `𝕜 = ℝ` or `ℂ`.
 * `TauCeti.norm_le_of_dual_pairing_bound_linftySigma` and
   `TauCeti.norm_le_of_linftySigma_pairing_bound`: on an arbitrary measure space, `L¹(μ; X⋆)`
   norms `TauCeti.linftySigma 𝕜 X μ`, and `TauCeti.linftySigma 𝕜 X⋆ μ` norms `L¹(μ; X)`.
+* `MeasureTheory.AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_simpleFunc_le`:
+  on a σ-finite measure space the integrable simple functions with values in `X` norm
+  `L^q(μ; X⋆)`, for all conjugate exponents, also for functions not known to lie in `L^q`.
 * `TauCeti.bochnerDualMap_inclusionInDoubleDual_compLp_apply`: pairing `g` with `f` is pairing
   the bidual image of `f` with `g`.
 
@@ -363,6 +366,57 @@ theorem norm_le_of_linftySigma_pairing_bound (f : Lp X 1 μ) {C : ℝ} (hC : 0 �
         rw [← Submodule.norm_coe, Submodule.coe_mk]
         exact mul_le_mul_of_nonneg_left (Lp.norm_indicatorMultiplication_apply_le ht g) hC
 
+/-- On an arbitrary measure space, the support-restricted space `TauCeti.linftySigma 𝕜 X⋆ μ`
+separates the points of `L¹(μ; X)`: the flip of the restricted integral pairing, from `L¹(μ; X)`
+to the dual of the support-restricted space, is injective. -/
+theorem injective_flip_bochnerDualMap_comp_subtypeL_linftySigma :
+    Function.Injective
+      ((bochnerDualMap 𝕜 X μ 1 ∞).comp (linftySigma 𝕜 (StrongDual 𝕜 X) μ).subtypeL).flip := by
+  refine (injective_iff_map_eq_zero _).2 fun f hf ↦ norm_le_zero_iff.mp ?_
+  refine norm_le_of_linftySigma_pairing_bound (𝕜 := 𝕜) f le_rfl fun g ↦ ?_
+  have hz : bochnerDualMap 𝕜 X μ 1 ∞ (g : Lp (StrongDual 𝕜 X) ∞ μ) f = 0 := by
+    simpa only [ContinuousLinearMap.flip_apply, ContinuousLinearMap.comp_apply,
+      Submodule.subtypeL_apply, zero_apply] using DFunLike.congr_fun hf g
+  rw [hz, norm_zero, zero_mul]
+
 end Norm
 
 end TauCeti
+
+namespace MeasureTheory
+
+variable {𝕜 S X : Type*} [RCLike 𝕜] [MeasurableSpace S] {μ : Measure S}
+  [NormedAddCommGroup X] [NormedSpace 𝕜 X] {p q : ℝ≥0∞}
+
+/-- **Simple functions with values in `X` norm `L^q(μ; X⋆)`.** On a σ-finite measure space, let
+`p` and `q` be Hölder conjugate. If an almost everywhere strongly measurable `h : S → X⋆`
+satisfies `‖∫ h s (g s) dμ‖ ≤ C ‖g‖_p` for every integrable simple function `g : S → X`, then
+`‖h‖_q ≤ C`. The function `h` is not assumed to lie in `L^q`. -/
+theorem AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_simpleFunc_le
+    [SigmaFinite μ] [q.HolderConjugate p] {h : S → StrongDual 𝕜 X}
+    (hh : AEStronglyMeasurable h μ) {C : ℝ≥0∞}
+    (hC : ∀ g : SimpleFunc S X, Integrable g μ → ‖∫ s, h s (g s) ∂μ‖ₑ ≤ C * eLpNorm g p μ) :
+    eLpNorm h q μ ≤ C := by
+  set ι := NormedSpace.inclusionInDoubleDual 𝕜 X
+  have hι (x : X) : ‖ι x‖ = ‖x‖ := (NormedSpace.inclusionInDoubleDualLi 𝕜).norm_map x
+  -- The image of `X` in its bidual norms `X⋆`, so the `X⋆⋆`-valued test functions of
+  -- `AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_le` may be taken in it.
+  refine hh.eLpNorm_le_of_forall_enorm_integral_apply_le (Y := LinearMap.range ι.toLinearMap)
+    (fun φ r hr ↦ ?_) (q' := p) fun G hGY hG ↦ ?_
+  · obtain ⟨x, hx, hrx⟩ := φ.exists_lt_apply_of_lt_opNorm hr
+    exact ⟨ι x, ⟨x, rfl⟩, (hι x).trans_le hx.le, by simpa [ι] using hrx⟩
+  -- Such a test function is the image of the `X`-valued simple function `g`.
+  set g : SimpleFunc S X := G.map (Function.invFun ι)
+  have hg (s : S) : ι (g s) = G s := Function.invFun_eq (LinearMap.mem_range.1 (hGY s))
+  have hnorm (s : S) : ‖g s‖ = ‖G s‖ := by rw [← hg, hι]
+  calc ‖∫ s, G s (h s) ∂μ‖ₑ = ‖∫ s, h s (g s) ∂μ‖ₑ := by
+        congr 1
+        refine integral_congr_ae (ae_of_all _ fun s ↦ ?_)
+        simp only [← hg s, ι, NormedSpace.dual_def]
+    _ ≤ C * eLpNorm g p μ :=
+        hC g (hG.norm.mono' g.aestronglyMeasurable (ae_of_all _ fun s ↦ (hnorm s).le))
+    _ = C * eLpNorm G p μ := by
+        rw [eLpNorm_congr_norm_ae g.aestronglyMeasurable G.aestronglyMeasurable
+          (ae_of_all _ hnorm)]
+
+end MeasureTheory

@@ -493,6 +493,21 @@ theorem contMDiffAt_toChart_comp_flow {y : M} {T : ℝ} (hy : hX.flow T y ∈ φ
   (contMDiffAt_of_mem_maximalAtlas φ.mem_maximalAtlas hy).comp _
     (hX.contMDiff_flow_apply T).contMDiffAt
 
+omit hφ in
+/-- If the orbit of `y` lies in the Morse chart `φ` at time `T`, the function `φ ∘ Φ_T` is `C¹` at
+`y`, as the chain rule needs it. -/
+theorem contMDiffAt_one_toChart_comp_flow {y : M} {T : ℝ} (hy : hX.flow T y ∈ φ.toChart.source) :
+    ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E) 1 (φ.toChart ∘ hX.flow T) y :=
+  (hX.contMDiffAt_toChart_comp_flow hy).of_le (by norm_cast)
+
+omit hφ in
+/-- At a time `T` of linear forward flow of `y` in the Morse chart `φ`, the function `φ ∘ Φ_T` is
+`C¹` at `y`. -/
+theorem contMDiffAt_one_toChart_comp_flow_of_mem_linearForwardTimes {y : M} {T : ℝ}
+    (hT : T ∈ hX.linearForwardTimes φ y) :
+    ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E) 1 (φ.toChart ∘ hX.flow T) y :=
+  hX.contMDiffAt_one_toChart_comp_flow ((hX.mem_linearForwardTimes φ).1 hT).1
+
 /-- At a time `T` of linear forward flow, the normal coordinates of the stable manifold are
 `e^{-T}` times the coordinates of negative weight of the derivative of `φ ∘ Φ_T`, as a map of the
 model space. -/
@@ -1241,8 +1256,8 @@ theorem continuousWithinAt_stableNormal_comp_unstableFrame
       (hX.flow.unstableSet x ∩ hX₁.flow.stableSet r) y₀ :=
     continuousWithinAt_const.clm_comp
       ((hX.continuousWithinAt_mvfderiv_comp_unstableFrame hφ hf
-        ((hX₁.contMDiffAt_toChart_comp_flow ((hX₁.mem_linearForwardTimes φr).1 hT₀).1).of_le
-          (by norm_cast)) hy₀.1).mono
+        (hX₁.contMDiffAt_one_toChart_comp_flow_of_mem_linearForwardTimes hT₀)
+          hy₀.1).mono
         (inter_subset_left (t := hX₁.flow.stableSet r)))
   refine hCh.congr_of_eventuallyEq_of_mem ?_ hy₀
   filter_upwards [nhdsWithin_le_nhds hT, self_mem_nhdsWithin] with y hyT hy

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
+public import TauCeti.LinearAlgebra.Matrix.FixedDetMatrices
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
@@ -54,6 +55,16 @@ lemma coe_scaleGL [NeZero d] :
   rw [scaleGL, diagGL_coe, Matrix.diagonal_fin_two]
   simp
 
+/-- The determinant-fibre matrix with diagonal entries `d`, `1` maps to the scaling matrix. -/
+@[simp]
+theorem _root_.FixedDetMatrices.toGLReal_diagonal_one (d : ℕ) [NeZero d] :
+    FixedDetMatrices.toGLReal (NeZero.ne (d : ℤ))
+      (FixedDetMatrix.diagonal (d : ℤ) 1 (mul_one _)) = scaleGL d := by
+  apply Units.ext
+  rw [FixedDetMatrices.coe_toGLReal, FixedDetMatrix.val_diagonal, coe_scaleGL]
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp
+
 lemma coe_inv_scaleGL [NeZero d] :
     (((scaleGL d)⁻¹ : GL (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ) = !![(d : ℝ)⁻¹, 0; 0, 1] := by
   rw [scaleGL, ← map_inv, diagGL_coe, Matrix.diagonal_fin_two]
@@ -75,6 +86,14 @@ lemma denom_scaleGL [NeZero d] (τ : ℍ) : denom (scaleGL d) τ = 1 := by
 lemma coe_scaleGL_smul [NeZero d] (τ : ℍ) : ((scaleGL d • τ : ℍ) : ℂ) = d * τ := by
   rw [coe_smul_of_det_pos val_det_scaleGL_pos]
   simp [UpperHalfPlane.num]
+
+/-- Scaling before and after modular inversion gives modular inversion again. -/
+lemma scaleGL_smul_S_smul_scaleGL_smul [NeZero d] (τ : ℍ) :
+    scaleGL d • (ModularGroup.S • (scaleGL d • τ)) = ModularGroup.S • τ := by
+  ext1
+  simp only [coe_scaleGL_smul, UpperHalfPlane.modular_S_smul]
+  have hd : (d : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne d)
+  field_simp [hd]
 
 /-- Scaling down divides the argument. -/
 @[simp]

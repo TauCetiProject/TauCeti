@@ -64,6 +64,7 @@ model gives `∂ e_x = ∑_y ε(m_{x,y}) e_y`
 
 * `TauCeti.BrownModel.linearCombination_differential`: the comparison of a Brown model commutes with
   the differentials.
+* `TauCeti.BrownModel.cocycle_m_eq_zero_of_le`: the cocycle of a Brown model is one-sided.
 * `TauCeti.BrownModel.exists_rowFiniteHomologous_homotopy`: two Brown models are homologous,
   compatibly with their comparisons.
 * `TauCeti.BrownModel.exists_rowFiniteHomologous_ν_eq_of_homotopy`: a continuation cocycle
@@ -144,6 +145,14 @@ theorem linearCombination_differential (M : BrownModel B b H R P ind)
         (linearCombination (loopChainAlgebra B b R) M.comparison f) :=
   linearCombination_rowFiniteTwistedDifferential (pathFromChain_isDGLeftModule B b H R)
     M.cocycle.m M.linearCombination_comparison_m f
+
+/-- **The cocycle of a Brown model is one-sided**: its entry `m x y` vanishes when
+`ind x ≤ ind y`, since it has cohomological degree `ind y - ind x + 1 > 0` and the loop chains
+have no elements of positive degree. -/
+theorem cocycle_m_eq_zero_of_le (M : BrownModel B b H R P ind) {x y : P} (h : ind x ≤ ind y) :
+    M.cocycle.m x y = 0 :=
+  TwistingCocycle.one_sided_of_nonpos _ M.cocycle.mem_graded
+    (fun _ hi ↦ cubicalChainGrading_eq_bot (MooreLoopSpace B b) R hi) x y h
 
 variable (H) in
 /-- **Changing the phantom parameter of a Brown model.** The same cocycle, with the comparison

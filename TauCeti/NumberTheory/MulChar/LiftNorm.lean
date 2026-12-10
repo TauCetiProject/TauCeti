@@ -44,6 +44,8 @@ characteristic.
 
 * `MulChar.liftNorm_apply`: for a finite-dimensional extension of fields,
   `χ.liftNorm E x = χ (Algebra.norm F x)` for every `x`.
+* `MulChar.liftNorm_apply_algEquiv`: the norm lift of any multiplicative character is invariant
+  under every `F`-algebra automorphism of `E`.
 * `MulChar.liftNorm_injective`: over finite fields, lifting is injective.
 * `MulChar.orderOf_liftNorm`: over finite fields, lifting preserves the order of a character.
 * `MulChar.exists_liftNorm_eq_iff_forall_norm_eq_one` and `MulChar.exists_liftNorm_eq_iff`: a
@@ -86,6 +88,18 @@ variable {E}
 theorem liftNorm_apply_coe (χ : MulChar F R) (x : Eˣ) :
     χ.liftNorm E x = χ (Algebra.norm F (x : E)) := by
   rw [liftNorm, ofUnitHom_coe, MonoidHom.comp_apply, coe_toUnitHom, TauCeti.Algebra.coe_normUnits]
+
+/-- The lift of a multiplicative character through the norm is invariant under every `F`-algebra
+automorphism `σ : E ≃ₐ[F] E`. -/
+@[simp]
+theorem liftNorm_apply_algEquiv (χ : MulChar F R) (σ : E ≃ₐ[F] E) (x : E) :
+    χ.liftNorm E (σ x) = χ.liftNorm E x := by
+  by_cases hx : IsUnit x
+  · obtain ⟨u, rfl⟩ := hx
+    have hσ : (Units.map σ.toMonoidHom u : E) = σ u := rfl
+    rw [← hσ, liftNorm_apply_coe, liftNorm_apply_coe, hσ, Algebra.norm_eq_of_algEquiv]
+  · have hσ : ¬ IsUnit (σ x) := fun h ↦ hx (by simpa using h.map σ.symm.toRingHom)
+    rw [map_nonunit _ hσ, map_nonunit _ hx]
 
 variable (E)
 

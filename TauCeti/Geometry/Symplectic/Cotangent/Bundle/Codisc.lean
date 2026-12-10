@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.Normalize
 public import TauCeti.Geometry.Manifold.RegularValue.Level.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Cotangent
+import Mathlib.Analysis.Normed.Module.HahnBanach
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Scalar
 import TauCeti.Topology.VectorBundle.Affine
@@ -195,6 +196,20 @@ theorem mk_norm_smul_normalize (q : CotangentBundle I M) :
     simp only [snd_normalize]
     exact congrArg (· v) (NormedSpace.norm_smul_normalize (V := TangentSpace I q.proj →L[ℝ] ℝ)
       q.snd)
+
+/-- **Covectors of every norm.** On a nonempty manifold of positive dimension there is a covector
+of every norm `c ≥ 0`: a nonzero covector, normalized and scaled by `c`. -/
+theorem exists_norm_snd_eq [Nonempty M] [Nontrivial E] {c : ℝ} (hc : 0 ≤ c) :
+    ∃ z : CotangentBundle I M, ‖z.snd‖ = c := by
+  obtain ⟨v, hv⟩ := exists_ne (0 : E)
+  obtain ⟨g, -, hg⟩ := exists_dual_vector ℝ v (norm_ne_zero_iff.2 hv)
+  set z₀ : CotangentBundle I M := ⟨Classical.arbitrary M, g⟩
+  -- The covector `z₀.snd` is `g` by definition of `z₀`, and `g v = ‖v‖ ≠ 0`.
+  have hz₀ : z₀.snd ≠ 0 := fun h ↦ by
+    rw [show g = 0 from h, zero_apply] at hg
+    exact hv (norm_eq_zero.1 (RCLike.ofReal_eq_zero.1 hg.symm))
+  refine ⟨⟨(normalize z₀).proj, c • (normalize z₀).snd⟩, ?_⟩
+  rw [norm_smul_snd, Real.norm_of_nonneg hc, norm_snd_normalize hz₀, mul_one]
 
 /-! ### Codisc bundles centred at a one-form -/
 
@@ -411,6 +426,36 @@ instance [CompactSpace M] : CompactSpace (codiscBundle I M) :=
 
 instance [CompactSpace M] : CompactSpace (cosphereBundle I M) :=
   isCompact_iff_compactSpace.1 isCompact_cosphereBundle
+
+/-- **Room for a codisc bundle around a one-form without zeros.** On a compact manifold, a
+continuous one-form `σ` without zeros has a positive multiple `r • σ` and a radius `c > 0` with
+`‖r • σ‖ + c ≤ 1` and `c < ‖r • σ‖` everywhere. So the codisc bundle of radius `c` centred at
+`r • σ` (`TauCeti.CotangentBundle.centeredCodiscMap`) lies in `D*M` and misses the zero section
+(`TauCeti.CotangentBundle.snd_centeredCodiscMap_ne_zero`). -/
+theorem exists_pos_forall_norm_smul_add_le_one_and_lt [CompactSpace M]
+    {σ : ∀ x : M, TangentSpace I x →L[ℝ] ℝ}
+    (hσ : Continuous fun x ↦ (TotalSpace.mk' (E →L[ℝ] ℝ) x (σ x) : CotangentBundle I M))
+    (hσ0 : ∀ x, σ x ≠ 0) :
+    ∃ r c : ℝ, 0 < r ∧ 0 < c ∧ ∀ x, ‖r • σ x‖ + c ≤ 1 ∧ c < ‖r • σ x‖ := by
+  rcases isEmpty_or_nonempty M with hM | hM
+  · exact ⟨1, 1, one_pos, one_pos, isEmptyElim⟩
+  -- Scale by `1 / (2 max ‖σ‖)` and take the radius `min ‖σ‖ / (4 max ‖σ‖)`.
+  have hf : Continuous fun x ↦ ‖σ x‖ := continuous_norm_snd.comp hσ
+  obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMinOn univ_nonempty hf.continuousOn
+  obtain ⟨x₁, -, hx₁⟩ := isCompact_univ.exists_isMaxOn univ_nonempty hf.continuousOn
+  have hm : 0 < ‖σ x₀‖ := (norm_nonneg _).lt_of_ne fun h ↦
+    hσ0 x₀ ((ContinuousLinearMap.opNorm_zero_iff _).1 h.symm)
+  have hmA : ‖σ x₀‖ ≤ ‖σ x₁‖ := hx₁ (mem_univ x₀)
+  have hA : 0 < ‖σ x₁‖ := hm.trans_le hmA
+  refine ⟨1 / (2 * ‖σ x₁‖), ‖σ x₀‖ / (4 * ‖σ x₁‖), by positivity, by positivity, fun x ↦ ?_⟩
+  have hlo : ‖σ x₀‖ ≤ ‖σ x‖ := hx₀ (mem_univ x)
+  have hhi : ‖σ x‖ ≤ ‖σ x₁‖ := hx₁ (mem_univ x)
+  rw [norm_smul_snd _ (TotalSpace.mk' (E →L[ℝ] ℝ) x (σ x)), Real.norm_of_nonneg (by positivity)]
+  constructor
+  · field_simp
+    nlinarith
+  · field_simp
+    nlinarith
 
 end Topology
 

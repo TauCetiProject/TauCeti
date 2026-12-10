@@ -10,17 +10,18 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
 import Mathlib.Analysis.Polynomial.Norm
-import Mathlib.RingTheory.Polynomial.GaussNorm
+import TauCeti.Analysis.Polynomial.SupNorm.Basic
+import TauCeti.Analysis.Polynomial.SupNorm.Ultrametric
 import TauCeti.Analysis.Polynomial.Ultra
 
 /-!
 # Ultrametric coefficient bounds for monic polynomial factors
 
-Over an ultrametric normed ring `R` with multiplicative norm, Gauss's lemma
-(`Polynomial.gaussNorm_mul`) shows that multiplying a polynomial `p` by a monic polynomial `q`
-cannot decrease its coefficient sup norm, so any coefficient bound `≤ η` or `< η` on `p * q`
-transfers back to `p` (`Polynomial.Monic.norm_coeff_le_of_mul`,
-`Polynomial.Monic.norm_coeff_lt_of_mul`).
+Over an ultrametric normed ring `R` with multiplicative norm, monic-factor monotonicity of
+`Polynomial.supNorm` (`Polynomial.supNorm_le_supNorm_mul_of_monic`) shows that multiplying a
+polynomial `p` by a monic polynomial `q` cannot decrease its coefficient sup norm, so any
+coefficient bound `≤ η` or `< η` on `p * q` transfers back to `p`
+(`Polynomial.Monic.norm_coeff_le_of_mul`, `Polynomial.Monic.norm_coeff_lt_of_mul`).
 
 Over an ultrametric normed field `K`, combining this with the strict ultrametric evaluation bound
 on the closed unit ball (`Polynomial.norm_eval_lt_of_forall_norm_coeff_lt`) yields an
@@ -61,23 +62,8 @@ variable {R : Type*} [NormedRing R] [NormMulClass R] [IsUltrametricDist R]
 coefficient of `p * q` has norm at most `η`, then every coefficient of `p` has norm at most
 `η`. -/
 theorem norm_coeff_le_of_mul {p q : R[X]} {η : ℝ} (hq : q.Monic)
-    (h : ∀ i, ‖(p * q).coeff i‖ ≤ η) (i : ℕ) : ‖p.coeff i‖ ≤ η := by
-  rcases subsingleton_or_nontrivial R with _ | _
-  · simpa [Subsingleton.elim (p.coeff i) ((p * q).coeff 0)] using h 0
-  · have := NormMulClass.toNormOneClass (α := R)
-    let v : AbsoluteValue R ℝ := (NormMulClass.isAbsoluteValue_norm (α := R)).toAbsoluteValue
-    have hv_le (f : R[X]) (k : ℕ) : ‖f.coeff k‖ ≤ f.gaussNorm v 1 := by
-      simpa [v, IsAbsoluteValue.toAbsoluteValue_apply] using f.le_gaussNorm v zero_le_one k
-    obtain ⟨j, hj⟩ := (p * q).exists_eq_gaussNorm v 1
-    calc ‖p.coeff i‖ = ‖p.coeff i‖ * ‖q.coeff q.natDegree‖ := by
-          rw [hq.coeff_natDegree, norm_one, mul_one]
-      _ ≤ p.gaussNorm v 1 * q.gaussNorm v 1 :=
-          mul_le_mul (hv_le p i) (hv_le q q.natDegree) (norm_nonneg _)
-            (p.gaussNorm_nonneg v zero_le_one)
-      _ = (p * q).gaussNorm v 1 :=
-          (Polynomial.gaussNorm_mul (v := v) isNonarchimedean_norm one_pos p q).symm
-      _ = ‖(p * q).coeff j‖ := by simpa [v, IsAbsoluteValue.toAbsoluteValue_apply] using hj
-      _ ≤ η := h j
+    (h : ∀ i, ‖(p * q).coeff i‖ ≤ η) (i : ℕ) : ‖p.coeff i‖ ≤ η :=
+  (p.le_supNorm i).trans ((supNorm_le_supNorm_mul_of_monic hq).trans (supNorm_le_iff.mpr h))
 
 /-- Over an ultrametric normed ring with multiplicative norm, if `q` is monic and every
 coefficient of `p * q` has norm strictly less than `η`, then every coefficient of `p` has norm

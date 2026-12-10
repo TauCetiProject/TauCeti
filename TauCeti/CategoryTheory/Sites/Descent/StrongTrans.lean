@@ -550,19 +550,29 @@ def mapDescentDataIso {φ φ' : F ⟶ G} (Γ : φ ≅ φ') :
         mapDescentData₂_app_hom, mapDescentData_map_hom] using
         congrArg (fun m ↦ m.hom i) ((mapDescentData₂ f Γ.hom).naturality ψ))
 
-@[simp]
 lemma mapDescentDataIso_hom_app_hom {φ φ' : F ⟶ G} (Γ : φ ≅ φ')
     (D : F.DescentData f) (i : ι) :
     ((mapDescentDataIso f Γ).hom.app D).hom i =
       (Γ.hom.as.app _).toNatTrans.app (D.obj i) := by
   simp [mapDescentDataIso, isoApp_hom]
 
-@[simp]
 lemma mapDescentDataIso_inv_app_hom {φ φ' : F ⟶ G} (Γ : φ ≅ φ')
     (D : F.DescentData f) (i : ι) :
     ((mapDescentDataIso f Γ).inv.app D).hom i =
       (Γ.inv.as.app _).toNatTrans.app (D.obj i) := by
   simp [mapDescentDataIso, isoApp_inv]
+
+@[simp]
+lemma mapDescentDataIso_hom {φ φ' : F ⟶ G} (Γ : φ ≅ φ') :
+    (mapDescentDataIso f Γ).hom = mapDescentData₂ f Γ.hom := by
+  ext D i
+  simp only [mapDescentDataIso_hom_app_hom, mapDescentData₂_app_hom]
+
+@[simp]
+lemma mapDescentDataIso_inv {φ φ' : F ⟶ G} (Γ : φ ≅ φ') :
+    (mapDescentDataIso f Γ).inv = mapDescentData₂ f Γ.inv := by
+  ext D i
+  simp only [mapDescentDataIso_inv_app_hom, mapDescentData₂_app_hom]
 
 /-- If the components of `η` are fully faithful, then so is the functor `η.mapDescentData f`. -/
 noncomputable def fullyFaithfulMapDescentData

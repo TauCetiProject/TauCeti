@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.PeriodRing.Filter
+public import TauCeti.RepresentationTheory.PeriodRing.Filter.Basic
 public import TauCeti.RepresentationTheory.PeriodRing.LinearExtension.Basic
 public import TauCeti.RepresentationTheory.PeriodRing.Regular
 import TauCeti.RingTheory.TensorProduct.MulRight

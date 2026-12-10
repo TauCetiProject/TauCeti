@@ -12,6 +12,7 @@ import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.Half
 import TauCeti.InformationTheory.Hellinger.TotalVariation
+import TauCeti.InformationTheory.KullbackLeibler.Pinsker
 import TauCeti.MeasureTheory.Measure.Decomposition.RNDeriv
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 
@@ -40,15 +41,21 @@ for the exponential under `P` gives `exp (-(klDiv P Q).toReal / 2) ≤ ρ`, and 
 
 * `TauCeti.exp_neg_toReal_klDiv_div_two_le_hellingerAffinity`:
   `exp (-(klDiv P Q).toReal / 2) ≤ ρ` when `klDiv P Q ≠ ∞`;
+* `TauCeti.ofReal_sqHellinger_le_klDiv`: its consequence that the squared Hellinger distance
+  `sqHellinger P Q = 2 (1 - ρ)` is at most `klDiv P Q`;
 * `TauCeti.half_exp_neg_klDiv_le`: the Bretagnolle–Huber inequality;
 * `TauCeti.half_exp_neg_klDiv_le_measureReal_add_measureReal_compl`: its form for the two error
   probabilities of a test.
+* `TauCeti.max_exp_neg_div_two_one_sub_sqrt_le_one_sub_tvDist_div_two`: together with Pinsker's
+  inequality, `klDiv P Q ≤ a` with `0 ≤ a` gives
+  `max (exp (-a) / 2) (1 - √(a / 2)) ≤ 1 - tvDist P Q / 2`.
 
 ## References
 
 * J. Bretagnolle and C. Huber, *Estimation des densités : risque minimax*, Z. Wahrsch. Verw.
   Gebiete **47** (1979), 119–137.
-* A. B. Tsybakov, *Introduction to Nonparametric Estimation*, Springer, 2009, Lemma 2.6, p. 89.
+* A. B. Tsybakov, *Introduction to Nonparametric Estimation*, Springer, 2009, Lemma 2.4, p. 87,
+  and Lemma 2.6, p. 89.
 * T. Lattimore and Cs. Szepesvári, *Bandit Algorithms*, Cambridge University Press, 2020,
   Theorem 14.2.
 -/
@@ -92,6 +99,18 @@ theorem exp_neg_toReal_klDiv_div_two_le_hellingerAffinity (h : klDiv P Q ≠ ∞
   exact convexOn_exp.map_integral_le continuousOn_exp isClosed_univ (ae_of_all _ fun _ ↦ trivial)
     (hllr.div_const 2).neg (by simpa [Function.comp_def, neg_div] using hint)
 
+/-- **Hellinger and Kullback–Leibler.** For probability measures `P` and `Q`, the squared
+Hellinger distance is at most the Kullback–Leibler divergence. -/
+theorem ofReal_sqHellinger_le_klDiv :
+    ENNReal.ofReal (sqHellinger P Q) ≤ klDiv P Q := by
+  by_cases h : klDiv P Q = ∞
+  · simp [h]
+  -- `exp (-k / 2) ≤ ρ` and `1 - k / 2 ≤ exp (-k / 2)` give `2 (1 - ρ) ≤ k`.
+  have hρ := exp_neg_toReal_klDiv_div_two_le_hellingerAffinity h
+  rw [← ENNReal.ofReal_toReal h, sqHellinger_def]
+  refine ENNReal.ofReal_le_ofReal ?_
+  linarith [add_one_le_exp (-(klDiv P Q).toReal / 2)]
+
 /-- **The Bretagnolle–Huber inequality.** For probability measures with finite Kullback–Leibler
 divergence, `exp (-(klDiv P Q).toReal) / 2 ≤ 1 - tvDist P Q / 2`. By
 `MeasureTheory.integral_min_rnDeriv_eq_one_sub_tvDist_div_two`, the right side is the overlap
@@ -117,6 +136,18 @@ theorem half_exp_neg_klDiv_le_measureReal_add_measureReal_compl (h : klDiv P Q �
       ENNReal.toReal_mono (by simp) (measure_univ_le_add_compl (μ := Q) s)
   have hs := abs_measureReal_sub_le_tvDist_div_two (μ := P) (ν := Q) (by simp) s
   linarith [half_exp_neg_klDiv_le h, neg_abs_le (P.real s - Q.real s)]
+
+/-- **The overlap bounded by a divergence bound.** For probability measures with
+`klDiv P Q ≤ a` and `0 ≤ a`, the Bretagnolle–Huber and Pinsker inequalities give
+`max (exp (-a) / 2) (1 - √(a / 2)) ≤ 1 - tvDist P Q / 2`. -/
+theorem max_exp_neg_div_two_one_sub_sqrt_le_one_sub_tvDist_div_two {a : ℝ} (ha : 0 ≤ a)
+    (h : klDiv P Q ≤ ENNReal.ofReal a) :
+    max (exp (-a) / 2) (1 - √(a / 2)) ≤ 1 - tvDist P Q / 2 := by
+  refine max_le ?_ (by linarith [tvDist_div_two_le_sqrt_of_klDiv_le h])
+  have hne : klDiv P Q ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top h
+  refine le_trans ?_ (half_exp_neg_klDiv_le hne)
+  gcongr
+  exact ENNReal.toReal_le_of_le_ofReal ha h
 
 end Probability
 

@@ -17,6 +17,7 @@ import TauCeti.Analysis.InnerProductSpace.Laplacian.MeanValueInequality
 import TauCeti.Analysis.PDE.Vortex.Product
 import TauCeti.Analysis.SpecialFunctions.Exp.Overlap
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
+import TauCeti.Analysis.SpecialFunctions.Log.NormSq
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Topology.Compactness.SigmaCompact
@@ -40,9 +41,10 @@ For the `C²` fields in the comparison below, taking `k = 2` gives a `C²` facto
 
 `4 Δ w = s_x - s₁ - s₂ + 1 = |h|² s₁ s₂ - s₁ - s₂ + 1`,
 
-and by continuity this holds everywhere. Where `w > 0`, that is `|h| > 1`, the right side is at
-least `s₁ s₂ - s₁ - s₂ + 1 = (1 - s₁) (1 - s₂) ≥ 0`, because `s₁, s₂ ≤ 1`. Since `w → 0` at
-infinity, the weak maximum principle gives `w ≤ 0`, that is
+and by continuity this holds everywhere
+(`TauCeti.Vortex.laplacian_log_norm_sq_eq_of_sectionValue_eq_mul`). Where `w > 0`, that is
+`|h| > 1`, the right side is at least `s₁ s₂ - s₁ - s₂ + 1 = (1 - s₁) (1 - s₂) ≥ 0`, because
+`s₁, s₂ ≤ 1`. Since `w → 0` at infinity, the weak maximum principle gives `w ≤ 0`, that is
 
 `|α_x| ≤ |α_{y₁}| |α_{y₂}|`
 
@@ -191,6 +193,16 @@ private theorem continuous_sq_norm_sectionValue {u : ℂ → EuclideanSpace ℝ 
     (hu : ContDiff ℝ 2 u) : Continuous fun z ↦ ‖sectionValue u z‖ ^ 2 :=
   (continuous_sectionValue hu.continuous).norm.pow 2
 
+/-- For two `C²` vortices with `|α| → 1` at infinity, `|α_{y₁}|² |α_{y₂}|² ≤ 1`. -/
+theorem sq_norm_sectionValue_mul_sq_norm_sectionValue_le_one (hy₁ : ContDiff ℝ 2 y₁)
+    (hy₂ : ContDiff ℝ 2 y₂) (hy₁sol : ∀ z, equation y₁ z = 0) (hy₂sol : ∀ z, equation y₂ z = 0)
+    (hy₁lim : Tendsto (fun z ↦ 4 * (y₁ z 2 ^ 2 + y₁ z 3 ^ 2)) (cocompact ℂ) (𝓝 1))
+    (hy₂lim : Tendsto (fun z ↦ 4 * (y₂ z 2 ^ 2 + y₂ z 3 ^ 2)) (cocompact ℂ) (𝓝 1)) (z : ℂ) :
+    ‖sectionValue y₁ z‖ ^ 2 * ‖sectionValue y₂ z‖ ^ 2 ≤ 1 :=
+  (mul_le_mul (sq_norm_sectionValue_le_one hy₁ hy₁sol hy₁lim z)
+    (sq_norm_sectionValue_le_one hy₂ hy₂sol hy₂lim z) (by positivity) zero_le_one).trans_eq
+      (one_mul 1)
+
 /-- The logarithm of `|α|² = 4 (p² + q²)` is `C²` where the section does not vanish. -/
 private theorem contDiffAt_log_normSq {u : ℂ → EuclideanSpace ℝ (Fin 4)} (hu : ContDiff ℝ 2 u)
     {z : ℂ} (hz : sectionValue u z ≠ 0) :
@@ -223,7 +235,7 @@ private theorem laplacian_log_norm_sq_eq_of_mul {h : ℂ → ℂ} {z : ℂ}
   have hz₂ : sectionValue y₂ z ≠ 0 := right_ne_zero_of_mul hz
   have hzx : sectionValue x z ≠ 0 := by rw [hα z]; exact mul_ne_zero (hh₀ z) hz
   have hw : ContDiffAt ℝ 2 (fun w ↦ Real.log (‖h w‖ ^ 2)) z :=
-    (hh.contDiffAt.norm_sq ℝ).log (pow_ne_zero 2 (norm_ne_zero_iff.2 (hh₀ z)))
+    hh.contDiffAt.log_norm_sq ℝ (hh₀ z)
   -- Near `z`, `log |α_x|² = log |h|² + log |α_{y₁}|² + log |α_{y₂}|²`.
   have hev : (fun w ↦ Real.log (4 * (x w 2 ^ 2 + x w 3 ^ 2))) =ᶠ[𝓝 z]
       ((fun w ↦ Real.log (‖h w‖ ^ 2)) + fun w ↦ Real.log (4 * (y₁ w 2 ^ 2 + y₁ w 3 ^ 2))) +
@@ -253,7 +265,7 @@ private theorem sq_norm_sectionValue_eq_mul_of_eq_mul {h : ℂ → ℂ}
 `y₁`, `y₂` and a nowhere-vanishing `C²` factor `h`, and the zeros of `α_{y₁} α_{y₂}` have empty
 interior, then `Δ log |h|² = (|h|² |α_{y₁}|² |α_{y₂}|² - |α_{y₁}|² - |α_{y₂}|² + 1) / 4`
 everywhere, by continuity from the complement of those zeros. -/
-private theorem laplacian_log_norm_sq_eq_of_sectionValue_eq_mul {h : ℂ → ℂ}
+theorem laplacian_log_norm_sq_eq_of_sectionValue_eq_mul {h : ℂ → ℂ}
     (hx : ContDiff ℝ 2 x) (hy₁ : ContDiff ℝ 2 y₁) (hy₂ : ContDiff ℝ 2 y₂)
     (hxsol : ∀ z, equation x z = 0) (hy₁sol : ∀ z, equation y₁ z = 0)
     (hy₂sol : ∀ z, equation y₂ z = 0) (hh : ContDiff ℝ 2 h) (hh₀ : ∀ z, h z ≠ 0)
@@ -262,8 +274,7 @@ private theorem laplacian_log_norm_sq_eq_of_sectionValue_eq_mul {h : ℂ → ℂ
     Δ (fun z ↦ Real.log (‖h z‖ ^ 2)) = fun z ↦
       (‖h z‖ ^ 2 * (‖sectionValue y₁ z‖ ^ 2 * ‖sectionValue y₂ z‖ ^ 2) -
         ‖sectionValue y₁ z‖ ^ 2 - ‖sectionValue y₂ z‖ ^ 2 + 1) / 4 := by
-  have hw : ContDiff ℝ 2 fun z ↦ Real.log (‖h z‖ ^ 2) :=
-    (hh.norm_sq ℝ).log fun z ↦ pow_ne_zero 2 (norm_ne_zero_iff.2 (hh₀ z))
+  have hw : ContDiff ℝ 2 fun z ↦ Real.log (‖h z‖ ^ 2) := hh.log_norm_sq ℝ hh₀
   exact hw.continuous_laplacian.ext_on hdense
     (((((hh.continuous.norm.pow 2).mul ((continuous_sq_norm_sectionValue hy₁).mul
       (continuous_sq_norm_sectionValue hy₂))).sub (continuous_sq_norm_sectionValue hy₁)).sub
@@ -313,8 +324,7 @@ theorem norm_le_one_of_sectionValue_eq_mul {h : ℂ → ℂ}
     (hα : ∀ z, sectionValue x z = h z * (sectionValue y₁ z * sectionValue y₂ z))
     (hdense : Dense {z | sectionValue y₁ z * sectionValue y₂ z ≠ 0}) (z : ℂ) :
     ‖h z‖ ≤ 1 := by
-  have hw : ContDiff ℝ 2 fun z ↦ Real.log (‖h z‖ ^ 2) :=
-    (hh.norm_sq ℝ).log fun z ↦ pow_ne_zero 2 (norm_ne_zero_iff.2 (hh₀ z))
+  have hw : ContDiff ℝ 2 fun z ↦ Real.log (‖h z‖ ^ 2) := hh.log_norm_sq ℝ hh₀
   have hΔ := laplacian_log_norm_sq_eq_of_sectionValue_eq_mul hx hy₁ hy₂ hxsol hy₁sol hy₂sol hh
     hh₀ hα hdense
   -- Where `|h| > 1`, the right side is at least `(1 - |α_{y₁}|²) (1 - |α_{y₂}|²) ≥ 0`.
@@ -330,6 +340,19 @@ theorem norm_le_one_of_sectionValue_eq_mul {h : ℂ → ℂ}
     (tendsto_log_norm_sq_of_sectionValue_eq_mul hxlim hy₁lim hy₂lim hα) z
   rw [Real.log_nonpos_iff (by positivity)] at hw₀
   exact (pow_le_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1 hw₀
+
+/-- **The zeros of a field with a nowhere-vanishing ratio to two others.** If
+`α_x = h α_{y₁} α_{y₂}` for a continuous nowhere-vanishing `h`, and the sections of `y₁` and `y₂`
+have zero multiplicities `m₁` and `m₂`, then the section of `x` has zero multiplicities `m₁ + m₂`.
+This is the converse of `TauCeti.Vortex.exists_contDiff_sectionValue_eq_mul_mul_of_add`. -/
+theorem isZeroMultiplicity_sectionValue_of_eq_mul_mul {m₁ m₂ : ℂ → ℕ} {h : ℂ → ℂ}
+    (hh : Continuous h) (hh₀ : ∀ z, h z ≠ 0)
+    (hα : ∀ z, sectionValue x z = h z * (sectionValue y₁ z * sectionValue y₂ z))
+    (hm₁ : IsZeroMultiplicity (sectionValue y₁) m₁)
+    (hm₂ : IsZeroMultiplicity (sectionValue y₂) m₂) :
+    IsZeroMultiplicity (sectionValue x) (m₁ + m₂) := by
+  rw [funext hα]
+  exact (hm₁.mul hm₂).mul_left_of_continuous hh hh₀
 
 /-- **The product of two sections with finite divisors is nonzero on a dense set.** The zeros of
 `α_{y₁} α_{y₂}` lie in the finite set `D₁ + D₂`, so they have empty interior. -/
@@ -417,9 +440,7 @@ theorem norm_sectionValue_le_of_add {y : ℂ → EuclideanSpace ℝ (Fin 4)} {D�
     exists_contDiff_equation_eq_zero_isZeroMultiplicity (⟨D₂, rfl⟩ : Sym ℂ (Multiset.card D₂))
   have hy₂lim := tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hy₂fr
   have hy₂' : ContDiff ℝ 2 y₂ := hy₂.of_le (by simp)
-  have h₂ : ‖sectionValue y₂ z‖ ≤ 1 :=
-    (pow_le_one_iff_of_nonneg (norm_nonneg _) two_ne_zero).1
-      (sq_norm_sectionValue_le_one hy₂' hy₂sol hy₂lim z)
+  have h₂ : ‖sectionValue y₂ z‖ ≤ 1 := norm_sectionValue_le_one hy₂' hy₂sol hy₂lim z
   calc ‖sectionValue x z‖ ≤ ‖sectionValue y z‖ * ‖sectionValue y₂ z‖ :=
         norm_sectionValue_le_mul_of_add hx hy hy₂' hxsol hysol hy₂sol hxlim hylim hy₂lim hD hD₁
           hD₂ z
@@ -590,23 +611,25 @@ theorem tendsto_integral_abs_sq_norm_sectionValue_sub_mul {D₁ D₂ : Multiset 
     (continuous_sectionValue hy₂.continuous) hy₂lim
 
 /-- **A common decay rate for the defects of separated clusters.** For every rate `0 ≤ c < 1 / 2`
-there is a faster rate `b > c` such that, for every degree `m`, the defect `1 - |α|²` of a smooth
-plane vortex with the degree-`m` end framing and zero divisor `D` is nonnegative and at most
+there is a faster rate `c < b < 1 / 2` such that, for every degree `m`, the defect `1 - |α|²` of a
+smooth plane vortex with the degree-`m` end framing and zero divisor `D` is nonnegative and at most
 `K exp (-(b ρ))` wherever every zero is at distance at least `ρ`, with `K ≥ 0` depending only on
 `m` and `c`. The excess `b - c` is what the overlap of two such defects leaves over. -/
-private theorem exists_rate_one_sub_sq_norm_sectionValue_le_mul_exp {c : ℝ} (hc₀ : 0 ≤ c)
+theorem exists_rate_one_sub_sq_norm_sectionValue_le_mul_exp {c : ℝ} (hc₀ : 0 ≤ c)
     (hc : c < 1 / 2) :
-    ∃ b, c < b ∧ ∀ m : ℕ, ∃ K, 0 ≤ K ∧ ∀ (y : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ),
-      ContDiff ℝ ∞ y → (∀ z, equation y z = 0) →
-      Tendsto (fun z ↦ sectionValue y z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
-      IsZeroMultiplicity (sectionValue y) (Multiset.count · D) →
-      (∀ z, 0 ≤ 1 - ‖sectionValue y z‖ ^ 2) ∧
-        ∀ z ρ, (∀ a ∈ D, ρ ≤ ‖z - a‖) → 1 - ‖sectionValue y z‖ ^ 2 ≤ K * Real.exp (-(b * ρ)) := by
+    ∃ b, c < b ∧ b < 1 / 2 ∧ ∀ m : ℕ, ∃ K, 0 ≤ K ∧
+      ∀ (y : ℂ → EuclideanSpace ℝ (Fin 4)) (D : Multiset ℂ),
+        ContDiff ℝ ∞ y → (∀ z, equation y z = 0) →
+        Tendsto (fun z ↦ sectionValue y z * ((z / (‖z‖ : ℂ)) ^ m)⁻¹) (cocompact ℂ) (𝓝 1) →
+        IsZeroMultiplicity (sectionValue y) (Multiset.count · D) →
+        (∀ z, 0 ≤ 1 - ‖sectionValue y z‖ ^ 2) ∧
+          ∀ z ρ, (∀ a ∈ D, ρ ≤ ‖z - a‖) → 1 - ‖sectionValue y z‖ ^ 2 ≤ K * Real.exp (-(b * ρ)) := by
   set b : ℝ := (2 * c + 1) / 4
   have hcb : c < b := by simp only [b]; linarith
-  refine ⟨b, hcb, fun m ↦ ?_⟩
+  have hb : b < 1 / 2 := by simp only [b]; linarith
+  refine ⟨b, hcb, hb, fun m ↦ ?_⟩
   obtain ⟨K, hK₀, hK⟩ := exists_one_sub_normSq_le_mul_exp_of_forall_le_norm_sub m
-    (hc₀.trans hcb.le) (by simp only [b]; linarith)
+    (hc₀.trans hcb.le) hb
   refine ⟨K, hK₀, fun y D hy hsol hframe hD ↦ ⟨one_sub_sq_norm_sectionValue_nonneg
     (hy.of_le (by simp)) hsol (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe),
     fun z ρ hρ ↦ ?_⟩⟩
@@ -634,7 +657,7 @@ theorem exists_integral_one_sub_sq_norm_sectionValue_mul_one_sub_le_mul_exp (μ 
         ∫ z, (1 - ‖sectionValue y₁ z‖ ^ 2) * (1 - ‖sectionValue y₂ z‖ ^ 2) ∂μ ≤
           K * Real.exp (-(c * δ)) := by
   -- Both defects decay at the faster rate `b`; the excess `b - c` pays for the integral in `z`.
-  obtain ⟨b, hcb, hK⟩ := exists_rate_one_sub_sq_norm_sectionValue_le_mul_exp hc₀ hc
+  obtain ⟨b, hcb, -, hK⟩ := exists_rate_one_sub_sq_norm_sectionValue_le_mul_exp hc₀ hc
   obtain ⟨K₁, -, hK₁⟩ := hK m₁
   obtain ⟨K₂, -, hK₂⟩ := hK m₂
   refine ⟨K₁ * K₂ * (m₁ * ∫ z, Real.exp (-((b - c) * ‖z‖)) ∂μ),
@@ -926,24 +949,15 @@ theorem exists_one_sub_sq_norm_sectionValue_mul_one_sub_le_mul_exp (m₁ m₂ : 
         (1 - ‖sectionValue y₁ z‖ ^ 2) * (1 - ‖sectionValue y₂ z‖ ^ 2) ≤
           K * Real.exp (-(c * δ)) := by
   -- The excess `b - c` makes each of the `m₁` exponentials about the zeros of `D₁` at most one.
-  obtain ⟨b, hcb, hK⟩ := exists_rate_one_sub_sq_norm_sectionValue_le_mul_exp hc₀ hc
-  obtain ⟨K₁, hK₁₀, hK₁⟩ := hK m₁
-  obtain ⟨K₂, hK₂₀, hK₂⟩ := hK m₂
+  obtain ⟨b, hcb, -, hK⟩ := exists_rate_one_sub_sq_norm_sectionValue_le_mul_exp hc₀ hc
+  obtain ⟨K₁, -, hK₁⟩ := hK m₁
+  obtain ⟨K₂, -, hK₂⟩ := hK m₂
   refine ⟨K₁ * K₂ * m₁,
     fun y₁ y₂ D₁ D₂ hy₁ hy₂ hy₁sol hy₂sol hframe₁ hframe₂ hD₁ hD₂ δ hδ z ↦ ?_⟩
   obtain ⟨hf₀, hf⟩ := hK₁ y₁ D₁ hy₁ hy₁sol hframe₁ hD₁
   obtain ⟨hg₀, hg⟩ := hK₂ y₂ D₂ hy₂ hy₂sol hframe₂ hD₂
-  have h := mul_le_mul_exp_mul_sum_exp_of_forall_le_norm_sub hc₀ hcb hf₀ hg₀ hf hg hδ z
-  have hsum : (D₁.map fun a ↦ Real.exp (-((b - c) * ‖z - a‖))).sum ≤ m₁ := by
-    have h₁ := Multiset.sum_le_card_nsmul (D₁.map fun a ↦ Real.exp (-((b - c) * ‖z - a‖))) 1
-      fun r hr ↦ by
-        obtain ⟨a, -, rfl⟩ := Multiset.mem_map.1 hr
-        exact Real.exp_le_one_iff.2
-          (neg_nonpos.2 (mul_nonneg (sub_nonneg.2 hcb.le) (norm_nonneg _)))
-    rwa [Multiset.card_map, hD₁.card_eq_of_tendsto_mul_inv_pow hframe₁, nsmul_one] at h₁
-  calc _ ≤ _ := h
-    _ ≤ K₁ * K₂ * Real.exp (-(c * δ)) * m₁ := by gcongr
-    _ = K₁ * K₂ * m₁ * Real.exp (-(c * δ)) := by ring
+  have h := mul_le_mul_mul_card_mul_exp_of_forall_le_norm_sub hc₀ hcb hf₀ hg₀ hf hg hδ z
+  rwa [hD₁.card_eq_of_tendsto_mul_inv_pow hframe₁] at h
 
 /-- Off the discs of radius `√(m (16 m + 1) / (1 / 4))` about its zeros, a smooth plane vortex with
 the degree-`m` end framing has `|α|² > 3 / 4`. -/
@@ -1083,9 +1097,8 @@ private theorem neg_log_norm_sq_le {D : Multiset ℂ} {h : ℂ → ℂ} {L M ε 
   set u : ℂ → ℝ := -fun z ↦ Real.log (‖h z‖ ^ 2)
   set I : ℝ := ∫ z, |‖sectionValue x z‖ ^ 2 - ‖sectionValue y₁ z‖ ^ 2 * ‖sectionValue y₂ z‖ ^ 2|
   have hR : √S ^ 2 = S := Real.sq_sqrt (by positivity)
-  have ht₀ (z : ℂ) : 0 < ‖h z‖ ^ 2 := by have := hh₀ z; positivity
   have hM₀ : 0 ≤ M := (neg_log_sq_norm_nonneg (hh₁ z₀)).trans (hM z₀)
-  have hu : ContDiff ℝ 2 u := ((hh.norm_sq ℝ).log fun z ↦ (ht₀ z).ne').neg
+  have hu : ContDiff ℝ 2 u := (hh.log_norm_sq ℝ hh₀).neg
   -- Since `|h| ≤ 1`, `Δ u = ((1 - |h|²) s₁ s₂ - (1 - s₁) (1 - s₂)) / 4 ≥ -ε / 4`.
   have hΔu (z : ℂ) : -(ε / 4) ≤ Δ u z := by
     rw [laplacian_neg, Pi.neg_apply, hΔ]
@@ -1267,10 +1280,8 @@ theorem exists_abs_sq_norm_sectionValue_sub_mul_le_mul_exp (m₁ m₂ : ℕ) {c 
     hy₁sol hy₂sol hxlim hy₁lim hy₂lim hD hD₁ hD₂ z) 2
   rw [mul_pow] at hup
   -- `|α_{y₁}|² |α_{y₂}|² - |α_x|² ≤ K ε |α_{y₁}|² |α_{y₂}|² ≤ max K 0 ε`, as `|α_{y_i}| ≤ 1`.
-  have hs₁ := sq_norm_sectionValue_le_one hy₁' hy₁sol hy₁lim z
-  have hs₂ := sq_norm_sectionValue_le_one hy₂' hy₂sol hy₂lim z
-  have hs : ‖sectionValue y₁ z‖ ^ 2 * ‖sectionValue y₂ z‖ ^ 2 ≤ 1 :=
-    (mul_le_mul hs₁ hs₂ (by positivity) zero_le_one).trans_eq (mul_one 1)
+  have hs := sq_norm_sectionValue_mul_sq_norm_sectionValue_le_one hy₁' hy₂' hy₁sol hy₂sol hy₁lim
+    hy₂lim z
   have hε : 0 ≤ max K 0 * Real.exp (-(c * δ)) := by positivity
   rw [abs_of_nonpos (sub_nonpos.2 hup)]
   nlinarith [mul_le_mul_of_nonneg_right (le_max_left K 0) (Real.exp_pos (-(c * δ))).le,

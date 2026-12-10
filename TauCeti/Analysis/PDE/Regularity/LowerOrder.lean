@@ -39,8 +39,7 @@ dimension and the normalization of the Haar measure.
   (`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_ae_abs_le`).
 * For `c ≥ 0`, De Giorgi's local boundedness supplies `M`, and the constant becomes
   `C R^(-α) (1 + γR²/λ) R^(-n/2) ‖u‖_{L²(Ω)}`
-  (`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder`). In particular the precise
-  representative is continuous on `Ω` (`TauCeti.PDE.continuousOn_preciseRepresentative_lowerOrder`).
+  (`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder`).
 
 Without a drift, `b = 0` and `σ = 0`; without a mass term, `c = 0` and `γ = 0`, which is
 `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_drift`.
@@ -54,7 +53,9 @@ gain, `R^(2 - n/r) ‖f‖_{Lʳ(Ω)} / λ` and `R^(1 - n/q) ‖F‖_{L^q(Ω)} / 
 through local boundedness with data
 (`TauCeti.PDE.exists_ae_abs_value_le_mul_add_lowerOrder_of_memLp_add_divergence`), for `c ≥ 0`
 (`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder_of_memLp_add_divergence`). The
-results for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = 0` above are the case `f = 0`, `F = 0`.
+results for `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = 0` above are the case `f = 0`, `F = 0`. Local
+boundedness and the Hölder estimate for `c` of either sign, and the continuity of weak solutions
+that follows, are in `TauCeti.Analysis.PDE.Regularity.LowerOrder.SignChangingMass`.
 
 ## The argument
 
@@ -99,8 +100,6 @@ on the balls of radius `R / (4N)` centred in `B(x₀, R/2)`, countably many of w
   sign.
 * `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_lowerOrder`: **De Giorgi's theorem with
   lower-order terms**, for `c ≥ 0`.
-* `TauCeti.PDE.continuousOn_preciseRepresentative_lowerOrder`: continuity of weak solutions, for
-  `c ≥ 0`.
 * `TauCeti.PDE.exists_ae_abs_value_le_mul_add_of_memLp_add_divergence` and
   `TauCeti.PDE.exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence`: local
   boundedness and De Giorgi's theorem for `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ`, the case `b = 0`, `c = 0`.
@@ -322,7 +321,7 @@ theorem exists_forall_energyFormH1_eq_zero_ae_abs_sub_le_lowerOrder_add_divergen
     (energyFormH1_restrictL_zero_mass_eq_setIntegral_sub_setIntegral_inner hB
       measure_ball_lt_top.ne hcoeffB hcB hr
       (mul_two_sub_lt_two_mul_of_lt_two_mul (Nat.cast_nonneg _) hr1 hrn) hf hcuLp hu)
-    hρ subset_rfl hsmall
+    subset_rfl hsmall
   refine ⟨g, hg, ?_⟩
   filter_upwards [hug, W1p.value_restrictL_ae hB u] with y hy hyr
   rw [hyr] at hy
@@ -375,7 +374,7 @@ private theorem exists_ae_abs_value_le_mul_add_lowerOrder_add_divergence_of_two_
     hsmall
   have hlam := h.pos
   obtain ⟨g, hg, hug⟩ :=
-    hsplit h ha hb hc hb_bound hc_bound hc_nonneg hf hF hu hR hball hsmall
+    hsplit h ha hb hc hb_bound hc_bound hc_nonneg hf hF hu hball hsmall
   set Q := R ^ (-(Fintype.card ι : ℝ) / 2) * √(∫ x in ball x₀ R, W1p.value u x ^ 2 ∂mu)
   set P := (R ^ (2 - (Fintype.card ι : ℝ) / r) * (eLpNorm f r (mu.restrict (ball x₀ R))).toReal +
     R ^ (1 - (Fintype.card ι : ℝ) / q) * (eLpNorm F q (mu.restrict (ball x₀ R))).toReal) / lam
@@ -1074,38 +1073,6 @@ theorem exists_holderOnWith_preciseRepresentative_lowerOrder (σ : ℝ) :
     MemLp.zero MemLp.zero (fun v => by simp [hu v]) hR hRK hβR
   simp only [eLpNorm_zero, ENNReal.toReal_zero, mul_zero, add_zero, zero_div] at hhol₀
   exact hhol₀
-
-/-- **Continuity of weak solutions with lower-order terms.** Let `n` be the dimension. Let `a` be
-measurable and uniformly elliptic on `Ω`, let `b` be measurable and bounded, let `c` be measurable
-and bounded with `c ≥ 0` on `Ω`, and let `u ∈ H¹(Ω)` be a weak solution of
-`-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu + c u = 0`. Then the precise representative of `u`, which agrees with `u`
-almost everywhere on `Ω`, is continuous on `Ω`. -/
-theorem continuousOn_preciseRepresentative_lowerOrder
-    {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
-    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ} {beta gamma : ℝ}
-    {u : W1p mu Omega 2}
-    (h : UniformlyEllipticOn (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam)
-    (ha : AEStronglyMeasurable a (mu.restrict Omega))
-    (hb : AEStronglyMeasurable b (mu.restrict Omega))
-    (hc : AEStronglyMeasurable c (mu.restrict Omega))
-    (hb_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta)
-    (hc_bound : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖c x‖ ≤ gamma)
-    (hc_nonneg : ∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), 0 ≤ c x)
-    (hu : ∀ v : W1p0 mu Omega 2, energyFormH1 a b c u (v : W1p mu Omega 2) = 0) :
-    ContinuousOn (preciseRepresentative mu (W1p.value u)) Omega := by
-  intro x hx
-  obtain ⟨ε, hε, hsub⟩ := nhds_basis_closedBall.mem_iff.1 (Omega.isOpen.mem_nhds hx)
-  have hε2 : 0 < ε / 2 := half_pos hε
-  have hK : cthickening (ε / 2) (closedBall x (ε / 2)) ⊆ (Omega : Set (EuclideanSpace ℝ ι)) := by
-    rw [cthickening_closedBall hε2.le hε2.le, add_halves]
-    exact hsub
-  -- The drift bound `σ = β (ε/2) / λ` of the ball.
-  obtain ⟨α, _C, hα, -, -, hhol⟩ :=
-    exists_holderOnWith_preciseRepresentative_lowerOrder (mu := mu) (lam := lam) (Lam := Lam)
-      (beta * (ε / 2) / lam)
-  exact (((hhol h ha hb hc hb_bound hc_bound hc_nonneg hu hε2 hK
-    (div_mul_cancel₀ _ h.pos.ne').ge).continuousOn hα).continuousAt
-      (closedBall_mem_nhds x hε2)).continuousWithinAt
 
 /-! ### The equation `-∂ᵢ(aⁱʲ ∂ⱼu) = f + ∂ᵢFⁱ` without lower-order terms -/
 

@@ -79,7 +79,7 @@ open TauCeti.Complex (realChart realChart_inv_involutive tendsto_realChart_inv_c
 
 namespace TauCeti.SmoothTwoForm.Compatible
 
-open Bundle Floer
+open _root_.Bundle Floer
 
 variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace G] {I : ModelWithCorners ℝ E G} [I.Boundaryless] [TopologicalSpace M]

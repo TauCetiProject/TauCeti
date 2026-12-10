@@ -58,6 +58,8 @@ lemma exists_epi_coproduct_free_uliftCoyoneda {C : Type u} [Category.{v} C]
   have (c : C) : Epi (p.app c) := (AddCommGrpCat.epi_iff_surjective _).mpr fun x ↦ by
     let i : ι := ⟨c, x⟩
     -- The generator of the identity `c ⟶ c` in the summand indexed by `i` maps to `x`.
+    -- The `show` exposes the free functor value as a `FreeAddCommGroup` so the coproduct
+    -- injection accepts its generator without unfolding at `implicit` transparency.
     refine ⟨(Sigma.ι (fun j ↦ R j ⋙ AddCommGrpCat.free) i).app c
       (show (R i ⋙ AddCommGrpCat.free).obj c from FreeAddCommGroup.of ((e i).homEquiv (𝟙 c))),
       ?_⟩
