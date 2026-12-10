@@ -179,36 +179,39 @@ coprime to the modulus. -/
 noncomputable def coprimeMoebiusTerm (q d : ℕ) : ℝ :=
   if d.Coprime q then (μ d : ℝ) * (1 / (d : ℝ) ^ 2) else 0
 
+/-- The coprime Möbius term is the reciprocal-square weighted coefficient on coprime
+indices and zero elsewhere. -/
+theorem coprimeMoebiusTerm_def (q d : ℕ) :
+    coprimeMoebiusTerm q d = if d.Coprime q then (μ d : ℝ) * (1 / (d : ℝ) ^ 2) else 0 := (rfl)
+
 /-- At an index coprime to the modulus, the term is the Möbius coefficient divided by its
 square. -/
-theorem coprimeMoebiusTerm_of_coprime {q d : ℕ} (h : d.Coprime q) :
+@[simp] theorem coprimeMoebiusTerm_of_coprime {q d : ℕ} (h : d.gcd q = 1) :
     coprimeMoebiusTerm q d = (μ d : ℝ) * (1 / (d : ℝ) ^ 2) := by
-  unfold coprimeMoebiusTerm
-  exact ite_eq_left h
+  rw [coprimeMoebiusTerm_def, ite_eq_left (Nat.coprime_iff_gcd_eq_one.mpr h)]
 
 /-- At an index sharing a factor with the modulus, the term is zero. -/
 @[simp] theorem coprimeMoebiusTerm_of_not_coprime {q d : ℕ} (h : ¬d.Coprime q) :
     coprimeMoebiusTerm q d = 0 := by
-  unfold coprimeMoebiusTerm
-  exact ite_eq_right h
+  rw [coprimeMoebiusTerm_def, ite_eq_right h]
 
 /-- The coprime Möbius term at index zero vanishes for every modulus. -/
 @[simp] theorem coprimeMoebiusTerm_zero_right (q : ℕ) : coprimeMoebiusTerm q 0 = 0 := by
   by_cases h : Nat.Coprime 0 q
-  · rw [coprimeMoebiusTerm_of_coprime h]
+  · rw [coprimeMoebiusTerm_of_coprime (Nat.coprime_iff_gcd_eq_one.mp h)]
     simp
   · exact coprimeMoebiusTerm_of_not_coprime h
 
 /-- The coprime Möbius term at index one is one for every modulus. -/
 @[simp high] theorem coprimeMoebiusTerm_one_right (q : ℕ) : coprimeMoebiusTerm q 1 = 1 := by
-  rw [coprimeMoebiusTerm_of_coprime (Nat.coprime_one_left q)]
+  rw [coprimeMoebiusTerm_of_coprime (Nat.gcd_one_left q)]
   simp
 
 /-- The coprime Möbius term is bounded in norm by the reciprocal square. -/
 theorem norm_coprimeMoebiusTerm_le (q d : ℕ) :
     ‖coprimeMoebiusTerm q d‖ ≤ 1 / (d : ℝ) ^ 2 := by
   by_cases h : d.Coprime q
-  · rw [Real.norm_eq_abs, coprimeMoebiusTerm_of_coprime h]
+  · rw [Real.norm_eq_abs, coprimeMoebiusTerm_of_coprime (Nat.coprime_iff_gcd_eq_one.mp h)]
     exact (ArithmeticFunction.abs_moebius_mul_le d _).trans_eq (abs_of_nonneg (by positivity))
   · rw [coprimeMoebiusTerm_of_not_coprime h, norm_zero]
     positivity
@@ -231,6 +234,16 @@ theorem abs_tsum_coprimeMoebiusTerm_sub_sum_le (q T : ℕ) (hT : 0 < T) :
   simpa only [Nat.cast_add, Nat.cast_one, ← add_assoc] using
     tsum_one_div_natCast_add_add_one_sq_le hT
 
+/-- For every modulus, the coprime Möbius series has absolute value at most two. -/
+theorem abs_tsum_coprimeMoebiusTerm_le (q : ℕ) :
+    |∑' d : ℕ, coprimeMoebiusTerm q d| ≤ 2 := by
+  have hTail := abs_tsum_coprimeMoebiusTerm_sub_sum_le q 1 one_pos
+  have hsum : ∑ d ∈ Finset.range (1 + 1), coprimeMoebiusTerm q d = 1 := by
+    simp [Finset.sum_range_succ]
+  rw [hsum, Nat.cast_one, div_one, abs_le] at hTail
+  rw [abs_le]
+  constructor <;> linarith
+
 /-- At exponent two, the Möbius series over integers coprime to a positive modulus equals
 `6 / π²` times the reciprocal Euler factors at primes dividing the modulus. -/
 theorem tsum_coprime_moebius_div_sq (q : ℕ) (hq : 0 < q) :
@@ -252,7 +265,7 @@ theorem tsum_coprime_moebius_div_sq (q : ℕ) (hq : 0 < q) :
     · simp [_root_.LSeries.term]
     · by_cases hc : d.Coprime q
       · have hu := (ZMod.isUnit_iff_coprime d q).mpr hc
-        rw [coprimeMoebiusTerm_of_coprime hc]
+        rw [coprimeMoebiusTerm_of_coprime (Nat.coprime_iff_gcd_eq_one.mp hc)]
         simp [_root_.LSeries.term, hd, MulChar.one_apply hu, div_eq_mul_inv]
       · have hu : ¬IsUnit (d : ZMod q) := mt (ZMod.isUnit_iff_coprime d q).mp hc
         rw [coprimeMoebiusTerm_of_not_coprime hc]

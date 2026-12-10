@@ -55,7 +55,7 @@ private theorem abs_weighted_card_sub_le_one {q a : ℕ} (ha : a.Coprime q)
     have hCard := Nat.card_Ioc_filter_modEq_filter_dvd (q := q) (a := a) (u := d ^ 2) (X := X)
     have he : (X / q) * coprimeMoebiusTerm q d =
         (ArithmeticFunction.moebius d : ℝ) * (X / ((d ^ 2 : ℕ) : ℝ) / q) := by
-      simp only [coprimeMoebiusTerm_of_coprime hcop, Nat.cast_pow]
+      simp only [coprimeMoebiusTerm_of_coprime (Nat.coprime_iff_gcd_eq_one.mp hcop), Nat.cast_pow]
       ring
     rw [residueInterval, hCard, he, ← mul_sub]
     refine (ArithmeticFunction.abs_moebius_mul_le _ _).trans ?_
@@ -69,18 +69,6 @@ private theorem abs_weighted_card_sub_le_one {q a : ℕ} (ha : a.Coprime q)
         exact ha
       exact hcop (hn'.of_dvd_left ((dvd_pow_self d two_ne_zero).trans hdn))
     simp [hEmpty, hcop]
-
-private theorem sum_range_filter_sq_dvd_moebius_eq_ite {n L : ℕ} (hn : n ≠ 0)
-    (hL : ∀ d : ℕ, d ^ 2 ∣ n → d ≤ L) :
-    ∑ d ∈ Finset.range (L + 1) with d ^ 2 ∣ n, (ArithmeticFunction.moebius d : ℝ) =
-      if Squarefree n then 1 else 0 := by
-  have hfilter : {d ∈ Finset.range (L + 1) | d ^ 2 ∣ n} =
-      {d ∈ n.divisors | d ^ 2 ∣ n} := by
-    ext d
-    simp only [Finset.mem_filter, Finset.mem_range, Nat.mem_divisors]
-    exact ⟨fun hd ↦ ⟨⟨(dvd_pow_self d two_ne_zero).trans hd.2, hn⟩, hd.2⟩,
-      fun hd ↦ ⟨Nat.lt_succ_of_le (hL d hd.2), hd.2⟩⟩
-  rw [hfilter, ArithmeticFunction.sum_divisors_filter_sq_dvd_moebius_eq_ite]
 
 private theorem abs_squarefree_card_sub_div_mul_sum_le {q a : ℕ} (ha : a.Coprime q)
     {X : ℝ} (hX₀ : 0 ≤ X) :
@@ -105,7 +93,7 @@ private theorem abs_squarefree_card_sub_div_mul_sum_le {q a : ℕ} (ha : a.Copri
       _ = ∑ n ∈ S, ∑ d ∈ D, (if d ^ 2 ∣ n then (ArithmeticFunction.moebius d : ℝ) else 0) := by
         refine Finset.sum_congr rfl fun n hn => ?_
         rw [← Finset.sum_filter]
-        exact (sum_range_filter_sq_dvd_moebius_eq_ite
+        exact (ArithmeticFunction.sum_range_filter_sq_dvd_moebius_eq_ite
           (mem_residueInterval hX₀ |>.mp hn).1.ne' (hDvd n hn)).symm
       _ = ∑ d ∈ D, ∑ n ∈ S, (if d ^ 2 ∣ n then (ArithmeticFunction.moebius d : ℝ) else 0) :=
         Finset.sum_comm
@@ -138,6 +126,12 @@ private theorem div_mul_one_div_natFloor_sqrt_le_two_mul_sqrt {q : ℕ} (hq : 0 
     _ = (Real.sqrt X / (⌊Real.sqrt X⌋₊ : ℝ)) * Real.sqrt X := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_right hratio (Real.sqrt_nonneg X)
 
+private theorem squarefree_residue_density_mul_eq_div_mul_tsum {q : ℕ} (hq : 0 < q) (X : ℝ) :
+    ((6 / Real.pi ^ 2) / q * ∏ p ∈ q.primeFactors, (1 - 1 / (p : ℝ) ^ 2)⁻¹) * X =
+      (X / q) * ∑' d : ℕ, coprimeMoebiusTerm q d := by
+  rw [tsum_coprime_moebius_div_sq q hq]
+  ring
+
 private theorem abs_squarefree_residue_count_sub_le_of_one_le {q a : ℕ} (hq : 0 < q)
     (ha : a.Coprime q) {X : ℝ} (hX : 1 ≤ X) :
     |(({n : ℕ | 0 < n ∧ (n : ℝ) ≤ X ∧ Squarefree n ∧ n % q = a % q}.ncard : ℝ) -
@@ -164,12 +158,7 @@ private theorem abs_squarefree_residue_count_sub_le_of_one_le {q a : ℕ} (hq : 
     dsimp only [M, Z]
     rw [← mul_sub, abs_mul, abs_of_nonneg hXq, abs_sub_comm]
     exact mul_le_mul_of_nonneg_left (abs_tsum_coprimeMoebiusTerm_sub_sum_le q T hT) hXq
-  have hMain : Z = ((6 / Real.pi ^ 2) / q *
-      ∏ p ∈ q.primeFactors, (1 - 1 / (p : ℝ) ^ 2)⁻¹) * X := by
-    dsimp only [Z]
-    rw [tsum_coprime_moebius_div_sq q hq]
-    ring
-  rw [hSet, Set.ncard_coe_finset, ← hMain]
+  rw [hSet, Set.ncard_coe_finset, squarefree_residue_density_mul_eq_div_mul_tsum hq]
   have hTle : (T : ℝ) ≤ Real.sqrt X := Nat.floor_le (Real.sqrt_nonneg X)
   calc
     _ ≤ |((S.filter Squarefree).card : ℝ) - M| + |M - Z| := abs_sub_le _ _ _
@@ -177,6 +166,29 @@ private theorem abs_squarefree_residue_count_sub_le_of_one_le {q a : ℕ} (hq : 
       add_le_add (abs_squarefree_card_sub_div_mul_sum_le ha hX₀)
         (hTailError.trans (div_mul_one_div_natFloor_sqrt_le_two_mul_sqrt hq hX))
     _ ≤ _ := by linarith only [hTle, hsqrt]
+
+private theorem squarefree_residue_set_eq_empty_of_lt_one {q a : ℕ} {X : ℝ} (hX : X < 1) :
+    {n : ℕ | 0 < n ∧ (n : ℝ) ≤ X ∧ Squarefree n ∧ n % q = a % q} = ∅ := by
+  apply Set.eq_empty_iff_forall_notMem.mpr
+  intro n hn
+  have hn₁ : (1 : ℝ) ≤ n := by exact_mod_cast hn.1
+  exact (not_le_of_gt hX) (hn₁.trans hn.2.1)
+
+private theorem abs_squarefree_residue_count_sub_le_of_lt_one {q a : ℕ} (hq : 0 < q)
+    {X : ℝ} (hX : 0 ≤ X) (hsmall : X < 1) :
+    |(({n : ℕ | 0 < n ∧ (n : ℝ) ≤ X ∧ Squarefree n ∧ n % q = a % q}.ncard : ℝ) -
+      ((6 / Real.pi ^ 2) / q * ∏ p ∈ q.primeFactors, (1 - 1 / (p : ℝ) ^ 2)⁻¹) * X)| ≤
+      4 * Real.sqrt X := by
+  rw [squarefree_residue_set_eq_empty_of_lt_one hsmall, Set.ncard_empty, Nat.cast_zero, zero_sub,
+    abs_neg, squarefree_residue_density_mul_eq_div_mul_tsum hq, abs_mul,
+    abs_of_nonneg (by positivity : 0 ≤ X / (q : ℝ))]
+  have hq₁ : (1 : ℝ) ≤ q := by exact_mod_cast hq
+  have hxq := div_le_self hX hq₁
+  have hxs : X ≤ Real.sqrt X := Real.le_sqrt_of_sq_le (by nlinarith)
+  calc
+    _ ≤ (X / q) * 2 := mul_le_mul_of_nonneg_left (abs_tsum_coprimeMoebiusTerm_le q) (by positivity)
+    _ ≤ X * 2 := by gcongr
+    _ ≤ _ := by linarith [Real.sqrt_nonneg X]
 
 public section
 
@@ -190,8 +202,9 @@ theorem abs_squarefree_residue_count_sub_le {q a : ℕ} (ha : a.Coprime q)
       ((6 / Real.pi ^ 2) / q * ∏ p ∈ q.primeFactors, (1 - 1 / (p : ℝ) ^ 2)⁻¹) * X)| ≤
       4 * Real.sqrt X := by
   classical
-  rcases le_or_gt 1 X with hlarge | hsmall
-  · rcases Nat.eq_zero_or_pos q with rfl | hq
+  rcases Nat.eq_zero_or_pos q with rfl | hq
+  · simp only [Nat.cast_zero, div_zero, zero_mul, sub_zero]
+    rcases le_or_gt 1 X with hlarge | hsmall
     · have ha₁ : a = 1 := by simpa using ha
       subst a
       have hset : {n : ℕ | 0 < n ∧ (n : ℝ) ≤ X ∧ Squarefree n ∧ n % 0 = 1 % 0} =
@@ -200,38 +213,14 @@ theorem abs_squarefree_residue_count_sub_le {q a : ℕ} (ha : a.Coprime q)
         simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, Nat.mod_zero]
         exact ⟨fun h ↦ h.2.2.2, fun h ↦ by subst n; simp [hlarge]⟩
       rw [hset, Set.ncard_singleton]
-      simp only [Nat.cast_one, Nat.cast_zero, div_zero, zero_mul, sub_zero, abs_one]
+      simp only [Nat.cast_one, abs_one]
       linarith [Real.one_le_sqrt.mpr hlarge]
+    · simp only [squarefree_residue_set_eq_empty_of_lt_one hsmall, Set.ncard_empty,
+        Nat.cast_zero, abs_zero]
+      positivity
+  · rcases le_or_gt 1 X with hlarge | hsmall
     · exact abs_squarefree_residue_count_sub_le_of_one_le hq ha hlarge
-  have hset : {n : ℕ | 0 < n ∧ (n : ℝ) ≤ X ∧ Squarefree n ∧ n % q = a % q} = ∅ := by
-    apply Set.eq_empty_iff_forall_notMem.mpr
-    intro n hn
-    have hn₁ : (1 : ℝ) ≤ n := by exact_mod_cast hn.1
-    linarith [hn.2.1]
-  rw [hset, Set.ncard_empty, Nat.cast_zero, zero_sub, abs_neg]
-  rcases Nat.eq_zero_or_pos q with rfl | hq
-  · simp only [Nat.cast_zero, div_zero, zero_mul, abs_zero]
-    positivity
-  have hTail := abs_tsum_coprimeMoebiusTerm_sub_sum_le q 1 one_pos
-  have hsum : ∑ d ∈ Finset.range (1 + 1), coprimeMoebiusTerm q d = 1 := by
-    simp [Finset.sum_range_succ]
-  rw [hsum, Nat.cast_one, div_one] at hTail
-  have hSeries : |∑' d : ℕ, coprimeMoebiusTerm q d| ≤ 2 := by
-    rw [abs_le] at hTail ⊢
-    constructor <;> linarith
-  have hmain :
-      ((6 / Real.pi ^ 2) / q * ∏ p ∈ q.primeFactors, (1 - 1 / (p : ℝ) ^ 2)⁻¹) * X =
-        (∑' d : ℕ, coprimeMoebiusTerm q d) * (X / q) := by
-    rw [tsum_coprime_moebius_div_sq q hq]
-    ring
-  have hq₁ : (1 : ℝ) ≤ q := by exact_mod_cast hq
-  have hxq := div_le_self hX hq₁
-  have hxs : X ≤ Real.sqrt X := Real.le_sqrt_of_sq_le (by nlinarith)
-  rw [hmain, abs_mul, abs_of_nonneg (by positivity : 0 ≤ X / (q : ℝ))]
-  calc
-    _ ≤ 2 * (X / q) := mul_le_mul_of_nonneg_right hSeries (by positivity)
-    _ ≤ 2 * X := by gcongr
-    _ ≤ _ := by linarith [Real.sqrt_nonneg X]
+    · exact abs_squarefree_residue_count_sub_le_of_lt_one hq hX hsmall
 
 end
 
