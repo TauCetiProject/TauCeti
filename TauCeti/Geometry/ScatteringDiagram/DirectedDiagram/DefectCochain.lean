@@ -88,6 +88,7 @@ private theorem IsAdapted.pathProduct_toPath_eq_noncommProd_of_singleton
   rw [segmentPathProduct_eq_prod_of_crossingTimes _ _ _ _ [t] (by simp)]
   · simp only [List.reverse_singleton, List.map_singleton, List.prod_singleton,
       crossingEventProduct_eq_crossingWalls, wallCoverPrefunctor_obj_val]
+    -- The products have identical factors, and their commutativity proofs are irrelevant.
     rfl
   · intro s hs
     obtain ⟨j, hj⟩ := (mem_orderedCrossingTimes _ _).mp hs
@@ -119,15 +120,18 @@ private theorem IsAdapted.pathProduct_toPath_eq_of_positive_crossings
     exact AffineSubspace.direction_le (affineSpan_mono ℝ hsub)
   obtain ⟨c, hcν⟩ :=
     Submodule.mem_span_singleton.mp (Module.Dual.mem_span_singleton_of_ker_le_ker hle)
-  simp only [← hcν, LinearMap.smul_apply, smul_eq_mul, crossingExponent,
-    mul_pos_iff_of_pos_right hv, mul_pos_iff_of_pos_right hv']
-  rfl
+  have hexponent : crossingExponent (c * ν (y.val - x.val)) =
+      crossingExponent (c * ν (y'.val - x'.val)) :=
+    if_congr ((mul_pos_iff_of_pos_right hv).trans (mul_pos_iff_of_pos_right hv').symm) rfl rfl
+  simp only [← hcν, LinearMap.smul_apply, smul_eq_mul]
+  exact congrArg (fun n : ℤ => projection (k + 1) (D.wall j).label ^ n) hexponent
 
 namespace ChamberTrivialization
 
 variable {A : D.IsAdapted (k + 1) C} (T : ChamberTrivialization A)
 
-/-- The corrected path product evaluated in the central Lie kernel. -/
+/-- The logarithm, in the central Lie kernel, of the path product gauged by the endpoint
+chamber lifts. -/
 def logPathDefect {x y : WallComplement (fun Q : C.walls => (Q : Set V))}
     (p : AdmissiblePLPath x y) : K :=
   ⟨log (T.pathDefect p : BCHGroup (d.truncatedLie ℒℚ (k + 1))),
@@ -182,6 +186,18 @@ private theorem exists_positive_wall_segment (Q : C.walls) {ν : V →ₗ[ℝ] �
   rw [map_sub] at hx hy ⊢
   linarith
 
+private theorem crossing_value_between_endpoints
+    {x y : WallComplement (fun W : C.walls => (W : Set V))} {Q : C.walls} {t : ℝ}
+    (ht : (Q, t) ∈ crossings x y) (ν : V →ₗ[ℝ] ℝ) (hv : 0 < ν (y.val - x.val)) :
+    ν x.val < ν (AffineMap.lineMap x.val y.val t) ∧
+      ν (AffineMap.lineMap x.val y.val t) < ν y.val := by
+  have htI := mem_Ioo_of_mem_crossings ht
+  have hxy : ν x.val < ν y.val := sub_pos.mp (by simpa only [map_sub] using hv)
+  have hvalue : ν (AffineMap.lineMap x.val y.val t) = AffineMap.lineMap (ν x.val) (ν y.val) t :=
+    ν.toAffineMap.apply_lineMap _ _ _
+  rw [hvalue]
+  exact ⟨(left_lt_lineMap_iff_lt htI.1).mpr hxy, (lineMap_lt_right_iff_lt htI.2).mpr hxy⟩
+
 private theorem chamber_eq_of_positive_crossings
     {x y x' y' : WallComplement (fun W : C.walls => (W : Set V))}
     (e : x ⟶ y) (e' : x' ⟶ y') {Q : C.walls} {t t' : ℝ}
@@ -193,33 +209,13 @@ private theorem chamber_eq_of_positive_crossings
     (A.mem_interior_chamber x) (A.mem_interior_chamber y) e ht
   have ⟨hxs', hys'⟩ := C.wall_subset_of_crossings_eq_singleton A.support_eq_univ
     (A.mem_interior_chamber x') (A.mem_interior_chamber y') e' ht'
-  let p := AffineMap.lineMap x.val y.val t
-  let q := AffineMap.lineMap x'.val y'.val t'
   have hc := ht.symm ▸ mem_singleton (Q, t)
   have hc' := ht'.symm ▸ mem_singleton (Q, t')
   have hp := (mem_crossings x y Q t).mp hc |>.2
   have hq := (mem_crossings x' y' Q t').mp hc' |>.2
   have hpq := ν.apply_eq_of_direction_le_ker hν.ge hp hq
-  have htI := mem_Ioo_of_mem_crossings hc
-  have htI' := mem_Ioo_of_mem_crossings hc'
-  have hpv : ν p = AffineMap.lineMap (ν x.val) (ν y.val) t :=
-    ν.toAffineMap.apply_lineMap _ _ _
-  have hqv : ν q = AffineMap.lineMap (ν x'.val) (ν y'.val) t' :=
-    ν.toAffineMap.apply_lineMap _ _ _
-  have hxy : ν x.val < ν y.val := sub_pos.mp (by simpa only [map_sub] using hv)
-  have hxy' : ν x'.val < ν y'.val := sub_pos.mp (by simpa only [map_sub] using hv')
-  have hx : ν x.val < ν p := by
-    rw [hpv]
-    exact (left_lt_lineMap_iff_lt htI.1).mpr hxy
-  have hy : ν p < ν y.val := by
-    rw [hpv]
-    exact (lineMap_lt_right_iff_lt htI.2).mpr hxy
-  have hx' : ν x'.val < ν q := by
-    rw [hqv]
-    exact (left_lt_lineMap_iff_lt htI'.1).mpr hxy'
-  have hy' : ν q < ν y'.val := by
-    rw [hqv]
-    exact (lineMap_lt_right_iff_lt htI'.2).mpr hxy'
+  have ⟨hx, hy⟩ := crossing_value_between_endpoints hc ν hv
+  have ⟨hx', hy'⟩ := crossing_value_between_endpoints hc' ν hv'
   refine ⟨Subtype.ext (C.eq_of_wall_subset_of_pos A.support_eq_univ Q.property
     (A.chamber x).property (A.chamber x').property hxs hxs' hp
     (A.mem_interior_chamber x) (A.mem_interior_chamber x')
@@ -318,7 +314,7 @@ def defectPresentation (σ : C.walls → OrientedCell h 1)
   let := Fintype.ofFinite C.walls
   exact ∑ Q, Finsupp.single (σ Q) (T.wallDefect Q (σ Q) (hσ Q))
 
-/-- The presentation has one term for each oriented wall cell. -/
+/-- The presentation has one term for each wall `Q`, at its chosen oriented cell `σ Q`. -/
 theorem defectPresentation_def (σ : C.walls → OrientedCell h 1)
     (hσ : ∀ Q, (σ Q).carrier = (Q : Set V)) :
     let := Fintype.ofFinite C.walls

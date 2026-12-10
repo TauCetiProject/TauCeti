@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Convex.PolyhedralComplex.WallChambers
+public import TauCeti.Geometry.Convex.PolyhedralComplex.Chamber
 public import TauCeti.Geometry.ScatteringDiagram.Path.Complex
 
 /-!
@@ -13,7 +13,10 @@ public import TauCeti.Geometry.ScatteringDiagram.Path.Complex
 
 The first wall crossed by an admissible segment is a face of the source chamber. The
 corresponding last-wall statement follows by reversing the segment. In particular a segment
-with a single crossing determines two incident chambers.
+with a single crossing determines two incident chambers. For the related local incidence
+construction, see
+[Mei's chamber incidence construction](https://github.com/yuma-mizuno-lean/Mei/blob/b8e87a259d4a511370e5f8365cc9bc604614d979/Mei/Geometry/Convex/PolyhedralComplex/Incidence.lean)
+(Apache-2.0, copyright 2026 Mei contributors, original author Codex).
 -/
 
 public section

@@ -147,6 +147,23 @@ theorem Convex.zero_mem_interior_iff_interior_nonempty {𝕜 E : Type*} [Divisio
     simp [← two_smul 𝕜]
   exact hv' ▸ hs (hsymm x (interior_subset hx)) (interior_subset hv) h2 h2 (add_halves 1)
 
+/-- If a linear functional takes a larger value at an interior point of a convex set than
+at `p` in the set, there is such an interior point in every positive-radius ball about `p`. -/
+theorem Convex.exists_mem_interior_ball_of_linearMap_sub_pos
+    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {P : Set V} (hP : Convex ℝ P)
+    {p a : V} (hp : p ∈ P) (ha : a ∈ interior P) {ν : V →ₗ[ℝ] ℝ}
+    (hν : 0 < ν (a - p)) {r : ℝ} (hr : 0 < r) :
+    ∃ b ∈ interior P, b ∈ Metric.ball p r ∧ 0 < ν (b - p) := by
+  have hlim : Tendsto (AffineMap.lineMap p a) (𝓝[>] (0 : ℝ)) (𝓝 p) := by
+    simpa using AffineMap.lineMap_continuous.continuousAt.tendsto.mono_left
+      (nhdsWithin_le_nhds : 𝓝[>] (0 : ℝ) ≤ 𝓝 0)
+  have hsmall : ∀ᶠ t : ℝ in 𝓝[>] 0, t ∈ Ioo (0 : ℝ) 1 := Ioo_mem_nhdsGT zero_lt_one
+  obtain ⟨t, ht, hball⟩ := (hsmall.and (hlim.eventually (Metric.ball_mem_nhds p hr))).exists
+  refine ⟨_, hP.openSegment_self_interior_subset_interior hp ha
+    (lineMap_mem_openSegment ℝ p a ht), hball, ?_⟩
+  rw [AffineMap.lineMap_apply, vadd_eq_add, add_sub_cancel_right, map_smul, smul_eq_mul]
+  exact mul_pos ht.1 hν
+
 namespace Affine.Simplex
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {n : ℕ}
