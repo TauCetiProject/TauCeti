@@ -23,7 +23,8 @@ an `mProd`-strongly measurable function on `ι × Ω` whenever `T ×ˢ A` is `mP
 
 Finite-support approximation transfers between strongly measurable functions whenever
 convergence of the constant zero sequence to the first implies convergence to the second. A
-function that is strongly measurable for a σ-algebra with finitely many sets has finite range.
+function that is strongly measurable for a σ-algebra with finitely many sets has finite range,
+and a simple function is strongly measurable for any σ-algebra containing its fibres.
 
 ## Main results
 
@@ -40,6 +41,8 @@ function that is strongly measurable for a σ-algebra with finitely many sets ha
   approximation using convergence of constant zero sequences.
 * `MeasureTheory.StronglyMeasurable.finite_range_of_finite_measurableSet`: a function that is
   strongly measurable for a finite σ-algebra has finite range.
+* `MeasureTheory.SimpleFunc.stronglyMeasurable_of_measurableSet_fiber`: a simple function is
+  strongly measurable for every σ-algebra for which its nonempty fibres are measurable.
 -/
 
 public section
@@ -154,6 +157,18 @@ theorem StronglyMeasurable.finite_range_of_finite_measurableSet {α β : Type*}
     exact hf.measurableSet_eq_fun stronglyMeasurable_const
   · rintro _ ⟨x, rfl⟩ _ ⟨x', rfl⟩ h
     simpa using (Set.ext_iff.1 h x).1 (by simp)
+
+/-- A simple function for one σ-algebra is strongly measurable for another σ-algebra `m₂` as soon
+as each of its nonempty fibres is `m₂`-measurable. -/
+theorem SimpleFunc.stronglyMeasurable_of_measurableSet_fiber {α β : Type*} [TopologicalSpace β]
+    {m₁ m₂ : MeasurableSpace α} (f : @SimpleFunc α m₁ β)
+    (hf : ∀ x ∈ Set.range f, MeasurableSet[m₂] (f ⁻¹' {x})) : StronglyMeasurable[m₂] f := by
+  refine @SimpleFunc.stronglyMeasurable α β m₂ _
+    ⟨f, fun x ↦ ?_, @SimpleFunc.finite_range α β m₁ f⟩
+  by_cases hx : x ∈ Set.range f
+  · exact hf x hx
+  · rw [Set.preimage_singleton_eq_empty.2 hx]
+    exact @MeasurableSet.empty α m₂
 
 end MeasureTheory
 

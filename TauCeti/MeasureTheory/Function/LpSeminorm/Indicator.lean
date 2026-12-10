@@ -42,7 +42,11 @@ sequence of measurable sets bounds `‖f‖_p` (`TauCeti.eLpNorm_le_of_forall_eL
 If `μ` is σ-finite on a sub-σ-algebra `m`, a function in `Lᵖ`, `p < ∞`, has arbitrarily small
 `Lᵖ` seminorm off some `m`-measurable set of finite measure
 (`MeasureTheory.MemLp.exists_eLpNorm_indicator_compl_lt_of_sigmaFinite_trim`). This is the
-`m`-measurable form of Mathlib's `MeasureTheory.MemLp.exists_eLpNorm_indicator_compl_lt`.
+`m`-measurable form of Mathlib's `MeasureTheory.MemLp.exists_eLpNorm_indicator_compl_lt`. One
+such set serves finitely many functions at once
+(`MeasureTheory.exists_forall_eLpNorm_indicator_compl_lt_of_sigmaFinite_trim`). For `1 ≤ p`, the
+seminorm of a function is at most its seminorm off a measurable set plus its seminorm on the set
+(`MeasureTheory.eLpNorm_le_eLpNorm_indicator_compl_add_eLpNorm_restrict`).
 -/
 
 public section
@@ -204,3 +208,30 @@ theorem MeasureTheory.MemLp.exists_eLpNorm_indicator_compl_lt_of_sigmaFinite_tri
   rwa [eLpNorm_indicator_eq_eLpNorm_restrict (hm _ hsm).compl.nullMeasurableSet,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp_top hf.aestronglyMeasurable.restrict, one_div,
     ENNReal.rpow_inv_lt_iff (ENNReal.toReal_pos hp₀ hp_top)]
+
+/-- For `1 ≤ p`, the `Lᵖ` seminorm of `f` is at most the sum of the seminorm of `f` cut off outside
+a measurable set `s` and the seminorm of `f` on `s`. -/
+theorem MeasureTheory.eLpNorm_le_eLpNorm_indicator_compl_add_eLpNorm_restrict {α E : Type*}
+    [MeasurableSpace α] [NormedAddCommGroup E] {μ : Measure α} {s : Set α} (hs : MeasurableSet s)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) (f : α → E) :
+    eLpNorm f p μ ≤ eLpNorm (sᶜ.indicator f) p μ + eLpNorm f p (μ.restrict s) := by
+  rw [← eLpNorm_indicator_eq_eLpNorm_restrict hs.nullMeasurableSet]
+  conv_lhs => rw [← s.indicator_compl_add_self f]
+  exact eLpNorm_add_le hp
+
+/-- If `μ` is σ-finite on a sub-σ-algebra `m`, finitely many functions in `Lᵖ`, `p < ∞`, have
+arbitrarily small `Lᵖ` seminorms off one common `m`-measurable set of finite measure. -/
+theorem MeasureTheory.exists_forall_eLpNorm_indicator_compl_lt_of_sigmaFinite_trim
+    {α ι E : Type*} {m m0 : MeasurableSpace α} [NormedAddCommGroup E] {μ : Measure α}
+    (hm : m ≤ m0) [SigmaFinite (μ.trim hm)] {p : ℝ≥0∞} (hp_top : p ≠ ∞) (I : Finset ι)
+    {f : ι → α → E} (hf : ∀ i ∈ I, MemLp (f i) p μ) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ s, MeasurableSet[m] s ∧ μ s < ∞ ∧ ∀ i ∈ I, eLpNorm (sᶜ.indicator (f i)) p μ < ε := by
+  choose! t ht hμt htε using fun i hi ↦
+    (hf i hi).exists_eLpNorm_indicator_compl_lt_of_sigmaFinite_trim hm hp_top hε
+  have hS : MeasurableSet[m] (⋃ i ∈ I, t i) := Finset.measurableSet_biUnion I ht
+  refine ⟨⋃ i ∈ I, t i, hS, (measure_biUnion_finset_le I t).trans_lt (ENNReal.sum_lt_top.2 hμt),
+    fun i hi ↦ ?_⟩
+  -- Off the union, `f i` is also cut off outside `t i`.
+  have hsub : (⋃ i ∈ I, t i)ᶜ ⊆ (t i)ᶜ := Set.compl_subset_compl.2 (Set.subset_biUnion_of_mem hi)
+  rw [← Set.inter_eq_left.2 hsub, ← Set.indicator_indicator]
+  exact (eLpNorm_indicator_le _ (hm _ hS).compl.nullMeasurableSet).trans_lt (htε i hi)
