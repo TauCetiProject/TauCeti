@@ -88,4 +88,9 @@ theorem inner_symmetrized_apply (T : V →L[𝕜] V) (x : V) :
       simp only [sub_apply, inner_sub_left, mul_def, comp_apply, adjoint_inner_left,
         one_def, id_apply, inner_self_eq_norm_sq_to_K]
 
+/-- The real quadratic form of the symmetrized smoother is the decrease in squared error norm. -/
+theorem re_inner_symmetrized_apply (T : V →L[𝕜] V) (x : V) :
+    RCLike.re ⟪T.symmetrized x, x⟫_𝕜 = ‖x‖ ^ 2 - ‖(1 - T) x‖ ^ 2 := by
+  simp only [T.inner_symmetrized_apply, map_sub, ← RCLike.ofReal_pow, RCLike.ofReal_re]
+
 end ContinuousLinearMap
