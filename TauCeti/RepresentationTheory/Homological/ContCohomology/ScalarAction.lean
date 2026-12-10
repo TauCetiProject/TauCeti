@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RepresentationTheory.Continuous.TopRep.EqToHom
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Additive
-public import TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Comparison
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.RestrictScalars
 
 /-!
@@ -21,8 +20,7 @@ the scalars, each `r : R` gives a `G`-equivariant endomorphism `r • ·` of `M`
 coefficient maps (`TauCeti.ContinuousCohomology.continuousCohomologyFunctor_additive`) make this a
 module structure, installed here as an instance on the `ℤ`-object itself. The map induced by a
 compatible pair whose coefficient map commutes with the scalars is `R`-linear for it, and so are
-coefficient maps, restriction to a subgroup, and inflation from a quotient `G ⧸ N`, whose
-coefficients `M ^ N` are an `R`-module as well. At `R = ℤ` the action is the `ℤ`-module structure
+coefficient maps and restriction to a subgroup. At `R = ℤ` the action is the `ℤ`-module structure
 of the cohomology object.
 
 For a discrete `X : TopRep R G` over a commutative ring `R`, the cohomology
@@ -52,9 +50,6 @@ this identification carries one `R`-module structure to the other.
   `TauCeti.ContinuousCohomology.map_ofDiscreteModulePair_smul`: the map `Hⁿ(G, M) ⟶ Hⁿ(H, N)` of a
   compatible pair whose coefficient map commutes with the scalars is `R`-linear.
 * `TauCeti.ContinuousCohomology.res_smul`: restriction to a subgroup is `R`-linear.
-* `TauCeti.ContinuousCohomology.infl_coeffMap_ofDiscreteModuleQuotient_smul`: inflation
-  `Hⁿ(G ⧸ N, M ^ N) ⟶ Hⁿ(G, M)`, read through the coefficient dictionary
-  `TauCeti.ofDiscreteModuleQuotient`, is `R`-linear.
 
 ## Implementation notes
 
@@ -72,11 +67,9 @@ The design, in which the cohomology is defined once for abelian groups and the `
 structure is supplied by instances where it exists, follows David Loeffler's advice in
 [#Riemann-Hypothesis > Library design discrepancies between RH/Mathlib/TauCeti](https://leanprover.zulipchat.com/#narrow/channel/658556-Riemann-Hypothesis/topic/Library.20design.20discrepancies.20between.20RH.2FMathlib.2FTauCeti/near/643780293).
 It builds on the existing Tau Ceti files
-`TauCeti.RepresentationTheory.Homological.ContCohomology.Additive` (additivity of coefficient maps),
-`TauCeti.RepresentationTheory.Homological.ContCohomology.RestrictScalars` (the additive
-identification `ofDiscreteModuleRestrictScalarsIntEquiv`) and
-`TauCeti.RepresentationTheory.Homological.ContCohomology.Inflation.Comparison` (inflation read
-through the coefficient dictionary as the map of a compatible pair).
+`TauCeti.RepresentationTheory.Homological.ContCohomology.Additive` (additivity of coefficient maps)
+and `TauCeti.RepresentationTheory.Homological.ContCohomology.RestrictScalars` (the additive
+identification `ofDiscreteModuleRestrictScalarsIntEquiv`).
 -/
 
 public section
@@ -250,30 +243,6 @@ theorem res_smul (S : Subgroup G) (n : ℕ) (r : R)
     (fun _ _ ↦ rfl) n r x
 
 end Map
-
-section Infl
-
-variable {R : Type w} [Semiring R] {G : Type v} [Group G] [TopologicalSpace G]
-  [IsTopologicalGroup G] {M : Type v} [AddCommGroup M] [Module R M] [TopologicalSpace M]
-  [DiscreteTopology M] [DistribMulAction G M] [SMulCommClass G R M] (N : Subgroup G) [N.Normal]
-
-/-- **Inflation is `R`-linear.** Inflation `Hⁿ(G ⧸ N, M ^ N) ⟶ Hⁿ(G, M)`, read through the
-coefficient dictionary `ofDiscreteModuleQuotient` between `M ^ N` and the canonical
-`N`-invariants of `M`, commutes with the actions of `R`. The scalars act on `M ^ N` as on `M`
-(`TauCeti.moduleFixedPointsAddSubgroup`). -/
-theorem infl_coeffMap_ofDiscreteModuleQuotient_smul (n : ℕ) (r : R)
-    (x : continuousCohomology n (ofDiscreteModule ℤ (G ⧸ N) (FixedPoints.addSubgroup N M))) :
-    infl N (ofDiscreteModule ℤ G M) n (coeffMap (ofDiscreteModuleQuotient G M N) n (r • x)) =
-      r • infl N (ofDiscreteModule ℤ G M) n (coeffMap (ofDiscreteModuleQuotient G M N) n x) := by
-  -- Read through the dictionary, inflation is the map of the compatible pair of `G → G ⧸ N` and
-  -- the inclusion `M ^ N ↪ M`, which is `R`-linear.
-  rw [← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
-    ContCohomology.coeffMap_ofDiscreteModuleQuotient_comp_infl]
-  exact map_ofDiscreteModulePair_smul (Subgroup.quotientMkContinuousMonoidHom N)
-    { (FixedPoints.addSubgroup N M).subtype with map_smul' := fun _ _ ↦ rfl }
-    N.fixedPoints_subtype_quotientMk_smul n r x
-
-end Infl
 
 end ContinuousCohomology
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
+public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.Algebra.Ring.Action.Submonoid
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.GroupTheory.GroupAction.Hom
@@ -61,7 +62,8 @@ developed in `TauCeti/Topology/Algebra/GroupAction/FixedPoints.lean`.
 * `TauCeti.moduleFixedPointsAddSubmonoid` and `TauCeti.moduleFixedPointsAddSubgroup`: the fixed
   points `M ^ K` are an `R`-module when the action of `K` on the `R`-module `M` commutes with the
   scalars, and for normal `H` the actions of `G` and `G ⧸ H` on `M ^ H` commute with the scalars
-  (`TauCeti.smulCommClassQuotientFixedPointsAddSubgroup`).
+  (`TauCeti.smulCommClassQuotientFixedPointsAddSubgroup`); the inclusion `M ^ K ↪ M` is then
+  `R`-linear (`TauCeti.fixedPointsLinearSubtype`).
 * `TauCeti.coe_quotient_smul_fixedPoints_subgroup`: the multiplicative counterpart of the last
   coercion lemma, for the `G ⧸ H`-action on the fixed-point subgroup of a distributive action on
   a group.
@@ -348,6 +350,25 @@ instance (priority := 100) moduleFixedPointsAddSubgroup :
 theorem coe_smul_fixedPoints_addSubgroup_of_smulCommClass (r : R)
     (m : FixedPoints.addSubgroup K M) :
     ((r • m : FixedPoints.addSubgroup K M) : M) = r • (m : M) :=
+  rfl
+
+variable (R) in
+/-- The `R`-linear inclusion of `M ^ K` into `M`. -/
+@[expose] def fixedPointsLinearSubtype : FixedPoints.addSubgroup K M →ₗ[R] M where
+  toAddHom := (FixedPoints.addSubgroup K M).subtype.toAddHom
+  map_smul' _ _ := rfl
+
+/-- The `R`-linear inclusion of `M ^ K` is the inclusion of the additive subgroup. -/
+@[simp]
+theorem toAddMonoidHom_fixedPointsLinearSubtype :
+    (fixedPointsLinearSubtype R : FixedPoints.addSubgroup K M →ₗ[R] M).toAddMonoidHom =
+      (FixedPoints.addSubgroup K M).subtype :=
+  rfl
+
+/-- The `R`-linear inclusion of `M ^ K` does not move an element of `M`. -/
+@[simp]
+theorem fixedPointsLinearSubtype_apply (m : FixedPoints.addSubgroup K M) :
+    fixedPointsLinearSubtype R m = (m : M) :=
   rfl
 
 variable {G : Type*} [Group G] [DistribMulAction G M] [SMulCommClass G R M] {H : Subgroup G}
