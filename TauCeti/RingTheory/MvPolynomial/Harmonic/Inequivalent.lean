@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.SpecialOrthogonalGroup.FinTwo.RealRotation
 public import TauCeti.RingTheory.MvPolynomial.Harmonic.Orthogonal
@@ -21,12 +20,9 @@ For `n ≥ 3` the dimension of `H_l` is strictly increasing in `l`
 (`MvPolynomial.strictMono_finrank_harmonicSubmodule`), so the two spaces are not even isomorphic
 as vector spaces. For `n = 2` the spaces `H_l` with `l ≥ 1` are all planes, and the argument uses
 the action of a rotation. Over a field of characteristic zero with a square root `a` of `-1`,
-the powers `(X₀ + a X₁)^l` and `(X₀ - a X₁)^l` span `H_l`, and the substitution along
-`!![c, s; -s, c]` multiplies them by `(c - a s)^l` and `(c + a s)^l`. Hence this substitution
-`T` satisfies the quadratic relation
-
-`T² q = ((c - a s)^l + (c + a s)^l) T q - (c² + s²)^l q` on `H_l`.
-
+the substitution `T` along `!![c, s; -s, c]` satisfies the quadratic relation
+`T² q = ((c - a s)^l + (c + a s)^l) T q - (c² + s²)^l q` on `H_l`
+(`MvPolynomial.linearSubst_linearSubst_of_mem_harmonicSubmodule_fin_two`).
 Over `ℝ`, by passing to `ℂ`, the rotation by `θ` satisfies `T² p = 2 cos (l θ) T p - p` on `H_l`:
 it acts on `H_l` with the eigenvalues `e^{± i l θ}`, and `2 cos (l θ)` is its trace for `l ≥ 1`.
 At `θ = π / (l + l')` the numbers `cos (l θ)` and `cos (l' θ)` differ when `l ≠ l'`, which
@@ -34,8 +30,6 @@ excludes an intertwining isomorphism.
 
 ## Main results
 
-* `MvPolynomial.linearSubst_linearSubst_of_mem_harmonicSubmodule_fin_two`: the quadratic relation
-  of the substitution along `!![c, s; -s, c]` on `H_l`.
 * `MvPolynomial.linearSubst_linearSubst_cos_sin_of_mem_harmonicSubmodule` and
   `MvPolynomial.harmonicRep_harmonicRep_of_coe_eq_planeRotation`: over `ℝ`, the rotation by
   `θ` satisfies `T² p = 2 cos (l θ) T p - p` on `H_l`.
@@ -56,37 +50,6 @@ public section
 open Matrix
 
 namespace MvPolynomial
-
-section Field
-
-variable {K : Type*} [Field K] [CharZero K] {a : K}
-
-/-- Over a field of characteristic zero with a square root `a` of `-1`, the substitution `T`
-along `!![c, s; -s, c]` satisfies on the harmonic homogeneous polynomials of degree `l` in two
-variables the quadratic relation `T² q = ((c - a s)^l + (c + a s)^l) T q - (c² + s²)^l q`: it
-multiplies `(X₀ + a X₁)^l` by `(c - a s)^l` and `(X₀ - a X₁)^l` by `(c + a s)^l`. -/
-theorem linearSubst_linearSubst_of_mem_harmonicSubmodule_fin_two (ha : a ^ 2 = -1) (c s : K)
-    {l : ℕ} {q : MvPolynomial (Fin 2) K} (hq : q ∈ harmonicSubmodule (Fin 2) K l) :
-    linearSubst !![c, s; -s, c] (linearSubst !![c, s; -s, c] q) =
-      C ((c - a * s) ^ l + (c + a * s) ^ l) * linearSubst !![c, s; -s, c] q -
-        C ((c ^ 2 + s ^ 2) ^ l) * q := by
-  have hneg : (X 0 - C a * X 1 : MvPolynomial (Fin 2) K) = X 0 + C (-a) * X 1 := by
-    rw [map_neg, neg_mul, sub_eq_add_neg]
-  have hcs : c ^ 2 + s ^ 2 = (c - a * s) * (c + a * s) := by linear_combination s ^ 2 * ha
-  rw [harmonicSubmodule_fin_two_eq_span ha] at hq
-  obtain ⟨x, y, rfl⟩ := Submodule.mem_span_pair.1 hq
-  -- The two generators are eigenvectors of the substitution.
-  have hT (b : K) (hb : b ^ 2 = -1) (z : K) :
-      linearSubst !![c, s; -s, c] (z • (X 0 + C b * X 1 : MvPolynomial (Fin 2) K) ^ l) =
-        (c - b * s) ^ l • z • (X 0 + C b * X 1 : MvPolynomial (Fin 2) K) ^ l := by
-    rw [map_smul, map_pow, linearSubst_X_add_C_mul_X hb, mul_pow, ← map_pow, ← smul_eq_C_mul,
-      smul_comm]
-  rw [hneg, hcs, mul_pow, map_add, hT a ha, hT (-a) (by rw [neg_sq, ha]), map_add, map_smul,
-    hT a ha, map_smul, hT (-a) (by rw [neg_sq, ha])]
-  simp only [smul_eq_C_mul, map_add, map_mul, map_pow, map_sub, map_neg]
-  ring
-
-end Field
 
 section Real
 
