@@ -10,6 +10,8 @@ public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.Ring
 public import TauCeti.Topology.Algebra.InfiniteSum.Constructions
+import Mathlib.Algebra.BigOperators.Group.Finset.Interval
+import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Data.ZMod.FinEquiv
@@ -59,6 +61,8 @@ the two-sided partial sums `∑_{a < j ≤ b} f j`.
   to `a`; this is how a conditionally convergent series such as an alternating one is summed from
   its pairs. It is adapted from `tendsto_of_tendsto_even_odd` in `DLMF/Gamma/RationalSeries.lean`
   of B. Braams, `lean-DLMF`, <https://github.com/bjbraams/lean-DLMF>.
+* `Summable.hasSum_int_sub_sub_one`: a summable family of differences `g j - g (j - 1)` over `ℤ`
+  telescopes to the difference of the limits of `g` at `+∞` and `-∞`.
 -/
 
 public section
@@ -281,3 +285,37 @@ theorem HasSum.tendsto_sum_nat_of_even_add_odd_of_tendsto_zero {a : M}
   · exact hN₁ k (by omega)
 
 end PairedPartialSums
+
+section Telescoping
+
+open Filter Topology
+
+/-- **A telescoping sum over the integers.** If the differences `g j - g (j - 1)` of a family
+`g` indexed by `ℤ` are summable, and `g` tends to `a` at `+∞` and to `b` at `-∞`, then they sum
+to `a - b`. Summability of the differences is needed: the symmetric partial sums of
+`g j = (-1) ^ j / (|j| + 1)` telescope, while the differences are not summable. -/
+theorem Summable.hasSum_int_sub_sub_one {G : Type*} [AddCommGroup G] [TopologicalSpace G]
+    [IsTopologicalAddGroup G] {g : ℤ → G} {a b : G}
+    (hg : Summable fun j ↦ g j - g (j - 1)) (ha : Tendsto g atTop (𝓝 a))
+    (hb : Tendsto g atBot (𝓝 b)) : HasSum (fun j ↦ g j - g (j - 1)) (a - b) := by
+  have hsum (N : ℕ) : ∑ j ∈ Finset.Ico (-N : ℤ) N, (g j - g (j - 1)) =
+      g (N - 1) - g (-N - 1) := by
+    simpa only [neg_sub_neg, add_sub_cancel_right] using
+      Finset.sum_Ico_int_sub N (fun j ↦ -g (j - 1))
+  have h₁ : Tendsto (fun N : ℕ ↦ g (N - 1) - g (-N - 1)) atTop
+      (𝓝 (∑' j, (g j - g (j - 1)))) :=
+    (hg.hasSum.comp Finset.tendsto_Ico_neg).congr hsum
+  have hp : Tendsto (fun N : ℕ ↦ (N : ℤ) - 1) atTop atTop :=
+    tendsto_atTop_add_const_right _ (-1) tendsto_natCast_atTop_atTop
+  have hm : Tendsto (fun N : ℕ ↦ -(N : ℤ) - 1) atTop atBot :=
+    tendsto_atBot_add_const_right _ (-1)
+      (tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop)
+  have h₂ : Tendsto (fun N : ℕ ↦ g (N - 1) - g (-N - 1)) atTop (𝓝 (a - b)) :=
+    (ha.comp hp).sub (hb.comp hm)
+  -- The two limits of the symmetric partial sums are inseparable, so they have the same
+  -- neighbourhoods; `HasSum` is convergence of the finite partial sums to the given point.
+  have h := tendsto_nhds_unique_inseparable h₁ h₂
+  have hs := hg.hasSum
+  rwa [HasSum, h.nhds_eq] at hs
+
+end Telescoping

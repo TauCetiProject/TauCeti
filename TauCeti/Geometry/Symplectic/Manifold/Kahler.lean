@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Complex.AlmostComplexStructure
 public import TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
-public import TauCeti.Geometry.Symplectic.Manifold.Nijenhuis
+public import TauCeti.Geometry.Symplectic.Manifold.Nijenhuis.Pullback
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
 public import TauCeti.Geometry.Symplectic.StandardCompatible
 
@@ -36,6 +36,8 @@ is stated on the real carrier `SmoothTwoForm I M` with `TauCeti.SmoothForm.IsClo
 * `TauCeti.SmoothTwoForm.isKahler_ofComplexManifold_iff`: on a complex manifold, a two-form is
   Kähler for the almost complex structure of the manifold exactly when it is closed and
   compatible, since that structure is integrable.
+* `TauCeti.SmoothTwoForm.IsKahler.pullback`: Kähler pairs pull back along diffeomorphisms, possibly
+  between manifolds with different models.
 * `TauCeti.SmoothTwoForm.IsKahler.mpullback_ofComplexManifold`: the pullback of a Kähler form
   along a holomorphic immersion of complex manifolds, in particular its restriction to a complex
   submanifold, is Kähler.
@@ -94,6 +96,17 @@ theorem IsKahler.isNondegenerate (h : form.IsKahler J) : form.IsNondegenerate :=
 /-- **A Kähler form is symplectic.** -/
 theorem IsKahler.isSymplectic (h : form.IsKahler J) : form.IsSymplectic :=
   ⟨h.isClosed, h.isNondegenerate⟩
+
+variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+  [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+  [IsManifold I' ∞ N] {σ : SmoothTwoForm I' N} {K : SmoothAlmostComplexStructure I' N}
+
+/-- **Kähler pairs pull back along diffeomorphisms**: if `(σ, K)` is a Kähler pair on `N` and
+`h : M ≃ₘ N` is a diffeomorphism, then `(h^* σ, h^* K)` is a Kähler pair on `M`. -/
+theorem IsKahler.pullback (hσ : σ.IsKahler K) (h : M ≃ₘ⟮I, I'⟯ N) :
+    IsKahler (SmoothForm.mpullback h h.contMDiff σ) (K.pullback h) :=
+  ⟨hσ.isClosed.mpullback h h.contMDiff, hσ.compatible.pullback h,
+    (SmoothAlmostComplexStructure.nijenhuis_pullback_eq_zero_iff h K).2 hσ.nijenhuis_eq_zero⟩
 
 end SmoothTwoForm
 
