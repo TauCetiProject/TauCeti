@@ -33,8 +33,8 @@ open Finset LaurentPolynomial
 
 namespace TauCeti
 
-/-- Shifting the quantum integer by its lowest exponent gives the geometric sum in `v²`:
-`v^(n-1) [n]_v = 1 + v² + ⋯ + v^(2(n-1))`. -/
+/-- Multiplying the quantum integer by `v^(n-1)` gives the finite geometric sum in `v²`:
+`v^(n-1) [n]_v = 1 + v² + ⋯ + v^(2(n-1))`, with the empty sum at `n = 0`. -/
 theorem T_mul_laurentQuantumInteger_natCast (n : ℕ) :
     T ((n : ℤ) - 1) * laurentQuantumInteger n = ∑ j ∈ range n, T (2 * (j : ℤ)) := by
   rw [laurentQuantumInteger_natCast_eq_sum, mul_sum]
@@ -52,13 +52,11 @@ theorem prod_sum_T_two_mul_eq_T_mul_laurentQuantumFactorial (n : ℕ) :
   | succ n ih =>
     have h : (T ((n + 1).choose 2 : ℤ) : ℤ[T;T⁻¹]) =
         T (n.choose 2 : ℤ) * T (((n + 1 : ℕ) : ℤ) - 1) := by
-      rw [← T_add, Nat.choose_succ_succ, Nat.choose_one_right]
-      push_cast
-      ring_nf
+      simp only [Nat.choose_succ_succ, Nat.choose_one_right, Nat.cast_add, Nat.cast_one,
+        add_sub_cancel_right, T_add, mul_comm]
     rw [prod_Icc_succ_top (by omega), ih, ← T_mul_laurentQuantumInteger_natCast,
       laurentQuantumFactorial_succ, h]
-    push_cast
-    ring
+    ac_rfl
 
 /-- **The Poincaré polynomial of `Sₙ` at `v²`**: the length generating function of the symmetric
 group in `ℤ[v, v⁻¹]` is `∑_{w ∈ Sₙ} v^(2ℓ(w)) = v^(n(n-1)/2) [n]_v!`. -/

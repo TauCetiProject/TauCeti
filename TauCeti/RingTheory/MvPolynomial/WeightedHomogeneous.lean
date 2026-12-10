@@ -621,7 +621,8 @@ theorem IsWeightedHomogeneous.weightedHomogeneousComponent_add_mul_right {M : Ty
     weightedHomogeneousComponent w (n + d) (p * q) = weightedHomogeneousComponent w n p * q := by
   classical
   rw [← coe_decompose_weightedHomogeneousSubmodule, ← coe_decompose_weightedHomogeneousSubmodule]
-  exact DirectSum.coe_decompose_mul_add_of_right_mem _ hq
+  exact DirectSum.coe_decompose_mul_add_of_right_mem _
+    ((mem_weightedHomogeneousSubmodule _ _ _ _).mpr hq)
 
 section ConstantWeight
 
@@ -632,6 +633,7 @@ is homogeneity of degree `m`, and no nonzero polynomial has a weight outside `c 
 
 /-- For a common nonzero integer weight `c`, weighted homogeneity of weight `c * m` is
 homogeneity of degree `m`. -/
+@[simp]
 theorem isWeightedHomogeneous_const_mul_iff {c : ℤ} (hc : c ≠ 0) {p : MvPolynomial σ R}
     (m : ℕ) : p.IsWeightedHomogeneous (fun _ ↦ c) (c * m) ↔ p.IsHomogeneous m := by
   simp only [IsHomogeneous, IsWeightedHomogeneous, Finsupp.weight_const, nsmul_eq_mul,
@@ -647,6 +649,7 @@ theorem IsWeightedHomogeneous.eq_zero_of_forall_const_mul_ne {c d : ℤ} {p : Mv
 
 /-- For a common nonzero integer weight `c`, the polynomials of weight `c * m` are the
 homogeneous polynomials of degree `m`. -/
+@[simp]
 theorem weightedHomogeneousSubmodule_const_mul {c : ℤ} (hc : c ≠ 0) (m : ℕ) :
     weightedHomogeneousSubmodule R (fun _ : σ ↦ c) (c * m) = homogeneousSubmodule σ R m := by
   ext p
@@ -655,7 +658,8 @@ theorem weightedHomogeneousSubmodule_const_mul {c : ℤ} (hc : c ≠ 0) (m : ℕ
 /-- For a common integer weight `c`, the polynomials of a weight `d` outside `c • ℕ` vanish. -/
 theorem weightedHomogeneousSubmodule_const_eq_bot {c d : ℤ} (hd : ∀ m : ℕ, c * m ≠ d) :
     weightedHomogeneousSubmodule R (fun _ : σ ↦ c) d = ⊥ :=
-  (Submodule.eq_bot_iff _).2 fun _ hp ↦ IsWeightedHomogeneous.eq_zero_of_forall_const_mul_ne hp hd
+  (Submodule.eq_bot_iff _).2 fun _ hp ↦
+    ((mem_weightedHomogeneousSubmodule _ _ _ _).mp hp).eq_zero_of_forall_const_mul_ne hd
 
 end ConstantWeight
 

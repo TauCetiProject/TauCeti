@@ -137,7 +137,8 @@ theorem coe_artinMonomialBasis_repr_weightedHomogeneousComponent (c d : ℤ)
   -- times `b a`; these components are again symmetric.
   let s : ArtinExponent n → symmetricSubalgebra (Fin n) R := fun a ↦
     ⟨weightedHomogeneousComponent (fun _ ↦ c) (d - c * ∑ i, (a i : ℕ)) (b.repr p a),
-      (b.repr p a).property.weightedHomogeneousComponent c _⟩
+      (mem_symmetricSubalgebra _).mpr
+        (((mem_symmetricSubalgebra _).mp (b.repr p a).property).weightedHomogeneousComponent c _)⟩
   have hp : weightedHomogeneousComponent (fun _ ↦ c) d p = ∑ a, s a • b a := by
     conv_lhs => rw [← b.sum_repr p]
     rw [map_sum]
@@ -174,8 +175,10 @@ def artinWeightedHomogeneousEquiv (c d : ℤ) :
       ((a : ArtinExponent n) →
         symmetricWeightedHomogeneousSubmodule (Fin n) R c (d - c * ∑ i, (a i : ℕ))) where
   toFun p a := ⟨(artinMonomialBasis R n).repr p a,
-    mem_symmetricWeightedHomogeneousSubmodule.mpr ⟨((artinMonomialBasis R n).repr p a).property,
-      isWeightedHomogeneous_iff_forall_artinMonomialBasis_repr.mp p.property a⟩⟩
+    mem_symmetricWeightedHomogeneousSubmodule.mpr ⟨(mem_symmetricSubalgebra _).mp
+      ((artinMonomialBasis R n).repr p a).property,
+      isWeightedHomogeneous_iff_forall_artinMonomialBasis_repr.mp
+        ((mem_weightedHomogeneousSubmodule _ _ _ _).mp p.property) a⟩⟩
   map_add' p q := by
     ext a
     simp
@@ -187,7 +190,8 @@ def artinWeightedHomogeneousEquiv (c d : ℤ) :
     simp only [LinearEquiv.coe_toLinearMap] at h
     simp [h]
   invFun g := ⟨∑ a, (g a : MvPolynomial (Fin n) R) * artinMonomialBasis R n a,
-    isWeightedHomogeneous_sum_mul_artinMonomialBasis _ fun a ↦
+    (mem_weightedHomogeneousSubmodule _ _ _ _).mpr <|
+      isWeightedHomogeneous_sum_mul_artinMonomialBasis _ fun a ↦
       (mem_symmetricWeightedHomogeneousSubmodule.mp (g a).property).2⟩
   left_inv p := by
     ext1
@@ -197,7 +201,8 @@ def artinWeightedHomogeneousEquiv (c d : ℤ) :
     funext a
     ext1
     have h : ∑ a, (g a : MvPolynomial (Fin n) R) * artinMonomialBasis R n a =
-        ∑ a, (⟨g a, (mem_symmetricWeightedHomogeneousSubmodule.mp (g a).property).1⟩ :
+        ∑ a, (⟨g a, (mem_symmetricSubalgebra _).mpr
+          (mem_symmetricWeightedHomogeneousSubmodule.mp (g a).property).1⟩ :
           symmetricSubalgebra (Fin n) R) • artinMonomialBasis R n a := by
       simp only [Subalgebra.smul_def, smul_eq_mul]
     simp only [h, Basis.repr_sum_self]

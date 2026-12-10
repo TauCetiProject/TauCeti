@@ -25,7 +25,7 @@ any commutative semiring, and the Schur polynomials over a commutative ring.
 When every variable has the same integer degree `c`, the symmetric polynomials of degree `d` are
 the intersection with the weighted homogeneous polynomials,
 `TauCeti.symmetricWeightedHomogeneousSubmodule`: this is `symmetricHomogeneousSubmodule` of degree
-`m` when `d = c * m`, and zero when `d` is outside `c • ℕ`.
+`m` when `c ≠ 0` and `d = c * m`, and zero when `d` is outside `c • ℕ`.
 
 ## Main definitions
 
@@ -189,16 +189,36 @@ noncomputable def symmetricWeightedHomogeneousSubmodule (c d : ℤ) :
     Submodule R (MvPolynomial σ R) :=
   (symmetricSubalgebra σ R).toSubmodule ⊓ weightedHomogeneousSubmodule R (fun _ : σ ↦ c) d
 
+/-- The weighted symmetric piece is the intersection of the symmetric submodule with the
+weighted homogeneous submodule. -/
+theorem symmetricWeightedHomogeneousSubmodule_def (c d : ℤ) :
+    symmetricWeightedHomogeneousSubmodule σ R c d =
+      (symmetricSubalgebra σ R).toSubmodule ⊓
+        weightedHomogeneousSubmodule R (fun _ : σ ↦ c) d :=
+  (rfl)
+
 /-- Membership in `TauCeti.symmetricWeightedHomogeneousSubmodule` is the conjunction of the two
 conditions defining it. -/
 @[simp]
 theorem mem_symmetricWeightedHomogeneousSubmodule {c d : ℤ} {p : MvPolynomial σ R} :
     p ∈ symmetricWeightedHomogeneousSubmodule σ R c d ↔
-      p.IsSymmetric ∧ p.IsWeightedHomogeneous (fun _ ↦ c) d :=
-  Iff.rfl
+      p.IsSymmetric ∧ p.IsWeightedHomogeneous (fun _ ↦ c) d := by
+  rw [symmetricWeightedHomogeneousSubmodule_def, Submodule.mem_inf,
+    Subalgebra.mem_toSubmodule, mem_symmetricSubalgebra, mem_weightedHomogeneousSubmodule]
+
+/-- Multiplication of weighted symmetric pieces adds their degrees. -/
+theorem symmetricWeightedHomogeneousSubmodule_mul_le (c d e : ℤ) :
+    symmetricWeightedHomogeneousSubmodule σ R c d *
+        symmetricWeightedHomogeneousSubmodule σ R c e ≤
+      symmetricWeightedHomogeneousSubmodule σ R c (d + e) := by
+  refine Submodule.mul_le.mpr fun p hp q hq ↦ ?_
+  obtain ⟨hps, hpw⟩ := mem_symmetricWeightedHomogeneousSubmodule.mp hp
+  obtain ⟨hqs, hqw⟩ := mem_symmetricWeightedHomogeneousSubmodule.mp hq
+  exact mem_symmetricWeightedHomogeneousSubmodule.mpr ⟨hps.mul hqs, hpw.mul hqw⟩
 
 /-- For a nonzero common degree `c` of the variables, the symmetric polynomials of degree `c * m`
 are the symmetric polynomials homogeneous of degree `m`. -/
+@[simp]
 theorem symmetricWeightedHomogeneousSubmodule_mul {c : ℤ} (hc : c ≠ 0) (m : ℕ) :
     symmetricWeightedHomogeneousSubmodule σ R c (c * m) = symmetricHomogeneousSubmodule σ R m := by
   ext p
@@ -208,7 +228,7 @@ theorem symmetricWeightedHomogeneousSubmodule_mul {c : ℤ} (hc : c ≠ 0) (m : 
 outside `c • ℕ`. -/
 theorem symmetricWeightedHomogeneousSubmodule_eq_bot {c d : ℤ} (hd : ∀ m : ℕ, c * m ≠ d) :
     symmetricWeightedHomogeneousSubmodule σ R c d = ⊥ := by
-  rw [symmetricWeightedHomogeneousSubmodule, weightedHomogeneousSubmodule_const_eq_bot hd,
+  rw [symmetricWeightedHomogeneousSubmodule_def, weightedHomogeneousSubmodule_const_eq_bot hd,
     inf_bot_eq]
 
 end Symmetric
