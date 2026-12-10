@@ -249,14 +249,24 @@ theorem volume_real_dyadicCell {n : ℕ} (hn : 0 < n) :
   rw [Measure.real, volume_dyadicCell hn, ENNReal.toReal_inv, ENNReal.toReal_natCast,
     Nat.cast_pow, Nat.cast_ofNat]
 
+/-- A point of the dyadic cell numbered `n ≥ 2 ^ k` lies in the cell `k` levels up, numbered
+`n / 2 ^ k`. -/
+theorem mem_dyadicCell_div_two_pow {n k : ℕ} {x : I} (hk : 2 ^ k ≤ n) (hx : x ∈ dyadicCell n) :
+    x ∈ dyadicCell (n / 2 ^ k) := by
+  refine mem_dyadicCell_iff.2 ⟨Nat.log 2 n - k, ?_⟩
+  rw [← dyadicNum_add_div _ k x, Nat.sub_add_cancel (Nat.le_log_of_pow_le one_lt_two hk),
+    mem_dyadicCell.1 hx]
+
 /-- A positively numbered dyadic cell lies in the cell numbered by half its number. -/
 theorem mem_dyadicCell_div_two {n : ℕ} {x : I} (hn : 2 ≤ n) (hx : x ∈ dyadicCell n) :
     x ∈ dyadicCell (n / 2) := by
-  have hk : Nat.log 2 n = Nat.log 2 n - 1 + 1 := by
-    have := Nat.log_pos one_lt_two hn
-    omega
-  refine mem_dyadicCell_iff.2 ⟨Nat.log 2 n - 1, ?_⟩
-  rw [← dyadicNum_add_div _ 1 x, ← hk, pow_one, mem_dyadicCell.1 hx]
+  simpa using mem_dyadicCell_div_two_pow (k := 1) (by simpa using hn) hx
+
+/-- The dyadic cells `dyadicCell (2 ^ k) = [0, 2⁻ᵏ)` decrease with `k`. -/
+theorem antitone_dyadicCell_two_pow : Antitone fun k : ℕ => dyadicCell (2 ^ k) := by
+  intro i j hij x hx
+  have h := mem_dyadicCell_div_two_pow (Nat.pow_le_pow_right two_pos (j.sub_le i)) hx
+  rwa [Nat.pow_div (j.sub_le i) two_pos, Nat.sub_sub_self hij] at h
 
 /-- A point of either half of the dyadic cell numbered `n` lies in that cell. -/
 theorem mem_dyadicCell_of_mem_two_mul_add {n e : ℕ} (hn : 0 < n) (he : e < 2) {x : I}
@@ -322,6 +332,19 @@ theorem setAverage_dyadicCell_eq_half_smul_add {E : Type*} [NormedAddCommGroup E
   have hc : (2⁻¹ : ℝ) * (2 / volume.real (dyadicCell n)) = (volume.real (dyadicCell n))⁻¹ := by
     ring
   simp only [setAverage_eq, hunion, hv0, hv1, inv_div, smul_add, smul_smul, hc]
+
+/-- The indicator of either half of a positively numbered dyadic cell has average `1 / 2` over
+that cell. -/
+theorem setAverage_indicator_dyadicCell_two_mul_add {n e : ℕ} (hn : 0 < n) (he : e < 2) :
+    ⨍ y in dyadicCell n, (dyadicCell (2 * n + e)).indicator 1 y = (2⁻¹ : ℝ) := by
+  have hsub : dyadicCell (2 * n + e) ⊆ dyadicCell n := fun _ =>
+    mem_dyadicCell_of_mem_two_mul_add hn he
+  have hpos : volume.real (dyadicCell n) ≠ 0 := by
+    rw [volume_real_dyadicCell hn]
+    positivity
+  simp [setAverage_eq, setIntegral_indicator (measurableSet_dyadicCell _),
+    Set.inter_eq_right.2 hsub, volume_real_dyadicCell_two_mul_add hn he]
+  field_simp
 
 /-- The number of the dyadic cell containing `x` among the `N` cells numbered `N, …, 2 * N - 1`.
 For `0 < N` these cells partition the unit interval (`dyadicAtom_mem_Ico`,
