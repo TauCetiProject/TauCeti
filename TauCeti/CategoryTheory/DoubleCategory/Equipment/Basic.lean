@@ -375,6 +375,95 @@ theorem Extension.ofConjointCompanion_cell_eq {a b c d : D} {f : a ⟶ c} {g : b
   rw [← PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 b)] at h
   exact h
 
+/-- The left restriction cell commutes with the canonical comparison of companions. -/
+theorem Restriction.ofCompanionLeft_uniqueUpToIso_hom_vcomp_cell
+    {a c d : D} {f : a ⟶ c} (F₁ F₂ : Companion f) (n : Loose c d) :
+    vcomp (hcomp (F₁.uniqueUpToIso F₂).hom (cellId n))
+        (Restriction.ofCompanionLeft F₂ n).cell
+        (Category.id_comp f) (Category.id_comp (𝟙 d)) =
+      (Restriction.ofCompanionLeft F₁ n).cell := by
+  simp only [Restriction.ofCompanionLeft_cell]
+  rw [← vcomp_vcomp_globular _ _ (leftUnitor n),
+    ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.comp_id _)
+      (hh := Category.id_comp _),
+    PseudoDoubleCategory.vcomp_id, F₁.uniqueUpToIso_hom_vcomp_counit F₂]
+
+/-- The right restriction cell commutes with the canonical comparison of conjoints. -/
+theorem Restriction.ofConjointRight_uniqueUpToIso_hom_vcomp_cell
+    {a b d : D} {g : b ⟶ d} (n : Loose a d) (G₁ G₂ : Conjoint g) :
+    vcomp (hcomp (cellId n) (G₁.uniqueUpToIso G₂).hom)
+        (Restriction.ofConjointRight n G₂).cell
+        (Category.id_comp (𝟙 a)) (Category.id_comp g) =
+      (Restriction.ofConjointRight n G₁).cell := by
+  simp only [Restriction.ofConjointRight_cell]
+  rw [← vcomp_vcomp_globular _ _ (rightUnitor n),
+    ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
+      (hh := Category.id_comp g),
+    PseudoDoubleCategory.vcomp_id, G₁.uniqueUpToIso_hom_vcomp_counit G₂]
+
+/-- The restriction cell commutes with the canonical comparisons of its companion and conjoint. -/
+theorem Restriction.ofCompanionConjoint_uniqueUpToIso_hom_vcomp_cell
+    {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
+    (F₁ F₂ : Companion f) (n : Loose c d) (G₁ G₂ : Conjoint g) :
+    vcomp (hcomp (hcomp (F₁.uniqueUpToIso F₂).hom (cellId n)) (G₁.uniqueUpToIso G₂).hom)
+        (Restriction.ofCompanionConjoint F₂ n G₂).cell
+        (Category.id_comp f) (Category.id_comp g) =
+      (Restriction.ofCompanionConjoint F₁ n G₁).cell := by
+  simp only [Restriction.ofCompanionConjoint_cell_eq]
+  rw [← globular_vcomp_vcomp _ _ (leftUnitor n),
+    ← vcomp_vcomp_globular _ _ (rightUnitor (looseId c ⊙ n)),
+    ← PseudoDoubleCategory.interchange (hf := Category.id_comp f) (hg := Category.id_comp _)
+      (hh := Category.id_comp g),
+    ← PseudoDoubleCategory.interchange (hf := Category.id_comp f) (hg := Category.id_comp _)
+      (hh := Category.id_comp _),
+    F₁.uniqueUpToIso_hom_vcomp_counit F₂, G₁.uniqueUpToIso_hom_vcomp_counit G₂,
+    PseudoDoubleCategory.vcomp_id]
+
+/-- The left extension cell commutes with the inverse canonical comparison of conjoints. -/
+theorem Extension.ofConjointLeft_cell_vcomp_uniqueUpToIso_inv
+    {a b c : D} {f : a ⟶ c} (F₁ F₂ : Conjoint f) (m : Loose a b) :
+    vcomp (n := F₂.loose ⊙ m) (Extension.ofConjointLeft F₂ m).cell
+        (hcomp (F₁.uniqueUpToIso F₂).inv (cellId m))
+        (Category.comp_id f) (Category.comp_id (𝟙 b)) =
+      (Extension.ofConjointLeft F₁ m).cell := by
+  simp only [Extension.ofConjointLeft_cell]
+  rw [globular_vcomp_vcomp (leftUnitorInv m),
+    ← PseudoDoubleCategory.interchange (hf := Category.comp_id f) (hg := Category.id_comp _)
+      (hh := Category.id_comp _),
+    PseudoDoubleCategory.vcomp_id, F₁.unit_vcomp_uniqueUpToIso_inv F₂]
+
+/-- The right extension cell commutes with the inverse canonical comparison of companions. -/
+theorem Extension.ofCompanionRight_cell_vcomp_uniqueUpToIso_inv
+    {a b d : D} {g : b ⟶ d} (m : Loose a b) (G₁ G₂ : Companion g) :
+    vcomp (n := m ⊙ G₂.loose) (Extension.ofCompanionRight m G₂).cell
+        (hcomp (cellId m) (G₁.uniqueUpToIso G₂).inv)
+        (Category.comp_id (𝟙 a)) (Category.comp_id g) =
+      (Extension.ofCompanionRight m G₁).cell := by
+  simp only [Extension.ofCompanionRight_cell]
+  rw [globular_vcomp_vcomp (rightUnitorInv m),
+    ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
+      (hh := Category.comp_id _),
+    PseudoDoubleCategory.vcomp_id, G₁.unit_vcomp_uniqueUpToIso_inv G₂]
+
+/-- The extension cell commutes with the inverse canonical comparisons of its conjoint and
+companion. -/
+theorem Extension.ofConjointCompanion_cell_vcomp_uniqueUpToIso_inv
+    {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
+    (F₁ F₂ : Conjoint f) (m : Loose a b) (G₁ G₂ : Companion g) :
+    vcomp (n := (F₂.loose ⊙ m) ⊙ G₂.loose) (Extension.ofConjointCompanion F₂ m G₂).cell
+        (hcomp (hcomp (F₁.uniqueUpToIso F₂).inv (cellId m)) (G₁.uniqueUpToIso G₂).inv)
+        (Category.comp_id f) (Category.comp_id g) =
+      (Extension.ofConjointCompanion F₁ m G₁).cell := by
+  simp only [Extension.ofConjointCompanion_cell_eq]
+  rw [globular_vcomp_vcomp
+      (vcomp (leftUnitorInv m) (rightUnitorInv (looseId a ⊙ m)) _ _),
+    ← PseudoDoubleCategory.interchange (hf := Category.comp_id f) (hg := Category.id_comp _)
+      (hh := Category.comp_id g),
+    ← PseudoDoubleCategory.interchange (hf := Category.comp_id f) (hg := Category.id_comp _)
+      (hh := Category.id_comp _),
+    F₁.unit_vcomp_uniqueUpToIso_inv F₂, G₁.unit_vcomp_uniqueUpToIso_inv G₂,
+    PseudoDoubleCategory.vcomp_id]
+
 /-- A companion of `f` and a conjoint of `g` give a restriction of `n` along `(f, g)` whose
 loose arrow is `(F.loose ⊙ n) ⊙ G.loose`. -/
 theorem exists_restriction_of_companion_of_conjoint {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}

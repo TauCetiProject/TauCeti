@@ -376,28 +376,11 @@ theorem slideCompanions_uniqueUpToIso {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
         (Globular.comp (slideCompanions F₁ G₁ m n α)
           (hcomp (F₁.uniqueUpToIso F₂).hom (cellId n))) := by
   refine (slideCompanions_eq_iff F₂ G₂ m n _ _).mpr ?_
-  have hL :
-      vcomp (vcomp (rightUnitorInv m) (hcomp (cellId m) G₂.unit)
-            (Category.id_comp (𝟙 a)) (Category.id_comp g))
-          (hcomp (cellId m) (G₁.uniqueUpToIso G₂).inv)
-          (Category.comp_id (𝟙 a)) (Category.comp_id g) =
-        vcomp (rightUnitorInv m) (hcomp (cellId m) G₁.unit)
-          (Category.id_comp (𝟙 a)) (Category.id_comp g) := by
-    rw [globular_vcomp_vcomp (rightUnitorInv m),
-      ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
-        (hh := Category.comp_id _),
-      PseudoDoubleCategory.vcomp_id, G₁.unit_vcomp_uniqueUpToIso_inv G₂]
-  have hR :
-      vcomp (hcomp (F₁.uniqueUpToIso F₂).hom (cellId n))
-          (vcomp (hcomp F₂.counit (cellId n)) (leftUnitor n)
-            (Category.comp_id f) (Category.comp_id (𝟙 d)))
-          (Category.id_comp f) (Category.id_comp (𝟙 d)) =
-        vcomp (hcomp F₁.counit (cellId n)) (leftUnitor n)
-          (Category.comp_id f) (Category.comp_id (𝟙 d)) := by
-    rw [← vcomp_vcomp_globular _ _ (leftUnitor n),
-      ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.comp_id _)
-        (hh := Category.id_comp _),
-      PseudoDoubleCategory.vcomp_id, F₁.uniqueUpToIso_hom_vcomp_counit F₂]
+  -- Put the cell comparisons in the flat form used by the sliding characterization.
+  have hL := Extension.ofCompanionRight_cell_vcomp_uniqueUpToIso_inv m G₁ G₂
+  have hR := Restriction.ofCompanionLeft_uniqueUpToIso_hom_vcomp_cell F₁ F₂ n
+  simp only [Extension.ofCompanionRight_cell] at hL
+  simp only [Restriction.ofCompanionLeft_cell] at hR
   rw [Globular.comp_def, Globular.comp_def,
     ← vcomp_vcomp_globular (vcomp (rightUnitorInv m) (hcomp (cellId m) G₂.unit) _ _)
       (hcomp (cellId m) (G₁.uniqueUpToIso G₂).inv) _,
@@ -409,7 +392,8 @@ theorem slideCompanions_uniqueUpToIso {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
         (slideCompanions F₁ G₁ m n α) _ _)
       (hcomp (F₁.uniqueUpToIso F₂).hom (cellId n))
       (vcomp (hcomp F₂.counit (cellId n)) (leftUnitor n) _ _),
-    hR, ← slideCompanions_symm_apply F₁ G₁ m n, Equiv.symm_apply_apply]
+    hR,
+    ← slideCompanions_symm_apply F₁ G₁ m n, Equiv.symm_apply_apply]
 
 /-- Changing the companion and conjoint along `uniqueUpToIso` composes `slideRestrict` with the
 corresponding canonical globular isomorphisms. -/
@@ -420,22 +404,14 @@ theorem slideRestrict_uniqueUpToIso {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
       Globular.comp (slideRestrict F₁ G₁' m n α)
         (hcomp (hcomp (F₁.uniqueUpToIso F₂).hom (cellId n)) (G₁'.uniqueUpToIso G₂').hom) := by
   refine (slideRestrict_eq_iff F₂ G₂' m n _ _).mpr ?_
-  have hR :
-      vcomp (hcomp (hcomp (F₁.uniqueUpToIso F₂).hom (cellId n)) (G₁'.uniqueUpToIso G₂').hom)
-          (hcomp (hcomp F₂.counit (cellId n)) G₂'.counit)
-          (Category.id_comp f) (Category.id_comp g) =
-        hcomp (hcomp F₁.counit (cellId n)) G₁'.counit := by
-    rw [← PseudoDoubleCategory.interchange (hf := Category.id_comp f) (hg := Category.id_comp _)
-        (hh := Category.id_comp g),
-      ← PseudoDoubleCategory.interchange (hf := Category.id_comp f) (hg := Category.id_comp _)
-        (hh := Category.id_comp _),
-      F₁.uniqueUpToIso_hom_vcomp_counit F₂, G₁'.uniqueUpToIso_hom_vcomp_counit G₂',
-      PseudoDoubleCategory.vcomp_id]
+  -- Put the cell comparisons in the flat form used by the sliding characterization.
+  have hR := Restriction.ofCompanionConjoint_uniqueUpToIso_hom_vcomp_cell F₁ F₂ n G₁' G₂'
+  simp only [Restriction.ofCompanionConjoint_cell_eq] at hR
   rw [Globular.comp_def,
-    globular_vcomp_vcomp (slideRestrict F₁ G₁' m n α) _ _,
-    ← globular_vcomp_vcomp _ _ (leftUnitor n),
-    ← vcomp_vcomp_globular _ (hcomp (hcomp F₂.counit (cellId n)) G₂'.counit) _,
-    hR, ← slideRestrict_symm_apply F₁ G₁' m n, Equiv.symm_apply_apply]
+    globular_vcomp_vcomp (slideRestrict F₁ G₁' m n α)
+      (hcomp (hcomp (F₁.uniqueUpToIso F₂).hom (cellId n)) (G₁'.uniqueUpToIso G₂').hom) _,
+    hR,
+    ← slideRestrict_symm_apply F₁ G₁' m n, Equiv.symm_apply_apply]
 
 /-- Changing the conjoint and companion along `uniqueUpToIso` precomposes `slideExtend` with the
 corresponding canonical globular isomorphisms. -/
@@ -447,22 +423,12 @@ theorem slideExtend_uniqueUpToIso {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
         (hcomp (hcomp (F₁'.uniqueUpToIso F₂').inv (cellId m)) (G₁.uniqueUpToIso G₂).inv)
         (slideExtend F₁' G₁ m n α) := by
   refine (slideExtend_eq_iff F₂' G₂ m n _ _).mpr ?_
-  have hL :
-      vcomp (hcomp (hcomp F₂'.unit (cellId m)) G₂.unit)
-          (hcomp (hcomp (F₁'.uniqueUpToIso F₂').inv (cellId m)) (G₁.uniqueUpToIso G₂).inv)
-          (Category.comp_id f) (Category.comp_id g) =
-        hcomp (hcomp F₁'.unit (cellId m)) G₁.unit := by
-    rw [← PseudoDoubleCategory.interchange (hf := Category.comp_id f) (hg := Category.id_comp _)
-        (hh := Category.comp_id g),
-      ← PseudoDoubleCategory.interchange (hf := Category.comp_id f) (hg := Category.id_comp _)
-        (hh := Category.id_comp _),
-      F₁'.unit_vcomp_uniqueUpToIso_inv F₂', G₁.unit_vcomp_uniqueUpToIso_inv G₂,
-      PseudoDoubleCategory.vcomp_id]
+  -- Put the cell comparisons in the flat form used by the sliding characterization.
+  have hL := Extension.ofConjointCompanion_cell_vcomp_uniqueUpToIso_inv F₁' F₂' m G₁ G₂
+  simp only [Extension.ofConjointCompanion_cell_eq] at hL
   rw [Globular.comp_def,
-    ← vcomp_vcomp_globular _
-      (hcomp (hcomp (F₁'.uniqueUpToIso F₂').inv (cellId m)) (G₁.uniqueUpToIso G₂).inv) _,
-    globular_vcomp_vcomp (vcomp (leftUnitorInv m) (rightUnitorInv (looseId a ⊙ m)) _ _),
-    hL, ← slideExtend_symm_apply F₁' G₁ m n, Equiv.symm_apply_apply]
+    ← vcomp_vcomp_globular, hL,
+    ← slideExtend_symm_apply F₁' G₁ m n, Equiv.symm_apply_apply]
 
 /-- Changing conjoints along `Conjoint.uniqueUpToIso` conjugates `slideConjoints` by the
 corresponding canonical globular isomorphisms. -/
@@ -474,28 +440,11 @@ theorem slideConjoints_uniqueUpToIso {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
         (Globular.comp (slideConjoints F₁' G₁' m n α)
           (hcomp (cellId n) (G₁'.uniqueUpToIso G₂').hom)) := by
   refine (slideConjoints_eq_iff F₂' G₂' m n _ _).mpr ?_
-  have hL :
-      vcomp (vcomp (leftUnitorInv m) (hcomp F₂'.unit (cellId m))
-            (Category.id_comp f) (Category.id_comp (𝟙 b)))
-          (hcomp (F₁'.uniqueUpToIso F₂').inv (cellId m))
-          (Category.comp_id f) (Category.comp_id (𝟙 b)) =
-        vcomp (leftUnitorInv m) (hcomp F₁'.unit (cellId m))
-          (Category.id_comp f) (Category.id_comp (𝟙 b)) := by
-    rw [globular_vcomp_vcomp (leftUnitorInv m),
-      ← PseudoDoubleCategory.interchange (hf := Category.comp_id f) (hg := Category.id_comp _)
-        (hh := Category.id_comp _),
-      PseudoDoubleCategory.vcomp_id, F₁'.unit_vcomp_uniqueUpToIso_inv F₂']
-  have hR :
-      vcomp (hcomp (cellId n) (G₁'.uniqueUpToIso G₂').hom)
-          (vcomp (hcomp (cellId n) G₂'.counit) (rightUnitor n)
-            (Category.comp_id (𝟙 c)) (Category.comp_id g))
-          (Category.id_comp (𝟙 c)) (Category.id_comp g) =
-        vcomp (hcomp (cellId n) G₁'.counit) (rightUnitor n)
-          (Category.comp_id (𝟙 c)) (Category.comp_id g) := by
-    rw [← vcomp_vcomp_globular _ _ (rightUnitor n),
-      ← PseudoDoubleCategory.interchange (hf := Category.id_comp _) (hg := Category.id_comp _)
-        (hh := Category.id_comp g),
-      PseudoDoubleCategory.vcomp_id, G₁'.uniqueUpToIso_hom_vcomp_counit G₂']
+  -- Put the cell comparisons in the flat form used by the sliding characterization.
+  have hL := Extension.ofConjointLeft_cell_vcomp_uniqueUpToIso_inv F₁' F₂' m
+  have hR := Restriction.ofConjointRight_uniqueUpToIso_hom_vcomp_cell n G₁' G₂'
+  simp only [Extension.ofConjointLeft_cell] at hL
+  simp only [Restriction.ofConjointRight_cell] at hR
   rw [Globular.comp_def, Globular.comp_def,
     ← vcomp_vcomp_globular (vcomp (leftUnitorInv m) (hcomp F₂'.unit (cellId m)) _ _)
       (hcomp (F₁'.uniqueUpToIso F₂').inv (cellId m)) _,
@@ -507,7 +456,8 @@ theorem slideConjoints_uniqueUpToIso {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
         (slideConjoints F₁' G₁' m n α) _ _)
       (hcomp (cellId n) (G₁'.uniqueUpToIso G₂').hom)
       (vcomp (hcomp (cellId n) G₂'.counit) (rightUnitor n) _ _),
-    hR, ← slideConjoints_symm_apply F₁' G₁' m n, Equiv.symm_apply_apply]
+    hR,
+    ← slideConjoints_symm_apply F₁' G₁' m n, Equiv.symm_apply_apply]
 
 /-- For identity companions, `slideCompanions` on a globular cell acts by unitors. -/
 theorem slideCompanions_id {a b : D} (m n : Loose a b) (α : Globular m n) :
