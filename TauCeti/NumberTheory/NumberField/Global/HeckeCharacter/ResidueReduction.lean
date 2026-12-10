@@ -74,6 +74,7 @@ theorem exists_toContinuousMonoidHom_eq_iff
   refine ⟨?_, fun hker ↦ ?_⟩
   · rintro ⟨ξ, rfl⟩ x hx
     rw [MonoidHom.mem_ker] at hx ⊢
+    -- The restriction to `normOneIntegralIdeles` evaluates `ξ` at the underlying norm-one idele.
     change ξ.toContinuousMonoidHom x.val = 1
     rw [toContinuousMonoidHom_apply_normOneIntegralIdeles, hx]
     simp

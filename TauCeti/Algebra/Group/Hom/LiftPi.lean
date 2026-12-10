@@ -39,6 +39,7 @@ omit [∀ i, CommMonoid (A i)] in
 private theorem monoidHomMulEquiv_symm_apply [DecidableEq ι] [∀ i, CommMonoid (A i)]
     (ψ : (i : ι) → A i →* M) (a : (i : ι) → A i) :
     (Pi.monoidHomMulEquiv A M).symm ψ a = ∏ i, ψ i (a i) := by
+  -- The inverse of `Pi.monoidHomMulEquiv` is the product of the compositions with evaluation.
   change (∏ i, (ψ i).comp (Pi.evalMonoidHom A i)) a = _
   simp only [finsetProd_apply, comp_apply, Pi.evalMonoidHom_apply]
 
