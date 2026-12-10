@@ -13,6 +13,8 @@ import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
+-- Proof-only: closed and open balls agree up to a null set for an additive Haar measure.
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 
 /-!
 # Functions of bounded and of vanishing mean oscillation
@@ -65,6 +67,8 @@ easy half of Sarason's characterization.
 * `TauCeti.bmoSeminorm_eq_zero_iff`: the seminorm vanishes exactly on a.e. constant functions.
 * `TauCeti.setLAverage_exp_mul_norm_sub_setAverage_eq_one_of_bmoSeminorm_eq_zero`: for a vanishing
   BMO seminorm the exponential averages `⨍_B exp (ε ‖f - f_B‖)` equal `1`.
+* `TauCeti.setLAverage_enorm_sub_setAverage_closedBall_le_bmoSeminorm`: for an additive Haar
+  measure, the mean oscillation on a closed ball is also at most `‖f‖_{BMO}`.
 * `TauCeti.bmoSeminorm_comp_add_right`, `TauCeti.bmoSeminorm_comp_smul`: translation and
   dilation invariance, and `TauCeti.vmoModulus_comp_add_right`: translation invariance of the VMO
   modulus.
@@ -750,6 +754,25 @@ theorem _root_.ContinuousLinearMap.not_memBMO {E : Type*} [NormedAddCommGroup E]
     ¬ MemBMO ℓ μ := fun h => h.bmoSeminorm_ne_top (ℓ.bmoSeminorm_eq_top hℓ)
 
 end Invariance
+
+/-! ### Closed balls -/
+
+/-- **Mean oscillation on closed balls.** For an additive Haar measure on a finite-dimensional real
+normed space, the mean oscillation of `f` on every closed ball is at most its BMO seminorm, since a
+closed ball agrees with an open ball up to a null set. -/
+theorem setLAverage_enorm_sub_setAverage_closedBall_le_bmoSeminorm {E F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F] (f : E → F) (μ : Measure E)
+    [μ.IsAddHaarMeasure] (c : E) (r : ℝ) :
+    ⨍⁻ y in closedBall c r, ‖f y - ⨍ z in closedBall c r, f z ∂μ‖ₑ ∂μ ≤ bmoSeminorm f μ := by
+  obtain ⟨r', hr'⟩ : ∃ r', μ.restrict (closedBall c r) = μ.restrict (ball c r') := by
+    rcases eq_or_ne r 0 with rfl | hr
+    · rcases subsingleton_or_nontrivial E with _ | _
+      · exact ⟨1, by congr 1; ext x; simp [Subsingleton.elim x c]⟩
+      · exact ⟨0, μ.restrict_closedBall_eq_restrict_ball c 0⟩
+    · exact ⟨r, μ.restrict_closedBall_eq_restrict_ball_of_ne_zero c hr⟩
+  rw [hr']
+  exact setLAverage_enorm_sub_setAverage_le_bmoSeminorm f μ c r'
 
 /-! ### Averages over concentric balls -/
 

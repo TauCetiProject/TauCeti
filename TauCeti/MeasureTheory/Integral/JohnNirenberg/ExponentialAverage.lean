@@ -27,9 +27,9 @@ by the layer-cake formula (`TauCeti.lintegral_exp_mul_le_of_measure_lt_le`) give
 
 `⨍_Q exp (ε ‖f - f_Q‖) ≤ 2` whenever `3 · 2ⁿ⁺¹ ε M ≤ log 2`
 
-(`TauCeti.setLAverage_exp_mul_norm_sub_setAverage_le_two_of_bmoSeminorm_le`). In particular the
+(`TauCeti.setLAverage_exp_mul_norm_sub_setAverage_ball_le_two_of_bmoSeminorm_le`). In particular the
 average is at most `2` when `48 · 6ⁿ · e · ε M ≤ 1`, the constant of Hytönen, van Neerven, Veraar
-and Weis (`TauCeti.setLAverage_exp_mul_norm_sub_setAverage_le_two_of_mul_le_one`). If the BMO
+and Weis (`TauCeti.setLAverage_exp_mul_norm_sub_setAverage_ball_le_two_of_mul_le_one`). If the BMO
 seminorm vanishes, every exponential average over a ball of positive finite measure equals `1`
 (`TauCeti.setLAverage_exp_mul_norm_sub_setAverage_eq_one_of_bmoSeminorm_eq_zero`, in
 `TauCeti.MeasureTheory.Function.BoundedMeanOscillation`).
@@ -42,9 +42,9 @@ respect to the normalized measure, uniformly in `Q`.
 
 * `TauCeti.measure_lt_norm_sub_setAverage_ball_le_of_bmoSeminorm_le`: the John–Nirenberg tail
   bound on open cubes for a function with `‖f‖_{BMO} ≤ M`.
-* `TauCeti.setLAverage_exp_mul_norm_sub_setAverage_le_two_of_bmoSeminorm_le`: the exponential
+* `TauCeti.setLAverage_exp_mul_norm_sub_setAverage_ball_le_two_of_bmoSeminorm_le`: the exponential
   average on every cube is at most `2` when `3 · 2ⁿ⁺¹ ε M ≤ log 2`.
-* `TauCeti.setLAverage_exp_mul_norm_sub_setAverage_le_two_of_mul_le_one`: the same under
+* `TauCeti.setLAverage_exp_mul_norm_sub_setAverage_ball_le_two_of_mul_le_one`: the same under
   `48 · 6ⁿ · e · ε M ≤ 1`.
 
 ## References
@@ -77,19 +77,9 @@ theorem measure_lt_norm_sub_setAverage_ball_le_of_bmoSeminorm_le
         μ (ball c r) := by
   rcases eq_or_ne r 0 with rfl | hr
   · simp
-  -- Each closed ball agrees with an open ball up to a null set, so the BMO bound applies to it.
-  have hMc : ∀ y ρ, closedBall y ρ ⊆ closedBall c r →
-      ⨍⁻ x in closedBall y ρ, ‖f x - ⨍ z in closedBall y ρ, f z ∂μ‖ₑ ∂μ ≤ M := fun y ρ _ => by
-    obtain ⟨ρ', hρ'⟩ : ∃ ρ', μ.restrict (closedBall y ρ) = μ.restrict (ball y ρ') := by
-      rcases eq_or_ne ρ 0 with rfl | hρ
-      · rcases subsingleton_or_nontrivial (ι → ℝ) with _ | _
-        · exact ⟨1, by congr 1; ext x; simp [Subsingleton.elim x y]⟩
-        · exact ⟨0, μ.restrict_closedBall_eq_restrict_ball y 0⟩
-      · exact ⟨ρ, μ.restrict_closedBall_eq_restrict_ball_of_ne_zero y hρ⟩
-    rw [hρ']
-    exact (setLAverage_enorm_sub_setAverage_le_bmoSeminorm f μ y ρ').trans hM
   have hJN := measure_lt_norm_sub_setAverage_closedBall_le
-    (hf.integrableOn_isCompact (isCompact_closedBall c r)) hMc s
+    (hf.integrableOn_isCompact (isCompact_closedBall c r))
+    (fun y ρ _ => (setLAverage_enorm_sub_setAverage_closedBall_le_bmoSeminorm f μ y ρ).trans hM) s
   rw [μ.restrict_closedBall_eq_restrict_ball_of_ne_zero c hr,
     measure_congr (μ.addHaar_closedBall_ae_eq_ball_of_ne_zero c r hr)] at hJN
   refine (measure_mono fun x hx => ?_).trans hJN
@@ -100,7 +90,7 @@ theorem measure_lt_norm_sub_setAverage_ball_le_of_bmoSeminorm_le
 with `‖f‖_{BMO} ≤ M`. If `3 · 2ⁿ⁺¹ ε M ≤ log 2`, then on every cube `Q` (open ball),
 
 `⨍_Q exp (ε ‖f - f_Q‖) ≤ 2`. -/
-theorem setLAverage_exp_mul_norm_sub_setAverage_le_two_of_bmoSeminorm_le
+theorem setLAverage_exp_mul_norm_sub_setAverage_ball_le_two_of_bmoSeminorm_le
     (hf : LocallyIntegrable f μ) {M : ℝ≥0} (hM : bmoSeminorm f μ ≤ M) {ε : ℝ}
     (hε : 3 * 2 ^ (Fintype.card ι + 1) * ε * M ≤ Real.log 2) (c : ι → ℝ) (r : ℝ) :
     ⨍⁻ x in ball c r, ENNReal.ofReal (Real.exp (ε * ‖f x - ⨍ y in ball c r, f y ∂μ‖)) ∂μ ≤ 2 := by
@@ -151,11 +141,11 @@ measure `μ`, let `f` be locally integrable with `‖f‖_{BMO} ≤ M`. If `48 �
 on every cube `Q` (open ball),
 
 `⨍_Q exp (ε ‖f - f_Q‖) ≤ 2`. -/
-theorem setLAverage_exp_mul_norm_sub_setAverage_le_two_of_mul_le_one
+theorem setLAverage_exp_mul_norm_sub_setAverage_ball_le_two_of_mul_le_one
     (hf : LocallyIntegrable f μ) {M : ℝ≥0} (hM : bmoSeminorm f μ ≤ M) {ε : ℝ}
     (hε : 48 * 6 ^ Fintype.card ι * Real.exp 1 * ε * M ≤ 1) (c : ι → ℝ) (r : ℝ) :
     ⨍⁻ x in ball c r, ENNReal.ofReal (Real.exp (ε * ‖f x - ⨍ y in ball c r, f y ∂μ‖)) ∂μ ≤ 2 := by
-  refine setLAverage_exp_mul_norm_sub_setAverage_le_two_of_bmoSeminorm_le hf hM ?_ c r
+  refine setLAverage_exp_mul_norm_sub_setAverage_ball_le_two_of_bmoSeminorm_le hf hM ?_ c r
   set n := Fintype.card ι
   rcases le_or_gt (ε * M) 0 with hεM | hεM
   · calc 3 * 2 ^ (n + 1) * ε * M = 3 * 2 ^ (n + 1) * (ε * M) := by ring
