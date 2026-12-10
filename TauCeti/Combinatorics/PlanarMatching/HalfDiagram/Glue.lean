@@ -369,6 +369,32 @@ theorem card_through_eq (n m k : ℕ) :
   rw [Fintype.card_congr (throughEquivHalfDiagrams n m k), Fintype.card_prod,
     card_halfDiagram, card_halfDiagram]
 
+/-- **The through-strand decomposition of planar matchings**: a matching of `n + m` points is the
+same as a number `k ≤ n` of through strands together with a pair of half-diagrams with `k`
+defects, the bottom one on `n` points and the top one on `m` points. The matching of a triple
+`⟨k, B, T⟩` is `B.glue T`. -/
+def sigmaHalfDiagramsEquiv (n m : ℕ) :
+    (Σ k : Fin (n + 1), HalfDiagram n k × HalfDiagram m k) ≃ PlanarMatching (n + m) :=
+  (Equiv.sigmaCongrRight fun k : Fin (n + 1) => (throughEquivHalfDiagrams n m k).symm.trans
+    (Equiv.subtypeEquivRight fun _ => by simp [Fin.ext_iff])).trans
+    (Equiv.sigmaFiberEquiv fun x : PlanarMatching (n + m) =>
+      (⟨(TLDiagram.mk x 0).through, Nat.lt_succ_of_le (TLDiagram.through_le_bottom _)⟩ :
+        Fin (n + 1)))
+
+/-- The through-strand decomposition sends a triple `⟨k, B, T⟩` to the glued matching. -/
+@[simp]
+theorem sigmaHalfDiagramsEquiv_apply {n m : ℕ} (k : Fin (n + 1)) (B : HalfDiagram n k)
+    (T : HalfDiagram m k) : sigmaHalfDiagramsEquiv n m ⟨k, B, T⟩ = B.glue T := by
+  simp [sigmaHalfDiagramsEquiv]
+
+/-- The number of through strands recorded by the through-strand decomposition of a matching is
+its number of through strands. -/
+@[simp]
+theorem val_sigmaHalfDiagramsEquiv_symm_fst {n m : ℕ} (x : PlanarMatching (n + m)) :
+    (((sigmaHalfDiagramsEquiv n m).symm x).1 : ℕ) = (TLDiagram.mk x 0).through := by
+  obtain ⟨⟨k, B, T⟩, rfl⟩ := (sigmaHalfDiagramsEquiv n m).surjective x
+  rw [Equiv.symm_apply_apply, sigmaHalfDiagramsEquiv_apply, HalfDiagram.through_glue]
+
 /-- Nine matchings on four bottom and four top points have exactly two through strands. -/
 example :
     Fintype.card {x : PlanarMatching (4 + 4) // (TLDiagram.mk x 0).through = 2} = 9 := by

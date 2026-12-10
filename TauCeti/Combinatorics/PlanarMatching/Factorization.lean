@@ -51,6 +51,9 @@ layers are indexed by the number of through strands.
 * `TauCeti.TLDiagram.surjFactor_comp_injFactor`: the factorization `D.surjFactor ≫ D.injFactor = D`.
 * `TauCeti.TLDiagram.comp_eq_comp_iff_of_through_eq`: uniqueness of the factorization.
 * `TauCeti.TLDiagram.comp_eq_comp_comp_middle`: the factorization of a composite.
+* `TauCeti.TLDiagram.mk_glue_id_comp_mk_id_glue`: the diagram glued from two half-diagrams is
+  the string-surjective diagram of the bottom one followed by the string-injective diagram of the
+  top one.
 
 ## Implementation notes
 
@@ -430,6 +433,49 @@ theorem through_comp (D₁ : TLDiagram n m) (D₂ : TLDiagram m p) :
     (D₁.comp D₂).through = (D₁.injFactor.comp D₂.surjFactor).through := by
   rw [comp_eq_comp_comp_middle, through_comp_of_through_eq (through_surjFactor_comp_surjFactor _ _)
     (through_injFactor_comp_injFactor _ _)]
+
+/-- A composite has at most as many through strands as its first factor. -/
+theorem through_comp_le_left (D₁ : TLDiagram n m) (D₂ : TLDiagram m p) :
+    (D₁.comp D₂).through ≤ D₁.through :=
+  (through_comp D₁ D₂).trans_le (through_le_bottom _)
+
+/-- A composite has at most as many through strands as its second factor. -/
+theorem through_comp_le_right (D₁ : TLDiagram n m) (D₂ : TLDiagram m p) :
+    (D₁.comp D₂).through ≤ D₂.through :=
+  (through_comp D₁ D₂).trans_le (through_le_top _)
+
+/-! ### Diagrams glued from half-diagrams -/
+
+/-- **Gluing factors through the defects**: the diagram glued from half-diagrams `B` and `T` with
+`k` defects is the string-surjective diagram with bottom half `B`, followed by the
+string-injective diagram with top half `T`, and their circles add up. -/
+theorem mk_glue_id_comp_mk_id_glue (B : HalfDiagram n k) (T : HalfDiagram m k) (c e : ℕ) :
+    (⟨B.glue (HalfDiagram.id k), c⟩ : TLDiagram n k).comp ⟨(HalfDiagram.id k).glue T, e⟩ =
+      ⟨B.glue T, c + e⟩ := by
+  apply ext_halves
+  · rw [bottomHalf_comp_val_of_through_eq_right _ (HalfDiagram.through_glue _ _),
+      HalfDiagram.bottomHalf_glue_val, HalfDiagram.bottomHalf_glue_val]
+  · rw [topHalf_comp_val_of_through_eq_left (HalfDiagram.through_glue _ _),
+      HalfDiagram.topHalf_glue_val, HalfDiagram.topHalf_glue_val]
+  · exact circles_comp_of_through_eq_left (HalfDiagram.through_glue _ _) _
+
+/-- A diagram `k → m` all of whose `k` bottom points lie on through strands is the
+string-injective diagram glued from the identity and its top half-diagram. -/
+theorem exists_eq_mk_id_glue_of_through_eq {g : TLDiagram k m} (h : g.through = k) :
+    ∃ T : HalfDiagram m k, g = ⟨(HalfDiagram.id k).glue T, g.circles⟩ := by
+  refine ⟨⟨g.topHalf.val, g.topHalf.property.1, g.topHalf.property.2.trans h⟩, ext_halves ?_ ?_ rfl⟩
+  · rw [HalfDiagram.bottomHalf_glue_val, HalfDiagram.id_val, HalfDiagram.val_eq_one_iff.mpr h]
+  · rw [HalfDiagram.topHalf_glue_val]
+
+/-- Turning a glued diagram upside down exchanges its two half-diagrams. -/
+@[simp]
+theorem verticalReflect_mk_glue (B : HalfDiagram n k) (T : HalfDiagram m k) (c : ℕ) :
+    verticalReflect n m ⟨B.glue T, c⟩ = ⟨T.glue B, c⟩ := by
+  apply ext_halves
+  · rw [← topHalf_val, HalfDiagram.topHalf_glue_val, HalfDiagram.bottomHalf_glue_val]
+  · rw [topHalf_verticalReflect_val, HalfDiagram.bottomHalf_glue_val,
+      HalfDiagram.topHalf_glue_val]
+  · rw [circles_verticalReflect]
 
 end TLDiagram
 
