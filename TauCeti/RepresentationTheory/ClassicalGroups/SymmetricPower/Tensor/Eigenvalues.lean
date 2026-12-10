@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Finite.Avoidance
-public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Polynomial
+public import TauCeti.RepresentationTheory.ClassicalGroups.Weight.SymmetricPower
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import Mathlib.FieldTheory.Separable
@@ -28,9 +28,8 @@ For two finite subfields of a common coefficient field, of cardinalities greater
 `4d + 3` and `2d + 1` respectively, we can choose such `x` in the second field and `y` in the first.
 The two fields can have different cardinalities. The resulting operator on the tensor of the
 standard representation and the quotient symmetric power has separable characteristic polynomial.
-Its eigenbasis is obtained from `binaryFormMonomialBasis` through
-`symPowerRepEquivPolynomialRep`. This gives regular semisimple elements in residual tensor
-representations.
+Its eigenbasis uses `Module.Basis.symmetricPower`, reindexed by `symFinTwoEquiv` and
+`Fin.revPerm`, and the diagonal action computed by `symPowerRep_diagGL_apply_basis`.
 
 ## References
 
@@ -136,7 +135,24 @@ theorem charpoly_tensor_symPower_diagGL (d : ℕ) (x y : kˣ) :
       ∏ a : Fin 2 × Fin (d + 1),
         (Polynomial.X - Polynomial.C (tensorSymPowerEigenvalues d x y a : k)) := by
   classical
-  obtain ⟨b, hb⟩ := exists_basis_symPower_diagGL (k := k) d
+  let b := ((Pi.basisFun k (Fin 2)).symmetricPower d).reindex
+    ((symFinTwoEquiv d).trans Fin.revPerm)
+  have hb (j : Fin (d + 1)) :
+      symPowerRep k 2 d (diagGL ![x, x⁻¹]) (b j) =
+        ((x ^ ((d : ℤ) - 2 * (j : ℕ)) : kˣ) : k) • b j := by
+    simp only [b, Module.Basis.reindex_apply, Equiv.symm_trans_apply,
+      Fin.revPerm_symm, Fin.revPerm_apply]
+    rw [symPowerRep_diagGL_apply_basis, coe_symFinTwoEquiv_symm_apply]
+    simp only [Multiset.map_add, Multiset.map_replicate, Multiset.prod_add,
+      Multiset.prod_replicate, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Fin.val_rev]
+    congr 1
+    have he : (d : ℤ) - 2 * (j : ℕ) = ((d - (j : ℕ) : ℕ) : ℤ) - (j : ℕ) := by
+      omega
+    have hu : x ^ (d - (j : ℕ)) * (x⁻¹) ^ (j : ℕ) =
+        x ^ ((d : ℤ) - 2 * (j : ℕ)) := by
+      simp [he, _root_.zpow_sub, inv_pow]
+    simpa [Nat.sub_sub_self j.is_le] using congrArg (fun z : kˣ ↦ (z : k)) hu
   apply LinearMap.charpoly_eq_prod_of_apply_eq_smul ((Pi.basisFun k (Fin 2)).tensorProduct b)
   rintro ⟨i, j⟩
   rw [Module.Basis.tensorProduct_apply, TensorProduct.map_tmul,
