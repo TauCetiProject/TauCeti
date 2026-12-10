@@ -274,7 +274,7 @@ theorem isPowerful_congr (e : G ≃ₜ* H) : IsPowerful p G ↔ IsPowerful p H :
 /-- **A product of two powerful groups is powerful.** -/
 theorem IsPowerful.prod (hG : IsPowerful p G) (hH : IsPowerful p H) : IsPowerful p (G × H) := by
   rw [isPowerful_iff] at hG hH ⊢
-  rw [commutator_def, ← top_prod_top, commutator_prod_prod, ← commutator_def, ← commutator_def]
+  rw [commutator_prod]
   exact (prod_mono hG hH).trans prod_closedPowerSubgroup_le
 
 end Powerful
