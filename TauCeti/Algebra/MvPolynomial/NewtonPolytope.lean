@@ -20,6 +20,7 @@ import TauCeti.Algebra.MvPolynomial.Division
 import TauCeti.Algebra.Ring.IsFormallyReal
 import TauCeti.Algebra.Ring.SumsOfSquares
 import TauCeti.Analysis.Convex.Extreme
+import TauCeti.LinearAlgebra.AffineSpace.Span
 
 /-!
 # The Newton polytope of a multivariate polynomial
@@ -34,6 +35,13 @@ formally real coefficient semiring, such as `ℝ`, then twice every exponent of 
 the Newton polytope of `f`, so the Newton polytope of each `qᵢ` lies in half that of `f`
 (`MvPolynomial.two_smul_newtonPolytope_subset`). Comparing coordinate sums, twice the total degree
 of each `qᵢ` is at most that of `f` (`MvPolynomial.two_mul_totalDegree_le_totalDegree_sum_sq`).
+
+**Ostrowski's theorem** (`MvPolynomial.newtonPolytope_mul`): over a commutative semiring without
+zero divisors, the Newton polytope of `f g` is the Minkowski sum of those of `f` and `g`. The
+inclusion `⊆` holds over every commutative semiring (`MvPolynomial.newtonPolytope_mul_subset`). At
+an extreme point `a + b` of the sum, the coefficient of `f g` is `f_a g_b`
+(`MvPolynomial.coeff_mul_of_mem_extremePoints`), which gives the reverse inclusion by the
+Krein–Milman theorem.
 
 As a consequence, a square monomial factor can be cancelled from a sum of squares
 (`MvPolynomial.isSumSq_monomial_sq_mul_iff`): if `(x^α)² g = ∑ₖ qₖ²`, twice every exponent of
@@ -50,6 +58,14 @@ divides every `qₖ` and cancelling `(x^α)²` writes `g` as a sum of squares.
   exactly when it contains every exponent of `f`.
 * `MvPolynomial.newtonPolytope_eq_empty_iff`: the Newton polytope of `f` is empty exactly when
   `f = 0`.
+* `MvPolynomial.newtonPolytope_mul_subset`: `New(f g) ⊆ New(f) + New(g)`.
+* `MvPolynomial.coeff_mul_of_mem_extremePoints`: the coefficient of `f g` at an extreme point
+  `a + b` of `New(f) + New(g)` is `f_a g_b`.
+* `MvPolynomial.newtonPolytope_mul`: Ostrowski's theorem `New(f g) = New(f) + New(g)`, without
+  zero divisors.
+* `MvPolynomial.newtonPolytope_pow`: `New(fⁿ) = n • New(f)` for `f ≠ 0`, without zero divisors.
+* `MvPolynomial.vectorSpan_newtonPolytope_mul`: the direction space of `New(f g)` is the sum of
+  those of `New(f)` and `New(g)` for `f, g ≠ 0`, without zero divisors.
 * `MvPolynomial.coeff_sum_sq_of_mem_extremePoints`: the coefficient of `x^(β + β)` in a sum of
   squares, at an extreme exponent `β`.
 * `MvPolynomial.two_smul_exponentVector_mem_newtonPolytope`: twice an exponent of a summand of a
@@ -63,6 +79,10 @@ divides every `qₖ` and cancelling `(x^α)²` writes `g` as a sum of squares.
   real coefficient semiring, `(x^α)² g` and `xᵢ² g` are sums of squares exactly when `g` is.
 
 ## References
+
+* A. Schinzel, *Polynomials with Special Regard to Reducibility*, Encyclopedia of Mathematics
+  and its Applications 77, Cambridge University Press, 2000, §1.10, Theorem 18 and Corollary 3,
+  p. 89, Corollary 5, p. 90.
 
 * B. Reznick, *Extremal psd forms with few terms*, Duke Math. J. 45 (1978), 363–374.
 * B. Reznick, *Some concrete aspects of Hilbert's 17th problem*, in *Real algebraic geometry and
@@ -120,6 +140,11 @@ theorem newtonPolytope_zero : newtonPolytope (0 : MvPolynomial σ R) = ∅ := by
 theorem newtonPolytope_eq_empty_iff {f : MvPolynomial σ R} : newtonPolytope f = ∅ ↔ f = 0 := by
   simp [newtonPolytope_def]
 
+/-- The Newton polytope of `f` is nonempty exactly when `f ≠ 0`. -/
+theorem newtonPolytope_nonempty_iff {f : MvPolynomial σ R} :
+    (newtonPolytope f).Nonempty ↔ f ≠ 0 := by
+  rw [← Set.ne_empty_iff_nonempty, Ne, newtonPolytope_eq_empty_iff]
+
 /-- The Newton polytope of a monomial `r x^α` with `r ≠ 0` is the single point
 `exponentVector α`. -/
 theorem newtonPolytope_monomial {α : σ →₀ ℕ} {r : R} (hr : r ≠ 0) :
@@ -141,9 +166,9 @@ theorem newtonPolytope_mul_subset (f g : MvPolynomial σ R) :
   exact Set.add_mem_add (exponentVector_mem_newtonPolytope ha)
     (exponentVector_mem_newtonPolytope hb)
 
-/-- **Coefficients at extreme points** (Schinzel, §1.10, Corollary 3): at an extreme point
-`a + b` of `C(f) + C(g)`, with `a` and `b` exponents of `f` and `g`, the coefficient of `f g` is
-the product of the coefficients of `f` at `a` and of `g` at `b`. -/
+/-- **Coefficients at extreme points** (Schinzel, §1.10, Corollary 3, p. 89): if `a` and `b` are
+exponents of `f` and `g` and `a + b` is an extreme point of `New(f) + New(g)`, the coefficient of
+`f g` at `a + b` is the product of the coefficients of `f` at `a` and of `g` at `b`. -/
 theorem coeff_mul_of_mem_extremePoints {f g : MvPolynomial σ R} {a b : σ →₀ ℕ}
     (ha : a ∈ f.support) (hb : b ∈ g.support)
     (h : exponentVector (a + b) ∈ (newtonPolytope f + newtonPolytope g).extremePoints ℝ) :
@@ -165,8 +190,9 @@ theorem coeff_mul_of_mem_extremePoints {f g : MvPolynomial σ R} {a b : σ →�
   · intro h
     simp at h
 
-/-- **Ostrowski's theorem** (Schinzel, §1.10, Theorem 18): over a commutative semiring without
-zero divisors, the Newton polytope of a product is the Minkowski sum of the Newton polytopes. -/
+/-- **Ostrowski's theorem** (Schinzel, §1.10, Theorem 18, p. 89, for Laurent polynomials over a
+field): over a commutative semiring without zero divisors, the Newton polytope of a product is the
+Minkowski sum of the Newton polytopes. -/
 theorem newtonPolytope_mul [NoZeroDivisors R] (f g : MvPolynomial σ R) :
     newtonPolytope (f * g) = newtonPolytope f + newtonPolytope g := by
   refine (newtonPolytope_mul_subset f g).antisymm ?_
@@ -187,6 +213,35 @@ theorem newtonPolytope_mul [NoZeroDivisors R] (f g : MvPolynomial σ R) :
   refine exponentVector_mem_newtonPolytope (mem_support_iff.2 ?_)
   rw [coeff_mul_of_mem_extremePoints ha hb hv]
   exact mul_ne_zero (mem_support_iff.1 ha) (mem_support_iff.1 hb)
+
+/-- The Newton polytope of `1` over a nontrivial semiring is the origin. -/
+@[simp]
+theorem newtonPolytope_one [Nontrivial R] : newtonPolytope (1 : MvPolynomial σ R) = {0} := by
+  rw [← C_1, C_apply, newtonPolytope_monomial one_ne_zero, map_zero]
+
+/-- The Newton polytope of a power of a nonzero polynomial is the dilate of its Newton polytope,
+over a commutative semiring without zero divisors. -/
+theorem newtonPolytope_pow [NoZeroDivisors R] {f : MvPolynomial σ R} (hf : f ≠ 0) (n : ℕ) :
+    newtonPolytope (f ^ n) = (n : ℝ) • newtonPolytope f := by
+  induction n with
+  | zero =>
+    obtain ⟨α, hα⟩ := exists_coeff_ne_zero hf
+    have : Nontrivial R := nontrivial_of_ne _ _ hα
+    rw [pow_zero, Nat.cast_zero, Set.zero_smul_set (newtonPolytope_nonempty_iff.2 hf),
+      newtonPolytope_one, Set.singleton_zero]
+  | succ n ih =>
+    rw [pow_succ, newtonPolytope_mul, ih, Nat.cast_succ,
+      (convex_newtonPolytope f).add_smul n.cast_nonneg zero_le_one, one_smul]
+
+/-- **The direction space of a product** (Schinzel, §1.10, Corollary 5, p. 90): over a commutative
+semiring without zero divisors, the direction space of the Newton polytope of a product of
+nonzero polynomials is the sum of the direction spaces of the Newton polytopes of the factors. -/
+theorem vectorSpan_newtonPolytope_mul [NoZeroDivisors R] {f g : MvPolynomial σ R} (hf : f ≠ 0)
+    (hg : g ≠ 0) :
+    vectorSpan ℝ (newtonPolytope (f * g)) =
+      vectorSpan ℝ (newtonPolytope f) ⊔ vectorSpan ℝ (newtonPolytope g) := by
+  rw [newtonPolytope_mul,
+    vectorSpan_add (newtonPolytope_nonempty_iff.2 hf) (newtonPolytope_nonempty_iff.2 hg)]
 
 /-- Let the set `T` contain the exponents of all the polynomials `q i`, `i ∈ s`. If the exponent
 `β` is an extreme point of `T`, the monomial `x^(β + β)` arises in `∑ i ∈ s, q i ^ 2` only as the
