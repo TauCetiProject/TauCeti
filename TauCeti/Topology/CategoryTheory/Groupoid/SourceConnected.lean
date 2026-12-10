@@ -84,45 +84,6 @@ namespace IsTopologicalGroupoid
 variable (C : Type*) [Category C] [IsGroupoid C] [TopologicalSpace C]
   [TopologicalSpace (Quiver.Total C)] [IsTopologicalGroupoid C]
 
-/-- Precomposition by a fixed arrow is continuous on the source fibre over its target. -/
-theorem continuous_comp_const_left (g : Quiver.Total C) :
-    Continuous (fun a : {a : Quiver.Total C // a.left = g.right} ↦
-      g.comp a.val a.property.symm) :=
-  continuous_comp.comp
-    ((continuous_const.prodMk continuous_subtypeVal).subtype_mk fun a ↦ a.property.symm)
-
-/-- Right translation by `g` in geometric multiplication order, namely precomposition by `g`
-in categorical order, is a homeomorphism from the source fibre over its target to the source
-fibre over its source. -/
-noncomputable def rightMulHomeomorph (g : Quiver.Total C) :
-    {a : Quiver.Total C // a.left = g.right} ≃ₜ {a : Quiver.Total C // a.left = g.left} where
-  toFun a := ⟨g.comp a.val a.property.symm, Quiver.Total.comp_left ..⟩
-  invFun b := ⟨(⟨g.right, g.left, inv g.hom⟩ : Quiver.Total C).comp b.val b.property.symm,
-    Quiver.Total.comp_left ..⟩
-  left_inv a := Subtype.ext (Quiver.Total.inv_comp_comp g a.val a.property.symm _)
-  right_inv b := Subtype.ext (Quiver.Total.comp_inv_comp g b.val b.property.symm _)
-  continuous_toFun := (continuous_comp_const_left C g).subtype_mk _
-  continuous_invFun :=
-    (continuous_comp_const_left C ⟨g.right, g.left, inv g.hom⟩).subtype_mk _
-
-@[simp]
-theorem coe_rightMulHomeomorph_apply (g : Quiver.Total C)
-    (a : {a : Quiver.Total C // a.left = g.right}) :
-    (rightMulHomeomorph C g a).val = g.comp a.val a.property.symm :=
-  (rfl)
-
-@[simp]
-theorem coe_rightMulHomeomorph_symm_apply (g : Quiver.Total C)
-    (a : {a : Quiver.Total C // a.left = g.left}) :
-    ((rightMulHomeomorph C g).symm a).val =
-      (⟨g.right, g.left, inv g.hom⟩ : Quiver.Total C).comp a.val a.property.symm :=
-  (rfl)
-
-@[simp]
-theorem rightMulHomeomorph_apply_unit (g : Quiver.Total C) :
-    rightMulHomeomorph C g ⟨⟨g.right, g.right, 𝟙 g.right⟩, rfl⟩ = ⟨g, rfl⟩ :=
-  Subtype.ext g.comp_unit
-
 /-- Right translation sends the unit component into the component of the translating arrow
 in its source fibre. -/
 theorem rightMul_mem_connectedComponent (g : Quiver.Total C)
@@ -143,7 +104,8 @@ theorem comp_mem_sourceComponent {a b : Quiver.Total C} (h : a.right = b.left)
   have hb' : b ∈ sourceComponent C a.right := h.symm ▸ hb
   have hc := rightMul_mem_connectedComponent C a (a := ⟨b, h.symm⟩) hb'
   rw [← connectedComponent_eq ((mem_sourceComponent_iff C a.left ⟨a, rfl⟩).mp ha)] at hc
-  exact (mem_sourceComponent_iff C a.left _).mpr hc
+  simpa only [coe_rightMulHomeomorph_apply] using
+    (mem_sourceComponent_iff C a.left _).mpr hc
 
 /-- Inverting an arrow in its source unit component gives an arrow in the source unit
 component at the other endpoint. -/
@@ -152,7 +114,8 @@ theorem inv_mem_sourceComponent {a : Quiver.Total C} (ha : a ∈ sourceComponent
   let b : Quiver.Total C := ⟨a.right, a.left, inv a.hom⟩
   have hc := rightMul_mem_connectedComponent C b (a := ⟨a, rfl⟩) ha
   have he : rightMulHomeomorph C b ⟨a, rfl⟩ = ⟨⟨a.right, a.right, 𝟙 a.right⟩, rfl⟩ :=
-    Subtype.ext (Quiver.Total.inv_comp_self a)
+    Subtype.ext (by
+      simpa only [coe_rightMulHomeomorph_apply] using Quiver.Total.inv_comp_self a)
   rw [he] at hc
   exact (mem_sourceComponent_iff C a.right ⟨b, rfl⟩).mpr
     ((connectedComponent_eq hc) ▸ mem_connectedComponent)
