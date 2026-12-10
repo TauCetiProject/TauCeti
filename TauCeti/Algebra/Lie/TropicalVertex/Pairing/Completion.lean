@@ -27,17 +27,6 @@ noncomputable section
 
 universe u v w
 
-namespace TauCeti.TropicalVertex
-
-/-- Logarithmic fields over a rational algebra inherit the rational Lie algebra structure by
-restriction of scalars. Open the `TauCeti.TropicalVertex` scope to use it. -/
-scoped instance instLieAlgebraRat {R Γ Λ : Type*} [CommRing R] [Algebra ℚ R]
-    [AddCommMonoid Γ] [AddCommMonoid Λ] (d : PositiveDegrees Γ) (ρ : Γ →+ Λ) :
-    LieAlgebra ℚ (tropicalVertexLieAlgebra R d ρ) :=
-  LieAlgebra.restrictScalars ℚ R (tropicalVertexLieAlgebra R d ρ)
-
-end TauCeti.TropicalVertex
-
 namespace TauCeti.TropicalPairing
 
 open TropicalVertex
