@@ -224,8 +224,7 @@ theorem norm_map_torsionValue_translatedTheta {R : Type*} [SeminormedRing R] [No
 
 /-! ### Halving points -/
 
-/-- The halving point `t / 2 ^ j` is a torsion point: `2 ^ (j + 1)` times it is `2 t ∈ Λ`. -/
-theorem two_pow_succ_mul_div_two_pow_mem (h : L.IsNormalizedPointed t a₁) (j : ℕ) :
+private theorem two_pow_succ_mul_div_two_pow_mem (h : L.IsNormalizedPointed t a₁) (j : ℕ) :
     ((2 ^ (j + 1) : ℕ) : ℂ) * (t / 2 ^ j) ∈ L.lattice := by
   have hmul : ((2 ^ (j + 1) : ℕ) : ℂ) * (t / 2 ^ j) = 2 * t := by
     push_cast; rw [pow_succ]; field_simp
@@ -321,8 +320,7 @@ theorem norm_twistedTranslate_reducedSigma_div_two_pow
 /-! ### Translated coordinates at torsion and halving points -/
 
 omit [IsUltrametricDist K] in
-/-- If the theta torsion value at `u` is a unit at `ι`, then `u + t ∉ Λ`. -/
-theorem add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one
+private theorem add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one
     (h : L.IsNormalizedPointed t a₁) (ι : ℂ →+* K) {u : ℂ}
     (hθ : ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0)‖ = 1) :
     u + t ∉ L.lattice := by

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.CubicSection
+import Mathlib.Analysis.Analytic.Polynomial
 import Mathlib.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Degree
 import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.WeierstrassModel
@@ -30,13 +31,16 @@ for sections with integral torsion values their coefficients are integral. If `f
 and `x` are even and `y(z) - y(-z) = x'(z)`, so `x' P₁(x) = 0`; as `x'² = Ψ₂Sq(x)` with
 `Ψ₂Sq = 4X³ + a₁²X² + 4X ≠ 0` the 2-division polynomial of `y² + a₁xy = x³ + x`
 (`WeierstrassCurve.orderTwoForm`), and `x` takes every value off `-t + Λ`
-(`PeriodPair.exists_translatedX_eq`), `P₁ = 0`.
+(`PeriodPair.exists_translatedX_eq`), `P₁ = 0`. The Taylor series of `f` at `0` is
+`θ ^ m (P₀(x) + y P₁(x))` in the Taylor series of `θ`, `x` and `y`
+(`PeriodPair.taylorSeries_eq_translatedTheta_pow_mul_aeval_add`); this only needs `t ∉ Λ`.
 
 ## References
 
 * The statements and proofs follow `New.CMLattice.exists_eq_theta_pow_mul_eval`,
   `New.CMLattice.eq_zero_of_even_of_eq_theta_pow_mul_eval`,
-  `New.CMLattice.exists_eq_theta_pow_mul_eval_of_even` and `New.CMLattice.exists_translatedX_eq`
+  `New.CMLattice.exists_eq_theta_pow_mul_eval_of_even`, `New.CMLattice.exists_translatedX_eq` and
+  `New.CMLattice.taylorVia_eq_of_eq_theta_pow_mul_eval`
   in `grh/src/Lib/CM/Integrality/IntegralSections.lean` of
   https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207
   (Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from `CMLattice d` to normalised
@@ -138,5 +142,31 @@ theorem exists_eq_translatedTheta_pow_mul_eval_of_even (h : L.IsNormalizedPointe
   exact ⟨P₀, hP₀, fun z hz ↦ by simpa using hF z hz⟩
 
 end IsNormalizedPointed
+
+/-- **Taylor series of the normal form.** Let `t ∉ Λ`. If `f = θ ^ m (P₀(x) + y P₁(x))` off
+`-t + Λ`, where `θ = L.translatedTheta t`, `x = L.translatedX t` and `y = L.translatedY t a₁`, then
+the Taylor series of `f` at `0` is `θ ^ m (P₀(x) + y P₁(x))`, computed from the Taylor series of
+`θ`, `x` and `y` at `0`. -/
+theorem taylorSeries_eq_translatedTheta_pow_mul_aeval_add (L : PeriodPair) {t : ℂ} (a₁ : ℂ)
+    (ht : t ∉ L.lattice) {m : ℕ} {f : ℂ → ℂ} {P₀ P₁ : ℂ[X]}
+    (h_eq : ∀ z, z + t ∉ L.lattice → f z = L.translatedTheta t z ^ m *
+      (P₀.eval (L.translatedX t z) + L.translatedY t a₁ z * P₁.eval (L.translatedX t z))) :
+    TauCeti.taylorSeries f 0 = TauCeti.taylorSeries (L.translatedTheta t) 0 ^ m *
+      (Polynomial.aeval (TauCeti.taylorSeries (L.translatedX t) 0) P₀ +
+        TauCeti.taylorSeries (L.translatedY t a₁) 0 *
+          Polynomial.aeval (TauCeti.taylorSeries (L.translatedX t) 0) P₁) := by
+  have h0 : (0 : ℂ) + t ∉ L.lattice := by simpa using ht
+  have hθ := (L.differentiable_translatedTheta t).analyticAt (0 : ℂ)
+  have hx := L.analyticAt_translatedX h0
+  have hy := L.analyticAt_translatedY a₁ h0
+  have hP (P : ℂ[X]) : AnalyticAt ℂ (fun z ↦ P.eval (L.translatedX t z)) 0 := by
+    simpa only [Polynomial.coe_aeval_eq_eval] using hx.aeval_polynomial P
+  have heq : f =ᶠ[nhds 0] L.translatedTheta t ^ m * ((fun z ↦ P₀.eval (L.translatedX t z)) +
+      L.translatedY t a₁ * fun z ↦ P₁.eval (L.translatedX t z)) :=
+    Filter.Eventually.mono ((L.isOpen_setOf_add_notMem_lattice t).mem_nhds h0) h_eq
+  rw [TauCeti.taylorSeries_congr heq,
+    TauCeti.taylorSeries_mul (hθ.pow m) ((hP P₀).add (hy.mul (hP P₁))),
+    TauCeti.taylorSeries_add (hP P₀) (hy.mul (hP P₁)), TauCeti.taylorSeries_mul hy (hP P₁),
+    TauCeti.taylorSeries_pow hθ, hx.taylorSeries_eval, hx.taylorSeries_eval]
 
 end PeriodPair

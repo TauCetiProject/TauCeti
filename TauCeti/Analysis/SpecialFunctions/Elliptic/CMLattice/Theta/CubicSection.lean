@@ -47,7 +47,13 @@ proves:
   induction on `m` from the constants in degree `0` and the line `ℂ θ` in degree `1`
   (`PeriodPair.thetaSpace_eq_span_translatedTheta`): subtract a multiple of the monomial without
   `θ`, then divide by `θ` and use that multiplication by `θ` raises the degree
-  (`PeriodPair.mul_translatedTheta_mem_span_monomialSection`).
+  (`PeriodPair.mul_translatedTheta_mem_span_monomialSection`);
+* if a continuous `f` is `θ ^ m (P₀(x) + y P₁(x))` off `-t + Λ`, with every term of `P₀`, `y P₁`
+  of degree at most `m`, and the coefficients of `P₀`, `P₁` lie in a subring `S` of `ℂ`, then `f`
+  lies in the `S`-span of these monomial sections
+  (`PeriodPair.IsNormalizedPointed.mem_span_monomialSection_of_coeff_mem`); if `P₁ = 0`, then
+  `f = ∑ᵢ Pᵢ θ ^ (m - 2 i) (σ²)ⁱ`
+  (`PeriodPair.IsNormalizedPointed.eq_sum_monomialSection_of_eq_translatedTheta_pow_mul_eval`).
 
 ## References
 
@@ -366,6 +372,66 @@ theorem thetaSpace_eq_span_monomialSection (h : L.IsNormalizedPointed t a₁) (m
       rw [hqg, sub_add_cancel]]
     exact add_mem (L.mul_translatedTheta_mem_span_monomialSection (ih hq))
       (Submodule.smul_mem _ k (Submodule.subset_span ⟨0, b₀, c₀, by omega, hdeg, rfl⟩))
+
+/-- **Expansion in monomial sections over a subring.** Let `f` be continuous with
+`f = θ ^ m (P₀(x) + y P₁(x))` off `t + Λ`, where every term `x ^ i` of `P₀` and `y x ^ i` of `P₁`
+has `2 i ≤ m`, resp. `2 i + 3 ≤ m`. If the coefficients of `P₀` and `P₁` lie in a subring `S` of
+`ℂ`, then `f` is an `S`-linear combination of the monomial sections `θ^a (σ²)^b G^c` with `c ≤ 1`
+and `a + 2 b + 3 c = m`. -/
+theorem mem_span_monomialSection_of_coeff_mem (h : L.IsNormalizedPointed t a₁) {m : ℕ}
+    {f : ℂ → ℂ} (hf : Continuous f) {S : Subring ℂ} {P₀ P₁ : Polynomial ℂ}
+    (hP₀ : ∀ i, P₀.coeff i ≠ 0 → 2 * i ≤ m) (hP₁ : ∀ i, P₁.coeff i ≠ 0 → 2 * i + 3 ≤ m)
+    (hS₀ : ∀ i, P₀.coeff i ∈ S) (hS₁ : ∀ i, P₁.coeff i ∈ S)
+    (h_eq : ∀ z, z + t ∉ L.lattice → f z = L.translatedTheta t z ^ m *
+      (P₀.eval (L.translatedX t z) + L.translatedY t a₁ z * P₁.eval (L.translatedX t z))) :
+    f ∈ Submodule.span S {g | ∃ a b c : ℕ, c ≤ 1 ∧ a + 2 * b + 3 * c = m ∧
+      L.monomialSection t a₁ a b c = g} := by
+  -- The sum over the coefficients of `P` of the monomials `θ ^ (m - 2 i - 3 e) (σ²)ⁱ Gᵉ`.
+  let g (P : Polynomial ℂ) (e : ℕ) : ℂ → ℂ :=
+    ∑ i ∈ P.support, P.coeff i • L.monomialSection t a₁ (m - 2 * i - 3 * e) i e
+  have hg {P : Polynomial ℂ} {e : ℕ} (he : e ≤ 1) (hP : ∀ i, P.coeff i ≠ 0 → 2 * i + 3 * e ≤ m)
+      (hS : ∀ i, P.coeff i ∈ S) :
+      g P e ∈ Submodule.span S {g | ∃ a b c : ℕ, c ≤ 1 ∧ a + 2 * b + 3 * c = m ∧
+        L.monomialSection t a₁ a b c = g} :=
+    Submodule.sum_mem _ fun i hi ↦ Submodule.smul_mem _ (⟨P.coeff i, hS i⟩ : S)
+      (Submodule.subset_span ⟨_, i, e, he, by grind, rfl⟩)
+  have hgz {P : Polynomial ℂ} {e : ℕ} (hP : ∀ i, P.coeff i ≠ 0 → 2 * i + 3 * e ≤ m) {z : ℂ}
+      (hz : z + t ∉ L.lattice) : g P e z =
+        L.translatedTheta t z ^ m * (L.translatedY t a₁ z ^ e * P.eval (L.translatedX t z)) := by
+    simpa [g] using (h.translatedTheta_pow_mul_translatedY_pow_mul_eval_eq_sum hP hz).symm
+  have hcont (P : Polynomial ℂ) (e : ℕ) : Continuous (g P e) :=
+    (Differentiable.sum fun _ _ ↦
+      (L.differentiable_monomialSection t a₁ _ _ _).const_smul _).continuous
+  have hfg : f = g P₀ 0 + g P₁ 1 := L.eq_of_eqOn_add_notMem_lattice t hf
+      ((hcont _ _).add (hcont _ _)) fun z hz ↦ by
+    rw [Pi.add_apply, hgz (by simpa using hP₀) hz, hgz (by simpa using hP₁) hz, h_eq z hz]
+    ring
+  exact hfg ▸ add_mem (hg zero_le_one (by simpa using hP₀) hS₀)
+    (hg le_rfl (by simpa using hP₁) hS₁)
+
+/-- **Expansion of theta functions without a `y` term.** If a continuous `f` is `θ ^ m P(x)` off
+`t + Λ`, where `x = L.translatedX t` and every term `x ^ i` of `P` has `2 i ≤ m` (as for even
+theta functions), then `f = ∑ᵢ Pᵢ θ ^ (m - 2 i) (σ²)ⁱ`, the sum being over `i ≤ m / 2`. -/
+theorem eq_sum_monomialSection_of_eq_translatedTheta_pow_mul_eval
+    (h : L.IsNormalizedPointed t a₁) {m : ℕ} {f : ℂ → ℂ} (hf : Continuous f) {P : Polynomial ℂ}
+    (hP : ∀ i, P.coeff i ≠ 0 → 2 * i ≤ m)
+    (h_eq : ∀ z, z + t ∉ L.lattice → f z = L.translatedTheta t z ^ m * P.eval (L.translatedX t z)) :
+    f = ∑ i ∈ Finset.range (m / 2 + 1), P.coeff i • L.monomialSection t a₁ (m - 2 * i) i 0 := by
+  refine L.eq_of_eqOn_add_notMem_lattice t hf (Differentiable.sum fun _ _ ↦
+    (L.differentiable_monomialSection t a₁ _ _ _).const_smul _).continuous fun z hz ↦ ?_
+  have hn : P.natDegree < m / 2 + 1 := by
+    rcases eq_or_ne P 0 with rfl | hP0
+    · simp
+    · have := hP _ (Polynomial.leadingCoeff_ne_zero.2 hP0)
+      omega
+  have hrange := P.sum_over_range' (f := fun i c ↦ c * L.monomialSection t a₁ (m - 2 * i) i 0 z)
+    (fun _ ↦ zero_mul _) _ hn
+  have hsum := h.translatedTheta_pow_mul_translatedY_pow_mul_eval_eq_sum (e := 0) (a₁ := a₁)
+    (by simpa using hP) hz
+  simp only [pow_zero, one_mul, mul_zero, Nat.sub_zero] at hsum
+  rw [Polynomial.sum_def] at hrange
+  rw [h_eq z hz, hsum, Finset.sum_apply, hrange]
+  simp
 
 end IsNormalizedPointed
 
