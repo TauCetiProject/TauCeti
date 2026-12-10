@@ -114,11 +114,9 @@ theorem exists_monotone_mk_eq_diagCoset [hp : Fact p.Prime] {g : posDetInt n}
       HeckeCoset.mk (SLnZ n) (SLnZ n) g = diagCoset (primePowDiag n p e) := by
   obtain ⟨a, ha, hchain, hD⟩ := exists_diagonal_representative (HeckeCoset.mk (SLnZ n) (SLnZ n) g)
   obtain ⟨-, k, hk⟩ := hg
-  have hmem : (g : GL (Fin n) ℚ) ∈ doubleCoset (natDiagGL n a) (SLnZ n) (SLnZ n) := by
-    rw [← diagCoset_toSet, ← hD, HeckeCoset.toSet_mk]
-    exact mem_doubleCoset_self _ _ _
   have hprod : ∏ i, a i = p ^ k := by
-    have h := (det_eq_of_mem_doubleCoset_SLnZ n hmem).symm.trans hk
+    have h := (det_eq_of_mem_doubleCoset_SLnZ n
+      (mem_doubleCoset_natDiagGL_of_mk_eq_diagCoset hD)).symm.trans hk
     rw [natDiagGL_det n a ha] at h
     exact_mod_cast h
   have hpow (i : Fin n) : ∃ m, a i = p ^ m := by

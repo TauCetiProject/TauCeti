@@ -85,10 +85,7 @@ example : (HeckeCoset.mk (GLPadicInt (Fin 2) 2) (GLPadicInt (Fin 2) 2)
 
 /-- **The central coset, global side**: `T(p, …, p)` has degree `1`. -/
 example (n : ℕ) : (diagCoset (primePowDiag n p fun _ ↦ 1)).degree = 1 := by
-  have h : primePowDiag n p (fun _ ↦ 1) = fun _ ↦ p := by
-    funext i
-    simp [primePowDiag_apply]
-  rw [h]
+  rw [primePowDiag_one]
   exact degree_diagCoset_const n p
 
 /-- **The central coset, local side**: `GL_n(ℤ_p) (p I) GL_n(ℤ_p)` has degree `1`, since `p I` is

@@ -58,10 +58,8 @@ theorem mk_mul_mul_inv_of_mem_GLnZ (hu : u ∈ GLnZ n) (γ : posDetInt n) :
     rw [← hU, ← map_mul, ← GeneralLinearGroup.val_det_apply, GeneralLinearGroup.map_det, hε,
       map_one, Units.val_one]
   obtain ⟨a, hpos, -, hD⟩ := exists_diagonal_representative (HeckeCoset.mk (SLnZ n) (SLnZ n) γ)
-  have hγ : (γ : GL (Fin n) ℚ) ∈ doubleCoset (natDiagGL n a) (SLnZ n) (SLnZ n) := by
-    rw [← diagCoset_toSet, ← hD, HeckeCoset.toSet_mk]
-    exact mem_doubleCoset_self _ _ _
-  obtain ⟨σ₁, hσ₁, σ₂, hσ₂, hγeq⟩ := mem_doubleCoset.mp hγ
+  obtain ⟨σ₁, hσ₁, σ₂, hσ₂, hγeq⟩ :=
+    mem_doubleCoset.mp (mem_doubleCoset_natDiagGL_of_mk_eq_diagCoset hD)
   set s := GeneralLinearGroup.map (Int.castRingHom ℚ) (diagGL ε) with hs_def
   have hsD : s * natDiagGL n a * s⁻¹ = natDiagGL n a := by
     have hc : s * natDiagGL n a = natDiagGL n a * s := Units.ext <| by

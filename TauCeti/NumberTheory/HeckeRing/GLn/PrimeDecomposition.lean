@@ -71,6 +71,11 @@ def primePowDiag (p : ℕ) (e : Fin n → ℕ) : Fin n → ℕ :=
 lemma primePowDiag_apply (p : ℕ) (e : Fin n → ℕ) (i : Fin n) :
     primePowDiag n p e i = p ^ e i := (rfl)
 
+/-- With every exponent `1`, the `p`-power diagonal is the constant tuple `(p, …, p)`. -/
+lemma primePowDiag_one (p : ℕ) : primePowDiag n p (fun _ ↦ 1) = fun _ ↦ p := by
+  funext i
+  rw [primePowDiag_apply, pow_one]
+
 /-- Every entry of a `p`-power diagonal is positive when `p` is. -/
 lemma primePowDiag_pos (p : ℕ) (hp : 0 < p) (e : Fin n → ℕ) :
     ∀ i, 0 < primePowDiag n p e i :=

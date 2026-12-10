@@ -357,13 +357,10 @@ theorem pLocalSubringPadicEquiv_heckeGen_rev_zero [NeZero n] :
     pLocalSubringPadicEquiv n p ⟨heckeGen n p (Fin.rev 0), heckeGen_mem_pLocalSubring n p _⟩ =
       HeckeCosetModule.single ℤ (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
         ⟨padicScalar n p, padicScalar_mem_padicIntEntries n p⟩) 1 := by
-  have h : primePowDiag n p (fun _ ↦ 1) = fun _ ↦ p := by
-    funext i
-    simp [primePowDiag_apply]
   have hT : (⟨heckeGen n p (Fin.rev 0), heckeGen_mem_pLocalSubring n p _⟩ : pLocalSubring n p) =
       ⟨diagElem (primePowDiag n p fun _ ↦ 1),
         diagElem_primePowDiag_mem_pLocalSubring_of_prime n p _⟩ :=
-    Subtype.ext ((heckeGen_rev_zero n p).trans (congrArg diagElem h.symm))
+    Subtype.ext ((heckeGen_rev_zero n p).trans (congrArg diagElem (primePowDiag_one n p).symm))
   rw [hT, pLocalSubringPadicEquiv_diagElem]
   exact congrArg (HeckeCosetModule.single ℤ · 1) (HeckeCoset.mk_congr_val (Units.ext (by
     rw [diagGL_coe, coe_padicScalar, Matrix.scalar_apply, pow_one, coe_padicPrimeUnit])))
