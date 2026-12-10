@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Ring.Ultra
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.OfInt
 import TauCeti.NumberTheory.Cyclotomic.Aut
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.Different
 import TauCeti.NumberTheory.NumberField.Cyclotomic.RamifiedFrobenius
 
 /-!
@@ -65,15 +66,15 @@ theorem norm_hostEmbedding_pow_sub_conj_ramified_partner_le (P : Parameters) (s 
     simpa only [RingHom.toIntAlgHom_apply, RingEquiv.toRingHom_eq_coe,
       RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, map_mul, map_natCast] using
       hx.map (a.symm u).toRingEquiv.toRingHom.toIntAlgHom
-  have hint : IsIntegral ℤ (P.baseRoot ^ 2) := by
-    rw [P.baseRoot_sq]
-    exact (isIntegral_natCast (R := ℤ) P.d).neg
-  let θ : 𝓞 E := ⟨algebraMap P.baseField E P.baseRoot, (hint.of_pow (by decide)).algebraMap⟩
+  have ht : algebraMap (𝓞 E) E (algebraMap (𝓞 P.baseField) (𝓞 E) P.baseRootInt) =
+      algebraMap P.baseField E P.baseRoot := by
+    rw [← IsScalarTower.algebraMap_apply,
+      IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField E,
+      ← RingOfIntegers.coe_eq_algebraMap, coe_baseRootInt]
+  set θ : 𝓞 E := algebraMap (𝓞 P.baseField) (𝓞 E) P.baseRootInt
   have hθ : θ ^ 2 = -(P.d : 𝓞 E) := by
     apply RingOfIntegers.ext
     simp only [map_pow, map_neg, map_natCast]
-    have ht : algebraMap (𝓞 E) E θ = algebraMap P.baseField E P.baseRoot :=
-      RingOfIntegers.map_mk _ _
     rw [ht, ← map_pow, P.baseRoot_sq, map_neg, map_natCast]
   have hram : P.d ∈ ramifiedPrimes P.baseField :=
     (mem_ramifiedPrimes_iff_dvd_discr P.prime_d).mpr (by rw [P.discr_baseField]; simp)
@@ -83,8 +84,8 @@ theorem norm_hostEmbedding_pow_sub_conj_ramified_partner_le (P : Parameters) (s 
     ((a.symm v).restrictScalars ℚ) n hσ (ι.comp φ) (by simpa only [map_natCast] using hd) hc
     hyint
   have hbase : ι (φ (θ : E)) = ι (P.baseRoot : ℂ) :=
-    congrArg ι (((P.hostField s).val.commutes P.baseRoot).trans
-      (IntermediateField.algebraMap_apply _ _))
+    congrArg ι ((congrArg φ ht).trans (((P.hostField s).val.commutes P.baseRoot).trans
+      (IntermediateField.algebraMap_apply _ _)))
   simp only [RingHom.comp_apply, IsCMField.complexEmbedding_complexConj, hbase] at h
   rw [hostEmbedding_apply, hostEmbedding_apply, map_mul, AlgEquiv.mul_apply]
   exact h
