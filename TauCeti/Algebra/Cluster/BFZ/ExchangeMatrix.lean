@@ -41,6 +41,12 @@ def sign (v : w.BfzVertex) : ℤ :=
 theorem sign_def (v : w.BfzVertex) : v.sign = if v.letter.isLeft then 1 else -1 := by
   rfl
 
+/-- A positive-level vertex with prefix length `a + 1` has the sign of letter `a`. -/
+theorem sign_of_wordPrefix_length_eq (v : w.BfzVertex) (hv : 0 < v.level)
+    {a : Fin w.length} (hlen : v.wordPrefix.length = a.val + 1) :
+    v.sign = if w[a].isLeft then 1 else -1 := by
+  rw [sign_def, v.letter_of_wordPrefix_length_eq hv hlen]
+
 /-- At the initial boundary the vertex sign is negative. -/
 @[simp]
 theorem sign_of_level_eq_zero (v : w.BfzVertex) (h : v.level = 0) : v.sign = -1 := by
@@ -63,6 +69,16 @@ theorem sign_ofPrefix_inr (p : List (I ⊕ I)) (i : I) (h : p ++ [.inr i] <+: w)
 theorem isUnit_sign (v : w.BfzVertex) : IsUnit v.sign := by
   unfold sign
   split <;> simp
+
+/-- Distinct vertex signs are opposite. -/
+theorem sign_eq_neg_of_ne {u v : w.BfzVertex} (h : u.sign ≠ v.sign) :
+    u.sign = -v.sign :=
+  (Int.isUnit_eq_or_eq_neg u.isUnit_sign v.isUnit_sign).resolve_left h
+
+/-- Vertex signs that are not opposite agree. -/
+theorem sign_eq_of_ne_neg {u v : w.BfzVertex} (h : u.sign ≠ -v.sign) :
+    u.sign = v.sign :=
+  (Int.isUnit_eq_or_eq_neg u.isUnit_sign v.isUnit_sign).resolve_right h
 
 /-- The order and sign conditions for an inclined edge. Its coefficient in the matrix
 is supplied by the Cartan entry. The later endpoint must precede both successors,

@@ -38,16 +38,6 @@ open TauCeti
 
 variable {I : Type*} [DecidableEq I]
 
-private theorem bfzColorCount_singleton_self (l : I ⊕ I) :
-    [l].bfzColorCount (Sum.elim id id l) = 1 := by
-  rw [bfzColorCount_cons, bfzColorCount_nil]
-  simp
-
-private theorem sign_of_wordPrefix_length_eq (w : List (I ⊕ I)) {u : w.BfzVertex}
-    (hu : 0 < u.level) {a : Fin w.length} (hlen : u.wordPrefix.length = a.val + 1) :
-    (u.sign : ℚ) = if w[a].isLeft then 1 else -1 := by
-  simp [BfzVertex.sign_def, u.letter_of_wordPrefix_length_eq hu hlen]
-
 private theorem fullMatrix_elementary_same_color_zero_one (w : List (I ⊕ I)) (a : Fin w.length)
     {x y : [w[a]].BfzVertex} (hxy : x.color = y.color) (hyk : y.color = Sum.elim id id w[a])
     (hx0 : x.level = 0) (hy1 : y.level = 1) :
@@ -68,7 +58,9 @@ private theorem fullMatrix_elementary_same_color_zero_one (w : List (I ⊕ I)) (
     ((bfzLetterVertexEmb_level_one_eq_iff w a y ⟨hyk, hy1⟩ _).mp rfl).2
   have h0 : 0 < (w.bfzLetterVertexEmb a y).level := by
     simp only [level_bfzLetterVertexEmb, hy1]; omega
-  exact ⟨hsucc, hlen, hne, sign_of_wordPrefix_length_eq w h0 hlen⟩
+  exact ⟨hsucc, hlen, hne, by
+    simpa using congrArg (Int.castRingHom ℚ)
+      ((w.bfzLetterVertexEmb a y).sign_of_wordPrefix_length_eq h0 hlen)⟩
 
 private theorem fullMatrix_elementary_extendByZero_same_color_in_range (w : List (I ⊕ I))
     (A : Matrix I I ℤ) (a : Fin w.length) {u v : w.BfzVertex} (huv : u.color = v.color)
@@ -83,9 +75,9 @@ private theorem fullMatrix_elementary_extendByZero_same_color_in_range (w : List
   · have hyk : y.color = Sum.elim id id w[a] := hxyc.symm.trans hxk
     rw [Matrix.bfzElementaryFullMatrix_apply_of_color_eq A w[a] hxk hyk]
     have hxle : x.level ≤ 1 := by
-      simpa [hxk, bfzColorCount_singleton_self] using x.level_le
+      simpa [hxk] using x.level_le
     have hyle : y.level ≤ 1 := by
-      simpa [hyk, bfzColorCount_singleton_self] using y.level_le
+      simpa [hyk] using y.level_le
     rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hxle with hx0 | hx1 <;>
       rcases Nat.le_one_iff_eq_zero_or_eq_one.mp hyle with hy0 | hy1
     · have heq : w.bfzLetterVertexEmb a x = w.bfzLetterVertexEmb a y := by
@@ -129,7 +121,7 @@ private theorem fullMatrix_elementary_extendByZero_same_color (w : List (I ⊕ I
     · rw [Matrix.extendByZero_apply_of_notMem_range_right _ _ _ _ hv]
       have h1 : ¬(u.successor = some v ∧ v.wordPrefix.length = a.val + 1) := by
         rintro ⟨hs, hlen⟩
-        have hpos : 0 < v.level := by obtain ⟨_, hl⟩ := BfzVertex.successor_eq_some_iff.mp hs; omega
+        have hpos : 0 < v.level := BfzVertex.level_pos_of_successor_eq_some hs
         exact hv ⟨⟨Sum.elim id id w[a], 1, h1le⟩,
           (bfzLetterVertexEmb_level_one_eq_iff w a _ ⟨rfl, rfl⟩ v).mpr ⟨hpos, hlen⟩⟩
       have h2 : ¬(v.successor = some u ∧ u.wordPrefix.length = a.val + 1) := by
@@ -148,7 +140,7 @@ private theorem fullMatrix_elementary_extendByZero_same_color (w : List (I ⊕ I
         (bfzLetterVertexEmb_level_zero_of_color_eq_iff w a _ ⟨rfl, rfl⟩ u).mpr hsp⟩
     have h2 : ¬(v.successor = some u ∧ u.wordPrefix.length = a.val + 1) := by
       rintro ⟨hs, hlen⟩
-      have hpos : 0 < u.level := by obtain ⟨_, hl⟩ := BfzVertex.successor_eq_some_iff.mp hs; omega
+      have hpos : 0 < u.level := BfzVertex.level_pos_of_successor_eq_some hs
       exact hu ⟨⟨Sum.elim id id w[a], 1, h1le⟩,
         (bfzLetterVertexEmb_level_one_eq_iff w a _ ⟨rfl, rfl⟩ u).mpr ⟨hpos, hlen⟩⟩
     simp only [h1, h2, ↓reduceIte, add_zero]
@@ -158,11 +150,7 @@ private theorem sum_ite_wordPrefix_length_eq (w : List (I ⊕ I)) (v : w.BfzVert
     (∑ a : Fin w.length, if P ∧ v.wordPrefix.length = a.val + 1 then f else 0) =
       if P then f else 0 := by
   by_cases hP : P
-  · have hpos : 0 < v.wordPrefix.length := by
-      rw [pos_iff_ne_zero]
-      intro h0
-      have hnil := (v.wordPrefix_eq_nil_iff).mp (List.eq_nil_of_length_eq_zero h0)
-      exact (hv hP).ne' hnil
+  · have hpos : 0 < v.wordPrefix.length := (v.wordPrefix_length_pos_iff).2 (hv hP)
     have hlt : v.wordPrefix.length - 1 < w.length := by
       have := v.wordPrefix_isPrefix.length_le; omega
     let a₀ : Fin w.length := ⟨v.wordPrefix.length - 1, hlt⟩
@@ -184,9 +172,9 @@ private theorem fullMatrix_bfzFrozenQuiver_apply_same_color (w : List (I ⊕ I))
   rw [fullMatrix_bfzFrozenQuiver, Matrix.sum_apply]
   simp_rw [fullMatrix_elementary_extendByZero_same_color w A _ huv, Finset.sum_add_distrib]
   rw [sum_ite_wordPrefix_length_eq w v (u.successor = some v) (v.sign : ℚ)
-      (fun h ↦ by obtain ⟨_, hl⟩ := BfzVertex.successor_eq_some_iff.mp h; omega),
+      (fun h ↦ BfzVertex.level_pos_of_successor_eq_some h),
     sum_ite_wordPrefix_length_eq w u (v.successor = some u) (-(u.sign : ℚ))
-      (fun h ↦ by obtain ⟨_, hl⟩ := BfzVertex.successor_eq_some_iff.mp h; omega)]
+      (fun h ↦ BfzVertex.level_pos_of_successor_eq_some h)]
   by_cases h1 : u.successor = some v <;> by_cases h2 : v.successor = some u
   · have := BfzVertex.wordPrefix_length_lt_of_successor_eq_some h1
     have := BfzVertex.wordPrefix_length_lt_of_successor_eq_some h2
@@ -231,7 +219,7 @@ private theorem sum_bfzHalfContribAt (w : List (I ⊕ I)) (u v : w.BfzVertex) :
     | some v' =>
       simp_rw [← and_assoc]
       exact sum_ite_wordPrefix_length_eq w v' _ _
-        (fun _ ↦ by obtain ⟨_, hl⟩ := BfzVertex.successor_eq_some_iff.mp hs; omega)
+        (fun _ ↦ BfzVertex.level_pos_of_successor_eq_some hs)
 
 private theorem bfzHalfContribAt_eq_zero_of_color_ne (w : List (I ⊕ I)) (a : Fin w.length)
     (u v : w.BfzVertex) (hv : v.color ≠ Sum.elim id id w[a]) :
@@ -260,7 +248,7 @@ private theorem bfzHalfContribAt_of_color_eq (w : List (I ⊕ I)) (a : Fin w.len
   classical
   have hxk : x.color = Sum.elim id id w[a] := by rw [← color_bfzLetterVertexEmb w a x, hx, hv]
   have hxle : x.level ≤ 1 := by
-    simpa [hxk, bfzColorCount_singleton_self] using x.level_le
+    simpa [hxk] using x.level_le
   have hur : u ∈ Set.range (w.bfzLetterVertexEmb a) ↔
       u.wordPrefix.length < a.val + 1 ∧ WithTop.some (a.val + 1) < u.successorPrefixLength :=
     bfzLetterVertexEmb_of_color_ne_iff w a hu
@@ -269,8 +257,7 @@ private theorem bfzHalfContribAt_of_color_eq (w : List (I ⊕ I)) (a : Fin w.len
       (bfzLetterVertexEmb_level_zero_of_color_eq_iff w a x ⟨hxk, hx0⟩ v).mp hx
     cases hs : v.successor with
     | none =>
-      rw [(BfzVertex.successorPrefixLength_eq_top_iff v).mpr
-        ((BfzVertex.successor_eq_none_iff v).mp hs)] at hsp
+      rw [BfzVertex.successorPrefixLength_eq_top_of_successor_eq_none hs] at hsp
       exact False.elim (WithTop.top_ne_coe hsp)
     | some v' =>
       have hlen : v'.wordPrefix.length = a.val + 1 := by
@@ -278,17 +265,16 @@ private theorem bfzHalfContribAt_of_color_eq (w : List (I ⊕ I)) (a : Fin w.len
         exact WithTop.coe_inj.mp hsp
       have hne : v.wordPrefix.length ≠ a.val + 1 := by
         have := BfzVertex.wordPrefix_length_lt_of_successor_eq_some hs; omega
-      have hv'pos : 0 < v'.level := by
-        obtain ⟨_, hl⟩ := BfzVertex.successor_eq_some_iff.mp hs; omega
-      have hsign : (v'.sign : ℚ) = if w[a].isLeft then 1 else -1 :=
-        sign_of_wordPrefix_length_eq w hv'pos hlen
+      have hv'pos : 0 < v'.level := BfzVertex.level_pos_of_successor_eq_some hs
+      have hsign : (v'.sign : ℚ) = if w[a].isLeft then 1 else -1 := by
+        simpa using congrArg (Int.castRingHom ℚ) (v'.sign_of_wordPrefix_length_eq hv'pos hlen)
       simp only [bfzHalfContribAt, hne, and_false, ↓reduceIte, zero_sub, hs, hlen, and_true,
         hsign, ← hur, hx0, Nat.cast_zero]
       split_ifs <;> ring
   · obtain ⟨hvpos, hlen⟩ :=
       (bfzLetterVertexEmb_level_one_eq_iff w a x ⟨hxk, hx1⟩ v).mp hx
-    have hsign : (v.sign : ℚ) = if w[a].isLeft then 1 else -1 :=
-      sign_of_wordPrefix_length_eq w hvpos hlen
+    have hsign : (v.sign : ℚ) = if w[a].isLeft then 1 else -1 := by
+      simpa using congrArg (Int.castRingHom ℚ) (v.sign_of_wordPrefix_length_eq hvpos hlen)
     have hne2 : ∀ v', v.successor = some v' → v'.wordPrefix.length ≠ a.val + 1 := fun v' hs ↦ by
       have := BfzVertex.wordPrefix_length_lt_of_successor_eq_some hs; omega
     simp only [bfzHalfContribAt, hvpos, true_and, hlen, and_true, hsign, ← hur, hx1]
@@ -444,14 +430,6 @@ private theorem fullMatrix_bfzFrozenQuiver_apply_of_isExchangeable_same_color
         rw [bfzExchangeMatrix_apply_of_gt w A u v hgt, ite_eq_right h2, ite_eq_right hni]
         simp
 
-private theorem sign_eq_neg_of_ne {w : List (I ⊕ I)} {u v : w.BfzVertex} (hne : u.sign ≠ v.sign) :
-    (u.sign : ℚ) = -(v.sign : ℚ) := by
-  exact_mod_cast (Int.isUnit_eq_or_eq_neg u.isUnit_sign v.isUnit_sign).resolve_left hne
-
-private theorem sign_eq_of_ne_neg {w : List (I ⊕ I)} {u v : w.BfzVertex} (hne : u.sign ≠ -v.sign) :
-    (u.sign : ℚ) = (v.sign : ℚ) := by
-  exact_mod_cast (Int.isUnit_eq_or_eq_neg u.isUnit_sign v.isUnit_sign).resolve_right hne
-
 private theorem bfzHalfContrib_sub_lt_none {w : List (I ⊕ I)} {u : w.BfzVertex}
     {v : w.BfzExchangeable} {v' : w.BfzVertex} (hv' : v.val.successor = some v')
     (hlt : u.wordPrefix.length < v.val.wordPrefix.length) (hu : u.successor = none) :
@@ -464,8 +442,7 @@ private theorem bfzHalfContrib_sub_lt_none {w : List (I ⊕ I)} {u : w.BfzVertex
       if u.IsInclinedPair v.val then (v.val.sign : ℚ) else 0 := by
   have hvv' := BfzVertex.wordPrefix_length_lt_of_successor_eq_some hv'
   have hspv := BfzVertex.successorPrefixLength_of_successor_eq_some hv'
-  have htop := (BfzVertex.successorPrefixLength_eq_top_iff u).mpr
-    ((BfzVertex.successor_eq_none_iff u).mp hu)
+  have htop := BfzVertex.successorPrefixLength_eq_top_of_successor_eq_none hu
   have hltv' : u.wordPrefix.length < v'.wordPrefix.length := hlt.trans hvv'
   simp only [hlt, hltv', htop, WithTop.coe_lt_top, and_self, ↓reduceIte]
   by_cases hv's : v'.sign = -v.val.sign
@@ -478,7 +455,7 @@ private theorem bfzHalfContrib_sub_lt_none {w : List (I ⊕ I)} {u : w.BfzVertex
       rintro ⟨_, ⟨_, h2, _⟩ | ⟨_, _, h3⟩⟩
       · rw [htop] at h2; exact not_lt_of_ge le_top h2
       · simp only [hv', Option.map_some, Option.some.injEq] at h3; exact hv's h3
-    simp only [hi, ↓reduceIte, sign_eq_of_ne_neg hv's]; ring
+    simp only [hi, ↓reduceIte, BfzVertex.sign_eq_of_ne_neg hv's]; ring
 
 private theorem bfzHalfContrib_sub_lt_some_after {w : List (I ⊕ I)} {u : w.BfzVertex}
     {v : w.BfzExchangeable} {v' u' : w.BfzVertex}
@@ -499,7 +476,7 @@ private theorem bfzHalfContrib_sub_lt_some_after {w : List (I ⊕ I)} {u : w.Bfz
       rintro ⟨_, ⟨_, h2, _⟩ | ⟨_, _, h3⟩⟩
       · rw [hspu, hspv, WithTop.coe_lt_coe] at h2; omega
       · simp only [hv', Option.map_some, Option.some.injEq] at h3; exact hv's h3
-    simp only [hi, ↓reduceIte, sign_eq_of_ne_neg hv's]; ring
+    simp only [hi, ↓reduceIte, BfzVertex.sign_eq_of_ne_neg hv's]; ring
 
 private theorem bfzHalfContrib_sub_lt_some {w : List (I ⊕ I)} {u : w.BfzVertex}
     {v : w.BfzExchangeable} {v' u' : w.BfzVertex} (huv : u.color ≠ v.val.color)
@@ -516,8 +493,7 @@ private theorem bfzHalfContrib_sub_lt_some {w : List (I ⊕ I)} {u : w.BfzVertex
         then (1 / 2 : ℚ) * (u'.sign : ℚ) else 0) =
       if u.IsInclinedPair v.val then (v.val.sign : ℚ) else 0 := by
   have hvpos := v.property.level_pos
-  have hv'pos : 0 < v'.level := by
-    obtain ⟨_, hl⟩ := BfzVertex.successor_eq_some_iff.mp hv'; omega
+  have hv'pos : 0 < v'.level := BfzVertex.level_pos_of_successor_eq_some hv'
   have hvv' := BfzVertex.wordPrefix_length_lt_of_successor_eq_some hv'
   have hspv := BfzVertex.successorPrefixLength_of_successor_eq_some hv'
   have hspu := BfzVertex.successorPrefixLength_of_successor_eq_some hu
@@ -548,7 +524,7 @@ private theorem bfzHalfContrib_sub_lt_some {w : List (I ⊕ I)} {u : w.BfzVertex
           rintro ⟨_, ⟨_, _, h3⟩ | ⟨_, h2, _⟩⟩
           · simp only [hu, Option.map_some, Option.some.injEq] at h3; exact hus h3
           · rw [hspu, hspv, WithTop.coe_lt_coe] at h2; omega
-        simp only [hi, ↓reduceIte, sign_eq_neg_of_ne hus]; ring
+        simp only [hi, ↓reduceIte, BfzVertex.sign_eq_neg_of_ne hus, Int.cast_neg]; ring
     · simp only [hgt1, hgt2, lt_asymm hgt2, and_false, ↓reduceIte, add_zero]
       exact bfzHalfContrib_sub_lt_some_after hv' hlt hu hgt2
 
@@ -577,8 +553,7 @@ private theorem bfzHalfContrib_sub_gt_lt_none {w : List (I ⊕ I)} {u : w.BfzVer
     -((1 / 2 : ℚ) * (v'.sign : ℚ) + (1 / 2 : ℚ) * (u.sign : ℚ)) =
       if v.val.IsInclinedPair u then -(u.sign : ℚ) else 0 := by
   have hspv := BfzVertex.successorPrefixLength_of_successor_eq_some hv'
-  have htop := (BfzVertex.successorPrefixLength_eq_top_iff u).mpr
-    ((BfzVertex.successor_eq_none_iff u).mp hu)
+  have htop := BfzVertex.successorPrefixLength_eq_top_of_successor_eq_none hu
   by_cases hv's : v'.sign = u.sign
   · have hi : v.val.IsInclinedPair u := (BfzVertex.isInclinedPair_iff _ _).mpr
       ⟨hgt, Or.inl ⟨by rw [hspv, WithTop.coe_lt_coe]; exact hlt1,
@@ -589,7 +564,7 @@ private theorem bfzHalfContrib_sub_gt_lt_none {w : List (I ⊕ I)} {u : w.BfzVer
       rintro ⟨_, ⟨_, _, h3⟩ | ⟨_, h2, _⟩⟩
       · simp only [hv', Option.map_some, Option.some.injEq] at h3; exact hv's h3
       · rw [htop] at h2; exact not_lt_of_ge le_top h2
-    simp only [hi, ↓reduceIte, sign_eq_neg_of_ne hv's]; ring
+    simp only [hi, ↓reduceIte, BfzVertex.sign_eq_neg_of_ne hv's, Int.cast_neg]; ring
 
 private theorem bfzHalfContrib_sub_gt_lt_some {w : List (I ⊕ I)} {u : w.BfzVertex}
     {v : w.BfzExchangeable} {v' u' : w.BfzVertex} (huv : u.color ≠ v.val.color)
@@ -601,8 +576,7 @@ private theorem bfzHalfContrib_sub_gt_lt_some {w : List (I ⊕ I)} {u : w.BfzVer
         if u'.wordPrefix.length < v'.wordPrefix.length
           then (1 / 2 : ℚ) * (u'.sign : ℚ) else 0) =
       if v.val.IsInclinedPair u then -(u.sign : ℚ) else 0 := by
-  have hv'pos : 0 < v'.level := by
-    obtain ⟨_, hl⟩ := BfzVertex.successor_eq_some_iff.mp hv'; omega
+  have hv'pos : 0 < v'.level := BfzVertex.level_pos_of_successor_eq_some hv'
   have huu' := BfzVertex.wordPrefix_length_lt_of_successor_eq_some hu
   have hspv := BfzVertex.successorPrefixLength_of_successor_eq_some hv'
   have hspu := BfzVertex.successorPrefixLength_of_successor_eq_some hu
@@ -622,7 +596,7 @@ private theorem bfzHalfContrib_sub_gt_lt_some {w : List (I ⊕ I)} {u : w.BfzVer
         rintro ⟨_, ⟨_, h2, _⟩ | ⟨_, _, h3⟩⟩
         · rw [hspu, hspv, WithTop.coe_lt_coe] at h2; omega
         · simp only [hu, Option.map_some, Option.some.injEq] at h3; exact hus h3
-      simp only [hi, ↓reduceIte, sign_eq_of_ne_neg hus]; ring
+      simp only [hi, ↓reduceIte, BfzVertex.sign_eq_of_ne_neg hus]; ring
   · simp only [hgt2, lt_asymm hgt2, ↓reduceIte, sub_zero]
     by_cases hv's : v'.sign = u.sign
     · have hi : v.val.IsInclinedPair u := (BfzVertex.isInclinedPair_iff _ _).mpr
@@ -634,7 +608,7 @@ private theorem bfzHalfContrib_sub_gt_lt_some {w : List (I ⊕ I)} {u : w.BfzVer
         rintro ⟨_, ⟨_, _, h3⟩ | ⟨_, h2, _⟩⟩
         · simp only [hv', Option.map_some, Option.some.injEq] at h3; exact hv's h3
         · rw [hspu, hspv, WithTop.coe_lt_coe] at h2; omega
-      simp only [hi, ↓reduceIte, sign_eq_neg_of_ne hv's]; ring
+      simp only [hi, ↓reduceIte, BfzVertex.sign_eq_neg_of_ne hv's, Int.cast_neg]; ring
 
 private theorem bfzHalfContrib_sub_of_isExchangeable_gt {w : List (I ⊕ I)} {u : w.BfzVertex}
     {v : w.BfzExchangeable} (huv : u.color ≠ v.val.color)
@@ -643,12 +617,8 @@ private theorem bfzHalfContrib_sub_of_isExchangeable_gt {w : List (I ⊕ I)} {u 
       if v.val.IsInclinedPair u then -(u.sign : ℚ) else 0 := by
   obtain ⟨v', hv'⟩ := Option.ne_none_iff_exists'.mp
     ((BfzVertex.isExchangeable_iff_successor_ne_none v.val).mp v.property).2
-  have hv'pos : 0 < v'.level := by
-    obtain ⟨_, hl⟩ := BfzVertex.successor_eq_some_iff.mp hv'; omega
-  have hupos : 0 < u.level := by
-    by_contra hz
-    have h0 := (u.wordPrefix_eq_nil_iff).mpr (Nat.eq_zero_of_le_zero (not_lt.mp hz))
-    simp [h0] at hgt
+  have hv'pos : 0 < v'.level := BfzVertex.level_pos_of_successor_eq_some hv'
+  have hupos := (u.wordPrefix_length_pos_iff).1 (Nat.zero_le _ |>.trans_lt hgt)
   have hspv := BfzVertex.successorPrefixLength_of_successor_eq_some hv'
   have hneq1 : u.wordPrefix.length ≠ v'.wordPrefix.length := fun h ↦ huv <| by
     rw [← BfzVertex.eq_of_wordPrefix_length_eq hv'pos h.symm,
@@ -661,8 +631,7 @@ private theorem bfzHalfContrib_sub_of_isExchangeable_gt {w : List (I ⊕ I)} {u 
   rcases lt_or_gt_of_ne hneq1 with hlt1 | hgt1
   · cases hu : u.successor with
     | none =>
-      have htop := (BfzVertex.successorPrefixLength_eq_top_iff u).mpr
-        ((BfzVertex.successor_eq_none_iff u).mp hu)
+      have htop := BfzVertex.successorPrefixLength_eq_top_of_successor_eq_none hu
       simp only [hlt1, htop, WithTop.coe_lt_top, and_self, ↓reduceIte, sub_zero]
       rw [← bfzHalfContrib_sub_gt_lt_none hv' hgt hlt1 hu]; ring
     | some u' =>

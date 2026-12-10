@@ -48,6 +48,11 @@ theorem successor_eq_some_iff {u v : w.BfzVertex} :
     rw [← hn, ← hc] at hv
     exact h hv
 
+/-- A successor is at a positive level. -/
+theorem level_pos_of_successor_eq_some {u v : w.BfzVertex} (h : u.successor = some v) :
+    0 < v.level :=
+  (successor_eq_some_iff.mp h).2 ▸ Nat.succ_pos u.level
+
 @[simp]
 theorem successor_eq_none_iff (v : w.BfzVertex) :
     v.successor = none ↔ v.level = w.bfzColorCount v.color := by
@@ -80,6 +85,11 @@ def successorPrefixLength (v : w.BfzVertex) : WithTop ℕ :=
 /-- A genuine successor contributes its prefix length to the comparison. -/
 theorem successorPrefixLength_of_successor_eq_some {u v : w.BfzVertex}
     (h : u.successor = some v) : u.successorPrefixLength = ↑v.wordPrefix.length := by
+  simp [successorPrefixLength, h]
+
+/-- The successor prefix length is the terminal sentinel when there is no successor. -/
+theorem successorPrefixLength_eq_top_of_successor_eq_none {v : w.BfzVertex}
+    (h : v.successor = none) : v.successorPrefixLength = ⊤ := by
   simp [successorPrefixLength, h]
 
 @[simp]

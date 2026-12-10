@@ -317,15 +317,14 @@ theorem bfzLetterVertexEmb_level_zero_of_color_eq_iff (w : List (I ⊕ I)) (a : 
     cases hs : u.successor with
     | none =>
       have htop : u.successorPrefixLength = ⊤ :=
-        (BfzVertex.successorPrefixLength_eq_top_iff u).mpr
-          ((BfzVertex.successor_eq_none_iff u).mp hs)
+        BfzVertex.successorPrefixLength_eq_top_of_successor_eq_none hs
       rw [htop] at hsp
       exact False.elim (WithTop.top_ne_coe hsp)
     | some u' =>
       rw [BfzVertex.successorPrefixLength_of_successor_eq_some hs] at hsp
       have hsp' : u'.wordPrefix.length = a.val + 1 := WithTop.coe_inj.mp hsp
       have hu' : u' = v := BfzVertex.eq_of_wordPrefix_length_eq
-        (by obtain ⟨_, hl⟩ := BfzVertex.successor_eq_some_iff.mp hs; omega)
+        (BfzVertex.level_pos_of_successor_eq_some hs)
         (hsp'.trans hlen.symm)
       subst u'
       obtain ⟨hc, hl⟩ := BfzVertex.successor_eq_some_iff.mp hs
@@ -345,15 +344,12 @@ private theorem bfzLetterVertexEmb_of_color_ne_mp (w : List (I ⊕ I)) (a : Fin 
     ((u.wordPrefix_isPrefix_iff hp).mpr hcnt.ge).length_le.trans_eq hlen
   have hu1 : u.wordPrefix.length < a.val + 1 := by
     refine lt_of_le_of_ne hle_len fun heq ↦ ?_
-    have hpos : 0 < u.level := by
-      by_contra hz
-      simp [(u.wordPrefix_eq_nil_iff).mpr (Nat.eq_zero_of_le_zero (not_lt.mp hz))] at heq
+    have hpos := (u.wordPrefix_length_pos_iff).1 (heq.symm ▸ Nat.succ_pos a.val)
     exact hu (u.color_of_wordPrefix_length_eq hpos heq)
   refine ⟨hu1, ?_⟩
   cases hs : u.successor with
   | none =>
-    rw [(BfzVertex.successorPrefixLength_eq_top_iff u).mpr
-      ((BfzVertex.successor_eq_none_iff u).mp hs)]
+    rw [BfzVertex.successorPrefixLength_eq_top_of_successor_eq_none hs]
     exact WithTop.coe_lt_top _
   | some u' =>
     rw [BfzVertex.successorPrefixLength_of_successor_eq_some hs, WithTop.coe_lt_coe]

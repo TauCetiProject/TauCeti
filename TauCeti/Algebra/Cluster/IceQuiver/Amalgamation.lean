@@ -24,6 +24,9 @@ matrix is integral in every mutable row and column, so `WeightedIceQuiver.ofFull
 weighted ice quiver. Its extended exchange-matrix columns are precisely the corresponding
 factor columns extended by zero. Neither the vertex sets nor the mutable sets need be finite.
 
+Mutation at a mutable vertex commutes with amalgamation of the family with the corresponding
+factor mutated (`WeightedIceQuiver.mutation_amalgamate`).
+
 This is the weighted quiver amalgamation of Fock and Goncharov, *Cluster X-varieties,
 amalgamation, and Poisson–Lie groups*, §2.2.
 -/
