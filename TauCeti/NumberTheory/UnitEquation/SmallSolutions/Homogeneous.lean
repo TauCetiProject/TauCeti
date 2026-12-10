@@ -44,11 +44,14 @@ private theorem det_cutoff_of_row_height [DecidableEq ι] {m N : ℕ} {H : ℝ}
     (hN : log ((Fintype.card ι).factorial : ℝ) +
       (N.factorial * (Fintype.card ι).factorial + 1 : ℕ) * (Fintype.card ι : ℝ) ^ 2 * H <
         log (N + 1 : ℝ)) :
-    let P := rename e (mvPolynomialX ι ι ℤ).det
-    log P.l1Norm + (N.factorial * P.support.card + 1 : ℕ) * P.totalDegree *
-      absoluteLogHeightAff y < log (N + 1 : ℝ) := by
+    log (∑ s ∈ (rename e (mvPolynomialX ι ι ℤ).det).support,
+      |((rename e (mvPolynomialX ι ι ℤ).det).coeff s : ℝ)|) +
+      (N.factorial * (rename e (mvPolynomialX ι ι ℤ).det).support.card + 1 : ℕ) *
+        (rename e (mvPolynomialX ι ι ℤ).det).totalDegree * absoluteLogHeightAff y <
+      log (N + 1 : ℝ) := by
   let D := (mvPolynomialX ι ι ℤ).det
-  intro P
+  let P := rename e D
+  rw [← l1Norm_eq_sum_abs_coeff]
   have hsupp : P.support.card ≤ (Fintype.card ι).factorial := by
     rw [support_rename_of_injective e.injective, card_image_of_injective _
       (Finsupp.mapDomain_injective e.injective)]
@@ -108,9 +111,8 @@ private theorem exists_ratio_cover_of_small_height (k : ι) (a : ι → K) (ha :
     exact sum_le_card_nsmul _ _ _ fun i _ ↦ by
       simpa only [scalarSumHeight_def] using (hS _ (hx i)).2.le
   obtain ⟨u, hu, v, hv, huv, hpow⟩ := exists_ne_support_monomial_pow_eq_of_small_height
-    hP (fun _ ↦ Algebra.IsAlgebraic.isAlgebraic _) (fun i ↦ (x _ _).ne_zero) hy N (by
-      simpa only [l1Norm_eq_sum_abs_coeff, P, D, y, Function.comp_def] using
-        det_cutoff_of_row_height e y hheight hN)
+    hP (fun _ ↦ Algebra.IsAlgebraic.isAlgebraic _) (fun i ↦ (x _ _).ne_zero) hy N
+    (det_cutoff_of_row_height e y hheight hN)
   rw [support_rename_of_injective e.injective] at hu hv
   obtain ⟨u', hu', rfl⟩ := mem_image.mp hu
   obtain ⟨v', hv', rfl⟩ := mem_image.mp hv
