@@ -224,6 +224,15 @@ theorem algebraMap_star_dotProduct_gram_mulVec (x y : ι → E) :
     ← star_dotProduct_conjTranspose_mul_mul_mulVec, ← star_eq_conjTranspose,
     V.star_mul_gram_mul_fst]
 
+/-- The rational Gram pairing is nondegenerate. -/
+theorem nondegenerate_gramForm : V.gramForm.Nondegenerate := by
+  have hd : V.gram.Nondegenerate :=
+    .of_det_ne_zero ((Matrix.isUnit_iff_isUnit_det _).mp V.isUnit_gram).ne_zero
+  refine ⟨fun x hx ↦ ?_, fun y hy ↦ hd.eq_zero_of_ortho' fun z ↦ ?_⟩
+  · have h : star x = 0 := hd.eq_zero_of_ortho fun z ↦ by simpa only [gramForm_apply] using hx z
+    simpa using h
+  · simpa only [gramForm_apply, star_star] using hy (star z)
+
 /-- The Hermitian dual over the ring of integers of an `𝓞 E`-submodule `L` of `E^n`, with respect
 to the Gram pairing: the vectors whose pairings with all of `L` are integral. -/
 def gramDual (L : Submodule (𝓞 E) (ι → E)) : Submodule (𝓞 E) (ι → E) :=
