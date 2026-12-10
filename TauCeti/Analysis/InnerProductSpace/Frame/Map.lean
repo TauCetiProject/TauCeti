@@ -53,8 +53,8 @@ theorem mapsTo_smul_frameOperator {R : Subring 𝕜} (M : Submodule R F) {a : �
 bounded map `G` preserves the integral submodule whenever the images of the frame vectors are
 integral and `a` clears the denominators in their pairings with integral vectors. No inverse of
 `b` is needed. -/
-theorem mapsTo_smul_self_comp_adjoint_of_tightFrame [CompleteSpace E] [CompleteSpace F]
-    {R : Subring 𝕜} (M : Submodule R F) (G : E →L[𝕜] F) {a b : 𝕜} {v : ι → E}
+theorem mapsTo_smul_self_comp_adjoint_of_frameOperator_eq_smul_id [CompleteSpace E]
+    [CompleteSpace F] {R : Subring 𝕜} (M : Submodule R F) (G : E →L[𝕜] F) {a b : 𝕜} {v : ι → E}
     (hframe : frameOperator 𝕜 v = b • LinearMap.id)
     (hv : ∀ i, G (v i) ∈ M) (hpair : ∀ i x, x ∈ M → a * ⟪G (v i), x⟫_𝕜 ∈ R) :
     Set.MapsTo ((a * b) • (G.toLinearMap ∘ₗ (ContinuousLinearMap.adjoint G).toLinearMap)) M M := by
@@ -65,15 +65,17 @@ theorem mapsTo_smul_self_comp_adjoint_of_tightFrame [CompleteSpace E] [CompleteS
   rw [← smul_smul, ← hmap]
   exact M.mapsTo_smul_frameOperator hv hpair
 
-/-- The finite-dimensional form of `Submodule.mapsTo_smul_self_comp_adjoint_of_tightFrame`, for a
-linear map `G`. -/
-theorem mapsTo_smul_self_comp_adjoint_of_tightFrame_of_finiteDimensional [FiniteDimensional 𝕜 E]
-    [FiniteDimensional 𝕜 F] {R : Subring 𝕜} (M : Submodule R F) (G : E →ₗ[𝕜] F) {a b : 𝕜}
-    {v : ι → E} (hframe : frameOperator 𝕜 v = b • LinearMap.id)
+/-- The finite-dimensional form of
+`Submodule.mapsTo_smul_self_comp_adjoint_of_frameOperator_eq_smul_id`, for a linear map `G`. -/
+theorem mapsTo_smul_self_comp_adjoint_of_frameOperator_eq_smul_id_of_finiteDimensional
+    [FiniteDimensional 𝕜 E] [FiniteDimensional 𝕜 F] {R : Subring 𝕜} (M : Submodule R F)
+    (G : E →ₗ[𝕜] F) {a b : 𝕜} {v : ι → E} (hframe : frameOperator 𝕜 v = b • LinearMap.id)
     (hv : ∀ i, G (v i) ∈ M) (hpair : ∀ i x, x ∈ M → a * ⟪G (v i), x⟫_𝕜 ∈ R) :
     Set.MapsTo ((a * b) • (G ∘ₗ G.adjoint)) M M := by
   have := FiniteDimensional.completeSpace 𝕜 E
   have := FiniteDimensional.completeSpace 𝕜 F
-  exact M.mapsTo_smul_self_comp_adjoint_of_tightFrame G.toContinuousLinearMap hframe hv hpair
+  rw [LinearMap.adjoint_eq_toCLM_adjoint]
+  simpa using M.mapsTo_smul_self_comp_adjoint_of_frameOperator_eq_smul_id G.toContinuousLinearMap
+    hframe (by simpa using hv) (by simpa using hpair)
 
 end Submodule

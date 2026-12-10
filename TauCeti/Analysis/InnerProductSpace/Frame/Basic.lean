@@ -36,8 +36,9 @@ isometry and its synthesis map a contraction. A weighted decomposition `∑ᵢ c
 nonnegative weights, such as the contact-point decomposition of John's theorem, makes `√cᵢ • uᵢ` a
 Parseval frame, which gives the synthesis bound `‖∑ᵢ cᵢ bᵢ uᵢ‖ ≤ (∑ᵢ cᵢ ‖bᵢ‖²)^(1/2)`.
 
-The definitions and the algebraic identities need no finiteness of `E`; the comparisons with
-adjoints and eigenvalues assume `E` finite-dimensional.
+The definitions and the algebraic identities need no finiteness of `E`. The comparisons with
+adjoints need completeness (bounded-map forms) or finite dimension (linear-map forms), and those
+with eigenvalues assume `E` finite-dimensional.
 
 ## Main declarations
 
@@ -302,7 +303,8 @@ theorem _root_.LinearMap.frameOperator_comp [FiniteDimensional 𝕜 E] [FiniteDi
     frameOperator 𝕜 (G ∘ v) = G ∘ₗ frameOperator 𝕜 v ∘ₗ G.adjoint := by
   have := FiniteDimensional.completeSpace 𝕜 E
   have := FiniteDimensional.completeSpace 𝕜 F
-  exact G.toContinuousLinearMap.frameOperator_comp v
+  rw [LinearMap.adjoint_eq_toCLM_adjoint]
+  simpa using G.toContinuousLinearMap.frameOperator_comp v
 
 end Transport
 
