@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Algebra.Cluster.BasedChart.Basic
 
+import Mathlib.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.QuantumTorus.Specialization
+
 /-!
 # Specialization of central frozen coordinates
 
@@ -23,13 +26,6 @@ variable {R I J B : Type*} [CommSemiring R] {u : Rˣ}
 
 local notation "π" => Finsupp.lcomapDomain (R := ℤ) Sum.inl Sum.inl_injective
 
-private noncomputable def specializeFrozenTorus
-    {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)}
-    {Λ' : LinearMap.BilinForm ℤ (I ⊕ J →₀ ℤ)} (h : Λ' = Λ.comp π π) :
-    QuantumTorus R (I ⊕ J →₀ ℤ) u Λ' →ₐ[R] QuantumTorus R (I →₀ ℤ) u Λ :=
-  QuantumTorus.lift u Λ' (fun a ↦ QuantumTorus.monomial u Λ (π a)) (by simp) fun a b ↦ by
-    rw [QuantumTorus.monomial_mul_monomial, h, LinearMap.BilinForm.comp_apply, map_add]
-
 variable [Semiring B] [Algebra R B]
 
 /-- In a torus whose form is the pullback from the original coordinates, setting the
@@ -39,7 +35,7 @@ noncomputable def specializeFrozen
     {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)} (M : BasedChart u Λ B)
     {Λ' : LinearMap.BilinForm ℤ (I ⊕ J →₀ ℤ)} (h : Λ' = Λ.comp π π) :
     QuantumTorus R (I ⊕ J →₀ ℤ) u Λ' →ₐ[R] B :=
-  M.eval.comp (specializeFrozenTorus h)
+  M.eval.comp (QuantumTorus.specializeFrozen h)
 
 /-- Specializing a normalized monomial discards the added exponents. -/
 @[simp]
@@ -48,8 +44,8 @@ theorem specializeFrozen_monomial
     {Λ' : LinearMap.BilinForm ℤ (I ⊕ J →₀ ℤ)} (h : Λ' = Λ.comp π π)
     (a : I ⊕ J →₀ ℤ) :
     M.specializeFrozen h (QuantumTorus.monomial u Λ' a) = M.monomial (π a) := by
-  simp only [specializeFrozen, AlgHom.comp_apply, specializeFrozenTorus,
-    QuantumTorus.lift_monomial, eval_monomial]
+  simp only [specializeFrozen, AlgHom.comp_apply,
+    QuantumTorus.specializeFrozen_monomial, eval_monomial]
 
 /-- Setting the added frozen coordinates to one has exactly the evaluation range of the
 original chart. -/
@@ -58,18 +54,7 @@ theorem specializeFrozen_range
     {Λ : LinearMap.BilinForm ℤ (I →₀ ℤ)} (M : BasedChart u Λ B)
     {Λ' : LinearMap.BilinForm ℤ (I ⊕ J →₀ ℤ)} (h : Λ' = Λ.comp π π) :
     (M.specializeFrozen h).range = M.eval.range := by
-  let e : I ↪ I ⊕ J := Function.Embedding.inl
-  have hπ (a : I →₀ ℤ) : π (a.embDomain e) = a :=
-    Finsupp.comapDomain_embDomain e a
-  let liftBack : QuantumTorus R (I →₀ ℤ) u Λ →ₐ[R] QuantumTorus R (I ⊕ J →₀ ℤ) u Λ' :=
-    QuantumTorus.lift u Λ (fun a ↦ QuantumTorus.monomial u Λ' (a.embDomain e))
-      (by simp) fun a b ↦ by
-        rw [QuantumTorus.monomial_mul_monomial, h, LinearMap.BilinForm.comp_apply, hπ, hπ,
-          Finsupp.embDomain_add]
-  have hcomp : (M.specializeFrozen h).comp liftBack = M.eval := by
-    apply QuantumTorus.algHom_ext
-    intro a
-    simp [liftBack, hπ]
-  exact le_antisymm (AlgHom.range_comp_le_range _ _) (hcomp ▸ AlgHom.range_comp_le_range _ _)
+  rw [specializeFrozen, AlgHom.range_comp,
+    (AlgHom.range_eq_top _).mpr (QuantumTorus.specializeFrozen_surjective h), Algebra.map_top]
 
 end TauCeti.BasedChart

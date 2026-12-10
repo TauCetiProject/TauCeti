@@ -12,10 +12,10 @@ public import Mathlib.Data.Finsupp.Defs
 import Mathlib.Algebra.Field.Rat
 import Mathlib.Algebra.Order.Ring.NNRat
 import Mathlib.Data.ZMod.Basic
-import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Notation
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
+import TauCeti.Data.Fin.VecNotation
 
 /-!
 # Exchange data and polynomial state mutation
@@ -123,13 +123,9 @@ theorem linearIndependent_pair_dividedColumnVector [Finite I] (d : ExchangeData 
   have hli := (LinearIndependent.pair_add_smul_add_smul_iff
     (x := d.dividedColumn i) (y := d.dividedColumn j)
     ((d.polynomial i).degree : ℤ) 0 0 ((d.polynomial j).degree : ℤ)).mp (by simpa using hdiv)
-  let f : (I →₀ ℤ) →ₗ[ℤ] I → ℤ := Finsupp.lcoeFun
-  have heq : f ∘ ![d.dividedColumnVector i, d.dividedColumnVector j] =
-      ![d.dividedColumn i, d.dividedColumn j] := by
-    funext k
-    fin_cases k <;> rfl
-  exact (heq ▸ hli.1).of_comp f
-
+  apply LinearIndependent.of_comp (Finsupp.lcoeFun : (I →₀ ℤ) →ₗ[ℤ] I → ℤ)
+  simpa only [Matrix.comp_vec2, Finsupp.lcoeFun_apply, dividedColumnVector,
+    Finsupp.coe_equivFunOnFinite_symm] using hli.1
 
 /-- A divided-column entry is positive iff the exchange matrix entry is positive. -/
 @[simp]

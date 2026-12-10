@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Cluster.BasedChart.Laurent
 public import TauCeti.Algebra.Cluster.Seed.Expansion
 public import TauCeti.Algebra.Cluster.Seed.Exchange
 
@@ -23,7 +24,8 @@ A Laurent expansion whose supported exponents are zero at `row k` keeps the same
 in the adjacent chart with the same frozen-inverse selection.
 For two charts obtained by one mutation each from the initial seed, their intersection lies
 in the initial chart if the first exchange element is prime there and does not divide the
-second.
+second. Each chart algebra is also a skew Laurent extension of its exchange coefficient algebra
+in any selected mutable coordinate.
 
 ## Main results
 
@@ -53,31 +55,15 @@ variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fint
   [DecidableEq I] [Semiring B] [Algebra R B]
   {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
 
-/-- Multiplying an exchange term by chart monomials on both sides gives an element of the
-chart subalgebra whenever the resulting exponent belongs to its generating set. -/
-theorem monomial_mul_exchangeTerm_mul_monomial_mem_subalgebra
-    (s : Seed c row u B) {S : Type*} [SetLike S (I →₀ ℤ)] {N : S}
-    (j : K) (l : ℕ) {a b : I →₀ ℤ} (hmem : a + (s.state.exchangeExponent j l + b) ∈ N) :
-    (s.chart.monomial a : B) *
-        ((c.toScalar ((s.state.polynomial j).coeff l) •
-          (s.chart.monomial (s.state.exchangeExponent j l) : B)) * s.chart.monomial b) ∈
-      s.chart.subalgebra N := by
-  simp only [smul_mul_assoc, mul_smul_comm, s.chart.val_monomial_mul, smul_smul]
-  exact (s.chart.subalgebra N).smul_mem (s.chart.monomial_mem_subalgebra hmem) _
-
-/-- Clearing a summand's exchange denominator gives an element of the chart subalgebra
-on exponents that vanish at `row k` and are nonnegative at `row j`. -/
-theorem exchangeTerm_mul_coordinate_mem_subalgebra_pairHalfspace
-    (s : Seed c row u B) (k j : K) (l : ℕ) :
-    (c.toScalar ((s.state.polynomial k).coeff l) •
-        (s.chart.monomial (s.state.exchangeExponent k l) : B)) *
-        s.chart.monomial (Finsupp.single (row k) 1) ∈
-      s.chart.subalgebra (pairHalfspace (row k) (row j)) := by
-  simpa only [BasedChart.monomial_zero, Units.val_one, one_mul] using
-    s.monomial_mul_exchangeTerm_mul_monomial_mem_subalgebra k l
-      (N := pairHalfspace (row k) (row j)) (a := 0) (b := Finsupp.single (row k) 1)
-      (mem_pairHalfspace.mpr ⟨by simp, by
-        simpa only [zero_add] using s.state.exchangeExponent_add_single_nonneg k l (row j)⟩)
+/-- A seed chart is the Laurent extension of its exchange coefficient algebra in the
+selected mutable coordinate. -/
+theorem chartAlgebra_toSubsemiring_eq_laurentAdjoin (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (k : K) :
+    (s.chartAlgebra S).toSubsemiring =
+      (s.exchangeCoefficientAlgebra S k).toSubsemiring.laurentAdjoin
+        (s.chart.monomial (Finsupp.single (row k) 1)) := by
+  rw [exchangeCoefficientAlgebra_def, s.chart.laurentAdjoin_toSubsemiring_subalgebra,
+    exchangeCoefficientExponents_sup_zmultiples, chartAlgebra_eq_subalgebra]
 
 variable [DecidableEq K] {s t v : Seed c row u B} {k j : K}
 

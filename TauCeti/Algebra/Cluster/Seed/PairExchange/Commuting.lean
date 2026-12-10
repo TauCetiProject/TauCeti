@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Cluster.Seed.PairExchange.Basic
 
-import Mathlib.LinearAlgebra.Prod
 import TauCeti.Algebra.Cluster.BasedChart.Divisibility
 import TauCeti.Algebra.Cluster.Seed.Homogeneous
 import TauCeti.Algebra.Cluster.Seed.PolynomialExchange

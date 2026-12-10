@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.LinearAlgebra.Matrix.RowCol
-
-import Mathlib.Algebra.Module.Rat
 
 /-!
 # Rows and columns of matrices
@@ -100,15 +97,5 @@ theorem mul_of_label_eq_of_label_mul {R m n p ι : Type*} [AddCommMonoid R] [Mul
     _ = (B (label i) * Q) i j := by rw [h]
     _ = (of (fun i j ↦ B (label i) i j) * Q) i j := by
       simp only [Matrix.mul_apply, of_apply]
-
-/-- If the rational casts of an integer matrix's columns are linearly independent,
-then its columns are linearly independent over the integers. -/
-theorem linearIndependent_col_int_of_rat {I K : Type*} (A : Matrix I K ℤ)
-    (h : LinearIndependent ℚ (A.map (Int.castRingHom ℚ)).col) :
-    LinearIndependent ℤ A.col := by
-  let f := LinearMap.compLeft (Int.castAddHom ℚ).toIntLinearMap I
-  have hf : f ∘ A.col = (A.map (Int.castRingHom ℚ)).col := rfl
-  have h' : LinearIndependent ℤ (f ∘ A.col) := hf ▸ h.restrict_scalars' ℤ
-  exact h'.of_comp f
 
 end Matrix

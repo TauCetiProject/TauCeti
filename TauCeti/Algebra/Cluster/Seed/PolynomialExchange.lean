@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Cluster.Seed.Basic
 public import TauCeti.Algebra.Cluster.BasedChart.Subalgebra
 public import TauCeti.Algebra.Cluster.OneExchange.Independence
 public import TauCeti.Algebra.Cluster.ExchangePolynomial.Polynomial
-import Mathlib.Algebra.Group.Submonoid.Units
 import Mathlib.Algebra.Polynomial.BigOperators
 import Mathlib.RingTheory.Adjoin.Polynomial.Basic
 import Mathlib.Tactic.Ring

@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Cluster.Seed.Exchange
 import Mathlib.Tactic.NoncommRing
 import TauCeti.Algebra.Cluster.OneExchange.Independence
 import TauCeti.Algebra.Cluster.Replacement
-import TauCeti.Algebra.Cluster.Seed.Laurent
+import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
 
 /-!
 # Replacement in interacting polynomial seed exchanges
@@ -202,15 +202,13 @@ private theorem inv_mul_exchangeTerm_mul_coordinate_mem
     (p.chart.monomial (Finsupp.single (row j) 1) : D)⁻¹ *
         (exchangeTerm p k l * p.chart.monomial (Finsupp.single (row k) 1)) ∈
       p.chart.subalgebra (pairHalfspace (row k) (row j)) := by
-  have hj := p.state.ne_of_dividedColumn_row_ne_zero hp.ne'
   rw [p.chart.val_monomial_inv p.isAlt]
   have hn := (p.state.dividedColumn_row_pos_iff j k).mp hp
   simpa only [CoefficientSystem.trivial_toScalar, MonoidWithZeroHom.id_apply] using
     p.monomial_mul_exchangeTerm_mul_monomial_mem_subalgebra k l
       (N := pairHalfspace (row k) (row j)) (a := -Finsupp.single (row j) 1)
-      (b := Finsupp.single (row k) 1) (mem_pairHalfspace.mpr ⟨by simp [row.injective.ne hj.symm], by
-        simpa [row.injective.ne hj, neg_add_eq_sub, sub_nonneg] using
-          p.state.one_le_exchangeExponent_apply_of_dividedColumn_neg hn hl⟩)
+      (b := Finsupp.single (row k) 1)
+      (p.state.neg_single_add_exchangeExponent_add_single_mem_pairHalfspace hn hl)
 
 omit [DecidableEq K] in
 private theorem first_exchange_defect (p : Seed (CoefficientSystem.trivial R) row u D)

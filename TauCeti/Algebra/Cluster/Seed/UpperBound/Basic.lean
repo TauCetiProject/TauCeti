@@ -5,12 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Cluster.Seed.PairExchange.Local
+public import TauCeti.Algebra.Cluster.Seed.Laurent
 public import TauCeti.Algebra.Cluster.Seed.Word
 public import TauCeti.Algebra.Cluster.UpperBound.Lattice
-
-import TauCeti.Algebra.Cluster.ExchangeMatrix.Word.Rank
-import TauCeti.LinearAlgebra.Matrix.RowCol
 
 /-!
 # Upper bounds of realized cluster seeds
@@ -19,9 +16,7 @@ The upper bound is the intersection of the initial chart and every admitted adja
 chart, with the same choice of frozen inverses in each chart. In a total mutation
 family this agrees with `Mutation.upperBound`. Thus three-chart inclusions in that family
 identify the upper bound with the intersection of the charts along all mutation words
-and give Laurent membership of their coordinates. In a division ring with all frozen
-coordinates inverted, the local inclusions hold whenever every reachable commuting pair
-satisfies simultaneous divisibility. Full column rank supplies this condition.
+and give Laurent membership of their coordinates.
 
 The initial and adjacent chart intersection follows Berenstein–Fomin–Zelevinsky,
 *Cluster algebras III: Upper bounds and double Bruhat cells*, Definition 1.1.
@@ -257,66 +252,5 @@ theorem upperBound_eq_iInf_chartAlgebra_reachable_of_invariant (s : Seed c row u
   · exact fun _ t ht ↦ iInf₂_le _ ht.step.reachable
 
 end Semiring
-
-section DivisionRing
-
-variable {𝕂 R I K D : Type*} [CommMonoidWithZero 𝕂] [CommRing R] [Fintype I]
-  [DecidableEq I] [DecidableEq K] [DivisionRing D] [Algebra R D]
-  {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
-
-/-- For an admissible seed, simultaneous divisibility at every reachable commuting pair
-makes the upper bound with all frozen coordinates inverted invariant along reachability. -/
-theorem upperBound_eq_of_reachable_of_pairExchangeDivisibility (s : Seed c row u D)
-    (hs : s.Admissible)
-    (hdiv : ∀ a, s.Reachable a → ∀ {i j : K} (hne : i ≠ j)
-      (hzero : a.state.exchange.matrix (row i) j = 0), a.PairExchangeDivisibility hne hzero)
-    {t : Seed c row u D} (ht : s.Reachable t) :
-    t.upperBound Set.univ = s.upperBound Set.univ := by
-  let A := {a : Seed c row u D | s.Reachable a}
-  have hA : IsTotal A :=
-    { isUnit_exchangeElement := fun {a} ha ↦
-        (admissible_iff_isUnit_exchangeElement a).mp (ha.admissible_iff.mpr hs)
-      mem_of_isMutation := fun {_ _ _} ha h ↦ ha.trans h.step.reachable }
-  obtain ⟨w, hw⟩ := (hA.reachable_iff ⟨s, .refl s⟩ t).mp ht
-  rw [← hw, IsTotal.mutationWord_eq_foldl]
-  refine upperBound_foldl_eq_of_local Subtype.val
-    (fun k a ↦ hA.mutation a k) (fun k a ↦ hA.isMutation_mutation a k) Set.univ
-    (fun a i j hij ↦ ?_) ⟨s, .refl s⟩ w
-  exact (hA.isMutation_mutation a i).chartAlgebra_inf_inf_le_of_pairExchangeDivisibility
-    (hA.isMutation_mutation a j) (hA.isMutation_mutation (hA.mutation a i) j) hij
-    (hdiv a.val a.property hij)
-
-/-- Under full column rank, the upper bound with all frozen coordinates inverted is
-invariant across all reachable seeds. -/
-theorem upperBound_eq_of_reachable (s : Seed c row u D)
-    (hrank : LinearIndependent ℚ (s.state.exchange.matrix.map (Int.castRingHom ℚ)).col)
-    {t : Seed c row u D} (ht : s.Reachable t) :
-    t.upperBound Set.univ = s.upperBound Set.univ := by
-  have hs : s.Admissible := admissible_iff.mpr fun k hk ↦ (hrank.ne_zero k (by
-    ext i
-    simp [Matrix.col_apply, hk i])).elim
-  refine s.upperBound_eq_of_reachable_of_pairExchangeDivisibility hs
-    (fun a ha i j hij hzero ↦ ?_) ht
-  obtain ⟨w, hw⟩ := reachable_iff_exists_isMutationWord.mp ha
-  have hli : LinearIndependent ℚ (a.state.exchange.matrix.map (Int.castRingHom ℚ)).col := by
-    rw [hw.state_eq, ExchangeData.mutationWord_exchange, ExchangeMatrix.mutationWord_matrix]
-    exact (s.state.exchange.linearIndependent_col_matrixMutationWord_iff (R := ℚ) w).mpr hrank
-  have hpair := (a.state.exchange.matrix.linearIndependent_col_int_of_rat hli).comp ![i, j]
-    (Matrix.injective_pair_iff_ne.mpr hij)
-  exact a.pairExchangeDivisibility_of_linearIndependent hij hzero (by
-    convert hpair using 1
-    funext k
-    fin_cases k <;> rfl)
-
-/-- Under full column rank, the upper bound equals the intersection of the reachable
-chart algebras, with all frozen coordinates inverted on both sides. -/
-theorem upperBound_eq_iInf_chartAlgebra_reachable (s : Seed c row u D)
-    (hrank : LinearIndependent ℚ (s.state.exchange.matrix.map (Int.castRingHom ℚ)).col) :
-    s.upperBound Set.univ =
-      ⨅ (t : Seed c row u D) (_ : s.Reachable t), t.chartAlgebra Set.univ :=
-  s.upperBound_eq_iInf_chartAlgebra_reachable_of_invariant Set.univ
-    fun _ ht ↦ s.upperBound_eq_of_reachable hrank ht
-
-end DivisionRing
 
 end TauCeti.Seed

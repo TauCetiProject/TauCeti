@@ -192,9 +192,8 @@ private theorem sum_inv_mul_coordinate_mul_exchangeTerm_mem_closure
   rw [Finset.mem_range] at hl
   have hmem : -(single (row j) 1) + (single (row i) 1 + s.state.exchangeExponent i l) ∈
       pairHalfspace (row i) (row j) := by
-    refine mem_pairHalfspace.mpr ⟨by simp [row.injective.ne hij], ?_⟩
-    simpa [row.injective.ne hij.symm, neg_add_eq_sub, sub_nonneg] using
-      s.state.one_le_exchangeExponent_apply_of_dividedColumn_neg hneg hl
+    rw [add_comm (single (row i) 1) (s.state.exchangeExponent i l)]
+    exact s.state.neg_single_add_exchangeExponent_add_single_mem_pairHalfspace hneg hl
   simp only [mul_smul_comm, s.chart.monomial_inv s.isAlt, s.chart.val_monomial_mul]
   exact Subalgebra.smul_mem _ (Subalgebra.smul_mem _
     (Subalgebra.smul_mem _ (s.chart.monomial_mem_subalgebra hmem) _) _) _
