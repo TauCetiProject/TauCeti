@@ -13,7 +13,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Data.Matrix.Mul
-import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Complex.Basic
 
 /-!
 # Finite rational witnesses, integer boxes, and actual-key coverage
@@ -76,11 +76,10 @@ theorem checkUpper_sound (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ 
   exact (Matrix.vecMul_add_vecMul_dotProduct_le mu hlam hx.1 hx.2).trans hu
 
 /-- Coordinatewise embedding of an integer vector into a rational vector. -/
-omit [Fintype ι] in
 def integerCast (z : ι → ℤ) : ι → ℚ := fun j => (z j : ℚ)
 
 /-- The finite product of coordinatewise closed integer intervals. -/
-noncomputable def integerBox (L U : ι → ℤ) : Finset (ι → ℤ) :=
+noncomputable def integerBox [DecidableEq ι] (L U : ι → ℤ) : Finset (ι → ℤ) :=
   Fintype.piFinset (fun j => Finset.Icc (L j) (U j))
 
 /-- Complete coordinatewise upper and lower witnesses with integer endpoints. -/
@@ -115,9 +114,11 @@ theorem integer_solution_mem_box (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
   exact ⟨by exact_mod_cast hL', by exact_mod_cast hU'⟩
 
 /-- The integer box filtered by rational feasibility and an exact auxiliary predicate. -/
-noncomputable def checkedCandidates (A : Matrix ρ ι ℚ) (b : ρ → ℚ) (E : Matrix σ ι ℚ)
+noncomputable def checkedCandidates [DecidableEq ι] (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
+    (E : Matrix σ ι ℚ)
     (f : σ → ℚ) (L U : ι → ℤ) (Q : (ι → ℤ) → Prop) [DecidablePred Q] :
-    Finset (ι → ℤ) := (integerBox L U).filter (fun z => Feasible A b E f (integerCast z) ∧ Q z)
+    Finset (ι → ℤ) :=
+  (integerBox L U).filter (fun z => Feasible A b E f (integerCast z) ∧ Q z)
 
 /-- Complete bounds make the finite filter exhaustive for all integer solutions satisfying `Q`. -/
 theorem mem_checkedCandidates_iff (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
@@ -148,7 +149,6 @@ theorem actual_key_mem_checked_candidates {X : Type*} (Adm : X → Prop)
   exact ⟨houter F hF, hQ F hF⟩
 
 /-- Inverse precomposition by a permutation. -/
-omit [Fintype ι] in
 def permute (g : Equiv.Perm ι) (z : ι → ℤ) : ι → ℤ := fun j => z (g⁻¹ j)
 
 /-- A finite orbit cover of checked candidates covers every admissible actual key. -/
@@ -166,11 +166,13 @@ theorem actual_key_orbit_covered {X : Type*} (Adm : X → Prop)
     ∀ F, Adm F → ∃ r ∈ R, ∃ g : G, permute g r = key F := by
   intro F hF
   exact hcover (key F)
-    (actual_key_mem_checked_candidates Adm key A b E f L U lamU lamL muU muL hb houter Q hQ C hC F hF)
+    (actual_key_mem_checked_candidates Adm key A b E f L U lamU lamL muU muL hb houter Q hQ C
+      hC F hF)
 
 /-- Stability of an uncertified-box filter under preservation of the box and full predicate. -/
 theorem checkedCandidates_stable (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     (E : Matrix σ ι ℚ) (f : σ → ℚ) (L U : ι → ℤ)
+    [DecidableEq ι]
     (Q : (ι → ℤ) → Prop) [DecidablePred Q] (G : Subgroup (Equiv.Perm ι))
     (hB : ∀ g : G, ∀ z ∈ integerBox L U, permute g z ∈ integerBox L U)
     (hPQ : ∀ g : G, ∀ z ∈ integerBox L U,
@@ -199,8 +201,8 @@ theorem checkedCandidates_stable_of_completeBounds (A : Matrix ρ ι ℚ) (b : �
   have hpq := hPQ g z hz.1 hz.2
   exact ⟨integer_solution_mem_box A b E f L U lamU lamL muU muL hb _ hpq.1, hpq⟩
 
-/-- Actual-relative affine estimates give rational outer inequalities for integer keys. -/
 omit [Fintype ρ] in
+/-- Actual-relative affine estimates give rational outer inequalities for integer keys. -/
 theorem actual_relative_affine_outer {X : Type*} (Adm : X → Prop)
     (key : X → ι → ℤ) (z : ρ → X → ℂ) (q e : Matrix ρ ι ℚ)
     (v delta : ρ → ℚ)
@@ -224,8 +226,8 @@ theorem actual_relative_affine_outer {X : Type*} (Adm : X → Prop)
   have hsumQ : -(qs + es) ≤ v r + delta r := by exact_mod_cast hsum
   simpa [qs, es, add_mul, Finset.sum_add_distrib] using hsumQ
 
-/-- A positive coordinate of a feasible recession ray is unbounded from a feasible base point. -/
 omit [Fintype ρ] [Fintype σ] in
+/-- A positive coordinate of a feasible recession ray is unbounded from a feasible base point. -/
 theorem recession_ray_unbounded (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     (E : Matrix σ ι ℚ) (f : σ → ℚ) (x0 dir : ι → ℚ) (t : ι)
     (hx : Feasible A b E f x0) (hA : A *ᵥ dir ≤ 0) (hE : E *ᵥ dir = 0)
@@ -244,14 +246,14 @@ theorem recession_ray_unbounded (A : Matrix ρ ι ℚ) (b : ρ → ℚ)
     rw [div_mul_cancel₀ _ ht.ne']
     linarith [le_abs_self (M - x0 t)]
 
-/-- Actual targets are precisely translates of independently verified representative lifts. -/
 omit [Fintype ι] in
+/-- Actual targets are precisely translates of independently verified representative lifts. -/
 theorem target_iff_orbit_of_verified_lift {X G : Type*}
     [Group G] [MulAction G X] [MulAction G (ι → ℤ)]
     (Target : X → Prop) (key : X → ι → ℤ) (C R : Finset (ι → ℤ))
     (lift : (r : ι → ℤ) → r ∈ R → X)
     (hNoLoss : ∀ x, Target x → key x ∈ C)
-    (hCover : ∀ c ∈ C, ∃ (r : ι → ℤ) (hr : r ∈ R) (g : G), g • r = c)
+    (hCover : ∀ c ∈ C, ∃ (r : ι → ℤ) (_hr : r ∈ R) (g : G), g • r = c)
     (hStable : ∀ (g : G) x, Target x → Target (g • x))
     (hEquivariant : ∀ (g : G) x, Target x → key (g • x) = g • key x)
     (hInjective : ∀ x y, Target x → Target y → key x = key y → x = y)
