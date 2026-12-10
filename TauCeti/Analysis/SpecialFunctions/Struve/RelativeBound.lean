@@ -190,7 +190,7 @@ theorem tendsto_Gamma_mul_Gamma_mul_regularizedHGFun (x : ℂ) {δ : ℝ} (hδ :
       (le_add_of_nonneg_right (by positivity : (0 : ℝ) ≤ 3 / 2 + n)) hsin.le).trans
       (sin_half_mul_norm_add_le_norm_add_ofReal_of_abs_arg_le hδ.le hν (3 / 2 + n))
     push_cast at h
-    simpa only [mul_comm, ← add_assoc] using h
+    rwa [mul_comm (Real.sin _), ← add_assoc] at h
   · simp [(setOf_abs_arg_le_pi_sub_eq_empty_iff).2 (lt_of_not_ge hδπ)]
 
 /-- **DLMF 11.4.14 with the corrected bound 11.4.15.** If `z ≠ 0`, `d > 0` and

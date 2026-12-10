@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import TauCeti.Analysis.SpecialFunctions.Gamma.Stirling.Sector
+import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Bounds
 
 /-!
@@ -174,13 +175,10 @@ theorem isEquivalent_Gamma_add_cobounded_sector (a : ℂ) {δ : ℝ} (hδ : 0 < 
   simp only [sub_self, add_zero] at hcor
   have he := (Complex.continuous_exp.tendsto 0).comp hcor
   simp only [Complex.exp_zero] at he
-  have h := (IsEquivalent.refl (u := fun z : ℂ =>
-    (√(2 * π) : ℂ) * exp ((z + a - 1 / 2) * log z - z))).mul
-      ((isEquivalent_const_iff_tendsto one_ne_zero).2 he)
-  simp only [Pi.mul_def, Function.const_apply, mul_one] at h
-  refine h.congr_left ?_
+  refine ((IsEquivalent.refl (u := fun z : ℂ =>
+    (√(2 * π) : ℂ) * exp ((z + a - 1 / 2) * log z - z))).mul_of_tendsto_one he).congr_left ?_
   filter_upwards [eventually_add_mem_slitPlane_cobounded_sector a hδ] with z hz
-  simp only [Function.comp_apply]
+  simp only [Pi.mul_apply, Function.comp_apply]
   rw [Gamma_eq_sqrt_two_pi_mul_exp hz,
     mul_assoc, ← Complex.exp_add]
   congr 2
