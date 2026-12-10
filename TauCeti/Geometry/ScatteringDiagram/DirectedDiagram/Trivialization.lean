@@ -182,10 +182,9 @@ theorem log_pathDefect_mem_center {x y : WallComplement (fun Q : C.walls => (Q :
     BCHGroup.log (T.pathDefect p : BCHGroup
       (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) (k + 1))) ∈
       LieAlgebra.center ℚ (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) (k + 1)) := by
-  have hker := (T.pathDefect p).property
-  simp only [BCHGroup.ker_truncationMap, LieSubalgebra.mem_bchSubgroup,
-    LieIdeal.mem_toLieSubalgebra, LieSubmodule.mem_restrictScalars] at hker
-  exact d.ker_truncationMap_succ_le_center _ k hker
+  apply d.ker_truncationMap_succ_le_center _ k
+  rw [LieHom.mem_ker, ← BCHGroup.log_truncationMap,
+    MonoidHom.mem_ker.mp (T.pathDefect p).property, BCHGroup.log_one]
 
 /-- The corrected path product belongs to the center of the higher BCH group. -/
 theorem coe_pathDefect_mem_center {x y : WallComplement (fun Q : C.walls => (Q : Set V))}
