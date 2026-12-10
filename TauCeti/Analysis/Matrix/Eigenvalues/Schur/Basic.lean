@@ -274,8 +274,11 @@ theorem exists_unitary_submatrix_fromBlocks_of_le_comap {r m : ℕ}
         finSumFinEquiv_apply_left, hcol j]
       rcases u with i | i
       · simp [Pi.single_apply]
-      · simp [fun x : Fin r ↦ show Fin.castAdd m x ≠ Fin.natAdd r i from
-          fun h ↦ by have := congrArg Fin.val h; simp at this; omega]
+      · have hne (x : Fin r) : Fin.castAdd m x ≠ Fin.natAdd r i := fun h ↦ by
+          have hval : (Fin.castAdd m x : ℕ) = (Fin.natAdd r i : ℕ) := congrArg Fin.val h
+          simp only [Fin.val_castAdd, Fin.val_natAdd] at hval
+          omega
+        simp [hne]
     · rcases u with i | i <;> rfl
   refine ⟨U, C, B.toBlocks₁₂, B.toBlocks₂₂, hB, LinearMap.charpoly_toMatrix _ eW.toBasis, ?_⟩
   rw [← (charpoly_reindex finSumFinEquiv.symm (star U.val * A * U.val)).trans

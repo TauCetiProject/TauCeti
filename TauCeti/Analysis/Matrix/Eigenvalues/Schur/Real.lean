@@ -223,22 +223,12 @@ those of its diagonal blocks. -/
 theorem sum_roots_toSquareBlock [Fintype α] (hT : IsRealSchurForm T b) :
     ∑ a, ((T.toSquareBlock b a).map (algebraMap ℝ ℂ)).charpoly.roots =
       (T.map (algebraMap ℝ ℂ)).charpoly.roots := by
-  classical
-  rw [charpoly_map, hT.charpoly_eq_prod, Polynomial.map_prod]
-  symm
-  suffices h : ∀ s : Finset α,
-      (∏ a ∈ s, (T.toSquareBlock b a).charpoly.map (algebraMap ℝ ℂ)).roots =
-        ∑ a ∈ s, ((T.toSquareBlock b a).map (algebraMap ℝ ℂ)).charpoly.roots from h Finset.univ
-  intro s
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    have hne : ∀ x : α, (T.toSquareBlock b x).charpoly.map (algebraMap ℝ ℂ) ≠ 0 := fun x ↦
-      charpoly_map (T.toSquareBlock b x) (algebraMap ℝ ℂ) ▸ (charpoly_monic _).ne_zero
-    have hprod : ∏ x ∈ s, (T.toSquareBlock b x).charpoly.map (algebraMap ℝ ℂ) ≠ 0 :=
-      Finset.prod_ne_zero_iff.mpr fun x _ ↦ hne x
-    rw [Finset.prod_insert ha, roots_mul (mul_ne_zero (hne a) hprod), ih, Finset.sum_insert ha,
-      charpoly_map]
+  have hprod : ∏ a : α, (T.toSquareBlock b a).charpoly.map (algebraMap ℝ ℂ) ≠ 0 :=
+    (monic_prod_of_monic Finset.univ _ fun a _ ↦
+      (T.toSquareBlock b a).charpoly_monic.map (algebraMap ℝ ℂ)).ne_zero
+  rw [charpoly_map, hT.charpoly_eq_prod, Polynomial.map_prod, roots_prod _ Finset.univ hprod,
+    Finset.sum_eq_multiset_sum]
+  simp only [charpoly_map, Multiset.bind, Multiset.join]
 
 /-- Reindexing a real Schur form and its block map along order isomorphisms yields a real Schur
 form. -/
@@ -516,7 +506,8 @@ theorem exists_orthogonal_isRealSchurForm_iff {ι α : Type*} [Fintype ι] [Line
     let eα := Fintype.orderIsoFinOfCardEq α rfl
     have hAmap : ((A.submatrix eι eι).map (algebraMap ℝ ℂ)).charpoly =
         (A.map (algebraMap ℝ ℂ)).charpoly := by
-      have hsub : A.submatrix eι eι = reindex eι.symm.toEquiv eι.symm.toEquiv A := rfl
+      have hsub : A.submatrix eι eι = reindex eι.symm.toEquiv eι.symm.toEquiv A := by
+        simp [Matrix.reindex_apply]
       rw [charpoly_map, charpoly_map, hsub, charpoly_reindex]
     obtain ⟨Q, hQ, b, hschur, hroots⟩ := exists_orthogonal_isRealSchurForm_fin (A.submatrix eι eι)
       (s ∘ eα) (fun j ↦ hs (eα j))
