@@ -114,6 +114,7 @@ theorem measurableSet_shiftedDyadicFiltration_shiftedDyadicCube_iff [Nonempty ι
     MeasurableSet[shiftedDyadicFiltration a n] (shiftedDyadicCube a k m) ↔ -n ≤ k := by
   refine ⟨fun h => ?_, fun h => measurableSet_shiftedDyadicFiltration_shiftedDyadicCube a h m⟩
   have := Fintype.ofFinite ι
+  rw [shiftedDyadicFiltration_eq_comap] at h
   obtain ⟨S, -, hS⟩ := MeasurableSpace.measurableSet_comap.1 h
   obtain ⟨x, hx⟩ := shiftedDyadicCube_nonempty a k m
   -- The cube of level `-n` containing `x` lies in the cube of level `k`, so its volume is smaller.
