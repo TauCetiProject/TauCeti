@@ -36,7 +36,8 @@ theorem snisAsymptoticVariance_le_div_of_smul_le {p q : Measure α} [SigmaFinite
   have hle : p ≤ a⁻¹ • q := calc
     p = a⁻¹ • (a • p) := by rw [smul_smul, inv_mul_cancel₀ ha, one_smul]
     _ ≤ a⁻¹ • q := smul_le_smul_left _ hpq
-  have hw := rnDeriv_le_of_le_smul (c := (a⁻¹ : ℝ≥0)) hle
+  have hw := rnDeriv_le_of_le_smul (μ := p) (ν := q) (c := ((a⁻¹ : ℝ≥0) : ℝ≥0∞))
+    (by simpa only [ENNReal.smul_def] using hle)
   simpa only [ENNReal.coe_inv ha, div_eq_mul_inv, mul_comm] using
     snisAsymptoticVariance_le_mul_of_rnDeriv_le hw hf
 

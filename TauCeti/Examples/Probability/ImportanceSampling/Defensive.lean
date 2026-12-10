@@ -78,7 +78,7 @@ theorem snisAsymptoticVariance_two_atom_defensive :
   change snisAsymptoticVariance target proposal indicator = 1 / 3 ∧
     evariance indicator target / ((2 : ℝ≥0∞)⁻¹) = 1 / 2
   constructor
-  · rw [snisAsymptoticVariance, target_mean, lintegral_fintype, Fintype.sum_bool]
+  · rw [snisAsymptoticVariance_def, target_mean, lintegral_fintype, Fintype.sum_bool]
     norm_num [weight, indicator, proposal_atom, Real.eNorm_eq_ofReal_abs]
     ennreal_arith
   · rw [evariance, target_mean, lintegral_fintype, Fintype.sum_bool]
