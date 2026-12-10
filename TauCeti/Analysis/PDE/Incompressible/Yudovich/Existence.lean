@@ -10,7 +10,6 @@ import TauCeti.Analysis.ODE.Gronwall.LogLipschitz
 import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Flow
 import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Lagrangian
 import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Planar
-import TauCeti.Analysis.PDE.Incompressible.BiotSavart.Radial
 import TauCeti.Analysis.PDE.Incompressible.VolumePreservation
 import TauCeti.Analysis.SpecialFunctions.Log.PosLog
 import TauCeti.Dynamics.Flow.LogLipschitz
@@ -32,8 +31,7 @@ this is Yudovich's theorem in Lagrangian form.
 
 By this uniqueness the solutions on the intervals `[a, a + n]` share their flows and glue to one
 solution for all time (`Orientation.exists_forall_isYudovichSolution`), which also conserves the
-distribution and every `Lᵖ` norm of the vorticity. A radial initial vorticity is a stationary
-solution (`Orientation.isYudovichSolution_const_of_radial`).
+distribution and every `Lᵖ` norm of the vorticity.
 
 ## The construction
 
@@ -706,18 +704,5 @@ theorem exists_forall_isYudovichSolution (hω₀ : Integrable ω₀) (hM : ∀�
       h.continuousOn h.isFlowOn htr' ht, hωa, Measure.map_congr hg₀]
   · rw [o.eLpNorm_eq_of_isFlowOn_convolution_biotSavartKernel h.integrable hA h.ae_norm_le
       h.continuousOn h.isFlowOn htr' ht p, hωa, eLpNorm_congr_ae hg₀]
-
-/-- **Check: radial vorticities are stationary.** A radial vorticity `ω₀`, bounded and
-integrable, is a stationary Yudovich solution on every `[a, b)`, `ω t = ω₀`. Its flow turns the
-circle of radius `r` about the origin rigidly, at the angular velocity
-`(1 / (2π r²)) ∫_{‖y‖ ≤ r} ω₀` (`Orientation.isFlowOn_convolution_biotSavartKernel_rotation`). -/
-theorem isYudovichSolution_const_of_radial (hω : ∀ y z : E, ‖y‖ = ‖z‖ → ω₀ y = ω₀ z)
-    (hω₀ : Integrable ω₀) (hM : ∀ᵐ y, ‖ω₀ y‖ ≤ M) (a b : ℝ) :
-    o.IsYudovichSolution ω₀ (fun _ ↦ ω₀) a b :=
-  o.isYudovichSolution_of_isFlowOn (A := ∫ y, ‖ω₀ y‖) hω₀.aestronglyMeasurable.comp_snd
-    (fun _ _ ↦ hω₀) (fun _ _ ↦ le_rfl) (fun _ _ ↦ hM) (fun _ ↦ continuousOn_const)
-    (o.isFlowOn_convolution_biotSavartKernel_rotation hω
-      (o.convolutionExistsAt_biotSavartKernel hω₀ hM) a b)
-    fun _ _ x ↦ hω _ _ ((o.rotation _).norm_map x)
 
 end Orientation
