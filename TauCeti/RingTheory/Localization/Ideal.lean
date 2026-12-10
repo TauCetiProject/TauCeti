@@ -307,6 +307,12 @@ theorem quotientMap_bijective {I : Ideal R} (hM : ∀ m ∈ M, IsUnit (Ideal.Quo
     {J : Ideal S} (hJ : I.map (algebraMap R S) = J) :
     Function.Bijective (Ideal.quotientMap J (algebraMap R S) (hJ ▸ Ideal.le_comap_map)) := by
   subst hJ
+  -- the map induced on quotients is the quotient algebra map `R ⧸ I → S ⧸ I S`
+  have hq : Ideal.quotientMap (I.map (algebraMap R S)) (algebraMap R S) Ideal.le_comap_map =
+      algebraMap (R ⧸ I) (S ⧸ I.map (algebraMap R S)) := by
+    ext r
+    simp
+  rw [hq]
   -- `S ⧸ I S` is the localization of `R ⧸ I` at the image of `M`, which consists of units
   exact (IsLocalization.atUnits (R ⧸ I) (Algebra.algebraMapSubmonoid (R ⧸ I) M)
     (S := S ⧸ I.map (algebraMap R S)) (by

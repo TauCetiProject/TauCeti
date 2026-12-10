@@ -138,8 +138,14 @@ theorem IsNeighbourhood.algHom_ext {B : CommAlgCat.{v} R} (hB : IsNeighbourhood 
 theorem reducedMap_bijective_of_isLocalization (M : Submonoid R)
     (B : Type v) [CommRing B] [Algebra R B] [IsLocalization M B]
     (hM : M.map (Ideal.Quotient.mk I) ≤ IsUnit.submonoid (R ⧸ I)) :
-    Function.Bijective (reducedMap I B) :=
-  IsLocalization.quotientMap_bijective (M := M) (fun m hm ↦ hM ⟨m, hm, rfl⟩) rfl
+    Function.Bijective (reducedMap I B) := by
+  -- `reducedMap I B` is the map induced by `algebraMap R B` on quotients
+  have hq : reducedMap I B =
+      Ideal.quotientMap (I.map (algebraMap R B)) (algebraMap R B) Ideal.le_comap_map := by
+    ext r
+    simp
+  rw [hq]
+  exact IsLocalization.quotientMap_bijective (M := M) (fun m hm ↦ hM ⟨m, hm, rfl⟩) rfl
 
 /-- Inverting an element that is a unit modulo the ideal gives an étale neighbourhood. -/
 theorem isNeighbourhood_localization {x : R} (hx : IsUnit (Ideal.Quotient.mk I x))

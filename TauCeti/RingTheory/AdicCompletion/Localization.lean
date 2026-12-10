@@ -281,6 +281,22 @@ section UnitsModuloIdeal
 variable {R : Type*} [CommRing R] {I : Ideal R} {M : Submonoid R} {S : Type*} [CommRing S]
   [Algebra R S] [IsLocalization M S] {J : Ideal S}
 
+/-- Elements of `M` which are units modulo `I` stay units modulo every power `I ^ n`, so each map
+`R ⧸ I ^ n → S ⧸ J ^ n` is bijective. -/
+private theorem quotientMap_ofId_pow_bijective (hM : ∀ m ∈ M, IsUnit (Ideal.Quotient.mk I m))
+    (hJ : I.map (algebraMap R S) = J) (n : ℕ) :
+    Function.Bijective (Ideal.quotientMap (J ^ n) (Algebra.ofId R S).toRingHom
+      ((Ideal.pow_right_mono (hJ ▸ Ideal.le_comap_map : I ≤ J.comap (Algebra.ofId R S)) n).trans
+        (Ideal.le_comap_pow _ n))) := by
+  -- `Algebra.ofId R S` is `algebraMap R S` as a ring homomorphism
+  simp only [AlgHom.toRingHom_eq_coe, Algebra.toRingHom_ofId]
+  refine IsLocalization.quotientMap_bijective (M := M) (fun m hm ↦ ?_) (by rw [Ideal.map_pow, hJ])
+  -- a unit modulo `I` stays a unit modulo `I ^ n`, as `I / I ^ n` is nilpotent
+  rcases eq_or_ne n 0 with rfl | hn
+  · have : Subsingleton (R ⧸ I ^ 0) := Ideal.Quotient.subsingleton_iff.2 (by simp)
+    exact isUnit_of_subsingleton _
+  · exact (Ideal.Quotient.isUnit_mk_pow_iff_isUnit_mk I hn).2 (hM m hm)
+
 /-- **Inverting units modulo `I` does not change the `I`-adic completion.** If every element of
 `M` is a unit modulo `I`, then the `I`-adic completion of `R` maps bijectively onto the completion
 of the localization `S = M⁻¹R` along `J = I S`. Neither Noetherianity nor finite generation of `I`
@@ -288,21 +304,23 @@ is required. The hypothesis is needed: inverting `2` kills the `2`-adic completi
 theorem mapₐ_ofId_bijective_of_isLocalization (hM : ∀ m ∈ M, IsUnit (Ideal.Quotient.mk I m))
     (hJ : I.map (algebraMap R S) = J) :
     Function.Bijective (mapₐ (Algebra.ofId R S) (hJ ▸ Ideal.le_comap_map) :
-      AdicCompletion I R →ₐ[R] AdicCompletion J S) := by
-  refine mapₐ_bijective _ _ fun n ↦
-    IsLocalization.quotientMap_bijective (M := M) (fun m hm ↦ ?_) (by rw [Ideal.map_pow, hJ])
-  -- a unit modulo `I` stays a unit modulo `I ^ n`, as `I / I ^ n` is nilpotent
-  rcases eq_or_ne n 0 with rfl | hn
-  · have : Subsingleton (R ⧸ I ^ 0) := Ideal.Quotient.subsingleton_iff.2 (by simp)
-    exact isUnit_of_subsingleton _
-  · exact (Ideal.Quotient.isUnit_mk_pow_iff_isUnit_mk I hn).2 (hM m hm)
+      AdicCompletion I R →ₐ[R] AdicCompletion J S) :=
+  mapₐ_bijective _ _ (quotientMap_ofId_pow_bijective hM hJ)
 
 /-- The canonical `R`-algebra isomorphism between the `I`-adic completion of `R` and the
 completion of a localization `S = M⁻¹R` along `J = I S`, when every element of `M` is a unit
 modulo `I`. -/
 noncomputable def equivOfIsLocalization (hM : ∀ m ∈ M, IsUnit (Ideal.Quotient.mk I m))
     (hJ : I.map (algebraMap R S) = J) : AdicCompletion I R ≃ₐ[R] AdicCompletion J S :=
-  AlgEquiv.ofBijective _ (mapₐ_ofId_bijective_of_isLocalization hM hJ)
+  mapEquivOfBijective (Algebra.ofId R S) (hJ ▸ Ideal.le_comap_map)
+    (quotientMap_ofId_pow_bijective hM hJ)
+
+/-- Applying `equivOfIsLocalization` agrees with `mapₐ (Algebra.ofId R S)`. -/
+@[simp]
+theorem equivOfIsLocalization_apply (hM : ∀ m ∈ M, IsUnit (Ideal.Quotient.mk I m))
+    (hJ : I.map (algebraMap R S) = J) (x : AdicCompletion I R) :
+    equivOfIsLocalization hM hJ x = mapₐ (Algebra.ofId R S) (hJ ▸ Ideal.le_comap_map) x :=
+  mapEquivOfBijective_apply _ _ _ x
 
 /-- As an algebra homomorphism, `equivOfIsLocalization` is `mapₐ (Algebra.ofId R S)`. -/
 @[simp]
@@ -310,14 +328,7 @@ theorem toAlgHom_equivOfIsLocalization (hM : ∀ m ∈ M, IsUnit (Ideal.Quotient
     (hJ : I.map (algebraMap R S) = J) :
     (equivOfIsLocalization hM hJ : AdicCompletion I R →ₐ[R] AdicCompletion J S) =
       mapₐ (Algebra.ofId R S) (hJ ▸ Ideal.le_comap_map) :=
-  AlgEquiv.toAlgHom_ofBijective _ _
-
-/-- Applying `equivOfIsLocalization` agrees with `mapₐ (Algebra.ofId R S)`. -/
-@[simp]
-theorem equivOfIsLocalization_apply (hM : ∀ m ∈ M, IsUnit (Ideal.Quotient.mk I m))
-    (hJ : I.map (algebraMap R S) = J) (x : AdicCompletion I R) :
-    equivOfIsLocalization hM hJ x = mapₐ (Algebra.ofId R S) (hJ ▸ Ideal.le_comap_map) x :=
-  AlgEquiv.ofBijective_apply _ _ _
+  AlgHom.ext (equivOfIsLocalization_apply hM hJ)
 
 /-- `equivOfIsLocalization` extends `algebraMap R S` along `AdicCompletion.of`. -/
 theorem equivOfIsLocalization_of (hM : ∀ m ∈ M, IsUnit (Ideal.Quotient.mk I m))
@@ -344,13 +355,13 @@ theorem mapₐ_ofId_bijective_of_isMaximal
     (IsLocalization.AtPrime.map_eq_maximalIdeal p Rₚ)
 
 /-- The canonical `R`-algebra isomorphism between the `p`-adic completion of `R` at a maximal ideal
-`p` and the completion of its localization `Rₚ` at the maximal ideal of `Rₚ`. -/
+`p` and the completion of its localization `Rₚ` at the maximal ideal of `Rₚ`. This is the case
+`M = p.primeCompl` of `equivOfIsLocalization`. -/
 noncomputable def equivMaximalIdealOfAtPrime :
     AdicCompletion p R ≃ₐ[R] AdicCompletion (IsLocalRing.maximalIdeal Rₚ) Rₚ :=
-  AlgEquiv.ofBijective
-    (mapₐ (Algebra.ofId R Rₚ)
-      ((IsLocalization.AtPrime.map_eq_maximalIdeal p Rₚ) ▸ Ideal.le_comap_map))
-    (mapₐ_ofId_bijective_of_isMaximal p Rₚ)
+  equivOfIsLocalization (M := p.primeCompl)
+    (fun _ hm ↦ pow_one p ▸ Ideal.Quotient.isUnit_mk_pow_of_notMem p (n := 1) hm)
+    (IsLocalization.AtPrime.map_eq_maximalIdeal p Rₚ)
 
 /-- As an algebra homomorphism, `equivMaximalIdealOfAtPrime` is `mapₐ (Algebra.ofId R Rₚ)`. -/
 @[simp]
@@ -358,21 +369,22 @@ theorem toAlgHom_equivMaximalIdealOfAtPrime :
     (equivMaximalIdealOfAtPrime p Rₚ :
       AdicCompletion p R →ₐ[R] AdicCompletion (IsLocalRing.maximalIdeal Rₚ) Rₚ) =
       mapₐ (Algebra.ofId R Rₚ)
-        ((IsLocalization.AtPrime.map_eq_maximalIdeal p Rₚ) ▸ Ideal.le_comap_map) := by
-  rw [equivMaximalIdealOfAtPrime]; exact AlgEquiv.toAlgHom_ofBijective _ _
+        ((IsLocalization.AtPrime.map_eq_maximalIdeal p Rₚ) ▸ Ideal.le_comap_map) :=
+  toAlgHom_equivOfIsLocalization _ _
 
 /-- Applying `equivMaximalIdealOfAtPrime` agrees with `mapₐ (Algebra.ofId R Rₚ)`. -/
 @[simp]
 theorem equivMaximalIdealOfAtPrime_apply (x : AdicCompletion p R) :
     equivMaximalIdealOfAtPrime p Rₚ x =
       mapₐ (Algebra.ofId R Rₚ)
-        ((IsLocalization.AtPrime.map_eq_maximalIdeal p Rₚ) ▸ Ideal.le_comap_map) x := by
-  rw [equivMaximalIdealOfAtPrime, AlgEquiv.ofBijective_apply]
+        ((IsLocalization.AtPrime.map_eq_maximalIdeal p Rₚ) ▸ Ideal.le_comap_map) x :=
+  equivOfIsLocalization_apply _ _ x
 
 /-- `equivMaximalIdealOfAtPrime` extends `algebraMap R Rₚ` along `AdicCompletion.of`. -/
 theorem equivMaximalIdealOfAtPrime_of (r : R) :
     equivMaximalIdealOfAtPrime p Rₚ (of p R r) =
-      of (IsLocalRing.maximalIdeal Rₚ) Rₚ (algebraMap R Rₚ r) := by simp
+      of (IsLocalRing.maximalIdeal Rₚ) Rₚ (algebraMap R Rₚ r) :=
+  equivOfIsLocalization_of _ _ r
 
 end MaximalIdeal
 
