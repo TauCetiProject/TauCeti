@@ -20,6 +20,7 @@ import TauCeti.Analysis.PDE.Vortex.UniformDerivativeDecay
 import TauCeti.Analysis.SpecialFunctions.Exp.Overlap
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Analysis.SpecialFunctions.Log.Deriv
+import TauCeti.Analysis.SpecialFunctions.Log.NormSq
 
 /-!
 # A split plane vortex in the unitary gauge of its clusters
@@ -47,10 +48,11 @@ connections through `|h|` alone:
 `|h| ((b₁ - b₁') ds + (b₂ - b₂') dt) = ∂₁|h| dt - ∂₂|h| ds`,
 
 that is, `a - a' = i ⋆d log |h|`
-(`TauCeti.Vortex.norm_smul_connectionDifferenceCLM_gaugeTransform_mulField_eq`). This is the
-pointwise identity `TauCeti.Vortex.smul_connectionDifferenceCLM_eq_of_sectionValue_eq_ofReal_mul`
-for two fields whose sections differ by a real factor, which holds where the sections do not
-vanish and extends across the finitely many zeros by continuity.
+(`TauCeti.Vortex.norm_smul_connectionDifferenceCLM_gaugeTransform_mulField_eq`,
+`TauCeti.Vortex.connectionDifferenceCLM_gaugeTransform_mulField_eq`). This is the pointwise
+identity `TauCeti.Vortex.smul_connectionDifferenceCLM_eq_of_sectionValue_eq_ofReal_mul` for two
+fields whose sections differ by a real factor, which holds where the sections do not vanish and
+extends across the finitely many zeros by continuity.
 
 **The estimates.** For every rate `0 ≤ c < 1 / 2` and clusters at distance at least `δ`, uniformly
 over all divisors of given degrees:
@@ -118,6 +120,10 @@ derivative of the whole field difference `u · x - mulField y₁ y₂` obeys the
 the unitary gauge of its clusters is exponentially close in the separation to the product field in
 `C¹`. The second derivatives of the section and connection differences are compared in
 `TauCeti.Analysis.PDE.Vortex.Cluster.SecondDerivative`.
+
+The derivatives of every order of `log |h|²`, of the connection and section differences and of
+the whole field difference obey bounds of the same form, given bounds on the derivatives of the
+cluster sections; they are proved in `TauCeti.Analysis.PDE.Vortex.Cluster.HigherDerivative`.
 
 ## References
 
@@ -214,6 +220,39 @@ theorem norm_smul_connectionDifferenceCLM_gaugeTransform_mulField_eq {D₁ D₂ 
     exact ⟨by simpa using congrArg re hE, by simpa using congrArg im hE⟩
   · exact equation_mulField_apply_one_eq_zero_and_apply_two_eq_zero
       (hcomp hy₁ 2 w) (hcomp hy₁ 3 w) (hcomp hy₂ 2 w) (hcomp hy₂ 3 w) (hy₁hol w) (hy₂hol w)
+
+/-- **The connection in the unitary gauge, through `log |h|²`.** In the setting of
+`norm_smul_connectionDifferenceCLM_gaugeTransform_mulField_eq`, the connection difference of
+`u · x` and the product field `mulField y₁ y₂` is `a - a' = i ⋆d log |h|`, that is
+
+`(b₁ - b₁') ds + (b₂ - b₂') dt = (∂₁ log |h|² dt - ∂₂ log |h|² ds) / 2`
+
+at every point. -/
+theorem connectionDifferenceCLM_gaugeTransform_mulField_eq {D₁ D₂ : Multiset ℂ}
+    {h : ℂ → ℂ} {u : ℂ → Circle}
+    (hx : ContDiff ℝ 1 x) (hy₁ : ContDiff ℝ 1 y₁) (hy₂ : ContDiff ℝ 1 y₂)
+    (hxhol : ∀ z, equation x z 1 = 0 ∧ equation x z 2 = 0)
+    (hy₁hol : ∀ z, equation y₁ z 1 = 0 ∧ equation y₁ z 2 = 0)
+    (hy₂hol : ∀ z, equation y₂ z 1 = 0 ∧ equation y₂ z 2 = 0)
+    (hD₁ : IsZeroMultiplicity (sectionValue y₁) (Multiset.count · D₁))
+    (hD₂ : IsZeroMultiplicity (sectionValue y₂) (Multiset.count · D₂))
+    (hh : ContDiff ℝ 2 h) (hh₀ : ∀ z, h z ≠ 0)
+    (hα : ∀ z, sectionValue x z = h z * (sectionValue y₁ z * sectionValue y₂ z))
+    (hu : ∀ z, (u z : ℂ) * h z = ‖h z‖) (z : ℂ) :
+    connectionDifferenceCLM (gaugeTransform u x z, mulField y₁ y₂ z) =
+      (2⁻¹ : ℝ) • (fderiv ℝ (fun w ↦ Real.log (‖h w‖ ^ 2)) z 1 • imCLM -
+        fderiv ℝ (fun w ↦ Real.log (‖h w‖ ^ 2)) z I • reCLM) := by
+  have hcl := norm_smul_connectionDifferenceCLM_gaugeTransform_mulField_eq hx hy₁ hy₂ hxhol
+    hy₁hol hy₂hol hD₁ hD₂ hh hh₀ hα hu z
+  have hr : 0 < ‖h z‖ := norm_pos_iff.2 (hh₀ z)
+  have hdr : HasFDerivAt (fun w ↦ ‖h w‖) (fderiv ℝ (fun w ↦ ‖h w‖) z) z :=
+    ((hh.norm ℝ hh₀).differentiable (by norm_num) z).hasFDerivAt
+  rw [((hdr.pow 2).log (pow_ne_zero 2 hr.ne')).fderiv,
+    ← inv_smul_smul₀ hr.ne' (connectionDifferenceCLM _), hcl]
+  ext v
+  simp only [smul_apply, sub_apply, imCLM_apply, smul_eq_mul, reCLM_apply, Nat.add_one_sub_one,
+    pow_one, nsmul_eq_mul, Nat.cast_ofNat]
+  field_simp
 
 /-- **The unitary gauge of a split vortex.** Let `x`, `y₁`, `y₂` be smooth plane fields satisfying
 the holomorphicity rows `∂bar_a α = 0`, with the end framings of degrees `m₁ + m₂`, `m₁` and `m₂`
@@ -686,8 +725,7 @@ theorem exists_norm_fderiv_log_norm_sq_le_mul_exp (m₁ m₂ : ℕ) {c : ℝ} (h
   refine ⟨8 * K₀ + 340 * K₂, δ₀, fun x y₁ y₂ D₁ D₂ h hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hframe₁
     hframe₂ hD₁ hD₂ hh hh₀ hα δ hδ₀δ hδ z ↦ ?_⟩
   have hh' : ContDiff ℝ 2 h := hh.of_le (by norm_num)
-  have hw : ContDiff ℝ 4 fun w ↦ Real.log (‖h w‖ ^ 2) :=
-    (hh.norm_sq ℝ).log fun w ↦ pow_ne_zero 2 (norm_ne_zero_iff.2 (hh₀ w))
+  have hw : ContDiff ℝ 4 fun w ↦ Real.log (‖h w‖ ^ 2) := hh.log_norm_sq ℝ hh₀
   -- The interior gradient estimate on discs of radius one.
   calc _ ≤ 8 * (K₀ * Real.exp (-(c * δ))) / 1 + 340 * (K₂ * Real.exp (-(c * δ))) * 1 :=
         norm_fderiv_le_of_abs_le_of_abs_laplacian_le (fun y _ ↦ hw.contDiffAt) one_pos
@@ -1031,8 +1069,7 @@ theorem exists_norm_iteratedFDeriv_two_log_norm_sq_le_mul_exp (m₁ m₂ : ℕ) 
   have hh₄ : ContDiff ℝ 4 h := hh.of_le (by norm_num)
   set ε := Real.exp (-(c * δ))
   have hε : 0 ≤ ε := (Real.exp_pos _).le
-  have hw : ContDiff ℝ 5 fun w ↦ Real.log (‖h w‖ ^ 2) :=
-    (hh.norm_sq ℝ).log fun w ↦ pow_ne_zero 2 (norm_ne_zero_iff.2 (hh₀ w))
+  have hw : ContDiff ℝ 5 fun w ↦ Real.log (‖h w‖ ^ 2) := hh.log_norm_sq ℝ hh₀
   -- The interior estimate for `D log |h|²`, whose Laplacian is `D (Δ log |h|²)`.
   calc ‖iteratedFDeriv ℝ (1 + 1) (fun w ↦ Real.log (‖h w‖ ^ 2)) z‖
       ≤ 8 * (max KD 0 * ε) / 1 + 340 * (max KL 0 * ε) * 1 :=
@@ -1049,39 +1086,6 @@ theorem exists_norm_iteratedFDeriv_two_log_norm_sq_le_mul_exp (m₁ m₂ : ℕ) 
               hD₂ hB₁ hB₂ hh₄ hh₀ hα δ (le_of_max_le_right hδ₀δ) hδ y).trans
                 (mul_le_mul_of_nonneg_right (le_max_left _ _) hε))
     _ = (8 * max KD 0 + 340 * max KL 0) * ε := by ring
-
-/-- **The connection in the unitary gauge, through `log |h|²`.** In the setting of
-`norm_smul_connectionDifferenceCLM_gaugeTransform_mulField_eq`, the connection difference of
-`u · x` and the product field `mulField y₁ y₂` is `a - a' = i ⋆d log |h|`, that is
-
-`(b₁ - b₁') ds + (b₂ - b₂') dt = (∂₁ log |h|² dt - ∂₂ log |h|² ds) / 2`
-
-at every point. -/
-theorem connectionDifferenceCLM_gaugeTransform_mulField_eq {D₁ D₂ : Multiset ℂ}
-    {h : ℂ → ℂ} {u : ℂ → Circle}
-    (hx : ContDiff ℝ 1 x) (hy₁ : ContDiff ℝ 1 y₁) (hy₂ : ContDiff ℝ 1 y₂)
-    (hxhol : ∀ z, equation x z 1 = 0 ∧ equation x z 2 = 0)
-    (hy₁hol : ∀ z, equation y₁ z 1 = 0 ∧ equation y₁ z 2 = 0)
-    (hy₂hol : ∀ z, equation y₂ z 1 = 0 ∧ equation y₂ z 2 = 0)
-    (hD₁ : IsZeroMultiplicity (sectionValue y₁) (Multiset.count · D₁))
-    (hD₂ : IsZeroMultiplicity (sectionValue y₂) (Multiset.count · D₂))
-    (hh : ContDiff ℝ 2 h) (hh₀ : ∀ z, h z ≠ 0)
-    (hα : ∀ z, sectionValue x z = h z * (sectionValue y₁ z * sectionValue y₂ z))
-    (hu : ∀ z, (u z : ℂ) * h z = ‖h z‖) (z : ℂ) :
-    connectionDifferenceCLM (gaugeTransform u x z, mulField y₁ y₂ z) =
-      (2⁻¹ : ℝ) • (fderiv ℝ (fun w ↦ Real.log (‖h w‖ ^ 2)) z 1 • imCLM -
-        fderiv ℝ (fun w ↦ Real.log (‖h w‖ ^ 2)) z I • reCLM) := by
-  have hcl := norm_smul_connectionDifferenceCLM_gaugeTransform_mulField_eq hx hy₁ hy₂ hxhol
-    hy₁hol hy₂hol hD₁ hD₂ hh hh₀ hα hu z
-  have hr : 0 < ‖h z‖ := norm_pos_iff.2 (hh₀ z)
-  have hdr : HasFDerivAt (fun w ↦ ‖h w‖) (fderiv ℝ (fun w ↦ ‖h w‖) z) z :=
-    ((hh.norm ℝ hh₀).differentiable (by norm_num) z).hasFDerivAt
-  rw [((hdr.pow 2).log (pow_ne_zero 2 hr.ne')).fderiv,
-    ← inv_smul_smul₀ hr.ne' (connectionDifferenceCLM _), hcl]
-  ext v
-  simp only [smul_apply, sub_apply, imCLM_apply, smul_eq_mul, reCLM_apply, Nat.add_one_sub_one,
-    pow_one, nsmul_eq_mul, Nat.cast_ofNat]
-  field_simp
 
 /-- **Derivatives of the connection difference through `log |h|²`.** In the setting of
 `connectionDifferenceCLM_gaugeTransform_mulField_eq`, with a `Cⁿ⁺²` factor `h`, the derivative of
@@ -1124,8 +1128,7 @@ theorem norm_iteratedFDeriv_connectionDifferenceCLM_gaugeTransform_mulField_le
       _ ≤ 1 * ‖φ‖ := by
         rw [imCLM_norm, reCLM_norm]
         linarith
-  have hf : ContDiff ℝ (n + 2) f :=
-    (hh.norm_sq ℝ).log fun w ↦ pow_ne_zero 2 (norm_ne_zero_iff.2 (hh₀ w))
+  have hf : ContDiff ℝ (n + 2) f := hh.log_norm_sq ℝ hh₀
   have hdf : ContDiff ℝ n (fderiv ℝ f) := hf.fderiv_right (by norm_cast; omega)
   rw [hfun, ← norm_iteratedFDeriv_fderiv]
   exact (L.norm_iteratedFDeriv_comp_left hdf.contDiffAt le_rfl).trans

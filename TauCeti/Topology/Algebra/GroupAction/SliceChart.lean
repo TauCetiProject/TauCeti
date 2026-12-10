@@ -66,6 +66,12 @@ variable {S : Type*} {σ : S → X} {U : Set S}
 
 variable [TopologicalSpace G] [TopologicalSpace X] [TopologicalSpace S]
 
+/-- A slice `σ` is continuous when its slice map `(g, s) ↦ g • σ s` is, being its restriction to
+`{1} × S`. -/
+theorem continuous_of_continuous_smul_slice (hΦ : Continuous fun p : G × S ↦ p.1 • σ p.2) :
+    Continuous σ := by
+  simpa only [Function.comp_def, one_smul] using hΦ.comp (Continuous.prodMk_right (1 : G))
+
 /-- **Slice maps parametrize open invariant neighbourhoods of orbits.** If the slice map
 `(g, s) ↦ g • σ s` is injective on `G × U` and a local homeomorphism there, for an open set `U`,
 then its restriction to `G × U` is an open embedding into `X`. -/

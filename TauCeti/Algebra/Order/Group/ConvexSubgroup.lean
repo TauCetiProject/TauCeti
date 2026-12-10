@@ -212,6 +212,11 @@ theorem bot_toSubgroup : (⊥ : ConvexSubgroup Γ).toSubgroup = ⊥ :=
 theorem top_toSubgroup : (⊤ : ConvexSubgroup Γ).toSubgroup = ⊤ :=
   rfl
 
+/-- The quotient by a convex subgroup is nontrivial exactly when the subgroup is proper. -/
+theorem nontrivial_quotient_iff_ne_top {H : ConvexSubgroup Γ} :
+    Nontrivial (Γ ⧸ H.toSubgroup) ↔ H ≠ ⊤ := by
+  rw [QuotientGroup.nontrivial_iff, Ne, ← top_toSubgroup, toSubgroup_inj]
+
 /-- If `γ ∉ H` and `1 ≤ γ`, then no element above `γ` lies in `H`. -/
 theorem notMem_of_notMem_of_one_le_le (H : ConvexSubgroup Γ)
     {γ : Γ} (hγ : γ ∉ H) (hγ1 : 1 ≤ γ) {x : Γ} (hγx : γ ≤ x) : x ∉ H :=
@@ -650,12 +655,8 @@ of `γ` is different from `1`.
 Together with `mulArchimedean_quotient_maxAvoid`, this is the elementary ordered-group input to
 the fact that a valuation with a nonzero cofinal value is microbial. -/
 theorem nontrivial_quotient_maxAvoid {γ : Γ} (hγ : γ ≠ 1) :
-    Nontrivial (Γ ⧸ (maxAvoid hγ).toSubgroup) := by
-  apply QuotientGroup.nontrivial_iff.mpr
-  intro htop
-  apply notMem_maxAvoid hγ
-  rw [← mem_toSubgroup, htop]
-  exact Subgroup.mem_top γ
+    Nontrivial (Γ ⧸ (maxAvoid hγ).toSubgroup) :=
+  nontrivial_quotient_iff_ne_top.mpr fun htop ↦ notMem_maxAvoid hγ (htop ▸ mem_top)
 
 /-- If `γ` generates the whole group as a convex subgroup, the quotient by the largest convex
 subgroup avoiding `γ` is archimedean. Equivalently, it has height at most one. -/
