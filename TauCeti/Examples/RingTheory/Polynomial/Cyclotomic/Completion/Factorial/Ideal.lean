@@ -42,7 +42,7 @@ example (R : Type*) [CommRing R] (x : CycloCompletion R {n | 0 < n}) :
   have hdvd : cyclotomic 1 R ∣ (factorialIndex R 1 : R[X]) :=
     (associated_factorialIndex 1).dvd_iff_dvd_right.2
       (by simpa using cyclotomic_pow_dvd_factorialPoly (R := R) (d := 1) (k := 1) (N := 1) le_rfl)
-  rw [mem_factorialIdeal_iff, constantCoeff_taylorAt,
+  rw [mem_factorialIdeal_iff_factorialDigit_eq_zero, constantCoeff_taylorAt,
     evalRoot_eq_aeval_of_proj_eq_mk _ _ _ hdvd (proj_factorialIndex x 1)]
   obtain ⟨c, hc⟩ : ∃ c, x.factorialDigit 0 = C c :=
     ⟨_, eq_C_of_degree_le_zero (degree_factorialDigit_le x 0)⟩

@@ -33,8 +33,8 @@ constrains `a_0, …, a_{N-2}`.
 ## Main results
 
 * `TauCeti.CycloCompletion.factorialIdeal_eq_span`: `H_{R,N}` is the principal ideal of `P_{N-1}`.
-* `TauCeti.CycloCompletion.mem_factorialIdeal_iff`: `x ∈ H_{R,N}` exactly when the factorial
-  digits `a_n` of `x` with `n + 1 < N` vanish.
+* `TauCeti.CycloCompletion.mem_factorialIdeal_iff_factorialDigit_eq_zero`: `x ∈ H_{R,N}` exactly
+  when the factorial digits `a_n` of `x` with `n + 1 < N` vanish.
 * `TauCeti.CycloCompletion.fromPoly_mem_factorialIdeal_iff`: a polynomial lies in `H_{R,N}`
   exactly when `P_{N-1}` divides it.
 * `TauCeti.CycloCompletion.factorialIdeal_one`, `TauCeti.CycloCompletion.factorialIdeal_antitone`,
@@ -94,7 +94,7 @@ theorem factorialIdeal_eq_span (N : ℕ) :
 
 /-- **The digit criterion.** An element lies in `H_{R,N}` exactly when its normalized factorial
 digits `a_n` with `n + 1 < N` vanish. -/
-theorem mem_factorialIdeal_iff {N : ℕ} {x : CycloCompletion R {n | 0 < n}} :
+theorem mem_factorialIdeal_iff_factorialDigit_eq_zero {N : ℕ} {x : CycloCompletion R {n | 0 < n}} :
     x ∈ factorialIdeal R N ↔ ∀ n, n + 1 < N → x.factorialDigit n = 0 := by
   refine ⟨fun h n hn ↦ ?_, fun h ↦ ?_⟩
   · rw [factorialDigit_eq_of_proj_eq_mk (p := 0) (by rw [map_zero]; exact mem_factorialIdeal.1 h)
@@ -111,22 +111,23 @@ theorem fromPoly_mem_factorialIdeal_iff {N : ℕ} {p : R[X]} :
 /-- `H_{R,1}` is the whole ring. -/
 @[simp]
 theorem factorialIdeal_one : factorialIdeal R 1 = ⊤ :=
-  eq_top_iff.2 fun _ _ ↦ mem_factorialIdeal_iff.2 fun _ hn ↦ by omega
+  eq_top_iff.2 fun _ _ ↦ mem_factorialIdeal_iff_factorialDigit_eq_zero.2 fun _ hn ↦ by omega
 
 /-- `H_{R,0}` is the whole ring. -/
 @[simp]
 theorem factorialIdeal_zero : factorialIdeal R 0 = ⊤ :=
-  eq_top_iff.2 fun _ _ ↦ mem_factorialIdeal_iff.2 fun _ hn ↦ by omega
+  eq_top_iff.2 fun _ _ ↦ mem_factorialIdeal_iff_factorialDigit_eq_zero.2 fun _ hn ↦ by omega
 
 /-- The factorial ideals decrease. -/
 theorem factorialIdeal_antitone : Antitone (factorialIdeal R) := fun _ _ h _ hx ↦
-  mem_factorialIdeal_iff.2 fun n hn ↦ mem_factorialIdeal_iff.1 hx n (by omega)
+  mem_factorialIdeal_iff_factorialDigit_eq_zero.2 fun n hn ↦
+    mem_factorialIdeal_iff_factorialDigit_eq_zero.1 hx n (by omega)
 
 /-- The factorial ideals meet in zero. -/
 theorem iInf_factorialIdeal : ⨅ N, factorialIdeal R N = ⊥ := by
   refine eq_bot_iff.2 fun x hx ↦ (Ideal.mem_bot).2 (factorialDigit_injective (funext fun n ↦ ?_))
   rw [factorialDigit_zero]
-  exact mem_factorialIdeal_iff.1 (Ideal.mem_iInf.1 hx (n + 2)) n (by omega)
+  exact mem_factorialIdeal_iff_factorialDigit_eq_zero.1 (Ideal.mem_iInf.1 hx (n + 2)) n (by omega)
 
 /-- `P_N` lies in `H_{R,N+1}`. -/
 theorem fromPoly_factorialPoly_mem_factorialIdeal (N : ℕ) :
@@ -136,7 +137,7 @@ theorem fromPoly_factorialPoly_mem_factorialIdeal (N : ℕ) :
 /-- Over a nontrivial ring, `P_N` does not lie in `H_{R,N+2}`: its `N`th digit is `1`. -/
 theorem fromPoly_factorialPoly_notMem_factorialIdeal [Nontrivial R] (N : ℕ) :
     fromPoly R {n | 0 < n} (factorialPoly R N) ∉ factorialIdeal R (N + 2) := fun h ↦ by
-  simpa using mem_factorialIdeal_iff.1 h N (by omega)
+  simpa using mem_factorialIdeal_iff_factorialDigit_eq_zero.1 h N (by omega)
 
 variable (R) in
 /-- The quotient of the full cyclotomic completion by the factorial ideal `H_{R,N}` is
