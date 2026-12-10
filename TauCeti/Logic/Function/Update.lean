@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Basic.Finite.Defs
 public import Mathlib.Data.Finset.Insert
 public import Mathlib.Data.Set.Function
+import Mathlib.Data.Finset.Piecewise
+import Mathlib.Data.Fintype.Basic
 
 /-!
 # Agreement of functions away from a finite set
@@ -48,6 +51,8 @@ Applying an involution at one coordinate of a dependent function is itself an in
   exactly when `n j` is positive and subtracting one at `j` takes `n` to `m`.
 * `Function.update_update_sub_one_add_one_eq_iff`: for `ℕ`-valued functions, moving one unit from
   `j` to `k ≠ j` takes `n` to `m` exactly when moving one unit from `k` to `j` takes `m` to `n`.
+* `Function.apply_eq_apply_of_forall_update_eq`: on dependent functions with a finite domain, a
+  map that does not change under an update at one point is constant.
 -/
 
 public section
@@ -231,5 +236,22 @@ theorem update_update_sub_one_add_one_eq_iff {n m : α → ℕ} {j k : α} :
     refine ⟨hjk, by simp, funext fun i ↦ ?_⟩
     simp only [update_apply]
     split_ifs <;> grind
+
+end Function
+
+namespace Function
+
+/-- On dependent functions with a finite domain, a map `F` whose value does not change under an
+update at one point takes the same value at any two functions `f` and `g`. -/
+theorem apply_eq_apply_of_forall_update_eq [Finite α] {β : α → Type*} {γ : Sort*}
+    {F : (∀ x, β x) → γ} (h : ∀ f a b, F (update f a b) = F f) (f g : ∀ x, β x) :
+    F f = F g := by
+  cases nonempty_fintype α
+  -- Change the coordinates of `f` to those of `g` one point at a time.
+  have hs (s : Finset α) : F (s.piecewise g f) = F f := by
+    induction s using Finset.induction_on with
+    | empty => rw [Finset.piecewise_empty]
+    | insert x s _ ih => rw [Finset.piecewise_insert, h, ih]
+  rw [← hs Finset.univ, Finset.piecewise_univ]
 
 end Function
