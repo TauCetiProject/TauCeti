@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
+public import TauCeti.Algebra.Homology.SquareZero
 public import TauCeti.LowDimTopology.Plumbing.Signed.Genus.Basic
 
 /-!
@@ -82,12 +83,12 @@ namespace PlumbingGraph
 variable {V : Type*} [LinearOrder V] [Fintype V] (P : PlumbingGraph V)
   (k : P.characteristicVectors) (g : V → ℕ) (R : Type*) [CommRing R]
 
-/-- The short complex whose two maps are the genus-corrected lattice differential over `R[U]`.
-The three objects are the total plumbing-chain module on all cubical dimensions; the
-short-complex condition is `TauCeti.PlumbingGraph.genusLatticeDifferential_comp_self`. -/
+/-- The short complex whose two maps are the genus-corrected lattice differential over `R[U]`,
+the `LinearMap.shortComplex` of this square-zero endomorphism. The three objects are the total
+plumbing-chain module on all cubical dimensions; the short-complex condition is
+`TauCeti.PlumbingGraph.genusLatticeDifferential_comp_self`. -/
 noncomputable def genusLatticeShortComplex : ShortComplex (ModuleCat R[X]) :=
-  ShortComplex.moduleCatMk (P.genusLatticeDifferential k g R) (P.genusLatticeDifferential k g R)
-    (P.genusLatticeDifferential_comp_self k g R)
+  (P.genusLatticeDifferential k g R).shortComplex (P.genusLatticeDifferential_comp_self k g R)
 
 /-- The left object of the genus-corrected short complex is the plumbing-chain module. -/
 @[simp]
@@ -141,26 +142,34 @@ theorem genusLatticeHomology_def :
     P.genusLatticeHomology k g R = (P.genusLatticeShortComplex k g R).homology :=
   (rfl)
 
-/-- The homology class of a cycle of the genus-corrected differential, the class map
-`CategoryTheory.ShortComplex.moduleCatMkHomologyπ` of the genus-corrected short complex.
+/-- The homology class of a cycle of the genus-corrected differential: its class
+`LinearMap.homologyπ` in the concrete homology `ker ∂ ⧸ im ∂`, carried to the categorical homology
+by `LinearMap.homologyIso`.
 
 It is stated here, on the cycles of `TauCeti.PlumbingGraph.genusLatticeDifferential`: the body of
 `TauCeti.PlumbingGraph.genusLatticeShortComplex` is not exposed, so a downstream file cannot see
-that this short complex is the `CategoryTheory.ShortComplex.moduleCatMk` of the differential. -/
+that this short complex is the `LinearMap.shortComplex` of the differential. -/
 noncomputable def genusLatticeHomologyπ :
     LinearMap.ker (P.genusLatticeDifferential k g R) →ₗ[R[X]] P.genusLatticeHomology k g R :=
-  ShortComplex.moduleCatMkHomologyπ _ _ (P.genusLatticeDifferential_comp_self k g R)
+  ((P.genusLatticeDifferential k g R).homologyIso
+      (P.genusLatticeDifferential_comp_self k g R)).inv.hom ∘ₗ
+    (P.genusLatticeDifferential k g R).homologyπ (P.genusLatticeDifferential_comp_self k g R)
 
 /-- Every homology class is the class of a cycle. -/
 theorem genusLatticeHomologyπ_surjective :
     Function.Surjective (P.genusLatticeHomologyπ k g R) :=
-  ShortComplex.moduleCatMkHomologyπ_surjective _ _ _
+  ((P.genusLatticeDifferential k g R).homologyIso
+      (P.genusLatticeDifferential_comp_self k g R)).symm.toLinearEquiv.surjective.comp
+    (LinearMap.homologyπ_surjective _ _)
 
 /-- The class of a cycle vanishes exactly when the cycle is a boundary. -/
+@[simp]
 theorem genusLatticeHomologyπ_eq_zero_iff (z : LinearMap.ker (P.genusLatticeDifferential k g R)) :
     P.genusLatticeHomologyπ k g R z = 0 ↔
       (z : PlumbingCube V →₀ R[X]) ∈ LinearMap.range (P.genusLatticeDifferential k g R) :=
-  ShortComplex.moduleCatMkHomologyπ_eq_zero_iff _ _ _ z
+  (((P.genusLatticeDifferential k g R).homologyIso
+      (P.genusLatticeDifferential_comp_self k g R)).symm.toLinearEquiv.map_eq_zero_iff).trans
+    (LinearMap.homologyπ_eq_zero_iff _ _ z)
 
 end PlumbingGraph
 
@@ -180,6 +189,10 @@ private abbrev κ : (oneVertexPlumbing (-1)).characteristicVectors :=
 private noncomputable def 𝒟 :
     (PlumbingCube (Fin 1) →₀ R[X]) →ₗ[R[X]] PlumbingCube (Fin 1) →₀ R[X] :=
   (oneVertexPlumbing (-1)).genusLatticeDifferential κ (fun _ => 1) R
+
+private theorem 𝒟_eq :
+    𝒟 R = (oneVertexPlumbing (-1)).genusLatticeDifferential κ (fun _ => 1) R :=
+  rfl
 
 /-- The characteristic weight `χ(n E)`. -/
 private noncomputable def χ (n : ℤ) : ℤ :=
@@ -248,6 +261,18 @@ private noncomputable def e₀ (n : ℤ) : ℕ := (w n - χ n).toNat
 
 /-- The exponent of the upper face `[n + 1]` in the boundary of the edge `[n, n + 1]`. -/
 private noncomputable def e₁ (n : ℤ) : ℕ := (w n - χ (n + 1)).toNat
+
+/-- The exponent of the lower face `[n]`, in terms of the public weights. -/
+private theorem edgeWeight_sub_χ (n : ℤ) :
+    ((oneVertexPlumbing (-1)).genusEdgeWeight κ (fun _ => 1) (fun _ => n) 0 -
+      (oneVertexPlumbing (-1)).characteristicWeight κ (fun _ => n)).toNat = e₀ n := by
+  rw [e₀, w, χ]
+
+/-- The exponent of the upper face `[n + 1]`, in terms of the public weights. -/
+private theorem edgeWeight_sub_χ_add_one (n : ℤ) :
+    ((oneVertexPlumbing (-1)).genusEdgeWeight κ (fun _ => 1) (fun _ => n) 0 -
+      (oneVertexPlumbing (-1)).characteristicWeight κ (fun _ => n + 1)).toNat = e₁ n := by
+  rw [e₁, w, χ]
 
 /-- Both faces of an edge carry the weight of the edge. -/
 private theorem e₀_add_χ (n : ℤ) : (e₀ n : ℤ) + χ n = w n := by
@@ -323,23 +348,29 @@ private theorem vtx_injective : Function.Injective vtx := fun _ _ h => by
 private theorem edge_injective : Function.Injective edge := fun _ _ h => by
   simpa [edge] using congrFun (congrArg PlumbingCube.base h) 0
 
+private theorem vtx_zero_ne_one : vtx 0 ≠ vtx 1 := vtx_injective.ne zero_ne_one
+
 private theorem vtx_ne_edge (m n : ℤ) : vtx m ≠ edge n := fun h =>
   (Finset.singleton_nonempty (0 : Fin 1)).ne_empty (congrArg PlumbingCube.directions h).symm
 
 /-! #### The differential -/
 
 private theorem 𝒟_single_vtx (n : ℤ) (a : R[X]) : 𝒟 R (Finsupp.single (vtx n) a) = 0 := by
-  rw [𝒟, genusLatticeDifferential_single, PlumbingCube.signedWeightedBoundaryOnGenerator_def]
+  rw [𝒟_eq, genusLatticeDifferential_single, PlumbingCube.signedWeightedBoundaryOnGenerator_def]
   simp [vtx]
 
 private theorem 𝒟_single_edge (n : ℤ) (a : R[X]) :
     𝒟 R (Finsupp.single (edge n) a) =
       Finsupp.single (vtx (n + 1)) (a * X ^ e₁ n) - Finsupp.single (vtx n) (a * X ^ e₀ n) := by
-  rw [𝒟, edge, genusLatticeDifferential_single, PlumbingCube.signedWeightedBoundaryOnGenerator_def,
+  rw [𝒟_eq, edge, genusLatticeDifferential_single,
+    PlumbingCube.signedWeightedBoundaryOnGenerator_def,
     Finset.sum_eq_single_of_mem ⟨0, Finset.mem_singleton_self 0⟩ (Finset.mem_attach _ _)
       fun b _ hb => absurd (Subsingleton.elim b _) hb]
-  simp only [PlumbingCube.directionIndex_def, PlumbingCube.lowerFace_mk, PlumbingCube.upperFace_mk]
-  simp [const_add_single, smul_sub, Finsupp.smul_single, e₀, e₁, w, χ, vtx]
+  simp only [PlumbingCube.directionIndex_def, PlumbingCube.lowerFace_mk, PlumbingCube.upperFace_mk,
+    Finset.erase_singleton, le_of_subsingleton, Finset.filter_true, Finset.card_singleton, pow_one,
+    genusCubeWeight_mk_singleton, genusCubeWeight_mk_empty, const_add_single, edgeWeight_sub_χ,
+    edgeWeight_sub_χ_add_one, smul_sub, neg_smul, one_smul, smul_neg, Finsupp.smul_single,
+    smul_eq_mul, vtx]
   abel
 
 /-- The coefficient of a lattice point in the boundary of a chain. -/
@@ -512,15 +543,14 @@ private theorem reduce_eq (c : PlumbingCube (Fin 1) →₀ R[X]) :
     reduce R c = Finsupp.single (vtx 0) (reduce R c (vtx 0)) +
       Finsupp.single (vtx 1) (reduce R c (vtx 1)) := by
   classical
-  have h01 : vtx 0 ≠ vtx 1 := vtx_injective.ne zero_ne_one
   refine Finsupp.ext fun D => ?_
   simp only [Finsupp.add_apply, Finsupp.single_apply]
   by_cases h0 : vtx 0 = D
   · subst h0
-    simp [h01.symm]
+    simp [vtx_zero_ne_one.symm]
   · by_cases h1 : vtx 1 = D
     · subst h1
-      simp [h01]
+      simp [vtx_zero_ne_one]
     · simp [h0, h1, reduce_apply_eq_zero R c (Ne.symm h0) (Ne.symm h1)]
 
 /-! #### The tower and the torsion class -/
@@ -586,10 +616,9 @@ private theorem mem_range_of_read_eq_zero {z : PlumbingCube (Fin 1) →₀ R[X]}
   classical
   rw [← sub_add_cancel z (reduce R z)]
   refine Submodule.add_mem _ (sub_reduce_mem_range R hz) ?_
-  have h01 : vtx 0 ≠ vtx 1 := vtx_injective.ne zero_ne_one
   rw [← read_reduce R hz, reduce_eq, map_add, read_single, read_single] at h
   simp only [vtx_base, χ_zero, χ_one, Int.toNat_zero, pow_zero, mul_one, Finsupp.single_apply,
-    h01, ite_false, ite_true, Prod.mk_add_mk, Prod.mk_eq_zero] at h
+    vtx_zero_ne_one, ite_false, ite_true, Prod.mk_add_mk, Prod.mk_eq_zero] at h
   obtain ⟨hp, hq⟩ := h
   rw [Submodule.Quotient.mk_zero, zero_add, Submodule.Quotient.mk_eq_zero] at hq
   -- The reading forces `q = r U` and `p = -q`, and then `p [0] + q [1] = ∂ (r [0, 1])`.
@@ -612,7 +641,7 @@ private noncomputable def σ (p q : R[X]) :
     LinearMap.ker ((oneVertexPlumbing (-1)).genusLatticeDifferential κ (fun _ => 1) R) :=
   ⟨Finsupp.single (vtx 0) p + (Finsupp.single (vtx 1) q - Finsupp.single (vtx 0) q),
     by
-      rw [← 𝒟.eq_1, mem_ker_𝒟_iff]
+      rw [← 𝒟_eq, mem_ker_𝒟_iff]
       exact fun m => by simp [vtx_ne_edge]⟩
 
 private theorem coe_σ (p q : R[X]) :
@@ -622,10 +651,9 @@ private theorem coe_σ (p q : R[X]) :
 
 private theorem read_σ (p q : R[X]) :
     read R (σ R p q) = (p, Submodule.Quotient.mk q) := by
-  have h01 : vtx 0 ≠ vtx 1 := vtx_injective.ne zero_ne_one
   simp only [coe_σ, map_add, map_sub, read_single, vtx_base, χ_zero, χ_one, Int.toNat_zero,
     pow_zero, mul_one, Finsupp.single_eq_same]
-  ext <;> simp [h01]
+  ext <;> simp [vtx_zero_ne_one]
 
 private theorem σ_add (p q p' q' : R[X]) : σ R (p + p') (q + q') = σ R p q + σ R p' q' := by
   ext1
@@ -634,7 +662,7 @@ private theorem σ_add (p q p' q' : R[X]) : σ R (p + p') (q + q') = σ R p q + 
 
 /-- The class of `U ([1] - [0])` vanishes: it is the boundary of the edge `[0, 1]`. -/
 private theorem π_σ_zero_X_mul (r : R[X]) : π R (σ R 0 (r * X)) = 0 := by
-  rw [genusLatticeHomologyπ_eq_zero_iff, coe_σ, ← 𝒟.eq_1]
+  rw [genusLatticeHomologyπ_eq_zero_iff, coe_σ, ← 𝒟_eq]
   refine ⟨Finsupp.single (edge 0) r, ?_⟩
   rw [𝒟_single_edge, e₀_zero, e₁_zero, pow_one, zero_add]
   simp
@@ -656,8 +684,8 @@ private theorem Ψ_mk (p q : R[X]) : Ψ R (p, Submodule.Quotient.mk q) = π R (�
   have h : σ R p q = p • σ R 1 0 + q • σ R 0 1 := by
     ext1
     simp [σ, Finsupp.smul_single, smul_sub]
-  rw [h, map_add, Ψ, LinearMap.coprod_apply, Submodule.liftQ_apply]
-  rfl
+  rw [h, map_add, Ψ, LinearMap.coprod_apply, Submodule.liftQ_apply, LinearMap.comp_apply,
+    LinearMap.comp_apply, LinearMap.toSpanSingleton_apply, LinearMap.toSpanSingleton_apply]
 
 /-- The class of every cycle `z` is `Ψ` of its reading: `z` differs from `σ (read z)` by a
 boundary, since the difference is a cycle with vanishing reading. -/
@@ -668,7 +696,9 @@ private theorem π_eq_Ψ_read
     Prod.ext rfl (by rw [read_apply])
   rw [hread, Ψ_mk, ← sub_eq_zero, ← map_sub, genusLatticeHomologyπ_eq_zero_iff]
   have hz : ((z - σ R (read R z).fst ((z : _ →₀ R[X]) (vtx 1)) : _) : _ →₀ R[X]) ∈
-      LinearMap.ker (𝒟 R) := (z - σ R _ _).property
+      LinearMap.ker (𝒟 R) := by
+    rw [𝒟_eq]
+    exact (z - σ R _ _).property
   have hr : read R ((z - σ R (read R z).fst ((z : _ →₀ R[X]) (vtx 1)) : _) : _ →₀ R[X]) = 0 := by
     rw [Submodule.coe_sub, map_sub, read_σ, ← hread, sub_self]
   exact mem_range_of_read_eq_zero R hz hr
@@ -680,7 +710,7 @@ private theorem Ψ_injective : Function.Injective (Ψ R) := by
   rw [Ψ_mk, genusLatticeHomologyπ_eq_zero_iff] at h
   obtain ⟨c, hc⟩ := h
   have hc' : 𝒟 R c = σ R p q := by
-    rw [𝒟]
+    rw [𝒟_eq]
     exact hc
   have := LinearMap.congr_fun (read_comp_𝒟 R) c
   rwa [LinearMap.comp_apply, hc', read_σ, LinearMap.zero_apply] at this
