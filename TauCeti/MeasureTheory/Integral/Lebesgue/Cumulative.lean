@@ -21,7 +21,8 @@ left-continuous extended-valued paths before any moment or local-integrability a
 
 The increments of a cumulative lower integral are the integrals over half-open intervals:
 `∫_{(s, t]} f = ∫_{(-∞, t]} f - ∫_{(-∞, s]} f` whenever the subtracted integral is finite
-(`TauCeti.setLIntegral_Ioc_eq_sub`).
+(`TauCeti.setLIntegral_Ioc_eq_sub`), and the lower integrals over adjacent half-open intervals add
+up to the lower integral over their union (`TauCeti.sum_setLIntegral_Ioc_adjacent_intervals`).
 -/
 
 public section
@@ -84,5 +85,18 @@ theorem setLIntegral_Ioc_eq_sub {ι : Type*} [LinearOrder ι] [TopologicalSpace 
       (disjoint_left.2 fun x hx hx' => not_le.2 hx'.1 hx), ENNReal.add_sub_cancel_left hs]
   · rw [Ioc_eq_empty hts.not_gt, setLIntegral_empty,
       tsub_eq_zero_of_le (lintegral_mono_set (Iic_subset_Iic.2 hts))]
+
+/-- The lower integrals over the adjacent intervals `(a j, a (j + 1)]`, `j < n`, of a monotone
+sequence `a` add up to the lower integral over `(a 0, a n]`. -/
+theorem sum_setLIntegral_Ioc_adjacent_intervals {ι : Type*} [LinearOrder ι] [MeasurableSpace ι]
+    [TopologicalSpace ι] [OrderClosedTopology ι] [OpensMeasurableSpace ι] {μ : Measure ι}
+    {f : ι → ℝ≥0∞} {a : ℕ → ι} (ha : Monotone a) (n : ℕ) :
+    ∑ j ∈ Finset.range n, ∫⁻ x in Ioc (a j) (a (j + 1)), f x ∂μ =
+      ∫⁻ x in Ioc (a 0) (a n), f x ∂μ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ih, ← lintegral_union measurableSet_Ioc
+      (Ioc_disjoint_Ioc_of_le le_rfl), Ioc_union_Ioc_eq_Ioc (ha n.zero_le) (ha n.le_succ)]
 
 end TauCeti
