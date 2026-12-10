@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.Complex.KummerChart.Basic
+public import TauCeti.NumberTheory.Padics.Complex.KummerChart.FixingGroup
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.RootSystem
 
 /-!
