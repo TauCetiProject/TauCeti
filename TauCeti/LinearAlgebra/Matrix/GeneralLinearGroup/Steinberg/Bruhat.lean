@@ -276,6 +276,7 @@ theorem exists_mem_upperUnipotentSubgroup_mem_monomialSubgroup_mul_mul_eq (hι :
 open scoped Pointwise in
 /-- **Milnor's Lemma 9.15** as an equality of sets: over a division ring `F` and for an index type
 with at least three elements, `T_ι(F) W_ι(F) T_ι(F)` is the whole Steinberg group `St_ι(F)`. -/
+@[simp]
 theorem upperUnipotentSubgroup_mul_monomialSubgroup_mul_upperUnipotentSubgroup_eq_univ
     (hι : 3 ≤ Fintype.card ι) :
     (upperUnipotentSubgroup ι F : Set (IndexedSteinbergGroup ι F)) *
@@ -303,6 +304,16 @@ example (g : IndexedSteinbergGroup (Fin 3) (ZMod 2)) :
   refine ⟨t₁, ht₁, m, monomialSubgroup_le_iff.2 (fun i j hij u ↦ ?_) hm, t₂, ht₂, rfl⟩
   rw [Subsingleton.elim u 1]
   exact Subgroup.subset_closure ⟨i, j, hij, rfl⟩
+
+open scoped Pointwise in
+/-- **Check: membership in `T W T` by `simp`.** Over a division ring and for three indices, `simp`
+discharges the rank bound and shows that every element of the Steinberg group lies in
+`T_ι(F) W_ι(F) T_ι(F)`. -/
+example {F : Type*} [DivisionRing F] (g : IndexedSteinbergGroup (Fin 3) F) :
+    g ∈ (upperUnipotentSubgroup (Fin 3) F : Set (IndexedSteinbergGroup (Fin 3) F)) *
+      (monomialSubgroup (Fin 3) F : Set (IndexedSteinbergGroup (Fin 3) F)) *
+      (upperUnipotentSubgroup (Fin 3) F : Set (IndexedSteinbergGroup (Fin 3) F)) := by
+  simp
 
 end IndexedSteinbergGroup
 
