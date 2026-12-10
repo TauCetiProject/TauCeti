@@ -106,7 +106,9 @@ private theorem associator_leftUnitor_ofConjointRight_mid {a c b : D}
   -- Both sides agree up to proof irrelevance on the tight frame equality arguments of `vcomp`.
   rfl
 
-private theorem associator_vcomp_ofCompanionLeft_ofConjointRight {a' a c b : D}
+/-- Associating `(H.loose ⊙ m) ⊙ G.loose` to `H.loose ⊙ (m ⊙ G.loose)` swaps a left companion
+restriction along `H` past a right conjoint restriction along `G`. -/
+theorem Restriction.associator_vcomp_ofCompanionLeft_ofConjointRight {a' a c b : D}
     {h : a' ⟶ a} (H : Companion h) (m : Loose a c) {g : b ⟶ c} (G : Conjoint g) :
     vcomp (associator H.loose m G.loose)
         (vcomp (Restriction.ofCompanionLeft H (m ⊙ G.loose)).cell
@@ -297,7 +299,7 @@ private theorem associator_whiskerRight_vcomp_iterated_ofConjointRight_ofCompani
     refine (PseudoDoubleCategory.vcomp_assoc _ _ _ (f₁₂ := h) (g₁₂ := g)).symm.trans ?_
     refine (congrArg (fun z : Cell ((H.loose ⊙ (F.loose ⊙ n)) ⊙ G.loose) (F.loose ⊙ n) h g =>
         vcomp z (Restriction.ofCompanionLeft F n).cell rfl (Category.comp_id g))
-      (associator_vcomp_ofCompanionLeft_ofConjointRight H (F.loose ⊙ n) G)).trans ?_
+      (Restriction.associator_vcomp_ofCompanionLeft_ofConjointRight H (F.loose ⊙ n) G)).trans ?_
     exact PseudoDoubleCategory.vcomp_assoc _ _ _ (f₁₂ := h) (g₁₂ := g) (f₂₃ := h ≫ f) (g₂₃ := 𝟙 d)
   exact (associator_whiskerRight_vcomp_ofConjointRight_slide H F K G n).trans
     (congrArg (fun z : Cell ((H.loose ⊙ (F.loose ⊙ n)) ⊙ G.loose) n (h ≫ f) g =>
