@@ -16,8 +16,8 @@ import TauCeti.Analysis.Fourier.CharacterAnnihilator
 Scale the standard finite-adelic character by a generator of the inverse different. The
 integers away from a finite set of places are then their own annihilator in the away ring.
 Consequently, extending a test function by the indicator of these integers restricts the
-Fourier integral to frequencies integral at every omitted place. On that support the omitted
-factor contributes just the volume of its integer subring.
+Fourier integral to frequencies integral at every place outside `S`. On that support the factor
+away from `S` contributes just the volume of its integer subring.
 
 This is the finite-place calculation used in the proof of
 `New.Filling.sum_ratPoint_le_mul_add_integral_of_fourier_le` in lsernau/grh-lean, revision
@@ -84,12 +84,10 @@ theorem forall_shiftedFiniteAdeleAddCharAway_mul_eq_one_iff (hS : S.Finite)
   · intro h
     apply hfull.mp
     intro u hu
+    have huS : u ∈ sIntegralAdeles (𝓞 K) K S :=
+      sIntegralAdeles_mono (𝓞 K) K (Set.empty_subset S) (by rwa [sIntegralAdeles_empty])
     have hu' : (e u).2 ∈ Away.integers := by
-      rw [Away.mem_integers]
-      rintro ⟨v, hv⟩
-      simp only [e, awayEquiv_apply_snd]
-      rw [FiniteAdeleRing.restrictAway_apply]
-      exact mem_integralAdeles.mp hu v
+      simpa only [e, awayEquiv_apply_snd, restrictAway_mem_integers_iff] using huS
     simpa only [shiftedFiniteAdeleAddCharAway_apply, ← hmul] using h _ hu'
   · intro hz x hx
     have hx' : e.symm (0, x) ∈ integralAdeles (𝓞 K) K :=
@@ -103,7 +101,7 @@ variable [MeasurableSpace (Away (𝓞 K) K S)] [OpensMeasurableSpace (Away (𝓞
 /-- Integrating the Fourier phase over the away integers gives their volume if the frequency
 is integral, and zero otherwise. The shift by an inverse different generator makes the same
 subring appear on both sides. -/
-theorem integral_shiftedFiniteAdeleAddCharAway (hS : S.Finite)
+theorem setIntegral_shiftedFiniteAdeleAddCharAway (hS : S.Finite)
     (t : (FiniteAdeleRing (𝓞 K) K)ˣ)
     (ht : (toFractionalIdeal t : FractionalIdeal (𝓞 K)⁰ K) = FractionalIdeal.dual ℤ ℚ 1)
     (μ : Measure (Away (𝓞 K) K S)) [μ.IsAddRightInvariant] (z : Away (𝓞 K) K S) :
@@ -135,7 +133,7 @@ integer indicator is zero off the integral frequencies away from `S`. At integra
 it is the integral over the retained coordinates times the volume of the away integers.
 The test function can also have arbitrary additional variables, for instance the infinite
 adelic coordinates with their Fourier phase already included in `f`. -/
-theorem integral_prod_shiftedFiniteAdeleAddChar (hS : S.Finite)
+theorem setIntegral_prod_shiftedFiniteAdeleAddChar (hS : S.Finite)
     (t : (FiniteAdeleRing (𝓞 K) K)ˣ)
     (ht : (toFractionalIdeal t : FractionalIdeal (𝓞 K)⁰ K) = FractionalIdeal.dual ℤ ℚ 1)
     {X : Type*} [MeasurableSpace X] (ν : Measure X) [SFinite ν]
@@ -177,7 +175,7 @@ theorem integral_prod_shiftedFiniteAdeleAddChar (hS : S.Finite)
     _ = _ := by
       have hk : (∫ y in (U : Set (Away (𝓞 K) K S)), k y ∂μ) =
           (U : Set (Away (𝓞 K) K S)).indicator (fun _ ↦ (μ.real U : ℂ)) (e z).2 :=
-        integral_shiftedFiniteAdeleAddCharAway hS t ht μ (e z).2
+        setIntegral_shiftedFiniteAdeleAddCharAway hS t ht μ (e z).2
       rw [hk]
       by_cases hz : (e z).2 ∈ U
       · rw [Set.indicator_of_mem hz, Set.indicator_of_mem hz, mul_comm]

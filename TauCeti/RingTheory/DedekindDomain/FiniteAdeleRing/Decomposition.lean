@@ -175,6 +175,14 @@ theorem restrictAway_apply (x : FiniteAdeleRing R K) (v : {v : HeightOneSpectrum
     restrictAway K S x v = x v :=
   (rfl)
 
+variable {R K S} in
+/-- The restriction of a finite adele to the places outside `S` is integral exactly when the
+original adele is `S`-integral. -/
+theorem restrictAway_mem_integers_iff {x : FiniteAdeleRing R K} :
+    restrictAway K S x ∈ Away.integers ↔ x ∈ sIntegralAdeles R K S := by
+  simp only [Away.mem_integers, restrictAway_apply, mem_sIntegralAdeles, Subtype.forall,
+    Set.mem_compl_iff]
+
 /-! ### The splitting along a finite set of places -/
 
 variable {S}
