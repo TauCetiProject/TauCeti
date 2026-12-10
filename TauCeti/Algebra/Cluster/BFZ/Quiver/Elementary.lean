@@ -156,39 +156,6 @@ variable {I : Type*} [DecidableEq I]
 
 /-! ### Vertex embeddings and boundary identifications -/
 
-/-- The canonical embedding of exchangeable vertices into all vertices of a double word. -/
-def bfzExchangeableEmb (w : List (I ⊕ I)) : w.BfzExchangeable ↪ w.BfzVertex :=
-  Function.Embedding.subtype _
-
-@[simp]
-theorem bfzExchangeableEmb_apply (w : List (I ⊕ I)) (v : w.BfzExchangeable) :
-    w.bfzExchangeableEmb v = v.val :=
-  (rfl)
-
-/-- The initial (level-zero) boundary vertex of colour `i` in `w`. -/
-def bfzLeftBoundary (w : List (I ⊕ I)) (i : I) : w.BfzVertex :=
-  ⟨i, 0, Nat.zero_le _⟩
-
-@[simp]
-theorem color_bfzLeftBoundary (w : List (I ⊕ I)) (i : I) :
-    (w.bfzLeftBoundary i).color = i := (rfl)
-
-@[simp]
-theorem level_bfzLeftBoundary (w : List (I ⊕ I)) (i : I) :
-    (w.bfzLeftBoundary i).level = 0 := (rfl)
-
-/-- The final boundary vertex of colour `i` in `w`. -/
-def bfzRightBoundary (w : List (I ⊕ I)) (i : I) : w.BfzVertex :=
-  ⟨i, w.bfzColorCount i, le_rfl⟩
-
-@[simp]
-theorem color_bfzRightBoundary (w : List (I ⊕ I)) (i : I) :
-    (w.bfzRightBoundary i).color = i := (rfl)
-
-@[simp]
-theorem level_bfzRightBoundary (w : List (I ⊕ I)) (i : I) :
-    (w.bfzRightBoundary i).level = w.bfzColorCount i := (rfl)
-
 /-- Embed the vertices of the `a`-th elementary factor `[w[a]]` into the vertices of `w` by
 shifting levels by the number of occurrences of that colour to the left of `a`. -/
 def bfzLetterVertexEmb (w : List (I ⊕ I)) (a : Fin w.length) :
@@ -225,11 +192,13 @@ theorem bfzLetterVertexEmb_rightBoundary_eq_leftBoundary (w : List (I ⊕ I)) {a
     w.bfzLetterVertexEmb ⟨a, Nat.lt_of_succ_lt ha⟩ ([w[a]].bfzRightBoundary i) =
       w.bfzLetterVertexEmb ⟨a + 1, ha⟩ ([w[a + 1]].bfzLeftBoundary i) := by
   rw [BfzVertex.ext_iff]
-  refine ⟨rfl, ?_⟩
-  rw [level_bfzLetterVertexEmb, level_bfzLetterVertexEmb]
-  simp only [color_bfzRightBoundary, level_bfzRightBoundary,
-    color_bfzLeftBoundary, level_bfzLeftBoundary, add_zero]
-  rw [take_succ_eq_append_getElem (Nat.lt_of_succ_lt ha), bfzColorCount_append]
+  constructor
+  · rw [color_bfzLetterVertexEmb, color_bfzLetterVertexEmb, color_bfzRightBoundary,
+      color_bfzLeftBoundary]
+  · rw [level_bfzLetterVertexEmb, level_bfzLetterVertexEmb]
+    simp only [color_bfzRightBoundary, level_bfzRightBoundary,
+      color_bfzLeftBoundary, level_bfzLeftBoundary, add_zero]
+    rw [take_succ_eq_append_getElem (Nat.lt_of_succ_lt ha), bfzColorCount_append]
 
 /-- A factor vertex maps to a word vertex exactly when their colours agree and adding the
 prefix colour count before the factor to its level gives the word vertex's level. -/
@@ -316,8 +285,7 @@ theorem bfzLetterVertexEmb_level_zero_of_color_eq_iff (w : List (I ⊕ I)) (a : 
   · intro hsp
     cases hs : u.successor with
     | none =>
-      have htop : u.successorPrefixLength = ⊤ :=
-        (u.successorPrefixLength_eq_top_iff).2 ((u.successor_eq_none_iff).1 hs)
+      have htop : u.successorPrefixLength = ⊤ := by simpa using hs
       rw [htop] at hsp
       exact False.elim (WithTop.top_ne_coe hsp)
     | some u' =>
@@ -368,7 +336,8 @@ private theorem bfzLetterVertexEmb_of_color_ne_mp (w : List (I ⊕ I)) (a : Fin 
   refine ⟨hu1, ?_⟩
   cases hs : u.successor with
   | none =>
-    rw [(u.successorPrefixLength_eq_top_iff).2 ((u.successor_eq_none_iff).1 hs)]
+    have htop : u.successorPrefixLength = ⊤ := by simpa using hs
+    rw [htop]
     exact WithTop.coe_lt_top _
   | some u' =>
     rw [BfzVertex.successorPrefixLength_of_successor_eq_some hs, WithTop.coe_lt_coe]

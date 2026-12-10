@@ -157,6 +157,15 @@ end BfzVertex
 /-- The column index type of the extended BFZ exchange matrix. -/
 abbrev BfzExchangeable (w : List (I ⊕ I)) := {v : w.BfzVertex // v.IsExchangeable}
 
+/-- The canonical embedding of exchangeable vertices into all vertices of a double word. -/
+def bfzExchangeableEmb (w : List (I ⊕ I)) : w.BfzExchangeable ↪ w.BfzVertex :=
+  Function.Embedding.subtype _
+
+@[simp]
+theorem bfzExchangeableEmb_apply (w : List (I ⊕ I)) (v : w.BfzExchangeable) :
+    w.bfzExchangeableEmb v = v.val :=
+  (rfl)
+
 /-- The prefix length distinguishes exchangeable vertices. -/
 theorem bfzExchangeable_wordPrefix_length_injective (w : List (I ⊕ I)) :
     Function.Injective (fun v : w.BfzExchangeable ↦ v.val.wordPrefix.length) :=

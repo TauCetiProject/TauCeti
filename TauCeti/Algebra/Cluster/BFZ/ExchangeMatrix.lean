@@ -70,16 +70,6 @@ theorem isUnit_sign (v : w.BfzVertex) : IsUnit v.sign := by
   unfold sign
   split <;> simp
 
-/-- Distinct vertex signs are opposite. -/
-theorem sign_eq_neg_of_ne {u v : w.BfzVertex} (h : u.sign ≠ v.sign) :
-    u.sign = -v.sign :=
-  (Int.isUnit_eq_or_eq_neg u.isUnit_sign v.isUnit_sign).resolve_left h
-
-/-- Vertex signs that are not opposite agree. -/
-theorem sign_eq_of_ne_neg {u v : w.BfzVertex} (h : u.sign ≠ -v.sign) :
-    u.sign = v.sign :=
-  (Int.isUnit_eq_or_eq_neg u.isUnit_sign v.isUnit_sign).resolve_right h
-
 /-- The order and sign conditions for an inclined edge. Its coefficient in the matrix
 is supplied by the Cartan entry. The later endpoint must precede both successors,
 and its sign must agree with the left successor if it comes first, or be opposite
@@ -123,6 +113,23 @@ theorem IsInclinedPair.successor_ne {u v : w.BfzVertex} (h : u.IsInclinedPair v)
   intro hs
   exact h.wordPrefix_length_lt_successorPrefixLength.ne.symm
     (successorPrefixLength_of_successor_eq_some hs)
+
+/-- Vertices of the same colour do not form an inclined pair. -/
+theorem not_isInclinedPair_of_color_eq {u v : w.BfzVertex}
+    (huv : u.color = v.color) : ¬u.IsInclinedPair v := by
+  intro h
+  have hlt := h.wordPrefix_length_lt
+  have hsp := h.wordPrefix_length_lt_successorPrefixLength
+  cases hs : u.successor with
+  | none =>
+    have hl := (BfzVertex.wordPrefix_length_lt_iff_of_color_eq huv).mp hlt
+    have hv := v.level_le
+    rw [← huv, ← (BfzVertex.successor_eq_none_iff u).mp hs] at hv
+    omega
+  | some u' =>
+    rw [BfzVertex.successorPrefixLength_of_successor_eq_some hs] at hsp
+    have hle := BfzVertex.wordPrefix_length_le_of_successor_eq_some hs huv hlt
+    exact (WithTop.coe_lt_coe.mp hsp).not_ge hle
 
 end BfzVertex
 
