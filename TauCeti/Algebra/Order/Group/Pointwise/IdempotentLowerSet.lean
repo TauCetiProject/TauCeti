@@ -54,17 +54,14 @@ variable {G : Type*} [CommGroup G] [LinearOrder G] [IsOrderedMonoid G] {Λ : Low
 lower closure of a convex subgroup, namely of `{g | g ∈ Λ ∧ g⁻¹ ∈ Λ}`. -/
 theorem exists_convexSubgroup_eq_lowerClosure_of_isIdempotentElem (hΛ : IsIdempotentElem Λ)
     (h1 : (1 : G) ∈ Λ) : ∃ H : ConvexSubgroup G, Λ = lowerClosure (H : Set G) := by
-  have hmul {a b : G} (ha : a ∈ Λ) (hb : b ∈ Λ) : a * b ∈ Λ := by
-    rw [← hΛ.eq]
-    exact mul_mem_mul ha hb
-  -- `H` is built from its carrier, so membership in `H` is membership in the carrier.
-  obtain ⟨H, hH⟩ : ∃ H : ConvexSubgroup G, ∀ x, x ∈ H ↔ x ∈ Λ ∧ x⁻¹ ∈ Λ :=
-    ⟨{ carrier := {x | x ∈ Λ ∧ x⁻¹ ∈ Λ}
-       mul_mem' := fun ha hb ↦ ⟨hmul ha.1 hb.1, by rw [mul_inv]; exact hmul ha.2 hb.2⟩
-       one_mem' := ⟨h1, by rwa [inv_one]⟩
-       inv_mem' := fun ha ↦ ⟨ha.2, by rw [inv_inv]; exact ha.1⟩
-       ordConnected' := ⟨fun _ ha _ hb _ hx ↦
-         ⟨Λ.lower hx.2 hb.1, Λ.lower (inv_le_inv_iff.2 hx.1) ha.2⟩⟩ }, fun _ ↦ Iff.rfl⟩
+  let S : Submonoid G :=
+    { carrier := Λ
+      mul_mem' := fun ha hb ↦ by
+        rw [← hΛ.eq]
+        exact mul_mem_mul ha hb
+      one_mem' := h1 }
+  let H := ConvexSubgroup.ofSubmonoid S Λ.lower.ordConnected
+  have hH (x : G) : x ∈ H ↔ x ∈ Λ ∧ x⁻¹ ∈ Λ := ConvexSubgroup.mem_ofSubmonoid
   refine ⟨H, le_antisymm (coe_subset_coe.1 fun x hx ↦ ?_) (lowerClosure_le.2 fun x hx ↦
     ((hH x).1 hx).1)⟩
   rcases le_total x 1 with h | h
@@ -76,16 +73,12 @@ the largest lower set disjoint from a convex subgroup, namely from `{g | g ∉ �
 theorem exists_convexSubgroup_eq_compl_upperClosure_of_isIdempotentElem
     (hΛ : IsIdempotentElem Λ) (h1 : (1 : G) ∉ Λ) :
     ∃ H : ConvexSubgroup G, Λ = (upperClosure (H : Set G)).compl := by
-  -- `H` is built from its carrier, so membership in `H` is membership in the carrier.
-  obtain ⟨H, hH⟩ : ∃ H : ConvexSubgroup G, ∀ x, x ∈ H ↔ x ∉ Λ ∧ x⁻¹ ∉ Λ :=
-    ⟨{ carrier := {x | x ∉ Λ ∧ x⁻¹ ∉ Λ}
-       mul_mem' := fun ha hb ↦ ⟨mul_notMem_of_isIdempotentElem hΛ ha.1 hb.1, by
-         rw [mul_inv]; exact mul_notMem_of_isIdempotentElem hΛ ha.2 hb.2⟩
-       one_mem' := ⟨h1, by rwa [inv_one]⟩
-       inv_mem' := fun ha ↦ ⟨ha.2, by rw [inv_inv]; exact ha.1⟩
-       ordConnected' := ⟨fun _ ha _ hb _ hx ↦
-         ⟨fun h ↦ ha.1 (Λ.lower hx.1 h), fun h ↦ hb.2 (Λ.lower (inv_le_inv_iff.2 hx.2) h)⟩⟩ },
-      fun _ ↦ Iff.rfl⟩
+  let S : Submonoid G :=
+    { carrier := (Λ : Set G)ᶜ
+      mul_mem' := mul_notMem_of_isIdempotentElem hΛ
+      one_mem' := h1 }
+  let H := ConvexSubgroup.ofSubmonoid S Λ.lower.compl.ordConnected
+  have hH (x : G) : x ∈ H ↔ x ∉ Λ ∧ x⁻¹ ∉ Λ := ConvexSubgroup.mem_ofSubmonoid
   refine ⟨H, LowerSet.ext (Set.ext fun x ↦ ?_)⟩
   rw [SetLike.mem_coe, SetLike.mem_coe, mem_compl_upperClosure_iff_forall_lt]
   refine ⟨fun hx h hh ↦ lt_of_not_ge fun hhx ↦ ((hH h).1 hh).1 (Λ.lower hhx hx), fun hx ↦ ?_⟩
