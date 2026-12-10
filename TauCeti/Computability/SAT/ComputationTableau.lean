@@ -57,6 +57,24 @@ private noncomputable def cellRules {tm : FinTM2} [Finite (tm.Γ tm.k₁)]
         (.cell t k j a :: guard, .cell (t + 1) k i a)
     else [(guard, .cell (t + 1) k i none)]
 
+-- A successor cell comes from the new prefix, the old stack suffix, or a blank beyond the row.
+private theorem cellRules_cases {tm : FinTM2} [Finite (tm.Γ tm.k₁)]
+    (t height : ℕ) (w : tm.Window) (k : tm.K) (i : ℕ) :
+    let p := w.nextPrefix k
+    let j := tm.readDepth + (i - p.length)
+    let rs := cellRules t height w k i
+    (i < p.length ∧ rs = [(windowAtoms t w, .cell (t + 1) k i p[i]?)]) ∨
+      (p.length ≤ i ∧ j < height ∧ rs = (enumerate (Option (tm.Letter k))).map fun a =>
+        (.cell t k j a :: windowAtoms t w, .cell (t + 1) k i a)) ∨
+      (p.length ≤ i ∧ height ≤ j ∧ rs = [(windowAtoms t w, .cell (t + 1) k i none)]) := by
+  dsimp only
+  by_cases hp : i < (w.nextPrefix k).length
+  · exact Or.inl ⟨hp, ite_eq_left hp⟩
+  · have hle := Nat.le_of_not_gt hp
+    by_cases hj : tm.readDepth + (i - (w.nextPrefix k).length) < height
+    · exact Or.inr (Or.inl ⟨hle, hj, by simp [cellRules, hp, hj]⟩)
+    · exact Or.inr (Or.inr ⟨hle, Nat.le_of_not_gt hj, by simp [cellRules, hp, hj]⟩)
+
 private noncomputable def windowRules {tm : FinTM2} [Finite (tm.Γ tm.k₁)]
     (t height : ℕ) (w : tm.Window) :
     List (List (Atom tm) × Atom tm) :=
@@ -125,32 +143,21 @@ theorem represents_stepOrStay {tm : FinTM2} [Finite (tm.Γ tm.k₁)] [DecidableE
         r ∈ windowRules t height w := List.mem_cons_of_mem _
       (List.mem_flatMap.mpr ⟨k, mem_enumerate k,
         List.mem_flatMap.mpr ⟨i, List.mem_range.mpr hi, h⟩⟩)
-    by_cases hp : i < p.length
+    rcases cellRules_cases t height w k i with ⟨hp, hrows⟩ | ⟨hp, hj, hrows⟩ | ⟨hp, hj, hrows⟩
     · rw [ite_eq_left hp]
-      have hm : (windowAtoms t w, .cell (t + 1) k i p[i]?) ∈ cellRules t height w k i := by
-        simp [cellRules, p, hp]
-      exact rule_of_models hmodel (hcell hm) hg
-    · rw [ite_eq_right hp, List.getElem?_drop]
+      exact rule_of_models hmodel (hcell (hrows ▸ List.mem_cons_self)) hg
+    · rw [ite_eq_right (Nat.not_lt_of_ge hp), List.getElem?_drop]
       let j := tm.readDepth + (i - p.length)
       let a := (tm.activeStack c hc k)[j]?
-      by_cases hj : j < height
-      · have hm : (.cell t k j a :: windowAtoms t w, .cell (t + 1) k i a) ∈
-            cellRules t height w k i := by
-          rw [cellRules, ite_eq_right hp, ite_eq_left hj]
-          exact List.mem_map_of_mem (mem_enumerate a)
-        exact rule_of_models hmodel (hcell hm) fun v hv => by
-          obtain rfl | hv := List.mem_cons.mp hv
-          · exact hr.cell k j hj
-          · exact hg v hv
-      · have ha : a = none := List.getElem?_eq_none (by
-          rw [FinTM2.length_activeStack]
-          exact (hlen k).trans (Nat.le_of_not_gt hj))
-        have hnone : (tm.activeStack c hc k)[tm.readDepth + (i - p.length)]? = none := ha
-        rw [hnone]
-        have hm : (windowAtoms t w, .cell (t + 1) k i none) ∈ cellRules t height w k i := by
-          rw [cellRules, ite_eq_right hp, ite_eq_right hj]
-          exact List.mem_cons_self
-        exact rule_of_models hmodel (hcell hm) hg
+      have hm := hcell (hrows ▸ List.mem_map_of_mem (mem_enumerate a))
+      apply rule_of_models hmodel hm
+      intro v hv
+      obtain rfl | hv := List.mem_cons.mp hv
+      · exact hr.cell k j hj
+      · exact hg v hv
+    · rw [ite_eq_right (Nat.not_lt_of_ge hp), List.getElem?_drop,
+        List.getElem?_eq_none ((FinTM2.length_activeStack _ _ _ _).trans_le ((hlen k).trans hj))]
+      exact rule_of_models hmodel (hcell (hrows ▸ List.mem_cons_self)) hg
 
 /-- The one-hot assignment given by a sequence of configurations. -/
 noncomputable def assignment (tm : FinTM2) (run : ℕ → tm.Cfg)
@@ -198,19 +205,13 @@ private theorem window_eq_of_assignment {tm : FinTM2} (run : ℕ → tm.Cfg)
 private theorem windowAtoms_subset_cellRule {tm : FinTM2} [Finite (tm.Γ tm.k₁)]
     {t height : ℕ} {w : tm.Window} {k : tm.K} {i : ℕ} {r : List (Atom tm) × Atom tm}
     (hr : r ∈ cellRules t height w k i) : windowAtoms t w ⊆ r.1 := by
-  intro v hv
-  by_cases hp : i < (w.nextPrefix k).length
-  · rw [cellRules, ite_eq_left hp] at hr
-    obtain rfl := List.mem_singleton.mp hr
-    exact hv
-  · rw [cellRules, ite_eq_right hp] at hr
-    by_cases hj : tm.readDepth + (i - (w.nextPrefix k).length) < height
-    · rw [ite_eq_left hj] at hr
-      obtain ⟨a, -, rfl⟩ := List.mem_map.mp hr
-      exact List.mem_cons_of_mem _ hv
-    · rw [ite_eq_right hj] at hr
-      obtain rfl := List.mem_singleton.mp hr
-      exact hv
+  rcases cellRules_cases t height w k i with ⟨_, he⟩ | ⟨_, _, he⟩ | ⟨_, _, he⟩
+  · obtain rfl := List.mem_singleton.mp (he ▸ hr)
+    exact fun _ h => h
+  · obtain ⟨a, _, rfl⟩ := List.mem_map.mp (he ▸ hr)
+    exact fun _ h => List.mem_cons_of_mem _ h
+  · obtain rfl := List.mem_singleton.mp (he ▸ hr)
+    exact fun _ h => h
 
 /-- A genuine transition satisfies all its tableau clauses, when the old stacks fit in the row. -/
 theorem models_stepClauses_of_step {tm : FinTM2} [Finite (tm.Γ tm.k₁)]
@@ -241,24 +242,15 @@ theorem models_stepClauses_of_step {tm : FinTM2} [Finite (tm.Γ tm.k₁)]
       rw [hwin]
       have he := FinTM2.Window.activeStack_stepOrStay (run t) (h t) k
       simpa only [ht] using he
-    by_cases hp : i < (w.nextPrefix k).length
-    · rw [cellRules, ite_eq_left hp] at hr
-      obtain rfl := List.mem_singleton.mp hr
+    rcases cellRules_cases t height w k i with ⟨hp, heq⟩ | ⟨hp, _, heq⟩ | ⟨hp, hj, heq⟩
+    · obtain rfl := List.mem_singleton.mp (heq ▸ hr)
       rw [assignment_cell_eq_true_iff, he, List.getElem?_append_left hp]
-    · rw [cellRules, ite_eq_right hp] at hr
-      let j := tm.readDepth + (i - (w.nextPrefix k).length)
-      by_cases hj : j < height
-      · rw [ite_eq_left hj] at hr
-        obtain ⟨a, -, rfl⟩ := List.mem_map.mp hr
-        rw [assignment_cell_eq_true_iff, he, List.getElem?_append_right (Nat.le_of_not_gt hp),
-          List.getElem?_drop]
-        exact (assignment_cell_eq_true_iff run h t k j a).mp (hguard _ List.mem_cons_self)
-      · rw [ite_eq_right hj] at hr
-        obtain rfl := List.mem_singleton.mp hr
-        rw [assignment_cell_eq_true_iff, he, List.getElem?_append_right (Nat.le_of_not_gt hp),
-          List.getElem?_drop]
-        exact List.getElem?_eq_none ((FinTM2.length_activeStack _ _ _ _).trans_le
-          ((hlen k).trans (Nat.le_of_not_gt hj)))
+    · obtain ⟨a, _, rfl⟩ := List.mem_map.mp (heq ▸ hr)
+      rw [assignment_cell_eq_true_iff, he, List.getElem?_append_right hp, List.getElem?_drop]
+      exact (assignment_cell_eq_true_iff run h t k _ a).mp (hguard _ List.mem_cons_self)
+    · obtain rfl := List.mem_singleton.mp (heq ▸ hr)
+      rw [assignment_cell_eq_true_iff, he, List.getElem?_append_right hp, List.getElem?_drop]
+      exact List.getElem?_eq_none ((FinTM2.length_activeStack _ _ _ _).trans_le ((hlen k).trans hj))
 
 /-!
 ### Initial and final configurations
@@ -536,18 +528,18 @@ noncomputable def clauses (tm : FinTM2) [Finite (tm.Γ tm.k₁)]
     (List.range time).flatMap (stepClauses tm · height) ++
     finalClauses tm time height (haltList tm y) (tm.usesActiveLetters_haltList y)
 
-private theorem stackLength_trace_le {tm : FinTM2} [Finite (tm.Γ tm.k₁)]
+private theorem length_stk_trace_le {tm : FinTM2} [Finite (tm.Γ tm.k₁)]
     {x w : List (tm.Γ tm.k₀)}
     {bound time t : ℕ} (hw : w.length ≤ bound) (ht : t ≤ time)
     (output : ℕ) (k : tm.K) :
     ((tm.stepOrStay^[t] (initList tm (x ++ w))).stk k).length ≤
       heightBound tm x.length bound time output := by
-  have hlen := tm.stackLength_iterate_stepOrStay_le (x ++ w) t k
+  have hlen := tm.length_stk_iterate_stepOrStay_le (x ++ w) t k
   have hpush := Nat.mul_le_mul_left tm.maxNextPrefixLength ht
   simp only [heightBound, blankCount, List.length_append] at hlen ⊢
   omega
 
-private theorem stackLength_haltList_le (tm : FinTM2) [Finite (tm.Γ tm.k₁)]
+private theorem length_stk_haltList_le (tm : FinTM2) [Finite (tm.Γ tm.k₁)]
     (y : List (tm.Γ tm.k₁)) (pref bound time : ℕ) (k : tm.K) :
     ((haltList tm y).stk k).length ≤ heightBound tm pref bound time y.length := by
   obtain rfl | hk := eq_or_ne k tm.k₁
@@ -589,17 +581,17 @@ theorem satisfiable_clauses_iff {tm : FinTM2} [Finite (tm.Γ tm.k₁)] [Decidabl
         have he : run (n + 1) = tm.stepOrStay (run n) := Function.iterate_succ_apply' _ _ _
         have hdepth : tm.readDepth ≤ height := by unfold height heightBound blankCount; omega
         have hr := represents_stepOrStay (ih hn'.le) hdepth
-          (stackLength_trace_le hw hn'.le y.length) (hstep n hn')
+          (length_stk_trace_le hw hn'.le y.length) (hstep n hn')
         simpa only [he] using hr
     exact ⟨w, hw, eq_of_models_finalClauses (hrow time le_rfl)
-      (stackLength_trace_le hw le_rfl y.length) (stackLength_haltList_le _ _ _ _ _) hlast⟩
+      (length_stk_trace_le hw le_rfl y.length) (length_stk_haltList_le _ _ _ _ _) hlast⟩
   · rintro ⟨w, hw, ht⟩
     let run := fun n => tm.stepOrStay^[n] (initList tm (x ++ w))
     let hsafe n : tm.UsesActiveLetters (run n) := tm.usesActiveLetters_iterate (x ++ w) n
     exact ⟨assignment tm run hsafe,
       models_initialClauses_of_init run hsafe x w bound (blankCount tm time y.length) rfl hw,
       fun n hn => models_stepClauses_of_step run hsafe n height
-        (Function.iterate_succ_apply' _ _ _) (stackLength_trace_le hw hn.le y.length),
+        (Function.iterate_succ_apply' _ _ _) (length_stk_trace_le hw hn.le y.length),
       models_finalClauses_of_final run hsafe time height _ (tm.usesActiveLetters_haltList y) ht⟩
 
 /-!
@@ -616,9 +608,11 @@ open BitPrinter
 structure LiteralPrinter (tm : FinTM2) where
   /-- The payload of one literal in the clause encoding. -/
   bits : Literal (Atom tm) → List Bool
+  /-- Control literals are printable when the row index is a polynomial-time unary count. -/
   control {V : Type} {t : (V → List Bool) → ℕ} (ht : IsPolyCount t)
     (l : Option tm.Λ) (s : tm.σ) (sign : Bool) :
     IsPoly (fun X => bits (.control (t X) l s, sign))
+  /-- Cell literals are printable when the row and cell indices are polynomial-time unary counts. -/
   cell {V : Type} {t i : (V → List Bool) → ℕ} (ht : IsPolyCount t) (hi : IsPolyCount i)
     (k : tm.K) (a : Option (tm.Letter k)) (sign : Bool) :
     IsPoly (fun X => bits (.cell (t X) k (i X) a, sign))
@@ -672,7 +666,7 @@ private theorem isPoly_windowRule {t : (V → List Bool) → ℕ} (ht : IsPolyCo
     {a : (V → List Bool) → Atom tm} (ha : IsPoly (fun X => p.bits (a X, true))) :
     IsPoly (fun X => true :: ((guard X ++
       (ruleClause (windowAtoms (t X) w, a X)).flatMap p.entryBits) ++ [false])) := by
-  simp only [ruleClause_eq, List.flatMap_append, List.flatMap_map, List.flatMap_singleton]
+  simp only [ruleClause_def, List.flatMap_append, List.flatMap_map, List.flatMap_singleton]
   exact isPoly_clause (hg.append ((p.isPoly_window ht w).append (p.isPoly_entry ha)))
 
 private theorem isPoly_cellRule {t i : (V → List Bool) → ℕ}
@@ -696,7 +690,7 @@ private theorem isPoly_copyRules {t i : (V → List Bool) → ℕ} (ht : IsPolyC
   apply IsPoly.flatMap_const
   intro a _
   have hj := (isPolyCount_const tm.readDepth).add (hi.subConst (w.nextPrefix k).length)
-  simpa only [clauseBits_eq_flatMap, ruleClause_eq, List.map_cons, List.cons_append,
+  simpa only [clauseBits_eq_flatMap, ruleClause_def, List.map_cons, List.cons_append,
     List.flatMap_cons]
     using p.isPoly_windowRule ht w (p.isPoly_entry (p.cell ht hj k a false))
       (p.cell (ht.add (isPolyCount_const 1)) hi k a true)
@@ -719,13 +713,10 @@ private theorem cellBits_eq (w : tm.Window) (k : tm.K) (t height i : ℕ) (hi : 
   have he (h : (w.nextPrefix k).length ≤ i) :
       height - 1 - i < tm.readDepth - (w.nextPrefix k).length ↔
         ¬tm.readDepth + (i - (w.nextPrefix k).length) < height := by omega
-  by_cases hj : i < (w.nextPrefix k).length
-  · simp [cellBits, cellRules, hj]
-  · rw [List.getElem?_eq_none (Nat.le_of_not_gt hj), cellBits]
-    simp only [cellRules, hj, he (Nat.le_of_not_gt hj), ite_false]
-    by_cases h : tm.readDepth + (i - (w.nextPrefix k).length) < height
-    · simp only [h, not_true_eq_false, ite_false, ite_true, List.flatMap_map, comp_def]
-    · simp [h]
+  rcases cellRules_cases t height w k i with ⟨hp, hr⟩ | ⟨hp, hj, hr⟩ | ⟨hp, hj, hr⟩
+  · simp [cellBits, hr, hp]
+  · simp [List.getElem?_eq_none hp, cellBits, hr, he hp, hj, List.flatMap_map, comp_def]
+  · simp [List.getElem?_eq_none hp, cellBits, hr, he hp, Nat.not_lt_of_ge hj]
 
 private theorem isPoly_cellBits {t i rest : (V → List Bool) → ℕ} (ht : IsPolyCount t)
     (hi : IsPolyCount i) (hr : IsPolyCount rest) (w : tm.Window) (k : tm.K) :
@@ -818,7 +809,7 @@ private theorem isPoly_witnessChoices {start bound : (V → List Bool) → ℕ}
 private theorem isPoly_witnessBlanks {start bound : (V → List Bool) → ℕ}
     (hs : IsPolyCount start) (hb : IsPolyCount bound) :
     IsPoly (fun X => p.formulaBits (witnessBlanks tm (start X) (bound X))) := by
-  simp only [formulaBits, witnessBlanks, List.flatMap_map, ruleClause_eq, clauseBits_eq_flatMap,
+  simp only [formulaBits, witnessBlanks, List.flatMap_map, ruleClause_def, clauseBits_eq_flatMap,
     List.map_singleton, List.singleton_append, List.flatMap_cons, List.flatMap_nil, List.append_nil]
   apply (hb.subConst 1).forRange (f := fun X j _ =>
     true :: ((p.entryBits (.cell 0 tm.k₀ (start X + j) none, false) ++

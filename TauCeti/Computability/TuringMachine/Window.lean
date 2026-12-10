@@ -141,6 +141,7 @@ attribute [local instance] FinTM2.ΛFin
 /-- A single prefix length sufficient for every statement of the machine. -/
 def readDepth (tm : FinTM2) : ℕ := Finset.univ.sup fun l => (tm.m l).readDepth
 
+/-- A statement reads at most the common prefix length of its machine. -/
 theorem readDepth_stmt_le (tm : FinTM2) (l : tm.Λ) : (tm.m l).readDepth ≤ tm.readDepth :=
   Finset.le_sup (f := fun l => (tm.m l).readDepth) (Finset.mem_univ l)
 
@@ -308,6 +309,7 @@ instance (tm : FinTM2) [Finite (tm.Γ tm.k₁)] (k : tm.K) : Finite (tm.Letter k
   rw [h]
   exact Set.finite_iUnion fun l => (tm.m l).finite_writes k
 
+/-- The input stack’s active alphabet is finite for every finite machine. -/
 instance (tm : FinTM2) : Finite (tm.Letter tm.k₀) :=
   Finite.of_injective Subtype.val Subtype.val_injective
 
@@ -319,6 +321,7 @@ def UsesActiveLetters (tm : FinTM2) (c : tm.Cfg) : Prop :=
 theorem usesActiveLetters_iff (tm : FinTM2) (c : tm.Cfg) :
     tm.UsesActiveLetters c ↔ ∀ k a, a ∈ c.stk k → a ∈ tm.activeLetters k := (Iff.rfl)
 
+/-- Loading an input word places only active letters on the stacks. -/
 theorem usesActiveLetters_initList (tm : FinTM2) (x : List (tm.Γ tm.k₀)) :
     tm.UsesActiveLetters (initList tm x) := by
   intro k a ha
@@ -334,6 +337,7 @@ theorem usesActiveLetters_haltList (tm : FinTM2) (y : List (tm.Γ tm.k₁)) :
   · exact tm.mem_activeLetters_output a
   · simp [haltList, hk] at ha
 
+/-- A machine transition preserves the active-alphabet invariant. -/
 theorem usesActiveLetters_stepOrStay (tm : FinTM2) (c : tm.Cfg) (h : tm.UsesActiveLetters c) :
     tm.UsesActiveLetters (tm.stepOrStay c) := by
   rcases c with ⟨_ | label, v, S⟩
@@ -439,12 +443,15 @@ theorem stepOrStay_eq_append_nextPrefix (c : tm.Cfg) (hc : tm.UsesActiveLetters 
       { q with
         stk := fun k => (w.nextPrefix k).map Subtype.val ++ (c.stk k).drop tm.readDepth } := by
   have h : (ofCfg c hc).toCfg = ⟨c.l, c.var, fun k => (c.stk k).take tm.readDepth⟩ := by
-    simp only [ofCfg, toCfg, List.map_take, activeStack, List.attachWith_map_subtype_val]
-    rfl
+    apply congrArg (fun stk => (⟨c.l, c.var, stk⟩ : tm.Cfg))
+    funext k
+    simp only [val_prefixes_ofCfg, List.map_take, activeStack, List.attachWith_map_subtype_val]
   simp only [nextPrefix, activeStack, List.attachWith_map_subtype_val, h]
   rcases c with ⟨_ | l, v, S⟩
-  · simp only [stepOrStay, FinTM2.step, TM2.step, Option.getD, List.take_append_drop]
-    rfl
+  · -- A halted configuration stays fixed, leaving just the take/drop decomposition.
+    apply congrArg (fun stk => (⟨none, v, stk⟩ : tm.Cfg))
+    funext k
+    exact (List.take_append_drop tm.readDepth (S k)).symm
   · exact TM2.stepAux_eq_window _ _ _ _ (tm.readDepth_stmt_le l)
 
 /-- The new active-alphabet word is the output prefix followed by the original suffix. -/
@@ -471,7 +478,7 @@ theorem length_nextPrefix_le {tm : FinTM2} [Finite (tm.Γ tm.k₁)]
       (w'.nextPrefix j).length) (Finset.mem_univ w))
 
 /-- Stack length grows by at most one maximal output prefix per extended transition. -/
-theorem stackLength_iterate_stepOrStay_le (tm : FinTM2) [Finite (tm.Γ tm.k₁)]
+theorem length_stk_iterate_stepOrStay_le (tm : FinTM2) [Finite (tm.Γ tm.k₁)]
     (x : List (tm.Γ tm.k₀)) (n : ℕ) (k : tm.K) :
     ((tm.stepOrStay^[n] (initList tm x)).stk k).length ≤ x.length + tm.maxNextPrefixLength * n := by
   induction n with

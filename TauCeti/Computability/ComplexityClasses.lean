@@ -12,8 +12,9 @@ public import TauCeti.Computability.PolyTime
 /-!
 # Polynomial-time languages and reductions
 
-A polynomial-time verifier receives its binary input and certificate through the
-self-delimiting pairing of words. The certificate bound is polynomial in the input length.
+This file defines P, NP, polynomial-time many-one reductions, NP-hardness and NP-completeness
+for binary languages. A verifier receives its input and certificate through the self-delimiting
+pairing of words. The certificate bound is polynomial in the input length.
 -/
 
 public section

@@ -34,9 +34,21 @@ theorem haltList_stk (tm : FinTM2) (w : List (tm.Γ tm.k₁)) :
   funext k
   exact (update_apply_cast (β := fun k => List (tm.Γ k)) (fun _ => []) tm.k₁ w k).symm
 
-namespace TM2.Stmt
+namespace TM2
 
 variable {K Λ σ : Type*} {Γ : K → Type*} [DecidableEq K]
+
+/-- A pushed word is stored in reverse order at the top of the stack. -/
+theorem stepAux_foldr_push (k : K) (as : List (Γ k))
+    (q : Stmt Γ Λ σ) (s : σ) (S : ∀ k, List (Γ k)) :
+    stepAux (as.foldr (fun a p => .push k (fun _ => a) p) q) s S =
+      stepAux q s (update S k (as.reverse ++ S k)) := by
+  induction as generalizing S with
+  | nil => simp [update_eq_self]
+  | cons a as ih =>
+    simp [ih, List.reverse_cons, List.append_assoc]
+
+namespace Stmt
 
 /-- The control state and stacks after executing a statement, discarding its terminal label. -/
 def execute (q : Stmt Γ Λ σ) (s : σ × (∀ k, List (Γ k))) : σ × (∀ k, List (Γ k)) :=
@@ -47,6 +59,8 @@ def execute (q : Stmt Γ Λ σ) (s : σ × (∀ k, List (Γ k))) : σ × (∀ k,
 theorem execute_def (q : Stmt Γ Λ σ) (s : σ × (∀ k, List (Γ k))) :
     q.execute s = ((stepAux q s.1 s.2).var, (stepAux q s.1 s.2).stk) := (rfl)
 
-end TM2.Stmt
+end Stmt
+
+end TM2
 
 end Turing

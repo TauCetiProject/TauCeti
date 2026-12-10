@@ -18,17 +18,7 @@ public section
 
 open Function Turing.TM2
 
-variable {K σ Λ : Type} {Γ : K → Type} [DecidableEq K]
-
-/-- A pushed word is stored in reverse order at the top of the stack. -/
-theorem Turing.TM2.stepAux_foldr_push (k : K) (as : List (Γ k))
-    (q : Stmt Γ Λ σ) (s : σ) (S : ∀ k, List (Γ k)) :
-    stepAux (as.foldr (fun a p => .push k (fun _ => a) p) q) s S =
-      stepAux q s (update S k (as.reverse ++ S k)) := by
-  induction as generalizing S with
-  | nil => simp [update_eq_self]
-  | cons a as ih =>
-    simp [ih, List.reverse_cons, List.append_assoc]
+variable {K σ : Type} [DecidableEq K]
 
 namespace TauCeti.Computability.Program
 

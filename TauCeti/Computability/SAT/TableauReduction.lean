@@ -81,6 +81,7 @@ theorem encodeNat_atomNumber {tm : FinTM2} [Finite (tm.Γ tm.k₁)] (v : Atom tm
   obtain ⟨n, hn⟩ := Computability.mem_range_encodeNat_iff.mpr (Or.inr h)
   rw [atomNumber, ← hn, Computability.decode_encodeNat]
 
+/-- Distinct tableau atoms receive distinct SAT variable numbers. -/
 theorem atomNumber_injective (tm : FinTM2) [Finite (tm.Γ tm.k₁)] :
     Injective (atomNumber (tm := tm)) := by
   intro a b h
@@ -92,7 +93,8 @@ noncomputable def encode (tm : FinTM2) [Finite (tm.Γ tm.k₁)]
     (x : List (tm.Γ tm.k₀)) (bound time : ℕ) (y : List (tm.Γ tm.k₁)) : List Bool :=
   encodeCNF ((clauses tm x bound time y).map fun C => C.map (Prod.map atomNumber id))
 
-/-- The encoded tableau is a member of SAT if and only if it describes an accepting run. -/
+/-- The encoded tableau is satisfiable exactly when some witness of length at most `bound`
+makes the machine halt with output `y` within `time` steps. -/
 @[simp]
 theorem encode_mem_satLang_iff (tm : FinTM2) [Finite (tm.Γ tm.k₁)]
     (x : List (tm.Γ tm.k₀)) (bound time : ℕ) (y : List (tm.Γ tm.k₁)) :

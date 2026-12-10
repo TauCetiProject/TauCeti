@@ -560,14 +560,14 @@ def ruleClause {V : Type*} (rule : List V × V) : List (Literal V) :=
   (rule.1.map fun v => (v, false)) ++ [(rule.2, true)]
 
 /-- Each hypothesis appears negatively and the conclusion appears positively. -/
-theorem ruleClause_eq {V : Type*} (r : List V × V) :
+theorem ruleClause_def {V : Type*} (r : List V × V) :
     ruleClause r = (r.1.map fun v => (v, false)) ++ [(r.2, true)] := (rfl)
 
 /-- The rule's clause is satisfied exactly when its hypotheses imply its conclusion. -/
 theorem exists_mem_ruleClause_iff {V : Type*} (τ : V → Bool) (r : List V × V) :
     (∃ l ∈ ruleClause r, τ l.1 = l.2) ↔
       (∀ v ∈ r.1, τ v = true) → τ r.2 = true := by
-  simp [ruleClause_eq]
+  simp [ruleClause_def]
   grind
 
 end TauCeti.Propositional

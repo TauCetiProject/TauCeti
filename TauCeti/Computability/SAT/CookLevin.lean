@@ -17,7 +17,8 @@ CNF satisfiability. Together with the SAT certificate verifier, this proves NP-c
 
 The reduction follows the bounded verifier tableau in Arora and Barak,
 *Computational Complexity: A Modern Approach* (2007 web draft), Theorem 2.10(1) and Lemma 2.12.
-Here the tableau records Mathlib TM2 stacks and their finite local transitions.
+Here the tableau records Mathlib TM2 stacks and their finite local transitions. The SAT verifier
+reads binary variable names directly and lists the true variables in its certificate.
 -/
 
 public section
@@ -26,8 +27,7 @@ namespace TauCeti.Propositional
 
 open TauCeti.Computability
 
-/-- Satisfiability is in NP. The verifier uses the bits of each variable name directly, and
-a certificate listing the true variables is at most as long as the formula code. -/
+/-- CNF satisfiability under the canonical binary encoding belongs to NP. -/
 theorem satLang_inNP : Computability.InNP satLang := by
   let R : Language Bool := {bits | CNFCertificateVerifier.checkPair bits = true}
   have mem_R (bits) : bits ∈ R ↔ CNFCertificateVerifier.checkPair bits = true := Iff.rfl
