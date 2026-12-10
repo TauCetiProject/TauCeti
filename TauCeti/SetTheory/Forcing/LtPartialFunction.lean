@@ -21,8 +21,8 @@ the forcing of finite partial functions, presented by finite maps in
 `TauCeti.Forcing.FinitePartialFunction`; the two presentations are order isomorphic
 (`TauCeti.Forcing.FinitePartialFunction.orderIsoLtPartialFunction`). The **collapse**
 `Col(κ, λ)`, for a regular infinite cardinal `κ` and a set `λ`, is the case of the coordinates
-`κ.ord.ToType` and the constant values `λ`: partial functions from `κ` to `λ` with fewer than `κ`
-values. This is the convention used here.
+`κ.ord.ToType` and the constant values `λ`: partial functions from `κ` to `λ` whose domains have
+cardinality less than `κ`. This is the convention used here.
 
 As for finite conditions, `q ≤ p` means that `q` extends `p`: every value `p` assigns is assigned
 by `q`. Two conditions **agree** when they take the same value at every coordinate both decide.
@@ -43,10 +43,12 @@ its shape. For infinite `κ`, the requirement to decide a coordinate with a none
 is dense, and a filter meets all of them exactly when its union is total. With constant values `A`
 and at least `κ` coordinates, the requirement to take a prescribed value somewhere is also dense,
 and a filter meeting these has a union onto `A`. For the collapse `Col(κ, λ)` the union of a filter
-meeting both families is a surjection from `κ` onto `λ`. When `λ` is larger than `κ` no such filter
-exists, so these theorems are about filters that are generic only over a model, where they collapse
-`λ` to `κ`. They assume only that the filter meets the stated tests, with no model or countability
-assumption.
+meeting both families is a surjection from `κ` onto `λ`. When the cardinality of `λ` exceeds `κ`
+no such filter exists, since its union would map `κ` onto `λ`; for an ordinal `λ ≥ κ` this is a
+comparison of cardinalities, not of ordinals. So these theorems are about filters that are generic
+only over a ground model `M`: there `κ` and `λ` are compared by the cardinals of `M`, and when the
+cardinality of `λ` in `M` exceeds `κ` the generic filter collapses `λ` to `κ`. The theorems assume
+only that the filter meets the stated tests, with no model or countability assumption.
 
 ## Main definitions
 
