@@ -17,10 +17,10 @@ adelic unitary group of the standard form `⟨1, …, 1⟩` on `E^n`.
 
 * If a positive integer `N` lies in the different of `E`, then for every `g ∈ G_f` there is
   `Y ∈ GL_n(E)` with `g⁻¹ Y` integral and `|φ(Y_ij)| ≤ f n N` for every complex embedding `φ`
-  (`TauCeti.FramedHermitianSpace.exists_inv_mul_mem_integralAdeles_norm_le`).
+  (`TauCeti.finiteAdelicUnitaryGroup.exists_inv_mul_mem_integralAdeles_norm_le`).
 * If a nonzero `d` lies in the different of `E`, then for every adele `(z, y)` there is `a ∈ E`
   with `y - a` integral and `|z_w - a| ≤ 2 f² |d|_w` at every infinite place `w`
-  (`TauCeti.FramedHermitianSpace.exists_sub_mem_integralAdeles_norm_sub_embedding_le`).
+  (`TauCeti.NumberField.exists_sub_mem_integralAdeles_norm_sub_embedding_le`).
 
 The first is the short basis of the lattice `E^n ∩ g Ô^n` of the standard space moved by `g`,
 which is definite and so has first minimum one
@@ -41,9 +41,13 @@ public section
 open IsDedekindDomain Matrix Module NumberField
 open scoped NumberField.AdeleRing nonZeroDivisors
 
-namespace TauCeti.FramedHermitianSpace
+namespace TauCeti
+
+open FramedHermitianSpace
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
+
+namespace finiteAdelicUnitaryGroup
 
 variable {N : ℕ}
 
@@ -77,6 +81,10 @@ theorem exists_inv_mul_mem_integralAdeles_norm_le (hN : N ≠ 0)
       (W.vectorLength_def _).symm).trans (hb j).2
     rwa [archCoords_apply_eq_embedding _ (congrArg Prod.fst hframe),
       InfinitePlace.norm_embedding_eq, InfinitePlace.apply, ← hY] at h
+
+end finiteAdelicUnitaryGroup
+
+namespace NumberField
 
 /-- **Effective approximation of adeles.** If a nonzero `d` lies in the different of `E`, then
 for every `z : InfinitePlace E → ℂ` and every finite adele `y` there is `a ∈ E` with `y - a`
@@ -116,4 +124,6 @@ theorem exists_sub_mem_integralAdeles_norm_sub_embedding_le {d : E} (hd₀ : d �
     field_simp
     ring
 
-end TauCeti.FramedHermitianSpace
+end NumberField
+
+end TauCeti
