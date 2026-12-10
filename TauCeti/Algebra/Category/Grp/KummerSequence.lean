@@ -364,6 +364,13 @@ theorem tateShortComplex_shortExact_of_divisibleBy (G : C ⥤ AddCommGrpCat.{w})
   (tateShortComplex_shortExact_iff G).mpr fun _ n hn x ↦
     ⟨DivisibleBy.div x n, DivisibleBy.div_cancel x hn⟩
 
+variable {C' : Type*} [Category* C']
+
+/-- If `G.obj (φ.obj c)` is `ℕ`-divisible, then so is `(φ ⋙ G).obj c`. -/
+instance instDivisibleByNatCompObj (φ : C' ⥤ C) (G : C ⥤ AddCommGrpCat.{w}) (c : C')
+    [h : DivisibleBy (G.obj (φ.obj c)) ℕ] : DivisibleBy ((φ ⋙ G).obj c) ℕ :=
+  h
+
 /-- **Kummer sequence for functors to absolutely integrally closed rings.** For any functor
 `g : C ⥤ CommRingCat.{w}` taking values in absolutely integrally closed rings, the sequence
 `0 → 𝕋 → Hom(ℚ, G_m) → G_m → 0` is short exact. -/
@@ -374,34 +381,32 @@ theorem kummerShortComplex_shortExact (g : C ⥤ CommRingCat.{w})
 
 /-- Composing `G.tateFunctor` on the left with `φ` equals `(φ ⋙ G).tateFunctor`. -/
 @[simp]
-theorem comp_tateFunctor {C' : Type*} [Category* C'] (φ : C' ⥤ C)
+theorem comp_tateFunctor (φ : C' ⥤ C)
     (G : C ⥤ AddCommGrpCat.{w}) :
     φ ⋙ G.tateFunctor = (φ ⋙ G).tateFunctor :=
   rfl
 
 /-- Composing `G.homRatFunctor` on the left with `φ` equals `(φ ⋙ G).homRatFunctor`. -/
 @[simp]
-theorem comp_homRatFunctor {C' : Type*} [Category* C'] (φ : C' ⥤ C)
+theorem comp_homRatFunctor (φ : C' ⥤ C)
     (G : C ⥤ AddCommGrpCat.{w}) :
     φ ⋙ G.homRatFunctor = (φ ⋙ G).homRatFunctor :=
   rfl
 
 /-- Whiskering `G.evalOneNatTrans` on the left by `φ` equals `(φ ⋙ G).evalOneNatTrans`. -/
 @[simp]
-theorem whiskerLeft_evalOneNatTrans {C' : Type*} [Category* C'] (φ : C' ⥤ C)
+theorem whiskerLeft_evalOneNatTrans (φ : C' ⥤ C)
     (G : C ⥤ AddCommGrpCat.{w}) :
     Functor.whiskerLeft φ G.evalOneNatTrans = (φ ⋙ G).evalOneNatTrans :=
   NatTrans.ext <| funext fun _ ↦ rfl
 
 /-- Applying `whiskeringLeft.obj φ` to `G.tateShortComplex` gives `(φ ⋙ G).tateShortComplex`.
 Not `@[simp]`: `simp` first rewrites the left side by `Functor.mapShortComplex_obj`. -/
-theorem mapShortComplex_whiskeringLeft_tateShortComplex {C' : Type*} [Category* C']
-    (φ : C' ⥤ C) (G : C ⥤ AddCommGrpCat.{w}) :
+theorem mapShortComplex_whiskeringLeft_tateShortComplex (φ : C' ⥤ C) (G : C ⥤ AddCommGrpCat.{w}) :
     (((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ).mapShortComplex).obj
         G.tateShortComplex =
       (φ ⋙ G).tateShortComplex := by
-  dsimp only [Functor.mapShortComplex_obj, tateShortComplex]
-  congr 1
+  rfl
 
 section TateExtClass
 
@@ -432,16 +437,12 @@ theorem tateExtClass_def (G : C ⥤ AddCommGrpCat.{w})
 
 /-- Restricting `Functor.tateExtClass G` along `φ : C' ⥤ C` yields
 `Functor.tateExtClass (φ ⋙ G)`. -/
-theorem mapExactFunctor_tateExtClass_whiskeringLeft {C' : Type*} [Category* C']
-    (φ : C' ⥤ C) (G : C ⥤ AddCommGrpCat.{w})
-    [hG : ∀ c, DivisibleBy (G.obj c) ℕ]
-    [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
+theorem mapExactFunctor_tateExtClass_whiskeringLeft (φ : C' ⥤ C) (G : C ⥤ AddCommGrpCat.{w})
+    [∀ c, DivisibleBy (G.obj c) ℕ] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
     [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})] :
-    letI : ∀ c, DivisibleBy ((φ ⋙ G).obj c) ℕ := fun c ↦ hG (φ.obj c)
     (tateExtClass.{t} G).mapExactFunctor
         ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ) =
       tateExtClass.{t'} (φ ⋙ G) := by
-  let _ : ∀ c, DivisibleBy ((φ ⋙ G).obj c) ℕ := fun c ↦ hG (φ.obj c)
   let W := (Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ
   let G' := φ ⋙ G
   have hS : W.mapShortComplex.obj G.tateShortComplex = G'.tateShortComplex :=

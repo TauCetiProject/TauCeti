@@ -135,8 +135,8 @@ theorem map_totalExtClass_whiskeringLeft {C' : Type u₃} [Category.{v₃} C']
 /-- If `α : F' ⟶ F` trivializes a 1-cocycle `D` as a coboundary via maps
 `u c : F'.obj c ⟶ G.obj c` (`u c ≫ G.map f = α.app c ≫ D.component f + F'.map f ≫ u d`), then
 pulling back `D.extClass` along `α` vanishes in `Ext¹(F', G)`. -/
-theorem mk₀_comp_extClass_eq_zero_of_coboundary {F' F G : C ⥤ 𝒜}
-    (D : FunctorCocycle F G) (α : F' ⟶ F) (u : ∀ c : C, F'.obj c ⟶ G.obj c)
+theorem mk₀_comp_extClass_eq_zero_of_coboundary {F' : C ⥤ 𝒜} (α : F' ⟶ F)
+    (u : ∀ c : C, F'.obj c ⟶ G.obj c)
     (hu : ∀ {c d : C} (f : c ⟶ d),
       u c ≫ G.map f = α.app c ≫ D.component f + F'.map f ≫ u d) :
     (Ext.mk₀ α).comp D.extClass (zero_add 1) = 0 := by
