@@ -15,21 +15,21 @@ import TauCeti.Topology.Algebra.Group.Subgroup
 Let `E` be a CM field, `s` a sign vector and `G(s) = G_∞(s) × G_f` the adelic unitary group,
 preserving the form `J` that is `diag(s)` at the infinite places and `1_n` at the finite places. For
 an adelic matrix `a`, the subgroup `TauCeti.adelicUnipotentRadical s a` of `G(s)` consists of the
-`g` that fix the columns of `a` and act trivially on the form restricted to their `J`-orthogonal:
-componentwise, the subgroup `Matrix.unipotentRadical` of `diag(s)` and of the infinite components of
-`a`, times that of `1_n` and of the finite components. It is closed
-(`TauCeti.isClosed_adelicUnipotentRadical`).
+`g` that fix the columns of `a` and leave unchanged the pairing of any two vectors of their
+`J`-orthogonal when `g` acts on the second vector alone: componentwise, the subgroup
+`Matrix.unipotentRadical` of `diag(s)` and of the infinite components of `a`, times that of `1_n`
+and of the finite components. It is closed (`TauCeti.isClosed_adelicUnipotentRadical`).
 
-Locally it is a product over the places `v` of the maximal totally real subfield `E⁺`. At a place
-`v` with a single place `w` of `E` above it, for columns of `a` totally isotropic with
-`a^⊥⊥ = a`, the factor is the unipotent radical of the stabiliser of their span over `E_w`. At a
-place `v` split into `w` and `w̄`, the involution exchanges the two factors, and the condition at
-`w` involves both the column span at `w` and the annihilator of the column span at `w̄`. When the
-columns of `a` are totally isotropic, the first lies in the second, and the factor is the unipotent
-radical of the stabiliser of the flag they form. If the column span of `a`
-descends to a totally isotropic subspace of a compatible `FramedHermitianSpace` over `E`, the
-subgroup is the group of adelic points of the unipotent radical of the corresponding global
-parabolic.
+Locally it is the product of its archimedean factors and the restricted product of its finite
+factors with respect to their integral subgroups, over the places `v` of the maximal totally real
+subfield `E⁺`. At a place `v` with a single place `w` of `E` above it, for columns of `a` totally
+isotropic with `a^⊥⊥ = a`, the factor is the unipotent radical of the stabiliser of their span over
+`E_w`. At a place `v` split into `w` and `w̄`, the involution exchanges the two factors, and the
+condition at `w` involves both the column span at `w` and the annihilator of the column span at
+`w̄`. When the columns of `a` are totally isotropic, the first lies in the second, and the factor is
+the unipotent radical of the stabiliser of the flag they form. If the column span of `a` descends to
+a totally isotropic subspace of a compatible `FramedHermitianSpace` over `E`, the subgroup is the
+group of adelic points of the unipotent radical of the corresponding global parabolic.
 
 ## Attribution
 

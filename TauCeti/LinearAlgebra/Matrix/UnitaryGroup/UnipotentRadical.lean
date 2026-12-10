@@ -13,8 +13,9 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 Let `J` be the Gram matrix of a sesquilinear form `⟨w, v⟩ = star w ⬝ᵥ J *ᵥ v` over a star ring `R`,
 and let `A` be a matrix, with column span also written `A`. The subgroup `Matrix.unipotentRadical J
-A` of `GL_n(R)` consists of the `g` preserving the form that fix the columns of `A` and act
-trivially on the form restricted to `A^⊥ = {v | Aᴴ J v = 0}`: `⟨w, g v⟩ = ⟨w, v⟩` for `v, w ∈ A^⊥`.
+A` of `GL_n(R)` consists of the `g` preserving the form that fix the columns of `A` and leave
+unchanged the pairing of any two vectors of `A^⊥ = {v | Aᴴ J v = 0}` when `g` acts on the second
+vector alone: `⟨w, g v⟩ = ⟨w, v⟩` for `v, w ∈ A^⊥`.
 In the usual unitary-group setting, a nondegenerate Hermitian form `J` over a quadratic field
 extension with its nontrivial involution, with totally isotropic columns of `A` and `A^⊥⊥ = A`,
 these are the elements of the stabiliser of `A` acting
