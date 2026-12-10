@@ -57,8 +57,7 @@ theorem tsum_enorm_setIntegral_dyadicCell_two_pow_le {f : I → E} (hf : Integra
     ∑' k, ‖∫ x in dyadicCell (2 ^ k), f x‖ₑ ≤
       2 * ∫⁻ x, ⨆ n, ‖volume[f | dyadicFiltration n] x‖ₑ := by
   set J : ℕ → Set I := fun k => dyadicCell (2 * 2 ^ k + 1)
-  set a : ℕ → ℝ≥0∞ := fun k =>
-    (volume (dyadicCell (2 ^ k)))⁻¹ * ‖∫ x in dyadicCell (2 ^ k), f x‖ₑ
+  set a : ℕ → ℝ≥0∞ := fun k => ‖⨍ x in dyadicCell (2 ^ k), f x‖ₑ
   -- On the right half `J k` of `[0, 2⁻ᵏ)`, the maximal function is at least the norm of the
   -- average of `f` over `[0, 2⁻ᵏ)`, which is the value of `E_{2ᵏ} f` there.
   have hpt (k : ℕ) : ∀ᵐ x ∂volume.restrict (J k),
@@ -69,16 +68,13 @@ theorem tsum_enorm_setIntegral_dyadicCell_two_pow_le {f : I → E} (hf : Integra
       ae_restrict_mem (measurableSet_dyadicCell _)] with x hx hxJ
     refine le_trans (le_of_eq ?_) (le_iSup (fun n => ‖volume[f | dyadicFiltration n] x‖ₑ) (2 ^ k))
     rw [hx, (dyadicAtom_eq_iff hmem).2
-      (mem_dyadicCell_of_mem_two_mul_add (Nat.two_pow_pos k) one_lt_two hxJ), setAverage_eq,
-      eNorm_smul, Real.eNorm_eq_ofReal (inv_nonneg.2 measureReal_nonneg),
-      ENNReal.ofReal_inv_of_pos ?_, ofReal_measureReal]
-    rw [volume_real_dyadicCell (Nat.two_pow_pos k)]
-    positivity
+      (mem_dyadicCell_of_mem_two_mul_add (Nat.two_pow_pos k) one_lt_two hxJ)]
   -- The right half `J k` has half the measure of `[0, 2⁻ᵏ)`.
   have hhalf (k : ℕ) : ‖∫ x in dyadicCell (2 ^ k), f x‖ₑ = 2 * (a k * volume (J k)) := by
-    rw [volume_dyadicCell_two_mul_add (Nat.two_pow_pos k) one_lt_two, mul_comm (a k), ← mul_assoc]
-    simp [a, ENNReal.mul_div_cancel, ENNReal.mul_inv_cancel_left,
-      volume_dyadicCell_ne_zero (Nat.two_pow_pos k)]
+    rw [← measure_smul_setAverage f (measure_ne_top _ _),
+      volume_dyadicCell_two_mul_add (Nat.two_pow_pos k) one_lt_two, mul_left_comm,
+      ENNReal.mul_div_cancel two_ne_zero ENNReal.ofNat_ne_top]
+    simp [a, Measure.real, eNorm_smul, mul_comm]
   calc ∑' k, ‖∫ x in dyadicCell (2 ^ k), f x‖ₑ = 2 * ∑' k, ∫⁻ _ in J k, a k := by
         simp_rw [setLIntegral_const, hhalf, ENNReal.tsum_mul_left]
     _ ≤ 2 * ∑' k, ∫⁻ x in J k, ⨆ n, ‖volume[f | dyadicFiltration n] x‖ₑ := by
@@ -104,20 +100,23 @@ private theorem exists_lintegral_ne_top_tsum_setLIntegral_dyadicCell_two_pow_eq_
     rw [lintegral_tsum fun m => (measurable_const.indicator (hCm _)).aemeasurable]
     exact tsum_congr fun m => by
       rw [lintegral_indicator_const (hCm _), Measure.restrict_apply (hCm _)]
+  -- For `k ≤ 2ᵐ` the cell `C (2ᵐ)` lies in `C k`, so its summand contributes `2⁻ᵐ` over `C k`.
+  have hmass (k m : ℕ) (hkm : k ≤ 2 ^ m) :
+      2⁻¹ ^ m * (volume (C (2 ^ m)))⁻¹ * volume (C (2 ^ m) ∩ C k) = 2⁻¹ ^ m := by
+    rw [inter_eq_left.2 (antitone_dyadicCell_two_pow hkm), mul_assoc,
+      ENNReal.inv_mul_cancel (hC0 _) (measure_ne_top _ _), mul_one]
   refine ⟨F, Measurable.tsum fun m => measurable_const.indicator (hCm _), ?_, ?_⟩
   · -- `F` has integral `∑ₘ 2⁻ᵐ = 2`.
     have h := hsetF 0
-    simp only [C, pow_zero, dyadicCell_one, inter_univ, Measure.restrict_univ] at h
-    rw [h, tsum_congr fun m => by
-      rw [mul_assoc, ENNReal.inv_mul_cancel (hC0 _) (measure_ne_top _ _), mul_one],
-      ENNReal.tsum_geometric, ENNReal.one_sub_inv_two, inv_inv]
+    rw [tsum_congr fun m => hmass 0 m (Nat.zero_le _), ENNReal.tsum_geometric,
+      ENNReal.one_sub_inv_two, inv_inv] at h
+    simp only [C, pow_zero, dyadicCell_one, Measure.restrict_univ] at h
+    rw [h]
     exact ENNReal.ofNat_ne_top
-  -- For `k ≤ 2ᵐ` the cell `C (2ᵐ)` lies in `C k`, so its summand contributes `2⁻ᵐ` over `C k`.
   have hlow (k m : ℕ) : (if k ≤ 2 ^ m then (2⁻¹ : ℝ≥0∞) ^ m else 0) ≤
       2⁻¹ ^ m * (volume (C (2 ^ m)))⁻¹ * volume (C (2 ^ m) ∩ C k) := by
     split_ifs with hkm
-    · rw [inter_eq_left.2 (antitone_dyadicCell_two_pow hkm), mul_assoc,
-        ENNReal.inv_mul_cancel (hC0 _) (measure_ne_top _ _), mul_one]
+    · exact (hmass k m hkm).ge
     · exact zero_le
   -- Summing first over the `2ᵐ` cells `C k` with `k < 2ᵐ` gives `1` for each `m`.
   refine eq_top_iff.2 (le_trans ?_ (tsum_le_tsum fun k => (hsetF k).symm ▸
