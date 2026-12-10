@@ -24,11 +24,13 @@ time without branching on a maximizing corner.
 
 Specializing `Φ` to `id` and to `t ↦ t ^ p` (`1 ≤ p`) gives the `L¹`, `K_p`, and `R₂` contraction
 principles with sharp constant `1`, both for an explicit bound `∀ i, |α i| ≤ M` and in terms of
-`‖WithLp.toLp ∞ α‖`. Specializing `α` to `{0, 1}` indicator functions shows that zeroing out
-coordinates not satisfying a predicate can only decrease `K_p` for `1 ≤ p`; consequently, for an
-arbitrary index type `α` and `1 ≤ p`, the finite truncations `s ↦ K_p(x|_s)` on `Finset α` are
-monotone and converge along `Filter.atTop` whenever they are bounded above (in particular whenever
-`∑' i, ‖xᵢ‖ < ∞`).
+`‖WithLp.toLp ∞ α‖`. For coefficients `c : ι → 𝕜` in an `RCLike` field with `‖cᵢ‖ ≤ M`, still
+with real signs, splitting each `cᵢ` into its real and imaginary parts and applying the real
+`K_p` contraction principle to each part gives `K_p(cᵢ • xᵢ) ≤ 2 * M * K_p(x)` for `1 ≤ p`.
+Specializing `α` to `{0, 1}` indicator functions shows that zeroing out coordinates not satisfying
+a predicate can only decrease `K_p` for `1 ≤ p`; consequently, for an arbitrary index type `α` and
+`1 ≤ p`, the finite truncations `s ↦ K_p(x|_s)` on `Finset α` are monotone and converge along
+`Filter.atTop` whenever they are bounded above (in particular whenever `∑' i, ‖xᵢ‖ < ∞`).
 
 ## Main declarations
 
@@ -37,6 +39,8 @@ monotone and converge along `Filter.atTop` whenever they are bounded above (in p
   contraction principle.
 * `TauCeti.rademacherMoment_smul_le`, `TauCeti.rademacherMoment_smul_le_norm_toLp_top`: `K_p`
   contraction principle for `1 ≤ p`.
+* `TauCeti.rademacherMoment_smul_le_two_mul`: `K_p` contraction principle for `RCLike`
+  coefficients with constant `2`, from the real/imaginary split.
 * `TauCeti.rademacherSecondMoment_smul_le`, `TauCeti.rademacherSecondMoment_smul_le_norm_toLp_top`:
   `R₂` contraction principle.
 * `TauCeti.rademacherMoment_ite_zero_le`: indicator-masking bound on a finite index type.

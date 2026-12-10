@@ -76,21 +76,6 @@ section NormedSpace
 
 variable [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
 
-/-- The `p`-th power of a Rademacher moment, for `0 ≤ p`, as an average over the sign cube in
-`ℝ≥0∞`. -/
-private theorem ofReal_rademacherMoment_rpow (y : ι → X) {p : ℝ} (hp : 0 ≤ p) :
-    ENNReal.ofReal (rademacherMoment p y) ^ p =
-      (Fintype.card (ι → ℤˣ) : ℝ≥0∞)⁻¹ * ∑ ε : ι → ℤˣ, ‖∑ i, ε i • y i‖ₑ ^ p := by
-  have hexp : ENNReal.ofReal (rademacherMoment p y) ^ p =
-      ENNReal.ofReal (𝔼 ε : ι → ℤˣ, ‖∑ i, ε i • y i‖ ^ p) := by
-    rw [ENNReal.ofReal_rpow_of_nonneg (rademacherMoment_nonneg _ _) hp, rademacherMoment_rpow]
-  have hterm (ε : ι → ℤˣ) :
-      ENNReal.ofReal (‖∑ i, ε i • y i‖ ^ p) = ‖∑ i, ε i • y i‖ₑ ^ p := by
-    rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hp]
-  rw [hexp, expect_eq_sum_div_card, ENNReal.ofReal_div_of_pos (by simp),
-    ENNReal.ofReal_sum_of_nonneg fun _ _ => by positivity, ENNReal.div_eq_inv_mul]
-  simp [hterm]
-
 /-- If the joint law of the random scalars `rᵢ` is invariant under coordinatewise sign changes,
 then for `0 ≤ p` the `p`-th moment of `∑ i, rᵢ • xᵢ` is the average of the `p`-th power of the
 Rademacher `p`-th moment of the random family `(rᵢ • xᵢ)ᵢ`. -/
