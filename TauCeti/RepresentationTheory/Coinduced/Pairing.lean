@@ -47,9 +47,9 @@ algebraic modular forms.
 * `Representation.isSymm_coindPairing`: the pairing is hermitian when `B` is.
 * `Representation.coindPairing_eq_inv_relIndex_smul_doubleCosetClassSum`: the pairing at a
   finite-index level fixing both functions, as a weighted class sum.
-* `Subrepresentation.map_coindPairing_self_pos`, `Subrepresentation.re_coindPairing_self_pos`: the
+* `Representation.map_coindPairing_self_pos`, `Representation.re_coindPairing_self_pos`: the
   pairing is positive definite when `B` is, after an additive map to an ordered `ℚ`-module.
-* `Subrepresentation.coindPairing_self_eq_zero_iff`: `⟨f, f⟩_B = 0` only for `f = 0`.
+* `Representation.coindPairing_self_eq_zero_iff`: `⟨f, f⟩_B = 0` only for `f = 0`.
 
 ## References
 
@@ -219,7 +219,7 @@ variable {R H G W A : Type*} [CommRing R] [StarRing R] [Module ℚ R] [Group H] 
 
 /-- **The pairing is positive definite when `B` is**, after an additive map `p` to an ordered
 `ℚ`-module: if `p (B w w) > 0` for every `w ≠ 0`, then `p ⟨f, f⟩_B > 0` for every `f ≠ 0`. -/
-theorem _root_.Subrepresentation.map_coindPairing_self_pos (hK : HasFiniteType φ.range K)
+theorem map_coindPairing_self_pos (hK : HasFiniteType φ.range K)
     (hB : IsInvariantSesqForm σ B) (p : R →+ A) (hBpos : ∀ w, w ≠ 0 → 0 < p (B w w))
     {f : S.toSubmodule} (hf : f ≠ 0) : 0 < p (coindPairing B S hS hK hB f f) := by
   have hopen := isOpen_rightTranslationStabilizer_apply_coindV (B := B) (hS f.property)
@@ -239,22 +239,22 @@ theorem _root_.Subrepresentation.map_coindPairing_self_pos (hK : HasFiniteType �
 
 /-- **The diagonal vanishing test**: if `p (B w w) > 0` for every `w ≠ 0`, for an additive map `p`
 to an ordered `ℚ`-module, then `⟨f, f⟩_B = 0` exactly when `f = 0`. -/
-theorem _root_.Subrepresentation.coindPairing_self_eq_zero_iff (hK : HasFiniteType φ.range K)
+theorem coindPairing_self_eq_zero_iff (hK : HasFiniteType φ.range K)
     (hB : IsInvariantSesqForm σ B) (p : R →+ A) (hBpos : ∀ w, w ≠ 0 → 0 < p (B w w))
     {f : S.toSubmodule} : coindPairing B S hS hK hB f f = 0 ↔ f = 0 := by
   refine ⟨fun h ↦ by_contra fun hf ↦ ?_, fun h ↦ by simp [h]⟩
-  have := Subrepresentation.map_coindPairing_self_pos S hS hK hB p hBpos hf
+  have := Representation.map_coindPairing_self_pos S hS hK hB p hBpos hf
   rw [h, map_zero] at this
   exact this.ne rfl
 
 /-- **The pairing is positive definite when `B` is**: if `re (B w w) > 0` for every `w ≠ 0`, then
 `re ⟨f, f⟩_B > 0` for every `f ≠ 0`. -/
-theorem _root_.Subrepresentation.re_coindPairing_self_pos {𝕜 : Type*} [RCLike 𝕜] [Module 𝕜 W]
+theorem re_coindPairing_self_pos {𝕜 : Type*} [RCLike 𝕜] [Module 𝕜 W]
     {σ : Representation 𝕜 H W} {B : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜} (S : Subrepresentation (coind φ σ))
     (hS : S ≤ (coind φ σ).smoothVectors) (hK : HasFiniteType φ.range K)
     (hB : IsInvariantSesqForm σ B) (hBpos : ∀ w, w ≠ 0 → 0 < RCLike.re (B w w))
     {f : S.toSubmodule} (hf : f ≠ 0) : 0 < RCLike.re (coindPairing B S hS hK hB f f) :=
-  Subrepresentation.map_coindPairing_self_pos S hS hK hB (RCLike.re : 𝕜 →+ ℝ) hBpos hf
+  Representation.map_coindPairing_self_pos S hS hK hB (RCLike.re : 𝕜 →+ ℝ) hBpos hf
 
 end Positive
 

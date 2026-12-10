@@ -36,7 +36,7 @@ index; this is the index formula `TauCeti.orbitSum_comp_map_of_le` transported a
 `a`.
 
 **Positivity** (`TauCeti.doubleCosetClassSum_pos`, `TauCeti.classIntegral_pos`): with finitely
-many classes and finite stabilisers, a nonnegative function positive somewhere has positive class
+many classes, a nonnegative function positive at a point with finite stabiliser has positive class
 sum and class integral.
 
 **Integrality** (`AddSubmonoid.nsmul_doubleCosetClassSum_mem`): the stabiliser orders `#Γ_g` are
@@ -250,18 +250,23 @@ theorem _root_.AddSubmonoid.nsmul_doubleCosetClassSum_mem (S : AddSubmonoid W) {
 
 /-- **The class sum is positive** on a nonnegative function with values in an ordered `ℚ`-module,
 left invariant under `Γ` and right invariant under `K`, that is positive somewhere, when there are
-finitely many classes and every stabiliser `Γ ∩ g K g⁻¹` is finite. -/
+finitely many classes and the stabiliser `Γ ∩ g₀ K g₀⁻¹` at a point `g₀` where it is positive is
+finite. -/
 theorem doubleCosetClassSum_pos [PartialOrder W] [IsOrderedAddMonoid W] [PosSMulStrictMono ℚ W]
-    [Finite (DoubleCoset.Quotient (Γ : Set G) K)] (hfin : ∀ g, Finite (mackeySubgroup g K Γ))
+    [Finite (DoubleCoset.Quotient (Γ : Set G) K)]
     {f : G → W} (hl : ∀ γ ∈ Γ, ∀ g, f (γ * g) = f g) (hr : ∀ g, ∀ k ∈ K, f (g * k) = f g)
-    (h_nonneg : ∀ g, 0 ≤ f g) {g₀ : G} (h_pos : 0 < f g₀) : 0 < doubleCosetClassSum Γ K f := by
+    (h_nonneg : ∀ g, 0 ≤ f g) {g₀ : G} (h_pos : 0 < f g₀)
+    (hfin : Finite (mackeySubgroup g₀ K Γ)) : 0 < doubleCosetClassSum Γ K f := by
   have := Fintype.ofFinite (DoubleCoset.Quotient (Γ : Set G) K)
-  have h_card (g : G) : (0 : ℚ) < (Nat.card (mackeySubgroup g K Γ) : ℚ)⁻¹ :=
-    have := hfin g
-    inv_pos.2 (Nat.cast_pos.2 Nat.card_pos)
+  -- The stabiliser at the representative of the class of `g₀` is isomorphic to that at `g₀`.
+  obtain ⟨e⟩ := nonempty_mulEquiv_mackeySubgroup_of_mk_eq (s := g₀)
+    (DoubleCoset.out_eq' (DoubleCoset.mk Γ K g₀)).symm
+  have := Finite.of_equiv _ e.toEquiv
   rw [doubleCosetClassSum_def, finsum_eq_sum_of_fintype]
-  refine Finset.sum_pos' (fun q _ ↦ smul_nonneg (h_card _).le (h_nonneg _))
-    ⟨DoubleCoset.mk Γ K g₀, Finset.mem_univ _, smul_pos (h_card _) ?_⟩
+  refine Finset.sum_pos'
+    (fun q _ ↦ smul_nonneg (inv_nonneg.2 (Nat.cast_nonneg _)) (h_nonneg _))
+    ⟨DoubleCoset.mk Γ K g₀, Finset.mem_univ _,
+      smul_pos (inv_pos.2 (Nat.cast_pos.2 Nat.card_pos)) ?_⟩
   rwa [DoubleCoset.apply_out_mk hl hr]
 
 end ClassSum
@@ -601,17 +606,19 @@ theorem classIntegral_eq_doubleCosetClassSum {f : G → W} (hK : K ≤ rightTran
 
 /-- **The class integral is positive** on a nonnegative left `Γ`-invariant function with values in
 an ordered `ℚ`-module that is positive somewhere, when its level `J = Stab f ∩ K` has finite index
-in `K`, finitely many classes and finite stabilisers `Γ ∩ g J g⁻¹`. -/
+in `K`, finitely many classes and a finite stabiliser `Γ ∩ g₀ J g₀⁻¹` at a point `g₀` where it
+is positive. -/
 theorem classIntegral_pos_of_finite [PartialOrder W] [IsOrderedAddMonoid W]
     [PosSMulStrictMono ℚ W] {f : G → W} [(rightTranslationStabilizer f ⊓ K).IsFiniteRelIndex K]
     [Finite (DoubleCoset.Quotient (Γ : Set G) (rightTranslationStabilizer f ⊓ K))]
-    (hfin : ∀ g, Finite (mackeySubgroup g (rightTranslationStabilizer f ⊓ K) Γ))
-    (hl : ∀ γ ∈ Γ, ∀ g, f (γ * g) = f g) (h_nonneg : ∀ g, 0 ≤ f g) {g₀ : G} (h_pos : 0 < f g₀) :
+    (hl : ∀ γ ∈ Γ, ∀ g, f (γ * g) = f g) (h_nonneg : ∀ g, 0 ≤ f g) {g₀ : G} (h_pos : 0 < f g₀)
+    (hfin : Finite (mackeySubgroup g₀ (rightTranslationStabilizer f ⊓ K) Γ)) :
     0 < classIntegral Γ K f := by
   rw [classIntegral_def]
   exact smul_pos (inv_pos.2 (Nat.cast_pos.2 Subgroup.relIndex_pos))
-    (doubleCosetClassSum_pos hfin hl
-      (fun g k hk ↦ mem_rightTranslationStabilizer.1 (Subgroup.mem_inf.1 hk).1 g) h_nonneg h_pos)
+    (doubleCosetClassSum_pos hl
+      (fun g k hk ↦ mem_rightTranslationStabilizer.1 (Subgroup.mem_inf.1 hk).1 g) h_nonneg h_pos
+      hfin)
 
 variable [TopologicalSpace G] [SeparatelyContinuousMul G]
 
@@ -728,9 +735,9 @@ theorem classIntegral_pos [PartialOrder W] [IsOrderedAddMonoid W] [PosSMulStrict
     Subgroup.isFiniteRelIndex_of_isOpen_of_isCompact (hf.inter hK.isOpen) hK.isCompact
   have := hK.finite_doubleCoset
   have := finite_doubleCoset_of_le (Γ := Γ) hJK
-  -- Every stabiliser `Γ ∩ g J g⁻¹` lies in `Γ ∩ g K g⁻¹`, so it is finite.
-  refine classIntegral_pos_of_finite (fun g ↦ ?_) hl h_nonneg h_pos
-  have := hK.finite_mackeySubgroup g
+  -- The stabiliser `Γ ∩ g₀ J g₀⁻¹` lies in `Γ ∩ g₀ K g₀⁻¹`, so it is finite.
+  refine classIntegral_pos_of_finite hl h_nonneg h_pos ?_
+  have := hK.finite_mackeySubgroup g₀
   exact Finite.of_injective _ (Subgroup.inclusion_injective (mackeySubgroup_mono_left hJK))
 
 end ClassIntegral

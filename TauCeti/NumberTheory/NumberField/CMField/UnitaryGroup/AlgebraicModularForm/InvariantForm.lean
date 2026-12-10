@@ -88,7 +88,7 @@ theorem algebraicModularFormsPairing_self_eq_zero_iff {A : Type*} [AddCommGroup 
     [PartialOrder A] [IsOrderedAddMonoid A] [PosSMulStrictMono ℚ A] (p : 𝕜 →+ A)
     (hBpos : ∀ w, w ≠ 0 → 0 < p (B w w)) {f : (V.algebraicModularForms ρ).toSubmodule} :
     V.algebraicModularFormsPairing ρ B hB f f = 0 ↔ f = 0 :=
-  Subrepresentation.coindPairing_self_eq_zero_iff _ _ _ hB p hBpos
+  Representation.coindPairing_self_eq_zero_iff _ _ _ hB p hBpos
 
 /-- **The pairing of algebraic modular forms is positive definite** when `B` is. -/
 theorem re_algebraicModularFormsPairing_self_pos {𝕜 : Type*} [RCLike 𝕜] [Module 𝕜 W]
@@ -97,6 +97,6 @@ theorem re_algebraicModularFormsPairing_self_pos {𝕜 : Type*} [RCLike 𝕜] [M
     (hBpos : ∀ w, w ≠ 0 → 0 < RCLike.re (B w w))
     {f : (V.algebraicModularForms ρ).toSubmodule} (hf : f ≠ 0) :
     0 < RCLike.re (V.algebraicModularFormsPairing ρ B hB f f) :=
-  Subrepresentation.re_coindPairing_self_pos _ _ _ hB hBpos hf
+  Representation.re_coindPairing_self_pos _ _ _ hB hBpos hf
 
 end TauCeti.FramedHermitianSpace
