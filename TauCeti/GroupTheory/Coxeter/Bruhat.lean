@@ -505,10 +505,11 @@ theorem bruhatLE_map_iff {H : Type*} [Group H] (e : W ≃* H) {u w : W} :
 
 /-! ### Finite intervals -/
 
-/-- Every principal lower set of Bruhat order is finite. A fixed word for its upper endpoint
-has only finitely many subwords, and every element of the lower set is the product of one of
-them. No finiteness assumption on the Coxeter group or its simple reflections is needed. -/
+/-- Every principal lower set of Bruhat order is finite. No finiteness assumption on the
+Coxeter group or its simple reflections is needed. -/
 theorem finite_setOf_bruhatLE (w : W) : {u : W | cs.BruhatLE u w}.Finite := by
+  -- A fixed word for the upper endpoint has finitely many subwords, and every element of the
+  -- lower set is the product of one of them.
   obtain ⟨ω, -, hω⟩ := cs.exists_isReduced w
   refine ((ω.sublists.finite_toSet).image cs.wordProd).subset ?_
   intro u hu
