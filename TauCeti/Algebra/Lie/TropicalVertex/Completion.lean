@@ -54,16 +54,28 @@ def truncatedAction (hQ : d.monoid ≤ Q) (k : ℕ) :
   letI : Fact (d.monoid ≤ Q) := ⟨hQ⟩
   (d.coefficientFiltration Q R).truncatedBCHAction d ℒ k
 
+/-- The finite tropical vertex action is the exponential of the order-`k` logarithm
+on the coefficient quotient. -/
+@[simp]
+theorem truncatedAction_apply [hQ : Fact (d.monoid ≤ Q)] (k : ℕ)
+    (g : BCHGroup (d.truncatedLie (R := ℚ) (fun n => (ℒ n).restrictScalars ℚ) k))
+    (f : R[Q] ⧸ (d.coefficientFiltration Q R).ideal (k + 1)) :
+    truncatedAction d ρ Q hQ.out k g f =
+      (d.coefficientFiltration Q R).truncatedExpLieAction d ℒ k
+        (d.truncatedRestrictScalarsEquiv (R := ℚ) ℒ k (BCHGroup.log g)) f :=
+  (d.coefficientFiltration Q R).truncatedBCHAction_apply d ℒ k g f
+
 /-- The exponential of a field acts at order `k` by exponentiating its induced derivation
 on the coefficient quotient. -/
-theorem truncatedAction_exp_mk (hQ : d.monoid ≤ Q) (k : ℕ) (x : tropicalVertexLieAlgebra R d ρ) :
-    let _ : Fact (d.monoid ≤ Q) := ⟨hQ⟩
-    truncatedAction d ρ Q hQ k (BCHGroup.exp (LieSubmodule.Quotient.mk x)) =
+@[simp]
+theorem truncatedAction_exp_mk [hQ : Fact (d.monoid ≤ Q)] (k : ℕ)
+    (x : tropicalVertexLieAlgebra R d ρ) :
+    truncatedAction d ρ Q hQ.out k (BCHGroup.exp (LieSubmodule.Quotient.mk x)) =
       (d.coefficientFiltration Q R).quotientExpLieAction d ℒ k x := by
-  let : Fact (d.monoid ≤ Q) := ⟨hQ⟩
   apply AlgEquiv.ext
   intro f
-  simp [truncatedAction]
+  simp only [truncatedAction_apply, BCHGroup.log_exp,
+    PositiveDegrees.truncatedRestrictScalarsEquiv_mk, AlgFiltration.truncatedExpLieAction_mk]
 
 /-- The finite tropical vertex actions commute with truncation of both the wall label
 and the coefficient. -/
