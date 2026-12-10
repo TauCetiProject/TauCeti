@@ -17,6 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Convex.HermiteHadamard
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
 # Cosecant sums and integrals
@@ -94,11 +95,12 @@ theorem integral_inv_sin_sq {a b : ℝ} (h : ∀ x ∈ uIcc a b, sin x ≠ 0) :
     (continuous_sin.pow 2).continuousOn.inv₀ fun x hx ↦ pow_ne_zero _ (h x hx)
   refine integral_eq_sub_of_hasDerivAt (f := fun x ↦ -cot x) (fun x hx ↦ ?_)
     hc.intervalIntegrable
-  have hd := ((hasDerivAt_cos x).div (hasDerivAt_sin x) (h x hx)).neg
-  convert hd using 1
-  · ext t
-    simp only [Pi.neg_apply, Pi.div_apply, cot_eq_cos_div_sin]
-  · simp only [neg_mul, ← sq, ← neg_add', sin_sq_add_cos_sq, neg_div, neg_neg, one_div]
+  have hsin : Complex.sin (x : ℂ) ≠ 0 := by
+    simpa only [← Complex.ofReal_sin, Complex.ofReal_ne_zero] using h x hx
+  simpa only [← Complex.ofReal_sin, ← Complex.ofReal_pow, ← Complex.ofReal_one,
+    ← Complex.ofReal_neg, ← Complex.ofReal_div, ← Complex.ofReal_cot, Complex.ofReal_re,
+    neg_div, neg_neg, one_div] using
+    (Complex.hasDerivAt_cot hsin).real_of_complex.fun_neg
 
 private theorem mul_sum_inv_sin_le_integral (q : ℕ) :
     (π / q) * (∑ k ∈ Finset.Ico 1 q, (sin (π * k / q))⁻¹) ≤

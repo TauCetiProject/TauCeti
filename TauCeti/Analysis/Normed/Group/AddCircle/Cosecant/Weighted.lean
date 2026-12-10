@@ -77,31 +77,6 @@ private theorem sum_spacing_mul_inv_sin_sq_le_integral {ι : Type*} (s : Finset 
     _ ≤ _ := setIntegral_mono_set hint (.of_forall fun t ↦ inv_nonneg.mpr (sq_nonneg (sin t)))
       (.of_forall fun _ hx ↦ hcover hx)
 
-private theorem integral_inv_sin_sq_pi_mul_spacing_le {d : ℝ} (hd : 0 < d) :
-    (∫ t in π * d / 2..π - π * d / 2, (sin t ^ 2)⁻¹) ≤ 4 / (π * d) := by
-  by_cases hd₁ : d < 1
-  swap
-  · have hrev : π - π * d / 2 ≤ π * d / 2 := by
-      linarith only [mul_le_mul_of_nonneg_left (le_of_not_gt hd₁) pi_pos.le, mul_one π]
-    rw [integral_symm]
-    exact (neg_nonpos.mpr (integral_nonneg hrev fun _ _ ↦ by positivity)).trans (by positivity)
-  let a := π * d / 2
-  have ha : 0 < a := by positivity
-  have haπ : a < π / 2 := by
-    dsimp only [a]
-    linarith [mul_lt_mul_of_pos_left hd₁ pi_pos]
-  have hsub : uIcc a (π - a) ⊆ Ioo 0 π := by
-    rw [uIcc_of_le (by linarith : a ≤ π - a)]
-    exact fun _ h ↦ ⟨ha.trans_le h.1, h.2.trans_lt (by linarith)⟩
-  rw [integral_inv_sin_sq (fun t ht ↦ (sin_pos_of_pos_of_lt_pi (hsub ht).1 (hsub ht).2).ne')]
-  simp only [cot_eq_cos_div_sin, cos_pi_sub, sin_pi_sub, neg_div, sub_neg_eq_add]
-  have hcot : cos a / sin a ≤ a⁻¹ := by
-    rw [← inv_div, ← tan_eq_sin_div_cos]
-    exact inv_anti₀ ha (lt_tan ha haπ).le
-  calc
-    _ ≤ a⁻¹ + a⁻¹ := add_le_add hcot hcot
-    _ = _ := by dsimp only [a]; ring
-
 -- Taking fractional parts around the reference point cuts the circle at a pole.
 -- The half-spacing intervals then stay within the symmetric cutoff and are separated.
 private theorem halfSpacing_intervals_fract {ι : Type*} [DecidableEq ι] {s : Finset ι}
@@ -154,17 +129,34 @@ theorem sum_spacing_div_sin_sq_le {ι : Type*} [DecidableEq ι] {s : Finset ι}
     (hsep i hi k (Finset.mem_of_mem_erase hk) (Finset.ne_of_mem_erase hk).symm).trans_lt <|
       (AddCircle.norm_le_half_period 1 (x := ((x i - x k : ℝ) : UnitAddCircle))
         one_ne_zero).trans_lt (by norm_num)
+  let a := π * δ i / 2
+  have ha : 0 < a := by positivity
+  have haπ : a < π / 2 := by
+    dsimp only [a]
+    linarith [mul_lt_mul_of_pos_left hd pi_pos]
+  have hab : a ≤ π - a := by linarith
   -- Compare the scaled row with the integral between the two outer cutoffs.
   obtain ⟨hends, hsep'⟩ := halfSpacing_intervals_fract hi hsep
   have hmain := sum_spacing_mul_inv_sin_sq_le_integral (s.erase i)
     (z := fun j ↦ π * Int.fract (x j - x i)) (r := fun j ↦ π * δ j)
-    (by positivity : 0 < π * δ i / 2) (sub_lt_self π (by positivity : 0 < π * δ i / 2))
-    (by linarith [mul_lt_mul_of_pos_left hd pi_pos]) hends hsep'
+    ha (sub_lt_self π ha) hab hends hsep'
   have hper : Function.Periodic (fun t ↦ sin (π * t) ^ 2) 1 :=
     fun t ↦ by simp only [mul_add, mul_one, sin_add_pi, neg_sq]
   simp_rw [hper.apply_fract, mul_assoc, ← div_eq_mul_inv, ← Finset.mul_sum] at hmain
+  -- The ordered cutoffs lie between the poles, so the integral is bounded by `2 / a`.
+  have hcut : (∫ t in a..π - a, (sin t ^ 2)⁻¹) ≤ 4 / (π * δ i) := by
+    have hsub : uIcc a (π - a) ⊆ Ioo 0 π := by
+      rw [uIcc_of_le hab]
+      exact fun _ h ↦ ⟨ha.trans_le h.1, h.2.trans_lt (sub_lt_self π ha)⟩
+    rw [integral_inv_sin_sq (fun t ht ↦ (sin_pos_of_pos_of_lt_pi (hsub ht).1 (hsub ht).2).ne')]
+    simp only [cot_eq_cos_div_sin, cos_pi_sub, sin_pi_sub, neg_div, sub_neg_eq_add]
+    have hcot : cos a / sin a ≤ a⁻¹ := by
+      rw [← inv_div, ← tan_eq_sin_div_cos]
+      exact inv_anti₀ ha (lt_tan ha haπ).le
+    calc
+      _ ≤ a⁻¹ + a⁻¹ := add_le_add hcot hcot
+      _ = _ := by dsimp only [a]; ring
   exact (mul_le_mul_iff_right₀ pi_pos).mp <|
-    (hmain.trans (integral_inv_sin_sq_pi_mul_spacing_le hδi)).trans_eq (by
-      field_simp [pi_pos.ne', hδi.ne'])
+    (hmain.trans hcut).trans_eq (by field_simp [pi_pos.ne', hδi.ne'])
 
 end TauCeti
