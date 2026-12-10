@@ -24,7 +24,8 @@ If `det M₁₁` is a unit, Schur's determinant formula on each bordered submatr
 `det M = det M₁₁ * det (schurCompl M)`. The general case follows from the case of the generic
 matrix over `ℤ[X_ij]`: its leading block has a nonzero determinant, so the identity holds in the
 fraction field, hence over `ℤ[X_ij]`, and then for every `M` by evaluation at the entries of `M`.
-For `|m| = 1` this is Chiò's condensation, `Matrix.mul_det_condensation_eq_pow_mul_det`.
+For `|m| = 1` and `n = Fin k`, Chiò's condensation `Matrix.mul_det_condensation_eq_pow_mul_det`
+follows from it after a multiplication by the corner entry.
 
 ## Main definitions
 
@@ -41,7 +42,7 @@ For `|m| = 1` this is Chiò's condensation, `Matrix.mul_det_condensation_eq_pow_
 
 * R. A. Brualdi, H. Schneider, *Determinantal identities: Gauss, Schur, Cauchy, Sylvester,
   Kronecker, Jacobi, Binet, Laplace, Muir, and Cayley*, Linear Algebra Appl. 52/53 (1983),
-  769-791, (5) and (7)-(8), p. 772.
+  769-791, (5), and (7)-(8), p. 772.
 -/
 
 public section
@@ -57,6 +58,8 @@ def borderedMinors (M : Matrix (m ⊕ n) (m ⊕ n) R) : Matrix n n R :=
   of fun i j => (M.submatrix (Sum.elim Sum.inl fun _ : Unit => Sum.inr i)
     (Sum.elim Sum.inl fun _ : Unit => Sum.inr j)).det
 
+/-- The entry `(i, j)` of the bordered minors is the determinant of the submatrix of `M` on the
+rows `m` and `i` and the columns `m` and `j`. -/
 @[simp]
 theorem borderedMinors_apply (M : Matrix (m ⊕ n) (m ⊕ n) R) (i j : n) :
     borderedMinors M i j = (M.submatrix (Sum.elim Sum.inl fun _ : Unit => Sum.inr i)
@@ -107,9 +110,7 @@ private theorem map_det_borderedMinors_sub {S : Type*} [CommRing S] (f : R →+*
     (M : Matrix (m ⊕ n) (m ⊕ n) R) (k : ℕ) :
     f ((borderedMinors M).det - M.toBlocks₁₁.det ^ k * M.det) =
       (borderedMinors (M.map f)).det - (M.map f).toBlocks₁₁.det ^ k * (M.map f).det := by
-  rw [borderedMinors_map, toBlocks₁₁_map, map_sub, map_mul, map_pow, RingHom.map_det,
-    RingHom.map_det, RingHom.map_det, RingHom.mapMatrix_apply, RingHom.mapMatrix_apply,
-    RingHom.mapMatrix_apply]
+  simp [RingHom.map_det, borderedMinors_map, toBlocks₁₁_map]
 
 /-- **Sylvester's determinant identity.** Over a commutative ring, for a nonempty index type `n`,
 the determinant of the matrix of bordered minors of `M` on `m ⊕ n` is

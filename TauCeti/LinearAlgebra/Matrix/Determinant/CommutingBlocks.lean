@@ -23,8 +23,6 @@ formula for `A`.
 
 ## Main statements
 
-* `Matrix.det_mul_det_fromBlocks_of_mul_comm`:
-  `det A * det [[A, B], [C, D]] = det A * det (A * D - C * B)` if `A * C = C * A`.
 * `Matrix.det_fromBlocks_of_mul_comm`: `det [[A, B], [C, D]] = det (A * D - C * B)` if
   `A * C = C * A`.
 
@@ -43,7 +41,7 @@ namespace Matrix
 variable {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
 
 /-- If `A * C = C * A`, then `det A * det [[A, B], [C, D]] = det A * det (A * D - C * B)`. -/
-theorem det_mul_det_fromBlocks_of_mul_comm {A B C D : Matrix n n R} (hAC : A * C = C * A) :
+private theorem det_mul_det_fromBlocks_of_mul_comm {A B C D : Matrix n n R} (hAC : A * C = C * A) :
     A.det * (fromBlocks A B C D).det = A.det * (A * D - C * B).det := by
   have h : fromBlocks 1 0 (-C) A * fromBlocks A B C D = fromBlocks A B 0 (A * D - C * B) := by
     rw [fromBlocks_multiply]
@@ -57,12 +55,13 @@ be invertible. -/
 theorem det_fromBlocks_of_mul_comm {A B C D : Matrix n n R} (hAC : A * C = C * A) :
     (fromBlocks A B C D).det = (A * D - C * B).det := by
   -- Over `R[X]`, the characteristic matrix of `-A` commutes with `C` and has a monic determinant.
-  have hcomm : Commute (charmatrix (-A)) (C.map Polynomial.C) := by
+  have hcomm : Commute (charmatrix (-A)) (Polynomial.C.mapMatrix C) := by
     rw [charmatrix]
-    refine (scalar_commute _ (fun _ ↦ Commute.all _ _) _).sub_left ?_
-    simp only [Commute, SemiconjBy, RingHom.mapMatrix_apply, ← Matrix.map_mul, Matrix.neg_mul,
-      Matrix.mul_neg, hAC]
-  have hpoly := (charpoly_monic (-A)).isRegular.left (det_mul_det_fromBlocks_of_mul_comm
+    exact (scalar_commute _ (fun _ ↦ Commute.all _ _) _).sub_left
+      (((commute_iff_eq A C).2 hAC).neg_left.map _)
+  have hreg := (charpoly_monic (-A)).isRegular
+  rw [charpoly] at hreg
+  have hpoly := hreg.left (det_mul_det_fromBlocks_of_mul_comm
     (B := B.map Polynomial.C) (D := D.map Polynomial.C) hcomm.eq)
   -- Evaluate at `X = 0`.
   have hA : (charmatrix (-A)).map (Polynomial.evalRingHom 0) = A := by
