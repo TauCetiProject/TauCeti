@@ -11,11 +11,10 @@ public import Mathlib.Analysis.Normed.Group.Bounded
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Order.Interval.Set.Basic
 import Mathlib.Algebra.Order.Archimedean.Basic
-import Mathlib.Analysis.Normed.Group.AddCircle
 import TauCeti.Algebra.Ring.Periodic
 
 /-!
-# Bounds and uniform continuity of continuous periodic functions on the real line
+# Bounds of continuous periodic functions on the real line
 
 A family `f t x`, periodic in the real parameter `t` with a nonzero period and jointly continuous
 in `(t, x)` with `x` in a compact space, is bounded
@@ -23,11 +22,6 @@ in `(t, x)` with `x` in a compact space, is bounded
 Mathlib's `Function.Periodic.isBounded_of_continuous`; time-periodic Hamiltonians on a compact
 manifold are the basic example. Its unparametrised case is that a continuous periodic function
 `f : ℝ → E` with nonzero period is bounded in norm (`Function.Periodic.exists_forall_norm_le`).
-
-A continuous periodic function on the real line with nonzero period, valued in a uniform space,
-is moreover uniformly continuous (`Function.Periodic.uniformContinuous_of_continuous`). For
-instance, the Riemann sums of a continuous function of period one converge uniformly to its
-integral over a period.
 
 A function `f` into a normed division ring with a multiplier under translation,
 `f (x + c) = ρ f x`, is bounded when `‖ρ‖ = 1`, provided it is continuous on `ℝ` and `c ≠ 0`
@@ -68,24 +62,6 @@ theorem Periodic.exists_forall_norm_le {E : Type*} [SeminormedAddGroup E] {f : �
   obtain ⟨B, hB⟩ := Periodic.exists_bound_of_continuous_uncurry (X := Unit)
     (f := fun t _ ↦ f t) (fun t ↦ funext fun _ ↦ hp t) hc (hf.comp continuous_fst)
   exact ⟨B, fun t ↦ hB t ()⟩
-
-/-- A continuous periodic function `f : ℝ → α` with nonzero period, valued in a uniform space, is
-uniformly continuous. -/
-theorem Periodic.uniformContinuous_of_continuous {α : Type*} [UniformSpace α] {f : ℝ → α}
-    {c : ℝ} (hp : Periodic f c) (hc : c ≠ 0) (hf : Continuous f) : UniformContinuous f := by
-  -- A positive period of `f`.
-  have hp' : Periodic f |c| := by
-    rcases abs_choice c with h | h <;> rw [h]
-    exacts [hp, hp.neg]
-  have : Fact (0 < |c|) := ⟨abs_pos.2 hc⟩
-  -- `f` factors through the compact circle `AddCircle |c|`, where it is uniformly continuous by
-  -- the Heine–Cantor theorem, and the covering map `ℝ → AddCircle |c|` is uniformly continuous.
-  have hl : Continuous hp'.lift :=
-    (QuotientAddGroup.isQuotientMap_mk (AddSubgroup.zmultiples |c|)).continuous_iff.2 hf
-  have hmk : UniformContinuous ((↑) : ℝ → AddCircle |c|) :=
-    uniformContinuous_of_continuousAt_zero (QuotientAddGroup.mk' (AddSubgroup.zmultiples |c|))
-      continuous_quot_mk.continuousAt
-  exact funext hp'.lift_coe ▸ (CompactSpace.uniformContinuous_of_continuous hl).comp hmk
 
 /-- A continuous function `f : ℝ → 𝕜` with a multiplier of norm one under a nonzero translation,
 `f (x + c) = ρ f x` with `‖ρ‖ = 1`, is bounded. -/

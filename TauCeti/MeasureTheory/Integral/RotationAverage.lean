@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Dynamics.BirkhoffSum.Average
 public import Mathlib.MeasureTheory.Function.ContinuousMapDense
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.MeasureTheory.Function.Lp.UnitAddCircle
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
 import TauCeti.MeasureTheory.Measure.AddCircle
-import TauCeti.Topology.Instances.Real.Periodic
+import TauCeti.Probability.Ergodic.BirkhoffLp
 
 /-!
 # Rotation averages on the circle
@@ -18,7 +21,9 @@ import TauCeti.Topology.Instances.Real.Periodic
 We read the circle `ℝ / ℤ` in the chart `[0, 1)`, with Lebesgue measure restricted to `[0, 1)`.
 For `m : ℕ` the rotation average `TauCeti.rotationAverage m u` of a function `u : ℝ → E`
 averages the `m` translates of `u` by the multiples of `1 / m`, reduced modulo one:
-`t ↦ m⁻¹ • ∑_{j < m} u (fract (t + j / m))`. Jessen's theorem states that these averages
+`t ↦ m⁻¹ • ∑_{j < m} u (fract (t + j / m))`. On `[0, 1)` this is the Birkhoff average of `u` of
+length `m` under the rotation `t ↦ fract (t + 1 / m)`
+(`TauCeti.rotationAverage_eq_birkhoffAverage`). Jessen's theorem states that these averages
 converge to the mean of `u`. This file proves the convergence in `Lᵖ` for finite `p`, which holds
 along every sequence of orders tending to infinity. Almost everywhere convergence along
 successively divisible orders, where the averages are conditional expectations onto the sets
@@ -31,8 +36,6 @@ The main results are:
   every constant function when `m ≠ 0`.
 * `Function.Periodic.tendstoUniformly_rotationAverage`: for a continuous function of period
   one the rotation averages are Riemann sums and converge uniformly to its integral over a period.
-* `MeasureTheory.MemLp.exists_periodic_continuous_eLpNorm_sub_le`: continuous functions of
-  period one are dense in `Lᵖ([0, 1))` for finite `p`.
 * `TauCeti.tendsto_eLpNorm_rotationAverage_sub_integral`: for `1 ≤ p < ∞` and every
   `u ∈ Lᵖ([0, 1); E)` the rotation averages converge to the mean of `u` in `Lᵖ` as the order
   tends to infinity, with no divisibility condition on the orders.
@@ -70,6 +73,22 @@ theorem rotationAverage_def (m : ℕ) (u : ℝ → E) :
   ext t
   simp [rotationAverage_apply, Finset.sum_apply]
 
+/-- At a point of `[0, 1)`, the rotation average of order `m` is the Birkhoff average of length `m`
+under the rotation `t ↦ fract (t + m⁻¹)`; in general it is that Birkhoff average at `fract t`. -/
+theorem rotationAverage_eq_birkhoffAverage (m : ℕ) (u : ℝ → E) (t : ℝ) :
+    rotationAverage m u t =
+      birkhoffAverage ℝ (fun x : ℝ ↦ Int.fract (x + (m : ℝ)⁻¹)) u m (Int.fract t) := by
+  have hit (k : ℕ) : (fun x : ℝ ↦ Int.fract (x + (m : ℝ)⁻¹))^[k] (Int.fract t) =
+      Int.fract (t + k / (m : ℝ)) := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [iterate_succ_apply', ih, Int.fract_fract_add]
+      congr 1
+      push_cast
+      ring
+  simp only [rotationAverage_apply, birkhoffAverage, birkhoffSum, hit]
+
 /-- The rotation average of order `0` is the empty average, zero. -/
 @[simp]
 theorem rotationAverage_zero_left (u : ℝ → E) : rotationAverage 0 u = 0 := by
@@ -86,25 +105,26 @@ theorem rotationAverage_zero_right (m : ℕ) : rotationAverage m (0 : ℝ → E)
 theorem rotationAverage_const {m : ℕ} (hm : m ≠ 0) (c : E) :
     rotationAverage m (fun _ ↦ c) = fun _ ↦ c := by
   ext t
-  simp [rotationAverage_apply, ← Nat.cast_smul_eq_nsmul ℝ, smul_smul, hm]
+  rw [rotationAverage_eq_birkhoffAverage,
+    birkhoffAverage_apply_of_comp_eq ℝ rfl (Nat.cast_ne_zero.2 hm)]
 
 @[simp]
 theorem rotationAverage_add (m : ℕ) (u v : ℝ → E) :
     rotationAverage m (u + v) = rotationAverage m u + rotationAverage m v := by
   ext t
-  simp [rotationAverage_apply, Finset.sum_add_distrib, smul_add]
+  simp only [rotationAverage_eq_birkhoffAverage, birkhoffAverage_add_apply, Pi.add_apply]
 
 @[simp]
 theorem rotationAverage_neg (m : ℕ) (u : ℝ → E) :
     rotationAverage m (-u) = -rotationAverage m u := by
   ext t
-  simp [rotationAverage_apply, Finset.sum_neg_distrib, smul_neg]
+  simp only [rotationAverage_eq_birkhoffAverage, birkhoffAverage_neg_apply, Pi.neg_apply]
 
 @[simp]
 theorem rotationAverage_sub (m : ℕ) (u v : ℝ → E) :
     rotationAverage m (u - v) = rotationAverage m u - rotationAverage m v := by
   ext t
-  simp [rotationAverage_apply, Finset.sum_sub_distrib, smul_sub]
+  simp only [rotationAverage_eq_birkhoffAverage, birkhoffAverage_sub_apply, Pi.sub_apply]
 
 @[simp]
 theorem rotationAverage_smul (m : ℕ) (c : ℝ) (u : ℝ → E) :
@@ -131,89 +151,51 @@ measurable, since then `eLpNorm u p = ∞`.) -/
 theorem eLpNorm_rotationAverage_le {u : ℝ → E} {p : ℝ≥0∞} (hp : 1 ≤ p) (m : ℕ) :
     eLpNorm (rotationAverage m u) p (volume.restrict (Ico (0 : ℝ) 1)) ≤
       eLpNorm u p (volume.restrict (Ico (0 : ℝ) 1)) := by
-  by_cases hu : AEStronglyMeasurable u (volume.restrict (Ico (0 : ℝ) 1))
-  swap
-  · rw [eLpNorm_of_not_aestronglyMeasurable hu]
-    exact le_top
-  rcases eq_or_ne m 0 with rfl | hm
-  · simp
-  rw [rotationAverage_def, eLpNorm_const_smul]
-  calc ‖(m : ℝ)⁻¹‖ₑ * eLpNorm (∑ j ∈ Finset.range m, fun t ↦ u (Int.fract (t + j / (m : ℝ)))) p
-          (volume.restrict (Ico (0 : ℝ) 1))
-      ≤ ‖(m : ℝ)⁻¹‖ₑ * ∑ j ∈ Finset.range m,
-          eLpNorm (fun t ↦ u (Int.fract (t + j / (m : ℝ)))) p (volume.restrict (Ico (0 : ℝ) 1)) :=
-        mul_le_mul_right (eLpNorm_sum_le hp) _
-    _ = ‖(m : ℝ)⁻¹‖ₑ * (m * eLpNorm u p (volume.restrict (Ico (0 : ℝ) 1))) := by
-        simp_rw [← Function.comp_def u,
-          eLpNorm_comp_measurePreserving hu (measurePreserving_fract_add_restrict_Ico _)]
-        simp
-    _ = eLpNorm u p (volume.restrict (Ico (0 : ℝ) 1)) := by
-        rw [← mul_assoc, eNorm_inv (Nat.cast_ne_zero.2 hm), Real.eNorm_natCast,
-          ENNReal.inv_mul_cancel (Nat.cast_ne_zero.2 hm) (ENNReal.natCast_ne_top m), one_mul]
+  refine le_of_eq_of_le (eLpNorm_congr_ae ?_)
+    ((measurePreserving_fract_add_restrict_Ico (m : ℝ)⁻¹).eLpNorm_birkhoffAverage_le hp u m)
+  filter_upwards [ae_restrict_mem measurableSet_Ico] with t ht
+  rw [rotationAverage_eq_birkhoffAverage, Int.fract_eq_self.2 ht]
 
 /-- For a continuous function `g` of period one the rotation averages are Riemann sums of `g`
 over a period, and they **converge uniformly** to the integral of `g` over `[0, 1)`. -/
 theorem _root_.Function.Periodic.tendstoUniformly_rotationAverage [CompleteSpace E] {g : ℝ → E}
     (hg : Periodic g 1) (hc : Continuous g) :
     TendstoUniformly (fun m ↦ rotationAverage m g) (fun _ ↦ ∫ x in Ico (0 : ℝ) 1, g x) atTop := by
-  rw [Metric.tendstoUniformly_iff]
-  intro ε hε
-  obtain ⟨δ, hδ, hδg⟩ := Metric.uniformContinuous_iff.1
-    (hg.uniformContinuous_of_continuous one_ne_zero hc) (ε / 2) (half_pos hε)
-  obtain ⟨N, hN⟩ := exists_nat_one_div_lt hδ
-  filter_upwards [eventually_ge_atTop (N + 1)] with m hm t
-  have hm0 : (0 : ℝ) < m := by exact_mod_cast Nat.succ_pos N |>.trans_le hm
-  have hmN : 1 / (m : ℝ) ≤ 1 / ((N : ℝ) + 1) :=
-    one_div_le_one_div_of_le (by positivity) (by exact_mod_cast hm)
-  have hmδ : 1 / (m : ℝ) < δ := hmN.trans_lt hN
-  -- Cut a period starting at `t` into the `m` intervals between the nodes `a k = t + k / m`.
-  set a : ℕ → ℝ := fun k ↦ t + k / (m : ℝ) with ha
-  have hstep (k : ℕ) : a (k + 1) - a k = 1 / m := by
-    simp only [ha, Nat.cast_add, Nat.cast_one]
-    ring
-  have hint : ∫ x in Ico (0 : ℝ) 1, g x = ∑ k ∈ Finset.range m, ∫ x in a k..a (k + 1), g x := by
-    rw [intervalIntegral.sum_integral_adjacent_intervals fun k _ ↦ hc.intervalIntegrable _ _,
-      integral_Ico_eq_integral_Ioc, ← intervalIntegral.integral_of_le zero_le_one]
-    simpa [ha, hm0.ne'] using (hg.intervalIntegral_add_eq t 0).symm
-  have havg : rotationAverage m g t = ∑ k ∈ Finset.range m, ∫ _ in a k..a (k + 1), g (a k) := by
-    rw [hg.rotationAverage_eq, Finset.smul_sum]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [intervalIntegral.integral_const, hstep, one_div]
-  rw [dist_eq_norm, hint, havg, ← Finset.sum_sub_distrib]
-  -- On each interval `g` stays within `ε / 2` of its value at the left node.
-  calc ‖∑ k ∈ Finset.range m, ((∫ x in a k..a (k + 1), g x) - ∫ _ in a k..a (k + 1), g (a k))‖
-      ≤ ∑ k ∈ Finset.range m, ε / 2 * |a (k + 1) - a k| := by
-        refine norm_sum_le_of_le _ fun k _ ↦ ?_
-        rw [← intervalIntegral.integral_sub (hc.intervalIntegrable _ _) intervalIntegrable_const]
-        refine intervalIntegral.norm_integral_le_of_norm_le_const fun x hx ↦ ?_
-        rw [uIoc_of_le (by linarith [hstep k, one_div_pos.2 hm0])] at hx
-        rw [← dist_eq_norm]
-        refine (hδg ?_).le
-        rw [Real.dist_eq, abs_lt]
-        constructor <;> linarith [hx.1, hx.2, hstep k, hmδ]
-    _ = ε / 2 := by
-        simp only [hstep, abs_of_pos (one_div_pos.2 hm0), Finset.sum_const, Finset.card_range,
-          nsmul_eq_mul]
-        field_simp
-    _ < ε := half_lt_self hε
-
-/-- **Continuous functions of period one are dense in `Lᵖ([0, 1); E)`** for finite `p`. -/
-theorem _root_.MeasureTheory.MemLp.exists_periodic_continuous_eLpNorm_sub_le {u : ℝ → E}
-    {p : ℝ≥0∞} (hp : p ≠ ∞) (hu : MemLp u p (volume.restrict (Ico (0 : ℝ) 1))) {ε : ℝ≥0∞}
-    (hε : ε ≠ 0) : ∃ g : ℝ → E, Periodic g 1 ∧ Continuous g ∧
-      eLpNorm (u - g) p (volume.restrict (Ico (0 : ℝ) 1)) ≤ ε := by
-  -- Transport `u` to the circle through the chart `[0, 1)` and approximate it there.
-  set e : UnitAddCircle → ℝ := fun x ↦ (AddCircle.equivIco 1 0 x : ℝ) with he_def
-  have he : MeasurePreserving e volume (volume.restrict (Ico (0 : ℝ) 1)) :=
-    ⟨measurable_subtypeVal.comp (AddCircle.measurableEquivIco 1 0).measurable, by
-      simpa using AddCircle.map_coe_equivIco_volume (T := 1) 0⟩
-  obtain ⟨G, hG, -⟩ := (hu.comp_measurePreserving he).exists_boundedContinuous_eLpNorm_sub_le hp hε
-  have hGc : Continuous fun t : ℝ ↦ G t := G.continuous.comp QuotientAddGroup.continuous_mk
-  refine ⟨fun t ↦ G t, fun t ↦ by simp, hGc, ?_⟩
-  rw [← eLpNorm_comp_measurePreserving (hu.aestronglyMeasurable.sub hGc.aestronglyMeasurable) he]
-  convert hG using 2
-  ext x
-  simp [he_def, AddCircle.coe_equivIco]
+  have hl : Continuous hg.lift :=
+    (QuotientAddGroup.isQuotientMap_mk (AddSubgroup.zmultiples (1 : ℝ))).continuous_iff.2 hc
+  -- The translates `θ ↦ g (θ + s)` of `g`, as continuous functions on the circle.
+  let F : C(ℝ, C(UnitAddCircle, E)) := ContinuousMap.curry
+    ⟨fun p : ℝ × UnitAddCircle ↦ hg.lift (p.2 + p.1),
+      hl.comp (continuous_snd.add (QuotientAddGroup.continuous_mk.comp continuous_fst))⟩
+  have hF (s t : ℝ) : F s t = g (t + s) := by simp [F, ← QuotientAddGroup.mk_add, hg.lift_coe]
+  -- The rotation averages are the left Riemann sums of `F` over the uniform grids of `[0, 1]`.
+  have h := (F.continuous.continuousOn (s := Icc 0 1)).tendsto_sum_tagged_sub_smul
+    (l := atTop) (n := fun k ↦ k + 1) (τ := fun k i ↦ i / (k + 1 : ℝ))
+    (ξ := fun k i ↦ i / (k + 1 : ℝ)) (δ := fun k ↦ 1 / (k + 1 : ℝ))
+    (fun k i _ j _ hij ↦ div_le_div_of_nonneg_right (by exact_mod_cast hij) (by positivity))
+    (fun k ↦ by simp) (fun k ↦ by push_cast; exact div_self (Nat.cast_add_one_ne_zero k))
+    (fun k i _ ↦ ⟨le_rfl, by gcongr; simp⟩) (fun k i _ ↦ by rw [← sub_div]; simp)
+    tendsto_one_div_add_atTop_nhds_zero_nat
+  have h' : Tendsto (fun m : ℕ ↦ (m : ℝ)⁻¹ • ∑ j ∈ Finset.range m, F (j / m)) atTop
+      (𝓝 (∫ s in (0 : ℝ)..1, F s)) := by
+    refine (tendsto_add_atTop_iff_nat 1).1 (h.congr fun k ↦ ?_)
+    rw [Finset.smul_sum]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [← sub_div]
+    push_cast
+    rw [add_sub_cancel_left, one_div]
+  -- Convergence in `C(UnitAddCircle, E)` is uniform convergence; read it back on `ℝ`.
+  convert (ContinuousMap.tendsto_iff_tendstoUniformly.1 h').comp ((↑) : ℝ → UnitAddCircle)
+    using 1
+  · ext m t
+    simp [hg.rotationAverage_eq, hF]
+  · ext t
+    rw [comp_apply, intervalIntegral.integral_of_le zero_le_one,
+      ContinuousMap.integral_apply F.continuous.integrableOn_Ioc]
+    simp only [hF]
+    rw [← intervalIntegral.integral_of_le zero_le_one, intervalIntegral.integral_comp_add_left,
+      add_zero, hg.intervalIntegral_add_eq t 0, zero_add, integral_Ico_eq_integral_Ioc,
+      intervalIntegral.integral_of_le zero_le_one]
 
 /-- **Jessen's theorem in `Lᵖ`.** For `1 ≤ p < ∞` and `u ∈ Lᵖ([0, 1); E)` the rotation averages
 of `u` converge in `Lᵖ([0, 1); E)` to the mean of `u` over `[0, 1)` as the order tends to
