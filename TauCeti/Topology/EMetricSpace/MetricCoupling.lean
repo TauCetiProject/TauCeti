@@ -71,6 +71,10 @@ coupling or identically `∞`.
 
 ## References
 
+* R. Abraham, J.-F. Delmas and P. Hoscheit, *A note on the Gromov–Hausdorff–Prokhorov distance
+  between (locally) compact metric measure spaces*, Electron. J. Probab. 18 (2013), paper
+  no. 14; read in arXiv:1202.5464v1, Lemma 4.2, p. 7, for
+  `TauCeti.IsMetricCoupling.hausdorffEDist_comp_le`.
 * K.-T. Sturm, *On the geometry of metric measure spaces. I*, Acta Math. 196 (2006), 65--131,
   §3.1, where a pseudometric on `X ⊔ Y` restricting to the two given metrics is called a coupling
   of them.
@@ -317,7 +321,9 @@ theorem hausdorffEDist_range_inl_inr (hf : IsMetricCoupling f) :
 
 open Metric Set in
 /-- The Hausdorff edistance between the carriers for a composite coupling is at most the sum of
-those for the two couplings. -/
+those for the two couplings. This is the Hausdorff part of the proof of
+Abraham–Delmas–Hoscheit, Lemma 4.2 (arXiv:1202.5464v1, p. 7), through
+`ENNReal.max_iSup_iInf_comp_le`. -/
 theorem hausdorffEDist_comp_le (hf : IsMetricCoupling f) (hg : IsMetricCoupling g) :
     letI := (hf.comp hg).pseudoEMetricSpace
     hausdorffEDist (range (Sum.inl : X → X ⊕ Z)) (range Sum.inr) ≤

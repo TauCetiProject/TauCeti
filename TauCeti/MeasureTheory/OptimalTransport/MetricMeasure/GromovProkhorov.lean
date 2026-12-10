@@ -82,8 +82,8 @@ it never meets the topology of the disjoint union.
 ## References
 
 * R. Abraham, J.-F. Delmas and P. Hoscheit, *A note on the Gromov–Hausdorff–Prokhorov distance
-  between (locally) compact metric measure spaces*, Electron. J. Probab. 18 (2013), paper no. 14,
-  Lemma 4.2, pp. 7–8, for the set-chaining argument of
+  between (locally) compact metric measure spaces*, Electron. J. Probab. 18 (2013), paper
+  no. 14; read in arXiv:1202.5464v1, Lemma 4.2, p. 8, for the set-chaining argument of
   `TauCeti.IsMetricCoupling.measure_le_comp`.
 * A. Greven, P. Pfaffelhuber and A. Winter, *Convergence in distribution of random metric measure
   spaces (Λ-coalescent measure trees)*, Probab. Theory Related Fields 145 (2009), 285--322, §5,
@@ -313,12 +313,13 @@ section Triangle
 
 variable [OpensMeasurableSpace Y] {g : Y → Z → ℝ≥0∞}
 
-/-- **Gluing moves sets additively.** If `f` moves `μ` to `ν` within `a`, and `g` moves `ν` to
-`ρ` within `b`, as in `gromovProkhorovEDist_le_of_isMetricCoupling`, then the glued coupling
+/-- **Gluing moves sets additively.** When the open sets of the middle space `Y` are measurable, if
+`f` moves `μ` to `ν` within `a`, and `g` moves `ν` to `ρ` within `b`, as in
+`gromovProkhorovEDist_le_of_isMetricCoupling`, then the glued coupling
 `x, z ↦ ⨅ y, f x y + g y z` moves `μ` to `ρ` within `a + b`.
 
-The set-chaining argument is the Prokhorov part of the proof of Abraham–Delmas–Hoscheit, Lemma
-4.2, pp. 7–8. -/
+The set-chaining argument is the Prokhorov part of the proof of Abraham–Delmas–Hoscheit,
+Lemma 4.2 (arXiv:1202.5464v1, p. 8). -/
 theorem IsMetricCoupling.measure_le_comp {ρ : Measure Z} {a b : ℝ≥0∞}
     (hf : IsMetricCoupling f) (hg : IsMetricCoupling g)
     (hf₁ : ∀ A, MeasurableSet A → μ A ≤ ν {y | ∃ x ∈ A, f x y < a} + a)

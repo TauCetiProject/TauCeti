@@ -14,6 +14,12 @@ For kernels `f : α → β → ℝ≥0∞` and `g : β → γ → ℝ≥0∞`, `
 bounds the maximum of the two directed sup-inf quantities `⨆ x, ⨅ z, h x z` and
 `⨆ z, ⨅ x, h x z` of their infimal composition `h x z = ⨅ y, f x y + g y z` by the sum of the
 same maxima for `f` and for `g`.
+
+## References
+
+* R. Abraham, J.-F. Delmas and P. Hoscheit, *A note on the Gromov–Hausdorff–Prokhorov distance
+  between (locally) compact metric measure spaces*, Electron. J. Probab. 18 (2013), paper
+  no. 14; read in arXiv:1202.5464v1, Lemma 4.2 and the Hausdorff part of its proof, p. 7.
 -/
 
 public section
@@ -25,7 +31,9 @@ universe u v w
 variable {α : Type u} {β : Type v} {γ : Type w}
 
 /-- The maximum of the two directed sup-inf quantities of the infimal composition
-`x, z ↦ ⨅ y, f x y + g y z` is at most the sum of the same maxima for `f` and for `g`. -/
+`x, z ↦ ⨅ y, f x y + g y z` is at most the sum of the same maxima for `f` and for `g`.
+It generalizes, to arbitrary kernels, the Hausdorff part of the proof of
+Abraham–Delmas–Hoscheit, Lemma 4.2 (arXiv:1202.5464v1, p. 7). -/
 theorem max_iSup_iInf_comp_le {f : α → β → ℝ≥0∞} {g : β → γ → ℝ≥0∞} :
     max (⨆ x, ⨅ z, ⨅ y, f x y + g y z) (⨆ z, ⨅ x, ⨅ y, f x y + g y z) ≤
       max (⨆ x, ⨅ y, f x y) (⨆ y, ⨅ x, f x y) +
