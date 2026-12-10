@@ -38,6 +38,8 @@ of its residues `h % p` has fewer than `p` elements.
   `M ∣ n + 1`.
 * `Nat.eq_and_eq_of_modEq_of_add_modEq`: for `j < gcd(r, r')` and `k < lcm(r, r')`, the residue
   pairs `(k mod r, (k + j) mod r')` are pairwise distinct.
+* `Nat.eq_and_eq_of_add_mul_modEq`: for `j < gcd(r, l)` and `v < r / gcd(r, l)`, the residues
+  `j + l * v` modulo `r` are pairwise distinct.
 * `Nat.not_dvd_sub_one_of_dvd_add_one`: a number `t > 2` dividing `q + 1` does not divide
   `q - 1`.
 * `Nat.sub_one_modEq_sub_one_iff_dvd`: for positive `n` and `m`, `n - 1 ≡ m - 1 (mod m)` if and
@@ -211,6 +213,20 @@ theorem eq_and_eq_of_modEq_of_add_modEq {r r' j j' k k' : ℕ} (hj : j < r.gcd r
     (h'.of_dvd (gcd_dvd_right r r'))).eq_of_lt_of_lt hj hj'
   subst hjj'
   exact ⟨rfl, (modEq_and_modEq_iff_modEq_lcm.1 ⟨h, h'.add_right_cancel' j⟩).eq_of_lt_of_lt hk hk'⟩
+
+/-- For `j < gcd(r, l)` and `v < r / gcd(r, l)`, the residues `j + l * v` modulo `r` are pairwise
+distinct: reducing modulo `gcd(r, l)` recovers `j`, and cancelling `l` recovers `v`. -/
+theorem eq_and_eq_of_add_mul_modEq {r l j j' v v' : ℕ} (hr : 0 < r) (hj : j < r.gcd l)
+    (hj' : j' < r.gcd l) (hv : v < r / r.gcd l) (hv' : v' < r / r.gcd l)
+    (h : j + l * v ≡ j' + l * v' [MOD r]) : j = j' ∧ v = v' := by
+  have hl (w : ℕ) : l * w ≡ 0 [MOD r.gcd l] :=
+    modEq_zero_iff_dvd.2 (dvd_mul_of_dvd_left (gcd_dvd_right r l) w)
+  have hjj' : j = j' := by
+    have h' := ((hl v).add_left j).symm.trans ((h.of_dvd (gcd_dvd_left r l)).trans
+      ((hl v').add_left j'))
+    exact h'.eq_of_lt_of_lt hj hj'
+  subst hjj'
+  exact ⟨rfl, (ModEq.cancel_left_div_gcd hr (h.add_left_cancel' j)).eq_of_lt_of_lt hv hv'⟩
 
 /-- For `p ≡ 3 (mod 4)`, `p ^ f ≡ 1 (mod 4)` holds exactly when `f` is even. -/
 theorem pow_mod_four_eq_one_iff_even {p f : ℕ} (hp : p % 4 = 3) : p ^ f % 4 = 1 ↔ Even f := by
