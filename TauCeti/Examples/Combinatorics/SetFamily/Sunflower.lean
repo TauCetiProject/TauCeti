@@ -116,6 +116,7 @@ variable {ι α : Type*} [Fintype ι] [DecidableEq ι] [DecidableEq α]
 `(i, f i)`, which has one element in each block. -/
 def transversal (f : ι → α) : Finset (ι × α) := univ.image fun i ↦ (i, f i)
 
+@[simp]
 theorem mem_transversal {f : ι → α} {x : ι × α} : x ∈ transversal f ↔ f x.1 = x.2 := by
   simp only [transversal, mem_image, mem_univ, true_and]
   exact ⟨by rintro ⟨i, rfl⟩; rfl, fun h ↦ ⟨x.1, Prod.ext rfl h⟩⟩
@@ -125,7 +126,12 @@ theorem transversal_injective : Function.Injective (transversal : (ι → α) �
     have hi : (i, f i) ∈ transversal g := h ▸ mem_transversal.mpr rfl
     exact (mem_transversal.mp hi).symm
 
+@[simp]
+theorem transversal_inj {f g : ι → α} : transversal f = transversal g ↔ f = g :=
+  transversal_injective.eq_iff
+
 /-- A transversal has one element for each block. -/
+@[simp]
 theorem card_transversal (f : ι → α) : #(transversal f) = Fintype.card ι := by
   rw [transversal, card_image_of_injective _ fun i j h ↦ congrArg Prod.fst h, card_univ]
 
@@ -136,11 +142,13 @@ variable (ι α) in
 element in each block. -/
 def transversals : Finset (Finset (ι × α)) := univ.image transversal
 
+@[simp]
 theorem mem_transversals {A : Finset (ι × α)} :
     A ∈ transversals ι α ↔ ∃ f : ι → α, transversal f = A := by
   simp [transversals]
 
 /-- With `k` blocks of `n` elements each there are `n ^ k` transversals. -/
+@[simp]
 theorem card_transversals : #(transversals ι α) = Fintype.card α ^ Fintype.card ι := by
   rw [transversals, card_image_of_injective _ transversal_injective, card_univ, Fintype.card_fun]
 
@@ -195,16 +203,16 @@ example {k p : ℕ} (hp : 2 ≤ p) :
       #(transversals (Fin k) (Fin (p - 1))) = (p - 1) ^ k ∧
       #(transversals (Fin k) (Fin (p - 1))) ≤ k ! * (p - 1) ^ k ∧
       ¬∃ S ⊆ transversals (Fin k) (Fin (p - 1)), #S = p ∧ S.IsSunflower := by
-  refine ⟨fun A hA ↦ ?_, by simp [card_transversals], ?_,
+  refine ⟨fun A hA ↦ ?_, by simp, ?_,
     not_exists_isSunflower_subset_transversals hp (by simp)⟩
   · obtain ⟨f, rfl⟩ := mem_transversals.mp hA
-    simp [card_transversal]
+    simp
   · rw [card_transversals]
     simpa using Nat.le_mul_of_pos_left _ (Nat.factorial_pos k)
 
 -- For `k = 2` and `p = 3` these are four sets, below the bound `2! (3 - 1) ^ 2 = 8`.
 example : #(transversals (Fin 2) (Fin 2)) = 4 ∧ 4 < 2 ! * (3 - 1) ^ 2 := by
-  simp [card_transversals, Nat.factorial]
+  simp [Nat.factorial]
 
 end Transversals
 
