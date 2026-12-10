@@ -28,8 +28,11 @@ the measurement maps `A` need not be continuous.
 
 ## Main results
 
-* `TauCeti.gelfandWidth_zero`: `d^0(K)` is the supremum of the norm over `K`.
+* `TauCeti.gelfandWidth_zero`: `d^0(K)` is the supremum of the norm over `K`, and
+  `TauCeti.compressiveWidth_zero`: `E^0(K)` is the least worst-case error of a constant.
 * `TauCeti.gelfandWidth_le_compressiveWidth`: `d^m(K) ≤ E^m(K)` for a symmetric set `K = -K`.
+* `TauCeti.compressiveWidth_le_mul_iSup_of_sub_mem`: `E^m(K) ≤ a * ⨆ x ∈ K ∩ L, ‖x‖ₑ` when
+  `K - K ⊆ a • K`, for every subspace `L` of codimension at most `m`.
 * `TauCeti.compressiveWidth_le_mul_gelfandWidth_of_sub_mem`: `E^m(K) ≤ a * d^m(K)` when
   `K - K ⊆ a • K`, and `TauCeti.compressiveWidth_le_mul_gelfandWidth`, its form for a symmetric
   set with `K + K ⊆ a • K`.
@@ -154,6 +157,7 @@ theorem compressiveWidth_empty (m : ℕ) : compressiveWidth (∅ : Set E) m = 0 
 
 /-- The Gelfand `0`-width is the supremum of the norm over the set: the only subspace of
 codimension `0` is the whole space. -/
+@[simp]
 theorem gelfandWidth_zero (K : Set E) : gelfandWidth K 0 = ⨆ x ∈ K, ‖x‖ₑ := by
   refine le_antisymm ((gelfandWidth_le (L := ⊤) (by simp)).trans (by simp)) ?_
   refine le_gelfandWidth_iff.mpr fun L hL ↦ ?_
@@ -163,6 +167,7 @@ theorem gelfandWidth_zero (K : Set E) : gelfandWidth K 0 = ⨆ x ∈ K, ‖x‖�
 
 /-- With no measurements, the compressive width is the least worst-case error of constant
 reconstruction. -/
+@[simp]
 theorem compressiveWidth_zero (K : Set E) :
     compressiveWidth K 0 = ⨅ c : E, ⨆ x ∈ K, ‖x - c‖ₑ := by
   refine le_antisymm (le_iInf fun c ↦ compressiveWidth_le 0 (fun _ ↦ c)) ?_
@@ -202,7 +207,7 @@ theorem gelfandWidth_le_compressiveWidth (hK : ∀ x ∈ K, -x ∈ K) (m : ℕ) 
 /-- If `K - K ⊆ a • K`, the compressive width of `K` is at most `a` times the largest norm on
 `K ∩ L`, for every subspace `L` of codimension at most `m`: take a measurement map with kernel
 `L` and reconstruct any point of `K` with the given measurements. -/
-private theorem compressiveWidth_le_mul_iSup_of_sub_mem (a : ℝ≥0)
+theorem compressiveWidth_le_mul_iSup_of_sub_mem (a : ℝ≥0)
     (hKa : ∀ x ∈ K, ∀ y ∈ K, x - y ∈ (a : ℝ) • K) {m : ℕ} {L : Submodule ℝ E}
     (hL : Module.rank ℝ (E ⧸ L) ≤ m) :
     compressiveWidth K m ≤ a * ⨆ x ∈ K ∩ (L : Set E), ‖x‖ₑ := by
