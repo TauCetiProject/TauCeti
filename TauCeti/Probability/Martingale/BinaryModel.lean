@@ -73,6 +73,15 @@ namespace TauCeti
 variable {Ω E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E]
 
+/-- A prefix cell `s ∩ {bit 0 = e 0, …, bit (j - 1) = e (j - 1)}` of measurable maps `bit t` with
+values in a space with measurable singletons is measurable if `s` is. -/
+theorem measurableSet_inter_prefix {β : Type*} [MeasurableSpace β] [MeasurableSingletonClass β]
+    {s : Set Ω} (hs : MeasurableSet s) {bit : ℕ → Ω → β} (hbit : ∀ t, Measurable (bit t))
+    {j : ℕ} (e : Fin j → β) : MeasurableSet (s ∩ {ω | ∀ t : Fin j, bit t ω = e t}) :=
+  hs.inter <| by
+    simp only [ofPred_forall]
+    exact .iInter fun t => hbit t (measurableSet_singleton _)
+
 /-- A **finite binary model** of length `N` on a measurable set `s` of positive finite measure:
 the codomain `E` is complete, and there are measurable bits `bit 0, bit 1, …` such that, for every
 `j ≤ N`, the value `g j` agrees almost everywhere with a function of the first `j` bits on `s` and
@@ -130,9 +139,8 @@ theorem BinaryModel.exists_bit_ae_eq_indicator_setAverage {s : Set Ω} {N : ℕ}
   -- On a prefix cell `C`, `g j` is the constant `val e`, so `val e` is the average of `g N`.
   have hval_eq (e : Fin j → Bool) :
       val e = ⨍ x in s ∩ {x | ∀ i : Fin j, bit i x = e i}, g N x ∂μ := by
-    have hCm : MeasurableSet (s ∩ {x | ∀ i : Fin j, bit i x = e i}) := hs.inter <| by
-      simp only [ofPred_forall]
-      exact .iInter fun i => hbit i (measurableSet_singleton _)
+    have hCm : MeasurableSet (s ∩ {x | ∀ i : Fin j, bit i x = e i}) :=
+      measurableSet_inter_prefix hs hbit e
     have hC : μ.real (s ∩ {x | ∀ i : Fin j, bit i x = e i}) ≠ 0 := by
       rw [measureReal_def, (hcell e).1]
       exact ENNReal.toReal_ne_zero.2 ⟨(ENNReal.div_pos hpos.ne' (by simp)).ne',
@@ -167,12 +175,10 @@ theorem setIntegral_inter_prefix_eq_sum {s : Set Ω} (hs : MeasurableSet s)
     refine ⟨fun h => ⟨fun t => bit t ω, fun t => h.2 t, h.1, fun t => rfl⟩, ?_⟩
     rintro ⟨e', he', hωs, hω⟩
     exact ⟨hωs, fun t => (hω (Fin.castLE hj t)).trans (he' t)⟩
-  rw [hsplit, integral_biUnion_finset _ (fun e' _ => hs.inter ?_)
+  rw [hsplit, integral_biUnion_finset _ (fun e' _ => measurableSet_inter_prefix hs hbit e')
     (fun e₁ _ e₂ _ hne => disjoint_left.2 fun ω h₁ h₂ =>
       hne (funext fun t => (h₁.2 t).symm.trans (h₂.2 t)))
     fun e' _ => hv.mono_set inter_subset_left]
-  simp only [ofPred_forall]
-  exact .iInter fun t => hbit t (measurableSet_singleton _)
 
 variable [CompleteSpace E]
 
@@ -189,9 +195,7 @@ theorem binaryModel_setAverage {s : Set Ω} (hs : MeasurableSet s) (hμs : 0 < �
     BinaryModel μ s N fun j => s.indicator fun ω =>
       ⨍ x in s ∩ {x | ∀ t : Fin j, bit t x = bit t ω}, u x ∂μ := by
   set C : ∀ j, (Fin j → Bool) → Set Ω := fun j e => s ∩ {ω | ∀ t : Fin j, bit t ω = e t}
-  have hCm (j) (e : Fin j → Bool) : MeasurableSet (C j e) := hs.inter <| by
-    simp only [ofPred_forall]
-    exact .iInter fun t => hbit t (measurableSet_singleton _)
+  have hCm (j) (e : Fin j → Bool) : MeasurableSet (C j e) := measurableSet_inter_prefix hs hbit e
   have hCfin (j) (e : Fin j → Bool) : μ (C j e) ≠ ∞ :=
     ((measure_mono inter_subset_left).trans_lt hμs').ne
   -- On a prefix cell, the process is the average of `u` over that cell.
