@@ -533,12 +533,16 @@ theorem slide_cellOfCommSq_eq_uniqueUpToIso_hom {a₁ b₁ a₂ b₂ : D}
     LooseOp.unlop_vcomp, LooseOp.unlop_hcomp, LooseOp.unlop_rightUnitor,
     Companion.looseOpEquivConjoint_symm_unit, Companion.looseOpEquivConjoint_symm_counit]
     at hslide
-  refine hslide.trans (eq_of_heq
-    (unlop_uniqueUpToIso_hom_of_eq_looseOpEquivConjoint_symm (G₁ := (G₁.comp K).cast sq)
-      (G₂ := H.comp G₂)
-      ((congrArg (fun C ↦ C.cast hsq) (Companion.looseOpEquivConjoint_symm_comp G₁ K)).trans
-        (Companion.looseOpEquivConjoint_symm_cast (G₁.comp K) sq))
-      (Companion.looseOpEquivConjoint_symm_comp H G₂)))
+  have htrans : ∀ {C₁ C₂ : Companion (LooseOp.lopHom (h ≫ f₂))} {G₁' G₂' : Conjoint (h ≫ f₂)},
+      C₁ = (Companion.looseOpEquivConjoint (h ≫ f₂)).symm G₁' →
+      C₂ = (Companion.looseOpEquivConjoint (h ≫ f₂)).symm G₂' →
+      HEq (C₁.uniqueUpToIso C₂).hom.unlop (G₁'.uniqueUpToIso G₂').hom := by
+    rintro _ _ G₁' G₂' rfl rfl
+    exact heq_of_eq (unlop_uniqueUpToIso_hom_looseOpEquivConjoint_symm G₁' G₂')
+  refine hslide.trans (eq_of_heq (htrans
+    ((congrArg (fun C ↦ C.cast hsq) (Companion.looseOpEquivConjoint_symm_comp G₁ K)).trans
+      (Companion.looseOpEquivConjoint_symm_cast (G₁.comp K) sq))
+    (Companion.looseOpEquivConjoint_symm_comp H G₂)))
 
 end
 

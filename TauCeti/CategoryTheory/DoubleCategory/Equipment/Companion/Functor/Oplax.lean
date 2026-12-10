@@ -57,32 +57,6 @@ variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, 
   {E : Type u₂} [Category.{v₂} E] [PseudoDoubleCategory.{u₂, v₂, w₂, x₂} E]
   {K : Type u₃} [Category.{v₃} K] [PseudoDoubleCategory.{u₃, v₃, w₃, x₃} K]
 
-private theorem mapUnit_vcomp_counit (F : OplaxDoubleFunctor D E) [F.IsNormal]
-    {a b x y : D} {m : Loose x y} {f : a ⟶ b}
-    {f₁ : a ⟶ x} {g₁ : a ⟶ y} {f₂ : x ⟶ b} {g₂ : y ⟶ b}
-    (u : Cell (looseId a) m f₁ g₁) (c : Cell m (looseId b) f₂ g₂)
-    {hf : f₁ ≫ f₂ = f} {hg : g₁ ≫ g₂ = f} (huc : vcomp u c hf hg = unitCell f)
-    {f₁' : F.obj a ⟶ F.obj x} {g₁' : F.obj a ⟶ F.obj y}
-    {f₂' : F.obj x ⟶ F.obj b} {g₂' : F.obj y ⟶ F.obj b}
-    (hf₁ : 𝟙 (F.obj a) ≫ F.map f₁ = f₁') (hg₁ : 𝟙 (F.obj a) ≫ F.map g₁ = g₁')
-    (hf₂ : F.map f₂ ≫ 𝟙 (F.obj b) = f₂') (hg₂ : F.map g₂ ≫ 𝟙 (F.obj b) = g₂')
-    (hf' : f₁' ≫ f₂' = F.map f) (hg' : g₁' ≫ g₂' = F.map f) :
-    vcomp (vcomp (F.mapUnitIso a).inv (F.mapCell u) hf₁ hg₁)
-      (vcomp (F.mapCell c) (F.mapUnit b) hf₂ hg₂) hf' hg' = unitCell (F.map f) := by
-  have hf₁' : F.map f₁ = f₁' := by simpa only [Category.id_comp] using hf₁
-  have hg₁' : F.map g₁ = g₁' := by simpa only [Category.id_comp] using hg₁
-  have hf₂' : F.map f₂ = f₂' := by simpa only [Category.comp_id] using hf₂
-  have hg₂' : F.map g₂ = g₂' := by simpa only [Category.comp_id] using hg₂
-  subst hf₁' hg₁' hf₂' hg₂'
-  -- Reassociate, collapse `u ≫ c`, apply `mapUnit_naturality`, and cancel `mapUnitIso`.
-  rw [globular_vcomp_vcomp (F.mapUnitIso a).inv (F.mapCell u) _
-      (by rw [← F.map_comp, hf]) (by rw [← F.map_comp, hg]),
-    ← vcomp_vcomp_globular (F.mapCell u) (F.mapCell c) (F.mapUnit b)
-      (by rw [← F.map_comp, hf]) (by rw [← F.map_comp, hg]),
-    ← F.mapCell_vcomp u c hf hg, huc, F.mapUnit_naturality f,
-    ← globular_vcomp_vcomp (F.mapUnitIso a).inv (F.mapUnit a) (unitCell (F.map f)),
-    ← F.mapUnitIso_hom a, CellIso.inv_hom_id, PseudoDoubleCategory.id_vcomp]
-
 private theorem mapGlobular_sandwich_eq_cellId (F : OplaxDoubleFunctor D E)
     {x y y' z : D} {m : Loose x z}
     {p₁ : Loose x y} {p₂ : Loose y z} {q₁ : Loose x y'} {q₂ : Loose y' z}
@@ -142,8 +116,10 @@ Exposed so `loose` computes to `F.mapLoose C.loose` in downstream signatures. -/
     (Category.comp_id _) ((Category.comp_id _).trans (F.map_id b))
   unit := vcomp (F.mapUnitIso a).inv (F.mapCell C.unit)
     ((Category.id_comp _).trans (F.map_id a)) (Category.id_comp _)
-  unit_vcomp_counit := by
-    exact mapUnit_vcomp_counit F C.unit C.counit C.unit_vcomp_counit _ _ _ _ _ _
+  unit_vcomp_counit :=
+    F.toPrelaxDoubleFunctor.mapCell_vcomp_eq_unitCell
+      (F.mapUnitIso_inv_naturality f) (F.mapUnitIso_inv_comp_mapUnit b)
+      C.unit C.counit C.unit_vcomp_counit _ _ _ _ _ _
   leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor := by
     rw [PseudoDoubleCategory.hcomp_globular_vcomp_vcomp_globular]
     exact mapGlobular_sandwich_eq_cellId F (leftUnitorInv C.loose) (rightUnitor C.loose)
@@ -280,8 +256,10 @@ Exposed so `loose` computes to `F.mapLoose G.loose` in downstream signatures. -/
     ((Category.comp_id _).trans (F.map_id b)) (Category.comp_id _)
   unit := vcomp (F.mapUnitIso a).inv (F.mapCell G.unit)
     (Category.id_comp _) ((Category.id_comp _).trans (F.map_id a))
-  unit_vcomp_counit := by
-    exact mapUnit_vcomp_counit F G.unit G.counit G.unit_vcomp_counit _ _ _ _ _ _
+  unit_vcomp_counit :=
+    F.toPrelaxDoubleFunctor.mapCell_vcomp_eq_unitCell
+      (F.mapUnitIso_inv_naturality f) (F.mapUnitIso_inv_comp_mapUnit b)
+      G.unit G.counit G.unit_vcomp_counit _ _ _ _ _ _
   rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor := by
     rw [PseudoDoubleCategory.hcomp_vcomp_globular_globular_vcomp]
     exact mapGlobular_sandwich_eq_cellId F (rightUnitorInv G.loose) (leftUnitor G.loose)

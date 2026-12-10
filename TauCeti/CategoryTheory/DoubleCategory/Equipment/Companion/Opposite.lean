@@ -220,16 +220,6 @@ variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
       (((Companion.looseOpEquivConjoint f).symm G₁).unit_vcomp_uniqueUpToIso_hom
         ((Companion.looseOpEquivConjoint f).symm G₂)))
 
-/-- Transport canonical comparisons through identified inverse loose-op images.
-Heterogeneous equality accounts for the dependent loose-arrow endpoints. -/
-theorem Conjoint.unlop_uniqueUpToIso_hom_of_eq_looseOpEquivConjoint_symm {a b : D} {f : a ⟶ b}
-    {C₁ C₂ : Companion (LooseOp.lopHom f)} {G₁ G₂ : Conjoint f}
-    (h₁ : C₁ = (Companion.looseOpEquivConjoint f).symm G₁)
-    (h₂ : C₂ = (Companion.looseOpEquivConjoint f).symm G₂) :
-    HEq (C₁.uniqueUpToIso C₂).hom.unlop (G₁.uniqueUpToIso G₂).hom := by
-  subst h₁ h₂
-  exact heq_of_eq (Conjoint.unlop_uniqueUpToIso_hom_looseOpEquivConjoint_symm G₁ G₂)
-
 end
 
 /-! ### Tight opposite -/
