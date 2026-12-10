@@ -154,6 +154,10 @@ def halfAugmentation : Half χ hχ →ₐ[R] R :=
   halfLift χ hχ algebraMapInv fun x hx => by
     simpa using (mem_halfRadical.mp hx) 1
 
+/-- Over a nontrivial base ring, the augmentation shows that the half algebra is nontrivial. -/
+instance [Nontrivial R] : Nontrivial (Half χ hχ) :=
+  (halfAugmentation χ hχ).toRingHom.domain_nontrivial
+
 /-- The augmentation of a representative is its constant term. -/
 @[simp]
 theorem halfAugmentation_halfMk (x : FreeAlgebra R I) :
