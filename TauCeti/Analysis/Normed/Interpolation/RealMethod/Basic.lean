@@ -39,7 +39,10 @@ Here `K` is Peetre's `K`-functional `CompatibleCouple.kFunctional` and `dt / t` 
   `‖x‖_{θ,q} ≤ c_{θ,q} ‖x‖`, where `c_{θ,q} = ‖t ^ (-θ) min 1 t‖_{L^q(dt / t)}` is
   `CompatibleCouple.kMethodConst θ q`.
 * `CompatibleCouple.kMethodENorm_fstToSum_le_rpow_mul_rpow`: the interpolation inequality
-  `‖x‖_{θ,q} ≤ c_{θ,q} ‖x‖_{X₀} ^ (1 - θ) ‖x‖_{X₁} ^ θ` for `x ∈ X₀ ∩ X₁`.
+  `‖x‖_{θ,q} ≤ c_{θ,q} ‖x‖_{X₀} ^ (1 - θ) ‖x‖_{X₁} ^ θ` for `x ∈ X₀ ∩ X₁`
+  (`KMethodSpace.norm_ofInter_le_rpow_mul_rpow` in `KMethodSpace`). Hence convergence in `X₀`
+  with bounded errors in `X₁` gives convergence in `(X₀, X₁)_{θ,q}`
+  (`KMethodSpace.tendsto_ofInter_of_tendsto_norm_interFst_sub`).
 * `KMethodSpace.map`: over a nontrivially normed field, a linear map `T` of sum spaces
   restricting to continuous linear maps `X₀ →L[𝕜] Y₀` and `X₁ →L[𝕜] Y₁` induces a continuous
   linear map of the real interpolation spaces. For any endpoint bounds `M₀`, `M₁` it multiplies
@@ -589,6 +592,37 @@ theorem toSumₗ_ofInter (hθ : θ ∈ Ioo 0 1) (x : C.inter) :
 theorem norm_ofInter_le (hθ : θ ∈ Ioo 0 1) (x : C.inter) :
     ‖ofInter θ q hθ x‖ ≤ (kMethodConst θ q).toReal * ‖x‖ :=
   norm_mk_fstToSum_interFst_le hθ x
+
+/-- **The interpolation inequality on the intersection.** The norm of `x ∈ X₀ ∩ X₁` in the real
+interpolation space is at most `c_{θ,q} ‖x‖_{X₀} ^ (1 - θ) ‖x‖_{X₁} ^ θ`. -/
+theorem norm_ofInter_le_rpow_mul_rpow (hθ : θ ∈ Ioo 0 1) (x : C.inter) :
+    ‖ofInter θ q hθ x‖ ≤
+      (kMethodConst θ q).toReal * (‖C.interFst x‖ ^ (1 - θ) * ‖C.interSnd x‖ ^ θ) := by
+  rw [norm_def, toSumₗ_ofInter, ← ENNReal.toReal_ofReal (by positivity :
+    0 ≤ ‖C.interFst x‖ ^ (1 - θ) * ‖C.interSnd x‖ ^ θ), ← ENNReal.toReal_mul]
+  exact ENNReal.toReal_mono
+    (ENNReal.mul_ne_top (kMethodConst_lt_top hθ q).ne ENNReal.ofReal_ne_top)
+    (kMethodENorm_fstToSum_le_rpow_mul_rpow (C.fstToSum_interFst x))
+
+/-- Convergence in `X₀` together with eventually bounded errors in `X₁` gives convergence in
+`(X₀, X₁)_{θ,q}`: by `KMethodSpace.norm_ofInter_le_rpow_mul_rpow`, the norm of the error is at
+most `c_{θ,q} ‖x i - y‖_{X₀} ^ (1 - θ) M ^ θ`. -/
+theorem tendsto_ofInter_of_tendsto_norm_interFst_sub (hθ : θ ∈ Ioo 0 1) {ι : Type*}
+    {l : Filter ι} {x : ι → C.inter} {y : C.inter} {M : ℝ}
+    (h₀ : Tendsto (fun i ↦ ‖C.interFst (x i - y)‖) l (𝓝 0))
+    (h₁ : ∀ᶠ i in l, ‖C.interSnd (x i - y)‖ ≤ M) :
+    Tendsto (fun i ↦ ofInter θ q hθ (x i)) l (𝓝 (ofInter θ q hθ y)) := by
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  have hpow : Tendsto (fun i ↦ (kMethodConst θ q).toReal *
+      (‖C.interFst (x i - y)‖ ^ (1 - θ) * M ^ θ)) l (𝓝 0) := by
+    simpa only [zero_mul, mul_zero] using
+      ((h₀.rpow_const_nhds_zero (sub_pos.2 hθ.2)).mul_const _).const_mul _
+  refine squeeze_zero' (Eventually.of_forall fun _ ↦ norm_nonneg _) ?_ hpow
+  filter_upwards [h₁] with i hi
+  rw [← map_sub]
+  exact (norm_ofInter_le_rpow_mul_rpow hθ _).trans (mul_le_mul_of_nonneg_left
+    (mul_le_mul_of_nonneg_left (Real.rpow_le_rpow (norm_nonneg _) hi hθ.1.le) (by positivity))
+    ENNReal.toReal_nonneg)
 
 /-- For the couple `(X, X)`, `‖u‖_{θ,q} = c_{θ,q} ‖u‖`. -/
 theorem norm_refl {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
