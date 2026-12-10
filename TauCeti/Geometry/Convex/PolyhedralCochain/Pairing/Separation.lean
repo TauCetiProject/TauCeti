@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Convex.PolyhedralCochain.Pairing.Basic
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Skeleton
 import TauCeti.Analysis.Convex.OpenSimplex
 import TauCeti.Analysis.Normed.Affine.TransverseSimplex
+import TauCeti.Geometry.Convex.PolyhedralCochain.Complex
 
 /-!
 # Detecting polyhedral cochains on a finite complex

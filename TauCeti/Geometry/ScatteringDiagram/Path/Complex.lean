@@ -83,7 +83,7 @@ theorem eventually_exists_positive_crossing {P : C.walls} {p v : V}
 
 /-- Every wall admits a segment crossing only that wall, with positive velocity under
 a functional normal to the wall. -/
-theorem exists_positive_wall_segment (Q : C.walls) {ν : V →ₗ[ℝ] ℝ}
+theorem exists_positive_single_crossing (Q : C.walls) {ν : V →ₗ[ℝ] ℝ}
     (hν : ν.ker = (affineSpan ℝ (Q : Set V)).direction) :
     ∃ (x y : WallComplement (fun Q : C.walls => (Q : Set V))) (_ : x ⟶ y) (t : ℝ),
       WallComplement.crossings x y = {(Q, t)} ∧ 0 < ν (y.val - x.val) := by

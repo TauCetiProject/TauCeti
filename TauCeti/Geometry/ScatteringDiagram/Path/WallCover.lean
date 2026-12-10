@@ -74,8 +74,8 @@ theorem mem_crossings_wallCoverPrefunctor (x y : WallComplement W') (j : ι) (t 
   · rintro ⟨a, ⟨ht, ha⟩, hsub, _⟩
     exact ⟨ht, hsub ha⟩
 
-/-- At a single crossing of a covering wall, the original walls crossed are exactly
-those containing that wall, all at the same parameter. -/
+/-- If the segment crosses exactly one covering wall at exactly one parameter, the original
+walls crossed are exactly those containing that wall, all at that parameter. -/
 theorem mem_crossings_wallCoverPrefunctor_iff_of_singleton
     {x y : WallComplement W'} {a : κ} {t : ℝ} (ht : crossings x y = {(a, t)})
     (j : ι) (s : ℝ) :

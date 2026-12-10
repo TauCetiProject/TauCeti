@@ -147,21 +147,30 @@ theorem Convex.zero_mem_interior_iff_interior_nonempty {𝕜 E : Type*} [Divisio
     simp [← two_smul 𝕜]
   exact hv' ▸ hs (hsymm x (interior_subset hx)) (interior_subset hv) h2 h2 (add_halves 1)
 
-/-- If a linear functional takes a larger value at an interior point of a convex set than
-at `p` in the set, there is such an interior point in every positive-radius ball about `p`. -/
-theorem Convex.exists_mem_interior_ball_of_linearMap_sub_pos
-    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {P : Set V} (hP : Convex ℝ P)
-    {p a : V} (hp : p ∈ P) (ha : a ∈ interior P) {ν : V →ₗ[ℝ] ℝ}
-    (hν : 0 < ν (a - p)) {r : ℝ} (hr : 0 < r) :
-    ∃ b ∈ interior P, b ∈ Metric.ball p r ∧ 0 < ν (b - p) := by
+/-- If a linear functional takes a larger value at an interior point of a convex set
+than at a closure point, the closure point is in the closure of the interior points
+where the functional takes a larger value. -/
+theorem Convex.mem_closure_interior_inter_linearMap_lt
+    {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
+    [IsTopologicalAddGroup V] [ContinuousSMul ℝ V] {P : Set V} (hP : Convex ℝ P)
+    {p a : V} (hp : p ∈ closure P) (ha : a ∈ interior P) {ν : V →ₗ[ℝ] ℝ}
+    (hν : ν p < ν a) : p ∈ closure (interior P ∩ {b | ν p < ν b}) := by
   have hlim : Tendsto (AffineMap.lineMap p a) (𝓝[>] (0 : ℝ)) (𝓝 p) := by
     simpa using AffineMap.lineMap_continuous.continuousAt.tendsto.mono_left
       (nhdsWithin_le_nhds : 𝓝[>] (0 : ℝ) ≤ 𝓝 0)
-  have hsmall : ∀ᶠ t : ℝ in 𝓝[>] 0, t ∈ Ioo (0 : ℝ) 1 := Ioo_mem_nhdsGT zero_lt_one
-  obtain ⟨t, ht, hball⟩ := (hsmall.and (hlim.eventually (Metric.ball_mem_nhds p hr))).exists
-  refine ⟨_, hP.openSegment_self_interior_subset_interior hp ha
-    (lineMap_mem_openSegment ℝ p a ht), hball, ?_⟩
-  simpa [AffineMap.lineMap_apply_module'] using mul_pos ht.1 hν
+  rw [mem_closure_iff_nhds]
+  intro U hU
+  have hsmall : ∀ᶠ t : ℝ in 𝓝[>] (0 : ℝ), t ∈ Ioo (0 : ℝ) 1 :=
+    Ioo_mem_nhdsGT zero_lt_one
+  obtain ⟨t, ht, htU⟩ := (hsmall.and (hlim.eventually hU)).exists
+  refine ⟨_, htU, hP.openSegment_closure_interior_subset_interior hp ha
+    (lineMap_mem_openSegment ℝ p a ht), ?_⟩
+  change ν p < ν (AffineMap.lineMap p a t)
+  rw [show ν (AffineMap.lineMap p a t) = AffineMap.lineMap (ν p) (ν a) t from
+    ν.toAffineMap.apply_lineMap p a t]
+  have hval : AffineMap.lineMap (ν p) (ν a) t ∈ Ioo (ν p) (ν a) := by
+    simpa only [openSegment_eq_Ioo hν] using lineMap_mem_openSegment ℝ (ν p) (ν a) ht
+  exact hval.1
 
 namespace Affine.Simplex
 

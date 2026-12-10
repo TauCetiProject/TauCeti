@@ -67,6 +67,25 @@ theorem interior_nonempty_of_mem_cellsOfCodimension_zero {P : Set V}
     ((C.nonempty P hPC).mono (subset_affineSpan ℝ P))).mp
   exact Submodule.eq_top_of_finrank_eq (by simpa using hdP)
 
+private theorem mem_interior_of_mem_of_forall_notMem_walls
+    {P : Set V} (hP : P ∈ C.cellsOfCodimension 0) {x : V} (hxP : x ∈ P)
+    (hx : ∀ Q ∈ C.walls, x ∉ Q) : x ∈ interior P := by
+  let := h.finiteDimensional
+  obtain ⟨hPC, hdP⟩ := mem_cellsOfCodimension.mp hP
+  by_contra hnot
+  have hpoly := C.isConvexPolyhedron hPC
+  have hfront : x ∈ intrinsicFrontier ℝ P := by
+    rw [← closure_sdiff_intrinsicInterior, hpoly.isClosed.closure_eq]
+    refine ⟨hxP, fun hx' => hnot ?_⟩
+    have hspanP := hpoly.convex.interior_nonempty_iff_affineSpan_eq_top.mp
+      (C.interior_nonempty_of_mem_cellsOfCodimension_zero hP)
+    rw [mem_intrinsicInterior_iff_eventually, hspanP] at hx'
+    exact mem_interior_iff_mem_nhds.mpr (hx'.2.mono fun y hy => hy (AffineSubspace.mem_top _ _ _))
+  obtain ⟨Q, hQP, hxQ, hdQ⟩ := hpoly.exists_facet_of_mem_intrinsicFrontier hfront
+  have hQC := C.face_closed P hPC Q ⟨⟨x, hxQ⟩, hQP⟩
+  rw [← direction_affineSpan, ← direction_affineSpan] at hdQ
+  exact hx Q (mem_cellsOfCodimension.mpr ⟨hQC, by omega⟩) hxQ
+
 /-- Off all walls of an ambient complex, a point belongs to the interior of
 exactly one full-dimensional cell. -/
 theorem exists_unique_mem_interior_of_notMem_walls (hC : C.support = Set.univ) {x : V}
@@ -79,46 +98,26 @@ theorem exists_unique_mem_interior_of_notMem_walls (hC : C.support = Set.univ) {
     refine mem_cellsOfCodimension.mpr ⟨mem_cells_univ.mpr rfl, ?_⟩
     rw [AffineSubspace.span_univ, AffineSubspace.direction_top, finrank_top, add_zero]
   obtain ⟨P, hP, -, hxP⟩ := href.exists_mem_cellsOfCodimension_subset hu (mem_univ x)
-  obtain ⟨hPC, hdP⟩ := mem_cellsOfCodimension.mp hP
-  have hxI : x ∈ interior P := by
-    by_contra hnot
-    have hpoly := C.isConvexPolyhedron hPC
-    have hfront : x ∈ intrinsicFrontier ℝ P := by
-      rw [← closure_sdiff_intrinsicInterior, hpoly.isClosed.closure_eq]
-      refine ⟨hxP, fun hx' => hnot ?_⟩
-      have hspanP := hpoly.convex.interior_nonempty_iff_affineSpan_eq_top.mp
-        (C.interior_nonempty_of_mem_cellsOfCodimension_zero hP)
-      rw [mem_intrinsicInterior_iff_eventually, hspanP] at hx'
-      exact mem_interior_iff_mem_nhds.mpr (hx'.2.mono fun y hy => hy (AffineSubspace.mem_top _ _ _))
-    obtain ⟨Q, hQP, hxQ, hdQ⟩ := hpoly.exists_facet_of_mem_intrinsicFrontier hfront
-    have hQC := C.face_closed P hPC Q ⟨⟨x, hxQ⟩, hQP⟩
-    rw [← direction_affineSpan, ← direction_affineSpan] at hdQ
-    exact hx Q (mem_cellsOfCodimension.mpr ⟨hQC, by omega⟩) hxQ
+  have hPC := (mem_cellsOfCodimension.mp hP).1
+  have hxI := C.mem_interior_of_mem_of_forall_notMem_walls hP hxP hx
   refine ⟨P, ⟨hP, hxI⟩, fun Q hQ => ?_⟩
   exact C.eq_of_mem_intrinsicInterior (mem_cellsOfCodimension.mp hQ.1).1 hPC
     (interior_subset_intrinsicInterior hQ.2) (interior_subset_intrinsicInterior hxI)
 
-/-- A preconnected set off the walls of an ambient complex stays in the chamber it meets. -/
-theorem subset_interior_of_isPreconnected_of_forall_notMem_walls (hC : C.support = Set.univ)
+/-- A preconnected set off the walls of a complex stays in the chamber it meets. -/
+theorem subset_interior_of_isPreconnected_of_forall_notMem_walls
     {P S : Set V} (hP : P ∈ C.cellsOfCodimension 0) (hS : IsPreconnected S)
     (havoid : ∀ x ∈ S, ∀ Q ∈ C.walls, x ∉ Q) (hmeet : (S ∩ interior P).Nonempty) :
     S ⊆ interior P := by
-  let := h.finiteDimensional
-  have ⟨hPC, hdP⟩ := mem_cellsOfCodimension.mp hP
+  have hPC := (mem_cellsOfCodimension.mp hP).1
   apply hS.subset_of_closure_inter_subset isOpen_interior hmeet
   rintro x ⟨hxP, hxS⟩
-  have hxP' := (closure_minimal interior_subset (C.isConvexPolyhedron hPC).isClosed) hxP
-  obtain ⟨Q, ⟨hQ, hxQ⟩, _⟩ :=
-    C.exists_unique_mem_interior_of_notMem_walls hC (havoid x hxS)
-  have ⟨hQC, hdQ⟩ := mem_cellsOfCodimension.mp hQ
-  have he := C.eq_of_subset_of_finrank_direction_le hQC hPC
-    (C.subset_of_mem_intrinsicInterior hQC hPC (interior_subset_intrinsicInterior hxQ) hxP')
-    (by omega)
-  exact he ▸ hxQ
+  exact C.mem_interior_of_mem_of_forall_notMem_walls hP
+    (closure_minimal interior_subset (C.isConvexPolyhedron hPC).isClosed hxP) (havoid x hxS)
 
-/-- Two full cells containing a wall are equal if their interiors meet the same strict
-half-space for a linear form constant along the wall. -/
-theorem eq_of_wall_subset_of_pos (hC : C.support = Set.univ) {W P Q : Set V}
+/-- Two full cells containing a wall are equal if their interiors meet the strict half-space
+`{z | ν p < ν z}`, where `p` lies on the wall and `ν` is constant along it. -/
+theorem eq_of_wall_subset_of_pos {W P Q : Set V}
     (hW : W ∈ C.walls) (hP : P ∈ C.cellsOfCodimension 0) (hQ : Q ∈ C.cellsOfCodimension 0)
     (hWP : W ⊆ P) (hWQ : W ⊆ Q) {p a b : V} (hp : p ∈ W)
     (ha : a ∈ interior P) (hb : b ∈ interior Q) {ν : V →ₗ[ℝ] ℝ}
@@ -132,12 +131,12 @@ theorem eq_of_wall_subset_of_pos (hC : C.support = Set.univ) {W P Q : Set V}
   have hqW := intrinsicInterior_subset hq
   have hqp := ν.apply_eq_of_direction_le_ker hν hqW hp
   obtain ⟨r, hr, hball, _, _, _⟩ := C.exists_ball_inter_support_codimensionGE_eq hW hq
-  obtain ⟨u, hu, hur, huν⟩ :=
-    (C.isConvexPolyhedron hPC).convex.exists_mem_interior_ball_of_linearMap_sub_pos
-      (hWP hqW) ha (ν := ν) (by simpa [map_sub, hqp] using haν) hr
-  obtain ⟨v, hv, hvr, hvν⟩ :=
-    (C.isConvexPolyhedron hQC).convex.exists_mem_interior_ball_of_linearMap_sub_pos
-      (hWQ hqW) hb (ν := ν) (by simpa [map_sub, hqp] using hbν) hr
+  have hu := (C.isConvexPolyhedron hPC).convex.mem_closure_interior_inter_linearMap_lt
+    (subset_closure (hWP hqW)) ha (ν := ν) (by simpa [map_sub, hqp] using haν)
+  have hv := (C.isConvexPolyhedron hQC).convex.mem_closure_interior_inter_linearMap_lt
+    (subset_closure (hWQ hqW)) hb (ν := ν) (by simpa [map_sub, hqp] using hbν)
+  obtain ⟨u, hur, hu, huν⟩ := mem_closure_iff_nhds.mp hu _ (Metric.ball_mem_nhds q hr)
+  obtain ⟨v, hvr, hv, hvν⟩ := mem_closure_iff_nhds.mp hv _ (Metric.ball_mem_nhds q hr)
   let S := Metric.ball q r ∩ {z | ν q < ν z}
   have hS : Convex ℝ S := (convex_ball _ _).inter (convex_halfSpace_gt ν.isLinear _)
   have havoid (z) (hz : z ∈ S) (E) (hE : E ∈ C.walls) (hzE : z ∈ E) : False := by
@@ -145,10 +144,10 @@ theorem eq_of_wall_subset_of_pos (hC : C.support = Set.univ) {W P Q : Set V}
       (C.cellsOfCodimension_subset_cells_codimensionGE 1 hE) hzE⟩).2
     have hzpos : ν q < ν z := hz.2
     exact hzpos.ne' (ν.apply_eq_of_direction_le_ker hν hzW hqW)
-  have hSP := C.subset_interior_of_isPreconnected_of_forall_notMem_walls hC hP hS.isPreconnected
-    havoid ⟨u, ⟨hur, by simpa [map_sub] using huν⟩, hu⟩
+  have hSP := C.subset_interior_of_isPreconnected_of_forall_notMem_walls hP hS.isPreconnected
+    havoid ⟨u, ⟨hur, huν⟩, hu⟩
   exact C.eq_of_mem_intrinsicInterior hPC hQC
-    (interior_subset_intrinsicInterior (hSP ⟨hvr, by simpa [map_sub] using hvν⟩))
+    (interior_subset_intrinsicInterior (hSP ⟨hvr, hvν⟩))
     (interior_subset_intrinsicInterior hv)
 
 end TauCeti.FinitePolyhedralComplex

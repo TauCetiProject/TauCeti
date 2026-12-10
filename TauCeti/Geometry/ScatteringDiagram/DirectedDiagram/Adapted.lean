@@ -279,67 +279,55 @@ theorem pathProduct_def {x y : WallComplement (fun Q : C.walls => (Q : Set V))}
     (p : AdmissiblePLPath x y) :
     A.pathProduct p = D.levelPathProduct k (A.pathPrefunctor.mapPath p) := (rfl)
 
-/-- The product along a single-crossing segment is the simultaneous product of the
-active factors at its crossing parameter. -/
-theorem pathProduct_toPath_eq_noncommProd_of_singleton
-    {Q : C.walls} {x y : WallComplement (fun W : C.walls => (W : Set V))}
-    (e : x ⟶ y) {t : ℝ} (ht : crossings x y = {(Q, t)}) :
-    let a := A.pathPrefunctor.obj x
-    let b := A.pathPrefunctor.obj y
-    A.pathProduct e.toPath =
-      (crossingWalls a b t).noncommProd
-        (fun j => projection k (D.wall j).label ^
-          crossingExponent (h.realCharacter (D.wall j).normal (y.val - x.val)))
-        (crossingWalls_zpow_pairwise _ (D.commute_projection_of_affineSpan_eq k)
-          (A.pathPrefunctor.map e) t _) := by
-  rw [IsAdapted.pathProduct_def, Prefunctor.mapPath_toPath, levelPathProduct_def,
-    Quiver.Path.wallPathProduct_toPath]
-  rw [segmentPathProduct_eq_prod_of_crossingTimes _ _ _ _ [t] (by simp)]
-  · simp only [List.reverse_singleton, List.map_singleton, List.prod_singleton,
-      crossingEventProduct_eq_crossingWalls, wallCoverPrefunctor_obj_val]
-    -- The products have identical factors, and their commutativity proofs are irrelevant.
-    rfl
-  · intro s hs
-    obtain ⟨j, hj⟩ := (mem_orderedCrossingTimes _ _).mp hs
-    exact List.mem_singleton.mpr ((mem_crossings_wallCoverPrefunctor_iff_of_singleton
-      (fun j : D.active k => (D.wall j).isConvexPolyhedron.isClosed) A.wallCover ht j s).mp hj).2
-
 /-- Two positive single crossings of the same complex wall have the same path product. -/
-theorem pathProduct_toPath_eq_of_positive_crossings
+theorem pathProduct_toPath_eq_of_positive_single_crossings_same_wall
     {Q : C.walls}
     {x y x' y' : WallComplement (fun W : C.walls => (W : Set V))}
     (e : x ⟶ y) (e' : x' ⟶ y') {t t' : ℝ}
     (ht : crossings x y = {(Q, t)}) (ht' : crossings x' y' = {(Q, t')})
-    {ν : V →ₗ[ℝ] ℝ} (hν : ν.ker = (affineSpan ℝ (Q : Set V)).direction)
+    {ν : V →ₗ[ℝ] ℝ} (hν : (affineSpan ℝ (Q : Set V)).direction ≤ ν.ker)
     (hv : 0 < ν (y.val - x.val)) (hv' : 0 < ν (y'.val - x'.val)) :
     A.pathProduct e.toPath = A.pathProduct e'.toPath := by
-  let a := A.pathPrefunctor.obj x
-  let b := A.pathPrefunctor.obj y
-  let a' := A.pathPrefunctor.obj x'
-  let b' := A.pathPrefunctor.obj y'
   have hclosed (j : D.active k) : IsClosed (D.levelSupport k j) :=
     (D.wall j).isConvexPolyhedron.isClosed
-  have hs : crossingWalls a b t = crossingWalls a' b' t' := by
-    ext j
-    simp only [a, b, a', b', mem_crossingWalls,
-      mem_crossings_wallCoverPrefunctor_iff_of_singleton hclosed A.wallCover ht,
-      mem_crossings_wallCoverPrefunctor_iff_of_singleton hclosed A.wallCover ht', and_true]
-  rw [A.pathProduct_toPath_eq_noncommProd_of_singleton e ht,
-    A.pathProduct_toPath_eq_noncommProd_of_singleton e' ht']
-  refine Finset.noncommProd_congr hs (fun j hj => ?_) _
-  have hj' := (mem_crossingWalls _ _ _ _).mp hj
-  have hsub :=
-    ((mem_crossings_wallCoverPrefunctor_iff_of_singleton hclosed A.wallCover ht' j t').mp hj').1
-  have hle : ν.ker ≤ (h.realCharacter (D.wall j).normal).ker := by
-    rw [hν, ← (D.wall j).direction_support]
-    exact AffineSubspace.direction_le (affineSpan_mono ℝ hsub)
+  have htI := (mem_crossings x y Q t).mp (by simp [ht]) |>.1
+  let xD := A.pathPrefunctor.obj x
+  let yD := A.pathPrefunctor.obj y
+  let p := AffineMap.lineMap xD.val yD.val t
+  have hp : p ∉ singularSupport (D.levelSupport k) :=
+    (A.pathPrefunctor.map e).down.regular t htI
+  have hmem (j : D.active k) : p ∈ D.levelSupport k j ↔ (Q : Set V) ⊆ D.levelSupport k j := by
+    have hc : (j, t) ∈ crossings xD yD ↔ p ∈ D.levelSupport k j := by
+      simp only [p, mem_crossings, htI, true_and]
+    exact hc.symm.trans (by
+      simpa only [and_true] using
+        mem_crossings_wallCoverPrefunctor_iff_of_singleton hclosed A.wallCover ht j t)
+  let normal (j : D.active k) := h.realCharacter (D.wall j).normal
+  let label (j : D.active k) := projection k (D.wall j).label
+  have hproduct {a b : WallComplement (fun W : C.walls => (W : Set V))}
+      (f : a ⟶ b) {s : ℝ} (hs : crossings a b = {(Q, s)}) :
+      A.pathProduct f.toPath = germCrossingProduct normal label
+        (D.commute_projection_of_affineSpan_eq k) p (b.val - a.val) hp := by
+    rw [pathProduct_def, Prefunctor.mapPath_toPath, levelPathProduct_def,
+      Quiver.Path.wallPathProduct_toPath]
+    exact segmentPathProduct_eq_germCrossingProduct normal label _ hp (A.pathPrefunctor.map f)
+      (a := 1) zero_lt_one (by simp) (fun j u =>
+        (mem_crossings_wallCoverPrefunctor_iff_of_singleton hclosed A.wallCover hs j u).trans
+          (and_congr (hmem j).symm Iff.rfl))
+  rw [hproduct e ht, hproduct e' ht']
+  apply germCrossingProduct_congr
+  intro j hj
+  have hνne : ν ≠ 0 := fun he => hv.ne' (by simp [he])
+  have hker := Module.Dual.ker_eq_of_le_of_finrank_add_one ν hνne hν
+    (mem_cellsOfCodimension.mp Q.property).2
+  have hle : ν.ker ≤ (normal j).ker := by
+    rw [hker, show (normal j).ker = (affineSpan ℝ (D.levelSupport k j)).direction from
+      (D.wall j).direction_support.symm]
+    exact AffineSubspace.direction_le (affineSpan_mono ℝ ((hmem j).mp hj))
   obtain ⟨c, hcν⟩ :=
     Submodule.mem_span_singleton.mp (Module.Dual.mem_span_singleton_of_ker_le_ker hle)
-  have hexponent : crossingExponent (c * ν (y.val - x.val)) =
-      crossingExponent (c * ν (y'.val - x'.val)) :=
-    if_congr ((mul_pos_iff_of_pos_right hv).trans (mul_pos_iff_of_pos_right hv').symm) rfl rfl
   simp only [← hcν, LinearMap.smul_apply, smul_eq_mul]
-  exact congrArg (fun n : ℤ => projection k (D.wall j).label ^ n) hexponent
+  exact (mul_pos_iff_of_pos_right hv).trans (mul_pos_iff_of_pos_right hv').symm
 
 /-- The empty path has identity product. -/
 @[simp]
