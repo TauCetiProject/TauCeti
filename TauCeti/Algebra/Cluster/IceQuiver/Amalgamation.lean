@@ -243,14 +243,19 @@ private theorem sum_update_extendByZero_apply [DecidableEq A]
         (q a).fullMatrix.extendByZero (e a) (e a) i j +
         ((q a).mutation k).fullMatrix.extendByZero (e a) (e a) i j := by
   classical
-  rw [← Finset.add_sum_erase (f := fun b ↦
-        (Function.update q a ((q a).mutation k) b).fullMatrix.extendByZero (e b) (e b) i j)
-      _ (Finset.mem_univ a),
-    ← Finset.add_sum_erase (f := fun b ↦ (q b).fullMatrix.extendByZero (e b) (e b) i j)
-      _ (Finset.mem_univ a),
-    Function.update_self,
-    Finset.sum_congr rfl fun b hb ↦ by
-      rw [Function.update_of_ne (Finset.ne_of_mem_erase hb)]]
+  let f (b : A) := (q b).fullMatrix.extendByZero (e b) (e b) i j
+  let m := ((q a).mutation k).fullMatrix.extendByZero (e a) (e a) i j
+  have hup (b : A) :
+      (Function.update q a ((q a).mutation k) b).fullMatrix.extendByZero (e b) (e b) i j =
+        Function.update f a m b := by
+    by_cases h : b = a
+    · subst b
+      rw [Function.update_self, Function.update_self]
+    · rw [Function.update_of_ne h, Function.update_of_ne h]
+  rw [Finset.sum_congr rfl (fun b _ ↦ hup b), Finset.sum_update_of_mem (Finset.mem_univ a),
+    Finset.sdiff_singleton_eq_erase, ← Finset.add_sum_erase
+      (f := fun b ↦ (q b).fullMatrix.extendByZero (e b) (e b) i j) _ (Finset.mem_univ a)]
+  dsimp only [f, m]
   ring
 
 private theorem fullMatrix_mutation_amalgamate_apply [DecidableEq J] [DecidableEq A]

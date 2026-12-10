@@ -16,8 +16,9 @@ import Mathlib.Tactic.Ring
 For each signed letter `l : I ⊕ I` and symmetrizable integer matrix `A` with positive weights `s`
 satisfying `s i * A j i = s j * A i j`, Goncharov–Shen's all-frozen elementary quiver `J_∘(l)`
 has two vertices of colour `Sum.elim id id l` (at levels `0` and `1`, joined by an arrow of
-weight `±1`) and one vertex of every other colour (at level `0`, joined to those two vertices by
-half-arrows weighted by `A`).
+weight `±1`) and one level-zero vertex of every other colour. Half-arrows join a level-zero
+vertex of another colour to the two letter-colour vertices when the corresponding off-diagonal
+Cartan entries are nonzero.
 
 Amalgamating `J_∘(w[a])` along a double word `w : List (I ⊕ I)` via `List.bfzLetterVertexEmb`
 identifies successive boundary vertices of each colour and yields `List.bfzFrozenQuiver`.
@@ -190,7 +191,8 @@ theorem level_bfzRightBoundary (w : List (I ⊕ I)) (i : I) :
 
 /-- Embed the vertices of the `a`-th elementary factor `[w[a]]` into the vertices of `w` by
 shifting levels by the number of occurrences of that colour to the left of `a`. -/
-def bfzLetterVertexEmb (w : List (I ⊕ I)) (a : Fin w.length) : [w[a]].BfzVertex ↪ w.BfzVertex where
+def bfzLetterVertexEmb (w : List (I ⊕ I)) (a : Fin w.length) :
+    [w[a.val]].BfzVertex ↪ w.BfzVertex where
   toFun u := ⟨u.color, (w.take a).bfzColorCount u.color + u.level, by
     have htake : w.take (a.val + 1) <+: w := take_prefix _ _
     have hcnt : (w.take (a.val + 1)).bfzColorCount u.color ≤ w.bfzColorCount u.color :=
@@ -205,11 +207,15 @@ def bfzLetterVertexEmb (w : List (I ⊕ I)) (a : Fin w.length) : [w[a]].BfzVerte
     exact ⟨hc, Nat.add_left_cancel hl⟩
 
 /-- Embedding a factor vertex into `w` preserves its colour. -/
-theorem color_bfzLetterVertexEmb (w : List (I ⊕ I)) (a : Fin w.length) (u : [w[a]].BfzVertex) :
+@[simp]
+theorem color_bfzLetterVertexEmb (w : List (I ⊕ I)) (a : Fin w.length)
+    (u : [w[a.val]].BfzVertex) :
     (w.bfzLetterVertexEmb a u).color = u.color := (rfl)
 
 /-- Embedding a factor vertex into `w` shifts its level by the prefix colour count before `a`. -/
-theorem level_bfzLetterVertexEmb (w : List (I ⊕ I)) (a : Fin w.length) (u : [w[a]].BfzVertex) :
+@[simp]
+theorem level_bfzLetterVertexEmb (w : List (I ⊕ I)) (a : Fin w.length)
+    (u : [w[a.val]].BfzVertex) :
     (w.bfzLetterVertexEmb a u).level = (w.take a).bfzColorCount u.color + u.level := (rfl)
 
 /-- Adjacent elementary factors identify the right boundary of the left letter with the left
@@ -220,7 +226,8 @@ theorem bfzLetterVertexEmb_rightBoundary_eq_leftBoundary (w : List (I ⊕ I)) {a
       w.bfzLetterVertexEmb ⟨a + 1, ha⟩ ([w[a + 1]].bfzLeftBoundary i) := by
   rw [BfzVertex.ext_iff]
   refine ⟨rfl, ?_⟩
-  simp only [level_bfzLetterVertexEmb, color_bfzRightBoundary, level_bfzRightBoundary,
+  rw [level_bfzLetterVertexEmb, level_bfzLetterVertexEmb]
+  simp only [color_bfzRightBoundary, level_bfzRightBoundary,
     color_bfzLeftBoundary, level_bfzLeftBoundary, add_zero]
   rw [take_succ_eq_append_getElem (Nat.lt_of_succ_lt ha), bfzColorCount_append]
 
@@ -235,6 +242,27 @@ theorem bfzLetterVertexEmb_eq_iff (w : List (I ⊕ I)) (a : Fin w.length)
   constructor
   · rintro ⟨hc, hl⟩; exact ⟨hc, by rw [← hc]; exact hl⟩
   · rintro ⟨hc, hl⟩; exact ⟨hc, by rw [hc]; exact hl⟩
+
+/-- The elementary factor at `a` covers the levels between the prefix colour counts
+immediately before and after that letter, including both endpoints. -/
+theorem mem_range_bfzLetterVertexEmb_iff (w : List (I ⊕ I)) (a : Fin w.length)
+    (u : w.BfzVertex) :
+    u ∈ Set.range (w.bfzLetterVertexEmb a) ↔
+      (w.take a).bfzColorCount u.color ≤ u.level ∧
+        u.level ≤ (w.take (a.val + 1)).bfzColorCount u.color := by
+  have hcount : (w.take (a.val + 1)).bfzColorCount u.color =
+      (w.take a).bfzColorCount u.color + [w[a.val]].bfzColorCount u.color := by
+    rw [take_succ_eq_append_getElem a.isLt, bfzColorCount_append]
+  rw [hcount]
+  constructor
+  · rintro ⟨x, hx⟩
+    obtain ⟨hc, hl⟩ := (bfzLetterVertexEmb_eq_iff w a x u).1 hx
+    have hle := x.level_le
+    rw [hc] at hle
+    omega
+  · rintro ⟨hlo, hhi⟩
+    refine ⟨⟨u.color, u.level - (w.take a).bfzColorCount u.color, by omega⟩, ?_⟩
+    exact (bfzLetterVertexEmb_eq_iff w a _ u).2 ⟨rfl, Nat.add_sub_of_le hlo⟩
 
 private theorem ofPrefix_take_getElem_wordPrefix_length (w : List (I ⊕ I)) (a : Fin w.length) :
     (BfzVertex.ofPrefix (w.take a) w[a]
@@ -309,22 +337,10 @@ theorem bfzLetterVertexEmb_level_zero_of_color_eq_iff (w : List (I ⊕ I)) (a : 
 
 private theorem bfzLetterVertexEmb_of_color_ne_mp (w : List (I ⊕ I)) (a : Fin w.length)
     {u : w.BfzVertex} (hu : u.color ≠ Sum.elim id id w[a])
-    (hex : ∃ x : [w[a]].BfzVertex, w.bfzLetterVertexEmb a x = u) :
+    (hp : w.take (a.val + 1) <+: w) (hlen : (w.take (a.val + 1)).length = a.val + 1)
+    (hcnt : (w.take (a.val + 1)).bfzColorCount u.color = u.level) :
     u.wordPrefix.length < a.val + 1 ∧
       WithTop.some (a.val + 1) < u.successorPrefixLength := by
-  have htake : (w.take (a.val + 1)).bfzColorCount u.color = (w.take a).bfzColorCount u.color := by
-    rw [take_succ_eq_append_getElem a.isLt, bfzColorCount_append, bfzColorCount_cons,
-      bfzColorCount_nil, ite_eq_right (fun h ↦ hu h.symm)]
-    omega
-  have hp : w.take (a.val + 1) <+: w := take_prefix _ _
-  have hlen : (w.take (a.val + 1)).length = a.val + 1 := by
-    rw [length_take, Nat.min_eq_left a.isLt]
-  obtain ⟨x, hx⟩ := hex
-  rw [bfzLetterVertexEmb_eq_iff] at hx
-  have hx0 : x.level = 0 := Nat.eq_zero_of_le_zero <| by
-    have hle := x.level_le
-    rwa [hx.1, bfzColorCount_singleton_ne w[a] hu] at hle
-  have hcnt : (w.take (a.val + 1)).bfzColorCount u.color = u.level := by rw [htake]; omega
   have hle_len : u.wordPrefix.length ≤ a.val + 1 :=
     ((u.wordPrefix_isPrefix_iff hp).mpr hcnt.ge).length_le.trans_eq hlen
   have hu1 : u.wordPrefix.length < a.val + 1 := by
@@ -345,7 +361,7 @@ private theorem bfzLetterVertexEmb_of_color_ne_mp (w : List (I ⊕ I)) (a : Fin 
     by_contra! hle
     have hc' := bfzColorCount_le_of_prefix
       (prefix_of_prefix_length_le u'.wordPrefix_isPrefix hp (hle.trans_eq hlen.symm)) u.color
-    rw [hc, u'.bfzColorCount_wordPrefix, ← hc, htake] at hc'
+    rw [hc, u'.bfzColorCount_wordPrefix, ← hc, hcnt] at hc'
     omega
 
 /-- A vertex `u` of colour distinct from `w[a]` lies in the range of the `a`-th elementary
@@ -356,14 +372,17 @@ theorem bfzLetterVertexEmb_of_color_ne_iff (w : List (I ⊕ I)) (a : Fin w.lengt
     (∃ x : [w[a]].BfzVertex, w.bfzLetterVertexEmb a x = u) ↔
       u.wordPrefix.length < a.val + 1 ∧
         WithTop.some (a.val + 1) < u.successorPrefixLength := by
-  refine ⟨bfzLetterVertexEmb_of_color_ne_mp w a hu, ?_⟩
   have htake : (w.take (a.val + 1)).bfzColorCount u.color = (w.take a).bfzColorCount u.color := by
-    rw [take_succ_eq_append_getElem a.isLt, bfzColorCount_append, bfzColorCount_cons,
-      bfzColorCount_nil, ite_eq_right (fun h ↦ hu h.symm)]
-    omega
+    have hsingle := bfzColorCount_singleton_ne w[a] hu
+    rw [Fin.getElem_fin] at hsingle
+    rw [take_succ_eq_append_getElem a.isLt, bfzColorCount_append, hsingle, add_zero]
   have hp : w.take (a.val + 1) <+: w := take_prefix _ _
   have hlen : (w.take (a.val + 1)).length = a.val + 1 := by
     rw [length_take, Nat.min_eq_left a.isLt]
+  have hrange := mem_range_bfzLetterVertexEmb_iff w a u
+  rw [htake, ← le_antisymm_iff] at hrange
+  rw [← Set.mem_range, hrange, ← htake]
+  refine ⟨bfzLetterVertexEmb_of_color_ne_mp w a hu hp hlen, ?_⟩
   rintro ⟨hlt, hgt⟩
   have hle1 : u.level ≤ (w.take a).bfzColorCount u.color := by
     rw [← htake]
@@ -382,9 +401,7 @@ theorem bfzLetterVertexEmb_of_color_ne_iff (w : List (I ⊕ I)) (a : Fin w.lengt
       have := hsub.length_le
       rw [hlen] at this
       omega
-  refine ⟨⟨u.color, 0, Nat.zero_le _⟩, ?_⟩
-  rw [bfzLetterVertexEmb_eq_iff]
-  simp [le_antisymm hle1 hge1]
+  exact htake.trans (le_antisymm hge1 hle1)
 
 /-! ### Amalgamated all-frozen word quiver -/
 

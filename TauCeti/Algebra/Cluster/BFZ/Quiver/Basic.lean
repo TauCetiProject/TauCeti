@@ -444,25 +444,13 @@ private theorem fullMatrix_bfzFrozenQuiver_apply_of_isExchangeable_same_color
         rw [bfzExchangeMatrix_apply_of_gt w A u v hgt, ite_eq_right h2, ite_eq_right hni]
         simp
 
-private theorem sign_eq_one_or_neg_one {w : List (I ⊕ I)} (v : w.BfzVertex) :
-    (v.sign : ℚ) = 1 ∨ (v.sign : ℚ) = -1 := by
-  rw [BfzVertex.sign_def]; split <;> simp
-
 private theorem sign_eq_neg_of_ne {w : List (I ⊕ I)} {u v : w.BfzVertex} (hne : u.sign ≠ v.sign) :
     (u.sign : ℚ) = -(v.sign : ℚ) := by
-  rcases sign_eq_one_or_neg_one u with h | h <;> rcases sign_eq_one_or_neg_one v with h' | h'
-  · exact absurd (Int.cast_injective (α := ℚ) (h.trans h'.symm)) hne
-  · rw [h, h']; ring
-  · rw [h, h']
-  · exact absurd (Int.cast_injective (α := ℚ) (h.trans h'.symm)) hne
+  exact_mod_cast (Int.isUnit_eq_or_eq_neg u.isUnit_sign v.isUnit_sign).resolve_left hne
 
 private theorem sign_eq_of_ne_neg {w : List (I ⊕ I)} {u v : w.BfzVertex} (hne : u.sign ≠ -v.sign) :
     (u.sign : ℚ) = (v.sign : ℚ) := by
-  rcases sign_eq_one_or_neg_one u with h | h <;> rcases sign_eq_one_or_neg_one v with h' | h'
-  · rw [h, h']
-  · exact absurd (Int.cast_injective (α := ℚ) (by push_cast; linarith)) hne
-  · exact absurd (Int.cast_injective (α := ℚ) (by push_cast; linarith)) hne
-  · rw [h, h']
+  exact_mod_cast (Int.isUnit_eq_or_eq_neg u.isUnit_sign v.isUnit_sign).resolve_right hne
 
 private theorem bfzHalfContrib_sub_lt_none {w : List (I ⊕ I)} {u : w.BfzVertex}
     {v : w.BfzExchangeable} {v' : w.BfzVertex} (hv' : v.val.successor = some v')
@@ -845,28 +833,24 @@ theorem fullMatrix_bfzQuiver_singleton (A : Matrix I I ℤ) (s : I → ℤ)
     Fin.ext (Nat.lt_one_iff.mp (by have hb := b.isLt; simp only [length_singleton] at hb; omega))
   rw [Finset.sum_eq_single a₀ (fun b _ hb ↦ (hb (h0 b)).elim)
     (fun h ↦ (h (Finset.mem_univ _)).elim)]
-  have hl : ([l] : List (I ⊕ I))[a₀] = l := rfl
-  let x : [([l] : List (I ⊕ I))[a₀]].BfzVertex :=
-    ⟨u.color, u.level, by simpa [hl] using u.level_le⟩
-  let y : [([l] : List (I ⊕ I))[a₀]].BfzVertex :=
-    ⟨v.color, v.level, by simpa [hl] using v.level_le⟩
-  have hx : ([l] : List (I ⊕ I)).bfzLetterVertexEmb a₀ x = u := by
-    rw [bfzLetterVertexEmb_eq_iff]
-    exact ⟨rfl, by simp [x, a₀, bfzColorCount_nil]⟩
-  have hy : ([l] : List (I ⊕ I)).bfzLetterVertexEmb a₀ y = v := by
-    rw [bfzLetterVertexEmb_eq_iff]
-    exact ⟨rfl, by simp [y, a₀, bfzColorCount_nil]⟩
-  conv_lhs => rw [← hx, ← hy, Matrix.extendByZero_apply]
-  by_cases hu : u.color = Sum.elim id id l <;> by_cases hv : v.color = Sum.elim id id l
-  · exact (Matrix.bfzElementaryFullMatrix_apply_of_color_eq A ([l] : List (I ⊕ I))[a₀] hu hv).trans
-      (Matrix.bfzElementaryFullMatrix_apply_of_color_eq A l hu hv).symm
-  · exact (Matrix.bfzElementaryFullMatrix_apply_of_color_eq_ne A
-      ([l] : List (I ⊕ I))[a₀] hu hv).trans
-      (Matrix.bfzElementaryFullMatrix_apply_of_color_eq_ne A l hu hv).symm
-  · exact (Matrix.bfzElementaryFullMatrix_apply_of_color_ne_eq A
-      ([l] : List (I ⊕ I))[a₀] hu hv).trans
-      (Matrix.bfzElementaryFullMatrix_apply_of_color_ne_eq A l hu hv).symm
-  · exact (Matrix.bfzElementaryFullMatrix_apply_of_color_ne A ([l] : List (I ⊕ I))[a₀] hu hv).trans
-      (Matrix.bfzElementaryFullMatrix_apply_of_color_ne A l hu hv).symm
+  have hl : ([l] : List (I ⊕ I))[a₀] = l := by
+    rw [Fin.getElem_fin, getElem_singleton]
+  let transport (l' : I ⊕ I) (h : l' = l) (z : [l].BfzVertex) : [l'].BfzVertex :=
+    ⟨z.color, z.level, h.symm ▸ z.level_le⟩
+  have he (z : [l].BfzVertex) :
+      [l].bfzLetterVertexEmb a₀ (transport _ hl z) = z := by
+    apply BfzVertex.ext
+    · rw [color_bfzLetterVertexEmb]
+    · rw [level_bfzLetterVertexEmb]
+      simp [transport, a₀, bfzColorCount_nil]
+  have hmatrix (l' : I ⊕ I) (h : l' = l) :
+      A.bfzElementaryFullMatrix l' (transport l' h u) (transport l' h v) =
+        A.bfzElementaryFullMatrix l u v := by
+    subst l'
+    rfl
+  calc
+    _ = A.bfzElementaryFullMatrix _ (transport _ hl u) (transport _ hl v) := by
+      conv_lhs => rw [← he u, ← he v, Matrix.extendByZero_apply]
+    _ = _ := hmatrix _ hl
 
 end List
