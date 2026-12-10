@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Sobolev.Homogeneous
+public import TauCeti.Analysis.Sobolev.Homogeneous.Basic
 public import TauCeti.Analysis.Fourier.LpSpace.Modulation
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Norm

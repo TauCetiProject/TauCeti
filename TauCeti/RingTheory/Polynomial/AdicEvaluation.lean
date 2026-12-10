@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.RingTheory.Ideal.Operations
 public import Mathlib.RingTheory.Ideal.Quotient.Basic
@@ -19,6 +20,12 @@ When the derivative evaluates into an ideal at a point, polynomial evaluation im
 adic precision of an approximation to that point by one. This applies in particular to
 polynomials whose reduction is a power monomial with exponent zero in the quotient. Iterating
 evaluation gains one power of the ideal at each step along such an orbit.
+
+For a polynomial `Q` over a ring `O` with `Q ≡ X ^ q` modulo an element `π` and an `O`-algebra
+`A` in which `π ∣ q`, this gives the congruences for evaluation at `Q` in `A`: `Q(a) ≡ a ^ q`
+modulo `π` (`Polynomial.dvd_aeval_sub_pow`), `a ≡ b` modulo `π ^ i` with `i ≠ 0` implies
+`Q(a) ≡ Q(b)` modulo `π ^ (i + 1)` (`Polynomial.pow_succ_dvd_aeval_sub_aeval`), and its iterated
+form (`Polynomial.pow_succ_dvd_iterate_aeval_sub`).
 -/
 
 public section
@@ -73,5 +80,55 @@ theorem iterate_eval_sub_eval_mem_pow_succ (P : R[X]) {I : Ideal R} {x y : R}
     rw [Function.iterate_succ_apply', Function.iterate_succ_apply']
     exact P.eval_sub_eval_mem_pow_succ m.succ_ne_zero (hderiv m (Nat.lt_succ_self m))
       (ih fun k hk ↦ hderiv k (Nat.lt_succ_of_lt hk))
+
+section Algebra
+
+variable {O : Type*} [CommRing O] {A : Type*} [CommRing A] [Algebra O A] {π : O} {Q : O[X]}
+  {q : ℕ}
+
+/-- The congruence `Q ≡ X ^ q` modulo `π` over `O` gives the same congruence for the image of `Q`
+over an `O`-algebra `A`, modulo the image of `π`. -/
+theorem map_map_mk_eq_X_pow (hQ : Q.map (Ideal.Quotient.mk (Ideal.span {π})) = X ^ q) :
+    (Q.map (algebraMap O A)).map (Ideal.Quotient.mk (Ideal.span {algebraMap O A π})) = X ^ q := by
+  have hle : Ideal.span {π} ≤ (Ideal.span {algebraMap O A π}).comap (algebraMap O A) :=
+    (Ideal.span_singleton_le_iff_mem _).2
+      (Ideal.mem_comap.2 (Ideal.mem_span_singleton_self _))
+  rw [Polynomial.map_map, ← Ideal.quotientMap_comp_mk hle, ← Polynomial.map_map, hQ,
+    Polynomial.map_pow, map_X]
+
+/-- If `Q ≡ X ^ q` modulo `π`, then `Q(a) ≡ a ^ q` modulo `π` in every `O`-algebra. -/
+theorem dvd_aeval_sub_pow (hQ : Q.map (Ideal.Quotient.mk (Ideal.span {π})) = X ^ q) (a : A) :
+    algebraMap O A π ∣ aeval a Q - a ^ q := by
+  rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq, ← eval_map_algebraMap,
+    map_eval_of_map_eq_X_pow (map_map_mk_eq_X_pow hQ), map_pow]
+
+/-- If `Q ≡ X ^ q` modulo `π` and `π ∣ q`, then `a ≡ b` modulo `π ^ i` with `i ≠ 0` implies
+`Q(a) ≡ Q(b)` modulo `π ^ (i + 1)`. -/
+theorem pow_succ_dvd_aeval_sub_aeval (hq : algebraMap O A π ∣ (q : A))
+    (hQ : Q.map (Ideal.Quotient.mk (Ideal.span {π})) = X ^ q) {i : ℕ} (hi : i ≠ 0) {a b : A}
+    (h : algebraMap O A π ^ i ∣ a - b) :
+    algebraMap O A π ^ (i + 1) ∣ aeval a Q - aeval b Q := by
+  rw [← eval_map_algebraMap, ← eval_map_algebraMap, ← Ideal.mem_span_singleton,
+    ← Ideal.span_singleton_pow]
+  rw [← Ideal.mem_span_singleton, ← Ideal.span_singleton_pow] at h
+  exact (Q.map (algebraMap O A)).eval_sub_eval_mem_pow_succ hi
+    (derivative_eval_mem_of_map_eq_X_pow (Ideal.mem_span_singleton.2 hq)
+      (map_map_mk_eq_X_pow hQ) b) h
+
+/-- **Contraction.** If `Q ≡ X ^ q` modulo `π` and `π ∣ q`, then `a ≡ b` modulo `π` implies
+`Q_m(a) ≡ Q_m(b)` modulo `π ^ (m + 1)` for the `m`-fold iterate `Q_m` of evaluation at `Q`. -/
+theorem pow_succ_dvd_iterate_aeval_sub (hq : algebraMap O A π ∣ (q : A))
+    (hQ : Q.map (Ideal.Quotient.mk (Ideal.span {π})) = X ^ q) {a b : A}
+    (h : algebraMap O A π ∣ a - b) (m : ℕ) :
+    algebraMap O A π ^ (m + 1) ∣
+      (fun c ↦ aeval c Q)^[m] a - (fun c ↦ aeval c Q)^[m] b := by
+  have hP : (fun c ↦ aeval c Q) = (Q.map (algebraMap O A)).eval :=
+    funext fun c ↦ (eval_map_algebraMap Q c).symm
+  rw [hP, ← Ideal.mem_span_singleton, ← Ideal.span_singleton_pow]
+  rw [← Ideal.mem_span_singleton] at h
+  exact (Q.map (algebraMap O A)).iterate_eval_sub_eval_mem_pow_succ h m fun _ _ ↦
+    derivative_eval_mem_of_map_eq_X_pow (Ideal.mem_span_singleton.2 hq) (map_map_mk_eq_X_pow hQ) _
+
+end Algebra
 
 end Polynomial

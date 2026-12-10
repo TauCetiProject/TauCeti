@@ -6,11 +6,20 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Right.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Left.Representation
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Globular.Functor
 
 /-!
-# Vertical globular mates
+# Horizontal and vertical globular mates
+
+Removing the empty vertical boundaries from a horizontal globular square strips the right and
+inverse left unitors on `leftAdjointDoubleCategory`, and the left and inverse right unitors on
+`rightAdjointDoubleCategory`, giving a 2-cell between the evaluated horizontal paths; the
+inverse equivalences reinsert those unitors. Under `matesDoubleIso`, `mateEquiv_adjunction_id`
+carries one presentation directly to the other, giving an equivalence between horizontal
+globular right-adjoint squares and the ambient hom-categories that commutes with mates and
+horizontal pasting.
 
 Removing the empty horizontal boundaries from a left-adjoint globular square gives a
 2-cell from the right boundary's left adjoint to the left boundary's left adjoint. For a
@@ -42,6 +51,264 @@ namespace TauCeti.Bicategory.rightAdjointDoubleCategory
 open CategoryTheory CategoryTheory.Bicategory Quiver StrictDoubleCategory
 
 variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B] {a b : B}
+
+section Horizontal
+
+/-- Strip the empty vertical boundaries from a horizontal globular right-adjoint square.
+The left and right unitors identify its source `𝟙 a ≫ p.eval` with `p.eval` and its
+target `q.eval ≫ 𝟙 b` with `q.eval`. -/
+def horizontalCellEquiv (p q : Path a b) :
+    (rightAdjointDoubleCategory B).Cell p q
+        (@Path.nil B (adjunctionQuiver B) a) (@Path.nil B (adjunctionQuiver B) b) ≃
+      (p.eval ⟶ q.eval) :=
+  Iso.homCongr (λ_ p.eval) (ρ_ q.eval)
+
+/-- Removing the vertical unitors gives the underlying 2-cell in the original bicategory. -/
+theorem horizontalCellEquiv_apply (p q : Path a b)
+    (β : (rightAdjointDoubleCategory B).Cell p q
+      (@Path.nil B (adjunctionQuiver B) a) (@Path.nil B (adjunctionQuiver B) b)) :
+    horizontalCellEquiv p q β = (λ_ p.eval).inv ≫ β ≫ (ρ_ q.eval).hom := (rfl)
+
+/-- Reinsert the vertical unitors to form a horizontal globular right-adjoint square. -/
+theorem horizontalCellEquiv_symm_apply (p q : Path a b) (σ : p.eval ⟶ q.eval) :
+    (horizontalCellEquiv p q).symm σ = (λ_ p.eval).hom ≫ σ ≫ (ρ_ q.eval).inv := (rfl)
+
+/-- Taking mates sends a horizontal globular left-adjoint cell of `σ` to the horizontal
+globular right-adjoint cell of the same `σ`, via `mateEquiv_adjunction_id`. -/
+@[simp]
+theorem mates_map_horizontalCellEquiv_symm (p q : Path a b) (σ : p.eval ⟶ q.eval) :
+    (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory.horizontalCellEquiv p q).symm σ) =
+      (horizontalCellEquiv p q).symm σ := by
+  rw [mates_map, leftAdjointDoubleCategory.cellEquiv_horizontalCellEquiv_symm,
+    horizontalCellEquiv_symm_apply]
+  -- Normalize empty vertical paths to identity adjunctions before `mateEquiv_adjunction_id`.
+  change mateEquiv (Bicategory.Adjunction.id a) (Bicategory.Adjunction.id b)
+    ((ρ_ p.eval).hom ≫ σ ≫ (λ_ q.eval).inv) = _
+  exact mateEquiv_adjunction_id σ
+
+/-- On arbitrary horizontal paths, stripping unitors after taking mates agrees with stripping
+unitors on the left-adjoint horizontal globular cell. -/
+@[simp]
+theorem horizontalCellEquiv_mates_map (p q : Path a b)
+    (α : (leftAdjointDoubleCategory B).Cell p q
+      (@Path.nil B (adjunctionQuiver B) a) (@Path.nil B (adjunctionQuiver B) b)) :
+    horizontalCellEquiv p q ((matesDoubleIso B).hom.map α) =
+      leftAdjointDoubleCategory.horizontalCellEquiv p q α := by
+  obtain ⟨σ, rfl⟩ := (leftAdjointDoubleCategory.horizontalCellEquiv p q).symm.surjective α
+  rw [mates_map_horizontalCellEquiv_symm, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+
+/-- The inverse mate recovers the same stripped ambient 2-cell. -/
+@[simp]
+theorem horizontalCellEquiv_mates_inv_map (p q : Path a b)
+    (β : (rightAdjointDoubleCategory B).Cell p q
+      (@Path.nil B (adjunctionQuiver B) a) (@Path.nil B (adjunctionQuiver B) b)) :
+    leftAdjointDoubleCategory.horizontalCellEquiv p q ((matesDoubleIso B).inv.map β) =
+      horizontalCellEquiv p q β :=
+  (horizontalCellEquiv_mates_map p q ((matesDoubleIso B).inv.map β)).symm.trans
+    (congrArg (horizontalCellEquiv p q) (mates_map_inv_map β))
+
+/-- The inverse mate sends a horizontal globular right-adjoint cell of `σ` back to the
+horizontal globular left-adjoint cell of `σ`. -/
+@[simp]
+theorem mates_inv_map_horizontalCellEquiv_symm (p q : Path a b) (σ : p.eval ⟶ q.eval) :
+    (matesDoubleIso B).inv.map ((horizontalCellEquiv p q).symm σ) =
+      (leftAdjointDoubleCategory.horizontalCellEquiv p q).symm σ :=
+  (congrArg (matesDoubleIso B).inv.map
+    (mates_map_horizontalCellEquiv_symm p q σ)).symm.trans (mates_inv_map_map _)
+
+/-- The vertical identity square strips to the identity 2-cell. -/
+-- Not `@[simp]`: `rightAdjointDoubleCategory.vId` simplifies the LHS.
+theorem horizontalCellEquiv_vId (p : Path a b) :
+    horizontalCellEquiv p p ((rightAdjointDoubleCategory B).vId p) = 𝟙 p.eval := by
+  rw [← (horizontalCellEquiv p p).eq_symm_apply, horizontalCellEquiv_symm_apply,
+    vId, Category.id_comp]
+
+/-- Horizontal pasting of horizontal globular right-adjoint squares evaluates to horizontal
+composition of the stripped 2-cells, conjugated by `Path.evalComp`. -/
+theorem horizontalCellEquiv_hComp {a b c : B} {p q : Path a b} {p' q' : Path b c}
+    (α : (rightAdjointDoubleCategory B).Cell p q
+      (@Path.nil B (adjunctionQuiver B) a) (@Path.nil B (adjunctionQuiver B) b))
+    (β : (rightAdjointDoubleCategory B).Cell p' q'
+      (@Path.nil B (adjunctionQuiver B) b) (@Path.nil B (adjunctionQuiver B) c)) :
+    horizontalCellEquiv (p.comp p') (q.comp q')
+        ((rightAdjointDoubleCategory B).hComp α β) =
+      (Path.evalComp p p').hom ≫
+        horizontalCellEquiv p q α ▷ p'.eval ≫
+          q.eval ◁ horizontalCellEquiv p' q' β ≫
+            (Path.evalComp q q').inv := by
+  have hm : (matesDoubleIso B).inv.map ((rightAdjointDoubleCategory B).hComp α β) =
+      (leftAdjointDoubleCategory B).hComp ((matesDoubleIso B).inv.map α)
+        ((matesDoubleIso B).inv.map β) :=
+    eq_of_heq ((heq_of_eq ((matesDoubleIso B).inv.map_hComp α β)).trans
+      (DoubleCategoryStruct.Cell.cast_heq ..))
+  have hl := leftAdjointDoubleCategory.horizontalCellEquiv_hComp
+    ((matesDoubleIso B).inv.map α) ((matesDoubleIso B).inv.map β)
+  exact (horizontalCellEquiv_mates_inv_map (p.comp p') (q.comp q')
+      ((rightAdjointDoubleCategory B).hComp α β)).symm.trans
+    ((congrArg (leftAdjointDoubleCategory.horizontalCellEquiv (p.comp p') (q.comp q')) hm).trans
+      (hl.trans (by
+        congr 2
+        · exact congrArg (· ▷ p'.eval) (horizontalCellEquiv_mates_inv_map p q α)
+        · congr 1
+          exact congrArg (q.eval ◁ ·) (horizontalCellEquiv_mates_inv_map p' q' β))))
+
+variable (B)
+
+/-- Evaluate horizontal globular right-adjoint squares as genuine ambient 2-cells between
+evaluated paths. Its body is exposed because `p.edge.eval` indexes the mapped 2-cells. -/
+@[expose]
+def horizontalEvaluation (a b : B) :
+    (rightAdjointDoubleCategory B).HorizontalGlobular a b ⥤ (a ⟶ b) :=
+  (matesDoubleIso B).inv.horizontalGlobularFunctor a b ⋙
+    leftAdjointDoubleCategory.horizontalEvaluation B a b
+
+variable {B}
+
+@[simp]
+theorem horizontalEvaluation_obj (p : (rightAdjointDoubleCategory B).HorizontalGlobular a b) :
+    (horizontalEvaluation B a b).obj p = p.edge.eval := (rfl)
+
+/-- Horizontal globular evaluation strips the left and right vertical unitors. -/
+theorem horizontalEvaluation_map {p q : (rightAdjointDoubleCategory B).HorizontalGlobular a b}
+    (β : p ⟶ q) :
+    (horizontalEvaluation B a b).map β = horizontalCellEquiv p.edge q.edge β.cell :=
+  (leftAdjointDoubleCategory.horizontalEvaluation_map_eq_horizontalCellEquiv
+    (((matesDoubleIso B).inv.horizontalGlobularFunctor a b).map β)).trans
+    (horizontalCellEquiv_mates_inv_map p.edge q.edge β.cell)
+
+/-- The underlying cell of any horizontal globular morphism in `rightAdjointDoubleCategory`
+is its horizontal evaluation flanked by the left and inverse right unitors. -/
+theorem horizontalGlobular_cell
+    {p q : (rightAdjointDoubleCategory B).HorizontalGlobular a b} (β : p ⟶ q) :
+    β.cell =
+      (λ_ p.edge.eval).hom ≫ (horizontalEvaluation B a b).map β ≫ (ρ_ q.edge.eval).inv := by
+  rw [← (horizontalCellEquiv p.edge q.edge).symm_apply_apply β.cell,
+    horizontalCellEquiv_symm_apply]
+  exact congrArg (fun σ ↦ (λ_ p.edge.eval).hom ≫ σ ≫ (ρ_ q.edge.eval).inv)
+    (horizontalEvaluation_map β).symm
+
+variable (B)
+
+/-- Every ambient 2-cell between evaluated paths arises uniquely from a horizontal globular
+right-adjoint square. -/
+def fullyFaithfulHorizontalEvaluation (a b : B) :
+    (horizontalEvaluation B a b).FullyFaithful where
+  preimage {p q} σ := ⟨(horizontalCellEquiv p.edge q.edge).symm σ⟩
+  map_preimage {p q} σ := by
+    rw [horizontalEvaluation_map]
+    exact (horizontalCellEquiv p.edge q.edge).apply_symm_apply σ
+  preimage_map β := by
+    apply HorizontalGlobular.hom_ext
+    rw [horizontalEvaluation_map]
+    exact (horizontalCellEquiv _ _).symm_apply_apply β.cell
+
+/-- The preimage under `fullyFaithfulHorizontalEvaluation` inserts the vertical unitors. -/
+@[simp]
+theorem fullyFaithfulHorizontalEvaluation_preimage_cell
+    {p q : (rightAdjointDoubleCategory B).HorizontalGlobular a b}
+    (σ : (horizontalEvaluation B a b).obj p ⟶ (horizontalEvaluation B a b).obj q) :
+    ((fullyFaithfulHorizontalEvaluation B a b).preimage σ).cell =
+      (horizontalCellEquiv p.edge q.edge).symm σ := (rfl)
+
+instance (a b : B) : (horizontalEvaluation B a b).Full :=
+  (fullyFaithfulHorizontalEvaluation B a b).full
+
+instance (a b : B) : (horizontalEvaluation B a b).Faithful :=
+  (fullyFaithfulHorizontalEvaluation B a b).faithful
+
+instance (a b : B) : (horizontalEvaluation B a b).EssSurj where
+  mem_essImage f := ⟨⟨f.toPath⟩, ⟨Iso.refl f⟩⟩
+
+/-- Horizontal globular right-adjoint squares are equivalent to the ambient hom-category. -/
+instance (a b : B) : (horizontalEvaluation B a b).IsEquivalence where
+
+/-- Evaluating the mate of a horizontal globular left-adjoint morphism agrees with left-adjoint
+horizontal evaluation. -/
+@[simp]
+theorem horizontalEvaluation_mates_map {B : Type u} [CategoryTheory.Bicategory.{w, v} B] {a b : B}
+    {p q : (leftAdjointDoubleCategory B).HorizontalGlobular a b} (α : p ⟶ q) :
+    (horizontalEvaluation B a b).map
+        (((matesDoubleIso B).hom.horizontalGlobularFunctor a b).map α) =
+      (leftAdjointDoubleCategory.horizontalEvaluation B a b).map α :=
+  (horizontalEvaluation_map _).trans
+    ((horizontalCellEquiv_mates_map p.edge q.edge α.cell).trans
+      (leftAdjointDoubleCategory.horizontalEvaluation_map_eq_horizontalCellEquiv α).symm)
+
+/-- Taking mates followed by right-adjoint horizontal evaluation agrees with left-adjoint
+horizontal evaluation as an equality of functors. -/
+@[simp]
+theorem mates_horizontalEvaluation (a b : B) :
+    (matesDoubleIso B).hom.horizontalGlobularFunctor a b ⋙ horizontalEvaluation B a b =
+      leftAdjointDoubleCategory.horizontalEvaluation B a b := by
+  refine CategoryTheory.Functor.ext (fun _ ↦ rfl) ?_
+  intro p q α
+  -- `(matesDoubleIso B).hom` fixes objects definitionally (`transportIso` is not reducible).
+  erw [Functor.comp_map, eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
+  exact horizontalEvaluation_mates_map α
+
+variable {B}
+
+/-- If `β` has cell heterogeneously equal to the mate of a left-adjoint horizontal globular
+morphism `α` along equal boundary paths, then their horizontal evaluations are heterogeneously
+equal. -/
+theorem horizontalEvaluation_map_heq_of_mates_map_cell_heq
+    {p q : (leftAdjointDoubleCategory B).HorizontalGlobular a b}
+    {p' q' : (rightAdjointDoubleCategory B).HorizontalGlobular a b}
+    (hp : p.edge = p'.edge) (hq : q.edge = q'.edge)
+    {α : p ⟶ q} {β : p' ⟶ q'}
+    (h : (matesDoubleIso B).hom.map α.cell ≍ β.cell) :
+    (horizontalEvaluation B a b).map β ≍
+      (leftAdjointDoubleCategory.horizontalEvaluation B a b).map α := by
+  cases p; cases q; cases p'; cases q'
+  dsimp only at hp hq
+  subst hp hq
+  have hm : ((matesDoubleIso B).hom.horizontalGlobularFunctor a b).map α = β :=
+    HorizontalGlobular.hom_ext (eq_of_heq h)
+  refine heq_of_eq ?_
+  rw [← hm]
+  -- `(matesDoubleIso B).hom` fixes objects definitionally (`transportIso` is not reducible).
+  erw [horizontalEvaluation_mates_map]
+
+/-- Right-adjoint horizontal globular evaluation preserves pasting along `hCompFunctor`,
+conjugated by `Path.evalComp`. -/
+theorem horizontalEvaluation_hComp {a b c : B}
+    {p q : (rightAdjointDoubleCategory B).HorizontalGlobular a b}
+    {p' q' : (rightAdjointDoubleCategory B).HorizontalGlobular b c}
+    (α : p ⟶ q) (β : p' ⟶ q') :
+    (horizontalEvaluation B a c).map
+        ((rightAdjointDoubleCategory B).hCompFunctor.map (Prod.mkHom α β)) =
+      (Path.evalComp p.edge p'.edge).hom ≫
+        (horizontalEvaluation B a b).map α ▷ p'.edge.eval ≫
+          q.edge.eval ◁ (horizontalEvaluation B b c).map β ≫
+            (Path.evalComp q.edge q'.edge).inv := by
+  rw [horizontalEvaluation_map, horizontalEvaluation_map, horizontalEvaluation_map,
+    hCompFunctor_map_cell]
+  exact horizontalCellEquiv_hComp α.cell β.cell
+
+/-- Right-adjoint horizontal globular evaluation preserves right whiskering by a path. -/
+theorem horizontalEvaluation_hWhiskerRight {a b c : B}
+    {p q : (rightAdjointDoubleCategory B).HorizontalGlobular a b}
+    (α : p ⟶ q) (r : Path b c) :
+    (horizontalEvaluation B a c).map (((rightAdjointDoubleCategory B).hWhiskerRight r).map α) =
+      Path.whiskerRightEval ((horizontalEvaluation B a b).map α) r := by
+  rw [horizontalEvaluation_map, horizontalEvaluation_map, hWhiskerRight_map_cell]
+  refine (horizontalCellEquiv_hComp α.cell ((rightAdjointDoubleCategory B).vId r)).trans ?_
+  rw [horizontalCellEquiv_vId, whiskerLeft_id, Category.id_comp]
+  exact (Path.whiskerRightEval_def _ r).symm
+
+/-- Right-adjoint horizontal globular evaluation preserves left whiskering by a path. -/
+theorem horizontalEvaluation_hWhiskerLeft {a b c : B} (p : Path a b)
+    {q r : (rightAdjointDoubleCategory B).HorizontalGlobular b c} (α : q ⟶ r) :
+    (horizontalEvaluation B a c).map (((rightAdjointDoubleCategory B).hWhiskerLeft p).map α) =
+      Path.whiskerLeftEval p ((horizontalEvaluation B b c).map α) := by
+  rw [horizontalEvaluation_map, horizontalEvaluation_map, hWhiskerLeft_map_cell]
+  refine (horizontalCellEquiv_hComp ((rightAdjointDoubleCategory B).vId p) α.cell).trans ?_
+  rw [horizontalCellEquiv_vId, id_whiskerRight, Category.id_comp]
+  exact (Path.whiskerLeftEval_def p _).symm
+
+end Horizontal
+
+section Vertical
 
 /-- Remove the horizontal unitors from a right-adjoint vertical globular square. Unlike
 the left component, its right component points from the left boundary to the right one. -/
@@ -125,6 +392,39 @@ theorem verticalEvaluation_map_τr {l r : (rightAdjointDoubleCategory B).Vertica
       verticalCellEquiv l.edge r.edge β.cell := by
   erw [← Adj.Hom₂.conjugateEquiv_τl, verticalEvaluation_map_τl, Equiv.apply_symm_apply]
 
+/-- The underlying cell of any vertical globular morphism in `rightAdjointDoubleCategory`
+is the right component of its vertical evaluation flanked by the right and inverse left
+unitors. -/
+theorem verticalGlobular_cell
+    {l r : (rightAdjointDoubleCategory B).VerticalGlobular a b} (β : l ⟶ r) :
+    β.cell =
+      (ρ_ l.edge.evalAdjunction.r).hom ≫
+        ((verticalEvaluation B a b).map β).unop.τr ≫
+        (λ_ r.edge.evalAdjunction.r).inv :=
+  ((verticalCellEquiv l.edge r.edge).symm_apply_apply β.cell).symm.trans
+    (congrArg (verticalCellEquiv l.edge r.edge).symm (verticalEvaluation_map_τr β).symm)
+
+/-- If vertical evaluation agrees with a morphism `φ` up to endpoint equality transports, the
+underlying right-adjoint cell is `φ.unop.τr` flanked by the induced right-adjoint equality
+transports and the vertical globular unitors. -/
+theorem verticalGlobular_cell_eq_of_verticalEvaluation_eq
+    {l r : @Path B (adjunctionQuiver B) a b}
+    (β : (⟨l⟩ : (rightAdjointDoubleCategory B).VerticalGlobular a b) ⟶ ⟨r⟩)
+    {f₂ g₂ : (⟨a⟩ : Adj B) ⟶ ⟨b⟩}
+    (hf : l.evalAdjunction = f₂) (hg : r.evalAdjunction = g₂)
+    (φ : Opposite.op f₂ ⟶ Opposite.op g₂)
+    (h : (verticalEvaluation B a b).map β =
+      eqToHom (congrArg Opposite.op hf) ≫ φ ≫ eqToHom (congrArg Opposite.op hg.symm)) :
+    β.cell =
+      (ρ_ l.evalAdjunction.r).hom ≫
+        (eqToHom (congrArg Adj.Hom.r hf) ≫ φ.unop.τr ≫
+          eqToHom (congrArg Adj.Hom.r hg.symm)) ≫
+        (λ_ r.evalAdjunction.r).inv := by
+  subst hf hg
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at h ⊢
+  exact (verticalGlobular_cell β).trans
+    (congrArg (fun τ ↦ (ρ_ l.evalAdjunction.r).hom ≫ τ.unop.τr ≫ (λ_ r.evalAdjunction.r).inv) h)
+
 variable (B)
 
 /-- Every conjugate pair between the evaluated adjunctions is represented by a unique
@@ -172,18 +472,50 @@ instance (a b : B) : (verticalEvaluation B a b).IsEquivalence where
 theorem mates_verticalEvaluation (a b : B) :
     (matesDoubleIso B).hom.verticalGlobularFunctor a b ⋙ verticalEvaluation B a b =
       leftAdjointDoubleCategory.verticalEvaluation B a b := by
-  refine CategoryTheory.Functor.ext (fun _ ↦ rfl) ?_
-  intro l r α
-  erw [Functor.comp_map, eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
-  apply Quiver.Hom.unop_inj
-  apply Adj.hom₂_ext
-  erw [verticalEvaluation_map_τl, StrictDoubleFunctor.verticalGlobularFunctor_map_cell,
-    verticalCellEquiv_mates_map, Equiv.symm_apply_apply,
-    leftAdjointDoubleCategory.verticalEvaluation_map_τl,
-    VerticalGlobular.homEquiv_apply]
-  -- Compute the globular object wrappers before comparing their boundary-indexed cells.
-  dsimp only [StrictDoubleFunctor.verticalGlobularFunctor,
-    StrictDoubleFunctor.horizontalGlobularFunctor, StrictDoubleFunctor.transpose]
-  rfl
+  dsimp only [verticalEvaluation]
+  have h : ((matesDoubleIso B).hom.comp (matesDoubleIso B).inv).verticalGlobularFunctor a b =
+      (StrictDoubleFunctor.id (leftAdjointDoubleCategory B)).verticalGlobularFunctor a b :=
+    eq_of_heq (congr_arg_heq (fun F ↦ F.verticalGlobularFunctor a b)
+      (matesDoubleIso B).hom_inv_id)
+  -- `(matesDoubleIso B).hom` and `.inv` fix objects definitionally
+  -- (`transportIso` is not reducible).
+  erw [← Functor.assoc, ← StrictDoubleFunctor.comp_verticalGlobularFunctor, h,
+    StrictDoubleFunctor.id_verticalGlobularFunctor, Functor.id_comp]
+
+/-- Evaluating the mate of a vertical globular left-adjoint morphism agrees with left-adjoint
+vertical evaluation as full conjugate pairs. -/
+@[simp]
+theorem verticalEvaluation_mates_map {B : Type u} [CategoryTheory.Bicategory.{w, v} B] {a b : B}
+    {l r : (leftAdjointDoubleCategory B).VerticalGlobular a b} (α : l ⟶ r) :
+    (verticalEvaluation B a b).map
+        (((matesDoubleIso B).hom.verticalGlobularFunctor a b).map α) =
+      (leftAdjointDoubleCategory.verticalEvaluation B a b).map α := by
+  -- `(matesDoubleIso B).hom` fixes objects definitionally (`transportIso` is not reducible).
+  erw [← Functor.comp_map]
+  exact eq_of_heq (congr_arg_heq (fun F ↦ F.map α) (mates_verticalEvaluation B a b))
+
+variable {B} in
+/-- If `β` has cell heterogeneously equal to the mate of a left-adjoint vertical globular
+morphism `α` along equal boundary paths, then their vertical evaluations are heterogeneously
+equal. -/
+theorem verticalEvaluation_map_heq_of_mates_map_cell_heq
+    {l r : (leftAdjointDoubleCategory B).VerticalGlobular a b}
+    {l' r' : (rightAdjointDoubleCategory B).VerticalGlobular a b}
+    (hl : l.edge = l'.edge) (hr : r.edge = r'.edge)
+    {α : l ⟶ r} {β : l' ⟶ r'}
+    (h : (matesDoubleIso B).hom.map α.cell ≍ β.cell) :
+    (verticalEvaluation B a b).map β ≍
+      (leftAdjointDoubleCategory.verticalEvaluation B a b).map α := by
+  cases l; cases r; cases l'; cases r'
+  dsimp only at hl hr
+  subst hl hr
+  have hm : ((matesDoubleIso B).hom.verticalGlobularFunctor a b).map α = β :=
+    HorizontalGlobular.hom_ext (eq_of_heq h)
+  refine heq_of_eq ?_
+  rw [← hm]
+  -- `(matesDoubleIso B).hom` fixes objects definitionally (`transportIso` is not reducible).
+  erw [verticalEvaluation_mates_map]
+
+end Vertical
 
 end TauCeti.Bicategory.rightAdjointDoubleCategory
