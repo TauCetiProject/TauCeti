@@ -289,6 +289,73 @@ theorem TransportEquiv.symm {κ : Type*}
     (he : D.TransportEquiv E) : E.TransportEquiv D :=
   fun k => (he k).symm
 
+private theorem exists_levelPathProduct_eq_one_of_ball (k : ℕ) {a : V} {r : ℝ}
+    (hoff : ∀ z ∈ Metric.ball a r, ∀ j, z ∉ D.levelSupport k j)
+    {x y : WallComplement (D.levelSupport k)}
+    (hx : x.val ∈ Metric.ball a r) (hy : y.val ∈ Metric.ball a r) :
+    ∃ p : AdmissiblePLPath x y, D.levelPathProduct k p = 1 := by
+  simp only [levelPathProduct_def]
+  exact AdmissiblePLPath.exists_wallPathProduct_eq_one_of_segment_subset (W := D.levelSupport k)
+    (fun j => (D.wall j).isConvexPolyhedron) (fun j => (D.wall j).finrank_direction_add_one)
+    Metric.isOpen_ball (fun z hz j _ => hoff z hz j) ((convex_ball a r).segment_subset hx hy)
+
+private theorem exists_levelTransportShift {κ μ : Type*}
+    (E : DirectedDiagram (d := d) h H κ) (F : DirectedDiagram (d := d) h H μ)
+    (k : ℕ) (x : WallComplement (D.levelSupport k)) (x' : WallComplement (F.levelSupport k))
+    (hx : x.val = x'.val) :
+    ∃ (z : WallComplement (E.levelSupport k)) (u : WallComplement (D.levelSupport k))
+      (v : WallComplement (F.levelSupport k))
+      (p : AdmissiblePLPath x u) (q : AdmissiblePLPath x' v),
+      u.val = z.val ∧ z.val = v.val ∧ D.levelPathProduct k p = 1 ∧ F.levelPathProduct k q = 1 := by
+  let U := (⋂ j, (D.levelSupport k j)ᶜ) ∩ ⋂ j, (F.levelSupport k j)ᶜ
+  have hU : IsOpen U := (isOpen_iInter_of_finite fun j : D.active k =>
+    (D.wall j).isConvexPolyhedron.isClosed.isOpen_compl).inter
+      (isOpen_iInter_of_finite fun j : F.active k =>
+        (F.wall j).isConvexPolyhedron.isClosed.isOpen_compl)
+  have hxU : x.val ∈ U := ⟨mem_iInter.mpr x.notMem, hx ▸ mem_iInter.mpr x'.notMem⟩
+  obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hU x.val hxU
+  let := h.finiteDimensional
+  obtain ⟨z, hz, hzE⟩ := AffineSubspace.exists_dist_lt_genericLocus
+    (fun j => affineSpan ℝ (E.levelSupport k j))
+    (fun j => (affineSpan ℝ (E.levelSupport k j)).ne_top_of_finrank_direction_add_one_eq
+      (E.wall j).finrank_direction_add_one) x.val hr
+  have hD (a : V) (ha : a ∈ Metric.ball x.val r) (j : D.active k) :
+      a ∉ D.levelSupport k j := mem_iInter.mp (hball ha).1 j
+  have hF (a : V) (ha : a ∈ Metric.ball x.val r) (j : F.active k) :
+      a ∉ F.levelSupport k j := mem_iInter.mp (hball ha).2 j
+  let u : WallComplement (D.levelSupport k) := ⟨z, hD z hz⟩
+  let v : WallComplement (F.levelSupport k) := ⟨z, hF z hz⟩
+  obtain ⟨p, hp⟩ := D.exists_levelPathProduct_eq_one_of_ball k hD (y := u)
+    (Metric.mem_ball_self hr) hz
+  have hx' : x'.val ∈ Metric.ball x.val r := hx ▸ (Metric.mem_ball_self hr : x.val ∈ _)
+  obtain ⟨q, hq⟩ := F.exists_levelPathProduct_eq_one_of_ball k hF (y := v) hx' hz
+  exact ⟨⟨z, fun j hzj => hzE j (subset_affineSpan ℝ _ hzj)⟩, u, v, p, q, rfl, rfl, hp, hq⟩
+
+/-- Order-`k` transport equivalence is transitive, including at common endpoints of the
+outer diagrams that lie on an active wall of the middle diagram. -/
+theorem LevelTransportEquiv.trans {κ μ : Type*} {k : ℕ}
+    {D : DirectedDiagram (d := d) h H ι} {E : DirectedDiagram (d := d) h H κ}
+    {F : DirectedDiagram (d := d) h H μ}
+    (hDE : D.LevelTransportEquiv E k) (hEF : E.LevelTransportEquiv F k) :
+    D.LevelTransportEquiv F k := by
+  apply (D.levelTransportEquiv_iff F k).mpr
+  intro x y x' y' p q hx hy
+  obtain ⟨a, _, _, pa, qa, hDa, hFa, hpa, hqa⟩ := D.exists_levelTransportShift E F k x x' hx
+  obtain ⟨b, _, _, pb, qb, hDb, hFb, hpb, hqb⟩ := D.exists_levelTransportShift E F k y y' hy
+  obtain ⟨r⟩ := E.exists_levelPath k a b
+  have hleft := (D.levelTransportEquiv_iff E k).mp hDE ((pa.reverse.comp p).comp pb) r hDa hDb
+  have hright := (E.levelTransportEquiv_iff F k).mp hEF r ((qa.reverse.comp q).comp qb) hFa hFb
+  simpa only [levelPathProduct_comp, levelPathProduct_reverse, hpa, hpb, hqa, hqb,
+    inv_one, mul_one, one_mul] using hleft.trans hright
+
+/-- Transport equivalence is transitive at every cutoff. -/
+theorem TransportEquiv.trans {κ μ : Type*}
+    {D : DirectedDiagram (d := d) h H ι} {E : DirectedDiagram (d := d) h H κ}
+    {F : DirectedDiagram (d := d) h H μ}
+    (hDE : D.TransportEquiv E) (hEF : E.TransportEquiv F) : D.TransportEquiv F :=
+  (D.transportEquiv_iff F).mpr fun k =>
+    ((D.transportEquiv_iff E).mp hDE k).trans ((E.transportEquiv_iff F).mp hEF k)
+
 /-- A diagram is equivalent to itself at order `k` exactly when it is consistent at that order. -/
 @[simp]
 theorem levelTransportEquiv_self_iff (k : ℕ) : D.LevelTransportEquiv D k ↔ D.IsLevelConsistent k :=

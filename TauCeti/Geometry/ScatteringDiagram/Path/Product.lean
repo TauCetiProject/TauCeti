@@ -151,6 +151,13 @@ theorem crossingEventProduct_eq_prod (e : x ⟶ y) (t : ℝ) (l : List (ι × �
   exact (Finset.noncommProd_congr hs.symm (fun _ _ => rfl) _).trans
     (Finset.noncommProd_toFinset l _ _ hl)
 
+/-- The simultaneous crossing product can be computed in the order of the signed event's list. -/
+theorem crossingEventProduct_eq_prod_toList (e : x ⟶ y) (t : ℝ) :
+    crossingEventProduct ν label hcomm e t =
+      ((signedCrossingEvent ν x y t).toList.map fun a => label a.1 ^ a.2).prod :=
+  crossingEventProduct_eq_prod ν label hcomm e t _
+    (Finset.nodup_toList _) (fun _ => Finset.mem_toList)
+
 /-- An isolated signed crossing contributes precisely the corresponding power of its label. -/
 theorem crossingEventProduct_singleton (e : x ⟶ y) (t : ℝ) (a : ι × ℤ)
     (ha : signedCrossingEvent ν x y t = {a}) :
@@ -620,8 +627,7 @@ theorem segmentPathProduct_eq_prod_segmentCrossingEvents {u v : WallComplement W
   congr 2
   apply List.map_congr_left
   intro t _
-  exact crossingEventProduct_eq_prod ν label hcomm e t _
-    (Finset.nodup_toList _) (fun _ => Finset.mem_toList)
+  exact crossingEventProduct_eq_prod_toList ν label hcomm e t
 
 /-- Enumerate each simultaneous signed event in any finite-set order and multiply
 the events in reverse traversal order to compute polygonal transport. Commutation

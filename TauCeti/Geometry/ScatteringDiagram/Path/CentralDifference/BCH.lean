@@ -42,9 +42,8 @@ theorem log_crossingEventProduct (ν : ι → V →ₗ[ℝ] ℝ) (a : ι → BCH
     log (crossingEventProduct ν a ha e t) =
       ∑ j ∈ signedCrossingEvent ν x y t, j.2 • log (a j.1) := by
   let S := signedCrossingEvent ν x y t
-  rw [crossingEventProduct_eq_prod ν a ha e t S.toList
-    (Finset.nodup_toList _) (fun _ => Finset.mem_toList), log_list_prod]
-  · simp only [log_zpow, Finset.sum_map_toList, S]
+  rw [crossingEventProduct_eq_prod_toList, log_list_prod]
+  · simp only [log_zpow, Finset.sum_map_toList]
   · apply List.pairwise_of_forall_mem_list
     intro j hj k hk
     have hs (c : ι × ℤ) (hc : c ∈ S.toList) : c.1 ∈ crossingWalls x y t :=
@@ -79,13 +78,7 @@ theorem ofAdd_log_wallPathProduct_div_of_crossingEventProduct
     intro S hS
     obtain ⟨u, v, q, e, r, t, hp, ht, rfl⟩ :=
       (mem_signedCrossingEvents ν p S).mp (List.mem_reverse.mp hS)
-    let S := signedCrossingEvent ν u v t
-    have hprod (c : ι → BCHGroup L)
-        (hc : ∀ j k, affineSpan ℝ (W j) = affineSpan ℝ (W k) → Commute (c j) (c k)) :
-        crossingEventProduct ν c hc e t = prod c S :=
-      crossingEventProduct_eq_prod ν c hc e t S.toList
-        (Finset.nodup_toList _) (fun _ => Finset.mem_toList)
-    simpa only [hprod a ha, hprod b hb] using hab q e r t hp ht
+    simpa only [crossingEventProduct_eq_prod_toList, prod] using hab q e r t hp ht
   apply Multiplicative.toAdd.injective
   simp only [wallPathProduct_eq_prod_signedCrossingEvents, toAdd_ofAdd]
   rw [log_list_prod_div_prod _ (prod a) (prod b) heq, toAdd_list_sum, List.map_map]
@@ -98,8 +91,7 @@ theorem ofAdd_log_wallPathProduct_div_of_crossingEventProduct
       (hc : ∀ j k, affineSpan ℝ (W j) = affineSpan ℝ (W k) → Commute (c j) (c k)) :
       log (prod c (signedCrossingEvent ν u v t)) =
         ∑ j ∈ signedCrossingEvent ν u v t, j.2 • log (c j.1) := by
-    rw [← log_crossingEventProduct ν c hc e t, crossingEventProduct_eq_prod ν c hc e t _
-      (Finset.nodup_toList _) (fun _ => Finset.mem_toList)]
+    simpa only [crossingEventProduct_eq_prod_toList, prod] using log_crossingEventProduct ν c hc e t
   simp only [Function.comp_apply, toAdd_list_sum, List.map_map, hevent a ha, hevent b hb,
     Finset.sum_map_toList, ofAdd_sub, toAdd_zpow, toAdd_div, toAdd_ofAdd, smul_sub,
     Finset.sum_sub_distrib]
@@ -117,13 +109,12 @@ theorem ofAdd_log_wallPathProduct_div (ν : ι → V →ₗ[ℝ] ℝ) (a b : ι 
         (fun _ _ _ => Commute.all _ _) := by
   apply ofAdd_log_wallPathProduct_div_of_crossingEventProduct ν a b ha hb p
   intro u v _ e _ t _ ht
-  obtain ⟨-, -, u', v', e', -, -, he'⟩ := exists_segmentCrossingEvents_eq_singleton ν e ht
+  obtain ⟨-, -, u', v', e', -, -, he'⟩ :=
+    exists_segmentCrossingEvents_eq_singleton ν e ht zero_lt_one
   have hsingle (c : ι → BCHGroup L)
       (hc : ∀ j k, affineSpan ℝ (W j) = affineSpan ℝ (W k) → Commute (c j) (c k)) :
       segmentPathProduct ν c hc e' = crossingEventProduct ν c hc e t := by
-    rw [segmentPathProduct_eq_prod_segmentCrossingEvents, he',
-      crossingEventProduct_eq_prod ν c hc e t (signedCrossingEvent ν u v t).toList
-        (Finset.nodup_toList _) (fun _ => Finset.mem_toList)]
+    rw [segmentPathProduct_eq_prod_segmentCrossingEvents, he', crossingEventProduct_eq_prod_toList]
     simp
   simpa only [hsingle a ha, hsingle b hb] using hab e'
 

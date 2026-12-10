@@ -138,6 +138,12 @@ theorem incoming_iff_of_mem_rayDegrees {n : Γ} (hn : n ∈ W.ray.rayDegrees) :
     (recessionCone ℝ W.support).smul_mem_iff (by exact_mod_cast ha)]
   rfl
 
+/-- The direction of each degree on an outgoing wall's ray lies outside its recession cone. -/
+theorem Outgoing.notMem_recessionCone {W : DirectedWall (d := d) h H}
+    (hout : W.Outgoing) {n : Γ} (hn : n ∈ W.ray.rayDegrees) :
+    i (ρ n) ∉ recessionCone ℝ W.support :=
+  fun hmem => hout ((W.incoming_iff_of_mem_rayDegrees hn).mpr hmem)
+
 /-- A primitive degree killed by the projection gives an incoming wall. -/
 theorem incoming_of_degreeDirection_eq_zero (hz : ρ W.ray.generator = 0) : W.Incoming := by
   rw [Incoming, hz, map_zero]
