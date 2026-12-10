@@ -11,6 +11,7 @@ import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Map
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.LiftSimpleFunc
 import TauCeti.MeasureTheory.Function.LpSeminorm.DisjointSum
+import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 import TauCeti.MeasureTheory.OuterMeasure.AE
 
 /-!
@@ -269,26 +270,6 @@ section Inclusion
 
 variable [hθ : Fact (θ ∈ Ioo 0 1)] [Fact (1 ≤ p)]
 
-omit [Fintype ι] in
-/-- The cell function `∑ y, 𝟙_{f = y} M(y)` of the fibre second means of the nonzero values `y` of
-a simple function `f` with values in the second mean space is `‖f‖ₑ`. -/
-private theorem sum_indicator_secondMean_fiber_eq_eNorm [DecidableEq (C.MeanSpace θ p₀ p₁)]
-    (f : SimpleFunc α (C.MeanSpace θ p₀ p₁)) (a : α) :
-    ∑ y : f.range.filter (· ≠ 0), (f ⁻¹' {y.val}).indicator
-        (fun _ ↦ C.secondMean θ p₀ p₁ (MeanSpace.toSum y.val)) a = ‖f a‖ₑ := by
-  by_cases h : f a = 0
-  · rw [h, eNorm_zero]
-    refine Finset.sum_eq_zero fun y _ ↦ indicator_of_notMem (fun ha ↦ ?_) _
-    exact (Finset.mem_filter.1 y.property).2 ((mem_singleton_iff.1 ha).symm.trans h)
-  have hy : f a ∈ f.range.filter (· ≠ 0) := Finset.mem_filter.2 ⟨f.mem_range_self a, h⟩
-  rw [Finset.sum_eq_single (⟨f a, hy⟩ : f.range.filter (· ≠ 0))]
-  · rw [indicator_of_mem (show a ∈ f ⁻¹' {f a} from rfl), MeanSpace.toSum_apply,
-      ← MeanSpace.ofReal_norm, ofReal_norm]
-  · intro y _ hya
-    refine indicator_of_notMem (fun ha ↦ hya (Subtype.ext ?_)) _
-    exact (mem_singleton_iff.1 ha).symm
-  · simp
-
 variable [CompleteSpace X₀] [CompleteSpace X₁]
 
 variable (C) in
@@ -305,13 +286,13 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le
   classical
   have hp0 : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
   -- the cells `A y = f ⁻¹' {y}` of the nonzero values `y` of `f`, of finite measure
-  set S : Finset (C.MeanSpace θ p₀ p₁) := f.range.filter (· ≠ 0)
+  set S : Finset (C.MeanSpace θ p₀ p₁) := f.range.erase 0
   have hS (a : α) : f a ∉ S → f a = 0 := fun h ↦
-    not_not.1 fun h' ↦ h (Finset.mem_filter.2 ⟨f.mem_range_self a, h'⟩)
+    not_not.1 fun h' ↦ h (Finset.mem_erase.2 ⟨h', f.mem_range_self a⟩)
   set A : S → Set α := fun y ↦ f ⁻¹' {y.val}
   have hA (y : S) : MeasurableSet (A y) := f.measurableSet_fiber _
   have hμA (y : S) : μ (A y) ≠ ∞ := (SimpleFunc.measure_preimage_lt_top_of_memLp hp0 hp_top f
-    ((Lp.memLp g).ae_eq hfg) y.val (Finset.mem_filter.1 y.property).2).ne
+    ((Lp.memLp g).ae_eq hfg) y.val (Finset.ne_of_mem_erase y.property)).ne
   have hd : Pairwise (Function.onFun Disjoint A) := fun y y' hyy' ↦
     Disjoint.preimage f (disjoint_singleton.2 fun h ↦ hyy' (Subtype.ext h))
   set x : (C.bochnerCouple p₀ p₁ μ).SumSpace :=
@@ -320,7 +301,14 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le
   have hle : (C.bochnerCouple p₀ p₁ μ).secondMean θ p₀ p₁ x ≤ eLpNorm g p μ := by
     refine (secondMean_sum_bochnerIndicator_le hθ.out hp hA hμA hd _).trans_eq ?_
     rw [eLpNorm_congr_ae hfg, ← eLpNorm_eNorm _ f.aestronglyMeasurable]
-    exact congrArg (eLpNorm · p μ) (funext (sum_indicator_secondMean_fiber_eq_eNorm f))
+    refine congrArg (eLpNorm · p μ) (funext fun a ↦ ?_)
+    -- the cell function picks out the second mean of `f a`, which is `‖f a‖ₑ`
+    have h := f.sum_indicator_fiber_smul (𝕜 := ℝ≥0∞)
+      (w := fun y ↦ C.secondMean θ p₀ p₁ (MeanSpace.toSum y)) (by simp) a
+    simp only [← Set.indicator_smul_const_apply, one_smul] at h
+    rw [Finset.sum_coe_sort S fun y ↦ (f ⁻¹' {y}).indicator
+      (fun _ ↦ C.secondMean θ p₀ p₁ (MeanSpace.toSum y)) a, h, MeanSpace.toSum_apply,
+      ← MeanSpace.ofReal_norm, ofReal_norm]
   refine ⟨MeanSpace.mk x (mem_secondMeanDomain_iff.2 (hle.trans_lt (Lp.eLpNorm_lt_top g))), ?_,
     ?_⟩
   · rw [MeanSpace.toSum_apply, MeanSpace.toSumₗ_mk, map_sum,
