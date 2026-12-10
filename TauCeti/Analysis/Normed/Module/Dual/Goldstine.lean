@@ -154,7 +154,7 @@ theorem mem_closure_image_closedBall_of_precomp_precomp_eq (T : E →L[𝕜] F)
     rw [closure_image_inclusionInDoubleDualWeak_closedBall, map_zero, mem_preimage,
       StrongDual.toStrongDual_toWeakDual]
     exact (mem_closedBall_zero_iff (E := StrongDual 𝕜 (StrongDual 𝕜 E))).2 hr
-  have himg := image_closure_subset_closure_image T.continuous_toWeakDual_precomp_precomp
+  have himg := image_closure_subset_closure_image (WeakDual.continuous_precomp (precomp 𝕜 T))
     (mem_image_of_mem _ hΦ)
   simp only [StrongDual.toStrongDual_toWeakDual, hy, image_image,
     T.toWeakDual_precomp_precomp_inclusionInDoubleDualWeak] at himg
@@ -222,14 +222,11 @@ theorem exists_neBot_eventually_norm_le_and_forall_tendsto
     (S : ∀ k, E →L[𝕜] Z k) (z : ∀ k, Z k)
     (hz : ∀ k (f : StrongDual 𝕜 (Z k)), Φ (f.comp (S k)) = f (z k))
     {r : ℝ} (hr : ‖Φ‖ ≤ r) :
-    ∃ l : Filter E, l.NeBot ∧ (∀ᶠ x in l, ‖x‖ ≤ r) ∧ ∀ k, Tendsto (S k) l (𝓝 (z k)) := by
-  obtain ⟨l, hl, hle, ht⟩ :=
-    (TauCeti.exists_neBot_tendsto_iff_forall_finset_dist_lt (p := fun x : E ↦ ‖x‖ ≤ r)
-      (F := fun k x ↦ ‖S k x - z k‖) (x := fun _ ↦ (0 : ℝ))).2 fun s ε hε ↦ by
-    obtain ⟨x, hx, happrox⟩ := Φ.exists_norm_le_and_forall_norm_sub_lt
-      (fun k : s ↦ S k.val) (fun k : s ↦ z k.val) (fun k ↦ hz k.val) hr hε
-    exact ⟨x, hx, fun k hk ↦ by
-      simpa only [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _)] using happrox ⟨k, hk⟩⟩
-  exact ⟨l, hl, hle, fun k ↦ tendsto_iff_norm_sub_tendsto_zero.2 (ht k)⟩
+    ∃ l : Filter E, l.NeBot ∧ (∀ᶠ x in l, ‖x‖ ≤ r) ∧ ∀ k, Tendsto (S k) l (𝓝 (z k)) :=
+  (TauCeti.exists_neBot_tendsto_iff_forall_finset_dist_lt (p := fun x : E ↦ ‖x‖ ≤ r)
+    (F := fun k ↦ S k) (x := z)).2 fun s ε hε ↦ by
+  obtain ⟨x, hx, happrox⟩ := Φ.exists_norm_le_and_forall_norm_sub_lt
+    (fun k : s ↦ S k.val) (fun k : s ↦ z k.val) (fun k ↦ hz k.val) hr hε
+  exact ⟨x, hx, fun k hk ↦ by simpa only [dist_eq_norm] using happrox ⟨k, hk⟩⟩
 
 end StrongDual

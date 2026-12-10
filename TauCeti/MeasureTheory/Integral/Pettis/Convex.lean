@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.RCLike.Extend
 public import Mathlib.Topology.Semicontinuity.Basic
+public import TauCeti.MeasureTheory.Integral.Pettis.Basic
 public import TauCeti.MeasureTheory.Integral.WeakIntegralConvex
 import Mathlib.Analysis.Convex.Integral
 import Mathlib.Analysis.RCLike.Lemmas
@@ -46,6 +47,20 @@ functionals; a weak integral for the complex dual is also one for the real dual
 statement in the real space `X × ℝ`: the pair `(x, ∫ a, g (f a) ∂μ)` is a weak integral of
 `a ↦ (f a, g (f a))` (`TauCeti.strongDual_apply_prodMk_eq_integral`), and the values of this
 function lie in the closed convex epigraph of `g` over `C`.
+
+For a Pettis integrable `f` (`TauCeti.PettisIntegrable`) the Pettis integral is a weak integral,
+so these results specialize to the Pettis integral `TauCeti.pettisIntegral 𝕜 μ f` and to the
+Pettis average `(μ.real t)⁻¹ • pettisIntegral 𝕜 (μ.restrict t) f` over a set `t` of finite
+positive measure:
+* membership in closed convex sets (`Convex.pettisIntegral_mem`,
+  `Convex.inv_smul_pettisIntegral_restrict_mem`) and in the closed convex hull of the values
+  (`TauCeti.PettisIntegrable.pettisIntegral_mem_closedConvexHull_image`);
+* Jensen's inequality (`ConvexOn.map_pettisIntegral_le`,
+  `ConvexOn.map_inv_smul_pettisIntegral_restrict_le`);
+* convex detection by Pettis averages for an a.e. strongly measurable Pettis integrable function,
+  on semifinite measure spaces (`TauCeti.PettisIntegrable.ae_mem_of_pettis_set_averages`) and,
+  when `0 ∈ C`, on arbitrary ones
+  (`TauCeti.PettisIntegrable.ae_mem_of_pettis_set_averages_of_zero_mem`).
 
 ## References
 
@@ -167,3 +182,102 @@ theorem ConvexOn.map_le_setAverage_of_forall_strongDual_apply_eq_setAverage {t :
   have := NeZero.mk h0
   hg.map_le_average_of_forall_strongDual_apply_eq_average hgc hCc hfC hf hgi hx
 
+
+/-! ### The Pettis integral -/
+
+namespace TauCeti
+
+variable {t : Set α}
+
+/-- The Pettis integral of `f` against a probability measure lies in the closed convex hull of the
+values of `f` on any set of full measure. -/
+theorem PettisIntegrable.pettisIntegral_mem_closedConvexHull_image [IsProbabilityMeasure μ]
+    (hf : PettisIntegrable 𝕜 f μ) (ht : ∀ᵐ a ∂μ, a ∈ t) :
+    pettisIntegral 𝕜 μ f ∈ closedConvexHull ℝ (f '' t) :=
+  mem_closedConvexHull_image_of_forall_strongDual_apply_eq_integral ht
+    hf.weaklyIntegrable.integrable_apply hf.strongDual_apply_pettisIntegral
+
+/-- The Pettis average of `f` over a null-measurable set `t` of finite positive measure lies in the
+closed convex hull of the values of `f` on `t`. -/
+theorem PettisIntegrable.inv_smul_pettisIntegral_restrict_mem_closedConvexHull_image
+    (hf : PettisIntegrable 𝕜 f (μ.restrict t)) (htm : NullMeasurableSet t μ) (h0 : μ t ≠ 0)
+    (ht : μ t ≠ ∞) :
+    (μ.real t)⁻¹ • pettisIntegral 𝕜 (μ.restrict t) f ∈ closedConvexHull ℝ (f '' t) :=
+  convex_closedConvexHull.mem_of_forall_strongDual_apply_eq_setAverage isClosed_closedConvexHull
+    h0 ht ((ae_restrict_mem₀ htm).mono fun _ ha ↦ subset_closedConvexHull (mem_image_of_mem f ha))
+    hf.weaklyIntegrable.integrable_apply hf.strongDual_apply_inv_smul_pettisIntegral_restrict
+
+/-- **Convex detection by Pettis averages.** On a semifinite measure space, let `f` be Pettis
+integrable and a.e. strongly measurable. If the Pettis average of `f` over every measurable set of
+finite positive measure lies in a closed convex set `C`, then `f` takes values almost everywhere
+in `C`. Semifiniteness is stated explicitly as the existence of a measurable subset of finite
+positive measure in every measurable nonnull set. -/
+theorem PettisIntegrable.ae_mem_of_pettis_set_averages
+    (hμ : ∀ s, MeasurableSet s → μ s ≠ 0 → ∃ t ⊆ s, MeasurableSet t ∧ μ t ≠ 0 ∧ μ t < ∞)
+    (hf : PettisIntegrable 𝕜 f μ) (hfm : AEStronglyMeasurable f μ) (hC : Convex ℝ C)
+    (hCc : IsClosed C)
+    (hav : ∀ s, MeasurableSet s → μ s ≠ 0 → μ s < ∞ →
+      (μ.real s)⁻¹ • pettisIntegral 𝕜 (μ.restrict s) f ∈ C) :
+    ∀ᵐ a ∂μ, f a ∈ C :=
+  ae_mem_of_weak_set_averages hμ hfm hf.weaklyIntegrable.integrable_apply hC hCc
+    fun s hs h0 hfin ↦ ⟨_, hav s hs h0 hfin,
+      (hf.restrict hs.nullMeasurableSet).strongDual_apply_inv_smul_pettisIntegral_restrict⟩
+
+/-- **Convex detection by Pettis averages on an arbitrary measure space.** Let `f` be Pettis
+integrable and a.e. strongly measurable, and let `C` be a closed convex set containing `0`. If the
+Pettis average of `f` over every measurable set of finite positive measure lies in `C`, then `f`
+takes values almost everywhere in `C`. -/
+theorem PettisIntegrable.ae_mem_of_pettis_set_averages_of_zero_mem
+    (hf : PettisIntegrable 𝕜 f μ) (hfm : AEStronglyMeasurable f μ) (hC : Convex ℝ C)
+    (hCc : IsClosed C) (hzero : (0 : X) ∈ C)
+    (hav : ∀ s, MeasurableSet s → μ s ≠ 0 → μ s < ∞ →
+      (μ.real s)⁻¹ • pettisIntegral 𝕜 (μ.restrict s) f ∈ C) :
+    ∀ᵐ a ∂μ, f a ∈ C :=
+  ae_mem_of_weak_set_averages_of_zero_mem hfm hf.weaklyIntegrable.integrable_apply hC hCc hzero
+    fun s hs h0 hfin ↦ ⟨_, hav s hs h0 hfin,
+      (hf.restrict hs.nullMeasurableSet).strongDual_apply_inv_smul_pettisIntegral_restrict⟩
+
+end TauCeti
+
+open TauCeti
+
+variable {t : Set α}
+
+/-- The Pettis integral of a Pettis integrable function against a probability measure lies in every
+closed convex set containing almost every value of the function. -/
+theorem Convex.pettisIntegral_mem [IsProbabilityMeasure μ] (hC : Convex ℝ C) (hCc : IsClosed C)
+    (hfC : ∀ᵐ a ∂μ, f a ∈ C) (hf : PettisIntegrable 𝕜 f μ) : pettisIntegral 𝕜 μ f ∈ C :=
+  hC.mem_of_forall_strongDual_apply_eq_integral hCc hfC hf.weaklyIntegrable.integrable_apply
+    hf.strongDual_apply_pettisIntegral
+
+/-- The Pettis average of `f` over a set `t` of finite positive measure lies in every closed convex
+set containing the values of `f` at almost every point of `t`. -/
+theorem Convex.inv_smul_pettisIntegral_restrict_mem (hC : Convex ℝ C) (hCc : IsClosed C)
+    (h0 : μ t ≠ 0) (ht : μ t ≠ ∞) (hfC : ∀ᵐ a ∂μ.restrict t, f a ∈ C)
+    (hf : PettisIntegrable 𝕜 f (μ.restrict t)) :
+    (μ.real t)⁻¹ • pettisIntegral 𝕜 (μ.restrict t) f ∈ C :=
+  hC.mem_of_forall_strongDual_apply_eq_setAverage hCc h0 ht hfC
+    hf.weaklyIntegrable.integrable_apply hf.strongDual_apply_inv_smul_pettisIntegral_restrict
+
+/-- **Jensen's inequality for the Pettis integral.** Let `g` be convex and lower semicontinuous on
+a closed convex set `C`, `μ` a probability measure, and `f` a Pettis integrable function with
+values almost everywhere in `C` such that `g ∘ f` is integrable. Then
+`g (pettisIntegral 𝕜 μ f) ≤ ∫ a, g (f a) ∂μ`. -/
+theorem ConvexOn.map_pettisIntegral_le [IsProbabilityMeasure μ] {g : X → ℝ}
+    (hg : ConvexOn ℝ C g) (hgc : LowerSemicontinuousOn g C) (hCc : IsClosed C)
+    (hfC : ∀ᵐ a ∂μ, f a ∈ C) (hf : PettisIntegrable 𝕜 f μ) (hgi : Integrable (g ∘ f) μ) :
+    g (pettisIntegral 𝕜 μ f) ≤ ∫ a, g (f a) ∂μ :=
+  hg.map_le_integral_of_forall_strongDual_apply_eq_integral hgc hCc hfC
+    hf.weaklyIntegrable.integrable_apply hgi hf.strongDual_apply_pettisIntegral
+
+/-- **Jensen's inequality for Pettis averages.** Let `g` be convex and lower semicontinuous on a
+closed convex set `C`, and let `t` be a set of finite positive measure. If `f` is Pettis integrable
+on `t` and sends almost every point of `t` to `C`, and `g ∘ f` is integrable on `t`, then `g`
+of the Pettis average of `f` over `t` is at most `⨍ a in t, g (f a) ∂μ`. -/
+theorem ConvexOn.map_inv_smul_pettisIntegral_restrict_le {g : X → ℝ} (hg : ConvexOn ℝ C g)
+    (hgc : LowerSemicontinuousOn g C) (hCc : IsClosed C) (h0 : μ t ≠ 0) (ht : μ t ≠ ∞)
+    (hfC : ∀ᵐ a ∂μ.restrict t, f a ∈ C) (hf : PettisIntegrable 𝕜 f (μ.restrict t))
+    (hgi : IntegrableOn (g ∘ f) t μ) :
+    g ((μ.real t)⁻¹ • pettisIntegral 𝕜 (μ.restrict t) f) ≤ ⨍ a in t, g (f a) ∂μ :=
+  hg.map_le_setAverage_of_forall_strongDual_apply_eq_setAverage hgc hCc h0 ht hfC
+    hf.weaklyIntegrable.integrable_apply hgi hf.strongDual_apply_inv_smul_pettisIntegral_restrict

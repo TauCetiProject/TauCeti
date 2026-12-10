@@ -18,13 +18,13 @@ import TauCeti.Analysis.Convex.Majorization
 # The convex hull of the permutation orbit of a vector
 
 For a vector `w : ι → R`, its *permutation orbit* is the set of rearrangements `w ∘ σ` of its
-coordinates, and the convex hull of this orbit is the permutohedron of `w`. This file records two
+coordinates, and the convex hull of this orbit is the permutohedron of `w`. This file records
 facts about this convex hull.
 
 By Birkhoff's theorem every doubly stochastic matrix is a convex combination of permutation
-matrices, so the image `M *ᵥ w` of `w` under a doubly stochastic matrix `M` lies in the convex hull
-of the permutation orbit of `w`. This is how the diagonal of a symmetric operator in an orthonormal
-basis enters the permutohedron of its spectrum.
+matrices, so the images `M *ᵥ w` of `w` under the doubly stochastic matrices `M` are exactly the
+convex hull of the permutation orbit of `w`. This is how the diagonal of a symmetric operator in an
+orthonormal basis enters the permutohedron of its spectrum.
 
 If the coordinates of `w : ι → ℝ` are pairwise at distance at least `γ ≥ 0`, then every point `c`
 of the convex hull of its permutation orbit satisfies the displacement estimate
@@ -48,6 +48,10 @@ and its image under a transposition, so the transfer closure theorem applies.
 
 * `Matrix.mulVec_mem_convexHull_range_comp_perm`: if `M` is doubly stochastic, then `M *ᵥ w` lies
   in the convex hull of the permutation orbit of `w`.
+* `Matrix.image_mulVec_doublyStochastic`: the images of `w` under the doubly stochastic matrices
+  are exactly the convex hull of the permutation orbit of `w`.
+* `Equiv.comp_mem_convexHull_range_comp_perm_iff`: reindexing along an equivalence carries the
+  convex hull of the permutation orbit of `w` onto that of the reindexed vector.
 * `Equiv.Perm.comp_perm_mem_convexHull_range_comp_perm_iff`: the convex hull of a permutation
   orbit is permutation invariant.
 * `TauCeti.mul_sqrt_sum_sq_sub_le_sum_sub_mul_of_mem_convexHull`: the separated-coordinate
@@ -75,21 +79,52 @@ section Birkhoff
 variable {R ι : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R] [Fintype ι]
   [DecidableEq ι]
 
-/-- **Doubly stochastic images lie in the permutohedron.** If `M` is doubly stochastic, then
-`M *ᵥ w` lies in the convex hull of the rearrangements `w ∘ σ` of `w`. -/
-theorem Matrix.mulVec_mem_convexHull_range_comp_perm {M : Matrix ι ι R}
-    (hM : M ∈ doublyStochastic R ι) (w : ι → R) :
-    M *ᵥ w ∈ convexHull R (Set.range fun σ : Equiv.Perm ι ↦ w ∘ σ) := by
-  rw [← SetLike.mem_coe, doublyStochastic_eq_convexHull_permMatrix] at hM
+/-- **Doubly stochastic images of a vector form its permutohedron.** The images `M *ᵥ w` of `w`
+under the doubly stochastic matrices `M` are exactly the convex hull of the rearrangements
+`w ∘ σ` of `w`. -/
+theorem Matrix.image_mulVec_doublyStochastic (w : ι → R) :
+    (fun M : Matrix ι ι R ↦ M *ᵥ w) '' doublyStochastic R ι =
+      convexHull R (Set.range fun σ : Equiv.Perm ι ↦ w ∘ σ) := by
+  -- Birkhoff's theorem, and linearity of `M ↦ M *ᵥ w`.
   have hlin : IsLinearMap R fun A : Matrix ι ι R ↦ A *ᵥ w :=
     ⟨fun A B ↦ add_mulVec A B w, fun c A ↦ smul_mulVec c A w⟩
   have himage : (fun A : Matrix ι ι R ↦ A *ᵥ w) '' {σ.permMatrix R | σ : Equiv.Perm ι} =
       Set.range fun σ : Equiv.Perm ι ↦ w ∘ σ := by
     ext; simp [permMatrix_mulVec, eq_comm]
-  rw [← himage, ← hlin.image_convexHull]
-  exact Set.mem_image_of_mem _ hM
+  rw [doublyStochastic_eq_convexHull_permMatrix, hlin.image_convexHull, himage]
+
+/-- **Doubly stochastic images lie in the permutohedron.** If `M` is doubly stochastic, then
+`M *ᵥ w` lies in the convex hull of the rearrangements `w ∘ σ` of `w`. -/
+theorem Matrix.mulVec_mem_convexHull_range_comp_perm {M : Matrix ι ι R}
+    (hM : M ∈ doublyStochastic R ι) (w : ι → R) :
+    M *ᵥ w ∈ convexHull R (Set.range fun σ : Equiv.Perm ι ↦ w ∘ σ) :=
+  image_mulVec_doublyStochastic w ▸ Set.mem_image_of_mem _ hM
 
 end Birkhoff
+
+/-- Precomposition with an equivalence `f : κ ≃ ι` maps the convex hull of the permutation orbit
+of `w` into that of `w ∘ f`. -/
+private theorem comp_mem_convexHull_range_comp_perm {R ι κ : Type*} [Semiring R]
+    [PartialOrder R] {w x : ι → R} (f : κ ≃ ι)
+    (hx : x ∈ convexHull R (Set.range fun σ : Equiv.Perm ι ↦ w ∘ σ)) :
+    x ∘ f ∈ convexHull R (Set.range fun σ : Equiv.Perm κ ↦ (w ∘ f) ∘ σ) := by
+  have himage : LinearMap.funLeft R R f '' Set.range (fun σ : Equiv.Perm ι ↦ w ∘ σ) ⊆
+      Set.range fun σ : Equiv.Perm κ ↦ (w ∘ f) ∘ σ := by
+    rintro _ ⟨_, ⟨σ, rfl⟩, rfl⟩
+    exact ⟨f.symm.permCongr σ, by ext; simp [Equiv.permCongr_apply]⟩
+  refine convexHull_mono himage ?_
+  rw [← LinearMap.image_convexHull]
+  exact ⟨x, hx, rfl⟩
+
+/-- Reindexing along an equivalence `f : κ ≃ ι` carries the convex hull of the permutation orbit
+of `w` onto that of `w ∘ f`: `x ∘ f` lies in the latter exactly when `x` lies in the former. -/
+@[simp]
+theorem Equiv.comp_mem_convexHull_range_comp_perm_iff {R ι κ : Type*} [Semiring R]
+    [PartialOrder R] {w x : ι → R} (f : κ ≃ ι) :
+    x ∘ f ∈ convexHull R (Set.range fun σ : Equiv.Perm κ ↦ (w ∘ f) ∘ σ) ↔
+      x ∈ convexHull R (Set.range fun σ : Equiv.Perm ι ↦ w ∘ σ) := by
+  refine ⟨fun h ↦ ?_, comp_mem_convexHull_range_comp_perm f⟩
+  simpa [Function.comp_assoc] using comp_mem_convexHull_range_comp_perm f.symm h
 
 /-- The convex hull of the permutation orbit of `w` is invariant under permutations of the
 coordinates: `x ∘ τ` lies in it exactly when `x` does. -/
@@ -98,19 +133,17 @@ theorem Equiv.Perm.comp_perm_mem_convexHull_range_comp_perm_iff {R ι : Type*} [
     [PartialOrder R] {w x : ι → R} (τ : Equiv.Perm ι) :
     x ∘ τ ∈ convexHull R (Set.range fun σ : Equiv.Perm ι ↦ w ∘ σ) ↔
       x ∈ convexHull R (Set.range fun σ : Equiv.Perm ι ↦ w ∘ σ) := by
-  -- Precomposition with any `τ` maps the convex hull into itself.
-  have key (τ : Equiv.Perm ι) {x : ι → R}
-      (hx : x ∈ convexHull R (Set.range fun σ : Equiv.Perm ι ↦ w ∘ σ)) :
-      x ∘ τ ∈ convexHull R (Set.range fun σ : Equiv.Perm ι ↦ w ∘ σ) := by
-    have himage : LinearMap.funLeft R R τ '' Set.range (fun σ : Equiv.Perm ι ↦ w ∘ σ) ⊆
-        Set.range fun σ : Equiv.Perm ι ↦ w ∘ σ := by
-      rintro _ ⟨_, ⟨σ, rfl⟩, rfl⟩
-      exact ⟨σ * τ, rfl⟩
-    refine convexHull_mono himage ?_
-    rw [← LinearMap.image_convexHull]
-    exact ⟨x, hx, rfl⟩
-  refine ⟨fun h ↦ ?_, key τ⟩
-  simpa [Function.comp_assoc] using key τ⁻¹ h
+  -- The rearrangements of `w ∘ τ` are those of `w`.
+  have hrange : (Set.range fun σ : Equiv.Perm ι ↦ (w ∘ τ) ∘ σ) =
+      Set.range fun σ : Equiv.Perm ι ↦ w ∘ σ := by
+    ext v
+    constructor
+    · rintro ⟨σ, rfl⟩
+      exact ⟨τ * σ, by ext; simp⟩
+    · rintro ⟨σ, rfl⟩
+      exact ⟨τ⁻¹ * σ, by ext; simp⟩
+  have h := Equiv.comp_mem_convexHull_range_comp_perm_iff (R := R) (w := w) (x := x) τ
+  rwa [hrange] at h
 
 namespace TauCeti
 

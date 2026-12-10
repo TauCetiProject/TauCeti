@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.LocallyConvex.Polar
 public import TauCeti.Analysis.Normed.Module.FiniteDimension
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Relation
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # Conormal covectors of a map
@@ -240,12 +241,12 @@ theorem conormal_comp_diffeomorph (φ : P ≃ₘ⟮K, J⟯ Q) {i : Q → M} :
     ext u
     obtain ⟨v, rfl⟩ : ∃ v, mfderiv K J φ p v = u :=
       ⟨mfderiv J K φ.symm (φ p) u, φ.mfderiv_apply_mfderiv_symm_apply (by simp) p u⟩
-    rw [φ.mfderiv_comp_diffeomorph (by simp)] at hann
+    rw [(φ.isLocalDiffeomorph p).mfderiv_comp (by simp)] at hann
     exact DFunLike.congr_fun hann v
   · rintro ⟨q, rfl, hann⟩
     obtain ⟨p, rfl⟩ : ∃ p, φ p = q := φ.surjective q
     refine ⟨p, rfl, ?_⟩
-    rw [φ.mfderiv_comp_diffeomorph (by simp), ← ContinuousLinearMap.comp_assoc, hann,
+    rw [(φ.isLocalDiffeomorph p).mfderiv_comp (by simp), ← ContinuousLinearMap.comp_assoc, hann,
       ContinuousLinearMap.zero_comp]
 
 /-- **Cotangent lifts carry conormal sets to conormal sets.** For a diffeomorphism `h : M → M₂`,

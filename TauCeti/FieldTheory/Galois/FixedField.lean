@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
 public import TauCeti.Algebra.Group.Subgroup.ZPowers
+import TauCeti.FieldTheory.Normal.Embeddings
 import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.RingTheory.Invariant.Basic
 import Mathlib.Topology.Algebra.OpenSubgroup
@@ -94,6 +95,8 @@ the closure of `H`.
 * `IntermediateField.fixingSubgroup_fixedField_of_finite`
 * `IntermediateField.finiteDimensional_fixedField` and `IntermediateField.isGalois_fixedField`:
   Artin's theorem on the fixed field of a finite subgroup, with no hypothesis on `M / K`
+* `IntermediateField.finiteIndex_fixingSubgroup`: a finite-degree intermediate field has a
+  finite-index fixing subgroup
 * `IntermediateField.finite_of_finiteDimensional_fixedField`
 * `IntermediateField.fixedField_le_iff_fixingSubgroup_le_of_isClosed` and
   `IntermediateField.finiteDimensional_fixedField_of_isOpen`: the infinite Galois correspondence
@@ -131,6 +134,8 @@ the closure of `H`.
 * `TauCeti.apply_fixedField_stabilizer_smul` and
   `TauCeti.apply_fixedField_stabilizer_out_of_injective`: every `K`-algebra isomorphism invariant
   of intermediate fields is constant along orbits and along equivariant injections
+* `TauCeti.zpowers_eq_top_of_range_eq_fixedPoints`: an automorphism with fixed field `K` generates
+  `M ≃ₐ[K] M`
 -/
 
 public section
@@ -197,7 +202,7 @@ theorem fixingSubgroup_fixedField_of_finite (H : Subgroup (M ≃ₐ[K] M)) [Fini
   refine le_antisymm (fun σ hσ ↦ ?_) ((le_fixedField_iff_le_fixingSubgroup _ _).mp le_rfl)
   rw [mem_fixingSubgroup_iff] at hσ
   obtain ⟨g, hg⟩ := FixedPoints.toAlgAut_surjective H M
-    (AlgEquiv.ofRingEquiv (f := σ.toRingEquiv) fun x ↦ hσ x x.property)
+    (AlgEquiv.ofCommutes (e := σ.toRingEquiv) fun x ↦ hσ x x.property)
   have hgσ : (g : M ≃ₐ[K] M) = σ := AlgEquiv.ext fun z ↦ congrArg (fun τ ↦ τ z) hg
   exact hgσ ▸ g.property
 
@@ -441,6 +446,15 @@ of the automorphism group of the finite extension `M / E`. -/
 instance finite_fixingSubgroup (E : IntermediateField K M) [FiniteDimensional E M] :
     Finite (fixingSubgroup E) :=
   .of_equiv _ (fixingSubgroupEquiv E).symm.toEquiv
+
+/-- The fixing subgroup of a finite-degree intermediate field has finite index, with no
+hypothesis on `M / K`. -/
+instance finiteIndex_fixingSubgroup (E : IntermediateField K M) [FiniteDimensional K E] :
+    E.fixingSubgroup.FiniteIndex := by
+  rw [← E.fieldRange_val, ← TauCeti.FieldTheory.stabilizer_algHom_eq_fixingSubgroup E.val]
+  have : Finite ((M ≃ₐ[K] M) ⧸ MulAction.stabilizer (M ≃ₐ[K] M) E.val) :=
+    .of_equiv _ (MulAction.orbitEquivQuotientStabilizer (M ≃ₐ[K] M) E.val)
+  exact Subgroup.finiteIndex_of_finite_quotient
 
 /-- **A group of automorphisms whose fixed field has finite codegree is finite.** Thus a subgroup
 of `K`-automorphisms cannot be infinite when `M` is finite over its fixed field. -/
@@ -926,5 +940,17 @@ theorem finrank_fixedField_stabilizer_out (K : Type*) [Field K] {M X : Type*}
         Module.finrank K (IntermediateField.fixedField
           (MulAction.stabilizer (M ≃ₐ[K] M) x)) :=
   apply_fixedField_stabilizer_out K (fun e ↦ e.toLinearEquiv.finrank_eq) hx
+
+/-- If `σ : M ≃ₐ[K] M` has fixed field `K` in a finite-dimensional extension `M/K`, then `σ`
+generates `M ≃ₐ[K] M`. -/
+theorem zpowers_eq_top_of_range_eq_fixedPoints {K M : Type*} [Field K] [Field M] [Algebra K M]
+    [FiniteDimensional K M] {σ : M ≃ₐ[K] M}
+    (hσ : Set.range (algebraMap K M) = Function.fixedPoints σ) :
+    Subgroup.zpowers σ = ⊤ := by
+  ext τ; simp only [Subgroup.mem_top, iff_true]
+  refine (IntermediateField.fixingSubgroup_fixedField (Subgroup.zpowers σ)).le fun a ↦ ?_
+  obtain ⟨y, hy⟩ : (a : M) ∈ Set.range (algebraMap K M) :=
+    hσ.ge (a.property ⟨σ, Subgroup.mem_zpowers σ⟩)
+  simp [← hy]
 
 end TauCeti

@@ -16,7 +16,9 @@ import TauCeti.Analysis.Real.Sqrt
 # Normalizing continuous linear equivalences
 
 The file also bounds the inverse of a continuous linear equivalence from a quadratic lower
-bound on the equivalence itself.
+bound on the equivalence itself. `ContinuousLinearEquiv.isBounded_image_iff` shows that
+continuous semilinear equivalences over isometrically isomorphic fields preserve and reflect
+norm-bounded sets, using their Lipschitz bounds in both directions.
 
 Rescaling a continuous linear equivalence `T` between normed spaces by a nonzero scalar does not
 change `‖T‖ * ‖T⁻¹‖`. Using Mathlib's `rescale_to_shell`, every equivalence
@@ -34,12 +36,26 @@ For two continuous linear equivalences `e` and `e'`, the resolvent identity
 (`ContinuousLinearEquiv.norm_coe_symm_sub_coe_symm_le`, the equivalence form of
 `ContinuousLinearMap.IsInvertible.norm_inverse_sub_inverse_le`): under uniform bounds on the
 inverses, inversion is Lipschitz, as in the dependence of the solution operator of a linear problem
-on its coefficients.
+on its coefficients. A map read as a continuous linear map `L` through equivalences `e₁` and `e₂`
+is bounded by `‖e₂⁻¹‖ ‖L‖ ‖e₁‖` (`ContinuousLinearEquiv.norm_apply_le_of_apply_eq`).
 -/
 
 public section
 
 namespace ContinuousLinearEquiv
+
+/-- A continuous semilinear equivalence over isometrically isomorphic nontrivially normed fields
+preserves and reflects norm-bounded sets. -/
+@[simp]
+theorem isBounded_image_iff {K L E F : Type*} [NontriviallyNormedField K]
+    [NontriviallyNormedField L] [SeminormedAddCommGroup E] [NormedSpace K E]
+    [SeminormedAddCommGroup F] [NormedSpace L F] {σ : K →+* L} {τ : L →+* K}
+    [RingHomInvPair σ τ] [RingHomInvPair τ σ] [RingHomIsometric σ]
+    (e : E ≃SL[σ] F) {s : Set E} :
+    Bornology.IsBounded (e '' s) ↔ Bornology.IsBounded s := by
+  have : RingHomIsometric τ := RingHomIsometric.inv σ
+  refine ⟨fun h ↦ ?_, e.lipschitzWith.isBounded_image⟩
+  simpa only [e.symm_image_image] using e.symm.lipschitzWith.isBounded_image h
 
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F]
@@ -184,5 +200,20 @@ theorem norm_coe_symm_sub_coe_symm_le_of_le {e e' : E ≃L[𝕜] F} {C D : ℝ}
   (e.norm_coe_symm_sub_coe_symm_le e').trans <| mul_le_mul
     (mul_le_mul he hD (norm_nonneg _) ((norm_nonneg _).trans he)) he' (norm_nonneg _)
     (mul_nonneg ((norm_nonneg _).trans he) ((norm_nonneg _).trans hD))
+
+/-- A map `g : E → E'` that reads as a continuous linear map `L : F →L[𝕜] F'` through continuous
+linear equivalences `e₁ : E ≃L[𝕜] F` and `e₂ : E' ≃L[𝕜] F'`, that is `e₂ ∘ g = L ∘ e₁`, is bounded
+by `‖e₂⁻¹‖ ‖L‖ ‖e₁‖`. -/
+theorem norm_apply_le_of_apply_eq {E' F' : Type*} [SeminormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    [SeminormedAddCommGroup F'] [NormedSpace 𝕜 F'] {e₁ : E ≃L[𝕜] F} {e₂ : E' ≃L[𝕜] F'}
+    {g : E → E'} {L : F →L[𝕜] F'} (hg : ∀ v, e₂ (g v) = L (e₁ v)) (v : E) :
+    ‖g v‖ ≤ ‖(e₂.symm : F' →L[𝕜] E')‖ * ‖L‖ * ‖(e₁ : E →L[𝕜] F)‖ * ‖v‖ := by
+  have hv : g v = ((e₂.symm : F' →L[𝕜] E').comp (L.comp (e₁ : E →L[𝕜] F))) v :=
+    e₂.injective (by simp [hg])
+  rw [hv, mul_assoc _ ‖L‖]
+  refine (ContinuousLinearMap.le_opNorm _ v).trans ?_
+  gcongr
+  exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+    (by gcongr; exact ContinuousLinearMap.opNorm_comp_le _ _)
 
 end ContinuousLinearEquiv

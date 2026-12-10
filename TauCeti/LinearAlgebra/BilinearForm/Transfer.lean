@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.Hom
 public import Mathlib.RingTheory.Trace.Basic
 public import TauCeti.Algebra.Algebra.Frobenius.DivisionRing
-public import TauCeti.LinearAlgebra.BilinearForm.Prod
+public import TauCeti.LinearAlgebra.BilinearForm.PiSimilitude
 
 /-!
 # Transfer of bilinear forms along a linear functional
@@ -43,6 +43,18 @@ endomorphisms is an `F`-similitude of `Ψ` with multiplier `c : F` exactly when 
 similitude of `ψ i` with the common multiplier `algebraMap F K c`; so independent multipliers in
 `K` do not give similitudes of `Ψ`.
 
+On groups, regarding a `K`-linear automorphism as an `F`-linear one embeds the similitudes of `B`
+with multipliers in `Fˣ` into the similitude group of the transfer `f ∘ B`, keeping the
+multiplier. Along a nonzero functional its image consists of the `K`-linear similitudes. Composed
+with the block-diagonal embedding `LinearMap.BilinForm.piSimilitudeHom`, this embeds the group of
+families `(gᵢ)` of similitudes of the `ψ i` with one common multiplier `c ∈ Fˣ` into the
+similitude group of `Ψ`, with image the similitudes of `Ψ` acting block-diagonally by `K`-linear
+automorphisms. For the trace of a finite separable extension and nondegenerate alternating `ψ i`
+this is the restriction-of-scalars embedding of a product of symplectic similitude groups with a
+common multiplier into the symplectic similitude group of `Ψ`. The multiplier is part of an
+element of these groups, so the embedding is injective also for the empty family and the zero
+space.
+
 ## Main declarations
 
 * `LinearMap.compBilinForm_injective`: transfer along a nonzero functional is injective.
@@ -65,6 +77,16 @@ similitude of `ψ i` with the common multiplier `algebraMap F K c`; so independe
 * `LinearMap.compl₁₂_compBilinForm_pi_piMap_eq_smul_iff`: for a nonzero functional, the
   similitudes of the transferred orthogonal sum given by families of `K`-linear maps are the
   families of similitudes with one common multiplier from `F`.
+* `LinearMap.compl₁₂_compBilinForm_pi_piMap_eq_smul_iff_eq_algebraMap`: a family of similitudes
+  of nonzero forms with multipliers `d i : K` is a similitude of the transferred orthogonal sum with
+  multiplier `c : F` exactly when every `d i` equals `c`.
+* `LinearMap.compBilinFormSimilitudeHom`: restriction of scalars from the similitudes of `B` with
+  multipliers in `Fˣ` to the similitude group of `f ∘ B`, injective
+  (`LinearMap.compBilinFormSimilitudeHom_injective`), with image the `K`-linear similitudes along a
+  nonzero functional (`LinearMap.mem_range_compBilinFormSimilitudeHom_iff`).
+* `LinearMap.mem_range_compBilinFormSimilitudeHom_comp_piSimilitudeHom_iff`: the image of the
+  restriction-of-scalars embedding of the common-multiplier similitudes of a family consists of the
+  block-diagonal `K`-linear similitudes of the transferred orthogonal sum.
 
 ## References
 
@@ -139,6 +161,39 @@ theorem compl₁₂_compBilinForm {N : Type*} [AddCommMonoid N] [Module K N] [Mo
   ext x y
   simp
 
+/-- A similitude `(g, c)` of `B` with multiplier `c ∈ Fˣ` is, after restriction of scalars to `F`,
+a similitude of every transfer `f ∘ B` with the same multiplier. -/
+theorem restrictScalars_mem_similitudeGroup_compBilinForm (f : K →ₗ[F] F) {B : BilinForm K M}
+    (p : B.similitudeGroup F) :
+    (((p : (M ≃ₗ[K] M) × Fˣ).1.restrictScalars F, (p : (M ≃ₗ[K] M) × Fˣ).2) ∈
+      (f.compBilinForm B).similitudeGroup F) :=
+  mem_similitudeGroup_iff.2 fun x y ↦ by
+    simp [similitudeGroup_map_app, Units.smul_def]
+
+/-- **Restriction of scalars of similitudes.** The embedding `(g, c) ↦ (g, c)` of the similitudes
+of `B` with multipliers in `Fˣ` into the similitude group of the transfer `f ∘ B`, regarding a
+`K`-linear automorphism as an `F`-linear one. -/
+def compBilinFormSimilitudeHom (f : K →ₗ[F] F) (B : BilinForm K M) :
+    B.similitudeGroup F →* (f.compBilinForm B).similitudeGroup F where
+  toFun p := ⟨_, restrictScalars_mem_similitudeGroup_compBilinForm f p⟩
+  map_one' := rfl
+  map_mul' _ _ := rfl
+
+@[simp]
+theorem coe_compBilinFormSimilitudeHom (f : K →ₗ[F] F) (B : BilinForm K M)
+    (p : B.similitudeGroup F) :
+    (f.compBilinFormSimilitudeHom B p : (M ≃ₗ[F] M) × Fˣ) =
+      ((p : (M ≃ₗ[K] M) × Fˣ).1.restrictScalars F, (p : (M ≃ₗ[K] M) × Fˣ).2) := (rfl)
+
+/-- Restriction of scalars of similitudes into the similitude group of a transfer is injective. -/
+theorem compBilinFormSimilitudeHom_injective (f : K →ₗ[F] F) (B : BilinForm K M) :
+    Function.Injective (f.compBilinFormSimilitudeHom B) := by
+  intro p q h
+  have h' := congrArg (fun e : (f.compBilinForm B).similitudeGroup F ↦
+    (e : (M ≃ₗ[F] M) × Fˣ)) h
+  simp only [coe_compBilinFormSimilitudeHom, Prod.mk.injEq] at h'
+  exact Subtype.ext (Prod.ext (LinearEquiv.restrictScalars_injective F h'.1) h'.2)
+
 end Semiring
 
 section Field
@@ -200,6 +255,63 @@ theorem compl₁₂_compBilinForm_pi_piMap_eq_smul_iff (hf : f ≠ 0) {ψ : ∀ 
   rw [compl₁₂_compBilinForm_eq_smul_iff hf, BilinForm.compl₁₂_pi_piMap,
     ← BilinForm.pi_smul, BilinForm.pi_inj, funext_iff]
   simp only [Pi.smul_apply]
+
+/-- **Independent multipliers.** Let each `gᵢ` be a similitude of a nonzero form `ψ i` with
+multiplier `d i : K`. Then the family `(gᵢ)` scales the transfer of the orthogonal sum along a
+nonzero functional by `c : F` exactly when every `d i` is `algebraMap F K c`. So families of
+similitudes with independent multipliers in `K` are not similitudes of the transfer. -/
+theorem compl₁₂_compBilinForm_pi_piMap_eq_smul_iff_eq_algebraMap (hf : f ≠ 0)
+    {ψ : ∀ i, BilinForm K (V i)} (hψ : ∀ i, ψ i ≠ 0) {g : ∀ i, V i →ₗ[K] V i} {d : ι → K}
+    (hg : ∀ i, (ψ i).compl₁₂ (g i) (g i) = d i • ψ i) {c : F} :
+    (f.compBilinForm (BilinForm.pi ψ)).compl₁₂ ((LinearMap.piMap g).restrictScalars F)
+        ((LinearMap.piMap g).restrictScalars F) = c • f.compBilinForm (BilinForm.pi ψ) ↔
+      ∀ i, d i = algebraMap F K c := by
+  rw [compl₁₂_compBilinForm_pi_piMap_eq_smul_iff hf]
+  refine forall_congr' fun i ↦ ?_
+  rw [hg]
+  exact (smul_left_injective K (M := BilinForm K (V i)) (hψ i)).eq_iff
+
+/-- **Similitudes of a transfer that come from `K`.** Along a nonzero functional, a similitude of
+the transfer `f ∘ B` comes from a similitude of `B` with a multiplier in `Fˣ` exactly when it is
+`K`-linear. -/
+theorem mem_range_compBilinFormSimilitudeHom_iff (hf : f ≠ 0) {B : BilinForm K M}
+    {p : (f.compBilinForm B).similitudeGroup F} :
+    p ∈ (f.compBilinFormSimilitudeHom B).range ↔
+      ∃ g : M ≃ₗ[K] M, (p : (M ≃ₗ[F] M) × Fˣ).1 = g.restrictScalars F := by
+  refine ⟨?_, fun ⟨g, hg⟩ ↦ ?_⟩
+  · rintro ⟨q, rfl⟩
+    exact ⟨_, rfl⟩
+  have h : (f.compBilinForm B).compl₁₂ (g.toLinearMap.restrictScalars F)
+      (g.toLinearMap.restrictScalars F) =
+        ((p : (M ≃ₗ[F] M) × Fˣ).2 : F) • f.compBilinForm B := by
+    ext x y
+    simpa [hg, Units.smul_def] using similitudeGroup_map_app _ F p x y
+  rw [compl₁₂_compBilinForm_eq_smul_iff hf] at h
+  refine ⟨⟨(g, (p : (M ≃ₗ[F] M) × Fˣ).2), mem_similitudeGroup_iff.2 fun x y ↦ ?_⟩,
+    Subtype.ext (Prod.ext hg.symm rfl)⟩
+  simpa [Units.smul_def] using LinearMap.congr_fun₂ h x y
+
+/-- **The restriction-of-scalars similitude embedding.** Along a nonzero functional, for instance
+the trace of a finite separable extension, the composite of the block-diagonal embedding
+`LinearMap.BilinForm.piSimilitudeHom` with restriction of scalars embeds the similitudes of the
+family `ψ` with one common multiplier in `Fˣ` into the similitude group of the transfer of the
+orthogonal sum. Its image consists of the similitudes of the transfer acting block-diagonally by
+`K`-linear automorphisms. -/
+theorem mem_range_compBilinFormSimilitudeHom_comp_piSimilitudeHom_iff (hf : f ≠ 0)
+    {ψ : ∀ i, BilinForm K (V i)} {p : (f.compBilinForm (BilinForm.pi ψ)).similitudeGroup F} :
+    p ∈ ((f.compBilinFormSimilitudeHom (BilinForm.pi ψ)).comp
+        (BilinForm.piSimilitudeHom ψ F)).range ↔
+      ∃ g : ∀ i, V i ≃ₗ[K] V i,
+        (p : ((∀ i, V i) ≃ₗ[F] (∀ i, V i)) × Fˣ).1 =
+          (LinearEquiv.piCongrRight g).restrictScalars F := by
+  rw [MonoidHom.range_comp]
+  refine ⟨?_, fun ⟨g, hg⟩ ↦ ?_⟩
+  · rintro ⟨q, ⟨r, rfl⟩, rfl⟩
+    exact ⟨(r : (∀ i, V i ≃ₗ[K] V i) × Fˣ).1, by simp⟩
+  obtain ⟨q, rfl⟩ := (mem_range_compBilinFormSimilitudeHom_iff hf).2 ⟨_, hg⟩
+  refine ⟨q, (BilinForm.mem_range_piSimilitudeHom_iff ψ F).2 ⟨g, ?_⟩, rfl⟩
+  simp only [coe_compBilinFormSimilitudeHom] at hg
+  exact LinearEquiv.restrictScalars_injective F hg
 
 end Field
 

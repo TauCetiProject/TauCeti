@@ -72,7 +72,7 @@ theorem isAmenable_iff_forall_essential_exists_eq_dualAction_sub_dualAction
     have hL_inv : ∀ a, ∀ x ∈ Eess, L a x ∈ Eess :=
       fun a _ hx ↦ apply_left_mem_essentialBimoduleSubmodule hL a hx
     have hR_inv : ∀ a, ∀ x ∈ Eess, R a x ∈ Eess :=
-      fun a _ hx ↦ apply_right_mem_essentialBimoduleSubmodule hR hLR a hx
+      fun a _ hx ↦ apply_right_mem_essentialBimoduleSubmodule hLR a hx
     let Less : A →L[𝕜] Eess →L[𝕜] Eess := L.restrictAction Eess hL_inv
     let Ress : A →L[𝕜] Eess →L[𝕜] Eess := R.restrictAction Eess hR_inv
     have hLess : ∀ a b x, Less (a * b) x = Less a (Less b x) :=
@@ -82,11 +82,11 @@ theorem isAmenable_iff_forall_essential_exists_eq_dualAction_sub_dualAction
     have hLRess : ∀ a b x, Less a (Ress b x) = Ress b (Less a x) :=
       restrictAction_apply_comm hLR Eess hL_inv hR_inv
     have hL_top : Less.essentialSubmodule = ⊤ :=
-      essentialSubmodule_restrictAction_eq_top L hL hC hl.tendsto_mul_right Eess
-        (essentialBimoduleSubmodule_le_left L R) hL_inv
+      (essentialSubmodule_restrictAction_eq_top_iff L hL hC hl.tendsto_mul_right Eess hL_inv).2
+        (essentialBimoduleSubmodule_le_left L R)
     have hR_top : Ress.essentialSubmodule = ⊤ :=
-      essentialSubmodule_restrictAction_eq_top_right R hR hC hl.tendsto_mul_left Eess
-        (essentialBimoduleSubmodule_le_right hLR) hR_inv
+      (essentialSubmodule_restrictAction_eq_top_iff_right R hR hC hl.tendsto_mul_left Eess
+        hR_inv).2 (essentialBimoduleSubmodule_le_right hLR)
     have hess_top : essentialBimoduleSubmodule Less Ress = ⊤ :=
       (essentialBimoduleSubmodule_eq_top_iff hLRess).2 ⟨hL_top, hR_top⟩
     let Dess : A →L[𝕜] StrongDual 𝕜 Eess := (precomp 𝕜 Eess.subtypeL) ∘L D
