@@ -99,7 +99,12 @@ theorem card_filter_roots_charpoly_eq_card_of_disjoint_closedBall (A : Matrix n 
   rw [h0, h1, roots_charpoly_diagonal, Multiset.countP_map] at hcount
   simp only [diag_apply, hdiag] at hcount
   have hpred (z : ℂ) : (∃ i ∈ I, z ∈ D i) ↔ z ∈ U := by simp [U, D]
-  rw [Multiset.filter_congr fun z _ => hpred z, ← Multiset.countP_eq_card_filter, ← hcount,
-    ← Finset.filter_val, ← Finset.card_def, Finset.filter_univ_mem]
+  have hindex : Multiset.card (Finset.univ.val.filter (· ∈ I)) = I.card := by
+    simpa only [Finset.card_def, Finset.filter_val] using
+      congrArg Finset.card (Finset.filter_univ_mem I)
+  calc _ = A.charpoly.roots.countP (· ∈ U) := by
+        rw [Multiset.filter_congr fun z _ => hpred z, Multiset.countP_eq_card_filter]
+    _ = Multiset.card (Finset.univ.val.filter (· ∈ I)) := hcount.symm
+    _ = I.card := hindex
 
 end Matrix
