@@ -8,7 +8,9 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Unipotent.Embedding
 public import TauCeti.Algebra.Coalgebra.Comodule.GroupLike
 import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Corestrict
 import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.PointAction
+import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Triangular
 import TauCeti.Algebra.Coalgebra.Comodule.Transport
 
 /-!
@@ -30,9 +32,13 @@ is upper unitriangular (`unipotentCommHopfAlgProperty_iff_forall_exists_basis`; 
 direction, for comodules in every universe, is
 `unipotentCommHopfAlgProperty.exists_basis_coefficientMatrix_isUpperUnitriangular`). So every
 point of `G`, with values in any commutative `k`-algebra, is a unipotent element
-(`unipotentCommHopfAlgProperty.isUnipotentPoint`). Over an algebraically closed field, for a reduced
-finite-type `H`, the converse holds by Kolchin's theorem, so there the comodule and geometric-point
-definitions agree (`unipotentCommHopfAlgProperty_iff_geometricallyUnipotentPoints`).
+(`unipotentCommHopfAlgProperty.isUnipotentPoint`), and dually to the fixed vector every nonzero
+finite-dimensional representation has a nonzero invariant linear functional, the last coordinate
+in such a basis
+(`unipotentCommHopfAlgProperty.exists_dual_ne_zero_matrixCoefficient_eq_smul_one`). Over an
+algebraically closed field, for a reduced finite-type `H`, the converse holds by Kolchin's
+theorem, so there the comodule and geometric-point definitions agree
+(`unipotentCommHopfAlgProperty_iff_geometricallyUnipotentPoints`).
 
 A group-like element `c ≠ 1` of `H`, that is, a nontrivial character of `G`, rules out
 unipotence: the one-dimensional comodule `k_c` has no nonzero fixed vector
@@ -46,6 +52,11 @@ is trivial (`unipotentCommHopfAlgProperty.eq_one_of_isGroupLikeElem`).
   universe and of any dimension, has a nonzero fixed vector.
 * `TauCeti.unipotentCommHopfAlgProperty.exists_basis_coefficientMatrix_isUpperUnitriangular`:
   upper-unitriangular bases of finite-dimensional comodules.
+* `TauCeti.unipotentCommHopfAlgProperty.exists_dual_ne_zero_matrixCoefficient_eq_smul_one`
+  and
+  `TauCeti.unipotentCommHopfAlgProperty.exists_dual_ne_zero_map_matrixCoefficient_eq_smul_one`:
+  a nonzero finite-dimensional representation has a nonzero invariant linear functional, also for
+  a unipotent subgroup of a larger group.
 * `TauCeti.unipotentCommHopfAlgProperty_iff_forall_exists_basis`: unipotence is equivalent to
   every finite-dimensional representation being upper unitriangular in some basis.
 * `TauCeti.unipotentCommHopfAlgProperty.isUnipotentPoint`: every point of a unipotent group is
@@ -142,6 +153,35 @@ theorem exists_basis_coefficientMatrix_isUpperUnitriangular {M : Type w} [AddCom
       (coefficientMatrix (C := H) b).IsUpperUnitriangular :=
   exists_basis_coefficientMatrix_isUpperUnitriangular_of_fixed_vectors fun _ _ _ _ _ _ ↦
     hasNonzeroFixedVector_of_finiteDimensional hH
+
+/-- **Every nonzero finite-dimensional representation of a unipotent group has a nonzero invariant
+linear functional**: a functional `φ ≠ 0` all of whose matrix coefficients `g ↦ φ(g m)` are the
+constant functions `φ(m)`. In a basis with upper unitriangular coefficient matrix, the last
+coordinate is such a functional. -/
+theorem exists_dual_ne_zero_matrixCoefficient_eq_smul_one {M : Type w} [AddCommGroup M]
+    [Module k M] [Comodule k H M] [FiniteDimensional k M] [Nontrivial M] :
+    ∃ φ : Module.Dual k M, φ ≠ 0 ∧ ∀ m, matrixCoefficient (C := H) φ m = φ m • (1 : H) := by
+  obtain ⟨n, b, hb⟩ := exists_basis_coefficientMatrix_isUpperUnitriangular hH (M := M)
+  obtain ⟨n, rfl⟩ : ∃ r, n = r + 1 := Nat.exists_eq_succ_of_ne_zero fun h ↦ by
+    subst h
+    exact not_subsingleton M b.repr.toEquiv.subsingleton
+  refine ⟨b.coord (Fin.last n), fun h ↦ ?_, fun m ↦ ?_⟩
+  · simpa using LinearMap.congr_fun h (b (Fin.last n))
+  · rw [b.matrixCoefficient_coord_eq_smul_diagonal_of_isUpperTriangular hb.isUpperTriangular m
+      (Fin.last n) fun j hj ↦ absurd hj (Fin.le_last j).not_gt, hb.apply_diag,
+      Module.Basis.coord_apply]
+
+/-- **Every nonzero finite-dimensional representation has a nonzero linear functional invariant
+under a unipotent subgroup.** Let `f : C → H` be a morphism of coalgebras into the coordinate ring
+of a unipotent group. A nonzero finite-dimensional `C`-comodule has a functional `φ ≠ 0` all of
+whose matrix coefficients restrict along `f` to the constant functions `φ(m)`. -/
+theorem exists_dual_ne_zero_map_matrixCoefficient_eq_smul_one {C : Type*} [AddCommMonoid C]
+    [Module k C] [Coalgebra k C] (f : C →ₗc[k] H) {M : Type w} [AddCommGroup M] [Module k M]
+    [Comodule k C M] [FiniteDimensional k M] [Nontrivial M] :
+    ∃ φ : Module.Dual k M, φ ≠ 0 ∧ ∀ m, f (matrixCoefficient (C := C) φ m) = φ m • (1 : H) := by
+  let _ : Comodule k H M := Corestrict f
+  obtain ⟨φ, hφ, h⟩ := exists_dual_ne_zero_matrixCoefficient_eq_smul_one hH (M := M)
+  exact ⟨φ, hφ, fun m ↦ by rw [← f.matrixCoefficient_corestrict, h]⟩
 
 /-- **Every point of a unipotent group is unipotent**, with values in any commutative
 `k`-algebra: in an upper-unitriangular basis of a finite-dimensional comodule the point acts by

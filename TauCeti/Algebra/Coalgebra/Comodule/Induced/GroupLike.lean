@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Bialgebra.GroupLike
 public import Mathlib.RingTheory.Bialgebra.Hom
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Inverse
+public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Comul
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 
 /-!
@@ -47,6 +48,8 @@ monoid of matrices. For Hopf algebras the antipode turns these functions into th
 
 * `GroupLike.leftWeightSubcomodule`: the functions with `F(b g) = χ(b) F(g)`, as a subcomodule of
   the regular comodule.
+* `GroupLike.matrixCoefficient_mem_leftWeightSubcomodule`: the matrix coefficients of a linear
+  functional that is semi-invariant of weight `χ` are functions with `F(b g) = χ(b) F(g)`.
 * `TauCeti.Comodule.mem_induced_groupLike_iff`: the cotensor equalizer for a module on which `D`
   coacts through `χ`.
 * `TauCeti.Comodule.inducedGroupLikeHom` and `TauCeti.Comodule.inducedGroupLikeInv`: the mutually
@@ -100,6 +103,27 @@ theorem mem_leftWeightSubcomodule {χ : GroupLike R D} {f : C →ₗc[R] D} {c :
   let _ : AddCommGroup (D ⊗[R] C) := Module.addCommMonoidToAddCommGroup R
   rw [leftWeightSubcomodule, Hom.mem_ker, Hom.sub_apply, sub_eq_zero]
   simp [Hom.cofreeLift_apply, LinearMap.rTensor_comp_apply, Coalgebra.rTensor_counit_comul]
+
+/-- **Matrix coefficients of a semi-invariant functional have its weight.** Let `φ` be a linear
+functional on a `C`-comodule `M` which is semi-invariant of weight `χ` along `f`: the image under
+`f` of the matrix coefficient `∑ φ(m₀) m₁` of every vector `m` is `φ(m) χ`. Then each of these
+matrix coefficients has left weight `χ`. For a closed submonoid `B` of an affine monoid `G` this
+reads: if `φ(b m) = χ(b) φ(m)` for `b` in `B`, then the function `g ↦ φ(g m)` satisfies
+`F(b g) = χ(b) F(g)`. This is the morphism into the induced module that Frobenius reciprocity
+attaches to `φ`. -/
+theorem matrixCoefficient_mem_leftWeightSubcomodule {M : Type x} [AddCommMonoid M] [Module R M]
+    [Comodule R C M] {χ : GroupLike R D} {f : C →ₗc[R] D} {φ : Module.Dual R M}
+    (hφ : ∀ m, f (matrixCoefficient (C := C) φ m) = φ m • (χ : D)) (m : M) :
+    matrixCoefficient (C := C) φ m ∈ χ.leftWeightSubcomodule f := by
+  have h : (f : C →ₗ[R] D) ∘ₗ matrixCoefficientLinear (C := C) φ =
+      LinearMap.toSpanSingleton R D (χ : D) ∘ₗ φ :=
+    LinearMap.ext fun m ↦ by simpa using hφ m
+  rw [mem_leftWeightSubcomodule, comul_matrixCoefficient, LinearMap.rTensor_def,
+    ← LinearMap.comp_apply, ← TensorProduct.map_comp, h, LinearMap.comp_id,
+    matrixCoefficient_def]
+  induction coact (R := R) (C := C) m with
+  | tmul x c => simp [TensorProduct.smul_tmul]
+  | add x y hx hy => simp only [map_add, hx, hy, TensorProduct.tmul_add]
 
 end Coalgebra
 
