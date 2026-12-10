@@ -54,10 +54,13 @@ theorem det_add_smul_one_eq_sum_principalMinor [Fintype ι] [CommRing R] (M : Ma
         ∑ s ∈ univ.powersetCard k, M.principalMinor s := by
     rw [charpoly_coeff_eq_sum_minors (-M) k hk, mul_sum]
     refine sum_congr rfl fun s hs ↦ ?_
-    rw [submatrix_neg, Pi.neg_apply, Pi.neg_apply, det_neg, Fintype.card_coe,
-      (mem_powersetCard.mp hs).2, ← principalMinor_def, ← mul_assoc]
+    -- The submatrix on `s` has `k` rows, so its determinant is `(-1) ^ k` times the minor.
+    have hdet : ((-M).submatrix (Subtype.val : s → ι) Subtype.val).det =
+        (-1) ^ k * M.principalMinor s := by
+      simp [principalMinor_def, submatrix_neg, det_neg, (mem_powersetCard.mp hs).2]
     -- The two signs `(-1) ^ k` cancel.
-    simp only [← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
+    rw [hdet, ← mul_assoc, ← mul_pow]
+    simp
   calc (M + t • 1).det = (-M).charpoly.eval t := by
         rw [eval_charpoly, add_comm]
         simp only [scalar_apply, smul_one_eq_diagonal, sub_neg_eq_add]
@@ -98,21 +101,17 @@ principal minor of `M + t • 1` on `s` is at least `t ^ #s`. -/
 theorem pow_card_le_principalMinor_add_smul_one [CommRing R] [PartialOrder R] [IsOrderedRing R]
     {M : Matrix ι ι R} {s : Finset ι} (hM : ∀ u ⊆ s, 0 ≤ M.principalMinor u) {t : R}
     (ht : 0 ≤ t) : t ^ #s ≤ (M + t • 1).principalMinor s := by
-  let e : s ↪ ι := Function.Embedding.subtype (· ∈ s)
-  -- The principal minor of `M + t • 1` on `s` is the determinant of `M.submatrix e e + t • 1`.
-  have hsub : (M + t • 1).principalMinor s = (M.submatrix e e + t • 1).det := by
-    have he : ⇑e = Subtype.val := Function.Embedding.coe_subtype _
-    rw [principalMinor_def, ← he, submatrix_add, submatrix_smul, Pi.add_apply, Pi.add_apply,
-      Pi.smul_apply, Pi.smul_apply, submatrix_one _ e.injective]
-  -- Each term of the expansion of that determinant is nonnegative.
-  have hterm (u : Finset s) : 0 ≤ t ^ (#s - #u) * (M.submatrix e e).principalMinor u := by
-    rw [principalMinor_submatrix]
-    exact mul_nonneg (pow_nonneg ht _) (hM _ fun _ ↦ property_of_mem_map_subtype u)
-  calc t ^ #s = t ^ (#s - #(∅ : Finset s)) * (M.submatrix e e).principalMinor ∅ := by
+  -- The principal minor of `M + t • 1` on `s` is the determinant of `M_s + t • 1`.
+  have hsub : (M + t • 1).principalMinor s =
+      (M.submatrix (Subtype.val : s → ι) Subtype.val + t • 1).det := by
+    simp [principalMinor_def, submatrix_add, submatrix_smul, submatrix_one, Subtype.val_injective]
+  calc t ^ #s = t ^ (#s - #(∅ : Finset ι)) * M.principalMinor ∅ := by
         rw [card_empty, Nat.sub_zero, principalMinor_empty, mul_one]
-    _ ≤ ∑ u : Finset s, t ^ (#s - #u) * (M.submatrix e e).principalMinor u :=
-        single_le_sum (fun u _ ↦ hterm u) (mem_univ ∅)
+    _ ≤ ∑ u ∈ s.powerset, t ^ (#s - #u) * M.principalMinor u :=
+        single_le_sum (f := fun u ↦ t ^ (#s - #u) * M.principalMinor u)
+          (fun u hu ↦ mul_nonneg (pow_nonneg ht _) (hM u (mem_powerset.mp hu)))
+          (empty_mem_powerset s)
     _ = (M + t • 1).principalMinor s := by
-        rw [hsub, det_add_smul_one_eq_sum_principalMinor, Fintype.card_coe]
+        rw [hsub, det_submatrix_add_smul_one_eq_sum_principalMinor]
 
 end Matrix
