@@ -28,7 +28,9 @@ of the `U (-l)`, `l ∈ Lg`, which projects every section onto the line through 
 `T (X' 0)` by the order of `Lg`. For a lift `T` of a morphism `f` from a line bundle `L'` this
 says that `f` matches the coordinates: some isomorphism `f^* L' ≅ L` carries `f^* X' s` to
 `a • X s`. When the `X' s` have no common zero, neither do their pull-backs, so `a`
-is a unit on `G`. The rigidity results use neither the points `z` nor the theta law.
+is a unit on `G`. The rigidity results use the theta law only through the shift identity
+`apply_add_eq_smul_of_mem` (the case `m = 1`), and use neither the points `z` directly nor any
+property of `T`.
 
 The trivial theta structure, the section `1` of the structure sheaf indexed by `Unit`, shows that
 the conditions can be met.
@@ -174,8 +176,8 @@ theorem exists_eq_smul_of_intertwines (h : IsThetaStructure Lg z L X c)
     (hU : ∀ s t : H, U s (X t) = c s t • X (s + t))
     (h_intertwine : ∀ s : H, T (X' s) = U s (T (X' 0))) :
     ∃ a : R, ∀ s : H, T (X' s) = a • X s := by
-  -- No property of `T` is needed, nor the theta law: the projection `∑ l ∈ Lg, U (-l)` onto the
-  -- line through `X 0` multiplies `T (X' 0)` by the order of `Lg`.
+  -- No property of `T` is needed: the projection `∑ l ∈ Lg, U (-l)` onto the line through
+  -- `X 0` multiplies `T (X' 0)` by the order of `Lg`.
   classical
   have : Fintype Lg := Fintype.ofFinite Lg
   set P : Module.End R Γ(L.obj, ⊤) := ∑ l : Lg, U (-l) with hP_def
