@@ -32,10 +32,9 @@ triple in its own right, which is the form in which it is compared with the loca
 
 * `HeckeRing.GLn.exists_monotone_mk_eq_diagCoset`: the double coset of a `p`-primary matrix is
   `diagCoset (primePowDiag n p e)` for a monotone `e`.
-* `HeckeRing.GLn.range_pPrimaryToIntegral`: the image of `pPrimaryToIntegral n p` is `R_p`, which
-  therefore contains `T(p^{e₁}, …, p^{eₙ})` for every `e`, monotone or not
-  (`HeckeRing.GLn.diagElem_primePowDiag_mem_pLocalSubring_of_prime`).
-* `HeckeRing.GLn.deg_pPrimaryToIntegral`: `pPrimaryToIntegral n p` preserves degrees.
+* `HeckeRing.GLn.range_pPrimaryToIntegral`: the image of `pPrimaryToIntegral n p` is `R_p`.
+* `HeckeRing.GLn.deg_pPrimaryToIntegral`: `pPrimaryToIntegral n p` preserves degrees, a case of
+  `HeckeCosetModule.deg_mapSubmonoidRingHom`.
 
 ## References
 
@@ -159,16 +158,8 @@ same left cosets in both Hecke triples. -/
 @[simp]
 theorem deg_pPrimaryToIntegral (f : PPrimaryHeckeRing n p) :
     LeftCosetModule.deg (posDetInt n) (SLnZ n) ℤ (pPrimaryToIntegral n p f) =
-      LeftCosetModule.deg (pPrimaryInt n p) (SLnZ n) ℤ f := by
-  induction f using HeckeCosetModule.induction_linear with
-  | h0 => simp only [map_zero]
-  | hadd _ _ ih₁ ih₂ => simp only [map_add, ih₁, ih₂]
-  | hsingle D a =>
-    induction D using HeckeCoset.induction with
-    | h g =>
-      rw [pPrimaryToIntegral_single, HeckeCoset.map_mk, LeftCosetModule.deg_single,
-        LeftCosetModule.deg_single, HeckeCoset.degree_mk, HeckeCoset.degree_mk,
-        Submonoid.coe_inclusion]
+      LeftCosetModule.deg (pPrimaryInt n p) (SLnZ n) ℤ f :=
+  HeckeCosetModule.deg_mapSubmonoidRingHom ℤ (pPrimaryInt_le_posDetInt n p) f
 
 /-- `pPrimaryToIntegral` sends the basis element of `natDiagGL n (primePowDiag n p e)` to
 `diagElem (primePowDiag n p e)`, that is the double coset of `diag(p^{e₁}, …, p^{eₙ})` to
@@ -197,23 +188,15 @@ theorem range_pPrimaryToIntegral [Fact p.Prime] :
   | hsingle D b =>
     induction D using HeckeCoset.induction with
     | h g =>
-      obtain ⟨e, he, hD⟩ :=
+      obtain ⟨e, -, hD⟩ :=
         exists_monotone_mk_eq_diagCoset (g := ⟨g, pPrimaryInt_le_posDetInt n p g.property⟩)
           g.property
       rw [pPrimaryToIntegral_single, HeckeCoset.map_mk, ← HeckeCosetModule.smul_single_one]
       refine zsmul_mem ?_ b
-      convert diagElem_primePowDiag_mem_pLocalSubring n p e he
+      convert diagElem_primePowDiag_mem_pLocalSubring n p e
       rw [diagElem_def, ← hD]
       exact congrArg (HeckeCosetModule.single ℤ · 1)
         (HeckeCoset.mk_congr_val (Submonoid.coe_inclusion _ _))
-
-/-- For a prime `p`, `T(p^{e₁}, …, p^{eₙ})` lies in `R_p` for every exponent vector `e`, monotone
-or not: it is the image under `pPrimaryToIntegral` of the basis element of
-`diag(p^{e₁}, …, p^{eₙ})`. -/
-theorem diagElem_primePowDiag_mem_pLocalSubring_of_prime [Fact p.Prime] (e : Fin n → ℕ) :
-    diagElem (primePowDiag n p e) ∈ pLocalSubring n p := by
-  rw [← range_pPrimaryToIntegral]
-  exact ⟨_, pPrimaryToIntegral_single_natDiagGL n p e⟩
 
 /-- **The `p`-primary Hecke ring as Shimura's `p`-local subring**: `pPrimaryToIntegral`
 corestricted to its image `R_p`. -/

@@ -336,12 +336,12 @@ theorem pLocalSubringPadicEquiv_pPrimaryEquivPLocalSubring (f : PPrimaryHeckeRin
 @[simp]
 theorem pLocalSubringPadicEquiv_diagElem (e : Fin n → ℕ) :
     pLocalSubringPadicEquiv n p ⟨diagElem (primePowDiag n p e),
-        diagElem_primePowDiag_mem_pLocalSubring_of_prime n p e⟩ =
+        diagElem_primePowDiag_mem_pLocalSubring n p e⟩ =
       HeckeCosetModule.single ℤ (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
         ⟨diagGL fun i ↦ padicPrimeUnit p ^ e i,
           diagGL_padicPrimeUnit_pow_mem_padicIntEntries n p e⟩) 1 := by
   have h : (⟨diagElem (primePowDiag n p e),
-      diagElem_primePowDiag_mem_pLocalSubring_of_prime n p e⟩ : pLocalSubring n p) =
+      diagElem_primePowDiag_mem_pLocalSubring n p e⟩ : pLocalSubring n p) =
         pPrimaryEquivPLocalSubring n p (HeckeCosetModule.single ℤ
           (HeckeCoset.mk (SLnZ n) (SLnZ n)
             ⟨natDiagGL n (primePowDiag n p e), natDiagGL_primePowDiag_mem_pPrimaryInt n p e⟩) 1) :=
@@ -359,7 +359,7 @@ theorem pLocalSubringPadicEquiv_heckeGen_rev_zero [NeZero n] :
         ⟨padicScalar n p, padicScalar_mem_padicIntEntries n p⟩) 1 := by
   have hT : (⟨heckeGen n p (Fin.rev 0), heckeGen_mem_pLocalSubring n p _⟩ : pLocalSubring n p) =
       ⟨diagElem (primePowDiag n p fun _ ↦ 1),
-        diagElem_primePowDiag_mem_pLocalSubring_of_prime n p _⟩ :=
+        diagElem_primePowDiag_mem_pLocalSubring n p _⟩ :=
     Subtype.ext ((heckeGen_rev_zero n p).trans (congrArg diagElem (primePowDiag_one n p).symm))
   rw [hT, pLocalSubringPadicEquiv_diagElem]
   exact congrArg (HeckeCosetModule.single ℤ · 1) (HeckeCoset.mk_congr_val (Units.ext (by

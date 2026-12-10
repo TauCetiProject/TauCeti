@@ -57,7 +57,7 @@ theorem degree_padic_diag_one_p :
       ⟨diagGL fun i ↦ padicPrimeUnit p ^ (![0, 1] : Fin 2 → ℕ) i,
         diagGL_padicPrimeUnit_pow_mem_padicIntEntries 2 p ![0, 1]⟩).degree = p + 1 := by
   have h := deg_pLocalSubringPadicEquiv 2 p
-    ⟨_, diagElem_primePowDiag_mem_pLocalSubring_of_prime 2 p ![0, 1]⟩
+    ⟨_, diagElem_primePowDiag_mem_pLocalSubring 2 p ![0, 1]⟩
   rw [pLocalSubringPadicEquiv_diagElem 2 p, LeftCosetModule.deg_single] at h
   simp only [diagElem_def, LeftCosetModule.deg_single, degree_diagCoset_one_p, nsmul_eq_mul,
     mul_one] at h

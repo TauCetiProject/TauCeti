@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.HeckeRing.GLn.Basic
+public import TauCeti.NumberTheory.HeckeRing.GLn.Diagonal.Cosets
 
 import Mathlib.Tactic.Group
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
-import TauCeti.NumberTheory.HeckeRing.GLn.Diagonal.Cosets
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
 
 /-!
 # Conjugation by `GL_n(ℤ)` and the double cosets of `SL_n(ℤ)`
@@ -24,10 +25,15 @@ The proof uses the positive Smith representatives with respect to `SL_n(ℤ)` ch
 `σ₁, σ₂ ∈ SL_n(ℤ)`, and `u = w s⁻¹` with `w ∈ SL_n(ℤ)` and `s` a diagonal matrix in `GL_n(ℤ)`
 (`TauCeti.exists_det_mul_diagGL_eq_one`), which commutes with `diag(a)`.
 
+Permutation matrices lie in `GL_n(ℤ)` and conjugate `diag(a)` to the diagonal matrix with permuted
+entries, so `T(a₁, …, aₙ)` does not depend on the order of the `aᵢ`.
+
 ## Main results
 
 * `HeckeRing.GLn.mk_mul_mul_inv_of_mem_GLnZ`: `SL_n(ℤ) u γ u⁻¹ SL_n(ℤ) = SL_n(ℤ) γ SL_n(ℤ)` for
   `u ∈ GL_n(ℤ)` and `γ ∈ Δ`.
+* `HeckeRing.GLn.diagCoset_comp_perm`, `HeckeRing.GLn.diagElem_comp_perm`: `T(a ∘ σ) = T(a)` for
+  every permutation `σ` of the entries.
 
 ## References
 
@@ -78,5 +84,29 @@ theorem mk_mul_mul_inv_of_mem_GLnZ (hu : u ∈ GLnZ n) (γ : posDetInt n) :
         rw [hsD]
         group
     _ = _ := by group
+
+/-- **Permuting the diagonal entries does not change the double coset**: `T(a ∘ σ) = T(a)`, by
+conjugating `diag(a)` with the permutation matrix of `σ⁻¹`, which lies in `GL_n(ℤ)`. -/
+theorem diagCoset_comp_perm (a : Fin n → ℕ) (σ : Equiv.Perm (Fin n)) :
+    diagCoset (a ∘ σ) = diagCoset a := by
+  by_cases ha : ∀ i, 0 < a i
+  · -- `diag(a ∘ σ)` is `diag(a)` conjugated by the permutation matrix of `σ⁻¹`, which is integral.
+    have hu : permutationGL (k := ℚ) σ⁻¹ ∈ GLnZ n :=
+      map_permutationGL (Int.castRingHom ℚ) σ⁻¹ ▸ map_intCast_mem_GLnZ n _
+    set t : Fin n → ℚˣ := fun i ↦ Units.mk0 (a i : ℚ) (Nat.cast_ne_zero.mpr (ha i).ne')
+    have ht : natDiagGL n a = diagGL t := Units.ext (by rw [natDiagGL_coe n a ha, diagGL_coe]; rfl)
+    have htσ : natDiagGL n (a ∘ σ) = diagGL fun i ↦ t (σ i) :=
+      Units.ext (by rw [natDiagGL_coe n (a ∘ σ) fun i ↦ ha (σ i), diagGL_coe]; rfl)
+    have key : natDiagGL n (a ∘ σ) =
+        permutationGL σ⁻¹ * natDiagGL n a * (permutationGL σ⁻¹)⁻¹ := by
+      rw [ht, htσ, permutationGL_mul_diagGL_mul_inv, inv_inv]
+    rw [diagCoset_def, diagCoset_def]
+    exact (HeckeCoset.mk_congr_val key).trans (mk_mul_mul_inv_of_mem_GLnZ hu _)
+  · rw [diagCoset_of_not_pos ha, diagCoset_of_not_pos fun h ↦ ha fun i ↦ by simpa using h (σ⁻¹ i)]
+
+/-- **Permuting the diagonal entries does not change the Hecke operator**: `T(a ∘ σ) = T(a)`. -/
+theorem diagElem_comp_perm (a : Fin n → ℕ) (σ : Equiv.Perm (Fin n)) :
+    diagElem (a ∘ σ) = diagElem a := by
+  rw [diagElem_def, diagElem_def, diagCoset_comp_perm]
 
 end HeckeRing.GLn
