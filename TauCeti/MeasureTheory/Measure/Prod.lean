@@ -80,7 +80,8 @@ measure-preserving map `φ : X × Γ → Z` by an s-finite parameter space `(Y, 
 https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC).
 
 The four-way commutativity `((a, b), (c, d)) ↦ ((a, c), (b, d))` carries
-`(μa.prod μb).prod (μc.prod μd)` to `(μa.prod μc).prod (μb.prod μd)` for s-finite factors
+`(μa.prod μb).prod (μc.prod μd)` to `(μa.prod μc).prod (μb.prod μd)` when the last three
+factors are s-finite; the first may be arbitrary
 (`MeasureTheory.measurePreserving_prodProdProdComm`).
 
 Finally, for a measurable map `f` into an additive group, the law of `f z.1 - f z.2` under
