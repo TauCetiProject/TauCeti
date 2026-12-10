@@ -1,101 +1,86 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 The TauCeti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The TauCeti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.MulChar.Basic
-public import TauCeti.RepresentationTheory.GroupAlgebra.CharIdempotent
+public import TauCeti.RepresentationTheory.GroupAlgebra.HyperplaneSum
 
 /-!
-# Determinant-weighted hyperplane sums in rank one
+# Rank-one hyperplane sums on the trivial-character projection
 
-The invertible rank-one updates `1 + u * r` at a residue field are all the units when `r ≠ 0`
-and just the identity when `r = 0`. On the trivial-character projection the update matrices
-act trivially, so only their character weights remain. In a product of residue fields, one active
-coordinate with a nontrivial character suffices for cancellation.
+In rank one a zero row contributes just the identity. At a nonzero row the determinant
+identifies the hyperplane fixing subgroup with the full unit group of the residue field.
+Thus the action on the trivial-character projection is given by the product of the local
+character sums, with a factor of `1` at each zero row.
 
-This is the rank-one vanishing of `New.Rows.hyperplaneSum_apply_eq_zero_of_rank_one` in
+This is the scalar computation behind `New.Rows.hyperplaneSum_apply_eq_zero_of_rank_one` in
 `New/OneLift/FalseLifts/PeriodsOfFalseLifts.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh).
+For the vanishing result, see `TauCeti.piHyperplaneSum_mul_charIdempotent_one_eq_zero_of_ne_zero`.
 -/
 
 public section
 
-open MonoidAlgebra
+open MonoidAlgebra TauCeti.Matrix.GeneralLinearGroup
 
 namespace TauCeti
 
-variable {ι R : Type*} {k : ι → Type*} [DecidableEq ι]
-variable [∀ i, Fintype (k i)] [∀ i, DecidableEq (k i)]
+variable {O r : Type*} [CommRing O] [Fintype r] [DecidableEq r] [Subsingleton r]
 
-section Sum
+/-- At a nonzero row in rank one, the hyperplane sum runs over the entire general linear group. -/
+theorem hyperplaneSum_eq_sum_of_subsingleton_of_ne_zero {K : Type*} [Field K] [Fintype K]
+    [DecidableEq K] (ψ : Kˣ →* Oˣ) {l : r → K} (hl : l ≠ 0) :
+    hyperplaneSum ψ l = ∑ g : GL r K,
+      ((ψ⁻¹ (_root_.Matrix.GeneralLinearGroup.det g) : Oˣ) : O) • of O (GL r K) g := by
+  have htop : hyperplaneFixingSubgroup l = ⊤ := by
+    rw [eq_top_iff]
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp hl
+    intro g _
+    refine mem_hyperplaneFixingSubgroup_iff.mpr ⟨fun _ ↦ (g.val i i - 1) / l i, ?_⟩
+    ext j k
+    obtain rfl := Subsingleton.elim i j
+    obtain rfl := Subsingleton.elim i k
+    simp [Matrix.vecMulVec_apply, div_mul_cancel₀ _ hi]
+  rw [hyperplaneSum_def, subgroupCharSum_eq_sum_of_eq_top _ _ htop]
+  simp only [MonoidHom.comp_apply, Units.coeHom_apply]
 
-variable [CommSemiring R] [∀ i, CommSemiring (k i)]
+/-- The augmentation of a rank-one hyperplane sum is `1` at the zero row, and otherwise is
+the inverse-character sum over all units. -/
+theorem augmentation_hyperplaneSum_of_subsingleton {K : Type*} [Field K] [Fintype K]
+    [DecidableEq K] (ψ : Kˣ →* Oˣ) (l : r → K) :
+    augmentation O (GL r K) (hyperplaneSum ψ l) =
+      if l = 0 then 1 else ∑ u : Kˣ, ((ψ⁻¹ u : Oˣ) : O) := by
+  by_cases hl : l = 0
+  · simp [hl]
+  rw [ite_eq_right hl, hyperplaneSum_eq_sum_of_subsingleton_of_ne_zero ψ hl]
+  simp only [map_sum, augmentation_smul, of_apply, augmentation_single, mul_one]
+  obtain ⟨i, _⟩ := Function.ne_iff.mp hl
+  let d := _root_.Matrix.GeneralLinearGroup.det (n := r) (R := K)
+  have hinj : Function.Injective d := by
+    intro a b hab
+    have he := congrArg Units.val hab
+    simp only [d, _root_.Matrix.GeneralLinearGroup.det,
+      _root_.Matrix.det_eq_elem_of_subsingleton _ i] at he
+    exact Units.ext (funext fun j ↦ funext fun k ↦
+      Subsingleton.elim i j ▸ Subsingleton.elim i k ▸ he)
+  have hsurj : Function.Surjective d := by
+    let := uniqueOfSubsingleton i
+    intro u
+    exact ⟨_root_.Matrix.GeneralLinearGroup.scalar r u, by
+      simp [d, _root_.Matrix.GeneralLinearGroup.det_scalar, Fintype.card_unique]⟩
+  exact Fintype.sum_bijective d ⟨hinj, hsurj⟩ _ _ fun _ ↦ rfl
 
-/-- The inverse-character-weighted sum of the units of the form `1 + u * row i`, embedded
-in the group algebra of the product of the unit groups at coordinate `i`. -/
-noncomputable def rankOneHyperplaneSum (χ : ∀ i, MulChar (k i) R) (row : ∀ i, k i) (i : ι) :
-    MonoidAlgebra R (∀ j, (k j)ˣ) :=
-  ∑ a : (k i)ˣ with ∃ u : k i, a.val = 1 + u * row i,
-    (χ i)⁻¹ (a : k i) • of R (∀ j, (k j)ˣ) (Pi.mulSingle i a)
-
-/-- Expand the rank-one hyperplane sum as a filtered sum over the units in coordinate `i`. -/
-theorem rankOneHyperplaneSum_def (χ : ∀ i, MulChar (k i) R) (row : ∀ i, k i) (i : ι) :
-    rankOneHyperplaneSum χ row i =
-      ∑ a : (k i)ˣ with ∃ u : k i, a.val = 1 + u * row i,
-        (χ i)⁻¹ (a : k i) • of R (∀ j, (k j)ˣ) (Pi.mulSingle i a) :=
-  (rfl)
-
-end Sum
-
-variable [Fintype ι] [CommRing R] [∀ i, Field (k i)]
-
-/-- The product of the rank-one weighted hyperplane sums acts on the trivial-character
-projection by the product of its scalar character sums. At a zero row the scalar is `1`,
-because only the identity matrix occurs, counted once. -/
-theorem prod_rankOneHyperplaneSum_mul_charIdempotent_one
-    (χ : ∀ i, MulChar (k i) R) (row : ∀ i, k i) :
-    (∏ i : ι, rankOneHyperplaneSum χ row i) *
-      charIdempotent (1 : (∀ j, (k j)ˣ) →* Rˣ) =
-    (∏ i : ι, if row i = 0 then 1 else ∑ a : k i, (χ i)⁻¹ a) •
-      charIdempotent (1 : (∀ j, (k j)ˣ) →* Rˣ) := by
-  let e := charIdempotent (1 : (∀ j, (k j)ˣ) →* Rˣ)
-  let c (i : ι) := if row i = 0 then 1 else ∑ a : k i, (χ i)⁻¹ a
-  have hlocal (i : ι) : rankOneHyperplaneSum χ row i * e = c i • e := by
-    rw [rankOneHyperplaneSum_def, Finset.sum_mul]
-    simp only [smul_mul_assoc, of_apply, e, single_mul_charIdempotent, MonoidHom.one_apply,
-      Units.val_one, one_smul, ← Finset.sum_smul]
-    congr 1
-    by_cases h : row i = 0
-    · simp [c, h, Finset.filter_eq']
-    · have hmem (a : (k i)ˣ) : ∃ u : k i, (a : k i) = 1 + u * row i := by
-        refine ⟨((a : k i) - 1) / row i, ?_⟩
-        rw [div_mul_cancel₀ _ h]
-        ring
-      simp only [c, h, ite_false, Finset.filter_true_of_mem fun a _ ↦ hmem a]
-      simpa only [mul_one] using (((χ i)⁻¹).sum_mul_eq_sum_units (fun _ ↦ 1)).symm
-  suffices ∀ s : Finset ι, (∏ i ∈ s, rankOneHyperplaneSum χ row i) * e =
-      (∏ i ∈ s, c i) • e from this Finset.univ
-  intro s
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert i s hi ih =>
-    rw [Finset.prod_insert hi, Finset.prod_insert hi, mul_assoc, ih,
-      mul_smul_comm, hlocal, smul_smul, mul_comm (c i)]
-
-/-- A nonzero rank-one row at a coordinate with nontrivial determinant character makes the
-product of the weighted hyperplane sums annihilate the trivial-character projection. Other
-coordinates can have zero rows or trivial characters. -/
-theorem prod_rankOneHyperplaneSum_mul_charIdempotent_one_eq_zero [IsDomain R]
-    (χ : ∀ i, MulChar (k i) R) (row : ∀ i, k i) {i : ι} (hrow : row i ≠ 0) (hχ : χ i ≠ 1) :
-    (∏ j : ι, rankOneHyperplaneSum χ row j) *
-      charIdempotent (1 : (∀ j, (k j)ˣ) →* Rˣ) = 0 := by
-  rw [prod_rankOneHyperplaneSum_mul_charIdempotent_one]
-  have hzero : (if row i = 0 then 1 else ∑ a : k i, (χ i)⁻¹ a) = 0 := by
-    rw [ite_eq_right hrow]
-    exact MulChar.sum_eq_zero_of_ne_one (by simpa using hχ)
-  rw [Finset.prod_eq_zero (Finset.mem_univ i) hzero, zero_smul]
+/-- The product of rank-one hyperplane sums acts on the trivial-character idempotent by the
+product of the inverse-character sums over the unit groups, using `1` at every zero row. -/
+theorem piHyperplaneSum_mul_charIdempotent_one_of_subsingleton
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {K : ι → Type*} [∀ i, Field (K i)] [∀ i, Fintype (K i)]
+    [∀ i, DecidableEq (K i)] (ψ : ∀ i, (K i)ˣ →* Oˣ) (l : ∀ i, r → K i) :
+    piHyperplaneSum ψ l * charIdempotent (1 : (∀ i, GL r (K i)) →* Oˣ) =
+      (∏ i : ι, if l i = 0 then 1 else ∑ u : (K i)ˣ, ((ψ i)⁻¹ u : O)) •
+        charIdempotent (1 : (∀ i, GL r (K i)) →* Oˣ) := by
+  rw [piHyperplaneSum_def, mul_charIdempotent_one, augmentation_piTensor]
+  simp only [augmentation_hyperplaneSum_of_subsingleton]
 
 end TauCeti
