@@ -116,12 +116,7 @@ theorem ae_tendsto_atBot_of_isRelativeCondExp (hf : MartingaleOnCover f ℱ μ) 
     (hσ : SigmaIntegrable (⨅ j, ℱ j) (f n) μ)
     (hu : IsRelativeCondExp (iInf_le_of_le 0 (ℱ.le 0)) μ (f n) u) :
     ∀ᵐ ω ∂μ, Tendsto (fun j ↦ f j ω) atBot (𝓝 (u ω)) := by
-  have hanti : Antitone (fun k : ℕ ↦ ℱ (n - k)) := fun i j hij ↦ ℱ.mono (by omega)
-  have htail : ⨅ k : ℕ, ℱ (n - k) = ⨅ j, ℱ j :=
-    Monotone.iInf_comp_tendsto_atBot (fun _ _ h ↦ ℱ.mono h)
-      (TauCeti.map_sub_natCast_atTop_eq n).le
-  have : SigmaFinite (μ.trim ((iInf_le (fun k : ℕ ↦ ℱ (n - k)) 0).trans (ℱ.le _))) :=
-    sigmaFiniteTrim_mono _ htail.ge
+  obtain ⟨hanti, htail, _⟩ := ℱ.antitone_sub_natCast_iInf (μ := μ) n
   have hσ' : SigmaIntegrable (⨅ k : ℕ, ℱ (n - k)) (f n) μ := by
     simpa only [htail] using hσ
   have hlim := hσ'.tendsto_ae_of_isRelativeCondExp_of_antitone (𝔽 := fun k : ℕ ↦ ℱ (n - k))
@@ -138,12 +133,7 @@ theorem tendsto_eLpNorm_atBot_of_isRelativeCondExp (hf : MartingaleOnCover f ℱ
     {p : ℝ≥0∞} (hn : MemLp (f n) p μ) (hp : 1 ≤ p) (hp_top : p ≠ ∞)
     (hu : IsRelativeCondExp (iInf_le_of_le 0 (ℱ.le 0)) μ (f n) u) :
     Tendsto (fun j ↦ eLpNorm (f j - u) p μ) atBot (𝓝 0) := by
-  have hanti : Antitone (fun k : ℕ ↦ ℱ (n - k)) := fun i j hij ↦ ℱ.mono (by omega)
-  have htail : ⨅ k : ℕ, ℱ (n - k) = ⨅ j, ℱ j :=
-    Monotone.iInf_comp_tendsto_atBot (fun _ _ h ↦ ℱ.mono h)
-      (TauCeti.map_sub_natCast_atTop_eq n).le
-  have : SigmaFinite (μ.trim ((iInf_le (fun k : ℕ ↦ ℱ (n - k)) 0).trans (ℱ.le _))) :=
-    sigmaFiniteTrim_mono _ htail.ge
+  obtain ⟨hanti, htail, _⟩ := ℱ.antitone_sub_natCast_iInf (μ := μ) n
   have hlim := hn.tendsto_eLpNorm_of_isRelativeCondExp_of_antitone (𝔽 := fun k : ℕ ↦ ℱ (n - k))
     (f := fun k : ℕ ↦ f (n - k)) (g := u) hanti (ℱ.le (n - 0)) hp hp_top
     (fun k ↦ hf.isRelativeCondExp (sub_le_self n (Int.natCast_nonneg k))) (by
