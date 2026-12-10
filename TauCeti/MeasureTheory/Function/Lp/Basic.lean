@@ -241,6 +241,14 @@ theorem compLp_smul (L : E →SL[σ] F) (c : 𝕜) (f : Lp E p μ) :
     L.compLp (c • f) = σ c • L.compLp f :=
   map_smulₛₗ (L.compLpₗ p μ) c f
 
+/-- Composition with an injective continuous semilinear map is injective on `Lp` classes. -/
+theorem compLp_injective (L : E →SL[σ] F) (hL : Function.Injective L) :
+    Function.Injective (L.compLp : Lp E p μ → Lp F p μ) := fun f g h => by
+  have hfg : ⇑(L.compLp f) =ᵐ[μ] ⇑(L.compLp g) := by rw [h]
+  refine Lp.ext ?_
+  filter_upwards [L.coeFn_compLp f, L.coeFn_compLp g, hfg] with a hf hg ha
+  exact hL (hf.symm.trans (ha.trans hg))
+
 end Apply
 
 section Comp
