@@ -167,13 +167,6 @@ theorem valuation_complexConj (w : HeightOneSpectrum (𝓞 E)) (x : E) :
   rw [AlgEquiv.coe_toRingEquiv, ← valuation_conjPlace w (complexConj E x),
     complexConj_apply_apply]
 
-/-- The valuation of a conjugated integer at `w` is its valuation at the conjugate place. -/
-theorem intValuation_ringOfIntegersComplexConj (w : HeightOneSpectrum (𝓞 E)) (x : 𝓞 E) :
-    w.intValuation (ringOfIntegersComplexConj E x) = w.conjPlace.intValuation x := by
-  rw [← w.valuation_of_algebraMap (K := E), ← w.conjPlace.valuation_of_algebraMap (K := E)]
-  simpa only [← RingOfIntegers.coe_eq_algebraMap, coe_ringOfIntegersComplexConj,
-    AlgEquiv.coe_toRingEquiv] using w.valuation_complexConj (x : E)
-
 /-- An integer belongs to the conjugate prime ideal exactly when its conjugate belongs to
 the original prime ideal. -/
 theorem mem_asIdeal_conjPlace_iff (w : HeightOneSpectrum (𝓞 E)) (z : 𝓞 E) :

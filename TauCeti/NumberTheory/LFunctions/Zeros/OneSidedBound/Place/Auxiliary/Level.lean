@@ -170,16 +170,9 @@ def auxiliaryPrimeResidueEquiv {w : HeightOneSpectrum (𝓞 E)}
 fields at the selected places. -/
 def auxiliaryLevelQuotientEquiv {W : Finset (HeightOneSpectrum (𝓞 E))}
     (hW : ∀ w, w ∈ W ↔ D.auxiliaryLevelFactor ∈ w.asIdeal) :
-    (𝓞 E ⧸ span {D.auxiliaryLevelFactor}) ≃+* ∀ w : W, ZMod w.val.asIdeal.absNorm := by
-  have hcop : Pairwise fun w v : W ↦ IsCoprime w.val.asIdeal v.val.asIdeal :=
-    fun w v h ↦ w.val.isCoprime_of_ne v.val (Subtype.coe_injective.ne h)
-  have hprod : (⨅ w : W, w.val.asIdeal) = span {D.auxiliaryLevelFactor} := by
-    rw [← D.prod_asIdeal_eq_span_auxiliaryLevelFactor hW, ← Finset.prod_coe_sort,
-      Ideal.prod_eq_iInf_of_pairwise_isCoprime]
-    · simp
-    · exact fun i _ j _ hij ↦ hcop hij
-  exact (Ideal.quotEquivOfEq hprod.symm).trans ((Ideal.quotientInfRingEquivPiQuotient _ hcop).trans
-    (RingEquiv.piCongrRight fun w : W ↦ (D.auxiliaryPrimeResidueEquiv ((hW w).mp w.prop)).symm))
+    (𝓞 E ⧸ span {D.auxiliaryLevelFactor}) ≃+* ∀ w : W, ZMod w.val.asIdeal.absNorm :=
+  (Ideal.quotientEquivPiOfProdAsIdealEq _ (D.prod_asIdeal_eq_span_auxiliaryLevelFactor hW)).trans
+    (RingEquiv.piCongrRight fun w : W ↦ (D.auxiliaryPrimeResidueEquiv ((hW w).mp w.prop)).symm)
 
 /-- Each coordinate of simultaneous reduction is the ordinary residue class of the input,
 read in its prime field. -/
@@ -188,8 +181,6 @@ read in its prime field. -/
     D.auxiliaryLevelQuotientEquiv hW (Ideal.Quotient.mk _ z) w =
       (D.auxiliaryPrimeResidueEquiv ((hW w).mp w.prop)).symm (Ideal.Quotient.mk _ z) := by
   simp only [auxiliaryLevelQuotientEquiv, RingEquiv.trans_apply, RingEquiv.piCongrRight_apply,
-    Ideal.quotEquivOfEq_mk]
-  exact congrArg (D.auxiliaryPrimeResidueEquiv ((hW w).mp w.prop)).symm
-    (Ideal.quotientInfRingEquivPiQuotient_mk_apply _ z w)
+    Ideal.quotientEquivPiOfProdAsIdealEq_mk_apply]
 
 end TauCeti.OneSidedBound.AdmissibleData

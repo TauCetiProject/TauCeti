@@ -7,7 +7,10 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPrime.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
+import TauCeti.NumberTheory.NumberField.PrimeIdeal
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.RingTheory.DedekindDomain.Factorization
+import TauCeti.RingTheory.DedekindDomain.Ideal.Squarefree
 import TauCeti.RingTheory.RamificationInertia.ConjugateFactors
 
 /-!
@@ -44,7 +47,15 @@ theorem intValuation_levelFactor_pair_of_mem {w : HeightOneSpectrum (𝓞 E)}
   have h := w.intValuation_factors_of_mul_eq_algebraMap hN D.one_notMem_span_levelPrime
     (D.ramificationIdx_levelPrime_eq_one ⟨w.asIdeal, w.isPrime, hOver⟩)
     (by simpa using D.πN_mul_conj)
-  rw [w.intValuation_ringOfIntegersComplexConj] at h
+  let : FiniteDimensional ℚ E := (P.instNumberFieldHostField _).to_finiteDimensional
+  let : Algebra.IsIntegral ℚ E := Algebra.IsIntegral.of_finite ℚ E
+  have hmap : w.asIdeal = Ideal.map (ringOfIntegersComplexConj E) w.conjPlace.asIdeal := by
+    rw [map_ringOfIntegersComplexConj_eq_smul, ← HeightOneSpectrum.asIdeal_conjPlace,
+      HeightOneSpectrum.conjPlace_conjPlace]
+  have hval := HeightOneSpectrum.intValuation_ringEquiv (ringOfIntegersComplexConj E).toRingEquiv
+    hmap D.πN
+  rw [AlgEquiv.coe_toRingEquiv] at hval
+  rw [hval] at h
   exact h.resolve_right fun hn ↦ (HeightOneSpectrum.intValuation_eq_one_iff.mp hn.1)
     (D.mem_levelPrimePlaces_iff.mp hw)
 
@@ -53,38 +64,33 @@ places. This is the decomposition used to index its residue-field congruences. -
 theorem prod_levelPrimePlaces_asIdeal :
     ∏ w ∈ D.levelPrimePlaces, w.asIdeal = span {D.πN} := by
   classical
-  have hS (w : HeightOneSpectrum (𝓞 E)) : w ∈ D.levelPrimePlaces ↔ w.asIdeal ∣ span {D.πN} := by
-    rw [D.mem_levelPrimePlaces_iff, Ideal.dvd_iff_le, Ideal.span_singleton_le_iff_mem]
-  refine Ideal.prod_asIdeal_eq_of_squarefree _ ?_ hS
-  have hI : (span {D.πN} : Ideal (𝓞 E)) ≠ 0 := by simpa using D.levelFactor_ne_zero
-  rw [squarefree_iff_irreducible_sq_not_dvd_of_ne_zero hI]
-  intro I hIrr hdvd
-  let w := HeightOneSpectrum.ofPrime (UniqueFactorizationMonoid.irreducible_iff_prime.mp hIrr)
-  have hwI : w.asIdeal = I := HeightOneSpectrum.ofPrime_asIdeal _
-  rw [← sq, ← hwI] at hdvd
-  have hw := (hS w).mpr ((dvd_pow_self w.asIdeal (by decide)).trans hdvd)
-  have hval := (w.intValuation_le_pow_iff_dvd D.πN 2).mpr hdvd
-  rw [(D.intValuation_levelFactor_pair_of_mem hw).1, exp_le_exp] at hval
-  omega
+  let : Fact D.N.Prime := ⟨D.prime_N⟩
+  have hun (Q : Ideal (𝓞 E)) [Q.IsPrime] [Q.LiesOver (span {(D.N : ℤ)})] :
+      Algebra.IsUnramifiedAt (𝓞 ℚ) Q := by
+    rw [← Ideal.ramificationIdx_eq_one_iff, Ideal.ramificationIdx_ringOfIntegers_rat_eq_int]
+    exact D.ramificationIdx_levelPrime_eq_one ⟨Q, inferInstance, inferInstance⟩
+  have hN : Squarefree (span {(D.N : 𝓞 E)}) := by
+    rw [TauCeti.NumberField.span_natCast_eq_prod_primesOverFinset hun,
+      TauCeti.NumberField.prod_primesOverFinset_eq_prod_heightOneSpectrumPrimesOverFinset
+        (fun (Q : Ideal (𝓞 E)) ↦ Q)]
+    exact HeightOneSpectrum.squarefree_prod_asIdeal _
+  refine Ideal.prod_asIdeal_eq_of_squarefree _ (hN.squarefree_of_dvd ?_) fun w ↦ ?_
+  · rw [Ideal.span_singleton_dvd_span_singleton_iff_dvd, ← D.πN_mul_conj]
+    exact dvd_mul_right _ _
+  · rw [Ideal.dvd_span_singleton, D.mem_levelPrimePlaces_iff]
 
 /-- Reduction modulo the level factor splits into one copy of `ZMod N` per selected place. -/
 noncomputable def levelFactorQuotientEquiv :
     (𝓞 E ⧸ span {D.πN}) ≃+* (D.levelPrimePlaces → ZMod D.N) :=
-  (quotientEquivPiOfFinsetProdEq (s := D.levelPrimePlaces) _ (·.asIdeal) (fun _ ↦ 1)
-    (fun w _ ↦ w.prime) (fun _ _ _ _ h ↦ h ∘ HeightOneSpectrum.ext)
-    (by simpa only [pow_one] using D.prod_levelPrimePlaces_asIdeal)).trans
-    (RingEquiv.piCongrRight fun w ↦ (Ideal.quotEquivOfEq (pow_one _)).trans
-      (D.levelPrimeResidueEquiv w).symm)
+  (Ideal.quotientEquivPiOfProdAsIdealEq _ D.prod_levelPrimePlaces_asIdeal).trans
+    (RingEquiv.piCongrRight fun w ↦ (D.levelPrimeResidueEquiv w).symm)
 
 /-- The component at a selected place of reduction modulo the level factor is reduction
 modulo that place, in its prime-field coordinates. -/
 @[simp] theorem levelFactorQuotientEquiv_mk_apply (a : 𝓞 E) (w : D.levelPrimePlaces) :
     D.levelFactorQuotientEquiv (Ideal.Quotient.mk _ a) w =
       (D.levelPrimeResidueEquiv w).symm (Ideal.Quotient.mk _ a) := by
-  simp only [levelFactorQuotientEquiv, quotientEquivPiOfFinsetProdEq, quotientEquivPiOfProdEq,
-    HeightOneSpectrum.quotientEquivPiOfProdEq, RingEquiv.trans_apply, RingEquiv.piCongrRight_apply,
-    Ideal.quotEquivOfEq_mk]
-  -- The unfolded CRT carries a `Pairwise` proof that needs default transparency for rewriting.
-  erw [Ideal.quotientInfRingEquivPiQuotient_mk_apply, Ideal.quotEquivOfEq_mk]
+  simp only [levelFactorQuotientEquiv, RingEquiv.trans_apply, RingEquiv.piCongrRight_apply,
+    Ideal.quotientEquivPiOfProdAsIdealEq_mk_apply]
 
 end TauCeti.OneSidedBound.AdmissibleData
