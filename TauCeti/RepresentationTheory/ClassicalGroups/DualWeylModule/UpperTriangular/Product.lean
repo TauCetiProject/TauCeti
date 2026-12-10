@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MultiPlace
+import TauCeti.Algebra.MvPolynomial.AevalConstX
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UpperTriangular.Basic
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 
@@ -92,10 +93,8 @@ private theorem columnDegrees_of_forall_aeval_mul_of_isUpperTriangular
   let A := Polynomial (MvPolynomial (Σ τ, Fin (N τ) × Fin (n τ)) R)
   let Y : ∀ τ, Matrix (Fin (N τ)) (Fin (n τ)) A :=
     fun τ a i => Polynomial.C (X ⟨τ, (a, i)⟩)
-  have hC : aeval (fun p => Y p.1 p.2.1 p.2.2) f = Polynomial.C f := by
-    simpa only [aeval_X_left_apply, Polynomial.CAlgHom_apply] using
-      (comp_aeval_apply (f := X) (Polynomial.CAlgHom (R := R)
-        (A := MvPolynomial (Σ τ, Fin (N τ) × Fin (n τ)) R)) f).symm
+  have hC : aeval (fun p => Y p.1 p.2.1 p.2.2) f = Polynomial.C f :=
+    aeval_C_X f
   let w : (Σ τ, Fin (N τ) × Fin (n τ)) → ℕ :=
     fun p => if p.1 = τ ∧ HEq p.2.2 t then 1 else 0
   let B : ∀ τ', Matrix (Fin (n τ')) (Fin (n τ')) A :=
@@ -137,10 +136,8 @@ private theorem multiColumnOperation_eq_C_of_forall_aeval_mul_of_isUpperTriangul
   let A := Polynomial (MvPolynomial (Σ τ, Fin (N τ) × Fin (n τ)) R)
   let Y : ∀ τ, Matrix (Fin (N τ)) (Fin (n τ)) A :=
     fun τ a i => Polynomial.C (X ⟨τ, (a, i)⟩)
-  have hC : aeval (fun p => Y p.1 p.2.1 p.2.2) f = Polynomial.C f := by
-    simpa only [aeval_X_left_apply, Polynomial.CAlgHom_apply] using
-      (comp_aeval_apply (f := X) (Polynomial.CAlgHom (R := R)
-        (A := MvPolynomial (Σ τ, Fin (N τ) × Fin (n τ)) R)) f).symm
+  have hC : aeval (fun p => Y p.1 p.2.1 p.2.2) f = Polynomial.C f :=
+    aeval_C_X f
   let B : ∀ τ', Matrix (Fin (n τ')) (Fin (n τ')) A :=
     Function.update (fun _ => 1) τ (transvection s t Polynomial.X)
   have hB : ∀ τ', (B τ').IsUpperTriangular := by
