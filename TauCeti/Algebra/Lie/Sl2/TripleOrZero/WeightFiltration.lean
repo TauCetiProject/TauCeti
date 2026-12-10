@@ -430,3 +430,44 @@ end Field
 end IsSl2TripleOrZero
 
 end TauCeti
+
+namespace LieModuleHom
+
+variable {K L M M' M'' : Type*} [CommRing K] [LieRing L] [LieAlgebra K L]
+  [AddCommGroup M] [Module K M] [LieRingModule L M] [LieModule K L M]
+  [AddCommGroup M'] [Module K M'] [LieRingModule L M'] [LieModule K L M']
+  [AddCommGroup M''] [Module K M''] [LieRingModule L M''] [LieModule K L M'']
+
+/-- The linear map induced by a Lie module map on a step of the weight filtration. -/
+noncomputable def weightFiltrationMap (g : M →ₗ⁅K,L⁆ M') (h : L) (i : ℤ) :
+    TauCeti.weightFiltration K h M i →ₗ[K] TauCeti.weightFiltration K h M' i :=
+  g.toLinearMap.restrict fun m hm ↦ g.map_weightFiltration_le h i ⟨m, hm, rfl⟩
+
+/-- The induced map agrees with the original module map on underlying vectors. -/
+@[simp]
+theorem coe_weightFiltrationMap_apply (g : M →ₗ⁅K,L⁆ M') (h : L) (i : ℤ)
+    (m : TauCeti.weightFiltration K h M i) : (g.weightFiltrationMap h i m : M') = g m :=
+  (rfl)
+
+/-- The identity module map induces the identity on every filtration step. -/
+@[simp]
+theorem weightFiltrationMap_id (h : L) (i : ℤ) :
+    (LieModuleHom.id : M →ₗ⁅K,L⁆ M).weightFiltrationMap h i = LinearMap.id := by
+  ext m
+  rfl
+
+/-- Passing to a filtration step preserves composition of module maps. -/
+@[simp]
+theorem weightFiltrationMap_comp (g' : M' →ₗ⁅K,L⁆ M'') (g : M →ₗ⁅K,L⁆ M') (h : L) (i : ℤ) :
+    (g'.comp g).weightFiltrationMap h i =
+      (g'.weightFiltrationMap h i).comp (g.weightFiltrationMap h i) := by
+  ext m
+  rfl
+
+/-- Injective module maps stay injective on every filtration step. -/
+theorem injective_weightFiltrationMap (g : M →ₗ⁅K,L⁆ M') (hg : Function.Injective g)
+    (h : L) (i : ℤ) : Function.Injective (g.weightFiltrationMap h i) := by
+  intro x y hxy
+  exact Subtype.ext (hg (by simpa using congrArg Subtype.val hxy))
+
+end LieModuleHom
