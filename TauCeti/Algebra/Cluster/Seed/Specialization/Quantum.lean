@@ -79,7 +79,8 @@ theorem specializeOneChart_eval
         (QuantumTorus.specializeOne s.form p) :=
   specializeOneChart_rangeRestrict s t p
 
-private theorem specializeOneChart_of_eval_eq
+/-- Evaluate chart specialization using any quantum Laurent representative of the input. -/
+theorem specializeOneChart_apply_of_eval_eq
     (s : Seed (CoefficientSystem.trivial R[T;T⁻¹]) row (genericUnit R) D)
     (t : Seed (CoefficientSystem.trivial R) row 1 F)
     {x : s.chart.eval.range} {p : QuantumTorus R[T;T⁻¹] (I →₀ ℤ) (genericUnit R) s.form}
@@ -119,8 +120,22 @@ theorem specializeOneChart_monomial
         ⟨(s.chart.monomial a : D), ⟨QuantumTorus.monomial (genericUnit R) s.form a,
           s.chart.eval_monomial a⟩⟩ =
       (t.chart.monomial a : F) := by
-  rw [specializeOneChart_of_eval_eq s t (s.chart.eval_monomial a)]
+  rw [specializeOneChart_apply_of_eval_eq s t (s.chart.eval_monomial a)]
   simp
+
+/-- Chart specialization sends the inverse of an initial coordinate to the corresponding
+classical coordinate inverse. -/
+theorem specializeOneChart_inv_coordinate
+    (s : Seed (CoefficientSystem.trivial R[T;T⁻¹]) row (genericUnit R) D)
+    (t : Seed (CoefficientSystem.trivial R) row 1 F) (j : I) :
+    ∃ hmem : (((s.chart.monomial (Finsupp.single j 1))⁻¹ : Dˣ) : D) ∈ s.chart.eval.range,
+      specializeOneChart s t ⟨_, hmem⟩ =
+        (((t.chart.monomial (Finsupp.single j 1))⁻¹ : Fˣ) : F) := by
+  have hs_inv := congrArg Units.val (s.chart.monomial_inv s.isAlt (Finsupp.single j 1))
+  have ht_inv := congrArg Units.val (t.chart.monomial_inv t.isAlt (Finsupp.single j 1))
+  rw [← Finsupp.single_neg] at hs_inv ht_inv
+  rw [hs_inv, ht_inv]
+  exact ⟨_, specializeOneChart_monomial s t (Finsupp.single j (-1))⟩
 
 end ChartSpecialization
 
@@ -350,7 +365,7 @@ theorem IsMutationWord.specializeOne_eval_coordinate
     (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) t.chart).val
       (QuantumTorus.specializeOne s.form p) = (t'.chart.monomial (Finsupp.single i 1) : F) := by
   obtain ⟨hmem, he⟩ := specializeOneChart_isMutationWord_coords hs ht hstate i
-  exact (specializeOneChart_of_eval_eq s t (x := ⟨_, hmem⟩) hp).symm.trans he
+  exact (specializeOneChart_apply_of_eval_eq s t (x := ⟨_, hmem⟩) hp).symm.trans he
 
 /-- More generally, every reachable monomial with nonnegative mutable exponents specializes at
 `v = 1` to the corresponding classical monomial. -/
@@ -387,7 +402,7 @@ theorem IsMutationWord.specializeOne_eval_monomial
     rw [hm₂_s, hm₂_t]
     exact ⟨_, specializeOneChart_monomial s t a₂⟩
   obtain ⟨hm, he⟩ := hadd ▸ specializeOneChart_monomial_add ⟨hm₁, he₁⟩ hm₂
-  exact (specializeOneChart_of_eval_eq s t (x := ⟨_, hm⟩) hp).symm.trans he
+  exact (specializeOneChart_apply_of_eval_eq s t (x := ⟨_, hm⟩) hp).symm.trans he
 
 end WordSpecialization
 
@@ -529,20 +544,6 @@ private theorem mem_specializeOneChartPullback [DivisionSemiring F] [Algebra R F
   · rintro ⟨hx, h⟩
     exact ⟨⟨x, hx⟩, Subsemiring.mem_comap.mpr h, rfl⟩
 
-omit [DecidableEq K] in
-private theorem specializeOneChart_inv_frozen [Semiring F] [Algebra R F]
-    (s : Seed (CoefficientSystem.trivial R[T;T⁻¹]) row (genericUnit R) D)
-    (t : Seed (CoefficientSystem.trivial R) row 1 F) (j : I) :
-    ∃ hmem : (((s.chart.monomial (Finsupp.single j (1 : ℤ)))⁻¹ : Dˣ) : D) ∈
-        s.chart.eval.range,
-      specializeOneChart s t ⟨_, hmem⟩ =
-        (((t.chart.monomial (Finsupp.single j 1))⁻¹ : Fˣ) : F) := by
-  have hs_inv := congrArg Units.val (s.chart.monomial_inv s.isAlt (Finsupp.single j 1))
-  have ht_inv := congrArg Units.val (t.chart.monomial_inv t.isAlt (Finsupp.single j 1))
-  rw [← Finsupp.single_neg] at hs_inv ht_inv
-  rw [hs_inv, ht_inv]
-  exact ⟨_, specializeOneChart_monomial s t (Finsupp.single j (-1))⟩
-
 /-- When `t` is admissible in a division semiring `F` and carries the specialized polynomial
 data, chart specialization maps every element of `s.clusterAlgebra S` into
 `t.clusterAlgebra S`. -/
@@ -562,18 +563,13 @@ theorem specializeOneChart_mem_clusterAlgebra [DivisionSemiring F] [Algebra R F]
       let t₀ : {u : Seed (CoefficientSystem.trivial R) row 1 F | u.Admissible} := ⟨t, ht⟩
       let t' := (isTotal_admissible.mutationWord t₀ w).val
       have hw_t : t.IsMutationWord w t' := isTotal_admissible.isMutationWord_mutationWord t₀ w
-      obtain ⟨p, hp⟩ := s.exists_laurentExpansion hs' (row k)
-      have hmem : (s'.chart.monomial (Finsupp.single (row k) 1) : D) ∈ s.chart.eval.range :=
-        ⟨p, hp⟩
-      refine ⟨hmem, ?_⟩
-      rw [specializeOneChart_of_eval_eq s t hp,
-        hw_s.specializeOne_eval_coordinate hw_t hstate (row k) hp]
-      exact t.mutable_coordinate_mem_clusterAlgebra hw_t.reachable S k
+      obtain ⟨hmem, heq⟩ := specializeOneChart_isMutationWord_coords hw_s hw_t hstate (row k)
+      exact ⟨hmem, heq ▸ t.mutable_coordinate_mem_clusterAlgebra hw_t.reachable S k⟩
     · intro j
       exact ⟨_, (specializeOneChart_monomial s t _).symm ▸
         t.frozen_coordinate_mem_clusterAlgebra S j⟩
     · intro j hj
-      obtain ⟨hmem, heq⟩ := specializeOneChart_inv_frozen s t j.val
+      obtain ⟨hmem, heq⟩ := specializeOneChart_inv_coordinate s t j.val
       exact ⟨hmem, heq ▸ t.inv_frozen_mem_clusterAlgebra S hj⟩
   exact ((mem_specializeOneChartPullback s t S).mp (hle hx)).choose_spec
 
@@ -625,6 +621,38 @@ theorem specializeOneClusterAlgebra_frozen [DivisionSemiring F] [Algebra R F]
   ext
   simp
 
+/-- The `v = 1` specialization sends a mutable coordinate reached by a common mutation word to
+the corresponding classical cluster variable. -/
+theorem specializeOneClusterAlgebra_mutable_coordinate [DivisionSemiring F] [Algebra R F]
+    {s s' : Seed (CoefficientSystem.trivial R[T;T⁻¹]) row (genericUnit R) D}
+    {t t' : Seed (CoefficientSystem.trivial R) row 1 F}
+    (hstate : t.state = s.state.map (laurentEval (1 : Rˣ)).toRingHom.toMonoidWithZeroHom)
+    (ht : t.Admissible) (S : Set {i : I // i ∉ Set.range row})
+    {w : List K} (hs : s.IsMutationWord w s') (ht' : t.IsMutationWord w t') (k : K) :
+    specializeOneClusterAlgebra hstate ht S
+        ⟨(s'.chart.monomial (Finsupp.single (row k) 1) : D),
+          s.mutable_coordinate_mem_clusterAlgebra hs.reachable S k⟩ =
+      ⟨(t'.chart.monomial (Finsupp.single (row k) 1) : F),
+        t.mutable_coordinate_mem_clusterAlgebra ht'.reachable S k⟩ := by
+  obtain ⟨_, heq⟩ := specializeOneChart_isMutationWord_coords hs ht' hstate (row k)
+  exact Subtype.ext ((val_specializeOneClusterAlgebra hstate ht S _).trans heq)
+
+/-- The `v = 1` specialization sends the inverse of a selected frozen coordinate to its
+classical counterpart. -/
+theorem specializeOneClusterAlgebra_inv_frozen [DivisionSemiring F] [Algebra R F]
+    {s : Seed (CoefficientSystem.trivial R[T;T⁻¹]) row (genericUnit R) D}
+    {t : Seed (CoefficientSystem.trivial R) row 1 F}
+    (hstate : t.state = s.state.map (laurentEval (1 : Rˣ)).toRingHom.toMonoidWithZeroHom)
+    (ht : t.Admissible) (S : Set {i : I // i ∉ Set.range row})
+    {j : {i : I // i ∉ Set.range row}} (hj : j ∈ S) :
+    specializeOneClusterAlgebra hstate ht S
+        ⟨(((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Dˣ) : D),
+          s.inv_frozen_mem_clusterAlgebra S hj⟩ =
+      ⟨(((t.chart.monomial (Finsupp.single j.val 1))⁻¹ : Fˣ) : F),
+        t.inv_frozen_mem_clusterAlgebra S hj⟩ := by
+  obtain ⟨_, heq⟩ := specializeOneChart_inv_coordinate s t j.val
+  exact Subtype.ext ((val_specializeOneClusterAlgebra hstate ht S _).trans heq)
+
 /-- When `s` is also admissible, the `v = 1` specialization map between cluster algebras is
 surjective onto `t.clusterAlgebra S`. -/
 theorem specializeOneClusterAlgebra_surjective [DivisionSemiring F] [Algebra R F]
@@ -650,17 +678,15 @@ theorem specializeOneClusterAlgebra_surjective [DivisionSemiring F] [Algebra R F
       have hw_s : s.IsMutationWord w s' := isTotal_admissible.isMutationWord_mutationWord s₀ w
       refine ⟨⟨(s'.chart.monomial (Finsupp.single (row k) 1) : D),
         s.mutable_coordinate_mem_clusterAlgebra hw_s.reachable S k⟩, ?_⟩
-      obtain ⟨p, hp⟩ := s.exists_laurentExpansion hw_s.reachable (row k)
-      rw [val_specializeOneClusterAlgebra, specializeOneChart_of_eval_eq s t hp]
-      exact hw_s.specializeOne_eval_coordinate hw_t hstate (row k) hp
+      exact congrArg Subtype.val
+        (specializeOneClusterAlgebra_mutable_coordinate hstate ht S hw_s hw_t k)
     · intro j
       exact ⟨⟨(s.chart.monomial (Finsupp.single j.val 1) : D),
         s.frozen_coordinate_mem_clusterAlgebra S j⟩, by simp⟩
     · intro j hj
-      obtain ⟨_, heq⟩ := specializeOneChart_inv_frozen s t j.val
       refine ⟨⟨(((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Dˣ) : D),
         s.inv_frozen_mem_clusterAlgebra S hj⟩, ?_⟩
-      exact (val_specializeOneClusterAlgebra hstate ht S _).trans heq
+      exact congrArg Subtype.val (specializeOneClusterAlgebra_inv_frozen hstate ht S hj)
   intro y
   obtain ⟨x, hx⟩ := (AlgHom.mem_range f).mp (hle y.property)
   exact ⟨x, Subtype.ext hx⟩
