@@ -61,6 +61,8 @@ homology `Hₙ(X, B; k)` generating the local homology at every point outside `B
 * `TauCeti.existsUnique_isFundamentalClassRel`: exactly one class of `Hₙ(X, B; k)` is a fundamental
   class relative to a collared subspace `B` of a compact `T₁` space whose complement is an
   `n`-manifold, when `1` is the only unit of `k`.
+* `TauCeti.IsFundamentalClass.exists_isFundamentalClassRel`: a fundamental class of `Hₙ(M; k)`
+  gives a fundamental class relative to the empty subspace, over every ring.
 * `TauCeti.HomologicalOrientation.isFundamentalClassRel_cubicalFundamentalClassRel`: the cubical
   relative fundamental class of an orientation is a fundamental class relative to the boundary.
 * `TauCeti.HomologicalOrientation.cubicalFundamentalClassRel_congr`: it does not depend on the
@@ -403,6 +405,30 @@ theorem existsUnique_isFundamentalClassRel [IsDedekindFiniteMonoid k] [Subsingle
   · rw [ModuleCat.inv_hom_apply]
     exact hγ q
   · rw [← huniq _ ((isFundamentalClassRel_compl_range_iff ν).1 hν), ModuleCat.hom_inv_apply]
+
+/-- **A fundamental class is a fundamental class relative to the empty set.** If `μ` is a
+fundamental class of `Hₙ(M; k)` (`TauCeti.IsFundamentalClass`), with coefficients in any ring `k`,
+then the relative cubical homology `Hₙ(M, B; k)` relative to an empty subspace `B` has a
+fundamental class relative to `B`: the image of `μ` under the quotient map to `Hₙ(M, M ∖ M; k)`,
+carried to cubical homology, whose local image at each point is that of `μ`. This is how a
+fundamental class of a closed manifold, such as a sphere, enters the statements on relative
+fundamental classes of compact manifolds with empty boundary. -/
+theorem IsFundamentalClass.exists_isFundamentalClassRel {M : Type u} [TopologicalSpace M] {n : ℕ}
+    {μ : ((TopCat.toSSet.obj (TopCat.of M)).homology (ModuleCat.of k k) n : ModuleCat.{u} k)}
+    (hμ : IsFundamentalClass μ) {B : Set (TopCat.of M)} (hB : B = ∅) :
+    ∃ ν : ((TopPair.ofSubset B).cubicalChainComplex k).homology n, IsFundamentalClassRel ν := by
+  obtain rfl : B = (univ : Set (TopCat.of M))ᶜ := hB.trans compl_univ.symm
+  refine ⟨(TopPair.singularCubicalHomologyIso k _ n).hom.hom
+    (((TopPair.ofSubset (univ : Set (TopCat.of M))ᶜ).singularHomologyπ (ModuleCat.of k k) n).hom
+      μ), fun r hr ↦ ?_⟩
+  rw [ModuleCat.inv_hom_apply]
+  -- Restricting the quotient map to `Hₙ(M, M ∖ M)` to the point `r` is the quotient map to
+  -- `Hₙ(M, M ∖ {r})`, which sends `μ` to its local image.
+  have h := (isFundamentalClass_iff μ).1 hμ r
+  rw [singularHomologyToLocalHomology_eq_singularHomologyπ,
+    ← TopPair.singularHomologyπ_comp_singularHomologyMap_ofSubsetMap_id (ModuleCat.of k k)
+      (subset_compl_singleton_iff.2 hr) n] at h
+  exact h
 
 namespace HomologicalOrientation
 
