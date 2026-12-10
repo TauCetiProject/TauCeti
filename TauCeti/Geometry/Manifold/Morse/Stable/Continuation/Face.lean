@@ -62,9 +62,8 @@ Under the Morse–Smale condition, for Morse functions and countably many levels
 * both kinds of composition maps are open embeddings of the products of the unbroken parts into
   the boundary (`IsMorseSmale.isOpenEmbedding_morseContinuationSpaceSourceComp_compl_prod_compl`,
   `IsMorseSmale.isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl`), so the
-  configurations broken exactly once, the union of their ranges
-  (`TauCeti.IsAdaptedPseudoGradient.morseContinuationSpaceFaceInterior_eq_iUnion_range`), form an
-  open subset of the boundary (`IsMorseSmale.isOpen_morseContinuationSpaceFaceInterior`, in
+  configurations broken exactly once, the union of their ranges, form an open subset of the
+  boundary (`IsMorseSmale.isOpen_morseContinuationSpaceFaceInterior`, in
   `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Chart`).
 
 The interiors of the faces are dense in the boundary as soon as every continuation space is the
@@ -533,38 +532,6 @@ theorem dense_morseContinuationSpaceFaceInterior
       (htgt w (hX₁.value_lt_of_mem_morseBrokenTrajectorySpace b.property) e) fun e' he' ↦ ?_
     exact ⟨⟨_, morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁
       (hdense₁ w) _⟩, Or.inr ⟨w, (e', b), ⟨he', hb⟩, rfl⟩, rfl⟩
-
-/-- **The configurations broken exactly once are the union of the ranges of the composition maps
-on the unbroken parts**, corestricted to the boundary: at the source at every critical point of
-`f₀`, and at the target at every critical point of `f₁`. -/
-theorem morseContinuationSpaceFaceInterior_eq_iUnion_range (x : criticalPoints 𝓘(ℝ, E) f₀)
-    (r : criticalPoints 𝓘(ℝ, E') f₁)
-    (hdense₀ : ∀ z : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ z) (f₀ x) ⊆ closure (range c₀))
-    (hdense₁ : ∀ w : criticalPoints 𝓘(ℝ, E') f₁, Ioo (f₁ r) (f₁ w) ⊆ closure (range c₁)) :
-    hX₀.morseContinuationSpaceFaceInterior φ hX₁ hf₁ c₀ c₁ hc₀ hc₁ x r =
-      (⋃ z : criticalPoints 𝓘(ℝ, E) f₀, range fun q :
-          ↥(hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ ×
-          ↥(hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ z r)ᶜ ↦
-        (⟨hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r (q.1, q.2),
-          morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ z) _⟩ :
-            hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r)) ∪
-        ⋃ w : criticalPoints 𝓘(ℝ, E') f₁, range fun q :
-            ↥(hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x w)ᶜ ×
-            ↥(hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r)ᶜ ↦
-          (⟨hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x w r (q.1, q.2),
-            morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w) _⟩ :
-              hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r) := by
-  ext uv
-  rw [mem_morseContinuationSpaceFaceInterior, mem_union]
-  refine or_congr ⟨?_, fun h ↦ ?_⟩ ⟨?_, fun h ↦ ?_⟩
-  · rintro ⟨z, a, d, ha, hd, h⟩
-    exact mem_iUnion.2 ⟨z, (⟨a, ha⟩, ⟨d, hd⟩), Subtype.ext h⟩
-  · obtain ⟨z, ⟨⟨a, ha⟩, ⟨d, hd⟩⟩, h⟩ := mem_iUnion.1 h
-    exact ⟨z, a, d, ha, hd, congrArg Subtype.val h⟩
-  · rintro ⟨w, e, b, he, hb, h⟩
-    exact mem_iUnion.2 ⟨w, (⟨e, he⟩, ⟨b, hb⟩), Subtype.ext h⟩
-  · obtain ⟨w, ⟨⟨e, he⟩, ⟨b, hb⟩⟩, h⟩ := mem_iUnion.1 h
-    exact ⟨w, e, b, he, hb, congrArg Subtype.val h⟩
 
 end FaceInterior
 
