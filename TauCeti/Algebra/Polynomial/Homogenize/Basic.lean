@@ -7,12 +7,12 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.Expand
 public import Mathlib.Algebra.Polynomial.Expand
-public import Mathlib.Algebra.Polynomial.Homogenize
+public import TauCeti.Algebra.Polynomial.Homogenize.Evaluation
 public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.RingTheory.Polynomial.IntegralNormalization
 public import TauCeti.Algebra.Polynomial.Degree.Operations
-public import TauCeti.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 import Mathlib.RingTheory.MvPolynomial.Tower
 import Mathlib.Tactic.LinearCombination
@@ -37,9 +37,10 @@ polynomial `p` has no squared linear factor.
 This factorisation is the starting point of Liouville- and Roth-type lower bounds for binary forms
 at integer points.
 
-The file also records the value of the homogenization of degree `n` at a point `(a, b)`: the sum
-of the terms `p_k a ^ k b ^ (n - k)`, which is `p(a / b) b ^ n` when `b ≠ 0` and
-`natDegree p ≤ n`. Substituting linear
+`Polynomial.aeval_homogenize` gives the value `p(a / b) b ^ n` for the degree-`n` homogenization
+at `(a, b)` when `b ≠ 0` and `natDegree p ≤ n`. The general sum expansion is
+`Polynomial.aeval_homogenize_eq_sum` in `TauCeti.Algebra.Polynomial.Homogenize.Evaluation`.
+Substituting linear
 polynomials `a X + b` and `c X + d` for the two variables, this is the action
 `p ↦ (c X + d) ^ n p((a X + b) / (c X + d))` of a Möbius transformation on polynomials of degree at
 most `n`.
@@ -73,11 +74,9 @@ roots of `F(X, 1)` multiplied by `a`.
 * `Polynomial.bijOn_eval_homogenize_integralNormalization`: over a domain, `(x, y) ↦ (a x, y)` is
   a bijection from the solutions of `F(x, y) = m` onto those of `G(x', y) = a ^ (d - 1) m` with
   `a ∣ x'`.
-* `Polynomial.aeval_homogenize_eq_sum`, `Polynomial.aeval_homogenize`: the value of the
-  homogenization of degree `n` at `(a, b)`, as a sum of terms and, for `b ≠ 0` in a semifield
-  algebra and `natDegree p ≤ n`, as `p(a / b) b ^ n`.
-* `Polynomial.aeval_homogenize_of_eq_zero`, `Polynomial.aeval_homogenize_reflect`: the value
-  at `(a, 0)` is `p_n a ^ n`, and reflecting `p` at `n` exchanges the two coordinates.
+* `Polynomial.aeval_homogenize`: for `b ≠ 0` in a semifield algebra and `natDegree p ≤ n`,
+  the homogenization of degree `n` takes the value `p(a / b) b ^ n` at `(a, b)`.
+* `Polynomial.aeval_homogenize_reflect`: reflecting `p` at `n` exchanges the two coordinates.
 * `Polynomial.coeff_aeval_homogenize_X_one`: dehomogenizing the homogenization of degree `n`
   recovers the coefficients of index at most `n`.
 * `Polynomial.homogenize_mul_of_degree_lt`: homogenizing a product with a strict degree bound on
@@ -92,6 +91,9 @@ roots of `F(X, 1)` multiplied by `a`.
 * `MvPolynomial.IsHomogeneous.exists_linear_factors`: a binary form of degree `d` with no
   squared linear factor, whose dehomogenization splits, is `a ∏_{ℓ ∈ T} (ℓ.1 X₀ + ℓ.2 X₁)` for `d`
   pairwise non-proportional linear forms.
+* `MvPolynomial.IsHomogeneous.exists_eq_C_mul_multiset_prod`: with repeated factors allowed, a
+  binary form of degree `d` whose dehomogenization splits is a scalar times a product of `d`
+  linear forms.
 * `MvPolynomial.IsHomogeneous.mem_span_X_one_pow_of_aeval_eq_smul`: over a domain, a binary form
   of degree `d` that is semi-invariant under the universal substitution `x ↦ x - t y` is a
   multiple of `X₁ ^ d`.
@@ -332,14 +334,6 @@ section Evaluation
 
 variable {S : Type*} [CommSemiring S]
 
-/-- The value of the homogenization of degree `n` of `p` at `(a, b)` is the sum of the terms
-`p_k a ^ k b ^ l` over `k + l = n`. -/
-theorem aeval_homogenize_eq_sum {A : Type*} [CommSemiring A] [Algebra S A] (p : S[X]) (n : ℕ)
-    (a b : A) :
-    MvPolynomial.aeval ![a, b] (p.homogenize n) =
-      ∑ kl ∈ Finset.antidiagonal n, algebraMap S A (p.coeff kl.1) * (a ^ kl.1 * b ^ kl.2) := by
-  simp [homogenize, MvPolynomial.aeval_monomial, Finsupp.prod_fintype, Fin.prod_univ_two]
-
 /-- Dehomogenizing the homogenization of degree `n` of `p` recovers the coefficients of `p` of
 index at most `n`. Unlike `Polynomial.aeval_homogenize_X_one`, this needs no bound on
 `natDegree p`. -/
@@ -357,23 +351,6 @@ theorem aeval_homogenize {K : Type*} [Semifield K] [Algebra S K] {p : S[X]} {n :
     MvPolynomial.aeval x (p.homogenize n) = aeval (x 0 / x 1) p * x 1 ^ n := by
   rw [MvPolynomial.aeval_def, ← MvPolynomial.eval_map, ← homogenize_map,
     eval_homogenize (natDegree_map_le.trans hn) x hx, eval_map_algebraMap]
-
-/-- At a point whose second coordinate vanishes, the homogenization of degree `n` of `p` takes
-the value `p_n (x 0) ^ n`: only the monomial `X₀ ^ n` survives. -/
-theorem aeval_homogenize_of_eq_zero {A : Type*} [CommSemiring A] [Algebra S A] (p : S[X])
-    (n : ℕ) (x : Fin 2 → A) (hx : x 1 = 0) :
-    MvPolynomial.aeval x (p.homogenize n) = algebraMap S A (p.coeff n) * x 0 ^ n := by
-  have hx' : x = ![x 0, 0] := by
-    ext i
-    fin_cases i <;> simp [hx]
-  rw [hx', aeval_homogenize_eq_sum, Finset.sum_eq_single (n, 0)]
-  · simp
-  · rintro ⟨k, l⟩ hkl hne
-    have hl : l ≠ 0 := by
-      rintro rfl
-      exact hne (by simpa using hkl)
-    simp [hl]
-  · simp
 
 /-- Reflecting `p` at `n` exchanges the two variables of its homogenization of degree `n`: the
 homogenization of `p.reflect n` takes at `(a, b)` the value that the homogenization of `p`
@@ -434,6 +411,21 @@ theorem coeff_zero_aeval_X_one {R : Type*} [CommSemiring R] (F : MvPolynomial (F
   | add p q hp hq => simp [hp, hq]
   | mul_X p i hp => fin_cases i <;> simp [hp]
 
+/-- If `natDegree g ≤ d` and `g` has as many roots as its degree, the homogenization of degree `d`
+of `g` is `lc(g) ∏ (ℓ.1 X₀ + ℓ.2 X₁)` over the explicit multiset of linear forms `X₀ - α X₁`
+for the roots `α` of `g` and `d - deg g` copies of `X₁`. -/
+private theorem homogenize_eq_C_mul_multiset_prod {R : Type*} [CommRing R] [IsDomain R]
+    {g : Polynomial R} {d : ℕ} (hgd : g.natDegree ≤ d)
+    (hroots : Multiset.card g.roots = g.natDegree) :
+    g.homogenize d = C g.leadingCoeff *
+      ((g.roots.map (fun α ↦ ((1 : R), -α)) + Multiset.replicate (d - g.natDegree) (0, 1)).map
+        fun ℓ : R × R ↦ C ℓ.1 * X 0 + C ℓ.2 * X 1).prod := by
+  rw [g.homogenize_eq_C_mul_X_pow_mul_prod hgd hroots]
+  simp only [Multiset.map_add, Multiset.prod_add, Multiset.map_map, Multiset.map_replicate,
+    Multiset.prod_replicate, Function.comp_def, map_one, one_mul, map_zero, zero_mul, zero_add,
+    map_neg, neg_mul, ← sub_eq_add_neg]
+  ring
+
 /-- **Splitting of binary forms.** Let `F` be a binary form of degree `d` over a domain, with no
 squared linear factor (so `F ≠ 0`), whose dehomogenization `F(X, 1)` has as many roots as its
 degree (for instance, over an algebraically closed field). Then
@@ -466,7 +458,7 @@ theorem IsHomogeneous.exists_linear_factors {R : Type*} [CommRing R] [IsDomain R
       ring
     rw [hG, ← e]
     exact hsq 1 (-α) (by simp)
-  have hfac := g.homogenize_eq_C_mul_X_pow_mul_prod hgd hroots
+  have hfac := homogenize_eq_C_mul_multiset_prod hgd hroots
   rw [hG] at hfac
   have hdk : g.natDegree + (d - g.natDegree) = d := Nat.add_sub_cancel' hgd
   generalize d - g.natDegree = k at hfac hdk hk
@@ -497,12 +489,21 @@ theorem IsHomogeneous.exists_linear_factors {R : Type*} [CommRing R] [IsDomain R
     rcases hmem ℓ hℓ with ⟨α, hα, rfl⟩ | rfl
     · exact Or.inr ⟨α, hα, rfl⟩
     · exact Or.inl rfl
-  · rw [hfac, Finset.prod_eq_multiset_prod]
-    simp only [T, s, Multiset.map_add, Multiset.prod_add, Multiset.map_map,
-      Multiset.map_replicate, Multiset.prod_replicate, Function.comp_def]
-    simp only [map_one, one_mul, map_zero, zero_mul, zero_add, map_neg, neg_mul,
-      ← sub_eq_add_neg]
-    ring
+  · exact hfac
+
+/-- **Splitting of binary forms**, with multiplicity. Let `F` be a binary form of degree `d` over a
+domain whose dehomogenization `F(X, 1)` has as many roots as its degree (for instance, over an
+algebraically closed field). Then `F = a ∏_{ℓ ∈ s} (ℓ.1 X₀ + ℓ.2 X₁)` for a multiset `s` of `d`
+linear forms. No hypothesis `F ≠ 0` is needed: the zero form is `0` times such a product. -/
+theorem IsHomogeneous.exists_eq_C_mul_multiset_prod {R : Type*} [CommRing R] [IsDomain R]
+    {F : MvPolynomial (Fin 2) R} {d : ℕ} (hF : F.IsHomogeneous d)
+    (hroots : Multiset.card (MvPolynomial.aeval ![Polynomial.X, 1] F : Polynomial R).roots =
+      (MvPolynomial.aeval ![Polynomial.X, 1] F : Polynomial R).natDegree) :
+    ∃ a : R, ∃ s : Multiset (R × R), Multiset.card s = d ∧
+      F = C a * (s.map fun ℓ ↦ C ℓ.1 * X 0 + C ℓ.2 * X 1).prod :=
+  ⟨_, _, by simp [hroots, Nat.add_sub_cancel' hF.natDegree_aeval_X_one_le],
+    (Polynomial.homogenize_eq_of_isHomogeneous hF rfl).symm.trans
+      (homogenize_eq_C_mul_multiset_prod hF.natDegree_aeval_X_one_le hroots)⟩
 
 
 open scoped Polynomial in

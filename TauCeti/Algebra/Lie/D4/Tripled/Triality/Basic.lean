@@ -13,7 +13,7 @@ import TauCeti.Algebra.Lie.D4.Tripled.Generation
 /-!
 # Triality on the tripled type-D4 carrier
 
-The order-three symmetry of the Bourbaki-numbered `D₄` diagram, `TauCeti.trialityPermD4`, fixes
+The order-three symmetry of the `D₄` diagram, `TauCeti.trialityPermD4`, fixes
 the central node and cycles the three outer nodes, and with them the three eight-dimensional
 representations `V(ϖ₁)`, `V(ϖ₃)` and `V(ϖ₄)`. On the tripled weight table it is the symmetry
 `TauCeti.D4Tripled.trialitySymmetry`, and on the rational tripled module the coordinate

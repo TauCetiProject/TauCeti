@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.ZLattice.Covolume
 public import Mathlib.Analysis.Convex.Gauge
 import Mathlib.Analysis.Convex.Measure
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 import TauCeti.Algebra.Module.ZLattice.AdaptedBasis
 import TauCeti.Algebra.Module.ZLattice.Covolume
@@ -62,6 +63,10 @@ every such `g` satisfies `g j ≤ λ_j`.
 * `ZLattice.successiveMin_pow_mul_measureReal_le_two_pow_mul_covolume`: Minkowski's first theorem
   on the successive minima, `λ₀ⁿ · μ K ≤ 2ⁿ · covolume L μ`, for a symmetric convex body `K` in
   positive dimension `0 < finrank ℝ E`.
+* `ZLattice.successiveMin_sq_le_two_mul_covolume_of_finrank_eq_two`: its planar Euclidean case,
+  `λ₀² ≤ 2 · covolume L` for the closed unit ball of a two-dimensional inner product space.
+* `ZLattice.exists_ne_zero_mem_norm_le`: the case of the unit ball, as a nonzero lattice vector of
+  norm at most `ρ` once `2ⁿ · covolume L μ ≤ ρⁿ · μ (closedBall 0 1)`.
 * `Convex.prod_mul_volume_real_le_two_pow`: the upper bound for the integer lattice `ℤⁿ ⊆ ℝⁿ` in
   coordinates. If `K ⊆ ℝⁿ` is convex and symmetric and every integer vector `z` with
   `gauge K z < a i` has `z j = 0` for all `j ≥ i`, then `(∏ i, a i) · vol K ≤ 2ⁿ`.
@@ -587,10 +592,10 @@ theorem prod_mul_measure_le_two_pow_mul_covolume [FiniteDimensional ℝ E] (L : 
     simp [Finset.prod_eq_zero (Finset.mem_univ i) hi]
   push Not at hgz
   have hKint : μ (interior K) = μ K := measure_interior_of_null_frontier (hK.addHaar_frontier μ)
-  rcases (interior K).eq_empty_or_nonempty with hempty | ⟨x₀, hx₀⟩
+  rcases (interior K).eq_empty_or_nonempty with hempty | hne
   · simp [← hKint, hempty]
   -- Otherwise `K` is a neighbourhood of `0`, being convex and symmetric.
-  have h0 : (0 : E) ∈ interior K := hK.zero_mem_interior_of_symmetric hKs ⟨x₀, hx₀⟩
+  have h0 : (0 : E) ∈ interior K := (hK.zero_mem_interior_iff_interior_nonempty hKs).2 hne
   -- The gap condition at index `0` makes `0` isolated in `L`, so `L` is discrete.
   have : DiscreteTopology L := by
     rcases Nat.eq_zero_or_pos n with rfl | hnpos
@@ -643,7 +648,8 @@ theorem prod_successiveMin_mul_measure_le_two_pow_mul_covolume (L : Submodule �
   rcases (interior (K : Set E)).eq_empty_or_nonempty with hK | hK
   · rw [← measure_interior_of_null_frontier (K.convex.addHaar_frontier μ), hK]
     simp
-  have hK₀ : (0 : E) ∈ interior (K : Set E) := K.convex.zero_mem_interior_of_symmetric hKs hK
+  have hK₀ : (0 : E) ∈ interior (K : Set E) :=
+    (K.convex.zero_mem_interior_iff_interior_nonempty hKs).2 hK
   obtain ⟨a, ha, haL⟩ := exists_linearIndependent_gauge_eq_successiveMin L hK₀
   exact prod_mul_measure_le_two_pow_mul_covolume L μ K.convex hKs rfl (fun i ↦ (haL i).1) ha
     (successiveMin_nonneg L K) fun j v hvL hv ↦ mem_span_image_Iio_of_gauge_lt_successiveMin hK₀ ha
@@ -700,11 +706,63 @@ theorem successiveMin_pow_mul_measureReal_le_two_pow_mul_covolume (L : Submodule
   rcases (interior (K : Set E)).eq_empty_or_nonempty with hK | hK
   · rw [measureReal_def, ← measure_interior_of_null_frontier (K.convex.addHaar_frontier μ), hK]
     simp
-  have hK₀ : (0 : E) ∈ interior (K : Set E) := K.convex.zero_mem_interior_of_symmetric hKs hK
+  have hK₀ : (0 : E) ∈ interior (K : Set E) :=
+    (K.convex.zero_mem_interior_iff_interior_nonempty hKs).2 hK
   gcongr
   rw [← Fin.prod_const]
   exact Finset.prod_le_prod₀ (fun _ _ ↦ successiveMin_nonneg L K _)
     fun i _ ↦ monotone_successiveMin L hK₀ (Fin.mk_le_mk.2 i.val.zero_le)
+
+/-- **Minkowski's first theorem in the plane.** For a full lattice `L` in a two-dimensional real
+inner product space, the first successive minimum `λ₀` of `L` with respect to the closed unit ball
+satisfies `λ₀² ≤ 2 · covolume L`. Minkowski's first theorem gives `π λ₀² ≤ 4 · covolume L`, and
+`4 / π ≤ 2`. -/
+theorem successiveMin_sq_le_two_mul_covolume_of_finrank_eq_two {W : Type*}
+    [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] [MeasurableSpace W]
+    [BorelSpace W] (L : Submodule ℤ W) [DiscreteTopology L] [IsZLattice ℝ L]
+    (hW : finrank ℝ W = 2) :
+    successiveMin L (ConvexBody.closedUnitBall W) ⟨0, by omega⟩ ^ 2 ≤
+      2 * ZLattice.covolume L := by
+  have : Nontrivial W := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
+  have h := successiveMin_pow_mul_measureReal_le_two_pow_mul_covolume L volume
+    (K := ConvexBody.closedUnitBall W) (fun x hx ↦ by
+      simpa only [← SetLike.mem_coe, ConvexBody.coe_closedUnitBall, Metric.mem_closedBall,
+        dist_zero_right, norm_neg] using hx)
+    (by omega)
+  rw [ConvexBody.coe_closedUnitBall, measureReal_def,
+    InnerProductSpace.volume_closedBall_of_dim_even (k := 1) (by omega)] at h
+  simp only [hW] at h
+  norm_num [Real.pi_pos.le] at h
+  nlinarith [Real.two_le_pi,
+    sq_nonneg (successiveMin L (ConvexBody.closedUnitBall W) ⟨0, by omega⟩)]
+
+/-- **Minkowski's first theorem for the unit ball.** A full lattice `L` in a real normed space `E`
+of positive dimension `n` has a nonzero vector of norm at most `ρ ≥ 0` as soon as
+`2ⁿ · covolume L μ ≤ ρⁿ · μ.real (closedBall 0 1)`, for a Haar measure `μ` on `E`. -/
+theorem exists_ne_zero_mem_norm_le (L : Submodule ℤ E) [DiscreteTopology L] [IsZLattice ℝ L]
+    (μ : Measure E := by volume_tac) [μ.IsAddHaarMeasure] (hE : 0 < finrank ℝ E) {ρ : ℝ}
+    (hρ : 0 ≤ ρ)
+    (h : 2 ^ finrank ℝ E * ZLattice.covolume L μ ≤
+      ρ ^ finrank ℝ E * μ.real (Metric.closedBall (0 : E) 1)) :
+    ∃ x ∈ L, x ≠ 0 ∧ ‖x‖ ≤ ρ := by
+  have := Module.finite_of_finrank_pos hE
+  have := FiniteDimensional.proper_real E
+  set B := ConvexBody.closedBall (0 : E) 1 zero_le_one
+  have hB : (B : Set E) = Metric.closedBall 0 1 := ConvexBody.coe_closedBall _ _ _
+  have hB0 : 0 < μ.real (Metric.closedBall (0 : E) 1) :=
+    ENNReal.toReal_pos (Metric.measure_closedBall_pos μ 0 one_pos).ne' measure_closedBall_lt_top.ne
+  have h₁ := successiveMin_pow_mul_measureReal_le_two_pow_mul_covolume L μ (K := B)
+    (fun x hx ↦ by
+      rw [← SetLike.mem_coe, hB, mem_closedBall_zero_iff] at hx ⊢
+      rwa [norm_neg]) hE
+  rw [hB] at h₁
+  have h₂ : successiveMin L B ⟨0, hE⟩ ≤ ρ :=
+    (pow_le_pow_iff_left₀ (successiveMin_nonneg _ _ _) hρ hE.ne').1
+      (le_of_mul_le_mul_right (h₁.trans h) hB0)
+  obtain ⟨x, hxL, hx0, hxB⟩ := (successiveMin_zero_le_iff L
+    (ConvexBody.mem_interior_closedBall_self 0 one_pos) hE hρ).1 h₂
+  refine ⟨x, hxL, hx0, ?_⟩
+  rwa [hB, smul_unitClosedBall_of_nonneg hρ, mem_closedBall_zero_iff] at hxB
 
 /-! ### The lower bound -/
 

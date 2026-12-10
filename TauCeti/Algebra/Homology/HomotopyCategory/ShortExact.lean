@@ -13,6 +13,7 @@ public import Mathlib.Algebra.Homology.HomotopyCategory.Triangulated
 public import Mathlib.CategoryTheory.Abelian.Refinements
 public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Sequence
 public import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone
+public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 public import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
@@ -51,6 +52,11 @@ transformation `τ : F ⟶ G` of functors with values in cochain complexes, Math
 short exact sequences `L ⟶ cone φ ⟶ K⟦1⟧` (`CochainComplex.mappingCone.triangleRotateShortComplex`)
 of the components of `τ` form the short exact sequence `G ⟶ cone τ ⟶ F⟦1⟧` of functors
 (`CategoryTheory.NatTrans.shortExact_mappingConeInrShortComplex`).
+
+The long exact cohomology sequence of `L ⟶ cone φ ⟶ K⟦1⟧` shows that the mapping cone of
+`φ : K ⟶ L` is exact in degree `i` as soon as `L` is exact in degree `i` and `K` is exact in
+degree `i + 1` (`CochainComplex.exactAt_mappingCone`). This is how a lower bound on the degrees in
+which `K` and `L` have cohomology passes to the mapping cone, lowered by one.
 -/
 
 public section
@@ -270,6 +276,22 @@ lemma shortExact_mapShortComplex (h₁ : S₁.ShortExact) (h₂ : S₂.ShortExac
 end MapShortComplex
 
 end CochainComplex.mappingCone
+
+namespace CochainComplex
+
+open HomologicalComplex
+
+variable {C : Type*} [Category* C] [Abelian C]
+
+/-- The mapping cone of `φ : K ⟶ L` is exact in degree `i` if `L` is exact in degree `i` and `K`
+is exact in degree `j = i + 1`. -/
+theorem exactAt_mappingCone {K L : CochainComplex C ℤ} (φ : K ⟶ L) {i j : ℤ} (hij : i + 1 = j)
+    (hL : L.ExactAt i) (hK : K.ExactAt j) : (mappingCone φ).ExactAt i :=
+  (shortExact_of_degreewise_shortExact (mappingCone.triangleRotateShortComplex φ)
+    fun n ↦ (mappingCone.triangleRotateShortComplexSplitting φ n).shortExact).exactAt_X₂ i hL
+    ((K.exactAt_shift_iff 1 i j (by omega)).2 hK)
+
+end CochainComplex
 
 namespace CategoryTheory.NatTrans
 

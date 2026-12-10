@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Sort
+import Mathlib.Data.Fintype.Fin
 import Mathlib.Data.Set.Finite.Basic
 import Mathlib.Data.Set.Finite.Range
 import Mathlib.Order.WellFounded
@@ -16,6 +17,9 @@ import Mathlib.Order.WellFounded
 Exactly one permutation of a finite linear order sorts the values of an injective map to a linear
 order (`Equiv.Perm.existsUnique_strictMono_comp`). It is obtained from the order isomorphism of
 the domain with the range given by Mathlib's `Fintype.orderIsoFinOfCardEq`.
+
+Under any order isomorphism `e : n ≃o Fin N`, the image of a down-closed finset `T : Finset n` is
+the initial segment `{j : Fin N | j.val < #T}` (`Finset.image_orderIso_eq_filter_lt`).
 -/
 
 public section
@@ -41,3 +45,24 @@ theorem existsUnique_strictMono_comp {α β : Type*} [LinearOrder α] [Finite α
   exact congrFun ((StrictMono.range_inj_of_wellFoundedLT hq hp).1 hrange) a
 
 end Equiv.Perm
+
+namespace Finset
+
+/-- The image of a down-closed finset `T` under an order isomorphism `e : n ≃o Fin N` is the
+initial segment `{j : Fin N | j.val < #T}`. -/
+theorem image_orderIso_eq_filter_lt {n : Type*} [LinearOrder n] {N : ℕ}
+    (T : Finset n) (e : n ≃o Fin N) (hT : ∀ a b : n, a ≤ b → b ∈ T → a ∈ T) :
+    T.image e = Finset.univ.filter fun j : Fin N ↦ j.val < #T := by
+  let p : Fin N → Prop := (· ∈ T.map e.toEquiv.toEmbedding)
+  have hp : ∀ i j : Fin N, j ≤ i → p i → p j := fun i j hji hi ↦ by
+    simp only [p, Finset.mem_map_equiv] at hi ⊢
+    exact hT _ _ (e.symm.monotone hji) hi
+  have hmap : T.image e = T.map e.toEquiv.toEmbedding :=
+    (Finset.map_eq_image e.toEquiv.toEmbedding T).symm
+  rw [hmap]
+  ext j
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and, ← Finset.card_map e.toEquiv.toEmbedding]
+  have h := (Fin.lt_card_filter_univ_iff_apply_of_imp p hp (j := j)).symm
+  simpa only [p, Finset.filter_mem_eq_inter, Finset.univ_inter] using h
+
+end Finset

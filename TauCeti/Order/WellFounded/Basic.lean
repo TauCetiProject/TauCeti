@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.Lattice.Fold
 public import Mathlib.Data.Fintype.Card
 public import Mathlib.Order.WellFounded
 
@@ -17,15 +18,25 @@ This is the existence statement behind such constructions, with the recursion it
 runs along the transitive closure of `r`, so `r` need not be transitive.
 
 Dually, a nonempty finite set has an element that is `r`-related to no element of the set, the
-starting point of a descent that removes such elements one at a time.
+starting point of a descent that removes such elements one at a time. For a transitive `r`, every
+element is minimal or lies above a minimal element. On a finite type every strict total order is a
+well-order.
+
+Finite dependency sets along a well-founded relation admit natural-number levels that are
+strictly increasing along each dependency.
 
 ## Main results
 
+* `WellFounded.exists_nat_level_of_finset`: finite dependency sets along a well-founded
+  relation admit natural-number levels strictly increasing along dependencies.
 * `WellFounded.exists_forall_of_forall_exists`: if an admissible value exists at every point as
   soon as the values at its `r`-predecessors are admissible, then some function takes admissible
   values everywhere.
 * `WellFounded.exists_mem_forall_not_rel`: a nonempty finite set has an element `a` with `r a b`
   for no `b` in the set.
+* `WellFounded.exists_minimal_eq_or_rel`: for a transitive `r`, every element is `r`-minimal or
+  lies above an `r`-minimal element.
+* `Finite.isWellOrder`: a strict total order on a finite type is a well-order.
 -/
 
 public section
@@ -82,4 +93,43 @@ theorem exists_mem_forall_not_rel {α : Type u} {r : α → α → Prop} (hr : W
     ⟨⟨hne.some, hne.some_mem⟩, Set.mem_univ _⟩
   exact ⟨a.val, a.property, fun b hb hab ↦ ha ⟨b, hb⟩ (Set.mem_univ _) (.single hab)⟩
 
+/-- **Minimal elements below a given one.** For a transitive well-founded relation `r`, every
+element `a` is `r`-minimal or lies above an `r`-minimal element `b`, that is `r b a`.
+Transitivity is needed: if `r` on `Fin 3` relates only `0` to `1` and `1` to `2`, the only
+`r`-minimal element `0` is neither `2` nor related to `2`. -/
+theorem exists_minimal_eq_or_rel {α : Type u} {r : α → α → Prop} (hr : WellFounded r)
+    (htrans : ∀ {a b c}, r a b → r b c → r a c) (a : α) :
+    ∃ b, (∀ c, ¬r c b) ∧ (b = a ∨ r b a) := by
+  obtain ⟨b, hb, hmin⟩ := hr.has_min {b | b = a ∨ r b a} ⟨a, .inl rfl⟩
+  refine ⟨b, fun c h ↦ hmin c ?_ h, hb⟩
+  rcases hb with rfl | hb
+  exacts [.inr h, .inr (htrans h hb)]
+
+/-- Finite dependency sets below each index in a well-founded relation admit natural-number
+levels strictly increasing along every dependency. -/
+theorem exists_nat_level_of_finset {ι : Type*} {r : ι → ι → Prop}
+    (hr : WellFounded r)
+    (D : ι → Finset ι) (hD : ∀ i j, j ∈ D i → r j i) :
+    ∃ level : ι → ℕ, ∀ i j, j ∈ D i → level j < level i := by
+  classical
+  let level : ι → ℕ := hr.fix fun i rec ↦
+    (D i).attach.sup fun j ↦ rec j.val (hD i j.val j.property) + 1
+  have hlevel (i : ι) : level i = (D i).attach.sup (fun j ↦ level j.val + 1) :=
+    hr.fix_eq _ i
+  refine ⟨level, fun i j hj ↦ ?_⟩
+  rw [hlevel i]
+  exact lt_of_lt_of_le (Nat.lt_succ_self (level j))
+    (Finset.le_sup (f := fun j : {j // j ∈ D i} ↦ level j.val + 1)
+      (Finset.mem_attach _ ⟨j, hj⟩))
+
 end WellFounded
+
+namespace Finite
+
+/-- A strict total order on a finite type is a well-order. This is not an instance, since
+`IsWellOrder` already gives `IsStrictTotalOrder` and the two would loop. -/
+theorem isWellOrder {α : Type*} [Finite α] (r : α → α → Prop) [IsStrictTotalOrder α r] :
+    IsWellOrder α r where
+  wf := wellFounded_of_trans_of_irrefl r
+
+end Finite

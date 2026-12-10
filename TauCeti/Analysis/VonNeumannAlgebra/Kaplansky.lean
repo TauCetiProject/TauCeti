@@ -12,7 +12,7 @@ public import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Kaplans
 public import TauCeti.Analysis.InnerProductSpace.Amplification
 public import TauCeti.Analysis.InnerProductSpace.UltraweakTopology
 public import TauCeti.Analysis.InnerProductSpace.WeakOperatorTopology
-public import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology
+public import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.Basic
 public import TauCeti.Analysis.LocallyConvex.UltrastrongTopology
 public import TauCeti.Analysis.Normed.Module.Ball.SelfAdjoint
 public import TauCeti.Analysis.VonNeumannAlgebra.Basic

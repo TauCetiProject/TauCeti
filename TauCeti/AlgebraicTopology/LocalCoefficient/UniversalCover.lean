@@ -300,7 +300,7 @@ def monodromyAssociatedLocalSystemIso (A : Rep.{u} k (FundamentalGroup X x₀)) 
         rw [ModuleCat.hom_comp, ModuleCat.hom_comp, LinearMap.comp_apply, LinearMap.comp_apply,
           ModuleCat.hom_ofHom] at h
         rw [LinearMap.comp_apply, LinearMap.comp_apply,
-          LocalCoefficientSystem.monodromyRepresentation_apply, LinearEquiv.coe_coe,
+          LocalCoefficientSystem.monodromyRepresentation_apply, LinearEquiv.coe_toLinearMap,
           Iso.toLinearEquiv_apply, Iso.toLinearEquiv_apply, h])
 
 /-- The identification of the monodromy of `L_A` with `A` reads the fibre over `x₀` in the

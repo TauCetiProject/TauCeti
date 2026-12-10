@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.MvPolynomial.Funext
+public import Mathlib.Algebra.Polynomial.Module.Basic
 public import Mathlib.LinearAlgebra.Dual.Basis
 public import Mathlib.LinearAlgebra.SymmetricAlgebra.Basis
+import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.LinearAlgebra.Dual.Lemmas
+import TauCeti.Algebra.Polynomial.Module.Basic
 
 /-!
 # Evaluations of elements of a symmetric algebra
@@ -32,7 +36,15 @@ commutative semiring and without freeness: for `p : S(M)` and linear forms `f`, 
 `SymmetricAlgebra.lift (f + t • g) p` are the values at `t` of one polynomial in `R[X]`, namely the
 image of `p` under the evaluation at the `R[X]`-valued linear form `f + X • g`. Over a domain, this
 is how an identity between two such functions known at infinitely many points of a line is
-extended to the whole line.
+extended to the whole line. More generally, the values of `p` along any polynomial curve of linear
+forms, an element `γ` of `PolynomialModule R (M →ₗ[R] R)` evaluated at `t`, are the values of one
+polynomial in `t`.
+
+This gives an irreducibility criterion. Over an infinite integral domain, if any two linear forms
+of a set `Z` are joined by a polynomial curve inside `Z`, then the ideal of the elements of `S(M)`
+vanishing at every linear form of `Z` is prime: a product vanishing along such a curve is a product
+of two polynomials in one variable, one of which must vanish identically. In geometric language,
+the Zariski closure of a set of points that is polynomially path-connected is irreducible.
 
 For a Cartan subalgebra `H` of a semisimple Lie algebra, `S(H)` is the algebra of polynomial
 functions on the weights `H*`, and this is how an identity in `S(H)` is checked one weight at a
@@ -46,8 +58,10 @@ time.
 * `Module.Basis.lift_eval_apply_eq_eval_equivMvPolynomial_dualBasis`: dually, an element of
   `S(M*)`, a polynomial function on `M`, is a polynomial in the coordinates of a finite basis of
   `M`, and its value at `x : M` is that polynomial evaluated at the coordinates of `x`.
-* `SymmetricAlgebra.exists_polynomial_eval_eq_lift_add_smul`: along an affine line of
-  linear forms, the evaluations of an element of `S(M)` are the values of a polynomial.
+* `SymmetricAlgebra.exists_polynomial_eval_eq_lift_add_smul` and
+  `SymmetricAlgebra.exists_polynomial_eval_eq_lift_eval`: along an affine line, or more generally
+  along a polynomial curve, of linear forms, the evaluations of an element of `S(M)` are the values
+  of a polynomial.
 * `SymmetricAlgebra.isPrime_ker_lift` and `SymmetricAlgebra.isMaximal_ker_lift`: the kernel of
   `SymmetricAlgebra.lift f` into a nontrivial commutative `R`-algebra without zero divisors is
   prime, and into a field `K` (for `f : M →ₗ[K] K`) is maximal.
@@ -55,6 +69,11 @@ time.
   form whose values on a basis lie in given infinite sets are equal.
 * `TauCeti.SymmetricAlgebra.eq_of_forall_lift_apply_eq`: two elements of `S(M)` on which every
   evaluation `SymmetricAlgebra.lift f` agrees are equal.
+* `TauCeti.SymmetricAlgebra.exists_eq_lift_eval`: for a finite-dimensional vector space `M`, every
+  `K`-valued point of `S(M*)` is the evaluation at a point of `M`.
+* `TauCeti.SymmetricAlgebra.isPrime_iInf_ker_lift`: the ideal of the elements of `S(M)` vanishing
+  on a nonempty set of linear forms, any two of which are joined by a polynomial curve inside the
+  set, is prime.
 -/
 
 public section
@@ -122,6 +141,36 @@ theorem exists_polynomial_eval_eq_lift_add_smul (p : SymmetricAlgebra R M) (f g 
 
 end SymmetricAlgebra
 
+namespace SymmetricAlgebra
+
+variable {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
+
+/-- **An element of the symmetric algebra is a polynomial function along every polynomial curve**
+of linear forms: for `p : S(M)` and a polynomial `γ` whose coefficients are linear forms on `M`,
+there is a polynomial `q` with `q.eval t = SymmetricAlgebra.lift (γ.eval t) p` for every `t : R`.
+-/
+theorem exists_polynomial_eval_eq_lift_eval (p : SymmetricAlgebra R M)
+    (γ : PolynomialModule R (M →ₗ[R] R)) :
+    ∃ q : Polynomial R, ∀ t : R,
+      q.eval t = SymmetricAlgebra.lift (PolynomialModule.eval t γ) p := by
+  induction p using SymmetricAlgebra.induction with
+  | algebraMap r => exact ⟨Polynomial.C r, fun t ↦ by simp⟩
+  | ι x =>
+    -- the coefficients of `γ`, evaluated at `x`
+    refine ⟨PolynomialModule.equivPolynomial
+      (PolynomialModule.map R (LinearMap.applyₗ x) γ), fun t ↦ ?_⟩
+    simpa using PolynomialModule.eval_map R (LinearMap.applyₗ x) γ t
+  | mul a b ha hb =>
+    obtain ⟨qa, hqa⟩ := ha
+    obtain ⟨qb, hqb⟩ := hb
+    exact ⟨qa * qb, fun t ↦ by simp [hqa, hqb]⟩
+  | add a b ha hb =>
+    obtain ⟨qa, hqa⟩ := ha
+    obtain ⟨qb, hqb⟩ := hb
+    exact ⟨qa + qb, fun t ↦ by simp [hqa, hqb]⟩
+
+end SymmetricAlgebra
+
 namespace Module.Basis
 
 variable {R M ι : Type*} [CommRing R] [IsDomain R] [AddCommMonoid M] [Module R M]
@@ -159,5 +208,46 @@ theorem eq_of_forall_lift_apply_eq [Infinite R] [Module.Free R M] {p q : Symmetr
     p = q :=
   (Module.Free.chooseBasis R M).symmetricAlgebra_funext_set (s := fun _ ↦ Set.univ)
     (fun _ ↦ Set.infinite_univ) fun f _ ↦ h f
+
+/-- **The `K`-points of the algebra of polynomial functions are the points.** For a
+finite-dimensional vector space `M` over a field `K`, every `K`-algebra homomorphism
+`S(M*) →ₐ[K] K` is the evaluation `SymmetricAlgebra.lift (Module.Dual.eval K M x)` at some
+`x : M`. -/
+theorem exists_eq_lift_eval {K M : Type*} [Field K] [AddCommGroup M] [Module K M]
+    [Module.Finite K M] (f : SymmetricAlgebra K (Module.Dual K M) →ₐ[K] K) :
+    ∃ x : M, f = SymmetricAlgebra.lift (Module.Dual.eval K M x) := by
+  obtain ⟨x, hx⟩ :=
+    (Module.evalEquiv K M).surjective (f.toLinearMap ∘ₗ SymmetricAlgebra.ι K (Module.Dual K M))
+  refine ⟨x, SymmetricAlgebra.algHom_ext (LinearMap.ext fun φ ↦ ?_)⟩
+  simpa using (LinearMap.congr_fun hx φ).symm
+
+/-- **A set of linear forms joined by polynomial curves has a prime vanishing ideal.** Over an
+infinite integral domain, let `Z` be a nonempty set of linear forms on `M` such that any two of
+them are the values at `0` and `1` of a polynomial curve `γ` of linear forms whose values all lie
+in `Z`. Then the ideal of the elements of `S(M)` vanishing at every linear form of `Z` is prime:
+the Zariski closure of `Z` is irreducible. -/
+theorem isPrime_iInf_ker_lift [Infinite R] {Z : Set (M →ₗ[R] R)} (hZ : Z.Nonempty)
+    (h : ∀ f ∈ Z, ∀ g ∈ Z, ∃ γ : PolynomialModule R (M →ₗ[R] R),
+      PolynomialModule.eval 0 γ = f ∧ PolynomialModule.eval 1 γ = g ∧
+        ∀ t, PolynomialModule.eval t γ ∈ Z) :
+    (⨅ f ∈ Z, RingHom.ker (SymmetricAlgebra.lift f)).IsPrime := by
+  refine ⟨fun htop ↦ ?_, fun {p q} hpq ↦ ?_⟩
+  · obtain ⟨f, hf⟩ := hZ
+    have h1 : (1 : SymmetricAlgebra R M) ∈ ⨅ f ∈ Z, RingHom.ker (SymmetricAlgebra.lift f) :=
+      htop ▸ Submodule.mem_top
+    simp only [Ideal.mem_iInf, RingHom.mem_ker, map_one] at h1
+    exact one_ne_zero (h1 f hf)
+  simp only [Ideal.mem_iInf, RingHom.mem_ker, map_mul] at hpq ⊢
+  by_contra! hne
+  obtain ⟨⟨f, hf, hfp⟩, g, hg, hgq⟩ := hne
+  obtain ⟨γ, hγ0, hγ1, hγ⟩ := h f hf g hg
+  -- along the curve `γ`, the values of `p` and `q` are polynomials `P` and `Q` with `P * Q = 0`
+  obtain ⟨P, hP⟩ := SymmetricAlgebra.exists_polynomial_eval_eq_lift_eval p γ
+  obtain ⟨Q, hQ⟩ := SymmetricAlgebra.exists_polynomial_eval_eq_lift_eval q γ
+  have hPQ : P * Q = 0 := Polynomial.funext fun t ↦ by
+    rw [Polynomial.eval_mul, hP, hQ, hpq _ (hγ t), Polynomial.eval_zero]
+  rcases mul_eq_zero.1 hPQ with hP0 | hQ0
+  · exact hfp (by rw [← hγ0, ← hP, hP0, Polynomial.eval_zero])
+  · exact hgq (by rw [← hγ1, ← hQ, hQ0, Polynomial.eval_zero])
 
 end TauCeti.SymmetricAlgebra

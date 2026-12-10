@@ -16,6 +16,7 @@ public import TauCeti.Geometry.Manifold.Morse.Projectivization
 public import TauCeti.Geometry.Manifold.Morse.Sphere.Basic
 public import TauCeti.Geometry.Manifold.Morse.Torus.Basic
 import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.FundamentalGroup.Classification
+import TauCeti.Geometry.Manifold.Morse.BettiNumber
 
 /-!
 # Perfect Morse functions
@@ -28,8 +29,10 @@ functions on a compact manifold (`TauCeti.IsPerfectMorse.criticalCount_le`), and
 critical points altogether (`TauCeti.IsPerfectMorse.totalCriticalCount_le`). In terms of the
 Morse polynomial identity `∑ cⱼ tʲ = ∑ bⱼ tʲ + (1 + t) Q(t)` of a Morse function on a compact
 manifold (`TauCeti.morse_inequalities`), the function is perfect exactly when `Q = 0`
-(`TauCeti.IsMorse.isPerfectMorse_iff_eq_zero`). The Betti number `bⱼ` of a perfect Morse
-function vanishes exactly when it has no critical point of index `j`
+(`TauCeti.IsMorse.isPerfectMorse_iff_eq_zero`). On any manifold, the identity holds for a perfect
+Morse function exactly when `Q = 0`
+(`TauCeti.IsPerfectMorse.forall_criticalCount_eq_bettiNumber_add_coeff_iff_eq_zero`). The Betti
+number `bⱼ` of a perfect Morse function vanishes exactly when it has no critical point of index `j`
 (`TauCeti.IsPerfectMorse.bettiNumber_eq_zero_iff`), and the sum of the Betti numbers is the number
 of critical points (`TauCeti.IsPerfectMorse.sum_bettiNumber_eq_totalCriticalCount`). As
 cardinalities of finite sets, `bⱼ` is the number of critical points of index `j`
@@ -49,7 +52,9 @@ perfect Morse function exists depends on the coefficients, as projective spaces 
   and its odd Betti numbers vanish (`TauCeti.IsMorse.bettiNumber_eq_zero_of_odd`). On `ℂℙⁿ` the
   moment function `[z] ↦ (∑ⱼ wⱼ |zⱼ|²) / ∑ⱼ |zⱼ|²` with pairwise distinct weights has only even
   indices, so it is perfect for every division ring of coefficients
-  (`TauCeti.isPerfectMorse_projectiveMomentFunction_complex`).
+  (`TauCeti.isPerfectMorse_projectiveMomentFunction_complex`). Its critical counts are therefore
+  the Betti numbers of `ℂℙⁿ`: `1` in each even degree up to `2n` and `0` otherwise
+  (`TauCeti.bettiNumber_projectivization_complex`).
 * **Real projective space in characteristic two.** On `ℝPᴺ` the same moment function has one
   critical point of each index `0, …, N`, and `Hⱼ(ℝPᴺ; k)` is one-dimensional for `j ≤ N` when
   `2 = 0` in `k`. So the moment function is perfect over `ℤ/2`
@@ -73,9 +78,11 @@ perfect Morse function exists depends on the coefficients, as projective spaces 
   (`TauCeti.IsMorse.isPerfectMorse_projectivization_real`). Over `ℚ` its Morse polynomial on
   `ℝP²` is `Q = t`: `1 + t + t² = 1 + (1 + t) t`. On `ℝPⁿ`, away from characteristic two, it is the
   sum of the `tⁱ` over the odd `i < n`
-  (`TauCeti.forall_criticalCount_projectivization_real_eq_bettiNumber_add_coeff_iff`). Its
-  coefficients are the ranks of the cellular differentials of the standard cell structure of
-  `ℝPⁿ`, which has one cell in each dimension
+  (`TauCeti.forall_criticalCount_projectivization_real_eq_bettiNumber_add_coeff_iff`). Over every
+  division ring its coefficients are the ranks of the cellular differentials of the standard cell
+  structure of `ℝPⁿ`, which also has one cell in each dimension
+  (`forall_criticalCount_projectivization_real_eq_bettiNumber_add_coeff_iff_eq_sum_finrank_range`);
+  away from characteristic two these ranks are `1` in the odd degrees `i < n` and `0` otherwise
   (`TauCeti.RealProjectiveSpace.finrank_range_cellularChainComplex_d_of_two_ne_zero`).
 * **Dimension zero and the empty manifold.** On a manifold modelled on a zero-dimensional space
   every point is a critical point of index `0` of every function, and the manifold is discrete. So
@@ -164,6 +171,17 @@ theorem IsPerfectMorse.sum_bettiNumber_eq_ncard (hf : IsPerfectMorse I k f) :
     ∑ j ∈ Finset.range (finrank ℝ E + 1), bettiNumber k M j = (criticalPoints I f).ncard := by
   rw [ncard_def, ← totalCriticalCount_def, ← hf.sum_bettiNumber_eq_totalCriticalCount,
     ENat.toNat_natCast]
+
+variable {k : Type u} [DivisionRing k] in
+/-- **A perfect Morse function has `Q = 0`.** If `f` is a perfect Morse function, the Morse
+polynomial identity `cⱼ = bⱼ + coeff ((1 + X) * Q) j` holds in every degree exactly when
+`Q = 0`. -/
+theorem IsPerfectMorse.forall_criticalCount_eq_bettiNumber_add_coeff_iff_eq_zero
+    (hf : IsPerfectMorse I k f) {Q : ℕ[X]} :
+    (∀ j : ℕ, criticalCount I f j = ((bettiNumber k M j + ((1 + X) * Q).coeff j : ℕ) : ℕ∞)) ↔
+      Q = 0 :=
+  forall_criticalCount_eq_bettiNumber_add_coeff_iff fun j ↦ by
+    simp [hf.criticalCount_eq j, bettiNumber_def]
 
 section Compact
 
@@ -330,6 +348,17 @@ theorem isPerfectMorse_projectiveMomentFunction_complex (hw : Function.Injective
   (isMorse_projectiveMomentFunction hw).isPerfectMorse_of_forall_ne_add_one
     (manifoldMorseIndex_projectiveMomentFunction_complex_ne_add_one hw)
 
+/-- **The Betti numbers of `ℂℙⁿ`.** With coefficients in any division ring, the Betti number of
+`ℂℙⁿ` in degree `j` is `1` for even `j ≤ 2n` and `0` otherwise: they are the critical counts of
+the perfect moment function with the standard weights. -/
+theorem bettiNumber_projectivization_complex (k : Type) [DivisionRing k] (j : ℕ) :
+    bettiNumber k (ℙ ℂ (Fin (n + 1) → ℂ)) j = if Even j ∧ j ≤ 2 * n then 1 else 0 := by
+  have hw : Function.Injective fun i : Fin (n + 1) ↦ ((i : ℕ) : ℝ) :=
+    Nat.cast_injective.comp Fin.val_injective
+  have h := (isPerfectMorse_projectiveMomentFunction_complex hw k).criticalCount_eq j
+  rw [criticalCount_projectiveMomentFunction_complex hw, ← bettiNumber_def] at h
+  split_ifs at h ⊢ <;> exact_mod_cast h.symm
+
 /-- A function on `ℝPⁿ` with one critical point of each index `j ≤ n` has no critical point of
 larger index, so its critical count of index `j` is `1` for `j ≤ n` and `0` otherwise. -/
 private theorem criticalCount_projectivization_real_eq_ite {f : ℙ ℝ (Fin (n + 1) → ℝ) → ℝ}
@@ -403,6 +432,35 @@ theorem forall_criticalCount_projectivization_real_eq_bettiNumber_add_coeff_iff
   · rw [Polynomial.coeff_X_mul, hsum]
     simp only [Nat.odd_iff, Nat.add_one_ne_zero, false_or]
     split_ifs <;> simp <;> omega
+
+/-- **The Morse polynomial on `ℝPⁿ` is read off the cellular differentials.** Let `f` be a function
+on `ℝPⁿ` with exactly one critical point of each index `0, …, n`, for instance a moment function
+with pairwise distinct weights, and let `k` be any division ring. The standard CW structure on
+`ℝPⁿ` (`TauCeti.RealProjectiveSpace.cwComplex`) also has one cell in each dimension `0, …, n`.
+So the identity `cⱼ = bⱼ + coeff ((1 + X) * Q) j` holds in every degree exactly when the
+coefficient of `Xⁱ` in `Q` is the rank over `k` of the differential of its cellular chain complex
+from degree `i + 1` to degree `i`, for `i < n`. For `ℝP²` over `ℚ` the differentials `d₁` and `d₂`
+have ranks `0` and `1`, so `Q = t`; over `ℤ/2` both vanish, so `Q = 0`. -/
+theorem
+    forall_criticalCount_projectivization_real_eq_bettiNumber_add_coeff_iff_eq_sum_finrank_range
+    {f : ℙ ℝ (Fin (n + 1) → ℝ) → ℝ} (hc : ∀ j ≤ n, criticalCount 𝓘(ℝ, Fin n → ℝ) f j = 1)
+    {k : Type} [DivisionRing k] {Q : ℕ[X]} :
+    (∀ j : ℕ, criticalCount 𝓘(ℝ, Fin n → ℝ) f j =
+      ((bettiNumber k (ℙ ℝ (Fin (n + 1) → ℝ)) j + ((1 + X) * Q).coeff j : ℕ) : ℕ∞)) ↔
+      Q = ∑ i ∈ Finset.range n, Polynomial.monomial i (finrank k (LinearMap.range
+        ((letI := RealProjectiveSpace.cwComplex n
+          cellularChainComplex (univ : Set (RealProjectiveSpace n)) (ModuleCat.of k k)).d
+            (i + 1) i).hom)) := by
+  let := RealProjectiveSpace.cwComplex n
+  refine forall_criticalCount_eq_bettiNumber_add_coeff_iff
+    (criticalCount_eq_bettiNumber_add_coeff_of_cwComplex
+      (RealProjectiveSpace.homeomorphProjectivization n).toHomotopyEquiv
+      (fun i _ ↦ inferInstance)
+      (fun i hi ↦ ⟨fun c ↦ absurd (RealProjectiveSpace.le_of_cell_cwComplex c) (by omega)⟩)
+      (fun j ↦ ?_) k)
+  rw [ENat.card_eq_coe_natCard, RealProjectiveSpace.nat_card_cell_cwComplex,
+    criticalCount_projectivization_real_eq_ite hc]
+  split_ifs <;> simp
 
 end Projective
 

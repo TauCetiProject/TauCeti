@@ -59,7 +59,7 @@ the induced map on homology on the class of an elementwise cocycle. After forget
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits Topology
 
 namespace TopModuleCat
 
@@ -149,13 +149,34 @@ theorem iCycles_injective : Function.Injective S.iCycles.hom :=
   ConcreteCategory.injective_of_mono_of_preservesPullback
     ((forget₂ (TopModuleCat R) TopCat).map S.iCycles)
 
+/-- The cycles of a short complex carry the subspace topology of its middle term. -/
+theorem isInducing_iCycles : IsInducing S.iCycles.hom := by
+  let e := (S.isoCyclesOfIsLimit (TopModuleCat.isLimitKer S.g)).symm
+  rw [← S.isoCyclesOfIsLimit_inv_ι (TopModuleCat.isLimitKer S.g)]
+  exact IsInducing.subtypeVal.comp e.toContinuousLinearEquiv.toHomeomorph.isInducing
+
+variable {S} in
+/-- If the first component of a map of short complexes is surjective, a homology class
+in the kernel has a cycle representative mapping to zero. -/
+theorem exists_cycle_of_homologyMap_eq_zero {T : ShortComplex (TopModuleCat R)}
+    (f : S ⟶ T) (hf : Function.Surjective f.τ₁.hom)
+    {x : S.homology} (hx : (homologyMap f).hom x = 0) :
+    ∃ z : S.cycles, S.homologyπ.hom z = x ∧ (cyclesMap f).hom z = 0 := by
+  obtain ⟨z, rfl⟩ := S.homologyπ_surjective x
+  have hclass : (homologyMap f).hom (S.homologyπ.hom z) =
+      T.homologyπ.hom ((cyclesMap f).hom z) :=
+    congrArg (fun g ↦ TopModuleCat.Hom.hom g z) (homologyπ_naturality f)
+  obtain ⟨b, hb⟩ := (T.homologyπ_eq_zero_iff).1 (hclass.symm.trans hx)
+  obtain ⟨a, ha⟩ := hf b
+  have hzero : S.homologyπ.hom (S.toCycles.hom a) = 0 :=
+    (S.homologyπ_eq_zero_iff).2 ⟨a, rfl⟩
+  have hcycle : (cyclesMap f).hom (S.toCycles.hom a) = T.toCycles.hom (f.τ₁.hom a) :=
+    congrArg (fun g ↦ TopModuleCat.Hom.hom g a) (toCycles_naturality f)
+  exact ⟨z - S.toCycles.hom a, by simp [hzero], by simp [hcycle, ha, hb]⟩
+
 /-- The cycles of a short complex of topological modules with discrete middle term are discrete. -/
 theorem discreteTopology_cycles [DiscreteTopology S.X₂] : DiscreteTopology S.cycles :=
-  -- the point of the kernel fork is `TopModuleCat.ker S.g` by definition, but not syntactically,
-  -- so the ascription is what lets the subtype topology be found by instance search
-  let e : S.cycles ≅ TopModuleCat.ker S.g :=
-    (S.isoCyclesOfIsLimit (TopModuleCat.isLimitKer S.g)).symm
-  e.toContinuousLinearEquiv.toHomeomorph.isEmbedding.discreteTopology
+  (IsEmbedding.mk S.isInducing_iCycles S.iCycles_injective).discreteTopology
 
 /-- The homology of a short complex of topological modules with discrete middle term is
 discrete. -/
@@ -208,7 +229,7 @@ theorem descHomologyₗ_π (k : S.cycles →ₗ[R] W) (hk : ∀ z, S.homologyπ 
     (z : S.cycles) : S.descHomologyₗ k hk (S.homologyπ z) = k z := by
   have h := ConcreteCategory.congr_hom (homologyπ_comp_homologyIsoCoker_hom S) z
   simp only [ConcreteCategory.comp_apply] at h
-  rw [descHomologyₗ, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  rw [descHomologyₗ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     ContinuousLinearEquiv.coe_toLinearEquiv, Iso.toContinuousLinearEquiv_apply, h,
     TopModuleCat.hom_cokerπ, Submodule.mkQ_apply]
   exact Submodule.liftQ_apply _ k z

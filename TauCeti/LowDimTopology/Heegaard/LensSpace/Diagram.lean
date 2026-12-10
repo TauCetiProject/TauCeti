@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.LowDimTopology.Heegaard.CurveHomology
 public import TauCeti.LowDimTopology.Heegaard.MinusDifferential
+import TauCeti.Data.ZMod.IntCast
 import TauCeti.Data.ZMod.Units
 import TauCeti.GroupTheory.Perm.Basic
 import Mathlib.Algebra.BigOperators.Fin
@@ -150,6 +151,10 @@ theorem lensSpace_betaNext_symm_apply (j : ZMod p) :
 theorem lensSpace_basepoint (z : Unit) : (lensSpace p q r).basepoint z = r :=
   (rfl)
 
+/-- The region `r` of the genus-one diagram of `L(p, q)` contains its basepoint. -/
+theorem mem_range_basepoint_lensSpace : r ∈ Set.range (lensSpace p q r).basepoint :=
+  Set.mem_range.mpr ⟨(), lensSpace_basepoint ()⟩
+
 @[simp]
 theorem lensSpace_alphaLeft (j : ZMod p) : (lensSpace p q r).alphaLeft j = j :=
   (rfl)
@@ -201,12 +206,8 @@ has weighted sum `q` times the total coefficient of `c`, since the arc starting 
 boundary `x_{j+q} - x_j`. -/
 private theorem sum_betaArcBoundary_mul (c : ZMod p → ℤ) :
     ∑ j, ((lensSpace p q r).betaArcBoundary c j : ZMod p) * j = q * ∑ j, (c j : ZMod p) := by
-  have h : ∑ j, (c (j - q) : ZMod p) * j = ∑ j, (c j : ZMod p) * (j + q) :=
-    Fintype.sum_equiv (Equiv.subRight (q : ZMod p)) _ _ fun j => by simp
-  simp only [betaArcBoundary_apply, lensSpace_betaNext_symm_apply, Int.cast_sub, sub_mul,
-    Finset.sum_sub_distrib, h]
-  rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-  exact Finset.sum_congr rfl fun j _ => by ring
+  simp only [betaArcBoundary_apply, lensSpace_betaNext_symm_apply, Int.cast_sub]
+  exact ZMod.sum_intCast_sub_mul (q : ZMod p) c
 
 variable (p q) in
 /-- The total coefficient of the `β`-part of a `1`-chain, multiplied by `-q`, in `ZMod p`. On a
@@ -395,6 +396,16 @@ theorem eq_zero_of_isDomainBetween_lensSpace {x y : (lensSpace p q r).Generator}
   obtain rfl := exists_isDomainBetween_lensSpace_iff.mp ⟨E, hE⟩
   have hP : E ∈ (lensSpace p q r).periodicDomains := isDomainBetween_self_iff.mp ⟨hE, hz⟩
   rwa [periodicDomains_lensSpace, AddSubgroup.mem_bot] at hP
+
+/-- In the genus-one diagram of `L(p, q)`, for any region Euler characteristics `χ`, every
+nonnegative domain of Maslov index zero between two generators avoiding the basepoint is zero. This
+is `TauCeti.HeegaardRegionSystem.eq_zero_of_isDomainBetween_lensSpace` in the form taken by the
+twisted hat complex after adding a basepoint. -/
+theorem eq_zero_of_isDomainBetween_of_maslovIndex_eq_zero_lensSpace (χ : ZMod p → ℤ) :
+    ∀ x y E, (lensSpace p q r).IsDomainBetween x y E →
+      (∀ z, E ((lensSpace p q r).basepoint z) = 0) → 0 ≤ E →
+        (lensSpace p q r).maslovIndex χ x y E = 0 → E = 0 :=
+  fun _ _ _ hE hz _ _ => eq_zero_of_isDomainBetween_lensSpace hE hz
 
 /-- The lens space diagram is weakly admissible. -/
 theorem weaklyAdmissible_lensSpace : (lensSpace p q r).WeaklyAdmissible :=

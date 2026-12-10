@@ -52,6 +52,9 @@ No characteristic restriction and no finite-dimensionality of `V` over `L` is as
   over `L` if and only if `ρ` is smooth.
 * `TauCeti.GaloisDescent.liftBaseChange_invariants_bijective`: when `ρ` is smooth, the scalar
   extension `L ⊗[k] ρ.invariants →ₗ[L] V` is bijective.
+* `TauCeti.GaloisDescent.bijective_of_smooth_semilinear`: smooth semilinear Galois descent from a
+  `Gal(L/k)`-semilinear group action `act g : V →ₛₗ[g.toRingHom] V` to an invariant `k`-space `W`
+  without requiring a pre-existing `Module k V` instance.
 
 ## References
 
@@ -410,10 +413,70 @@ smooth semilinear representation `ρ` of `Gal(L/k)` on `V`, the canonical scalar
 theorem liftBaseChange_invariants_bijective [IsGalois k L]
     {ρ : Representation k Gal(L/k) V} [ρ.IsSmooth]
     (hsemi : ∀ (g : Gal(L/k)) (a : L) (v : V), ρ g (a • v) = g a • ρ g v) :
-    Function.Bijective (ρ.invariants.subtype.liftBaseChange L) := by
-  refine ⟨liftBaseChange_injective_of_invariant_of_isGalois (ρ := ρ) Subtype.val_injective
-    fun g a w ↦ by rw [Submodule.coe_subtype, hsemi, (ρ.mem_invariants w.val).mp w.property g], ?_⟩
-  rw [← LinearMap.range_eq_top, LinearMap.range_liftBaseChange, Submodule.range_subtype,
-    span_invariants_eq_top_of_isSmooth hsemi]
+    Function.Bijective (ρ.invariants.subtype.liftBaseChange L) :=
+  liftBaseChange_invariants_bijective_of_span_eq_top hsemi
+    (fun hs ↦ liftBaseChange_injective_of_invariant_of_isGalois (f := ρ.invariants.subtype)
+      Subtype.val_injective hs)
+    (span_invariants_eq_top_of_isSmooth hsemi)
+
+/-- **Smooth semilinear Galois descent from a `Gal(E/k)`-semilinear group action.** For a Galois
+extension `E / k`, if `act g : V →ₛₗ[g.toRingHom] V` is a smooth left group action on an
+`E`-vector space `V` whose invariants are the image of an injective `k`-linear map `incl : W →+ V`,
+then any `E`-linear map `Φ : E ⊗[k] W →ₗ[E] V` with `Φ (a ⊗ₜ w) = a • incl w` is bijective. -/
+theorem bijective_of_smooth_semilinear
+    {k E V W : Type*} [Field k] [Field E] [Algebra k E] [IsGalois k E]
+    [AddCommGroup V] [Module E V] [AddCommGroup W] [Module k W]
+    (act : ∀ g : E ≃ₐ[k] E, V →ₛₗ[g.toRingHom] V)
+    (h1 : ∀ v, act 1 v = v) (hmul : ∀ g₁ g₂ v, act (g₁ * g₂) v = act g₁ (act g₂ v))
+    (hsm : ∀ v, ∀ᶠ g in 𝓝 (1 : E ≃ₐ[k] E), act g v = v)
+    (incl : W →+ V) (hinj : Function.Injective incl)
+    (hlin : ∀ (c : k) (w : W), incl (c • w) = algebraMap k E c • incl w)
+    (hinv : ∀ v, (∀ g, act g v = v) ↔ v ∈ Set.range incl)
+    (Φ : E ⊗[k] W →ₗ[E] V) (hΦ : ∀ (a : E) (w : W), Φ (a ⊗ₜ[k] w) = a • incl w) :
+    Function.Bijective Φ := by
+  let : Module k V := Module.compHom V (algebraMap k E)
+  -- Under `Module.compHom`, `c • v` is definitionally `algebraMap k E c • v`.
+  have : IsScalarTower k E V := ⟨fun c a v ↦ by rw [Algebra.smul_def, mul_smul]; rfl⟩
+  let σ : Representation k (E ≃ₐ[k] E) V :=
+    { toFun := fun g ↦
+        { toFun := act g
+          map_add' := map_add (act g)
+          map_smul' := fun c v ↦ by
+            have h := map_smulₛₗ (act g) (algebraMap k E c) v
+            have hc : g.toRingHom (algebraMap k E c) = algebraMap k E c := g.commutes c
+            rw [hc] at h
+            exact h }
+      map_one' := LinearMap.ext h1
+      map_mul' := fun g₁ g₂ ↦ LinearMap.ext fun v ↦ by
+        rw [mul_apply_eq_comp]
+        exact hmul g₁ g₂ v }
+  have : σ.IsSmooth := by
+    rw [Representation.isSmooth_iff_forall_mem_smoothVectors]
+    intro v
+    rw [Representation.mem_smoothVectors_iff]
+    refine Subgroup.isOpen_of_mem_nhds (σ.stabilizer v) (g := 1) ?_
+    filter_upwards [hsm v] with g hg
+    exact σ.mem_stabilizer.mpr hg
+  have hbij := liftBaseChange_invariants_bijective (ρ := σ) fun g a v ↦
+    map_smulₛₗ (act g) a v
+  let e : W ≃ₗ[k] σ.invariants := LinearEquiv.ofBijective
+    { toFun := fun w ↦ ⟨incl w, (σ.mem_invariants _).mpr ((hinv _).mpr ⟨w, rfl⟩)⟩
+      map_add' := fun w₁ w₂ ↦ Subtype.ext (map_add incl w₁ w₂)
+      map_smul' := fun c w ↦ Subtype.ext (hlin c w) }
+    ⟨fun w₁ w₂ h ↦ hinj (congrArg Subtype.val h), fun ⟨v, hv⟩ ↦ by
+      obtain ⟨w, hw⟩ := (hinv v).mp ((σ.mem_invariants v).mp hv)
+      exact ⟨w, Subtype.ext hw⟩⟩
+  have hcomp : (Φ : _ → _) =
+      (σ.invariants.subtype.liftBaseChange E) ∘ (e.lTensor E) := by
+    funext z
+    refine TensorProduct.inductionOn z (fun a w ↦ ?_) fun z₁ z₂ h₁ h₂ ↦ by
+      simp only [Function.comp_apply, map_add] at h₁ h₂ ⊢
+      rw [h₁, h₂]
+    -- `LinearEquiv.ofBijective` is definitionally the underlying `LinearMap` on `w`.
+    simp only [hΦ, Function.comp_apply, LinearEquiv.lTensor_tmul, LinearMap.liftBaseChange_tmul,
+      Submodule.coe_subtype]
+    rfl
+  rw [hcomp]
+  exact hbij.comp (e.lTensor E).bijective
 
 end TauCeti.GaloisDescent

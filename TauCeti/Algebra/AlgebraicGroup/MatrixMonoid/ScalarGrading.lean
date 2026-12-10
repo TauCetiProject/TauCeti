@@ -113,12 +113,6 @@ private noncomputable def scalarAlgHomAux :
     CoordinateRing R ι →ₐ[R] MonoidAlgebra R (Multiplicative ℕ) :=
   aeval fun ij ↦ if ij.1 = ij.2 then MonoidAlgebra.single (.ofAdd 1) 1 else 0
 
-private theorem counit_comp_scalarAlgHomAux :
-    (Bialgebra.counitAlgHom R (MonoidAlgebra R (Multiplicative ℕ))).comp (scalarAlgHomAux R ι) =
-      counit R ι := by
-  ext ⟨i, j⟩
-  by_cases h : i = j <;> simp [scalarAlgHomAux, h]
-
 variable [Fintype ι]
 
 /-- Matrix comultiplication followed by the scalar map on the right factor is the grading
@@ -137,23 +131,6 @@ private theorem map_scalarAlgHomAux_comp_comul' :
   ext ⟨i, j⟩
   simp [scalarAlgHomAux, grading, TensorProduct.ite_tmul]
 
-private theorem map_scalarAlgHomAux_comp_comul_eq :
-    (Algebra.TensorProduct.map (scalarAlgHomAux R ι) (scalarAlgHomAux R ι)).comp (comul R ι) =
-      (Bialgebra.comulAlgHom R (MonoidAlgebra R (Multiplicative ℕ))).comp
-        (scalarAlgHomAux R ι) := by
-  ext ⟨i, j⟩
-  by_cases h : i = j <;> simp [scalarAlgHomAux, h, TensorProduct.ite_tmul, TensorProduct.tmul_ite]
-
-/-- Maps of algebras on both factors of the comultiplication of the coordinate bialgebra, read
-on raw coordinates. -/
-private theorem map_map_coordinateBialgebraAlgEquiv {A : Type*} [Semiring A] [Algebra R A]
-    (f g : coordinateBialgebra R ι →ₐ[R] A) (y : CoordinateRing R ι ⊗[R] CoordinateRing R ι) :
-    Algebra.TensorProduct.map f g (Algebra.TensorProduct.map
-        (coordinateBialgebraAlgEquiv R ι).toAlgHom (coordinateBialgebraAlgEquiv R ι).toAlgHom y) =
-      Algebra.TensorProduct.map (f.comp (coordinateBialgebraAlgEquiv R ι).toAlgHom)
-        (g.comp (coordinateBialgebraAlgEquiv R ι).toAlgHom) y := by
-  rw [Algebra.TensorProduct.map_comp, AlgHom.comp_apply]
-
 /-! ### The scalar matrices -/
 
 /-- The coordinate map of the scalar matrices `s ↦ s • 1`, the inclusion of the multiplicative
@@ -162,15 +139,11 @@ monoid `𝔸¹` into the monoid of matrices: the diagonal coordinates go to the 
 noncomputable def scalarBialgHom :
     coordinateBialgebra R ι →ₐc[R] MonoidAlgebra R (Multiplicative ℕ) :=
   BialgHom.ofAlgHom ((scalarAlgHomAux R ι).comp (coordinateBialgebraAlgEquiv R ι).symm.toAlgHom)
-    (by
-      ext c
-      obtain ⟨x, rfl⟩ := (coordinateBialgebraAlgEquiv R ι).surjective c
-      simpa using congr($(counit_comp_scalarAlgHomAux R ι) x))
-    (by
-      ext c
-      obtain ⟨x, rfl⟩ := (coordinateBialgebraAlgEquiv R ι).surjective c
-      simpa [map_map_coordinateBialgebraAlgEquiv, AlgHom.comp_assoc] using
-        congr($(map_scalarAlgHomAux_comp_comul_eq R ι) x))
+    (coordinateBialgebra_algHom_ext R ι fun i j ↦ by
+      by_cases h : i = j <;> simp [scalarAlgHomAux, h])
+    (coordinateBialgebra_algHom_ext R ι fun i j ↦ by
+      by_cases h : i = j <;>
+        simp [scalarAlgHomAux, h, TensorProduct.ite_tmul, TensorProduct.tmul_ite])
 
 private theorem scalarBialgHom_apply (x : CoordinateRing R ι) :
     scalarBialgHom R ι (coordinateBialgebraAlgEquiv R ι x) = scalarAlgHomAux R ι x := by
@@ -180,7 +153,7 @@ private theorem scalarBialgHom_apply (x : CoordinateRing R ι) :
 private theorem scalarBialgHom_comp_coordinateBialgebraAlgEquiv :
     (scalarBialgHom R ι).toLinearMap ∘ₗ (coordinateBialgebraAlgEquiv R ι).toAlgHom.toLinearMap =
       (scalarAlgHomAux R ι).toLinearMap :=
-  LinearMap.ext fun x ↦ by simp [BialgHom.toCoalgHom_apply, scalarBialgHom_apply]
+  LinearMap.ext fun x ↦ by simp [scalarBialgHom_apply]
 
 /-- The scalar matrices have diagonal coordinates `t` and off-diagonal coordinates `0`. -/
 @[simp]
@@ -264,7 +237,7 @@ private theorem lid_rTensor_comp_comul (d : ℕ) :
     homogeneousProj_apply, ← tensorComponent_grading, h]
   generalize comul R ι x = y
   induction y using TensorProduct.inductionOn with
-  | tmul a b => simp [BialgHom.toCoalgHom_apply, scalarBialgHom_apply]
+  | tmul a b => simp [scalarBialgHom_apply]
   | add y z hy hz => simp only [map_add, hy, hz]
 
 /-- On coordinates, the coefficient of `tᵈ` in the scalar map is the counit of the homogeneous
@@ -275,7 +248,7 @@ private theorem monoidCoeff_comp_scalarBialgHom (d : ℕ) :
   rw [← lid_rTensor_comp_comul, ← LinearMap.comp_assoc, ← LinearMap.comp_assoc,
     LinearMap.comp_assoc _ _ Coalgebra.counit, ← LinearMap.comp_tensorComponent]
   refine LinearMap.ext fun c ↦ ?_
-  simp only [LinearMap.comp_apply, LinearMap.tensorComponent_def, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, LinearMap.tensorComponent_def, LinearEquiv.coe_toLinearMap,
     Coalgebra.lTensor_counit_comul, TensorProduct.rid_tmul, one_smul]
 
 /-! ### Homogeneous components of comodules -/
@@ -297,7 +270,7 @@ private theorem degreeProj_apply (d : ℕ) (m : M) :
       ((homogeneousProj R ι d).lTensor M (Comodule.coact (R := R) m))) := by
   rw [degreeProj, Comodule.coactComponent_apply, monoidCoeff_comp_scalarBialgHom,
     LinearMap.tensorComponent_def, LinearMap.lTensor_comp, LinearMap.comp_apply,
-    LinearMap.comp_apply, LinearEquiv.coe_coe]
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
 
 private theorem coact_degreeProj (d : ℕ) (m : M) :
     Comodule.coact (degreeProj R ι M d m) =

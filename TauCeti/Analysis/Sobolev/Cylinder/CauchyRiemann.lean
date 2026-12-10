@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap
+public import TauCeti.Analysis.Complex.CauchyRiemann.Weak.Bootstrap.RealCoordinates
 public import TauCeti.Analysis.Sobolev.Cylinder.WeakDeriv
-import TauCeti.MeasureTheory.Measure.Lebesgue.Complex
-import TauCeti.Analysis.Sobolev.WeakDeriv.MeasurePreserving
 
 /-!
 # Regularity of `W^{1,p}` solutions of Cauchy–Riemann equations on the cylinder
@@ -35,11 +33,10 @@ smooth when the data are.
 The jet components `ξ_s` and `ξ_t` are the weak partial derivatives of `ξ` on the plane
 (`TauCeti.CylinderSobolev.exists_hasWeakFDerivOn_continuousValue`), and all terms of the equation
 have period one in `t`, so it holds almost everywhere on the plane
-(`TauCeti.CylinderSobolev.ae_of_ae_stripMeasure_of_periodic`). Read in the complex coordinate
-`z = s + i t`, `u` is then a continuous weak solution of `∂s u + J(z, u) ∂t u = η(z, u)` with
-`J = A` and `η = -G`, with weak derivative locally in `Lᵖ`, in the sense of
-`TauCeti.IsWeakCauchyRiemannOn`; interior elliptic bootstrapping
-(`TauCeti.contDiffOn_of_isWeakCauchyRiemannOn`) gives its regularity.
+(`TauCeti.CylinderSobolev.ae_of_ae_stripMeasure_of_periodic`). Interior elliptic bootstrapping in
+the real coordinates `(s, t)` (`TauCeti.contDiffOn_of_hasWeakFDerivOn_of_ae_add_eq_zero`, which
+reads `u` in the complex coordinate `z = s + i t` as a weak solution of
+`∂s u + J(z, u) ∂t u = η(z, u)` with `J = A` and `η = -G`) then gives its regularity.
 
 In the Floer theory of the cylinder, the nonlinear Floer section is formed on `W^{1,p}` increments
 of a reference map, and its zeros near a solution are the solutions of this form. This is the
@@ -103,34 +100,20 @@ theorem contDiff_add_continuousValue_of_ae_eq_zero (hp : 2 < p) (hpt : p ≠ ∞
   have hDuloc : MemLpLoc p univ Du := (hw1.continuous_fderiv one_ne_zero).memLpLoc.add hDloc
   -- All terms of the equation have period one in `t`, so it holds on the whole plane.
   have hae : ∀ᵐ z ∂(volume : Measure (ℝ × ℝ)),
-      Du z (1, 0) + A z (u z) (Du z (0, 1)) = -G z (u z) := by
+      Du z (1, 0) + A z (u z) (Du z (0, 1)) + G z (u z) = 0 := by
     refine ae_of_ae_stripMeasure_of_periodic (fun s t ↦ ?_) ?_
     · have hj := jet_add_one_of_periodic hwper s t
       simp only [jet_apply, Prod.mk.injEq] at hj
       simp only [Du, add_apply, hj.2.1, hj.2.2, hDper, huper, hAper, hGper]
     · filter_upwards [h, hDx] with z hz hDz
-      rw [eq_neg_iff_add_eq_zero, ← hz]
+      rw [← hz]
       simp [Du, hDz.1, hDz.2, u, add_assoc]
   have hA2' : ∀ᵐ z ∂(volume : Measure (ℝ × ℝ)), A z (u z) * A z (u z) = -1 :=
     ae_of_ae_stripMeasure_of_periodic (fun s t ↦ by simp only [huper, hAper]) hA2
-  -- In the complex coordinate, `u` is a weak solution of `∂s u + A(z, u) ∂t u = -G(z, u)`.
-  set e : ℂ ≃L[ℝ] ℝ × ℝ := Complex.equivRealProdCLM
-  have hpres := (Complex.coe_measurableEquivRealProd_eq_equivRealProdCLM ▸
-    Complex.volume_preserving_equiv_real_prod).quasiMeasurePreserving
-  have hweak : IsWeakCauchyRiemannOn p ((⊤ : TopologicalSpace.Opens ℂ) : Set ℂ) (fun z ↦ A (e z))
-      (fun z v ↦ -G (e z) v) (u ∘ e) := by
-    refine isWeakCauchyRiemannOn_iff_of_isOpen.2 ⟨(huc.comp e.continuous).continuousOn,
-      (huc.comp e.continuous).memLpLoc, fun z ↦ (Du (e z)).comp (e : ℂ →L[ℝ] ℝ × ℝ),
-      hDu.comp_continuousLinearEquiv_of_isAddHaarMeasure e (mapsTo_univ _ _), ?_, ?_⟩
-    · have hloc := ((e.memLpLoc_comp_right_iff volume volume).2 hDuloc).clm_comp
-        ((ContinuousLinearMap.compL ℝ ℂ (ℝ × ℝ) V).flip (e : ℂ →L[ℝ] ℝ × ℝ))
-      simpa using hloc
-    · simpa [e] using hpres.ae hae
-  have hreg := contDiffOn_of_isWeakCauchyRiemannOn hp (W := univ) isOpen_univ
-    (hA.comp ((e.contDiff.comp contDiff_fst).prodMk contDiff_snd)).contDiffOn
-    (hG.comp ((e.contDiff.comp contDiff_fst).prodMk contDiff_snd)).neg.contDiffOn
-    (fun _ _ ↦ mem_univ _) (by simpa [e] using hpres.ae hA2') hweak
-  have h' := (contDiffOn_univ.1 (by simpa using hreg)).comp e.symm.contDiff
-  simpa [Function.comp_def] using h'
+  -- Interior elliptic bootstrapping on the whole plane.
+  have hreg := contDiffOn_of_hasWeakFDerivOn_of_ae_add_eq_zero hp (Ω := ⊤) isOpen_univ
+    hA.contDiffOn hG.contDiffOn huc.continuousOn (fun _ _ ↦ mem_univ _) hDu hDuloc
+    (by simpa using hA2') (by simpa using hae)
+  exact contDiffOn_univ.1 (by simpa using hreg)
 
 end TauCeti.CylinderSobolev

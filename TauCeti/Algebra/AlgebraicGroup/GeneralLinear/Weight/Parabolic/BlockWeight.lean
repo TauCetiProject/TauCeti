@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.UpperTriangular.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.TitsSystem
 import Mathlib.Data.Fintype.Fin
-import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Fin.PrefixCount
 
 import all TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Parabolic.TitsSystem
 
@@ -33,12 +33,13 @@ All declarations below are in the `TauCeti.GeneralLinear` namespace.
 
 * `standardWeight`, `standardWeight_antitone`, and `standardWeight_lt_iff`: standard block
   weights and their decreasing-weight criterion.
+* `standardWeight_map_revPerm_lt_iff`: reversing the label reverses the order of the weights.
 * `standardWeight_castSucc_eq_succ_iff`: adjacent weights are equal exactly at the selected
   indices.
 * `standardWeightParabolicOrderEmbedding`: labels embed into the defining Hopf ideals with
   the ideal order reversed.
 * `weightParabolicSimple_standardWeight` and
-  `simpleRep_mem_weightParabolicSimple_standardWeight_iff`: the selected simple reflections
+  `glTitsSystemSimple_mem_weightParabolicSimple_standardWeight_iff`: the selected simple reflections
   are precisely the adjacent transpositions indexed by the label.
 
 ## References
@@ -112,6 +113,22 @@ theorem standardWeight_lt_iff (J : Finset (Fin n)) (i j : Fin (n + 1)) :
       rw [← heq] at ha
       simp only [Finset.mem_filter, Finset.mem_univ, true_and] at ha
       omega
+
+/-- **Reversing a label reverses the standard weight.** The weights of the reversed label
+`J* = {n - 1 - j | j ∈ J}` compare at `i` and `j` as the weights of `J` compare at `n - j` and
+`n - i`. -/
+theorem standardWeight_map_revPerm_lt_iff (J : Finset (Fin n)) (i j : Fin (n + 1)) :
+    standardWeight (J.map Fin.revPerm.toEmbedding) i <
+        standardWeight (J.map Fin.revPerm.toEmbedding) j ↔
+      standardWeight J j.rev < standardWeight J i.rev := by
+  rw [standardWeight_lt_iff, standardWeight_lt_iff]
+  simp only [Finset.mem_map_equiv, Fin.revPerm_symm, Fin.revPerm_apply, Fin.val_rev]
+  constructor
+  · rintro ⟨a, hja, hai, haJ⟩
+    exact ⟨a.rev, by rw [Fin.val_rev]; omega, by rw [Fin.val_rev]; omega, haJ⟩
+  · rintro ⟨b, hib, hbj, hbJ⟩
+    refine ⟨b.rev, by rw [Fin.val_rev]; omega, by rw [Fin.val_rev]; omega, ?_⟩
+    rwa [Fin.rev_rev]
 
 /-- Equal weights on adjacent coordinates recover exactly the chosen label. -/
 @[simp]
@@ -260,14 +277,14 @@ theorem weightParabolicSimple_standardWeight (J : Finset (Fin n)) :
 /-- Under the standard adjacent-transposition indexing, the `i`-th simple reflection is
 selected exactly when `i ∈ J`. -/
 @[simp]
-theorem simpleRep_mem_weightParabolicSimple_standardWeight_iff (J : Finset (Fin n)) (i : Fin n) :
-    (⟨QuotientGroup.mk (glTitsSystemSimpleRep k n i),
-      by rw [glTitsSystem_simple]; exact ⟨i, rfl⟩⟩ : (glTitsSystem k n).simple) ∈
-      weightParabolicSimple k (standardWeight J) ↔ i ∈ J := by
+theorem glTitsSystemSimple_mem_weightParabolicSimple_standardWeight_iff (J : Finset (Fin n))
+    (i : Fin n) :
+    glTitsSystemSimple k n i ∈ weightParabolicSimple k (standardWeight J) ↔ i ∈ J := by
   constructor
   · intro h
     have hcell := (mem_weightParabolicSimple_iff k (standardWeight J)
       (standardWeight_antitone J) _).mp h
+    rw [coe_glTitsSystemSimple] at hcell
     have hrep : (glTitsSystemSimpleRep k n i : GL (Fin (n + 1)) k) ∈
         (glTitsSystem k n).bruhatCell (QuotientGroup.mk (glTitsSystemSimpleRep k n i)) := by
       rw [TitsSystem.bruhatCell_mk]
@@ -278,7 +295,8 @@ theorem simpleRep_mem_weightParabolicSimple_standardWeight_iff (J : Finset (Fin 
       standardWeight_castSucc_eq_succ_iff] at hm
     exact hm
   · intro hi
-    exact ⟨i, (standardWeight_castSucc_eq_succ_iff J i).mpr hi, rfl⟩
+    exact ⟨i, (standardWeight_castSucc_eq_succ_iff J i).mpr hi,
+      coe_glTitsSystemSimple k n i⟩
 
 end Field
 
