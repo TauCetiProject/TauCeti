@@ -52,7 +52,10 @@ def inversePullbackAdditive (ρ : Γ →* MulAut K) :
 @[simp]
 theorem inversePullbackAdditive_apply (ρ : Γ →* MulAut K) (γ : Γ)
     (f : Additive K →+ M) (a : Additive K) :
-    inversePullbackAdditive R M ρ γ f a = f (Additive.ofMul (ρ γ⁻¹ a.toMul)) := (rfl)
+    inversePullbackAdditive R M ρ γ f a = f (Additive.ofMul (ρ γ⁻¹ a.toMul)) := by
+  let : MulDistribMulAction Γ K := MulDistribMulAction.compHom K ρ
+  -- The pulled-back action and the additive type tag evaluate to the automorphism action.
+  exact inversePullback_apply R Γ (Additive K) M γ f a
 
 end Representation
 

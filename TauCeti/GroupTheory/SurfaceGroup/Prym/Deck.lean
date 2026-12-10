@@ -29,16 +29,24 @@ namespace TauCeti.SurfaceGroup.Orientable
 variable {g n : ℕ} {H : Type*} [Group H] (φ : Orientable g n →* H)
   (R : Type*) [Semiring R]
 
+/-- Ambient conjugation preserves compact cohomology for every quotient homomorphism. -/
+theorem characterConjugationRepresentation_apply_mem_compactPrymCohomology
+    {f : φ.kerCharacters R} (hf : f ∈ compactPrymCohomology φ R) (x : Orientable g n) :
+    φ.ker.characterConjugationRepresentation R R x f ∈ compactPrymCohomology φ R := by
+  rw [mem_compactPrymCohomology_iff] at hf ⊢
+  intro k j m hk
+  rw [Subgroup.characterConjugationRepresentation_apply]
+  apply hf _ j m
+  exact (isConj_iff.mpr ⟨x, by simp [mul_assoc]⟩ : IsConj
+    (MulAut.conjNormal x⁻¹ k : Orientable g n) k).trans hk
+
 /-- The deck action preserves compact cohomology. -/
 theorem prymDeckRepresentation_apply_mem_compactPrymCohomology (hφ : Function.Surjective φ)
     {f : φ.kerCharacters R} (hf : f ∈ compactPrymCohomology φ R) (h : H) :
     φ.kerCharacterConjugationRepresentation R R hφ h f ∈ compactPrymCohomology φ R := by
   obtain ⟨x, rfl⟩ := hφ h
   rw [MonoidHom.kerCharacterConjugationRepresentation_apply_image]
-  rw [characterConjugationRepresentation_eq_comp_prymInner (pureMappingClassAut g n) φ
-    range_conj_le_pureMappingClassAut, MonoidHom.comp_apply]
-  exact prymCohomologyRepresentation_apply_mem_compactPrymCohomology φ R hf
-    (prymInner (pureMappingClassAut g n) φ range_conj_le_pureMappingClassAut x)
+  exact characterConjugationRepresentation_apply_mem_compactPrymCohomology φ R hf x
 
 /-- The deck representation restricted to compact cohomology. -/
 noncomputable def compactPrymDeckRepresentation (hφ : Function.Surjective φ) :
@@ -55,8 +63,8 @@ theorem coe_compactPrymDeckRepresentation_apply (hφ : Function.Surjective φ) (
 
 /-- The compact stabilizer action normalizes the compact deck action by target conjugation. -/
 theorem compactPrymCohomologyRepresentation_mul_compactPrymDeckRepresentation
-    (hφ : Function.Surjective φ) (γ : prymStabilizer (pureMappingClassAut g n) φ) (h : H)
-    (hh : φ.comp γ.val.val.toMonoidHom = (MulAut.conj h).toMonoidHom.comp φ) (a : H) :
+    (hφ : Function.Surjective φ) (γ : prymStabilizer φ) (h : H)
+    (hh : φ.comp γ.val.toMonoidHom = (MulAut.conj h).toMonoidHom.comp φ) (a : H) :
     compactPrymCohomologyRepresentation φ R γ * compactPrymDeckRepresentation φ R hφ a =
       compactPrymDeckRepresentation φ R hφ (h * a * h⁻¹) *
         compactPrymCohomologyRepresentation φ R γ := by
@@ -64,9 +72,9 @@ theorem compactPrymCohomologyRepresentation_mul_compactPrymDeckRepresentation
   intro f
   apply Subtype.ext
   simp only [mul_apply_eq_comp, coe_compactPrymCohomologyRepresentation_apply,
-    coe_compactPrymDeckRepresentation_apply]
+    coe_compactPrymDeckRepresentation_apply, prymCohomologyRepresentation_apply]
   exact LinearMap.congr_fun
-    (prymCohomologyRepresentation_mul_kerCharacterConjugationRepresentation
-      (pureMappingClassAut g n) φ R R hφ γ h hh a) f
+    (φ.conjStabilizerRepresentation_mul_kerCharacterConjugationRepresentation
+      R R hφ (Subgroup.inclusion (prymStabilizer_le_conjStabilizer φ) γ) h hh a) f
 
 end TauCeti.SurfaceGroup.Orientable

@@ -6,13 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SurfaceGroup.PureMappingClass
-public import TauCeti.GroupTheory.SurfaceGroup.Prym.Action
+public import TauCeti.GroupTheory.Automorphism.ConjugacyStabilizer
+import TauCeti.GroupTheory.PresentedGroup
 
 /-!
 # Algebraic higher Prym cohomology
 
 For a homomorphism `φ` from an orientable surface group,
-`prymStabilizer (pureMappingClassAut g n) φ` is the subgroup of pure automorphisms
+`prymStabilizer φ` is the subgroup of pure automorphisms
 preserving `φ` up to conjugacy in its target. It acts on the additive
 characters of `ker φ` by inverse pullback. The subspace `compactPrymCohomology φ R` consists of
 characters vanishing on all kernel elements conjugate in the surface group to integer powers of
@@ -36,6 +37,56 @@ namespace TauCeti.SurfaceGroup.Orientable
 variable {g n : ℕ} {H : Type*} [Group H] (φ : Orientable g n →* H)
   (R : Type*) [Semiring R]
 
+/-- Pure surface-group automorphisms preserving the quotient up to target conjugacy. -/
+def prymStabilizer : Subgroup (MulAut (Orientable g n)) :=
+  pureMappingClassAut g n ⊓ φ.conjStabilizer
+
+/-- Prym stabilizer membership combines purity with simultaneous target conjugation. -/
+@[simp]
+theorem mem_prymStabilizer_iff {γ : MulAut (Orientable g n)} :
+    γ ∈ prymStabilizer φ ↔ γ ∈ pureMappingClassAut g n ∧ ∃ h : H,
+      φ.comp γ.toMonoidHom = (MulAut.conj h).toMonoidHom.comp φ := by
+  simp only [prymStabilizer, Subgroup.mem_inf, MonoidHom.mem_conjStabilizer_iff]
+
+/-- The Prym stabilizer consists of pure automorphisms. -/
+theorem prymStabilizer_le_pureMappingClassAut :
+    prymStabilizer φ ≤ pureMappingClassAut g n := inf_le_left
+
+/-- The pure Prym stabilizer lies in the full conjugacy stabilizer. -/
+theorem prymStabilizer_le_conjStabilizer : prymStabilizer φ ≤ φ.conjStabilizer := inf_le_right
+
+/-- The trivial quotient is preserved by every pure automorphism. -/
+@[simp]
+theorem prymStabilizer_one :
+    prymStabilizer (1 : Orientable g n →* H) = pureMappingClassAut g n := by
+  simp only [prymStabilizer, MonoidHom.conjStabilizer_one, inf_top_eq]
+
+/-- Every inner automorphism is in the pure Prym stabilizer. -/
+theorem conj_mem_prymStabilizer (x : Orientable g n) :
+    MulAut.conj x ∈ prymStabilizer φ :=
+  ⟨range_conj_le_pureMappingClassAut ⟨x, rfl⟩, φ.conj_mem_conjStabilizer x⟩
+
+/-- Finite-image quotients have a stabilizer of finite relative index in the pure group. -/
+instance [Finite (MonoidHom.mrange φ)] :
+    (prymStabilizer φ).IsFiniteRelIndex (pureMappingClassAut g n) where
+  relIndex_ne_zero := by
+    rw [prymStabilizer, Subgroup.inf_relIndex_left]
+    exact (Subgroup.isFiniteRelIndex_of_finiteIndex
+      (H := φ.conjStabilizer) (K := pureMappingClassAut g n)).relIndex_ne_zero
+
+/-- The pure Prym representation is the restriction of the conjugacy-stabilizer action. -/
+def prymCohomologyRepresentation :
+    Representation R (prymStabilizer φ) (φ.kerCharacters R) :=
+  (φ.conjStabilizerRepresentation R R).comp
+    (Subgroup.inclusion (prymStabilizer_le_conjStabilizer φ))
+
+/-- The pure Prym action agrees with inverse pullback under the full stabilizer. -/
+@[simp]
+theorem prymCohomologyRepresentation_apply (γ : prymStabilizer φ) (f : φ.kerCharacters R) :
+    prymCohomologyRepresentation φ R γ f =
+      φ.conjStabilizerRepresentation R R
+        (Subgroup.inclusion (prymStabilizer_le_conjStabilizer φ) γ) f := (rfl)
+
 /-- Kernel characters vanishing on kernel elements conjugate in the ambient surface group to
 integer powers of peripheral loops. With ring coefficients and a surjection onto a finite group,
 these are the classes coming from the compactified covering surface. -/
@@ -48,6 +99,7 @@ def compactPrymCohomology : Submodule R (φ.kerCharacters R) :=
 
 /-- Membership means vanishing on kernel elements conjugate to peripheral powers in the ambient
 surface group; conjugacy is not restricted to the kernel. -/
+@[simp]
 theorem mem_compactPrymCohomology_iff {f : φ.kerCharacters R} :
     f ∈ compactPrymCohomology φ R ↔ ∀ (x : φ.ker) (j : Fin n) (m : ℤ),
       IsConj (x : Orientable g n) (peripheral g n j ^ m) → f (Additive.ofMul x) = 0 := by
@@ -60,35 +112,37 @@ theorem mem_compactPrymCohomology_iff {f : φ.kerCharacters R} :
 theorem compactPrymCohomology_zero {φ : Orientable g 0 →* H} :
     compactPrymCohomology φ R = ⊤ := by
   ext f
-  simp [mem_compactPrymCohomology_iff]
+  simp
 
 /-- Inverse pullback preserves the vanishing conditions defining compact cohomology. -/
 theorem prymCohomologyRepresentation_apply_mem_compactPrymCohomology {f : φ.kerCharacters R}
-    (hf : f ∈ compactPrymCohomology φ R) (γ : prymStabilizer (pureMappingClassAut g n) φ) :
-    prymCohomologyRepresentation (pureMappingClassAut g n) φ R R γ f ∈
+    (hf : f ∈ compactPrymCohomology φ R) (γ : prymStabilizer φ) :
+    prymCohomologyRepresentation φ R γ f ∈
       compactPrymCohomology φ R := by
   rw [mem_compactPrymCohomology_iff] at hf ⊢
   intro x j m hx
-  rw [prymCohomologyRepresentation_apply]
-  apply hf (prymKernelAut (pureMappingClassAut g n) φ γ⁻¹ x) j m
-  have hγ := mem_pureMappingClassAut.mp γ⁻¹.val.property j
-  rw [coe_prymKernelAut_apply]
-  exact (γ⁻¹.val.val.toMonoidHom.map_isConj hx).trans
+  rw [prymCohomologyRepresentation_apply, MonoidHom.conjStabilizerRepresentation_apply]
+  apply hf (φ.conjStabilizerKerAut
+    ((Subgroup.inclusion (prymStabilizer_le_conjStabilizer φ) γ)⁻¹) x) j m
+  have hγ := mem_pureMappingClassAut.mp
+    (prymStabilizer_le_pureMappingClassAut φ (γ⁻¹).property) j
+  rw [MonoidHom.coe_conjStabilizerKerAut_apply]
+  exact ((γ⁻¹).val.toMonoidHom.map_isConj hx).trans
     (by simpa only [map_zpow, MulEquiv.coe_toMonoidHom] using hγ.zpow m)
 
 /-- The Prym action restricted to compact cohomology. -/
 def compactPrymCohomologyRepresentation :
-    Representation R (prymStabilizer (pureMappingClassAut g n) φ) (compactPrymCohomology φ R) :=
-  (prymCohomologyRepresentation (pureMappingClassAut g n) φ R R).subrepresentation
+    Representation R (prymStabilizer φ) (compactPrymCohomology φ R) :=
+  (prymCohomologyRepresentation φ R).subrepresentation
     (compactPrymCohomology φ R)
     (fun γ _ hf ↦ prymCohomologyRepresentation_apply_mem_compactPrymCohomology φ R hf γ)
 
 /-- The compact representation is the restriction of inverse pullback on all kernel characters. -/
 @[simp]
 theorem coe_compactPrymCohomologyRepresentation_apply
-    (γ : prymStabilizer (pureMappingClassAut g n) φ)
+    (γ : prymStabilizer φ)
     (f : compactPrymCohomology φ R) :
     (compactPrymCohomologyRepresentation φ R γ f : φ.kerCharacters R) =
-      prymCohomologyRepresentation (pureMappingClassAut g n) φ R R γ f := (rfl)
+      prymCohomologyRepresentation φ R γ f := (rfl)
 
 end TauCeti.SurfaceGroup.Orientable
