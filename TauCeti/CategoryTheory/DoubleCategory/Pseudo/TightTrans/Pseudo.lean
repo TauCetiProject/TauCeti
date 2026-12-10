@@ -249,7 +249,7 @@ theorem toOplaxFunctor_map {F G : PseudoDoubleFunctor D E} (τ : F ⟶ G) :
 
 variable (D E) in
 /-- `toOplaxFunctor` is fully faithful, with preimage given by `tightTransOfOplax`. -/
-@[expose] def fullyFaithfulToOplaxFunctor : (toOplaxFunctor D E).FullyFaithful where
+def fullyFaithfulToOplaxFunctor : (toOplaxFunctor D E).FullyFaithful where
   preimage τ := tightTransOfOplax τ
   map_preimage τ := tightTransToOplax_tightTransOfOplax τ
   preimage_map τ := tightTransOfOplax_tightTransToOplax τ

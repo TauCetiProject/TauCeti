@@ -113,15 +113,9 @@ instance enrichedCategory :
         eqToHom (LaxDoubleFunctor.comp_assoc p.1 p.2.1 p.2.2) ≫
           LaxTightTrans.hcomp f.1 (LaxTightTrans.hcomp f.2.1 f.2.2) ≫
           eqToHom (LaxDoubleFunctor.comp_assoc q.1 q.2.1 q.2.2).symm
-      simp only [LaxTightTrans.hcomp_def, LaxTightTrans.comp_whiskerRight,
-        LaxTightTrans.whiskerLeft_comp, ← Category.assoc]
-      refine (Iso.eq_comp_inv (eqToIso (LaxDoubleFunctor.comp_assoc q.1 q.2.1 q.2.2))).2 ?_
-      dsimp only [eqToIso.hom]
-      simp only [Category.assoc, LaxTightTrans.whiskerLeft_comp_assoc]
-      rw [← Category.assoc (LaxTightTrans.whiskerRight (LaxTightTrans.whiskerLeft _ _) _),
-        LaxTightTrans.whisker_assoc, Category.assoc,
-        ← Category.assoc (LaxTightTrans.whiskerRight _ _),
-        LaxTightTrans.whiskerRight_comp_assoc, Category.assoc]
+      rw [← Category.assoc]
+      exact (Iso.eq_comp_inv (eqToIso (LaxDoubleFunctor.comp_assoc q.1 q.2.1 q.2.2))).2
+        (LaxTightTrans.hcomp_assoc f.1 f.2.1 f.2.2)
 
 /-- The bicategory of pseudo double categories, lax double functors, and tight transformations. -/
 instance bicategory : Bicategory DblCatLax.{u, v, w, x} :=

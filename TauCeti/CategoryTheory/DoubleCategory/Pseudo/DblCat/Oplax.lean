@@ -113,15 +113,9 @@ instance enrichedCategory :
         eqToHom (OplaxDoubleFunctor.comp_assoc p.1 p.2.1 p.2.2) ≫
           OplaxTightTrans.hcomp f.1 (OplaxTightTrans.hcomp f.2.1 f.2.2) ≫
           eqToHom (OplaxDoubleFunctor.comp_assoc q.1 q.2.1 q.2.2).symm
-      simp only [OplaxTightTrans.hcomp_def, OplaxTightTrans.comp_whiskerRight,
-        OplaxTightTrans.whiskerLeft_comp, ← Category.assoc]
-      refine (Iso.eq_comp_inv (eqToIso (OplaxDoubleFunctor.comp_assoc q.1 q.2.1 q.2.2))).2 ?_
-      dsimp only [eqToIso.hom]
-      simp only [Category.assoc, OplaxTightTrans.whiskerLeft_comp_assoc]
-      rw [← Category.assoc (OplaxTightTrans.whiskerRight (OplaxTightTrans.whiskerLeft _ _) _),
-        OplaxTightTrans.whisker_assoc, Category.assoc,
-        ← Category.assoc (OplaxTightTrans.whiskerRight _ _),
-        OplaxTightTrans.whiskerRight_comp_assoc, Category.assoc]
+      rw [← Category.assoc]
+      exact (Iso.eq_comp_inv (eqToIso (OplaxDoubleFunctor.comp_assoc q.1 q.2.1 q.2.2))).2
+        (OplaxTightTrans.hcomp_assoc f.1 f.2.1 f.2.2)
 
 /-- The bicategory of pseudo double categories, oplax double functors, and tight transformations. -/
 instance bicategory : Bicategory DblCatOplax.{u, v, w, x} :=
