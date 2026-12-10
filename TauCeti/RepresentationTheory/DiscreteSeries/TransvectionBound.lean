@@ -21,7 +21,8 @@ Let `ε : n → ℤˣ` be a sign vector with indefinite unitary group
 (`TauCeti.DiscreteSeries.HasHolGap ε (u τ) 1`) and entries bounded in modulus by `A`.
 Let `F : (Φ → U(ε)) → ℂ` be holomorphic of weight `u` (`TauCeti.DiscreteSeries.IsHolOfWeight`),
 bounded by `C`, and left invariant under a tuple `t` of unitary transvections along isotropic
-vectors `y τ` with purely imaginary parameters `-a τ`. Setting `η τ = (a τ).im * ∑ i, ‖y τ i‖ ^ 2`,
+vectors `y τ` with parameters `-a τ` (unitarity of `t τ` forces `a τ` to be purely imaginary
+whenever `y τ ≠ 0`). Setting `η τ = (a τ).im * ∑ i, ‖y τ i‖ ^ 2`,
 if `0 ≤ η τ ≤ 1 / 2` for every `τ` and `0 < η τ₀` for at least one `τ₀`, then
 
 `‖F 1‖ ≤ C * Real.exp (2 * A * (∑ τ, η τ) - 2 * Real.pi)`.
@@ -53,8 +54,9 @@ Adapted from `New.Rows.norm_le_of_transvection_invariant` in
 `src/Lib/DiscreteSeries/Holomorphic/PeaksAwayFromCusp.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized from
 `InfinitePlace E` to an arbitrary finite index type `Φ`, removing the hypotheses `0 < C`, `2 ≤ A`,
-and `A * ∑ η ≤ 1` in favor of the sharp exponent `2 * A * (∑ τ, η τ) - 2 * Real.pi`, and relaxing
-positivity of `η` to `∀ τ, 0 ≤ η τ` together with `∃ τ, 0 < η τ`.
+`A * ∑ η ≤ 1`, and `(a τ).re = 0` (the last derived from `t τ ∈ U(ε)` and isotropy of `y τ`) in
+favor of the sharp exponent `2 * A * (∑ τ, η τ) - 2 * Real.pi`, and relaxing positivity of `η` to
+`∀ τ, 0 ≤ η τ` together with `∃ τ, 0 < η τ`.
 -/
 
 public section
@@ -112,6 +114,42 @@ private theorem bounded_and_tendsto_zero_of_prod_div_sqrt_le {f : ℍ → ℂ} {
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
+/-- If `y` is isotropic for `Fock.signMatrix ε` and the transvection along `y` with parameter `-a`
+belongs to `Fock.unitaryGroup ε`, then there is a purely imaginary parameter `a'` giving the same
+transvection and the same value of `a'.im * ∑ i, ‖y i‖ ^ 2`. -/
+private theorem exists_re_eq_zero_unitaryTransvection {ε : n → ℤˣ} {a : ℂ} {y : n → ℂ}
+    {t : Fock.unitaryGroup ε}
+    (hy_iso : star y ⬝ᵥ Fock.signMatrix ε *ᵥ y = 0)
+    (ht_eq : ((t : GL n ℂ) : Matrix n n ℂ) =
+      (Fock.signMatrix ε).unitaryTransvection (starRingEnd ℂ) y (-a)) :
+    ∃ a' : ℂ, a'.re = 0 ∧
+      a'.im * ∑ i : n, ‖y i‖ ^ 2 = a.im * ∑ i : n, ‖y i‖ ^ 2 ∧
+      ((t : GL n ℂ) : Matrix n n ℂ) =
+        (Fock.signMatrix ε).unitaryTransvection (starRingEnd ℂ) y (-a') := by
+  by_cases hy0 : y = 0
+  · exact ⟨0, rfl, by simp [hy0], by simpa [hy0] using ht_eq⟩
+  · refine ⟨a, ?_, rfl, ht_eq⟩
+    obtain ⟨i, hi⟩ : ∃ i, y i ≠ 0 := Function.ne_iff.mp hy0
+    have hJ : (Fock.signMatrix ε).IsHermitian := Fock.conjTranspose_signMatrix
+    have hunit : (((t : GL n ℂ) : Matrix n n ℂ))ᴴ * Fock.signMatrix ε *
+        ((t : GL n ℂ) : Matrix n n ℂ) = Fock.signMatrix ε := by
+      simpa only [Matrix.star_eq_conjTranspose] using Matrix.mem_unitaryGroupOf_iff.mp t.property
+    rw [ht_eq, Matrix.conjTranspose_unitaryTransvection_mul_mul_of_isotropic hJ hy_iso] at hunit
+    have hsmul : (-a + star (-a)) •
+        (Fock.signMatrix ε * vecMulVec y (star y) * Fock.signMatrix ε) = 0 := by
+      simpa using sub_eq_zero.mpr hunit
+    have hentry := congrArg (fun M : Matrix n n ℂ ↦ M i i) hsmul
+    simp only [Matrix.smul_apply, Matrix.zero_apply, smul_eq_mul, Fock.signMatrix_eq_diagonal,
+      Matrix.diagonal_mul, Matrix.mul_diagonal, vecMulVec_apply, Pi.star_apply,
+      Complex.star_def] at hentry
+    have hdiag : ((ε i : ℤ) : ℂ) * (y i * (starRingEnd ℂ) (y i)) * ((ε i : ℤ) : ℂ) ≠ 0 := by
+      have hε : ((ε i : ℤ) : ℂ) ≠ 0 := Int.cast_ne_zero.mpr (Units.ne_zero _)
+      exact mul_ne_zero (mul_ne_zero hε (mul_ne_zero hi (star_ne_zero.mpr hi))) hε
+    have ha_sum : -a + (starRingEnd ℂ) (-a) = 0 := (mul_eq_zero.mp hentry).resolve_right hdiag
+    have hre := congrArg Complex.re ha_sum
+    simp only [Complex.add_re, Complex.neg_re, Complex.conj_re, Complex.zero_re] at hre
+    linarith
+
 /-- Wrapper around the upper-half-plane transvection factorization returning elements of
 `TauCeti.Fock.unitaryGroup ε` and `TauCeti.blockTriangularGroup ℂ o`. -/
 private theorem exists_upperHalfPlane_factor {ε : n → ℤˣ} {o : n → ℤ} {u : n → ℤ} {A : ℝ}
@@ -154,17 +192,12 @@ private theorem periodic_and_mdifferentiable_transvection {ε : n → ℤˣ} {o 
       (Fock.signMatrix ε).unitaryTransvection (starRingEnd ℂ) (y τ)
           (-(a τ * ((z : ℂ) - Complex.I))) =
         ((h z τ : GL n ℂ) : Matrix n n ℂ) * ((b z τ : GL n ℂ) : Matrix n n ℂ))
-    (hF'_shift : ∀ z : ℍ,
-      F' (fun τ ↦ (((t * h z) τ : GL n ℂ) : Matrix n n ℂ) * ((b z τ : GL n ℂ) : Matrix n n ℂ)) =
-        (∏ τ, Matrix.diagChar (u τ) ((b z τ : GL n ℂ) : Matrix n n ℂ)) * F (t * h z))
-    (hF'_eq : ∀ z : ℍ,
-      F' (fun τ ↦ (Fock.signMatrix ε).unitaryTransvection (starRingEnd ℂ) (y τ)
-          (-(a τ * ((z : ℂ) - Complex.I)))) =
-        (∏ τ, Matrix.diagChar (u τ) ((b z τ : GL n ℂ) : Matrix n n ℂ)) * F (h z))
-    (hF'_an : ∀ z : ℍ,
+    (hF'_mul : ∀ (h' : Φ → Fock.unitaryGroup ε) (b' : Φ → blockTriangularGroup ℂ o),
       AnalyticAt ℂ (F' ∘ fun w τ ↦ Matrix.of (w τ))
-        (fun τ i j ↦ (((h z τ : GL n ℂ) : Matrix n n ℂ) *
-          ((b z τ : GL n ℂ) : Matrix n n ℂ)) i j)) :
+        (fun τ i j ↦ (((h' τ : GL n ℂ) : Matrix n n ℂ) *
+          ((b' τ : GL n ℂ) : Matrix n n ℂ)) i j) ∧
+        F' (fun τ ↦ ((h' τ : GL n ℂ) : Matrix n n ℂ) * ((b' τ : GL n ℂ) : Matrix n n ℂ)) =
+          (∏ τ, Matrix.diagChar (u τ) ((b' τ : GL n ℂ) : Matrix n n ℂ)) * F h') :
     let x (ζ : ℂ) (τ : Φ) : Matrix n n ℂ :=
       (Fock.signMatrix ε).unitaryTransvection (starRingEnd ℂ) (y τ) (-(a τ * (ζ - Complex.I)))
     Function.Periodic ((fun z : ℍ ↦ F' (x z)) ∘ ofComplex) 1 ∧
@@ -181,8 +214,11 @@ private theorem periodic_and_mdifferentiable_transvection {ε : n → ℤˣ} {o 
       funext fun τ ↦ by
         rw [← hx_add, show x z τ = _ from hx_eq z τ]
         simp [mul_assoc]
+    have hF'_eq : F' (x z) =
+        (∏ τ, Matrix.diagChar (u τ) ((b z τ : GL n ℂ) : Matrix n n ℂ)) * F (h z) :=
+      (congrArg F' (funext (hx_eq z))).trans (hF'_mul (h z) (b z)).2
     simpa only [UpperHalfPlane.coe_vadd, Complex.ofReal_one, add_comm (1 : ℂ), hx_shift,
-      hF'_shift, ht_fix] using (hF'_eq z).symm
+      (hF'_mul (t * h z) (b z)).2, ht_fix] using hF'_eq.symm
   · have hx_diff : DifferentiableAt ℂ (fun ζ : ℂ ↦ fun τ i j ↦ x ζ τ i j) (z : ℂ) := by
       simp only [x, Matrix.unitaryTransvection_def, Matrix.add_apply, Matrix.smul_apply,
         smul_eq_mul]
@@ -193,7 +229,7 @@ private theorem periodic_and_mdifferentiable_transvection {ε : n → ℤˣ} {o 
         ext τ i j
         exact congrArg (fun M ↦ M i j) (hx_eq z τ)
       rw [hxe]
-      exact hF'_an z
+      exact (hF'_mul (h z) (b z)).1
     have hcomp : DifferentiableAt ℂ
         ((F' ∘ fun w τ ↦ Matrix.of (w τ)) ∘ fun ζ : ℂ ↦ fun τ i j ↦ x ζ τ i j) (z : ℂ) :=
       hF'_an'.differentiableAt.comp (z : ℂ) hx_diff
@@ -203,15 +239,16 @@ private theorem periodic_and_mdifferentiable_transvection {ε : n → ℤˣ} {o 
 Let `o` be a positive-first ordering for `ε`, and let `F : (Φ → U(ε)) → ℂ` be holomorphic of
 weight `u` (where each `u τ` has holomorphic gap `1` and entries bounded in modulus by `A`) and
 globally bounded by `C`. Suppose `F` is left invariant under a tuple `t` of unitary transvections
-along isotropic vectors `y τ` with purely imaginary parameters `-a τ`. Setting
-`η τ = (a τ).im * ∑ i, ‖y τ i‖ ^ 2`, if `0 ≤ η τ ≤ 1 / 2` for every `τ` and `0 < η τ₀` for at
-least one `τ₀`, then `‖F 1‖ ≤ C * Real.exp (2 * A * (∑ τ, η τ) - 2 * Real.pi)`. -/
+along isotropic vectors `y τ` with parameters `-a τ` (unitarity of `t τ` forces `a τ` to be purely
+imaginary whenever `y τ ≠ 0`). Setting `η τ = (a τ).im * ∑ i, ‖y τ i‖ ^ 2`, if `0 ≤ η τ ≤ 1 / 2`
+for every `τ` and `0 < η τ₀` for at least one `τ₀`, then
+`‖F 1‖ ≤ C * Real.exp (2 * A * (∑ τ, η τ) - 2 * Real.pi)`. -/
 theorem norm_one_le_of_transvection_invariant {ε : n → ℤˣ} {o : n → ℤ} {u : Φ → n → ℤ}
     {F : (Φ → Fock.unitaryGroup ε) → ℂ} {A C : ℝ} {a : Φ → ℂ} {y : Φ → n → ℂ}
     {t : Φ → Fock.unitaryGroup ε}
     (ho : IsPosFirstOrder ε o) (h_gap : ∀ τ : Φ, HasHolGap ε (u τ) 1)
     (h_wt : ∀ (τ : Φ) (i : n), |(u τ i : ℝ)| ≤ A) (h_hol : IsHolOfWeight ε o u F)
-    (hC : ∀ h, ‖F h‖ ≤ C) (ha_re : ∀ τ, (a τ).re = 0)
+    (hC : ∀ h, ‖F h‖ ≤ C)
     (hy_iso : ∀ τ, star (y τ) ⬝ᵥ Fock.signMatrix ε *ᵥ y τ = 0)
     (hη_nonneg : ∀ τ, 0 ≤ (a τ).im * ∑ i : n, ‖y τ i‖ ^ 2)
     (hη_le : ∀ τ, (a τ).im * ∑ i : n, ‖y τ i‖ ^ 2 ≤ 2⁻¹)
@@ -220,12 +257,14 @@ theorem norm_one_le_of_transvection_invariant {ε : n → ℤˣ} {o : n → ℤ}
       (Fock.signMatrix ε).unitaryTransvection (starRingEnd ℂ) (y τ) (-a τ))
     (ht_fix : ∀ h, F (t * h) = F h) :
     ‖F 1‖ ≤ C * Real.exp (2 * A * (∑ τ : Φ, (a τ).im * ∑ i : n, ‖y τ i‖ ^ 2) - 2 * Real.pi) := by
+  choose a' ha'_re ha'_η ht'_eq using
+    fun τ ↦ exists_re_eq_zero_unitaryTransvection (hy_iso τ) (ht_eq τ)
   let x (ζ : ℂ) (τ : Φ) : Matrix n n ℂ :=
-    (Fock.signMatrix ε).unitaryTransvection (starRingEnd ℂ) (y τ) (-(a τ * (ζ - Complex.I)))
+    (Fock.signMatrix ε).unitaryTransvection (starRingEnd ℂ) (y τ) (-(a' τ * (ζ - Complex.I)))
   let η (τ : Φ) : ℝ := (a τ).im * ∑ i : n, ‖y τ i‖ ^ 2
   have hfactor (z : ℍ) (τ : Φ) :=
-    exists_upperHalfPlane_factor ho (h_gap τ) (h_wt τ) (ha_re τ) (hy_iso τ) (hη_nonneg τ)
-      (hη_le τ) z
+    exists_upperHalfPlane_factor ho (h_gap τ) (h_wt τ) (ha'_re τ) (hy_iso τ)
+      (ha'_η τ ▸ hη_nonneg τ) (ha'_η τ ▸ hη_le τ) z
   choose h b hx_eq hb_le using hfactor
   obtain ⟨F', hF'⟩ := isHolOfWeight_iff.mp h_hol
   have hF'_mul (h' : Φ → Fock.unitaryGroup ε) (b' : Φ → blockTriangularGroup ℂ o) :
@@ -239,12 +278,13 @@ theorem norm_one_le_of_transvection_invariant {ε : n → ℤˣ} {o : n → ℤ}
   have hf_I : f UpperHalfPlane.I = F 1 := by
     have hxI : x Complex.I = fun _ ↦ (1 : Matrix n n ℂ) := funext fun τ ↦ by simp [x]
     simpa [f, hxI, Matrix.diagChar_one] using (hF'_mul 1 1).2
-  have hf_eq (z : ℍ) : f z = (∏ τ, Matrix.diagChar (u τ) ((b z τ : GL n ℂ) : Matrix n n ℂ)) *
-      F (h z) := (congrArg F' (funext (hx_eq z))).trans (hF'_mul (h z) (b z)).2
   have hf_le (z : ℍ) : ‖f z‖ ≤ C * ∏ τ, Real.exp (2 * A * η τ) / √(1 + z.im * η τ) := by
+    have hf_eq : f z = (∏ τ, Matrix.diagChar (u τ) ((b z τ : GL n ℂ) : Matrix n n ℂ)) * F (h z) :=
+      (congrArg F' (funext (hx_eq z))).trans (hF'_mul (h z) (b z)).2
     rw [hf_eq, norm_mul, norm_prod, mul_comm]
-    refine mul_le_mul (hC _) (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun τ _ ↦ hb_le z τ)
+    refine mul_le_mul (hC _) (Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun τ _ ↦ ?_)
       (prod_nonneg fun _ _ ↦ norm_nonneg _) ((norm_nonneg _).trans (hC 1))
+    simpa only [η, ← ha'_η τ] using hb_le z τ
   obtain ⟨hf_bdd, hf_lim⟩ := bounded_and_tendsto_zero_of_prod_div_sqrt_le
     ((norm_nonneg _).trans (hC 1)) hη_nonneg hη_pos hf_le
   have hy_iso' (τ : Φ) : (starRingEnd ℂ ∘ y τ) ⬝ᵥ Fock.signMatrix ε *ᵥ y τ = 0 := by
@@ -252,14 +292,12 @@ theorem norm_one_le_of_transvection_invariant {ε : n → ℤˣ} {o : n → ℤ}
       funext fun i ↦ (congrFun Complex.star_def (y τ i)).symm
     rw [h_star]
     exact hy_iso τ
-  obtain ⟨hf_per, hf_hol⟩ := periodic_and_mdifferentiable_transvection hy_iso' ht_eq ht_fix h b
-    hx_eq (fun z ↦ (hF'_mul (t * h z) (b z)).2) hf_eq (fun z ↦ (hF'_mul (h z) (b z)).1)
-  have hschwarz := TauCeti.UpperHalfPlane.norm_sub_le_mul_exp_of_periodic zero_lt_one hf_per hf_hol
-    hf_lim (by simpa only [sub_zero] using hf_bdd) UpperHalfPlane.I
-  change ‖f UpperHalfPlane.I - 0‖ ≤ _ at hschwarz
-  rw [sub_zero, hf_I, UpperHalfPlane.I_im, mul_one, div_one, mul_assoc, ← Real.exp_add,
-    ← sub_eq_add_neg] at hschwarz
-  exact hschwarz
+  obtain ⟨hf_per, hf_hol⟩ :=
+    periodic_and_mdifferentiable_transvection hy_iso' ht'_eq ht_fix h b hx_eq hF'_mul
+  have hschwarz := TauCeti.UpperHalfPlane.norm_sub_le_mul_exp_of_periodic (f := f) zero_lt_one
+    hf_per hf_hol hf_lim (by simpa only [sub_zero] using hf_bdd) UpperHalfPlane.I
+  rw [sub_zero, hf_I] at hschwarz
+  simpa [mul_assoc, ← Real.exp_add, sub_eq_add_neg] using hschwarz
 
 end TransvectionBound
 
