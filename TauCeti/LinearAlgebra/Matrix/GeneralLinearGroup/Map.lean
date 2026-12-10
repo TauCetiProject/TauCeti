@@ -113,9 +113,10 @@ theorem piEquivOfRingEquiv_apply {ι : Type*} {A : ι → Type*} [∀ i, CommRin
 
 /-- Projecting the underlying matrix of an assembled invertible matrix recovers the underlying
 matrix of the corresponding component. -/
+@[simp]
 theorem map_piEquivOfRingEquiv_symm_val {ι : Type*} {A : ι → Type*} [∀ i, CommRing (A i)]
     (e : R ≃+* Π i, A i) (g : ∀ i, GL n (A i)) (i : ι) :
-    ((piEquivOfRingEquiv e).symm g).val.map ((Pi.evalRingHom A i).comp e.toRingHom) =
+    ((piEquivOfRingEquiv e).symm g).val.map (⇑(Pi.evalRingHom A i) ∘ ⇑e) =
       (g i).val := by
   ext j k
   have h := congrArg (fun u : GL n (A i) ↦ u j k)

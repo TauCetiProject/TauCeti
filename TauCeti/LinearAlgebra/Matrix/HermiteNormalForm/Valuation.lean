@@ -158,6 +158,8 @@ theorem exists_eq_submatrix_mul_blockTriangular_of_ringEquiv_pi [∀ i, PreValua
     (y.map (f i)).exists_eq_submatrix_mul_blockTriangular_of_preValuationRing ι wt
   let E := GeneralLinearGroup.piEquivOfRingEquiv (n := n) e
   let B := (Matrix.piEquivOfEquiv e.toEquiv).symm D
+  have hE (g : ∀ i, GL n (S i)) (i : I) : (E.symm g).val.map (f i) = (g i).val :=
+    Matrix.GeneralLinearGroup.map_piEquivOfRingEquiv_symm_val e g i
   have hB (i : I) : B.map (f i) = D i := map_piEquivOfEquiv_symm e.toEquiv D i
   refine ⟨E.symm U, B, ?_, ?_, ?_⟩
   · intro j l hjl
@@ -167,13 +169,11 @@ theorem exists_eq_submatrix_mul_blockTriangular_of_ringEquiv_pi [∀ i, PreValua
     exact (congrFun₂ (hB i) j l).trans (htri i hjl)
   · refine eq_of_forall_map_pi e.toEquiv fun i ↦ ?_
     suffices h : y.map (f i) = ((E.symm U).val.submatrix id ι * B).map (f i) from h
-    rw [Matrix.map_mul, ← submatrix_map,
-      Matrix.GeneralLinearGroup.map_piEquivOfRingEquiv_symm_val e U i, hB i]
+    rw [Matrix.map_mul, ← submatrix_map, hE U i, hB i]
     exact hmul i
   · refine eq_of_forall_map_pi e.toEquiv fun i ↦ ?_
     suffices h : ((E.symm U)⁻¹.val.submatrix ι id * y).map (f i) = B.map (f i) from h
-    rw [← map_inv, Matrix.map_mul, ← submatrix_map,
-      Matrix.GeneralLinearGroup.map_piEquivOfRingEquiv_symm_val e U⁻¹ i, hB i]
+    rw [← map_inv, Matrix.map_mul, ← submatrix_map, hE U⁻¹ i, hB i]
     exact hinv i
 
 /-- Over a ring presented as a product of pre-valuation rings, an invertible column operation
@@ -190,8 +190,10 @@ theorem exists_mul_gl_apply_eq_zero_off_range_of_ringEquiv_pi [∀ i, PreValuati
   apply e.injective
   rw [map_zero]
   funext i
+  have hW : W.val.map (f i) = (V i).val :=
+    Matrix.GeneralLinearGroup.map_piEquivOfRingEquiv_symm_val e V i
   have h : (M * W.val).map (f i) = M.map (f i) * (V i).val := by
-    rw [Matrix.map_mul, Matrix.GeneralLinearGroup.map_piEquivOfRingEquiv_symm_val e V i]
+    rw [Matrix.map_mul, hW]
   exact (congrFun₂ h a j).trans (hV i a j hj)
 
 end Product
