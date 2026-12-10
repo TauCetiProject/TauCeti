@@ -26,10 +26,12 @@ This file proves the guarantee of that procedure. The hit count has law `Bin(N, 
 the coverage of the Clopper–Pearson bound. Hence the procedure returns a false certificate with
 probability at most `α` (`measureReal_certifyFailure_le`). The same bound holds when `A` is
 selected from a second, independent sample (`measureReal_prod_certifyFailure_le`), by Fubini's
-theorem. Finally, for `σ ≥ 0` every returned radius is at most `σ Φ⁻¹ (α ^ (1 / N))`, the radius
-after `N` hits in `N` samples, since the Gaussian quantile of the bound is at most that of
-`α ^ (1 / N)` (`quantile_cpLower_le_quantile_rpow`, in
-`TauCeti/Probability/RandomizedSmoothing/ClopperPearson.lean`).
+theorem. Finally, for `σ ≥ 0` and `α ∈ [0, 1)` every returned radius is at most
+`σ Φ⁻¹ (α ^ (1 / N))`, the radius after `N` hits in `N` samples
+(`mul_quantile_cpLower_hitCount_le`). Some radius is returned for some classifier and samples
+exactly when `N ≥ 1` and `α ^ (1 / N) > 1 / 2` (`exists_half_lt_cpLower_hitCount_iff`), so none is
+ever returned when `α ^ (1 / N) ≤ 1 / 2`; when some radius is returned, this bound is the greatest
+returned radius (`isGreatest_mul_quantile_cpLower_hitCount`).
 
 ## Main definitions
 
@@ -44,12 +46,17 @@ after `N` hits in `N` samples, since the Gaussian quantile of the bound is at mo
   has probability at most `α`.
 * `TauCeti.Probability.RandomizedSmoothing.measureReal_prod_certifyFailure_le`: the same, with
   the class selected from an independent sample.
+* `TauCeti.Probability.RandomizedSmoothing.isGreatest_mul_quantile_cpLower_hitCount`: for
+  `σ ≥ 0`, `α ∈ [0, 1)`, `N ≥ 1` and `α ^ (1 / N) > 1 / 2`, the greatest radius the procedure
+  returns with `N` samples is `σ Φ⁻¹ (α ^ (1 / N))`.
+* `TauCeti.Probability.RandomizedSmoothing.exists_half_lt_cpLower_hitCount_iff`: for
+  `α ∈ [0, 1)`, some radius is returned exactly when `N ≥ 1` and `α ^ (1 / N) > 1 / 2`.
 
 ## References
 
 * J. Cohen, E. Rosenfeld and J. Z. Kolter, *Certified adversarial robustness via randomized
   smoothing*, ICML 2019, arXiv:1902.02918, the CERTIFY procedure and Proposition 2 in Section 3.2,
-  with the proof in the Appendix.
+  with the proof in the Appendix; the limit on the returned radius is discussed in Section 3.2.2.
 * A prior formalization of the law of the hit count and of the Monte Carlo guarantee is in
   lean4-mlir (https://github.com/brettkoonce/lean4-mlir,
   `LeanMlir/Proofs/Certificates/Smoothing/MC.lean` and `Smoothing/CP.lean`, BSD-3 licensed).
@@ -133,6 +140,55 @@ end HitCount
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {ι : Type*}
   {σ : ℝ} {C : E → ι} {x : E} {A : ι} {N : ℕ} {α : ℝ}
+
+/-! ### Limits of the procedure
+
+The procedure returns the radius `σ Φ⁻¹ q(ω)` exactly when `q(ω) = cpLower α N (hitCount σ C x A ω)`
+exceeds `1 / 2`. Since the hit count is at most `N`, the bound `q(ω)` is at most `α ^ (1 / N)`,
+its value after `N` hits in `N` samples. -/
+
+/-- **A bound on the returned radius.** For `σ ≥ 0` and `α ∈ [0, 1)`, every radius
+`σ Φ⁻¹ (cpLower α N K)` computed from a hit count `K` with positive Clopper–Pearson bound is at
+most `σ Φ⁻¹ (α ^ (1 / N))`, whatever the classifier and the samples. -/
+theorem mul_quantile_cpLower_hitCount_le (hσ : 0 ≤ σ) (hα : α ∈ Ico 0 1) (ω : Fin N → E)
+    (h : 0 < cpLower α N (hitCount σ C x A ω)) :
+    σ * (gaussianReal 0 1).quantile (cpLower α N (hitCount σ C x A ω)) ≤
+      σ * (gaussianReal 0 1).quantile (α ^ ((1 : ℝ) / N)) :=
+  mul_le_mul_of_nonneg_left
+    (quantile_cpLower_le_quantile_rpow _ hα (hitCount_le σ C x A ω) h) hσ
+
+/-- **When a radius can be returned.** For `α ∈ [0, 1)`, the procedure with `N` samples returns
+a radius for some classifier and some samples, that is, the Clopper–Pearson bound of the hit
+count exceeds `1 / 2`, exactly when `N ≥ 1` and `α ^ (1 / N) > 1 / 2`. In particular no radius
+is ever returned when `α ^ (1 / N) ≤ 1 / 2`. -/
+theorem exists_half_lt_cpLower_hitCount_iff (hα : α ∈ Ico 0 1) (σ : ℝ) (x : E) (A : ι) :
+    (∃ (C : E → ι) (ω : Fin N → E), 1 / 2 < cpLower α N (hitCount σ C x A ω)) ↔
+      1 ≤ N ∧ 1 / 2 < α ^ ((1 : ℝ) / N) := by
+  constructor
+  · rintro ⟨C, ω, h⟩
+    refine ⟨Nat.one_le_iff_ne_zero.2 fun hN => ?_,
+      h.trans_le (cpLower_le_rpow hα.1 (hitCount_le σ C x A ω))⟩
+    subst hN
+    -- With no samples the hit count is `0`, and so is its bound.
+    rw [Nat.le_zero.1 (hitCount_le σ C x A ω), cpLower_zero hα.2] at h
+    norm_num at h
+  · -- A constant classifier hits on every sample, so its bound is `α ^ (1 / N)`.
+    rintro ⟨hN, h⟩
+    exact ⟨fun _ => A, 0, by rwa [hitCount_const_self, cpLower_self hα.1 hα.2.le hN]⟩
+
+/-- **The largest returned radius is attained.** For `σ ≥ 0`, `α ∈ [0, 1)`, `N ≥ 1` and
+`α ^ (1 / N) > 1 / 2`, the greatest radius that the procedure with `N` samples returns, over all
+classifiers and samples, is `σ Φ⁻¹ (α ^ (1 / N))`, which a constant classifier returns. -/
+theorem isGreatest_mul_quantile_cpLower_hitCount (hσ : 0 ≤ σ) (hα : α ∈ Ico 0 1) (hN : 1 ≤ N)
+    (h : 1 / 2 < α ^ ((1 : ℝ) / N)) (x : E) (A : ι) :
+    IsGreatest {r | ∃ (C : E → ι) (ω : Fin N → E), 1 / 2 < cpLower α N (hitCount σ C x A ω) ∧
+        σ * (gaussianReal 0 1).quantile (cpLower α N (hitCount σ C x A ω)) = r}
+      (σ * (gaussianReal 0 1).quantile (α ^ ((1 : ℝ) / N))) := by
+  have hconst : ∀ ω : Fin N → E, cpLower α N (hitCount σ (fun _ => A) x A ω) = α ^ ((1 : ℝ) / N) :=
+    fun ω => by rw [hitCount_const_self, cpLower_self hα.1 hα.2.le hN]
+  refine ⟨⟨fun _ => A, 0, by rwa [hconst], by rw [hconst]⟩, ?_⟩
+  rintro _ ⟨C, ω, hω, rfl⟩
+  exact mul_quantile_cpLower_hitCount_le hσ hα ω (by linarith)
 
 /-! ### The failure event -/
 
