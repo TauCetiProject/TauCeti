@@ -83,6 +83,32 @@ theorem formMatrix_apply (s : Seed c row u B) (i j : I) :
     s.formMatrix i j = s.form (Finsupp.single i 1) (Finsupp.single j 1) :=
   by simp [formMatrix, LinearMap.BilinForm.toMatrix_apply, Finsupp.coe_basisSingleOne]
 
+/-- Conjugating an inverse coordinate by any coordinate of `s` rescales it by
+`u ^ (-(2 * s.formMatrix j i))`. -/
+theorem coordinate_mul_inv_coordinate_mul_inv_eq_smul (s : Seed c row u B) {j : I} (i : I) :
+    (s.chart.monomial (Finsupp.single j 1) : B) *
+        ((s.chart.monomial (Finsupp.single i 1))⁻¹ : Bˣ) *
+        ((s.chart.monomial (Finsupp.single j 1))⁻¹ : Bˣ) =
+      ((u ^ (-(2 * s.formMatrix j i)) : Rˣ) : R) •
+        ((s.chart.monomial (Finsupp.single i 1))⁻¹ : Bˣ) := by
+  rw [s.formMatrix_apply]
+  simpa only [← s.chart.monomial_inv s.isAlt, map_neg, mul_neg] using
+    s.chart.val_monomial_mul_monomial_mul_inv_eq_smul s.isAlt
+      (Finsupp.single j 1) (-Finsupp.single i 1)
+
+/-- Conjugating an inverse coordinate by the inverse of any coordinate of `s` rescales it by
+`u ^ (2 * s.formMatrix j i)`. -/
+theorem inv_coordinate_mul_inv_coordinate_mul_eq_smul (s : Seed c row u B) {j : I} (i : I) :
+    ((s.chart.monomial (Finsupp.single j 1))⁻¹ : Bˣ) *
+        ((s.chart.monomial (Finsupp.single i 1))⁻¹ : Bˣ) *
+        (s.chart.monomial (Finsupp.single j 1) : B) =
+      ((u ^ (2 * s.formMatrix j i) : Rˣ) : R) •
+        ((s.chart.monomial (Finsupp.single i 1))⁻¹ : Bˣ) := by
+  rw [s.formMatrix_apply]
+  simpa only [← s.chart.monomial_inv s.isAlt, inv_inv, map_neg, LinearMap.neg_apply, neg_neg] using
+    s.chart.val_monomial_mul_monomial_mul_inv_eq_smul s.isAlt
+      (-Finsupp.single j 1) (-Finsupp.single i 1)
+
 /-- The form matrix defines an alternating form in the function-space presentation. -/
 theorem isAlt_formMatrix (s : Seed c row u B) : s.formMatrix.toBilin'.IsAlt := by
   apply (Matrix.isAlt_toBilin'_iff s.formMatrix).mpr

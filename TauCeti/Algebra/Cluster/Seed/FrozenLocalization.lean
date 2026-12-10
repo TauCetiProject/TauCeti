@@ -6,10 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.Seed.ClusterAlgebra
+public import TauCeti.GroupTheory.OreLocalization.OreSet
 public import TauCeti.RingTheory.OreLocalization.Subalgebra
-public import TauCeti.Algebra.Cluster.Seed.Principal
-public import Mathlib.Algebra.Polynomial.Laurent
-import Mathlib.Algebra.Ring.Action.ConjAct
 
 /-!
 # Frozen quasi-commutation and Ore localization of cluster algebras
@@ -32,7 +30,7 @@ For `S ⊆ T` and `T \ S ⊆ U ⊆ T`, localizing `s.clusterAlgebra S` at
 `s.frozenSubmonoid S U` yields an `R`-algebra equivalence with `s.clusterAlgebra T`.
 This includes localizing `s.clusterAlgebra ∅` at `s.frozenSubmonoid ∅ T` and localizing
 `s.clusterAlgebra S` at `s.frozenSubmonoid S (T \ S)`. The equivalence is compatible with
-enlarging the denominator and target sets via `OreLocalization.mapOfLE`.
+enlarging the denominator and target sets via `OreLocalization.algMapOfLE`.
 
 ## Main definitions
 
@@ -44,29 +42,16 @@ enlarging the denominator and target sets via `OreLocalization.mapOfLE`.
 
 ## Main results
 
-* `TauCeti.Seed.Reachable.frozen_coordinate_mul_coordinate`: frozen quasi-commutation with every
-  coordinate of every reachable seed.
+* `TauCeti.Seed.Reachable.frozen_coordinate_mul_coordinate_eq_smul_mul`: frozen quasi-commutation
+  with every coordinate of every reachable seed.
 * `TauCeti.Seed.frozen_coordinate_mul_mul_inv_mem_clusterAlgebra` and
   `TauCeti.Seed.inv_frozen_coordinate_mul_mul_mem_clusterAlgebra`: conjugation invariance of the
   cluster algebra under frozen coordinates and their inverses.
 * `TauCeti.Seed.exists_frozenSubmonoid_mul_eq_mul` and
   `TauCeti.Seed.exists_mul_frozenSubmonoid_eq_mul`: left and right Ore conditions for frozen
   monomials in `s.clusterAlgebra S`.
-* `TauCeti.Seed.frozenOreLocalizationEquiv_comp_mapOfLE`: compatibility of frozen Ore
+* `TauCeti.Seed.frozenOreLocalizationEquiv_comp_algMapOfLE`: compatibility of frozen Ore
   localization with inclusions of denominator and target sets.
-
-## Examples
-
-* `TauCeti.Seed.rankZeroOneFrozenSeed` is an ordinary quantum seed with one frozen coordinate
-  and no mutable coordinates, as recorded by `rankZeroOneFrozenSeed_isOrdinaryQuantum`.
-  The equivalences `rankZeroOneFrozenClusterAlgebraEmptyEquiv`,
-  `rankZeroOneFrozenClusterAlgebraUnivEquiv` and `rankZeroOneFrozenOreLocalizationEquiv`
-  identify its cluster algebras before and after localization with polynomial and Laurent
-  polynomial rings over `LaurentPolynomial ℤ`.
-* `TauCeti.Seed.zeroRankOneExchangeMatrix` defines the mutable exchange matrix of the rank-one
-  principal quantum example. The theorem `principalQuantum_zeroRankOne_quasiCommutation`
-  computes frozen quasi-commutation before and after mutation, and
-  `principalQuantumZeroRankOneOreLocalizationEquiv` exhibits its frozen Ore localization.
 
 ## References
 
@@ -80,188 +65,11 @@ namespace TauCeti.Seed
 
 open scoped OreLocalization
 
-section QuasiCommutation
-
-variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fintype I]
-  [DecidableEq I] [DecidableEq K] [Semiring B] [Algebra R B]
-  {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
-  {s t : Seed c row u B}
-
-/-- Every frozen coordinate quasi-commutes with every normalized monomial of every reachable seed,
-using the alternating form of the target seed. -/
-theorem Reachable.frozen_coordinate_mul_monomial (h : s.Reachable t) {j : I}
-    (hj : j ∉ Set.range row) (a : I →₀ ℤ) :
-    (s.chart.monomial (Finsupp.single j 1) : B) * (t.chart.monomial a : B) =
-      ((u ^ (2 * t.form (Finsupp.single j 1) a) : Rˣ) : R) •
-        ((t.chart.monomial a : B) * (s.chart.monomial (Finsupp.single j 1) : B)) := by
-  rw [← h.frozen_coordinate_eq hj]
-  exact t.chart.val_monomial_mul_monomial_eq_smul_mul t.isAlt (Finsupp.single j 1) a
-
-/-- Unit-level form of frozen quasi-commutation with every normalized monomial of a reachable
-seed. -/
-theorem Reachable.frozen_coordinate_mul_monomial_units (h : s.Reachable t) {j : I}
-    (hj : j ∉ Set.range row) (a : I →₀ ℤ) :
-    s.chart.monomial (Finsupp.single j 1) * t.chart.monomial a =
-      Units.map (algebraMap R B) (u ^ (2 * t.form (Finsupp.single j 1) a)) *
-        (t.chart.monomial a * s.chart.monomial (Finsupp.single j 1)) := by
-  rw [← h.frozen_coordinate_eq hj]
-  exact t.chart.monomial_mul_monomial_eq_map_mul t.isAlt (Finsupp.single j 1) a
-
-/-- Every frozen coordinate quasi-commutes with every coordinate of every reachable seed, with
-exponent `2 * t.formMatrix j i`. -/
-theorem Reachable.frozen_coordinate_mul_coordinate (h : s.Reachable t) {j : I}
-    (hj : j ∉ Set.range row) (i : I) :
-    (s.chart.monomial (Finsupp.single j 1) : B) * (t.chart.monomial (Finsupp.single i 1) : B) =
-      ((u ^ (2 * t.formMatrix j i) : Rˣ) : R) •
-        ((t.chart.monomial (Finsupp.single i 1) : B) *
-          (s.chart.monomial (Finsupp.single j 1) : B)) := by
-  rw [t.formMatrix_apply j i]
-  exact h.frozen_coordinate_mul_monomial hj (Finsupp.single i 1)
-
-/-- Conjugating any coordinate of a reachable seed by a frozen coordinate rescales it by
-`u ^ (2 * t.formMatrix j i)`. -/
-theorem Reachable.frozen_coordinate_mul_coordinate_mul_inv (h : s.Reachable t) {j : I}
-    (hj : j ∉ Set.range row) (i : I) :
-    (s.chart.monomial (Finsupp.single j 1) : B) * (t.chart.monomial (Finsupp.single i 1) : B) *
-        ((s.chart.monomial (Finsupp.single j 1))⁻¹ : Bˣ) =
-      ((u ^ (2 * t.formMatrix j i) : Rˣ) : R) •
-        (t.chart.monomial (Finsupp.single i 1) : B) := by
-  rw [h.frozen_coordinate_mul_coordinate hj i, smul_mul_assoc, mul_assoc, Units.mul_inv, mul_one]
-
-/-- Conjugating any coordinate of a reachable seed by the inverse of a frozen coordinate rescales
-it by `u ^ (-(2 * t.formMatrix j i))`. -/
-theorem Reachable.inv_frozen_coordinate_mul_coordinate_mul (h : s.Reachable t) {j : I}
-    (hj : j ∉ Set.range row) (i : I) :
-    ((s.chart.monomial (Finsupp.single j 1))⁻¹ : Bˣ) *
-        (t.chart.monomial (Finsupp.single i 1) : B) *
-        (s.chart.monomial (Finsupp.single j 1) : B) =
-      ((u ^ (-(2 * t.formMatrix j i)) : Rˣ) : R) •
-        (t.chart.monomial (Finsupp.single i 1) : B) := by
-  rw [← h.frozen_coordinate_eq hj, mul_assoc,
-    t.chart.val_monomial_mul_monomial_eq_smul_mul t.isAlt (Finsupp.single i 1) (Finsupp.single j 1),
-    mul_smul_comm, ← mul_assoc, Units.inv_mul, one_mul, ← t.isAlt.neg_eq,
-    ← t.formMatrix_apply j i, mul_neg]
-
-omit [DecidableEq K] in
-/-- Conjugating an inverse coordinate by any coordinate of `s` rescales it by
-`u ^ (-(2 * s.formMatrix j i))`. -/
-theorem coordinate_mul_inv_coordinate_mul_inv (s : Seed c row u B) {j : I} (i : I) :
-    (s.chart.monomial (Finsupp.single j 1) : B) *
-        ((s.chart.monomial (Finsupp.single i 1))⁻¹ : Bˣ) *
-        ((s.chart.monomial (Finsupp.single j 1))⁻¹ : Bˣ) =
-      ((u ^ (-(2 * s.formMatrix j i)) : Rˣ) : R) •
-        ((s.chart.monomial (Finsupp.single i 1))⁻¹ : Bˣ) := by
-  rw [s.chart.monomial_inv s.isAlt (Finsupp.single i 1),
-    s.chart.val_monomial_mul_monomial_eq_smul_mul s.isAlt, smul_mul_assoc, mul_assoc,
-    Units.mul_inv, mul_one, map_neg, s.formMatrix_apply j i, mul_neg]
-
-omit [DecidableEq K] in
-/-- Conjugating an inverse coordinate by the inverse of any coordinate of `s` rescales it by
-`u ^ (2 * s.formMatrix j i)`. -/
-theorem inv_coordinate_mul_inv_coordinate_mul (s : Seed c row u B) {j : I} (i : I) :
-    ((s.chart.monomial (Finsupp.single j 1))⁻¹ : Bˣ) *
-        ((s.chart.monomial (Finsupp.single i 1))⁻¹ : Bˣ) *
-        (s.chart.monomial (Finsupp.single j 1) : B) =
-      ((u ^ (2 * s.formMatrix j i) : Rˣ) : R) •
-        ((s.chart.monomial (Finsupp.single i 1))⁻¹ : Bˣ) := by
-  rw [s.chart.monomial_inv s.isAlt (Finsupp.single i 1), mul_assoc,
-    s.chart.val_monomial_mul_monomial_eq_smul_mul s.isAlt, mul_smul_comm, ← mul_assoc,
-    Units.inv_mul, one_mul, map_neg, LinearMap.neg_apply, ← s.isAlt.neg_eq,
-    ← s.formMatrix_apply j i, neg_neg]
-
-end QuasiCommutation
-
 section NormalizationAndOreSet
 
 variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fintype I]
   [DecidableEq I] [DecidableEq K] [Semiring B] [Algebra R B]
   {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
-
-private theorem conj_mem_clusterAlgebra_of_generators (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) (g : Bˣ)
-    (hcoord : ∀ {t}, s.Reachable t → ∀ i, ∃ r : R,
-      (g : B) * (t.chart.monomial (Finsupp.single i 1) : B) * (g⁻¹ : Bˣ) =
-        r • (t.chart.monomial (Finsupp.single i 1) : B))
-    (hinv : ∀ j : {i : I // i ∉ Set.range row}, j ∈ S → ∃ r : R,
-      (g : B) * ((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) * (g⁻¹ : Bˣ) =
-        r • (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B))
-    {a : B} (ha : a ∈ s.clusterAlgebra S) :
-    (g : B) * a * (g⁻¹ : Bˣ) ∈ s.clusterAlgebra S := by
-  let f := (MulSemiringAction.toAlgEquiv R B (ConjAct.toConjAct g)).toAlgHom
-  have hle : s.clusterAlgebra S ≤ (s.clusterAlgebra S).comap f := by
-    refine (s.clusterAlgebra_le_iff S _).mpr ⟨?_, ?_, ?_⟩
-    all_goals
-      simp only [Subalgebra.mem_comap, f, AlgEquiv.coe_toAlgHom, MulSemiringAction.toAlgEquiv_apply,
-        ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct]
-    · intro t ht k
-      obtain ⟨r, hr⟩ := hcoord ht (row k)
-      rw [hr]
-      exact Subalgebra.smul_mem _ (mutable_coordinate_mem_clusterAlgebra ht S k) r
-    · intro j
-      obtain ⟨r, hr⟩ := hcoord (Reachable.refl s) j.val
-      rw [hr]
-      exact Subalgebra.smul_mem _ (s.frozen_coordinate_mem_clusterAlgebra S j) r
-    · intro j hj
-      obtain ⟨r, hr⟩ := hinv j hj
-      rw [hr]
-      exact Subalgebra.smul_mem _ (s.inv_frozen_mem_clusterAlgebra S hj) r
-  exact hle ha
-
-/-- Conjugation by any frozen coordinate preserves every cluster algebra `s.clusterAlgebra S`. -/
-theorem frozen_coordinate_mul_mul_inv_mem_clusterAlgebra (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) (j : {i : I // i ∉ Set.range row})
-    {a : B} (ha : a ∈ s.clusterAlgebra S) :
-    (s.chart.monomial (Finsupp.single j.val 1) : B) * a *
-        ((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) ∈ s.clusterAlgebra S :=
-  s.conj_mem_clusterAlgebra_of_generators S (s.chart.monomial (Finsupp.single j.val 1))
-    (fun ht i ↦ ⟨_, ht.frozen_coordinate_mul_coordinate_mul_inv j.property i⟩)
-    (fun i _ ↦ ⟨_, s.coordinate_mul_inv_coordinate_mul_inv i.val⟩) ha
-
-/-- Conjugation by the inverse of any frozen coordinate preserves `s.clusterAlgebra S`. -/
-theorem inv_frozen_coordinate_mul_mul_mem_clusterAlgebra (s : Seed c row u B)
-    (S : Set {i : I // i ∉ Set.range row}) (j : {i : I // i ∉ Set.range row})
-    {a : B} (ha : a ∈ s.clusterAlgebra S) :
-    ((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) * a *
-        (s.chart.monomial (Finsupp.single j.val 1) : B) ∈ s.clusterAlgebra S := by
-  simpa only [inv_inv] using
-    s.conj_mem_clusterAlgebra_of_generators S (s.chart.monomial (Finsupp.single j.val 1))⁻¹
-      (fun ht i ↦ ⟨_, by simpa only [inv_inv] using
-        ht.inv_frozen_coordinate_mul_coordinate_mul j.property i⟩)
-      (fun i _ ↦ ⟨_, by simpa only [inv_inv] using
-        s.inv_coordinate_mul_inv_coordinate_mul i.val⟩) ha
-
-/-- Every element of `s.frozenSubmonoid S U` is a unit of the ambient algebra `B` whose left
-conjugation preserves `s.clusterAlgebra S`. -/
-theorem exists_unit_normalizing_left_of_mem_frozenSubmonoid (s : Seed c row u B)
-    (S U : Set {i : I // i ∉ Set.range row})
-    {m : s.clusterAlgebra S} (hm : m ∈ s.frozenSubmonoid S U) :
-    ∃ v : Bˣ, (v : B) = (m : B) ∧
-      ∀ a ∈ s.clusterAlgebra S, (v : B) * a * (v⁻¹ : Bˣ) ∈ s.clusterAlgebra S := by
-  rw [frozenSubmonoid_def] at hm
-  refine OreLocalization.exists_unit_normalizing_left_of_mem_closure ?_ hm
-  rintro x ⟨j, _, hx⟩
-  refine ⟨s.chart.monomial (Finsupp.single j.val 1), hx.symm, fun a ha ↦ ?_⟩
-  exact s.frozen_coordinate_mul_mul_inv_mem_clusterAlgebra S j ha
-
-/-- Every element of `s.frozenSubmonoid S U` is a unit of the ambient algebra `B` whose right
-conjugation preserves `s.clusterAlgebra S`. -/
-theorem exists_unit_normalizing_right_of_mem_frozenSubmonoid (s : Seed c row u B)
-    (S U : Set {i : I // i ∉ Set.range row})
-    {m : s.clusterAlgebra S} (hm : m ∈ s.frozenSubmonoid S U) :
-    ∃ v : Bˣ, (v : B) = (m : B) ∧
-      ∀ a ∈ s.clusterAlgebra S, (v⁻¹ : Bˣ) * a * (v : B) ∈ s.clusterAlgebra S := by
-  rw [frozenSubmonoid_def] at hm
-  refine OreLocalization.exists_unit_normalizing_right_of_mem_closure ?_ hm
-  rintro x ⟨j, _, hx⟩
-  refine ⟨s.chart.monomial (Finsupp.single j.val 1), hx.symm, fun a ha ↦ ?_⟩
-  exact s.inv_frozen_coordinate_mul_mul_mem_clusterAlgebra S j ha
-
-/-- Every element of `s.frozenSubmonoid S U` is a unit in the ambient algebra `B`. -/
-theorem isUnit_val_of_mem_frozenSubmonoid (s : Seed c row u B)
-    (S U : Set {i : I // i ∉ Set.range row}) (m : s.frozenSubmonoid S U) :
-    IsUnit ((m : s.clusterAlgebra S) : B) := by
-  obtain ⟨v, hv, _⟩ := s.exists_unit_normalizing_left_of_mem_frozenSubmonoid S U m.property
-  exact hv ▸ v.isUnit
 
 private theorem isUnit_val_of_mem_frozenSubmonoid_unit_eq (s : Seed c row u B)
     (S U : Set {i : I // i ∉ Set.range row}) (m : s.frozenSubmonoid S U)
@@ -273,7 +81,7 @@ private theorem isUnit_val_mul_mem_left (s : Seed c row u B)
     (S U : Set {i : I // i ∉ Set.range row}) (m : s.frozenSubmonoid S U) (a : s.clusterAlgebra S) :
     ((m : s.clusterAlgebra S) : B) * (a : B) *
       (((s.isUnit_val_of_mem_frozenSubmonoid S U m).unit⁻¹ : Bˣ) : B) ∈ s.clusterAlgebra S := by
-  obtain ⟨v, hv, hnorm⟩ := s.exists_unit_normalizing_left_of_mem_frozenSubmonoid S U m.property
+  obtain ⟨v, hv, hnorm⟩ := s.exists_unit_mul_mul_inv_mem_of_mem_frozenSubmonoid S U m.property
   rw [s.isUnit_val_of_mem_frozenSubmonoid_unit_eq S U m hv, ← hv]
   exact hnorm a a.property
 
@@ -281,7 +89,7 @@ private theorem isUnit_val_mul_mem_right (s : Seed c row u B)
     (S U : Set {i : I // i ∉ Set.range row}) (m : s.frozenSubmonoid S U) (a : s.clusterAlgebra S) :
     (((s.isUnit_val_of_mem_frozenSubmonoid S U m).unit⁻¹ : Bˣ) : B) * (a : B) *
       ((m : s.clusterAlgebra S) : B) ∈ s.clusterAlgebra S := by
-  obtain ⟨v, hv, hnorm⟩ := s.exists_unit_normalizing_right_of_mem_frozenSubmonoid S U m.property
+  obtain ⟨v, hv, hnorm⟩ := s.exists_unit_inv_mul_mul_mem_of_mem_frozenSubmonoid S U m.property
   rw [s.isUnit_val_of_mem_frozenSubmonoid_unit_eq S U m hv, ← hv]
   exact hnorm a a.property
 
@@ -292,8 +100,9 @@ instance to avoid typeclass diamonds on commutative ambient algebras or empty se
 noncomputable def frozenSubmonoidOreSet (s : Seed c row u B)
     (S U : Set {i : I // i ∉ Set.range row}) :
     OreLocalization.OreSet (s.frozenSubmonoid S U) :=
-  OreLocalization.oreSetOfNormalizing (s.isUnit_val_of_mem_frozenSubmonoid S U)
-    (s.isUnit_val_mul_mem_left S U)
+  OreLocalization.oreSetOfMulMulInvMem (s.clusterAlgebra S).toSubmonoid.subtype
+    (s.clusterAlgebra S).toSubmonoid.subtype_injective (s.isUnit_val_of_mem_frozenSubmonoid S U)
+    (fun m a ↦ ⟨⟨_, s.isUnit_val_mul_mem_left S U m a⟩, rfl⟩)
 
 /-- The frozen submonoid `s.frozenSubmonoid S U` satisfies the right Ore condition inside
 `s.clusterAlgebra S`, realized as a left `OreSet` on `(s.frozenSubmonoid S U).op`. Provided via
@@ -303,8 +112,9 @@ diamonds. -/
 noncomputable def frozenSubmonoidOpOreSet (s : Seed c row u B)
     (S U : Set {i : I // i ∉ Set.range row}) :
     OreLocalization.OreSet (s.frozenSubmonoid S U).op :=
-  OreLocalization.oreSetOpOfNormalizing (s.isUnit_val_of_mem_frozenSubmonoid S U)
-    (s.isUnit_val_mul_mem_right S U)
+  OreLocalization.oreSetOpOfInvMulMulMem (s.clusterAlgebra S).toSubmonoid.subtype
+    (s.clusterAlgebra S).toSubmonoid.subtype_injective (s.isUnit_val_of_mem_frozenSubmonoid S U)
+    (fun m a ↦ ⟨⟨_, s.isUnit_val_mul_mem_right S U m a⟩, rfl⟩)
 
 /-- Left Ore condition for frozen monomials in `s.clusterAlgebra S`: every `m * a` can be rewritten
 as `a' * m`. -/
@@ -314,7 +124,9 @@ theorem exists_frozenSubmonoid_mul_eq_mul (s : Seed c row u B)
     ∃ a' : s.clusterAlgebra S,
       (m : s.clusterAlgebra S) * a = a' * (m : s.clusterAlgebra S) := by
   have heq := @OreLocalization.ore_eq _ _ _ (s.frozenSubmonoidOreSet S U) a m
-  rw [OreLocalization.oreSetOfNormalizing_oreDenom] at heq
+  have hdenom : @OreLocalization.oreDenom _ _ _ (s.frozenSubmonoidOreSet S U) a m = m :=
+    OreLocalization.oreSetOfMulMulInvMem_oreDenom _ _ _ _ _ _
+  rw [hdenom] at heq
   exact ⟨_, heq⟩
 
 /-- Right Ore condition for frozen monomials in `s.clusterAlgebra S`: every `a * m` can be
@@ -328,7 +140,11 @@ theorem exists_mul_frozenSubmonoid_eq_mul (s : Seed c row u B)
   let a' : (s.clusterAlgebra S)ᵐᵒᵖ :=
     @OreLocalization.oreNum _ _ _ (s.frozenSubmonoidOpOreSet S U) (MulOpposite.op a) mop
   have heq := @OreLocalization.ore_eq _ _ _ (s.frozenSubmonoidOpOreSet S U) (MulOpposite.op a) mop
-  rw [OreLocalization.oreSetOpOfNormalizing_oreDenom] at heq
+  have hdenom :
+      @OreLocalization.oreDenom _ _ _ (s.frozenSubmonoidOpOreSet S U)
+        (MulOpposite.op a) mop = mop :=
+    OreLocalization.oreSetOpOfInvMulMulMem_oreDenom _ _ _ _ _ _
+  rw [hdenom] at heq
   refine ⟨a'.unop, MulOpposite.op_injective ?_⟩
   have ha' : MulOpposite.op a'.unop = a' := MulOpposite.op_unop a'
   rw [MulOpposite.op_mul, MulOpposite.op_mul, ha']
@@ -341,27 +157,6 @@ section OreLocalizationEquiv
 variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fintype I]
   [DecidableEq I] [DecidableEq K] [Semiring B] [Algebra R B]
   {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
-
-/-- Every frozen monomial indexed by `U ⊆ T` maps to a unit in `s.clusterAlgebra T`. -/
-theorem isUnit_inclusion_of_mem_frozenSubmonoid (s : Seed c row u B)
-    {S T U : Set {i : I // i ∉ Set.range row}} (hST : S ⊆ T) (hUT : U ⊆ T)
-    (m : s.frozenSubmonoid S U) :
-    IsUnit (Subalgebra.inclusion (s.clusterAlgebra_mono hST) (m : s.clusterAlgebra S)) := by
-  rcases m with ⟨m, hm⟩
-  dsimp only
-  rw [frozenSubmonoid_def] at hm
-  induction hm using Submonoid.closure_induction with
-  | mem x hx =>
-    obtain ⟨j, hj, hx⟩ := hx
-    refine ⟨{ val := Subalgebra.inclusion (s.clusterAlgebra_mono hST) ⟨x, _⟩
-              inv := ⟨(((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B),
-                s.inv_frozen_mem_clusterAlgebra T (hUT hj)⟩
-              val_inv := Subtype.ext (by simp [hx])
-              inv_val := Subtype.ext (by simp [hx]) }, rfl⟩
-  | one =>
-    simp
-  | mul x y _ _ hx hy =>
-    simpa only [map_mul] using hx.mul hy
 
 private theorem clusterAlgebra_le_sup_adjoin_inv_frozenSubmonoid (s : Seed c row u B)
     {S T : Set {i : I // i ∉ Set.range row}} (hST : S ⊆ T)
@@ -377,7 +172,8 @@ private theorem clusterAlgebra_le_sup_adjoin_inv_frozenSubmonoid (s : Seed c row
   simp
 
 /-- For `S ⊆ T` and `T \ S ⊆ U ⊆ T`, the Ore localization of `s.clusterAlgebra S` at
-`s.frozenSubmonoid S U` is canonically `R`-algebra isomorphic to `s.clusterAlgebra T`. -/
+`s.frozenSubmonoid S U` is canonically `R`-algebra isomorphic to `s.clusterAlgebra T`.
+Use `letI := s.frozenSubmonoidOreSet S U` to supply the Ore-set instance locally. -/
 noncomputable def frozenOreLocalizationEquiv (s : Seed c row u B)
     {S T U : Set {i : I // i ∉ Set.range row}} (hST : S ⊆ T)
     (hU : T \ S ⊆ U) (hUT : U ⊆ T)
@@ -407,6 +203,18 @@ theorem frozenOreLocalizationEquiv_symm_inclusion (s : Seed c row u B)
       OreLocalization.numeratorHom a :=
   Subalgebra.oreLocalizationEquiv_symm_inclusion _ _ _ _ a
 
+/-- In the ambient algebra, a frozen fraction maps to the inverse of its denominator
+unit multiplied on the left of the numerator. -/
+theorem coe_frozenOreLocalizationEquiv_apply (s : Seed c row u B)
+    {S T U : Set {i : I // i ∉ Set.range row}} (hST : S ⊆ T)
+    (hU : T \ S ⊆ U) (hUT : U ⊆ T)
+    [OreLocalization.OreSet (s.frozenSubmonoid S U)]
+    (a : s.clusterAlgebra S) (m : s.frozenSubmonoid S U) :
+    (↑(s.frozenOreLocalizationEquiv hST hU hUT (a /ₒ m)) : B) =
+      (↑(s.isUnit_val_of_mem_frozenSubmonoid S U m).unit⁻¹ : B) * (a : B) :=
+  Subalgebra.coe_oreLocalizationEquiv_apply_of_unit _ _ _ _ a m
+    (s.isUnit_val_of_mem_frozenSubmonoid S U m).unit_spec
+
 /-- The equivalence `frozenOreLocalizationEquiv` maps `1 /ₒ X_j` to `X_j⁻¹`. -/
 theorem coe_frozenOreLocalizationEquiv_one_oreDiv_frozen (s : Seed c row u B)
     {S T U : Set {i : I // i ∉ Set.range row}} (hST : S ⊆ T)
@@ -419,7 +227,8 @@ theorem coe_frozenOreLocalizationEquiv_one_oreDiv_frozen (s : Seed c row u B)
             s.frozen_coordinate_mem_frozenSubmonoid S U hj⟩) :
         s.clusterAlgebra T) : B) =
       (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) :=
-  Subalgebra.coe_oreLocalizationEquiv_one_oreDiv_eq_inv _ _ _ _ _ rfl
+  (Subalgebra.coe_oreLocalizationEquiv_apply_of_unit _ _ _ _ _ _
+    (u := s.chart.monomial (Finsupp.single j.val 1)) rfl).trans (by simp)
 
 /-- Any `R`-algebra map out of `(s.clusterAlgebra S)[(s.frozenSubmonoid S U)⁻¹]`
 extending `Subalgebra.inclusion` coincides with `s.frozenOreLocalizationEquiv hST hU hUT`. -/
@@ -435,23 +244,23 @@ theorem frozenOreLocalizationEquiv_unique (s : Seed c row u B)
   Subalgebra.oreLocalizationEquiv_unique _ _ _ _ φ hφ
 
 /-- Enlarging the localized index set and the target set commutes with
-`frozenOreLocalizationEquiv` via `OreLocalization.mapOfLE` and `Subalgebra.inclusion`. -/
-theorem frozenOreLocalizationEquiv_comp_mapOfLE (s : Seed c row u B)
+`frozenOreLocalizationEquiv` via `OreLocalization.algMapOfLE` and `Subalgebra.inclusion`. -/
+theorem frozenOreLocalizationEquiv_comp_algMapOfLE (s : Seed c row u B)
     {S T₁ T₂ U₁ U₂ : Set {i : I // i ∉ Set.range row}}
     (hST₁ : S ⊆ T₁) (hT₁₂ : T₁ ⊆ T₂) (hU₁₂ : U₁ ⊆ U₂)
     (hU₁ : T₁ \ S ⊆ U₁) (hU₁T₁ : U₁ ⊆ T₁) (hU₂ : T₂ \ S ⊆ U₂) (hU₂T₂ : U₂ ⊆ T₂)
     [OreLocalization.OreSet (s.frozenSubmonoid S U₁)]
     [OreLocalization.OreSet (s.frozenSubmonoid S U₂)] :
     (s.frozenOreLocalizationEquiv (hST₁.trans hT₁₂) hU₂ hU₂T₂).toAlgHom.comp
-        (OreLocalization.mapOfLE R (s.frozenSubmonoid_mono S hU₁₂)) =
+        (OreLocalization.algMapOfLE R (s.frozenSubmonoid_mono S hU₁₂)) =
       (Subalgebra.inclusion (s.clusterAlgebra_mono hT₁₂)).comp
         (s.frozenOreLocalizationEquiv hST₁ hU₁ hU₁T₁).toAlgHom :=
-  Subalgebra.oreLocalizationEquiv_comp_mapOfLE (s.clusterAlgebra_mono hST₁)
+  Subalgebra.oreLocalizationEquiv_comp_algMapOfLE (s.clusterAlgebra_mono hST₁)
     (s.clusterAlgebra_mono hT₁₂) (s.frozenSubmonoid_mono S hU₁₂) _ _ _ _
 
 /-- Elementwise compatibility of `frozenOreLocalizationEquiv` with enlarging the localized index
 set and the target set. -/
-theorem frozenOreLocalizationEquiv_mapOfLE (s : Seed c row u B)
+theorem frozenOreLocalizationEquiv_algMapOfLE (s : Seed c row u B)
     {S T₁ T₂ U₁ U₂ : Set {i : I // i ∉ Set.range row}}
     (hST₁ : S ⊆ T₁) (hT₁₂ : T₁ ⊆ T₂) (hU₁₂ : U₁ ⊆ U₂)
     (hU₁ : T₁ \ S ⊆ U₁) (hU₁T₁ : U₁ ⊆ T₁) (hU₂ : T₂ \ S ⊆ U₂) (hU₂T₂ : U₂ ⊆ T₂)
@@ -459,188 +268,12 @@ theorem frozenOreLocalizationEquiv_mapOfLE (s : Seed c row u B)
     [OreLocalization.OreSet (s.frozenSubmonoid S U₂)]
     (x : OreLocalization (s.frozenSubmonoid S U₁) (s.clusterAlgebra S)) :
     s.frozenOreLocalizationEquiv (hST₁.trans hT₁₂) hU₂ hU₂T₂
-        (OreLocalization.mapOfLE R (s.frozenSubmonoid_mono S hU₁₂) x) =
+        (OreLocalization.algMapOfLE R (s.frozenSubmonoid_mono S hU₁₂) x) =
       Subalgebra.inclusion (s.clusterAlgebra_mono hT₁₂)
         (s.frozenOreLocalizationEquiv hST₁ hU₁ hU₁T₁ x) :=
-  AlgHom.congr_fun (s.frozenOreLocalizationEquiv_comp_mapOfLE
+  AlgHom.congr_fun (s.frozenOreLocalizationEquiv_comp_algMapOfLE
     hST₁ hT₁₂ hU₁₂ hU₁ hU₁T₁ hU₂ hU₂T₂) x
 
 end OreLocalizationEquiv
-
-section Checks
-
-open LaurentPolynomial
-
-private noncomputable def rankZeroOneEquiv :
-    AddMonoidAlgebra (LaurentPolynomial ℤ) (Unit →₀ ℤ) ≃ₐ[LaurentPolynomial ℤ]
-      LaurentPolynomial (LaurentPolynomial ℤ) :=
-  AddMonoidAlgebra.domCongr (LaurentPolynomial ℤ) (LaurentPolynomial ℤ)
-    (Finsupp.uniqueAddEquiv () : (Unit →₀ ℤ) ≃+ ℤ)
-
-/-- The rank-zero ordinary quantum seed with one frozen coordinate `T 1` in
-`LaurentPolynomial (LaurentPolynomial ℤ)`. -/
-noncomputable def rankZeroOneFrozenSeed :
-    Seed (CoefficientSystem.trivial (LaurentPolynomial ℤ))
-      (Function.Embedding.ofIsEmpty : Empty ↪ Unit) (LaurentPolynomial.genericUnit ℤ)
-      (LaurentPolynomial (LaurentPolynomial ℤ)) :=
-  { state := ExchangeData.binary
-      { matrix := fun _ ↦ Empty.elim
-        symmetrizer := Empty.elim
-        isSkewSymmetrizer := ⟨fun k ↦ Empty.elim k, fun i ↦ Empty.elim i⟩ }
-    isNormalized := ExchangeData.isNormalized_trivial _
-    form := 0
-    isAlt := LinearMap.BilinForm.isAlt_zero
-    weights := Empty.elim
-    compatibility := by
-      rw [Matrix.isColumnCompatible_iff]
-      intro k
-      exact Empty.elim k
-    chart := (BasedChart.untwistedEquiv
-      (fun _ _ ↦ by simp only [LinearMap.zero_apply, zpow_zero])).symm
-      ⟨rankZeroOneEquiv.toAlgHom, rankZeroOneEquiv.injective⟩ }
-
-/-- The rank-zero one-frozen seed is ordinary quantum. -/
-theorem rankZeroOneFrozenSeed_isOrdinaryQuantum :
-    rankZeroOneFrozenSeed.IsOrdinaryQuantum := by
-  rw [isOrdinaryQuantum_iff]
-  refine ⟨ExchangeData.isBinary_binary _, ?_⟩
-  ext k
-  exact Empty.elim k
-
-private theorem rankZeroOneFrozenSeed_coordinate :
-    (rankZeroOneFrozenSeed.chart.monomial (Finsupp.single () 1) :
-        LaurentPolynomial (LaurentPolynomial ℤ)) = LaurentPolynomial.T 1 := by
-  simp only [rankZeroOneFrozenSeed]
-  rw [BasedChart.val_untwistedEquiv_symm_monomial]
-  simp only [AlgEquiv.coe_toAlgHom, rankZeroOneEquiv, AddMonoidAlgebra.domCongr_single]
-  have h1 : (Finsupp.uniqueAddEquiv ()) (Finsupp.single () (1 : ℤ)) = 1 := by simp
-  rw [h1]
-  exact (LaurentPolynomial.single_eq_C_mul_T (R := LaurentPolynomial ℤ) 1 1).trans (by simp)
-
-/-- With no mutable coordinates and one frozen coordinate `T 1`, the cluster algebra without
-frozen inverses is the polynomial ring over `LaurentPolynomial ℤ`. -/
-noncomputable def rankZeroOneFrozenClusterAlgebraEmptyEquiv :
-    rankZeroOneFrozenSeed.clusterAlgebra ∅ ≃ₐ[LaurentPolynomial ℤ]
-      Polynomial (LaurentPolynomial ℤ) :=
-  let ι : Polynomial (LaurentPolynomial ℤ) →ₐ[LaurentPolynomial ℤ]
-      LaurentPolynomial (LaurentPolynomial ℤ) := Polynomial.toLaurentAlg
-  have hι : Function.Injective ι := Polynomial.toLaurent_injective
-  have hrange : rankZeroOneFrozenSeed.clusterAlgebra ∅ = ι.range := by
-    have hX : ι.range = Algebra.adjoin (LaurentPolynomial ℤ)
-        {LaurentPolynomial.T (1 : ℤ)} := by
-      have htop : (⊤ : Subalgebra (LaurentPolynomial ℤ) (Polynomial (LaurentPolynomial ℤ))) =
-          Algebra.adjoin _ {Polynomial.X} := (Polynomial.adjoin_X).symm
-      rw [← Algebra.map_top ι, htop, AlgHom.map_adjoin_singleton]
-      simp [ι]
-    rw [hX, clusterAlgebra_eq_frozenAlgebra_of_isEmpty, frozenAlgebra_def]
-    simp only [Set.image_empty, Set.union_empty]
-    have hset : Set.range (fun j : {i : Unit // i ∉ Set.range
-        (Function.Embedding.ofIsEmpty : Empty ↪ Unit)} ↦
-          (rankZeroOneFrozenSeed.chart.monomial (Finsupp.single j.val 1) :
-            LaurentPolynomial (LaurentPolynomial ℤ))) =
-        {LaurentPolynomial.T (1 : ℤ)} := by
-      ext x
-      simp only [Set.mem_range, Set.mem_singleton_iff]
-      constructor
-      · rintro ⟨⟨⟨⟩, _⟩, rfl⟩
-        dsimp only
-        exact rankZeroOneFrozenSeed_coordinate
-      · rintro rfl
-        exact ⟨⟨(), by simp⟩, rankZeroOneFrozenSeed_coordinate⟩
-    rw [hset]
-  (Subalgebra.equivOfEq _ _ hrange).trans (AlgEquiv.ofInjective ι hι).symm
-
-/-- With no mutable coordinates and one frozen coordinate `T 1`, the cluster algebra with
-that coordinate inverted is the Laurent polynomial ring over `LaurentPolynomial ℤ`. -/
-noncomputable def rankZeroOneFrozenClusterAlgebraUnivEquiv :
-    rankZeroOneFrozenSeed.clusterAlgebra Set.univ ≃ₐ[LaurentPolynomial ℤ]
-      LaurentPolynomial (LaurentPolynomial ℤ) :=
-  have htop : rankZeroOneFrozenSeed.clusterAlgebra Set.univ = ⊤ := by
-    rw [clusterAlgebra_eq_frozenAlgebra_of_isEmpty, ← chartAlgebra_eq_frozenAlgebra_of_isEmpty,
-      chartAlgebra_univ_eq_range]
-    have heval : rankZeroOneFrozenSeed.chart.eval =
-        rankZeroOneEquiv.toAlgHom.comp (QuantumTorus.untwistedEquiv
-          (LaurentPolynomial.genericUnit ℤ) (0 : LinearMap.BilinForm ℤ (Unit →₀ ℤ))
-          (fun _ _ ↦ by simp only [LinearMap.zero_apply, zpow_zero])).toAlgHom := by
-      dsimp only [rankZeroOneFrozenSeed]
-      exact BasedChart.eval_untwistedEquiv_symm (u := LaurentPolynomial.genericUnit ℤ)
-        (Λ := (0 : LinearMap.BilinForm ℤ (Unit →₀ ℤ)))
-        (B := LaurentPolynomial (LaurentPolynomial ℤ))
-        (fun _ _ ↦ by simp only [LinearMap.zero_apply, zpow_zero])
-        ⟨rankZeroOneEquiv.toAlgHom, rankZeroOneEquiv.injective⟩
-    rw [heval, eq_top_iff]
-    intro x _
-    obtain ⟨y, hy⟩ := (rankZeroOneEquiv.surjective.comp
-      (QuantumTorus.untwistedEquiv (LaurentPolynomial.genericUnit ℤ)
-        (0 : LinearMap.BilinForm ℤ (Unit →₀ ℤ))
-        (fun _ _ ↦ by simp only [LinearMap.zero_apply, zpow_zero])).surjective) x
-    exact (AlgHom.mem_range _).mpr ⟨y, hy⟩
-  (Subalgebra.equivOfEq _ _ htop).trans Subalgebra.topEquiv
-
-/-- For the rank-zero seed with one frozen coordinate, localizing the cluster algebra at the
-submonoid generated by `T 1` yields the Laurent polynomial ring over `LaurentPolynomial ℤ`. -/
-noncomputable def rankZeroOneFrozenOreLocalizationEquiv :
-    letI := rankZeroOneFrozenSeed.frozenSubmonoidOreSet ∅ Set.univ
-    OreLocalization (rankZeroOneFrozenSeed.frozenSubmonoid ∅ Set.univ)
-        (rankZeroOneFrozenSeed.clusterAlgebra ∅) ≃ₐ[LaurentPolynomial ℤ]
-      LaurentPolynomial (LaurentPolynomial ℤ) :=
-  letI := rankZeroOneFrozenSeed.frozenSubmonoidOreSet ∅ Set.univ
-  (rankZeroOneFrozenSeed.frozenOreLocalizationEquiv (Set.empty_subset _) Set.sdiff_subset
-    le_rfl).trans
-    rankZeroOneFrozenClusterAlgebraUnivEquiv
-
-/-- The zero rank-one exchange matrix with unit symmetrizer. -/
-def zeroRankOneExchangeMatrix :
-    ExchangeMatrix (Function.Embedding.refl Unit) where
-  matrix := 0
-  symmetrizer := fun _ ↦ 1
-  isSkewSymmetrizer := ⟨fun _ ↦ one_pos, fun _ _ ↦ by simp⟩
-
-/-- In the noncommutative rank-one principal quantum seed, the frozen coordinate `X_2`
-quasi-commutes with the initial mutable coordinate `X_1` via `X_2 * X_1 = v ^ 2 • (X_1 * X_2)`,
-and after mutation at `()` via `X_2 * X_1' = v ^ (-2) • (X_1' * X_2)`. -/
-theorem principalQuantum_zeroRankOne_quasiCommutation :
-    let s := principalQuantum zeroRankOneExchangeMatrix
-    let X₂ := (s.chart.monomial (Finsupp.single (Sum.inr ()) 1)).val
-    let X₁ := (s.chart.monomial (Finsupp.single (Sum.inl ()) 1)).val
-    X₂ * X₁ = ((LaurentPolynomial.genericUnit ℤ ^ (2 : ℤ) : (LaurentPolynomial ℤ)ˣ) :
-        LaurentPolynomial ℤ) • (X₁ * X₂) ∧
-      ∃ t, s.IsMutation () t ∧
-        X₂ * (t.chart.monomial (Finsupp.single (Sum.inl ()) 1)).val =
-          ((LaurentPolynomial.genericUnit ℤ ^ (-2 : ℤ) : (LaurentPolynomial ℤ)ˣ) :
-              LaurentPolynomial ℤ) •
-            ((t.chart.monomial (Finsupp.single (Sum.inl ()) 1)).val * X₂) := by
-  let s := principalQuantum zeroRankOneExchangeMatrix
-  have hj : (Sum.inr () : Unit ⊕ Unit) ∉
-      Set.range (Function.Embedding.inl : Unit ↪ Unit ⊕ Unit) := by
-    simp
-  have hinit := (Reachable.refl s).frozen_coordinate_mul_coordinate hj (Sum.inl ())
-  have hform0 : s.formMatrix (Sum.inr ()) (Sum.inl ()) = 1 := by
-    rw [principalQuantum_formMatrix, ExchangeMatrix.principalForm_inr_inl]
-    simp [zeroRankOneExchangeMatrix]
-  rw [hform0, mul_one] at hinit
-  have hadm : s.Admissible := (isOrdinaryQuantum_principalQuantum _).admissible
-  obtain ⟨t, ht, _⟩ :=
-    existsUnique_isMutation s () ((admissible_iff_isUnit_exchangeElement s).mp hadm ())
-  have hmut := ht.step.reachable.frozen_coordinate_mul_coordinate hj (Sum.inl ())
-  have hform1 : t.formMatrix (Sum.inr ()) (Sum.inl ()) = -1 := by
-    rw [ht.formMatrix_eq, formMutation_apply, principalQuantum_formMatrix, principalQuantum_state]
-    simp [ExchangeData.binary_exchange, ExchangeMatrix.principalExtension_matrix,
-      matrixMutationLeft_apply, zeroRankOneExchangeMatrix,
-      ExchangeMatrix.principalForm_inr_inl]
-  rw [hform1, mul_neg, mul_one] at hmut
-  exact ⟨hinit, t, ht, hmut⟩
-
-/-- Noncommutative rank-one witness of the frozen Ore-localization equivalence. -/
-noncomputable def principalQuantumZeroRankOneOreLocalizationEquiv :
-    let s := principalQuantum zeroRankOneExchangeMatrix
-    letI := s.frozenSubmonoidOreSet ∅ Set.univ
-    OreLocalization (s.frozenSubmonoid ∅ Set.univ) (s.clusterAlgebra ∅) ≃ₐ[LaurentPolynomial ℤ]
-      s.clusterAlgebra Set.univ :=
-  let s := principalQuantum zeroRankOneExchangeMatrix
-  letI := s.frozenSubmonoidOreSet ∅ Set.univ
-  s.frozenOreLocalizationEquiv (Set.empty_subset _) Set.sdiff_subset le_rfl
-
-end Checks
 
 end TauCeti.Seed

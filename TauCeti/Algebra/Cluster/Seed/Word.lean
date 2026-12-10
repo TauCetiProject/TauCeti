@@ -251,6 +251,62 @@ theorem Reachable.frozen_coordinate_eq (h : s.Reachable t) {i : I} (hi : i ∉ S
   exact hw.monomial_eq_of_apply_eq_zero fun k _ ↦
     Finsupp.single_eq_of_ne (fun he ↦ hi ⟨k, he⟩)
 
+/-- Every frozen coordinate quasi-commutes with every normalized monomial of every reachable seed,
+using the alternating form of the target seed. -/
+theorem Reachable.frozen_coordinate_mul_monomial_eq_smul_mul (h : s.Reachable t) {j : I}
+    (hj : j ∉ Set.range row) (a : I →₀ ℤ) :
+    (s.chart.monomial (Finsupp.single j 1) : B) * (t.chart.monomial a : B) =
+      ((u ^ (2 * t.form (Finsupp.single j 1) a) : Rˣ) : R) •
+        ((t.chart.monomial a : B) * (s.chart.monomial (Finsupp.single j 1) : B)) := by
+  rw [← h.frozen_coordinate_eq hj]
+  exact t.chart.val_monomial_mul_monomial_eq_smul_mul t.isAlt (Finsupp.single j 1) a
+
+/-- Unit-level form of frozen quasi-commutation with every normalized monomial of a reachable
+seed. -/
+theorem Reachable.frozen_coordinate_mul_monomial_eq_map_mul (h : s.Reachable t) {j : I}
+    (hj : j ∉ Set.range row) (a : I →₀ ℤ) :
+    s.chart.monomial (Finsupp.single j 1) * t.chart.monomial a =
+      Units.map (algebraMap R B) (u ^ (2 * t.form (Finsupp.single j 1) a)) *
+        (t.chart.monomial a * s.chart.monomial (Finsupp.single j 1)) := by
+  rw [← h.frozen_coordinate_eq hj]
+  exact t.chart.monomial_mul_monomial_eq_map_mul t.isAlt (Finsupp.single j 1) a
+
+/-- Every frozen coordinate quasi-commutes with every coordinate of every reachable seed, with
+exponent `2 * t.formMatrix j i`. -/
+theorem Reachable.frozen_coordinate_mul_coordinate_eq_smul_mul (h : s.Reachable t) {j : I}
+    (hj : j ∉ Set.range row) (i : I) :
+    (s.chart.monomial (Finsupp.single j 1) : B) * (t.chart.monomial (Finsupp.single i 1) : B) =
+      ((u ^ (2 * t.formMatrix j i) : Rˣ) : R) •
+        ((t.chart.monomial (Finsupp.single i 1) : B) *
+          (s.chart.monomial (Finsupp.single j 1) : B)) := by
+  rw [t.formMatrix_apply j i]
+  exact h.frozen_coordinate_mul_monomial_eq_smul_mul hj (Finsupp.single i 1)
+
+/-- Conjugating any coordinate of a reachable seed by a frozen coordinate rescales it by
+`u ^ (2 * t.formMatrix j i)`. -/
+theorem Reachable.frozen_coordinate_mul_coordinate_mul_inv_eq_smul (h : s.Reachable t) {j : I}
+    (hj : j ∉ Set.range row) (i : I) :
+    (s.chart.monomial (Finsupp.single j 1) : B) * (t.chart.monomial (Finsupp.single i 1) : B) *
+        ((s.chart.monomial (Finsupp.single j 1))⁻¹ : Bˣ) =
+      ((u ^ (2 * t.formMatrix j i) : Rˣ) : R) •
+        (t.chart.monomial (Finsupp.single i 1) : B) := by
+  rw [← h.frozen_coordinate_eq hj, t.formMatrix_apply]
+  exact t.chart.val_monomial_mul_monomial_mul_inv_eq_smul t.isAlt _ _
+
+/-- Conjugating any coordinate of a reachable seed by the inverse of a frozen coordinate rescales
+it by `u ^ (-(2 * t.formMatrix j i))`. -/
+theorem Reachable.inv_frozen_coordinate_mul_coordinate_mul_eq_smul (h : s.Reachable t) {j : I}
+    (hj : j ∉ Set.range row) (i : I) :
+    ((s.chart.monomial (Finsupp.single j 1))⁻¹ : Bˣ) *
+        (t.chart.monomial (Finsupp.single i 1) : B) *
+        (s.chart.monomial (Finsupp.single j 1) : B) =
+      ((u ^ (-(2 * t.formMatrix j i)) : Rˣ) : R) •
+        (t.chart.monomial (Finsupp.single i 1) : B) := by
+  rw [← h.frozen_coordinate_eq hj, t.formMatrix_apply]
+  simpa only [← t.chart.monomial_inv t.isAlt, inv_inv, map_neg, LinearMap.neg_apply, mul_neg] using
+    t.chart.val_monomial_mul_monomial_mul_inv_eq_smul t.isAlt
+      (-Finsupp.single j 1) (Finsupp.single i 1)
+
 /-! ### Total classes -/
 
 /-- A class is total when all exchange elements of its members are units and their
