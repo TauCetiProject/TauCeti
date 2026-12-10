@@ -403,8 +403,6 @@ theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_realChart_plumbingMap_plu
   have hk (k : ℕ) :=
     plumbedPerturbation_endCenter_add_mul_comp_eq_and_eq_and_realChart_positiveEndChart_mem
       (Ha := Ha) (Hb := Hb) hq hp (hL k) (hJe k)
-  have hψ (L : ℝ) : (fun w ↦ q.endCenter + q.plumbingFactor L * w) = q.plumbingMap L :=
-    funext fun w ↦ (plumbingMap_apply q L w).symm
   refine tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_realChart_add_mul_positiveEndChart
     (q := p) (Jq := Jp) hω hH hHs hJp hJpt hJpp he he_inj hde
     (by simpa only [positiveEndHamiltonian_of_endSign_eq_one Ha (endSign_eq_one hp)] using hnd)
@@ -415,9 +413,10 @@ theorem tendstoUniformlyOn_atBot_of_tendstoUniformlyOn_realChart_plumbingMap_plu
     (fun k ↦ q.plumbingFactor_ne_zero (L k)) (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1)
     (fun k ↦ isOpen_plumbedSphere q (L k)) (fun k ↦ (hk k).2.2) hu hfl hR ?_ ?_ ?_ hvx
   -- In the coordinates of the plumbing maps, the readings are `uₖ ∘ ψ_{Lₖ} ∘ φ'_p`.
-  · simpa only [hψ, positiveEndHamiltonian_of_endSign_eq_one Ha (endSign_eq_one hp)] using hE
-  · simpa only [hψ] using hv
-  · simpa only [hψ] using hg
+  · simpa only [← plumbingMap_eq_endCenter_add_mul,
+        positiveEndHamiltonian_of_endSign_eq_one Ha (endSign_eq_one hp)] using hE
+  · simpa only [← plumbingMap_eq_endCenter_add_mul] using hv
+  · simpa only [← plumbingMap_eq_endCenter_add_mul] using hg
 
 /-- **The limit along an input of the inserted pair of pants ends at the start of the first
 level.** Under the hypotheses of
@@ -464,8 +463,6 @@ theorem tendstoUniformlyOn_realChart_plumbingMap_plumbedPerturbation_of_tendstoU
   have hk (k : ℕ) :=
     plumbedPerturbation_endCenter_add_mul_comp_eq_and_eq_and_realChart_positiveEndChart_mem
       (Ha := Ha) (Hb := Hb) hq hp (hL k) (hJe k)
-  have hψ (L : ℝ) : (fun w ↦ q.endCenter + q.plumbingFactor L * w) = q.plumbingMap L :=
-    funext fun w ↦ (plumbingMap_apply q L w).symm
   refine tendstoUniformlyOn_realChart_add_mul_positiveEndChart_of_tendstoUniformlyOn_atBot
     (q := p) (Jq := Jp) hω hH hHs hJp hJpt hJpp he he_inj hde
     (by simpa only [positiveEndHamiltonian_of_endSign_eq_one Ha (endSign_eq_one hp)] using hnd)
@@ -476,9 +473,10 @@ theorem tendstoUniformlyOn_realChart_plumbingMap_plumbedPerturbation_of_tendstoU
     (fun k ↦ q.plumbingFactor_ne_zero (L k)) (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1)
     (fun k ↦ isOpen_plumbedSphere q (L k)) (fun k ↦ (hk k).2.2) hu hfl hR ?_ ?_ ?_ hgx
   -- In the coordinates of the plumbing maps, the readings are `uₖ ∘ ψ_{Lₖ} ∘ φ'_p`.
-  · simpa only [hψ, positiveEndHamiltonian_of_endSign_eq_one Ha (endSign_eq_one hp)] using hE
-  · simpa only [hψ] using hv
-  · simpa only [hψ] using hg
+  · simpa only [← plumbingMap_eq_endCenter_add_mul,
+        positiveEndHamiltonian_of_endSign_eq_one Ha (endSign_eq_one hp)] using hE
+  · simpa only [← plumbingMap_eq_endCenter_add_mul] using hv
+  · simpa only [← plumbingMap_eq_endCenter_add_mul] using hg
 
 /-- **The last level along an input of the inserted pair of pants ends at the end orbit of the
 solutions.** Under the hypotheses on the data of
@@ -527,8 +525,6 @@ theorem
   have hk (k : ℕ) :=
     plumbedPerturbation_endCenter_add_mul_comp_eq_and_eq_and_realChart_positiveEndChart_mem
       (Ha := Ha) (Hb := Hb) hq hp (hL k) (hJe k)
-  have hψ (L : ℝ) : (fun w ↦ q.endCenter + q.plumbingFactor L * w) = q.plumbingMap L :=
-    funext fun w ↦ (plumbingMap_apply q L w).symm
   refine tendstoUniformlyOn_atTop_of_forall_tendstoUniformlyOn_realChart_add_mul_positiveEndChart
     (q := p) (Jq := Jp) hω hH hHs hJp hJpt hJpp he he_inj hde
     (by simpa only [positiveEndHamiltonian_of_endSign_eq_one Ha (endSign_eq_one hp)] using hnd)
@@ -539,9 +535,10 @@ theorem
     (fun k ↦ q.plumbingFactor_ne_zero (L k)) (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1)
     (fun k ↦ isOpen_plumbedSphere q (L k)) (fun k ↦ (hk k).2.2) hu hfl ?_ hR ?_ ?_
   -- In the coordinates of the plumbing maps, the readings are `uₖ ∘ ψ_{Lₖ} ∘ φ'_p`.
-  · simpa only [hψ] using hux
-  · simpa only [hψ, positiveEndHamiltonian_of_endSign_eq_one Ha (endSign_eq_one hp)] using hE
-  · simpa only [hψ] using hg
+  · simpa only [← plumbingMap_eq_endCenter_add_mul] using hux
+  · simpa only [← plumbingMap_eq_endCenter_add_mul,
+        positiveEndHamiltonian_of_endSign_eq_one Ha (endSign_eq_one hp)] using hE
+  · simpa only [← plumbingMap_eq_endCenter_add_mul] using hg
 
 /-- **Without breaking along an input of the inserted pair of pants, the limit keeps the end
 orbit.** Under the hypotheses on the data of
@@ -588,8 +585,6 @@ theorem tendstoUniformlyOn_realChart_plumbingMap_plumbedPerturbation_of_forall_t
   have hk (k : ℕ) :=
     plumbedPerturbation_endCenter_add_mul_comp_eq_and_eq_and_realChart_positiveEndChart_mem
       (Ha := Ha) (Hb := Hb) hq hp (hL k) (hJe k)
-  have hψ (L : ℝ) : (fun w ↦ q.endCenter + q.plumbingFactor L * w) = q.plumbingMap L :=
-    funext fun w ↦ (plumbingMap_apply q L w).symm
   refine tendstoUniformlyOn_realChart_add_mul_positiveEndChart_of_forall_tendstoUniformlyOn
     (q := p) (Jq := Jp) hω hH hHs hJp hJpt hJpp he he_inj hde
     (by simpa only [positiveEndHamiltonian_of_endSign_eq_one Ha (endSign_eq_one hp)] using hnd)
@@ -600,8 +595,9 @@ theorem tendstoUniformlyOn_realChart_plumbingMap_plumbedPerturbation_of_forall_t
     (fun k ↦ q.plumbingFactor_ne_zero (L k)) (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1)
     (fun k ↦ isOpen_plumbedSphere q (L k)) (fun k ↦ (hk k).2.2) hu hfl ?_ ?_ ?_
   -- In the coordinates of the plumbing maps, the readings are `uₖ ∘ ψ_{Lₖ} ∘ φ'_p`.
-  · simpa only [hψ] using hux
-  · simpa only [hψ, positiveEndHamiltonian_of_endSign_eq_one Ha (endSign_eq_one hp)] using hE
-  · simpa only [hψ] using hv
+  · simpa only [← plumbingMap_eq_endCenter_add_mul] using hux
+  · simpa only [← plumbingMap_eq_endCenter_add_mul,
+        positiveEndHamiltonian_of_endSign_eq_one Ha (endSign_eq_one hp)] using hE
+  · simpa only [← plumbingMap_eq_endCenter_add_mul] using hv
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

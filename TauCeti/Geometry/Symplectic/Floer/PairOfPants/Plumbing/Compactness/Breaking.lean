@@ -353,8 +353,6 @@ theorem plumbedPerturbation_endCenter_add_mul_comp_eq_and_eq_and_realChart_posit
         realChart (fun w ↦ q.endCenter + q.plumbingFactor L * w) (positiveEndChart p ζ) ∈
           {z : ℝ × ℝ | (equivRealProdCLM.symm z ≠ 0 ∧ equivRealProdCLM.symm z ≠ 1) ∧
             equivRealProdCLM.symm z ≠ q.plumbingMap L 1} := by
-  have hψ : (fun w ↦ q.endCenter + q.plumbingFactor L * w) = q.plumbingMap L :=
-    funext fun w ↦ (plumbingMap_apply q L w).symm
   -- Far out on the end `p ≠ ∞`, a point lies in `ℂ ∖ {0, 1}` and off the end at `∞`.
   have hfar {w : ℂ} (hw : 0 < p.endSign * (p.endCoord w).re) :
       (w ≠ 0 ∧ w ≠ 1) ∧ inf.endSign * (inf.endCoord w).re ≤ 0 :=
@@ -374,9 +372,9 @@ theorem plumbedPerturbation_endCenter_add_mul_comp_eq_and_eq_and_realChart_posit
       inv_mul_cancel_left₀ (q.plumbingFactor_ne_zero L), ← plumbingMap_apply,
       plumbingMap_sub_endCenter_div_plumbingFactor,
       pairOfPantsPerturbation_eq_smul_endAngularForm hw2]
-  · rw [hψ]
+  · rw [← plumbingMap_eq_endCenter_add_mul]
     exact hJe s t x ((le_max_left T₀ 2).trans hs)
-  · rw [hψ]
+  · rw [← plumbingMap_eq_endCenter_add_mul]
     have hpos : 0 < p.endSign *
         (p.endCoord (equivRealProdCLM.symm (positiveEndChart p ζ))).re := by
       rw [endSign_mul_re_endCoord_positiveEndChart]
@@ -476,9 +474,8 @@ theorem
     (fun k ↦ q.plumbingFactor_ne_zero (L k)) (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1)
     (fun k ↦ isOpen_plumbedSphere q (L k)) (fun k ↦ (hk k).2.2) hR hu hfl hE0
     fun k ↦ (setLIntegral_le_lintegral _ _).trans (hE k)
-  have hψ (L : ℝ) : (fun w ↦ q.endCenter + q.plumbingFactor L * w) = q.plumbingMap L :=
-    funext fun w ↦ (plumbingMap_apply q L w).symm
-  simpa only [hψ, positiveEndHamiltonian_of_endSign_eq_one Ha (endSign_eq_one hp)] using h'
+  simpa only [← plumbingMap_eq_endCenter_add_mul,
+      positiveEndHamiltonian_of_endSign_eq_one Ha (endSign_eq_one hp)] using h'
 
 /-- **The translated inputs of the inserted pair of pants converge to a Floer cylinder between two
 orbits.** Under the hypotheses of
@@ -563,8 +560,7 @@ theorem
     (fun k ↦ q.plumbingFactor_ne_zero (L k)) (fun k ↦ (hk k).1) (fun k ↦ (hk k).2.1)
     (fun k ↦ isOpen_plumbedSphere q (L k)) (fun k ↦ (hk k).2.2) hR hu hfl hE0
     fun k ↦ (setLIntegral_le_lintegral _ _).trans (hE k)
-  have hψ (L : ℝ) : (fun w ↦ q.endCenter + q.plumbingFactor L * w) = q.plumbingMap L :=
-    funext fun w ↦ (plumbingMap_apply q L w).symm
-  simpa only [hψ, positiveEndHamiltonian_of_endSign_eq_one Ha (endSign_eq_one hp)] using h'
+  simpa only [← plumbingMap_eq_endCenter_add_mul,
+      positiveEndHamiltonian_of_endSign_eq_one Ha (endSign_eq_one hp)] using h'
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
