@@ -69,6 +69,9 @@ product, and solvable when both factors are, because it is an extension of `L` b
   sum is internally presented by the kernel of `projr` and the range of `inr`, with
   `LieAlgebra.SemiDirectSum.exists_lieEquiv_semiDirectSum_ker_projr` the resulting
   reconstruction.
+* `LieIdeal.projection_lie`: the projection onto the ideal along the complementary subalgebra is
+  a map of modules over that subalgebra; the instances `LieIdeal.instIsLieTower` and
+  `LieIdeal.instIsLieTowerSelf` record that the subalgebra acts on the ideal by derivations.
 * Instances `Module.Finite R (K ⋊⁅ψ⁆ L)` and `IsSolvable (K ⋊⁅ψ⁆ L)`: an external semidirect
   sum of module-finite, resp. solvable, Lie algebras is module-finite, resp. solvable.
 
@@ -246,6 +249,30 @@ which a Levi-style decomposition theorem delivers its conclusion. -/
 theorem exists_lieEquiv_semiDirectSum (h : IsCompl S.toSubmodule H.toSubmodule) :
     ∃ ψ : ↥H →ₗ⁅R⁆ LieDerivation R S S, Nonempty (L ≃ₗ⁅R⁆ (↥S ⋊⁅ψ⁆ ↥H)) :=
   ⟨_, nonempty_lieEquiv_semiDirectSum S H h⟩
+
+/-- A Lie subalgebra `H` acts on an `L`-module through derivations of the action of an ideal `S`,
+both actions being restricted from that of `L`. -/
+instance instIsLieTower {M : Type*} [AddCommGroup M] [LieRingModule L M] : IsLieTower H S M where
+  leibniz_lie y x m := leibniz_lie (y : L) (x : L) m
+
+/-- A Lie subalgebra `H` acts on an ideal `S` by derivations. -/
+instance instIsLieTowerSelf : IsLieTower H S S where
+  leibniz_lie y x z := Subtype.ext (leibniz_lie (y : L) (x : L) (z : L))
+
+variable {S H}
+
+/-- The projection of `L` onto an ideal `S` along a complementary Lie subalgebra `H` commutes with
+the adjoint action of `H`: it is a map of `H`-modules. -/
+theorem projection_lie (h : IsCompl S.toSubmodule H.toSubmodule) (y : H) (x : L) :
+    S.toSubmodule.projection H.toSubmodule h ⁅(y : L), x⁆ =
+      ⁅(y : L), S.toSubmodule.projection H.toSubmodule h x⁆ := by
+  have hS : ⁅(y : L), S.toSubmodule.projection H.toSubmodule h x⁆ ∈ S.toSubmodule :=
+    S.lie_mem (Submodule.projection_apply_mem h x)
+  have hH : ⁅(y : L), H.toSubmodule.projection S.toSubmodule h.symm x⁆ ∈ H.toSubmodule :=
+    H.lie_mem y.property (Submodule.projection_apply_mem h.symm x)
+  conv_lhs => rw [← Submodule.projection_add_projection_eq_self h x, lie_add, map_add,
+    Submodule.projection_apply_of_mem_left h hS, Submodule.projection_apply_of_mem_right h hH,
+    add_zero]
 
 end Internal
 
