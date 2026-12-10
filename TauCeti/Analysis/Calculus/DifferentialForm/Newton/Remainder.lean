@@ -319,37 +319,6 @@ theorem eLpNorm_sum_newtonCoeff_sliceMoment_smul_le [MeasurableSpace V] (hK : Is
   exact norm_sum_newtonCoeff_sliceMoment_smul_le hK hKR hR hTc hT (hdT z hz) (hL₁ z) (hL₂ z)
     (hB z hz) j
 
-/-- The slice `μ_z = T(z, w)(∂_x, ∂_y) dw` of a continuous form `T` vanishing outside `V × K` is the
-difference of the measures with densities its positive and negative parts: the integral of a
-continuous weight `g` against them is the slice moment `∫ g dμ_z`. -/
-private theorem integral_withDensity_sub_integral_withDensity {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] (hK : IsCompact K) (hTc : Continuous T) (hT : ∀ z, ∀ w ∉ K, T (z, w) = 0)
-    (z : V) {g : ℂ → F} (hg : Continuous g) :
-    ∫ w, g w ∂volume.withDensity (fun w ↦ ENNReal.ofReal (T (z, w) ![(0, 1), (0, I)])) -
-        ∫ w, g w ∂volume.withDensity
-          (fun w ↦ ENNReal.ofReal (-T (z, w) ![(0, 1), (0, I)])) =
-      sliceMoment T g z := by
-  have hc := continuous_apply_prodMk_right hTc z ![(0, 1), (0, I)]
-  rw [MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul hc.aemeasurable,
-    MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul
-      (ρ := fun w ↦ -T (z, w) ![(0, 1), (0, I)]) hc.neg.aemeasurable,
-    ← integral_sub (integrable_comp_slice_smul hK hTc hT z (continuous_id'.max continuous_const)
-        (by simp) hg)
-      (integrable_comp_slice_smul hK hTc hT z (continuous_neg.max continuous_const) (by simp) hg),
-    sliceMoment_def]
-  simp only [← sub_smul, max_zero_sub_eq_self]
-
-/-- The measure with density `f(T(z, w)(∂_x, ∂_y))`, for `f 0 = 0`, gives no mass to the
-complement of a closed disc outside which `T` vanishes. -/
-private theorem withDensity_compl_closedBall_eq_zero (hKR : K ⊆ closedBall 0 R)
-    (hT : ∀ z, ∀ w ∉ K, T (z, w) = 0) (z : V) {f : ℝ → ℝ} (hf0 : f 0 = 0) :
-    volume.withDensity (fun w ↦ ENNReal.ofReal (f (T (z, w) ![(0, 1), (0, I)])))
-      (closedBall 0 R)ᶜ = 0 := by
-  rw [withDensity_apply _ isClosed_closedBall.measurableSet.compl]
-  refine (setLIntegral_congr_fun isClosed_closedBall.measurableSet.compl fun w hw ↦ ?_).trans
-    (lintegral_zero (μ := volume.restrict (closedBall 0 R)ᶜ))
-  simp [hT z w fun h ↦ hw (hKR h), hf0]
-
 variable [MeasurableSpace V]
 
 /-- **The remainder of the equation of the Newton coefficients of the slices of a closed form.**
@@ -427,10 +396,10 @@ theorem exists_forall_eLpNorm_conjWirtingerDeriv_add_esymm_erase_sliceMoment_le 
   have key := H (M := fun k ↦ sliceMoment T (· ^ k))
     (Q := fun ℓ ↦ sliceMoment T (fun w ↦ w ^ ℓ * conj w)) (ν := ν) (μ := μ) σ τ hS
     (fun z _ ↦ hσf z) (fun z _ ↦ hτf z)
-    (fun z _ ↦ withDensity_compl_closedBall_eq_zero (f := fun r ↦ r) hKR hT z rfl)
-    (fun z _ ↦ withDensity_compl_closedBall_eq_zero (f := Neg.neg) hKR hT z neg_zero)
+    (fun z _ ↦ withDensity_slice_compl_closedBall_eq_zero (f := fun r ↦ r) hKR hT z rfl)
+    (fun z _ ↦ withDensity_slice_compl_closedBall_eq_zero (f := Neg.neg) hKR hT z neg_zero)
     (fun z hz ↦ by
-      rw [hreal, hreal, integral_withDensity_sub_integral_withDensity hK hc hT z
+      rw [hreal, hreal, integral_withDensity_sub_integral_withDensity_eq_sliceMoment hK hc hT z
         continuous_const, sliceMoment_def, ← hm z hz]
       simp)
     (fun z hz ↦ by
@@ -438,9 +407,9 @@ theorem exists_forall_eLpNorm_conjWirtingerDeriv_add_esymm_erase_sliceMoment_le 
         (ρ := fun w ↦ -T (z, w) ![(0, 1), (0, I)])
         (continuous_apply_prodMk_right hc z _).neg.aemeasurable]
       simpa using (hneg z hz).trans (min_le_left δ₀ 1))
-    (fun z _ k ↦ (integral_withDensity_sub_integral_withDensity hK hc hT z
+    (fun z _ k ↦ (integral_withDensity_sub_integral_withDensity_eq_sliceMoment hK hc hT z
       (continuous_pow k)).symm)
-    (fun z _ ℓ ↦ (integral_withDensity_sub_integral_withDensity hK hc hT z
+    (fun z _ ℓ ↦ (integral_withDensity_sub_integral_withDensity_eq_sliceMoment hK hc hT z
       ((continuous_pow ℓ).mul continuous_conj)).symm)
     (fun z hz ↦ by
       rw [MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul

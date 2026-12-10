@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.DifferentialForm.Newton.Remainder
 public import TauCeti.Analysis.Complex.Wirtinger.CoefficientCompactness
+public import TauCeti.Analysis.Complex.Wirtinger.Regularity.CoefficientEquation
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
@@ -62,6 +63,20 @@ elementary symmetric functions up to small remainders
 itself, the smallness of the negative parts and of the Newton variances, and the convergence of
 the coefficients of `D_n` remain inputs here.
 
+**The slices converge to the roots.** A slice of flux `m` whose negative part and Newton variance
+are small integrates every continuous weight `g` to nearly `∑_{w ∈ R_z} g(w)`, by the compact
+moment lemma (`TauCeti.exists_forall_norm_sliceMoment_sub_sum_roots_le`, from
+`TauCeti.exists_forall_norm_integral_sub_sum_roots_le`). Since a continuous function of the roots
+converges with their elementary symmetric functions
+(`TauCeti.tendstoLocallyUniformlyOn_comp_of_esymm`), along the subsequence the slices converge to
+the counting measures of the `R₀(z)`: `∫ g dμ_z → ∑_{w ∈ R₀(z)} g(w)` locally uniformly on `U`
+(`TauCeti.tendstoLocallyUniformlyOn_sliceMoment_sum_map`). When `ν₀` and `μ₀` are Hölder of
+exponent `(1 - 2 / p) / m` on compact sets, as smooth forms are, the limits `c_j` are moreover `C¹`
+and solve the limiting equation classically
+(`TauCeti.exists_strictMono_contDiffOn_newtonCoeff_sliceMoment`, by
+`TauCeti.contDiffOn_and_conjWirtingerDeriv_add_add_eq_zero_of_esymm`): this is the input of the
+normalization of their root multigraph by pseudoholomorphic discs.
+
 ## Main results
 
 * `TauCeti.contDiff_newtonCoeff_sliceMoment`: the Newton coefficients of the slices of a `Cⁿ` form
@@ -73,6 +88,15 @@ the coefficients of `D_n` remain inputs here.
 * `TauCeti.exists_strictMono_hasWeakConjWirtingerDerivOn_newtonCoeff_sliceMoment`: a subsequence
   of the Newton coefficients converges locally uniformly to Hölder continuous weak solutions of the
   limiting equation.
+* `TauCeti.exists_forall_norm_sliceMoment_sub_sum_roots_le`,
+  `TauCeti.tendstoUniformlyOn_sliceMoment_sub_sum_roots`: the compact moment lemma for slices, a
+  slice of flux `m` with small negative part and small Newton variance integrates a continuous
+  weight to nearly its sum over the roots of the Newton polynomial.
+* `TauCeti.tendstoLocallyUniformlyOn_sliceMoment_sum_map`: when moreover the Newton coefficients
+  converge, the slices converge to the counting measures of the limiting roots.
+* `TauCeti.exists_strictMono_contDiffOn_newtonCoeff_sliceMoment`: when the limit forms are Hölder,
+  the limits of the Newton coefficients are `C¹` classical solutions of the limiting equation, and
+  the slices converge to the counting measures of their roots.
 
 ## References
 
@@ -129,6 +153,124 @@ theorem norm_le_of_mem_roots_newtonPolynomial_sliceMoment (hK : IsCompact K)
   linarith [integral_abs_slice_le hK hTc hT z hm hneg]
 
 end Form
+
+/-! ### Slices and the roots of their Newton polynomials -/
+
+section Roots
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {𝕜 : Type*} [RCLike 𝕜]
+
+/-- **The compact moment lemma for slices.** Fix a degree `m`, a radius `R`, a continuous weight
+`g` and `ε > 0`. There is `δ > 0` with the following property. Let `T` be a continuous two-form on
+`V × ℂ` vanishing outside the product of `V` with the closed disc of radius `R`, and let the
+slice `μ_z` of `T` over `z` have flux `m`, negative part of mass at most `δ` and Newton
+variance `∫ |P_z|² dμ_z⁺` at most `δ`, where `P_z` is the Newton polynomial of degree `m` of the
+moments `M_k = ∫ wᵏ dμ_z`. Then `∫ g dμ_z` is within `ε` of `∑_{w ∈ R_z} g(w)`, the sum over the
+roots of `P_z` counted with multiplicity. -/
+theorem exists_forall_norm_sliceMoment_sub_sum_roots_le (m : ℕ) (R : ℝ) {g : ℂ → 𝕜}
+    (hg : Continuous g) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ {T : V × ℂ → (V × ℂ) [⋀^Fin 2]→L[ℝ] ℝ} {z : V},
+      Continuous T → (∀ z, ∀ w ∉ closedBall (0 : ℂ) R, T (z, w) = 0) →
+      ∫ w, T (z, w) ![(0, 1), (0, I)] = m →
+      ∫ w, max (-T (z, w) ![(0, 1), (0, I)]) 0 ≤ δ →
+      ∫ w, max (T (z, w) ![(0, 1), (0, I)]) 0 *
+        ‖(newtonPolynomial (fun k ↦ sliceMoment T (· ^ k) z) m).eval w‖ ^ 2 ≤ δ →
+      ‖sliceMoment T g z -
+        ((newtonPolynomial (fun k ↦ sliceMoment T (· ^ k) z) m).roots.map g).sum‖ ≤ ε := by
+  obtain ⟨δ, hδ, H⟩ := exists_forall_norm_integral_sub_sum_roots_le m R hg hε
+  refine ⟨δ, hδ, fun {T z} hTc hT hm hneg hvar ↦ ?_⟩
+  have hK := isCompact_closedBall (0 : ℂ) R
+  -- The slice is the difference of the measures with densities its positive and negative parts.
+  set σ : Measure ℂ := volume.withDensity fun w ↦ ENNReal.ofReal (T (z, w) ![(0, 1), (0, I)])
+  set τ : Measure ℂ := volume.withDensity fun w ↦ ENNReal.ofReal (-T (z, w) ![(0, 1), (0, I)])
+  have : IsFiniteMeasure σ := isFiniteMeasure_withDensity_ofReal
+    (integrable_comp_slice hK hTc hT z continuous_id' rfl).hasFiniteIntegral
+  have : IsFiniteMeasure τ := isFiniteMeasure_withDensity_ofReal
+    (integrable_comp_slice hK hTc hT z continuous_neg neg_zero).hasFiniteIntegral
+  have hM : (fun k ↦ ∫ w, w ^ k ∂σ - ∫ w, w ^ k ∂τ) = fun k ↦ sliceMoment T (· ^ k) z :=
+    funext fun k ↦ integral_withDensity_sub_integral_withDensity_eq_sliceMoment hK hTc hT z
+      (continuous_pow k)
+  have hreal (ρ : Measure ℂ) [IsFiniteMeasure ρ] : ρ.real Set.univ = ∫ _, (1 : ℝ) ∂ρ := by simp
+  have hc := continuous_apply_prodMk_right hTc z ![(0, 1), (0, I)]
+  have key := H σ τ
+    (withDensity_slice_compl_closedBall_eq_zero (f := fun r ↦ r) subset_rfl hT z rfl)
+    (withDensity_slice_compl_closedBall_eq_zero (f := Neg.neg) subset_rfl hT z neg_zero)
+    (by
+      rw [hreal, hreal, integral_withDensity_sub_integral_withDensity_eq_sliceMoment hK hTc hT z
+        continuous_const, sliceMoment_def, ← hm]
+      simp)
+    (by
+      rw [hreal, MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul
+        (ρ := fun w ↦ -T (z, w) ![(0, 1), (0, I)]) hc.neg.aemeasurable]
+      simpa using hneg)
+    (by
+      rw [hM, MeasureTheory.integral_withDensity_ofReal_eq_integral_max_smul hc.aemeasurable]
+      simpa [smul_eq_mul] using hvar)
+  rwa [hM, integral_withDensity_sub_integral_withDensity_eq_sliceMoment hK hTc hT z hg] at key
+
+/-- **Slices close to atomic converge to the roots of their Newton polynomials.** Along a filter
+`l`, let `T n` be continuous two-forms on `V × ℂ` vanishing outside the product of `V` with the
+closed disc of radius `R`, whose slices over a set `S` of base points have flux `m` and
+whose negative parts and Newton variances tend to zero uniformly on `S`. Then for every continuous
+weight `g`, the difference between `∫ g dμ_z` and the sum of `g` over the roots of the Newton
+polynomial of `μ_z`, counted with multiplicity, tends to zero uniformly on `S`. -/
+theorem tendstoUniformlyOn_sliceMoment_sub_sum_roots {ι : Type*} {l : Filter ι} {m : ℕ}
+    {T : ι → V × ℂ → (V × ℂ) [⋀^Fin 2]→L[ℝ] ℝ} {S : Set V} (hTc : ∀ n, Continuous (T n))
+    (hT : ∀ n z, ∀ w ∉ closedBall (0 : ℂ) R, T n (z, w) = 0)
+    (hm : ∀ n, ∀ z ∈ S, ∫ w, T n (z, w) ![(0, 1), (0, I)] = m)
+    (hneg : ∀ δ > 0, ∀ᶠ n in l, ∀ z ∈ S, ∫ w, max (-T n (z, w) ![(0, 1), (0, I)]) 0 ≤ δ)
+    (hvar : ∀ δ > 0, ∀ᶠ n in l, ∀ z ∈ S, ∫ w, max (T n (z, w) ![(0, 1), (0, I)]) 0 *
+      ‖(newtonPolynomial (fun k ↦ sliceMoment (T n) (· ^ k) z) m).eval w‖ ^ 2 ≤ δ)
+    {g : ℂ → 𝕜} (hg : Continuous g) :
+    TendstoUniformlyOn (fun n z ↦ sliceMoment (T n) g z -
+      ((newtonPolynomial (fun k ↦ sliceMoment (T n) (· ^ k) z) m).roots.map g).sum) 0 l S := by
+  refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
+  obtain ⟨δ, hδ, H⟩ := exists_forall_norm_sliceMoment_sub_sum_roots_le (V := V) m R hg
+    (half_pos hε)
+  filter_upwards [hneg δ hδ, hvar δ hδ] with n hn hv z hz
+  rw [Pi.zero_apply, dist_zero_left]
+  exact (H (hTc n) (hT n) (hm n z hz) (hn z hz) (hv z hz)).trans_lt (half_lt_self hε)
+
+/-- **The slices converge to the counting measures of the limiting roots.** Along a filter `l`,
+let `T n` be continuous two-forms on `V × ℂ`, for a locally compact base `V`, vanishing outside the
+product of `V` with the closed disc of radius `R`, whose slices over an open set `U`
+of base points have flux `m` and whose negative parts and Newton variances tend to zero uniformly
+on compact subsets of `U`. Suppose that the Newton coefficients `b_j` of the slices converge
+locally uniformly on `U` to the elementary symmetric functions `e_j(R₀ z)` of multisets `R₀ z` of
+`m` complex numbers, continuous on `U`, for `1 ≤ j ≤ m`. Then the slices converge to the counting
+measures of the `R₀ z`: for every continuous weight `g`, `∫ g dμ_z` converges locally uniformly on
+`U` to `∑_{w ∈ R₀ z} g(w)`. -/
+theorem tendstoLocallyUniformlyOn_sliceMoment_sum_map [LocallyCompactSpace V] {ι : Type*}
+    {l : Filter ι} {m : ℕ} {T : ι → V × ℂ → (V × ℂ) [⋀^Fin 2]→L[ℝ] ℝ} {U : Set V}
+    (hU : IsOpen U) (hTc : ∀ n, Continuous (T n))
+    (hT : ∀ n z, ∀ w ∉ closedBall (0 : ℂ) R, T n (z, w) = 0)
+    (hm : ∀ n, ∀ z ∈ U, ∫ w, T n (z, w) ![(0, 1), (0, I)] = m)
+    (hneg : ∀ S ⊆ U, IsCompact S → ∀ δ > 0, ∀ᶠ n in l, ∀ z ∈ S,
+      ∫ w, max (-T n (z, w) ![(0, 1), (0, I)]) 0 ≤ δ)
+    (hvar : ∀ S ⊆ U, IsCompact S → ∀ δ > 0, ∀ᶠ n in l, ∀ z ∈ S,
+      ∫ w, max (T n (z, w) ![(0, 1), (0, I)]) 0 *
+        ‖(newtonPolynomial (fun k ↦ sliceMoment (T n) (· ^ k) z) m).eval w‖ ^ 2 ≤ δ)
+    {R₀ : V → Multiset ℂ} (hcard₀ : ∀ z ∈ U, Multiset.card (R₀ z) = m)
+    (hb : ∀ j ∈ Icc 1 m, TendstoLocallyUniformlyOn
+      (fun n z ↦ newtonCoeff (fun k ↦ sliceMoment (T n) (· ^ k) z) j) (fun z ↦ (R₀ z).esymm j) l U)
+    (hR₀ : ∀ j ∈ Icc 1 m, ContinuousOn (fun z ↦ (R₀ z).esymm j) U) {g : ℂ → 𝕜}
+    (hg : Continuous g) :
+    TendstoLocallyUniformlyOn (fun n z ↦ sliceMoment (T n) g z) (fun z ↦ ((R₀ z).map g).sum) l
+      U := by
+  -- The sums of `g` over the roots of the Newton polynomials converge with their coefficients.
+  have hroots := tendstoLocallyUniformlyOn_comp_of_esymm (Φ := fun s ↦ (s.map g).sum)
+    (Sym.continuous_sum_map hg) hU
+    (R := fun n z ↦ (newtonPolynomial (fun k ↦ sliceMoment (T n) (· ^ k) z) m).roots)
+    (fun n z _ ↦ card_roots_newtonPolynomial _ m) hcard₀
+    (fun j hj ↦ (hb j hj).congr fun n z _ ↦
+      (esymm_roots_newtonPolynomial _ (Finset.mem_Icc.1 hj).2).symm) hR₀
+  refine (tendstoLocallyUniformlyOn_iff_forall_isCompact hU).2 fun S hSU hS ↦ ?_
+  have hdiff := tendstoUniformlyOn_sliceMoment_sub_sum_roots hTc hT
+    (fun n z hz ↦ hm n z (hSU hz)) (hneg S hSU hS) (hvar S hSU hS) hg
+  exact ((hdiff.add ((tendstoLocallyUniformlyOn_iff_forall_isCompact hU).1 hroots S hSU hS)).congr
+    (.of_forall fun n z _ ↦ sub_add_cancel _ _)).congr_right fun z _ ↦ zero_add _
+
+end Roots
 
 /-! ### Forms on `ℂ × ℂ` -/
 
@@ -392,5 +534,70 @@ theorem exists_strictMono_hasWeakConjWirtingerDerivOn_newtonCoeff_sliceMoment {p
       fun S hSU hS ↦ (hΔ S hSU hS).comp hN'
   exact ⟨fun n ↦ φ n + N, fun a b hab ↦ Nat.add_lt_add_right (hφ hab) N, c, R₀, hc, hR₀,
     hweak⟩
+
+/-- **The limits of the Newton coefficients are classical, and the slices converge to their
+roots.** Under the hypotheses of
+`TauCeti.exists_strictMono_hasWeakConjWirtingerDerivOn_newtonCoeff_sliceMoment`, suppose moreover
+that the limit forms `ν₀` and `μ₀` are Hölder of exponent `(1 - 2 / p) / m` on every compact subset
+of `U`, as smooth forms are. Then along a subsequence:
+
+* the Newton coefficients `b_j` of the slices converge locally uniformly on `U` to `C¹` functions
+  `c_j`, the elementary symmetric functions of multisets `R₀(z)` of `m` complex numbers;
+* the `c_j` solve `\bar∂ c_j + j ν₀ c_j + μ₀ ∑_{V ∈ R₀(z)} \bar V e_{j-1}(R₀(z) ∖ V) = 0` at every
+  point of `U`, the equation of the elementary symmetric functions of `m` solutions of
+  `\bar∂ + ν₀ W + μ₀ \bar W`;
+* the slices converge to the counting measures of the `R₀(z)`: for every continuous weight `g`,
+  `∫ g dμ_z` converges locally uniformly on `U` to `∑_{w ∈ R₀(z)} g(w)`. -/
+theorem exists_strictMono_contDiffOn_newtonCoeff_sliceMoment {p : ℝ≥0}
+    (hp : 2 < p) {U : Set ℂ} (hU : IsOpen U) {Λ : ℝ≥0}
+    {T : ℕ → ℂ × ℂ → (ℂ × ℂ) [⋀^Fin 2]→L[ℝ] ℝ} {L : ℕ → ℂ × ℂ → ℂ × ℂ →L[ℝ] ℂ × ℂ}
+    {ν μ : ℕ → ℂ → ℂ →L⋆[ℂ] ℂ} {ν₀ μ₀ : ℂ → ℂ →L⋆[ℂ] ℂ} (hTc : ∀ n, ContDiff ℝ ∞ (T n))
+    (hT : ∀ n z, ∀ w ∉ closedBall (0 : ℂ) R, T n (z, w) = 0)
+    (hdT : ∀ n, ∀ z ∈ U, ∀ w, extDeriv (T n) (z, w) = 0)
+    (hL₁ : ∀ n z w v, L n (z, w) (v, 0) = (I • v, 2 * I * (ν n z v * w + μ n z v * conj w)))
+    (hL₂ : ∀ n z w v, L n (z, w) (0, v) = (0, I * v)) (hνc : ∀ n, ContinuousOn (ν n) U)
+    (hμc : ∀ n, ContinuousOn (μ n) U) (hνΛ : ∀ n, ∀ z ∈ U, ‖ν n z‖ ≤ Λ)
+    (hμΛ : ∀ n, ∀ z ∈ U, ‖μ n z‖ ≤ Λ) (hν : TendstoLocallyUniformlyOn ν ν₀ atTop U)
+    (hν₀ : ∀ S ⊆ U, IsCompact S → ∃ C, HolderOnWith C ((1 - 2 / p) / m) ν₀ S)
+    (hμ : TendstoLocallyUniformlyOn μ μ₀ atTop U)
+    (hμ₀ : ∀ S ⊆ U, IsCompact S → ∃ C, HolderOnWith C ((1 - 2 / p) / m) μ₀ S)
+    (hm : ∀ n, ∀ z ∈ U, ∫ w, T n (z, w) ![(0, 1), (0, I)] = m)
+    (hneg : ∀ δ > 0, ∀ᶠ n in atTop, ∀ z ∈ U, ∫ w, max (-T n (z, w) ![(0, 1), (0, I)]) 0 ≤ δ)
+    (hvar : ∀ S ⊆ U, IsCompact S → ∀ δ > 0, ∀ᶠ n in atTop, ∀ z ∈ S,
+      ∫ w, max (T n (z, w) ![(0, 1), (0, I)]) 0 *
+        ‖(newtonPolynomial (fun k ↦ sliceMoment (T n) (· ^ k) z) m).eval w‖ ^ 2 ≤ δ)
+    (hΔ : ∀ S ⊆ U, IsCompact S → Tendsto (fun n ↦ eLpNorm (fun z ↦
+      ∫ w, ‖T n (z, w) - (T n (z, w)).compContinuousLinearMap (L n (z, w))‖) p
+        (volume.restrict S)) atTop (𝓝 0)) :
+    ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ c : ℕ → ℂ → ℂ, ∃ R₀ : ℂ → Multiset ℂ,
+      (∀ j ∈ Icc 1 m, TendstoLocallyUniformlyOn
+          (fun n z ↦ newtonCoeff (fun k ↦ sliceMoment (T (φ n)) (· ^ k) z) j) (c j) atTop U ∧
+        ContDiffOn ℝ 1 (c j) U) ∧
+      (∀ z ∈ U, Multiset.card (R₀ z) = m ∧ ∀ j ∈ Icc 1 m, c j z = (R₀ z).esymm j) ∧
+      (∀ j ∈ Icc 1 m, ∀ z ∈ U, conjWirtingerDeriv (c j) z + (j * c j z) • ν₀ z +
+        ((R₀ z).map fun w ↦ conj w * ((R₀ z).erase w).esymm (j - 1)).sum • μ₀ z = 0) ∧
+      ∀ g : ℂ → ℂ, Continuous g → TendstoLocallyUniformlyOn
+        (fun n z ↦ sliceMoment (T (φ n)) g z) (fun z ↦ ((R₀ z).map g).sum) atTop U := by
+  have hp0 : (0 : ℝ≥0) < p := zero_lt_two.trans hp
+  -- The forms vanish outside the closed disc of radius `max R 0`, whose radius is nonnegative.
+  obtain ⟨φ, hφ, c, R₀, hc, hR₀, hweak⟩ :=
+    exists_strictMono_hasWeakConjWirtingerDerivOn_newtonCoeff_sliceMoment hp hU
+      (isCompact_closedBall 0 (max R 0)) subset_rfl (le_max_right R 0) hTc
+      (fun n z w hw ↦ hT n z w fun h ↦ hw (closedBall_subset_closedBall (le_max_left R 0) h)) hdT
+      hL₁ hL₂ hνc hμc hνΛ hμΛ hν hμ hm hneg hvar hΔ
+  -- The weak limits are `C¹` classical solutions, by the Schauder estimate for `\bar∂`.
+  have hreg := contDiffOn_and_conjWirtingerDeriv_add_add_eq_zero_of_esymm
+    (tsub_pos_of_lt ((div_lt_one hp0).2 hp)) (tsub_lt_self one_pos (div_pos two_pos hp0)) hU hR₀
+    (fun j hj S hSU hS ↦ (hc j hj).2 S hS hSU) hν₀ hμ₀ hweak
+  refine ⟨φ, hφ, c, R₀, fun j hj ↦ ⟨(hc j hj).1, (hreg j hj).1⟩, hR₀, fun j hj ↦ (hreg j hj).2.1,
+    fun g hg ↦ ?_⟩
+  -- Along the subsequence the slices satisfy the hypotheses of the convergence to the roots.
+  have hφt := hφ.tendsto_atTop
+  refine tendstoLocallyUniformlyOn_sliceMoment_sum_map hU (fun n ↦ (hTc (φ n)).continuous)
+    (fun n ↦ hT (φ n)) (fun n ↦ hm (φ n))
+    (fun S hSU _ δ hδ ↦ (hφt.eventually (hneg δ hδ)).mono fun n hn z hz ↦ hn z (hSU hz))
+    (fun S hSU hS δ hδ ↦ hφt.eventually (hvar S hSU hS δ hδ)) (fun z hz ↦ (hR₀ z hz).1)
+    (fun j hj ↦ ((hc j hj).1).congr_right fun z hz ↦ (hR₀ z hz).2 j hj)
+    (fun j hj ↦ ((hreg j hj).1.continuousOn).congr fun z hz ↦ ((hR₀ z hz).2 j hj).symm) hg
 
 end TauCeti
