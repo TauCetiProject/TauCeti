@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.SMul
+public import TauCeti.LinearAlgebra.Span.UnitsSMul
 
 /-!
 # Spans of rescaled basis vectors
@@ -30,12 +31,6 @@ open Submodule in
 any set `S`. -/
 theorem span_image_unitsSMul (v : Basis ι R M) (u : ι → Rˣ) (S : Set ι) :
     span R (v.unitsSMul u '' S) = span R (v '' S) := by
-  apply le_antisymm <;> rw [span_le] <;> rintro _ ⟨i, hi, rfl⟩
-  · rw [unitsSMul_apply, Units.smul_def]
-    exact smul_mem _ _ (subset_span ⟨i, hi, rfl⟩)
-  · have hv : v i = ((u i)⁻¹ : Rˣ) • v.unitsSMul u i := by
-      rw [unitsSMul_apply, smul_smul, inv_mul_cancel, one_smul]
-    rw [hv, Units.smul_def]
-    exact smul_mem _ _ (subset_span ⟨i, hi, rfl⟩)
+  simpa only [← unitsSMul_apply] using span_image_units_smul (v : ι → M) u S
 
 end Module.Basis
