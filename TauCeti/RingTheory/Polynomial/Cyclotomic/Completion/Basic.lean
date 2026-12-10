@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.IndexMonoid
-public import TauCeti.RingTheory.Polynomial.FamilyLimit
+public import TauCeti.RingTheory.Polynomial.FamilyLimit.Basic
 import Mathlib.RingTheory.Polynomial.Quotient
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
