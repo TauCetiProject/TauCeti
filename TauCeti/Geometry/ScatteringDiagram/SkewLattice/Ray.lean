@@ -462,27 +462,25 @@ theorem Equiv.rayGenerator_map {d₁ : SkewLatticeDatum N₁} {d₂ : SkewLattic
     (d₂.rayGenerator (e n) : N₂) = e (d₁.rayGenerator n : N₁) := by
   by_cases hn : n = 0
   · subst hn
-    have he0 : e 0 = 0 := by rw [← e.toLinearEquiv_apply, map_zero]
-    rw [he0, d₂.rayGenerator_zero, d₁.rayGenerator_zero, ZeroMemClass.coe_zero,
-      ZeroMemClass.coe_zero, ← e.toLinearEquiv_apply, map_zero]
+    simp only [map_zero, rayGenerator_zero, ZeroMemClass.coe_zero]
   · obtain ⟨c, p, hc, hp, hnp⟩ := exists_eq_nsmul_isPrimitive hn
     have hep : IsPrimitive (e p) := (e.toLinearEquiv.isPrimitive_iff).mpr hp
     have henp : e n = c • e p := by
-      simp only [← e.toLinearEquiv_apply, hnp, map_nsmul]
+      simp only [hnp, map_nsmul]
     rw [(d₂.ray_eq_of_isPrimitive_smul hc hep henp).1,
       (d₁.ray_eq_of_isPrimitive_smul hc hp hnp).1, e.dualQuotientOrder_map]
-    simp only [← e.toLinearEquiv_apply, map_nsmul]
+    simp only [map_nsmul]
 
 /-- Isomorphisms of skew lattice data preserve `rayMultiplier`. -/
 theorem Equiv.rayMultiplier_map {d₁ : SkewLatticeDatum N₁} {d₂ : SkewLatticeDatum N₂}
     (e : d₁.Equiv d₂) (n : N₁) : d₂.rayMultiplier (e n) = d₁.rayMultiplier n := by
   by_cases hn : n = 0
   · subst hn
-    rw [← e.toLinearEquiv_apply, map_zero, d₂.rayMultiplier_zero, d₁.rayMultiplier_zero]
+    simp only [map_zero, rayMultiplier_zero]
   · obtain ⟨c, p, hc, hp, hnp⟩ := exists_eq_nsmul_isPrimitive hn
     have hep : IsPrimitive (e p) := e.toLinearEquiv.isPrimitive_iff.mpr hp
     have henp : e n = c • e p := by
-      simp only [← e.toLinearEquiv_apply, hnp, map_nsmul]
+      simp only [hnp, map_nsmul]
     rw [(d₂.ray_eq_of_isPrimitive_smul hc hep henp).2,
       (d₁.ray_eq_of_isPrimitive_smul hc hp hnp).2, e.dualQuotientOrder_map]
 

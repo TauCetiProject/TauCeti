@@ -355,6 +355,10 @@ instance : FunLike (d₁.Hom d₂) N₁ N₂ where
     congr 1
     exact LinearMap.coe_injective h
 
+instance : LinearMapClass (d₁.Hom d₂) ℤ N₁ N₂ where
+  map_add f := f.toLinearMap.map_add
+  map_smulₛₗ f := f.toLinearMap.map_smul
+
 /-- Two morphisms are equal if they agree on all vectors. -/
 @[ext]
 theorem ext {f g : d₁.Hom d₂} (h : ∀ x, f x = g x) : f = g :=
@@ -438,7 +442,7 @@ theorem dualMap_apply (f : d₁.Hom d₂) (φ : Module.Dual ℤ d₂.dualSublatt
 theorem pair_dualMap (f : d₁.Hom d₂) (x : N₁) (φ : Module.Dual ℤ d₂.dualSublattice) :
     d₁.pair x (f.dualMap φ) = d₂.pair (f x) φ := by
   have hmem : d₁.dualSublattice.toAddSubgroup.index • f x ∈ d₂.dualSublattice := by
-    rw [← toLinearMap_apply f, ← map_nsmul]
+    rw [← map_nsmul]
     exact f.map_dualSublattice (d₁.dualSublattice.toAddSubgroup.nsmul_index_mem x)
   have hx := d₁.dualSublattice.toAddSubgroup.nsmul_index_mem x
   rw [d₁.pair_eq_div_of_nsmul_mem AddSubgroup.index_ne_zero hx,
@@ -446,7 +450,7 @@ theorem pair_dualMap (f : d₁.Hom d₂) (x : N₁) (φ : Module.Dual ℤ d₂.d
   have hsub : f.restrictDualSublattice ⟨d₁.dualSublattice.toAddSubgroup.index • x,
       hx⟩ = ⟨d₁.dualSublattice.toAddSubgroup.index • f x, hmem⟩ := by
     ext1
-    rw [restrictDualSublattice_apply, ← toLinearMap_apply f, map_nsmul, toLinearMap_apply]
+    rw [restrictDualSublattice_apply, map_nsmul]
   rw [dualMap_apply, hsub]
 
 /-- Morphisms intertwine `p₁*` contravariantly on `M°`. -/
@@ -455,8 +459,7 @@ theorem dualMap_skewMap (f : d₁.Hom d₂) (n : d₁.unfrozen) :
   ext y
   apply Int.cast_injective (α := ℚ)
   rw [dualMap_apply, d₂.intCast_skewMap_apply, d₁.intCast_skewMap_apply,
-    restrictUnfrozen_apply, restrictDualSublattice_apply, ← toLinearMap_apply f]
-  exact f.map_form n.val y.val
+    restrictUnfrozen_apply, restrictDualSublattice_apply, form_apply_apply]
 
 /-- Morphisms intertwine directed normals contravariantly on `M°`. -/
 theorem dualMap_directedNormal (f : d₁.Hom d₂) (n : d₁.unfrozen) :
@@ -491,6 +494,10 @@ instance : EquivLike (d₁.Equiv d₂) N₁ N₂ where
     cases e₂
     congr 1
     exact LinearEquiv.coe_injective h
+
+instance : LinearEquivClass (d₁.Equiv d₂) ℤ N₁ N₂ where
+  map_add e := e.toLinearEquiv.map_add
+  map_smulₛₗ e := e.toLinearEquiv.map_smul
 
 /-- Two equivalences are equal if they agree on all vectors. -/
 @[ext]
