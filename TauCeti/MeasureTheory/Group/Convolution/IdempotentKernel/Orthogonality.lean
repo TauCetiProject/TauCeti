@@ -60,6 +60,7 @@ is reproduced from the left as well, and the minimality of `e`
   minimality of the kernel identifies it. The local adaptation runs the argument directly on `G`,
   with the right reproduction obtained from the composition law of `TauCeti.rightRegularIntegral`
   and the minimality step isolated as `TauCeti.IsIdempotentKernel.eq_div_mul_of_integral_mul_eq`.
+* Adapted from TauCetiProject/TauCeti#50184 by righi.
 -/
 
 public section

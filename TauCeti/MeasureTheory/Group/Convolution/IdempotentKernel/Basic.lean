@@ -69,7 +69,11 @@ series representation `π`, with a Haar measure `μ`, are the basic examples.
 
 The notion is that of `New.IsIdempotentKernel` (file
 `src/Lib/General/Measure/IdempotentKernel.lean`) in grh-lean
-(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). The bounds
+`TauCeti.IsIdempotentKernel.norm_apply_le`, `TauCeti.IsIdempotentKernel.norm_le_of_convolution_eq`,
+`TauCeti.IsIdempotentKernel.continuous_of_convolution_eq` and
+`TauCeti.IsIdempotentKernel.eq_div_mul_of_integral_mul_eq` are adapted from
+TauCetiProject/TauCeti#50184 by righi.
 -/
 
 public section
