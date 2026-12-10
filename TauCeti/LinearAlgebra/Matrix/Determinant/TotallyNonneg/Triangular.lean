@@ -125,7 +125,8 @@ theorem isTotallyNonneg_of_lowerTriangular_of_initialColumnMinors_pos {K : Type*
     [Field K] [LinearOrder K] [IsStrictOrderedRing K] {n : ℕ}
     (L : Matrix (Fin n) (Fin n) K) (htri : L.IsLowerTriangular)
     (hflag : ∀ (k start : ℕ) (h : start + k ≤ n),
-      0 < (of fun i j : Fin k ↦ L ⟨start + i.val, by omega⟩ ⟨j.val, by omega⟩).det) :
+      0 < (L.submatrix (fun i : Fin k ↦ Fin.castLE h (Fin.natAdd start i))
+        (Fin.castLE (by omega))).det) :
     L.IsTotallyNonneg := by
   induction n with
   | zero =>
@@ -134,8 +135,12 @@ theorem isTotallyNonneg_of_lowerTriangular_of_initialColumnMinors_pos {K : Type*
     | zero => simp
     | succ k => exact Fin.elim0 (rows 0)
   | succ n ih =>
+    -- Use entrywise notation for these submatrices in the elimination helpers.
+    have hflag' (k start : ℕ) (h : start + k ≤ n + 1) :
+        0 < (of fun i j : Fin k ↦ L ⟨start + i.val, by omega⟩ ⟨j.val, by omega⟩).det := by
+      simpa only [submatrix, Fin.castLE, Fin.natAdd] using hflag k start h
     have hcol : ∀ i, 0 < L i 0 := fun i ↦ by
-      simpa using hflag 1 i.val (by omega)
+      simpa using hflag' 1 i.val (by omega)
     let L₁ := of fun i j ↦ L i j / L i 0
     have hcol₁ : ∀ i, L₁ i 0 = 1 := fun i ↦ div_self (hcol i).ne'
     have htri₁ : L₁.IsLowerTriangular := fun i j hij ↦ by simp [L₁, htri hij]
@@ -146,9 +151,11 @@ theorem isTotallyNonneg_of_lowerTriangular_of_initialColumnMinors_pos {K : Type*
       have hz : L₁ i.succ j.succ = 0 := htri₁ hs
       have hz' : L₁ i.castSucc j.succ = 0 := htri₁ hs'
       simp [M, hz, hz']
-    have hM : M.IsTotallyNonneg := ih M htriM
-      (initialColumnMinors_pos_rowDiff L₁ hcol₁
-        (initialColumnMinors_pos_rowNormalize L hcol hflag))
+    have hM : M.IsTotallyNonneg := by
+      apply ih M htriM
+      simpa only [submatrix, Fin.castLE, Fin.natAdd, M, of_apply] using
+        initialColumnMinors_pos_rowDiff L₁ hcol₁
+          (initialColumnMinors_pos_rowNormalize L hcol hflag')
     have hL₁ : L₁.IsTotallyNonneg := by
       rw [eq_lowerOnes_mul_cornerBlockSucc L₁ hcol₁ (fun j ↦ htri₁ (Fin.succ_pos j))]
       exact isTotallyNonneg_lowerOnes.mul (hM.cornerBlockSucc zero_le_one)
