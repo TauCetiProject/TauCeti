@@ -1,0 +1,133 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.Fourier.FourierTransform
+public import Mathlib.MeasureTheory.Function.L2Space
+public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.RepresentationTheory.Heisenberg.Schroedinger.Continuous
+
+/-!
+# Time-frequency shifts and the short-time Fourier transform
+
+On a finite-dimensional real inner product space with Euclidean volume, the shift at
+`(x, ω)` translates by `x` and then modulates by the positive Fourier character at `ω`.
+The shift specializes the polarized representation
+`LinearMap.polarizedSchroedingerLp`. Its coefficient with the shifted window in the first slot
+is the STFT.
+See Gröchenig, *Foundations of Time-Frequency Analysis*, Chapter 3.
+-/
+
+public section
+
+noncomputable section
+
+open TauCeti MeasureTheory Multiplicative
+open scoped InnerProductSpace FourierTransform ComplexConjugate
+
+namespace TauCeti.TimeFrequencyAnalysis
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E]
+
+local notation "H" => Lp ℂ 2 (volume : Measure E)
+local notation "χ" => Circle.coeHom.compAddChar Real.fourierChar
+attribute [local instance] TauCeti.trivialMulDistribMulAction
+
+private theorem measurable_modulation (ω : E) :
+    AEStronglyMeasurable (fun t ↦ χ (innerₗ E t ω)) volume :=
+  (continuous_subtypeVal.comp (Real.continuous_fourierChar.comp
+    (continuous_id.inner continuous_const))).aestronglyMeasurable
+
+local notation "χ_unit" => (fun s ↦ (Circle.norm_coe (Real.fourierChar s) : ‖χ s‖ = 1))
+
+private abbrev model := (innerₗ E).polarizedSchroedingerLp χ ℂ volume 2
+  χ_unit measurable_modulation
+
+private def lift (z : E × E) :=
+  (innerₗ E).polarizedForm.bilinearFactorSet.canonicalSection (ofAdd (-z.1, z.2))
+
+/-- The time-frequency shift `Mω Tₓ` on complex L². -/
+def shift (z : E × E) : H →ₗᵢ[ℂ] H where
+  toLinearMap := model (E := E) (lift z)
+  norm_map' := LinearMap.norm_polarizedSchroedingerLp_apply (B := innerₗ E) (ψ := χ) _ _ _
+
+/-- The shift modulates the translate of any representative almost everywhere. -/
+theorem coeFn_shift (z : E × E) (f : H) :
+    ⇑(shift z f) =ᵐ[volume] fun t ↦ (Real.fourierChar ⟪t, z.2⟫_ℝ : ℂ) * f (t - z.1) := by
+  filter_upwards [LinearMap.coeFn_polarizedSchroedingerLp (ψ := χ) χ_unit
+    measurable_modulation (lift z) f] with t ht
+  -- Identify the isometry with its defining polarized action on representatives.
+  change model (E := E) (lift z) f t = χ ⟪t, z.2⟫_ℝ * f (t - z.1)
+  simpa [model, LinearMap.polarizedSchroedinger_apply, lift, sub_eq_add_neg] using ht
+
+/-- Shifting a fixed signal is strongly continuous on phase space. -/
+theorem continuous_shift (f : H) : Continuous fun z ↦ shift z f := by
+  have h := LinearMap.continuous_polarizedSchroedingerLp_apply
+    (B := innerₗ E) (ψ := χ) (by norm_num : (2 : ENNReal) ≠ ⊤) χ_unit
+    measurable_modulation (continuous_subtypeVal.comp Real.continuous_fourierChar)
+    (fun _ ↦ continuous_const.inner continuous_id) f
+  exact h.comp ((FactorSet.continuous_canonicalSection _).comp
+    (continuous_ofAdd.comp (continuous_fst.neg.prodMk continuous_snd)))
+
+@[simp] theorem shift_zero_apply (f : H) : shift (0 : E × E) f = f := by
+  apply Lp.ext
+  simpa using coeFn_shift (0 : E × E) f
+
+/-- Composition of two shifts introduces the phase from commuting translation and modulation. -/
+theorem shift_shift (z w : E × E) (f : H) :
+    shift z (shift w f) = (Real.fourierChar (-⟪z.1, w.2⟫_ℝ) : ℂ) • shift (z + w) f := by
+  -- The canonical section multiplies up to its central factor. In the polarized
+  -- representation this factor acts by the Fourier character.
+  have hz : lift z * lift w =
+      FactorSet.inl _ (ofAdd (-⟪z.1, w.2⟫_ℝ)) * lift (z + w) := by
+    simpa [lift, LinearMap.polarizedForm_apply, ← ofAdd_add, Prod.mk_add_mk, add_comm] using
+      (innerₗ E).polarizedForm.bilinearFactorSet.canonicalSection_mul
+        (ofAdd (-z.1, z.2)) (ofAdd (-w.1, w.2))
+  change model (E := E) (lift z) (model (lift w) f) = _
+  rw [← mul_apply_eq_comp, ← map_mul, hz, map_mul, mul_apply_eq_comp]
+  exact LinearMap.congr_fun ((innerₗ E).polarizedSchroedingerLp_inl (ψ := χ)
+    χ_unit measurable_modulation (-⟪z.1, w.2⟫_ℝ)) (shift (z + w) f)
+
+/-- The short-time Fourier transform with window `g` and signal `f`, evaluated at `z`. -/
+def stft (g f : H) (z : E × E) : ℂ := ⟪shift z g, f⟫_ℂ
+
+/-- The pointwise coefficient is the inner product against the shifted window. -/
+theorem stft_apply (g f : H) (z : E × E) : stft g f z = ⟪shift z g, f⟫_ℂ := (rfl)
+
+/-- The STFT is continuous even for arbitrary L² signals and windows. -/
+theorem continuous_stft (g f : H) : Continuous (stft g f) :=
+  (continuous_shift g).inner continuous_const
+
+/-- Uniform pointwise bound in terms of the two signal norms. -/
+theorem norm_stft_le (g f : H) (z : E × E) : ‖stft g f z‖ ≤ ‖g‖ * ‖f‖ := by
+  simpa [stft] using norm_inner_le_norm (𝕜 := ℂ) (shift z g) f
+
+/-- Covariance of the STFT under a time-frequency shift of its signal. -/
+theorem stft_shift (g f : H) (z w : E × E) :
+    stft g (shift z f) w = (Real.fourierChar (-⟪z.1, (w - z).2⟫_ℝ) : ℂ) * stft g f (w - z) := by
+  let c := Real.fourierChar (-⟪z.1, (w - z).2⟫_ℝ)
+  have h := (shift z).inner_map_map (shift (w - z) g) f
+  have hzw : z + (w - z) = w := by abel
+  rw [shift_shift, hzw, inner_smul_left] at h
+  -- Keep the circle-valued phase visible when cancelling its complex conjugate.
+  change _ = (c : ℂ) * _
+  rw [stft, stft, ← h, ← mul_assoc, ← Circle.coe_inv_eq_conj]
+  simp [c]
+
+/-- The windowed product is integrable at every position. -/
+theorem integrable_windowed (g f : H) (x : E) : Integrable (fun t ↦ f t * conj (g (t - x))) :=
+  (Lp.memLp f).integrable_mul
+    (((Lp.memLp g).comp_measurePreserving (measurePreserving_sub_right volume x)).star)
+
+/-- At fixed position the STFT is the negative-sign Fourier transform of the windowed product. -/
+theorem stft_eq_fourier (g f : H) (x ω : E) :
+    stft g f (x, ω) = 𝓕 (fun t ↦ f t * conj (g (t - x))) ω := by
+  rw [Real.fourier_eq, stft_apply, L2.inner_def]
+  refine integral_congr_ae ((coeFn_shift (x, ω) g).mono fun t ht ↦ ?_)
+  simp [ht, RCLike.inner_apply, AddChar.map_neg_eq_inv, Circle.smul_def, mul_comm, mul_assoc]
+
+end TauCeti.TimeFrequencyAnalysis
