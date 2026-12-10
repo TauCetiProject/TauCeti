@@ -455,6 +455,66 @@ theorem mapUnitIso_inv_naturality (F : OplaxDoubleFunctor D E) [F.IsNormal] {a c
         (Category.id_comp _) (Category.id_comp _) :=
   GlobularIso.inv_naturality (F.mapUnitIso a) (F.mapUnitIso c) _ _ (by simp)
 
+/-! ### Comparison natural transformations on loose-arrow categories -/
+
+/-- The unit comparison `F.mapUnit` packaged as a natural transformation
+`unit D ⋙ F.mapLooseArrow ⟶ F.toFunctor ⋙ unit E`. -/
+@[expose] def mapUnitNatTrans (F : OplaxDoubleFunctor D E) :
+    PseudoDoubleCategory.unit D ⋙ F.mapLooseArrow ⟶
+      F.toFunctor ⋙ PseudoDoubleCategory.unit E where
+  app a := ⟨𝟙 (F.obj a), 𝟙 (F.obj a), F.mapUnit a⟩
+  naturality {_ _} f := LooseArrow.Hom.ext' ((Category.comp_id _).trans (Category.id_comp _).symm)
+      ((Category.comp_id _).trans (Category.id_comp _).symm)
+    (PseudoDoubleCategory.vcomp_naturality_heq _ _ _ _ (F.mapUnit_naturality f))
+
+@[simp]
+theorem mapUnitNatTrans_app (F : OplaxDoubleFunctor D E) (a : D) :
+    F.mapUnitNatTrans.app a = ⟨𝟙 (F.obj a), 𝟙 (F.obj a), F.mapUnit a⟩ :=
+  (rfl)
+
+/-- The composition comparison `F.mapComp` packaged as a natural transformation
+`hcompFunctor D ⋙ F.mapLooseArrow ⟶ F.mapComposablePair ⋙ hcompFunctor E`. -/
+@[expose] def mapCompNatTrans (F : OplaxDoubleFunctor D E) :
+    PseudoDoubleCategory.hcompFunctor D ⋙ F.mapLooseArrow ⟶
+      F.mapComposablePair ⋙ PseudoDoubleCategory.hcompFunctor E where
+  app X := ⟨𝟙 (F.obj X.left), 𝟙 (F.obj X.right), F.mapComp X.fstLoose X.sndLoose⟩
+  naturality {_ _} φ := LooseArrow.Hom.ext' ((Category.comp_id _).trans (Category.id_comp _).symm)
+      ((Category.comp_id _).trans (Category.id_comp _).symm)
+    (PseudoDoubleCategory.vcomp_naturality_heq _ _ _ _ (F.mapComp_naturality φ.fstCell φ.sndCell))
+
+@[simp]
+theorem mapCompNatTrans_app (F : OplaxDoubleFunctor D E)
+    (X : LooseArrow.ComposablePair.{u₁, v₁, w₁, x₁} D) :
+    F.mapCompNatTrans.app X =
+      ⟨𝟙 (F.obj X.left), 𝟙 (F.obj X.right), F.mapComp X.fstLoose X.sndLoose⟩ :=
+  (rfl)
+
+theorem isIso_mapUnitNatTrans_app_iff (F : OplaxDoubleFunctor D E) (a : D) :
+    IsIso (F.mapUnitNatTrans.app a) ↔ IsIsoCell (F.mapUnit a) := by
+  rw [mapUnitNatTrans_app, LooseArrow.isIso_iff]
+  exact ⟨fun ⟨_, _, h⟩ => h,
+    fun h => ⟨inferInstanceAs (IsIso (𝟙 _)), inferInstanceAs (IsIso (𝟙 _)), h⟩⟩
+
+theorem isIso_mapCompNatTrans_app_iff (F : OplaxDoubleFunctor D E)
+    (X : LooseArrow.ComposablePair.{u₁, v₁, w₁, x₁} D) :
+    IsIso (F.mapCompNatTrans.app X) ↔ IsIsoCell (F.mapComp X.fstLoose X.sndLoose) := by
+  rw [mapCompNatTrans_app, LooseArrow.isIso_iff]
+  exact ⟨fun ⟨_, _, h⟩ => h,
+    fun h => ⟨inferInstanceAs (IsIso (𝟙 _)), inferInstanceAs (IsIso (𝟙 _)), h⟩⟩
+
+theorem isIso_mapUnitNatTrans_iff (F : OplaxDoubleFunctor D E) :
+    IsIso F.mapUnitNatTrans ↔ F.IsNormal := by
+  rw [NatTrans.isIso_iff_isIso_app]
+  simp only [isIso_mapUnitNatTrans_app_iff]
+  exact ⟨fun h => ⟨h⟩, fun h => h.isIsoCell_mapUnit⟩
+
+theorem isIso_mapCompNatTrans_iff (F : OplaxDoubleFunctor D E) :
+    IsIso F.mapCompNatTrans ↔
+      ∀ {a b c : D} (m : Loose a b) (n : Loose b c), IsIsoCell (F.mapComp m n) := by
+  rw [NatTrans.isIso_iff_isIso_app]
+  simp only [isIso_mapCompNatTrans_app_iff]
+  exact ⟨fun h {a b c} m n => h ⟨a, b, c, m, n⟩, fun h X => h X.fstLoose X.sndLoose⟩
+
 end
 
 end OplaxDoubleFunctor
