@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.Semigroups.GrowthBound
-import Mathlib.Analysis.Normed.Operator.BanachSteinhaus
+import TauCeti.Analysis.LocallyConvex.StrongOperatorTopology.Basic
 import TauCeti.Analysis.Normed.Operator.Dense
 import TauCeti.Analysis.Semigroups.SchemeBounds
 
@@ -36,10 +36,13 @@ and a local error bound along the exact orbit.
 
 ## References
 
+* I-L. Chern, *Finite Difference Methods for Solving Differential Equations*, lecture notes,
+  National Taiwan University, 2018, Theorem 4.1, p. 63, whose proof of the Lax equivalence
+  theorem the proofs here follow.
 * L. N. Trefethen, *Finite Difference and Spectral Methods for Ordinary and Partial Differential
   Equations*, §4.2, equations (4.2.7) and (4.2.8) for convergence and stability,
-  Theorem 4.1, p. 157, for the Lax equivalence theorem, and Theorem 4.2, p. 157, for the global
-  error bound.
+  Theorem 4.1, p. 157, for the Lax equivalence theorem (stated there without proof), and
+  Theorem 4.2, p. 157, for the global error bound.
 * P. D. Lax and R. D. Richtmyer, *Survey of the stability of linear finite difference equations*,
   Comm. Pure Appl. Math. 9 (1956), 267–293.
 -/
@@ -264,9 +267,7 @@ theorem IsConvergentScheme.isStableScheme [CompleteSpace X] {S : StronglyContinu
   have hconv (x : X) : Tendsto (fun j ↦ (C (τ (φ j)) ^ n (φ j)) x) atTop (𝓝 (S t x)) :=
     isConvergentScheme_iff.mp h x (τ ∘ φ) (n ∘ φ) (fun j ↦ hτ _)
       (hτ0.comp hφ.tendsto_atTop) (fun j ↦ hnT _) ht
-  obtain ⟨K, hK⟩ := banach_steinhaus (g := fun j ↦ C (τ (φ j)) ^ n (φ j)) fun x ↦
-    (isBounded_iff_forall_norm_le.mp (Metric.isBounded_range_of_tendsto _ (hconv x))).imp
-      fun _ hK j ↦ hK _ (Set.mem_range_self j)
+  obtain ⟨K, hK⟩ := ContinuousLinearMap.exists_norm_le_of_tendsto_pointwise hconv
   obtain ⟨j, hj⟩ := exists_nat_gt K
   have hφj : (j : ℝ) ≤ φ j := by exact_mod_cast hφ.id_le j
   exact (hK j).not_gt (hj.trans_le hφj |>.trans (hnorm (φ j)))
