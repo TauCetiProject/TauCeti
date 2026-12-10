@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.MulChar.PolynomialPower
 import TauCeti.NumberTheory.MulChar.Resultant
 import TauCeti.NumberTheory.MulChar.LiftNorm
 import TauCeti.RingTheory.AdjoinRoot.Minpoly
+import TauCeti.RingTheory.Polynomial.Factors
 import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Residues
 
 /-!
@@ -175,7 +176,7 @@ open Classical in
 /-- If `f` is not a scalar times an `orderOf χ`-th power, the L-series has degree less than the
 number of distinct roots of `f` in an algebraic closure of its finite base field, provided the
 target commutative semiring admits right cancellation by nonzero factors. -/
-theorem lSeries_mulCharResultant {F T : Type*} [Field F] [Finite F]
+theorem exists_degree_lt_coe_eq_lSeries_mulCharResultant {F T : Type*} [Field F] [Finite F]
     [CommSemiring T] [IsRightCancelMulZero T]
     (χ : MulChar F T) {f : F[X]} (hn : ¬ ∃ a : F, ∃ q : F[X], f = C a * q ^ orderOf χ) :
     ∃ p : T[X], p.degree < (radical f).natDegree ∧

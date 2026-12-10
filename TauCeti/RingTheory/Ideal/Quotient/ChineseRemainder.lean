@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.RingTheory.Ideal.Quotient.ChineseRemainder
 
 /-!
-# The Chinese remainder equivalence for modules
+# Chinese remainder equivalences for rings and modules
 
 If the ideals `Iᵢ` of a commutative ring `R` are pairwise coprime and finitely many, then for any
 `R`-module `M` the natural map `M → Πᵢ (R ⧸ Iᵢ) ⊗[R] M` is surjective with kernel `(⋂ᵢ Iᵢ) • M`
@@ -19,6 +19,7 @@ This file packages the two facts into a linear equivalence
 
 ## Main declarations
 
+* `Ideal.quotientEquivPiOfEqInf`: the ring equivalence for an ideal equal to the intersection.
 * `Ideal.quotientSMulTopEquivPiTensorProduct`: the Chinese remainder equivalence for modules.
 * `Ideal.quotientSMulTopEquivPiTensorProduct_mk`: it sends the class of `m` to `(1 ⊗ₜ m)ᵢ`.
 -/
@@ -28,6 +29,22 @@ public section
 open Function TensorProduct
 
 namespace Ideal
+
+/-- The Chinese remainder equivalence for a quotient by an ideal given as a finite
+intersection of pairwise coprime ideals. -/
+noncomputable def quotientEquivPiOfEqInf {R ι : Type*} [CommRing R] [Finite ι]
+    {J : Ideal R} {I : ι → Ideal R} (hJ : J = ⨅ i, I i) (hI : Pairwise (IsCoprime on I)) :
+    R ⧸ J ≃+* ∀ i, R ⧸ I i :=
+  (quotEquivOfEq hJ).trans (quotientInfRingEquivPiQuotient I hI)
+
+/-- The coordinate of a residue class under the Chinese remainder equivalence is its
+class modulo the corresponding ideal. -/
+@[simp] theorem quotientEquivPiOfEqInf_mk {R ι : Type*} [CommRing R] [Finite ι]
+    {J : Ideal R} {I : ι → Ideal R} (hJ : J = ⨅ i, I i) (hI : Pairwise (IsCoprime on I))
+    (x : R) (i : ι) :
+    quotientEquivPiOfEqInf hJ hI (Quotient.mk J x) i = Quotient.mk (I i) x := by
+  rw [quotientEquivPiOfEqInf, RingEquiv.trans_apply, quotEquivOfEq_mk]
+  exact quotientInfRingEquivPiQuotient_mk_apply hI x i
 
 variable {R : Type*} [CommRing R] {ι : Type*} [Finite ι]
   (M : Type*) [AddCommGroup M] [Module R M]

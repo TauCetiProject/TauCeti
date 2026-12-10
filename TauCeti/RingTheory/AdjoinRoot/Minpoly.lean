@@ -50,6 +50,19 @@ theorem IsAdjoinRootMonic.minpoly_root {R S : Type*} [CommRing R] [Ring S] [Alge
     or_iff_not_imp_left.2 fun hq0 hroot ↦ ?_).symm
   exact (hq.trans_le degree_le_natDegree).not_ge (h.powerBasis.dim_le_degree_of_root hq0 hroot)
 
+namespace IntermediateField
+
+/-- The canonical equivalence from the minimal-polynomial quotient to the simple extension
+sends the class of a polynomial to its value at the generator. -/
+@[simp] theorem adjoinRootEquivAdjoin_mk {F E : Type*} [Field F] [Field E] [Algebra F E] {x : E}
+    (hx : IsIntegral F x) (f : F[X]) :
+    adjoinRootEquivAdjoin F hx (AdjoinRoot.mk (minpoly F x) f) =
+      aeval (AdjoinSimple.gen F x) f := by
+  rw [← AdjoinRoot.aeval_eq, ← adjoinRootEquivAdjoin_apply_root F hx]
+  exact (aeval_algHom_apply (adjoinRootEquivAdjoin F hx).toAlgHom _ f).symm
+
+end IntermediateField
+
 namespace AdjoinRoot
 
 variable {K : Type*} [Field K]
@@ -82,15 +95,6 @@ theorem irreducible_minpoly {f : K[X]} (x : AdjoinRoot f) (hf : Irreducible f) :
 theorem minpoly_root_of_monic {R : Type*} [CommRing R] {f : R[X]} (hf : f.Monic) :
     minpoly R (root f) = f := by
   simpa using (AdjoinRoot.isAdjoinRootMonic f hf).minpoly_root
-
-open IntermediateField in
-/-- The canonical equivalence from the minimal-polynomial quotient to the simple extension
-sends the class of a polynomial to its value at the generator. -/
-theorem adjoinRootEquivAdjoin_mk {F E : Type*} [Field F] [Field E] [Algebra F E] {x : E}
-    (hx : IsIntegral F x) (f : F[X]) :
-    adjoinRootEquivAdjoin F hx (mk (minpoly F x) f) = aeval (AdjoinSimple.gen F x) f := by
-  rw [← AdjoinRoot.aeval_eq, ← adjoinRootEquivAdjoin_apply_root F hx]
-  exact (aeval_algHom_apply (adjoinRootEquivAdjoin F hx).toAlgHom _ f).symm
 
 open IntermediateField in
 open scoped IntermediateField in

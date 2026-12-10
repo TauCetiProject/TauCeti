@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.AdjoinRoot
-public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.Ideal.Quotient.ChineseRemainder
 
 /-!
 # Chinese remainder decompositions for polynomial quotients
@@ -27,15 +27,16 @@ noncomputable def equivPiOfSpanEq {R ι : Type*} [CommRing R] [Finite ι]
     {p : ι → R[X]} {g : R[X]} (hg : Ideal.span {g} = ⨅ i, Ideal.span {p i})
     (h : Pairwise (fun i j ↦ IsCoprime (Ideal.span {p i}) (Ideal.span {p j}))) :
     AdjoinRoot g ≃ₐ[R] ((i : ι) → AdjoinRoot (p i)) :=
-  AlgEquiv.ofCommutes (e :=
-    (Ideal.quotEquivOfEq hg).trans (Ideal.quotientInfRingEquivPiQuotient _ h)) fun _ ↦ rfl
+  AlgEquiv.ofCommutes (e := Ideal.quotientEquivPiOfEqInf hg h) fun r ↦
+    funext fun i ↦ Ideal.quotientEquivPiOfEqInf_mk hg h (C r) i
 
 /-- Reduction through the Chinese remainder equivalence agrees with reduction modulo each
 polynomial in the family. -/
 @[simp] theorem equivPiOfSpanEq_mk {R ι : Type*} [CommRing R] [Finite ι]
     {p : ι → R[X]} {g : R[X]} (hg : Ideal.span {g} = ⨅ i, Ideal.span {p i})
     (h : Pairwise (fun i j ↦ IsCoprime (Ideal.span {p i}) (Ideal.span {p j})))
-    (q : R[X]) (i : ι) : equivPiOfSpanEq hg h (mk g q) i = mk (p i) q := (rfl)
+    (q : R[X]) (i : ι) : equivPiOfSpanEq hg h (mk g q) i = mk (p i) q :=
+  Ideal.quotientEquivPiOfEqInf_mk hg h q i
 
 /-- Chinese remainder decomposition for any finite family of pairwise coprime polynomial moduli. -/
 noncomputable def equivPiOfPairwiseCoprime {R ι : Type*} [CommRing R] [Fintype ι]
@@ -52,6 +53,7 @@ noncomputable def equivPiOfPairwiseCoprime {R ι : Type*} [CommRing R] [Fintype 
 @[simp] theorem equivPiOfPairwiseCoprime_mk {R ι : Type*} [CommRing R] [Fintype ι]
     {p : ι → R[X]} {g : R[X]} (h : Pairwise (fun i j ↦ IsCoprime (p i) (p j)))
     (hg : Associated g (∏ i, p i)) (q : R[X]) (i : ι) :
-    equivPiOfPairwiseCoprime h hg (mk g q) i = mk (p i) q := (rfl)
+    equivPiOfPairwiseCoprime h hg (mk g q) i = mk (p i) q :=
+  equivPiOfSpanEq_mk _ _ q i
 
 end AdjoinRoot

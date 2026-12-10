@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.Polynomial.Monic.OfCoeff.Basic
 public import Mathlib.RingTheory.AdjoinRoot
-import TauCeti.RingTheory.AdjoinRoot.Factors
+import TauCeti.RingTheory.AdjoinRoot.ChineseRemainder
 import TauCeti.RingTheory.Polynomial.Resultant.AdjoinRoot
 
 /-!

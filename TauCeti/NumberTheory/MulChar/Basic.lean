@@ -318,6 +318,15 @@ theorem sum_eq_ite {M R : Type*} [CommMonoid M] [Fintype M] [CommRing R] [IsDoma
   · rw [hχ, sum_one_eq_card_units, Nat.card_eq_fintype_card]
   · exact sum_eq_zero_of_ne_one hχ
 
+/-- A nontrivial character on a finite monoid sums to zero when the target admits
+right cancellation by nonzero elements. -/
+theorem sum_eq_zero_of_ne_one_of_isRightCancelMulZero {R T : Type*} [CommMonoid R] [Fintype R]
+    [CommSemiring T] [IsRightCancelMulZero T] {χ : MulChar R T} (hχ : χ ≠ 1) :
+    ∑ x, χ x = 0 := by
+  obtain ⟨u, hu⟩ := MulChar.ne_one_iff.mp hχ
+  apply eq_zero_of_mul_eq_self_left hu
+  simpa only [Finset.mul_sum, ← map_mul] using u.mulLeft_bijective.sum_comp χ
+
 /-- A nontrivial character with values in a domain sums to zero against any dilation:
 `∑ᵤ χ(a u) = 0`. For a unit `a` this reindexes Mathlib's `MulChar.sum_eq_zero_of_ne_one`; for a
 nonunit `a` every term vanishes. -/
@@ -439,14 +448,5 @@ theorem map_pow_apply_of_map_apply (h : ∀ a, f (χ a) = χ' (e a)) (n : ℕ) (
   · rw [pow_apply' _ hn, pow_apply' _ hn, map_pow, h]
 
 end Transport
-
-/-- A nontrivial character on a finite monoid sums to zero when the target admits
-right cancellation by nonzero elements. -/
-theorem sum_eq_zero_of_ne_one_of_isRightCancelMulZero {R T : Type*} [CommMonoid R] [Fintype R]
-    [CommSemiring T] [IsRightCancelMulZero T] {χ : MulChar R T} (hχ : χ ≠ 1) :
-    ∑ x, χ x = 0 := by
-  obtain ⟨u, hu⟩ := MulChar.ne_one_iff.mp hχ
-  apply eq_zero_of_mul_eq_self_left hu
-  simpa only [Finset.mul_sum, ← map_mul] using u.mulLeft_bijective.sum_comp χ
 
 end MulChar

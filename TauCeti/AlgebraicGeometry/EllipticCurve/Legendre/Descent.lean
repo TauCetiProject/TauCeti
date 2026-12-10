@@ -54,6 +54,11 @@ theorem f_scaledLegendre (d l : R) :
     map_mul, map_add, map_one, map_pow, map_zero, add_zero]
   ring
 
+private theorem quotientSpanXSubCAlgEquiv_adjoinRoot_mk (x : R) (p : R[X]) :
+    quotientSpanXSubCAlgEquiv x (AdjoinRoot.mk (X - C x) p) = p.eval x := by
+  unfold AdjoinRoot.mk
+  exact quotientSpanXSubCAlgEquiv_mk x p
+
 end Cubic
 
 variable {K : Type*} [Field K] {d l : K}
@@ -84,14 +89,10 @@ private noncomputable def scaledLegendreRootEvalPi :
 private theorem scaledLegendreRootEvalPi_mk (p : K[X]) (i : Fin 3) :
     scaledLegendreRootEvalPi hd hl₀ hl₁ (AdjoinRoot.mk _ p) i =
       p.eval (![0, d, d * l] i) := by
-  let roots : Fin 3 → K := ![0, d, d * l]
-  -- The i-th projection first takes the residue modulo X - roots i, then evaluates it.
-  change quotientSpanXSubCAlgEquiv (roots i)
-    ((AdjoinRoot.equivPiOfSpanEq (p := fun j ↦ X - C (roots j)) _ _)
-      (AdjoinRoot.mk _ p) i) = _
-  -- Unfold the local family of ideals when matching it to the CRT's principal ideals.
-  erw [AdjoinRoot.equivPiOfSpanEq_mk (p := fun j ↦ X - C (roots j))]
-  exact quotientSpanXSubCAlgEquiv_mk _ _
+  simp only [scaledLegendreRootEvalPi, AlgEquiv.trans_apply]
+  refine (congrArg (quotientSpanXSubCAlgEquiv _) ?_).trans
+    (quotientSpanXSubCAlgEquiv_adjoinRoot_mk _ p)
+  apply AdjoinRoot.equivPiOfSpanEq_mk
 
 /-- The split cubic algebra of the scaled Legendre equation, in the order 0, d, d l.
 The three roots must be distinct. -/
@@ -106,10 +107,7 @@ noncomputable def scaledLegendreRootEval : (scaledLegendre d l).toAffine.A ≃+*
 theorem scaledLegendreRootEval_mk (p : K[X]) :
     scaledLegendreRootEval hd hl₀ hl₁ (AdjoinRoot.mk _ p) =
       (p.eval 0, p.eval d, p.eval (d * l)) := by
-  let e := scaledLegendreRootEvalPi hd hl₀ hl₁
-  -- The product coordinates are the three projections in root order.
-  change (e (AdjoinRoot.mk _ p) 0, e (AdjoinRoot.mk _ p) 1, e (AdjoinRoot.mk _ p) 2) = _
-  simp [e, scaledLegendreRootEvalPi_mk]
+  simp [scaledLegendreRootEval, scaledLegendreRootEvalPi_mk]
 
 /-- The image of the native root of the cubic algebra is the triple of ordered roots. -/
 @[simp]

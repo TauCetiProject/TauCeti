@@ -133,7 +133,7 @@ theorem traceWeight_minpoly_pow {F E R : Type*} [Field F] [Field E] [Algebra F E
   have hy : aeval α f = algebraMap F⟮α⟯ E (aeval (AdjoinSimple.gen F α) f) := by
     rw [← aeval_algebraMap_apply, AdjoinSimple.algebraMap_gen]
   rw [traceWeight_apply, ← Algebra.trace_eq_of_algEquiv (adjoinRootEquivAdjoin F hα),
-    AdjoinRoot.adjoinRootEquivAdjoin_mk,
+    IntermediateField.adjoinRootEquivAdjoin_mk,
     ← map_nsmul_eq_pow, finrank_div_natDegree_minpoly, hy,
     ← Algebra.trace_trace (R := F) (S := F⟮α⟯) (T := E), Algebra.trace_algebraMap,
     LinearMap.map_smul_of_tower]
