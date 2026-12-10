@@ -13,6 +13,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.Lp.Complete
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 
 /-!
 # The Lions–Peetre second mean norm
@@ -39,7 +40,10 @@ This file sets up the second mean and its basic properties.
 * Dilating a representation, `u ↦ u(c ·)` for `c > 0`, multiplies the two weighted norms by
   `c ^ θ` and `c ^ (θ - 1)`. Balancing them shows that the second mean is also the infimum of the
   geometric means `‖t ^ (-θ) u‖_{p₀} ^ (1 - θ) ‖t ^ (1 - θ) u‖_{p₁} ^ θ`
-  (`TauCeti.CompatibleCouple.secondMean_eq_iInf_mul`).
+  (`TauCeti.CompatibleCouple.secondMean_eq_iInf_mul`), and that the weighted norms of a nearly
+  optimal representation can be brought below `N (c / N) ^ r₀` and `N (c / N) ^ r₁` whenever
+  `(1 - θ) r₀ + θ r₁ = 1`
+  (`TauCeti.CompatibleCouple.exists_isMeanRepresentation_meanENorm_le_mul_div_rpow`).
 * For `1 ≤ p₀, p₁` it is a seminorm in `[0, ∞]`: it vanishes at zero, is absolutely homogeneous
   and subadditive.
 * For `1 ≤ p₀, p₁`, any strongly measurable `u` with finite weighted norms is Bochner integrable
@@ -619,6 +623,33 @@ theorem exists_isMeanRepresentation_max_lt {c : ℝ≥0∞} (h : C.secondMean θ
   obtain ⟨hu, hlt⟩ := iInf_lt_iff.1 hu
   exact ⟨u, hu, hlt⟩
 
+/-- **Balanced representations.** If the second mean of `x` is less than `c > 0`, then for every
+`N > 0` and all `r₀, r₁` with `(1 - θ) r₀ + θ r₁ = 1`, a dilation of a nearly optimal
+representation of `x` has weighted norms at most `N (c / N) ^ r₀` and `N (c / N) ^ r₁`. -/
+theorem exists_isMeanRepresentation_meanENorm_le_mul_div_rpow {c N r₀ r₁ : ℝ}
+    (hc : 0 < c) (hN : 0 < N) (hr : (1 - θ) * r₀ + θ * r₁ = 1)
+    (hx : C.secondMean θ p₀ p₁ x < ENNReal.ofReal c) :
+    ∃ u, C.IsMeanRepresentation u x ∧
+      C.meanENormFst θ p₀ u ≤ ENNReal.ofReal (N * (c / N) ^ r₀) ∧
+      C.meanENormSnd θ p₁ u ≤ ENNReal.ofReal (N * (c / N) ^ r₁) := by
+  obtain ⟨u, hu, hmax⟩ := exists_isMeanRepresentation_max_lt hx
+  let d := (c / N) ^ (r₀ - r₁)
+  have hd : 0 < d := Real.rpow_pos_of_pos (div_pos hc hN) _
+  have hpow (a r : ℝ) (har : (r₀ - r₁) * a + 1 = r) :
+      d ^ a * c = N * (c / N) ^ r := by
+    rw [← Real.rpow_mul (div_pos hc hN).le, ← har,
+      Real.rpow_add_one (div_pos hc hN).ne']
+    field_simp
+  have h₀ : d ^ θ * c = N * (c / N) ^ r₀ := hpow θ r₀ (by nlinarith [hr])
+  have h₁ : d ^ (θ - 1) * c = N * (c / N) ^ r₁ := hpow (θ - 1) r₁ (by nlinarith [hr])
+  refine ⟨_, hu.comp_mul_left hd, ?_, ?_⟩
+  · rw [meanENormFst_comp_mul_left _ hd, ← h₀, ENNReal.ofReal_mul (by positivity)]
+    gcongr
+    exact (le_max_left _ _).trans hmax.le
+  · rw [meanENormSnd_comp_mul_left _ hd, ← h₁, ENNReal.ofReal_mul (by positivity)]
+    gcongr
+    exact (le_max_right _ _).trans hmax.le
+
 @[simp]
 theorem secondMean_zero : C.secondMean θ p₀ p₁ 0 = 0 :=
   nonpos_iff_eq_zero.1 ((secondMean_le IsMeanRepresentation.zero).trans_eq (by simp))
@@ -939,22 +970,11 @@ theorem IsMeanRepresentation.tendsto_secondMean_sub_setIntegral_Icc (hθ : θ �
   have hlim : Tendsto (fun n ↦ C.meanENormFst θ p₀ ((S n)ᶜ.indicator u) ^ (1 - θ) *
       C.meanENormSnd θ p₁ ((S n)ᶜ.indicator u) ^ θ) atTop (𝓝 0) := by
     rcases hp with hp | hp
-    · have hA0 := ((ENNReal.continuous_rpow_const (y := 1 - θ)).tendsto 0).comp
-        (tendsto_meanENormFst_indicator_compl_Icc hp h₀)
-      rw [ENNReal.zero_rpow_of_pos hθ₀] at hA0
-      have hBt : C.meanENormSnd θ p₁ u ^ θ ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg hθ.1.le h₁.ne
-      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-        (by simpa using ENNReal.Tendsto.mul_const hA0 (Or.inr hBt)) (fun _ ↦ zero_le)
-        fun n ↦ ?_
-      exact mul_le_mul_right (ENNReal.rpow_le_rpow (hB n) hθ.1.le) _
-    · have hB0 := ((ENNReal.continuous_rpow_const (y := θ)).tendsto 0).comp
-        (tendsto_meanENormSnd_indicator_compl_Icc hp h₁)
-      rw [ENNReal.zero_rpow_of_pos hθ.1] at hB0
-      have hAt : C.meanENormFst θ p₀ u ^ (1 - θ) ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg hθ₀.le h₀.ne
-      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-        (by simpa using ENNReal.Tendsto.const_mul hB0 (Or.inr hAt)) (fun _ ↦ zero_le)
-        fun n ↦ ?_
-      exact mul_le_mul_left (ENNReal.rpow_le_rpow (hA n) hθ₀.le) _
+    · exact ENNReal.tendsto_rpow_mul_rpow_of_tendsto_zero
+        (tendsto_meanENormFst_indicator_compl_Icc hp h₀) (.of_forall hB) h₁.ne hθ₀ hθ.1.le
+    · refine (ENNReal.tendsto_rpow_mul_rpow_of_tendsto_zero
+        (tendsto_meanENormSnd_indicator_compl_Icc hp h₁) (.of_forall hA) h₀.ne hθ.1 hθ₀.le).congr
+        fun n ↦ mul_comm _ _
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le) hbound
 
 /-- **Density of the intersection for the second mean** (Hytönen, van Neerven, Veraar and Weis,

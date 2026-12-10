@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Artin
-public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.InducedClasses
 public import TauCeti.RepresentationTheory.Induction.Artin.Modular
 
 /-!

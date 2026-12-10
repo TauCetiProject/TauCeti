@@ -21,7 +21,7 @@ clauses. An assignment `τ : V → Bool` makes the literal `l` true when `τ l.1
 
 Clause sets are the standard input format for satisfiability procedures such as resolution and
 unit propagation. No hypothesis is placed on `V` for the semantic notions; decidable equality is
-assumed only where clauses are built (`Clause.vars`, `CNF.vars`, `Clause.relabel`).
+assumed only where clauses are built (`cnfOfLists`, `Clause.vars`, `CNF.vars`, `Clause.relabel`).
 
 Lean core's `Std.Sat.CNF`, with its `Std.Sat.CNF.Sat` and `Std.Sat.CNF.Entails`, stores a clause
 as an array of literals and a formula as an array of clauses, so that order and multiplicity are
@@ -51,6 +51,8 @@ data and infinite clause sets cannot be expressed; only its literal type is reus
   exactly when every assignment satisfies it.
 * `TauCeti.Propositional.satisfies_congr`, `TauCeti.Propositional.models_congr`: satisfaction of a
   clause and of a formula depends only on the values of the assignment at their variables.
+* `TauCeti.Propositional.eq_of_mem_vars_of_not_satisfies`: two assignments that falsify a clause
+  agree at its variables.
 * `TauCeti.Propositional.Models.mono`, `TauCeti.Propositional.Satisfiable.mono`,
   `TauCeti.Propositional.Entails.mono_left`: models and satisfiability are antitone and
   entailment is monotone in the clause set.
@@ -98,6 +100,32 @@ It is used as a clause set through the coercion of `Finset` to `Set`. -/
 abbrev CNF (V : Type*) : Type _ := Finset (Clause V)
 
 variable {V W : Type*}
+
+/-- The finite-set formula given by a list of lists of literals. -/
+def cnfOfLists [DecidableEq V] (F : List (List (Literal V))) : CNF V :=
+  (F.map List.toFinset).toFinset
+
+@[simp]
+theorem cnfOfLists_nil [DecidableEq V] : cnfOfLists (V := V) [] = ∅ := by
+  simp [cnfOfLists]
+
+@[simp]
+theorem cnfOfLists_cons [DecidableEq V] (C : List (Literal V)) (F : List (List (Literal V))) :
+    cnfOfLists (C :: F) = insert C.toFinset (cnfOfLists F) := by
+  simp [cnfOfLists]
+
+/-- A clause belongs to a presentation exactly when one of its lists presents that clause. -/
+@[simp]
+theorem mem_cnfOfLists_iff [DecidableEq V] {F : List (List (Literal V))} {D : Clause V} :
+    D ∈ cnfOfLists F ↔ ∃ C ∈ F, C.toFinset = D := by
+  simp [cnfOfLists]
+
+/-- Every finite CNF admits a list presentation. -/
+theorem cnfOfLists_surjective [DecidableEq V] : Function.Surjective (cnfOfLists (V := V)) := by
+  intro F
+  refine ⟨F.toList.map Finset.toList, ?_⟩
+  ext D
+  simp
 
 /-- The assignment `τ` **satisfies** the clause `C` when some literal `l` of `C` is true under
 `τ`, that is `τ l.1 = l.2`. -/
@@ -282,6 +310,14 @@ theorem satisfies_congr [DecidableEq V] (h : ∀ v ∈ C.vars, τ v = τ' v) :
     Satisfies τ C ↔ Satisfies τ' C :=
   exists_congr fun l ↦ and_congr_right fun hl ↦ by rw [h l.1 (Clause.mem_vars_of_mem hl)]
 
+/-- Two assignments that both falsify a clause agree at each variable of the clause. -/
+theorem eq_of_mem_vars_of_not_satisfies [DecidableEq V] {v : V} (hv : v ∈ C.vars)
+    (h : ¬Satisfies τ C) (h' : ¬Satisfies τ' C) : τ v = τ' v := by
+  obtain ⟨b, hb⟩ := Clause.mem_vars.1 hv
+  have hτ : τ v ≠ b := fun hτ ↦ h (satisfies_of_mem hb hτ)
+  have hτ' : τ' v ≠ b := fun hτ' ↦ h' (satisfies_of_mem hb hτ')
+  exact (Bool.eq_not_of_ne hτ).trans (Bool.eq_not_of_ne hτ').symm
+
 /-- Changing an assignment at a variable that does not occur in a clause does not change whether
 the clause is satisfied. -/
 theorem satisfies_update_iff_of_notMem_vars [DecidableEq V] {v : V} {b : Bool}
@@ -300,6 +336,11 @@ theorem satisfies_update_of_satisfies_erase [DecidableEq V] {l : Literal V} {b :
 theorem models_iff : Models τ S ↔ ∀ C ∈ S, Satisfies τ C := Iff.rfl
 
 theorem Models.satisfies (h : Models τ S) (hC : C ∈ S) : Satisfies τ C := h C hC
+
+/-- Satisfaction of a list presentation is checked clause by clause and literal by literal. -/
+theorem models_cnfOfLists_iff [DecidableEq V] {F : List (List (Literal V))} :
+    Models τ (cnfOfLists F : Set (Clause V)) ↔ ∀ C ∈ F, ∃ l ∈ C, τ l.1 = l.2 := by
+  simp [models_iff, satisfies_iff]
 
 /-- The empty clause set is modelled by every assignment. -/
 @[simp]

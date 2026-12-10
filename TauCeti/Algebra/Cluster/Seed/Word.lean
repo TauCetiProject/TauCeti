@@ -24,6 +24,10 @@ On any total class, reachability from a seed agrees with the orbit of the word a
 (`IsTotal.reachable_iff`) and with `TauCeti.FoldReachable` (`IsTotal.reachable_iff_foldReachable`).
 This lets callers compare reachable seeds and their charts by following finite mutation words.
 
+Admitted words and reachability transport forward along injective ambient algebra homomorphisms
+and coefficient-system morphisms, and reachability lifts back along injective local ambient maps
+and coefficient-system morphisms (`reachable_map_iff`, `reachable_mapCoefficients_iff`).
+
 ## References
 
 * S. Fomin and A. Zelevinsky, *Cluster algebras IV: Coefficients*, Definition 2.4, for the
@@ -255,6 +259,14 @@ structure IsTotal (S : Set (Seed c row u B)) : Prop where
   isUnit_exchangeElement : ∀ ⦃s⦄, s ∈ S → ∀ k, IsUnit (s.exchangeElement k)
   mem_of_isMutation : ∀ ⦃s t k⦄, s ∈ S → s.IsMutation k t → t ∈ S
 
+/-- In a zero-sum-free semifield, all seeds of any coefficient system form a total class. -/
+theorem isTotal_univ_of_subsingleton_addUnits {𝕂 R I K F : Type*} [CommMonoidWithZero 𝕂]
+    [CommSemiring R] [Fintype I] [DecidableEq I] [DecidableEq K] {c : CoefficientSystem 𝕂 R}
+    {row : K ↪ I} {u : Rˣ} [Semifield F] [Subsingleton (AddUnits F)] [Algebra R F] :
+    IsTotal (Set.univ : Set (Seed c row u F)) where
+  isUnit_exchangeElement := fun {s} _ k ↦ s.isUnit_exchangeElement_of_subsingleton_addUnits k
+  mem_of_isMutation := fun {_ _ _} _ _ ↦ Set.mem_univ _
+
 namespace IsTotal
 
 variable {S : Set (Seed c row u B)}
@@ -438,6 +450,17 @@ theorem Reachable.lift (h : s.Reachable t) (f : Seed c row u B → Seed c' row' 
     (hf : ∀ s t, s.Step t → (f s).Step (f t)) : (f s).Reachable (f t) :=
   reachable_def.mpr ((reachable_def.mp h).lift f hf)
 
+/-- If a relation between seeds lifts every single mutation from the source side to a step on
+the target side, then it lifts reachability along the same path. -/
+theorem Reachable.exists_of_lift_isMutation {s' : Seed c' row' u' B'}
+    (h : s.Reachable t) (P : Seed c row u B → Seed c' row' u' B' → Prop) (hP : P s s')
+    (hstep : ∀ ⦃a b a' k⦄, P a a' → a.IsMutation k b → ∃ b', a'.Step b' ∧ P b b') :
+    ∃ t', s'.Reachable t' ∧ P t t' := by
+  refine h.induction_on ⟨s', .refl s', hP⟩ ?_
+  rintro a b k _ hab ⟨a', hsa', ha⟩
+  obtain ⟨b', hab', hb⟩ := hstep ha hab
+  exact ⟨b', hsa'.trans hab'.reachable, hb⟩
+
 end Map
 
 /-- Injective ambient algebra maps transport admitted words. -/
@@ -468,5 +491,35 @@ theorem Reachable.mapCoefficients {𝕂' : Type*} [CommMonoidWithZero 𝕂']
   h.lift (fun s ↦ s.mapCoefficients f) fun _ _ hst ↦
     let ⟨_, hk⟩ := step_iff.mp hst
     (hk.mapCoefficients f).step
+
+/-- Under an injective local homomorphism, the reachable seeds of a mapped seed are the
+images of the reachable seeds of the source seed. -/
+theorem reachable_map_iff {B' : Type*} [Semiring B'] [Algebra R B'] (f : B →ₐ[R] B')
+    (hf : Function.Injective f) [IsLocalHom f] {v : Seed c row u B'} :
+    (s.map f hf).Reachable v ↔ ∃ t, t.map f hf = v ∧ s.Reachable t := by
+  constructor
+  · intro h
+    obtain ⟨t, ht, htv⟩ := h.exists_of_lift_isMutation (fun a' a ↦ a' = a.map f hf) rfl
+      fun _ _ _ _ ha hstep ↦
+        let ⟨b, hba, hb⟩ := (ha ▸ hstep).exists_of_map_of_isLocalHom
+        ⟨b, hb.step, hba.symm⟩
+    exact ⟨t, htv.symm, ht⟩
+  · rintro ⟨t, rfl, ht⟩
+    exact ht.map f hf
+
+/-- The seeds reachable from a coefficient-transported seed are exactly the transports of seeds
+reachable from the source seed. -/
+theorem reachable_mapCoefficients_iff {𝕂' : Type*} [CommMonoidWithZero 𝕂']
+    {c' : CoefficientSystem 𝕂' R} (g : c.Hom c') {v : Seed c' row u B} :
+    (s.mapCoefficients g).Reachable v ↔ ∃ t, t.mapCoefficients g = v ∧ s.Reachable t := by
+  constructor
+  · intro h
+    obtain ⟨t, ht, htv⟩ := h.exists_of_lift_isMutation (fun a' a ↦ a' = a.mapCoefficients g) rfl
+      fun _ _ _ _ ha hstep ↦
+        let ⟨b, hba, hb⟩ := (ha ▸ hstep).exists_of_mapCoefficients
+        ⟨b, hb.step, hba.symm⟩
+    exact ⟨t, htv.symm, ht⟩
+  · rintro ⟨t, rfl, ht⟩
+    exact ht.mapCoefficients g
 
 end TauCeti.Seed

@@ -15,9 +15,17 @@ import TauCeti.LinearAlgebra.BilinearForm.Dual.Lattice
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
 import TauCeti.NumberTheory.NumberField.Discriminant.TraceDual.Bound
 import TauCeti.NumberTheory.NumberField.Discriminant.TraceDual.Pairing
+import TauCeti.RingTheory.DedekindDomain.Different.Basic
 
 /-!
 # Length bounds for the trace dual of a rational Hermitian frame lattice
+
+For a frame of any signs and an element `d` of the different, `d` carries the trace dual of the
+frame lattice into the frame lattice
+(`TauCeti.FramedHermitianSpace.smul_mem_lattice_of_mem_traceForm_dualSubmodule`). Hence, for an
+integer `N` in the different, nonzero vectors of the Euclidean dual of the frame lattice in trace
+coordinates have length at least `√2 λ(V) / N`, where `λ(V)` is the first minimum
+(`TauCeti.FramedHermitianSpace.le_norm_of_mem_dual_map_traceCoords_lattice`).
 
 For a definite frame, nonzero vectors of the Euclidean dual of a lattice in trace coordinates
 are bounded below in two ways.
@@ -38,10 +46,17 @@ index `[L∨ : L ∩ L∨]` is finite (`TauCeti.FramedHermitianSpace.relIndex_gr
 when `L` is not integral. The discriminant carries the trace dual into the Hermitian dual,
 so the latter is itself a full lattice (`TauCeti.FramedHermitianSpace.isFullLattice_gramDual`).
 
-Both bounds are the dual-side input of the short-basis argument of
+The two results for frames of any signs follow `New.Space.smul_mem_baseLattice_of_trace_int` and
+`New.Space.firstMinimum_le_norm_of_inner_int` in
+`src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean` of
+[leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis/blob/bc0e48a9c6/src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean)
+at `bc0e48a9c6` (Apache 2.0, descended from lsernau/grh-lean).
+
+The two definite bounds are the dual-side input of the short-basis argument of
 `New.Space.exists_short_basis_stdSpace` in
 `grh/src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean` of [lsernau/grh-lean][short-proof]
-(Apache 2.0, Copyright 2026 Anthropic, PBC); the formalization here is independent of that code.
+(Apache 2.0, Copyright 2026 Anthropic, PBC); the formalization of those two bounds is independent
+of that code.
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Adelic/Reduction/FirstMinimumShortBases.lean
 -/
@@ -55,6 +70,53 @@ namespace TauCeti.FramedHermitianSpace
 
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
 
+/-- Multiplying an element of the trace dual by an element of the different places it in the
+Hermitian dual. This holds for any submodule and any frame signs. -/
+theorem smul_mem_gramDual_of_mem_traceForm_dualSubmodule {s : ι → ℤˣ}
+    (V : FramedHermitianSpace E s) (L : Submodule (𝓞 E) (ι → E)) {d : E}
+    (hd : d ∈ (differentIdeal ℤ (𝓞 E) : FractionalIdeal (𝓞 E)⁰ E)) {x : ι → E}
+    (hx : x ∈ V.traceForm.dualSubmodule (L.restrictScalars ℤ)) : d • x ∈ V.gramDual L := by
+  rw [V.gramDual_def]
+  refine V.gramForm.smul_mem_dualSubmodule_of_forall_trace_mem (fun z hz ↦ ?_) ?_
+  · rw [LinearMap.BilinForm.mem_dualSubmodule] at hx
+    obtain ⟨k, hk⟩ := Submodule.mem_one.mp (hx z hz)
+    exact ⟨k, by rw [hk, V.traceForm_apply, V.gramForm_apply]⟩
+  · exact ((complexConj E).restrictScalars ℚ).apply_mem_coeIdeal_differentIdeal_iff.mpr hd
+
+/-- For a frame of any signs, an element `d` of the different carries the trace dual of `Λ_V`
+into `Λ_V`: it carries the trace dual into the Hermitian dual, which lies in `Λ_V`. -/
+theorem smul_mem_lattice_of_mem_traceForm_dualSubmodule {s : ι → ℤˣ}
+    (V : FramedHermitianSpace E s) {d : E}
+    (hd : d ∈ (differentIdeal ℤ (𝓞 E) : FractionalIdeal (𝓞 E)⁰ E)) {x : ι → E}
+    (hx : x ∈ V.traceForm.dualSubmodule (V.lattice.restrictScalars ℤ)) : d • x ∈ V.lattice :=
+  V.gramDual_lattice_le (V.smul_mem_gramDual_of_mem_traceForm_dualSubmodule V.lattice hd hx)
+
+/-- If an integer `N` lies in the different of `E`, every nonzero vector of the Euclidean dual of
+the trace-coordinate image of `Λ_V` has length at least `√2 λ(V) / N`. -/
+theorem le_norm_of_mem_dual_map_traceCoords_lattice {s : ι → ℤˣ}
+    (V : FramedHermitianSpace E s) {N : ℕ}
+    (hNd : (N : 𝓞 E) ∈ differentIdeal ℤ (𝓞 E)) {u : EuclideanSpace ℂ (ι × InfinitePlace E)}
+    (hu : u ∈ ZLattice.dual ((V.lattice.restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ)))
+    (hu₀ : u ≠ 0) :
+    √2 * V.firstMinimum / N ≤ ‖u‖ := by
+  rcases N.eq_zero_or_pos with rfl | hN
+  · simp
+  rw [V.dual_map_traceCoords _
+    (Submodule.IsFullLattice.span_eq_top (M := V.lattice.restrictScalars ℤ))] at hu
+  obtain ⟨x, hx, rfl⟩ := Submodule.mem_map.mp hu
+  have hx₀ : x ≠ 0 := by
+    rintro rfl
+    exact hu₀ (map_zero _)
+  have hNx := V.smul_mem_lattice_of_mem_traceForm_dualSubmodule
+    (by simpa using FractionalIdeal.mem_coeIdeal_of_mem (𝓞 E)⁰ hNd) hx
+  rw [Nat.cast_smul_eq_nsmul] at hNx
+  have hlen := V.firstMinimum_le_vectorLength hNx (smul_ne_zero hN.ne' hx₀)
+  rw [vectorLength_nsmul] at hlen
+  rw [LinearMap.restrictScalars_apply, norm_signedTraceCoords, div_le_iff₀ (by positivity),
+    mul_assoc]
+  gcongr
+  linarith
+
 /-- For a definite frame, if a positive integer `N` lies in the different, every nonzero vector
 whose trace coordinates lie in the dual of the trace-coordinate lattice has squared
 trace-coordinate length at least `1 / N`. -/
@@ -64,19 +126,10 @@ theorem one_le_mul_norm_traceCoords_sq_of_mem_dual
     (hx : W.traceCoords x ∈ ZLattice.dual
       ((W.lattice.restrictScalars ℤ).map (W.traceCoords.restrictScalars ℤ))) :
     1 ≤ (N : ℝ) * ‖W.traceCoords x‖ ^ 2 := by
-  have htrace : ∀ y ∈ W.lattice, Algebra.trace ℚ E (W.gramForm x y) ∈ (algebraMap ℤ ℚ).range := by
-    intro y hy
-    have hd := (W.signedTraceCoords_mem_dual_iff (W.lattice.restrictScalars ℤ) x).mp
-      (by simpa only [signedTraceCoords_one] using hx)
-    rw [LinearMap.BilinForm.mem_dualSubmodule] at hd
-    exact Submodule.mem_one.mp (by simpa only [W.gramForm_apply, W.traceForm_apply] using hd y hy)
-  have hNat : ((complexConj E).restrictScalars ℚ).toRingHom (N : E) ∈
-      (differentIdeal ℤ (𝓞 E) : FractionalIdeal (𝓞 E)⁰ E) :=
-    (FractionalIdeal.mem_coeIdeal _).mpr ⟨(N : 𝓞 E), hN, by simp⟩
-  have hd : (N : E) • x ∈ W.gramDual W.lattice := by
-    rw [gramDual_def]
-    exact W.gramForm.smul_mem_dualSubmodule_of_forall_trace_mem htrace hNat
-  have hNx : (N : E) • x ∈ W.lattice := W.gramDual_lattice_le hd
+  have hNx : (N : E) • x ∈ W.lattice := W.smul_mem_lattice_of_mem_traceForm_dualSubmodule
+    (by simpa using FractionalIdeal.mem_coeIdeal_of_mem (𝓞 E)⁰ hN)
+    ((W.signedTraceCoords_mem_dual_iff (W.lattice.restrictScalars ℤ) x).mp
+      (by simpa only [signedTraceCoords_one] using hx))
   obtain ⟨k, hk⟩ := ZLattice.mem_dual.mp hx (W.traceCoords ((N : E) • x))
     (Submodule.mem_map_of_mem hNx)
   have heq : ⟪W.traceCoords x, W.traceCoords ((N : E) • x)⟫ =
@@ -197,18 +250,10 @@ theorem isFullLattice_gramDual {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
     (Submodule.FG.of_le_of_isNoetherian (V.gramDual_le_traceForm_dualSubmodule L))
   intro x hx
   obtain ⟨y, hy, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).mp hx
-  have htrace (z : ι → E) (hz : z ∈ L) :
-      Algebra.trace ℚ E (V.gramForm y z) ∈ (algebraMap ℤ ℚ).range := by
-    simpa only [V.gramForm_apply, ← V.traceForm_apply, Submodule.mem_one, RingHom.mem_range] using
-      (LinearMap.BilinForm.mem_dualSubmodule V.traceForm).mp hy z hz
-  have hd : ((complexConj E).restrictScalars ℚ).toRingHom (discr E : E) ∈
-      (differentIdeal ℤ (𝓞 E) : FractionalIdeal (𝓞 E)⁰ E) :=
+  have hd : (discr E : E) ∈ (differentIdeal ℤ (𝓞 E) : FractionalIdeal (𝓞 E)⁰ E) :=
     (FractionalIdeal.mem_coeIdeal _).mpr
-      ⟨(discr E : 𝓞 E), discr_mem_differentIdeal E (𝓞 E), by simp⟩
-  have hy' : (discr E : E) • y ∈ V.gramDual L := by
-    rw [gramDual_def]
-    exact V.gramForm.smul_mem_dualSubmodule_of_forall_trace_mem htrace hd
+      ⟨(discr E : 𝓞 E), discr_mem_differentIdeal E (𝓞 E), map_intCast _ _⟩
   simpa only [Submodule.restrictScalars_mem, Units.smul_def, d, Units.val_mk0,
-    Int.cast_smul_eq_zsmul] using hy'
+    Int.cast_smul_eq_zsmul] using V.smul_mem_gramDual_of_mem_traceForm_dualSubmodule L hd hy
 
 end TauCeti.FramedHermitianSpace

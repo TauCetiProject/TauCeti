@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Distributions.Semicircle.ResolventTransform
+import TauCeti.Algebra.QuadraticDiscriminant.Sqrt
 
 /-!
 # The secular equation of a spike outside the semicircle support
@@ -15,40 +16,47 @@ law with centre `a` and variance `v` at a real point `x` outside its support
 `[a - 2√v, a + 2√v]`. This file proves the deterministic facts behind the outliers of a rank-one
 spiked Wigner matrix `H + θ u uᴴ`. By `Matrix.IsHermitian.mem_spectrum_add_smul_vecMulVec_iff`, a
 real `x` off the spectrum of `H` is an eigenvalue of `H + θ u uᴴ` exactly when
-`1 + θ ∑ⱼ |(Uᴴ u)ⱼ|² / (λⱼ - x) = 0`; the sum is the real transform of the spectral measure of `H`
-in the state `u`, so the limiting secular equation is `1 + θ m(x) = 0`, and the limiting squared
-overlap of the outlier eigenvector with `u` is `(θ² m'(x))⁻¹`
-(`Matrix.IsHermitian.norm_star_dotProduct_sq_eq_inv`).
+`1 + θ ∑ⱼ |(Uᴴ u)ⱼ|² / (λⱼ - x) = 0`, and the squared overlap of its eigenvector with `u` is the
+inverse of `θ²` times the derivative of that sum
+(`Matrix.IsHermitian.norm_star_dotProduct_sq_eq_inv`). The sum is the real transform of the
+spectral measure of `H` in the state `u`. When this spectral measure is close to the semicircle
+law, the deterministic candidates for these quantities are the secular function `1 + θ m(x)` and
+`(θ² m'(x))⁻¹`. Identifying the actual limits of the outliers and their overlaps requires the
+convergence of the outliers and of the resolvent derivative at them, which this file does not
+prove.
 
 The real-axis facts about `m` are proved in
 `TauCeti.Probability.Distributions.Semicircle.ResolventTransform`: above the upper edge,
-`2 v m(x) + (x - a) = √((x - a)² - 4 v)`, and `m` is negative, strictly increasing and larger than
-`-1 / √v`. Consequently the limiting secular equation has a solution above the edge exactly when
-`θ > √v`, and the solution is then `ρ(θ) = a + θ + v / θ`; the sign of `1 + θ m(x)` changes there
-and nowhere else. Reflecting the law through the origin, which sends centre `a` to `-a`
+`2 v m(x) + (x - a) = √((x - a)² - 4 v)`, and `m` is negative, strictly increasing and satisfies
+`-1 < √v m(x)`. Consequently the equation `1 + θ m(x) = 0` has a solution above the edge exactly
+when `θ > √v`, and the solution is then `ρ(θ) = a + θ + v / θ`; the sign of `1 + θ m(x)` changes
+there and nowhere else. Reflecting the law through the origin, which sends centre `a` to `-a`
 (`m_{-a,v}(-x) = -m_{a,v}(x)`), gives the same statements below the lower edge for `θ < -√v`, with
 the same outlier location `ρ(θ)`. At `ρ(θ)`, `|θ| > √v`, the transform is `-θ⁻¹` and its
 derivative is `(θ² - v)⁻¹`, so `(θ² m'(ρ(θ)))⁻¹ = 1 - v / θ²`. For the standard law (`a = 0`,
-`v = 1`) these are the threshold `|θ| = 1`, the outlier location `θ + 1 / θ` and the squared
-overlap `1 - 1 / θ²` of a spiked Wigner matrix.
+`v = 1`) these are the threshold `|θ| = 1`, the candidate outlier location `θ + 1 / θ` and the
+candidate squared overlap `1 - 1 / θ²` of a spiked Wigner matrix.
 
 ## Main results
 
 * `TauCeti.Probability.one_add_mul_resolventTransform_semicircleReal_eq_zero_iff`,
   `TauCeti.Probability.one_add_mul_resolventTransform_semicircleReal_pos_iff`,
   `TauCeti.Probability.one_add_mul_resolventTransform_semicircleReal_neg_iff`, and their
-  `_of_lt_sub` forms below the lower edge: the limiting secular equation of a spike and its sign.
+  `_of_lt_sub` forms below the lower edge: the secular equation `1 + θ m(x) = 0` of a spike and
+  its sign.
 * `TauCeti.Probability.resolventTransform_semicircleReal_add_add_div`: the value `-θ⁻¹` of the
   transform at the outlier location.
 * `TauCeti.Probability.deriv_resolventTransform_semicircleReal_add_add_div`,
   `TauCeti.Probability.inv_sq_mul_deriv_resolventTransform_semicircleReal_add_add_div`: the
-  derivative at the outlier location and the limiting squared overlap.
+  derivative at the outlier location and the candidate squared overlap `1 - v / θ²`.
 
 ## Implementation notes
 
 The layout follows `TauCeti.Probability.Distributions.MarchenkoPastur.Spike`, the analogue for a
 spiked sample covariance. The statements below the lower edge are obtained from those above the
-upper edge by the reflection `TauCeti.Probability.resolventTransform_semicircleReal_neg_neg`.
+upper edge by the reflection `TauCeti.Probability.resolventTransform_semicircleReal_neg_neg`. The
+derivative at the outlier location comes from the derivative formulas on either side of the
+support.
 
 ## References
 
@@ -81,7 +89,7 @@ theorem add_two_mul_sqrt_lt_add_add_div (hθ : √(v : ℝ) < θ) :
   have := (lt_div_iff₀ hθ0).2 h
   linarith
 
-/-- **The limiting secular equation of a spike.** Above the upper edge `a + 2√v`, the equation
+/-- **The secular equation of a spike.** Above the upper edge `a + 2√v`, the equation
 `1 + θ m(x) = 0` for the real transform `m` of `semicircleReal a v` holds exactly when `θ > √v`
 and `x = a + θ + v / θ`. -/
 theorem one_add_mul_resolventTransform_semicircleReal_eq_zero_iff (hx : a + 2 * √(v : ℝ) < x) :
@@ -92,7 +100,7 @@ theorem one_add_mul_resolventTransform_semicircleReal_eq_zero_iff (hx : a + 2 * 
     (notMem_support_semicircleReal_of_lt hx)
   have hD := two_mul_mul_resolventTransform_semicircleReal_add_eq_sqrt hx
   have hDpos : 0 < √((x - a) ^ 2 - 4 * v) :=
-    Real.sqrt_pos.2 (by nlinarith [Real.sqrt_nonneg (v : ℝ), Real.sq_sqrt v.coe_nonneg])
+    Real.sqrt_pos.2 (sub_sq_sub_four_mul_pos_of_add_two_mul_sqrt_lt hx)
   have hm := resolventTransform_semicircleReal_neg hx
   constructor
   · intro h
@@ -143,13 +151,11 @@ theorem one_add_mul_resolventTransform_semicircleReal_pos_iff (hx : a + 2 * √(
   have hmρ : θ * m (a + θ + v / θ) = -1 := by
     have := (one_add_mul_resolventTransform_semicircleReal_eq_zero_iff hρ).2 ⟨hθ, rfl⟩
     linarith
-  rw [or_iff_right (not_le.2 hθ), ← strictMonoOn_resolventTransform_semicircleReal.lt_iff_lt hρ hx]
-  constructor
-  · intro h
-    by_contra! hle
-    nlinarith [mul_le_mul_of_nonneg_left hle hθ0.le]
-  · intro h
-    nlinarith [mul_lt_mul_of_pos_left h hθ0]
+  -- `0 < 1 + θ m(x)` says `θ m(ρ) < θ m(x)`, and `m` is strictly increasing above the edge.
+  rw [or_iff_right (not_le.2 hθ),
+    ← strictMonoOn_resolventTransform_semicircleReal_Ioi.lt_iff_lt hρ hx]
+  exact ⟨fun h ↦ (mul_lt_mul_iff_right₀ hθ0).1 (by linarith),
+    fun h ↦ by linarith [(mul_lt_mul_iff_right₀ hθ0).2 h]⟩
 
 /-- Above the upper edge `a + 2√v`, `1 + θ m(x)` is negative exactly when `θ > √v` and `x` lies
 below the outlier location `a + θ + v / θ`. -/
@@ -182,7 +188,7 @@ theorem add_add_div_lt_sub_two_mul_sqrt (hθ : θ < -√(v : ℝ)) :
   rw [div_neg] at h
   linarith
 
-/-- **The limiting secular equation of a negative spike.** Below the lower edge `a - 2√v`, the
+/-- **The secular equation of a negative spike.** Below the lower edge `a - 2√v`, the
 equation `1 + θ m(x) = 0` for the real transform `m` of `semicircleReal a v` holds exactly when
 `θ < -√v` and `x = a + θ + v / θ`. -/
 theorem one_add_mul_resolventTransform_semicircleReal_eq_zero_iff_of_lt_sub
@@ -235,38 +241,31 @@ theorem resolventTransform_semicircleReal_add_add_div (hθ : √(v : ℝ) < |θ|
   rw [← mul_right_inj' hθ0, mul_neg, mul_inv_cancel₀ hθ0]
   linarith
 
-/-- The derivative at an outlier location above the upper edge, `θ > √v`. -/
-private lemma deriv_resolventTransform_semicircleReal_add_add_div_of_sqrt_lt
-    (hθ : √(v : ℝ) < θ) :
-    deriv (resolventTransform (semicircleReal a v)) (a + θ + v / θ) = (θ ^ 2 - v)⁻¹ := by
-  have hθ0 : 0 < θ := (Real.sqrt_nonneg _).trans_lt hθ
-  have hvθ : (v : ℝ) < θ ^ 2 := (Real.sqrt_lt' hθ0).1 hθ
-  rw [(hasDerivAt_resolventTransform_semicircleReal_of_lt
-    (add_two_mul_sqrt_lt_add_add_div (a := a) hθ)).deriv,
-    resolventTransform_semicircleReal_add_add_div (by rwa [abs_of_pos hθ0])]
-  have hsq : (a + θ + v / θ - a) ^ 2 - 4 * v = ((θ ^ 2 - v) / θ) ^ 2 := by
-    field_simp
-    ring
-  rw [hsq, Real.sqrt_sq (div_nonneg (by linarith) hθ0.le)]
-  have hne : θ ^ 2 - (v : ℝ) ≠ 0 := by linarith
-  field_simp
-
 /-- At the outlier location `a + θ + v / θ`, `|θ| > √v`, the derivative of the real transform of
 `semicircleReal a v` is `(θ² - v)⁻¹`. -/
 theorem deriv_resolventTransform_semicircleReal_add_add_div (hθ : √(v : ℝ) < |θ|) :
     deriv (resolventTransform (semicircleReal a v)) (a + θ + v / θ) = (θ ^ 2 - v)⁻¹ := by
-  rcases lt_abs.1 hθ with hθ | hθ
-  · exact deriv_resolventTransform_semicircleReal_add_add_div_of_sqrt_lt hθ
-  -- Reflect: `m_{a,v}(y) = -m_{-a,v}(-y)`, and `-θ > √v`.
-  have hfun : (resolventTransform (semicircleReal a v) : ℝ → ℝ) =
-      -fun y : ℝ ↦ resolventTransform (semicircleReal (-a) v) (-y) := by
-    ext y
-    rw [Pi.neg_apply, resolventTransform_semicircleReal_neg_neg, neg_neg]
-  have h := deriv_resolventTransform_semicircleReal_add_add_div_of_sqrt_lt (a := -a) (v := v) hθ
-  rw [hfun, deriv.neg, deriv_comp_neg, neg_neg,
-    show -(a + θ + v / θ) = -a + -θ + v / -θ by rw [div_neg]; ring, h, neg_sq]
+  have hθ0 : θ ≠ 0 := abs_pos.1 ((Real.sqrt_nonneg _).trans_lt hθ)
+  have hvθ : (v : ℝ) < θ ^ 2 := by
+    simpa only [sq_abs] using (Real.sqrt_lt' ((Real.sqrt_nonneg _).trans_lt hθ)).1 hθ
+  have hne : θ ^ 2 - (v : ℝ) ≠ 0 := by linarith
+  -- The discriminant at the outlier location is a perfect square.
+  have hsq : (a + θ + v / θ - a) ^ 2 - 4 * v = ((θ ^ 2 - v) / θ) ^ 2 := by
+    field_simp
+    ring
+  rcases lt_abs.1 hθ with hθ' | hθ'
+  · rw [(hasDerivAt_resolventTransform_semicircleReal_of_lt
+      (add_two_mul_sqrt_lt_add_add_div (a := a) hθ')).deriv,
+      resolventTransform_semicircleReal_add_add_div hθ, hsq,
+      Real.sqrt_sq (div_nonneg (by linarith) ((Real.sqrt_nonneg _).trans hθ'.le))]
+    field_simp
+  · rw [(hasDerivAt_resolventTransform_semicircleReal_of_lt_sub
+      (add_add_div_lt_sub_two_mul_sqrt (a := a) (by linarith))).deriv,
+      resolventTransform_semicircleReal_add_add_div hθ, hsq, Real.sqrt_sq_eq_abs,
+      abs_of_neg (div_neg_of_pos_of_neg (by linarith) (by linarith [Real.sqrt_nonneg (v : ℝ)]))]
+    field_simp
 
-/-- **The limiting squared overlap of a spike.** At the outlier location `a + θ + v / θ`,
+/-- **The candidate squared overlap of a spike.** At the outlier location `a + θ + v / θ`,
 `|θ| > √v`, the quantity `(θ² m'(a + θ + v / θ))⁻¹` equals `1 - v / θ²`. -/
 theorem inv_sq_mul_deriv_resolventTransform_semicircleReal_add_add_div (hθ : √(v : ℝ) < |θ|) :
     (θ ^ 2 * deriv (resolventTransform (semicircleReal a v)) (a + θ + v / θ))⁻¹ =
