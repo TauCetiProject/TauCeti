@@ -146,34 +146,17 @@ theorem isOfFinOrder_frobeniusOnInertiaInvariants (ρ : ArtinRep F V) {Q : Ideal
   exact LinearMap.congr_fun ((ρ.toRepresentation.map_pow σ _).trans
     (ρ.toRepresentation_pow_index_ker σ)) x
 
-/-- The characteristic roots of the restricted Frobenius are roots of unity. -/
-theorem isOfFinOrder_of_isRoot_charpoly_frobeniusOnInertiaInvariants (ρ : ArtinRep F V)
-    {Q : Ideal O} [Q.IsPrime] {σ : Field.absoluteGaloisGroup F}
-    (hσ : IsArithFrobAtIntegralPrime σ Q) {z : ℂ}
-    (hz : ((ρ.frobeniusOnInertiaInvariants hσ).charpoly).IsRoot z) : IsOfFinOrder z :=
-  Module.End.isOfFinOrder_of_isRoot_charpoly (ρ.isOfFinOrder_frobeniusOnInertiaInvariants hσ) hz
-
 variable [NumberField F]
-
-/-- There is a prime above a finite place together with an arithmetic Frobenius lift. -/
-private theorem exists_prime_frobenius (v : HeightOneSpectrum (𝓞 F)) :
-    ∃ (Q : Ideal O) (_hQ : Q.IsPrime), Q.under (𝓞 F) = v.asIdeal ∧
-      ∃ σ : Field.absoluteGaloisGroup F, IsArithFrobAtIntegralPrime σ Q := by
-  obtain ⟨Q, _, hQ, hQv⟩ := Ideal.exists_ideal_over_prime_of_isIntegral v.asIdeal (⊥ : Ideal O)
-    (by simp)
-  have : Q.IsPrime := hQ
-  have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
-  exact ⟨Q, hQ, hQv, exists_isArithFrobAtIntegralPrime_of_ne_bot Q
-    (Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q)⟩
 
 /-- The Artin local polynomial `det(1 - T Φ | Vᴵ)` at a finite place, with `Φ` arithmetic
 Frobenius and `I` inertia. The choices in this definition are eliminated by
 `localPolynomial_eq_reverse_charpoly`. -/
 def localPolynomial (ρ : ArtinRep F V) (v : HeightOneSpectrum (𝓞 F)) : ℂ[X] := by
   classical
-  let Q := (exists_prime_frobenius v).choose
-  letI : Q.IsPrime := (exists_prime_frobenius v).choose_spec.choose
-  let h := (exists_prime_frobenius v).choose_spec.choose_spec.2
+  let hQ := exists_prime_and_isArithFrobAtIntegralPrime v.asIdeal
+  let Q := hQ.choose
+  letI : Q.IsPrime := hQ.choose_spec.choose
+  let h := hQ.choose_spec.choose_spec.2
   exact (ρ.frobeniusOnInertiaInvariants h.choose_spec).charpoly.reverse
 
 /-- Compute the local polynomial using any prime above the place and any arithmetic Frobenius
@@ -184,11 +167,11 @@ theorem localPolynomial_eq_reverse_charpoly (ρ : ArtinRep F V) (v : HeightOneSp
     ρ.localPolynomial v = (ρ.frobeniusOnInertiaInvariants hσ).charpoly.reverse := by
   classical
   unfold localPolynomial
-  let P := (exists_prime_frobenius v).choose
-  have : P.IsPrime := (exists_prime_frobenius v).choose_spec.choose
-  obtain ⟨g, hg⟩ := exists_smul_eq_of_under_eq P Q
-    ((exists_prime_frobenius v).choose_spec.choose_spec.1.trans hQ.symm)
-  let h := (exists_prime_frobenius v).choose_spec.choose_spec.2
+  let hP := exists_prime_and_isArithFrobAtIntegralPrime v.asIdeal
+  let P := hP.choose
+  have : P.IsPrime := hP.choose_spec.choose
+  obtain ⟨g, hg⟩ := exists_smul_eq_of_under_eq P Q (hP.choose_spec.choose_spec.1.trans hQ.symm)
+  let h := hP.choose_spec.choose_spec.2
   have hc := charpoly_frobeniusOnInertiaInvariants_conj ρ h.choose_spec g
   obtain rfl := hg
   exact congrArg Polynomial.reverse
@@ -198,7 +181,7 @@ theorem localPolynomial_eq_reverse_charpoly (ρ : ArtinRep F V) (v : HeightOneSp
 /-- The Artin local polynomial has constant term one, including at a ramified place. -/
 @[simp] theorem localPolynomial_coeff_zero (ρ : ArtinRep F V) (v : HeightOneSpectrum (𝓞 F)) :
     (ρ.localPolynomial v).coeff 0 = 1 := by
-  obtain ⟨Q, hQ, hv, σ, hσ⟩ := exists_prime_frobenius v
+  obtain ⟨Q, hQ, hv, σ, hσ⟩ := exists_prime_and_isArithFrobAtIntegralPrime v.asIdeal
   have : Q.IsPrime := hQ
   rw [ρ.localPolynomial_eq_reverse_charpoly v hv hσ, coeff_zero_reverse]
   exact (ρ.frobeniusOnInertiaInvariants hσ).charpoly_monic
@@ -210,11 +193,12 @@ theorem isOfFinOrder_of_isRoot_localPolynomial (ρ : ArtinRep F V) (v : HeightOn
     rintro rfl
     rw [IsRoot.def, ← coeff_zero_eq_eval_zero, localPolynomial_coeff_zero] at hz
     exact one_ne_zero hz
-  obtain ⟨Q, hQ, hv, σ, hσ⟩ := exists_prime_frobenius v
+  obtain ⟨Q, hQ, hv, σ, hσ⟩ := exists_prime_and_isArithFrobAtIntegralPrime v.asIdeal
   have : Q.IsPrime := hQ
   rw [ρ.localPolynomial_eq_reverse_charpoly v hv hσ, IsRoot.def,
     eval_reverse_of_ne_zero _ hz0, mul_eq_zero] at hz
-  obtain ⟨n, hn, hpow⟩ := (ρ.isOfFinOrder_of_isRoot_charpoly_frobeniusOnInertiaInvariants hσ
+  obtain ⟨n, hn, hpow⟩ := (Module.End.isOfFinOrder_of_isRoot_charpoly
+    (ρ.isOfFinOrder_frobeniusOnInertiaInvariants hσ)
     (hz.resolve_left (pow_ne_zero _ hz0))).exists_pow_eq_one
   exact isOfFinOrder_iff_pow_eq_one.mpr ⟨n, hn, by simpa only [inv_pow, inv_eq_one] using hpow⟩
 
@@ -223,9 +207,8 @@ prime above the given finite place. -/
 theorem natDegree_localPolynomial (ρ : ArtinRep F V) (v : HeightOneSpectrum (𝓞 F))
     {Q : Ideal O} [Q.IsPrime] (hQ : Q.under (𝓞 F) = v.asIdeal) :
     (ρ.localPolynomial v).natDegree = Module.finrank ℂ (ρ.inertiaInvariants Q) := by
-  have : Q.LiesOver v.asIdeal := ⟨hQ.symm⟩
-  obtain ⟨σ, hσ⟩ := exists_isArithFrobAtIntegralPrime_of_ne_bot Q
-    (Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q)
+  have : Finite (𝓞 F ⧸ Q.under (𝓞 F)) := hQ.symm ▸ inferInstance
+  obtain ⟨σ, hσ⟩ := exists_isArithFrobAtIntegralPrime Q
   rw [ρ.localPolynomial_eq_reverse_charpoly v hQ hσ]
   exact LinearMap.natDegree_reverse_charpoly_of_det_ne_zero
     (LinearMap.isUnit_det _ (ρ.isOfFinOrder_frobeniusOnInertiaInvariants hσ).isUnit).ne_zero
