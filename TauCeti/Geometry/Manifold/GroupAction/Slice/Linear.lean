@@ -231,19 +231,6 @@ private theorem mfderiv_smul_of_hasMFDerivAt_subtypeL {𝔪 : Submodule ℝ E} {
   rw [hP']
   exact mfderiv_smul_slice_apply hσd (m : E) w
 
-/-- The Lie algebra of an embedded Lie subgroup `K` acts trivially at a point fixed by `K`. -/
-private theorem fundamental_groupLieAlgebraMap_eq_zero (d : Lie.EmbeddedLieSubgroupData I K F)
-    {y : M} (hy : ∀ k : K, (k : G) • y = y) :
-    let _ := d.chartedSpace
-    ∀ κ : GroupLieAlgebra 𝓘(ℝ, F) K,
-      InfinitesimalAction.fundamental I G IM M (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I κ) y =
-        0 := by
-  intro _ κ
-  rw [InfinitesimalAction.fundamental_apply,
-    K.subtype.fundamentalVectorField_groupLieAlgebraMap
-      ((d.contMDiff_subtypeVal 1).mdifferentiableAt (by simp)) (fun _ _ ↦ rfl) κ]
-  exact fundamentalVectorField_eq_zero_of_forall_smul_eq hy κ
-
 /-- The differential of `(m, v) ↦ χ m • σ v` at `(0, 0)` is bijective, as `𝔤 = 𝔨 ⊕ 𝔪` with
 `𝔨 = 𝔤_x`, and `T_x M = 𝔤 · x ⊕ range dσ`. -/
 private theorem bijective_mfderiv_smul_of_isCompl (d : Lie.EmbeddedLieSubgroupData I K F)
@@ -263,8 +250,11 @@ private theorem bijective_mfderiv_smul_of_isCompl (d : Lie.EmbeddedLieSubgroupDa
   let _ := d.chartedSpace
   dsimp only at h𝔪 hiso
   -- The Lie algebra of `K` acts trivially at `σ 0`.
-  have hDx (κ : GroupLieAlgebra 𝓘(ℝ, F) K) :=
-    fundamental_groupLieAlgebraMap_eq_zero (IM := IM) d hKx κ
+  have hDx (κ : GroupLieAlgebra 𝓘(ℝ, F) K) :
+      InfinitesimalAction.fundamental I G IM M (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I κ) (σ 0) =
+        0 := by
+    rw [InfinitesimalAction.fundamental_apply]
+    exact K.subtype.fundamentalVectorField_groupLieAlgebraMap_eq_zero_of_forall_smul_eq hKx κ
   /- The differential is the linear map `L`. The inclusion `ι` of `𝔪` into the Lie algebra of `G`
   is that into `E`: the tangent Lie algebra `GroupLieAlgebra I G` is the model space by
   definition. -/
@@ -298,11 +288,8 @@ private theorem bijective_mfderiv_smul_of_isCompl (d : Lie.EmbeddedLieSubgroupDa
     rw [← LinearMap.range_eq_top, hL, LinearMap.range_coprod, eq_top_iff, ← hcompl.sup_eq_top]
     refine sup_le_sup_right (fun v hv ↦ ?_) _
     obtain ⟨ξ, rfl⟩ := ((InfinitesimalAction.fundamental I G IM M).mem_orbitTangent_iff (σ 0)).1 hv
-    have hξ : ξ ∈ (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).range ⊔
-        (𝔪 : Submodule ℝ (GroupLieAlgebra I G)) := by
-      rw [h𝔪.sup_eq_top]
-      exact Submodule.mem_top
-    obtain ⟨c, ⟨κ, rfl⟩, m, hm, rfl⟩ := Submodule.mem_sup.1 hξ
+    obtain ⟨c, ⟨κ, rfl⟩, m, hm, rfl⟩ :=
+      Submodule.mem_sup.1 (eq_top_iff.1 h𝔪.sup_eq_top (Submodule.mem_top (x := ξ)))
     refine ⟨⟨m, hm⟩, ?_⟩
     rw [LinearMap.comp_apply, InfinitesimalAction.eval_apply, map_add, Pi.add_apply,
       ContinuousLinearMap.coe_coe, hDx, zero_add]

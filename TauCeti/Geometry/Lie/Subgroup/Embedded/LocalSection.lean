@@ -12,6 +12,7 @@ import TauCeti.Geometry.Lie.FundamentalVectorField
 import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Slice
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.LeftInverse
 
 /-!
 # Local sections of `G → G ⧸ K` for an embedded Lie subgroup
@@ -72,14 +73,11 @@ theorem isLocalDiffeomorphAt_mul_of_isCompl (d : EmbeddedLieSubgroupData I K F)
   have : ContMDiffSMul 𝓘(ℝ, F) I ∞ K G := d.contMDiffSMul
   /- The differential `D : 𝔨 → 𝔤` of the inclusion of `K`, a map of the model spaces as the tangent
   Lie algebras are the model spaces by definition, has a continuous left inverse. So it is
-  injective, and `F` is complete as `D` is a linear homeomorphism onto its closed range. -/
+  injective, and `F` is complete as a retract of `E`. -/
   let D : F →L[ℝ] E := K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I
   have himm : D.HasLeftInverse := d.hasLeftInverse_groupLieAlgebraMap_subtype
   have hDinj : Injective D := himm.injective
-  have : CompleteSpace F := (completeSpace_iff_isComplete_range (IsUniformInducing.of_comp
-    D.uniformContinuous himm.leftInverse.uniformContinuous
-    (by rw [himm.leftInverse_leftInverse.comp_eq_id]; exact IsUniformInducing.id))).2
-    himm.isClosed_range.isComplete
+  have : CompleteSpace F := himm.completeSpace
   -- `h𝔪` read in the model space `E`, which is `GroupLieAlgebra I G` by definition.
   have h𝔪E : IsCompl (D : F →ₗ[ℝ] E).range 𝔪 := h𝔪
   -- The fundamental vector fields of `K` acting on `G` are given at `1` by `D`.

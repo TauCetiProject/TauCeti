@@ -129,6 +129,7 @@ variable [FiniteDimensional ℝ E] [LieGroup I ∞ G] {K : Subgroup G}
   [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G] [CompleteSpace EM] [IsManifold IM ∞ M] [MulAction G M]
   [ContMDiffSMul I IM ∞ G M] {j : 𝔪 →ₗ[ℝ] GroupLieAlgebra I G}
 
+omit [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G] in
 /-- The fibre directions of a linear normal form are a slice. Let `K ⊆ G_p`, let `j(𝔪) ⊕ 𝔮` be
 a complement of the Lie algebra `𝔨` of `K` in `𝔤`, and let
 `e : (𝔪 × 𝔪*) × (𝔮 × V) ≃ T_p M` send `((m, 0), (0, 0))` to `(j m)_M(p)` and `((0, 0), (q, 0))` to
@@ -146,12 +147,8 @@ private theorem isCompl_orbitTangent_range_localModelSlice (hK : ∀ k : K, (k :
   -- The Lie algebra of `K ⊆ G_p` acts trivially at `p`.
   have hκ (κ : GroupLieAlgebra 𝓘(ℝ, F) K) :
       a (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I κ) p = 0 := by
-    have : ContMDiffSMul I IM 1 G M := ContMDiffSMul.of_le (M := M) ENat.LEInfty.out
-    rw [InfinitesimalAction.fundamental_apply,
-      K.subtype.fundamentalVectorField_groupLieAlgebraMap
-        ((SetLike.contMDiff_subtypeVal_of_contMDiffSMul (I := I) (n := ∞) K).mdifferentiableAt
-          (by simp)) (fun _ _ ↦ rfl)]
-    exact fundamentalVectorField_eq_zero_of_forall_smul_eq hK κ
+    rw [InfinitesimalAction.fundamental_apply]
+    exact K.subtype.fundamentalVectorField_groupLieAlgebraMap_eq_zero_of_forall_smul_eq hK κ
   -- The orbit direction of `j m + q` is `e ((m, 0), (q, 0))`.
   have hjq (m : 𝔪) (q : 𝔮) : a (j m + q) p = e ((m, 0), (q, 0)) := by
     have h : (((m, 0), (q, 0)) : (𝔪 × Dual ℝ 𝔪) × (𝔮 × V)) =
