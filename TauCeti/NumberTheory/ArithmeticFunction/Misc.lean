@@ -34,6 +34,10 @@ split uniquely as products of the corresponding divisors of `m` and of `n`
 At a prime `p`, the product `∏ᵖ q ∣ p, f q` over the prime factors of `p` is just `f p`
 (`ArithmeticFunction.prodPrimeFactors_apply_prime`).
 
+Splitting the hyperbola `kℓ ≤ N` at `ℓ = N / (K + 1)` leaves a tail in which only `k ≤ K`
+occurs; exchanging its two sums (`TauCeti.sum_Ioc_mul_sum_Icc_div_comm`) is the step behind the
+hyperbola decompositions of summatory functions of Dirichlet convolutions.
+
 Finally, for `n ≠ 0` the divisor count is `d(n) = ∏_{p ∈ n.primeFactors} (v_p(n) + 1)`, so
 `log d(n) = ∑_{p ∈ n.primeFactors} log (v_p(n) + 1)`. This logarithmic identity also holds at
 `n = 0`, where `d(0) = 0`, the set `Nat.primeFactors 0` is empty, and both sides are zero
@@ -51,6 +55,8 @@ Finally, for `n ≠ 0` the divisor count is `d(n) = ∏_{p ∈ n.primeFactors} (
 * `ArithmeticFunction.two_pow_cardFactors_le`: `2 ^ Ω n ≤ n` for `n ≠ 0`, the case `z = 2`.
 * `ArithmeticFunction.IsMultiplicative.sum_divisors_filter_pow_dvd_mul`: for multiplicative `f`,
   `n ↦ ∑_{dᵏ ∣ n} f(d)` is multiplicative.
+* `TauCeti.sum_Ioc_mul_sum_Icc_div_comm`: the part `N / (K + 1) < ℓ ≤ N` of the hyperbola sum
+  `∑_{ℓ ≤ N} a(ℓ) ∑_{k ≤ N / ℓ} b(k)` is `∑_{k ≤ K} (∑_{N / (K + 1) < ℓ ≤ N / k} a(ℓ)) b(k)`.
 * `Nat.log_card_divisors`: the logarithm of the number of divisors of `n` is
   `∑_{p ∈ n.primeFactors} log (v_p(n) + 1)`, for every `n`.
 -/
@@ -150,6 +156,33 @@ theorem prodPrimeFactors_apply_prime {M : Type*} [CommMonoidWithZero M] (f : ℕ
   rw [prodPrimeFactors_apply hp.ne_zero, hp.primeFactors, prod_singleton]
 
 end ArithmeticFunction
+
+namespace TauCeti
+
+/-- **The tail of a Dirichlet hyperbola**: in `∑_{ℓ ≤ N} a(ℓ) ∑_{k ≤ N / ℓ} b(k)`, the terms with
+`N / (K + 1) < ℓ` only involve `k ≤ K`, and exchanging the two sums writes them as a sum over
+`k ≤ K` of `b(k)` against the sum of `a` over `N / (K + 1) < ℓ ≤ N / k`. -/
+theorem sum_Ioc_mul_sum_Icc_div_comm {R : Type*} [NonUnitalNonAssocSemiring R] (a b : ℕ → R)
+    (N K : ℕ) :
+    ∑ ℓ ∈ Ioc (N / (K + 1)) N, a ℓ * ∑ k ∈ Icc 1 (N / ℓ), b k =
+      ∑ k ∈ Icc 1 K, (∑ ℓ ∈ Ioc (N / (K + 1)) (N / k), a ℓ) * b k := by
+  simp_rw [mul_sum, sum_mul]
+  refine sum_comm' fun ℓ k ↦ ?_
+  simp only [mem_Ioc, mem_Icc]
+  constructor
+  · rintro ⟨⟨hℓ, -⟩, hk1, hk⟩
+    have hℓ0 : 0 < ℓ := (Nat.zero_le _).trans_lt hℓ
+    have hNℓ := (Nat.div_lt_iff_lt_mul K.succ_pos).1 hℓ
+    rw [Nat.le_div_iff_mul_le hℓ0] at hk
+    refine ⟨⟨hℓ, (Nat.le_div_iff_mul_le hk1).2 (by linarith)⟩, hk1, ?_⟩
+    by_contra! h
+    nlinarith
+  · rintro ⟨⟨hℓ, hℓk⟩, hk1, hkK⟩
+    have hℓ0 : 0 < ℓ := (Nat.zero_le _).trans_lt hℓ
+    rw [Nat.le_div_iff_mul_le hk1] at hℓk
+    exact ⟨⟨hℓ, by nlinarith⟩, hk1, (Nat.le_div_iff_mul_le hℓ0).2 (by linarith)⟩
+
+end TauCeti
 
 namespace Nat
 
