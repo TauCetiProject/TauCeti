@@ -9,7 +9,6 @@ public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Adapted
 public import TauCeti.Geometry.ScatteringDiagram.Path.Meridian
 public import Mathlib.GroupTheory.Subgroup.Center
 import TauCeti.Analysis.Normed.Affine.Generic
-import TauCeti.Data.Fin.Tuple.Basic
 
 /-!
 # Chamber trivializations of directed scattering diagrams
@@ -240,24 +239,10 @@ theorem exists_positive_isolating_joint_loop {J : Set V} (hJ : J ∈ C.joints)
       γ.vertices.map WallComplement.val = [s.points 0, s.points 1, s.points 2, s.points 0] ∧
       A.pathProduct γ ∈
         (BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) (Nat.le_succ k)).ker := by
-  obtain ⟨s, x, y, z, e, f, r, hpos, hcenter, hplane, hball, hskeleton, hmer, hx, hy, hz⟩ :=
-    C.exists_positive_isolating_joint_loop hJ hp hU o ho hε
-  let γ := (e.toPath.cons f).cons r
-  have hvert :
-      γ.vertices.map WallComplement.val = [s.points 0, s.points 1, s.points 2, s.points 0] := by
-    simp [γ, Quiver.Path.vertices_cons, Quiver.Path.vertices_toPath, hx, hy, hz]
-  have hpoints : range s.points = {x.val, y.val, z.val} := by
-    rw [hx, hy, hz, Fin.range_fin_succ, Fin.range_fin_two]
-    rfl
-  have hfront := hpoints.symm ▸ hmer.disjoint_intrinsicFrontier
-  have hcells := hpoints.symm ▸ hmer.incident
-  refine ⟨s, x, γ, hpos, hcenter, hplane, hball, hskeleton, hfront, ?_, hvert, ?_⟩
-  · intro j hz
-    obtain ⟨z, hzs, hzj⟩ := hz
-    obtain ⟨Q, hzQ, hQ, -⟩ := A.wallCover j z hzj
-    exact (hcells Q (FinitePolyhedralComplex.mem_cellsOfCodimension.mp Q.property).1
-      ⟨z, hzs, hzQ⟩).trans hQ
-  · exact T.coe_pathDefect_loop γ ▸ (T.pathDefect γ).property
+  obtain ⟨s, x, γ, hpos, hp', hplane, hball, hskeleton, hfront, _, hactive, hvert⟩ :=
+    A.exists_positive_isolating_joint_loop hJ hp hU o ho hε
+  exact ⟨s, x, γ, hpos, hp', hplane, hball, hskeleton, hfront, hactive, hvert,
+    T.coe_pathDefect_loop γ ▸ (T.pathDefect γ).property⟩
 
 end ChamberTrivialization
 

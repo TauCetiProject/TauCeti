@@ -184,47 +184,6 @@ instance (k : ℕ) : (D.adaptedPathPrefunctor k).MapReverse := by
   unfold adaptedPathPrefunctor
   infer_instance
 
-/-- A joint of the adapted complex has arbitrarily small positively oriented
-triangular meridians admissible for the active wall family. Every active support
-met by the filled triangle contains the joint. -/
-theorem exists_positive_isolating_level_joint_loop (k : ℕ) {J : Set V}
-    (hJ : J ∈ (D.adaptedComplex k).joints) {p : V} (hp : p ∈ intrinsicInterior ℝ J)
-    {T : Submodule ℝ V} (hT : IsCompl (affineSpan ℝ J).direction T)
-    (o : Module.Ray ℝ (V [⋀^Fin 2]→ₗ[ℝ] ℝ)) (ho : o.IsConormal (affineSpan ℝ J).direction)
-    {ε : ℝ} (hε : 0 < ε) :
-    ∃ (s : Affine.Triangle ℝ V) (x : WallComplement (D.levelSupport k))
-      (γ : AdmissiblePLPath x x),
-      0 < o.someVector (fun j : Fin 2 => s.points j.succ - s.points 0) ∧
-      s.centroid = p ∧ vectorSpan ℝ (range s.points) = T ∧
-      convexHull ℝ (range s.points) ⊆ Metric.ball p ε ∧
-      convexHull ℝ (range s.points) ∩ ((D.adaptedComplex k).codimensionGE 2).support = {p} ∧
-      Disjoint (convexHull ℝ (range s.points)) (intrinsicFrontier ℝ J) ∧
-      (∀ Q ∈ (D.adaptedComplex k).joints, Q ≠ J → Disjoint (convexHull ℝ (range s.points)) Q) ∧
-      (∀ j : D.active k, (convexHull ℝ (range s.points) ∩ D.levelSupport k j).Nonempty →
-        J ⊆ D.levelSupport k j) ∧
-      γ.vertices.map WallComplement.val = [s.points 0, s.points 1, s.points 2, s.points 0] := by
-  obtain ⟨s, x, y, z, e, f, r, hpos, hcenter, hplane, hball, hskeleton, hmer, hx, hy, hz⟩ :=
-    (D.adaptedComplex k).exists_positive_isolating_joint_loop hJ hp hT o ho hε
-  let γ := (e.toPath.cons f).cons r
-  have hvert :
-      γ.vertices.map WallComplement.val = [s.points 0, s.points 1, s.points 2, s.points 0] := by
-    simp [γ, Quiver.Path.vertices_cons, Quiver.Path.vertices_toPath, hx, hy, hz]
-  have hpoints : range s.points = {x.val, y.val, z.val} := by
-    rw [hx, hy, hz, Fin.range_fin_succ, Fin.range_fin_two]
-    rfl
-  have hfront := hpoints.symm ▸ hmer.disjoint_intrinsicFrontier
-  have hcells := hpoints.symm ▸ hmer.incident
-  refine ⟨s, (D.adaptedPathPrefunctor k).obj x, (D.adaptedPathPrefunctor k).mapPath γ,
-    hpos, hcenter, hplane, hball, hskeleton, hfront, ?_, ?_, ?_⟩
-  · intro Q hQ hne
-    rw [hpoints]
-    exact hmer.disjoint_joint_of_ne (Q := ⟨Q, hQ⟩) (fun he => hne (congrArg Subtype.val he))
-  · rintro j ⟨q, hqs, hqj⟩
-    obtain ⟨Q, hqQ, hQj, -⟩ := D.exists_mem_adaptedComplex_walls_subset_affineSpan_eq k j hqj
-    exact (hcells Q (mem_cellsOfCodimension.mp Q.property).1 ⟨q, hqs, hqQ⟩).trans hQj
-  · simpa only [Prefunctor.vertices_mapPath, List.map_map, Function.comp_def,
-      adaptedPathPrefunctor_obj_val] using hvert
-
 /-- An adapted complex covers the ambient space and subdivides each active support
 into wall cells. Additional cuts are allowed. -/
 structure IsAdapted (k : ℕ) (C : FinitePolyhedralComplex h) : Prop where
@@ -249,6 +208,45 @@ The map reduces to the wall-cover prefunctor so its projection laws apply direct
 abbrev pathPrefunctor : WallComplement (fun Q : C.walls => (Q : Set V)) ⥤q
     WallComplement (D.levelSupport k) :=
   WallComplement.wallCoverPrefunctor (fun j => (D.wall j).isConvexPolyhedron.isClosed) A.wallCover
+
+include A in
+/-- A joint of any adapted complex has arbitrarily small positively oriented
+triangular meridians admissible in the complex. Every active support met by the
+filled triangle contains the joint. -/
+theorem exists_positive_isolating_joint_loop {J : Set V}
+    (hJ : J ∈ C.joints) {p : V} (hp : p ∈ intrinsicInterior ℝ J)
+    {T : Submodule ℝ V} (hT : IsCompl (affineSpan ℝ J).direction T)
+    (o : Module.Ray ℝ (V [⋀^Fin 2]→ₗ[ℝ] ℝ)) (ho : o.IsConormal (affineSpan ℝ J).direction)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ (s : Affine.Triangle ℝ V) (x : WallComplement (fun Q : C.walls => (Q : Set V)))
+      (γ : AdmissiblePLPath x x),
+      0 < o.someVector (fun j : Fin 2 => s.points j.succ - s.points 0) ∧
+      s.centroid = p ∧ vectorSpan ℝ (range s.points) = T ∧
+      convexHull ℝ (range s.points) ⊆ Metric.ball p ε ∧
+      convexHull ℝ (range s.points) ∩ (C.codimensionGE 2).support = {p} ∧
+      Disjoint (convexHull ℝ (range s.points)) (intrinsicFrontier ℝ J) ∧
+      (∀ Q ∈ C.joints, Q ≠ J → Disjoint (convexHull ℝ (range s.points)) Q) ∧
+      (∀ j : D.active k, (convexHull ℝ (range s.points) ∩ D.levelSupport k j).Nonempty →
+        J ⊆ D.levelSupport k j) ∧
+      γ.vertices.map WallComplement.val = [s.points 0, s.points 1, s.points 2, s.points 0] := by
+  obtain ⟨s, x, y, z, e, f, r, hpos, hcenter, hplane, hball, hskeleton, hmer, hx, hy, hz⟩ :=
+    C.exists_positive_isolating_joint_loop hJ hp hT o ho hε
+  let γ := (e.toPath.cons f).cons r
+  have hvert :
+      γ.vertices.map WallComplement.val = [s.points 0, s.points 1, s.points 2, s.points 0] := by
+    simp [γ, Quiver.Path.vertices_cons, Quiver.Path.vertices_toPath, hx, hy, hz]
+  have hpoints : range s.points = {x.val, y.val, z.val} := by
+    rw [hx, hy, hz, Fin.range_fin_succ, Fin.range_fin_two]
+    rfl
+  have hfront := hpoints.symm ▸ hmer.disjoint_intrinsicFrontier
+  have hcells := hpoints.symm ▸ hmer.incident
+  refine ⟨s, x, γ, hpos, hcenter, hplane, hball, hskeleton, hfront, ?_, ?_, hvert⟩
+  · intro Q hQ hne
+    rw [hpoints]
+    exact hmer.disjoint_joint_of_ne (Q := ⟨Q, hQ⟩) (fun he => hne (congrArg Subtype.val he))
+  · rintro j ⟨q, hqs, hqj⟩
+    obtain ⟨Q, hqQ, hQj, -⟩ := A.wallCover j q hqj
+    exact (hcells Q (mem_cellsOfCodimension.mp Q.property).1 ⟨q, hqs, hqQ⟩).trans hQj
 
 /-- The chamber of an allowed point is the full cell containing it in its interior. -/
 noncomputable def chamber (x : WallComplement (fun Q : C.walls => (Q : Set V))) :
@@ -360,5 +358,30 @@ theorem truncationMap_pathProduct_eq {l : ℕ} (hlk : l ≤ k) (hl : D.IsLevelCo
   exact (hproj p).trans ((hl.levelPathProduct_eq _ _).trans (hproj q).symm)
 
 end IsAdapted
+
+/-- A joint of the adapted complex has arbitrarily small positively oriented
+triangular meridians admissible for the active wall family. Every active support
+met by the filled triangle contains the joint. -/
+theorem exists_positive_isolating_level_joint_loop (k : ℕ) {J : Set V}
+    (hJ : J ∈ (D.adaptedComplex k).joints) {p : V} (hp : p ∈ intrinsicInterior ℝ J)
+    {T : Submodule ℝ V} (hT : IsCompl (affineSpan ℝ J).direction T)
+    (o : Module.Ray ℝ (V [⋀^Fin 2]→ₗ[ℝ] ℝ)) (ho : o.IsConormal (affineSpan ℝ J).direction)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∃ (s : Affine.Triangle ℝ V) (x : WallComplement (D.levelSupport k))
+      (γ : AdmissiblePLPath x x),
+      0 < o.someVector (fun j : Fin 2 => s.points j.succ - s.points 0) ∧
+      s.centroid = p ∧ vectorSpan ℝ (range s.points) = T ∧
+      convexHull ℝ (range s.points) ⊆ Metric.ball p ε ∧
+      convexHull ℝ (range s.points) ∩ ((D.adaptedComplex k).codimensionGE 2).support = {p} ∧
+      Disjoint (convexHull ℝ (range s.points)) (intrinsicFrontier ℝ J) ∧
+      (∀ Q ∈ (D.adaptedComplex k).joints, Q ≠ J → Disjoint (convexHull ℝ (range s.points)) Q) ∧
+      (∀ j : D.active k, (convexHull ℝ (range s.points) ∩ D.levelSupport k j).Nonempty →
+        J ⊆ D.levelSupport k j) ∧
+      γ.vertices.map WallComplement.val = [s.points 0, s.points 1, s.points 2, s.points 0] := by
+  obtain ⟨s, x, γ, hpos, hcenter, hplane, hball, hskeleton, hfront, hother, hactive, hvert⟩ :=
+    (D.isAdapted_adaptedComplex k).exists_positive_isolating_joint_loop hJ hp hT o ho hε
+  refine ⟨s, (D.adaptedPathPrefunctor k).obj x, (D.adaptedPathPrefunctor k).mapPath γ,
+    hpos, hcenter, hplane, hball, hskeleton, hfront, hother, hactive, ?_⟩
+  rw [adaptedPathPrefunctor_def, Quiver.Path.vertices_map_val_wallCoverPrefunctor, hvert]
 
 end TauCeti.DirectedDiagram
