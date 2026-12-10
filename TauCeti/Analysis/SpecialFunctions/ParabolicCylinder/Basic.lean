@@ -49,6 +49,10 @@ DLMF 12.4.3–12.4.6, for all complex `a` and `z`.
 * `TauCeti.parabolicCylinderEven_neg_one_half`, `TauCeti.parabolicCylinderOdd_neg_three_halves`,
   `TauCeti.parabolicCylinderEven_inv_two`: `u₁(−½, z) = e^{−z²/4}`, `u₂(−3/2, z) = z e^{−z²/4}`
   and `u₁(½, z) = e^{z²/4}`.
+* `TauCeti.parabolicCylinderEven_conj`, `TauCeti.parabolicCylinderOdd_conj`: both solutions
+  commute with complex conjugation of the parameter and the variable.
+* `TauCeti.parabolicCylinderEven_neg_I_mul`, `TauCeti.parabolicCylinderOdd_neg_I_mul`:
+  `u₁(−a, i z) = u₁(a, z)` and `u₂(−a, i z) = i u₂(a, z)`.
 
 ## References
 
@@ -67,7 +71,7 @@ noncomputable section
 
 open Complex
 
-open scoped Nat
+open scoped Nat ComplexConjugate
 
 namespace Complex
 
@@ -237,5 +241,45 @@ theorem parabolicCylinderEven_inv_two (z : ℂ) :
   have hc : (1 / 4 : ℂ) - 2⁻¹ / 2 = 0 := by norm_num
   rw [parabolicCylinderEven_eq_exp_mul, hc, regularizedHGFun_zero_singleton, mul_inv_cancel₀ hΓ,
     mul_one]
+
+/-! ### Conjugation and rotation by `i` -/
+
+/-- The even solution commutes with complex conjugation: `u₁(conj a, conj z) = conj u₁(a, z)`. -/
+theorem parabolicCylinderEven_conj (a z : ℂ) :
+    parabolicCylinderEven (conj a) (conj z) = conj (parabolicCylinderEven a z) := by
+  have hM := regularizedHGFun_map_conj {a / 2 + 1 / 4} {1 / 2} (z ^ 2 / 2)
+  simp only [Multiset.map_singleton, map_add, map_div₀, map_pow, map_one, map_ofNat] at hM
+  have hΓ : conj (Gamma (1 / 2)) = Gamma (1 / 2) := by
+    rw [← Gamma_conj, map_div₀, map_one, map_ofNat]
+  simp only [parabolicCylinderEven_def, map_mul, ← exp_conj, map_div₀, map_neg, map_pow,
+    map_ofNat, hΓ, hM]
+
+/-- The odd solution commutes with complex conjugation: `u₂(conj a, conj z) = conj u₂(a, z)`. -/
+theorem parabolicCylinderOdd_conj (a z : ℂ) :
+    parabolicCylinderOdd (conj a) (conj z) = conj (parabolicCylinderOdd a z) := by
+  have hM := regularizedHGFun_map_conj {a / 2 + 3 / 4} {3 / 2} (z ^ 2 / 2)
+  simp only [Multiset.map_singleton, map_add, map_div₀, map_pow, map_ofNat] at hM
+  have hΓ : conj (Gamma (3 / 2)) = Gamma (3 / 2) := by
+    rw [← Gamma_conj, map_div₀, map_ofNat, map_ofNat]
+  simp only [parabolicCylinderOdd_def, map_mul, ← exp_conj, map_div₀, map_neg, map_pow,
+    map_ofNat, hΓ, hM]
+
+/-- Rotating the variable by `i` and reversing the parameter fixes the even solution:
+`u₁(−a, i z) = u₁(a, z)`. This is Kummer's transformation (DLMF 12.7.12). -/
+theorem parabolicCylinderEven_neg_I_mul (a z : ℂ) :
+    parabolicCylinderEven (-a) (I * z) = parabolicCylinderEven a z := by
+  -- `(i z)² = −z²`
+  have h : (I * z) ^ 2 = -z ^ 2 := by rw [mul_pow, I_sq, neg_one_mul]
+  rw [parabolicCylinderEven_def, parabolicCylinderEven_eq_exp_mul, h, neg_neg,
+    show -a / 2 + 1 / 4 = 1 / 4 - a / 2 by ring, neg_div]
+
+/-- Rotating the variable by `i` and reversing the parameter multiplies the odd solution by `i`:
+`u₂(−a, i z) = i u₂(a, z)`. This is Kummer's transformation (DLMF 12.7.13). -/
+theorem parabolicCylinderOdd_neg_I_mul (a z : ℂ) :
+    parabolicCylinderOdd (-a) (I * z) = I * parabolicCylinderOdd a z := by
+  -- `(i z)² = −z²`
+  have h : (I * z) ^ 2 = -z ^ 2 := by rw [mul_pow, I_sq, neg_one_mul]
+  rw [parabolicCylinderOdd_def, parabolicCylinderOdd_eq_exp_mul, h, neg_neg,
+    show -a / 2 + 3 / 4 = 3 / 4 - a / 2 by ring, neg_div, mul_assoc I z, mul_assoc I (z * _)]
 
 end TauCeti
