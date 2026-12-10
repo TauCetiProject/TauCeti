@@ -38,8 +38,7 @@ places of `E`, `n` the rank and `c = 6 N (f n)²`. Suppose that for every `g ∈
 the standard space moved by `(1, g)` has an `E`-basis of vectors of length at most `c`, and that
 every finite adele is within an integral adele of some `a ∈ E` with `w a ≤ (2 f)² N` at every
 infinite place `w`. Then the double coset space `Γ_f \ G_f / K` of the standard genus is finite
-with at most `(1 + 2 c³) ^ (4 f n²)` elements. The approximation matrix built from the inverse
-frame need not be invertible. -/
+with at most `(1 + 2 c³) ^ (4 f n²)` elements. -/
 theorem finite_and_natCard_doubleCosetQuotient_standard_le_of_short_bases (N : ℕ)
     (hshort : ∀ g : finiteAdelicUnitaryGroup E ι, ∃ b : Module.Basis ι E (ι → E), ∀ j,
       b j ∈ (MulOpposite.op (adelicUnitaryGroup.ofFinite E 1 g) • standard E ι).lattice ∧
@@ -64,6 +63,7 @@ theorem finite_and_natCard_doubleCosetQuotient_standard_le_of_short_bases (N : �
     simp [Y]
   let A := (g : GL ι 𝔸ᶠ[E])⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) Y
   choose a ha harch using fun i j ↦ happrox ((↑A⁻¹ : Matrix ι ι 𝔸ᶠ[E]) i j)
+  -- The approximation matrix `Matrix.of a` need not be invertible.
   refine ⟨Y, Matrix.of a, ?_, ?_, ?_⟩
   · have h := (forall_col_mem_lattice_iff
       (MulOpposite.op (adelicUnitaryGroup.ofFinite E 1 g) • standard E ι)
