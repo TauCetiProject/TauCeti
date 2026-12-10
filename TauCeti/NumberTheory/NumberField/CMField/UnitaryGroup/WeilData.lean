@@ -68,6 +68,8 @@ of every global unit multiply to one, which fails for `i ∈ ℚ(i)`.
   extended base inverse different, the Weil lattice times its conjugate is the relative inverse
   different, so its Hermitian trace pairing is integral over `ℤ`.
 * `TauCeti.WeilData.forall_selfDualAddChar_mul_eq_one_iff`: `Ô` is self-dual for `ψ₀`.
+* `TauCeti.WeilData.exists_selfDualAddChar_mul_ne_one`: `ψ₀` separates the finite adeles: a
+  nonzero `x` has a multiple `c x` with `ψ₀(c x) ≠ 1`.
 * `TauCeti.WeilData.forall_selfDualAddChar_star_dotProduct_eq_one_iff`: `Ôⁿ` is self-dual for
   the pairing `ψ₀(y* z)`.
 * `TauCeti.WeilData.selfDualAddChar_eq_one_of_mem`, `TauCeti.WeilData.selfDualAddChar_star`,
@@ -148,12 +150,8 @@ variable {Φ : CMType E} (W : WeilData Φ)
 
 /-- `j` is purely imaginary under every complex embedding. -/
 @[simp]
-theorem re_embedding_j (φ : E →+* ℂ) : (φ W.j).re = 0 := by
-  have h : conj (φ W.j) = -φ W.j := by
-    rw [← complexEmbedding_complexConj, ← star_eq_complexConj, W.star_j, map_neg]
-  have := congrArg Complex.re h
-  rw [Complex.conj_re, Complex.neg_re] at this
-  linarith
+theorem re_embedding_j (φ : E →+* ℂ) : (φ W.j).re = 0 :=
+  re_complexEmbedding_eq_zero_of_complexConj_eq_neg (by rw [← star_eq_complexConj, W.star_j]) φ
 
 /-- **`Im Φ_w(j) = |j|_w`**: `Φ_w(j)` is purely imaginary with positive imaginary part. -/
 @[simp]
@@ -293,6 +291,16 @@ theorem forall_selfDualAddChar_mul_eq_one_iff (z : FiniteAdeleRing (𝓞 E) E) :
   rw [forall_finiteAdeleAddChar_mul_eq_one_iff,
     mem_finiteAdelicIdeal_iff W.scaleIdele W.toFractionalIdeal_scaleIdele,
     Units.inv_mul_cancel_left]
+
+/-- **`ψ₀` separates the finite adeles.** A nonzero finite adele `x` has a multiple `c x` with
+`ψ₀(c x) ≠ 1`, since `Ô` is self-dual for `ψ₀`. -/
+theorem exists_selfDualAddChar_mul_ne_one {x : FiniteAdeleRing (𝓞 E) E} (hx : x ≠ 0) :
+    ∃ c : FiniteAdeleRing (𝓞 E) E, W.selfDualAddChar (c * x) ≠ 1 := by
+  by_contra! h
+  refine hx <| eq_zero_of_forall_algebraMap_mul_mem_integralAdeles fun ξ ↦
+    (W.forall_selfDualAddChar_mul_eq_one_iff _).1 fun u _ ↦ ?_
+  rw [mul_comm, ← mul_assoc]
+  exact h _
 
 /-- `ψ₀` is trivial on `Ô`, which is self-dual for it. -/
 theorem selfDualAddChar_eq_one_of_mem {z : FiniteAdeleRing (𝓞 E) E}

@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Lie.AdjointAction.Basic
+public import Mathlib.Algebra.Lie.OfAssociative
 public import TauCeti.RingTheory.Connection.Contraction
 public import Mathlib.RingTheory.Kaehler.Basic
 
@@ -15,6 +17,8 @@ Contracting the one-forms of a Kähler-valued connection against a derivation gi
 covariant derivative on the module. `TauCeti.ModuleConnection.evalDerivation` is linear in
 the derivation over the algebra and linear in the section over the base. Its Leibniz rule
 identifies the correction term for multiplying a section by a scalar.
+`evalDerivation_lie_smul_one` and `ad_evalDerivation_pow_apply_smul_one` express
+this rule and its iterates as commutators with scalar multiplication.
 
 ## References
 
@@ -53,6 +57,38 @@ theorem evalDerivation_leibniz (c : ModuleConnection (KaehlerDifferential.D R A)
     (D : Derivation R A A) (a : A) (m : M) :
     c.evalDerivation D (a • m) = a • c.evalDerivation D m + D a • m := by
   simp [evalDerivation_eq_contract, Derivation.liftKaehlerDifferential_comp_D]
+
+section Commutator
+
+variable {M' : Type*} [AddCommGroup M'] [Module A M'] [Module R M']
+  [IsScalarTower R A M']
+
+attribute [local instance 100] LieRing.ofAssociativeRing
+
+/-- Commuting the covariant derivative along `D` with multiplication by `a` gives
+multiplication by `D a`. -/
+theorem evalDerivation_lie_smul_one (c : ModuleConnection (KaehlerDifferential.D R A) M')
+    (D : Derivation R A A) (a : A) :
+    ⁅c.evalDerivation D, a • (1 : Module.End R M')⁆ = D a • (1 : Module.End R M') := by
+  ext x
+  simp only [Ring.lie_def, mul_apply_eq_comp, LinearMap.sub_apply,
+    LinearMap.smul_apply, one_apply_eq_self, c.evalDerivation_leibniz,
+    add_sub_cancel_left]
+
+/-- Iterating the commutator with the covariant derivative along `D` differentiates
+the scalar multiplication endomorphism by the corresponding iterate of `D`. -/
+theorem ad_evalDerivation_pow_apply_smul_one
+    (c : ModuleConnection (KaehlerDifferential.D R A) M')
+    (D : Derivation R A A) (a : A) (n : ℕ) :
+    (LieAlgebra.ad R _ (c.evalDerivation D) ^ n) (a • (1 : Module.End R M')) =
+      ((D.toLinearMap ^ n) a) • (1 : Module.End R M') := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp only [pow_succ', mul_apply_eq_comp, ih, LieAlgebra.ad_apply,
+      c.evalDerivation_lie_smul_one, Derivation.coeFn_coe]
+
+end Commutator
 
 /-- Every covariant derivative vanishes on a section whose connection is zero. -/
 theorem evalDerivation_apply_eq_zero_of_apply_eq_zero

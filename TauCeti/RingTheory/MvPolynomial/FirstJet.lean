@@ -7,7 +7,12 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.TrivSqZeroExt.Basic
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.Ideal.Maps
+public import Mathlib.RingTheory.MvPolynomial.Ideal
+
+import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
+import TauCeti.RingTheory.MvPolynomial.Ideal
 
 /-!
 # First jets of multivariate polynomials
@@ -42,6 +47,11 @@ at `P`. Over a field, the ideals of distinct points, and their squares, are copr
 * `TauCeti.sub_sum_mem_ker_eval_sq`: the first-order Taylor expansion modulo `𝔪_P²`.
 * `TauCeti.jetAlgebra_surjective`, `TauCeti.ker_jetAlgebra`: the first jet is surjective with
   kernel `𝔪_P²`.
+* `TauCeti.sum_mul_X_sub_C_mem_ker_eval_sq_iff`: `∑ⱼ aⱼ (Xⱼ - Pⱼ) ∈ 𝔪_P²` exactly when every
+  `aⱼ` vanishes at `P`; `TauCeti.det_mem_ker_eval_pow_card`: so a square matrix whose rows are
+  such relations has its determinant in `𝔪_P ^ n`.
+* `TauCeti.det_mem_pow_card_idealOfVars`: at `P = 0`, a square matrix carrying the variables into
+  the square of the ideal of the variables has its determinant in its `n`-th power.
 * `TauCeti.isCoprime_ker_eval`, `TauCeti.isCoprime_ker_eval_sq`: the ideals of two distinct points
   over a field, and their squares, are coprime.
 
@@ -212,6 +222,39 @@ theorem ker_jetAlgebra [Finite σ] (P : σ → R) :
     rw [RingHom.mem_ker] at hf hg ⊢
     rw [map_mul, jetAlgebra_apply, jetAlgebra_apply, hf, hg]
     simp
+
+omit [DecidableEq σ] in
+/-- **Linear relations modulo `𝔪_P²`.** A combination `∑ⱼ aⱼ (Xⱼ - Pⱼ)` lies in the square of the
+ideal of `P` exactly when every coefficient `aⱼ` vanishes at `P`: the classes of the `Xⱼ - Pⱼ`
+in `𝔪_P / 𝔪_P²` admit no relation with a coefficient not vanishing at `P`. -/
+theorem sum_mul_X_sub_C_mem_ker_eval_sq_iff [Fintype σ] (P : σ → R)
+    (a : σ → MvPolynomial σ R) :
+    ∑ j, a j * (X j - C (P j)) ∈ RingHom.ker (eval P) ^ 2 ↔ ∀ j, a j ∈ RingHom.ker (eval P) := by
+  classical
+  -- the gradient at `P` of the combination is the vector of values `aⱼ(P)`
+  rw [← ker_jetAlgebra, RingHom.mem_ker, jetAlgebra_eq_zero_iff]
+  simp [Derivation.leibniz, pderiv_X, Pi.single_apply, apply_ite (eval P)]
+
+/-- **Determinants of relations modulo `𝔪_P²`.** A square matrix `A` whose rows carry the
+`Xⱼ - Pⱼ` into the square of the ideal of `P`, `∑ⱼ Aᵢⱼ (Xⱼ - Pⱼ) ∈ 𝔪_P²` for every `i`, has
+its entries in `𝔪_P`, so its determinant lies in `𝔪_P ^ n`, `n` the number of variables. -/
+theorem det_mem_ker_eval_pow_card [Fintype σ] (P : σ → R)
+    {A : Matrix σ σ (MvPolynomial σ R)}
+    (hA : ∀ i, ∑ j, A i j * (X j - C (P j)) ∈ RingHom.ker (eval P) ^ 2) :
+    A.det ∈ RingHom.ker (eval P) ^ Fintype.card σ :=
+  Matrix.det_mem_pow_card A fun i ↦ (sum_mul_X_sub_C_mem_ker_eval_sq_iff P (A i)).1 (hA i)
+
+/-- **Determinants of relations among the variables.** The case `P = 0` of
+`TauCeti.det_mem_ker_eval_pow_card`: a square matrix `A` carrying the variables into the square of
+the ideal of the variables, `∑ⱼ Aᵢⱼ Xⱼ ∈ (Xⱼ)²` for every `i`, has its determinant in
+`(Xⱼ) ^ n`, `n` the number of variables. -/
+theorem det_mem_pow_card_idealOfVars [Fintype σ] {A : Matrix σ σ (MvPolynomial σ R)}
+    (hA : ∀ i, ∑ j, A i j * X j ∈ idealOfVars σ R ^ 2) :
+    A.det ∈ idealOfVars σ R ^ Fintype.card σ := by
+  have hker : RingHom.ker (eval (0 : σ → R)) = idealOfVars σ R := by
+    rw [eval_zero, ker_constantCoeff]
+  rw [← hker]
+  exact det_mem_ker_eval_pow_card 0 fun i ↦ by simpa [ker_constantCoeff] using hA i
 
 end JetAlgebra
 

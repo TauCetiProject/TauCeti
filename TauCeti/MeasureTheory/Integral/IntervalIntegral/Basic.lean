@@ -40,6 +40,10 @@ not belong to any particular application.
 * `TauCeti.intervalIntegral.norm_sub_sub_integral_le`: the defect `a₂ - a₁ - ∫ g` from an integral
   equation changes by at most the changes of the endpoint values plus `δ |t₂ - t₁|` when the
   integrand changes by at most `δ`.
+* `TauCeti.intervalIntegral.abs_integral_le_of_abs_le_const`: a real function bounded by `C` in
+  absolute value on `uIoc a b` has integral over `a..b` bounded by `C * |b - a|` in absolute value.
+* `TauCeti.intervalIntegral.integral_mul_le_mul_of_le_of_integral_le`: if `0 ≤ β` and `y ≤ Y` on
+  `[a, b]`, with `0 ≤ Y` and `∫ₐᵇ β ≤ B`, then `∫ₐᵇ β y ≤ Y B`.
 * `TauCeti.intervalIntegral.norm_sub_smul_sub_integral_le`: bounding
   `‖(v - u) • c - ∫ t in u..v, g t‖` by `C * |v - u|` when `‖c - g t‖ ≤ C` on `uIoc u v`.
 * `TauCeti.intervalIntegral.sum_integral_lineMap_div`: splitting an interval integral over `a..b`
@@ -50,6 +54,8 @@ not belong to any particular application.
   everywhere on `Ι a b` eventually along `l` and `B i → 0`, then `∫ x in a..b, F i x ∂μ → 0`.
 * `TauCeti.intervalIntegral.eq_zero_of_tendsto_average_const`: a constant whose time averages
   `T⁻¹ ∫₀ᵀ c dt` tend to `0` vanishes.
+* `TauCeti.intervalIntegral.integral_eq_integral_Ioo_of_le`: for `a ≤ b` and a measure vanishing
+  on singletons, the integral over `a..b` is the integral over `Ioo a b`.
 * `TauCeti.intervalIntegral.integral_eq_zero_of_forall_lt`: for `b ≤ a` and a measure vanishing
   on singletons, the integral over `a..b` of a function vanishing on `(-∞, a)` is zero.
 * `TauCeti.intervalIntegral_sub_intervalAverage`: subtracting its average over `a..b` from a
@@ -133,6 +139,17 @@ theorem IntervalIntegrable.conj {K : Type*} [RCLike K] {f : ℝ → K}
 namespace TauCeti
 
 namespace intervalIntegral
+
+open Filter in
+/-- If `f` is not interval integrable on `a..b` with `a ≤ b`, then its primitive from `a`
+is eventually zero at positive infinity. -/
+theorem eventually_integral_eq_zero_of_not_intervalIntegrable {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {a b : ℝ} (hab : a ≤ b)
+    (h : ¬IntervalIntegrable f volume a b) : ∀ᶠ x in atTop, ∫ t in a..x, f t = 0 := by
+  filter_upwards [eventually_ge_atTop b] with x hx
+  exact intervalIntegral.integral_undef fun hi ↦ h (hi.mono_set
+    (uIcc_subset_uIcc_left (mem_uIcc_of_le hab hx)))
+
 
 /-- For a real weight of constant weak sign almost everywhere on the interval, replacing the
 weight by its absolute value preserves the norm of the integral. -/
@@ -285,6 +302,28 @@ theorem norm_sub_sub_integral_le {E : Type*} [NormedAddCommGroup E] [NormedSpace
       (∫ t in t₁..t₂, (g t - g' t)),
     norm_sub_le ((b₂ - b₁ - ∫ t in t₁..t₂, g' t) + (a₂ - b₂)) (a₁ - b₁),
     norm_add_le (b₂ - b₁ - ∫ t in t₁..t₂, g' t) (a₂ - b₂)]
+
+/-- A real function bounded by `C` in absolute value on `uIoc a b` has integral over `a..b`
+bounded by `C * |b - a|` in absolute value. -/
+theorem abs_integral_le_of_abs_le_const {f : ℝ → ℝ} {a b C : ℝ}
+    (hf : ∀ t ∈ uIoc a b, |f t| ≤ C) : |∫ t in a..b, f t| ≤ C * |b - a| := by
+  simpa only [Real.norm_eq_abs] using
+    _root_.intervalIntegral.norm_integral_le_of_norm_le_const fun t ht ↦
+      (Real.norm_eq_abs (f t)).trans_le (hf t ht)
+
+/-- If `0 ≤ β` and `y ≤ Y` on `[a, b]`, with `0 ≤ Y` and `∫ₐᵇ β ≤ B`, then `∫ₐᵇ β y ≤ Y B`. -/
+theorem integral_mul_le_mul_of_le_of_integral_le {y β : ℝ → ℝ} {μ : Measure ℝ} {a b B Y : ℝ}
+    (hab : a ≤ b) (hβ : IntervalIntegrable β μ a b)
+    (hβy : IntervalIntegrable (fun r ↦ β r * y r) μ a b) (hβ₀ : ∀ r ∈ Icc a b, 0 ≤ β r)
+    (hβB : ∫ r in a..b, β r ∂μ ≤ B) (hY₀ : 0 ≤ Y) (hY : ∀ r ∈ Icc a b, y r ≤ Y) :
+    ∫ r in a..b, β r * y r ∂μ ≤ Y * B := by
+  calc _ ≤ ∫ r in a..b, β r * Y ∂μ :=
+        _root_.intervalIntegral.integral_mono_on hab hβy (hβ.mul_const _)
+          fun r hr ↦ mul_le_mul_of_nonneg_left (hY r hr) (hβ₀ r hr)
+    _ ≤ B * Y := by
+      rw [_root_.intervalIntegral.integral_mul_const]
+      exact mul_le_mul_of_nonneg_right hβB hY₀
+    _ = Y * B := mul_comm _ _
 
 /-- For an even function `f : ℂ → ℂ`, the integral `∫ t in a..b, z f(tz)` is odd in `z`:
 `∫ t in a..b, (−z) f(t(−z)) = −∫ t in a..b, z f(tz)`. -/
@@ -665,6 +704,12 @@ open scoped Interval
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f : ℝ → E} {μ : Measure ℝ}
   [NullSingletonClass μ] {a b s t : ℝ}
+
+/-- For a measure without mass at points and `a ≤ b`, the interval integral over `a..b` is the
+integral over the open interval `Ioo a b`. -/
+theorem integral_eq_integral_Ioo_of_le (hab : a ≤ b) :
+    ∫ x in a..b, f x ∂μ = ∫ x in Ioo a b, f x ∂μ := by
+  rw [_root_.intervalIntegral.integral_of_le hab, integral_Ioc_eq_integral_Ioo]
 
 /-- For a measure without mass at points, the integral of `f` between two points of `[a, b]` is
 bounded by the `L¹(a, b)` norm of `f`. -/

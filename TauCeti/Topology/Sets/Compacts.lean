@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Category.Preorder
+public import Mathlib.CategoryTheory.Limits.Lattice
 public import Mathlib.Topology.Maps.Proper.Basic
 public import Mathlib.Topology.Sets.BaseChangeNhds
 public import Mathlib.Topology.Sets.Compacts
 public import Mathlib.Topology.Compactness.LocallyCompact
+public import TauCeti.Topology.Sets.Opens
 
 /-!
 # Images and preimages of compact sets
@@ -35,7 +37,11 @@ compact set has one, and a compact neighbourhood of `K` is one of every smaller 
 (`TopologicalSpace.Compacts.compactNhds_anti`). Open sets containing two compact sets
 together contain their union (`TopologicalSpace.Compacts.coe_sup_subset_coe_sup`). In an R₁
 space, for instance a Hausdorff space, a compact set covered by two open sets is the union of two
-compact sets, one inside each of them (`TopologicalSpace.Compacts.exists_sup_eq_of_subset_union`).
+compact sets, one inside each of them (`TopologicalSpace.Compacts.exists_sup_eq_of_subset_union`),
+and a compact set covered by any family of open sets lies under the union of finitely many compact
+sets, each inside a member of the family
+(`TopologicalSpace.Compacts.exists_finset_le_sup_of_subset_iUnion`).
+The coercion of compact sets to sets is a monotone map (`TopologicalSpace.Compacts.coeOrderHom`).
 In a Hausdorff space, viewing a compact set as a closed set is monotone, and so a functor
 (`TopologicalSpace.Compacts.toClosedsFunctor`). In a
 locally compact space, a closed set disjoint from a compact set `K` misses some compact
@@ -46,6 +52,10 @@ A compact open set is nonempty exactly when it is not `⊥`
 `TopologicalSpace.Compacts.mem_inf_compl_toCloseds` describes the intersection of an open set with
 the open complement of a compact set of a Hausdorff space. Finally, inducing maps pull back compact
 sets contained in their range (`IsInducing.preimageCompacts`).
+
+In a compact Hausdorff space, a finite categorical product of compact sets is their intersection
+(`TopologicalSpace.Compacts.coe_piObj`), so it lies in the product of any open sets containing
+its factors (`TopologicalSpace.Compacts.coe_piObj_subset_piObj`).
 -/
 
 public section
@@ -194,6 +204,27 @@ lemma exists_sup_eq_of_subset_union [R1Space α] {K : Compacts α} {U V : Set α
   obtain ⟨K₁, K₂, hK₁, hK₂, h₁, h₂, hK⟩ := K.isCompact.binary_compact_cover hU hV h
   exact ⟨⟨K₁, hK₁⟩, ⟨K₂, hK₂⟩, h₁, h₂, Compacts.ext hK.symm⟩
 
+/-- In an `R₁` space, for instance a Hausdorff space, a compact set `K` covered by a family `U` of
+open sets lies under the union of finitely many compact sets, each inside a member of `U`. -/
+lemma exists_finset_le_sup_of_subset_iUnion [R1Space α] {ι : Type*} {U : ι → Opens α}
+    {K : Compacts α} (hK : (K : Set α) ⊆ ⋃ i, (U i : Set α)) :
+    ∃ (t : Finset ι) (L : ι → Compacts α), (∀ i, (L i : Set α) ⊆ U i) ∧ K ≤ t.sup L := by
+  obtain ⟨t, ht⟩ := K.isCompact.elim_finite_subcover (fun i ↦ (U i : Set α))
+    (fun i ↦ (U i).isOpen) hK
+  obtain ⟨L, hL, hLU, hKL⟩ := K.isCompact.finite_compact_cover t _ (fun i _ ↦ (U i).isOpen) ht
+  refine ⟨t, fun i ↦ ⟨L i, hL i⟩, hLU, ?_⟩
+  rw [← SetLike.coe_subset_coe, Compacts.coe_finset_sup, Finset.sup_set_eq_biUnion, hKL]
+  exact subset_rfl
+
+variable (α) in
+/-- The coercion `K ↦ (K : Set α)` of compact sets to sets, as a monotone map. -/
+@[expose] def coeOrderHom : Compacts α →o Set α :=
+  ⟨SetLike.coe, fun _ _ ↦ id⟩
+
+@[simp]
+lemma coeOrderHom_apply (K : Compacts α) : coeOrderHom α K = (K : Set α) :=
+  (rfl)
+
 lemma toCloseds_mono [T2Space α] : Monotone (Compacts.toCloseds (α := α)) :=
   fun _ _ h ↦ h
 
@@ -243,6 +274,30 @@ lemma exists_map_le_of_mem_compactNhds {f : α → β} (hf : Continuous f) {K : 
   ⟨K', hK', subset_of_mem_compactNhds hL'⟩
 
 end CompactNhds
+
+section PiObj
+
+open CategoryTheory Limits
+
+variable [CompactSpace α] [T2Space α] {J : Type*} [Finite J]
+
+/-- In a compact Hausdorff space, a finite product of compact sets, in the category of compact
+sets, is their intersection. -/
+@[simp, norm_cast]
+theorem coe_piObj (K : J → Compacts α) : ((∏ᶜ K : Compacts α) : Set α) = ⋂ j, (K j : Set α) := by
+  let L : Compacts α :=
+    ⟨⋂ j, (K j : Set α), (isClosed_iInter fun j ↦ (K j).isCompact.isClosed).isCompact⟩
+  exact (Set.subset_iInter fun j ↦ leOfHom (Pi.π K j)).antisymm
+    (leOfHom (Pi.lift fun j ↦ homOfLE (Set.iInter_subset _ j) : L ⟶ ∏ᶜ K))
+
+/-- A finite product of compact sets lies in the product of open sets containing them: both are
+the intersections of their factors. -/
+theorem coe_piObj_subset_piObj {K : J → Compacts α} {U : J → Opens α}
+    (h : ∀ j, (K j : Set α) ⊆ U j) : ((∏ᶜ K : Compacts α) : Set α) ⊆ (∏ᶜ U : Opens α) := by
+  rw [coe_piObj, Opens.coe_piObj]
+  exact Set.iInter_mono h
+
+end PiObj
 
 end TopologicalSpace.Compacts
 

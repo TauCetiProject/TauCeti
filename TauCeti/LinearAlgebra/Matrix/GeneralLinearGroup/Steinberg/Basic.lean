@@ -451,6 +451,11 @@ theorem congrIndex_x (e : ι ≃ κ) {i j : ι} (hij : i ≠ j) (a : R) :
     congrIndex e (x hij a) = x (e.injective.ne hij) a :=
   mapIndex_x e.toEmbedding hij a
 
+/-- Reindexing along an equivalence `e` is reindexing along the embedding `e.toEmbedding`. -/
+theorem congrIndex_toMonoidHom (e : ι ≃ κ) :
+    (congrIndex (R := R) e).toMonoidHom = mapIndex e.toEmbedding :=
+  MonoidHom.ext fun _ ↦ rfl
+
 @[simp]
 theorem congrIndex_symm (e : ι ≃ κ) :
     (congrIndex (R := R) e).symm = congrIndex e.symm :=

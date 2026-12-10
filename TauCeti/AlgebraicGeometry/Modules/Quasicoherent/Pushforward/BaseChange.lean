@@ -114,12 +114,11 @@ private theorem bijective_pushforwardBaseChange_app_app_aux (H : IsPullback g' f
   -- the two pullbacks of sections.
   let φ : Γ((pullback g).obj N, W') →ₗ[Γ(S', W')]
       Γ((pushforward f').obj ((pullback g').obj M), W') :=
-    { toFun := ((pushforwardBaseChange H.toCommSq).app M).app W'
-      map_add' := map_add _
-      map_smul' := Hom.app_smul _ }
-  exact IsBaseChange.bijective_of_comp_eq hα hβ φ fun s ↦
-    (pushforwardBaseChange_app_app_pullbackSectionsLE H.toCommSq M W W' h s).trans
-      (Scheme.Hom.pullbackSectionsLEBaseLinear_apply g' M _ h _ _ _ s).symm
+    ((pushforwardBaseChange H.toCommSq).app M).appₗ W'
+  rw [← Hom.coe_appₗ]
+  exact IsBaseChange.bijective_of_comp_eq hα hβ φ fun s ↦ (Hom.appₗ_apply _ W' _).trans
+    ((pushforwardBaseChange_app_app_pullbackSectionsLE H.toCommSq M W W' h s).trans
+      (Scheme.Hom.pullbackSectionsLEBaseLinear_apply g' M _ h _ _ _ s).symm)
 
 /-- **Flat base change on sections over affine opens.** For a cartesian square
 `g' ≫ f = f' ≫ g` with `f` quasi-compact and quasi-separated and `g` flat, a quasi-coherent sheaf

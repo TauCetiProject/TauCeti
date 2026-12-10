@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative
+public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Equivariant
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.Gauge
 
 /-!
@@ -24,13 +24,12 @@ transformation `u` acts on sections of `V` by `ρ(u) [p, v] = [p, u(p) v]`
 at every point where `σ` is differentiable
 (`TauCeti.AssociatedBundle.covariantDerivative_mpullback_gaugeMap_inv_gaugeAction`).
 
-The proof needs no computation in the Lie algebra. Near `x` write `σ = [s, w]` along a local
-section `s` of `P`. Then `ρ(u) σ = [Φ_u ∘ s, w]`, and the local potential of `u · A` along
-`Φ_u ∘ s` is the pullback of `A` along `Φ_{u⁻¹} ∘ Φ_u ∘ s = s`. The local expression
-`∇^A [s, w] = [s, dw + (s^* A)_F w]` of the induced connection
-(`TauCeti.AssociatedBundle.covariantDerivative_apply_of_eventuallyEq_mk`), applied along `s` and
-along `Φ_u ∘ s`, gives the same coefficient `dw + (s^* A)_F w` in the frames `s` and `Φ_u ∘ s`; and
-`ρ(u)` carries the class in the first frame to the class in the second.
+The proof needs no computation in the Lie algebra. The automorphism `Φ_u` of `P` is equivariant
+along the identity of `G`, `ρ(u)` is the identification `[p, v] ↦ [Φ_u p, v]` it induces, and
+`Φ_u^* (u · A) = A`. So the result is the case of the naturality of induced covariant derivatives
+along morphisms of principal bundles where the structure-group homomorphism `G →* G` is the
+identity (`MonoidHom.id G`) and the bundle map is `Φ_u`
+(`TauCeti.AssociatedBundle.covariantDerivative_equivOfEquivariant`).
 
 For a commutative structure group, such as the circle group of a Hermitian line bundle, the
 transformed connection is `u · A = A + (u⁻¹)^* θ`
@@ -54,7 +53,7 @@ public section
 
 noncomputable section
 
-open Bundle Function Manifold MulOpposite TauCeti.PrincipalBundle
+open Bundle Function Manifold MulOpposite TauCeti.ManifoldTotalSpace TauCeti.PrincipalBundle
 open scoped ContDiff Manifold Topology
 
 namespace TauCeti.AssociatedBundle
@@ -89,47 +88,27 @@ theorem covariantDerivative_mpullback_gaugeMap_inv_gaugeAction
         (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u⁻¹.property)) A)
         (fun y ↦ gaugeAction ℝ F y u (σ y)) x v =
       gaugeAction ℝ F x u (covariantDerivative A σ x v) := by
-  have := fun b ↦ nonempty_fiber_of_nonempty G P b
-  -- Near `x`, `σ = [s, w]` with `s` the preferred section of `P` at `x`.
-  set s : ∀ y, P y := fun y ↦ (trivializationAt G P x).symm y 1
-  set w : B → F := fun y ↦ (trivializationAt F (AssociatedBundle G P F) x ⟨y, σ y⟩).2
-  have hs : MDifferentiableAt IB (IB.prod IG)
-      (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) x := by
-    rw [← preferredSection_def]
-    exact mdifferentiableAt_preferredSection x
-  have hw : MDifferentiableAt IB 𝓘(ℝ, F) w x := (mdifferentiableAt_section IB σ).1 hσ
-  have hσs : ∀ᶠ y in 𝓝 x, σ y = mk G (s y) (w y) :=
-    eventually_eq_mk_symm_one_trivializationAt_snd (mem_baseSet_trivializationAt G P x) σ
-  -- The gauge transform of `σ` is `[s', w]` for the local section `s' = Φ_u ∘ s` of `P`.
-  set s' : ∀ y, P y := fun y ↦ (gaugeEquiv u).toEquiv y (s y)
-  have hs's : (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s' y⟩) =
-      gaugeMap u ∘ fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩ :=
-    funext fun y ↦ homeomorph_gaugeEquiv_toEquiv u y (s y)
-  have hs' : MDifferentiableAt IB (IB.prod IG)
-      (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s' y⟩) x := by
-    rw [hs's]
-    exact ((contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)) _).mdifferentiableAt
-      (by simp) |>.comp x hs
-  have huσ : ∀ᶠ y in 𝓝 x, gaugeAction ℝ F y u (σ y) = mk G (s' y) (w y) := by
-    filter_upwards [hσs] with y hy
-    rw [hy, gaugeAction_apply, PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk]
-  -- The local potential of `(Φ_{u⁻¹})^* A` along `s'` is that of `A` along `Φ_{u⁻¹} ∘ s' = s`.
-  have hpot : mpullback (F := EG) IB (IB.prod IG)
-      (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s' y⟩)
-        (SmoothForm.mpullback (gaugeMap ↑u⁻¹)
-          (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u⁻¹.property)) A).val x =
-      mpullback (F := EG) IB (IB.prod IG)
-        (fun y ↦ ManifoldTotalSpace.homeomorph G P ⟨y, s y⟩) A.val x := by
-    rw [SmoothForm.coe_mpullback, ← mpullback_comp_at hs'
-      (((contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u⁻¹.property)) _).mdifferentiableAt
-        (by simp)), hs's, ← Function.comp_assoc]
-    congr 1
-    funext y
-    rw [Function.comp_apply, Function.comp_apply, ← coe_gaugeDiffeomorph, ← coe_gaugeDiffeomorph,
-      ← gaugeDiffeomorph_symm, Diffeomorph.symm_apply_apply]
-  -- Both sides are the class of the same coefficient, in the frame `s'`.
-  rw [covariantDerivative_apply_of_eventuallyEq_mk (hA.mpullback_gaugeMap u⁻¹.property) hs' hw huσ,
-    covariantDerivative_apply_of_eventuallyEq_mk hA hs hw hσs, hpot, gaugeAction_apply,
-    PrincipalBundle.Equiv.associatedContinuousLinearEquiv_mk]
+  -- This is naturality along `Φ_u`, an equivariant map along the identity of `G`.
+  set φ : ∀ b, P b → P b := fun b ↦ (gaugeEquiv u).toEquiv b
+  have hφu : fiberwiseMap (F := G) (F' := G) φ = gaugeMap (u : ManifoldTotalSpace G P → G) :=
+    fiberwiseMap_gaugeEquiv_toEquiv u
+  have hφs : ContMDiff (IB.prod IG) (IB.prod IG) ∞ (fiberwiseMap (F := G) (F' := G) φ) :=
+    hφu ▸ contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u.property)
+  -- `Φ_u^* (Φ_{u⁻¹})^* A = A`.
+  have hAA' : SmoothForm.mpullback _ hφs (SmoothForm.mpullback (gaugeMap ↑u⁻¹)
+      (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup u⁻¹.property)) A) =
+      SmoothForm.mapCoeff (F := EG) (G := EG) ((MonoidHom.id G).groupLieAlgebraMap IG IG) A := by
+    -- `dρ = id`, read as a map `EG →L[ℝ] EG` of coefficients.
+    rw [show ((MonoidHom.id G).groupLieAlgebraMap IG IG : EG →L[ℝ] EG) =
+        ContinuousLinearMap.id ℝ EG from MonoidHom.groupLieAlgebraMap_id,
+      SmoothForm.mapCoeff_id, LinearMap.id_apply, SmoothForm.mpullback_mpullback,
+      SmoothForm.mpullback_congr _ contMDiff_id ?_, SmoothForm.mpullback_id, LinearMap.id_apply]
+    funext z
+    rw [hφu, Function.comp_apply, ← coe_gaugeDiffeomorph, ← coe_gaugeDiffeomorph,
+      ← gaugeDiffeomorph_symm, Diffeomorph.symm_apply_apply, id]
+  have h := covariantDerivative_equivOfEquivariant (MonoidHom.id G) mdifferentiableAt_id φ
+    (fun b p g ↦ (gaugeEquiv u).map_smul b p g) hφs (fun _ _ ↦ rfl) hA
+    (hA.mpullback_gaugeMap u⁻¹.property) hAA' hσ v
+  simpa only [gaugeAction_apply, PrincipalBundle.Equiv.coe_associatedContinuousLinearEquiv] using h
 
 end TauCeti.AssociatedBundle

@@ -37,7 +37,11 @@ class of a rational divisor (Poonen–Stoll, Section 8).
 The period governs the torsors `Picᵈ_{X/S}` under `Pic⁰_{X/S}` (`isTorsor_picardComponent`): when
 these components are representable, `picardComponent f d` has a section over `S` exactly when the
 period divides `d` (`exists_section_picardComponent_iff`), equivalently when its class in
-`Sheaf.NonabelianH1` is trivial (`mk_toTorsor_picardComponent_eq_one_iff`).
+`Sheaf.NonabelianH1` is trivial (`mk_toTorsor_picardComponent_eq_one_iff`). When every component
+is representable, the class of `Picⁿ_{X/S}` is the `n`-th power of the class of `Pic¹_{X/S}`
+under the contracted product (`mk_toTorsor_picardComponent_one_pow`), so **the class of
+`Pic¹_{X/S}` has order the period** (`orderOf_mk_toTorsor_picardComponent_one`), which divides the
+index.
 
 ## Main declarations
 
@@ -58,7 +62,11 @@ period divides `d` (`exists_section_picardComponent_iff`), equivalently when its
   bundle on `X` is the degree of a rational divisor class, so the period divides it;
 * `TauCeti.AlgebraicGeometry.exists_section_picardComponent_iff`,
   `TauCeti.AlgebraicGeometry.mk_toTorsor_picardComponent_eq_one_iff`: `Picᵈ_{X/S}` has a section,
-  equivalently is the trivial torsor, exactly when the period divides `d`.
+  equivalently is the trivial torsor, exactly when the period divides `d`;
+* `TauCeti.AlgebraicGeometry.mk_toTorsor_picardComponent_one_pow`: the class of `Picⁿ_{X/S}` is
+  the `n`-th power of the class of `Pic¹_{X/S}`;
+* `TauCeti.AlgebraicGeometry.orderOf_mk_toTorsor_picardComponent_one`: the class of `Pic¹_{X/S}`
+  has order the period.
 
 ## References
 
@@ -279,6 +287,42 @@ theorem mk_toTorsor_picardComponent_eq_one_iff [HasPicardComponent f 0] :
   rw [GroupScheme.mk_toTorsor_eq_one_iff, exists_section_picardComponent_iff]
 
 end Torsor
+
+section TorsorClass
+
+variable [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f]
+  [∀ d, HasPicardComponent f d] [HasWeakSheafify (Scheme.fppfTopology.over S) (Type (max u w))]
+  [(Scheme.fppfTopology.over S).WEqualsLocallyBijective (Type (max u w))]
+
+/-- **The class of `Picⁿ_{X/S}` is the `n`-th power of the class of `Pic¹_{X/S}`** in the
+commutative monoid of `Pic⁰_{X/S}`-torsor classes under the contracted product. -/
+theorem mk_toTorsor_picardComponent_one_pow (n : ℕ) :
+    Sheaf.NonabelianH1.mk (GrothendieckTopology.IsTorsor.toTorsor.{w}
+        (isTorsor_picardComponent f 1)) ^ n =
+      Sheaf.NonabelianH1.mk (GrothendieckTopology.IsTorsor.toTorsor.{w}
+        (isTorsor_picardComponent f n)) := by
+  induction n with
+  | zero =>
+    rw [pow_zero, eq_comm, mk_toTorsor_picardComponent_eq_one_iff, Nat.cast_zero]
+    exact dvd_zero _
+  | succ n ih =>
+    rw [pow_succ, ih, mk_toTorsor_picardComponent_mul_mk_toTorsor_picardComponent, Nat.cast_succ]
+
+/-- **The class of `Pic¹_{X/S}` has order the period** (Poonen–Stoll, Section 8; Milne, III,
+Remark 1.11): in the commutative monoid of `Pic⁰_{X/S}`-torsor classes under the contracted
+product, the order of the class of `Pic¹_{X/S}` is the period of `f`, the gcd of the degrees of the
+`S`-rational divisor classes. In particular it divides the index (`curvePeriod_dvd_curveIndex`). -/
+theorem orderOf_mk_toTorsor_picardComponent_one :
+    orderOf (Sheaf.NonabelianH1.mk (GrothendieckTopology.IsTorsor.toTorsor.{w}
+      (isTorsor_picardComponent f 1))) = curvePeriod f := by
+  have h (n : ℕ) : Sheaf.NonabelianH1.mk (GrothendieckTopology.IsTorsor.toTorsor.{w}
+      (isTorsor_picardComponent f 1)) ^ n = 1 ↔ curvePeriod f ∣ n := by
+    rw [mk_toTorsor_picardComponent_one_pow, mk_toTorsor_picardComponent_eq_one_iff,
+      Int.natCast_dvd_natCast]
+  exact Nat.dvd_antisymm (orderOf_dvd_of_pow_eq_one ((h _).2 dvd_rfl))
+    ((h _).1 (pow_orderOf_eq_one _))
+
+end TorsorClass
 
 end
 

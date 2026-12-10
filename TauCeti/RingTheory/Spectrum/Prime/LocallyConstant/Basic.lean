@@ -58,6 +58,9 @@ the labelled fibres.
   `M = ⨁ₐ eₐ • M` of an arbitrary `R`-module.
 * `PrimeSpectrum.projective_smul_top_fiberIdempotent`: each piece `eₐ • M` of a projective module
   is projective.
+* `PrimeSpectrum.algebraMap_atPrime_fiberIdempotent`,
+  `PrimeSpectrum.algebraMap_atPrime_sum_mul_fiberIdempotent`: evaluating a fibre idempotent and a
+  fibre-idempotent combination in any localization at `p`.
 * `PrimeSpectrum.algebraMap_residueField_fiberIdempotent`: evaluating a fibre idempotent in the
   residue field at `p` yields `1` on the matching fibre and `0` elsewhere.
 * `PrimeSpectrum.algebraMap_residueField_sum_mul_fiberIdempotent`,
@@ -205,19 +208,43 @@ theorem isInternal_smul_top_fiberIdempotent [DecidableEq α] (M : Type*) [AddCom
     DirectSum.IsInternal fun a : s ↦ fiberIdempotent hf a • (⊤ : Submodule R M) :=
   TauCeti.isInternal_smul_top (completeOrthogonalIdempotents_fiberIdempotent hf hs)
 
+/-- In any localization `L` of `R` at a prime `p`, `fiberIdempotent hf c` maps to `1` if `f p = c`
+and `0` otherwise. -/
+theorem algebraMap_atPrime_fiberIdempotent (c : α) (p : PrimeSpectrum R) {L : Type*}
+    [CommRing L] [Algebra R L] [IsLocalization.AtPrime L p.asIdeal] [Decidable (f p = c)] :
+    algebraMap R L (fiberIdempotent hf c) = if f p = c then 1 else 0 := by
+  have he := isIdempotentElem_fiberIdempotent hf c
+  have hmul : algebraMap R L (fiberIdempotent hf c) *
+      (1 - algebraMap R L (fiberIdempotent hf c)) = 0 :=
+    (he.map (algebraMap R L)).mul_one_sub_self
+  split_ifs with h
+  · have hmem : fiberIdempotent hf c ∈ p.asIdeal.primeCompl := by
+      rw [Ideal.mem_primeCompl_iff, fiberIdempotent_mem_iff]; exact not_not.mpr h
+    exact (sub_eq_zero.mp ((IsLocalization.map_units L ⟨_, hmem⟩).mul_right_eq_zero.mp hmul)).symm
+  · have hmem : 1 - fiberIdempotent hf c ∈ p.asIdeal.primeCompl := by
+      rw [Ideal.mem_primeCompl_iff, he.one_sub_mem_iff_notMem, not_not, fiberIdempotent_mem_iff]
+      exact h
+    exact (by simpa only [map_sub, map_one] using
+      IsLocalization.map_units L ⟨_, hmem⟩ : IsUnit (1 - algebraMap R L _)).mul_left_eq_zero.mp hmul
+
+/-- Evaluating `∑ a ∈ s, g a * fiberIdempotent hf a` in any localization `L` at `p` recovers
+`algebraMap R L (g (f p))`, whenever `f p ∈ s`. -/
+theorem algebraMap_atPrime_sum_mul_fiberIdempotent {s : Finset α} (g : α → R)
+    (p : PrimeSpectrum R) (hs : f p ∈ s) {L : Type*} [CommRing L] [Algebra R L]
+    [IsLocalization.AtPrime L p.asIdeal] :
+    algebraMap R L (∑ a ∈ s, g a * fiberIdempotent hf a) = algebraMap R L (g (f p)) := by
+  classical
+  simp [map_sum, map_mul, algebraMap_atPrime_fiberIdempotent hf _ p, hs]
+
 /-- Evaluating a fibre idempotent `fiberIdempotent hf c` in the residue field at `p` yields `1` if
 `f p = c` and `0` otherwise. -/
 @[simp]
 theorem algebraMap_residueField_fiberIdempotent (c : α) (p : PrimeSpectrum R)
     [Decidable (f p = c)] :
     algebraMap R p.asIdeal.ResidueField (fiberIdempotent hf c) = if f p = c then 1 else 0 := by
-  split_ifs with h
-  · rw [← sub_eq_zero, ← map_one (algebraMap R p.asIdeal.ResidueField), ← map_sub,
-      p.asIdeal.algebraMap_residueField_eq_zero, ← neg_mem_iff, neg_sub]
-    exact (isIdempotentElem_fiberIdempotent hf c).one_sub_mem_iff_notMem.2
-      (by rw [fiberIdempotent_mem_iff]; exact not_not.mpr h)
-  · rw [p.asIdeal.algebraMap_residueField_eq_zero, fiberIdempotent_mem_iff]
-    exact h
+  rw [IsScalarTower.algebraMap_apply R (Localization.AtPrime p.asIdeal) p.asIdeal.ResidueField,
+    algebraMap_atPrime_fiberIdempotent hf c p]
+  split_ifs <;> simp
 
 /-- Evaluating a fibre-idempotent combination `∑ a, g a * fiberIdempotent hf a` in the residue
 field at `p` recovers `algebraMap R p.asIdeal.ResidueField (g (f p))`. -/
@@ -225,8 +252,9 @@ theorem algebraMap_residueField_sum_mul_fiberIdempotent [Fintype α] (g : α →
     (p : PrimeSpectrum R) :
     algebraMap R p.asIdeal.ResidueField (∑ a : α, g a * fiberIdempotent hf a) =
       algebraMap R p.asIdeal.ResidueField (g (f p)) := by
-  classical
-  simp [map_sum, map_mul]
+  rw [IsScalarTower.algebraMap_apply R (Localization.AtPrime p.asIdeal) p.asIdeal.ResidueField,
+    algebraMap_atPrime_sum_mul_fiberIdempotent hf g p (Finset.mem_univ _),
+    ← IsScalarTower.algebraMap_apply]
 
 /-- If every coefficient `g a` satisfies `g a ^ ℓ = 1`, then the fibre-idempotent combination
 `∑ a, g a * fiberIdempotent hf a` also satisfies `(∑ a, g a * fiberIdempotent hf a) ^ ℓ = 1`. -/
@@ -281,6 +309,40 @@ instance projective_smul_top_fiberIdempotent {M : Type*} [AddCommMonoid M] [Modu
     [Module.Projective R M] {a : α} :
     Module.Projective R ↥(fiberIdempotent hf a • (⊤ : Submodule R M)) :=
   (isIdempotentElem_fiberIdempotent hf a).projective_smul_top
+
+/-- For a finite complete orthogonal family of idempotents `e : ι → R`, every prime ideal omits
+some `e i`. -/
+theorem exists_notMem_of_completeOrthogonalIdempotents {ι : Type*} [Fintype ι] {e : ι → R}
+    (he : CompleteOrthogonalIdempotents e) (p : PrimeSpectrum R) : ∃ i : ι, e i ∉ p.asIdeal := by
+  by_contra hall
+  push Not at hall
+  exact p.isPrime.one_notMem (he.complete ▸ p.asIdeal.sum_mem fun i _ ↦ hall i)
+
+private theorem choose_eq_iff_mem_basicOpen {ι : Type*} [Fintype ι] {e : ι → R}
+    (he : CompleteOrthogonalIdempotents e) (p : PrimeSpectrum R) (i : ι) :
+    (exists_notMem_of_completeOrthogonalIdempotents he p).choose = i ↔ p ∈ basicOpen (e i) := by
+  have hspec := (exists_notMem_of_completeOrthogonalIdempotents he p).choose_spec
+  exact ⟨fun h ↦ h ▸ hspec, fun hi ↦ by_contra fun hne ↦
+    (p.isPrime.mem_or_mem (he.ortho hne ▸ p.asIdeal.zero_mem)).elim hspec hi⟩
+
+/-- A finite complete orthogonal family of idempotents `e : ι → R` induces a locally constant
+function `PrimeSpectrum R → ι` sending `p` to the unique index `i` with `e i ∉ p.asIdeal`. -/
+noncomputable def ofCompleteOrthogonalIdempotents {ι : Type*} [Fintype ι] {e : ι → R}
+    (he : CompleteOrthogonalIdempotents e) : LocallyConstant (PrimeSpectrum R) ι where
+  toFun p := (exists_notMem_of_completeOrthogonalIdempotents he p).choose
+  isLocallyConstant := by
+    refine IsLocallyConstant.iff_isOpen_fiber.2 fun i ↦ ?_
+    convert (basicOpen (e i)).isOpen using 1
+    ext p
+    exact choose_eq_iff_mem_basicOpen he p i
+
+/-- The locally constant function induced by a complete orthogonal family of idempotents `e` takes
+value `i` at `p` iff `p ∈ basicOpen (e i)` (equivalently `e i ∉ p.asIdeal`). -/
+@[simp]
+theorem ofCompleteOrthogonalIdempotents_apply_eq_iff {ι : Type*} [Fintype ι] {e : ι → R}
+    (he : CompleteOrthogonalIdempotents e) (p : PrimeSpectrum R) (i : ι) :
+    ofCompleteOrthogonalIdempotents he p = i ↔ p ∈ basicOpen (e i) :=
+  choose_eq_iff_mem_basicOpen he p i
 
 end PrimeSpectrum
 

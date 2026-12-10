@@ -36,6 +36,8 @@ opposite DG and `A∞` objects without changing their sign convention.
   multiplication does, including for nonunital multiplication.
 * `instGradedSMulTrivialGradingOpposite`: any action of an opposite module that vanishes when
   either argument is zero respects the trivial gradings.
+* `instGradedSMulTrivialGradingOppositeOfIsCentralScalar`: right scalar multiplication by the
+  trivially graded base ring preserves every grading when `op r` acts as `r`.
 * `TauCeti.op_smul_mem_of_mem_graded`: right scalar multiplication by a homogeneous element of
   degree `e` shifts module degrees by `e`.
 * `InternalGrading.op_koszulTwist`: the Koszul twist commutes with `op`.
@@ -245,6 +247,21 @@ instance instGradedSMulTrivialGradingOpposite {M : Type*} [AddCommMonoid M] [Mod
     rcases ha with rfl | rfl
     · rcases hx with rfl | rfl <;> simp
     · simp
+
+/-- Right scalar multiplication by the trivially graded base ring preserves every piece of any
+family closed under scalar multiplication and containing zero, when `op r` acts as `r`. This is the
+right-handed counterpart of `instGradedSMulTrivialGrading`. -/
+instance instGradedSMulTrivialGradingOppositeOfIsCentralScalar {M σ : Type*} [Zero M]
+    [SMulWithZero R M] [SMul Rᵐᵒᵖ M] [IsCentralScalar R M] [SetLike σ M] [ZeroMemClass σ M]
+    [SMulMemClass σ R M] (ℳ : ℤ → σ) :
+    SetLike.GradedSMul (InternalGrading.ofDecomposition (trivialGrading R R)).opposite.piece ℳ where
+  smul_mem := by
+    intro p q r m hr hm
+    obtain ⟨r, rfl⟩ := op_surjective r
+    rcases (mem_trivialGrading_iff R R).mp (by simpa using hr) with rfl | rfl
+    · simpa [op_smul_eq_smul] using SMulMemClass.smul_mem r hm
+    · rw [op_smul_eq_smul, zero_smul]
+      exact zero_mem _
 
 end TrivialGrading
 

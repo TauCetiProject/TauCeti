@@ -109,6 +109,9 @@ induced by complex conjugation, `IsDedekindDomain.HeightOneSpectrum.conjPlace`.
   `IsDedekindDomain.HeightOneSpectrum.placeSign_conjPlace_of_ne`: the two laws of the place signs,
   and `IsDedekindDomain.HeightOneSpectrum.prod_one_sub_placeSign_mul_rpow`: the Euler factor of a
   split pair.
+* `IsDedekindDomain.HeightOneSpectrum.prod_one_sub_placeSign_mul`: the split pair identity
+  `(1 − ε_w x)(1 − ε_{conj w} x) = 1 − x²` for a value `x` shared by `w` and `conj w`, in any
+  commutative ring.
 
 ## References
 
@@ -534,11 +537,9 @@ theorem sum_stepWeight_pair_le [DecidableEq (HeightOneSpectrum (𝓞 E))] {M : �
         linarith [hq u]
       gcongr
       nlinarith [hq u]
-    have hw : conjPlace (conjPlace w) ≠ conjPlace w := by
-      rw [conjPlace_conjPlace]
-      exact Ne.symm h
     rw [Finset.sum_pair (Ne.symm h)]
-    linarith [hsplit w h (hϖ w (by simp)), hsplit _ hw (hϖ _ (by simp))]
+    linarith [hsplit w h (hϖ w (by simp)),
+      hsplit _ (conjPlace_conjPlace_ne h) (hϖ _ (by simp))]
 
 /-- The step weight at a place `u` with `y − conj y ∉ u`, for `2n < M` (`n = Nat.card ι`) and a
 uniformiser `ϖ`, is at most `2 q_u^{−3/2}`, plus `2 q_u^{−1}` if `u` has residue degree at least
@@ -640,6 +641,18 @@ theorem placeSign_mul_self : w.placeSign * w.placeSign = 1 := by
   unfold placeSign
   split_ifs <;> rfl
 
+/-- **The split pair identity of the place signs.** At a split place `w`, for values `f u` in a
+commutative ring with `f (conj w) = f w`,
+`(1 − ε_w f(w)) (1 − ε_{conj w} f(conj w)) = 1 − f(w)²`. -/
+theorem prod_one_sub_placeSign_mul {R : Type*} [CommRing R]
+    [DecidableEq (HeightOneSpectrum (𝓞 E))] (h : conjPlace w ≠ w)
+    {f : HeightOneSpectrum (𝓞 E) → R} (hf : f (conjPlace w) = f w) :
+    ∏ u ∈ {w, conjPlace w}, (1 - u.placeSign * f u) = 1 - f w ^ 2 := by
+  rw [Finset.prod_pair (Ne.symm h), placeSign_conjPlace_of_ne h, hf]
+  have := congrArg (Int.cast : ℤ → R) (placeSign_mul_self (w := w))
+  push_cast at this ⊢
+  linear_combination -f w ^ 2 * this
+
 /-- **The Euler factor of a split pair.** At a split place, with `q_{conj w} = q_w`,
 `(1 − ε_w q_w^{−s}) (1 − ε_{conj w} q_{conj w}^{−s}) = 1 − q_w^{−2s}`. -/
 theorem prod_one_sub_placeSign_mul_rpow [DecidableEq (HeightOneSpectrum (𝓞 E))]
@@ -647,10 +660,8 @@ theorem prod_one_sub_placeSign_mul_rpow [DecidableEq (HeightOneSpectrum (𝓞 E)
     ∏ u ∈ {w, conjPlace w}, (1 - u.placeSign * (Ideal.absNorm u.asIdeal : ℝ) ^ (-s)) =
       1 - (Ideal.absNorm w.asIdeal : ℝ) ^ (-(2 * s)) := by
   have e : -(2 * s) = -s * 2 := by ring
-  rw [Finset.prod_pair (Ne.symm h), placeSign_conjPlace_of_ne h, absNorm_asIdeal_conjPlace, e,
-    Real.rpow_mul (Nat.cast_nonneg _), Real.rpow_two]
-  have := congrArg (Int.cast : ℤ → ℝ) (placeSign_mul_self (w := w))
-  push_cast at this ⊢
-  linear_combination -((Ideal.absNorm w.asIdeal : ℝ) ^ (-s)) ^ 2 * this
+  rw [e, Real.rpow_mul (Nat.cast_nonneg _), Real.rpow_two]
+  exact prod_one_sub_placeSign_mul h (f := fun u ↦ (Ideal.absNorm u.asIdeal : ℝ) ^ (-s))
+    (by rw [absNorm_asIdeal_conjPlace])
 
 end IsDedekindDomain.HeightOneSpectrum

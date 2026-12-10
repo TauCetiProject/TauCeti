@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 import Mathlib.Topology.Algebra.Module.FiniteDimensionBilinear
+public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.ComplexStructure
 import TauCeti.Analysis.Normed.Module.Basic
 
@@ -60,6 +61,8 @@ that the orientation is the complex one.
 In the namespace `TauCeti.AlmostComplexStructure`:
 
 * `hermitianForm_apply_self`: `B(v, v) = F(v, J v)`.
+* `hermitianForm_alternatingFormEquiv_symm_apply_self`: the same for the two-vector representing
+  a continuous alternating form `F`.
 * `hermitianForm_kahlerForm`: the Hermitian part of `ω` is the inner product.
 * `abs_hermitianForm_apply_self_le`: `|B(v, v)| ≤ ‖F‖ ‖v‖²` for an orthogonal `J`.
 * `continuousHermitianForm_apply`: the continuous trilinear map evaluates to `B(v, w)`.
@@ -131,6 +134,12 @@ theorem hermitianForm_apply_self (J : AlmostComplexStructure V) (F : ⋀[ℝ]^2 
     LinearMap.BilinMap.toQuadraticMap_apply, LinearMap.compRight_apply,
     twoVectorContractionₗ_apply, LinearMap.compl₂_apply, innerₗ_apply_apply,
     inner_twoVectorContraction_apply]
+
+/-- The Hermitian part of the two-vector representing a two-form `F` is `B(v, v) = F(v, J v)`. -/
+theorem hermitianForm_alternatingFormEquiv_symm_apply_self (J : AlmostComplexStructure V)
+    (F : V [⋀^Fin 2]→L[ℝ] ℝ) (v : V) :
+    J.hermitianForm ((alternatingFormEquiv V 2).symm F) v v = F ![v, J v] := by
+  rw [hermitianForm_apply_self, inner_alternatingFormEquiv_symm_ιMulti]
 
 omit [FiniteDimensional ℝ V] in
 /-- The Hermitian part of a two-form is symmetric. -/

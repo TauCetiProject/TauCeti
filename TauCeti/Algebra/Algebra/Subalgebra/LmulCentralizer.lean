@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Algebra.Regular.SMul
 
 import Mathlib.Algebra.GroupWithZero.Regular
+import TauCeti.Algebra.Divisibility.PowCancel
 
 /-!
 # Left-multiplication centralizer of an endomorphism family
@@ -39,6 +40,8 @@ with every `G ∈ ℱ` (`G (y * x) = y * G x`).
 * `Subalgebra.mem_lmulCentralizer_of_forall_smul_mem`,
   `Subalgebra.map_mem_lmulCentralizer_of_mapsTo_eq_zero`: regular-multiple and density criteria for
   membership in `lmulCentralizer R ℱ`.
+* `Subalgebra.exists_pow_mul_eq_pow_mul_mem_lmulCentralizer_iff`: characterizes
+  `E ^ h * a = τ ^ m * y` (`y ∈ lmulCentralizer S ℱ`) as `a = τ ^ m * s` (`s ∈ S`).
 
 ## Provenance
 
@@ -48,8 +51,9 @@ Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
 `New.Lift.Chart.mem_bicommutant_iff`, `New.Lift.Chart.extendToBPlus_mul`,
 `New.Lift.Chart.mem_bicommutant_of_mul`, `New.Lift.Chart.exists_bicommutant_mul_eq_one`,
 `New.Lift.Chart.extendedCoord_oneIndex_eq_self`,
-`New.Lift.Chart.smul_extendToBPlus_mem_bicommutant`), generalized to arbitrary algebras and
-endomorphism families.
+`New.Lift.Chart.smul_extendToBPlus_mem_bicommutant`), and
+`src/Lib/PadicHodge/RadiusLemma.lean` (`New.Lift.Chart.tau_pow_dvd_of_dvd_E_pow_mul`),
+generalized to arbitrary algebras and endomorphism families.
 -/
 
 public section
@@ -170,5 +174,48 @@ theorem map_mem_lmulCentralizer_of_mapsTo_eq_zero {ℱ : Set (Module.End R B)} {
   exact sub_eq_zero.mp (hdense H hH_maps hH_zero y)
 
 end Ring
+
+/-- Factorization criterion for `lmulCentralizer S ℱ` in a scalar tower `S → R → B` with `R → B`
+injective (`hinj`), `E ∈ S` and `τ ∈ R` left-regular in `B` (`hE`, `hτ`), single-step divisibility
+descent `τ ∣ E ^ h * x` in `B` implies `τ ∣ x` in `R` (`hdvd_step`), and an endomorphism `P ∈ ℱ`
+(`hP`) fixing `1` (`hP1`) that sends `R` into `S` via `r : R → S` (`hPr`): there exist `h : ℕ` and
+`y ∈ lmulCentralizer S ℱ` with `E ^ h * a = τ ^ m * y` in `B` if and only if `a = τ ^ m * s` in `R`
+for some `s : S`. -/
+theorem exists_pow_mul_eq_pow_mul_mem_lmulCentralizer_iff
+    {S R B : Type*} [CommSemiring S] [CommSemiring R] [CommSemiring B]
+    [Algebra S R] [Algebra S B] [Algebra R B] [IsScalarTower S R B]
+    {ℱ : Set (Module.End S B)} (hinj : Function.Injective (algebraMap R B))
+    {E : S} (hE : IsLeftRegular (algebraMap S B E))
+    {τ : R} (hτ : IsLeftRegular (algebraMap R B τ))
+    (hdvd_step : ∀ {h : ℕ} {x : R},
+      algebraMap R B τ ∣ algebraMap R B (algebraMap S R E ^ h * x) → τ ∣ x)
+    {P : Module.End S B} (hP : P ∈ ℱ) (hP1 : P 1 = 1)
+    {r : R → S} (hPr : ∀ x : R, P (algebraMap R B x) = algebraMap S B (r x))
+    {m : ℕ} {a : R} :
+    (∃ (h : ℕ) (y : B), y ∈ lmulCentralizer S ℱ ∧
+      algebraMap S B E ^ h * algebraMap R B a = algebraMap R B τ ^ m * y) ↔
+      ∃ s : S, a = τ ^ m * algebraMap S R s := by
+  constructor
+  · rintro ⟨h, y, hy, hEq⟩
+    have hτ_dvd : algebraMap R B (τ ^ m) ∣ algebraMap R B (algebraMap S R E ^ h * a) :=
+      ⟨y, by simpa only [map_mul, map_pow, ← IsScalarTower.algebraMap_apply S R B] using hEq⟩
+    obtain ⟨b, rfl⟩ := (algebraMap R B).toMonoidHom.pow_dvd_of_map_dvd_pow_mul hτ
+      hdvd_step hτ_dvd
+    have hy_eq : algebraMap S B E ^ h * algebraMap R B b = y :=
+      (hτ.pow m) <| by dsimp only; rw [← hEq, map_mul, map_pow, mul_left_comm]
+    have hPy : algebraMap S B E ^ h * algebraMap S B (r b) =
+        algebraMap S B E ^ h * algebraMap R B b := by
+      calc algebraMap S B E ^ h * algebraMap S B (r b)
+          = algebraMap S B (E ^ h) * P (algebraMap R B b) := by rw [map_pow, hPr]
+        _ = P ((E ^ h) • algebraMap R B b) := by rw [← Algebra.smul_def, P.map_smul]
+        _ = P y := by rw [Algebra.smul_def, map_pow, hy_eq]
+        _ = algebraMap S B E ^ h * algebraMap R B b := by
+            rw [apply_eq_self_of_mem_lmulCentralizer S hy hP hP1, hy_eq]
+    have hb : algebraMap R B (algebraMap S R (r b)) = algebraMap R B b := by
+      rw [← IsScalarTower.algebraMap_apply S R B]; exact (hE.pow h) hPy
+    exact ⟨r b, by rw [hinj hb]⟩
+  · rintro ⟨s, rfl⟩
+    refine ⟨0, algebraMap S B s, algebraMap_mem (lmulCentralizer S ℱ) s, ?_⟩
+    simp only [pow_zero, one_mul, map_mul, map_pow, ← IsScalarTower.algebraMap_apply S R B]
 
 end Subalgebra

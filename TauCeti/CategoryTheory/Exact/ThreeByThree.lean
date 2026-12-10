@@ -26,7 +26,8 @@ conflations.
 * If the top and bottom rows are conflations, then so is the middle row.
 
 The second statement needs the middle row to have zero composite; in the formalization this is
-part of the data of the short complex `D.X₂`.
+part of the data of the short complex `D.X₂`. Applied to the transposed diagram, it shows that if
+all three rows and the two outer columns are conflations, then so is the middle column.
 
 ## Implementation notes
 
@@ -57,6 +58,8 @@ column `D.map ShortComplex.πᵢ` is the short complex `ShortComplex.mk D.f.τ�
 * `TauCeti.ExactStructure.conflation_X₁_iff_conflation_X₃`: the two previous statements together.
 * `TauCeti.ExactStructure.conflation_X₂_of_conflation_X₁_of_conflation_X₃`: conflation columns
   and outer rows force the middle row to be a conflation.
+* `TauCeti.ExactStructure.conflation_map_π₂_of_conflation_map_π₁_of_conflation_map_π₃`:
+  conflation rows and outer columns force the middle column to be a conflation.
 
 ## References
 
@@ -285,6 +288,24 @@ theorem conflation_X₂_of_conflation_X₁_of_conflation_X₃ {D : ShortComplex 
     sq.flip.hom_ext (by rw [baseChangeι_fst, e₂]) (by rw [baseChangeι_snd, e₄])
   subst hα₁'
   exact E.conflation_mk_of_eq (E.conflation_of_conflation_comp h₁ hQ hB hα₁.symm) rfl hβ₁
+
+/-- **The `3 × 3` lemma for the middle column.** In a `3 × 3` diagram whose three rows and outer
+columns are conflations, the middle column is a conflation. This is the middle-row statement for
+the transposed diagram. -/
+theorem conflation_map_π₂_of_conflation_map_π₁_of_conflation_map_π₃
+    {D : ShortComplex (ShortComplex C)} (hX₁ : E.Conflation D.X₁) (hX₂ : E.Conflation D.X₂)
+    (hX₃ : E.Conflation D.X₃) (h₁ : E.Conflation (D.map ShortComplex.π₁))
+    (h₃ : E.Conflation (D.map ShortComplex.π₃)) : E.Conflation (D.map ShortComplex.π₂) := by
+  -- The transposed diagram `T`, whose maps of rows are the maps of the rows of `D`. The rows of
+  -- `T` are the columns of `D`, and the columns of `T` are the rows of `D` up to the
+  -- eta-expansion `ShortComplex.map_π₁_eq`.
+  let T : ShortComplex (ShortComplex C) :=
+    .mk (ShortComplex.homMk (S₁ := D.map ShortComplex.π₁) (S₂ := D.map ShortComplex.π₂)
+        D.X₁.f D.X₂.f D.X₃.f D.f.comm₁₂.symm D.g.comm₁₂.symm)
+      (ShortComplex.homMk (S₂ := D.map ShortComplex.π₃) D.X₁.g D.X₂.g D.X₃.g
+        D.f.comm₂₃.symm D.g.comm₂₃.symm)
+      (by ext <;> simp)
+  exact conflation_X₂_of_conflation_X₁_of_conflation_X₃ (D := T) hX₁ hX₂ hX₃ h₁ h₃
 
 end ExactStructure
 

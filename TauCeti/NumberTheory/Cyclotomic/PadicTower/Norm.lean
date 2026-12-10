@@ -7,8 +7,10 @@ module
 
 public import TauCeti.NumberTheory.Cyclotomic.PadicTower.Reduction
 public import TauCeti.NumberTheory.Padics.IntegralClosure
+public import Mathlib.Topology.Instances.ZMod
 import Mathlib.NumberTheory.Padics.ProperSpace
 import Mathlib.Topology.Algebra.Module.Compact
+import Mathlib.Topology.LocallyConstant.Basic
 
 /-!
 # Norms on the integers of the local cyclotomic tower
@@ -26,6 +28,7 @@ and the norm topology of `O n` is linear; these hold for the integers of any int
 `ℚ_p ⊆ K ⊆ Ω` and are proved in `TauCeti.NumberTheory.Padics.IntegralClosure`. Here:
 
 * the units of `O n` are the elements of norm one, and the maximal ideal is the open unit ball;
+  hence reduction `O n → ZMod p` is locally constant, so continuous for the discrete topology;
 * an element of `K n` is integral over `ℤ_p` exactly when its norm is at most one;
 * the uniformizer `ϖ n = ζ n - 1` satisfies `‖ϖ n‖ ^ (p ^ n * (p - 1)) = p⁻¹`, which follows from
   `ϖ n ^ (p ^ n * (p - 1)) = p u` for a unit `u`; in particular `‖ϖ n‖ < 1`;
@@ -45,6 +48,9 @@ convergent evaluation of power series in `ℤ_p⟦T⟧` at `ϖ n` requires.
 * `TauCeti.padicCyclotomicField.norm_integralRoot_sub_one_pow`:
   `‖ϖ n‖ ^ (p ^ n * (p - 1)) = p⁻¹`.
 * `TauCeti.padicCyclotomicField.norm_integralRoot_sub_one_lt_one`: `‖ϖ n‖ < 1`.
+* `TauCeti.padicCyclotomicField.reduction_eq_zero_iff_norm_lt_one`: an element of `O n` reduces
+  to `0` exactly when its norm is less than one.
+* `TauCeti.padicCyclotomicField.continuous_reduction`: reduction `O n → ZMod p` is continuous.
 * The instance `CompactSpace (O n)`.
 
 ## References
@@ -140,5 +146,27 @@ theorem isIntegral_iff_norm_le_one {n : ℕ} {x : padicCyclotomicField p Ω n} :
 instance compactSpace (n : ℕ) :
     CompactSpace (integralClosure ℤ_[p] (padicCyclotomicField p Ω n)) :=
   Module.Finite.compactSpace ℤ_[p] _
+
+/-- An integer of a cyclotomic level reduces to `0` in `ZMod p` exactly when its norm is less
+than one, the kernel of the reduction being the maximal ideal. -/
+theorem reduction_eq_zero_iff_norm_lt_one {n : ℕ}
+    {x : integralClosure ℤ_[p] (padicCyclotomicField p Ω n)} :
+    reduction p Ω n x = 0 ↔ ‖x‖ < 1 := by
+  rw [← RingHom.mem_ker, IsLocalRing.ker_eq_maximalIdeal _ (ZMod.ringHom_surjective _),
+    mem_maximalIdeal_iff_norm_lt_one]
+
+/-- Integers of a cyclotomic level at distance less than one have the same reduction. -/
+theorem reduction_eq_of_norm_sub_lt_one {n : ℕ}
+    {x y : integralClosure ℤ_[p] (padicCyclotomicField p Ω n)} (h : ‖x - y‖ < 1) :
+    reduction p Ω n x = reduction p Ω n y :=
+  sub_eq_zero.mp <| by rwa [← map_sub, reduction_eq_zero_iff_norm_lt_one]
+
+/-- Reduction from the integers of a level of the cyclotomic tower to `ZMod p` is continuous:
+it is constant on the open balls of radius one, which are the cosets of the maximal ideal. -/
+@[continuity, fun_prop]
+theorem continuous_reduction (n : ℕ) : Continuous (reduction p Ω n) :=
+  IsLocallyConstant.continuous <| (IsLocallyConstant.iff_exists_open _).mpr fun x ↦
+    ⟨Metric.ball x 1, Metric.isOpen_ball, Metric.mem_ball_self one_pos, fun _ hy ↦
+      reduction_eq_of_norm_sub_lt_one p Ω (mem_ball_iff_norm.mp hy)⟩
 
 end TauCeti.padicCyclotomicField

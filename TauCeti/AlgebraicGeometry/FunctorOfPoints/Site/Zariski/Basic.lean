@@ -7,7 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Sites.Coverage
 public import Mathlib.CategoryTheory.Sites.PrecoverageToGrothendieck
-public import TauCeti.Algebra.Category.CommAlgCat.Away
+public import TauCeti.Algebra.Category.CommAlgCat.Away.Basic
 import Mathlib.RingTheory.Localization.Away.Lemmas
 import TauCeti.RingTheory.Ideal.Maps
 

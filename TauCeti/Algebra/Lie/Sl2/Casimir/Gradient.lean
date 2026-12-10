@@ -24,7 +24,7 @@ namespace TauCeti
 theorem gradient_sl2CasimirSymbol {R L : Type*}
     [CommSemiring R] [AddCommMonoid L] [Module R L]
     (h e f : L) (ξ : Module.Dual R L) :
-    (sl2CasimirSymbol R L h e f).gradient ξ =
+    SymmetricAlgebra.gradient ξ (sl2CasimirSymbol R L h e f) =
       (2 * ξ h) • h + (4 * ξ f) • e + (4 * ξ e) • f := by
   rw [sl2CasimirSymbol_def]
   simp [nsmul_eq_mul, smul_smul, map_ofNat, mul_comm (ξ f) 4]

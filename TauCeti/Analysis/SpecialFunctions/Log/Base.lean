@@ -43,6 +43,9 @@ convergence estimates.
 * `Real.one_add_logb_le_log_sq_div_two_of_le_pow`: a quadratic log bound for an argument
   bounded by a power.
 * `Real.natLog_natFloor_exp`: `Nat.log b ⌊exp t⌋₊ = ⌊t / log b⌋₊` for `b : ℕ` and `t : ℝ`.
+* `Real.natLog_le_log_div_log`: `Nat.log b n ≤ log n / log c` for `1 < c ≤ b`.
+* `Real.sum_le_card_mul_ceil_logb_two_mul`: the dyadic profile-sum estimate for a family
+  of real lengths trapped dyadically from below.
 -/
 
 public section
@@ -164,5 +167,40 @@ theorem one_add_logb_le_log_sq_div_two_of_le_pow {p b y : ℝ} {k : ℕ} (hp : 2
 /-- For a natural base `b` and any real `t`, `Nat.log b ⌊exp t⌋₊ = ⌊t / log b⌋₊`. -/
 theorem natLog_natFloor_exp (b : ℕ) (t : ℝ) : Nat.log b ⌊exp t⌋₊ = ⌊t / log b⌋₊ := by
   rw [← natFloor_logb_eq_natLog_natFloor b (exp_nonneg t), logb, log_exp]
+
+/-- For a natural base `b` and a real `c` with `1 < c ≤ b`, `Nat.log b n ≤ log n / log c`. -/
+theorem natLog_le_log_div_log {b : ℕ} {c : ℝ} (hc : 1 < c) (hcb : c ≤ b) (n : ℕ) :
+    (Nat.log b n : ℝ) ≤ log n / log c := by
+  refine (natLog_le_logb n b).trans ?_
+  rw [← log_div_log]
+  exact div_le_div_of_nonneg_left (log_natCast_nonneg n) (log_pos hc)
+    (log_le_log (zero_lt_one.trans hc) hcb)
+
+/-- The dyadic profile-sum estimate for a family of real lengths: if every length
+`ℓ i` is trapped dyadically from below by the profile `x` and bounded above by
+`C`, then `∑ i, x i ≤ (card ι) * ⌈log₂ (2 * C)⌉`. -/
+theorem sum_le_card_mul_ceil_logb_two_mul {ι : Type*} [Fintype ι] {ℓ : ι → ℝ} {C : ℝ} (x : ι → ℤ)
+    (hx : ∀ i, (2 : ℝ) ^ (x i - 1) < ℓ i)
+    (hv : ∀ i, ℓ i ≤ C) :
+    ∑ i, x i ≤ (Fintype.card ι : ℤ) * ⌈Real.logb 2 (2 * C)⌉ := by
+  have hxi : ∀ i, x i ≤ ⌈Real.logb 2 (2 * C)⌉ := by
+    intro i
+    have hC : 0 < C :=
+      lt_of_lt_of_le (lt_trans (zpow_pos (by norm_num) _) (hx i)) (hv i)
+    have htwo : (2 : ℝ) ^ (x i) = (2 : ℝ) ^ (x i - 1) * 2 := by
+      conv_rhs => rw [zpow_sub_one₀ (show (2 : ℝ) ≠ 0 by norm_num)]
+      rw [mul_assoc, inv_mul_cancel₀ (show (2 : ℝ) ≠ 0 by norm_num), mul_one]
+    have hlt : (2 : ℝ) ^ (x i) < 2 * C := by
+      rw [htwo, mul_comm (2 : ℝ) C]
+      exact mul_lt_mul_of_pos_right (lt_of_lt_of_le (hx i) (hv i)) (by norm_num)
+    have hlt2 : (x i : ℝ) < Real.logb 2 (2 * C) := by
+      rw [Real.lt_logb_iff_rpow_lt (by norm_num : (1 : ℝ) < 2) (mul_pos (by norm_num) hC),
+        Real.rpow_intCast]
+      exact hlt
+    have hceil : (x i : ℝ) ≤ (⌈Real.logb 2 (2 * C)⌉ : ℝ) :=
+      le_trans hlt2.le (Int.le_ceil _)
+    exact_mod_cast hceil
+  simpa [nsmul_eq_mul] using
+    Finset.sum_le_card_nsmul Finset.univ x _ fun i _ ↦ hxi i
 
 end Real

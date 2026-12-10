@@ -40,6 +40,8 @@ together with Tau Ceti's `MeasureTheory.Measure.map_withDensity_comp` and
   for a finite measure `μ`.
 * `ProbabilityTheory.lintegral_eq_lintegral_lintegral_of_map_prodMk_eq_compProd`: Lebesgue iterated
   integral identity.
+* `ProbabilityTheory.integrable_integral_of_map_prodMk_eq_compProd`: averaging an integrable
+  function against `K` along `T` gives an integrable function.
 * `ProbabilityTheory.integral_eq_integral_integral_of_map_prodMk_eq_compProd`,
   `ProbabilityTheory.integral_smul_eq_integral_smul_integral_of_map_prodMk_eq_compProd`, and
   `ProbabilityTheory.integral_mul_eq_integral_mul_integral_of_map_prodMk_eq_compProd`: Bochner
@@ -136,6 +138,23 @@ theorem integral_eq_integral_integral_of_map_prodMk_eq_compProd (hT : Measurable
   rw [← MeasureTheory.integral_map hpair.aemeasurable hfm, h, Measure.integral_compProd hf_cp,
     MeasureTheory.integral_map hT.aemeasurable hinner]
 
+/-- Averaging an integrable function against a kernel disintegrating `μ` along `T` gives an
+integrable function. -/
+theorem integrable_integral_of_map_prodMk_eq_compProd (hT : Measurable T)
+    (h : μ.map (fun x ↦ (T x, x)) = μ.map T ⊗ₘ K) {φ : X → F} (hφ : Integrable φ μ) :
+    Integrable (fun x ↦ ∫ y, φ y ∂K (T x)) μ := by
+  have : SFinite μ := sfinite_of_map_prodMk_eq_compProd hT.aemeasurable h
+  have hpair : Measurable fun x ↦ (T x, x) := hT.prodMk measurable_id
+  -- `Prod.snd` carries the graph pushforward back to `μ`.
+  have hsnd : QuasiMeasurePreserving Prod.snd (μ.map fun x ↦ (T x, x)) μ :=
+    ⟨measurable_snd.aemeasurable, (Measure.snd_map_prodMk_id hT).le.absolutelyContinuous⟩
+  have hφcp : Integrable (fun p : S × X ↦ φ p.2) (μ.map T ⊗ₘ K) := by
+    rw [← h]
+    exact (integrable_map_measure (hφ.1.comp_quasiMeasurePreserving hsnd)
+      hpair.aemeasurable).mpr hφ
+  exact (integrable_map_measure hφcp.integral_measure_compProd.aestronglyMeasurable
+    hT.aemeasurable).mp hφcp.integral_measure_compProd
+
 /-- Product-form Bochner integration identity under a disintegration `μ.map (T, id) = μ.map T ⊗ₘ K`,
 with scalar multiplication `g (T x) • φ x`. -/
 theorem integral_smul_eq_integral_smul_integral_of_map_prodMk_eq_compProd (hT : Measurable T)
@@ -187,12 +206,8 @@ theorem condExp_ae_eq_integral_of_map_prodMk_eq_compProd [CompleteSpace F]
       (fun x ↦ ∫ y, φ' y ∂K (T x)) :=
     hφ'm.integral_kernel.comp_measurable (Measurable.of_comap_le le_rfl)
   have hφ'int : Integrable φ' μ := hφ.congr hφ'ae
-  have hg_int : Integrable (fun x ↦ ∫ y, φ' y ∂K (T x)) μ := by
-    have hφ'cp : Integrable (fun p : S × X ↦ φ' p.2) (μ.map T ⊗ₘ K) := by
-      rw [Measure.integrable_compProd_snd_iff (hcomp.symm ▸ hφ'int.aestronglyMeasurable)]
-      rwa [hcomp]
-    exact (integrable_map_measure hφ'm.integral_kernel.aestronglyMeasurable hT.aemeasurable).mp
-      hφ'cp.integral_measure_compProd
+  have hg_int : Integrable (fun x ↦ ∫ y, φ' y ∂K (T x)) μ :=
+    integrable_integral_of_map_prodMk_eq_compProd hT h hφ'int
   refine (ae_eq_condExp_of_forall_setIntegral_eq hT.comap_le hφ
     (fun _ _ _ ↦ hg_int.integrableOn) (fun A hA _ ↦ ?_)
     hgm.aestronglyMeasurable).symm.trans hinner_ae

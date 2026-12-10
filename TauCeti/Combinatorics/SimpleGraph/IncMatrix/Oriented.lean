@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 public import Mathlib.LinearAlgebra.Matrix.Rank
+public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 public import TauCeti.Combinatorics.Graph.Serre.Cycle.Basis
 public import TauCeti.Combinatorics.SimpleGraph.Dart.Matrix
 public import TauCeti.RepresentationTheory.Quiver.Zigzag.Orientation
+import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
 import TauCeti.LinearAlgebra.Matrix.Rank
 
 /-!
@@ -21,7 +23,9 @@ the column of a dart `d` from `d.fst` to `d.snd` is `e_{d.fst} - e_{d.snd}`. It 
 of the start and end matrices of the darts (`SimpleGraph.dartFstMatrix`,
 `SimpleGraph.dartSndMatrix`), restricted to the chosen darts.
 
-The Laplacian factors as `L = B Bᵀ` over every ring, whatever the orientation. The transpose
+The Laplacian factors as `L = B Bᵀ` over every ring, whatever the orientation. Each column of `B`
+has one entry `1`, one entry `-1` and zeros elsewhere, so `B` is totally unimodular: its square
+minors are `0`, `1` or `-1`. The transpose
 `Bᵀ` sends a vertex function `f` to its differences `f d.fst - f d.snd` along the chosen darts;
 on the indicator of a vertex set `S` this is the cut vector of `S`, which is `1` on the chosen
 darts leaving `S` and `-1` on those entering it.
@@ -41,7 +45,12 @@ this is `Matrix.mem_range_mulVecLin_transpose_iff` applied to `B`.
 ## Main results
 
 * `SimpleGraph.orientedIncMatrix_mul_transpose`: `B Bᵀ = L`.
+* `SimpleGraph.isTotallyUnimodular_orientedIncMatrix`: `B` is totally unimodular.
+* `SimpleGraph.lapMatrix_eq_sum_edgeLapMatrix`: the ordinary Laplacian over an additive
+  commutative group with one is the sum of its edge contributions.
 * `SimpleGraph.transpose_orientedIncMatrix_mulVec_apply`: `(Bᵀ f) d = f d.fst - f d.snd`.
+* `Set.transpose_orientedIncMatrix_mulVec_indicator_apply_eq_ite`: the entries of the cut
+  vector `Bᵀ 𝟙_S` are given by membership of the two ends of each chosen dart in `S`.
 * `SimpleGraph.incidenceBoundary_eq_neg_mulVec`: the incidence boundary of the Serre graph of `G`
   on the chosen darts is `-B`.
 * `SimpleGraph.ker_incidenceBoundary_eq_comap`: the cycle module of the Serre graph of `G` on the
@@ -138,6 +147,14 @@ theorem orientedIncMatrix_apply_eq_zero_iff [NeZero (1 : R)] {x : V} {d : O.carr
   · exact one_ne_zero (h ▸ orientedIncMatrix_apply_fst d).symm
   · exact neg_ne_zero.2 one_ne_zero (h ▸ orientedIncMatrix_apply_snd d).symm
 
+/-- The oriented incidence matrix is preserved by any additive map sending `1` to `1`. -/
+@[simp]
+theorem orientedIncMatrix_map {S F : Type*} [AddGroupWithOne S] [FunLike F R S]
+    [AddMonoidHomClass F R S] [OneHomClass F R S] (f : F) :
+    (G.orientedIncMatrix O R).map f = G.orientedIncMatrix O S := by
+  ext x d
+  simp [orientedIncMatrix_apply, apply_ite f]
+
 end AddGroupWithOne
 
 /-- Each column of the oriented incidence matrix sums to zero. -/
@@ -145,6 +162,15 @@ end AddGroupWithOne
 theorem sum_orientedIncMatrix_apply [Fintype V] {R : Type*} [AddCommGroupWithOne R]
     (d : O.carrier) : ∑ x, G.orientedIncMatrix O R x d = 0 := by
   simp [orientedIncMatrix_apply, sum_sub_distrib]
+
+/-- **The oriented incidence matrix is totally unimodular**, over every commutative ring: each
+column has one entry `1`, one entry `-1` and zeros elsewhere, so every square minor is `0`, `1`
+or `-1`. -/
+theorem isTotallyUnimodular_orientedIncMatrix (R : Type*) [CommRing R] :
+    (G.orientedIncMatrix O R).IsTotallyUnimodular :=
+  isTotallyUnimodular_of_col_eq_indicator_sub_indicator fun d =>
+    ⟨{d.val.fst}, {d.val.snd}, Set.subsingleton_singleton, Set.subsingleton_singleton, fun x => by
+      simp [orientedIncMatrix_apply, Set.indicator, eq_comm]⟩
 
 section NonAssocRing
 
@@ -157,6 +183,17 @@ chosen darts leaving `S`, `-1` on those entering `S` and `0` on the others. -/
 theorem transpose_orientedIncMatrix_mulVec_apply [Fintype V] (f : V → R) (d : O.carrier) :
     ((G.orientedIncMatrix O R)ᵀ *ᵥ f) d = f d.val.fst - f d.val.snd := by
   simp [mulVec, dotProduct, orientedIncMatrix_apply, sub_mul, sum_sub_distrib]
+
+/-- The transpose of the oriented incidence matrix sends the indicator of `S` to its cut vector:
+a chosen dart contributes `1` when it leaves `S`, `-1` when it enters `S`, and `0` otherwise. -/
+theorem _root_.Set.transpose_orientedIncMatrix_mulVec_indicator_apply_eq_ite [Fintype V]
+    (S : Set V) [DecidablePred (· ∈ S)] (d : O.carrier) :
+    ((G.orientedIncMatrix O R)ᵀ *ᵥ S.indicator (1 : V → R)) d =
+      if d.val.fst ∈ S ∧ d.val.snd ∉ S then 1
+      else if d.val.fst ∉ S ∧ d.val.snd ∈ S then -1 else 0 := by
+  rw [transpose_orientedIncMatrix_mulVec_apply]
+  by_cases hfst : d.val.fst ∈ S <;> by_cases hsnd : d.val.snd ∈ S <;>
+    simp [hfst, hsnd]
 
 /-- The constant vertex function has no differences: `Bᵀ 𝟙 = 0`. -/
 @[simp]
@@ -190,6 +227,34 @@ theorem orientedIncMatrix_mul_transpose [Fintype V] [DecidableRel G.Adj] [Fintyp
   split_ifs <;> simp
 
 end NonAssocRing
+
+/-- Over an additive commutative group with one, the Laplacian `G.lapMatrix R` is the sum of
+`e.edgeLapMatrix R` over `e ∈ G.edgeFinset`. -/
+theorem lapMatrix_eq_sum_edgeLapMatrix [Fintype V] [DecidableRel G.Adj]
+    (R : Type*) [AddCommGroupWithOne R] :
+    G.lapMatrix R = ∑ e ∈ G.edgeFinset, e.edgeLapMatrix R := by
+  classical
+  have h : G.lapMatrix ℤ = ∑ e ∈ G.edgeFinset, e.edgeLapMatrix ℤ := by
+    let : LinearOrder V := (Fintype.equivFin V).linearOrder
+    let O := TauCeti.DoubledQuiver.Orientation.ofLinearOrder (G := G)
+    let : Fintype O.carrier := Fintype.ofFinite _
+    rw [← G.orientedIncMatrix_mul_transpose (O := O), ← O.sum_edge]
+    ext i j
+    simp only [Matrix.mul_apply, transpose_apply, Matrix.sum_apply]
+    refine sum_congr rfl fun d _ ↦ ?_
+    simp only [orientedIncMatrix_apply, Dart.edge, Sym2.edgeLapMatrix_mk, vecMulVec_apply,
+      Pi.sub_apply, Pi.single_apply, eq_comm]
+  ext i j
+  calc
+    G.lapMatrix R i j = (G.lapMatrix ℤ i j : R) := by
+      simp only [lapMatrix, Matrix.sub_apply, degMatrix, diagonal_apply, adjMatrix_apply,
+        Int.cast_sub]
+      split_ifs <;> simp
+    _ = _ := by
+      simp only [h, Matrix.sum_apply, Int.cast_sum]
+      refine sum_congr rfl fun e _ ↦ ?_
+      by_cases he : ¬ e.IsDiag ∧ i ∈ e ∧ j ∈ e <;> by_cases hij : i = j <;>
+        simp [he, hij]
 
 /-- **The bridge to the incidence boundary of Serre graphs.** The incidence boundary of the Serre
 graph of `G` on the chosen darts of `O` is `-B`: it sends a dart `d` to `e_{d.snd} - e_{d.fst}`. -/

@@ -27,7 +27,8 @@ the short coroot directions, is an ideal after base change to characteristic thr
 The absence of higher roots also gives the class-two Chevalley commutator relation at a long
 root sum.
 The descending string lengths for a short pair with short sum and for a short–long pair are those
-of `TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString`, which holds for every root pairing.
+of `TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString`, which holds for every finite
+crystallographic root pairing over a domain of characteristic zero.
 
 The short–long root-string calculations also identify the lengths of `2α + β` and
 `3α + 2β`, and show that `β - α` is not a root when `α` is short, `β` is long and

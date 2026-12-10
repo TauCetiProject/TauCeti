@@ -31,6 +31,8 @@ square-integrable sections, apply to the metric `g`. The identity
 * `TauCeti.WithFiberMetric g`: the fibres of `E` carrying the inner product `g`.
 * `TauCeti.WithFiberMetric.toWithFiberMetric`: the identity of a fibre of `E`, as a continuous
   linear equivalence onto the copy.
+* `Bundle.Trivialization.withFiberMetric`: a trivialization of `E`, as a trivialization of the
+  copy.
 * `TauCeti.WithFiberMetric.metricChange`: the identity of a fibre, as a continuous linear
   equivalence from the copy carrying a metric `g` to the copy carrying a metric `h`.
 
@@ -130,6 +132,57 @@ theorem inner_toWithFiberMetric (b : B) (v w : E b) :
     ⟪toWithFiberMetric g b v, toWithFiberMetric g b w⟫_ℝ = g.inner b v w :=
   (rfl)
 
+/-- A trivialization of `E`, as a trivialization of the copy carrying `g`: both bundles have the
+same total space and the same topology. -/
+def _root_.Bundle.Trivialization.withFiberMetric (e : Trivialization F (π F E)) :
+    Trivialization F (π F (WithFiberMetric g)) :=
+  e
+
+omit [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)] in
+/-- The trivialization of the copy has the base set of the original trivialization. -/
+@[simp]
+theorem _root_.Bundle.Trivialization.baseSet_withFiberMetric (e : Trivialization F (π F E)) :
+    (e.withFiberMetric g).baseSet = e.baseSet :=
+  (rfl)
+
+omit [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)] in
+/-- The trivialization of the copy has the source of the original trivialization: both bundles
+have the same total space. -/
+@[simp]
+theorem _root_.Bundle.Trivialization.source_withFiberMetric (e : Trivialization F (π F E)) :
+    (e.withFiberMetric g).source = e.source :=
+  (rfl)
+
+omit [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)] in
+/-- The trivialization of the copy reads a transported vector as the original trivialization reads
+the vector. -/
+@[simp]
+theorem _root_.Bundle.Trivialization.withFiberMetric_apply (e : Trivialization F (π F E)) (b : B)
+    (v : E b) :
+    e.withFiberMetric g ⟨b, toWithFiberMetric g b v⟩ = e ⟨b, v⟩ :=
+  (rfl)
+
+omit [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)] in
+/-- The inverse of the trivialization of the copy is the inverse of the original trivialization,
+transported to the copy. -/
+@[simp]
+theorem _root_.Bundle.Trivialization.withFiberMetric_symm_apply (e : Trivialization F (π F E))
+    (b : B) (w : F) :
+    (e.withFiberMetric g).symm b w = toWithFiberMetric g b (e.symm b w) :=
+  (rfl)
+
+omit [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)] in
+/-- The trivialization of the copy is linear when the original trivialization is. -/
+instance (e : Trivialization F (π F E)) [e.IsLinear ℝ] : (e.withFiberMetric g).IsLinear ℝ :=
+  ⟨fun _ hb ↦ e.linear ℝ hb⟩
+
+omit [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)] in
+/-- The trivialization of the copy lies in its atlas when the original trivialization lies in the
+atlas of `E`: both bundles have the same fibre bundle structure. -/
+instance (e : Trivialization F (π F E)) [MemTrivializationAtlas e] :
+    MemTrivializationAtlas (e.withFiberMetric g) :=
+  ⟨MemTrivializationAtlas.out (e := e)⟩
+
 omit [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)] in
 /-- A map into the total space of `E` is continuous exactly when it is continuous into the total
 space of the copy: both total spaces carry the same topology. -/
@@ -139,6 +192,14 @@ theorem continuous_totalSpaceMk_toWithFiberMetric_iff {X : Type*} [TopologicalSp
         (toWithFiberMetric g (p x) (s x))) ↔
       Continuous (fun x ↦ TotalSpace.mk' F (p x) (s x)) :=
   Iff.rfl
+
+omit [∀ b, IsTopologicalAddGroup (E b)] [∀ b, ContinuousConstSMul ℝ (E b)] in
+/-- The identity of total spaces, from the copy carrying `g` back to `E`, is continuous: both total
+spaces carry the same topology. -/
+theorem continuous_totalSpaceMk_toWithFiberMetric_symm :
+    Continuous fun v : TotalSpace F (WithFiberMetric g) ↦
+      TotalSpace.mk' F v.proj ((toWithFiberMetric g v.proj).symm v.snd) :=
+  continuous_id
 
 /-- The inner product of the copy carrying `g` is `g`. -/
 theorem inner_eq (b : B) (u v : WithFiberMetric g b) : ⟪u, v⟫_ℝ = g.inner b u v :=

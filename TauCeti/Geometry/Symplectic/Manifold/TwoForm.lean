@@ -84,6 +84,8 @@ on a finite-dimensional vector space is the basic example.
   (`TauCeti.SymplecticForm.eval₂_constSmooth_mfderiv_eq`,
   `TauCeti.SymplecticForm.eval₂_constSmooth_mfderiv_continuousLinearMap`,
   `TauCeti.SmoothTwoForm.mpullback_constSmooth_eq_mpullback_subtype_val_iff`).
+* `TauCeti.SymplecticForm.mpullback_smul_id_constSmooth`: the dilation `v ↦ a v` pulls a constant
+  symplectic form back to `a²` times itself.
 * `TauCeti.SymplecticForm.IsSymplectomorphism.mpullback_constSmooth`: a linear symplectomorphism
   pulls one constant symplectic form back to the other.
 
@@ -138,6 +140,12 @@ lemma isNondegenerate_iff_forall_ker_bilinFormAt_eq_bot :
     form.IsNondegenerate ↔ ∀ x, LinearMap.ker (form.bilinFormAt x) = ⊥ := by
   simp only [isNondegenerate_iff_separatingLeft, LinearMap.ker_eq_bot', LinearMap.ext_iff,
     SmoothForm.bilinFormAt_apply, LinearMap.zero_apply]
+
+/-- On a manifold whose model space is a subsingleton, such as the point, every smooth two-form is
+fiberwise nondegenerate, since its tangent spaces are zero. -/
+theorem isNondegenerate_of_subsingleton [Subsingleton E] (form : SmoothTwoForm I M) :
+    form.IsNondegenerate :=
+  isNondegenerate_iff_separatingLeft.2 fun _ v _ ↦ Subsingleton.elim (α := E) v 0
 
 /-- On a manifold of positive dimension, a fiberwise nondegenerate smooth two-form vanishes
 nowhere. -/
@@ -665,6 +673,23 @@ theorem IsSymplectomorphism.mpullback_constSmooth {σ₁ : SymplecticForm V} {σ
     ContinuousLinearEquiv.mfderiv_eq, fromTangentSpace_constSmooth_apply,
     fromTangentSpace_constSmooth_apply]
   exact he.apply _ _
+
+/-- **Dilations are conformally symplectic.** The dilation `v ↦ a v` of a symplectic vector space
+`(V, σ)` pulls the constant form `σ` back to `a² σ`. -/
+theorem mpullback_smul_id_constSmooth (σ : SymplecticForm V) (a : ℝ) :
+    SmoothForm.mpullback (a • ContinuousLinearMap.id ℝ V)
+        (a • ContinuousLinearMap.id ℝ V).contMDiff σ.constSmooth = (a ^ 2) • σ.constSmooth := by
+  -- On vectors of `V`, `σ (a v) (a v') = a² σ v v'`.
+  have key (v v' : V) :
+      σ ((a • ContinuousLinearMap.id ℝ V) v) ((a • ContinuousLinearMap.id ℝ V) v') =
+        a ^ 2 • σ v v' := by
+    simp only [smul_apply, ContinuousLinearMap.id_apply, map_smul,
+      LinearMap.smul_apply, smul_eq_mul]
+    ring
+  refine SmoothBundleForm.ext_eval₂ fun x u w ↦ ?_
+  rw [SmoothForm.eval₂_mpullback, eval₂_constSmooth_mfderiv_continuousLinearMap,
+    SmoothForm.eval₂_smul, fromTangentSpace_constSmooth_apply]
+  exact key u w
 
 end SymplecticForm
 

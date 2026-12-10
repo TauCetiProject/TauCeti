@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.Analysis.SpecialFunctions.Exponential
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 public import TauCeti.Analysis.Complex.Laurent.Series
@@ -27,9 +28,9 @@ Laurent coefficients are
 with `n⁺ = max n 0` and `n⁻ = max (-n) 0`. They are obtained by multiplying the exponential
 series of `u z` and of `v / z` and collecting the terms `(u z) ^ p (v / z) ^ q` with `p - q = n`.
 Taking `u = x / 2`, `v = -x / 2` gives the generating function of the Bessel functions of integer
-order, and the coefficients are the matrix elements of Miller's multiplier representation of the
-complex group `T₃` (W. Miller, Jr., *Lie Theory and Special Functions*, Academic Press, 1968,
-§3-1, (3.9)–(3.11)).
+order, whose coefficients are the `J_n(x)`. The coefficients are also the matrix elements of
+Miller's multiplier representation of the complex group `T₃` (W. Miller, Jr., *Lie Theory and
+Special Functions*, Academic Press, 1968, §3-1, (3.9)–(3.11)).
 
 ## Main statements
 
@@ -47,6 +48,8 @@ complex group `T₃` (W. Miller, Jr., *Lie Theory and Special Functions*, Academ
 * `TauCeti.expLaurentCoeff_natCast`, `TauCeti.expLaurentCoeff_neg_natCast`: for `n : ℕ` the
   coefficients are `u ^ n ₀F₁(; n + 1; u v) / n!` and `v ^ n ₀F₁(; n + 1; u v) / n!`, written with
   Mathlib's regularized `₀F₁(; c; w) / Γ(c) = regularizedHGFun 0 {c} w`.
+* `TauCeti.expLaurentCoeff_div_two_neg_div_two`: the Laurent coefficients of
+  `exp ((x / 2) (z - 1 / z))` are the Bessel functions `J_n(x)` of integer order.
 -/
 
 public section
@@ -202,5 +205,17 @@ theorem expLaurentCoeff_zero_zero (n : ℤ) :
     · simp [Ne.symm hn]
   · intro s hs
     simp [zero_pow (show s + n.toNat ≠ 0 by omega)]
+
+/-- The Laurent coefficients of `z ↦ exp ((x / 2) (z - 1 / z))` are the Bessel functions of integer
+order: `expLaurentCoeff (x / 2) (-(x / 2)) n = J_n(x)` for every `x ∈ ℂ` and `n ∈ ℤ`. -/
+theorem expLaurentCoeff_div_two_neg_div_two (x : ℂ) (n : ℤ) :
+    expLaurentCoeff (x / 2) (-(x / 2)) n = besselJ n x := by
+  have hJ (m : ℕ) : (x / 2) ^ m * regularizedHGFun 0 {(m : ℂ) + 1} (x / 2 * -(x / 2)) =
+      besselJ m x := by
+    simp only [besselJ_def, cpow_natCast, mul_neg, ← sq]
+  obtain ⟨m, rfl | rfl⟩ := Int.eq_nat_or_neg n
+  · rw [expLaurentCoeff_natCast, hJ, Int.cast_natCast]
+  · rw [expLaurentCoeff_neg_natCast, Int.cast_neg, besselJ_neg_int, Int.cast_natCast, ← hJ]
+    simp [neg_pow (x / 2), mul_assoc]
 
 end TauCeti
