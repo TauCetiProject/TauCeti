@@ -11,6 +11,7 @@ public import TauCeti.Algebra.MonoidAlgebra.MonomialDerivation
 public import TauCeti.Algebra.PositiveDegrees.Grading
 public import TauCeti.LinearAlgebra.Dual.Basic
 import TauCeti.Algebra.Lie.Basic
+import TauCeti.Algebra.Lie.RestrictScalars
 
 /-!
 # The tropical vertex Lie algebra
@@ -154,8 +155,12 @@ variable (d : PositiveDegrees Γ) (ρ : Γ →+ Λ)
 variable [Algebra ℚ R] in
 /-- The rational Lie algebra uses the restricted scalar action of the coefficient algebra. -/
 scoped instance instRatLieAlgebra : LieAlgebra ℚ (tropicalVertexLieAlgebra R d ρ) where
-  lie_smul r x y := by
-    rw [← smul_one_smul R r y, lie_smul, smul_one_smul]
+  lie_smul := by
+    let restricted := LieAlgebra.restrictScalars ℚ R (tropicalVertexLieAlgebra R d ρ)
+    -- The BCH action needs the inferred module to retain the coefficient scalar tower.
+    have hModule : restricted.toModule =
+        (inferInstance : Module ℚ (tropicalVertexLieAlgebra R d ρ)) := Subsingleton.elim _ _
+    simpa +instances only [hModule] using restricted.lie_smul
 
 /-- The logarithmic field with the indicated homogeneous degree and character. -/
 def single (n : Γ) : characters d ρ R n →ₗ[R] tropicalVertexLieAlgebra R d ρ :=
