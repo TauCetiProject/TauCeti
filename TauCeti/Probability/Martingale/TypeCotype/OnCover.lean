@@ -231,12 +231,16 @@ private theorem exists_martingaleOnCover_ulift {S : Type} [Finite S] [a : Measur
   let F' : Filtration ℕ (inferInstance : MeasurableSpace (ULift.{u} S)) :=
     ⟨fun j ↦ (F j).map ULift.up, fun _ _ h ↦ MeasurableSpace.map_mono (F.mono h),
       fun j ↦ MeasurableSpace.map_mono (F.le j)⟩
+  have hdu : (ULift.down.{u} ∘ ULift.up.{u} : S → S) = id := funext fun _ ↦ ULift.down_up _
+  -- `ULift.down` is measurable from the pushed-forward level, since `down ∘ up = id`.
+  have hdown (j : ℕ) : Measurable[(F j).map ULift.up.{u}, F j] ULift.down.{u} := fun s hs ↦ by
+    rwa [MeasurableSpace.map_def, ← Set.preimage_comp, hdu, Set.preimage_id]
   have hf' : Martingale (fun j ↦ f j ∘ ULift.down.{u}) F' (ν.map ULift.up.{u}) :=
     hf.map measurable_up (fun _ ↦ MeasurableSpace.comap_map_le)
-      (fun j ↦ (hf.stronglyAdapted j).comp_measurable fun _ h ↦ h) fun _ ↦ .rfl
+      (fun j ↦ (hf.stronglyAdapted j).comp_measurable (hdown j)) fun j ↦ .of_eq <| by
+        rw [Function.comp_assoc, hdu, Function.comp_id]
   have hfm (j : ℕ) : AEStronglyMeasurable (f j ∘ ULift.down.{u}) (ν.map ULift.up.{u}) :=
     ((hf'.stronglyAdapted j).mono (F'.le j)).aestronglyMeasurable
-  have hdu : (ULift.down.{u} ∘ ULift.up.{u} : S → S) = id := funext fun _ ↦ ULift.down_up _
   refine ⟨F', hf'.martingaleOnCover, fun j ↦ ?_, fun j ↦ ?_, fun n s ↦ ?_⟩
   · refine (memLp_map_measure_iff (hfm j) measurable_up.aemeasurable).2 ?_
     have := Fintype.ofFinite S

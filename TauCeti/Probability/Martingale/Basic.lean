@@ -9,6 +9,7 @@ public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.Probability.Process.Filtration.Comp
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
+import TauCeti.MeasureTheory.Measure.Smul
 import TauCeti.Probability.Moments.CondVar
 
 /-!
@@ -43,8 +44,9 @@ Together they show that a position chosen at `r`, times the change of a martinga
 A martingale can be moved to another measure space: a process on the target of a measurable map
 `π` that is adapted to a filtration whose pullback along `π` lies in the original one, and
 whose composition with `π` is a martingale, is a martingale for the image measure
-(`MeasureTheory.Martingale.map`). Scaling the measure by a constant preserves martingales on
-σ-finite filtrations (`MeasureTheory.Martingale.smul_measure`). Combining the two, a martingale for
+(`MeasureTheory.Martingale.map`). Scaling the measure by a finite constant preserves
+σ-finiteness relative to a filtration (an instance) and martingales on σ-finite filtrations
+(`MeasureTheory.Martingale.smul_measure`). Combining these, a martingale for
 a finite measure whose levels up to time `n` take finitely many values factors, up to time `n`,
 through a measurable map onto some `Fin N`, for the image measure
 (`MeasureTheory.Martingale.exists_fin_factor_of_finite_range`), and for a nonzero finite measure
@@ -200,15 +202,16 @@ theorem Martingale.map [SigmaFiniteFiltration μ ℱ] {𝒢 : Filtration ι m'} 
     _ = ∫ ω in π ⁻¹' A, X j ω ∂μ := hX.setIntegral_eq hij (h𝒢 i _ ⟨A, hA, rfl⟩)
     _ = ∫ ω in π ⁻¹' A, Y j (π ω) ∂μ := (integral_congr_ae (ae_restrict_of_ae (hYX j))).symm
 
+/-- Scaling the measure by a finite constant preserves σ-finiteness relative to a filtration. -/
+instance [SigmaFiniteFiltration μ ℱ] (c : ℝ≥0) : SigmaFiniteFiltration (c • μ) ℱ where
+  SigmaFinite i := by
+    rw [Measure.trim_smul]
+    infer_instance
+
 /-- A martingale on a σ-finite filtration stays a martingale when the measure is scaled by a
 constant. -/
 theorem Martingale.smul_measure [SigmaFiniteFiltration μ ℱ] (hX : Martingale X ℱ μ)
     (c : NNReal) : Martingale X ℱ (c • μ) := by
-  have : SigmaFiniteFiltration (c • μ) ℱ := ⟨fun i ↦ by
-    have h : (c • μ).trim (ℱ.le i) = c • μ.trim (ℱ.le i) :=
-      @Measure.ext _ (ℱ i) _ _ fun s hs ↦ by simp [trim_measurableSet_eq _ hs]
-    rw [h]
-    infer_instance⟩
   refine (hX.stronglyAdapted.martingale_iff_setIntegral_eq (μ := c • μ) fun i ↦
     (hX.integrable i).smul_measure ENNReal.coe_ne_top).2 fun i j hij A hA ↦ ?_
   rw [Measure.restrict_smul, integral_smul_nnreal_measure, integral_smul_nnreal_measure,
