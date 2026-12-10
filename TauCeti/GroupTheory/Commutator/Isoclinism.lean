@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Commutator.Map
+public import TauCeti.GroupTheory.QuotientGroup.Prod
 public import TauCeti.GroupTheory.Solvable.DerivedLength
 
 /-!
@@ -23,8 +24,6 @@ than isomorphism: a group `G` is isoclinic to `G × A` for every commutative gro
 * `TauCeti.Isoclinism.refl`, `TauCeti.Isoclinism.symm`, `TauCeti.Isoclinism.trans`,
   `MulEquiv.toIsoclinism`, `TauCeti.Isoclinism.inl`: isoclinisms from identities, inverses,
   composites, group isomorphisms and the inclusion `G → G × A` for a commutative group `A`.
-* `TauCeti.centralQuotientInl`, `TauCeti.commutatorInl`: the isomorphisms of central quotients
-  and of commutator subgroups induced by the inclusion `G → G × A`.
 
 ## Main statements
 
@@ -153,11 +152,9 @@ theorem centralQuotient_mk_coe (e : Isoclinism G H) (g : commutator G) :
     refine ⟨commutatorMap G (a : G ⧸ center G) (b : G ⧸ center G), ?_, coe_commutatorMap_mk G a b⟩
     obtain ⟨a', ha'⟩ := QuotientGroup.mk_surjective (e.centralQuotient a)
     obtain ⟨b', hb'⟩ := QuotientGroup.mk_surjective (e.centralQuotient b)
-    -- Membership in `eqLocus` is the equation `f₁ x = f₂ x` of the two composite maps.
-    change e.centralQuotient (QuotientGroup.mk' (center G)
-        (commutatorMap G (a : G ⧸ center G) (b : G ⧸ center G) : G)) =
-      QuotientGroup.mk' (center H)
-        (e.derived (commutatorMap G (a : G ⧸ center G) (b : G ⧸ center G)) : H)
+    -- Mathlib has no membership lemma for `MonoidHom.eqLocus`: the membership is `f₁ x = f₂ x`.
+    change f₁ _ = f₂ _
+    simp only [f₁, f₂, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Subgroup.coe_subtype]
     rw [e.compat, coe_commutatorMap_mk, ← ha', ← hb', coe_commutatorMap_mk]
     simp only [map_commutatorElement, QuotientGroup.mk'_apply, ha', hb']
   exact (Subgroup.mem_map_iff_mem (commutator G).subtype_injective).1 (hle g.property)
@@ -176,9 +173,8 @@ theorem coe_derived_mem_commutator (e : Isoclinism G H) {A B : Subgroup G} {A' B
     obtain ⟨a', ha', hea⟩ := hA a ha
     obtain ⟨b', hb', heb⟩ := hB b hb
     refine ⟨commutatorMap G (a : G ⧸ center G) (b : G ⧸ center G), ?_, coe_commutatorMap_mk G a b⟩
-    -- Membership in the preimage of `subgroupOf` is membership of the coercion.
-    change (e.derived (commutatorMap G (a : G ⧸ center G) (b : G ⧸ center G)) : H) ∈ ⁅A', B'⁆
-    rw [e.compat, hea, heb, coe_commutatorMap_mk]
+    rw [SetLike.mem_coe, mem_comap, mem_subgroupOf, MulEquiv.coe_toMonoidHom, e.compat, hea, heb,
+      coe_commutatorMap_mk]
     exact commutator_mem_commutator ha' hb'
   exact (Subgroup.mem_map_iff_mem (commutator G).subtype_injective).1 (hle hg)
 
@@ -264,47 +260,6 @@ end Isoclinism
 section Inl
 
 variable (A : Type*) [Group A] [IsMulCommutative A]
-
-/-- The isomorphism `G ⧸ Z(G) ≃* (G × A) ⧸ Z(G × A)` induced by the inclusion `g ↦ (g, 1)`, for
-a commutative group `A`. -/
-noncomputable def centralQuotientInl : G ⧸ center G ≃* (G × A) ⧸ center (G × A) :=
-  MulEquiv.ofBijective
-    (QuotientGroup.map _ _ (MonoidHom.inl G A) fun g hg ↦ by
-      rw [mem_comap, MonoidHom.inl_apply, Subgroup.center_prod, mem_prod]
-      exact ⟨hg, one_mem _⟩) <| by
-    refine ⟨(injective_iff_map_eq_one _).2 fun x hx ↦ ?_, fun x ↦ ?_⟩
-    · obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-      rw [QuotientGroup.map_mk, QuotientGroup.eq_one_iff, Subgroup.center_prod] at hx
-      exact (QuotientGroup.eq_one_iff g).2 hx.1
-    · obtain ⟨⟨g, a⟩, rfl⟩ := QuotientGroup.mk_surjective x
-      refine ⟨g, ?_⟩
-      rw [QuotientGroup.map_mk, QuotientGroup.eq, Subgroup.center_prod, center_eq_top (G := A)]
-      exact ⟨by simp, mem_top _⟩
-
-/-- The isomorphism `centralQuotientInl G A` sends the class of `g` to the class of `(g, 1)`. -/
-@[simp]
-theorem centralQuotientInl_mk (g : G) :
-    centralQuotientInl G A (g : G ⧸ center G) = ((g, 1) : G × A) :=
-  (rfl)
-
-/-- The isomorphism `G' ≃* (G × A)'` of commutator subgroups induced by the inclusion
-`g ↦ (g, 1)`, for a commutative group `A`. -/
-noncomputable def commutatorInl : commutator G ≃* commutator (G × A) :=
-  MulEquiv.ofBijective
-    (((MonoidHom.inl G A).comp (commutator G).subtype).codRestrict _ fun g ↦ by
-      rw [commutator_prod]
-      exact ⟨g.property, one_mem _⟩) <| by
-    refine ⟨fun x y h ↦ Subtype.ext (congrArg (fun p : commutator (G × A) ↦ (p : G × A).1) h),
-      ?_⟩
-    rintro ⟨⟨g, a⟩, h⟩
-    rw [commutator_prod, commutator_eq_bot (G := A), mem_prod] at h
-    exact ⟨⟨g, h.1⟩, Subtype.ext (Prod.ext rfl (mem_bot.1 h.2).symm)⟩
-
-/-- The isomorphism `commutatorInl G A` sends `g` to `(g, 1)`. -/
-@[simp]
-theorem coe_commutatorInl_apply (g : commutator G) :
-    (commutatorInl G A g : G × A) = ((g : G), 1) :=
-  (rfl)
 
 /-- The isoclinism from `G` to `G × A` induced by the inclusion `g ↦ (g, 1)`, for a commutative
 group `A`. -/
