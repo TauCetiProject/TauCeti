@@ -321,7 +321,7 @@ private theorem quasiCartanMutation_abs_offDiag_of_ne {B : Matrix K K ℤ} {s : 
           hA.abs_offDiag i k hi, hA.abs_offDiag k j hj.symm]
       · rw [posPart_eq_zero.mpr h1.le, zero_mul,
           negPart_eq_neg.mpr h1.le, negPart_eq_neg.mpr h2.le,
-          show 0 - -B i k * -B k j = -(B i k * B k j) by ring, abs_neg, abs_mul, abs_mul,
+          zero_sub, neg_mul_neg, abs_neg, abs_mul, abs_mul,
           hA.abs_offDiag i k hi, hA.abs_offDiag k j hj.symm]
     · have hBki : B k i ≠ 0 := by rcases hsign with ⟨h1, _⟩ | ⟨h1, _⟩ <;>
         exact (h.apply_eq_zero_iff (i := i) (j := k)).not.mp (by omega)
@@ -475,12 +475,14 @@ private theorem oriented_of_k_zero_three_source (h : B.IsSkewSymmetrizer s)
     rw [h.diagram_edge_iff] at h01'
     simp only [Fin.reduceAdd, hv0] at h01'
     have h01'' : B k (v 1) = -B' k (v 1) := by simp [B']
-    linarith [h01', show 0 < B' k (v 1) from h01]
+    rw [h01'', neg_pos] at h01'
+    exact h01'.not_gt h01
   · have h02' := hbwd 2
     rw [h.diagram_edge_iff] at h02'
     simp only [Fin.reduceAdd, hv0] at h02'
     have h02'' : B k (v 2) = -B' k (v 2) := by simp [B']
-    linarith [h02', show 0 < B' k (v 2) from h02]
+    rw [h02'', neg_pos] at h02'
+    exact h02'.not_gt h02
 
 private theorem oriented_of_k_zero_three (h : B.IsSkewSymmetrizer s)
     (hA : B.IsQuasiCartanCompanion s A)

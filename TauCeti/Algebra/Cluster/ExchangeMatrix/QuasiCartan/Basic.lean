@@ -205,32 +205,6 @@ private theorem prod_neg_sign_eq_one_or_neg_one (h : B.IsSkewSymmetrizer s)
   · left; simp [Int.sign_eq_neg_one_of_neg hneg]
   · right; simp [Int.sign_eq_one_of_pos hpos]
 
-private theorem posDef_signConjugate {m : ℕ} {s : K → ℤ} {A : Matrix K K ℤ}
-    {v : Fin m → K} (hv : Function.Injective v)
-    (hpd : (Matrix.of fun i j ↦ (s i : ℚ) * (A i j : ℚ)).PosDef)
-    {ε : Fin m → ℤ} (hε : ∀ a, ε a = 1 ∨ ε a = -1) :
-    (Matrix.of fun a b ↦ (s (v a) : ℚ) * ((ε a * ε b * A (v a) (v b) : ℤ) : ℚ)).PosDef := by
-  let D : Matrix (Fin m) (Fin m) ℚ := Matrix.diagonal fun a ↦ (ε a : ℚ)
-  have hDinj : Function.Injective D.mulVec := by
-    intro x y hxy
-    funext a
-    have ha := congrFun hxy a
-    simp only [D, Matrix.mulVec_diagonal] at ha
-    have hne : (ε a : ℚ) ≠ 0 := by rcases hε a with h1 | h1 <;> simp [h1]
-    exact mul_left_cancel₀ hne ha
-  have heq : (Matrix.of fun a b ↦ (s (v a) : ℚ) * ((ε a * ε b * A (v a) (v b) : ℤ) : ℚ)) =
-      Dᴴ * (Matrix.of fun i j ↦ (s i : ℚ) * (A i j : ℚ)).submatrix v v * D := by
-    ext a b
-    simp only [D, Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.diagonal_apply,
-      Matrix.submatrix_apply, Matrix.of_apply]
-    rw [Finset.sum_eq_single b (fun c _ hc ↦ by simp [hc]) (by simp),
-      Finset.sum_eq_single a (fun c _ hc ↦ by simp [hc]) (by simp)]
-    simp only [ite_true, star_trivial]
-    push_cast
-    ring
-  rw [heq]
-  exact (hpd.submatrix hv).conjTranspose_mul_mul_same hDinj
-
 private theorem signConjugate_nonpos_offDiag (h : B.IsSkewSymmetrizer s)
     (hA : B.IsQuasiCartanCompanion s A) {m : ℕ} [NeZero m] {v : Fin m → K}
     (hv : h.diagram.IsChordlessCycle v) (ε : Fin m → ℤ)
@@ -269,19 +243,29 @@ private theorem isFiniteType_signConjugate (h : B.IsSkewSymmetrizer s)
     rw [← sq]
     simpa [ε, hg_sq, Fin.partialProd] using
       Fin.map_partialProd (powMonoidHom 2 : ℤ →* ℤ) g c.castSucc
-  have hε : ∀ c, ε c = 1 ∨ ε c = -1 := fun c ↦ mul_self_eq_one_iff.mp (hε_sq c)
   have hεmul (a : Fin m) : ε a * ε (a + 1) = g a := by
     simp only [ε, Fin.partialProd_castSucc_add_one_eq_mul_of_prod_eq_one g hprod, ← mul_assoc,
       hε_sq a, one_mul]
   let T : Matrix (Fin m) (Fin m) ℤ := Matrix.of fun a b ↦ ε a * ε b * A (v a) (v b)
-  have hTdiag : ∀ a, T a a = 2 := fun a ↦ by
-    have hsq : ε a * ε a = 1 := by rcases hε a with h1 | h1 <;> simp [h1]
-    simp [T, hsq, hA.diag]
+  have hTdiag (a : Fin m) : T a a = 2 := by simp [T, hε_sq, hA.diag]
   have hTnonpos : ∀ a b : Fin m, a ≠ b → T a b ≤ 0 := fun a b hab ↦
     signConjugate_nonpos_offDiag h hA hv ε hεmul hab
+  have hTpd : (Matrix.of fun a b ↦ (s (v a) : ℚ) * (T a b : ℚ)).PosDef := by
+    let D : Matrix (Fin m) (Fin m) ℚ := Matrix.diagonal fun a ↦ (ε a : ℚ)
+    have hD : IsUnit D := by
+      refine Matrix.isUnit_diagonal.mpr (Pi.isUnit_iff.mpr fun a ↦ isUnit_iff_ne_zero.mpr ?_)
+      exact_mod_cast left_ne_zero_of_mul_eq_one (hε_sq a)
+    have heq : (Matrix.of fun a b ↦ (s (v a) : ℚ) * (T a b : ℚ)) =
+        Dᴴ * (Matrix.of fun i j ↦ (s i : ℚ) * (A i j : ℚ)).submatrix v v * D := by
+      ext a b
+      simp only [D, T, Matrix.diagonal_conjTranspose, star_trivial, Matrix.mul_diagonal,
+        Matrix.diagonal_mul, Matrix.submatrix_apply, Matrix.of_apply, Int.cast_mul]
+      ring
+    rw [heq]
+    exact (hpd.submatrix hv.injective).conjTranspose_mul_mul_same
+      (Matrix.mulVec_injective_of_isUnit hD)
   have hTft : TauCeti.IsFiniteType T :=
-    TauCeti.isFiniteType_of hTdiag hTnonpos (fun a ↦ Int.cast_pos.mpr (h.pos (v a)))
-      (posDef_signConjugate hv.injective hpd hε)
+    TauCeti.isFiniteType_of hTdiag hTnonpos (fun a ↦ Int.cast_pos.mpr (h.pos (v a))) hTpd
   obtain ⟨a, ha⟩ := hTft.exists_apply_succ_eq_zero hv.three_le Function.injective_id
   have hAne : A (v a) (v (a + 1)) ≠ 0 := by
     rcases hg a with h' | h' <;> intro hz <;> simp [g, hz] at h'
