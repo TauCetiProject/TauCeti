@@ -272,6 +272,29 @@ theorem rightTrace_unit (a : 𝟙_ C ⟶ 𝟙_ C) : rightTrace a = a := by
           Category.id_comp, comp_scalar_whiskerRight_assoc]
     _ = a := by rw [rightDim_unit, Category.comp_id]
 
+
+/-- The chosen-dual pivotal unit cap is the right unitor after its dual comparison. -/
+theorem pivotal_unit_cap_comparison :
+    (𝟙_ C) ◁ (rightDualUnitIso C).inv ≫
+        @evaluation C _ _ (RightRigidCategory.rightDual (𝟙_ C)).rightDual
+          (𝟙_ C) (pivotalExactPairing (𝟙_ C)) =
+      (ρ_ (𝟙_ C)).hom := by
+  apply (cancel_epi (ρ_ (𝟙_ C)).inv).1
+  nth_rewrite 1 [← coevaluation_comp_whiskerLeft_rightDualUnitIso_hom]
+  rw [Category.assoc, ← MonoidalCategory.whiskerLeft_comp_assoc, Iso.hom_inv_id,
+    MonoidalCategory.whiskerLeft_id, Category.id_comp, Iso.inv_hom_id]
+  have h := rightTrace_unit (C := C) (𝟙 (𝟙_ C))
+  rw [rightTrace_def, MonoidalCategory.id_whiskerRight, Category.id_comp] at h
+  exact h
+
+/-- Closing an arbitrary scalar with the chosen-dual unit cap recovers that scalar. -/
+theorem empty_closure_scalar (a : 𝟙_ C ⟶ 𝟙_ C) :
+    (ρ_ (𝟙_ C)).inv ≫ a ▷ (𝟙_ C) ≫ (𝟙_ C) ◁ (rightDualUnitIso C).inv ≫
+        @evaluation C _ _ (RightRigidCategory.rightDual (𝟙_ C)).rightDual
+          (𝟙_ C) (pivotalExactPairing (𝟙_ C)) = a := by
+  rw [pivotal_unit_cap_comparison]
+  simp
+
 end Unit
 
 section Zero
