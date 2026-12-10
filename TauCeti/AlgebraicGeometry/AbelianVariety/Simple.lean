@@ -46,9 +46,10 @@ its nonzero elements and it is a division ring.
 * `AbelianVariety.IsSimple.isIso_of_ne_zero`: with rational coefficients, a nonzero homomorphism
   into a simple abelian variety from one of at most the same dimension is an isomorphism.
 * `AbelianVariety.IsSimple.isUnit_of_ne_zero`: every nonzero element of `End0 A` is a unit.
-* `AbelianVariety.IsSimple.isUnit_iff_ne_zero`: in characteristic zero, the units of `End0 A` are
-  exactly its nonzero elements.
-* `AbelianVariety.IsSimple.divisionRingEnd0`: in characteristic zero, `End0 A` is a division ring.
+* `AbelianVariety.IsSimple.isUnit_iff_ne_zero`: when `End0 A` is nontrivial, as it is in
+  characteristic zero, its units are exactly its nonzero elements.
+* `AbelianVariety.IsSimple.divisionRingEnd0`: when `End0 A` is nontrivial, as it is in
+  characteristic zero, it is a division ring.
 
 ## References
 
@@ -224,31 +225,35 @@ theorem IsSimple.isUnit_of_ne_zero (hA : IsSimple A) {x : End0 A} (hx : x ≠ 0)
   simpa only [AlgEquiv.apply_symm_apply] using
     ((CategoryTheory.isUnit_iff_isIso (e.symm x)).mpr this).map e
 
-/-- In characteristic zero, an element of the rational endomorphism algebra of a simple abelian
-variety is a unit exactly when it is nonzero. -/
-theorem IsSimple.isUnit_iff_ne_zero [CharZero K] (hA : IsSimple A) {x : End0 A} :
+/-- An element of the nontrivial rational endomorphism algebra of a simple abelian variety is a
+unit exactly when it is nonzero. In characteristic zero `End0 A` is nontrivial by
+`nontrivial_end0`. -/
+theorem IsSimple.isUnit_iff_ne_zero [Nontrivial (End0 A)] (hA : IsSimple A) {x : End0 A} :
     IsUnit x ↔ x ≠ 0 :=
-  have := nontrivial_end0 hA.dim_ne_zero
   ⟨IsUnit.ne_zero (M₀ := End0 A), hA.isUnit_of_ne_zero⟩
 
-/-- In characteristic zero, the rational endomorphism algebra of a simple abelian variety is a
-division ring. The structure extends the ring structure of `End0 A`, its casts from `ℚ` and `ℚ≥0`
-are the algebra map of the tensor product, and its actions of `ℚ` and `ℚ≥0` are the scalar actions
-of the tensor product, so the induced `ℚ`- and `ℚ≥0`-algebra structures are definitionally the
-existing ones. -/
-noncomputable abbrev IsSimple.divisionRingEnd0 [CharZero K] (hA : IsSimple A) :
+/-- The nontrivial rational endomorphism algebra of a simple abelian variety is a division ring;
+in characteristic zero `End0 A` is nontrivial by `nontrivial_end0`. The structure extends the ring
+structure of `End0 A`, its casts from `ℚ` and `ℚ≥0` are the algebra map of the tensor product, and
+its actions of `ℚ` and `ℚ≥0` are the scalar actions of the tensor product, so the induced `ℚ`- and
+`ℚ≥0`-algebra structures are definitionally the existing ones. -/
+noncomputable abbrev IsSimple.divisionRingEnd0 [Nontrivial (End0 A)] (hA : IsSimple A) :
     DivisionRing (End0 A) :=
-  let base : DivisionRing (End0 A) := @DivisionRing.ofIsUnitOrEqZero _
-    (nontrivial_end0 hA.dim_ne_zero) _ fun _ ↦ or_iff_not_imp_right.mpr hA.isUnit_of_ne_zero
+  let base : DivisionRing (End0 A) :=
+    DivisionRing.ofIsUnitOrEqZero fun _ ↦ or_iff_not_imp_right.mpr hA.isUnit_of_ne_zero
   { base with
     ratCast q := algebraMap ℚ (End0 A) q
     ratCast_def q := by
+      -- The division on the right is that of `base`, so `map_div₀` must find `base` as the
+      -- division ring structure of `End0 A`.
       let : DivisionRing (End0 A) := base
+      -- The cast on the left is the field being defined; unfold it to the algebra map.
       change algebraMap ℚ (End0 A) q = _
       conv_lhs => rw [← Rat.num_div_den q]
       rw [map_div₀, map_intCast, map_natCast]
     nnratCast q := algebraMap ℚ (End0 A) q
     nnratCast_def q := by
+      -- As for `ratCast_def`: divide in `base`, and unfold the cast being defined.
       let : DivisionRing (End0 A) := base
       change algebraMap ℚ (End0 A) q = _
       conv_lhs => rw [← NNRat.num_div_den q]
@@ -256,11 +261,11 @@ noncomputable abbrev IsSimple.divisionRingEnd0 [CharZero K] (hA : IsSimple A) :
         map_natCast]
     nnqsmul := (· • ·)
     nnqsmul_def q a := by
+      -- Unfold the action and the cast being defined to the tensor-product action and algebra
+      -- map, so that the `ℚ`-algebra lemmas apply.
       change q • a = algebraMap ℚ (End0 A) q * a
       rw [← Algebra.smul_def, ← smul_one_smul ℚ q a, NNRat.smul_def, mul_one]
     qsmul := (· • ·)
-    qsmul_def q a := by
-      change q • a = algebraMap ℚ (End0 A) q * a
-      exact Algebra.smul_def q a }
+    qsmul_def q a := Algebra.smul_def q a }
 
 end TauCeti.AlgebraicGeometry.AbelianVariety
