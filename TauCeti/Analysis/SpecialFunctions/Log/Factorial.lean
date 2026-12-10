@@ -117,12 +117,8 @@ theorem log_factorial_le (n : ℕ) : log n ! ≤ n * log n - n + log n / 2 + 1 :
 /-- The upper Stirling bound `n! ≤ e √n (n / e) ^ n` for `n ≠ 0`, with equality at `n = 1`. -/
 theorem factorial_le_exp_one_mul_sqrt_mul_pow {n : ℕ} (hn : n ≠ 0) :
     (n ! : ℝ) ≤ exp 1 * √n * (n / exp 1) ^ n := by
-  have hn' : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn
-  have hs : 0 < √(n : ℝ) := sqrt_pos.2 hn'
-  have hq : 0 < (n : ℝ) / exp 1 := div_pos hn' (exp_pos 1)
-  rw [← log_le_log_iff (by positivity) (mul_pos (mul_pos (exp_pos 1) hs) (pow_pos hq n)),
-    log_mul (mul_pos (exp_pos 1) hs).ne' (pow_pos hq n).ne', log_mul (exp_pos 1).ne' hs.ne',
-    log_exp, log_sqrt hn'.le, log_pow, log_div hn'.ne' (exp_pos 1).ne', log_exp]
+  rw [← log_le_log_iff (by positivity) (by positivity)]
+  simp (disch := positivity) only [log_mul, log_div, log_exp, Real.log_pow, log_sqrt]
   linarith [log_factorial_le n]
 
 /-- The upper bound `log ⌊x⌋₊! ≤ x log x - x + (1 / 2) log x + 1` for real `x ≥ 1`; it is an

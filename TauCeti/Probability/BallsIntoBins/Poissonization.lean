@@ -75,8 +75,8 @@ theorem lintegral_load_le_poisson {m n : ℕ} (hm : 1 ≤ m) (f : (Fin n → ℕ
     exact zero_le
   have : NeZero n := ⟨hn.ne'⟩
   have hinv := inv_poissonMeasure_natCast_singleton_le (n := m) (by omega)
-  have hPo : poissonMeasure (m : ℝ≥0) {m} ≠ 0 := fun h ↦ by
-    simp [h, ENNReal.ofReal_ne_top] at hinv
+  have hPo : poissonMeasure (m : ℝ≥0) {m} ≠ 0 :=
+    (poissonMeasure_singleton_ne_zero_iff _ _).2 (.inl (Nat.cast_ne_zero.2 (by omega)))
   have hrate : (fun _ : Fin n ↦ poissonMeasure ((m : ℝ≥0) / n)) = fun i ↦ poissonMeasure
       ((m : ℝ≥0) * (StdSimplex.barycenter : StdSimplex ℝ (Fin n)).toNNReal.weights i) := by
     ext1 i
