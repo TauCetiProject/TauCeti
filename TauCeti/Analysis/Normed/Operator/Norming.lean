@@ -37,8 +37,12 @@ evaluations at elements of the original dual. Unlike arbitrary functionals on th
 bidual, these evaluations are weak-star continuous. Such norming sets are used in
 separable reductions for weak compactness.
 
-The operator results use Mathlib's operator-norm supremum formulas and compactness of the
-finite-dimensional unit sphere. The finite-dimensional and norm-separable-family results
+A continuous linear map on a nontrivial domain with compact closed balls attains its
+operator norm on the unit sphere
+(`ContinuousLinearMap.exists_norm_eq_one_and_norm_apply_eq_opNorm`).
+The operator results use Mathlib's operator-norm supremum formulas and compactness of
+unit spheres in spaces with compact closed balls, including finite-dimensional spaces
+over `ℝ` or `ℂ`. The finite-dimensional and norm-separable-family results
 require neither separability nor completeness of the domain. The countable subsets of
 functionals are extracted from a dense sequence and from the Lindelöf property of the
 separable space.

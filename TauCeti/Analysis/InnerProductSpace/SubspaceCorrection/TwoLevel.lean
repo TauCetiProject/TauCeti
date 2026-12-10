@@ -8,7 +8,8 @@ module
 public import TauCeti.Analysis.InnerProductSpace.SubspaceCorrection.Symmetrized
 public import TauCeti.Analysis.InnerProductSpace.Projection.InverseQuadratic
 import Mathlib.Analysis.InnerProductSpace.Rayleigh
-import TauCeti.Analysis.InnerProductSpace.Projection.ExtendByZero
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Operator.Norming
 
 /-!
@@ -54,15 +55,6 @@ theorem twoLevelConstant_def (T : V →L[𝕜] V) (K : Submodule 𝕜 V) :
         RCLike.re ⟪Ring.inverse T.symmetrized (v - w), v - w⟫_𝕜)) '' {v : V | ‖v‖ = 1}) :=
   (rfl)
 
-/-- A lower bound on the symmetrized smoother quadratic form in terms of the forward
-error operator norm. -/
-theorem mul_norm_sq_le_re_inner_symmetrized (T : V →L[𝕜] V) (v : V) :
-    (1 - ‖1 - T‖ ^ 2) * ‖v‖ ^ 2 ≤ RCLike.re ⟪T.symmetrized v, v⟫_𝕜 := by
-  have h := pow_le_pow_left₀ (norm_nonneg _) ((1 - T).le_opNorm v) 2
-  rw [T.inner_symmetrized_apply]
-  simp only [map_sub, ← RCLike.ofReal_pow, RCLike.ofReal_re]
-  nlinarith [mul_pow ‖1 - T‖ ‖v‖ 2]
-
 /-- For a strictly contracting forward error operator, the two-level constant is the
 supremum of the inverse-compression quadratic form on projected unit vectors. -/
 theorem twoLevelConstant_eq_sSup_compression (T : V →L[𝕜] V) (hT : ‖1 - T‖ < 1)
@@ -104,9 +96,7 @@ theorem twoLevelConstant_eq_inv_one_sub_norm_comp_subtypeL_sq (T : V →L[𝕜] 
   have hcoer : ∀ z : Kᗮ, a * ‖z‖ ^ 2 ≤ RCLike.re ⟪B z, z⟫_𝕜 := by
     intro z
     rw [hB]
-    have h := pow_le_pow_left₀ (norm_nonneg _) (L.le_opNorm z) 2
-    dsimp only [a]
-    nlinarith [mul_pow ‖L‖ ‖z‖ 2]
+    exact L.one_sub_opNorm_sq_mul_norm_sq_le z
   have : Nontrivial Kᗮ := Submodule.nontrivial_iff_ne_bot.mpr
     (fun h => hK (Submodule.orthogonal_eq_bot_iff.mp h))
   obtain ⟨u, hu1, hLu⟩ := L.exists_norm_eq_one_and_norm_apply_eq_opNorm
@@ -122,10 +112,12 @@ theorem twoLevelConstant_eq_inv_one_sub_norm_comp_subtypeL_sq (T : V →L[𝕜] 
     simpa only [B, compression_def] using T.isSelfAdjoint_symmetrized.adjoint_conj Kᗮ.subtypeL
   have heig := hself.hasEigenvector_of_isLocalExtrOn
     (norm_ne_zero_iff.mp (hu1.trans_ne one_ne_zero)) (Or.inl hmin.isLocalMinOn)
+  have hRayleigh : B.rayleighQuotient u = a := by
+    change B.reApplyInnerSelf u / ‖u‖ ^ 2 = a
+    rw [reApplyInnerSelf_apply, hB, hu1, hLu, one_pow, div_one]
   have hBu : B u = (a : 𝕜) • u := by
-    have he := Module.End.mem_eigenspace_iff.mp heig.1
-    simpa only [coe_coe, rayleighQuotient, reApplyInnerSelf_apply, hB, hu1, hLu, one_pow,
-      div_one, a] using he
+    rw [hRayleigh] at heig
+    exact Module.End.mem_eigenspace_iff.mp heig.1
   rw [T.twoLevelConstant_eq_sSup_compression hT K]
   exact (Kᗮ.isGreatest_re_inner_ringInverse_orthogonalProjectionOnto B ha hcoer hu1 hBu).csSup_eq
 

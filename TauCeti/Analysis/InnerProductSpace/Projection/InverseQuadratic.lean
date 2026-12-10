@@ -14,6 +14,10 @@ public import TauCeti.Analysis.InnerProductSpace.Compression
 For a self-adjoint coercive operator, the minimum of its inverse quadratic form over a
 translate of a closed subspace is the inverse quadratic form of the compression of the
 operator to the orthogonal complement, evaluated at the orthogonal projection.
+If a coercive operator on a closed subspace has a unit eigenvector at the positive
+coercivity constant, its inverse quadratic form on projections of unit vectors has greatest
+value the reciprocal of that constant
+(`Submodule.isGreatest_re_inner_ringInverse_orthogonalProjectionOnto`).
 
 ## References
 

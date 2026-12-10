@@ -27,6 +27,9 @@ seminormed spaces. Every right scalar-multiplication map `toSpanSingleton R e` u
 scalar action of a seminormed ring (`ContinuousLinearMap.exists_norm_toSpanSingleton_apply_le`)
 admits a uniform linear norm bound.
 
+The squared norm lost under a continuous semilinear map is bounded below by
+`(1 - ‖L‖ ^ 2) * ‖x‖ ^ 2` (`ContinuousLinearMap.one_sub_opNorm_sq_mul_norm_sq_le`).
+
 This file also records a shared uniform-bound lemma for continuous semilinear maps between
 seminormed spaces, with respect to an isometric scalar homomorphism. It lets an evaluation
 `T i (g i)` pass to the limit when the operators `T i` are eventually uniformly bounded, their
@@ -244,6 +247,16 @@ noncomputable instance instContinuousENorm {𝕜 𝕜₂ E F : Type*}
     [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F]
     {σ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ] : ContinuousENorm (E →SL[σ] F) :=
   (@SeminormedAddGroup.toESeminormedAddMonoid (E →SL[σ] F) inferInstance).toContinuousENorm
+
+/-- The squared norm decrease under an operator is bounded below in terms of its operator norm. -/
+theorem one_sub_opNorm_sq_mul_norm_sq_le {𝕜 𝕜₂ E F : Type*}
+    [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
+    [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F]
+    {σ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ] (L : E →SL[σ] F) (x : E) :
+    (1 - ‖L‖ ^ 2) * ‖x‖ ^ 2 ≤ ‖x‖ ^ 2 - ‖L x‖ ^ 2 := by
+  have h := pow_le_pow_left₀ (norm_nonneg _) (L.le_opNorm x) 2
+  nlinarith [mul_pow ‖L‖ ‖x‖ 2]
 
 section Semilinear
 

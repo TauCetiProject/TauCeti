@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
+import TauCeti.Analysis.Normed.Operator.Basic
 
 /-!
 # Symmetrization of a smoother
@@ -17,6 +18,8 @@ For a bounded operator `T` on a Hilbert space, a forward correction has error op
 The factorization of its complementary operator relates the quadratic form of the symmetrized
 correction to the decrease in squared error norm under a forward correction. This is the
 algebraic identity used in the convergence theory of two-level subspace correction.
+In particular, `ContinuousLinearMap.mul_norm_sq_le_re_inner_symmetrized` bounds the real
+quadratic form below by `(1 - ‖1 - T‖ ^ 2) * ‖x‖ ^ 2`.
 
 ## References
 
@@ -87,5 +90,13 @@ theorem inner_symmetrized_apply (T : V →L[𝕜] V) (x : V) :
     _ = _ := by
       simp only [sub_apply, inner_sub_left, mul_def, comp_apply, adjoint_inner_left,
         one_def, id_apply, inner_self_eq_norm_sq_to_K]
+
+/-- A lower bound on the symmetrized smoother quadratic form in terms of the forward
+error operator norm. -/
+theorem mul_norm_sq_le_re_inner_symmetrized (T : V →L[𝕜] V) (v : V) :
+    (1 - ‖1 - T‖ ^ 2) * ‖v‖ ^ 2 ≤ RCLike.re ⟪T.symmetrized v, v⟫_𝕜 := by
+  rw [T.inner_symmetrized_apply]
+  simp only [map_sub, ← RCLike.ofReal_pow, RCLike.ofReal_re]
+  exact (1 - T).one_sub_opNorm_sq_mul_norm_sq_le v
 
 end ContinuousLinearMap

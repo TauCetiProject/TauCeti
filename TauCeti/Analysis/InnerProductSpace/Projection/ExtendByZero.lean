@@ -52,37 +52,6 @@ noncomputable section
 
 namespace Submodule
 
-section Norm
-
-variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
-    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
-    (U : Submodule 𝕜 E) [U.HasOrthogonalProjection]
-
-open ContinuousLinearMap
-
-/-- Extending an operator on a subspace by precomposing with the orthogonal projection
-does not change its norm. -/
-@[simp]
-theorem norm_comp_orthogonalProjectionOnto (S : U →L[𝕜] F) :
-    ‖S ∘L U.orthogonalProjectionOnto‖ = ‖S‖ := by
-  apply le_antisymm
-  · exact (opNorm_comp_le _ _).trans
-      (mul_le_of_le_one_right (norm_nonneg _) U.orthogonalProjectionOnto_norm_le)
-  · apply opNorm_le_bound _ (norm_nonneg _) fun u => ?_
-    simpa only [comp_apply, U.orthogonalProjectionOnto_mem_subspace_eq_self, norm_coe] using
-      (S ∘L U.orthogonalProjectionOnto).le_opNorm (u : E)
-
-/-- The norm of an operator composed with an orthogonal projection is its norm restricted to
-the projected subspace. -/
-theorem norm_comp_starProjection_eq_norm_comp_subtypeL (T : E →L[𝕜] F) :
-    ‖T ∘L U.starProjection‖ = ‖T ∘L U.subtypeL‖ := by
-  have h : T ∘L U.starProjection = (T ∘L U.subtypeL) ∘L U.orthogonalProjectionOnto := by
-    ext x
-    simp only [comp_apply, starProjection_apply, subtypeL_apply]
-  rw [h, U.norm_comp_orthogonalProjectionOnto]
-
-end Norm
-
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [CompleteSpace E] (U : Submodule 𝕜 E) [CompleteSpace U]
 
@@ -159,12 +128,8 @@ theorem extendByZero_one : U.extendByZero 1 = U.starProjection := by
 @[simp]
 theorem norm_extendByZero (S : U →L[𝕜] U) : ‖U.extendByZero S‖ = ‖S‖ := by
   rw [extendByZero_def, ← ContinuousLinearMap.comp_assoc, U.norm_comp_orthogonalProjectionOnto]
-  apply le_antisymm
-  · exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
-      (mul_le_of_le_one_left (norm_nonneg _) U.norm_subtypeL_le)
-  · apply ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun u => ?_
-    simpa only [ContinuousLinearMap.comp_apply, subtypeL_apply, norm_coe] using
-      (U.subtypeL ∘L S).le_opNorm u
+  rw [← U.subtypeₗᵢ_toContinuousLinearMap]
+  exact U.subtypeₗᵢ.norm_toContinuousLinearMap_comp
 
 variable (U) in
 /-- `Submodule.extendByZero` is an isometry for the operator norms. -/
