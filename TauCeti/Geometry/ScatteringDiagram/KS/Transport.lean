@@ -174,8 +174,9 @@ theorem IsConsistent.transport_eq_negative_sign_factor (hD : D.IsConsistent)
       ((d.signFactorizationEquiv ℒℚ (s.evaluation y.val) k).symm (hD.transport a b) .neg : G) := by
   obtain ⟨hneg, hpos⟩ := transport_mem_outer_signSubgroups (u := y) (v := y) hD ha hb
     (fun _ _ hsign => hsign) (fun _ _ hsign => hsign)
-  simpa using (d.signFactorizationEquiv_symm_mul_of_mem ℒℚ (s.evaluation y.val) hpos
-    ((d.truncatedSignSubgroup ℒℚ (s.evaluation y.val) k .zero).one_mem) hneg .neg).symm
+  simpa only [mul_one, hD.transport_mul_transport] using
+    (d.signFactorizationEquiv_symm_mul_of_mem ℒℚ (s.evaluation y.val) hpos
+      ((d.truncatedSignSubgroup ℒℚ (s.evaluation y.val) k .zero).one_mem) hneg .neg).symm
 
 /-- Every transport in a consistent finite complex is the target negative factor times
 the inverse source negative factor of the positive-to-negative chamber transport. -/
@@ -238,7 +239,7 @@ theorem IsConsistent.label_eq_middle_sign_factor (hD : D.IsConsistent)
   have hmid : D.label P ∈ d.truncatedSignSubgroup ℒℚ (s.evaluation p) k .zero :=
     s.labelSubgroup_le_truncatedSignSubgroup (intrinsicInterior_subset hp)
       (fun _ _ hn => by simp [hn]) (D.label_mem P)
-  simpa [← huv] using
+  simpa only [← huv, hD.transport_mul_transport] using
     (d.signFactorizationEquiv_symm_mul_of_mem ℒℚ (s.evaluation p) hpos hmid hneg .zero).symm
 
 end KSComplex
