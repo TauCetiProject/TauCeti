@@ -30,16 +30,12 @@ with component `g` at `w`.
   `η_j = diag(ϖ_w 1_j, 1_{n - j})`, acting through `j_w`, is the action of the element
   `∑_{dim U = j} [j_w(γ_Uᵀ)]` of the group ring `S[GL_n(𝔸_f)]` over a coefficient semiring `S`,
   where `γ_U ∈ GL_n(E_w)` is the image of an integral matrix `A` with `A B = ϖ_w 1` for an
-  integral `B`, whose reduction has kernel `U ⊆ k_wⁿ`.
-* An element of `GU` trivial at `w` is a scalar at `conj w`, so it commutes with the image of
-  `ι_w`.
+  integral `B` and with `ker Ā = U ⊆ k_wⁿ`.
 
 ## Main results
 
 * `TauCeti.finiteAdelicUnitaryGroup.dualOfSplitPlace_mem_similitudePrincipalLevel`:
   `j_w(GL_n(𝒪_w)) ⊆ K(𝔑)` when `𝔑 ⊄ w` and `𝔑 ⊄ conj w`.
-* `TauCeti.finiteAdelicUnitaryGroup.commute_ofSplitPlace_of_mem_unitarySimilitudes`: an element of
-  `GU` trivial at `w` commutes with the image of `ι_w`.
 * `Representation.mem_weightSpace_comp_dualOfSplitPlace`: when `𝔑 ⊄ w` and `𝔑 ⊄ conj w`,
   `K(𝔑)`-fixed vectors are fixed by `j_w(GL_n(𝒪_w))`.
 * `TauCeti.finiteAdelicUnitaryGroup.asAlgebraHom_sum_dualOfSplitPlace_apply`: when `𝔑 ⊄ w` and
@@ -54,8 +50,7 @@ with component `g` at `w`.
 ## Attribution
 
 Adapted from `New.Variety.SafePlace.mem_levelSpace_conjAtSplit`,
-`New.Variety.asAlgebraHom_heckeSum`, `New.Variety.conj_conjAtSplit`,
-`New.Variety.commute_conjAtSplit` and `New.Variety.conjAtSplit_dualComponent` in
+`New.Variety.asAlgebraHom_heckeSum` and `New.Variety.conjAtSplit_dualComponent` in
 `src/Lib/Shimura/HeckeTower/Model.lean` of the Riemann Hypothesis project of the Lean community
 (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0, at commit `bc0e48a9c6`),
 which descends from grh-lean (https://github.com/lsernau/grh-lean).
@@ -84,38 +79,6 @@ theorem dualOfSplitPlace_mem_similitudePrincipalLevel {𝔑 : Ideal (𝓞 E)} (h
     sphericalSubgroup_le_principalUnitaryLevel hw h𝔑 h𝔑'
       ((dualOfSplitPlace_mem_sphericalSubgroup_iff hw).2 hh)
   rwa [principalUnitaryLevel_eq_subgroupOf, Subgroup.mem_subgroupOf] at hK
-
-/-- **An element of `GU` trivial at `w` commutes with the image of `ι_w`**: its component at
-`conj w` is a scalar, since `c g* g = ε 1` and `g*` is trivial at `conj w`. -/
-theorem commute_ofSplitPlace_of_mem_unitarySimilitudes {g : GL ι 𝔸ᶠ[E]}
-    (hg : g ∈ unitarySimilitudes E ι)
-    (hgw : GeneralLinearGroup.map (FiniteAdeleRing.proj E w : _ →+* w.adicCompletion E) g = 1)
-    (m : GL ι (w.adicCompletion E)) : Commute g (ofSplitPlace E ι w hw m) := by
-  set P := (FiniteAdeleRing.proj E w.conjPlace : 𝔸ᶠ[E] →+* w.conjPlace.adicCompletion E)
-  obtain ⟨c, hc, ε, h⟩ := mem_unitarySimilitudes_iff.1 hg
-  -- `star g` has component `1` at `conj w`
-  have hstar : (star (g : Matrix ι ι 𝔸ᶠ[E])).map P = 1 := by
-    have h₁ := congrArg Units.val (FiniteAdeleRing.map_proj_conjPlace_star_eq_one hgw)
-    rwa [GeneralLinearGroup.val_map_apply, Units.coe_star, Units.val_one] at h₁
-  have h' := congrArg (Matrix.map · P) h
-  rw [Matrix.map_smul' _ _ _ (map_mul P), Matrix.map_mul, hstar, one_mul,
-    Matrix.map_smul' _ _ _ (map_mul P), Matrix.map_one _ (map_zero P) (map_one P)] at h'
-  have hP0 : P (algebraMap E 𝔸ᶠ[E] c) ≠ 0 :=
-    ((isUnit_iff_ne_zero.2 (Rat.cast_ne_zero.2 hc.ne')).map (P.comp (algebraMap E 𝔸ᶠ[E]))).ne_zero
-  have hG : (g : Matrix ι ι 𝔸ᶠ[E]).map P =
-      ((P (algebraMap E 𝔸ᶠ[E] c))⁻¹ * P (zhatUnitsMap E ε)) • 1 := by
-    rw [mul_smul, ← h', smul_smul, inv_mul_cancel₀ hP0, one_smul]
-  -- the components commute: `g` is `1` at `w`, a scalar at `conj w`, and `ι_w(m)` is `1` elsewhere
-  refine FiniteAdeleRing.commute_of_forall_commute_map_proj fun v ↦ ?_
-  rcases eq_or_ne v w with rfl | hv
-  · rw [hgw]
-    exact Commute.one_left _
-  rcases eq_or_ne v w.conjPlace with rfl | hv'
-  · refine (commute_iff_eq _ _).2 (Units.ext ?_)
-    rw [Units.val_mul, Units.val_mul, GeneralLinearGroup.val_map_apply, hG, smul_one_mul,
-      mul_smul_one]
-  · rw [← proj_eq_map, proj_ofSplitPlace_of_ne hw hv hv']
-    exact Commute.one_right _
 
 end TauCeti.finiteAdelicUnitaryGroup
 
