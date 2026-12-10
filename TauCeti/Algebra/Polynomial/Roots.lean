@@ -27,7 +27,9 @@ We also count the root zero: it occurs in `f.roots` with multiplicity the order 
 `f.natTrailingDegree` plus the nonzero roots satisfying it. Over any ring, zero is a simple
 root, that is `f.natTrailingDegree = 1`, exactly when the constant coefficient vanishes and
 the linear one does not (`Polynomial.natTrailingDegree_eq_one_iff`,
-`Polynomial.rootMultiplicity_zero_eq_one_iff`). Over any integral domain, summing
+`Polynomial.rootMultiplicity_zero_eq_one_iff`). More generally, over any commutative ring a root of
+a nonzero polynomial is simple exactly when it is not a root of the derivative
+(`Polynomial.rootMultiplicity_eq_one_iff`). Over any integral domain, summing
 `f.rootMultiplicity` over any finite set of points never exceeds `f.natDegree`
 (`Polynomial.sum_rootMultiplicity_le_natDegree`), including for `f = 0`, and summing it over the
 distinct roots gives the number of roots counted with multiplicity
@@ -432,5 +434,13 @@ coefficient of `p` vanishes and its linear coefficient does not. -/
 theorem rootMultiplicity_zero_eq_one_iff {R : Type*} [Ring R] {p : R[X]} :
     p.rootMultiplicity 0 = 1 ↔ p.coeff 0 = 0 ∧ p.coeff 1 ≠ 0 := by
   rw [rootMultiplicity_eq_natTrailingDegree', natTrailingDegree_eq_one_iff]
+
+/-- **Simple roots and the derivative.** Over any commutative ring, a root `t` of a nonzero
+polynomial `p` is simple exactly when it is not a root of the derivative of `p`. -/
+theorem rootMultiplicity_eq_one_iff {R : Type*} [CommRing R] {p : R[X]} {t : R} (hp : p ≠ 0)
+    (ht : p.IsRoot t) : p.rootMultiplicity t = 1 ↔ ¬(derivative p).IsRoot t := by
+  have hpos := (rootMultiplicity_pos hp).2 ht
+  rw [← not_iff_not, not_not, ← (one_lt_rootMultiplicity_iff_isRoot hp).trans (and_iff_right ht)]
+  omega
 
 end Polynomial
