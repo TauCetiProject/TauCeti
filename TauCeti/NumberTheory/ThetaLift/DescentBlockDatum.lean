@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.NumberTheory.MulChar.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Block.Basic
 import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import TauCeti.Data.Matrix.Block
@@ -21,7 +22,10 @@ each chosen place `w : C` and one matrix `Y w : Matrix (ι ⊕ κ) ι (L w)` at 
 then it is the product over the twist places of a multiplicative character `χ w` of the
 determinant of the top square block `(Y w).toRows₁` (`TauCeti.ThetaLift.descentBlockDatum`).
 This is the per-place encoding of the block datum: one matrix at each place and a character at
-each twist place.
+each twist place. Changes of the matrices that preserve the inclusion at the chosen places and are
+block lower triangular on the left at the twist places move the datum by `∏ w, χ w (det (a w))`,
+for the right changes `a`, times a character of the block lower triangular groups
+(`TauCeti.ThetaLift.descentBlockDatum_inv_mul_mul`).
 
 ## Main results
 
@@ -31,12 +35,17 @@ each twist place.
   invertible matrices at the twist places, of `∏ w, χ w (det (A w))` times the normalized datum
   (`TauCeti.ThetaLift.normalizedDescentBlockDatum`, the indicator of the inclusion at the chosen
   places and of top block `1` at the twist places) translated on the right by `A⁻¹`.
+* `TauCeti.ThetaLift.descentBlockCharacter`: the product over the twist places of the inverse
+  characters of the determinants of the first diagonal blocks.
+* `TauCeti.ThetaLift.descentBlockDatum_inv_mul_mul`: the covariance of the datum under changes
+  `(h⁻¹ X g, b⁻¹ Y a)`, by `∏ w, χ w (det (a w))` and `descentBlockCharacter χ b`.
 
 ## Provenance
 
-The datum and its expansion are those of `New.DescentPair.blockDatum` and
-`New.DescentPair.blockDatum_eq_sum_modDatum` in `grh/src/New/UpperBound/Objects/AuxiliaryPair.lean`
-of [grh-lean](https://github.com/lsernau/grh-lean) (revision `72fead1`, Apache 2.0, Copyright 2026
+The datum, its expansion and its covariance are those of `New.DescentPair.blockDatum`,
+`New.DescentPair.blockDatum_eq_sum_modDatum` and `New.DescentPair.omega_blockDatum_eq_smul` in
+`grh/src/New/UpperBound/Objects/AuxiliaryPair.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) (revision `72fead1`, Apache 2.0, Copyright 2026
 Anthropic, PBC). The code is ported from the closed TauCetiProject/TauCeti#50537 by sqrt-of-2.
 -/
 
@@ -138,5 +147,91 @@ theorem descentBlockDatum_eq_sum {R : Type*} [CommSemiring R] [DecidableEq T]
     simp only [normalizedDescentBlockDatum_def, and_iff_right hX, Matrix.toRows₁_mul]
     rw [Fintype.prod_ite_zero, mul_ite, mul_one, mul_zero]
   · simp [descentBlockDatum_def, normalizedDescentBlockDatum_def, hX]
+
+section Covariance
+
+variable [Fintype κ] [DecidableEq κ]
+
+/-- The product over the twist places of the inverse characters of the determinants of the first
+diagonal blocks of a family in the block lower triangular groups
+`blockTriangularGroup (L w) Sum.isLeft`. -/
+def descentBlockCharacter {R : Type*} [CommMonoidWithZero R] (χ : ∀ w, MulChar (L w) R) :
+    (∀ w, blockTriangularGroup (L w) (Sum.isLeft : ι ⊕ κ → Bool)) →* Rˣ :=
+  ∏ w : T, ((χ w)⁻¹.toUnitHom.comp
+    (GeneralLinearGroup.det.comp (BlockTriangularGroup.diagBlock Sum.isLeft true))).comp
+      (Pi.evalMonoidHom _ w)
+
+/-- The value of `descentBlockCharacter`: the product of the inverse characters of the
+determinants of the upper-left blocks. -/
+@[simp]
+theorem descentBlockCharacter_apply {R : Type*} [CommMonoidWithZero R]
+    (χ : ∀ w, MulChar (L w) R)
+    (h : ∀ w, blockTriangularGroup (L w) (Sum.isLeft : ι ⊕ κ → Bool)) :
+    (descentBlockCharacter χ h : R) =
+      ∏ w, (χ w)⁻¹ (((h w : GL (ι ⊕ κ) (L w)) : Matrix (ι ⊕ κ) (ι ⊕ κ) (L w)).toBlocks₁₁.det) := by
+  simp only [descentBlockCharacter, MonoidHom.finsetProd_apply, MonoidHom.comp_apply,
+    Pi.evalMonoidHom_apply, Units.coe_prod, MulChar.coe_toUnitHom,
+    BlockTriangularGroup.val_det_diagBlock_isLeft_true]
+
+/-- One twist factor of the covariance: the character of the top block of `b⁻¹ Y a` is the
+character of `det a` times the inverse character of the first diagonal block of `b` times the
+character of the top block of `Y`. -/
+private theorem map_det_toRows₁_inv_mul_mul {R : Type*} [CommMonoidWithZero R] {k : Type*}
+    [CommRing k] (χ : MulChar k R) (b : blockTriangularGroup k (Sum.isLeft : ι ⊕ κ → Bool))
+    (Y : Matrix (ι ⊕ κ) ι k) (a : Matrix ι ι k) :
+    χ ((((b : GL (ι ⊕ κ) k)⁻¹ : GL (ι ⊕ κ) k) : Matrix (ι ⊕ κ) (ι ⊕ κ) k) * Y * a).toRows₁.det =
+      χ a.det * χ⁻¹ (((b : GL (ι ⊕ κ) k) : Matrix (ι ⊕ κ) (ι ⊕ κ) k).toBlocks₁₁.det) *
+        χ Y.toRows₁.det := by
+  rw [← Subgroup.coe_inv]
+  let G : Matrix (ι ⊕ κ) (ι ⊕ κ) k := ↑((b⁻¹ : blockTriangularGroup k Sum.isLeft) : GL (ι ⊕ κ) k)
+  have hblock : G.toBlocks₁₂ = 0 := by
+    ext i j
+    simp only [toBlocks₁₂, of_apply, Matrix.zero_apply]
+    -- `G` is the matrix of `b⁻¹`, which is block lower triangular for `Sum.isLeft`
+    exact (mem_blockTriangularGroup_iff.mp (b⁻¹).property) (by simp)
+  -- Write `G` in blocks and `Y` in rows; the upper-right block of `G` vanishes.
+  have htop : (G * Y * a).toRows₁ = G.toBlocks₁₁ * Y.toRows₁ * a := by
+    conv_lhs => rw [← fromBlocks_toBlocks G, ← fromRows_toRows Y]
+    rw [fromBlocks_mul_fromRows, fromRows_mul, toRows₁_fromRows, hblock, Matrix.zero_mul,
+      add_zero]
+  have hinv : χ G.toBlocks₁₁.det =
+      χ⁻¹ (((b : GL (ι ⊕ κ) k) : Matrix (ι ⊕ κ) (ι ⊕ κ) k).toBlocks₁₁.det) := by
+    rw [← BlockTriangularGroup.val_det_diagBlock_isLeft_true,
+      ← BlockTriangularGroup.val_det_diagBlock_isLeft_true, map_inv, map_inv,
+      MulChar.inv_apply, Ring.inverse_unit]
+  rw [htop, det_mul, det_mul, map_mul, map_mul, hinv]
+  exact (mul_rotate _ _ _).symm
+
+/-- **Covariance of the block datum.** Let the changes `(g w, h w)` at the chosen places preserve
+the inclusion `fromRows 1 0`, and let the left changes `b w` at the twist places be block lower
+triangular. Then the datum at `(h⁻¹ X g, b⁻¹ Y a)` is `∏ w, χ w (det (a w))` times
+`descentBlockCharacter χ b` times the datum at `(X, Y)`. -/
+theorem descentBlockDatum_inv_mul_mul {R : Type*} [CommMonoidWithZero R] {K' : C → Type*}
+    [∀ w, Semiring (K' w)] (χ : ∀ w, MulChar (L w) R)
+    (X : ∀ w, Matrix (ι ⊕ κ) ι (K' w)) (Y : ∀ w, Matrix (ι ⊕ κ) ι (L w))
+    (g : ∀ w, GL ι (K' w)) (h : ∀ w, GL (ι ⊕ κ) (K' w))
+    (hg : ∀ w, (h w : Matrix (ι ⊕ κ) (ι ⊕ κ) (K' w)) * (fromRows 1 0 : Matrix (ι ⊕ κ) ι (K' w)) =
+      (fromRows 1 0 : Matrix (ι ⊕ κ) ι (K' w)) * (g w : Matrix ι ι (K' w)))
+    (a : ∀ w, Matrix ι ι (L w)) (b : ∀ w, blockTriangularGroup (L w) (Sum.isLeft : ι ⊕ κ → Bool)) :
+    descentBlockDatum χ
+        (fun w ↦ (↑(h w)⁻¹ : Matrix (ι ⊕ κ) (ι ⊕ κ) (K' w)) * X w * (g w : Matrix ι ι (K' w)))
+        (fun w ↦ (((b w : GL (ι ⊕ κ) (L w))⁻¹ : GL (ι ⊕ κ) (L w)) :
+          Matrix (ι ⊕ κ) (ι ⊕ κ) (L w)) * Y w * a w) =
+      (∏ w, χ w (a w).det) * descentBlockCharacter χ b * descentBlockDatum χ X Y := by
+  classical
+  have hchosen (w : C) :
+      (↑(h w)⁻¹ : Matrix (ι ⊕ κ) (ι ⊕ κ) (K' w)) * X w * (g w : Matrix ι ι (K' w)) =
+        fromRows 1 0 ↔ X w = fromRows 1 0 := by
+    let := (h w).invertible
+    let := (g w).invertible
+    rw [← invOf_units (h w), Matrix.mul_assoc, Matrix.invOf_mul_eq_iff_eq_mul_left, hg w,
+      Matrix.mul_right_eq_iff_eq_mul_invOf, Matrix.mul_invOf_cancel_right]
+  simp only [descentBlockDatum_def, descentBlockCharacter_apply, hchosen]
+  split_ifs
+  · simp only [← Finset.prod_mul_distrib]
+    exact Finset.prod_congr rfl fun w _ ↦ map_det_toRows₁_inv_mul_mul (χ w) (b w) (Y w) (a w)
+  · simp
+
+end Covariance
 
 end TauCeti.ThetaLift
