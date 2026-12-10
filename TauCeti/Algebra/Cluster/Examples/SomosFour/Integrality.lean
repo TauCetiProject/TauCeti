@@ -337,13 +337,11 @@ theorem exists_laurentRing_eq_seed_coordinate (n : ℕ) (i : Fin 4) :
         ((seed n).chart.monomial (Finsupp.single i 1) : FractionRing (MvPolynomial (Fin 4) ℤ)) := by
   obtain ⟨q, hq⟩ := initialSeed.exists_laurentExpansion (reachable_seed n) i
   let e := QuantumTorus.untwistedEquiv (1 : ℤˣ) initialSeed.form (fun _ _ ↦ one_zpow _)
-  have hchart : LaurentRing.toPolynomialFractionRing = initialSeed.laurentChart := by
-    rw [initialSeed, Seed.laurentChart_ofLaurentChart]
-  have he : initialSeed.laurentChart.comp e.toAlgHom = initialSeed.chart.eval := by
-    apply QuantumTorus.algHom_ext
-    intro a
-    simp [e]
-  exact ⟨e q, (DFunLike.congr_fun (hchart ▸ he) q).trans hq⟩
+  have he : initialSeed.chart.eval = LaurentRing.toPolynomialFractionRing.comp e.toAlgHom := by
+    simp only [e, initialSeed, Seed.ofLaurentChart_chart, BasedChart.eval_untwistedEquiv_symm]
+    rfl
+  rw [he, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply] at hq
+  exact ⟨e q, hq⟩
 
 /-- For every `n`, `rational n` equals the integer evaluation at `1` of a Laurent polynomial in
 `LaurentRing ℤ (Fin 4)`. -/

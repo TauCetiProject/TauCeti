@@ -177,6 +177,14 @@ noncomputable def ofLaurentChart (d : ExchangeData 𝕂 row) (hd : d.IsNormalize
     (ofLaurentChart d hd f hf).weights = 0 :=
   (rfl)
 
+/-- The based chart of a seed constructed on a Laurent chart is the corresponding chart
+under the untwisting equivalence. -/
+theorem ofLaurentChart_chart (d : ExchangeData 𝕂 row) (hd : d.IsNormalized c)
+    (f : LaurentRing R I →ₐ[R] B) (hf : Function.Injective f) :
+    (ofLaurentChart d hd f hf).chart =
+      (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _)).symm ⟨f, hf⟩ :=
+  (rfl)
+
 /-- Recover the given Laurent chart from its classical seed. -/
 @[simp] theorem laurentChart_ofLaurentChart (d : ExchangeData 𝕂 row) (hd : d.IsNormalized c)
     (f : LaurentRing R I →ₐ[R] B) (hf : Function.Injective f) :
