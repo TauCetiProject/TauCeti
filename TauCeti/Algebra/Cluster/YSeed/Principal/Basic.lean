@@ -80,6 +80,13 @@ theorem toTropicalYSeed_principalExtension_mutationWord (w : List K)
   apply YSeed.toExtendedMatrix_injective
   simp
 
+/-- Reading the initial principal extension recovers the principal tropical seed. -/
+@[simp]
+theorem toTropicalYSeed_principalExtension (h : B.principalExtension.HasFiniteFrozenColumnSupport) :
+    B.principalExtension.toTropicalYSeed h = B.principalYSeed := by
+  simpa only [mutationWord_nil, YSeed.mutationWord_nil] using
+    B.toTropicalYSeed_principalExtension_mutationWord [] (by simpa only [mutationWord_nil] using h)
+
 /-- A normalized principal coefficient has the finitely supported exponent vector obtained by
 reading the corresponding frozen column along the same mutation word. -/
 theorem toAdd_principalYSeed_mutationWord_coefficient (w : List K)
