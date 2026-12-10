@@ -71,6 +71,8 @@ weak derivatives.
 * `TauCeti.MemWkp`: membership in `W^{k,p}(Ω; X)` through iterated weak derivatives.
 * `TauCeti.MemWkp.mono`, `TauCeti.MemWkp.congr_ae`: restriction to smaller open sets and
   invariance under almost-everywhere changes.
+* `TauCeti.MemWkp.add`, `TauCeti.MemWkp.const_smul`, `TauCeti.MemWkp.clm_comp`: closure under sums,
+  scalar multiples and continuous real-linear maps of the fibre.
 * `TauCeti.memWkp_of_le_iSup`, `TauCeti.memWkp_of_forall_mem_closure`: membership on a finite open
   cover, and on a relatively compact set from membership near each point of its closure.
 * `ContDiffOn.memWkp`: a `Cᵏ` function on a neighbourhood of a compact closure is Sobolev.
@@ -201,6 +203,30 @@ theorem MemWkp.congr_ae {w : E → X} (h : MemWkp k p Ω u μ) (huw : u =ᵐ[μ.
 theorem MemWkp.completeSpace (h : MemWkp k p Ω u μ) : CompleteSpace X := by
   obtain ⟨_, _, hzero⟩ := h.exists_hasWeakIteratedLineDerivOn (Nat.zero_le _) Fin.elim0
   exact hzero.completeSpace
+
+/-- `W^{k,p}(Ω; X)` is closed under addition. -/
+theorem MemWkp.add [OpensMeasurableSpace E] {w : E → X} (hu : MemWkp k p Ω u μ)
+    (hw : MemWkp k p Ω w μ) : MemWkp k p Ω (u + w) μ :=
+  ⟨hu.memLp.add hw.memLp, fun n hn v =>
+    let ⟨u', hu'Lp, hu'⟩ := hu.2 n hn v
+    let ⟨w', hw'Lp, hw'⟩ := hw.2 n hn v
+    ⟨u' + w', hu'Lp.add hw'Lp, hu'.add hw'⟩⟩
+
+/-- `W^{k,p}(Ω; X)` is closed under multiplication by scalars acting on `X`. -/
+theorem MemWkp.const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module 𝕜 X] [NormSMulClass 𝕜 X]
+    [SMulCommClass ℝ 𝕜 X] (h : MemWkp k p Ω u μ) (c : 𝕜) : MemWkp k p Ω (c • u) μ :=
+  ⟨h.memLp.const_smul c, fun n hn v =>
+    let ⟨u', hu'Lp, hu'⟩ := h.2 n hn v
+    ⟨c • u', hu'Lp.const_smul c, hu'.const_smul c⟩⟩
+
+/-- A continuous real-linear map `L : X → Y` into a Banach space maps `W^{k,p}(Ω; X)` into
+`W^{k,p}(Ω; Y)`. -/
+theorem MemWkp.clm_comp [OpensMeasurableSpace E] {Y : Type*} [NormedAddCommGroup Y]
+    [NormedSpace ℝ Y] [CompleteSpace Y] (h : MemWkp k p Ω u μ) (L : X →L[ℝ] Y) :
+    MemWkp k p Ω (fun x => L (u x)) μ :=
+  ⟨L.comp_memLp' h.memLp, fun n hn v =>
+    let ⟨u', hu'Lp, hu'⟩ := h.2 n hn v
+    ⟨fun x => L (u' x), L.comp_memLp' hu'Lp, hu'.clm_comp L⟩⟩
 
 /-- A function and its weak Fréchet derivative in `Lᵖ` satisfy the global order-one Sobolev
 condition, without any restriction on the dimension of the domain. -/
