@@ -7,9 +7,9 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Algebra
 public import Mathlib.Topology.Algebra.Nonarchimedean.AdicTopology
-public import TauCeti.RingTheory.Polynomial.FamilyLimit
+public import TauCeti.RingTheory.AdjoinRoot.Basic
+public import TauCeti.RingTheory.Polynomial.FamilyLimit.Basic
 import TauCeti.RingTheory.AdicCompletion.InitialTopology
-import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.Topology.Discrete
 
 /-!
@@ -19,22 +19,19 @@ For a polynomial `f` over a commutative ring `R`, the polynomial-family limit
 `lim_k R[X]/(f ^ k)` along the powers of `f` is Mathlib's `(f)`-adic completion
 `AdicCompletion (Ideal.span {f}) R[X]`. Both consist of the compatible families of residues modulo
 the powers of `f`, since `(f) ^ k = (f ^ k)`, and the comparison
-`TauCeti.PolyFamilyLimit.powAdicCompletionEquiv` keeps the residues.
+`TauCeti.PolyFamilyLimit.powAdicCompletionEquiv` keeps the residues, through the isomorphisms
+`Polynomial.powQuotEquiv f k : R[X]/(f ^ k) ≃ₐ[R] R[X]/(f) ^ k` of the residue algebras.
 
 ## Main definitions
 
-* `TauCeti.PolyFamilyLimit.powQuotEquiv f k`: the isomorphism `R[X]/(f ^ k) ≃ₐ[R] R[X]/(f) ^ k`
-  of the residue algebras.
 * `TauCeti.PolyFamilyLimit.powAdicCompletionEquiv f`: the isomorphism
   `lim_k R[X]/(f ^ k) ≃ₐ[R] AdicCompletion (Ideal.span {f}) R[X]`.
 
 ## Main results
 
-* `TauCeti.PolyFamilyLimit.powQuotEquiv_mk`, `TauCeti.PolyFamilyLimit.powQuotEquiv_symm_mk`: the
-  isomorphism of residue algebras and its inverse keep the class of a polynomial.
 * `TauCeti.PolyFamilyLimit.evalₐ_powAdicCompletionEquiv`,
   `TauCeti.PolyFamilyLimit.proj_powAdicCompletionEquiv_symm`: the comparison and its inverse keep
-  the residues modulo `f ^ k`, through `powQuotEquiv f k` and its inverse.
+  the residues modulo `f ^ k`, through `Polynomial.powQuotEquiv f k` and its inverse.
 * `TauCeti.PolyFamilyLimit.powAdicCompletionEquiv_fromPoly`,
   `TauCeti.PolyFamilyLimit.powAdicCompletionEquiv_symm_of`: the comparison extends the identity
   of `R[X]`.
@@ -52,64 +49,46 @@ namespace PolyFamilyLimit
 
 variable {R : Type*} [CommRing R] (f : R[X])
 
-/-- The residues modulo `f ^ k` and modulo `(f) ^ k` agree: `R[X]/(f ^ k) ≃ₐ[R] R[X]/(f) ^ k`, as
-`(f) ^ k = (f ^ k)`. -/
-noncomputable def powQuotEquiv (k : ℕ) :
-    AdjoinRoot (f ^ k) ≃ₐ[R] R[X] ⧸ Ideal.span {f} ^ k :=
-  Ideal.quotientEquivAlgOfEq R (Ideal.span_singleton_pow f k).symm
-
-/-- The isomorphism of residue algebras keeps the class of a polynomial. -/
-@[simp]
-theorem powQuotEquiv_mk (k : ℕ) (p : R[X]) :
-    powQuotEquiv f k (AdjoinRoot.mk (f ^ k) p) = Ideal.Quotient.mk _ p :=
-  Ideal.quotientEquivAlgOfEq_mk _ _ p
-
-/-- The inverse isomorphism of residue algebras keeps the class of a polynomial. -/
-@[simp]
-theorem powQuotEquiv_symm_mk (k : ℕ) (p : R[X]) :
-    (powQuotEquiv f k).symm (Ideal.Quotient.mk _ p) = AdjoinRoot.mk (f ^ k) p := by
-  rw [AlgEquiv.symm_apply_eq, powQuotEquiv_mk]
-
 /-- The residues of a compatible family modulo the powers of `f` are compatible in the sense of
 `AdicCompletion.liftAlgHom`. -/
 private theorem factorₐ_comp_powQuotEquiv_comp_proj {m n : ℕ} (hle : m ≤ n) :
     (Ideal.Quotient.factorₐ R (Ideal.pow_le_pow_right hle)).comp
-        ((powQuotEquiv f n).toAlgHom.comp (proj (g := fun k : ℕ ↦ f ^ k) n)) =
-      (powQuotEquiv f m).toAlgHom.comp (proj m) := AlgHom.ext fun x ↦ by
-  obtain ⟨p, hp⟩ := AdjoinRoot.mk_surjective (proj n x)
-  have hm : proj m x = AdjoinRoot.mk (f ^ m) p := by
-    rw [← algHomOfDvd_proj (g := fun k : ℕ ↦ f ^ k) (pow_dvd_pow f hle) x, ← hp,
-      AdjoinRoot.algHomOfDvd_mk]
-  simp only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, ← hp, hm, powQuotEquiv_mk,
-    Ideal.Quotient.factorₐ_apply, Ideal.Quotient.factor_mk]
+        ((f.powQuotEquiv n).toAlgHom.comp (proj (g := fun k : ℕ ↦ f ^ k) n)) =
+      (f.powQuotEquiv m).toAlgHom.comp (proj m) := AlgHom.ext fun x ↦ by
+  simp only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, Ideal.Quotient.factorₐ_apply]
+  rw [← algHomOfDvd_proj (g := fun k : ℕ ↦ f ^ k) (pow_dvd_pow f hle) x,
+    powQuotEquiv_algHomOfDvd (pow_dvd_pow f hle) (Ideal.Quotient.factor_mk _)]
 
 /-- The `(f)`-adic element with the residues of a compatible family modulo the powers of `f`. -/
 private noncomputable def toAdicCompletion :
     PolyFamilyLimit (fun k : ℕ ↦ f ^ k) →ₐ[R] AdicCompletion (Ideal.span {f}) R[X] :=
-  AdicCompletion.liftAlgHom _ (fun k ↦ (powQuotEquiv f k).toAlgHom.comp (proj k))
+  AdicCompletion.liftAlgHom _ (fun k ↦ (f.powQuotEquiv k).toAlgHom.comp (proj k))
     fun hle ↦ factorₐ_comp_powQuotEquiv_comp_proj f hle
 
 /-- The compatible family of residues of an `(f)`-adic element modulo the powers of `f`. -/
 private noncomputable def ofAdicCompletion :
     AdicCompletion (Ideal.span {f}) R[X] →ₐ[R] PolyFamilyLimit (fun k : ℕ ↦ f ^ k) :=
   liftCompatAlgHom
-    (fun k ↦ (powQuotEquiv f k).symm.toAlgHom.comp
+    (fun k ↦ (f.powQuotEquiv k).symm.toAlgHom.comp
       ((AdicCompletion.evalₐ (Ideal.span {f}) k).restrictScalars R))
     fun i j hij ↦ AlgHom.ext fun z ↦ by
-      -- Represent the residues at `i` and `j` by one polynomial, read off at `max i j`.
-      obtain ⟨p, hp⟩ := Ideal.Quotient.mk_surjective
-        (AdicCompletion.evalₐ (Ideal.span {f}) (max i j) z)
+      -- Both residues are reductions of the residue at `max i j`.
+      have h (l : ℕ) (hl : l ≤ max i j) :
+          (f.powQuotEquiv l).symm (AdicCompletion.evalₐ _ l z) =
+            AdjoinRoot.algHomOfDvd R (f ^ max i j) (f ^ l) (pow_dvd_pow f hl)
+              ((f.powQuotEquiv (max i j)).symm (AdicCompletion.evalₐ _ (max i j) z)) := by
+        rw [AlgEquiv.symm_apply_eq, powQuotEquiv_algHomOfDvd (pow_dvd_pow f hl)
+            (Ideal.Quotient.factor_mk (Ideal.pow_le_pow_right hl)),
+          AlgEquiv.apply_symm_apply, AdicCompletion.factor_evalₐ hl]
       simp only [AlgHom.comp_apply, AlgEquiv.toAlgHom_apply, AlgHom.coe_restrictScalars',
-        AdicCompletion.evalₐ_eq_mk_of_le (le_max_left i j) hp.symm,
-        AdicCompletion.evalₐ_eq_mk_of_le (le_max_right i j) hp.symm, powQuotEquiv_symm_mk,
-        AdjoinRoot.algHomOfDvd_mk]
+        h i (le_max_left i j), h j (le_max_right i j), AdjoinRoot.algHomOfDvd_algHomOfDvd]
 
 private theorem evalₐ_toAdicCompletion (k : ℕ) (x : PolyFamilyLimit (fun k : ℕ ↦ f ^ k)) :
-    AdicCompletion.evalₐ _ k (toAdicCompletion f x) = powQuotEquiv f k (proj k x) :=
+    AdicCompletion.evalₐ _ k (toAdicCompletion f x) = f.powQuotEquiv k (proj k x) :=
   AdicCompletion.evalₐ_liftAlgHom _ _ (fun hle ↦ factorₐ_comp_powQuotEquiv_comp_proj f hle) k x
 
 private theorem proj_ofAdicCompletion (k : ℕ) (z : AdicCompletion (Ideal.span {f}) R[X]) :
-    proj k (ofAdicCompletion f z) = (powQuotEquiv f k).symm (AdicCompletion.evalₐ _ k z) :=
+    proj k (ofAdicCompletion f z) = (f.powQuotEquiv k).symm (AdicCompletion.evalₐ _ k z) :=
   proj_liftCompatAlgHom _ k z
 
 variable (R) in
@@ -139,16 +118,18 @@ private theorem powAdicCompletionEquiv_symm_apply (z : AdicCompletion (Ideal.spa
 
 /-- The coordinate equation: the residue modulo `(f) ^ k` of the adic element of a family is the
 residue of the family modulo `f ^ k`. -/
+@[simp]
 theorem evalₐ_powAdicCompletionEquiv (k : ℕ) (x : PolyFamilyLimit (fun k : ℕ ↦ f ^ k)) :
-    AdicCompletion.evalₐ _ k (powAdicCompletionEquiv R f x) = powQuotEquiv f k (proj k x) := by
+    AdicCompletion.evalₐ _ k (powAdicCompletionEquiv R f x) = f.powQuotEquiv k (proj k x) := by
   rw [powAdicCompletionEquiv_apply]
   exact evalₐ_toAdicCompletion f k x
 
 /-- The reconstruction equation: the residue modulo `f ^ k` of the family of an adic element is its
 residue modulo `(f) ^ k`. -/
+@[simp]
 theorem proj_powAdicCompletionEquiv_symm (k : ℕ) (z : AdicCompletion (Ideal.span {f}) R[X]) :
     proj k ((powAdicCompletionEquiv R f).symm z) =
-      (powQuotEquiv f k).symm (AdicCompletion.evalₐ _ k z) := by
+      (f.powQuotEquiv k).symm (AdicCompletion.evalₐ _ k z) := by
   rw [powAdicCompletionEquiv_symm_apply]
   exact proj_ofAdicCompletion f k z
 
@@ -178,16 +159,16 @@ theorem isHomeomorph_powAdicCompletionEquiv :
   refine isHomeomorph_iff_isEmbedding_surjective.2 ⟨⟨⟨?_⟩, (powAdicCompletionEquiv R f).injective⟩,
     (powAdicCompletionEquiv R f).surjective⟩
   -- Both topologies are initial for the residues modulo the powers, which correspond under the
-  -- bijections `powQuotEquiv f k`.
+  -- bijections `f.powQuotEquiv k`.
   rw [topologicalSpace_eq_iInf_induced,
     AdicCompletion.adicTopology_map_eq_iInf_induced_pow (Submodule.fg_span_singleton f),
     induced_iInf]
   refine iInf_congr fun k ↦ ?_
   have hcomp : (AdicCompletion.evalₐ (Ideal.span {f}) k ∘ powAdicCompletionEquiv R f) =
-      powQuotEquiv f k ∘ proj k :=
+      f.powQuotEquiv k ∘ proj k :=
     funext (evalₐ_powAdicCompletionEquiv f k)
   rw [induced_compose, hcomp, ← induced_compose,
-    TauCeti.induced_bot_of_injective (powQuotEquiv f k).injective]
+    TauCeti.induced_bot_of_injective (f.powQuotEquiv k).injective]
 
 end PolyFamilyLimit
 

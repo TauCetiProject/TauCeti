@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Basic
-public import TauCeti.RingTheory.Polynomial.FamilyLimit
+public import TauCeti.RingTheory.Polynomial.FamilyLimit.Basic
 import TauCeti.Algebra.Group.Pow
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
@@ -35,8 +35,6 @@ For finite `S` the powers of `∏_{n ∈ S} Φ_n` form such a family, which pres
 
 ## Main results
 
-* `TauCeti.CycloCompletion.cofinalEquiv_apply`: the comparison is the reduction from the indices
-  to the family `h`.
 * `TauCeti.CycloCompletion.proj_cofinalEquiv`, `TauCeti.CycloCompletion.proj_cofinalEquiv_symm`:
   the coordinate equations, reducing a dominating coordinate in either direction.
 * `TauCeti.CycloCompletion.cofinalEquiv_fromPoly`,
@@ -77,14 +75,6 @@ noncomputable def cofinalEquiv : CycloCompletion R S ≃A[R] PolyFamilyLimit h :
   PolyFamilyLimit.cofinalEquiv cycloIndex.directed_dvd hh
     (fun j ↦ (hhS j).elim fun f hf ↦ ⟨⟨f, hf.1⟩, hf.2⟩)
     (fun f ↦ hSh f f.property)
-
-/-- The comparison is the reduction from the residues modulo the indices to the residues modulo the
-`h j`. -/
-theorem cofinalEquiv_apply (x : CycloCompletion R S) :
-    cofinalEquiv hh hhS hSh x =
-      PolyFamilyLimit.reduce cycloIndex.directed_dvd
-        (fun j ↦ (hhS j).elim fun f hf ↦ ⟨⟨f, hf.1⟩, hf.2⟩) x :=
-  PolyFamilyLimit.cofinalEquiv_apply _ _ _ _ x
 
 /-- The coordinate equation: the coordinate at `j` of the comparison reduces the projection to
 any cyclotomic index `f` with `h j ∣ f`. -/

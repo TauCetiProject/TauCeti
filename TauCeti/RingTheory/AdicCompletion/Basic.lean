@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.AdicCompletion.Completeness
 
+import TauCeti.RingTheory.Ideal.Operations
+
 /-!
 # Adic limits and the map to the adic completion
 
@@ -225,7 +227,7 @@ theorem ker_of_span_singleton (r : R) (M : Type*) [AddCommGroup M] [Module R M] 
 divides `x`. -/
 theorem of_span_singleton_eq_zero_iff {r x : R} :
     of (Ideal.span {r}) R x = 0 ↔ ∀ n, r ^ n ∣ x := by
-  rw [← LinearMap.mem_ker, ker_of_span_singleton]
-  simp [Submodule.mem_iInf, Submodule.mem_smul_pointwise_iff_exists, dvd_def, eq_comm]
+  rw [← LinearMap.mem_ker, ker_of]
+  simp only [Submodule.mem_iInf, Ideal.mem_span_singleton_pow_smul_top_iff]
 
 end AdicCompletion

@@ -63,14 +63,16 @@ of `∏ n ∈ s, cyclotomic n R` are already cofinal.
   `m ∈ T`, every index for `T` divides the substitution `q ↦ q ^ a` of an index for `S`.
 * `TauCeti.exists_dvd_cycloChain`: every index divides some member of the cofinal chain.
 * `TauCeti.exists_dvd_pow_of_forall_cyclotomic_dvd_pow`: every index divides a power of any
-  polynomial `g` such that `cyclotomic n R` divides a power of `g` for every order `n` in `S`.
+  polynomial `g` such that `cyclotomic n R` divides a power of `g` for every positive order `n` in
+  `S`.
 * `TauCeti.exists_dvd_prod_cyclotomic_pow`, `TauCeti.exists_dvd_cycloProd_pow`: for finite `s`,
   every index divides a power of `∏ n ∈ s, cyclotomic n R`.
-* `TauCeti.X_pow_sub_one_mem_cycloIndex`, `TauCeti.exists_dvd_X_pow_sub_one_pow`: for positive `m`,
-  `X ^ m - 1` is an index once the divisors of `m` are orders, and when every order divides `m`,
-  every index divides a power of `X ^ m - 1`.
-* `TauCeti.mem_cycloIndex_divisors_of_dvd`: an index over the divisors of `m` is an index over the
-  divisors of every nonzero multiple of `m`.
+* `TauCeti.X_pow_sub_one_mem_cycloIndex`: for positive `m`, `X ^ m - 1` is an index once the
+  divisors of `m` are orders.
+* `TauCeti.exists_dvd_X_pow_sub_one_pow`: when every positive order in `S` divides `m`, every index
+  divides a power of `X ^ m - 1`.
+* `TauCeti.exists_mem_cycloIndex_divisors`: every index is an index over the divisors of some
+  positive `m`.
 * `TauCeti.cycloIndex.directed_dvd`: the indices are directed for divisibility.
 * `TauCeti.cycloIndex_eq_bot_iff_subsingleton_or`: over any commutative ring the index monoid is
   trivial exactly when `R` is the zero ring or every order in `S` is zero.
@@ -277,14 +279,20 @@ theorem exists_dvd_cycloChain (hf : f ∈ cycloIndex R S) : ∃ N, f ∣ cycloCh
     obtain ⟨N, hN⟩ := hg
     exact ⟨M + N, (mul_dvd_mul hM hN).trans (cycloChain_mul_dvd S M N)⟩
 
-/-- If `cyclotomic n R` divides a power of `g` for every order `n` in `S`, every index divides a
-power of `g`. -/
+/-- If `cyclotomic n R` divides a power of `g` for every positive order `n` in `S`, every index
+divides a power of `g`. -/
 theorem exists_dvd_pow_of_forall_cyclotomic_dvd_pow {g : R[X]}
-    (hg : ∀ n ∈ S, ∃ k, cyclotomic n R ∣ g ^ k) (hf : f ∈ cycloIndex R S) : ∃ k, f ∣ g ^ k := by
-  -- The divisors of the powers of `g` form the saturation of the submonoid of powers of `g`.
-  have hsat : f ∈ (Submonoid.powers g).saturation := cycloIndex_le_iff.2 (fun n hn ↦
-    let ⟨k, hk⟩ := hg n hn
-    Submonoid.mem_saturation_iff_exists_dvd.2 ⟨g ^ k, pow_mem (Submonoid.mem_powers g) k, hk⟩) hf
+    (hg : ∀ n ∈ S, 0 < n → ∃ k, cyclotomic n R ∣ g ^ k) (hf : f ∈ cycloIndex R S) :
+    ∃ k, f ∣ g ^ k := by
+  -- The divisors of the powers of `g` form the saturation of the submonoid of powers of `g`, which
+  -- contains `cyclotomic 0 R = 1`.
+  have hsat : f ∈ (Submonoid.powers g).saturation := cycloIndex_le_iff.2 (fun n hn ↦ by
+    rcases n.eq_zero_or_pos with rfl | hn0
+    · rw [cyclotomic_zero]
+      exact one_mem _
+    · obtain ⟨k, hk⟩ := hg n hn hn0
+      exact Submonoid.mem_saturation_iff_exists_dvd.2
+        ⟨g ^ k, pow_mem (Submonoid.mem_powers g) k, hk⟩) hf
   obtain ⟨_, hk, hfk⟩ := Submonoid.mem_saturation_iff_exists_dvd.1 hsat
   obtain ⟨k, rfl⟩ := (Submonoid.mem_powers_iff _ _).1 hk
   exact ⟨k, hfk⟩
@@ -293,7 +301,7 @@ theorem exists_dvd_pow_of_forall_cyclotomic_dvd_pow {g : R[X]}
 theorem exists_dvd_prod_cyclotomic_pow {s : Finset ℕ} (hf : f ∈ cycloIndex R s) :
     ∃ k, f ∣ (∏ n ∈ s, cyclotomic n R) ^ k :=
   exists_dvd_pow_of_forall_cyclotomic_dvd_pow
-    (fun _ hn ↦ ⟨1, (Finset.dvd_prod_of_mem _ hn).trans (dvd_pow_self _ one_ne_zero)⟩) hf
+    (fun _ hn _ ↦ ⟨1, (Finset.dvd_prod_of_mem _ hn).trans (dvd_pow_self _ one_ne_zero)⟩) hf
 
 /-- `X ^ m - 1`, the product of `cyclotomic d R` over the divisors `d` of a positive `m`, is an
 index once those divisors are orders. -/
@@ -302,17 +310,25 @@ theorem X_pow_sub_one_mem_cycloIndex {m : ℕ} (hm : 0 < m) (h : (m.divisors : S
   rw [← prod_cyclotomic_eq_X_pow_sub_one hm R]
   exact prod_mem fun d hd ↦ cyclotomic_mem_cycloIndex (h hd)
 
-/-- An index over the divisors of `m` is an index over the divisors of any nonzero multiple of
-`m`. -/
-theorem mem_cycloIndex_divisors_of_dvd {m n : ℕ} (h : m ∣ n) (hn : n ≠ 0)
-    (hf : f ∈ cycloIndex R (m.divisors : Set ℕ)) : f ∈ cycloIndex R (n.divisors : Set ℕ) :=
-  cycloIndex_monotone (Finset.coe_subset.2 (Nat.divisors_subset_of_dvd hn h)) hf
+/-- Every index is an index over the divisors of some positive `m`, such as the product of the
+positive orders of a finite set of orders over which it is an index. -/
+theorem exists_mem_cycloIndex_divisors (hf : f ∈ cycloIndex R S) :
+    ∃ m, 0 < m ∧ f ∈ cycloIndex R (m.divisors : Set ℕ) := by
+  obtain ⟨U, -, hU, hf⟩ := exists_finite_subset_mem_cycloIndex hf
+  have hm : 0 < ∏ u ∈ hU.toFinset.filter (0 < ·), u :=
+    Finset.prod_pos fun _ hu ↦ (Finset.mem_filter.1 hu).2
+  refine ⟨_, hm, cycloIndex_le_iff.2 (fun n hn ↦ ?_) hf⟩
+  rcases n.eq_zero_or_pos with rfl | hn0
+  · rw [cyclotomic_zero]
+    exact one_mem _
+  · exact cyclotomic_mem_cycloIndex (Nat.mem_divisors.2 ⟨Finset.dvd_prod_of_mem _
+      (Finset.mem_filter.2 ⟨hU.mem_toFinset.2 hn, hn0⟩), hm.ne'⟩)
 
-/-- If every order in `S` divides `m`, every index divides a power of `X ^ m - 1`. -/
-theorem exists_dvd_X_pow_sub_one_pow {m : ℕ} (h : ∀ n ∈ S, n ∣ m) (hf : f ∈ cycloIndex R S) :
-    ∃ k, f ∣ (X ^ m - 1) ^ k :=
-  exists_dvd_pow_of_forall_cyclotomic_dvd_pow (fun n hn ↦
-    ⟨1, ((cyclotomic.dvd_X_pow_sub_one n R).trans (dvd_pow_sub_one_of_dvd (h n hn))).trans
+/-- If every positive order in `S` divides `m`, every index divides a power of `X ^ m - 1`. -/
+theorem exists_dvd_X_pow_sub_one_pow {m : ℕ} (h : ∀ n ∈ S, 0 < n → n ∣ m)
+    (hf : f ∈ cycloIndex R S) : ∃ k, f ∣ (X ^ m - 1) ^ k :=
+  exists_dvd_pow_of_forall_cyclotomic_dvd_pow (fun n hn hn0 ↦
+    ⟨1, ((cyclotomic.dvd_X_pow_sub_one n R).trans (dvd_pow_sub_one_of_dvd (h n hn hn0))).trans
       (dvd_pow_self _ one_ne_zero)⟩) hf
 
 end CommRing

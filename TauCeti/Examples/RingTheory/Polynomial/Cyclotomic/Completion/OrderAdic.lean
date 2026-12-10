@@ -9,7 +9,6 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.OrderAdic
 
 import Mathlib.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.AdicCompletion.Basic
-import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # The order-adic presentation of the integral Habiro ring
@@ -39,11 +38,8 @@ open CycloCompletion
 /-- `(q ^ 2 - 1) ^ 2` does not divide `(q ^ 2 - 1) h` when `h(1) ≠ 0`. -/
 private theorem not_sq_dvd_X_sq_sub_one_mul {h : ℤ[X]} (hh : h.eval 1 ≠ 0) :
     ¬(X ^ 2 - 1 : ℤ[X]) ^ 2 ∣ (X ^ 2 - 1) * h := by
-  rintro ⟨c, hc⟩
-  have hne : (X ^ 2 - 1 : ℤ[X]) ≠ 0 := (monic_X_pow_sub_one two_ne_zero).ne_zero
-  rw [sq (X ^ 2 - 1 : ℤ[X]), mul_assoc] at hc
-  have := congrArg (eval 1) (mul_left_cancel₀ hne hc)
-  simp [hh] at this
+  rw [sq (X ^ 2 - 1 : ℤ[X]), mul_dvd_mul_iff_left (monic_X_pow_sub_one two_ne_zero).ne_zero]
+  exact fun hd ↦ hh (eval_eq_zero_of_dvd_of_eval_eq_zero hd (by simp))
 
 /-! ### Completion at a root-order ideal -/
 
@@ -98,15 +94,23 @@ example : orderAdicTransition ℤ (by norm_num : 2 ∣ 4) (AdicCompletion.of _ _
 example : orderAdicTransition ℤ (dvd_refl 3) = AlgHom.id ℤ _ :=
   orderAdicTransition_self 3
 
+/-- The transition from order four to order two is the map of completions induced by the
+identity. -/
+example : orderAdicTransition ℤ (by norm_num : 2 ∣ 4) =
+    AdicCompletion.mapₐ (AlgHom.id ℤ ℤ[X]) (by
+      rw [Ideal.comap_idₐ, Ideal.span_singleton_le_span_singleton]
+      exact dvd_pow_sub_one_of_dvd (by norm_num : 2 ∣ 4)) :=
+  orderAdicTransition_def _
+
 /-! ### The order-adic limit -/
 
 /-- The images of an element `F` of the full completion in the order-adic completions form a
 compatible family. -/
 example (F : CycloCompletion ℤ {n | 0 < n}) :
     (fun m : ℕ+ ↦ toAdicCompletion
-      (X_pow_sub_one_mem_cycloIndex m.pos (Nat.coe_divisors_subset_setOf_pos _)) F) ∈
+      ⟨_, X_pow_sub_one_mem_cycloIndex m.pos (Nat.coe_divisors_subset_setOf_pos _), dvd_rfl⟩ F) ∈
       orderAdicCompatSubalgebra ℤ :=
-  mem_orderAdicCompatSubalgebra.2 fun _ _ h ↦ orderAdicTransition_toAdicCompletion h _ _ F
+  mem_orderAdicCompatSubalgebra.2 fun _ _ h ↦ orderAdicTransition_toAdicCompletion h _ F
 
 /-- A family with `0` at order one and a polynomial `p` with `p(1) ≠ 0` at order two is not
 compatible: the transition keeps `p`, which is not divisible by `q - 1`, so its image in the
@@ -117,8 +121,7 @@ private theorem not_mem_orderAdicCompatSubalgebra_of_eval_one_ne_zero
     x ∉ orderAdicCompatSubalgebra ℤ := fun hx ↦ by
   have h := mem_orderAdicCompatSubalgebra.1 hx 1 2 (PNat.dvd_iff.mp (one_dvd 2))
   rw [h₁, h₂, orderAdicTransition_of, AdicCompletion.of_span_singleton_eq_zero_iff] at h
-  obtain ⟨c, hc⟩ := h 1
-  simp [hc] at hp
+  exact hp (eval_eq_zero_of_dvd_of_eval_eq_zero (h 1) (by simp))
 
 /-- The constants `0` at order one and `2` at order two are not compatible: the transition keeps
 the constant `2`, which is nonzero in the `(q - 1)`-adic completion. -/
@@ -139,7 +142,27 @@ example {x : ∀ m : ℕ+, AdicCompletion (Ideal.span {(X ^ (m : ℕ) - 1 : ℤ[
   rw [h₄, h₂, map_zero] at h
   exact adicCompletion_of_X_sq_sub_one_ne_zero h.symm
 
+/-- The transition from order four to order two after the coordinate at four is the coordinate at
+two. -/
+example : (orderAdicTransition ℤ (by norm_num : ((2 : ℕ+) : ℕ) ∣ (4 : ℕ+))).comp
+    (OrderAdicLimit.proj 4) = OrderAdicLimit.proj 2 :=
+  OrderAdicLimit.orderAdicTransition_comp_proj (m := 2) (n := 4) _
+
 /-! ### The order-adic presentation -/
+
+/-- `Φ₂ Φ₃` is an index over the divisors of a positive order. -/
+example : ∃ m, 0 < m ∧ cyclotomic 2 ℤ * cyclotomic 3 ℤ ∈ cycloIndex ℤ (m.divisors : Set ℕ) :=
+  exists_mem_cycloIndex_divisors (S := {n | 0 < n})
+    (mul_mem (cyclotomic_mem_cycloIndex (by simp)) (cyclotomic_mem_cycloIndex (by simp)))
+
+/-- Order zero imposes nothing: every index of the completion at `{0, 2}` divides a power of
+`q ^ 2 - 1`. -/
+example {f : ℤ[X]} (hf : f ∈ cycloIndex ℤ {0, 2}) : ∃ k, f ∣ (X ^ 2 - 1) ^ k :=
+  exists_dvd_X_pow_sub_one_pow (fun n hn hn0 ↦ by rcases hn with rfl | rfl <;> simp_all) hf
+
+/-- The order-adic limit is a topological ring, so squaring is continuous on it. -/
+example : Continuous fun y : OrderAdicLimit ℤ ↦ y * y :=
+  continuous_id.mul continuous_id
 
 /-- The order-adic presentation keeps `q` in every component. -/
 example (m : ℕ+) :
@@ -158,20 +181,20 @@ example : (orderAdicEquiv ℤ).symm (OrderAdicLimit.fromPoly ℤ (1 - X)) = from
 /-! ### The map to a root-order adic completion -/
 
 /-- At order one, `q` goes to `q`, with its whole `(q - 1)`-adic expansion. -/
-example : toAdicCompletion (X_pow_sub_one_mem_cycloIndex one_pos
-    (Nat.coe_divisors_subset_setOf_pos 1)) (fromPoly ℤ _ X) = AdicCompletion.of _ _ X :=
+example : toAdicCompletion ⟨_, X_pow_sub_one_mem_cycloIndex one_pos
+    (Nat.coe_divisors_subset_setOf_pos 1), dvd_rfl⟩ (fromPoly ℤ _ X) = AdicCompletion.of _ _ X :=
   toAdicCompletion_fromPoly _ _
 
 /-- At order two, `q ^ 2 - 1` goes to a nonzero element, although its residue at order two is zero.
 -/
-example : toAdicCompletion (X_pow_sub_one_mem_cycloIndex two_pos
-    (Nat.coe_divisors_subset_setOf_pos 2)) (fromPoly ℤ _ (X ^ 2 - 1)) ≠ 0 := by
+example : toAdicCompletion ⟨_, X_pow_sub_one_mem_cycloIndex two_pos
+    (Nat.coe_divisors_subset_setOf_pos 2), dvd_rfl⟩ (fromPoly ℤ _ (X ^ 2 - 1)) ≠ 0 := by
   rw [toAdicCompletion_fromPoly]
   exact adicCompletion_of_X_sq_sub_one_ne_zero
 
 /-- At order six, `1 - q` goes to the signed affine polynomial `-(q - 1)`. -/
-example : toAdicCompletion (X_pow_sub_one_mem_cycloIndex (by norm_num : 0 < 6)
-    (Nat.coe_divisors_subset_setOf_pos 6)) (fromPoly ℤ _ (1 - X)) =
+example : toAdicCompletion ⟨_, X_pow_sub_one_mem_cycloIndex (by norm_num : 0 < 6)
+    (Nat.coe_divisors_subset_setOf_pos 6), dvd_rfl⟩ (fromPoly ℤ _ (1 - X)) =
       -AdicCompletion.of _ _ (X - 1) := by
   rw [toAdicCompletion_fromPoly, ← map_neg, neg_sub]
 
@@ -183,9 +206,16 @@ example (F : CycloCompletion ℤ ((2 : ℕ).divisors : Set ℕ)) :
       (by
         rw [Ideal.comap_idₐ, Ideal.span_singleton_le_span_singleton]
         exact cyclotomic.dvd_X_pow_sub_one 2 ℤ)
-      (toAdicCompletion (X_pow_sub_one_mem_cycloIndex two_pos subset_rfl) F) =
-      toAdicCompletion (cyclotomic_mem_cycloIndex (by simp)) F :=
-  mapₐ_id_toAdicCompletion _ _ _ F
+      (toAdicCompletion ⟨_, X_pow_sub_one_mem_cycloIndex two_pos subset_rfl, dvd_rfl⟩ F) =
+      toAdicCompletion ⟨_, cyclotomic_mem_cycloIndex (by simp), dvd_rfl⟩ F :=
+  mapₐ_id_toAdicCompletion _ (cyclotomic.dvd_X_pow_sub_one 2 ℤ) F
+
+/-- Divisibility suffices: `1 - q = -Φ₁` divides the index `Φ₁` of the completion at `{1}` without
+being an index, and the map to the `(1 - q)`-adic completion keeps `q`. -/
+example : toAdicCompletion (f := (1 - X : ℤ[X]))
+    ⟨_, cyclotomic_mem_cycloIndex (Set.mem_singleton 1), Dvd.intro (-1) (by simp)⟩
+      (fromPoly ℤ {1} X) = AdicCompletion.of _ _ X :=
+  toAdicCompletion_fromPoly _ _
 
 /-! ### The divisor-set adic equivalence -/
 
@@ -205,7 +235,7 @@ example : PolyFamilyLimit.proj (⟨cyclotomic 2 ℤ, cyclotomic_mem_cycloIndex (
       ((divisorsAdicEquiv ℤ two_pos).symm (AdicCompletion.of _ _ X)) = AdjoinRoot.mk _ X := by
   rw [proj_divisorsAdicEquiv_symm two_pos (k := 1)
       (by simpa using cyclotomic.dvd_X_pow_sub_one 2 ℤ),
-    AdicCompletion.evalₐ_of, PolyFamilyLimit.powQuotEquiv_symm_mk, AdjoinRoot.algHomOfDvd_mk]
+    AdicCompletion.evalₐ_of, powQuotEquiv_symm_mk, AdjoinRoot.algHomOfDvd_mk]
 
 /-- At order two, the image of `q ^ 2 - 1` is nonzero. -/
 example : divisorsAdicEquiv ℤ two_pos (fromPoly ℤ _ (X ^ 2 - 1)) ≠ 0 := by
