@@ -27,9 +27,9 @@ integral of the effective potential against `μ`. Then:
 * every probability measure `ν` of finite energy with `V` integrable and an integrable mixed
   logarithm against `ν ⊗ μ` integrates the effective potential to at least `C`;
 * if `μ` has finite energy, the effective potential equals `C` for `μ`-almost every `x`;
-* if `μ` has finite energy and `V` is continuous with logarithmic confinement
-  `logarithmicConfinement V` bounded below, the effective potential is at least `C` at each of
-  its points of continuity, in particular at every point outside the support of `μ`.
+* if `V` is continuous with logarithmic confinement `logarithmicConfinement V` bounded below,
+  the effective potential is at least `C` at each of its points of continuity, in particular at
+  every point outside the support of `μ`.
 
 The first condition is the derivative at `t = 0` of the energy of `(1 - t) μ + t ν`. The second
 compares `μ` with its conditionings on sets of positive measure. The third compares it with the
@@ -242,8 +242,7 @@ theorem ae_logarithmicEffectivePotential_eq_of_isMinOn {a : ℝ}
 minimizer `μ` of a continuous confining potential. So every upper bound of the effective potential
 of `μ` on the interval is at least its `μ`-integral. -/
 private theorem integral_le_of_isMinOn_of_forall_mem_Icc_le {b : ℝ} (hV : Continuous V)
-    (hb : ∀ x, b ≤ logarithmicConfinement V x)
-    (hmin : IsMinOn (logarithmicEnergy V) univ μ) (hμ : logarithmicEnergy V μ ≠ ⊤)
+    (hb : ∀ x, b ≤ logarithmicConfinement V x) (hmin : IsMinOn (logarithmicEnergy V) univ μ)
     (hVμ : Integrable V μ.toMeasure) {l u : ℝ} (hlu : l < u) {c : ℝ}
     (hbound : ∀ y ∈ Icc l u, logarithmicEffectivePotential V μ y ≤ c) :
     ∫ y, logarithmicEffectivePotential V μ y ∂μ.toMeasure ≤ c := by
@@ -270,12 +269,8 @@ private theorem integral_le_of_isMinOn_of_forall_mem_Icc_le {b : ℝ} (hV : Cont
   have : NullSingletonClass ν.toMeasure := ProbabilityTheory.instNullSingletonClass_cond
   have ha := coe_two_mul_le_logarithmicEnergyKernel hb
   -- The logarithmic moments of `ν` and `μ` give the mixed integrability.
-  have hμlog := integrable_log_one_add_abs_of_logarithmicEnergy_ne_top hV.measurable hb hμ hVμ
-  have hνlog : Integrable (fun y ↦ Real.log (1 + |y|)) ν.toMeasure := by
-    rw [hνdef]
-    exact (((continuous_const.add continuous_abs).log fun y ↦
-      (add_pos_of_pos_of_nonneg one_pos (abs_nonneg y)).ne').continuousOn
-      |>.integrableOn_compact isCompact_Icc).smul_measure hc
+  have hμlog := integrable_log_one_add_abs_of_le_logarithmicConfinement hb hVμ
+  have hνlog := integrable_log_one_add_abs_of_le_logarithmicConfinement hb hVν
   have hνle : ν.toMeasure ≤ (volume I)⁻¹ • volume := by
     rw [hνdef]
     refine Measure.le_iff'.2 fun A ↦ ?_
@@ -293,11 +288,10 @@ private theorem integral_le_of_isMinOn_of_forall_mem_Icc_le {b : ℝ} (hV : Cont
 
 /-- **The effective potential of a minimizer at its points of continuity.** Let `V` be
 continuous with confinement bounded below by `b`, and let `μ` minimize the weighted logarithmic
-energy, with finite energy and `V` integrable against `μ`. At every point where the effective
+energy, with `V` integrable against `μ`. At every point where the effective
 potential of `μ` is continuous, it is at least its `μ`-integral. -/
 theorem integral_logarithmicEffectivePotential_le_of_continuousAt {b : ℝ} (hV : Continuous V)
-    (hb : ∀ x, b ≤ logarithmicConfinement V x)
-    (hmin : IsMinOn (logarithmicEnergy V) univ μ) (hμ : logarithmicEnergy V μ ≠ ⊤)
+    (hb : ∀ x, b ≤ logarithmicConfinement V x) (hmin : IsMinOn (logarithmicEnergy V) univ μ)
     (hVμ : Integrable V μ.toMeasure) {x : ℝ}
     (hx : ContinuousAt (logarithmicEffectivePotential V μ) x) :
     ∫ y, logarithmicEffectivePotential V μ y ∂μ.toMeasure ≤
@@ -313,7 +307,7 @@ theorem integral_logarithmicEffectivePotential_le_of_continuousAt {b : ℝ} (hV 
     rw [Real.dist_eq, abs_lt]
     constructor <;> linarith [hy.1, hy.2]
   -- So the uniform law on `[x - h, x + h]` bounds `C` by the midpoint.
-  have hup := integral_le_of_isMinOn_of_forall_mem_Icc_le hV hb hmin hμ hVμ
+  have hup := integral_le_of_isMinOn_of_forall_mem_Icc_le hV hb hmin hVμ
     (show x - h < x + h by linarith) fun y hy ↦ (hI y hy).le
   linarith
 
@@ -364,16 +358,15 @@ theorem continuousAt_logarithmicEffectivePotential_of_notMem_support {x : ℝ}
 
 /-- **The effective potential of a minimizer off its support** (AGZ (2.6.10)). Let `V` be
 continuous with confinement bounded below by `b`, and let `μ` minimize the weighted logarithmic
-energy, with finite energy and `V` integrable against `μ`. Outside the support of `μ`, the
+energy, with `V` integrable against `μ`. Outside the support of `μ`, the
 effective potential of `μ` is at least its `μ`-integral. -/
 theorem integral_logarithmicEffectivePotential_le_of_notMem_support {b : ℝ} (hV : Continuous V)
-    (hb : ∀ x, b ≤ logarithmicConfinement V x)
-    (hmin : IsMinOn (logarithmicEnergy V) univ μ) (hμ : logarithmicEnergy V μ ≠ ⊤)
+    (hb : ∀ x, b ≤ logarithmicConfinement V x) (hmin : IsMinOn (logarithmicEnergy V) univ μ)
     (hVμ : Integrable V μ.toMeasure) {x : ℝ} (hx : x ∉ μ.toMeasure.support) :
     ∫ y, logarithmicEffectivePotential V μ y ∂μ.toMeasure ≤
       logarithmicEffectivePotential V μ x := by
-  exact integral_logarithmicEffectivePotential_le_of_continuousAt hV hb hmin hμ hVμ
+  exact integral_logarithmicEffectivePotential_le_of_continuousAt hV hb hmin hVμ
     (continuousAt_logarithmicEffectivePotential_of_notMem_support hV.continuousAt
-      (integrable_log_one_add_abs_of_logarithmicEnergy_ne_top hV.measurable hb hμ hVμ) hx)
+      (integrable_log_one_add_abs_of_le_logarithmicConfinement hb hVμ) hx)
 
 end TauCeti.Probability

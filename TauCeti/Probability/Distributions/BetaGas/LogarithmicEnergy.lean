@@ -487,15 +487,18 @@ theorem integrable_logarithmicConfinement_of_logarithmicEnergy_ne_top {V : ℝ �
     (integrable_const b)).congr (Eventually.of_forall fun x ↦ ?_)
   simp [ENNReal.toReal_ofReal (sub_nonneg.2 (hb x))]
 
-/-- A probability measure of finite weighted energy, against which `V` is integrable, integrates
-the logarithmic moment `log (1 + |x|)` when the confinement is bounded below. -/
-theorem integrable_log_one_add_abs_of_logarithmicEnergy_ne_top {V : ℝ → ℝ}
-    (hV : Measurable V) {b : ℝ} (hb : ∀ x, b ≤ logarithmicConfinement V x)
-    {μ : ProbabilityMeasure ℝ} (hμ : logarithmicEnergy V μ ≠ ⊤)
-    (hVμ : Integrable V μ.toMeasure) :
-    Integrable (fun x ↦ Real.log (1 + |x|)) μ.toMeasure :=
-  ((hVμ.div_const 2).sub (integrable_logarithmicConfinement_of_logarithmicEnergy_ne_top
-    hV hb hμ)).congr (Eventually.of_forall fun x ↦ by simp [logarithmicConfinement_def])
+/-- When the confinement is bounded below, a finite measure against which `V` is integrable
+integrates the logarithmic moment `log (1 + |x|)`. -/
+theorem integrable_log_one_add_abs_of_le_logarithmicConfinement {V : ℝ → ℝ} {b : ℝ}
+    (hb : ∀ x, b ≤ logarithmicConfinement V x) {μ : Measure ℝ} [IsFiniteMeasure μ]
+    (hV : Integrable V μ) : Integrable (fun x ↦ Real.log (1 + |x|)) μ := by
+  refine ((hV.div_const 2).sub (integrable_const b)).mono'
+    continuous_log_one_add_abs.aestronglyMeasurable (Eventually.of_forall fun x ↦ ?_)
+  have h0 : 0 ≤ Real.log (1 + |x|) := Real.log_nonneg (by linarith [abs_nonneg x])
+  have hx := hb x
+  rw [logarithmicConfinement_def] at hx
+  rw [Real.norm_eq_abs, abs_of_nonneg h0, Pi.sub_apply]
+  linarith
 
 /-- Under a probability measure without atoms, collisions `x = y` are null for `μ ⊗ μ`. -/
 theorem ae_fst_ne_snd_of_nullSingletonClass (μ : ProbabilityMeasure ℝ)
