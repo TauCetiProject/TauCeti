@@ -179,6 +179,13 @@ section MulOpposite
 
 open Opposite
 
+/-- The inverse of the ring isomorphism underlying an `R`-algebra isomorphism `e` acts as
+`e.symm`. -/
+private theorem ringEquivOfClass_symm_apply {C D : Type*} [Semiring C] [Semiring D] [Algebra R C]
+    [Algebra R D] (e : C ≃ₐ[R] D) (x : D) :
+    (RingEquiv.ofClass e).symm x = e.symm x :=
+  (RingEquiv.symm_apply_eq _).2 (by simp)
+
 variable (R A B) in
 /-- The `R`-linear equivalence between `SingleObj Aᵐᵒᵖ ⊗_R (SingleObj B)ᵒᵖ` and the one-object
 category of `(A ⊗[R] B)ᵐᵒᵖ`. At `Bᵐᵒᵖ` in place of `B`, the modules over the source are the
@@ -216,13 +223,10 @@ theorem singleObjMulOppositeEquiv_functor_map_tmul {X X' : SingleObj Aᵐᵒᵖ}
     {Y Y' : (SingleObj B)ᵒᵖ} (a : X ⟶ X') (b : Y ⟶ Y') :
     (singleObjMulOppositeEquiv R A B).functor.map (tmul a b) =
       MulOpposite.op (MulOpposite.unop (α := A) a ⊗ₜ[R] (b.unop : B)) := by
-  simp only [singleObjMulOppositeEquiv, Equivalence.trans_functor, Equivalence.symm_functor,
-    Functor.comp_map, congr_inverse, map_map_tmul, Equivalence.refl_inverse, Functor.id_map,
-    SingleObj.mulOppositeEquiv_inverse_map, singleObjEquiv_functor_map_tmul,
-    MulEquiv.toSingleObjEquiv_functor_map]
-  -- The coercion of `opAlgEquiv` here goes through `RingEquiv.ofClass`, so its `simp` lemma does
-  -- not fire; the two sides agree up to that coercion.
-  exact Algebra.TensorProduct.opAlgEquiv_tmul R R A B a (MulOpposite.op b.unop)
+  -- `simp` does not match `opAlgEquiv_tmul` here, since the two tensor factors are typed as
+  -- morphisms of the one-object categories rather than as elements of `Aᵐᵒᵖ` and `Bᵐᵒᵖ`, so the
+  -- defining formula `opAlgEquiv_apply` is used instead.
+  simp [singleObjMulOppositeEquiv, Algebra.TensorProduct.opAlgEquiv_apply]
 
 /-- The inverse comparison sends `op (a ⊗ₜ b)` to the pure tensor of `MulOpposite.op a` and
 `Quiver.Hom.op b`. -/
@@ -233,32 +237,21 @@ theorem singleObjMulOppositeEquiv_inverse_map_op_tmul {X Y : SingleObj (A ⊗[R]
       tmul (X := SingleObj.star Aᵐᵒᵖ) (X' := SingleObj.star Aᵐᵒᵖ)
         (Y := op (SingleObj.star B)) (Y' := op (SingleObj.star B)) (MulOpposite.op a)
         (Quiver.Hom.op b) := by
-  have h : (RingEquiv.ofClass (Algebra.TensorProduct.opAlgEquiv R R A B)).symm
-      (MulOpposite.op (a ⊗ₜ[R] b)) = MulOpposite.op a ⊗ₜ MulOpposite.op b :=
-    Algebra.TensorProduct.opAlgEquiv_symm_tmul R R A B a b
-  simp [singleObjMulOppositeEquiv, h]
+  simp [singleObjMulOppositeEquiv, ringEquivOfClass_symm_apply]
 
 /-- The unit component is the identity of the pair. -/
 @[simp]
 theorem singleObjMulOppositeEquiv_unitIso_hom_app
     (X : LinearTensor R (SingleObj Aᵐᵒᵖ) (SingleObj B)ᵒᵖ) :
     (singleObjMulOppositeEquiv R A B).unitIso.hom.app X = 𝟙 X := by
-  obtain ⟨X₁, X₂⟩ := X
+  obtain ⟨⟨⟩, ⟨⟨⟩⟩⟩ := X
   -- The unit of the composite at `X` is the inverse counit of `congr` followed by its functor
   -- applied to the units of the other two factors; all of these components are identities.
   rw [singleObjMulOppositeEquiv, ← Equivalence.unit, Equivalence.trans_unit_app,
     Equivalence.trans_unit_app, Equivalence.symm_unit]
-  -- These rewrites reduce the goal to `tmul (𝟙 X₁) (𝟙 X₂) = 𝟙 _`. A plain `simp` reaches the same
-  -- goal but cannot close it, since its target object is the image of the pair under the
-  -- composite rather than the pair itself; `tmul_id_id` closes it up to that unfolding.
-  simp only [Functor.id_obj, RingEquiv.toMulEquiv_eq_coe, Equivalence.trans_functor,
-    Equivalence.symm_functor, congr_inverse, Equivalence.refl_inverse, Equivalence.trans_inverse,
-    Equivalence.symm_inverse, congr_functor, Equivalence.refl_functor, Functor.comp_obj, map_obj,
-    MulEquiv.toSingleObjEquiv_functor_obj, MulEquiv.toSingleObjEquiv_inverse_obj,
-    congr_counitIso_inv_app, Equivalence.refl_counitIso, Iso.refl_inv, NatTrans.id_app,
-    SingleObj.mulOppositeEquiv_counitIso_inv_app, singleObjEquiv_unitIso_hom_app,
-    MulEquiv.toSingleObjEquiv_unitIso_hom_app, CategoryTheory.Functor.map_id, Category.comp_id]
-  exact tmul_id_id (k := R) X₁ X₂
+  -- Once both factors are the unique objects, `simp` evaluates the composite on objects, so its
+  -- lemma `tmul_id_id` matches the remaining `tmul (𝟙 _) (𝟙 _)`.
+  simp
 
 /-- The inverse unit component is the identity of the pair. -/
 @[simp]
