@@ -32,6 +32,8 @@ Noetherian; they separate semiprimary and perfect rings from Artinian rings.
   `K[X_i : i ∈ σ] ⧸ I` is a maximal ideal.
 * `MvPolynomial.isLocalRing_quotient_of_le_idealOfVars`: over a field, if `I ≤ J` and each
   variable has a power in `I`, then `K[X_i : i ∈ σ] ⧸ I` is a local ring.
+* `MvPolynomial.maximalIdeal_quotient_eq_map_idealOfVars`: over a field, if `I ≤ J` and
+  `K[X_i : i ∈ σ] ⧸ I` is local, then its maximal ideal is the image of `J`.
 * `MvPolynomial.not_isNoetherianRing_quotient_of_le_sq_idealOfVars`: over a nontrivial commutative
   ring, if `σ` is infinite and `I ≤ J ^ 2`, then `R[X_i : i ∈ σ] ⧸ I` is not Noetherian.
 -/
@@ -67,6 +69,15 @@ theorem isLocalRing_quotient_of_le_idealOfVars (hI : I ≤ idealOfVars σ K)
   refine hM.isPrime.mem_of_pow_mem n ?_
   rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem.mpr hn]
   exact M.zero_mem
+
+/-- Over a field, if a quotient `K[X_i : i ∈ σ] ⧸ I` with `I ≤ (X_i : i ∈ σ)` is a local ring (for
+instance by `MvPolynomial.isLocalRing_quotient_of_le_idealOfVars`), then its maximal ideal is the
+image of the ideal of the variables. -/
+theorem maximalIdeal_quotient_eq_map_idealOfVars [IsLocalRing (MvPolynomial σ K ⧸ I)]
+    (hI : I ≤ idealOfVars σ K) :
+    IsLocalRing.maximalIdeal (MvPolynomial σ K ⧸ I) =
+      (idealOfVars σ K).map (Ideal.Quotient.mk I) :=
+  (IsLocalRing.eq_maximalIdeal (isMaximal_map_idealOfVars_quotient hI)).symm
 
 end Field
 
