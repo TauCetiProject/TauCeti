@@ -33,6 +33,8 @@ universes.
 
 * `AbsoluteValue.Completion.lift`: the isometric extension to `v.Completion` of a ring homomorphism
   `ψ : K →+* L` into a complete normed field with `‖ψ x‖ = v x`.
+* `AbsoluteValue.Completion.normedAlgebraOfLiesOver`: the normed `v.Completion`-algebra structure
+  on `w.Completion` when `w` lies over `v`.
 * `AbsoluteValue.Completion.congr`: the ring isomorphism `v.Completion ≃+* w.Completion` extending
   `σ : K ≃+* L` when `∀ x, w (σ x) = v x`.
 * `AbsoluteValue.Completion.isometryEquivCongr`: the same map bundled as an isometric equivalence
@@ -125,6 +127,12 @@ theorem eq_lift {g : v.Completion →+* L} (hg : Continuous g)
 
 end Lift
 
+/-- For a commutative ring `R` and an `R`-algebra `L`, the algebra structures of the completion
+`w.Completion` over `R` and over `L` form a scalar tower. -/
+instance {R L : Type*} [CommRing R] [Field L] [Algebra R L] {w : AbsoluteValue L ℝ} :
+    IsScalarTower R L w.Completion :=
+  .of_algebraMap_eq fun _ ↦ by simp [algebraMap_def, WithAbs.algebraMap_right_apply]
+
 section LiesOver
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L]
@@ -134,6 +142,16 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 @[simp]
 theorem norm_map (x : v.Completion) : ‖map v w x‖ = ‖x‖ :=
   (isometry_map v w).norm_map_of_map_zero (map_zero _) x
+
+variable (v w) in
+/-- The normed algebra structure on `w.Completion` over `v.Completion` given by
+`AbsoluteValue.Completion.algebraOfLiesOver`, for `w` lying over `v`. -/
+@[expose, instance_reducible]
+noncomputable def normedAlgebraOfLiesOver : NormedAlgebra v.Completion w.Completion :=
+  { algebraOfLiesOver v w with
+    norm_smul_le c x := by
+      let := algebraOfLiesOver v w
+      rw [Algebra.smul_def, norm_mul, algebraMap_apply_of_liesOver, norm_map] }
 
 end LiesOver
 

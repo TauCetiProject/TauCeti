@@ -18,6 +18,8 @@ rank-generating invariants of finite matroids such as the Tutte polynomial.
 * `Matroid.toNat_eRk_le_card`: the rank of a finite set is at most its cardinality.
 * `Matroid.toNat_eRk_le_toNat_eRank`: in a matroid of finite rank, the rank of a set is at most
   the rank of the matroid.
+* `Matroid.toNat_eRk_dual_add_toNat_eRank`: the rank in the dual of a finite subset `X` of the
+  ground set satisfies `r✶(X) + r(E) = r(E \ X) + |X|`, in natural numbers.
 -/
 
 public section
@@ -35,5 +37,15 @@ lemma toNat_eRk_le_card (A : Finset α) : (M.eRk A).toNat ≤ A.card := by
 /-- In a matroid of finite rank, the rank of a set is at most the rank of the matroid. -/
 lemma toNat_eRk_le_toNat_eRank [M.RankFinite] (X : Set α) : (M.eRk X).toNat ≤ M.eRank.toNat :=
   ENat.toNat_le_toNat (M.eRk_le_eRank X) (M.eRank_ne_top_iff.2 inferInstance)
+
+/-- In a matroid of finite rank, the rank in the dual `M✶` of a finite subset `X` of the ground
+set satisfies `r✶(X) + r(E) = r(E \ X) + |X|`, in natural numbers. -/
+lemma toNat_eRk_dual_add_toNat_eRank [M.RankFinite] {X : Set α} (hX : X.Finite)
+    (hXE : X ⊆ M.E := by aesop_mat) :
+    (M✶.eRk X).toNat + M.eRank.toNat = (M.eRk (M.E \ X)).toNat + X.ncard := by
+  have hr : M.eRank ≠ ⊤ := M.eRank_ne_top_iff.2 inferInstance
+  have hd : M✶.eRk X ≠ ⊤ := ((M✶.eRk_le_encard X).trans_lt hX.encard_lt_top).ne
+  rw [Set.ncard_def, ← ENat.toNat_add hd hr, ← ENat.toNat_add (M.isRkFinite_set _).eRk_lt_top.ne
+    hX.encard_lt_top.ne, M.eRk_dual_add_eRank X]
 
 end Matroid

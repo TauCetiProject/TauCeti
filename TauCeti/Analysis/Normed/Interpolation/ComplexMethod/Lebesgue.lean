@@ -406,6 +406,33 @@ theorem exists_sumSpaceEmbed_toSum_eq_ofLp_and_norm_le_of_mem_Ioo (hθ : θ ∈ 
   exists_sumSpaceEmbed_toSum_eq_ofLp_and_norm_le (Ioo_subset_Icc_self hθ) hp
     (eq_top_iff_of_inv_eq hθ hp).1 f
 
+/-- The complex interpolation norm of a common endpoint element is bounded by its
+intermediate Lebesgue norm, for `0 ≤ θ ≤ 1` and `1 / p = (1 - θ) / p₀ + θ / p₁`, with `p < ∞`
+unless `p₀ = p₁ = ∞`. -/
+theorem ComplexMethodSpace.norm_ofInter_le_toReal_eLpNorm (hθ : θ ∈ Icc (0 : ℝ) 1)
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+    (hp_top : p = ∞ → p₀ = ∞ ∧ p₁ = ∞) (x : (lebesgue ℂ E μ p₀ p₁).inter) :
+    ‖ComplexMethodSpace.ofInter θ x‖ ≤ (eLpNorm
+      ((lebesgue ℂ E μ p₀ p₁).interFst x) p μ).toReal := by
+  have he : ((lebesgue ℂ E μ p₀ p₁).interFst x : α → E) =ᵐ[μ]
+      (lebesgue ℂ E μ p₀ p₁).interSnd x := by
+    simpa only [interFst_apply, interSnd_apply] using mem_lebesgue_inter_iff.1 x.property
+  have h₀ := Lp.memLp ((lebesgue ℂ E μ p₀ p₁).interFst x)
+  have h₁ := (Lp.memLp ((lebesgue ℂ E μ p₀ p₁).interSnd x)).ae_eq he.symm
+  have hx : MemLp ((lebesgue ℂ E μ p₀ p₁).interFst x) p μ := by
+    rcases Set.mem_uIcc.1 (mem_uIcc_of_inv_eq hθ hp) with ⟨hp₀, hp₁⟩ | ⟨hp₁, hp₀⟩
+    · exact h₀.of_le_of_le h₁ (zero_lt_one.trans_le Fact.out).ne' hp₀ hp₁
+    · exact h₁.of_le_of_le h₀ (zero_lt_one.trans_le Fact.out).ne' hp₁ hp₀
+  obtain ⟨u, hu, hnorm⟩ :=
+    exists_sumSpaceEmbed_toSum_eq_ofLp_and_norm_le hθ hp hp_top (hx.toLp _)
+  have heq : ComplexMethodSpace.ofInter θ x = u := by
+    apply ComplexMethodSpace.toSum_injective
+    apply (lebesgue ℂ E μ p₀ p₁).sumSpaceEmbed_injective
+    rw [ComplexMethodSpace.toSum_ofInter hθ, sumSpaceEmbed_fstToSum, lebesgue_embed₀, hu]
+    exact (L1AddLinfty.ofLp_eq_ofLp_iff (𝕜 := ℂ)).2 hx.coeFn_toLp.symm
+  rw [heq]
+  exact hnorm.trans_eq (by rw [Lp.norm_def, eLpNorm_congr_ae hx.coeFn_toLp])
+
 end Inclusion
 
 end TauCeti.CompatibleCouple

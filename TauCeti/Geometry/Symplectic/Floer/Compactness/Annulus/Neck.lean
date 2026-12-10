@@ -95,7 +95,6 @@ private theorem IsNondegenerate.dist_le_of_sq_mul_floerEnergyDensity_le_annulus_
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u Ω)
     (hfl : ∀ z ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
       (ω.perturbedMFDeriv Ks Kt u z).toLinearMap)
-    (hJt : ∀ z ∈ Ω, (hω.symplecticFormAt (u z)).Tames (J z (u z)))
     (he : ∀ z ∈ Ω, MDifferentiableAt I 𝓘(ℝ, F) e (u z)) {c B : ℝ} (hc : 0 < c)
     (hJc : ∀ z ∈ Ω, ∀ v,
       c * ‖mvfderiv I e (u z) v‖ ^ 2 ≤ hω.symplecticFormAt (u z) v (J z (u z) v))
@@ -109,7 +108,7 @@ private theorem IsNondegenerate.dist_le_of_sq_mul_floerEnergyDensity_le_annulus_
     (hw' : w' ∈ {w : ℂ | t₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ t₂}) :
     dist (e (u (equivRealProdCLM w))) (e (u (equivRealProdCLM w'))) ≤
       18 * (π + 1) * (√(η / c) + B * t₁) := by
-  refine (hω.dist_le_of_sq_mul_floerEnergyDensity_le_annulus hΩ hu hfl hJt he hc hJc hBs hBt ht₁
+  refine (hω.dist_le_of_sq_mul_floerEnergyDensity_le_annulus hΩ hu hfl he hc hJc hBs hBt ht₁
     hAΩ hη hw hw').trans ?_
   have hB : 0 ≤ B := (norm_nonneg _).trans (hBs _ (hAΩ w hw))
   -- `(√(η / c) / t₁ + B) (π t₂ + (t₂ - t₁)) ≤ 9 (π + 1) (√(η / c) + B t₁)`.
@@ -131,7 +130,6 @@ private theorem IsNondegenerate.dist_le_add_of_dist_le_middle
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u Ω)
     (hfl : ∀ z ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
       (ω.perturbedMFDeriv Ks Kt u z).toLinearMap)
-    (hJt : ∀ z ∈ Ω, (hω.symplecticFormAt (u z)).Tames (J z (u z)))
     (he : ∀ z ∈ Ω, MDifferentiableAt I 𝓘(ℝ, F) e (u z)) {c B : ℝ} (hc : 0 < c)
     (hJc : ∀ z ∈ Ω, ∀ v,
       c * ‖mvfderiv I e (u z) v‖ ^ 2 ≤ hω.symplecticFormAt (u z) v (J z (u z) v))
@@ -159,7 +157,7 @@ private theorem IsNondegenerate.dist_le_add_of_dist_le_middle
       dist (e (u (equivRealProdCLM w))) (e (u (equivRealProdCLM w'))) ≤ col := by
     have hsub : {w : ℂ | t₁ ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ t₂} ⊆
         {w : ℂ | a / 2 ≤ ‖w - w₀‖ ∧ ‖w - w₀‖ ≤ ρ} := setOf_le_norm_sub_le_subset h₁ h₂
-    refine (hω.dist_le_of_sq_mul_floerEnergyDensity_le_annulus_of_le_nine_mul hΩ hu hfl hJt he hc
+    refine (hω.dist_le_of_sq_mul_floerEnergyDensity_le_annulus_of_le_nine_mul hΩ hu hfl he hc
       hJc hBs hBt (by linarith) ht (fun w hw ↦ hAΩ w (hsub hw)) (fun w hw ↦ hη w (hsub hw)) hw
       hw').trans ?_
     exact mul_le_mul_of_nonneg_left (add_le_add_right (mul_le_mul_of_nonneg_left
@@ -279,7 +277,7 @@ omit [FiniteDimensional ℝ E] in
 /-- On an annulus `s₁ ≤ |w - w₀| ≤ s₂` in its domain, the Floer energy density of a `C³` solution
 for structures tamed by `ω` is integrable, and the energy of every smaller annulus
 `r₁ ≤ |w - w₀| ≤ r₂` is nonnegative and at most that of the larger one. -/
-private theorem IsNondegenerate.integrableOn_and_setIntegral_le_of_floer (hω : ω.IsNondegenerate)
+theorem IsNondegenerate.integrableOn_and_setIntegral_le_of_floer (hω : ω.IsNondegenerate)
     {V : Set (ℝ × ℝ)}
     (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α Ks)
       (V ×ˢ (extChartAt I α).target))
@@ -509,7 +507,7 @@ private theorem IsNondegenerate.exists_pos_forall_exists_pos_forall_dist_lt_of_m
     have hd' := hg _ (hS (hm hv₁)).2 _ (hS (hm hv₂)).2 (by rwa [dist_eq_norm])
     simpa only [comp_apply, (extChartAt I q).left_inv (hS (hm hv₁)).1,
       (extChartAt I q).left_inv (hS (hm hv₂)).1] using hd'.le
-  have hd := hω.dist_le_add_of_dist_le_middle hΩ (hu.of_le (by norm_num)) hfl hJtΩ
+  have hd := hω.dist_le_add_of_dist_le_middle hΩ (hu.of_le (by norm_num)) hfl
     (fun z _ ↦ he (u z)) hc (fun z hz ↦ hJc z (hΩD hz) (u z)) (fun z hz ↦ hBs z (hΩD hz) (u z))
     (fun z hz ↦ hBt z (hΩD hz) (u z)) ha (by positivity : 0 ≤ ε / 3) (fun w hw ↦ hAU w (hsub hw))
     (fun w hw ↦ (hη hΩ hΩD hu hfl hAU hE.1.1.2 (by nlinarith [Real.sq_sqrt hδη.le]) w

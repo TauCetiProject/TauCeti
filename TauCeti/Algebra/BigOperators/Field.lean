@@ -54,6 +54,8 @@ one as `w` tends to infinity (`Finset.tendsto_prod_one_sub_mul_inv_pow`).
   `b i ≠ 0`; in an ordered field with `b i > 0` this sum is nonnegative.
 * `Finset.sum_Ico_inv_add_one_mul_add_two`: for `k ≤ N`, the telescoping sum
   `∑_{k ≤ n < N} ((n + 1)(n + 2))⁻¹ = (k + 1)⁻¹ - (N + 1)⁻¹` in a field of characteristic zero.
+* `Finset.prod_Icc_one_sub_inv_sq`: the telescoping product
+  `∏_{2 ≤ m ≤ n + 1} (1 - m⁻²) = (n + 2) / (2 (n + 1))` in a field of characteristic zero.
 -/
 
 public section
@@ -205,6 +207,20 @@ theorem sum_Ico_inv_add_one_mul_add_two {K : Type*} [Field K] [CharZero K] {k N 
     have h2 : (N : K) + 2 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (N + 1)
     have h2' : (N : K) + 1 + 1 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (N + 1)
     rw [sum_Ico_succ_top hkN, ih]
+    push_cast
+    field_simp
+    ring
+
+/-- **A telescoping product.** In a field of characteristic zero,
+`∏_{2 ≤ m ≤ n + 1} (1 - m⁻²) = (n + 2) / (2 (n + 1))`, since `1 - m⁻² = (m - 1)(m + 1) / m ^ 2`. -/
+theorem prod_Icc_one_sub_inv_sq {K : Type*} [Field K] [CharZero K] (n : ℕ) :
+    ∏ m ∈ Icc 2 (n + 1), (1 - ((m : K) ^ 2)⁻¹) = (n + 2) / (2 * (n + 1)) := by
+  induction n with
+  | zero => norm_num
+  | succ n ih =>
+    have h1 : (n : K) + 1 ≠ 0 := Nat.cast_add_one_ne_zero n
+    have h2 : (n : K) + 1 + 1 ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (n + 1)
+    rw [prod_Icc_succ_top (by omega), ih]
     push_cast
     field_simp
     ring
