@@ -78,10 +78,12 @@ theorem levyProkhorovEDist_volume_uniformOn_closedGrid_le (n : ℕ) :
   rw [← image_univ, ← hi.bijOn_image.map_uniformOn,
     ← (measurePreserving_cellFin (m := n + 1)).map_eq,
     Measure.map_map hg measurable_cellFin]
-  apply Measure.levyProkhorovEDist_map_le_of_edist_le _ (hg.comp measurable_cellFin).aemeasurable
-  exact .of_forall fun x ↦ by
-    simpa only [edist_dist, Function.comp_apply] using
-      ENNReal.ofReal_le_ofReal (dist_closedGridPoint_cellFin_le n x)
+  simpa only [Measure.map_id] using!
+    Measure.levyProkhorovEDist_map_le_of_edist_le volume aemeasurable_id
+      (hg.comp measurable_cellFin).aemeasurable (δ := ENNReal.ofReal (1 / (n + 1 : ℝ))) (by
+        exact .of_forall fun x ↦ by
+          simpa only [id_eq, edist_dist, Function.comp_apply] using
+            ENNReal.ofReal_le_ofReal (dist_closedGridPoint_cellFin_le n x))
 
 /-- The endpoint-inclusive uniform grids converge to the Lebesgue unit interval in
 Gromov–Prokhorov distance, with rate at most `1 / (n + 1)`. -/
