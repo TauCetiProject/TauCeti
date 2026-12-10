@@ -317,8 +317,8 @@ theorem val_padicScalarUnit :
       padicIntegralToRationalRingHom n p S (padicScalarElem n p S) := by
   rw [val_padicScalarUnit_eq_single, padicScalarElem_def]
   simp only [padicIntegralToRationalRingHom_single, HeckeCoset.map_mk]
-  -- `Submonoid.inclusion le_top` keeps the underlying matrix `p I`.
-  rfl
+  exact congrArg (HeckeCosetModule.single S · 1)
+    (HeckeCoset.mk_congr_val (Submonoid.coe_inclusion le_top _).symm)
 
 /-- The inverse of `padicScalarUnit` is the central coset `[K (p⁻¹ I) K]`. -/
 @[simp]

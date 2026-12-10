@@ -273,7 +273,9 @@ theorem single_pow_of_mem_normalizer [IsHeckeTriple Δ Γ Γ] (R : Type*) [Semir
     (hx : (x : G) ∈ Subgroup.normalizer (Γ : Set G)) (k : ℕ) :
     single R (HeckeCoset.mk Γ Γ x) 1 ^ k = single R (HeckeCoset.mk Γ Γ (x ^ k)) 1 := by
   induction k with
-  | zero => rw [pow_zero, pow_zero, one_def R, HeckeCoset.one_def]; rfl
+  | zero =>
+    rw [pow_zero, pow_zero, one_def R, HeckeCoset.one_def]
+    exact congrArg (single R · 1) (HeckeCoset.mk_congr_val (by simp))
   | succ k ih => rw [pow_succ, ih, single_mul_single_of_mem_normalizer_right R hx, pow_succ]
 
 section Units

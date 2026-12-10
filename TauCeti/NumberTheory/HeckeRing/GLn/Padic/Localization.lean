@@ -88,7 +88,7 @@ private theorem single_mul_padicScalarUnit_pow (g : GL (Fin n) ℚ_[p]) (k : ℕ
   rw [← HeckeCosetModule.mul_def, HeckeCosetModule.single_mul_single_of_mem_normalizer_right S
     (center_le_normalizer _ (pow_mem (padicScalar_mem_center n p) k))]
   -- Both sides are the double coset of the matrix `g (p I)^k`.
-  rfl
+  exact congrArg (b • HeckeCosetModule.single S · 1) (HeckeCoset.mk_congr_val (by simp))
 
 /-- **Denominator clearing in the rational local Hecke ring**: every element times a power of the
 central unit `[K (p I) K]` lies in the integral local Hecke ring. -/
