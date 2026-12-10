@@ -55,6 +55,8 @@ of the chart is mapped into a hypersurface.
   least that of the target, the morphism is dominant.
 * `AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_eq_of_isClosedMap_of_surjective`:
   a closed, surjective, locally quasi-finite morphism preserves dimension.
+* `AlgebraicGeometry.Scheme.Hom.discreteTopology_fiber_of_topologicalKrullDim_le_zero`: a fibre
+  of dimension at most zero of a morphism locally of finite type is discrete.
 * `AlgebraicGeometry.Scheme.Hom.exists_ne_zero_image_subset_zeroLocus`: a locally quasi-finite
   morphism from an integral affine scheme to `Spec R` maps a proper closed subset into the zero
   locus of a nonzero element of `R`.
@@ -225,6 +227,19 @@ theorem Scheme.Hom.topologicalKrullDim_eq_of_isClosedMap_of_surjective
     (hf : IsClosedMap f) : topologicalKrullDim X = topologicalKrullDim Y :=
   le_antisymm f.topologicalKrullDim_le
     (hf.specializingMap.topologicalKrullDim_le_of_surjective f.surjective)
+
+/-- A fibre of dimension at most zero of a morphism locally of finite type is discrete. -/
+theorem Scheme.Hom.discreteTopology_fiber_of_topologicalKrullDim_le_zero {X Y : Scheme.{u}}
+    (f : X ⟶ Y) [LocallyOfFiniteType f] (y : Y) (h : topologicalKrullDim (f.fiber y) ≤ 0) :
+    DiscreteTopology (f.fiber y) := by
+  -- The fibre map is by definition the second projection of the pullback of `f` along
+  -- `Spec κ(y) ⟶ Y`, so it is locally of finite type by base change.
+  have : LocallyOfFiniteType (f.fiberToSpecResidueField y) :=
+    inferInstanceAs (LocallyOfFiniteType (Limits.pullback.snd _ _))
+  have : IsLocallyNoetherian (f.fiber y) :=
+    LocallyOfFiniteType.isLocallyNoetherian (f.fiberToSpecResidueField y)
+  have : IsLocallyArtinian (f.fiber y) := .of_topologicalKrullDim_le_zero h
+  infer_instance
 
 /-- **Quasi-finite morphisms over a normal base preserve the dimension of local rings.** Let
 `f : X ⟶ Y` be a dominant morphism of integral schemes, locally of finite type. If `f` is

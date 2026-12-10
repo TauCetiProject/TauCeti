@@ -59,7 +59,8 @@ compared with the `K`-method in the theory of Banach-valued function spaces.
   energy is `∫ ‖f(· + h) - f‖ₚᵖ / ‖h‖ ^ (d + s p) dh`.
 * `TauCeti.FractionalSobolev.mem_range_toLp_iff`: the image of the fractional Sobolev space in
   `Lᵖ(μ; X)` consists of the classes of finite energy.
-* `TauCeti.FractionalSobolev.norm_eq`: the norm is `‖f‖ₚ + [f]_{s,p}`.
+* `TauCeti.FractionalSobolev.norm_eq`: the norm is `‖f‖ₚ + [f]_{s,p}`, so the inclusion in `Lᵖ`
+  does not increase norms (`TauCeti.FractionalSobolev.norm_toLp_le`).
 * The instance `CompleteSpace (TauCeti.FractionalSobolev 𝕜 X μ s p)` for complete `X`.
 
 ## References
@@ -303,6 +304,11 @@ def toLp : FractionalSobolev 𝕜 X μ s p →L[𝕜] Lp X p μ :=
 theorem toLp_apply (u : FractionalSobolev 𝕜 X μ s p) :
     toLp 𝕜 X μ s p u = (u : SlobodeckijGraphLp X μ s p).fst :=
   (rfl)
+
+/-- The inclusion in `Lᵖ(μ; X)` does not increase norms: `‖f‖ₚ ≤ ‖f‖ₚ + [f]_{s,p}`. -/
+theorem norm_toLp_le (u : FractionalSobolev 𝕜 X μ s p) : ‖toLp 𝕜 X μ s p u‖ ≤ ‖u‖ := by
+  rw [toLp_apply, ← Submodule.norm_coe]
+  exact WithLp.norm_fst_le _ _
 
 /-- The second component of an element is the difference field of its `Lᵖ` class. -/
 theorem snd_ae_eq (u : FractionalSobolev 𝕜 X μ s p) :

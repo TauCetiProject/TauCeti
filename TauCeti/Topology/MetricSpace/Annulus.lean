@@ -11,7 +11,13 @@ public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Topology.Order.Compact
 
 /-!
-# Closed annuli in proper metric spaces
+# Closed and rescaled annuli
+
+In any metric space, `rescaledClosedAnnulus` selects points whose distance from the center,
+divided by a positive scale `L`, lies between the given radii. The metric on
+`RescaledClosedAnnulus` also divides the original distance by `L`
+(`dist_rescaledClosedAnnulus`). This is the source space in
+`TauCeti.Topology.MetricSpace.AsymptoticCone.Annulus`.
 
 The closed annulus `{z | a ≤ dist z c ∧ dist z c ≤ b}` about `c` is compact in a proper space
 (`Metric.isCompact_annulus`), and likewise when it is written with the norm. Shrinking the radii
@@ -52,6 +58,44 @@ theorem isCompact_annulus {E : Type*} [PseudoMetricSpace E] [ProperSpace E] (c :
 end Metric
 
 namespace TauCeti
+
+section Rescaled
+
+variable {X : Type*} [MetricSpace X] {p : X}
+
+/-- The closed source annulus with radii `a, b` after rescaling distances by `1 / L`.
+For positive `L`, its radii in the original metric are `a * L` and `b * L`. -/
+def rescaledClosedAnnulus (p : X) (L a b : ℝ) : Set X :=
+  {x | a ≤ dist p x / L ∧ dist p x / L ≤ b}
+
+/-- Membership in the source annulus is determined by the rescaled radius. -/
+@[simp] theorem mem_rescaledClosedAnnulus {L a b : ℝ} {x : X} :
+    x ∈ rescaledClosedAnnulus p L a b ↔ a ≤ dist p x / L ∧ dist p x / L ≤ b := Iff.rfl
+
+/-- The closed source annulus equipped with distances divided by the positive scale `L`. -/
+@[ext] structure RescaledClosedAnnulus (p : X) (L : ℝ) (_ : 0 < L) (a b : ℝ) where
+  /-- The underlying source point. -/
+  val : X
+  /-- The underlying point belongs to the closed annulus. -/
+  property : val ∈ rescaledClosedAnnulus p L a b
+
+noncomputable instance {L a b : ℝ} (hL : 0 < L) :
+    MetricSpace (RescaledClosedAnnulus p L hL a b) where
+  dist x y := dist x.val y.val / L
+  dist_self x := by rw [dist_self, zero_div]
+  dist_comm x y := by rw [dist_comm x.val y.val]
+  dist_triangle x y z := by
+    rw [← add_div]
+    exact div_le_div_of_nonneg_right (dist_triangle _ _ _) hL.le
+  eq_of_dist_eq_zero h := by
+    apply RescaledClosedAnnulus.ext
+    exact dist_eq_zero.mp ((div_eq_zero_iff.mp h).resolve_right hL.ne')
+
+/-- Distance on the rescaled source annulus is the original distance divided by the scale. -/
+@[simp] theorem dist_rescaledClosedAnnulus {L a b : ℝ} {hL : 0 < L}
+    (x y : RescaledClosedAnnulus p L hL a b) : dist x y = dist x.val y.val / L := rfl
+
+end Rescaled
 
 /-- A closed annulus written with the norm is compact in a proper seminormed group. -/
 theorem isCompact_setOf_le_norm_sub_le {E : Type*} [SeminormedAddCommGroup E] [ProperSpace E]

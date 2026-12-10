@@ -37,15 +37,15 @@ for the centres and scales of a soft rescaling, extends the limit across infinit
   and the areas over the exhausting discs are bounded by `A`.
 * **No concentration outside the unit disc** (in the namespace `TauCeti.SmoothTwoForm`,
   `IsNondegenerate.exists_pos_forall_exists_pos_eventually_setIntegral_floerEnergyDensity_lt`).
-  There is a threshold `δ > 0` such that, if eventually the energy of `uₙ` outside the disc
-  `B_{εₙ}(sₙ)` is less than `δ`, no energy concentrates at a point `w₀` of the rescaled plane with
-  `‖w₀‖ > 1`: the energy of `uₙ` over `B_{εₙ r}(sₙ + εₙ w₀)` is eventually as small as we like for
-  small `r`. This rests on the uniform threshold of
+  There is a threshold `δ > 0` such that, if for every `R` the energy of `uₙ` on the annulus
+  `B_{εₙ R}(sₙ) \ B_{εₙ}(sₙ)` is eventually less than `δ`, no energy concentrates at a point `w₀`
+  of the rescaled plane with `‖w₀‖ > 1`: the energy of `uₙ` over `B_{εₙ r}(sₙ + εₙ w₀)` is
+  eventually as small as we like for small `r`. This rests on the uniform threshold of
   `IsNondegenerate.exists_pos_forall_exists_eventually_floerEnergyDensity_rescale_le`, which bounds
   the rescaled energy densities near such a point.
 * **The limit across infinity** (in the namespace `TauCeti.SmoothTwoForm`,
   `IsNondegenerate.exists_pos_forall_exists_tendsto_cocompact_rescale_subseq`). For a soft
-  rescaling, which keeps the energy outside `B_{εₙ}(sₙ)` below that threshold, the set `Z` lies in
+  rescaling, which keeps the energy of these annuli below that threshold, the set `Z` lies in
   the closed unit disc, so it is finite. When the frozen structure `J(z₀, ·)` is a smooth almost
   complex structure, the limit `v` is then a finite-energy holomorphic plane, and it extends across
   infinity
@@ -381,14 +381,15 @@ theorem IsNondegenerate.exists_tendstoLocallyUniformlyOn_comp_rescale_subseq_off
 the hypotheses of
 `IsNondegenerate.exists_tendstoLocallyUniformlyOn_comp_rescale_subseq_off_discrete` there is a
 threshold `δ > 0` with the following property. Let `uₙ` be `C³` solutions of the Floer equation
-on `B_ρ(z₀)` with integrable energy densities, let `εₙ → 0⁺` and `sₙ → z₀`, and suppose that
-eventually the energy of `uₙ` on `B_ρ(z₀)` outside the disc `B_{εₙ}(sₙ)` is less than `δ`. Then at
-every point `w₀` of the rescaled plane with `‖w₀‖ > 1` no energy concentrates: for every `δ' > 0`
-there is `r > 0` such that eventually the energy of `uₙ` over the disc `B_{εₙ r}(sₙ + εₙ w₀)` is
-less than `δ'`.
+on `B_ρ(z₀)` with integrable energy densities, let `εₙ → 0⁺` and `sₙ → z₀`, and suppose that for
+every `R` the energy of `uₙ` on the annulus `B_{εₙ R}(sₙ) \ B_{εₙ}(sₙ)` is eventually less than
+`δ`. Then at every point `w₀` of the rescaled plane with `‖w₀‖ > 1` no energy concentrates: for
+every `δ' > 0` there is `r > 0` such that eventually the energy of `uₙ` over the disc
+`B_{εₙ r}(sₙ + εₙ w₀)` is less than `δ'`.
 
 The soft rescaling provides such centres and scales when the mass at `z₀` minus the part of it kept
-in the unit disc is less than `δ`. -/
+in the unit disc is less than `δ`, at a bubbling point of the solutions themselves or of an already
+rescaled sequence. -/
 theorem IsNondegenerate.exists_pos_forall_exists_pos_eventually_setIntegral_floerEnergyDensity_lt
     (hω : ω.IsNondegenerate) {e : M → F} (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x)
     (he_inj : Injective e) (hU : IsOpen U) {z₀ : ℝ × ℝ} {ρ : ℝ} (hρ : 0 < ρ)
@@ -410,7 +411,8 @@ theorem IsNondegenerate.exists_pos_forall_exists_pos_eventually_setIntegral_floe
         (ω.perturbedMFDeriv Ks Kt (u n) y).toLinearMap) →
       (∀ n, IntegrableOn (ω.floerEnergyDensity Ks Kt (u n)) (ball z₀ ρ)) →
       Tendsto ε atTop (𝓝[>] 0) → Tendsto s atTop (𝓝 z₀) →
-      (∀ᶠ n in atTop, ∫ y in ball z₀ ρ \ ball (s n) (ε n), ω.floerEnergyDensity Ks Kt (u n) y < δ) →
+      (∀ R, ∀ᶠ n in atTop, ∫ y in ball (s n) (ε n * R) \ ball (s n) (ε n),
+        ω.floerEnergyDensity Ks Kt (u n) y < δ) →
       ∀ w₀ : ℝ × ℝ, 1 < ‖w₀‖ → ∀ δ' > 0, ∃ r > 0, ∀ᶠ n in atTop,
         ∫ y in ball (s n + ε n • w₀) (ε n * r), ω.floerEnergyDensity Ks Kt (u n) y < δ' := by
   -- The uniform threshold, for the data as a family over a parameter on which they do not depend.
@@ -471,9 +473,10 @@ structure `J(z₀, ·)` frozen at `z₀` be a smooth almost complex structure `J
 `δ > 0` with the following property.
 
 Let `uₙ` be smooth solutions of the Floer equation on `B_ρ(z₀)` with integrable energy densities of
-integral at most `A`, let `εₙ → 0⁺` and `sₙ → z₀`, and suppose that eventually the energy of `uₙ`
-on `B_ρ(z₀)` outside the disc `B_{εₙ}(sₙ)` is less than `δ`, as for the centres and scales of a soft
-rescaling at a point where the mass minus the part of it kept in the unit disc is less than `δ`.
+integral at most `A`, let `εₙ → 0⁺` and `sₙ → z₀`, and suppose that for every `R` the energy of
+`uₙ` on the annulus `B_{εₙ R}(sₙ) \ B_{εₙ}(sₙ)` is eventually less than `δ`, as for the centres and
+scales of a soft rescaling at a point where the mass minus the part of it kept in the unit disc is
+less than `δ`.
 Then there are a subsequence `φ`, a finite set `Z` of the closed unit disc, a map `v` and a point
 `q ∈ M` such that, for the rescaled maps `u'ₙ(w) = u_{φ n}(s_{φ n} + ε_{φ n} w)`,
 
@@ -512,7 +515,8 @@ theorem IsNondegenerate.exists_pos_forall_exists_tendsto_cocompact_rescale_subse
       (∀ n, IntegrableOn (ω.floerEnergyDensity Ks Kt (u n)) (ball z₀ ρ)) →
       (∀ n, ∫ y in ball z₀ ρ, ω.floerEnergyDensity Ks Kt (u n) y ≤ A) →
       Tendsto ε atTop (𝓝[>] 0) → Tendsto s atTop (𝓝 z₀) →
-      (∀ᶠ n in atTop, ∫ y in ball z₀ ρ \ ball (s n) (ε n), ω.floerEnergyDensity Ks Kt (u n) y < δ) →
+      (∀ R, ∀ᶠ n in atTop, ∫ y in ball (s n) (ε n * R) \ ball (s n) (ε n),
+        ω.floerEnergyDensity Ks Kt (u n) y < δ) →
       ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (q : M), StrictMono φ ∧
         ↑Z ⊆ closedBall (0 : ℝ × ℝ) 1 ∧
         (∀ z ∈ Z, ∃ δ' > 0, ∀ r > 0, ∀ᶠ n in atTop, δ' ≤ ∫ y in ball (s (φ n) + ε (φ n) • z)

@@ -36,6 +36,11 @@ on the set. This is the substitute for simple-function density at the exponent `
 A countable sum `∑ₙ 𝟙_{Aₙ} cₙ` over disjoint measurable sets of finite measure is finitely
 strongly measurable (`MeasureTheory.finStronglyMeasurable_tsum_indicator_const`).
 
+A function `g` with countably many values is strongly measurable for the σ-algebra `comap g ⊤`
+of all its preimages (`MeasureTheory.stronglyMeasurable_comap_top_of_countable_range`), and this
+σ-algebra lies below every σ-algebra for which `g` is strongly measurable
+(`MeasureTheory.StronglyMeasurable.comap_top_le_of_countable_range`).
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
@@ -180,5 +185,29 @@ theorem AEStronglyMeasurable.exists_simpleFunc_measure_inter_dist_ge_lt {f : α 
           ⟨by rwa [mem_ofPred_eq, dist_comm], subset_toMeasurable μ B hxB⟩
       _ = μ.restrict B' {x | ε ≤ dist (F n x) (f x)} := (Measure.restrict_apply' hB').symm
       _ < δ := hn
+
+section Comap
+
+variable {Ω F : Type*} [TopologicalSpace F] {g : Ω → F}
+
+/-- A function with countably many values is strongly measurable for the σ-algebra
+`comap g ⊤` of all its preimages. -/
+theorem stronglyMeasurable_comap_top_of_countable_range [PseudoMetrizableSpace F]
+    (hg : (range g).Countable) : StronglyMeasurable[MeasurableSpace.comap g ⊤] g := by
+  borelize F
+  exact stronglyMeasurable_iff_measurable_separable.2
+    ⟨fun S _ ↦ ⟨S, trivial, rfl⟩, hg.isSeparable⟩
+
+/-- The σ-algebra `comap g ⊤` of all preimages under a function with countably many values is
+contained in every σ-algebra for which the function is strongly measurable. -/
+theorem StronglyMeasurable.comap_top_le_of_countable_range [MetrizableSpace F]
+    {m : MeasurableSpace Ω} (hg : StronglyMeasurable[m] g) (hrange : (range g).Countable) :
+    MeasurableSpace.comap g ⊤ ≤ m := by
+  rintro _ ⟨S, -, rfl⟩
+  rw [← preimage_inter_range, ← biUnion_preimage_singleton]
+  exact .biUnion (hrange.mono inter_subset_right) fun _ _ ↦
+    hg.measurableSet_eq_fun stronglyMeasurable_const
+
+end Comap
 
 end MeasureTheory

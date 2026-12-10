@@ -47,6 +47,10 @@ act strictly on `F` by `f · ω = Φ (f, ω)(end)`, and transport is strictly eq
   `b`.
 * `TauCeti.MooreReplacement.Fiber.map h hh`: the equivariant map of fibres induced by a map `h`
   over `B`.
+* `TauCeti.MooreReplacement.Fiber.preimagePathComponentHomeomorph p b`: `F'` is the fibre of the
+  restriction of `p` to the part `p ⁻¹' pathComponent b` of `E` over the path component of `b`,
+  since every point of `F'` lies over that component
+  (`TauCeti.MooreReplacement.Fiber.mem_pathComponent_point`).
 * `TauCeti.MooreReplacement.Fiber.squareMap h g hsq hg`: the map of fibres induced by a map `h`
   covering a map `g` of the bases, which intertwines the actions through `Ω g`.
 * `TauCeti.MooreLiftingFunction.transport`: transport `F' → F` along a lifting function.
@@ -90,6 +94,12 @@ def endpoint (p : C(E, B)) : C(MooreReplacement p, B) :=
 @[simp]
 theorem endpoint_apply {p : C(E, B)} (x : MooreReplacement p) : endpoint p x = x.path.target :=
   (rfl)
+
+/-- The path of a point `(e, γ)` of the Moore-path replacement joins `p e` to its end point. -/
+theorem joined_endpoint {p : C(E, B)} (x : MooreReplacement p) :
+    Joined (p x.point) (endpoint p x) := by
+  rw [endpoint_apply, ← source_path]
+  exact ⟨x.path.toPath⟩
 
 private theorem source_trans_path {p : C(E, B)} (x : MooreReplacement p) (δ : MoorePath B)
     (h : x.path.target = δ.source) : (x.path.trans δ h).source = p x.point := by
@@ -269,6 +279,9 @@ def homotopyEquiv (p : C(E, B)) : ContinuousMap.HomotopyEquiv E (MooreReplacemen
 theorem coe_homotopyEquiv (p : C(E, B)) : ⇑(homotopyEquiv p) = incl p :=
   (rfl)
 
+theorem homotopyEquiv_toFun (p : C(E, B)) : (homotopyEquiv p).toFun = incl p :=
+  (rfl)
+
 @[simp]
 theorem coe_homotopyEquiv_symm (p : C(E, B)) : ⇑(homotopyEquiv p).symm = proj p :=
   (rfl)
@@ -310,6 +323,11 @@ theorem val_eq_subtypeVal (x : Fiber p b) : x.val = Subtype.val x :=
 @[simp]
 theorem target_path_val (x : Fiber p b) : x.val.path.target = b :=
   x.property
+
+/-- A point `(e, γ)` of the fibre over `b` of the Moore-path replacement of `p` has `γ` joining
+`p e` to `b`. -/
+theorem joined_point (x : Fiber p b) : Joined (p x.val.point) b := by
+  simpa using joined_endpoint x.val
 
 @[ext]
 theorem ext {x y : Fiber p b} (h : x.val = y.val) : x = y :=
@@ -692,6 +710,52 @@ theorem coe_transport_map_incl (x : Fiber p b) :
   rw [MooreLiftingFunction.coe_transport, endpointLiftingFunction_lift, MoorePath.target_def]
   refine MooreReplacement.ext (by simp) ?_
   simp [MoorePath.truncate_length, MoorePath.refl_trans]
+
+/-- A point `(e, γ)` of the fibre `F'` of `p` over `b` lies over the path component of `b`: the
+Moore path `γ` joins `p e` to `b`. -/
+theorem mem_pathComponent_point (x : Fiber p b) : p x.val.point ∈ pathComponent b := by
+  have h : Joined x.val.path.source x.val.path.target := ⟨x.val.path.toPath⟩
+  rw [source_path, target_path_val] at h
+  exact mem_pathComponent_iff.2 h.symm
+
+variable (p b) in
+/-- The fibre `F'` of `p` over `b` is the fibre of the restriction of `p` to the part
+`p ⁻¹' pathComponent b` of `E` over the path component of `b`: every point of `F'` lies over that
+component, so the map of fibres induced by the inclusion is a homeomorphism. -/
+def preimagePathComponentHomeomorph :
+    Fiber (p.comp (⟨Subtype.val, continuous_subtypeVal⟩ : C(p ⁻¹' pathComponent b, E))) b ≃ₜ
+      Fiber p b where
+  toFun := map ⟨Subtype.val, continuous_subtypeVal⟩ rfl
+  invFun x := mk' (MooreReplacement.mk ⟨x.val.point, mem_pathComponent_point x⟩ x.val.path
+    (source_path _)) (by rw [path_mk]; exact target_path_val x)
+  left_inv _ := ext (MooreReplacement.ext (Subtype.ext (by simp)) (by simp))
+  right_inv _ := ext (MooreReplacement.ext (by simp) (by simp))
+  continuous_toFun := (map _ rfl).continuous
+  continuous_invFun := by fun_prop
+
+@[simp]
+theorem preimagePathComponentHomeomorph_apply
+    (x : Fiber (p.comp (⟨Subtype.val, continuous_subtypeVal⟩ : C(p ⁻¹' pathComponent b, E))) b) :
+    preimagePathComponentHomeomorph p b x = map ⟨Subtype.val, continuous_subtypeVal⟩ rfl x :=
+  (rfl)
+
+/-- As a continuous map, the homeomorphism of fibres is the map of fibres induced by the
+inclusion. -/
+theorem toContinuousMap_preimagePathComponentHomeomorph :
+    (preimagePathComponentHomeomorph p b).toContinuousMap =
+      map ⟨Subtype.val, continuous_subtypeVal⟩ rfl :=
+  (rfl)
+
+@[simp]
+theorem point_preimagePathComponentHomeomorph_symm_apply (x : Fiber p b) :
+    ((preimagePathComponentHomeomorph p b).symm x).val.point =
+      ⟨x.val.point, mem_pathComponent_point x⟩ := by
+  simp [preimagePathComponentHomeomorph]
+
+@[simp]
+theorem path_preimagePathComponentHomeomorph_symm_apply (x : Fiber p b) :
+    ((preimagePathComponentHomeomorph p b).symm x).val.path = x.val.path := by
+  simp [preimagePathComponentHomeomorph]
 
 end MooreReplacement.Fiber
 

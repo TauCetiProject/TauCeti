@@ -159,6 +159,16 @@ theorem conj_apply : conj (β x y) = β y x := by
   rw [← Complex.inv_eq_conj (β.norm_apply x y)]
   exact inv_eq_of_mul_eq_one_right (β.apply_mul_apply_swap x y)
 
+/-- The phase `β x y` cancels against its conjugate:
+`β x y · a · conj (β x y · b) = a · conj b`. -/
+theorem mul_mul_conj_mul (a b : ℂ) : β x y * a * conj (β x y * b) = a * conj b := by
+  rw [map_mul, conj_apply, mul_mul_mul_comm, apply_mul_apply_swap, one_mul]
+
+/-- The phase `β x y` cancels against its conjugate:
+`conj (β x y · a) · (β x y · b) = conj a · b`. -/
+theorem conj_mul_mul_mul (a b : ℂ) : conj (β x y * a) * (β x y * b) = conj a * b := by
+  rw [mul_comm, mul_mul_conj_mul, mul_comm]
+
 /-- The product `β₁ ⊠ β₂ ((x₁, x₂), (y₁, y₂)) = β₁ x₁ y₁ * β₂ x₂ y₂` of two Heisenberg data, a
 Heisenberg datum on `W₁ × W₂`. -/
 def prod {W₁ W₂ : Type*} [AddCommGroup W₁] [TopologicalSpace W₁] [AddCommGroup W₂]
@@ -198,6 +208,12 @@ variable {β} {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] (ϱ : β.Re
 instance : CoeFun (β.Representation X) fun _ ↦ W → X →L[ℂ] X := ⟨toFun⟩
 
 theorem apply_apply : ϱ x (ϱ y v) = β x y • ϱ (x + y) v := ϱ.apply_apply' x y v
+
+/-- If `β x y = 1`, the operators `ϱ x` and `ϱ y` compose without a phase:
+`ϱ (x + y) v = ϱ x (ϱ y v)`. -/
+theorem apply_add_of_apply_eq_one {x y : W} (h : β x y = 1) (v : X) :
+    ϱ (x + y) v = ϱ x (ϱ y v) := by
+  rw [apply_apply, h, one_smul]
 
 @[simp]
 theorem norm_apply : ‖ϱ x v‖ = ‖v‖ := ϱ.norm_apply' x v

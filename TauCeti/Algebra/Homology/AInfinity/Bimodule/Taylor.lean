@@ -44,6 +44,8 @@ comodule of a right `B`-module on the left cofree comodule `Tᶜ(sA) ⊗ sM`.
   map.
 * `TauCeti.AInfinityBimodule.ofTaylor`: the bimodule determined by a Taylor map whose generated
   coderivation squares to zero, checked on the Taylor component.
+* `TauCeti.AInfinityBimodule.taylorOfMultilinear`: the linear map out of `Tᶜ(A) ⊗ M ⊗ Tᶜ(B)`
+  assembled from a family of multilinear maps on the summands `A^{⊗ i} ⊗ M ⊗ B^{⊗ j}`.
 
 ## Main results
 
@@ -426,6 +428,41 @@ theorem ofTaylor_self (MM : AInfinityBimodule AA BB M) :
   ext (ofTaylor_grading _ _ _ _) (ofTaylor_taylor _ _ _ _)
 
 end Coderivation
+
+section OfMultilinear
+
+variable {N : Type*} [AddCommGroup N] [Module R N]
+
+/-- The linear map out of `Tᶜ(A) ⊗ M ⊗ Tᶜ(B)` given by a family of multilinear maps: on the
+summand `A^{⊗ i} ⊗ M ⊗ B^{⊗ j}` it is `f i j`, with the `i` left inputs first, then the `j` right
+inputs and then the module input. This assembles a family of operations `m_{i,1,j}`, or of
+components `f_{i,1,j} : A^{⊗ i} ⊗ M ⊗ B^{⊗ j} → N` of a morphism, into one Taylor map. -/
+noncomputable def taylorOfMultilinear
+    (f : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i ↦ A)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j ↦ B) (M →ₗ[R] N))) :
+    (TensorWords R A ⊗[R] M) ⊗[R] TensorWords R B →ₗ[R] N :=
+  TensorProduct.lift (TensorProduct.lift (LinearMap.lflip.toLinearMap ∘ₗ
+    DirectSum.toModule R ℕ _ fun i ↦
+      ((DFinsupp.lsum R).toLinearMap ∘ₗ
+          LinearMap.pi fun j ↦ PiTensorProduct.lift.toLinearMap ∘ₗ LinearMap.proj j) ∘ₗ
+        PiTensorProduct.lift (MultilinearMap.pi (f i))))
+
+/-- On a pure word of `A^{⊗ i} ⊗ M ⊗ B^{⊗ j}`, the Taylor map of a family of multilinear maps is
+`f i j`. -/
+@[simp]
+theorem taylorOfMultilinear_tmul_of_tprod
+    (f : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i ↦ A)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j ↦ B) (M →ₗ[R] N)))
+    (i j : ℕ) (a : Fin i → A) (b : Fin j → B) (x : M) :
+    taylorOfMultilinear f ((TensorWords.of R A i (PiTensorProduct.tprod R a) ⊗ₜ x) ⊗ₜ
+      TensorWords.of R B j (PiTensorProduct.tprod R b)) = f i j a b x := by
+  simp only [taylorOfMultilinear, TensorWords.of_def, TensorProduct.lift.tmul,
+    LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply, DirectSum.toModule_lof,
+    PiTensorProduct.lift.tprod, LinearMap.lflip_apply, LinearMap.flip_apply]
+  rw [DirectSum.lof, DFinsupp.lsingle_apply, DFinsupp.lsum_single]
+  simp
+
+end OfMultilinear
 
 end AInfinityBimodule
 

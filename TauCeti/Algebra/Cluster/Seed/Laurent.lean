@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
+public import TauCeti.Algebra.Cluster.BasedChart.Laurent
+public import TauCeti.Algebra.Cluster.Seed.Expansion
 public import TauCeti.Algebra.Cluster.Seed.Exchange
 
 import TauCeti.Algebra.Ring.Subsemiring.Basic
@@ -19,14 +20,19 @@ frozen inverses. After a second exchange in a different direction, the inverse n
 step is still one of the initial chart's mutable inverses. A repeated direction recovers the
 initial coordinates by involutivity. For an arbitrary element of the mutated chart, a power of
 the new coordinate clears every occurrence of its inverse into the initial chart.
+A Laurent expansion whose supported exponents are zero at `row k` keeps the same coefficients
+in the adjacent chart with the same frozen-inverse selection.
 For two charts obtained by one mutation each from the initial seed, their intersection lies
 in the initial chart if the first exchange element is prime there and does not divide the
-second.
+second. Each chart algebra is also a skew Laurent extension of its exchange coefficient algebra
+in any selected mutable coordinate.
 
 ## Main results
 
 * `IsMutation.exists_mul_exchangeElement_pow_mem_chartAlgebra` clears denominators after one
   mutation.
+* `IsMutation.exists_repr_laurentExpansion_eq_of_support` transfers an expansion supported
+  away from the mutated coordinate to the adjacent chart.
 * `chartAlgebra_inf_le_of_prime_exchangeElement` gives the prime-factor case of the local
   intersection criterion.
 
@@ -48,6 +54,16 @@ namespace TauCeti.Seed
 variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fintype I]
   [DecidableEq I] [Semiring B] [Algebra R B]
   {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
+
+/-- A seed chart is the Laurent extension of its exchange coefficient algebra in the
+selected mutable coordinate. -/
+theorem chartAlgebra_toSubsemiring_eq_laurentAdjoin (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row}) (k : K) :
+    (s.chartAlgebra S).toSubsemiring =
+      (s.exchangeCoefficientAlgebra S k).toSubsemiring.laurentAdjoin
+        (s.chart.monomial (Finsupp.single (row k) 1)) := by
+  rw [exchangeCoefficientAlgebra_def, s.chart.laurentAdjoin_toSubsemiring_subalgebra,
+    exchangeCoefficientExponents_sup_zmultiples, chartAlgebra_eq_subalgebra]
 
 variable [DecidableEq K] {s t v : Seed c row u B} {k j : K}
 
@@ -130,5 +146,29 @@ theorem chartAlgebra_inf_le_of_prime_exchangeElement {D : Type*} [CommSemiring D
   obtain ⟨m, hmmem⟩ := hj.exists_mul_exchangeElement_pow_mem_chartAlgebra S hv
   exact (s.chartAlgebra S).toSubsemiring.mem_of_mul_prime_pow_mem_of_mul_mem hp
     (hk.isUnit_exchangeElement.isRegular.right) (fun hd ↦ hn (hp.dvd_of_dvd_pow hd)) hnmem hmmem
+
+/-- A Laurent expansion supported off the mutated coordinate is valid in the adjacent chart
+with the same coefficients and the same selection of frozen inverses. -/
+theorem IsMutation.exists_repr_laurentExpansion_eq_of_support (h : s.IsMutation k t)
+    {S : Set {i : I // i ∉ Set.range row}} (x : s.chartAlgebra S)
+    (hoff : ∀ a ∈ ((QuantumTorus.basis u s.form).repr (s.laurentExpansion S x)).support,
+      a (row k) = 0) :
+    ∃ hx : (x : B) ∈ t.chartAlgebra S,
+      (QuantumTorus.basis u t.form).repr (t.laurentExpansion S ⟨x, hx⟩) =
+        (QuantumTorus.basis u s.form).repr (s.laurentExpansion S x) := by
+  let p := (QuantumTorus.basis u s.form).repr (s.laurentExpansion S x)
+  let q := (QuantumTorus.basis u t.form).repr.symm p
+  have he : t.chart.eval q = (x : B) := by
+    have hc := s.chart.eval_repr_symm_eq_of_eqOn t.chart p
+      (fun a ha ↦ (h.monomial_eq_of_apply_eq_zero (hoff a ha)).symm)
+    simpa only [p, q, LinearEquiv.symm_apply_apply, s.eval_laurentExpansion] using hc.symm
+  have hx : (x : B) ∈ t.chartAlgebra S := by
+    rw [← he, t.eval_mem_chartAlgebra_iff]
+    simpa only [q, LinearEquiv.apply_symm_apply, p, ← s.eval_mem_chartAlgebra_iff,
+      s.eval_laurentExpansion] using x.property
+  refine ⟨hx, ?_⟩
+  have hq : t.laurentExpansion S ⟨x, hx⟩ = q := t.laurentExpansion_eq_iff.mpr he
+  rw [hq]
+  exact (QuantumTorus.basis u t.form).repr.apply_symm_apply p
 
 end TauCeti.Seed

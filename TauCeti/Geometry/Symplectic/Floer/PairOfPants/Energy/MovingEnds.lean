@@ -109,13 +109,6 @@ private theorem separation_norm_mul_exp_neg_two_pi_div_two
     mul_le_of_le_one_right (norm_nonneg _) (Real.exp_le_one_iff.mpr (by linarith [pi_pos]))
   exact ⟨fun i j hij ↦ by linarith [hr i, hr j, hsep hij], fun i ↦ by linarith [hr i, hout i]⟩
 
-/-- The truncations `Σ_R` of a sphere with moving input ends, read in real coordinates, exhaust the
-sphere minus its punctures: the points of the plane other than the centers of the input ends. -/
-private theorem iUnion_preimage_puncturedSphereTruncation [Finite ι] (ha : ∀ i, a i ≠ 0) :
-    ⋃ R : ℝ, Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R =
-      {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} := by
-  rw [← preimage_iUnion, iUnion_puncturedSphereTruncation ha, preimage_ofPred_eq]
-
 end TauCeti.ThricePuncturedSphere
 
 namespace TauCeti.SmoothTwoForm

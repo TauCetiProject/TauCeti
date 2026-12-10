@@ -60,7 +60,7 @@ theorem apply_deriv_difference_eq_neg_derivRicciTensor_sub_add
         (cov t).derivRicciTensor y v u w := by
   have hh := g.variation_eq_neg_two_smul_ricciTensor hflow
   have heq := g.two_mul_apply_deriv_difference_eq_derivBilinearTensor
-    (c := id) (t := t) contMDiffAt_id hcov y u v w
+    (c := id) (t := t) mdifferentiableAt_id (Filter.Eventually.of_forall hcov) y u v w
   simp only [mfderiv_id, ContinuousLinearMap.id_apply, id_eq] at heq
   rw [hh] at heq
   have hs (a b c : TangentSpace I y) :=
