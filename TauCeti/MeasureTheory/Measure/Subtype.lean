@@ -41,7 +41,8 @@ of `μ.comap (↑)`:
   from `μ` to `μ.comap ((↑) : s → α)` for every measurable set `s`.
 * `μ.comap ((↑) : s → α)` is finite when `μ s` is, so a locally finite measure pulls back to a
   finite measure on every bounded interval, and a measure charging every nonempty open set pulls
-  back to one on every open interval.
+  back to one on every open interval, on every measurable set in the closure of its interior,
+  and so on every nondegenerate closed interval of a densely ordered space.
 * For a measurable set `s`, `Prod.map id (↑)` carries `μ.prod (ν.comap (↑))` on `α × s` to the
   restriction of `μ.prod ν` to `univ ×ˢ s`.
 * On a measurable conull set `s`, `μ.comap (↑)` gives each preimage `(↑) ⁻¹' B` the mass `μ B`, so
@@ -75,6 +76,10 @@ of `μ.comap (↑)`:
   compactness and `instIsFiniteMeasureOnCompactsComapSubtype`).
 * `MeasureTheory.Measure.instIsOpenPosMeasureComapSubtypeIoo`: the pullback to an open interval of
   a measure charging every nonempty open set charges every nonempty open set.
+* `MeasureTheory.Measure.isOpenPosMeasure_comap_subtype_of_subset_closure_interior`: the same for
+  a measurable set that lies in the closure of its interior, and
+  `MeasureTheory.Measure.isOpenPosMeasure_comap_subtype_Icc` for a closed interval `[a, b]` with
+  `a < b` in a densely ordered space.
 * `MeasureTheory.measurePreserving_prodMap_subtype_coe`: the inclusion `α × s → α × β` is
   measure preserving from `μ.prod (ν.comap (↑))` to `(μ.prod ν).restrict (univ ×ˢ s)`.
 * `MeasureTheory.comap_subtypeVal_preimage_of_conull`: on a measurable conull set `s`,
@@ -196,6 +201,19 @@ theorem InnerRegularCompactLTTop.comap_subtype_coe [μ.InnerRegularCompactLTTop]
   rw [← comap_subtypeVal_apply hs]
   exact hU.2
 
+/-- Pulling a measure that charges every nonempty open set back to a measurable set `s` that lies in
+the closure of its interior yields a measure that charges every nonempty open set. -/
+theorem isOpenPosMeasure_comap_subtype_of_subset_closure_interior [IsOpenPosMeasure μ] {s : Set α}
+    (hs : MeasurableSet s) (h : s ⊆ closure (interior s)) :
+    (μ.comap ((↑) : s → α)).IsOpenPosMeasure := by
+  refine ⟨fun U hU ⟨x, hx⟩ ↦ ?_⟩
+  obtain ⟨V, hV, rfl⟩ := isOpen_induced_iff.1 hU
+  obtain ⟨y, hy⟩ : (V ∩ interior s).Nonempty := mem_closure_iff.1 (h x.property) V hV hx
+  rw [comap_subtypeVal_apply hs]
+  refine ((hV.inter isOpen_interior).measure_pos μ ⟨y, hy⟩).trans_le (measure_mono ?_) |>.ne'
+  rintro z ⟨hzV, hz⟩
+  exact ⟨⟨z, interior_subset hz⟩, hzV, rfl⟩
+
 end Topological
 
 section Interval
@@ -226,6 +244,15 @@ instance instIsOpenPosMeasureComapSubtypeIoo {α : Type*} [MeasurableSpace α] [
     [LinearOrder α] [OrderClosedTopology α] [BorelSpace α] (μ : Measure α) [IsOpenPosMeasure μ]
     (a b : α) : (μ.comap ((↑) : Ioo a b → α)).IsOpenPosMeasure :=
   .comap μ isOpen_Ioo.isOpenEmbedding_subtypeVal
+
+/-- Pulling a measure that charges every nonempty open set back to a nondegenerate closed interval
+of a densely ordered space yields a measure that charges every nonempty open set. -/
+theorem isOpenPosMeasure_comap_subtype_Icc {α : Type*} [MeasurableSpace α] [TopologicalSpace α]
+    [LinearOrder α] [OrderTopology α] [DenselyOrdered α] [OpensMeasurableSpace α] (μ : Measure α)
+    [IsOpenPosMeasure μ] {a b : α} (hab : a < b) :
+    (μ.comap ((↑) : Icc a b → α)).IsOpenPosMeasure :=
+  isOpenPosMeasure_comap_subtype_of_subset_closure_interior measurableSet_Icc <|
+    (closure_Ioo hab.ne).ge.trans (closure_mono (interior_maximal Ioo_subset_Icc_self isOpen_Ioo))
 
 end Interval
 
