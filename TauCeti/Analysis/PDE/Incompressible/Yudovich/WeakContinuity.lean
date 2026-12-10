@@ -11,7 +11,7 @@ import Mathlib.Analysis.Normed.Lp.SmoothApprox
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.SeparableMeasure
-import TauCeti.Analysis.Calculus.FDeriv.ProdMul
+import TauCeti.Analysis.Calculus.FDeriv.Prod.Mul
 import TauCeti.Analysis.Distribution.DuBoisReymond.Primitive
 import TauCeti.Analysis.PDE.Incompressible.BiotSavart.TimeContinuity
 import TauCeti.MeasureTheory.Function.L2Space.Integral
@@ -19,6 +19,7 @@ import TauCeti.MeasureTheory.Function.WeaklyContinuousRepresentative
 import TauCeti.MeasureTheory.Integral.SetIntegralBound
 import TauCeti.MeasureTheory.Integral.WeakContinuity
 import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.Topology.Algebra.Support.Prod
 
 /-!
 # Weakly continuous representatives of Yudovich solutions
@@ -148,6 +149,7 @@ theorem ae_integral_mul_eq (h : o.IsYudovichSolution ω₀ ω a b)
         · rw [integral_mul_const]; exact mul_le_mul_of_nonneg_right ht.2.1 hBζ0)
   refine ae_eq_const_add_primitive hab hgi (h.integrableOn_integral_mul_fderiv hζ1 hζc)
     fun χ hχ hχc hχb ↦ ?_
+  simp only [smul_eq_mul]
   have hχ1 : Differentiable ℝ χ := hχ.differentiable (by simp)
   have hw := h.integral_integral_mul_fderiv_add_integral_mul_eq_zero
     (ψ := fun p : ℝ × E ↦ χ p.1 * ζ p.2) ((hχ.comp contDiff_fst).mul (hζ.comp contDiff_snd))

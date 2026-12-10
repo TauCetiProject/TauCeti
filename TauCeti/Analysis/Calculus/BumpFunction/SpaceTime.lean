@@ -12,7 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import Mathlib.Analysis.Calculus.ContDiff.Convolution
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.Analysis.Calculus.ContDiff.Convolution
-import TauCeti.Analysis.Calculus.FDeriv.ProdMul
+import TauCeti.Topology.Algebra.Support.Prod
 
 /-!
 # Space-time mollification

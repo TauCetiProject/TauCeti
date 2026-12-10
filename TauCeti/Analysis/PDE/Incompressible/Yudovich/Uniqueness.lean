@@ -86,7 +86,7 @@ theorem comp_ae_eq_of_isFlowOn_convolution_biotSavartKernel (hac : a < c) {w : �
     obtain ⟨e, he, -⟩ := hφ.exists_homeomorph_of_logLipschitzWith hcont hLL ht
     exact ⟨e, he, he ▸ o.measurePreserving_of_isFlowOn_convolution_biotSavartKernel hω hA hM
       hcont hφ ht⟩
-  have hint (t : ℝ) (ht : t ∈ Icc a c) := integrable_comp_invFun he (hω a ha) ht
+  have hint (t : ℝ) (ht : t ∈ Icc a c) := integrable_comp_invFun (he t ht) (hω a ha)
   have hbd {g : E → ℝ} (hg : Continuous g) (hgc : HasCompactSupport g) {f : E → ℝ}
       (hf : Integrable f) : Integrable fun x ↦ f x * g x :=
     hf.mul_of_top_left (hg.memLp_top_of_hasCompactSupport hgc _)
@@ -112,7 +112,8 @@ theorem comp_ae_eq_of_isFlowOn_convolution_biotSavartKernel (hac : a < c) {w : �
           integral_mono ((hω t ht).sub (hint t ht)).norm ((hω t ht).norm.add (hint t ht).norm)
             fun y ↦ norm_sub_le _ _
       _ ≤ 2 * A := by
-          rw [integral_add (hω t ht).norm (hint t ht).norm, integral_norm_comp_invFun he (w a) ht]
+          rw [integral_add (hω t ht).norm (hint t ht).norm,
+            integral_norm_comp_invFun (he t ht) (w a)]
           linarith [hA t ht, hA a ha]
   · refine ((hc g hg hgc).sub
       (hφ.continuousOn_integral_comp_invFun_mul he (hω a ha) hg hgc)).congr fun t ht ↦ ?_

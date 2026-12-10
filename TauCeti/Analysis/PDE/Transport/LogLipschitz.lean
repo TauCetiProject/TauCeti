@@ -12,7 +12,7 @@ public import TauCeti.Analysis.Calculus.BumpFunction.LogLipschitz
 import TauCeti.Analysis.Calculus.BumpFunction.SpaceTime
 public import TauCeti.Dynamics.Flow.TimeDependent
 import Mathlib.Analysis.Distribution.AEEqOfIntegralContDiff
-import TauCeti.Analysis.Calculus.FDeriv.ProdMul
+import TauCeti.Analysis.Calculus.FDeriv.Prod.Mul
 import TauCeti.Analysis.Distribution.DuBoisReymond.Primitive
 import TauCeti.Dynamics.Flow.Interval
 import TauCeti.Dynamics.Flow.TimeDependent.TestFunction
@@ -152,7 +152,8 @@ lemma integral_mul_eq_intervalIntegral_fderiv (hac : a < c) {A : ℝ}
       hGs (fderiv_comp_timeDependentFlow_apply_eq_zero hW T hWs hζ t) hK (fun x hx ↦ hK0 t ht' x hx)
       (hχ.differentiable (by simp))).symm
   have h := eq_const_add_primitive hac hH
-    ((hk.integrableOn_compact isCompact_Icc).mono_set Ioo_subset_Icc_self) hprim T hT
+    ((hk.integrableOn_compact isCompact_Icc).mono_set Ioo_subset_Icc_self)
+    (fun χ hχ hχc hχs ↦ by simpa only [smul_eq_mul] using hprim χ hχ hχc hχs) T hT
   simpa [G, timeDependentFlow_self] using h
 
 /-- **The duality bound.** In the setting of `integral_mul_eq_intervalIntegral_fderiv`, if `ζ` is
