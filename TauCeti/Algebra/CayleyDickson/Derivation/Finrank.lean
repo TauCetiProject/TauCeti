@@ -53,29 +53,81 @@ local macro "basis_simp" : tactic =>
       Quaternion.re_neg, Quaternion.imI_neg, Quaternion.imJ_neg, Quaternion.imK_neg,
       Quaternion.re_zero, Quaternion.imI_zero, Quaternion.imJ_zero, Quaternion.imK_zero,
       Quaternion.re_one, Quaternion.imI_one, Quaternion.imJ_one, Quaternion.imK_one,
-      Quaternion.re_smul, Quaternion.imI_smul, Quaternion.imJ_smul, Quaternion.imK_smul]; ring))
+      Quaternion.re_smul, Quaternion.imI_smul, Quaternion.imJ_smul, Quaternion.imK_smul]; try ring))
+
+/-- Prove CayleyDickson equalities by reducing to 8 quaternion components. -/
+local macro "cd_ext" : tactic =>
+  `(tactic| exact CayleyDickson.ext
+    (QuaternionAlgebra.ext (by basis_simp) (by basis_simp) (by basis_simp) (by basis_simp))
+    (QuaternionAlgebra.ext (by basis_simp) (by basis_simp) (by basis_simp) (by basis_simp)))
 
 /-! ### Multiplication table -/
 
-private theorem e₁_mul_e₂ : (e₁ : CayleyDickson ℍ[R]) * e₂ = e₃ :=
-  CayleyDickson.ext
-    (QuaternionAlgebra.ext (by basis_simp) (by basis_simp) (by basis_simp) (by basis_simp))
-    (QuaternionAlgebra.ext (by basis_simp) (by basis_simp) (by basis_simp) (by basis_simp))
+-- Cascade products (used by the upper bound proof)
+private theorem e₁_mul_e₂ : (e₁ : CayleyDickson ℍ[R]) * e₂ = e₃ := by cd_ext
+private theorem e₁_mul_e₄ : (e₁ : CayleyDickson ℍ[R]) * e₄ = e₅ := by cd_ext
+private theorem e₂_mul_e₄ : (e₂ : CayleyDickson ℍ[R]) * e₄ = e₆ := by cd_ext
+private theorem e₃_mul_e₄ : (e₃ : CayleyDickson ℍ[R]) * e₄ = e₇ := by cd_ext
 
-private theorem e₁_mul_e₄ : (e₁ : CayleyDickson ℍ[R]) * e₄ = e₅ :=
-  CayleyDickson.ext
-    (QuaternionAlgebra.ext (by basis_simp) (by basis_simp) (by basis_simp) (by basis_simp))
-    (QuaternionAlgebra.ext (by basis_simp) (by basis_simp) (by basis_simp) (by basis_simp))
+-- Squares: eᵢ² = −1
+private theorem e₁_sq : (e₁ : CayleyDickson ℍ[R]) * e₁ = -1 := by cd_ext
+private theorem e₂_sq : (e₂ : CayleyDickson ℍ[R]) * e₂ = -1 := by cd_ext
+private theorem e₃_sq : (e₃ : CayleyDickson ℍ[R]) * e₃ = -1 := by cd_ext
+private theorem e₄_sq : (e₄ : CayleyDickson ℍ[R]) * e₄ = -1 := by cd_ext
+private theorem e₅_sq : (e₅ : CayleyDickson ℍ[R]) * e₅ = -1 := by cd_ext
+private theorem e₆_sq : (e₆ : CayleyDickson ℍ[R]) * e₆ = -1 := by cd_ext
+private theorem e₇_sq : (e₇ : CayleyDickson ℍ[R]) * e₇ = -1 := by cd_ext
 
-private theorem e₂_mul_e₄ : (e₂ : CayleyDickson ℍ[R]) * e₄ = e₆ :=
-  CayleyDickson.ext
-    (QuaternionAlgebra.ext (by basis_simp) (by basis_simp) (by basis_simp) (by basis_simp))
-    (QuaternionAlgebra.ext (by basis_simp) (by basis_simp) (by basis_simp) (by basis_simp))
+-- Remaining upper-triangle products (Fano-oriented)
+private theorem e₁_mul_e₃ : (e₁ : CayleyDickson ℍ[R]) * e₃ = -e₂ := by cd_ext
+private theorem e₁_mul_e₅ : (e₁ : CayleyDickson ℍ[R]) * e₅ = -e₄ := by cd_ext
+private theorem e₁_mul_e₆ : (e₁ : CayleyDickson ℍ[R]) * e₆ = -e₇ := by cd_ext
+private theorem e₁_mul_e₇ : (e₁ : CayleyDickson ℍ[R]) * e₇ = e₆ := by cd_ext
+private theorem e₂_mul_e₃ : (e₂ : CayleyDickson ℍ[R]) * e₃ = e₁ := by cd_ext
+private theorem e₂_mul_e₅ : (e₂ : CayleyDickson ℍ[R]) * e₅ = e₇ := by cd_ext
+private theorem e₂_mul_e₆ : (e₂ : CayleyDickson ℍ[R]) * e₆ = -e₄ := by cd_ext
+private theorem e₂_mul_e₇ : (e₂ : CayleyDickson ℍ[R]) * e₇ = -e₅ := by cd_ext
+private theorem e₃_mul_e₅ : (e₃ : CayleyDickson ℍ[R]) * e₅ = -e₆ := by cd_ext
+private theorem e₃_mul_e₆ : (e₃ : CayleyDickson ℍ[R]) * e₆ = e₅ := by cd_ext
+private theorem e₃_mul_e₇ : (e₃ : CayleyDickson ℍ[R]) * e₇ = -e₄ := by cd_ext
+private theorem e₄_mul_e₅ : (e₄ : CayleyDickson ℍ[R]) * e₅ = e₁ := by cd_ext
+private theorem e₄_mul_e₆ : (e₄ : CayleyDickson ℍ[R]) * e₆ = e₂ := by cd_ext
+private theorem e₄_mul_e₇ : (e₄ : CayleyDickson ℍ[R]) * e₇ = e₃ := by cd_ext
+private theorem e₅_mul_e₆ : (e₅ : CayleyDickson ℍ[R]) * e₆ = -e₃ := by cd_ext
+private theorem e₅_mul_e₇ : (e₅ : CayleyDickson ℍ[R]) * e₇ = e₂ := by cd_ext
+private theorem e₆_mul_e₇ : (e₆ : CayleyDickson ℍ[R]) * e₇ = -e₁ := by cd_ext
 
-private theorem e₃_mul_e₄ : (e₃ : CayleyDickson ℍ[R]) * e₄ = e₇ :=
-  CayleyDickson.ext
-    (QuaternionAlgebra.ext (by basis_simp) (by basis_simp) (by basis_simp) (by basis_simp))
-    (QuaternionAlgebra.ext (by basis_simp) (by basis_simp) (by basis_simp) (by basis_simp))
+-- Lower-triangle products (skew order)
+private theorem e₂_mul_e₁ : (e₂ : CayleyDickson ℍ[R]) * e₁ = -e₃ := by cd_ext
+private theorem e₃_mul_e₁ : (e₃ : CayleyDickson ℍ[R]) * e₁ = e₂ := by cd_ext
+private theorem e₃_mul_e₂ : (e₃ : CayleyDickson ℍ[R]) * e₂ = -e₁ := by cd_ext
+private theorem e₄_mul_e₁ : (e₄ : CayleyDickson ℍ[R]) * e₁ = -e₅ := by cd_ext
+private theorem e₄_mul_e₂ : (e₄ : CayleyDickson ℍ[R]) * e₂ = -e₆ := by cd_ext
+private theorem e₄_mul_e₃ : (e₄ : CayleyDickson ℍ[R]) * e₃ = -e₇ := by cd_ext
+private theorem e₅_mul_e₁ : (e₅ : CayleyDickson ℍ[R]) * e₁ = e₄ := by cd_ext
+private theorem e₅_mul_e₂ : (e₅ : CayleyDickson ℍ[R]) * e₂ = -e₇ := by cd_ext
+private theorem e₅_mul_e₃ : (e₅ : CayleyDickson ℍ[R]) * e₃ = e₆ := by cd_ext
+private theorem e₅_mul_e₄ : (e₅ : CayleyDickson ℍ[R]) * e₄ = -e₁ := by cd_ext
+private theorem e₆_mul_e₁ : (e₆ : CayleyDickson ℍ[R]) * e₁ = e₇ := by cd_ext
+private theorem e₆_mul_e₂ : (e₆ : CayleyDickson ℍ[R]) * e₂ = e₄ := by cd_ext
+private theorem e₆_mul_e₃ : (e₆ : CayleyDickson ℍ[R]) * e₃ = -e₅ := by cd_ext
+private theorem e₆_mul_e₄ : (e₆ : CayleyDickson ℍ[R]) * e₄ = -e₂ := by cd_ext
+private theorem e₆_mul_e₅ : (e₆ : CayleyDickson ℍ[R]) * e₅ = e₃ := by cd_ext
+private theorem e₇_mul_e₁ : (e₇ : CayleyDickson ℍ[R]) * e₁ = -e₆ := by cd_ext
+private theorem e₇_mul_e₂ : (e₇ : CayleyDickson ℍ[R]) * e₂ = e₅ := by cd_ext
+private theorem e₇_mul_e₃ : (e₇ : CayleyDickson ℍ[R]) * e₃ = e₄ := by cd_ext
+private theorem e₇_mul_e₄ : (e₇ : CayleyDickson ℍ[R]) * e₄ = -e₃ := by cd_ext
+private theorem e₇_mul_e₅ : (e₇ : CayleyDickson ℍ[R]) * e₅ = -e₂ := by cd_ext
+private theorem e₇_mul_e₆ : (e₇ : CayleyDickson ℍ[R]) * e₆ = e₁ := by cd_ext
+
+-- Star of imaginary basis elements
+private theorem star_e₁ : star (e₁ : CayleyDickson ℍ[R]) = -e₁ := by cd_ext
+private theorem star_e₂ : star (e₂ : CayleyDickson ℍ[R]) = -e₂ := by cd_ext
+private theorem star_e₃ : star (e₃ : CayleyDickson ℍ[R]) = -e₃ := by cd_ext
+private theorem star_e₄ : star (e₄ : CayleyDickson ℍ[R]) = -e₄ := by cd_ext
+private theorem star_e₅ : star (e₅ : CayleyDickson ℍ[R]) = -e₅ := by cd_ext
+private theorem star_e₆ : star (e₆ : CayleyDickson ℍ[R]) = -e₆ := by cd_ext
+private theorem star_e₇ : star (e₇ : CayleyDickson ℍ[R]) = -e₇ := by cd_ext
 
 /-! ### Basis decomposition -/
 
@@ -319,6 +371,167 @@ theorem finrank_derivationLieAlgebra_le (K : Type*) [Field K] [Invertible (2 : K
       ≤ finrank K (Fin 14 → K) :=
         evalMap.finrank_le_finrank_of_injective evalMap_injective
     _ = 14 := by simp [finrank_fintype_fun_eq_card]
+
+/-! ### Lower bound via Schafer derivations -/
+
+section LowerBound
+
+variable {K : Type*} [Field K] [Invertible (2 : K)] [Invertible (3 : K)]
+
+/-- The 14 specific Schafer derivations spanning the derivation algebra: `D_{eᵢ,eⱼ}` for
+the pairs `(1,2), (1,3), (1,4), (1,5), (1,6), (1,7), (2,3), (2,4), (2,5), (2,6), (2,7),
+(4,5), (4,6), (4,7)`. -/
+private def schaferFamily :
+    Fin 14 → ↥(derivationLieAlgebra K (CayleyDickson ℍ[K])) :=
+  fun i => match i with
+  | ⟨0, _⟩  => schaferDerivation e₁ e₂
+  | ⟨1, _⟩  => schaferDerivation e₁ e₃
+  | ⟨2, _⟩  => schaferDerivation e₁ e₄
+  | ⟨3, _⟩  => schaferDerivation e₁ e₅
+  | ⟨4, _⟩  => schaferDerivation e₁ e₆
+  | ⟨5, _⟩  => schaferDerivation e₁ e₇
+  | ⟨6, _⟩  => schaferDerivation e₂ e₃
+  | ⟨7, _⟩  => schaferDerivation e₂ e₄
+  | ⟨8, _⟩  => schaferDerivation e₂ e₅
+  | ⟨9, _⟩  => schaferDerivation e₂ e₆
+  | ⟨10, _⟩ => schaferDerivation e₂ e₇
+  | ⟨11, _⟩ => schaferDerivation e₄ e₅
+  | ⟨12, _⟩ => schaferDerivation e₄ e₆
+  | ⟨13, _⟩ => schaferDerivation e₄ e₇
+
+/-- A tactic that evaluates `evalMap (schaferDerivation eₐ eᵦ)` at a given coordinate.
+Pass 1 uses the multiplication table to reduce CayleyDickson products to basis elements.
+Pass 2 (`basis_simp`) extracts quaternion components and closes with `ring`. -/
+local macro "evalMap_tac" : tactic =>
+  `(tactic| (simp only [schaferFamily, evalMap, LinearMap.pi_apply, evalFunctional_apply,
+      coe_schaferDerivation, schaferEnd_apply, associator_apply,
+      imaginaryForm_e₁, imaginaryForm_e₂, imaginaryForm_e₃, imaginaryForm_e₄,
+      imaginaryForm_e₅, imaginaryForm_e₆, imaginaryForm_e₇,
+      -- Multiplication table (reduces eᵢ*eⱼ → ±eₖ in one step)
+      e₁_sq, e₂_sq, e₃_sq, e₄_sq, e₅_sq, e₆_sq, e₇_sq,
+      e₁_mul_e₂, e₁_mul_e₃, e₁_mul_e₄, e₁_mul_e₅, e₁_mul_e₆, e₁_mul_e₇,
+      e₂_mul_e₁, e₂_mul_e₃, e₂_mul_e₄, e₂_mul_e₅, e₂_mul_e₆, e₂_mul_e₇,
+      e₃_mul_e₁, e₃_mul_e₂, e₃_mul_e₄, e₃_mul_e₅, e₃_mul_e₆, e₃_mul_e₇,
+      e₄_mul_e₁, e₄_mul_e₂, e₄_mul_e₃, e₄_mul_e₅, e₄_mul_e₆, e₄_mul_e₇,
+      e₅_mul_e₁, e₅_mul_e₂, e₅_mul_e₃, e₅_mul_e₄, e₅_mul_e₆, e₅_mul_e₇,
+      e₆_mul_e₁, e₆_mul_e₂, e₆_mul_e₃, e₆_mul_e₄, e₆_mul_e₅, e₆_mul_e₇,
+      e₇_mul_e₁, e₇_mul_e₂, e₇_mul_e₃, e₇_mul_e₄, e₇_mul_e₅, e₇_mul_e₆,
+      -- Star
+      star_e₁, star_e₂, star_e₃, star_e₄, star_e₅, star_e₆, star_e₇,
+      -- Ring distribution (needed to expose products for the mult table)
+      add_mul, mul_add, sub_mul, mul_sub,
+      neg_mul, mul_neg, neg_neg, sub_self,
+      add_zero, zero_add, mul_one, one_mul, mul_zero, zero_mul]; basis_simp))
+
+/-! #### Block partner map -/
+
+/-- The block partner permutation: pairs rows into 7 disjoint 2×2 blocks. -/
+private def partner : Fin 14 → Fin 14 :=
+  fun i => match i with
+  | ⟨0, _⟩  => ⟨13, by omega⟩  | ⟨1, _⟩  => ⟨12, by omega⟩
+  | ⟨2, _⟩  => ⟨10, by omega⟩  | ⟨3, _⟩  => ⟨9, by omega⟩
+  | ⟨4, _⟩  => ⟨8, by omega⟩   | ⟨5, _⟩  => ⟨7, by omega⟩
+  | ⟨6, _⟩  => ⟨11, by omega⟩  | ⟨7, _⟩  => ⟨5, by omega⟩
+  | ⟨8, _⟩  => ⟨4, by omega⟩   | ⟨9, _⟩  => ⟨3, by omega⟩
+  | ⟨10, _⟩ => ⟨2, by omega⟩   | ⟨11, _⟩ => ⟨6, by omega⟩
+  | ⟨12, _⟩ => ⟨1, by omega⟩   | ⟨13, _⟩ => ⟨0, by omega⟩
+
+private theorem partner_ne_self (i : Fin 14) : partner i ≠ i := by
+  fin_cases i <;> simp [partner]
+
+private theorem partner_invol (i : Fin 14) : partner (partner i) = i := by
+  fin_cases i <;> simp [partner]
+
+/-! #### EvalMap matrix entries -/
+
+omit [Invertible (2 : K)] [Invertible (3 : K)] in
+private theorem evalMap_diag (i : Fin 14) :
+    evalMap (schaferFamily (K := K) i) i = 4 := by
+  fin_cases i <;> evalMap_tac
+
+omit [Invertible (2 : K)] [Invertible (3 : K)] in
+/-- Columns outside the 2×2 block are zero. -/
+private theorem evalMap_off_block (i j : Fin 14) (hji : j ≠ i) (hjp : j ≠ partner i) :
+    evalMap (schaferFamily (K := K) j) i = 0 := by
+  fin_cases i <;> fin_cases j <;>
+    first | (simp only [partner] at hjp; exact absurd rfl hjp)
+          | exact absurd rfl hji
+          | evalMap_tac
+
+omit [Invertible (2 : K)] [Invertible (3 : K)] in
+/-- The product of the two off-diagonal entries in each 2×2 block equals `4`. -/
+private theorem evalMap_cross_product (j : Fin 14) :
+    evalMap (schaferFamily (K := K) (partner j)) j *
+    evalMap (schaferFamily (K := K) j) (partner j) = 4 := by
+  fin_cases j <;> simp only [partner] <;> evalMap_tac
+
+/-! #### Finset sum helper -/
+
+omit [Invertible (2 : K)] [Invertible (3 : K)] in
+/-- If a function on `Fin 14` vanishes outside a two-element set `{a, b}`, then
+`∑ k, f k = f a + f b`. -/
+private theorem sum_eq_of_support_pair (f : Fin 14 → K) (a b : Fin 14) (hab : a ≠ b)
+    (h : ∀ k, k ≠ a → k ≠ b → f k = 0) :
+    ∑ k : Fin 14, f k = f a + f b := by
+  rw [← Finset.sum_pair hab]
+  exact (Finset.sum_subset (Finset.subset_univ _) fun k _ hk => by
+    simp only [Finset.mem_insert, Finset.mem_singleton] at hk; push Not at hk
+    exact h k hk.1 hk.2).symm
+
+/-! #### Linear independence -/
+
+/-- The 14 Schafer derivations are linearly independent. The proof uses the 2×2 block structure
+of the evalMap matrix: each column has exactly two nonzero entries (`4` on the diagonal and
+`±2` at the partner). The 2×2 block determinant `4·4 − (±2)·(±2) = 12` is invertible when
+`char K ∉ {2, 3}`, so a nontrivial combination cannot vanish. -/
+private theorem linearIndependent_schaferFamily :
+    LinearIndependent K (schaferFamily (K := K)) := by
+  apply LinearIndependent.of_comp evalMap
+  rw [Fintype.linearIndependent_iff]
+  intro g hg j
+  set ε := evalMap (schaferFamily (K := K) (partner j)) j
+  set ε' := evalMap (schaferFamily (K := K) j) (partner j)
+  -- Extract sum equations at coordinate j and partner(j)
+  have sum_at : ∀ c : Fin 14, ∑ i : Fin 14, g i * evalMap (schaferFamily i) c = 0 := by
+    intro c; have := congr_fun hg c
+    simp only [Pi.zero_apply, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+      Function.comp_apply] at this; exact this
+  have eq_j : g j * 4 + g (partner j) * ε = 0 := by
+    have h := sum_at j
+    rw [sum_eq_of_support_pair _ j (partner j) (partner_ne_self j).symm
+      (fun k hk hkp => by rw [evalMap_off_block j k hk hkp]; ring),
+      evalMap_diag] at h; exact h
+  have eq_p : g j * ε' + g (partner j) * 4 = 0 := by
+    have h := sum_at (partner j)
+    have off : ∀ (k : Fin 14), k ≠ partner j → k ≠ j →
+        g k * evalMap (schaferFamily k) (partner j) = 0 := by
+      intro k hk hkp
+      rw [← partner_invol j] at hkp
+      rw [evalMap_off_block (partner j) k hk hkp]; ring
+    rw [sum_eq_of_support_pair _ (partner j) j (partner_ne_self j) off,
+      evalMap_diag] at h
+    linear_combination h
+  -- Combine: 4 · eq_j − ε · eq_p eliminates g(partner j), leaving (16 − ε·ε') · g j = 0
+  have h16 : (16 - ε * ε') * g j = 0 := by linear_combination 4 * eq_j - ε * eq_p
+  rw [evalMap_cross_product, show (16 : K) - 4 = 12 from by ring] at h16
+  have h12 : IsUnit (12 : K) := by
+    rw [show (12 : K) = 2 * 2 * 3 from by ring]
+    exact (isUnit_of_invertible (2 : K)).mul (isUnit_of_invertible (2 : K)) |>.mul
+      (isUnit_of_invertible (3 : K))
+  exact h12.mul_right_eq_zero.mp h16
+
+end LowerBound
+
+/-! ### Dimension equality -/
+
+/-- **`Der(CayleyDickson ℍ[K])` has dimension exactly `14`**, combining the upper bound from the
+injective evaluation map with the lower bound from 14 independent Schafer derivations. -/
+theorem finrank_derivationLieAlgebra (K : Type*) [Field K]
+    [Invertible (2 : K)] [Invertible (3 : K)] :
+    finrank K (derivationLieAlgebra K (CayleyDickson ℍ[K])) = 14 :=
+  le_antisymm (finrank_derivationLieAlgebra_le K)
+    ((linearIndependent_schaferFamily (K := K)).fintype_card_le_finrank.trans_eq
+      (by simp) |>.ge)
 
 end CayleyDickson
 
