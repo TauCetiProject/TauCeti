@@ -1,0 +1,335 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.SetTheory.Cardinal.Finite
+import Mathlib.Basic.Finite.Sigma
+import Mathlib.Basic.Finite.Sum
+
+/-!
+# Unlabelled combinatorial classes and their ordinary generating functions
+
+A *combinatorial class* is a type of objects with a size function `size : Carrier → ℕ`. Its
+counting sequence `count n` is the number of objects of size `n`, and its ordinary generating
+function is `∑ count(n) xⁿ`, a power series over any semiring.
+
+## Main definitions
+
+* `TauCeti.CombinatorialClass`: a type of objects with a size function.
+* `TauCeti.CombinatorialClass.count A n`: the number of objects of size `n`, `Nat.card` of the
+  objects of that size (so `0` when there are infinitely many).
+* `TauCeti.CombinatorialClass.FiniteSizes A`: every size class is finite.
+* `TauCeti.CombinatorialClass.ogf A R`: the ordinary generating function `∑ count(n) xⁿ` over a
+  semiring `R`.
+* `TauCeti.CombinatorialClass.atom`: one object, of size `1`.
+* `TauCeti.CombinatorialClass.sum A B`: the disjoint union of `A` and `B`.
+* `TauCeti.CombinatorialClass.prod A B`: the Cartesian product, sizes added.
+* `TauCeti.CombinatorialClass.seq A`: the sequence construction `SEQ(A)`, finite lists of
+  objects, sizes added.
+
+## Main results
+
+* `TauCeti.CombinatorialClass.ogf_sum_and_ogf_prod`: for classes with finite sizes, the sum and
+  the product have finite sizes, and `(A + B)(x) = A(x) + B(x)`, `(A × B)(x) = A(x) B(x)`.
+* `TauCeti.CombinatorialClass.ogf_seq`: if `A` has finite sizes and no object of size `0`, then
+  `SEQ(A)` has finite sizes and `(1 - A(x)) · SEQ(A)(x) = 1` over every ring; over a semiring
+  this is `SEQ(A)(x) = 1 + A(x) · SEQ(A)(x)` (`TauCeti.CombinatorialClass.ogf_seq_eq`).
+
+## References
+
+* P. Flajolet, R. Sedgewick, *Analytic Combinatorics*, Cambridge University Press, 2009,
+  Theorem I.1, p. 27.
+
+The definitions and the sequence construction are adapted from B. Braams, `lean-COMB`,
+`COMB/GeneratingFunctions/Unlabelled.lean` (<https://github.com/bjbraams/lean-COMB>).
+-/
+
+public section
+
+open Finset PowerSeries
+
+universe u
+
+namespace TauCeti
+
+/-- A **combinatorial class**: a type of objects together with a size function. -/
+structure CombinatorialClass : Type (u + 1) where
+  /-- The objects of the class. -/
+  Carrier : Type u
+  /-- The size of an object. -/
+  size : Carrier → ℕ
+
+namespace CombinatorialClass
+
+variable (A B : CombinatorialClass.{u})
+
+/-- The number of objects of size `n`: `Nat.card` of the objects of that size, so `0` when there
+are infinitely many. -/
+noncomputable def count (n : ℕ) : ℕ :=
+  Nat.card {a : A.Carrier // A.size a = n}
+
+/-- A class has **finite sizes** when it has finitely many objects of each size. -/
+def FiniteSizes : Prop :=
+  ∀ n, Finite {a : A.Carrier // A.size a = n}
+
+/-- The **ordinary generating function** `∑ count(n) xⁿ` of a class, over a semiring `R`. -/
+noncomputable def ogf (R : Type*) [Semiring R] : PowerSeries R :=
+  PowerSeries.mk fun n => (A.count n : R)
+
+/-- The **atomic class**: one object, of size `1`. -/
+@[expose] def atom : CombinatorialClass.{u} :=
+  ⟨PUnit, fun _ => 1⟩
+
+/-- The **disjoint union** of two classes. -/
+@[expose] def sum : CombinatorialClass.{u} :=
+  ⟨A.Carrier ⊕ B.Carrier, Sum.elim A.size B.size⟩
+
+/-- The **Cartesian product** of two classes; the size of a pair is the sum of the sizes. -/
+@[expose] def prod : CombinatorialClass.{u} :=
+  ⟨A.Carrier × B.Carrier, fun p => A.size p.1 + B.size p.2⟩
+
+/-- The **sequence construction** `SEQ(A)`: finite lists of objects; the size of a list is the
+sum of the sizes of its entries. -/
+@[expose] def seq : CombinatorialClass.{u} :=
+  ⟨List A.Carrier, fun l => (l.map A.size).sum⟩
+
+/-- Unfolding `count`. -/
+theorem count_def (n : ℕ) : A.count n = Nat.card {a : A.Carrier // A.size a = n} := by
+  rw [count]
+
+/-- Unfolding `FiniteSizes`. -/
+theorem finiteSizes_iff : A.FiniteSizes ↔ ∀ n, Finite {a : A.Carrier // A.size a = n} :=
+  Iff.rfl
+
+/-- The coefficient of `xⁿ` in the ordinary generating function is the number of objects of
+size `n`. -/
+@[simp]
+theorem coeff_ogf (R : Type*) [Semiring R] (n : ℕ) : coeff n (A.ogf R) = A.count n := by
+  rw [ogf, coeff_mk]
+
+/-- Unfolding `ogf`. -/
+theorem ogf_def (R : Type*) [Semiring R] : A.ogf R = PowerSeries.mk fun n => (A.count n : R) := by
+  rw [ogf]
+
+/-- The size of the object of `atom` is `1`. -/
+@[simp]
+theorem size_atom (a : atom.{u}.Carrier) : atom.size a = 1 :=
+  rfl
+
+/-- The size of an object of `A.sum B` coming from `A`. -/
+@[simp]
+theorem size_sum_inl (a : A.Carrier) : (A.sum B).size (Sum.inl a) = A.size a :=
+  rfl
+
+/-- The size of an object of `A.sum B` coming from `B`. -/
+@[simp]
+theorem size_sum_inr (b : B.Carrier) : (A.sum B).size (Sum.inr b) = B.size b :=
+  rfl
+
+/-- The size of a pair in `A.prod B` is the sum of the sizes. -/
+@[simp]
+theorem size_prod (p : A.Carrier × B.Carrier) : (A.prod B).size p = A.size p.1 + B.size p.2 :=
+  rfl
+
+/-- The size of a list in `SEQ(A)` is the sum of the sizes of its entries. -/
+@[simp]
+theorem size_seq (l : List A.Carrier) : A.seq.size l = (l.map A.size).sum :=
+  rfl
+
+variable {A B}
+
+/-- In a class with finite sizes, `count 0 = 0` means that no object has size `0`. -/
+theorem FiniteSizes.size_ne_zero (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (a : A.Carrier) :
+    A.size a ≠ 0 := by
+  have := hA 0
+  intro ha
+  rw [count_def, Nat.card_eq_zero] at h0
+  rcases h0 with h0 | h0
+  · exact h0.false ⟨a, ha⟩
+  · exact not_finite {a : A.Carrier // A.size a = 0}
+
+/-! ### The atomic class -/
+
+/-- The atomic class has one object of size `1` and none of any other size. -/
+theorem count_atom (n : ℕ) : atom.{u}.count n = if n = 1 then 1 else 0 := by
+  rw [count_def]
+  split_ifs with h
+  · subst h
+    rw [Nat.card_congr (Equiv.subtypeUnivEquiv (p := fun a : atom.{u}.Carrier => atom.size a = 1)
+      size_atom)]
+    exact Nat.card_unique (α := PUnit.{u + 1})
+  · have : IsEmpty {a : atom.{u}.Carrier // atom.size a = n} :=
+      ⟨fun a => h (a.property.symm.trans (size_atom a.val))⟩
+    exact Nat.card_of_isEmpty
+
+/-- The atomic class has finite sizes. -/
+theorem finiteSizes_atom : atom.{u}.FiniteSizes :=
+  fun _ => have : Finite atom.{u}.Carrier := inferInstanceAs (Finite PUnit); Subtype.finite
+
+/-- The ordinary generating function of the atomic class is `x`. -/
+@[simp]
+theorem ogf_atom (R : Type*) [Semiring R] : atom.{u}.ogf R = X := by
+  ext n
+  rw [coeff_ogf, count_atom, coeff_X]
+  split_ifs <;> simp
+
+/-! ### Sums -/
+
+/-- The objects of size `n` of `A.sum B` are those of `A` and those of `B`. -/
+private def sumSizeEquiv (n : ℕ) : {x : (A.sum B).Carrier // (A.sum B).size x = n} ≃
+    {a : A.Carrier // A.size a = n} ⊕ {b : B.Carrier // B.size b = n} :=
+  Equiv.subtypeSum
+
+/-- The sum of two classes with finite sizes has finite sizes. -/
+theorem FiniteSizes.sum (hA : A.FiniteSizes) (hB : B.FiniteSizes) : (A.sum B).FiniteSizes :=
+  fun n => have := hA n; have := hB n; Finite.of_equiv _ (sumSizeEquiv n).symm
+
+/-- **Sum rule** for counts: the objects of `A.sum B` of size `n` are counted by
+`A.count n + B.count n`, when `A` and `B` have finite sizes. -/
+theorem count_sum (hA : A.FiniteSizes) (hB : B.FiniteSizes) (n : ℕ) :
+    (A.sum B).count n = A.count n + B.count n := by
+  have := hA n
+  have := hB n
+  rw [count_def, Nat.card_congr (sumSizeEquiv n), Nat.card_sum, count_def, count_def]
+
+/-- **Sum rule**: `(A + B)(x) = A(x) + B(x)` for classes with finite sizes. -/
+theorem ogf_sum (R : Type*) [Semiring R] (hA : A.FiniteSizes) (hB : B.FiniteSizes) :
+    (A.sum B).ogf R = A.ogf R + B.ogf R := by
+  ext n
+  simp [count_sum hA hB]
+
+/-! ### Products -/
+
+/-- The objects of size `n` of `A.prod B` whose first component has size `j`. -/
+private def prodSizeEquiv (n : ℕ) (j : antidiagonal n) :
+    {x : {p : (A.prod B).Carrier // (A.prod B).size p = n} //
+        (A.size x.val.1, B.size x.val.2) = j.val} ≃
+      {a : A.Carrier // A.size a = j.val.1} × {b : B.Carrier // B.size b = j.val.2} where
+  toFun x :=
+    (⟨x.val.val.1, congrArg Prod.fst x.property⟩, ⟨x.val.val.2, congrArg Prod.snd x.property⟩)
+  invFun y := ⟨⟨(y.1.val, y.2.val), by
+      rw [size_prod, y.1.property, y.2.property]; exact mem_antidiagonal.1 j.property⟩,
+    by simp only [y.1.property, y.2.property]⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+/-- The objects of size `n` of `A.prod B`, split by the sizes of the two components. -/
+private def prodSizeSigmaEquiv (n : ℕ) : {p : (A.prod B).Carrier // (A.prod B).size p = n} ≃
+    Σ j : antidiagonal n,
+      {a : A.Carrier // A.size a = j.val.1} × {b : B.Carrier // B.size b = j.val.2} :=
+  (Equiv.sigmaFiberEquiv fun x : {p : (A.prod B).Carrier // (A.prod B).size p = n} =>
+      (⟨(A.size x.val.1, B.size x.val.2), mem_antidiagonal.2 x.property⟩ :
+        antidiagonal n)).symm.trans
+    (Equiv.sigmaCongrRight fun j => (Equiv.subtypeEquivRight fun x => by
+      rw [Subtype.ext_iff]).trans (prodSizeEquiv n j))
+
+/-- If, for every split `i + j = n`, the objects of `A` of size `i` paired with those of `B` of
+size `j` are finitely many, then `A.prod B` has finitely many objects of size `n`, counted by the
+convolution `∑_{i + j = n} A.count i * B.count j`. -/
+theorem finite_and_count_prod (n : ℕ)
+    (h : ∀ p ∈ antidiagonal n,
+      Finite ({a : A.Carrier // A.size a = p.1} × {b : B.Carrier // B.size b = p.2})) :
+    Finite {x : (A.prod B).Carrier // (A.prod B).size x = n} ∧
+      (A.prod B).count n = ∑ p ∈ antidiagonal n, A.count p.1 * B.count p.2 := by
+  have : ∀ j : antidiagonal n,
+      Finite ({a : A.Carrier // A.size a = j.val.1} × {b : B.Carrier // B.size b = j.val.2}) :=
+    fun j => h j.val j.property
+  refine ⟨Finite.of_equiv _ (prodSizeSigmaEquiv n).symm, ?_⟩
+  rw [count_def, Nat.card_congr (prodSizeSigmaEquiv n), Nat.card_sigma]
+  simp only [Nat.card_prod, ← count_def]
+  exact sum_coe_sort (antidiagonal n) fun p => A.count p.1 * B.count p.2
+
+/-- The product of two classes with finite sizes has finite sizes. -/
+theorem FiniteSizes.prod (hA : A.FiniteSizes) (hB : B.FiniteSizes) : (A.prod B).FiniteSizes :=
+  fun n => (finite_and_count_prod n fun p _ => have := hA p.1; have := hB p.2; inferInstance).1
+
+/-- **Product rule** for counts: the objects of `A.prod B` of size `n` are counted by
+`∑_{i + j = n} A.count i * B.count j`, when `A` and `B` have finite sizes. -/
+theorem count_prod (hA : A.FiniteSizes) (hB : B.FiniteSizes) (n : ℕ) :
+    (A.prod B).count n = ∑ p ∈ antidiagonal n, A.count p.1 * B.count p.2 :=
+  (finite_and_count_prod n fun p _ => have := hA p.1; have := hB p.2; inferInstance).2
+
+/-- **Product rule**: `(A × B)(x) = A(x) B(x)` for classes with finite sizes. -/
+theorem ogf_prod (R : Type*) [Semiring R] (hA : A.FiniteSizes) (hB : B.FiniteSizes) :
+    (A.prod B).ogf R = A.ogf R * B.ogf R := by
+  ext n
+  simp [count_prod hA hB, coeff_mul]
+
+/-- **Sum and product rules** (Flajolet–Sedgewick, Theorem I.1): for classes with finite sizes,
+the sum and the product have finite sizes, and `(A + B)(x) = A(x) + B(x)`,
+`(A × B)(x) = A(x) B(x)`. -/
+theorem ogf_sum_and_ogf_prod (R : Type*) [Semiring R] (hA : A.FiniteSizes)
+    (hB : B.FiniteSizes) :
+    (A.sum B).FiniteSizes ∧ (A.sum B).ogf R = A.ogf R + B.ogf R ∧
+      (A.prod B).FiniteSizes ∧ (A.prod B).ogf R = A.ogf R * B.ogf R :=
+  ⟨hA.sum hB, ogf_sum R hA hB, hA.prod hB, ogf_prod R hA hB⟩
+
+/-! ### Sequences -/
+
+variable (A) in
+/-- A list of size `n` is either empty, with `n = 0`, or a first entry followed by a list, the
+pair having size `n` in `A.prod A.seq`. -/
+private def seqSizeEquiv (n : ℕ) :
+    {l : A.seq.Carrier // A.seq.size l = n} ≃
+      {_u : Unit // n = 0} ⊕ {p : (A.prod A.seq).Carrier // (A.prod A.seq).size p = n} where
+  toFun l := match l with
+    | ⟨[], h⟩ => Sum.inl ⟨(), by simpa using h.symm⟩
+    | ⟨a :: l, h⟩ => Sum.inr ⟨(a, l), by simpa using h⟩
+  invFun x := match x with
+    | Sum.inl ⟨_, h⟩ => ⟨[], by simp [h]⟩
+    -- the size of `a :: l` is `A.size a + A.seq.size l` by definition of `List.sum`
+    | Sum.inr ⟨(a, l), h⟩ => ⟨a :: l, h⟩
+  left_inv := by rintro ⟨_ | ⟨a, l⟩, h⟩ <;> rfl
+  right_inv := by rintro (⟨⟨⟩, h⟩ | ⟨⟨a, l⟩, h⟩) <;> rfl
+
+/-- For a class with finite sizes and no object of size `0`, `SEQ(A)` has finitely many objects
+of size `n`, and their number satisfies `sₙ = [n = 0] + ∑_{i + j = n} aᵢ sⱼ`. -/
+theorem finite_and_count_seq (hA : A.FiniteSizes) (h0 : A.count 0 = 0) (n : ℕ) :
+    Finite {l : A.seq.Carrier // A.seq.size l = n} ∧
+      A.seq.count n = (if n = 0 then 1 else 0) +
+        ∑ p ∈ antidiagonal n, A.count p.1 * A.seq.count p.2 := by
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    have hprod : ∀ p ∈ antidiagonal n, Finite ({a : A.Carrier // A.size a = p.1} ×
+        {l : A.seq.Carrier // A.seq.size l = p.2}) := fun p hp => by
+      rcases Nat.eq_zero_or_pos p.1 with hp0 | hp0
+      · have : IsEmpty {a : A.Carrier // A.size a = p.1} :=
+          ⟨fun a => hA.size_ne_zero h0 a.val (a.property.trans hp0)⟩
+        infer_instance
+      · have := hA p.1
+        have := (ih p.2 (by have := mem_antidiagonal.1 hp; omega)).1
+        infer_instance
+    obtain ⟨hfin, hcard⟩ := finite_and_count_prod n hprod
+    refine ⟨Finite.of_equiv _ (seqSizeEquiv A n).symm, ?_⟩
+    rw [count_def, Nat.card_congr (seqSizeEquiv A n), Nat.card_sum, ← count_def, hcard]
+    congr 1
+    split_ifs with h <;> simp [h]
+
+/-- The sequence construction of a class with finite sizes and no object of size `0` has finite
+sizes. -/
+theorem FiniteSizes.seq (hA : A.FiniteSizes) (h0 : A.count 0 = 0) : A.seq.FiniteSizes :=
+  fun n => (finite_and_count_seq hA h0 n).1
+
+/-- **The sequence construction** over a semiring: if `A` has finite sizes and no object of size
+`0`, then `SEQ(A)(x) = 1 + A(x) · SEQ(A)(x)`. -/
+theorem ogf_seq_eq (R : Type*) [Semiring R] (hA : A.FiniteSizes) (h0 : A.count 0 = 0) :
+    A.seq.ogf R = 1 + A.ogf R * A.seq.ogf R := by
+  ext n
+  rw [coeff_ogf, (finite_and_count_seq hA h0 n).2, map_add, coeff_one, coeff_mul]
+  push_cast
+  simp only [coeff_ogf]
+
+/-- **The sequence construction** (Flajolet–Sedgewick, Theorem I.1): if `A` has finite sizes
+and no object of size `0`, then `SEQ(A)` has finite sizes and `(1 - A(x)) · SEQ(A)(x) = 1`. -/
+theorem ogf_seq (R : Type*) [Ring R] (hA : A.FiniteSizes) (h0 : A.count 0 = 0) :
+    A.seq.FiniteSizes ∧ (1 - A.ogf R) * A.seq.ogf R = 1 := by
+  refine ⟨hA.seq h0, ?_⟩
+  rw [sub_mul, one_mul, sub_eq_iff_eq_add, ← ogf_seq_eq R hA h0]
+
+end CombinatorialClass
+
+end TauCeti
