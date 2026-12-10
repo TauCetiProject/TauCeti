@@ -24,9 +24,8 @@ deduces two criteria for the integral of a continuous left `Γ`-invariant functi
   multiple of the integral of `F` over `Γ \ G`.
 * `Subgroup.integral_cutoffMeasure_stages`: if `(z, a) ↦ i(a) T(z)` carries `m × ν` to `μ`, with
   `i(Λ) = Γ`, the integral over `Γ \ G` is an iterated integral with inner integral over `Λ \ H`.
-* `MeasureTheory.Measure.cosetMeasure μ ν i`: the measure computing integrals over `i(H) \ G`, and
-  `MeasureTheory.Measure.measurePreserving_cosetMeasure`, its unfolding along a closed embedding
-  `i : H → G`, are defined in `OrbitCutoff/CosetMeasure.lean`.
+* `MeasureTheory.Measure.cosetMeasure μ ν i` is the cutoff-weighted measure on `G`.
+  See `OrbitCutoff/CosetMeasure.lean` for the hypotheses for quotient integration and unfolding.
 * `Subgroup.integral_cutoffMeasure_eq_integral_cosetMeasure`: the case of a closed embedding
   `i : H → G`, with outer integral over `i(H) \ G`.
 * `Subgroup.integral_cutoffMeasure_eq_zero_of_mean`: the integral vanishes if an average of right

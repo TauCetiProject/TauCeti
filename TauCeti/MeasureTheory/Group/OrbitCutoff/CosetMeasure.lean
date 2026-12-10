@@ -10,9 +10,15 @@ public import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 /-!
 # Coset measures from orbit cutoffs
 
-`MeasureTheory.Measure.cosetMeasure μ ν i` is the measure on `G` computing integrals over
-`i(H) \ G`. For a closed embedding `i` and a right invariant Haar measure `ν`,
-`MeasureTheory.Measure.measurePreserving_cosetMeasure` unfolds it back to Haar measure on `G`.
+`MeasureTheory.Measure.cosetMeasure μ ν i` is `μ` weighted on `G` by a cutoff for the left
+translation action through `i`. The quotient interpretation concerns left `i(H)`-invariant
+integrands: the cutoff must be normalized for `ν`, with the measurability and measure invariance
+hypotheses of the orbit-cutoff integration theorems.
+
+For a closed embedding `i` of second-countable locally compact groups, with `G` Hausdorff and
+both measurable spaces Borel, `MeasureTheory.Measure.measurePreserving_cosetMeasure` unfolds
+`(μ.cosetMeasure ν i).prod ν` to `μ` under `(g, a) ↦ i(a) * g`. Here `μ` and `ν` are left Haar
+measures and `ν` is also right invariant.
 
 ## References
 
@@ -31,8 +37,9 @@ namespace MeasureTheory.Measure
 
 variable {G H : Type*} [Group G] [MeasurableSpace G] [Group H] [MeasurableSpace H]
 
-/-- The measure computing integrals over `i(H) \ G`, carried by `G`: `μ` weighted by an orbit cutoff
-of the action of `H` on `G` by left translation through `i`, for the measure `ν`. -/
+/-- The cutoff-weighted measure on `G` for the action of `H` by left translation through `i`,
+using `μ` on `G` and `ν` on `H`. It represents quotient integrals of invariant functions under
+the orbit-cutoff and measure hypotheses, not for arbitrary inputs. -/
 noncomputable def cosetMeasure (μ : Measure G) (ν : Measure H) (i : H →* G) : Measure G :=
   letI := MulAction.compHom G i
   ν.cutoffMeasure μ
