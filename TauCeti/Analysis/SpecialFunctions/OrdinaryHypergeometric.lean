@@ -55,8 +55,8 @@ transformations, are proved.
   `TauCeti.one_add_sq_mul_le_ordinaryHypergeometric`, `TauCeti.exists_ordinaryHypergeometric_le`:
   `₂F₁(a, a; 1; x) = 1 + a² x + O(x²)`, with the explicit tail on the open unit disc and two-sided
   bounds for real `0 ≤ x ≤ r < 1`.
-* `TauCeti.ordinaryHypergeometricCoefficient_one_add_one`,
-  `TauCeti.hasSum_ordinaryHypergeometric_one_add_one`: the coefficients and series of
+* `TauCeti.ordinaryHypergeometricCoefficient_self_one_self_add_one`,
+  `TauCeti.hasSum_ordinaryHypergeometric_self_one_self_add_one`: the coefficients and series of
   `₂F₁(a, 1; a + 1; z)`.
 * `TauCeti.ordinaryHypergeometric_neg_natCast_neg_natCast`: with equal nonpositive integer
   first and third parameters, `₂F₁(−m, b; −m; z)` is the first `m + 1` binomial-series terms.
@@ -82,9 +82,9 @@ transformations, are proved.
 
 * NIST Digital Library of Mathematical Functions, §15.2 and equation 15.10.1.
 
-The coefficient and series lemmas `ordinaryHypergeometricCoefficient_one_add_one` and
-`hasSum_ordinaryHypergeometric_one_add_one` adapt the coefficient computations in B. Braams's
-`lean-DLMF`, `DLMF/Hypergeometric/Basic/SpecialValues.lean`
+The coefficient and series lemmas `ordinaryHypergeometricCoefficient_self_one_self_add_one` and
+`hasSum_ordinaryHypergeometric_self_one_self_add_one` adapt the coefficient computations in
+B. Braams's `lean-DLMF`, `DLMF/Hypergeometric/Basic/SpecialValues.lean`
 (<https://github.com/bjbraams/lean-DLMF>), from `log_one_add_eq_ordinaryHypergeometric` and
 `arctan_eq_ordinaryHypergeometric`. The two computations are merged into one coefficient lemma
 for `₂F₁(a, 1; a + 1; ·)`.
@@ -129,8 +129,8 @@ theorem ordinaryHypergeometricCoefficient_add_one {K : Type*} [Field K] (a b c :
 
 /-- The `n`-th coefficient of `₂F₁(a, 1; a + 1; ·)` is `a / (a + n)`, when `a` is none of
 `0, -1, …, -n`. -/
-theorem ordinaryHypergeometricCoefficient_one_add_one {K : Type*} [Field K] [CharZero K] {a : K}
-    {n : ℕ} (ha : ∀ k ≤ n, a ≠ -(k : K)) :
+theorem ordinaryHypergeometricCoefficient_self_one_self_add_one {K : Type*} [Field K] [CharZero K]
+    {a : K} {n : ℕ} (ha : ∀ k ≤ n, a ≠ -(k : K)) :
     ordinaryHypergeometricCoefficient a 1 (a + 1) n = a / (a + n) := by
   induction n with
   | zero =>
@@ -221,10 +221,10 @@ theorem hasSum_ordinaryHypergeometric [CompleteSpace 𝔸] (a b c : 𝕂) {x : �
 variable {𝔸} in
 /-- Inside the open unit ball, `₂F₁(a, 1; a + 1; x) = ∑ a / (a + n) xⁿ`, for `a` not a
 nonpositive integer. -/
-theorem hasSum_ordinaryHypergeometric_one_add_one [CompleteSpace 𝔸] {a : 𝕂}
+theorem hasSum_ordinaryHypergeometric_self_one_self_add_one [CompleteSpace 𝔸] {a : 𝕂}
     (ha : ∀ k : ℕ, a ≠ -k) {x : 𝔸} (hx : ‖x‖ < 1) :
     HasSum (fun n : ℕ => (a / (a + n)) • x ^ n) (₂F₁ a 1 (a + 1) x) := by
-  simpa only [ordinaryHypergeometricCoefficient_one_add_one fun k _ => ha k] using
+  simpa only [ordinaryHypergeometricCoefficient_self_one_self_add_one fun k _ => ha k] using
     hasSum_ordinaryHypergeometric a 1 (a + 1) hx
 
 variable {𝔸} in

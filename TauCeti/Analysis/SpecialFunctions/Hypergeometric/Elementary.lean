@@ -71,7 +71,7 @@ open TauCeti
 /-- **DLMF 15.4.1** on the open unit disk, multiplied out: `z F(1, 1; 2; z) = -log (1 - z)`. -/
 theorem mul_ordinaryHypergeometric_one_one_two {z : ℂ} (hz : ‖z‖ < 1) :
     z * ₂F₁ (1 : ℂ) 1 2 z = -log (1 - z) := by
-  have h := (hasSum_ordinaryHypergeometric_one_add_one (a := (1 : ℂ))
+  have h := (hasSum_ordinaryHypergeometric_self_one_self_add_one (a := (1 : ℂ))
     (ne_neg_natCast_of_re_pos (by simp)) hz).mul_left z
   rw [one_add_one_eq_two] at h
   refine h.unique ?_
@@ -92,7 +92,7 @@ theorem mul_ordinaryHypergeometric_one_half_one_three_halves_neg_sq {z : ℂ} (h
   have hz2 : ‖-z ^ 2‖ < 1 := by
     rw [norm_neg, norm_pow]
     exact pow_lt_one₀ (norm_nonneg z) hz two_ne_zero
-  have h := (hasSum_ordinaryHypergeometric_one_add_one (a := (1 / 2 : ℂ))
+  have h := (hasSum_ordinaryHypergeometric_self_one_self_add_one (a := (1 / 2 : ℂ))
     (ne_neg_natCast_of_re_pos (by norm_num)) hz2).mul_left z
   norm_num at h
   refine h.unique ?_
