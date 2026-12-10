@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
 import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Data.Nat.Cast.SetInterval
+import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
 # Geometric series of `exp (-1)` in `ℝ≥0∞`
@@ -110,20 +112,18 @@ theorem tsum_indicator_ofReal_exp_le {a P₀ y : ℝ} (ha : 0 < a) (hP₀ : 0 < 
       ENNReal.ofReal (y ^ (P₀ / a) * (1 - exp (-P₀))⁻¹) := by
   set f : ℤ → ℝ≥0∞ := fun n ↦ ENNReal.ofReal (exp (-(n * P₀)))
   set j : ℤ := ⌈-log y / a⌉
-  have hr : 0 < 1 - exp (-P₀) := sub_pos.2 (exp_lt_one_iff.2 (by linarith))
+  have hr := Real.one_sub_exp_neg_pos hP₀
   -- every index in `S` is at least `j`, and the indices `n ≥ j` are the `j + k`, `k ∈ ℕ`
   have hj (n : ℤ) (hn : n ∈ S) : j ≤ n := Int.ceil_le.2 <| by
     rw [div_le_iff₀ ha, neg_le]
     exact (le_log_iff_exp_le hy).2 (hS n hn)
   have hinj : Function.Injective fun k : ℕ ↦ j + k := fun k k' h ↦ by simpa using h
-  have hshift : ∑' n, {n : ℤ | j ≤ n}.indicator f n = ∑' k : ℕ, f (j + k) := by
-    rw [← hinj.tsum_eq fun n hn ↦ ?_]
-    · exact tsum_congr fun k ↦ Set.indicator_of_mem (by simp) f
-    · have hjn : j ≤ n := by
-        by_contra h
-        exact hn (Set.indicator_of_notMem (s := {n : ℤ | j ≤ n}) h f)
-      exact ⟨(n - j).toNat, by simp [Int.toNat_of_nonneg (sub_nonneg.2 hjn)]⟩
-  calc ∑' n, S.indicator f n ≤ ∑' n, {n : ℤ | j ≤ n}.indicator f n :=
+  have hrange : Set.range (fun k : ℕ ↦ j + k) = Set.Ici j := by
+    rw [Set.range_comp' (j + ·) Nat.cast, Nat.range_cast_int, Set.image_const_add_Ici, add_zero]
+  have hshift : ∑' n, (Set.Ici j).indicator f n = ∑' k : ℕ, f (j + k) := by
+    rw [← hinj.tsum_eq (Set.support_indicator_subset.trans hrange.ge)]
+    exact tsum_congr fun k ↦ Set.indicator_of_mem (by simp) f
+  calc ∑' n, S.indicator f n ≤ ∑' n, (Set.Ici j).indicator f n :=
         tsum_le_tsum fun n ↦ Set.indicator_le_indicator_of_subset (fun m hm ↦ hj m hm)
           (fun _ ↦ bot_le) n
     _ = ∑' k : ℕ, ENNReal.ofReal (exp (-(j * P₀))) * ENNReal.ofReal (exp (-P₀)) ^ k := by

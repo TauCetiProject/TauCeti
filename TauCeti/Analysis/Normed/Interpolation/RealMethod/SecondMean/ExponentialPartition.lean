@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
-import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.Normed.Interpolation.RealMethod.Density
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SumIntegralComparisons.LevelPoints
 import TauCeti.Data.ENNReal.InterpolatedExponent
+import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.Topology.Order.IntermediateValue
 import TauCeti.Analysis.SpecialFunctions.Log.Floor
@@ -208,12 +208,6 @@ private theorem interSnd_telescopingPiece {a : ℤ → X₀} {b : ℤ → X₁}
     C.interSnd (telescopingPiece hab n) = b n - b (n + 1) :=
   C.interSnd_apply _
 
-omit [ContinuousAdd V] in
-/-- A function of `⌊log t⌋` with values in the intersection is strongly measurable for `dt / t`. -/
-private theorem aestronglyMeasurable_comp_floor_log (v : ℤ → C.inter) :
-    AEStronglyMeasurable (fun t ↦ v ⌊Real.log t⌋) multHaar :=
-  (StronglyMeasurable.of_discrete.comp_measurable Real.measurable_log.floor).aestronglyMeasurable
-
 /-! ### An infinite second exponent: level points -/
 
 section InfiniteExponent
@@ -340,29 +334,25 @@ private theorem meanENormFst_le_of_le_floor_log (hp₀0 : p₀ ≠ 0) (hp₀_top
     (hτ : ∑' m, ENNReal.ofReal (τ m) ^ p₀.toReal ≤ ENNReal.ofReal (2 ^ p₀.toReal)) :
     C.meanENormFst θ p₀ u ≤ ENNReal.ofReal (2 * B) := by
   have hP : 0 < p₀.toReal := ENNReal.toReal_pos hp₀0 hp₀_top
-  rw [meanENormFst_def, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀0 hp₀_top
-    (aestronglyMeasurable_rpow_mul_norm_interFst hmeas _)]
-  calc (∫⁻ s, ‖s ^ (-θ) * ‖C.interFst (u s)‖‖ₑ ^ p₀.toReal ∂multHaar) ^ (1 / p₀.toReal)
-      ≤ (∫⁻ s, ENNReal.ofReal (B * τ (⌊Real.log s⌋ + 1)) ^ p₀.toReal ∂multHaar) ^
-          (1 / p₀.toReal) := by
-        refine ENNReal.rpow_le_rpow (lintegral_mono_ae (ae_pos_multHaar.mono fun s hs ↦ ?_))
-          (by positivity)
-        rw [Real.eNorm_eq_ofReal (mul_nonneg (Real.rpow_nonneg hs.le _) (norm_nonneg _))]
-        exact ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal (hu s hs)) hP.le
-    _ = (∑' n : ℤ, ENNReal.ofReal (B * τ (n + 1)) ^ p₀.toReal) ^ (1 / p₀.toReal) := by
-        rw [lintegral_multHaar_comp_floor_log fun n ↦ ENNReal.ofReal (B * τ (n + 1)) ^ p₀.toReal]
-    _ = (ENNReal.ofReal B ^ p₀.toReal * ∑' m, ENNReal.ofReal (τ m) ^ p₀.toReal) ^
-          (1 / p₀.toReal) := by
-        rw [← (Equiv.addRight (1 : ℤ)).tsum_eq fun m ↦ ENNReal.ofReal (τ m) ^ p₀.toReal,
-          ← ENNReal.tsum_mul_left]
-        refine congrArg (· ^ (1 / p₀.toReal)) (tsum_congr fun n ↦ ?_)
-        rw [ENNReal.ofReal_mul hB, ENNReal.mul_rpow_of_nonneg _ _ hP.le, Equiv.coe_addRight]
-    _ ≤ (ENNReal.ofReal B ^ p₀.toReal * ENNReal.ofReal (2 ^ p₀.toReal)) ^ (1 / p₀.toReal) := by
+  set g : ℤ → ℝ≥0∞ := fun n ↦ ENNReal.ofReal B * ENNReal.ofReal (τ (n + 1))
+  calc C.meanENormFst θ p₀ u ≤ eLpNorm (g ∘ fun s ↦ ⌊Real.log s⌋) p₀ multHaar := by
+        rw [meanENormFst_def]
+        refine eLpNorm_mono_eNorm_ae (aestronglyMeasurable_rpow_mul_norm_interFst hmeas _)
+          (ae_pos_multHaar.mono fun s hs ↦ ?_)
+        rw [Real.eNorm_eq_ofReal (mul_nonneg (Real.rpow_nonneg hs.le _) (norm_nonneg _)),
+          eNorm_eq_self, Function.comp_apply]
+        exact (ENNReal.ofReal_le_ofReal (hu s hs)).trans_eq (ENNReal.ofReal_mul hB)
+    _ = ENNReal.ofReal B * eLpNorm (fun m ↦ ENNReal.ofReal (τ m)) p₀ Measure.count := by
+        rw [eLpNorm_comp_measurePreserving .of_discrete measurePreserving_floor_log,
+          eLpNorm_const_mul_ennreal_of_pos (pos_iff_ne_zero.2 hp₀0)]
+        exact congrArg _ (eLpNorm_comp_equiv_count (Equiv.addRight 1) fun m ↦ ENNReal.ofReal (τ m))
+    _ ≤ ENNReal.ofReal B * ENNReal.ofReal (2 ^ p₀.toReal) ^ (1 / p₀.toReal) := by
+        rw [eLpNorm_count_eq_tsum hp₀0 hp₀_top]
+        simp_rw [eNorm_eq_self]
         gcongr
     _ = ENNReal.ofReal (2 * B) := by
-        rw [← ENNReal.ofReal_rpow_of_nonneg zero_le_two hP.le,
-          ← ENNReal.mul_rpow_of_nonneg _ _ hP.le, one_div, ENNReal.rpow_rpow_inv hP.ne',
-          ← ENNReal.ofReal_mul hB, mul_comm]
+        rw [← ENNReal.ofReal_rpow_of_nonneg zero_le_two hP.le, one_div,
+          ENNReal.rpow_rpow_inv hP.ne', ← ENNReal.ofReal_mul hB, mul_comm]
 
 /-- The weight `ψ(t) = (t ^ (θ - 1) min t⁻¹ 1) ^ (1 / 2)`. It is antitone on `(0, ∞)`, tends to
 `∞` at `0` and to `0` at `∞`, and `t ^ (-θ) t ψ(t) = (t ^ (-θ) min 1 t) ^ (1 / 2)` lies in every
@@ -493,7 +483,8 @@ private theorem isMeanRepresentation_comp_floor_log [CompleteSpace C.SumSpace]
     (hA : Tendsto (fun N : ℕ ↦ A N) atTop (𝓝 x)) (hA' : Tendsto (fun N : ℕ ↦ A (-N)) atTop (𝓝 0))
     (hint : Integrable (fun t ↦ C.fstToSum (C.interFst (v ⌊Real.log t⌋))) multHaar) :
     C.IsMeanRepresentation (fun t ↦ v ⌊Real.log t⌋) x := by
-  refine isMeanRepresentation_iff.2 ⟨aestronglyMeasurable_comp_floor_log v, hint, ?_⟩
+  refine isMeanRepresentation_iff.2
+    ⟨(stronglyMeasurable_comp_floor_log v).aestronglyMeasurable, hint, ?_⟩
   set s : ℤ → Set ℝ := fun n ↦ Ico (Real.exp n) (Real.exp (n + 1))
   have hpos (n : ℤ) {t : ℝ} (ht : t ∈ s n) : 0 < t := (Real.exp_pos _).trans_le ht.1
   have hdisj : Pairwise (Function.onFun Disjoint s) := fun m n hmn ↦
@@ -548,8 +539,9 @@ private theorem secondMean_le_of_telescopingPiece [CompleteSpace C.SumSpace] (h�
   have hrep : C.IsMeanRepresentation (fun t ↦ telescopingPiece hab ⌊Real.log t⌋) x :=
     isMeanRepresentation_comp_floor_log (A := fun n ↦ C.fstToSum (a n))
       (fun n ↦ by rw [interFst_telescopingPiece, map_sub]) hA hA'
-      (integrable_fstToSum_of_meanENorm_lt_top hθ hp₀ hp₁ (aestronglyMeasurable_comp_floor_log _)
-        (h₀.trans_lt hB) (h₁.trans_lt hB))
+      (integrable_fstToSum_of_meanENorm_lt_top hθ hp₀ hp₁
+        (stronglyMeasurable_comp_floor_log _).aestronglyMeasurable (h₀.trans_lt hB)
+        (h₁.trans_lt hB))
   exact (secondMean_le hrep).trans (max_le h₀ h₁)
 
 /-- The bound `secondMean θ p p x ≤ c (1 + e) ‖x‖_{θ,p}` for every `c > 1`. -/
@@ -566,7 +558,8 @@ private theorem secondMean_le_mul_kMethodENorm_of_one_lt [CompleteSpace C.SumSpa
   set u : ℝ → C.inter := fun t ↦ telescopingPiece hab ⌊Real.log t⌋
   have hc0 : 0 ≤ c := zero_le_one.trans hc.le
   have hpt (t : ℝ) (ht : 0 < t) := norm_sub_le_of_floor_log hc0 hle ht
-  have hmeas : AEStronglyMeasurable u multHaar := aestronglyMeasurable_comp_floor_log _
+  have hmeas : AEStronglyMeasurable u multHaar :=
+    (stronglyMeasurable_comp_floor_log _).aestronglyMeasurable
   have h₀ :
       C.meanENormFst θ p u ≤ ENNReal.ofReal (c * (1 + Real.exp 1)) * C.kMethodENorm θ p x := by
     rw [meanENormFst_def]
@@ -637,13 +630,14 @@ private theorem secondMean_top_le_of_levels (hθ : θ ∈ Ioo 0 1)
     (hle : ∀ n, ‖a n‖ + t n * ‖b n‖ ≤ c * C.kFunctional (t n) x) :
     C.secondMean θ p₀ ∞ x ≤ ENNReal.ofReal (4 * Real.exp 1 * c * l) := by
   set u : ℝ → C.inter := fun s ↦ telescopingPiece hab ⌊Real.log s⌋
-  have hmeas : AEStronglyMeasurable u multHaar := aestronglyMeasurable_comp_floor_log _
+  have hmeas : AEStronglyMeasurable u multHaar :=
+    (stronglyMeasurable_comp_floor_log _).aestronglyMeasurable
   have hIco (s : ℝ) (hs : 0 < s) :
       s ∈ Ico (Real.exp ⌊Real.log s⌋) (Real.exp (⌊Real.log s⌋ + 1)) :=
     (Real.floor_log_eq_iff_mem_Ico hs _).1 rfl
   have hp₀0 : p₀ ≠ 0 := (zero_lt_one.trans_le hp₀).ne'
   have hsum := (tsum_ofReal_mul_exp_rpow_le (sub_pos.2 hθ.2) hl
-    (ENNReal.toReal_pos hp₀0 hp₀_top) hanti ht fun n ↦ (hkt n).ge).trans
+    (ENNReal.toReal_pos hp₀0 hp₀_top) hanti fun n _ ↦ (hkt n).ge).trans
       ((by gcongr : ENNReal.ofReal (2 ^ p₀.toReal) * _ ≤
         ENNReal.ofReal (2 ^ p₀.toReal) * 1).trans_eq (mul_one _))
   have h₀ : C.meanENormFst θ p₀ u ≤ ENNReal.ofReal (4 * Real.exp 1 * c * l) := by

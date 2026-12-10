@@ -238,10 +238,14 @@ theorem div_exp_sub_one_le_one {x : ℝ} (hx : 0 ≤ x) : x / (exp x - 1) ≤ 1 
   rw [div_le_one (sub_pos.2 (one_lt_exp_iff.2 hx))]
   linarith [add_one_le_exp x]
 
+/-- For `a > 0`, `1 − exp (−a)` is positive. -/
+theorem _root_.Real.one_sub_exp_neg_pos {a : ℝ} (ha : 0 < a) : 0 < 1 - exp (-a) :=
+  sub_pos.2 (exp_lt_one_iff.2 (neg_neg_of_pos ha))
+
 /-- For `0 < x`, `x / (1 - exp (-x)) ≤ 2 ^ x`: indeed `x ≤ 2 sinh (x / 2)` gives
 `x / (1 - exp (-x)) ≤ exp (x / 2)`, and `exp (1 / 2) ≤ 2`. -/
 theorem mul_inv_one_sub_exp_neg_le {x : ℝ} (hx : 0 < x) : x * (1 - exp (-x))⁻¹ ≤ 2 ^ x := by
-  have hr : 0 < 1 - exp (-x) := sub_pos.2 (exp_lt_one_iff.2 (by linarith))
+  have hr := Real.one_sub_exp_neg_pos hx
   have hsinh : x ≤ exp (x / 2) * (1 - exp (-x)) := by
     have h := Real.self_le_sinh_iff.2 (half_pos hx).le
     have he : exp (x / 2) * exp (-x) = exp (-(x / 2)) := by rw [← exp_add]; ring_nf
@@ -298,10 +302,6 @@ theorem min_one_div_four_le_one_sub_exp_neg_half {u : ℝ} (hu : 0 ≤ u) :
   calc
     _ ≤ min 1 (u / 2) / 2 := by linarith
     _ ≤ _ := min_one_div_two_le_one_sub_exp_neg (by positivity)
-
-/-- For `a > 0`, `1 − exp (−a)` is positive. -/
-theorem _root_.Real.one_sub_exp_neg_pos {a : ℝ} (ha : 0 < a) : 0 < 1 - exp (-a) :=
-  sub_pos.2 (exp_lt_one_iff.2 (neg_neg_of_pos ha))
 
 /-- For `a ≥ 0` and `p ≤ 1`, `1 − p (1 − exp (−a))` is positive: it equals
 `(1 − p) (1 − exp (−a)) + exp (−a)`. -/

@@ -93,8 +93,7 @@ The intervals with `j ∈ ℤ` give the same comparison for two-sided sequences
 (`TauCeti.ofReal_mul_tsum_int_le_lintegral_multHaar`). This is how dyadic sums are bounded by
 integrals against `dt / t`. The intervals `[e ^ n, e ^ (n + 1))` have mass one, so `t ↦ ⌊log t⌋`
 sends `dt / t` to the counting measure on `ℤ` (`TauCeti.measurePreserving_floor_log`), and a
-function of `⌊log t⌋` integrates to the sum of its values
-(`TauCeti.lintegral_multHaar_comp_floor_log`).
+function of `⌊log t⌋` is strongly measurable (`TauCeti.stronglyMeasurable_comp_floor_log`).
 -/
 
 public section
@@ -614,11 +613,10 @@ theorem measurePreserving_floor_log :
     Int.preimage_floor_singleton, Real.volume_Ico, Measure.count_singleton, add_sub_cancel_left,
     ENNReal.ofReal_one]
 
-/-- A function of `⌊log t⌋` integrates against `dt / t` to the sum of its values:
-`∫ G ⌊log t⌋ dt / t = ∑ₙ G n`. -/
-theorem lintegral_multHaar_comp_floor_log (G : ℤ → ℝ≥0∞) :
-    ∫⁻ t, G ⌊Real.log t⌋ ∂multHaar = ∑' n, G n := by
-  rw [measurePreserving_floor_log.lintegral_comp Measurable.of_discrete, lintegral_count]
+/-- A function of `⌊log t⌋` with values in a topological space is strongly measurable. -/
+theorem stronglyMeasurable_comp_floor_log {β : Type*} [TopologicalSpace β] (v : ℤ → β) :
+    StronglyMeasurable fun t : ℝ ↦ v ⌊Real.log t⌋ :=
+  StronglyMeasurable.of_discrete.comp_measurable Real.measurable_log.floor
 
 end GeometricIntervals
 
