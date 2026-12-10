@@ -10,7 +10,7 @@ public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Basic
 public import TauCeti.CategoryTheory.FiberedCategory.Opposite
 public import TauCeti.CategoryTheory.Bicategory.Span.Adjunction
 public import Mathlib.CategoryTheory.Limits.EpiMono
-import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Adjunction.Basic
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Inclusion
 
 /-!
 # Span equipment properties: companions, restrictions, extensions, and checks
@@ -787,6 +787,26 @@ theorem isIso_companionAdjunction_counit_iff_isIso {a b : SpanDbl C} (f : a ⟶ 
     (SpanBicat.isPullback_compPullbackCone (X := ⟨b.of⟩) (Y := ⟨a.of⟩) (Z := ⟨b.of⟩)
       (conjoint f) (companion f)).isIso_fst_of_isIso
   exact isIso_comp_left_iff _ _
+
+instance hasCompanions : HasCompanions (SpanDbl C) :=
+  HasCompanions.mk fun f => ⟨companionData f⟩
+
+instance hasConjoints : HasConjoints (SpanDbl C) :=
+  HasConjoints.mk fun f => ⟨conjointData f⟩
+
+instance isEquipment : IsEquipment (SpanDbl C) := ⟨⟩
+
+/-- A tight arrow `f` in `SpanDbl C` is an equipment inclusion iff it is a monomorphism. -/
+theorem isInclusion_iff_mono {a b : SpanDbl C} (f : a ⟶ b) :
+    IsInclusion f ↔ Mono f :=
+  (TauCeti.isInclusion_iff_isIso_adjunction_unit (companionData f) (conjointData f)).trans
+    (isIso_companionAdjunction_unit_iff_mono f)
+
+/-- A tight arrow `f` in `SpanDbl C` is an equipment cover iff it is an isomorphism. -/
+theorem isCover_iff_isIso {a b : SpanDbl C} (f : a ⟶ b) :
+    IsCover f ↔ IsIso f :=
+  (TauCeti.isCover_iff_isIso_adjunction_counit (companionData f) (conjointData f)).trans
+    (isIso_companionAdjunction_counit_iff_isIso f)
 
 private theorem isStronglyCartesian_unitCell_of_mono {a b : SpanDbl C} (f : a ⟶ b) [Mono f.hom] :
     (PseudoDoubleCategory.srcTgt (SpanDbl C)).IsStronglyCartesian
