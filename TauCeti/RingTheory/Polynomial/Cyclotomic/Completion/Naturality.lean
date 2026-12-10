@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Map
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Taylor.Basic
 
 /-!
 # Naturality of root evaluation and Taylor expansion

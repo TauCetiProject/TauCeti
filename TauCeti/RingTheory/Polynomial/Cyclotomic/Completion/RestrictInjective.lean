@@ -68,13 +68,8 @@ polynomials of the orders in `T` monic-separate those of the orders in `S`. -/
 theorem monicSeparates_image_cyclotomic {S T : Set ℕ}
     (hchain : ∀ n ∈ S, ∃ m ∈ T,
       ReflTransGen (fun a b ↦ a ∈ S ∧ b ∈ S ∧ CycloAdjacent R a b) m n) :
-    MonicSeparates ((fun n ↦ cyclotomic n R) '' T) ((fun n ↦ cyclotomic n R) '' S) := by
-  refine monicSeparates_iff.2 ?_
-  rintro _ ⟨n, hn, rfl⟩
-  obtain ⟨m, hm, hmn⟩ := hchain n hn
-  refine ⟨_, ⟨m, hm, rfl⟩, ReflTransGen.lift (fun k ↦ cyclotomic k R) ?_ _ _ hmn⟩
-  rintro a b ⟨ha, hb, hab⟩
-  exact ⟨⟨a, ha, rfl⟩, ⟨b, hb, rfl⟩, hab.radicalRel⟩
+    MonicSeparates ((fun n ↦ cyclotomic n R) '' T) ((fun n ↦ cyclotomic n R) '' S) :=
+  monicSeparates_image_of_reflTransGen _ (fun _ _ _ _ ↦ CycloAdjacent.radicalRel) hchain
 
 namespace CycloCompletion
 
