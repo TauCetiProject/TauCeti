@@ -59,6 +59,11 @@ These are the matrix inputs for reading off the order of an element of `SL(2, R)
 from its trace, and for recognizing a commutator as hyperbolic. The real elliptic case, where the
 trace is `2 cos θ`, is in `TauCeti.Analysis.SpecialFunctions.Trigonometric.MatrixFinTwo.Basic`.
 
+For a ring map `ρ : S → M₂(A)` sending an idempotent `e` to `diag(1, 0)`, the traces of
+`ρ(e u)` and `ρ((1 - e) u)` are the diagonal entries of `ρ(u)`, and the trace of
+`ρ(e y (1 - e) z)` is the product of the upper right entry of `ρ(y)` and the lower left entry of
+`ρ(z)`. These read the entries of a matrix realization of a pseudocharacter off its trace.
+
 ## Main results
 
 * `Matrix.sq_eq_trace_smul_sub_det_smul_one_fin_two`: the Cayley–Hamilton identity in size two.
@@ -119,11 +124,19 @@ trace is `2 cos θ`, is in `TauCeti.Analysis.SpecialFunctions.Trigonometric.Matr
   trace has absolute value less than `2`.
 * `Matrix.IsElliptic.map_intCast`: an elliptic integer matrix is elliptic in every linearly
   ordered commutative ring.
+* `Matrix.SpecialLinearGroup.sq_eq_neg_one_of_trace_eq_zero`,
+  `Matrix.SpecialLinearGroup.pow_three_eq_neg_one_of_trace_eq_one`: an element of `SL(2, R)` of
+  trace `0` squares to `-1`, and one of trace `1` has cube `-1`, as for `S = !![0, -1; 1, 0]` and
+  `S * T = !![0, -1; 1, 1]` in `SL(2, ℤ)`.
 * `Matrix.SpecialLinearGroup.trace_commutatorElement_fin_two`: the Fricke trace identity.
 * `Matrix.SpecialLinearGroup.trace_commutatorElement_sub_two_fin_two`: the trace of a commutator
   through the determinant of the additive commutator.
 * `Matrix.GeneralLinearGroup.det_mul_trace_inv_mul_sub_trace_mul_trace_add_trace_mul_fin_two`:
   `det g * tr (g⁻¹ h) - tr g * tr h + tr (g h) = 0` in `GL₂(A)`.
+* `Matrix.trace_apply_mul_of_apply_eq`, `Matrix.trace_apply_one_sub_mul_of_apply_eq`,
+  `Matrix.trace_apply_mul_mul_one_sub_mul_of_apply_eq`: for a ring map `ρ : S → M₂(A)` with
+  `ρ(e) = diag(1, 0)`, the traces of `ρ(e u)`, `ρ((1 - e) u)` and `ρ(e y (1 - e) z)` are the
+  entries `ρ(u)₀₀`, `ρ(u)₁₁` and the product `ρ(y)₀₁ ρ(z)₁₀`.
 
 ## References
 
@@ -289,6 +302,25 @@ theorem eq_zero_of_isDiag_of_trace_eq_zero_of_det_eq_zero_fin_two [NoZeroDivisor
     linear_combination htr - h00
   ext i j
   fin_cases i <;> fin_cases j <;> simp [h00, h01, h10, h11]
+
+open scoped MatrixGroups in
+/-- An element of `SL(2, R)` of trace `0` squares to `-1`. -/
+theorem SpecialLinearGroup.sq_eq_neg_one_of_trace_eq_zero {A : SL(2, R)}
+    (h : (A : Matrix (Fin 2) (Fin 2) R).trace = 0) : A ^ 2 = -1 := by
+  refine Subtype.ext ?_
+  rw [SpecialLinearGroup.coe_pow, sq_eq_trace_smul_sub_det_smul_one_fin_two, h, A.det_coe,
+    SpecialLinearGroup.coe_neg, SpecialLinearGroup.coe_one]
+  simp
+
+open scoped MatrixGroups in
+/-- An element of `SL(2, R)` of trace `1` has cube `-1`. -/
+theorem SpecialLinearGroup.pow_three_eq_neg_one_of_trace_eq_one {A : SL(2, R)}
+    (h : (A : Matrix (Fin 2) (Fin 2) R).trace = 1) : A ^ 3 = -1 := by
+  refine Subtype.ext ?_
+  have hsq := sq_eq_trace_smul_sub_det_smul_one_fin_two (A : Matrix (Fin 2) (Fin 2) R)
+  rw [h, A.det_coe, one_smul, one_smul] at hsq
+  rw [SpecialLinearGroup.coe_pow, pow_succ, hsq]
+  simp [sub_mul, ← sq, hsq]
 
 end CommRing
 
@@ -639,5 +671,33 @@ theorem GeneralLinearGroup.det_mul_trace_inv_mul_sub_trace_mul_trace_add_trace_m
   rw [adjugate_eq_det_smul_of_mul_eq_one (Units.mul_inv g), smul_mul_assoc, trace_smul,
     smul_eq_mul] at key
   linear_combination key
+
+end Matrix
+
+/-! ### Ring maps adapted to an idempotent -/
+
+namespace Matrix
+
+variable {A S F : Type*} [Ring A] [Ring S] [FunLike F S (Matrix (Fin 2) (Fin 2) A)]
+  [RingHomClass F S (Matrix (Fin 2) (Fin 2) A)] {e : S} (ρ : F) (hρe : ρ e = !![1, 0; 0, 0])
+include hρe
+
+/-- If `ρ(e) = diag(1, 0)`, the trace coordinate `tr ρ(e u)` is the upper left entry of `ρ(u)`. -/
+theorem trace_apply_mul_of_apply_eq (u : S) : (ρ (e * u)).trace = ρ u 0 0 := by
+  rw [map_mul, hρe, eta_fin_two (ρ u)]
+  simp [trace_fin_two]
+
+/-- If `ρ(e) = diag(1, 0)`, the trace coordinate `tr ρ((1 - e) u)` is the lower right entry of
+`ρ(u)`. -/
+theorem trace_apply_one_sub_mul_of_apply_eq (u : S) : (ρ ((1 - e) * u)).trace = ρ u 1 1 := by
+  rw [map_mul, map_sub, map_one, hρe, eta_fin_two (ρ u)]
+  simp [trace_fin_two, one_fin_two]
+
+/-- If `ρ(e) = diag(1, 0)`, the off-diagonal pairing `tr ρ(e y (1 - e) z)` is the product of the
+upper right entry of `ρ(y)` and the lower left entry of `ρ(z)`. -/
+theorem trace_apply_mul_mul_one_sub_mul_of_apply_eq (y z : S) :
+    (ρ (e * y * (1 - e) * z)).trace = ρ y 0 1 * ρ z 1 0 := by
+  rw [map_mul, map_mul, map_mul, map_sub, map_one, hρe, eta_fin_two (ρ y), eta_fin_two (ρ z)]
+  simp [trace_fin_two, one_fin_two]
 
 end Matrix
