@@ -285,8 +285,7 @@ private theorem eLpNorm_sum_indicator_secondMean_le_rpow_mul_rpow [CompleteSpace
     (Set.setAverageLp (𝕜 := 𝕜) (p := p₀) (A i) (hμA i).lt_top)
     ((Set.setAverageLp (𝕜 := 𝕜) (p := p₁) (A i) (hμA i).lt_top).comp
       (bochnerUpperEndpoint 𝕜 X₁ p₁ μ).subtypeL)
-    (fun y ↦ by simpa only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] using
-      C.fstToSum_setAverageLp_interFst (hμA i) y) (U t)
+    (C.fstToSum_setAverageLp_interFst (hμA i)) (U t)
   have hu (i : ι) (hi : μ (A i) ≠ 0) : C.IsMeanRepresentation (u i) (x i) := by
     rw [← C.bochnerSetAverage_sum_bochnerIndicator (p₀ := p₀) (p₁ := p₁) hA hμA hd hi x,
       bochnerSetAverage_eq_sumLift]

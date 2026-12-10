@@ -316,8 +316,8 @@ compatible. -/
 theorem fstToSum_setAverageLp_interFst {s : Set α} (hμs : μ s ≠ ∞)
     (x : (C.bochnerCouple p₀ p₁ μ).inter) :
     C.fstToSum (Set.setAverageLp (𝕜 := 𝕜) s hμs.lt_top ((C.bochnerCouple p₀ p₁ μ).interFst x)) =
-      C.sndToSum (Set.setAverageLp (𝕜 := 𝕜) s hμs.lt_top
-        ((C.bochnerCouple p₀ p₁ μ).interSnd x : Lp X₁ p₁ μ)) := by
+      C.sndToSum (((Set.setAverageLp (𝕜 := 𝕜) s hμs.lt_top).comp
+        (bochnerUpperEndpoint 𝕜 X₁ p₁ μ).subtypeL) ((C.bochnerCouple p₀ p₁ μ).interSnd x)) := by
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.2 hμs
   have h₀ := (C.fstToSum.restrictScalars ℝ).average_comp_comm
     (((Lp.memLp ((C.bochnerCouple p₀ p₁ μ).interFst x)).restrict s).integrable Fact.out)
@@ -325,7 +325,8 @@ theorem fstToSum_setAverageLp_interFst {s : Set α} (hμs : μ s ≠ ∞)
     (((Lp.memLp ((C.bochnerCouple p₀ p₁ μ).interSnd x : Lp X₁ p₁ μ)).restrict s).integrable
       Fact.out)
   simp only [ContinuousLinearMap.coe_restrictScalars'] at h₀ h₁
-  rw [Set.setAverageLp_apply, Set.setAverageLp_apply, ← h₀, ← h₁]
+  rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, Set.setAverageLp_apply,
+    Set.setAverageLp_apply, ← h₀, ← h₁]
   refine average_congr ?_
   filter_upwards [ae_restrict_of_ae ((C.mem_bochnerCouple_inter_iff).1 x.property)] with a ha
   refine C.sumSpaceEmbed_injective ?_
@@ -342,8 +343,9 @@ def bochnerSetAverage {s : Set α} (hμs : μ s ≠ ∞) :
   (C.bochnerCouple p₀ p₁ μ).sumLift (C.fstToSum.comp (Set.setAverageLp s hμs.lt_top))
     (C.sndToSum.comp
       ((Set.setAverageLp s hμs.lt_top).comp (bochnerUpperEndpoint 𝕜 X₁ p₁ μ).subtypeL))
-    fun x ↦ by simpa only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] using
-      C.fstToSum_setAverageLp_interFst hμs x
+    fun x ↦ by
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply]
+      exact C.fstToSum_setAverageLp_interFst hμs x
 
 /-- `bochnerSetAverage` is the map of sums induced by the endpoint averages. -/
 theorem bochnerSetAverage_eq_sumLift {s : Set α} (hμs : μ s ≠ ∞) :
@@ -351,8 +353,7 @@ theorem bochnerSetAverage_eq_sumLift {s : Set α} (hμs : μ s ≠ ∞) :
       (C.bochnerCouple p₀ p₁ μ).sumLift (C.fstToSum.comp (Set.setAverageLp s hμs.lt_top))
         (C.sndToSum.comp
           ((Set.setAverageLp s hμs.lt_top).comp (bochnerUpperEndpoint 𝕜 X₁ p₁ μ).subtypeL))
-        fun x ↦ by simpa only [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply] using
-          C.fstToSum_setAverageLp_interFst hμs x :=
+        (C.fstToSum_setAverageLp_interFst hμs) :=
   (rfl)
 
 @[simp]
@@ -378,14 +379,9 @@ theorem bochnerSetAverage_bochnerIndicator {s t : Set α} (hμs : μ s ≠ ∞) 
     C.bochnerSetAverage p₀ p₁ hμs (C.bochnerIndicator p₀ p₁ ht hμt y) =
       ((μ.real s)⁻¹ * μ.real (t ∩ s)) • y := by
   obtain ⟨y₀, y₁, rfl⟩ := C.exists_fstToSum_add_sndToSum_eq y
-  have h₀ : ⨍ a in s, indicatorConstLp p₀ ht hμt y₀ a ∂μ =
-      ((μ.real s)⁻¹ * μ.real (t ∩ s)) • y₀ := by
-    rw [setAverage_eq, integral_congr_ae (ae_restrict_of_ae indicatorConstLp_coeFn),
-      integral_indicator_const _ ht, measureReal_restrict_apply ht, smul_smul]
-  have h₁ : ⨍ a in s, indicatorConstLp p₁ ht hμt y₁ a ∂μ =
-      ((μ.real s)⁻¹ * μ.real (t ∩ s)) • y₁ := by
-    rw [setAverage_eq, integral_congr_ae (ae_restrict_of_ae indicatorConstLp_coeFn),
-      integral_indicator_const _ ht, measureReal_restrict_apply ht, smul_smul]
+  have h₀ := Set.setAverageLp_indicatorConstLp (𝕜 := 𝕜) (p := p₀) s hμs.lt_top ht hμt y₀
+  have h₁ := Set.setAverageLp_indicatorConstLp (𝕜 := 𝕜) (p := p₁) s hμs.lt_top ht hμt y₁
+  rw [Set.setAverageLp_apply] at h₀ h₁
   simp only [map_add, bochnerIndicator_fstToSum, bochnerIndicator_sndToSum,
     bochnerSetAverage_fstToSum, bochnerSetAverage_sndToSum, coe_bochnerUpperIndicatorL_apply, h₀,
     h₁, ContinuousLinearMap.map_smul_of_tower, smul_add]

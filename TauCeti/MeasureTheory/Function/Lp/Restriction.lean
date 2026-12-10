@@ -40,7 +40,8 @@ finite-measure sets.
   `Lᵖ`.
 * `Set.setIntegralLp_apply`: the pointwise formula for this map.
 * `Set.setAverageLp`: averaging on a finite-measure set as a continuous linear map on `Lᵖ`, with
-  the formula `Set.setAverageLp_apply`.
+  the formula `Set.setAverageLp_apply` and its value `Set.setAverageLp_indicatorConstLp` on
+  indicator classes.
 * `MeasureTheory.L1.setIntegralCLM`: integration on an arbitrary set as a continuous linear map on
   `L¹`, with the pointwise formula `MeasureTheory.L1.setIntegralCLM_apply`, the contraction
   bound `MeasureTheory.L1.norm_setIntegralCLM_le_one` and its agreement
@@ -163,6 +164,16 @@ theorem setAverageLp_apply (s : Set E) (hμs : μ s < ∞)
     (f : Lp F p μ) :
     setAverageLp (𝕜 := 𝕜) s hμs f = ⨍ x in s, f x ∂μ := by
   rw [setAverage_eq, setAverageLp, smul_apply, setIntegralLp_apply]
+
+/-- Averaging an indicator class `𝟙_t y` over `s` multiplies `y` by the proportion
+`μ (t ∩ s) / μ s` of `s` lying in `t`. -/
+theorem setAverageLp_indicatorConstLp (s : Set E) (hμs : μ s < ∞) {t : Set E}
+    (ht : MeasurableSet t) (hμt : μ t ≠ ∞) (y : F) :
+    setAverageLp (𝕜 := 𝕜) s hμs (indicatorConstLp p ht hμt y) =
+      ((μ.real s)⁻¹ * μ.real (t ∩ s)) • y := by
+  rw [setAverageLp_apply, setAverage_eq,
+    integral_congr_ae (ae_restrict_of_ae indicatorConstLp_coeFn), integral_indicator_const _ ht,
+    measureReal_restrict_apply ht, smul_smul]
 
 end Set
 
