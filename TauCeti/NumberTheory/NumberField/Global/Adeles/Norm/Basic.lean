@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Extension
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.IntegralClosure
 public import TauCeti.RingTheory.Ideal.PrimesOver
+public import TauCeti.RingTheory.Norm.Units
 
 import TauCeti.NumberTheory.NumberField.Global.Places.Semilocal
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Tower
@@ -143,8 +144,9 @@ idele of the norm of `a`. -/
 @[simp]
 theorem unitsMap_finiteAdeleNorm_unitEmbedding (a : Lˣ) :
     Units.map (finiteAdeleNorm K L) (FiniteAdeleRing.unitEmbedding (𝓞 L) L a) =
-      FiniteAdeleRing.unitEmbedding (𝓞 K) K (Units.map (Algebra.norm K : L →* K) a) :=
-  Units.ext (finiteAdeleNorm_algebraMap K L (a : L))
+      FiniteAdeleRing.unitEmbedding (𝓞 K) K (Algebra.normUnits K a) := by
+  ext1
+  simp [finiteAdeleNorm_algebraMap]
 
 attribute [local instance] Fintype.ofFinite in
 /-- The norm of a finite adele extended from `K` is its `[L : K]`-th power. -/

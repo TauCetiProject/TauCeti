@@ -62,7 +62,8 @@ theorem coe_comp_unitsMap_finiteAdeleNorm_apply_unitEmbedding
     (AlgebraicInfinityType.embeddingCharacter_baseChange (L := L) (-n)) a)
   rw [MonoidHom.comp_apply, unitsMap_finiteAdeleNorm_unitEmbedding, hθ]
   simpa only [MonoidHom.comp_apply, map_neg, Pi.neg_apply,
-    AlgebraicInfinityType.coe_embeddingCharacter_apply] using h.symm
+    AlgebraicInfinityType.coe_embeddingCharacter_apply, TauCeti.Algebra.coe_normUnits,
+    Units.coe_map, MonoidHom.coe_ofClass] using h.symm
 
 variable (L) in
 /-- **Base change of algebraic Hecke characters**, in the form used by
