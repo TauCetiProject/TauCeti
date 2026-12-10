@@ -110,7 +110,7 @@ theorem norm_coeff_le_one_of_eq_translatedTheta_pow_mul (h : L.IsNormalizedPoint
     have h2 := D.twistedTranslate_neg_comp_neg (v i) θ 0
     rw [he, neg_zero] at h2
     rw [h2, hθ]
-  have htor (i : Fin N) := h.two_pow_succ_mul_div_two_pow_mem ((i : ℕ) + 1)
+  have htor (i : Fin N) := two_pow_succ_mul_div_two_pow_mem h.two_mul_mem ((i : ℕ) + 1)
   -- Where the theta torsion value is a unit, it is nonzero, so `u + t ∉ Λ`.
   have hnot {u : ℂ} (hθu : ‖ι (D.twistedTranslate u θ 0)‖ = 1) : u + t ∉ L.lattice := fun hu ↦ by
     have h0 : D.twistedTranslate u θ 0 = 0 :=
