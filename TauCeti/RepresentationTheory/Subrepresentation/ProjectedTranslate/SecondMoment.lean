@@ -19,7 +19,8 @@ intertwining symmetric projection of `T`, and let `P : V → T` be linear. The s
 for the orthogonal projection onto a subspace commuting with the action. Here it is transported to
 the normalized projected translates `p.normalizedProjectedTranslate P c` of the original source `V`,
 at any nonzero scale `c`: the estimates are made for `Q = a • P ∘ e⁻¹`, with `e : V ≃ S` a choice of
-coordinates and `a` a normalization, and neither `e` nor the scales change the preimage dimensions.
+coordinates and `a` a normalization; changes of source coordinates and nonzero rescalings preserve
+the preimage dimensions.
 
 ## Main results
 
@@ -72,7 +73,8 @@ variable [NormedAddCommGroup S] [InnerProductSpace 𝕜 S] [FiniteDimensional �
 /-- **Spreading of projected translates from a second moment.** Let `p` be an intertwining
 symmetric projection for a unitary action of a finite group, `e : V ≃ S` coordinates, `a` a
 normalization and `Q = a • P ∘ e⁻¹`. If the projected map at `1` is a near isometry with error
-`ε` and `dim (range p) · ∑_g ‖Q† ρ(g) Q‖² ≤ #G (1 + ε) (dim S)²`, then the projected translates
+`ε` and `dim (range p) · ∑_g ‖Q† ρ(g) Q‖_F² ≤ #G (1 + ε) (dim S)²`, with `‖·‖_F` the Frobenius
+norm, then the projected translates
 of `P` at any nonzero scale spread with error `3ε/2`. -/
 theorem isSpread_normalizedProjectedTranslate_of_isNearIsometry (hρ : ∀ g x, ‖ρ g x‖ = ‖x‖)
     (hp : p.toLinearMap.IsSymmetricProjection) (P : V →ₗ[𝕜] T) (e : V ≃ₗ[𝕜] S) {a c : 𝕜}
