@@ -73,8 +73,10 @@ private theorem logDeriv_translatedTheta_eq_logDeriv_twistedTranslate {t : ℂ}
   have h₀ : F 0 ≠ 0 := by
     simpa only [F, ne_eq, D.twistedTranslate_apply_eq_zero_iff, zero_add,
       L.reducedSigma_eq_zero_iff] using ht
-  have heq : F = fun w ↦ F 0 * L.translatedTheta t w :=
-    L.twistedTranslate_reducedSigma_eq_smul_translatedTheta ht
+  have heq : F = fun w ↦ F 0 * L.translatedTheta t w := by
+    funext w
+    simpa only [Pi.smul_apply, smul_eq_mul] using
+      congrFun (L.twistedTranslate_reducedSigma_eq_smul_translatedTheta ht) w
   funext z
   calc
     logDeriv (L.translatedTheta t) z = logDeriv (fun w ↦ F 0 * L.translatedTheta t w) z :=

@@ -34,9 +34,11 @@ theorem logDeriv_twistedTranslate (hf : DifferentiableAt ℂ f (z + t)) (h₀ : 
   have hlin : HasDerivAt (fun w : ℂ ↦ -(D.form t w + D.form t t / 2)) (-D.form t 1) z :=
     ((D.form t).hasDerivAt.add_const (D.form t t / 2)).fun_neg
   have hadd : HasDerivAt (fun w : ℂ ↦ w + t) 1 z := (hasDerivAt_id' z).add_const t
-  rw [funext (D.twistedTranslate_apply t f)]
-  change logDeriv (fun w ↦ exp (-(D.form t w + D.form t t / 2)) * (f ∘ (· + t)) w) z = _
-  rw [TauCeti.logDeriv_cexp_mul (g := f ∘ (· + t)) h₀
+  have htranslate : D.twistedTranslate t f =
+      fun w ↦ exp (-(D.form t w + D.form t t / 2)) * (f ∘ (· + t)) w := by
+    funext w
+    rw [D.twistedTranslate_apply, Function.comp_apply]
+  rw [htranslate, TauCeti.logDeriv_cexp_mul (g := f ∘ (· + t)) h₀
       (hf.comp z hadd.differentiableAt) hlin.differentiableAt,
     hlin.deriv, logDeriv_comp (g := (· + t)) hf hadd.differentiableAt, hadd.deriv, mul_one,
     neg_add_eq_sub]
