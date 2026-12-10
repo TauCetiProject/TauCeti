@@ -56,34 +56,24 @@ theorem exists_polynomial_facet_moment_functional
           (hK : Opens.interior K.closedInterior ≤ Ω),
           (K.faceOpposite i).closedInterior ⊆ frontier (Ω : Set _) →
           ∀ u ∈ w1p0Submodule volume Ω p, L (W1p.restrictL hK u) = 0 := by
-  let F := K.faceOpposite i
-  obtain ⟨g, hg, hmoment⟩ := F.exists_polynomial_integral_mul_eq_eval_euclideanHausdorffMeasure k ha
+  let F : Simplex ℝ (EuclideanSpace ℝ ι) n := K.faceOpposite i
   let T := K.facetTrace (μ := volume) hF hp i
   let μF := (μHE[finrank ℝ (EuclideanSpace ℝ ι) - 1] :
     Measure (EuclideanSpace ℝ ι)).restrict F.closedInterior
   have hμF : μF = μHE[n].restrict F.closedInterior := by
     simp [μF, hF]
   let _ : Fact (1 ≤ p.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p⟩
-  have hgq : MemLp g p.conjExponent μF := by
-    rw [hμF, Measure.euclideanHausdorffMeasure_def, Measure.restrict_smul]
-    exact (F.memLp_hausdorffMeasure_of_mem_polynomialsDegLE hg p.conjExponent).smul_measure_nnreal
-  let L := ((ContinuousLinearMap.mul ℝ ℝ).lpPairing μF p.conjExponent p (hgq.toLp g)).comp T
-  have hL (u : W1p volume (Opens.interior K.closedInterior) p) :
-      L u = ∫ x, g x * T u x ∂μF := by
-    simp only [L, ContinuousLinearMap.comp_apply, ContinuousLinearMap.lpPairing_mul_eq_integral]
-    exact integral_congr_ae (hgq.coeFn_toLp.mono fun x hx ↦ congrArg (· * T u x) hx)
-  refine ⟨g, hg, L, fun u ↦ ?_, fun f hf u hu ↦ ?_, fun _ hK hface u hu ↦ ?_⟩
-  · rw [hL, hμF]
-  · rw [hL]
-    have ht := K.facetTrace_ae_eq_of_continuousOn hF hp i
-      (contDiff_of_mem_polynomialsDegLE (n := 0) hf).continuous.continuousOn hu
-    calc
-      _ = ∫ x, g x * f x ∂μF := integral_congr_ae (ht.mono fun x hx ↦ congrArg (g x * ·) hx)
-      _ = f a := by
-        rw [hμF]
-        simpa only [Nat.add_sub_cancel] using hmoment f hf
-  · have ht := K.facetTrace_restrictL_eq_zero_of_mem_w1p0Submodule
-      hF hp i hK hface hu
-    simp only [L, ContinuousLinearMap.comp_apply, T, ht, map_zero]
+  have hm := F.exists_polynomial_moment_functional k ha _
+      (Measure.addHaarScalarFactor_volume_hausdorffMeasure_ne_zero n) p p.conjExponent
+  -- Transport the moment functional to the measure used by the facet trace.
+  rw [← Measure.euclideanHausdorffMeasure_def, ← hμF] at hm
+  obtain ⟨g, hg, L, hL, hmoment⟩ := hm
+  refine ⟨g, hg, L.comp T, fun u ↦ ?_, fun f hf u hu ↦ ?_, fun _ hK hface u hu ↦ ?_⟩
+  · rw [ContinuousLinearMap.comp_apply, hL]
+    exact congrArg (fun ν : Measure (EuclideanSpace ℝ ι) ↦ ∫ x, g x * T u x ∂ν) hμF
+  · exact hmoment f hf (T u) (K.facetTrace_ae_eq_of_continuousOn hF hp i
+      (contDiff_of_mem_polynomialsDegLE (n := 0) hf).continuous.continuousOn hu)
+  · simp only [ContinuousLinearMap.comp_apply, T,
+      K.facetTrace_restrictL_eq_zero_of_mem_w1p0Submodule hF hp i hK hface hu, map_zero]
 
 end Affine.Simplex

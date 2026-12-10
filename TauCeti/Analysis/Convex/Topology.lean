@@ -12,8 +12,6 @@ public import Mathlib.Topology.Sets.Compacts
 public import TauCeti.Analysis.Convex.Join
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import Mathlib.LinearAlgebra.AffineSpace.FiniteDimensional
-import TauCeti.Analysis.Convex.Combination
-import TauCeti.Analysis.Normed.Affine.Simplex
 import TauCeti.Topology.Algebra.Affine.Span
 
 /-!
@@ -162,18 +160,6 @@ theorem interior_closedInterior_nonempty_iff_affineSpan_eq_top (s : Simplex ℝ 
 theorem interior_closedInterior_nonempty (s : Simplex ℝ E n) (hrank : Module.finrank ℝ E = n) :
     (interior s.closedInterior).Nonempty :=
   s.interior_closedInterior_nonempty_iff_affineSpan_eq_top.mpr (s.affineSpan_eq_top hrank)
-
-/-- Every closed facet of a full-dimensional simplex of positive dimension lies in
-the frontier of the topological interior of the closed simplex. -/
-theorem closedInterior_faceOpposite_subset_frontier_interior_closedInterior
-    (K : Simplex ℝ E (n + 1)) (hE : Module.finrank ℝ E = n + 1) (i : Fin (n + 2)) :
-    (K.faceOpposite i).closedInterior ⊆ frontier (interior K.closedInterior) := by
-  rw [isOpen_interior.frontier_eq,
-    K.convex_closedInterior.closure_interior_eq_closure_of_nonempty_interior
-      (K.interior_closedInterior_nonempty hE),
-    K.isCompact_closedInterior.isClosed.closure_eq,
-    K.interior_closedInterior (K.affineSpan_eq_top hE), K.closedInterior_sdiff_interior]
-  exact subset_iUnion (fun j ↦ (K.faceOpposite j).closedInterior) i
 
 end Affine.Simplex
 

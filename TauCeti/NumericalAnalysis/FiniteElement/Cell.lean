@@ -332,7 +332,9 @@ theorem cellOpen_subset_closedInterior : (K.cellOpen : Set P) ⊆ K.closedInteri
 
 /-- The open cell is bounded. -/
 theorem isBounded_cellOpen : Bornology.IsBounded (K.cellOpen : Set P) :=
-  K.isCompact_closedInterior.isBounded.subset K.cellOpen_subset_closedInterior
+  by
+  rw [coe_cellOpen]
+  exact K.isBounded_interior_closedInterior
 
 /-- The open cell of a simplex of positive dimension spanning the space is its open simplex. -/
 theorem coe_cellOpen_eq_interior [NeZero n] (hK : affineSpan ℝ (range K.points) = ⊤) :

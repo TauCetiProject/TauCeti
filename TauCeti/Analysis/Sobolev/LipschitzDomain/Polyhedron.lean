@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.GraphPatch
-import TauCeti.Topology.MetricSpace.Lipschitz.Finset
+import TauCeti.Analysis.InnerProductSpace.Graph.Affine
 
 /-!
 # Lipschitz domains defined by affine inequalities
@@ -30,44 +30,7 @@ open scoped NNReal InnerProductSpace Topology
 namespace TauCeti
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-  [FiniteDimensional ℝ F] {ι : Type*}
-
-/-- A nonempty finite family of strict affine inequalities with a common increasing
-direction defines an epigraph over the perpendicular hyperplane. -/
-theorem exists_lipschitz_epigraph_of_affineMap {s : Finset ι} (hs : s.Nonempty)
-    (f : ι → F →ᵃ[ℝ] ℝ) {ν : F}
-    (hf : ∀ i ∈ s, 0 < (f i).linear ν) :
-    ∃ (γ : F → ℝ) (G : ℝ≥0), LipschitzWith G γ ∧
-      (∀ z (t : ℝ), γ (z + t • ν) = γ z) ∧
-      ∀ z, (∀ i ∈ s, 0 < f i z) ↔ γ z < ⟪z, ν⟫_ℝ := by
-  have hν : ν ≠ 0 := by
-    obtain ⟨i, hi⟩ := hs
-    intro h
-    simpa [h] using hf i hi
-  let g (i : ι) : F →ᵃ[ℝ] ℝ :=
-    (innerSL ℝ ν).toLinearMap.toAffineMap - (‖ν‖ ^ 2 / (f i).linear ν) • f i
-  have hg (i : ι) (z : F) : g i z =
-      ⟪z, ν⟫_ℝ - (‖ν‖ ^ 2 / (f i).linear ν) * f i z := by
-    simp [g, real_inner_comm ν z]
-  choose C hC using fun i ↦ (g i).lipschitzWith_of_finiteDimensional
-  refine ⟨fun z ↦ s.sup' hs (fun i ↦ g i z), s.sup C,
-    LipschitzWith.finset_sup'_apply hs (fun i hi ↦ (hC i).weaken (Finset.le_sup hi)), ?_, ?_⟩
-  · intro z t
-    apply Finset.sup'_congr hs rfl
-    intro i hi
-    have hlin : (f i).linear ν ≠ 0 := (hf i hi).ne'
-    have hmap : f i (z + t • ν) = t * (f i).linear ν + f i z := by
-      rw [add_comm z, ← vadd_eq_add, AffineMap.map_vadd]
-      simp
-    simp only [hg, hmap, inner_add_left, inner_smul_left, RCLike.conj_to_real,
-      real_inner_self_eq_norm_sq]
-    field_simp
-    ring
-  · intro z
-    rw [Finset.sup'_lt_iff hs]
-    refine forall₂_congr fun i hi ↦ ?_
-    rw [hg, sub_lt_self_iff, mul_pos_iff_of_pos_left (div_pos (sq_pos_of_ne_zero
-      (norm_ne_zero_iff.mpr hν)) (hf i hi))]
+  {ι : Type*}
 
 /-- A region in an (n + 1)-dimensional real inner product space defined by
 finitely many strict affine inequalities is a Lipschitz domain. -/
@@ -75,6 +38,7 @@ theorem isLipschitzDomain_setOf_forall_affineMap_pos [Finite ι] {n : ℕ}
     (hF : finrank ℝ F = n + 1) (f : ι → F →ᵃ[ℝ] ℝ) :
     {z | ∀ i, 0 < f i z}.IsLipschitzDomain (EuclideanSpace ℝ (Fin n)) := by
   classical
+  let : FiniteDimensional ℝ F := .of_finrank_eq_succ hF
   let := Fintype.ofFinite ι
   let Ω : Set F := {z | ∀ i, 0 < f i z}
   have hopen : IsOpen Ω := by
@@ -104,7 +68,8 @@ theorem isLipschitzDomain_setOf_forall_affineMap_pos [Finite ι] {n : ℕ}
     simp only [vsub_eq_sub, hi', sub_zero] at he
     rw [he]
     exact hy i
-  obtain ⟨γ, G, hG, hγ, hgraph⟩ := exists_lipschitz_epigraph_of_affineMap hs f hf
+  obtain ⟨γ, G, hG, hγ, hgraph⟩ := exists_lipschitz_strict_epigraph_of_affineMap hs
+    (fun i ↦ ⟨f i, (f i).continuous_of_finiteDimensional⟩) hf
   have hnear : ∀ᶠ z in 𝓝 x, ∀ i, i ∉ s → 0 < f i z := by
     rw [Filter.eventually_all]
     intro i

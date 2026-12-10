@@ -30,13 +30,14 @@ open Set Module
 namespace Affine.Simplex
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-    [FiniteDimensional ℝ F] {n : ℕ}
+    {n : ℕ}
 
 /-- The interior of a full-dimensional simplex of dimension n + 1 is a Lipschitz domain
 with n-dimensional Euclidean tangential charts. -/
 theorem isLipschitzDomain_interior_closedInterior (K : Simplex ℝ F (n + 1))
     (hF : finrank ℝ F = n + 1) :
     (interior K.closedInterior).IsLipschitzDomain (EuclideanSpace ℝ (Fin n)) := by
+  let : FiniteDimensional ℝ F := .of_finrank_eq_succ hF
   let b := K.affineBasis (K.affineSpan_eq_top hF)
   have hb : interior K.closedInterior = {x | ∀ i, 0 < b.coord i x} := by
     rw [← convexHull_eq_closedInterior, ← K.coe_affineBasis (K.affineSpan_eq_top hF)]
