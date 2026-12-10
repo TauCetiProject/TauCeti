@@ -466,6 +466,14 @@ theorem frameSystem_carrier (p : ℕ) :
     (frameSystem R m).carrier p = unimodularFrames R m (Fin p) :=
   (rfl)
 
+/-- The stabiliser of a frame in `GL m S` is that of its underlying matrix, on which `GL m S`
+acts by left multiplication. -/
+theorem stabilizer_frameSystem {S : Type*} [CommRing S] {p : ℕ}
+    (A : (frameSystem S m).carrier p) :
+    MulAction.stabilizer (GL m S) A = MulAction.stabilizer (GL m S) (A : Matrix m (Fin p) S) := by
+  ext g
+  simp [MulAction.mem_stabilizer_iff, Subtype.ext_iff]
+
 variable (R m) in
 /-- The unimodular frames of `Rᵐ ⊕ R` whose vectors lie in the affine hyperplane `Rᵐ + e_*`, the
 last coordinate of each being `1`, with `g : GL m R` acting through `diag(g, 1)`. -/
