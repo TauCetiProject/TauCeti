@@ -56,11 +56,6 @@ open YoungDiagram
 
 variable {inner outer : YoungDiagram} {c : ℕ × ℕ}
 
-/-- The number of skew cells is the difference of the sizes of the two diagrams. -/
-private theorem card_cells_sdiff (h : inner ≤ outer) :
-    Fintype.card ↥(outer.cells \ inner.cells) = outer.card - inner.card := by
-  rw [Fintype.card_coe, Finset.card_sdiff_of_subset (cells_subset_iff.mpr h)]
-
 /-! ### The cell carrying the largest label -/
 
 /-- The cell of a standard tableau of a nonempty skew shape `outer / inner` that carries the
@@ -115,18 +110,6 @@ theorem isCorner_maxCell (h : inner.card < outer.card) (T : SkewStandardYoungTab
 
 /-! ### Deleting the corner carrying the largest label -/
 
-/-- A skew cell of `(outer - c) / inner` is a skew cell of `outer / inner`. -/
-private theorem mem_sdiff_of_mem_erase {d : ℕ × ℕ} (hd : d ∈ (outer.erase c).cells \ inner.cells) :
-    d ∈ outer.cells \ inner.cells :=
-  Finset.mem_sdiff.mpr ⟨mem_of_mem_erase (Finset.mem_sdiff.mp hd).1, (Finset.mem_sdiff.mp hd).2⟩
-
-/-- A skew cell of `outer / inner` other than `c` is a skew cell of `(outer - c) / inner`. -/
-private theorem mem_erase_sdiff (hc : outer.IsCorner c) {d : ℕ × ℕ}
-    (hd : d ∈ outer.cells \ inner.cells) (hdc : d ≠ c) :
-    d ∈ (outer.erase c).cells \ inner.cells :=
-  Finset.mem_sdiff.mpr ⟨hc.mem_erase_iff.mpr ⟨(Finset.mem_sdiff.mp hd).1, hdc⟩,
-    (Finset.mem_sdiff.mp hd).2⟩
-
 /-- Erasing a corner of the outer diagram outside the inner one removes one skew cell. -/
 private theorem card_sub_card_erase (hc : outer.IsCorner c) (hle : inner ≤ outer.erase c) :
     outer.card - inner.card = (outer.erase c).card - inner.card + 1 := by
@@ -140,13 +123,14 @@ private theorem restrict_lt (hc : outer.IsCorner c) (T : SkewStandardYoungTablea
     (hci : c ∉ inner)
     (hT : (T ⟨c, Finset.mem_sdiff.mpr ⟨hc.mem, hci⟩⟩).val + 1 = outer.card - inner.card)
     (d : ↥((outer.erase c).cells \ inner.cells)) :
-    (T ⟨d.val, mem_sdiff_of_mem_erase d.property⟩).val < (outer.erase c).card - inner.card := by
-  have hne : T ⟨d.val, mem_sdiff_of_mem_erase d.property⟩ ≠
+    (T ⟨d.val, mem_sdiff_of_mem_erase_sdiff d.property⟩).val <
+      (outer.erase c).card - inner.card := by
+  have hne : T ⟨d.val, mem_sdiff_of_mem_erase_sdiff d.property⟩ ≠
       T ⟨c, Finset.mem_sdiff.mpr ⟨hc.mem, hci⟩⟩ := fun h =>
     (hc.mem_erase_iff.mp (Finset.mem_sdiff.mp d.property).1).2
       (congrArg Subtype.val (T.bijective.injective h))
   have := Fin.val_ne_of_ne hne
-  have := (T ⟨d.val, mem_sdiff_of_mem_erase d.property⟩).isLt
+  have := (T ⟨d.val, mem_sdiff_of_mem_erase_sdiff d.property⟩).isLt
   have := card_sub_card_erase hc (le_erase_of_notMem T.le hci)
   omega
 
@@ -159,16 +143,17 @@ noncomputable def restrict (hc : outer.IsCorner c) (T : SkewStandardYoungTableau
     SkewStandardYoungTableau inner (outer.erase c) where
   le := le_erase_of_notMem T.le hci
   labeling := Equiv.ofBijective
-    (fun d => ⟨(T ⟨d.val, mem_sdiff_of_mem_erase d.property⟩).val, restrict_lt hc T hci hT d⟩) <|
+    (fun d => ⟨(T ⟨d.val, mem_sdiff_of_mem_erase_sdiff d.property⟩).val,
+      restrict_lt hc T hci hT d⟩) <|
     (Fintype.bijective_iff_injective_and_card _).mpr
       ⟨fun a b hab => by
-        have h : T ⟨a.val, mem_sdiff_of_mem_erase a.property⟩ =
-            T ⟨b.val, mem_sdiff_of_mem_erase b.property⟩ := by
+        have h : T ⟨a.val, mem_sdiff_of_mem_erase_sdiff a.property⟩ =
+            T ⟨b.val, mem_sdiff_of_mem_erase_sdiff b.property⟩ := by
           have hab' := congrArg Fin.val hab
           exact Fin.ext hab'
         have hv := congrArg Subtype.val (T.bijective.injective h)
         exact Subtype.ext hv, by
-        rw [card_cells_sdiff (le_erase_of_notMem T.le hci), Fintype.card_fin]⟩
+        rw [Fintype.card_coe, card_cells_sdiff (le_erase_of_notMem T.le hci), Fintype.card_fin]⟩
   row_strict' a b hi hj := T.row_strict _ _ hi hj
   col_strict' a b hj hi := T.col_strict _ _ hj hi
 
@@ -177,8 +162,8 @@ noncomputable def restrict (hc : outer.IsCorner c) (T : SkewStandardYoungTableau
 theorem restrict_apply_val (hc : outer.IsCorner c) (T : SkewStandardYoungTableau inner outer)
     (hci : c ∉ inner)
     (hT : (T ⟨c, Finset.mem_sdiff.mpr ⟨hc.mem, hci⟩⟩).val + 1 = outer.card - inner.card)
-    (d : ↥((outer.erase c).cells \ inner.cells)) (hd : d.val ∈ outer.cells \ inner.cells) :
-    (restrict hc T hci hT d).val = (T ⟨d.val, hd⟩).val :=
+    (d : ↥((outer.erase c).cells \ inner.cells)) :
+    (restrict hc T hci hT d).val = (T ⟨d.val, mem_sdiff_of_mem_erase_sdiff d.property⟩).val :=
   (rfl)
 
 /-! ### Restoring a corner with the largest label -/
@@ -195,8 +180,8 @@ private def extendLabel (hc : outer.IsCorner c)
   if hd : d.val = c then
     ⟨(outer.erase c).card - inner.card, by have := card_sub_card_erase hc U.le; omega⟩
   else
-    ⟨(U ⟨d.val, mem_erase_sdiff hc d.property hd⟩).val, by
-      have := (U ⟨d.val, mem_erase_sdiff hc d.property hd⟩).isLt
+    ⟨(U ⟨d.val, hc.mem_erase_sdiff d.property hd⟩).val, by
+      have := (U ⟨d.val, hc.mem_erase_sdiff d.property hd⟩).isLt
       have := card_sub_card_erase hc U.le
       omega⟩
 
@@ -208,7 +193,7 @@ private theorem extendLabel_of_eq (hc : outer.IsCorner c)
 private theorem extendLabel_of_ne (hc : outer.IsCorner c)
     (U : SkewStandardYoungTableau inner (outer.erase c)) (d : ↥(outer.cells \ inner.cells))
     (hd : d.val ≠ c) :
-    (extendLabel hc U d).val = (U ⟨d.val, mem_erase_sdiff hc d.property hd⟩).val := by
+    (extendLabel hc U d).val = (U ⟨d.val, hc.mem_erase_sdiff d.property hd⟩).val := by
   rw [extendLabel, dite_eq_right hd]
 
 /-- Restoring the corner labels distinct skew cells by distinct labels. -/
@@ -220,10 +205,10 @@ private theorem extendLabel_injective (hc : outer.IsCorner c)
   by_cases ha : a.val = c <;> by_cases hb : b.val = c
   · exact Subtype.ext (ha.trans hb.symm)
   · rw [extendLabel_of_eq hc U a ha, extendLabel_of_ne hc U b hb] at hv
-    have := (U ⟨b.val, mem_erase_sdiff hc b.property hb⟩).isLt
+    have := (U ⟨b.val, hc.mem_erase_sdiff b.property hb⟩).isLt
     omega
   · rw [extendLabel_of_ne hc U a ha, extendLabel_of_eq hc U b hb] at hv
-    have := (U ⟨a.val, mem_erase_sdiff hc a.property ha⟩).isLt
+    have := (U ⟨a.val, hc.mem_erase_sdiff a.property ha⟩).isLt
     omega
   · rw [extendLabel_of_ne hc U a ha, extendLabel_of_ne hc U b hb] at hv
     have hv' := congrArg Subtype.val (U.bijective.injective (Fin.ext hv))
@@ -235,8 +220,8 @@ weakly after the corner is the corner itself, which carries the largest label. -
 private theorem extendLabel_lt (hc : outer.IsCorner c)
     (U : SkewStandardYoungTableau inner (outer.erase c)) (a b : ↥(outer.cells \ inner.cells))
     (hab : a.val ≤ b.val) (hne : a.val ≠ b.val)
-    (hU : ∀ (ha : a.val ≠ c) (hb : b.val ≠ c), U ⟨a.val, mem_erase_sdiff hc a.property ha⟩ <
-      U ⟨b.val, mem_erase_sdiff hc b.property hb⟩) :
+    (hU : ∀ (ha : a.val ≠ c) (hb : b.val ≠ c), U ⟨a.val, hc.mem_erase_sdiff a.property ha⟩ <
+      U ⟨b.val, hc.mem_erase_sdiff b.property hb⟩) :
     extendLabel hc U a < extendLabel hc U b := by
   have ha : a.val ≠ c := fun h => hne (h.trans
     (hc.eq_of_le (Finset.mem_sdiff.mp b.property).1 (h ▸ hab)).symm)
@@ -256,7 +241,7 @@ noncomputable def extend (hc : outer.IsCorner c)
   le := U.le.trans (erase_le outer c)
   labeling := Equiv.ofBijective (extendLabel hc U) <|
     (Fintype.bijective_iff_injective_and_card _).mpr ⟨extendLabel_injective hc U, by
-      rw [card_cells_sdiff (U.le.trans (erase_le outer c)), Fintype.card_fin]⟩
+      rw [Fintype.card_coe, card_cells_sdiff (U.le.trans (erase_le outer c)), Fintype.card_fin]⟩
   row_strict' a b hi hj := extendLabel_lt hc U a b (Prod.le_def.mpr ⟨hi.le, hj.le⟩)
     (fun h => hj.ne (congrArg Prod.snd h)) fun _ _ => U.row_strict _ _ hi hj
   col_strict' a b hj hi := extendLabel_lt hc U a b (Prod.le_def.mpr ⟨hi.le, hj.le⟩)
@@ -284,8 +269,7 @@ theorem restrict_extend (hc : outer.IsCorner c)
       outer.card - inner.card) :
     restrict hc (extend hc U) hci hT = U :=
   ext fun d => Fin.ext <| by
-    rw [restrict_apply_val _ _ _ _ _ (mem_sdiff_of_mem_erase d.property),
-      extend_apply_val_of_mem _ _ _ d.property]
+    rw [restrict_apply_val, extend_apply_val_of_mem _ _ _ d.property]
 
 /-- Restoring the deleted corner gives back the original tableau. -/
 @[simp]
@@ -301,8 +285,8 @@ theorem extend_restrict (hc : outer.IsCorner c) (T : SkewStandardYoungTableau in
     have hT' : (T ⟨d, hd'⟩).val + 1 = outer.card - inner.card := hT
     have := card_sub_card_erase hc (le_erase_of_notMem T.le hci)
     omega
-  · rw [extend_apply_val_of_mem _ _ _ (mem_erase_sdiff hc d.property hd),
-      restrict_apply_val _ _ _ _ _ d.property]
+  · rw [extend_apply_val_of_mem _ _ _ (hc.mem_erase_sdiff d.property hd),
+      restrict_apply_val]
 
 /-! ### The corner decomposition -/
 
@@ -334,7 +318,8 @@ private noncomputable def cornerFiberEquiv (h : inner.card < outer.card)
 The forward map sends a corner `c` of `outer` and a standard tableau of shape `(outer - c) / inner`
 to the tableau obtained by restoring `c` with the largest label
 (`TauCeti.SkewStandardYoungTableau.sigmaCornerEquiv_apply`). Its inverse reads off the corner
-carrying the largest label and deletes it. -/
+carrying the largest label and deletes it
+(`TauCeti.SkewStandardYoungTableau.sigmaCornerEquiv_symm_apply`). -/
 noncomputable def sigmaCornerEquiv (h : inner.card < outer.card) :
     (Σ c : {c : ℕ × ℕ // c ∈ outer.corners},
       SkewStandardYoungTableau inner (outer.erase c.val)) ≃
@@ -348,6 +333,17 @@ theorem sigmaCornerEquiv_apply (h : inner.card < outer.card)
     (U : SkewStandardYoungTableau inner (outer.erase c.val)) :
     sigmaCornerEquiv h ⟨c, U⟩ = extend (mem_corners.mp c.property) U :=
   (rfl)
+
+/-- The inverse of the corner decomposition reads off the corner carrying the largest label and
+deletes it. -/
+@[simp]
+theorem sigmaCornerEquiv_symm_apply (h : inner.card < outer.card)
+    (T : SkewStandardYoungTableau inner outer) :
+    (sigmaCornerEquiv h).symm T =
+      ⟨⟨maxCell h T, mem_corners.mpr (isCorner_maxCell h T)⟩,
+        restrict (isCorner_maxCell h T) T (Finset.mem_sdiff.mp (maxCell_mem_sdiff h T)).2
+          (apply_maxCell h T)⟩ := by
+  rw [Equiv.symm_apply_eq, sigmaCornerEquiv_apply, extend_restrict]
 
 /-- **The corner recursion for standard skew tableaux**: when `outer` has more cells than `inner`,
 the standard tableaux of shape `outer / inner` are counted by the corner `c` of `outer` carrying
