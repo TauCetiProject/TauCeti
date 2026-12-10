@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import TauCeti.MeasureTheory.OptimalTransport.MetricMeasure.GromovProkhorov
-public import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # The Gromov–Hausdorff–Prokhorov cost of a metric coupling
@@ -25,16 +23,18 @@ Lévy–Prokhorov edistance between the two pushed measures, both computed for t
 sum; Miermont takes the maximum, within a factor `2`. Points outside the supports of the measures
 count through the Hausdorff term.
 
-* The general formula `Metric.hausdorffEDist_range_eq_max` for the Hausdorff edistance of two
-  ranges, from `TauCeti.Topology.MetricSpace.HausdorffDistance`, expresses the Hausdorff term of a
-  metric coupling as `max (⨆ x, ⨅ y, f x y) (⨆ y, ⨅ x, f x y)`
-  (`TauCeti.IsMetricCoupling.hausdorffEDist_range_inl_inr`).
+* The Hausdorff term of a composite coupling is at most the sum of those for the two couplings
+  (`TauCeti.IsMetricCoupling.hausdorffEDist_comp_le`), and, when the open sets of the middle
+  space are measurable, its Lévy–Prokhorov term is at most the sum of the two Lévy–Prokhorov
+  terms (`TauCeti.IsMetricCoupling.levyProkhorovEDist_map_inl_inr_comp_le`).
 * Isometric embeddings `T`, `S` into any common space with measurable open sets induce a metric
   coupling whose cost is at most the cost computed in that space
   (`TauCeti.ghpCost_of_isometry_le`), so allowing arbitrary common spaces would not lower the
   infimum of the costs (Abraham–Delmas–Hoscheit, Lemma 4.1).
 * For the coupling of a space with itself by its own distance, the cost is the Lévy–Prokhorov
   edistance (`TauCeti.ghpCost_isMetricCoupling_edist`).
+* Gluing two couplings along a middle space whose open sets are measurable has cost at most the
+  sum of their costs (`TauCeti.ghpCost_comp_le`).
 
 ## Main definitions
 
@@ -44,8 +44,10 @@ count through the Hausdorff term.
 ## References
 
 * R. Abraham, J.-F. Delmas and P. Hoscheit, *A note on the Gromov–Hausdorff–Prokhorov distance
-  between (locally) compact metric measure spaces*, Electron. J. Probab. 18 (2013), paper no. 14,
-  (6), p. 4, and Lemma 4.1, pp. 6–7.
+  between (locally) compact metric measure spaces*, Electron. J. Probab. 18 (2013), paper
+  no. 14; read in arXiv:1202.5464v1, whose page and equation numbers are used here:
+  (6), p. 4, Lemma 4.1, pp. 6–7, and Lemma 4.2, (12), p. 7, for
+  `TauCeti.ghpCost_comp_le`.
 * G. Miermont, *Tessellations of random maps of arbitrary genus*, Ann. Sci. Éc. Norm. Supér. 42
   (2009), 725–781, §6.2.
 * A. Greven, P. Pfaffelhuber and A. Winter, *Convergence in distribution of random metric measure
@@ -88,17 +90,6 @@ theorem ghpCost_def [PseudoEMetricSpace X] [MeasurableSpace X] [PseudoEMetricSpa
         levyProkhorovEDist (μ.map Sum.inl) (ν.map Sum.inr) :=
   (rfl)
 
-/-- **The Hausdorff term of a metric coupling.** In `X ⊕ Y` glued by `f`, the Hausdorff edistance
-between the two carriers is `max (⨆ x, ⨅ y, f x y) (⨆ y, ⨅ x, f x y)`. -/
-theorem IsMetricCoupling.hausdorffEDist_range_inl_inr [PseudoEMetricSpace X]
-    [PseudoEMetricSpace Y] {f : X → Y → ℝ≥0∞} (hf : IsMetricCoupling f) :
-    letI := hf.pseudoEMetricSpace
-    hausdorffEDist (range (Sum.inl : X → X ⊕ Y)) (range Sum.inr) =
-      max (⨆ x, ⨅ y, f x y) (⨆ y, ⨅ x, f x y) := by
-  let := hf.pseudoEMetricSpace
-  rw [hausdorffEDist_range_eq_max]
-  simp only [hf.pseudoEMetricSpace_edist_inl_inr]
-
 /-- **Common isometric embeddings.** Isometric embeddings `T` and `S` into a common space whose
 open sets are measurable induce a metric coupling whose cost is at most the Hausdorff edistance of
 the images plus the Lévy–Prokhorov edistance of the pushed measures, for a.e.-measurable `T`
@@ -128,5 +119,17 @@ theorem ghpCost_isMetricCoupling_edist [PseudoEMetricSpace X] [MeasurableSpace X
     constructor <;> simp only [ENNReal.iSup_eq_zero] <;> intro x <;>
       exact nonpos_iff_eq_zero.mp ((iInf_le _ x).trans_eq (edist_self x))
   rw [hH, zero_add, levyProkhorovEDist_map_inl_inr_isMetricCoupling_edist]
+
+/-- Gluing two metric couplings along a middle space whose open sets are measurable has
+Gromov–Hausdorff–Prokhorov cost at most the sum of their costs
+(Abraham–Delmas–Hoscheit, arXiv:1202.5464v1, Lemma 4.2, (12), p. 7). -/
+theorem ghpCost_comp_le [PseudoEMetricSpace X] [MeasurableSpace X] [PseudoEMetricSpace Y]
+    [MeasurableSpace Y] [OpensMeasurableSpace Y] [PseudoEMetricSpace Z] [MeasurableSpace Z]
+    {f : X → Y → ℝ≥0∞} {g : Y → Z → ℝ≥0∞} (hf : IsMetricCoupling f)
+    (hg : IsMetricCoupling g) (μ : Measure X) (ν : Measure Y) (ρ : Measure Z) :
+    ghpCost (hf.comp hg) μ ρ ≤ ghpCost hf μ ν + ghpCost hg ν ρ := by
+  simp only [ghpCost_def]
+  exact add_le_add (hf.hausdorffEDist_comp_le hg)
+    (hf.levyProkhorovEDist_map_inl_inr_comp_le hg μ ν ρ) |>.trans_eq (add_add_add_comm _ _ _ _)
 
 end TauCeti

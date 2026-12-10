@@ -6,28 +6,27 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
-public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 public import Mathlib.Probability.Martingale.OptionalSampling
 public import TauCeti.Probability.Process.TwoSidedStopping
+import TauCeti.Probability.Martingale.OnCover.Stopping
 
 /-!
-# Norm bounds for stopped and started martingales
+# Norm bounds for bounded optional sampling
 
 For a Banach-valued martingale on a σ-finite filtration indexed by a first-countable linear
 order, optional sampling at a countable-range stopping time between two constants contracts
-every `Lᵖ` seminorm, `1 ≤ p ≤ ∞`.
+every `Lᵖ` seminorm, `1 ≤ p ≤ ∞`. The deterministic lower bound makes the stopping σ-algebra
+σ-finite, so the stopped value is a conditional expectation of the terminal value.
 
-For an integer-indexed martingale, stopping before a terminal time contracts every `Lᵖ`
-seminorm (`MeasureTheory.Martingale.eLpNorm_stoppedProcess_le_int`). The measure may be infinite
-and the stopping time, with values in `WithTop ℤ`, need not have a deterministic lower bound. In
-particular, its stopping σ-algebra need not be σ-finite. Lower truncation of the stopping time
-gives bounded optional sampling, and Fatou removes the truncation, including at `p = ∞`.
+On a countable time order no lower bound is needed: sampling a martingale on a cover at any
+stopping time bounded above contracts `Lᵖ`, and stopping or starting costs at most a factor two
+(`TauCeti.MartingaleOnCover.eLpNorm_stoppedValue_le` and the lemmas after it).
 
-The same holds for two-sided stopping times, which may also equal `−∞`
+The same holds on `ℤ` for two-sided stopping times, which may also equal `−∞`
 (`TauCeti.IsTwoSidedStoppingTime`), and the stopped path `TauCeti.stoppedPath τ u f`, provided
 the value `u` used on `{τ = ⊥}` is the a.e. limit of the martingale at `−∞` there
 (`MeasureTheory.Martingale.eLpNorm_stoppedPath_le`): clamp `τ` below at a deterministic time `a`
-and let `a → −∞`, again by Fatou. The difference of two stopped paths costs at most twice the
+and let `a → −∞`, by Fatou. The difference of two stopped paths costs at most twice the
 terminal seminorm (`MeasureTheory.Martingale.eLpNorm_stoppedPath_sub_stoppedPath_le`); this
 covers starting a martingale, or a stopped martingale, at a stopping time
 (`MeasureTheory.Martingale.eLpNorm_sub_stoppedPath_le`,
@@ -77,56 +76,6 @@ theorem Martingale.eLpNorm_stoppedValue_le_of_bounds (hf : Martingale f ℱ μ)
 
 end BoundedBelow
 
-section Int
-
-variable {ℱ : Filtration ℤ m} [SigmaFiniteFiltration μ ℱ]
-  {f : ℤ → Ω → E} {τ σ : Ω → WithTop ℤ} {s t : ℤ} {p : ℝ≥0∞}
-
-/-- On an integer-indexed σ-finite filtration, sampling before `t` contracts the `Lᵖ` seminorm
-for `1 ≤ p ≤ ∞`, without a lower bound on the stopping time or σ-finiteness of its σ-algebra. -/
-theorem Martingale.eLpNorm_stoppedValue_le_of_le_const_int (hf : Martingale f ℱ μ)
-    (hτ : IsStoppingTime ℱ τ) (ht : ∀ ω, τ ω ≤ t) (hp : 1 ≤ p) :
-    eLpNorm (stoppedValue f τ) p μ ≤ eLpNorm (f t) p μ := by
-  let ρ (n : ℕ) (ω : Ω) : WithTop ℤ := max ((t - (n : ℤ) : ℤ) : WithTop ℤ) (τ ω)
-  have hρ (n : ℕ) : IsStoppingTime ℱ (ρ n) :=
-    (isStoppingTime_const ℱ (t - (n : ℤ))).max hτ
-  have hm (n : ℕ) : AEStronglyMeasurable (stoppedValue f (ρ n)) μ :=
-    ((hf.stronglyAdapted.stronglyMeasurable_stoppedValue_of_countable_range
-      (hρ n) (to_countable _)).mono (hρ n).measurableSpace_le).aestronglyMeasurable
-  have hb (n : ℕ) (ω : Ω) : ρ n ω ≤ t := by
-    exact max_le (by exact_mod_cast sub_le_self t (Int.natCast_nonneg n)) (ht ω)
-  refine Lp.eLpNorm_le_of_ae_tendsto (u := atTop) (f := fun n ↦ stoppedValue f (ρ n))
-    (.of_forall fun n ↦ hf.eLpNorm_stoppedValue_le_of_bounds (hρ n) (to_countable _)
-      (fun ω ↦ le_max_left _ _) (hb n) hp) hm
-    ((hf.stronglyAdapted.stronglyMeasurable_stoppedValue_of_countable_range hτ
-      (to_countable _)).mono hτ.measurableSpace_le).aestronglyMeasurable ?_
-  -- Every path is eventually unchanged by the lower truncation.
-  refine .of_forall fun ω ↦ tendsto_const_nhds.congr' ?_
-  have hne : τ ω ≠ ⊤ := ne_top_of_le_ne_top WithTop.coe_ne_top (ht ω)
-  lift τ ω to ℤ using hne with k hk
-  filter_upwards [eventually_ge_atTop (t - k).natAbs] with n hn
-  have hnk : t - (n : ℤ) ≤ k := by omega
-  simp only [stoppedValue, ρ, ← hk, max_eq_right (WithTop.coe_le_coe.mpr hnk)]
-
-/-- A terminal `Lᵖ` bound gives `Lᵖ` membership at every stopping time bounded above by that
-terminal time, even if the stopping time has no deterministic lower bound. -/
-theorem Martingale.memLp_stoppedValue_of_le_const_int (hf : Martingale f ℱ μ)
-    (hτ : IsStoppingTime ℱ τ) (ht : ∀ ω, τ ω ≤ t) (hp : 1 ≤ p)
-    (hft : MemLp (f t) p μ) : MemLp (stoppedValue f τ) p μ := by
-  exact memLp_iff.mpr
-    ((hf.eLpNorm_stoppedValue_le_of_le_const_int hτ ht hp).trans_lt hft.eLpNorm_lt_top)
-
-/-- Stopping an integer-indexed martingale at time `s ≤ t` has `Lᵖ` seminorm at most that
-of its terminal value at `t`. Both infinite measure and `p = ∞` are allowed. -/
-theorem Martingale.eLpNorm_stoppedProcess_le_int (hf : Martingale f ℱ μ)
-    (hτ : IsStoppingTime ℱ τ) (hst : s ≤ t) (hp : 1 ≤ p) :
-    eLpNorm (stoppedProcess f τ s) p μ ≤ eLpNorm (f t) p μ := by
-  rw [stoppedProcess_eq_stoppedValue]
-  exact hf.eLpNorm_stoppedValue_le_of_le_const_int ((isStoppingTime_const ℱ s).min hτ)
-    (fun ω ↦ (min_le_left _ _).trans (WithTop.coe_le_coe.mpr hst)) hp
-
-end Int
-
 section TwoSided
 
 variable {ℱ : Filtration ℤ m} [SigmaFiniteFiltration μ ℱ] {f : ℤ → Ω → E} {u : Ω → E}
@@ -141,7 +90,7 @@ theorem Martingale.eLpNorm_stoppedPath_le (hf : Martingale f ℱ μ)
     (hp : 1 ≤ p) : eLpNorm (stoppedPath τ u f s) p μ ≤ eLpNorm (f t) p μ := by
   have hρ (a : ℤ) := hτ.isStoppingTime_max_unbotD a
   exact Lp.eLpNorm_le_of_ae_tendsto (u := atBot)
-    (.of_forall fun a ↦ hf.eLpNorm_stoppedProcess_le_int (hρ a) hst hp)
+    (.of_forall fun a ↦ hf.martingaleOnCover.eLpNorm_stoppedProcess_le (hρ a) hst hp)
     (fun a ↦ ((hf.stronglyAdapted.stoppedProcess_of_countable_range (hρ a) (to_countable _)
       s).mono (ℱ.le s)).aestronglyMeasurable)
     (hf.stronglyAdapted.aestronglyMeasurable_stoppedPath hτ (to_countable _) hu s)

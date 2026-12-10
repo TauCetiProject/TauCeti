@@ -90,59 +90,6 @@ end leftAdjointDoubleCategory
 
 namespace rightAdjointDoubleCategory
 
-private theorem mates_map_reduceCellEquiv_heq
-    (β : (rightAdjointDoubleCategory B).Cell p q l r) :
-    (matesDoubleIso B).hom.map
-        ((leftAdjointDoubleCategory.representation B).reduceCellEquiv p q l r
-          ((matesDoubleIso B).inv.map β)) ≍
-      (representation B).reduceCellEquiv p q l r β := by
-  let α : (leftAdjointDoubleCategory B).Cell p q l r := (matesDoubleIso B).inv.map β
-  have hβ : (matesDoubleIso B).hom.map α = β := mates_map_inv_map β
-  have hmap := (representedMatesDoubleIso B).hom.mapSquare_reduceCellEquiv α
-  rw [ImplicitDoubleFunctor.mapSquare_def] at hmap
-  have h1 : (matesDoubleIso B).hom.map
-      ((leftAdjointDoubleCategory.representation B).reduceCellEquiv p q l r α) ≍
-      (representedMatesDoubleIso B).hom.map
-        ((leftAdjointDoubleCategory.representation B).reduceCellEquiv p q l r α) := by
-    rw [representedMatesDoubleIso_hom_toImplicitDoubleFunctor]
-    -- The represented mates functor has exactly the same underlying cell map.
-    rfl
-  have h2 : (representedMatesDoubleIso B).hom.map
-      ((leftAdjointDoubleCategory.representation B).reduceCellEquiv p q l r α) ≍
-      (representation B).reduceCellEquiv
-        ((representedMatesDoubleIso B).hom.hMap p)
-        ((representedMatesDoubleIso B).hom.hMap q)
-        ((representedMatesDoubleIso B).hom.vMap l)
-        ((representedMatesDoubleIso B).hom.vMap r)
-        ((representedMatesDoubleIso B).hom.map α) :=
-    (DoubleCategoryStruct.Cell.cast_heq
-      (D := (rightAdjointDoubleCategory B).toDoubleCategoryStruct) _ _ _ _ _).symm.trans
-      ((heq_of_eq hmap).trans
-        (DoubleCategoryStruct.Cell.cast_heq
-          (D := (rightAdjointDoubleCategory B).toDoubleCategoryStruct) _ _ _ _ _))
-  have h3 : (representation B).reduceCellEquiv
-      ((representedMatesDoubleIso B).hom.hMap p)
-      ((representedMatesDoubleIso B).hom.hMap q)
-      ((representedMatesDoubleIso B).hom.vMap l)
-      ((representedMatesDoubleIso B).hom.vMap r)
-      ((representedMatesDoubleIso B).hom.map α) ≍
-      (representation B).reduceCellEquiv p q l r β := by
-    rw [← hβ]
-    have hfn : (representedMatesDoubleIso B).hom.toImplicitDoubleFunctor = matesFunctor B :=
-      representedMatesDoubleIso_hom_toImplicitDoubleFunctor B
-    -- Rewrite the underlying implicit double functor along `hfn` so boundary maps compute.
-    change (representation B).reduceCellEquiv
-      ((representedMatesDoubleIso B).hom.toImplicitDoubleFunctor.hMap p)
-      ((representedMatesDoubleIso B).hom.toImplicitDoubleFunctor.hMap q)
-      ((representedMatesDoubleIso B).hom.toImplicitDoubleFunctor.vMap l)
-      ((representedMatesDoubleIso B).hom.toImplicitDoubleFunctor.vMap r)
-      ((representedMatesDoubleIso B).hom.toImplicitDoubleFunctor.map α) ≍
-      (representation B).reduceCellEquiv p q l r ((matesDoubleIso B).hom.map α)
-    rw [hfn]
-    -- Mates fixes objects and paths by definition; only its cell map is nonidentity.
-    rfl
-  exact h1.trans (h2.trans h3)
-
 /-- Reducing all four path boundaries of a right-adjoint square acts only by equality
 transports between evaluated paths and their representing generators. -/
 theorem reduceCellEquiv_apply
@@ -158,7 +105,7 @@ theorem reduceCellEquiv_apply
   let α : (leftAdjointDoubleCategory B).Cell p q l r := (matesDoubleIso B).inv.map β
   have hβ : (matesDoubleIso B).hom.map α = β := mates_map_inv_map β
   apply eq_of_heq
-  refine (mates_map_reduceCellEquiv_heq β).symm.trans ?_
+  refine ((mates_map_reduceCellEquiv_heq α).trans (by rw [hβ])).symm.trans ?_
   have hm :=
     (mates_map ((leftAdjointDoubleCategory.representation B).reduceCellEquiv p q l r α)).trans
       (congrArg _ (leftAdjointDoubleCategory.cellEquiv_reduceCellEquiv α))
