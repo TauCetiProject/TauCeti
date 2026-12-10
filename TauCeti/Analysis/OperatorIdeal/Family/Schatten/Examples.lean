@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Diagonal
-import TauCeti.Analysis.PSeries.Alternating
+import TauCeti.Analysis.PSeries
 import TauCeti.Analysis.PSeries.Shifted
 import Mathlib.NumberTheory.ZetaValues
 

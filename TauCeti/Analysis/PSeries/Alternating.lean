@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 import Mathlib.NumberTheory.ZetaValues
+import TauCeti.Analysis.PSeries
 
 /-!
 # The alternating series of reciprocal squares
@@ -19,7 +20,6 @@ sum over odd `n`, which is one half of `π ^ 2 / 6`.
 
 ## Main statements
 
-* `TauCeti.hasSum_one_div_add_one_sq`: `∑_{n ≥ 0} 1 / (n + 1) ^ 2 = π ^ 2 / 6`.
 * `TauCeti.summable_norm_neg_one_pow_div_add_one_sq`: the series is absolutely summable.
 * `TauCeti.hasSum_neg_one_pow_div_add_one_sq`: `∑_{n ≥ 0} (-1) ^ n / (n + 1) ^ 2 = π ^ 2 / 12`.
 
@@ -35,12 +35,6 @@ public section
 open Real
 
 namespace TauCeti
-
-/-- **Reciprocal squares from one.** `∑_{n ≥ 0} 1 / (n + 1) ^ 2 = π ^ 2 / 6`. This is
-Mathlib's `hasSum_zeta_two` with the index shifted by one. -/
-theorem hasSum_one_div_add_one_sq :
-    HasSum (fun n : ℕ ↦ 1 / ((n : ℝ) + 1) ^ 2) (π ^ 2 / 6) := by
-  simpa using (hasSum_nat_add_iff' 1).2 hasSum_zeta_two
 
 /-- The alternating series `∑_{n ≥ 0} (-1) ^ n / (n + 1) ^ 2` is absolutely summable. -/
 theorem summable_norm_neg_one_pow_div_add_one_sq :

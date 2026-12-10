@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Normed.Group.Tannery
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.EulerSineProd
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
-import TauCeti.Analysis.PSeries.Alternating
+import TauCeti.Analysis.PSeries
 
 /-!
 # Euler's evaluation of the all-two multiple zeta values
