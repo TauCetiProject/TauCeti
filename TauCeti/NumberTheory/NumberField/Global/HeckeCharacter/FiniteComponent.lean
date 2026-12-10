@@ -10,7 +10,6 @@ public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Shift
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence
 
 import TauCeti.Analysis.Normed.Algebra.NoSmallSubgroups
-import TauCeti.NumberTheory.LocalField.Unramified.Character
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Ray.OpenSubgroup
 import TauCeti.RingTheory.DedekindDomain.Factorization
@@ -56,8 +55,6 @@ conductor.
   its value on the prime `v`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.exists_modulus_finiteComponent_eq_one`: a single
   modulus `𝔪` such that every component `χ_v` is trivial on `U(K_v, 𝔪.exponent v)`.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.finiteComponent_eq_of_isUniformizer`: an unramified
-  component takes the same value at any two uniformizers.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.conductorExponent_le_iff`: `a_v(χ) ≤ n` exactly when
   `χ_v` is trivial on `U(K_v, n)`.
 * `TauCeti.GlobalNumberFields.HeckeCharacter.eventually_conductorExponent_eq_zero`: `χ` is
@@ -243,19 +240,6 @@ theorem conductorExponent_eq_zero_iff (χ : HeckeCharacter K) (v : HeightOneSpec
     χ.conductorExponent v = 0 ↔
       ∀ u ∈ TauCeti.unitFiltration (v.adicCompletion K) 0, χ.finiteComponent v u = 1 := by
   rw [← Nat.le_zero, conductorExponent_le_iff]
-
-/-- **An unramified component does not see the choice of uniformizer.** If `χ` is unramified at
-`v`, its component at `v` is an unramified character of `K_vˣ`, so it takes the same value at any
-two uniformizers of `K_v`. -/
-theorem finiteComponent_eq_of_isUniformizer (χ : HeckeCharacter K) {v : HeightOneSpectrum (𝓞 K)}
-    (hχ : χ.conductorExponent v = 0) {π π' : (v.adicCompletion K)ˣ}
-    (hπ : IsUniformizer (v.adicCompletion K) π) (hπ' : IsUniformizer (v.adicCompletion K) π') :
-    χ.finiteComponent v π' = χ.finiteComponent v π := by
-  have h := TauCeti.apply_eq_unramifiedCharacter_of_isUniformizer
-    (δ := (χ.finiteComponent v : (v.adicCompletion K)ˣ →* ℂˣ))
-    (fun u hu ↦ (χ.conductorExponent_eq_zero_iff v).mp hχ u ((mem_unitFiltration_zero u).mpr hu))
-    hπ π'
-  rwa [TauCeti.unramifiedCharacter_apply_of_isUniformizer _ hπ'] at h
 
 /-- **One modulus bounds every conductor exponent.** -/
 theorem exists_modulus_conductorExponent_le (χ : HeckeCharacter K) :

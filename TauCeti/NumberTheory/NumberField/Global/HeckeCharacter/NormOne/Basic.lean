@@ -17,7 +17,8 @@ the idele class group along `ideleDivConj`.
 `HeckeCharacter.conductorExponent_ofNormOne_eq_zero` gives unramifiedness away from the
 tame support and its conjugate, using the imported lemma `integralUnitsReduction_star_eq_one_iff`.
 By `ContinuousMonoidHom.finiteComponent_ofNormOne_conjPlace_eq_inv`, the components at conjugate
-places are inverse to each other.
+places are inverse to each other, and by `HeckeCharacter.ofNormOne_inv` pulling back commutes
+with inversion.
 
 This is the character calculation used in
 `New.Data.charUnramifiedAt_rankTwist_of_N_mem` in
@@ -52,6 +53,14 @@ def ofNormOne (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ)
     (x : IdeleGroup (𝓞 E) E) :
     ofNormOne χ hχ (QuotientGroup.mk x) = χ (ideleDivConj x) := (rfl)
 
+/-- The pullback of the inverse of a norm-one character is the inverse of its pullback. -/
+theorem ofNormOne_inv (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) (hχ) :
+    ofNormOne χ⁻¹ (fun x hx ↦ by rw [ContinuousMonoidHom.inv_apply, hχ x hx, inv_one]) =
+      (ofNormOne χ hχ)⁻¹ := by
+  ext x
+  induction x using QuotientGroup.induction_on
+  simp only [ofNormOne_apply_mk, ContinuousMonoidHom.inv_apply]
+
 /-- The finite component of a norm-one pullback evaluates the character at the supported
 local idele divided by its conjugate. -/
 theorem finiteComponent_ofNormOne_apply
@@ -64,7 +73,6 @@ theorem finiteComponent_ofNormOne_apply
 /-- **Conjugate local components of a norm-one pullback are inverse.** Transporting a local
 unit to the conjugate place inverts the value of the component of the pullback, because
 division by the conjugate turns conjugation into inversion. -/
-@[simp high]
 theorem _root_.ContinuousMonoidHom.finiteComponent_ofNormOne_conjPlace_eq_inv
     (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) (hχ)
     (v : HeightOneSpectrum (𝓞 E)) (u : (v.adicCompletion E)ˣ) :

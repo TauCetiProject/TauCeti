@@ -19,10 +19,14 @@ conjugate place `conj v` is the inverse of the component at `v`, read through th
 * `D` is stable under conjugation, and
 * `ψ` is unramified at every place of `D`.
 
-Then the Euler product of `ψ⁻¹` over `D` equals that of `ψ`: inversion exchanges the factors at
-`v` and `conj v`, which both occur. The uniformizers at which the components are evaluated may be
-chosen independently at each place, conjugate places included. The identity is one of `tprod`
-values and makes no convergence claim.
+Then the Euler product over `D` of the pullback of `χ⁻¹`, which is `ψ⁻¹`, equals that of `ψ`:
+inversion exchanges the factors at `v` and `conj v`, which both occur. The uniformizers at which
+the components are evaluated may be chosen independently at each place, conjugate places
+included. The identity is one of `tprod` values and makes no convergence claim.
+
+For the roadmap's partial `L`-function `L^S`, take `D` the complement of `S ∪ conj S`: if the tame
+part of `χ` is trivial off `S`, then `ψ` is unramified on `D` by
+`TauCeti.GlobalNumberFields.HeckeCharacter.conductorExponent_ofNormOne_eq_zero`.
 
 ## Main results
 
@@ -55,17 +59,19 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 /-- **Inversion symmetry of norm-one Euler products.** Let `ψ` be the pullback of a norm-one
 character `χ`, `D` a set of finite places stable under conjugation at each of which `ψ` is
 unramified, and `π v` a uniformizer of `E_v` for `v ∈ D`. Then the Euler product over `D` of
-`ψ⁻¹`, evaluated at the `π v`, equals that of `ψ`. -/
+the pullback of `χ⁻¹`, which is `ψ⁻¹` (`HeckeCharacter.ofNormOne_inv`), evaluated at the `π v`,
+equals that of `ψ`. -/
 theorem primeEulerProduct_finiteComponent_inv_ofNormOne
-    (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) (hχ)
+    (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) (hχ) (hχ')
     (D : Set (HeightOneSpectrum (𝓞 E))) (hD : HeightOneSpectrum.conjPlace ⁻¹' D = D)
     (hu : ∀ v ∈ D, (ofNormOne χ hχ).conductorExponent v = 0)
     (π : ∀ v : HeightOneSpectrum (𝓞 E), (v.adicCompletion E)ˣ)
     (hπ : ∀ v ∈ D, TauCeti.IsUniformizer (v.adicCompletion E) (π v)) (s : ℂ) :
     TauCeti.primeEulerProduct
-      (D.indicator fun v ↦ (((ofNormOne χ hχ)⁻¹.finiteComponent v (π v) : ℂˣ) : ℂ)) s =
+      (D.indicator fun v ↦ (((ofNormOne χ⁻¹ hχ').finiteComponent v (π v) : ℂˣ) : ℂ)) s =
     TauCeti.primeEulerProduct
       (D.indicator fun v ↦ (((ofNormOne χ hχ).finiteComponent v (π v) : ℂˣ) : ℂ)) s := by
+  rw [ofNormOne_inv χ hχ]
   set ψ := ofNormOne χ hχ
   have hinv : Function.Involutive (HeightOneSpectrum.conjPlace (E := E)) :=
     HeightOneSpectrum.conjPlace_conjPlace
@@ -78,15 +84,11 @@ theorem primeEulerProduct_finiteComponent_inv_ofNormOne
   rw [Function.Involutive.coe_toPerm, HeightOneSpectrum.absNorm_asIdeal_conjPlace]
   by_cases hv : v ∈ D
   · have hvc := hmem.mpr hv
-    rw [Set.indicator_of_mem hv, Set.indicator_of_mem hvc, finiteComponent_inv_apply]
-    let c := v.adicCompletionCongr v.conjPlace (complexConj E).toRingEquiv v.valuation_conjPlace
-    have hc : TauCeti.IsUniformizer (v.conjPlace.adicCompletion E)
-        (Units.map c.toMonoidHom (π v)) := by
-      rw [v.conjPlace.isUniformizer_iff_valued_eq_exp_neg_one, Units.coe_map]
-      exact (HeightOneSpectrum.valued_adicCompletionCongr _ _).trans
-        (v.isUniformizer_iff_valued_eq_exp_neg_one.mp (hπ v hv))
-    rw [← finiteComponent_ofNormOne_conjPlace_eq_inv,
-      ψ.finiteComponent_eq_of_isUniformizer (hu _ hvc) (hπ _ hvc) hc]
+    rw [Set.indicator_of_mem hv, Set.indicator_of_mem hvc, finiteComponent_inv_apply,
+      ← finiteComponent_ofNormOne_conjPlace_eq_inv, ψ.finiteComponent_eq_of_valued_eq (hu _ hvc)]
+    rw [Units.coe_map, v.conjPlace.isUniformizer_iff_valued_eq_exp_neg_one.mp (hπ _ hvc)]
+    exact (HeightOneSpectrum.valued_adicCompletionCongr _ _).trans
+      (v.isUniformizer_iff_valued_eq_exp_neg_one.mp (hπ v hv))
   · rw [Set.indicator_of_notMem hv, Set.indicator_of_notMem (hmem.not.mpr hv)]
 
 end ContinuousMonoidHom
