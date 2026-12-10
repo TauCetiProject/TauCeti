@@ -613,12 +613,6 @@ theorem classIntegral_pos_of_finite [PartialOrder W] [IsOrderedAddMonoid W]
     (doubleCosetClassSum_pos hfin hl
       (fun g k hk ↦ mem_rightTranslationStabilizer.1 (Subgroup.mem_inf.1 hk).1 g) h_nonneg h_pos)
 
-/-- Postcomposition can only enlarge the right-translation stabilizer. -/
-theorem rightTranslationStabilizer_le_comp {X Y : Type*} (f : G → X) (a : X → Y) :
-    rightTranslationStabilizer f ≤ rightTranslationStabilizer (a ∘ f) :=
-  fun _ hu ↦ mem_rightTranslationStabilizer.2 fun g ↦ by
-    simp only [Function.comp_apply, mem_rightTranslationStabilizer.1 hu g]
-
 variable [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-- **The class integral is additive** on left `Γ`-invariant functions with open stabilisers, for
