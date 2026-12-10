@@ -34,8 +34,10 @@ transport carries the indicator of a set `S` of finite places to the indicator o
 places `e w` for `w ∈ S` (`TauCeti.GlobalNumberFields.finiteAdeleEquiv_indicatorOne`).
 
 The construction uses `finiteAdeleExtension` and `infiniteAdeleExtension` with the algebra
-structure induced by the field isomorphism. In particular, it preserves the restricted-product
-condition, rather than merely permuting the ambient unrestricted product.
+structure induced by the field isomorphism (for the finite adeles,
+`TauCeti.GlobalNumberFields.finiteAdeleEquiv_toRingHom_eq_finiteAdeleExtension`). In particular, it
+preserves the restricted-product condition, rather than merely permuting the ambient unrestricted
+product.
 
 ## References
 
@@ -208,6 +210,17 @@ theorem continuous_finiteAdeleEquiv (e : K ≃+* L) : Continuous (finiteAdeleEqu
 theorem finiteAdeleEquiv_algebraMap (e : K ≃+* L) (x : K) :
     finiteAdeleEquiv K L e (algebraMap K _ x) = algebraMap L _ (e x) :=
   finiteMap_algebraMap K L e x
+
+/-- **Transport is the adelic extension along the isomorphism.** With the algebra structure
+`e.toRingHom.toAlgebra`, the forward ring homomorphism of `finiteAdeleEquiv K L e` is
+`finiteAdeleExtension (𝓞 K) K (𝓞 L) L`. -/
+theorem finiteAdeleEquiv_toRingHom_eq_finiteAdeleExtension (e : K ≃+* L) :
+    letI := e.toRingHom.toAlgebra
+    (finiteAdeleEquiv K L e : FiniteAdeleRing (𝓞 K) K →+* FiniteAdeleRing (𝓞 L) L) =
+      finiteAdeleExtension (𝓞 K) K (𝓞 L) L :=
+  -- The forward map of `finiteAdeleEquiv` is `finiteMap`, defined as this extension; `(rfl)`
+  -- proves it inside this module without exposing `finiteMap`.
+  (rfl)
 
 /-- The inverse transport of finite adeles is transport along the inverse field isomorphism. -/
 @[simp]

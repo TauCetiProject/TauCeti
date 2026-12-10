@@ -19,8 +19,9 @@ rule reduces the selection stage to a fixed class, and with an empty selection s
 is constant. The selection sample must be independent of the estimation sample: with one sample at
 level `3 / 4`, reading the class from the estimation sample itself makes a half-space classifier
 with `x` on its boundary fail with probability `1`, while the same rule applied to an independent
-sample fails with probability at most `3 / 4`. With one sample at level `3 / 4` the radius is at
-most `σ Φ⁻¹ (3 / 4)`, and at level `1 / 2` no radius is returned. With `100000` samples at
+sample fails with probability at most `3 / 4`. With one sample at level `3 / 4` the largest radius
+is `σ Φ⁻¹ (3 / 4)`, and at level `1 / 2` no radius is returned. Two-point halfspace samples also
+check the requested class and the convention at the decision boundary. With `100000` samples at
 level `1 / 1000` the cap `Φ⁻¹ ((1 / 1000) ^ (1 / 100000))` lies in `(3.80, 3.83)`, so every
 returned radius is below `3.83 σ`, while a constant classifier returns a radius above `3.8 σ`.
 The decimal bounds come from the Mills ratio bounds on the Gaussian tail and the decimal values
@@ -88,18 +89,35 @@ example {k N₀ N : ℕ} (σ : ℝ) (C : E → Fin k) (x : E) (A : Fin k) (α : 
 example {k : ℕ} (s : (Fin 0 → E) → Fin k) (ω₀ ω₀' : Fin 0 → E) : s ω₀ = s ω₀' := by
   rw [Subsingleton.elim ω₀ ω₀']
 
-/- With one sample at level `3 / 4`, every returned radius is at most `σ Φ⁻¹ (3 / 4)`. -/
-example {k : ℕ} {σ : ℝ} (hσ : 0 ≤ σ) (C : E → Fin k) (x : E) (A : Fin k) (ω : Fin 1 → E)
-    (h : 1 / 2 < cpLower (3 / 4) 1 (hitCount σ C x A ω)) :
-    σ * (gaussianReal 0 1).quantile (cpLower (3 / 4) 1 (hitCount σ C x A ω)) ≤
-      σ * (gaussianReal 0 1).quantile (3 / 4) := by
-  simpa using mul_le_mul_of_nonneg_left (quantile_cpLower_le_quantile_rpow (gaussianReal 0 1)
-    ⟨by norm_num, by norm_num⟩ (hitCount_le σ C x A ω) (by linarith)) hσ
+/- With one sample at level `3 / 4`, the largest returned radius is `σ Φ⁻¹ (3 / 4)`. -/
+example {k : ℕ} {σ : ℝ} (hσ : 0 ≤ σ) (x : E) (A : Fin k) :
+    IsGreatest {r | ∃ (C : E → Fin k) (ω : Fin 1 → E),
+        1 / 2 < cpLower (3 / 4) 1 (hitCount σ C x A ω) ∧
+        σ * (gaussianReal 0 1).quantile (cpLower (3 / 4) 1 (hitCount σ C x A ω)) = r}
+      (σ * (gaussianReal 0 1).quantile (3 / 4)) := by
+  simpa using isGreatest_mul_quantile_cpLower_hitCount (α := 3 / 4) (N := 1) hσ
+    ⟨by norm_num, by norm_num⟩ le_rfl (by norm_num) x A
 
-/- With one sample at level `1 / 2`, the bound is at most `1 / 2`, so no radius is returned. -/
+/- With one sample at level `1 / 2`, no radius is returned. -/
 example {k : ℕ} (σ : ℝ) (C : E → Fin k) (x : E) (A : Fin k) (ω : Fin 1 → E) :
-    ¬ 1 / 2 < cpLower (1 / 2) 1 (hitCount σ C x A ω) := by
-  simpa using cpLower_le_rpow (α := 1 / 2) (by norm_num) (hitCount_le σ C x A ω)
+    ¬ 1 / 2 < cpLower (1 / 2) 1 (hitCount σ C x A ω) := fun h =>
+  absurd ((exists_half_lt_cpLower_hitCount_iff ⟨by norm_num, by norm_num⟩ σ x A).1 ⟨C, ω, h⟩).2
+    (by norm_num)
+
+example : hitCount 1 (fun t : ℝ => if t ≤ 0 then (0 : Fin 2) else 1) 0 0
+    ![-1, 1] = 1 := by
+  rw [hitCount_eq_sum_indicator, Fin.sum_univ_two]
+  norm_num [Set.indicator]
+
+example : hitCount 1 (fun t : ℝ => if t ≤ 0 then (0 : Fin 2) else 1) 0 0
+    ![-1, 0] = 2 := by
+  rw [hitCount_eq_sum_indicator, Fin.sum_univ_two]
+  norm_num [Set.indicator]
+
+example : hitCount 1 (fun t : ℝ => if t ≤ 0 then (0 : Fin 2) else 1) 0 1
+    ![-1, 0] = 0 := by
+  rw [hitCount_eq_sum_indicator, Fin.sum_univ_two]
+  norm_num [Set.indicator]
 
 /- Independence of the two samples is needed. Take `N = 1`, `α = 3 / 4`, the two-class
 half-space classifier whose boundary passes through `x`, and read the class `A = C (x + σ • ω 0)`
