@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Filling
-public import TauCeti.Geometry.ScatteringDiagram.Path.Consistency
 public import TauCeti.Geometry.ScatteringDiagram.WallSubcomplex
 public import TauCeti.LinearAlgebra.Alternating.Conormal.Basic
+import TauCeti.Analysis.Convex.OpenSimplex
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Regular
 import TauCeti.Geometry.ScatteringDiagram.Path.Meridian
 import TauCeti.Geometry.ScatteringDiagram.Path.TriangleFilling
@@ -38,14 +38,15 @@ namespace TauCeti.FinitePolyhedralComplex
 variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {h : Toric.IsIntegralLattice i} {C : FinitePolyhedralComplex h}
 
-/-- The filled triangle on `a`, `b`, `c` meets the codimension-two skeleton at a single
-relative interior point of `J`, spans a transverse plane and meets only cells containing `J`.
-Either orientation of the triangle is allowed. -/
+/-- The filled triangle on `a`, `b`, `c` meets the codimension-two skeleton at a point in the
+relative interiors of both the triangle and `J`, spans a transverse plane and meets only cells
+containing `J`. Either orientation of the triangle is allowed. -/
 structure IsJointMeridian (C : FinitePolyhedralComplex h) (J : C.joints) (a b c : V) : Prop where
   /-- The plane of the triangle complements the direction of the joint. -/
   transverse : IsCompl (affineSpan ℝ (J : Set V)).direction (vectorSpan ℝ {a, b, c})
-  /-- The triangle meets the skeleton only at a relative interior point of the joint. -/
+  /-- The intersection is a single point in the relative interiors of the joint and triangle. -/
   inter_skeleton : ∃ p ∈ intrinsicInterior ℝ (J : Set V),
+    p ∈ intrinsicInterior ℝ (convexHull ℝ {a, b, c}) ∧
     convexHull ℝ {a, b, c} ∩ (C.codimensionGE 2).support = {p}
   /-- Every cell meeting the triangle contains the joint. -/
   incident : ∀ Q ∈ C.cells, (convexHull ℝ {a, b, c} ∩ Q).Nonempty → (J : Set V) ⊆ Q
@@ -54,7 +55,7 @@ structure IsJointMeridian (C : FinitePolyhedralComplex h) (J : C.joints) (a b c 
 theorem IsJointMeridian.disjoint_intrinsicFrontier {J : C.joints} {a b c : V}
     (hs : C.IsJointMeridian J a b c) :
     Disjoint (convexHull ℝ {a, b, c}) (intrinsicFrontier ℝ (J : Set V)) := by
-  obtain ⟨p, hp, he⟩ := hs.inter_skeleton
+  obtain ⟨p, hp, -, he⟩ := hs.inter_skeleton
   have hfront := C.intrinsicFrontier_subset_support_codimensionGE_succ
     (C.cellsOfCodimension_subset_cells_codimensionGE 2 J.property)
   refine disjoint_left.mpr fun x hx hxf => ?_
@@ -81,22 +82,27 @@ theorem IsJointMeridian.swap {J : C.joints} {a b c : V} (hs : C.IsJointMeridian 
   exact ⟨by simpa only [he] using hs.transverse,
     by simpa only [he] using hs.inter_skeleton, by simpa only [he] using hs.incident⟩
 
+private theorem affineIndependent_of_joint_transverse {J : C.joints} {a b c : V}
+    (hplane : IsCompl (affineSpan ℝ (J : Set V)).direction (vectorSpan ℝ {a, b, c})) :
+    AffineIndependent ℝ (![a, b, c] : Fin 3 → V) := by
+  let := h.finiteDimensional
+  have hdim := (mem_cellsOfCodimension.mp J.property).2
+  have hrank := Submodule.finrank_add_eq_of_isCompl hplane
+  have hpoints : range (![a, b, c] : Fin 3 → V) = {a, b, c} := by
+    simp only [Matrix.range_cons, Matrix.range_empty, Set.singleton_union, insert_empty_eq]
+  refine (affineIndependent_iff_finrank_vectorSpan_eq ℝ _ (Fintype.card_fin 3)).mpr ?_
+  rw [hpoints]
+  omega
+
 /-- The oriented edge frame of an isolating meridian evaluates nontrivially under a conormal
 orientation of its joint. -/
 theorem IsJointMeridian.conormal_apply_ne_zero {J : C.joints} {a b c : V}
     (hs : C.IsJointMeridian J a b c) {o : Module.Ray ℝ (V [⋀^Fin 2]→ₗ[ℝ] ℝ)}
     (ho : o.IsConormal (affineSpan ℝ (J : Set V)).direction) :
     o.someVector ![b - a, c - a] ≠ 0 := by
-  let := h.finiteDimensional
-  have hdim := (mem_cellsOfCodimension.mp J.property).2
-  have hrank := Submodule.finrank_add_eq_of_isCompl hs.transverse
-  have hpoints : range (![a, b, c] : Fin 3 → V) = {a, b, c} := by
-    simp only [Matrix.range_cons, Matrix.range_empty, Set.singleton_union, insert_empty_eq]
-  have hind : AffineIndependent ℝ (![a, b, c] : Fin 3 → V) :=
-    (affineIndependent_iff_finrank_vectorSpan_eq ℝ _ (Fintype.card_fin 3)).mpr (by
-      rw [hpoints]; omega)
-  let s : Affine.Triangle ℝ V := ⟨![a, b, c], hind⟩
-  have hspan : range s.points = {a, b, c} := hpoints
+  let s : Affine.Triangle ℝ V := ⟨![a, b, c], affineIndependent_of_joint_transverse hs.transverse⟩
+  have hspan : range s.points = {a, b, c} := by
+    simp only [s, Matrix.range_cons, Matrix.range_empty, Set.singleton_union, insert_empty_eq]
   have hT : IsCompl (affineSpan ℝ (J : Set V)).direction (vectorSpan ℝ (range s.points)) := by
     rw [hspan]
     exact hs.transverse
@@ -220,6 +226,41 @@ private theorem exists_joint_of_mem_singularSupport {q : V}
   exact ⟨subset_intrinsicClosure hqJ, fun hf => h3
     (C.wallSubcomplex.intrinsicFrontier_subset_support_codimensionGE_succ hJ hf)⟩
 
+private theorem mem_intrinsicInterior_of_mem_joint_of_admissible_boundary
+    {J : C.wallSubcomplex.joints} {x y z : WallComplement (fun P : C.walls => (P : Set V))}
+    (e : x ⟶ y) (f : y ⟶ z) (r : z ⟶ x)
+    (hplane : IsCompl (affineSpan ℝ (J : Set V)).direction
+      (vectorSpan ℝ {x.val, y.val, z.val}))
+    {a : V} (ha : a ∈ convexHull ℝ {x.val, y.val, z.val}) (haJ : a ∈ (J : Set V)) :
+    a ∈ intrinsicInterior ℝ (convexHull ℝ {x.val, y.val, z.val}) := by
+  let s : Affine.Triangle ℝ V :=
+    ⟨![x.val, y.val, z.val], affineIndependent_of_joint_transverse hplane⟩
+  have hrange : range s.points = {x.val, y.val, z.val} := by
+    simp only [s, Matrix.range_cons, Matrix.range_empty, Set.singleton_union, insert_empty_eq]
+  have hsing : a ∈ singularSupport (fun P : C.walls => (P : Set V)) := by
+    rw [C.singularSupport_walls_eq_support_codimensionGE_wallSubcomplex]
+    exact mem_support.mpr ⟨J, C.wallSubcomplex.cellsOfCodimension_subset_cells_codimensionGE
+      2 J.property, haJ⟩
+  have avoid {u v : WallComplement (fun P : C.walls => (P : Set V))} (g : u ⟶ v)
+      (hm : a ∈ segment ℝ u.val v.val) : False := by
+    rw [segment_eq_image_lineMap] at hm
+    obtain ⟨t, ht, rfl⟩ := hm
+    exact g.down.regular t ht hsing
+  rw [← hrange, s.convexHull_eq_closedInterior, s.closedInterior_eq_interior_union] at ha
+  rw [← hrange, s.independent.mem_intrinsicInterior_convexHull_iff]
+  rcases ha with ⟨w, hw, hwi, hwa⟩ | ha
+  · exact ⟨w, fun j => (hwi j).1, hw, hwa⟩
+  · obtain ⟨j, hj⟩ := mem_iUnion.mp ha
+    rw [← (s.faceOpposite j).convexHull_eq_closedInterior, s.range_faceOpposite_points] at hj
+    have hface (i j k : Fin 3) (hk : ({k}ᶜ : Set (Fin 3)) = {i, j})
+        (hm : a ∈ convexHull ℝ (s.points '' {k}ᶜ)) :
+        a ∈ segment ℝ (s.points i) (s.points j) := by
+      rwa [hk, image_pair, convexHull_pair] at hm
+    fin_cases j
+    · exact (avoid f (hface 1 2 0 (by ext j; fin_cases j <;> decide) hj)).elim
+    · exact (avoid r (hface 2 0 1 (by ext j; fin_cases j <;> decide) hj)).elim
+    · exact (avoid e (hface 0 1 2 (by ext j; fin_cases j <;> decide) hj)).elim
+
 include hν in
 private theorem crossingWord_mem_normalClosure_jointMeridianWords_of_joint_ball
     {J : Set V} (hJ : J ∈ C.wallSubcomplex.joints) {U : Set V} {q : V} {ρ : ℝ}
@@ -253,8 +294,11 @@ private theorem crossingWord_mem_normalClosure_jointMeridianWords_of_joint_ball
     obtain ⟨hJC, hdim⟩ := mem_cellsOfCodimension.mp hJ
     have hJ' : J ∈ C.joints := mem_cellsOfCodimension.mpr
       ⟨(C.mem_cells_wallSubcomplex.mp hJC).1, hdim⟩
+    have hamem : a ∈ T ∩ J := hs.symm ▸ mem_singleton a
+    have haT := mem_intrinsicInterior_of_mem_joint_of_admissible_boundary
+      (J := ⟨J, hJ⟩) e f r hplane hamem.1 hamem.2
     exact Subgroup.subset_normalClosure (C.mem_jointMeridianWords.mpr
-      ⟨⟨J, hJ'⟩, x, y, z, e, f, r, ⟨hplane, ⟨a, ha, heq.trans hs⟩,
+      ⟨⟨J, hJ'⟩, x, y, z, e, f, r, ⟨hplane, ⟨a, ha, haT, heq.trans hs⟩,
         fun Q hQ hmeet => hinc Q hQ (hmeet.mono (inter_subset_inter_left _ hT))⟩,
         hT.trans hball, rfl⟩)
 
@@ -352,23 +396,25 @@ variable {N V G : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace �
   {i : N →+ V} {h : Toric.IsIntegralLattice i} {C : FinitePolyhedralComplex h}
   {ν : C.walls → V →ₗ[ℝ] ℝ} (hν : ∀ P, (ν P).ker ≤ (affineSpan ℝ (P : Set V)).direction)
   (label : C.walls → G)
-  (hcomm : ∀ P Q : C.walls, affineSpan ℝ (P : Set V) = affineSpan ℝ (Q : Set V) →
-    Commute (label P) (label Q))
 
 include hν in
-/-- Wall transport in the ambient space is consistent exactly when evaluation on the labels
-kills every joint meridian word. -/
-theorem isConsistent_iff_jointMeridianWords_subset_ker : IsConsistent ν label hcomm ↔
-    C.jointMeridianWords ν Set.univ ⊆ (FreeGroup.lift label).ker := by
-  rw [WallComplement.isConsistent_iff_wallPathProduct_eq_one]
+/-- For arbitrary group labels on the walls of a finite polyhedral complex, evaluation of
+crossing words depends only on the endpoints exactly when it kills every joint meridian word. -/
+theorem lift_crossingWord_eq_iff_jointMeridianWords_subset_ker :
+    (∀ ⦃x y : WallComplement (fun P : C.walls => (P : Set V))⦄ (p q : AdmissiblePLPath x y),
+      FreeGroup.lift label (p.crossingWord ν) = FreeGroup.lift label (q.crossingWord ν)) ↔
+      C.jointMeridianWords ν Set.univ ⊆ (FreeGroup.lift label).ker := by
   constructor
   · intro h w hw
     obtain ⟨J, x, y, z, e, f, r, -, -, rfl⟩ := C.mem_jointMeridianWords.mp hw
-    exact MonoidHom.mem_ker.mpr ((Quiver.Path.lift_crossingWord _ ν label hcomm).trans (h x _))
-  · intro hm x p
-    rw [← p.lift_crossingWord ν label hcomm]
-    exact MonoidHom.mem_ker.mp (Subgroup.normalClosure_le_normal hm
-      (p.crossingWord_mem_normalClosure_jointMeridianWords hν isOpen_univ (convex_univ : Convex ℝ _)
-        (fun _ _ => mem_univ _)))
+    apply MonoidHom.mem_ker.mpr
+    simpa only [Quiver.Path.crossingWord_nil, map_one] using
+      h ((e.toPath.cons f).cons r) .nil
+  · intro hm x y p q
+    have hloop := (q.comp p.reverse).crossingWord_mem_normalClosure_jointMeridianWords
+      hν isOpen_univ (convex_univ : Convex ℝ (Set.univ : Set V)) (fun _ _ => mem_univ _)
+    have he := MonoidHom.mem_ker.mp (Subgroup.normalClosure_le_normal hm hloop)
+    simpa only [Quiver.Path.crossingWord_comp, Quiver.Path.crossingWord_reverse _ _ hν,
+      map_mul, map_inv, inv_mul_eq_one] using he
 
 end TauCeti.FinitePolyhedralComplex
