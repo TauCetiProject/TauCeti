@@ -293,9 +293,8 @@ theorem coeff_mapDomain_mulSingle_mul (a : ι) (y : MonoidAlgebra S (G a))
     (mapDomain (Pi.mulSingle a) y * z).coeff g =
       y.coeff (g a) * z.coeff (Function.update g a 1) := by
   classical
-  rw [coeff_mul_apply_left]
-  change (Finsupp.mapDomain _ y.coeff).sum _ = _
-  rw [Finsupp.sum_mapDomain_index (by simp) (by simp [add_mul])]
+  rw [coeff_mul_apply_left, mapDomain, coeff_ofCoeff,
+    Finsupp.sum_mapDomain_index (by simp) (by simp [add_mul])]
   rw [Finsupp.sum, Finset.sum_eq_single (g a)]
   · congr 2
     ext j
@@ -327,9 +326,13 @@ theorem coeff_noncommProd_mapDomain_mulSingle (s : Finset ι) (x : ∀ i, Monoid
     · simp [show (1 : ∀ i, G i) = g from funext fun j ↦ (hg j).symm, hg]
     · simp [show (1 : ∀ i, G i) ≠ g from fun e ↦ hg fun j ↦ by rw [← e]; rfl, hg]
   | insert a s ha ih =>
-    rw [Finset.noncommProd_insert_of_notMem _ _ _ _ ha, coeff_mapDomain_mulSingle_mul a (x a) _
-      (fun g' hg' ↦ by_contra fun hne ↦ hg' (by rw [ih, ite_eq_right_of_eq_false _ _
-        (eq_false fun hc ↦ hne (hc a ha))])), ih, Finset.prod_insert ha]
+    -- The product over `s` is supported on tuples whose `a`-th coordinate is `1`.
+    have hsupp (g' : ∀ i, G i) (hg' : (s.noncommProd _ (h.mono (by simp))).coeff g' ≠ 0) :
+        g' a = 1 := by
+      rw [ih] at hg'
+      exact by_contra fun hne ↦ hg' (ite_eq_right_of_eq_false _ _ (eq_false fun hc ↦ hne (hc a ha)))
+    rw [Finset.noncommProd_insert_of_notMem _ _ _ _ ha,
+      coeff_mapDomain_mulSingle_mul a (x a) _ hsupp, ih, Finset.prod_insert ha]
     have hs : ∏ i ∈ s, (x i).coeff (Function.update g a 1 i) = ∏ i ∈ s, (x i).coeff (g i) :=
       Finset.prod_congr rfl fun i hi ↦ by rw [Function.update_of_ne (ne_of_mem_of_not_mem hi ha)]
     have hiff : (∀ j ∉ s, Function.update g a 1 j = 1) ↔ ∀ j ∉ insert a s, g j = 1 := by
