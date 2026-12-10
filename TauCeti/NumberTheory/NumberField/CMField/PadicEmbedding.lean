@@ -13,9 +13,8 @@ import TauCeti.NumberTheory.NumberField.AutomorphismAction
 # `p`-adic embeddings of a CM field and complex conjugation
 
 Let `E` be a CM field with complex conjugation `conj`, `p` a prime and `σ : E →+* F` an embedding
-into a normed division ring over `ℚ_[p]`. Precomposing `σ` with `conj` conjugates everything that
-`σ` induces at its prime: the prime of `σ ∘ conj` is the conjugate place of the prime `v_σ` of `σ`,
-and the extension of `σ ∘ conj` to the finite adeles is the extension of `σ` precomposed with the
+into a normed division ring over `ℚ_[p]`. Precomposing `σ` with `conj` sends the prime `v_σ` of `σ`
+to its conjugate place, and precomposes the extension of `σ` to the finite adeles with the
 conjugation of finite adeles.
 
 ## Main results

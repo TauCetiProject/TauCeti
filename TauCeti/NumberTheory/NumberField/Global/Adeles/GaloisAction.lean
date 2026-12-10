@@ -35,7 +35,7 @@ places `e w` for `w ∈ S` (`TauCeti.GlobalNumberFields.finiteAdeleEquiv_indicat
 
 The construction uses `finiteAdeleExtension` and `infiniteAdeleExtension` with the algebra
 structure induced by the field isomorphism (for the finite adeles,
-`TauCeti.GlobalNumberFields.coe_finiteAdeleEquiv_eq_finiteAdeleExtension`). In particular, it
+`TauCeti.GlobalNumberFields.finiteAdeleEquiv_toRingHom_eq_finiteAdeleExtension`). In particular, it
 preserves the restricted-product condition, rather than merely permuting the ambient unrestricted
 product.
 
@@ -214,7 +214,7 @@ theorem finiteAdeleEquiv_algebraMap (e : K ≃+* L) (x : K) :
 /-- **Transport is the adelic extension along the isomorphism.** With the algebra structure
 `e.toRingHom.toAlgebra`, the forward ring homomorphism of `finiteAdeleEquiv K L e` is
 `finiteAdeleExtension (𝓞 K) K (𝓞 L) L`. -/
-theorem coe_finiteAdeleEquiv_eq_finiteAdeleExtension (e : K ≃+* L) :
+theorem finiteAdeleEquiv_toRingHom_eq_finiteAdeleExtension (e : K ≃+* L) :
     letI := e.toRingHom.toAlgebra
     (finiteAdeleEquiv K L e : FiniteAdeleRing (𝓞 K) K →+* FiniteAdeleRing (𝓞 L) L) =
       finiteAdeleExtension (𝓞 K) K (𝓞 L) L :=

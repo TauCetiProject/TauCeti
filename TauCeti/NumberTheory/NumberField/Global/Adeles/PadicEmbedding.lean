@@ -77,6 +77,12 @@ theorem finiteAdeleRingExtension_apply (x : FiniteAdeleRing (𝓞 E) E) :
     σ.finiteAdeleRingExtension p x = σ.adicCompletionExtension p (x (σ.padicPrime p)) := by
   simp [finiteAdeleRingExtension]
 
+/-- The extension of `σ` to the finite adeles extends `σ` on the diagonal. -/
+theorem finiteAdeleRingExtension_algebraMap (x : E) :
+    σ.finiteAdeleRingExtension p (algebraMap E (FiniteAdeleRing (𝓞 E) E) x) = σ x := by
+  rw [finiteAdeleRingExtension_apply, FiniteAdeleRing.algebraMap_apply,
+    adicCompletionExtension_coe]
+
 /-- The extension of `σ` to the finite adeles is continuous. -/
 theorem continuous_finiteAdeleRingExtension : Continuous (σ.finiteAdeleRingExtension p) :=
   (σ.continuous_adicCompletionExtension p).comp (FiniteAdeleRing.proj E _).continuous
@@ -101,8 +107,8 @@ theorem finiteAdeleRingExtension_comp_algebraMap {E' : Type*} [Field E'] [Number
     fun x ↦ ?_).symm
   · exact (σ.continuous_finiteAdeleRingExtension p).comp
       (continuous_finiteAdeleExtension (𝓞 E') E' (𝓞 E) E)
-  · rw [RingHom.comp_apply, finiteAdeleExtension_algebraMap, finiteAdeleRingExtension_apply,
-      FiniteAdeleRing.algebraMap_apply, adicCompletionExtension_coe, RingHom.comp_apply]
+  · rw [RingHom.comp_apply, finiteAdeleExtension_algebraMap, finiteAdeleRingExtension_algebraMap,
+      RingHom.comp_apply]
 
 /-- **The adelic extension of an embedding precomposed with a field isomorphism.** For a ring
 isomorphism `g : E' ≃+* E`, the extension of `σ ∘ g` to the finite adeles is the extension of `σ`
@@ -114,7 +120,7 @@ theorem finiteAdeleRingExtension_comp_ringEquiv {E' : Type*} [Field E'] [NumberF
         (TauCeti.GlobalNumberFields.finiteAdeleEquiv E' E g : _ →+* _) := by
   -- With `g` as the algebra map, transport along `g` is the adelic extension along `E'/E`.
   let := (g : E' →+* E).toAlgebra
-  rw [TauCeti.GlobalNumberFields.coe_finiteAdeleEquiv_eq_finiteAdeleExtension,
+  rw [TauCeti.GlobalNumberFields.finiteAdeleEquiv_toRingHom_eq_finiteAdeleExtension,
     ← finiteAdeleRingExtension_comp_algebraMap, RingHom.algebraMap_toAlgebra,
     RingEquiv.toRingHom_eq_coe]
 
