@@ -25,10 +25,7 @@ surjective. If `L` is trivial over `π⁻¹ U` for every member `U` of an open c
 along `e`, then local lifts of a fixed generator of `e^* L` glue to a nowhere vanishing global
 section, and `L` is trivial
 (`TauCeti.AlgebraicGeometry.LineBundleClass.eq_one_of_pullback_ι_eq_one`). This is how the
-seesaw principle over an affine base is glued over a general base. The class `c / π^* e^* c` is
-always trivial along `e`
-(`TauCeti.AlgebraicGeometry.LineBundleClass.pullback_div_pullback_pullback_eq_one`), which reduces
-the seesaw equality `c = π^* e^* c` to a triviality statement.
+seesaw principle over an affine base is glued over a general base.
 -/
 
 public section
@@ -109,11 +106,6 @@ open TauCeti.AlgebraicGeometry.Scheme.Modules
 
 variable {X S : Scheme.{u}}
 
-/-- For a section `e` of `π`, the quotient of a class `c` by `π^* e^* c` is trivial along `e`. -/
-theorem pullback_div_pullback_pullback_eq_one {π : X ⟶ S} {e : S ⟶ X} (he : e ≫ π = 𝟙 S)
-    (c : LineBundleClass X) : pullback e (c / pullback π (pullback e c)) = 1 := by
-  rw [pullback_div, pullback_pullback_of_comp_eq_id he, div_self']
-
 /-- **Triviality is local on the base, given triviality along a section.** Let `π : X ⟶ S` have a
 section `e` and satisfy `π_* 𝒪_X = 𝒪_S`, in the form that every `π.app V` is surjective. If a
 line-bundle class `c` on `X` is trivial over `π⁻¹ Uᵢ` for every member of an open cover `(Uᵢ)` of
@@ -146,7 +138,8 @@ theorem eq_one_of_pullback_ι_eq_one {π : X ⟶ S} {e : S ⟶ X} (he : e ≫ π
     rw [Scheme.Hom.pullbackSectionsLE_map _ _ _ _ (hk.trans (hW (U k))),
       ← Scheme.Hom.presheaf_map_pullbackSectionsLE _ _ _ _ (hW (U k)) (homOfLE hk), hs k,
       ← ConcreteCategory.comp_apply, ← Functor.map_comp]
-    rfl
+    -- Morphisms between two opens are unique.
+    exact congrArg (fun f ↦ E.presheaf.map f σ) (Subsingleton.elim _ _)
   have hcompat : TopCat.Presheaf.IsCompatible L.obj.presheaf (fun i ↦ π ⁻¹ᵁ U i) s := by
     intro i j
     have hij : U i ⊓ U j ≤ U i := inf_le_left
