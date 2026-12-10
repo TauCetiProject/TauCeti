@@ -24,9 +24,10 @@ The **modular `λ` function** is the eta quotient
   `λ(τ) = 16 (η(τ/2) η(2τ)² / η(τ)³)⁸`,
 
 where `η` is Mathlib's Dedekind eta function `ModularForm.eta`. Classically `λ = (θ₂/θ₃)⁴` in the
-Jacobi theta constants, and it is a Hauptmodul for the principal congruence subgroup `Γ(2)`,
-identifying `Γ(2)\ℍ` with `ℂ ∖ {0, 1}`. In the nome `q = e^{π i τ}` its expansion
-`λ = 16q - 128q² + ⋯` has integer coefficients, which makes `x = λ/16` a natural integral
+Jacobi theta constants (`TauCeti.NumberTheory.ModularForms.ModularLambda.Theta` proves the two
+agree), and it is a Hauptmodul for the principal congruence subgroup `Γ(2)`, identifying
+`Γ(2)\ℍ` with `ℂ ∖ {0, 1}`. In the nome `q = e^{π i τ}` its expansion `λ = 16q - 128q² + ⋯`
+has integer coefficients, which makes `x = λ/16` a natural integral
 coordinate near the cusp `i∞`.
 
 This file develops `λ` from the product expansion of `η`, the two generator laws of `η`, and
@@ -38,6 +39,7 @@ Weber's identity `g₀⁴ + g₁⁴ + g₂⁴ = 0` for the level-two Siegel func
   `λ(τ) = 16 q ∏_{n ≥ 0} (1 - q^{2n+1})⁸ ∏_{n ≥ 1} (1 + q^{2n})¹⁶`
   and, by Euler's identity, `λ(τ) = 16 q (∏_{n ≥ 1} (1 + q^{2n}) / ∏_{n ≥ 1} (1 + q^{2n-1}))⁸`;
 * `λ(τ)/q → 16`, hence `λ(τ) → 0`, as `Im τ → ∞`;
+* the values `0`, `1` and `∞` of `λ` at the three cusp classes `∞`, `0` and `1` of `Γ(2)`;
 * the transformation laws `λ(τ + 2) = λ(τ)`, `λ(τ + 1) = λ(τ)/(λ(τ) - 1)` and
   `λ(-1/τ) = 1 - λ(τ)`, and the value `λ(i) = 1/2`;
 * invariance under `Γ(2)`: `λ(γ τ) = λ(τ)` for `γ ∈ Γ(2)`, also in slash form, since `Γ(2)` is
@@ -64,6 +66,10 @@ the law under `τ ↦ τ + 1` follows in the same way from the action of `T` on 
   transformation laws and `λ(i) = 1/2`.
 * `TauCeti.ModularForm.modularLambda_smul`, `TauCeti.ModularForm.modularLambda_slash`:
   invariance under `Γ(2)`.
+* `TauCeti.ModularForm.tendsto_modularLambda_smul_nhds_zero`,
+  `TauCeti.ModularForm.tendsto_modularLambda_smul_nhds_one`,
+  `TauCeti.ModularForm.tendsto_modularLambda_smul_cobounded`: `λ(g τ)` tends to `0`, `1` or `∞`
+  as `Im τ → ∞` when the cusp `g ∞` is `Γ(2)`-equivalent to `∞`, `0` or `1`.
 
 ## References
 
@@ -349,5 +355,69 @@ theorem modularLambda_slash {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.G
     (fun τ : ℍ ↦ modularLambda τ) ∣[(0 : ℤ)] γ = fun τ : ℍ ↦ modularLambda τ := by
   ext τ
   rw [_root_.ModularForm.SL_slash_apply, neg_zero, zpow_zero, mul_one, modularLambda_smul hγ]
+
+/-! ### The three cusps of `Γ(2)`
+
+The cusps of `Γ(2)` form three classes, those of `∞`, `0` and `1`, and the class of `g ∞` for
+`g ∈ SL(2, ℤ)` is read off the parity of the first column `(a, c)` of `g`: `c` even for `∞`, `a`
+even for `0`, both odd for `1`. In each case `g` factors as an element of `Γ(2)` times `T ^ m`,
+`S * T ^ m` or `T * S * T ^ m`, and the invariance of `λ` under `Γ(2)` reduces its behaviour
+at `g ∞` to the cusp `i∞`. -/
+
+/-- `λ(τ + m) → 0` as `Im τ → ∞`, for every integer `m`. -/
+private theorem tendsto_modularLambda_T_zpow_smul (m : ℤ) :
+    Tendsto (fun τ : ℍ ↦ modularLambda ↑(T ^ m • τ)) UpperHalfPlane.atImInfty (𝓝 0) := by
+  refine tendsto_modularLambda.comp (tendsto_comap_iff.2 ?_)
+  have h : (fun τ : ℍ ↦ ((T ^ m • τ : ℍ) : ℂ).im) = UpperHalfPlane.im := funext fun τ ↦ by
+    rw [UpperHalfPlane.coe_im, im_T_zpow_smul]
+  simp only [Function.comp_def, h]
+  exact tendsto_comap
+
+/-- `λ(γ h τ) = λ(h τ)` for `γ ∈ Γ(2)`, in the form needed for the coset decompositions. -/
+private theorem modularLambda_mul_smul {γ : SL(2, ℤ)} (hγ : γ ∈ CongruenceSubgroup.Gamma 2)
+    (h : SL(2, ℤ)) (τ : ℍ) : modularLambda ↑((γ * h) • τ) = modularLambda ↑(h • τ) := by
+  rw [mul_smul, modularLambda_smul hγ]
+
+/-- **`λ` vanishes at the cusps of `Γ(2)` equivalent to `∞`**: if the lower left entry of
+`g ∈ SL(2, ℤ)` is even, then `λ(g τ) → 0` as `Im τ → ∞`. -/
+theorem tendsto_modularLambda_smul_nhds_zero {g : SL(2, ℤ)} (hc : Even (g 1 0)) :
+    Tendsto (fun τ : ℍ ↦ modularLambda ↑(g • τ)) UpperHalfPlane.atImInfty (𝓝 0) := by
+  obtain ⟨γ, hγ, m, rfl⟩ := CongruenceSubgroup.exists_mem_Gamma_two_eq_mul_T_zpow hc
+  simpa only [modularLambda_mul_smul hγ] using tendsto_modularLambda_T_zpow_smul m
+
+/-- **`λ` takes the value `1` at the cusps of `Γ(2)` equivalent to `0`**: if the upper left
+entry of `g ∈ SL(2, ℤ)` is even, then `λ(g τ) → 1` as `Im τ → ∞`. -/
+theorem tendsto_modularLambda_smul_nhds_one {g : SL(2, ℤ)} (ha : Even (g 0 0)) :
+    Tendsto (fun τ : ℍ ↦ modularLambda ↑(g • τ)) UpperHalfPlane.atImInfty (𝓝 1) := by
+  obtain ⟨γ, hγ, m, rfl⟩ := CongruenceSubgroup.exists_mem_Gamma_two_eq_mul_S_mul_T_zpow ha
+  have h := (tendsto_modularLambda_T_zpow_smul m).const_sub 1
+  rw [sub_zero] at h
+  refine h.congr fun τ ↦ ?_
+  rw [mul_assoc, modularLambda_mul_smul hγ, mul_smul, coe_S_smul,
+    modularLambda_neg_one_div (T ^ m • τ).im_pos]
+
+/-- **`λ` has a pole at the cusps of `Γ(2)` equivalent to `1`**: if the upper and lower left
+entries of `g ∈ SL(2, ℤ)` are both odd, then `‖λ(g τ)‖ → ∞` as `Im τ → ∞`. -/
+theorem tendsto_modularLambda_smul_cobounded {g : SL(2, ℤ)} (ha : Odd (g 0 0))
+    (hc : Odd (g 1 0)) :
+    Tendsto (fun τ : ℍ ↦ modularLambda ↑(g • τ)) UpperHalfPlane.atImInfty
+      (Bornology.cobounded ℂ) := by
+  obtain ⟨γ, hγ, m, rfl⟩ :=
+    CongruenceSubgroup.exists_mem_Gamma_two_eq_mul_T_mul_S_mul_T_zpow ha hc
+  simp only [mul_assoc, modularLambda_mul_smul hγ]
+  -- With `x = λ(τ + m) → 0`, `λ(T S T ^ m τ) = (1 - x) / (-x)`, whose inverse tends to `0`.
+  set x := fun τ : ℍ ↦ modularLambda ↑(T ^ m • τ)
+  have hx : Tendsto x UpperHalfPlane.atImInfty (𝓝 0) := tendsto_modularLambda_T_zpow_smul _
+  have heq (τ : ℍ) : modularLambda ↑((T * (S * T ^ m)) • τ) = (1 - x τ) / (1 - x τ - 1) := by
+    rw [mul_smul, mul_smul, coe_T_smul, modularLambda_add_one (S • T ^ m • τ).im_pos, coe_S_smul,
+      modularLambda_neg_one_div (T ^ m • τ).im_pos]
+  have hinv : Tendsto (fun τ : ℍ ↦ (modularLambda (((T * (S * T ^ m)) • τ : ℍ) : ℂ))⁻¹)
+      UpperHalfPlane.atImInfty (𝓝[≠] 0) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨?_, Eventually.of_forall fun τ ↦
+      inv_ne_zero (modularLambda_ne_zero (UpperHalfPlane.im_pos _))⟩
+    have h := ((hx.const_sub 1).sub_const 1).div (hx.const_sub 1) (by norm_num)
+    rw [show ((1 : ℂ) - 0 - 1) / (1 - 0) = 0 by norm_num] at h
+    exact h.congr fun τ ↦ by rw [Pi.div_apply, heq, inv_div]
+  exact (tendsto_inv₀_nhdsNE_zero.comp hinv).congr fun τ ↦ inv_inv _
 
 end TauCeti.ModularForm

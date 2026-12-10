@@ -14,8 +14,9 @@ import Mathlib.Algebra.CharP.Quotient
 # The quotient by a maximal ideal of a local ring
 
 A local ring `R` has exactly one maximal ideal, so the quotient `R ⧸ 𝔪` by any maximal ideal `𝔪`
-is the residue field `κ`. Likewise, any surjective `R₀`-algebra map `ψ : R →ₐ[R₀] L` onto a field
-`L` has kernel `maximalIdeal R` and identifies `ResidueField R` with `L` as an `R₀`-algebra.
+is the residue field `κ`, and the quotient by any ideal contained in `𝔪` maps onto `κ`. Likewise,
+any surjective `R₀`-algebra map `ψ : R →ₐ[R₀] L` onto a field `L` has kernel `maximalIdeal R` and
+identifies `ResidueField R` with `L` as an `R₀`-algebra.
 
 ## Main declarations
 
@@ -25,6 +26,8 @@ is the residue field `κ`. Likewise, any surjective `R₀`-algebra map `ψ : R �
   their difference lies in the maximal ideal.
 * `TauCeti.quotientEquivResidueField`: `R ⧸ 𝔪 ≃ₗ[R] κ` for a maximal ideal `𝔪`,
   sending the class of `r` to `residue R r`.
+* `TauCeti.quotientToResidueField`: `R ⧸ I →+* κ` for an ideal `I ≤ 𝔪`, sending the class of `r`
+  to `residue R r`; it is surjective.
 * `TauCeti.residueFieldAlgEquivOfSurjective`: `ResidueField R ≃ₐ[R₀] L` induced by a surjective
   `R₀`-algebra map `ψ : R →ₐ[R₀] L` onto a field `L`.
 * `TauCeti.card_residueField_of_surjective`: along a surjective ring homomorphism of
@@ -33,6 +36,7 @@ is the residue field `κ`. Likewise, any surjective `R₀`-algebra map `ψ : R �
   lies in the maximal ideal, including when the residue field is infinite.
 * `TauCeti.dvd_natCard_residueField`: any element whose principal ideal contains the maximal
   ideal divides the cast cardinality of the residue field.
+* `TauCeti.algebraMap_dvd_natCard_residueField`: the same divisibility in every `R`-algebra.
 -/
 
 public section
@@ -69,6 +73,13 @@ theorem dvd_natCard_residueField {π : R} (hπ : maximalIdeal R ≤ Ideal.span {
     π ∣ (Nat.card (ResidueField R) : R) :=
   Ideal.mem_span_singleton.1 (hπ natCard_residueField_mem_maximalIdeal)
 
+/-- Every element whose principal ideal contains the maximal ideal divides the cast cardinality
+of the residue field in every `R`-algebra. -/
+theorem algebraMap_dvd_natCard_residueField {A : Type*} [Semiring A] [Algebra R A] {π : R}
+    (hπ : maximalIdeal R ≤ Ideal.span {π}) :
+    algebraMap R A π ∣ (Nat.card (ResidueField R) : A) := by
+  simpa using map_dvd (algebraMap R A) (dvd_natCard_residueField hπ)
+
 /-- The quotient of a local ring by a maximal ideal is its residue field, as an `R`-linear
 equivalence sending the class of `r` to `residue R r`. -/
 def quotientEquivResidueField {𝔪 : Ideal R} (h𝔪 : 𝔪.IsMaximal) :
@@ -84,6 +95,23 @@ def quotientEquivResidueField {𝔪 : Ideal R} (h𝔪 : 𝔪.IsMaximal) :
 theorem quotientEquivResidueField_mk {𝔪 : Ideal R} (h𝔪 : 𝔪.IsMaximal) (r : R) :
     quotientEquivResidueField h𝔪 (Ideal.Quotient.mk 𝔪 r) = residue R r :=
   (rfl)
+
+/-- The quotient of a local ring by an ideal `I` contained in the maximal ideal maps onto the
+residue field, sending the class of `r` to `residue R r`. -/
+def quotientToResidueField {I : Ideal R} (hI : I ≤ maximalIdeal R) :
+    R ⧸ I →+* ResidueField R :=
+  Ideal.Quotient.lift I (residue R) fun _ ha ↦ (residue_eq_zero_iff _).mpr (hI ha)
+
+/-- `quotientToResidueField` sends the class of `r` to its residue. -/
+@[simp]
+theorem quotientToResidueField_mk {I : Ideal R} (hI : I ≤ maximalIdeal R) (r : R) :
+    quotientToResidueField hI (Ideal.Quotient.mk I r) = residue R r :=
+  Ideal.Quotient.lift_mk _ _ _
+
+/-- The map from `R ⧸ I` to the residue field is surjective. -/
+theorem quotientToResidueField_surjective {I : Ideal R} (hI : I ≤ maximalIdeal R) :
+    Function.Surjective (quotientToResidueField hI) :=
+  Ideal.Quotient.lift_surjective_of_surjective _ _ residue_surjective
 
 /-- A surjective `R₀`-algebra map `ψ : R →ₐ[R₀] L` from a local ring `R` onto a field `L` has
 kernel `maximalIdeal R`, inducing an `R₀`-algebra isomorphism `ResidueField R ≃ₐ[R₀] L`. -/

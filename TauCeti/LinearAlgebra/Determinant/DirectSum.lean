@@ -50,7 +50,8 @@ For the direct sum isomorphism of determinant lines of linear maps
 * `TauCeti.detLineCongr_prodComm_detLineProdEquiv`: exchanging the factors costs
   `(-1) ^ (dim U * dim W)`.
 * `TauCeti.coe_detLineProdEquiv_tmul_eq_mul`: `TauCeti.detLineProdEquiv` is the exterior product
-  of the images of the factors.
+  of the images of the factors; `TauCeti.map_prodMap_coe_detLineProdEquiv_tmul` computes its
+  image under a product map.
 * `TauCeti.detLineCongr_prodCongr_detLineProdEquiv`: naturality in both factors.
 * `TauCeti.detLineCongr_prodAssoc_detLineProdEquiv`: associativity, without a sign.
 * `TauCeti.detLineDualProdEquiv`: the isomorphism `(det V₁)^* ⊗ (det V₂)^* ≃ (det (V₁ × V₂))^*`,
@@ -184,6 +185,20 @@ theorem coe_detLineProdEquiv_tmul_eq_mul (a : detLine K U) (b : detLine K W) :
   obtain ⟨s, rfl⟩ := (Module.finBasis K U).exists_smul_ιMulti_eq a
   obtain ⟨t, rfl⟩ := (Module.finBasis K W).exists_smul_ιMulti_eq b
   simp [← smul_tmul', ExteriorAlgebra.map_apply_ιMulti, ExteriorAlgebra.ιMulti_mul_ιMulti]
+
+/-- The image of `TauCeti.detLineProdEquiv K U W (a ⊗ b)` under a product map `f × g` is the
+exterior product of the images of `a` along `f` and of `b` along `g`, included in `U' × W'`. -/
+theorem map_prodMap_coe_detLineProdEquiv_tmul {U' W' : Type*} [AddCommGroup U'] [Module K U']
+    [AddCommGroup W'] [Module K W'] (f : U →ₗ[K] U') (g : W →ₗ[K] W') (a : detLine K U)
+    (b : detLine K W) :
+    ExteriorAlgebra.map (f.prodMap g)
+        (detLineProdEquiv K U W (a ⊗ₜ b) : ExteriorAlgebra K (U × W)) =
+      ExteriorAlgebra.map (LinearMap.inl K U' W')
+          (ExteriorAlgebra.map f (a : ExteriorAlgebra K U)) *
+        ExteriorAlgebra.map (LinearMap.inr K U' W')
+          (ExteriorAlgebra.map g (b : ExteriorAlgebra K W)) := by
+  simp only [coe_detLineProdEquiv_tmul_eq_mul, map_mul, ← AlgHom.comp_apply,
+    ExteriorAlgebra.map_comp_map, LinearMap.prodMap_comp_inl, LinearMap.prodMap_comp_inr]
 
 /-- **Naturality of `TauCeti.detLineProdEquiv`.** For isomorphisms `e₁ : U ≃ U'` and
 `e₂ : W ≃ W'`, the isomorphism `det (U × W) ≃ det (U' × W')` induced by `e₁ × e₂` takes

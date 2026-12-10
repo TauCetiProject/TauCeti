@@ -38,7 +38,8 @@ the image of a finite family in the torsion of `M ⧸ N` has a common nonzero an
 In a reduced commutative semiring `R`, an element killed by `a ^ n` with `n ≠ 0` is killed by `a`,
 as `(a x) ^ n = 0`. So the `a`-power torsion of `R` is its `a`-torsion, all members of a compatible
 system of `p`-power roots of `a` have the same annihilator, and the class of `a` is a
-nonzerodivisor of `R ⧸ R[a]`.
+nonzerodivisor of `R ⧸ R[a]`. Moreover `R[a^∞]` meets the radical `√(a)` only in `0`: if
+`a x = 0` and `x ^ n ∈ (a)`, then `x ^ (n + 1) = 0`.
 
 Torsion also commutes with products and additive equivalences. When `a ∣ b`, the `a`-torsion
 inside the `b`-torsion subgroup is the ambient `a`-torsion subgroup, and for a scalar `a` of a
@@ -113,6 +114,8 @@ submodule.
   a reduced commutative semiring, `R[a ^ n] = R[a]` for `n ≠ 0`, and `R[a^∞] = R[a]`.
 * `Submodule.torsionBy_eq_of_succ_pow_eq`: in a reduced commutative semiring, all members of a
   compatible system of `p`-power roots `r (k + 1) ^ p = r k` have the annihilator of `r 0`.
+* `Submodule.torsion'_powers_inf_radical_span_singleton_eq_bot`: in a reduced commutative
+  semiring, `R[a^∞] ∩ √(a) = 0`.
 * `Submodule.mk_mem_nonZeroDivisors_quotient_torsionBy`: in a reduced commutative ring, the class
   of `a` is a nonzerodivisor of `R ⧸ R[a]`.
 * `Submodule.mk_mem_nonZeroDivisors_quotient_torsion'_powers`: in a commutative ring, the class of
@@ -660,6 +663,17 @@ theorem torsion'_powers_eq_torsionBy_of_isReduced (a : R) :
   rw [Submonoid.mk_smul, smul_eq_mul, mul_comm] at hx
   rw [mul_comm]
   exact TauCeti.mul_eq_zero_of_mul_pow_eq_zero hx
+
+/-- In a reduced commutative semiring, the only element of `√(a)` killed by a power of `a` is
+zero: `R[a^∞] ∩ √(a) = 0`. -/
+theorem torsion'_powers_inf_radical_span_singleton_eq_bot (a : R) :
+    torsion' R R (Submonoid.powers a) ⊓ (Ideal.span {a}).radical = ⊥ := by
+  rw [torsion'_powers_eq_torsionBy_of_isReduced, eq_bot_iff]
+  rintro x ⟨hx, n, hn⟩
+  obtain ⟨y, hy⟩ := Ideal.mem_span_singleton'.mp hn
+  rw [SetLike.mem_coe, mem_torsionBy_self_iff] at hx
+  exact (mem_bot R).mpr <| IsReduced.eq_zero x ⟨n + 1, by rw [pow_succ, ← hy, mul_assoc, hx,
+    mul_zero]⟩
 
 /-- **Compatible roots have the same annihilator.** In a reduced commutative semiring, if
 `r (k + 1) ^ p = r k` for every `k`, then every root `r n` has the same annihilator as `r 0`. -/

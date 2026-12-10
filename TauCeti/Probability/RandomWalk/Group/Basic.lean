@@ -1,0 +1,298 @@
+/-
+Copyright (c) 2026 Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+public import TauCeti.Topology.Algebra.InfiniteSum.DiscreteConvolution
+import TauCeti.Topology.Algebra.InfiniteSum.Real
+
+/-!
+# Random walks on groups: convolution powers, return probabilities and the spectral radius
+
+A step distribution on a group `G` is a real function `μ : G → ℝ`, with arbitrary support. The
+random walk with steps of law `μ` starts at `1` and multiplies its position on the left by an
+independent step at each time, so its position after `n` steps has law the `n`-th convolution
+power of `μ` for Mathlib's discrete convolution `μ ⋆ᵣ ν`, whose value at `g` is
+`∑' a, μ a * ν (a⁻¹ * g)` (`DiscreteConvolution.ringConvolution_eq_tsum_inv_mul`). This file sets
+up the objects through which the walk is studied:
+
+* `TauCeti.convPow μ n`, the convolution power `μ^{*n}`: the point mass at `1` for `n = 0`, and
+  `μ ⋆ᵣ μ^{*n}` after it;
+* `TauCeti.returnProb μ n = μ^{*n}(1)`, the probability `p_n` of being back at `1` after `n`
+  steps;
+* `TauCeti.walkSpectralRadius μ = limsup p_n^(1/n)`, the exponential decay rate of the return
+  probabilities;
+* `TauCeti.IsSymmetricStep μ`: `μ` is nonnegative, has sum `1`, and `μ g⁻¹ = μ g`.
+
+For summable `μ` with sum `m` the convolution powers satisfy `μ^{*(j+n)} = μ^{*j} ⋆ᵣ μ^{*n}`
+(`TauCeti.convPow_add`) and `μ^{*n}` has sum `mⁿ` (`HasSum.convPow`). For nonnegative `μ` the
+return probabilities are then supermultiplicative (`TauCeti.returnProb_mul_returnProb_le`) and
+satisfy `0 ≤ p_n ≤ mⁿ`, so that `p_n^(1/n)` is bounded and `0 ≤ ρ(μ) ≤ m`
+(`TauCeti.walkSpectralRadius_nonneg`, `TauCeti.walkSpectralRadius_le`). For symmetric `μ` the
+convolution powers are symmetric (`TauCeti.convPow_apply_inv`), so that
+`p_{2n} = ∑' g, μ^{*n}(g)²` (`TauCeti.returnProb_two_mul`) and `p_n² ≤ p_{2n}`
+(`TauCeti.sq_returnProb_le`). A symmetric step measure has symmetric step measures as convolution
+powers, and spectral radius in `[0, 1]`.
+
+For an element `x` of the monoid algebra `MonoidAlgebra ℝ M`, whose product is convolution of
+finitely supported functions, the convolution powers of the coefficient function are the
+coefficient functions of the powers of `x` (`MonoidAlgebra.convPow_coeff`), so walks with finitely
+supported steps can be computed with ring powers.
+
+## References
+
+* R. Lyons and Y. Peres, *Probability on Trees and Networks*, Cambridge University Press, 2016,
+  §6.1 and the proof of Proposition 6.6.
+* H. Kesten, *Symmetric random walks on groups*, Trans. Amer. Math. Soc. 92 (1959), 336–354.
+-/
+
+public section
+
+open Filter DiscreteConvolution
+open scoped DiscreteConvolution
+
+namespace TauCeti
+
+section Monoid
+
+variable {M : Type*} [Monoid M]
+
+/-! ### Convolution powers -/
+
+/-- The convolution powers `μ^{*n}` of a real function on a monoid: the point mass at `1` for
+`n = 0`, and `μ^{*(n+1)} = μ ⋆ᵣ μ^{*n}`. For a probability `μ`, `μ^{*n}` is the law of the product
+`s_n ⋯ s_1` of `n` independent steps of law `μ`. -/
+noncomputable def convPow (μ : M → ℝ) : ℕ → M → ℝ
+  | 0 => Set.indicator {1} 1
+  | n + 1 => μ ⋆ᵣ convPow μ n
+
+@[simp]
+theorem convPow_zero (μ : M → ℝ) : convPow μ 0 = Set.indicator {1} 1 :=
+  (rfl)
+
+theorem convPow_succ' (μ : M → ℝ) (n : ℕ) : convPow μ (n + 1) = μ ⋆ᵣ convPow μ n :=
+  (rfl)
+
+@[simp]
+theorem convPow_one (μ : M → ℝ) : convPow μ 1 = μ := by
+  classical
+  simp [convPow_succ', Set.indicator_singleton]
+
+theorem convPow_nonneg {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g) (n : ℕ) (g : M) : 0 ≤ convPow μ n g := by
+  induction n generalizing g with
+  | zero => by_cases hg : g = 1 <;> simp [hg]
+  | succ n ih => exact ringConvolution_nonneg h0 ih g
+
+/-- The `n`-th convolution power of a summable function with sum `m` has sum `m ^ n`. -/
+theorem _root_.HasSum.convPow {μ : M → ℝ} {m : ℝ} (hμ : HasSum μ m) (n : ℕ) :
+    HasSum (convPow μ n) (m ^ n) := by
+  induction n with
+  | zero =>
+    rw [pow_zero, convPow_zero]
+    have h1 : Set.indicator ({1} : Set M) (1 : M → ℝ) 1 = 1 := by simp
+    exact h1 ▸ hasSum_single 1 fun b hb ↦ Set.indicator_of_notMem hb _
+  | succ n ih =>
+    have h := hasSum_ringConvolution (f := μ) (g := TauCeti.convPow μ n)
+      (by simpa using hμ.summable.abs) (by simpa using ih.summable.abs)
+    rwa [hμ.tsum_eq, ih.tsum_eq, ← pow_succ', ← convPow_succ'] at h
+
+theorem _root_.Summable.convPow {μ : M → ℝ} (hμ : Summable μ) (n : ℕ) :
+    Summable (convPow μ n) :=
+  (hμ.hasSum.convPow n).summable
+
+/-- The convolution powers of a summable function multiply: `μ^{*(j+n)} = μ^{*j} ⋆ᵣ μ^{*n}`. -/
+theorem convPow_add {μ : M → ℝ} (hμ : Summable μ) (j n : ℕ) :
+    convPow μ (j + n) = convPow μ j ⋆ᵣ convPow μ n := by
+  induction j with
+  | zero =>
+    classical
+    simp [Set.indicator_singleton]
+  | succ j ih =>
+    rw [Nat.add_right_comm, convPow_succ', ih, convPow_succ',
+      ringConvolution_assoc_of_summable_norm (by simpa using hμ.abs)
+        (by simpa using (hμ.convPow j).abs) (by simpa using (hμ.convPow n).abs)]
+
+theorem convPow_succ {μ : M → ℝ} (hμ : Summable μ) (n : ℕ) :
+    convPow μ (n + 1) = convPow μ n ⋆ᵣ μ := by
+  rw [convPow_add hμ, convPow_one]
+
+theorem convPow_le_pow {μ : M → ℝ} {m : ℝ} (h0 : ∀ g, 0 ≤ μ g) (hμ : HasSum μ m) (n : ℕ)
+    (g : M) : convPow μ n g ≤ m ^ n :=
+  le_hasSum (hμ.convPow n) g fun b _ ↦ convPow_nonneg h0 n b
+
+/-! ### Return probabilities -/
+
+/-- The return probability `p_n = μ^{*n}(1)` of the walk with steps of law `μ`: the probability
+that `s_n ⋯ s_1 = 1` for independent steps `s_i` of law `μ`. -/
+noncomputable def returnProb (μ : M → ℝ) (n : ℕ) : ℝ :=
+  convPow μ n 1
+
+theorem returnProb_def (μ : M → ℝ) (n : ℕ) : returnProb μ n = convPow μ n 1 :=
+  (rfl)
+
+@[simp]
+theorem returnProb_zero (μ : M → ℝ) : returnProb μ 0 = 1 := by
+  simp [returnProb_def]
+
+@[simp]
+theorem returnProb_one (μ : M → ℝ) : returnProb μ 1 = μ 1 := by
+  simp [returnProb_def]
+
+theorem returnProb_nonneg {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g) (n : ℕ) : 0 ≤ returnProb μ n :=
+  convPow_nonneg h0 n 1
+
+theorem returnProb_le_pow {μ : M → ℝ} {m : ℝ} (h0 : ∀ g, 0 ≤ μ g) (hμ : HasSum μ m) (n : ℕ) :
+    returnProb μ n ≤ m ^ n :=
+  convPow_le_pow h0 hμ n 1
+
+/-- The return probabilities of a nonnegative summable function are supermultiplicative:
+`p_j p_n ≤ p_{j+n}`, since returning at time `j` and again `n` steps later is one way of
+returning at time `j + n`. -/
+theorem returnProb_mul_returnProb_le {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g) (hμ : Summable μ)
+    (j n : ℕ) : returnProb μ j * returnProb μ n ≤ returnProb μ (j + n) := by
+  rw [returnProb_def μ (j + n), convPow_add hμ, ringConvolution_apply]
+  -- the term `(1, 1)` of the sum over the factorizations of `1`
+  have hsum := convolutionExists_mul_of_summable_norm (f := convPow μ j) (g := convPow μ n)
+    (by simpa using (hμ.convPow j).abs)
+    (by simpa using (hμ.convPow n).abs) (1 : M)
+  simpa [returnProb_def] using hsum.le_tsum ⟨(1, 1), mulFiber_one_mem⟩ fun ab _ ↦
+    mul_nonneg (convPow_nonneg h0 j _) (convPow_nonneg h0 n _)
+
+/-! ### The spectral radius -/
+
+/-- The spectral radius `ρ(μ) = limsup_n p_n^(1/n)` of the walk with steps of law `μ`, the
+exponential decay rate of its return probabilities. It is the real `limsup`, which is `0` for a
+sequence that is not bounded above; for nonnegative summable `μ` the sequence is bounded
+(`TauCeti.isBoundedUnder_returnProb_rpow`). -/
+noncomputable def walkSpectralRadius (μ : M → ℝ) : ℝ :=
+  limsup (fun n : ℕ ↦ returnProb μ n ^ (n : ℝ)⁻¹) atTop
+
+theorem walkSpectralRadius_def (μ : M → ℝ) :
+    walkSpectralRadius μ = limsup (fun n : ℕ ↦ returnProb μ n ^ (n : ℝ)⁻¹) atTop :=
+  (rfl)
+
+/-- For nonnegative `μ` with sum `m`, `p_n^(1/n) ≤ m` for every `n ≠ 0`. -/
+theorem returnProb_rpow_inv_le {μ : M → ℝ} {m : ℝ} (h0 : ∀ g, 0 ≤ μ g) (hμ : HasSum μ m)
+    {n : ℕ} (hn : n ≠ 0) : returnProb μ n ^ (n : ℝ)⁻¹ ≤ m :=
+  calc returnProb μ n ^ (n : ℝ)⁻¹ ≤ (m ^ n) ^ (n : ℝ)⁻¹ := by
+        gcongr
+        · exact returnProb_nonneg h0 n
+        · exact returnProb_le_pow h0 hμ n
+    _ = m := Real.pow_rpow_inv_natCast (hμ.nonneg h0) hn
+
+/-- For nonnegative summable `μ`, the sequence `p_n^(1/n)` is bounded above. -/
+theorem isBoundedUnder_returnProb_rpow {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g) (hμ : Summable μ) :
+    IsBoundedUnder (· ≤ ·) atTop fun n : ℕ ↦ returnProb μ n ^ (n : ℝ)⁻¹ :=
+  ⟨∑' g, μ g, eventually_map.2 <| (eventually_ne_atTop 0).mono fun _ hn ↦
+    returnProb_rpow_inv_le h0 hμ.hasSum hn⟩
+
+/-- The spectral radius of a nonnegative function is nonnegative. -/
+theorem walkSpectralRadius_nonneg {μ : M → ℝ} (h0 : ∀ g, 0 ≤ μ g) : 0 ≤ walkSpectralRadius μ := by
+  rw [walkSpectralRadius_def, limsup_eq]
+  refine Real.sInf_nonneg fun a ha ↦ ?_
+  obtain ⟨n, hn⟩ := ha.exists
+  exact (Real.rpow_nonneg (returnProb_nonneg h0 n) _).trans hn
+
+/-- The spectral radius of a nonnegative function is at most its total mass. -/
+theorem walkSpectralRadius_le {μ : M → ℝ} {m : ℝ} (h0 : ∀ g, 0 ≤ μ g) (hμ : HasSum μ m) :
+    walkSpectralRadius μ ≤ m :=
+  limsup_le_of_le (isCoboundedUnder_le_of_le atTop fun n ↦
+      Real.rpow_nonneg (returnProb_nonneg h0 n) _)
+    ((eventually_ne_atTop 0).mono fun _ hn ↦ returnProb_rpow_inv_le h0 hμ hn)
+
+end Monoid
+
+section Group
+
+variable {G : Type*} [Group G]
+
+/-! ### Symmetric walks -/
+
+/-- The convolution powers of a summable symmetric function are symmetric. -/
+theorem convPow_apply_inv {μ : G → ℝ} (hμ : Summable μ) (hs : ∀ g, μ g⁻¹ = μ g) (n : ℕ)
+    (g : G) : convPow μ n g⁻¹ = convPow μ n g := by
+  induction n generalizing g with
+  | zero => by_cases hg : g = 1 <;> simp [hg]
+  | succ n ih =>
+    rw [convPow_succ', ringConvolution_apply_inv]
+    simp only [ih, hs]
+    rw [← convPow_succ hμ, convPow_succ']
+
+/-- For summable symmetric `μ`, the return probability at an even time is a sum of squares:
+`p_{2n} = ∑' g, μ^{*n}(g)²`. -/
+theorem returnProb_two_mul {μ : G → ℝ} (hμ : Summable μ) (hs : ∀ g, μ g⁻¹ = μ g) (n : ℕ) :
+    returnProb μ (2 * n) = ∑' g, convPow μ n g ^ 2 := by
+  rw [returnProb_def, two_mul, convPow_add hμ, ringConvolution_eq_tsum_inv_mul]
+  simp [sq, convPow_apply_inv hμ hs]
+
+/-- For summable symmetric `μ`, `p_n² ≤ p_{2n}`: `p_n²` is the term `g = 1` of
+`p_{2n} = ∑' g, μ^{*n}(g)²`. -/
+theorem sq_returnProb_le {μ : G → ℝ} (hμ : Summable μ) (hs : ∀ g, μ g⁻¹ = μ g) (n : ℕ) :
+    returnProb μ n ^ 2 ≤ returnProb μ (2 * n) := by
+  rw [returnProb_two_mul hμ hs]
+  exact (hμ.convPow n).sq.le_tsum 1 fun _ _ ↦ sq_nonneg _
+
+/-! ### Symmetric step measures -/
+
+/-- A symmetric step measure on a group: a nonnegative function `μ` with sum `1` and
+`μ g⁻¹ = μ g` for every `g`, the law of the steps of a symmetric random walk. -/
+structure IsSymmetricStep (μ : G → ℝ) : Prop where
+  nonneg : ∀ g, 0 ≤ μ g
+  hasSum : HasSum μ 1
+  apply_inv : ∀ g, μ g⁻¹ = μ g
+
+namespace IsSymmetricStep
+
+variable {μ : G → ℝ}
+
+theorem summable (hμ : IsSymmetricStep μ) : Summable μ :=
+  hμ.hasSum.summable
+
+/-- The convolution powers of a symmetric step measure are symmetric step measures. -/
+theorem convPow (hμ : IsSymmetricStep μ) (n : ℕ) : IsSymmetricStep (convPow μ n) where
+  nonneg := convPow_nonneg hμ.nonneg n
+  hasSum := by simpa using hμ.hasSum.convPow n
+  apply_inv := convPow_apply_inv hμ.summable hμ.apply_inv n
+
+theorem returnProb_le_one (hμ : IsSymmetricStep μ) (n : ℕ) : returnProb μ n ≤ 1 := by
+  simpa using returnProb_le_pow hμ.nonneg hμ.hasSum n
+
+theorem walkSpectralRadius_le_one (hμ : IsSymmetricStep μ) : walkSpectralRadius μ ≤ 1 :=
+  walkSpectralRadius_le hμ.nonneg hμ.hasSum
+
+end IsSymmetricStep
+
+end Group
+
+end TauCeti
+
+/-! ### Finitely supported steps -/
+
+namespace MonoidAlgebra
+
+open TauCeti
+
+variable {M : Type*} [Monoid M]
+
+/-- The convolution powers of the coefficient function of `x` are the coefficient functions of
+the powers of `x`. -/
+@[simp]
+theorem convPow_coeff (x : MonoidAlgebra ℝ M) (n : ℕ) : convPow ⇑x.coeff n = ⇑(x ^ n).coeff := by
+  induction n with
+  | zero =>
+    funext g
+    rw [convPow_zero, pow_zero, one_def]
+    by_cases hg : g = 1 <;> simp [hg]
+  | succ n ih => rw [convPow_succ', ih, ringConvolution_coeff, pow_succ']
+
+/-- The return probability of a finitely supported step distribution is the coefficient at `1`
+of a power in the monoid algebra. -/
+@[simp]
+theorem returnProb_coeff (x : MonoidAlgebra ℝ M) (n : ℕ) :
+    returnProb ⇑x.coeff n = (x ^ n).coeff 1 := by
+  rw [returnProb_def, convPow_coeff]
+
+end MonoidAlgebra

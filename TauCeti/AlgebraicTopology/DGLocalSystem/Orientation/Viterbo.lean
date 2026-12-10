@@ -67,6 +67,8 @@ identification `i_M^* η₀ ≃ o_M` of the twist along the constant loops.
   (`TauCeti.RankOneLocalSystem.pullback_basepointMap_orientation_ρ_rotationLoop_ne_one`).
 * `TauCeti.RankOneLocalSystem.pullback_constMap_viterboOrientationTwist`: along the constant loops
   it is the orientation local system.
+* `TauCeti.RankOneLocalSystem.pullback_map_viterboOrientationTwist`: along the free loop map of
+  `f : P → M` it pulls back to the twist of the orientation characters of `M` pulled back along `f`.
 * `TauCeti.HomologicalOrientation.viterboOrientationTwist_eq_one`: it is trivial on an orientable
   manifold.
 
@@ -195,6 +197,19 @@ theorem pullback_constMap_viterboOrientationTwist (x : M) :
     pullback (constMap M) (constMap_apply x) (viterboOrientationTwist R hd (const x)) =
       orientation R hd x := by
   rw [viterboOrientationTwist_eq_freeLoopTwist, pullback_constMap_freeLoopTwist, orientation_def]
+
+/-! ### Free loop maps -/
+
+/-- **The orientation part of the Viterbo twist is natural under free loop maps**: its pullback
+along the free loop map of `f : P → M` is the twist `ev₀^*(f^*o_M)^{-1} ⊗ ev₀^*(f^*o_M)^{-w}` of the
+orientation characters of `M` pulled back along `f`, with `w` the sign exponent of the pulled-back
+characters. -/
+theorem pullback_map_viterboOrientationTwist {P : Type*} [TopologicalSpace P] (f : C(P, M))
+    {γ : MooreFreeLoopSpace P} {δ : MooreFreeLoopSpace M} (hf : map f γ = δ) :
+    pullback (map f) hf (viterboOrientationTwist R hd δ) =
+      freeLoopTwist R (fun p ↦ (orientationCharacter hd (f p)).comp (FundamentalGroup.map f p))
+        γ :=
+  pullback_map_freeLoopTwist _ f hf
 
 end RankOneLocalSystem
 
