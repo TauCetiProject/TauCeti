@@ -51,7 +51,15 @@ theorem ballDist_ballMap (hg : g ∈ indefiniteUnitaryGroup (Fin 1) q 𝕜)
   have hinner : ‖1 - inner 𝕜 (ballMap g w) (ballMap g w')‖ =
       ‖1 - inner 𝕜 w w'‖ / (‖ballMapDenom g w‖ * ‖ballMapDenom g w'‖) := by
     rw [one_sub_inner_ballMap hg hw hw', norm_div, norm_mul, RCLike.norm_conj]
-  rw [TauCeti.ballDist_def, TauCeti.ballDist_def, hinner, hprod, Real.sqrt_div' _ (sq_nonneg _),
-    Real.sqrt_sq (by positivity), div_div_div_cancel_right₀ hd]
+  have hd0 : 0 ≤ ‖ballMapDenom g w‖ * ‖ballMapDenom g w'‖ := by positivity
+  have hsqrt : √((1 - ‖ballMap g w‖ ^ 2) * (1 - ‖ballMap g w'‖ ^ 2)) =
+      √((1 - ‖w‖ ^ 2) * (1 - ‖w'‖ ^ 2)) / (‖ballMapDenom g w‖ * ‖ballMapDenom g w'‖) := by
+    rw [hprod, Real.sqrt_div' _ (sq_nonneg _), Real.sqrt_sq hd0]
+  -- The common factor `‖ballMapDenom g w‖ * ‖ballMapDenom g w'‖` cancels in the quotient.
+  have harg : ‖1 - inner 𝕜 (ballMap g w) (ballMap g w')‖ /
+        √((1 - ‖ballMap g w‖ ^ 2) * (1 - ‖ballMap g w'‖ ^ 2)) =
+      ‖1 - inner 𝕜 w w'‖ / √((1 - ‖w‖ ^ 2) * (1 - ‖w'‖ ^ 2)) := by
+    rw [hinner, hsqrt, div_div_div_cancel_right₀ hd]
+  rw [TauCeti.ballDist_def, TauCeti.ballDist_def, harg]
 
 end Matrix.GeneralLinearGroup

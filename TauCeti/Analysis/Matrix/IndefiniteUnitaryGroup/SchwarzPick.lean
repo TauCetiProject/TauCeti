@@ -60,14 +60,16 @@ theorem ballDist_le_ballDist_of_mapsTo_ball {p q : Type*} [Fintype p] [Fintype q
   have hh' := inv_mem h.property
   have h0 : ‖(0 : EuclideanSpace ℂ p)‖ ≤ 1 := by simp
   have h0' : ‖(0 : EuclideanSpace ℂ q)‖ ≤ 1 := by simp
+  -- The normalized map `h⁻¹ ∘ f ∘ g` fixes `0`.
+  have hfix : ballMap (h : GL (Fin 1 ⊕ q) ℂ)⁻¹ (f (ballMap g 0)) = 0 := by
+    rw [← hh, ballMap_inv_ballMap_of_mem h.property h0']
   -- The Schwarz lemma for `h⁻¹ ∘ f ∘ g`, which fixes `0`.
   have hschwarz : ‖ballMap (h : GL (Fin 1 ⊕ q) ℂ)⁻¹ (f (ballMap g z))‖ ≤ ‖z‖ := by
     simpa only [Function.comp_apply] using Complex.norm_le_norm_of_mapsTo_ball
       ((differentiableOn_ballMap_ball hh').comp
         (hf.comp (differentiableOn_ballMap_ball g.property) hg) (hmaps.comp hg))
       (((mapsTo_ballMap_ball hh').comp (hmaps.comp hg)).mono_right ball_subset_closedBall)
-      (by rw [Function.comp_apply, Function.comp_apply, ← hh,
-        ballMap_inv_ballMap_of_mem h.property h0'])
+      (by simpa only [Function.comp_apply] using hfix)
       (mem_ball_zero_iff.mp hz)
   calc ballDist (f (ballMap g 0)) (f (ballMap g z))
       = ballDist (ballMap (h : GL (Fin 1 ⊕ q) ℂ)⁻¹ (f (ballMap g 0)))
@@ -75,7 +77,7 @@ theorem ballDist_le_ballDist_of_mapsTo_ball {p q : Type*} [Fintype p] [Fintype q
         (ballDist_ballMap hh' (ballMapDenom_ne_zero hh' (mem_ball_zero_iff.mp (hmaps hx)).le)
           (ballMapDenom_ne_zero hh' (mem_ball_zero_iff.mp (hmaps (hg hz))).le)).symm
     _ = √2 * artanh ‖ballMap (h : GL (Fin 1 ⊕ q) ℂ)⁻¹ (f (ballMap g z))‖ := by
-        rw [← hh, ballMap_inv_ballMap_of_mem h.property h0', ballDist_zero_left]
+        rw [hfix, ballDist_zero_left]
     _ ≤ √2 * artanh ‖z‖ :=
         mul_le_mul_of_nonneg_left (artanh_le_artanh (neg_one_lt_zero.trans_le (norm_nonneg _))
           (mem_ball_zero_iff.mp hz) hschwarz) (sqrt_nonneg 2)
