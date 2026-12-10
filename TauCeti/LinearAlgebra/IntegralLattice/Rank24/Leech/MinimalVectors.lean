@@ -63,6 +63,9 @@ congruence holds automatically, because Golay weights are divisible by four. The
 * `TauCeti.ncard_vectorsOfNorm_four_leechLattice` and `TauCeti.kissingNumber_leechLattice`: the
   Leech lattice has `196560` minimal vectors.
 * `TauCeti.span_vectorsOfNorm_four_leechLattice`: the minimal vectors span the rational space.
+* `TauCeti.mem_leechOddVectors_of_odd` and
+  `TauCeti.mem_leechOctadVectors_of_even_of_not_four_dvd`: the shape of a minimal vector can be
+  read off from the residue modulo four of a single coordinate that is not divisible by four.
 
 ## References
 
@@ -755,6 +758,42 @@ theorem odd_leechOddVector (c : Fin 24 → ZMod 2) (j k : Fin 24) :
     generalize c k = x
     revert x
     decide
+
+/-- The coordinates of a vector of the first shape are divisible by four. -/
+theorem four_dvd_leechPairVector (i j : Fin 24) (s t : ℤˣ) (k : Fin 24) :
+    4 ∣ leechPairVector i j s t k := by
+  rw [leechPairVector_apply]
+  split_ifs
+  exacts [dvd_mul_right 4 _, dvd_mul_right 4 _, dvd_zero 4]
+
+/-- The coordinates of a vector of the second shape are even. -/
+theorem even_leechOctadVector (c d : Fin 24 → ZMod 2) (k : Fin 24) :
+    Even (leechOctadVector c d k) := by
+  rw [leechOctadVector_apply, mul_assoc]
+  exact even_two_mul _
+
+/-- **A minimal vector with an odd coordinate has the third shape**, in congruence coordinates:
+the coordinates of the other two shapes are even. -/
+theorem mem_leechOddVectors_of_odd {a : Fin 24 → ℤ}
+    (ha : a ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors) {k : Fin 24}
+    (hk : Odd (a k)) : a ∈ leechOddVectors := by
+  rcases ha with (⟨i, j, -, s, t, rfl⟩ | ⟨c, -, -, d, -, -, rfl⟩) | ha
+  · have h4 := four_dvd_leechPairVector i j s t k
+    rw [Int.odd_iff] at hk
+    omega
+  · exact absurd (even_leechOctadVector c d k) (Int.not_even_iff_odd.mpr hk)
+  · exact ha
+
+/-- **A minimal vector with an even coordinate not divisible by four has the second shape**, in
+congruence coordinates: the coordinates of the first shape are divisible by four, and those of the
+third are odd. -/
+theorem mem_leechOctadVectors_of_even_of_not_four_dvd {a : Fin 24 → ℤ}
+    (ha : a ∈ leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors) {k : Fin 24}
+    (hk : Even (a k)) (hk4 : ¬4 ∣ a k) : a ∈ leechOctadVectors := by
+  rcases ha with (⟨i, j, -, s, t, rfl⟩ | ha) | ⟨c, -, j, rfl⟩
+  · exact absurd (four_dvd_leechPairVector i j s t k) hk4
+  · exact ha
+  · exact absurd hk (Int.not_even_iff_odd.mpr (odd_leechOddVector c j k))
 
 /-- No vector has both the first and the third shape: the first is even, the third odd. -/
 theorem disjoint_leechPairVectors_leechOddVectors :
