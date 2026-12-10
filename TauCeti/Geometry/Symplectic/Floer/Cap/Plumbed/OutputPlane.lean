@@ -169,7 +169,7 @@ variable (hu : ContinuousOn u thricePuncturedSphereReal)
 include hu
 
 /-- The loop `t ↦ u(φ_∞(h, t))` of `u` along the circle `s_∞ = h ≤ 0` is continuous. -/
-private theorem continuous_apply_endChart_inf (hh : h ≤ 0) :
+theorem continuous_apply_endChart_inf (hh : h ≤ 0) :
     Continuous fun t : ℝ ↦ u (endChart inf (h, t)) :=
   hu.comp_continuous ((contDiff_endChart inf 0).continuous.comp (by fun_prop))
     fun _ ↦ endChart_mem_thricePuncturedSphereReal (by simp; linarith)
