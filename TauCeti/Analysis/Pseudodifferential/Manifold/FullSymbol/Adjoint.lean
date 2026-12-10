@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.FormalAdjoint
 public import TauCeti.Analysis.Pseudodifferential.Manifold.FullSymbol.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
 /-!
 # The full symbol of a formal adjoint in a chart
@@ -35,9 +36,20 @@ To state this for a symbol `a` without compact spatial support, the weight must 
 of `ℝⁿ`: let `g` be a smooth function on `ℝⁿ` with invertible values which is multiplication by
 `ρ` on the chart target. Then every classical symbol `c ∼ ∑ⱼ weightedAdjointTerm a j`, an
 asymptotic sum of the terms of the weighted adjoint expansion of `a` for the weight `g`, is a full
-symbol of `Q` in `e` (`TauCeti.HasChartFullSymbol.of_forall_integral_inner_eq`). Such a weight
-exists, for instance, when `e` is the restriction of a chart of the maximal atlas to an open set
-whose closure is a compact subset of its target.
+symbol of `Q` in `e` (`TauCeti.HasChartFullSymbol.of_forall_integral_inner_eq`). When the chart
+target is relatively compact, a smooth compactly supported `θ` equal to `1` on it exists, and then
+the weighted adjoint symbol `(θ a)^♯` of `θ a` is itself a full symbol of `Q`, with no asymptotic
+summation (`TauCeti.HasChartFullSymbol.weightedAdjoint_of_forall_integral_inner_eq`).
+
+**Relatively compact charts.** Let `e` have the same inverse as a chart `e₁` of the maximal atlas
+on its target, which lies in a compact subset `K` of the target of `e₁`, as for the charts of
+`TauCeti.exists_hasChartFullSymbol`. Then the weight exists, so the full symbol of a formal adjoint
+is given by the weighted adjoint expansion with no further hypothesis
+(`TauCeti.exists_forall_hasChartFullSymbol_of_forall_integral_inner_eq`). The density `ρ` of `μ` in
+`e₁` is also its density in `e`, since `e₁⁻¹ y` lies in the source of `e` only for `y` in the
+target of `e`. For a cutoff `χ` with values in `[0, 1]`, equal to `1` near `K` and supported in
+the target of `e₁`, the function `χ ρ + 1 - χ` is smooth on `ℝⁿ`, positive, and equal to `ρ` on
+`K`, and multiplication by it is the weight.
 
 ## Proof outline
 
@@ -63,6 +75,12 @@ quantizations differ by an operator of order `-∞`.
 * `TauCeti.HasChartFullSymbol.of_forall_integral_inner_eq`: the full symbol of a formal adjoint in
   a chart is an asymptotic sum of the terms of the weighted adjoint expansion of the full symbol of
   the operator.
+* `TauCeti.HasChartFullSymbol.weightedAdjoint_of_forall_integral_inner_eq`: for `θ` smooth with
+  compact support and equal to `1` on the chart target, the weighted adjoint symbol `(θ a)^♯` is a
+  full symbol of the formal adjoint.
+* `TauCeti.exists_forall_hasChartFullSymbol_of_forall_integral_inner_eq`: in a chart relatively
+  compact in a chart of the maximal atlas, a weight reading the density exists, so the weighted
+  adjoint expansion gives the full symbol of every formal adjoint.
 
 ## References
 
@@ -190,6 +208,61 @@ private theorem integral_inner_mulLeft_comp_comp_mulLeft_eq {ρ : CoordinateSpac
       _ = _ := integral_congr_ae (Eventually.of_forall fun x ↦
         (inner_mul_complexCutoffPullback_apply he ψ _ _ x).symm)
 
+/-- The compression `φ Q ψ` of a formal adjoint `Q` of `P` agrees modulo order `-∞` with the chart
+quantization of the weighted adjoint `(θ a)^♯` of a full symbol `a` of `P` cut off by a smooth
+compactly supported `θ`, as soon as `θ = 1` on the support of `ψ`. -/
+private theorem mulLeft_comp_comp_mulLeft_sub_chartQuantization_weightedAdjoint_mem
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) {ρ : CoordinateSpace n → ℝ}
+    (hρ0 : ∀ y ∈ e.target, 0 < ρ y)
+    (hμe : (μ.restrict e.source).map e =
+      (volume.restrict e.target).withDensity fun y ↦ ENNReal.ofReal (ρ y))
+    {g : CoordinateSpace n → ℂ →L[ℂ] ℂ} (hg : ContDiff ℝ ∞ g) (hgi : ∀ y, (g y).IsInvertible)
+    (hgρ : ∀ y ∈ e.target, g y = (ρ y : ℂ) • ContinuousLinearMap.id ℂ ℂ)
+    (hPQ : ∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport u →
+      HasCompactSupport v → ∫ x, inner ℂ (P u x) (v x) ∂μ = ∫ x, inner ℂ (u x) (Q v x) ∂μ)
+    {a : ClassicalSymbol n ℂ ℂ m} (ha : HasChartFullSymbol P he a)
+    {θ : CoordinateSpace n → ℝ} (hθ : ContDiff ℝ ∞ θ) (hθc : HasCompactSupport θ)
+    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (hθψ : ∀ y ∈ tsupport ψ, θ y = 1) :
+    LinearMap.mulLeft ℂ (e.complexCutoffPullback he φ 1) ∘ₗ Q ∘ₗ
+        LinearMap.mulLeft ℂ (e.complexCutoffPullback he ψ 1) -
+      e.chartQuantization he φ ψ ((ClassicalSymbol.smulLeft
+        (Complex.ofRealCLM.contDiff.comp hθ) a).weightedAdjoint
+          (ClassicalSymbol.hasCompactSpatialSupport_smulLeft _ a
+            (hθc.comp_left Complex.ofReal_zero)) hg hgi hg) ∈
+      smoothingPseudodifferentialOperators := by
+  have hρ : ContinuousOn ρ e.target := continuousOn_of_eq_smul_id hg.continuous hgρ
+  -- The symbol `p = θ a`, with compact spatial support, and its weighted adjoint `d = p^♯`.
+  set p := ClassicalSymbol.smulLeft (Complex.ofRealCLM.contDiff.comp hθ) a
+  have hp : p.toSymbol.HasCompactSpatialSupport := ClassicalSymbol.hasCompactSpatialSupport_smulLeft
+    _ a (hθc.comp_left Complex.ofReal_zero)
+  set d := p.weightedAdjoint hp hg hgi hg
+  set Φ := e.complexCutoffPullback he φ 1
+  set Ψ := e.complexCutoffPullback he ψ 1
+  -- `ψ P φ - Op_e(p)` has order `-∞`, since `θ = 1` on the support of `ψ`.
+  have hR : LinearMap.mulLeft ℂ Ψ ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ Φ - e.chartQuantization he ψ φ p ∈
+      smoothingPseudodifferentialOperators := by
+    rw [e.chartQuantization_smulLeft he ψ φ _ fun y hy ↦ by simp [hθψ y hy]]
+    exact (hasChartFullSymbol_iff he a).1 ha ψ φ
+  -- Its formal adjoint `φ Q ψ - Op_e(d)` has order `-∞` as well.
+  refine mem_smoothingPseudodifferentialOperators_iff.2 fun m' ↦
+    mem_classicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ
+      (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators m' hR) ?_
+      fun u v _ _ ↦ ?_
+  · have h := (isProperlySupported_mulLeft_comp_comp_mulLeft (P := Q) (f := Φ) (g := Ψ)
+      (e.hasCompactSupport_complexCutoffPullback he φ 1)
+      (e.hasCompactSupport_complexCutoffPullback he ψ 1)).add
+      ((e.isProperlySupported_chartQuantization he φ ψ d).smul (-1))
+    convert h using 1
+    ext u x
+    simp [sub_eq_add_neg]
+  -- Split the pairings: `φ Q ψ` is a formal adjoint of `ψ P φ`, and `Op_e(d)` of `Op_e(p)`.
+  obtain ⟨hint₁, hint₂, hadj⟩ := integral_inner_mulLeft_comp_comp_mulLeft_eq hρ hμe hPQ ψ φ u v
+  simp only [LinearMap.sub_apply, ContMDiffMap.coe_sub, Pi.sub_apply, inner_sub_left,
+    inner_sub_right]
+  rw [integral_sub hint₁ (e.integrable_inner_chartQuantization_apply he hρ hμe ψ φ p u v),
+    integral_sub hint₂ (e.integrable_inner_apply_chartQuantization he hρ hμe φ ψ d u v), hadj,
+    e.integral_inner_chartQuantization_weightedAdjoint he hρ0 hμe hg hgi hgρ ψ φ hp u v]
+
 /-- **The full symbol of a formal adjoint.** Let `μ` be a measure on `M` with a smooth positive
 density, reading in the chart `e` as `ρ(y) dy`, and let `g` be a smooth function on `ℝⁿ` with
 invertible values which is multiplication by `ρ` on the chart target. Let `Q` be a formal adjoint of
@@ -212,49 +285,125 @@ theorem HasChartFullSymbol.of_forall_integral_inner_eq
       (Symbol.weightedAdjointTerm a.toSymbol hg hgi hg)) :
     HasChartFullSymbol Q he c := by
   refine (hasChartFullSymbol_iff he c).2 fun φ ψ ↦ ?_
-  have hρ : ContinuousOn ρ e.target := continuousOn_of_eq_smul_id hg.continuous hgρ
-  -- A cutoff `θ` equal to `1` near the supports of `φ` and `ψ`.
+  -- A cutoff `θ` equal to `1` near the supports of `φ` and `ψ`. Then `φ Q ψ` is the chart
+  -- quantization of the weighted adjoint `(θ a)^♯` modulo order `-∞`, and so is that of `c`.
   obtain ⟨θ, hθ, -⟩ := TestFunction.exists_eventually_eq_one (Ω := ⟨e.target, e.open_target⟩)
     (n := ⊤) (φ.hasCompactSupport.isCompact.union ψ.hasCompactSupport.isCompact)
     (union_subset φ.tsupport_subset ψ.tsupport_subset)
-  -- The symbol `p = θ a`, with compact spatial support, and its weighted adjoint `d = p^♯`.
-  set p := ClassicalSymbol.smulLeft (Complex.ofRealCLM.contDiff.comp θ.contDiff) a
-  have hp : p.toSymbol.HasCompactSpatialSupport := ClassicalSymbol.hasCompactSpatialSupport_smulLeft
-    _ a (θ.hasCompactSupport.comp_left Complex.ofReal_zero)
-  set d := p.weightedAdjoint hp hg hgi hg
-  set Φ := e.complexCutoffPullback he φ 1
-  set Ψ := e.complexCutoffPullback he ψ 1
-  -- `ψ P φ - Op_e(p)` has order `-∞`, since `θ = 1` on the support of `ψ`.
-  have hR : LinearMap.mulLeft ℂ Ψ ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ Φ - e.chartQuantization he ψ φ p ∈
-      smoothingPseudodifferentialOperators := by
-    rw [e.chartQuantization_smulLeft he ψ φ _ fun y hy ↦ by
-      simp [hθ.self_of_nhdsSet y (subset_union_right hy)]]
-    exact (hasChartFullSymbol_iff he a).1 ha ψ φ
-  -- Its formal adjoint `φ Q ψ - Op_e(d)` has order `-∞` as well.
-  have hD : LinearMap.mulLeft ℂ Φ ∘ₗ Q ∘ₗ LinearMap.mulLeft ℂ Ψ - e.chartQuantization he φ ψ d ∈
-      smoothingPseudodifferentialOperators := by
-    refine mem_smoothingPseudodifferentialOperators_iff.2 fun m' ↦
-      mem_classicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ
-        (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators m' hR) ?_
-        fun u v _ _ ↦ ?_
-    · have h := (isProperlySupported_mulLeft_comp_comp_mulLeft (P := Q) (f := Φ) (g := Ψ)
-        (e.hasCompactSupport_complexCutoffPullback he φ 1)
-        (e.hasCompactSupport_complexCutoffPullback he ψ 1)).add
-        ((e.isProperlySupported_chartQuantization he φ ψ d).smul (-1))
-      convert h using 1
-      ext u x
-      simp [sub_eq_add_neg]
-    -- Split the pairings: `φ Q ψ` is a formal adjoint of `ψ P φ`, and `Op_e(d)` of `Op_e(p)`.
-    obtain ⟨hint₁, hint₂, hadj⟩ := integral_inner_mulLeft_comp_comp_mulLeft_eq hρ hμe hPQ ψ φ u v
-    simp only [LinearMap.sub_apply, ContMDiffMap.coe_sub, Pi.sub_apply, inner_sub_left,
-      inner_sub_right]
-    rw [integral_sub hint₁ (e.integrable_inner_chartQuantization_apply he hρ hμe ψ φ p u v),
-      integral_sub hint₂ (e.integrable_inner_apply_chartQuantization he hρ hμe φ ψ d u v), hadj,
-      e.integral_inner_chartQuantization_weightedAdjoint he hρ0 hμe hg hgi hgρ ψ φ hp u v]
-  -- `Op_e(d) - Op_e(c)` has order `-∞`, since `θ = 1` near the support of `φ`.
-  rw [← sub_add_sub_cancel _ (e.chartQuantization he φ ψ d)]
-  exact add_mem hD
+  rw [← sub_add_sub_cancel _ (e.chartQuantization he φ ψ _)]
+  exact add_mem (mulLeft_comp_comp_mulLeft_sub_chartQuantization_weightedAdjoint_mem hμ hρ0 hμe hg
+      hgi hgρ hPQ ha θ.contDiff θ.hasCompactSupport φ ψ
+      fun y hy ↦ hθ.self_of_nhdsSet y (subset_union_right hy))
     (e.chartQuantization_weightedAdjoint_smulLeft_sub_mem_smoothingPseudodifferentialOperators he
       (hθ.filter_mono (nhdsSet_mono subset_union_left)) hg hgi hg a hc)
+
+/-- **The full symbol of a formal adjoint, without asymptotic summation.** Under the hypotheses of
+`TauCeti.HasChartFullSymbol.of_forall_integral_inner_eq`, let `θ` be a smooth compactly supported
+function equal to `1` on the chart target, which exists when the target is relatively compact. Then
+the weighted adjoint symbol `(θ a)^♯ = g⁻¹ (g† θ a)*` of `θ a` for the weight `g`
+(`TauCeti.ClassicalSymbol.weightedAdjoint`) is a full symbol of `Q` in `e`. -/
+theorem HasChartFullSymbol.weightedAdjoint_of_forall_integral_inner_eq
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) {ρ : CoordinateSpace n → ℝ}
+    (hρ0 : ∀ y ∈ e.target, 0 < ρ y)
+    (hμe : (μ.restrict e.source).map e =
+      (volume.restrict e.target).withDensity fun y ↦ ENNReal.ofReal (ρ y))
+    {g : CoordinateSpace n → ℂ →L[ℂ] ℂ} (hg : ContDiff ℝ ∞ g) (hgi : ∀ y, (g y).IsInvertible)
+    (hgρ : ∀ y ∈ e.target, g y = (ρ y : ℂ) • ContinuousLinearMap.id ℂ ℂ)
+    (hPQ : ∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport u →
+      HasCompactSupport v → ∫ x, inner ℂ (P u x) (v x) ∂μ = ∫ x, inner ℂ (u x) (Q v x) ∂μ)
+    {a : ClassicalSymbol n ℂ ℂ m} (ha : HasChartFullSymbol P he a)
+    {θ : CoordinateSpace n → ℝ} (hθ : ContDiff ℝ ∞ θ) (hθc : HasCompactSupport θ)
+    (hθ1 : ∀ y ∈ e.target, θ y = 1) :
+    HasChartFullSymbol Q he ((ClassicalSymbol.smulLeft
+      (Complex.ofRealCLM.contDiff.comp hθ) a).weightedAdjoint
+        (ClassicalSymbol.hasCompactSpatialSupport_smulLeft _ a
+          (hθc.comp_left Complex.ofReal_zero)) hg hgi hg) :=
+  (hasChartFullSymbol_iff he _).2 fun φ ψ ↦
+    mulLeft_comp_comp_mulLeft_sub_chartQuantization_weightedAdjoint_mem hμ hρ0 hμe hg hgi hgρ hPQ
+      ha hθ hθc φ ψ fun y hy ↦ hθ1 y (ψ.tsupport_subset hy)
+
+omit [ChartedSpace (CoordinateSpace n) M] [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
+  [BorelSpace M] in
+/-- In a chart `e` with the same inverse as a chart `e₁` on its target, contained in the target of
+`e₁`, integration against `μ` reads with the density `ρ` of `μ` in `e₁`. -/
+private theorem integral_eq_setIntegral_target_of_eqOn_symm
+    {e₁ : OpenPartialHomeomorph M (CoordinateSpace n)} (hee₁ : EqOn e.symm e₁.symm e.target)
+    (het : e.target ⊆ e₁.target) {ρ : CoordinateSpace n → ℝ}
+    (hint : ∀ f : M → ℂ, Continuous f → HasCompactSupport f → tsupport f ⊆ e₁.source →
+      ∫ x, f x ∂μ = ∫ y in e₁.target, (ρ y : ℂ) * f (e₁.symm y))
+    (f : M → ℂ) (hf : Continuous f) (hfc : HasCompactSupport f) (hfe : tsupport f ⊆ e.source) :
+    ∫ x, f x ∂μ = ∫ y in e.target, (ρ y : ℂ) * f (e.symm y) := by
+  -- A point of `e.source` is `e⁻¹ (e x) = e₁⁻¹ (e x)`, so it lies in `e₁.source`.
+  have hsrc : e.source ⊆ e₁.source := fun x hx ↦ by
+    rw [← e.left_inv hx, hee₁ (e.map_source hx)]
+    exact e₁.map_target (het (e.map_source hx))
+  rw [hint f hf hfc (hfe.trans hsrc), setIntegral_eq_of_subset_of_forall_sdiff_eq_zero
+    e₁.open_target.measurableSet het fun y hy ↦ ?_]
+  · exact setIntegral_congr_fun e.open_target.measurableSet fun y hy ↦ by rw [hee₁ hy]
+  -- Off `e.target`, the point `x = e₁⁻¹ y` is not in `e.source`: otherwise `y = e x`.
+  refine mul_eq_zero_of_right _ (image_eq_zero_of_notMem_tsupport fun h ↦ hy.2 ?_)
+  have hx := e.map_source (hfe h)
+  have h1 : e₁.symm (e (e₁.symm y)) = e₁.symm y := by rw [← hee₁ hx, e.left_inv (hfe h)]
+  have h2 := e₁.right_inv (het hx)
+  rw [h1, e₁.right_inv hy.1] at h2
+  exact h2 ▸ hx
+
+/-- **The full symbol of a formal adjoint in a relatively compact chart.** Let `μ` be a measure on
+`M` with a smooth positive density, finite on compact sets, and let `e` be a chart of the maximal
+atlas with the same inverse as a chart `e₁` of the maximal atlas on its target, which lies in a
+compact subset `K` of the target of `e₁`. Then `μ` reads in `e` as `ρ(y) dy` for a function `ρ`
+positive on the chart target, and multiplication by `ρ` there extends to a smooth weight `g` on
+`ℝⁿ` with invertible values, such that for every operator `P` with a full symbol `a` in `e` and
+every formal adjoint `Q` of `P` for `μ`, every classical symbol `c ∼ ∑ⱼ weightedAdjointTerm a j`
+of the weighted adjoint expansion of `a` for the weight `g` is a full symbol of `Q` in `e`. -/
+theorem exists_forall_hasChartFullSymbol_of_forall_integral_inner_eq [IsFiniteMeasureOnCompacts μ]
+    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ) {e₁ : OpenPartialHomeomorph M
+      (CoordinateSpace n)} (he₁ : e₁ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {K : Set (CoordinateSpace n)} (hK : IsCompact K) (hKe₁ : K ⊆ e₁.target)
+    (heK : e.target ⊆ K) (hee₁ : EqOn e.symm e₁.symm e.target) :
+    ∃ (ρ : CoordinateSpace n → ℝ) (g : CoordinateSpace n → ℂ →L[ℂ] ℂ) (hg : ContDiff ℝ ∞ g)
+      (hgi : ∀ y, (g y).IsInvertible), (∀ y ∈ e.target, 0 < ρ y) ∧
+      (μ.restrict e.source).map e =
+        (volume.restrict e.target).withDensity (fun y ↦ ENNReal.ofReal (ρ y)) ∧
+      (∀ y ∈ e.target, g y = (ρ y : ℂ) • ContinuousLinearMap.id ℂ ℂ) ∧
+      ∀ P Q : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+          C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+        (∀ u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯, HasCompactSupport u →
+          HasCompactSupport v → ∫ x, inner ℂ (P u x) (v x) ∂μ = ∫ x, inner ℂ (u x) (Q v x) ∂μ) →
+        ∀ a c : ClassicalSymbol n ℂ ℂ m, HasChartFullSymbol P he a →
+          Symbol.IsAsymptoticSum (m := fun j : ℕ ↦ m - j) (Symbol.inclusion (by simp) c.toSymbol)
+            (Symbol.weightedAdjointTerm a.toSymbol hg hgi hg) →
+          HasChartFullSymbol Q he c := by
+  -- The density `ρ` of `μ` in `e₁` is also its density in `e`.
+  obtain ⟨ρ, hρ, hρ0, hint⟩ := hasSmoothPositiveDensity_iff.1 hμ e₁ he₁
+  have het : e.target ⊆ e₁.target := heK.trans hKe₁
+  have hμe := map_restrict_source_eq_withDensity_of_forall_integral_eq
+    (hρ.continuousOn.mono het) (fun y hy ↦ (hρ0 y (het hy)).le)
+    (integral_eq_setIntegral_target_of_eqOn_symm hee₁ het hint)
+  -- A cutoff `χ` equal to `1` near `K`: the weight `χ ρ + 1 - χ` is smooth and positive.
+  obtain ⟨χ, hχ, hχ01⟩ := TestFunction.exists_eventually_eq_one
+    (Ω := ⟨e₁.target, e₁.open_target⟩) (n := ⊤) hK hKe₁
+  set w : CoordinateSpace n → ℝ := fun y ↦ χ y * ρ y + (1 - χ y)
+  have hw : ContDiff ℝ ∞ w := (ContDiffOn.contDiff_smul_of_tsupport_subset hρ e₁.open_target
+    χ.contDiff.contDiffOn χ.tsupport_subset).add (contDiff_const.sub χ.contDiff)
+  have hw0 (y : CoordinateSpace n) : 0 < w y := by
+    by_cases hy : χ y = 0
+    · simp [w, hy]
+    have hρy := hρ0 y (χ.tsupport_subset (subset_tsupport _ hy))
+    have hχy := hχ01 y
+    have := mul_pos (lt_of_le_of_ne hχy.1 (Ne.symm hy)) hρy
+    simp only [w]
+    linarith [hχy.2]
+  have hgi (y : CoordinateSpace n) :
+      ((w y : ℂ) • ContinuousLinearMap.id ℂ ℂ).IsInvertible :=
+    (ContinuousLinearMap.isInvertible_smul_iff (Complex.ofReal_ne_zero.2 (hw0 y).ne')).2
+      (by simp)
+  have hgρ : ∀ y ∈ e.target, (w y : ℂ) • ContinuousLinearMap.id ℂ ℂ =
+      (ρ y : ℂ) • ContinuousLinearMap.id ℂ ℂ := fun y hy ↦ by
+    simp [w, hχ.self_of_nhdsSet y (heK hy)]
+  exact ⟨ρ, _, (Complex.ofRealCLM.contDiff.comp hw).smul contDiff_const, hgi,
+    fun y hy ↦ hρ0 y (het hy), hμe, hgρ, fun P Q hPQ a c ha hc ↦
+      HasChartFullSymbol.of_forall_integral_inner_eq hμ (fun y hy ↦ hρ0 y (het hy)) hμe _ hgi hgρ
+        hPQ ha hc⟩
 
 end TauCeti
