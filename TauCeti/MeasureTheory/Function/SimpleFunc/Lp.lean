@@ -98,7 +98,7 @@ theorem exists_simpleFunc_eLpNorm_sub_lt_of_stronglyMeasurable {m : MeasurableSp
     (hp_top : p ≠ ∞) {ε : ℝ≥0∞} (hε : ε ≠ 0) :
     ∃ g : @SimpleFunc α m E, eLpNorm (f - ⇑g) p μ < ε := by
   have hmem : MemLp f p (μ.trim hm) := by
-    rw [memLp_iff, eLpNorm_trim hm hfm]
+    rw [memLp_iff, inhmgELpNorm_trim hm hfm]
     exact hf
   -- The simple functions of `Lᵖ(μ.trim hm)` are those of the measurable space `m`.
   obtain ⟨g, hg⟩ : ∃ g : @SimpleFunc α m E, eLpNorm (f - ⇑g) p (μ.trim hm) < ε := by

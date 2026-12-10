@@ -116,7 +116,7 @@ def complexInnerProductSpace (g : ContMDiffRiemannianMetric IB n F V)
   have h := k.smul_left v w c
   rwa [hm] at h
 
-omit [∀ x, ContinuousConstSMul ℂ (V x)] in
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 /-- The Hermitian construction retains the caller's exact complex module structure. -/
 @[simp]
 theorem complexInnerProductSpace_toModule (g : ContMDiffRiemannianMetric IB n F V)
@@ -127,7 +127,7 @@ theorem complexInnerProductSpace_toModule (g : ContMDiffRiemannianMetric IB n F 
       (inferInstance : Module ℂ (V x)) := by
   rfl
 
-omit [∀ x, ContinuousConstSMul ℂ (V x)] in
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 /-- The Hermitian pairing has real part the real metric and imaginary part its `i`-rotation. -/
 @[simp]
 theorem complexInnerProductSpace_inner (g : ContMDiffRiemannianMetric IB n F V)
@@ -144,7 +144,7 @@ variable {XM HM M : Type*} [NormedAddCommGroup XM] [NormedSpace ℝ XM]
   [TopologicalSpace HM] {IM : ModelWithCorners ℝ XM HM}
   [TopologicalSpace M] [ChartedSpace HM M]
 
-omit [∀ x, ContinuousConstSMul ℂ (V x)] in
+omit [∀ x, ContinuousSMul ℝ (V x)] in
 /-- Hermitian pairings of smooth bundle-valued maps with a common varying base are smooth. -/
 theorem contMDiff_hermitianPairing (g : ContMDiffRiemannianMetric IB n F V)
     (hI : ∀ x (v w : V x), g.inner x (Complex.I • v) (Complex.I • w) = g.inner x v w)
