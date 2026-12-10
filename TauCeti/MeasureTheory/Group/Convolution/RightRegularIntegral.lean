@@ -88,14 +88,15 @@ private theorem integrable_mul_apply_mul [Mul G] [SeparatelyContinuousMul G]
   he.mul_bdd (F.continuous.comp (continuous_const_mul x)).aestronglyMeasurable
     (Eventually.of_forall fun g => F.norm_coe_le_norm (x * g))
 
-omit [Semigroup G] [SeparatelyContinuousMul G] [OpensMeasurableSpace G] in
-/-- The pointwise bound `‖∫ g, e g * F (x * g) ∂μ‖ ≤ (∫ ‖e‖) * ‖F‖` behind the bound on `ρ(e)`,
-for integrable `e` and bounded continuous `F`; it needs no hypothesis on the topology of `G`. -/
-theorem norm_integral_mul_apply_mul_le [Mul G] (he : Integrable e μ) (F : G →ᵇ ℂ)
-    (x : G) : ‖∫ g, e g * F (x * g) ∂μ‖ ≤ (∫ g, ‖e g‖ ∂μ) * ‖F‖ := by
+omit [Semigroup G] [TopologicalSpace G] [SeparatelyContinuousMul G] [OpensMeasurableSpace G] in
+/-- The pointwise bound `‖∫ g, e g * F (x * g) ∂μ‖ ≤ (∫ ‖e‖) * C` behind the bound on `ρ(e)`,
+for integrable `e` and any `F` bounded by `C`; it needs no hypothesis on the topology of `G`. -/
+theorem norm_integral_mul_apply_mul_le [Mul G] (he : Integrable e μ) {F : G → ℂ} {C : ℝ}
+    (hF : ∀ y, ‖F y‖ ≤ C) (x : G) : ‖∫ g, e g * F (x * g) ∂μ‖ ≤ (∫ g, ‖e g‖ ∂μ) * C := by
   rw [← integral_mul_const]
-  exact norm_integral_le_of_norm_le (he.norm.mul_const _)
-    (Eventually.of_forall fun g => norm_mul_apply_le (e g) F (x * g))
+  exact norm_integral_le_of_norm_le (he.norm.mul_const _) (Eventually.of_forall fun g => by
+    rw [norm_mul]
+    exact mul_le_mul_of_nonneg_left (hF _) (norm_nonneg _))
 
 private theorem continuous_integral_mul_apply_mul [FirstCountableTopology G]
     (he : Integrable e μ) (F : G →ᵇ ℂ) : Continuous fun x => ∫ g, e g * F (x * g) ∂μ :=
@@ -110,7 +111,7 @@ private theorem continuous_integral_mul_apply_mul [FirstCountableTopology G]
 private def rightRegularIntegralAux [FirstCountableTopology G] (he : Integrable e μ)
     (F : G →ᵇ ℂ) : G →ᵇ ℂ :=
   .ofNormedAddCommGroup _ (continuous_integral_mul_apply_mul he F) _
-    (norm_integral_mul_apply_mul_le he F)
+    (norm_integral_mul_apply_mul_le he F.norm_coe_le_norm)
 
 variable [FirstCountableTopology G]
 
@@ -129,7 +130,7 @@ private theorem norm_rightRegularIntegralₗ_apply_le (he : Integrable e μ) (F 
     ‖rightRegularIntegralₗ he F‖ ≤ (∫ g, ‖e g‖ ∂μ) * ‖F‖ :=
   BoundedContinuousFunction.norm_ofNormedAddCommGroup_le _
     (mul_nonneg (integral_nonneg fun _ => norm_nonneg _) (norm_nonneg _))
-    (norm_integral_mul_apply_mul_le he F)
+    (norm_integral_mul_apply_mul_le he F.norm_coe_le_norm)
 
 open scoped Classical in
 variable (e μ) in
@@ -165,7 +166,7 @@ theorem norm_rightRegularIntegral_le : ‖rightRegularIntegral e μ‖ ≤ ∫ g
   · refine ContinuousLinearMap.opNorm_le_bound _ h0 fun F =>
       (BoundedContinuousFunction.norm_le (mul_nonneg h0 (norm_nonneg _))).2 fun x => ?_
     rw [rightRegularIntegral_apply he]
-    exact norm_integral_mul_apply_mul_le he F x
+    exact norm_integral_mul_apply_mul_le he F.norm_coe_le_norm x
   · simpa [rightRegularIntegral_of_not_integrable he] using h0
 
 /-- `ρ(e)` only depends on the class of `e` modulo `μ`-null sets. -/

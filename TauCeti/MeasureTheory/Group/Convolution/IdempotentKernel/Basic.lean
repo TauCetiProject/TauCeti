@@ -58,7 +58,9 @@ series representation `π`, with a Haar measure `μ`, are the basic examples.
   an idempotent kernel is bounded.
 * `TauCeti.IsIdempotentKernel.norm_le_of_convolution_eq`,
   `TauCeti.IsIdempotentKernel.continuous_of_convolution_eq`: an integrable `x` with `e ⋆ x = x`
-  is bounded and continuous, for a measure invariant under left translations and inversion.
+  is bounded, for a measure invariant under left translations and inversion, and continuous when
+  moreover multiplication is separately continuous, open sets are measurable and `G` is first
+  countable.
 * `TauCeti.IsIdempotentKernel.isIdempotentElem_rightRegularIntegral`: `ρ(e)` is idempotent, for
   an s-finite left-invariant `μ`.
 * `TauCeti.IsIdempotentKernel.rightRegularIntegral_compContinuous_mulRight_rightRegularIntegral`:
@@ -163,9 +165,8 @@ theorem norm_apply_le [MeasurableMul G] [μ.IsMulLeftInvariant]
     rw [congrFun hconj z, Complex.norm_conj]
   have hmem : MemLp (fun z => e (z⁻¹ * y)) 2 μ := by
     have h := he.memLp_two.comp_measurePreserving (measurePreserving_mul_left μ y⁻¹)
-    refine h.congr_norm ?_ (Eventually.of_forall fun z => (hnorm z).symm)
     rw [hconj]
-    exact Complex.continuous_conj.comp_aestronglyMeasurable h.aestronglyMeasurable
+    exact h.star
   have hA : 0 ≤ ∫ z, ‖e z‖ ^ (2 : ℝ) ∂μ := integral_nonneg fun _ => by positivity
   have htrans : ∫ z, ‖e (z⁻¹ * y)‖ ^ (2 : ℝ) ∂μ = ∫ z, ‖e z‖ ^ (2 : ℝ) ∂μ := by
     simp_rw [hnorm]
@@ -191,9 +192,11 @@ theorem coe_toBCF [MeasurableMul G] [μ.IsMulLeftInvariant] (he : IsIdempotentKe
     ⇑he.toBCF = e :=
   (rfl)
 
-theorem norm_toBCF_le [MeasurableMul G] [μ.IsMulLeftInvariant] (he : IsIdempotentKernel e μ) :
-    ‖he.toBCF‖ ≤ ‖e 1‖ :=
-  BoundedContinuousFunction.norm_ofNormedAddCommGroup_le _ (norm_nonneg _) _
+/-- The sup norm of an idempotent kernel is its value `‖e 1‖` at `1`. -/
+theorem norm_toBCF_eq [MeasurableMul G] [μ.IsMulLeftInvariant] (he : IsIdempotentKernel e μ) :
+    ‖he.toBCF‖ = ‖e 1‖ :=
+  le_antisymm (BoundedContinuousFunction.norm_ofNormedAddCommGroup_le _ (norm_nonneg _) _)
+    (he.toBCF.norm_coe_le_norm 1)
 
 section Reproduced
 
@@ -205,14 +208,16 @@ variable [MeasurableMul G] [MeasurableInv G] [μ.IsMulLeftInvariant] [μ.IsInvIn
 theorem norm_le_of_convolution_eq (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
     (hex : ∀ y, ∫ a, x a⁻¹ * e (y * a) ∂μ = x y) (y : G) :
     ‖x y‖ ≤ ‖e 1‖ * ∫ a, ‖x a‖ ∂μ := by
-  have h := norm_integral_mul_apply_mul_le hx.comp_inv he.toBCF y
+  have h := norm_integral_mul_apply_mul_le hx.comp_inv he.toBCF.norm_coe_le_norm y
   rw [coe_toBCF, hex, integral_inv_eq_self (fun a => ‖x a‖) μ] at h
   rw [mul_comm]
-  exact h.trans (mul_le_mul_of_nonneg_left he.norm_toBCF_le
+  exact h.trans (mul_le_mul_of_nonneg_left he.norm_toBCF_eq.le
     (integral_nonneg fun _ => norm_nonneg _))
 
 /-- An integrable function `x` with `e ⋆ x = x` is continuous: it is `ρ(x ∘ inv) e`, for the
-operator `ρ` of `TauCeti.rightRegularIntegral`. -/
+operator `ρ` of `TauCeti.rightRegularIntegral`. Beyond the hypotheses of the boundedness
+statement `TauCeti.IsIdempotentKernel.norm_le_of_convolution_eq`, this needs separately continuous
+multiplication, measurable open sets and a first countable `G`. -/
 theorem continuous_of_convolution_eq [SeparatelyContinuousMul G] [OpensMeasurableSpace G]
     [FirstCountableTopology G] (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
     (hex : ∀ y, ∫ a, x a⁻¹ * e (y * a) ∂μ = x y) : Continuous x := by
