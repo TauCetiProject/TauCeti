@@ -8,9 +8,11 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Linear
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
 import Mathlib.Analysis.Calculus.Deriv.Add
+import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pi
 import Mathlib.Analysis.Calculus.Deriv.Prod
@@ -43,7 +45,9 @@ and `(A *ᵥ y)' = A' *ᵥ y + A *ᵥ y'` (`Matrix.hasDerivAt_mulVec_of_entries`
 again differentiated entrywise. Their entries may lie in any normed algebra over the parameter
 field, not necessarily commutative. Combining them differentiates the real quadratic form
 `Re ⟪w, C w⟫` along real curves over `RCLike 𝕜`
-(`Matrix.hasDerivAt_re_star_dotProduct_mulVec_of_entries`). For a symmetric matrix at the
+(`Matrix.hasDerivAt_re_star_dotProduct_mulVec_of_entries`). Hence a curve of Hermitian matrices
+whose derivative is positive semidefinite increases in the Loewner order
+(`Matrix.posSemidef_sub_of_hasDerivAt_of_entries`). For a symmetric matrix at the
 evaluation point over a commutative normed algebra, the two vector-derivative terms
 agree
 (`Matrix.IsSymm.hasDerivAt_dotProduct_mulVec_self_of_entries`), as in the energy identity for
@@ -147,6 +151,30 @@ theorem hasDerivAt_re_star_dotProduct_mulVec_of_entries {𝕜 ι : Type*} [RCLik
   have h := RCLike.reCLM.hasFDerivAt.comp_hasDerivAt t
     (hw.star.dotProduct (hasDerivAt_mulVec_of_entries hC hw))
   simpa only [Function.comp_def, RCLike.reCLM_apply, dotProduct_add, map_add, add_assoc] using h
+
+open scoped ComplexOrder in
+/-- **A matrix curve with positive semidefinite derivative increases.** Let `C` be a real curve of
+Hermitian matrices over `RCLike 𝕜` on a convex set `s`, whose entries have at each `t ∈ s` the
+derivatives given by the entries of a positive semidefinite matrix `C' t`. Then
+`C b - C a` is positive semidefinite for `a ≤ b` in `s`. -/
+theorem posSemidef_sub_of_hasDerivAt_of_entries {𝕜 ι : Type*} [RCLike 𝕜] [Finite ι]
+    {C C' : ℝ → Matrix ι ι 𝕜} {s : Set ℝ} (hs : Convex ℝ s) (hC : ∀ t ∈ s, (C t).IsHermitian)
+    (hC' : ∀ t ∈ s, ∀ i j, HasDerivAt (fun τ ↦ C τ i j) (C' t i j) t)
+    (hpos : ∀ t ∈ s, (C' t).PosSemidef) {a b : ℝ} (ha : a ∈ s) (hb : b ∈ s) (hab : a ≤ b) :
+    (C b - C a).PosSemidef := by
+  have := Fintype.ofFinite ι
+  have hH : (C b - C a).IsHermitian := (hC b hb).sub (hC a ha)
+  refine PosSemidef.of_dotProduct_mulVec_nonneg hH fun v ↦
+    RCLike.nonneg_iff.2 ⟨?_, hH.im_star_dotProduct_mulVec_self v⟩
+  -- The real quadratic form of `C` at `v` has nonnegative derivative on `s`, so it is monotone.
+  have hq (t : ℝ) (ht : t ∈ s) : HasDerivAt (fun τ ↦ RCLike.re (star v ⬝ᵥ (C τ *ᵥ v)))
+      (RCLike.re (star v ⬝ᵥ (C' t *ᵥ v))) t := by
+    simpa using hasDerivAt_re_star_dotProduct_mulVec_of_entries (hasDerivAt_const t v) (hC' t ht)
+  have hmono := monotoneOn_of_hasDerivWithinAt_nonneg hs
+    (fun t ht ↦ (hq t ht).continuousAt.continuousWithinAt)
+    (fun t ht ↦ (hq t (interior_subset ht)).hasDerivWithinAt)
+    fun t ht ↦ (hpos t (interior_subset ht)).re_dotProduct_nonneg v
+  simpa [sub_mulVec, dotProduct_sub] using hmono ha hb hab
 
 /-- **Product rule for matrix curves, entrywise.** If every entry of the matrix curves `A` and `B`
 has derivative given by the corresponding entry of `A'` and `B'` at `t` within `s`, then every entry

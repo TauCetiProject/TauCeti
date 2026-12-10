@@ -35,8 +35,10 @@ The **Daleckii–Krein formula** computes the derivative of a matrix function al
 `d/dt cfc f (A + t • H) |_{t = 0} = U (L ⊙ (Uᴴ H U)) Uᴴ`,
 
 where `L` is the Loewner matrix of `f` at `λ` and `⊙` is the Hadamard product
-(`Matrix.IsHermitian.hasDerivAt_cfc_add_smul`). This is the first-order input to Loewner's
-characterization of matrix monotone functions by positivity of their Loewner matrices.
+(`Matrix.IsHermitian.hasDerivAt_cfc_add_smul`). At a diagonal matrix `diag(x)` with arbitrary,
+not necessarily sorted, real points `x`, the derivative is `L ⊙ H` with `L` the Loewner matrix of
+`f` at `x` (`TauCeti.hasDerivAt_cfc_diagonal_add_smul`). This is the first-order input to
+Loewner's characterization of matrix monotone functions by positivity of their Loewner matrices.
 
 ## The argument
 
@@ -99,6 +101,19 @@ theorem loewnerMatrix_congr {f g : ℝ → ℝ} {x : n → ℝ} (h : ∀ i, f (x
   rcases eq_or_ne (x j) (x i) with hij | hij
   · rw [hij, dslope_same, dslope_same, hd]
   · rw [dslope_of_ne _ hij, dslope_of_ne _ hij, slope_def_field, slope_def_field, h, h]
+
+/-- Hermite interpolation: a real polynomial with the values and the derivatives of `f` at
+finitely many points. -/
+private theorem exists_polynomial_eval_eq_deriv_eq [Finite n] (f : ℝ → ℝ) (x : n → ℝ) :
+    ∃ p : ℝ[X], ∀ i, p.eval (x i) = f (x i) ∧ p.derivative.eval (x i) = deriv f (x i) := by
+  classical
+  have := Fintype.ofFinite n
+  obtain ⟨q, hq⟩ := (ordinaryHermiteJet_bijective (a := ((↑) : Set.range x → ℝ))
+    Subtype.val_injective (fun _ ↦ 2)
+    (fun _ k _ ↦ (Nat.cast_ne_zero.2 k.factorial_ne_zero).isUnit)).2
+    (fun y k ↦ if (k : ℕ) = 0 then f y else deriv f y)
+  exact ⟨q, fun i ↦ ⟨by simpa using congr_fun (congr_fun hq ⟨_, i, rfl⟩) 0,
+    by simpa using congr_fun (congr_fun hq ⟨_, i, rfl⟩) 1⟩⟩
 
 variable [Fintype n] [DecidableEq n]
 
@@ -222,6 +237,36 @@ private theorem hasDerivAt_cfc_add_smul_of_eq_zero {A H : Matrix n n 𝕜} (hA :
     IsLittleO.of_norm_left (by simpa using (ho k).norm_left)
   simpa [mul_right_comm] using hb.mul_isLittleO hs
 
+/-- Along `A + t • H`, the functional calculus of `f` has at `0` the derivative of any polynomial
+that agrees with `f` to first order at the eigenvalues of `A`. -/
+private theorem hasDerivAt_cfc_add_smul_of_hasDerivAt_aeval {A H : Matrix n n 𝕜} {f : ℝ → ℝ}
+    {p : ℝ[X]} {D : Matrix n n 𝕜} (hA : A.IsHermitian) (hH : H.IsHermitian)
+    (hf : ∀ x ∈ spectrum ℝ A, DifferentiableAt ℝ f x)
+    (hp : ∀ i, p.eval (hA.eigenvalues i) = f (hA.eigenvalues i) ∧
+      p.derivative.eval (hA.eigenvalues i) = deriv f (hA.eigenvalues i))
+    (hD : HasDerivAt (fun t : ℝ ↦ aeval (A + t • H) p) D 0) :
+    HasDerivAt (fun t : ℝ ↦ cfc f (A + t • H)) D 0 := by
+  -- Split `f = p + g`, where `g` vanishes to first order at the eigenvalues of `A`.
+  set g : ℝ → ℝ := fun x ↦ f x - p.eval x
+  have hsplit (t : ℝ) : cfc f (A + t • H) = aeval (A + t • H) p + cfc g (A + t • H) := by
+    have hAt : IsSelfAdjoint (A + t • H) :=
+      (hA.add (hH.smul (IsSelfAdjoint.all t))).isSelfAdjoint
+    have hfin := (A + t • H).finite_real_spectrum
+    rw [← cfc_polynomial p (A + t • H) hAt,
+      ← cfc_add (a := A + t • H) _ _ (hfin.continuousOn _) (hfin.continuousOn _)]
+    congr 1
+    ext x
+    simp [g]
+  have hrem := hasDerivAt_cfc_add_smul_of_eq_zero hA hH (g := g) (fun i ↦ by simp [g, (hp i).1])
+    fun i ↦ by
+      have h := (hf _ (hA.eigenvalues_mem_spectrum_real i)).hasDerivAt.sub
+        (p.hasDerivAt (hA.eigenvalues i))
+      rwa [(hp i).2, sub_self] at h
+  -- The sum rule for derivatives needs some norm on matrices; all of them induce the entrywise
+  -- topology of the statement.
+  open scoped Matrix.Norms.Elementwise in
+  exact ((hD.fun_add hrem).congr_deriv (add_zero _)).congr_of_eventuallyEq (.of_forall hsplit)
+
 /-- **The Daleckii–Krein formula.** Let `A` and `H` be Hermitian and let `f` be differentiable at
 every eigenvalue of `A`. Then `t ↦ cfc f (A + t • H)` is differentiable at `0`, with derivative
 `U (L ⊙ (Uᴴ H U)) Uᴴ`, where `U` is the eigenvector unitary of `A` and `L` is the Loewner matrix
@@ -234,42 +279,37 @@ theorem _root_.Matrix.IsHermitian.hasDerivAt_cfc_add_smul {A H : Matrix n n 𝕜
           (star (hA.eigenvectorUnitary : Matrix n n 𝕜) * H *
             (hA.eigenvectorUnitary : Matrix n n 𝕜))) *
         star (hA.eigenvectorUnitary : Matrix n n 𝕜)) 0 := by
-  classical
   -- Hermite interpolation: a polynomial `p` with the values and derivatives of `f` at the
-  -- eigenvalues of `A`.
-  obtain ⟨q, hq⟩ := (ordinaryHermiteJet_bijective (a := ((↑) : Set.range hA.eigenvalues → ℝ))
-    Subtype.val_injective (fun _ ↦ 2)
-    (fun _ k _ ↦ (Nat.cast_ne_zero.2 k.factorial_ne_zero).isUnit)).2
-    (fun x k ↦ if (k : ℕ) = 0 then f x else deriv f x)
-  set p : ℝ[X] := (q : ℝ[X])
-  have hp0 (i : n) : p.eval (hA.eigenvalues i) = f (hA.eigenvalues i) := by
-    simpa using congr_fun (congr_fun hq ⟨_, i, rfl⟩) 0
-  have hp1 (i : n) : p.derivative.eval (hA.eigenvalues i) = deriv f (hA.eigenvalues i) := by
-    simpa using congr_fun (congr_fun hq ⟨_, i, rfl⟩) 1
-  -- Split `f = p + g`, where `g` vanishes to first order at the eigenvalues of `A`.
-  set g : ℝ → ℝ := fun x ↦ f x - p.eval x
-  have hsplit (t : ℝ) : cfc f (A + t • H) = aeval (A + t • H) p + cfc g (A + t • H) := by
-    have hAt : IsSelfAdjoint (A + t • H) :=
-      (hA.add (hH.smul (IsSelfAdjoint.all t))).isSelfAdjoint
-    have hfin := (A + t • H).finite_real_spectrum
-    rw [← cfc_polynomial p (A + t • H) hAt,
-      ← cfc_add (a := A + t • H) _ _ (hfin.continuousOn _) (hfin.continuousOn _)]
-    congr 1
-    ext x
-    simp [g]
-  have hL : (loewnerMatrix f hA.eigenvalues : Matrix n n 𝕜) =
-      loewnerMatrix (fun x ↦ p.eval x) hA.eigenvalues :=
-    loewnerMatrix_congr (fun i ↦ (hp0 i).symm) fun i ↦ by rw [Polynomial.deriv, hp1]
-  have hrem := hasDerivAt_cfc_add_smul_of_eq_zero hA hH (g := g) (fun i ↦ by simp [g, hp0])
-    fun i ↦ by
-      have h := (hf _ (hA.eigenvalues_mem_spectrum_real i)).hasDerivAt.sub
-        (p.hasDerivAt (hA.eigenvalues i))
-      rwa [hp1, sub_self] at h
-  rw [hL]
-  -- The sum rule for derivatives needs some norm on matrices; all of them induce the entrywise
-  -- topology of the statement.
-  open scoped Matrix.Norms.Elementwise in
-  exact (((hasDerivAt_aeval_add_smul hA H p).fun_add hrem).congr_deriv
-    (add_zero _)).congr_of_eventuallyEq (.of_forall hsplit)
+  -- eigenvalues of `A`, and hence with the same Loewner matrix there.
+  obtain ⟨p, hp⟩ := exists_polynomial_eval_eq_deriv_eq f hA.eigenvalues
+  rw [loewnerMatrix_congr (g := fun x ↦ p.eval x) (fun i ↦ (hp i).1.symm)
+    fun i ↦ by rw [Polynomial.deriv, (hp i).2]]
+  exact hasDerivAt_cfc_add_smul_of_hasDerivAt_aeval hA hH hf hp (hasDerivAt_aeval_add_smul hA H p)
+
+/-- **The Daleckii–Krein formula at a diagonal matrix.** Let `x : n → ℝ`, let `H` be Hermitian, and
+let `f` be differentiable at every `x i`. Then `t ↦ cfc f (diagonal x + t • H)` is differentiable
+at `0`, with derivative the Hadamard product `L ⊙ H` of the Loewner matrix `L` of `f` at `x`
+with `H`. Unlike `Matrix.IsHermitian.hasDerivAt_cfc_add_smul`, the points `x` are arbitrary rather
+than the sorted eigenvalues. -/
+theorem hasDerivAt_cfc_diagonal_add_smul {x : n → ℝ} {H : Matrix n n 𝕜} {f : ℝ → ℝ}
+    (hH : H.IsHermitian) (hf : ∀ i, DifferentiableAt ℝ f (x i)) :
+    HasDerivAt (fun t : ℝ ↦ cfc f (diagonal (RCLike.ofReal ∘ x) + t • H))
+      (loewnerMatrix f x ⊙ H) 0 := by
+  have hA : (diagonal (RCLike.ofReal ∘ x) : Matrix n n 𝕜).IsHermitian :=
+    isHermitian_diagonal_of_self_adjoint _ (funext fun i ↦ by simp)
+  have hspec := spectrum_real_diagonal_ofReal (𝕜 := 𝕜) x
+  -- Every eigenvalue of the diagonal matrix is one of the points `x i`.
+  have hev (k : n) : ∃ i, x i = hA.eigenvalues k := by
+    simpa [hspec] using hA.eigenvalues_mem_spectrum_real k
+  obtain ⟨p, hp⟩ := exists_polynomial_eval_eq_deriv_eq f x
+  rw [loewnerMatrix_congr (g := fun y ↦ p.eval y) (fun i ↦ (hp i).1.symm)
+    fun i ↦ by rw [Polynomial.deriv, (hp i).2]]
+  refine hasDerivAt_cfc_add_smul_of_hasDerivAt_aeval hA hH ?_ (fun k ↦ ?_)
+    (hasDerivAt_aeval_diagonal_add_smul x H p)
+  · rw [hspec]
+    rintro _ ⟨i, rfl⟩
+    exact hf i
+  · obtain ⟨i, hi⟩ := hev k
+    exact hi ▸ hp i
 
 end TauCeti
