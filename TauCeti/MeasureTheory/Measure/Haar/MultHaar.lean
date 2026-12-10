@@ -59,7 +59,9 @@ Integrating against `dt / t` is integrating `t⁻¹ f(t)` over `(0, ∞)`
 absolutely continuous (`TauCeti.multHaar_absolutelyContinuous_volume_Ioi`,
 `TauCeti.volume_Ioi_absolutelyContinuous_multHaar`) and share the same almost-everywhere filter
 (`TauCeti.ae_multHaar_eq_ae_volume_Ioi`), converting `Lᵖ(0, ∞)` seminorms into weighted
-`Lᵖ(dt / t)` seminorms (`TauCeti.eLpNorm_volume_Ioi_eq_eLpNorm_multHaar`). An interval `[a, b]`
+`Lᵖ(dt / t)` seminorms (`TauCeti.eLpNorm_volume_Ioi_eq_eLpNorm_multHaar`). A function that does
+not vanish `dt / t`-almost everywhere has a nonzero integral over some `(0, s]`
+(`TauCeti.exists_setLIntegral_Ioc_multHaar_ne_zero`). An interval `[a, b]`
 with `0 < a` has finite mass (`TauCeti.multHaar_Icc_lt_top`), so for `1 ≤ p` a function with
 `t ↦ t ^ c ‖f(t)‖` in `Lᵖ(dt / t)` on `[a, b]` is integrable on it
 (`TauCeti.integrableOn_Icc_multHaar_of_memLp_rpow_mul_norm`). The `p`-th power of an
@@ -205,6 +207,18 @@ theorem ae_eventually_mem_Icc_inv_natCast_add_one_multHaar :
     (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds).eventually_ge_atTop t
   filter_upwards [hinv, hle] with n h₁ h₂
   exact ⟨h₁, h₂⟩
+
+/-- A function on `ℝ` that does not vanish `dt / t`-almost everywhere has a nonzero prefix integral
+`∫₀ˢ ψ(r) dr / r`. -/
+theorem exists_setLIntegral_Ioc_multHaar_ne_zero {ψ : ℝ → ℝ≥0∞} (hψ : AEMeasurable ψ multHaar)
+    (hψ0 : ¬ψ =ᵐ[multHaar] 0) : ∃ s, ∫⁻ r in Ioc 0 s, ψ r ∂multHaar ≠ 0 := by
+  by_contra hcon
+  push Not at hcon
+  refine hψ0 ?_
+  have hn (n : ℕ) : ∀ᵐ r ∂multHaar, r ∈ Ioc 0 ((n : ℝ) + 1) → ψ r = 0 :=
+    (ae_restrict_iff' measurableSet_Ioc).1 ((lintegral_eq_zero_iff' hψ.restrict).1 (hcon _))
+  filter_upwards [ae_all_iff.2 hn, ae_pos_multHaar] with r hr hr0
+  exact hr ⌈r⌉₊ ⟨hr0, (Nat.le_ceil r).trans (by linarith)⟩
 
 /-- Restricting `dt / t` to an upper ray with nonpositive cutoff leaves it unchanged. -/
 @[simp]
@@ -778,16 +792,12 @@ theorem lintegral_indicator_le_ofReal_mul_rpow_neg_multHaar {c γ : ℝ} (hc : 0
     (hγ : 0 < γ) (g : ℝ≥0∞) :
     ∫⁻ t, {t : ℝ | g ≤ ENNReal.ofReal (c * t)}.indicator
       (fun t ↦ ENNReal.ofReal (t ^ (-γ))) t ∂multHaar = ENNReal.ofReal (c ^ γ / γ) * g ^ (-γ) := by
+  have hT : MeasurableSet {t : ℝ | g ≤ ENNReal.ofReal (c * t)} :=
+    measurableSet_le measurable_const (by fun_prop)
   have hint := lintegral_indicator_le_ofReal_rpow_Ioi (s := -γ - 1) (by linarith) hc g
-  rw [show -γ - 1 + 1 = -γ by ring, neg_neg] at hint
-  rw [← hint, lintegral_multHaar_eq_setLIntegral]
-  refine setLIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
-  by_cases hgt : g ≤ ENNReal.ofReal (c * t)
-  · simp only [indicator, mem_ofPred_eq, hgt, ite_true]
-    rw [← ENNReal.ofReal_mul (inv_nonneg.2 ht.le), ← Real.rpow_neg_one, ← Real.rpow_add ht]
-    congr 2
-    ring
-  · simp [indicator, hgt]
+  rw [sub_add_cancel, neg_neg] at hint
+  rw [← hint, lintegral_indicator hT, setLIntegral_multHaar_rpow hT, lintegral_indicator hT,
+    Measure.restrict_restrict hT]
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 

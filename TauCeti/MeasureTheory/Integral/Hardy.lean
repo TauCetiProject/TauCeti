@@ -12,6 +12,8 @@ import TauCeti.Data.ENNReal.Inv
 import TauCeti.MeasureTheory.Integral.SchurTest
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Integral.MeanInequalities
+import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Integral.Lebesgue.Cumulative
 
 /-!
 # Weighted Hardy inequalities on `(0, ∞)`
@@ -64,11 +66,8 @@ optimality of the constant `p / (p - 1)` in Doob's maximal inequality reduces.
 * `TauCeti.hardy_tail_rpow_weight_le`: its tail form.
 * `TauCeti.hardy_rpow_weight_sharp`, `TauCeti.hardy_tail_rpow_weight_sharp`: their constants
   cannot be lowered.
-* `TauCeti.monotone_setLIntegral_Ioc`: prefix integrals are monotone in the endpoint.
-* `TauCeti.setLIntegral_Ioc_multHaar_ne_top`, `TauCeti.exists_setLIntegral_Ioc_multHaar_ne_zero`,
-  `TauCeti.tendsto_setLIntegral_Ioc_multHaar`: the prefix integral `a(s) = ∫₀ˢ ψ(r) dr / r` is
-  finite when `‖r ^ (-θ) ψ‖_{L^p(dr / r)}` is, not identically zero when that norm is nonzero, and
-  right-continuous when finite.
+* `TauCeti.setLIntegral_Ioc_multHaar_ne_top`: the prefix integral `a(s) = ∫₀ˢ ψ(r) dr / r` is
+  finite when `‖r ^ (-θ) ψ‖_{L^p(dr / r)}` is.
 * `TauCeti.setLIntegral_Ioc_multHaar_rpow_add_one`: `a(s) ^ (q + 1) = (q + 1) ∫₀ˢ a ^ q ψ dr / r`.
 * `TauCeti.lintegral_rpow_neg_mul_setLIntegral_Ioc_rpow_mul_le`: Hölder's inequality and the prefix
   inequality bound `∫ (r ^ (-θ) a(r)) ^ (p - 1) r ^ (-θ) ψ(r) dr / r` by `θ ^ (1 - p)` times the
@@ -132,11 +131,6 @@ private theorem lintegral_hardyKernel_col {θ s : ℝ} (hθ : 0 < θ) (hs : 0 < 
     (measurable_uncurry_hardyKernel θ).comp (measurable_const.prodMk measurable_id)
   rw [lintegral_congr_ae hae, (measurePreserving_div_left_multHaar hs).lintegral_comp hm,
     lintegral_hardyKernel_row hθ one_pos]
-
-/-- Prefix integrals `s ↦ ∫⁻ r in Ioc a s, f r ∂μ` are monotone in the endpoint `s`. -/
-theorem monotone_setLIntegral_Ioc {α : Type*} [MeasurableSpace α] [Preorder α] {μ : Measure α}
-    (f : α → ℝ≥0∞) (a : α) : Monotone fun s ↦ ∫⁻ r in Ioc a s, f r ∂μ :=
-  fun _ _ hst ↦ lintegral_mono_set (Ioc_subset_Ioc_right hst)
 
 /-- **Prefix Hardy inequality** in multiplicative Haar form: for `θ > 0` and `1 ≤ q ≤ ∞`,
 `‖t ↦ t ^ (-θ) ∫₀ᵗ ψ(s) ds / s‖_{L^q(dt / t)} ≤ θ⁻¹ ‖s ↦ s ^ (-θ) ψ(s)‖_{L^q(ds / s)}`. -/
@@ -439,27 +433,21 @@ theorem hardy_tail_rpow_weight_sharp {p ε : ℝ} (hp : 0 < p) (hε : 1 - p⁻¹
 /-! ### Prefix integrals against `dt / t` -/
 
 /-- The prefix integrals `a(s) = ∫₀ˢ ψ(r) dr / r` are finite when `‖r ^ (-θ) ψ‖_{L^p(dr / r)}` is,
-for `θ > 0` and `1 ≤ p < ∞`. -/
+for `θ > 0` and `1 ≤ p ≤ ∞`. -/
 theorem setLIntegral_Ioc_multHaar_ne_top {θ : ℝ} {ψ : ℝ → ℝ≥0∞}
-    (hψ : AEMeasurable ψ multHaar) (hθ : 0 < θ) {p : ℝ≥0∞} (hp : 1 ≤ p) (hptop : p ≠ ⊤)
+    (hψ : AEMeasurable ψ multHaar) (hθ : 0 < θ) {p : ℝ≥0∞} (hp : 1 ≤ p)
     (hA : eLpNorm (fun r ↦ ENNReal.ofReal (r ^ (-θ)) * ψ r) p multHaar ≠ ⊤) (s : ℝ) :
     ∫⁻ r in Ioc 0 s, ψ r ∂multHaar ≠ ⊤ := by
   -- By the prefix Hardy inequality `r ↦ r ^ (-θ) a(r)` is finite almost everywhere.
   set a : ℝ → ℝ≥0∞ := fun s ↦ ∫⁻ r in Ioc 0 s, ψ r ∂multHaar
   have ha_mono : Monotone a := monotone_setLIntegral_Ioc ψ 0
-  set h : ℝ → ℝ≥0∞ := fun t ↦ ENNReal.ofReal (t ^ (-θ)) * a t with hhdef
-  have hh : AEMeasurable h multHaar :=
-    ((measurable_id.pow_const _).ennreal_ofReal.mul ha_mono.measurable).aemeasurable
-  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
-  have hh_ae : ∀ᵐ t ∂multHaar, h t < ⊤ := by
-    have hlt := lintegral_rpow_eNorm_lt_top_of_eLpNorm_lt_top hp0 hptop
+  have hh_ae : ∀ᵐ t ∂multHaar, ENNReal.ofReal (t ^ (-θ)) * a t < ⊤ :=
+    ae_lt_top_of_eLpNorm_ne_top (zero_lt_one.trans_le hp).ne'
       ((eLpNorm_rpow_neg_mul_setLIntegral_Ioc_multHaar_le hθ hp hψ).trans_lt
-        (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hA.lt_top))
-    filter_upwards [ae_lt_top' (hh.pow_const _) hlt.ne] with t ht
-    exact (ENNReal.rpow_lt_top_iff_of_pos (ENNReal.toReal_pos hp0 hptop)).1 ht
-  -- Some `t > max s 1` has `h t < ⊤`, since `[m + 1, m + 2]` has positive mass for `m ≥ 1`;
-  -- as `a` is monotone, `a s ≤ a t < ⊤`.
-  obtain ⟨t, hst, ht0, ht⟩ : ∃ t, s < t ∧ 0 < t ∧ h t < ⊤ := by
+        (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hA.lt_top)).ne
+  -- Some `t > max s 1` has `t ^ (-θ) a(t) < ⊤`, since `[m + 1, m + 2]` has positive mass for
+  -- `m ≥ 1`; as `a` is monotone, `a s ≤ a t < ⊤`.
+  obtain ⟨t, hst, ht0, ht⟩ : ∃ t, s < t ∧ 0 < t ∧ ENNReal.ofReal (t ^ (-θ)) * a t < ⊤ := by
     by_contra hcon
     push Not at hcon
     set m := max s 1
@@ -467,51 +455,16 @@ theorem setLIntegral_Ioc_multHaar_ne_top {θ : ℝ} {ψ : ℝ → ℝ≥0∞}
     have hnull : multHaar (Icc (m + 1) (m + 2)) = 0 := by
       refine measure_mono_null (fun t ht ↦ ?_) (ae_iff.1 hh_ae)
       exact not_lt.2 (hcon t ((le_max_left s 1).trans_lt (by linarith [ht.1])) (by linarith [ht.1]))
+    have hlog : Real.log (m + 1) < Real.log (m + 2) := Real.log_lt_log (by linarith) (by linarith)
     rw [multHaar_Icc (by linarith) (by linarith), ENNReal.ofReal_eq_zero, sub_nonpos] at hnull
-    linarith [Real.log_lt_log (by linarith) (show m + 1 < m + 2 by linarith)]
+    linarith
   refine ne_top_of_le_ne_top (fun hat ↦ ?_) (ha_mono hst.le)
-  rw [hhdef] at ht
   simp only [hat, ENNReal.mul_top (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos ht0 _)).ne',
     lt_self_iff_false] at ht
 
-/-- If `‖r ^ (-θ) ψ‖_{L^p(dr / r)} ≠ 0`, some prefix integral `∫₀ˢ ψ(r) dr / r` is nonzero. -/
-theorem exists_setLIntegral_Ioc_multHaar_ne_zero {θ : ℝ} {ψ : ℝ → ℝ≥0∞}
-    (hψ : AEMeasurable ψ multHaar) {p : ℝ≥0∞}
-    (hA : eLpNorm (fun r ↦ ENNReal.ofReal (r ^ (-θ)) * ψ r) p multHaar ≠ 0) :
-    ∃ s, ∫⁻ r in Ioc 0 s, ψ r ∂multHaar ≠ 0 := by
-  by_contra hcon
-  push Not at hcon
-  apply hA
-  have hψ0 : ∀ᵐ r ∂multHaar, ψ r = 0 := by
-    have hn (n : ℕ) : ∀ᵐ r ∂multHaar, r ∈ Ioc 0 ((n : ℝ) + 1) → ψ r = 0 :=
-      (ae_restrict_iff' measurableSet_Ioc).1 ((lintegral_eq_zero_iff' hψ.restrict).1 (hcon _))
-    filter_upwards [ae_all_iff.2 hn, ae_pos_multHaar] with r hr hr0
-    exact hr ⌈r⌉₊ ⟨hr0, (Nat.le_ceil r).trans (by linarith)⟩
-  rw [← eLpNorm_zero (ε := ℝ≥0∞) (p := p) (μ := multHaar)]
-  exact eLpNorm_congr_ae (hψ0.mono fun r hr ↦ by simp [hr])
-
-/-- Finite prefix integrals `s ↦ ∫₀ˢ ψ(r) dr / r` are right-continuous in the endpoint. -/
-theorem tendsto_setLIntegral_Ioc_multHaar {ψ : ℝ → ℝ≥0∞}
-    (hfin : ∀ s, ∫⁻ r in Ioc 0 s, ψ r ∂multHaar ≠ ⊤) (s' : ℝ) :
-    Tendsto (fun s ↦ ∫⁻ r in Ioc 0 s, ψ r ∂multHaar) (𝓝[>] s')
-      (𝓝 (∫⁻ r in Ioc 0 s', ψ r ∂multHaar)) := by
-  set ν := multHaar.withDensity ψ
-  have haν (s : ℝ) : ∫⁻ r in Ioc 0 s, ψ r ∂multHaar = ν (Ioc 0 s) :=
-    (withDensity_apply _ measurableSet_Ioc).symm
-  have hinter : ⋂ r > s', Ioc (0 : ℝ) r = Ioc 0 s' := by
-    ext y
-    simp only [mem_iInter, mem_Ioc]
-    exact ⟨fun hy ↦ ⟨(hy (s' + 1) (by linarith)).1,
-      le_of_forall_gt_imp_ge_of_dense fun r hr ↦ (hy r hr).2⟩,
-      fun hy r hr ↦ ⟨hy.1, hy.2.trans hr.le⟩⟩
-  have := tendsto_measure_biInter_gt (μ := ν) (s := fun r : ℝ ↦ Ioc (0 : ℝ) r) (a := s')
-    (fun _ _ ↦ measurableSet_Ioc.nullMeasurableSet)
-    (fun _ _ _ hij ↦ Ioc_subset_Ioc_right hij) ⟨s' + 1, by linarith, by rw [← haν]; exact hfin _⟩
-  rw [hinter, ← haν] at this
-  simpa only [Function.comp_def, ← haν] using this
-
-/-- **Powers of a prefix integral.** For `q ≥ 0` and a function `ψ ≥ 0` whose prefix integral
-`a(s) = ∫₀ˢ ψ(r) dr / r` is finite, `a(s) ^ (q + 1) = (q + 1) ∫₀ˢ a(r) ^ q ψ(r) dr / r`. -/
+/-- **Powers of a prefix integral.** For `q ≥ 0` and a function `ψ ≥ 0`, almost everywhere
+measurable for `dr / r`, whose prefix integral `a(s) = ∫₀ˢ ψ(r) dr / r` is finite,
+`a(s) ^ (q + 1) = (q + 1) ∫₀ˢ a(r) ^ q ψ(r) dr / r`. -/
 theorem setLIntegral_Ioc_multHaar_rpow_add_one {ψ : ℝ → ℝ≥0∞} (hψ : AEMeasurable ψ multHaar)
     {q s : ℝ} (hq : 0 ≤ q) (hs : ∫⁻ r in Ioc 0 s, ψ r ∂multHaar ≠ ∞) :
     (∫⁻ r in Ioc 0 s, ψ r ∂multHaar) ^ (q + 1) =
@@ -541,28 +494,21 @@ theorem setLIntegral_Ioc_multHaar_rpow_add_one {ψ : ℝ → ℝ≥0∞} (hψ : 
     intervalIntegral.integral_nonneg_of_forall hr fun _ ↦ ENNReal.toReal_nonneg
   have hGeq {r : ℝ} (hr : r ∈ Icc 0 s) : ∫⁻ v in Ioc 0 r, f v = ENNReal.ofReal (G r) := by
     have hsub : Ioc 0 r ⊆ Ioc 0 s := Ioc_subset_Ioc_right hr.2
-    rw [show G r = ∫ v in Ioc 0 r, g v from intervalIntegral.integral_of_le hr.1,
-      ofReal_integral_eq_lintegral_ofReal (hg.mono_set hsub)
+    simp only [G]
+    rw [intervalIntegral.integral_of_le hr.1, ofReal_integral_eq_lintegral_ofReal (hg.mono_set hsub)
       (ae_of_all _ fun _ ↦ ENNReal.toReal_nonneg)]
     exact (setLIntegral_congr_fun_ae measurableSet_Ioc
       ((ae_restrict_iff' measurableSet_Ioc).1 (ae_restrict_of_ae_restrict_of_subset hsub hfg))
       ).symm
   have hgi : IntervalIntegrable g volume 0 s :=
     (intervalIntegrable_iff_integrableOn_Ioc_of_le hs0.le).2 hg
-  -- The integrand `g * G ^ q` is integrable on `(0, s]`, since `0 ≤ G ≤ G s` there.
-  have hGcont : ContinuousOn G (Icc 0 s) := by
-    have h := intervalIntegral.continuousOn_primitive_interval (a := 0) (b := s)
-      (μ := volume) (f := g)
-    rw [uIcc_of_le hs0.le] at h
-    exact h (integrableOn_Icc_iff_integrableOn_Ioc (by simp) |>.2 hg)
-  have hint : IntegrableOn (fun r ↦ g r * G r ^ q) (Ioc 0 s) := by
-    refine hg.mul_bdd ?_ (c := G s ^ q) ?_
-    · exact ((hGcont.rpow_const fun _ _ ↦ Or.inr hq).aestronglyMeasurable
-        measurableSet_Icc).mono_set Ioc_subset_Icc_self
-    · filter_upwards [ae_restrict_mem measurableSet_Ioc] with r hr
-      rw [Real.norm_of_nonneg (Real.rpow_nonneg (hGnonneg hr.1.le) q)]
-      exact Real.rpow_le_rpow (hGnonneg hr.1.le) (intervalIntegral.integral_mono_interval
-        le_rfl hr.1.le hr.2 (ae_of_all _ fun _ ↦ ENNReal.toReal_nonneg) hgi) hq
+  -- The integrand `g * G ^ q` is integrable on `(0, s]`, since `G` is continuous on `[0, s]`.
+  have hGcont : ContinuousOn G (uIcc 0 s) :=
+    intervalIntegral.continuousOn_primitive_interval
+      (by rw [uIcc_of_le hs0.le]; exact integrableOn_Icc_iff_integrableOn_Ioc (by simp) |>.2 hg)
+  have hint : IntegrableOn (fun r ↦ g r * G r ^ q) (Ioc 0 s) :=
+    (intervalIntegrable_iff_integrableOn_Ioc_of_le hs0.le).1
+      (hgi.mul_continuousOn (hGcont.rpow_const fun _ _ ↦ Or.inr hq))
   have hkey : G s ^ (q + 1) = (q + 1) * ∫ r in Ioc 0 s, g r * G r ^ q := by
     rw [← intervalIntegral.integral_of_le hs0.le, hgi.integral_mul_rpow_integral hq]
     simp only [G]

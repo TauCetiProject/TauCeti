@@ -436,22 +436,16 @@ the order of `c` and `d`. This is the real-exponent form of
 theorem IntervalIntegrable.integral_mul_rpow_integral {g : ℝ → ℝ} {c d : ℝ}
     (hg : IntervalIntegrable g volume c d) {q : ℝ} (hq : 0 ≤ q) :
     ∫ s in c..d, g s * (∫ u in c..s, g u) ^ q = (∫ u in c..d, g u) ^ (q + 1) / (q + 1) := by
-  set G : ℝ → ℝ := fun s ↦ ∫ u in c..s, g u
-  -- The real power `x ↦ x ^ (q + 1)` is `C¹` since `q + 1 ≥ 1`, with derivative `(q + 1) x ^ q`.
+  -- The chain-rule FTC for `x ↦ x ^ (q + 1)`, which is `C¹` as `q + 1 ≥ 1`, along the primitive.
   have hq1 : (1 : ℝ) ≤ q + 1 := by linarith
-  have hpow : AbsolutelyContinuousOnInterval (fun s ↦ G s ^ (q + 1)) c d :=
-    (hg.absolutelyContinuousOnInterval_intervalIntegral left_mem_uIcc).comp_of_contDiffAt
-      (φ := fun x : ℝ ↦ x ^ (q + 1)) fun _ _ ↦
-        (Real.contDiff_rpow_const_of_le (n := 1) (by exact_mod_cast hq1)).contDiffAt
-  have hderiv : ∀ᵐ s, s ∈ uIoc c d →
-      deriv (fun s ↦ G s ^ (q + 1)) s = (q + 1) * (g s * G s ^ q) := by
+  have hV : ∀ᵐ s, s ∈ uIoc c d → HasDerivAt (fun s ↦ ∫ u in c..s, g u) (g s) s := by
     filter_upwards [hg.ae_hasDerivAt_integral] with s hs hsI
-    rw [((hs (uIoc_subset_uIcc hsI) c left_mem_uIcc).rpow_const (Or.inr hq1)).deriv,
-      add_sub_cancel_right]
-    ring
-  have h := hpow.integral_deriv_eq_sub
-  rw [intervalIntegral.integral_congr_ae hderiv, intervalIntegral.integral_const_mul] at h
-  simp only [G, intervalIntegral.integral_same,
+    exact hs (uIoc_subset_uIcc hsI) c left_mem_uIcc
+  have h := (hg.absolutelyContinuousOnInterval_intervalIntegral left_mem_uIcc
+    ).integral_fderiv_apply_eq_sub hV (Real.contDiff_rpow_const_of_le (n := 1)
+      (by exact_mod_cast hq1))
+  simp only [fderiv_eq_smul_deriv, Real.deriv_rpow_const, add_sub_cancel_right, smul_eq_mul,
+    mul_left_comm _ (q + 1), intervalIntegral.integral_const_mul, intervalIntegral.integral_same,
     Real.zero_rpow (by linarith : q + 1 ≠ 0), sub_zero] at h
   rw [← h]
   field_simp
@@ -465,10 +459,9 @@ theorem IntervalIntegrable.integral_mul_pow_integral {g : ℝ → ℝ} {c d : �
     (hg : IntervalIntegrable g volume c d) (k : ℕ) :
     ∫ s in c..d, g s * (∫ u in c..s, g u) ^ k = (∫ u in c..d, g u) ^ (k + 1) / (k + 1) := by
   have h := hg.integral_mul_rpow_integral k.cast_nonneg
-  rw [show (k : ℝ) + 1 = ((k + 1 : ℕ) : ℝ) by push_cast; ring] at h
+  rw [← Nat.cast_one, ← Nat.cast_add] at h
   simp only [Real.rpow_natCast] at h
-  push_cast at h
-  exact h
+  rwa [Nat.cast_add, Nat.cast_one] at h
 
 /-- For `g` interval integrable and almost everywhere nonnegative between `c` and `d`, with
 primitive `G s = ∫ u in c..s, g u`, the integral of `g * |G| ^ k` over `c..d` has absolute value
