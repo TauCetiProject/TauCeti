@@ -13,7 +13,8 @@ public import Mathlib.Data.Set.Finite.Lattice
 
 `Term.functionsIn` records function symbols together with their arities. The set is finite,
 unchanged by relabelling variables, bounded under substitution by the symbols of the substituted
-terms, mapped to its image under a language homomorphism (with
+terms (with equality when only the terms substituted for the variables of the term count),
+mapped to its image under a language homomorphism (with
 `LHom.exists_eq_onTerm_of_functionsIn_subset` pulling back terms whose occurring symbols lie in the
 image of a given set), and determines which interpretations a term can observe.
 These facts supply the term cases of symbol locality for infinitary formulas.

@@ -96,10 +96,10 @@ theorem eq_or_rel_of_embeds_toPlaneTree [IsTrans (L.Term α) r] (hmono : IsMonot
         obtain ⟨rfl, hg⟩ := hl
         cases eq_of_heq hg
         obtain ⟨l, hl, hsl⟩ := List.sublistForall₂_iff.1 hc
-        obtain ⟨g, hg, rfl⟩ := List.forall₂_ofFn_left_iff.1 hl
-        have hgt := List.ofFn_injective (hsl.eq_of_length (by simp))
-        subst hgt
-        exact hmono.func_eq_or_rel _ fun i => ih i (hg i)
+        obtain ⟨us, hus, rfl⟩ := List.forall₂_ofFn_left_iff.1 hl
+        have hut := List.ofFn_injective (hsl.eq_of_length (by simp))
+        subst hut
+        exact hmono.func_eq_or_rel _ fun i => ih i (hus i)
 
 end Term
 
@@ -112,9 +112,7 @@ theorem wellFounded_of_isSimplification [Finite (Σ n, L.Functions n)] [Finite �
     (α := (Σ n, L.Functions n) ⊕ α) (· = ·)).2 (Finite.wellQuasiOrdered _)
   refine wellFounded_iff_isEmpty_descending_chain.2 ⟨fun ⟨t, ht⟩ => ?_⟩
   obtain ⟨i, j, hij, he⟩ := hwqo fun k => (t k).toPlaneTree
-  have : IsTrans (L.Term α) (flip r) :=
-    ⟨fun _ _ _ (hab : r _ _) (hbc : r _ _) => (_root_.trans hbc hab :)⟩
-  have hji : r (t j) (t i) := Nat.rel_of_forall_rel_succ_of_lt (flip r) (f := t) ht hij
+  have hji : r (t j) (t i) := Nat.rel_of_forall_rel_succ_of_lt (Function.swap r) (f := t) ht hij
   rcases Term.eq_or_rel_of_embeds_toPlaneTree hmono hsub he with hij' | hr
   · rw [hij'] at hji
     exact irrefl_of r _ hji

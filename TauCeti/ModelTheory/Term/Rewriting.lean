@@ -136,7 +136,8 @@ theorem IsMonotoneTermRel.func_eq_or_rel [IsTrans (L.Term α) r] (hmono : IsMono
         exact .inr hstep
       · exact .inr (_root_.trans ih hstep)
 
-/-- In a relation with the subterm property, every argument of a term lies below the term. -/
+/-- In a relation with the subterm property, every argument of a term lies below the term. This
+is the application form of `HasSubtermProperty` for other modules, which do not see its body. -/
 theorem HasSubtermProperty.rel_func (h : HasSubtermProperty r) {n : ℕ} (f : L.Functions n)
     (ts : Fin n → L.Term α) (i : Fin n) : r (ts i) (func f ts) :=
   h f ts i
