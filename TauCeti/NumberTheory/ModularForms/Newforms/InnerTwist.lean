@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.SemidirectProduct
 public import TauCeti.NumberTheory.DirichletCharacter.Primitive.GaloisAction
 public import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
 public import TauCeti.NumberTheory.ModularForms.Newforms.QuadraticSelfTwist
-import TauCeti.NumberTheory.ModularForms.Newforms.GaloisConjugate
+import TauCeti.NumberTheory.ModularForms.Newforms.Galois.Conjugate
 import TauCeti.NumberTheory.ModularForms.Newforms.StrongMultiplicityOne.Nebentypus
 
 /-!
