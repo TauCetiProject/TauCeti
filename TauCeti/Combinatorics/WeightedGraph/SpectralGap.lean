@@ -317,15 +317,9 @@ theorem dotProduct_normalizedLaplacian_mulVec_sqrt_mul {W : Matrix V V ℝ}
     (fun i ↦ √(degree W i) * g i) ⬝ᵥ
       (normalizedLaplacian W *ᵥ fun i ↦ √(degree W i) * g i) =
       g ⬝ᵥ (laplacian W *ᵥ g) := by
-  have hs (i : V) : √(degree W i) ≠ 0 := (Real.sqrt_pos.2 (hdeg i)).ne'
-  have hD : diagonal (fun i ↦ (√(degree W i))⁻¹) *ᵥ (fun i ↦ √(degree W i) * g i) = g := by
-    ext i
-    rw [mulVec_diagonal, ← mul_assoc, inv_mul_cancel₀ (hs i), one_mul]
-  rw [normalizedLaplacian_def, ← mulVec_mulVec, ← mulVec_mulVec, hD, dotProduct_mulVec]
-  congr 1
-  ext i
-  rw [vecMul_diagonal]
-  field_simp [hs i]
+  have hD := diagonal_inv_sqrt_degree_mulVec_sqrt_mul hdeg g
+  rw [normalizedLaplacian_def, ← mulVec_mulVec, ← mulVec_mulVec, hD, dotProduct_mulVec,
+    ← mulVec_transpose, diagonal_transpose, hD]
 
 /-- **The spectral gap is the second smallest eigenvalue of the normalized Laplacian.** For a
 weighted graph with positive degrees on at least two vertices, the spectral gap is the
@@ -479,16 +473,10 @@ theorem fiedlerValue_le_one {W : Matrix V V ℝ} (hW : IsWeightedGraph W) {s t :
     rw [← dotProduct]
     simp only [g, dotProduct_sub, dotProduct_single, ha, hb, sub_self]
   have hsq : ∑ i, degree W i * g i ^ 2 = a + b := by
-    have hgi (i : V) :
-        g i ^ 2 = (Pi.single s (a ^ 2) : V → ℝ) i + (Pi.single t (b ^ 2) : V → ℝ) i := by
-      by_cases his : i = s
-      · simp [g, his, hst]
-      · by_cases hit : i = t
-        · simp [g, hit, hst.symm]
-        · simp [g, his, hit]
-    simp only [hgi, mul_add, sum_add_distrib, Pi.single_apply, mul_ite, mul_zero, sum_ite_eq',
-      mem_univ, ↓reduceIte]
-    linear_combination a * ha + b * hb
+    have hdiag : g ⬝ᵥ (diagonal (degree W) *ᵥ g) = a + b := by
+      simp [g, mulVec_sub, dotProduct_sub, hst, hst.symm]
+      linear_combination a * ha + b * hb
+    simpa [dotProduct, mulVec_diagonal, pow_two, mul_comm, mul_left_comm] using hdiag
   have hnum : g ⬝ᵥ (laplacian W *ᵥ g) =
       a ^ 2 * (degree W s - W s s) + b ^ 2 * (degree W t - W t t) := by
     simp [g, sub_dotProduct, mulVec_sub, dotProduct_sub, laplacian_apply_self,

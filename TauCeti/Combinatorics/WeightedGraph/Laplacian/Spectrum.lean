@@ -7,10 +7,8 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.Bipartite
-public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.Combinatorics.WeightedGraph.Laplacian.Basic
 import Mathlib.Analysis.Matrix.Order
-import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Combinatorics.WeightedGraph.Laplacian.Kernel

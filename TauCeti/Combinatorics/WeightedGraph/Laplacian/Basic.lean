@@ -251,14 +251,21 @@ theorem normalizedLaplacian_apply (W : Matrix V V ℝ) (i j : V) :
     normalizedLaplacian W i j = (√(degree W i))⁻¹ * laplacian W i j * (√(degree W j))⁻¹ := by
   simp [normalizedLaplacian_def, diagonal_mul, mul_diagonal]
 
+/-- With positive degrees, inverse square-root degree scaling cancels square-root degree
+scaling on any vector. -/
+theorem diagonal_inv_sqrt_degree_mulVec_sqrt_mul {W : Matrix V V ℝ}
+    (hdeg : ∀ i, 0 < degree W i) (g : V → ℝ) :
+    diagonal (fun i ↦ (√(degree W i))⁻¹) *ᵥ (fun i ↦ √(degree W i) * g i) = g := by
+  ext i
+  simp [mulVec_diagonal, (Real.sqrt_pos.2 (hdeg i)).ne']
+
 /-- With positive degrees, the vector of square roots of the degrees lies in the kernel of the
 normalized Laplacian. -/
 @[simp] theorem normalizedLaplacian_mulVec_sqrt_degree {W : Matrix V V ℝ}
     (hdeg : ∀ i, 0 < degree W i) :
     normalizedLaplacian W *ᵥ (fun i ↦ √(degree W i)) = 0 := by
-  have h1 : diagonal (fun i ↦ (√(degree W i))⁻¹) *ᵥ (fun i ↦ √(degree W i)) = 1 := by
-    funext i
-    simp [mulVec_diagonal, (Real.sqrt_pos.2 (hdeg i)).ne']
+  have h1 := diagonal_inv_sqrt_degree_mulVec_sqrt_mul hdeg (1 : V → ℝ)
+  simp only [Pi.one_apply, mul_one] at h1
   rw [normalizedLaplacian_def, ← mulVec_mulVec, h1, ← mulVec_mulVec, laplacian_mulVec_one,
     mulVec_zero]
 
@@ -267,8 +274,11 @@ normalized Laplacian. -/
 theorem normalizedLaplacian_apply_self_of_nonneg {W : Matrix V V ℝ} {i : V}
     (hd : 0 ≤ degree W i) :
     normalizedLaplacian W i i = (degree W i - W i i) / degree W i := by
-  rw [normalizedLaplacian_apply, laplacian_apply_self, mul_right_comm, ← mul_inv,
-    Real.mul_self_sqrt hd, mul_comm, ← div_eq_mul_inv]
+  rw [normalizedLaplacian_apply, laplacian_apply_self]
+  calc
+    _ = (degree W i - W i i) * ((√(degree W i))⁻¹ * (√(degree W i))⁻¹) := by ring
+    _ = (degree W i - W i i) / degree W i := by
+      rw [← mul_inv, Real.mul_self_sqrt hd, div_eq_mul_inv]
 
 /-- The trace `∑ᵢ ((dᵢ - Wᵢᵢ) / dᵢ)` of the normalized Laplacian of a weighted graph is at most the
 number of vertices; a vertex of degree `0` contributes `0`. -/

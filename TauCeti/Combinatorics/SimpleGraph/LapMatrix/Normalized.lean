@@ -77,14 +77,15 @@ theorem fiedlerValue_adjMatrix_le_one (G : SimpleGraph V) [DecidableRel G.Adj] (
       exact (mul_eq_zero.1 hgd).resolve_left (sub_pos.2 hn).ne'
     have hsq : ∑ i, g i ^ 2 ≠ 0 := by
       simpa [dotProduct, pow_two] using dotProduct_self_eq_zero.not.2 hg
+    have hJ : (of (1 : V → V → ℝ)) *ᵥ g = 0 := by
+      funext i
+      simpa [mulVec, dotProduct] using hsum
+    have hL : laplacian ((⊤ : SimpleGraph V).adjMatrix ℝ) *ᵥ g = (Fintype.card V : ℝ) • g := by
+      rw [laplacian_adjMatrix, lapMatrix_top, sub_mulVec, hJ, sub_zero, natCast_mulVec]
     have hnum : g ⬝ᵥ (laplacian ((⊤ : SimpleGraph V).adjMatrix ℝ) *ᵥ g) =
         Fintype.card V * ∑ i, g i ^ 2 := by
-      have hJ : (of (1 : V → V → ℝ)) *ᵥ g = 0 := by
-        funext i
-        simpa [mulVec, dotProduct] using hsum
-      rw [laplacian_adjMatrix, lapMatrix_top, sub_mulVec, hJ, sub_zero, natCast_mulVec,
-        dotProduct_smul, smul_eq_mul, dotProduct]
-      simp only [pow_two]
+      rw [hL, dotProduct_smul]
+      simp [dotProduct, pow_two]
     simp only [hdeg, ← mul_sum]
     rw [hnum, mul_div_mul_right _ _ hsq]
   obtain ⟨s, t, hst⟩ := Fintype.exists_pair_of_one_lt_card hV
