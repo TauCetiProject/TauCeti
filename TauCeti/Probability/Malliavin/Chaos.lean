@@ -158,7 +158,7 @@ classes of `:W(h)ⁿ:` and `:W(g)ᵐ:` is `δₙₘ n! ⟪h, g⟫ⁿ`. -/
 theorem inner_toL2_wickPower (hW : IsIsonormal W P) (n m : ℕ) (h g : H) :
     ⟪toL2 P (wickPower W n h), toL2 P (wickPower W m g)⟫ =
       if n = m then (n.factorial : ℝ) * ⟪h, g⟫ ^ n else 0 := by
-  rw [inner_toL2 (hW.memLp_wickPower n h (by simp)) (hW.memLp_wickPower m g (by simp)),
+  rw [(hW.memLp_wickPower n h (by simp)).inner_toL2 (hW.memLp_wickPower m g (by simp)),
     ← hW.integral_wickPower_mul n m h g]
   exact integral_congr_ae (.of_forall fun ω ↦ mul_comm _ _)
 
