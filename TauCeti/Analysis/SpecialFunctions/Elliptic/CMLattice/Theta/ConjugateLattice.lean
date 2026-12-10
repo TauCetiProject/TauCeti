@@ -13,20 +13,22 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.Conjuga
 Let `(L, t, a₁)` be a CM lattice for `ω = (1 + √-d) / 2`, `d ≡ 7 mod 8`
 (`PeriodPair.IsCMLattice`), and let `σ` be a field automorphism of `ℂ`. Every lattice `L'` with
 `g₂(L') = σ(g₂(L))` and `g₃(L') = σ(g₃(L))` is the lattice of a CM lattice `(L', t', σ a₁)`.
-The roadmap states this for `σ` fixing `K = ℚ(√-d)`; no such assumption is needed, as `σ` maps
-`K` to itself.
+No condition on the restriction of `σ` to `K = ℚ(√-d)` is needed.
 
 ## Main results
 
+* `PeriodPair.IsCMLattice.of_isNormalizedPointed_map`: every normalised pointed lattice
+  `(L', t', σ a₁)` is a CM lattice.
 * `PeriodPair.IsCMLattice.exists_of_g₂_g₃`: the statement above.
 * `PeriodPair.IsCMLattice.exists_galConjugate`: such a CM lattice `(L', t', σ a₁)` exists.
 
 ## Proof
 
 A normalised pointed lattice `(L', t', σ a₁)` exists by
-`PeriodPair.IsNormalizedPointed.exists_of_g₂_g₃`. Multiplication by `b = ω` and by
-`b = conj(ω) = 1 - ω` maps `Λ` into itself, so it is an isogeny from `L` to `L`; and `σ` either
-fixes both values of `b` or swaps them, as they are the roots of `X² - X + (d + 1) / 4`.
+`PeriodPair.IsNormalizedPointed.exists_of_g₂_g₃`. Ring endomorphisms of `ℂ` map `ω` and
+`conj(ω) = 1 - ω`, the roots of `X² - X + (d + 1) / 4`, into `{ω, conj(ω)}`
+(`PeriodPair.map_eq_cmOmega_or_eq_conj`). For `b` in this set, multiplication by `b` maps `Λ` into
+itself, so it is an isogeny from `L` to `L`.
 Transporting the isogeny to `L'` (`PeriodPair.IsCMLattice.conjugate_mul_mem`) shows that
 `σ b Λ' ⊆ Λ'`. If `σ b t' ∈ Λ'`, then `b t ∈ Λ`
 (`PeriodPair.IsCMLattice.mul_mem_of_conjugate_mul_mem`), which is false since `t` is a CM point.
@@ -48,48 +50,30 @@ namespace PeriodPair.IsCMLattice
 
 variable {L L' : PeriodPair} {d : ℕ} {t a₁ : ℂ}
 
-/-- A field automorphism of `ℂ` maps `ω` to a root of `X² - X + (d + 1) / 4`, so it either fixes
-`ω` and `conj(ω) = 1 - ω` or swaps them. -/
-private theorem map_cmOmega (σ : ℂ ≃+* ℂ) :
-    (σ (cmOmega d) = cmOmega d ∧ σ ((starRingEnd ℂ) (cmOmega d)) = (starRingEnd ℂ) (cmOmega d)) ∨
-      (σ (cmOmega d) = (starRingEnd ℂ) (cmOmega d) ∧
-        σ ((starRingEnd ℂ) (cmOmega d)) = cmOmega d) := by
-  have h₁ := cmOmega_add_conj (d := d)
-  have h₂ := cmOmega_mul_conj (d := d)
-  have hc : σ ((starRingEnd ℂ) (cmOmega d)) = 1 - σ (cmOmega d) := by
-    rw [eq_sub_of_add_eq' h₁, map_sub, map_one]
-  have hq := congrArg σ (show cmOmega d ^ 2 - cmOmega d + ((d : ℂ) + 1) / 4 = 0 by
-    linear_combination cmOmega d * h₁ - h₂)
-  simp only [map_add, map_sub, map_pow, map_div₀, map_natCast, map_one, map_ofNat,
-    map_zero] at hq
-  have h : (σ (cmOmega d) - cmOmega d) * (σ (cmOmega d) - (starRingEnd ℂ) (cmOmega d)) = 0 := by
-    linear_combination hq - σ (cmOmega d) * h₁ + h₂
-  rcases mul_eq_zero.1 h with h | h <;> rw [sub_eq_zero] at h <;> rw [hc, h]
-  · exact .inl ⟨rfl, by linear_combination -h₁⟩
-  · exact .inr ⟨rfl, by linear_combination -h₁⟩
-
 /-- **Galois conjugates of CM lattices.** Let `(L, t, a₁)` be a CM lattice for `d ≡ 7 mod 8` and
-let `σ` be a field automorphism of `ℂ`. Every lattice `L'` with `g₂(L') = σ(g₂(L))` and
-`g₃(L') = σ(g₃(L))` is the lattice of a CM lattice `(L', t', σ a₁)`. -/
-theorem exists_of_g₂_g₃ (hC : L.IsCMLattice d t a₁) (hd : d % 8 = 7) (σ : ℂ ≃+* ℂ)
-    (hg₂ : L'.g₂ = σ L.g₂) (hg₃ : L'.g₃ = σ L.g₃) : ∃ t', L'.IsCMLattice d t' (σ a₁) := by
-  obtain ⟨t', h'⟩ := hC.isNormalizedPointed.exists_of_g₂_g₃ (σ : ℂ →+* ℂ) hg₂ hg₃
-  -- Multiplication by `b` with `b Λ ⊆ Λ` transports to multiplication by `σ b` on `L'`.
-  have key {b : ℂ} (hbL : ∀ {l}, l ∈ L.lattice → b * l ∈ L.lattice) :
-      (∀ {l}, l ∈ L'.lattice → σ b * l ∈ L'.lattice) ∧
-        (σ b * t' ∈ L'.lattice → b * t ∈ L.lattice) := by
-    obtain ⟨N, hN⟩ := ZLattice.exists_isIsogeny L.lattice (a := b) fun x hx ↦ by
+let `σ` be a field automorphism of `ℂ`. Every normalised pointed lattice `(L', t', σ a₁)` is a CM
+lattice. -/
+theorem of_isNormalizedPointed_map {t' : ℂ} (hC : L.IsCMLattice d t a₁) (hd : d % 8 = 7)
+    (σ : ℂ ≃+* ℂ) (h' : L'.IsNormalizedPointed t' (σ a₁)) : L'.IsCMLattice d t' (σ a₁) := by
+  -- For `c ∈ {ω, conj(ω)}`, transport the isogeny `z ↦ σ⁻¹(c) z` of `L` to `L'`.
+  have key {c : ℂ} (hc : c = cmOmega d ∨ c = (starRingEnd ℂ) (cmOmega d)) :
+      (∀ {l}, l ∈ L'.lattice → c * l ∈ L'.lattice) ∧ c * t' ∉ L'.lattice := by
+    have hb := map_eq_cmOmega_or_eq_conj (σ.symm : ℂ →+* ℂ) hc
+    obtain ⟨N, hN⟩ := ZLattice.exists_isIsogeny L.lattice (a := σ.symm c) fun x hx ↦ by
       obtain ⟨l, hl, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
-      exact hbL hl
-    exact ⟨hC.conjugate_mul_mem hC hd hN σ h' h', hC.mul_mem_of_conjugate_mul_mem hC hd hN σ h' h'⟩
-  have hP := hC.isCMPoint
-  have A := key hP.cmOmega_mul_mem
-  have B := key hP.conj_cmOmega_mul_mem
-  rcases map_cmOmega (d := d) σ with ⟨e₁, e₂⟩ | ⟨e₁, e₂⟩ <;> rw [e₁] at A <;> rw [e₂] at B
-  · exact ⟨t', h', A.1, h'.two_mul_mem, fun h ↦ hP.cmOmega_mul_notMem (A.2 h),
-      fun h ↦ hP.conj_cmOmega_mul_notMem (B.2 h)⟩
-  · exact ⟨t', h', B.1, h'.two_mul_mem, fun h ↦ hP.conj_cmOmega_mul_notMem (B.2 h),
-      fun h ↦ hP.cmOmega_mul_notMem (A.2 h)⟩
+      exact hC.isCMPoint.mul_mem hb hl
+    refine ⟨fun hl ↦ ?_, fun h ↦ hC.isCMPoint.mul_notMem hb
+      (hC.mul_mem_of_conjugate_mul_mem hC hd hN σ h' h' (by simpa using h))⟩
+    simpa using hC.conjugate_mul_mem hC hd hN σ h' h' hl
+  exact ⟨h', (key (.inl rfl)).1, h'.two_mul_mem, (key (.inl rfl)).2, (key (.inr rfl)).2⟩
+
+/-- Let `(L, t, a₁)` be a CM lattice for `d ≡ 7 mod 8` and let `σ` be a field automorphism of
+`ℂ`. Every lattice `L'` with `g₂(L') = σ(g₂(L))` and `g₃(L') = σ(g₃(L))` is the lattice of a CM
+lattice `(L', t', σ a₁)`. -/
+theorem exists_of_g₂_g₃ (hC : L.IsCMLattice d t a₁) (hd : d % 8 = 7) (σ : ℂ ≃+* ℂ)
+    (hg₂ : L'.g₂ = σ L.g₂) (hg₃ : L'.g₃ = σ L.g₃) : ∃ t', L'.IsCMLattice d t' (σ a₁) :=
+  (hC.isNormalizedPointed.exists_of_g₂_g₃ (σ : ℂ →+* ℂ) hg₂ hg₃).imp fun _ h' ↦
+    hC.of_isNormalizedPointed_map hd σ h'
 
 /-- **Existence of Galois conjugate CM lattices.** For a CM lattice `(L, t, a₁)` with
 `d ≡ 7 mod 8` and a field automorphism `σ` of `ℂ`, there is a CM lattice `(L', t', σ a₁)` with
