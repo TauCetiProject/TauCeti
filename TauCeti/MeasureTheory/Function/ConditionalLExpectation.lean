@@ -25,10 +25,10 @@ the nonnegative conditional expectation of its indicator, and the lower integral
 multiplier over a measurable set is its lower integral against that conditional probability.
 
 The density-restriction identity identifies the conditional density on a sub-sigma-algebra.
-Testing against conditional expectations is symmetric: `∫ E[Y | m] Z = ∫ Y E[Z | m]`
-(`TauCeti.MeasureTheory.lintegral_condLExp_mul`).
 It allows weighted integral identities to be used before any integrability or cancellation
 argument, as needed for changes of probability measure.
+Testing against conditional expectations is symmetric: `∫ E[Y | m] Z = ∫ Y E[Z | m]`
+(`TauCeti.MeasureTheory.lintegral_condLExp_mul`).
 
 The construction uses Mathlib's `condLExp`, `ae_eq_condLExp` and `Measure.withDensity`.
 For the classical measure-change formula, see Karatzas and Shreve,

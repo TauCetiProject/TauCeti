@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Constructions.UnitInterval.Dyadic
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.MeasurableSpace.Maximizer
 import TauCeti.Probability.Martingale.MaximalInequality.BinarySharpness
 
 /-!
@@ -59,55 +60,6 @@ namespace TauCeti
 
 variable {Ω ι : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω}
 
-/-! ### A measurable choice of maximizer -/
-
-/-- The set where `i` is the maximizer of `F` over `s` of least rank `r`: here `F i` attains
-`⨆ j ∈ s, F j` and no `j ∈ s` of smaller rank does. -/
-private def firstMaxSet (s : Finset ι) (r : ι → ℕ) (F : ι → Ω → ℝ≥0∞) (i : ι) : Set Ω :=
-  {ω | ⨆ j ∈ s, F j ω ≤ F i ω} ∩ ⋂ j ∈ s.filter (r · < r i), {ω | F j ω < ⨆ k ∈ s, F k ω}
-
-private theorem measurableSet_firstMaxSet (s : Finset ι) (r : ι → ℕ) {F : ι → Ω → ℝ≥0∞}
-    (hF : ∀ i, Measurable (F i)) (i : ι) : MeasurableSet (firstMaxSet s r F i) := by
-  have hM : Measurable fun ω ↦ ⨆ j ∈ s, F j ω :=
-    Measurable.biSup (s : Set ι) s.countable_toSet fun j _ ↦ hF j
-  exact (measurableSet_le hM (hF i)).inter
-    (Finset.measurableSet_biInter _ fun j _ ↦ measurableSet_lt (hF j) hM)
-
-/-- If the rank `r` is injective on `s`, every point lies in exactly one of the sets
-`firstMaxSet s r F i`, `i ∈ s`. -/
-private theorem existsUnique_mem_firstMaxSet {s : Finset ι} (hs : s.Nonempty) {r : ι → ℕ}
-    (hr : InjOn r s) (F : ι → Ω → ℝ≥0∞) (ω : Ω) :
-    ∃ i ∈ s, ω ∈ firstMaxSet s r F i ∧ ∀ j ∈ s, j ≠ i → ω ∉ firstMaxSet s r F j := by
-  set M := ⨆ k ∈ s, F k ω
-  obtain ⟨i₁, hi₁, hmax⟩ := s.exists_max_image (F · ω) hs
-  set t := s.filter fun i ↦ M ≤ F i ω
-  obtain ⟨i, hit, hmin⟩ := t.exists_min_image r
-    ⟨i₁, Finset.mem_filter.2 ⟨hi₁, iSup₂_le hmax⟩⟩
-  obtain ⟨hi, hiM⟩ := Finset.mem_filter.1 hit
-  -- An index of `s` of smaller rank than the chosen maximizer does not attain the maximum.
-  have hlt {j : ι} (hj : j ∈ s) (hji : r j < r i) : F j ω < M :=
-    lt_of_not_ge fun hle ↦ (hmin j (Finset.mem_filter.2 ⟨hj, hle⟩)).not_gt hji
-  refine ⟨i, hi, ⟨hiM, mem_iInter₂.2 fun j hj ↦ ?_⟩, fun j hj hji hω ↦ ?_⟩
-  · obtain ⟨hj, hji⟩ := Finset.mem_filter.1 hj
-    exact hlt hj hji
-  · rcases (hr.ne hj hi hji).lt_or_gt with hji | hji
-    · exact (hlt hj hji).not_ge hω.1
-    · exact (mem_iInter₂.1 hω.2 _ (Finset.mem_filter.2 ⟨hi, hji⟩)).not_ge hiM
-
-/-- Placing `φ` on the sets `firstMaxSet s r F i` splits it into a family with sum `φ` whose
-`F`-weighted sum is `φ ⨆ i ∈ s, F i`. -/
-private theorem sum_indicator_firstMaxSet {s : Finset ι} (hs : s.Nonempty) {r : ι → ℕ}
-    (hr : InjOn r s) (F : ι → Ω → ℝ≥0∞) (φ : Ω → ℝ≥0∞) (ω : Ω) :
-    ∑ i ∈ s, (firstMaxSet s r F i).indicator φ ω = φ ω ∧
-      ∑ i ∈ s, (firstMaxSet s r F i).indicator φ ω * F i ω = φ ω * ⨆ i ∈ s, F i ω := by
-  obtain ⟨i, hi, hωi, hωj⟩ := existsUnique_mem_firstMaxSet hs hr F ω
-  have hzero (j : ι) (hj : j ∈ s) (hji : j ≠ i) : (firstMaxSet s r F j).indicator φ ω = 0 :=
-    indicator_of_notMem (hωj j hj hji) _
-  refine ⟨?_, ?_⟩
-  · rw [Finset.sum_eq_single_of_mem i hi hzero, indicator_of_mem hωi]
-  · rw [Finset.sum_eq_single_of_mem i hi fun j hj hji ↦ by rw [hzero j hj hji, zero_mul],
-      indicator_of_mem hωi, le_antisymm (le_iSup₂ (f := fun j _ ↦ F j ω) i hi) hωi.1]
-
 /-! ### Exponent bookkeeping -/
 
 /-- The exponent bookkeeping of the duality argument: if `C H < A ^ (1 / q)` and `A ≤ L H` for
@@ -146,7 +98,7 @@ private theorem exists_sum_eq_lintegral_sum_condLExp_mul_eq {s : Finset ι} (hs 
   have hg (i : ι) : Measurable ((firstMaxSet s r F i).indicator φ) :=
     hφ.indicator (measurableSet_firstMaxSet s r hF i)
   refine ⟨fun i ↦ (firstMaxSet s r F i).indicator φ, hg,
-    funext fun ω ↦ (sum_indicator_firstMaxSet hs hr F φ ω).1, ?_⟩
+    funext fun ω ↦ sum_indicator_firstMaxSet hs hr F φ ω, ?_⟩
   calc ∫⁻ ω, (∑ i ∈ s, μ⁻[(firstMaxSet s r F i).indicator φ | ℱ i] ω) * h ω ∂μ
       = ∑ i ∈ s, ∫⁻ ω, (firstMaxSet s r F i).indicator φ ω * F i ω ∂μ := by
         simp_rw [Finset.sum_mul]
@@ -156,7 +108,7 @@ private theorem exists_sum_eq_lintegral_sum_condLExp_mul_eq {s : Finset ι} (hs 
           MeasureTheory.lintegral_condLExp_mul (ℱ.le i) (hg i).aemeasurable hh
     _ = ∫⁻ ω, φ ω * ⨆ i ∈ s, F i ω ∂μ := by
         rw [← lintegral_finsetSum _ fun i _ ↦ (hg i).fun_mul (hF i)]
-        exact lintegral_congr fun ω ↦ (sum_indicator_firstMaxSet hs hr F φ ω).2
+        exact lintegral_congr fun ω ↦ sum_indicator_firstMaxSet_mul hs hr F φ ω
 
 /-- **Doob counterexamples give dual Doob counterexamples.** Let `p` and `q` be conjugate
 exponents and `h ≥ 0`. If the maximal function `⨆ i ∈ s, E[h | ℱ i]` has `L^q` norm larger than
