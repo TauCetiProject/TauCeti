@@ -26,23 +26,21 @@ The finite-rank descent argument is adapted from the closed Tau Ceti PR #55719,
 
 public section
 
-open CategoryTheory CategoryTheory.Limits
+open CategoryTheory CategoryTheory.Limits Matrix
 
 universe w v u
 
-namespace Matrix
+namespace CategoryTheory.Limits.IsColimit
 
 variable {J : Type v} [SmallCategory J] [IsFiltered J]
   {F : J ⥤ SemiRingCat.{max v u}} {c : Cocone F}
 
-namespace GeneralLinearGroup
-
 /-- An invertible matrix over a filtered colimit of semirings lifts to an invertible matrix of the
 same size at some stage. -/
-theorem exists_lift_of_isColimit (hc : IsColimit c) {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem exists_generalLinearGroup_lift (hc : IsColimit c) {ι : Type*} [Fintype ι] [DecidableEq ι]
     (x : GL ι c.pt) :
     ∃ (i : J) (y : GL ι (F.obj i)), Units.map (c.ι.app i).hom.mapMatrix.toMonoidHom y = x := by
-  obtain ⟨i, M, hM⟩ := exists_lift_family_of_isColimit hc
+  obtain ⟨i, M, hM⟩ := exists_matrix_lift_family hc
     (fun b : Bool ↦ if b then (↑x : Matrix ι ι c.pt) else ↑x⁻¹)
   have hval : (c.ι.app i).hom.mapMatrix (M true) = (x : Matrix ι ι c.pt) := by
     simpa using hM true
@@ -54,7 +52,7 @@ theorem exists_lift_of_isColimit (hc : IsColimit c) {ι : Type*} [Fintype ι] [D
     cases b
     · simpa only [Bool.not_false, hval, hinv] using x.inv_mul
     · simpa only [Bool.not_true, hval, hinv] using x.mul_inv
-  obtain ⟨j, f, hf⟩ := exists_map_family_eq_of_isColimit hc hmul
+  obtain ⟨j, f, hf⟩ := exists_matrix_map_family_eq hc hmul
   let g : Matrix ι ι (F.obj i) →+* Matrix ι ι (F.obj j) := (F.map f).hom.mapMatrix
   have hprod (b : Bool) : g (M b) * g (M (!b)) = 1 := by
     rw [← map_mul, ← map_one g]
@@ -66,7 +64,7 @@ theorem exists_lift_of_isColimit (hc : IsColimit c) {ι : Type*} [Fintype ι] [D
 
 /-- Two invertible matrices at the same stage that agree over the colimit already agree
 after mapping to a later stage. -/
-theorem exists_map_eq_of_isColimit (hc : IsColimit c) {ι : Type*} [Fintype ι] [DecidableEq ι]
+theorem exists_generalLinearGroup_map_eq (hc : IsColimit c) {ι : Type*} [Fintype ι] [DecidableEq ι]
     {i : J} {x y : GL ι (F.obj i)}
     (h : Units.map (c.ι.app i).hom.mapMatrix.toMonoidHom x =
       Units.map (c.ι.app i).hom.mapMatrix.toMonoidHom y) :
@@ -74,11 +72,10 @@ theorem exists_map_eq_of_isColimit (hc : IsColimit c) {ι : Type*} [Fintype ι] 
       Units.map (F.map f).hom.mapMatrix.toMonoidHom x =
         Units.map (F.map f).hom.mapMatrix.toMonoidHom y := by
   have hmat := congrArg (Units.val : GL ι c.pt → Matrix ι ι c.pt) h
-  obtain ⟨j, f, hf⟩ := exists_map_family_eq_of_isColimit hc (fun _ : Unit ↦ hmat)
+  obtain ⟨j, f, hf⟩ := exists_matrix_map_family_eq hc (fun _ : Unit ↦ hmat)
   exact ⟨j, f, Units.ext (hf ())⟩
 
-end GeneralLinearGroup
-end Matrix
+end CategoryTheory.Limits.IsColimit
 
 namespace TauCeti
 
@@ -101,7 +98,7 @@ instance preservesFilteredColimits_generalLinearGroupFunctor
     refine ⟨isColimitOfReflects G ?_⟩
     refine Types.FilteredColimit.isColimitOf' _ _ ?_ ?_
     · intro x
-      obtain ⟨i, y, hy⟩ := Matrix.GeneralLinearGroup.exists_lift_of_isColimit hc
+      obtain ⟨i, y, hy⟩ := hc.exists_generalLinearGroup_lift
         ((generalLinearGroupFunctorObjIso ι c.pt).hom x)
       refine ⟨i, (generalLinearGroupFunctorObjIso ι (F.obj i)).inv y, ?_⟩
       apply ((generalLinearGroupFunctorObjIso ι c.pt).groupIsoToMulEquiv).injective
@@ -114,7 +111,7 @@ instance preservesFilteredColimits_generalLinearGroupFunctor
       have h' := (generalLinearGroupFunctor_map_objIso_hom ι (c.ι.app i) x).symm.trans
         ((congrArg (generalLinearGroupFunctorObjIso ι c.pt).hom h₀).trans
           (generalLinearGroupFunctor_map_objIso_hom ι (c.ι.app i) y))
-      obtain ⟨j, f, hf⟩ := Matrix.GeneralLinearGroup.exists_map_eq_of_isColimit hc h'
+      obtain ⟨j, f, hf⟩ := hc.exists_generalLinearGroup_map_eq h'
       refine ⟨j, f, ?_⟩
       apply ((generalLinearGroupFunctorObjIso ι (F.obj j)).groupIsoToMulEquiv).injective
       exact (generalLinearGroupFunctor_map_objIso_hom ι (F.map f) x).trans

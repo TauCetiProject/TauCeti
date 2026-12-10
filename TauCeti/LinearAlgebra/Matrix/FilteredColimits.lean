@@ -30,14 +30,14 @@ open CategoryTheory CategoryTheory.Limits
 
 universe v u
 
-namespace Matrix
+namespace CategoryTheory.Limits.IsColimit
 
 variable {J : Type v} [SmallCategory J] [IsFiltered J]
   {F : J ⥤ SemiRingCat.{max v u}} {c : Cocone F}
 
 /-- A finite family of finite matrices over a filtered colimit of semirings descends to a common
 stage. Row and column index types may be empty. -/
-theorem exists_lift_family_of_isColimit (hc : IsColimit c)
+theorem exists_matrix_lift_family (hc : IsColimit c)
     {ν ι κ : Type*} [Finite ν] [Finite ι] [Finite κ] (M : ν → Matrix ι κ c.pt) :
     ∃ (j : J) (N : ν → Matrix ι κ (F.obj j)), ∀ a, (N a).map (c.ι.app j).hom = M a := by
   have := (isCardinalFiltered_aleph0_iff.{0} J).2 (inferInstance : IsFiltered J)
@@ -53,7 +53,7 @@ theorem exists_lift_family_of_isColimit (hc : IsColimit c)
 
 /-- A finite family of matrix equalities that holds in a filtered colimit of semirings
 already holds at a common later stage. -/
-theorem exists_map_family_eq_of_isColimit (hc : IsColimit c)
+theorem exists_matrix_map_family_eq (hc : IsColimit c)
     {ν ι κ : Type*} [Finite ν] [Finite ι] [Finite κ] {i : J}
     {M N : ν → Matrix ι κ (F.obj i)}
     (h : ∀ a, (M a).map (c.ι.app i).hom = (N a).map (c.ι.app i).hom) :
@@ -70,4 +70,4 @@ theorem exists_map_family_eq_of_isColimit (hc : IsColimit c)
   simpa [Matrix.map_apply, ← ht' (a, r, s), Functor.map_comp, SemiRingCat.comp_apply] using
     congrArg (F.map (t (a, r, s))) (hf (a, r, s))
 
-end Matrix
+end CategoryTheory.Limits.IsColimit
