@@ -9,6 +9,7 @@ public import Mathlib.Probability.Martingale.Basic
 public import TauCeti.MeasureTheory.Measure.DyadicLevel
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Partition
 import TauCeti.MeasureTheory.Function.LpSeminorm.DyadicApproximation
+import TauCeti.MeasureTheory.Function.SimpleFunc.Lp
 
 /-!
 # Approximating simple martingales by martingales on dyadic filtrations
@@ -23,9 +24,9 @@ equal mass), and a martingale `g` for `𝒢` with finitely many values at each t
 (`MeasureTheory.Martingale.exists_dyadic_martingale_eLpNorm_sub_lt`). If `f 0 = 0` almost
 everywhere, then so is `g 0`.
 
-Dyadic filtrations are, up to relabelling the cells, the filtrations of finite binary models, so
-this reduces norm inequalities for simple martingales on an atomless space to Paley–Walsh
-martingales.
+This is a step towards reducing norm inequalities for simple martingales on a filtration with
+divisible levels to Paley–Walsh martingales: a martingale on a dyadic filtration can be further
+refined to one on the filtration of a finite binary model.
 
 ## Implementation notes
 
@@ -87,12 +88,13 @@ private theorem exists_monotone_dyadicLevel [IsProbabilityMeasure μ] {F : Filtr
     · by_cases hj : j ≤ N
       · simpa [hj] using hH j
       · simpa [hj] using ⟨hH'.trans (F.mono (by omega)), hH'dy⟩
-    · beta_reduce
+    · -- `beta_reduce` exposes the `if` in the measurable-space argument for `rw` (`simp` skips it).
+      beta_reduce
       by_cases hjN : j ≤ N
-      · rw [show (if j ≤ N then H j else H') = H j by simp [hjN]]
+      · rw [ite_eq_left hjN]
         exact happ j hjN
       · obtain rfl : j = N + 1 := by omega
-        rw [show (if N + 1 ≤ N then H (N + 1) else H') = H' by simp]
+        rw [ite_eq_right hjN]
         exact ⟨h, hh, hhr, hfh⟩
 
 /-- **Approximation by martingales on dyadic filtrations.** Let `f` be a martingale on a
@@ -109,10 +111,6 @@ theorem Martingale.exists_dyadic_martingale_eLpNorm_sub_lt [NormedSpace ℝ E] [
     ∃ (G : Filtration ℕ m) (g : ℕ → Ω → E), Martingale g G μ ∧
       (∀ j ≤ n, G j ≤ F j ∧ DyadicLevel μ (G j) ∧ (range (g j)).Finite ∧
         eLpNorm (f j - g j) p μ < ε) ∧ (f 0 =ᵐ[μ] 0 → g 0 =ᵐ[μ] 0) := by
-  -- A finite-valued strongly measurable function is integrable for a finite measure.
-  have hint {u : Ω → E} (hu : StronglyMeasurable u) (hur : (range u).Finite) : Integrable u μ :=
-    (SimpleFunc.mk u (fun _ ↦ hu.measurableSet_eq_fun stronglyMeasurable_const)
-      hur).integrable_of_isFiniteMeasure
   -- Approximate in `Lq`, `q = max p 1`, which controls `Lp` on a probability space.
   set q := max p 1
   have hq : 1 ≤ q := le_max_right p 1
@@ -129,13 +127,12 @@ theorem Martingale.exists_dyadic_martingale_eLpNorm_sub_lt [NormedSpace ℝ E] [
   have hcond (j : ℕ) (hj : j ≤ n) : g j =ᵐ[μ] μ[f j | G j] :=
     (hg j).trans ((condExp_condExp_of_le (hH j).1 (F.le j)).symm.trans
       (condExp_congr_ae (hf.condExp_ae_eq hj)))
-  refine ⟨G, g, ⟨hgm, fun i j hij ↦ ?_⟩, fun j hj ↦ ⟨(hH j).1, (hH j).2, hgr j, ?_⟩,
-    fun h0 ↦ ?_⟩
-  · exact (condExp_congr_ae (hg j)).trans
-      ((condExp_condExp_of_le (G.mono hij) (G.le j)).trans (hg i).symm)
+  refine ⟨G, g, (martingale_condExp (f n) G μ).congr hgm fun j ↦ (hg j).symm,
+    fun j hj ↦ ⟨(hH j).1, (hH j).2, hgr j, ?_⟩, fun h0 ↦ ?_⟩
   · obtain ⟨h, hhm, hhr, hfh⟩ := happ j hj
-    have hfj := hint ((hf.stronglyAdapted j).mono (F.le j)) (hs j hj)
-    have hh := hint (hhm.mono (G.le j)) hhr
+    have hfj : Integrable (f j) μ :=
+      ((hf.stronglyAdapted j).mono (F.le j)).integrable_of_finite_range (hs j hj)
+    have hh : Integrable h μ := (hhm.mono (G.le j)).integrable_of_finite_range hhr
     have hae : f j - g j =ᵐ[μ] (f j - h) - μ[f j - h | G j] := by
       filter_upwards [hcond j hj, condExp_sub hfj hh (G j)] with ω h1 h2
       rw [condExp_of_stronglyMeasurable (G.le j) hhm hh] at h2
