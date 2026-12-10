@@ -89,16 +89,6 @@ theorem IsRoot.inv_of_norm_eq_one {K : Type*} [Field K] {P : K[X]} {z : K} (h : 
   rw [← eval₂_at_apply, eval₂_eq_sum_range, map_inv₀, Complex.inv_eq_conj hz, map_zero]
   exact h'
 
-/-- Complex conjugation permutes the complex roots of a real polynomial, preserving
-multiplicities. -/
-theorem map_conj_aroots (P : ℝ[X]) : (P.aroots ℂ).map (starRingEnd ℂ) = P.aroots ℂ := by
-  have hmap : (P.map (algebraMap ℝ ℂ)).map (starRingEnd ℂ) = P.map (algebraMap ℝ ℂ) := by
-    rw [map_map]
-    congr 1
-    exact RingHom.ext Complex.conj_ofReal
-  rw [aroots_def, roots_map_of_injective_of_card_eq_natDegree (starRingEnd ℂ).injective
-    IsAlgClosed.card_roots_eq_natDegree, hmap]
-
 /-- The roots of the image of `P` under the conjugate `star φ` of a ring homomorphism
 `φ : E → ℂ` are the complex conjugates of those of `φ(P)`, with multiplicity. -/
 theorem roots_map_star {E : Type*} [Semiring E] (P : E[X]) (φ : E →+* ℂ) :
@@ -106,6 +96,14 @@ theorem roots_map_star {E : Type*} [Semiring E] (P : E[X]) (φ : E →+* ℂ) :
   rw [RingHom.star_def, ← map_map]
   exact (roots_map_of_injective_of_card_eq_natDegree (starRingEnd ℂ).injective
     IsAlgClosed.card_roots_eq_natDegree).symm
+
+/-- Complex conjugation permutes the complex roots of a real polynomial, preserving
+multiplicities. -/
+theorem map_conj_aroots (P : ℝ[X]) : (P.aroots ℂ).map (starRingEnd ℂ) = P.aroots ℂ := by
+  have h : star (algebraMap ℝ ℂ) = algebraMap ℝ ℂ := by
+    rw [RingHom.star_def]
+    exact RingHom.ext Complex.conj_ofReal
+  rw [aroots_def, ← roots_map_star, h]
 
 /-- The complex roots of a real polynomial in the open lower half-plane are the complex
 conjugates of those in the open upper half-plane, with multiplicity. -/
