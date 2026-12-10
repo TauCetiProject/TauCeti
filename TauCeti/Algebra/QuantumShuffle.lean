@@ -353,6 +353,14 @@ instance : Algebra R (QuantumShuffleAlgebra χ) :=
   Algebra.ofModule (fun r x y => ext_equivFinsupp χ <| by simp)
     (fun r x y => ext_equivFinsupp χ <| by simp)
 
+instance {R : Type*} [CommRing R] (χ : I → I → R) :
+    AddCommGroup (QuantumShuffleAlgebra χ) :=
+  inferInstanceAs (AddCommGroup (List I →₀ R))
+
+instance {R : Type*} [CommRing R] (χ : I → I → R) : Ring (QuantumShuffleAlgebra χ) where
+  __ := (inferInstance : Semiring (QuantumShuffleAlgebra χ))
+  __ := (inferInstance : AddCommGroup (QuantumShuffleAlgebra χ))
+
 /-- The basis of the quantum shuffle algebra indexed by words. -/
 def basis : Module.Basis (List I) R (QuantumShuffleAlgebra χ) :=
   .ofRepr (equivFinsupp χ)
