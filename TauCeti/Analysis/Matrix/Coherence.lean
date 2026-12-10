@@ -220,45 +220,6 @@ theorem exists_sum_eq_coherenceFunction [Nonempty ι] (A : Matrix m ι 𝕜) (s 
   rw [coherenceFunction_def, hi, heq]
   simp only [NNReal.coe_sum, coe_nnNorm]
 
-/-- For a nonempty column type, `μ₁(s)` is the largest over the columns `i` of the largest sum
-`TauCeti.maxSubsetSum` of `min s (card ι - 1)` entries of the row
-`j ↦ |⟪a_i, a_j⟫|` with its diagonal entry replaced by `0`. -/
-theorem coherenceFunction_eq_sup'_maxSubsetSum [Nonempty ι] [DecidableEq ι]
-    (A : Matrix m ι 𝕜) (s : ℕ) :
-    A.coherenceFunction s = univ.sup' univ_nonempty fun i ↦
-      maxSubsetSum ⟨min s (Fintype.card ι - 1),
-        (min_le_right _ _).trans_lt (Nat.sub_lt Fintype.card_pos one_pos)⟩
-        fun j ↦ if j = i then 0 else ‖⟪A.designCol i, A.designCol j⟫_𝕜‖ := by
-  set t : Fin (Fintype.card ι) := ⟨min s (Fintype.card ι - 1),
-    (min_le_right _ _).trans_lt (Nat.sub_lt Fintype.card_pos one_pos)⟩
-  set f : ι → ι → ℝ := fun i j ↦ if j = i then 0 else ‖⟪A.designCol i, A.designCol j⟫_𝕜‖
-  have hf (i : ι) {S : Finset ι} (hS : i ∉ S) :
-      ∑ j ∈ S, f i j = ∑ j ∈ S, ‖⟪A.designCol i, A.designCol j⟫_𝕜‖ :=
-    sum_congr rfl fun j hj ↦ ite_eq_right fun h : j = i ↦ hS (h ▸ hj)
-  have hc : 0 ≤ univ.sup' univ_nonempty fun i ↦ maxSubsetSum t (f i) := by
-    obtain ⟨i⟩ := ‹Nonempty ι›
-    obtain ⟨T, -, hT⟩ := exists_sum_eq_maxSubsetSum t (f i)
-    refine le_trans ?_ (le_sup' (fun i ↦ maxSubsetSum t (f i)) (mem_univ i))
-    exact hT ▸ sum_nonneg fun j _ ↦ by dsimp only [f]; split_ifs <;> positivity
-  refine le_antisymm ((A.coherenceFunction_le_iff s hc).mpr fun i S hi hS ↦ ?_)
-    (sup'_le _ _ fun i _ ↦ maxSubsetSum_le_iff.mpr fun T hT ↦ ?_)
-  · -- Extend `S` inside the other columns to a set of exactly `t` columns.
-    have hSi : S ⊆ univ.erase i := subset_erase.mpr ⟨subset_univ S, hi⟩
-    have hcard : (univ.erase i).card = Fintype.card ι - 1 := by
-      rw [card_erase_of_mem (mem_univ i), card_univ]
-    obtain ⟨T, hST, hT, hTt⟩ := exists_subsuperset_card_eq hSi
-      (le_min hS ((card_le_card hSi).trans_eq hcard)) (hcard ▸ min_le_right _ _)
-    calc ∑ j ∈ S, ‖⟪A.designCol i, A.designCol j⟫_𝕜‖
-        ≤ ∑ j ∈ T, ‖⟪A.designCol i, A.designCol j⟫_𝕜‖ :=
-          sum_le_sum_of_subset_of_nonneg hST fun _ _ _ ↦ norm_nonneg _
-      _ = ∑ j ∈ T, f i j := (hf i (subset_erase.mp hT).2).symm
-      _ ≤ maxSubsetSum t (f i) := sum_le_maxSubsetSum hTt
-      _ ≤ _ := le_sup' (fun i ↦ maxSubsetSum t (f i)) (mem_univ i)
-  · -- Dropping the zero diagonal entry leaves at most `s` other columns.
-    rw [← sum_erase T (ite_eq_left rfl : f i i = 0), hf i (notMem_erase i T)]
-    exact A.sum_norm_inner_designCol_le_coherenceFunction (notMem_erase i T)
-      (card_erase_le.trans (hT.trans_le (min_le_left _ _)))
-
 /-- The `ℓ¹`-coherence function is monotone in `s`. -/
 theorem coherenceFunction_mono (A : Matrix m ι 𝕜) {s t : ℕ} (h : s ≤ t) :
     A.coherenceFunction s ≤ A.coherenceFunction t :=
@@ -318,6 +279,38 @@ theorem coherenceFunction_min (A : Matrix m ι 𝕜) (s : ℕ) :
       _ = Fintype.card ι - 1 := by rw [card_erase_of_mem (mem_univ i), card_univ]
   exact A.sum_norm_inner_designCol_le_coherenceFunction hi (le_min hS hcard)
 
+/-- For a nonempty column type, `μ₁(s)` is the largest over the columns `i` of the largest sum
+`TauCeti.maxSubsetSum` of `min s (card ι - 1)` entries of the row
+`j ↦ |⟪a_i, a_j⟫|` with its diagonal entry replaced by `0`. -/
+theorem coherenceFunction_eq_sup'_maxSubsetSum [Nonempty ι] [DecidableEq ι]
+    (A : Matrix m ι 𝕜) (s : ℕ) :
+    A.coherenceFunction s = univ.sup' univ_nonempty fun i ↦
+      maxSubsetSum ⟨min s (Fintype.card ι - 1),
+        (min_le_right _ _).trans_lt (Nat.sub_lt Fintype.card_pos one_pos)⟩
+        fun j ↦ if j = i then 0 else ‖⟪A.designCol i, A.designCol j⟫_𝕜‖ := by
+  set t : Fin (Fintype.card ι) := ⟨min s (Fintype.card ι - 1),
+    (min_le_right _ _).trans_lt (Nat.sub_lt Fintype.card_pos one_pos)⟩
+  set f : ι → ι → ℝ := fun i j ↦ if j = i then 0 else ‖⟪A.designCol i, A.designCol j⟫_𝕜‖
+  have hf (i : ι) {S : Finset ι} (hS : i ∉ S) :
+      ∑ j ∈ S, f i j = ∑ j ∈ S, ‖⟪A.designCol i, A.designCol j⟫_𝕜‖ :=
+    sum_congr rfl fun j hj ↦ ite_eq_right fun h : j = i ↦ hS (h ▸ hj)
+  have hc : 0 ≤ univ.sup' univ_nonempty fun i ↦ maxSubsetSum t (f i) := by
+    obtain ⟨i⟩ := ‹Nonempty ι›
+    obtain ⟨T, -, hT⟩ := exists_sum_eq_maxSubsetSum t (f i)
+    refine le_trans ?_ (le_sup' (fun i ↦ maxSubsetSum t (f i)) (mem_univ i))
+    exact hT ▸ sum_nonneg fun j _ ↦ by dsimp only [f]; split_ifs <;> positivity
+  refine le_antisymm ?_
+    (sup'_le _ _ fun i _ ↦ maxSubsetSum_le_iff.mpr fun T hT ↦ ?_)
+  · rw [A.coherenceFunction_min s]
+    refine (A.coherenceFunction_le_iff_card_eq (min_le_right _ _) hc).mpr fun i S hi hS ↦ ?_
+    rw [← hf i hi]
+    exact (sum_le_maxSubsetSum hS).trans
+      (le_sup' (fun i ↦ maxSubsetSum t (f i)) (mem_univ i))
+  · -- Dropping the zero diagonal entry leaves at most `s` other columns.
+    rw [← sum_erase T (ite_eq_left rfl : f i i = 0), hf i (notMem_erase i T)]
+    exact A.sum_norm_inner_designCol_le_coherenceFunction (notMem_erase i T)
+      (card_erase_le.trans (hT.trans_le (min_le_left _ _)))
+
 /-- A matrix with at most one column has `ℓ¹`-coherence function identically zero. -/
 @[simp]
 theorem coherenceFunction_of_subsingleton [Subsingleton ι] (A : Matrix m ι 𝕜) (s : ℕ) :
@@ -376,9 +369,7 @@ theorem sum_sum_norm_inner_designCol_sq_le (A : Matrix m ι 𝕜)
         rw [nsmul_eq_mul, cast_card_erase_of_mem (mem_univ j), card_univ]
 
 /-- **The Welch bound**, without division: `N ≤ m (1 + (N - 1) μ²)` for `N` unit columns in
-`𝕜ᵐ`. This form needs no positive denominator and allows zero or one column.
-See also `Matrix.sq_sum_norm_designCol_sq_le`, the trace inequality underlying this bound,
-whose proof rests on `Matrix.re_trace_mul_conjTranspose_self` and `sq_sum_le_card_mul_sum_sq`. -/
+`𝕜ᵐ`. This form needs no positive denominator and allows zero or one column. -/
 theorem card_le_card_mul_one_add_coherence_sq (A : Matrix m ι 𝕜)
     (hcol : ∀ j, ‖A.designCol j‖ = 1) :
     (Fintype.card ι : ℝ) ≤
@@ -387,6 +378,8 @@ theorem card_le_card_mul_one_add_coherence_sq (A : Matrix m ι 𝕜)
   · rw [Fintype.card_eq_zero, A.coherence_of_subsingleton]
     simp
   have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.mpr Fintype.card_pos
+  -- The trace inequality `sq_sum_norm_designCol_sq_le` rests on
+  -- `Matrix.re_trace_mul_conjTranspose_self` and `sq_sum_le_card_mul_sum_sq`.
   have h := A.sq_sum_norm_designCol_sq_le
   simp only [hcol, one_pow, sum_const, card_univ, nsmul_eq_mul, mul_one] at h
   have h' := h.trans (mul_le_mul_of_nonneg_left (A.sum_sum_norm_inner_designCol_sq_le hcol)
