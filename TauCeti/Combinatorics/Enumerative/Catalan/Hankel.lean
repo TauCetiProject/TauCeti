@@ -10,11 +10,10 @@ public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
 public import TauCeti.LinearAlgebra.Matrix.Hankel
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Data.Nat.Factorial.SuperFactorial
+import Mathlib.LinearAlgebra.Vandermonde
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Combinatorics.Enumerative.Catalan.Determinant
-import TauCeti.RepresentationTheory.ClassicalGroups.WeylDimension.Basic
 
 /-!
 # Hankel determinants of the Catalan numbers
@@ -39,7 +38,7 @@ over every commutative ring because the determinants are integers.
 ## Implementation notes
 
 With `α i = i + β`, the factor `∏_{i < j} (α j - α i)` of `TauCeti.det_catalan_add` is the
-superfactorial `0! 1! ⋯ (n - 1)!`. With `Φ i = (2i)! / (i! (i + n)!)`, the factor of row `i` is
+superfactorial `0! 1! ... (n - 1)!`. With `Φ i = (2i)! / (i! (i + n)!)`, the factor of row `i` is
 then `Φ (β + i) / Φ i`, so the product over `i < n` telescopes to `∏_{k < β} Φ (n + k) / Φ k`.
 
 ## References
@@ -73,11 +72,13 @@ private theorem hankelDet_catalan_add_eq_prod_range (β n : ℕ) :
       ∏ i ∈ range n, (i ! : K) := by
     calc _ = ∏ i : Fin n, ∏ j ∈ Ioi i, ((j : K) - i) :=
           prod_congr rfl fun i _ => prod_congr rfl fun j _ => by push_cast; ring
-      _ = ((n - 1).superFactorial : K) := prod_Ioi_sub_eq_superFactorial K n
       _ = ∏ i ∈ range n, (i ! : K) := by
+          rw [← Matrix.det_vandermonde]
           cases n with
           | zero => simp
-          | succ m => rw [Nat.add_sub_cancel, ← Nat.prod_range_succ_factorial, Nat.cast_prod]
+          | succ m =>
+            rw [Matrix.det_vandermonde_id_eq_superFactorial, ← Nat.prod_range_succ_factorial,
+              Nat.cast_prod]
   rw [← det_hankelMatrix, hM, det_catalan_add (fun i : Fin n => (i : ℕ) + β), hV,
     Fin.prod_univ_eq_prod_range (fun i => ((((i + n)! * (2 * (i + β))! : ℕ) : K) /
       (((2 * i)! * (i + β)! * (i + β + n)! : ℕ) : K))), ← prod_mul_distrib]
@@ -100,13 +101,12 @@ theorem hankelDet_catalan_add (β n : ℕ) :
     field_simp
   have hcol (k : ℕ) : (((2 * n + 2 * k)! * k ! : ℕ) : K) / (((2 * k)! * (2 * n + k)! : ℕ) : K) =
       Φ (n + k) / Φ k := by
+    have hnk : ((n + k)! : K) ≠ 0 := Nat.cast_ne_zero.mpr (factorial_ne_zero _)
     simp only [hΦ]
     rw [show 2 * (n + k) = 2 * n + 2 * k by ring, show n + k + n = 2 * n + k by ring,
       Nat.add_comm k n]
     push_cast
     field_simp
-    -- Cancel the common factor `(n + k)!` of the numerator and the denominator.
-    rw [mul_div_mul_right _ _ (Nat.cast_ne_zero.mpr (factorial_ne_zero (n + k)))]
   rw [hankelDet_catalan_add_eq_prod_range, prod_congr rfl fun i _ => hrow i,
     prod_congr rfl fun k _ => hcol k, prod_div_distrib, prod_div_distrib,
     div_eq_div_iff (prod_ne_zero_iff.mpr fun i _ => hΦ0 i)
@@ -133,12 +133,14 @@ private theorem hankelDet_catalan_add_eq_intCast {β n : ℕ} {c : ℤ}
 
 /-- **The Hankel determinants of the Catalan numbers are `1`:** `det (C_(i + j))_{i, j < n} = 1`
 over every commutative ring. -/
+@[simp]
 theorem hankelDet_catalan (n : ℕ) : hankelDet (fun k => (catalan k : R)) n = 1 := by
   simpa using hankelDet_catalan_add_eq_intCast (R := R) (β := 0) (c := 1)
     (by simpa using hankelDet_catalan_add (K := ℚ) 0 n)
 
 /-- **The Hankel determinants of the shifted Catalan numbers `C_(k + 1)` are `1`:**
 `det (C_(i + j + 1))_{i, j < n} = 1` over every commutative ring. -/
+@[simp]
 theorem hankelDet_catalan_add_one (n : ℕ) :
     hankelDet (fun k => (catalan (k + 1) : R)) n = 1 := by
   simpa using hankelDet_catalan_add_eq_intCast (R := R) (β := 1) (c := 1)
@@ -146,6 +148,7 @@ theorem hankelDet_catalan_add_one (n : ℕ) :
 
 /-- **The Hankel determinants of the shifted Catalan numbers `C_(k + 2)`:**
 `det (C_(i + j + 2))_{i, j < n} = n + 1` over every commutative ring. -/
+@[simp]
 theorem hankelDet_catalan_add_two (n : ℕ) :
     hankelDet (fun k => (catalan (k + 2) : R)) n = n + 1 := by
   have hf : ((2 * n + 2)! : ℚ) = (2 * n + 2) * (2 * n + 1)! := by
