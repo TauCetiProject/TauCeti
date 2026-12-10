@@ -33,6 +33,26 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → ℤ}
 
+/-- Each position of a simple random walk is almost everywhere measurable. -/
+theorem IsSimpleRandomWalk.aemeasurable_partialSum (h : IsSimpleRandomWalk P ξ) (n : ℕ) :
+    AEMeasurable (partialSum ξ n) P :=
+  (aestronglyMeasurable_partialSum fun i _ ↦
+    (h.hasLaw i).aemeasurable.aestronglyMeasurable).aemeasurable
+
+/-- Almost surely, the position at time `n` is `n - 2 * j` for some number `j ≤ n` of
+down-steps. -/
+theorem IsSimpleRandomWalk.ae_exists_partialSum_eq_sub_two_mul (h : IsSimpleRandomWalk P ξ)
+    (n : ℕ) : ∀ᵐ ω ∂P, ∃ j ≤ n, partialSum ξ n ω = n - 2 * j := by
+  filter_upwards [ae_all_iff.2 h.ae_eq_one_or_eq_neg_one] with ω hω
+  induction n with
+  | zero => exact ⟨0, le_rfl, by simp⟩
+  | succ n ih =>
+    obtain ⟨j, hj, hS⟩ := ih
+    rw [partialSum_succ, hS]
+    rcases hω n with h1 | h1
+    · exact ⟨j, by omega, by rw [h1]; push_cast; ring⟩
+    · exact ⟨j + 1, by omega, by rw [h1]; push_cast; ring⟩
+
 /-- Every finite path event has the uniform sign-counting probability. The predicate may depend
 on the whole vector of the first `n` steps, rather than just their sum. -/
 theorem IsSimpleRandomWalk.measure_steps_mem_eq_card (h : IsSimpleRandomWalk P ξ) (n : ℕ)
