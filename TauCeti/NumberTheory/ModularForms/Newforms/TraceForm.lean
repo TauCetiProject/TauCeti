@@ -12,8 +12,10 @@ public import TauCeti.NumberTheory.ModularForms.Newforms.NumberField
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.RingTheory.Trace.Basic
+import TauCeti.LinearAlgebra.LinearIndependent.Multiset
 import TauCeti.NumberTheory.ModularForms.Newforms.Embedding.Realization
 import TauCeti.NumberTheory.ModularForms.Newforms.OrthogonalBasis
+import TauCeti.NumberTheory.ModularForms.QExpansion.Sum
 import TauCeti.NumberTheory.ModularForms.SturmBound
 
 /-!
@@ -90,12 +92,14 @@ def galoisConjugate (f : Newform N k) (φ : CoefficientField f →ₐ[ℚ] ℂ) 
   (f.existsUnique_qExpansion_coeff_eq_map φ).exists.choose
 
 /-- The coefficient `aₙ(f^φ)`, `n ≥ 1`, is `φ(aₙ(f))`. -/
+@[simp]
 theorem qExpansion_coeff_galoisConjugate (f : Newform N k) (φ : CoefficientField f →ₐ[ℚ] ℂ)
     (n : ℕ+) : (qExpansion 1 (f.galoisConjugate φ).toCuspForm).coeff n =
       φ ⟨(qExpansion 1 f.toCuspForm).coeff n, coeff_mem_CoefficientField f n⟩ :=
   (f.existsUnique_qExpansion_coeff_eq_map φ).exists.choose_spec.1 n
 
 /-- The nebentypus of `f^φ` is that of `f` transported by `φ`. -/
+@[simp]
 theorem coe_χ_galoisConjugate_apply (f : Newform N k) (φ : CoefficientField f →ₐ[ℚ] ℂ)
     (u : (ZMod N)ˣ) :
     ((f.galoisConjugate φ).χ u : ℂ) = φ ⟨(f.χ u : ℂ), char_mem_CoefficientField f u⟩ :=
@@ -133,21 +137,13 @@ theorem traceForm_def (f : Newform N k) :
 theorem traceForm_mem_cuspFormsNew (f : Newform N k) : f.traceForm ∈ cuspFormsNew N k :=
   Submodule.sum_mem _ fun φ _ ↦ (f.galoisConjugate φ).isNew
 
-omit [NeZero N] in
--- the coefficients of a finite sum of cusp forms on `Γ₁(N)`
-private theorem qExpansion_coeff_sum {ι : Type*} (s : Finset ι)
-    (F : ι → CuspForm ((Gamma1 N).map (mapGL ℝ)) k) (n : ℕ) :
-    (qExpansion 1 ⇑(∑ i ∈ s, F i)).coeff n = ∑ i ∈ s, (qExpansion 1 ⇑(F i)).coeff n := by
-  have := map_sum (CuspForm.qExpansionCoeffₗ one_pos (one_mem_strictPeriods_Gamma1_map N) k n) F s
-  simp only [CuspForm.qExpansionCoeffₗ_apply] at this
-  exact this
-
 /-- **The coefficients of the trace form are traces**: for `n ≥ 1` the coefficient `aₙ` of the
 trace form of `f` is `Tr_{K_f/ℚ}(aₙ(f))`. -/
 theorem qExpansion_coeff_traceForm (f : Newform N k) (n : ℕ+) :
     (qExpansion 1 f.traceForm).coeff n = algebraMap ℚ ℂ (Algebra.trace ℚ (CoefficientField f)
       ⟨(qExpansion 1 f.toCuspForm).coeff n, coeff_mem_CoefficientField f n⟩) := by
-  rw [trace_eq_sum_embeddings ℂ, traceForm, qExpansion_coeff_sum]
+  rw [trace_eq_sum_embeddings ℂ, traceForm,
+    CuspForm.qExpansion_coeff_sum (one_mem_strictPeriods_Gamma1_map N)]
   exact Finset.sum_congr rfl fun φ _ ↦ f.qExpansion_coeff_galoisConjugate φ n
 
 /-- **The trace form has integer coefficients.** -/
@@ -176,8 +172,9 @@ theorem map_qExpansion_coeff_traceForm (f : Newform N k) (σ : ℂ →+* ℂ) (n
 /-- **The first coefficient of the trace form is the degree `[K_f : ℚ]`.** -/
 theorem qExpansion_coeff_one_traceForm (f : Newform N k) :
     (qExpansion 1 f.traceForm).coeff 1 = finrank ℚ (CoefficientField f) := by
-  rw [traceForm, qExpansion_coeff_sum, Finset.sum_congr rfl fun φ _ ↦ (f.galoisConjugate φ).isNorm,
-    Finset.sum_const, Finset.card_univ, AlgHom.card, nsmul_eq_mul, mul_one]
+  rw [traceForm, CuspForm.qExpansion_coeff_sum (one_mem_strictPeriods_Gamma1_map N),
+    Finset.sum_congr rfl fun φ _ ↦ (f.galoisConjugate φ).isNorm, Finset.sum_const,
+    Finset.card_univ, AlgHom.card, nsmul_eq_mul, mul_one]
 
 /-- A newform with rational coefficients is its own trace form. -/
 theorem traceForm_eq_toCuspForm_of_finrank_eq_one (f : Newform N k)
@@ -190,31 +187,23 @@ theorem traceForm_eq_toCuspForm_of_finrank_eq_one (f : Newform N k)
 /-! ### Separation -/
 
 /-- **A sum of newforms determines its summands.** The newforms of level `N` and weight `k` are
-linearly independent, so a multiset of them is determined by the sum of its members. -/
+linearly independent, so a multiset of them is determined by the sum of its members
+(`LinearIndependent.injective_multiset_map_sum`). -/
 theorem injective_multiset_sum_toCuspForm :
-    Function.Injective fun s : Multiset (Newform N k) ↦ (s.map fun g ↦ g.toCuspForm).sum := by
-  classical
-  let := Fintype.ofFinite (Newform N k)
-  have hsum (s : Multiset (Newform N k)) :
-      (s.map fun g ↦ g.toCuspForm).sum = ∑ g, (s.count g : ℂ) • g.toCuspForm := by
-    rw [Finset.sum_multiset_map_count, Finset.sum_subset (Finset.subset_univ _) fun g _ hg ↦ by
-      rw [Multiset.count_eq_zero.mpr (by simpa using hg), zero_nsmul]]
-    exact Finset.sum_congr rfl fun g _ ↦ (Nat.cast_smul_eq_nsmul ℂ _ _).symm
-  intro s t hst
-  have h := Fintype.linearIndependent_iffₛ.mp linearIndependent_toCuspForm _ _
-    ((hsum s).symm.trans (hst.trans (hsum t)))
-  exact Multiset.ext.mpr fun g ↦ Nat.cast_injective (h g)
+    Function.Injective fun s : Multiset (Newform N k) ↦ (s.map fun g ↦ g.toCuspForm).sum :=
+  linearIndependent_toCuspForm.injective_multiset_map_sum
 
-/-- **A finite set of newforms is determined by the sum of its members.** -/
+/-- **A finite set of newforms is determined by the sum of its members**
+(`LinearIndependent.injective_finset_sum`). -/
 theorem injective_sum_toCuspForm :
     Function.Injective fun s : Finset (Newform N k) ↦ ∑ g ∈ s, g.toCuspForm :=
-  fun _ _ h ↦ Finset.val_injective (injective_multiset_sum_toCuspForm h)
+  linearIndependent_toCuspForm.injective_finset_sum
 
 /-- The first coefficient of a sum of distinct newforms is their number. -/
 theorem qExpansion_coeff_one_sum_toCuspForm (s : Finset (Newform N k)) :
     (qExpansion 1 ⇑(∑ g ∈ s, g.toCuspForm)).coeff 1 = s.card := by
-  rw [qExpansion_coeff_sum, Finset.sum_congr rfl fun g _ ↦ g.isNorm, Finset.sum_const,
-    nsmul_eq_mul, mul_one]
+  rw [CuspForm.qExpansion_coeff_sum (one_mem_strictPeriods_Gamma1_map N),
+    Finset.sum_congr rfl fun g _ ↦ g.isNorm, Finset.sum_const, nsmul_eq_mul, mul_one]
 
 /-- **Newforms with the same trace form are Galois conjugate.** -/
 theorem exists_galoisConjugate_eq_of_traceForm_eq {f g : Newform N k}
