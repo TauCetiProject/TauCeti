@@ -34,7 +34,8 @@ so `ψⁿ` is an integral polynomial in `λ¹, …, λⁿ` and no denominator is
 `ψ² x = x² - 2 λ² x` and `ψ³ x = x³ - 3 x λ² x + 3 λ³ x`. Morphisms of pre-λ structures commute
 with Adams operations, a line element `l` has `ψⁿ l = lⁿ`, and the Adams operations of the binomial
 structure are all the identity. In particular Adams operations are not power maps: in binomial `ℤ`,
-`ψ² (-1) = -1`, while in the line-monomial structure of a monoid algebra `ψ² [m] = [m]²`.
+`ψ² (-1) = -1`, while in the line-monomial structure of `ℤ[M]` (more generally, of `A[M]` when `1`
+is a line element of `A`) `ψ² [m] = [m]²`.
 
 The series has no constant term, so `ψ⁰` is the zero map here. An Adams operation `ψ⁰` in the
 sense of an augmented λ-ring, the augmentation followed by a section, needs that extra data and is
@@ -317,10 +318,12 @@ theorem binomial_adams_apply {n : ℕ} (hn : n ≠ 0) (x : R) : (binomial R).ada
 
 end Binomial
 
-/-- In the line-monomial structure on a monoid algebra, `ψⁿ [m] = [mⁿ]` for `n ≥ 1`. -/
-theorem lineMonomial_adams_of {M : Type*} [CommMonoid M] {n : ℕ} (hn : n ≠ 0) (m : M) :
-    (lineMonomial M).adams n (MonoidAlgebra.of ℤ M m) = MonoidAlgebra.of ℤ M (m ^ n) := by
-  rw [(isLine_lineMonomial_of m).adams_eq_pow hn, map_pow]
+/-- In the line-monomial structure on a monoid algebra over a ring in which `1` is a line element,
+`ψⁿ [m] = [mⁿ]` for `n ≥ 1`. -/
+theorem lineMonomial_adams_of {A M : Type*} [CommRing A] [CommMonoid M] {Λ : PreLambdaStructure A}
+    (h : Λ.IsLine 1) {n : ℕ} (hn : n ≠ 0) (m : M) :
+    (lineMonomial Λ M).adams n (MonoidAlgebra.of A M m) = MonoidAlgebra.of A M (m ^ n) := by
+  rw [(isLine_lineMonomial_of h m).adams_eq_pow hn, map_pow]
 
 end PreLambdaStructure
 
