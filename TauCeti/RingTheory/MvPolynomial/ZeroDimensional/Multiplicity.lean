@@ -10,6 +10,8 @@ public import TauCeti.RingTheory.Nullstellensatz
 import Mathlib.Algebra.Module.Torsion.Field
 import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 import TauCeti.RingTheory.Artinian.Finite
+import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.PointCount
+import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 
 /-!
 # The multiplicity of a point of a polynomial ideal
@@ -43,6 +45,8 @@ Polynomial Equations*, Proposition 2.5, p. 16). For `a ∉ zeroLocus K I` it is 
   `A`.
   This is the count of points with multiplicity (Sturmfels, Proposition 2.1, p. 13), and the
   degree comparison in Cox's proof of Stickelberger's formula.
+* `MvPolynomial.isRadical_iff_forall_pointMultiplicity_eq_one`: under the same hypotheses, `I` is
+  radical exactly when every point of `I` has multiplicity `1`.
 -/
 
 public section
@@ -156,5 +160,20 @@ theorem finsum_mem_pointMultiplicity_eq_finrank [IsAlgClosed K] (I : Ideal (MvPo
     ← finsum_mem_univ fun P : PrimeSpectrum _ ↦ Module.finrank K (Localization.AtPrime P.asIdeal)]
   exact (finsum_mem_eq_of_bijOn f (bijOn_zeroLocus_of_comap_eq_vanishingIdeal hfP)
     fun P _ ↦ (pointMultiplicity_eq_finrank_localization P.asIdeal (hfP P)).symm).symm
+
+/-- Over an algebraically closed field `K`, when `MvPolynomial σ K ⧸ I` is finite-dimensional, `I`
+is radical exactly when every point of `I` has multiplicity `1`. Both say that the points of `I`
+are as many as the dimension of the quotient: the multiplicities are positive at the points and add
+up to that dimension. -/
+theorem isRadical_iff_forall_pointMultiplicity_eq_one [IsAlgClosed K]
+    (I : Ideal (MvPolynomial σ K)) [Module.Finite K (MvPolynomial σ K ⧸ I)] :
+    I.IsRadical ↔ ∀ a ∈ zeroLocus K I, pointMultiplicity I a = 1 := by
+  have hfin : (zeroLocus K I).Finite := I.finite_zeroLocus K
+  rw [← TauCeti.card_zeroLocus_eq_finrank_iff_isRadical K,
+    ← finsum_mem_pointMultiplicity_eq_finrank, finsum_mem_eq_finite_toFinset_sum _ hfin,
+    Nat.card_coe_set_eq, Set.ncard_eq_toFinset_card _ hfin, Finset.card_eq_sum_ones,
+    Finset.sum_eq_sum_iff_of_le fun a ha ↦
+      pointMultiplicity_pos_iff.2 ((Set.Finite.mem_toFinset hfin).1 ha)]
+  simp only [Set.Finite.mem_toFinset, eq_comm]
 
 end MvPolynomial
