@@ -11,9 +11,9 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 /-!
 # Decay majorants
 
-Let `G` carry a measure `μq` and let `S` act on `G` by left multiplication through `j : S →* G`.
+Let `G` carry a measure `μq` and let `S` translate `G` on the left through `j : S →* G`.
 In applications `μq` computes integrals over a quotient `U \ G` by a subgroup `U` whose left
-translations, like those of `S`, fix the functions considered. Let `w : G → [0, ∞]` be a weight,
+translations, like those of `S`, fix `A` and the norms `‖W t‖`. Let `w : G → [0, ∞]` be a weight,
 such as a power of a length function, and let `W t` (`t : ι`) be a family of functions on `G`.
 A *decay majorant* of the family with bound `C` is a measurable left `S`-invariant function
 `A : G → [0, ∞]` that dominates every `w * ‖W t‖`, is bounded by a finite number `a`, and has
@@ -51,7 +51,7 @@ Decay majorants are produced from orbital bounds by
 public section
 
 open MeasureTheory
-open scoped ENNReal NNReal
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -107,8 +107,7 @@ theorem lintegral_sq_le (h : IsDecayMajorant j μq w C W A a) (t : ι) :
     _ = a * ∫⁻ y, A y ∂μq := lintegral_const_mul a h.measurable
     _ ≤ C := h.bound_mul_lintegral_le
 
-/-- For a finite bound the majorant has finite integral: either `a = 0`, and then `A = 0`, or
-`∫ A ≤ C / a`. -/
+/-- For a finite bound the majorant has finite integral. -/
 theorem lintegral_lt_top (h : IsDecayMajorant j μq w C W A a) (hC : C ≠ ∞) :
     ∫⁻ y, A y ∂μq < ∞ := by
   rcases eq_or_ne a 0 with rfl | ha
