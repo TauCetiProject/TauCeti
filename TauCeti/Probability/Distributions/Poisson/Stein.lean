@@ -283,7 +283,7 @@ theorem abs_poissonSteinSolution_succ_sub_le (r : ℝ≥0) (A : Set ℕ) (k : �
 
 /-- The Poisson Stein solution is Lipschitz with the Stein factor as constant:
 `|f_A(m) - f_A(n)| ≤ (1 - e^(-r)) / r * |m - n|` for every rate `r`, every `A ⊆ ℕ` and all
-`m, n`. This telescopes `abs_poissonSteinSolution_succ_sub_le`. -/
+`m, n`. -/
 theorem abs_poissonSteinSolution_sub_le (r : ℝ≥0) (A : Set ℕ) (m n : ℕ) :
     |poissonSteinSolution r A m - poissonSteinSolution r A n| ≤
       (1 - Real.exp (-(r : ℝ))) / r * |(m : ℝ) - n| := by

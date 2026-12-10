@@ -200,40 +200,42 @@ private theorem exists_stein_decomposition [DecidableEq ι] {N : Finset ι} {i :
       rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum]
       ring
 
-/-- Under the independence of the `i`-th indicator from the indicators outside `N`, the centred
-`i`-th indicator is uncorrelated with every function of the count outside `N`. -/
-private theorem integral_sub_toNat_mul_eq_zero {ξ : Measure (ι → Bool)} [IsProbabilityMeasure ξ]
-    [DecidableEq ι] {N : Finset ι} {i : ι}
+/-- Under the independence of the `i`-th indicator from the indicators outside `N`, the mean of
+the `i`-th indicator times a function of the count outside `N` is the product of the two means. -/
+private theorem integral_toNat_mul_eq_mul_integral [DecidableEq ι] {ξ : Measure (ι → Bool)}
+    {N : Finset ι} {i : ι}
     (hind : IndepFun (fun x : ι → Bool ↦ x i) (fun (x : ι → Bool) (j : {j // j ∉ N}) ↦ x j) ξ)
     (g : ℕ → ℝ) :
-    ∫ x, (ξ.real {x | x i = true} - (x i).toNat) *
-      g (occurrences fun j ↦ if j ∈ N then false else x j) ∂ξ = 0 := by
-  have h := (hind.comp (φ := fun b : Bool ↦ ξ.real {x | x i = true} - b.toNat)
+    ∫ x, ((x i).toNat : ℝ) * g (occurrences fun j ↦ if j ∈ N then false else x j) ∂ξ =
+      ξ.real {x | x i = true} * ∫ x, g (occurrences fun j ↦ if j ∈ N then false else x j) ∂ξ := by
+  have h := (hind.comp (φ := fun b : Bool ↦ (b.toNat : ℝ))
     (ψ := fun y : {j // j ∉ N} → Bool ↦
       g (occurrences fun j ↦ if hj : j ∈ N then false else y ⟨j, hj⟩))
     (measurable_of_finite _) (measurable_of_finite _)).integral_fun_mul_eq_mul_integral
     (measurable_of_finite _).aestronglyMeasurable (measurable_of_finite _).aestronglyMeasurable
-  have h0 : ∫ x, ((fun b : Bool ↦ ξ.real {x | x i = true} - b.toNat) ∘ fun x ↦ x i) x ∂ξ = 0 := by
-    simp only [Function.comp_apply]
-    rw [integral_sub (integrable_const _) .of_finite, integral_toNat_apply, integral_const,
-      probReal_univ, one_smul, sub_self]
-  rw [h0, zero_mul] at h
-  convert h using 3
-  simp
+  simpa only [Function.comp_def, Subtype.coe_mk, dite_eq_ite, integral_toNat_apply] using h
 
-/-- The Chen-Stein bound for one index `i ∈ N`, for a function `f` with Lipschitz constant `D`. -/
+/-- The Chen-Stein bound for one index `i`, for a function `f` with Lipschitz constant `D`, when
+the `i`-th indicator is independent of the indicators outside `insert i N`. -/
 private theorem abs_integral_stein_summand_le [DecidableEq ι] {ξ : Measure (ι → Bool)}
-    [IsProbabilityMeasure ξ] {N : Finset ι} {i : ι} (hi : i ∈ N)
-    (hind : IndepFun (fun x : ι → Bool ↦ x i) (fun (x : ι → Bool) (j : {j // j ∉ N}) ↦ x j) ξ)
+    [IsProbabilityMeasure ξ] {N : Finset ι} {i : ι}
+    (hind : IndepFun (fun x : ι → Bool ↦ x i)
+      (fun (x : ι → Bool) (j : {j // j ∉ insert i N}) ↦ x j) ξ)
     {f : ℕ → ℝ} {D : ℝ} (hf : ∀ m n : ℕ, |f m - f n| ≤ D * |(m : ℝ) - n|) :
     |∫ x, (ξ.real {x | x i = true} * f (occurrences x + 1) -
         (x i).toNat * f (occurrences x)) ∂ξ| ≤
       D * (ξ.real {x | x i = true} ^ 2 + ∑ j ∈ N.erase i,
         (ξ.real {x | x i = true} * ξ.real {x | x j = true} +
           ξ.real {x | x i = true ∧ x j = true})) := by
-  choose G hG hGb using fun x ↦ exists_stein_decomposition hi hf measureReal_nonneg x
-  have h0 := integral_sub_toNat_mul_eq_zero hind fun n ↦ f (n + 1)
-  beta_reduce at h0
+  choose G hG hGb using fun x ↦
+    exists_stein_decomposition (Finset.mem_insert_self i N) hf measureReal_nonneg x
+  rw [Finset.erase_insert_eq_erase] at hGb
+  have h1 := integral_toNat_mul_eq_mul_integral hind fun n ↦ f (n + 1)
+  beta_reduce at h1
+  have h0 : ∫ x, (ξ.real {x | x i = true} - (x i).toNat) *
+      f (occurrences (fun j ↦ if j ∈ insert i N then false else x j) + 1) ∂ξ = 0 := by
+    simp_rw [sub_mul]
+    rw [integral_sub .of_finite .of_finite, integral_const_mul, h1, sub_self]
   rw [integral_congr_ae (.of_forall hG), integral_add .of_finite .of_finite, h0, add_zero]
   refine abs_integral_le_integral_abs.trans ((integral_mono .of_finite .of_finite hGb).trans_eq ?_)
   have hsum : ∀ j, ∫ x, (ξ.real {x | x i = true} * ((x j).toNat : ℝ) +
@@ -262,8 +264,10 @@ private theorem abs_integral_stein_le [DecidableEq ι] {ξ : Measure (ι → Boo
       rw [occurrences_eq_sum_toNat, Nat.cast_sum]
     rw [coe_intensity, hc, Finset.sum_mul, Finset.sum_mul, ← Finset.sum_sub_distrib]
   rw [integral_congr_ae (.of_forall hpt), integral_finsetSum _ fun _ _ ↦ .of_finite]
-  refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun i _ ↦
-    abs_integral_stein_summand_le (hN i) (hind i) hf).trans_eq ?_)
+  have hsum := fun i ↦ abs_integral_stein_summand_le (N := N i)
+    (by rw [Finset.insert_eq_of_mem (hN i)]; exact hind i) hf
+  refine (Finset.abs_sum_le_sum_abs _ _).trans
+    ((Finset.sum_le_sum fun i _ ↦ hsum i).trans_eq ?_)
   rw [← Finset.mul_sum, ← Finset.sum_add_distrib]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -310,19 +314,8 @@ theorem tvDist_le_of_dependencyNeighbourhoods [DecidableEq ι] (ξ : Measure (ι
       integral_indicator_one (Set.toFinite _).measurableSet, integral_const, probReal_univ,
       one_smul, ← map_measureReal_apply (measurable_of_finite _) .of_discrete] at h
     linarith [(abs_sub_le_iff.1 h).1]
-  have key := (etvDist_le_two_mul_iff (μ := ξ.map occurrences) (ν := poissonMeasure r)
-    (by simp) (c := ENNReal.ofReal ((1 - Real.exp (-(r : ℝ))) / r * b))).2 fun A _ ↦ by
-      rw [← ofReal_measureReal (measure_ne_top (ξ.map occurrences) A),
-        ← ofReal_measureReal (measure_ne_top (poissonMeasure r) A),
-        ← ENNReal.ofReal_add measureReal_nonneg hc]
-      exact ENNReal.ofReal_le_ofReal (hev A)
-  rw [tvDist]
-  calc (etvDist (ξ.map occurrences) (poissonMeasure r)).toReal
-      ≤ (2 * ENNReal.ofReal ((1 - Real.exp (-(r : ℝ))) / r * b)).toReal :=
-        ENNReal.toReal_mono (by finiteness) key
-    _ = _ := by
-      rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hc, mul_assoc]
-      simp
+  rw [mul_assoc]
+  exact (tvDist_le_two_mul_iff (by simp)).2 fun A _ ↦ hev A
 
 /-- **The bound of Barbour and Hall** for independent indicators: the Poisson-binomial law with
 success probabilities `p i` and the Poisson law with the same mean `λ = ∑ p i` are within
@@ -363,12 +356,11 @@ theorem tvDist_poissonBinomialMeasure_le (p : ι → unitInterval) :
     have h := (iIndepFun_pi (μ := fun i ↦ bernoulliMeasure true false (p i))
       (X := fun _ ↦ id) fun _ ↦ aemeasurable_id).indepFun_finset {i} {i}ᶜ
       disjoint_compl_right fun _ ↦ measurable_of_finite _
-    -- The composed maps are the coordinate `x i` and the restriction of `x` to the
-    -- complement of `{i}`, up to `Function.comp` and `id`.
-    exact h.comp (φ := fun y : ({i} : Finset ι) → Bool ↦ y ⟨i, Finset.mem_singleton_self i⟩)
-      (ψ := fun (y : ({i}ᶜ : Finset ι) → Bool) (j : {j // j ∉ ({i} : Finset ι)}) ↦
-        y ⟨j.val, Finset.mem_compl.2 j.property⟩)
-      (measurable_of_finite _) (measurable_of_finite _)
+    simpa only [Function.comp_def, id_eq, Subtype.coe_mk] using
+      h.comp (φ := fun y : ({i} : Finset ι) → Bool ↦ y ⟨i, Finset.mem_singleton_self i⟩)
+        (ψ := fun (y : ({i}ᶜ : Finset ι) → Bool) (j : {j // j ∉ ({i} : Finset ι)}) ↦
+          y ⟨j.val, Finset.mem_compl.2 j.property⟩)
+        (measurable_of_finite _) (measurable_of_finite _)
   have key := tvDist_le_of_dependencyNeighbourhoods ξ (fun i ↦ {i})
     (fun i ↦ Finset.mem_singleton_self i) hind
   rw [hlaw, hint] at key
