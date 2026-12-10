@@ -96,7 +96,7 @@ theorem IsSimpleRandomWalk.measure_partialSum_eq
       apply Finset.filter_eq_empty_iff.mpr
       intro ε _ hε
       apply hx
-      rw [Int.sum_units_eq_card_sub_two_mul_card_filter, Fintype.card_fin] at hε
+      rw [Int.sum_units_eq_card_sub_two_mul_card_filter, Finset.card_univ, Fintype.card_fin] at hε
       have hc : (Finset.univ.filter fun i : Fin n ↦ ε i = -1).card ≤ n := by
         simpa using Finset.card_filter_le (Finset.univ : Finset (Fin n)) (fun i ↦ ε i = -1)
       exact ⟨abs_le.mpr (by constructor <;> omega), Int.even_iff.mpr (by omega)⟩

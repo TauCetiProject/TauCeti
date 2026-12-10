@@ -274,8 +274,6 @@ theorem exists_algEquiv_map_z_eq_teichmuller_pow_mul {f : ℕ}
       WittVector.map (PreTilt.map p (galoisEquiv g : 𝓞_ℂ_[p] →+* 𝓞_ℂ_[p])) c.z =
         WittVector.teichmuller p ε ^ l * c.z := by
   have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
-  have : Algebra.IsAlgebraic K (PadicAlgCl p) := Algebra.IsAlgebraic.tower_top (K := ℚ_[p]) K
-  have : Normal K (PadicAlgCl p) := Normal.tower_top_of_normal ℚ_[p] K (PadicAlgCl p)
   have : IsGalois K (PadicAlgCl p) := IsGalois.mk
   have : CompactSpace (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) :=
     (InfiniteGalois.continuousMulEquivToLimit K (PadicAlgCl p)).toHomeomorph.symm.compactSpace
