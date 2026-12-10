@@ -13,7 +13,7 @@ import TauCeti.RingTheory.GradedAlgebra.SignedDerivation.Generators
 import TauCeti.LinearAlgebra.Matrix.Triangular.Derivation
 
 /-!
-# Odd derivations of the signed symmetric algebra
+# Odd and even derivations of the signed symmetric algebra
 
 For an internally graded module `V` over any Koszul-signed degree semiring `ι` (such as `ℤ` or
 `ZMod 2`), a linear map `δ : V → A(V)` into the signed symmetric algebra
@@ -31,11 +31,18 @@ unsigned derivation, so it vanishes as soon as it vanishes on generators. When `
 free supercommutative algebra, such as the contact homology differential in either integer or
 parity grading, to a check on generators.
 
+Likewise a linear map `δ : V → A(V)` of Koszul-even degree `k` (`(-1 : ℤˣ) ^ k = 1`) extends
+uniquely to an even derivation `TauCeti.SignedSym.liftEvenDerivation`, satisfying the unsigned
+Leibniz rule `d (a * b) = d a * b + a * d b`. The partial derivatives in even variables
+(`TauCeti.SignedSym.pderiv` in `TauCeti.LinearAlgebra.SignedSymmetricAlgebra.Contraction`) are
+of this kind.
+
 The extension is constructed through the universal property of `A(V)` using the shared
 lower-triangular `2 × 2` matrix construction in `TauCeti.LinearAlgebra.Matrix.Triangular.Derivation`
 (`TauCeti.triangularDerivationMap`, `TauCeti.triangularDerivation`): the matrices
 `[[a, 0], [d a, σ a]]`, where `σ` is the grade involution `a ↦ (-1) ^ |a| • a`, multiply as
-`a + ε d a` in the dual numbers over `A(V)` with one odd generator `ε`. The signed Leibniz rule
+`a + ε d a` in the dual numbers over `A(V)` with one odd generator `ε`. For even derivations `σ`
+is the identity and `ε` is even. The signed Leibniz rule
 for `d` is multiplicativity of `a ↦ [[a, 0], [d a, σ a]]`. Uniqueness, homogeneity, and square-zero
 reduction instantiate `TauCeti.RingTheory.GradedAlgebra.SignedDerivation.Generators`.
 
@@ -43,6 +50,8 @@ reduction instantiate `TauCeti.RingTheory.GradedAlgebra.SignedDerivation.Generat
 
 * `TauCeti.SignedSym.liftDerivation`: the odd derivation extending a degree-`k` assignment on
   generators for any Koszul-odd degree `k : ι` (`(-1 : ℤˣ) ^ k = -1`).
+* `TauCeti.SignedSym.liftEvenDerivation`: the even derivation extending a degree-`k` assignment
+  on generators for any Koszul-even degree `k : ι` (`(-1 : ℤˣ) ^ k = 1`).
 
 ## Main results
 
@@ -54,6 +63,9 @@ reduction instantiate `TauCeti.RingTheory.GradedAlgebra.SignedDerivation.Generat
   an odd derivation is determined by its values on generators.
 * `TauCeti.SignedSym.comp_self_eq_zero_iff`: a Koszul-odd-degree signed Leibniz map squares to
   zero if and only if its square vanishes on generators.
+* `TauCeti.SignedSym.liftEvenDerivation_mul`, `TauCeti.SignedSym.isHomogeneous_liftEvenDerivation`,
+  `TauCeti.SignedSym.eq_liftEvenDerivation` and `TauCeti.SignedSym.existsUnique_even_extension`:
+  the Leibniz rule, degree and uniqueness of even derivations.
 * `TauCeti.SignedSym.isDGAlgebra_liftDerivation_iff`: for integer gradings and degree `1`, the
   extension is a differential graded algebra differential if and only if it kills the image of the
   assignment.
@@ -225,6 +237,99 @@ theorem comp_self_eq_zero_iff {d : SignedSym G →ₗ[R] SignedSym G} {k : ι}
   rw [comp_self_eq_zero_iff_of_signedLeibniz_of_adjoin_eq_top hdeg hleibniz
     (fun i => by rw [uzpow_add, hk, mul_neg, mul_one]) (adjoin_range_generator G),
     Set.forall_mem_range]
+
+section LiftEven
+
+variable {δ : V →ₗ[R] SignedSym G} {k : ι}
+variable (hδ : LinearMap.IsHomogeneous δ G.piece (signedSymPiece G) k)
+variable (hk : (-1 : ℤˣ) ^ k = 1)
+
+variable (δ) in
+/-- The even derivation of `A(V)` extending a linear map `δ : V → A(V)` of Koszul-even degree `k`
+(`(-1 : ℤˣ) ^ k = 1`). It satisfies the unsigned Leibniz rule
+`TauCeti.SignedSym.liftEvenDerivation_mul`, has degree `k`, and is the unique such extension of
+`δ` (`TauCeti.SignedSym.eq_liftEvenDerivation`). -/
+noncomputable def liftEvenDerivation : SignedSym G →ₗ[R] SignedSym G :=
+  triangularDerivation <|
+    lift G (triangularDerivationMap (generator G) (AlgHom.id R _) δ) fun p q x y hx hy ↦ by
+      have hgx := generator_mem_signedSymPiece G hx
+      have hgy := generator_mem_signedSymPiece G hy
+      refine triangularDerivationMap_mul_eq_smul_mul (generator G) (AlgHom.id R _) δ
+        (s₁ := 1) (s₂ := 1) (generator_mul_generator G hx hy) ?_ ?_ (by simp) (by simp)
+      · rw [mul_one, show (-1 : ℤˣ) ^ (p * q) = (-1 : ℤˣ) ^ ((p + k) * q) by
+          rw [add_mul, uzpow_add, uzpow_mul (-1) k q, hk, one_uzpow, mul_one]]
+        exact mul_eq_uzpow_smul_mul G (hδ.map_mem hx) hgy
+      · rw [mul_one, show (-1 : ℤˣ) ^ (p * q) = (-1 : ℤˣ) ^ (p * (q + k)) by
+          rw [mul_add, uzpow_add, mul_comm p k, uzpow_mul (-1) k p, hk, one_uzpow, mul_one]]
+        exact mul_eq_uzpow_smul_mul G hgx (hδ.map_mem hy)
+
+/-- The even derivation extends the assignment on generators. -/
+@[simp]
+theorem liftEvenDerivation_generator (x : V) :
+    liftEvenDerivation δ hδ hk (generator G x) = δ x := by
+  simp [liftEvenDerivation]
+
+/-- **The Leibniz rule**: `d (a * b) = d a * b + a * d b`, with no sign and no homogeneity
+condition on `a`. -/
+theorem liftEvenDerivation_mul (a b : SignedSym G) :
+    liftEvenDerivation δ hδ hk (a * b) =
+      liftEvenDerivation δ hδ hk a * b + a * liftEvenDerivation δ hδ hk b := by
+  rw [liftEvenDerivation, triangularDerivation_mul (AlgHom.id R _) (adjoin_range_generator G)
+    (by rintro _ ⟨x, rfl⟩; simp), AlgHom.id_apply]
+
+/-- The Leibniz rule of the even derivation in the signed form shared with odd derivations, with
+the trivial sign. -/
+private theorem liftEvenDerivation_mul_one_smul {p : ι} {a : SignedSym G}
+    (_ : a ∈ signedSymPiece G p) (b : SignedSym G) :
+    liftEvenDerivation δ hδ hk (a * b) =
+      liftEvenDerivation δ hδ hk a * b + (fun _ : ι => (1 : ℤˣ)) p •
+        (a * liftEvenDerivation δ hδ hk b) := by
+  rw [one_smul, liftEvenDerivation_mul]
+
+/-- The even derivation annihilates the unit. -/
+@[simp]
+theorem liftEvenDerivation_one : liftEvenDerivation δ hδ hk 1 = 0 :=
+  map_one_eq_zero_of_leibniz (signedSymPiece G) (liftEvenDerivation_mul_one_smul hδ hk)
+
+/-- The even derivation annihilates the coefficients. -/
+@[simp]
+theorem liftEvenDerivation_algebraMap (r : R) :
+    liftEvenDerivation δ hδ hk (algebraMap R _ r) = 0 :=
+  map_algebraMap_of_leibniz (signedSymPiece G) (liftEvenDerivation_mul_one_smul hδ hk) r
+
+/-- The even derivation shifts degree by `k`. -/
+theorem isHomogeneous_liftEvenDerivation :
+    LinearMap.IsHomogeneous (liftEvenDerivation δ hδ hk) (signedSymPiece G) (signedSymPiece G)
+      k := by
+  have hcomp : liftEvenDerivation δ hδ hk ∘ₗ generator G = δ :=
+    LinearMap.ext (liftEvenDerivation_generator hδ hk)
+  exact isHomogeneous_of_signedLeibniz_of_adjoin_range_eq_top (𝒜 := signedSymPiece G)
+    (liftEvenDerivation_mul_one_smul hδ hk) (adjoin_range_generator G)
+    G.isInternal.submodule_iSup_eq_top (isHomogeneous_signedSymGenerator G) (by rwa [hcomp])
+
+/-- **Uniqueness of even derivations**: a linear endomorphism of `A(V)` satisfying the Leibniz rule
+and agreeing with `δ` on generators is `liftEvenDerivation δ hδ hk`. No degree condition on the
+endomorphism is needed. -/
+theorem eq_liftEvenDerivation {d : SignedSym G →ₗ[R] SignedSym G}
+    (hleibniz : ∀ a b : SignedSym G, d (a * b) = d a * b + a * d b)
+    (hgen : ∀ x, d (generator G x) = δ x) : d = liftEvenDerivation δ hδ hk :=
+  eq_of_signedLeibniz_of_adjoin_eq_top (𝒜 := signedSymPiece G) (s := fun _ => 1)
+    (fun {_ a} _ b => by rw [one_smul, hleibniz]) (liftEvenDerivation_mul_one_smul hδ hk)
+    (adjoin_range_generator G)
+    (Set.forall_mem_range.2 fun x => (hgen x).trans (liftEvenDerivation_generator hδ hk x).symm)
+
+end LiftEven
+
+/-- **Even derivations are free on generators**: a linear map `δ : V → A(V)` of Koszul-even degree
+`k` (`(-1 : ℤˣ) ^ k = 1`) extends uniquely to a linear endomorphism of `A(V)` satisfying the
+Leibniz rule `d (a * b) = d a * b + a * d b`. -/
+theorem existsUnique_even_extension {δ : V →ₗ[R] SignedSym G} {k : ι}
+    (hδ : LinearMap.IsHomogeneous δ G.piece (signedSymPiece G) k) (hk : (-1 : ℤˣ) ^ k = 1) :
+    ∃! d : SignedSym G →ₗ[R] SignedSym G, d ∘ₗ generator G = δ ∧
+      ∀ a b : SignedSym G, d (a * b) = d a * b + a * d b :=
+  ⟨liftEvenDerivation δ hδ hk,
+    ⟨LinearMap.ext (liftEvenDerivation_generator hδ hk), liftEvenDerivation_mul hδ hk⟩,
+    fun _ hd => eq_liftEvenDerivation hδ hk hd.2 fun x => LinearMap.congr_fun hd.1 x⟩
 
 end General
 
