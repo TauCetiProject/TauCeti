@@ -59,8 +59,8 @@ theorem wignerSmallD_addition (d : ℕ) (i k : Fin (d + 1)) {β₁ α₂ β₂ �
   rw [h, matrixElement_euler] at hmul
   rw [mul_add, exp_add, mul_right_comm, hmul]
   refine sum_congr rfl fun μ _ ↦ ?_
-  rw [matrixElement_eulerMiddle, matrixElement_euler, ofReal_zero, mul_zero, mul_zero, exp_zero,
-    mul_one]
+  rw [matrixElement_eulerMiddle, matrixElement_euler]
+  simp only [ofReal_zero, mul_zero, exp_zero, mul_one]
   ring
 
 /-- The real part of the `μ`-th term of the addition theorem for `d^l` at `m' = m = 0`. -/
@@ -94,8 +94,8 @@ theorem legendre_addition (l : ℕ) (β₁ β₂ α : ℝ) :
     ring
   have hadd := congrArg re
     (wignerSmallD_addition (2 * l) ⟨l, by omega⟩ ⟨l, by omega⟩ h.symm)
-  rw [h0, ofReal_zero, zero_mul, zero_mul, add_zero, mul_zero, exp_zero, one_mul, ofReal_re,
-    wignerSmallD_two_mul_self, cos_of_euler_mul h.symm, re_sum] at hadd
+  simp only [h0, ofReal_zero, zero_mul, add_zero, mul_zero, exp_zero, one_mul, ofReal_re] at hadd
+  rw [wignerSmallD_two_mul_self, cos_of_euler_mul h.symm, re_sum] at hadd
   rw [hadd, ← Fin.sum_univ_eq_sum_range
     (fun i ↦ (-1) ^ (i + l) * Real.cos (((i : ℝ) - l) * α) * wignerSmallD (2 * l) i l β₁ *
       wignerSmallD (2 * l) i l β₂)]
