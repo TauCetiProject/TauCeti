@@ -49,6 +49,8 @@ lemma alternatingWordProd_eq_prod [Monoid G] (f : Bool → G) (x : Bool) (n : �
     alternatingWordProd f x 0 = 1 := by
   simp [alternatingWordProd, alternatingWord]
 
+/-- Extending an alternating word by one factor multiplies its product on the left by the
+factor at the next colour, `altBool x n`. -/
 lemma alternatingWordProd_succ [Monoid G] (f : Bool → G) (x : Bool) (n : ℕ) :
     alternatingWordProd f x (n + 1) = f (altBool x n) * alternatingWordProd f x n := by
   simp only [alternatingWordProd, alternatingWord_succ', List.map_cons, List.prod_cons]

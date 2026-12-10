@@ -223,6 +223,8 @@ lemma almostPosWalk_mem_closure (b : P.Base)
     apply Subgroup.mul_mem _ (Subgroup.subset_closure ?_) ih
     cases altBool x m <;> simp
 
+/-- Swapping the two colours in the diagram colouring complements the starting colour of the
+almost-positive walk. -/
 lemma almostPosWalk_recolorOfEquiv_boolNot (b : P.Base)
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (x : Bool) (n : ℕ) :
     almostPosWalk b ((coxeterMatrixOfBase P b).graph.recolorOfEquiv Equiv.boolNot c) x n =
@@ -248,6 +250,8 @@ lemma almostPosChain_def (b : P.Base) (c : (coxeterMatrixOfBase P b).graph.Color
 @[simp] lemma almostPosChain_one (b : P.Base) (c : (coxeterMatrixOfBase P b).graph.Coloring Bool)
     (i : b.support) : almostPosChain b c i 1 = b.almostPosSimple i := by simp [almostPosChain]
 
+/-- Swapping the two colours leaves the indexed almost-positive chain unchanged, since it
+also swaps the starting colour selected by the simple root. -/
 lemma almostPosChain_recolorOfEquiv_boolNot (b : P.Base)
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (i : b.support) (m : ℕ) :
     almostPosChain b ((coxeterMatrixOfBase P b).graph.recolorOfEquiv Equiv.boolNot c) i m =
