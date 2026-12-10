@@ -71,25 +71,12 @@ noncomputable def cayleyMatrix : GL (Fin 1 ⊕ Fin 1) ℂ where
   inv := (2⁻¹ : ℂ) • fromBlocks (scalar (Fin 1) (-I)) 1 (scalar (Fin 1) (-I)) (-1)
   val_inv := by
     ext (i | i) (j | j) <;>
-      simp only [scalar_apply, Unique.eq_default i, Fin.default_eq_zero, Fin.isValue,
-        Unique.eq_default j, Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul,
-        Fintype.sum_sum_type, Finset.univ_unique, fromBlocks_apply₁₁, fromBlocks_apply₁₂,
-        fromBlocks_apply₂₁, fromBlocks_apply₂₂, Finset.sum_singleton, diagonal_apply_eq,
-        Matrix.one_apply, Matrix.neg_apply, mul_ite, ite_mul, mul_one, one_mul, mul_zero,
-        zero_mul, mul_neg, neg_mul, neg_neg, Finset.sum_ite_eq, Finset.sum_ite_eq',
-        Finset.mem_singleton, ↓reduceIte, Finset.sum_neg_distrib, add_neg_cancel, neg_add_cancel,
-        reduceCtorEq] <;>
-      grind [I_sq]
+      norm_num [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply, Fin.fin_one_eq_zero i,
+        Fin.fin_one_eq_zero j, mul_left_comm I]
   inv_val := by
     ext (i | i) (j | j) <;>
-      simp only [scalar_apply, Unique.eq_default i, Fin.default_eq_zero, Fin.isValue,
-        Unique.eq_default j, Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul,
-        Fintype.sum_sum_type, Finset.univ_unique, fromBlocks_apply₁₁, fromBlocks_apply₁₂,
-        fromBlocks_apply₂₁, fromBlocks_apply₂₂, Finset.sum_singleton, diagonal_apply_eq,
-        Matrix.one_apply, Matrix.neg_apply, mul_ite, mul_one, mul_zero, mul_neg, neg_mul,
-        neg_neg, Finset.sum_ite_eq', Finset.mem_singleton, ↓reduceIte, Finset.sum_neg_distrib,
-        reduceCtorEq] <;>
-      grind [I_sq]
+      norm_num [Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply, Fin.fin_one_eq_zero i,
+        Fin.fin_one_eq_zero j, mul_assoc]
 
 /-- The matrix of `TauCeti.Matrix.cayleyMatrix` is `[[i, i], [1, -1]]`. -/
 theorem coe_cayleyMatrix : (cayleyMatrix : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℂ) =
@@ -110,17 +97,8 @@ theorem star_cayleyMatrix_mul_smul_mul_cayleyMatrix :
       indefiniteDiagonal (Fin 1) (Fin 1) ℂ := by
   rw [star_eq_conjTranspose, coe_cayleyMatrix]
   ext (i | i) (j | j) <;>
-    simp only [scalar_apply, J, neg_smul, smul_neg, mul_neg, Algebra.mul_smul_comm,
-      Unique.eq_default i, Fin.default_eq_zero, Fin.isValue, Unique.eq_default j,
-      Matrix.mul_apply, Matrix.neg_apply, Matrix.smul_apply, conjTranspose_apply,
-      Complex.star_def, Fintype.sum_sum_type, Finset.univ_unique, fromBlocks_apply₁₁,
-      fromBlocks_apply₁₂, fromBlocks_apply₂₁, fromBlocks_apply₂₂, Finset.sum_singleton,
-      diagonal_apply_eq, diagonal_apply_ne, conj_I, neg_mul, map_neg, Finset.sum_neg_distrib,
-      one_apply_eq, map_one, one_mul, smul_eq_mul, real_smul, ofReal_inv, ofReal_ofNat,
-      Matrix.zero_apply, mul_zero, neg_zero, zero_add, mul_one, neg_neg, add_zero, I_mul_I,
-      neg_add_rev, indefiniteDiagonal, Sum.elim_inl, Sum.elim_inr, ne_eq, reduceCtorEq,
-      not_false_eq_true] <;>
-    grind [I_sq]
+    norm_num [Matrix.mul_apply, Fintype.sum_sum_type, J, indefiniteDiagonal, Fin.fin_one_eq_zero i,
+      Fin.fin_one_eq_zero j, mul_assoc, ← two_mul]
 
 /-- The homomorphism `M ↦ C⁻¹ M C` from `SL(2, ℝ)` to `U(1, 1)`, for the Cayley matrix `C`: the
 real matrix `M`, read on `Fin 1 ⊕ Fin 1`, lies in `Matrix.unitaryGroupOf (-i J)`
@@ -241,26 +219,27 @@ theorem ker_mk_comp_cayleyHom :
   rw [MonoidHom.mem_ker, MonoidHom.comp_apply, QuotientGroup.mk'_apply,
     QuotientGroup.eq_one_iff, cayleyHom_mem_center_iff]
 
+/-- A matrix on `Fin (1 + 1)`, read on `Fin 1 ⊕ Fin 1` through `finSumFinEquiv`, is the block
+matrix of its four entries. -/
+theorem _root_.Matrix.reindex_finSumFinEquiv_symm_eq_fromBlocks {α : Type*} [Semiring α]
+    (M : Matrix (Fin (1 + 1)) (Fin (1 + 1)) α) :
+    reindex finSumFinEquiv.symm finSumFinEquiv.symm M =
+      fromBlocks (scalar (Fin 1) (M 0 0)) (scalar (Fin 1) (M 0 1)) (scalar (Fin 1) (M 1 0))
+        (scalar (Fin 1) (M 1 1)) := by
+  ext (i | i) (j | j) <;>
+    simp only [reindex_apply, Equiv.symm_symm, submatrix_apply, finSumFinEquiv_apply_left,
+      finSumFinEquiv_apply_right] <;>
+    simp [Fin.fin_one_eq_zero i, Fin.fin_one_eq_zero j]
+
 /-- The image under `cayleyHom` of `[[0, -1], [1, 0]]` is `i • diag(1, -1)`. -/
 theorem coe_cayleyHom_eq_I_smul_indefiniteDiagonal {M : SL(2, ℝ)}
     (hM : (M : Matrix (Fin 2) (Fin 2) ℝ) = !![0, -1; 1, 0]) :
     ((cayleyHom M : GL (Fin 1 ⊕ Fin 1) ℂ) : Matrix (Fin 1 ⊕ Fin 1) (Fin 1 ⊕ Fin 1) ℂ) =
       I • indefiniteDiagonal (Fin 1) (Fin 1) ℂ := by
-  have e0 : (finSumFinEquiv (Sum.inl 0 : Fin 1 ⊕ Fin 1) : Fin (1 + 1)) = 0 := (rfl)
-  have e1 : (finSumFinEquiv (Sum.inr 0 : Fin 1 ⊕ Fin 1) : Fin (1 + 1)) = 1 := (rfl)
-  rw [SpecialLinearGroup.coe_cayleyHom_apply, coe_cayleyMatrix_inv, coe_cayleyMatrix, hM]
-  ext (i | i) (j | j)
-  all_goals
-    rw [Unique.eq_default i, Unique.eq_default j]
-    simp only [scalar_apply, Nat.reduceAdd, reindex_apply, Equiv.symm_symm, Algebra.smul_mul_assoc,
-      Fin.default_eq_zero, Fin.isValue, Matrix.mul_apply, Matrix.smul_apply, map_apply,
-      submatrix_apply, of_apply, cons_val', cons_val_fin_one, Fintype.sum_sum_type,
-      Finset.univ_unique, fromBlocks_apply₁₁, Finset.sum_singleton, diagonal_apply_eq, e0,
-      cons_val_zero, neg_mul, fromBlocks_apply₁₂, one_apply_eq, e1, cons_val_one, one_mul,
-      smul_eq_mul, ofReal_zero, mul_zero, neg_zero, ofReal_one, zero_add, mul_one,
-      fromBlocks_apply₂₁, ofReal_neg, mul_neg, neg_neg, add_zero, indefiniteDiagonal, Sum.elim_inl,
-      fromBlocks_apply₂₂, Matrix.neg_apply, Finset.sum_neg_distrib, add_neg_cancel, ne_eq,
-      reduceCtorEq, not_false_eq_true, diagonal_apply_ne, neg_add_cancel, Sum.elim_inr]
-  all_goals ring_nf
+  rw [SpecialLinearGroup.coe_cayleyHom_apply, reindex_finSumFinEquiv_symm_eq_fromBlocks, hM,
+    coe_cayleyMatrix_inv, coe_cayleyMatrix]
+  ext (i | i) (j | j) <;>
+    norm_num [Matrix.mul_apply, Fintype.sum_sum_type, indefiniteDiagonal, Fin.fin_one_eq_zero i,
+      Fin.fin_one_eq_zero j, ← two_mul, ← mul_assoc]
 
 end TauCeti.Matrix

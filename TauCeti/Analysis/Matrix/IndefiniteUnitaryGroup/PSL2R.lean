@@ -28,7 +28,7 @@ a locally compact Hausdorff group is open, so the induced map
 isomorphism of topological groups.
 
 The isomorphism intertwines the action of `PU(1, 1)` on the unit disc, through
-`TauCeti.Matrix.GeneralLinearGroup.ballMap`, with the Möbius action of `PSL(2, ℝ)` on the upper
+`Matrix.GeneralLinearGroup.ballMap`, with the Möbius action of `PSL(2, ℝ)` on the upper
 half-plane, through the Cayley transform `w ↦ i (1 + w) / (1 - w)` of the disc onto the upper
 half-plane, whose inverse is `z ↦ (z - i) / (z + i)`. The reason is that `C⁻¹ (z, 1)` is a
 multiple of `(1, (z - i) / (z + i))`.
@@ -167,32 +167,21 @@ theorem _root_.Matrix.SpecialLinearGroup.cayleyHom_mulVec_sumElim (M : SL(2, ℝ
         Sum.elim 1 w =
       (denom (SpecialLinearGroup.mapGL ℝ M) z / (z + I)) •
         Sum.elim (fun _ => ((M • z : ℍ) : ℂ) + I) (fun _ => ((M • z : ℍ) : ℂ) - I) := by
-  -- `finSumFinEquiv` sends `Sum.inl 0` to `0` and `Sum.inr 0` to `1`
-  have e0 : (finSumFinEquiv (Sum.inl 0 : Fin 1 ⊕ Fin 1) : Fin (1 + 1)) = 0 := (rfl)
-  have e1 : (finSumFinEquiv (Sum.inr 0 : Fin 1 ⊕ Fin 1) : Fin (1 + 1)) = 1 := (rfl)
   have hz : (z : ℂ) + I ≠ 0 := add_I_ne_zero_of_im_nonneg z.im_pos.le
   have hden : denom (SpecialLinearGroup.mapGL ℝ M) z = ((M 1 0 : ℝ) : ℂ) * z + (M 1 1 : ℝ) := by
     simp only [denom, Fin.isValue, SpecialLinearGroup.mapGL_coe_matrix, Algebra.algebraMap_self,
       SpecialLinearGroup.map_id, MonoidHom.id_apply]
-  have hd : ((M 1 0 : ℝ) : ℂ) * z + (M 1 1 : ℝ) ≠ 0 := hden ▸ denom_ne_zero _ z
-  rw [hden, SpecialLinearGroup.coe_cayleyHom_apply, coe_cayleyMatrix_inv, coe_cayleyMatrix,
-    ← mulVec_mulVec, ← mulVec_mulVec, coe_specialLinearGroup_apply]
-  ext (i | i)
-  all_goals
-    rw [Unique.eq_default i]
-    simp only [mulVec, dotProduct, scalar_apply, Fin.default_eq_zero, Fin.isValue,
-      Matrix.smul_apply, smul_eq_mul, Nat.reduceAdd, reindex_apply, Equiv.symm_symm, map_apply,
-      submatrix_apply, Fintype.sum_sum_type, Finset.univ_unique, Sum.elim_inl, Pi.one_apply,
-      mul_one, Finset.sum_singleton, Sum.elim_inr, hw, fromBlocks_apply₁₁, fromBlocks_apply₁₂, e0,
-      diagonal_apply_eq, fromBlocks_apply₂₁, fromBlocks_apply₂₂, Matrix.neg_apply, neg_mul, e1,
-      one_apply_eq, one_mul, mul_neg, Algebra.algebraMap_self, RingHom.id_apply, Pi.smul_apply,
-      Finset.sum_neg_distrib]
-    field_simp
-    ring_nf
-    simp only [I_sq]
-    have hd' : (z : ℂ) * (M 1 0 : ℝ) + (M 1 1 : ℝ) ≠ 0 := by rwa [mul_comm]
-    field_simp
-    ring
+  have hd : (z : ℂ) * (M 1 0 : ℝ) + (M 1 1 : ℝ) ≠ 0 := mul_comm (z : ℂ) _ ▸ hden ▸ denom_ne_zero _ z
+  rw [hden, SpecialLinearGroup.coe_cayleyHom_apply, reindex_finSumFinEquiv_symm_eq_fromBlocks,
+    coe_cayleyMatrix_inv, coe_cayleyMatrix, ← mulVec_mulVec, ← mulVec_mulVec,
+    coe_specialLinearGroup_apply, Algebra.algebraMap_self]
+  ext (i | i) <;>
+    simp only [mulVec, dotProduct, Fintype.sum_sum_type, Fin.sum_univ_one, Matrix.smul_apply,
+      map_apply, fromBlocks_apply₁₁, fromBlocks_apply₁₂, fromBlocks_apply₂₁, fromBlocks_apply₂₂,
+      scalar_apply, diagonal_apply_eq, one_apply_eq, Matrix.neg_apply, Pi.one_apply, Sum.elim_inl,
+      Sum.elim_inr, Pi.smul_apply, RingHom.id_apply, smul_eq_mul, Fin.fin_one_eq_zero i, hw] <;>
+    field_simp <;>
+    linear_combination (-2 * ((M 0 0 : ℝ) * (z : ℂ) + (M 0 1 : ℝ))) * I_sq
 
 /-- `cayleyHom M` acts on the unit disc as `M` acts on the upper half-plane, through
 `z ↦ (z - i) / (z + i)`. -/
@@ -251,11 +240,7 @@ theorem ballMap_cayleyHom_eq_neg {M : SL(2, ℝ)}
   ext i
   rw [GeneralLinearGroup.ballMap_apply, GeneralLinearGroup.ballMapDenom_def,
     coe_cayleyHom_eq_I_smul_indefiniteDiagonal hM]
-  simp only [mulVec, dotProduct, indefiniteDiagonal, Unique.eq_default i, Fin.default_eq_zero,
-    Fin.isValue, Matrix.smul_apply, smul_eq_mul, Fintype.sum_sum_type, Finset.univ_unique, ne_eq,
-    reduceCtorEq, not_false_eq_true, diagonal_apply_ne, mul_zero, Sum.elim_inl, Pi.one_apply,
-    mul_one, Finset.sum_const_zero, Sum.elim_inr, Finset.sum_singleton, diagonal_apply_eq, mul_neg,
-    neg_mul, zero_add, zero_mul, add_zero, div_I, neg_neg, PiLp.neg_apply]
-  linear_combination w 0 * I_sq
+  simp [mulVec, dotProduct, indefiniteDiagonal, Unique.eq_default i, Fintype.sum_sum_type,
+    mul_right_comm I]
 
 end TauCeti.Matrix
