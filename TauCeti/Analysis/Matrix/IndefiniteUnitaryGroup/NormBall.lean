@@ -56,9 +56,9 @@ into a bound on the Bochner integral of `(2 / ‖j s‖) ^ c` for integers `c > 
 * `Matrix.unitaryGroupOf.integrable_and_integral_norm_mul_rpow_neg_le`: if the translated norm is
   a.e. measurable and `B` has finite measure, the inverse power is integrable and the same bound
   holds for its real integral.
-* `Matrix.unitaryGroupOf.integrable_and_integral_rpow_mul_norm_le_of_decay`: a kernel bounded by
-  `C ‖y j s‖ ^ (-a)` has an integrable `‖y j s‖ ^ k`-weighted moment, with the same kind of bound,
-  when `a - k > 2 d`.
+* `Matrix.unitaryGroupOf.integrable_and_integral_rpow_mul_norm_le_of_decay`: an a.e. strongly
+  measurable kernel bounded a.e. by `C ‖y j s‖ ^ (-a)` has an integrable `‖y j s‖ ^ k`-weighted
+  moment, with the same kind of bound, when `a - k > 2 d`.
 * `Matrix.unitaryGroupOf.integrable_norm_mul_rpow_neg` and
   `Matrix.unitaryGroupOf.integrable_norm_mul_rpow_neg_of_isMulRightInvariant`: integrability of
   inverse norm powers for continuous `j` when the ball `{s | ‖j s - 1‖ ≤ 1}` has finite measure.
@@ -236,11 +236,11 @@ theorem integrable_and_integral_norm_mul_rpow_neg_le (ν : Measure S) [ν.IsMulL
   simpa only [measureReal_def, ENNReal.toReal_mul, ENNReal.toReal_ofReal hC] using
     ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hν) hle
 
-/-- A kernel bounded by `C * ‖y * j s‖ ^ (-a)` has an integrable absolute moment with weight
-`‖y * j s‖ ^ k` provided `a - k` exceeds twice the real dimension of the matrices. The moment
-bound is uniform in the translating matrix `y`. Instead of continuity of `j`, only a.e.
-measurability of the translated norm is required, together with finite mass of the unit ball
-about `1`. -/
+/-- An a.e. strongly measurable kernel bounded almost everywhere by `C * ‖y * j s‖ ^ (-a)` has an
+integrable absolute moment with weight `‖y * j s‖ ^ k` provided `a - k` exceeds twice the real
+dimension of the matrices. The moment bound is uniform in the translating matrix `y`. Instead of
+continuity of `j`, only a.e. measurability of the translated norm is required, together with
+finite mass of the unit ball about `1`. -/
 theorem integrable_and_integral_rpow_mul_norm_le_of_decay {E : Type*} [SeminormedAddCommGroup E]
     (μ : Measure S) [μ.IsMulLeftInvariant]
     (hJ : J ∈ unitary (Matrix n n 𝕜)) (j : S →* unitaryGroupOf J) (y : unitaryGroupOf J)
