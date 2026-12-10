@@ -159,6 +159,13 @@ theorem isUnit_gram : IsUnit V.gram := by
   exact (Matrix.isUnit_map_iff (algebraMap E 𝔸ᶠ[E]) V.gram).1
     (IsUnit.mul_iff.1 (IsUnit.mul_iff.1 h).1).2
 
+/-- The moved finite frame still pulls the finite Gram form back to the identity form. -/
+theorem star_mul_gram_mul_finiteFrame (g : finiteAdelicUnitaryGroup E ι) :
+    star (↑(V.frame.2 * g) : Matrix ι ι 𝔸ᶠ[E]) * V.gram.map (algebraMap E 𝔸ᶠ[E]) *
+      (↑(V.frame.2 * g) : Matrix ι ι 𝔸ᶠ[E]) = 1 :=
+  star_mul_mul_mul_eq_of_mem_unitaryGroupOf V.star_mul_gram_mul_snd
+    (unitaryGroupOf_one.ge g.property)
+
 /-! ### The Gram pairing -/
 
 /-- The Hermitian pairing `h_J(u, v) = (conj u)ᵀ J v` of the rational Gram matrix,
@@ -422,9 +429,7 @@ instance : MulAction (adelicUnitaryGroup E s)ᵐᵒᵖ (FramedHermitianSpace E s
         rw [Prod.fst_mul, Units.val_mul]
         exact star_mul_mul_mul_eq_of_mem_unitaryGroupOf V.star_mul_gram_mul_fst g.unop.property.1
       star_mul_gram_mul_snd := by
-        rw [Prod.snd_mul, Units.val_mul]
-        exact star_mul_mul_mul_eq_of_mem_unitaryGroupOf V.star_mul_gram_mul_snd
-          (unitaryGroupOf_one.ge g.unop.property.2) }
+        exact V.star_mul_gram_mul_finiteFrame ⟨_, g.unop.property.2⟩ }
   -- Elaborated as tactic blocks, after the proofs in `smul`, so that the frames reduce.
   one_smul V := by exact FramedHermitianSpace.ext rfl (mul_one V.frame)
   mul_smul _ _ _ := by exact FramedHermitianSpace.ext rfl (mul_assoc _ _ _).symm

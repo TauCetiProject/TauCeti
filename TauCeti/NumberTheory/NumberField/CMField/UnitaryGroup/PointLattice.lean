@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Lattice.Full
 public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.LinearAlgebra.Matrix.FormAdjoint
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
@@ -147,12 +148,8 @@ private theorem frame_mulVec_inv_mulVec (g : finiteAdelicUnitaryGroup E ι) (y :
 theorem finiteForm_mulVec (g : finiteAdelicUnitaryGroup E ι) (y z : ι → 𝔸ᶠ[E]) :
     V.finiteForm ((↑(V.frame.2 * g) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ y)
       ((↑(V.frame.2 * g) : Matrix ι ι 𝔸ᶠ[E]) *ᵥ z) = star y ⬝ᵥ z := by
-  have hframe : (↑(V.frame.2 * g) : Matrix ι ι 𝔸ᶠ[E])ᴴ *
-      V.gram.map (algebraMap E 𝔸ᶠ[E]) * (↑(V.frame.2 * g) : Matrix ι ι 𝔸ᶠ[E]) = 1 :=
-    star_mul_mul_mul_eq_of_mem_unitaryGroupOf V.star_mul_gram_mul_snd
-      (unitaryGroupOf_one.ge g.property)
   rw [finiteForm_def, star_mulVec, ← dotProduct_mulVec, mulVec_mulVec,
-    mulVec_mulVec, hframe, one_mulVec]
+    mulVec_mulVec, ← star_eq_conjTranspose, V.star_mul_gram_mul_finiteFrame g, one_mulVec]
 
 /-- The finite pairing represents every linear functional on the finite adelic space. -/
 theorem finiteForm_surjective : Function.Surjective V.finiteForm := by
@@ -186,6 +183,56 @@ theorem mulVec_single_one_mem_finiteLattice (g : finiteAdelicUnitaryGroup E ι) 
   rw [V.mulVec_mem_finiteLattice_iff]
   intro j
   by_cases hij : i = j <;> simp [hij]
+
+/-- The restriction of a matrix action to `S` preserves the point lattice exactly when the
+matrix in the moved finite frame has integral entries at every place in `S`. -/
+theorem indicatorOne_smul_mulVec_mem_finiteLattice_iff (g : finiteAdelicUnitaryGroup E ι)
+    (S : Set (HeightOneSpectrum (𝓞 E))) (P : Matrix ι ι 𝔸ᶠ[E]) :
+    (∀ y ∈ V.finiteLattice g,
+      FiniteAdeleRing.indicatorOne (K := E) S • (P *ᵥ y) ∈ V.finiteLattice g) ↔
+    ∀ v ∈ S, ∀ i j, ((↑(V.frame.2 * g)⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * P *
+      (↑(V.frame.2 * g) : Matrix ι ι 𝔸ᶠ[E])) i j v ∈ v.adicCompletionIntegers E := by
+  let F : GL ι 𝔸ᶠ[E] := V.frame.2 * g
+  let M := (↑F⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * P * (F : Matrix ι ι 𝔸ᶠ[E])
+  have hcoords (z : ι → 𝔸ᶠ[E]) :
+      (↑F⁻¹ : Matrix ι ι 𝔸ᶠ[E]) *ᵥ
+        (FiniteAdeleRing.indicatorOne (K := E) S • (P *ᵥ ((F : Matrix ι ι 𝔸ᶠ[E]) *ᵥ z))) =
+        FiniteAdeleRing.indicatorOne (K := E) S • (M *ᵥ z) := by
+    simp only [mulVec_smul, mulVec_mulVec, M, Matrix.mul_assoc]
+  constructor
+  · intro h v hv i j
+    have hcol := (V.mem_finiteLattice_iff g _).1
+      (h _ (V.mulVec_single_one_mem_finiteLattice g j)) i
+    rw [hcoords, mulVec_single_one, Pi.smul_apply, smul_eq_mul] at hcol
+    exact (FiniteAdeleRing.indicatorOne_mul_mem_integralAdeles_iff S _).1 hcol v hv
+  · intro h y hy
+    let z := (↑F⁻¹ : Matrix ι ι 𝔸ᶠ[E]) *ᵥ y
+    rw [← V.frame_mulVec_inv_mulVec g y, V.mem_finiteLattice_iff]
+    intro i
+    rw [hcoords, Pi.smul_apply, smul_eq_mul,
+      FiniteAdeleRing.indicatorOne_mul_mem_integralAdeles_iff]
+    intro v hv
+    have heval : (M *ᵥ z) i v = ∑ j, M i j v * z j v := by
+      simpa only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom, ContinuousAlgHom.coe_coe,
+        FiniteAdeleRing.proj_apply, Function.comp_apply, mulVec, dotProduct] using
+        (FiniteAdeleRing.proj E v).toAlgHom.toRingHom.map_dotProduct (M i) z
+    rw [heval]
+    exact sum_mem fun j _ ↦ mul_mem (h v hv i j)
+      (FiniteAdeleRing.mem_integralAdeles.1 ((V.mem_finiteLattice_iff g _).1 hy j) v)
+
+/-- On any set of places, a matrix preserves the point lattice if and only if its complement
+`1 - P` does. Neither matrix needs to be a projection. -/
+theorem indicatorOne_smul_one_sub_mulVec_mem_finiteLattice_iff (g : finiteAdelicUnitaryGroup E ι)
+    (S : Set (HeightOneSpectrum (𝓞 E))) (P : Matrix ι ι 𝔸ᶠ[E]) :
+    (∀ y ∈ V.finiteLattice g,
+      FiniteAdeleRing.indicatorOne (K := E) S • ((1 - P) *ᵥ y) ∈ V.finiteLattice g) ↔
+    (∀ y ∈ V.finiteLattice g,
+      FiniteAdeleRing.indicatorOne (K := E) S • (P *ᵥ y) ∈ V.finiteLattice g) := by
+  refine forall_congr' fun y ↦ forall_congr' fun hy ↦ ?_
+  let e : FiniteAdeleRing.integralAdeles (𝓞 E) E :=
+    ⟨_, FiniteAdeleRing.indicatorOne_mem_integralAdeles S⟩
+  simpa only [Subalgebra.smul_def, sub_mulVec, one_mulVec, smul_sub, e] using
+    (V.finiteLattice g).sub_mem_iff_right ((V.finiteLattice g).smul_mem e hy)
 
 /-- Pairings of two vectors of the same finite lattice are integral. -/
 theorem finiteForm_mem_integralAdeles (g : finiteAdelicUnitaryGroup E ι)
