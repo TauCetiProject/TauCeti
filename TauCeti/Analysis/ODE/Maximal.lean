@@ -9,6 +9,7 @@ public import Mathlib.Analysis.ODE.ExistUnique
 import Mathlib.Algebra.Order.Group.Pointwise.Bounds
 import TauCeti.Analysis.ODE.Extension
 import TauCeti.Analysis.ODE.ExistUnique
+import TauCeti.Analysis.ODE.Gluing
 import TauCeti.Analysis.ODE.UniformTime
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.ContinuousOn.NhdsWithin
@@ -41,6 +42,15 @@ Reversing time, `t ↦ z (-t)` solves `z' t = -V (-t, z t)` in the reflected set
 `{(t, x) | (-t, x) ∈ U}`, which carries the results at a finite right endpoint over to a finite
 left endpoint.
 
+The maximal solution is determined by any of its own points: restarted at a time `t₁` of its
+maximal interval it has the same interval and the same values, and shrinking `U` restricts it. A
+solution on `Ioo t₀ b` which is only continuous from the right at `t₀`, where `V` is continuous, is
+still the restriction to `[t₀, b)` of the maximal solution through `(t₀, z t₀)`: its one-sided
+derivative at `t₀` is forced by the equation. Consequently a curve which follows a field `V₁` up
+to a time `s` and a field `V₂` after `s`, continuously at `s`, is the maximal solution of `V₁`
+followed by the maximal solution of `V₂` through its value at `s`. Such curves are the horizontal
+lifts of paths made of two `C¹` pieces, whose velocity jumps where the pieces meet.
+
 The construction and its API follow `TauCeti.maximalIntegralCurve`
 (`TauCeti/Geometry/Manifold/IntegralCurve/Maximal.lean`), adapted to time-dependent fields on a
 set `U ⊆ ℝ × E` of times and states.
@@ -65,6 +75,20 @@ set `U ⊆ ℝ × E` of times and states.
   solution in `U` on its interval.
 * `TauCeti.neg_odeMaximalInterval` and `TauCeti.odeMaximalSolution_neg`: time reversal maps the
   maximal interval and solution to those of the time-reversed equation in the reflected set.
+* `TauCeti.odeMaximalInterval_odeMaximalSolution` and
+  `TauCeti.eqOn_odeMaximalSolution_odeMaximalSolution`: restarting the maximal solution at a time
+  of its maximal interval gives back the same interval and solution.
+* `TauCeti.odeMaximalInterval_mono` and `TauCeti.eqOn_odeMaximalSolution_of_subset`: shrinking
+  `U` restricts the maximal interval and the maximal solution.
+* `TauCeti.Ico_subset_odeMaximalInterval` and `TauCeti.eqOn_odeMaximalSolution_Ico`: a solution
+  on `Ioo t₀ b`, continuous from the right at `t₀`, is the maximal solution through
+  `(t₀, z t₀)` on `[t₀, b)`; `TauCeti.Ioc_subset_odeMaximalInterval` and
+  `TauCeti.eqOn_odeMaximalSolution_Ioc` for a solution ending at `t₀`.
+* `TauCeti.eqOn_ite_odeMaximalSolution`: a curve following `V₁` before `s` and `V₂` after `s`,
+  continuously at `s`, is the concatenation of the two maximal solutions, which is continuous at
+  `s` (`TauCeti.continuousAt_ite_odeMaximalSolution`) and solves each equation on its side
+  (`TauCeti.hasDerivAt_ite_odeMaximalSolution_of_lt`,
+  `TauCeti.hasDerivAt_ite_odeMaximalSolution_of_gt`).
 * `TauCeti.not_mapClusterPt_nhdsLT_odeMaximalSolution` and
   `TauCeti.eventually_notMem_nhdsLT_odeMaximalSolution`: at a finite right endpoint the maximal
   solution accumulates at no state over `U`, and its graph leaves every compact subset of `U`;
@@ -120,6 +144,11 @@ theorem Ioo_subset_odeMaximalInterval
     (hz : ∀ s ∈ Ioo a b, HasDerivAt z (V (s, z s)) s ∧ (s, z s) ∈ U) (h₀ : t₀ ∈ Ioo a b)
     (hx : z t₀ = x₀) : Ioo a b ⊆ odeMaximalInterval V U t₀ x₀ :=
   fun _ ht ↦ ⟨z, a, b, hz, hx, h₀, ht⟩
+
+/-- The maximal interval of existence grows with the domain `U`. -/
+theorem odeMaximalInterval_mono {U' : Set (ℝ × E)} (h : U' ⊆ U) :
+    odeMaximalInterval V U' t₀ x₀ ⊆ odeMaximalInterval V U t₀ x₀ :=
+  fun _ ⟨z, a, b, hz, hx, h₀, ht⟩ ↦ ⟨z, a, b, fun s hs ↦ ⟨(hz s hs).1, h (hz s hs).2⟩, hx, h₀, ht⟩
 
 /-- The maximal interval of existence is open. -/
 theorem isOpen_odeMaximalInterval : IsOpen (odeMaximalInterval V U t₀ x₀) := by
@@ -290,6 +319,90 @@ private theorem exists_gt_mem_odeMaximalInterval (hU : IsOpen U) {c : ℝ} {δ :
   exact ⟨s, hbs, Ioo_subset_odeMaximalInterval hδU ⟨h₀.1, h₀.2.trans (hbs.trans hsc)⟩ hδ₀
     ⟨h₀.1.trans (h₀.2.trans hbs), hsc⟩⟩
 
+/-- A solution `z` on `Ioo t₀ b`, continuous from the right at `t₀` where `V` is continuous, glues
+with a solution through `(t₀, z t₀)` on an open interval around `t₀` into a solution in `U` on an
+open interval around `t₀` reaching `b` and agreeing with `z` on `[t₀, b)`. -/
+private theorem exists_Ioo_forall_hasDerivAt_eqOn_Ico
+    (h₀ : t₀ ∈ odeMaximalInterval V U t₀ (z t₀)) (hb : t₀ < b)
+    (hz : ∀ t ∈ Ioo t₀ b, HasDerivAt z (V (t, z t)) t ∧ (t, z t) ∈ U)
+    (hzc : ContinuousWithinAt z (Ioi t₀) t₀) (hV : ContinuousAt V (t₀, z t₀)) :
+    ∃ a < t₀, ∃ w : ℝ → E, (∀ s ∈ Ioo a b, HasDerivAt w (V (s, w s)) s ∧ (s, w s) ∈ U) ∧
+      EqOn w z (Ico t₀ b) := by
+  obtain ⟨y, a, c, hy, hy₀, h₀', -⟩ := h₀
+  have hz₀ : HasDerivWithinAt z (V (t₀, z t₀)) (Ici t₀) t₀ :=
+    ode_hasDerivWithinAt_Ici_of_continuousWithinAt hb (fun t ht ↦ (hz t ht).1) hzc hV
+  -- Glue `y` before `t₀` to `z` after `t₀` across the degenerate window `[t₀, t₀]`.
+  obtain ⟨w, hwy, -, hwz, hw⟩ := exists_eq_hasDerivAt_of_hasDerivWithinAt_Icc
+    (v := fun t x ↦ V (t, x)) (E₀ := y) (W := z) (E₁ := z) (I := Ioo a b) le_rfl hy₀ rfl
+    (fun t ht htt₀ ↦ (hy t ⟨ht.1, htt₀.trans_lt h₀'.2⟩).1.hasDerivWithinAt)
+    (fun t ht ↦ by
+      obtain rfl : t = t₀ := le_antisymm ht.2 ht.1
+      exact hz₀.mono Icc_subset_Ici_self)
+    (fun t ht htt₀ ↦ by
+      rcases htt₀.eq_or_lt with rfl | h
+      · exact hz₀
+      · exact (hz t ⟨h, ht.2⟩).1.hasDerivWithinAt)
+  refine ⟨a, h₀'.1, w, fun s hs ↦ ⟨hw s hs, ?_⟩, fun s hs ↦ hwz s hs.1⟩
+  rcases le_or_gt s t₀ with h | h
+  · rw [hwy s h]
+    exact (hy s ⟨hs.1, h.trans_lt h₀'.2⟩).2
+  · rw [hwz s h.le]
+    exact (hz s ⟨h, hs.2⟩).2
+
+/-- A solution `z` on `Ioo a t₀`, continuous from the left at `t₀` where `V` is continuous, glues
+with a solution through `(t₀, z t₀)` on an open interval around `t₀` into a solution in `U` on an
+open interval from `a` around `t₀`, agreeing with `z` on `(a, t₀]`. -/
+private theorem exists_Ioo_forall_hasDerivAt_eqOn_Ioc
+    (h₀ : t₀ ∈ odeMaximalInterval V U t₀ (z t₀)) (ha : a < t₀)
+    (hz : ∀ t ∈ Ioo a t₀, HasDerivAt z (V (t, z t)) t ∧ (t, z t) ∈ U)
+    (hzc : ContinuousWithinAt z (Iio t₀) t₀) (hV : ContinuousAt V (t₀, z t₀)) :
+    ∃ b > t₀, ∃ w : ℝ → E, (∀ s ∈ Ioo a b, HasDerivAt w (V (s, w s)) s ∧ (s, w s) ∈ U) ∧
+      EqOn w z (Ioc a t₀) := by
+  obtain ⟨y, c, b, hy, hy₀, h₀', -⟩ := h₀
+  have hz₀ : HasDerivWithinAt z (V (t₀, z t₀)) (Iic t₀) t₀ :=
+    ode_hasDerivWithinAt_Iic_of_continuousWithinAt ha (fun t ht ↦ (hz t ht).1) hzc hV
+  -- Glue `z` before `t₀` to `y` after `t₀` across the degenerate window `[t₀, t₀]`.
+  obtain ⟨w, hwz, -, hwy, hw⟩ := exists_eq_hasDerivAt_of_hasDerivWithinAt_Icc
+    (v := fun t x ↦ V (t, x)) (E₀ := z) (W := z) (E₁ := y) (I := Ioo a b) le_rfl rfl hy₀.symm
+    (fun t ht htt₀ ↦ by
+      rcases htt₀.eq_or_lt with rfl | h
+      · exact hz₀
+      · exact (hz t ⟨ht.1, h⟩).1.hasDerivWithinAt)
+    (fun t ht ↦ by
+      obtain rfl : t = t₀ := le_antisymm ht.2 ht.1
+      exact hz₀.mono Icc_subset_Iic_self)
+    (fun t ht htt₀ ↦ (hy t ⟨h₀'.1.trans_le htt₀, ht.2⟩).1.hasDerivWithinAt)
+  refine ⟨b, h₀'.2, w, fun s hs ↦ ⟨hw s hs, ?_⟩, fun s hs ↦ hwz s hs.2⟩
+  rcases lt_or_ge s t₀ with h | h
+  · rw [hwz s h.le]
+    exact (hz s ⟨hs.1, h⟩).2
+  · rw [hwy s h]
+    exact (hy s ⟨h₀'.1.trans_le h, hs.2⟩).2
+
+/-- **Solutions starting at `t₀` lie in the maximal interval.** If `z` solves
+`z' t = V (t, z t)` in `U` on `Ioo t₀ b`, is continuous from the right at `t₀`, `V` is continuous
+at `(t₀, z t₀)`, and some solution passes through `(t₀, z t₀)` (that is, `t₀` lies in the maximal
+interval through `z t₀` at time `t₀`), then `[t₀, b)` lies in that maximal interval. -/
+theorem Ico_subset_odeMaximalInterval (h₀ : t₀ ∈ odeMaximalInterval V U t₀ (z t₀))
+    (hb : t₀ < b) (hz : ∀ t ∈ Ioo t₀ b, HasDerivAt z (V (t, z t)) t ∧ (t, z t) ∈ U)
+    (hzc : ContinuousWithinAt z (Ioi t₀) t₀) (hV : ContinuousAt V (t₀, z t₀)) :
+    Ico t₀ b ⊆ odeMaximalInterval V U t₀ (z t₀) := by
+  obtain ⟨a, ha, w, hw, hwz⟩ := exists_Ioo_forall_hasDerivAt_eqOn_Ico h₀ hb hz hzc hV
+  exact (Ico_subset_Ioo_left ha).trans
+    (Ioo_subset_odeMaximalInterval hw ⟨ha, hb⟩ (hwz ⟨le_rfl, hb⟩))
+
+/-- **Solutions ending at `t₀` lie in the maximal interval.** If `z` solves `z' t = V (t, z t)`
+in `U` on `Ioo a t₀`, is continuous from the left at `t₀`, `V` is continuous at `(t₀, z t₀)`, and
+`t₀` lies in the maximal interval through `z t₀` at time `t₀`, then `(a, t₀]` lies in that
+maximal interval. -/
+theorem Ioc_subset_odeMaximalInterval (h₀ : t₀ ∈ odeMaximalInterval V U t₀ (z t₀))
+    (ha : a < t₀) (hz : ∀ t ∈ Ioo a t₀, HasDerivAt z (V (t, z t)) t ∧ (t, z t) ∈ U)
+    (hzc : ContinuousWithinAt z (Iio t₀) t₀) (hV : ContinuousAt V (t₀, z t₀)) :
+    Ioc a t₀ ⊆ odeMaximalInterval V U t₀ (z t₀) := by
+  obtain ⟨b, hb, w, hw, hwz⟩ := exists_Ioo_forall_hasDerivAt_eqOn_Ioc h₀ ha hz hzc hV
+  exact (Ioc_subset_Ioo_right hb).trans
+    (Ioo_subset_odeMaximalInterval hw ⟨ha, hb⟩ (hwz ⟨ha, le_rfl⟩))
+
 variable (hVL : ∀ p ∈ U, ∃ (K : ℝ≥0) (s : Set (ℝ × E)), s ∈ 𝓝 p ∧
   ∀ r, LipschitzOnWith K (fun x ↦ V (r, x)) {x | (r, x) ∈ s})
 include hVL
@@ -338,6 +451,103 @@ theorem odeMaximalSolution_neg (t : ℝ) :
   · have h' : t ∉ odeMaximalInterval (fun p ↦ -V (-p.1, p.2)) {p | (-p.1, p.2) ∈ U} (-t₀) x₀ := by
       rwa [← neg_odeMaximalInterval, Set.mem_neg]
     rw [odeMaximalSolution_of_notMem h, odeMaximalSolution_of_notMem h']
+
+/-- Any two times of the maximal interval lie in an open interval inside it, on which the maximal
+solution is a solution in `U`. -/
+private theorem exists_Ioo_forall_hasDerivAt_odeMaximalSolution {t₁ t₂ : ℝ}
+    (h₁ : t₁ ∈ odeMaximalInterval V U t₀ x₀) (h₂ : t₂ ∈ odeMaximalInterval V U t₀ x₀) :
+    ∃ a b : ℝ, t₁ ∈ Ioo a b ∧ t₂ ∈ Ioo a b ∧ ∀ s ∈ Ioo a b,
+      HasDerivAt (odeMaximalSolution V U t₀ x₀) (V (s, odeMaximalSolution V U t₀ x₀ s)) s ∧
+        (s, odeMaximalSolution V U t₀ x₀ s) ∈ U := by
+  obtain ⟨δ, hδ, hsub⟩ := isCompact_uIcc.exists_thickening_subset_open isOpen_odeMaximalInterval
+    (ordConnected_odeMaximalInterval.uIcc_subset h₁ h₂)
+  have hmin := min_le_max (a := t₁) (b := t₂)
+  -- The open interval `(min t₁ t₂ - δ, max t₁ t₂ + δ)` lies in the `δ`-thickening of `[[t₁, t₂]]`.
+  have hIoo : Ioo (min t₁ t₂ - δ) (max t₁ t₂ + δ) ⊆ odeMaximalInterval V U t₀ x₀ := by
+    intro u hu
+    refine hsub (Metric.mem_thickening_iff.2 ?_)
+    rcases lt_or_ge u (min t₁ t₂) with h | h
+    · refine ⟨min t₁ t₂, ⟨le_rfl, hmin⟩, ?_⟩
+      rw [Real.dist_eq, abs_lt]
+      constructor <;> linarith [hu.1]
+    rcases le_or_gt u (max t₁ t₂) with h' | h'
+    · exact ⟨u, ⟨h, h'⟩, by simpa using hδ⟩
+    · refine ⟨max t₁ t₂, ⟨hmin, le_rfl⟩, ?_⟩
+      rw [Real.dist_eq, abs_lt]
+      constructor <;> linarith [hu.2]
+  refine ⟨min t₁ t₂ - δ, max t₁ t₂ + δ,
+    ⟨by linarith [min_le_left t₁ t₂], by linarith [le_max_left t₁ t₂]⟩,
+    ⟨by linarith [min_le_right t₁ t₂], by linarith [le_max_right t₁ t₂]⟩, fun s hs ↦
+    ⟨hasDerivAt_odeMaximalSolution hVL (hIoo hs),
+      prodMk_odeMaximalSolution_mem_of_mem_odeMaximalInterval (hIoo hs)⟩⟩
+
+private theorem odeMaximalInterval_subset_odeMaximalInterval_odeMaximalSolution {t₁ : ℝ}
+    (h₁ : t₁ ∈ odeMaximalInterval V U t₀ x₀) :
+    odeMaximalInterval V U t₀ x₀ ⊆
+      odeMaximalInterval V U t₁ (odeMaximalSolution V U t₀ x₀ t₁) := fun _ ht ↦ by
+  obtain ⟨a, b, h₁', ht', hz⟩ := exists_Ioo_forall_hasDerivAt_odeMaximalSolution hVL h₁ ht
+  exact Ioo_subset_odeMaximalInterval hz h₁' rfl ht'
+
+/-- **Restarting the maximal solution.** If `V` is Lipschitz in the state, locally uniformly in
+time, on `U`, the maximal solution through its own value at a time `t₁` of its maximal interval
+agrees with it on that interval. -/
+theorem eqOn_odeMaximalSolution_odeMaximalSolution {t₁ : ℝ}
+    (h₁ : t₁ ∈ odeMaximalInterval V U t₀ x₀) :
+    EqOn (odeMaximalSolution V U t₁ (odeMaximalSolution V U t₀ x₀ t₁))
+      (odeMaximalSolution V U t₀ x₀) (odeMaximalInterval V U t₀ x₀) := fun _ ht ↦ by
+  obtain ⟨a, b, h₁', ht', hz⟩ := exists_Ioo_forall_hasDerivAt_odeMaximalSolution hVL h₁ ht
+  exact eqOn_odeMaximalSolution hVL hz h₁' rfl ht'
+
+/-- **Restarting the maximal interval.** If `V` is Lipschitz in the state, locally uniformly in
+time, on `U`, the maximal interval through the value of the maximal solution at a time `t₁` of its
+maximal interval is that same interval: the maximal solution through `(t₁, z t₁)` is the maximal
+solution through `(t₀, x₀)` (`TauCeti.eqOn_odeMaximalSolution_odeMaximalSolution`). -/
+theorem odeMaximalInterval_odeMaximalSolution {t₁ : ℝ}
+    (h₁ : t₁ ∈ odeMaximalInterval V U t₀ x₀) :
+    odeMaximalInterval V U t₁ (odeMaximalSolution V U t₀ x₀ t₁) =
+      odeMaximalInterval V U t₀ x₀ := by
+  refine (odeMaximalInterval_subset_odeMaximalInterval_odeMaximalSolution hVL h₁).antisymm' ?_
+  have h₀ := self_mem_odeMaximalInterval_of_nonempty ⟨t₁, h₁⟩
+  have hx := eqOn_odeMaximalSolution_odeMaximalSolution hVL h₁ h₀
+  rw [odeMaximalSolution_self] at hx
+  simpa only [hx] using odeMaximalInterval_subset_odeMaximalInterval_odeMaximalSolution hVL
+    (odeMaximalInterval_subset_odeMaximalInterval_odeMaximalSolution hVL h₁ h₀)
+
+/-- **Shrinking the domain.** If `V` is Lipschitz in the state, locally uniformly in time, on `U`,
+and `U' ⊆ U`, the maximal solution in `U'` is the restriction of the maximal solution in `U` to
+the maximal interval in `U'`, which is contained in the maximal interval in `U`
+(`TauCeti.odeMaximalInterval_mono`). -/
+theorem eqOn_odeMaximalSolution_of_subset {U' : Set (ℝ × E)} (hU' : U' ⊆ U) :
+    EqOn (odeMaximalSolution V U' t₀ x₀) (odeMaximalSolution V U t₀ x₀)
+      (odeMaximalInterval V U' t₀ x₀) := fun _ ht ↦ by
+  obtain ⟨w, a, b, hw, hx, h₀, ht', heq⟩ := exists_odeMaximalSolution_eq ht
+  rw [heq, eqOn_odeMaximalSolution hVL (fun s hs ↦ ⟨(hw s hs).1, hU' (hw s hs).2⟩) h₀ hx ht']
+
+/-- **The maximal solution extends every solution starting at `t₀`.** If `V` is Lipschitz in the
+state, locally uniformly in time, on `U`, and `z` solves `z' t = V (t, z t)` in `U` on
+`Ioo t₀ b`, is continuous from the right at `t₀`, where `V` is continuous, and `t₀` lies in the
+maximal interval through `z t₀` at time `t₀`, then the maximal solution through `(t₀, z t₀)`
+agrees with `z` on `[t₀, b)`. -/
+theorem eqOn_odeMaximalSolution_Ico (h₀ : t₀ ∈ odeMaximalInterval V U t₀ (z t₀))
+    (hb : t₀ < b) (hz : ∀ t ∈ Ioo t₀ b, HasDerivAt z (V (t, z t)) t ∧ (t, z t) ∈ U)
+    (hzc : ContinuousWithinAt z (Ioi t₀) t₀) (hV : ContinuousAt V (t₀, z t₀)) :
+    EqOn (odeMaximalSolution V U t₀ (z t₀)) z (Ico t₀ b) := fun t ht ↦ by
+  obtain ⟨a, ha, w, hw, hwz⟩ := exists_Ioo_forall_hasDerivAt_eqOn_Ico h₀ hb hz hzc hV
+  rw [← hwz ht, ← hwz ⟨le_rfl, hb⟩]
+  exact eqOn_odeMaximalSolution hVL hw ⟨ha, hb⟩ rfl (Ico_subset_Ioo_left ha ht)
+
+/-- **The maximal solution extends every solution ending at `t₀`.** If `V` is Lipschitz in the
+state, locally uniformly in time, on `U`, and `z` solves `z' t = V (t, z t)` in `U` on
+`Ioo a t₀`, is continuous from the left at `t₀`, where `V` is continuous, and `t₀` lies in the
+maximal interval through `z t₀` at time `t₀`, then the maximal solution through `(t₀, z t₀)`
+agrees with `z` on `(a, t₀]`. -/
+theorem eqOn_odeMaximalSolution_Ioc (h₀ : t₀ ∈ odeMaximalInterval V U t₀ (z t₀))
+    (ha : a < t₀) (hz : ∀ t ∈ Ioo a t₀, HasDerivAt z (V (t, z t)) t ∧ (t, z t) ∈ U)
+    (hzc : ContinuousWithinAt z (Iio t₀) t₀) (hV : ContinuousAt V (t₀, z t₀)) :
+    EqOn (odeMaximalSolution V U t₀ (z t₀)) z (Ioc a t₀) := fun t ht ↦ by
+  obtain ⟨b, hb, w, hw, hwz⟩ := exists_Ioo_forall_hasDerivAt_eqOn_Ioc h₀ ha hz hzc hV
+  rw [← hwz ht, ← hwz ⟨ha, le_rfl⟩]
+  exact eqOn_odeMaximalSolution hVL hw ⟨ha, hb⟩ rfl (Ioc_subset_Ioo_right hb ht)
 
 variable [CompleteSpace E] (hU : IsOpen U) (hVc : ContinuousOn V U)
 include hU hVc
@@ -440,5 +650,105 @@ theorem mem_odeMaximalInterval_of_isCompact_of_mapsTo_Ioc (h₀ : (t₀, x₀) �
     refine ⟨(-t, odeMaximalSolution V U t₀ x₀ (-t)),
       hmaps ⟨ht, by linarith [ht'.2], by linarith [ht'.1]⟩, ?_⟩
     simp [odeMaximalSolution_neg hVL]
+
+end TauCeti
+
+namespace TauCeti
+
+/-! ### Concatenation
+
+A solution which follows one field `V₁` in `U₁` up to a time `s` and another field `V₂` in `U₂`
+after `s`, continuously at `s`, is the concatenation of two maximal solutions: the maximal
+solution of `V₁` through `(t₀, x₀)` up to `s`, followed by the maximal solution of `V₂` through
+its value at `s`. Such solutions arise as horizontal lifts of a path made of two `C¹` pieces,
+whose velocity jumps at `s`. -/
+
+variable {V₁ V₂ : ℝ × E → E} {U₁ U₂ : Set (ℝ × E)} {t₀ s a b t : ℝ} {x₀ : E} {z : ℝ → E}
+
+/-- **The concatenation of maximal solutions solves the first equation before the junction.** At a
+time `t < s` of the maximal interval of `V₁` in `U₁` through `(t₀, x₀)`, the curve following that
+maximal solution up to `s` and then any curve `z₂` solves `z' t = V₁ (t, z t)`. -/
+theorem hasDerivAt_ite_odeMaximalSolution_of_lt
+    (hVL₁ : ∀ p ∈ U₁, ∃ (K : ℝ≥0) (s : Set (ℝ × E)), s ∈ 𝓝 p ∧
+      ∀ r, LipschitzOnWith K (fun x ↦ V₁ (r, x)) {x | (r, x) ∈ s})
+    {z₂ : ℝ → E} (ht : t ∈ odeMaximalInterval V₁ U₁ t₀ x₀) (hts : t < s) :
+    HasDerivAt (fun r ↦ if r ≤ s then odeMaximalSolution V₁ U₁ t₀ x₀ r else z₂ r)
+      (V₁ (t, odeMaximalSolution V₁ U₁ t₀ x₀ t)) t :=
+  (hasDerivAt_odeMaximalSolution hVL₁ ht).congr_of_eventuallyEq <| by
+    filter_upwards [Iio_mem_nhds hts] with r hr using ite_eq_left (le_of_lt hr)
+
+/-- **The concatenation of maximal solutions solves the second equation after the junction.** At a
+time `t > s` of the maximal interval of `V₂` in `U₂` through `(s, y)`, the curve following any
+curve `z₁` up to `s` and then that maximal solution solves `z' t = V₂ (t, z t)`. -/
+theorem hasDerivAt_ite_odeMaximalSolution_of_gt
+    (hVL₂ : ∀ p ∈ U₂, ∃ (K : ℝ≥0) (s : Set (ℝ × E)), s ∈ 𝓝 p ∧
+      ∀ r, LipschitzOnWith K (fun x ↦ V₂ (r, x)) {x | (r, x) ∈ s})
+    {z₁ : ℝ → E} {y : E} (ht : t ∈ odeMaximalInterval V₂ U₂ s y) (hst : s < t) :
+    HasDerivAt (fun r ↦ if r ≤ s then z₁ r else odeMaximalSolution V₂ U₂ s y r)
+      (V₂ (t, odeMaximalSolution V₂ U₂ s y t)) t :=
+  (hasDerivAt_odeMaximalSolution hVL₂ ht).congr_of_eventuallyEq <| by
+    filter_upwards [Ioi_mem_nhds hst] with r hr using ite_eq_right (not_le.2 hr)
+
+/-- **The concatenation of maximal solutions is continuous at the junction.** If the maximal
+solution of `V₁` in `U₁` through `(t₀, x₀)` is defined at `s`, and the maximal solution of `V₂`
+in `U₂` through its value there is defined at `s`, then the curve following the first up to `s`
+and the second after `s` is continuous at `s`. -/
+theorem continuousAt_ite_odeMaximalSolution
+    (hVL₁ : ∀ p ∈ U₁, ∃ (K : ℝ≥0) (s : Set (ℝ × E)), s ∈ 𝓝 p ∧
+      ∀ r, LipschitzOnWith K (fun x ↦ V₁ (r, x)) {x | (r, x) ∈ s})
+    (hVL₂ : ∀ p ∈ U₂, ∃ (K : ℝ≥0) (s : Set (ℝ × E)), s ∈ 𝓝 p ∧
+      ∀ r, LipschitzOnWith K (fun x ↦ V₂ (r, x)) {x | (r, x) ∈ s})
+    (hs₁ : s ∈ odeMaximalInterval V₁ U₁ t₀ x₀)
+    (hs₂ : s ∈ odeMaximalInterval V₂ U₂ s (odeMaximalSolution V₁ U₁ t₀ x₀ s)) :
+    ContinuousAt (fun r ↦ if r ≤ s then odeMaximalSolution V₁ U₁ t₀ x₀ r else
+      odeMaximalSolution V₂ U₂ s (odeMaximalSolution V₁ U₁ t₀ x₀ s) r) s := by
+  refine continuousAt_iff_continuous_left_right.2 ⟨?_, ?_⟩
+  · refine (hasDerivAt_odeMaximalSolution hVL₁ hs₁).continuousAt.continuousWithinAt.congr
+      (fun r hr ↦ ite_eq_left hr) (ite_eq_left le_rfl)
+  · refine (hasDerivAt_odeMaximalSolution hVL₂ hs₂).continuousAt.continuousWithinAt.congr
+      (fun r hr ↦ ?_) (by rw [ite_eq_left le_rfl, odeMaximalSolution_self])
+    rcases hr.eq_or_lt with rfl | h
+    · rw [ite_eq_left le_rfl, odeMaximalSolution_self]
+    · exact ite_eq_right (not_le.2 h)
+
+/-- **Uniqueness of concatenated solutions.** Let `V₁` and `V₂` be Lipschitz in the state, locally
+uniformly in time, on `U₁` and `U₂`, and let `a < t₀ < s < b`. Suppose that the maximal solution
+`z₁` of `V₁` in `U₁` through `(t₀, x₀)` is defined at `s`, that some solution of `V₂` in `U₂`
+passes through `(s, z₁ s)`, and that `V₂` is continuous at `(s, z₁ s)`. Then a curve `z` with
+`z t₀ = x₀`, continuous at `s`, solving `z' t = V₁ (t, z t)` in `U₁` on `Ioo a s` and
+`z' t = V₂ (t, z t)` in `U₂` on `Ioo s b`, is on `Ioo a b` the concatenation of `z₁` up to `s`
+with the maximal solution of `V₂` in `U₂` through `(s, z₁ s)`. -/
+theorem eqOn_ite_odeMaximalSolution
+    (hVL₁ : ∀ p ∈ U₁, ∃ (K : ℝ≥0) (s : Set (ℝ × E)), s ∈ 𝓝 p ∧
+      ∀ r, LipschitzOnWith K (fun x ↦ V₁ (r, x)) {x | (r, x) ∈ s})
+    (hVL₂ : ∀ p ∈ U₂, ∃ (K : ℝ≥0) (s : Set (ℝ × E)), s ∈ 𝓝 p ∧
+      ∀ r, LipschitzOnWith K (fun x ↦ V₂ (r, x)) {x | (r, x) ∈ s})
+    (hs₁ : s ∈ odeMaximalInterval V₁ U₁ t₀ x₀)
+    (hs₂ : s ∈ odeMaximalInterval V₂ U₂ s (odeMaximalSolution V₁ U₁ t₀ x₀ s))
+    (hV₂ : ContinuousAt V₂ (s, odeMaximalSolution V₁ U₁ t₀ x₀ s))
+    (ha : a < t₀) (ht₀ : t₀ < s) (hb : s < b)
+    (hz₁ : ∀ t ∈ Ioo a s, HasDerivAt z (V₁ (t, z t)) t ∧ (t, z t) ∈ U₁) (hx : z t₀ = x₀)
+    (hzc : ContinuousAt z s)
+    (hz₂ : ∀ t ∈ Ioo s b, HasDerivAt z (V₂ (t, z t)) t ∧ (t, z t) ∈ U₂) :
+    EqOn z (fun r ↦ if r ≤ s then odeMaximalSolution V₁ U₁ t₀ x₀ r else
+      odeMaximalSolution V₂ U₂ s (odeMaximalSolution V₁ U₁ t₀ x₀ s) r) (Ioo a b) := by
+  have h₁ : EqOn (odeMaximalSolution V₁ U₁ t₀ x₀) z (Ioo a s) :=
+    eqOn_odeMaximalSolution hVL₁ hz₁ ⟨ha, ht₀⟩ hx
+  -- Both `z` and the first maximal solution are continuous at `s` and agree before `s`.
+  have hzs : z s = odeMaximalSolution V₁ U₁ t₀ x₀ s := by
+    refine tendsto_nhds_unique (f := z) (l := 𝓝[<] s) (hzc.tendsto.mono_left nhdsWithin_le_nhds)
+      (((hasDerivAt_odeMaximalSolution hVL₁ hs₁).continuousAt.tendsto.mono_left
+        nhdsWithin_le_nhds).congr' ?_)
+    filter_upwards [Ioo_mem_nhdsLT (ha.trans ht₀)] with r hr using h₁ hr
+  rw [← hzs] at hs₂ hV₂ ⊢
+  have h₂ := eqOn_odeMaximalSolution_Ico hVL₂ hs₂ hb hz₂ hzc.continuousWithinAt hV₂
+  intro t ht
+  rcases lt_or_ge s t with h | h
+  · simp only [not_le.2 h, ↓reduceIte]
+    exact (h₂ ⟨h.le, ht.2⟩).symm
+  · simp only [h, ↓reduceIte]
+    rcases h.eq_or_lt with rfl | h
+    · exact hzs
+    · exact (h₁ ⟨ht.1, h⟩).symm
 
 end TauCeti
