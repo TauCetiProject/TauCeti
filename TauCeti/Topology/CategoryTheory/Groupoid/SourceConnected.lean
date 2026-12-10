@@ -233,15 +233,14 @@ variable {C D : Type*} [Category C] [Category D]
 /-- A functor continuous on total arrows preserves the unit components of source fibres. -/
 theorem mapsTo_sourceComponent (F : C ⥤ D) (hF : Continuous F.toPrefunctor.mapTotal) (x : C) :
     MapsTo F.toPrefunctor.mapTotal (sourceComponent C x) (sourceComponent D (F.obj x)) := by
-  have h := (isConnected_sourceComponent C x).isPreconnected.image _ hF.continuousOn
-  have hu : (⟨F.obj x, F.obj x, 𝟙 (F.obj x)⟩ : Quiver.Total D) ∈
-      F.toPrefunctor.mapTotal '' sourceComponent C x := by
-    exact ⟨⟨x, x, 𝟙 x⟩, unit_mem_sourceComponent C x, by simp⟩
-  have hs : F.toPrefunctor.mapTotal '' sourceComponent C x ⊆
+  have h := hF.continuousOn.mapsTo_connectedComponentIn
+    (s := {a : Quiver.Total C | a.left = x}) (a := ⟨x, x, 𝟙 x⟩) rfl
+  have hs : F.toPrefunctor.mapTotal '' {a : Quiver.Total C | a.left = x} ⊆
       {a : Quiver.Total D | a.left = F.obj x} := by
     rintro _ ⟨a, ha, rfl⟩
-    exact congrArg F.obj (sourceComponent_subset C x ha)
-  exact mapsTo_iff_image_subset.mpr (h.subset_connectedComponentIn hu hs)
+    exact congrArg F.obj ha
+  intro a ha
+  simpa [sourceComponent] using connectedComponentIn_mono _ hs (h ha)
 
 end Category
 
