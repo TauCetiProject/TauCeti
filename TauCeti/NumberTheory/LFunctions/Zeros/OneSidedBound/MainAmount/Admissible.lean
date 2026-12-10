@@ -105,7 +105,7 @@ theorem le_mainAmount :
   have hk := exp_neg_two_mul_le_sourceRank D.rank_mem.1
     ((Nat.mul_le_mul_left 2 D.chainLength_le_cutoff).trans (hr.trans (Nat.le_add_right _ _)))
   have hF := (P.totient_le_constantBound vacuumBound).trans
-    (P.constantBound_le_log vacuumBound D.constant_le)
+    D.constantBound_le_log_b
   have hc : 2 * log (D.b : ℝ) ≤ log ((D.p₀ : ℝ) * D.p₁ /
       P.jetScale (P.hostField (22 * D.e))) := by
     linarith only [D.log_auxiliaryLevel_div_jetScale_mem_Icc.1, log_natCast_nonneg D.b]
