@@ -39,10 +39,12 @@ reflection commuting with `φ(y)` is the marked reflection at exactly one `j`.
 * `Matrix.GeneralLinearGroup.commute_markedReflection`,
   `Matrix.GeneralLinearGroup.markedReflection_conj`: it commutes with `φ(y)` and is equivariant
   under conjugation of `y`.
-* `Matrix.GeneralLinearGroup.map_mul_markedReflection_add_one`: in the same situation,
-  `φ(y)` acts by `r_j` on the line where the marked reflection at `j` is `1`.
-* `Matrix.GeneralLinearGroup.exists_eq_markedReflection_of_commute`: every negative reflection
-  commuting with `φ(y)` is the marked reflection at a unique index.
+* `Matrix.GeneralLinearGroup.map_mul_markedReflection_add_one`: when the image of the
+  characteristic polynomial under `φ` is separable, `φ(y)` acts by `r_j` on the line where the
+  marked reflection at `j` is `1`.
+* `Matrix.GeneralLinearGroup.exists_eq_markedReflection_of_commute`: when the image of the
+  characteristic polynomial under `φ` is separable, every negative reflection commuting with
+  `φ(y)` is the marked reflection at a unique index.
 
 ## References
 

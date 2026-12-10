@@ -41,6 +41,11 @@ element with a conjugate of its inverse in `D` has separable characteristic poly
   regular element is regular.
 * `HeckeRing.isRegularHecke_single_iff`: regularity of a single-coset element with nonzero
   coefficient.
+* `HeckeRing.IsRegularHecke.apply_one_eq_zero`, `HeckeRing.not_isRegularHecke_single_one`: for
+  `n` with at least two elements, regular elements vanish on the identity coset `H·1·H`, so the
+  identity coset is not regular.
+* `HeckeRing.isRegularHecke_of_card_le_one`: for `n` with at most one element, every element is
+  regular.
 
 ## References
 
@@ -148,5 +153,36 @@ theorem isRegularHecke_single_iff [Zero S] {D : HeckeCoset Δ H H} {b : S} (hb :
     by_contra hne
     simp [hne] at hD'
   exact h hx
+
+/-- **Regular elements vanish on the identity coset**: if `n` has at least two elements, a
+regular element is zero on the double coset `H·1·H = H`, since `y = 1` lies in it and its
+characteristic polynomial `(X - 1)^n` is not separable. -/
+theorem IsRegularHecke.apply_one_eq_zero [Zero S] {f : HeckeRing Δ H S} (hf : IsRegularHecke f)
+    (hn : 1 < Fintype.card n) : f 1 = 0 := by
+  by_contra h
+  have hsep := hf (x := 1) (y := 1) h (by simp [H.one_mem])
+  rw [Units.val_one, charpoly_one, ← Polynomial.C_1] at hsep
+  have := (hsep.of_pow (Polynomial.not_isUnit_X_sub_C 1) (by omega)).2
+  omega
+
+/-- **The identity coset is not regular**: if `n` has at least two elements, the single-coset
+element `b·[H·1·H]` with `b ≠ 0` is not regular. -/
+theorem not_isRegularHecke_single_one [Zero S] {b : S} (hb : b ≠ 0) (hn : 1 < Fintype.card n) :
+    ¬ IsRegularHecke (HeckeCosetModule.single S (1 : HeckeCoset Δ H H) b) := by
+  classical
+  exact fun h ↦ hb (by simpa using h.apply_one_eq_zero hn)
+
+/-- **Every element is regular in rank at most one**: if `n` has at most one element, every
+characteristic polynomial is monic of degree at most one, hence separable. -/
+theorem isRegularHecke_of_card_le_one [Zero S] (hn : Fintype.card n ≤ 1) (f : HeckeRing Δ H S) :
+    IsRegularHecke f := by
+  intro _ _ y _ _
+  have hm : (y : Matrix n n K).charpoly.Monic := charpoly_monic _
+  rcases Nat.le_one_iff_eq_zero_or_eq_one.1 (charpoly_natDegree_eq_dim (y : Matrix n n K) ▸ hn)
+    with h | h
+  · rw [hm.natDegree_eq_zero.1 h]
+    exact Polynomial.separable_one
+  · rw [hm.eq_X_add_C h]
+    exact Polynomial.separable_X_add_C _
 
 end HeckeRing

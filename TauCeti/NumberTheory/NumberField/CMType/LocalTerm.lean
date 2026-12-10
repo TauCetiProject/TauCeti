@@ -51,6 +51,8 @@ with multiplicity; when `r_j` is repeated, `L_j` is `0`.
   embeddings.
 * `TauCeti.localTerm_def`: the local term written out with the numbered roots.
 * `TauCeti.eval_one_localTerm`: for distinct numbered roots, the value of the local term at `1`.
+* `TauCeti.eval_zero_localTerm`: the constant term of the local term, a product over the roots
+  that are not Lie roots.
 
 ## References
 
@@ -186,6 +188,35 @@ theorem eval_one_localTerm [NumberField E] {ι : Type*} [Fintype ι] (α : ι �
   rw [eval_multiset_prod, localTermRootPolynomials_def, Multiset.map_map, Multiset.map_map]
   refine congrArg _ (Multiset.map_congr rfl fun r _ ↦ ?_)
   by_cases h : IsLieRoot Φ φ₀ σ (((P.map (φ₀ : E →+* ℂ)).rootEnumeration ℂ n) j) r <;> simp [h]
+
+open scoped Classical in
+/-- **The local term at `0`**: with `r` the numbered roots of `φ₀(P)` and
+`L_j = Lagrange.basis univ r j`, the constant term of the local term is `L_j(0)` times the product
+of `1 - σ(α_i) r` over `i ∈ ι`, the embeddings `σ : E → ℂ` and the roots `r` of `σ(P)`, with
+multiplicity, that are not Lie roots for the mark `r_j`; the factors at Lie roots are `1` at `0`.
+-/
+theorem eval_zero_localTerm [NumberField E] {ι : Type*} [Fintype ι] (α : ι → 𝓞 E) (P : E[X])
+    {n : Type*} [Fintype n] [DecidableEq n] (j : n) :
+    (localTerm Φ φ₀ α P j).eval 0 =
+      (Lagrange.basis univ ((P.map (φ₀ : E →+* ℂ)).rootEnumeration ℂ n) j).eval 0 *
+        ∏ i, ∏ σ : E →+* ℂ, (((P.map σ).roots.filter fun r ↦
+          ¬ IsLieRoot Φ φ₀ σ ((P.map (φ₀ : E →+* ℂ)).rootEnumeration ℂ n j) r).map
+            fun r ↦ 1 - σ (α i) * r).prod := by
+  rw [localTerm_def, eval_mul, eval_comp, eval_mul, eval_C, eval_X, mul_zero, eval_prod]
+  congr 1
+  refine prod_congr rfl fun i _ ↦ ?_
+  rw [eval_prod]
+  refine prod_congr rfl fun σ _ ↦ ?_
+  set μ := (P.map (φ₀ : E →+* ℂ)).rootEnumeration ℂ n j
+  -- split the roots of `σ(P)` into the Lie roots, whose factors are `1` at `0`, and the others
+  rw [eval_multiset_prod, localTermRootPolynomials_def, Multiset.map_map, Multiset.map_map]
+  conv_lhs => rw [← Multiset.filter_add_not (IsLieRoot Φ φ₀ σ μ) (P.map σ).roots]
+  rw [Multiset.map_add, Multiset.prod_add, Multiset.prod_eq_one, one_mul]
+  · refine congrArg _ (Multiset.map_congr rfl fun r hr ↦ ?_)
+    simp [(Multiset.mem_filter.1 hr).2]
+  · intro x hx
+    obtain ⟨r, hr, rfl⟩ := Multiset.mem_map.1 hx
+    simp [(Multiset.mem_filter.1 hr).2]
 
 open scoped Classical in
 /-- **The number of Lie roots**: for every mark `μ`, the roots of `σ(P)` that are Lie roots, over
