@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.MetricSpace.ContinuousRadius
 public import Mathlib.Topology.IsLocalHomeomorph
+import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
 # Injective neighbourhoods of a retraction section
@@ -124,10 +125,7 @@ theorem exists_isOpenEmbedding_near_section (hf : IsLocalHomeomorphOn f O)
       IsOpenEmbedding (U.domRestrict f) := by
   let sO : B → O := fun b => ⟨s b, hsO ⟨b, rfl⟩⟩
   have hsO' : Continuous sO := hs.subtype_mk _
-  have hloc : IsLocalHomeomorph (O.domRestrict f) :=
-    isLocalHomeomorph_iff_isLocalHomeomorphOn_univ.mpr
-      (hf.comp hO.isOpenEmbedding_subtypeVal.isLocalHomeomorph.isLocalHomeomorphOn
-        (fun p _ => p.property))
+  have hloc : IsLocalHomeomorph (O.domRestrict f) := hf.isLocalHomeomorph_domRestrict hO
   have hindO : IsInducing ((O.domRestrict f) ∘ sO) := hind
   obtain ⟨W, hW, hsW, hinj⟩ := hindO.exists_injOn_neighborhood_section hloc.continuous hsO'
     (π ∘ Subtype.val) (hπ.comp continuous_subtypeVal) (fun b => hsect b)
@@ -137,9 +135,7 @@ theorem exists_isOpenEmbedding_near_section (hf : IsLocalHomeomorphOn f O)
   obtain ⟨V, hV, rfl⟩ := isOpen_induced_iff.mp hW
   have hopen : IsOpen (O ∩ V) := hO.inter hV
   have hlocal : IsLocalHomeomorph ((O ∩ V).domRestrict f) :=
-    isLocalHomeomorph_iff_isLocalHomeomorphOn_univ.mpr
-      (hf.comp hopen.isOpenEmbedding_subtypeVal.isLocalHomeomorph.isLocalHomeomorphOn
-        (fun p _ => p.property.1))
+    (hf.mono inter_subset_left).isLocalHomeomorph_domRestrict hopen
   refine ⟨O ∩ V, hopen, ?_, inter_subset_left, hlocal.isOpenEmbedding_of_injective ?_⟩
   · rintro _ ⟨b, rfl⟩
     exact ⟨hsO ⟨b, rfl⟩, hsW ⟨b, rfl⟩⟩

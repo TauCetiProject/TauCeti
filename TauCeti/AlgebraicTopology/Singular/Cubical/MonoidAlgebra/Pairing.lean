@@ -69,6 +69,9 @@ operations of the chain systems of trajectory spaces in Morse theory.
 * `TauCeti.cubicalChainPoint_mul_cubicalChainSumMap`,
   `TauCeti.cubicalChainSumMap_mul_cubicalChainPoint`: multiplying a push-forward by a point chain
   on either side is the push-forward along the pointwise product.
+* `TauCeti.cubicalChainSumPairing_cubicalChainPoint_left`,
+  `TauCeti.cubicalChainSumPairing_cubicalChainPoint_right`: pairing with a point chain on either
+  side is a push-forward.
 * `TauCeti.cubicalChainModuleEquiv_smul`, `TauCeti.cubicalChainModuleEquiv_op_smul`: read in the
   direct sums, the left and the right action are the pairings induced by the actions.
 * `TauCeti.cubicalChainModuleEquiv_op_smul_self`: the right action of the chains of a monoid on its
@@ -617,6 +620,36 @@ theorem cubicalChainSumMap_mul_cubicalChainPoint {G : Type*} [Monoid G] [Topolog
       ← cubicalChainLof_cast G R (Nat.add_zero n), ← map_cast, crossProduct_point_right, map_map]
     congr 3
     exact ContinuousMap.ext fun u ↦ by simp [hq]
+
+/-- **Pairing with a point chain on the right is a push-forward**: the pairing of `f` of a chain `a`
+with the point chain `[y]` is the push-forward of `a` along `x ↦ f (x, y)`. -/
+@[simp]
+theorem cubicalChainSumPairing_cubicalChainPoint_right (f : C(X × Y, Z))
+    (a : normalizedCubicalChainAlgebra X R) (y : Y) :
+    cubicalChainSumPairing R f a (cubicalChainPoint Y R y) =
+      cubicalChainSumMap R (f.comp ((ContinuousMap.id X).prodMk (ContinuousMap.const X y))) a := by
+  induction a using DirectSum.induction_on with
+  | zero => simp
+  | add a a' ha ha' => rw [map_add, LinearMap.add_apply, ha, ha', map_add]
+  | of n c =>
+    simp only [← DirectSum.lof_eq_of R, cubicalChainPoint_def, cubicalChainSumPairing_lof_lof,
+      cubicalChainSumMap_lof, ← cubicalChainLof_cast Z R (Nat.add_zero n), ← map_cast,
+      crossProduct_point_right, map_map]
+
+/-- **Pairing with a point chain on the left is a push-forward**: the pairing of `f` of the point
+chain `[x]` with a chain `b` is the push-forward of `b` along `y ↦ f (x, y)`. -/
+@[simp]
+theorem cubicalChainSumPairing_cubicalChainPoint_left (f : C(X × Y, Z)) (x : X)
+    (b : normalizedCubicalChainAlgebra Y R) :
+    cubicalChainSumPairing R f (cubicalChainPoint X R x) b =
+      cubicalChainSumMap R (f.comp ((ContinuousMap.const Y x).prodMk (ContinuousMap.id Y))) b := by
+  induction b using DirectSum.induction_on with
+  | zero => simp
+  | add b b' hb hb' => rw [map_add, hb, hb', map_add]
+  | of n c =>
+    simp only [← DirectSum.lof_eq_of R, cubicalChainPoint_def, cubicalChainSumPairing_lof_lof,
+      cubicalChainSumMap_lof, ← cubicalChainLof_cast Z R (Nat.zero_add n), ← map_cast,
+      crossProduct_point_left, map_map]
 
 /-- The pairing of chain modules, read through the equivalences with the direct sums, is the
 pairing of direct sums. -/
