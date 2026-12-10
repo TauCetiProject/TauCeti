@@ -78,7 +78,7 @@ private theorem IsMeanRepresentation.interSetAverage [Fintype ι]
       (∑ j, C.bochnerIndicator p₀ p₁ (hA j) (hμA j) (x j))) :
     C.IsMeanRepresentation (fun t ↦ C.interSetAverage p₀ p₁ (hμA i) (u t)) (x i) := by
   rw [← C.bochnerSetAverage_sum_bochnerIndicator (p₀ := p₀) (p₁ := p₁) hA hμA hd hi x]
-  simpa only [CompatibleCouple.interSetAverage, bochnerSetAverage] using
+  simpa only [interSetAverage_def, bochnerSetAverage_def] using
     IsMeanRepresentation.interMap (C.bochnerCouple p₀ p₁ μ) (D := C) _ _ _ hu
 
 include hA in

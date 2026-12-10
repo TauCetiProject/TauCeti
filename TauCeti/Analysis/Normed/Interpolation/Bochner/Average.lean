@@ -76,13 +76,21 @@ variable (p₀ p₁) in
 /-- Averaging over a set `s` of finite measure, as a map from the sum of the Bochner couple
 `(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))` to `X₀ + X₁`. It is induced by averaging on each endpoint
 (`bochnerSetAverage_fstToSum`, `bochnerSetAverage_sndToSum`). -/
-@[expose]
 def bochnerSetAverage (hμs : μ s ≠ ∞) : (C.bochnerCouple p₀ p₁ μ).SumSpace →L[𝕜] C.SumSpace :=
   (C.bochnerCouple p₀ p₁ μ).sumLift
     (C.fstToSum.comp (Set.setAverageLp (𝕜 := 𝕜) s hμs.lt_top))
     (C.sndToSum.comp ((Set.setAverageLp (𝕜 := 𝕜) s hμs.lt_top).comp
       (bochnerUpperEndpoint 𝕜 X₁ p₁ μ).subtypeL))
     fun x ↦ by simpa using C.fstToSum_setAverage_interFst s x
+
+/-- `bochnerSetAverage` is the map of sums induced by averaging over `s` on each endpoint. -/
+theorem bochnerSetAverage_def (hμs : μ s ≠ ∞) :
+    C.bochnerSetAverage p₀ p₁ hμs = (C.bochnerCouple p₀ p₁ μ).sumLift
+      (C.fstToSum.comp (Set.setAverageLp (𝕜 := 𝕜) s hμs.lt_top))
+      (C.sndToSum.comp ((Set.setAverageLp (𝕜 := 𝕜) s hμs.lt_top).comp
+        (bochnerUpperEndpoint 𝕜 X₁ p₁ μ).subtypeL))
+      (fun x ↦ by simpa using C.fstToSum_setAverage_interFst s x) :=
+  (rfl)
 
 /-- On the lower endpoint, `bochnerSetAverage` is the average over `s`. -/
 @[simp]
@@ -127,11 +135,19 @@ variable (p₀ p₁) in
 /-- Averaging over a set `s` of finite measure, as a map from the intersection of the Bochner
 couple `(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))` to `X₀ ∩ X₁` (`coe_interSetAverage_fst`,
 `coe_interSetAverage_snd`). -/
-@[expose]
 def interSetAverage (hμs : μ s ≠ ∞) : (C.bochnerCouple p₀ p₁ μ).inter →L[𝕜] C.inter :=
   (C.bochnerCouple p₀ p₁ μ).interMap (Set.setAverageLp (𝕜 := 𝕜) s hμs.lt_top)
     ((Set.setAverageLp (𝕜 := 𝕜) s hμs.lt_top).comp (bochnerUpperEndpoint 𝕜 X₁ p₁ μ).subtypeL)
     fun x ↦ by simpa using C.fstToSum_setAverage_interFst s x
+
+/-- `interSetAverage` is the map of intersections induced by averaging over `s` on each
+endpoint. -/
+theorem interSetAverage_def (hμs : μ s ≠ ∞) :
+    C.interSetAverage p₀ p₁ hμs = (C.bochnerCouple p₀ p₁ μ).interMap
+      (Set.setAverageLp (𝕜 := 𝕜) s hμs.lt_top)
+      ((Set.setAverageLp (𝕜 := 𝕜) s hμs.lt_top).comp (bochnerUpperEndpoint 𝕜 X₁ p₁ μ).subtypeL)
+      (fun x ↦ by simpa using C.fstToSum_setAverage_interFst s x) :=
+  (rfl)
 
 /-- The `X₀`-component of `interSetAverage` is the average of the first component. -/
 @[simp]
