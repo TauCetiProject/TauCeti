@@ -82,7 +82,10 @@ noncomputable def levelFormsLinearIsometryEquivPiLp :
   letI := InnerProductSpace.ofCore (ρ.levelFormsInnerProductCore Γ c hc).toCore
   let e := (ρ.levelFormsEquivPi Γ c hc).trans (WithLp.linearEquiv 2 𝕜 _).symm
   have he (f : ρ.levelForms Γ) (q : DoubleCoset.Quotient (Γ : Set G) J) :
-      (e f q : M) = (f : G → M) (c q) := coe_levelFormsEquivPi_apply c hc f q
+      (e f q : M) = (f : G → M) (c q) := by
+    dsimp only [e]
+    rw [LinearEquiv.trans_apply, WithLp.coe_symm_linearEquiv, PiLp.toLp_apply,
+      coe_levelFormsEquivPi_apply]
   refine e.isometryOfInner fun f g ↦ ?_
   rw [ρ.inner_levelFormsInnerProductCore Γ c hc]
   simp only [PiLp.inner_apply, Submodule.coe_inner, he]
@@ -91,7 +94,22 @@ noncomputable def levelFormsLinearIsometryEquivPiLp :
 @[simp] theorem coe_levelFormsLinearIsometryEquivPiLp_apply (f : ρ.levelForms Γ)
     (q : DoubleCoset.Quotient (Γ : Set G) J) :
     letI := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
-    (ρ.levelFormsLinearIsometryEquivPiLp Γ c hc f q : M) = (f : G → M) (c q) :=
-  coe_levelFormsEquivPi_apply c hc f q
+    (ρ.levelFormsLinearIsometryEquivPiLp Γ c hc f q : M) = (f : G → M) (c q) := by
+  simp only [levelFormsLinearIsometryEquivPiLp, LinearEquiv.coe_isometryOfInner,
+    LinearEquiv.trans_apply, WithLp.coe_symm_linearEquiv, PiLp.toLp_apply,
+    coe_levelFormsEquivPi_apply]
+
+/-- The level form reconstructed from an `L²` tuple `m` takes the value `ρ (op u) (m q)`
+at `γ * c q * u` for `γ ∈ Γ` and `u ∈ J`. -/
+theorem levelFormsLinearIsometryEquivPiLp_symm_apply
+    (m : PiLp 2 (fun q ↦
+      invariants (ρ.comp (MonoidHom.op ((mackeySubgroup (c q)⁻¹ Γ J).subgroupOf J).subtype))))
+    (q : DoubleCoset.Quotient (Γ : Set G) J) {γ : G} (hγ : γ ∈ Γ) (u : J) :
+    letI := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
+    ((ρ.levelFormsLinearIsometryEquivPiLp Γ c hc).symm m : G → M) (γ * c q * u) =
+      ρ (op u) (m q) := by
+  let := (ρ.levelFormsInnerProductCore Γ c hc).toNormedAddCommGroup
+  rw [levelForms_apply_mul_right, levelForms_apply_mul_left _ hγ,
+    ← ρ.coe_levelFormsLinearIsometryEquivPiLp_apply Γ c hc, LinearIsometryEquiv.apply_symm_apply]
 
 end Representation
