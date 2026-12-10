@@ -17,7 +17,7 @@ import Mathlib.Algebra.Polynomial.Module.FiniteDimensional
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.BilinearForm.PolynomialQuotient
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
 
