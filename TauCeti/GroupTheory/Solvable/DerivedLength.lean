@@ -28,6 +28,8 @@ off the derived length therefore carry a solvability hypothesis, while the bound
 
 ## Main results
 
+* `TauCeti.derivedSeries_succ_le_commutator`: from the first derived subgroup on, the terms of
+  the derived series lie in the commutator subgroup.
 * `TauCeti.derivedLength_le_iff`: for solvable `G`, `derivedLength G ≤ n` exactly when the `n`-th
   derived subgroup is trivial.
 * `TauCeti.derivedLength_eq_zero_iff`: the derived length vanishes exactly for trivial groups and
@@ -67,6 +69,13 @@ noncomputable def derivedLength : ℕ :=
   sInf {n | Subgroup.derivedSeries G n = ⊥}
 
 variable {G}
+
+/-- From the first derived subgroup on, the terms of the derived series of `G` lie in the
+commutator subgroup. -/
+theorem derivedSeries_succ_le_commutator (k : ℕ) :
+    Subgroup.derivedSeries G (k + 1) ≤ commutator G :=
+  (Subgroup.derivedSeries_antitone G (Nat.le_add_left 1 k)).trans_eq
+    (Subgroup.derivedSeries_one G)
 
 /-- If the `n`-th derived subgroup is trivial, then the derived length is at most `n`. -/
 theorem derivedLength_le_of_derivedSeries_eq_bot {n : ℕ}

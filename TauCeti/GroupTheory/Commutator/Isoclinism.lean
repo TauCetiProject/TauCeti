@@ -8,6 +8,7 @@ module
 public import TauCeti.GroupTheory.Commutator.Map
 public import TauCeti.GroupTheory.QuotientGroup.Prod
 public import TauCeti.GroupTheory.Solvable.DerivedLength
+import TauCeti.GroupTheory.Nilpotent.LowerCentralSeries
 
 /-!
 # Isoclinism of groups
@@ -27,6 +28,8 @@ than isomorphism: a group `G` is isoclinic to `G × A` for every commutative gro
 
 ## Main statements
 
+* `TauCeti.Isoclinism.ext_centralQuotient`: an isoclinism is determined by its isomorphism of
+  central quotients.
 * `TauCeti.Isoclinic.refl`, `TauCeti.Isoclinic.symm`, `TauCeti.Isoclinic.trans`: isoclinism is
   an equivalence relation.
 * `TauCeti.isoclinic_prod`: a group `G` is isoclinic to `G × A` for every commutative group `A`.
@@ -62,7 +65,6 @@ variable (G H K : Type*) [Group G] [Group H] [Group K]
 
 /-- An isoclinism from `G` to `H`: isomorphisms of the central quotients and of the commutator
 subgroups that are compatible with the commutator maps. -/
-@[ext]
 structure Isoclinism where
   /-- The isomorphism of the central quotients. -/
   centralQuotient : G ⧸ center G ≃* H ⧸ center H
@@ -81,6 +83,31 @@ theorem isoclinic_iff_nonempty : Isoclinic G H ↔ Nonempty (Isoclinism G H) :=
   (Iff.rfl)
 
 namespace Isoclinism
+
+variable {G H} in
+/-- Two isoclinisms with the same isomorphism of central quotients are equal: the commutator
+values `commutatorMap G x y` generate `commutator G`, and the compatibility condition fixes the
+isomorphism of commutator subgroups on them. -/
+@[ext]
+theorem ext_centralQuotient {e f : Isoclinism G H} (h : e.centralQuotient = f.centralQuotient) :
+    e = f := by
+  let φ : commutator G →* H := (commutator H).subtype.comp e.derived.toMonoidHom
+  let ψ : commutator G →* H := (commutator H).subtype.comp f.derived.toMonoidHom
+  have hle : commutator G ≤ (φ.eqLocus ψ).map (commutator G).subtype := by
+    refine (closure_range_commutatorMap (G := G)).symm.trans_le ((closure_le _).2 ?_)
+    rintro _ ⟨⟨x, y⟩, rfl⟩
+    refine ⟨commutatorMap G x y, ?_, rfl⟩
+    -- Mathlib has no membership lemma for `MonoidHom.eqLocus`: the membership is `φ x = ψ x`.
+    change φ _ = ψ _
+    simp only [φ, ψ, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, coe_subtype, e.compat,
+      f.compat, h]
+  have hd : e.derived = f.derived := MulEquiv.ext fun g ↦
+    Subtype.ext ((Subgroup.mem_map_iff_mem (commutator G).subtype_injective).1 (hle g.property))
+  rcases e with ⟨c, d, _⟩
+  rcases f with ⟨c', d', _⟩
+  cases h
+  cases hd
+  rfl
 
 /-- The identity isoclinism of `G`. -/
 @[refl]
@@ -140,6 +167,35 @@ theorem trans_derived (e : Isoclinism G H) (f : Isoclinism H K) :
     (e.trans f).derived = e.derived.trans f.derived :=
   (rfl)
 
+/-- The inverse of the inverse of an isoclinism is the isoclinism itself. -/
+@[simp]
+theorem symm_symm (e : Isoclinism G H) : e.symm.symm = e :=
+  ext_centralQuotient <| by simp
+
+variable (G) in
+/-- The inverse of the identity isoclinism is the identity isoclinism. -/
+@[simp]
+theorem refl_symm : (refl G).symm = refl G :=
+  ext_centralQuotient <| by simp
+
+/-- Composing with the identity isoclinism on the right does not change an isoclinism. -/
+@[simp]
+theorem trans_refl (e : Isoclinism G H) : e.trans (refl H) = e :=
+  ext_centralQuotient <| MulEquiv.ext fun _ ↦ rfl
+
+/-- Composing with the identity isoclinism on the left does not change an isoclinism. -/
+@[simp]
+theorem refl_trans (e : Isoclinism G H) : (refl G).trans e = e :=
+  ext_centralQuotient <| MulEquiv.ext fun _ ↦ rfl
+
+/-- An isoclinism composed with its inverse is the identity isoclinism. -/
+theorem self_trans_symm (e : Isoclinism G H) : e.trans e.symm = refl G :=
+  ext_centralQuotient <| by simp
+
+/-- The inverse of an isoclinism composed with the isoclinism is the identity isoclinism. -/
+theorem symm_trans_self (e : Isoclinism G H) : e.symm.trans e = refl H :=
+  ext_centralQuotient <| by simp
+
 /-- An isoclinism shows that its two groups are isoclinic. -/
 theorem isoclinic (e : Isoclinism G H) : Isoclinic G H :=
   isoclinic_iff_nonempty.2 ⟨e⟩
@@ -196,9 +252,7 @@ theorem coe_derived_mem_lowerCentralSeries (e : Isoclinism G H) {k : ℕ} {g : c
   | succ k ih =>
     rw [lowerCentralSeries_succ] at hg ⊢
     refine e.coe_derived_mem_commutator (fun a ha ↦ ?_) (fun b _ ↦ ?_) hg
-    · have ha₁ : a ∈ commutator G :=
-        (lowerCentralSeries_antitone ⊤ (Nat.le_add_left 1 k)).trans_eq
-          top_lowerCentralSeries_one ha
+    · have ha₁ : a ∈ commutator G := lowerCentralSeries_succ_le_commutator k ha
       exact ⟨_, ih (g := ⟨a, ha₁⟩) ha, e.centralQuotient_mk_coe ⟨a, ha₁⟩⟩
     · obtain ⟨b', hb'⟩ := QuotientGroup.mk_surjective (e.centralQuotient b)
       exact ⟨b', mem_top b', hb'.symm⟩
@@ -224,8 +278,7 @@ theorem coe_derived_mem_derivedSeries (e : Isoclinism G H) {k : ℕ} {g : commut
   | succ k ih =>
     rw [Subgroup.derivedSeries_succ] at hg ⊢
     have hK : Subgroup.derivedSeries G (k + 1) ≤ commutator G :=
-      (Subgroup.derivedSeries_antitone G (Nat.le_add_left 1 k)).trans_eq
-        (Subgroup.derivedSeries_one G)
+      derivedSeries_succ_le_commutator k
     have hmem : ∀ a ∈ Subgroup.derivedSeries G (k + 1),
         ∃ a' ∈ Subgroup.derivedSeries H (k + 1), e.centralQuotient a = a' := fun a ha ↦
       ⟨_, ih (g := ⟨a, hK ha⟩) ha, e.centralQuotient_mk_coe ⟨a, hK ha⟩⟩
@@ -246,8 +299,7 @@ theorem lowerCentralSeries_succ_eq_bot_iff (e : Isoclinism G H) (k : ℕ) :
     lowerCentralSeries (⊤ : Subgroup G) (k + 1) = ⊥ ↔
       lowerCentralSeries (⊤ : Subgroup H) (k + 1) = ⊥ :=
   Subgroup.eq_bot_iff_eq_bot_of_forall_mem_iff e.derived
-    ((lowerCentralSeries_antitone ⊤ (Nat.le_add_left 1 k)).trans_eq top_lowerCentralSeries_one)
-    ((lowerCentralSeries_antitone ⊤ (Nat.le_add_left 1 k)).trans_eq top_lowerCentralSeries_one)
+    (lowerCentralSeries_succ_le_commutator k) (lowerCentralSeries_succ_le_commutator k)
     (e.coe_derived_mem_lowerCentralSeries_iff k)
 
 /-- Isoclinic groups have the same terms of the derived series equal to `⊥`, from the second
@@ -255,10 +307,7 @@ term on. -/
 theorem derivedSeries_succ_eq_bot_iff (e : Isoclinism G H) (k : ℕ) :
     Subgroup.derivedSeries G (k + 1) = ⊥ ↔ Subgroup.derivedSeries H (k + 1) = ⊥ :=
   Subgroup.eq_bot_iff_eq_bot_of_forall_mem_iff e.derived
-    ((Subgroup.derivedSeries_antitone G (Nat.le_add_left 1 k)).trans_eq
-      (Subgroup.derivedSeries_one G))
-    ((Subgroup.derivedSeries_antitone H (Nat.le_add_left 1 k)).trans_eq
-      (Subgroup.derivedSeries_one H))
+    (derivedSeries_succ_le_commutator k) (derivedSeries_succ_le_commutator k)
     (e.coe_derived_mem_derivedSeries_iff k)
 
 end Isoclinism
@@ -312,6 +361,26 @@ theorem _root_.MulEquiv.toIsoclinism_centralQuotient (e : G ≃* H) :
 theorem _root_.MulEquiv.toIsoclinism_derived (e : G ≃* H) :
     e.toIsoclinism.derived = e.commutatorCongr :=
   (rfl)
+
+variable (G) in
+/-- The identity isomorphism induces the identity isoclinism. -/
+@[simp]
+theorem _root_.MulEquiv.toIsoclinism_refl : (MulEquiv.refl G).toIsoclinism = Isoclinism.refl G :=
+  Isoclinism.ext_centralQuotient <| by simp [QuotientGroup.congr_refl]
+
+/-- The inverse of a group isomorphism induces the inverse isoclinism. -/
+@[simp]
+theorem _root_.MulEquiv.toIsoclinism_symm (e : G ≃* H) :
+    e.symm.toIsoclinism = e.toIsoclinism.symm :=
+  Isoclinism.ext_centralQuotient <| by simp [QuotientGroup.congr_symm]
+
+/-- The composite of two group isomorphisms induces the composite isoclinism. -/
+@[simp]
+theorem _root_.MulEquiv.toIsoclinism_trans (e : G ≃* H) (f : H ≃* K) :
+    (e.trans f).toIsoclinism = e.toIsoclinism.trans f.toIsoclinism := by
+  refine Isoclinism.ext_centralQuotient (MulEquiv.ext fun x ↦ ?_)
+  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
+  simp [QuotientGroup.congr_mk]
 
 namespace Isoclinic
 
