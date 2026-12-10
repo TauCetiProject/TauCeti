@@ -134,30 +134,35 @@ def dividedPowerModuleIsoPolynomial : dividedPowerModule R n ≅
       (-2 * (n.choose 2 : ℤ)) (n.choose 2 : ℤ)).app (polynomialModule R n) ≪≫
     eqToIso (congrArg (polynomialModule R n).shiftObj (by omega))
 
+/-- Normalizing the grading preserves the underlying forward evaluation map. -/
+theorem hom_dividedPowerModuleIsoPolynomial_hom :
+    (dividedPowerModuleIsoPolynomial R n).hom.hom =
+      (dividedPowerIdealModuleIsoPolynomial R n).hom.hom := by
+  simp [dividedPowerModuleIsoPolynomial, GradedModuleCat.hom_comp,
+    GradedModuleCat.hom_shiftFunctor_map,
+    GradedModuleCat.hom_eqToHom_shiftObj (gradedPiece R n) (polynomialModule R n)
+      (by omega : -2 * (n.choose 2 : ℤ) + (n.choose 2 : ℤ) = -(n.choose 2 : ℤ))]
+
+/-- Normalizing the grading preserves the underlying inverse evaluation map. -/
+theorem hom_dividedPowerModuleIsoPolynomial_inv :
+    (dividedPowerModuleIsoPolynomial R n).inv.hom =
+      (dividedPowerIdealModuleIsoPolynomial R n).inv.hom := by
+  simp [dividedPowerModuleIsoPolynomial, GradedModuleCat.hom_comp,
+    GradedModuleCat.hom_shiftFunctor_map,
+    GradedModuleCat.hom_eqToHom_shiftObj (gradedPiece R n) (polynomialModule R n)
+      (by omega : -(n.choose 2 : ℤ) = -2 * (n.choose 2 : ℤ) + (n.choose 2 : ℤ))]
+
 @[simp]
 theorem dividedPowerModuleIsoPolynomial_hom_apply (z : dividedPowerModule R n) :
     (dividedPowerModuleIsoPolynomial R n).hom.hom z =
       (z : NilHeckeAlgebra R n) • ∏ i : Fin n, (X i : MvPolynomial (Fin n) R) ^
         (n - (i.val + 1)) := by
-  simp [dividedPowerModuleIsoPolynomial, GradedModuleCat.hom_comp,
-    GradedModuleCat.hom_shiftFunctor_map]
-  simpa only [smul_eq_polynomialRepresentation] using (LinearMap.congr_fun
-    (GradedModuleCat.hom_eqToHom_shiftObj (gradedPiece R n) (polynomialModule R n)
-      (by omega : -2 * (n.choose 2 : ℤ) + (n.choose 2 : ℤ) = -(n.choose 2 : ℤ)))
-    ((dividedPowerIdealModuleIsoPolynomial R n).hom.hom z)).trans
-      (dividedPowerIdealModuleIsoPolynomial_hom_apply z)
+  rw [hom_dividedPowerModuleIsoPolynomial_hom, dividedPowerIdealModuleIsoPolynomial_hom_apply]
 
 @[simp]
 theorem coe_dividedPowerModuleIsoPolynomial_inv_apply (f : MvPolynomial (Fin n) R) :
     ((dividedPowerModuleIsoPolynomial R n).inv.hom f : NilHeckeAlgebra R n) =
       polynomialMap R n f * dPerm Fin.revPerm * dividedPowerIdempotent R n := by
-  have h := LinearMap.congr_fun
-    (GradedModuleCat.hom_eqToHom_shiftObj (gradedPiece R n) (polynomialModule R n)
-      (by omega : -(n.choose 2 : ℤ) = -2 * (n.choose 2 : ℤ) + (n.choose 2 : ℤ))) f
-  simp only [LinearMap.id_apply] at h
-  simpa [dividedPowerModuleIsoPolynomial, GradedModuleCat.hom_comp,
-    GradedModuleCat.hom_shiftFunctor_map] using
-    (congrArg (fun g ↦ ((dividedPowerIdealModuleIsoPolynomial R n).inv.hom g :
-      NilHeckeAlgebra R n)) h).trans (coe_dividedPowerIdealModuleIsoPolynomial_inv_apply f)
+  rw [hom_dividedPowerModuleIsoPolynomial_inv, coe_dividedPowerIdealModuleIsoPolynomial_inv_apply]
 
 end TauCeti.NilHeckeAlgebra
