@@ -33,6 +33,8 @@ circle computes the higher homotopy groups of a torus.
   positive-dimensional multiplicative forms.
 * `HomotopyGroup.map_prodMk`: the map induced by a pair of continuous maps into a product is the
   product of the induced maps.
+* `HomotopyGroup.map_piMap`: the map induced by a product of continuous maps is the product of the
+  induced maps.
 * `HomotopyGroup.map_prodMk_const_map_fst`: if the homotopy group of `Y` is trivial, every
   homotopy class of `X × Y` comes from a slice `X × {y}`.
 -/
@@ -328,6 +330,37 @@ theorem piEquiv_apply (z : ∀ i, Z i) (a : HomotopyGroup N (∀ i, Z i) z) (i :
 theorem piEquiv_symm_apply (z : ∀ i, Z i) (a : ∀ i, HomotopyGroup N (Z i) (z i)) :
     (piEquiv z).symm a = pi a :=
   (rfl)
+
+section PiMap
+
+variable {X' Y' : ι → Type*} [∀ i, TopologicalSpace (X' i)] [∀ i, TopologicalSpace (Y' i)]
+
+/-- **Naturality of the product decomposition of homotopy groups.** The map induced on homotopy
+groups by a product of maps `∏ᵢ fᵢ` is, coordinatewise, the map induced by `fᵢ`. -/
+theorem piEquiv_map_piMap (f : ∀ i, C(X' i, Y' i)) (x : ∀ i, X' i)
+    (a : HomotopyGroup N (∀ i, X' i) x) :
+    piEquiv (ContinuousMap.piMap f x) (map (ContinuousMap.piMap f) rfl a) =
+      fun i ↦ map (f i) rfl (piEquiv x a i) := by
+  funext i
+  rw [piEquiv_apply, piEquiv_apply]
+  -- Both sides are induced by the map `v ↦ fᵢ (vᵢ)`, as `evalᵢ ∘ ∏ⱼ fⱼ = fᵢ ∘ evalᵢ`.
+  have h₁ := map_comp_map_of_comp_eq (N := N) (x := x) (g := ContinuousMap.eval i)
+    (f := ContinuousMap.piMap f) (h := (f i).comp (ContinuousMap.eval i)) rfl rfl rfl rfl
+  have h₂ := map_comp_map_of_comp_eq (N := N) (x := x) (g := f i) (f := ContinuousMap.eval i)
+    rfl rfl rfl rfl
+  exact (congrFun h₁ a).trans (congrFun h₂ a).symm
+
+/-- The map induced on homotopy groups by a product of maps `∏ᵢ fᵢ` is the product of the maps
+induced by the `fᵢ`, read through the product decompositions of the homotopy groups. -/
+theorem map_piMap (f : ∀ i, C(X' i, Y' i)) (x : ∀ i, X' i) :
+    map (N := N) (ContinuousMap.piMap f) (rfl : ContinuousMap.piMap f x = _) =
+      (piEquiv (ContinuousMap.piMap f x)).symm ∘
+        Pi.map (fun i ↦ map (N := N) (f i) (rfl : f i (x i) = _)) ∘ piEquiv x := by
+  funext a
+  rw [Function.comp_apply, Function.comp_apply, Equiv.eq_symm_apply, piEquiv_map_piMap]
+  rfl
+
+end PiMap
 
 /-- The homotopy group of an indexed product is a subsingleton when every factor homotopy
 group is a subsingleton. -/
