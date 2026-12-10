@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Chamber
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Germ
 import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
+import TauCeti.Geometry.ScatteringDiagram.Path.Meridian
 
 /-!
 # Paths in polyhedral complexes
@@ -56,15 +57,13 @@ theorem eventually_exists_positive_crossing {P : C.walls} {p v : V}
         WallComplement.crossings x y = {(P, 1 / 2)} := by
   have hreg : p ∉ singularSupport (fun Q : C.walls => (Q : Set V)) := by
     intro hs
-    rcases mem_singularSupport.mp hs with ⟨Q, hQ⟩ | ⟨Q, S, hne, hQ, hS⟩
-    · have hQP := C.eq_wall_of_mem_intrinsicInterior hp
-        (intrinsicFrontier_subset (C.isClosed_wall Q) hQ)
-      subst Q
-      rw [← intrinsicClosure_sdiff_intrinsicInterior] at hQ
-      exact hQ.2 hp
-    · exact hne (congrArg (fun Q : C.walls => (affineSpan ℝ (Q : Set V)).direction)
-        ((C.eq_wall_of_mem_intrinsicInterior hp hQ).trans
-          (C.eq_wall_of_mem_intrinsicInterior hp hS).symm))
+    obtain ⟨Q, hQ, hpQ⟩ := mem_support.mp (C.singularSupport_walls_subset_support_codimensionGE hs)
+    have hQP := (C.eventually_eq_of_mem_cells_codimensionGE P.property hp).self_of_nhds Q
+      (C.cells_codimensionGE_antitone (by decide : 1 ≤ 2) hQ) hpQ
+    subst Q
+    have hdimQ := (mem_cells_codimensionGE.mp hQ).2
+    have hdimP := (mem_cellsOfCodimension.mp P.property).2
+    omega
   have htrans : v ∉ (affineSpan ℝ (P : Set V)).direction := by
     rw [← hν, LinearMap.mem_ker]
     exact hv.ne'

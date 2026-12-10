@@ -107,28 +107,11 @@ namespace IsAdapted
 
 variable {D} {k : ℕ} {C : FinitePolyhedralComplex h} (A : D.IsAdapted k C)
 
-/-- Forget the extra cuts of an adapted complex to read paths in the active diagram. -/
-def pathPrefunctor : WallComplement (fun Q : C.walls => (Q : Set V)) ⥤q
+/-- Forget the extra cuts of an adapted complex to read paths in the active diagram.
+The map reduces to the wall-cover prefunctor so its projection laws apply directly. -/
+abbrev pathPrefunctor : WallComplement (fun Q : C.walls => (Q : Set V)) ⥤q
     WallComplement (D.levelSupport k) :=
   WallComplement.wallCoverPrefunctor (fun j => (D.wall j).isConvexPolyhedron.isClosed) A.wallCover
-
-/-- Forgetting the adapted cuts commutes with segment reversal. -/
-instance : A.pathPrefunctor.MapReverse := by
-  unfold pathPrefunctor
-  infer_instance
-
-/-- Forgetting the adapted cuts fixes all ambient points. -/
-@[simp]
-theorem pathPrefunctor_obj_val (x : WallComplement (fun Q : C.walls => (Q : Set V))) :
-    (A.pathPrefunctor.obj x).val = x.val :=
-  WallComplement.wallCoverPrefunctor_obj_val _ _ x
-
-/-- Forgetting the adapted cuts fixes the ambient vertex list. -/
-theorem vertices_pathPrefunctor {x y : WallComplement (fun Q : C.walls => (Q : Set V))}
-    (p : AdmissiblePLPath x y) :
-    (A.pathPrefunctor.mapPath p).vertices.map WallComplement.val =
-      p.vertices.map WallComplement.val :=
-  WallComplement.vertices_wallCoverPrefunctor _ _ p
 
 /-- The chamber of an allowed point is the full cell containing it in its interior. -/
 def chamber (x : WallComplement (fun Q : C.walls => (Q : Set V))) : C.cellsOfCodimension 0 :=
@@ -225,7 +208,7 @@ theorem exists_segment_pathProduct_eq_one_of_chamber_eq
   apply WallComplement.segmentPathProduct_eq_one_of_forall_notMem_of_ne_one
   intro z hz j _ hj
   obtain ⟨Q, hzQ, _, _⟩ := A.wallCover j z hj
-  exact hf Q (by simpa only [pathPrefunctor_obj_val] using hz) hzQ
+  exact hf Q (by simpa only [WallComplement.wallCoverPrefunctor_obj_val] using hz) hzQ
 
 /-- If the diagram is consistent at a lower cutoff, projection to that cutoff
 gives the same product for all adapted paths with common endpoints. -/
