@@ -87,14 +87,8 @@ theorem borderedMinors_eq_smul_schurCompl {M : Matrix (m ⊕ n) (m ⊕ n) R}
       (Sum.elim Sum.inl fun _ : Unit => Sum.inr j) = fromBlocks A (B.submatrix id fun _ => j)
         (C.submatrix (fun _ => i) id) (D.submatrix (fun _ : Unit => i) fun _ : Unit => j) := by
     ext (_ | _) (_ | _) <;> simp
-  have hschur : D.submatrix (fun _ : Unit => i) (fun _ : Unit => j) -
-      C.submatrix (fun _ : Unit => i) id * A⁻¹ * B.submatrix id (fun _ : Unit => j) =
-      (D - C * A⁻¹ * B).submatrix (fun _ => i) fun _ => j := by
-    ext
-    simp [Matrix.mul_apply]
-  rw [borderedMinors_apply, hsub, det_eq_det_toBlocks₁₁_mul_det_schurCompl (by simpa using h),
-    toBlocks_fromBlocks₁₁, schurCompl_fromBlocks, hschur,
-    det_unique ((D - C * A⁻¹ * B).submatrix _ _), Matrix.smul_apply, smul_eq_mul, submatrix_apply]
+  rw [borderedMinors_apply, hsub, det_eq_det_toBlocks₁₁_mul_det_schurCompl (by simpa using h)]
+  simp [Matrix.mul_apply]
 
 variable [Fintype n] [DecidableEq n]
 
