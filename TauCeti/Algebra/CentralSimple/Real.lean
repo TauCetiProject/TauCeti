@@ -447,6 +447,7 @@ No centrality is assumed; when the centre is known to be `ℝ`,
 theorem nonempty_algEquiv_real_or_complex_or_quaternion (D : Type*) [DivisionRing D]
     [Algebra ℝ D] [FiniteDimensional ℝ D] :
     Nonempty (D ≃ₐ[ℝ] ℝ) ∨ Nonempty (D ≃ₐ[ℝ] ℂ) ∨ Nonempty (D ≃ₐ[ℝ] ℍ[ℝ]) := by
+  -- The centre of a division ring is a field; Mathlib has this instance for `Subring.center` only.
   let _ : Field (Subalgebra.center ℝ D) := inferInstanceAs (Field (Subring.center D))
   rcases _root_.Real.nonempty_algEquiv_or (Subalgebra.center ℝ D) with he | he
   · -- The centre is `ℝ`: every central element `x` is the real scalar `e x`.
