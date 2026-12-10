@@ -13,7 +13,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 /-!
 # Estimates for the power nonlinearity
 
-The function `TauCeti.NLW.powerNonlinearity μ p`, `N(z) = μ |z|^{p-1} z`, occurs in both
+The function `TauCeti.Semilinear.powerNonlinearity μ p`, `N(z) = μ |z|^{p-1} z`, occurs in both
 semilinear wave equations and nonlinear Schrödinger equations (with `p = α + 1`).
 For `p ≥ 1` we prove continuous real differentiability, compute the derivative and establish
 the pointwise estimate
@@ -21,8 +21,8 @@ the pointwise estimate
 Hölder's inequality controls `N(f) - N(g)` in `L^{r/p}` by `f - g` in `L^r`, for `r ≥ 1`.
 In particular, `r = p + 1` gives the dual-space estimate used in the Duhamel contraction.
 These estimates allow the nonlinear term in Duhamel's formula to be treated by contraction.
-The exact norm formula `TauCeti.NLW.eLpNorm_powerNonlinearity` also gives the mapping property
-`L^{sp} → L^s` (`TauCeti.NLW.memLp_powerNonlinearity`).
+The exact norm formula `TauCeti.Semilinear.eLpNorm_powerNonlinearity` also gives the mapping
+property `L^{sp} → L^s` (`TauCeti.Semilinear.memLp_powerNonlinearity`).
 
 The nonlinearity is parametrised by the exponent `p` of `μ|z|^{p-1}z`; the Schrödinger
 power `α > 0` corresponds to `p = α + 1 > 1`. All Lebesgue estimates below hold on an arbitrary
@@ -41,7 +41,7 @@ noncomputable section
 open MeasureTheory
 open scoped ENNReal InnerProductSpace
 
-namespace TauCeti.NLW
+namespace TauCeti.Semilinear
 
 variable {μ p : ℝ}
 
@@ -205,4 +205,4 @@ theorem eLpNorm_powerNonlinearity_sub_le_dual (μ : ℝ) (hp : 1 ≤ p)
 
 end Lebesgue
 
-end TauCeti.NLW
+end TauCeti.Semilinear

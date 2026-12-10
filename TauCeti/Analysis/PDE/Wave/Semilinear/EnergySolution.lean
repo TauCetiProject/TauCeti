@@ -33,7 +33,7 @@ energy space `H¹ × L²` are pairs `(u, v)` of curves in `L²(E, ℂ)` on a tim
 
   `⟪φ, v(t)⟫ = ⟪φ, v(0)⟫ + ∫₀ᵗ (⟪Δφ, u(s)⟫ - m²⟪φ, u(s)⟫ - ∫ ⟪φ(x), N(u(s, x))⟫ dx) ds`,
 
-  where `N(z) = μ|z|^{p-1}z` is the power nonlinearity (`TauCeti.NLW.powerNonlinearity`).
+  where `N(z) = μ|z|^{p-1}z` is the power nonlinearity (`TauCeti.Semilinear.powerNonlinearity`).
 
 When the forcing `G(t) = -m²u(t) - μ|u(t)|^{p-1}u(t)` is a continuous curve in `L²`, the last
 condition says exactly that `u` is given by Duhamel's formula
@@ -113,7 +113,7 @@ end Exponent
 
 end NLW
 
-open NLW
+open NLW Semilinear
 
 /-! ### Energy-class solutions -/
 
@@ -131,7 +131,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   `q = 2(d + 1)/(d - 2)` (`TauCeti.NLW.strichartzExponent`);
 * for every Schwartz function `φ` and `t ∈ [0, T)`,
   `⟪φ, v(t)⟫ = ⟪φ, v(0)⟫ + ∫₀ᵗ (⟪Δφ, u(s)⟫ - m²⟪φ, u(s)⟫ - ∫ ⟪φ(x), N(u(s, x))⟫ dx) ds`,
-  where `N(z) = μ|z|^{p-1}z` (`TauCeti.NLW.powerNonlinearity`).
+  where `N(z) = μ|z|^{p-1}z` (`TauCeti.Semilinear.powerNonlinearity`).
 
 The inner integral over `E` is a Bochner integral, which is `0` where `⟪φ, μ|u(s)|^{p-1}u(s)⟫` is
 not integrable. For `u(s) ∈ H¹` and powers `p` up to the energy-critical power `(d + 2)/(d - 2)`

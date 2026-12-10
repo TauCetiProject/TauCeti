@@ -11,7 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 /-!
 # The power nonlinearity
 
-The function `TauCeti.NLW.powerNonlinearity μ p`, given by `μ |z|^{p-1} z`, is shared by
+The function `TauCeti.Semilinear.powerNonlinearity μ p`, given by `μ |z|^{p-1} z`, is shared by
 semilinear wave equations and nonlinear Schrödinger equations. This module defines it and
 records its norm, vanishing values, scalar-multiplication form and linear endpoint, without
 importing either equation's solution theory.
@@ -21,7 +21,7 @@ public section
 
 noncomputable section
 
-namespace TauCeti.NLW
+namespace TauCeti.Semilinear
 
 /-- The **power nonlinearity** `μ|z|^{p-1}z` of semilinear wave and nonlinear Schrödinger
 equations. For `μ > 0` it is defocusing and for `μ < 0` focusing. -/
@@ -62,4 +62,4 @@ theorem powerNonlinearity_one (μ : ℝ) (z : ℂ) :
     powerNonlinearity μ 1 z = μ • z := by
   simp [powerNonlinearity_eq_smul]
 
-end TauCeti.NLW
+end TauCeti.Semilinear
