@@ -13,13 +13,13 @@ public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasur
 A function into a finite product of topological spaces is (a.e.) strongly measurable as soon as
 each of its coordinates is: the coordinatewise approximating simple functions assemble into simple
 functions with values in the product. This is the strong-measurability analogue of
-`measurable_pi_lambda`, and needs no second countability of the factors.
+`Measurable.of_eval`, and needs no second countability of the factors.
 
 ## Main results
 
-* `MeasureTheory.stronglyMeasurable_pi_lambda`: coordinatewise strong measurability implies strong
+* `MeasureTheory.StronglyMeasurable.of_eval`: coordinatewise strong measurability implies strong
   measurability.
-* `MeasureTheory.aestronglyMeasurable_pi_lambda`: the same for a.e. strong measurability.
+* `MeasureTheory.AEStronglyMeasurable.of_eval`: the same for a.e. strong measurability.
 -/
 
 public section
@@ -30,7 +30,7 @@ variable {α ι : Type*} [Finite ι] {E : ι → Type*} [∀ i, TopologicalSpace
 
 /-- A function into a finite product of topological spaces is strongly measurable when each of its
 coordinates is. -/
-theorem stronglyMeasurable_pi_lambda {m : MeasurableSpace α} (f : α → ∀ i, E i)
+theorem StronglyMeasurable.of_eval {m : MeasurableSpace α} {f : α → ∀ i, E i}
     (hf : ∀ i, StronglyMeasurable fun a ↦ f a i) : StronglyMeasurable f := by
   refine ⟨fun n ↦ ⟨fun a i ↦ (hf i).approx n a, fun x ↦ ?_, ?_⟩,
     fun a ↦ tendsto_pi_nhds.2 fun i ↦ (hf i).tendsto_approx a⟩
@@ -45,10 +45,10 @@ theorem stronglyMeasurable_pi_lambda {m : MeasurableSpace α} (f : α → ∀ i,
 
 /-- A function into a finite product of topological spaces is a.e. strongly measurable when each
 of its coordinates is. -/
-theorem aestronglyMeasurable_pi_lambda {_ : MeasurableSpace α} {μ : Measure α}
-    (f : α → ∀ i, E i) (hf : ∀ i, AEStronglyMeasurable (fun a ↦ f a i) μ) :
+theorem AEStronglyMeasurable.of_eval {_ : MeasurableSpace α} {μ : Measure α}
+    {f : α → ∀ i, E i} (hf : ∀ i, AEStronglyMeasurable (fun a ↦ f a i) μ) :
     AEStronglyMeasurable f μ :=
-  ⟨fun a i ↦ (hf i).mk _ a, stronglyMeasurable_pi_lambda _ fun i ↦ (hf i).stronglyMeasurable_mk,
+  ⟨fun a i ↦ (hf i).mk _ a, .of_eval fun i ↦ (hf i).stronglyMeasurable_mk,
     (ae_all_iff.2 fun i ↦ (hf i).ae_eq_mk).mono fun _ ha ↦ funext ha⟩
 
 end MeasureTheory

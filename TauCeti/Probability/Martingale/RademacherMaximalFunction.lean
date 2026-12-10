@@ -139,7 +139,7 @@ theorem stronglyMeasurable_rademacherMaximalFunction
     (hf : ∀ j ≤ N, StronglyMeasurable (f j)) :
     StronglyMeasurable (rademacherMaximalFunction 𝕜 f N) :=
   (continuous_rademacherMaximalNorm 𝕜).comp_stronglyMeasurable <|
-    stronglyMeasurable_pi_lambda _ fun j ↦ hf j (Nat.le_of_lt_succ j.isLt)
+    StronglyMeasurable.of_eval fun j ↦ hf j (Nat.le_of_lt_succ j.isLt)
 
 /-- The Rademacher maximal function of a.e. strongly measurable functions is a.e. strongly
 measurable. -/
@@ -147,7 +147,7 @@ theorem aestronglyMeasurable_rademacherMaximalFunction
     (hf : ∀ j ≤ N, AEStronglyMeasurable (f j) μ) :
     AEStronglyMeasurable (rademacherMaximalFunction 𝕜 f N) μ :=
   (continuous_rademacherMaximalNorm 𝕜).comp_aestronglyMeasurable <|
-    aestronglyMeasurable_pi_lambda _ fun j ↦ hf j (Nat.le_of_lt_succ j.isLt)
+    AEStronglyMeasurable.of_eval fun j ↦ hf j (Nat.le_of_lt_succ j.isLt)
 
 end SeminormedAddCommGroup
 
