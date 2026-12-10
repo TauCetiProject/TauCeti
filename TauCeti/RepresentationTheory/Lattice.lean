@@ -260,4 +260,25 @@ instance Subrepresentation.isFullLattice_prod
 
 end FullLatticeProd
 
+universe u in
+/-- **A finite-dimensional representation admits a free finite lattice on a separate
+carrier.** For a finite-dimensional representation `ρ` of a finite monoid `G` over the
+fraction field `K` of a principal ideal domain `O`, there is a finite free `O`-module `L`
+carrying a representation `ρL` of `G` whose scalar extension to `K` is equivalent to `ρ`:
+take a `G`-stable full lattice in `ρ` (`TauCeti.exists_isFullLattice_subrepresentation`) and
+use its own carrier, which recovers `ρ` by `Subrepresentation.rationalizationEquiv`. -/
+theorem TauCeti.exists_free_lattice_equiv [IsDomain O] [IsPrincipalIdealRing O]
+    {K : Type u} [Field K] [Algebra O K] [IsFractionRing O K] [Finite G]
+    {V : Type u} [AddCommGroup V] [Module K V] [Module O V] [IsScalarTower O K V]
+    [FiniteDimensional K V] (ρ : Representation K G V) :
+    ∃ (L : Type u) (_ : AddCommGroup L) (_ : Module O L) (_ : Module.Finite O L)
+      (_ : Module.Free O L) (_ : Module.IsTorsionFree O L) (ρL : Representation O G L),
+      Nonempty ((Representation.baseChange K ρL).Equiv ρ) := by
+  obtain ⟨L, hfull⟩ := TauCeti.exists_isFullLattice_subrepresentation (O := O) K ρ
+  have : L.toSubmodule.IsFullLattice K := hfull
+  have : Module.IsTorsionFree O V := .trans_faithfulSMul O K V
+  have : Module.Finite O L.toSubmodule := Submodule.IsLattice.finite K L.toSubmodule
+  exact ⟨L.toSubmodule, inferInstance, inferInstance, inferInstance, inferInstance,
+    inferInstance, L.toRepresentation, ⟨L.rationalizationEquiv⟩⟩
+
 end StableLattice
