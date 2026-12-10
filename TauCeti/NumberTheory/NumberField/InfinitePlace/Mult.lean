@@ -40,6 +40,7 @@ The same grouping applies to the complex embeddings of a single number field: an
 ## Main results
 
 * `NumberField.InfinitePlace.mem_placesOver`: `w ∈ v.placesOver L ↔ w.LiesOver v`.
+* `NumberField.InfinitePlace.mult_dvd_mult_of_liesOver`: `m_v ∣ m_w` for `w ∣ v`.
 * `NumberField.InfinitePlace.prod_placesOver_pow_mult_eq_apply_norm`:
   `∏_{w ∣ v} w(y) ^ m_w = v(N_{L/K} y) ^ m_v`.
 * `NumberField.InfinitePlace.sum_mult_eq_mult_mul_finrank`: `∑_{w ∣ v} m_w = m_v [L : K]`.
@@ -70,6 +71,15 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L]
 theorem mem_placesOver {v : InfinitePlace K} {w : InfinitePlace L} :
     w ∈ v.placesOver L ↔ w.LiesOver v :=
   Iff.rfl
+
+/-- The multiplicity of an infinite place divides the multiplicity of every infinite place above
+it: a complex place has only complex places above it. -/
+theorem mult_dvd_mult_of_liesOver (w : InfinitePlace L) (v : InfinitePlace K) [w.LiesOver v] :
+    v.mult ∣ w.mult := by
+  have h := mult_comap_le (algebraMap K L) w
+  rw [LiesOver.comap_eq w v] at h
+  unfold mult at h ⊢
+  split_ifs at h ⊢ <;> simp_all
 
 /-! ### Infinite places above a place of an arbitrary field -/
 
