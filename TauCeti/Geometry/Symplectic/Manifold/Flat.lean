@@ -66,10 +66,6 @@ skew-adjoint everywhere without changing that value.
 * `TauCeti.SmoothTwoForm.isNondegenerate_iff_isInvertible_flat`,
   `TauCeti.SmoothTwoForm.isInvertible_flat_iff`: nondegeneracy is invertibility of the flat maps,
   globally and at each point, in finite dimensions.
-* `TauCeti.SmoothTwoForm.isOpen_setOf_nondegenerate_bilinFormAt`,
-  `TauCeti.SmoothTwoForm.isOpen_setOf_forall_nondegenerate`: in finite dimensions, the points at
-  which a two-form, or the whole segment `σ₀ + s (σ₁ - σ₀)`, `s ∈ [0, 1]`, of two-forms, is
-  nondegenerate form an open set.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.surjective_of_eval₂_map`: a linear map between tangent
   spaces preserving a nondegenerate form is surjective, in finite dimensions.
 * `TauCeti.SmoothTwoForm.flat_const_apply_apply`,
@@ -295,34 +291,6 @@ theorem isOpen_setOf_nondegenerate_bilinFormAt [FiniteDimensional ℝ E] (σ : S
     IsOpen {x | (σ.bilinFormAt x).Nondegenerate} := by
   simp_rw [← isInvertible_flat_iff]
   exact Continuous.isOpen_setOf_clm_bundle_isInvertible σ.contMDiff_flat.continuous
-
-/-- In finite dimensions, the points at which the whole path `σ₀ + s (σ₁ - σ₀)`, `s ∈ [0, 1]`, of
-two-forms is nondegenerate form an open set. The flat maps `σ₀♭ + s (σ₁ - σ₀)♭` of the path depend
-continuously on the point and the parameter, so they are invertible on an open set of pairs, and
-compactness of `[0, 1]` makes the points over which it contains the whole interval open. -/
-theorem isOpen_setOf_forall_nondegenerate [FiniteDimensional ℝ E] (σ₀ σ₁ : SmoothTwoForm I M) :
-    IsOpen {x | ∀ s ∈ Set.Icc (0 : ℝ) 1, ((σ₀ + s • (σ₁ - σ₀)).bilinFormAt x).Nondegenerate} := by
-  have hflat (s : ℝ) (x : M) :
-      (σ₀ + s • (σ₁ - σ₀)).flat x = σ₀.flat x + s • (σ₁ - σ₀).flat x := by
-    -- `flatL` is typed over the model space `E`, so its linearity applies up to unfolding
-    -- `TangentSpace`.
-    simp only [flat_def, Submodule.coe_add, Submodule.coe_smul, Submodule.coe_sub, Pi.add_apply,
-      Pi.smul_apply, Pi.sub_apply]
-    exact (map_add _ _ _).trans (congrArg _ (map_smul _ _ _))
-  have hϕ : Continuous fun p : M × ℝ ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-      (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) p.1
-      (σ₀.flat p.1 + p.2 • (σ₁ - σ₀).flat p.1) :=
-    ((σ₀.contMDiff_flat.comp contMDiff_fst).add_sectionAlong
-      (contMDiff_snd.smul_totalSpace ((σ₁ - σ₀).contMDiff_flat.comp contMDiff_fst))).continuous
-  -- The bundles and the base map are given explicitly: unification would otherwise read the
-  -- section along the identity of `M`.
-  have hO := Continuous.isOpen_setOf_clm_bundle_isInvertible (𝕜 := ℝ) (F₁ := E)
-    (F₂ := E →L[ℝ] ℝ) (E₁ := TangentSpace I) (E₂ := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)
-    (b := Prod.fst) (ϕ := fun p : M × ℝ ↦ σ₀.flat p.1 + p.2 • (σ₁ - σ₀).flat p.1) hϕ
-  simp_rw [← isInvertible_flat_iff, hflat]
-  refine isOpen_iff_mem_nhds.2 fun x hx ↦ ?_
-  exact isCompact_Icc.eventually_forall_of_forall_eventually fun s hs ↦
-    hO.mem_nhds (x := (x, s)) (hx s hs)
 
 /-- The flat maps of a nondegenerate two-form on a finite-dimensional manifold are invertible. -/
 theorem IsNondegenerate.isInvertible_flat [FiniteDimensional ℝ E] (h : σ.IsNondegenerate)

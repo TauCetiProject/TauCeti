@@ -241,9 +241,9 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
   have hσSG (g : G) : mpullback J J (gS g) σS.val = σS.val :=
     (mpullback_smul_subtype_source hθG hσ₂G Ψ hΨS hΨG g (hS₀ g)).2
   have hθSG' (g : G) : SmoothForm.mpullback (gS g) (gS g).contMDiff θS = θS :=
-    (SmoothForm.mpullback_eq_self_iff _).2 (hθSG g)
+    Subtype.ext ((SmoothForm.coe_mpullback _ _ _).trans (hθSG g))
   have hσSG' (g : G) : SmoothForm.mpullback (gS g) (gS g).contMDiff σS = σS :=
-    (SmoothForm.mpullback_eq_self_iff _).2 (hσSG g)
+    Subtype.ext ((SmoothForm.coe_mpullback _ _ _).trans (hσSG g))
   have hgg (g : G) (x : S₀) : gS g⁻¹ (gS g x) = x := Subtype.ext (by rw [hgS, hgS, inv_smul_smul])
   -- The path `θ + s (Ψ^* σ₂ - θ)` is nondegenerate at `y₀`, where `Ψ^* σ₂ = θ`, and its
   -- nondegeneracy is invariant.
@@ -265,10 +265,10 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
       (by rw [map_add, map_smul, map_sub, hθSG', hσSG']) x
   -- A neighbourhood of `y₀` in `Y` on which the path is nondegenerate, and inside it a smaller
   -- one `W₀` stable under the homotopy.
-  set NS : Set S₀ := {x | ∀ s ∈ Icc (0 : ℝ) 1, ((θS + s • (σS - θS)).bilinFormAt x).Nondegenerate}
+  obtain ⟨NS, hNS, hx₀NS, hndNS⟩ := exists_isOpen_forall_nondegenerate (σ₀ := θS) (σ₁ := σS)
+    (isCompact_singleton (x := x₀)) fun x hx s _ ↦ (mem_singleton_iff.1 hx) ▸ hnd₀ s
   obtain ⟨W₀, hW₀, hy₀W₀, hW₀N, hW₀S⟩ := hSnhds _
-    ((S₀.isOpen.isOpenMap_subtypeVal NS (isOpen_setOf_forall_nondegenerate θS σS)).mem_nhds
-      ⟨x₀, fun s _ ↦ hnd₀ s, rfl⟩)
+    ((S₀.isOpen.isOpenMap_subtypeVal NS hNS).mem_nhds ⟨x₀, hx₀NS (mem_singleton x₀), rfl⟩)
   -- Its saturation `W` is open, invariant, stable under the homotopy and inside the source of `Ψ`.
   have : ContinuousSMul G Y := ContMDiffSMul.continuousSMul (I := I) (I' := J) ∞
   set W : Set Y := (univ : Set G) • W₀
@@ -294,7 +294,7 @@ theorem exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq
     obtain ⟨g, hg⟩ := (hW _).1 hx
     obtain ⟨x', hx', hxx'⟩ := hW₀N hg
     have h : x' = gS g x := Subtype.ext (by rw [hxx', hgS])
-    exact (hndG g x s).1 (h ▸ hx' s hs)
+    exact (hndG g x s).1 (h ▸ hndNS x' hx' s hs)
   -- The homotopy restricts to `W'`, where it gives an invariant primitive of `Ψ^* σ₂ - θ`. By its
   -- definition, the value of `SW` is `S t` of the underlying point of `Y`.
   let SW : W' × Icc (0 : ℝ) 1 → W' := fun p ↦

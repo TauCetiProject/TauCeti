@@ -221,10 +221,13 @@ private theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_of_properSMul
   have hinv := Ψ.isInvertible_mfderiv (by simp) hsrc
   have hndΩ := (SmoothTwoForm.nondegenerate_bilinFormAt_iff_of_eval₂_mfderiv_eq
     ⟨hinv.injective, hinv.surjective⟩ (hΨσ 1)).2 (hy₀ ▸ hnd)
+  have hσG (g : G) : mpullback IM IM (g • ·) σ.val = σ.val :=
+    (SmoothForm.coe_mpullback _ _ _).symm.trans (congrArg Subtype.val (hσ g))
   have hΩG (g : G) : mpullback QY QY (g • ·)
       (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ).val =
         (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ).val :=
-    (SmoothForm.mpullback_eq_self_iff _).1 (mpullback_smul_balancedProductInducedForm g)
+    (SmoothForm.coe_mpullback _ _ _).symm.trans
+      (congrArg Subtype.val (mpullback_smul_balancedProductInducedForm g))
   -- Moser's argument along the zero orbit corrects `Ψ` to an equivariant partial diffeomorphism
   -- pulling `σ` back to `Ω` on its whole invariant source, with the differential of `Ψ` at `y₀`.
   -- The homotopy onto the zero orbit is the fibre scaling `[g, z] ↦ [g, t • z]`.
@@ -234,9 +237,8 @@ private theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_of_properSMul
   have hSy₀ := BalancedProduct.fiberScaling_mk_zero (K := K) (V := StrongDual ℝ 𝔪 × V)
   obtain ⟨Ψ', hΨ'0, hΨ'd, hΨ'G, hΨ'σ⟩ :=
     SmoothTwoForm.exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq (I := I)
-      (isClosed_balancedProductInducedForm (isClosed_localModelForm (𝔪 := 𝔪) ωV)) hΩG hσc
-      (fun g ↦ (SmoothForm.mpullback_eq_self_iff _).1 (hσ g)) Ψ hsrcG (fun g y _ ↦ hΨG g y) hsrc
-      hndΩ (hΨσ 1)
+      (isClosed_balancedProductInducedForm (isClosed_localModelForm (𝔪 := 𝔪) ωV)) hΩG hσc hσG
+      Ψ hsrcG (fun g y _ ↦ hΨG g y) hsrc hndΩ (hΨσ 1)
       (fun t ↦ BalancedProduct.fiberScaling (V := StrongDual ℝ 𝔪 × V) K t)
       BalancedProduct.contMDiff_fiberScaling_prod (congrFun hS1) hS0 hSG (fun t ↦ hSy₀ t _)
       fun _ hW ↦ BalancedProduct.exists_isOpen_subset_fiberScaling_mem hW
