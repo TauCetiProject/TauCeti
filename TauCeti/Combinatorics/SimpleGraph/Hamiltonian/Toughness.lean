@@ -17,8 +17,9 @@ we bound the component count of the induced complement of a vertex set in
 `SimpleGraph.IsHamiltonian.card_connectedComponent_induce_compl_le`.
 
 If deleting a vertex leaves a Hamiltonian graph, deleting a larger set containing that vertex
-leaves fewer components than deleted vertices. Thus a finite graph all of whose single-vertex
-deletions are Hamiltonian is 1-tough, even when the graph itself is not Hamiltonian.
+leaves fewer components than deleted vertices. If every single-vertex deletion of a finite graph
+is Hamiltonian, deleting any nonempty vertex set leaves at most as many components as deleted
+vertices.
 
 ## References
 
