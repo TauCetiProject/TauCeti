@@ -112,15 +112,18 @@ precomposition of points. -/
   obj T := AddCommGrpCat.of (BalancedTensorProduct ℤ O M ((pointsModule ρ).obj T))
   map f := AddCommGrpCat.ofHom (lTensor ℤ M ((pointsModule ρ).map f).hom).toAddMonoidHom
   map_id T := by
-    ext x
-    induction x using induction_on with
-    | ht m n => simp
-    | ha x y hx hy => simp_all
+    ext
+    simp
   map_comp f g := by
-    ext x
-    induction x using induction_on with
-    | ht m n => simp
-    | ha x y hx hy => simp_all
+    ext
+    simp [lTensor_comp]
+
+/-- The value of the Serre tensor presheaf at `T` is the balanced tensor product
+`M ⊗_O Hom_S(T, A)`. -/
+theorem serreTensorPresheaf_obj (T : (Over S)ᵒᵖ) :
+    (serreTensorPresheaf ρ M).obj T =
+      AddCommGrpCat.of (BalancedTensorProduct ℤ O M ((pointsModule ρ).obj T)) :=
+  (rfl)
 
 open BalancedTensorProduct in
 /-- A morphism acts on a pure tensor `m ⊗ x` of the Serre tensor presheaf through its action on the
@@ -192,6 +195,18 @@ noncomputable def serreTensorPointsEquiv (T : Over S) :
     Additive (T ⟶ (serreTensor ρ M).toOver) ≃+
       BalancedTensorProduct ℤ O M ((pointsModule ρ).obj (op T)) :=
   ((serreTensorIso ρ M).app (op T)).addGroupIsoToAddEquiv
+
+/-- The identification `serreTensorPointsEquiv` is the component of `serreTensorIso` at `T`. -/
+theorem serreTensorPointsEquiv_apply (T : Over S) (x : Additive (T ⟶ (serreTensor ρ M).toOver)) :
+    serreTensorPointsEquiv ρ M T x = ((serreTensorIso ρ M).hom.app (op T)).hom x :=
+  (rfl)
+
+/-- The inverse of `serreTensorPointsEquiv` is the inverse of the component of `serreTensorIso` at
+`T`. -/
+theorem serreTensorPointsEquiv_symm_apply (T : Over S)
+    (z : BalancedTensorProduct ℤ O M ((pointsModule ρ).obj (op T))) :
+    (serreTensorPointsEquiv ρ M T).symm z = ((serreTensorIso ρ M).inv.app (op T)).hom z :=
+  (rfl)
 
 open BalancedTensorProduct in
 /-- The identification `serreTensorPointsEquiv` is natural: precomposing a point of `M ⊗_O A` with

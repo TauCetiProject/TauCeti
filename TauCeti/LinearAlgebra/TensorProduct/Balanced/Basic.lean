@@ -278,6 +278,17 @@ def lTensor [Module k A] [IsScalarTower k A N] [IsScalarTower k A N'] (g : N →
 theorem lTensor_tmul [Module k A] [IsScalarTower k A N] [IsScalarTower k A N']
     (g : N →ₗ[A] N') (m : M) (n : N) : lTensor k M g (tmul k A m n) = tmul k A m (g n) := (rfl)
 
+@[simp]
+theorem lTensor_id [Module k A] [IsScalarTower k A N] :
+    lTensor k M (LinearMap.id : N →ₗ[A] N) = LinearMap.id :=
+  hom_ext fun _ _ ↦ rfl
+
+/-- Tensoring on the left respects composition of `A`-linear maps. -/
+theorem lTensor_comp [Module k A] [IsScalarTower k A N] [IsScalarTower k A N']
+    [IsScalarTower k A N''] (g : N →ₗ[A] N') (g' : N' →ₗ[A] N'') :
+    lTensor k M (g' ∘ₗ g) = lTensor k M g' ∘ₗ lTensor k M g :=
+  hom_ext fun _ _ ↦ rfl
+
 variable (k N) in
 /-- Tensoring an `Aᵐᵒᵖ`-linear map `f` on the right with `N`: the map `f ⊗ 1`. -/
 def rTensor [Module k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k Aᵐᵒᵖ M']

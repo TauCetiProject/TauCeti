@@ -212,6 +212,13 @@ lemma prodPointsAddEquiv_apply (A B : AbelianScheme S) (T : Over S)
       (.ofMul (x.toMul ≫ fst A.toOver B.toOver), .ofMul (x.toMul ≫ snd A.toOver B.toOver)) := by
   simp [prodPointsAddEquiv]
 
+/-- A pair of points of `A` and `B` corresponds to the point of `A ×_S B` that they lift to. -/
+@[simp]
+lemma prodPointsAddEquiv_symm_apply (A B : AbelianScheme S) (T : Over S)
+    (p : Additive (T ⟶ A.toOver) × Additive (T ⟶ B.toOver)) :
+    (prodPointsAddEquiv A B T).symm p = .ofMul (lift p.1.toMul p.2.toMul) := by
+  simp [prodPointsAddEquiv]
+
 /-! ### Base change of products -/
 
 /-- The comparison `(A ×_S B)_T ⟶ A_T ×_T B_T` is the pairing of the images of the two

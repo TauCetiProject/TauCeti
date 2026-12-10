@@ -133,6 +133,9 @@ private theorem powSuccAddEquiv_apply (A B : AbelianScheme S) {n : ℕ}
     powSuccAddEquiv A B e T x = Fin.cons (α := fun _ ↦ (yonedaAddGrp.obj A).obj T)
       (.ofMul (Additive.toMul x ≫ fst A.toOver B.toOver))
       ((e.hom.app T).hom (.ofMul (Additive.toMul x ≫ snd A.toOver B.toOver))) :=
+  -- `powSuccAddEquiv` is a composite of `AddEquiv`s whose last factor is a structure built from
+  -- `Fin.consEquiv`, so its value is `Fin.cons` of the two components of `prodPointsAddEquiv` by
+  -- unfolding; `simp [powSuccAddEquiv]` does not see through that structure.
   congrArg (fun p : Additive (T.unop ⟶ A.toOver) × Additive (T.unop ⟶ B.toOver) ↦
       Fin.cons (α := fun _ ↦ (yonedaAddGrp.obj A).obj T) p.1 ((e.hom.app T).hom p.2))
     (prodPointsAddEquiv_apply A B T.unop x)
@@ -146,6 +149,10 @@ private theorem powSuccAddEquiv_naturality (A B : AbelianScheme S) {n : ℕ}
   rw [powSuccAddEquiv_apply, powSuccAddEquiv_apply]
   -- Both entries are compared through the precomposition action of `f` on points, which holds
   -- by associativity of composition and, for the last `n` entries, by naturality of `e`.
+  -- The entries are terms of `Additive (T ⟶ A)` read in the carriers of `yonedaAddGrp`, which agree
+  -- only after unfolding `yonedaAddGrp`; the goal is not type-correct at reducible transparency, so
+  -- `rw`/`simp` with `Fin.cons_zero`, `Fin.cons_succ` cannot match and the branches are closed by
+  -- terms checked up to that unfolding.
   refine funext (Fin.cases ?_ fun j ↦ ?_)
   · exact congrArg Additive.ofMul (Category.assoc f.unop (Additive.toMul x) (fst A.toOver B.toOver))
   · exact (congrArg (fun y ↦ (e.hom.app T').hom y j) (congrArg Additive.ofMul
