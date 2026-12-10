@@ -10,10 +10,11 @@ import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Topology.Algebra.Group.Units
 
 /-!
-# Decay mass on complex unitary matrix groups
+# Decay mass on indefinite unitary groups
 
-The mass of a power-decaying majorant on a complex unitary group is bounded by the volume
-of the operator-norm unit ball about the identity times an explicit constant.
+For a complex sesquilinear form with unitary Gram matrix `J`, the mass of a power-decaying
+majorant on `Matrix.unitaryGroupOf J` is bounded by the volume of the operator-norm unit ball
+about the identity times an explicit constant. This includes the groups `U(p, q)`.
 
 The majorant `D * (2 / ‖g‖) ^ A` follows the one-place factor in
 `New.Exchange.integral_typeKernelMajorant_le`, used to undo smoothing in
@@ -33,9 +34,10 @@ namespace Matrix.unitaryGroupOf
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- The one-place mass of the majorant `D * (2 / ‖g‖) ^ A` on a complex unitary matrix group.
-The measure normalization enters only through the mass of the operator-norm ball about `1`.
-The exponent is measured against `4 * (card n)^2`, twice the real matrix dimension. -/
+/-- On `unitaryGroupOf J` for a unitary matrix `J`, the majorant `D * (2 / ‖g‖) ^ A` is integrable
+with respect to a left-invariant measure finite on compact sets when `A > 4 * (card n)^2`.
+This threshold is twice the real matrix dimension. The integral is bounded by the mass of the
+operator-norm unit ball about `1` times the stated constant. -/
 theorem integrable_and_integral_div_norm_pow_le {J : Matrix n n ℂ}
     [MeasurableSpace (unitaryGroupOf J)] [BorelSpace (unitaryGroupOf J)]
     (μ : Measure (unitaryGroupOf J)) [μ.IsMulLeftInvariant] [IsFiniteMeasureOnCompacts μ]
