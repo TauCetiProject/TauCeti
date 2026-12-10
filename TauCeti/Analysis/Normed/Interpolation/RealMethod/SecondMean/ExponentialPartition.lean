@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
 import Mathlib.MeasureTheory.Function.Floor
-import TauCeti.Analysis.Normed.Interpolation.Exponent
 import TauCeti.Analysis.Normed.Interpolation.RealMethod.Density
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SumIntegralComparisons.LevelPoints
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
@@ -39,7 +39,7 @@ in the sum space. Indeed, finiteness of the `K`-method norm gives `K(t, x) ≤ M
 `‖aₙ‖ ≤ c K(e ^ n, x)` and `‖bₙ‖ ≤ c e ^ (-n) K(e ^ n, x)` give `aₙ → 0` in the sum space as
 `n → -∞` and `bₙ → 0` in `X₁`, hence `aₙ → x` in the sum space, as `n → ∞`.
 
-The same partition handles the exponents `p₀ < ∞` and `p₁ = ∞`. Let `1 ≤ p₀ < ∞` and
+The same partition handles the exponents `p₀` and `p₁ = ∞`. Let `1 ≤ p₀ ≤ ∞` and
 `1 / p = (1 - θ) / p₀`. Then
 
 `secondMean θ p₀ ∞ x ≤ 4 e ‖x‖_{θ,p}`
@@ -47,16 +47,18 @@ The same partition handles the exponents `p₀ < ∞` and `p₁ = ∞`. Let `1 �
 (`TauCeti.CompatibleCouple.secondMean_top_le_four_mul_exp_one_mul_kMethodENorm`), and since
 `4 e < 12` this is the bound `M(x) ≤ 12 K(x)` of Lions and Peetre for these exponents. Every
 element of `(X₀, X₁)_{θ,p}` has finite second mean with the exponents `p₀` and `∞`
-(`TauCeti.CompatibleCouple.secondMean_top_lt_top_of_mem_kMethod`). The decompositions are now
-taken at level points `t n` of the antitone function `t ↦ K(t, x) / t`, where it equals
-`l e ^ (-n (1 - θ))`, rather than at `e ^ n`. This makes the second weighted norm, an essential
+(`TauCeti.CompatibleCouple.secondMean_top_lt_top_of_mem_kMethod`). For `p₀ = ∞` this is the
+diagonal case. For `p₀ < ∞` the decompositions are taken at level points `t n` of the
+antitone function `t ↦ K(t, x) / t`, where it equals `l e ^ (-n (1 - θ))`, rather than at
+`e ^ n`. This makes the second weighted norm, an essential
 supremum, at most `c l (e ^ (1 - θ) + 1)` on every piece. The first weighted norm reduces to
-`∑ₙ (t n e ^ (-n)) ^ p₀`. Writing `t n ^ p₀` as an integral over `(0, t n]` and summing the
-geometric series of the levels above `K(t, x) / t` bounds this sum by `2 ^ p₀`, uniformly in
-`θ`, once `l` is the `K`-method norm (`TauCeti.tsum_ofReal_mul_exp_rpow_le`; the level
-points come from `ContinuousOn.exists_monotone_eq_of_antitoneOn`). When `K(t, x) / t` stays
-bounded as `t → 0` the small levels are not attained, so the construction is applied to
-`K(t, x) + κ t ψ(t)` for a fixed weight `ψ`, and `κ → 0`.
+`∑ₙ (t n e ^ (-n)) ^ p₀`. Writing `t n ^ p₀` as an integral over `(0, t n]` and summing, at
+each `t`, the geometric series of the levels at or below `K(t, x) / t` bounds this sum by
+`2 ^ p₀`, uniformly in `θ`, once `l` is the `K`-method norm
+(`TauCeti.tsum_ofReal_mul_exp_rpow_le`; the level points come from
+`ContinuousOn.exists_monotone_eq_of_antitoneOn`). When `K(t, x) / t` stays bounded as `t → 0`
+the large levels are not attained, so the construction is applied to `K(t, x) + κ t ψ(t)` for a
+fixed weight `ψ`, and `κ → 0`.
 
 ## References
 
@@ -186,6 +188,32 @@ private theorem eLpNorm_le_ofReal_mul_kMethodENorm {f : ℝ → ℝ}
   rw [Real.norm_of_nonneg (mul_nonneg (Real.rpow_nonneg ht.le _) (kFunctional_nonneg ht.le))]
   exact h t ht
 
+/-- The pieces `(aₙ₊₁ - aₙ, bₙ - bₙ₊₁)` of decompositions `x = aₙ + bₙ`, as elements of the
+intersection: `aₙ₊₁ - aₙ = bₙ - bₙ₊₁` in the ambient space. -/
+private def telescopingPiece {a : ℤ → X₀} {b : ℤ → X₁}
+    (hab : ∀ n, C.fstToSum (a n) + C.sndToSum (b n) = x) (n : ℤ) : C.inter :=
+  ⟨(a (n + 1) - a n, b n - b (n + 1)), by
+    have h (m : ℤ) : C.embed₀ (a m) = C.sumSpaceEmbed x - C.embed₁ (b m) := by
+      rw [← hab m]; simp
+    simp only [mem_inter_iff, map_sub, h]
+    abel⟩
+
+private theorem interFst_telescopingPiece {a : ℤ → X₀} {b : ℤ → X₁}
+    (hab : ∀ n, C.fstToSum (a n) + C.sndToSum (b n) = x) (n : ℤ) :
+    C.interFst (telescopingPiece hab n) = a (n + 1) - a n :=
+  C.interFst_apply _
+
+private theorem interSnd_telescopingPiece {a : ℤ → X₀} {b : ℤ → X₁}
+    (hab : ∀ n, C.fstToSum (a n) + C.sndToSum (b n) = x) (n : ℤ) :
+    C.interSnd (telescopingPiece hab n) = b n - b (n + 1) :=
+  C.interSnd_apply _
+
+omit [ContinuousAdd V] in
+/-- A function of `⌊log t⌋` with values in the intersection is strongly measurable for `dt / t`. -/
+private theorem aestronglyMeasurable_comp_floor_log (v : ℤ → C.inter) :
+    AEStronglyMeasurable (fun t ↦ v ⌊Real.log t⌋) multHaar :=
+  (StronglyMeasurable.of_discrete.comp_measurable Real.measurable_log.floor).aestronglyMeasurable
+
 /-! ### An infinite second exponent: level points -/
 
 section InfiniteExponent
@@ -201,12 +229,12 @@ private theorem norm_le_of_levels (hc : 0 ≤ c) (hkK : ∀ s, 0 < s → C.kFunc
   rw [← hkt n, mul_div_assoc', le_div_iff₀ (ht n)]
   nlinarith [hle n, norm_nonneg (a n), mul_le_mul_of_nonneg_left (hkK _ (ht n)) hc]
 
-/-- The first weighted norm of the piece `a (n + 1) - a n` at a point of `[e ^ n, e ^ (n + 1))`. -/
-private theorem rpow_neg_mul_norm_sub_le (hθ : θ ∈ Ioo 0 1) (hc : 0 ≤ c)
+/-- The first weighted norm of the piece `a (n + 1) - a n` at a point `s ≥ e ^ n`. -/
+private theorem rpow_neg_mul_norm_sub_le (hθ : 0 ≤ θ) (hc : 0 ≤ c)
     (hkK : ∀ s, 0 < s → C.kFunctional s x ≤ k s) (ht : ∀ n, 0 < t n)
     (hkt : ∀ n, k (t n) / t n = l * Real.exp (-(n * (1 - θ)))) (htmono : ∀ n, t n ≤ t (n + 1))
     (hle : ∀ n, ‖a n‖ + t n * ‖b n‖ ≤ c * C.kFunctional (t n) x) {n : ℤ} {s : ℝ}
-    (hs : s ∈ Ico (Real.exp n) (Real.exp (n + 1))) :
+    (hs : Real.exp n ≤ s) :
     s ^ (-θ) * ‖a (n + 1) - a n‖ ≤
       2 * c * l * Real.exp θ * (t (n + 1) * Real.exp (-((n + 1 : ℤ) : ℝ))) := by
   have ha (m : ℤ) : ‖a m‖ ≤ c * C.kFunctional (t m) x := by
@@ -218,7 +246,7 @@ private theorem rpow_neg_mul_norm_sub_le (hθ : θ ∈ Ioo 0 1) (hc : 0 ≤ c)
     rw [← hkt, div_mul_cancel₀ _ (ht _).ne']
   have hsθ : s ^ (-θ) ≤ Real.exp (-(n * θ)) :=
     calc s ^ (-θ) ≤ Real.exp n ^ (-θ) :=
-          Real.rpow_le_rpow_of_nonpos (Real.exp_pos _) hs.1 (by linarith [hθ.1])
+          Real.rpow_le_rpow_of_nonpos (Real.exp_pos _) hs (neg_nonpos.2 hθ)
       _ = _ := by rw [← Real.exp_mul]; ring_nf
   have hnorm : ‖a (n + 1) - a n‖ ≤ 2 * c * k (t (n + 1)) :=
     calc ‖a (n + 1) - a n‖ ≤ ‖a (n + 1)‖ + ‖a n‖ := norm_sub_le _ _
@@ -237,7 +265,7 @@ private theorem rpow_neg_mul_norm_sub_le (hθ : θ ∈ Ioo 0 1) (hc : 0 ≤ c)
         linear_combination (2 * c * l * t (n + 1)) * hexp
 
 /-- The second weighted norm of the piece `b n - b (n + 1)` at a point of `[e ^ n, e ^ (n + 1))`. -/
-private theorem rpow_one_sub_mul_norm_sub_le (hθ : θ ∈ Ioo 0 1) (hc : 0 ≤ c)
+private theorem rpow_one_sub_mul_norm_sub_le (hθ : θ ≤ 1) (hc : 0 ≤ c)
     (hkK : ∀ s, 0 < s → C.kFunctional s x ≤ k s) (ht : ∀ n, 0 < t n)
     (hkt : ∀ n, k (t n) / t n = l * Real.exp (-(n * (1 - θ))))
     (hle : ∀ n, ‖a n‖ + t n * ‖b n‖ ≤ c * C.kFunctional (t n) x) {n : ℤ} {s : ℝ}
@@ -247,7 +275,7 @@ private theorem rpow_one_sub_mul_norm_sub_le (hθ : θ ∈ Ioo 0 1) (hc : 0 ≤ 
   have hb := norm_le_of_levels hc hkK ht hkt hle
   have hsθ : s ^ (1 - θ) ≤ Real.exp ((n + 1) * (1 - θ)) := by
     rw [Real.exp_mul]
-    exact Real.rpow_le_rpow hs0.le hs.2.le (by linarith [hθ.2])
+    exact Real.rpow_le_rpow hs0.le hs.2.le (sub_nonneg.2 hθ)
   have hexp₀ : Real.exp ((n + 1) * (1 - θ)) * Real.exp (-(n * (1 - θ))) = Real.exp (1 - θ) := by
     rw [← Real.exp_add]
     ring_nf
@@ -264,7 +292,7 @@ private theorem rpow_one_sub_mul_norm_sub_le (hθ : θ ∈ Ioo 0 1) (hc : 0 ≤ 
 
 /-- The decompositions at the level points telescope: `aₙ → x` in the sum space as `n → ∞`, since
 `bₙ → 0` in `X₁`, and `aₙ → 0` as `n → -∞`, since then `t n → 0` and `k (t n) → 0`. -/
-private theorem tendsto_fstToSum_of_levels (hθ : θ ∈ Ioo 0 1) (hc : 0 ≤ c) (hl : 0 < l)
+private theorem tendsto_fstToSum_of_levels (hθ : θ < 1) (hc : 0 ≤ c) (hl : 0 < l)
     (hkK : ∀ s, 0 < s → C.kFunctional s x ≤ k s) (hanti : AntitoneOn (fun s ↦ k s / s) (Ioi 0))
     (hk0 : Tendsto k (𝓝[>] 0) (𝓝 0)) (ht : ∀ n, 0 < t n)
     (hkt : ∀ n, k (t n) / t n = l * Real.exp (-(n * (1 - θ))))
@@ -272,7 +300,7 @@ private theorem tendsto_fstToSum_of_levels (hθ : θ ∈ Ioo 0 1) (hc : 0 ≤ c)
     (hle : ∀ n, ‖a n‖ + t n * ‖b n‖ ≤ c * C.kFunctional (t n) x) :
     Tendsto (fun N : ℕ ↦ C.fstToSum (a N)) atTop (𝓝 x) ∧
       Tendsto (fun N : ℕ ↦ C.fstToSum (a (-N))) atTop (𝓝 0) := by
-  have h1θ : 0 < 1 - θ := sub_pos.2 hθ.2
+  have h1θ : 0 < 1 - θ := sub_pos.2 hθ
   have hlin : Tendsto (fun N : ℕ ↦ (N : ℝ) * (1 - θ)) atTop atTop :=
     tendsto_natCast_atTop_atTop.atTop_mul_const h1θ
   constructor
@@ -306,12 +334,11 @@ private theorem tendsto_fstToSum_of_levels (hθ : θ ∈ Ioo 0 1) (hc : 0 ≤ c)
 omit [ContinuousAdd V] in
 /-- A first weighted norm bounded at each `s > 0` by `B τ(⌊log s⌋ + 1)` is at most `2 B` when
 `∑ τ ^ p₀ ≤ 2 ^ p₀`. -/
-private theorem meanENormFst_le_of_le_floor_log (hp₀ : 1 ≤ p₀) (hp₀_top : p₀ ≠ ∞)
+private theorem meanENormFst_le_of_le_floor_log (hp₀0 : p₀ ≠ 0) (hp₀_top : p₀ ≠ ∞)
     {u : ℝ → C.inter} (hmeas : AEStronglyMeasurable u multHaar) {τ : ℤ → ℝ} {B : ℝ} (hB : 0 ≤ B)
     (hu : ∀ s, 0 < s → s ^ (-θ) * ‖C.interFst (u s)‖ ≤ B * τ (⌊Real.log s⌋ + 1))
     (hτ : ∑' m, ENNReal.ofReal (τ m) ^ p₀.toReal ≤ ENNReal.ofReal (2 ^ p₀.toReal)) :
     C.meanENormFst θ p₀ u ≤ ENNReal.ofReal (2 * B) := by
-  have hp₀0 : p₀ ≠ 0 := (zero_lt_one.trans_le hp₀).ne'
   have hP : 0 < p₀.toReal := ENNReal.toReal_pos hp₀0 hp₀_top
   rw [meanENormFst_def, eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀0 hp₀_top
     (aestronglyMeasurable_rpow_mul_norm_interFst hmeas _)]
@@ -333,11 +360,9 @@ private theorem meanENormFst_le_of_le_floor_log (hp₀ : 1 ≤ p₀) (hp₀_top 
     _ ≤ (ENNReal.ofReal B ^ p₀.toReal * ENNReal.ofReal (2 ^ p₀.toReal)) ^ (1 / p₀.toReal) := by
         gcongr
     _ = ENNReal.ofReal (2 * B) := by
-        rw [ENNReal.ofReal_rpow_of_nonneg hB hP.le,
-          ← ENNReal.ofReal_mul (Real.rpow_nonneg hB _), ← Real.mul_rpow hB zero_le_two,
-          ENNReal.ofReal_rpow_of_nonneg (Real.rpow_nonneg (mul_nonneg hB zero_le_two) _)
-            (by positivity), ← Real.rpow_mul (mul_nonneg hB zero_le_two),
-          mul_one_div_cancel hP.ne', Real.rpow_one, mul_comm]
+        rw [← ENNReal.ofReal_rpow_of_nonneg zero_le_two hP.le,
+          ← ENNReal.mul_rpow_of_nonneg _ _ hP.le, one_div, ENNReal.rpow_rpow_inv hP.ne',
+          ← ENNReal.ofReal_mul hB, mul_comm]
 
 /-- The weight `ψ(t) = (t ^ (θ - 1) min t⁻¹ 1) ^ (1 / 2)`. It is antitone on `(0, ∞)`, tends to
 `∞` at `0` and to `0` at `∞`, and `t ^ (-θ) t ψ(t) = (t ^ (-θ) min 1 t) ^ (1 / 2)` lies in every
@@ -388,10 +413,7 @@ private theorem tendsto_levelWeight_atTop (hθ : θ < 1) : Tendsto (levelWeight 
 
 private theorem tendsto_mul_levelWeight_nhdsGT_zero (hθ : 0 < θ) :
     Tendsto (fun t ↦ t * levelWeight θ t) (𝓝[>] 0) (𝓝 0) := by
-  have h : Tendsto (fun t : ℝ ↦ t ^ (θ / 2)) (𝓝[>] 0) (𝓝 0) := by
-    simpa [Real.zero_rpow (by positivity : θ / 2 ≠ 0)] using
-      ((Real.continuousAt_rpow_const 0 (θ / 2) (Or.inr (by positivity))).tendsto).mono_left
-        nhdsWithin_le_nhds
+  have h := tendsto_rpow_nhdsGT_zero (half_pos hθ)
   -- `t ψ(t) ≤ t (t ^ (θ - 1) t⁻¹) ^ (1 / 2) = t ^ (θ / 2)`
   refine squeeze_zero' (eventually_mem_nhdsWithin.mono fun t (ht : 0 < t) ↦
     mul_nonneg ht.le (levelWeight_nonneg ht)) (eventually_mem_nhdsWithin.mono fun t ht ↦ ?_) h
@@ -412,8 +434,7 @@ private theorem rpow_neg_mul_mul_levelWeight {t : ℝ} (ht : 0 < t) :
     t ^ (-θ) * (t * levelWeight θ t) = (t ^ (-θ) * min 1 t) ^ (2⁻¹ : ℝ) := by
   have key (y z : ℝ) (hy : 0 ≤ y) (hz : 0 ≤ z) :
       y * z ^ (2⁻¹ : ℝ) = (y ^ (2 : ℝ) * z) ^ (2⁻¹ : ℝ) := by
-    rw [Real.mul_rpow (Real.rpow_nonneg hy _) hz, ← Real.rpow_mul hy,
-      mul_inv_cancel₀ two_ne_zero, Real.rpow_one]
+    rw [Real.mul_rpow (Real.rpow_nonneg hy _) hz, Real.rpow_rpow_inv hy two_ne_zero]
   have e1 : t ^ (-θ) * t = t ^ (1 - θ) := by
     rw [sub_eq_neg_add, Real.rpow_add ht, Real.rpow_one]
   have e2 : t * min t⁻¹ 1 = min 1 t := by
@@ -472,8 +493,7 @@ private theorem isMeanRepresentation_comp_floor_log [CompleteSpace C.SumSpace]
     (hA : Tendsto (fun N : ℕ ↦ A N) atTop (𝓝 x)) (hA' : Tendsto (fun N : ℕ ↦ A (-N)) atTop (𝓝 0))
     (hint : Integrable (fun t ↦ C.fstToSum (C.interFst (v ⌊Real.log t⌋))) multHaar) :
     C.IsMeanRepresentation (fun t ↦ v ⌊Real.log t⌋) x := by
-  refine isMeanRepresentation_iff.2 ⟨(StronglyMeasurable.of_discrete.comp_measurable
-    Real.measurable_log.floor).aestronglyMeasurable, hint, ?_⟩
+  refine isMeanRepresentation_iff.2 ⟨aestronglyMeasurable_comp_floor_log v, hint, ?_⟩
   set s : ℤ → Set ℝ := fun n ↦ Ico (Real.exp n) (Real.exp (n + 1))
   have hpos (n : ℤ) {t : ℝ} (ht : t ∈ s n) : 0 < t := (Real.exp_pos _).trans_le ht.1
   have hdisj : Pairwise (Function.onFun Disjoint s) := fun m n hmn ↦
@@ -513,6 +533,25 @@ private theorem isMeanRepresentation_comp_floor_log [CompleteSpace C.SumSpace]
   simp only [hpartial] at hlim
   exact tendsto_nhds_unique hlim (by simpa using hA.sub hA')
 
+/-- **The partition construction.** Let `x = aₙ + bₙ` be decompositions with `aₙ → x` as
+`n → ∞` and `aₙ → 0` as `n → -∞` in the sum space. The representation equal to
+`(aₙ₊₁ - aₙ, bₙ - bₙ₊₁)` on `[e ^ n, e ^ (n + 1))` bounds the second mean by every finite common
+bound `B` of its two weighted norms. -/
+private theorem secondMean_le_of_telescopingPiece [CompleteSpace C.SumSpace] (hθ : θ ∈ Ioo 0 1)
+    {p₀ p₁ : ℝ≥0∞} (hp₀ : 1 ≤ p₀) (hp₁ : 1 ≤ p₁) {a : ℤ → X₀} {b : ℤ → X₁}
+    (hab : ∀ n, C.fstToSum (a n) + C.sndToSum (b n) = x)
+    (hA : Tendsto (fun N : ℕ ↦ C.fstToSum (a N)) atTop (𝓝 x))
+    (hA' : Tendsto (fun N : ℕ ↦ C.fstToSum (a (-N))) atTop (𝓝 0)) {B : ℝ≥0∞} (hB : B < ⊤)
+    (h₀ : C.meanENormFst θ p₀ (fun t ↦ telescopingPiece hab ⌊Real.log t⌋) ≤ B)
+    (h₁ : C.meanENormSnd θ p₁ (fun t ↦ telescopingPiece hab ⌊Real.log t⌋) ≤ B) :
+    C.secondMean θ p₀ p₁ x ≤ B := by
+  have hrep : C.IsMeanRepresentation (fun t ↦ telescopingPiece hab ⌊Real.log t⌋) x :=
+    isMeanRepresentation_comp_floor_log (A := fun n ↦ C.fstToSum (a n))
+      (fun n ↦ by rw [interFst_telescopingPiece, map_sub]) hA hA'
+      (integrable_fstToSum_of_meanENorm_lt_top hθ hp₀ hp₁ (aestronglyMeasurable_comp_floor_log _)
+        (h₀.trans_lt hB) (h₁.trans_lt hB))
+  exact (secondMean_le hrep).trans (max_le h₀ h₁)
+
 /-- The bound `secondMean θ p p x ≤ c (1 + e) ‖x‖_{θ,p}` for every `c > 1`. -/
 private theorem secondMean_le_mul_kMethodENorm_of_one_lt [CompleteSpace C.SumSpace]
     (hθ : θ ∈ Ioo 0 1) (hp : 1 ≤ p) (hx : C.kMethodENorm θ p x < ⊤) {c : ℝ} (hc : 1 < c) :
@@ -524,19 +563,10 @@ private theorem secondMean_le_mul_kMethodENorm_of_one_lt [CompleteSpace C.SumSpa
   have hab (n : ℤ) : C.fstToSum (a n) + C.sndToSum (b n) = x := ha _ (Real.exp_pos n)
   have hle (n : ℤ) : ‖a n‖ + Real.exp n * ‖b n‖ ≤ c * C.kFunctional (Real.exp n) x :=
     hle₀ _ (Real.exp_pos n)
-  -- the pieces `aₙ₊₁ - aₙ = bₙ - bₙ₊₁` of the intersection
-  have hmem (n : ℤ) : (a (n + 1) - a n, b n - b (n + 1)) ∈ C.inter := by
-    have h (m : ℤ) : C.embed₀ (a m) = C.sumSpaceEmbed x - C.embed₁ (b m) := by
-      rw [← hab m]; simp
-    simp only [mem_inter_iff, map_sub, h]
-    abel
-  set v : ℤ → C.inter := fun n ↦ ⟨_, hmem n⟩
-  set u : ℝ → C.inter := fun t ↦ v ⌊Real.log t⌋
+  set u : ℝ → C.inter := fun t ↦ telescopingPiece hab ⌊Real.log t⌋
   have hc0 : 0 ≤ c := zero_le_one.trans hc.le
   have hpt (t : ℝ) (ht : 0 < t) := norm_sub_le_of_floor_log hc0 hle ht
-  have hmeas : AEStronglyMeasurable u multHaar :=
-    ((StronglyMeasurable.of_discrete (f := v)).comp_measurable
-      Real.measurable_log.floor).aestronglyMeasurable
+  have hmeas : AEStronglyMeasurable u multHaar := aestronglyMeasurable_comp_floor_log _
   have h₀ :
       C.meanENormFst θ p u ≤ ENNReal.ofReal (c * (1 + Real.exp 1)) * C.kMethodENorm θ p x := by
     rw [meanENormFst_def]
@@ -544,7 +574,7 @@ private theorem secondMean_le_mul_kMethodENorm_of_one_lt [CompleteSpace C.SumSpa
       (aestronglyMeasurable_rpow_mul_norm_interFst hmeas _) fun t ht ↦ ?_
     rw [Real.norm_of_nonneg (by positivity)]
     have := mul_le_mul_of_nonneg_left (hpt t ht).1 (Real.rpow_nonneg ht.le (-θ))
-    simp only [u, v, interFst_apply]
+    simp only [u, interFst_telescopingPiece]
     linarith
   have h₁ :
       C.meanENormSnd θ p u ≤ ENNReal.ofReal (c * (1 + Real.exp 1)) * C.kMethodENorm θ p x := by
@@ -553,16 +583,11 @@ private theorem secondMean_le_mul_kMethodENorm_of_one_lt [CompleteSpace C.SumSpa
       (aestronglyMeasurable_rpow_mul_norm_interSnd hmeas _) fun t ht ↦ ?_
     rw [Real.norm_of_nonneg (by positivity), sub_eq_add_neg, Real.rpow_add ht, Real.rpow_one]
     have := mul_le_mul_of_nonneg_left (hpt t ht).2 (Real.rpow_nonneg ht.le (-θ))
-    simp only [u, v, interSnd_apply]
+    simp only [u, interSnd_telescopingPiece]
     linarith
-  have hfin := ENNReal.mul_lt_top (ENNReal.ofReal_lt_top (r := c * (1 + Real.exp 1))) hx
   obtain ⟨hdecay₀, hdecay₁⟩ := tendsto_of_decomposition hθ hp hx hc0 hab hle
-  have hrep : C.IsMeanRepresentation u x :=
-    isMeanRepresentation_comp_floor_log (A := fun n ↦ C.fstToSum (a n))
-      (fun n ↦ by simp [v]) hdecay₀ hdecay₁
-      (integrable_fstToSum_of_meanENorm_lt_top hθ hp hp hmeas (h₀.trans_lt hfin)
-        (h₁.trans_lt hfin))
-  exact (secondMean_le hrep).trans (max_le h₀ h₁)
+  exact secondMean_le_of_telescopingPiece hθ hp hp hab hdecay₀ hdecay₁
+    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hx) h₀ h₁
 
 variable [CompleteSpace C.SumSpace]
 
@@ -611,29 +636,21 @@ private theorem secondMean_top_le_of_levels (hθ : θ ∈ Ioo 0 1)
     (htmono : ∀ n, t n ≤ t (n + 1)) (hab : ∀ n, C.fstToSum (a n) + C.sndToSum (b n) = x)
     (hle : ∀ n, ‖a n‖ + t n * ‖b n‖ ≤ c * C.kFunctional (t n) x) :
     C.secondMean θ p₀ ∞ x ≤ ENNReal.ofReal (4 * Real.exp 1 * c * l) := by
-  -- the pieces `a (n + 1) - a n = b n - b (n + 1)` of the intersection
-  have hmem (n : ℤ) : (a (n + 1) - a n, b n - b (n + 1)) ∈ C.inter := by
-    have h (m : ℤ) : C.embed₀ (a m) = C.sumSpaceEmbed x - C.embed₁ (b m) := by
-      rw [← hab m]; simp
-    simp only [mem_inter_iff, map_sub, h]
-    abel
-  set v : ℤ → C.inter := fun n ↦ ⟨_, hmem n⟩
-  set u : ℝ → C.inter := fun s ↦ v ⌊Real.log s⌋
-  have hmeas : AEStronglyMeasurable u multHaar :=
-    ((StronglyMeasurable.of_discrete (f := v)).comp_measurable
-      Real.measurable_log.floor).aestronglyMeasurable
+  set u : ℝ → C.inter := fun s ↦ telescopingPiece hab ⌊Real.log s⌋
+  have hmeas : AEStronglyMeasurable u multHaar := aestronglyMeasurable_comp_floor_log _
   have hIco (s : ℝ) (hs : 0 < s) :
       s ∈ Ico (Real.exp ⌊Real.log s⌋) (Real.exp (⌊Real.log s⌋ + 1)) :=
     (Real.floor_log_eq_iff_mem_Ico hs _).1 rfl
+  have hp₀0 : p₀ ≠ 0 := (zero_lt_one.trans_le hp₀).ne'
   have hsum := (tsum_ofReal_mul_exp_rpow_le (sub_pos.2 hθ.2) hl
-    (by simpa using ENNReal.toReal_mono hp₀_top hp₀) hanti ht hkt).trans
+    (ENNReal.toReal_pos hp₀0 hp₀_top) hanti ht fun n ↦ (hkt n).ge).trans
       ((by gcongr : ENNReal.ofReal (2 ^ p₀.toReal) * _ ≤
         ENNReal.ofReal (2 ^ p₀.toReal) * 1).trans_eq (mul_one _))
   have h₀ : C.meanENormFst θ p₀ u ≤ ENNReal.ofReal (4 * Real.exp 1 * c * l) := by
-    refine (meanENormFst_le_of_le_floor_log hp₀ hp₀_top hmeas (B := 2 * c * l * Real.exp θ)
+    refine (meanENormFst_le_of_le_floor_log hp₀0 hp₀_top hmeas (B := 2 * c * l * Real.exp θ)
       (by positivity) (fun s hs ↦ by
-        simpa [u, v, interFst_apply] using
-          rpow_neg_mul_norm_sub_le hθ hc hkK ht hkt htmono hle (hIco s hs)) hsum).trans
+        simpa only [u, interFst_telescopingPiece] using
+          rpow_neg_mul_norm_sub_le hθ.1.le hc hkK ht hkt htmono hle (hIco s hs).1) hsum).trans
       (ENNReal.ofReal_le_ofReal ?_)
     have := Real.exp_le_exp.2 hθ.2.le
     nlinarith [mul_nonneg hc hl.le]
@@ -643,21 +660,16 @@ private theorem secondMean_top_le_of_levels (hθ : θ ∈ Ioo 0 1)
     refine eLpNormEssSup_le_of_ae_bound (ae_pos_multHaar.mono fun s hs ↦ ?_)
     rw [Real.norm_of_nonneg (mul_nonneg (Real.rpow_nonneg hs.le _) (norm_nonneg _))]
     have hs₁ : s ^ (1 - θ) * ‖C.interSnd (u s)‖ ≤ c * l * (Real.exp (1 - θ) + 1) := by
-      simpa [u, v, interSnd_apply] using
-        rpow_one_sub_mul_norm_sub_le hθ hc hkK ht hkt hle (hIco s hs)
+      simpa only [u, interSnd_telescopingPiece] using
+        rpow_one_sub_mul_norm_sub_le hθ.2.le hc hkK ht hkt hle (hIco s hs)
     refine hs₁.trans ?_
     have h4 : Real.exp (1 - θ) + 1 ≤ 4 * Real.exp 1 := by
       have := Real.exp_le_exp.2 (sub_le_self 1 hθ.1.le)
       linarith [Real.add_one_le_exp (1 : ℝ)]
     nlinarith [mul_le_mul_of_nonneg_left h4 (mul_nonneg hc hl.le)]
-  have hfin := ENNReal.ofReal_lt_top (r := 4 * Real.exp 1 * c * l)
-  obtain ⟨hdecay₀, hdecay₁⟩ := tendsto_fstToSum_of_levels hθ hc hl hkK hanti hk0 ht hkt hab hle
-  have hrep : C.IsMeanRepresentation u x :=
-    isMeanRepresentation_comp_floor_log (A := fun n ↦ C.fstToSum (a n))
-      (fun n ↦ by simp [v]) hdecay₀ hdecay₁
-      (integrable_fstToSum_of_meanENorm_lt_top hθ hp₀ le_top hmeas (h₀.trans_lt hfin)
-        (h₁.trans_lt hfin))
-  exact (secondMean_le hrep).trans (max_le h₀ h₁)
+  obtain ⟨hdecay₀, hdecay₁⟩ := tendsto_fstToSum_of_levels hθ.2 hc hl hkK hanti hk0 ht hkt hab hle
+  exact secondMean_le_of_telescopingPiece hθ hp₀ le_top hab hdecay₀ hdecay₁ ENNReal.ofReal_lt_top
+    h₀ h₁
 
 /-- **The bound for a majorant of the `K`-functional.** Let `k ≥ K(·, x)` on `(0, ∞)`, with `k`
 continuous there and tending to `0` at `0`, and with `k t / t` antitone, tending to `∞` at `0` and
@@ -676,8 +688,8 @@ private theorem secondMean_top_le_of_kFunctional_le (hθ : θ ∈ Ioo 0 1) (hp�
     ContinuousOn.exists_monotone_eq_of_antitoneOn (F := fun s ↦ k s / s)
       (hcont.div continuousOn_id fun s hs ↦ ne_of_gt hs) hanti h0 hinf
       (y := fun n : ℤ ↦ l * Real.exp (-(n * (1 - θ)))) (fun n ↦ by positivity)
-      fun m n hmn ↦ mul_lt_mul_of_pos_left (Real.exp_lt_exp.2 (neg_lt_neg
-        (mul_lt_mul_of_pos_right (Int.cast_lt.2 hmn) (sub_pos.2 hθ.2)))) hl
+      fun m n hmn ↦ mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (neg_le_neg
+        (mul_le_mul_of_nonneg_right (Int.cast_le.2 hmn) (sub_pos.2 hθ.2).le))) hl.le
   obtain ⟨a₀, a₁, ha, hle⟩ := exists_decomposition_le_mul hc x
   have hkmeas : AEStronglyMeasurable (fun s ↦ s ^ (-θ) * k s) multHaar :=
     ((continuousOn_id.rpow_const fun s hs ↦ Or.inl (ne_of_gt hs)).mul
@@ -685,7 +697,7 @@ private theorem secondMean_top_le_of_kFunctional_le (hθ : θ ∈ Ioo 0 1) (hp�
   have hp₀0 : p₀ ≠ 0 := (zero_lt_one.trans_le hp₀).ne'
   set P := p₀.toReal / (1 - θ)
   have hP : 0 < P := div_pos (ENNReal.toReal_pos hp₀0 hp₀_top) (sub_pos.2 hθ.2)
-  have hpP : p = ENNReal.ofReal P := eq_ofReal_toReal_div_of_inv_eq_mul_inv hp₀0 hp₀_top hθ.2 hp
+  have hpP : p = ENNReal.ofReal P := eq_ofReal_toReal_div_of_inv_eq_mul_inv hp₀_top hθ.2 hp
   -- `∫ (t ^ (1 - θ) (k t / t) / l) ^ P dt / t = l ^ (-P) ∫ (t ^ (-θ) k t) ^ P dt / t ≤ 1`
   have hI : ∫⁻ s, ENNReal.ofReal ((s ^ (1 - θ) * (k s / s) / l) ^ P) ∂multHaar ≤ 1 := by
     have h := lintegral_rpow_sub_mul_rpow_enorm_le 0 (hpP ▸ (ENNReal.ofReal_pos.2 hP).ne')
@@ -754,9 +766,7 @@ private theorem secondMean_top_le_add_mul (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 ≤ 
     simpa using (((tendsto_rpow_neg_atTop (sub_pos.2 hθ.2)).mul hinf).congr' hK).add
       ((tendsto_levelWeight_atTop hθ.2).const_mul κ)
   · -- `K(t, x) = t ^ θ (t ^ (-θ) K(t, x)) → 0` at `0`
-    have hθ0 : Tendsto (fun s : ℝ ↦ s ^ θ) (𝓝[>] 0) (𝓝 0) := by
-      simpa [Real.zero_rpow hθ.1.ne'] using
-        ((Real.continuousAt_rpow_const 0 θ (Or.inr hθ.1.le)).tendsto).mono_left nhdsWithin_le_nhds
+    have hθ0 := tendsto_rpow_nhdsGT_zero hθ.1
     have hK : (fun s ↦ s ^ θ * (s ^ (-θ) * C.kFunctional s x)) =ᶠ[𝓝[>] 0]
         fun s ↦ C.kFunctional s x := eventually_mem_nhdsWithin.mono fun s (hs : 0 < s) ↦ by
       dsimp only
@@ -765,13 +775,19 @@ private theorem secondMean_top_le_add_mul (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 ≤ 
       ((tendsto_mul_levelWeight_nhdsGT_zero hθ.1).const_mul κ)
 
 /-- **The second mean with an infinite second exponent is bounded by the `K`-method norm.** For a
-compatible couple in a T₁ ambient space with complete sum space, `0 < θ < 1`, `1 ≤ p₀ < ∞` and
+compatible couple in a T₁ ambient space with complete sum space, `0 < θ < 1`, `1 ≤ p₀ ≤ ∞` and
 `1 / p = (1 - θ) / p₀`, every element `x` of the sum space satisfies
 `secondMean θ p₀ ∞ x ≤ 4 e ‖x‖_{θ,p}`; the right side is infinite unless `x ∈ (X₀, X₁)_{θ,p}`.
 Since `4 e < 12`, this is the bound `M(x) ≤ 12 K(x)` of Lions and Peetre for these exponents. -/
 theorem secondMean_top_le_four_mul_exp_one_mul_kMethodENorm (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 ≤ p₀)
-    (hp₀_top : p₀ ≠ ∞) (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹) (x : C.SumSpace) :
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹) (x : C.SumSpace) :
     C.secondMean θ p₀ ∞ x ≤ ENNReal.ofReal (4 * Real.exp 1) * C.kMethodENorm θ p x := by
+  rcases eq_or_ne p₀ ∞ with rfl | hp₀_top
+  · -- for `p₀ = ∞` also `p = ∞`, the diagonal case, and `1 + e ≤ 4 e`
+    obtain rfl : p = ∞ := by simpa using hp
+    refine (secondMean_le_one_add_exp_one_mul_kMethodENorm hθ le_top x).trans ?_
+    gcongr
+    linarith [Real.one_le_exp zero_le_one (x := 1)]
   rcases eq_or_ne (C.kMethodENorm θ p x) ⊤ with hx | hx
   · rw [hx, ENNReal.mul_top (ENNReal.ofReal_pos.2 (by positivity)).ne']
     exact le_top
@@ -786,12 +802,12 @@ theorem secondMean_top_le_four_mul_exp_one_mul_kMethodENorm (hθ : θ ∈ Ioo 0 
   exact ge_of_tendsto hlim (eventually_nhdsWithin_of_forall fun κ hκ ↦
     secondMean_top_le_add_mul hθ hp₀ hp₀_top hp hx hκ)
 
-/-- For `0 < θ < 1`, `1 ≤ p₀ < ∞` and `1 / p = (1 - θ) / p₀`, every element of the real
+/-- For `0 < θ < 1`, `1 ≤ p₀ ≤ ∞` and `1 / p = (1 - θ) / p₀`, every element of the real
 interpolation space `(X₀, X₁)_{θ,p}` has finite second mean with the exponents `p₀` and `∞`. -/
 theorem secondMean_top_lt_top_of_mem_kMethod (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 ≤ p₀)
-    (hp₀_top : p₀ ≠ ∞) (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹) (hx : x ∈ C.kMethod θ p) :
+    (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹) (hx : x ∈ C.kMethod θ p) :
     C.secondMean θ p₀ ∞ x < ⊤ :=
-  (secondMean_top_le_four_mul_exp_one_mul_kMethodENorm hθ hp₀ hp₀_top hp x).trans_lt
+  (secondMean_top_le_four_mul_exp_one_mul_kMethodENorm hθ hp₀ hp x).trans_lt
     (ENNReal.mul_lt_top ENNReal.ofReal_lt_top (mem_kMethod_iff.1 hx))
 
 end InfiniteExponent

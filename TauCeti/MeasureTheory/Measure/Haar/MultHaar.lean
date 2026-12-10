@@ -10,7 +10,6 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
-import Mathlib.Algebra.Order.Interval.Set.Group
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
@@ -92,8 +91,10 @@ union at most `(|μ| log b) ^ (1 / q)` times the `ℓ^q` norm of the sequence
 (`TauCeti.eLpNorm_multHaar_restrict_iUnion_le_ofReal_rpow_mul_eLpNorm_count`).
 The intervals with `j ∈ ℤ` give the same comparison for two-sided sequences
 (`TauCeti.ofReal_mul_tsum_int_le_lintegral_multHaar`). This is how dyadic sums are bounded by
-integrals against `dt / t`. For the intervals `[e ^ n, e ^ (n + 1))`, of mass one, a function of
-`⌊log t⌋` integrates to the sum of its values (`TauCeti.lintegral_multHaar_comp_floor_log`).
+integrals against `dt / t`. The intervals `[e ^ n, e ^ (n + 1))` have mass one, so `t ↦ ⌊log t⌋`
+sends `dt / t` to the counting measure on `ℤ` (`TauCeti.measurePreserving_floor_log`), and a
+function of `⌊log t⌋` integrates to the sum of its values
+(`TauCeti.lintegral_multHaar_comp_floor_log`).
 -/
 
 public section
@@ -601,20 +602,23 @@ theorem eLpNorm_multHaar_restrict_iUnion_le_ofReal_rpow_mul_eLpNorm_count {b c �
   eLpNorm_restrict_iUnion_le_rpow_mul_eLpNorm_count (fun _ ↦ measurableSet_Ico)
     (fun _ ↦ (multHaar_Ico_mul_rpow hb hc _ μ).le) hf h
 
+/-- The map `t ↦ ⌊log t⌋` sends `dt / t` to the counting measure on `ℤ`: the intervals
+`[e ^ n, e ^ (n + 1))` have mass one. -/
+theorem measurePreserving_floor_log :
+    MeasurePreserving (fun t : ℝ ↦ ⌊Real.log t⌋) multHaar Measure.count := by
+  refine ⟨Real.measurable_log.floor, ?_⟩
+  rw [← map_volume_exp, Measure.map_map Real.measurable_log.floor Real.measurable_exp]
+  simp only [Function.comp_def, Real.log_exp]
+  refine Measure.ext_of_singleton fun n ↦ ?_
+  rw [Measure.map_apply Int.measurable_floor (measurableSet_singleton n),
+    Int.preimage_floor_singleton, Real.volume_Ico, Measure.count_singleton, add_sub_cancel_left,
+    ENNReal.ofReal_one]
+
 /-- A function of `⌊log t⌋` integrates against `dt / t` to the sum of its values:
-`∫ G ⌊log t⌋ dt / t = ∑ₙ G n`, since the intervals `[e ^ n, e ^ (n + 1))` have mass one. -/
+`∫ G ⌊log t⌋ dt / t = ∑ₙ G n`. -/
 theorem lintegral_multHaar_comp_floor_log (G : ℤ → ℝ≥0∞) :
     ∫⁻ t, G ⌊Real.log t⌋ ∂multHaar = ∑' n, G n := by
-  have hG : Measurable fun t : ℝ ↦ G ⌊Real.log t⌋ :=
-    Measurable.of_discrete.comp Real.measurable_log.floor
-  rw [← map_volume_exp, lintegral_map hG Real.measurable_exp]
-  simp only [Real.log_exp]
-  rw [← setLIntegral_univ, ← iUnion_Ico_intCast,
-    lintegral_iUnion (fun _ ↦ measurableSet_Ico) (pairwise_disjoint_Ico_intCast ℝ)]
-  refine tsum_congr fun n ↦ ?_
-  rw [setLIntegral_congr_fun (g := fun _ ↦ G n) measurableSet_Ico
-      fun s hs ↦ congrArg G (Int.floor_eq_iff.2 ⟨hs.1, hs.2⟩),
-    setLIntegral_const, Real.volume_Ico, add_sub_cancel_left, ENNReal.ofReal_one, mul_one]
+  rw [measurePreserving_floor_log.lintegral_comp Measurable.of_discrete, lintegral_count]
 
 end GeometricIntervals
 

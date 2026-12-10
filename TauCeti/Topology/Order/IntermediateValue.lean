@@ -44,8 +44,8 @@ over a densely ordered domain it takes the value `c` there,
 
 A continuous function on `[a, b]` which starts at or below a level and finishes above it has
 a last crossing, `ContinuousOn.exists_last_eq_of_le_of_lt`. A continuous function, antitone on
-`(a, ∞)`, tending to `∞` at `a⁺` and to `b` at `∞`, attains a strictly antitone family of values
-above `b` along a monotone family of points of `(a, ∞)`,
+`(a, ∞)`, tending to `∞` at `a⁺` and to `b` at `∞`, attains an antitone family of values above
+`b` along a monotone family of points of `(a, ∞)`,
 `ContinuousOn.exists_monotone_eq_of_antitoneOn`.
 
 If `[a, b]` is covered by `P ∪ N`, `a` is adherent to `P` and `b` is not, then some point of
@@ -105,32 +105,27 @@ theorem ContinuousOn.exists_last_eq_of_le_of_lt {α β : Type*}
   exact lt_irrefl _ hsc
 
 /-- **Level points.** Let `F` be continuous and antitone on `(a, ∞)`, tending to `∞` at `a⁺`
-and to `b` at `∞`. Then every strictly antitone family `y` of values above `b` is attained along
-a monotone family of points of `(a, ∞)`: `F (t i) = y i` with `a < t i` and `t` monotone. -/
+and to `b` at `∞`. Then every antitone family `y` of values above `b` is attained along a monotone
+family of points of `(a, ∞)`: `F (t i) = y i` with `a < t i` and `t` monotone. -/
 theorem ContinuousOn.exists_monotone_eq_of_antitoneOn {α β ι : Type*}
     [ConditionallyCompleteLinearOrder α] [TopologicalSpace α] [OrderTopology α] [DenselyOrdered α]
-    [NoMaxOrder α] [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] [PartialOrder ι]
+    [NoMaxOrder α] [LinearOrder β] [TopologicalSpace β] [OrderClosedTopology β] [Preorder ι]
     {F : α → β} {a : α} {b : β} (hcont : ContinuousOn F (Ioi a)) (hanti : AntitoneOn F (Ioi a))
     (h0 : Tendsto F (𝓝[>] a) atTop) (hinf : Tendsto F atTop (𝓝 b)) {y : ι → β}
-    (hy : ∀ i, b < y i) (hyanti : StrictAnti y) :
+    (hy : ∀ i, b < y i) (hyanti : Antitone y) :
     ∃ t : ι → α, (∀ i, a < t i) ∧ (∀ i, F (t i) = y i) ∧ Monotone t := by
-  -- the intermediate value theorem on `[r, s]` with `F r ≥ y i > F s`
-  have hex (i : ι) : ∃ t, a < t ∧ F t = y i := by
-    obtain ⟨r, hyr, hr⟩ :=
-      ((h0.eventually (eventually_ge_atTop (y i))).and self_mem_nhdsWithin).exists
-    obtain ⟨s, hsy, hrs⟩ :=
-      ((hinf.eventually (Iio_mem_nhds (hy i))).and (eventually_gt_atTop r)).exists
-    obtain ⟨t, ht, hFt⟩ := intermediate_value_Icc' hrs.le
-      (hcont.mono fun t ht ↦ lt_of_lt_of_le hr ht.1) ⟨hsy.le, hyr⟩
-    exact ⟨t, lt_of_lt_of_le hr ht.1, hFt⟩
-  choose t ht hFt using hex
-  refine ⟨t, ht, hFt, fun i j hij ↦ le_of_not_gt fun h ↦ ?_⟩
-  -- the values decrease strictly, while `F` is antitone
-  rcases hij.eq_or_lt with rfl | hij
-  · exact lt_irrefl _ h
-  · have hle := hanti (ht j) (ht i) h.le
-    rw [hFt, hFt] at hle
-    exact (hyanti hij).not_ge hle
+  have : Nonempty α := ⟨a⟩
+  -- by the intermediate value theorem every value above `b` is attained on `(a, ∞)`; take one
+  -- preimage per value
+  have himg : Ioi b ⊆ F '' Ioi a := isPreconnected_Ioi.intermediate_value_Ioi (l₂ := 𝓝[>] a)
+    (le_principal_iff.2 (Ioi_mem_atTop a)) inf_le_right hcont hinf h0
+  have ht (i : ι) := Function.invFunOn_pos (himg (hy i))
+  refine ⟨fun i ↦ Function.invFunOn F (Ioi a) (y i), fun i ↦ (ht i).1, fun i ↦ (ht i).2,
+    fun i j hij ↦ le_of_not_gt fun h ↦ h.ne ?_⟩
+  -- `F` is antitone, so the values at the two points agree, and so do the chosen preimages
+  have hle := hanti (ht j).1 (ht i).1 h.le
+  rw [(ht i).2, (ht j).2] at hle
+  exact congrArg (Function.invFunOn F (Ioi a)) (le_antisymm (hyanti hij) hle)
 
 variable {X α : Type*} [TopologicalSpace X] [LinearOrder α] [TopologicalSpace α]
   [OrderClosedTopology α] {s : Set X}
