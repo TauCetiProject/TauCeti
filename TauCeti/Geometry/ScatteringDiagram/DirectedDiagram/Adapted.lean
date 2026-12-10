@@ -177,6 +177,7 @@ theorem pathProduct_def {x y : WallComplement (fun Q : C.walls => (Q : Set V))}
 theorem pathProduct_nil (x : WallComplement (fun Q : C.walls => (Q : Set V))) :
     A.pathProduct (Quiver.Path.nil : AdmissiblePLPath x x) = 1 := by
   rw [pathProduct_def, Prefunctor.mapPath_nil]
+  -- The tower object has the BCH identity by definition (`PositiveDegrees.bchTower_obj`).
   exact D.levelPathProduct_nil k _
 
 /-- On a composed path the later product multiplies on the left. -/
@@ -185,6 +186,7 @@ theorem pathProduct_comp {x y z : WallComplement (fun Q : C.walls => (Q : Set V)
     (p : AdmissiblePLPath x y) (q : AdmissiblePLPath y z) :
     A.pathProduct (p.comp q) = A.pathProduct q * A.pathProduct p := by
   simp only [pathProduct_def, Prefunctor.mapPath_comp, D.levelPathProduct_comp]
+  -- Tower multiplication is definitionally BCH multiplication (`PositiveDegrees.bchTower_obj`).
   rfl
 
 /-- Reversing the path inverts its order-`k` product. -/
@@ -192,6 +194,7 @@ theorem pathProduct_comp {x y z : WallComplement (fun Q : C.walls => (Q : Set V)
 theorem pathProduct_reverse {x y : WallComplement (fun Q : C.walls => (Q : Set V))}
     (p : AdmissiblePLPath x y) : A.pathProduct p.reverse = (A.pathProduct p)⁻¹ := by
   simp only [pathProduct_def, Prefunctor.mapPath_reverse, D.levelPathProduct_reverse]
+  -- Inversion in the tower object is BCH inversion (`PositiveDegrees.bchTower_obj`).
   rfl
 
 /-- Any two points in one chamber are joined by a single segment with identity product. -/
@@ -233,6 +236,8 @@ theorem truncationMap_pathProduct_eq {l : ℕ} (hlk : l ≤ k) (hl : D.IsLevelCo
       BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) hlk (A.pathProduct q) := by
   have hproj (r : AdmissiblePLPath x y) := D.truncationMap_levelPathProduct hlk
     (A.pathPrefunctor.mapPath r)
+  -- At both cutoffs the tower objects are definitionally the corresponding BCH groups
+  -- (`PositiveDegrees.bchTower_obj`), so the tower map acts as the BCH truncation map.
   simp only [PositiveDegrees.bchTower_map] at hproj
   exact (hproj p).trans ((hl.levelPathProduct_eq _ _).trans (hproj q).symm)
 
