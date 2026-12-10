@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Sobolev.GraphStep.ScalarField
 public import TauCeti.Analysis.Sobolev.Wkp.IteratedGraph
 import TauCeti.Analysis.Normed.Operator.Banach
 import TauCeti.MeasureTheory.Function.Lp.Complexification
@@ -42,6 +43,9 @@ on every real normed space whose open sets are measurable, for every measure and
   `TauCeti.Wkp.iteratedGradient_snd_sobolevGraphComplexEquivWkpProd`,
   `TauCeti.SobolevGraphStage.highest_sobolevGraphComplexEquivWkpProd_symm`), and the equivalence
   commutes with lowering the order (`TauCeti.Wkp.lowerOrder_sobolevGraphComplexEquivWkpProd`).
+* Complex scalars: for the complex structure `TauCeti.sobolevGraphNormedSpace` of the complex
+  graph, the equivalence sends `c • u` to `(re c • w₁ - im c • w₂, im c • w₁ + re c • w₂)`, where
+  `(w₁, w₂)` is the image of `u` (`TauCeti.sobolevGraphComplexEquivWkpProd_smul`).
 
 ## References
 
@@ -226,6 +230,27 @@ theorem sobolevGraphComplexEquivWkpProd_unique
   funext fun u => Prod.ext
     (Wkp.ext k ((he₁ u).trans (Wkp.value_fst_sobolevGraphComplexEquivWkpProd u).symm))
     (Wkp.ext k ((he₂ u).trans (Wkp.value_snd_sobolevGraphComplexEquivWkpProd u).symm))
+
+/-- **Complex scalars.** For the complex structure `TauCeti.sobolevGraphNormedSpace` of the complex
+graph, `TauCeti.sobolevGraphComplexEquivWkpProd` sends `c • u` to
+`(re c • w₁ - im c • w₂, im c • w₁ + re c • w₂)`, where `(w₁, w₂)` is the image of `u`. -/
+theorem sobolevGraphComplexEquivWkpProd_smul (c : ℂ) (u : (sobolevGraph μ Ω p ℂ k).Carrier) :
+    letI := sobolevGraphNormedSpace ℂ μ Ω p ℂ k
+    sobolevGraphComplexEquivWkpProd μ Ω p k (c • u) =
+      (c.re • (sobolevGraphComplexEquivWkpProd μ Ω p k u).1 -
+          c.im • (sobolevGraphComplexEquivWkpProd μ Ω p k u).2,
+        c.im • (sobolevGraphComplexEquivWkpProd μ Ω p k u).1 +
+          c.re • (sobolevGraphComplexEquivWkpProd μ Ω p k u).2) := by
+  let := sobolevGraphNormedSpace ℂ μ Ω p ℂ k
+  refine Prod.ext (Wkp.ext k ?_) (Wkp.ext k ?_)
+  · rw [Wkp.value_fst_sobolevGraphComplexEquivWkpProd, sobolevGraph_value_smul,
+      Lp.reCLM_compLp_smul, Wkp.value_sub, Wkp.value_smul, Wkp.value_smul,
+      Wkp.value_fst_sobolevGraphComplexEquivWkpProd, Wkp.value_snd_sobolevGraphComplexEquivWkpProd,
+      RCLike.re_to_complex, RCLike.im_to_complex]
+  · rw [Wkp.value_snd_sobolevGraphComplexEquivWkpProd, sobolevGraph_value_smul,
+      Lp.imCLM_compLp_smul, Wkp.value_add, Wkp.value_smul, Wkp.value_smul,
+      Wkp.value_fst_sobolevGraphComplexEquivWkpProd, Wkp.value_snd_sobolevGraphComplexEquivWkpProd,
+      RCLike.re_to_complex, RCLike.im_to_complex, add_comm]
 
 /-- The equivalence `TauCeti.sobolevGraphComplexEquivWkpProd` commutes with lowering the order: if
 `u'` in the complex graph of order `k` has the same value as `u` in the complex graph of order
