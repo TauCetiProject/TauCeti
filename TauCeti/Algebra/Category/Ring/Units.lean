@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.Grp.Adjunctions
 public import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
 public import Mathlib.Algebra.Category.Ring.Adjunctions
+public import TauCeti.GroupTheory.Divisible.Basic
 
 /-!
 # The additive units functor on commutative rings
@@ -16,6 +17,14 @@ This file defines `CommRingCat.additiveUnits`, the functor `CommRingCat.{u} ⥤ 
 sending a commutative ring `R` to its group of units written additively (`Additive Rˣ`).
 It is defined by composing `forget₂ CommRingCat CommMonCat`, `CommMonCat.units`, and
 `commGroupAddCommGroupEquivalence.functor`, so it is a right adjoint and preserves limits.
+If `Rˣ` is `ℕ`-rootable, then `additiveUnits.obj R` is `ℕ`-divisible
+(`CommRingCat.instDivisibleByNatAdditiveUnits`, from `Additive.instDivisibleByNat`), and so are
+the values of `g ⋙ additiveUnits` (`CommRingCat.instDivisibleByNatCompAdditiveUnits`).
+
+## References
+
+* https://github.com/TauCetiProject/TauCeti/pull/52087 (weiwensangsang):
+  the two `DivisibleBy` instances are adapted from it.
 -/
 
 public section
@@ -35,5 +44,17 @@ theorem additiveUnits_map_apply {R S : CommRingCat.{u}} (f : R ⟶ S) (x : addit
     Additive.toMul ((additiveUnits.map f).hom x) =
       Units.map f.hom.toMonoidHom (Additive.toMul x) :=
   rfl
+
+/-- If `Rˣ` is `ℕ`-rootable, then `CommRingCat.additiveUnits.obj R` is `ℕ`-divisible. -/
+noncomputable instance instDivisibleByNatAdditiveUnits (R : CommRingCat.{u}) [RootableBy Rˣ ℕ] :
+    DivisibleBy (additiveUnits.obj R) ℕ :=
+  inferInstanceAs (DivisibleBy (Additive Rˣ) ℕ)
+
+/-- If `(g.obj c)ˣ` is `ℕ`-rootable, then `(g ⋙ CommRingCat.additiveUnits).obj c` is
+`ℕ`-divisible. -/
+noncomputable instance instDivisibleByNatCompAdditiveUnits {C : Type*} [Category* C]
+    (g : C ⥤ CommRingCat.{u}) (c : C) [RootableBy (g.obj c)ˣ ℕ] :
+    DivisibleBy ((g ⋙ additiveUnits).obj c) ℕ :=
+  instDivisibleByNatAdditiveUnits (g.obj c)
 
 end CommRingCat
