@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.DistRpow
 import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Cutoff
+import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Doubling
 import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Truncation
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
@@ -101,10 +102,11 @@ Coifman–Rochberg–Weiss theorem in its operator form.
 On a ball `B = B(x₀, r)`, the commutator only sees `b` on `B`, up to an additive constant. There
 `b` agrees, up to a constant, with a function of BMO seminorm `O(η_b(16 r))`
 (`MeasureTheory.LocallyIntegrable.exists_bmoSeminorm_le_and_eqOn`), where `η_b` is the VMO modulus
-of `b`. Hence `‖[b, T] f‖_{Lᵖ(B)} ≤ C η_b(16 r) ‖f‖_p` for `f` vanishing off `B`
-(`TauCeti.exists_eLpNorm_restrict_ball_smul_sub_le_of_vmoModulus_le`). For `b` of vanishing mean
-oscillation this is small for small balls, which is how the commutator theorem perturbs equations
-with such coefficients.
+of `b`. The modulus at `16 r` is at most a dimensional multiple of the modulus at `r`
+(`TauCeti.exists_vmoModulus_mul_le_mul`), so `‖[b, T] f‖_{Lᵖ(B)} ≤ C η_b(r) ‖f‖_p` for `f`
+vanishing off `B` (`TauCeti.exists_eLpNorm_restrict_ball_smul_sub_le_of_vmoModulus_le`). For `b`
+of vanishing mean oscillation this is small for small balls, which is how the commutator theorem
+perturbs equations with such coefficients.
 
 ## Main declarations
 
@@ -115,7 +117,7 @@ with such coefficients.
 * `TauCeti.exists_continuousLinearMap_apply_ae_eq_smul_sub_of_norm_sub_le_mul_rpow`: `[b, T]`
   extends uniquely to a bounded operator on `Lᵖ` with norm at most `C ‖b‖_{BMO}`.
 * `TauCeti.exists_eLpNorm_restrict_ball_smul_sub_le_of_vmoModulus_le`: the **small-radius
-  commutator estimate** `‖[b, T] f‖_{Lᵖ(B)} ≤ C η_b(16 r) ‖f‖_p` on a ball `B` of radius `r`, for
+  commutator estimate** `‖[b, T] f‖_{Lᵖ(B)} ≤ C η_b(r) ‖f‖_p` on a ball `B` of radius `r`, for
   `f` vanishing off `B`, where `η_b` is the VMO modulus of `b`.
 
 ## References
@@ -871,11 +873,11 @@ omit [Nonempty ι] in
 `TauCeti.exists_eLpNorm_smul_sub_le_of_norm_sub_le_mul_rpow`. Then for every locally integrable
 `b`, every ball `B = B(x₀, r)` and every `f ∈ L²` vanishing off `B`, with `b f ∈ L²`,
 
-`‖[b, T] f‖_{Lᵖ(B)} = ‖b T f - T (b f)‖_{Lᵖ(B)} ≤ C η_b(16 r) ‖f‖_p`,
+`‖[b, T] f‖_{Lᵖ(B)} = ‖b T f - T (b f)‖_{Lᵖ(B)} ≤ C η_b(r) ‖f‖_p`,
 
 where `η_b` is the VMO modulus of `b`, bounded here by `M`, and `C` depends only on
 `n = Fintype.card ι`, `s`, `p`, `A`, `Aₚ`, `C₀` and `δ`. For `b` of vanishing mean oscillation the
-bound `‖[b, T] f‖_{Lᵖ(B)} ≤ C η_b(16 r) ‖f‖_p` is therefore small for small balls `B`, uniformly in
+bound `‖[b, T] f‖_{Lᵖ(B)} ≤ C η_b(r) ‖f‖_p` is therefore small for small balls `B`, uniformly in
 their centre, for all such `f`. -/
 theorem exists_eLpNorm_restrict_ball_smul_sub_le_of_vmoModulus_le {F : Type*}
     [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] {s p : ℝ} (hs : 1 ≤ s)
@@ -891,21 +893,24 @@ theorem exists_eLpNorm_restrict_ball_smul_sub_le_of_vmoModulus_le {F : Type*}
       (∀ h : Lp E 2 (volume : Measure (ι → ℝ)),
         eLpNorm (T h) (ENNReal.ofReal p) volume ≤ Aₚ * eLpNorm h (ENNReal.ofReal p) volume) →
       ∀ {b : (ι → ℝ) → ℝ} {M : ℝ≥0}, LocallyIntegrable b volume → ∀ (x₀ : ι → ℝ) (r : ℝ),
-      vmoModulus b volume (16 * r) ≤ M →
+      vmoModulus b volume r ≤ M →
       ∀ (f g : Lp E 2 (volume : Measure (ι → ℝ))), (∀ᵐ y, y ∉ ball x₀ r → f y = 0) →
       g =ᵐ[volume] (fun y => b y • f y) →
       eLpNorm (fun y => b y • T f y - T g y) (ENNReal.ofReal p) (volume.restrict (ball x₀ r)) ≤
         C * M * eLpNorm f (ENNReal.ofReal p) volume := by
   obtain ⟨C, hC⟩ := exists_eLpNorm_smul_sub_le_of_norm_sub_le_mul_rpow (ι := ι) (E := E) (F := F)
     hs hsp A Aₚ C₀ hδ
+  obtain ⟨D, hD⟩ := exists_vmoModulus_mul_le_mul (E := ι → ℝ) (F := ℝ) (μ := volume)
+    (show (0 : ℝ) ≤ 16 by norm_num)
   set n := Module.finrank ℝ (ι → ℝ)
-  refine ⟨C * (2 + 20 * 8 ^ n), fun T K hKm hK hrep hTs hTp b M hb x₀ r hM f g hf hg => ?_⟩
+  refine ⟨C * (2 + 20 * 8 ^ n) * D, fun T K hKm hK hrep hTs hTp b M hb x₀ r hM f g hf hg => ?_⟩
   -- Replace `b` by a function `b'` of bounded mean oscillation with `b' = b - κ` on `B(x₀, r)`.
   obtain ⟨b', κ, hb'i, hbmo, hb'⟩ := hb.exists_bmoSeminorm_le_and_eqOn x₀ r
-  replace hbmo : bmoSeminorm b' volume ≤ (((2 + 20 * 8 ^ n) * M : ℝ≥0) : ℝ≥0∞) := by
+  replace hbmo : bmoSeminorm b' volume ≤ (((2 + 20 * 8 ^ n) * (D * M) : ℝ≥0) : ℝ≥0∞) := by
     refine hbmo.trans ?_
     push_cast
     gcongr
+    exact (hD b hb.aestronglyMeasurable r).trans (by gcongr)
   -- `b' f = b f - κ f`, since `f` vanishes off `B(x₀, r)`.
   set g' : Lp E 2 (volume : Measure (ι → ℝ)) := g - κ • f
   have hg' : g' =ᵐ[volume] fun y => b' y • f y := by
@@ -930,9 +935,9 @@ theorem exists_eLpNorm_restrict_ball_smul_sub_le_of_vmoModulus_le {F : Type*}
         eLpNorm_congr_ae heq
     _ ≤ eLpNorm (fun y => b' y • T f y - T g' y) (ENNReal.ofReal p) volume :=
         eLpNorm_mono_measure _ Measure.restrict_le_self
-    _ ≤ C * (((2 + 20 * 8 ^ n) * M : ℝ≥0) : ℝ≥0∞) * eLpNorm f (ENNReal.ofReal p) volume :=
+    _ ≤ C * (((2 + 20 * 8 ^ n) * (D * M) : ℝ≥0) : ℝ≥0∞) * eLpNorm f (ENNReal.ofReal p) volume :=
         hC T hKm hK hrep hTs hTp hb'i.locallyIntegrable.aestronglyMeasurable hbmo f g' hg'
-    _ = (C * (2 + 20 * 8 ^ n) : ℝ≥0) * M * eLpNorm f (ENNReal.ofReal p) volume := by
+    _ = (C * (2 + 20 * 8 ^ n) * D : ℝ≥0) * M * eLpNorm f (ENNReal.ofReal p) volume := by
         push_cast; ring
 
 /-! ### The commutator as a bounded operator on `Lᵖ`

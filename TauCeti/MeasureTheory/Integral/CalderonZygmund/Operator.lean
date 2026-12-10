@@ -60,7 +60,7 @@ basic theorems about this class.
   so extends uniquely to a bounded complex-linear operator on `Lᵖ(V, F)` of norm at most
   `A ‖b‖_{BMO}` (`TauCeti.HasStandardKernel.exists_continuousLinearMap_apply_ae_eq_smul_sub`). On
   a ball `B(x₀, r)` the commutator applied to functions carried by the ball is bounded by the VMO
-  modulus of `b` at the scale `16 √n r`
+  modulus `η_b(r)` of `b` at the scale of the ball
   (`TauCeti.HasStandardKernel.exists_eLpNorm_restrict_ball_smul_sub_le_of_vmoModulus_le`), so it
   is small on small balls when `b` has vanishing mean oscillation. The constant `A` depends only
   on `p`, `C`, `δ`, a bound for `‖T‖` and the dimension of `V`
@@ -926,7 +926,7 @@ be a Calderón–Zygmund operator with constant `C`, exponent `δ` and `‖T‖ 
 `n`-dimensional space `V`. Then for every locally integrable `b : V → ℝ`, every ball
 `B = B(x₀, r)` and all `f, g ∈ L²` with `f` vanishing off `B` and `g = b f`,
 
-`‖[b, T] f‖_{Lᵖ(B)} = ‖b T f - T g‖_{Lᵖ(B)} ≤ A η_b(16 √n r) ‖f‖_p`,
+`‖[b, T] f‖_{Lᵖ(B)} = ‖b T f - T g‖_{Lᵖ(B)} ≤ A η_b(r) ‖f‖_p`,
 
 where `η_b` is the VMO modulus of `b`, bounded here by `N`. For `b` of vanishing mean oscillation
 the commutator is therefore small on small balls, uniformly in their centre and in the operator. -/
@@ -936,7 +936,7 @@ theorem
     ∃ A : ℝ≥0, ∀ (T : Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V))
       (K : V → V → ℂ), ‖T‖ ≤ M → HasStandardKernel T K C δ →
       ∀ {b : V → ℝ} {N : ℝ≥0}, LocallyIntegrable b volume → ∀ (x₀ : V) (r : ℝ),
-      vmoModulus b volume (16 * √(Module.finrank ℝ V : ℝ) * r) ≤ N →
+      vmoModulus b volume r ≤ N →
       ∀ f g : Lp F 2 (volume : Measure V), (∀ᵐ y, y ∉ ball x₀ r → f y = 0) →
       g =ᵐ[volume] (fun y ↦ b y • f y) →
       eLpNorm (fun y ↦ b y • T f y - T g y) p (volume.restrict (ball x₀ r)) ≤
@@ -956,7 +956,7 @@ There is a constant `A` with the following property. For every locally integrabl
 every ball `B = B(x₀, r)` of the `n`-dimensional space `V` and all `f, g ∈ L²` with `f` vanishing
 off `B` and `g = b f`,
 
-`‖[b, T] f‖_{Lᵖ(B)} = ‖b T f - T g‖_{Lᵖ(B)} ≤ A η_b(16 √n r) ‖f‖_p`,
+`‖[b, T] f‖_{Lᵖ(B)} = ‖b T f - T g‖_{Lᵖ(B)} ≤ A η_b(r) ‖f‖_p`,
 
 where `η_b` is the VMO modulus of `b`, bounded here by `N`. The constant depends only on `p`, `C`,
 `δ`, `‖T‖` and the dimension of `V`
@@ -964,7 +964,7 @@ where `η_b` is the VMO modulus of `b`, bounded here by `N`. The constant depend
 theorem exists_eLpNorm_restrict_ball_smul_sub_le_of_vmoModulus_le (h : HasStandardKernel T K C δ)
     {p : ℝ≥0∞} (hp : 1 < p) (hp_top : p ≠ ∞) :
     ∃ A : ℝ≥0, ∀ {b : V → ℝ} {N : ℝ≥0}, LocallyIntegrable b volume → ∀ (x₀ : V) (r : ℝ),
-      vmoModulus b volume (16 * √(Module.finrank ℝ V : ℝ) * r) ≤ N →
+      vmoModulus b volume r ≤ N →
       ∀ f g : Lp F 2 (volume : Measure V), (∀ᵐ y, y ∉ ball x₀ r → f y = 0) →
       g =ᵐ[volume] (fun y ↦ b y • f y) →
       eLpNorm (fun y ↦ b y • T f y - T g y) p (volume.restrict (ball x₀ r)) ≤
