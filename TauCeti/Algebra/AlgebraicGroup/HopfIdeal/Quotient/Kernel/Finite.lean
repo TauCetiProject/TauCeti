@@ -38,7 +38,7 @@ variable {R : Type u} [CommRing R] {H K : _root_.CommHopfAlgCat.{v} R}
 
 /-- A finite affine group homomorphism has trivial scheme-theoretic kernel exactly when it is
 a closed immersion, expressed as surjectivity of its coordinate map. -/
-theorem surjective_iff_kernelHopfIdeal_eq_augmentation (f : H ⟶ K)
+theorem surjective_iff_kernelHopfIdeal_eq_augmentation_of_finite (f : H ⟶ K)
     (hf : f.hom.toAlgHom.Finite) :
     Function.Surjective f.hom ↔ kernelHopfIdeal f = HopfIdeal.augmentation R K := by
   refine ⟨kernelHopfIdeal_eq_augmentation_of_surjective f, fun hker ↦ ?_⟩
