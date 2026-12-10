@@ -101,9 +101,9 @@ theorem indicatorOne_mul_star_eq_zero_iff :
       ∀ v ∈ S, HeightOneSpectrum.conjPlace v ∉ S := by
   rw [star_indicatorOne, indicatorOne_mul_indicatorOne]
   refine ⟨fun h v hv hcv ↦ ?_, fun h ↦ ?_⟩
-  · have hv' := congrArg (fun a : FiniteAdeleRing (𝓞 E) E ↦ a v) h
-    simp [indicatorOne_apply_of_mem (show v ∈ S ∩ HeightOneSpectrum.conjPlace ⁻¹' S from
-      ⟨hv, hcv⟩)] at hv'
+  · have hvS : v ∈ S ∩ HeightOneSpectrum.conjPlace ⁻¹' S := ⟨hv, hcv⟩
+    have hv' := congrArg (fun a : FiniteAdeleRing (𝓞 E) E ↦ a v) h
+    simp [indicatorOne_apply_of_mem hvS] at hv'
   · rw [Set.eq_empty_of_forall_notMem (s := S ∩ HeightOneSpectrum.conjPlace ⁻¹' S)
       fun v hv ↦ h v hv.1 hv.2, indicatorOne_empty]
 

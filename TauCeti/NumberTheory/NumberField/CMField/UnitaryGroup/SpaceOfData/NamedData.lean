@@ -541,12 +541,13 @@ theorem schrodingerOp_mul {T : Set (HeightOneSpectrum (𝓞 E))}
         (Set.preimage_mono Set.subset_union_left)),
       projectPlaces_projectPlaces_of_subset (Set.union_subset_union Set.subset_union_right
         (Set.preimage_mono Set.subset_union_right))]
-  rw [show (⟨_, W.mem_range_schrodingerCombination hc
+  -- The product, as an element of the range, is the named combination `d`.
+  have hprod' : (⟨_, W.mem_range_schrodingerCombination hc
       ((W.isSchwartzBruhatAbove_schrodingerCombination S c).mul
         (W.isSchwartzBruhatAbove_schrodingerCombination T c'))⟩ :
         LinearMap.range (W.schrodingerCombination (n := n) (S ∪ T))) =
-      ⟨_, LinearMap.mem_range_self _ d⟩ from Subtype.ext hprod,
-    schrodingerOp_schrodingerCombination, schrodingerOp_schrodingerCombination,
+      ⟨_, LinearMap.mem_range_self _ d⟩ := Subtype.ext hprod
+  rw [hprod', schrodingerOp_schrodingerCombination, schrodingerOp_schrodingerCombination,
     schrodingerOp_schrodingerCombination]
   simp only [d, Finsupp.sum, map_sum, _root_.sum_apply,
     heisenbergCombination_single_apply, hw]
