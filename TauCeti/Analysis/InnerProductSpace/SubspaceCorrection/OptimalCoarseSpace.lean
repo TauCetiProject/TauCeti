@@ -37,18 +37,6 @@ namespace ContinuousLinearMap
 variable {𝕜 V : Type*} [RCLike 𝕜] [NormedAddCommGroup V] [InnerProductSpace 𝕜 V]
   [CompleteSpace V] [FiniteDimensional 𝕜 V] {n : ℕ}
 
-/-- Every eigenvalue of the symmetrized smoother is at most one, whether or not
-the forward error operator is a contraction. -/
-theorem eigenvalues_symmetrized_le_one (T : V →L[𝕜] V)
-    (hn : finrank 𝕜 V = n) (k : Fin n) :
-    T.isSelfAdjoint_symmetrized.isSymmetric.eigenvalues hn k ≤ 1 := by
-  let hS := T.isSelfAdjoint_symmetrized.isSymmetric
-  have h := T.re_inner_symmetrized_apply (hS.eigenvectorBasis hn k)
-  rw [← coe_coe, hS.apply_eigenvectorBasis] at h
-  simp only [inner_smul_left, RCLike.conj_ofReal, inner_self_eq_norm_sq_to_K,
-    OrthonormalBasis.norm_eq_one, RCLike.ofReal_one, one_pow, mul_one, RCLike.ofReal_re] at h
-  linarith [sq_nonneg ‖(1 - T) (hS.eigenvectorBasis hn k)‖]
-
 /-- For a coarse space of codimension at least `k + 1`, the squared two-level error norm is at least
 one minus the eigenvalue at index `k` in decreasing order of the symmetrized smoother. -/
 theorem one_sub_eigenvalue_le_norm_twoLevel_sq (T : V →L[𝕜] V)
