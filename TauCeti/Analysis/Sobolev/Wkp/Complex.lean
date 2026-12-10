@@ -306,18 +306,6 @@ theorem Wkp.iteratedGradient_snd_sobolevGraphComplexEquivWkpProd {n : ℕ}
           (RCLike.imCLM (K := ℂ))).compLp ((sobolevGraph μ Ω p ℂ (n + 1)).highest u)) :=
   wkp_iteratedGradient_eq_compLp_of_value_eq _ (Wkp.value_snd_sobolevGraphComplexEquivWkpProd u)
 
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] [μ.IsAddHaarMeasure]
-  [Fact (1 ≤ p)] in
-/-- Almost everywhere, `L.compLp f + i • L.compLp g` is `x ↦ L (f x) + i • L (g x)`. -/
-private theorem coeFn_compLp_add_I_smul_compLp {F G : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace ℂ G] (L : F →L[ℝ] G)
-    (f g : Lp F p (μ.restrict Ω)) :
-    ⇑(L.compLp f + Complex.I • L.compLp g) =ᵐ[μ.restrict Ω]
-      fun x => L (f x) + Complex.I • L (g x) := by
-  filter_upwards [Lp.coeFn_add (L.compLp f) (Complex.I • L.compLp g),
-    Lp.coeFn_smul Complex.I (L.compLp g), L.coeFn_compLp f, L.coeFn_compLp g] with x h₁ h₂ h₃ h₄
-  simp only [h₁, h₂, h₃, h₄, Pi.add_apply, Pi.smul_apply]
-
 /-- Under the inverse of `TauCeti.sobolevGraphComplexEquivWkpProd`, the highest field of the
 complex graph is assembled from the multilinear forms of the highest recorded iterated gradients of
 the two components: it is `T₁ + i T₂`, where `Tⱼ` is the multilinear form of the highest iterated
@@ -354,10 +342,10 @@ theorem SobolevGraphStage.highest_sobolevGraphComplexEquivWkpProd_symm {n : ℕ}
     (((hw w.2 v).clm_comp (RCLike.ofRealCLM (K := ℂ))).const_smul Complex.I)).congr_ae ?_)
       |>.congr_ae_deriv ?_
   · rw [SobolevGraphStage.value_sobolevGraphComplexEquivWkpProd_symm]
-    filter_upwards [coeFn_compLp_add_I_smul_compLp (RCLike.ofRealCLM (K := ℂ))
+    filter_upwards [Lp.coeFn_compLp_add_I_smul_compLp (RCLike.ofRealCLM (K := ℂ))
       (Wkp.value (n + 1) w.1) (Wkp.value (n + 1) w.2)] with x hx
     simp only [hx, Pi.add_apply, Pi.smul_apply]
-  · filter_upwards [coeFn_compLp_add_I_smul_compLp C (T.compLp (Wkp.iteratedGradient n w.1))
+  · filter_upwards [Lp.coeFn_compLp_add_I_smul_compLp C (T.compLp (Wkp.iteratedGradient n w.1))
       (T.compLp (Wkp.iteratedGradient n w.2))] with x hx
     simp only [hx, Pi.add_apply, Pi.smul_apply, C, add_apply,
       smul_apply, ContinuousLinearMap.compContinuousMultilinearMapL_apply,

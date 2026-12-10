@@ -11,6 +11,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Distribution.TemperedDistribution.SmulLeft
 import TauCeti.Analysis.Fourier.MihlinHormander
+import TauCeti.MeasureTheory.Function.Lp.Complexification
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Deriv
 import TauCeti.Analysis.SpecialFunctions.Pow.Regularization
@@ -680,14 +681,10 @@ theorem exists_memSobolev_ae_eq_of_mem_realSobolevFunctions {s : ℝ} {f g : E �
   obtain ⟨a, hae, ha⟩ := mem_realSobolevFunctions.1 hf
   obtain ⟨b, hbe, hb⟩ := mem_realSobolevFunctions.1 hg
   refine ⟨Complex.ofRealCLM.compLp a + Complex.I • Complex.ofRealCLM.compLp b, ?_, ?_⟩
-  · filter_upwards [Lp.coeFn_add (Complex.ofRealCLM.compLp a)
-        (Complex.I • Complex.ofRealCLM.compLp b),
-      Lp.coeFn_smul Complex.I (Complex.ofRealCLM.compLp b),
-      Complex.ofRealCLM.coeFn_compLp (p := p) (μ := volume) a,
-      Complex.ofRealCLM.coeFn_compLp (p := p) (μ := volume) b, hae, hbe]
-      with x h h' ha' hb' ha'' hb''
-    rw [h, Pi.add_apply, h', Pi.smul_apply, ha', hb']
-    simp [ha'', hb'']
+  · filter_upwards [Lp.coeFn_compLp_add_I_smul_compLp Complex.ofRealCLM a b, hae, hbe]
+      with x h ha' hb'
+    rw [h]
+    simp [ha', hb']
   · have e := map_add (Lp.toTemperedDistributionCLM ℂ (volume : Measure E) p)
       (Complex.ofRealCLM.compLp a) (Complex.I • Complex.ofRealCLM.compLp b)
     rw [map_smul, Lp.toTemperedDistributionCLM_apply, Lp.toTemperedDistributionCLM_apply,

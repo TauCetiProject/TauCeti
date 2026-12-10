@@ -37,6 +37,8 @@ The equivalence is not isometric for `p ≠ 2`: the `L²` complexification carri
   `WithLp 2 (Complexification (Lᵖ(μ; ℝ))) ≃L[ℂ] Lᵖ(μ; ℂ)`.
 * `MeasureTheory.Lp.complexificationEquiv_apply` and `MeasureTheory.Lp.coeFn_complexificationEquiv`:
   it sends `f + i g` to `f + i g`, as an element of `Lᵖ` and almost everywhere.
+* `MeasureTheory.Lp.coeFn_compLp_add_I_smul_compLp`: almost everywhere, `L ∘ f + i (L ∘ g)` is
+  `x ↦ L (f x) + i L (g x)`, for a real-linear `L` into a complex space.
 * `MeasureTheory.Lp.reCLM_compLp_complexificationEquiv` and
   `MeasureTheory.Lp.imCLM_compLp_complexificationEquiv`: the real and imaginary parts of the image
   of `f + i g` are `f` and `g`.
@@ -137,6 +139,16 @@ def complexificationEquiv : WithLp 2 (Complexification (Lp ℝ p μ)) ≃L[ℂ] 
       right_inv := ofComplexificationₗ_toComplexificationₗ }
     (√2) (√2) norm_ofComplexificationₗ_le norm_toComplexificationₗ_le
 
+omit [Fact (1 ≤ p)] in
+/-- Almost everywhere, `L.compLp f + i • L.compLp g` is the function `x ↦ L (f x) + i • L (g x)`,
+for a bounded real-linear map `L` into a complex normed space. -/
+theorem coeFn_compLp_add_I_smul_compLp {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [NormedAddCommGroup G] [NormedSpace ℝ G] [NormedSpace ℂ G] (L : F →L[ℝ] G) (f g : Lp F p μ) :
+    ⇑(L.compLp f + Complex.I • L.compLp g) =ᵐ[μ] fun x ↦ L (f x) + Complex.I • L (g x) := by
+  filter_upwards [Lp.coeFn_add (L.compLp f) (Complex.I • L.compLp g),
+    Lp.coeFn_smul Complex.I (L.compLp g), L.coeFn_compLp f, L.coeFn_compLp g] with x h₁ h₂ h₃ h₄
+  simp only [h₁, h₂, h₃, h₄, Pi.add_apply, Pi.smul_apply]
+
 /-- `MeasureTheory.Lp.complexificationEquiv` sends `f + i g` to `f + i g`. -/
 theorem complexificationEquiv_apply (z : WithLp 2 (Complexification (Lp ℝ p μ))) :
     complexificationEquiv p μ z = (RCLike.ofRealCLM (K := ℂ)).compLp z.ofLp.re +
@@ -162,12 +174,9 @@ theorem complexificationEquiv_symm_apply (F : Lp ℂ p μ) :
 theorem coeFn_complexificationEquiv (z : WithLp 2 (Complexification (Lp ℝ p μ))) :
     complexificationEquiv p μ z =ᵐ[μ] fun x ↦ (z.ofLp.re x : ℂ) + Complex.I * z.ofLp.im x := by
   rw [complexificationEquiv_apply]
-  filter_upwards [Lp.coeFn_add ((RCLike.ofRealCLM (K := ℂ)).compLp z.ofLp.re)
-      (Complex.I • (RCLike.ofRealCLM (K := ℂ)).compLp z.ofLp.im),
-    Lp.coeFn_smul Complex.I ((RCLike.ofRealCLM (K := ℂ)).compLp z.ofLp.im),
-    (RCLike.ofRealCLM (K := ℂ)).coeFn_compLp z.ofLp.re,
-    (RCLike.ofRealCLM (K := ℂ)).coeFn_compLp z.ofLp.im] with x h₁ h₂ h₃ h₄
-  rw [h₁, Pi.add_apply, h₂, Pi.smul_apply, h₃, h₄, smul_eq_mul]
+  filter_upwards [coeFn_compLp_add_I_smul_compLp (RCLike.ofRealCLM (K := ℂ)) z.ofLp.re z.ofLp.im]
+    with x hx
+  rw [hx]
   simp
 
 /-- The real part of the image of `f + i g` under `MeasureTheory.Lp.complexificationEquiv`
