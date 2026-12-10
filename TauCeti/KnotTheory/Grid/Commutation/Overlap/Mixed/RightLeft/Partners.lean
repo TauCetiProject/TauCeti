@@ -7,6 +7,9 @@ module
 
 public import TauCeti.KnotTheory.Grid.Commutation.Overlap.Mixed.RightLeft.Basic
 
+import TauCeti.Data.Finset.Basic
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
+
 /-!
 # Geometric characterization of mixed `right = left` recut partners
 
@@ -212,17 +215,11 @@ private theorem mem_rightLeftOverlapPartners_of_inverse
   rw [mem_pentagonRectangleDecompositions, mem_pentagons,
     (G.swapColumns C.column (finRotate n C.column)).mem_unblockedRectangles,
     ← G.disjoint_map_swapColumns_XSet_iff] at hE
-  have hX (p : Fin n × Fin n)
-      (hp : p ∈ F.rectangle.toGridRectangle.coveredSquares.val + F.pentagon.coveredSquares.val) :
-      p ∉ G.XSet := by
-    rw [← hsquares] at hp
-    rcases Multiset.mem_add.mp hp with hp | hp
-    · exact Finset.disjoint_left.mp hE.1.2 hp
-    · exact Finset.disjoint_left.mp hE.2.2 hp
+  have hX := Finset.disjoint_of_val_add_val_subset (Multiset.subset_of_le hsquares.symm.le)
+    hE.1.2 hE.2.2
   have hF : F ∈ G.rectanglePentagonDecompositions C x z := by
     rw [mem_rectanglePentagonDecompositions, mem_unblockedRectangles, mem_pentagons]
-    exact ⟨⟨hr, Finset.disjoint_left.mpr fun p hp => hX p (Multiset.mem_add.mpr (Or.inl hp))⟩,
-      hp, Finset.disjoint_left.mpr fun p hp => hX p (Multiset.mem_add.mpr (Or.inr hp))⟩
+    exact ⟨⟨hr, hX.1⟩, hp, hX.2⟩
   exact (G.mem_rightLeftOverlapPartners C E).2
     ⟨F, (G.mem_rightLeftOverlapSources C F).2 ⟨hF, hFc, hFt⟩, hback⟩
 

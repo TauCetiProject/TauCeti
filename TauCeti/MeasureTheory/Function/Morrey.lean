@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Convolution
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
@@ -50,9 +51,9 @@ All declarations are in the `TauCeti.MeasureTheory` namespace.
   norm at most `2^λ` times its norm on `Ω`.
 * `integrable_of_hasCompactSupport_of_morreyNormPow_ne_top`: a compactly supported function of
   finite Morrey norm `‖f‖_{L^{1,λ}}` is integrable.
-* `morreyNormPow_mono_set`, `morreyNormPow_smul`, `morreyNormPow_neg`, `morreyNormPow_add_rpow_le`:
-  monotonicity in the set, homogeneity, invariance under negation, and for `p ≥ 1` the triangle
-  inequality for the Morrey norm itself.
+* `morreyNormPow_mono_set`, `morreyNormPow_mono_ae`, `morreyNormPow_smul`, `morreyNormPow_neg`,
+  `morreyNormPow_add_rpow_le`: monotonicity in the set and in the pointwise norm, homogeneity,
+  invariance under negation, and for `p ≥ 1` the triangle inequality for the Morrey norm itself.
 * `morreyNormPow_le_ofReal_rpow_mul_of_le`: on a set of diameter at most `d`, lowering the exponent
   from `λ` to `0 ≤ λ' ≤ λ` multiplies the `p`-th power of the Morrey norm (`morreyNormPow`) by at
   most `d^(λ - λ')`, so `L^{p,λ} ⊆ L^{p,λ'}` on bounded sets.
@@ -136,6 +137,18 @@ theorem morreyNormPow_congr_ae (h : f =ᵐ[μ.restrict Ω] g) :
   filter_upwards [h] with y hy
   rw [hy]
 
+/-- **Monotonicity.** For `p ≥ 0`, the Morrey norm is monotone in the pointwise norm: if
+`‖f‖ ≤ ‖h‖` almost everywhere on `Ω`, then `‖f‖_{L^{p,λ}(Ω)} ≤ ‖h‖_{L^{p,λ}(Ω)}`. The two functions
+may take values in different normed groups. -/
+theorem morreyNormPow_mono_ae {G : Type*} [NormedAddCommGroup G] {h : X → G} (hp : 0 ≤ p)
+    (hfh : ∀ᵐ y ∂μ.restrict Ω, ‖f y‖ ≤ ‖h y‖) :
+    morreyNormPow μ Ω p lam f ≤ morreyNormPow μ Ω p lam h := by
+  refine morreyNormPow_le_iff.2 fun x hx r hr ↦ ?_
+  refine le_trans ?_ (le_morreyNormPow hx hr)
+  refine mul_le_mul_right (lintegral_mono_ae ?_) _
+  filter_upwards [ae_restrict_of_ae hfh] with y hy
+  exact ENNReal.rpow_le_rpow (eNorm_le_iff_norm_le.2 hy) hp
+
 /-- The Morrey norm on the empty set vanishes. -/
 @[simp]
 theorem morreyNormPow_empty : morreyNormPow μ ∅ p lam f = 0 := by
@@ -191,12 +204,7 @@ Morrey norm of `f` on `Ω`. -/
 theorem setLIntegral_closedBall_indicator_le [OpensMeasurableSpace X] (hp : 0 < p) (hr : 0 < r) :
     ∫⁻ y in closedBall x r, ‖Ω.indicator f y‖ₑ ^ p ∂μ ≤
       ENNReal.ofReal ((2 * r) ^ lam) * morreyNormPow μ Ω p lam f := by
-  have hind : (fun y ↦ ‖Ω.indicator f y‖ₑ ^ p) = Ω.indicator fun y ↦ ‖f y‖ₑ ^ p := by
-    ext y
-    by_cases hy : y ∈ Ω
-    · simp [hy]
-    · simp [hy, ENNReal.zero_rpow_of_pos hp]
-  rw [hind]
+  rw [funext (TauCeti.eNorm_indicator_rpow Ω f hp)]
   refine ((lintegral_indicator_le _ _).trans_eq ?_).trans
     (setLIntegral_closedBall_le_morreyNormPow (x := x) hr)
   rw [Measure.restrict_restrict' measurableSet_closedBall,

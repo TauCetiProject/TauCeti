@@ -30,7 +30,7 @@ theorem wcovBy_sup_span_singleton_of_isMaximal {R V : Type*} [Ring R]
   have hN : N = L ⊔ (N.comap f).map f := calc
     N = (L ⊔ R ∙ v) ⊓ N := (inf_eq_right.mpr hNL).symm
     _ = L ⊔ (N.comap f).map f := by
-      rw [sup_inf_assoc_of_le _ hLN, ← hspan, map_inf_eq_map_inf_comap, top_inf_eq]
+      rw [sup_inf_assoc_of_le _ hLN, map_comap_eq, LinearMap.range_toSpanSingleton, inf_comm]
   have hIL : I ≤ L.comap f := fun r hr ↦ by simpa [f] using hv r hr
   rcases hI.out.covBy_top.eq_or_eq (hIL.trans (comap_mono hLN)) le_top with he | he
   · exact Or.inl (hN.trans (he ▸ sup_eq_left.mpr (map_le_iff_le_comap.mpr hIL)))

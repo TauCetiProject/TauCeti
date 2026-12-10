@@ -32,8 +32,9 @@ Neither nondegeneracy nor finite dimensionality is needed.
 ## Main declarations
 
 * `TauCeti.SmoothTwoForm.prod`: the product form `pr₁*σ + pr₂*τ` on `M × N`.
-* `TauCeti.SmoothTwoForm.prod_apply`, `TauCeti.SmoothTwoForm.eval₂_prod`: its evaluation on the
-  components of tangent vectors.
+* `TauCeti.SmoothTwoForm.smul_prod_smul`: scaling both factors scales the product form.
+* `TauCeti.SmoothTwoForm.prod_apply`, `TauCeti.SmoothTwoForm.eval₂_prod`,
+  `TauCeti.SmoothTwoForm.eval₂_prod_mk`: its evaluation on the components of tangent vectors.
 * `TauCeti.SmoothTwoForm.prod_inj`: on nonempty factors, the product form determines its two
   factors.
 * `TauCeti.SmoothTwoForm.prod_toRoughForm_apply`: its value at `p` is the direct sum
@@ -43,8 +44,12 @@ Neither nondegeneracy nor finite dimensionality is needed.
   nondegenerate product, whose tangent-space forms are the linear direct sums.
 * `TauCeti.SmoothTwoForm.isClosed_prod`, `TauCeti.SmoothTwoForm.IsSymplectic.prod`: closed,
   respectively symplectic, factors give a closed, respectively symplectic, product.
+* `TauCeti.SmoothTwoForm.isClosed_prod_of_finrank_le`: on a product of two surfaces every
+  product form is closed.
 * `TauCeti.SmoothTwoForm.mpullback_prodMap_prod`: the pullback of the product form along a product
   map is the product of the pullbacks.
+* `TauCeti.SmoothTwoForm.mpullback_prodComm_prod`: the pullback of the product form along the swap
+  of the factors is the product form in the other order.
 * `TauCeti.SmoothTwoForm.volumeForm_prod_apply_append`: the volume form of the product form is the
   product of the volume forms of the factors.
 
@@ -80,6 +85,11 @@ theorem prod_def (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) :
       SmoothForm.mpullback Prod.fst contMDiff_fst σ +
         SmoothForm.mpullback Prod.snd contMDiff_snd τ := (rfl)
 
+/-- Scaling both factors of a product form by `c` scales the product form by `c`. -/
+theorem smul_prod_smul (c : ℝ) (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) :
+    prod (c • σ) (c • τ) = c • prod σ τ := by
+  rw [prod_def, prod_def, map_smul, map_smul, smul_add]
+
 /-- Evaluation of the product form on a family of two tangent vectors. -/
 @[simp]
 theorem prod_apply (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) (p : M × N)
@@ -88,7 +98,7 @@ theorem prod_apply (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) (p : M × N
       σ.val p.1 (fun i ↦ (Manifold.tangentSpaceProdEquiv p (v i)).1) +
         τ.val p.2 (fun i ↦ (Manifold.tangentSpaceProdEquiv p (v i)).2) := by
   simp only [Manifold.tangentSpaceProdEquiv_apply, prod_def, SmoothForm.add_toRoughForm,
-    Pi.add_apply, ContinuousAlternatingMap.add_apply, SmoothForm.mpullback_apply, mfderiv_fst,
+    Pi.add_apply, _root_.add_apply, SmoothForm.mpullback_apply, mfderiv_fst,
     mfderiv_snd]
   -- The projections act on product tangent vectors through the identity identification.
   rfl
@@ -104,7 +114,7 @@ theorem prod_toRoughForm_apply (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N)
         (Manifold.tangentSpaceProdEquiv p).toContinuousLinearMap := by
   ext v
   rw [prod_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply,
-    ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply,
+    _root_.add_apply, ContinuousAlternatingMap.compContinuousLinearMap_apply,
     ContinuousAlternatingMap.compContinuousLinearMap_apply]
   -- The projections act on product tangent vectors through the identity identification.
   congr 1
@@ -119,6 +129,18 @@ theorem eval₂_prod (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) (p : M ×
           (Manifold.tangentSpaceProdEquiv p w).2 := by
   rw [prod_def, SmoothBundleForm.eval₂_add, SmoothForm.eval₂_mpullback_fst,
     SmoothForm.eval₂_mpullback_snd]
+
+/-- The product form on pairs of tangent vectors: `ω((a, c), (b, d)) = σ(a, b) + τ(c, d)`. -/
+theorem eval₂_prod_mk (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) (p : M × N)
+    (a b : TangentSpace I p.1) (c d : TangentSpace J p.2) :
+    (prod σ τ).eval₂ p (a, c) (b, d) = σ.eval₂ p.1 a b + τ.eval₂ p.2 c d :=
+  -- The pairs are elaborated in the model space `E × F`, which is the tangent space only after
+  -- unfolding `TangentSpace`, so `rw` cannot match them; `tangentSpaceProdEquiv_apply` is
+  -- applied under `congrArg` instead.
+  have e := Manifold.tangentSpaceProdEquiv_apply (I := I) (J := J) p
+  (eval₂_prod σ τ p (a, c) (b, d)).trans <| congrArg₂ (· + ·)
+    (congrArg₂ (σ.eval₂ p.1) (congrArg Prod.fst (e (a, c))) (congrArg Prod.fst (e (b, d))))
+    (congrArg₂ (τ.eval₂ p.2) (congrArg Prod.snd (e (a, c))) (congrArg Prod.snd (e (b, d))))
 
 /-- The product form `pr₁*σ + pr₂*τ` evaluated on two tangent vectors of the first factor at
 `(x, y)` is `σ` evaluated on them. -/
@@ -191,6 +213,13 @@ theorem IsNondegenerate.symplecticFormAt_prod (hσ : σ.IsNondegenerate) (hτ : 
 theorem isClosed_prod (hσ : σ.IsClosed) (hτ : τ.IsClosed) : (prod σ τ).IsClosed :=
   (hσ.mpullback Prod.fst contMDiff_fst).add (hτ.mpullback Prod.snd contMDiff_snd)
 
+/-- On a product of two surfaces, every product form `pr₁*σ + pr₂*τ` is closed, since every
+two-form on a manifold of dimension at most two is closed, being of top degree. -/
+theorem isClosed_prod_of_finrank_le [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
+    (hE : Module.finrank ℝ E ≤ 2) (hF : Module.finrank ℝ F ≤ 2) (σ : SmoothTwoForm I M)
+    (τ : SmoothTwoForm J N) : (prod σ τ).IsClosed :=
+  isClosed_prod (SmoothForm.isClosed_of_finrank_le hE σ) (SmoothForm.isClosed_of_finrank_le hF τ)
+
 /-- **The product of symplectic manifolds is symplectic.** -/
 theorem IsSymplectic.prod (hσ : σ.IsSymplectic) (hτ : τ.IsSymplectic) :
     (prod σ τ).IsSymplectic :=
@@ -210,6 +239,16 @@ theorem mpullback_prodMap_prod {E₀ H₀ M₀ F₀ H₀' N₀ : Type*}
   rw [prod_def, prod_def, map_add, SmoothForm.mpullback_prodMap_mpullback_fst hf hg,
     SmoothForm.mpullback_prodMap_mpullback_snd hf hg]
 
+/-- **Exchanging the factors of a product form.** The swap `M × N → N × M` pulls the product form
+`pr₁*τ + pr₂*σ` on `N × M` back to the product form `pr₁*σ + pr₂*τ` on `M × N`. -/
+theorem mpullback_prodComm_prod (σ : SmoothTwoForm I M) (τ : SmoothTwoForm J N) :
+    SmoothForm.mpullback (Diffeomorph.prodComm I J M N ∞)
+        (Diffeomorph.prodComm I J M N ∞).contMDiff (prod τ σ) =
+      prod σ τ := by
+  simp only [prod_def, map_add, ← LinearMap.comp_apply, ← SmoothForm.mpullback_comp,
+    Diffeomorph.coe_prodComm, Function.comp_def, Prod.fst_swap, Prod.snd_swap]
+  exact add_comm _ _
+
 /-- **The volume form of a product.** For two-forms `σ` on `M` and `τ` on `N`, the volume form
 `(σ ⊕ τ)^(n + m) / (n + m)!` of the product form takes the value `(σⁿ / n!)(u) · (τᵐ / m!)(w)` on
 the tangent vectors `(u₁, 0), …, (u₂ₙ, 0), (0, w₁), …, (0, w₂ₘ)`. Neither form needs to be
@@ -226,8 +265,8 @@ theorem volumeForm_prod_apply_append {n m : ℕ} (σ : SmoothTwoForm I M) (τ : 
         (Fin.cast (Nat.mul_add 2 n m) r) := by
     funext r
     exact (Manifold.tangentSpaceProdEquiv p).apply_symm_apply _
-  rw [volumeForm_apply, volumeForm_apply, volumeForm_apply, ContinuousAlternatingMap.smul_apply,
-    ContinuousAlternatingMap.smul_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul,
+  rw [volumeForm_apply, volumeForm_apply, volumeForm_apply, _root_.smul_apply,
+    _root_.smul_apply, _root_.smul_apply, smul_eq_mul,
     smul_eq_mul, smul_eq_mul, prod_toRoughForm_apply,
     ← ContinuousAlternatingMap.wedgePow_compContinuousLinearMap,
     ContinuousAlternatingMap.compContinuousLinearMap_apply, hfam]

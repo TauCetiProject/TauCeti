@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.LinearAlgebra.Finsupp.VectorSpace
+public import Mathlib.RingTheory.Adjoin.Basic
+public import TauCeti.Algebra.Algebra.Subalgebra.Adjoin
 
 /-!
 # Ore extensions by a skew derivation
@@ -116,6 +118,15 @@ theorem leibniz (δ : SigmaDerivation σ) (a b : R) :
 @[simp]
 theorem map_one (δ : SigmaDerivation σ) : δ 1 = 0 :=
   δ.map_one'
+
+/-- If `σ` and a skew derivation `δ` map a set `s` into the subalgebra it generates, then `δ`
+preserves that subalgebra. -/
+theorem apply_mem_adjoin (δ : SigmaDerivation σ) {s : Set R}
+    (hσ : ∀ x ∈ s, σ x ∈ Algebra.adjoin k s) (hδ : ∀ x ∈ s, δ x ∈ Algebra.adjoin k s) {x : R}
+    (hx : x ∈ Algebra.adjoin k s) : δ x ∈ Algebra.adjoin k s :=
+  Subalgebra.apply_mem_of_adjoin_eq (Algebra.adjoin k s) δ.toLinearMap σ
+    (fun a b => by rw [coe_toLinearMap, δ.leibniz, add_comm]) (by simp)
+    (fun y hy => Algebra.adjoin_le (S := (Algebra.adjoin k s).comap σ) hσ hy) rfl hδ hx
 
 end SigmaDerivation
 
@@ -286,7 +297,8 @@ private theorem xOperator_monomial (a : R) (n : ℕ) :
     xOperator (σ := σ) (δ := δ) (monomial n a) =
       monomial (n + 1) (σ a) + monomial n (δ a) := by
   simp only [xOperator, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    LinearEquiv.coe_coe, leftCoeffLinearEquiv_apply, toFinsupp_monomial, Finsupp.lsum_single,
+    LinearEquiv.coe_toLinearMap, leftCoeffLinearEquiv_apply, toFinsupp_monomial,
+    Finsupp.lsum_single,
     LinearMap.add_apply, AlgHom.toLinearMap_apply, SigmaDerivation.coe_toLinearMap]
 
 private def regularRepresentation : OreExtension σ δ →ₗ[k] Module.End k (OreExtension σ δ) :=
@@ -300,7 +312,8 @@ private theorem regularRepresentation_monomial (a : R) (n : ℕ) :
     regularRepresentation (σ := σ) (δ := δ) (monomial n a) =
       Algebra.lsmul k k (OreExtension σ δ) a * xOperator ^ n := by
   simp only [regularRepresentation, LinearMap.comp_apply, LinearMap.restrictScalars_apply,
-    LinearEquiv.coe_coe, leftCoeffLinearEquiv_apply, toFinsupp_monomial, Finsupp.lsum_single,
+    LinearEquiv.coe_toLinearMap, leftCoeffLinearEquiv_apply, toFinsupp_monomial,
+    Finsupp.lsum_single,
     LinearMap.flip_apply, LinearMap.mul_apply', AlgHom.toLinearMap_apply]
 
 @[no_expose] instance : Mul (OreExtension σ δ) := ⟨fun p q => regularRepresentation p q⟩
@@ -449,6 +462,14 @@ theorem smul_eq_C_mul (a : R) (p : OreExtension σ δ) : a • p = C a * p := by
 /-- Left scalar multiplication by `R` associates with multiplication in `R[X; σ, δ]`. -/
 instance instIsScalarTowerSelf : IsScalarTower R (OreExtension σ δ) (OreExtension σ δ) where
   smul_assoc a p q := by rw [smul_eq_C_mul, smul_eq_C_mul, smul_eq_mul, smul_eq_mul, mul_assoc]
+
+/-- On a module over `R[X; σ, δ]` whose `R`-module structure is the restriction along `C`, the
+constants act through the `R`-module structure. -/
+@[simp]
+theorem C_smul {M : Type*} [AddCommMonoid M] [Module (OreExtension σ δ) M] [SMul R M]
+    [IsScalarTower R (OreExtension σ δ) M] (a : R) (m : M) :
+    (C a : OreExtension σ δ) • m = a • m := by
+  rw [← smul_one_smul (OreExtension σ δ) a m, smul_eq_C_mul, mul_one]
 
 @[simp]
 theorem coeff_C_mul (a : R) (p : OreExtension σ δ) (n : ℕ) :

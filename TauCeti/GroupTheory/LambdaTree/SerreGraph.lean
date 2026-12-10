@@ -392,11 +392,7 @@ theorem IsGeodesic.exists_toSerreGraph_path (hgeo : d.IsGeodesic) (u v : d.toSer
     rw [hf0, Equiv.symm_apply_apply]
   have hv : d.toSerreGraphVertexEquiv.symm (f n) = v := by
     rw [hfD, Equiv.symm_apply_apply]
-  have hlen : (p.cast hu hv).length = p.length := by
-    cases hu
-    cases hv
-    rfl
-  exact ⟨p.cast hu hv, mod_cast hlen.trans hp⟩
+  exact ⟨p.cast hu hv, mod_cast (Quiver.Path.length_cast hu hv p).trans hp⟩
 
 /-- For a geodesic `ℤ`-metric `d`, the graph `d.toSerreGraph` is preconnected. -/
 theorem IsGeodesic.preconnected_toSerreGraph (hgeo : d.IsGeodesic) :

@@ -10,6 +10,7 @@ public import TauCeti.ModelTheory.BackAndForth.Countable
 public import TauCeti.ModelTheory.BackAndForth.ExtensionPair
 public import TauCeti.ModelTheory.BackAndForth.Graph
 public import TauCeti.ModelTheory.BackAndForth.Karp
+public import TauCeti.ModelTheory.Graph.BoundedExtension
 public import TauCeti.ModelTheory.Scott.ExtensionPair
 public import TauCeti.ModelTheory.Scott.PotentialIso
 
@@ -68,32 +69,6 @@ variable {G : SimpleGraph V} {H : SimpleGraph W}
 namespace HasExtensionProperty
 
 variable (G) in
-/-- If `H` has the extension property, tuples of vertices of `G` and `H` with the same atomic type
-have matching one-point extensions on the `G` side. -/
-theorem exists_sameAtomicType_snoc (hH : H.HasExtensionProperty) {n : ℕ} {a : Fin n → V}
-    {b : Fin n → W}
-    (h : letI := G.structure; letI := H.structure; SameAtomicType (L := Language.graph) a b)
-    (x : V) :
-    ∃ y : W, letI := G.structure; letI := H.structure
-      SameAtomicType (L := Language.graph) (snoc a x) (snoc b y) := by
-  let := G.structure
-  let := H.structure
-  by_cases hx : ∃ i, a i = x
-  · -- An old vertex is answered by the matching old vertex.
-    obtain ⟨i, rfl⟩ := hx
-    refine ⟨b i, ?_⟩
-    simpa only [comp_snoc, Function.comp_id] using h.comp (snoc id i)
-  push Not at hx
-  obtain ⟨heq, hadj⟩ := (sameAtomicType_iff G H a b).mp h
-  obtain ⟨y, hyne, hyadj⟩ := hH.exists_adj_iff b (fun i => G.Adj x (a i))
-    fun i j hij => by rw [(heq i j).mpr hij]
-  refine ⟨y, (sameAtomicType_iff G H _ _).mpr ⟨fun i j => ?_, fun i j => ?_⟩⟩
-  · induction i using lastCases <;> induction j using lastCases <;>
-      simp [heq, hx, (hx _).symm, hyne, (hyne _).symm]
-  · induction i using lastCases <;> induction j using lastCases <;>
-      simp [hadj, hyadj, G.adj_comm _ x, H.adj_comm _ y]
-
-variable (G) in
 /-- Every graph `G` forms an extension pair with a graph `H` with the extension property: each
 finite partial isomorphism from `G` to `H` extends to any further vertex of `G`. -/
 theorem isExtensionPair (hH : H.HasExtensionProperty) :
@@ -128,9 +103,7 @@ theorem nonempty_iso [Countable V] [Countable W] (hG : G.HasExtensionProperty)
     (hH : H.HasExtensionProperty) : Nonempty (G ≃g H) := by
   let := G.structure
   let := H.structure
-  obtain ⟨e⟩ := countable_potentialIso_iff_iso.mp (hG.potentialIso hH)
-  -- In `SimpleGraph.structure` the adjacency symbol on `![a, b]` is interpreted as `Adj a b`.
-  exact ⟨⟨e.toEquiv, fun {a b} => e.map_rel Language.adj ![a, b]⟩⟩
+  exact nonempty_languageEquiv_iff.mp (countable_potentialIso_iff_iso.mp (hG.potentialIso hH))
 
 /-- Every graph with the extension property, of any cardinality, has internal Scott rank one. -/
 theorem internalScottRank_eq_one (hG : G.HasExtensionProperty) :

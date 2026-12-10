@@ -236,6 +236,11 @@ theorem even : Even N := by
   · simpa using hN
   · cases T.isEven 0 <;> simp_all
 
+include T in
+/-- A Frobenius cycle has at least two letters, since its length is even and nonzero. -/
+theorem two_le_numLetters : 2 ≤ N :=
+  Nat.one_lt_of_ne_zero_of_even T.neZero.ne T.even
+
 /-- The parity of every letter is determined by the parity of the letter `0`. The two cycles may
 have different target rings. -/
 theorem isEven_eq_of_isEven_zero_eq {S : Type*} [CommRing S] {T : FrobeniusCycle W R N}
@@ -405,6 +410,11 @@ theorem two_mul_sum_isDeep [NeZero N] (r : ℕ) (b : Fin k) :
 /-- `depth r β` is the degree of `x ^ β` in the variables that are deep for `r`. -/
 noncomputable def depth (r : ℕ) : (Fin k × ZMod N →₀ ℕ) →+ ℕ :=
   Finsupp.weight fun x ↦ if T.IsDeep r x then 1 else 0
+
+/-- Depth is the weighted degree that assigns weight one to deep variables and zero to the rest. -/
+theorem depth_eq_weight (r : ℕ) :
+    T.depth (k := k) r = Finsupp.weight (fun x ↦ if T.IsDeep r x then 1 else 0) :=
+  (rfl)
 
 /-- Unfolding `depth`. -/
 theorem depth_apply (r : ℕ) (β : Fin k × ZMod N →₀ ℕ) :

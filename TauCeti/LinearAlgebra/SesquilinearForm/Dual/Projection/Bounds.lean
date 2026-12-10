@@ -76,7 +76,7 @@ theorem smul_comap_le_or_exists_map_comap_eq_map_projectionOnto {Z Q : Submodule
   by_cases hle : c • I ≤ L
   · exact Or.inl hle
   right
-  obtain ⟨z, hz, hzL⟩ := IsConcreteLE.not_le_iff_exists.mp hle
+  obtain ⟨z, hz, hzL⟩ := not_le_iff_exists_mem_notMem.mp hle
   obtain ⟨i, hi⟩ := not_forall.mp (mt (hdetect z) hzL)
   have hzi : f i z ∈ (c • I).map (f i) := Submodule.mem_map_of_mem hz
   have hproj := Submodule.map_mono (f := f i) hup

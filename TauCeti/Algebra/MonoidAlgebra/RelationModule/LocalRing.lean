@@ -158,7 +158,7 @@ theorem exists_linearEquiv_linearCombination_comp_eq {κ : Type*} [Fintype κ]
   refine ⟨θ.trans (LinearEquiv.funCongrLeft _ _ e.symm), ?_⟩
   rw [← hθ]
   ext x : 1
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.trans_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
     Fintype.linearCombination_apply, LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply,
     Function.comp_apply]
   rw [← e.sum_comp]

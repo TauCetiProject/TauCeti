@@ -159,6 +159,16 @@ theorem conj_apply : conj (β x y) = β y x := by
   rw [← Complex.inv_eq_conj (β.norm_apply x y)]
   exact inv_eq_of_mul_eq_one_right (β.apply_mul_apply_swap x y)
 
+/-- The phase `β x y` cancels against its conjugate:
+`β x y · a · conj (β x y · b) = a · conj b`. -/
+theorem mul_mul_conj_mul (a b : ℂ) : β x y * a * conj (β x y * b) = a * conj b := by
+  rw [map_mul, conj_apply, mul_mul_mul_comm, apply_mul_apply_swap, one_mul]
+
+/-- The phase `β x y` cancels against its conjugate:
+`conj (β x y · a) · (β x y · b) = conj a · b`. -/
+theorem conj_mul_mul_mul (a b : ℂ) : conj (β x y * a) * (β x y * b) = conj a * b := by
+  rw [mul_comm, mul_mul_conj_mul, mul_comm]
+
 /-- The product `β₁ ⊠ β₂ ((x₁, x₂), (y₁, y₂)) = β₁ x₁ y₁ * β₂ x₂ y₂` of two Heisenberg data, a
 Heisenberg datum on `W₁ × W₂`. -/
 def prod {W₁ W₂ : Type*} [AddCommGroup W₁] [TopologicalSpace W₁] [AddCommGroup W₂]

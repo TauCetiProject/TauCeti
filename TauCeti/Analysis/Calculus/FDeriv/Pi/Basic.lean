@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Pi
 public import Mathlib.Analysis.Calculus.FDeriv.Mul
+public import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Topology.Algebra.Module.Equiv.Pi
 
@@ -35,6 +36,8 @@ the `i`-th variable the separated product with the `i`-th factor replaced by its
 * `TauCeti.fderiv_sum_comp_eval_eventuallyEq`: the same formula for the derivative near a point at
   which the summands are continuously differentiable.
 * `TauCeti.fderiv_sum_comp_eval_eq_zero_iff`: the critical points of a separated sum.
+* `TauCeti.sum_smul_proj_apply`: the covector `∑ i, a i • dzᵢ` is `v ↦ a ⬝ᵥ v`.
+* `TauCeti.sum_apply_single_smul_proj`: every covector `L` on `ι → 𝕜` is `∑ i, L eᵢ • dzᵢ`.
 * `TauCeti.fderiv_sum_apply_single`: the partial derivatives of the coordinate sum are all `1`.
 * `TauCeti.hasFDerivAt_prod_comp_eval`, `TauCeti.fderiv_prod_comp_eval_apply_single`: the derivative
   of a separated product `z ↦ ∏ i, φ i (z i)`, whose partial derivative in the `i`-th variable
@@ -89,6 +92,21 @@ end Update
 section SumCompEval
 
 variable {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [Fintype ι] {φ : ι → 𝕜 → 𝕜} {y : ι → 𝕜}
+
+/-- **A coordinate covector.** The covector `∑ⱼ aⱼ dzⱼ` on `ι → 𝕜` is `v ↦ a ⬝ v`. -/
+theorem sum_smul_proj_apply (a v : ι → 𝕜) :
+    (∑ j, a j • (proj j : (ι → 𝕜) →L[𝕜] 𝕜)) v = a ⬝ᵥ v := by
+  simp [dotProduct]
+
+/-- **Covectors in coordinates.** Every continuous linear functional `L` on `ι → 𝕜` is the
+coordinate covector `∑ⱼ L(eⱼ) dzⱼ`. -/
+theorem sum_apply_single_smul_proj [DecidableEq ι] (L : (ι → 𝕜) →L[𝕜] 𝕜) :
+    ∑ j, L (Pi.single j 1) • (proj j : (ι → 𝕜) →L[𝕜] 𝕜) = L := by
+  ext v
+  rw [sum_smul_proj_apply, ← L.coe_coe, L.toLinearMap.pi_apply_eq_sum_univ v]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [mul_comm, smul_eq_mul, ContinuousLinearMap.coe_coe]
+  exact congrArg (fun w ↦ v j * L w) (funext fun i ↦ by simp [Pi.single_apply, eq_comm])
 
 /-- The derivative of the separated sum `z ↦ ∑ i, φ i (z i)` at `y` is `∑ i, φ i' (y i) • dzᵢ`. -/
 theorem hasFDerivAt_sum_comp_eval {φ' : ι → 𝕜} (hφ : ∀ i, HasDerivAt (φ i) (φ' i) (y i)) :

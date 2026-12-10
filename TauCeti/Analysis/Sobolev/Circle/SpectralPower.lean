@@ -163,12 +163,8 @@ theorem exists_oneAddLaplacian_eq_smul_iff [Nontrivial F] {μ : ℂ} :
 private theorem inner_laplacianAddInclusion_comm (T : ℝ) (a b : CircleSobolev 2 F) :
     ⟪laplacianAddInclusion F T a, inclusion zero_le_two b⟫_ℂ =
       ⟪inclusion zero_le_two a, laplacianAddInclusion F T b⟫_ℂ := by
-  rw [laplacianAddInclusion, inner_eq_tsum, inner_eq_tsum]
-  congr 1
-  ext n
-  simp only [add_apply, coeff_add, Pi.add_apply, coeff_laplacian,
-    coeff_inclusion, inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
-    conj_ofReal]
+  simp only [laplacianAddInclusion, add_apply, inner_add_left, inner_add_right,
+    inner_laplacian_inclusion_comm]
 
 /-- For `T ≠ 0`, `1 + Δ : H² → H⁰` is invertible. -/
 private theorem isInvertible_laplacianAddInclusion (hT : T ≠ 0) :
@@ -315,6 +311,14 @@ theorem posPow_oneAddLaplacian_single {hA : IsSelfAdjoint (oneAddLaplacian F T)}
     (oneAddLaplacian_single n x)).2
 
 /-! ### The circle of length `2π` -/
+
+omit [FiniteDimensional ℂ F] in
+/-- On the circle of length `2π`, `L = 1 - ∂²` multiplies the Fourier monomial `x e^{ikx}` by
+`1 + k²`. -/
+theorem oneAddLaplacian_two_pi_single (k : ℤ) (x : F) :
+    oneAddLaplacian F (2 * π) ⟨single k x, single_mem_domain_oneAddLaplacian k x⟩ =
+      ((1 + (k : ℝ) ^ 2 : ℝ) : ℂ) • single k x := by
+  rw [oneAddLaplacian_single, mul_div_cancel_left₀ _ two_pi_pos.ne']
 
 variable {hA : IsSelfAdjoint (oneAddLaplacian F (2 * π))}
   {h : (oneAddLaplacian F (2 * π)).HasCompactResolvent}

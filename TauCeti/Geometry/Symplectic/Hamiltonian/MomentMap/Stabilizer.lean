@@ -27,7 +27,10 @@ stabilizer `G_x` of every point is the image of the isotropy algebra `𝔤_x = {
 under the exponential map
 (`TauCeti.SmoothTwoForm.IsMomentMap.coe_stabilizer_eq_image_mulInvariantExp`). In particular it
 is connected (`TauCeti.SmoothTwoForm.IsMomentMap.isConnected_stabilizer`): the stabilizers of a
-symplectic toric manifold are subtori of `G`. The case `𝔤_x = 0` is the freeness of the action at
+symplectic toric manifold are subtori of `G`. Consequently an equivariant map `φ` into `M` whose
+differential at `y` is injective, such as a symplectic map, has `G_y = G_{φ y}`
+(`TauCeti.SmoothTwoForm.IsMomentMap.stabilizer_eq_of_map_smul`): both are the exponential of the
+same isotropy algebra. The case `𝔤_x = 0` is the freeness of the action at
 locally free points (`TauCeti.SmoothTwoForm.IsMomentMap.stabilizer_eq_bot_of_isotropy_eq_bot`).
 
 The argument is linear algebra on `T_x M`, where `n = dim G`, `2n = dim M` and `k = dim 𝔤_x`.
@@ -64,6 +67,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
   for some `ξ ∈ 𝔤_x`.
 * `coe_stabilizer_eq_image_mulInvariantExp`: `G_x = exp(𝔤_x)`.
 * `isConnected_stabilizer`: the stabilizers of a symplectic toric manifold are connected.
+* `stabilizer_eq_of_map_smul`: an equivariant map with injective differential at `y` into a
+  symplectic toric manifold does not change the stabilizer of `y`.
 
 ## References
 
@@ -191,9 +196,8 @@ private theorem exists_mulInvariantExp_eq_of_card_le [CompleteSpace E] [Complete
   -- The real weights `ℓⱼ` on `𝔤_x`, a linear subspace of the model space `E` of `𝔤`.
   let S : Submodule ℝ E := ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule
   have hS (ξ : E) (hξ : ξ ∈ S) : mulInvariantExp (I := I) (ξ : GroupLieAlgebra I G) ∈
-      MulAction.stabilizer G x := by
-    have h := mulInvariantExp_smul_mem_stabilizer (I := I) (I' := I') ⟨ξ, hξ⟩ 1
-    rwa [one_smul] at h
+      MulAction.stabilizer G x :=
+    mulInvariantExp_mem_stabilizer (I' := I') ⟨ξ, hξ⟩
   choose ℓ hℓ using fun k ↦ (χ k).exists_linearMap_apply_mulInvariantExp_eq hS
   let α : S →ₗ[ℝ] (s → ℝ) := LinearMap.pi fun k ↦ ℓ k
   -- `α` is injective: if all `ℓⱼ(ξ)`, `j ∈ s`, vanish, every `exp (t ξ)` has trivial weights.
@@ -272,7 +276,7 @@ theorem coe_stabilizer_eq_image_mulInvariantExp [FaithfulSMul G M]
   ext g
   refine ⟨fun hg ↦ h.exists_mem_isotropy_mulInvariantExp_eq_of_mem_stabilizer hσ hG hdim hg, ?_⟩
   rintro ⟨ξ, hξ, rfl⟩
-  simpa using mulInvariantExp_smul_mem_stabilizer ⟨ξ, hξ⟩ 1
+  exact mulInvariantExp_mem_stabilizer ⟨ξ, hξ⟩
 
 /-- **Stabilizers of a symplectic toric manifold are connected.** Let a compact commutative Lie
 group `G` act smoothly and effectively on a compact connected symplectic manifold `(M, σ)` without
@@ -289,6 +293,34 @@ theorem isConnected_stabilizer [FaithfulSMul G M]
   let S : Submodule ℝ E := ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule
   exact (S.convex.isConnected ⟨0, S.zero_mem⟩).image _
     contMDiff_mulInvariantExp.continuous.continuousOn
+
+/-- **Equivariant immersions into a symplectic toric manifold preserve stabilizers.** Let a compact
+commutative Lie group `G` act smoothly and effectively on a compact connected symplectic manifold
+`(M, σ)` without boundary, preserving `σ`, with moment map `μ`, and with `dim M ≤ 2 dim G`. Let
+`φ : X → M` be a `G`-equivariant map from a manifold with a smooth `G`-action, differentiable at
+`y` with injective differential there, such as a symplectic map out of a nondegenerate form. Then
+`y` and `φ y` have the same stabilizer. -/
+theorem stabilizer_eq_of_map_smul [FaithfulSMul G M]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hdim : finrank ℝ E' ≤ 2 * finrank ℝ E) {F HX : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] [CompleteSpace F] [TopologicalSpace HX] {J : ModelWithCorners ℝ F HX}
+    [J.Boundaryless] {X : Type*} [TopologicalSpace X] [ChartedSpace HX X] [IsManifold J ∞ X]
+    [T2Space X] [MulAction G X] [ContMDiffSMul I J ∞ G X] {φ : X → M} {y : X}
+    (hφ : MDifferentiableAt J I' φ y) (hφy : ∀ g : G, φ (g • y) = g • φ y)
+    (hinj : Function.Injective (mfderiv J I' φ y)) :
+    MulAction.stabilizer G y = MulAction.stabilizer G (φ y) := by
+  have : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
+  have : CompleteSpace E' := FiniteDimensional.completeSpace ℝ E'
+  ext g
+  refine ⟨fun hg ↦ ?_, fun hg ↦ ?_⟩
+  · rw [MulAction.mem_stabilizer_iff] at hg ⊢
+    rw [← hφy, hg]
+  -- An element of the stabilizer of `φ y` is `exp ξ` with `ξ_M(φ y) = 0`, so `ξ_X(y) = 0`.
+  obtain ⟨ξ, hξ, rfl⟩ := h.exists_mem_isotropy_mulInvariantExp_eq_of_mem_stabilizer hσ hG hdim hg
+  rw [← isotropy_fundamental_eq_of_map_smul hφ hφy hinj] at hξ
+  exact mulInvariantExp_mem_stabilizer ⟨ξ, hξ⟩
 
 end Toric
 

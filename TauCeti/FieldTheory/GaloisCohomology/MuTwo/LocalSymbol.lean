@@ -50,10 +50,6 @@ variable {K : Type u} [Field K] [Invertible (2 : K)]
 
 attribute [local instance] TopRep.distribMulAction
 
-local instance : ContinuousSMul (AbsoluteGaloisGroup K)
-    (trivialF2 (AbsoluteGaloisGroup K)).V :=
-  (isSmoothDiscrete_trivialF2 (AbsoluteGaloisGroup K)).continuousSMul
-
 /-- The `μ₂ ≃ 𝔽₂` dictionary carries the pairing of a primitive second root of unity to
 multiplication in `𝔽₂`. -/
 theorem kummerCoeffEquiv_kummerCoeffPairing {ζ : K} (hζ : IsPrimitiveRoot ζ 2)
@@ -193,10 +189,10 @@ theorem hilbertSymbol_eq_cohomological
     {F : Type u} [Field F] [Invertible (2 : F)] {ζ : F} (hζ : IsPrimitiveRoot ζ 2)
     (tr : continuousCohomology 2 (ClassFieldTheory.muNRep 2 F) ≃+ ZMod 2) (a b : Fˣ) :
     hilbertSymbol a b =
-      hilbertSign (ClassFieldTheory.localSymbol (ClassFieldTheory.kummerCupPairing ζ hζ) tr
+      (-1 : ℤˣ) ^ (ClassFieldTheory.localSymbol (ClassFieldTheory.kummerCupPairing ζ hζ) tr
         (ClassFieldTheory.kummerClass F (isUnit_of_invertible (2 : F)) a)
         (ClassFieldTheory.kummerClass F (isUnit_of_invertible (2 : F)) b)) :=
-  (eq_hilbertSign_iff _ _).mpr (localSymbol_eq_zero_iff_hilbertSymbol_eq_one hζ tr a b).symm
+  (eq_neg_one_uzpow_iff _ _).mpr (localSymbol_eq_zero_iff_hilbertSymbol_eq_one hζ tr a b).symm
 
 /-- **The Kummer-cup Brauer class detects the Hilbert symbol.** The Brauer class of the cup of the
 Kummer classes of `a` and `b` vanishes exactly when the norm-equation Hilbert symbol `(a, b)` is
@@ -211,11 +207,11 @@ theorem kummerBrauerClass_eq_zero_iff_hilbertSymbol_eq_one
 
 /-- The norm-equation Hilbert symbol is the sign of the Kummer-cup Brauer class, read in `ZMod 2`
 through any injective additive map on the Brauer group. -/
-theorem hilbertSymbol_eq_hilbertSign_kummerBrauerClass
+theorem hilbertSymbol_eq_neg_one_uzpow_kummerBrauerClass
     {F : Type u} [Field F] [Invertible (2 : F)] {ζ : F} (hζ : IsPrimitiveRoot ζ 2)
     {f : ClassFieldTheory.Br F →+ ZMod 2} (hf : Function.Injective f) (a b : Fˣ) :
-    hilbertSymbol a b = hilbertSign (f (ClassFieldTheory.kummerBrauerClass ζ hζ a b)) :=
-  (eq_hilbertSign_iff _ _).mpr
+    hilbertSymbol a b = (-1 : ℤˣ) ^ f (ClassFieldTheory.kummerBrauerClass ζ hζ a b) :=
+  (eq_neg_one_uzpow_iff _ _).mpr
     ((kummerBrauerClass_eq_zero_iff_hilbertSymbol_eq_one hζ a b).symm.trans
       (map_eq_zero_iff f hf).symm)
 

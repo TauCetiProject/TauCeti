@@ -378,7 +378,7 @@ theorem exists_contMDiffOn_negativeNormalProjection {k : ℕ∞ω} [IsManifold I
       (L : P →ₗ[ℝ] i.isImmersion.NormalSpace s hn) = (G s).toBilinForm := by
     ext u v
     rw [LinearMap.compl₁₂_apply, ContinuousLinearMap.toBilinForm_apply,
-      ContinuousLinearMap.toBilinForm_apply, hGg s hs, LinearEquiv.coe_coe,
+      ContinuousLinearMap.toBilinForm_apply, hGg s hs, LinearEquiv.coe_toLinearMap,
       Trivialization.linearEquivAt_symm_apply, Trivialization.linearEquivAt_symm_apply]
   have hneg : h.negativeNormalSpace hn g s = (p s).range.map (e.symmₗ ℝ s) := by
     rw [IsCriticalSubmanifold.negativeNormalSpace_def, ← hL,

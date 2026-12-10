@@ -159,17 +159,18 @@ end Semiring
 
 section Ring
 
+/-- If `B z q = 0` for all `z ∈ Z` and `q ∈ Q`, projecting the second argument along `Q` does
+not change its pairing with any `z ∈ Z`. -/
+theorem apply_projection_of_le_orthogonalBilin {K V : Type*} [CommRing K] [AddCommGroup V]
+    [Module K V] {σ τ : K →+* K} (B : V →ₛₗ[σ] V →ₛₗ[τ] K)
+    {Z Q : Submodule K V} (h : IsCompl Z Q) (hQ : Q ≤ Z.orthogonalBilin B)
+    {z : V} (hz : z ∈ Z) (v : V) : B z (Z.projection Q h v) = B z v := by
+  have hv := Submodule.mem_orthogonalBilin.1 (hQ (Submodule.sub_projection_mem h v)) z hz
+  exact (sub_eq_zero.mp (by simpa only [map_sub] using hv)).symm
+
 variable {R K V : Type*} [CommSemiring R] [CommRing K] [Algebra R K]
   [AddCommGroup V] [Module K V] [Module R V] [IsScalarTower R K V] {σ : K →+* K}
   (B : V →ₛₗ[σ] V →ₗ[K] K) (hσ : ∀ r : R, σ (algebraMap R K r) ∈ (1 : Submodule R K))
-
-/-- For a vector `z` of `Z` and a complement `Q` of `Z` orthogonal to `Z`, the form does not see
-the difference between a vector and its projection to `Z` along `Q`: `B z (P v) = B z v`. -/
-theorem apply_projection_of_le_orthogonalBilin {Z Q : Submodule K V} (h : IsCompl Z Q)
-    (hQ : Q ≤ Z.orthogonalBilin B) {z : V} (hz : z ∈ Z) (v : V) :
-    B z (Z.projection Q h v) = B z v := by
-  have := Submodule.mem_orthogonalBilin.1 (hQ (Submodule.sub_projection_mem h v)) z hz
-  rwa [map_sub, sub_eq_zero, eq_comm] at this
 
 /-- **Duality of projection and intersection.** Let `Z` be a subspace of `V` with a complement
 `Q` orthogonal to it (`B z q = 0` for `z ∈ Z`, `q ∈ Q`), for instance `Q = Z^⊥` when
@@ -202,10 +203,11 @@ theorem map_projectionOnto_le_dualSubmodule_comap_subtype {Z Q : Submodule K V}
   let i := Z.subtype.restrictScalars R
   let p := (Z.projectionOnto Q h).restrictScalars R
   have hadj (v : V) (z : Z) : B v (i z) = (B.domRestrict₁₂ Z Z) (p v) z := by
-    have hz : v - Z.projection Q h v ∈ (B.flip z).ker :=
-      Submodule.mem_orthogonalBilin.mp (hQ z.property) _ (Submodule.sub_projection_mem h v)
-    simpa [i, p, domRestrict₁₂_apply, Submodule.coe_projectionOnto_apply] using
-      LinearMap.sub_mem_ker_iff.mp hz
+    have hQ' : Q ≤ Z.orthogonalBilin B.flip :=
+      (Submodule.le_orthogonalBilin_flip_iff_le_orthogonalBilin (B := B)).2 hQ
+    simpa only [i, p, restrictScalars_apply, Submodule.coe_subtype, domRestrict₁₂_apply,
+      Submodule.coe_projectionOnto_apply, flip_apply] using
+      (B.flip.apply_projection_of_le_orthogonalBilin h hQ' z.property v).symm
   rw [Submodule.map_le_iff_le_comap,
     ← dualSubmodule_map (B.domRestrict₁₂ Z Z) hσ B hadj]
   exact hM.trans (B.dualSubmodule_anti hσ (Submodule.map_comap_le i M))
