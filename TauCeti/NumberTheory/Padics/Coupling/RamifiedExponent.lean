@@ -28,8 +28,9 @@ exponent `F` modulo `π`, with a correction in degree two.
 
 * `TauCeti.exists_map_eq_and_C_dvd_sub_ramified_exponent`: under these conditions, `F` lifts to
   a power series `G` over the closed unit ball with `C π ∣ G - l (Y² - X²/2)`.
-* `TauCeti.norm_one_add_pow_eq_one` and `TauCeti.one_le_norm_one_add_inv_pow_mul_pow` in
-  `TauCeti.Analysis.Normed.Ring.Ultra`: the norm bounds on the multipliers used here.
+
+The norm bounds on the coefficient multipliers, `TauCeti.norm_one_add_pow_eq_one` and
+`TauCeti.one_le_norm_one_add_inv_pow_mul_pow`, are in `TauCeti.Analysis.Normed.Ring.Ultra`.
 
 ## Provenance
 

@@ -369,19 +369,6 @@ theorem norm_one_add_pow_eq_one {R : Type*} [SeminormedRing R] [NormOneClass R]
   · simpa only [pow_zero, one_add_one_eq_two] using h₂
   · simpa using norm_one_add_mul_of_norm_lt_one (norm_pow_lt_one hq hm) (1 : R)
 
-/-- If `‖q‖ < 1` and `n < k`, then `1 + (q ^ k)⁻¹ * q ^ n` has norm at least one: for `q ≠ 0`
-the second summand has norm `‖q‖ ^ n / ‖q‖ ^ k > 1`, and for `q = 0` it vanishes. -/
-theorem one_le_norm_one_add_inv_pow_mul_pow {K : Type*} [NormedDivisionRing K]
-    [IsUltrametricDist K] {q : K} (hq : ‖q‖ < 1) {n k : ℕ} (hnk : n < k) :
-    1 ≤ ‖1 + (q ^ k)⁻¹ * q ^ n‖ := by
-  rcases eq_or_ne q 0 with rfl | hq₀
-  · simp [zero_pow (Nat.ne_zero_of_lt hnk)]
-  have h : 1 < ‖(q ^ k)⁻¹ * q ^ n‖ := by
-    rw [norm_mul, norm_inv, norm_pow, norm_pow, inv_mul_eq_div, one_lt_div (by positivity)]
-    exact pow_lt_pow_right_of_lt_one₀ (norm_pos_iff.mpr hq₀) hq hnk
-  rw [IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm (by rw [norm_one]; exact h.ne), norm_one]
-  exact le_max_left _ _
-
 /-- An element at distance less than one from one has norm one. -/
 theorem norm_eq_one_of_norm_one_sub_lt_one {R : Type*} [SeminormedRing R] [NormOneClass R]
     [IsUltrametricDist R] {x : R} (hx : ‖1 - x‖ < 1) : ‖x‖ = 1 := by
@@ -392,6 +379,18 @@ theorem one_le_norm_one_sub_of_norm_ne_one {R : Type*} [SeminormedRing R] [NormO
     [IsUltrametricDist R] {x : R} (hx : ‖x‖ ≠ 1) : 1 ≤ ‖1 - x‖ := by
   rw [sub_eq_add_neg, IsUltrametricDist.norm_add_eq_max_of_norm_ne_norm (by simpa using hx.symm)]
   simp
+
+/-- If `‖q‖ < 1` and `n < k`, then `1 + (q ^ k)⁻¹ * q ^ n` has norm at least one: for `q ≠ 0`
+the second summand has norm `‖q‖ ^ n / ‖q‖ ^ k > 1`, and for `q = 0` it vanishes. -/
+theorem one_le_norm_one_add_inv_pow_mul_pow {K : Type*} [NormedDivisionRing K]
+    [IsUltrametricDist K] {q : K} (hq : ‖q‖ < 1) {n k : ℕ} (hnk : n < k) :
+    1 ≤ ‖1 + (q ^ k)⁻¹ * q ^ n‖ := by
+  rcases eq_or_ne q 0 with rfl | hq₀
+  · simp [zero_pow (Nat.ne_zero_of_lt hnk)]
+  refine sub_neg_eq_add (1 : K) _ ▸ one_le_norm_one_sub_of_norm_ne_one ?_
+  rw [norm_neg, norm_mul, norm_inv, norm_pow, norm_pow, inv_mul_eq_div]
+  exact ((one_lt_div (by positivity)).2
+    (pow_lt_pow_right_of_lt_one₀ (norm_pos_iff.mpr hq₀) hq hnk)).ne'
 
 /-- Dividing by a power of `1 - w` with `‖w‖ < 1` does not change norms in an ultrametric normed
 division ring. -/
