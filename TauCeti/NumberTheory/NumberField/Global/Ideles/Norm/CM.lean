@@ -12,13 +12,18 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Congruence
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
+import Mathlib.Topology.Algebra.Group.OpenMapping
+import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Analysis.RCLike.Basic
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Ideles.Hilbert90
 import TauCeti.NumberTheory.NumberField.CMField.IntegralNormOne
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
+import TauCeti.NumberTheory.NumberField.Countable
 import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
+import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Basic
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
+import TauCeti.Topology.Algebra.Group.Units
 
 /-!
 # The norm-one ideles of a CM field
@@ -31,7 +36,9 @@ in `Lib/ClassField/HeckeCharacter/Basic.lean` of lsernau/grh-lean (revision `72f
 
 The kernel of the idele norm to the maximal real subfield consists of the ideles satisfying
 `x * conj(x) = 1`. These are the adelic points of the norm-one torus. Division by the conjugate
-is a continuous surjection onto this kernel, so pullback distinguishes characters of the torus.
+is a continuous surjection onto this kernel, so pullback distinguishes characters of the torus,
+and it is a quotient map (`TauCeti.GlobalNumberFields.isQuotientMap_ideleDivConj`), so continuous
+characters of the ideles trivial on its kernel descend to the torus.
 Since the relative norm preserves the idele norm, the ideles of this kernel have idele norm
 (module) `1` (`TauCeti.GlobalNumberFields.ideleNorm_eq_one_of_mul_complexConj_smul_eq_one`).
 
@@ -236,6 +243,12 @@ theorem ideleDivConj_surjective : Function.Surjective (ideleDivConj (E := E)) :=
     (fun τ ↦ by simp [zpowers_complexConj_eq_top]) x).1
       (mem_normOneIdeles_iff.mp hx)
   exact ⟨y, Subtype.ext ((coe_ideleDivConj_apply y).trans hy)⟩
+
+/-- Division by the conjugate is a quotient map onto the adelic points of the norm-one torus: a
+continuous surjection from the σ-compact ideles onto a locally compact group is open. -/
+theorem isQuotientMap_ideleDivConj : Topology.IsQuotientMap (ideleDivConj (E := E)) :=
+  ((ideleDivConj (E := E)).toMonoidHom.isOpenMap_of_sigmaCompact ideleDivConj_surjective
+    ideleDivConj.continuous).isQuotientMap ideleDivConj.continuous ideleDivConj_surjective
 
 /-- Pullback along `ideleDivConj` distinguishes continuous characters of the norm-one torus. -/
 theorem injective_comp_ideleDivConj {A : Type*} [Monoid A] [TopologicalSpace A] :
