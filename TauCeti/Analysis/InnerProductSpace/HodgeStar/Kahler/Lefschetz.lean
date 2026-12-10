@@ -43,6 +43,7 @@ the orthonormal bases `b` and `J b`, give `(1/2) (2n - k - k) = n - k`.
 
 ## Main results
 
+* `commute_kahlerForm`: `ω` is central in the exterior algebra, `ω ∧ x = x ∧ ω`.
 * `contractLeft_kahlerForm_mul`: `ι_u (ω ∧ x) = J u ∧ x + ω ∧ ι_u x` in the exterior algebra.
 * `dualLefschetz_eq_sum`: `Λ = (1/2) ∑ᵢ ι_{J bᵢ} ι_{bᵢ}` for every orthonormal basis `b`.
 * `dualLefschetz_lefschetz_sub_lefschetz_dualLefschetz`: `[Λ, L] = (n - k) Id` on `⋀ᵏ V` for
@@ -145,6 +146,18 @@ theorem coe_dualLefschetz_apply (k : ℕ) (y : ⋀[ℝ]^(k + 2) V) :
   simp [dualLefschetz_eq_sum J b]
 
 end Basis
+
+/-- **The Kähler two-vector is central in the exterior algebra**: being of even degree, `ω`
+commutes with every multivector, `ω ∧ x = x ∧ ω`. So the Lefschetz operator is also exterior
+multiplication by `ω` on the right. -/
+theorem commute_kahlerForm (x : ExteriorAlgebra ℝ V) :
+    Commute (J.kahlerForm : ExteriorAlgebra ℝ V) x := by
+  rw [coe_kahlerForm J (stdOrthonormalBasis ℝ V)]
+  refine (Commute.sum_left _ _ _ fun i _ ↦ ?_).smul_left _
+  -- A vector graded-commutes with `x` through the grade involution, which is an involution.
+  rw [Commute, SemiconjBy, mul_assoc, ExteriorAlgebra.ι_mul_eq_involute_mul _ x, ← mul_assoc,
+    ExteriorAlgebra.ι_mul_eq_involute_mul _ (CliffordAlgebra.involute x),
+    CliffordAlgebra.involute_involute, mul_assoc]
 
 /-- The Lefschetz operator sends `1 ∈ ⋀⁰ V` to the Kähler two-vector `ω`. -/
 @[simp]
