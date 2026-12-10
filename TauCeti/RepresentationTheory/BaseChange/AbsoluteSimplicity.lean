@@ -38,7 +38,8 @@ idempotent. The scalar extension inputs are that semisimplicity of a
 representation over a perfect field is preserved by base change
 (`Representation.isSemisimpleRepresentation_baseChange`) and that the
 one-dimensionality of the endomorphism ring is preserved by base change
-(`Representation.finrank_end_asModule_baseChange_of_eq_one`).
+(`Representation.finrank_end_asModule_baseChange`, composed with the
+one-dimensionality hypothesis).
 
 The perfectness hypothesis cannot be dropped from this route: over an
 imperfect field, scalar extension of a semisimple representation need not be
@@ -222,7 +223,8 @@ extension `L` of `k`, the base-changed representation `L ⊗[k] ρ` is simple as
 a module over `L[G]`: semisimplicity is preserved by base change over a
 perfect field (`Representation.isSemisimpleRepresentation_baseChange`), the
 one-dimensionality of the endomorphism ring is preserved by base change
-(`Representation.finrank_end_asModule_baseChange_of_eq_one`), the base change
+(`Representation.finrank_end_asModule_baseChange`, composed with the
+hypothesis), the base change
 is nontrivial since its dimension over `L` equals the dimension of `ρ` over
 `k`, and a semisimple module with a one-dimensional endomorphism ring is
 simple (`isSimpleModule_of_isSemisimpleModule_of_finrank_end_eq_one`). -/
@@ -236,7 +238,7 @@ theorem isSimpleModule_asModule_baseChange_of_finrank_end_eq_one
     exact (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule _).mp
       (isSemisimpleRepresentation_baseChange L ρ)
   have hfin : Module.finrank L (Module.End L[G] (baseChange L ρ).asModule) = 1 :=
-    finrank_end_asModule_baseChange_of_eq_one ρ h
+    (finrank_end_asModule_baseChange ρ).trans h
   have hnontriv : Nontrivial (baseChange L ρ).asModule := by
     have hV : Nontrivial V := IsSimpleModule.nontrivial k[G] ρ.asModule
     have := hV
