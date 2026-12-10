@@ -40,9 +40,7 @@ Here `K` is Peetre's `K`-functional `CompatibleCouple.kFunctional` and `dt / t` 
   `CompatibleCouple.kMethodConst θ q`.
 * `CompatibleCouple.kMethodENorm_fstToSum_le_rpow_mul_rpow`: the interpolation inequality
   `‖x‖_{θ,q} ≤ c_{θ,q} ‖x‖_{X₀} ^ (1 - θ) ‖x‖_{X₁} ^ θ` for `x ∈ X₀ ∩ X₁`
-  (`KMethodSpace.norm_ofInter_le_rpow_mul_rpow` in `KMethodSpace`). Hence convergence in `X₀`
-  with bounded errors in `X₁` gives convergence in `(X₀, X₁)_{θ,q}`
-  (`KMethodSpace.tendsto_ofInter_of_tendsto_norm_interFst_sub`).
+  (`KMethodSpace.norm_ofInter_le_rpow_mul_rpow` in `KMethodSpace`).
 * `KMethodSpace.map`: over a nontrivially normed field, a linear map `T` of sum spaces
   restricting to continuous linear maps `X₀ →L[𝕜] Y₀` and `X₁ →L[𝕜] Y₁` induces a continuous
   linear map of the real interpolation spaces. For any endpoint bounds `M₀`, `M₁` it multiplies
@@ -603,17 +601,6 @@ theorem norm_ofInter_le_rpow_mul_rpow (hθ : θ ∈ Ioo 0 1) (x : C.inter) :
   exact ENNReal.toReal_mono
     (ENNReal.mul_ne_top (kMethodConst_lt_top hθ q).ne ENNReal.ofReal_ne_top)
     (kMethodENorm_fstToSum_le_rpow_mul_rpow (C.fstToSum_interFst x))
-
-/-- Convergence in `X₀` together with eventually bounded errors in `X₁` gives convergence in
-`(X₀, X₁)_{θ,q}`: this is `TauCeti.CompatibleCouple.tendsto_of_norm_le_rpow_mul_rpow` for the
-bound `KMethodSpace.norm_ofInter_le_rpow_mul_rpow`. -/
-theorem tendsto_ofInter_of_tendsto_norm_interFst_sub (hθ : θ ∈ Ioo 0 1) {ι : Type*}
-    {l : Filter ι} {x : ι → C.inter} {y : C.inter} {M : ℝ}
-    (h₀ : Tendsto (fun i ↦ ‖C.interFst (x i - y)‖) l (𝓝 0))
-    (h₁ : ∀ᶠ i in l, ‖C.interSnd (x i - y)‖ ≤ M) :
-    Tendsto (fun i ↦ ofInter θ q hθ (x i)) l (𝓝 (ofInter θ q hθ y)) :=
-  C.tendsto_of_norm_le_rpow_mul_rpow (ofInter θ q hθ) (Ioo_subset_Ico_self hθ)
-    (norm_ofInter_le_rpow_mul_rpow hθ) h₀ h₁
 
 /-- For the couple `(X, X)`, `‖u‖_{θ,q} = c_{θ,q} ‖u‖`. -/
 theorem norm_refl {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]

@@ -69,9 +69,7 @@ This file sets up the second mean and its basic properties.
   normed by the second mean for `0 < θ < 1` and `1 ≤ p₀, p₁`. It embeds continuously in the sum
   space, contains the intersection, densely when one exponent is finite
   (`TauCeti.CompatibleCouple.MeanSpace.denseRange_ofInter`), and it is a Banach space when `X₀`
-  and `X₁` are: by countable subadditivity, absolutely convergent series converge. Convergence in
-  `X₀` with bounded errors in `X₁` gives convergence in the mean space
-  (`TauCeti.CompatibleCouple.MeanSpace.tendsto_ofInter_of_tendsto_norm_interFst_sub`).
+  and `X₁` are: by countable subadditivity, absolutely convergent series converge.
 
 ## Main definitions
 
@@ -1310,17 +1308,6 @@ theorem norm_ofInter_le_rpow_mul_rpow (v : C.inter) :
     ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (Real.exp_pos θ).le] at h
   rw [norm_def, toSumₗ_ofInter]
   exact ENNReal.toReal_le_of_le_ofReal (by positivity) h
-
-/-- Convergence in `X₀` together with eventually bounded errors in `X₁` gives convergence in the
-second mean space: this is `TauCeti.CompatibleCouple.tendsto_of_norm_le_rpow_mul_rpow` for the
-bound `MeanSpace.norm_ofInter_le_rpow_mul_rpow`. -/
-theorem tendsto_ofInter_of_tendsto_norm_interFst_sub {ι : Type*} {l : Filter ι}
-    {x : ι → C.inter} {y : C.inter} {M : ℝ}
-    (h₀ : Tendsto (fun i ↦ ‖C.interFst (x i - y)‖) l (𝓝 0))
-    (h₁ : ∀ᶠ i in l, ‖C.interSnd (x i - y)‖ ≤ M) :
-    Tendsto (fun i ↦ ofInter θ p₀ p₁ (x i)) l (𝓝 (ofInter θ p₀ p₁ y)) :=
-  C.tendsto_of_norm_le_rpow_mul_rpow (ofInter θ p₀ p₁) (Ioo_subset_Ico_self hθ.out)
-    norm_ofInter_le_rpow_mul_rpow h₀ h₁
 
 /-- **Density of the intersection** in the second mean space, when at least one exponent is
 finite (`TauCeti.CompatibleCouple.exists_secondMean_sub_fstToSum_interFst_lt`). -/

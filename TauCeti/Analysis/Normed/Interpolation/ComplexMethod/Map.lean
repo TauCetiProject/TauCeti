@@ -604,18 +604,6 @@ theorem norm_ofInter_le_rpow_mul_rpow {θ : ℝ} (hθ : θ ∈ Icc 0 1) (x : C.i
     (ofInter θ e)).trans (mul_le_of_le_one_right (by positivity)
       ((norm_ofInter_le hθ e).trans_eq (by simp [e])))
 
-/-- For `0 ≤ θ < 1`, convergence in `X₀` together with eventually bounded errors in `X₁`
-gives convergence in `[X₀, X₁]_θ`: this is
-`TauCeti.CompatibleCouple.tendsto_of_norm_le_rpow_mul_rpow` for the bound
-`norm_ofInter_le_rpow_mul_rpow`. -/
-theorem tendsto_ofInter_of_tendsto_norm_interFst_sub {θ : ℝ} (hθ : θ ∈ Ico 0 1) {ι : Type*}
-    {l : Filter ι} {x : ι → C.inter} {y : C.inter} {M : ℝ}
-    (h₀ : Tendsto (fun i ↦ ‖C.interFst (x i - y)‖) l (𝓝 0))
-    (h₁ : ∀ᶠ i in l, ‖C.interSnd (x i - y)‖ ≤ M) :
-    Tendsto (fun i ↦ ofInter θ (x i)) l (𝓝 (ofInter θ y)) :=
-  C.tendsto_of_norm_le_rpow_mul_rpow (ofInter θ) (c := 1) hθ
-    (fun x ↦ (norm_ofInter_le_rpow_mul_rpow ⟨hθ.1, hθ.2.le⟩ x).trans_eq (one_mul _).symm) h₀ h₁
-
 /-- On `X₀ ∩ X₁`, the `[X₀, X₁]_0` norm coincides with the `X₀` norm. -/
 @[simp] theorem norm_ofInter_zero (x : C.inter) : ‖ofInter 0 x‖ = ‖C.interFst x‖ :=
   le_antisymm ((norm_ofInter_le_rpow_mul_rpow ⟨le_rfl, zero_le_one⟩ x).trans_eq (by simp))
