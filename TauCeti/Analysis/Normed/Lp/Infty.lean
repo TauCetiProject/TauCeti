@@ -24,7 +24,8 @@ an operator on `lp (fun _ : ι ↦ ℝ) ∞` that is monotone and raises by at m
 argument is raised by a constant `c ≥ 0` is `γ`-Lipschitz. The Bellman operators of a discounted
 Markov decision process are contractions for this reason. A function at most its image under
 a monotone operator lies below every limit of the operator's iterates from it
-(`lp.infty_le_of_le_map_of_tendsto_iterate`).
+(`lp.infty_le_of_le_map_of_tendsto_iterate`), and dually a function at least its image lies above
+every such limit (`lp.infty_ge_of_map_le_of_tendsto_iterate`).
 
 The coordinatewise supremum of absolute values `TauCeti.BoundedFn.iSupAbs x`, with value
 `⨆ k, |x k i|` at `i`, is again a bounded real function when the family `x` has bounded norms,
@@ -119,6 +120,20 @@ theorem infty_le_of_le_map_of_tendsto_iterate
   have hm : Monotone T := fun _ _ h ↦ mono h
   exact ge_of_tendsto' (((lipschitzWith_one_eval ∞ i).continuous.tendsto _).comp hw)
     fun k ↦ hm.monotone_iterate_of_le_map hv (Nat.zero_le k) i
+
+open Filter Topology in
+/-- A bounded real function `v` that is at least its image `T v` under a monotone operator `T` on
+the bounded real functions is at least every limit of the iterates of `T` from `v`. -/
+theorem infty_ge_of_map_le_of_tendsto_iterate
+    {T : lp (fun _ : ι ↦ ℝ) ∞ → lp (fun _ : ι ↦ ℝ) ∞}
+    (mono : ∀ ⦃v w : lp (fun _ : ι ↦ ℝ) ∞⦄, (∀ i, v i ≤ w i) → ∀ i, T v i ≤ T w i)
+    {v w : lp (fun _ : ι ↦ ℝ) ∞} (hv : ∀ i, T v i ≤ v i)
+    (hw : Tendsto (fun k ↦ T^[k] v) atTop (𝓝 w)) (i : ι) : w i ≤ v i := by
+  -- By definition, `≤` of the lifted preorder is the pointwise `≤` of the coercions.
+  let : Preorder (lp (fun _ : ι ↦ ℝ) ∞) := Preorder.lift fun u : lp (fun _ : ι ↦ ℝ) ∞ ↦ ⇑u
+  have hm : Monotone T := fun _ _ h ↦ mono h
+  exact le_of_tendsto' (((lipschitzWith_one_eval ∞ i).continuous.tendsto _).comp hw)
+    fun k ↦ hm.antitone_iterate_of_map_le hv (Nat.zero_le k) i
 
 end lp
 
