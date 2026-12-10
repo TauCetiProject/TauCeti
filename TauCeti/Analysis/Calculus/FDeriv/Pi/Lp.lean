@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Calculus.Gradient
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Pi
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 
 /-!
 # Derivatives of coordinates on finite `L^p` products
@@ -22,6 +23,10 @@ Freezing all but one coordinate of a scalar function on `PiLp 2 E` gives a funct
 that factor. At a differentiability point, its derivative norm equals the norm of the
 corresponding coordinate of the full gradient. The squared coordinate norms therefore add
 up to the squared norm of the full derivative, as required in product energy estimates.
+
+On Euclidean space, the second partial derivatives along the standard basis of a function read
+through the coordinates `WithLp.ofLp` are those of the function on `ι → ℝ`
+(`EuclideanSpace.iteratedFDeriv_two_comp_ofLp_apply_single`).
 -/
 
 public section
@@ -96,3 +101,27 @@ theorem norm_fderiv_update (f : PiLp 2 E → ℝ) (x : ∀ i, E i) (i : ι) (y :
   rw [heq, LinearIsometryEquiv.norm_map]
 
 end PiLp
+
+namespace EuclideanSpace
+
+variable {ι F : Type*} [Fintype ι] [DecidableEq ι] [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-- The second partial derivatives along the standard basis of a function on Euclidean space,
+read through the coordinates `WithLp.ofLp`, are the second partial derivatives of the function on
+`ι → ℝ` along `Pi.single`. No differentiability is needed. -/
+theorem iteratedFDeriv_two_comp_ofLp_apply_single (f : (ι → ℝ) → F) (x : EuclideanSpace ℝ ι)
+    (i j : ι) :
+    iteratedFDeriv ℝ 2 (fun x : EuclideanSpace ℝ ι ↦ f x.ofLp) x
+      ![EuclideanSpace.single i 1, EuclideanSpace.single j 1] =
+      fderiv ℝ (fderiv ℝ f) x.ofLp (Pi.single i 1) (Pi.single j 1) := by
+  have h := ContinuousLinearEquiv.iteratedFDeriv_comp_right
+    (PiLp.continuousLinearEquiv 2 ℝ (fun _ : ι ↦ ℝ)) f x 2
+  rw [PiLp.coe_continuousLinearEquiv] at h
+  -- The function is the composite `f ∘ WithLp.ofLp`, by the definition of composition.
+  rw [show (fun x : EuclideanSpace ℝ ι ↦ f x.ofLp) = f ∘ WithLp.ofLp from rfl, h,
+    ContinuousMultilinearMap.compContinuousLinearMap_apply, iteratedFDeriv_two_apply]
+  -- `PiLp.continuousLinearEquiv` is `WithLp.ofLp`, which sends `EuclideanSpace.single i 1` to
+  -- `Pi.single i 1` by definition (`PiLp.ofLp_single`).
+  rfl
+
+end EuclideanSpace

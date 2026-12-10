@@ -76,6 +76,8 @@ The derivative supremum bounds are adapted from Giada Franz’s formalization in
 * `Real.smoothTransition.mul_deriv_nonneg` and `Real.smoothTransition.mul_deriv_le_deriv`:
   multiplying the derivative by its argument gives a value between zero and the derivative.
 * `Real.smoothTransition.abs_le_one`: `|Real.smoothTransition x| ≤ 1`.
+* `Real.smoothTransition.exists_forall_norm_iteratedDeriv_le`: every derivative of the smooth
+  transition is bounded.
 * `Real.smoothTransition.ofReal_abs_mul_le`: `ofReal (|Real.smoothTransition x| b) ≤ ofReal b`
   for `0 ≤ b`.
 * `Real.smoothTransition.abs_one_sub_le_one`: `|1 - Real.smoothTransition x| ≤ 1`.
@@ -113,6 +115,8 @@ The derivative supremum bounds are adapted from Giada Franz’s formalization in
   integrable on `closedBall a c⁻¹` is integrable.
 * `Real.smoothTransition.tendsto_indicator`: the smoothed superlevel functions
   `ψ ((n + 1) (f - t))` converge pointwise to the indicator of `{f > t}`.
+* `Real.smoothTransition.tendsto_prod_indicator`: the products `∏ k, ψ ((n + 1) (u k - τ k))`
+  converge pointwise to the indicator of `{x | ∀ k, τ k < u k x}`.
 * `Real.smoothTransition.enorm_sub_indicator_le_one`: `ψ y` differs from the indicator of any set
   by at most `1`.
 * `Real.smoothTransition.tendsto_integral_mul_deriv_mul_sub_smul`: at a Lebesgue point `a` of `u`
@@ -337,6 +341,17 @@ theorem exists_le_mul_abs_pow (n : ℕ) : ∃ C, ∀ x, smoothTransition x ≤ C
 /-- The smooth transition function takes values of absolute value at most one. -/
 theorem abs_le_one (x : ℝ) : |smoothTransition x| ≤ 1 :=
   (abs_of_nonneg (nonneg x)).trans_le (le_one x)
+
+/-- Every derivative of the smooth transition function is bounded: the derivatives of positive
+order are continuous and vanish outside `(0, 1)`. -/
+theorem exists_forall_norm_iteratedDeriv_le (n : ℕ) :
+    ∃ C, ∀ x, ‖iteratedDeriv n smoothTransition x‖ ≤ C := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact ⟨1, fun x ↦ by simpa using abs_le_one x⟩
+  · refine ((smoothTransition.contDiff (n := ⊤)).continuous_iteratedDeriv n
+      (by exact_mod_cast le_top)).bounded_above_of_compact_support
+      (HasCompactSupport.intro (isCompact_Icc (a := (0 : ℝ)) (b := 1)) fun x hx ↦ ?_)
+    exact iteratedDeriv_eq_zero_of_notMem_Ioo hn fun h ↦ hx (Ioo_subset_Icc_self h)
 
 /-- Scaling a nonnegative bound by the smooth transition does not increase it, as an extended
 nonnegative real. -/
@@ -717,6 +732,23 @@ theorem tendsto_indicator {X : Type*} (f : X → ℝ) (t : ℝ) (x : X) :
   convert tendsto_add_mul_add_deriv_mul (t := f x - t) (d := 0) (e := 1) (k := 0) using 2
   · simp
   · by_cases hxt : t < f x <;> simp [hxt]
+
+/-- **Smoothing the indicator of an intersection of superlevel sets.** For finitely many functions
+`u k`, the products `∏ k, ψ ((n + 1) (u k - τ k))` converge pointwise to the indicator of
+`{x | ∀ k, τ k < u k x}`. -/
+theorem tendsto_prod_indicator {X ι : Type*} [Fintype ι] (u : ι → X → ℝ) (τ : ι → ℝ) (x : X) :
+    Tendsto (fun n : ℕ ↦ ∏ k, smoothTransition ((n + 1) * (u k x - τ k))) atTop
+      (𝓝 ({x | ∀ k, τ k < u k x}.indicator 1 x)) := by
+  have h : ∏ k, {x | τ k < u k x}.indicator (1 : X → ℝ) x =
+      {x | ∀ k, τ k < u k x}.indicator 1 x := by
+    by_cases hx : ∀ k, τ k < u k x
+    · simp [hx]
+    · push Not at hx
+      obtain ⟨k, hk⟩ := hx
+      rw [Set.indicator_of_notMem (fun h ↦ (h k).not_ge hk)]
+      exact Finset.prod_eq_zero (Finset.mem_univ k) (by simp [hk.not_gt])
+  rw [← h]
+  exact tendsto_finsetProd _ fun k _ ↦ tendsto_indicator (u k) (τ k) x
 
 /-- `ψ y` differs from the value at `x` of the indicator of any set `s` by at most `1`, since both
 lie in `[0, 1]`. -/

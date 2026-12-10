@@ -103,10 +103,8 @@ Morse-theoretic definitions that use them.
   functions of one variable is diagonal.
 * `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single`: the second partial derivatives of
   a separated product `z ↦ ∏ k, φ k (z k)`, in any two of its variables.
-* `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single_self`,
-  `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single_of_ne`: twice in its `i`-th variable
-  the product replaces `φ i` by `φ i''`; in two distinct variables it replaces `φ i` and `φ j`
-  by their derivatives.
+* `TauCeti.fderiv_fderiv_prod_comp_eval_apply_single_single_self`: twice in its `i`-th variable
+  the product replaces `φ i` by `φ i''`.
 * `TauCeti.fderiv_fderiv_fderiv_apply`: the second derivative of a directional derivative of a
   `C³` map is its third derivative.
 * `TauCeti.fderiv_fderiv_apply_comm`: mixed directional derivatives of a `C²` map commute.
@@ -486,15 +484,6 @@ theorem fderiv_fderiv_prod_comp_eval_apply_single_single_self
       ∏ k, Function.update φ i (deriv (deriv (φ i))) k (y k) := by
   rw [fderiv_fderiv_prod_comp_eval_apply_single_single hφ i i, Function.update_self,
     Function.update_idem]
-
-/-- **The mixed second partial derivatives of a separated product.** At a point at which every
-factor is twice continuously differentiable, differentiating `z ↦ ∏ k, φ k (z k)` in two distinct
-variables `i` and `j` replaces the factors `φ i` and `φ j` by their derivatives. -/
-theorem fderiv_fderiv_prod_comp_eval_apply_single_single_of_ne
-    (hφ : ∀ k, ContDiffAt 𝕜 2 (φ k) (y k)) {i j : ι} (hij : i ≠ j) :
-    fderiv 𝕜 (fderiv 𝕜 (fun z : ι → 𝕜 ↦ ∏ k, φ k (z k))) y (Pi.single i 1) (Pi.single j 1) =
-      ∏ k, Function.update (Function.update φ j (deriv (φ j))) i (deriv (φ i)) k (y k) := by
-  rw [fderiv_fderiv_prod_comp_eval_apply_single_single hφ i j, Function.update_of_ne hij]
 
 end ProdCompEval
 
