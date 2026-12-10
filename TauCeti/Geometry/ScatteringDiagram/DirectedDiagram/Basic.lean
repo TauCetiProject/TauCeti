@@ -103,10 +103,9 @@ theorem commute_projection_of_affineSpan_eq (k : ℕ) (a b : D.active k)
 theorem exists_levelPath (k : ℕ) (x y : WallComplement (D.levelSupport k)) :
     Nonempty (AdmissiblePLPath x y) := by
   let := h.finiteDimensional
-  obtain ⟨p, -⟩ := AdmissiblePLPath.exists_length_eq_two
+  exact AdmissiblePLPath.nonempty
     (fun j : D.active k => (D.wall j).isConvexPolyhedron)
     (fun j => (D.wall j).finrank_direction_add_one) x y
-  exact ⟨p⟩
 
 /-- The order-`k` ordered product of signed active labels crossed by an admissible path. -/
 def levelPathProduct (k : ℕ) {x y : WallComplement (D.levelSupport k)}

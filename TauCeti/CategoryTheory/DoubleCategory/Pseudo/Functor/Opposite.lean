@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Lax
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Oplax
-public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Opposite
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Opposite.Basic
 
 /-!
 # Loose- and tight-opposite actions on double functors

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Comp
-public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Opposite
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Opposite.Basic
 
 /-!
 # Companions and conjoints under tight and loose opposites
