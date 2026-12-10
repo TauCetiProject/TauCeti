@@ -111,8 +111,8 @@ theorem klDiv_comp_le_of_isLocallyPrivate (Q : Kernel X Y) [IsMarkovKernel Q]
     klDiv (Q ∘ₘ P₁) (Q ∘ₘ P₂) ≤
       ENNReal.ofReal ((Real.exp ε - 1) ^ 2 * (tvDist P₁ P₂ / 2) ^ 2) := by
   rw [← mul_pow]
-  simpa using Measure.klDiv_le_ofReal_sq_of_abs_measureReal_sub_le _ _ (fun A hA ↦
-    abs_measureReal_comp_sub_le_of_isLocallyPrivate Q hQ P₁ P₂ hA)
+  simpa using Measure.klDiv_le_ofReal_sq_mul_measure_univ_of_abs_measureReal_sub_le _ _
+    (fun A hA ↦ abs_measureReal_comp_sub_le_of_isLocallyPrivate Q hQ P₁ P₂ hA)
 
 /-- **Contraction under local privacy**, with the constant `2`: for an `ε`-locally private Markov
 kernel `Q`, the symmetrized relative entropy of the release laws is at most

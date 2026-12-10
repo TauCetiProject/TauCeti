@@ -30,8 +30,8 @@ The quadratic bound for eventwise close measures is adapted from B. Braams, `lea
 * `MeasureTheory.Measure.toReal_klDiv_withDensity_ofReal`: the relative entropy of the measure
   with an a.e. nonnegative integrable real density `h` with respect to a finite measure is the
   integral of `InformationTheory.klFun ∘ h`.
-* `MeasureTheory.Measure.klDiv_le_ofReal_sq_of_abs_measureReal_sub_le`: finite measures with
-  `|μ A - ν A| ≤ δ ν A` for all measurable `A` have `klDiv μ ν ≤ δ² ν univ`.
+* `MeasureTheory.Measure.klDiv_le_ofReal_sq_mul_measure_univ_of_abs_measureReal_sub_le`: finite
+  measures with `|μ A - ν A| ≤ δ ν A` for all measurable `A` have `klDiv μ ν ≤ δ² ν univ`.
 * `TauCeti.integrable_llr_of_ae_le`: for finite measures `μ ≪ ν`, the log-likelihood ratio
   `llr μ ν` is `μ`-integrable as soon as it is bounded above by a `μ`-integrable function.
 * `TauCeti.ae_llr_le_log_of_le_smul`, `TauCeti.klDiv_ne_top_of_le_smul`: for `μ ≤ c • ν`, the
@@ -96,8 +96,8 @@ theorem toReal_klDiv_withDensity_ofReal {μ : Measure α} [IsFiniteMeasure μ] {
 /-- If finite measures `μ` and `ν` satisfy `|μ A - ν A| ≤ δ ν A` for every measurable
 set `A`, then `klDiv μ ν ≤ δ² ν univ`. In particular, the bound is `δ²` when `ν` is a
 probability measure. -/
-theorem klDiv_le_ofReal_sq_of_abs_measureReal_sub_le (μ ν : Measure α) [IsFiniteMeasure μ]
-    [IsFiniteMeasure ν] {δ : ℝ}
+theorem klDiv_le_ofReal_sq_mul_measure_univ_of_abs_measureReal_sub_le (μ ν : Measure α)
+    [IsFiniteMeasure μ] [IsFiniteMeasure ν] {δ : ℝ}
     (h : ∀ A, MeasurableSet A → |μ.real A - ν.real A| ≤ δ * ν.real A) :
     klDiv μ ν ≤ ENNReal.ofReal (δ ^ 2) * ν Set.univ := by
   have h' (A) (hA : MeasurableSet A) : |μ.real A - ν.real A| ≤ |δ| * ν.real A :=
