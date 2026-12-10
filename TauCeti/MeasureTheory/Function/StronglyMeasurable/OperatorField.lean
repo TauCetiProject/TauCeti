@@ -28,12 +28,14 @@ range of `G` has a countable norming set `{vₙ}` in the unit ball
 `n(s)` with `c ‖G s‖ ≤ ‖G s v_{n(s)}‖`.
 
 For composition of operator fields, apply the evaluation lemma as
-`(hB x).clm_apply_of_forall hA` for each fixed vector `x`. A strongly measurable operator field
-applied to a strongly measurable vector is strongly measurable
-(`MeasureTheory.StronglyMeasurable.clm_apply`).
+`(hB x).clm_apply_of_forall hA` for each fixed vector `x`.
 For finite-support conclusions it suffices that the right field has finitely strongly
 measurable orbits. Neither completeness nor operator-norm measurability is needed. Addition
 and scalar multiplication of orbits use the native strong-measurability arithmetic lemmas.
+
+When the whole operator field is strongly measurable for the operator norm, its application to
+a strongly measurable vector is strongly measurable
+(`MeasureTheory.StronglyMeasurable.clm_apply`).
 
 An operator field with strongly measurable orbits is bounded on a separable set of vectors by a
 measurable function: there is a
