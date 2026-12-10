@@ -32,9 +32,8 @@ modulo the characteristic. The power sums also give two sums used for Jacobi and
 * `TauCeti.FiniteField.injective_iff_sum_pow`: a map `a : F → F` is injective exactly when
   `∑ c, a c ^ t = 0` for `t < q - 1` and `∑ c, a c ^ (q - 1) ≠ 0` (Lidl and Niederreiter,
   *Finite Fields*, 2nd ed., Lemma 7.3, p. 349, with the weaker last condition).
-* `TauCeti.FiniteField.sum_pow_eq_zero_of_not_dvd`: for `p` the characteristic, the power sums
-  `∑ c, a c ^ t` with `1 ≤ t ≤ q - 2` and `p ∤ t` determine whether all `∑ c, a c ^ t` with
-  `t < q - 1` vanish.
+* `TauCeti.FiniteField.sum_pow_eq_zero_of_not_dvd`: for `p` the characteristic, if
+  `∑ c, a c ^ t = 0` for `1 ≤ t ≤ q - 2` with `p ∤ t`, then `∑ c, a c ^ t = 0` for `t < q - 1`.
 * `TauCeti.FiniteField.sum_pow_mul_one_sub_pow`: `∑ y, y ^ (q - 2) (1 - y) ^ n = n` for
   `n ≤ q - 1`.
 * `TauCeti.FiniteField.sum_pow_mul_trace`: `∑ x, x ^ (q - 2) Tr(x) = -1`, where `Tr` is the trace

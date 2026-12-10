@@ -11,6 +11,7 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Algebra.CharP.Defs
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.FieldTheory.Finite.PowerSums
+import TauCeti.Algebra.Polynomial.Div
 
 /-!
 # Permutation polynomials of a finite field
@@ -76,20 +77,6 @@ section Fintype
 
 variable [Fintype K]
 
-/-- Over a finite field `K` with `q` elements, a remainder modulo `X ^ q - X` has degree below
-`q`. -/
-theorem natDegree_modByMonic_X_pow_card_sub_X_lt (f : K[X]) :
-    (f %ₘ (X ^ Fintype.card K - X)).natDegree < Fintype.card K := by
-  have hq := Fintype.one_lt_card (α := K)
-  have hm : (X ^ Fintype.card K - X : K[X]).Monic :=
-    monic_X_pow_sub (by rw [degree_X]; exact_mod_cast hq)
-  have h1 : (X ^ Fintype.card K - X : K[X]) ≠ 1 := by
-    intro h1
-    have := natDegree_X_pow_sub_X (R := K) hq
-    rw [h1, natDegree_one] at this
-    omega
-  simpa only [natDegree_X_pow_sub_X hq] using natDegree_modByMonic_lt f hm h1
-
 /-- Over a finite field `K` with `q` elements, the sum `∑ c, g(c)` is minus the coefficient of
 `X ^ (q - 1)` in the remainder of `g` modulo `X ^ q - X`. -/
 theorem sum_eval_eq_neg_coeff_modByMonic (g : K[X]) :
@@ -98,7 +85,7 @@ theorem sum_eval_eq_neg_coeff_modByMonic (g : K[X]) :
   have h : ∀ c, (g %ₘ (X ^ Fintype.card K - X)).eval c = g.eval c := by
     simpa only [Nat.card_eq_fintype_card] using eval_modByMonic_X_pow_card_sub_X g
   simp_rw [← h]
-  have := natDegree_modByMonic_X_pow_card_sub_X_lt g
+  have := natDegree_modByMonic_X_pow_sub_X_lt g (Fintype.one_lt_card (α := K))
   exact TauCeti.FiniteField.sum_eval_of_natDegree_lt (by omega)
 
 /-- Over a finite field `K` with `q` elements, the remainder of `g` modulo `X ^ q - X` has degree
@@ -106,7 +93,7 @@ at most `q - 2` exactly when `∑ c, g(c) = 0`. -/
 theorem degree_modByMonic_X_pow_card_sub_X_le_iff (g : K[X]) :
     (g %ₘ (X ^ Fintype.card K - X)).degree ≤ (Fintype.card K - 2 : ℕ) ↔ ∑ c, g.eval c = 0 := by
   have hq := Fintype.one_lt_card (α := K)
-  have hlt := natDegree_modByMonic_X_pow_card_sub_X_lt g
+  have hlt := natDegree_modByMonic_X_pow_sub_X_lt g (Fintype.one_lt_card (α := K))
   rw [sum_eval_eq_neg_coeff_modByMonic, neg_eq_zero, degree_le_iff_coeff_zero]
   refine ⟨fun h ↦ h _ (by exact_mod_cast (by omega : Fintype.card K - 2 < Fintype.card K - 1)),
     fun h m hm ↦ ?_⟩
@@ -120,7 +107,7 @@ theorem degree_modByMonic_X_pow_card_sub_X_le_iff (g : K[X]) :
 theorem natDegree_modByMonic_X_pow_card_sub_X_eq_iff (g : K[X]) :
     (g %ₘ (X ^ Fintype.card K - X)).natDegree = Fintype.card K - 1 ↔ ∑ c, g.eval c ≠ 0 := by
   have hq := Fintype.one_lt_card (α := K)
-  have hlt := natDegree_modByMonic_X_pow_card_sub_X_lt g
+  have hlt := natDegree_modByMonic_X_pow_sub_X_lt g (Fintype.one_lt_card (α := K))
   rw [sum_eval_eq_neg_coeff_modByMonic, neg_ne_zero]
   refine ⟨fun h hc ↦ ?_, fun h ↦ natDegree_eq_of_le_of_coeff_ne_zero (by omega) h⟩
   have hr : g %ₘ (X ^ Fintype.card K - X) ≠ 0 := by

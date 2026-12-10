@@ -70,7 +70,7 @@ theorem IsPermutationPolynomial.comp [CommSemiring R] {f g : R[X]}
     funext c
     exact eval_comp
   rw [isPermutationPolynomial_iff, h]
-  exact Function.Bijective.comp hf hg
+  exact (isPermutationPolynomial_iff.1 hf).comp (isPermutationPolynomial_iff.1 hg)
 
 /-- Over a ring, a polynomial `a X + b` of degree at most one whose coefficient `a` of `X` is a
 unit is a permutation polynomial. -/

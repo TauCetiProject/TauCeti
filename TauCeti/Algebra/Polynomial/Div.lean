@@ -40,6 +40,8 @@ representative, in degrees `< n`.
   modulo `t` with `Φ` monic, then `t` is a unit or `deg Φ ≤ deg f`.
 * `Polynomial.coeff_modByMonic_X_pow`, `Polynomial.coeff_modByMonic_X_pow_of_le`: the
   coefficients of the remainder of `p` modulo `X ^ n`.
+* `Polynomial.natDegree_modByMonic_X_pow_sub_X_lt`: the remainder of `f` modulo `X ^ n - X` has
+  degree below `n` for `1 < n`.
 -/
 
 public section
@@ -108,6 +110,17 @@ theorem coeff_modByMonic_X_pow_of_le (p : R[X]) {n k : ℕ} (hk : n ≤ k) :
   refine coeff_eq_zero_of_degree_lt ((degree_modByMonic_lt p (monic_X_pow n)).trans_le ?_)
   rw [degree_X_pow]
   exact_mod_cast hk
+
+/-- For `1 < n`, the remainder of `f` modulo `X ^ n - X` has degree below `n`. -/
+theorem natDegree_modByMonic_X_pow_sub_X_lt [Nontrivial R] (f : R[X]) {n : ℕ} (hn : 1 < n) :
+    (f %ₘ (X ^ n - X)).natDegree < n := by
+  have hm : (X ^ n - X : R[X]).Monic := monic_X_pow_sub (by rw [degree_X]; exact_mod_cast hn)
+  have h1 : (X ^ n - X : R[X]) ≠ 1 := by
+    intro h1
+    have := natDegree_X_pow_sub_X (R := R) hn
+    rw [h1, natDegree_one] at this
+    omega
+  simpa only [natDegree_X_pow_sub_X hn] using natDegree_modByMonic_lt f hm h1
 
 end Ring
 
