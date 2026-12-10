@@ -77,6 +77,11 @@ instance : Module.Finite ℤ L.lattice := Submodule.IsLattice.finite ℚ L.latti
 
 instance : Module O L.lattice := inferInstanceAs (Module O L.toSubmodule)
 
+/-- The order action on the lattice agrees with the ambient action. -/
+@[simp]
+theorem coe_smul (a : O) (x : L.lattice) : ((a • x : L.lattice) : V) = a • (x : V) :=
+  (rfl)
+
 /-- A symplectic order-lattice is determined by its submodule and its rational pairing. -/
 @[ext]
 theorem ext {L M : SymplecticOLattice O V} (h : L.toSubmodule = M.toSubmodule)
@@ -161,7 +166,7 @@ theorem integralPairing_isAlt : L.integralPairing.IsAlt := by
 theorem integralPairing_adjoint (a : O) (x y : L.lattice) :
     L.integralPairing (a • x) y = L.integralPairing x (star a • y) := by
   apply Int.cast_injective (α := ℚ)
-  simp only [L.integralPairing_spec]
+  simp only [L.integralPairing_spec, L.coe_smul]
   exact L.adjoint a x y
 
 /-- The pairing identifies the dual lattice with the integer linear dual of the lattice. -/
@@ -209,12 +214,9 @@ theorem baseChange_adjoint (R : Type*) [CommRing R] (a : O)
 theorem pairing_rationalizationEquiv (x y : ℚ ⊗[ℤ] L.lattice) :
     L.pairing (Submodule.rationalizationEquiv L.lattice x)
       (Submodule.rationalizationEquiv L.lattice y) = L.baseChange ℚ x y := by
-  induction x using TensorProduct.inductionOn with
-  | tmul a x =>
-    induction y using TensorProduct.inductionOn with
-    | tmul b y => simp [mul_comm, mul_left_comm, mul_assoc]
-    | add y z hy hz => simp_all [mul_add]
-  | add x z hx hz => simp_all
+  rw [Submodule.rationalizationEquiv_eq]
+  exact IsBaseChange.bilinForm_baseChange (Submodule.isBaseChange_subtype L.lattice)
+    L.integralPairing L.pairing (fun z w ↦ (L.integralPairing_spec z w).symm) x y
 
 variable (O V) in
 /-- The zero symplectic lattice, over any ring with involution. -/
