@@ -52,6 +52,37 @@ noncomputable section
 
 namespace Submodule
 
+section Norm
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (U : Submodule 𝕜 E) [U.HasOrthogonalProjection]
+
+open ContinuousLinearMap
+
+/-- Extending an operator on a subspace by precomposing with the orthogonal projection
+does not change its norm. -/
+@[simp]
+theorem norm_comp_orthogonalProjectionOnto (S : U →L[𝕜] F) :
+    ‖S ∘L U.orthogonalProjectionOnto‖ = ‖S‖ := by
+  apply le_antisymm
+  · exact (opNorm_comp_le _ _).trans
+      (mul_le_of_le_one_right (norm_nonneg _) U.orthogonalProjectionOnto_norm_le)
+  · apply opNorm_le_bound _ (norm_nonneg _) fun u => ?_
+    simpa only [comp_apply, U.orthogonalProjectionOnto_mem_subspace_eq_self, norm_coe] using
+      (S ∘L U.orthogonalProjectionOnto).le_opNorm (u : E)
+
+/-- The norm of an operator composed with an orthogonal projection is its norm restricted to
+the projected subspace. -/
+theorem norm_comp_starProjection_eq_norm_comp_subtypeL (T : E →L[𝕜] F) :
+    ‖T ∘L U.starProjection‖ = ‖T ∘L U.subtypeL‖ := by
+  have h : T ∘L U.starProjection = (T ∘L U.subtypeL) ∘L U.orthogonalProjectionOnto := by
+    ext x
+    simp only [comp_apply, starProjection_apply, subtypeL_apply]
+  rw [h, U.norm_comp_orthogonalProjectionOnto]
+
+end Norm
+
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [CompleteSpace E] (U : Submodule 𝕜 E) [CompleteSpace U]
 
@@ -127,15 +158,13 @@ theorem extendByZero_one : U.extendByZero 1 = U.starProjection := by
 /-- Extending a bounded operator on `U` by zero on `Uᗮ` preserves its operator norm. -/
 @[simp]
 theorem norm_extendByZero (S : U →L[𝕜] U) : ‖U.extendByZero S‖ = ‖S‖ := by
-  refine le_antisymm
-    (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg S) fun x => ?_)
-    (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg (U.extendByZero S)) fun u => ?_)
-  · calc ‖U.extendByZero S x‖ = ‖S (U.orthogonalProjectionOnto x)‖ := by simp
-      _ ≤ ‖S‖ * ‖U.orthogonalProjectionOnto x‖ := S.le_opNorm _
-      _ ≤ ‖S‖ * ‖x‖ :=
-        mul_le_mul_of_nonneg_left (U.norm_orthogonalProjectionOnto_apply_le x) (norm_nonneg S)
-  · simpa only [extendByZero_apply_coe, norm_coe] using
-      (U.extendByZero S).le_opNorm (u : E)
+  rw [extendByZero_def, ← ContinuousLinearMap.comp_assoc, U.norm_comp_orthogonalProjectionOnto]
+  apply le_antisymm
+  · exact (ContinuousLinearMap.opNorm_comp_le _ _).trans
+      (mul_le_of_le_one_left (norm_nonneg _) U.norm_subtypeL_le)
+  · apply ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun u => ?_
+    simpa only [ContinuousLinearMap.comp_apply, subtypeL_apply, norm_coe] using
+      (U.subtypeL ∘L S).le_opNorm u
 
 variable (U) in
 /-- `Submodule.extendByZero` is an isometry for the operator norms. -/
