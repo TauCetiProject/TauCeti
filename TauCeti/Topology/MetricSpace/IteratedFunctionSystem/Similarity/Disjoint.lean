@@ -109,9 +109,9 @@ private theorem rpow_mul_measure_le_add (hK : F.IsAttractor K) (hF : F.IsSimilar
         _ ≤ _ := le_self_add
     have hδ₀ : 0 < δ := ENNReal.ofReal_pos.1 (pos_of_gt hδt)
     obtain ⟨i, hi⟩ := hK.exists_inter_subset_image hδ (t := closure t) (by rwa [ediam_closure])
-    have hμt := hK.measure_eq_mul_measure_preimage hμ (fun j hj ↦ (hδ hj.symm).mono
-      (self_subset_thickening hδ₀ _) (self_subset_thickening hδ₀ _))
-      isClosed_closure.measurableSet.nullMeasurableSet hi
+    have hμt := hK.measure_eq_mul_map_apply hμ (fun j hj ↦ (hδ hj.symm).mono
+      (self_subset_thickening hδ₀ _) (self_subset_thickening hδ₀ _)) hi
+    rw [Measure.map_apply (F.continuous i).measurable isClosed_closure.measurableSet] at hμt
     have hdiam : (F.ratio i : ℝ≥0∞) * ediam (F i ⁻¹' closure t) ≤ ediam t :=
       (hF.ediam_image i _).symm.le.trans
         ((ediam_mono (image_preimage_subset _ _)).trans (ediam_closure t).le)
