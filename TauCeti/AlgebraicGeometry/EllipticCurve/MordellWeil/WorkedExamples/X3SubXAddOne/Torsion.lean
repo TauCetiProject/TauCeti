@@ -24,6 +24,8 @@ the Lean kernel. The comparison of the valuation residue fields with `ZMod p` is
 
 ## Main results
 
+* `TauCeti.WorkedExamples.card_point_curveX3SubXAddOne_zmod`: at a prime of good reduction, the
+  point count is the number of affine solutions plus one.
 * `TauCeti.WorkedExamples.card_point_curveX3SubXAddOne_zmod_three` and
   `TauCeti.WorkedExamples.card_point_curveX3SubXAddOne_zmod_five`: the finite point counts.
 * `TauCeti.WorkedExamples.torsion_curveX3SubXAddOne_eq_bot`: rational torsion is trivial.
@@ -58,7 +60,10 @@ private instance elliptic_zmod_five :
   rw [isElliptic_iff]
   decide
 
-private theorem card_point_curveX3SubXAddOne_zmod (p : ℕ) [Fact p.Prime]
+/-- At a prime `p` where the reduction of `y² = x³ - x + 1` is elliptic, its points over `ZMod p`
+are the affine solutions of `y² = x³ - x + 1` and the point at infinity: a finite count that the
+kernel can evaluate for an explicit `p`. -/
+theorem card_point_curveX3SubXAddOne_zmod (p : ℕ) [Fact p.Prime]
     [(curveX3SubXAddOne.map (Int.castRingHom (ZMod p))).IsElliptic] :
     Nat.card (curveX3SubXAddOne.map (Int.castRingHom (ZMod p))).toAffine.Point =
       Fintype.card {xy : ZMod p × ZMod p // xy.2 ^ 2 = xy.1 ^ 3 - xy.1 + 1} + 1 := by
