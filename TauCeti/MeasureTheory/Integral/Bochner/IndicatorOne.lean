@@ -20,7 +20,7 @@ most its mass. Neither comparison asks the set to be measurable.
 * `MeasureTheory.Measure.measureReal_le_integral_of_indicator_le`: `μ s ≤ ∫ g dμ` when
   `1_s ≤ g`.
 * `MeasureTheory.Measure.integral_le_measureReal_of_le_indicator`: `∫ g dμ ≤ μ s` when
-  `g ≤ 1_s` and `μ s < ∞`.
+  `g ≤ 1_s` and `μ s < ∞`, for any `g`.
 -/
 
 public section
@@ -47,19 +47,22 @@ theorem measureReal_le_integral_of_indicator_le (μ : Measure α) {s : Set α} {
   exact ENNReal.toReal_le_of_le_ofReal (integral_nonneg_of_ae hg0) hle
 
 /-- A function dominated by the indicator of a set of finite measure has integral at most the mass
-of the set. -/
+of the set. The function need not be integrable: otherwise its integral is `0`. -/
 theorem integral_le_measureReal_of_le_indicator (μ : Measure α) {s : Set α} (hs : μ s ≠ ⊤)
-    {g : α → ℝ} (hg : Integrable g μ) (h : ∀ x, g x ≤ s.indicator (1 : α → ℝ) x) :
+    {g : α → ℝ} (h : ∀ x, g x ≤ s.indicator (1 : α → ℝ) x) :
     ∫ x, g x ∂μ ≤ μ.real s := by
-  have ht : MeasurableSet (toMeasurable μ s) := measurableSet_toMeasurable μ s
-  have hti : Integrable ((toMeasurable μ s).indicator (1 : α → ℝ)) μ :=
-    (integrable_indicator_iff ht).2
-      (integrableOn_const (by rwa [measure_toMeasurable]) (C := (1 : ℝ)))
-  calc ∫ x, g x ∂μ ≤ ∫ x, (toMeasurable μ s).indicator (1 : α → ℝ) x ∂μ :=
-        integral_mono hg hti fun x ↦
-          (h x).trans (indicator_le_indicator_of_subset (subset_toMeasurable μ s)
-            (fun _ ↦ zero_le_one) x)
-    _ = μ.real s := by rw [integral_indicator_one ht, measureReal_def, measureReal_def,
-        measure_toMeasurable]
+  by_cases hg : Integrable g μ
+  · have ht : MeasurableSet (toMeasurable μ s) := measurableSet_toMeasurable μ s
+    have hti : Integrable ((toMeasurable μ s).indicator (1 : α → ℝ)) μ :=
+      (integrable_indicator_iff ht).2
+        (integrableOn_const (by rwa [measure_toMeasurable]) (C := (1 : ℝ)))
+    calc ∫ x, g x ∂μ ≤ ∫ x, (toMeasurable μ s).indicator (1 : α → ℝ) x ∂μ :=
+          integral_mono hg hti fun x ↦
+            (h x).trans (indicator_le_indicator_of_subset (subset_toMeasurable μ s)
+              (fun _ ↦ zero_le_one) x)
+      _ = μ.real s := by rw [integral_indicator_one ht, measureReal_def, measureReal_def,
+          measure_toMeasurable]
+  · rw [integral_undef hg]
+    exact measureReal_nonneg
 
 end MeasureTheory.Measure

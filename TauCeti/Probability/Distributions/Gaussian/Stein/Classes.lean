@@ -256,7 +256,7 @@ private theorem measureReal_le_add_of_tvSteinClass (μ : Measure ℝ) [IsProbabi
     · simp [hx, h1 hx]
     · simpa [hx] using (h01 x).1
   have hγ : ∫ y, h y ∂gaussianReal 0 v ≤ (gaussianReal 0 v).real U := by
-    refine (gaussianReal 0 v).integral_le_measureReal_of_le_indicator (measure_ne_top _ _) (hi _)
+    refine (gaussianReal 0 v).integral_le_measureReal_of_le_indicator (measure_ne_top _ _)
       fun x ↦ ?_
     by_cases hx : x ∈ U
     · simpa [hx] using (h01 x).2
@@ -337,10 +337,10 @@ private theorem cdf_sub_cdf_le_of_kolSteinClass (μ : Measure ℝ) [IsProbabilit
     ν.integrable_one_sub_cdf_comp aemeasurable_id
   have hμ1 := μ.cdf_le_integral_of_indicator_le hi (p := √(v : ℝ) * a)
     (fun x ↦ hx x a ▸ hlow _)
-  have hμ2 := μ.integral_le_cdf_of_le_indicator hi (q := √(v : ℝ) * (a + ε))
+  have hμ2 := μ.integral_le_cdf_of_le_indicator (q := √(v : ℝ) * (a + ε))
     (fun x ↦ hx x (a + ε) ▸ hupp _)
   have hγ1 := (gaussianReal 0 1).cdf_le_integral_of_indicator_le hiγ hlow
-  have hγ2 := (gaussianReal 0 1).integral_le_cdf_of_le_indicator hiγ hupp
+  have hγ2 := (gaussianReal 0 1).integral_le_cdf_of_le_indicator hupp
   simp_rw [hfe] at hD
   rw [integral_sub hi (integrable_const _), integral_const, probReal_univ, one_smul, abs_le]
     at hD

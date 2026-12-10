@@ -242,11 +242,11 @@ theorem cdf_le_integral_of_indicator_le (ρ : Measure ℝ) [IsProbabilityMeasure
 
 /-- A function bounded above by a lower half-line indicator has integral at most the cdf there. -/
 theorem integral_le_cdf_of_le_indicator (ρ : Measure ℝ) [IsProbabilityMeasure ρ]
-    {g : ℝ → ℝ} (hg : Integrable g ρ) {q : ℝ}
+    {g : ℝ → ℝ} {q : ℝ}
     (h : ∀ x, g x ≤ (Iic q).indicator (1 : ℝ → ℝ) x) :
     ∫ x, g x ∂ρ ≤ cdf ρ q := by
   rw [cdf_eq_real]
-  exact ρ.integral_le_measureReal_of_le_indicator (measure_ne_top _ _) hg h
+  exact ρ.integral_le_measureReal_of_le_indicator (measure_ne_top _ _) h
 
 /-- A cdf composed with an a.e. measurable function belongs to every `Lᵖ` on a finite measure
 space, since its values lie in `[0, 1]`. -/

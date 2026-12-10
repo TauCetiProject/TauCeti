@@ -124,15 +124,16 @@ theorem steinSolution_eq_integral_gaussianReal (h : ℝ → ℝ) (w : ℝ) :
   simp only [mul_comm (gaussianPDFReal 0 1 _) (h _ - _)]
   ring
 
-/-- The Stein solution of an integrable test function, as a difference of Gaussian integrals
-divided by the density. -/
-theorem steinSolution_eq_div {h : ℝ → ℝ} (hh : Integrable h (gaussianReal 0 1))
-    (w : ℝ) :
+/-- The Stein solution of a test function, as a difference of Gaussian integrals divided by the
+density. -/
+theorem steinSolution_eq_div (h : ℝ → ℝ) (w : ℝ) :
     steinSolution h w = (∫ t, h t ∂(gaussianReal 0 1).restrict (Iic w) -
       (gaussianReal 0 1).real (Iic w) * ∫ x, h x ∂gaussianReal 0 1) /
         gaussianPDFReal 0 1 w := by
-  rw [steinSolution_eq_integral_gaussianReal, integral_sub hh.restrict (integrable_const _),
-    setIntegral_const, smul_eq_mul]
+  by_cases hh : Integrable h (gaussianReal 0 1)
+  · rw [steinSolution_eq_integral_gaussianReal, integral_sub hh.restrict (integrable_const _),
+      setIntegral_const, smul_eq_mul]
+  · simp only [steinSolution_eq_integral_gaussianReal, integral_undef hh, sub_zero, mul_zero]
 
 /-- The Stein solution of the indicator of a half-line, as a function of the endpoint. -/
 theorem steinSolution_indicator_Iic_eq_div (s w : ℝ) :
@@ -140,9 +141,7 @@ theorem steinSolution_indicator_Iic_eq_div (s w : ℝ) :
       (((gaussianReal 0 1).restrict (Iic w)).real (Iic s) -
         (gaussianReal 0 1).real (Iic w) * (gaussianReal 0 1).real (Iic s)) /
           gaussianPDFReal 0 1 w := by
-  have hi : Integrable ((Iic s).indicator (1 : ℝ → ℝ)) (gaussianReal 0 1) :=
-    (integrable_const (1 : ℝ)).indicator measurableSet_Iic
-  rw [steinSolution_eq_div hi, integral_indicator_one measurableSet_Iic,
+  rw [steinSolution_eq_div, integral_indicator_one measurableSet_Iic,
     integral_indicator_one measurableSet_Iic]
 
 /-- The Stein solution of the indicator of a half-line is integrable in the endpoint. -/
@@ -158,9 +157,8 @@ and its Stein solution is the integral of their Stein solutions. -/
 theorem steinSolution_measureReal_Ici (ν : Measure ℝ) [IsFiniteMeasure ν] (w : ℝ) :
     steinSolution (fun t ↦ ν.real (Ici t)) w =
       ∫ s, steinSolution ((Iic s).indicator 1) w ∂ν := by
-  have hh := ν.integrable_measureReal_Ici (gaussianReal 0 1)
   simp_rw [steinSolution_indicator_Iic_eq_div]
-  rw [steinSolution_eq_div hh, Measure.integral_measureReal_Ici,
+  rw [steinSolution_eq_div, Measure.integral_measureReal_Ici,
     Measure.integral_measureReal_Ici, integral_div,
     integral_sub (Measure.integrable_measureReal_Iic _ ν)
       ((Measure.integrable_measureReal_Iic _ ν).const_mul _), integral_const_mul]
