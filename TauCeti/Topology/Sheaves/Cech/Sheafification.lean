@@ -14,7 +14,7 @@ import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Kernels
 /-!
 # Sheafification invariance of Čech cohomology
 
-On a compact normal space, a morphism of module presheaves which becomes an isomorphism
+On a paracompact normal space, a morphism of module presheaves which becomes an isomorphism
 on sheafification induces an isomorphism on cover-colimit Čech cohomology, provided both
 presheaves have zero value on the empty open. In particular, the canonical map from such
 a presheaf to its sheafification induces an isomorphism in every degree.
@@ -40,13 +40,13 @@ universe u
 
 namespace TauCeti.Topology
 
-variable {X : TopCat.{u}} [CompactSpace X] [NormalSpace X] {R : Type u} [Ring R]
+variable {X : TopCat.{u}} [ParacompactSpace X] [NormalSpace X] {R : Type u} [Ring R]
   [HasSheafify (Opens.grothendieckTopology X) (ModuleCat.{u} R)]
   [(Opens.grothendieckTopology X).WEqualsLocallyBijective (ModuleCat.{u} R)]
   {P Q : (Opens X)ᵒᵖ ⥤ ModuleCat.{u} R}
 
 /-- A sheafification equivalence between module presheaves with zero empty-open value
-induces an isomorphism on Čech cohomology on a compact normal space. The map is the
+induces an isomorphism on Čech cohomology on a paracompact normal space. The map is the
 canonical map on Čech cohomology induced by the coefficient morphism. -/
 theorem isIso_cechCohomology_map_of_isIso_sheafification (α : P ⟶ Q)
     (hP : IsZero (P.obj (op ⊥))) (hQ : IsZero (Q.obj (op ⊥)))
@@ -71,7 +71,7 @@ theorem isIso_cechCohomology_map_of_isIso_sheafification (α : P ⟶ Q)
   exact TauCeti.CategoryTheory.isIso_cechCohomology_map_of_isZero_kernel_of_isZero_cokernel E hE α
     hKH hCH n
 
-/-- On a compact normal space, sheafification preserves the Čech cohomology of a module
+/-- On a paracompact normal space, sheafification preserves the Čech cohomology of a module
 presheaf with zero empty-open value. This asserts invertibility of the map induced by
 the sheafification unit, not merely existence of an abstract isomorphism. -/
 theorem isIso_cechCohomology_map_toSheafify (P : (Opens X)ᵒᵖ ⥤ ModuleCat.{u} R)

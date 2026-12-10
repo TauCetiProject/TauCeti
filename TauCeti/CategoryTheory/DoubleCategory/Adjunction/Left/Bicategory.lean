@@ -16,8 +16,9 @@ public import TauCeti.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 The horizontal generators and globular squares of the left-adjoint double category
 recover the original bicategory. Evaluation strictly preserves the chosen generator
 identities and composites, and hence their whiskering, associators and unitors. It is
-bijective on 2-cells and retains every original arrow. No strictness of the original
-bicategory is assumed: only the intervening path bicategory is strict.
+bijective on 2-cells and retains every original arrow, and evaluates the horizontal
+concatenation comparisons `repCompIso` to `Quiver.Path.evalComp`. No strictness of the
+original bicategory is assumed: only the intervening path bicategory is strict.
 
 ## References
 
@@ -216,25 +217,8 @@ The object and arrow maps compute in dependent cell types. -/
 @[expose]
 def generatorInclusion : StrictPseudofunctor B
     (horizontalRepresentation B).GeneratorBicategory :=
-  StrictPseudofunctor.ofComp (generatorEvaluation B)
-    (fun a b ↦ (fullyFaithfulGeneratorEvaluation B a b).faithful)
-    {
-      obj a := ⟨a⟩
-      map f := f
-      map₂ {a b} {f g} α :=
-        (fullyFaithfulGeneratorEvaluation B ⟨a⟩ ⟨b⟩).preimage (X := f) (Y := g) α
-      map₂_id f := (fullyFaithfulGeneratorEvaluation B _ _).preimage_id (X := f)
-      map₂_comp {a b} {f g h} α β :=
-        (fullyFaithfulGeneratorEvaluation B _ _).preimage_comp (X := f) (Y := g) (Z := h) α β }
-    (StrictPseudofunctor.id B)
-    (by
-      apply PrelaxFunctor.hext
-      · intro a; rfl
-      · intro a b f; rfl
-      · intro a b f g α
-        exact heq_of_eq ((fullyFaithfulGeneratorEvaluation B _ _).map_preimage
-          (X := f) (Y := g) α))
-    (fun _ ↦ rfl) (fun _ _ ↦ rfl)
+  (generatorEvaluation B).sectionOf (fullyFaithfulGeneratorEvaluation B)
+    (fun a ↦ ⟨a⟩) (fun f ↦ f) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
 
 @[simp]
 theorem generatorInclusion_obj (a : B) : ((generatorInclusion B).obj a).obj = a := (rfl)
@@ -243,39 +227,49 @@ theorem generatorInclusion_obj (a : B) : ((generatorInclusion B).obj a).obj = a 
 theorem generatorInclusion_map {a b : B} (f : a ⟶ b) :
     (generatorInclusion B).map f = f := (rfl)
 
+/-- Inserting a `2`-cell of `B` into `GeneratorBicategory` acts by the preimage under
+`fullyFaithfulGeneratorEvaluation` with singleton boundaries. -/
+@[simp]
+theorem generatorInclusion_map₂ {a b : B} {f g : a ⟶ b} (α : f ⟶ g) :
+    (generatorInclusion B).map₂ α =
+      (fullyFaithfulGeneratorEvaluation B ⟨a⟩ ⟨b⟩).preimage (X := f) (Y := g) α :=
+  (rfl)
+
 /-- Removing the inserted singleton boundaries recovers the original 2-cell. -/
 -- The evaluation formula is the simp normal form; use cancellation explicitly.
 theorem generatorEvaluation_generatorInclusion_map₂ {a b : B} {f g : a ⟶ b} (α : f ⟶ g) :
     (generatorEvaluation B).map₂ ((generatorInclusion B).map₂ α) = α :=
-  (fullyFaithfulGeneratorEvaluation B _ _).map_preimage (X := f) (Y := g) α
+  eq_of_heq (StrictPseudofunctor.map₂_sectionOf_map₂_heq (generatorEvaluation B)
+    (fullyFaithfulGeneratorEvaluation B) (fun a ↦ ⟨a⟩) (fun f ↦ f)
+    (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl) α)
 
 /-- Reinsert the singleton boundaries of an evaluated globular square. -/
 -- The evaluation formula is the simp normal form; use cancellation explicitly.
 theorem generatorInclusion_generatorEvaluation_map₂
     {a b : (horizontalRepresentation B).GeneratorBicategory} {f g : a ⟶ b} (α : f ⟶ g) :
     (generatorInclusion B).map₂ ((generatorEvaluation B).map₂ α) = α :=
-  (fullyFaithfulGeneratorEvaluation B a b).preimage_map α
+  eq_of_heq (StrictPseudofunctor.sectionOf_map₂_map₂_heq (generatorEvaluation B)
+    (fullyFaithfulGeneratorEvaluation B) (fun a ↦ ⟨a⟩) (fun f ↦ f)
+    (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+    (fun _ ↦ rfl) (fun _ _ ↦ rfl) α)
 
 /-- Evaluation after insertion is the identity, including all comparison data. -/
 @[simp]
 theorem generatorInclusion_comp_generatorEvaluation :
-    (generatorInclusion B).comp (generatorEvaluation B) = StrictPseudofunctor.id B := by
-  apply StrictPseudofunctor.hext
-  · intro a; rfl
-  · intro a b f; rfl
-  · intro a b f g α
-    exact heq_of_eq (generatorEvaluation_generatorInclusion_map₂ B α)
+    (generatorInclusion B).comp (generatorEvaluation B) = StrictPseudofunctor.id B :=
+  StrictPseudofunctor.sectionOf_comp_self (generatorEvaluation B)
+    (fullyFaithfulGeneratorEvaluation B) (fun a ↦ ⟨a⟩) (fun f ↦ f)
+    (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ rfl) (fun _ _ ↦ rfl)
 
 /-- Insertion after evaluation recovers the full horizontal generator bicategory. -/
 @[simp]
 theorem generatorEvaluation_comp_generatorInclusion :
     (generatorEvaluation B).comp (generatorInclusion B) =
-      StrictPseudofunctor.id (horizontalRepresentation B).GeneratorBicategory := by
-  apply StrictPseudofunctor.hext
-  · intro a; rfl
-  · intro a b f; rfl
-  · intro a b f g α
-    exact heq_of_eq ((fullyFaithfulGeneratorEvaluation B a b).preimage_map α)
+      StrictPseudofunctor.id (horizontalRepresentation B).GeneratorBicategory :=
+  StrictPseudofunctor.comp_sectionOf_self (generatorEvaluation B)
+    (fullyFaithfulGeneratorEvaluation B) (fun a ↦ ⟨a⟩) (fun f ↦ f)
+    (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ HEq.rfl) (fun _ ↦ HEq.rfl)
+    (fun _ ↦ rfl) (fun _ _ ↦ rfl)
 
 /-- Horizontal evaluation preserves path pasting and the chosen representation comparisons. -/
 @[expose]
@@ -319,5 +313,89 @@ theorem horizontalRepresentation_repIso_inv {B : Type u} [Bicategory.{w, v} B]
     (horizontalEvaluation B a b).map ((horizontalRepresentation B).repIso p).inv =
       eqToHom (horizontalRepresentation_rep p) :=
   (horizontalPathEvaluation B).map_repIso_inv p
+
+variable {B}
+
+/-- Horizontal globular evaluation sends `repCompIso` of arbitrary horizontal paths to
+`Path.evalComp`, flanked by the canonical path-evaluation equalities. -/
+theorem horizontalEvaluation_repCompIso_hom {a b c : B}
+    (p : Path a b) (q : Path b c) :
+    (horizontalEvaluation B a c).map
+        ((horizontalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).hom.hom =
+      eqToHom (horizontalRepresentation_rep (p.comp q)) ≫
+        (Path.evalComp p q).hom ≫
+        eqToHom (congrArg₂ (· ≫ ·)
+          (horizontalRepresentation_rep p).symm
+          (horizontalRepresentation_rep q).symm) :=
+  (horizontalPathEvaluation B).map_repCompIso_hom p q
+
+/-- Isomorphism form of `leftAdjointDoubleCategory.horizontalEvaluation_repCompIso_hom`. -/
+theorem horizontalEvaluation_repCompIso {a b c : B}
+    (p : Path a b) (q : Path b c) :
+    (horizontalEvaluation B a c).mapIso
+        (((leftAdjointDoubleCategory B).singletonFunctor a c).mapIso
+          ((horizontalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩)) =
+      eqToIso (horizontalRepresentation_rep (p.comp q)) ≪≫
+        Path.evalComp p q ≪≫
+        eqToIso (congrArg₂ (· ≫ ·)
+          (horizontalRepresentation_rep p).symm
+          (horizontalRepresentation_rep q).symm) :=
+  Iso.ext (horizontalEvaluation_repCompIso_hom p q)
+
+/-- Evaluating the inverse horizontal `repCompIso` yields the inverse `Path.evalComp`. -/
+theorem horizontalEvaluation_repCompIso_inv {a b c : B}
+    (p : Path a b) (q : Path b c) :
+    (horizontalEvaluation B a c).map
+        ((horizontalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).inv.hom =
+      eqToHom (congrArg₂ (· ≫ ·)
+          (horizontalRepresentation_rep p)
+          (horizontalRepresentation_rep q)) ≫
+        (Path.evalComp p q).inv ≫
+        eqToHom (horizontalRepresentation_rep (p.comp q)).symm :=
+  (horizontalPathEvaluation B).map_repCompIso_inv p q
+
+/-- Under `cellEquiv`, the forward horizontal `repCompIso` cell evaluates to `Path.evalComp.hom`
+flanked by the evaluation equalities and horizontal globular unitors. -/
+theorem cellEquiv_horizontalRepresentation_repCompIso_hom {a b c : B}
+    (p : Path a b) (q : Path b c) :
+    cellEquiv ((horizontalRepresentation B).rep (p.comp q)).toPath
+        (((horizontalRepresentation B).rep p).toPath.eval ≫
+          ((horizontalRepresentation B).rep q).toPath.eval).toPath
+        (@Path.nil B (adjunctionQuiver B) a) (@Path.nil B (adjunctionQuiver B) c)
+        ((horizontalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).hom.hom.cell =
+      (ρ_ ((horizontalRepresentation B).rep (p.comp q)).toPath.eval).hom ≫
+        (eqToHom (horizontalRepresentation_rep (p.comp q)) ≫
+          (Path.evalComp p q).hom ≫
+          eqToHom (congrArg₂ (· ≫ ·)
+            (horizontalRepresentation_rep p).symm
+            (horizontalRepresentation_rep q).symm)) ≫
+        (λ_ (((horizontalRepresentation B).rep p).toPath.eval ≫
+          ((horizontalRepresentation B).rep q).toPath.eval).toPath.eval).inv := by
+  have h := cellEquiv_horizontalGlobular ((horizontalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).hom.hom
+  -- Unfold singleton horizontal representatives (`Path.eval_toPath`) before rewriting evaluation.
+  erw [horizontalEvaluation_repCompIso_hom] at h
+  exact h
+
+/-- Under `cellEquiv`, the inverse horizontal `repCompIso` cell evaluates to `Path.evalComp.inv`
+flanked by the evaluation equalities and horizontal globular unitors. -/
+theorem cellEquiv_horizontalRepresentation_repCompIso_inv {a b c : B}
+    (p : Path a b) (q : Path b c) :
+    cellEquiv (((horizontalRepresentation B).rep p).toPath.eval ≫
+          ((horizontalRepresentation B).rep q).toPath.eval).toPath
+        ((horizontalRepresentation B).rep (p.comp q)).toPath
+        (@Path.nil B (adjunctionQuiver B) a) (@Path.nil B (adjunctionQuiver B) c)
+        ((horizontalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).inv.hom.cell =
+      (ρ_ (((horizontalRepresentation B).rep p).toPath.eval ≫
+          ((horizontalRepresentation B).rep q).toPath.eval).toPath.eval).hom ≫
+        (eqToHom (congrArg₂ (· ≫ ·)
+            (horizontalRepresentation_rep p)
+            (horizontalRepresentation_rep q)) ≫
+          (Path.evalComp p q).inv ≫
+          eqToHom (horizontalRepresentation_rep (p.comp q)).symm) ≫
+        (λ_ ((horizontalRepresentation B).rep (p.comp q)).toPath.eval).inv := by
+  have h := cellEquiv_horizontalGlobular ((horizontalRepresentation B).repCompIso ⟨p⟩ ⟨q⟩).inv.hom
+  -- Unfold singleton horizontal representatives (`Path.eval_toPath`) before rewriting evaluation.
+  erw [horizontalEvaluation_repCompIso_inv] at h
+  exact h
 
 end TauCeti.Bicategory.leftAdjointDoubleCategory
