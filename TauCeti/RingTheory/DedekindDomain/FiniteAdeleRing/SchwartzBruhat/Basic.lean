@@ -31,7 +31,8 @@ the kernel of the projection. The coefficients are values at distinct representa
 support. Taking the subgroup to be a scaled integral box gives the box-coset expansion.
 Translates, and products with locally constant functions depending only on the projection, are
 again Schwartz–Bruhat above `S` (`IsSchwartzBruhatAbove.comp_add`,
-`IsSchwartzBruhatAbove.mul_left`).
+`IsSchwartzBruhatAbove.mul_left`), and the product of Schwartz–Bruhat functions above `S` and
+above `T` is Schwartz–Bruhat above `S ∪ T` (`IsSchwartzBruhatAbove.mul`).
 
 Consequently such a function lies in every subspace that contains the indicators of the cosets
 `z + t B_S`, `t` an integral finite idele, that are small after projection onto `S`
@@ -68,6 +69,35 @@ namespace IsDedekindDomain.FiniteAdeleRing
 
 variable {R K : Type*} [CommRing R] [IsDedekindDomain R] [Field K] [Algebra R K]
   [IsFractionRing R K] {ι : Type*}
+
+/-- The indicators of disjoint sets of places are orthogonal: `e_S e_T = 0`. -/
+theorem indicatorOne_mul_indicatorOne_of_disjoint {S T : Set (HeightOneSpectrum R)}
+    (h : Disjoint S T) : indicatorOne (K := K) S * indicatorOne T = 0 := by
+  rw [indicatorOne_mul_indicatorOne, h.inter_eq, indicatorOne_empty]
+
+/-- The indicator of the union of disjoint sets of places is the sum of their indicators. -/
+theorem indicatorOne_union_of_disjoint {S T : Set (HeightOneSpectrum R)} (h : Disjoint S T) :
+    indicatorOne (K := K) (S ∪ T) = indicatorOne S + indicatorOne T := by
+  refine ext K fun v ↦ ?_
+  by_cases hv : v ∈ S
+  · simp [hv, disjoint_left.1 h hv]
+  · by_cases hv' : v ∈ T <;> simp [hv, hv']
+
+/-- Projecting onto `T` and then onto `S` is projecting onto `S ∩ T`. -/
+theorem projectPlaces_projectPlaces_eq_inter (S T : Set (HeightOneSpectrum R))
+    (x : ι → FiniteAdeleRing R K) :
+    projectPlaces S (projectPlaces T x) = projectPlaces (S ∩ T) x := by
+  simp only [projectPlaces_eq_smul, smul_smul, indicatorOne_mul_indicatorOne]
+
+/-- Projecting onto `T` and then onto a superset `S` of `T` is projecting onto `T`. -/
+theorem projectPlaces_projectPlaces_of_subset {S T : Set (HeightOneSpectrum R)} (h : T ⊆ S)
+    (x : ι → FiniteAdeleRing R K) : projectPlaces S (projectPlaces T x) = projectPlaces T x := by
+  rw [projectPlaces_projectPlaces_eq_inter, inter_eq_right.2 h]
+
+/-- Projecting onto `T` and then onto a set `S` disjoint from `T` gives `0`. -/
+theorem projectPlaces_projectPlaces_of_disjoint {S T : Set (HeightOneSpectrum R)}
+    (h : Disjoint S T) (x : ι → FiniteAdeleRing R K) : projectPlaces S (projectPlaces T x) = 0 := by
+  rw [projectPlaces_projectPlaces_eq_inter, h.inter_eq, projectPlaces_empty]
 
 section Box
 
@@ -356,6 +386,29 @@ theorem mul_left (hf : IsSchwartzBruhatAbove S f) {φ : (ι → FiniteAdeleRing 
   isSchwartzBruhatAbove_iff.2 ⟨hφ.mul hf.isLocallyConstant,
     fun x ↦ by simp only [hφS, hf.project_eq], _, hf.isCompact_image_support,
     image_mono fun _ hx ↦ right_ne_zero_of_mul hx⟩
+
+/-- The product of a Schwartz–Bruhat function above `S` and a Schwartz–Bruhat function above `T`
+is Schwartz–Bruhat above `S ∪ T`. -/
+theorem mul {T : Set (HeightOneSpectrum R)} (hf : IsSchwartzBruhatAbove S f)
+    (hg : IsSchwartzBruhatAbove T g) : IsSchwartzBruhatAbove (S ∪ T) (f * g) := by
+  classical
+  -- The projection onto `S ∪ T` is determined by the projections onto `S` and onto `T`.
+  have hST (x : ι → FiniteAdeleRing R K) : projectPlaces (S ∪ T) x =
+      projectPlaces S x + projectPlaces (T \ S) (projectPlaces T x) := by
+    ext i v
+    by_cases hS : v ∈ S <;> by_cases hT : v ∈ T <;> simp [hS, hT]
+  refine isSchwartzBruhatAbove_iff.2 ⟨hf.isLocallyConstant.mul hg.isLocallyConstant, fun x ↦ ?_,
+    (fun p : (ι → FiniteAdeleRing R K) × (ι → FiniteAdeleRing R K) ↦
+      p.1 + projectPlaces (T \ S) p.2) '' ((projectPlaces S '' support f) ×ˢ
+        (projectPlaces T '' support g)),
+    (hf.isCompact_image_support.prod hg.isCompact_image_support).image (by fun_prop), ?_⟩
+  · rw [Pi.mul_apply, Pi.mul_apply, ← hf.project_eq (projectPlaces _ x),
+      projectPlaces_projectPlaces_eq_inter, inter_eq_left.2 subset_union_left, hf.project_eq,
+      ← hg.project_eq (projectPlaces _ x), projectPlaces_projectPlaces_eq_inter,
+      inter_eq_left.2 subset_union_right, hg.project_eq]
+  · rintro _ ⟨x, hx, rfl⟩
+    exact ⟨(projectPlaces S x, projectPlaces T x),
+      ⟨⟨x, left_ne_zero_of_mul hx, rfl⟩, ⟨x, right_ne_zero_of_mul hx, rfl⟩⟩, (hST x).symm⟩
 
 open Classical in
 /-- A Schwartz–Bruhat function above `S` has a finite expansion in cosets of any open additive

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SchrodingerModel.LocalInner
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.VacuumProjection
-import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
+public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.ProjectPlaces
 
 /-!
 # Data named by Schwartz–Bruhat functions
@@ -51,14 +51,22 @@ map `c ↦ Σ_y c_y ρ(y) 1_{B_S}`, which consists exactly of the Schwartz–Bru
 * `TauCeti.WeilData.dataHeisenbergRep_schrodingerOp`:
   `ϱ(finVec(e_{S ∪ conj S} y)) (Ψ·f) = (ρ(y) Ψ)·f`.
 * `TauCeti.WeilData.innerSL_schrodingerOp`: `⟨Ψ·f, Ψ'·f'⟩ = ⟨Ψ, Ψ'⟩_S · ⟨P^S f, P^S f'⟩`.
+* `TauCeti.WeilData.schrodingerOp_mem_finitePart`: `Ψ·f ∈ 𝒮_f(V)` for `f ∈ 𝒮_f(V)`.
+* `TauCeti.WeilData.schrodingerOp_mul`: for disjoint `S`, `T` with `S ∪ T` disjoint from its
+  conjugate, `Ψ` above `S` and `Ψ'` above `T`, `(ΨΨ')·f = Ψ·(Ψ'·f)`; its two cases for translates
+  of boxes are `TauCeti.WeilData.schrodingerAct_indicator_mul_schrodingerAct_indicator` (on the
+  function side) and `TauCeti.WeilData.dataHeisenbergRep_projOn_dataHeisenbergRep_projOn` (on the
+  data side).
 
 ## Attribution
 
 Ported from `New.Space.heisenbergCombination`, `New.Space.schrodingerOp`,
 `New.Space.dataInner_heisenbergCombination`, `New.Space.schrodingerOp_schrodingerCombination`,
 `New.Space.schrodingerOp_schrodingerAct_boxIndicator`, `New.Space.schrodingerOp_boxIndicator`,
-`New.Space.rho_schrodingerOp` and `New.Space.dataInner_schrodingerOp` in
-`src/Lib/Weil/MixedModel/NamedData.lean` of the community Riemann Hypothesis repository
+`New.Space.rho_schrodingerOp`, `New.Space.dataInner_schrodingerOp`,
+`New.Space.schrodingerOp_mem_finitePart` and `New.Space.schrodingerOp_union` (with its private
+single-translate case) in `src/Lib/Weil/MixedModel/NamedData.lean` of the community Riemann
+Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, revision `bc0e48a9c6`, Apache 2.0,
 descended from https://github.com/lsernau/grh-lean).
 
@@ -366,5 +374,165 @@ theorem innerSL_schrodingerOp
   obtain ⟨c', rfl⟩ := W.mem_range_schrodingerCombination hc hΨ'
   rw [W.schrodingerOp_schrodingerCombination hc, W.schrodingerOp_schrodingerCombination hc,
     W.innerSL_heisenbergCombination hc]
+
+/-! ### The finite part -/
+
+/-- **Named vectors of the finite part.** Let `S` be disjoint from its conjugate and `Ψ` in the
+range of the coefficient map (a Schwartz–Bruhat function above `S`). Then `Ψ·f ∈ 𝒮_f(V)` for every
+`f ∈ 𝒮_f(V)`. -/
+theorem schrodingerOp_mem_finitePart
+    (hc : indicatorOne (K := E) S * star (indicatorOne (K := E) S) = 0)
+    (Ψ : LinearMap.range (W.schrodingerCombination (n := n) S)) {f : W.spaceOfData s}
+    (hf : f ∈ W.finitePart s) : W.schrodingerOp s hc Ψ f ∈ W.finitePart s := by
+  obtain ⟨_, c, rfl⟩ := Ψ
+  rw [schrodingerOp_schrodingerCombination, heisenbergCombination_apply]
+  refine Submodule.finsuppSum_mem _ _ _ _ fun y _ ↦ Submodule.smul_mem _ _ ?_
+  rw [dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp]
+  exact Submodule.smul_mem _ _
+    (W.finHeisenbergOp_mem_finitePart s _ (W.projOn_mem_finitePart hf))
+
+/-! ### Names over disjoint sets of places -/
+
+omit [DecidableEq n] in
+/-- **Products of translates of boxes.** Let `S`, `T` be disjoint sets of finite places with
+`S ∪ T` disjoint from its conjugate. Then the product of `ρ_S(z) 1_{B_S}` and `ρ_T(y) 1_{B_T}` is
+the translate `ρ_{S ∪ T}(e_{S ∪ conj S} z + e_{T ∪ conj T} y) 1_{B_{S ∪ T}}`. -/
+theorem schrodingerAct_indicator_mul_schrodingerAct_indicator {T : Set (HeightOneSpectrum (𝓞 E))}
+    (hc : indicatorOne (K := E) (S ∪ T) * star (indicatorOne (K := E) (S ∪ T)) = 0)
+    (hST : Disjoint S T) (z y : n → 𝔸ᶠ[E]) :
+    W.schrodingerAct (indicatorOne S) z
+        ((integralBox (K := E) (ι := n) S : Set (n → 𝔸ᶠ[E])).indicator fun _ ↦ 1) *
+      W.schrodingerAct (indicatorOne T) y
+        ((integralBox (K := E) (ι := n) T : Set (n → 𝔸ᶠ[E])).indicator fun _ ↦ 1) =
+      W.schrodingerAct (indicatorOne (S ∪ T))
+        (projectPlaces (S ∪ conjPlace ⁻¹' S) z + projectPlaces (T ∪ conjPlace ⁻¹' T) y)
+        ((integralBox (K := E) (ι := n) (S ∪ T) : Set (n → 𝔸ᶠ[E])).indicator fun _ ↦ 1) := by
+  have hS := indicatorOne_mul_star_eq_zero_of_subset hc Set.subset_union_left
+  have hT := indicatorOne_mul_star_eq_zero_of_subset hc Set.subset_union_right
+  have hAB := disjoint_union_preimage_conjPlace hc hST
+  set w := projectPlaces (S ∪ conjPlace ⁻¹' S) z + projectPlaces (T ∪ conjPlace ⁻¹' T) y with hw
+  funext x
+  -- The phases: `e_{S ∪ T} = e_S + e_T`, and the four idempotents `e_S`, `conj e_S`, `e_T`,
+  -- `conj e_T` are pairwise orthogonal.
+  have hphase : algebraMap E (FiniteAdeleRing (𝓞 E) E) 2⁻¹ * indicatorOne S *
+        (star z ⬝ᵥ (2 • x + z)) +
+      algebraMap E (FiniteAdeleRing (𝓞 E) E) 2⁻¹ * indicatorOne T * (star y ⬝ᵥ (2 • x + y)) =
+      algebraMap E (FiniteAdeleRing (𝓞 E) E) 2⁻¹ * indicatorOne (S ∪ T) *
+        (star w ⬝ᵥ (2 • x + w)) := by
+    have r1 := (isIdempotentElem_indicatorOne (K := E) S).eq
+    have r5 := (isIdempotentElem_indicatorOne (K := E) T).eq
+    have r3 := indicatorOne_mul_indicatorOne_of_disjoint (K := E) hST
+    have r4 : indicatorOne (K := E) S * star (indicatorOne T) = 0 := by
+      rw [star_indicatorOne, indicatorOne_mul_indicatorOne_of_disjoint
+        (hAB.mono Set.subset_union_left Set.subset_union_right)]
+    have r7 : indicatorOne (K := E) T * star (indicatorOne S) = 0 := by
+      rw [star_indicatorOne, indicatorOne_mul_indicatorOne_of_disjoint
+        (hAB.symm.mono Set.subset_union_left Set.subset_union_right)]
+    rw [hw, projectPlaces_union_preimage_conjPlace_of_mul_star_eq_zero hS,
+      projectPlaces_union_preimage_conjPlace_of_mul_star_eq_zero hT,
+      indicatorOne_union_of_disjoint hST]
+    simp only [dotProduct, Finset.mul_sum, ← Finset.sum_add_distrib, two_nsmul, Pi.add_apply,
+      Pi.smul_apply, Pi.star_apply, smul_eq_mul, star_add, star_mul', star_star]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    linear_combination (-algebraMap E (FiniteAdeleRing (𝓞 E) E) 2⁻¹) *
+      ((x i + x i + ((indicatorOne S + star (indicatorOne S)) * z i +
+          (indicatorOne T + star (indicatorOne T)) * y i)) *
+        (star (z i) * (r1 + hS + r7 + r3) + star (y i) * (r3 + r4 + hT + r5)) +
+      star (z i) * z i * (r1 + hS) + star (z i) * y i * (r3 + r4) +
+      star (y i) * z i * (r3 + r7) + star (y i) * y i * (r5 + hT))
+  -- The boxes: at the places of `S` the translate is by `z`, at those of `T` by `y`.
+  have hmem : x + w ∈ integralBox (S ∪ T) ↔ x + z ∈ integralBox S ∧ x + y ∈ integralBox T := by
+    simp only [mem_integralBox_iff_forall_mem, Set.mem_union, or_imp, forall_and]
+    refine and_congr (forall_congr' fun i ↦ forall₂_congr fun v hv ↦ ?_)
+      (forall_congr' fun i ↦ forall₂_congr fun v hv ↦ ?_)
+    · have hvB := Set.disjoint_left.1 hAB (Or.inl hv)
+      rw [Set.mem_union, Set.mem_preimage, not_or] at hvB
+      simp [w, hv, hvB.1, hvB.2]
+    · have hvA := Set.disjoint_left.1 hAB.symm (Or.inl hv)
+      rw [Set.mem_union, Set.mem_preimage, not_or] at hvA
+      simp [w, hv, hvA.1, hvA.2]
+  rw [Pi.mul_apply, schrodingerAct_apply, schrodingerAct_apply, schrodingerAct_apply,
+    mul_mul_mul_comm, ← Circle.coe_mul, ← AddChar.map_add_eq_mul, hphase]
+  congr 1
+  by_cases h₁ : x + z ∈ integralBox S <;> by_cases h₂ : x + y ∈ integralBox T <;>
+    simp [hmem, h₁, h₂]
+
+/-- **Composing named translates over disjoint sets of places.** Let `S`, `T` be disjoint sets of
+finite places with `S ∪ T` disjoint from its conjugate. Then
+`ϱ(finVec(e_{S ∪ conj S} z)) P^S ϱ(finVec(e_{T ∪ conj T} y)) P^T f` is
+`ϱ(finVec(e_{S ∪ conj S} z + e_{T ∪ conj T} y)) P^{S ∪ T} f`. -/
+theorem dataHeisenbergRep_projOn_dataHeisenbergRep_projOn {T : Set (HeightOneSpectrum (𝓞 E))}
+    (hc : indicatorOne (K := E) (S ∪ T) * star (indicatorOne (K := E) (S ∪ T)) = 0)
+    (hST : Disjoint S T) (z y : n → 𝔸ᶠ[E]) (f : W.spaceOfData s) :
+    W.dataHeisenbergRep s (W.finVec (projectPlaces (S ∪ conjPlace ⁻¹' S) z))
+        (W.projOn s S (W.dataHeisenbergRep s (W.finVec (projectPlaces (T ∪ conjPlace ⁻¹' T) y))
+          (W.projOn s T f))) =
+      W.dataHeisenbergRep s (W.finVec (projectPlaces (S ∪ conjPlace ⁻¹' S) z +
+        projectPlaces (T ∪ conjPlace ⁻¹' T) y)) (W.projOn s (S ∪ T) f) := by
+  have hAB := disjoint_union_preimage_conjPlace hc hST
+  -- The translate by the part of `y` vanishes above `S ∪ conj S`, so it commutes with `P^S`, and
+  -- the two translates commute exactly.
+  rw [W.projOn_dataHeisenbergRep_finVec (projectPlaces_projectPlaces_of_disjoint hAB y),
+    ← projOn_union, HeisenbergDatum.Representation.apply_apply, adelicHeisenbergDatum_finVec_finVec,
+    finiteDatum_apply, ← finVec_add, ← star_dotProduct_projectPlaces,
+    projectPlaces_projectPlaces_of_disjoint hAB.symm, dotProduct_zero, mul_zero,
+    AddChar.map_zero_eq_one, Circle.coe_one, one_smul]
+
+/-- **Names over disjoint sets of places.** Let `S`, `T` be disjoint sets of finite places with
+`S ∪ T` disjoint from its conjugate, `Ψ` Schwartz–Bruhat above `S` and `Ψ'` Schwartz–Bruhat above
+`T`. Then the product `ΨΨ'`, which is Schwartz–Bruhat above `S ∪ T`, names the composite of the
+operators named by `Ψ` and `Ψ'`: `(ΨΨ')·f = Ψ·(Ψ'·f)`. -/
+theorem schrodingerOp_mul {T : Set (HeightOneSpectrum (𝓞 E))}
+    (hc : indicatorOne (K := E) (S ∪ T) * star (indicatorOne (K := E) (S ∪ T)) = 0)
+    (hST : Disjoint S T) {Ψ Ψ' : (n → 𝔸ᶠ[E]) → ℂ} (hΨ : IsSchwartzBruhatAbove S Ψ)
+    (hΨ' : IsSchwartzBruhatAbove T Ψ') (f : W.spaceOfData s) :
+    W.schrodingerOp s hc ⟨Ψ * Ψ', W.mem_range_schrodingerCombination hc (hΨ.mul hΨ')⟩ f =
+      W.schrodingerOp s (indicatorOne_mul_star_eq_zero_of_subset hc Set.subset_union_left)
+        ⟨Ψ, W.mem_range_schrodingerCombination
+          (indicatorOne_mul_star_eq_zero_of_subset hc Set.subset_union_left) hΨ⟩
+        (W.schrodingerOp s (indicatorOne_mul_star_eq_zero_of_subset hc Set.subset_union_right)
+          ⟨Ψ', W.mem_range_schrodingerCombination
+            (indicatorOne_mul_star_eq_zero_of_subset hc Set.subset_union_right) hΨ'⟩ f) := by
+  classical
+  have hS := indicatorOne_mul_star_eq_zero_of_subset hc Set.subset_union_left
+  have hT := indicatorOne_mul_star_eq_zero_of_subset hc Set.subset_union_right
+  obtain ⟨c, rfl⟩ := W.mem_range_schrodingerCombination hS hΨ
+  obtain ⟨c', rfl⟩ := W.mem_range_schrodingerCombination hT hΨ'
+  -- The product is the combination above `S ∪ T` of the translates by
+  -- `w(z, y) = e_{S ∪ conj S} z + e_{T ∪ conj T} y`, with coefficients `c_z c'_y`.
+  let w (z y : n → 𝔸ᶠ[E]) : n → 𝔸ᶠ[E] :=
+    projectPlaces (S ∪ conjPlace ⁻¹' S) z + projectPlaces (T ∪ conjPlace ⁻¹' T) y
+  let d : (n → 𝔸ᶠ[E]) →₀ ℂ := c.sum fun z a ↦ c'.sum fun y b ↦ Finsupp.single (w z y) (a * b)
+  have hprod : W.schrodingerCombination S c * W.schrodingerCombination T c' =
+      W.schrodingerCombination (S ∪ T) d := by
+    simp only [d, map_finsuppSum, schrodingerCombination_single]
+    funext x
+    simp only [schrodingerCombination_apply, Finsupp.sum, Finset.sum_apply, Pi.smul_apply,
+      smul_eq_mul, Pi.mul_apply, Finset.sum_mul_sum, OpenAddSubgroup.coe_toAddSubgroup]
+    refine Finset.sum_congr rfl fun z _ ↦ Finset.sum_congr rfl fun y _ ↦ ?_
+    rw [← congrFun (W.schrodingerAct_indicator_mul_schrodingerAct_indicator hc hST z y) x,
+      Pi.mul_apply]
+    ring
+  -- `e_{S ∪ T ∪ conj (S ∪ T)}` fixes `w(z, y)`.
+  have hw (z y : n → 𝔸ᶠ[E]) :
+      projectPlaces (S ∪ T ∪ conjPlace ⁻¹' (S ∪ T)) (w z y) = w z y := by
+    simp only [w, projectPlaces_add]
+    rw [projectPlaces_projectPlaces_of_subset (Set.union_subset_union Set.subset_union_left
+        (Set.preimage_mono Set.subset_union_left)),
+      projectPlaces_projectPlaces_of_subset (Set.union_subset_union Set.subset_union_right
+        (Set.preimage_mono Set.subset_union_right))]
+  rw [show (⟨_, W.mem_range_schrodingerCombination hc
+      ((W.isSchwartzBruhatAbove_schrodingerCombination S c).mul
+        (W.isSchwartzBruhatAbove_schrodingerCombination T c'))⟩ :
+        LinearMap.range (W.schrodingerCombination (n := n) (S ∪ T))) =
+      ⟨_, LinearMap.mem_range_self _ d⟩ from Subtype.ext hprod,
+    schrodingerOp_schrodingerCombination, schrodingerOp_schrodingerCombination,
+    schrodingerOp_schrodingerCombination]
+  simp only [d, Finsupp.sum, map_sum, _root_.sum_apply,
+    heisenbergCombination_single_apply, hw]
+  simp only [heisenbergCombination_apply, Finsupp.sum, map_sum, map_smul, Finset.smul_sum,
+    smul_smul, W.dataHeisenbergRep_projOn_dataHeisenbergRep_projOn hc hST]
+  exact Finset.sum_comm.trans
+    (Finset.sum_congr rfl fun _ _ ↦ Finset.sum_congr rfl fun _ _ ↦ by rw [mul_comm])
 
 end TauCeti.WeilData
