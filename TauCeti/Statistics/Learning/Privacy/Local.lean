@@ -80,23 +80,15 @@ theorem abs_measureReal_comp_sub_le_of_isLocallyPrivate (Q : Kernel X Y) [IsMark
     Measure.bind_apply_real Q.aemeasurable hA (ae_of_all _ fun x ↦ by finiteness)
   have hint (P : Measure X) [IsProbabilityMeasure P] : Integrable q P :=
     IsMarkovKernel.integrable P Q hA
-  -- centre `q` at the midpoint of `[m, e^ε m]` and apply the total variation bound
-  set c : ℝ := (Real.exp ε - 1) * m / 2
-  have hbd (x : X) : |q x - (m + c)| ≤ c :=
-    abs_le.2 ⟨by linarith [hmq x], by simp only [c]; linarith [hqm' x]⟩
-  have hψ := norm_integral_sub_integral_le_mul_tvDist (μ := P₁) (ν := P₂)
-    (f := fun x ↦ q x - (m + c)) (C := c) (hqm.sub_const _).aestronglyMeasurable
-    (hqm.sub_const _).aestronglyMeasurable
-    (ae_of_all _ hbd) (ae_of_all _ hbd)
-  have hsub (P : Measure X) [IsProbabilityMeasure P] :
-      ∫ x, (q x - (m + c)) ∂P = ∫ x, q x ∂P - (m + c) := by
-    rw [integral_sub (hint P) (integrable_const _)]
-    simp
-  rw [hsub, hsub, sub_sub_sub_cancel_right, Real.norm_eq_abs] at hψ
+  have hψ := abs_integral_sub_integral_le_mul_tvDist_div_two (μ := P₁) (ν := P₂)
+    (a := m) (b := Real.exp ε * m) (by simp) hqm.aestronglyMeasurable
+    hqm.aestronglyMeasurable (ae_of_all _ fun x ↦ ⟨hmq x, hqm' x⟩)
+    (ae_of_all _ fun x ↦ ⟨hmq x, hqm' x⟩)
   have hmP : m ≤ ∫ x, q x ∂P₂ := by
     simpa using integral_mono (integrable_const m) (hint P₂) hmq
   rw [hreal, hreal]
-  calc |∫ x, q x ∂P₁ - ∫ x, q x ∂P₂| ≤ c * tvDist P₁ P₂ := hψ
+  calc |∫ x, q x ∂P₁ - ∫ x, q x ∂P₂| ≤
+      (Real.exp ε * m - m) * (tvDist P₁ P₂ / 2) := hψ
     _ = (Real.exp ε - 1) * (tvDist P₁ P₂ / 2) * m := by ring
     _ ≤ (Real.exp ε - 1) * (tvDist P₁ P₂ / 2) * ∫ x, q x ∂P₂ := by
       gcongr
