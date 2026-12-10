@@ -49,7 +49,8 @@ theorem wallCrossingSum_eq_sum_flatMap (p : AdmissiblePLPath x y) (ν : ι → V
     Function.comp_def, toAdd_zpow, toAdd_ofAdd]
 
 /-- The signed event list computes the additive crossing sum. -/
-theorem wallCrossingSum_def (p : AdmissiblePLPath x y) (ν : ι → V →ₗ[ℝ] ℝ) (c : ι → E) :
+theorem wallCrossingSum_eq_sum_signedCrossingEvents
+    (p : AdmissiblePLPath x y) (ν : ι → V →ₗ[ℝ] ℝ) (c : ι → E) :
     p.wallCrossingSum ν c =
       ((p.signedCrossingEvents ν).map (fun S => ∑ a ∈ S, a.2 • c a.1)).sum := by
   classical
@@ -76,8 +77,7 @@ theorem wallCrossingSum_reverse (p : AdmissiblePLPath x y)
     (ν : ι → V →ₗ[ℝ] ℝ) (c : ι → E)
     (hν : ∀ j, LinearMap.ker (ν j) ≤ (affineSpan ℝ (W j)).direction) :
     p.reverse.wallCrossingSum ν c = -p.wallCrossingSum ν c := by
-  rw [wallCrossingSum, wallPathProduct_reverse _ _ _ hν]
-  rfl
+  simp only [wallCrossingSum, wallPathProduct_reverse _ _ _ hν, toAdd_inv]
 
 end Quiver.Path
 
@@ -114,7 +114,8 @@ variable {V ι E F : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [Finite �
 theorem map_wallCrossingSum (f : E →+ F) (p : AdmissiblePLPath x y)
     (ν : ι → V →ₗ[ℝ] ℝ) (c : ι → E) :
     f (p.wallCrossingSum ν c) = p.wallCrossingSum ν (fun j => f (c j)) := by
-  simp [Quiver.Path.wallCrossingSum_def, map_list_sum, List.map_map, Function.comp_def]
+  simp [Quiver.Path.wallCrossingSum_eq_sum_signedCrossingEvents, map_list_sum, List.map_map,
+    Function.comp_def]
 
 end AddMonoidHom
 

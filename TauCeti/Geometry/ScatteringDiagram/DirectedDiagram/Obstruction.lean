@@ -98,10 +98,8 @@ theorem loopObstruction_eq_zero_iff :
 theorem loopObstruction_comp (q : AdmissiblePLPath x x) :
     D.loopObstruction hk (p.comp q) = D.loopObstruction hk p + D.loopObstruction hk q := by
   let a : BCHGroup (d.truncatedLie ℒℚ (k + 1)) := D.levelPathProduct (k + 1) p
-  have hp : a ∈ (truncationMap d ℒℚ (Nat.le_succ k)).ker := by
-    rw [ker_truncationMap, LieSubalgebra.mem_bchSubgroup, LieIdeal.mem_toLieSubalgebra,
-      LieSubmodule.mem_restrictScalars]
-    exact (D.loopObstruction hk p).property
+  have hp : a ∈ (truncationMap d ℒℚ (Nat.le_succ k)).ker :=
+    (mem_ker_truncationMap_iff d ℒℚ (Nat.le_succ k)).mpr (D.loopObstruction hk p).property
   apply Subtype.ext
   simp only [coe_loopObstruction, LieSubmodule.coe_add, D.levelPathProduct_comp]
   exact (log_mul_of_right_mem_truncationMap_ker_succ d ℒℚ k
@@ -148,7 +146,7 @@ theorem log_levelPathProduct_sub_wallCrossingSum_mem (p : AdmissiblePLPath x y)
 
 /-- The degree component of a loop logarithm equals that of its nonlinear remainder
 when the only nonzero degree components of the labels are on full affine hyperplanes. -/
-theorem homogeneousComponent_log_levelPathProduct_loop_eq
+theorem homogeneousComponent_log_levelPathProduct_eq_homogeneousComponent_sub_wallCrossingSum
     (p : AdmissiblePLPath x x) (n : Γ)
     (hfull : ∀ j : D.active k, homogeneousComponent Gₖ n (levelLog (θ j)) ≠ 0 →
       ∃ b, D.levelSupport k j = {v | ν j v = b}) :
@@ -201,7 +199,8 @@ theorem homogeneousComponent_log_levelPathProduct_eq_zero_of_direction_mem
     (U : Submodule ℝ V) (hnormal : ∀ S ∈ p.signedCrossingEvents ν,
       ∀ a ∈ S, U ≤ (ν a.1).ker) (hn : i (ρ n) ∈ U) :
     homogeneousComponent Gₖ n (levelLog (D.levelPathProduct k p)) = 0 := by
-  rw [D.homogeneousComponent_log_levelPathProduct_loop_eq p n hfull, homogeneousComponent_apply]
+  rw [D.homogeneousComponent_log_levelPathProduct_eq_homogeneousComponent_sub_wallCrossingSum
+    p n hfull, homogeneousComponent_apply]
   exact (Hₖ).decompose_eq_zero_of_mem_transverseJointSubmodule
     (D.log_levelPathProduct_sub_wallCrossingSum_mem p U hnormal) hn
 
@@ -216,7 +215,7 @@ theorem homogeneousComponent_log_levelPathProduct_eq_zero_of_direction_eq_zero (
 include hfull in
 /-- For a transverse degree at a joint cut out by two integral conormals, the degree
 component of the loop logarithm lies in the wall space with the contracted normal. -/
-theorem homogeneousComponent_log_levelPathProduct_mem_wallBracketNormal
+theorem homogeneousComponent_log_levelPathProduct_mem_wall_wallBracketNormal
     (f g : Λ →+ ℤ) (hn : i (ρ n) ∉ (h.realCharacter f).ker ⊓ (h.realCharacter g).ker)
     (hnormal : ∀ S ∈ p.signedCrossingEvents ν,
       ∀ a ∈ S, (h.realCharacter f).ker ⊓ (h.realCharacter g).ker ≤ (ν a.1).ker) :
@@ -241,7 +240,8 @@ theorem homogeneousComponent_log_levelPathProduct_mem_wallBracketNormal
     exact ⟨fun hm _ hv => AddMonoidHom.mem_ker.mpr (hm _ hv),
       fun hm _ hv => AddMonoidHom.mem_ker.mp (hm hv)⟩
   rw [hsup, (Hₖ).iSup_wall_eq_wall_wallBracketNormal_of_notMem_inf_ker f g hnt] at hmem
-  exact (D.homogeneousComponent_log_levelPathProduct_loop_eq p n hfull).symm ▸ hmem
+  exact (D.homogeneousComponent_log_levelPathProduct_eq_homogeneousComponent_sub_wallCrossingSum
+    p n hfull).symm ▸ hmem
 
 include hfull in
 /-- At a nonempty rational-normal joint, the transverse degree component of the
@@ -266,7 +266,8 @@ theorem exists_homogeneousComponent_log_levelPathProduct_mem_wall
     rw [← hfg, ← (D.wall a.1).direction_support]
     exact AffineSubspace.direction_le (affineSpan_mono ℝ (hcross S hS a ha))
   refine ⟨wallBracketNormal ρ n n f g, ?_, ?_,
-    D.homogeneousComponent_log_levelPathProduct_mem_wallBracketNormal p hfull f g hn' hnormal⟩
+    D.homogeneousComponent_log_levelPathProduct_mem_wall_wallBracketNormal p hfull f g hn'
+      hnormal⟩
   · rw [hm]
     exact h.apply_smul_sub_apply_smul_ne_zero f g hind hn'
   · rw [hm, h.ker_realCharacter_apply_smul_sub_apply_smul f g _ hn', ← hfg]

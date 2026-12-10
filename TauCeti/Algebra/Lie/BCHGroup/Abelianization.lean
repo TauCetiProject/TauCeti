@@ -48,6 +48,7 @@ theorem bch_sub_add_mem (hJ : ∀ x ∈ K, ∀ y ∈ K, ⁅x, y⁆ ∈ J)
   have hmem : TauCeti.bch x' y' - (x' + y') ∈ I := by
     rw [← LieIdeal.mkQ_eq_zero, map_sub, LieHom.map_bch,
       TauCeti.bch_eq_add_of_lie_eq_zero hzero, map_add, sub_self]
+  -- The carrier of I consists of the elements of K whose images under K.incl lie in J.
   have hcoe : K.incl (TauCeti.bch x' y' - (x' + y')) ∈ J := hmem
   simpa only [map_sub, LieHom.map_bch, map_add, LieSubalgebra.coe_incl] using hcoe
 

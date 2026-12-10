@@ -53,14 +53,19 @@ theorem ker_truncationMap {k l : ℕ} (h : k ≤ l) :
   ext x
   simp
 
+/-- An element is in the kernel of a BCH transition exactly when its logarithm is in the
+kernel of the corresponding Lie transition. -/
+theorem mem_ker_truncationMap_iff {k l : ℕ} (h : k ≤ l) {b : BCHGroup (d.truncatedLie ℒ l)} :
+    b ∈ (truncationMap d ℒ h).ker ↔ log b ∈ (d.truncationMap ℒ h).ker := by
+  rw [ker_truncationMap, LieSubalgebra.mem_bchSubgroup, LieIdeal.mem_toLieSubalgebra,
+    LieSubmodule.mem_restrictScalars]
+
 /-- The logarithm of an element of the successive truncation kernel lies in the Lie center. -/
 theorem log_mem_center_of_mem_truncationMap_ker_succ (k : ℕ)
     {b : BCHGroup (d.truncatedLie ℒ (k + 1))}
     (hb : b ∈ (truncationMap d ℒ (Nat.le_succ k)).ker) :
-    log b ∈ LieAlgebra.center R (d.truncatedLie ℒ (k + 1)) := by
-  rw [ker_truncationMap, LieSubalgebra.mem_bchSubgroup, LieIdeal.mem_toLieSubalgebra,
-    LieSubmodule.mem_restrictScalars] at hb
-  exact d.ker_truncationMap_succ_le_center ℒ k hb
+    log b ∈ LieAlgebra.center R (d.truncatedLie ℒ (k + 1)) :=
+  d.ker_truncationMap_succ_le_center ℒ k ((mem_ker_truncationMap_iff d ℒ (Nat.le_succ k)).mp hb)
 
 /-- Right multiplication by an element of the successive truncation kernel adds its logarithm. -/
 theorem log_mul_of_right_mem_truncationMap_ker_succ (k : ℕ)
