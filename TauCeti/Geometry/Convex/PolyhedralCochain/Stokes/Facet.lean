@@ -77,7 +77,7 @@ private theorem exists_ray_exit_meets_wall (σ : OrientedCell h 1) {F : Set V}
     exact haway T hT ((huniq j hx (hF hxF)).1 ▸ hxF)
   · exact fun m hm => Set.disjoint_left.mpr fun _ hx hxσ => hm (huniq m hx hxσ).2
 
-private theorem isTransverse_of_halfspace (σ : OrientedCell h 1) (g : V →ᵃ[ℝ] ℝ)
+private theorem isTransverse_of_halfSpace (σ : OrientedCell h 1) (g : V →ᵃ[ℝ] ℝ)
     {v : Fin 2 → V} (hv : ∀ j, v j ∉ σ.carrier)
     (hfront : Disjoint (convexHull ℝ (range v)) (intrinsicFrontier ℝ σ.carrier))
     (hlocal : ∀ x ∈ convexHull ℝ (range v),
@@ -145,7 +145,7 @@ theorem exists_ball_isTransverse_and_sum_boundaryFacets_eq_sum_succAbove_of_face
     have hFG' : IsExposed ℝ G F := Set.inter_eq_left.mpr hFG ▸ hF.inter_of_subset hG.subset
     exact hne (hFG'.eq_of_finrank_vectorSpan_eq ⟨p, intrinsicInterior_subset hp⟩ (by omega)).symm
   have hpA := s.closedInterior_subset_affineSpan (s.interior_subset_closedInterior hps)
-  obtain ⟨q, hq, hqne, haway, hray⟩ := g.toAffineMap.exists_lineMap_iff_halfspace
+  obtain ⟨q, hq, hqne, haway, hray⟩ := g.toAffineMap.exists_lineMap_iff_halfSpace
     hg hface hker (fun he => by rw [he] at hdim; omega) (intrinsicInterior_subset hp) hpA
     (by simpa only [direction_affineSpan] using hT)
   have hslice (y : V) (hy : y ∈ convexHull ℝ (range s.points)) :
@@ -156,7 +156,7 @@ theorem exists_ball_isTransverse_and_sum_boundaryFacets_eq_sum_succAbove_of_face
   refine ⟨fun m => ?_, ?_⟩
   · rcases eq_or_ne m j with rfl | hm
     · have hsub := convexHull_mono (𝕜 := ℝ) (range_comp_subset_range m.succAbove s.points)
-      refine σ.isTransverse_of_halfspace g.toAffineMap (fun a => hv _) ?_
+      refine σ.isTransverse_of_halfSpace g.toAffineMap (fun a => hv _) ?_
         (fun y hy => (hball y (hs (hsub hy))).1)
       · rw [σ.intrinsicFrontier_eq_biUnion_boundaryFacets]
         refine Set.disjoint_left.mpr fun y hy hyfront => ?_

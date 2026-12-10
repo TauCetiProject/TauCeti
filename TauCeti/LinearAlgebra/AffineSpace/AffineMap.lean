@@ -58,13 +58,6 @@ theorem apply_eq_linear_add_apply_zero {k V W : Type*} [Ring k] [AddCommGroup V]
     [AddCommGroup W] [Module k W] (f : V →ᵃ[k] W) (x : V) : f x = f.linear x + f 0 := by
   simpa using congrFun f.decomp x
 
-/-- If an affine map sends `p` to zero, its linear part on the displacement from `p` to `x`
-equals its value at `x`. -/
-theorem linear_apply_vsub_of_apply_eq_zero {k V P W : Type*} [Ring k] [AddCommGroup V]
-    [Module k V] [AddTorsor V P] [AddCommGroup W] [Module k W] (f : P →ᵃ[k] W)
-    {p : P} (hp : f p = 0) (x : P) : f.linear (x -ᵥ p) = f x := by
-  simpa only [vsub_eq_sub, hp, sub_zero] using f.linear_apply_vsub x p
-
 /-- An affine map `x ↦ x - ℓ x • v` with `ℓ.linear v = 2`, such as an affine reflection with
 equation `ℓ`, is an involution. -/
 theorem apply_apply_eq_self_of_apply_eq_sub_smul {k V : Type*} [Ring k] [AddCommGroup V]

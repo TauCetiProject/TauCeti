@@ -54,7 +54,7 @@ the same sign at `s` and `t` (`AffineMap.sign_lineMap_eq_of_forall_ne_zero`).
   family of initially positive affine functions, at least one of which decreases.
 
 A complementary affine slice through a facet of `P` meets the closed inward half-space
-inside `affineSpan 𝕜 P` in a ray (`AffineMap.exists_lineMap_iff_halfspace`).
+inside `affineSpan 𝕜 P` in a ray (`AffineMap.exists_lineMap_iff_halfSpace`).
 This result is adapted from
 `Mei/Geometry/Convex/Polyhedron/Face/Local.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
@@ -263,7 +263,8 @@ open Submodule
 
 variable {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜] [AddCommGroup V] [Module 𝕜 V] {P F : Set V}
 
-private theorem exists_projected_inward (g : V →ᵃ[𝕜] 𝕜) {p : V} (hp : p ∈ F)
+private theorem exists_projected_inward (g : V →ᵃ[𝕜] 𝕜) {p : V} (hp : p ∈ P)
+    (hlin : ∀ y, g.linear (y - p) = g y)
     (hbound : ∀ x ∈ P, g x ≤ 0) (hface : F = {x ∈ P | g x = 0})
     (hker : vectorSpan 𝕜 F = vectorSpan 𝕜 P ⊓ g.linear.ker)
     (hne : F ≠ P) {T : Submodule 𝕜 V} (hT : IsCompl (vectorSpan 𝕜 F) T) :
@@ -277,18 +278,17 @@ private theorem exists_projected_inward (g : V →ᵃ[𝕜] 𝕜) {p : V} (hp : 
   have hd : (u : V) = x - p - a := by rw [← hau, add_sub_cancel_left]
   refine ⟨u, ⟨u.property, ?_⟩, ?_⟩
   · rw [hd]
-    exact sub_mem (vsub_mem_vectorSpan 𝕜 hx (hFP hp)) (vectorSpan_mono 𝕜 hFP a.property)
+    exact sub_mem (vsub_mem_vectorSpan 𝕜 hx hp) (vectorSpan_mono 𝕜 hFP a.property)
   · have hga := congrArg g.linear hau
     rw [map_add, ha, zero_add] at hga
-    rw [hga, ← vsub_eq_sub, g.linear_apply_vsub_of_apply_eq_zero (hface ▸ hp).2]
-    exact hgx
+    rwa [hga, hlin]
 
 variable [IsStrictOrderedRing 𝕜]
 
 /-- A complementary affine slice through a point of a facet of `P` meets the closed inward
 half-space inside `affineSpan 𝕜 P` in a ray. Strictly positive parameters of the ray avoid
 the facet. -/
-theorem exists_lineMap_iff_halfspace (g : V →ᵃ[𝕜] 𝕜)
+theorem exists_lineMap_iff_halfSpace (g : V →ᵃ[𝕜] 𝕜)
     (hg : ∀ x ∈ P, g x ≤ 0) (hface : F = {x ∈ P | g x = 0})
     (hker : vectorSpan 𝕜 F = vectorSpan 𝕜 P ⊓ g.linear.ker)
     (hne : F ≠ P) {p : V} (hpF : p ∈ F) {A : AffineSubspace 𝕜 V}
@@ -296,11 +296,11 @@ theorem exists_lineMap_iff_halfspace (g : V →ᵃ[𝕜] 𝕜)
     ∃ q ∈ A, q ≠ p ∧ (∀ t : 𝕜, 0 < t → AffineMap.lineMap p q t ∉ F) ∧
       ∀ y ∈ A, (y ∈ affineSpan 𝕜 P ∧ g y ≤ 0) ↔
         ∃ t : 𝕜, 0 ≤ t ∧ AffineMap.lineMap p q t = y := by
-  have hpP := subset_affineSpan 𝕜 P (hface ▸ hpF).1
-  have hgp := (hface ▸ hpF).2
-  obtain ⟨u, hu, hlu⟩ := exists_projected_inward g hpF hg hface hker hne hA
+  have ⟨hp, hgp⟩ := hface ▸ hpF
+  have hpP := subset_affineSpan 𝕜 P hp
   have hlin (y : V) : g.linear (y - p) = g y := by
-    simpa only [vsub_eq_sub] using g.linear_apply_vsub_of_apply_eq_zero hgp y
+    simpa only [vsub_eq_sub, hgp, sub_zero] using g.linear_apply_vsub y p
+  obtain ⟨u, hu, hlu⟩ := exists_projected_inward g hp hlin hg hface hker hne hA
   have hval (t : 𝕜) : g (AffineMap.lineMap p (u + p) t) = t * g.linear u := by
     rw [← hlin, AffineMap.lineMap_apply_module', add_sub_cancel_right, add_sub_cancel_right,
       map_smul, smul_eq_mul]
