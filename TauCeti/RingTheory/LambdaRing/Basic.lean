@@ -41,6 +41,7 @@ rather than a class.
   `Multiplicative R →* R⟦X⟧`, and `TauCeti.PreLambdaStructure.ofTotalHom`, its inverse
   construction; `TauCeti.PreLambdaStructure.equivTotalHom` identifies the two descriptions.
 * `TauCeti.PreLambdaStructure.IsLine`: line elements, those with `λ_t l = 1 + l t`.
+* `TauCeti.PreLambdaStructure.map`: the structure transported along a ring isomorphism.
 * `TauCeti.PreLambdaHom`: ring homomorphisms commuting with every `λⁿ`.
 * `TauCeti.PreLambdaStructure.IsLambdaIdeal`: ideals stable under the positive operations, and
   `TauCeti.PreLambdaStructure.quotient`, the induced structure on the quotient ring, with
@@ -291,6 +292,21 @@ variable {Λ} in
 /-- The operations on the negative of a line element `l` are the powers `λᵏ (-l) = (-l)ᵏ`. -/
 theorem IsLine.lambda_neg {l : R} (h : Λ.IsLine l) (k : ℕ) : Λ.lambda k (-l) = (-l) ^ k := by
   rw [← coeff_totalSeries, h.totalSeries_neg, coeff_mk]
+
+/-! ### Transport along ring isomorphisms -/
+
+/-- The pre-λ structure transported along a ring isomorphism `e : R ≃+* S`:
+`λⁿ y = e (λⁿ (e.symm y))`. -/
+def map (e : R ≃+* S) : PreLambdaStructure S where
+  lambda n y := e (Λ.lambda n (e.symm y))
+  lambda_zero y := by simp
+  lambda_one y := by simp
+  lambda_add n x y := by simp [Λ.lambda_add]
+
+@[simp]
+theorem map_lambda (e : R ≃+* S) (n : ℕ) (y : S) :
+    (Λ.map e).lambda n y = e (Λ.lambda n (e.symm y)) :=
+  (rfl)
 
 /-! ### Uniqueness of induced structures -/
 
