@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.ConvergenceInDistribution
+public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Integral.IntegrableOn
 import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Map
@@ -23,6 +24,14 @@ characterization for countably generated index filters. It also records that ran
 converging in distribution are bounded in probability, the portmanteau theorem for sets whose
 frontier the limit avoids, and the mapping theorem: convergence in
 distribution is preserved by maps continuous at almost every point of the limit law.
+
+Finally it proves Slutsky's lemma in the generality of asymptotic statistics, where a statistic
+of a sample of size `n` lives on its own sample space: the probability spaces vary with the index,
+the index filter is arbitrary, and the maps compared need not have a measurable distance, since
+convergence in probability (`TauCeti.TendstoInProbability`) measures deviations with the outer
+measure. The proof compares integrals of bounded Lipschitz test functions, which determine weak
+convergence along any filter
+(`MeasureTheory.ProbabilityMeasure.tendsto_iff_forall_lipschitz_integral_tendsto`).
 
 ## Main statements
 
@@ -45,12 +54,22 @@ distribution is preserved by maps continuous at almost every point of the limit 
 * `MeasureTheory.TendstoInDistribution.exists_measure_nnnorm_ge_le` — convergence in distribution
   implies boundedness in probability: for every `ε > 0` some radius `R` eventually has
   `μᵢ {‖Xᵢ‖ ≥ R} ≤ ε`.
+* `MeasureTheory.TendstoInDistribution.of_tendstoInProbability_dist` — **Slutsky's lemma**: if
+  `Xᵢ → Z` in distribution and `dist Yᵢ Xᵢ → 0` in probability, then `Yᵢ → Z` in distribution.
+* `MeasureTheory.TendstoInDistribution.prodMk_of_tendstoInProbability` — **Slutsky's lemma, joint
+  form**: if `Yᵢ → Z` in distribution and `Wᵢ → c` in probability, then `(Yᵢ, Wᵢ) → (Z, c)` in
+  distribution.
+
+## References
+
+* A. W. van der Vaart, *Asymptotic Statistics*, Cambridge University Press, 1998, Theorem 2.7
+  (iv) and (v).
 -/
 
 public section
 
 open Filter
-open scoped ENNReal NNReal Topology
+open scoped BoundedContinuousFunction ENNReal NNReal Topology
 
 namespace MeasureTheory
 
@@ -209,5 +228,106 @@ theorem TendstoInDistribution.exists_measure_nnnorm_ge_le {l : Filter ι}
   simpa only [Set.preimage_ofPred_eq, nnDist_zero_left] using hi
 
 end BoundedInProbability
+
+section Slutsky
+
+variable {ι E F Ω' : Type*} {Ω : ι → Type*} {m : ∀ i, MeasurableSpace (Ω i)}
+  {μ : (i : ι) → Measure (Ω i)} [∀ i, IsProbabilityMeasure (μ i)]
+  {m' : MeasurableSpace Ω'} {μ' : Measure Ω'} [IsProbabilityMeasure μ'] {l : Filter ι}
+  [PseudoMetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
+
+/-- **Coupling estimate for a bounded Lipschitz test function.** If `f` is `K`-Lipschitz with
+oscillation at most `C`, then for `δ ≥ 0` the expectations of `f (Y ω)` and `f (X ω)` differ by
+at most `K δ + C μ {δ ≤ dist (Y ω) (X ω)}`. The set is measured by the outer measure, so the
+distance between `X` and `Y` need not be measurable. -/
+theorem abs_integral_sub_integral_le_of_lipschitzWith {α : Type*} {_ : MeasurableSpace α}
+    {ν : Measure α} [IsProbabilityMeasure ν] {f : E → ℝ} {K : ℝ≥0} (hK : LipschitzWith K f)
+    {C : ℝ} (hC : ∀ x y, dist (f x) (f y) ≤ C) {X Y : α → E} (hX : AEMeasurable X ν)
+    (hY : AEMeasurable Y ν) {δ : ℝ} (hδ : 0 ≤ δ) :
+    |∫ ω, f (Y ω) ∂ν - ∫ ω, f (X ω) ∂ν| ≤ K * δ + C * ν.real {ω | δ ≤ dist (Y ω) (X ω)} := by
+  let g : E →ᵇ ℝ := ⟨⟨f, hK.continuous⟩, ⟨C, hC⟩⟩
+  have hint {V : α → E} (hV : AEMeasurable V ν) : Integrable (fun ω ↦ f (V ω)) ν :=
+    (g.integrable (ν.map V)).comp_aemeasurable hV
+  -- Off the measurable hull `S` of `{δ ≤ dist Y X}` the integrand is at most `K δ`.
+  set S := toMeasurable ν {ω | δ ≤ dist (Y ω) (X ω)}
+  have hS : MeasurableSet S := measurableSet_toMeasurable _ _
+  have hpt (ω : α) : |f (Y ω) - f (X ω)| ≤ K * δ + S.indicator (fun _ ↦ C) ω := by
+    by_cases hω : ω ∈ S
+    · rw [Set.indicator_of_mem hω, ← Real.dist_eq]
+      linarith [hC (Y ω) (X ω), mul_nonneg K.coe_nonneg hδ]
+    · have hlt : dist (Y ω) (X ω) < δ := not_le.1 fun h ↦ hω (subset_toMeasurable _ _ h)
+      rw [Set.indicator_of_notMem hω, add_zero, ← Real.dist_eq]
+      exact (hK.dist_le_mul _ _).trans (by gcongr)
+  rw [← integral_sub (hint hY) (hint hX), ← Real.norm_eq_abs]
+  refine (norm_integral_le_integral_norm _).trans ?_
+  refine (integral_mono_of_nonneg (ae_of_all _ fun _ ↦ norm_nonneg _)
+    ((integrable_const _).add ((integrable_const C).indicator hS)) (ae_of_all _ hpt)).trans_eq ?_
+  rw [Pi.add_def, integral_add (integrable_const _) ((integrable_const C).indicator hS),
+    integral_indicator_const _ hS]
+  simp [S, Measure.real, measure_toMeasurable, mul_comm]
+
+/-- **Slutsky's lemma on varying probability spaces.** If `Xᵢ → Z` in distribution and the
+distance between `Yᵢ` and `Xᵢ` tends to `0` in probability, with each `Yᵢ` almost everywhere
+measurable, then `Yᵢ → Z` in distribution. The index filter is arbitrary, the spaces `Ω i` may
+vary with `i`, and the distance `dist (Yᵢ ω) (Xᵢ ω)` need not be measurable, its tails being
+measured by the outer measure. Mathlib's
+`MeasureTheory.tendstoInDistribution_of_tendstoInMeasure_sub` is the case of a fixed space, a
+countably generated filter and a second-countable normed group. -/
+theorem TendstoInDistribution.of_tendstoInProbability_dist {X Y : (i : ι) → Ω i → E}
+    {Z : Ω' → E} (hY : ∀ i, AEMeasurable (Y i) (μ i)) (hXZ : TendstoInDistribution X l Z μ μ')
+    (hXY : TauCeti.TendstoInProbability μ (fun i ω ↦ dist (Y i ω) (X i ω)) l 0) :
+    TendstoInDistribution Y l Z μ μ' := by
+  refine ⟨hY, hXZ.aemeasurable_limit,
+    ProbabilityMeasure.tendsto_iff_forall_lipschitz_integral_tendsto.2 fun f ⟨C, hC⟩ ⟨K, hK⟩ ↦ ?_⟩
+  have hlim := ProbabilityMeasure.tendsto_iff_forall_lipschitz_integral_tendsto.1 hXZ.tendsto f
+    ⟨C, hC⟩ ⟨K, hK⟩
+  have hf : Measurable f := hK.continuous.measurable
+  simp only [Measure.coe_toProbabilityMeasure] at hlim ⊢
+  simp only [integral_map (hY _) hf.aestronglyMeasurable,
+    integral_map (hXZ.forall_aemeasurable _) hf.aestronglyMeasurable] at hlim ⊢
+  -- It remains to show that `∫ f (Yᵢ) - ∫ f (Xᵢ) → 0`: choose `δ` with `K δ < ε / 2`, and then
+  -- the tail term of the coupling estimate is eventually below `ε / 2`.
+  have hdiff : Tendsto (fun i ↦ ∫ ω, f (Y i ω) ∂(μ i) - ∫ ω, f (X i ω) ∂(μ i)) l (𝓝 0) := by
+    refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
+    set δ := ε / (2 * (K + 1))
+    have hδ : 0 < δ := by positivity
+    have hKδ : K * δ < ε / 2 := by
+      have : ((K : ℝ) + 1) * δ = ε / 2 := by simp only [δ]; field_simp
+      nlinarith
+    have htail : Tendsto (fun i ↦ C * (μ i).real {ω | δ ≤ dist (Y i ω) (X i ω)}) l (𝓝 0) := by
+      have h := TauCeti.tendstoInProbability_iff_dist.1 hXY δ hδ
+      simp only [Real.dist_eq, sub_zero, abs_dist] at h
+      simpa [Measure.real] using ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h).const_mul C
+    filter_upwards [htail.eventually (gt_mem_nhds (half_pos hε))] with i hi
+    rw [Real.dist_eq, sub_zero]
+    linarith [abs_integral_sub_integral_le_of_lipschitzWith hK hC (hXZ.forall_aemeasurable i)
+      (hY i) hδ.le]
+  simpa using hlim.add hdiff
+
+/-- **Slutsky's lemma on varying probability spaces, joint form.** If `Yᵢ → Z` in distribution
+and `Wᵢ → c` in probability for a constant `c`, then `(Yᵢ, Wᵢ) → (Z, c)` in distribution. The
+index filter is arbitrary and the spaces `Ω i` may vary with `i`; one of the two factors is
+required to be second countable, so that the product σ-algebra contains the open sets of
+`E × F`. Mathlib's `MeasureTheory.TendstoInDistribution.prodMk_of_tendstoInMeasure_const` is the
+case of a fixed space, a countably generated filter and second-countable normed groups. -/
+theorem TendstoInDistribution.prodMk_of_tendstoInProbability [PseudoMetricSpace F]
+    [MeasurableSpace F] [OpensMeasurableSpace F] [SecondCountableTopologyEither E F]
+    {Y : (i : ι) → Ω i → E} {W : (i : ι) → Ω i → F} {Z : Ω' → E} {c : F}
+    (hYZ : TendstoInDistribution Y l Z μ μ') (hW : TauCeti.TendstoInProbability μ W l c)
+    (hWm : ∀ i, AEMeasurable (W i) (μ i)) :
+    TendstoInDistribution (fun i ω ↦ (Y i ω, W i ω)) l (fun ω ↦ (Z ω, c)) μ μ' := by
+  have hY := hYZ.forall_aemeasurable
+  have hZ := hYZ.aemeasurable_limit
+  -- First `(Yᵢ, c) → (Z, c)`, by testing against the bounded continuous functions `f (·, c)`.
+  have hc : TendstoInDistribution (fun i ω ↦ (Y i ω, c)) l (fun ω ↦ (Z ω, c)) μ μ' := by
+    refine (tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ
+      (fun i ↦ (hY i).prodMk aemeasurable_const) (hZ.prodMk aemeasurable_const)).2 fun f ↦ ?_
+    exact (tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ hY hZ).1 hYZ
+      (f.compContinuous ⟨fun x ↦ (x, c), by fun_prop⟩)
+  refine hc.of_tendstoInProbability_dist (fun i ↦ (hY i).prodMk (hWm i)) ?_
+  refine TauCeti.tendstoInProbability_iff_dist.2 fun ε hε ↦ ?_
+  simpa [Prod.dist_eq, Real.dist_eq, abs_dist] using TauCeti.tendstoInProbability_iff_dist.1 hW ε hε
+
+end Slutsky
 
 end MeasureTheory
