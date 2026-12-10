@@ -54,19 +54,13 @@ theorem map_charpoly_lmul_eq_prod_embeddings {L : Type*} [Field L] [Algebra K L]
     [FiniteDimensional K L] [Algebra.IsSeparable K L] (x : L) :
     (Algebra.lmul K L x).charpoly.map (algebraMap K E) = ∏ σ : L →ₐ[K] E, (X - C (σ x)) := by
   have hx : IsIntegral K x := .of_finite K x
-  have : Algebra.IsSeparable K K⟮x⟯ := Algebra.isSeparable_tower_bot_of_isSeparable K K⟮x⟯ L
   -- the embeddings of `K(x)` send `x` to the roots of its minimal polynomial, each once
   have hmin : ∏ τ : K⟮x⟯ →ₐ[K] E, (X - C (τ (AdjoinSimple.gen K x))) =
       (minpoly K x).map (algebraMap K E) := by
-    refine (eq_of_monic_of_dvd_of_natDegree_le (monic_prod_of_monic _ _ fun τ _ ↦
-      monic_X_sub_C _) ((minpoly.monic hx).map _) ?_ ?_).symm
-    · refine Finset.prod_dvd_of_coprime (fun τ _ τ' _ h ↦ pairwise_coprime_X_sub_C
-        (fun τ τ' h ↦ (adjoin.powerBasis hx).algHom_ext (by simpa using h)) h)
-        fun τ _ ↦ dvd_iff_isRoot.mpr ?_
-      rw [IsRoot, eval_map_algebraMap, aeval_algHom_apply, ← minpoly_gen, minpoly.aeval,
-        map_zero]
-    · rw [natDegree_map, natDegree_finsetProd_X_sub_C_eq_card, Finset.card_univ, AlgHom.card,
-        adjoin.finrank hx]
+    rw [TauCeti.prod_algHom_adjoin_apply_gen_eq_prod_map_aroots
+      (Algebra.IsSeparable.isSeparable K x) fun e ↦ X - C e, aroots_def]
+    exact prod_multiset_X_sub_C_of_monic_of_roots_card_eq ((minpoly.monic hx).map _)
+      IsAlgClosed.card_roots_eq_natDegree
   -- multiplication by `x` is the action of the generator of `K(x)` on the `K(x)`-space `L`
   have hpow := charpoly_lsmul_eq_minpoly_pow (k := K) (V := L) (z := AdjoinSimple.gen K x)
     (by simpa using (adjoin.powerBasis hx).adjoin_gen_eq_top)

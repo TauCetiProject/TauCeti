@@ -9,7 +9,7 @@ public import TauCeti.FieldTheory.IntermediateField.ScalarTower
 public import TauCeti.NumberTheory.ModularForms.Newforms.Galois.Orbit
 public import TauCeti.NumberTheory.ModularForms.Newforms.Hecke.Charpoly
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient.BigOperators
 import TauCeti.NumberTheory.ModularForms.Newforms.OrthogonalBasis
 import TauCeti.RingTheory.Norm.Charpoly.Embeddings
 
@@ -37,7 +37,8 @@ Both rest on `HeckeRing.GL2.Newform.prod_orbit_X_sub_C_eq_map_charpoly_lmul`: th
 `f` over a field `K` correspond to the `K`-embeddings of the field `L` generated over `K` by the
 coefficients of `f`, so `∏_g (X - aₙ(g))` over the orbit of `f` is `∏_σ (X - σ (aₙ(f)))` over these
 embeddings, which is the characteristic polynomial of multiplication by `aₙ(f)` on `L`
-(`TauCeti.Algebra.map_charpoly_lmul_eq_prod_embeddings`).
+(`TauCeti.Algebra.map_charpoly_lmul_eq_prod_embeddings`). A product over the newforms is grouped
+into products over orbits by `MulAction.prod_subtype_eq_prod_orbit_out`.
 
 ## Main results
 
@@ -95,36 +96,12 @@ theorem prod_X_sub_C_eq_prod_map_charpoly_lmul {P : Newform N k → Prop}
       ∏ ω : {ω : MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k) // P ω.out},
         (Algebra.lmul ℚ (CoefficientField ω.val.out)
           ⟨_, coeff_mem_CoefficientField ω.val.out n⟩).charpoly.map (algebraMap ℚ ℂ) := by
-  classical
-  have := Fintype.ofFinite (Newform N k)
-  -- the newforms with `P` in an orbit `ω` whose representative has `P` are those of its orbit
-  have hfib (ω : MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k)) (hω : P ω.out)
-      (f : Newform N k) : f ∈ ({f | P f} : Finset _).filter (Quotient.mk'' · = ω) ↔
-        f ∈ MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) ω.out := by
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    refine ⟨fun h ↦ MulAction.mk_eq_iff_mem_orbit_out.mp h.2,
-      fun h ↦ ⟨?_, MulAction.mk_eq_iff_mem_orbit_out.mpr h⟩⟩
-    obtain ⟨σ, rfl⟩ := h
-    exact hP σ _ hω
-  refine Eq.trans ?_ (Finset.prod_subtype (p := fun ω ↦ P ω.out) {ω | P ω.out} (by simp)
-    fun ω : MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k) ↦
-      (Algebra.lmul ℚ (CoefficientField ω.out)
-        ⟨_, coeff_mem_CoefficientField ω.out n⟩).charpoly.map (algebraMap ℚ ℂ))
-  rw [← Finset.prod_subtype (p := P) {f | P f} (by simp)
-      fun f ↦ X - C ((qExpansion 1 f.toCuspForm).coeff n),
-    ← Finset.prod_fiberwise_of_maps_to (t := {ω | P ω.out})
-      (g := (Quotient.mk'' : _ → MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k)))
-      fun f hf ↦ ?_]
-  · refine Finset.prod_congr rfl fun ω hω ↦ ?_
-    have := Fintype.ofFinite (MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) ω.out)
-    rw [← prod_orbit_X_sub_C_eq_map_charpoly_lmul ω.out (CoefficientField_def ω.out)]
-    exact Finset.prod_subtype _ (hfib ω (by simpa using hω)) _
-  -- the representative of the orbit of a newform with `P` has `P`
-  · obtain ⟨σ, hσ⟩ : (Quotient.mk'' f : MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) _).out ∈
-        MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) f :=
-      MulAction.mem_orbit_symm.mp (MulAction.mk_eq_iff_mem_orbit_out.mp rfl)
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf ⊢
-    exact hσ ▸ hP σ f hf
+  have (ω : MulAction.orbitRel.Quotient (ℂ ≃ₐ[ℚ] ℂ) (Newform N k)) :=
+    Fintype.ofFinite (MulAction.orbit (ℂ ≃ₐ[ℚ] ℂ) ω.out)
+  rw [MulAction.prod_subtype_eq_prod_orbit_out hP
+    fun f ↦ X - C ((qExpansion 1 f.toCuspForm).coeff n)]
+  exact Finset.prod_congr rfl fun ω _ ↦
+    prod_orbit_X_sub_C_eq_map_charpoly_lmul ω.val.out (CoefficientField_def ω.val.out) n
 
 end HeckeRing.GL2.Newform
 
@@ -139,33 +116,23 @@ characteristic polynomial of `Tₙ` on `S_k(N, χ)ⁿᵉʷ` is the product of `N
 over the orbits of the newforms `f` of nebentypus `χ` under the automorphisms of `ℂ` fixing the
 character field `ℚ(χ)`, a factorization in `ℚ(χ)[X]`. -/
 theorem charpoly_heckeTCuspNewCharEnd_eq_prod_map_charpoly_lmul {χ : (ZMod N)ˣ →* ℂˣ}
-    [Fintype (MulAction.orbitRel.Quotient (ℂ ≃ₐ[CharacterField χ] ℂ)
-      {f : Newform N k // f.χ = χ})] (n : ℕ+) :
+    [Fintype {ω : MulAction.orbitRel.Quotient (ℂ ≃ₐ[CharacterField χ] ℂ) (Newform N k) //
+      ω.out.χ = χ}] (n : ℕ+) :
     (heckeTCuspNewCharEnd k χ n).charpoly =
-      ∏ ω : MulAction.orbitRel.Quotient (ℂ ≃ₐ[CharacterField χ] ℂ) {f : Newform N k // f.χ = χ},
+      ∏ ω : {ω : MulAction.orbitRel.Quotient (ℂ ≃ₐ[CharacterField χ] ℂ) (Newform N k) //
+          ω.out.χ = χ},
         (Algebra.lmul (CharacterField χ) (IntermediateField.extendScalars
-          (CharacterField_le_CoefficientField_of_χ_eq ω.out.val ω.out.property))
-          ⟨_, coeff_mem_CoefficientField ω.out.val n⟩).charpoly.map
+          (CharacterField_le_CoefficientField_of_χ_eq ω.val.out ω.property))
+          ⟨_, coeff_mem_CoefficientField ω.val.out n⟩).charpoly.map
             (algebraMap (CharacterField χ) ℂ) := by
-  classical
   have := Fintype.ofFinite {f : Newform N k // f.χ = χ}
-  rw [charpoly_heckeTCuspNewCharEnd, ← Fintype.prod_fiberwise
-    (Quotient.mk'' : _ → MulAction.orbitRel.Quotient (ℂ ≃ₐ[CharacterField χ] ℂ) _)]
-  refine Finset.prod_congr rfl fun ω _ ↦ ?_
-  have := Fintype.ofFinite (MulAction.orbit (ℂ ≃ₐ[CharacterField χ] ℂ) ω.out.val)
-  rw [← prod_orbit_X_sub_C_eq_map_charpoly_lmul ω.out.val
-    (extendScalars_CoefficientField_eq_adjoin ω.out.val ω.out.property)]
-  -- the fibre of `ω` is the orbit of its representative, viewed among all newforms
-  have hval {a : {f : Newform N k // f.χ = χ}} (ha : Quotient.mk'' a = ω) :
-      a.val ∈ MulAction.orbit (ℂ ≃ₐ[CharacterField χ] ℂ) ω.out.val := by
-    obtain ⟨σ, hσ⟩ := MulAction.exists_smul_out_eq ha
-    exact MulAction.mem_orbit_iff.mpr ⟨σ, by rw [← coe_smul_characterField, hσ]⟩
-  refine Finset.prod_bij (fun a _ ↦ ⟨a.val.val, hval a.property⟩) (fun _ _ ↦ Finset.mem_univ _)
-    (fun a _ b _ h ↦ Subtype.ext (Subtype.ext (Subtype.ext_iff.mp h :)))
-    (fun g _ ↦ ?_) fun _ _ ↦ rfl
-  obtain ⟨_, σ, rfl⟩ := g
-  exact ⟨⟨σ • ω.out, MulAction.mk_eq_iff_mem_orbit_out.mpr (MulAction.mem_orbit _ σ)⟩,
-    Finset.mem_univ _, Subtype.ext (coe_smul_characterField σ ω.out)⟩
+  have (ω : MulAction.orbitRel.Quotient (ℂ ≃ₐ[CharacterField χ] ℂ) (Newform N k)) :=
+    Fintype.ofFinite (MulAction.orbit (ℂ ≃ₐ[CharacterField χ] ℂ) ω.out)
+  rw [charpoly_heckeTCuspNewCharEnd, MulAction.prod_subtype_eq_prod_orbit_out
+    (p := fun f : Newform N k ↦ f.χ = χ) (fun σ _ hf ↦ χ_smul_of_χ_eq σ hf)
+    fun f ↦ X - C ((qExpansion 1 f.toCuspForm).coeff n)]
+  exact Finset.prod_congr rfl fun ω _ ↦ prod_orbit_X_sub_C_eq_map_charpoly_lmul ω.val.out
+    (extendScalars_CoefficientField_eq_adjoin ω.val.out ω.property) n
 
 /-- **Norm factorization over `ℚ` on a character orbit** (Diamond–Shurman §6.5). Let `s` be a set
 of characters stable under the automorphisms of `ℂ`, such as the Galois orbit of a character. The
