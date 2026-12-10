@@ -24,7 +24,8 @@ the root discriminant.
 For a frame of any signs and a positive integer `N` in the different, the same transference
 applied to the dual length bound `√2 λ(V) / N` bounds every minimum of the frame lattice by
 `d * k * N / (√2 λ(V))`, where `λ(V)` is the first minimum
-(`successiveMin_map_traceCoords_lattice_le`).
+(`successiveMin_map_traceCoords_lattice_le`). In general a lower bound `ρ` on nonzero dual
+vectors bounds every minimum by `d * k / ρ` (`successiveMin_map_traceCoords_le_of_le_norm_dual`).
 
 This is the transference step of the short-basis argument, also used in
 `New.Space.exists_short_basis_stdSpace` in `Lib/Adelic/Reduction/FirstMinimumShortBases.lean`
@@ -111,6 +112,31 @@ theorem successiveMin_traceCoords_sq_le_rootDiscr_of_gramDual_le
       ← Real.rpow_natCast_mul (Nat.cast_nonneg _) 2, mul_comm]
   simpa only [hroot, Nat.cast_pow] using h
 
+/-- Let `L` be a full lattice in `E^n` such that nonzero vectors of the Euclidean dual of its
+trace-coordinate image have length at least `ρ > 0`. Then every successive minimum of the
+trace-coordinate image of `L` is at most `[E : ℚ] · n / ρ`, where `n` is the rank. -/
+theorem successiveMin_map_traceCoords_le_of_le_norm_dual {s : ι → ℤˣ}
+    (V : FramedHermitianSpace E s) (L : Submodule ℤ (ι → E)) [L.IsFullLattice ℚ] {ρ : ℝ}
+    (hρ : 0 < ρ)
+    (hdual : ∀ u ∈ ZLattice.dual (L.map (V.traceCoords.restrictScalars ℤ)), u ≠ 0 → ρ ≤ ‖u‖)
+    (i : Fin (finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)))) :
+    ZLattice.successiveMin (L.map (V.traceCoords.restrictScalars ℤ))
+      (ConvexBody.closedUnitBall _) i ≤ finrank ℚ E * Fintype.card ι / ρ := by
+  set A := L.map (V.traceCoords.restrictScalars ℤ)
+  let K := ConvexBody.closedUnitBall (EuclideanSpace ℂ (ι × InfinitePlace E))
+  have hK : 0 ∈ interior (K : Set (EuclideanSpace ℂ (ι × InfinitePlace E))) :=
+    ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall
+  have hm := V.two_le_finrank_euclideanSpace i.pos
+  have hlower : ρ ≤ ZLattice.successiveMin (ZLattice.dual A) K ⟨0, by omega⟩ :=
+    ZLattice.le_firstMinimum_of_forall_le_norm _ (by omega) hdual
+  have hmono := ZLattice.monotone_successiveMin A hK
+    (Fin.le_def.mpr (by simp only; omega) :
+      i ≤ ⟨finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)) - 1, by omega⟩)
+  have htrans := (mul_le_mul_of_nonneg_left hlower (ZLattice.successiveMin_nonneg A K _)).trans
+    (ZLattice.successiveMin_last_mul_successiveMin_dual_zero_le_finrank A hm)
+  refine hmono.trans (((le_div_iff₀ hρ).mpr htrans).trans (le_of_eq ?_))
+  rw [V.finrank_euclideanSpace_eq_finrank_mul_card, Nat.cast_mul]
+
 /-- If a positive integer `N` lies in the different of `E`, every successive minimum of the
 trace-coordinate image of `Λ_V` is at most `[E : ℚ] · n · N / (√2 λ(V))`, where `n` is the rank. -/
 theorem successiveMin_map_traceCoords_lattice_le {s : ι → ℤˣ}
@@ -120,25 +146,10 @@ theorem successiveMin_map_traceCoords_lattice_le {s : ι → ℤˣ}
     ZLattice.successiveMin ((V.lattice.restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ))
       (ConvexBody.closedUnitBall _) i ≤
       finrank ℚ E * Fintype.card ι * N / (√2 * V.firstMinimum) := by
-  set A := (V.lattice.restrictScalars ℤ).map (V.traceCoords.restrictScalars ℤ)
-  let K := ConvexBody.closedUnitBall (EuclideanSpace ℂ (ι × InfinitePlace E))
-  have hK : 0 ∈ interior (K : Set (EuclideanSpace ℂ (ι × InfinitePlace E))) :=
-    ConvexBody.zero_mem_interior_of_coe_eq_closedBall ConvexBody.coe_closedUnitBall
-  have hdim := V.finrank_euclideanSpace_eq_finrank_mul_card
-  have hm := V.two_le_finrank_euclideanSpace i.pos
-  have hρ : 0 < √2 * V.firstMinimum / N := by
-    have := V.firstMinimum_pos
-    positivity
-  have hlower : √2 * V.firstMinimum / N ≤ ZLattice.successiveMin (ZLattice.dual A) K
-      ⟨0, by omega⟩ :=
-    ZLattice.le_firstMinimum_of_forall_le_norm _ (by omega) fun u hu hu₀ ↦
-      V.le_norm_of_mem_dual_map_traceCoords_lattice hNd hu hu₀
-  have hmono := ZLattice.monotone_successiveMin A hK
-    (Fin.le_def.mpr (by simp only; omega) :
-      i ≤ ⟨finrank ℝ (EuclideanSpace ℂ (ι × InfinitePlace E)) - 1, by omega⟩)
-  have htrans := (mul_le_mul_of_nonneg_left hlower (ZLattice.successiveMin_nonneg A K _)).trans
-    (ZLattice.successiveMin_last_mul_successiveMin_dual_zero_le_finrank A hm)
-  refine hmono.trans (((le_div_iff₀ hρ).mpr htrans).trans (le_of_eq ?_))
-  rw [hdim, Nat.cast_mul, div_div_eq_mul_div]
+  have := V.firstMinimum_pos
+  have : (0 : ℝ) < N := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hN)
+  refine (V.successiveMin_map_traceCoords_le_of_le_norm_dual _ (by positivity)
+    (fun u hu hu₀ ↦ V.le_norm_of_mem_dual_map_traceCoords_lattice hNd hu hu₀) i).trans_eq ?_
+  field_simp
 
 end TauCeti.FramedHermitianSpace
