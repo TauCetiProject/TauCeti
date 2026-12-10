@@ -33,6 +33,11 @@ the vectors with entries in the kernel of `ψ`: this is the first step towards t
 
 ## Main results
 
+* `TauCeti.GroupScheme.comp_mem_infinitesimalPoints`,
+  `TauCeti.GroupScheme.unitCoordinates_comp`: infinitesimal points and their coordinates
+  relative to the unit are compatible with change of rings.
+* `TauCeti.GroupScheme.infinitesimalPoints_le_comap`: a homomorphism of group schemes maps
+  infinitesimal points to infinitesimal points.
 * `TauCeti.GroupScheme.unitCoordinates_mem_ker`: the coordinates relative to the unit of an
   infinitesimal point lie in the kernel of `ψ`, when the point and the unit point lie in the domain
   of the functions.
@@ -95,6 +100,32 @@ end Group
 
 variable {G} {ψ : C ⟶ C'} {t : Spec C ⟶ S}
 
+section Change
+
+variable [GrpObj G]
+
+/-- **Change of rings for infinitesimal points.** Let `y` be infinitesimal for `ψ : C ⟶ C'` and
+`q` a morphism over `S` induced by a ring homomorphism `χ : C ⟶ D`. If `ψ' : D ⟶ E` and
+`κ : C' ⟶ E` satisfy `χ ≫ ψ' = ψ ≫ κ`, the restriction `q ≫ y` is infinitesimal for `ψ'`. -/
+theorem comp_mem_infinitesimalPoints {y : Over.mk t ⟶ G} (hy : y ∈ infinitesimalPoints G ψ t)
+    {D E : CommRingCat.{u}} {t' : Spec D ⟶ S} {χ : C ⟶ D} (q : Over.mk t' ⟶ Over.mk t)
+    (hq : q.left = Spec.map χ) {ψ' : D ⟶ E} (κ : C' ⟶ E) (h : χ ≫ ψ' = ψ ≫ κ) :
+    q ≫ y ∈ infinitesimalPoints G ψ' t' := by
+  rw [mem_infinitesimalPoints_iff_left] at hy ⊢
+  rw [← congr(($(MonObj.comp_one (M := G) q)).left), Over.comp_left, Over.comp_left, hq,
+    ← Spec.map_comp_assoc, ← Spec.map_comp_assoc, h, Spec.map_comp_assoc, Spec.map_comp_assoc, hy]
+
+/-- A homomorphism `f` of group schemes maps the points infinitesimal for `ψ` to points
+infinitesimal for `ψ`. -/
+theorem infinitesimalPoints_le_comap {H : Over S} [GrpObj H] (f : G ⟶ H) [IsMonHom f] :
+    infinitesimalPoints G ψ t ≤ (infinitesimalPoints H ψ t).comap (IsMonHom.monoidHom f _) := by
+  intro y hy
+  rw [Subgroup.mem_comap, IsMonHom.monoidHom_apply, mem_infinitesimalPoints_iff]
+  rw [mem_infinitesimalPoints_iff] at hy
+  rw [← Category.assoc, hy, MonObj.one_comp]
+
+end Change
+
 section Coordinates
 
 variable {n : Type*} {U : G.left.Opens}
@@ -122,6 +153,26 @@ theorem unitCoordinates_apply (z : n → Γ(G.left, U)) (y : Over.mk t ⟶ G) (i
 theorem unitCoordinates_one (z : n → Γ(G.left, U)) :
     unitCoordinates z (1 : Over.mk t ⟶ G) = 0 :=
   funext fun i ↦ by rw [unitCoordinates_apply, sub_self, Pi.zero_apply]
+
+/-- The restriction of the unit point along a morphism `q : X ⟶ Y` over `S` is the unit point. -/
+@[reassoc (attr := simp)]
+theorem left_comp_one_left {X Y : Over S} (q : X ⟶ Y) :
+    q.left ≫ (1 : Y ⟶ G).left = (1 : X ⟶ G).left :=
+  congr(($(MonObj.comp_one q)).left)
+
+/-- **Change of rings for coordinates relative to the unit.** For a morphism `q` over `S` induced
+by a ring homomorphism `χ : C ⟶ D`, the coordinates relative to the unit of the restriction
+`q ≫ y` are the images under `χ` of those of `y`, when `y` and the unit point factor through the
+domain of the functions. -/
+theorem unitCoordinates_comp (z : n → Γ(G.left, U)) {y : Over.mk t ⟶ G}
+    (hU : (1 : Over.mk t ⟶ G).left ⁻¹ᵁ U = ⊤) (hyU : y.left ⁻¹ᵁ U = ⊤)
+    {D : CommRingCat.{u}} {t' : Spec D ⟶ S} {χ : C ⟶ D} (q : Over.mk t' ⟶ Over.mk t)
+    (hq : q.left = Spec.map χ) :
+    unitCoordinates z (q ≫ y) = χ ∘ unitCoordinates z y := by
+  funext i
+  simp only [unitCoordinates_apply, Function.comp_apply, map_sub, Over.comp_left,
+    ← left_comp_one_left q, hq, Scheme.Hom.sectionValue_specMap_comp _ χ hU,
+    Scheme.Hom.sectionValue_specMap_comp _ χ hyU]
 
 end Monoid
 
