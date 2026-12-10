@@ -102,6 +102,8 @@ gives a set of measure one.
   set in a nontrivial space.
 * `MeasureTheory.Measure.addHaar_closedBall_ae_eq_ball_of_ne_zero`: the same agreement at nonzero
   radius, including trivial spaces.
+* `MeasureTheory.Measure.addHaar_setOf_le_norm_sub_le_ae_eq_setOf_lt_norm_sub_lt`:
+  closed and open annuli agree up to a Haar-null set.
 * `MeasureTheory.Measure.addHaar_inter_closedBall_eq_addHaar_inter_ball`,
   `MeasureTheory.Measure.addHaar_inter_closedBall_eq_addHaar_inter_ball_of_ne_zero`: the part of a
   set in a closed ball has the measure of its part in the open ball.
@@ -621,6 +623,21 @@ theorem addHaar_closedBall_ae_eq_ball_of_ne_zero
     ext y
     simp [mem_closedBall, mem_ball, Subsingleton.elim y x, le_iff_lt_or_eq, Ne.symm hr]
   · exact mu.addHaar_closedBall_ae_eq_ball x r
+
+/-- Closed and open annuli with the same center and radii agree up to a Haar-null set. -/
+theorem addHaar_setOf_le_norm_sub_le_ae_eq_setOf_lt_norm_sub_lt
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [Nontrivial E] [MeasurableSpace E] [BorelSpace E]
+    (mu : Measure E) [mu.IsAddHaarMeasure] (c : E) (a b : ℝ) :
+    {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} =ᵐ[mu] {z : E | a < ‖z - c‖ ∧ ‖z - c‖ < b} := by
+  have hclosed : {z : E | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} = closedBall c b \ ball c a := by
+    ext x
+    simp [dist_eq_norm, and_comm]
+  have hopen : {z : E | a < ‖z - c‖ ∧ ‖z - c‖ < b} = ball c b \ closedBall c a := by
+    ext x
+    simp [dist_eq_norm, and_comm]
+  rw [hclosed, hopen]
+  exact (mu.addHaar_closedBall_ae_eq_ball c b).diff (mu.addHaar_closedBall_ae_eq_ball c a).symm
 
 /-- In a nontrivial finite-dimensional space, restricting an additive Haar measure to a closed
 ball or to the open ball of the same radius gives the same measure. -/
