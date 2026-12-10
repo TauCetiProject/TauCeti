@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 public import TauCeti.Algebra.Homology.Ext.FiniteLerayHirsch
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
+public import TauCeti.CategoryTheory.Subfunctor.Annihilator
 public import TauCeti.CategoryTheory.Subfunctor.Pullback
 
 import Mathlib.Algebra.Category.Grp.AB
@@ -185,32 +186,15 @@ theorem isZariskiLocallyZero_cokernel_free {Y : C ⥤ Type w} {U : Subfunctor Y}
       AddCommGrpCat.free_map_apply]
     exact U.cokernel_π_free_app_freeMk_of_mem (h d f hf)
 
-/-- The subfunctor of `uliftCoyoneda.obj (op c)` consisting of morphisms `f : c ⟶ d` that kill
-a section `s : N.obj c`. -/
-def Functor.annihilatorSubfunctor (N : C ⥤ AddCommGrpCat.{max u v w}) (c : C) (s : N.obj c) :
-    Subfunctor (uliftCoyoneda.{max u w}.obj (Opposite.op c)) where
-  obj d := {f : ULift (c ⟶ d) | N.map f.down s = 0}
-  map {d d'} g f hf := by
-    simp only [Set.mem_preimage, Set.mem_ofPred_eq] at hf ⊢
-    have hmap : ((uliftCoyoneda.{max u w}.obj (Opposite.op c)).map g f).down = f.down ≫ g := rfl
-    rw [hmap, Functor.map_comp, ConcreteCategory.comp_apply, hf, map_zero]
-
-/-- Membership in `N.annihilatorSubfunctor c s`. -/
-@[simp]
-theorem Functor.mem_annihilatorSubfunctor_iff (N : C ⥤ AddCommGrpCat.{max u v w})
-    (c : C) (s : N.obj c) {d : C} (f : (uliftCoyoneda.{max u w}.obj (Opposite.op c)).obj d) :
-    f ∈ (N.annihilatorSubfunctor c s).obj d ↔ N.map f.down s = 0 :=
-  Iff.rfl
-
 /-- If `N` is Zariski-locally zero for `ι`, then the annihilator subfunctor of every section
 `s : N.obj c` is Zariski-locally everything. -/
 theorem IsZariskiLocallyZero.isZariskiLocallyTop_annihilatorSubfunctor
     {ι : C ⥤ CommRingCat.{w'}} {N : C ⥤ AddCommGrpCat.{max u v w}}
     (hN : IsZariskiLocallyZero ι N) (c : C) (s : N.obj c) :
-    (N.annihilatorSubfunctor c s).IsZariskiLocallyTop ι :=
+    (N.annihilatorSubfunctor.{max u w} s).IsZariskiLocallyTop ι :=
   (Subfunctor.isZariskiLocallyTop_iff ι _).mpr fun d f m hm ↦ by
     obtain ⟨a, ha, h⟩ := hN d (N.map f.down s) m hm
-    refine ⟨a, ha, fun d' g hg ↦ (N.mem_annihilatorSubfunctor_iff c s _).mpr ?_⟩
+    refine ⟨a, ha, fun d' g hg ↦ (N.mem_annihilatorSubfunctor_iff s _).mpr ?_⟩
     have hmap : ((uliftCoyoneda.{max u w}.obj (Opposite.op c)).map g f).down = f.down ≫ g := rfl
     rw [hmap, Functor.map_comp, ConcreteCategory.comp_apply]
     exact h d' g hg
@@ -228,7 +212,7 @@ theorem exists_epi_coproduct_cokernel_of_isZariskiLocallyZero {N : C ⥤ AddComm
   let e (i : J) : (R i).CorepresentableBy i.fst :=
     Functor.corepresentableByUliftFunctorEquiv.symm
       (Functor.CorepresentableBy.coyoneda (Opposite.op i.fst))
-  let U (i : J) : Subfunctor (R i) := N.annihilatorSubfunctor i.fst i.snd
+  let U (i : J) : Subfunctor (R i) := N.annihilatorSubfunctor.{max u w} i.snd
   let Q (i : J) : C ⥤ AddCommGrpCat.{max u v w} :=
     cokernel (Functor.whiskerRight (U i).ι AddCommGrpCat.free)
   let q (i : J) : Q i ⟶ N :=
@@ -238,7 +222,7 @@ theorem exists_epi_coproduct_cokernel_of_isZariskiLocallyZero {N : C ⥤ AddComm
         Subfunctor.ι_app, NatTrans.app_zero, AddCommGrpCat.zero_apply]
       rw [AddCommGrpCat.free_map_apply, AddCommGrpCat.freeMk_eq_of,
         (e i).freeHomAddEquiv_symm_apply_app_of]
-      exact (N.mem_annihilatorSubfunctor_iff i.fst i.snd f.val).mp f.property
+      exact (N.mem_annihilatorSubfunctor_iff i.snd f.val).mp f.property
   let π : (∐ Q) ⟶ N := Sigma.desc q
   have hfac : Limits.Sigma.map (fun i : J ↦
       cokernel.π (Functor.whiskerRight (U i).ι AddCommGrpCat.free)) ≫ π =

@@ -21,7 +21,9 @@ import TauCeti.MeasureTheory.Group.Action
 
 A proper action of a group `H` on a σ-compact Hausdorff space has an orbit cutoff for every nonzero
 right invariant measure on `H` that is finite on compact sets
-(`MeasureTheory.hasOrbitCutoff_of_properSMul`). In particular a discrete subgroup `Γ` of a
+(`MeasureTheory.hasOrbitCutoff_of_properSMul`). This applies to a closed subgroup of a σ-compact,
+second countable Hausdorff topological group acting by left multiplication
+(`MeasureTheory.Subgroup.hasOrbitCutoff_of_isClosed`). In particular a discrete subgroup `Γ` of a
 σ-compact Hausdorff topological group `G`, with counting measure, acting on `G` by left
 multiplication has one, and `Γ.cutoffMeasure μ` computes integrals over `Γ \ G` for a left Haar
 measure `μ`: `∫_{Γ\G} ∑_{γ ∈ Γ} f (γ g) dg = ∫_G f dμ` (`Subgroup.integral_cutoffMeasure_tsum`).
@@ -149,6 +151,28 @@ theorem cutoffMeasure_univ_eq_covolume [HasOrbitCutoff (count : Measure H) X]
   rw [cutoffMeasure_def, this, hs.covolume_eq_volume]
 
 end FundamentalDomain
+
+namespace Subgroup
+
+/-- **Closed subgroups act with orbit cutoffs.** Let `H` be a closed subgroup of a σ-compact,
+second countable Hausdorff topological group `G` and `ν` a nonzero s-finite right invariant
+measure on `H`, finite on compact sets. Then the action of `H` on `G` by left multiplication has
+an orbit cutoff for `ν`: a measurable `β : G → ℝ≥0∞` with `∫⁻ h, β (h • g) ∂ν = 1` for every `g`.
+The action is proper, as `H` is closed. -/
+theorem hasOrbitCutoff_of_isClosed {G : Type*} [Group G] [TopologicalSpace G]
+    [IsTopologicalGroup G] [T2Space G] [SigmaCompactSpace G] [SecondCountableTopology G]
+    [MeasurableSpace G] [OpensMeasurableSpace G] {H : Subgroup G} [IsClosed (H : Set G)]
+    [MeasurableSpace H] [BorelSpace H] (ν : Measure H) [SFinite ν] [ν.IsMulRightInvariant]
+    [IsFiniteMeasureOnCompacts ν] [NeZero ν] : HasOrbitCutoff ν G := by
+  -- a cutoff for the Borel σ-algebra of `G` is measurable for any finer σ-algebra
+  have hb : @HasOrbitCutoff _ _ ν _ (borel G) _ := by
+    let _ : MeasurableSpace G := borel G
+    have : BorelSpace G := ⟨rfl⟩
+    exact hasOrbitCutoff_of_properSMul
+  obtain ⟨β, hβ, hβ_one⟩ := hb.exists_isOrbitCutoff
+  exact ⟨β, hβ.mono OpensMeasurableSpace.borel_le le_rfl, hβ_one⟩
+
+end Subgroup
 
 /-! ### Discrete subgroups -/
 

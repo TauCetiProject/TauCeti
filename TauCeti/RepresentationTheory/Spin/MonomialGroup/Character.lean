@@ -206,8 +206,8 @@ private theorem apply_eq_one_or_eq_neg_one_of_apply_monomialGroupEpsilon_eq_one
     ρ g = 1 ∨ ρ g = -1 := by
   -- Signed monomials commute up to `ε`, which acts trivially.
   have hcomm (h : monomialGroup Q b) : ρ g * ρ h = ρ h * ρ g := by
-    rcases (monomialGroup_commuteOrNeg b
-        (fun _ _ hij ↦ QuadraticMap.associated_isOrtho.mp (hb hij)) g h).out with hc | hc
+    rcases TauCeti.commuteOrNeg_iff.mp (monomialGroup_commuteOrNeg b
+        (fun _ _ hij ↦ QuadraticMap.associated_isOrtho.mp (hb hij)) g h) with hc | hc
     · have hgh : g * h = h * g := Subtype.ext hc.eq
       rw [← map_mul, hgh, map_mul]
     · have hgh : g * h = monomialGroupEpsilon Q b * (h * g) :=

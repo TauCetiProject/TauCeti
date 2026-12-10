@@ -12,8 +12,9 @@ public import TauCeti.Probability.RandomizedSmoothing.ClopperPearson
 
 Small binomial tails at success probability `1/2`, the Clopper–Pearson bound at the degenerate
 counts and levels, and closed forms of the bound: `α` after one success in one trial,
-`(1/20) ^ (1/10)` after ten successes in ten trials, `1/2` after two in two at level `1/4`, and
-`1 - 1/√2` after one success in two trials at level `1/2`.
+`(1/20) ^ (1/10)`, between `0.7411` and `0.7412`, after ten successes in ten trials, `1/2` after
+two in two at level `1/4`, and `1 - 1/√2 < 1/2` after one success in two trials at level `1/2`,
+which a single tail evaluation above the level already places below `1/2`.
 -/
 
 public section
@@ -58,6 +59,14 @@ example : cpLower (1 / 20) 10 10 = (1 / 20 : ℝ) ^ ((1 : ℝ) / 10) := by
   rw [cpLower_self (by norm_num) (by norm_num) (by norm_num)]
   norm_num
 
+/-- After ten successes in ten trials at level `1/20` the bound is `0.7411…`: it lies strictly
+between `0.7411` and `0.7412`, since `0.7411 ^ 10 < 1/20 < 0.7412 ^ 10`. -/
+example : 0.7411 < cpLower (1 / 20) 10 10 ∧ cpLower (1 / 20) 10 10 < 0.7412 := by
+  rw [cpLower_self (by norm_num) (by norm_num) (by norm_num), Nat.cast_ofNat, one_div (10 : ℝ),
+    Real.lt_rpow_inv_iff_of_pos (by norm_num) (by norm_num) (by norm_num),
+    Real.rpow_inv_lt_iff_of_pos (by norm_num) (by norm_num) (by norm_num)]
+  norm_num
+
 /-- One tail evaluation certifies `1/2 ≤ cpLower (1/4) 2 2`, and the bound equals `1/2`. -/
 example (q : I) (hq : (q : ℝ) = 1 / 2) :
     (q : ℝ) ≤ cpLower (1 / 4) 2 2 ∧ cpLower (1 / 4) 2 2 = 1 / 2 := by
@@ -69,11 +78,25 @@ example (q : I) (hq : (q : ℝ) = 1 / 2) :
       Real.sqrt_sq (by norm_num)]
 
 /-- After one success in two trials at level `1/2` the bound is `1 - 1/√2`, below `1/2`. -/
-example : cpLower (1 / 2) 2 1 = 1 - 1 / √2 := by
+example : cpLower (1 / 2) 2 1 = 1 - 1 / √2 ∧ 1 - 1 / √2 < (1 / 2 : ℝ) := by
   have hb : ((2 : ℕ) : ℝ) - 1 + 1 = 2 := by norm_num
-  rw [cpLower_eq_quantile_betaMeasure (by norm_num) le_rfl (by norm_num), Nat.cast_one, hb,
-    quantile_betaMeasure_one_left two_pos (by norm_num)]
-  norm_num [Real.sqrt_eq_rpow, Real.div_rpow]
+  refine ⟨?_, ?_⟩
+  · rw [cpLower_eq_quantile_betaMeasure (by norm_num) le_rfl (by norm_num), Nat.cast_one, hb,
+      quantile_betaMeasure_one_left two_pos (by norm_num)]
+    norm_num [Real.sqrt_eq_rpow, Real.div_rpow]
+  · have : √2 < 2 := by
+      rw [Real.sqrt_lt' two_pos]
+      norm_num
+    rw [sub_lt_comm, lt_div_iff₀ (by positivity)]
+    linarith
+
+/-- One tail evaluation above the level places the success probability above the bound:
+`tail 2 1 (1/2) = 3/4 > 1/2` gives `cpLower (1/2) 2 1 < 1/2`, without the closed form. -/
+example (q : I) (hq : (q : ℝ) = 1 / 2) : cpLower (1 / 2) 2 1 < q := by
+  refine not_le.1 fun h => ?_
+  have := (le_cpLower_iff (by rw [tail_prob_zero 2 le_rfl]; norm_num)).1 h
+  rw [tail_one, hq] at this
+  norm_num at this
 
 /-- The degenerate values are simp lemmas, applied when their hypotheses are available. -/
 example (N : ℕ) {α : ℝ} (hα : α < 1) :
