@@ -34,13 +34,13 @@ and antichains. These descriptions let us count monotone functions by counting a
   in a preorder.
 * `TauCeti.upperSetEquivAntichains`: upper sets correspond to antichains for `≤` in a partial
   order with `WellFoundedLT`.
+* `TauCeti.mem_compl_upperClosure_iff_forall_lt`: in a linear order, the largest lower set
+  disjoint from a set `s` consists of the elements below every element of `s`.
 * `LowerSet.mem_compl_iff_forall_le_notMem`: `a ∈ sᶜ` if and only if no `b ≤ a` lies in `s`.
 * `LowerSet.mem_compl_compl_iff_forall_le_exists_le_mem`: `a ∈ sᶜᶜ` if and only if every
   `b ≤ a` lies above an element of `s`.
 * `LowerSet.isRegular_iff`: `s` is regular, `sᶜᶜ = s`, if and only if it contains every `a` each
   of whose lower bounds lies above an element of `s`.
-* `TauCeti.mem_compl_upperClosure_iff_forall_lt`: in a linear order, the largest lower set
-  disjoint from a set `s` consists of the elements below every element of `s`.
 -/
 
 public section

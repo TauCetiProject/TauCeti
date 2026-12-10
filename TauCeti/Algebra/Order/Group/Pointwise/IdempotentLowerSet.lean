@@ -8,6 +8,8 @@ module
 public import TauCeti.Algebra.Order.Group.ConvexSubgroup
 public import TauCeti.Algebra.Order.Group.Pointwise.LowerSet
 
+import TauCeti.Order.UpperLower
+
 /-!
 # Idempotent lower sets of a linearly ordered group and convex subgroups
 
@@ -55,6 +57,7 @@ theorem exists_convexSubgroup_eq_lowerClosure_of_isIdempotentElem (hΛ : IsIdemp
   have hmul {a b : G} (ha : a ∈ Λ) (hb : b ∈ Λ) : a * b ∈ Λ := by
     rw [← hΛ.eq]
     exact mul_mem_mul ha hb
+  -- `H` is built from its carrier, so membership in `H` is membership in the carrier.
   obtain ⟨H, hH⟩ : ∃ H : ConvexSubgroup G, ∀ x, x ∈ H ↔ x ∈ Λ ∧ x⁻¹ ∈ Λ :=
     ⟨{ carrier := {x | x ∈ Λ ∧ x⁻¹ ∈ Λ}
        mul_mem' := fun ha hb ↦ ⟨hmul ha.1 hb.1, by rw [mul_inv]; exact hmul ha.2 hb.2⟩
@@ -73,6 +76,7 @@ the largest lower set disjoint from a convex subgroup, namely from `{g | g ∉ �
 theorem exists_convexSubgroup_eq_compl_upperClosure_of_isIdempotentElem
     (hΛ : IsIdempotentElem Λ) (h1 : (1 : G) ∉ Λ) :
     ∃ H : ConvexSubgroup G, Λ = (upperClosure (H : Set G)).compl := by
+  -- `H` is built from its carrier, so membership in `H` is membership in the carrier.
   obtain ⟨H, hH⟩ : ∃ H : ConvexSubgroup G, ∀ x, x ∈ H ↔ x ∉ Λ ∧ x⁻¹ ∉ Λ :=
     ⟨{ carrier := {x | x ∉ Λ ∧ x⁻¹ ∉ Λ}
        mul_mem' := fun ha hb ↦ ⟨mul_notMem_of_isIdempotentElem hΛ ha.1 hb.1, by

@@ -10,7 +10,8 @@ public import Mathlib.Algebra.Group.Idempotent
 public import Mathlib.Algebra.Group.Submonoid.Defs
 public import Mathlib.Algebra.Order.Hom.Monoid
 public import Mathlib.Algebra.Order.UpperLower
-public import TauCeti.Order.UpperLower
+
+import TauCeti.Order.UpperLower
 
 /-!
 # The pointwise monoid of lower sets of an ordered group
@@ -144,7 +145,7 @@ variable {α β : Type*} [CommGroup α] [Preorder α] [IsOrderedMonoid α] [Comm
 
 /-- A monotone monoid homomorphism `f : α →*o β` extends lower sets of `α` to lower sets of `β`
 by `s ↦ lowerClosure (f '' s)`, and this extension preserves products. -/
-@[expose, to_additive /-- A monotone additive monoid homomorphism `f : α →+o β` extends
+@[to_additive /-- A monotone additive monoid homomorphism `f : α →+o β` extends
 lower sets of `α` to lower sets of `β` by `s ↦ lowerClosure (f '' s)`, and this extension
 preserves sums. -/]
 def mapLowerSet (f : α →*o β) : LowerSet α →* LowerSet β where
@@ -159,10 +160,12 @@ def mapLowerSet (f : α →*o β) : LowerSet α →* LowerSet β where
   map_mul' s t := by
     rw [LowerSet.coe_mul, Set.image_mul, lowerClosure_mul_distrib]
 
-@[to_additive (attr := simp)]
+/-- The extension of a lower set `s` along `f` is the lower closure of `f '' s`. -/
+@[to_additive (attr := simp) /-- The extension of a lower set `s` along `f` is the lower closure
+of `f '' s`. -/]
 theorem mapLowerSet_apply (f : α →*o β) (s : LowerSet α) :
     f.mapLowerSet s = lowerClosure (f '' s) :=
-  rfl
+  (rfl)
 
 end Preorder
 
