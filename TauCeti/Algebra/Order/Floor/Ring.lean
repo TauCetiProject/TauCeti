@@ -28,6 +28,9 @@ constant. The integers in `[a, y)` number `max (y - a) 0` up to one, a closed in
 with `a ≤ b + 1` contains at most `b - a + 1` integers, and for `N ≠ 0` only finitely many points
 `q` of a closed interval have `N q` an integer.
 
+Strict cuts of the fractional part are differences of floors: for `t ∈ [0, 1]`,
+`⌊x⌋ - ⌊x - t⌋` is `1` when `Int.fract x < t` and `0` otherwise.
+
 For a step `δ > 0` in a linearly ordered field with an integer floor, the multiples of `δ` cut
 the line into the closed intervals `[δ m, δ (m + 1)]` with `m ∈ ℤ`. Every point `x` lies in the
 interval indexed by `⌊x / δ⌋`, and an interval meeting `[-R, R]` has its index between
@@ -42,6 +45,8 @@ interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`
 
 ## Main results
 
+* `Int.floor_sub_floor_sub_eq_ite`: for `t ∈ [0, 1]`, `⌊x⌋ - ⌊x - t⌋` is `1` if
+  `Int.fract x < t` and `0` otherwise.
 * `TauCeti.add_mul_intCast_ne`: if `c ∉ p ℤ`, then the shift `c + p d` with `d : ℤ` is again
   off the multiples of `p`.
 * `TauCeti.exists_eq_natCast_add_of_mem_Ico`: a point of `[0, n)` is an index in `Fin n` plus
