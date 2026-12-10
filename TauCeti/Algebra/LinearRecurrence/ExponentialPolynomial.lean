@@ -7,10 +7,14 @@ module
 
 public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.Algebra.Polynomial.Roots
+public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 
 /-!
-# Uniqueness of exponential polynomial sequences
+# Exponential polynomial sequences
+
+For a two-term exponential sum with nonzero bases and a nonzero first coefficient,
+one zero determines the entire zero set as a residue class.
 
 Over a characteristic-zero domain, the sequences `n ↦ p.eval n * θ ^ n`, with distinct
 nonzero bases `θ`, admit no nontrivial finite relation. Consequently a sequence has at most
@@ -29,6 +33,23 @@ and its proof, pp. 535–536, for the closed-form interpretation and uniqueness.
 -/
 
 public section
+
+namespace TauCeti
+
+/-- Given one zero of a two-term exponential sum, the other zero indices are precisely its
+residue class modulo the order of the quotient of the bases. Modulus zero gives a singleton.
+This is the two-term quotient reduction of Evertse–Schlickewei–Schmidt, §5. -/
+theorem mul_zpow_add_mul_zpow_eq_zero_iff_modEq {K : Type*} [Field K] {a b : K} {x y : Kˣ}
+    (ha : a ≠ 0) {c : ℤ} (hc : a * (x : K) ^ c + b * (y : K) ^ c = 0) (n : ℤ) :
+    a * (x : K) ^ n + b * (y : K) ^ n = 0 ↔ n ≡ c [ZMOD orderOf (x / y)] := by
+  have hratio (m : ℤ) : a * (x : K) ^ m + b * (y : K) ^ m = 0 ↔
+      (((x / y) ^ m : Kˣ) : K) = -b / a := by
+    simp only [Units.val_zpow_eq_zpow_val, Units.val_div_eq_div_val, div_zpow,
+      div_eq_div_iff (zpow_ne_zero _ y.ne_zero) ha, neg_mul, mul_comm ((x : K) ^ m) a,
+      ← add_eq_zero_iff_eq_neg]
+  rw [hratio, ← (hratio c).mp hc, Units.val_inj, zpow_eq_zpow_iff_modEq]
+
+end TauCeti
 
 open Polynomial
 
