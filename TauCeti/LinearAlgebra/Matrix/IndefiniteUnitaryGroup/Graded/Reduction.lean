@@ -7,14 +7,15 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.BesselGroup
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Cayley
-import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.LinearAlgebra.Matrix.Triangular.Cayley
 
 /-!
-# Reduction of graded Bessel unipotents
+# Reduction of the unipotent group of the grades
 
-Over rings in which `2` and the middle Gram coefficient are units, reduction of the graded
-Bessel unipotent group is surjective along surjective ring maps preserving the involution.
-This lets one lift residue-field unipotents before counting the image of the integral group.
+Reduction of the unipotent group of the grades is surjective along surjective ring maps
+preserving the involution when `2` is a unit and the middle Gram coefficient `N` is a
+self-adjoint unit. This lets one lift residue-field unipotents before counting the image of the
+integral group (`TauCeti.map_gradedUnipotent`).
 
 The local lifting problem occurs in `New.Filling.mem_reducedImage_besselU` in
 [lsernau/grh-lean, `New/Spanning/Unfolding/ReducedGroups.lean`][reduced-groups]. Here we use
@@ -32,43 +33,6 @@ namespace TauCeti
 
 variable {X R S : Type*} [DecidableEq X] [CommRing R] [CommRing S] {s : ℕ}
   [Fintype X] [StarRing R] [StarRing S]
-
-/-- Reduction on the graded unipotent group, induced by a coefficient homomorphism commuting
-with conjugation. -/
-def gradedUnipotentMap {N : R} {f : R →+* S} (hf : ∀ a, f (star a) = star (f a)) :
-    gradedUnipotent X s N →* gradedUnipotent X s (f N) where
-  toFun g := ⟨⟨GeneralLinearGroup.map f (g.val : GL (X ⊕ Fin s) R), by
-      simpa only [gradedGram_map] using map_mem_unitaryGroupOf hf g.val.property⟩,
-    mem_gradedUnipotent_iff.mpr fun i j hij ↦ by
-      simpa [GeneralLinearGroup.val_map_apply, Matrix.one_apply, apply_ite f] using
-        congrArg f (mem_gradedUnipotent_iff.mp g.property i j hij)⟩
-  map_one' := Subtype.ext (Subtype.ext (map_one _))
-  map_mul' g h := Subtype.ext (Subtype.ext (map_mul _ (g.val : GL (X ⊕ Fin s) R) h.val))
-
-/-- The underlying invertible matrix of a reduced unipotent is its coefficientwise reduction. -/
-@[simp] theorem coe_gradedUnipotentMap {N : R} {f : R →+* S}
-    (hf : ∀ a, f (star a) = star (f a)) (g : gradedUnipotent X s N) :
-    (↑(gradedUnipotentMap hf g).val : GL (X ⊕ Fin s) S) =
-      GeneralLinearGroup.map f (g.val : GL (X ⊕ Fin s) R) := (rfl)
-
-/-- Taking the form adjoint for a graded Gram matrix preserves the degree raised. -/
-theorem raisesDegree_formAdjoint_gradedGram {N : R} (hN : IsUnit N) {d : ℤ}
-    {A : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R} (hA : A.RaisesDegree (gradedGrade X s) d) :
-    (formAdjoint (gradedGram X s N) (gradedGram X s N) A).RaisesDegree (gradedGrade X s) d := by
-  obtain ⟨u, rfl⟩ := hN
-  rw [formAdjoint_def, inv_gradedGram u.mul_inv, Matrix.mul_assoc, raisesDegree_iff]
-  intro i j hij
-  rw [Matrix.mul_apply] at hij
-  obtain ⟨k, -, hk⟩ := Finset.exists_ne_zero_of_sum_ne_zero hij
-  rw [Matrix.mul_apply] at hk
-  obtain ⟨l, -, hl⟩ := Finset.exists_ne_zero_of_sum_ne_zero (right_ne_zero_of_mul hk)
-  have hik := not_ne_iff.mp (mt (gradedGram_apply_eq_zero_of_add_ne_zero (↑(u⁻¹) : R))
-    (left_ne_zero_of_mul hk))
-  have hlj := not_ne_iff.mp (mt (gradedGram_apply_eq_zero_of_add_ne_zero (u : R))
-    (right_ne_zero_of_mul hl))
-  have hkl := (raisesDegree_iff.mp hA) l k
-    (fun h ↦ left_ne_zero_of_mul hl (by simp [Matrix.conjTranspose_apply, h]))
-  omega
 
 private theorem exists_skew_lift {N : R} (hN : IsUnit N) (hN' : star N = N)
     (h2 : IsUnit (2 : R)) {f : R →+* S} (hf : ∀ a, f (star a) = star (f a))
@@ -95,7 +59,7 @@ private theorem exists_skew_lift {N : R} (hN : IsUnit N) (hN' : star N = N)
     by_contra! h
     exact hij (by simp [A, ite_eq_left (by omega : gradedGrade X s i ≤ gradedGrade X s j)])
   let A' := formAdjoint J J A
-  have hA' := raisesDegree_formAdjoint_gradedGram (N := N) hN hA
+  have hA' := raisesDegree_formAdjoint_gradedGram (N := N) hA
   have hadd : J * A' = star A * J := mul_formAdjoint hJ
   have hA'map : A'.map f = -Y := by
     have he := congrArg (fun M ↦ M.map f) hadd
@@ -117,68 +81,65 @@ private theorem exists_skew_lift {N : R} (hN : IsUnit N) (hN' : star N = N)
     have heq : (A - A').map f = Y + Y := by
       simpa only [RingHom.mapMatrix_apply, hAmap, hA'map, sub_neg_eq_add] using
         map_sub (f.mapMatrix (m := X ⊕ Fin s)) A A'
-    ext i j
-    rw [Matrix.map_apply, Matrix.smul_apply, smul_eq_mul, map_mul, ← Matrix.map_apply (f := f),
-      heq, Matrix.add_apply, ← two_mul, ← mul_assoc, he, one_mul]
+    calc
+      _ = f (Ring.inverse (2 : R)) • (Y + Y) := by
+        rw [Matrix.map_smulₛₗ f f _ (map_mul f _), heq]
+      _ = Y := by simp only [← two_smul S Y, smul_smul, he, one_smul]
 
-private theorem exists_gradedUnipotent_cayleyCoord {N : R} (hN : IsUnit N)
+private theorem exists_gradedUnipotent_cayleyCoord {N : R}
     {B : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R} (hB : B.RaisesDegree (gradedGrade X s) 1)
     (hskew : star B * gradedGram X s N + gradedGram X s N * B = 0) :
     IsUnit (1 + B) ∧ ∃ g : gradedUnipotent X s N,
       ((g.val : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) = cayleyCoord 1 B := by
-  have hnil : IsNilpotent B :=
-    isNilpotent_of_apply_eq_zero_of_le (b := OrderDual.toDual ∘ gradedGrade X s) fun _ _ h ↦
-      hB.apply_eq_zero (by simp only [Function.comp_apply, OrderDual.toDual_le_toDual] at h; omega)
+  have hnil := hB.isNilpotent zero_lt_one
   have hBu := hnil.isUnit_one_add
-  let u := unitaryGroupOf.ofMatrix ((isUnit_iff_isUnit_det _).2 (isUnit_det_gradedGram hN))
-    (cayleyCoord 1 B) (star_cayleyCoord_one_mul_mul_cayleyCoord_one hskew hBu)
-  refine ⟨hBu, ⟨u, mem_gradedUnipotent_iff_raisesDegree.mpr ?_⟩, unitaryGroupOf.val_ofMatrix ..⟩
-  simp only [u, unitaryGroupOf.val_ofMatrix, cayleyCoord_def, ← nonsing_inv_eq_ringInverse]
-  have heq : (1 - B) * (1 + B)⁻¹ - 1 = (-B - B) * (1 + B)⁻¹ := calc
-    _ = ((1 - B) - (1 + B)) * (1 + B)⁻¹ := by
-      conv_rhs => rw [sub_mul, Matrix.mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).mp hBu)]
-    _ = _ := by congr 1; abel
-  rw [heq]
-  simpa only [add_zero] using
-    (hB.neg.sub hB).mul ((raisesDegree_one _ le_rfl).add (hB.mono zero_le_one)).inv
+  have hC : IsUnit (cayleyCoord 1 B) := by
+    rw [cayleyCoord_def]
+    exact hnil.isUnit_one_sub.mul (isUnit_ringInverse.mpr hBu)
+  obtain ⟨u, hu⟩ := hC
+  have hg := star_cayleyCoord_one_mul_mul_cayleyCoord_one hskew hBu
+  refine ⟨hBu, ⟨⟨u, mem_unitaryGroupOf_iff.mpr (hu.symm ▸ hg)⟩,
+    mem_gradedUnipotent_iff_raisesDegree.mpr ?_⟩, hu⟩
+  exact hu.symm ▸ hB.cayleyCoord_one_sub_one zero_le_one
 
-/-- Every graded Bessel unipotent over the quotient lifts, provided that two and the middle
-Gram coefficient are units before reduction. No field or split-place hypothesis is needed. -/
-theorem gradedUnipotentMap_surjective {N : R} (hN : IsUnit N) (hN' : star N = N)
+/-- In the ambient general linear group, the image of the unipotent group of the grades under a
+surjective ring homomorphism commuting with `star` is the unipotent group of the reduced form,
+provided that the middle Gram coefficient `N` is a self-adjoint unit and `2` is a unit. -/
+theorem map_gradedUnipotent {N : R} (hN : IsUnit N) (hN' : star N = N)
     (h2 : IsUnit (2 : R)) {f : R →+* S} (hf : ∀ a, f (star a) = star (f a))
     (hsurj : Function.Surjective f) :
-    Function.Surjective (gradedUnipotentMap (X := X) (s := s) (N := N) hf) := by
-  intro g
-  let M : Matrix (X ⊕ Fin s) (X ⊕ Fin s) S := (g.val : GL (X ⊕ Fin s) S)
-  have hM : (M - 1).RaisesDegree (gradedGrade X s) 1 :=
-    mem_gradedUnipotent_iff_raisesDegree.mp g.property
-  have h2S : IsUnit (2 : Matrix (X ⊕ Fin s) (X ⊕ Fin s) S) := by
-    simpa only [map_ofNat] using h2.map ((Matrix.scalar (X ⊕ Fin s)).comp f)
-  have hMunit : IsUnit (1 + M) := by
-    -- The diagonal of `1 + M` is 2, and its strictly block-triangular part is nilpotent.
-    have hnil : IsNilpotent (M - 1) :=
-      isNilpotent_of_apply_eq_zero_of_le (b := OrderDual.toDual ∘ gradedGrade X s) fun _ _ h ↦ by
-        simp only [Function.comp_apply, OrderDual.toDual_le_toDual] at h
-        exact hM.apply_eq_zero (by omega)
-    have h := hnil.isUnit_add_left_of_commute h2S (Nat.cast_commute 2 _).symm
-    have he : (2 : Matrix (X ⊕ Fin s) (X ⊕ Fin s) S) + (M - 1) = 1 + M := by
-      rw [← one_add_one_eq_two]
-      abel
-    exact he ▸ h
-  have hY : (cayleyCoord 1 M).RaisesDegree (gradedGrade X s) 1 := by
-    rw [cayleyCoord_def, ← nonsing_inv_eq_ringInverse, ← neg_sub]
-    simpa only [add_zero] using hM.neg.mul
-      ((raisesDegree_one _ le_rfl).add ((hM.mono zero_le_one).of_sub_one)).inv
-  have hskew := star_cayleyCoord_one_mul_add_mul_cayleyCoord_one
-    (mem_unitaryGroupOf_iff.mp g.val.property)
-  obtain ⟨B, hB, hskewB, hmap⟩ := exists_skew_lift hN hN' h2 hf hsurj hY hskew
-  obtain ⟨hBu, u, hu⟩ := exists_gradedUnipotent_cayleyCoord hN hB hskewB
-  refine ⟨u, Subtype.ext (Subtype.ext (Units.ext ?_))⟩
-  rw [coe_gradedUnipotentMap, GeneralLinearGroup.val_map_apply, hu]
-  calc
-    _ = cayleyCoord 1 (cayleyCoord 1 M) := by
-      simpa only [RingHom.mapMatrix_apply, map_one, hmap] using
-        map_cayleyCoord_of_isUnit f.mapMatrix hBu
-    _ = _ := cayleyCoord_one_cayleyCoord_one h2S hMunit
+    (gradedUnipotent X s N).map
+        ((GeneralLinearGroup.map f).comp (unitaryGroupOf (gradedGram X s N)).subtype) =
+      (gradedUnipotent X s (f N)).map (unitaryGroupOf (gradedGram X s (f N))).subtype := by
+  ext g
+  simp only [Subgroup.mem_map, MonoidHom.comp_apply, Subgroup.subtype_apply]
+  constructor
+  · rintro ⟨u, hu, rfl⟩
+    let e : unitaryGroupOf ((gradedGram X s N).map f) ≃* unitaryGroupOf (gradedGram X s (f N)) :=
+      MulEquiv.subgroupCongr (by rw [gradedGram_map])
+    have hcoe : (e (unitaryGroupOf.map hf u) : GL (X ⊕ Fin s) S) =
+        GeneralLinearGroup.map f (u : GL (X ⊕ Fin s) R) := by
+      simp only [e, MulEquiv.subgroupCongr_apply, unitaryGroupOf.coe_map]
+    refine ⟨e (unitaryGroupOf.map hf u), ?_, hcoe⟩
+    rw [mem_gradedUnipotent_iff_blockUnitriangular, hcoe, GeneralLinearGroup.val_map_apply]
+    exact (mem_gradedUnipotent_iff_blockUnitriangular.mp hu).map f
+  · rintro ⟨g, hg, rfl⟩
+    let M : Matrix (X ⊕ Fin s) (X ⊕ Fin s) S := (g : GL (X ⊕ Fin s) S)
+    have hM : (M - 1).RaisesDegree (gradedGrade X s) 1 := mem_gradedUnipotent_iff_raisesDegree.mp hg
+    have h2S : IsUnit (2 : Matrix (X ⊕ Fin s) (X ⊕ Fin s) S) := by
+      simpa only [map_ofNat] using h2.map ((Matrix.scalar (X ⊕ Fin s)).comp f)
+    have hMunit := hM.isUnit_one_add_of_sub_one zero_lt_one h2S
+    have hY := hM.cayleyCoord_one zero_le_one
+    have hskew := star_cayleyCoord_one_mul_add_mul_cayleyCoord_one
+      (mem_unitaryGroupOf_iff.mp g.property)
+    obtain ⟨B, hB, hskewB, hmap⟩ := exists_skew_lift hN hN' h2 hf hsurj hY hskew
+    obtain ⟨hBu, u, hu⟩ := exists_gradedUnipotent_cayleyCoord hB hskewB
+    refine ⟨u.val, u.property, Units.ext ?_⟩
+    rw [GeneralLinearGroup.val_map_apply, hu]
+    calc
+      _ = cayleyCoord 1 (cayleyCoord 1 M) := by
+        simpa only [RingHom.mapMatrix_apply, map_one, hmap] using
+          map_cayleyCoord_of_isUnit f.mapMatrix hBu
+      _ = _ := cayleyCoord_one_cayleyCoord_one h2S hMunit
 
 end TauCeti
