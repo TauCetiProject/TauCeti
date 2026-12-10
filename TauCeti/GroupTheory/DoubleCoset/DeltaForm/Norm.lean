@@ -64,8 +64,9 @@ theorem seminorm_deltaForm_le_natCard_mul (χ : K →* M) (p : G → F) (x : G) 
   · rw [deltaForm_eq_zero_of_mk_ne χ v heq, map_zero]
     exact mul_nonneg (Nat.cast_nonneg _) (apply_nonneg (p x) v)
 
-/-- A nonarchimedean gauge of a delta form is at most the gauge of its defining coefficient,
-with no stabilizer-order factor. The pointwise seminorm can vary with the evaluation point,
+/-- If the pointwise seminorms are nonincreasing under the transports of the coefficient, a
+nonarchimedean gauge of a delta form is at most the gauge of its defining coefficient, with no
+stabilizer-order factor. The pointwise seminorm can vary with the evaluation point,
 and only the seminorm at the evaluation point `y` need be nonarchimedean. No finiteness
 assumption is needed: if the sum has infinitely many nonzero terms, the delta form is zero by
 the convention for `finsum`. -/
