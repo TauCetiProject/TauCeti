@@ -124,6 +124,13 @@ theorem chainBotCoeff_eq_zero_of_sameCycle (hσ : ∀ k ∈ b.support, σ.indexE
   chainBotCoeff_eq_zero_iff.mpr <| .inr <|
     root_sub_root_notMem_range_root_of_sameCycle hσ h.symm
 
+/-- The Cartan integer of two distinct roots on one cycle of a based automorphism is nonpositive:
+otherwise their difference would be a root. -/
+theorem pairingIn_nonpos_of_sameCycle (hσ : ∀ k ∈ b.support, σ.indexEquiv k ∈ b.support)
+    (h : Equiv.Perm.SameCycle σ.indexEquiv i j) (hij : i ≠ j) : P.pairingIn ℤ i j ≤ 0 :=
+  not_lt.mp fun hpos ↦ root_sub_root_notMem_range_root_of_sameCycle hσ h <|
+    P.root_sub_root_mem_of_pairingIn_pos hpos hij
+
 variable [P.IsReduced]
 
 /-- **The root string through two distinct roots on one cycle of a based automorphism.** The
@@ -134,13 +141,6 @@ theorem chainTopCoeff_eq_neg_pairingIn_of_sameCycle
     (hij : i ≠ j) : (P.chainTopCoeff i j : ℤ) = -P.pairingIn ℤ j i := by
   have hsub := chainBotCoeff_sub_chainTopCoeff (linearIndependent_root_of_sameCycle hσ h hij)
   rw [chainBotCoeff_eq_zero_of_sameCycle hσ h] at hsub
-  lia
-
-/-- The Cartan integer of two distinct roots on one cycle of a based automorphism is nonpositive:
-otherwise their difference would be a root. -/
-theorem pairingIn_nonpos_of_sameCycle (hσ : ∀ k ∈ b.support, σ.indexEquiv k ∈ b.support)
-    (h : Equiv.Perm.SameCycle σ.indexEquiv i j) (hij : i ≠ j) : P.pairingIn ℤ i j ≤ 0 := by
-  have htop := chainTopCoeff_eq_neg_pairingIn_of_sameCycle hσ h.symm hij.symm
   lia
 
 /-- **The sum of two distinct roots on one cycle of a based automorphism is a root exactly when
