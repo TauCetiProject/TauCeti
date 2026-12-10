@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
+public import TauCeti.Algebra.FreeAlgebra.Augmentation
 public import TauCeti.QuantumGroups.HalfAlgebra.Basic
 public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Augmentation
 public import TauCeti.RingTheory.GradedAlgebra.BraidedTensorProduct.Grading
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
-import TauCeti.Algebra.FreeAlgebra
 import TauCeti.LinearAlgebra.TensorProduct.Separation
 import TauCeti.RingTheory.GradedAlgebra.Generators
 
@@ -24,9 +24,9 @@ term is its counit. We use any internal grading in which the free generators are
 including the grading by multidegrees. The pairing uses the values of the bicharacter on pairs
 of generator degrees.
 
-For symmetric generator braiding, contraction against a simple generator in the first factor
-recovers the left skew derivative. The coproduct is adjoint to multiplication for Lusztig's
-form, so over a field its radical is a coideal.
+Contraction against a simple generator in the first factor recovers the left skew derivative
+for the transposed generator braiding. For symmetric generator braiding the coproduct is adjoint
+to multiplication for Lusztig's form, so over a field its radical is a coideal.
 
 ## References
 
@@ -78,18 +78,25 @@ theorem freeHalfComul_coassoc :
   ext i
   simp [assocGraded_tmul_one, add_assoc]
 
-include hι in
-/-- The constant term vanishes on each nonzero graded piece of the free algebra. -/
-theorem _root_.FreeAlgebra.algebraMapInv_eq_zero_of_mem {n : G} {x : FreeAlgebra R I}
-    (hn : n ≠ 0) (hx : x ∈ 𝒯 n) : algebraMapInv x = 0 := by
-  rw [GradedAlgebra.grade_eq_wordSpan 𝒯 (ι R) deg (adjoin_range_ι R I) hι] at hx
-  refine (GradedAlgebra.wordSpan_le_iff n (LinearMap.ker
-    (algebraMapInv : FreeAlgebra R I →ₐ[R] R).toLinearMap)).mpr ?_ hx
-  intro w hw
-  rw [LinearMap.mem_ker, AlgHom.toLinearMap_apply]
-  cases w with
-  | nil => exact (hn (by simpa using hw.symm)).elim
-  | cons i w => simp
+local notation "A" => FreeAlgebra R I
+local notation "C" => freeHalfComul 𝒯 hι χ
+local notation "δ" =>
+  (LinearEquiv.toLinearMap (LinearEquiv.symm (ofLinearEquiv 𝒯 𝒯 χ)) ∘ₗ
+    AlgHom.toLinearMap (GradedAlgHom.toAlgHom C))
+
+private theorem toTensorProduct_freeHalfComul (x : A) :
+    δ x = (C x).toTensorProduct := by simp
+
+/-- Coassociativity of the free braided coproduct on the underlying tensor products. -/
+theorem freeHalfComul_coassoc_toTensorProduct (x : A) :
+    TensorProduct.assoc R A A A ((δ).rTensor A (C x).toTensorProduct) =
+      (δ).lTensor A (C x).toTensorProduct := by
+  have h := congrArg (fun z => ((ofLinearEquiv 𝒯 𝒯 χ).lTensor A).symm z.toTensorProduct)
+    (DFunLike.congr_fun (freeHalfComul_coassoc 𝒯 hι χ) x)
+  simp only [GradedAlgHom.comp_apply, toTensorProduct_assocGraded,
+    LinearEquiv.symm_apply_apply] at h
+  simpa [← LinearEquiv.coe_toLinearMap, LinearMap.rTensor_def, LinearMap.lTensor_def,
+    TensorProduct.map_map] using h
 
 /-- Applying the constant term to the left tensor factor is a left counit identity. -/
 @[simp]
@@ -107,17 +114,27 @@ theorem augmentRight_comp_freeHalfComul :
   ext i
   simp
 
+/-- Applying the constant term to the left tensor factor recovers the input. -/
+@[simp]
+theorem augmentLeft_freeHalfComul_apply (x : A) :
+    augmentLeft 𝒯 𝒯 χ algebraMapInv (fun _ _ => algebraMapInv_eq_zero_of_mem 𝒯 hι) (C x) = x :=
+  DFunLike.congr_fun (augmentLeft_comp_freeHalfComul 𝒯 hι χ) x
+
+/-- Applying the constant term to the right tensor factor recovers the input. -/
+@[simp]
+theorem augmentRight_freeHalfComul_apply (x : A) :
+    augmentRight 𝒯 𝒯 χ algebraMapInv (fun _ _ => algebraMapInv_eq_zero_of_mem 𝒯 hι) (C x) = x :=
+  DFunLike.congr_fun (augmentRight_comp_freeHalfComul 𝒯 hι χ) x
+
 section Pairing
 
 variable [DecidableEq I]
 
-local notation "A" => FreeAlgebra R I
 local notation "T" => BraidedTensorProduct R 𝒯 𝒯 χ
-local notation "C" => freeHalfComul 𝒯 hι χ
 local notation "ε" => (algebraMapInv : A →ₐ[R] R)
 local notation "β" => fun i j => χ (deg i) (deg j)
+local notation "βᵀ" => fun i j => χ (deg j) (deg i)
 local notation "B" => freePairing (fun i j => χ (deg i) (deg j))
-local notation "L" => fun i => SigmaDerivation.toLinearMap (freeRemove β i)
 
 omit [DecidableEq I] in
 include hι in
@@ -127,17 +144,10 @@ private theorem rescale_toAlgHom_eq_freeHalfScale (φ : AddChar G R) :
   simp only [Function.comp_apply, freeHalfScale_ι, GradedAlgHom.coe_toAlgHom,
     GradedAlgebra.rescale_of_mem _ _ (hι j)]
 
-omit [DecidableEq G] in
-private theorem freePairing_ι_right_mul (i j : I) (a : A) :
-    B (ι R i) (ι R j * a) = (if i = j then 1 else 0 : R) * ε a := by
-  rw [freePairing_ι_left, freeRemove_ι_mul]
-  by_cases hij : i = j <;> simp [hij]
-
-/-- Recover the left skew derivative by applying the simple generator's pairing functional
-to the first tensor factor of the braided coproduct. -/
-theorem freeHalfComul_contract_left
-    (hχ : ∀ i j, χ (deg i) (deg j) = χ (deg j) (deg i)) (i : I) (x : A) :
-    TensorProduct.lid R A ((B (ι R i)).rTensor A (C x).toTensorProduct) = freeRemove β i x := by
+/-- Applying the generator's pairing functional to the first factor of the coproduct gives the
+left skew derivative for the transposed generator braiding. -/
+theorem freeHalfComul_contract_left (i : I) (x : A) :
+    TensorProduct.lid R A ((B (ι R i)).rTensor A (C x).toTensorProduct) = freeRemove βᵀ i x := by
   let p : T →ₗ[R] A := (TensorProduct.lid R A).toLinearMap ∘ₗ
     (B (ι R i)).rTensor A ∘ₗ (ofLinearEquiv 𝒯 𝒯 χ).symm.toLinearMap
   let e := augmentLeft 𝒯 𝒯 χ ε (fun _ _ => algebraMapInv_eq_zero_of_mem 𝒯 hι)
@@ -156,9 +166,7 @@ theorem freeHalfComul_contract_left
     | add a b ha hb =>
       simp only [mul_add, map_add, smul_add, ha, hb]
       abel
-  have he (x : A) : e (C x) = x :=
-    DFunLike.congr_fun (augmentLeft_comp_freeHalfComul 𝒯 hι χ) x
-  suffices hpC : p (C x) = freeRemove β i x by simpa [p] using hpC
+  suffices hpC : p (C x) = freeRemove βᵀ i x by simpa [p] using hpC
   induction x using FreeAlgebra.induction_ι_mul with
   | one =>
     rw [map_one, BraidedTensorProduct.one_def, hp]
@@ -167,42 +175,27 @@ theorem freeHalfComul_contract_left
   | add x y hx hy => simp [hx, hy]
   | ι_mul j x hx =>
     -- The leftmost generator crosses the first tensor factor only in the second summand.
-    rw [map_mul, hmul, he, hx, SigmaDerivation.leibniz, freeRemove_ι, freeHalfScale_ι]
-    rw [hχ j i]
-    by_cases hij : i = j <;> simp [hij, add_comm]
+    rw [map_mul, hmul, hx, SigmaDerivation.leibniz, freeRemove_ι, freeHalfScale_ι]
+    by_cases hij : i = j <;> simp [e, hij, add_comm]
 
-local notation "δ" =>
-  (LinearEquiv.toLinearMap (LinearEquiv.symm (ofLinearEquiv 𝒯 𝒯 χ)) ∘ₗ
-    AlgHom.toLinearMap (GradedAlgHom.toAlgHom C))
 local notation "BB" => LinearMap.BilinForm.tmul B B
 
-omit [DecidableEq I] in
-private theorem toTensorProduct_freeHalfComul (x : A) :
-    δ x = (C x).toTensorProduct := by simp
-
-/-- Applying the left skew derivative to the first factor of the coproduct is the same as
-taking the coproduct of the derivative. -/
-theorem freeHalfComul_freeRemove
-    (hχ : ∀ i j, χ (deg i) (deg j) = χ (deg j) (deg i)) (i : I) (x : A) :
-    (C (freeRemove β i x)).toTensorProduct = (L i).rTensor A (C x).toTensorProduct := by
+/-- The left skew derivative for the transposed generator braiding commutes with the coproduct
+when applied in the first tensor factor. -/
+theorem freeHalfComul_freeRemove (i : I) (x : A) :
+    (C (freeRemove βᵀ i x)).toTensorProduct =
+      (freeRemove βᵀ i).toLinearMap.rTensor A (C x).toTensorProduct := by
   simp only [← toTensorProduct_freeHalfComul 𝒯 hι χ]
   let f := B (ι R i)
   let contract := (TensorProduct.lid R A).toLinearMap ∘ₗ f.rTensor A
-  have hc : contract ∘ₗ δ = L i := LinearMap.ext fun z => by
+  have hc : contract ∘ₗ δ = (freeRemove βᵀ i).toLinearMap := LinearMap.ext fun z => by
     simpa [contract, toTensorProduct_freeHalfComul, SigmaDerivation.coe_toLinearMap] using
-      freeHalfComul_contract_left 𝒯 hι χ hχ i z
-  have hassoc : TensorProduct.assoc R A A A ((δ).rTensor A (δ x)) = (δ).lTensor A (δ x) := by
-    have h := congrArg BraidedTensorProduct.toTensorProduct
-      (DFunLike.congr_fun (freeHalfComul_coassoc 𝒯 hι χ) x)
-    apply (LinearEquiv.lTensor A (ofLinearEquiv 𝒯 𝒯 χ)).injective
-    rw [LinearMap.rTensor_comp_apply, LinearMap.lTensor_comp_apply, toTensorProduct_freeHalfComul,
-      ← LinearEquiv.coe_rTensor, ← LinearEquiv.coe_lTensor, ← LinearEquiv.symm_lTensor]
-    simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
-    simpa only [GradedAlgHom.comp_apply, toTensorProduct_assocGraded, toTensorProduct_mapGraded,
-      GradedAlgHom.id_toAlgHom, AlgHom.toLinearMap_id, LinearMap.rTensor_def,
-      LinearMap.lTensor_def] using h
+      freeHalfComul_contract_left 𝒯 hι χ i z
+  have hassoc := freeHalfComul_coassoc_toTensorProduct 𝒯 hι χ x
+  rw [← toTensorProduct_freeHalfComul 𝒯 hι χ] at hassoc
   let g := (TensorProduct.lid R (A ⊗[R] A)).toLinearMap ∘ₗ f.rTensor (A ⊗[R] A)
-  have hl : g ∘ₗ (TensorProduct.assoc R A A A).toLinearMap ∘ₗ (δ).rTensor A = (L i).rTensor A := by
+  have hl : g ∘ₗ (TensorProduct.assoc R A A A).toLinearMap ∘ₗ (δ).rTensor A =
+      (freeRemove βᵀ i).toLinearMap.rTensor A := by
     rw [← hc]
     apply TensorProduct.ext'
     intro a b
@@ -236,23 +229,28 @@ theorem freePairing_mul_left_eq_tmul_freeHalfComul
       apply linearMap_ext
       intro a b
       simp [e, smul_eq_mul, mul_comm]
-    have he : e (C z) = z := DFunLike.congr_fun (augmentLeft_comp_freeHalfComul 𝒯 hι χ) z
     rw [one_mul]
     simpa only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, GradedAlgHom.coe_toAlgHom,
-      he] using
+      e, augmentLeft_freeHalfComul_apply] using
       (DFunLike.congr_fun h (C z)).symm
   | smul a x hx => simp only [smul_mul_assoc, map_smul, LinearMap.smul_apply,
       ← TensorProduct.smul_tmul', hx]
   | add x x' hx hx' => simp only [add_mul, map_add, LinearMap.add_apply, TensorProduct.add_tmul,
       hx, hx']
   | ι_mul i x hx =>
+    have hβ : (freeRemove βᵀ i).toLinearMap = (freeRemove β i).toLinearMap :=
+      congrArg (fun c => (freeRemove c i).toLinearMap) (funext fun j => funext (hχ · j))
+    have hRemove : (C (freeRemove β i z)).toTensorProduct =
+        (freeRemove β i).toLinearMap.rTensor A (C z).toTensorProduct := by
+      have h := freeHalfComul_freeRemove 𝒯 hι χ i z
+      rw [← SigmaDerivation.coe_toLinearMap, hβ, SigmaDerivation.coe_toLinearMap] at h
+      exact h
     have h : BB ((ι R i * x) ⊗ₜ[R] y) =
-        BB (x ⊗ₜ[R] y) ∘ₗ (L i).rTensor A := by
+        BB (x ⊗ₜ[R] y) ∘ₗ (freeRemove β i).toLinearMap.rTensor A := by
       apply TensorProduct.ext'
       intro a b
       simp
-    rw [mul_assoc, freePairing_ι_mul_left, hx, toTensorProduct_freeHalfComul 𝒯 hι χ,
-      freeHalfComul_freeRemove 𝒯 hι χ hχ]
+    rw [mul_assoc, freePairing_ι_mul_left, hx, toTensorProduct_freeHalfComul 𝒯 hι χ, hRemove]
     simpa only [LinearMap.comp_apply, toTensorProduct_freeHalfComul 𝒯 hι χ] using
       (DFunLike.congr_fun h (δ z)).symm
 

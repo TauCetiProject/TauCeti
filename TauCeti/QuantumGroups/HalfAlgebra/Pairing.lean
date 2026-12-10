@@ -154,6 +154,13 @@ theorem freePairing_ι_ι (i j : I) :
   simp only [freePairing_ι_left, freeRemove_ι]
   split_ifs <;> simp
 
+/-- Pairing a generator with a product headed by a generator gives their Kronecker delta
+times the constant term of the remaining factor. -/
+theorem freePairing_ι_right_mul (i j : I) (a : FreeAlgebra R I) :
+    freePairing χ (ι R i) (ι R j * a) = (if i = j then 1 else 0 : R) * algebraMapInv a := by
+  rw [freePairing_ι_left, freeRemove_ι_mul]
+  by_cases hij : i = j <;> simp [hij]
+
 /-- **Adjunction of the left skew derivative and left multiplication**:
 `B(Lᵢ x, y) = B(x, θᵢ y)`, when `χ i j = χ j i` for every `j`. -/
 theorem freePairing_freeRemove_left {i : I} (hχ : ∀ j, χ i j = χ j i) (x y : FreeAlgebra R I) :
