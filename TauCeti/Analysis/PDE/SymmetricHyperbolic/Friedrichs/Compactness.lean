@@ -25,10 +25,10 @@ difference quotients `D₊ᵢ u^m`.
 By the pointwise bounds of order `n + 3` (`dotProduct_self_fwdQuotPow_friedrichsIter_le_of_le`)
 and the pointwise time differences of order `n + 1`
 (`dotProduct_self_fwdQuotPow_friedrichsIter_succ_sub_le`), up to the time `T + 1 + μ` and in the
-sup norm (`norm_fwdQuotPow_friedrichsIter_le`), the functions `U_l` and `W_{l,i}` are bounded
-and Lipschitz in `(t, x)` on `[0, T + 1] × ℝⁿ` uniformly in `l`. By the numerical domain of
-dependence (`abs_le_of_mem_support_friedrichsIter`) they vanish outside the box
-`|xᵢ| ≤ R₁ = R + 3 + (T + 1)/μ`. Arzelà–Ascoli
+sup norm (`norm_fwdQuotPow_friedrichsIter_le_and_succ_sub_le`), the functions `U_l` and
+`W_{l,i}` are bounded and Lipschitz in `(t, x)` on `[0, T + 1] × ℝⁿ` uniformly in `l`. By the
+numerical domain of dependence (`abs_le_of_mem_support_friedrichsIter`) they vanish outside the
+box `|xᵢ| ≤ R₁ = R + 3 + (T + 1)/μ`. Arzelà–Ascoli
 (`exists_strictMono_tendstoUniformlyOn_timeInterp`), applied once to the pairs
 `(u^m, (D₊ᵢ u^m)ᵢ)`, gives a subsequence along which `U_l` and all `W_{l,i}` converge
 uniformly on `[0, T + 1] × ℝⁿ` (`exists_strictMono_tendstoUniformlyOn_friedrichsIter`).
@@ -104,7 +104,8 @@ This is the sup-norm form of `dotProduct_self_fwdQuotPow_friedrichsIter_le_of_le
 coefficients derived from `hA` (`dotProduct_sub_mulVec_le_of_fwdQuotFun`), `|Λ|` in place of
 `Λ`, and `0 ≤ G` derived from `hg`. The constants `K` and `M` depend on the mesh only through
 the hypotheses, which is what the compactness argument needs. -/
-theorem norm_fwdQuotPow_friedrichsIter_le (hn : n ≠ 0) (hμ : 0 < μ) (hδ : δ ∈ Ioc 0 1)
+theorem norm_fwdQuotPow_friedrichsIter_le_and_succ_sub_le (hn : n ≠ 0) (hμ : 0 < μ)
+    (hδ : δ ∈ Ioc 0 1)
     (hsymm : ∀ m i j, (a m i j).IsSymm)
     (hcfl : ∀ m i j (ξ : Fin N → ℝ), n * μ * |ξ ⬝ᵥ (a m i j *ᵥ ξ)| ≤ ξ ⬝ᵥ ξ)
     (hA : ∀ m (γ : Fin n → ℕ), ∑ i, γ i ≤ n + 3 → ∀ i j (ξ : Fin N → ℝ),
@@ -255,8 +256,8 @@ theorem exists_strictMono_tendstoUniformlyOn_friedrichsIter (hn : n ≠ 0) (hμ 
     (mul_le_mul_of_nonneg_right (Nat.cast_le.2 hm) (hk l).le).trans
       (ceil_div_mul_lt_add hT (hk l)).le
   have hb (l : ℕ) {m : ℕ} (hm : m ≤ ⌈(T + 1) / (μ * h l)⌉₊) :=
-    norm_fwdQuotPow_friedrichsIter_le hn hμ (hh l) (hsymm l) (hcfl l) (hA l) (hB l)
-      (hu₀ l) (hg l) le_rfl le_rfl
+    norm_fwdQuotPow_friedrichsIter_le_and_succ_sub_le hn hμ (hh l) (hsymm l) (hcfl l) (hA l)
+      (hB l) (hu₀ l) (hg l) le_rfl le_rfl
       ((hN l hm).trans (by nlinarith [(hh l).2]) : m * (μ * h l) ≤ T + 1 + μ)
   obtain ⟨φ, hφ, w, hwc, hw0, hconv⟩ := exists_strictMono_tendstoUniformlyOn_timeInterp
     (T := T + 1) (h := h) (k := fun l ↦ μ * h l) (N := fun l ↦ ⌈(T + 1) / (μ * h l)⌉₊)
