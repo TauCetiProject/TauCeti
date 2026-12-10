@@ -12,7 +12,6 @@ public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.Basic
 -- supplies the `FaithfulSMul PGL(2, ℝ) ℍ` instance behind the projective faithfulness
 import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
 import TauCeti.Algebra.Group.Subgroup.Pointwise
-import TauCeti.Topology.Homeomorph.Quotient
 
 /-!
 # `PSL(2)` actions on the upper half-plane
@@ -47,8 +46,7 @@ Mathlib's `GL(2, ℝ)`-invariance).
 * `Subgroup.exists_upperHalfPlane_notMem_orbit` — every orbit of a countable subgroup of
   `PSL(2, ℝ)` misses a point of the upper half-plane.
 * `Subgroup.orbitRel_map_sl2zToPSL2R_iff` — the orbits of the image in `PSL(2, ℝ)` of a
-  subgroup `Γ ≤ SL(2, ℤ)` are the orbits of `Γ`, so the coarse quotients by `Γ` and by its image
-  are homeomorphic (`Subgroup.quotientHomeomorphQuotientMap`).
+  subgroup `Γ ≤ SL(2, ℤ)` are the orbits of `Γ`.
 * `Matrix.GLPos.toPSL_smul` — the det-normalized projective representative
   `Matrix.GLPos.toPSL g` of a `GL(2, ℝ)⁺` element acts on `ℍ` exactly as the original element.
 * `TauCeti.UpperHalfPlane.pslS_smul` — `TauCeti.pslS` (the `PSL(2, ℝ)` image of
@@ -228,31 +226,6 @@ theorem _root_.Subgroup.orbitRel_map_sl2zToPSL2R_iff (Γ : Subgroup SL(2, ℤ)) 
   · rintro ⟨g, hg, h⟩
     exact ⟨⟨sl2zToPSL2R g, Subgroup.mem_map_of_mem _ hg⟩,
       by rwa [Subgroup.smul_def, sl2zToPSL2R_smul]⟩
-
-/-- **`Γ` and its effective image have the same coarse quotient.** For `Γ ≤ SL(2, ℤ)`, the orbits
-of `Γ` on `ℍ` are those of its image `Γ.map sl2zToPSL2R` in `PSL(2, ℝ)`
-(`Subgroup.orbitRel_map_sl2zToPSL2R_iff`), so the identity of `ℍ` descends to a homeomorphism of
-the coarse quotients. -/
-def _root_.Subgroup.quotientHomeomorphQuotientMap (Γ : Subgroup SL(2, ℤ)) :
-    MulAction.orbitRel.Quotient Γ ℍ ≃ₜ MulAction.orbitRel.Quotient (Γ.map sl2zToPSL2R) ℍ :=
-  Homeomorph.Quotient.congrRight fun z w ↦ by
-    rw [Subgroup.orbitRel_map_sl2zToPSL2R_iff, MulAction.orbitRel_apply, MulAction.mem_orbit_iff,
-      Subtype.exists]
-    simp only [Subgroup.mk_smul, exists_prop]
-
-/-- `Subgroup.quotientHomeomorphQuotientMap` sends the `Γ`-orbit of `z` to its orbit under the
-effective image of `Γ`. -/
-@[simp]
-theorem _root_.Subgroup.quotientHomeomorphQuotientMap_mk (Γ : Subgroup SL(2, ℤ)) (z : ℍ) :
-    Γ.quotientHomeomorphQuotientMap (Quotient.mk _ z) = Quotient.mk _ z :=
-  Homeomorph.Quotient.congrRight_mk _ z
-
-/-- The inverse of `Subgroup.quotientHomeomorphQuotientMap` sends the orbit of `z` under the
-effective image of `Γ` to its `Γ`-orbit. -/
-@[simp]
-theorem _root_.Subgroup.quotientHomeomorphQuotientMap_symm_mk (Γ : Subgroup SL(2, ℤ)) (z : ℍ) :
-    Γ.quotientHomeomorphQuotientMap.symm (Quotient.mk _ z) = Quotient.mk _ z :=
-  Γ.quotientHomeomorphQuotientMap.symm_apply_eq.2 (Γ.quotientHomeomorphQuotientMap_mk z).symm
 
 /-- The `PSL(2, ℤ)`-action on `ℍ` is faithful, through the injective descent
 `psl2zToPSL2R` and the faithfulness of the `PSL(2, ℝ)`-action. -/

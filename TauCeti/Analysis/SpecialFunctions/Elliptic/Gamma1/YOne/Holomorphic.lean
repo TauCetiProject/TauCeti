@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne
+public import TauCeti.Analysis.SpecialFunctions.Elliptic.Gamma1.YOne.Basic
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily
 import TauCeti.AlgebraicGeometry.EllipticCurve.TateNormalForm.Analytic
 import TauCeti.Analysis.Complex.UpperHalfPlane.Manifold
@@ -39,8 +39,6 @@ for the topology of `Y₁(N)(ℂ)` defined by the values of regular functions. T
 
 ## Main results
 
-* `TauCeti.map_yOneι_gamma1QuotientEquivYOnePoints_mk`: the image of `u₁(z)` in
-  `Spec ℤ[A, B][Δ⁻¹]` is given by the Tate normal form of `(E_z, 1 / N)`.
 * `TauCeti.isAnalyticFamilyAt_gamma1QuotientEquivYOnePoints`: `u₁` is holomorphic at every point
   of `ℍ`.
 * `TauCeti.mdifferentiableAt_sectionValue_gamma1QuotientEquivYOnePoints` and
@@ -66,23 +64,6 @@ open SchemePointTopology AlgebraicGeometry.UniversalTate WeierstrassCurve.Univer
 
 variable (N : ℕ)
 
-/-- **The Tate coordinates of `u₁(z)`.** For `N ≥ 4`, the image of the point `u₁(z) = (E_z, 1 / N)`
-in the plane `Spec ℤ[A, B][Δ⁻¹]` of elliptic Tate normal forms is given by the classifying
-homomorphism of the Tate normal form of `(E_z, 1 / N)`, whose discriminant is a unit by `hc`. -/
-theorem map_yOneι_gamma1QuotientEquivYOnePoints_mk (hN : 4 ≤ N) (z : ℍ)
-    (hc : IsUnit (WeierstrassCurve.tateNormalForm
-      (z.pointedWeierstrassCurve N).tateNormalFormCoeffs.1
-      (z.pointedWeierstrassCurve N).tateNormalFormCoeffs.2).Δ) :
-    SchemePointTopology.map (yOneι N) rfl
-        (⟨gamma1QuotientEquivYOnePoints N hN ⟦z⟧, specZIsTerminal.hom_ext _ _⟩ :
-          Points (R := ℂ) (yOneι.{0} N ≫ Spec.algebraMap ℤ (ULift.{0} Ring))) =
-      Spec.homEquivAlgHom.symm { liftULift hc with commutes' := fun r ↦ by simp } := by
-  have : NeZero N := ⟨by omega⟩
-  refine Subtype.ext ?_
-  rw [map_val, Spec.homEquivAlgHom_symm_apply_val,
-    ← (yOnePointsEquiv ℂ N).symm_apply_apply (gamma1QuotientEquivYOnePoints N hN _),
-    yOnePointsEquiv_gamma1QuotientEquivYOnePoints_mk, yOnePointsEquiv_symm_comp_yOneι]
-
 /-- **The uniformisation of `Y₁(N)` is holomorphic.** For `N ≥ 4`, the family of complex points
 `u₁(z) = (E_z, 1 / N)` of `Y₁(N)`, read on `ℂ` through `UpperHalfPlane.ofComplex`, is analytic at
 every point of `ℍ`: every regular function on an open neighbourhood of `u₁(z)` has holomorphic
@@ -96,7 +77,14 @@ theorem isAnalyticFamilyAt_gamma1QuotientEquivYOnePoints (hN : 4 ≤ N) (z : ℍ
     (tateNormalFormCoeffs_pointedWeierstrassCurve_mem_tateNormalFormExactOrder hN y)
   rw [← isAnalyticFamilyAt_map_iff (yOneι N) rfl]
   -- the image in `Spec ℤ[A, B][Δ⁻¹]` is the family of classifying homomorphisms
-  simp only [fun w : ℂ ↦ map_yOneι_gamma1QuotientEquivYOnePoints_mk N hN (ofComplex w) (hc _)]
+  have key (w : ℂ) : SchemePointTopology.map (yOneι N) rfl
+      (⟨gamma1QuotientEquivYOnePoints N hN ⟦ofComplex w⟧, specZIsTerminal.hom_ext _ _⟩ :
+        Points (R := ℂ) (yOneι.{0} N ≫ Spec.algebraMap ℤ (ULift.{0} Ring))) =
+      Spec.homEquivAlgHom.symm
+        { liftULift (hc (ofComplex w)) with commutes' := fun r ↦ by simp } :=
+    Subtype.ext (by
+      rw [map_val, Spec.homEquivAlgHom_symm_apply_val, gamma1QuotientEquivYOnePoints_mk_comp_yOneι])
+  simp only [key]
   refine isAnalyticFamilyAt_homEquivAlgHom_symm_iff.2 fun x ↦ ?_
   simpa only [AlgHom.coe_mk, liftULift_apply] using analyticAt_lift
     (TauCeti.UpperHalfPlane.analyticAt_comp_ofComplex

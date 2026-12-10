@@ -13,7 +13,9 @@ public import TauCeti.AlgebraicGeometry.ModularCurve.YOne.FieldPoints
 
 For `N ≥ 4`, the Tate normal form classification of `Γ₁(N) \ ℍ` and the field-point
 classification of `Y₁(N)` give `TauCeti.gamma1QuotientEquivYOnePoints`, a bijection onto
-`Spec ℂ ⟶ Y₁(N)`. Its coordinates are the holomorphic Tate coefficients of `(E_z, 1/N)`.
+`Spec ℂ ⟶ Y₁(N)`. Its coordinates are the holomorphic Tate coefficients of `(E_z, 1/N)`: the
+point `u₁(z)` lies over the point of `Spec ℤ[A, B][Δ⁻¹]` of the classifying homomorphism of the
+Tate normal form of `(E_z, 1 / N)` (`TauCeti.gamma1QuotientEquivYOnePoints_mk_comp_yOneι`).
 This is a bijection of sets; no complex structure or biholomorphism is constructed here.
 
 The two classifications, with their references, are in the imported modules.
@@ -61,5 +63,21 @@ theorem yOnePointsEquiv_gamma1QuotientEquivYOnePoints_mk (hN : 4 ≤ N) (z : ℍ
   have : NeZero N := ⟨by omega⟩
   rw [yOnePointsEquiv_gamma1QuotientEquivYOnePoints]
   exact Subtype.ext (coe_gamma1QuotientEquivTateNormalForm_mk hN z)
+
+open _root_.CategoryTheory _root_.AlgebraicGeometry TauCeti.AlgebraicGeometry.UniversalTate in
+/-- **The Tate coordinates of `u₁(z)`.** For `N ≥ 4`, the point `u₁(z) = (E_z, 1 / N)` of `Y₁(N)`
+lies over the point of `Spec ℤ[A, B][Δ⁻¹]` of the classifying homomorphism `A ↦ a(z)`,
+`B ↦ b(z)` of the Tate normal form of `(E_z, 1 / N)`, whose discriminant is a unit since
+`(0, 0)` has exact order `N` on it. -/
+@[reassoc (attr := simp)]
+theorem gamma1QuotientEquivYOnePoints_mk_comp_yOneι (hN : 4 ≤ N) (z : ℍ) :
+    gamma1QuotientEquivYOnePoints N hN ⟦z⟧ ≫ yOneι N =
+      Spec.map (CommRingCat.ofHom (WeierstrassCurve.UniversalTate.liftULift
+        (PointedWeierstrassCurve.isUnit_Δ_of_mem_tateNormalFormExactOrder
+          (tateNormalFormCoeffs_pointedWeierstrassCurve_mem_tateNormalFormExactOrder hN z)))) := by
+  have : NeZero N := ⟨by omega⟩
+  simpa only [yOnePointsEquiv_symm_comp_yOneι] using congrArg (· ≫ yOneι N)
+    ((yOnePointsEquiv ℂ N).eq_symm_apply.2
+      (yOnePointsEquiv_gamma1QuotientEquivYOnePoints_mk N hN z))
 
 end TauCeti
