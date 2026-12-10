@@ -43,16 +43,12 @@ open scoped MatrixGroups
 
 namespace TauCeti.Examples.AutomorphyDivisor
 
-/-- `Γ₀(1)` is all of `SL(2, ℤ)`. -/
-theorem gamma0_one_eq_top : Gamma0 1 = ⊤ :=
-  eq_top_iff.mpr fun _ _ ↦ Gamma0_mem.mpr (Subsingleton.elim _ _)
-
 /-- `X(1)` has one elliptic point of order `2`, the orbit of `i`. -/
 theorem card_cardStabilizerOnOrbit_eq_two :
     Nat.card {q : orbitRel.Quotient ((⊤ : Subgroup SL(2, ℤ)).map sl2zToPSL2R) ℍ //
       cardStabilizerOnOrbit q = 2} = 1 := by
   have h := card_orderTwoElliptic_Gamma0 1
-  rw [gamma0_one_eq_top, Nat.card_eq_fintype_card (α := {x : ZMod 1 // x ^ 2 + 1 = 0})] at h
+  rw [Gamma0_one_top, Nat.card_eq_fintype_card (α := {x : ZMod 1 // x ^ 2 + 1 = 0})] at h
   exact h.trans (by decide)
 
 /-- `X(1)` has one elliptic point of order `3`, the orbit of `ρ`. -/
@@ -60,13 +56,13 @@ theorem card_cardStabilizerOnOrbit_eq_three :
     Nat.card {q : orbitRel.Quotient ((⊤ : Subgroup SL(2, ℤ)).map sl2zToPSL2R) ℍ //
       cardStabilizerOnOrbit q = 3} = 1 := by
   have h := card_orderThreeElliptic_Gamma0 1
-  rw [gamma0_one_eq_top, Nat.card_eq_fintype_card (α := {x : ZMod 1 // x ^ 2 - x + 1 = 0})] at h
+  rw [Gamma0_one_top, Nat.card_eq_fintype_card (α := {x : ZMod 1 // x ^ 2 - x + 1 = 0})] at h
   exact h.trans (by decide)
 
 /-- `X(1)` has one cusp. -/
 theorem card_cuspOrbit : Nat.card ((⊤ : Subgroup SL(2, ℤ)).map sl2zToPSL2R).CuspOrbit = 1 := by
   have h := card_cuspOrbit_Gamma0 1
-  rw [gamma0_one_eq_top] at h
+  rw [Gamma0_one_top] at h
   exact h.trans (by decide)
 
 /-- `X(1)` has genus `0`: `12 g + 3 + 4 + 6 = 12 + 1`. -/
