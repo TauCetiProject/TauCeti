@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic.Green
 import TauCeti.Geometry.Manifold.DeRham.Harmonic.DegreeZero
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.BoundarylessStokes
+import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Integral
 
 /-!
 # The harmonic projection, Green operator and primitive selector in the top degree
@@ -480,5 +481,50 @@ theorem primitiveSelectorTop_eq_of_mem_coexactForms (hk' : k + (0 + 1) = m)
   rw [mem_closedForms_iff_mextDerivₗ_eq_zero, map_sub,
     mextDerivₗ_primitiveSelectorTop_of_mem_exactForms o hk ((exactForms_succ _ k).ge ⟨β, hdβ⟩), hdβ,
     sub_self]
+
+/-! ### Connected manifolds -/
+
+section Connected
+
+variable [PreconnectedSpace M]
+
+/-- **The harmonic projection on a connected manifold is the mean value times the volume form**:
+`H φ = (∫_M φ / ∫_M vol) vol`. The harmonic top forms of a connected manifold are the constant
+multiples of the volume form, and `H` preserves integrals. -/
+theorem coe_harmonicProjectionTop_eq_smul
+    (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin (k + 1)))
+    (φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)) :
+    (harmonicProjectionTop o rfl φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)).val =
+      (integralTopForm o φ.val / integralTopForm o (riemannianVolumeForm o)) •
+        riemannianVolumeForm o := by
+  rcases isEmpty_or_nonempty M with hM | hM
+  · exact funext fun x ↦ isEmptyElim x
+  obtain ⟨c, hc⟩ := (mem_harmonicForms_top_iff_of_preconnectedSpace o rfl _).1
+    (harmonicProjectionTop o rfl φ).property
+  have h := integralTopForm_harmonicProjectionTop o φ
+  rw [hc, integralTopForm_smul] at h
+  -- A smooth metric is continuous, which is what the positivity of the volume asks for.
+  have : IsContinuousRiemannianBundle (CoordinateSpace n)
+      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+      (IB := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
+  rw [hc, ← h, mul_div_cancel_right₀ _ (integralTopForm_riemannianVolumeForm_pos o).ne']
+
+/-- **A top form on a closed connected manifold is exact exactly when its integral vanishes.**
+So integration identifies the top de Rham cohomology of a compact connected oriented manifold
+without boundary with `ℝ`; the Riemannian metric only serves to produce harmonic
+representatives. -/
+theorem mem_exactForms_iff_integralTopForm_eq_zero
+    (o : Manifold.Orientation 𝓘(ℝ, CoordinateSpace n) M (Fin (k + 1)))
+    {φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)} :
+    φ ∈ exactForms 𝓘(ℝ, CoordinateSpace n) M (k + 1) ↔ integralTopForm o φ.val = 0 := by
+  rw [← harmonicProjectionTop_eq_zero_iff o rfl]
+  refine ⟨fun h ↦ ?_, fun h ↦ Subtype.ext (SmoothBundleForm.ext ?_)⟩
+  · rw [← integralTopForm_harmonicProjectionTop, h]
+    exact integralTopForm_zero o
+  · rw [coe_harmonicProjectionTop_eq_smul, h, zero_div, zero_smul]
+    exact fun _ _ ↦ rfl
+
+end Connected
 
 end TauCeti
