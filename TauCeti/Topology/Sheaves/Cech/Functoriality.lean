@@ -15,7 +15,10 @@ For a continuous map `f : X ⟶ Y` and a presheaf morphism `P ⟶ f_* Q`, the fi
 pullbacks induce a map from the Čech cohomology of `P` on `Y` to that of `Q` on `X`.
 The target uses its own point-neighborhood cover system, not the inverse images of a
 cofinal system on `Y` (which need not be cofinal on `X`). The map is characterized on
-every small open cover and is natural in the coefficient morphism. For presheaves of modules,
+every small open cover and is natural in the coefficient morphism. It is functorial in the map:
+the pullback along the identity is the identity (`TopCat.Hom.cechCohomologyPullback_id`), and the
+pullback along `f ≫ g` is the pullback along `g` followed by the pullback along `f`
+(`TopCat.Hom.cechCohomologyPullback_comp`). For presheaves of modules,
 `TopCat.Hom.cechCohomologyPullback_cechCohomologyι_app_apply` computes it on the image of a class
 of a point-neighborhood cover.
 
@@ -171,6 +174,42 @@ theorem epi_cechCohomologyPullback [IsIso α] (hf : Topology.IsInducing f)
         Category.assoc _ _ _
   exact (e₂ =≫ g₁).trans <| (Category.assoc _ _ _).trans <| (_ ≫= key).trans <|
     (Category.assoc _ _ _).symm.trans (e₂ =≫ g₂).symm
+
+/-- **Pullback along the identity** on Čech cohomology, with the canonical identification
+`𝟙_* P ≅ P` as coefficient morphism, is the identity. -/
+@[simp]
+theorem cechCohomologyPullback_id (P : X.Presheaf A) :
+    cechCohomologyPullback (𝟙 X) n (TopCat.Presheaf.Pushforward.id P).inv = 𝟙 _ := by
+  refine cechCohomology_obj_hom_ext fun U ↦ ?_
+  rw [← toCechCohomology_opens A n U]
+  refine (toCechCohomology_app_comp_cechCohomologyPullback (𝟙 X) n _ U.opens
+    U.isOpenCover).trans ?_
+  rw [cechComplexPullback_id]
+  -- the inverse-image cover of `U` under `𝟙 X` is `U` only up to unfolding
+  exact ((HomologicalComplex.homologyMap_id _ n) =≫ _).trans
+    ((Category.id_comp _).trans (Category.comp_id _).symm)
+
+/-- **Pullback along a composite** on Čech cohomology. For continuous maps `f : X ⟶ Y` and
+`g : Y ⟶ Z` and coefficient morphisms `β : T ⟶ g_* P` and `α : P ⟶ f_* Q`, pulling back along
+`f ≫ g` with the composite coefficient morphism `T ⟶ g_* f_* Q ≅ (f ≫ g)_* Q` is pulling back
+along `g` and then along `f`. -/
+theorem cechCohomologyPullback_comp {Z : TopCat.{u}} [HasColimitsOfShape (PointOpenCover Z) A]
+    (g : Y ⟶ Z) {T : Z.Presheaf A} (β : T ⟶ (TopCat.Presheaf.pushforward A g).obj P) :
+    cechCohomologyPullback (f ≫ g) n
+        (β ≫ (TopCat.Presheaf.pushforward A g).map α ≫
+          (TopCat.Presheaf.Pushforward.comp f g Q).inv) =
+      cechCohomologyPullback g n β ≫ cechCohomologyPullback f n α := by
+  refine cechCohomology_obj_hom_ext fun U ↦ ?_
+  rw [← toCechCohomology_opens A n U]
+  refine (toCechCohomology_app_comp_cechCohomologyPullback (f ≫ g) n _ U.opens
+    U.isOpenCover).trans ?_
+  refine Eq.trans ?_ ((toCechCohomology_app_comp_cechCohomologyPullback_assoc g n β U.opens
+    U.isOpenCover _).symm)
+  refine Eq.trans ?_ (HomologicalComplex.homologyMap (cechComplexPullback g U.opens β) n ≫=
+    (toCechCohomology_app_comp_cechCohomologyPullback f n α _ (U.isOpenCover.comap g.hom)).symm)
+  rw [cechComplexPullback_comp]
+  -- the inverse-image covers of `U` under `f ≫ g` and under `g`, then `f`, agree up to unfolding
+  exact (HomologicalComplex.homologyMap_comp _ _ n =≫ _).trans (Category.assoc _ _ _)
 
 section ModuleCat
 
