@@ -201,6 +201,7 @@ def leafDistribution (b n j : ℕ) (x : Fin (b ^ n)) : lp (fun _ : ℕ => ℝ) 1
 
 /-- The coordinates of the leaf distribution: weight `1 / b ^ (n - j)` on each leaf of the
 current block, and zero elsewhere. -/
+@[simp]
 theorem leafDistribution_apply (b n j : ℕ) (x : Fin (b ^ n)) (i : ℕ) :
     leafDistribution b n j x i =
       if i / b ^ (n - j) = (x : ℕ) / b ^ (n - j) then ((b : ℝ) ^ (n - j))⁻¹ else 0 := by
@@ -216,6 +217,7 @@ theorem leafDistribution_apply (b n j : ℕ) (x : Fin (b ^ n)) (i : ℕ) :
   simp [hi, show i / b ^ (n - j) ≠ (x : ℕ) / b ^ (n - j) by omega]
 
 /-- Every level of the leaf distribution is a probability vector, so it has norm one. -/
+@[simp]
 theorem norm_leafDistribution {b : ℕ} (hb : 0 < b) (n j : ℕ) (x : Fin (b ^ n)) :
     ‖leafDistribution b n j x‖ = 1 :=
   norm_blockAverage (by positivity) (pow_sub_dvd b n j) x.isLt

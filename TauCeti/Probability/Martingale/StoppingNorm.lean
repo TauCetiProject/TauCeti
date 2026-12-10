@@ -233,9 +233,10 @@ theorem exists_stop_start_counterexample {c : ℝ≥0∞} (hc : c < 2) :
     isStoppingTime_const _ _, fun p hp => ?_⟩
   -- Every function here has constant norm, which is then its `Lᵖ` seminorm.
   have hL {g : Fin (b ^ 1) → lp (fun _ : ℕ => ℝ) 1} {a : ℝ} (hg : ∀ x, ‖g x‖ = a) :
-      eLpNorm g p (uniformOn Set.univ) = ENNReal.ofReal a :=
-    eLpNorm_eq_ofReal_of_ae_norm_eq StronglyMeasurable.of_discrete.aestronglyMeasurable
-      (.of_forall hg) hp
+      eLpNorm g p (uniformOn Set.univ) = ENNReal.ofReal a := by
+    simpa using eLpNorm_eq_ofReal_of_ae_norm_eq
+      StronglyMeasurable.of_discrete.aestronglyMeasurable (.of_forall hg) hp
+      (IsProbabilityMeasure.ne_zero (uniformOn Set.univ))
   have hnorm (k : ℤ) : eLpNorm (f k) p (uniformOn Set.univ) = 1 := by
     simpa using hL fun x => norm_leafDistribution hbpos 1 k.toNat x
   have hlt : c * eLpNorm (f 1) p (uniformOn Set.univ) <
