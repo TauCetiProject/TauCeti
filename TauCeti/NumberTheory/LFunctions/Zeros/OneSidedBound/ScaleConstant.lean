@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.ConstantBound
-public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.DifferentSize
+public import Mathlib.NumberTheory.NumberField.CMField
 import TauCeti.NumberTheory.NumberField.CMField.Basic
+import TauCeti.NumberTheory.NumberField.Cyclotomic.DifferentSize
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 
 /-!

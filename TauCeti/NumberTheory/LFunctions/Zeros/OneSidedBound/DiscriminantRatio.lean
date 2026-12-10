@@ -21,9 +21,9 @@ import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 Let `K` be a number field with `|d_K| = d` and `E/K` the cyclotomic extension of level
 `q₁(s) = q₀ · towerDeg s` of the parameters. The tower degree adds no new prime divisors to `q₀`,
 and the level is coprime to `d`, so `rd(E) = rd(K) · towerDeg s · rd(ℚ(μ_{q₀}))`
-(`rootDiscr_eq_rootDiscr_mul_towerDeg_mul`, in `OneSidedBound/RootDiscriminant`). Since
-`1 ≤ rd(K) ≤ √d`, the
-scale `towerDeg s · √d` has logarithm within the constant of the parameters of `log rd(E)`
+(`rootDiscr_eq_rootDiscr_mul_towerDeg_mul`, in `OneSidedBound/RootDiscriminant`, which needs
+only that `d_K` is coprime to the level). Since `1 ≤ rd(K) ≤ √d`, the scale `towerDeg s · √d`
+has logarithm within the constant of the parameters of `log rd(E)`
 (`abs_log_towerDeg_mul_sqrt_sub_log_rootDiscr_le`). At an infinite place, the different
 expression `u · Φ′_{q₁(s)}(ζ) · b` has that scale up to the same constant, so its logarithm
 differs from that of the root discriminant by at most twice the constant, at every tower level
@@ -51,7 +51,6 @@ theorem abs_log_towerDeg_mul_sqrt_sub_log_rootDiscr_le (P : Parameters) (s : ℕ
     |log ((towerDeg s : ℝ) * √(P.d : ℝ)) - log (rootDiscr E)| ≤
       P.constantBound vacuumBound := by
   let F := CyclotomicField P.q₀ ℚ
-  have : NeZero (P.q₀ : ℚ) := ⟨Nat.cast_ne_zero.mpr P.q₀_ne_zero⟩
   have : NeZero P.q₀ := ⟨P.q₀_ne_zero⟩
   have : IsCyclotomicExtension {P.q₀} ℚ F := CyclotomicField.isCyclotomicExtension P.q₀ ℚ
   have hF := TauCeti.NumberField.one_le_rootDiscr F
@@ -63,15 +62,15 @@ theorem abs_log_towerDeg_mul_sqrt_sub_log_rootDiscr_le (P : Parameters) (s : ℕ
       (log_le_self (Nat.cast_nonneg _))
   have hq : (P.q₀ : ℝ) ≤ P.constantBound vacuumBound := (le_max_right _ _).trans
     ((le_max_right (64 : ℝ) _).trans (P.max_le_constantBound vacuumBound))
-  have hd0 : (0 : ℝ) < P.d := by exact_mod_cast P.prime_d.pos
+  have hd1 : (1 : ℝ) ≤ P.d := by exact_mod_cast P.prime_d.one_lt.le
   have hlogd : log √(P.d : ℝ) ≤ P.constantBound vacuumBound := by
-    rw [log_sqrt hd0.le]
-    linarith [P.log_d_le_constantBound vacuumBound, log_nonneg (show (1 : ℝ) ≤ P.d by
-      exact_mod_cast P.prime_d.one_lt.le)]
+    rw [log_sqrt (by linarith)]
+    linarith [P.log_d_le_constantBound vacuumBound, log_nonneg hd1]
   have hT : (0 : ℝ) < towerDeg s := by exact_mod_cast towerDeg_pos s
+  have hcop : (discr K).natAbs.Coprime (P.q₁ s) := hd ▸ (P.coprime_q₁_d s).symm
   have hsplit : log ((towerDeg s : ℝ) * √(P.d : ℝ)) - log (rootDiscr E) =
       log √(P.d : ℝ) - log (rootDiscr K) - log (rootDiscr F) := by
-    rw [P.rootDiscr_eq_rootDiscr_mul_towerDeg_mul s E hd, log_mul hT.ne' (by positivity),
+    rw [P.rootDiscr_eq_rootDiscr_mul_towerDeg_mul s E hcop, log_mul hT.ne' (by positivity),
       log_mul (by positivity) (by linarith), log_mul (by linarith) hT.ne']
     ring
   rw [hsplit, abs_le]

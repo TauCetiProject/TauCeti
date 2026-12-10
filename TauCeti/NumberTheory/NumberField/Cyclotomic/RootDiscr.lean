@@ -204,8 +204,6 @@ theorem Rat.rootDiscr_cyclotomicField_mul {n m : ℕ} [NeZero m]
       exact (Nat.primeFactors_eq_empty.mp h).resolve_left (NeZero.ne m)
     simp
   have : NeZero n := ⟨hn⟩
-  have : NeZero (n : ℚ) := ⟨Nat.cast_ne_zero.mpr hn⟩
-  have : NeZero ((n * m : ℕ) : ℚ) := ⟨Nat.cast_ne_zero.mpr (NeZero.ne (n * m))⟩
   have : IsCyclotomicExtension {n} ℚ (CyclotomicField n ℚ) :=
     CyclotomicField.isCyclotomicExtension n ℚ
   have : IsCyclotomicExtension {n * m} ℚ (CyclotomicField (n * m) ℚ) :=

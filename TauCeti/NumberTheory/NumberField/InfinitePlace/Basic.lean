@@ -466,12 +466,23 @@ theorem InfinitePlace.not_isEquiv_of_isNonarchimedean (v : InfinitePlace K)
     AbsoluteValue.ext fun x ↦ by rw [w.nonarchRpow_apply, ← congrFun hcw x]
   exact v.not_isNonarchimedean (hv ▸ w.isNonarchimedean_nonarchRpow hw hc)
 
+/-- Under a ring homomorphism to `ℂ`, a square root of an integer `D` has norm `√|D|`. -/
+theorem _root_.RingHom.norm_apply_eq_sqrt_abs_of_sq_eq_intCast {E : Type*} [Ring E]
+    (σ : E →+* ℂ) {D : ℤ} {b : E} (hb : b ^ 2 = (D : E)) : ‖σ b‖ = √|(D : ℝ)| := by
+  have hs : ‖σ b‖ ^ 2 = |(D : ℝ)| := by
+    simpa only [map_pow, norm_pow, map_intCast, Complex.norm_intCast] using
+      congrArg (fun x : E ↦ ‖σ x‖) hb
+  rw [← hs, Real.sqrt_sq (norm_nonneg _)]
+
+/-- At an infinite place, a square root of an integer `D` has size `√|D|`. -/
+theorem InfinitePlace.apply_eq_sqrt_abs_of_sq_eq_intCast {E : Type*} [Field E]
+    (v : InfinitePlace E) {D : ℤ} {b : E} (hb : b ^ 2 = (D : E)) : v b = √|(D : ℝ)| := by
+  rw [← InfinitePlace.norm_embedding_eq]
+  exact v.embedding.norm_apply_eq_sqrt_abs_of_sq_eq_intCast hb
+
 /-- At an infinite place, a square root of `-d` has size `√d`. -/
 theorem InfinitePlace.apply_eq_sqrt_of_sq_eq_neg_natCast {E : Type*} [Field E]
     (v : InfinitePlace E) {d : ℕ} {b : E} (hb : b ^ 2 = -(d : E)) : v b = √(d : ℝ) := by
-  have hs : v b ^ 2 = (d : ℝ) := by
-    rw [← map_pow, hb, ← InfinitePlace.norm_embedding_eq]
-    simp
-  rw [← hs, Real.sqrt_sq (apply_nonneg v b)]
+  simpa using v.apply_eq_sqrt_abs_of_sq_eq_intCast (D := -d) (by push_cast; exact hb)
 
 end NumberField

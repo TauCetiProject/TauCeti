@@ -26,10 +26,13 @@ The factorization of the size follows `New.Parameters.exists_abs_log_le_and_appl
 in `grh/src/New/Derivatives/Field/ChosenPlaces.lean` of lsernau/grh-lean (`72fead1`), using
 `TauCeti.exists_pos_norm_eval_derivative_cyclotomic_mul` for the cyclotomic factor.
 
-At an infinite place `v`, the same factorization holds whenever `v u = 1` and `v b = √d`
-(`NumberField.InfinitePlace.exists_pos_apply_cyclotomic_different_generator_of_apply_eq`); in a
+The factorization only uses the sizes of the correction factors: at a complex embedding `σ`
+with `‖σ u‖ = 1` and `‖σ b‖ = r` the size is `A · m · r`
+(`RingHom.exists_pos_norm_apply_cyclotomic_different_eq_of_norm_eq`), and likewise at an
+infinite place `v` with `v u = 1` and `v b = r`
+(`NumberField.InfinitePlace.exists_pos_apply_cyclotomic_different_generator_of_apply_eq`). In a
 CM field this is the case for a correction `u` with `u · conj u = 1` and a square root `b` of
-`-d`.
+`-d`, with `r = √d`.
 -/
 
 public section
@@ -37,6 +40,28 @@ public section
 open Polynomial
 
 namespace RingHom
+
+/-- At a complex embedding `σ` with `‖σ u‖ = 1` and `‖σ b‖ = r`, the norm of
+`u · Φ′_(n*m)(ζ) · b` is `A · m · r`. The positive factor `A` has absolute logarithm at most
+`∑ |log ‖Φ′_n(w)‖|` over the primitive `n`th roots of unity. Here every prime divisor of `m`
+divides `n`, and the image of `ζ` is primitive of order `n*m`. -/
+theorem exists_pos_norm_apply_cyclotomic_different_eq_of_norm_eq {E : Type*} [Ring E]
+    (σ : E →+* ℂ) {n m : ℕ} {r : ℝ} {u ζ b : E} (hn : n ≠ 0)
+    (hsupport : m.primeFactors ⊆ n.primeFactors) (hζ : IsPrimitiveRoot (σ ζ) (n * m))
+    (hu : ‖σ u‖ = 1) (hb : ‖σ b‖ = r) :
+    ∃ A : ℝ, 0 < A ∧
+      ‖σ (u * (cyclotomic (n * m) E).derivative.eval ζ * b)‖ = A * m * r ∧
+      |Real.log A| ≤ ∑ w ∈ primitiveRoots n ℂ,
+        |Real.log ‖(cyclotomic n ℂ).derivative.eval w‖| := by
+  obtain rfl | hm := eq_or_ne m 0
+  · exact ⟨1, one_pos, by simp, by simp [Finset.sum_nonneg]⟩
+  obtain ⟨A, hA, hder, hlog⟩ := TauCeti.exists_pos_norm_eval_derivative_cyclotomic_mul
+    (mul_ne_zero hn hm) hsupport hζ
+  refine ⟨A, hA, ?_, hlog⟩
+  have hmap : σ ((cyclotomic (n * m) E).derivative.eval ζ) =
+      (cyclotomic (n * m) ℂ).derivative.eval (σ ζ) := by
+    rw [← eval_map_apply, ← derivative_map, map_cyclotomic]
+  simp only [map_mul, norm_mul, hu, one_mul, hb, hmap, hder, mul_comm (m : ℝ) A]
 
 /-- At a complex embedding, the norm of `u · Φ′_(n*m)(ζ) · η`, with `u` a root of unity
 and `η² = D`, is `A · m · √|D|`. The positive factor `A` has absolute logarithm at most
@@ -49,24 +74,10 @@ theorem exists_pos_norm_apply_cyclotomic_different_eq {E : Type*} [Ring E] (σ :
       ‖σ (u * (cyclotomic (n * m) E).derivative.eval ζ * η)‖ = A * m * √|(D : ℝ)| ∧
       |Real.log A| ≤ ∑ w ∈ primitiveRoots n ℂ,
         |Real.log ‖(cyclotomic n ℂ).derivative.eval w‖| := by
-  obtain rfl | hm := eq_or_ne m 0
-  · exact ⟨1, one_pos, by simp, by simp [Finset.sum_nonneg]⟩
-  obtain ⟨A, hA, hder, hlog⟩ := TauCeti.exists_pos_norm_eval_derivative_cyclotomic_mul
-    (mul_ne_zero hn hm) hsupport hζ
   obtain ⟨k, hk, huk⟩ := hu.exists_pow_eq_one
-  have unorm : ‖σ u‖ = 1 := Complex.norm_eq_one_of_pow_eq_one
-    (by simpa using congrArg σ huk) hk.ne'
-  have ηnorm : ‖σ η‖ = √|(D : ℝ)| := by
-    have hsquare : ‖σ η‖ ^ 2 = |(D : ℝ)| := by
-      have h := congrArg (fun x : E ↦ ‖σ x‖) hη
-      simpa only [map_pow, norm_pow, map_intCast, Complex.norm_intCast] using h
-    exact (sq_eq_sq₀ (norm_nonneg _) (Real.sqrt_nonneg _)).mp
-      (hsquare.trans (Real.sq_sqrt (abs_nonneg _)).symm)
-  refine ⟨A, hA, ?_, hlog⟩
-  have hmap : σ ((cyclotomic (n * m) E).derivative.eval ζ) =
-      (cyclotomic (n * m) ℂ).derivative.eval (σ ζ) := by
-    rw [← eval_map_apply, ← derivative_map, map_cyclotomic]
-  simp only [map_mul, norm_mul, unorm, one_mul, ηnorm, hmap, hder, mul_comm (m : ℝ) A]
+  exact σ.exists_pos_norm_apply_cyclotomic_different_eq_of_norm_eq hn hsupport hζ
+    (Complex.norm_eq_one_of_pow_eq_one (by simpa using congrArg σ huk) hk.ne')
+    (σ.norm_apply_eq_sqrt_abs_of_sq_eq_intCast hη)
 
 end RingHom
 
@@ -74,26 +85,21 @@ open NumberField.IsCMField
 
 namespace NumberField.InfinitePlace
 
-/-- At an infinite place `v` with `v u = 1` and `v b = √d`, the product of `u`, a cyclotomic
-derivative at a primitive root of order `n * m`, and `b` has size `A * m * √d`. If `m`
+/-- At an infinite place `v` with `v u = 1` and `v b = r`, the product of `u`, a cyclotomic
+derivative at a primitive root of order `n * m`, and `b` has size `A * m * r`. If `m`
 introduces no new primes, the logarithmic size of `A` is bounded by the sum of absolute
 logarithms of the derivative sizes at level `n`. -/
 theorem exists_pos_apply_cyclotomic_different_generator_of_apply_eq {E : Type*} [Field E]
-    (v : InfinitePlace E) {n m d : ℕ} {ζ u b : E} (hn : n ≠ 0)
+    (v : InfinitePlace E) {n m : ℕ} {r : ℝ} {ζ u b : E} (hn : n ≠ 0)
     (hprimes : m.primeFactors ⊆ n.primeFactors) (hζ : IsPrimitiveRoot ζ (n * m))
-    (hu : v u = 1) (hb : v b = √(d : ℝ)) :
+    (hu : v u = 1) (hb : v b = r) :
     ∃ A : ℝ, 0 < A ∧
-      v (u * (cyclotomic (n * m) E).derivative.eval ζ * b) = A * m * √(d : ℝ) ∧
+      v (u * (cyclotomic (n * m) E).derivative.eval ζ * b) = A * m * r ∧
       |Real.log A| ≤ ∑ w ∈ primitiveRoots n ℂ, |Real.log ‖(cyclotomic n ℂ).derivative.eval w‖| := by
-  obtain rfl | hm := eq_or_ne m 0
-  · exact ⟨1, one_pos, by simp, by simp [Finset.sum_nonneg]⟩
-  have hder : v ((cyclotomic (n * m) E).derivative.eval ζ) =
-      ‖(cyclotomic (n * m) ℂ).derivative.eval (v.embedding ζ)‖ := by
-    rw [← norm_embedding_eq, ← eval_map_apply, ← derivative_map, map_cyclotomic]
-  obtain ⟨A, hA, heq, hlog⟩ := TauCeti.exists_pos_norm_eval_derivative_cyclotomic_mul
-    (mul_ne_zero hn hm) hprimes (hζ.map_of_injective v.embedding.injective)
-  refine ⟨A, hA, ?_, hlog⟩
-  simp only [map_mul, hu, one_mul, hder, heq, hb, mul_comm (m : ℝ) A]
+  simpa only [norm_embedding_eq] using
+    v.embedding.exists_pos_norm_apply_cyclotomic_different_eq_of_norm_eq hn hprimes
+      (hζ.map_of_injective v.embedding.injective) ((v.norm_embedding_eq u).trans hu)
+      ((v.norm_embedding_eq b).trans hb)
 
 /-- At an infinite place of a CM field, the product of a norm-one correction, a cyclotomic
 derivative at a primitive root of order `n * m`, and a square root of `-d` has size
