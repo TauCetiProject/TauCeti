@@ -67,10 +67,12 @@ A character satisfies `χ ^ d = 1` if and only if it is trivial on the `d`-th po
 takes the value `χ⁻¹ v = χ v⁻¹` (`MulChar.inv_apply_coe`), and a finite product of characters
 takes the product of their values (`MulChar.prod_apply_coe`). With values in a domain, the sum of
 a character over a finite commutative monoid `M` is the cast of `#Mˣ` for the trivial character
-and zero otherwise (`MulChar.sum_eq_ite`). A nontrivial character still sums to zero after a
-dilation (`MulChar.sum_apply_mul_eq_zero_of_ne_one`) or, on a finite ring, a translation
-(`MulChar.sum_apply_add_eq_zero_of_ne_one`, `MulChar.sum_apply_sub_eq_zero_of_ne_one`) of its
-argument. A character of a finite field with
+and zero otherwise (`MulChar.sum_eq_ite`). The sum of a nontrivial character also vanishes in a
+commutative semiring with right cancellation by nonzero factors
+(`MulChar.sum_eq_zero_of_ne_one_of_isRightCancelMulZero`). A nontrivial character still sums to
+zero after a dilation (`MulChar.sum_apply_mul_eq_zero_of_ne_one`) or, on a finite ring, a
+translation (`MulChar.sum_apply_add_eq_zero_of_ne_one`, `MulChar.sum_apply_sub_eq_zero_of_ne_one`)
+of its argument. A character of a finite field with
 `q` elements satisfies `χ ^ (q - 1) = 1` (`MulChar.pow_card_sub_one_eq_one`).
 
 With values in a commutative group with zero, an integer power of a character at a unit is the
