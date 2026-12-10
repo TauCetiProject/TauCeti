@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.Base
 public import TauCeti.Combinatorics.SimpleGraph.Reconstruction.NashWilliams
-import Mathlib.Data.Fintype.Perm
 import TauCeti.Combinatorics.SimpleGraph.Counting
 
 /-!
@@ -23,8 +22,8 @@ an edge. Hence `arrowCount G H ⊥ = 0` for every graph `H` edge-hypomorphic to 
 criterion applies.
 
 *Müller.* Every permutation of `V` is a labelled copy of `⊥` in `G`, so
-`G.labelledCopyCount ⊥ = n !`. If `2 * n ! < 2 ^ m`, then the second criterion applies, since `G`
-has at least one automorphism.
+`G.labelledCopyCount ⊥ = n !` (`SimpleGraph.labelledCopyCount_bot`). If `2 * n ! < 2 ^ m`, then
+the second criterion applies, since `G` has at least one automorphism.
 
 *Logarithmic form.* If `n * logb 2 n < m` and `n ≥ 2`, then `n ^ n < 2 ^ m`, and
 `2 * n ! ≤ n ^ n`, so Müller's condition holds. If `n ≤ 1`, then `G` has no edge.
@@ -84,14 +83,8 @@ theorem isEdgeReconstructible_of_card_mul_sub_one_lt {G : SimpleGraph V}
 theorem isEdgeReconstructible_of_two_mul_factorial_lt {G : SimpleGraph V}
     (h : 2 * (Fintype.card V).factorial < 2 ^ G.edgeSet.ncard) :
     G.IsEdgeReconstructible := by
-  classical
   refine isEdgeReconstructible_of_two_mul_labelledCopyCount_lt bot_le ?_
-  -- Every permutation of the vertices is a labelled copy of `⊥` in `G`.
-  have hbot : G.labelledCopyCount (⊥ : SimpleGraph V) = (Fintype.card V).factorial := by
-    rw [labelledCopyCount_eq_natCard_perm,
-      Nat.card_congr (Equiv.subtypeUnivEquiv fun _ => bot_le), Nat.card_eq_fintype_card,
-      Fintype.card_perm]
-  rw [hbot, edgeSet_bot, Set.ncard_empty, Nat.sub_zero]
+  rw [labelledCopyCount_bot, Nat.descFactorial_self, edgeSet_bot, Set.ncard_empty, Nat.sub_zero]
   exact h.trans_le (Nat.le_mul_of_pos_right _ (natCard_iso_self_pos G))
 
 /-- A graph `G` with `n` vertices and `e(G)` edges is edge-reconstructible if
