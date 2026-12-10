@@ -51,6 +51,8 @@ identity from which Ramaré deduces explicit bounds for `∑_{d ≤ D} μ(d) log
 * `TauCeti.selbergRemainder_of_lt_one`, `TauCeti.selbergRemainder_natFloor`,
   `TauCeti.selbergRemainder_one`: `R₂*` vanishes below `1`, is constant on each `[N, N + 1)`, and
   `R₂*(1) = 2γ`.
+* `TauCeti.selbergRemainder_natCast_add_one`: the recurrence
+  `R₂*(N + 1) = R₂*(N) + (Λ * Λ - Λ · log + 2γ)(N + 1)`.
 * `TauCeti.sum_moebius_mul_log_sq_eq_sum_selbergRemainder`:
   `∑_{d ≤ D} μ(d) log² d = ∑_{ℓ ≤ D} μ(ℓ) R₂*(D / ℓ) - 2γ` for `D ≥ 1`.
 * `TauCeti.sum_moebius_mul_log_sq_eq_sum_selbergRemainder_add_sum_moebiusSum`: the hyperbola
@@ -96,15 +98,24 @@ theorem selbergRemainder_of_lt_one (hD : D < 1) : selbergRemainder D = 0 := by
   simp [selbergRemainder, Nat.floor_eq_zero.mpr hD]
 
 /-- `R₂*` at a natural number `N` is the sum over `Finset.Icc 1 N`. -/
-@[simp]
 theorem selbergRemainder_natCast (N : ℕ) :
     selbergRemainder N =
       ∑ d ∈ Icc 1 N, ((Λ * Λ) d - Λ d * Real.log d) + 2 * Real.eulerMascheroniConstant * N := by
   simp [selbergRemainder]
 
 /-- `R₂*` is constant on each `[N, N + 1)`: `R₂*(⌊D⌋₊) = R₂*(D)`. -/
+@[simp]
 theorem selbergRemainder_natFloor (D : ℝ) : selbergRemainder ⌊D⌋₊ = selbergRemainder D := by
   simp [selbergRemainder]
+
+/-- The recurrence of the step function `R₂*`:
+`R₂*(N + 1) = R₂*(N) + (Λ * Λ - Λ · log + 2γ)(N + 1)`. -/
+theorem selbergRemainder_natCast_add_one (N : ℕ) :
+    selbergRemainder (N + 1) =
+      selbergRemainder N +
+        ((Λ * Λ) (N + 1) - Λ (N + 1) * Real.log (N + 1) + 2 * Real.eulerMascheroniConstant) := by
+  rw [← Nat.cast_add_one, selbergRemainder_eq_sum, selbergRemainder_eq_sum, Nat.floor_natCast,
+    Nat.floor_natCast, sum_Icc_succ_top (by omega), Nat.cast_add_one]
 
 /-- `R₂*(1) = 2γ`: both `Λ * Λ` and `Λ · log` vanish at `1`. -/
 @[simp]
@@ -140,8 +151,9 @@ theorem sum_moebius_mul_log_sq_eq_sum_selbergRemainder (hD : 1 ≤ D) :
 `K`,
 `∑_{d ≤ D} μ(d) log² d = -2γ + ∑_{ℓ ≤ D / (K + 1)} μ(ℓ) R₂*(D / ℓ)
   + ∑_{k ≤ K} (Λ * Λ - Λ · log + 2γ)(k) M(D / k) - R₂*(K) M(D / (K + 1))`.
-The Selberg remainder only appears at arguments at least `K + 1`, and the Mertens function only
-at arguments at least `D / (K + 1)`. -/
+The sum over `ℓ ≤ D / (K + 1)` uses the Selberg remainder only at arguments at least `K + 1`,
+and the boundary term uses its value `R₂*(K)`; the Mertens function only appears at arguments at
+least `D / (K + 1)`. -/
 theorem sum_moebius_mul_log_sq_eq_sum_selbergRemainder_add_sum_moebiusSum (hD : 1 ≤ D) (K : ℕ) :
     ∑ d ∈ Icc 1 ⌊D⌋₊, (μ d : ℝ) * Real.log d ^ 2 =
       -(2 * Real.eulerMascheroniConstant) +
