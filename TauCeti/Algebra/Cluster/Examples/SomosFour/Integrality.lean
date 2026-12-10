@@ -192,25 +192,14 @@ theorem eval_one_qsfCoord_self (n : ℕ) :
 noncomputable def initialSeed :
     Seed (CoefficientSystem.trivial ℤ) (Function.Embedding.refl (Fin 4)) 1
       (FractionRing (MvPolynomial (Fin 4) ℤ)) :=
-  Seed.ofLaurentChart (ExchangeData.binary initialExchangeMatrix)
-    (ExchangeData.isNormalized_trivial _)
-    LaurentRing.toPolynomialFractionRing LaurentRing.toPolynomialFractionRing_injective
-
-/-- The initial binary Somos–4 seed is admissible in `FractionRing (MvPolynomial (Fin 4) ℤ)`. -/
-theorem admissible_initialSeed : initialSeed.Admissible := by
-  rw [Seed.admissible_iff]
-  intro k _
-  rw [initialSeed, Seed.ofLaurentChart_state, (ExchangeData.isBinary_binary _).valueAtOne]
-  rw [IsScalarTower.algebraMap_apply ℤ (MvPolynomial (Fin 4) ℤ)
-    (FractionRing (MvPolynomial (Fin 4) ℤ)) 2]
-  exact isUnit_iff_ne_zero.mpr (mt IsFractionRing.to_map_eq_zero_iff.mp
-    (by rw [MvPolynomial.algebraMap_eq, MvPolynomial.C_eq_zero]; decide))
+  Seed.classicalBinary initialExchangeMatrix
 
 /-- The seed obtained from `initialSeed` by `n` cyclic mutations. -/
 noncomputable def seed (n : ℕ) :
     Seed (CoefficientSystem.trivial ℤ) (Function.Embedding.refl (Fin 4)) 1
       (FractionRing (MvPolynomial (Fin 4) ℤ)) :=
-  (Seed.isTotal_admissible.mutationWord ⟨initialSeed, admissible_initialSeed⟩ (cyclicWord n)).val
+  (Seed.isTotal_admissible.mutationWord
+    ⟨initialSeed, Seed.admissible_classicalBinary initialExchangeMatrix⟩ (cyclicWord n)).val
 
 @[simp]
 theorem seed_zero : seed 0 = initialSeed := by
@@ -219,13 +208,15 @@ theorem seed_zero : seed 0 = initialSeed := by
 /-- Mutating `seed n` in direction `(n : Fin 4)` gives `seed (n + 1)`. -/
 theorem isMutation_seed_succ (n : ℕ) : (seed n).IsMutation (n : Fin 4) (seed (n + 1)) := by
   have hs := Seed.isTotal_admissible.isMutation_mutation
-    (Seed.isTotal_admissible.mutationWord ⟨initialSeed, admissible_initialSeed⟩ (cyclicWord n))
+    (Seed.isTotal_admissible.mutationWord
+      ⟨initialSeed, Seed.admissible_classicalBinary initialExchangeMatrix⟩ (cyclicWord n))
     (n : Fin 4)
   simpa [seed, cyclicWord_succ, Seed.IsTotal.mutationWord_append] using hs
 
 /-- `seed n` is reached from `initialSeed` along `cyclicWord n`. -/
 theorem isMutationWord_seed (n : ℕ) : initialSeed.IsMutationWord (cyclicWord n) (seed n) :=
-  Seed.isTotal_admissible.isMutationWord_mutationWord ⟨initialSeed, admissible_initialSeed⟩
+  Seed.isTotal_admissible.isMutationWord_mutationWord
+    ⟨initialSeed, Seed.admissible_classicalBinary initialExchangeMatrix⟩
     (cyclicWord n)
 
 /-- `seed n` is reachable from `initialSeed`. -/
@@ -236,7 +227,7 @@ theorem reachable_seed (n : ℕ) : initialSeed.Reachable (seed n) :=
 mutated along `cyclicWord n`. -/
 theorem seed_state (n : ℕ) :
     (seed n).state = ExchangeData.binary (initialExchangeMatrix.mutationWord (cyclicWord n)) := by
-  rw [(isMutationWord_seed n).state_eq, initialSeed, Seed.ofLaurentChart_state,
+  rw [(isMutationWord_seed n).state_eq, initialSeed, Seed.classicalBinary_state,
     ExchangeData.mutationWord_binary (CoefficientSystem.isNormalized_trivial _)]
 
 /-- The exchange matrix of `seed n` is `exchangeMatrix n`. -/
@@ -303,12 +294,8 @@ theorem seed_coordinate_eq_toFractionRing_qsfCoord (n : ℕ) (i : Fin 4) :
       QsfZero.toFractionRing (Fin 4) (qsfCoord n i) := by
   induction n generalizing i with
   | zero =>
-    rw [seed_zero, qsfCoord_zero, Qsf.val_X, QsfZero.toFractionRing_X,
-      ← LaurentRing.toPolynomialFractionRing_X,
-      ← Seed.laurentChart_ofLaurentChart (ExchangeData.binary initialExchangeMatrix)
-        (ExchangeData.isNormalized_trivial _) LaurentRing.toPolynomialFractionRing
-        LaurentRing.toPolynomialFractionRing_injective]
-    exact (Seed.laurentChart_X initialSeed i).symm
+    rw [seed_zero, initialSeed, Seed.val_classicalBinary_coordinate, qsfCoord_zero, Qsf.val_X,
+      QsfZero.toFractionRing_X]
   | succ n ih =>
     by_cases hi : i = (n : Fin 4)
     · subst hi
@@ -334,7 +321,7 @@ theorem exists_laurentRing_eq_seed_coordinate (n : ℕ) (i : Fin 4) :
       LaurentRing.toPolynomialFractionRing p =
         ((seed n).chart.monomial (Finsupp.single i 1) : FractionRing (MvPolynomial (Fin 4) ℤ)) := by
   obtain ⟨p, hp⟩ := (initialSeed.existsUnique_laurentChart_eq (reachable_seed n) i).exists
-  exact ⟨p, by simpa only [initialSeed, Seed.laurentChart_ofLaurentChart] using hp⟩
+  exact ⟨p, by simpa only [initialSeed, Seed.laurentChart_classicalBinary] using hp⟩
 
 /-- For every `n`, `rational n` equals the integer evaluation at `1` of a Laurent polynomial in
 `LaurentRing ℤ (Fin 4)`. -/
