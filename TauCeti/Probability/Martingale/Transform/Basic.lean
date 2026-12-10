@@ -23,8 +23,8 @@ initial value and each `v j` on the `j`-th martingale difference. In application
 at time `a`, or at the tail σ-algebra, and `v` is predictable: the orbits `ω ↦ v j ω x` are strongly
 measurable at time `j - 1`. Only the orbits are assumed measurable, never the operator-valued maps
 themselves, and the essential bounds `‖v j ω x‖ ≤ C ‖x‖` may have an exceptional null set
-depending on `x`. Changing the coefficients on such null sets changes the transform only on a null
-set.
+depending on `x`. Changing the coefficients on such null sets changes the transform of an almost
+everywhere strongly measurable process only on a null set.
 
 The transform is linear in the process and local: it commutes with indicators of sets. Starting
 earlier while the process is constant, or continuing after it has become constant, leaves it
@@ -56,7 +56,8 @@ differences are orthogonal to such fields.
   almost everywhere equal transforms.
 * `TauCeti.martingaleTransform_eq_of_constant_before`,
   `TauCeti.martingaleTransform_eq_of_constant_after`: padding by zero differences does not change
-  the transform.
+  the transform; `TauCeti.martingaleTransform_ae_eq_of_constant_before` and
+  `TauCeti.martingaleTransform_ae_eq_of_constant_after` are the almost everywhere versions.
 * `TauCeti.integral_martingaleTransform_adjoint_pairing`,
   `TauCeti.integral_martingaleTransform_adjoint_pairing_of_memLp`: the adjoint pairing.
 
@@ -192,6 +193,24 @@ theorem martingaleTransform_eq_of_constant_after {ω : Ω} (hbn : b ≤ n)
     clm_apply_sub_eq_zero_of_constant hf ?_).symm
   simp only [mem_Ioc] at hj hjb ⊢
   omega
+
+/-- **Padding before the start, almost everywhere.** If the process is almost everywhere equal to
+its value at time `a` at each time from `b` to `a`, the transforms started at `b` and at `a` agree
+almost everywhere. -/
+theorem martingaleTransform_ae_eq_of_constant_before (hba : b ≤ a)
+    (hf : ∀ j ∈ Icc b a, f j =ᵐ[μ] f a) :
+    martingaleTransform z v b f n =ᵐ[μ] martingaleTransform z v a f n := by
+  filter_upwards [(Filter.eventually_all_finset _).2 hf] with ω hω
+  exact martingaleTransform_eq_of_constant_before hba hω
+
+/-- **Padding after the end, almost everywhere.** If the process is almost everywhere equal to its
+value at time `b` at each time from `b` to `n`, the transform at time `n` equals the transform at
+time `b` almost everywhere. -/
+theorem martingaleTransform_ae_eq_of_constant_after (hbn : b ≤ n)
+    (hf : ∀ j ∈ Icc b n, f j =ᵐ[μ] f b) :
+    martingaleTransform z v a f n =ᵐ[μ] martingaleTransform z v a f b := by
+  filter_upwards [(Filter.eventually_all_finset _).2 hf] with ω hω
+  exact martingaleTransform_eq_of_constant_after hbn hω
 
 /-- A property of the starting time and of the times `a < j ≤ n` holds at each previous time
 `j - 1` of the window. -/
