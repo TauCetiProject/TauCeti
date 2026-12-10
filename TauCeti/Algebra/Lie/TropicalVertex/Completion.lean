@@ -43,27 +43,7 @@ section Construction
 variable {R Γ Λ : Type*} [CommRing R] [AddCommMonoid Γ] [AddCommMonoid Λ]
 variable (d : PositiveDegrees Γ) (ρ : Γ →+ Λ) (Q : AddSubmonoid Γ)
 
-section LieAction
-
-variable [Fact (d.monoid ≤ Q)]
-
-/-- The Lie action of logarithmic fields on the coefficient algebra. -/
-scoped instance : LieRingModule (tropicalVertexLieAlgebra R d ρ) R[Q] :=
-  LieRingModule.compLieHom _ (action d ρ Q Fact.out)
-
-/-- The logarithmic action is linear over the coefficient ring. -/
-scoped instance : LieModule R (tropicalVertexLieAlgebra R d ρ) R[Q] :=
-  LieModule.compLieHom _ (action d ρ Q Fact.out)
-
-/-- The Lie bracket with a coefficient evaluates the corresponding logarithmic derivation. -/
-@[simp]
-theorem lie_eq_action (x : tropicalVertexLieAlgebra R d ρ) (a : R[Q]) :
-    ⁅x, a⁆ = action d ρ Q Fact.out x a := (rfl)
-
-/-- Logarithmic fields satisfy the Leibniz rule on the coefficient algebra. -/
-scoped instance : IsDerivationAction (tropicalVertexLieAlgebra R d ρ) R[Q] where
-  lie_mul x a b := by simp [Derivation.leibniz, mul_comm]
-
+variable [Fact (d.monoid ≤ Q)] in
 /-- Lie filtration orders and coefficient filtration orders add under the logarithmic action. -/
 scoped instance : IsFiltrationRaising d (grading (R := R) d ρ)
     ((d.coefficientFiltration Q R).toSubmodule R) where
@@ -88,14 +68,6 @@ scoped instance : IsFiltrationRaising d (grading (R := R) d ρ)
         simp
     · intro x y hx hy
       simpa only [map_add, add_apply] using Submodule.add_mem _ hx hy
-
-end LieAction
-
-variable [Algebra ℚ R] in
-/-- The rational Lie algebra uses the restricted scalar action of the coefficient algebra. -/
-scoped instance instRatLieAlgebra : LieAlgebra ℚ (tropicalVertexLieAlgebra R d ρ) where
-  lie_smul r x y := by
-    rw [← smul_one_smul R r y, lie_smul, smul_one_smul]
 
 section BCH
 

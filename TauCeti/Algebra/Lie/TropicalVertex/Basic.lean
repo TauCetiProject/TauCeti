@@ -25,6 +25,9 @@ The algebra is realized faithfully on a monoid algebra with independent exponent
 variables. The field `z^n ∂_m` has exponent `(n, ρ n)` there and its character acts on the
 tangent variable. Thus each character can be recovered even when the spatial map is zero.
 
+Use `open scoped TauCeti.TropicalVertex` for the Lie algebra structure over `ℚ` when `R`
+is a `ℚ`-algebra.
+
 Adapted from [Mei](https://github.com/yuma-mizuno-lean/Mei),
 `Mei/Algebra/Lie/Logarithmic/Basic.lean` and `Mei/Algebra/Lie/Logarithmic/Grading.lean`,
 commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
@@ -147,6 +150,12 @@ def tropicalVertexLieAlgebra (R : Type*) [CommRing R] (d : PositiveDegrees Γ) (
 namespace TropicalVertex
 
 variable (d : PositiveDegrees Γ) (ρ : Γ →+ Λ)
+
+variable [Algebra ℚ R] in
+/-- The rational Lie algebra uses the restricted scalar action of the coefficient algebra. -/
+scoped instance instRatLieAlgebra : LieAlgebra ℚ (tropicalVertexLieAlgebra R d ρ) where
+  lie_smul r x y := by
+    rw [← smul_one_smul R r y, lie_smul, smul_one_smul]
 
 /-- The logarithmic field with the indicated homogeneous degree and character. -/
 def single (n : Γ) : characters d ρ R n →ₗ[R] tropicalVertexLieAlgebra R d ρ :=

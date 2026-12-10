@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Lie.Derivation.Action
 public import TauCeti.Algebra.Lie.TropicalVertex.Basic
 public import Mathlib.Algebra.MonoidAlgebra.Grading
 
@@ -16,6 +17,9 @@ A homogeneous logarithmic field acts on `R[Q]` by evaluating its character on th
 direction of an exponent, given by restricting `ρ` to `Q`.
 In particular the action on the positive monoid algebra can have a kernel. The action is a Lie
 homomorphism and a field of degree `n` shifts each coefficient by `n`.
+
+Use `open scoped TauCeti.TropicalVertex` with `[Fact (d.monoid ≤ Q)]` to select the
+Lie module action on `R[Q]`.
 
 Adapted from [Mei](https://github.com/yuma-mizuno-lean/Mei),
 `Mei/Algebra/Lie/Logarithmic/Coefficient.lean` at commit `b8e87a259d4a511370e5f8365cc9bc604614d979`
@@ -101,6 +105,29 @@ def action (hQ : d.monoid ≤ Q) :
         obtain ⟨m', hm'⟩ := (mem_grading_iff d ρ).mp y.property
         rw [← hm']
         exact actionLinear_lie_single d ρ Q hQ n n' m m'
+
+section LieAction
+
+variable [Fact (d.monoid ≤ Q)]
+
+/-- The Lie action of logarithmic fields on the coefficient algebra. -/
+scoped instance : LieRingModule (tropicalVertexLieAlgebra R d ρ) R[Q] :=
+  LieRingModule.compLieHom _ (action d ρ Q Fact.out)
+
+/-- The logarithmic action is linear over the coefficient ring. -/
+scoped instance : LieModule R (tropicalVertexLieAlgebra R d ρ) R[Q] :=
+  LieModule.compLieHom _ (action d ρ Q Fact.out)
+
+/-- The Lie bracket with a coefficient evaluates the corresponding logarithmic derivation. -/
+@[simp]
+theorem lie_eq_action (x : tropicalVertexLieAlgebra R d ρ) (a : R[Q]) :
+    ⁅x, a⁆ = action d ρ Q Fact.out x a := (rfl)
+
+/-- Logarithmic fields satisfy the Leibniz rule on the coefficient algebra. -/
+scoped instance : IsDerivationAction (tropicalVertexLieAlgebra R d ρ) R[Q] where
+  lie_mul x a b := by simp [Derivation.leibniz, mul_comm]
+
+end LieAction
 
 /-- A homogeneous field acts as the monomial derivation of its character pulled back to `Q`. -/
 theorem action_single_of_mem (hQ : d.monoid ≤ Q) {n : Γ} (hn : n ∈ Q)
