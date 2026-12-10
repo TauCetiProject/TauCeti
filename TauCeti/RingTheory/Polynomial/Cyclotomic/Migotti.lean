@@ -25,9 +25,9 @@ For `j < p`, the exponents `p i + q j` are pairwise distinct, so `A` and `B` hav
 ## Main statements
 
 * `Polynomial.cyclotomic_mul_mul_X_pow_sub_one`: the product formula
-  `Φ_{pq} (X^p - 1) (X^q - 1) = (X^{pq} - 1) (X - 1)` over every commutative ring.
+  `Φ_{pq} (X^p - 1) (X^q - 1) = (X^{pq} - 1) (X - 1)` over every ring.
 * `Polynomial.X_pow_mul_cyclotomic_mul_eq_sub`: the decomposition
-  `X^{pq} Φ_{pq} = X^{pq} A - B` over every commutative ring.
+  `X^{pq} Φ_{pq} = X^{pq} A - B` over every ring.
 * `Polynomial.coeff_cyclotomic_mul_mem`: **Migotti's theorem**, for primes `p` and `q` every
   coefficient of `Φ_{pq}` in `ℤ[X]` lies in `{-1, 0, 1}`.
 
@@ -43,49 +43,48 @@ open Finset
 namespace Polynomial
 
 /-- **The product formula for `Φ_{pq}`**: for distinct primes `p` and `q`,
-`Φ_{pq} (X^p - 1) (X^q - 1) = (X^{pq} - 1) (X - 1)` over every commutative ring. -/
+`Φ_{pq} (X^p - 1) (X^q - 1) = (X^{pq} - 1) (X - 1)` over every ring. -/
 theorem cyclotomic_mul_mul_X_pow_sub_one {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p ≠ q)
-    (R : Type*) [CommRing R] :
+    (R : Type*) [Ring R] :
     cyclotomic (p * q) R * ((X ^ p - 1) * (X ^ q - 1)) = (X ^ (p * q) - 1) * (X - 1) := by
+  -- the identity in `ℤ[X]` maps to every ring
+  suffices h : cyclotomic (p * q) ℤ * ((X ^ p - 1) * (X ^ q - 1)) =
+      (X ^ (p * q) - 1) * (X - 1) by
+    simpa only [map_mul, map_sub, map_one, map_pow, coe_mapRingHom, map_X, map_cyclotomic] using
+      congrArg (mapRingHom (Int.castRingHom R)) h
   have : Fact p.Prime := ⟨hp⟩
   have hqp : ¬ q ∣ p := fun h ↦ hpq ((Nat.prime_dvd_prime_iff_eq hq hp).mp h).symm
-  have h1 := cyclotomic_expand_eq_cyclotomic_mul hq hqp R
-  have h2 := congrArg (expand R q) (cyclotomic_prime_mul_X_sub_one R p)
+  have h1 := cyclotomic_expand_eq_cyclotomic_mul hq hqp ℤ
+  have h2 := congrArg (expand ℤ q) (cyclotomic_prime_mul_X_sub_one ℤ p)
   simp only [map_mul, map_sub, map_one, map_pow, expand_X, h1] at h2
-  have h3 := cyclotomic_prime_mul_X_sub_one R p
+  have h3 := cyclotomic_prime_mul_X_sub_one ℤ p
   rw [← pow_mul, mul_comm q p] at h2
-  linear_combination (X - 1) * h2 - (cyclotomic (p * q) R * (X ^ q - 1)) * h3
-
-/-- The sum of the monomials `X^{p i + q j}` over a product of two finite sets of indices is the
-product of the two geometric sums in `X^p` and `X^q`. -/
-theorem sum_product_X_pow_mul_add_mul {R : Type*} [Semiring R] (p q : ℕ)
-    (s t : Finset ℕ) :
-    ∑ x ∈ s ×ˢ t, (X : R[X]) ^ (p * x.1 + q * x.2) =
-      (∑ i ∈ s, (X ^ p) ^ i) * ∑ j ∈ t, (X ^ q) ^ j := by
-  simp only [sum_mul_sum, sum_product, pow_add, pow_mul]
+  linear_combination (X - 1) * h2 - (cyclotomic (p * q) ℤ * (X ^ q - 1)) * h3
 
 /-- **The decomposition of `Φ_{pq}`**: for primes `p` and `q` with
 `(p - 1) * (q - 1) = r * p + s * q` (this forces `p ≠ q`), `X^{pq} Φ_{pq} = X^{pq} A - B` over
-every commutative ring,
-where `A` is the sum of `X^{p i + q j}` for `i ≤ r`, `j ≤ s`, and `B` is the sum of
+every ring, where `A` is the sum of `X^{p i + q j}` for `i ≤ r`, `j ≤ s`, and `B` is the sum of
 `X^{p i + q j}` for `r < i < q`, `s < j < p`. -/
 theorem X_pow_mul_cyclotomic_mul_eq_sub {p q r s : ℕ} (hp : p.Prime) (hq : q.Prime)
-    (hrs : (p - 1) * (q - 1) = r * p + s * q) (R : Type*) [CommRing R] :
+    (hrs : (p - 1) * (q - 1) = r * p + s * q) (R : Type*) [Ring R] :
     X ^ (p * q) * cyclotomic (p * q) R =
       X ^ (p * q) * ∑ x ∈ range (r + 1) ×ˢ range (s + 1), X ^ (p * x.1 + q * x.2) -
         ∑ x ∈ Ico (r + 1) q ×ˢ Ico (s + 1) p, X ^ (p * x.1 + q * x.2) := by
-  -- `p ∣ (p - 1) * (p - 1)` fails, so `p ≠ q`
-  have hpq : p ≠ q := by
-    intro h
-    rw [← h] at hrs
-    have hdvd : p ∣ (p - 1) * (p - 1) := ⟨r + s, by rw [hrs]; ring⟩
-    have := Nat.le_of_dvd (by have := hp.two_le; omega) ((hp.dvd_mul.mp hdvd).elim id id)
-    have := hp.pos
-    omega
-  -- `r p + s q + p + q = p q + 1`, so `r < q` and `s < p`
+  -- the identity in `ℤ[X]` maps to every ring
+  suffices h : X ^ (p * q) * cyclotomic (p * q) ℤ =
+      X ^ (p * q) * ∑ x ∈ range (r + 1) ×ˢ range (s + 1), X ^ (p * x.1 + q * x.2) -
+        ∑ x ∈ Ico (r + 1) q ×ˢ Ico (s + 1) p, X ^ (p * x.1 + q * x.2) by
+    simpa only [map_mul, map_sub, map_pow, map_sum, coe_mapRingHom, map_X, map_cyclotomic] using
+      congrArg (mapRingHom (Int.castRingHom R)) h
+  -- `r p + s q + p + q = p q + 1`, so `p ≠ q`, `r < q` and `s < p`
   have key : p * (r + 1) + q * (s + 1) = p * q + 1 := by
     zify [hp.one_le, hq.one_le] at hrs ⊢
     linear_combination -hrs
+  have hpq : p ≠ q := by
+    intro h
+    rw [← h] at key
+    have hdvd : p ∣ p * p + 1 := by rw [← key]; exact ⟨r + 1 + (s + 1), by ring⟩
+    exact hp.one_lt.ne' (Nat.dvd_one.mp ((Nat.dvd_add_right (dvd_mul_right p p)).mp hdvd))
   have hrq : r + 1 ≤ q := by
     by_contra! h
     have h' : q + 1 ≤ r + 1 := h
@@ -94,20 +93,23 @@ theorem X_pow_mul_cyclotomic_mul_eq_sub {p q r s : ℕ} (hp : p.Prime) (hq : q.P
     by_contra! h
     have h' : p + 1 ≤ s + 1 := h
     nlinarith [Nat.mul_le_mul_left q h', Nat.zero_le (p * r), hp.two_le, hq.two_le]
-  rw [sum_product_X_pow_mul_add_mul, sum_product_X_pow_mul_add_mul, ← sub_eq_zero,
+  have hprod (a b : Finset ℕ) : ∑ x ∈ a ×ˢ b, (X : ℤ[X]) ^ (p * x.1 + q * x.2) =
+      (∑ i ∈ a, (X ^ p) ^ i) * ∑ j ∈ b, (X ^ q) ^ j := by
+    simp only [sum_mul_sum, sum_product, pow_add, pow_mul]
+  rw [hprod, hprod, ← sub_eq_zero,
     ← ((monic_X_pow_sub_one hp.ne_zero).mul (monic_X_pow_sub_one hq.ne_zero)).mul_left_eq_zero_iff]
-  have hΦ := cyclotomic_mul_mul_X_pow_sub_one hp hq hpq R
-  have h1 := geom_sum_mul (X ^ p : R[X]) (r + 1)
-  have h2 := geom_sum_mul (X ^ q : R[X]) (s + 1)
-  have h3 := geom_sum_Ico_mul (X ^ p : R[X]) hrq
-  have h4 := geom_sum_Ico_mul (X ^ q : R[X]) hsp
-  have h5 : ((X : R[X]) ^ p) ^ q = X ^ (p * q) := (pow_mul _ _ _).symm
-  have h6 : ((X : R[X]) ^ q) ^ p = X ^ (p * q) := by rw [← pow_mul, mul_comm]
-  have h7 : ((X : R[X]) ^ p) ^ (r + 1) * (X ^ q) ^ (s + 1) = X ^ (p * q) * X := by
+  have hΦ := cyclotomic_mul_mul_X_pow_sub_one hp hq hpq ℤ
+  have h1 := geom_sum_mul (X ^ p : ℤ[X]) (r + 1)
+  have h2 := geom_sum_mul (X ^ q : ℤ[X]) (s + 1)
+  have h3 := geom_sum_Ico_mul (X ^ p : ℤ[X]) hrq
+  have h4 := geom_sum_Ico_mul (X ^ q : ℤ[X]) hsp
+  have h5 : ((X : ℤ[X]) ^ p) ^ q = X ^ (p * q) := (pow_mul _ _ _).symm
+  have h6 : ((X : ℤ[X]) ^ q) ^ p = X ^ (p * q) := by rw [← pow_mul, mul_comm]
+  have h7 : ((X : ℤ[X]) ^ p) ^ (r + 1) * (X ^ q) ^ (s + 1) = X ^ (p * q) * X := by
     rw [← pow_mul, ← pow_mul, ← pow_add, key, pow_succ]
-  set N : R[X] := X ^ (p * q)
-  set a : R[X] := (X ^ p) ^ (r + 1)
-  set b : R[X] := (X ^ q) ^ (s + 1)
+  set N : ℤ[X] := X ^ (p * q)
+  set a : ℤ[X] := (X ^ p) ^ (r + 1)
+  set b : ℤ[X] := (X ^ q) ^ (s + 1)
   linear_combination N * hΦ - N * ((∑ j ∈ range (s + 1), (X ^ q) ^ j) * (X ^ q - 1)) * h1 -
     N * (a - 1) * h2 + (∑ j ∈ Ico (s + 1) p, (X ^ q) ^ j) * (X ^ q - 1) * h3 +
     ((X ^ p) ^ q - a) * h4 + ((X ^ q) ^ p - b) * h5 + (N - a) * h6 - (N - 1) * h7
