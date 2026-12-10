@@ -1035,6 +1035,21 @@ theorem isSectionClassicalElliptic_smul_iff {c : ℂ} (hc : c ≠ 0) :
     IsSectionClassicalElliptic m (c • P) ↔ IsSectionClassicalElliptic m P :=
   forall_congr' fun _ ↦ isSectionClassicalEllipticAt_smul_iff hc
 
+/-- A linear combination `a P + b Q` of operators of order `m` is elliptic exactly when the same
+combination `a σ_m(P)(x, ξ) + b σ_m(Q)(x, ξ)` of their principal symbols is bijective at every
+nonzero covector. With `a = 1 - τ` and `b = τ`, this is the ellipticity of the straight-line
+homotopy from `P` to `Q`. -/
+theorem isSectionClassicalElliptic_smul_add_smul_iff
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m) (a b : ℂ) :
+    IsSectionClassicalElliptic m (a • P + b • Q) ↔
+      ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
+        Function.Bijective (a • sectionClassicalPrincipalSymbol m P x ξ +
+          b • sectionClassicalPrincipalSymbol m Q x ξ) := by
+  simp only [isSectionClassicalElliptic_iff, isSectionClassicalEllipticAt_iff,
+    sectionClassicalPrincipalSymbol_add (Submodule.smul_mem _ a hP) (Submodule.smul_mem _ b hQ),
+    sectionClassicalPrincipalSymbol_smul hP, sectionClassicalPrincipalSymbol_smul hQ]
+
 /-- **Ellipticity forces equal ranks.** Over a manifold of positive dimension, if `P : Γ(E) → Γ(F)`
 is elliptic at some point, then `E` and `F` have the same rank: the principal symbol at a nonzero
 covector is a linear isomorphism between the fibres. -/

@@ -7,11 +7,6 @@ module
 
 public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Analysis.Normed.Module.Connected
-import Mathlib.Analysis.Convex.Contractible
-import Mathlib.Analysis.Convex.PathConnected
-import Mathlib.Analysis.LocallyConvex.Separation
-import Mathlib.Analysis.Normed.Module.Convex
-import Mathlib.LinearAlgebra.Dimension.Constructions
 import TauCeti.AlgebraicTopology.Sphere.SimplyConnected
 import TauCeti.Analysis.LocallyConvex.Separation
 import TauCeti.Analysis.Normed.Module.Ball
@@ -115,12 +110,9 @@ theorem isPathConnected_compl_union_of_convex_of_isClosed_of_isBounded
     · exact hs₁.trans (closedBall_subset_closedBall ((le_max_left R₁ R₂).trans (le_max_right 0 _)))
     · exact ht₁.trans (closedBall_subset_closedBall ((le_max_right R₁ R₂).trans (le_max_right 0 _)))
   obtain ⟨u₀, hu₀⟩ := exists_ne (0 : E)
-  let p₀ : E := ((R + 1) / ‖u₀‖) • u₀
-  have hp₀R : p₀ ∈ (closedBall (0 : E) R)ᶜ := by
-    rw [mem_compl_iff, mem_closedBall_zero_iff, not_le, norm_smul,
-      Real.norm_of_nonneg (by positivity), div_mul_cancel₀ _ (norm_ne_zero_iff.mpr hu₀)]
-    linarith
-  refine ⟨p₀, hRU hp₀R, fun z hz => ?_⟩
+  obtain ⟨T₀, -, hp₀R⟩ :=
+    exists_pos_add_smul_notMem_closedBall (0 : E) 0 (norm_ne_zero_iff.mpr hu₀) R
+  refine ⟨_, hRU hp₀R, fun z hz => ?_⟩
   rw [mem_compl_iff, mem_union, not_or] at hz
   obtain ⟨f₁, c₁, hfz₁, hfc₁⟩ := geometric_hahn_banach_point_closed hs hs_closed hz.1
   obtain ⟨f₂, c₂, hfz₂, hfc₂⟩ := geometric_hahn_banach_point_closed ht ht_closed hz.2
@@ -140,7 +132,7 @@ theorem isPathConnected_compl_union_of_convex_of_isClosed_of_isBounded
     exact ⟨add_smul_notMem_of_linearMap_lt (fun y hy => hfz₁.trans (hfc₁ y hy)) hv_f₁ hτ0,
       add_smul_notMem_of_linearMap_lt (fun y hy => hfz₂.trans (hfc₂ y hy)) hv_f₂ hτ0⟩
   exact ((hjoin_ray.trans ((isPathConnected_compl_closedBall h 0 R).joinedIn
-    (z + T • v) hzT_R p₀ hp₀R |>.mono hRU)).symm)
+    (z + T • v) hzT_R _ hp₀R |>.mono hRU)).symm)
 
 /-- **The exterior of a union of two closed balls is path-connected** in a real normed space of
 dimension at least two. -/

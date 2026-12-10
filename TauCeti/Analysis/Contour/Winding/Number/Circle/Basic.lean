@@ -6,7 +6,6 @@ Authors: Claude, Chris Birkbeck
 module
 
 public import TauCeti.Analysis.Contour.Curve.Circle.Basic
-public import TauCeti.Analysis.Contour.Curve.Reparam
 public import TauCeti.Analysis.Contour.Winding.Number.Basic
 public import Mathlib.Analysis.Complex.CauchyIntegral
 import TauCeti.Analysis.Contour.LogDerivFTC
@@ -316,9 +315,7 @@ theorem windingNumber_const_mul_exp {c : ℂ} (hc : c ≠ 0) (k : ℤ) :
       windingNumber_const_mul (γ := circleMap 0 1 ∘ fun s : ℝ => (2 * Real.pi * k) * s + 0)
         (a := 0) (b := 1) (z₀ := 0) hc
   rw [hcurve, hscale,
-    windingNumber_comp_mul_add (fun u _ => differentiable_circleMap 0 1 u)
-      (Complex.continuous_deriv_circleMap 0 1).continuousOn
-      (fun _ _ => circleMap_ne_center one_ne_zero),
+    windingNumber_comp_mul_add,
     windingNumber_circleMap_center one_ne_zero]
   have hpi : (Real.pi : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr Real.pi_ne_zero
   push_cast

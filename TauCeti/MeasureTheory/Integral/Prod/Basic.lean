@@ -18,6 +18,8 @@ import TauCeti.MeasureTheory.Measure.Prod
 
 Small pieces of product-measure theory with no `L²` or inner-product content.
 
+* `MeasureTheory.lintegral_prod_mul_le` bounds the lower integral of a separated product
+  of finite-valued nonnegative factors without assuming measurability.
 * `TauCeti.ae_of_ae_fst` / `TauCeti.ae_of_ae_snd` transfer an a.e. statement about one factor to the
   product measure, along `Measure.quasiMeasurePreserving_fst` / `_snd`.
 * `TauCeti.integral_integral_eq_integral_prod` is Fubini's theorem `∫ x, ∫ y, F (x, y) ∂ν ∂μ =
@@ -34,6 +36,11 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   truncating relation is jointly measurable, and
   `TauCeti.aestronglyMeasurable_setIntegral_of_measurableSet` is its Bochner form for a jointly
   measurable integrand, such as the retarded Duhamel integral `t ↦ ∫_{s < t} K t s ds`.
+* `TauCeti.measurable_setLIntegral_closedBall`: for a measurable `g` on `X × X`, the integral of
+  `g (x, ·)` over `closedBall x t` is measurable in `x`.
+* `MeasureTheory.Integrable.integral_norm_mul_mul_prod_le`: the integrated norm of a separated
+  product `k z.1 * g z.2` times an a.e. bounded weight is at most the weight bound times the
+  product of the integrated norms of the factors.
 * `TauCeti.lintegral_mul_setLIntegral_eq` exchanges a weighted integral of set integrals over an
   arbitrary parameter measure with the corresponding integral over the sections of the truncating
   relation.
@@ -66,7 +73,7 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
 * `MeasureTheory.Measure.ae_nonneg_integral_prod_right` preserves a.e. nonnegativity in the
   second marginal.
 * `MeasureTheory.Measure.integrable_mul_comp_snd_of_integrable_marginal_mul` derives integrability
-  of an a.e. nonnegative, a.e.-strongly measurable function times an a.e.-measurable second-factor
+  of an a.e. nonnegative, a.e.-strongly measurable function times an arbitrary second-factor
   weight from integrability of its weighted marginal, assuming a.e. integrable sections.
 * `TauCeti.enorm_integral_setIntegral_le_lintegral_lintegral` bounds an iterated integral
   truncated to a region `s ∈ S t` (such as `s < t`) by the iterated integral of the norm, as used
@@ -111,7 +118,26 @@ public section
 
 namespace MeasureTheory
 
-open scoped ENNReal
+open scoped ENNReal NNReal
+
+/-- The lower integral of a separated product of two `ℝ≥0`-valued factors is at most
+ the product of their lower integrals, without assuming the factors are measurable. -/
+theorem lintegral_prod_mul_le {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+    (μ : Measure X) (ν : Measure Y) [SFinite μ] [SFinite ν] (f : X → ℝ≥0) (g : Y → ℝ≥0) :
+    ∫⁻ z, (f z.1 : ℝ≥0∞) * (g z.2 : ℝ≥0∞) ∂μ.prod ν ≤
+      (∫⁻ x, (f x : ℝ≥0∞) ∂μ) * ∫⁻ y, (g y : ℝ≥0∞) ∂ν := by
+  by_cases hf : (∫⁻ x, (f x : ℝ≥0∞) ∂μ) = 0
+  · rw [← lintegral_prod_swap (fun z : X × Y => (f z.1 : ℝ≥0∞) * (g z.2 : ℝ≥0∞)),
+      hf, zero_mul]
+    refine (lintegral_prod_le _).trans ?_
+    simp only [Prod.swap_prod_mk, lintegral_mul_const' _ (fun x => (f x : ℝ≥0∞))
+      ENNReal.coe_ne_top, hf, zero_mul, lintegral_zero, le_refl]
+  · by_cases hg : (∫⁻ y, (g y : ℝ≥0∞) ∂ν) = ∞
+    · simp [hg, hf]
+    · refine (lintegral_prod_le _).trans ?_
+      rw [← lintegral_mul_const' _ _ hg]
+      exact lintegral_mono fun x =>
+        (lintegral_const_mul' (f x) (fun y => (g y : ℝ≥0∞)) ENNReal.coe_ne_top).le
 
 /-- Averaging a nonnegative test over a family of maps leaves its integral unchanged if the maps
 are measure preserving for almost every parameter under the averaging probability measure. -/
@@ -462,20 +488,30 @@ theorem _root_.MeasureTheory.Measure.ae_nonneg_integral_prod_right
   exact integral_nonneg_of_ae hy
 
 /-- An a.e. nonnegative, a.e. strongly measurable product function with a.e. integrable sections
-becomes integrable when multiplied by an a.e.-measurable second-factor weight if its weighted
-second marginal is integrable. -/
+becomes integrable when multiplied by an arbitrary (not necessarily measurable) second-factor
+weight if its weighted second marginal is integrable. -/
 theorem _root_.MeasureTheory.Measure.integrable_mul_comp_snd_of_integrable_marginal_mul
     (μ : Measure α) (ν : Measure β)
     [SFinite μ] [SFinite ν] {g : α × β → ℝ} {w : β → ℝ}
     (hnonneg : 0 ≤ᵐ[μ.prod ν] g) (hg : AEStronglyMeasurable g (μ.prod ν))
     (hsections : ∀ᵐ y ∂ν, Integrable (fun x ↦ g (x, y)) μ)
-    (hw : AEMeasurable w ν)
     (hmarg : Integrable (fun y ↦ (∫ x, g (x, y) ∂μ) * w y) ν) :
     Integrable (fun p ↦ g p * w p.2) (μ.prod ν) := by
   let b : β → ℝ := fun y ↦ ∫ x, g (x, y) ∂μ
-  have hmeas : AEStronglyMeasurable (fun p ↦ g p * w p.2) (μ.prod ν) :=
-    hg.mul
-      (hw.aestronglyMeasurable.comp_quasiMeasurePreserving quasiMeasurePreserving_snd)
+  -- `w` is a.e. measurable where `b ≠ 0` (recover it from `b * w`), and `g` vanishes a.e. where
+  -- `b = 0`, so `g * w ∘ snd` is a.e. strongly measurable
+  have hbm : AEStronglyMeasurable (fun p : α × β ↦ b p.2) (μ.prod ν) :=
+    hg.prod_swap.integral_prod_right'.comp_quasiMeasurePreserving quasiMeasurePreserving_snd
+  have hbw : AEStronglyMeasurable (fun p : α × β ↦ b p.2 * w p.2) (μ.prod ν) :=
+    hmarg.aestronglyMeasurable.comp_quasiMeasurePreserving quasiMeasurePreserving_snd
+  have hmeas : AEStronglyMeasurable (fun p ↦ g p * w p.2) (μ.prod ν) := by
+    refine ((hg.mul hbw).mul hbm.aemeasurable.inv.aestronglyMeasurable).congr ?_
+    filter_upwards [Measure.ae_eq_zero_of_marginal_right_eq_zero μ ν hnonneg hg hsections]
+      with p hp
+    simp only [Pi.mul_apply, Pi.inv_apply]
+    by_cases hb : b p.2 = 0
+    · simp [hp hb]
+    · field_simp
   apply (integrable_prod_iff' hmeas).2
   constructor
   · filter_upwards [hsections] with y hy
@@ -521,7 +557,7 @@ theorem integrable_prod_restrict_of_continuous [TopologicalSpace α] [Topologica
 /-- If `P` is a.e.-strongly measurable and bounded in norm by `C` on `s ×ˢ t`, `μ s` is finite, and
 `h` is integrable on `t`, then `(x, y) ↦ P x y * h y` is integrable for `μ|_s × ν|_t`. This is the
 domination used to exchange the order of integration in `∫_s ∫_t P x y * h y dy dx`. -/
-theorem integrable_uncurry_mul_of_norm_le [SFinite μ] [SFinite ν] {𝕜 : Type*} [NormedRing 𝕜]
+theorem integrable_uncurry_mul_of_norm_le [SFinite ν] {𝕜 : Type*} [NormedRing 𝕜]
     {P : α → β → 𝕜} {h : β → 𝕜} {s : Set α} {t : Set β} {C : ℝ} (hs : MeasurableSet s)
     (ht : MeasurableSet t) (hμs : μ s ≠ ∞)
     (hP : AEStronglyMeasurable (Function.uncurry P) ((μ.restrict s).prod (ν.restrict t)))
@@ -529,8 +565,9 @@ theorem integrable_uncurry_mul_of_norm_le [SFinite μ] [SFinite ν] {𝕜 : Type
     Integrable (Function.uncurry fun x y ↦ P x y * h y) ((μ.restrict s).prod (ν.restrict t)) := by
   have : IsFiniteMeasure (μ.restrict s) := isFiniteMeasure_restrict.mpr hμs
   have hb : ∀ᵐ p ∂(μ.restrict s).prod (ν.restrict t), ‖Function.uncurry P p‖ ≤ C := by
-    rw [Measure.prod_restrict, ae_restrict_iff' (hs.prod ht)]
-    exact .of_forall fun p hp ↦ hP_le p.1 hp.1 p.2 hp.2
+    filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem hs),
+      Measure.quasiMeasurePreserving_snd.ae (ae_restrict_mem ht)] with p h₁ h₂
+    exact hP_le p.1 h₁ p.2 h₂
   exact (hh.comp_snd (μ.restrict s)).bdd_mul hP hb
 
 /-- If an almost everywhere nonnegative measurable function `G : α × β → ℝ` has integrable
@@ -609,6 +646,24 @@ theorem ae_eq_zero_prod_of_forall_integral_mul_eq_zero {ι : Type*} [Countable �
     exact lintegral_eq_zero_of_ae_eq_zero (by filter_upwards [hy] with t ht; simp [ht])
   filter_upwards [(lintegral_eq_zero_iff' hG.aestronglyMeasurable.eNorm).1 hlin] with z hz
   simpa using hz
+
+section ClosedBall
+
+variable {X : Type*} [PseudoMetricSpace X] [SecondCountableTopology X] [MeasurableSpace X]
+  [OpensMeasurableSpace X]
+
+/-- For a measurable `g` on `X × X` and an s-finite measure `μ`, the integral of `g (x, ·)` over
+`closedBall x t` is measurable in `x`. -/
+theorem measurable_setLIntegral_closedBall {μ : Measure X} [SFinite μ] {g : X × X → ℝ≥0∞}
+    (hg : Measurable g) (t : ℝ) :
+    Measurable fun x => ∫⁻ w in Metric.closedBall x t, g (x, w) ∂μ := by
+  have hm : Measurable fun q : X × X => {q : X × X | dist q.2 q.1 ≤ t}.indicator g q :=
+    hg.indicator (measurableSet_le (measurable_snd.dist measurable_fst) measurable_const)
+  convert hm.lintegral_prod_right' (ν := μ) using 1
+  funext x
+  exact (lintegral_indicator measurableSet_closedBall _).symm
+
+end ClosedBall
 
 section CompactSupport
 
@@ -705,11 +760,14 @@ theorem integrable_indicator_lt_pow_smul {g : ℝ → E} {t : ℝ} {j : ℕ}
 /-- Fubini on the region `t < s < τ`: if `(τ - t)^(j + 1) g(τ)` is integrable on `(t, ∞)`, then
 `s ↦ ∫_s^∞ (τ - s)^j g(τ) dτ` is integrable on `(t, ∞)`, with integral
 `(j + 1)⁻¹ ∫_t^∞ (τ - t)^(j + 1) g(τ) dτ`. -/
-theorem integral_Ioi_integral_Ioi_pow_smul [CompleteSpace E] {g : ℝ → E} {t : ℝ} {j : ℕ}
+theorem integral_Ioi_integral_Ioi_pow_smul {g : ℝ → E} {t : ℝ} {j : ℕ}
     (hg : IntegrableOn (fun τ ↦ (τ - t) ^ (j + 1) • g τ) (Ioi t)) :
     IntegrableOn (fun s ↦ ∫ τ in Ioi s, (τ - s) ^ j • g τ) (Ioi t) ∧
       ∫ s in Ioi t, ∫ τ in Ioi s, (τ - s) ^ j • g τ =
         ((j : ℝ) + 1)⁻¹ • ∫ τ in Ioi t, (τ - t) ^ (j + 1) • g τ := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp [integral_of_not_completeSpace hE]
   set ν := volume.restrict (Ioi t)
   set F : ℝ × ℝ → E := {q : ℝ × ℝ | q.1 < q.2}.indicator fun q ↦ (q.2 - q.1) ^ j • g q.2 with hF
   have hFi : Integrable F (ν.prod ν) := integrable_indicator_lt_pow_smul hg
@@ -798,3 +856,51 @@ theorem integral_integral_skew_product {Z' W' : Type*} [MeasurableSpace Z'] [Mea
 end MeasureTheory
 
 end SkewProduct
+
+section WeightedProduct
+
+namespace MeasureTheory
+
+open scoped NNReal
+
+/-- The integrated norm of a separated product times an a.e. bounded weight is at most the weight
+bound times the product of the integrated norms of the factors. Adapted from
+TauCetiProject/TauCeti#50485 by sqrt-of-2 and from the product-integration step of
+`New.Exchange.norm_poincare_period_sub_le` in
+[grh-lean](https://github.com/lsernau/grh-lean) (revision `72fead1`, Apache 2.0, Copyright 2026
+Anthropic, PBC). -/
+theorem Integrable.integral_norm_mul_mul_prod_le {𝕜 X Y : Type*} [NonUnitalNormedRing 𝕜]
+    [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y}
+    {k : X → 𝕜} (hk : Integrable k μ) {g : Y → 𝕜}
+    (hg : Integrable g ν) {F : X × Y → 𝕜} {B : ℝ≥0}
+    (hB : ∀ᵐ z ∂μ.prod ν, ‖F z‖ ≤ (B : ℝ)) :
+    (∫ z, ‖F z * (k z.1 * g z.2)‖ ∂μ.prod ν) ≤
+      (B : ℝ) * (∫ x, ‖k x‖ ∂μ) * ∫ y, ‖g y‖ ∂ν := by
+  by_cases hν : SFinite ν
+  swap
+  · rw [Measure.prod_eq_zero_of_not_sfinite hν, integral_zero_measure]
+    positivity
+  have hP := hk.norm.mul_prod hg.norm
+  have hM := hP.const_mul (B : ℝ)
+  have hprod : (∫ z, ‖k z.1‖ * ‖g z.2‖ ∂μ.prod ν) =
+      (∫ x, ‖k x‖ ∂μ) * ∫ y, ‖g y‖ ∂ν := by
+    rw [integral_eq_lintegral_of_nonneg_ae
+      (ae_of_all _ fun z ↦ mul_nonneg (norm_nonneg _) (norm_nonneg _)) hP.aestronglyMeasurable,
+      integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun x ↦ norm_nonneg (k x))
+        hk.norm.aestronglyMeasurable,
+      integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun y ↦ norm_nonneg (g y))
+        hg.norm.aestronglyMeasurable]
+    simp_rw [ENNReal.ofReal_mul (norm_nonneg _)]
+    rw [lintegral_prod_mul hk.norm.aemeasurable.ennreal_ofReal hg.norm.aemeasurable.ennreal_ofReal,
+      ENNReal.toReal_mul]
+  have hdom : ∀ᵐ z ∂μ.prod ν, ‖F z * (k z.1 * g z.2)‖ ≤ (B : ℝ) * (‖k z.1‖ * ‖g z.2‖) := by
+    filter_upwards [hB] with z hz
+    exact (norm_mul_le _ _).trans (mul_le_mul hz (norm_mul_le _ _) (norm_nonneg _) B.coe_nonneg)
+  calc
+    _ ≤ ∫ z, (B : ℝ) * (‖k z.1‖ * ‖g z.2‖) ∂μ.prod ν :=
+      integral_mono_of_nonneg (ae_of_all _ fun _ ↦ norm_nonneg _) hM hdom
+    _ = _ := by rw [integral_const_mul, hprod, mul_assoc]
+
+end MeasureTheory
+
+end WeightedProduct

@@ -52,6 +52,8 @@ embedding `algebraMap F(W) (F(W))(W)` agree to first order at the place of `W.ge
 * `WeierstrassCurve.Affine.map_mem_polePoints_smul_iff` and
   `WeierstrassCurve.Affine.reductionOfDegreeEqOne_smul_map`: reduction commutes with field
   automorphisms and their action on places.
+* `WeierstrassCurve.Affine.smul_pointEquivDegreeOnePlace_eq_of_reduction`: the image of a
+  rational point's place is determined by reducing the inverse image of the generic point.
 
 ## References
 
@@ -203,6 +205,27 @@ theorem reductionOfDegreeEqOne_genericPoint (P : W.Point) :
       some_sub_baseChange_mem_polePoints_iff, coe_pointEquivDegreeOnePlace_some]
     exact ⟨valuation_pointPlace_genericX_sub_lt_one W h.1,
       valuation_pointPlace_genericY_sub_lt_one W h.1⟩
+
+/-- If the inverse image of the generic point under `σ` reduces to `Q` at the place of `P`,
+then `σ` sends the place of `P` to the place of `Q`. -/
+theorem smul_pointEquivDegreeOnePlace_eq_of_reduction
+    (σ : W.FunctionField ≃ₐ[F] W.FunctionField) (P Q : W.Point)
+    {A : (W⁄W.FunctionField).toAffine.Point}
+    (hmap : Point.map (σ : W.FunctionField →ₐ[F] W.FunctionField) A = W.genericPoint)
+    (hred : reductionOfDegreeEqOne W (W.pointEquivDegreeOnePlace P).property A =
+      Point.equivBaseChangeSelf W Q) :
+    σ • (W.pointEquivDegreeOnePlace P).val = (W.pointEquivDegreeOnePlace Q).val := by
+  let v := W.pointEquivDegreeOnePlace P
+  have hdeg : (σ • v.val).degree = 1 := (Place.degree_smul σ v.val).trans v.property
+  let R := W.pointEquivDegreeOnePlace.symm ⟨σ • v.val, hdeg⟩
+  have hR : W.pointEquivDegreeOnePlace R = ⟨σ • v.val, hdeg⟩ :=
+    W.pointEquivDegreeOnePlace.apply_symm_apply _
+  have hRQ : R = Q := by
+    apply (Point.equivBaseChangeSelf W).injective
+    rw [← W.reductionOfDegreeEqOne_genericPoint R, hR, ← hmap,
+      W.reductionOfDegreeEqOne_smul_map σ v.property, hred]
+  exact (congrArg Subtype.val hR).symm.trans
+    (congrArg (fun T ↦ (W.pointEquivDegreeOnePlace T).val) hRQ)
 
 end WeierstrassCurve.Affine
 

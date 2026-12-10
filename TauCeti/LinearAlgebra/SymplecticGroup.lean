@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Basic.Real.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.SymplecticGroup
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.IdealEntries
@@ -59,6 +60,11 @@ specialisation of `SymplecticGroup.fromBlocks_mem_iff`.
 * `Matrix.star_J` and `Matrix.J_mem_unitaryGroup`: over any star ring its adjoint is `-J`, so
   it is unitary (orthogonal over `ℝ`).
 * `Matrix.reindex_sumCongr_J`: reindexing both halves of `J` along an equivalence preserves `J`.
+* `Matrix.isAlt_toBilin'_J`: the standard symplectic form `(v, w) ↦ v ⬝ᵥ J *ᵥ w` is alternating.
+* `Matrix.nondegenerate_toBilin'_J`: the standard symplectic form `(v, w) ↦ v ⬝ᵥ J *ᵥ w` is
+  nondegenerate.
+* `Matrix.mem_symplecticGroup_iff_forall_toBilin'_J`: a matrix is symplectic exactly when its rows
+  have Gram matrix `J` for the standard symplectic form.
 * `Matrix.J_apply_swap` and `Matrix.sum_J_mul_J`: the two entrywise identities for `J`, its
   antisymmetry and the pairing of a row with itself; `Matrix.sum_sum_J_mul_J` is the double sum of
   the latter, `tr (J * Jᵀ) = 2 * card l`.
@@ -219,6 +225,17 @@ theorem reindex_sumCongr_J {l₁ l₂ : Type*} [DecidableEq l₁] [DecidableEq l
     Matrix.reindex (Equiv.sumCongr e e) (Equiv.sumCongr e e) (J l₁ R) = J l₂ R := by
   ext (i | i) (j | j) <;> simp [Matrix.J, Matrix.one_apply, e.symm.injective.eq_iff]
 
+/-- The standard symplectic matrix on a doubled finite index represents an alternating form
+over every commutative ring. -/
+theorem isAlt_toBilin'_J : (toBilin' (J l R)).IsAlt := by
+  intro v
+  simp [toBilin'_apply', J, fromBlocks_mulVec, dotProduct, mul_comm, neg_mulVec]
+
+/-- The standard symplectic form `(v, w) ↦ v ⬝ᵥ J *ᵥ w` on `R ^ (l ⊕ l)` is nondegenerate. -/
+theorem nondegenerate_toBilin'_J : (toBilin' (J l R)).Nondegenerate := by
+  rw [nondegenerate_toBilin'_iff]
+  exact Nondegenerate.of_det_mem_nonZeroDivisors (isUnit_det_J l R).mem_nonZeroDivisors
+
 omit [Fintype l] in
 /-- `J` is antisymmetric, entrywise: `Jᵀ = -J` read at a pair of indices. -/
 theorem J_apply_swap (x y : l ⊕ l) : J l R y x = -J l R x y := by
@@ -277,6 +294,15 @@ theorem sum_sum_J_mul_J :
     Fintype.card_sum, nsmul_eq_mul, mul_one, Nat.cast_add, two_mul]
 
 variable {l R}
+
+/-- **A matrix is symplectic exactly when its rows have Gram matrix `J`** for the standard
+symplectic form: the `(a, b)` entry of `M J Mᵀ` is the pairing of the rows `M a` and `M b`. -/
+theorem mem_symplecticGroup_iff_forall_toBilin'_J {M : Matrix (l ⊕ l) (l ⊕ l) R} :
+    M ∈ symplecticGroup l R ↔ ∀ a b, toBilin' (J l R) (M a) (M b) = J l R a b := by
+  have h (a b : l ⊕ l) : (M * J l R * Mᵀ) a b = toBilin' (J l R) (M a) (M b) := by
+    rw [toBilin'_apply', mul_mul_apply, transpose_transpose]
+  rw [SymplecticGroup.mem_iff, ← Matrix.ext_iff]
+  simp only [h]
 
 /-- **Cancelling a conjugation by `J`**: since `J` is a unit, `X` is the `J`-conjugate of `Y`
 exactly when `X * J = J * Y`. This is Mathlib's `Matrix.mul_inv_eq_iff_eq_mul_of_invertible` with
@@ -538,7 +564,8 @@ theorem finrank_eigenspace_symplecticShear (h : IsUnit (1 - b • (J l R * (Ψ -
   have heq : Module.End.eigenspace (toLin' (symplecticShear b Ψ)) 1 =
       (Module.End.eigenspace (toLin' Ψ) 1).comap e.toLinearMap := by
     ext w
-    simp only [Module.End.mem_eigenspace_iff, toLin'_apply, one_smul, Submodule.mem_comap, e,
+    simp only [Module.End.mem_eigenspace_iff, toLin'_apply', mulVecLin_apply, one_smul,
+      Submodule.mem_comap, e,
       toLinearEquiv'_apply]
     rw [symplecticShear, add_mulVec, one_mulVec, ← mulVec_mulVec, add_eq_left, sub_mulVec,
       one_mulVec, sub_eq_zero]

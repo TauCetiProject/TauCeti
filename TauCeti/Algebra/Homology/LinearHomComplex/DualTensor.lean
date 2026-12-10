@@ -396,7 +396,7 @@ private lemma vLinearMap_linearHomComplexDualTensor {p q n : ℤ} (h : p + q = n
   | tmul b φ =>
     rw [Cochain.vLinearMap_apply, linearHomComplexDualTensor_ιTensorObj_tmul_v A B h b φ hi]
     ext a
-    simp only [TensorProduct.map_tmul, LinearMap.id_coe, id_eq, LinearEquiv.coe_coe,
+    simp only [TensorProduct.map_tmul, LinearMap.id_coe, id_eq, LinearEquiv.coe_toLinearMap,
       TensorProduct.comm_tmul, dualTensorHom_apply, ModuleCat.hom_comp, ModuleCat.hom_ofHom,
       LinearMap.comp_apply, cochainToTensorUnitLinearEquiv_apply]
     exact LinearMap.toSpanSingleton_apply ..
@@ -475,7 +475,7 @@ private lemma linearHomComplexDualTensor_dualTensorInv (S : Finset ℤ)
   rw [dualTensorInv, LinearMap.sum_apply, map_sum, map_sum, Finset.sum_eq_single i]
   · rw [LinearMap.comp_apply, LinearMap.comp_apply,
       vLinearMap_linearHomComplexDualTensor_eq A B _ (add_neg_cancel i),
-      LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
   · intro k _ hki
     rw [LinearMap.comp_apply, LinearMap.comp_apply,
       vLinearMap_linearHomComplexDualTensor_eq_zero A B _ rfl (by omega)]
@@ -515,12 +515,13 @@ theorem isIso_linearHomComplexDualTensor_of_isStrictlyGE_of_isStrictlyLE
 
 /-- Uncurrying the cochain `a ↦ f(a) • g` from `A` to `B∨`, for `g` of degree `i` in `B∨` and `f`
 of degree `j` in `A∨`, gives the pairing `a ⊗ b ↦ f(a) g(b)` of `g` and `f` on `A ⊗ B`. -/
-theorem _root_.CochainComplex.HomComplex.Cochain.uncurry_comp_cochainFromTensorUnitLinearEquiv_symm
+theorem
+    _root_.CochainComplex.HomComplex.Cochain.curry_symm_comp_cochainFromTensorUnitLinearEquiv_symm
     {A B : CochainComplex (ModuleCat.{v} R) ℤ} {i j n : ℤ} (h : i + j = n)
     (g : Cochain B (𝟙_ (CochainComplex (ModuleCat.{v} R) ℤ)) i)
     (f : Cochain A (𝟙_ (CochainComplex (ModuleCat.{v} R) ℤ)) j) :
-    (f.comp ((cochainFromTensorUnitLinearEquiv R (linearHomComplex R B (𝟙_ _)) i).symm g)
-      (by omega : j + i = n)).uncurry = g.dualDistrib f n h := by
+    Cochain.curry.symm (f.comp ((cochainFromTensorUnitLinearEquiv R (linearHomComplex R B (𝟙_ _))
+      i).symm g) (by omega : j + i = n)) = g.dualDistrib f n h := by
   obtain ⟨φ, rfl⟩ := Cochain.toSingleMk_surjective f (-j) (by omega)
   obtain ⟨ψ, rfl⟩ := Cochain.toSingleMk_surjective g (-i) (by omega)
   refine Cochain.ext_tensorObj fun a b k l hab hkl => ModuleCat.MonoidalCategory.tensor_ext
@@ -530,14 +531,14 @@ theorem _root_.CochainComplex.HomComplex.Cochain.uncurry_comp_cochainFromTensorU
   -- are supported.
   by_cases ha : a = -j
   swap
-  · rw [Cochain.uncurry_v_hom_ιTensorObj_apply _ hkl hab x y rfl,
+  · rw [Cochain.curry_symm_v_hom_ιTensorObj_apply _ hkl hab x y rfl,
       Cochain.comp_v _ _ _ a (a + j) (a + n) rfl (by omega),
       Cochain.toSingleMk_v_eq_zero _ _ _ _ _ ha, ← LinearMap.comp_apply, ← ModuleCat.hom_comp,
       Cochain.ιTensorObj_dualDistrib_v _ _ h a b k l (a + j) (b + i) hab hkl rfl rfl,
       Cochain.toSingleMk_v_eq_zero _ _ _ _ _ ha]
     simp
   subst ha
-  rw [Cochain.uncurry_v_hom_ιTensorObj_apply _ hkl hab x y (show -j + n = i by omega),
+  rw [Cochain.curry_symm_v_hom_ιTensorObj_apply _ hkl hab x y (show -j + n = i by omega),
     Cochain.comp_v _ _ _ (-j) 0 i (by omega) (by omega), Cochain.toSingleMk_v,
     cochainFromTensorUnitLinearEquiv_symm_apply, Cochain.fromSingleMk_v]
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.hom_ofHom,
@@ -580,7 +581,7 @@ theorem linearHomComplexDualTensor_comp_linearHomComplexCurryIso_inv
   refine (congrArg (fun z => ((linearHomComplexCurryIso A B _).inv.f n).hom z)
     (linearHomComplexDualTensor_ιTensorObj_tmul A _ i j n h g f)).trans ?_
   rw [linearHomComplexCurryIso_inv_f_apply]
-  exact Cochain.uncurry_comp_cochainFromTensorUnitLinearEquiv_symm h g f
+  exact Cochain.curry_symm_comp_cochainFromTensorUnitLinearEquiv_symm h g f
 
 /-- **The dual of a tensor product is the tensor product of the duals.** If every term of `A` is a
 finitely generated projective module and only finitely many terms are nonzero, the comparison

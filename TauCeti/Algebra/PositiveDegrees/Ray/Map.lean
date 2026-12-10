@@ -17,9 +17,9 @@ allowed in either monoid. The induced ray map and its integer multiplier respect
 identity and composition, and carry actual ray degrees to actual ray degrees, with
 the cutoff modulus of the positive degree map controlling truncation.
 
-Only the target integer module must be free; neither finite rank nor injectivity
-of the additive map is required. Primitive decomposition uses
-`exists_eq_zsmul_isPrimitive`.
+The ray map is defined for a free target integer module. Primitive decomposition
+uses `exists_eq_zsmul_isPrimitive`. With unique division in the source,
+injectivity on allowed degrees reflects equality of ray labels.
 
 Adapted from `Mei/Algebra/PositiveDegrees/Ray/Map.lean` in
 [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
@@ -122,6 +122,26 @@ theorem map_eq_iff_exists_mem_rayDegrees (w : SupportedRay d) (T : PositiveDegre
     exact ⟨n, hn, w.map_mem_rayDegrees T hn⟩
   · rintro ⟨n, hn, hv⟩
     exact eq_of_mem_rayDegrees (w.map_mem_rayDegrees T hn) hv
+
+/-- Injectivity on the allowed degree monoid makes transport injective on supported rays.
+The map need only be injective on actual allowed degrees. -/
+theorem map_injective [HasUniqueDiv N] (T : PositiveDegreeMap d e)
+    (hT : Set.InjOn T d.monoid) : Function.Injective (fun w : SupportedRay d => w.map T) := by
+  intro v w (heq : v.map T = w.map T)
+  obtain ⟨n, hn⟩ := v.rayDegrees_nonempty
+  obtain ⟨m, hm⟩ := w.rayDegrees_nonempty
+  obtain ⟨_, a, ha, hTn⟩ := mem_rayDegrees.mp (heq ▸ v.map_mem_rayDegrees T hn)
+  obtain ⟨_, b, hb, hTm⟩ := mem_rayDegrees.mp (w.map_mem_rayDegrees T hm)
+  lift a to ℕ using ha.le
+  lift b to ℕ using hb.le
+  simp only [natCast_zsmul, Nat.cast_pos] at ha hb hTn hTm
+  have hbn := nsmul_mem_rayDegrees hn hb
+  have ham := nsmul_mem_rayDegrees hm ha
+  have he : b • n = a • m := hT (mem_rayDegrees.mp hbn).1 (mem_rayDegrees.mp ham).1 (calc
+    T (b • n) = b • T n := map_nsmul T.toAddMonoidHom b n
+    _ = a • T m := by simp only [hTn, hTm, smul_smul, mul_comm]
+    _ = T (a • m) := (map_nsmul T.toAddMonoidHom a m).symm)
+  exact eq_of_mem_rayDegrees hbn (he.symm ▸ ham)
 
 end FreeTarget
 

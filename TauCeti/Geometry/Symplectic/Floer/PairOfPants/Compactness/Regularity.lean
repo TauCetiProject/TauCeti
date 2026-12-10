@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Global
 import TauCeti.Geometry.Symplectic.Floer.Chart
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -72,8 +73,17 @@ This applies the energy accounting over converging parameters in a closed manifo
 `TauCeti.Geometry.Symplectic.Floer.Compactness.Bubbling`), whose energy densities are nonnegative
 because the structures are tamed.
 
-The bubbles at the points of `Z` and the breaking of Floer cylinders off the ends are not treated
-here.
+**Regularity of the limit.** A `C¹` Floer pair of pants is as regular as its data
+(`contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_pairOfPantsPerturbation`, in the same
+namespace, by the elliptic regularity of Floer solutions in a manifold,
+`TauCeti.SmoothTwoForm.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv`). So for smooth
+Hamiltonians and structures the limit `v` is smooth on `S \ Z`, and the results stated for `C³`
+solutions apply to it.
+
+When the frozen structures `J_p(z, ·)` are smooth almost complex structures, every point of `Z`
+carries a bubble, holomorphic for `J_{p₀}(z, ·)`, of area between a quantum `κ(p₀, z) > 0` and its
+mass (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Bubble`).
+The breaking of Floer cylinders off the ends is not treated here.
 
 ## References
 
@@ -107,9 +117,10 @@ every point of `M`, which beyond `T₀` on each end `q` are structures `J_q(t, x
 coordinates. Let `e : M → F` be an injective `C¹` map into a normed space, such as the Whitney
 embedding. There is a threshold `δ > 0` with the following property. Let `uₖ` be smooth solutions
 of `(du - X_K)^{0,1} = 0` on `S` for `J(z, u)`, whose end loops `t ↦ uₖ(φ_q(±R + i t))` converge
-pointwise to loops `xₖ(q)` as `R → ∞`, with integrable energy and area densities and topological
-energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`. Then there are a subsequence `φ`, a finite
-set `Z ⊆ S` with `#Z * δ ≤ A + B_0 + B_1 + B_∞` and a map `v` such that, along `φ`,
+pointwise to loops `xₖ(q)` as `R → ∞`, with integrable area density and topological energy
+`∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`; finiteness of their energy is not assumed.
+Then there are a subsequence `φ`, a finite set `Z ⊆ S` with `#Z * δ ≤ A + B_0 + B_1 + B_∞` and a
+map `v` such that, along `φ`,
 
 * every disc about a point of `Z` eventually carries energy at least `δ`;
 * the energy densities are uniformly bounded on every compact subset of `S \ Z`;
@@ -141,10 +152,6 @@ theorem
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u k))
-        thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -184,9 +191,9 @@ theorem
   obtain ⟨δ, hδ, h0⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_thricePuncturedSphereReal
       hω hH hHs hB hJ hJt hJe he he_inj
-  refine ⟨δ, hδ, fun u x A hu hfl hx hE hA htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun u x A hu hfl hx hA htop ↦ ?_⟩
   obtain ⟨φ, Z, v, hφ, hZ, hcard, hconc, hbd, hv, hconv, hpt⟩ :=
-    h0 (fun k ↦ (hu k).of_le (by norm_cast)) hfl hx hE hA htop
+    h0 (fun k ↦ (hu k).of_le (by norm_cast)) hfl hx hA htop
   -- Off the bubbling points, the limit is a `C¹` Floer solution, and the energy densities are
   -- bounded on compact sets along the whole subsequence: the case of the constant family over `ℝ`.
   have hT (α : M) : MapsTo (fun q : (ℝ × (ℝ × ℝ)) × E ↦ (q.1.2, q.2))
@@ -621,5 +628,37 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_fderiv_subseq_off_fi
   obtain ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, -, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl, -⟩ :=
     h hpC hu hfl hint hE
   exact ⟨φ, hφ, p₀, hp₀, hpφ, Z, v, hZ, hcard, hconc, hbd, hv, hconv, hpt, hdconv, hvfl⟩
+
+omit [CompactSpace M] in
+/-- **Floer pairs of pants are as regular as their data.** Let `ω` be a nondegenerate two-form on
+a manifold `M`, let `K` be the pair-of-pants perturbation of period-one Hamiltonians `H_q` of class
+`C^(ℓ+1)`, and let the structures `J(z, x)`, read in the chart at every point of `M`, be of class
+`C^ℓ` on `S = ℂ ∖ {0, 1}` (in real coordinates) times the chart target. A map `v` of class `C¹` on
+an open set `U ⊆ S` solving `(dv - X_K)^{0,1} = 0` on `U` for `J(z, v)` is of class `C^ℓ` on `U`.
+In particular, for smooth data, the `C¹` limit of Floer pairs of pants of
+`exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset_thricePuncturedSphereReal` is
+smooth off its bubbling points. -/
+theorem contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv_pairOfPantsPerturbation
+    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1) {ℓ : ℕ∞}
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (ℓ + 1) (uncurry (H q)))
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJ : ∀ α, ContDiffOn ℝ ℓ (almostComplexInChartAt I α J)
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
+    {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hUS : U ⊆ thricePuncturedSphereReal) {v : ℝ × ℝ → M}
+    (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v U)
+    (hfl : ∀ z ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (v z))
+      (ω.perturbedMFDeriv (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
+        v z).toLinearMap) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I ℓ v U := by
+  have hUS' (α : M) : U ×ˢ (extChartAt I α).target ⊆
+      thricePuncturedSphereReal ×ˢ (extChartAt I α).target :=
+    prod_mono hUS subset_rfl
+  have hX (w : ℂ) (α : M) :=
+    (hω.contDiffOn_hamiltonianVectorFieldInChartAt
+      (K := fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x w)
+      (fun _ hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hH hHs hz x w) α).mono (hUS' α)
+  exact ω.contMDiffOn_of_isComplexLinearMap_perturbedMFDeriv hU (fun α ↦ (hJ α).mono (hUS' α))
+    (hX 1) (hX Complex.I) hv hfl
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

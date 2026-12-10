@@ -16,6 +16,9 @@ import Mathlib.RingTheory.Finiteness.Prod
 /-!
 # Basic properties of dual numbers
 
+The dual numbers over a commutative semiring are a commutative semiring through a shortcut instance
+(`DualNumber.instCommSemiring`), which instance search finds even inside larger unification
+problems such as Laurent series over the dual numbers.
 A coordinatewise scalar action on dual numbers forms a scalar tower with multiplication whenever
 the action on the coefficients does, and it commutes with multiplication whenever the action on
 the coefficients does; the two laws lift separately. When the coordinatewise action is a module
@@ -34,10 +37,19 @@ their value on `ε`. In particular an `R`-algebra endomorphism `f` of `R[ε]` mu
 `f ε = (f ε).snd • ε`. Over a nontrivial semiring `ε` is a nonzero nilpotent, so the dual numbers
 are neither reduced nor a field; over a field, the maximal ideal `(ε)` squares to zero. The dual
 numbers are free of rank two on the basis `1, ε`, so linear maps out of them are determined by
-their values on `1` and `ε`.
+their values on `1` and `ε`, while linear maps into them are determined by their two coefficients
+(`DualNumber.linearMap_ext_fstHom_sndHom`).
 -/
 
 public section
+
+/-- The dual numbers over a commutative semiring form a commutative semiring. This is
+`TrivSqZeroExt.commSemiring` with its module and central-scalar arguments supplied once and for
+all: instance search does not supply them when `R[ε]` occurs inside a larger unification problem,
+for instance when `AlgHom.convGroupOfSemiring` is matched against the points of an affine group
+with values in Laurent series over `R[ε]`. -/
+instance DualNumber.instCommSemiring {R : Type*} [CommSemiring R] : CommSemiring (DualNumber R) :=
+  TrivSqZeroExt.commSemiring
 
 namespace TauCeti
 
@@ -272,3 +284,19 @@ instance dualNumberIsArtinianRing {R : Type*} [Ring R] [IsArtinianRing R] :
   .of_finite R (DualNumber R)
 
 end TauCeti
+
+namespace DualNumber
+
+/-- A linear map into the dual numbers is determined by its classical and infinitesimal
+components. -/
+theorem linearMap_ext_fstHom_sndHom
+    {R M B : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [Semiring B] [Algebra R B]
+    {f g : M →ₗ[R] DualNumber B}
+    (h₁ : (TrivSqZeroExt.fstHom R B B).toLinearMap ∘ₗ f =
+      (TrivSqZeroExt.fstHom R B B).toLinearMap ∘ₗ g)
+    (h₂ : (TrivSqZeroExt.sndHom B B).restrictScalars R ∘ₗ f =
+      (TrivSqZeroExt.sndHom B B).restrictScalars R ∘ₗ g) :
+    f = g :=
+  LinearMap.ext fun a => TrivSqZeroExt.ext (LinearMap.congr_fun h₁ a) (LinearMap.congr_fun h₂ a)
+
+end DualNumber

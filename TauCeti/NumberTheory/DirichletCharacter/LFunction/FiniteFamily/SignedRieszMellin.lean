@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Riesz.Mellin
 import TauCeti.Analysis.Contour.Residue.Germ
+import TauCeti.Analysis.Meromorphic.Basic
 
 /-!
 # Poles of signed Dirichlet Riesz Mellin sums
@@ -40,10 +41,13 @@ theorem residue_sum_sub_rieszRemainderMellin {ρ : ℂ} (h₀ : ρ ≠ 0) :
       (((∑ i ∈ t, analyticOrderNatAt (χ i).LFunction ρ : ℕ) : ℂ) -
         ((∑ i ∈ u, analyticOrderNatAt (ψ i).LFunction ρ : ℕ) : ℂ)) /
         (ρ * (1 - ρ)) := by
-  rw [residue_sub (MeromorphicAt.sum fun _ _ ↦ meromorphicAt_rieszRemainderMellin _ _)
-    (MeromorphicAt.sum fun _ _ ↦ meromorphicAt_rieszRemainderMellin _ _),
-    residue_sum t (fun _ _ ↦ meromorphicAt_rieszRemainderMellin _ _),
-    residue_sum u (fun _ _ ↦ meromorphicAt_rieszRemainderMellin _ _)]
+  rw [residue_sub
+      (MeromorphicAt.sum fun _ _ ↦
+        meromorphicAt_rieszRemainderMellin _ _).eventually_differentiableAt
+      (MeromorphicAt.sum fun _ _ ↦
+        meromorphicAt_rieszRemainderMellin _ _).eventually_differentiableAt,
+    residue_sum t fun _ _ ↦ (meromorphicAt_rieszRemainderMellin _ _).eventually_differentiableAt,
+    residue_sum u fun _ _ ↦ (meromorphicAt_rieszRemainderMellin _ _).eventually_differentiableAt]
   simp only [DirichletCharacter.residue_rieszRemainderMellin_LFunction _ h₀,
     Nat.cast_sum, sub_div, Finset.sum_div]
 

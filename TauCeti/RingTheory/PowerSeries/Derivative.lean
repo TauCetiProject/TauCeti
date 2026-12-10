@@ -84,7 +84,9 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
 * `PowerSeries.coeff_succ_pow_succ_eq_coeff_pow_mul_derivative`: the `e = 1` case
   `coeff (n + 1) (v ^ (n + 1)) = coeff n (v ^ n * v')`.
 * `PowerSeries.eq_of_X_mul_derivative_eq_mul`: with unique division by positive integers, a series
-  with prescribed logarithmic derivative `X f' / f` is determined by its constant coefficient.
+  with prescribed logarithmic derivative `X f' / f` is determined by its constant coefficient;
+  `PowerSeries.coeff_eq_coeff_of_X_mul_derivative_eq_mul_of_lt` is the version below a given
+  degree.
 * `PowerSeries.X_mul_derivative_mk_eq_mul_C_mul_X_iff`: `X f' = f · u X` for `f = ∑ γₖ Xᵏ` exactly
   when `(k + 1) γ_{k+1} = u γ_k`.
 * `PowerSeries.mul_coeff_val_zpow_neg_add_coeff_val_zpow_neg_sub_one_mul_derivative_eq_zero`:
@@ -99,6 +101,13 @@ of an iterated weighted derivative as a factorial-scaled coefficient after subst
 * `PowerSeries.xLogDeriv`, `PowerSeries.toAdd_xLogDeriv`: `X` times the logarithmic derivative,
   `u ↦ X * u' * u⁻¹`, as a homomorphism from the units of `R⟦X⟧` to the additive group of `R⟦X⟧`,
   over any commutative ring.
+* `PowerSeries.X_pow_dvd_X_mul_derivative_prod_sub_mul_sum`: if `X f_i' ≡ f_i P_i` modulo `X ^ m`
+  for every factor, then `X (∏ f_i)' ≡ (∏ f_i) ∑ P_i` modulo `X ^ m`.
+* `PowerSeries.signedLogDerivCoeff`: signed coefficients of `u′ * u⁻¹` for unit power series
+  over any commutative ring, without rational logarithms.
+* `PowerSeries.signedLogDerivCoeff_mul`, `PowerSeries.signedLogDerivCoeff_prod`,
+  `PowerSeries.signedLogDerivCoeff_inv`, and `PowerSeries.signedLogDerivCoeff_div`: signed
+  coefficients turn products into sums, inverses into negatives, and quotients into differences.
 * `PowerSeries.eq_of_mul_derivative_eq_mul`: over a commutative ring with `HasUniqueDiv`, a series
   `P` solving `u * d⁄dX P = w * P` for `u` with non-zero-divisor constant coefficient is uniquely
   determined by `constantCoeff P`.
@@ -218,6 +227,30 @@ theorem coeff_succ_pow_succ_eq_coeff_pow_mul_derivative (v : R⟦X⟧) (n : ℕ)
     coeff (n + 1) (v ^ (n + 1)) = coeff n (v ^ n * d⁄dX v) := by
   simpa using nsmul_coeff_mul_succ_pow_succ_eq_coeff_pow_mul_derivative v one_ne_zero n
 
+/-- **Uniqueness of a series with prescribed logarithmic derivative, below a given degree.** Over
+a commutative semiring with unique division by positive integers, if `X f' = f P` and `X g' = g P`
+hold in degrees below `n`, for a series `P` without constant term, and `f`, `g` have the same
+constant coefficient, then `f` and `g` agree in degrees below `n`: comparing `k`-th coefficients
+gives `k f_k = ∑_{i + j = k, j ≥ 1} f_i P_j`. -/
+theorem coeff_eq_coeff_of_X_mul_derivative_eq_mul_of_lt [HasUniqueDiv R] {f g P : R⟦X⟧} {n : ℕ}
+    (hP : constantCoeff P = 0) (hf : ∀ k < n, coeff k (X * d⁄dX f) = coeff k (f * P))
+    (hg : ∀ k < n, coeff k (X * d⁄dX g) = coeff k (g * P))
+    (h₀ : constantCoeff f = constantCoeff g) {k : ℕ} (hk : k < n) : coeff k f = coeff k g := by
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    rcases k with _ | k
+    · simpa using h₀
+    have hsum : coeff (k + 1) (g * P) = coeff (k + 1) (f * P) := by
+      rw [coeff_mul, coeff_mul]
+      refine Finset.sum_congr rfl fun p hp => ?_
+      rcases Nat.eq_zero_or_pos p.2 with h2 | h2
+      · simp [h2, hP]
+      · have := Finset.mem_antidiagonal.1 hp
+        rw [ih p.1 (by omega) (by omega)]
+    refine nsmul_right_injective (M := R) (Nat.succ_ne_zero k) ?_
+    simp only [nsmul_eq_mul]
+    rw [← coeff_X_mul_derivative, ← coeff_X_mul_derivative, hf _ hk, hg _ hk, hsum]
+
 /-- **Uniqueness of a series with prescribed logarithmic derivative.** Over a commutative
 semiring with unique division by positive integers, a power series `f` with `X f' = f P`, for a
 series `P` without constant term, is determined by `P` and its constant coefficient: comparing
@@ -226,21 +259,8 @@ theorem eq_of_X_mul_derivative_eq_mul [HasUniqueDiv R] {f g P : R⟦X⟧} (hP : 
     (hf : X * d⁄dX f = f * P) (hg : X * d⁄dX g = g * P) (h₀ : constantCoeff f = constantCoeff g) :
     f = g := by
   ext k
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-    rcases k with _ | k
-    · simpa using h₀
-    have hsum : ∀ h : R⟦X⟧, (∀ i < k + 1, coeff i h = coeff i f) →
-        coeff (k + 1) (h * P) = coeff (k + 1) (f * P) := fun h hh => by
-      rw [coeff_mul, coeff_mul]
-      refine Finset.sum_congr rfl fun p hp => ?_
-      rcases Nat.eq_zero_or_pos p.2 with h2 | h2
-      · simp [h2, hP]
-      · rw [hh p.1 (by have := Finset.mem_antidiagonal.1 hp; omega)]
-    refine (nsmul_right_injective (M := R) (Nat.succ_ne_zero k) ?_).symm
-    simp only [nsmul_eq_mul]
-    rw [← coeff_X_mul_derivative, ← coeff_X_mul_derivative, hf, hg,
-      hsum g fun i hi => (ih i hi).symm]
+  exact coeff_eq_coeff_of_X_mul_derivative_eq_mul_of_lt hP (fun k _ ↦ by rw [hf])
+    (fun k _ ↦ by rw [hg]) h₀ k.lt_succ_self
 
 /-- A power series `∑ γₖ Xᵏ` satisfies `X f' = f · u X` exactly when its coefficients satisfy
 `(k + 1) γ_{k+1} = u γ_k`, the recursion of the divided powers `uᵏ / k!`. -/
@@ -382,6 +402,76 @@ noncomputable def xLogDeriv : R⟦X⟧ˣ →* Multiplicative R⟦X⟧ where
 theorem toAdd_xLogDeriv (u : R⟦X⟧ˣ) :
     (xLogDeriv u).toAdd = X * d⁄dX (u : R⟦X⟧) * (↑u⁻¹ : R⟦X⟧) := by
   simp only [xLogDeriv, MonoidHom.coe_mk, OneHom.coe_mk, toAdd_ofAdd]
+
+/-- The coefficient of degree `n` in the logarithmic derivative `u′ * u⁻¹` of a unit power series,
+multiplied by `(-1) ^ n`. For a finite product `u = ∏ (1 + xᵢ X)`, this is the Newton power sum
+`p_{n+1} = ∑ xᵢ^(n+1)`: degree `n` corresponds to power-sum index `n + 1`.
+The definition does not require division by integers. -/
+noncomputable def signedLogDerivCoeff (n : ℕ) (u : R⟦X⟧ˣ) : R :=
+  (-1) ^ n * coeff n (d⁄dX (u : R⟦X⟧) * (↑u⁻¹ : R⟦X⟧))
+
+/-- `signedLogDerivCoeff` is the coefficient of `u′ * u⁻¹` multiplied by the sign
+`(-1) ^ n`. -/
+theorem signedLogDerivCoeff_eq_coeff (n : ℕ) (u : R⟦X⟧ˣ) :
+    signedLogDerivCoeff n u = (-1) ^ n * coeff n (d⁄dX (u : R⟦X⟧) * (↑u⁻¹ : R⟦X⟧)) := by
+  rw [signedLogDerivCoeff]
+
+/-- `signedLogDerivCoeff` is the signed successor coefficient of `xLogDeriv`, allowing the
+coefficient and logarithmic-derivative APIs to be used interchangeably. -/
+theorem signedLogDerivCoeff_eq_xLogDeriv (n : ℕ) (u : R⟦X⟧ˣ) :
+    signedLogDerivCoeff n u = (-1) ^ n * coeff (n + 1) (xLogDeriv u).toAdd := by
+  rw [toAdd_xLogDeriv, mul_assoc, coeff_succ_X_mul, signedLogDerivCoeff_eq_coeff]
+
+/-- The signed logarithmic-derivative coefficients `signedLogDerivCoeff` turn products of
+unit power series over a commutative ring into sums. -/
+@[simp]
+theorem signedLogDerivCoeff_mul (n : ℕ) (u v : R⟦X⟧ˣ) :
+    signedLogDerivCoeff n (u * v) = signedLogDerivCoeff n u + signedLogDerivCoeff n v := by
+  rw [signedLogDerivCoeff_eq_xLogDeriv, map_mul, toAdd_mul]
+  rw [map_add, mul_add, ← signedLogDerivCoeff_eq_xLogDeriv, ← signedLogDerivCoeff_eq_xLogDeriv]
+
+/-- The signed logarithmic-derivative coefficient of the identity unit is zero. -/
+@[simp]
+theorem signedLogDerivCoeff_one (n : ℕ) : signedLogDerivCoeff n (1 : R⟦X⟧ˣ) = 0 := by
+  rw [signedLogDerivCoeff_eq_xLogDeriv]
+  simp
+
+/-- The signed logarithmic-derivative coefficient of an inverse unit is the negative. -/
+@[simp]
+theorem signedLogDerivCoeff_inv (n : ℕ) (u : R⟦X⟧ˣ) :
+    signedLogDerivCoeff n u⁻¹ = -signedLogDerivCoeff n u := by
+  have h : signedLogDerivCoeff n u⁻¹ + signedLogDerivCoeff n u = 0 := by
+    simpa only [inv_mul_cancel, signedLogDerivCoeff_one] using
+      (signedLogDerivCoeff_mul n u⁻¹ u).symm
+  exact add_eq_zero_iff_eq_neg.mp h
+
+/-- The signed logarithmic-derivative coefficient of a quotient of units is a difference. -/
+@[simp]
+theorem signedLogDerivCoeff_div (n : ℕ) (u v : R⟦X⟧ˣ) :
+    signedLogDerivCoeff n (u / v) = signedLogDerivCoeff n u - signedLogDerivCoeff n v := by
+  rw [div_eq_mul_inv, signedLogDerivCoeff_mul, signedLogDerivCoeff_inv, sub_eq_add_neg]
+
+/-- The signed logarithmic-derivative coefficient of a finite product is the sum of its terms. -/
+@[simp]
+theorem signedLogDerivCoeff_prod (n : ℕ) (s : Finset ι) (f : ι → R⟦X⟧ˣ) :
+    signedLogDerivCoeff n (∏ i ∈ s, f i) = ∑ i ∈ s, signedLogDerivCoeff n (f i) := by
+  simp only [signedLogDerivCoeff_eq_xLogDeriv, map_prod, toAdd_prod, map_sum, Finset.mul_sum]
+
+/-- **The logarithmic derivative of a product, modulo `X ^ m`.** If `X f_i' ≡ f_i P_i` modulo
+`X ^ m` for every factor, then `X (∏ f_i)' ≡ (∏ f_i) ∑ P_i` modulo `X ^ m`. -/
+theorem X_pow_dvd_X_mul_derivative_prod_sub_mul_sum {ι : Type*} {m : ℕ} {s : Finset ι}
+    {f P : ι → R⟦X⟧} (h : ∀ i ∈ s, X ^ m ∣ X * d⁄dX (f i) - f i * P i) :
+    X ^ m ∣ X * d⁄dX (∏ i ∈ s, f i) - (∏ i ∈ s, f i) * ∑ i ∈ s, P i := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp
+  | insert a s ha ih =>
+    rw [Finset.prod_insert ha, Finset.sum_insert ha, X_mul_derivative_mul]
+    have h₁ := h a (Finset.mem_insert_self a s)
+    have h₂ := ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi)
+    convert dvd_add (dvd_mul_of_dvd_left h₁ (∏ i ∈ s, f i)) (dvd_mul_of_dvd_right h₂ (f a))
+      using 1
+    ring
 
 /-- Over a commutative ring with unique division by positive integers, a formal power series `P`
 solving `u * d⁄dX P = w * P`, where `constantCoeff u` is not a zero divisor, is uniquely

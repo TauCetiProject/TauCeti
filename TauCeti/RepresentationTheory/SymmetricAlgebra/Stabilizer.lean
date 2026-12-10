@@ -14,13 +14,13 @@ public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.Ideal.LiesOver
 import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.RingTheory.RegularLocalRing.Polynomial
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.RepresentationTheory.SymmetricAlgebra.FiniteType
 import TauCeti.RepresentationTheory.SymmetricAlgebra.ShephardTodd
 import TauCeti.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.Invariant.AdicCompletion
+import TauCeti.RingTheory.RegularLocalRing.MvPolynomial
 
 /-!
 # Completed-local comparison at a vector and Steinberg's stabilizer theorem
@@ -370,16 +370,16 @@ theorem pseudoreflectionSubgroup_stabilizer_eq_top_iff_isRegularLocalRing
     hρ.comp Subtype.val_injective
   refine ⟨fun hstab ↦ ?_, fun _ ↦ ?_⟩
   · obtain ⟨f, _, hbij⟩ :=
-      (pseudoreflectionSubgroup_eq_top_iff_exists_bijective_aeval_symmetricAlgebraInvariants_dual
+      (pseudoreflectionSubgroup_eq_top_iff_exists_homogeneous_bijective_aeval
         (ρ.comp (ρ.stabilizer v).subtype) hρ_sub).mp hstab
     have : IsRegularRing (dual (ρ.comp (ρ.stabilizer v).subtype)).symmetricAlgebraInvariants :=
-      IsRegularRing.of_ringEquiv (AlgEquiv.ofBijective _ hbij).toRingEquiv
+      TauCeti.isRegularRing_of_bijective_aeval hbij
     exact (ρ.isRegularLocalRing_atPrime_under_ker_lift_eval_iff v).mpr
       (IsRegularRing.isRegularLocalRing_localization _)
   · obtain ⟨f, hf, hbij⟩ :=
       ρ.exists_bijective_aeval_symmetricAlgebraInvariants_dual_stabilizer_of_isRegularLocalRing v
     exact
-      (pseudoreflectionSubgroup_eq_top_iff_exists_bijective_aeval_symmetricAlgebraInvariants_dual
+      (pseudoreflectionSubgroup_eq_top_iff_exists_homogeneous_bijective_aeval
         (ρ.comp (ρ.stabilizer v).subtype) hρ_sub).mpr ⟨f, hf, hbij⟩
 
 /-- **Steinberg's theorem.** For a faithful finite linear group `G` over a field of characteristic
@@ -389,10 +389,10 @@ theorem pseudoreflectionSubgroup_stabilizer_eq_top_of_pseudoreflectionSubgroup_e
     (hρ : Function.Injective ρ) (hG : ρ.pseudoreflectionSubgroup = ⊤) (v : V) :
     pseudoreflectionSubgroup (ρ.comp (ρ.stabilizer v).subtype) = ⊤ := by
   obtain ⟨f, _, hbij⟩ :=
-    (ρ.pseudoreflectionSubgroup_eq_top_iff_exists_bijective_aeval_symmetricAlgebraInvariants_dual
+    (ρ.pseudoreflectionSubgroup_eq_top_iff_exists_homogeneous_bijective_aeval
       hρ).mp hG
   have : IsRegularRing ρ.dual.symmetricAlgebraInvariants :=
-    IsRegularRing.of_ringEquiv (AlgEquiv.ofBijective _ hbij).toRingEquiv
+    TauCeti.isRegularRing_of_bijective_aeval hbij
   exact (ρ.pseudoreflectionSubgroup_stabilizer_eq_top_iff_isRegularLocalRing hρ v).mpr
     (IsRegularRing.isRegularLocalRing_localization _)
 

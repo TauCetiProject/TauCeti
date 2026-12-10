@@ -71,12 +71,10 @@ theorem span_weightSpaceCoind_eq_top_of_span_values_eq_top
   rintro _ ⟨v, hv, rfl⟩
   obtain ⟨f, hf⟩ := hsurj (Pi.single q v)
   refine ⟨f, fun g ↦ ?_, hf⟩
-  let q' := DoubleCoset.mk φ.range K g
-  obtain ⟨_, ⟨h, rfl⟩, k, hk, hg⟩ := DoubleCoset.eq.mp (hc q')
-  have hg' : g = φ h * c q' * (⟨k, hk⟩ : K) := hg
-  rw [hg', mem_weightSpace_coind_comp_subtype_iff.mp f.property ⟨k, hk⟩,
-    (mem_coindV _ _ _).mp f.val.property]
-  apply hcov q' h ⟨k, hk⟩
+  obtain ⟨⟨h, k⟩, hg⟩ := φ.exists_eq_mul_doubleCosetRep_mul hc g
+  generalize DoubleCoset.mk φ.range K g = q' at hg
+  rw [hg, weightSpaceCoind_val_mul_mul]
+  apply hcov q' h k
   rw [← weightSpaceCoindEval_apply ρ φ χ c f q', hf]
   by_cases he : q' = q
   · simpa only [he, Pi.single_eq_same] using hv

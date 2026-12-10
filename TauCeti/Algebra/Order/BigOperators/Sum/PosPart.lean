@@ -7,9 +7,13 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Group.MinMax
+public import Mathlib.Algebra.Order.Group.PosPart
 
 /-!
-# Positive and negative parts of a balanced sum
+# Sums of positive and negative parts
+
+`Finset.sum_posPart_pos_iff` says that a finite sum of positive parts is positive exactly
+when at least one of the original values is positive.
 
 When a finite sum in a linearly ordered additive commutative group is zero, its total negative
 part equals its total positive part, and twice its total positive part equals the sum of the
@@ -20,6 +24,14 @@ an Archimedean property, or order completeness.
 public section
 
 namespace Finset
+
+/-- A finite sum of positive parts is positive exactly when some summand comes from a positive
+value of `f`. -/
+theorem sum_posPart_pos_iff {ι K : Type*} [SubtractionCommMonoid K] [LinearOrder K]
+    [IsOrderedAddMonoid K] (s : Finset ι) (f : ι → K) :
+    0 < ∑ i ∈ s, (f i)⁺ ↔ ∃ i ∈ s, 0 < f i := by
+  simpa only [posPart_pos_iff] using
+    (sum_pos_iff_of_nonneg (s := s) (fun i _ ↦ posPart_nonneg (f i)))
 
 variable {ι K : Type*} [AddCommGroup K] [LinearOrder K] [IsOrderedAddMonoid K]
 

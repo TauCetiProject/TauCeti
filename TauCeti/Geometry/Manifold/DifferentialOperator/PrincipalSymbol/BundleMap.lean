@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Elliptic
+public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.WithFiberMetric
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
@@ -30,6 +31,15 @@ change of trivialization. Changes of local frames follow by first restricting to
 and `R` are given as smooth families of fibre maps
 (`TauCeti.sectionPrincipalSymbol_of_eq_mapLinearMap_comp_comp`).
 
+A bundle map read on sections is itself an operator of order `0`: if `(P s)(x) = f (s x)` for a
+map of fibres `f : V_x → W_x`, its principal symbol at every covector is `f`, so `P` is elliptic at
+`x` when `f` is bijective (`TauCeti.isSectionEllipticAt_of_apply_eq`). In particular the
+identification of the smooth sections of a bundle with those of its copy carrying a metric
+(`TauCeti.WithFiberMetric.contMDiffSectionEquiv`), and its inverse, are elliptic
+(`TauCeti.WithFiberMetric.isSectionElliptic_contMDiffSectionEquiv`,
+`TauCeti.WithFiberMetric.isSectionElliptic_contMDiffSectionEquiv_symm`), so an elliptic operator
+between two bundles remains elliptic when read between copies carrying fibre metrics.
+
 Consequently the notions defined through the principal symbol are preserved by global bundle maps
 of the following kinds:
 
@@ -51,6 +61,11 @@ of the following kinds:
 * `TauCeti.isSectionEllipticAt_iff_of_eq_comp_comp`,
   `TauCeti.isSectionElliptic_iff_of_eq_comp_comp`: ellipticity does not change under bundle
   isomorphisms.
+* `TauCeti.isSectionEllipticAt_of_apply_eq`: an operator of order zero acting at `x` through a
+  bijection of the fibres is elliptic at `x`.
+* `TauCeti.WithFiberMetric.isSectionElliptic_contMDiffSectionEquiv`,
+  `TauCeti.WithFiberMetric.isSectionElliptic_contMDiffSectionEquiv_symm`: the transports of sections
+  to and from the copy carrying a metric are elliptic.
 * `TauCeti.IsSectionLaplaceType.of_eq_comp_comp`: operators of Laplace type stay of Laplace type,
   with the same constant.
 * `TauCeti.IsDiracType.of_eq_comp_comp`: operators of Dirac type stay of Dirac type under fibrewise
@@ -201,6 +216,60 @@ theorem IsSectionLaplaceType.of_eq_comp_comp [RiemannianBundle (fun x : M ↦ Ta
     LinearMap.smul_comp, LinearMap.comp_smul, ← smoothSectionFiberMap_comp, hRL]
 
 end Symbol
+
+section OrderZero
+
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F']
+  {W : M → Type*} [TopologicalSpace (TotalSpace F' W)]
+  [∀ x, AddCommGroup (W x)] [∀ x, Module ℝ (W x)] [∀ x, TopologicalSpace (W x)]
+  [FiberBundle F' W] [VectorBundle ℝ F' W] {x : M}
+
+/-- **Operators of order zero.** An operator of order `0` acting at `x` through a map of fibres
+`f : V_x → W_x`, that is `(P s)(x) = f (s x)` for every smooth section `s`, has principal symbol `f`
+at every covector. So it is elliptic at `x` when `f` is bijective, as for a bundle isomorphism. -/
+theorem isSectionEllipticAt_of_apply_eq
+    {P : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; F', W⟯ 0} {f : V x → W x}
+    (hf : Function.Bijective f)
+    (hP : ∀ s, (P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; F', W⟯) s x = f (s x)) :
+    IsSectionEllipticAt P x := by
+  refine isSectionEllipticAt_iff.2 fun hx ξ _ ↦ ?_
+  have h : ⇑(sectionPrincipalSymbol I hx P ξ) = f := by
+    funext v
+    obtain ⟨s, rfl⟩ := ContMDiffSection.evalLinearMap_surjective (I := I) (F := F) (V := V) ∞ x v
+    rw [ContMDiffSection.evalLinearMap_apply, ← mvfderiv_covectorLift hx ξ,
+      sectionPrincipalSymbol_mvfderiv]
+    simp [hP]
+  rwa [h]
+
+namespace WithFiberMetric
+
+variable (g : ContinuousRiemannianMetric F V)
+
+/-- **Transport to the copy carrying a metric is elliptic**: it is an operator of order zero acting
+through the identity of each fibre. -/
+theorem isSectionElliptic_contMDiffSectionEquiv :
+    IsSectionElliptic (I := I)
+      ⟨(contMDiffSectionEquiv (IB := I) (n := ∞) g).toLinearMap,
+        contMDiffSectionEquiv_mem_differentialOperators g⟩ :=
+  isSectionElliptic_iff.2 fun x ↦ isSectionEllipticAt_of_apply_eq
+    (toWithFiberMetric g x).bijective fun s ↦ contMDiffSectionEquiv_apply g s x
+
+/-- **Transport from the copy carrying a metric is elliptic**: it is an operator of order zero
+acting through the identity of each fibre. -/
+theorem isSectionElliptic_contMDiffSectionEquiv_symm :
+    IsSectionElliptic (I := I)
+      ⟨(contMDiffSectionEquiv (IB := I) (n := ∞) g).symm.toLinearMap,
+        contMDiffSectionEquiv_symm_mem_differentialOperators g⟩ :=
+  isSectionElliptic_iff.2 fun x ↦ isSectionEllipticAt_of_apply_eq
+    (toWithFiberMetric g x).symm.bijective fun s ↦ contMDiffSectionEquiv_symm_apply g s x
+
+end WithFiberMetric
+
+end OrderZero
 
 section Dirac
 

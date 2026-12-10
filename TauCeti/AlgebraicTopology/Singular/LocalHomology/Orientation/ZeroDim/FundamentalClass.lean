@@ -48,8 +48,7 @@ theorem fundamentalClass_toHomologicalOrientationOfZeroDim_of_subsingleton
   let R := ModuleCat.of ℤ (ULift.{0} ℤ)
   have hpt : singularHomologyToLocalHomology R x 0
       (singularHomology₀Section R (X := TopCat.of M) x 1) = localHomologyPointClass R {x} x 1 :=
-    (singularHomologyToLocalHomology_eq_singularHomologyπ R x _).trans
-      (localHomologyPointClass_def_apply R {x} x 1).symm
+    singularHomologyToLocalHomology_singularHomology₀Section R x x 1
   symm
   apply HomologicalOrientation.eq_fundamentalClass
   intro y

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DeltaRing.Free
+public import TauCeti.RingTheory.DeltaRing.Localization
 public import Mathlib.Algebra.Polynomial.Eval.Coeff
 
 /-!
@@ -17,6 +18,10 @@ with `x_0 ↦ 2` sends `x_1 = δ x_0` to `δ 2 = -1`. Every function on the gene
 extends to exactly one `δ`-map. The free `δ`-ring on the empty type is `ℤ`. The free `δ`-ring on
 one generator is strictly bigger than the free ring `ℤ[x]`, since `x_1 = δ x_0` is not a
 polynomial in `x_0`.
+
+Its generator `d = x_0` is not distinguished, since `δ d = x_1` is not a unit, but it becomes
+distinguished after inverting `δ d` and its Frobenius iterates (Bhatt and Scholze, *Prisms and
+prismatic cohomology*, Example 2.21).
 -/
 
 public section
@@ -68,5 +73,22 @@ example : X () 1 ∉ Set.range (Polynomial.eval₂RingHom (Int.castRingHom (Free
     simp [← hq, ev, Polynomial.hom_eval₂, Polynomial.coeff_zero_eq_eval_zero]
   have := (hev 0).symm.trans ((hq' 0).trans ((hq' 1).symm.trans (hev 1)))
   exact zero_ne_one this
+
+-- The generator `d = x_0` of the free `δ`-ring on one generator is not distinguished: the ring map
+-- sending every `x_n` to `2` sends `δ d = x_1` to `2`, which is not a unit of `ℤ`.
+example : ¬ IsDistinguished p (X () 0 : FreeDeltaRing p Unit) := by
+  rw [isDistinguished_iff, delta_X]
+  intro h
+  have h2 := h.map ((MvPolynomial.eval fun _ ↦ (2 : ℤ)).comp
+    (equivMvPolynomial p Unit).toRingHom)
+  simp only [RingHom.coe_comp, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    Function.comp_apply, equivMvPolynomial_X, MvPolynomial.eval_X, Int.isUnit_iff] at h2
+  omega
+
+-- In the free `δ`-ring on `d`, inverting `δ d` and its Frobenius iterates makes `d` distinguished.
+example : IsDistinguished p
+    (algebraMap (FreeDeltaRing p Unit)
+      (Localization (deltaFrobeniusSubmonoid p (X () 0 : FreeDeltaRing p Unit))) (X () 0)) :=
+  isDistinguished_algebraMap_localization_deltaFrobeniusSubmonoid p _
 
 end TauCeti.Examples
