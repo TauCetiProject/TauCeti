@@ -85,6 +85,12 @@ noncomputable def lamRing : Subalgebra k (Module.End k (ℕ → k)) :=
 
 variable {k}
 
+/-- The strictly upper triangular matrix units are the `E i j` with `i < j`. -/
+@[simp]
+theorem mem_upperMatrixUnits {f : Module.End k (ℕ → k)} :
+    f ∈ upperMatrixUnits k ↔ ∃ i j, i < j ∧ matrixUnit k i j = f :=
+  Iff.rfl
+
 /-- The matrix unit `E i j` places the entry of `v` in row `j` into row `i`. -/
 @[simp]
 theorem matrixUnit_apply (i j : ℕ) (v : ℕ → k) : matrixUnit k i j v = Pi.single i (v j) :=
@@ -98,13 +104,25 @@ theorem matrixUnit_mul_matrixUnit (i j l m : ℕ) :
   · simp [h]
   · simp [Ne.symm h]
 
+/-- Matrix units compose along a shared index: `E i j * E j m = E i m`. -/
+@[simp]
+theorem matrixUnit_mul_matrixUnit_same (i j m : ℕ) :
+    matrixUnit k i j * matrixUnit k j m = matrixUnit k i m := by
+  simp [matrixUnit_mul_matrixUnit]
+
+/-- Matrix units with mismatched inner indices multiply to zero: `E i j * E l m = 0` if
+`j ≠ l`. -/
+theorem matrixUnit_mul_matrixUnit_of_ne {j l : ℕ} (i m : ℕ) (h : j ≠ l) :
+    matrixUnit k i j * matrixUnit k l m = 0 := by
+  simp [matrixUnit_mul_matrixUnit, h]
+
 /-- A strictly upper triangular matrix unit lies in the radical. -/
 theorem matrixUnit_mem_radical {i j : ℕ} (h : i < j) : matrixUnit k i j ∈ radical k :=
-  Submodule.subset_span ⟨i, j, h, rfl⟩
+  Submodule.subset_span (mem_upperMatrixUnits.mpr ⟨i, j, h, rfl⟩)
 
 /-- A strictly upper triangular matrix unit lies in Lam's ring. -/
 theorem matrixUnit_mem_lamRing {i j : ℕ} (h : i < j) : matrixUnit k i j ∈ lamRing k :=
-  Algebra.subset_adjoin ⟨i, j, h, rfl⟩
+  Algebra.subset_adjoin (mem_upperMatrixUnits.mpr ⟨i, j, h, rfl⟩)
 
 /-- The radical is closed under multiplication: `E i j * E j m = E i m`, and the other products
 of matrix units vanish. -/
@@ -112,11 +130,13 @@ theorem mul_mem_radical {f g : Module.End k (ℕ → k)} (hf : f ∈ radical k)
     (hg : g ∈ radical k) : f * g ∈ radical k := by
   have h : radical k * radical k ≤ radical k := by
     rw [radical, Submodule.span_mul_span, Submodule.span_le]
-    rintro _ ⟨_, ⟨i, j, hij, rfl⟩, _, ⟨l, m, hlm, rfl⟩, rfl⟩
-    simp only [SetLike.mem_coe, matrixUnit_mul_matrixUnit]
-    split_ifs with hjl
-    · exact matrixUnit_mem_radical (hij.trans (hjl ▸ hlm))
-    · exact zero_mem _
+    rintro _ ⟨_, hf, _, hg, rfl⟩
+    obtain ⟨i, j, hij, rfl⟩ := mem_upperMatrixUnits.mp hf
+    obtain ⟨l, m, hlm, rfl⟩ := mem_upperMatrixUnits.mp hg
+    obtain rfl | hjl := eq_or_ne j l
+    · simp only [SetLike.mem_coe, matrixUnit_mul_matrixUnit_same]
+      exact matrixUnit_mem_radical (hij.trans hlm)
+    · simp [matrixUnit_mul_matrixUnit_of_ne i m hjl]
   exact h (Submodule.mul_mem_mul hf hg)
 
 /-- If `f` and `g` have scalar parts `a` and `b` modulo the radical, then `f * g` has scalar part
@@ -156,16 +176,21 @@ theorem mem_lamRing_iff {f : Module.End k (ℕ → k)} :
     exact add_mem (Algebra.span_le_adjoin k _ hc) (Subalgebra.algebraMap_mem _ c)
 
 /-- The diagonal entries of a matrix in the radical vanish. -/
-theorem apply_single_one_self_of_mem_radical {f : Module.End k (ℕ → k)} (hf : f ∈ radical k)
-    (n : ℕ) : f (Pi.single n 1) n = 0 := by
+theorem apply_single_one_self_eq_zero_of_mem_radical {f : Module.End k (ℕ → k)}
+    (hf : f ∈ radical k) (n : ℕ) : f (Pi.single n 1) n = 0 := by
   induction hf using Submodule.span_induction with
   | mem x hx =>
-    obtain ⟨i, j, hij, rfl⟩ := hx
+    obtain ⟨i, j, hij, rfl⟩ := mem_upperMatrixUnits.mp hx
     simp only [matrixUnit_apply, Pi.single_apply]
     split_ifs <;> first | rfl | omega
   | zero => simp
   | add x y _ _ hx hy => simp [hx, hy]
   | smul a x _ hx => simp [hx]
+
+/-- If `f - c ∈ J`, the diagonal entry of `f` in row and column `0` is `c`. -/
+private theorem apply_single_one_zero_zero_of_sub_mem_radical {f : Module.End k (ℕ → k)} {c : k}
+    (h : f - algebraMap k _ c ∈ radical k) : f (Pi.single 0 1) 0 = c := by
+  simpa [sub_eq_zero] using apply_single_one_self_eq_zero_of_mem_radical h 0
 
 variable (k) in
 /-- The scalar part of an element of Lam's ring, read off as its diagonal entry in row and column
@@ -176,12 +201,10 @@ noncomputable def constantCoeff : lamRing k →ₐ[k] k where
   map_mul' f g := by
     obtain ⟨a, ha⟩ := mem_lamRing_iff.mp f.property
     obtain ⟨b, hb⟩ := mem_lamRing_iff.mp g.property
-    have h := apply_single_one_self_of_mem_radical (mul_sub_algebraMap_mem_radical ha hb) 0
-    have hf := apply_single_one_self_of_mem_radical ha 0
-    have hg := apply_single_one_self_of_mem_radical hb 0
-    simp only [LinearMap.sub_apply, Module.algebraMap_end_apply, Pi.sub_apply, Pi.smul_apply,
-      Pi.single_eq_same, smul_eq_mul, mul_one, sub_eq_zero] at h hf hg
-    simp only [Subalgebra.coe_mul, h, hf, hg]
+    simp only [Subalgebra.coe_mul,
+      apply_single_one_zero_zero_of_sub_mem_radical (mul_sub_algebraMap_mem_radical ha hb),
+      apply_single_one_zero_zero_of_sub_mem_radical ha,
+      apply_single_one_zero_zero_of_sub_mem_radical hb]
   map_zero' := by simp
   map_add' f g := by simp
   commutes' c := by simp
@@ -193,8 +216,8 @@ theorem constantCoeff_apply (f : lamRing k) :
 
 /-- The scalar part of `f` is the scalar `c` with `f - c ∈ J`. -/
 theorem constantCoeff_eq_of_sub_mem_radical {f : lamRing k} {c : k}
-    (h : (f : Module.End k (ℕ → k)) - algebraMap k _ c ∈ radical k) : constantCoeff k f = c := by
-  simpa [constantCoeff_apply, sub_eq_zero] using apply_single_one_self_of_mem_radical h 0
+    (h : (f : Module.End k (ℕ → k)) - algebraMap k _ c ∈ radical k) : constantCoeff k f = c :=
+  apply_single_one_zero_zero_of_sub_mem_radical h
 
 /-- An element of Lam's ring has scalar part `0` exactly when it lies in the radical. -/
 theorem constantCoeff_eq_zero_iff {f : lamRing k} :
@@ -214,7 +237,7 @@ private theorem apply_eq_zero_of_mem_radical {f : Module.End k (ℕ → k)} (hf 
     {m : ℕ} {v : ℕ → k} (hv : ∀ i, m ≤ i → v i = 0) : ∀ i, m - 1 ≤ i → f v i = 0 := by
   induction hf using Submodule.span_induction with
   | mem x hx =>
-    obtain ⟨i, j, hij, rfl⟩ := hx
+    obtain ⟨i, j, hij, rfl⟩ := mem_upperMatrixUnits.mp hx
     intro l hl
     simp only [matrixUnit_apply, Pi.single_apply]
     split_ifs with h
@@ -230,7 +253,7 @@ private theorem exists_apply_eq_zero_of_mem_radical {f : Module.End k (ℕ → k
     (hf : f ∈ radical k) : ∃ N, ∀ v i, N ≤ i → f v i = 0 := by
   induction hf using Submodule.span_induction with
   | mem x hx =>
-    obtain ⟨i, j, -, rfl⟩ := hx
+    obtain ⟨i, j, -, rfl⟩ := mem_upperMatrixUnits.mp hx
     exact ⟨i + 1, fun v l hl ↦ by simp [show l ≠ i by omega]⟩
   | zero => exact ⟨0, by simp⟩
   | add x y _ _ hx hy =>
@@ -265,24 +288,21 @@ theorem isLeftTNilpotent_preimage_unop_ker :
 
 /-- An element of Lam's ring with zero scalar part is nilpotent. -/
 theorem isNilpotent_of_constantCoeff_eq_zero {f : lamRing k} (hf : constantCoeff k f = 0) :
-    IsNilpotent f := by
-  obtain ⟨n, hn⟩ := isLeftTNilpotent_iff.mp (isLeftTNilpotent_preimage_unop_ker (k := k))
-    (fun _ ↦ op f) fun _ ↦ hf
-  rw [List.map_const', List.length_range, List.prod_replicate, ← op_pow, op_eq_zero_iff] at hn
-  exact ⟨n, hn⟩
+    IsNilpotent f :=
+  isNilpotent_op.mp (isLeftTNilpotent_preimage_unop_ker.isNilpotent (a := op f) hf)
 
 /-- The radical lies in the Jacobson radical of Lam's ring. -/
 theorem ker_le_jacobson_lamRing :
     RingHom.ker (constantCoeff k) ≤ Ring.jacobson (lamRing k) := fun x hx ↦
-  Ring.mem_jacobson_iff_isUnit_one_add_mul_left.mpr fun y ↦
-    (isNilpotent_of_constantCoeff_eq_zero (by simp [RingHom.mem_ker.mp hx])).isUnit_one_add
+  Ring.mem_jacobson_of_forall_isNilpotent_mul fun y ↦
+    isNilpotent_of_constantCoeff_eq_zero (by simp [RingHom.mem_ker.mp hx])
 
 /-- The products `E 0 1 * E 1 2 * ⋯ * E n (n + 1)` equal `E 0 (n + 1)`. -/
 theorem prod_range_matrixUnit (n : ℕ) :
     ((List.range (n + 1)).map fun i ↦ matrixUnit k i (i + 1)).prod = matrixUnit k 0 (n + 1) := by
   induction n with
   | zero => simp
-  | succ n ih => simp [List.prod_range_succ, ih, matrixUnit_mul_matrixUnit]
+  | succ n ih => simp [List.prod_range_succ, ih]
 
 /-- **The radical is not left T-nilpotent** ([Lam-FC, (23.22)]): the matrix units
 `E i (i + 1)` lie in the Jacobson radical of Lam's ring, and none of the products
@@ -317,9 +337,8 @@ variable {k : Type u} [Field k]
 /-- An element of Lam's ring is a unit exactly when its scalar part is nonzero. -/
 theorem isUnit_iff_constantCoeff_ne_zero {f : lamRing k} : IsUnit f ↔ constantCoeff k f ≠ 0 := by
   refine ⟨fun h ↦ (h.map (constantCoeff k)).ne_zero, fun h ↦ ?_⟩
-  have hx : constantCoeff k (f - algebraMap k _ (constantCoeff k f)) = 0 :=
-    (map_sub (constantCoeff k) f _).trans
-      (by rw [AlgHom.commutes, Algebra.algebraMap_self, RingHom.id_apply, sub_self])
+  have hx : constantCoeff k (f - algebraMap k _ (constantCoeff k f)) = 0 := by
+    simp [map_sub (constantCoeff k)]
   rw [← sub_add_cancel f (algebraMap k _ (constantCoeff k f)), add_comm]
   exact IsNilpotent.isUnit_add_left_of_commute (R := lamRing k)
     (isNilpotent_of_constantCoeff_eq_zero hx)
