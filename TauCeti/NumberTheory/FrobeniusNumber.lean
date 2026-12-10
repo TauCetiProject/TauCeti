@@ -24,9 +24,11 @@ For its use in the theory of aperiodic chains, see J. R. Norris, *Markov Chains*
 
 For two coprime generators, `Nat.Coprime.exists_le_and_eq_add_mul` shifts the conductor bound
 in `Nat.exists_add_mul_eq_of_gcd_dvd_of_mul_pred_le` to impose lower bounds on both coefficients,
-and `Nat.Coprime.dvd_sub_of_mul_add_mul_eq` says that two representations `q * i + h * j` of the
-same number have second coefficients differing by a multiple of `q`. Hence the representation
-with second coefficient below `q` is unique (`Nat.Coprime.eq_and_eq_of_mul_add_mul_eq`).
+`Nat.lt_of_mul_add_mul_le_sub_one_mul_sub_one` bounds the coefficients of a representation of
+a number below the conductor, and `Nat.Coprime.dvd_sub_of_mul_add_mul_eq` says that two
+representations `q * i + h * j` of the same number have second coefficients differing by a
+multiple of `q`. Hence the representation with second coefficient below `q` is unique
+(`Nat.Coprime.eq_and_eq_of_mul_add_mul_eq`).
 -/
 
 public section
@@ -44,6 +46,17 @@ theorem Coprime.exists_le_and_eq_add_mul {q h m r s : ℕ} (hqh : q.Coprime h)
     (by simp [hqh.gcd_eq_one]) (by simp only [Nat.pred_eq_sub_one]; omega)
   refine ⟨a + r, b + s, Nat.le_add_left _ _, Nat.le_add_left _ _, ?_⟩
   rw [Nat.add_mul, Nat.add_mul]
+  omega
+
+/-- For positive `p` and `q`, a sum `r * p + s * q` that is at most the conductor
+`(p - 1) * (q - 1)` of `p` and `q` has `s < p`. -/
+theorem lt_of_mul_add_mul_le_sub_one_mul_sub_one {p q r s : ℕ} (hp : 0 < p) (hq : 0 < q)
+    (h : r * p + s * q ≤ (p - 1) * (q - 1)) : s < p := by
+  have hle : s * q ≤ (p - 1) * q :=
+    calc s * q ≤ r * p + s * q := Nat.le_add_left _ _
+      _ ≤ (p - 1) * (q - 1) := h
+      _ ≤ (p - 1) * q := Nat.mul_le_mul_left _ (Nat.sub_le _ _)
+  have := Nat.le_of_mul_le_mul_right hle hq
   omega
 
 /-- For coprime `q` and `h`, two representations `q * i + h * j = q * i' + h * j'` with `j ≤ j'`

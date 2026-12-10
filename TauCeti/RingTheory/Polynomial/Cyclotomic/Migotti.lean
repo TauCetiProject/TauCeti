@@ -64,7 +64,8 @@ theorem cyclotomic_mul_mul_X_pow_sub_one {p q : ℕ} (hp : p.Prime) (hq : q.Prim
 /-- **The decomposition of `Φ_{pq}`**: for primes `p` and `q` with
 `(p - 1) * (q - 1) = r * p + s * q` (this forces `p ≠ q`), `X^{pq} Φ_{pq} = X^{pq} A - B` over
 every ring, where `A` is the sum of `X^{p i + q j}` for `i ≤ r`, `j ≤ s`, and `B` is the sum of
-`X^{p i + q j}` for `r < i < q`, `s < j < p`. -/
+`X^{p i + q j}` for `r < i < q`, `s < j < p`. Each exponent of `B` is at least `p * q + 1`, so
+this is the identity `Φ_{pq} = A - X^{-pq} B` multiplied by `X^{pq}`. -/
 theorem X_pow_mul_cyclotomic_mul_eq_sub {p q r s : ℕ} (hp : p.Prime) (hq : q.Prime)
     (hrs : (p - 1) * (q - 1) = r * p + s * q) (R : Type*) [Ring R] :
     X ^ (p * q) * cyclotomic (p * q) R =
@@ -76,7 +77,10 @@ theorem X_pow_mul_cyclotomic_mul_eq_sub {p q r s : ℕ} (hp : p.Prime) (hq : q.P
         ∑ x ∈ Ico (r + 1) q ×ˢ Ico (s + 1) p, X ^ (p * x.1 + q * x.2) by
     simpa only [map_mul, map_sub, map_pow, map_sum, coe_mapRingHom, map_X, map_cyclotomic] using
       congrArg (mapRingHom (Int.castRingHom R)) h
-  -- `r p + s q + p + q = p q + 1`, so `p ≠ q`, `r < q` and `s < p`
+  have hrq : r < q := Nat.lt_of_mul_add_mul_le_sub_one_mul_sub_one (r := s) hq.pos hp.pos
+    (by rw [Nat.mul_comm (q - 1), Nat.add_comm]; exact hrs.ge)
+  have hsp : s < p := Nat.lt_of_mul_add_mul_le_sub_one_mul_sub_one hp.pos hq.pos hrs.ge
+  -- `r p + s q + p + q = p q + 1`, so `p ≠ q`
   have key : p * (r + 1) + q * (s + 1) = p * q + 1 := by
     zify [hp.one_le, hq.one_le] at hrs ⊢
     linear_combination -hrs
@@ -85,14 +89,6 @@ theorem X_pow_mul_cyclotomic_mul_eq_sub {p q r s : ℕ} (hp : p.Prime) (hq : q.P
     rw [← h] at key
     have hdvd : p ∣ p * p + 1 := by rw [← key]; exact ⟨r + 1 + (s + 1), by ring⟩
     exact hp.one_lt.ne' (Nat.dvd_one.mp ((Nat.dvd_add_right (dvd_mul_right p p)).mp hdvd))
-  have hrq : r + 1 ≤ q := by
-    by_contra! h
-    have h' : q + 1 ≤ r + 1 := h
-    nlinarith [Nat.mul_le_mul_left p h', Nat.zero_le (q * s), hp.two_le, hq.two_le]
-  have hsp : s + 1 ≤ p := by
-    by_contra! h
-    have h' : p + 1 ≤ s + 1 := h
-    nlinarith [Nat.mul_le_mul_left q h', Nat.zero_le (p * r), hp.two_le, hq.two_le]
   have hprod (a b : Finset ℕ) : ∑ x ∈ a ×ˢ b, (X : ℤ[X]) ^ (p * x.1 + q * x.2) =
       (∑ i ∈ a, (X ^ p) ^ i) * ∑ j ∈ b, (X ^ q) ^ j := by
     simp only [sum_mul_sum, sum_product, pow_add, pow_mul]
@@ -101,8 +97,8 @@ theorem X_pow_mul_cyclotomic_mul_eq_sub {p q r s : ℕ} (hp : p.Prime) (hq : q.P
   have hΦ := cyclotomic_mul_mul_X_pow_sub_one hp hq hpq ℤ
   have h1 := geom_sum_mul (X ^ p : ℤ[X]) (r + 1)
   have h2 := geom_sum_mul (X ^ q : ℤ[X]) (s + 1)
-  have h3 := geom_sum_Ico_mul (X ^ p : ℤ[X]) hrq
-  have h4 := geom_sum_Ico_mul (X ^ q : ℤ[X]) hsp
+  have h3 := geom_sum_Ico_mul (X ^ p : ℤ[X]) (show r + 1 ≤ q by omega)
+  have h4 := geom_sum_Ico_mul (X ^ q : ℤ[X]) (show s + 1 ≤ p by omega)
   have h5 : ((X : ℤ[X]) ^ p) ^ q = X ^ (p * q) := (pow_mul _ _ _).symm
   have h6 : ((X : ℤ[X]) ^ q) ^ p = X ^ (p * q) := by rw [← pow_mul, mul_comm]
   have h7 : ((X : ℤ[X]) ^ p) ^ (r + 1) * (X ^ q) ^ (s + 1) = X ^ (p * q) * X := by
@@ -110,6 +106,8 @@ theorem X_pow_mul_cyclotomic_mul_eq_sub {p q r s : ℕ} (hp : p.Prime) (hq : q.P
   set N : ℤ[X] := X ^ (p * q)
   set a : ℤ[X] := (X ^ p) ^ (r + 1)
   set b : ℤ[X] := (X ^ q) ^ (s + 1)
+  -- after multiplication by `(X^p - 1)(X^q - 1)`, the geometric sums and the product formula
+  -- reduce both sides to the same polynomial
   linear_combination N * hΦ - N * ((∑ j ∈ range (s + 1), (X ^ q) ^ j) * (X ^ q - 1)) * h1 -
     N * (a - 1) * h2 + (∑ j ∈ Ico (s + 1) p, (X ^ q) ^ j) * (X ^ q - 1) * h3 +
     ((X ^ p) ^ q - a) * h4 + ((X ^ q) ^ p - b) * h5 + (N - a) * h6 - (N - 1) * h7
@@ -135,14 +133,7 @@ theorem coeff_cyclotomic_mul_mem {p q : ℕ} (hp : p.Prime) (hq : q.Prime) (i : 
   have hcop := (Nat.coprime_primes hp hq).mpr hpq
   obtain ⟨r, s, hrs⟩ := Nat.exists_add_mul_eq_of_gcd_dvd_of_mul_pred_le p q ((p - 1) * (q - 1))
     (by simp [hcop.gcd_eq_one]) (by simp [Nat.pred_eq_sub_one])
-  have hsp : s < p := by
-    have hle : s * q ≤ (p - 1) * q :=
-      calc s * q ≤ r * p + s * q := Nat.le_add_left _ _
-        _ = (p - 1) * (q - 1) := hrs
-        _ ≤ (p - 1) * q := Nat.mul_le_mul_left _ (Nat.sub_le _ _)
-    have := le_of_mul_le_mul_right hle hq.pos
-    have := hp.pos
-    omega
+  have hsp : s < p := Nat.lt_of_mul_add_mul_le_sub_one_mul_sub_one hp.pos hq.pos hrs.le
   -- the exponents `p i + q j` with `j < p` are pairwise distinct
   have hdist : ∀ t : Finset (ℕ × ℕ), (∀ x ∈ t, x.2 < p) → ∀ n,
       (∑ x ∈ t, (X : ℤ[X]) ^ (p * x.1 + q * x.2)).coeff n ∈ ({0, 1} : Set ℤ) := by
