@@ -494,6 +494,22 @@ def map (ψ : 𝕂 →*₀ 𝕂') (d : ExchangeData 𝕂 row) : ExchangeData �
 @[simp] theorem map_polynomial (ψ : 𝕂 →*₀ 𝕂') (d : ExchangeData 𝕂 row) (k : K) :
     (d.map ψ).polynomial k = (d.polynomial k).map ψ := (rfl)
 
+/-- Equality of mapped exchange data identifies the degrees of the original polynomials. -/
+theorem degree_eq_of_map_eq {L : Type*} [CommMonoidWithZero L]
+    {φ : 𝕂 →*₀ L} {ψ : 𝕂' →*₀ L} {d : ExchangeData 𝕂 row} {d' : ExchangeData 𝕂' row}
+    (h : d.map φ = d'.map ψ) (k : K) :
+    (d.polynomial k).degree = (d'.polynomial k).degree := by
+  simpa only [map_polynomial, ExchangePolynomial.degree_map] using
+    congrArg (fun e ↦ (e.polynomial k).degree) h
+
+/-- Equality of mapped exchange data identifies the images of their polynomial coefficients. -/
+theorem coeff_eq_of_map_eq {L : Type*} [CommMonoidWithZero L]
+    {φ : 𝕂 →*₀ L} {ψ : 𝕂' →*₀ L} {d : ExchangeData 𝕂 row} {d' : ExchangeData 𝕂' row}
+    (h : d.map φ = d'.map ψ) (k : K) (l : ℕ) :
+    φ ((d.polynomial k).coeff l) = ψ ((d'.polynomial k).coeff l) := by
+  simpa only [map_polynomial, ExchangePolynomial.coeff_map] using
+    congrArg (fun e ↦ (e.polynomial k).coeff l) h
+
 @[simp] theorem map_id (d : ExchangeData 𝕂 row) : d.map (MonoidWithZeroHom.id 𝕂) = d := by
   ext : 2 <;> simp
 
