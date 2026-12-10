@@ -66,6 +66,30 @@ structure BfzVertex (w : List (I ⊕ I)) where
   /-- The word contains enough letters to reach this level. -/
   level_le : level ≤ w.bfzColorCount color
 
+/-- The initial (level-zero) boundary vertex of colour `i` in `w`. -/
+def bfzLeftBoundary (w : List (I ⊕ I)) (i : I) : w.BfzVertex :=
+  ⟨i, 0, Nat.zero_le _⟩
+
+@[simp]
+theorem color_bfzLeftBoundary (w : List (I ⊕ I)) (i : I) :
+    (w.bfzLeftBoundary i).color = i := (rfl)
+
+@[simp]
+theorem level_bfzLeftBoundary (w : List (I ⊕ I)) (i : I) :
+    (w.bfzLeftBoundary i).level = 0 := (rfl)
+
+/-- The final boundary vertex of colour `i` in `w`. -/
+def bfzRightBoundary (w : List (I ⊕ I)) (i : I) : w.BfzVertex :=
+  ⟨i, w.bfzColorCount i, le_rfl⟩
+
+@[simp]
+theorem color_bfzRightBoundary (w : List (I ⊕ I)) (i : I) :
+    (w.bfzRightBoundary i).color = i := (rfl)
+
+@[simp]
+theorem level_bfzRightBoundary (w : List (I ⊕ I)) (i : I) :
+    (w.bfzRightBoundary i).level = w.bfzColorCount i := (rfl)
+
 instance {w : List (I ⊕ I)} : DecidableEq w.BfzVertex := fun u v ↦
   decidable_of_iff (u.color = v.color ∧ u.level = v.level) BfzVertex.ext_iff.symm
 
@@ -149,6 +173,11 @@ theorem wordPrefix_eq_nil_iff (v : w.BfzVertex) : v.wordPrefix = [] ↔ v.level 
   · intro h
     exact (prefix_nil.mp ((v.wordPrefix_isPrefix_iff nil_prefix).mpr (by simp [h])))
 
+/-- The vertex prefix is nonempty exactly when the vertex has positive level. -/
+theorem wordPrefix_length_pos_iff (v : w.BfzVertex) :
+    0 < v.wordPrefix.length ↔ 0 < v.level := by
+  rw [List.length_pos_iff_ne_nil, ne_eq, wordPrefix_eq_nil_iff, Nat.pos_iff_ne_zero]
+
 /-- The vertex at the end of a nonempty prefix, with level counted through its last letter. -/
 def ofPrefix (p : List (I ⊕ I)) (l : I ⊕ I) (h : p ++ [l] <+: w) : w.BfzVertex :=
   ⟨Sum.elim id id l, p.bfzColorCount (Sum.elim id id l) + 1,
@@ -226,6 +255,20 @@ theorem color_letter (v : w.BfzVertex) : Sum.elim id id v.letter = v.color := by
   | none => simp [letter, h]
   | some l => simpa [letter, h] using v.color_eq_of_getLast?_wordPrefix h
 
+/-- A positive-level vertex with prefix length `a + 1` ends at letter `a` of the word. -/
+theorem letter_of_wordPrefix_length_eq (v : w.BfzVertex) (hv : 0 < v.level)
+    {a : Fin w.length} (hlen : v.wordPrefix.length = a.val + 1) :
+    v.letter = w[a] := by
+  rw [Fin.getElem_fin, v.letter_eq_getLast_wordPrefix (by simp [hv.ne']), getLast_eq_getElem]
+  have ha : v.wordPrefix.length - 1 < v.wordPrefix.length := by omega
+  simpa only [hlen, Nat.add_sub_cancel] using v.wordPrefix_isPrefix.getElem ha
+
+/-- A positive-level vertex with prefix length `a + 1` has the colour of letter `a`. -/
+theorem color_of_wordPrefix_length_eq (v : w.BfzVertex) (hv : 0 < v.level)
+    {a : Fin w.length} (hlen : v.wordPrefix.length = a.val + 1) :
+    v.color = Sum.elim id id w[a] := by
+  rw [← v.color_letter, v.letter_of_wordPrefix_length_eq hv hlen]
+
 /-- The prefix length strictly orders the levels of any fixed colour. -/
 theorem wordPrefix_length_lt_iff_of_color_eq {u v : w.BfzVertex} (h : u.color = v.color) :
     u.wordPrefix.length < v.wordPrefix.length ↔ u.level < v.level := by
@@ -247,6 +290,12 @@ theorem eq_of_wordPrefix_length_eq {u v : w.BfzVertex} (hu : 0 < u.level)
     (v.color_eq_of_getLast?_wordPrefix (he ▸ hl))
   apply BfzVertex.ext hcolor
   rw [← u.bfzColorCount_wordPrefix, ← v.bfzColorCount_wordPrefix, he, hcolor]
+
+/-- Vertices of different colours have different prefix lengths when the second vertex has
+positive level. -/
+theorem wordPrefix_length_ne_of_color_ne {u v : w.BfzVertex} (hv : 0 < v.level)
+    (h : u.color ≠ v.color) : u.wordPrefix.length ≠ v.wordPrefix.length :=
+  fun heq ↦ h (congrArg BfzVertex.color (eq_of_wordPrefix_length_eq hv heq.symm).symm)
 
 /-- A positive-level vertex is recovered by `ofPrefix` from its prefix and ending letter. -/
 @[simp]
