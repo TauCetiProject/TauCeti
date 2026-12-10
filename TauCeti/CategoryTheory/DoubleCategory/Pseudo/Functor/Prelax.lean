@@ -147,6 +147,15 @@ theorem mapGlobular_vcomp {a b c d : D} {m n : Loose a b} {p : Loose c d}
       F.mapCell (vcomp α β (Category.id_comp _) (Category.id_comp _)) := by
   simp [mapGlobular_def]
 
+/-- Mapping vertical composition on the right with a globular cell transports only the identity
+frames. -/
+@[simp]
+theorem vcomp_mapGlobular {a b c d : D} {m : Loose a b} {n p : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) (β : Globular n p) :
+    vcomp (F.mapCell α) (F.mapGlobular β) (Category.comp_id _) (Category.comp_id _) =
+      F.mapCell (vcomp α β (Category.comp_id _) (Category.comp_id _)) := by
+  simp [mapGlobular_def]
+
 /-- The functor on globular hom-categories `LooseHom a b ⥤ LooseHom (F.obj a) (F.obj b)`
 induced by a prelax double functor. -/
 -- The body is exposed so `(F.mapHomFunctor a b).obj m` reduces to `F.mapLoose m` in types.

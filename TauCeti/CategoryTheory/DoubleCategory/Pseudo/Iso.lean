@@ -430,6 +430,13 @@ theorem unitCell_inv {a c : D} (e : a ≅ c) :
 
 end CellIso
 
+/-- Reconstructing a `GlobularIso` from `IsIsoCell e.hom` recovers `e`. -/
+@[simp]
+theorem IsIsoCell.toGlobularIso_eq_self {a b : D} {m n : Loose a b} (e : GlobularIso m n)
+    [IsIsoCell e.hom] :
+    IsIsoCell.toGlobularIso e.hom = e :=
+  CellIso.ext_hom rfl
+
 namespace PseudoDoubleCategory
 
 /-- The left unitor as a globular isomorphism. -/

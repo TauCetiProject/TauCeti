@@ -796,26 +796,56 @@ theorem vcomp_assoc_right_globular_left {a b c d e f : D}
   vcomp_assoc α β γ hl hr _ _ hl' hr' (Category.id_comp _) (Category.id_comp _)
 
 /-- Decompose a horizontal composite of two cells each sandwiched by globular cells into a
-globular composite of whiskered/interchanged cells. -/
-theorem hcomp_vcomp_globular_sandwiched {a b c b' : D}
-    {m₀ m₁ : Loose a b} {n₁ n₂ : Loose a b'} {p₀ p₁ : Loose b c} {q₁ q₂ : Loose b' c}
-    {f : a ⟶ a} {g : b ⟶ b'} {h : c ⟶ c}
+vertical composite of the outer globular horizontal composites around `hcomp α β`. -/
+theorem hcomp_vcomp_vcomp_globular {a a' b b' c c' : D}
+    {m₀ m₁ : Loose a b} {n₁ n₂ : Loose a' b'} {p₀ p₁ : Loose b c} {q₁ q₂ : Loose b' c'}
+    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'}
     (u₁ : Globular m₀ m₁) (α : Cell m₁ n₁ f g) (u₂ : Globular n₁ n₂)
-    (v₁ : Globular p₀ p₁) (β : Cell p₁ q₁ g h) (v₂ : Globular q₁ q₂)
-    (hf : f = 𝟙 a := by cat_disch) (hh : h = 𝟙 c := by cat_disch) :
+    (v₁ : Globular p₀ p₁) (β : Cell p₁ q₁ g h) (v₂ : Globular q₁ q₂) :
     hcomp
-        (vcomp (vcomp u₁ α (by rw [Category.id_comp, hf]) (Category.id_comp g)) u₂
-          (Category.comp_id _) (Category.comp_id g))
-        (vcomp (vcomp v₁ β (Category.id_comp g) (by rw [Category.id_comp, hh])) v₂
-          (Category.comp_id g) (Category.comp_id _)) =
-      Globular.comp (hcomp u₁ v₁) (Globular.comp ((hcomp α β).cast hf hh) (hcomp u₂ v₂)) := by
-  subst hf hh
-  rw [interchange, interchange, Cell.cast_rfl, ← Globular.comp_def, ← Globular.comp_def,
-    Globular.comp_assoc]
+        (vcomp (vcomp u₁ α (Category.id_comp f) (Category.id_comp g)) u₂
+          (Category.comp_id f) (Category.comp_id g))
+        (vcomp (vcomp v₁ β (Category.id_comp g) (Category.id_comp h)) v₂
+          (Category.comp_id g) (Category.comp_id h)) =
+      vcomp (hcomp u₁ v₁)
+        (vcomp (hcomp α β) (hcomp u₂ v₂) (Category.comp_id f) (Category.comp_id h))
+        (Category.id_comp f) (Category.id_comp h) := by
+  rw [interchange, interchange, vcomp_assoc_right_globular_left]
 
 /-- Decompose a horizontal composite of `(u ≫ᵥ α)` and `(β ≫ᵥ v)` where `u` and `v` are
-globular and the outer tight morphisms are identities. -/
-theorem hcomp_vcomp_globular_left_right {a b c b' : D}
+globular. -/
+theorem hcomp_vcomp_globular_left_right {a a' b b' c c' : D}
+    {m₀ m₁ : Loose a b} {n₁ : Loose a' b'} {p₁ : Loose b c} {q₁ q₂ : Loose b' c'}
+    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'}
+    (u : Globular m₀ m₁) (α : Cell m₁ n₁ f g) (β : Cell p₁ q₁ g h) (v : Globular q₁ q₂)
+    {hf₁ : 𝟙 a ≫ f = f} {hg₁ : 𝟙 b ≫ g = g} {hg₂ : g ≫ 𝟙 b' = g} {hh₂ : h ≫ 𝟙 c' = h} :
+    hcomp (vcomp u α hf₁ hg₁) (vcomp β v hg₂ hh₂) =
+      vcomp (Globular.whiskerRight u p₁)
+        (vcomp (hcomp α β) (Globular.whiskerLeft n₁ v)
+          (Category.comp_id f) (Category.comp_id h))
+        (Category.id_comp f) (Category.id_comp h) := by
+  simpa only [vcomp_id, id_vcomp, ← Globular.whiskerRight_def, ← Globular.whiskerLeft_def] using
+    hcomp_vcomp_vcomp_globular u α (cellId n₁) (cellId p₁) β v
+
+/-- Decompose a horizontal composite of `(α ≫ᵥ u)` and `(v ≫ᵥ β)` where `u` and `v` are
+globular. -/
+theorem hcomp_vcomp_globular_right_left {a a' b b' c c' : D}
+    {m₁ : Loose a b} {n₁ n₂ : Loose a' b'} {p₀ p₁ : Loose b c} {q₁ : Loose b' c'}
+    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'}
+    (α : Cell m₁ n₁ f g) (u : Globular n₁ n₂) (v : Globular p₀ p₁) (β : Cell p₁ q₁ g h)
+    {hf₁ : f ≫ 𝟙 a' = f} {hg₁ : g ≫ 𝟙 b' = g} {hg₂ : 𝟙 b ≫ g = g} {hh₂ : 𝟙 c ≫ h = h} :
+    hcomp (vcomp α u hf₁ hg₁) (vcomp v β hg₂ hh₂) =
+      vcomp (Globular.whiskerLeft m₁ v)
+        (vcomp (hcomp α β) (Globular.whiskerRight u q₁)
+          (Category.comp_id f) (Category.comp_id h))
+        (Category.id_comp f) (Category.id_comp h) := by
+  simpa only [vcomp_id, id_vcomp, ← Globular.whiskerRight_def, ← Globular.whiskerLeft_def] using
+    hcomp_vcomp_vcomp_globular (cellId m₁) α u v β (cellId q₁)
+
+/-- Decompose a horizontal composite of `(u ≫ᵥ α)` and `(β ≫ᵥ v)` into `Globular.comp` form
+when the outer tight morphisms `f : a ⟶ a` and `h : c ⟶ c` satisfy `f = 𝟙 a` and `h = 𝟙 c`, which
+makes the middle horizontal composite `hcomp α β` globular after casting. -/
+theorem hcomp_vcomp_globular_left_right_of_eq_id {a b c b' : D}
     {m₀ m₁ : Loose a b} {n₁ : Loose a b'} {p₁ : Loose b c} {q₁ q₂ : Loose b' c}
     {f : a ⟶ a} {g : b ⟶ b'} {h : c ⟶ c}
     (u : Globular m₀ m₁) (α : Cell m₁ n₁ f g) (β : Cell p₁ q₁ g h) (v : Globular q₁ q₂)
@@ -826,12 +856,13 @@ theorem hcomp_vcomp_globular_left_right {a b c b' : D}
       Globular.comp (Globular.whiskerRight u p₁)
         (Globular.comp ((hcomp α β).cast hf hh) (Globular.whiskerLeft n₁ v)) := by
   subst hf hh
-  simpa only [vcomp_id, id_vcomp, ← Globular.whiskerRight_def, ← Globular.whiskerLeft_def] using
-    hcomp_vcomp_globular_sandwiched u α (cellId n₁) (cellId p₁) β v
+  simpa only [Cell.cast_rfl, ← Globular.comp_def] using
+    hcomp_vcomp_globular_left_right u α β v
 
-/-- Decompose a horizontal composite of `(α ≫ᵥ u)` and `(v ≫ᵥ β)` where `u` and `v` are
-globular and the outer tight morphisms are identities. -/
-theorem hcomp_vcomp_globular_right_left {a b c b' : D}
+/-- Decompose a horizontal composite of `(α ≫ᵥ u)` and `(v ≫ᵥ β)` into `Globular.comp` form
+when the outer tight morphisms `f : a ⟶ a` and `h : c ⟶ c` satisfy `f = 𝟙 a` and `h = 𝟙 c`, which
+makes the middle horizontal composite `hcomp α β` globular after casting. -/
+theorem hcomp_vcomp_globular_right_left_of_eq_id {a b c b' : D}
     {m₁ : Loose a b} {n₁ n₂ : Loose a b'} {p₀ p₁ : Loose b c} {q₁ : Loose b' c}
     {f : a ⟶ a} {g : b ⟶ b'} {h : c ⟶ c}
     (α : Cell m₁ n₁ f g) (u : Globular n₁ n₂) (v : Globular p₀ p₁) (β : Cell p₁ q₁ g h)
@@ -842,8 +873,76 @@ theorem hcomp_vcomp_globular_right_left {a b c b' : D}
       Globular.comp (Globular.whiskerLeft m₁ v)
         (Globular.comp ((hcomp α β).cast hf hh) (Globular.whiskerRight u q₁)) := by
   subst hf hh
-  simpa only [vcomp_id, id_vcomp, ← Globular.whiskerRight_def, ← Globular.whiskerLeft_def] using
-    hcomp_vcomp_globular_sandwiched (cellId m₁) α u v β (cellId q₁)
+  simpa only [Cell.cast_rfl, ← Globular.comp_def] using
+    hcomp_vcomp_globular_right_left α u v β
+
+/-- Factor a globular cell `u` off the top of the right factor in a horizontal composite with
+`cellId m`, casting the tight frames of `cellId m` to `f` and `g` (`hf : f = 𝟙 a`,
+`hg : g = 𝟙 b`). -/
+theorem hcomp_cellId_vcomp_globular_left {a b c c' : D}
+    (m : Loose a b) {p₀ p₁ : Loose b c} {q₁ : Loose b c'}
+    {f : a ⟶ a} {g : b ⟶ b} {h h' : c ⟶ c'}
+    (u : Globular p₀ p₁) (β : Cell p₁ q₁ g h)
+    (hf : f = 𝟙 a := by cat_disch) (hg : g = 𝟙 b := by cat_disch)
+    {hg' : 𝟙 b ≫ g = 𝟙 b} (hh' : 𝟙 c ≫ h = h') :
+    hcomp (cellId m) (vcomp u β hg' hh') =
+      vcomp (Globular.whiskerLeft m u) (hcomp ((cellId m).cast hf.symm hg.symm) β)
+        (by rw [Category.id_comp, hf]) hh' := by
+  subst hf hg
+  obtain rfl := (Category.id_comp h).symm.trans hh'
+  simpa only [Cell.cast_rfl, hcomp_cellId, vcomp_id, id_vcomp, Globular.whiskerLeft_def] using
+    hcomp_vcomp_vcomp_globular (cellId m) (cellId m) (cellId m) u β (cellId q₁)
+
+/-- Factor a globular cell `u` off the top of the left factor in a horizontal composite with
+`cellId n`, casting the tight frames of `cellId n` to `g` and `h` (`hg : g = 𝟙 b`,
+`hh : h = 𝟙 c`). -/
+theorem hcomp_vcomp_globular_left_cellId {a a' b c : D}
+    {m₀ m₁ : Loose a b} {n₁ : Loose a' b} (p : Loose b c)
+    {f f' : a ⟶ a'} {g : b ⟶ b} {h : c ⟶ c}
+    (u : Globular m₀ m₁) (α : Cell m₁ n₁ f g)
+    (hg : g = 𝟙 b := by cat_disch) (hh : h = 𝟙 c := by cat_disch)
+    (hf' : 𝟙 a ≫ f = f') {hg' : 𝟙 b ≫ g = 𝟙 b} :
+    hcomp (vcomp u α hf' hg') (cellId p) =
+      vcomp (Globular.whiskerRight u p) (hcomp α ((cellId p).cast hg.symm hh.symm))
+        hf' (by rw [Category.id_comp, hh]) := by
+  subst hg hh
+  obtain rfl := (Category.id_comp f).symm.trans hf'
+  simpa only [Cell.cast_rfl, hcomp_cellId, vcomp_id, id_vcomp, Globular.whiskerRight_def] using
+    hcomp_vcomp_vcomp_globular u α (cellId n₁) (cellId p) (cellId p) (cellId p)
+
+/-- Factor a globular cell `u` off the bottom of the left factor in a horizontal composite with
+`cellId n`, casting the tight frames of `cellId n` to `g` and `h` (`hg : g = 𝟙 b`,
+`hh : h = 𝟙 c`). -/
+theorem hcomp_vcomp_globular_right_cellId {a a' b c : D}
+    {m₁ : Loose a b} {n₁ n₂ : Loose a' b} (p : Loose b c)
+    {f f' : a ⟶ a'} {g : b ⟶ b} {h : c ⟶ c}
+    (α : Cell m₁ n₁ f g) (u : Globular n₁ n₂)
+    (hg : g = 𝟙 b := by cat_disch) (hh : h = 𝟙 c := by cat_disch)
+    (hf' : f ≫ 𝟙 a' = f') {hg' : g ≫ 𝟙 b = 𝟙 b} :
+    hcomp (vcomp α u hf' hg') (cellId p) =
+      vcomp (hcomp α ((cellId p).cast hg.symm hh.symm)) (Globular.whiskerRight u p)
+        hf' (by rw [hh, Category.comp_id]) := by
+  subst hg hh
+  obtain rfl := (Category.comp_id f).symm.trans hf'
+  simpa only [Cell.cast_rfl, hcomp_cellId, vcomp_id, id_vcomp, Globular.whiskerRight_def] using
+    hcomp_vcomp_vcomp_globular (cellId m₁) α u (cellId p) (cellId p) (cellId p)
+
+/-- Factor a globular cell `u` off the bottom of the right factor in a horizontal composite with
+`cellId m`, casting the tight frames of `cellId m` to `f` and `g` (`hf : f = 𝟙 a`,
+`hg : g = 𝟙 b`). -/
+theorem hcomp_cellId_vcomp_globular_right {a b c c' : D}
+    (m : Loose a b) {p₁ : Loose b c} {q₁ q₂ : Loose b c'}
+    {f : a ⟶ a} {g : b ⟶ b} {h h' : c ⟶ c'}
+    (β : Cell p₁ q₁ g h) (u : Globular q₁ q₂)
+    (hf : f = 𝟙 a := by cat_disch) (hg : g = 𝟙 b := by cat_disch)
+    {hg' : g ≫ 𝟙 b = 𝟙 b} (hh' : h ≫ 𝟙 c' = h') :
+    hcomp (cellId m) (vcomp β u hg' hh') =
+      vcomp (hcomp ((cellId m).cast hf.symm hg.symm) β) (Globular.whiskerLeft m u)
+        (by rw [hf, Category.comp_id]) hh' := by
+  subst hf hg
+  obtain rfl := (Category.comp_id h).symm.trans hh'
+  simpa only [Cell.cast_rfl, hcomp_cellId, vcomp_id, id_vcomp, Globular.whiskerLeft_def] using
+    hcomp_vcomp_vcomp_globular (cellId m) (cellId m) (cellId m) (cellId p₁) β u
 
 end Reassociate
 

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Comp
+public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Opposite
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Lax
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.LooseOpposite
 
 /-!
 # Preservation of companions and conjoints by lax double functors
@@ -14,20 +16,23 @@ public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Functor.Lax
 A lax double functor `F : LaxDoubleFunctor D E` whose codomain unit comparison `F.mapUnit b` is
 invertible sends any companion `C : Companion f` of `f : a ⟶ b` to a companion
 `F.mapCompanion C : Companion (F.map f)` on `F.mapLoose C.loose`, and any conjoint
-`G : Conjoint f` to a conjoint `F.mapConjoint G : Conjoint (F.map f)`.
+`G : Conjoint f` to a conjoint `F.mapConjoint G : Conjoint (F.map f)`. For composable arrows
+`f : a ⟶ b` and `g : b ⟶ c`, composition compatibility requires `F.mapUnit b` and `F.mapUnit c`
+(the codomain unit comparisons of `f` and `g`) to be invertible.
 
 Invertibility of the unit comparison cannot be dropped: the lax double functor
-`LaxDoubleFunctor.boolMonoid` (in
-`TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Functor.LaxCounterexample`), whose unit
-comparison is not invertible, fails to preserve the identity companion.
+`LaxDoubleFunctor.natMonoid` (and more generally `LaxDoubleFunctor.ofMonObj`, in
+`TauCeti.Examples.CategoryTheory.DoubleCategory.NonNormalLaxFunctor`), whose unit comparison is not
+invertible, fails to preserve the identity companion.
 
 ## Main declarations
 
 * `TauCeti.LaxDoubleFunctor.mapCompanion` and `TauCeti.LaxDoubleFunctor.mapConjoint`:
-  preservation of companions and conjoints with `id`, `comp`, and `mapComp` laws.
+  preservation of companions and conjoints with `id`, `comp`, and canonical unit/composition
+  comparison laws (`mapUnit_eq_uniqueUpToIso_hom_*`, `mapComp_*_eq_uniqueUpToIso_hom`).
 * `TauCeti.LaxDoubleFunctor.isIsoCell_mapComp_companion` and
   `TauCeti.LaxDoubleFunctor.isIsoCell_mapComp_conjoint`: invertibility of `F.mapComp` on companion
-  and conjoint pairs when the unit comparisons at the relevant endpoints are invertible.
+  and conjoint pairs when the unit comparisons at the codomains of `f` and `g` are invertible.
 
 ## References
 
@@ -49,6 +54,8 @@ namespace LaxDoubleFunctor
 variable {D : Type u₁} [Category.{v₁} D] [PseudoDoubleCategory.{u₁, v₁, w₁, x₁} D]
   {E : Type u₂} [Category.{v₂} E] [PseudoDoubleCategory.{u₂, v₂, w₂, x₂} E]
   {K : Type u₃} [Category.{v₃} K] [PseudoDoubleCategory.{u₃, v₃, w₃, x₃} K]
+
+/-! ### Preservation of companions -/
 
 private theorem mapCompanion_unit_vcomp_counit (F : LaxDoubleFunctor D E) {a b : D} {f : a ⟶ b}
     [IsIsoCell (F.mapUnit b)] (C : Companion f) :
@@ -83,8 +90,9 @@ private theorem mapCompanion_unit_hcomp_counit (F : LaxDoubleFunctor D E) {a b :
       (Category.comp_id _) = cellId (F.mapLoose C.loose) := by
   -- Factor `hcomp` of the mapped unit and counit, then rewrite in `Globular.comp` form using
   -- right/left unitor coherence, `mapComp` naturality, and `C`'s triangle identity.
-  rw [hcomp_vcomp_globular_left_right (F.mapUnit a) (F.mapCell C.unit) (F.mapCell C.counit)
-      (IsIsoCell.toGlobularIso (F.mapUnit b)).inv (F.map_id a) (F.map_id b),
+  rw [hcomp_vcomp_globular_left_right_of_eq_id (F.mapUnit a) (F.mapCell C.unit)
+      (F.mapCell C.counit) (IsIsoCell.toGlobularIso (F.mapUnit b)).inv
+      (F.map_id a) (F.map_id b),
     ← Globular.comp_def, ← Globular.comp_def]
   calc
     Globular.comp (Globular.comp (leftUnitorInv (F.mapLoose C.loose))
@@ -150,8 +158,10 @@ theorem mapCompanion_unit (F : LaxDoubleFunctor D E) {a b : D} {f : a ⟶ b}
       vcomp (F.mapUnit a) (F.mapCell C.unit)
         (by rw [Category.id_comp, F.map_id]) (Category.id_comp _) := (rfl)
 
-/-- `F.mapGlobular` carries canonical comparisons between companions to canonical comparisons. -/
-theorem mapGlobular_uniqueUpToIso_companion (F : LaxDoubleFunctor D E) {a b : D} {f : a ⟶ b}
+/-- `F.mapGlobular` carries canonical comparisons between companions to the homs of canonical
+comparisons between their images. -/
+@[simp]
+theorem mapGlobular_uniqueUpToIso_hom_companion (F : LaxDoubleFunctor D E) {a b : D} {f : a ⟶ b}
     [IsIsoCell (F.mapUnit b)] (C₁ C₂ : Companion f) :
     F.mapGlobular (C₁.uniqueUpToIso C₂).hom =
       ((F.mapCompanion C₁).uniqueUpToIso (F.mapCompanion C₂)).hom := by
@@ -159,64 +169,75 @@ theorem mapGlobular_uniqueUpToIso_companion (F : LaxDoubleFunctor D E) {a b : D}
   dsimp only [mapCompanion]
   rw [vcomp_assoc_right_globular_right (F.mapUnit a) (F.mapCell C₁.unit)
       (F.mapGlobular (C₁.uniqueUpToIso C₂).hom),
-    F.mapGlobular_def, vcomp_cast_right,
-    ← F.mapCell_vcomp C₁.unit (C₁.uniqueUpToIso C₂).hom (Category.comp_id _) (Category.comp_id _),
-    Companion.unit_vcomp_uniqueUpToIso_hom]
+    F.vcomp_mapGlobular, Companion.unit_vcomp_uniqueUpToIso_hom]
 
+/-- Mapping a transported companion commutes with `Companion.cast` along `congrArg F.map`. -/
 @[simp]
 theorem mapCompanion_cast (F : LaxDoubleFunctor D E) {a b : D} {f g : a ⟶ b}
     [IsIsoCell (F.mapUnit b)] (C : Companion f) (h : f = g) :
     F.mapCompanion (C.cast h) = (F.mapCompanion C).cast (congrArg F.map h) := by
   subst h; simp
 
+/-- Mapping a companion by the identity lax double functor leaves it unchanged. -/
 @[simp]
 theorem id_mapCompanion {a b : D} {f : a ⟶ b} (C : Companion f) :
     (id D).mapCompanion C = C :=
   Companion.ext_of_unit rfl (heq_of_eq (id_vcomp _))
 
+/-- Mapping a companion by a composite lax double functor agrees with successive mapping when both
+codomain unit comparisons are invertible. -/
 @[simp]
 theorem comp_mapCompanion (F : LaxDoubleFunctor D E) (G : LaxDoubleFunctor E K)
     {a b : D} {f : a ⟶ b} [IsIsoCell (F.mapUnit b)] [IsIsoCell (G.mapUnit (F.obj b))]
     (C : Companion f) :
     (F.comp G).mapCompanion C = G.mapCompanion (F.mapCompanion C) := by
   refine Companion.ext_of_unit rfl (heq_of_eq ?_)
-  dsimp only [mapCompanion, comp, PrelaxDoubleFunctor.comp]
-  rw [Globular.comp_def, PrelaxDoubleFunctor.mapGlobular_def, vcomp_cast_right,
-    vcomp_assoc (G.mapUnit (F.obj a)) (G.mapCell (F.mapUnit a)) (G.mapCell (F.mapCell C.unit))
-      (f₁₂ := 𝟙 (G.obj (F.obj a))) (g₁₂ := 𝟙 (G.obj (F.obj a)))
-      (f₂₃ := G.map (𝟙 (F.obj a))) (g₂₃ := G.map (F.map f))
-      (by simp) (by simp) (by simp) (by simp),
-    ← G.mapCell_vcomp]
+  have h1 : ((F.comp G).mapCompanion C).unit =
+      vcomp (vcomp (G.mapUnit (F.obj a)) (G.mapGlobular (F.mapUnit a))
+          (Category.id_comp _) (Category.id_comp _))
+        (G.mapCell (F.mapCell C.unit))
+        (f'' := 𝟙 (G.obj (F.obj a))) (g'' := G.map (F.map f))
+        (by rw [Category.id_comp, F.map_id, G.map_id]) (Category.id_comp _) := by
+    rw [mapCompanion_unit, comp_mapUnit, Globular.comp_def]; rfl
+  have h2 : vcomp (vcomp (G.mapUnit (F.obj a)) (G.mapGlobular (F.mapUnit a))
+          (Category.id_comp _) (Category.id_comp _))
+        (G.mapCell (F.mapCell C.unit))
+        (f'' := 𝟙 (G.obj (F.obj a))) (g'' := G.map (F.map f))
+        (by rw [Category.id_comp, F.map_id, G.map_id]) (Category.id_comp _) =
+      (G.mapCompanion (F.mapCompanion C)).unit := by
+    rw [mapCompanion_unit, mapCompanion_unit,
+      vcomp_assoc (G.mapUnit (F.obj a)) (G.mapGlobular (F.mapUnit a))
+        (G.mapCell (F.mapCell C.unit))
+        (f₂₃ := G.map (𝟙 (F.obj a))) (g₂₃ := G.map (F.map f))
+        (Category.id_comp _) (Category.id_comp _)
+        (by rw [Category.id_comp, F.map_id]) (Category.id_comp _)
+        (by rw [Category.id_comp, F.map_id, G.map_id]) (Category.id_comp _)
+        (by rw [Category.id_comp, G.map_id]) (Category.id_comp _)]
+    dsimp only [mapCompanion]
+    rw [G.mapGlobular_def, vcomp_cast_left,
+      ← G.mapCell_vcomp (F.mapUnit a) (F.mapCell C.unit)
+        (by rw [Category.id_comp, F.map_id]) (Category.id_comp _)]
+  exact h1.trans h2
 
-private theorem mapComp_rightUnitorInv_aux (F : LaxDoubleFunctor D E) {a b c : D}
-    (m : Loose a b) {n : Loose b c} {g : b ⟶ c} (β : Cell (looseId b) n (𝟙 b) g) :
-    vcomp (rightUnitorInv (F.mapLoose m))
-        (vcomp (hcomp (cellId (F.mapLoose m)) (vcomp (F.mapUnit b) (F.mapCell β)
-            (by rw [Category.id_comp, F.map_id]) (Category.id_comp _)))
-          (F.mapComp m n) (Category.comp_id _) (Category.comp_id _))
-        (Category.id_comp _) (Category.id_comp _) =
-      vcomp (F.mapGlobular (rightUnitorInv m)) (F.mapCell (hcomp (cellId m) β))
-        (by rw [Category.id_comp, F.map_id]) (Category.id_comp _) := by
-  have hcid : cellId (F.mapLoose m) = vcomp (cellId (F.mapLoose m)) (F.mapCell (cellId m))
-      (by rw [Category.id_comp, F.map_id]) (by rw [Category.id_comp, F.map_id]) := by
-    rw [F.mapCell_id, vcomp_cast_right, id_vcomp]
-  nth_rw 1 [hcid]
-  rw [interchange (hf := by rw [Category.id_comp, F.map_id])
-      (hg := by rw [Category.id_comp, F.map_id]) (hh := Category.id_comp _),
-    ← Globular.whiskerLeft_def,
-    vcomp_assoc (Globular.whiskerLeft (F.mapLoose m) (F.mapUnit b))
-      (hcomp (F.mapCell (cellId m)) (F.mapCell β)) (F.mapComp m n)
-      (f₂₃ := F.map (𝟙 a)) (g₂₃ := F.map g)
-      (by rw [Category.id_comp, F.map_id]) (Category.id_comp _)
-      (Category.comp_id _) (Category.comp_id _),
-    F.mapComp_naturality (cellId m) β, vcomp_assoc_globular_left,
-    vcomp_assoc_globular_left (vcomp (rightUnitorInv (F.mapLoose m)) _ _ _),
-    ← Globular.comp_def, ← Globular.comp_def, Globular.comp_assoc,
-    ← F.mapGlobular_rightUnitorInv m]
+/-- `F.mapUnit a` equals the hom of the canonical comparison from `Companion.id (F.obj a)` to the
+image of `Companion.id a` transported along `F.map_id a`. -/
+theorem mapUnit_eq_uniqueUpToIso_hom_companion (F : LaxDoubleFunctor D E) (a : D)
+    [IsIsoCell (F.mapUnit a)] :
+    F.mapUnit a =
+      ((Companion.id (F.obj a)).uniqueUpToIso
+        ((F.mapCompanion (Companion.id a)).cast (F.map_id a))).hom := by
+  refine Companion.eq_uniqueUpToIso_hom_of_unit (Companion.id (F.obj a))
+    ((F.mapCompanion (Companion.id a)).cast (F.map_id a)) (F.mapUnit a) ?_
+  dsimp only [Companion.id, Companion.cast, mapCompanion]
+  rw [F.mapCell_id, vcomp_cast_right, id_vcomp,
+    ← cast_vcomp (F.mapUnit a) (cellId (F.mapLoose (looseId a)))
+      (Category.comp_id _) (Category.comp_id _) rfl (F.map_id a).symm,
+    vcomp_id, Cell.cast_cast, Cell.cast_rfl]
 
-/-- On companions `C₁` and `C₂`, `F.mapComp` agrees with the canonical comparison between
-`(F.mapCompanion C₁).comp (F.mapCompanion C₂)` and `F.mapCompanion (C₁.comp C₂)`. -/
-theorem mapComp_companion_eq_uniqueUpToIso (F : LaxDoubleFunctor D E) {a b c : D}
+/-- On companions `C₁` and `C₂`, `F.mapComp` equals the hom of the canonical comparison from
+`(F.mapCompanion C₁).comp (F.mapCompanion C₂)` to the image `F.mapCompanion (C₁.comp C₂)`
+transported along `F.map_comp f g`. -/
+theorem mapComp_companion_eq_uniqueUpToIso_hom (F : LaxDoubleFunctor D E) {a b c : D}
     {f : a ⟶ b} {g : b ⟶ c} [IsIsoCell (F.mapUnit b)] [IsIsoCell (F.mapUnit c)]
     (C₁ : Companion f) (C₂ : Companion g) :
     F.mapComp C₁.loose C₂.loose =
@@ -225,15 +246,15 @@ theorem mapComp_companion_eq_uniqueUpToIso (F : LaxDoubleFunctor D E) {a b c : D
   refine Companion.eq_uniqueUpToIso_hom_of_unit ((F.mapCompanion C₁).comp (F.mapCompanion C₂))
     ((F.mapCompanion (C₁.comp C₂)).cast (F.map_comp f g)) (F.mapComp C₁.loose C₂.loose) ?_
   dsimp only [Companion.comp, mapCompanion, Companion.cast]
-  -- Reassociate to isolate `mapComp_rightUnitorInv_aux`, then combine mapped cells via
-  -- `mapCell_vcomp`.
+  -- Reassociate to isolate `rightUnitorInv_vcomp_hcomp_cellId_mapUnit_vcomp_mapComp`, then combine
+  -- mapped cells via `mapCell_vcomp`.
   rw [vcomp_assoc_right_globular_middle (vcomp (F.mapUnit a) (F.mapCell C₁.unit) _ _)
       (rightUnitorInv (F.mapLoose C₁.loose)) _ (Category.comp_id _) (Category.comp_id _),
     vcomp_assoc_right_globular_right (vcomp (F.mapUnit a) (F.mapCell C₁.unit) _ _) _
       (F.mapComp C₁.loose C₂.loose),
     vcomp_assoc_right_globular_left (rightUnitorInv (F.mapLoose C₁.loose)) _
       (F.mapComp C₁.loose C₂.loose),
-    mapComp_rightUnitorInv_aux F C₁.loose C₂.unit,
+    F.rightUnitorInv_vcomp_hcomp_cellId_mapUnit_vcomp_mapComp C₁.loose C₂.unit,
     vcomp_assoc (F.mapUnit a) (F.mapCell C₁.unit) _
       (f₂₃ := F.map (𝟙 a)) (g₂₃ := F.map f ≫ F.map g)
       (by rw [Category.id_comp, F.map_id]) (Category.id_comp _)
@@ -252,94 +273,45 @@ theorem mapComp_companion_eq_uniqueUpToIso (F : LaxDoubleFunctor D E) {a b c : D
 
 /-- For a lax double functor `F` with invertible `F.mapUnit b` and `F.mapUnit c`, the composition
 comparison `F.mapComp C₁.loose C₂.loose` on companion pairs is invertible. -/
-instance isIsoCell_mapComp_companion (F : LaxDoubleFunctor D E) {a b c : D}
+theorem isIsoCell_mapComp_companion (F : LaxDoubleFunctor D E) {a b c : D}
     {f : a ⟶ b} {g : b ⟶ c} [IsIsoCell (F.mapUnit b)] [IsIsoCell (F.mapUnit c)]
     (C₁ : Companion f) (C₂ : Companion g) :
     IsIsoCell (F.mapComp C₁.loose C₂.loose) := by
-  rw [F.mapComp_companion_eq_uniqueUpToIso C₁ C₂]
+  rw [F.mapComp_companion_eq_uniqueUpToIso_hom C₁ C₂]
   exact (((F.mapCompanion C₁).comp (F.mapCompanion C₂)).uniqueUpToIso _).isIsoCell
 
-private theorem mapConjoint_unit_vcomp_counit (F : LaxDoubleFunctor D E) {a b : D} {f : a ⟶ b}
-    [IsIsoCell (F.mapUnit b)] (G : Conjoint f) :
-    vcomp (vcomp (F.mapUnit a) (F.mapCell G.unit)
-        (Category.id_comp _) (by rw [Category.id_comp, F.map_id]))
-      (vcomp (F.mapCell G.counit) (IsIsoCell.toGlobularIso (F.mapUnit b)).inv
-        (by rw [F.map_id, Iso.refl_inv, Category.comp_id]) (Category.comp_id _))
-      (Category.comp_id _) (Category.id_comp _) = unitCell (F.map f) := by
-  -- Reassociate to cancel `G.unit` against `G.counit`, then pull `F.mapUnit` past `unitCell`.
-  rw [vcomp_assoc_right_globular_left,
-    ← vcomp_assoc (F.mapCell G.unit) (F.mapCell G.counit)
-      (IsIsoCell.toGlobularIso (F.mapUnit b)).inv
-      (f₁₂ := F.map f) (g₁₂ := F.map f) (f₂₃ := 𝟙 (F.obj b)) (g₂₃ := F.map f)
-      (f₁₂₃ := F.map f) (g₁₂₃ := F.map f)
-      (by rw [← F.map_comp, Category.comp_id]) (by rw [← F.map_comp, Category.id_comp])
-      (by rw [F.map_id, Iso.refl_inv, Category.comp_id]) (Category.comp_id _),
-    ← F.mapCell_vcomp G.unit G.counit (Category.comp_id f) (Category.id_comp f),
-    G.unit_vcomp_counit, vcomp_assoc_globular_left, ← F.mapUnit_naturality f,
-    vcomp_assoc_right_globular_right]
-  simp
+/-! ### Preservation of conjoints (via loose duality) -/
 
-private theorem mapConjoint_counit_hcomp_unit (F : LaxDoubleFunctor D E) {a b : D} {f : a ⟶ b}
-    [IsIsoCell (F.mapUnit b)] (G : Conjoint f) :
-    vcomp (vcomp (rightUnitorInv (F.mapLoose G.loose))
-        (hcomp (vcomp (F.mapCell G.counit) (IsIsoCell.toGlobularIso (F.mapUnit b)).inv
-            (f'' := 𝟙 (F.obj b)) (g'' := F.map f)
-            (by rw [F.map_id, Iso.refl_inv, Category.comp_id]) (Category.comp_id _))
-          (vcomp (F.mapUnit a) (F.mapCell G.unit) (f'' := F.map f) (g'' := 𝟙 (F.obj a))
-            (Category.id_comp _) (by rw [Category.id_comp, F.map_id])))
-        (Category.id_comp _) (Category.id_comp _))
-      (leftUnitor (F.mapLoose G.loose)) (Category.comp_id _)
-      (Category.comp_id _) = cellId (F.mapLoose G.loose) := by
-  -- Factor `hcomp` of the mapped counit and unit, then rewrite in `Globular.comp` form using
-  -- left/right unitor coherence, `mapComp` naturality, and `G`'s triangle identity.
-  rw [hcomp_vcomp_globular_right_left (F.mapCell G.counit)
-      (IsIsoCell.toGlobularIso (F.mapUnit b)).inv (F.mapUnit a) (F.mapCell G.unit)
-      (F.map_id b) (F.map_id a),
-    ← Globular.comp_def, ← Globular.comp_def]
-  calc
-    Globular.comp (Globular.comp (rightUnitorInv (F.mapLoose G.loose))
-        (Globular.comp (Globular.whiskerLeft (F.mapLoose G.loose) (F.mapUnit a))
-          (Globular.comp ((hcomp (F.mapCell G.counit) (F.mapCell G.unit)).cast
-              (F.map_id b) (F.map_id a))
-            (Globular.whiskerRight (IsIsoCell.toGlobularIso (F.mapUnit b)).inv
-              (F.mapLoose G.loose)))))
-        (leftUnitor (F.mapLoose G.loose))
-      = Globular.comp (rightUnitorInv (F.mapLoose G.loose))
-          (Globular.comp (Globular.whiskerLeft (F.mapLoose G.loose) (F.mapUnit a))
-            (Globular.comp ((hcomp (F.mapCell G.counit) (F.mapCell G.unit)).cast
-                (F.map_id b) (F.map_id a))
-              (Globular.comp (F.mapComp (looseId b) G.loose)
-                (F.mapGlobular (leftUnitor G.loose))))) := by
-        simp only [Globular.comp_assoc, F.mapComp_comp_mapGlobular_leftUnitor G.loose]
-    _ = Globular.comp (Globular.comp (rightUnitorInv (F.mapLoose G.loose))
-            (Globular.comp (Globular.whiskerLeft (F.mapLoose G.loose) (F.mapUnit a))
-              (F.mapComp G.loose (looseId a))))
-          (Globular.comp (F.mapGlobular (hcomp G.counit G.unit))
-            (F.mapGlobular (leftUnitor G.loose))) := by
-        rw [← Globular.comp_assoc ((hcomp (F.mapCell G.counit) (F.mapCell G.unit)).cast _ _),
-          F.mapComp_naturality_hcomp_globular G.counit G.unit]
-        simp only [Globular.comp_assoc]
-    _ = F.mapGlobular (vcomp (vcomp (rightUnitorInv G.loose) (hcomp G.counit G.unit)
-            (Category.id_comp _) (Category.id_comp _))
-          (leftUnitor G.loose) (Category.comp_id _) (Category.comp_id _)) := by
-        rw [← F.mapGlobular_rightUnitorInv G.loose, ← Globular.comp_assoc,
-          ← F.mapGlobular_comp, ← F.mapGlobular_comp, Globular.comp_def, Globular.comp_def]
-    _ = cellId (F.mapLoose G.loose) := by
-        rw [G.rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor, F.mapGlobular_cellId]
+private theorem mapCompanion_heq_of_eq {F₁ F₂ : LaxDoubleFunctor D E} (h : F₁ = F₂)
+    {a b : D} {f : a ⟶ b} [IsIsoCell (F₁.mapUnit b)] [IsIsoCell (F₂.mapUnit b)]
+    (C : Companion f) : HEq (F₁.mapCompanion C) (F₂.mapCompanion C) := by
+  subst h; rfl
+
+private theorem unlop_uniqueUpToIso_hom {a b : D} {f : a ⟶ b}
+    (C₁ C₂ : Companion (LooseOp.lopHom f)) :
+    ((C₁.uniqueUpToIso C₂).hom).unlop =
+      ((Companion.looseOpEquivConjoint f C₁).uniqueUpToIso
+        (Companion.looseOpEquivConjoint f C₂)).hom := by
+  refine Conjoint.eq_uniqueUpToIso_hom_of_unit
+    (Companion.looseOpEquivConjoint f C₁) (Companion.looseOpEquivConjoint f C₂) _ ?_
+  exact congrArg LooseOp.Cell.unlop (Companion.unit_vcomp_uniqueUpToIso_hom C₁ C₂)
+
+private theorem unlop_uniqueUpToIso_hom_cast {a b : D} {f g : a ⟶ b}
+    (C₁ : Companion (LooseOp.lopHom g)) (C₂ : Companion (LooseOp.lopHom f)) (h : f = g) :
+    ((C₁.uniqueUpToIso (C₂.cast (congrArg LooseOp.lopHom h))).hom).unlop =
+      ((Companion.looseOpEquivConjoint g C₁).uniqueUpToIso
+        ((Companion.looseOpEquivConjoint f C₂).cast h)).hom := by
+  subst h
+  rw [Companion.uniqueUpToIso_cast_self_right, Conjoint.uniqueUpToIso_cast_self_right]
+  exact unlop_uniqueUpToIso_hom C₁ C₂
 
 /-- A lax double functor whose unit comparison at `b` is invertible sends any conjoint of
 `f : a ⟶ b` to a conjoint of `F.map f`. -/
 -- Exposed so consumers can compute `loose`, `unit`, and `counit` types directly.
 @[expose] noncomputable def mapConjoint (F : LaxDoubleFunctor D E) {a b : D} {f : a ⟶ b}
-    [IsIsoCell (F.mapUnit b)] (G : Conjoint f) : Conjoint (F.map f) where
-  loose := F.mapLoose G.loose
-  counit := vcomp (F.mapCell G.counit) (IsIsoCell.toGlobularIso (F.mapUnit b)).inv
-    (by rw [F.map_id, Iso.refl_inv, Category.comp_id]) (Category.comp_id _)
-  unit := vcomp (F.mapUnit a) (F.mapCell G.unit)
-    (Category.id_comp _) (by rw [Category.id_comp, F.map_id])
-  unit_vcomp_counit := by exact mapConjoint_unit_vcomp_counit F G
-  rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor := by
-    exact mapConjoint_counit_hcomp_unit F G
+    [IsIsoCell (F.mapUnit b)] (G : Conjoint f) : Conjoint (F.map f) :=
+  Companion.looseOpEquivConjoint (F.map f)
+    (F.looseOp.mapCompanion ((Companion.looseOpEquivConjoint f).symm G))
 
 @[simp]
 theorem mapConjoint_loose (F : LaxDoubleFunctor D E) {a b : D} {f : a ⟶ b}
@@ -351,7 +323,12 @@ theorem mapConjoint_counit (F : LaxDoubleFunctor D E) {a b : D} {f : a ⟶ b}
     [IsIsoCell (F.mapUnit b)] (G : Conjoint f) :
     (F.mapConjoint G).counit =
       vcomp (F.mapCell G.counit) (IsIsoCell.toGlobularIso (F.mapUnit b)).inv
-        (by rw [F.map_id, Iso.refl_inv, Category.comp_id]) (Category.comp_id _) := (rfl)
+        (by rw [F.map_id, Iso.refl_inv, Category.comp_id]) (Category.comp_id _) := by
+  have : IsIsoCell (F.looseOp.mapUnit (LooseOp.lop b)).unlop :=
+    inferInstanceAs (IsIsoCell (F.mapUnit b))
+  change (F.looseOp.mapCompanion ((Companion.looseOpEquivConjoint f).symm G)).counit.unlop = _
+  rw [mapCompanion_counit, LooseOp.unlop_vcomp, LooseOp.unlop_toGlobularIso_inv]
+  rfl
 
 @[simp]
 theorem mapConjoint_unit (F : LaxDoubleFunctor D E) {a b : D} {f : a ⟶ b}
@@ -360,114 +337,101 @@ theorem mapConjoint_unit (F : LaxDoubleFunctor D E) {a b : D} {f : a ⟶ b}
       vcomp (F.mapUnit a) (F.mapCell G.unit)
         (Category.id_comp _) (by rw [Category.id_comp, F.map_id]) := (rfl)
 
-/-- `F.mapGlobular` carries canonical comparisons between conjoints to canonical comparisons. -/
-theorem mapGlobular_uniqueUpToIso_conjoint (F : LaxDoubleFunctor D E) {a b : D} {f : a ⟶ b}
+/-- `F.mapGlobular` carries canonical comparisons between conjoints to the homs of canonical
+comparisons between their images. -/
+@[simp]
+theorem mapGlobular_uniqueUpToIso_hom_conjoint (F : LaxDoubleFunctor D E) {a b : D} {f : a ⟶ b}
     [IsIsoCell (F.mapUnit b)] (G₁ G₂ : Conjoint f) :
     F.mapGlobular (G₁.uniqueUpToIso G₂).hom =
       ((F.mapConjoint G₁).uniqueUpToIso (F.mapConjoint G₂)).hom := by
-  refine Conjoint.eq_uniqueUpToIso_hom_of_unit (F.mapConjoint G₁) (F.mapConjoint G₂) _ ?_
-  dsimp only [mapConjoint]
-  rw [vcomp_assoc_right_globular_right (F.mapUnit a) (F.mapCell G₁.unit)
-      (F.mapGlobular (G₁.uniqueUpToIso G₂).hom),
-    F.mapGlobular_def, vcomp_cast_right,
-    ← F.mapCell_vcomp G₁.unit (G₁.uniqueUpToIso G₂).hom (Category.comp_id _) (Category.comp_id _),
-    Conjoint.unit_vcomp_uniqueUpToIso_hom]
+  have h1 := (F.toPrelaxDoubleFunctor.looseOp_mapGlobular
+    (((Companion.looseOpEquivConjoint f).symm G₁).uniqueUpToIso
+      ((Companion.looseOpEquivConjoint f).symm G₂)).hom).symm
+  have h2 := congrArg LooseOp.Cell.unlop (F.looseOp.mapGlobular_uniqueUpToIso_hom_companion
+    ((Companion.looseOpEquivConjoint f).symm G₁)
+    ((Companion.looseOpEquivConjoint f).symm G₂))
+  have h3 := unlop_uniqueUpToIso_hom
+    (F.looseOp.mapCompanion ((Companion.looseOpEquivConjoint f).symm G₁))
+    (F.looseOp.mapCompanion ((Companion.looseOpEquivConjoint f).symm G₂))
+  have h4 := congrArg F.mapGlobular (unlop_uniqueUpToIso_hom
+    ((Companion.looseOpEquivConjoint f).symm G₁)
+    ((Companion.looseOpEquivConjoint f).symm G₂))
+  change F.mapGlobular _ = F.mapGlobular (G₁.uniqueUpToIso G₂).hom at h4
+  exact h4.symm.trans (h1.trans (h2.trans h3))
 
+/-- Mapping a transported conjoint commutes with `Conjoint.cast` along `congrArg F.map`. -/
 @[simp]
 theorem mapConjoint_cast (F : LaxDoubleFunctor D E) {a b : D} {f g : a ⟶ b}
     [IsIsoCell (F.mapUnit b)] (G : Conjoint f) (h : f = g) :
     F.mapConjoint (G.cast h) = (F.mapConjoint G).cast (congrArg F.map h) := by
   subst h; simp
 
+/-- Mapping a conjoint by the identity lax double functor leaves it unchanged. -/
 @[simp]
 theorem id_mapConjoint {a b : D} {f : a ⟶ b} (G : Conjoint f) :
-    (id D).mapConjoint G = G :=
-  Conjoint.ext_of_unit rfl (heq_of_eq (id_vcomp _))
+    (id D).mapConjoint G = G := by
+  dsimp only [mapConjoint]
+  exact (congrArg (Companion.looseOpEquivConjoint f)
+    (eq_of_heq ((mapCompanion_heq_of_eq (looseOp_id (D := D)) _).trans
+      (heq_of_eq (id_mapCompanion _))))).trans
+    ((Companion.looseOpEquivConjoint f).apply_symm_apply G)
 
+/-- Mapping a conjoint by a composite lax double functor agrees with successive mapping when both
+codomain unit comparisons are invertible. -/
 @[simp]
 theorem comp_mapConjoint (F : LaxDoubleFunctor D E) (G : LaxDoubleFunctor E K)
     {a b : D} {f : a ⟶ b} [IsIsoCell (F.mapUnit b)] [IsIsoCell (G.mapUnit (F.obj b))]
     (C : Conjoint f) :
     (F.comp G).mapConjoint C = G.mapConjoint (F.mapConjoint C) := by
-  refine Conjoint.ext_of_unit rfl (heq_of_eq ?_)
-  dsimp only [mapConjoint, comp, PrelaxDoubleFunctor.comp]
-  rw [Globular.comp_def, PrelaxDoubleFunctor.mapGlobular_def, vcomp_cast_right,
-    vcomp_assoc (G.mapUnit (F.obj a)) (G.mapCell (F.mapUnit a)) (G.mapCell (F.mapCell C.unit))
-      (f₁₂ := 𝟙 (G.obj (F.obj a))) (g₁₂ := 𝟙 (G.obj (F.obj a)))
-      (f₂₃ := G.map (F.map f)) (g₂₃ := G.map (𝟙 (F.obj a)))
-      (by simp) (by simp) (by simp) (by simp),
-    ← G.mapCell_vcomp]
+  dsimp only [mapConjoint]
+  congr 1
+  have : IsIsoCell (G.looseOp.mapUnit (F.looseOp.obj (LooseOp.lop b))) :=
+    (LooseOp.isIsoCell_iff _).mpr (inferInstanceAs (IsIsoCell (G.mapUnit (F.obj b))))
+  have : IsIsoCell ((F.looseOp.comp G.looseOp).mapUnit (LooseOp.lop b)) :=
+    isIsoCell_comp_mapUnit _ _ _
+  exact eq_of_heq ((mapCompanion_heq_of_eq (looseOp_comp F G) _).trans
+    (heq_of_eq (F.looseOp.comp_mapCompanion G.looseOp _)))
 
-private theorem mapComp_leftUnitorInv_aux (F : LaxDoubleFunctor D E) {a b c : D}
-    {m : Loose c b} (n : Loose b a) {g : b ⟶ c} (β : Cell (looseId b) m g (𝟙 b)) :
-    vcomp (leftUnitorInv (F.mapLoose n))
-        (vcomp (hcomp (vcomp (F.mapUnit b) (F.mapCell β)
-            (Category.id_comp _) (by rw [Category.id_comp, F.map_id])) (cellId (F.mapLoose n)))
-          (F.mapComp m n) (Category.comp_id _) (Category.comp_id _))
-        (Category.id_comp _) (Category.id_comp _) =
-      vcomp (F.mapGlobular (leftUnitorInv n)) (F.mapCell (hcomp β (cellId n)))
-        (Category.id_comp _) (by rw [Category.id_comp, F.map_id]) := by
-  have hcid : cellId (F.mapLoose n) = vcomp (cellId (F.mapLoose n)) (F.mapCell (cellId n))
-      (by rw [Category.id_comp, F.map_id]) (by rw [Category.id_comp, F.map_id]) := by
-    rw [F.mapCell_id, vcomp_cast_right, id_vcomp]
-  nth_rw 1 [hcid]
-  rw [interchange (hf := Category.id_comp _)
-      (hg := by rw [Category.id_comp, F.map_id]) (hh := by rw [Category.id_comp, F.map_id]),
-    ← Globular.whiskerRight_def,
-    vcomp_assoc (Globular.whiskerRight (F.mapUnit b) (F.mapLoose n))
-      (hcomp (F.mapCell β) (F.mapCell (cellId n))) (F.mapComp m n)
-      (f₂₃ := F.map g) (g₂₃ := F.map (𝟙 a))
-      (Category.id_comp _) (by rw [Category.id_comp, F.map_id])
-      (Category.comp_id _) (Category.comp_id _),
-    F.mapComp_naturality β (cellId n), vcomp_assoc_globular_left,
-    vcomp_assoc_globular_left (vcomp (leftUnitorInv (F.mapLoose n)) _ _ _),
-    ← Globular.comp_def, ← Globular.comp_def, Globular.comp_assoc,
-    ← F.mapGlobular_leftUnitorInv n]
+/-- `F.mapUnit a` equals the hom of the canonical comparison from `Conjoint.id (F.obj a)` to the
+image of `Conjoint.id a` transported along `F.map_id a`. -/
+theorem mapUnit_eq_uniqueUpToIso_hom_conjoint (F : LaxDoubleFunctor D E) (a : D)
+    [IsIsoCell (F.mapUnit a)] :
+    F.mapUnit a =
+      ((Conjoint.id (F.obj a)).uniqueUpToIso
+        ((F.mapConjoint (Conjoint.id a)).cast (F.map_id a))).hom := by
+  have h1 := congrArg LooseOp.Cell.unlop
+    (F.looseOp.mapUnit_eq_uniqueUpToIso_hom_companion (LooseOp.lop a))
+  exact h1.trans (unlop_uniqueUpToIso_hom_cast
+    (Companion.id (F.looseOp.obj (LooseOp.lop a)))
+    (F.looseOp.mapCompanion (Companion.id (LooseOp.lop a))) (F.map_id a))
 
-/-- On conjoints `G₁` and `G₂`, `F.mapComp` (in contravariant order) agrees with the canonical
-comparison between `(F.mapConjoint G₁).comp (F.mapConjoint G₂)` and
-`F.mapConjoint (G₁.comp G₂)`. -/
-theorem mapComp_conjoint_eq_uniqueUpToIso (F : LaxDoubleFunctor D E) {a b c : D}
+/-- On conjoints `G₁` and `G₂`, `F.mapComp` (in contravariant order) equals the hom of the
+canonical comparison from `(F.mapConjoint G₁).comp (F.mapConjoint G₂)` to the image
+`F.mapConjoint (G₁.comp G₂)` transported along `F.map_comp f g`. -/
+theorem mapComp_conjoint_eq_uniqueUpToIso_hom (F : LaxDoubleFunctor D E) {a b c : D}
     {f : a ⟶ b} {g : b ⟶ c} [IsIsoCell (F.mapUnit b)] [IsIsoCell (F.mapUnit c)]
     (G₁ : Conjoint f) (G₂ : Conjoint g) :
     F.mapComp G₂.loose G₁.loose =
       (((F.mapConjoint G₁).comp (F.mapConjoint G₂)).uniqueUpToIso
         ((F.mapConjoint (G₁.comp G₂)).cast (F.map_comp f g))).hom := by
-  refine Conjoint.eq_uniqueUpToIso_hom_of_unit ((F.mapConjoint G₁).comp (F.mapConjoint G₂))
-    ((F.mapConjoint (G₁.comp G₂)).cast (F.map_comp f g)) (F.mapComp G₂.loose G₁.loose) ?_
-  dsimp only [Conjoint.comp, mapConjoint, Conjoint.cast]
-  -- Reassociate to isolate `mapComp_leftUnitorInv_aux`, then combine mapped cells via
-  -- `mapCell_vcomp`.
-  rw [vcomp_assoc_right_globular_middle (vcomp (F.mapUnit a) (F.mapCell G₁.unit) _ _)
-      (leftUnitorInv (F.mapLoose G₁.loose)) _ (Category.comp_id _) (Category.comp_id _),
-    vcomp_assoc_right_globular_right (vcomp (F.mapUnit a) (F.mapCell G₁.unit) _ _) _
-      (F.mapComp G₂.loose G₁.loose),
-    vcomp_assoc_right_globular_left (leftUnitorInv (F.mapLoose G₁.loose)) _
-      (F.mapComp G₂.loose G₁.loose),
-    mapComp_leftUnitorInv_aux F G₁.loose G₂.unit,
-    vcomp_assoc (F.mapUnit a) (F.mapCell G₁.unit) _
-      (f₂₃ := F.map f ≫ F.map g) (g₂₃ := F.map (𝟙 a))
-      (Category.id_comp _) (by rw [Category.id_comp, F.map_id]) rfl
-      (Category.comp_id _) rfl (Category.id_comp _)
-      (Category.id_comp _) (by rw [Category.id_comp, F.map_id]),
-    vcomp_assoc_globular_middle (F.mapCell G₁.unit) (F.mapGlobular (leftUnitorInv G₁.loose))
-      (F.mapCell (hcomp G₂.unit (cellId G₁.loose)))
-      (Category.id_comp _) (by rw [Category.id_comp, F.map_id]),
-    F.mapGlobular_def, vcomp_cast_right,
-    ← F.mapCell_vcomp G₁.unit (leftUnitorInv G₁.loose) (Category.comp_id _) (Category.comp_id _),
-    cast_vcomp, ← vcomp_cast_right (F.mapUnit a) _ (F.map_comp f g) rfl
-      (Category.id_comp _) (by rw [Category.id_comp, F.map_id]),
-    F.cast_mapCell_vcomp
-      (vcomp G₁.unit (leftUnitorInv G₁.loose) (Category.comp_id _) (Category.comp_id _))
-      (hcomp G₂.unit (cellId G₁.loose)) rfl (Category.id_comp _) (F.map_comp f g) rfl]
+  have h1 := congrArg LooseOp.Cell.unlop
+    (F.looseOp.mapComp_companion_eq_uniqueUpToIso_hom
+      ((Companion.looseOpEquivConjoint f).symm G₁)
+      ((Companion.looseOpEquivConjoint g).symm G₂))
+  exact h1.trans (unlop_uniqueUpToIso_hom_cast
+    ((F.looseOp.mapCompanion ((Companion.looseOpEquivConjoint f).symm G₁)).comp
+      (F.looseOp.mapCompanion ((Companion.looseOpEquivConjoint g).symm G₂)))
+    (F.looseOp.mapCompanion
+      (((Companion.looseOpEquivConjoint f).symm G₁).comp
+        ((Companion.looseOpEquivConjoint g).symm G₂))) (F.map_comp f g))
 
 /-- For a lax double functor `F` with invertible `F.mapUnit b` and `F.mapUnit c`, the composition
 comparison `F.mapComp G₂.loose G₁.loose` on conjoint pairs is invertible. -/
-instance isIsoCell_mapComp_conjoint (F : LaxDoubleFunctor D E) {a b c : D}
+theorem isIsoCell_mapComp_conjoint (F : LaxDoubleFunctor D E) {a b c : D}
     {f : a ⟶ b} {g : b ⟶ c} [IsIsoCell (F.mapUnit b)] [IsIsoCell (F.mapUnit c)]
     (G₁ : Conjoint f) (G₂ : Conjoint g) :
     IsIsoCell (F.mapComp G₂.loose G₁.loose) := by
-  rw [F.mapComp_conjoint_eq_uniqueUpToIso G₁ G₂]
+  rw [F.mapComp_conjoint_eq_uniqueUpToIso_hom G₁ G₂]
   exact (((F.mapConjoint G₁).comp (F.mapConjoint G₂)).uniqueUpToIso _).isIsoCell
 
 end LaxDoubleFunctor

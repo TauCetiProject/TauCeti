@@ -118,17 +118,6 @@ theorem hext {F G : LaxDoubleFunctor D E}
   subst hc
   rfl
 
-/-- Naturality of the composition comparison against two globular cells. -/
-theorem mapComp_naturality_globular (F : LaxDoubleFunctor D E) {a b c : D}
-    {m m' : Loose a b} {n n' : Loose b c} (α : Globular m m') (β : Globular n n') :
-    Globular.comp (hcomp (F.mapGlobular α) (F.mapGlobular β)) (F.mapComp m' n') =
-      Globular.comp (F.mapComp m n) (F.mapGlobular (hcomp α β)) := by
-  have h := congrArg (Cell.cast · (F.map_id a) (F.map_id c)) (F.mapComp_naturality α β)
-  simpa only [PseudoDoubleCategory.cast_vcomp, F.mapCell_globular α,
-    F.mapCell_globular β, PseudoDoubleCategory.hcomp_cast,
-    PseudoDoubleCategory.vcomp_cast_left, F.mapCell_globular (hcomp α β),
-    PseudoDoubleCategory.vcomp_cast_right, ← Globular.comp_def] using h
-
 /-- Naturality of `mapComp` against two cells whose horizontal composite is globular. -/
 theorem mapComp_naturality_hcomp_globular (F : LaxDoubleFunctor D E) {a b c b' : D}
     {m : Loose a b} {n : Loose b c} {m' : Loose a b'} {n' : Loose b' c} {g : b ⟶ b'}
@@ -140,6 +129,14 @@ theorem mapComp_naturality_hcomp_globular (F : LaxDoubleFunctor D E) {a b c b' :
   rw [Globular.comp_def, Globular.comp_def]
   simpa only [PseudoDoubleCategory.cast_vcomp, PseudoDoubleCategory.vcomp_cast_left,
     F.mapCell_globular (hcomp α β), PseudoDoubleCategory.vcomp_cast_right] using h
+
+/-- Naturality of the composition comparison against two globular cells. -/
+theorem mapComp_naturality_globular (F : LaxDoubleFunctor D E) {a b c : D}
+    {m m' : Loose a b} {n n' : Loose b c} (α : Globular m m') (β : Globular n n') :
+    Globular.comp (hcomp (F.mapGlobular α) (F.mapGlobular β)) (F.mapComp m' n') =
+      Globular.comp (F.mapComp m n) (F.mapGlobular (hcomp α β)) := by
+  simpa only [F.mapCell_globular α, F.mapCell_globular β, PseudoDoubleCategory.hcomp_cast,
+    Cell.cast_cast, Cell.cast_rfl] using F.mapComp_naturality_hcomp_globular α β
 
 /-- Naturality of `mapComp` in its left argument, against right whiskering of globular cells. -/
 theorem mapComp_naturality_globular_left (F : LaxDoubleFunctor D E) {a b c : D}
@@ -230,6 +227,54 @@ theorem mapComp_comp_mapGlobular_rightUnitor (F : LaxDoubleFunctor D E)
     (hf' := Category.id_comp _) (hg' := Category.id_comp _)).mpr h'.symm
   simpa [CellIso.hcomp_inv, CellIso.refl_inv, Globular.whiskerLeft_def, Globular.comp_def] using
     heq.symm
+
+/-- Compatibility of `rightUnitorInv` with `mapComp` and a cell `β` precomposed with
+`F.mapUnit b` on the right factor. -/
+theorem rightUnitorInv_vcomp_hcomp_cellId_mapUnit_vcomp_mapComp (F : LaxDoubleFunctor D E)
+    {a b c : D} (m : Loose a b) {n : Loose b c} {g : b ⟶ c} (β : Cell (looseId b) n (𝟙 b) g) :
+    vcomp (rightUnitorInv (F.mapLoose m))
+        (vcomp (hcomp (cellId (F.mapLoose m)) (vcomp (F.mapUnit b) (F.mapCell β)
+            (by rw [Category.id_comp, F.map_id]) (Category.id_comp _)))
+          (F.mapComp m n) (Category.comp_id _) (Category.comp_id _))
+        (Category.id_comp _) (Category.id_comp _) =
+      vcomp (F.mapGlobular (rightUnitorInv m)) (F.mapCell (hcomp (cellId m) β))
+        (by rw [Category.id_comp, F.map_id]) (Category.id_comp _) := by
+  rw [hcomp_cellId_vcomp_globular_left (F.mapLoose m) (F.mapUnit b) (F.mapCell β)
+      (F.map_id a) (F.map_id b),
+    ← F.mapCell_id,
+    vcomp_assoc (Globular.whiskerLeft (F.mapLoose m) (F.mapUnit b))
+      (hcomp (F.mapCell (cellId m)) (F.mapCell β)) (F.mapComp m n)
+      (f₂₃ := F.map (𝟙 a)) (g₂₃ := F.map g)
+      (by rw [Category.id_comp, F.map_id]) (Category.id_comp _)
+      (Category.comp_id _) (Category.comp_id _),
+    F.mapComp_naturality (cellId m) β, vcomp_assoc_globular_left,
+    vcomp_assoc_globular_left (vcomp (rightUnitorInv (F.mapLoose m)) _ _ _),
+    ← Globular.comp_def, ← Globular.comp_def, Globular.comp_assoc,
+    ← F.mapGlobular_rightUnitorInv m]
+
+/-- Compatibility of `leftUnitorInv` with `mapComp` and a cell `β` precomposed with
+`F.mapUnit b` on the left factor. -/
+theorem leftUnitorInv_vcomp_hcomp_mapUnit_cellId_vcomp_mapComp (F : LaxDoubleFunctor D E)
+    {a b c : D} {m : Loose c b} (n : Loose b a) {g : b ⟶ c} (β : Cell (looseId b) m g (𝟙 b)) :
+    vcomp (leftUnitorInv (F.mapLoose n))
+        (vcomp (hcomp (vcomp (F.mapUnit b) (F.mapCell β)
+            (Category.id_comp _) (by rw [Category.id_comp, F.map_id])) (cellId (F.mapLoose n)))
+          (F.mapComp m n) (Category.comp_id _) (Category.comp_id _))
+        (Category.id_comp _) (Category.id_comp _) =
+      vcomp (F.mapGlobular (leftUnitorInv n)) (F.mapCell (hcomp β (cellId n)))
+        (Category.id_comp _) (by rw [Category.id_comp, F.map_id]) := by
+  rw [hcomp_vcomp_globular_left_cellId (F.mapLoose n) (F.mapUnit b) (F.mapCell β)
+      (F.map_id b) (F.map_id a),
+    ← F.mapCell_id,
+    vcomp_assoc (Globular.whiskerRight (F.mapUnit b) (F.mapLoose n))
+      (hcomp (F.mapCell β) (F.mapCell (cellId n))) (F.mapComp m n)
+      (f₂₃ := F.map g) (g₂₃ := F.map (𝟙 a))
+      (Category.id_comp _) (by rw [Category.id_comp, F.map_id])
+      (Category.comp_id _) (Category.comp_id _),
+    F.mapComp_naturality β (cellId n), vcomp_assoc_globular_left,
+    vcomp_assoc_globular_left (vcomp (leftUnitorInv (F.mapLoose n)) _ _ _),
+    ← Globular.comp_def, ← Globular.comp_def, Globular.comp_assoc,
+    ← F.mapGlobular_leftUnitorInv n]
 
 /-- The lax functor between loose bicategories induced by a lax double functor. -/
 -- The body is exposed so `obj`, `map`, `mapId`, and `mapComp` compute definitionally.
