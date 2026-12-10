@@ -42,6 +42,9 @@ monotonicity in the conductances follows.
 * `TauCeti.ElectricalNetwork.posSemidef_laplacian`: the Laplacian is positive semidefinite.
 * `TauCeti.ElectricalNetwork.dirichletEnergy_eq_zero_iff`: a potential has zero energy exactly
   when it is constant along every edge.
+* `TauCeti.ElectricalNetwork.reachable_of_forall_dirichletEnergy_eq_zero`: if the potentials of
+  zero energy for `N` have zero energy for `N'`, then reachability in `N'` implies reachability in
+  `N`.
 * `TauCeti.ElectricalNetwork.dirichletEnergy_eq_add_dirichletEnergy_sub` and
   `TauCeti.ElectricalNetwork.dirichletEnergy_le_of_harmonicAt`: the energy of a potential splits
   over a harmonic potential with the same boundary values, which therefore has least energy.
@@ -126,6 +129,28 @@ theorem dirichletEnergy_eq_zero_iff_of_preconnected (hN : N.graph.Preconnected) 
   induction p with
   | nil => rfl
   | cons hxy _ ih => exact (h _ _ hxy).trans ih
+
+/-- If every potential of zero energy in `N` has zero energy in `N'`, then two vertices joined by
+a walk in the graph of `N'` are joined by a walk in the graph of `N`. -/
+theorem reachable_of_forall_dirichletEnergy_eq_zero {N' : ElectricalNetwork V}
+    (h : ∀ f, N.dirichletEnergy f = 0 → N'.dirichletEnergy f = 0) {x y : V}
+    (hxy : N'.graph.Reachable x y) : N.graph.Reachable x y := by
+  classical
+  -- The indicator of the vertices reachable from `u` in `N` has zero energy in `N`, hence in
+  -- `N'`, so it takes the value `1` at every neighbour of `u` in `N'`.
+  have hadj (u w : V) (huw : N'.graph.Adj u w) : N.graph.Reachable u w := by
+    set g : V → ℝ := fun v => if N.graph.Reachable u v then 1 else 0
+    have hg := h g <| N.dirichletEnergy_eq_zero_iff.2 fun v v' hvv' => by
+      have hiff : N.graph.Reachable u v ↔ N.graph.Reachable u v' :=
+        ⟨fun h => h.trans hvv'.reachable, fun h => h.trans hvv'.symm.reachable⟩
+      simp only [g, hiff]
+    have hguw := N'.dirichletEnergy_eq_zero_iff.1 hg u w huw
+    by_contra hr
+    simp [g, hr] at hguw
+  obtain ⟨p⟩ := hxy
+  induction p with
+  | nil => rfl
+  | cons huw _ ih => exact (hadj _ _ huw).trans ih
 
 /-! ### The energy as the quadratic form of the Laplacian -/
 
