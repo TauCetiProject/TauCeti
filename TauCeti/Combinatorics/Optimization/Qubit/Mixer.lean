@@ -294,15 +294,9 @@ theorem finrank_eigenspace_mixer (k : ℕ) :
 qubits. -/
 theorem spectrum_mixer :
     spectrum ℝ (mixer ι) = Set.range fun S : Finset ι ↦ (Fintype.card ι : ℝ) - 2 * #S := by
-  rw [← spectrum.preimage_algebraMap ℂ, ← spectrum_mulVecLin]
-  -- `μ` is an eigenvalue iff its eigenspace contains a (nonzero) eigenbasis vector
-  have hμ (μ : ℂ) : End.HasEigenvalue (mixer ι).mulVecLin μ ↔
-      ∃ S : Finset ι, (Fintype.card ι : ℂ) - 2 * #S = μ := by
-    simp [End.hasEigenvalue_iff, eigenspace_mixer, Submodule.span_eq_bot,
-      (mixerEigenbasis ι).ne_zero]
+  rw [← spectrum.preimage_algebraMap ℂ, spectrum_mixer_complex]
   ext μ
-  rw [Set.mem_preimage, ← End.hasEigenvalue_iff_mem_spectrum, hμ, Set.mem_range,
-    Complex.coe_algebraMap]
+  simp only [Set.mem_preimage, Set.mem_range, Complex.coe_algebraMap]
   exact exists_congr fun S ↦ by norm_cast
 
 /-- The largest eigenvalue of the mixer is the number `n` of qubits. -/
@@ -385,14 +379,14 @@ theorem eigenspace_mixer_neg_card :
   simp
 
 /-- The largest mixer eigenvalue is simple. -/
-theorem finrank_eigenspace_mixer_top :
+theorem finrank_eigenspace_mixer_card :
     finrank ℂ (End.eigenspace (mixer ι).mulVecLin (Fintype.card ι : ℂ)) = 1 := by
   have h := finrank_eigenspace_mixer (ι := ι) 0
   rw [Nat.cast_zero, mul_zero, sub_zero, Nat.choose_zero_right] at h
   exact h
 
 /-- The smallest mixer eigenvalue is simple. -/
-theorem finrank_eigenspace_mixer_bot :
+theorem finrank_eigenspace_mixer_neg_card :
     finrank ℂ (End.eigenspace (mixer ι).mulVecLin (-(Fintype.card ι : ℂ))) = 1 := by
   have h := finrank_eigenspace_mixer (ι := ι) (Fintype.card ι)
   have heq : (Fintype.card ι : ℂ) - 2 * Fintype.card ι = -(Fintype.card ι : ℂ) := by ring
@@ -427,7 +421,7 @@ theorem hasEigenvector_mixer_plusState :
   ⟨by rw [End.mem_eigenspace_iff, mulVecLin_apply, mixer_mulVec_plusState], plusState_ne_zero⟩
 
 /-- The product of all spins is an eigenvector for the smallest eigenvalue. -/
-theorem hasEigenvector_mixer_bot :
+theorem hasEigenvector_mixer_neg_card :
     End.HasEigenvector (mixer ι).mulVecLin (-(Fintype.card ι : ℂ))
       (mixerEigenbasis ι (univ : Finset ι)) := by
   have h := hasEigenvector_mixer (univ : Finset ι)
