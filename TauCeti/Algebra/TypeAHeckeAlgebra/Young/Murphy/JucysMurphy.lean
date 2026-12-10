@@ -10,7 +10,6 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Finite
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.BaseChange
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic
 import TauCeti.Algebra.Group.Units.Basic
-import TauCeti.Combinatorics.Young.StandardTableau.Reading
 import TauCeti.Algebra.Polynomial.Laurent.Units
 import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.Seminormal
 import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Polynomial
@@ -29,8 +28,8 @@ basis:
 
 `det(X - J_i | S^p) = ∏_t (X - Q^(c_t(i)))`, `det(X - L_i | S^p) = ∏_t (X - [c_t(i)]_Q)`,
 
-the products running over the standard `p`-tableaux `t`. The first holds over every commutative
-ring and at every unit parameter, the second over every field and at every nonzero parameter,
+the products running over the standard `p`-tableaux `t`. Both hold over every commutative
+ring and at every unit parameter,
 `Q = 1` included, where `[c]_1 = c`. In particular, over a field, the eigenvalues of `J_i` and
 `L_i` on `S^p`, counted with algebraic multiplicity, are the values of the contents of the label
 `i` in the standard `p`-tableaux, also at roots of unity and in positive characteristic, where
@@ -52,7 +51,7 @@ specialize along `v ↦ q` because the cell representations do
 * `TauCeti.TypeAHeckeAlgebra.charpoly_cellRep_murphyCellularBasis_jucysMurphy`: the
   characteristic polynomial of `J_i` on `S^p`, over every commutative ring.
 * `TauCeti.TypeAHeckeAlgebra.charpoly_cellRep_murphyCellularBasis_additiveJucysMurphy`: the
-  characteristic polynomial of `L_i` on `S^p`, over every field.
+  characteristic polynomial of `L_i` on `S^p`, over every commutative ring.
 * `TauCeti.TypeAHeckeAlgebra.trace_cellRep_murphyCellularBasis_jucysMurphy` and
   `TauCeti.TypeAHeckeAlgebra.trace_cellRep_murphyCellularBasis_additiveJucysMurphy`: the traces,
   the sums of the content values.
@@ -181,16 +180,16 @@ theorem trace_cellRep_murphyCellularBasis_jucysMurphy {R : Type*} [CommRing R] (
 
 /-! ### The additive Jucys–Murphy elements -/
 
-/-- **The eigenvalues of `L_i` on the Specht modules.** Over every field and at every nonzero
-parameter `q`, with `Q = q²`, `Q = 1` included, the characteristic polynomial of the additive
+/-- **The eigenvalues of `L_i` on the Specht modules.** Over every commutative ring and at every
+unit parameter `q`, with `Q = q²`, `Q = 1` included, the characteristic polynomial of the additive
 Jucys–Murphy element `L_i` on the Specht module `S^p`, in its basis of standard `p`-tableaux, is
 `∏_t (X - [c_t(i)]_Q)`, where `c_t(i)` is the content of the cell of `t` holding the label `i` and
-`[c]_Q` is the additive content `TauCeti.TypeAHeckeAlgebra.additiveContent`. -/
-theorem charpoly_cellRep_murphyCellularBasis_additiveJucysMurphy {K : Type*} [Field K] (q : Kˣ)
+`[c]_Q` is the additive content `TauCeti.TypeAHeckeAlgebra.unitAdditiveContent`. -/
+theorem charpoly_cellRep_murphyCellularBasis_additiveJucysMurphy {R : Type*} [CommRing R] (q : Rˣ)
     (p : (n.Partition)ᵒᵈ) (i : Fin n) :
     ((murphyCellularBasis q n).cellRep p (additiveJucysMurphy q i)).charpoly =
       ∏ t : StandardYoungTableau (ofPartition (ofDual p)),
-        (X - C (additiveContent ((q : K) ^ 2) (YoungTableau.labelContent t.toTableau
+        (X - C (unitAdditiveContent (q ^ 2) (YoungTableau.labelContent t.toTableau
           (Fin.cast (card_ofPartition (ofDual p)).symm i)))) := by
   rw [charpoly_cellRep_murphyCellularBasis_of_generic q p (additiveJucysMurphy _ i) _
     (fun h ↦ map_additiveJucysMurphy h i)
@@ -199,23 +198,20 @@ theorem charpoly_cellRep_murphyCellularBasis_additiveJucysMurphy {K : Type*} [Fi
       rw [map_additiveJucysMurphy, seminormalPiEquiv_additiveJucysMurphy]
       congr 1
       funext t
-      rw [map_unitAdditiveContent, unitAdditiveContent_eq_additiveContent,
-        Units.coe_map, MonoidHom.coe_ofClass, Units.val_pow_eq_pow_val, map_pow,
-        ← val_fractionGenericUnit])]
+      rw [map_unitAdditiveContent_pow val_fractionGenericUnit.symm,
+        unitAdditiveContent_eq_additiveContent, Units.val_pow_eq_pow_val])]
   congr 1
   funext t
-  rw [map_unitAdditiveContent, unitAdditiveContent_eq_additiveContent,
-    Units.coe_map, MonoidHom.coe_ofClass, Units.val_pow_eq_pow_val, map_pow,
-    laurentEval_genericUnit]
+  rw [map_unitAdditiveContent_pow (laurentEval_genericUnit q)]
 
-/-- **The trace of `L_i` on the Specht modules.** Over every field and at every nonzero parameter,
-the trace of `L_i` on `S^p` is the sum of `[c_t(i)]_Q` over the standard `p`-tableaux `t`. At
+/-- **The trace of `L_i` on the Specht modules.** Over every commutative ring and at every unit
+parameter, the trace of `L_i` on `S^p` is the sum of `[c_t(i)]_Q` over the standard `p`-tableaux. At
 `Q = 1` this is the sum of the contents `c_t(i)`. -/
-theorem trace_cellRep_murphyCellularBasis_additiveJucysMurphy {K : Type*} [Field K] (q : Kˣ)
+theorem trace_cellRep_murphyCellularBasis_additiveJucysMurphy {R : Type*} [CommRing R] (q : Rˣ)
     (p : (n.Partition)ᵒᵈ) (i : Fin n) :
     ((murphyCellularBasis q n).cellRep p (additiveJucysMurphy q i)).trace =
       ∑ t : StandardYoungTableau (ofPartition (ofDual p)),
-        additiveContent ((q : K) ^ 2) (YoungTableau.labelContent t.toTableau
+        unitAdditiveContent (q ^ 2) (YoungTableau.labelContent t.toTableau
           (Fin.cast (card_ofPartition (ofDual p)).symm i)) :=
   Matrix.trace_eq_sum_of_charpoly_eq_prod
     (charpoly_cellRep_murphyCellularBasis_additiveJucysMurphy q p i)

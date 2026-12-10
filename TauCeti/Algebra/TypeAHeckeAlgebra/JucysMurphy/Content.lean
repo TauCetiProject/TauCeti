@@ -21,6 +21,11 @@ content `c`. Negative contents use negative powers of `Q`. These are the scalar
 values associated with the rescaled Jucys–Murphy elements, in the convention
 `g_i = q T_i` and `Q = q²`.
 
+The ring-valued `unitAdditiveContent Q c` gives `[c]_Q` over every commutative ring
+at a unit `Q`, without division by `Q - 1`. It commutes with coefficient change
+(`map_unitAdditiveContent`) and agrees with `additiveContent` over fields
+(`unitAdditiveContent_eq_additiveContent`).
+
 For positive real `Q`, additive contents are strictly increasing in `c`, including
 at `Q = 1`. Consequently they separate the addable boxes of each fixed Young
 diagram, and the inverse differences used in Lagrange interpolation are continuous
@@ -63,6 +68,15 @@ theorem map_unitAdditiveContent {R S G : Type*} [CommRing R] [CommRing S]
     [FunLike G R S] [RingHomClass G R S] (g : G) (Q : Rˣ) (c : ℤ) :
     g (unitAdditiveContent Q c) = unitAdditiveContent (Units.map (g : R →* S) Q) c := by
   cases c <;> simp [unitAdditiveContent, map_sum]
+
+/-- A coefficient map sending a unit `u` to `v` preserves contents at their natural powers. -/
+theorem map_unitAdditiveContent_pow {R S G : Type*} [CommRing R] [CommRing S]
+    [FunLike G R S] [RingHomClass G R S] {g : G} {u : Rˣ} {v : Sˣ}
+    (h : g u = v) (k : ℕ) (c : ℤ) :
+    g (unitAdditiveContent (u ^ k) c) = unitAdditiveContent (v ^ k) c := by
+  have hu : Units.map (g : R →* S) u = v :=
+    Units.ext (by rw [Units.coe_map, MonoidHom.coe_ofClass, h])
+  rw [map_unitAdditiveContent, map_pow, hu]
 
 variable {R : Type*} [Field R]
 

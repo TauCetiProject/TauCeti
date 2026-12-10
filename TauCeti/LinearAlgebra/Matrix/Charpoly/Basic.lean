@@ -17,6 +17,9 @@ import TauCeti.Algebra.Polynomial.LinearFactor
 `t` gives `Matrix.scalar n t - M`. This is used to extract the adjugate in
 `TauCeti.LinearAlgebra.Matrix.Charpoly.Adjugate`.
 
+`Matrix.trace_eq_sum_of_charpoly_eq_prod`: if `charpoly M = ∏ t, (X - C (d t))`,
+then `trace M = ∑ t, d t`, including for empty matrices.
+
 `Matrix.charpoly_eq_of_map_eq_conj`: two matrices whose images along an injective ring
 homomorphism are conjugate have the same characteristic polynomial.
 
