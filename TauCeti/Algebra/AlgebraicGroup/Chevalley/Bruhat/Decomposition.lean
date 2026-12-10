@@ -119,6 +119,18 @@ theorem map_inversionPoints_le {A : Type v} {B : Type*} [CommRing A] [CommRing B
   rw [inversionPoints_def, inversionPoints_def]
   exact D.map_subsystemPoints_le _ f
 
+/-- A ring homomorphism maps every inversion subgroup, inside the extended elementary subgroup,
+into the inversion subgroup of the same Weyl element. -/
+theorem extendedElementaryMap_mem_inversionPoints_subgroupOf {A : Type v} {B : Type*}
+    [CommRing A] [CommRing B] (f : A →+* B) (w : (t.simplyConnectedRootDatum ht).weylGroup)
+    {u : D.extendedElementarySubgroup A}
+    (hu : u ∈ (D.inversionPoints A w).subgroupOf (D.extendedElementarySubgroup A)) :
+    D.extendedElementaryMap f u ∈
+      (D.inversionPoints B w).subgroupOf (D.extendedElementarySubgroup B) := by
+  rw [Subgroup.mem_subgroupOf] at hu ⊢
+  rw [coe_extendedElementaryMap]
+  exact D.map_inversionPoints_le f w (Subgroup.mem_map_of_mem _ hu)
+
 /-- The actual character-lattice torus normalizes every inversion subgroup. -/
 theorem range_torusPoints_le_normalizer_inversionPoints
     (w : (t.simplyConnectedRootDatum ht).weylGroup) :

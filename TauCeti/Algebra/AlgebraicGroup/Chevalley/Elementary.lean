@@ -391,4 +391,24 @@ theorem coe_extendedElementaryMap (f : A →+* B) (g : D.extendedElementarySubgr
       (D.pointsPresentation A).map (D.pointsPresentation B) f g :=
   (rfl)
 
+variable (A) in
+/-- The identity homomorphism induces the identity on the extended elementary subgroup. -/
+@[simp]
+theorem extendedElementaryMap_id :
+    D.extendedElementaryMap (RingHom.id A) = MonoidHom.id (D.extendedElementarySubgroup A) := by
+  ext g
+  rw [coe_extendedElementaryMap, GeneralLinear.IntegralPointsPresentation.map_id,
+    MonoidHom.id_apply, MonoidHom.id_apply]
+
+/-- The restricted maps induced by ring homomorphisms compose. -/
+@[simp]
+theorem extendedElementaryMap_comp {C : Type*} [CommRing C] (f : A →+* B) (g : B →+* C) :
+    D.extendedElementaryMap (g.comp f) =
+      (D.extendedElementaryMap g).comp (D.extendedElementaryMap f) := by
+  ext x
+  rw [coe_extendedElementaryMap,
+    GeneralLinear.IntegralPointsPresentation.map_comp _ (D.pointsPresentation B),
+    MonoidHom.comp_apply, MonoidHom.comp_apply, coe_extendedElementaryMap,
+    coe_extendedElementaryMap]
+
 end TauCeti.DynkinType.ChevalleyDatum

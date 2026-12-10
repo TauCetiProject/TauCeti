@@ -19,9 +19,12 @@ carries the Tits system `D.titsSystem K`, with `B = D.borelSubgroup K` and
 
 A homomorphism of fields `K →+* L` maps `B`, `N` and every inversion subgroup `U_w` over `K` into
 the corresponding subgroup over `L`, and it maps the pinned representatives `w_α(1)` of the simple
-reflections to the pinned representatives. Hence `F` fixes the pinned representatives, every Weyl
-element has a representative fixed by `F`, and `F` induces the identity of the Weyl group. For a
-fixed representative `n` of `w`, the sharp normal form `B n B = U_w n B` of
+reflections to the pinned representatives; these facts are stated beside the definitions, in
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.TitsSystem.Basic` and
+`TauCeti.Algebra.AlgebraicGroup.Chevalley.Bruhat.Decomposition`. Hence `F` fixes the pinned
+representatives, every Weyl element has a representative fixed by `F`, and `F` induces the
+identity of the Weyl group. For a fixed representative `n` of `w`, the sharp normal form
+`B n B = U_w n B` of
 `TauCeti.DynkinType.ChevalleyDatum.existsUnique_mul_mul_eq_of_mem_bruhatCell` gives
 
 ```text
@@ -36,10 +39,6 @@ finiteness or surjectivity hypothesis is used.
 
 ## Main declarations
 
-* `TauCeti.DynkinType.ChevalleyDatum.extendedElementaryMap_mem_subgroupB`,
-  `TauCeti.DynkinType.ChevalleyDatum.extendedElementaryMap_mem_subgroupN` and
-  `TauCeti.DynkinType.ChevalleyDatum.extendedElementaryMap_titsSimpleRep`: a homomorphism of
-  fields preserves `B`, `N` and the pinned representatives of the simple reflections.
 * `TauCeti.DynkinType.ChevalleyDatum.exists_mk_eq_and_extendedElementaryMap_eq` and
   `TauCeti.DynkinType.ChevalleyDatum.weylMap_extendedElementaryMap`: fixed representatives of all
   Weyl elements, and triviality of the induced map of the Weyl group.
@@ -65,63 +64,9 @@ open DoubleCoset
 
 namespace TauCeti.DynkinType.ChevalleyDatum
 
-universe v w
+universe v
 
 variable {t : DynkinType} {ht : t.Valid} (D : ChevalleyDatum t ht)
-
-/-! ### Ring maps on the inversion subgroups -/
-
-section Ring
-
-variable {A : Type v} {B : Type w} [CommRing A] [CommRing B] (f : A →+* B)
-
-/-- A ring homomorphism maps every inversion subgroup, inside the extended elementary subgroup,
-into the inversion subgroup of the same Weyl element. -/
-theorem extendedElementaryMap_mem_inversionPoints_subgroupOf
-    (w : (t.simplyConnectedRootDatum ht).weylGroup) {u : D.extendedElementarySubgroup A}
-    (hu : u ∈ (D.inversionPoints A w).subgroupOf (D.extendedElementarySubgroup A)) :
-    D.extendedElementaryMap f u ∈
-      (D.inversionPoints B w).subgroupOf (D.extendedElementarySubgroup B) := by
-  rw [Subgroup.mem_subgroupOf] at hu ⊢
-  rw [coe_extendedElementaryMap]
-  exact D.map_inversionPoints_le f w (Subgroup.mem_map_of_mem _ hu)
-
-end Ring
-
-/-! ### Field maps on the Tits system -/
-
-section Map
-
-variable {K : Type v} {L : Type w} [Field K] [Field L] (f : K →+* L)
-
-/-- A homomorphism of fields maps the Borel subgroup of the Tits system into the Borel
-subgroup. -/
-theorem extendedElementaryMap_mem_subgroupB {b : D.extendedElementarySubgroup K}
-    (hb : b ∈ (D.titsSystem K).subgroupB) :
-    D.extendedElementaryMap f b ∈ (D.titsSystem L).subgroupB := by
-  rw [titsSystem_subgroupB, Subgroup.mem_subgroupOf] at hb ⊢
-  rw [coe_extendedElementaryMap]
-  exact D.map_borelSubgroup_le K f (Subgroup.mem_map_of_mem _ hb)
-
-/-- A homomorphism of fields maps the subgroup `N` of the Tits system into the subgroup `N`. -/
-theorem extendedElementaryMap_mem_subgroupN {n : D.extendedElementarySubgroup K}
-    (hn : n ∈ (D.titsSystem K).subgroupN) :
-    D.extendedElementaryMap f n ∈ (D.titsSystem L).subgroupN := by
-  rw [titsSystem_subgroupN, Subgroup.mem_subgroupOf] at hn ⊢
-  rw [coe_extendedElementaryMap]
-  exact Subgroup.mem_comap.mp (D.weylSubgroup_le_comap K f hn)
-
-/-- A homomorphism of fields maps the pinned representatives of the simple reflections to the
-pinned representatives. -/
-@[simp]
-theorem extendedElementaryMap_titsSimpleRep (i : Fin t.rank) :
-    D.extendedElementaryMap f (D.titsSimpleRep K i) = D.titsSimpleRep L i := by
-  apply Subtype.ext
-  rw [coe_extendedElementaryMap, coe_titsSimpleRep, coe_titsSimpleRep]
-  apply Subtype.ext
-  rw [GeneralLinear.IntegralPointsPresentation.coe_map, map_weylElement, map_one]
-
-end Map
 
 /-! ### Field endomorphisms on the Tits system -/
 
