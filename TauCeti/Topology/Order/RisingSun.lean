@@ -16,8 +16,8 @@ import Mathlib.Topology.Order.DenselyOrdered
 Let `G` be a continuous function on a closed interval `[a, b]`. A point `x ∈ (a, b)` is
 *shadowed* if some `y ∈ (x, b]` has `G x < G y`: seen from a sun rising at the far right, the
 graph at `x` lies in the shadow of the graph at `y`. F. Riesz's rising sun lemma says that the set
-`E` of shadowed points is open, and that on every interval `(c, d) ⊆ E` whose endpoints are not
-in `E` one has `G c ≤ G d`, with equality unless `c = a`.
+`E` of shadowed points is open, and that on every interval `(c, d) ⊆ E` with `c < d` whose
+endpoints are not in `E` one has `G c ≤ G d`, with `G c = G d` when `a < c`.
 
 The statements hold for functions from a densely ordered linear order with the order topology
 and compact closed intervals to a linear order in which the closed rays are closed sets; the
