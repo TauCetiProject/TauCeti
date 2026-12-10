@@ -8,15 +8,23 @@ module
 public import TauCeti.NumberTheory.LSeries.SummatoryMellin
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Analysis.LaplaceTransform.Elementary
 
 /-!
-# Mellin transform after subtraction of a linear summatory main term
+# Mellin transform after subtraction of a summatory main term
 
 Subtracting `A * x` from a Dirichlet series' summatory function subtracts `A / (s - 1)`
 from its Mellin transform. If the Dirichlet series converges for real `s` sufficiently
 close to `1` from above and the summatory error weighted by `x⁻²` is integrable on `(1, ∞)`,
 this transform has a right-hand limit at `1`. This identifies the constant term in smoothed
 summation formulas with the right-hand limit at `1` of the compensated Dirichlet series.
+
+Similarly, subtracting `(log x)^(j + 1) / (j + 1) + L` from the summatory function subtracts
+`j! / u^(j + 2) + L / u` from its Mellin transform at `u > 0`. If the remaining error is integrable
+against `dx / x` on `(1, ∞)`, then `LSeries a u - j! / u^(j + 1)` tends to `L` as `u → 0⁺`
+(`TauCeti.LSeries.tendsto_sub_factorial_div_pow_of_integrable_summatory_error`). This is the
+Abelian direction used to identify the constant term of sums such as
+`∑_{n ≤ x} Λ(n) (log n)^j / n`.
 -/
 
 public section
@@ -97,5 +105,62 @@ theorem tendsto_sub_linear_pole_of_integrable_summatory_error {a : ℕ → ℂ} 
     rw [div_eq_mul_inv, mul_assoc, ← cpow_two, ← cpow_neg, ← cpow_add _ _ ht₀]
     ring_nf
   rw [hInt, mul_sub, mul_div_cancel₀ _ hσ₀, ← mul_div_assoc, mul_comm (σ : ℂ) A]
+
+/-- **Abelian limit for a logarithmic-power main term.** Suppose the summatory function of `a`
+is `(log x) ^ (j + 1) / (j + 1) + L` up to an error that is integrable against `dx / x` on
+`(1, ∞)`, and the Dirichlet series of `a` converges absolutely at small positive real
+parameters. Then `LSeries a u - j! / u ^ (j + 1)` tends to `L` as `u → 0⁺`. -/
+theorem tendsto_sub_factorial_div_pow_of_integrable_summatory_error {a : ℕ → ℂ} (j : ℕ) (L : ℂ)
+    (ha : ∀ᶠ u : ℝ in 𝓝[>] 0, LSeriesSummable a (u : ℂ))
+    (hE : IntegrableOn (fun t : ℝ ↦ ((∑ n ∈ Finset.Icc 1 ⌊t⌋₊, a n) -
+      (Real.log t : ℂ) ^ (j + 1) / (j + 1) - L) / t) (Ioi 1)) :
+    Tendsto (fun u : ℝ ↦ LSeries a (u : ℂ) - j.factorial / (u : ℂ) ^ (j + 1)) (𝓝[>] 0)
+      (𝓝 L) := by
+  -- The summatory error in the logarithmic variable `v = log t`.
+  let e (v : ℝ) : ℂ :=
+    (∑ n ∈ Finset.Icc 1 ⌊Real.exp v⌋₊, a n) - (v : ℂ) ^ (j + 1) / (j + 1) - L
+  have he : IntegrableOn e (Ioi 0) := by
+    rw [← Real.log_one, ← integrableOn_comp_log_Ioi e one_pos]
+    refine hE.congr_fun (fun t ht ↦ ?_) measurableSet_Ioi
+    simp only [e, Real.exp_log (zero_lt_one.trans ht), real_smul, ofReal_inv, div_eq_inv_mul]
+  -- Each Laplace integral of `e` is bounded by `∫ ‖e‖`.
+  have hbound (u : ℝ) (hu : 0 < u) :
+      ‖∫ v : ℝ in Ioi 0, Complex.exp (-(u : ℂ) * v) • e v‖ ≤ ∫ v in Ioi 0, ‖e v‖ := by
+    refine norm_integral_le_of_norm_le he.norm (ae_restrict_of_forall_mem measurableSet_Ioi
+      fun v hv ↦ ?_)
+    rw [norm_smul, Complex.norm_exp]
+    refine mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.mpr ?_)
+    simpa using mul_nonneg hu.le hv.le
+  -- Splitting the Laplace transform of the summatory function into its three parts.
+  have hid : ∀ᶠ u : ℝ in 𝓝[>] 0, LSeries a (u : ℂ) - j.factorial / (u : ℂ) ^ (j + 1) =
+      L + u * ∫ v : ℝ in Ioi 0, Complex.exp (-(u : ℂ) * v) • e v := by
+    filter_upwards [self_mem_nhdsWithin, ha] with u (hu : 0 < u) hsum
+    have hu' : 0 < (u : ℂ).re := by simpa using hu
+    have hA := hsum.hasLaplace_summatory_comp_exp hu'
+    have hP := (hasLaplace_pow (j + 1) hu').const_smul ((j + 1 : ℂ)⁻¹)
+    have h := ((hA.sub hP).sub (hasLaplace_const L hu')).integral_eq
+    have hfun : ((fun v : ℝ ↦ ∑ n ∈ Finset.Icc 1 ⌊Real.exp v⌋₊, a n) -
+        (j + 1 : ℂ)⁻¹ • (fun v : ℝ ↦ (v : ℂ) ^ (j + 1)) - fun _ ↦ L) = e := by
+      funext v
+      simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, e]
+      ring
+    rw [hfun] at h
+    rw [h]
+    have hu₀ : (u : ℂ) ≠ 0 := ofReal_ne_zero.mpr hu.ne'
+    have hj : (j + 1 : ℂ) ≠ 0 := by exact_mod_cast j.succ_ne_zero
+    simp only [smul_eq_mul, Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ]
+    field_simp
+    ring
+  -- The remaining term is at most `u ∫ ‖e‖`, which tends to `0`.
+  have hu0 : Tendsto (fun u : ℝ ↦ u * ∫ v in Ioi 0, ‖e v‖) (𝓝[>] 0) (𝓝 0) :=
+    tendsto_nhdsWithin_of_tendsto_nhds
+      ((continuous_id.mul continuous_const).tendsto' 0 0 (zero_mul _))
+  have hrem : Tendsto (fun u : ℝ ↦ (u : ℂ) * ∫ v : ℝ in Ioi 0, Complex.exp (-(u : ℂ) * v) • e v)
+      (𝓝[>] 0) (𝓝 0) := by
+    refine squeeze_zero_norm' ?_ hu0
+    filter_upwards [self_mem_nhdsWithin] with u (hu : 0 < u)
+    rw [norm_mul, norm_real, Real.norm_of_nonneg hu.le]
+    exact mul_le_mul_of_nonneg_left (hbound u hu) hu.le
+  simpa using (tendsto_const_nhds (x := L)).add hrem |>.congr' (hid.mono fun _ h ↦ h.symm)
 
 end TauCeti.LSeries
