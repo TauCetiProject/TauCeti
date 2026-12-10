@@ -79,13 +79,9 @@ theorem exists_finset_forall_twistedHeight_le_of_large_height
     rintro (v | v) hv
     · exact (hout m v (by simpa using hv)).2
     · simp at hv
-  let L (m : patterns) (v : Place K) := unitEquationForms K (omitted m v)
-  have hL (m : patterns) (v : Place K) : LinearIndependent K (L m v) :=
-    Matrix.linearIndependent_rows_of_det_ne_zero (by simp)
-  have hLfin (m : patterns) : (Set.range (L m)).Finite :=
-    (Set.finite_range (unitEquationForms K (n := n))).subset (Set.range_comp_subset_range _ _)
   choose centered hcenterout hcentersum hcentermax hshift using fun m : patterns ↦
-    exists_centered_weights_twistedHeight_eq (by omega) (hL m) (hLfin m) (hc m) (hsum m)
+    exists_centered_weights_twistedHeight_eq (L := fun v ↦ unitEquationForms K (omitted m v))
+      (by omega) (hc m) (hsum m)
   let system (m : patterns) := (omitted m, centered m)
   have hcount : patterns.card ≤ (1 + 8 * n ^ 2) ^ r := by exact_mod_cast hcard
   refine ⟨patterns.attach.image system, card_image_le.trans (by simpa only [card_attach]
