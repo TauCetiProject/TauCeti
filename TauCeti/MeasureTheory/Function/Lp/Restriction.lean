@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.Module.PositiveLinearMap
 public import Mathlib.MeasureTheory.Function.LpOrder
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
@@ -19,10 +20,10 @@ import TauCeti.MeasureTheory.Function.Lp.Norm
 # Restriction and set integration on finite-measure sets
 
 This file provides the continuous map from `Lᵖ` to `L¹` obtained by restricting to a
-finite-measure set, together with the corresponding set-integral map.  These constructions are
-useful whenever an `Lᵖ` identity is tested against integrals on finite-measure sets. On `L¹`
-the set-integral map exists for every set, without finiteness of its measure. It also
-collects facts about restricting `Lᵖ` classes and their representatives to measurable or
+finite-measure set, together with the corresponding set-integral and set-average maps. These
+constructions are useful whenever an `Lᵖ` identity is tested against integrals on finite-measure
+sets. On `L¹` the set-integral map exists for every set, without finiteness of its measure. It
+also collects facts about restricting `Lᵖ` classes and their representatives to measurable or
 finite-measure sets.
 
 ## Main declarations
@@ -38,6 +39,8 @@ finite-measure sets.
 * `Set.setIntegralLp`: integration on a finite-measure set as a continuous linear map on
   `Lᵖ`.
 * `Set.setIntegralLp_apply`: the pointwise formula for this map.
+* `Set.setAverageLp`: averaging on a finite-measure set as a continuous linear map on `Lᵖ`, with
+  the formula `Set.setAverageLp_apply`.
 * `MeasureTheory.L1.setIntegralCLM`: integration on an arbitrary set as a continuous linear map on
   `L¹`, with the pointwise formula `MeasureTheory.L1.setIntegralCLM_apply`, the contraction
   bound `MeasureTheory.L1.norm_setIntegralCLM_le_one` and its agreement
@@ -146,6 +149,20 @@ theorem setIntegralLp_apply (s : Set E) (hμs : μ s < ∞)
     setIntegralLp (𝕜 := 𝕜) s hμs f = ∫ x in s, f x ∂μ := by
   rw [setIntegralLp, ContinuousLinearMap.comp_apply]
   exact L1.integralCLM'_eq_integral_of_ae_eq 𝕜 _ (LpToL1RestrictCLM_coeFn s hμs f)
+
+/-- Average an `Lᵖ` class over a finite-measure set as a continuous linear map,
+`f ↦ ⨍ x in s, f x ∂μ`. -/
+def setAverageLp (s : Set E) (hμs : μ s < ∞) :
+    Lp F p μ →L[𝕜] F :=
+  haveI : SMulCommClass 𝕜 ℝ F := .symm ℝ 𝕜 F
+  (μ.real s)⁻¹ • setIntegralLp s hμs
+
+/-- The set average of an `Lᵖ` class is the average of its representative. -/
+@[simp]
+theorem setAverageLp_apply (s : Set E) (hμs : μ s < ∞)
+    (f : Lp F p μ) :
+    setAverageLp (𝕜 := 𝕜) s hμs f = ⨍ x in s, f x ∂μ := by
+  rw [setAverage_eq, setAverageLp, smul_apply, setIntegralLp_apply]
 
 end Set
 
