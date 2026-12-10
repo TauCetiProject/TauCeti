@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
 import TauCeti.Analysis.SpecialFunctions.Log.SumLogDiv.Sq
 
 /-!
@@ -53,15 +53,15 @@ open Real
 namespace TauCeti
 
 /-- The term of index `k` of the series that defines Khinchin's constant: for the digit
-`a = k + 1`, it is `log a * log (1 + 1 / (a (a + 2))) / log 2`. -/
+`a = k + 1`, it is `logb 2 a * log (1 + 1 / (a (a + 2)))`. -/
 noncomputable def khinchinTerm (k : ℕ) : ℝ :=
-  log ((k : ℝ) + 1) * log (1 + 1 / (((k : ℝ) + 1) * ((k : ℝ) + 3))) / log 2
+  logb 2 ((k : ℝ) + 1) * log (1 + 1 / (((k : ℝ) + 1) * ((k : ℝ) + 3)))
 
-/-- The defining formula of `khinchinTerm`. -/
+/-- The formula of `khinchinTerm` with the base-2 logarithm written as a quotient. -/
 theorem khinchinTerm_apply (k : ℕ) :
     khinchinTerm k =
       log ((k : ℝ) + 1) * log (1 + 1 / (((k : ℝ) + 1) * ((k : ℝ) + 3))) / log 2 := by
-  rw [khinchinTerm]
+  rw [khinchinTerm, ← log_div_log, div_mul_eq_mul_div]
 
 /-- The term of the digit `1` is `0`. -/
 @[simp]
@@ -71,8 +71,8 @@ theorem khinchinTerm_zero : khinchinTerm 0 = 0 := by
 /-- The term of the digit `2` is `log (9 / 8)`. -/
 @[simp]
 theorem khinchinTerm_one : khinchinTerm 1 = log (9 / 8) := by
-  rw [khinchinTerm_apply, mul_div_right_comm]
-  norm_num [(log_pos one_lt_two).ne']
+  rw [khinchinTerm, Nat.cast_one, one_add_one_eq_two, logb_self_eq_one one_lt_two, one_mul]
+  norm_num
 
 /-- The terms of the series that defines Khinchin's constant are nonnegative. -/
 theorem khinchinTerm_nonneg (k : ℕ) : 0 ≤ khinchinTerm k := by
