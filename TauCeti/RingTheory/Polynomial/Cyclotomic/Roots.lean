@@ -8,7 +8,9 @@ module
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
 
 import Mathlib.Algebra.CharP.Lemmas
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Eval
+import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
 /-!
 # Roots of cyclotomic and related polynomials at primitive roots of unity
@@ -31,6 +33,8 @@ domain, the `n`-th roots of unity are `1` together with the roots of `∑ k ∈ 
   unity.
 * `Polynomial.isRoot_prod_cyclotomic_pow_iff`: a primitive `p ^ k`-th root of unity is a root of
   `∏_{j ∈ s} Φ_{p ^ j}` exactly when `k ∈ s`.
+* `Polynomial.finite_setOf_cyclotomic_dvd_pow`: over a characteristic-zero domain, only finitely
+  many cyclotomic polynomials divide a power of a given nonzero polynomial.
 * `Polynomial.isUnit_sub_one_iff_of_isRoot_cyclotomic`: for a prime `p` and a root `z` of
   `Φ_{p ^ (k + 1)}` in any commutative ring, `z - 1` is a unit exactly when `p` is, since `z - 1`
   divides `p` and `p` divides `(z - 1) ^ p ^ (k + 1)`.
@@ -127,6 +131,32 @@ theorem isRoot_prod_cyclotomic_pow_iff {R : Type*} [CommRing R] [IsDomain R] (p 
   simp_rw [isRoot_prod, h]
   refine ⟨fun ⟨j, hj, hζj⟩ ↦ ?_, fun hk ↦ ⟨k, hk, hζ⟩⟩
   rwa [Nat.pow_right_injective hp₂ (hζ.unique hζj)]
+
+/-- Over a characteristic-zero domain, only finitely many cyclotomic polynomials `Φ_n` divide a
+power of a nonzero polynomial `g`. For positive `n`, a primitive `n`-th root of unity in an
+algebraic closure of the fraction field is then a root of `g`, and it determines `n`. -/
+theorem finite_setOf_cyclotomic_dvd_pow {R : Type*} [CommRing R] [IsDomain R] [CharZero R]
+    {g : R[X]} (hg : g ≠ 0) : {n | ∃ k, cyclotomic n R ∣ g ^ k}.Finite := by
+  classical
+  let K := AlgebraicClosure (FractionRing R)
+  have hinj : Function.Injective (algebraMap R K) := by
+    rw [IsScalarTower.algebraMap_eq R (FractionRing R) K]
+    exact (algebraMap (FractionRing R) K).injective.comp (IsFractionRing.injective R _)
+  have hg' : g.map (algebraMap R K) ≠ 0 := (Polynomial.map_ne_zero_iff hinj).mpr hg
+  -- Each root of `g` in `K` is a primitive root of unity of at most one order.
+  refine (((g.map (algebraMap R K)).roots.toFinset.finite_toSet.biUnion fun ζ _ ↦
+      (show {n | IsPrimitiveRoot ζ n}.Subsingleton from
+        fun _ ha _ hb ↦ ha.unique hb).finite).insert 0).subset ?_
+  rintro n ⟨k, c, hc⟩
+  rcases eq_or_ne n 0 with rfl | hn
+  · exact Set.mem_insert 0 _
+  have : NeZero n := ⟨hn⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot K n
+  refine Set.mem_insert_of_mem 0 (Set.mem_biUnion (x := ζ) ?_ hζ)
+  have h := congrArg (eval₂ (algebraMap R K) ζ) hc
+  rw [eval₂_mul, hζ.eval₂_cyclotomic, zero_mul, eval₂_pow] at h
+  rw [Finset.mem_coe, Multiset.mem_toFinset, mem_roots hg', IsRoot, eval_map]
+  exact eq_zero_of_pow_eq_zero h
 
 section Prime
 

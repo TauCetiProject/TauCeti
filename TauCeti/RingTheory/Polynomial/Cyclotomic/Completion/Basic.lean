@@ -61,6 +61,8 @@ completed element by `f` once its image modulo `f` vanishes.
 * `TauCeti.CycloCompletion.isRegular_fromPoly`: the image of an index is a regular element.
 * `TauCeti.CycloCompletion.ker_proj`, `TauCeti.CycloCompletion.proj_eq_zero_iff_dvd`: the finite
   quotient theorem.
+* `TauCeti.CycloCompletion.comap_fromPoly_ker_proj`: the polynomials projecting to `0` modulo `f`
+  form the ideal `(f)`.
 * `TauCeti.CycloCompletion.existsUnique_modByMonic_eq_fromPoly_add_mul`,
   `TauCeti.CycloCompletion.exists_eq_fromPoly_add_mul`: every element is `fromPoly b + f c`,
   uniquely so with `b` reduced modulo `f`.
@@ -311,6 +313,14 @@ divides `x` in `CycloCompletion R S`. -/
 theorem proj_eq_zero_iff_dvd (f : cycloIndex R S) (x : CycloCompletion R S) :
     proj f x = 0 ↔ fromPoly R S (f : R[X]) ∣ x := by
   rw [← RingHom.mem_ker, ker_proj, Ideal.mem_span_singleton]
+
+/-- The ideal of polynomials whose image in `R[q]^S` projects to `0` modulo `f` is `(f)`. -/
+theorem comap_fromPoly_ker_proj (f : cycloIndex R S) :
+    (RingHom.ker (proj f : CycloCompletion R S →ₐ[R] _)).comap (fromPoly R S) =
+      Ideal.span {(f : R[X])} := by
+  ext p
+  rw [Ideal.mem_comap, RingHom.mem_ker, proj_fromPoly, AdjoinRoot.mk_eq_zero,
+    Ideal.mem_span_singleton]
 
 @[simp]
 theorem ker_proj_one :
