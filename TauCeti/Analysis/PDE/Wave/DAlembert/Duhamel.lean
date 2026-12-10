@@ -85,6 +85,7 @@ All declarations are in the `TauCeti.PDE` namespace.
 * `eq_of_deriv_deriv_eq_add_of_eqOn_initial`, `eq_of_deriv_deriv_eq_add_of_eq_initial`: the
   domain of dependence and uniqueness.
 * `norm_dAlembertDuhamel_le`: the bound `t² K / 2`.
+* `continuous_uncurry_of_deriv_deriv_eq_add`: the forcing of a classical solution is continuous.
 
 ## References
 
@@ -485,8 +486,9 @@ private theorem forcing_eq_fderiv (hu : ContDiff ℝ 2 (uncurry u))
       fderiv ℝ (fderiv ℝ (uncurry u)) (t, x) (0, 1) (0, 1) := by
   rw [← deriv_deriv_sub_deriv_deriv_eq_fderiv hu, hwave, add_sub_cancel_left]
 
-/-- The forcing of a `C²` solution of `∂ₜ²u = ∂ₓ²u + G` is jointly continuous. -/
-private theorem continuous_forcing (hu : ContDiff ℝ 2 (uncurry u))
+/-- The forcing of a `C²` solution of `∂ₜ²u = ∂ₓ²u + G` is jointly continuous, since it is
+`∂ₜ²u - ∂ₓ²u`. -/
+theorem continuous_uncurry_of_deriv_deriv_eq_add (hu : ContDiff ℝ 2 (uncurry u))
     (hwave : ∀ t x, deriv (fun s ↦ deriv (fun r ↦ u r x) s) t = deriv (deriv (u t)) x + G t x) :
     Continuous (uncurry G) := by
   have hD2 : Continuous (fderiv ℝ (fderiv ℝ (uncurry u))) :=
@@ -566,7 +568,8 @@ private theorem deriv_deriv_spatialPrimitive (hu : ContDiff ℝ 2 (uncurry u))
   have hD : Differentiable ℝ D := hD1.differentiable one_ne_zero
   have hDc : Continuous D := hD1.continuous
   have hD2 : Continuous (fderiv ℝ D) := hD1.continuous_fderiv one_ne_zero
-  have hGt : Continuous (G t) := (continuous_forcing hu hwave).comp (Continuous.prodMk_right t)
+  have hGt : Continuous (G t) :=
+    (continuous_uncurry_of_deriv_deriv_eq_add hu hwave).comp (Continuous.prodMk_right t)
   have h₁ : deriv (fun r ↦ ∫ y in 0..x, u r y) = fun s ↦ ∫ y in 0..x, D (s, y) (1, 0) :=
     funext fun s ↦ (hasDerivAt_spatialPrimitive_time (hu.of_le one_le_two) s x).deriv
   have h₂ : HasDerivAt (fun s ↦ ∫ y in 0..x, D (s, y) (1, 0))
@@ -601,7 +604,7 @@ theorem eq_dAlembert_add_dAlembertDuhamel_of_deriv_deriv_eq (hu : ContDiff ℝ 2
     u t x = dAlembert (u 0) (fun y ↦ deriv (fun s ↦ u s y) 0) t x + dAlembertDuhamel G t x := by
   set D := fderiv ℝ (uncurry u)
   have hDc : Continuous D := hu.continuous_fderiv two_ne_zero
-  have hG := continuous_forcing hu hwave
+  have hG := continuous_uncurry_of_deriv_deriv_eq_add hu hwave
   set g : ℝ → F := fun y ↦ deriv (fun s ↦ u s y) 0
   have hg : g = fun y ↦ D (0, y) (1, 0) := funext fun y ↦
     (hasDerivAt_parameterCurve_uncurry (hu.differentiable two_ne_zero (0, y))).deriv
