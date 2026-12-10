@@ -27,6 +27,10 @@ Euclidean norm `(n + 1) / 2`.
 
 ## Main results
 
+* `TauCeti.tridiagonalToeplitz_add`, `TauCeti.tridiagonalToeplitz_sub`,
+  `TauCeti.smul_tridiagonalToeplitz`, `TauCeti.tridiagonalToeplitz_one_zero`: sums, differences,
+  scalar multiples and the identity stay tridiagonal Toeplitz, so `1 - c • T` is again of this
+  form.
 * `TauCeti.tridiagonalToeplitz_mulVec_of_zero_boundary`: the matrix acts on the interior values
   of a sequence with zero boundary values by the three-point stencil
   `a w_i + b w_{i-1} + b w_{i+1}`.
@@ -78,6 +82,57 @@ theorem tridiagonalToeplitz_apply (n : ℕ) (a b : R) (i j : Fin n) :
 theorem tridiagonalToeplitz_apply_self (n : ℕ) (a b : R) (i : Fin n) :
     tridiagonalToeplitz n a b i i = a :=
   jacobiMatrix_apply_self _ _ _ i
+
+/-- The superdiagonal entries of `tridiagonalToeplitz n a b` are `b`. -/
+theorem tridiagonalToeplitz_apply_superdiag {n : ℕ} (a b : R) {i j : Fin n}
+    (h : (j : ℕ) = i + 1) : tridiagonalToeplitz n a b i j = b :=
+  jacobiMatrix_apply_superdiag _ _ _ h
+
+/-- The subdiagonal entries of `tridiagonalToeplitz n a b` are `b`. -/
+theorem tridiagonalToeplitz_apply_subdiag {n : ℕ} (a b : R) {i j : Fin n}
+    (h : (i : ℕ) = j + 1) : tridiagonalToeplitz n a b i j = b :=
+  jacobiMatrix_apply_subdiag _ _ _ h
+
+/-- The entries of `tridiagonalToeplitz n a b` off the three central diagonals vanish. -/
+theorem tridiagonalToeplitz_apply_eq_zero {n : ℕ} (a b : R) {i j : Fin n}
+    (h : (i : ℕ) + 1 < j ∨ (j : ℕ) + 1 < i) : tridiagonalToeplitz n a b i j = 0 :=
+  jacobiMatrix_apply_eq_zero _ _ _ h
+
+/-- Tridiagonal Toeplitz matrices add entrywise in their coefficients. -/
+theorem tridiagonalToeplitz_add (n : ℕ) (a b a' b' : R) :
+    tridiagonalToeplitz n a b + tridiagonalToeplitz n a' b' =
+      tridiagonalToeplitz n (a + a') (b + b') := by
+  ext i j
+  simp only [Matrix.add_apply, tridiagonalToeplitz_apply]
+  split_ifs <;> simp
+
+/-- Tridiagonal Toeplitz matrices subtract entrywise in their coefficients. -/
+theorem tridiagonalToeplitz_sub (n : ℕ) (a b a' b' : R) :
+    tridiagonalToeplitz n a b - tridiagonalToeplitz n a' b' =
+      tridiagonalToeplitz n (a - a') (b - b') := by
+  ext i j
+  simp only [Matrix.sub_apply, tridiagonalToeplitz_apply]
+  split_ifs <;> simp
+
+/-- A scalar multiple of a tridiagonal Toeplitz matrix is tridiagonal Toeplitz. -/
+theorem smul_tridiagonalToeplitz (n : ℕ) (c a b : R) :
+    c • tridiagonalToeplitz n a b = tridiagonalToeplitz n (c * a) (c * b) := by
+  ext i j
+  simp only [Matrix.smul_apply, tridiagonalToeplitz_apply, smul_eq_mul]
+  split_ifs <;> simp
+
+/-- The tridiagonal Toeplitz matrix with coefficients `1` and `0` is the identity. -/
+theorem tridiagonalToeplitz_one_zero (n : ℕ) : tridiagonalToeplitz n (1 : R) 0 = 1 := by
+  ext i j
+  rw [tridiagonalToeplitz_apply, Matrix.one_apply]
+  split_ifs <;> rfl
+
+/-- The tridiagonal Toeplitz matrix with coefficients `0` and `0` is zero. -/
+@[simp]
+theorem tridiagonalToeplitz_zero_zero (n : ℕ) : tridiagonalToeplitz n (0 : R) 0 = 0 := by
+  ext i j
+  rw [tridiagonalToeplitz_apply, Matrix.zero_apply]
+  split_ifs <;> rfl
 
 /-- A tridiagonal Toeplitz matrix is symmetric. -/
 theorem isSymm_tridiagonalToeplitz (n : ℕ) (a b : R) : (tridiagonalToeplitz n a b).IsSymm :=
