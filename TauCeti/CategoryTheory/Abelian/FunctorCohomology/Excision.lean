@@ -1,0 +1,69 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Dense
+public import TauCeti.CategoryTheory.Subfunctor.RelativeFree
+
+/-!
+# Excision for relative free abelian functors
+
+Let `F : C ⥤ AddCommGrpCat` be a coefficient functor. For a monomorphism `u : V' ⟶ V` and a
+subfunctor `U` of `V`, the sequence `0 ⟶ ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U] ⟶ ℤ[V] / ℤ[range u ⊔ U] ⟶ 0`
+is short exact (`CategoryTheory.Subfunctor.shortExact_relativeFreeMap`). With the local-to-global
+statement for dense subfunctors, its long exact `Ext` sequence gives two comparison results.
+
+## Main results
+
+* `CategoryTheory.Subfunctor.IsDenseFor.isExtEquivFor_relativeFreeMap_id`: if `U' ≤ U` and `U'` is
+  dense in `U` for `F`, then `ℤ[V] / ℤ[U'] ⟶ ℤ[V] / ℤ[U]` is an equivalence for `F`.
+* `CategoryTheory.Subfunctor.IsDenseFor.isExtEquivFor_relativeFreeMap` (**excision**): if `u` is a
+  monomorphism and `range u ⊔ U` is dense in `V` for `F`, then `ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U]` is
+  an equivalence for `F`.
+
+## References
+
+Adapted from `New.Variety.relFreeAb.isCohomEquiv_of_le` and `New.Variety.relFreeAb.excision` in
+`grh-lean`
+(https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Cohomology/Etale/RelativeChains.lean),
+Apache 2.0, Copyright 2026 Anthropic, PBC, restated with Mathlib's Ext groups. A first Tau Ceti
+formalization of these statements is by weiwensangsang.
+-/
+
+public section
+
+open CategoryTheory Limits Abelian
+
+universe t w v u
+
+namespace CategoryTheory.Subfunctor.IsDenseFor
+
+variable {C : Type u} [Category.{v} C] [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v w})]
+  {F : C ⥤ AddCommGrpCat.{max u v w}}
+
+/-- If `U' ≤ U` are subfunctors of `V` and `U'` is dense in `U` for `F`, then
+`ℤ[V] / ℤ[U'] ⟶ ℤ[V] / ℤ[U]` is an equivalence for `F`. -/
+theorem isExtEquivFor_relativeFreeMap_id {V : C ⥤ Type (max u v w)} {U' U : Subfunctor V}
+    (hd : (U'.preimage U.ι).IsDenseFor.{t} F) (h : U' ≤ U) :
+    IsExtEquivFor.{t} F (U'.relativeFreeMap U (𝟙 V) (h.trans U.preimage_id.ge)) := by
+  -- by the short exact sequence of `U.ι`, the map onto `ℤ[V] / ℤ[range U.ι ⊔ U']` is one
+  have hg := isExtEquivFor_g_of_shortExact (shortExact_relativeFreeMap U.ι U')
+    ((isExtEquivFor_iff_of_shortExact (U'.preimage U.ι).shortExact_free).1 hd.isExtEquivFor)
+  have hU : range U.ι ⊔ U' = U := by rw [range_ι, sup_eq_left.2 h]
+  have := isIso_relativeFreeMap_id_of_eq hU (hU.le.trans (preimage_id _).ge)
+  simpa using hg.comp (isExtEquivFor_of_isIso
+    (relativeFreeMap _ U (𝟙 V) (hU.le.trans (preimage_id _).ge)))
+
+/-- **Excision.** Let `u : V' ⟶ V` be a monomorphism and `U` a subfunctor of `V` such that
+`range u ⊔ U` is dense in `V` for `F`. Then `ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U]` is an equivalence
+for `F`. -/
+theorem isExtEquivFor_relativeFreeMap {V' V : C ⥤ Type (max u v w)} {u : V' ⟶ V} [Mono u]
+    {U : Subfunctor V} (hd : (range u ⊔ U).IsDenseFor.{t} F) :
+    IsExtEquivFor.{t} F ((U.preimage u).relativeFreeMap U u le_rfl) :=
+  (isExtEquivFor_iff_of_shortExact (shortExact_relativeFreeMap u U)).2
+    ((isExtEquivFor_iff_of_shortExact (range u ⊔ U).shortExact_free).1 hd.isExtEquivFor)
+
+end CategoryTheory.Subfunctor.IsDenseFor
