@@ -45,24 +45,29 @@ variable {O : Type u} {H : Quiver.{h} O} {V : Category.{v} O}
   {D : StrictDoubleCategory.{s} O (pathCategory O H) V}
   (R : D.HorizontalRepresentation)
 
+private theorem horizontalBicategory_comp_eq {x y : D.HorizontalBicategory}
+    {p q r : x ⟶ y} (α : p ⟶ q) (β : q ⟶ r) :
+    (α ≫ β : p ⟶ r) =
+      @CategoryStruct.comp (D.HorizontalGlobular x.obj y.obj) _ p q r α β :=
+  rfl
+
+private theorem repIso_comp_edge {x y z : D.HorizontalBicategory} (u : x ⟶ y) (v : y ⟶ z) :
+    R.repIso (u ≫ v).edge = R.repIso (u.edge.comp v.edge) := by
+  have h : (u ≫ v).edge = u.edge.comp v.edge := HorizontalBicategory.comp_edge u v
+  simpa only [eqToIso_refl, Iso.refl_trans, Iso.trans_refl] using R.repIso_congr h
+
 private theorem repPseudofunctor_mapId_inv_comp_hom {x : D.HorizontalBicategory}
     {g : R.repPseudofunctor.obj x ⟶ R.repPseudofunctor.obj x}
     (α : R.repPseudofunctor.map (𝟙 x) ⟶ g) :
     ((R.repPseudofunctor.mapId x).inv ≫ α).hom = α.hom := by
-  have hcomp := R.singletonPseudofunctor.map₂_comp (R.repPseudofunctor.mapId x).inv α
-  have hid := R.singletonPseudofunctor.map₂_id (𝟙 (⟨x.obj⟩ : R.GeneratorBicategory))
-  simp only [BicategoryInductionData.inclusion_map₂] at hcomp hid
-  rw [hcomp, R.repPseudofunctor_mapId, Iso.refl_inv, hid]
+  rw [InducedCategory.comp_hom, R.repPseudofunctor_mapId, Iso.refl_inv, InducedCategory.id_hom]
   exact Category.id_comp α.hom
 
 private theorem repPseudofunctor_comp_mapId_hom_hom {x : D.HorizontalBicategory}
     {g : R.repPseudofunctor.obj x ⟶ R.repPseudofunctor.obj x}
     (α : g ⟶ R.repPseudofunctor.map (𝟙 x)) :
     (α ≫ (R.repPseudofunctor.mapId x).hom).hom = α.hom := by
-  have hcomp := R.singletonPseudofunctor.map₂_comp α (R.repPseudofunctor.mapId x).hom
-  have hid := R.singletonPseudofunctor.map₂_id (𝟙 (⟨x.obj⟩ : R.GeneratorBicategory))
-  simp only [BicategoryInductionData.inclusion_map₂] at hcomp hid
-  rw [hcomp, R.repPseudofunctor_mapId, Iso.refl_hom, hid]
+  rw [InducedCategory.comp_hom, R.repPseudofunctor_mapId, Iso.refl_hom, InducedCategory.id_hom]
   exact Category.comp_id α.hom
 
 private theorem repPseudofunctor_map₂_unit_comp_hom {x y : D.HorizontalBicategory}
@@ -74,22 +79,19 @@ private theorem repPseudofunctor_map₂_unit_comp_hom {x y : D.HorizontalBicateg
             (R.mulIso (R.rep u.edge) (R.rep v.edge)).hom := by
   have hnil : (R.repIso (𝟙 x : x ⟶ x).edge).inv = (R.unitIso x.obj).inv :=
     congrArg Iso.inv (R.repIso_nil x.obj)
+  have hedge : (R.repIso (u ≫ v).edge).hom = (R.repIso (u.edge.comp v.edge)).hom :=
+    congrArg Iso.hom (R.repIso_comp_edge u v)
   have hmap : (R.repPseudofunctor.map₂ α).hom =
-      (R.unitIso x.obj).inv ≫ α ≫ (R.repIso (u.edge.comp v.edge)).hom := by
-    rw [R.repPseudofunctor_map₂_hom, hnil]
-    -- `(u ≫ v).edge` is `u.edge.comp v.edge` by definition of `HorizontalBicategory`.
-    rfl
+      (R.unitIso x.obj).inv ≫ α ≫ (R.repIso (u.edge.comp v.edge)).hom :=
+    (R.repPseudofunctor_map₂_hom α).trans
+      (congrArg₂ (· ≫ ·) hnil (congrArg (α ≫ ·) hedge))
   have hcomp : (R.repPseudofunctor.mapComp u v).hom.hom =
       (R.repIso (u.edge.comp v.edge)).inv ≫
         (D.hCompIso (R.repIso u.edge) (R.repIso v.edge)).hom ≫
           (R.mulIso (R.rep u.edge) (R.rep v.edge)).hom := by
     rw [R.repPseudofunctor_mapComp, R.repCompIso_hom_hom]
-  have hmul : (R.repPseudofunctor.map₂ α ≫ (R.repPseudofunctor.mapComp u v).hom).hom =
-      (R.repPseudofunctor.map₂ α).hom ≫ (R.repPseudofunctor.mapComp u v).hom.hom :=
-    R.singletonPseudofunctor.map₂_comp _ _
-  rw [hmul, hmap, hcomp]
-  -- `HorizontalBicategory.homCategory` is definitionally `D.instCategoryHorizontalGlobular`.
-  rfl
+  exact (InducedCategory.comp_hom _ _).trans
+    ((horizontalBicategory_comp_eq _ _).trans (congrArg₂ (· ≫ ·) hmap hcomp))
 
 private theorem repPseudofunctor_mapComp_inv_comp_counit_hom {x y : D.HorizontalBicategory}
     {u : x ⟶ y} {v : y ⟶ x} (α : v ≫ u ⟶ 𝟙 y) :
@@ -100,22 +102,19 @@ private theorem repPseudofunctor_mapComp_inv_comp_counit_hom {x y : D.Horizontal
         (R.repIso (v.edge.comp u.edge)).inv ≫ α ≫ (R.unitIso y.obj).hom := by
   have hnil : (R.repIso (𝟙 y : y ⟶ y).edge).hom = (R.unitIso y.obj).hom :=
     congrArg Iso.hom (R.repIso_nil y.obj)
+  have hedge : (R.repIso (v ≫ u).edge).inv = (R.repIso (v.edge.comp u.edge)).inv :=
+    congrArg Iso.inv (R.repIso_comp_edge v u)
   have hmap : (R.repPseudofunctor.map₂ α).hom =
-      (R.repIso (v.edge.comp u.edge)).inv ≫ α ≫ (R.unitIso y.obj).hom := by
-    rw [R.repPseudofunctor_map₂_hom, hnil]
-    -- `(v ≫ u).edge` is `v.edge.comp u.edge` by definition of `HorizontalBicategory`.
-    rfl
+      (R.repIso (v.edge.comp u.edge)).inv ≫ α ≫ (R.unitIso y.obj).hom :=
+    (R.repPseudofunctor_map₂_hom α).trans
+      (congrArg₂ (· ≫ ·) hedge (congrArg (α ≫ ·) hnil))
   have hcomp : (R.repPseudofunctor.mapComp v u).inv.hom =
       (R.mulIso (R.rep v.edge) (R.rep u.edge)).inv ≫
         (D.hCompIso (R.repIso v.edge) (R.repIso u.edge)).inv ≫
           (R.repIso (v.edge.comp u.edge)).hom := by
     rw [R.repPseudofunctor_mapComp, R.repCompIso_inv_hom]
-  have hmul : ((R.repPseudofunctor.mapComp v u).inv ≫ R.repPseudofunctor.map₂ α).hom =
-      (R.repPseudofunctor.mapComp v u).inv.hom ≫ (R.repPseudofunctor.map₂ α).hom :=
-    R.singletonPseudofunctor.map₂_comp _ _
-  rw [hmul, hcomp, hmap]
-  -- `HorizontalBicategory.homCategory` is definitionally `D.instCategoryHorizontalGlobular`.
-  rfl
+  exact (InducedCategory.comp_hom _ _).trans
+    ((horizontalBicategory_comp_eq _ _).trans (congrArg₂ (· ≫ ·) hcomp hmap))
 
 private theorem rep_unit_inv_cancel {x y : D.HorizontalBicategory} {u : x ⟶ y} {v : y ⟶ x}
     (η : 𝟙 x ⟶ u ≫ v)
@@ -143,23 +142,6 @@ private theorem rep_counit_inv_cancel {x y : D.HorizontalBicategory} {u : x ⟶ 
         (R.unitIso y.obj).inv := by
   rw [h]
   simp only [Category.assoc, Iso.hom_inv_id_assoc, Iso.hom_inv_id, Category.comp_id]
-
-private theorem hCompIso_repIso_singleton {x y z : R.GeneratorBicategory}
-    (f : x ⟶ y) (g : y ⟶ z) :
-    D.hCompIso (R.repIso (R.singletonPseudofunctor.map f).edge)
-        (R.repIso (R.singletonPseudofunctor.map g).edge) =
-      Iso.refl (R.singletonPseudofunctor.map f ≫ R.singletonPseudofunctor.map g) := by
-  apply Iso.ext
-  rw [D.hCompIso_hom, Iso.refl_hom]
-  have hf : (R.repIso (R.singletonPseudofunctor.map f).edge).hom =
-      𝟙 (⟨@Quiver.Hom.toPath O H x.obj y.obj f⟩ : D.HorizontalGlobular x.obj y.obj) :=
-    congrArg Iso.hom (R.repIso_cons_nil f)
-  have hg : (R.repIso (R.singletonPseudofunctor.map g).edge).hom =
-      𝟙 (⟨@Quiver.Hom.toPath O H y.obj z.obj g⟩ : D.HorizontalGlobular y.obj z.obj) :=
-    congrArg Iso.hom (R.repIso_cons_nil g)
-  rw [hf, hg]
-  exact D.id_hCompHom_id (@Quiver.Hom.toPath O H x.obj y.obj f)
-    (@Quiver.Hom.toPath O H y.obj z.obj g)
 
 variable {a b : D.HorizontalBicategory} {p : a ⟶ b} {q : b ⟶ a}
 
@@ -248,25 +230,36 @@ theorem repAdjunctionEquiv_singleton {a b : R.GeneratorBicategory}
     R.repAdjunctionEquiv adj = R.singletonAdjunctionEquiv adj := by
   ext
   · apply InducedCategory.hom_ext
-    have hcomp : (D.hCompIso (R.repIso (R.singletonPseudofunctor.map f).edge)
-        (R.repIso (R.singletonPseudofunctor.map g).edge)).hom ≫
-          (R.mulIso (R.rep (R.singletonPseudofunctor.map f).edge)
-            (R.rep (R.singletonPseudofunctor.map g).edge)).hom =
-          (R.mulIso f g).hom := by
-      rw [R.hCompIso_repIso_singleton, Iso.refl_hom]
-      exact Category.id_comp (R.mulIso f g).hom
-    rw [R.repAdjunctionEquiv_unit_hom, R.singletonAdjunctionEquiv_unit_hom, hcomp]
-    -- `(R.singletonPseudofunctor.obj a).obj` is definitionally `a.obj`.
-    rfl
+    rw [R.repAdjunctionEquiv_apply, Pseudofunctor.mapAdjunction_unit,
+      R.singletonAdjunctionEquiv_unit_hom, R.repPseudofunctor_mapId_inv_comp_hom,
+      InducedCategory.comp_hom, R.repPseudofunctor_mapComp, R.repPseudofunctor_map₂_hom]
+    have hcomp : R.repCompIso (R.singletonPseudofunctor.map f) (R.singletonPseudofunctor.map g) =
+        @Iso.refl (D.HorizontalGenerator a.obj a.obj) inferInstance (R.mul f g) :=
+      R.repCompIso_singleton f g
+    have hnil : (R.repIso (𝟙 (R.singletonPseudofunctor.obj a) : _ ⟶ _).edge).inv =
+        (R.unitIso a.obj).inv :=
+      congrArg Iso.inv (R.repIso_nil a.obj)
+    have hfg : (R.repIso (R.singletonPseudofunctor.map f ≫
+          R.singletonPseudofunctor.map g).edge).hom =
+        (R.mulIso f g).hom :=
+      congrArg Iso.hom (R.repIso_cons_cons_nil f g)
+    rw [hcomp, Iso.refl_hom, InducedCategory.id_hom, hnil, hfg]
+    exact Category.comp_id _
   · apply InducedCategory.hom_ext
-    have hcomp : (D.hCompIso (R.repIso (R.singletonPseudofunctor.map g).edge)
-        (R.repIso (R.singletonPseudofunctor.map f).edge)).inv ≫
-          adj.counit ≫ (R.unitIso (R.singletonPseudofunctor.obj b).obj).hom =
-          adj.counit ≫ (R.unitIso b.obj).hom := by
-      rw [R.hCompIso_repIso_singleton, Iso.refl_inv]
-      exact Category.id_comp (adj.counit ≫ (R.unitIso b.obj).hom)
-    rw [R.repAdjunctionEquiv_counit_hom, R.singletonAdjunctionEquiv_counit_hom, hcomp]
-    -- `R.rep (R.singletonPseudofunctor.map _).edge` is definitionally the generator itself.
-    rfl
+    rw [R.repAdjunctionEquiv_apply, Pseudofunctor.mapAdjunction_counit, ← Category.assoc,
+      R.singletonAdjunctionEquiv_counit_hom, R.repPseudofunctor_comp_mapId_hom_hom,
+      InducedCategory.comp_hom, R.repPseudofunctor_mapComp, R.repPseudofunctor_map₂_hom]
+    have hcomp : R.repCompIso (R.singletonPseudofunctor.map g) (R.singletonPseudofunctor.map f) =
+        @Iso.refl (D.HorizontalGenerator b.obj b.obj) inferInstance (R.mul g f) :=
+      R.repCompIso_singleton g f
+    have hnil : (R.repIso (𝟙 (R.singletonPseudofunctor.obj b) : _ ⟶ _).edge).hom =
+        (R.unitIso b.obj).hom :=
+      congrArg Iso.hom (R.repIso_nil b.obj)
+    have hgf : (R.repIso (R.singletonPseudofunctor.map g ≫
+          R.singletonPseudofunctor.map f).edge).inv =
+        (R.mulIso g f).inv :=
+      congrArg Iso.inv (R.repIso_cons_cons_nil g f)
+    rw [hcomp, Iso.refl_inv, InducedCategory.id_hom, hnil, hgf]
+    exact Category.id_comp _
 
 end TauCeti.StrictDoubleCategory.HorizontalRepresentation

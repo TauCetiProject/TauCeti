@@ -63,8 +63,7 @@ private theorem rep_mapComp_naturality_left {a b c : D.HorizontalBicategory}
   have h := (R.repCompComparison a.obj b.obj c.obj).hom.naturality
     (Prod.mkHom (α : (p : D.HorizontalGlobular a.obj b.obj) ⟶ p')
       (𝟙 (q : D.HorizontalGlobular b.obj c.obj)))
-  -- The hom-categories of the generator bicategory are the induced generator categories.
-  erw [R.generatorBicategory_whiskerRight]
+  rw [R.generatorBicategory_whiskerRight]
   simp only [Functor.comp_map, Functor.prod_map, repCompComparison_hom_app] at h
   rw [(R.repFunctor b.obj c.obj).map_id] at h
   exact h
@@ -76,8 +75,7 @@ private theorem rep_mapComp_naturality_right {a b c : D.HorizontalBicategory}
   have h := (R.repCompComparison a.obj b.obj c.obj).hom.naturality
     (Prod.mkHom (𝟙 (p : D.HorizontalGlobular a.obj b.obj))
       (β : (q : D.HorizontalGlobular b.obj c.obj) ⟶ q'))
-  -- Identify the induced generator hom-category before using the composition bifunctor.
-  erw [R.generatorBicategory_whiskerLeft]
+  rw [R.generatorBicategory_whiskerLeft]
   simp only [Functor.comp_map, Functor.prod_map, repCompComparison_hom_app] at h
   rw [(R.repFunctor a.obj b.obj).map_id] at h
   exact h
@@ -110,12 +108,10 @@ private theorem rep_map₂_rightUnitor {a b : D.HorizontalBicategory} (p : a ⟶
     R.repMap₂ (ρ_ p).hom =
       e ≫ R.repHom p ◁ 𝟙 (𝟙 (⟨b.obj⟩ : R.GeneratorBicategory)) ≫ (ρ_ (R.repHom p)).hom := by
   intro e
-  have he : e = eqToHom (congrArg R.repHom (Strict.comp_id p)) ≫ (ρ_ (R.repHom p)).inv :=
-    (congrArg Iso.hom (R.repCompIso_nil_right p.edge)).trans
-      ((congrArg (· ≫ (ρ_ (R.repHom p)).inv) (eqToHom_refl (R.repHom p) rfl)).trans
-        (Category.id_comp _)).symm
+  have he : e = (ρ_ (R.repHom p)).inv := congrArg Iso.hom (R.repCompIso_nil_right p.edge)
   rw [Strict.rightUnitor_eqToIso, eqToIso.hom, R.repMap₂_eqToHom, he]
-  simp only [whiskerLeft_id, Category.id_comp, Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  simp only [whiskerLeft_id, Category.id_comp]
+  exact (eqToHom_refl (R.repHom p) rfl).trans (ρ_ (R.repHom p)).inv_hom_id.symm
 
 /-- Coherent recursive path reduction to represented generators. Its composition
 comparison retains the associators and unitors of the generator bicategory.
