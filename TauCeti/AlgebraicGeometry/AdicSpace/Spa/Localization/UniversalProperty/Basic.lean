@@ -57,13 +57,13 @@ All three are in the `TauCeti.ValuationSpectrum` namespace.
 
 ## The hypotheses on the target
 
-Step 1 asks `(B, B⁺)` to be a complete Hausdorff Huber pair, which is what Wedhorn's *complete
-affinoid ring* is, so it is free at the generality he states. Deriving the unit from an *open*
-maximal ideal of `B` instead — the route of
-`TauCeti.ValuationSpectrum.isUnit_of_forall_not_vle_zero` — is no option for the targets §8 is
-about: by `TauCeti.Huber.IsTateRing.isOpen_iff_eq_top` an ideal of a Tate ring is open exactly
-when it is `⊤`, so a nonzero Tate ring has no open maximal ideal at all, and the affinoid rings
-§8 works with are Tate in its principal case.
+Step 1 asks `(B, B⁺)` to be a henselian Huber pair (`TauCeti.Huber.IsHenselian`). Wedhorn's
+*complete affinoid rings* are henselian by `TauCeti.Huber.isHenselian_of_completeSpace`, so this is
+free at the generality he states. Deriving the unit from an *open* maximal ideal of `B` instead —
+the route of `TauCeti.ValuationSpectrum.isUnit_of_forall_not_vle_zero` — is no option for the
+targets §8 is about: by `TauCeti.Huber.IsTateRing.isOpen_iff_eq_top` an ideal of a Tate ring is
+open exactly when it is `⊤`, so a nonzero Tate ring has no open maximal ideal at all, and the
+affinoid rings §8 works with are Tate in its principal case.
 
 ## What this file consumes
 
