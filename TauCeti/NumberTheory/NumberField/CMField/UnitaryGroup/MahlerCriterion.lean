@@ -172,7 +172,8 @@ theorem exists_isCompact_forall_basis_exists_rationalPoints_mul_mem
   have hcol (j : ι) : (Y : Matrix ι ι E).col j = b j :=
     funext fun i ↦ by simp [Y, Basis.toMatrix_apply]
   -- `T Y ∈ S`, the moved space having the Gram matrix of `V`
-  have hTS : T Y ∈ S := hgram W Y fun j ↦ by rw [hcol]; exact hb j
+  have hTS : T Y ∈ S := by
+    simpa only [W, gram_smul] using hgram W Y fun j ↦ by rw [hcol]; exact hb j
   -- `γ = rep (T Y) Y⁻¹` is a rational isometry, as `T (rep (T Y)) = T Y`
   have hγ : rep (T Y) * Y⁻¹ ∈ unitaryGroupOf V.gram := mem_unitaryGroupOf_iff.mpr (by
     simpa only [Units.val_mul, star_eq_conjTranspose, GeneralLinearGroup.coe_inv] using
