@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
 public import TauCeti.NumericalAnalysis.Galerkin.SaddlePoint
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.NumericalAnalysis.Galerkin.DiscreteInfSup
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
@@ -54,18 +56,25 @@ mixed finite element methods to approximation estimates.
   finite-dimensional), every `wh ∈ V_h` can be corrected to some `vh ∈ V_h` with
   `b(vh, q) = b(u, q)` for `q ∈ Q_h` and `‖u - vh‖ ≤ (1 + ‖B‖ / β_h) ‖u - wh‖`, so the error
   bounds above control the error by best approximation from `V_h` and `Q_h`.
+* `TauCeti.norm_sub_le_infDist_of_isDiscreteMixedSolution`: **quasi-optimality**. Combining the
+  two, the errors `‖u - u_h‖` and `‖p - p_h‖` are bounded by explicit multiples of the best
+  approximation errors `infDist u V_h` and `infDist p Q_h`.
+* `TauCeti.exists_mixed_quasi_optimal_constant`: when the two inf-sup conditions hold with fixed
+  constants `α₀, β₀ > 0`, one constant `C`, depending only on `α₀`, `β₀`, `‖A‖` and `‖B‖`, gives
+  `‖u - u_h‖ + ‖p - p_h‖ ≤ C (infDist u V_h + infDist p Q_h)` for every admissible pair of
+  subspaces, so convergence of the best approximation errors gives convergence of the method.
 
 ## References
 
 * A. Ern and J.-L. Guermond, *Finite Elements II: Galerkin Approximation, Elliptic and Mixed
-  PDEs*, Springer, 2021: Proposition 50.1, Lemmas 50.2 and 50.3, and Remark 50.6.
+  PDEs*, Springer, 2021: Proposition 50.1, Lemmas 50.2 and 50.3, Corollary 50.5 and Remark 50.6.
 * D. Boffi, F. Brezzi and M. Fortin, *Mixed Finite Element Methods and Applications*,
   Springer, 2013, §5.2.
 -/
 
 public section
 
-open Function NormedSpace
+open Function Metric NormedSpace
 
 namespace TauCeti
 
@@ -451,5 +460,87 @@ theorem exists_mem_discreteConstraint_norm_sub_le (B : V →L[𝕜] StrongDual �
       _ = (1 + ‖B‖ / βh) * ‖u - wh‖ := by ring
 
 end BestApproximation
+
+section QuasiOptimality
+
+variable {𝕜 V Q : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup V] [NormedSpace 𝕜 V] [NormedAddCommGroup Q] [NormedSpace 𝕜 Q]
+  {A : V →L[𝕜] StrongDual 𝕜 V} {B : V →L[𝕜] StrongDual 𝕜 Q} {Vh : Submodule 𝕜 V}
+  {Qh : Submodule 𝕜 Q} {f : StrongDual 𝕜 V} {g : StrongDual 𝕜 Q} {u uh : V} {p ph : Q}
+
+/-- **Quasi-optimality of mixed Galerkin approximation.** Let `(u, p)` solve the saddle-point
+problem and `(uh, ph)` its Galerkin approximation on `V_h × Q_h`, with `V_h` reflexive (for
+instance finite-dimensional), `a` satisfying the inf-sup condition with constant `α_h > 0` on the
+discrete kernel `K_h` and `b` the discrete inf-sup condition with constant `β_h > 0`. Then the
+errors are bounded by the best approximation errors `infDist u V_h` and `infDist p Q_h`:
+`‖u - uh‖ ≤ (1 + ‖A‖ / α_h) (1 + ‖B‖ / β_h) infDist u V_h + (‖B‖ / α_h) infDist p Q_h` and
+`‖p - ph‖ ≤ (1 + ‖A‖ / α_h) (‖A‖ / β_h) (1 + ‖B‖ / β_h) infDist u V_h
+  + (1 + ‖B‖ / β_h + (‖B‖ / α_h) (‖A‖ / β_h)) infDist p Q_h`.
+Ern–Guermond II, Lemmas 50.2 and 50.3. -/
+theorem norm_sub_le_infDist_of_isDiscreteMixedSolution
+    (hVh : Surjective (inclusionInDoubleDual 𝕜 Vh)) {αh βh : ℝ} (hαh : 0 < αh) (hβh : 0 < βh)
+    (hA : ∀ v : discreteKernel B Vh Qh,
+      αh * ‖v‖ ≤ ‖(A v).comp (discreteKernel B Vh Qh).subtypeL‖)
+    (hB : ∀ q : Qh, βh * ‖q‖ ≤ ‖(B.flip q).comp Vh.subtypeL‖)
+    (hu : IsMixedSolution A B f g u p) (huh : IsDiscreteMixedSolution A B Vh Qh f g uh ph) :
+    ‖u - uh‖ ≤ (1 + ‖A‖ / αh) * (1 + ‖B‖ / βh) * infDist u (Vh : Set V) +
+        ‖B‖ / αh * infDist p (Qh : Set Q) ∧
+      ‖p - ph‖ ≤ (1 + ‖A‖ / αh) * ‖A‖ / βh * (1 + ‖B‖ / βh) * infDist u (Vh : Set V) +
+        (1 + ‖B‖ / βh + ‖B‖ / αh * ‖A‖ / βh) * infDist p (Qh : Set Q) := by
+  -- Against every `wh ∈ V_h` and `qh ∈ Q_h`: correct `wh` to satisfy the discrete constraint,
+  -- then apply the error bounds.
+  have key : ∀ wh ∈ Vh, ∀ qh ∈ Qh,
+      ‖u - uh‖ ≤ (1 + ‖A‖ / αh) * (1 + ‖B‖ / βh) * dist u wh + ‖B‖ / αh * dist p qh ∧
+        ‖p - ph‖ ≤ (1 + ‖A‖ / αh) * ‖A‖ / βh * (1 + ‖B‖ / βh) * dist u wh +
+          (1 + ‖B‖ / βh + ‖B‖ / αh * ‖A‖ / βh) * dist p qh := fun wh hwh qh hqh ↦ by
+    obtain ⟨vh, hvh, hZ, hv⟩ := exists_mem_discreteConstraint_norm_sub_le B hVh hβh hB u hwh
+    obtain ⟨h₁, h₂⟩ :=
+      norm_sub_le_of_isDiscreteMixedSolution hαh hβh hA hB hu huh hvh hZ hqh
+    rw [dist_eq_norm, dist_eq_norm]
+    constructor
+    · grw [h₁, hv]
+      exact le_of_eq (by ring)
+    · grw [h₂, hv]
+      exact le_of_eq (by ring)
+  exact ⟨le_mul_infDist_add_mul_infDist ⟨0, Vh.zero_mem⟩ ⟨0, Qh.zero_mem⟩
+      fun wh hwh qh hqh ↦ (key wh hwh qh hqh).1,
+    le_mul_infDist_add_mul_infDist ⟨0, Vh.zero_mem⟩ ⟨0, Qh.zero_mem⟩
+      fun wh hwh qh hqh ↦ (key wh hwh qh hqh).2⟩
+
+variable (A B) in
+/-- **Quasi-optimality under uniform inf-sup constants.** Given `α₀, β₀ > 0`, there is a constant
+`C`, depending only on `α₀`, `β₀`, `‖A‖` and `‖B‖`, such that for every pair of subspaces
+`V_h ⊆ V` and `Q_h ⊆ Q`, with `V_h` reflexive (for instance finite-dimensional, by
+`TauCeti.surjective_inclusionInDoubleDual_of_finiteDimensional`), on which `a` satisfies the
+inf-sup condition with constant `α₀` on the discrete kernel and `b` the discrete inf-sup condition
+with constant `β₀`, every discrete solution `(uh, ph)` satisfies
+`‖u - uh‖ + ‖p - ph‖ ≤ C (infDist u V_h + infDist p Q_h)`. Ern–Guermond II, Corollary 50.5. -/
+theorem exists_mixed_quasi_optimal_constant {α₀ β₀ : ℝ} (hα₀ : 0 < α₀) (hβ₀ : 0 < β₀) :
+    ∃ C ≥ (0 : ℝ), ∀ (Vh : Submodule 𝕜 V) (Qh : Submodule 𝕜 Q),
+      Surjective (inclusionInDoubleDual 𝕜 Vh) →
+      (∀ v : discreteKernel B Vh Qh,
+        α₀ * ‖v‖ ≤ ‖(A v).comp (discreteKernel B Vh Qh).subtypeL‖) →
+      (∀ q : Qh, β₀ * ‖q‖ ≤ ‖(B.flip q).comp Vh.subtypeL‖) →
+      ∀ {f g u uh p ph}, IsMixedSolution A B f g u p →
+        IsDiscreteMixedSolution A B Vh Qh f g uh ph →
+        ‖u - uh‖ + ‖p - ph‖ ≤ C * (infDist u (Vh : Set V) + infDist p (Qh : Set Q)) := by
+  -- The coefficients of `infDist u V_h` and `infDist p Q_h` in the sum of the velocity and
+  -- pressure bounds of `TauCeti.norm_sub_le_infDist_of_isDiscreteMixedSolution`.
+  set Cu := (1 + ‖A‖ / α₀) * (1 + ‖B‖ / β₀) * (1 + ‖A‖ / β₀)
+  set Cp := 1 + ‖B‖ / β₀ + ‖B‖ / α₀ * (1 + ‖A‖ / β₀)
+  refine ⟨max Cu Cp, le_max_of_le_right (by positivity), fun Vh Qh hVh hA hB f g u uh p ph hu
+    huh ↦ ?_⟩
+  obtain ⟨h₁, h₂⟩ := norm_sub_le_infDist_of_isDiscreteMixedSolution hVh hα₀ hβ₀ hA hB hu huh
+  have hdu := infDist_nonneg (x := u) (s := (Vh : Set V))
+  have hdp := infDist_nonneg (x := p) (s := (Qh : Set Q))
+  calc ‖u - uh‖ + ‖p - ph‖ ≤ Cu * infDist u (Vh : Set V) + Cp * infDist p (Qh : Set Q) := by
+        grw [h₁, h₂]
+        exact le_of_eq (by ring)
+    _ ≤ max Cu Cp * infDist u (Vh : Set V) + max Cu Cp * infDist p (Qh : Set Q) := by
+        gcongr
+        exacts [le_max_left _ _, le_max_right _ _]
+    _ = max Cu Cp * (infDist u (Vh : Set V) + infDist p (Qh : Set Q)) := by ring
+
+end QuasiOptimality
 
 end TauCeti
