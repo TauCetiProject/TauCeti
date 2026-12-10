@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Content.Grading
+public import TauCeti.RepresentationTheory.KLR.Grading
 public import TauCeti.RepresentationTheory.KLR.Spanning
 import TauCeti.Algebra.DirectSum.Component
 
@@ -25,9 +25,8 @@ dot degrees `2dᵢ` are positive. Hence:
 * the pieces vanish in sufficiently negative degree
   (`QuiverHeckeAlgebra.exists_forall_lt_gradedPiece_eq_bot`).
 
-The same holds for the fixed-content algebras `R(ν)`, whose pieces are the images of those of the
-quiver Hecke algebra. These are the finiteness properties needed to define graded dimensions as
-Laurent series and to apply graded Nakayama arguments. Everything holds over every commutative
+These are the finiteness properties needed to define graded dimensions as Laurent series and to
+apply graded Nakayama arguments. Everything holds over every commutative
 ring and for all homogeneous parameters; freeness of the pieces needs the basis theorem.
 
 ## References
@@ -71,61 +70,6 @@ end Finite
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) {n : ℕ}
-
-/-! ### Degrees of the straightening elements -/
-
-/-- A crossing word followed by `e(i)` has the degree computed by
-`SymmetrizableDatum.wordDegree` on the source colours `i`. -/
-theorem psi_prod_mul_e_mem_gradedPiece (ω : List (Fin (n - 1))) (i : Fin n → I) :
-    (ω.map psi).prod * e (P := P) i ∈ gradedPiece P n (A.wordDegree ω i) := by
-  induction ω with
-  | nil => simpa using e_mem_gradedPiece P i
-  | cons r ω ih =>
-    set w := (permCoxeterSystem n).wordProd ω
-    -- The colours entering the leftmost crossing are those of `i` permuted by the suffix.
-    have hswap : (ω.map fun r : Fin (n - 1) =>
-        Equiv.swap (⟨r, by omega⟩ : Fin n) ⟨r + 1, by omega⟩).prod = w := by
-      simp only [w, permCoxeterSystem_wordProd, BraidGroup.mk_eq_strand,
-        BraidGroup.mk_eq_strandSucc]
-      exact congrArg List.prod
-        (List.map_congr_left fun r _ => (BraidGroup.transposition_eq_swap r).symm)
-    have he : (ω.map psi).prod * e (P := P) i =
-        e (i ∘ ⇑w⁻¹) * ((ω.map psi).prod * e (P := P) i) := by
-      rw [← mul_assoc, e_mul_psi_prod, hswap,
-        show (i ∘ ⇑w⁻¹) ∘ ⇑w = i from funext fun t => by simp, mul_assoc,
-        (isIdempotentElem_e P n i).eq]
-    have hψ := psi_mul_e_mem_gradedPiece P r (i ∘ ⇑w⁻¹)
-    simp only [Function.comp_apply, BraidGroup.mk_eq_strand, BraidGroup.mk_eq_strandSucc] at hψ
-    rw [List.map_cons, List.prod_cons, mul_assoc, he, ← mul_assoc, A.wordDegree_cons]
-    exact SetLike.mul_mem_graded hψ ih
-
-/-- A dot monomial `y^a` followed by `e(i)` has degree `∑ᵣ 2 aᵣ d_(iᵣ)`. -/
-theorem orderedProdEval_monomial_mul_e_mem_gradedPiece (a : Fin n →₀ ℕ) (i : Fin n → I) :
-    orderedProdEval y (monomial a (1 : k)) * e (P := P) i ∈
-      gradedPiece P n (Finsupp.weight (fun r => 2 * A.symmetrizer (i r)) a) := by
-  rw [orderedProdEval_mul_eq_of_mul_eq (x' := fun r => y r * e (P := P) i)
-    (fun r => by rw [mul_assoc, (isIdempotentElem_e P n i).eq])
-    (fun r => (commute_y_e r i).mul_left (Commute.refl _))]
-  have hy := orderedProdEval_mem_of_isWeightedHomogeneous (𝒜 := gradedPiece P n)
-    (Nat.castAddMonoidHom ℤ) (x := fun r => y r * e (P := P) i)
-    (fun r => by simpa using y_mul_e_mem_gradedPiece P r i)
-    (isWeightedHomogeneous_monomial (fun r => 2 * A.symmetrizer (i r)) a (1 : k) rfl)
-  simpa using SetLike.mul_mem_graded hy (e_mem_gradedPiece P i)
-
-/-- The straightening element `ψ_ω y^a e(i)` is homogeneous of the crossing degree of `ω` on `i`
-plus the degree of the dot monomial. -/
-theorem psi_prod_mul_monomial_mul_e_mem_gradedPiece (ω : List (Fin (n - 1))) (a : Fin n →₀ ℕ)
-    (i : Fin n → I) :
-    (ω.map psi).prod * orderedProdEval y (monomial a (1 : k)) * e (P := P) i ∈
-      gradedPiece P n (A.wordDegree ω i + Finsupp.weight (fun r => 2 * A.symmetrizer (i r)) a) := by
-  have hc : Commute (e (P := P) i) (orderedProdEval y (monomial a (1 : k))) :=
-    commute_orderedProdEval (fun r => (commute_y_e r i).symm) _
-  have hy : orderedProdEval y (monomial a (1 : k)) * e (P := P) i =
-      e i * (orderedProdEval y (monomial a (1 : k)) * e (P := P) i) := by
-    rw [← mul_assoc, hc.eq, mul_assoc, (isIdempotentElem_e P n i).eq]
-  rw [mul_assoc, hy, ← mul_assoc]
-  exact SetLike.mul_mem_graded (psi_prod_mul_e_mem_gradedPiece P ω i)
-    (orderedProdEval_monomial_mul_e_mem_gradedPiece P a i)
 
 /-! ### Spanning and finiteness of the pieces -/
 
@@ -179,31 +123,5 @@ theorem exists_forall_lt_gradedPiece_eq_bot :
   rintro _ ⟨w, a, i, hwi, rfl⟩
   have hle : N ≤ A.permutationDegree w i := hN ⟨(w, i), rfl⟩
   omega
-
-/-! ### Fixed-content algebras -/
-
-/-- Each homogeneous piece of a fixed-content algebra `R(ν)` is the image of the piece of the
-same degree of the quiver Hecke algebra under the content projection. -/
-theorem contentGradedPiece_eq_map (ν : I →₀ ℕ) (d : ℤ) :
-    contentGradedPiece P (n := n) ν d =
-      (gradedPiece P n d).map (contentProjection P ν).toLinearMap := by
-  refine le_antisymm (fun x hx => ?_) (Submodule.map_le_iff_le_comap.mpr fun y hy => ?_)
-  · obtain ⟨y, hy, rfl⟩ := contentProjection_surjective_on_piece P ν d x hx
-    exact ⟨y, hy, rfl⟩
-  · exact (contentProjection P ν).map_mem hy
-
-/-- For homogeneous parameters, every homogeneous piece of a fixed-content algebra `R(ν)` is a
-finitely generated module over the coefficient ring. -/
-instance instFiniteContentGradedPiece (ν : I →₀ ℕ) (d : ℤ) :
-    Module.Finite k (contentGradedPiece P (n := n) ν d) := by
-  rw [Module.Finite.iff_fg, contentGradedPiece_eq_map]
-  exact (Module.Finite.iff_fg.mp inferInstance).map _
-
-/-- For homogeneous parameters, the homogeneous pieces of a fixed-content algebra `R(ν)` vanish in
-sufficiently negative degree. -/
-theorem exists_forall_lt_contentGradedPiece_eq_bot (ν : I →₀ ℕ) :
-    ∃ N : ℤ, ∀ d < N, contentGradedPiece P (n := n) ν d = ⊥ := by
-  obtain ⟨N, hN⟩ := exists_forall_lt_gradedPiece_eq_bot P (n := n)
-  exact ⟨N, fun d hd => by rw [contentGradedPiece_eq_map, hN d hd, Submodule.map_bot]⟩
 
 end TauCeti.KLR.QuiverHeckeAlgebra
