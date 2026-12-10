@@ -28,6 +28,9 @@ constant. The integers in `[a, y)` number `max (y - a) 0` up to one, a closed in
 with `a ≤ b + 1` contains at most `b - a + 1` integers, and for `N ≠ 0` only finitely many points
 `q` of a closed interval have `N q` an integer.
 
+Strict cuts of the fractional part are differences of floors: for `t ∈ [0, 1]`,
+`⌊x⌋ - ⌊x - t⌋` is `1` when `Int.fract x < t` and `0` otherwise.
+
 For a step `δ > 0` in a linearly ordered field with an integer floor, the multiples of `δ` cut
 the line into the closed intervals `[δ m, δ (m + 1)]` with `m ∈ ℤ`. Every point `x` lies in the
 interval indexed by `⌊x / δ⌋`, and an interval meeting `[-R, R]` has its index between
@@ -42,6 +45,8 @@ interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`
 
 ## Main results
 
+* `Int.floor_sub_floor_sub_eq_ite`: for `t ∈ [0, 1]`, `⌊x⌋ - ⌊x - t⌋` is `1` if
+  `Int.fract x < t` and `0` otherwise.
 * `TauCeti.add_mul_intCast_ne`: if `c ∉ p ℤ`, then the shift `c + p d` with `d : ℤ` is again
   off the multiples of `p`.
 * `TauCeti.exists_eq_natCast_add_of_mem_Ico`: a point of `[0, n)` is an index in `Fin n` plus
@@ -86,6 +91,33 @@ interval of size `2 * ⌈R / δ⌉₊ + 1` by `Int.card_Icc_neg_natCast_natCast`
 -/
 
 public section
+
+namespace Int
+
+/-- A strict cut of the fractional part is the difference of two floors, for a cut in
+`[0, 1]`. The strict inequality includes the correct convention at both endpoints. -/
+theorem floor_sub_floor_sub_eq_ite {R : Type*} [Ring R] [LinearOrder R]
+    [IsOrderedAddMonoid R] [FloorRing R] (x : R) {t : R} (ht : t ∈ Set.Icc 0 1) :
+    ⌊x⌋ - ⌊x - t⌋ = if fract x < t then 1 else 0 := by
+  split_ifs with h
+  · have hfloor : ⌊x - t⌋ = ⌊x⌋ - 1 := by
+      apply floor_eq_iff.mpr
+      push_cast
+      rw [fract] at h
+      constructor
+      · exact (sub_le_sub_right (floor_le x) 1).trans (sub_le_sub_left ht.2 x)
+      · simpa only [sub_add_cancel] using
+          (sub_lt_iff_lt_add').mpr ((sub_lt_iff_lt_add).mp h)
+    omega
+  · have hfloor : ⌊x - t⌋ = ⌊x⌋ := by
+      apply floor_eq_iff.mpr
+      rw [fract] at h
+      constructor
+      · exact (le_sub_iff_add_le).mpr ((le_sub_iff_add_le').mp (le_of_not_gt h))
+      · exact (sub_le_self x ht.1).trans_lt (lt_floor_add_one x)
+    omega
+
+end Int
 
 namespace TauCeti
 
