@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftSequence
 public import TauCeti.Algebra.Homology.TotalComplex.ExtendShift
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Coefficients
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.Augmentation
-public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.Colimit
+public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Total.Cofinal
 
 /-!
 # Čech hypercohomology commutes with shifts
@@ -53,6 +53,9 @@ in degree `0`.
   structure map of each family, the isomorphism on hypercohomology is the one induced by
   `cechTotalComplexShiftIso` on cohomology.
 * `TauCeti.CategoryTheory.cechHypercohomologyShiftIso_hom_naturality`: naturality in the presheaf.
+* `TauCeti.CategoryTheory.toCechHypercohomology_app_comp_cechHypercohomologyShiftIso_hom`: on the
+  cohomology of the total Čech complex of any family refined by the system, the isomorphism is the
+  one induced by `cechTotalComplexShiftIso`.
 
 ## References
 
@@ -306,6 +309,29 @@ lemma cechHypercohomologyShiftIso_hom_naturality {P Q : Cᵒᵖ ⥤ CochainCompl
     cechHypercohomologyι_app_cechHypercohomologyShiftIso_hom_assoc,
     cechHypercohomologyι_naturality, ← HomologicalComplex.homologyMap_comp_assoc,
     cechTotalComplexShiftIso_hom_naturality, HomologicalComplex.homologyMap_comp_assoc,
+    CochainComplex.homologyMap_shift_comp_homologyFunctor_shiftIso_hom_app_assoc]
+
+/-- **`toCechHypercohomology` commutes with shifts.** For a family `U` refined by a member of the
+system, the map from the cohomology of the total Čech complex of `U` to the Čech hypercohomology,
+at the shifted presheaf `P[y]`, followed by `cechHypercohomologyShiftIso`, is the map induced by
+`cechTotalComplexShiftIso` on cohomology, followed by the identification of the cohomology of a
+shifted complex and the map from the total Čech complex of `U` at `P`. -/
+@[reassoc]
+theorem toCechHypercohomology_app_comp_cechHypercohomologyShiftIso_hom [IsDirectedOrder J]
+    (U : FormalCoproduct.{w} C) (hU : ∃ j, Nonempty (E j ⟶ U)) (P : Cᵒᵖ ⥤ CochainComplex A ℤ) :
+    (toCechHypercohomology A E hE n U hU).app (P ⋙ shiftFunctor (CochainComplex A ℤ) y) ≫
+        (cechHypercohomologyShiftIso E hE y n n' h P).hom =
+      HomologicalComplex.homologyMap (cechTotalComplexShiftIso U.obj y P).hom n ≫
+        ((HomologicalComplex.homologyFunctor A (ComplexShape.up ℤ) 0).shiftIso y n n' h).hom.app
+          ((cechTotalComplexFunctor U.obj).obj P) ≫
+        (toCechHypercohomology A E hE n' U hU).app P := by
+  obtain ⟨j, ⟨φ⟩⟩ := hU
+  rw [toCechHypercohomology_eq A E hE n U j φ, toCechHypercohomology_eq A E hE n' U j φ]
+  simp only [NatTrans.comp_app, cechTotalComplexHomologyMap_app, Category.assoc,
+    cechHypercohomologyι_app_cechHypercohomologyShiftIso_hom]
+  rw [← HomologicalComplex.homologyMap_comp_assoc,
+    cechTotalComplexMap_comp_cechTotalComplexShiftIso_hom,
+    HomologicalComplex.homologyMap_comp_assoc,
     CochainComplex.homologyMap_shift_comp_homologyFunctor_shiftIso_hom_app_assoc]
 
 end Hypercohomology
