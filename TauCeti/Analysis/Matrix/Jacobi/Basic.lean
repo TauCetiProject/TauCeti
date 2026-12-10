@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.LinearAlgebra.Vandermonde
+import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Continuous
 public import TauCeti.RingTheory.Polynomial.ThreeTermRecurrence
 
@@ -379,34 +380,21 @@ theorem eq_zero_of_mulVec_symmJacobi_eq_smul_of_apply_zero {K : Type*} [Field K]
     {a : Fin (n + 1) → K} {b : Fin n → K} (hb : ∀ k, b k ≠ 0) {μ : K}
     {v : Fin (n + 1) → K} (hv : symmJacobi a b *ᵥ v = μ • v) (h0 : v 0 = 0) :
     v = 0 := by
-  ext i
-  suffices ∀ m (hm : m < n + 1), v ⟨m, hm⟩ = 0 from this i.val i.isLt
-  intro m
-  induction m using Nat.strong_induction_on with
-  | ind m ih =>
-      intro hm
-      rcases m with _ | k
-      · exact h0
-      · have hk : k < n := by omega
-        let k' : Fin n := ⟨k, hk⟩
-        have hrow := congrFun hv k'.castSucc
-        simp only [Pi.smul_apply, smul_eq_mul, mulVec, dotProduct] at hrow
-        have hzero_k : v k'.castSucc = 0 := ih k (by omega) (by omega)
-        rw [hzero_k, mul_zero] at hrow
-        have hsum : ∑ j : Fin (n + 1), symmJacobi a b k'.castSucc j * v j =
-            b k' * v k'.succ := by
-          rw [Finset.sum_eq_single k'.succ]
-          · rw [symmJacobi_apply_castSucc_succ]
-          · intro j _ hjk
-            by_cases hjle : j.val ≤ k
-            · rw [ih j.val (by omega) j.isLt, mul_zero]
-            · rw [symmJacobi_apply_of_add_one_lt_right a b (by
-                have : j.val ≠ k + 1 := fun h => hjk (Fin.ext h)
-                simp [k']; omega), zero_mul]
-          · intro h; exact absurd (Finset.mem_univ _) h
-        rw [hsum] at hrow
-        have hsucc : v k'.succ = 0 := (mul_eq_zero.mp hrow).resolve_left (hb k')
-        simpa [k'] using hsucc
+  let a' : ℕ → K := fun k ↦ if h : k < n + 1 then a ⟨k, h⟩ else 0
+  let b' : ℕ → K := fun k ↦ if h : k < n then b ⟨k, h⟩ else 0
+  have ha' : (fun i : Fin (n + 1) ↦ a' i) = a := by
+    funext i
+    simp only [a', dite_eq_left i.isLt]
+  have hb' : (fun i : Fin n ↦ b' i) = b := by
+    funext i
+    simp only [b', dite_eq_left i.isLt]
+  have hmatrix : symmJacobi a b =
+      jacobiMatrix b' a' (fun k ↦ b' (k - 1)) (n + 1) := by
+    simpa only [ha', hb'] using symmJacobi_eq_jacobiMatrix (n := n) a' b'
+  refine eq_zero_of_jacobiMatrix_mulVec_eq_zero b' (fun k ↦ a' k - μ)
+    (fun k ↦ b' (k - 1)) (fun k hk ↦ by simpa [b', hk] using hb ⟨k, hk⟩) ?_ h0
+  rw [← jacobiMatrix_sub_smul_one, Matrix.sub_mulVec, ← hmatrix, hv,
+    Matrix.smul_mulVec, Matrix.one_mulVec, sub_self]
 
 /-- Every nonzero eigenvector of a Jacobi matrix with nonzero subdiagonal entries has nonzero
 first coordinate. -/
@@ -547,32 +535,14 @@ theorem jacobiEigenvalues_smul {s : ℝ} (hs : 0 ≤ s) (a : Fin (n + 1) → ℝ
 /-- The sum of squares of the eigenvalues equals the trace of the square of the Jacobi matrix. -/
 theorem sum_jacobiEigenvalues_sq (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) :
     ∑ k : Fin (n + 1), jacobiEigenvalues a b k ^ 2 = ∑ i, a i ^ 2 + 2 * ∑ k, b k ^ 2 := by
-  rw [← trace_symmJacobi_sq a b]
-  let hJ := isHermitian_symmJacobi a b
-  have hsq : symmJacobi a b ^ 2 =
-      (hJ.eigenvectorUnitary : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) *
-        diagonal (fun i => hJ.eigenvalues i ^ 2) *
-        star (hJ.eigenvectorUnitary : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) := by
-    conv_lhs => rw [sq, hJ.spectral_theorem, Unitary.conjStarAlgAut_apply]
-    simp only [RCLike.ofReal_real_eq_id, Function.id_comp]
-    calc _ = (hJ.eigenvectorUnitary : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) *
-          diagonal hJ.eigenvalues *
-          (star (hJ.eigenvectorUnitary : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) *
-            (hJ.eigenvectorUnitary : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)) *
-          diagonal hJ.eigenvalues *
-          star (hJ.eigenvectorUnitary : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ) := by
-            simp only [mul_assoc]
-      _ = _ := by
-            rw [Unitary.coe_star_mul_self, mul_one, mul_assoc, mul_assoc,
-              ← mul_assoc (diagonal hJ.eigenvalues), Matrix.diagonal_mul_diagonal]
-            simp only [sq, mul_assoc]
-  rw [hsq, Matrix.trace_mul_comm, ← mul_assoc, Unitary.coe_star_mul_self, one_mul,
-    Matrix.trace_diagonal]
-  let e : Fin (n + 1) ≃ Fin (n + 1) :=
-    (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card (Fin (n + 1))))).symm.trans
-      (finCongr (Fintype.card_fin (n + 1)))
-  exact (Fintype.sum_equiv e _ _ fun i => by
-    simp [Matrix.IsHermitian.eigenvalues, jacobiEigenvalues, e]).symm
+  calc
+    _ = ∑ k, (isHermitian_symmJacobi a b).eigenvalues₀ k ^ 2 := by
+      apply Fintype.sum_equiv (finCongr (Fintype.card_fin (n + 1))).symm
+      intro k
+      simp [jacobiEigenvalues]
+    _ = (symmJacobi a b ^ 2).trace := by
+      simpa using (isHermitian_symmJacobi a b).sum_eigenvalues₀_pow_eq_re_trace_pow 2
+    _ = _ := trace_symmJacobi_sq a b
 
 /-- For any polynomial `p` and real Jacobi matrix `J`, `(aeval J p) 0 0` is the weighted sum of
 `p (λ k)` against the squared first entries of the orthonormal eigenvector basis. -/
