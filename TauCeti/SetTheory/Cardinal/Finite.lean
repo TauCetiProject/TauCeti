@@ -78,6 +78,8 @@ ring.
 * `TauCeti.finite_of_natCard_eq_pow` and `TauCeti.one_lt_of_natCard_eq_pow`: a type `α` with
   `Nat.card α = q ^ k` for some `q ≠ 0` is finite, and if it is nontrivial then `1 < q`. Neither
   assumes `[Finite α]`.
+* `Nat.card_lt_card_of_injective_of_notMem`: an injective map into a finite type that misses a
+  point has a domain of smaller cardinality.
 * `Nat.Coprime.subsingleton_of_infinite`: if `Nat.card α` and `Nat.card β` are coprime and `α` is
   infinite, then `β` is a subsingleton.
 * `Fintype.natCard_subtype_lt`: the strictly increasing pairs of a finite linear order `α` are
@@ -155,6 +157,17 @@ theorem card_range_eq_card_range_of_comp_eq {α β γ δ : Type*} {f : α → β
     (h : e' ∘ f = f' ∘ e) :
     Nat.card (Set.range f) = Nat.card (Set.range f') := by
   rw [← he.range_comp f', ← h, Set.range_comp, Nat.card_image_of_injOn he']
+
+/-- An injective map from `α` to a finite type `β` that misses a point of `β` shows that `α` has
+fewer elements than `β`. This is the `Nat.card` form of `Fintype.card_lt_of_injective_of_notMem`.
+For instance, injective nonzero points in a finite field with `q` elements exist for at most
+`q - 1` indices. -/
+theorem card_lt_card_of_injective_of_notMem {α β : Type*} [Finite β] (f : α → β)
+    (hf : Function.Injective f) {b : β} (hb : b ∉ Set.range f) : Nat.card α < Nat.card β := by
+  have : Finite α := .of_injective f hf
+  have := Fintype.ofFinite α
+  have := Fintype.ofFinite β
+  simpa only [Fintype.card_eq_nat_card] using Fintype.card_lt_of_injective_of_notMem f hf hb
 
 /-- If the cardinalities of `α` and `β` are coprime and `α` is infinite, then `β` is a
 subsingleton. -/
