@@ -32,6 +32,8 @@ function is of the form `a ⋆ 1_U` for some compact open subgroup `U`.
 
 * `TauCeti.coe_convIndicator`: `a ⋆ 1_U = ∑ c_b 1_{bU}`.
 * `TauCeti.convIndicator_apply`: `(a ⋆ 1_U)(x)` is the sum of the coefficients of `a` over `xU`.
+* `TauCeti.coeff_ofMulAction_asAlgebraHom_single_one_eq_convIndicator`: this value is the
+  coefficient at `xU` of `a` acting on the basis vector of the identity coset.
 * `TauCeti.convIndicator_single`, `TauCeti.convIndicator_single_apply`: `(c b) ⋆ 1_U` is the
   indicator `1_{bU} • c`.
 * `TauCeti.support_convIndicator_subset`: `a ⋆ 1_U` vanishes off `supp(a) U`.
@@ -94,6 +96,21 @@ theorem convIndicator_apply (a : R[G]) (x : G) :
     (convIndicator R U hU a : LocallyConstant G R) x =
       a.coeff.mapDomain (QuotientGroup.mk : G → G ⧸ (U : Subgroup G)) x := by
   simp [convIndicator]
+
+/-- In the coset representation `A[G ⧸ U]`, the coefficient at `xU` of `a` acting on the
+basis vector of `U` is the value of the test function `a ⋆ 1_U` at `x`. -/
+theorem coeff_ofMulAction_asAlgebraHom_single_one_eq_convIndicator {A : Type*} [CommSemiring A]
+    (a : A[G]) (x : G) :
+    ((Representation.ofMulAction A G (G ⧸ U.toSubgroup)).asAlgebraHom a
+      (single ((1 : G) : G ⧸ U.toSubgroup) 1)).coeff x =
+        (convIndicator A U hU a : LocallyConstant G A) x := by
+  rw [convIndicator_apply]
+  induction a using MonoidAlgebra.induction_linear with
+  | zero => simp
+  | add a b ha hb => simp [Finsupp.mapDomain_add, ha, hb]
+  | single g c =>
+    simp [Representation.asAlgebraHom_single, Representation.ofMulAction_single,
+      MulAction.Quotient.smul_mk]
 
 /-- The test function `a ⋆ 1_U` is invariant under right translation by `U`. -/
 theorem convIndicator_apply_mul_of_mem (a : R[G]) (x : G) {u : G} (hu : u ∈ U) :

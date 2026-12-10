@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.LevelAlgebra
+public import TauCeti.RepresentationTheory.Level.Algebra
 public import TauCeti.RepresentationTheory.Smooth.CompactSupport.ConvIndicator
-public import TauCeti.RepresentationTheory.Smooth.HeckeAction
+public import TauCeti.RepresentationTheory.Smooth.Hecke.Action
+import TauCeti.RepresentationTheory.HeckeAlgebra.Convolution
 import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 
 /-!
@@ -15,8 +16,8 @@ import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 
 For a compact open subgroup `U`, the test function `a ⋆ 1_U` is bi-invariant precisely when
 `a` preserves `U`-fixed vectors in every representation. Its coefficients on the cosets recover
-the entire action of `a` on fixed vectors. With Haar volume of `U` normalized to `1`, products
-of level operators become convolutions, and the test functions act by integration.
+the entire action of `a` on fixed vectors. The convolution and integrated action formulas
+carry a factor of the Haar volume of `U`, which disappears at volume `1`.
 
 The coset and convolution descriptions of Hecke operators are as in Bushnell and Henniart,
 *The Local Langlands Conjecture for GL(2)*, §4.2.
@@ -34,17 +35,13 @@ namespace TauCeti
 variable {R G : Type*} [CommSemiring R] [Group G] [TopologicalSpace G]
   [IsTopologicalGroup G] {U : OpenSubgroup G} {hU : IsCompact (U : Set G)}
 
--- Computing on the identity coset identifies the abstract action with the test function.
-private theorem coeff_cosetVector (a : R[G]) (x : G) :
-    ((ofMulAction R G (G ⧸ U.toSubgroup)).asAlgebraHom a
-      (single ((1 : G) : G ⧸ U.toSubgroup) 1)).coeff x =
-        (convIndicator R U hU a : LocallyConstant G R) x := by
-  rw [convIndicator_apply]
-  induction a using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add a b ha hb => simp [Finsupp.mapDomain_add, ha, hb]
-  | single g c =>
-    simp [asAlgebraHom_single, ofMulAction_single, MulAction.Quotient.smul_mk]
+private theorem asAlgebraHom_single_one_eq_iff {a b : R[G]} :
+    (ofMulAction R G (G ⧸ U.toSubgroup)).asAlgebraHom a (single ((1 : G) : G ⧸ U.toSubgroup) 1) =
+      (ofMulAction R G (G ⧸ U.toSubgroup)).asAlgebraHom b (single ((1 : G) : G ⧸ U.toSubgroup) 1) ↔
+        convIndicator R U hU a = convIndicator R U hU b := by
+  rw [MonoidAlgebra.ext_iff, Finsupp.ext_iff, QuotientGroup.forall_mk]
+  simp only [coeff_ofMulAction_asAlgebraHom_single_one_eq_convIndicator (hU := hU)]
+  exact ⟨fun h ↦ by ext x; exact h x, fun h x ↦ by rw [h]⟩
 
 /-- The test function of a group-algebra element is left `U`-invariant precisely when the
 element preserves `U`-fixed vectors in every representation. Right invariance is automatic. -/
@@ -54,17 +51,16 @@ theorem mem_universalLevelAlgebra_iff_convIndicator (a : R[G]) :
         (convIndicator R U hU a : LocallyConstant G R) x := by
   rw [Subgroup.mem_universalLevelAlgebra_toSubmonoid_iff,
     mem_weightSpace_comp_subgroup_subtype_one_iff]
+  simp only [← asAlgebraHom_single_one, ← mul_apply_eq_comp, ← map_mul,
+    asAlgebraHom_single_one_eq_iff (hU := hU)]
   constructor
   · intro h u hu x
-    have he := congrArg (fun z : R[G ⧸ U.toSubgroup] ↦ z.coeff (u * x : G)) (h u hu)
-    simpa [coeff_ofMulAction, MulAction.Quotient.smul_mk, coeff_cosetVector (hU := hU)]
-      using he.symm
+    have he := congrArg (fun f : compactlySupported R G R ↦ (f : LocallyConstant G R) x)
+      (h u⁻¹ (U.inv_mem hu))
+    simpa only [convIndicator_single_mul_apply, inv_inv, one_mul] using he
   · intro h u hu
-    apply MonoidAlgebra.ext
-    refine Finsupp.ext fun y ↦ ?_
-    induction y using QuotientGroup.induction_on with | H x =>
-    simpa [coeff_ofMulAction, MulAction.Quotient.smul_mk, coeff_cosetVector (hU := hU)]
-      using h u⁻¹ (U.inv_mem hu) x
+    ext x
+    simpa only [convIndicator_single_mul_apply, one_mul] using h u⁻¹ (U.inv_mem hu) x
 
 /-- Every compactly supported test function invariant on both sides under `U` has a lift to
 the universal level algebra, without division by the size of any coset orbit. -/
@@ -83,11 +79,8 @@ theorem _root_.Representation.asAlgebraHom_apply_eq_of_convIndicator_eq {V : Typ
     {v : V} (hv : U.toSubgroup ≤ ρ.stabilizer v) : ρ.asAlgebraHom a v = ρ.asAlgebraHom b v := by
   let e : R[G ⧸ U.toSubgroup] := single ((1 : G) : G ⧸ U.toSubgroup) 1
   have hcoset : (ofMulAction R G (G ⧸ U.toSubgroup)).asAlgebraHom a e =
-      (ofMulAction R G (G ⧸ U.toSubgroup)).asAlgebraHom b e := by
-    apply MonoidAlgebra.ext
-    refine Finsupp.ext fun y ↦ ?_
-    induction y using QuotientGroup.induction_on with | H x =>
-    rw [coeff_cosetVector (hU := hU), coeff_cosetVector (hU := hU), h]
+      (ofMulAction R G (G ⧸ U.toSubgroup)).asAlgebraHom b e :=
+    (asAlgebraHom_single_one_eq_iff (hU := hU)).2 h
   have he : ρ.cosetLift U.toSubgroup v hv e = v := by simp [e]
   simpa only [IntertwiningMap.apply_asAlgebraHom, he] using
     congrArg (fun z ↦ ρ.cosetLift U.toSubgroup v hv z) hcoset
@@ -104,72 +97,78 @@ theorem convIndicator_eq_iff_forall_asAlgebraHom_apply_eq {R : Type u} {G : Type
   refine ⟨fun h _ _ _ ρ _ hv ↦ ρ.asAlgebraHom_apply_eq_of_convIndicator_eq h hv, fun h ↦ ?_⟩
   have hcoset := h _ (ofMulAction R G (G ⧸ U.toSubgroup)) _
     (le_stabilizer_ofMulAction_single_one R U.toSubgroup)
-  ext x
-  rw [← coeff_cosetVector, ← coeff_cosetVector, hcoset]
+  exact (asAlgebraHom_single_one_eq_iff (hU := hU)).1 hcoset
 
 namespace HaarMeasureWithValues
 
-variable [T2Space G] (μ : HaarMeasureWithValues R G)
+variable (μ : HaarMeasureWithValues R G)
+
+section Convolution
+
+variable [T2Space G]
 
 /-- Convolving a left `U`-invariant function by the indicator of `U` on the left multiplies
 it by the volume of `U`. -/
 theorem convolution_convIndicator_one (f : compactlySupported R G R)
     (hf : ∀ u ∈ U, ∀ x, (f : LocallyConstant G R) (u * x) = (f : LocallyConstant G R) x) :
     μ.convolution (convIndicator R U hU 1) f = μ (U.toCompactOpens hU) • f := by
-  classical
   ext x
-  rw [convolution_apply, Submodule.coe_smul, LocallyConstant.coe_smul, Pi.smul_apply,
-    ← μ.integral_compactOpenIndicator (U.toCompactOpens hU) ((f : LocallyConstant G R) x)]
-  congr 1
-  ext y
-  simp only [compactlySupported.sliceRight_apply, convolutionKernel_apply, coe_convIndicator_one,
-    coe_compactOpenIndicator, OpenSubgroup.coe_toCompactOpens]
-  by_cases hy : y ∈ U
-  · simp [Set.indicator_of_mem hy, hf y⁻¹ (U.inv_mem hy)]
-  · simp [Set.indicator_of_notMem hy]
+  rw [μ.convolution_apply_eq_mul_heckeConv U hU _ _
+    (fun u hu y ↦ convIndicator_apply_mul_of_mem 1 y hu) hf, coe_convIndicator_one]
+  have he := Subgroup.heckeConv_indicator_one_left (K := U.toSubgroup)
+    (f := (f : LocallyConstant G R)) (fun x u hu ↦ hf u hu x)
+  exact congrArg (fun F : G → R ↦ μ (U.toCompactOpens hU) * F x) he
 
-/-- If `b` preserves the `U`-fixed vectors in every representation, the test function of `a b`
-is the convolution of the two test functions, for Haar measure giving `U` volume `1`. No
-left-invariance assumption is needed on the test function of `a`. -/
-theorem convolution_convIndicator_eq (hμ : μ (U.toCompactOpens hU) = 1) (a : R[G])
+/-- If `b` preserves the `U`-fixed vectors in every representation, the convolution of the
+level test functions of `a` and `b` is the test function of `a * b` scaled by the volume of `U`.
+No left-invariance assumption is needed on the test function of `a`. -/
+theorem convolution_convIndicator_convIndicator (a : R[G])
     {b : R[G]} (hb : b ∈ U.toSubgroup.toSubmonoid.universalLevelAlgebra R) :
     μ.convolution (convIndicator R U hU a) (convIndicator R U hU b) =
-      convIndicator R U hU (a * b) := by
+      μ (U.toCompactOpens hU) • convIndicator R U hU (a * b) := by
   have hunit := μ.convolution_convIndicator_one (hU := hU) (convIndicator R U hU b)
     ((mem_universalLevelAlgebra_iff_convIndicator (hU := hU) b).1 hb)
-  rw [hμ, one_smul] at hunit
   induction a using MonoidAlgebra.induction_linear with
   | zero => simp
-  | add a a' ha ha' => simp [add_mul, ha, ha']
+  | add a a' ha ha' => simp [add_mul, ha, ha', smul_add]
   | single g c =>
     have hsingle : convIndicator R U hU (single g c) =
         c • compactlySupportedRep R G G R g (convIndicator R U hU 1) := by
       simpa only [mul_one] using (convIndicator_single_mul (U := U) (hU := hU) g c 1)
     rw [hsingle, map_smul, LinearMap.smul_apply, convolution_compactlySupportedRep_left,
-      hunit, convIndicator_single_mul]
+      hunit, convIndicator_single_mul, map_smul, smul_comm c]
 
-/-- With `U` of volume `1`, the integrated action of `a ⋆ 1_U` on a `U`-fixed vector is the
-ordinary group-algebra action of `a`. The equality holds even if `a` does not preserve the
-fixed subspace. -/
+end Convolution
+
+/-- The integrated action of `a ⋆ 1_U` on a `U`-fixed vector is the group-algebra action of `a`
+scaled by the volume of `U`. The equality holds even if `a` does not preserve the fixed subspace. -/
 theorem integratedAction_convIndicator {V : Type*} [AddCommMonoid V] [Module R V]
-    (ρ : Representation R G V) [ρ.IsSmooth] (hμ : μ (U.toCompactOpens hU) = 1)
+    (ρ : Representation R G V) [ρ.IsSmooth]
     (a : R[G]) {v : V} (hv : U.toSubgroup ≤ ρ.stabilizer v) :
-    μ.integratedAction ρ (convIndicator R U hU a) v = ρ.asAlgebraHom a v := by
-  have hIndicator : convIndicator R U hU (1 : R[G]) =
-      ⟨compactOpenIndicator (U.toCompactOpens hU) 1,
-        compactOpenIndicator_mem_compactlySupported _ _⟩ := by
-    ext x
-    rw [coe_convIndicator_one, coe_compactOpenIndicator, OpenSubgroup.coe_toCompactOpens]
-  have hunit : μ.integratedAction ρ (convIndicator R U hU (1 : R[G])) v = v := by
-    rw [hIndicator, integratedAction_compactOpenIndicator, hμ, one_smul, one_smul]
-    exact fun g hg ↦ mem_stabilizer.1 (hv (OpenSubgroup.mem_toCompactOpens.mp hg))
-  induction a using MonoidAlgebra.induction_linear with
-  | zero => simp
-  | add a b ha hb => simp [ha, hb]
-  | single g c =>
-    rw [← mul_one (single g c), convIndicator_single_mul, map_smul, LinearMap.smul_apply,
-      integratedAction_compactlySupportedRep, hunit, mul_one, asAlgebraHom_single,
-      LinearMap.smul_apply]
+    μ.integratedAction ρ (convIndicator R U hU a) v =
+      μ (U.toCompactOpens hU) • ρ.asAlgebraHom a v := by
+  rw [μ.integratedAction_eq_smul_heckeOp U hU ρ _
+    (fun u hu y ↦ convIndicator_apply_mul_of_mem a y hu) (fun u hu ↦ mem_stabilizer.1 (hv hu))]
+  congr 1
+  let e : R[G ⧸ U.toSubgroup] := single ((1 : G) : G ⧸ U.toSubgroup) 1
+  let z := (ofMulAction R G (G ⧸ U.toSubgroup)).asAlgebraHom a e
+  let L := ρ.cosetLift U.toSubgroup v hv
+  have he : L e = v := by simp [L, e]
+  have hz : L z = ρ.asAlgebraHom a v := by
+    rw [IntertwiningMap.apply_asAlgebraHom, he]
+  have hcoeff (q : G ⧸ U.toSubgroup) :
+      z.coeff q = (convIndicator R U hU a : LocallyConstant G R) q.out := by
+    simpa only [Quotient.out_eq] using
+      coeff_ofMulAction_asAlgebraHom_single_one_eq_convIndicator (hU := hU) a q.out
+  classical
+  rw [heckeOp_def, ← hz, ← z.sum_coeff_single, Finsupp.sum, map_sum]
+  rw [finsum_eq_sum_of_support_subset (s := z.coeff.support)]
+  · exact Finset.sum_congr rfl fun q _ ↦ by
+      simpa only [L, hcoeff, QuotientGroup.out_eq'] using
+        (ρ.cosetLift_single U.toSubgroup v hv q.out (z.coeff q)).symm
+  · intro q hq
+    by_contra hq'
+    exact hq (by simp only [← hcoeff, Finsupp.notMem_support_iff.1 hq', zero_smul])
 
 end HaarMeasureWithValues
 
