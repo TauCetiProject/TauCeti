@@ -172,4 +172,19 @@ theorem tangentMatrix_derivationComp_coordinateMap (n : ℕ)
     · rw [genericMatrix_apply_diag, map_one, Derivation.map_one_eq_zero, map_zero]
     · rw [genericMatrix_apply_eq_zero_of_gt R (Fin n) hji, map_zero, map_zero, map_zero]
 
+variable {R} in
+/-- The differential of the inclusion `Uₙ → GLₙ` sends the tangent vector whose coordinates are
+the entries of a strictly upper-triangular matrix to that matrix. -/
+theorem tangentMatrix_derivationComp_coordinateMap_tangentCoordinatesEquiv_symm
+    {n : ℕ} {M : Matrix (Fin n) (Fin n) A} (hM : M.IsUpperTriangular) (hdiag : ∀ i, M i i = 0) :
+    GeneralLinear.tangentMatrix n (derivationComp (B := A) (coordinateMap R n).hom
+      ((tangentCoordinatesEquiv R (Fin n)).symm fun ij ↦ M ij.val.1 ij.val.2)) = M := by
+  ext i j
+  rw [tangentMatrix_derivationComp_coordinateMap, tangentCoordinates_tangentCoordinatesEquiv_symm]
+  split_ifs with h
+  · rfl
+  · rcases (not_lt.mp h).eq_or_lt with rfl | hji
+    · exact (hdiag j).symm
+    · exact (hM hji).symm
+
 end TauCeti.UpperUnitriangular
