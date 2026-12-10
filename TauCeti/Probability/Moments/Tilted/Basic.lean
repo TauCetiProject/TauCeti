@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Probability.Moments.ComplexMGF
 public import Mathlib.Probability.Moments.Tilted
 
 /-!
@@ -25,7 +26,10 @@ function; the results here describe the whole transform.
 
 * `TauCeti.mgf_tilted_mul`: the shifted and renormalized moment-generating function;
 * `TauCeti.integrableExpSet_tilted_mul`: the translated exponential-integrability domain;
-* `TauCeti.cgf_tilted_mul`: the shifted and recentred cumulant-generating function.
+* `TauCeti.cgf_tilted_mul`: the shifted and recentred cumulant-generating function;
+* `TauCeti.complexMGF_tilted_mul`: the shifted and renormalized complex moment-generating
+  function, and `MeasureTheory.Measure.charFun_tilted_mul`: the characteristic function
+  `t ↦ complexMGF id P (s + t * I) / mgf id P s` of a tilted law on `ℝ`.
 -/
 
 public section
@@ -61,4 +65,24 @@ theorem cgf_tilted_mul (ht : Integrable (fun ω ↦ exp (t * X ω)) μ)
   · simp
   rw [cgf, mgf_tilted_mul, log_div (mgf_pos' hμ hts).ne' (mgf_pos' hμ ht).ne', cgf, cgf]
 
+/-- **The complex moment-generating function of an exponential tilt.** No integrability
+hypothesis is needed: when `exp (t * X)` is not integrable both sides vanish. -/
+theorem complexMGF_tilted_mul (X : Ω → ℝ) (μ : Measure Ω) (t : ℝ) (z : ℂ) :
+    complexMGF X (μ.tilted (t * X ·)) z = complexMGF X μ (t + z) / mgf X μ t := by
+  simp only [complexMGF, integral_tilted_mul_eq_mgf, Complex.real_smul, Complex.ofReal_div,
+    Complex.ofReal_exp, Complex.ofReal_mul, div_mul_eq_mul_div, ← Complex.exp_add, ← add_mul,
+    integral_div]
+
 end TauCeti
+
+namespace MeasureTheory.Measure
+
+/-- **The characteristic function of an exponential tilt** of a measure on `ℝ`:
+`charFun (P.tilted (s * ·)) t = complexMGF id P (s + t * I) / mgf id P s`. No integrability
+hypothesis is needed: when `exp (s * x)` is not integrable both sides vanish. -/
+theorem charFun_tilted_mul (P : Measure ℝ) (s t : ℝ) :
+    charFun (P.tilted (s * ·)) t = complexMGF id P (s + t * Complex.I) / mgf id P s := by
+  simpa only [complexMGF_id_mul_I, id_eq] using
+    TauCeti.complexMGF_tilted_mul id P s (t * Complex.I)
+
+end MeasureTheory.Measure
