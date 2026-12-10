@@ -15,6 +15,7 @@ import Mathlib.MeasureTheory.Measure.Regular
 import Mathlib.Probability.ConditionalProbability
 import Mathlib.Topology.UrysohnsLemma
 import TauCeti.Basic.ENNReal.Real
+import TauCeti.MeasureTheory.Integral.Bochner.IndicatorOne
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Cdf
 import TauCeti.Probability.Distributions.Gaussian.Cdf
@@ -198,8 +199,7 @@ theorem exists_mem_kolSteinClass_stein {v : ℝ≥0} (hv : v ≠ 0) (ν : Measur
   have hkc : Continuous fun t ↦ 1 - cdf ν t :=
     continuous_const.sub (Measure.continuous_cdf_of_noAtoms ν)
   have hki : Integrable (fun t ↦ 1 - cdf ν t) (gaussianReal 0 1) :=
-    Integrable.of_mem_Icc 0 1 hkc.aemeasurable (ae_of_all _ fun t ↦
-      ⟨sub_nonneg.2 (cdf_le_one ν t), sub_le_self _ (cdf_nonneg ν t)⟩)
+    ν.integrable_one_sub_cdf_comp aemeasurable_id
   have ha (w : ℝ) : |steinSolution (fun t ↦ 1 - cdf ν t) w| ≤ √(2 * π) / 4 := by
     rw [← hk, steinSolution_measureReal_Ici, ← Real.norm_eq_abs]
     simpa using norm_integral_le_of_norm_le_const (μ := ν)
@@ -251,25 +251,23 @@ private theorem measureReal_le_add_of_tvSteinClass (μ : Measure ℝ) [IsProbabi
   have hi (ρ : Measure ℝ) [IsProbabilityMeasure ρ] : Integrable h ρ :=
     Integrable.of_mem_Icc 0 1 h.continuous.aemeasurable (ae_of_all _ h01)
   have hμ : μ.real F ≤ ∫ x, h x ∂μ := by
-    rw [← integral_indicator_one hFc.measurableSet]
-    refine integral_mono ((integrable_const (1 : ℝ)).indicator hFc.measurableSet) (hi μ)
-      fun x ↦ ?_
+    refine μ.measureReal_le_integral_of_indicator_le (hi μ) fun x ↦ ?_
     by_cases hx : x ∈ F
     · simp [hx, h1 hx]
     · simpa [hx] using (h01 x).1
   have hγ : ∫ y, h y ∂gaussianReal 0 v ≤ (gaussianReal 0 v).real U := by
-    rw [← integral_indicator_one hUo.measurableSet]
-    refine integral_mono (hi _) ((integrable_const (1 : ℝ)).indicator hUo.measurableSet)
+    refine (gaussianReal 0 v).integral_le_measureReal_of_le_indicator (measure_ne_top _ _) (hi _)
       fun x ↦ ?_
     by_cases hx : x ∈ U
     · simpa [hx] using (h01 x).2
     · simp [hx, h0 hx]
-  have a1 : μ.real A ≤ μ.real F + (ε / 2 : ℝ≥0) := by
-    have h := ENNReal.toReal_mono (by finiteness) hF.le
+  -- turn `ρ X < ρ Y + ε / 2` in `ℝ≥0∞` into a bound on real masses, for `μ` and `γ_v`
+  have hreal (ρ : Measure ℝ) [IsProbabilityMeasure ρ] {X Y : Set ℝ}
+      (hXY : ρ X < ρ Y + (ε / 2 : ℝ≥0)) : ρ.real X ≤ ρ.real Y + (ε / 2 : ℝ≥0) := by
+    have h := ENNReal.toReal_mono (by finiteness) hXY.le
     rwa [ENNReal.toReal_add (measure_ne_top _ _) ENNReal.coe_ne_top] at h
-  have a2 : (gaussianReal 0 v).real U ≤ (gaussianReal 0 v).real A + (ε / 2 : ℝ≥0) := by
-    have h := ENNReal.toReal_mono (by finiteness) hU.le
-    rwa [ENNReal.toReal_add (measure_ne_top _ _) ENNReal.coe_ne_top] at h
+  have a1 := hreal μ hF
+  have a2 := hreal (gaussianReal 0 v) hU
   have : ((ε / 2 : ℝ≥0) : ℝ) = (ε : ℝ) / 2 := by simp
   linarith
 
@@ -316,7 +314,9 @@ private theorem cdf_sub_cdf_le_of_kolSteinClass (μ : Measure ℝ) [IsProbabilit
   let ν : Measure ℝ := ProbabilityTheory.cond volume (Ioc a (a + ε))
   have : IsProbabilityMeasure ν :=
     cond_isProbabilityMeasure_of_finite (by simp [hvol, hε]) (by simp [hvol])
-  have : NullSingletonClass ν := ⟨fun x ↦ by simp [ν, ProbabilityTheory.cond]⟩
+  have : NullSingletonClass ν := ⟨fun x ↦ by
+    rw [cond_apply measurableSet_Ioc, measure_mono_null inter_subset_right Real.volume_singleton,
+      mul_zero]⟩
   have hmem : ∀ᵐ y ∂ν, y ∈ Ioc a (a + ε) := ae_cond_mem measurableSet_Ioc
   have hlow (y : ℝ) : (Iic a).indicator (1 : ℝ → ℝ) y ≤ 1 - cdf ν y := by
     by_cases hy : y ≤ a
@@ -329,17 +329,12 @@ private theorem cdf_sub_cdf_le_of_kolSteinClass (μ : Measure ℝ) [IsProbabilit
   have hx (x p : ℝ) : (Iic (√(v : ℝ) * p)).indicator (1 : ℝ → ℝ) x =
       (Iic p).indicator (1 : ℝ → ℝ) (x / √(v : ℝ)) := by
     simp only [indicator, mem_Iic, div_le_iff₀' hs0, Pi.one_apply]
-  have hkc : Continuous fun t ↦ 1 - cdf ν t :=
-    continuous_const.sub (Measure.continuous_cdf_of_noAtoms ν)
   obtain ⟨f, hf, hfe⟩ := exists_mem_kolSteinClass_stein hv ν
   have hD := hT f hf
-  have hkμ : Continuous fun x ↦ 1 - cdf ν (x / √(v : ℝ)) := hkc.comp (continuous_id.div_const _)
   have hi : Integrable (fun x ↦ 1 - cdf ν (x / √(v : ℝ))) μ :=
-    Integrable.of_mem_Icc 0 1 hkμ.aemeasurable (ae_of_all _ fun x ↦
-      ⟨sub_nonneg.2 (cdf_le_one ν _), sub_le_self _ (cdf_nonneg ν _)⟩)
+    ν.integrable_one_sub_cdf_comp (measurable_id.div_const _).aemeasurable
   have hiγ : Integrable (fun x ↦ 1 - cdf ν x) (gaussianReal 0 1) :=
-    Integrable.of_mem_Icc 0 1 hkc.aemeasurable (ae_of_all _ fun x ↦
-      ⟨sub_nonneg.2 (cdf_le_one ν x), sub_le_self _ (cdf_nonneg ν x)⟩)
+    ν.integrable_one_sub_cdf_comp aemeasurable_id
   have hμ1 := μ.cdf_le_integral_of_indicator_le hi (p := √(v : ℝ) * a)
     (fun x ↦ hx x a ▸ hlow _)
   have hμ2 := μ.integral_le_cdf_of_le_indicator hi (q := √(v : ℝ) * (a + ε))
@@ -369,32 +364,22 @@ theorem abs_cdf_sub_le_iSup_kolSteinClass (μ : Measure ℝ) [IsProbabilityMeasu
   have hΦ : Continuous (cdf (gaussianReal 0 1)) :=
     continuous_iff_continuousAt.2 fun x ↦
       (hasDerivAt_cdf_gaussianReal 0 one_ne_zero x).continuousAt
+  -- a continuous function bounded by `S.toReal` at every `ε > 0` is bounded by it at `0`
+  have hlim (φ : ℝ → ℝ) (hφ : Continuous φ) (hb : ∀ ε > 0, φ ε ≤ S.toReal) : φ 0 ≤ S.toReal :=
+    le_of_tendsto ((hφ.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi 0)))
+      (eventually_mem_nhdsWithin.mono hb)
   rw [cdf_gaussianReal_eq_cdf_zero_one 0 hv, sub_zero]
   refine ENNReal.ofReal_le_of_le_toReal (abs_sub_le_iff.2 ⟨?_, ?_⟩)
-  · have hlim : Filter.Tendsto
-        (fun ε : ℝ ↦ cdf μ z - cdf (gaussianReal 0 1) (z / √(v : ℝ) + ε))
-        (nhdsWithin 0 (Ioi 0)) (nhds (cdf μ z - cdf (gaussianReal 0 1) (z / √(v : ℝ)))) := by
-      have h : Filter.Tendsto
-          (fun ε : ℝ ↦ cdf μ z - cdf (gaussianReal 0 1) (z / √(v : ℝ) + ε)) (nhds 0)
-          (nhds (cdf μ z - cdf (gaussianReal 0 1) (z / √(v : ℝ) + 0))) :=
-        (continuous_const.sub (hΦ.comp (continuous_const.add continuous_id))).tendsto 0
-      rw [add_zero] at h
-      exact h.mono_left nhdsWithin_le_nhds
-    refine le_of_tendsto hlim (eventually_mem_nhdsWithin.mono fun ε hε ↦ ?_)
-    have h := (cdf_sub_cdf_le_of_kolSteinClass μ hv hT (z / √(v : ℝ)) hε).1
-    rwa [mul_div_cancel₀ _ hs0.ne'] at h
-  · have hlim : Filter.Tendsto
-        (fun ε : ℝ ↦ cdf (gaussianReal 0 1) (z / √(v : ℝ) - ε) - cdf μ z)
-        (nhdsWithin 0 (Ioi 0)) (nhds (cdf (gaussianReal 0 1) (z / √(v : ℝ)) - cdf μ z)) := by
-      have h : Filter.Tendsto
-          (fun ε : ℝ ↦ cdf (gaussianReal 0 1) (z / √(v : ℝ) - ε) - cdf μ z) (nhds 0)
-          (nhds (cdf (gaussianReal 0 1) (z / √(v : ℝ) - 0) - cdf μ z)) :=
-        ((hΦ.comp (continuous_const.sub continuous_id)).sub continuous_const).tendsto 0
-      rw [sub_zero] at h
-      exact h.mono_left nhdsWithin_le_nhds
-    refine le_of_tendsto hlim (eventually_mem_nhdsWithin.mono fun ε hε ↦ ?_)
-    have h := (cdf_sub_cdf_le_of_kolSteinClass μ hv hT (z / √(v : ℝ) - ε) hε).2
-    rwa [sub_add_cancel, mul_div_cancel₀ _ hs0.ne'] at h
+  · have h := hlim (fun ε ↦ cdf μ z - cdf (gaussianReal 0 1) (z / √(v : ℝ) + ε))
+      (continuous_const.sub (hΦ.comp (continuous_const.add continuous_id))) fun ε hε ↦ by
+        have h := (cdf_sub_cdf_le_of_kolSteinClass μ hv hT (z / √(v : ℝ)) hε).1
+        rwa [mul_div_cancel₀ _ hs0.ne'] at h
+    rwa [add_zero] at h
+  · have h := hlim (fun ε ↦ cdf (gaussianReal 0 1) (z / √(v : ℝ) - ε) - cdf μ z)
+      ((hΦ.comp (continuous_const.sub continuous_id)).sub continuous_const) fun ε hε ↦ by
+        have h := (cdf_sub_cdf_le_of_kolSteinClass μ hv hT (z / √(v : ℝ) - ε) hε).2
+        rwa [sub_add_cancel, mul_div_cancel₀ _ hs0.ne'] at h
+    rwa [sub_zero] at h
 
 /-- **Stein's bound for the Kolmogorov distance, uniformly.** The Kolmogorov distance from a
 probability measure `μ` on `ℝ` to `N(0, v)`, `v > 0`, is at most the supremum over the Kolmogorov
