@@ -162,21 +162,23 @@ theorem isUnit_gram : IsUnit V.gram := by
   exact (Matrix.isUnit_map_iff (algebraMap E 𝔸ᶠ[E]) V.gram).1
     (IsUnit.mul_iff.1 (IsUnit.mul_iff.1 h).1).2
 
+/-- A frame equation `x* A x = B` for a unit `x` gives `(x⁻¹)* B = A x`. -/
+private theorem star_inv_mul_eq_of_star_mul_mul_eq {R : Type*} [Monoid R] [StarMul R] {x : Rˣ}
+    {A B : R} (h : star (x : R) * A * x = B) : star (↑x⁻¹ : R) * B = A * x := by
+  simp [← h, ← mul_assoc, ← star_mul]
+
 /-- At the infinite places, the frame equation `x* J x = diag(s)` gives `(x⁻¹)* diag(s) = J x`. -/
 theorem star_inv_frame_fst_mul_diagonal :
     star (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *
         diagonal (fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) =
-      V.gram.map (algebraMap E _) * (↑V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)) := by
-  rw [← V.star_mul_gram_mul_fst, ← Matrix.mul_assoc, ← Matrix.mul_assoc, ← star_mul,
-    ← Units.val_mul, mul_inv_cancel, Units.val_one, star_one, Matrix.one_mul]
+      V.gram.map (algebraMap E _) * (↑V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)) :=
+  star_inv_mul_eq_of_star_mul_mul_eq V.star_mul_gram_mul_fst
 
 /-- At the finite places, the frame equation `x* J x = 1` gives `(x⁻¹)* = J x`. -/
 theorem star_inv_frame_snd :
     star (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) =
-      V.gram.map (algebraMap E _) * (↑V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) := by
-  rw [← Matrix.mul_one (star _), ← V.star_mul_gram_mul_snd, ← Matrix.mul_assoc,
-    ← Matrix.mul_assoc, ← star_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, star_one,
-    Matrix.one_mul]
+      V.gram.map (algebraMap E _) * (↑V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) :=
+  (Matrix.mul_one _).symm.trans (star_inv_mul_eq_of_star_mul_mul_eq V.star_mul_gram_mul_snd)
 
 /-! ### The Gram pairing -/
 

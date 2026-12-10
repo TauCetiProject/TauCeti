@@ -121,20 +121,25 @@ def rationalVectors : (ι → E) →+ (ι → InfiniteAdeleRing E) × (ι → �
   V.frameCoords.symm.toAddEquiv.toAddMonoidHom.comp
     ((algebraMap E 𝔸[E]).toAddMonoidHom.compLeft ι)
 
+/-- The rational vector of `γ` is the adelic vector with frame coordinates the diagonal image
+of `γ`. -/
+theorem rationalVectors_eq_frameCoords_symm (γ : ι → E) :
+    V.rationalVectors γ = V.frameCoords.symm (algebraMap E 𝔸[E] ∘ γ) := by
+  simp [rationalVectors, Function.comp_def]
+
 /-- The rational vector of `γ` is `(x_∞⁻¹ γ, x_f⁻¹ γ)`. -/
 theorem rationalVectors_apply (γ : ι → E) :
     V.rationalVectors γ =
       ((↑V.frame.1⁻¹ : Matrix ι ι _) *ᵥ (algebraMap E (InfiniteAdeleRing E) ∘ γ),
         (↑V.frame.2⁻¹ : Matrix ι ι _) *ᵥ (algebraMap E 𝔸ᶠ[E] ∘ γ)) := by
-  simp [rationalVectors, Function.comp_def, AdeleRing.algebraMap_fst_def,
+  simp [rationalVectors_eq_frameCoords_symm, Function.comp_def, AdeleRing.algebraMap_fst_def,
     AdeleRing.algebraMap_snd_def]
 
 /-- In frame coordinates, the rational vector of `γ` is the diagonal image of `γ`. -/
 @[simp]
 theorem frameCoords_rationalVectors (γ : ι → E) :
-    V.frameCoords (V.rationalVectors γ) = algebraMap E 𝔸[E] ∘ γ :=
-  -- By definition, `V.rationalVectors γ` is `V.frameCoords.symm (algebraMap E 𝔸[E] ∘ γ)`.
-  V.frameCoords.apply_symm_apply _
+    V.frameCoords (V.rationalVectors γ) = algebraMap E 𝔸[E] ∘ γ := by
+  rw [rationalVectors_eq_frameCoords_symm, ContinuousAddEquiv.apply_symm_apply]
 
 /-- An adelic vector is a rational vector exactly when its frame coordinates are rational. -/
 theorem mem_range_rationalVectors_iff (u : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :
@@ -179,8 +184,12 @@ private theorem mul_star_mulVec_dotProduct_mulVec {R : Type*} [CommRing R] [Star
   have h_vecMul : (algebraMap E R ∘ star γ) ᵥ* V.gram.map (algebraMap E R) =
       algebraMap E R ∘ (star γ ᵥ* V.gram) :=
     funext fun i ↦ ((algebraMap E R).map_vecMul V.gram (star γ) i).symm
-  rw [star_mulVec, dotProduct_mulVec, vecMul_vecMul, ← star_eq_conjTranspose, h, ← vecMul_vecMul,
-    ← dotProduct_mulVec, h_star, h_vecMul]
+  -- Both pairings are `γ* M v` with `M = y* A = J x`.
+  have h_pair : star (y *ᵥ (algebraMap E R ∘ γ)) ⬝ᵥ A *ᵥ v =
+      (algebraMap E R ∘ (star γ ᵥ* V.gram)) ⬝ᵥ x *ᵥ v := by
+    simp only [star_mulVec, dotProduct_mulVec, vecMul_vecMul, h_star, ← h_vecMul, ← h,
+      star_eq_conjTranspose]
+  rw [h_pair]
   simp only [dotProduct, Finset.mul_sum, map_mul, Function.comp_apply, mul_assoc]
 
 /-- **The adelic datum against a rational vector, in frame coordinates**:
@@ -248,9 +257,8 @@ theorem isSelfDualLattice_rationalVectors (t : E) (ht : t ∈ skewAdjoint E) (ht
         ← AddChar.mulShift_apply] at hψ
     have h_vecMul : star γ ᵥ* V.gram = 0 :=
       funext fun i ↦ (mul_eq_zero.1 (h_zero i)).resolve_left (by simpa using ht₀)
-    rw [← star_eq_zero, ← vecMul_one (star γ),
-      ← mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).1 V.isUnit_gram), ← vecMul_vecMul, h_vecMul,
-      zero_vecMul]
+    exact star_eq_zero.1
+      (vecMul_injective_of_isUnit V.isUnit_gram (h_vecMul.trans (zero_vecMul _).symm))
   finite_preimage K hK := by
     refine (finite_setOf_comp_mem_of_isCompact (hK.image V.frameCoords.continuous)).subset
       fun γ hγ ↦ ⟨_, hγ, V.frameCoords_rationalVectors γ⟩
