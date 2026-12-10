@@ -21,7 +21,9 @@ Let `I` be an `𝔸`-submodule of `𝔸^n` and `A` a linear map on `𝒮(V)` wit
 `z ∈ I`. If every `y` with `Ψ(y) ≠ 0` has some `z ∈ I` whose finite part satisfies `z_f* y ≠ 0`,
 then `A (Ψ·f) = 0`. Indeed, on a small coset of a box the function `Ψ` is a multiple of an
 indicator, and a Heisenberg operator of `I` at the places conjugate to `S` multiplies the vector
-named by that indicator by a constant `μ ≠ 1`, while `A` is invariant under it.
+named by that indicator by a constant `μ ≠ 1`, while `A` is invariant under it. The constant is
+a value of `ψ₀` other than `1`, which exists as `ψ₀` separates the finite adeles
+(`TauCeti.WeilData.exists_selfDualAddChar_mul_ne_one`).
 
 For matrices, `n` is replaced by `m × n`, and `I` by the maps `z ↦ X z M` with `X` an adelic
 `m × p` matrix and `M` an adelic `q × n` matrix: the support condition becomes
@@ -29,8 +31,6 @@ For matrices, `n` is replaced by `m × n`, and `I` by the maps `z ↦ X z M` wit
 
 ## Main results
 
-* `TauCeti.WeilData.exists_selfDualAddChar_mul_ne_one`: a nonzero finite adele `x` has a multiple
-  `c x` with `ψ₀(c x) ≠ 1`.
 * `TauCeti.WeilData.map_schrodingerOp_eq_zero_of_support_not_orthogonal`: `A (Ψ·f) = 0` under the
   support condition above.
 * `TauCeti.WeilData.map_schrodingerOp_eq_zero_of_mul_mul_invariant`: the version for the maps
@@ -45,7 +45,9 @@ of the community Riemann Hypothesis repository
 descended from https://github.com/lsernau/grh-lean). There the matrix version is stated on the
 space of `Hom(S, T)` for the maps `z ↦ X z Yᴴ ε` with `ε` the standard form of `S`; here it is
 stated on the space of data of any signs on `m × n` for the maps `z ↦ X z M`, which gives that
-statement for `M = Yᴴ ε`, whose finite part is `Y_f*`.
+statement for `M = Yᴴ ε`. As in the roadmap, `ε = ε_s` is `diag(s)` at the infinite places and `1`
+at the finite places, so the finite part of `Yᴴ ε` is `Y_f*`, and the condition
+`X_f* y M_f* ≠ 0` reads `X_f* y Y_f ≠ 0`.
 -/
 
 public section
@@ -59,16 +61,6 @@ open scoped NumberField.AdeleRing
 namespace TauCeti.WeilData
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W : WeilData Φ)
-
-/-- **`ψ₀` separates the finite adeles.** A nonzero finite adele `x` has a multiple `c x` with
-`ψ₀(c x) ≠ 1`. -/
-theorem exists_selfDualAddChar_mul_ne_one {x : 𝔸ᶠ[E]} (hx : x ≠ 0) :
-    ∃ c : 𝔸ᶠ[E], W.selfDualAddChar (c * x) ≠ 1 := by
-  by_contra! h
-  refine hx <| eq_zero_of_forall_algebraMap_mul_mem_integralAdeles fun ξ ↦
-    (W.forall_selfDualAddChar_mul_eq_one_iff _).1 fun u _ ↦ ?_
-  rw [mul_comm, ← mul_assoc]
-  exact h _
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ} {S : Set (HeightOneSpectrum (𝓞 E))}
   {F : Type*} [AddCommGroup F] [Module ℂ F]
@@ -200,9 +192,8 @@ theorem map_schrodingerOp_eq_zero_of_mul_mul_invariant {m p q : Type*} [Fintype 
     conjTranspose_apply, map_apply, of_apply, Function.curry, Finset.sum_mul]
   rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun b _ ↦ Finset.sum_congr rfl fun a _ ↦ ?_
-  -- `𝔸 = E_∞ × 𝔸_f` is a product ring: the finite part of a product is the product of the
-  -- finite parts.
-  rw [show (X a i * M j b).2 = (X a i).2 * (M j b).2 from rfl, star_mul']
+  -- The finite part of a product of adeles is the product of the finite parts.
+  rw [AdeleRing.snd_mul, star_mul']
   ring
 
 end TauCeti.WeilData
