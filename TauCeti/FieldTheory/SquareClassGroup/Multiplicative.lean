@@ -37,6 +37,8 @@ may move between the two conventions without choosing representatives.
   presentations.
 * `RingHom.multiplicativeSquareClassMap` and `RingHom.squareClassMap`: pushforward of square
   classes along a field homomorphism, in the two conventions.
+* `RingEquiv.squareClassMap_symm_squareClassMap`: pushforward along a field isomorphism is
+  inverted by pushforward along its inverse.
 -/
 
 public section
@@ -271,3 +273,19 @@ theorem squareClassMap_comp (g : L →+* F) (f : K →+* L) :
     LinearEquiv.symm_apply_apply]
 
 end RingHom
+
+namespace RingEquiv
+
+open TauCeti
+
+variable {K L : Type*} [Field K] [Field L]
+
+/-- Pushing square classes forward along a field isomorphism and then along its inverse is the
+identity. -/
+@[simp]
+theorem squareClassMap_symm_squareClassMap (e : K ≃+* L) (x : SquareClassGroup K) :
+    (e.symm : L →+* K).squareClassMap ((e : K →+* L).squareClassMap x) = x := by
+  rw [← LinearMap.comp_apply, ← RingHom.squareClassMap_comp, RingEquiv.symm_comp,
+    RingHom.squareClassMap_id, LinearMap.id_apply]
+
+end RingEquiv
