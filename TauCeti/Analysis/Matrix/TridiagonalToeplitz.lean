@@ -122,6 +122,7 @@ theorem smul_tridiagonalToeplitz (n : ℕ) (c a b : R) :
   split_ifs <;> simp
 
 /-- The tridiagonal Toeplitz matrix with coefficients `1` and `0` is the identity. -/
+@[simp]
 theorem tridiagonalToeplitz_one_zero (n : ℕ) : tridiagonalToeplitz n (1 : R) 0 = 1 := by
   ext i j
   rw [tridiagonalToeplitz_apply, Matrix.one_apply]
