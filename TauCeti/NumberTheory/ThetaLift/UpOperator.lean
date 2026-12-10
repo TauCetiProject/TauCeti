@@ -818,8 +818,10 @@ theorem card_gluingClasses_eq_pow_sum {R : Type*} (m : ℕ → Type*) (p : ℕ)
   rw [GluingClasses, Nat.card_pi]
   simp only [Nat.card_fun, Finset.prod_pow_eq_pow_sum]
 
-/-- A uniform bound `n` on the middle ranks of `p` double lifts gives at most `(max 1 #R) ^ (p * n)`
-gluing classes. The base is `Nat.card R` for a finite nonempty residue type and `1` when
+/-- A uniform bound `n` on the middle ranks of `p` double lifts bounds `Nat.card` of the gluing
+classes by `(max 1 (Nat.card R)) ^ (p * n)`. `Nat.card` is zero on infinite types, so this counts
+the gluing classes only when there are finitely many (for instance when `R` and the middle ranks
+are finite). The base is `Nat.card R` for a finite nonempty residue type and `1` when
 `Nat.card R` is zero. -/
 theorem card_gluingClasses_le {R : Type*} (m : ℕ → Type*) {p n : ℕ}
     (hm : ∀ i : Fin p, Nat.card (m (2 * i + 1)) ≤ n) :
