@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelC
 import Mathlib.Analysis.Complex.ExponentialBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Ranks
+import TauCeti.NumberTheory.SecondMoment.BadShare
 
 /-!
 # Good-label weights at admissible scales
@@ -105,11 +106,8 @@ private theorem mul_mul_log_b_le_host_place_count {p : ℕ} (hp : p ≤ D.b ^ 11
     _ = (x : ℝ) ^ 10 * (4020 * log (D.b : ℝ) ^ 2) := by ring
     _ ≤ (x : ℝ) ^ 10 * x := by gcongr; linarith only [hscale, sq_nonneg (log (D.b : ℝ))]
     _ ≤ _ := by
-      rw [← pow_succ, Fintype.card_congr (P.hostPlaceEquiv _), ZMod.card_units_eq_totient,
-        P.totient_q₁]
-      exact_mod_cast (dyadicTower_bounds D.length_mem.1 D.length_mem.2).1.trans
-        ((two_pow_le_towerDeg _).trans
-          (Nat.le_mul_of_pos_right _ (Nat.totient_pos.mpr P.q₀_pos)))
+      rw [← pow_succ, Fintype.card_congr (P.hostPlaceEquiv _), ZMod.card_units_eq_totient]
+      exact_mod_cast D.pow_eleven_le_towerDeg.trans (P.towerDeg_le_totient_q₁ _)
 
 private theorem good_tuple_allowed_budget {p : ℕ} (hp : D.b ^ 10 ≤ p) :
     let f := Fintype.card (InfinitePlace (P.hostField (22 * D.e)))
@@ -217,33 +215,11 @@ theorem re_coeff_one_sub_sum_good_tuple_idempotent_le {ι : Type*} [Fintype ι]
     (∀ c ∈ s, ∀ w, ((c w).map (algebraMap (K w) (L w))).Splits) →
       ((1 - ∑ c ∈ s, tupleIdempotent T (Fin r) c).coeff 1).re ≤ 1 / (2 * (D.b : ℝ) ^ 8) := by
   intro r s hsplit
-  let wt : ℝ := (1 - r / (p : ℝ)) / (p : ℝ) ^ r
-  have hε := (D.good_tuple_combined_loss_le hp.1).1
-  have hp₀ : (0 : ℝ) < p := Nat.cast_pos.mpr ((pow_pos D.b_pos _).trans_le hp.1)
-  have hnum := (div_le_one hp₀).mp hε
-  have hwt : 0 ≤ wt :=
-    div_nonneg (sub_nonneg.mpr ((div_le_one hp₀).mpr (by
-      dsimp only [r]
-      linarith only [hnum, Nat.cast_nonneg (α := ℝ) (P.q₂ (22 * D.e)),
-        Nat.cast_nonneg (α := ℝ) (3 ^ D.e')]))) (by positivity)
-  have htuple (c : ∀ w, (K w)[X]) (hc : c ∈ s) :
-      wt ^ Fintype.card ι ≤ ((tupleIdempotent T (Fin r) c).coeff 1).re := by
-    have hc' : (∀ w, (c w).natDegree = r) ∧ IsGoodTuple (P.q₂ (22 * D.e)) c :=
-      (Set.Finite.mem_toFinset _).mp hc
-    have hlabel w := (isAllowedLabel_iff.mp ((isGoodTuple_iff.mp hc'.2).1 w)).1
-    have hdeg w : (c w).natDegree = Fintype.card (Fin r) := by simpa using hc'.1 w
-    rw [re_coeff_one_tupleIdempotent T (hsplit c hc), ← Finset.card_univ, ← Finset.prod_const]
-    refine Finset.prod_le_prod₀ (fun _ _ ↦ hwt) fun w _ ↦ ?_
-    simpa only [wt, Fintype.card_fin, hK w] using
-      one_sub_div_div_pow_le_labelIdempotent_coeff_one_re (T w) (hlabel w) (hdeg w) (hsplit c hc w)
-  have hsum := Finset.sum_le_sum htuple
-  rw [Finset.sum_const, nsmul_eq_mul] at hsum
-  have hcount := D.one_sub_ncard_isGoodTuple_mul_le_admissible hp hK hι
-  dsimp only at hcount
-  rw [Set.ncard_eq_toFinset_card _ (finite_setOf_natDegree_eq_and_isGoodTuple _ r)] at hcount
-  simp only [MonoidAlgebra.coeff_sub_apply, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
-    MonoidAlgebra.coeff_one_one, Complex.sub_re, Complex.one_re, Complex.re_sum]
-  dsimp only [s, wt, r] at hcount hsum ⊢
-  linarith only [hcount, hsum]
+  have hr : 0 < r := pow_pos (by decide : 0 < (3 : ℕ)) _
+  have ⟨hε, hbudget⟩ := D.good_tuple_combined_loss_le hp.1
+  have hprim := D.mul_mul_log_b_le_host_place_count hp.2
+  rw [← hι] at hprim hbudget
+  exact (re_coeff_one_sub_sum_tupleIdempotent_le T (Fin r) hK (Fintype.card_fin r)
+    (P.q₂_pos _).ne' hr le_rfl hε hprim s (fun _ ↦ Set.Finite.mem_toFinset _) hsplit).trans hbudget
 
 end TauCeti.OneSidedBound.AdmissibleData

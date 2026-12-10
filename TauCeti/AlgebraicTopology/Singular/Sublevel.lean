@@ -27,8 +27,9 @@ sublevels below the maximum (`-1 ≤ a < 1`) are contractible.
 
 Consequently the homology of `X` is controlled by any finite filtration of `X` by sublevels. Let
 `s 0 ≤ s 1 ≤ ⋯ ≤ s (N + 1)` with `s 0 < f ≤ s (N + 1)` everywhere, let `V` be a module over a
-division ring `k`, and suppose that every step `Hᵢ({f ≤ s (j + 1)}, {f ≤ s j}; V)` is
-finite-dimensional. Write `bᵢ = dim Hᵢ(X; V)` and `cᵢ = ∑ⱼ dim Hᵢ({f ≤ s (j + 1)}, {f ≤ s j}; V)`.
+noetherian ring `k` with the rank–nullity property, such as a division ring or `ℤ`, and suppose
+that every step `Hᵢ({f ≤ s (j + 1)}, {f ≤ s j}; V)` is finitely generated. Write
+`bᵢ = rank Hᵢ(X; V)` and `cᵢ = ∑ⱼ rank Hᵢ({f ≤ s (j + 1)}, {f ≤ s j}; V)`.
 Then `b` and `c` satisfy the Morse inequalities: `bᵢ ≤ cᵢ`
 (`TauCeti.finrank_singularHomology_le_sum_sublevelPair`),
 `bₙ - bₙ₋₁ + ⋯ ± b₀ ≤ cₙ - cₙ₋₁ + ⋯ ± c₀`
@@ -168,8 +169,7 @@ end Contractible
 
 /-! ### Triples of sublevels -/
 
-variable {k : Type*} [Ring k] [IsNoetherianRing k] [StrongRankCondition k] [HasRankNullity.{u} k]
-  (V : ModuleCat.{u} k) in
+variable {k : Type*} [Ring k] [IsNoetherianRing k] [HasRankNullity.{u} k] (V : ModuleCat.{u} k) in
 /-- **The strong inequalities along a triple of sublevels.** Let `k` be a noetherian ring with the
 rank-nullity property, such as a division ring or `ℤ`. If the relative homology of
 `({f ≤ m}, {f ≤ a})` and of `({f ≤ b}, {f ≤ m})` with coefficients `V` is finitely generated in
@@ -208,7 +208,7 @@ theorem finite_and_sum_range_neg_one_pow_mul_finrank_singularHomology_sublevelPa
 section Filtration
 
 variable {s : ℕ → β} (hs : Monotone s) {N : ℕ} (hs₀ : ∀ x, s 0 < f x) (hsN : ∀ x, f x ≤ s (N + 1))
-  {k : Type*} [DivisionRing k] (V : ModuleCat.{u} k)
+  {k : Type*} [Ring k] [IsNoetherianRing k] [HasRankNullity.{u} k] (V : ModuleCat.{u} k)
 
 include hs in
 /-- The sublevels `{f ≤ s j}` of a monotone sequence `s`, as a monotone sequence of subsets. -/
@@ -218,7 +218,8 @@ private lemma monotone_sublevel :
 
 include hs₀ hsN
 
-/-- The singular homology of `X` has the dimension of the relative homology of the sublevel pair
+omit [IsNoetherianRing k] [HasRankNullity.{u} k] in
+/-- The singular homology of `X` has the rank of the relative homology of the sublevel pair
 `({f ≤ s (N + 1)}, {f ≤ s 0}) = (X, ∅)`. -/
 private lemma finrank_singularHomology_eq_finrank_sublevelPair (n : ℕ) :
     finrank k (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} k) n).obj V).obj
@@ -229,7 +230,7 @@ private lemma finrank_singularHomology_eq_finrank_sublevelPair (n : ℕ) :
 
 /-- **The weak Morse inequalities of a sublevel filtration.** Let `s 0 ≤ ⋯ ≤ s (N + 1)` with
 `s 0 < f ≤ s (N + 1)` everywhere. If the steps `Hᵢ({f ≤ s (j + 1)}, {f ≤ s j}; V)` are
-finite-dimensional, then `dim Hᵢ(X; V)` is at most the sum of their dimensions. -/
+finitely generated, then `rank Hᵢ(X; V)` is at most the sum of their ranks. -/
 theorem finrank_singularHomology_le_sum_sublevelPair (i : ℕ)
     (hfin : ∀ j ≤ N, Module.Finite k
       ((sublevelPair f (hs j.le_succ)).singularHomology V i : ModuleCat k)) :
@@ -242,8 +243,8 @@ theorem finrank_singularHomology_le_sum_sublevelPair (i : ℕ)
 
 /-- **The strong Morse inequalities of a sublevel filtration.** Let `s 0 ≤ ⋯ ≤ s (N + 1)` with
 `s 0 < f ≤ s (N + 1)` everywhere, and suppose the steps `Hᵢ({f ≤ s (j + 1)}, {f ≤ s j}; V)` are
-finite-dimensional in every degree. Write `bᵢ = dim Hᵢ(X; V)` and `cᵢ` for the sum of the
-dimensions of the steps in degree `i`. Then `bₙ - bₙ₋₁ + ⋯ ± b₀ ≤ cₙ - cₙ₋₁ + ⋯ ± c₀`. -/
+finitely generated in every degree. Write `bᵢ = rank Hᵢ(X; V)` and `cᵢ` for the sum of the
+ranks of the steps in degree `i`. Then `bₙ - bₙ₋₁ + ⋯ ± b₀ ≤ cₙ - cₙ₋₁ + ⋯ ± c₀`. -/
 theorem sum_range_neg_one_pow_mul_finrank_singularHomology_le_sum_sublevelPair
     (hfin : ∀ j ≤ N, ∀ i, Module.Finite k
       ((sublevelPair f (hs j.le_succ)).singularHomology V i : ModuleCat k)) (n : ℕ) :
@@ -261,8 +262,8 @@ theorem sum_range_neg_one_pow_mul_finrank_singularHomology_le_sum_sublevelPair
 
 /-- **Euler's equality for a sublevel filtration.** Let `s 0 ≤ ⋯ ≤ s (N + 1)` with
 `s 0 < f ≤ s (N + 1)` everywhere, and suppose the steps `Hᵢ({f ≤ s (j + 1)}, {f ≤ s j}; V)` are
-finite-dimensional in every degree and vanish in degree `n + 1`. Write `bᵢ = dim Hᵢ(X; V)` and `cᵢ`
-for the sum of the dimensions of the steps in degree `i`. Then
+finitely generated in every degree and vanish in degree `n + 1`. Write `bᵢ = rank Hᵢ(X; V)` and `cᵢ`
+for the sum of the ranks of the steps in degree `i`. Then
 `∑ᵢ₌₀ⁿ (-1)ⁱ bᵢ = ∑ᵢ₌₀ⁿ (-1)ⁱ cᵢ`. -/
 theorem sum_range_neg_one_pow_mul_finrank_singularHomology_eq_sum_sublevelPair
     (hfin : ∀ j ≤ N, ∀ i, Module.Finite k
@@ -282,8 +283,8 @@ theorem sum_range_neg_one_pow_mul_finrank_singularHomology_eq_sum_sublevelPair
 
 /-- **The Morse polynomial identity of a sublevel filtration.** Let `s 0 ≤ ⋯ ≤ s (N + 1)` with
 `s 0 < f ≤ s (N + 1)` everywhere, and suppose the steps `Hᵢ({f ≤ s (j + 1)}, {f ≤ s j}; V)` are
-finite-dimensional in every degree and vanish in degree `n + 1`. Write `bᵢ = dim Hᵢ(X; V)` and `cᵢ`
-for the sum of the dimensions of the steps in degree `i`. Then
+finitely generated in every degree and vanish in degree `n + 1`. Write `bᵢ = rank Hᵢ(X; V)` and `cᵢ`
+for the sum of the ranks of the steps in degree `i`. Then
 `∑ᵢ₌₀ⁿ cᵢ tⁱ = ∑ᵢ₌₀ⁿ bᵢ tⁱ + (1 + t) Q(t)` for a polynomial `Q` with natural number coefficients.
 For `i < n` the coefficient of `tⁱ` in `Q` is the sum over `j < N` of the ranks of the connecting
 maps `Hᵢ₊₁({f ≤ s (j + 2)}, {f ≤ s (j + 1)}) ⟶ Hᵢ({f ≤ s (j + 1)}, {f ≤ s 0})` of the triples of
@@ -307,8 +308,8 @@ theorem exists_sum_range_monomial_sum_sublevelPair_eq_add_mul
 
 /-- **The lacunary principle for a sublevel filtration.** Let `s 0 ≤ ⋯ ≤ s (N + 1)` with
 `s 0 < f ≤ s (N + 1)` everywhere, and suppose the steps `Hᵢ({f ≤ s (j + 1)}, {f ≤ s j}; V)` are
-finite-dimensional in every degree. Write `cᵢ` for the sum of the dimensions of the steps in
-degree `i`. If of any two consecutive `cᵢ` one vanishes, then `dim Hₙ(X; V) = cₙ` for every `n`. -/
+finitely generated in every degree. Write `cᵢ` for the sum of the ranks of the steps in
+degree `i`. If of any two consecutive `cᵢ` one vanishes, then `rank Hₙ(X; V) = cₙ` for every `n`. -/
 theorem finrank_singularHomology_eq_sum_sublevelPair
     (hfin : ∀ j ≤ N, ∀ i, Module.Finite k
       ((sublevelPair f (hs j.le_succ)).singularHomology V i : ModuleCat k))

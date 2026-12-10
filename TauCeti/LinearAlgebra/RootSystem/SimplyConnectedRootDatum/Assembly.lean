@@ -45,6 +45,11 @@ make this explicit data available without requiring downstream users to unfold t
   `mem_support_simplyConnectedBase`: the entrywise pinning of the simple roots and base.
 * `TauCeti.DynkinType.pairing_simpleIndex` and `TauCeti.DynkinType.pairingIn_simpleIndex`: the
   Cartan integers at the simple indices are the entries of the Bourbaki-numbered Cartan matrix.
+* `TauCeti.DynkinType.chainBotCoeff_simpleIndex`,
+  `TauCeti.DynkinType.root_simpleIndex_add_nsmul_mem_range_iff` and
+  `TauCeti.DynkinType.root_reflectionPerm_simpleIndex_simpleIndex`: for distinct nodes `i` and
+  `j`, the `α_i`-string through `α_j` starts at `α_j` and has length `-⟨α_j, α_i^∨⟩`, and
+  `s_i α_j = α_j - ⟨α_j, α_i^∨⟩ α_i`.
 * `TauCeti.DynkinType.card_support_simplyConnectedBase`: the pinned base has `t.rank` elements.
 * `TauCeti.DynkinType.toLinearMap_simplyConnectedRootDatum_apply_apply` and
   `TauCeti.DynkinType.coroot'_simplyConnectedRootDatum_apply`: the pinned pairing and coroot
@@ -460,6 +465,45 @@ The priority makes this specialized rule fire before `RootPairing.pairingIn_eq_p
       t.cartanMatrix i j := by
   simpa using (t.simplyConnectedRootDatum ht).algebraMap_pairingIn ℤ (t.simpleIndex ht i)
     (t.simpleIndex ht j) |>.trans (pairing_simpleIndex t ht i j)
+
+/-- The root string of one simple root through another starts at the latter: `α_j - α_i` is not
+a root. -/
+@[simp]
+theorem chainBotCoeff_simpleIndex {t : DynkinType} {ht : t.Valid} (i j : Fin t.rank) :
+    (t.simplyConnectedRootDatum ht).chainBotCoeff (t.simpleIndex ht i) (t.simpleIndex ht j) =
+      0 := by
+  have h := RootPairing.Base.chainBotCoeff_eq_zero
+    (i := t.simpleSupportEquivSimplyConnectedBase ht i)
+    (j := t.simpleSupportEquivSimplyConnectedBase ht j)
+  rwa [coe_simpleSupportEquivSimplyConnectedBase_apply,
+    coe_simpleSupportEquivSimplyConnectedBase_apply] at h
+
+/-- **Root strings through simple roots.** For distinct nodes `i` and `j`, the vector
+`α_j + n α_i` is a root exactly when `n ≤ -⟨α_j, α_i^∨⟩`. -/
+theorem root_simpleIndex_add_nsmul_mem_range_iff {t : DynkinType} {ht : t.Valid}
+    {i j : Fin t.rank} (hij : i ≠ j) (n : ℕ) :
+    (t.simplyConnectedRootDatum ht).root (t.simpleIndex ht j) +
+          n • (t.simplyConnectedRootDatum ht).root (t.simpleIndex ht i) ∈
+        Set.range (t.simplyConnectedRootDatum ht).root ↔
+      (n : ℤ) ≤ -t.cartanMatrix j i := by
+  have hne : t.simpleSupportEquivSimplyConnectedBase ht i ≠
+      t.simpleSupportEquivSimplyConnectedBase ht j :=
+    (t.simpleSupportEquivSimplyConnectedBase ht).injective.ne hij
+  have hli := (t.simplyConnectedBase ht).linearIndependent_pair_of_ne hne
+  have htop := RootPairing.Base.chainTopCoeff_eq_of_ne hne
+  simp only [coe_simpleSupportEquivSimplyConnectedBase_apply, pairingIn_simpleIndex] at hli htop
+  rw [RootPairing.root_add_nsmul_mem_range_iff_le_chainTopCoeff hli, ← htop, Nat.cast_le]
+
+/-- The reflection of the simple root `α_j` in the simple root `α_i` is
+`α_j - ⟨α_j, α_i^∨⟩ α_i`. -/
+theorem root_reflectionPerm_simpleIndex_simpleIndex {t : DynkinType} {ht : t.Valid}
+    (i j : Fin t.rank) :
+    (t.simplyConnectedRootDatum ht).root
+        ((t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i)
+          (t.simpleIndex ht j)) =
+      (t.simplyConnectedRootDatum ht).root (t.simpleIndex ht j) -
+        t.cartanMatrix j i • (t.simplyConnectedRootDatum ht).root (t.simpleIndex ht i) := by
+  rw [RootPairing.root_reflectionPerm, RootPairing.reflection_apply_root, pairing_simpleIndex]
 
 /-! ## Uniform theorems -/
 

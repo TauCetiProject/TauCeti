@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.Orthogonal
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
+import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 
 /-!
 # Totally isotropic submodules
@@ -47,6 +48,9 @@ vector of `W`, that is, when the restriction of `Q` to `W` is zero.
   lies in its polar orthogonal complement, has at most half the ambient dimension when `Q` has
   trivial radical, and then equals its polar orthogonal complement precisely at half the ambient
   dimension.
+* `QuadraticMap.IsTotallyIsotropic.singular_induction`: when a quadratic form over a field
+  vanishes on a plane, induction over the nonzero singular vectors along orthogonal linearly
+  independent pairs.
 
 The only nondegeneracy hypothesis these results need is `Q.radical = ⊥`. Both `Q.Nondegenerate`
 and the nondegeneracy of `Q.polarBilin` imply it.
@@ -318,6 +322,50 @@ theorem IsTotallyIsotropic.orthogonal_polarBilin_eq_self_iff [FiniteDimensional 
   · rw [h] at hdim
     omega
   · exact (Submodule.eq_of_le_of_finrank_eq hW.le_orthogonal_polarBilin (by omega)).symm
+
+/-- **Induction along orthogonal singular vectors.** Let `Q` vanish on a plane `⟨e, e'⟩`. A
+property of vectors that holds for `e`, and that passes from a singular vector to every singular
+vector orthogonal to it and linearly independent of it, holds for all nonzero singular vectors.
+
+In other words, joining orthogonal linearly independent singular vectors makes the nonzero
+singular vectors into a connected graph. A nonzero singular `u` orthogonal to `e` is joined to
+`e` directly or, if it is a multiple of `e`, through `e'`; if `polar Q e u ≠ 0`, the vector
+`e' - (polar Q e' u / polar Q e u) • e` of the plane is orthogonal to both `e` and `u`. -/
+theorem IsTotallyIsotropic.singular_induction (hW : Q.IsTotallyIsotropic W)
+    {e e' : V} (he : e ∈ W) (he' : e' ∈ W) (hee' : LinearIndependent K ![e, e']) {P : V → Prop}
+    (base : P e)
+    (step : ∀ {x y : V}, Q x = 0 → Q y = 0 → polar Q x y = 0 → LinearIndependent K ![x, y] →
+      P x → P y)
+    {u : V} (hu : Q u = 0) (hu₀ : u ≠ 0) : P u := by
+  have hQe := hW.apply_eq_zero he
+  have he₀ : e ≠ 0 := hee'.ne_zero 0
+  by_cases heu : polar Q e u = 0
+  · by_cases hli : LinearIndependent K ![e, u]
+    · exact step hQe hu heu hli base
+    -- Here `u = c • e` with `c ≠ 0`; pass through `e'`.
+    obtain ⟨c, rfl⟩ : ∃ c : K, c • e = u := by
+      simpa [LinearIndependent.pair_iff' he₀] using hli
+    have hc : c ≠ 0 := by rintro rfl; simp at hu₀
+    refine step (hW.apply_eq_zero he') hu
+      (by rw [polar_smul_right, hW.polar_eq_zero he' he, smul_zero]) ?_
+      (step hQe (hW.apply_eq_zero he') (hW.polar_eq_zero he he') hee' base)
+    rw [← LinearIndependent.pair_symm_iff]
+    simpa using (LinearIndependent.pair_smul_smul_iff (x := e) (y := e')
+      (isUnit_iff_ne_zero.mpr hc) isUnit_one).mpr hee'
+  -- Here `polar Q e u ≠ 0`; the vector `x = e' - (polar Q e' u / polar Q e u) • e` of the plane
+  -- is orthogonal to both `e` and `u`, and serves as a stepping stone.
+  set x := -(polar Q e' u / polar Q e u) • e + e' with hx
+  have hxW : x ∈ W := W.add_mem (W.smul_mem _ he) he'
+  have hex : LinearIndependent K ![e, x] := by
+    rw [hx, LinearIndependent.pair_add_smul_right_iff]
+    exact hee'
+  have hxu : polar Q x u = 0 := by
+    simp [hx, polar_add_left, polar_smul_left, div_mul_cancel₀ _ heu]
+  refine step (hW.apply_eq_zero hxW) hu hxu
+    ((LinearIndependent.pair_iff' (x := x) (hex.ne_zero 1)).mpr fun c hcu => ?_)
+    (step hQe (hW.apply_eq_zero hxW) (hW.polar_eq_zero he hxW) hex base)
+  -- A multiple of `x` is orthogonal to `e`, whereas `u` is not.
+  exact heu (by rw [← hcu, polar_smul_right, hW.polar_eq_zero he hxW, smul_zero])
 
 end Field
 
