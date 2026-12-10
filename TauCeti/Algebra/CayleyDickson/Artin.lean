@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.NonUnitalSubalgebra
 public import Mathlib.Algebra.Ring.Associator
 public import TauCeti.Algebra.CayleyDickson.Quaternion
+public import TauCeti.RingTheory.Alternative.Artin
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Module
 import TauCeti.Algebra.Ring.Associator
@@ -31,6 +32,7 @@ proves the two standard consequences of alternativity for this algebra.
 
 ## Main results
 
+* `TauCeti.CayleyDickson.alternativeLaws`: `CayleyDickson ℍ[R]` satisfies the alternative laws.
 * `TauCeti.CayleyDickson.moufang_left`, `TauCeti.CayleyDickson.moufang_right` and
   `TauCeti.CayleyDickson.moufang_middle`: the **Moufang identities**.
 * `TauCeti.CayleyDickson.associator_swap_left` and `TauCeti.CayleyDickson.associator_swap_right`:
@@ -45,11 +47,11 @@ proves the two standard consequences of alternativity for this algebra.
 Nothing here is proved in coordinates beyond the alternative laws and the rank-two equation of
 `TauCeti.Algebra.CayleyDickson.Quaternion`: expanding a Moufang identity into the eight coordinates
 gives polynomials of degree four that are expensive to normalize. Instead the antisymmetry of the
-associator is the linearization of the alternative laws, and the Moufang identities come from the
-Teichmüller identity `associator_cocycle` of Mathlib. At `z, z, x, y` it gives
+associator and the left Moufang identity come from the general alternative-ring results via
+`TauCeti.CayleyDickson.alternativeLaws`. For the middle Moufang identity, at `z, z, x, y` the
+Teichmüller identity `associator_cocycle` of Mathlib gives
 `associator z (z * x) y = star z * associator z x y`, because `z * z` is a combination of `z` and
-`1`. The left Moufang identity is the sum of two such terms with opposite signs, the middle one
-follows in the same way after `y * z` is traded for `z * y`, and the right one is the left one read
+`1`; trading `y * z` for `z * y` yields the middle identity, and the right one is the left one read
 through the involution, which reverses products.
 
 For Artin's theorem, the span of `1`, `x`, `y` and `x * y` is closed under multiplication because
@@ -85,36 +87,32 @@ section Associator
 
 variable (x y z : CayleyDickson ℍ[R])
 
+/-- `CayleyDickson ℍ[R]` satisfies the left and right alternative laws. -/
+theorem alternativeLaws : AlternativeLaws (CayleyDickson ℍ[R]) :=
+  alternativeLaws_iff.2 fun a b => ⟨left_alternative a b, right_alternative b a⟩
+
 /-- The associator vanishes when its first two arguments agree: the left alternative law. -/
 @[simp]
 theorem associator_self_left : associator x x y = 0 :=
-  sub_eq_zero.2 (left_alternative x y)
+  alternativeLaws.associator_self_left x y
 
 /-- The associator vanishes when its last two arguments agree: the right alternative law. -/
 @[simp]
 theorem associator_self_right : associator x y y = 0 :=
-  sub_eq_zero.2 (right_alternative x y)
+  alternativeLaws.associator_self_right x y
 
 /-- The associator vanishes when its first and last arguments agree: the flexible law. -/
 @[simp]
 theorem associator_self_outer : associator x y x = 0 :=
-  sub_eq_zero.2 (flexible x y)
+  alternativeLaws.associator_self_outer x y
 
 /-- The associator changes sign when its first two arguments are swapped. -/
-theorem associator_swap_left : associator y x z = -associator x y z := by
-  -- The left alternative law at `x + y`.
-  have h := associator_self_left (x + y) z
-  rw [associator_add_left, associator_add_middle, associator_add_middle, associator_self_left,
-    associator_self_left] at h
-  linear_combination (norm := module) h
+theorem associator_swap_left : associator y x z = -associator x y z :=
+  alternativeLaws.associator_swap_left x y z
 
 /-- The associator changes sign when its last two arguments are swapped. -/
-theorem associator_swap_right : associator x z y = -associator x y z := by
-  -- The right alternative law at `y + z`.
-  have h := associator_self_right x (y + z)
-  rw [associator_add_middle, associator_add_right, associator_add_right, associator_self_right,
-    associator_self_right] at h
-  linear_combination (norm := module) h
+theorem associator_swap_right : associator x z y = -associator x y z :=
+  alternativeLaws.associator_swap_right x y z
 
 end Associator
 
@@ -140,16 +138,8 @@ private theorem associator_mul_middle (x y z : CayleyDickson ℍ[R]) :
 variable (x y z : CayleyDickson ℍ[R])
 
 /-- **The left Moufang identity**: `(z * x * z) * y = z * (x * (z * y))`. -/
-theorem moufang_left : z * x * z * y = z * (x * (z * y)) := by
-  -- The difference is `associator (z * x) z y + associator z x (z * y)`. Bringing the products with
-  -- `z` to the middle argument, both terms are `star z * associator z x y`, with opposite signs.
-  have h : z * x * z * y - z * (x * (z * y)) =
-      associator (z * x) z y + associator z x (z * y) := by
-    simp only [associator_apply]
-    abel
-  rw [associator_swap_left z (z * x) y, associator_swap_right z (z * y) x, associator_mul_middle,
-    associator_mul_middle, associator_swap_right z x y] at h
-  simpa [sub_eq_zero] using h
+theorem moufang_left : z * x * z * y = z * (x * (z * y)) :=
+  (alternativeLaws.moufang_left z x y).symm
 
 /-- **The right Moufang identity**: `x * (z * y * z) = ((x * z) * y) * z`. -/
 theorem moufang_right : x * (z * y * z) = x * z * y * z := by
@@ -173,11 +163,7 @@ theorem moufang_middle : z * x * (y * z) = z * (x * y) * z := by
     rw [← associator_add_middle, mul_add_mul_comm]
     simp [associator_add_middle, associator_smul_middle]
   rw [associator_mul_middle, star_eq_trace_smul_one_sub, sub_mul, smul_mul_assoc, one_mul] at hyz
-  -- Reversing the arguments of the associator is an odd permutation.
-  have hrev : associator x y z = -associator z y x := by
-    rw [associator_swap_left y x z, associator_swap_right y z x, associator_swap_left z y x,
-      neg_neg]
-  rw [associator_swap_right z (y * z) x, hrev, mul_neg] at h
+  rw [associator_swap_right z (y * z) x, alternativeLaws.associator_rev x y z, mul_neg] at h
   rw [← sub_eq_zero, h]
   linear_combination (norm := module) -hyz
 
