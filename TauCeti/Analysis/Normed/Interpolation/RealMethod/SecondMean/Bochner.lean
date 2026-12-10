@@ -11,7 +11,6 @@ import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Map
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.LiftSimpleFunc
 import TauCeti.MeasureTheory.Function.LpSeminorm.DisjointSum
-import TauCeti.MeasureTheory.Function.SimpleFunc.Basic
 import TauCeti.MeasureTheory.OuterMeasure.AE
 
 /-!
@@ -296,25 +295,21 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le
     (pairwise_disjoint_fiber (⇑f)).comp_of_injective Subtype.val_injective
   set x : (C.bochnerCouple p₀ p₁ μ).SumSpace :=
     ∑ y : S, C.bochnerIndicator p₀ p₁ (hA y) (hμA y) (MeanSpace.toSum y.val)
+  -- `g` is the sum of the indicators of the cells `A y` with the values `y`
+  have hg : g = ∑ y : S, indicatorConstLp p (hA y) (hμA y) y.val :=
+    eq_sum_indicatorConstLp_fiber (φ := id) hS hμA hfg
   -- the second mean of `x` is at most `‖f‖_p`
   have hle : (C.bochnerCouple p₀ p₁ μ).secondMean θ p₀ p₁ x ≤ eLpNorm g p μ := by
     refine (secondMean_sum_bochnerIndicator_le hθ.out hp hA hμA hd _).trans_eq ?_
-    rw [eLpNorm_congr_ae hfg, ← eLpNorm_eNorm _ f.aestronglyMeasurable]
-    refine congrArg (eLpNorm · p μ) (funext fun a ↦ ?_)
-    -- the cell function picks out the second mean of `f a`, which is `‖f a‖ₑ`
-    have h := f.sum_indicator_fiber_smul (𝕜 := ℝ≥0∞)
-      (w := fun y ↦ C.secondMean θ p₀ p₁ (MeanSpace.toSum y)) (by simp) a
-    simp only [← Set.indicator_smul_const_apply, one_smul] at h
-    rw [Finset.sum_coe_sort S fun y ↦ (f ⁻¹' {y}).indicator
-      (fun _ ↦ C.secondMean θ p₀ p₁ (MeanSpace.toSum y)) a, h, MeanSpace.toSum_apply,
-      ← MeanSpace.ofReal_norm, ofReal_norm]
+    rw [← Lp.eNorm_def g, hg, eNorm_sum_indicatorConstLp_eq_eLpNorm hA hμA hd]
+    simp only [MeanSpace.toSum_apply, ← MeanSpace.ofReal_norm, ofReal_norm]
   refine ⟨MeanSpace.mk x (mem_secondMeanDomain_iff.2 (hle.trans_lt (Lp.eLpNorm_lt_top g))), ?_,
     ?_⟩
-  · rw [MeanSpace.toSum_apply, MeanSpace.toSumₗ_mk, map_sum,
-      eq_sum_indicatorConstLp_fiber (φ := fun y ↦ MeanSpace.toSum y)
-        (fun a ha ↦ by rw [hS a ha, map_zero]) hμA
-        ((ContinuousLinearMap.coeFn_compLp' _ g).trans (hfg.fun_comp _)), map_sum]
-    exact Finset.sum_congr rfl fun y _ ↦ C.sumSpaceEmbed_bochnerIndicator p (hA y) (hμA y) _
+  · rw [MeanSpace.toSum_apply, MeanSpace.toSumₗ_mk, hg, ← ContinuousLinearMap.compLpL_apply,
+      map_sum, map_sum, map_sum]
+    refine Finset.sum_congr rfl fun y _ ↦ ?_
+    rw [ContinuousLinearMap.compLpL_apply, ContinuousLinearMap.compLp_indicatorConstLp]
+    exact C.sumSpaceEmbed_bochnerIndicator p (hA y) (hμA y) _
   · rw [MeanSpace.norm_mk, Lp.norm_def]
     exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top g) hle
 
