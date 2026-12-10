@@ -154,8 +154,11 @@ theorem map_ker_comp_inclusion {A : Type*} [MulOneClass A] {J K : Subgroup G}
     (f : K →* A) (hle : J ≤ K) :
     (f.comp (Subgroup.inclusion hle)).ker.map J.subtype = f.ker.map K.subtype ⊓ J := by
   have hker : (f.comp (Subgroup.inclusion hle)).ker = (f.ker.map K.subtype).subgroupOf J := by
-    rw [← comap_ker, ← Subgroup.comap_subtype, ← Subgroup.subtype_comp_inclusion hle,
-      ← Subgroup.comap_comap, Subgroup.comap_map_eq_self_of_injective K.subtype_injective]
+    ext j
+    simpa only [mem_ker, comp_apply, Subgroup.mem_subgroupOf, Subgroup.subtype_apply,
+      Subgroup.coe_inclusion] using
+      (Subgroup.mem_map_iff_mem K.subtype_injective (K := f.ker)
+        (x := Subgroup.inclusion hle j)).symm
   rw [hker, Subgroup.subgroupOf_map_subtype]
 
 /-- The kernel of the trivial homomorphism on a subgroup, viewed in the ambient group, is the

@@ -39,16 +39,20 @@ private theorem coindEval_eq_of_mul_eq (x : G) (v : V)
     {a h : H} {b k : K} (he : φ a * x * b = φ h * x * k) :
     ρ a (χ b • v) = ρ h (χ k • v) := by
   have hstab : φ (h⁻¹ * a) * x = x * (k * b⁻¹ : K) := by
-    rw [map_mul, map_inv, Subgroup.coe_mul, Subgroup.coe_inv, ← mul_assoc x, eq_mul_inv_iff_mul_eq]
-    simp only [mul_assoc, inv_mul_eq_iff_eq_mul]
-    simpa only [mul_assoc] using he
-  have heval := congrArg (fun z : V ↦ χ b • ρ h z) (hv _ _ hstab)
+    -- Cancel the left factor from the second factorization and the right factor from the first.
+    have hcanc := congrArg (fun g : G ↦ (φ h)⁻¹ * g * (b : G)⁻¹) he
+    simp only [map_mul, map_inv, Subgroup.coe_mul, Subgroup.coe_inv]
+    group at hcanc ⊢
+    exact hcanc
+  have hb : χ b * χ b⁻¹ = 1 := by
+    simpa only [mul_inv_cancel, map_one] using (χ.map_mul b b⁻¹).symm
   have hχ : χ b * (χ k * χ b⁻¹) = χ k := by
-    rw [mul_left_comm, ← map_mul, mul_inv_cancel, map_one, mul_one]
+    simpa only [hb, mul_one] using mul_left_comm (χ b) (χ k) (χ b⁻¹)
   have hρ : ρ h (ρ (h⁻¹ * a) v) = ρ a v := by
-    rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
-  rw [map_mul χ, map_smul, ← mul_smul, hχ, hρ] at heval
-  simpa only [map_smul] using heval
+    simpa only [map_mul, mul_apply_eq_comp] using
+      congrArg (fun t : H ↦ ρ t v) (mul_inv_cancel_left h a)
+  have heval := congrArg (fun z : V ↦ χ b • ρ h z) (hv _ _ hstab)
+  simpa only [map_mul χ, map_smul, ← mul_smul, hχ, hρ] using heval
 
 /-- Values at the representatives extend to a coinduced function of character level if and
 only if they obey the left and right covariance laws on each class stabilizer. -/
