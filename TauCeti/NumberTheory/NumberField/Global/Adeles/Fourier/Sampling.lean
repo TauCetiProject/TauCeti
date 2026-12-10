@@ -7,10 +7,8 @@ module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SelfDual
 public import Mathlib.Topology.Semicontinuity.Defs
-import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
-import TauCeti.NumberTheory.NumberField.Discriminant.Basic
-import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Theta
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Poisson.Basic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Translation
 
 /-!
@@ -33,8 +31,8 @@ public section
 
 noncomputable section
 
-open IsDedekindDomain MeasureTheory NumberField NumberField.mixedEmbedding Set Filter
-open scoped NumberField.AdeleRing SchwartzMap Topology
+open MeasureTheory NumberField Set Filter
+open scoped NumberField.AdeleRing Topology
 
 namespace TauCeti.GlobalNumberFields
 
@@ -42,8 +40,6 @@ variable {K : Type*} [Field K] [NumberField K]
 
 local notation "ιK" => algebraMap K 𝔸[K]
 local notation "μ" => adeleSelfDualHaar K
-local notation "𝔸f" => FiniteAdeleRing (𝓞 K) K
-local notation "eMixed" => InfiniteAdeleRing.continuousAddEquivMixedSpace K
 
 /-- Poisson summation for a translated Schwartz–Bruhat function, with the positive phase
 corresponding to translating its argument by `a`. -/
@@ -52,75 +48,32 @@ theorem hasSum_adeleSelfDualFourier_mul_adeleAddChar {f : 𝔸[K] → ℂ}
     HasSum (fun ξ : K ↦ adeleSelfDualFourier K f (ιK ξ) * (adeleAddChar K (a * ιK ξ) : ℂ))
       (∑' ξ : K, f (ιK ξ + a)) := by
   have hg := comp_add_right_mem_adeleSchwartzBruhat hf a
-  have h := (hasSum_adeleFourier_algebraMap hg).mul_left (√|(discr K : ℝ)| : ℂ)⁻¹
-  have h₀ : (√|(discr K : ℝ)| : ℂ) ≠ 0 :=
-    Complex.ofReal_ne_zero.mpr (sqrt_abs_cast_discr_pos K).ne'
-  simp only [inv_mul_cancel_left₀ h₀] at h
-  refine h.congr_fun fun ξ ↦ ?_
-  have hs (g : 𝔸[K] → ℂ) (y : 𝔸[K]) :
-      adeleSelfDualFourier K g y = (√|(discr K : ℝ)| : ℂ)⁻¹ * adeleFourier K g y := by
-    rw [adeleSelfDualFourier_apply_eq_smul, Complex.real_smul, Complex.ofReal_inv]
-  simp only [← hs, adeleSelfDualFourier_eq_fourierIntegral]
+  have hs := summable_algebraMap_of_mem_adeleSchwartzBruhat
+    (adeleSelfDualFourier_mem_adeleSchwartzBruhat hg)
+  have h : (∑' ξ : K, adeleSelfDualFourier K (fun x ↦ f (x + a)) (ιK ξ)) =
+      ∑' ξ : K, f (ιK ξ + a) := by
+    simpa only [adeleSelfDualFourier_apply_eq_smul, Complex.real_smul, Complex.ofReal_inv]
+      using (tsum_algebraMap_eq_tsum_inv_sqrt_abs_discr_mul_adeleFourier hg).symm
+  refine (h ▸ hs.hasSum).congr_fun fun ξ ↦ ?_
+  simp only [adeleSelfDualFourier_eq_fourierIntegral]
   have he := congrFun (VectorFourier.fourierIntegral_comp_add_right (adeleAddChar K) μ
     (LinearMap.mul 𝔸[K] 𝔸[K]) f a) (ιK ξ)
   simpa only [LinearMap.mul_apply', Circle.smul_def, smul_eq_mul, Function.comp_def, mul_comm]
     using he.symm
 
-/-- Choose a nonnegative test function nonzero at the origin, before imposing mass one. -/
-private theorem exists_adeleSchwartzBruhat_bump {U : Set 𝔸[K]} (hU : U ∈ 𝓝 0) :
-    ∃ k : 𝔸[K] → ℝ, (fun x ↦ (k x : ℂ)) ∈ adeleSchwartzBruhat K ∧
-      0 ≤ k ∧ k 0 ≠ 0 ∧ Function.support k ⊆ U := by
-  classical
-  obtain ⟨V, hV, W, hW, hVW⟩ := mem_nhds_prod_iff.mp hU
-  let e := ContinuousAddEquiv.symm (eMixed)
-  have hVm : e ⁻¹' V ∈ 𝓝 (0 : mixedSpace K) := by
-    have h0 : V ∈ 𝓝 (e 0) := by rwa [map_zero]
-    exact (map_continuous e).continuousAt.preimage_mem_nhds h0
-  obtain ⟨r, hr, hrV⟩ := (Metric.mem_nhds_iff (α := mixedSpace K)).mp hVm
-  obtain ⟨t, ht⟩ := FiniteAdeleRing.exists_finiteAdelicIdeal_subset_of_mem_nhds_zero hW
-  let I := FiniteAdeleRing.toFractionalIdeal t
-  let L : OpenAddSubgroup 𝔸f :=
-    ⟨(FiniteAdeleRing.finiteAdelicIdeal I).toAddSubgroup,
-      FiniteAdeleRing.isOpen_finiteAdelicIdeal I⟩
-  let b : ContDiffBump (0 : mixedSpace K) := ⟨r / 2, r, by positivity, by linarith⟩
-  let φ : 𝓢(mixedSpace K, ℝ) := b.hasCompactSupport.toSchwartzMap b.contDiff
-  let g : 𝔸[K] → ℝ := fun x ↦ φ (eMixed x.1) * (L : Set 𝔸f).indicator 1 x.2
-  have hg : (fun x ↦ (g x : ℂ)) ∈ adeleSchwartzBruhat K := by
-    convert adeleTensor_indicator_mem_adeleSchwartzBruhat
-      (φ.postcompCLM Complex.ofRealCLM) (L := L) (Units.isCompact_finiteAdelicIdeal I) 0 using 1
-    ext x
-    by_cases hx : x.2 ∈ (L : Set 𝔸f) <;>
-      simp [g, hx, SchwartzMap.postcompCLM_apply]
-  have hgn : 0 ≤ g := fun x ↦ mul_nonneg b.nonneg (indicator_nonneg (fun _ _ ↦ zero_le_one) _)
-  refine ⟨g, hg, hgn, ?_, ?_⟩
-  · have hφ : φ 0 = 1 := b.one_of_mem_closedBall (Metric.mem_closedBall_self b.rIn_pos.le)
-    have hL₀ : (0 : 𝔸f) ∈ (L : Set 𝔸f) := L.zero_mem
-    simpa only [g, Prod.fst_zero, Prod.snd_zero, map_zero, hφ, Set.indicator_of_mem hL₀,
-      Pi.one_apply, mul_one] using (one_ne_zero : (1 : ℝ) ≠ 0)
-  · intro x hx
-    apply hVW
-    refine ⟨?_, ht ?_⟩
-    · have hφ : eMixed x.1 ∈ Metric.ball 0 r := by
-        rw [← b.support_eq]
-        rw [Function.mem_support] at hx
-        exact left_ne_zero_of_mul hx
-      have hm : e (eMixed x.1) ∈ V := hrV hφ
-      simpa only [e, ContinuousAddEquiv.symm_apply_apply] using hm
-    · by_contra hn
-      exact hx (by simp [g, Set.indicator_of_notMem (s := (L : Set 𝔸f)) hn])
-
 /-- The adeles admit nonnegative Schwartz–Bruhat functions of self-dual integral one supported
 in any neighborhood of zero. -/
-theorem exists_adeleSchwartzBruhat_integral_one_support_subset {U : Set 𝔸[K]} (hU : U ∈ 𝓝 0) :
+theorem exists_mem_adeleSchwartzBruhat_nonneg_integral_eq_one_support_subset {U : Set 𝔸[K]}
+    (hU : U ∈ 𝓝 0) :
     ∃ k : 𝔸[K] → ℝ, (fun x ↦ (k x : ℂ)) ∈ adeleSchwartzBruhat K ∧
       Integrable k μ ∧ (∫ x, k x ∂μ) = 1 ∧ 0 ≤ k ∧ Function.support k ⊆ U := by
-  obtain ⟨g, hg, hgn, hg₀, hgU⟩ := exists_adeleSchwartzBruhat_bump hU
+  obtain ⟨g, hg, hgn, hg₀, hgU⟩ := exists_mem_adeleSchwartzBruhat_nonneg_ne_zero_support_subset hU
   have hgi : Integrable g μ := by
-    have hi := integrable_of_mem_adeleSchwartzBruhat hg
     rw [adeleSelfDualHaar_eq_smul]
-    exact (hi.re).smul_measure_nnreal
-  have hgc : Continuous g := Complex.continuous_re.comp
-    (continuous_of_mem_adeleSchwartzBruhat hg)
+    exact (Integrable.iff_ofReal.mpr (integrable_of_mem_adeleSchwartzBruhat hg)).smul_measure_nnreal
+  have hgc : Continuous g := by
+    simpa only [Function.comp_def, Complex.ofReal_re] using
+      Complex.continuous_re.comp (continuous_of_mem_adeleSchwartzBruhat hg)
   have hpos := integral_pos_of_integrable_nonneg_ne_zero hgc hgi hgn hg₀
   let c := (∫ x, g x ∂μ)⁻¹
   refine ⟨fun x ↦ c * g x, ?_, hgi.const_mul c, ?_,
@@ -131,67 +84,55 @@ theorem exists_adeleSchwartzBruhat_integral_one_support_subset {U : Set 𝔸[K]}
     rw [hs]
     exact (adeleSchwartzBruhat K).smul_mem _ hg
   · rw [integral_const_mul, inv_mul_cancel₀ hpos.ne']
-  · exact fun _ hx ↦ hgU (right_ne_zero_of_mul hx)
+  · intro x hx
+    rw [Function.mem_support] at hx
+    exact hgU (Function.mem_support.mpr (right_ne_zero_of_mul hx))
 
 /-- Integrating against the periodization of a real Schwartz–Bruhat test function pairs its
 Fourier samples with the Fourier samples of `F` at opposite frequencies. -/
-theorem integrable_and_integral_mul_tsum_eq {F k : 𝔸[K] → ℝ} (hF : Integrable F μ)
+theorem
+  _root_.MeasureTheory.Integrable.integrable_and_integral_mul_tsum_eq_tsum_adeleSelfDualFourier_mul
+    {F k : 𝔸[K] → ℝ} (hF : Integrable F μ)
     (hkS : (fun x ↦ (k x : ℂ)) ∈ adeleSchwartzBruhat K) :
     Integrable (fun x ↦ F x * (∑' ξ : K, k (ιK ξ + x))) μ ∧
       (↑(∫ x, F x * (∑' ξ : K, k (ιK ξ + x)) ∂μ) : ℂ) =
         ∑' ξ : K, adeleSelfDualFourier K (fun x ↦ (k x : ℂ)) (ιK ξ) *
           adeleSelfDualFourier K (fun x ↦ (F x : ℂ)) (ιK (-ξ)) := by
   let c (ξ : K) := adeleSelfDualFourier K (fun x ↦ (k x : ℂ)) (ιK ξ)
-  let P (ξ : K) (x : 𝔸[K]) : ℂ := (adeleAddChar K (x * ιK ξ) : ℂ)
-  let G (ξ : K) (x : 𝔸[K]) := c ξ * (P ξ x * F x)
-  have hP (ξ : K) : Continuous (P ξ) :=
-    continuous_subtypeVal.comp ((continuous_adeleAddChar (K := K)).comp
-      (continuous_id.mul continuous_const))
-  have hPn (ξ : K) (x : 𝔸[K]) : ‖P ξ x‖ = 1 := Circle.norm_coe _
+  let G (ξ : K) (x : 𝔸[K]) := c ξ * (adeleAddChar K (-(x * ιK (-ξ))) • (F x : ℂ))
+  have hG (ξ : K) : Integrable (G ξ) μ := by
+    have hi := (VectorFourier.fourierIntegral_convergent_iff (e := adeleAddChar K)
+      (L := LinearMap.mul 𝔸[K] 𝔸[K]) continuous_adeleAddChar continuous_mul
+      (f := fun x ↦ (F x : ℂ)) (ιK (-ξ))).mpr hF.ofReal
+    exact hi.const_mul (c ξ)
+  have hc : Summable fun ξ ↦ ‖c ξ‖ := (summable_algebraMap_of_mem_adeleSchwartzBruhat
+    (adeleSelfDualFourier_mem_adeleSchwartzBruhat hkS)).norm
   have hGc (ξ : K) (x : 𝔸[K]) : ‖G ξ x‖ = ‖c ξ‖ * ‖F x‖ := by
-    simp [G, hPn]
-  have hG (ξ : K) : Integrable (G ξ) μ :=
-    (hF.norm.const_mul ‖c ξ‖).mono' ((hP ξ).aestronglyMeasurable.mul hF.ofReal.1 |>.const_mul _)
-      (Eventually.of_forall fun x ↦ (hGc ξ x).le)
-  have hc : Summable fun ξ ↦ ‖c ξ‖ := by
-    simpa [c] using (hasSum_adeleSelfDualFourier_mul_adeleAddChar hkS 0).summable.norm
+    simp only [G, norm_mul, Circle.norm_smul, Complex.norm_real]
   have hGsum : Summable fun ξ ↦ ∫ x, ‖G ξ x‖ ∂μ := by
     simpa only [hGc, integral_const_mul] using hc.mul_right (∫ x, ‖F x‖ ∂μ)
-  have hsum (x : 𝔸[K]) : ∑' ξ, G ξ x = ((F x * ∑' ξ : K, k (ιK ξ + x) : ℝ) : ℂ) := by
+  have hsum (x : 𝔸[K]) : HasSum (fun ξ ↦ G ξ x) ((F x * ∑' ξ : K, k (ιK ξ + x) : ℝ) : ℂ) := by
     have H := (hasSum_adeleSelfDualFourier_mul_adeleAddChar hkS x).mul_right (F x : ℂ)
-    simpa only [c, P, G, mul_assoc, Complex.ofReal_mul, Complex.ofReal_tsum, mul_comm (F x : ℂ)]
-      using H.tsum_eq
-  have hI : Integrable (fun x ↦ F x * (∑' ξ : K, k (ιK ξ + x))) μ := by
-    refine (hF.norm.const_mul (∑' ξ, ‖c ξ‖)).mono' ?_ (Eventually.of_forall fun x ↦ ?_)
-    · have hh : Continuous (fun x ↦ ∑' ξ : K, k (ιK ξ + x)) := by
-        have h := (continuous_tsum_comp_mul_add_algebraMap hkS).comp
-          ((continuous_const (y := (1 : IdeleGroup (𝓞 K) K))).prodMk continuous_id)
-        refine (Complex.continuous_re.comp h).congr fun x ↦ ?_
-        simp only [Function.comp_apply, id_eq, Units.val_one, one_mul, add_comm x,
-          ← Complex.ofReal_tsum, Complex.ofReal_re]
-      exact hF.1.mul hh.aestronglyMeasurable
-    · rw [← Complex.norm_real, ← hsum]
-      have hs : Summable fun ξ ↦ ‖G ξ x‖ := by simpa only [hGc] using hc.mul_right ‖F x‖
-      simpa only [hGc, tsum_mul_right] using norm_tsum_le_tsum_norm hs
-  refine ⟨hI, ?_⟩
+    simpa only [c, G, map_neg, mul_neg, neg_neg, Circle.smul_def, smul_eq_mul, mul_assoc,
+      Complex.ofReal_mul, Complex.ofReal_tsum, mul_comm (F x : ℂ)] using H
+  refine ⟨Integrable.iff_ofReal.mpr
+    (integrable_of_hasSum_of_summable_integral_norm hG hGsum (Eventually.of_forall hsum)), ?_⟩
+  have hpoint (x : 𝔸[K]) := (hsum x).tsum_eq
   rw [← integral_complex_ofReal]
-  simp only [← hsum, ← integral_tsum_of_summable_integral_norm hG hGsum]
-  refine tsum_congr fun ξ ↦ ?_
-  rw [integral_const_mul]
-  congr 1
-  simp only [P, adeleSelfDualFourier_apply, map_neg, mul_neg, neg_neg, Circle.smul_def,
-    smul_eq_mul]
+  simp only [← hpoint, ← integral_tsum_of_summable_integral_norm hG hGsum]
+  exact tsum_congr fun ξ ↦ by simp only [G, c, integral_const_mul, adeleSelfDualFourier_apply]
 
 /-- The integral against a periodized nonnegative test function of mass one is bounded by the
 absolute sum of the Fourier samples of the integrable function being averaged. -/
-private theorem integral_mul_tsum_le {F k : 𝔸[K] → ℝ} (hF : Integrable F μ)
+private theorem integrable_and_integral_mul_tsum_le_of_sum_norm_adeleSelfDualFourier_le
+    {F k : 𝔸[K] → ℝ} (hF : Integrable F μ)
     (hkS : (fun x ↦ (k x : ℂ)) ∈ adeleSchwartzBruhat K) (hk₁ : ∫ x, k x ∂μ = 1)
     (hk₀ : 0 ≤ k) {B : ℝ}
     (hB : ∀ s : Finset K, ∑ ξ ∈ s, ‖adeleSelfDualFourier K (fun x ↦ (F x : ℂ)) (ιK ξ)‖ ≤ B) :
     Integrable (fun x ↦ F x * (∑' ξ : K, k (ιK ξ + x))) μ ∧
       (∫ x, F x * (∑' ξ : K, k (ιK ξ + x)) ∂μ) ≤ B := by
   let c (ξ : K) := adeleSelfDualFourier K (fun x ↦ (k x : ℂ)) (ιK ξ)
-  obtain ⟨hI, hInt⟩ := integrable_and_integral_mul_tsum_eq hF hkS
+  obtain ⟨hI, hInt⟩ := hF.integrable_and_integral_mul_tsum_eq_tsum_adeleSelfDualFourier_mul hkS
   refine ⟨hI, ?_⟩
   have hc₁ (ξ : K) : ‖c ξ‖ ≤ 1 := by
     simpa only [c, adeleSelfDualFourier_eq_fourierIntegral, Complex.norm_real,
@@ -210,8 +151,7 @@ private theorem integral_mul_tsum_le {F k : 𝔸[K] → ℝ} (hF : Integrable F 
           ‖adeleSelfDualFourier K (fun x ↦ (F x : ℂ)) (ιK (-ξ))‖ := by
         rw [norm_mul]
         exact mul_le_of_le_one_left (norm_nonneg _) (hc₁ ξ)
-      have hs := hD'.of_nonneg_of_le (fun _ ↦ norm_nonneg _) hle
-      exact (norm_tsum_le_tsum_norm hs).trans (hs.tsum_le_tsum hle hD')
+      exact tsum_of_norm_bounded hD'.hasSum hle
     _ ≤ B := ((Equiv.neg K).tsum_eq _).trans_le (hD.tsum_le_of_sum_le hB)
 
 /-- **One-sided adelic Poisson summation.** A finite sum of rational samples of a nonnegative
@@ -234,12 +174,14 @@ theorem sum_le_of_sum_norm_adeleSelfDualFourier_le {F : 𝔸[K] → ℝ} (T : Fi
     have hc : ContinuousAt (fun x : 𝔸[K] ↦ x + ιK t) 0 :=
       (continuous_id.add continuous_const).continuousAt
     exact hc.eventually (by simpa only [zero_add] using he)
-  obtain ⟨k, hkS, hk, hk₁, hk₀, hkU⟩ := exists_adeleSchwartzBruhat_integral_one_support_subset hU
+  obtain ⟨k, hkS, hk, hk₁, hk₀, hkU⟩ :=
+    exists_mem_adeleSchwartzBruhat_nonneg_integral_eq_one_support_subset hU
   let H (x : 𝔸[K]) : ℝ := ∑' ξ : K, k (ιK ξ + x)
   have hks (x : 𝔸[K]) : Summable fun ξ : K ↦ k (ιK ξ + x) :=
     Complex.summable_ofReal.mp (summable_algebraMap_of_mem_adeleSchwartzBruhat
       (comp_add_right_mem_adeleSchwartzBruhat hkS x))
-  obtain ⟨hH, hHB⟩ := integral_mul_tsum_le hF hkS hk₁ hk₀ hB
+  obtain ⟨hH, hHB⟩ :=
+    integrable_and_integral_mul_tsum_le_of_sum_norm_adeleSelfDualFourier_le hF hkS hk₁ hk₀ hB
   have hi (t : K) : Integrable (fun x ↦ (F (ιK t) - δ) * k (x - ιK t)) μ :=
     (hk.comp_sub_right _).const_mul _
   have hl : ∑ t ∈ T, (F (ιK t) - δ) ≤ ∫ x, F x * H x ∂μ := by

@@ -113,13 +113,14 @@ theorem _root_.MeasureTheory.aestronglyMeasurable_of_ae_hasSum {ι E : Type*} [C
     (fun s ↦ Finset.aestronglyMeasurable_fun_sum s fun i _ ↦ hf i) hF
 
 /-- **Integrability of an a.e. series.** If the integrals of the norms of integrable functions
-`G n` are summable and `g x` is the sum of the `G n x` for almost every `x`, then `g` is
-integrable. Mathlib's `MeasureTheory.hasSum_integral_of_summable_integral_norm` computes the
-integral of `∑' n, G n`; this lemma identifies an a.e. pointwise sum `g` as integrable. When `E` is
-complete the series of the `G n` converges in `L¹`, and the statement also follows from
+`G i` over a countable index type are summable and `g x` is the sum of the `G i x` for almost
+every `x`, then `g` is integrable. Mathlib's
+`MeasureTheory.hasSum_integral_of_summable_integral_norm` computes the integral of `∑' i, G i`;
+this lemma identifies an a.e. pointwise sum `g` as integrable. When `E` is complete the series of
+the `G i` converges in `L¹`, and the statement also follows from
 `MeasureTheory.Lp.ae_eq_of_hasSum_of_ae_hasSum`; the proof here does not use completeness. -/
-theorem integrable_of_hasSum_of_summable_integral_norm {E : Type*} [NormedAddCommGroup E]
-    {G : ℕ → α → E} {g : α → E} (hG : ∀ n, Integrable (G n) μ)
+theorem integrable_of_hasSum_of_summable_integral_norm {E ι : Type*} [NormedAddCommGroup E]
+    [Countable ι] {G : ι → α → E} {g : α → E} (hG : ∀ n, Integrable (G n) μ)
     (hsum : Summable fun n ↦ ∫ x, ‖G n x‖ ∂μ) (hg : ∀ᵐ x ∂μ, HasSum (fun n ↦ G n x) (g x)) :
     Integrable g μ := by
   have hmeas : AEStronglyMeasurable g μ :=
