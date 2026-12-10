@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Homology.TotalComplex
 public import Mathlib.CategoryTheory.GradedObject.Monoidal
 public import TauCeti.Algebra.Homology.ComplexShape.Signs
 public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Basic
-public import TauCeti.Algebra.Homology.Embedding.UpNatAdd
+public import TauCeti.Algebra.Homology.Embedding.UpAdd
 public import TauCeti.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.CategoryTheory.Limits.Shapes.Products
 
@@ -49,7 +49,7 @@ an induction on the degree compares the homology sequences of these short exact 
 * `HomologicalComplex₂.isIso_totalCoaugmentation_single`: the total complex of a bicomplex with a
   single column is that column.
 * `HomologicalComplex₂.rowsSuccUpShortComplex`: the degreewise split short exact sequence
-  `Tot (rowsSuccUp K)` extended along `embeddingUpNatAdd 1`, followed by `Tot K ⟶ row 0`.
+  `Tot (rowsSuccUp K)` extended along `embeddingUpAdd 1`, followed by `Tot K ⟶ row 0`.
   This reindexes with unchanged differential and zero in degree `0`.
 * `HomologicalComplex₂.quasiIso_total_map_of_rows_up`: a map of bicomplexes which is a
   quasi-isomorphism on every row induces a quasi-isomorphism of total complexes.
@@ -184,7 +184,7 @@ end HomologicalComplex₂
 Let `φ : K ⟶ L` be a map of first-quadrant bicomplexes with cohomological differentials in an
 abelian category which is a quasi-isomorphism on every row. The rows `≥ 1` span a subcomplex of the
 total complex: the total complex of the rows `≥ 1`, reindexed and placed one degree higher. The
-quotient is row `0`. Extending `Tot K⁺` along `embeddingUpNatAdd 1` reindexes it with
+quotient is row `0`. Extending `Tot K⁺` along `embeddingUpAdd 1` reindexes it with
 unchanged differential and zero in degree `0`. The resulting short exact sequence with middle
 term `Tot K` and quotient row `0` is split in each degree and natural in `φ`, and the reindexed
 bicomplex `K⁺` again satisfies the hypothesis. Comparing the homology sequences shows, by induction
@@ -195,7 +195,7 @@ five lemma needs in degree `Q - 1`. -/
 namespace HomologicalComplex₂
 
 open HomologicalComplex
-open ComplexShape (embeddingUpNatAdd embeddingUpNatAdd_f)
+open ComplexShape (embeddingUpAdd embeddingUpAdd_f)
 
 section Preadditive
 
@@ -270,21 +270,21 @@ section HasZeroObject
 variable [HasZeroObject C]
 
 /-- The inclusion into the total complex of the total complex of the rows `≥ 1`, extended along
-`embeddingUpNatAdd 1`: reindexed one degree higher with unchanged differential and zero in
+`embeddingUpAdd 1`: reindexed one degree higher with unchanged differential and zero in
 degree `0`. -/
 def rowsSuccUpι :
-    ((rowsSuccUp K).total (ComplexShape.up ℕ)).extend (embeddingUpNatAdd 1) ⟶
+    ((rowsSuccUp K).total (ComplexShape.up ℕ)).extend (embeddingUpAdd 1) ⟶
       K.total (ComplexShape.up ℕ) where
   f n := match n with
     | 0 => 0
-    | n + 1 => (((rowsSuccUp K).total (ComplexShape.up ℕ)).extendXIso (embeddingUpNatAdd 1)
-        (embeddingUpNatAdd_f 1 n)).hom ≫ rowsSuccUpιX K n
+    | n + 1 => (((rowsSuccUp K).total (ComplexShape.up ℕ)).extendXIso (embeddingUpAdd 1)
+        (embeddingUpAdd_f 1 n)).hom ≫ rowsSuccUpιX K n
   comm' := by
     rintro n _ rfl
     rcases n with _ | n
     · exact (isZero_extend_X _ _ 0 fun i ↦ by simp).eq_of_src _ _
     · dsimp only
-      rw [extend_d_eq _ _ (embeddingUpNatAdd_f 1 n) (embeddingUpNatAdd_f 1 (n + 1))]
+      rw [extend_d_eq _ _ (embeddingUpAdd_f 1 n) (embeddingUpAdd_f 1 (n + 1))]
       simp only [Category.assoc, Iso.inv_hom_id_assoc, rowsSuccUpιX_comm]
 
 /-- The inclusion of the rows `≥ 1` sends the summand `(K.X p).X (q + 1)` of the total complex of
@@ -292,8 +292,8 @@ def rowsSuccUpι :
 @[reassoc (attr := simp)]
 lemma ιTotal_rowsSuccUpι_f (p q n : ℕ) (h) :
     (rowsSuccUp K).ιTotal (ComplexShape.up ℕ) p q n h ≫
-        (((rowsSuccUp K).total (ComplexShape.up ℕ)).extendXIso (embeddingUpNatAdd 1)
-          (embeddingUpNatAdd_f 1 n)).inv ≫ (rowsSuccUpι K).f (n + 1) =
+        (((rowsSuccUp K).total (ComplexShape.up ℕ)).extendXIso (embeddingUpAdd 1)
+          (embeddingUpAdd_f 1 n)).inv ≫ (rowsSuccUpι K).f (n + 1) =
       K.ιTotal (ComplexShape.up ℕ) p (q + 1) (n + 1) (by simp at h ⊢; omega) := by
   simp [rowsSuccUpι]
 
@@ -385,12 +385,12 @@ lemma rowsSuccUpι_rowZeroUpπ : rowsSuccUpι K ≫ rowZeroUpπ K = 0 := by
   ext (_ | n)
   · exact (isZero_extend_X _ _ 0 fun _ ↦ by simp).eq_of_src _ _
   · rw [← cancel_epi (((rowsSuccUp K).total (ComplexShape.up ℕ)).extendXIso
-      (embeddingUpNatAdd 1) (embeddingUpNatAdd_f 1 n)).inv]
+      (embeddingUpAdd 1) (embeddingUpAdd_f 1 n)).inv]
     refine total.hom_ext _ fun p q h ↦ ?_
     simp
 
 /-- The short complex with middle term `Tot K`, quotient row `0`, and subcomplex
-`Tot (rowsSuccUp K)` extended along `embeddingUpNatAdd 1`, reindexed with unchanged differential
+`Tot (rowsSuccUp K)` extended along `embeddingUpAdd 1`, reindexed with unchanged differential
 and zero in degree `0`. It is an abbreviation so that its objects are reducibly those of `K`. -/
 abbrev rowsSuccUpShortComplex : ShortComplex (HomologicalComplex C (ComplexShape.up ℕ)) :=
   ShortComplex.mk (rowsSuccUpι K) (rowZeroUpπ K) (rowsSuccUpι_rowZeroUpπ K)
@@ -416,7 +416,7 @@ private def rowsSuccUpShortComplexXSplitting (n : ℕ) :
         simp }
   | n + 1 =>
     { r := rowsSuccUpDropX K n ≫ (((rowsSuccUp K).total (ComplexShape.up ℕ)).extendXIso
-        (embeddingUpNatAdd 1) (embeddingUpNatAdd_f 1 n)).inv
+        (embeddingUpAdd 1) (embeddingUpAdd_f 1 n)).inv
       s := K.ιTotal (ComplexShape.up ℕ) (n + 1) 0 (n + 1) rfl
       f_r := by simp [rowsSuccUpι]
       s_g := by simp
@@ -471,7 +471,7 @@ lemma rowZeroUpπ_naturality :
 /-- The map of short complexes induced by `φ`. -/
 private def rowsSuccUpShortComplexMap :
     rowsSuccUpShortComplex K ⟶ rowsSuccUpShortComplex L where
-  τ₁ := extendMap (total.map (rowsSuccUpMap φ) (ComplexShape.up ℕ)) (embeddingUpNatAdd 1)
+  τ₁ := extendMap (total.map (rowsSuccUpMap φ) (ComplexShape.up ℕ)) (embeddingUpAdd 1)
   τ₂ := total.map φ (ComplexShape.up ℕ)
   τ₃ := ((eval C (ComplexShape.up ℕ) 0).mapHomologicalComplex _).map φ
   comm₁₂ := by
@@ -479,14 +479,14 @@ private def rowsSuccUpShortComplexMap :
     rcases n with _ | n
     · exact (isZero_extend_X _ _ 0 fun _ ↦ by simp).eq_of_src _ _
     · simp only [HomologicalComplex.comp_f, rowsSuccUpι,
-        extendMap_f _ (embeddingUpNatAdd 1) (embeddingUpNatAdd_f 1 n), Category.assoc,
+        extendMap_f _ (embeddingUpAdd 1) (embeddingUpAdd_f 1 n), Category.assoc,
         Iso.inv_hom_id_assoc, rowsSuccUpιX_naturality]
   comm₂₃ := rowZeroUpπ_naturality φ
 
 /-- The inclusion of the rows `≥ 1` into the total complex is natural. -/
 @[reassoc]
 lemma rowsSuccUpι_naturality :
-    extendMap (total.map (rowsSuccUpMap φ) (ComplexShape.up ℕ)) (embeddingUpNatAdd 1) ≫
+    extendMap (total.map (rowsSuccUpMap φ) (ComplexShape.up ℕ)) (embeddingUpAdd 1) ≫
         rowsSuccUpι L = rowsSuccUpι K ≫ total.map φ (ComplexShape.up ℕ) :=
   (rowsSuccUpShortComplexMap φ).comm₁₂
 
@@ -518,7 +518,7 @@ end RowCoaugmentation
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
 
-/-- The short complex with subcomplex `Tot (rowsSuccUp K)` extended along `embeddingUpNatAdd 1`,
+/-- The short complex with subcomplex `Tot (rowsSuccUp K)` extended along `embeddingUpAdd 1`,
 middle term `Tot K`, and quotient row `0` is short exact and split in each degree. The extension
 reindexes with unchanged differential and zero in degree `0`. -/
 lemma rowsSuccUpShortComplex_shortExact
@@ -563,14 +563,14 @@ private lemma total_map_up_aux (Q : ℕ) :
         · exact isIso_homologyMap_extendMap_of_forall_ne _ fun _ ↦ by simp
         · have := ih₁ m (by omega)
           rw [← quasiIsoAt_iff_isIso_homologyMap] at this ⊢
-          exact (quasiIsoAt_extendMap_iff _ (embeddingUpNatAdd 1) (embeddingUpNatAdd_f 1 m)).2
+          exact (quasiIsoAt_extendMap_iff _ (embeddingUpAdd 1) (embeddingUpAdd_f 1 m)).2
             this
       · rintro k rfl
-        exact (mono_homologyMap_extendMap_iff _ (embeddingUpNatAdd_f 1 m)).2 (hmono m (by omega))
+        exact (mono_homologyMap_extendMap_iff _ (embeddingUpAdd_f 1 m)).2 (hmono m (by omega))
     · exact mono_homologyMap_τ₂ (rowsSuccUpShortComplexMap φ)
         (rowsSuccUpShortComplex_shortExact K) (rowsSuccUpShortComplex_shortExact L) (Q + 1)
         (fun _ _ ↦ inferInstance)
-        ((mono_homologyMap_extendMap_iff _ (embeddingUpNatAdd_f 1 Q)).2 ih₂) inferInstance
+        ((mono_homologyMap_extendMap_iff _ (embeddingUpAdd_f 1 Q)).2 ih₂) inferInstance
 
 variable {K L : HomologicalComplex₂ C (ComplexShape.up ℕ) (ComplexShape.up ℕ)} (φ : K ⟶ L)
 
