@@ -170,11 +170,9 @@ theorem formalComparison_unit_hom (I : S.couponSignature.Interpretation C)
     (H : C ⥤ D) [H.Monoidal] :
     (formalComparison I H (.unit : RigidObject S.Color)).hom =
       CategoryTheory.Functor.OplaxMonoidal.η (I.ribbonEvaluation ⋙ H) := by
-  dsimp only [formalComparison]
-  have he := congrArg Iso.hom
-    (RigidObject.evalIso_unit (colorComparison I H))
+  have he := congrArg Iso.hom (RigidObject.evalIso_unit (colorComparison I H))
   simp only [Iso.refl_hom] at he
-  exact (Iso.trans_hom _ _).trans
+  exact (formalComparison_hom I H .unit).trans
     ((congrArg₂ (· ≫ ·)
       (DualitySignature.FreeRigid.mapWordIso_unit_hom (I.ribbonEvaluation ⋙ H)) he).trans
         (Category.comp_id _))
@@ -187,10 +185,9 @@ theorem formalComparison_tensor_hom (I : S.couponSignature.Interpretation C)
       CategoryTheory.Functor.OplaxMonoidal.δ (I.ribbonEvaluation ⋙ H)
         (⟨X⟩ : S.toDualitySignature.FreeRigid) (⟨Y⟩ : S.toDualitySignature.FreeRigid) ≫
           ((formalComparison I H X).hom ⊗ₘ (formalComparison I H Y).hom) := by
-  dsimp only [formalComparison]
   have he := (congrArg Iso.hom
     (RigidObject.evalIso_tensor (colorComparison I H) X Y)).trans (tensorIso_hom _ _)
-  refine (Iso.trans_hom _ _).trans
+  refine (formalComparison_hom I H (X.tensor Y)).trans
     ((congrArg₂ (· ≫ ·)
       (DualitySignature.FreeRigid.mapWordIso_tensor_hom (I.ribbonEvaluation ⋙ H) X Y)
       he).trans ?_)
@@ -199,14 +196,9 @@ theorem formalComparison_tensor_hom (I : S.couponSignature.Interpretation C)
     (DualitySignature.FreeRigid.mapWordIso (I.ribbonEvaluation ⋙ H) Y).hom
     (RigidObject.evalIso (colorComparison I H) X).hom
     (RigidObject.evalIso (colorComparison I H) Y).hom
-  have hh := congrArg₂ (· ⊗ₘ ·)
-    (Iso.trans_hom
-      (DualitySignature.FreeRigid.mapWordIso (I.ribbonEvaluation ⋙ H) X)
-      (RigidObject.evalIso (colorComparison I H) X)).symm
-    (Iso.trans_hom
-      (DualitySignature.FreeRigid.mapWordIso (I.ribbonEvaluation ⋙ H) Y)
-      (RigidObject.evalIso (colorComparison I H) Y)).symm
-  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (ht.trans hh))
+  exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·)
+    (ht.trans (congrArg₂ (· ⊗ₘ ·) (formalComparison_hom I H X).symm
+      (formalComparison_hom I H Y).symm)))
 
 private theorem comparisonColorExtension (I : S.couponSignature.Interpretation C)
     (H : C ⥤ D) [H.Monoidal] (X : RigidObject S.Color) :
