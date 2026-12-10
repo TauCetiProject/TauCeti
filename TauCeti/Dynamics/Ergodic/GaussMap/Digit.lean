@@ -7,31 +7,43 @@ module
 
 public import Mathlib.Algebra.ContinuedFractions.Computation.Basic
 public import TauCeti.Dynamics.Ergodic.GaussMap
+import Mathlib.Algebra.ContinuedFractions.Computation.Approximations
+import Mathlib.Algebra.ContinuedFractions.Computation.TerminatesIffRat
 import TauCeti.Algebra.ContinuedFractions.Euclidean
 import TauCeti.NumberTheory.Real.Irrational
 
 /-!
 # The digits of the Gauss map
 
-The digit `n` of a real number `x` is `gaussDigit x n = ⌊(T^[n] x)⁻¹⌋₊`, where `T` is the
-Gauss map `x ↦ Int.fract x⁻¹`. The digits are indexed from zero. On an irrational `x ∈ [0, 1]`
-each digit is positive, and digit `n` is the partial denominator `n` of Mathlib's continued
-fraction `GenContFract.of x`. Lean's total inverse gives `⌊0⁻¹⌋₊ = 0`, so a digit at an iterate
-equal to `0` is `0`.
+The digit `n` of a real number `x` is `Real.gaussDigit x n = ⌊(T^[n] x)⁻¹⌋₊`, where `T` is the
+Gauss map `x ↦ Int.fract x⁻¹`. The digits are indexed from zero. Lean's total inverse gives
+`⌊0⁻¹⌋₊ = 0`, so a digit at an iterate equal to `0` is `0`. For each real `v`, the partial
+denominator `n` of Mathlib's continued fraction `GenContFract.of v` is `none` when the digit `n`
+of `Int.fract v` is `0`, and is that digit otherwise. On an irrational `x ∈ [0, 1]` each digit is
+positive.
 
 ## Main definitions
 
-* `TauCeti.gaussDigit`: the digit `⌊(T^[n] x)⁻¹⌋₊` of `x` at the index `n`.
+* `Real.gaussDigit`: the digit `⌊(T^[n] x)⁻¹⌋₊` of `x` at the index `n`.
 
 ## Main statements
 
-* `TauCeti.gaussDigit_zero`: digit `0` of `x` is `⌊x⁻¹⌋₊`.
-* `TauCeti.gaussDigit_gaussMap`: digit `n` of `T x` is digit `n + 1` of `x`.
-* `Irrational.gaussDigit_pos`: on an irrational `x ∈ [0, 1]`, each digit is positive.
+* `Real.gaussDigit_zero`: digit `0` of `x` is `⌊x⁻¹⌋₊`.
+* `Real.gaussDigit_zero_left`: each digit of `0` is `0`.
+* `Real.gaussDigit_gaussMap`: digit `n` of `T x` is digit `n + 1` of `x`.
+* `Real.measurable_gaussDigit`: each digit is a measurable function of `x`.
+* `Real.gaussDigit_pos_iff`: digit `n` of `x` is positive if and only if `T^[n] x ∈ (0, 1]`.
+* `Real.of_partDens_get?_eq_ite_gaussDigit`: for each real `v`, the partial denominator `n` of
+  `GenContFract.of v` is `none` if the digit `n` of `Int.fract v` is `0`, and is `some` of this
+  digit otherwise.
+* `Real.of_partDens_get?_eq_some_gaussDigit_fract`, `Real.of_partDens_get?_eq_some_gaussDigit`:
+  before the continued fraction of `v` terminates, its partial denominator `n` is `some` of the
+  digit `n` of `Int.fract v`, and of `v` itself for `v ∈ [0, 1)`.
 * `Irrational.partDens_get?_eq_some_gaussDigit_fract`: for each irrational `v`, the partial
   denominator `n` of `GenContFract.of v` is `some` of the digit `n` of `Int.fract v`.
 * `Irrational.partDens_get?_eq_some_gaussDigit`: for an irrational `x ∈ [0, 1]`, the partial
   denominator `n` of `GenContFract.of x` is `some` of the digit `n` of `x`.
+* `Irrational.gaussDigit_pos`: on an irrational `x ∈ [0, 1]`, each digit is positive.
 
 ## References
 
@@ -42,8 +54,9 @@ equal to `0` is `0`.
 public section
 
 open GenContFract (of)
+open TauCeti
 
-namespace TauCeti
+namespace Real
 
 /-- The digit `n` of `x` for the Gauss map: the natural floor of `(gaussMap^[n] x)⁻¹`. The
 digits are indexed from zero. -/
@@ -58,43 +71,94 @@ theorem gaussDigit_def (x : ℝ) (n : ℕ) : gaussDigit x n = ⌊((gaussMap^[n])
 theorem gaussDigit_zero (x : ℝ) : gaussDigit x 0 = ⌊x⁻¹⌋₊ := by
   rw [gaussDigit_def, Function.iterate_zero_apply]
 
+/-- Each digit of `0` is `0`. -/
+@[simp]
+theorem gaussDigit_zero_left (n : ℕ) : gaussDigit 0 n = 0 := by
+  rw [gaussDigit_def, Function.iterate_fixed gaussMap_zero, inv_zero, Nat.floor_zero]
+
 /-- Digit `n` of `gaussMap x` is digit `n + 1` of `x`. -/
+@[simp]
 theorem gaussDigit_gaussMap (x : ℝ) (n : ℕ) : gaussDigit (gaussMap x) n = gaussDigit x (n + 1) := by
   rw [gaussDigit_def, gaussDigit_def, Function.iterate_succ_apply]
 
-/-- On an irrational `x ∈ [0, 1]`, each digit is positive. -/
-theorem _root_.Irrational.gaussDigit_pos {x : ℝ} (hx : Irrational x) (h0 : 0 ≤ x) (h1 : x ≤ 1)
-    (n : ℕ) : 0 < gaussDigit x n := by
-  induction n generalizing x with
-  | zero =>
-    rw [gaussDigit_zero, Nat.floor_pos]
-    exact (one_le_inv₀ (h0.lt_of_ne hx.ne_zero.symm)).2 h1
-  | succ n ih =>
-    rw [← gaussDigit_gaussMap]
-    exact ih hx.gaussMap (gaussMap_mem_Ico x).1 (gaussMap_mem_Ico x).2.le
+/-- Each digit is a Borel measurable function of `x`. -/
+@[fun_prop]
+theorem measurable_gaussDigit (n : ℕ) : Measurable (fun x : ℝ => gaussDigit x n) :=
+  (measurable_inv.comp (measurable_gaussMap.iterate n)).nat_floor
 
-/-- For an irrational `v`, the partial denominator `n` of `GenContFract.of v` is `some` of the
-digit `n` of `Int.fract v`. The proof adapts the proof of
-`GenContFract.of_partDens_get?_eq_tail_euclidQuotients` and uses the same recurrence
+/-- Digit `n` of `x` is positive if and only if `gaussMap^[n] x ∈ (0, 1]`. -/
+theorem gaussDigit_pos_iff (x : ℝ) (n : ℕ) :
+    0 < gaussDigit x n ↔ (gaussMap^[n]) x ∈ Set.Ioc (0 : ℝ) 1 := by
+  rw [gaussDigit_def, Nat.floor_pos, one_le_inv_iff₀, Set.mem_Ioc]
+
+/-- For each real `v`, the partial denominator `n` of `GenContFract.of v` is `none` if the
+digit `n` of `Int.fract v` is `0`, and is `some` of this digit otherwise. The proof adapts the
+proof of `GenContFract.of_partDens_get?_eq_tail_euclidQuotients` and uses the same recurrence
 `GenContFract.of_partDens_get?_succ`. -/
-theorem _root_.Irrational.partDens_get?_eq_some_gaussDigit_fract {v : ℝ} (hv : Irrational v)
-    (n : ℕ) : (of v).partDens.get? n = some (gaussDigit (Int.fract v) n : ℝ) := by
+theorem of_partDens_get?_eq_ite_gaussDigit (v : ℝ) (n : ℕ) :
+    (of v).partDens.get? n =
+      if gaussDigit (Int.fract v) n = 0 then none else some (gaussDigit (Int.fract v) n : ℝ) := by
   induction n generalizing v with
   | zero =>
-    rw [GenContFract.of_partDens_get?_zero hv.fract.ne_zero, gaussDigit_zero,
-      natCast_floor_eq_intCast_floor (inv_nonneg.2 (Int.fract_nonneg v))]
+    rcases eq_or_ne (Int.fract v) 0 with h | h
+    · have hv : v = (⌊v⌋ : ℝ) := by
+        rw [← sub_eq_zero, Int.self_sub_floor, h]
+      rw [h, gaussDigit_zero_left, ite_eq_left rfl, GenContFract.partDen_none_iff_s_none, hv,
+        GenContFract.of_s_of_int, Stream'.Seq.get?_nil]
+    · have h1 : 1 ≤ (Int.fract v)⁻¹ :=
+        (one_le_inv₀ ((Int.fract_nonneg v).lt_of_ne h.symm)).2 (Int.fract_lt_one v).le
+      have hd : gaussDigit (Int.fract v) 0 ≠ 0 := by
+        rw [gaussDigit_zero]
+        exact (Nat.floor_pos.2 h1).ne'
+      rw [ite_eq_right hd, GenContFract.of_partDens_get?_zero h, gaussDigit_zero,
+        natCast_floor_eq_intCast_floor (inv_nonneg.2 (Int.fract_nonneg v))]
   | succ n ih =>
-    rw [GenContFract.of_partDens_get?_succ, ih hv.fract.inv, ← gaussMap_apply,
-      gaussDigit_gaussMap]
+    rw [GenContFract.of_partDens_get?_succ, ih, ← gaussMap_apply, gaussDigit_gaussMap]
+
+/-- If the continued fraction of `v` has not terminated at `n`, its partial denominator `n` is
+`some` of the digit `n` of `Int.fract v`. -/
+theorem of_partDens_get?_eq_some_gaussDigit_fract {v : ℝ} {n : ℕ}
+    (h : ¬ (of v).TerminatedAt n) :
+    (of v).partDens.get? n = some (gaussDigit (Int.fract v) n : ℝ) := by
+  have hn := of_partDens_get?_eq_ite_gaussDigit v n
+  split_ifs at hn
+  · exact absurd (GenContFract.terminatedAt_iff_partDen_none.2 hn) h
+  · exact hn
+
+/-- For `x ∈ [0, 1)`, if the continued fraction of `x` has not terminated at `n`, its partial
+denominator `n` is `some` of the digit `n` of `x`. -/
+theorem of_partDens_get?_eq_some_gaussDigit {x : ℝ} {n : ℕ} (hx : x ∈ Set.Ico (0 : ℝ) 1)
+    (h : ¬ (of x).TerminatedAt n) : (of x).partDens.get? n = some (gaussDigit x n : ℝ) := by
+  rw [of_partDens_get?_eq_some_gaussDigit_fract h, Int.fract_eq_self.2 hx]
+
+end Real
+
+open Real
+
+/-- For an irrational `v`, the partial denominator `n` of `GenContFract.of v` is `some` of the
+digit `n` of `Int.fract v`. -/
+theorem Irrational.partDens_get?_eq_some_gaussDigit_fract {v : ℝ} (hv : Irrational v)
+    (n : ℕ) : (of v).partDens.get? n = some (gaussDigit (Int.fract v) n : ℝ) :=
+  of_partDens_get?_eq_some_gaussDigit_fract fun h => by
+    obtain ⟨q, rfl⟩ := (GenContFract.terminates_iff_rat v).1 ⟨n, h⟩
+    exact q.not_irrational hv
 
 /-- For an irrational `x ∈ [0, 1]`, the partial denominator `n` of `GenContFract.of x` is `some`
 of the digit `n` of `x`. -/
-theorem _root_.Irrational.partDens_get?_eq_some_gaussDigit {x : ℝ} (hx : Irrational x)
+theorem Irrational.partDens_get?_eq_some_gaussDigit {x : ℝ} (hx : Irrational x)
     (h0 : 0 ≤ x) (h1 : x ≤ 1) (n : ℕ) : (of x).partDens.get? n = some (gaussDigit x n : ℝ) := by
   rw [hx.partDens_get?_eq_some_gaussDigit_fract,
     Int.fract_eq_self.2 ⟨h0, h1.lt_of_ne hx.ne_one⟩]
 
+/-- On an irrational `x ∈ [0, 1]`, each digit is positive. -/
+theorem Irrational.gaussDigit_pos {x : ℝ} (hx : Irrational x) (h0 : 0 ≤ x) (h1 : x ≤ 1)
+    (n : ℕ) : 0 < gaussDigit x n :=
+  Nat.one_le_cast.1
+    (GenContFract.of_one_le_get?_partDen (hx.partDens_get?_eq_some_gaussDigit h0 h1 n))
+
 /-! ### Examples -/
+
+namespace TauCeti
 
 /-- The Gauss map sends `1 / 2` to `0`. -/
 private theorem gaussMap_inv_two : gaussMap 2⁻¹ = 0 := by
@@ -106,21 +170,27 @@ private theorem gaussMap_two_div_three : gaussMap (2 / 3) = 2⁻¹ := by
   norm_num at h ⊢
   exact h
 
-example : gaussDigit 2⁻¹ 0 = 2 := by
-  rw [gaussDigit_zero, inv_inv, Nat.floor_ofNat]
+/-- Digit `0` of `1 / 2` is `2`. -/
+private theorem gaussDigit_inv_two_zero : gaussDigit 2⁻¹ 0 = 2 := by
+  simp
+
+example : gaussDigit 2⁻¹ 0 = 2 :=
+  gaussDigit_inv_two_zero
 
 example : gaussDigit 2⁻¹ 1 = 0 := by
-  rw [← gaussDigit_gaussMap, gaussMap_inv_two, gaussDigit_zero, inv_zero, Nat.floor_zero]
+  rw [← gaussDigit_gaussMap, gaussMap_inv_two]
+  simp
 
 example : gaussDigit (2 / 3) 0 = 1 := by
   rw [gaussDigit_zero, inv_div, Nat.floor_eq_iff (by norm_num)]
   norm_num
 
 example : gaussDigit (2 / 3) 1 = 2 := by
-  rw [← gaussDigit_gaussMap, gaussMap_two_div_three, gaussDigit_zero, inv_inv, Nat.floor_ofNat]
+  rw [← gaussDigit_gaussMap, gaussMap_two_div_three]
+  exact gaussDigit_inv_two_zero
 
 example : gaussDigit (2 / 3) 2 = 0 := by
-  rw [← gaussDigit_gaussMap, gaussMap_two_div_three, ← gaussDigit_gaussMap, gaussMap_inv_two,
-    gaussDigit_zero, inv_zero, Nat.floor_zero]
+  rw [← gaussDigit_gaussMap, gaussMap_two_div_three, ← gaussDigit_gaussMap, gaussMap_inv_two]
+  simp
 
 end TauCeti

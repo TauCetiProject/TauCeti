@@ -26,7 +26,8 @@ For an irrational real number `θ`, the only integer solution of `a + b * θ = 0
 `a = b = 0` (`Irrational.intCast_add_mul_eq_zero_iff`), and for nonzero `c` the multiple `c * θ`
 is not an integer multiple of `c` (`Irrational.intCast_mul_ne_mul`). The natural multiples
 `n * θ` have pairwise distinct fractional parts (`Irrational.injective_fract_natCast_mul`), and
-the fractional part of `θ` is irrational (`Irrational.fract`).
+a real number is irrational if and only if its fractional part is irrational
+(`irrational_fract_iff`, `Irrational.fract`).
 
 If `θ₁` or `θ₂` is irrational, an integer matrix of nonzero determinant cannot send `(θ₁, θ₂)`
 into `ℚ²`: for `j ≠ 0` and `a d - b c ≠ 0`, `j (a θ₁ + b θ₂)` and `j (c θ₁ + d θ₂)` are not both
@@ -42,6 +43,8 @@ twists of the powers and finite-cover pullbacks of a flat line over a torus with
   integer `k`.
 * `Irrational.injective_fract_natCast_mul`: for irrational `α` the fractional parts of the
   multiples `n * α`, `n : ℕ`, are pairwise distinct.
+* `irrational_fract_iff`: a real number is irrational if and only if its fractional part is
+  irrational.
 * `Irrational.fract`: the fractional part of an irrational real number is irrational.
 * `TauCeti.irrational_rpow_one_quarter_sq_iff`: for `0 ≤ x`,
   `Irrational ((x ^ (1 / 4 : ℝ)) ^ 2) ↔ Irrational √x`.
@@ -172,9 +175,13 @@ theorem injective_fract_natCast_mul {α : ℝ} (hα : Irrational α) :
   rw [eq_div_iff hne, ← hz]
   ring
 
-/-- The fractional part of an irrational real number is irrational. -/
-theorem fract {x : ℝ} (hx : Irrational x) : Irrational (Int.fract x) := by
+/-- The fractional part of a real number is irrational if and only if the number is irrational. -/
+theorem _root_.irrational_fract_iff {x : ℝ} : Irrational (Int.fract x) ↔ Irrational x := by
   rw [← Int.self_sub_floor]
-  exact hx.sub_intCast _
+  exact irrational_sub_intCast_iff
+
+/-- The fractional part of an irrational real number is irrational. -/
+theorem fract {x : ℝ} (hx : Irrational x) : Irrational (Int.fract x) :=
+  irrational_fract_iff.2 hx
 
 end Irrational
