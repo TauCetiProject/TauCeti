@@ -28,6 +28,8 @@ by pre-composition.
   transformation from the points functor of `K` to the points functor of `H`.
 * `CommHopfAlgCat.Hom.mapPointsFunctor_comp_app_apply`: pointwise contravariance under composition
   of coordinate morphisms.
+* `BialgHom.mapDomain_extendPoint`: a morphism of groups commutes with extending ground-ring-valued
+  points.
 * `TauCeti.CommHopfAlgCat.pointsFunctor`: the contravariant functor
   `(CommHopfAlgCat R)ᵒᵖ ⥤ CommAlgCat R ⥤ GrpCat`.
 * `CommHopfAlgCat.grpObj`: the underlying object of the represented group object.
@@ -219,6 +221,20 @@ lemma _root_.CommHopfAlgCat.Hom.mapPointsFunctor_naturality_apply
     HopfAlgebra.mapPoints (H := H) χ ((mapPointsFunctor φ).app A f) =
       (mapPointsFunctor φ).app B (HopfAlgebra.mapPoints (H := K) χ f) := by
   exact DFunLike.congr_fun (BialgHom.mapValue_mapDomain φ.hom χ.hom).symm f
+
+/-- A morphism `φ : G ⟶ G'` of affine groups with coordinate map `φ` commutes with extending
+ground-ring-valued points: `φ(g_A) = φ(g)_A` for an `R`-point `g` of `G`. -/
+-- Not `@[simp]`: `simp` never matches its left-hand side (the carrier `points A` is reduced first);
+-- use it by name.
+theorem _root_.BialgHom.mapDomain_extendPoint {H H' : Type*} [Semiring H]
+    [Semiring H'] [_root_.HopfAlgebra R H] [_root_.HopfAlgebra R H'] (φ : H' →ₐc[R] H)
+    (A : CommAlgCat R) (g : TauCeti.HopfAlgebra.points (R := R) (H := H) (CommAlgCat.of R R)) :
+    φ.mapDomain (TauCeti.HopfAlgebra.extendPoint H A g) =
+      TauCeti.HopfAlgebra.extendPoint H' A (φ.mapDomain g) := by
+  -- Both sides are post- and precomposition, which commute.
+  rw [TauCeti.HopfAlgebra.extendPoint_apply, TauCeti.HopfAlgebra.extendPoint_apply,
+    ← AlgHom.mapValue_apply, ← AlgHom.mapValue_apply]
+  exact DFunLike.congr_fun (φ.mapValue_mapDomain (Algebra.ofId R A)) g
 
 /-- Pre-composition with a surjective coordinate morphism is injective on points. -/
 lemma _root_.CommHopfAlgCat.Hom.mapPointsFunctor_app_injective_of_surjective
