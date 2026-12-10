@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordin
 import Mathlib.LinearAlgebra.BilinearForm.DualLattice
 import TauCeti.Algebra.Module.Lattice
 import TauCeti.LinearAlgebra.BilinearForm.Dual.Lattice
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice.Basic
 import TauCeti.NumberTheory.NumberField.Discriminant.TraceDual.Bound
 import TauCeti.NumberTheory.NumberField.Discriminant.TraceDual.Pairing
 import TauCeti.RingTheory.DedekindDomain.Different.Basic
