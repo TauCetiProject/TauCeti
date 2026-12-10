@@ -539,15 +539,13 @@ private theorem oriented_of_k_zero_ge_four_source_entry (h : B.IsSkewSymmetrizer
           · exact Or.inr ((h'.diagram.edge_def k (v b)).mp (hsrc b hb_adj)).le
         · have hk0' : h'.diagram.entry (v 0) (v b) = 0 := hv.entry_eq_zero_of_not_consecutive
             (fun heq ↦ hb_adj (Or.inl (by simpa using heq)))
-            (fun heq ↦ hb_adj (Or.inr (Fin.ext (by
-              have := (Fin.add_one_eq_zero_iff b).mp (by simpa using heq.symm)
-              simp only [Fin.val_last]; omega))))
+            (fun heq ↦ hb_adj (Or.inr ((eq_neg_of_add_eq_zero_left heq.symm).trans
+              Fin.neg_one_eq_last)))
           exact h'.diagram.mutation_entry_of_eq_zero (hv0 ▸ hv.injective.ne ha)
             (hv0 ▸ hv.injective.ne hb) (Or.inr (by simpa [hv0] using hk0'))
       · have hk0' : h'.diagram.entry (v a) (v 0) = 0 := hv.entry_eq_zero_of_not_consecutive
-          (fun heq ↦ ha_adj (Or.inr (Fin.ext (by
-            have := (Fin.add_one_eq_zero_iff a).mp (by simpa using heq.symm)
-            simp only [Fin.val_last]; omega))))
+          (fun heq ↦ ha_adj (Or.inr ((eq_neg_of_add_eq_zero_left heq.symm).trans
+            Fin.neg_one_eq_last)))
           (fun heq ↦ ha_adj (Or.inl (by simpa using heq)))
         exact h'.diagram.mutation_entry_of_eq_zero (hv0 ▸ hv.injective.ne ha)
           (hv0 ▸ hv.injective.ne hb) (Or.inl (by simpa [hv0] using hk0'))
@@ -586,9 +584,7 @@ private theorem oriented_of_k_zero_ge_four_entry_eq (h : B.IsSkewSymmetrizer s) 
   have hk0 (c : Fin n) (hc1 : c.succ ≠ 1) (hcl : c.succ ≠ Fin.last n) :
       h'.diagram.entry (v c.succ) k = 0 := by
     have hk0' : h'.diagram.entry (v c.succ) (v 0) = 0 := hv.entry_eq_zero_of_not_consecutive
-      (fun heq ↦ hcl (Fin.ext (by
-        have := (Fin.add_one_eq_zero_iff c.succ).mp (by simpa using heq.symm)
-        simp only [Fin.val_last]; omega)))
+      (fun heq ↦ hcl ((eq_neg_of_add_eq_zero_left heq.symm).trans Fin.neg_one_eq_last))
       (fun heq ↦ hc1 (by simpa using heq))
     simpa [hv0] using hk0'
   refine h'.diagram.mutation_entry_of_eq_zero (hv0 ▸ hv.injective.ne (Fin.succ_ne_zero a))
