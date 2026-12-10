@@ -163,6 +163,7 @@ theorem toConv_plethysm_zero : toConv (plethysm R Λ 0) = 1 := by
   exact mul_eq_left.mp h.symm
 
 /-- **The plethysm with `0` is the counit**: `f[0] = ε(f)`. -/
+@[simp]
 theorem plethysm_zero_apply (x : SymmetricFunction R) :
     plethysm R Λ 0 x = algebraMap R B (Coalgebra.counit x) := by
   rw [← ofConv_toConv (plethysm R Λ 0), toConv_plethysm_zero, AlgHom.convOne_apply]
