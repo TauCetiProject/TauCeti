@@ -126,7 +126,8 @@ theorem cond_congr_ae {μ : Measure Ω} {s t : Set Ω} (h : s =ᵐ[μ] t) :
 
 /-- The product of two conditional measures is the product of the restrictions, rescaled by the
 inverse masses of the conditioning events. No measurability, finiteness or s-finiteness is needed:
-when the restriction of `ν` is not s-finite both sides are the junk product `0`. -/
+when the restriction of `ν` to `t` is not s-finite, `ν t = ∞`, so the inverse mass `(ν t)⁻¹` is
+zero and both sides vanish. -/
 theorem cond_prod_cond (μ : Measure Ω) (ν : Measure β) (s : Set Ω) (t : Set β) :
     (μ[|s]).prod (ν[|t]) = (μ s)⁻¹ • (ν t)⁻¹ • (μ.restrict s).prod (ν.restrict t) := by
   by_cases hν : SFinite (ν.restrict t)

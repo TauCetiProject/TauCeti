@@ -689,7 +689,8 @@ theorem logarithmicEnergyRate_eq_zero_iff {V : ℝ → ℝ} {μ : ProbabilityMea
     le_iInf_iff, isMinOn_iff]
   simp
 
-/-- Centering the weighted energy at its minimum gives a good rate function. -/
+/-- For a lower semicontinuous potential whose confinement term tends to infinity at infinity,
+centering the weighted energy at its minimum gives a good rate function. -/
 theorem isGoodRateFunction_logarithmicEnergyRate {V : ℝ → ℝ} (hV : LowerSemicontinuous V)
     (hconf : Tendsto (logarithmicConfinement V) (cocompact ℝ) atTop) :
     IsGoodRateFunction (logarithmicEnergyRate V) := by
