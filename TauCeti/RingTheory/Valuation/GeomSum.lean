@@ -58,9 +58,12 @@ variable {R Γ₀ : Type*} [Ring R] [LinearOrderedCommMonoidWithZero Γ₀]
 has valuation at most `max (v (α - 1)) (v (d : R))`. -/
 theorem map_geom_sum_le_max (v : Valuation R Γ₀) {α : R} (hα : v α ≤ 1) (d : ℕ) :
     v (∑ i ∈ Finset.range d, α ^ i) ≤ max (v (α - 1)) (v (d : R)) := by
-  simpa only [sub_add_cancel] using
-    (v.map_add ((∑ i ∈ Finset.range d, α ^ i) - (d : R)) (d : R)).trans
-      (max_le_max (v.map_geom_sum_sub_natCast_le hα d) le_rfl)
+  have hsplit : ∑ i ∈ Finset.range d, α ^ i = (∑ i ∈ Finset.range d, (α ^ i - 1)) + (d : R) := by
+    simp
+  have hdiff : v (∑ i ∈ Finset.range d, (α ^ i - 1)) ≤ v (α - 1) :=
+    v.map_sum_le fun i _ ↦ v.map_pow_sub_one_le hα i
+  rw [hsplit]
+  exact (v.map_add _ _).trans (max_le_max hdiff le_rfl)
 
 /-- For a valuation `v` on a ring `R` and `α : R` with `v α ≤ 1`, the geometric sum of length
 `d ^ n` has valuation at most `max (v (α - 1)) (v (d : R)) ^ n`. -/

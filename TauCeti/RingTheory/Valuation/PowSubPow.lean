@@ -69,23 +69,25 @@ theorem map_pow_sub_one_le (v : Valuation R Γ₀) {x : R} (hx : v x ≤ 1) (n :
     v (x ^ n - 1) ≤ v (x - 1) := by
   simpa only [one_pow, mul_one] using v.map_pow_sub_pow_le (y := 1) hx v.map_one.le n
 
-/-- The geometric sum at `x` differs from its value at `1` by an element of
-valuation at most `v (x - 1)`, when `v x ≤ 1`. -/
-theorem map_geom_sum_sub_natCast_le (v : Valuation R Γ₀) {x : R} (hx : v x ≤ 1)
-    (n : ℕ) : v ((∑ i ∈ Finset.range n, x ^ i) - (n : R)) ≤ v (x - 1) := by
-  have hcast : (n : R) = ∑ _i ∈ Finset.range n, (1 : R) := by simp
-  rw [hcast, ← Finset.sum_sub_distrib]
-  exact v.map_sum_le fun i _ ↦ v.map_pow_sub_one_le hx i
-
 /-- **The distance from one of a power of a principal unit.** If `v x < v n`, raising `1 + x` to
 the `n`-th power multiplies its distance from one by `v n`. -/
 theorem map_one_add_pow_sub_one_of_lt (v : Valuation R Γ₀) {x : R} {n : ℕ}
     (hx : v x < v (n : R)) : v ((1 + x) ^ n - 1) = v (n : R) * v x := by
   have ha : v (1 + x) = 1 := v.map_one_add_of_lt (hx.trans_le (v.map_natCast_le_one n))
-  have hsum : v ((∑ i ∈ Finset.range n, (1 + x) ^ i) - (n : R)) < v (n : R) :=
-    (v.map_geom_sum_sub_natCast_le ha.le n).trans_lt (by simpa only [add_sub_cancel_left] using hx)
-  have hs : v (∑ i ∈ Finset.range n, (1 + x) ^ i) = v (n : R) := v.map_eq_of_sub_lt hsum
-  rw [← geom_sum_mul, add_sub_cancel_left, map_mul, hs]
+  -- `(1 + x) ^ i - 1 = (∑ j < i, (1 + x) ^ j) * x`, where each `(1 + x) ^ j` has valuation one.
+  have hgeom (i : ℕ) : (1 + x) ^ i - 1 = (∑ j ∈ Finset.range i, (1 + x) ^ j) * x := by
+    rw [← geom_sum_mul, add_sub_cancel_left]
+  have hsum : v ((∑ i ∈ Finset.range n, (1 + x) ^ i) - (n : R)) ≤ v x := by
+    have hcast : (∑ i ∈ Finset.range n, (1 + x) ^ i) - (n : R) =
+        ∑ i ∈ Finset.range n, ((1 + x) ^ i - 1) := by
+      simp [Finset.sum_sub_distrib]
+    rw [hcast]
+    refine v.map_sum_le fun i _ ↦ ?_
+    rw [hgeom, map_mul]
+    exact mul_le_of_le_one_left' (v.map_sum_le fun j _ ↦ by simp [ha])
+  have hs : v (∑ i ∈ Finset.range n, (1 + x) ^ i) = v (n : R) := by
+    simpa using v.map_add_eq_of_lt_left (hsum.trans_lt hx)
+  rw [hgeom, map_mul, hs]
 
 /-- Raising a principal unit to a natural power of valuation one preserves its distance
 from one. -/
