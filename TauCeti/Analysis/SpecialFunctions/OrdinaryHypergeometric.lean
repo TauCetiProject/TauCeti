@@ -211,11 +211,11 @@ theorem hasSum_ordinaryHypergeometric [CompleteSpace 𝔸] (a b c : 𝕂) {x : �
   rw [ordinaryHypergeometricSeries_apply_eq'] at h
   exact h
 
+variable {𝔸} in
 /-- Inside the open unit ball, `₂F₁(a, 1; a + 1; x) = ∑ a / (a + n) xⁿ`, for `a` not a
 nonpositive integer. -/
-theorem hasSum_ordinaryHypergeometric_one_add_one {𝕂 𝔸 : Type*} [RCLike 𝕂]
-    [NormedDivisionRing 𝔸] [NormedAlgebra 𝕂 𝔸] [CompleteSpace 𝔸] {a : 𝕂} (ha : ∀ k : ℕ, a ≠ -k)
-    {x : 𝔸} (hx : ‖x‖ < 1) :
+theorem hasSum_ordinaryHypergeometric_one_add_one [CompleteSpace 𝔸] {a : 𝕂}
+    (ha : ∀ k : ℕ, a ≠ -k) {x : 𝔸} (hx : ‖x‖ < 1) :
     HasSum (fun n : ℕ => (a / (a + n)) • x ^ n) (₂F₁ a 1 (a + 1) x) := by
   simpa only [ordinaryHypergeometricCoefficient_one_add_one fun k _ => ha k] using
     hasSum_ordinaryHypergeometric a 1 (a + 1) hx
@@ -306,8 +306,7 @@ theorem ordinaryHypergeometric_neg_nat_eq_sum (n : ℕ) (b c : 𝕂) (z : 𝔸) 
 
 /-- With equal nonpositive integer first and third parameters, Mathlib's `₂F₁ (-m) b (-m) z` is
 the sum of the first `m + 1` terms `(b)ₖ / k! zᵏ` of the binomial series of `(1 - z) ^ (-b)`. -/
-theorem ordinaryHypergeometric_neg_natCast_neg_natCast {𝕂 𝔸 : Type*} [Field 𝕂] [CharZero 𝕂]
-    [Ring 𝔸] [Algebra 𝕂 𝔸] [TopologicalSpace 𝔸] [IsTopologicalRing 𝔸] (m : ℕ) (b : 𝕂) (z : 𝔸) :
+theorem ordinaryHypergeometric_neg_natCast_neg_natCast [CharZero 𝕂] (m : ℕ) (b : 𝕂) (z : 𝔸) :
     ₂F₁ (-m : 𝕂) b (-m : 𝕂) z =
       ∑ k ∈ Finset.range (m + 1), ((k ! : 𝕂)⁻¹ * (ascPochhammer 𝕂 k).eval b) • z ^ k := by
   rw [ordinaryHypergeometric_neg_nat_eq_sum]
