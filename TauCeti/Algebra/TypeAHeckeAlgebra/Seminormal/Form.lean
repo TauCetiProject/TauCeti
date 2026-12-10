@@ -8,10 +8,10 @@ module
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Reverse
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal
+import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Combinatorics.Young.HookLength.Basic
 import TauCeti.Combinatorics.Young.StandardTableau.Swap
 import TauCeti.Data.Fin.Basic
-import TauCeti.Logic.Equiv.Basic
 
 /-!
 # The invariant form of a seminormal representation
@@ -107,36 +107,6 @@ private theorem seminormalGamma_eq_prod (U : StandardYoungTableau μ) :
   rw [seminormalGamma_def, Finset.prod_filter]
   simp only [ite_and, pairWeight]
 
-/-- Exchanging two consecutive labels `a ⋖ b` in a content function `c` changes the pair product
-only at the pair `a, b`. -/
-private theorem prod_pairWeight_comp_swap {m : ℕ} (c : Fin m → ℤ) {a b : Fin m} (hab : a ⋖ b) :
-    (∏ p : Fin m × Fin m, if p.1 < p.2 then
-        pairWeight Q (c (Equiv.swap a b p.1) - c (Equiv.swap a b p.2)) else 1) *
-      pairWeight Q (c a - c b) =
-    (∏ p : Fin m × Fin m, if p.1 < p.2 then pairWeight Q (c p.1 - c p.2) else 1) *
-      pairWeight Q (c b - c a) := by
-  set σ := Equiv.swap a b
-  have hne : a ≠ b := hab.lt.ne
-  rw [← (σ.prodCongr σ).prod_comp]
-  simp only [Equiv.prodCongr_apply, Prod.map, σ, Equiv.swap_apply_self]
-  rw [← Fintype.prod_ite_eq' (a, b) fun p : Fin m × Fin m => pairWeight Q (c p.1 - c p.2),
-    ← Fintype.prod_ite_eq' (b, a) fun p : Fin m × Fin m => pairWeight Q (c p.1 - c p.2),
-    ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun ⟨x, y⟩ _ => ?_
-  by_cases h₁ : x = a ∧ y = b
-  · obtain ⟨rfl, rfl⟩ := h₁
-    simp [hab.lt, hne, hab.lt.not_gt]
-  by_cases h₂ : x = b ∧ y = a
-  · obtain ⟨rfl, rfl⟩ := h₂
-    simp [hab.lt, hne, hab.lt.not_gt]
-  -- away from the pairs `(a, b)` and `(b, a)` the exchange preserves the order of the labels
-  have hlt : Equiv.swap a b x < Equiv.swap a b y ↔ x < y := by
-    refine ⟨fun h => ?_, fun h => Equiv.swap_apply_lt_swap_apply hab h h₁⟩
-    have := Equiv.swap_apply_lt_swap_apply hab h fun ⟨hx, hy⟩ => h₂
-      ⟨by simpa using congrArg (Equiv.swap a b) hx, by simpa using congrArg (Equiv.swap a b) hy⟩
-    simpa using this
-  simp only [Prod.mk.injEq, hlt, h₁, h₂, ↓reduceIte]
-
 /-- **Exchanging two labels in the weights.** If `d` is the axial distance of the labels `k` and
 `k + 1` of `U`, then `γ_(s_k U) E(-d) = γ_U E(d)`, with `E = seminormalOffDiag Q`. Thus
 `γ_(s_k U) = γ_U E(d)` when `1 < d`, and `γ_(s_k U) E(-d) = γ_U` when `d < -1`. -/
@@ -144,11 +114,22 @@ theorem seminormalGamma_swap_mul (U : StandardYoungTableau μ) (k : ℕ) (hk : k
     (h : |axialDistance U.toTableau k hk| ≠ 1) :
     seminormalGamma Q (U.swap k hk h) * seminormalOffDiag Q (-axialDistance U.toTableau k hk) =
       seminormalGamma Q U * seminormalOffDiag Q (axialDistance U.toTableau k hk) := by
-  have key := prod_pairWeight_comp_swap Q (labelContent U.toTableau)
-    (a := ⟨k, by omega⟩) (b := ⟨k + 1, hk⟩) (Fin.covBy_of_val_add_one_eq rfl)
+  obtain ⟨R, hs, hU⟩ := TauCeti.exists_prod_lt_comp_swap
+    (fun a b => pairWeight Q (labelContent U.toTableau a - labelContent U.toTableau b))
+    (a := (⟨k, by omega⟩ : Fin μ.card)) (b := ⟨k + 1, hk⟩)
+    (Fin.covBy_of_val_add_one_eq rfl)
+  have key :
+      (∏ p : Fin μ.card × Fin μ.card, if p.1 < p.2 then
+        pairWeight Q (labelContent U.toTableau (Equiv.swap ⟨k, by omega⟩ ⟨k + 1, hk⟩ p.1) -
+          labelContent U.toTableau (Equiv.swap ⟨k, by omega⟩ ⟨k + 1, hk⟩ p.2)) else 1) *
+        pairWeight Q (-axialDistance U.toTableau k hk) =
+      (∏ p : Fin μ.card × Fin μ.card, if p.1 < p.2 then
+        pairWeight Q (labelContent U.toTableau p.1 - labelContent U.toTableau p.2) else 1) *
+        pairWeight Q (axialDistance U.toTableau k hk) := by
+    rw [hs, hU, axialDistance_def, neg_sub]
+    ring
   rw [seminormalGamma_eq_prod, seminormalGamma_eq_prod]
   simp only [StandardYoungTableau.toTableau_swap, labelContent_relabel, Equiv.swap_inv]
-  rw [← neg_sub, ← axialDistance_def] at key
   set d := axialDistance U.toTableau k hk
   simp only [pairWeight] at key ⊢
   rcases lt_or_ge 1 d with hd | hd
@@ -297,13 +278,6 @@ private noncomputable def offDiagPart (Q : K) (k : ℕ) (hk : k + 1 < μ.card)
   if h : |axialDistance U.toTableau k hk| = 1 then 0
   else seminormalOffDiag Q (axialDistance U.toTableau k hk) * ψ (U.swap k hk h)
 
-private theorem seminormalRep_T_apply_eq (i : Fin (μ.card - 1)) (hk : (i : ℕ) + 1 < μ.card)
-    (ψ : StandardYoungTableau μ → K) (U : StandardYoungTableau μ) :
-    seminormalRep q μ hμ (T q i) ψ U = (↑q⁻¹ : K) *
-      (seminormalDiag ((q : K) ^ 2) (axialDistance U.toTableau i hk) * ψ U +
-        offDiagPart ((q : K) ^ 2) i hk ψ U) := by
-  rw [seminormalRep_T_apply, offDiagPart]
-
 /-- A generator acts self-adjointly for a diagonal form whose weights satisfy the exchange relation
 of `seminormalGamma_swap_mul`. -/
 private theorem isSelfAdjoint_seminormalRep_T_of_swap (β : StandardYoungTableau μ → K)
@@ -325,11 +299,11 @@ private theorem isSelfAdjoint_seminormalRep_T_of_swap (β : StandardYoungTableau
     · simp only [h, ↓reduceDIte, StandardYoungTableau.swap_swap,
         StandardYoungTableau.axialDistance_swap, abs_neg]
       linear_combination -(φ U * ψ (U.swap i hk h)) * hβ U i hk h
-  simp only [Matrix.toBilin'_apply', dotProduct, mulVec_diagonal, seminormalRep_T_apply_eq i hk]
+  simp only [Matrix.toBilin'_apply', dotProduct, mulVec_diagonal, seminormalRep_T_apply]
   rw [← sub_eq_zero, ← Finset.sum_sub_distrib]
   calc _ = ∑ U, (↑q⁻¹ : K) * (offDiagPart ((q : K) ^ 2) i hk φ U * (β U * ψ U) -
         φ U * (β U * offDiagPart ((q : K) ^ 2) i hk ψ U)) :=
-        Finset.sum_congr rfl fun U _ => by ring
+        Finset.sum_congr rfl fun U _ => by simp only [offDiagPart]; ring
     _ = 0 := by rw [← Finset.mul_sum, Finset.sum_sub_distrib, hoff, sub_self, mul_zero]
 
 /-- **The generators act self-adjointly** for the seminormal form at `Q = q ^ 2`. -/
