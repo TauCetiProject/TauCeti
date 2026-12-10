@@ -303,11 +303,8 @@ private theorem companionSlide_right_inv_bicat (a' b' c' d' : LooseBicat D)
   have h1 : (λ_ (m' ≫ gl)).inv ≫ (top ≫ 𝟙 a' ◁ (β' ▷ 𝟙 d')) =
       (ρ_ (m' ≫ gl)).inv ≫ (β' ▷ 𝟙 d') ≫ (λ_ ((fl ≫ n') ≫ 𝟙 d')).inv := by
     dsimp only [top]
-    rw [← CategoryTheory.Bicategory.whiskerLeft_comp,
-      ← CategoryTheory.Bicategory.whiskerLeft_comp,
-      ← CategoryTheory.Bicategory.whiskerLeft_comp,
-      ← CategoryTheory.Bicategory.whiskerLeft_comp,
-      (CategoryTheory.Bicategory.leftUnitor_naturality _).symm]
+    simp only [← CategoryTheory.Bicategory.whiskerLeft_comp]
+    rw [(CategoryTheory.Bicategory.leftUnitor_naturality _).symm]
     bicategory
   rw [← Category.assoc, ← Category.assoc, h1]
   bicategory

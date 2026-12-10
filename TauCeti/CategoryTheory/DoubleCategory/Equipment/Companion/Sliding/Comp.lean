@@ -118,7 +118,9 @@ private theorem slideEquiv_symm_vcomp_step {a b c d e f' : D}
     rw [← vcomp_globular_vcomp]
   rw [slideEquiv_symm_apply, slideEquiv_symm_apply]
 
-private theorem slideEquiv_symm_vcomp {a b c d e f' : D}
+/-- Inverse companion sliding sends a vertical pasting of arbitrary right-adjoint squares to
+tight vertical composition of the corresponding framed cells. -/
+theorem slideEquiv_symm_vcomp {a b c d e f' : D}
     {f₁ : a ⟶ c} {f₂ : c ⟶ e} {g₁ : b ⟶ d} {g₂ : d ⟶ f'}
     (F₁ : Companion f₁) (F₂ : Companion f₂) (G₁ : Companion g₁) (G₂ : Companion g₂)
     {m : Loose a b} {n : Loose c d} {p : Loose e f'}
@@ -245,7 +247,10 @@ private theorem slideEquiv_symm_hcomp_reassoc {a b c a' b' c' : D}
     arg 1; arg 1
     rw [bendTop_looseComp_vcomp_associator H m₁ m₂, ← hcomp_cellId_vcomp]
 
-private theorem slideEquiv_symm_hcomp {a b c a' b' c' : D}
+/-- Inverse companion sliding sends a horizontal pasting of arbitrary right-adjoint squares to
+loose horizontal composition of the corresponding framed cells. The right square comes first
+in Mathlib's pasting order. -/
+theorem slideEquiv_symm_hcomp {a b c a' b' c' : D}
     {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'}
     (F : Companion f) (G : Companion g) (H : Companion h)
     {m₁ : Loose a b} {m₂ : Loose b c} {n₁ : Loose a' b'} {n₂ : Loose b' c'}

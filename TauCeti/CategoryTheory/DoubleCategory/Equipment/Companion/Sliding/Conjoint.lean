@@ -47,25 +47,11 @@ obtain a globular cell `Globular (F.loose ⊙ m) (n ⊙ G.loose)`, constructed v
 from `Companion.slideEquiv`. -/
 def slideEquiv {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     (F : Conjoint f) (G : Conjoint g) (m : Loose a b) (n : Loose c d) :
-    Cell m n f g ≃ Globular (F.loose ⊙ m) (n ⊙ G.loose) where
-  toFun α :=
-    (Companion.slideEquiv ((Companion.looseOpEquivConjoint g).symm G)
-      ((Companion.looseOpEquivConjoint f).symm F) (LooseOp.lopLoose m) (LooseOp.lopLoose n)
-      (LooseOp.Cell.lop α)).unlop
-  invFun φ :=
+    Cell m n f g ≃ Globular (F.loose ⊙ m) (n ⊙ G.loose) :=
+  (LooseOp.cellEquivLop m n f g).trans
     ((Companion.slideEquiv ((Companion.looseOpEquivConjoint g).symm G)
-      ((Companion.looseOpEquivConjoint f).symm F) (LooseOp.lopLoose m) (LooseOp.lopLoose n)).symm
-      (LooseOp.Cell.lop φ)).unlop
-  left_inv α :=
-    congrArg LooseOp.Cell.unlop
-      ((Companion.slideEquiv ((Companion.looseOpEquivConjoint g).symm G)
-        ((Companion.looseOpEquivConjoint f).symm F) (LooseOp.lopLoose m)
-        (LooseOp.lopLoose n)).symm_apply_apply (LooseOp.Cell.lop α))
-  right_inv φ :=
-    congrArg LooseOp.Cell.unlop
-      ((Companion.slideEquiv ((Companion.looseOpEquivConjoint g).symm G)
-        ((Companion.looseOpEquivConjoint f).symm F) (LooseOp.lopLoose m)
-        (LooseOp.lopLoose n)).apply_symm_apply (LooseOp.Cell.lop φ))
+      ((Companion.looseOpEquivConjoint f).symm F) (LooseOp.lopLoose m) (LooseOp.lopLoose n)).trans
+      (LooseOp.cellEquivLop (F.loose ⊙ m) (n ⊙ G.loose) (𝟙 c) (𝟙 b)).symm)
 
 private theorem slideEquiv_def_unlop {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     (F : Conjoint f) (G : Conjoint g)
@@ -74,7 +60,12 @@ private theorem slideEquiv_def_unlop {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     (α : LooseOp.Cell m n (LooseOp.lopHom g) (LooseOp.lopHom f)) :
     (Companion.slideEquiv ((Companion.looseOpEquivConjoint g).symm G)
       ((Companion.looseOpEquivConjoint f).symm F) m n α).unlop =
-      slideEquiv F G m.unlop n.unlop α.unlop := (rfl)
+      slideEquiv F G m.unlop n.unlop α.unlop := by
+  -- `erw` aligns the inherited opposite cell structures when applying the equivalence laws.
+  erw [slideEquiv, Equiv.trans_apply, Equiv.trans_apply, LooseOp.cellEquivLop_apply,
+    LooseOp.cellEquivLop_symm_apply, LooseOp.lopCell_unlop]
+  -- Only eta reduction of the loose-arrow wrappers remains; the cell transports are explicit.
+  rfl
 
 private theorem slideEquiv_symm_def_unlop {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     (F : Conjoint f) (G : Conjoint g)
@@ -84,7 +75,13 @@ private theorem slideEquiv_symm_def_unlop {a b c d : D} {f : a ⟶ c} {g : b ⟶
       (((Companion.looseOpEquivConjoint g).symm G).loose ⊙ n)) :
     ((Companion.slideEquiv ((Companion.looseOpEquivConjoint g).symm G)
       ((Companion.looseOpEquivConjoint f).symm F) m n).symm φ).unlop =
-      (slideEquiv F G m.unlop n.unlop).symm φ.unlop := (rfl)
+      (slideEquiv F G m.unlop n.unlop).symm φ.unlop := by
+  -- As above, align the inherited cell structures before applying the inverse transport laws.
+  erw [slideEquiv, Equiv.symm_trans_apply, LooseOp.cellEquivLop_symm_apply]
+  erw [Equiv.symm_trans_apply, Equiv.symm_symm, LooseOp.cellEquivLop_apply,
+    LooseOp.lopCell_unlop]
+  -- Only eta reduction of the loose-arrow wrappers remains.
+  rfl
 
 private theorem companion_slideEquiv_congr {a b c d : LooseOp D} {f : a ⟶ c} {g : b ⟶ d}
     {F₁ F₂ : Companion f} {G₁ G₂ : Companion g}
@@ -99,11 +96,15 @@ theorem slideEquiv_apply {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
         (vcomp (rightUnitorInv (F.loose ⊙ m)) (hcomp (hcomp F.counit α) G.unit)
           (Category.id_comp (𝟙 c)) (Category.id_comp (𝟙 b)))
         (hcomp (leftUnitor n) (cellId G.loose))
-        (Category.id_comp (𝟙 c)) (Category.id_comp (𝟙 b)) :=
-  congrArg LooseOp.Cell.unlop
+        (Category.id_comp (𝟙 c)) (Category.id_comp (𝟙 b)) := by
+  have h := congrArg LooseOp.Cell.unlop
     (Companion.slideEquiv_apply ((Companion.looseOpEquivConjoint g).symm G)
       ((Companion.looseOpEquivConjoint f).symm F) (LooseOp.lopLoose m) (LooseOp.lopLoose n)
       (LooseOp.Cell.lop α))
+  simp only [slideEquiv_def_unlop, LooseOp.unlop_vcomp, LooseOp.unlop_hcomp,
+    LooseOp.unlop_leftUnitorInv, LooseOp.unlop_rightUnitor, LooseOp.unlop_cellId,
+    Companion.looseOpEquivConjoint_symm_unit, Companion.looseOpEquivConjoint_symm_counit] at h
+  exact h
 
 theorem slideEquiv_symm_apply {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     (F : Conjoint f) (G : Conjoint g) (m : Loose a b) (n : Loose c d)
@@ -121,7 +122,10 @@ theorem slideEquiv_symm_apply {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     (Companion.slideEquiv_symm_apply ((Companion.looseOpEquivConjoint g).symm G)
       ((Companion.looseOpEquivConjoint f).symm F) (LooseOp.lopLoose m) (LooseOp.lopLoose n)
       (LooseOp.Cell.lop φ))
-  rw [Companion.bendTop_def, Companion.bendBot_def] at h
+  simp only [slideEquiv_symm_def_unlop, Companion.bendTop_def, Companion.bendBot_def,
+    LooseOp.unlop_vcomp, LooseOp.unlop_hcomp, LooseOp.unlop_rightUnitorInv,
+    LooseOp.unlop_leftUnitor, LooseOp.unlop_cellId,
+    Companion.looseOpEquivConjoint_symm_unit, Companion.looseOpEquivConjoint_symm_counit] at h
   exact h
 
 /-- Naturality of `(Conjoint.slideEquiv F G m n).symm` under precomposition
@@ -211,8 +215,11 @@ theorem slideEquiv_globular {a b : D} (m n : Loose a b) (α : Globular m n) :
     (Companion.slideEquiv_globular (LooseOp.lopLoose m) (LooseOp.lopLoose n) (LooseOp.Cell.lop α))
   rw [LooseOp.unlop_globular_comp, LooseOp.unlop_globular_comp, LooseOp.unlop_rightUnitor,
     LooseOp.unlop_leftUnitorInv] at h
-  exact eq_of_heq ((companion_slideEquiv_congr (Companion.looseOpEquivConjoint_symm_id b)
-    (Companion.looseOpEquivConjoint_symm_id a) (LooseOp.Cell.lop α)).trans (heq_of_eq h))
+  have h' := eq_of_heq
+    ((companion_slideEquiv_congr (Companion.looseOpEquivConjoint_symm_id b)
+      (Companion.looseOpEquivConjoint_symm_id a) (LooseOp.Cell.lop α)).trans (heq_of_eq h))
+  rw [slideEquiv_def_unlop] at h'
+  exact h'
 
 /-- Sliding an identity cell across identity conjoints gives the composite of unitors. -/
 theorem slideEquiv_cellId {a b : D} (m : Loose a b) :
@@ -252,8 +259,7 @@ theorem slideEquiv_vcomp {a b c d e f' : D}
       ((Companion.looseOpEquivConjoint f₁).symm F₁)
       ((Companion.looseOpEquivConjoint f₂).symm F₂)
       (LooseOp.Cell.lop α) (LooseOp.Cell.lop β))
-  have h' : slideEquiv (F₁.comp F₂) (G₁.comp G₂) m p (vcomp α β rfl rfl) = _ :=
-    eq_of_heq ((companion_slideEquiv_congr (Companion.looseOpEquivConjoint_symm_comp G₁ G₂)
+  have h' := eq_of_heq ((companion_slideEquiv_congr (Companion.looseOpEquivConjoint_symm_comp G₁ G₂)
       (Companion.looseOpEquivConjoint_symm_comp F₁ F₂)
       (vcomp (LooseOp.Cell.lop α) (LooseOp.Cell.lop β) rfl rfl)).trans (heq_of_eq h))
   simp only [slideEquiv_def_unlop, CategoryTheory.Bicategory.rightAdjointSquare.vcomp,
@@ -295,6 +301,46 @@ theorem slideEquiv_hcomp {a b c a' b' c' : D}
     LooseBicat.associator_inv, LooseBicat.associator_hom,
     LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def, LooseBicat.hom_comp_def]
   exact h'
+
+/-- Inverse conjoint sliding sends a vertical pasting of arbitrary left-adjoint squares to
+tight vertical composition of the corresponding framed cells. The second square comes first
+in Mathlib's pasting order. -/
+theorem slideEquiv_symm_vcomp {a b c d e f' : D}
+    {f₁ : a ⟶ c} {f₂ : c ⟶ e} {g₁ : b ⟶ d} {g₂ : d ⟶ f'}
+    (F₁ : Conjoint f₁) (F₂ : Conjoint f₂) (G₁ : Conjoint g₁) (G₂ : Conjoint g₂)
+    {m : Loose a b} {n : Loose c d} {p : Loose e f'}
+    (φ₁ : Globular (F₁.loose ⊙ m) (n ⊙ G₁.loose))
+    (φ₂ : Globular (F₂.loose ⊙ n) (p ⊙ G₂.loose)) :
+    (slideEquiv (F₁.comp F₂) (G₁.comp G₂) m p).symm
+        (CategoryTheory.Bicategory.leftAdjointSquare.vcomp
+          (a := (⟨e⟩ : LooseBicat D)) (b := ⟨f'⟩) (c := ⟨c⟩) (d := ⟨d⟩) (e := ⟨a⟩) (f := ⟨b⟩)
+          (g₁ := F₂.loose) (g₂ := F₁.loose) (h₁ := G₂.loose) (h₂ := G₁.loose)
+          (l₁ := p) (l₂ := n) (l₃ := m) φ₂ φ₁) =
+      vcomp ((slideEquiv F₁ G₁ m n).symm φ₁) ((slideEquiv F₂ G₂ n p).symm φ₂) rfl rfl := by
+  have h := slideEquiv_vcomp F₁ F₂ G₁ G₂
+    ((slideEquiv F₁ G₁ m n).symm φ₁) ((slideEquiv F₂ G₂ n p).symm φ₂)
+  simpa only [Equiv.apply_symm_apply, Equiv.symm_apply_apply] using
+    (congrArg (slideEquiv (F₁.comp F₂) (G₁.comp G₂) m p).symm h).symm
+
+/-- Inverse conjoint sliding sends a horizontal pasting of arbitrary left-adjoint squares to
+loose horizontal composition of the corresponding framed cells. -/
+theorem slideEquiv_symm_hcomp {a b c a' b' c' : D}
+    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'}
+    (F : Conjoint f) (G : Conjoint g) (H : Conjoint h)
+    {m₁ : Loose a b} {m₂ : Loose b c} {n₁ : Loose a' b'} {n₂ : Loose b' c'}
+    (φ₁ : Globular (F.loose ⊙ m₁) (n₁ ⊙ G.loose))
+    (φ₂ : Globular (G.loose ⊙ m₂) (n₂ ⊙ H.loose)) :
+    (slideEquiv F H (m₁ ⊙ m₂) (n₁ ⊙ n₂)).symm
+        (CategoryTheory.Bicategory.leftAdjointSquare.hcomp
+          (a := (⟨a'⟩ : LooseBicat D)) (b := ⟨b'⟩) (c := ⟨c'⟩)
+          (d := ⟨a⟩) (e := ⟨b⟩) (f := ⟨c⟩)
+          (g := F.loose) (h := G.loose) (k := H.loose)
+          (l₁ := n₁) (l₂ := m₁) (l₃ := n₂) (l₄ := m₂) φ₁ φ₂) =
+      hcomp ((slideEquiv F G m₁ n₁).symm φ₁) ((slideEquiv G H m₂ n₂).symm φ₂) := by
+  have h := slideEquiv_hcomp F G H
+    ((slideEquiv F G m₁ n₁).symm φ₁) ((slideEquiv G H m₂ n₂).symm φ₂)
+  simpa only [Equiv.apply_symm_apply, Equiv.symm_apply_apply] using
+    (congrArg (slideEquiv F H (m₁ ⊙ m₂) (n₁ ⊙ n₂)).symm h).symm
 
 end SlideEquiv
 
