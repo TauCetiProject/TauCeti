@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.MahlerMeasure
+import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
 # Monic integer polynomials with roots of bounded absolute value
@@ -35,6 +36,8 @@ The degree must be bounded: every root of `X ^ n - 1` has absolute value `1`, fo
   most `n` have all complex roots of absolute value at most `r`.
 * `Polynomial.finite_monic_norm_aroots_eq`: finitely many monic integer polynomials of degree at
   most `n` have all complex roots of absolute value `r`.
+* `Polynomial.pow_eq_one_of_isUnit_coeff_zero`: if the constant coefficient is `±1` and every
+  complex root has absolute value at least `1`, then every complex root is a root of unity.
 
 ## References
 
@@ -73,5 +76,27 @@ theorem finite_monic_norm_aroots_eq (n : ℕ) (r : ℝ) :
     {P : ℤ[X] | P.Monic ∧ P.natDegree ≤ n ∧ ∀ z ∈ P.aroots ℂ, ‖z‖ = r}.Finite :=
   (finite_monic_norm_aroots_le n r).subset fun _ ⟨hmon, hdeg, hroots⟩ ↦
     ⟨hmon, hdeg, fun z hz ↦ (hroots z hz).le⟩
+
+/-- An integer polynomial with constant coefficient `±1`, all of whose complex roots have
+absolute value at least `1`, has Mahler measure `1`, so each of its complex roots is a root of
+unity by Kronecker's theorem. -/
+theorem pow_eq_one_of_isUnit_coeff_zero {P : ℤ[X]} (h0 : IsUnit (P.coeff 0))
+    (hroots : ∀ z ∈ P.aroots ℂ, 1 ≤ ‖z‖) {z : ℂ} (hz : z ∈ P.aroots ℂ) :
+    ∃ n, 0 < n ∧ z ^ n = 1 := by
+  have hz₀ : z ≠ 0 := norm_pos_iff.1 (zero_lt_one.trans_le (hroots z hz))
+  rw [aroots_def, algebraMap_int_eq] at hroots hz
+  have hprod : ((P.map (Int.castRingHom ℂ)).roots.map fun a ↦ max 1 ‖a‖) =
+      (P.map (Int.castRingHom ℂ)).roots.map fun a ↦ ‖a‖ :=
+    Multiset.map_congr rfl fun a ha ↦ max_eq_right (hroots a ha)
+  have h1 : |(P.coeff 0 : ℝ)| = 1 := by
+    rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.isUnit_iff_natAbs_eq.1 h0, Nat.cast_one,
+      Int.cast_one]
+  have hM : (P.map (Int.castRingHom ℂ)).mahlerMeasure = 1 := by
+    have hc :=
+      (IsAlgClosed.splits (P.map (Int.castRingHom ℂ))).coeff_zero_eq_leadingCoeff_mul_prod_roots
+    rw [mahlerMeasure_eq_leadingCoeff_mul_prod_roots, hprod]
+    simpa [norm_mul, norm_pow, Multiset.norm_prod, h1] using (congrArg norm hc).symm
+  refine pow_eq_one_of_mahlerMeasure_eq_one hM hz₀ ?_
+  rwa [aroots_def, algebraMap_int_eq]
 
 end Polynomial
