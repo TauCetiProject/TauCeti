@@ -6,12 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Expand
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Series
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Naturality
-import Mathlib.RingTheory.RootsOfUnity.Complex
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Taylor
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Laurent
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Expand
-import TauCeti.RingTheory.Polynomial.Cyclotomic.Factorial
 
 /-!
 # Power maps of cyclotomic completions: reference values
@@ -74,13 +72,8 @@ example {B : Type*} [Semiring B] [Algebra ℤ B] {ζ : B} (hζ : aeval ζ (cyclo
 /-- Kontsevich's element takes the value `1` at `q = 1`. -/
 private theorem evalRoot_one_kontsevich :
     evalRoot (S := {n | 0 < n}) (n := 1) (by simp) (1 : ℤ) (by simp) (kontsevich ℤ) = 1 := by
-  have hp := proj_factorialIndex_factorialSeries (fun _ ↦ (1 : ℤ[X])) 2
-  rw [← kontsevich_def] at hp
-  have hdvd : cyclotomic 1 ℤ ∣ (factorialIndex ℤ 2 : ℤ[X]) := by
-    rw [coe_factorialIndex]
-    exact dvd_mul_of_dvd_right ((cyclotomic_dvd_factorialPoly_iff (R := ℤ)).mpr one_le_two) _
-  rw [evalRoot_eq_aeval_of_proj_eq_mk (by simp) 1 (by simp) hdvd hp]
-  norm_num [Finset.sum_range_succ]
+  rw [kontsevich_def, evalRoot_factorialSeries _ _ _ _ le_rfl]
+  simp
 
 /-- The evaluation equation: `F(q ^ 2)` takes at `q = -1` the value `F(1) = 1`. -/
 example : evalRoot (S := {n | 0 < n}) (n := 2) (by simp) (-1 : ℤ) (by simp)

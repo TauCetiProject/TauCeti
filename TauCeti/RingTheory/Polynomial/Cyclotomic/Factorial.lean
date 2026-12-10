@@ -73,6 +73,7 @@ lets them pass to the completion `lim R[q] / (P_N)`.
   over a ring of characteristic zero, `Φ_d ^ k ∣ P_N ↔ d k ≤ N` and `Φ_d ∣ P_N ↔ d ≤ N`.
 * `TauCeti.eventually_dvd_factorialIndex`: every index of the full completion divides
   `(-1) ^ N P_N` for all large `N`.
+* `TauCeti.cyclotomic_pow_dvd_factorialIndex`: `Φ_d ^ k ∣ (-1) ^ N P_N` once `d k ≤ N`.
 * `Polynomial.sum_factorialDigit_mul_add_mul_factorialResidual`: the finite factorial expansion
   `g = ∑_{n < N} a_n P_n + P_N r_N`, with `Polynomial.degree_factorialDigit_le`: `deg a_n ≤ n`.
 * `Polynomial.factorialDigit_eq_of_sum_add_eq`, `Polynomial.factorialResidual_eq_of_sum_add_eq`:
@@ -286,6 +287,12 @@ theorem factorialIndex_dvd_iff {N : ℕ} {p : R[X]} :
 theorem factorialIndex_dvd_factorialIndex {M N : ℕ} (h : M ≤ N) :
     (factorialIndex R M : R[X]) ∣ factorialIndex R N :=
   factorialIndex_dvd_iff.mpr ((factorialPoly_dvd_factorialPoly h).trans (dvd_mul_left _ _))
+
+/-- `Φ_d ^ k` divides the index `(-1) ^ N P_N` once `d k ≤ N`. -/
+theorem cyclotomic_pow_dvd_factorialIndex {d k N : ℕ} (h : d * k ≤ N) :
+    cyclotomic d R ^ k ∣ (factorialIndex R N : R[X]) := by
+  rw [coe_factorialIndex]
+  exact (cyclotomic_pow_dvd_factorialPoly h).trans (dvd_mul_left _ _)
 
 /-- Factorial cofinality for the full completion: every index divides `(-1) ^ N P_N` for all
 large `N`. -/
