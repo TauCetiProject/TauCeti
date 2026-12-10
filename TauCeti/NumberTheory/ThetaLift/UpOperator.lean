@@ -831,7 +831,7 @@ theorem card_gluingClasses_le {R : Type*} (m : ℕ → Type*) {p n : ℕ}
     _ ≤ ∏ i : Fin p, max 1 (Nat.card R) ^ Nat.card (m (2 * i + 1)) := by
       apply Finset.prod_le_prod
       intro i _
-      exact Nat.card_fun_le.trans (Nat.pow_le_pow_left (le_max_right _ _) _)
+      exact TauCeti.natCard_fun_le.trans (Nat.pow_le_pow_left (le_max_right _ _) _)
     _ ≤ _ := by
       rw [Finset.prod_pow_eq_pow_sum]
       exact Nat.pow_le_pow_right (lt_of_lt_of_le Nat.zero_lt_one (le_max_left _ _)) hsum
@@ -843,7 +843,7 @@ theorem card_gluingClasses_fun_le {P 𝔽 : Type*} [Finite 𝔽] [Nonempty 𝔽]
     (m : ℕ → Type*) {p n : ℕ} (hm : ∀ i : Fin p, Nat.card (m (2 * i + 1)) ≤ n) :
     Nat.card (GluingClasses (P → 𝔽) m p) ≤ Nat.card 𝔽 ^ (Nat.card P * p * n) := by
   have hbase : max 1 (Nat.card (P → 𝔽)) ≤ Nat.card 𝔽 ^ Nat.card P :=
-    max_le (pow_pos Nat.card_pos _) Nat.card_fun_le
+    max_le (pow_pos Nat.card_pos _) TauCeti.natCard_fun_le
   simpa only [← pow_mul, mul_assoc] using
     (card_gluingClasses_le (R := P → 𝔽) m hm).trans (Nat.pow_le_pow_left hbase (p * n))
 

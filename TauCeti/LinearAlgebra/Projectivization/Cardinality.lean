@@ -40,7 +40,7 @@ all read with `Nat.card` and with truncated subtraction in `ℕ`. For finite `k`
 `ℙ(k^ι)` has at most `#k^{#ι}/(#k − 1)` points; for infinite `k` both `#k` and `#k − 1` are `0`. -/
 theorem card_pi_mul_le_pow (k ι : Type*) [DivisionRing k] :
     Nat.card (ℙ k (ι → k)) * (Nat.card k - 1) ≤ Nat.card k ^ Nat.card ι :=
-  card k (ι → k) ▸ (Nat.sub_le _ _).trans Nat.card_fun_le
+  card k (ι → k) ▸ (Nat.sub_le _ _).trans TauCeti.natCard_fun_le
 
 /-- **The number of lines of `k^ι`, read in an ordered ring.** Over a division ring `k`,
 `#ℙ(k^ι) · (#k − 1) ≤ #k^{#ι}` in any ordered ring `R`, with the subtraction taken in `R`: this is
