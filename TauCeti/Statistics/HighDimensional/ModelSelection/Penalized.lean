@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Function.SpecialFunctions.Projection
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import Mathlib.Algebra.Order.Group.CompleteLattice
 
 /-!
 # Penalized model selection
@@ -367,21 +368,29 @@ theorem integral_norm_starProjection_sub_sq_div_le (hn : 0 < n)
   have : Nonempty M := ⟨mh 0⟩
   have h23 : 16 * √2 ≤ 23 := by
     nlinarith [Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2), Real.sqrt_nonneg 2]
-  rw [← div_le_iff₀' (by norm_num : (0 : ℝ) < 23), ← sub_le_iff_le_add]
-  refine le_ciInf fun m ↦ ?_
-  have hm := (integrable_and_integral_norm_starProjection_sub_sq_le hn S π pen f hκ hπ hsum
-    hsum1 hpen hmh hsel m).2
-  have hpen0 : 0 ≤ pen m := by
+  have hpen0 (m : M) : 0 ≤ pen m := by
     refine le_trans ?_ (hpen m)
     have := log_one_div_weight_nonneg hπ hsum hsum1 m
     positivity
-  rw [integral_div, sub_le_iff_le_add, div_le_iff₀ (by norm_num), div_le_iff₀ hnR]
-  have h1 : (‖f - (S m).starProjection f‖ ^ 2 / n + pen m + σ ^ 2 / n) * 23 * n =
-      23 * (‖f - (S m).starProjection f‖ ^ 2 + n * pen m) + 23 * σ ^ 2 := by
-    field_simp
-  rw [h1]
-  nlinarith [sq_nonneg σ, sq_nonneg ‖f - (S m).starProjection f‖,
-    mul_nonneg hnR.le hpen0]
+  have hmodel (m : M) :
+      ∫ ξ, ‖(S (mh (f + σ • ξ))).starProjection (f + σ • ξ) - f‖ ^ 2 / n ∂stdGaussian 𝔼ⁿ ≤
+        23 * (‖f - (S m).starProjection f‖ ^ 2 / n + pen m + σ ^ 2 / n) := by
+    have hm := (integrable_and_integral_norm_starProjection_sub_sq_le hn S π pen f hκ hπ hsum
+      hsum1 hpen hmh hsel m).2
+    rw [integral_div]
+    calc
+      _ ≤ (2 * (‖f - (S m).starProjection f‖ ^ 2 + n * pen m) + 16 * √2 * σ ^ 2) / n :=
+        div_le_div_of_nonneg_right hm hnR.le
+      _ ≤ (23 * (‖f - (S m).starProjection f‖ ^ 2 + n * pen m) + 23 * σ ^ 2) / n := by
+        gcongr
+        · exact add_nonneg (sq_nonneg _) (mul_nonneg hnR.le (hpen0 m))
+        · norm_num
+      _ = 23 * (‖f - (S m).starProjection f‖ ^ 2 / n + pen m + σ ^ 2 / n) := by
+        field_simp
+  have hb : BddBelow (range fun m ↦ ‖f - (S m).starProjection f‖ ^ 2 / n + pen m) :=
+    ⟨0, forall_mem_range.mpr fun m ↦ add_nonneg (by positivity) (hpen0 m)⟩
+  rw [ciInf_add hb, Real.mul_iInf_of_nonneg (by norm_num)]
+  exact le_ciInf hmodel
 
 end ModelSelection
 

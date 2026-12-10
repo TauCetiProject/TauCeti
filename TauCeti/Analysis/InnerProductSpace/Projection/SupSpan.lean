@@ -99,12 +99,14 @@ theorem norm_starProjection_sup_span_singleton_sq {g : E}
   have h0 : ⟪K.starProjection ε, (ℝ ∙ g).starProjection ε⟫ = 0 :=
     hKL.inner_eq (K.starProjection_apply_mem ε) ((ℝ ∙ g).starProjection_apply_mem ε)
   have hsing : ‖(ℝ ∙ g).starProjection ε‖ ^ 2 = ⟪g, ε⟫ ^ 2 / ‖g‖ ^ 2 := by
-    rw [starProjection_singleton, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
+    rw [starProjection_singleton]
+    simp only [norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
       RCLike.ofReal_real_eq_id, id_eq]
     rcases eq_or_ne g 0 with rfl | hg0
     · simp
     · field_simp [norm_ne_zero_iff.2 hg0]
-  rw [hKL.starProjection_sup, add_apply, norm_add_sq_real, h0, hsing, mul_zero, add_zero]
+  rw [hKL.starProjection_sup]
+  simp only [add_apply, norm_add_sq_real, h0, hsing, mul_zero, add_zero]
 
 end OrthogonalDirection
 
