@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ExponentialSum.Interval
+public import TauCeti.NumberTheory.CircleMethod.AdditiveCharacter.Reciprocal
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Bounds
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Cotangent.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
@@ -42,51 +43,6 @@ open scoped Real
 
 namespace TauCeti
 
-private theorem inverse_one_sub_expTwoPiI {t : ℝ} (ht : 0 < t) (ht1 : t < 1) :
-    (1 - expTwoPiI t)⁻¹ = 1 / 2 + (Real.cot (Real.pi * t) : ℂ) * I / 2 := by
-  have hs : Real.sin (Real.pi * t) ≠ 0 :=
-    (Real.sin_pos_of_pos_of_lt_pi (by positivity) (by nlinarith [Real.pi_pos])).ne'
-  have he : 1 - expTwoPiI t ≠ 0 := by
-    rw [← norm_ne_zero_iff, norm_sub_rev, norm_expTwoPiI_sub_one]
-    positivity
-  have hc := Complex.cot_pi_eq_exp_ratio (t : ℂ)
-  rw [← Complex.ofReal_mul, ← Complex.ofReal_cot, ← expTwoPiI_def] at hc
-  field_simp [he] at hc ⊢
-  linear_combination -hc
-
-private theorem norm_inverse_one_sub_expTwoPiI {t : ℝ} (ht : 0 < t) (ht1 : t < 1) :
-    ‖(1 - expTwoPiI t)⁻¹‖ = 1 / (2 * Real.sin (Real.pi * t)) := by
-  rw [norm_inv, norm_sub_rev, norm_expTwoPiI_sub_one, abs_of_pos
-    (Real.sin_pos_of_pos_of_lt_pi (by positivity) (by nlinarith [Real.pi_pos])), one_div]
-
-private theorem norm_one_sub_inverse_one_sub_expTwoPiI {t : ℝ} (ht : 0 < t) (ht1 : t < 1) :
-    ‖1 - (1 - expTwoPiI t)⁻¹‖ = 1 / (2 * Real.sin (Real.pi * t)) := by
-  have he : 1 - expTwoPiI t ≠ 0 := by
-    rw [← norm_ne_zero_iff, norm_sub_rev, norm_expTwoPiI_sub_one]
-    have hs := Real.sin_pos_of_pos_of_lt_pi (mul_pos Real.pi_pos ht)
-      (mul_lt_of_lt_one_right Real.pi_pos ht1)
-    positivity
-  calc
-    ‖1 - (1 - expTwoPiI t)⁻¹‖ = ‖-expTwoPiI t * (1 - expTwoPiI t)⁻¹‖ := by
-      congr 1
-      field_simp
-      ring
-    _ = ‖(1 - expTwoPiI t)⁻¹‖ := by simp
-    _ = _ := norm_inverse_one_sub_expTwoPiI ht ht1
-
-private theorem norm_inverse_sub_inverse {s t : ℝ} (hs : 0 < s) (hs1 : s < 1)
-    (ht : 0 < t) (ht1 : t < 1) :
-    ‖(1 - expTwoPiI s)⁻¹ - (1 - expTwoPiI t)⁻¹‖ =
-      |Real.cot (Real.pi * s) - Real.cot (Real.pi * t)| / 2 := by
-  rw [inverse_one_sub_expTwoPiI hs hs1, inverse_one_sub_expTwoPiI ht ht1]
-  have h : (1 / 2 + (Real.cot (Real.pi * s) : ℂ) * I / 2) -
-      (1 / 2 + (Real.cot (Real.pi * t) : ℂ) * I / 2) =
-      ((Real.cot (Real.pi * s) - Real.cot (Real.pi * t) : ℝ) : ℂ) * I / 2 := by
-    push_cast
-    ring
-  rw [h, norm_div, norm_mul]
-  simp only [norm_real, Real.norm_eq_abs, norm_I, mul_one, norm_ofNat]
-
 private theorem kusminLandau_norm_sum_le {δ : ℕ → ℝ} {z : ℕ → ℂ} {n : ℕ}
     (hδ : ∀ i ≤ n, 0 < δ i ∧ δ i < 1)
     (hz : ∀ i ≤ n + 1, ‖z i‖ = 1)
@@ -113,8 +69,8 @@ private theorem kusminLandau_norm_sum_le {δ : ℕ → ℝ} {z : ℕ → ℂ} {n
   rw [hsum]
   refine (norm_add_le _ _).trans ((add_le_add (norm_add_le _ _) le_rfl).trans ?_)
   simp only [norm_mul, hz 0 (by omega), hz (n + 1) le_rfl, mul_one]
-  rw [norm_inverse_one_sub_expTwoPiI (hδ 0 (by omega)).1 (hδ 0 (by omega)).2,
-    norm_one_sub_inverse_one_sub_expTwoPiI (hδ n le_rfl).1 (hδ n le_rfl).2]
+  rw [norm_inv_one_sub_expTwoPiI (hδ 0 (by omega)).1 (hδ 0 (by omega)).2,
+    norm_one_sub_inv_one_sub_expTwoPiI (hδ n le_rfl).1 (hδ n le_rfl).2]
   gcongr
   refine (norm_sum_le _ _).trans_eq ?_
   simp only [norm_mul]
@@ -123,7 +79,8 @@ private theorem kusminLandau_norm_sum_le {δ : ℕ → ℝ} {z : ℕ → ℂ} {n
   intro i hi
   have hin : i < n := mem_range.mp hi
   rw [hz (i + 1) (by omega), mul_one]
-  exact norm_inverse_sub_inverse (hδ (i + 1) (by omega)).1 (hδ (i + 1) (by omega)).2
+  exact norm_inv_one_sub_expTwoPiI_sub_inv_one_sub_expTwoPiI
+    (hδ (i + 1) (by omega)).1 (hδ (i + 1) (by omega)).2
     (hδ i (by omega)).1 (hδ i (by omega)).2
 
 private theorem kusminLandau_cot_variation {δ : ℕ → ℝ} {n : ℕ} {θ : ℝ}
