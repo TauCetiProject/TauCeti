@@ -84,8 +84,7 @@ theorem map_one_add_pow_sub_one_of_lt (v : Valuation R Γ₀) {x : R} {n : ℕ}
   have ha : v (1 + x) = 1 := v.map_one_add_of_lt (hx.trans_le (v.map_natCast_le_one n))
   have hsum : v ((∑ i ∈ Finset.range n, (1 + x) ^ i) - (n : R)) < v (n : R) :=
     (v.map_geom_sum_sub_natCast_le ha.le n).trans_lt (by simpa only [add_sub_cancel_left] using hx)
-  have hs : v (∑ i ∈ Finset.range n, (1 + x) ^ i) = v (n : R) := by
-    simpa only [sub_add_cancel] using v.map_add_eq_of_lt_right hsum
+  have hs : v (∑ i ∈ Finset.range n, (1 + x) ^ i) = v (n : R) := v.map_eq_of_sub_lt hsum
   rw [← geom_sum_mul, add_sub_cancel_left, map_mul, hs]
 
 /-- Raising a principal unit to a natural power of valuation one preserves its distance

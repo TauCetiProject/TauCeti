@@ -11,10 +11,13 @@ import TauCeti.RingTheory.Valuation.GeomSum
 /-!
 # Gauss valuations under congruences modulo powers of `1 + X` minus one
 
-A congruence modulo `(1 + X) ^ (p ^ n) - 1`, up to multiplication by a power of `1 + X`,
-transfers a sufficiently large Gauss value to an evaluation on the circle `v x = v c`.
-For a product of an initial polynomial and cleared Euler factors, a lower bound uses only the
-constant term of the initial polynomial and the leading coefficient of the product of Euler factors.
+At radius `v p ≤ r ≤ 1`, a congruence modulo `(1 + X) ^ (p ^ n) - 1`, up to multiplication
+by a power of `1 + X`, preserves Gauss valuations if the quotient has Gauss value at most `1`
+and the reference polynomial has Gauss value greater than `r ^ (n + 1)`.
+For a reference product of an initial polynomial and cleared Euler factors, the constant term of
+the initial polynomial and the weighted leading coefficient of the Euler product give a lower
+bound. If this bound exceeds `(v c) ^ (n + 1)` and the residue field has more than `1 + P.natDegree`
+elements, the bound is achieved or exceeded by `P` at some point on the circle `v x = v c`.
 
 This is the polynomial estimate used in
 `New.Selmer.StickelbergerSystem.exists_point_ellVal_universalChar_le` in
@@ -52,20 +55,23 @@ theorem gaussValuation_eq_of_one_add_X_pow_congruence {R Γ₀ : Type*} [Ring R]
     refine (mul_le_of_le_one_right' hH).trans_lt (hmod.trans_lt ?_)
     rw [max_eq_right (by simpa using hrp), ← pow_succ']
     exact hQ
-  have h := (v.gauss r).map_add_eq_of_lt_right (x := P - (1 + X) ^ k * Q)
-    (y := (1 + X) ^ k * Q) (by simpa only [Valuation.gauss_apply, hscaled] using hsmall)
-  simpa only [sub_add_cancel, Valuation.gauss_apply, hscaled] using h
+  have h := (v.gauss r).map_eq_of_sub_lt (y := P) (x := (1 + X) ^ k * Q)
+    (by simpa only [Valuation.gauss_apply, hscaled] using hsmall)
+  simpa only [Valuation.gauss_apply, hscaled] using h
 
-/-- A congruence with `A * B`, up to a power of `1 + X`, gives a point of radius `v c` where
-`P` has value at least the value of the constant coefficient of `A` times the weighted value
-of the leading coefficient of `B`, provided this lower bound strictly dominates the modulus. -/
+/-- Suppose `P` is congruent to `(1 + X)^k * (A * B)` modulo `(1 + X)^(p^n) - 1`,
+with the quotient of Gauss value at most `1` at radius `v p ≤ v c ≤ 1`. If the value of
+`A`'s constant coefficient times the weighted value of `B`'s leading coefficient exceeds
+`(v c)^(n+1)` and the residue field has more than `1 + P.natDegree` elements, there is a point
+on the circle `v x = v c` at which `P` has value at least that product. -/
 theorem exists_valuation_eval_ge_of_one_add_X_pow_congruence {K Γ₀ : Type*} [Field K]
-    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
-    [Infinite (IsLocalRing.ResidueField v.valuationSubring)] {p : ℕ}
+    [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀) {p : ℕ}
     (c : K) (hcp : v (p : K) ≤ v c) (hc : v c ≤ 1) {n k : ℕ} {P A B H : K[X]}
     (hcong : P - (1 + X) ^ k * (A * B) = ((1 + X) ^ p ^ n - 1) * H)
     (hH : H.gaussValuation v (v c) ≤ 1)
-    (hsep : v c ^ (n + 1) < v (A.coeff 0) * (v B.leadingCoeff * v c ^ B.natDegree)) :
+    (hsep : v c ^ (n + 1) < v (A.coeff 0) * (v B.leadingCoeff * v c ^ B.natDegree))
+    (hcard : ((1 + P.natDegree : ℕ) : ENat) <
+      ENat.card (IsLocalRing.ResidueField v.valuationSubring)) :
     ∃ x : K, v x = v c ∧ v (A.coeff 0) * (v B.leadingCoeff * v c ^ B.natDegree) ≤ v (P.eval x) := by
   have hA : v (A.coeff 0) ≤ A.gaussValuation v (v c) := by
     simpa using le_gaussValuation v (v c) A 0
@@ -75,7 +81,8 @@ theorem exists_valuation_eval_ge_of_one_add_X_pow_congruence {K Γ₀ : Type*} [
       (A * B).gaussValuation v (v c) := by
     rw [gaussValuation_mul]
     exact mul_le_mul' hA hB
-  obtain ⟨x, hx, hP⟩ := exists_forall_valuation_eval_eq_gaussValuation v {()} (fun _ ↦ P) c
+  obtain ⟨x, hx, hP⟩ := exists_forall_valuation_eval_eq_gaussValuation_of_sum_natDegree_lt
+    v {()} (fun _ ↦ P) c (by simpa using hcard)
   refine ⟨x, hx, ?_⟩
   rw [hP () (by simp), v.gaussValuation_eq_of_one_add_X_pow_congruence hcp hc hcong hH
     (hsep.trans_le hprod)]
