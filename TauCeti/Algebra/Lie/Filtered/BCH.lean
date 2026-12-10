@@ -396,7 +396,7 @@ theorem completedBCHAction_restrictScalars (g : d.completedBCHGroup ℒℚ) :
   intro k
   rw [AlgEquiv.restrictScalars_apply, projection_completedBCHAction, projection_completedBCHAction,
     (restrictGrading).projection_completedMap_of_le
-      (le_of_eq (PositiveDegreeMap.id_modulus (d := d) k))]
+      (le_of_eq (PositiveDegreeMap.id_modulus (d := d) k)), LieHom.restrictScalars_self]
   exact DFunLike.congr_fun (F.truncatedBCHAction_restrictScalars (S := S) d ℒ k
     (CompletedGroup.projection k g)) (F.projection k a)
 

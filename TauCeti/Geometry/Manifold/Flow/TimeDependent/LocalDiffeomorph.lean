@@ -37,6 +37,9 @@ and the differential `dφ_{s, t}` is injective wherever the flow is defined
   field, complete or not, is a local diffeomorphism wherever it is defined.
 * `TauCeti.injective_mfderiv_timeDependentFlowOf`: the derivative of the time map is injective
   wherever the flow is defined, with no completeness assumption on the field.
+* `TauCeti.exists_eventuallyEq_timeDependentFlowOf_of_forall_eq`: the time maps from a time `s`
+  of a family of flows whose trajectories agree once they meet glue to a `C^n` map on
+  `J × ⋃ i, W i` whose time maps are injective local diffeomorphisms.
 
 ## References
 
@@ -48,7 +51,7 @@ public section
 
 noncomputable section
 
-open scoped Manifold ContDiff
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti
 
@@ -146,6 +149,67 @@ theorem isLocalDiffeomorphAt_flowOf {v : (x : M) → TangentSpace I x}
     (eventually_flowOf_eventuallyEq_timeDependentFlowOf_of_mem hv1 hx).self_of_nhds
 
 end PartialDiffeomorph
+
+/-! ### Gluing time maps of several flows -/
+
+/-- **Gluing time maps of flows with common trajectories.** Let `X i`, for `i` in an index type
+`ι`, be jointly `C^n` time-dependent vector fields, `1 ≤ n`, on a boundaryless manifold modelled on
+a complete normed space, let `J` be a set of times containing `s`, and let `W i` be open sets from
+which the flow of `X i` from time `s` is defined at all times of `J`. Suppose that a trajectory of
+`X i` from `W i` and a trajectory of `X j` from `W j` which meet at one time of `J` agree at all
+times of `J`. Then the time maps of these flows glue to a `C^n` map `φ` on `J × ⋃ i, W i` with
+`φ_s = id`, whose time maps at the times of `J` are injective local diffeomorphisms there, and
+which near each point of `W i` is the time map of the flow of `X i`. -/
+theorem exists_eventuallyEq_timeDependentFlowOf_of_forall_eq [CompleteSpace E] [T2Space M]
+    [BoundarylessManifold I M] [IsManifold I 1 M] {n : ℕ∞} (hn : 1 ≤ n) [IsManifold I n M]
+    {ι : Type*} {X : ι → ℝ → (x : M) → TangentSpace I x}
+    (hX : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent n
+      (fun p : ℝ × M ↦ (⟨p.2, X i p.1 p.2⟩ : TangentBundle I M)))
+    {s : ℝ} {J : Set ℝ} (hs : s ∈ J) {W : ι → Set M} (hWo : ∀ i, IsOpen (W i))
+    (hW : ∀ i, ∀ z ∈ W i, ∀ t ∈ J, ((s, t), z) ∈ timeDependentFlowDomain (X i))
+    (hagr : ∀ i j, ∀ z ∈ W i, ∀ w ∈ W j, ∀ t₀ ∈ J,
+      timeDependentFlowOf (X i) s t₀ z = timeDependentFlowOf (X j) s t₀ w →
+      ∀ t ∈ J, timeDependentFlowOf (X i) s t z = timeDependentFlowOf (X j) s t w) :
+    ∃ φ : ℝ → M → M,
+      ContMDiffOn (𝓘(ℝ, ℝ).prod I) I n (Function.uncurry φ) (J ×ˢ ⋃ i, W i) ∧
+      (∀ x ∈ ⋃ i, W i, φ s x = x) ∧
+      (∀ t ∈ J, IsLocalDiffeomorphOn I I n (φ t) (⋃ i, W i) ∧ Set.InjOn (φ t) (⋃ i, W i)) ∧
+      ∀ i, ∀ t ∈ J, ∀ z ∈ W i, φ t =ᶠ[𝓝 z] timeDependentFlowOf (X i) s t := by
+  classical
+  -- At a point `z` of `⋃ i, W i`, flow along the field of a chosen `i` with `z ∈ W i`.
+  set φ : ℝ → M → M := fun t z ↦
+    if h : ∃ i, z ∈ W i then timeDependentFlowOf (X h.choose) s t z else z
+  have hφ (i : ι) (t : ℝ) (ht : t ∈ J) (z : M) (hz : z ∈ W i) :
+      φ t z = timeDependentFlowOf (X i) s t z := by
+    have h : ∃ i, z ∈ W i := ⟨i, hz⟩
+    simp only [φ, h, ↓reduceDIte]
+    exact hagr _ i z h.choose_spec z hz s hs
+      (by rw [timeDependentFlowOf_self, timeDependentFlowOf_self]) t ht
+  have hφe (i : ι) (t : ℝ) (ht : t ∈ J) (z : M) (hz : z ∈ W i) :
+      φ t =ᶠ[𝓝 z] timeDependentFlowOf (X i) s t :=
+    Filter.eventually_of_mem ((hWo i).mem_nhds hz) (hφ i t ht)
+  refine ⟨φ, contMDiffOn_of_locally_contMDiffOn fun p hp ↦ ?_,
+    fun z hz ↦ ?_, fun t ht ↦ ⟨fun z ↦ ?_, ?_⟩, hφe⟩
+  · -- Smoothness, from the joint smoothness of the flow of each `X i` on its domain.
+    obtain ⟨i, hpW⟩ := Set.mem_iUnion.1 hp.2
+    refine ⟨Set.univ ×ˢ W i, isOpen_univ.prod (hWo i), ⟨trivial, hpW⟩, ?_⟩
+    have hsm := (contMDiffOn_timeDependentFlowOf hn (hX i)).comp
+      ((contMDiff_const.prodMk contMDiff_fst).prodMk contMDiff_snd).contMDiffOn
+      (s := (J ×ˢ ⋃ i, W i) ∩ Set.univ ×ˢ W i)
+      fun q hq ↦ hW i q.2 hq.2.2 q.1 hq.1.1
+    exact hsm.congr fun q hq ↦ hφ i q.1 hq.1.1 q.2 hq.2.2
+  · obtain ⟨i, hzW⟩ := Set.mem_iUnion.1 hz
+    rw [hφ i s hs z hzW, timeDependentFlowOf_self]
+  · -- Local diffeomorphism: near `z`, `φ_t` is a time map of the flow of one field.
+    obtain ⟨i, hzW⟩ := Set.mem_iUnion.1 z.property
+    exact (isLocalDiffeomorphAt_timeDependentFlowOf hn (hX i) (hW i z hzW t ht))
+      |>.congr_of_eventuallyEq (hφe i t ht z hzW)
+  · -- Injectivity: two trajectories meeting at time `t` agree at time `s`.
+    intro z hz w hw hzw
+    obtain ⟨i, hzW⟩ := Set.mem_iUnion.1 hz
+    obtain ⟨j, hwW⟩ := Set.mem_iUnion.1 hw
+    rw [hφ i t ht z hzW, hφ j t ht w hwW] at hzw
+    simpa only [timeDependentFlowOf_self] using hagr i j z hzW w hwW t ht hzw s hs
 
 /-- **The derivative of the flow is injective.** Wherever the time-dependent flow from `s` to `t`
 is defined at `x`, flowing back from `t` to `s` is a left inverse near `x`, so `dφ_{s, t}` is

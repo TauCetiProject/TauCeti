@@ -28,6 +28,7 @@ of `k`, and reductions modulo the powers `Iⁿ` describe its `I`-adic topology.
 
 * `Representation.quotSMulTop`: the representation induced by `ρ` on `V ⧸ r • V`.
 * `Representation.IntertwiningMap.quotSMulTop`: the reduction modulo `r` of an intertwining map.
+* `Representation.smulTopSubrepresentation`: the subrepresentation `I • V` for an ideal `I`.
 * `Representation.quotientSMulTop`, `Representation.IntertwiningMap.quotientSMulTop`: the
   reductions modulo an ideal `I`, on `V ⧸ I • V`.
 * `Representation.quotientSMulTopSpanSingletonEquiv`: reduction modulo the ideal `(r)` is
@@ -99,6 +100,24 @@ theorem toLinearMap_quotSMulTop (f : IntertwiningMap ρ σ) (r : k) :
 end IntertwiningMap
 
 /-! ### Reduction modulo an ideal -/
+
+section SMulTopSubrepresentation
+
+variable {A W : Type*} [Semiring A] [AddCommMonoid W] [Module A W]
+
+/-- The subrepresentation `I • W` of a representation `ρ` on `W`, for an ideal `I` of the
+scalars: every operator `ρ g` is linear and so preserves `I • W`. -/
+def smulTopSubrepresentation (ρ : Representation A G W) (I : Ideal A) : Subrepresentation ρ where
+  toSubmodule := I • ⊤
+  apply_mem_toSubmodule g _ hw := Submodule.smul_top_le_comap_smul_top I (ρ g) hw
+
+/-- The underlying submodule of `ρ.smulTopSubrepresentation I` is `I • ⊤`. -/
+@[simp]
+theorem toSubmodule_smulTopSubrepresentation (ρ : Representation A G W) (I : Ideal A) :
+    (ρ.smulTopSubrepresentation I).toSubmodule = I • ⊤ :=
+  (rfl)
+
+end SMulTopSubrepresentation
 
 /-- The representation induced by `ρ` on the reduction `V ⧸ I • V` of `V` modulo an ideal `I`:
 Mathlib's quotient representation `Representation.quotient` by the `G`-stable submodule
