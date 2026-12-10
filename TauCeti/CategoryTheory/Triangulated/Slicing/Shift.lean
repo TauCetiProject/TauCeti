@@ -16,15 +16,11 @@ decreased by `c`. The extreme phases of a nonzero object for `s.shift c` are tho
 decreased by `c`, and for `c ≠ 0` the slicing `s.shift c` differs from `s` whenever the category
 has a nonzero object, also for integer `c`, where `P (φ + 1)` is `P φ` shifted by `1`, not `P φ`.
 
-A map `f : ℝ → ℝ` that is strictly increasing on the phases `φᵢ` of a Harder–Narasimhan filtration
-turns it into one for a family `Q` with `Aᵢ ∈ Q (f φᵢ)`, with the same steps, maps and factors and
-the phases `f φᵢ`.
+Every Harder–Narasimhan filtration for `s` is one for `s.shift c` once its phases are decreased by
+`c` (`TauCeti.HNFiltration.mapPhase`).
 
 ## Main definitions
 
-* `TauCeti.HNFiltration.mapPhase`: a Harder–Narasimhan filtration with its phases moved along a
-  map that is strictly increasing on them, as a filtration for a family that contains each factor
-  at its new phase.
 * `TauCeti.Slicing.shift`: the slicing `φ ↦ P (φ + c)`.
 
 ## Main results
@@ -50,40 +46,6 @@ open CategoryTheory Limits Pretriangulated
 
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
-
-namespace HNFiltration
-
-variable {P Q : ℝ → ObjectProperty C} {E : C}
-
-/-- A Harder–Narasimhan filtration of `E` for `P` with its phases moved along a map `f` that is
-strictly increasing on them, as a filtration for `Q` when `Q (f φᵢ)` contains the factor `Aᵢ`
-for every `i`: the steps, the maps and the factors are unchanged, and the phases are `f φᵢ`. -/
--- `phase` is left out: its rewrite rule is `mapPhase_phase`, stated at the indices of the mapped
--- filtration
-@[expose, simps n obj isoTop mor factor]
-def mapPhase (F : HNFiltration P E) (f : ℝ → ℝ) (hf : StrictMonoOn f (Set.range F.phase))
-    (hQ : ∀ i, Q (f (F.phase i)) (F.factor i)) : HNFiltration Q E where
-  __ := F
-  phase i := f (F.phase i)
-  phase_strictAnti _ _ hij := hf ⟨_, rfl⟩ ⟨_, rfl⟩ (F.phase_strictAnti hij)
-  mem_factor := hQ
-
-/-- The phases of `F.mapPhase f hf hQ` at its own indices: the phase at
-`j : Fin (F.mapPhase f hf hQ).n` is `f φⱼ`, with `j` carried to `Fin F.n` along
-`HNFiltration.mapPhase_n`. -/
-@[simp]
-lemma mapPhase_phase (F : HNFiltration P E) (f : ℝ → ℝ) (hf : StrictMonoOn f (Set.range F.phase))
-    (hQ : ∀ i, Q (f (F.phase i)) (F.factor i)) (j : Fin (F.mapPhase f hf hQ).n) :
-    (F.mapPhase f hf hQ).phase j = f (F.phase (j.cast (F.mapPhase_n f hf hQ))) :=
-  (rfl)
-
-/-- A filtration with its phases moved has a factor whenever the original filtration has a
-factor. -/
-instance (F : HNFiltration P E) [NeZero F.n] (f : ℝ → ℝ) (hf : StrictMonoOn f (Set.range F.phase))
-    (hQ : ∀ i, Q (f (F.phase i)) (F.factor i)) : NeZero (F.mapPhase f hf hQ).n :=
-  ⟨by simpa using NeZero.ne F.n⟩
-
-end HNFiltration
 
 namespace Slicing
 

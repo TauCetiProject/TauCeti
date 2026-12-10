@@ -24,8 +24,6 @@ isomorphism.
 
 ## Main definitions
 
-* `TauCeti.HNFiltration.ι`: the map `Eᵢ → E` from a step of a Harder–Narasimhan filtration to
-  the filtered object.
 * `TauCeti.Slicing.hnFiltration`: a Harder–Narasimhan filtration of `E` for the slices of `s`,
   chosen once for all.
 * `TauCeti.Slicing.hnFactor`: the Harder–Narasimhan factors of `E`, the factors of
@@ -33,9 +31,6 @@ isomorphism.
 
 ## Main results
 
-* `TauCeti.HNFiltration.comp_ι_injective`: postcomposition with `Eᵢ → E` is injective on maps
-  from an object with no nonzero map to any shifted later factor `Aⱼ⟦-1⟧`, `i ≤ j`.
-* `TauCeti.Slicing.phiMinus_obj_succ`: the phase `φᵢ` is `φ⁻(Eᵢ₊₁)`.
 * `TauCeti.Slicing.exists_iso_obj_castSucc_comp_mor`,
   `TauCeti.Slicing.nonempty_iso_factor_of_iso_obj_succ`: isomorphic steps `Eᵢ₊₁ ≅ E'ⱼ₊₁` of two
   filtrations come after isomorphic steps `Eᵢ ≅ E'ⱼ`, compatibly with the maps `Eᵢ → Eᵢ₊₁` and
@@ -53,7 +48,6 @@ isomorphism.
   `TauCeti.Slicing.nonempty_iso_hnFactor_shift`: the factors of any filtration of `E`, the
   Harder–Narasimhan factors of an object isomorphic to `E`, and the shifted Harder–Narasimhan
   factors of `E` are isomorphic to those of `E`, of `E`, and of the shift of `E`.
-* `TauCeti.Slicing.n_eq_zero_iff`: a filtration of `E` has no factor exactly when `E` is zero.
 * `TauCeti.Slicing.isZero_of_forall_P_isZero`: if the slices contain only zero objects, every
   object is zero; so the family of zero objects is a slicing only of a category whose objects are
   all zero.
@@ -73,106 +67,9 @@ open CategoryTheory Limits Pretriangulated
 variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasShift C ℤ]
   [∀ n : ℤ, (shiftFunctor C n).Additive] [Pretriangulated C]
 
-namespace HNFiltration
-
-variable {P : ℝ → ObjectProperty C} {E : C} (F : HNFiltration P E)
-
-/-- The map `Eᵢ → E` from the step `Eᵢ` of a Harder–Narasimhan filtration to the filtered object:
-the composite of the maps `Eᵢ → Eᵢ₊₁ → ⋯ → Eₙ` and of the isomorphism `Eₙ ≅ E`. -/
-def ι (i : Fin (F.n + 1)) : F.obj i ⟶ E :=
-  Fin.reverseInduction (motive := fun i ↦ F.obj i ⟶ E) F.isoTop.hom (fun i f ↦ F.mor i ≫ f) i
-
-/-- `Eᵢ → E` is defined by descending induction from `Eₙ ≅ E`, through the maps `Eᵢ → Eᵢ₊₁`. -/
-lemma ι_def (i : Fin (F.n + 1)) :
-    F.ι i =
-      Fin.reverseInduction (motive := fun i ↦ F.obj i ⟶ E) F.isoTop.hom (fun i f ↦ F.mor i ≫ f) i :=
-  (rfl)
-
-/-- The map from the last step `Eₙ` to `E` is the isomorphism `Eₙ ≅ E`. -/
-@[simp]
-lemma ι_last : F.ι (Fin.last F.n) = F.isoTop.hom := by
-  rw [ι_def, Fin.reverseInduction_last]
-
-/-- The map `Eᵢ → E` is `Eᵢ → Eᵢ₊₁` followed by `Eᵢ₊₁ → E`. -/
-@[reassoc (attr := simp)]
-lemma mor_ι (i : Fin F.n) : F.mor i ≫ F.ι i.succ = F.ι i.castSucc := by
-  rw [ι_def, ι_def, Fin.reverseInduction_castSucc]
-
-/-- Postcomposition with the map `Eᵢ → E` from a step of a Harder–Narasimhan filtration is
-injective on maps from an object `W` with no nonzero map to `Aⱼ⟦-1⟧` for any factor `Aⱼ` with
-`i ≤ j`. -/
-theorem comp_ι_injective (i : Fin (F.n + 1)) {W : C}
-    (hW : ∀ j : Fin F.n, i ≤ j.castSucc → ∀ f : W ⟶ (F.factor j)⟦(-1 : ℤ)⟧, f = 0) :
-    Function.Injective fun f : W ⟶ F.obj i ↦ f ≫ F.ι i := by
-  induction i using Fin.reverseInduction with
-  | last =>
-    intro f₁ f₂ h
-    simpa using h
-  | cast i ih =>
-    have h₁ := ih fun j hj ↦ hW j (Fin.castSucc_le_succ i |>.trans hj)
-    obtain ⟨g, k, hT⟩ := F.exists_distTriang i
-    have h₂ : Function.Injective fun f : W ⟶ F.obj i.castSucc ↦ f ≫ F.mor i := by
-      -- the function is the additive map `Preadditive.rightComp W (F.mor i)`, by definition of
-      -- `rightComp`
-      refine (injective_iff_map_eq_zero (Preadditive.rightComp W (F.mor i))).2 fun f hf ↦ ?_
-      -- `Aᵢ⟦-1⟧ → Eᵢ → Eᵢ₊₁` is exact, and the first vertex of `Triangle.invRotate` is `Aᵢ⟦-1⟧`
-      -- by definition, so `f` factors through a map `W → Aᵢ⟦-1⟧`, which is zero
-      obtain ⟨u, rfl⟩ := Triangle.coyoneda_exact₂ _ (inv_rot_of_distTriang _ hT) f hf
-      rw [hW i le_rfl u, zero_comp]
-    intro f₁ f₂ h
-    simp only [← F.mor_ι] at h
-    exact h₂ (h₁ (by simpa only [Category.assoc] using h))
-
-/-- An object with a Harder–Narasimhan filtration for a family `P` whose members contain only zero
-objects is zero. -/
-lemma isZero_of_forall_isZero (F : HNFiltration P E) (h : ∀ φ X, P φ X → IsZero X) : IsZero E :=
-  F.isZero_of_n_eq_zero <| Nat.eq_zero_of_not_pos fun hn ↦
-    F.not_isZero_factor ⟨0, hn⟩ (h _ _ (F.mem_factor _))
-
-end HNFiltration
-
 namespace Slicing
 
 variable (s : Slicing C) {E X Y : C}
-
-/-- The phase `φᵢ` of a Harder–Narasimhan filtration for the slices of `s` is the smallest phase
-`φ` such that the step `Eᵢ₊₁` maps nonzero to an object of `P φ`. -/
-theorem isLeast_phase_obj_succ (F : HNFiltration s.P E) (i : Fin F.n) :
-    IsLeast {φ | ∃ (B : C) (f : F.obj i.succ ⟶ B), s.P φ B ∧ f ≠ 0} (F.phase i) := by
-  refine ⟨?_, fun φ ⟨B, f, hB, hf⟩ ↦ not_lt.1 fun h ↦ hf (s.leftOrthogonal_obj_of_lt_phase F i.succ
-    (fun j hj ↦ h.trans_le (F.phase_strictAnti.antitone (Fin.castSucc_lt_succ_iff.1 hj))) f hB)⟩
-  obtain ⟨g, k, hT⟩ := F.exists_distTriang i
-  exact ⟨_, g, F.mem_factor i, s.mor₂_ne_zero_of_distTriang F i hT⟩
-
-/-- The phase `φᵢ` of a Harder–Narasimhan filtration for the slices of `s` is `φ⁻(Eᵢ₊₁)`. -/
-theorem phiMinus_obj_succ (F : HNFiltration s.P E) (i : Fin F.n) :
-    s.phiMinus (F.obj i.succ) = F.phase i :=
-  s.phiMinus_def.trans (s.isLeast_phase_obj_succ F i).csInf_eq
-
-/-- Every step `Eᵢ₊₁` after a factor of a Harder–Narasimhan filtration for the slices of `s` is
-nonzero. -/
-theorem not_isZero_obj_succ (F : HNFiltration s.P E) (i : Fin F.n) : ¬ IsZero (F.obj i.succ) :=
-  fun h ↦ by
-    obtain ⟨g, k, hT⟩ := F.exists_distTriang i
-    exact s.mor₂_ne_zero_of_distTriang F i hT (h.eq_of_src _ _)
-
-/-- Postcomposition with the map `Eᵢ → E` of a Harder–Narasimhan filtration for the slices of `s`
-is injective on maps from an object with no nonzero map to `P (φₗ - 1)` for any factor `Aₗ` with
-`i ≤ l`. -/
-theorem comp_ι_injective_of_leftOrthogonal (F : HNFiltration s.P E) (i : Fin (F.n + 1)) {W : C}
-    (hW : ∀ l : Fin F.n, i ≤ l.castSucc → (s.P (F.phase l - 1)).leftOrthogonal W) :
-    Function.Injective fun f : W ⟶ F.obj i ↦ f ≫ F.ι i :=
-  F.comp_ι_injective i fun l hl f ↦ hW l hl f <| by
-    simpa [sub_eq_add_neg] using (s.shift_int_iff (F.phase l) (-1) (F.factor l)).2 (F.mem_factor l)
-
-/-- Postcomposition with the map `Eᵢ → E` of a Harder–Narasimhan filtration for the slices of `s`
-is injective on maps from any object isomorphic to a step `Eₘ` with `m ≤ i`. -/
-theorem comp_ι_injective_of_iso (F : HNFiltration s.P E) {m i : Fin (F.n + 1)} (hmi : m ≤ i)
-    {W : C} (e : W ≅ F.obj m) : Function.Injective fun f : W ⟶ F.obj i ↦ f ≫ F.ι i :=
-  -- `Eₘ` is built from the factors `Aₖ`, `k < m ≤ l`, of phases `φₖ > φₗ > φₗ - 1`
-  s.comp_ι_injective_of_leftOrthogonal F i fun l hl ↦
-    (s.P _).leftOrthogonal.prop_of_iso e.symm <| s.leftOrthogonal_obj_of_lt_phase F m fun k hk ↦ by
-      linarith [F.phase_strictAnti (Fin.castSucc_lt_castSucc_iff.1 (hk.trans_le (hmi.trans hl)))]
 
 /-- Factors of two Harder–Narasimhan filtrations for the slices of `s` that precede isomorphic
 steps `Eᵢ₊₁ ≅ E'ⱼ₊₁` have the same phase. -/
@@ -267,13 +164,11 @@ theorem existsUnique_iso_obj_comp_ι (F : HNFiltration s.P X) (G : HNFiltration 
     induction i using Fin.reverseInduction with
     | last =>
       intro j hj
-      obtain rfl : j = Fin.last G.n := Fin.ext (by rw [Fin.val_last, ← hj, Fin.val_last, hn])
+      obtain rfl : j = Fin.last G.n := by grind
       exact ⟨F.isoTop ≪≫ e₀ ≪≫ G.isoTop.symm, by simp⟩
     | cast i ih =>
       intro j hj
-      obtain ⟨j, rfl⟩ := (Fin.exists_castSucc_eq (i := j)).2 fun hl ↦ by
-        rw [hl, Fin.val_castSucc, Fin.val_last, ← hn] at hj
-        exact i.isLt.ne hj
+      obtain ⟨j, rfl⟩ := (Fin.exists_castSucc_eq (i := j)).2 (by grind)
       obtain ⟨e, he⟩ := ih j.succ (by simpa using hj)
       obtain ⟨e', he'⟩ := s.exists_iso_obj_castSucc_comp_mor F G e
       exact ⟨e', by rw [← G.mor_ι, reassoc_of% he', he, F.mor_ι_assoc]⟩
@@ -307,11 +202,6 @@ theorem nonempty_iso_factor (F : HNFiltration s.P X) (G : HNFiltration s.P Y) (e
   obtain ⟨e, -⟩ := (s.existsUnique_iso_obj_comp_ι F G e₀ (i := i.succ) (j := j.succ)
     (by simpa using h)).exists
   exact s.nonempty_iso_factor_of_iso_obj_succ F G e
-
-/-- A Harder–Narasimhan filtration for the slices of `s` has no factor exactly when the filtered
-object is zero. -/
-theorem n_eq_zero_iff (F : HNFiltration s.P E) : F.n = 0 ↔ IsZero E :=
-  ⟨F.isZero_of_n_eq_zero, fun hE ↦ Nat.eq_zero_of_not_pos fun hn ↦ s.not_isZero_of_n_pos F hn hE⟩
 
 /-- A Harder–Narasimhan filtration of `E` for the slices of `s`, chosen once for all. Any other
 one has the same number of factors (`TauCeti.Slicing.n_eq_n`) and the same phases
@@ -380,11 +270,10 @@ theorem nonempty_iso_hnFactor_shift (a : ℤ) {i : Fin (s.hnFiltration E).n}
     {j : Fin (s.hnFiltration (E⟦a⟧)).n} (h : (i : ℕ) = j) :
     Nonempty (s.hnFactor (E⟦a⟧) j ≅ (s.hnFactor E i)⟦a⟧) := by
   rw [s.hnFactor_def i]
-  -- `(s.hnFiltration E).shift a _` has the indices of `s.hnFiltration E`, by definition of
-  -- `HNFiltration.shift`
-  obtain ⟨e⟩ := s.nonempty_iso_hnFactor
-    ((s.hnFiltration E).shift a fun φ X ↦ (s.shift_int_iff φ a X).2) (i := i) h
-  rw [HNFiltration.shift_factor] at e
+  have hP : ∀ (φ : ℝ) (X : C), s.P φ X → s.P (φ + a) (X⟦a⟧) := fun φ X ↦ (s.shift_int_iff φ a X).2
+  obtain ⟨e⟩ := s.nonempty_iso_hnFactor ((s.hnFiltration E).shift a hP)
+    (i := i.cast ((s.hnFiltration E).shift_n a hP).symm) (by simpa using h)
+  rw [HNFiltration.shift_factor, Fin.cast_cast, Fin.cast_eq_self] at e
   exact ⟨e.symm⟩
 
 /-- **The family of zero objects is a slicing only of a category whose objects are all zero.** If

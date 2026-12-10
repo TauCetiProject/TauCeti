@@ -39,13 +39,18 @@ slices, which identify the extreme phases `TauCeti.Slicing.phiPlus` and
   They are the cases of `CategoryTheory.Pretriangulated.Triangle.mor₂_comp_injective` and
   `CategoryTheory.Pretriangulated.Triangle.comp_mor₁_injective` in which the phases give the
   vanishing of maps.
-* `TauCeti.Slicing.mor₂_ne_zero_of_distTriang`: the map `Eᵢ₊₁ → Aᵢ` of such a triangle is
-  nonzero.
+* `TauCeti.Slicing.comp_ι_injective_of_leftOrthogonal`, `TauCeti.Slicing.comp_ι_injective_of_iso`:
+  postcomposition with the map `Eᵢ → E` is injective on maps from an object with no nonzero map to
+  `P (φₗ - 1)` for every factor `Aₗ` with `i ≤ l`, in particular from an object isomorphic to a
+  step `Eₘ` with `m ≤ i`.
+* `TauCeti.Slicing.mor₂_ne_zero_of_distTriang`, `TauCeti.Slicing.not_isZero_obj_succ`: the map
+  `Eᵢ₊₁ → Aᵢ` of such a triangle is nonzero, and so is every step `Eᵢ₊₁` after a factor.
 * `TauCeti.Slicing.exists_hom_from_factor_zero_to_obj_ne_zero`,
   `TauCeti.Slicing.exists_hom_from_factor_zero_ne_zero`,
   `TauCeti.Slicing.exists_hom_to_factor_last_ne_zero`: the first factor of a filtration with a
   factor maps nonzero to every step `Eᵢ` with `0 < i` and to `E`, and `E` maps nonzero to its last
   factor.
+* `TauCeti.Slicing.n_eq_zero_iff`: a filtration of `E` has no factor exactly when `E` is zero.
 
 ## References
 
@@ -144,6 +149,24 @@ theorem comp_mor_injective (F : HNFiltration s.P E) (i : Fin F.n) {φ : ℝ}
     s.hom_eq_zero (φ₂ := F.phase i + ((-1 : ℤ) : ℝ)) (by simpa [sub_eq_add_neg] using hφ) hA
       ((s.shift_int_iff _ _ _).2 (F.mem_factor i)) u
 
+/-- Postcomposition with the map `Eᵢ → E` of a Harder–Narasimhan filtration for the slices of `s`
+is injective on maps from an object with no nonzero map to `P (φₗ - 1)` for any factor `Aₗ` with
+`i ≤ l`. -/
+theorem comp_ι_injective_of_leftOrthogonal (F : HNFiltration s.P E) (i : Fin (F.n + 1)) {W : C}
+    (hW : ∀ l : Fin F.n, i ≤ l.castSucc → (s.P (F.phase l - 1)).leftOrthogonal W) :
+    Function.Injective fun f : W ⟶ F.obj i ↦ f ≫ F.ι i :=
+  F.comp_ι_injective i fun l hl f ↦ hW l hl f <| by
+    simpa [sub_eq_add_neg] using (s.shift_int_iff (F.phase l) (-1) (F.factor l)).2 (F.mem_factor l)
+
+/-- Postcomposition with the map `Eᵢ → E` of a Harder–Narasimhan filtration for the slices of `s`
+is injective on maps from any object isomorphic to a step `Eₘ` with `m ≤ i`. -/
+theorem comp_ι_injective_of_iso (F : HNFiltration s.P E) {m i : Fin (F.n + 1)} (hmi : m ≤ i)
+    {W : C} (e : W ≅ F.obj m) : Function.Injective fun f : W ⟶ F.obj i ↦ f ≫ F.ι i :=
+  -- `Eₘ` is built from the factors `Aₖ`, `k < m ≤ l`, of phases `φₖ > φₗ > φₗ - 1`
+  s.comp_ι_injective_of_leftOrthogonal F i fun l hl ↦
+    (s.P _).leftOrthogonal.prop_of_iso e.symm <| s.leftOrthogonal_obj_of_lt_phase F m fun k hk ↦ by
+      linarith [F.phase_strictAnti (Fin.castSucc_lt_castSucc_iff.1 (hk.trans_le (hmi.trans hl)))]
+
 /-- In every distinguished triangle `Eᵢ → Eᵢ₊₁ → Aᵢ → Eᵢ⟦1⟧` on the map `Eᵢ → Eᵢ₊₁` of a
 Harder–Narasimhan filtration for the slices of `s`, the map `Eᵢ₊₁ → Aᵢ` is nonzero. -/
 theorem mor₂_ne_zero_of_distTriang (F : HNFiltration s.P E) (i : Fin F.n)
@@ -152,6 +175,13 @@ theorem mor₂_ne_zero_of_distTriang (F : HNFiltration s.P E) (i : Fin F.n)
   F.not_isZero_factor i ((IsZero.iff_id_eq_zero _).2
     (s.mor₂_comp_injective F i hT (fun j hj ↦ (F.phase_strictAnti hj).trans (lt_add_one _))
       (F.mem_factor i) (by simp [hg])))
+
+/-- Every step `Eᵢ₊₁` after a factor of a Harder–Narasimhan filtration for the slices of `s` is
+nonzero. -/
+theorem not_isZero_obj_succ (F : HNFiltration s.P E) (i : Fin F.n) : ¬ IsZero (F.obj i.succ) :=
+  fun h ↦ by
+    obtain ⟨g, k, hT⟩ := F.exists_distTriang i
+    exact s.mor₂_ne_zero_of_distTriang F i hT (h.eq_of_src _ _)
 
 /-- The first factor `A₀` of a Harder–Narasimhan filtration for the slices of `s` maps nonzero to
 every step `Eᵢ` with `0 < i`. -/
@@ -184,10 +214,14 @@ theorem exists_hom_to_factor_last_ne_zero (F : HNFiltration s.P E) [NeZero F.n] 
 
 /-- An object with a Harder–Narasimhan filtration for the slices of `s` with a factor is
 nonzero. -/
-theorem not_isZero_of_n_pos (F : HNFiltration s.P E) (hn : 0 < F.n) : ¬ IsZero E := fun hE ↦ by
+theorem not_isZero_of_n_pos (F : HNFiltration s.P E) (hn : 0 < F.n) : ¬ IsZero E := fun hE ↦
   have := NeZero.of_pos hn
-  obtain ⟨f, hf⟩ := s.exists_hom_from_factor_zero_ne_zero F
-  exact hf (hE.eq_of_tgt _ _)
+  s.not_isZero_obj_succ F ⊤ (hE.of_iso F.isoSuccTop)
+
+/-- A Harder–Narasimhan filtration for the slices of `s` has no factor exactly when the filtered
+object is zero. -/
+theorem n_eq_zero_iff (F : HNFiltration s.P E) : F.n = 0 ↔ IsZero E :=
+  ⟨F.isZero_of_n_eq_zero, fun hE ↦ Nat.eq_zero_of_not_pos fun hn ↦ s.not_isZero_of_n_pos F hn hE⟩
 
 end Slicing
 
