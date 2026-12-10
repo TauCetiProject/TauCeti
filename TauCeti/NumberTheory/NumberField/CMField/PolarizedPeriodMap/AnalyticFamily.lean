@@ -53,6 +53,9 @@ generator, with `c (b) ≠ 0` near `b₀`.
 * `TauCeti.PolarizedPeriodMap.AnalyticFamily.exists_analyticAt_thetaCoord`: near `b₀ ∈ U` there
   are nonzero theta functions `ϑ_b` of `Y_b` for `Λ_Λ` whose theta coordinates `θ_t (b, z)` are
   analytic in `(b, z)` at every `(b₀, z)`.
+* `TauCeti.PolarizedPeriodMap.AnalyticFamily.exists_mul_analyticAt_thetaCoord`: for any
+  generators `γ_b` of the lines of theta functions, `c (b) θ_t (γ_b) (z)` is analytic in `(b, z)`
+  for some `c` with `c (b) ≠ 0` near `b₀`.
 
 ## References
 
@@ -72,8 +75,7 @@ public section
 
 noncomputable section
 
-open Complex Filter Metric Topology IsDedekindDomain IsDedekindDomain.FiniteAdeleRing NumberField
-open TauCeti.GlobalNumberFields
+open Complex Filter Metric Topology IsDedekindDomain.FiniteAdeleRing NumberField
 open scoped NumberField.AdeleRing Real
 
 namespace TauCeti.PolarizedPeriodMap
@@ -115,7 +117,7 @@ structure AnalyticFamily (D : PELData E Φ φ₀ n) (P V : Type*) [NormedAddComm
   form_periodMap_eq (b b' : P) (w : Φ → n → ℂ) :
     (torus b).form ((torus b).periodMap w) = (torus b').form ((torus b').periodMap w)
   /-- The real part of `B_b (u, u)` is positive for `u ≠ 0`. -/
-  re_form_self_pos (b : P) (u : V) : u ≠ 0 → 0 < ((torus b).form u u).re
+  re_form_self_pos (b : P) {u : V} (hu : u ≠ 0) : 0 < ((torus b).form u u).re
 
 namespace AnalyticFamily
 
@@ -186,161 +188,22 @@ private def latticeEquiv :
     (f.torus b₀).latticeOver D.lagrangian ≃ (f.torus b).latticeOver D.lagrangian :=
   (f.comparison b₀ b).toEquiv.subtypeEquiv (f.mem_latticeOver_iff b₀ b)
 
+/-- The bijection `latticeEquiv` is the comparison map on the underlying vectors. -/
+private theorem coe_latticeEquiv (m : (f.torus b₀).latticeOver D.lagrangian) :
+    ((f.latticeEquiv b₀ b m : (f.torus b).latticeOver D.lagrangian) : V) = f.comparison b₀ b m :=
+  rfl
+
 /-- The factor of automorphy of the member at `b`, at the image of `m ∈ Λ_Λ(b₀)`, written with
 the data of the member at `b₀`. -/
 private theorem factor_latticeEquiv (m : (f.torus b₀).latticeOver D.lagrangian) (z : V) :
     ((f.torus b).appellHumbertData _ le_rfl).factor (f.latticeEquiv b₀ b m) z =
       ((f.torus b₀).appellHumbertData _ le_rfl).semichar m *
         exp ((f.torus b₀).form m z + (f.torus b₀).form m (f.comparison b₀ b m) / 2) := by
-  have hm : ((f.latticeEquiv b₀ b m : (f.torus b).latticeOver D.lagrangian) : V) =
-      f.comparison b₀ b m := rfl
   rw [AppellHumbertData.factor_def, semichar_appellHumbertData_apply,
-    semichar_appellHumbertData_apply, form_appellHumbertData, hm, form_comparison,
+    semichar_appellHumbertData_apply, form_appellHumbertData, coe_latticeEquiv, form_comparison,
     scalarAction_comparison, riemannForm_comparison]
 
 end AnalyticFamily
-
-/-! ### Series of translates -/
-
-/-- For an Appell–Humbert datum and any function `h`, the series `∑_l e_l (z)⁻¹ h (z + l)` has the
-translation law of a theta function, whether or not it converges. -/
-private theorem tsum_factor_inv_mul_add {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-    {L : Submodule ℤ V} (A : AppellHumbertData L) (h : V → ℂ) (z : V) (l : L) :
-    ∑' m : L, (A.factor m (z + l))⁻¹ * h (z + l + m) =
-      A.factor l z * ∑' m : L, (A.factor m z)⁻¹ * h (z + m) := by
-  have key (m : L) : (A.factor m (z + l))⁻¹ * h (z + l + m) =
-      A.factor l z * ((A.factor (m + l) z)⁻¹ * h (z + ↑(m + l))) := by
-    rw [A.factor_cocycle m l z, Submodule.coe_add, add_comm (m : V) l, ← add_assoc]
-    field_simp [A.factor_ne_zero]
-  simp only [key, tsum_mul_left]
-  congr 1
-  exact (Equiv.addRight l).tsum_eq fun m ↦ (A.factor m z)⁻¹ * h (z + m)
-
-/-- The exponent of a term of the deformed Poincaré series, split into the exponent of the
-Poincaré series (`TauCeti.AppellHumbertData.factor_inv_mul_exp_eq`) and a correction that is
-small when `Q` is close to the identity. -/
-private theorem deformedExponent_eq {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-    {L : Submodule ℤ V} (A : AppellHumbertData L) (ξ : V →L[ℂ] ℂ) (Q : V →L[ℝ] V) (y m : V) :
-    -(A.form m y + A.form m (Q m) / 2) +
-        (A.complexBilinearPart (y + Q m) (y + Q m) / 2 + ξ (y + Q m)) =
-      A.complexBilinearPart y y / 2 + ξ y - A.hermitianPart m y - A.hermitianPart m m / 2 + ξ m +
-        (-(A.form m ((Q - 1) m) / 2) + A.complexBilinearPart y ((Q - 1) m) +
-          A.complexBilinearPart m ((Q - 1) m) +
-          A.complexBilinearPart ((Q - 1) m) ((Q - 1) m) / 2 + ξ ((Q - 1) m)) := by
-  have hQ : Q m = m + (Q - 1) m := by simp
-  rw [hQ]
-  simp only [map_add, _root_.add_apply, AppellHumbertData.hermitianPart_apply,
-    A.complexBilinearPart_comm m y, A.complexBilinearPart_comm ((Q - 1) m) y,
-    A.complexBilinearPart_comm ((Q - 1) m) m]
-  ring
-
-/-- The correction of `deformedExponent_eq` is bounded by `δ (M t² + A t)`, `t = ‖m‖`, when
-`‖Q - 1‖ ≤ δ ≤ 1` and `‖y‖ ≤ R`. -/
-private theorem norm_correction_le {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-    {L : Submodule ℤ V} (A : AppellHumbertData L) (ξ : V →L[ℂ] ℂ) {Q : V →L[ℝ] V} {δ R : ℝ}
-    (hδ : δ ≤ 1) (hQ : ‖Q - 1‖ ≤ δ) {y : V} (hy : ‖y‖ ≤ R) (m : V) :
-    ‖-(A.form m ((Q - 1) m) / 2) + A.complexBilinearPart y ((Q - 1) m) +
-        A.complexBilinearPart m ((Q - 1) m) +
-        A.complexBilinearPart ((Q - 1) m) ((Q - 1) m) / 2 + ξ ((Q - 1) m)‖ ≤
-      δ * ((‖A.form‖ + 2 * ‖A.complexBilinearPart‖) * ‖m‖ ^ 2 +
-        (‖A.complexBilinearPart‖ * R + ‖ξ‖) * ‖m‖) := by
-  set d := (Q - 1) m
-  have hd : ‖d‖ ≤ δ * ‖m‖ := (Q - 1).le_opNorm m |>.trans (by gcongr)
-  have h0 : 0 ≤ δ := (norm_nonneg _).trans hQ
-  have hB := norm_nonneg A.form
-  have hB₁ := norm_nonneg A.complexBilinearPart
-  have hξ := norm_nonneg ξ
-  have hm := norm_nonneg m
-  have hdd : ‖d‖ * ‖d‖ ≤ δ * ‖m‖ ^ 2 := calc
-    ‖d‖ * ‖d‖ ≤ (δ * ‖m‖) * (δ * ‖m‖) := mul_le_mul hd hd (norm_nonneg _) (by positivity)
-    _ = δ * δ * ‖m‖ ^ 2 := by ring
-    _ ≤ 1 * δ * ‖m‖ ^ 2 := by gcongr
-    _ = δ * ‖m‖ ^ 2 := by ring
-  have e1 : ‖A.form m d‖ ≤ δ * ‖A.form‖ * ‖m‖ ^ 2 :=
-    ((A.form m).le_opNorm d).trans <| (mul_le_mul_of_nonneg_right (A.form.le_opNorm m)
-      (norm_nonneg _)).trans (by nlinarith [mul_le_mul_of_nonneg_left hd (mul_nonneg hB hm)])
-  have e2 : ‖A.complexBilinearPart y d‖ ≤ δ * (‖A.complexBilinearPart‖ * R) * ‖m‖ :=
-    (A.complexBilinearPart.le_opNorm₂ y d).trans (by
-      nlinarith [mul_le_mul_of_nonneg_left hd (mul_nonneg hB₁ (norm_nonneg y)),
-        mul_le_mul_of_nonneg_left hy (mul_nonneg hB₁ (mul_nonneg h0 hm))])
-  have e3 : ‖A.complexBilinearPart m d‖ ≤ δ * ‖A.complexBilinearPart‖ * ‖m‖ ^ 2 :=
-    (A.complexBilinearPart.le_opNorm₂ m d).trans
-      (by nlinarith [mul_le_mul_of_nonneg_left hd (mul_nonneg hB₁ hm)])
-  have e4 : ‖A.complexBilinearPart d d‖ ≤ δ * ‖A.complexBilinearPart‖ * ‖m‖ ^ 2 :=
-    (A.complexBilinearPart.le_opNorm₂ d d).trans
-      (by nlinarith [mul_le_mul_of_nonneg_left hdd hB₁])
-  have e5 : ‖ξ d‖ ≤ δ * ‖ξ‖ * ‖m‖ :=
-    (ξ.le_opNorm d).trans (by nlinarith [mul_le_mul_of_nonneg_left hd hξ])
-  refine (norm_add_le_of_le (norm_add_le_of_le (norm_add_le_of_le (norm_add_le_of_le
-    (le_refl _) le_rfl) le_rfl) le_rfl) le_rfl).trans ?_
-  simp only [norm_neg, norm_div, RCLike.norm_ofNat]
-  nlinarith [mul_nonneg (mul_nonneg h0 hB) (sq_nonneg ‖m‖),
-    mul_nonneg (mul_nonneg h0 hB₁) (sq_nonneg ‖m‖)]
-
-/-- For `c > 0` and `M ≥ 0` some `δ ∈ (0, 1]` has `δ M ≤ c`. -/
-private theorem exists_le_one_mul_le {c M : ℝ} (hc : 0 < c) (hM : 0 ≤ M) :
-    ∃ δ : ℝ, δ ≤ 1 ∧ 0 < δ ∧ δ * M ≤ c := by
-  refine ⟨min 1 (c / (M + 1)), min_le_left _ _, lt_min one_pos (by positivity), ?_⟩
-  have h0 := (lt_min one_pos (by positivity : 0 < c / (M + 1))).le
-  have h := min_le_right 1 (c / (M + 1))
-  rw [le_div_iff₀ (by positivity)] at h
-  nlinarith
-
-/-- **Gaussian bound for the deformed Poincaré series.** For a positive datum there are `c, δ > 0`
-such that, for every `R`, the terms `χ (m)⁻¹ exp (-(B (m, y) + B (m, Q m) / 2) +
-B₁ (y + Q m, y + Q m) / 2 + ξ (y + Q m))` are at most `K exp (-c ‖m‖²)` for all `Q` with
-`‖Q - 1‖ ≤ δ` and all `‖y‖ ≤ R`. -/
-private theorem exists_norm_deformedTerm_le {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V]
-    [FiniteDimensional ℂ V] {L : Submodule ℤ V} {A : AppellHumbertData L} (hA : A.IsPositive)
-    (ξ : V →L[ℂ] ℂ) :
-    ∃ c > 0, ∃ δ > 0, ∀ R : ℝ, ∃ K : ℝ, ∀ Q : V →L[ℝ] V, ‖Q - 1‖ ≤ δ → ∀ y : V, ‖y‖ ≤ R →
-      ∀ m : L, ‖(A.semichar m : ℂ)⁻¹ * exp (-(A.form m y + A.form m (Q m) / 2) +
-        (A.complexBilinearPart (y + Q m) (y + Q m) / 2 + ξ (y + Q m)))‖ ≤
-          K * Real.exp (-c * ‖(m : V)‖ ^ 2) := by
-  obtain ⟨c₀, hc₀, hle⟩ := hA.exists_pos_mul_sq_le
-  obtain ⟨δ, hδ1, hδ, hδM⟩ := exists_le_one_mul_le (by positivity : 0 < π * c₀ / 4)
-    (by positivity : 0 ≤ ‖A.form‖ + 2 * ‖A.complexBilinearPart‖)
-  refine ⟨π * c₀ / 8, by positivity, δ, hδ, fun R ↦ ?_⟩
-  obtain ⟨a, ha⟩ : ∃ a : ℝ, a = (‖A.hermitianPart‖ + ‖A.complexBilinearPart‖) * R + 2 * ‖ξ‖ :=
-    ⟨_, rfl⟩
-  refine ⟨Real.exp (‖A.complexBilinearPart‖ * R ^ 2 / 2 + ‖ξ‖ * R + 2 * a ^ 2 / (π * c₀)),
-    fun Q hQ y hy m ↦ ?_⟩
-  have hR : 0 ≤ R := (norm_nonneg y).trans hy
-  have ht := norm_nonneg (m : V)
-  rw [norm_mul, norm_inv, Circle.norm_coe, inv_one, one_mul, norm_exp, ← Real.exp_add,
-    deformedExponent_eq]
-  refine Real.exp_le_exp.mpr ?_
-  have hcorr := (re_le_norm _).trans (norm_correction_le A ξ hδ1 hQ hy m)
-  simp only [add_re, sub_re, neg_re, div_ofNat_re] at hcorr ⊢
-  have h1 : (A.complexBilinearPart y y).re ≤ ‖A.complexBilinearPart‖ * R ^ 2 :=
-    ((re_le_norm _).trans (A.complexBilinearPart.le_opNorm₂ y y)).trans (by
-      nlinarith [mul_le_mul_of_nonneg_left (mul_le_mul hy hy (norm_nonneg _) hR)
-        (norm_nonneg A.complexBilinearPart)])
-  have h2 : (ξ y).re ≤ ‖ξ‖ * R := ((re_le_norm _).trans (ξ.le_opNorm y)).trans
-    (mul_le_mul_of_nonneg_left hy (norm_nonneg _))
-  have h3 : -(A.hermitianPart m y).re ≤ ‖A.hermitianPart‖ * R * ‖(m : V)‖ := by
-    have := (neg_le_abs _).trans ((abs_re_le_norm _).trans (((A.hermitianPart m).le_opNorm y).trans
-      (mul_le_mul_of_nonneg_right (A.hermitianPart.le_opNorm m) (norm_nonneg _))))
-    nlinarith [mul_le_mul_of_nonneg_left hy (mul_nonneg (norm_nonneg A.hermitianPart) ht)]
-  have h4 : (ξ m).re ≤ ‖ξ‖ * ‖(m : V)‖ := (re_le_norm _).trans (ξ.le_opNorm _)
-  have h5 : π * c₀ * ‖(m : V)‖ ^ 2 ≤ (A.hermitianPart m m).re := by
-    rw [AppellHumbertData.re_hermitianPart_self]
-    nlinarith [hle m, Real.pi_pos]
-  have h6 : a * ‖(m : V)‖ ≤ π * c₀ / 8 * ‖(m : V)‖ ^ 2 + 2 * a ^ 2 / (π * c₀) := by
-    have : 0 ≤ (π * c₀ / 8 * ‖(m : V)‖ - a / 2) ^ 2 / (π * c₀ / 8) := by positivity
-    field_simp at this ⊢
-    nlinarith [sq_nonneg (π * c₀ / 8 * ‖(m : V)‖ - a / 2)]
-  have hc : δ * ((‖A.form‖ + 2 * ‖A.complexBilinearPart‖) * ‖(m : V)‖ ^ 2 +
-      (‖A.complexBilinearPart‖ * R + ‖ξ‖) * ‖(m : V)‖) ≤
-        π * c₀ / 4 * ‖(m : V)‖ ^ 2 + (‖A.complexBilinearPart‖ * R + ‖ξ‖) * ‖(m : V)‖ := by
-    have e1 := mul_le_mul_of_nonneg_right hδM (sq_nonneg ‖(m : V)‖)
-    have e2 := mul_le_of_le_one_left (by positivity :
-      0 ≤ (‖A.complexBilinearPart‖ * R + ‖ξ‖) * ‖(m : V)‖) hδ1
-    nlinarith
-  have ha' : a * ‖(m : V)‖ =
-      (‖A.hermitianPart‖ + ‖A.complexBilinearPart‖) * R * ‖(m : V)‖ + 2 * ‖ξ‖ * ‖(m : V)‖ := by
-    rw [ha]; ring
-  nlinarith
 
 namespace AnalyticFamily
 
@@ -371,8 +234,8 @@ private theorem deformedSeries_eq_tsum (ξ : V →L[ℂ] ℂ) (b : P) (y : V) :
           ξ (y + l)) := by
   rw [deformedSeries, ← (f.latticeEquiv b₀ b).tsum_eq]
   refine tsum_congr fun m ↦ ?_
-  rw [factor_latticeEquiv, mul_inv, ← exp_neg, mul_assoc, ← exp_add, deformedTerm]
-  rfl
+  rw [factor_latticeEquiv, mul_inv, ← exp_neg, mul_assoc, ← exp_add, deformedTerm,
+    coe_latticeEquiv]
 
 /-- At `b₀` the deformed Poincaré series is the Poincaré series of the member at `b₀`. -/
 private theorem deformedSeries_self (ξ : V →L[ℂ] ℂ) :
@@ -413,7 +276,7 @@ private theorem exists_analyticAt_deformedSeries [FiniteDimensional ℂ P] (hb�
   have := (f.torus b₀).finiteDimensional
   have := (f.torus b₀).discreteTopology_latticeOver D.lagrangian_le_dualTorsion
   obtain ⟨c, hc, δ, hδ, hK⟩ :=
-    exists_norm_deformedTerm_le ((f.torus b₀).isPositive_appellHumbertData le_rfl) ξ
+    ((f.torus b₀).isPositive_appellHumbertData le_rfl).exists_norm_semichar_inv_mul_exp_le ξ
   have hcont : ContinuousOn (f.comparisonCLM b₀) f.domain :=
     continuousOn_clm_apply.mpr fun u b hb ↦
       (f.analyticAt_comparison b₀ hb u).continuousAt.continuousWithinAt
@@ -497,10 +360,8 @@ private theorem analyticAt_thetaCoord_of_analyticAt (hb₀ : b₀ ∈ f.domain) 
 /-- **Analytic theta coordinates** (roadmap §5.5 (a)). For an analytic family and `b₀` in its
 domain, there are theta functions `ϑ_b` of the members `Y_b` for `Λ_Λ`, nonzero for `b` near `b₀`,
 whose theta coordinates `(b, z) ↦ θ_t (b, z)` are analytic at `(b₀, z)` for every `t ∈ T` and
-every `z`. As the theta functions of `Y_b` for `Λ_Λ` form a line
-(`TauCeti.PolarizedPeriodMap.finrank_thetaSpace_appellHumbertData_lagrangian`), `ϑ_b` is a
-nonzero multiple `c (b)` of any chosen generator, so the projective point `(θ_t (b, z))_t` is that
-of the generator. -/
+every `z`. See `TauCeti.PolarizedPeriodMap.AnalyticFamily.exists_mul_analyticAt_thetaCoord` for
+the form with a factor `c (b)` in front of the theta coordinates of given generators. -/
 theorem exists_analyticAt_thetaCoord [FiniteDimensional ℂ P] {b₀ : P} (hb₀ : b₀ ∈ f.domain) :
     ∃ ϑ : P → V → ℂ,
       (∀ᶠ b in 𝓝 b₀, ϑ b ∈ ((f.torus b).appellHumbertData _ le_rfl).thetaSpace ∧ ϑ b ≠ 0) ∧
@@ -526,10 +387,41 @@ theorem exists_analyticAt_thetaCoord [FiniteDimensional ℂ P] {b₀ : P} (hb₀
     refine ⟨(AppellHumbertData.mem_thetaSpace_iff _).mpr ⟨fun y ↦ (hslice hb y).differentiableAt,
       fun l y ↦ ?_⟩, fun h ↦ hb' (congrFun h y₀)⟩
     simp only [ϑ, deformedSeries_eq_tsum]
-    exact tsum_factor_inv_mul_add _
+    exact AppellHumbertData.tsum_factor_inv_mul_add _
       (fun u ↦ exp (A.complexBilinearPart u u / 2 + A.hermitianPart y₀ u)) y l
   exact ⟨ϑ, hmem, fun t z ↦ f.analyticAt_thetaCoord_of_analyticAt b₀ hb₀
     (hϑ b₀ (mem_of_mem_nhds hU)) (hmem.mono fun _ h ↦ h.1) t z⟩
+
+/-- **Analytic theta coordinates of given generators** (roadmap §5.5 (a)). Let `γ_b` be nonzero
+theta functions of the members `Y_b` for `Λ_Λ`, for `b` near `b₀`; as these theta functions form a
+line (`TauCeti.PolarizedPeriodMap.finrank_thetaSpace_appellHumbertData_lagrangian`), `γ_b` is a
+generator. Then there is a function `c` with `c (b) ≠ 0` near `b₀` such that
+`(b, z) ↦ c (b) θ_t (γ_b) (z)` is analytic at `(b₀, z)` for every `t ∈ T` and every `z`. -/
+theorem exists_mul_analyticAt_thetaCoord [FiniteDimensional ℂ P] {b₀ : P} (hb₀ : b₀ ∈ f.domain)
+    {γ : P → V → ℂ} (hγ : ∀ᶠ b in 𝓝 b₀,
+      γ b ∈ ((f.torus b).appellHumbertData _ le_rfl).thetaSpace ∧ γ b ≠ 0) :
+    ∃ c : P → ℂ, (∀ᶠ b in 𝓝 b₀, c b ≠ 0) ∧ ∀ (t : D.dualTorsion) (z : V),
+      AnalyticAt ℂ (fun p : P × V ↦ c p.1 * (f.torus p.1).thetaCoord (γ p.1) t p.2) (b₀, z) := by
+  obtain ⟨ϑ, hϑ, han⟩ := f.exists_analyticAt_thetaCoord hb₀
+  -- Where `γ b` and `ϑ b` lie in the line of theta functions and `γ b ≠ 0`, `ϑ b = c b • γ b`.
+  have hex (b : P) : ∃ c : ℂ, (γ b ∈ ((f.torus b).appellHumbertData _ le_rfl).thetaSpace ∧
+      γ b ≠ 0 ∧ ϑ b ∈ ((f.torus b).appellHumbertData _ le_rfl).thetaSpace) → c • γ b = ϑ b := by
+    by_cases h : γ b ∈ ((f.torus b).appellHumbertData _ le_rfl).thetaSpace ∧
+        γ b ≠ 0 ∧ ϑ b ∈ ((f.torus b).appellHumbertData _ le_rfl).thetaSpace
+    · obtain ⟨c, hc⟩ := (finrank_eq_one_iff_of_ne_zero' (⟨γ b, h.1⟩ : _)
+        (by simpa [Subtype.ext_iff] using h.2.1)).mp
+          ((f.torus b).finrank_thetaSpace_appellHumbertData_lagrangian) ⟨ϑ b, h.2.2⟩
+      exact ⟨c, fun _ ↦ congrArg Subtype.val hc⟩
+    · exact ⟨1, fun h' ↦ absurd h' h⟩
+  choose c hc using hex
+  have heq : ∀ᶠ b in 𝓝 b₀, c b • γ b = ϑ b := by
+    filter_upwards [hγ, hϑ] with b h₁ h₂
+    exact hc b ⟨h₁.1, h₁.2, h₂.1⟩
+  refine ⟨c, ?_, fun t z ↦ (han t z).congr ?_⟩
+  · filter_upwards [heq, hϑ] with b h₁ h₂ hc₀
+    exact h₂.2 (by rw [← h₁, hc₀, zero_smul])
+  · filter_upwards [(continuous_fst.tendsto (b₀, z)).eventually heq] with p hp
+    rw [← hp, thetaCoord_smul, Pi.smul_apply, smul_eq_mul]
 
 end AnalyticFamily
 
