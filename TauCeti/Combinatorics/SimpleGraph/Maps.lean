@@ -48,8 +48,8 @@ automorphism (`SimpleGraph.Hom.isoOfBijective`).
   the common neighbours in the graph;
 * `SimpleGraph.map_sup` — pushing forward along any map commutes with joins;
 * `SimpleGraph.induce_compl` — inducing on a set of vertices commutes with complements;
-* `SimpleGraph.comap_compl` — pulling back along an injective map commutes with complements;
-* `SimpleGraph.compl_comap_compl_adj` — adjacency in `(Gᶜ.comap f)ᶜ`, the graph that replaces
+* `SimpleGraph.comap_compl`: pulling back along an injective map commutes with complements;
+* `SimpleGraph.compl_comap_compl_adj`: adjacency in `(Gᶜ.comap f)ᶜ`, the graph that replaces
   each vertex of `G` by a clique on its fibre;
 * `SimpleGraph.restrictFin_adj` — two labels are joined in a window exactly when they are joined
   in the graph;
@@ -98,17 +98,16 @@ theorem map_sup (f : V → W) (G H : SimpleGraph V) : (G ⊔ H).map f = G.map f 
   ext
   grind
 
-/-- Inducing on a set of vertices commutes with taking complements. -/
-@[simp]
-theorem induce_compl (G : SimpleGraph V) (s : Set V) : Gᶜ.induce s = (G.induce s)ᶜ := by
-  ext
-  simp [Subtype.ext_iff]
-
 /-- Pulling a graph back along an injective map commutes with taking complements. -/
 theorem comap_compl (G : SimpleGraph W) {f : V → W} (hf : f.Injective) :
     Gᶜ.comap f = (G.comap f)ᶜ := by
   ext
   simp [hf.ne_iff]
+
+/-- Inducing on a set of vertices commutes with taking complements. -/
+@[simp]
+theorem induce_compl (G : SimpleGraph V) (s : Set V) : Gᶜ.induce s = (G.induce s)ᶜ :=
+  comap_compl G Subtype.val_injective
 
 /-- Two vertices of `(Gᶜ.comap f)ᶜ` are adjacent exactly when they are distinct and their images
 are equal or adjacent in `G`: this graph replaces each vertex of `G` by a clique on its fibre. -/

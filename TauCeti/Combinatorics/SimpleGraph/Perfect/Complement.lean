@@ -46,8 +46,8 @@ this clique lowers the independence number, and induction gives the cover.
 
 * L. Lovász, *Normal hypergraphs and the perfect graph conjecture*, Discrete Math. **2** (1972),
   253–267.
-* R. Diestel, *Graph Theory*, Graduate Texts in Mathematics 173, Springer, Section 5.5,
-  Theorem 5.5.4.
+* R. Diestel, *Graph Theory*, sixth edition, Graduate Texts in Mathematics 173, Springer, 2025,
+  Section 5.5, Theorem 5.5.4, p. 142.
 -/
 
 public section
