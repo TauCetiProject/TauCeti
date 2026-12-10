@@ -10,7 +10,6 @@ public import Mathlib.MeasureTheory.Measure.Support
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.ConditionalProbability
-import TauCeti.Analysis.PositiveDefinite.Kernel.Logarithmic
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
 import TauCeti.MeasureTheory.Measure.Prod
@@ -19,17 +18,18 @@ import TauCeti.MeasureTheory.Measure.Prod
 # The effective potential of a logarithmic energy minimizer
 
 For an external potential `V` and a probability measure `μ` on `ℝ`, the effective potential is
-`V x - 2 ∫ log |x - y| dμ(y)`. If `μ` minimizes the weighted logarithmic energy
-`E_V(ν) = ∫ V dν - ∫∫ log |x - y| dν dν` and `V` is `μ`-integrable, then the effective potential
-satisfies the Euler–Lagrange conditions of the minimization problem. Let `C` be the integral of
-the effective potential against `μ`. Then:
+`V x - 2 ∫ log |x - y| dμ(y)`. Suppose that the energy kernel `logarithmicEnergyKernel V` is
+bounded below, and that `μ` minimizes the weighted logarithmic energy
+`E_V(ν) = ∫ V dν - ∫∫ log |x - y| dν dν`, with `V` integrable against `μ`. Then the effective
+potential satisfies the Euler–Lagrange conditions of the minimization problem. Let `C` be the
+integral of the effective potential against `μ`. Then:
 
 * every probability measure `ν` of finite energy with `V` integrable and an integrable mixed
   logarithm against `ν ⊗ μ` integrates the effective potential to at least `C`;
-* the effective potential equals `C` for `μ`-almost every `x`;
-* for continuous `V` bounded below by a logarithmic confinement, the effective potential is at
-  least `C` at each of its points of continuity, in particular at every point outside the
-  support of `μ`.
+* if `μ` has finite energy, the effective potential equals `C` for `μ`-almost every `x`;
+* if `μ` has finite energy and `V` is continuous with logarithmic confinement
+  `logarithmicConfinement V` bounded below, the effective potential is at least `C` at each of
+  its points of continuity, in particular at every point outside the support of `μ`.
 
 The first condition is the derivative at `t = 0` of the energy of `(1 - t) μ + t ν`. The second
 compares `μ` with its conditionings on sets of positive measure. The third compares it with the
@@ -67,8 +67,10 @@ open scoped ENNReal NNReal
 namespace TauCeti.Probability
 
 /-- The effective potential `V x - 2 ∫ log |x - y| dμ(y)` of a probability measure `μ` on `ℝ` in
-the external potential `V`. For a minimizer of the weighted logarithmic energy it is constant
-almost everywhere for `μ`, and it is at least that constant off the support of `μ`. -/
+the external potential `V`. For a minimizer `μ` of finite weighted logarithmic energy, with `V`
+integrable against `μ` and the energy kernel bounded below, it is constant almost everywhere for
+`μ`. If moreover `V` is continuous with logarithmic confinement bounded below, it is at least that
+constant off the support of `μ`. -/
 def logarithmicEffectivePotential (V : ℝ → ℝ) (μ : ProbabilityMeasure ℝ) (x : ℝ) : ℝ :=
   V x - 2 * ∫ y, Real.log |x - y| ∂μ.toMeasure
 
@@ -131,16 +133,22 @@ private theorem le_of_isMinOn_mixture {a : ℝ}
     rw [ProbabilityMeasure.toMeasure_prod]
     exact (measure_eq_zero_iff_ae_notMem.mp
       (Measure.prod_graph_eq_zero (ν := κ.toMeasure) measurable_id)).mono fun _ hz h ↦ hz h.symm
+  -- The energy of `μ`.
+  have hEμ := logarithmicEnergy_eq_integral_sub μ ha hVμ
+    (by rwa [ProbabilityMeasure.toMeasure_prod]) (hne μ)
+  rw [ProbabilityMeasure.toMeasure_prod] at hEμ
+  -- The energy of the mixture `ρ`, from its potential term and its quadratic logarithmic term.
+  have hVρ : ∫ x, V x ∂ρ.toMeasure = r * ∫ x, V x ∂μ.toMeasure + s * ∫ x, V x ∂ν.toMeasure := by
+    rw [hρ, integral_add_measure hVμ.smul_measure_nnreal hVν.smul_measure_nnreal]
+    simp only [integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
+  have hEρ := logarithmicEnergy_eq_integral_sub ρ ha hVm
+    (by rw [ProbabilityMeasure.toMeasure_prod]; exact hint) (hne ρ)
+  rw [ProbabilityMeasure.toMeasure_prod, hVρ, hρ,
+    integral_log_abs_sub_smul_add_smul_prod hμμ hνν hμν r s] at hEρ
+  -- Minimality compares the two energies.
   have hle := hmin (mem_univ ρ)
-  rw [mem_ofPred_eq, logarithmicEnergy_eq_integral_sub μ ha hVμ
-      (by rwa [ProbabilityMeasure.toMeasure_prod]) (hne μ),
-    logarithmicEnergy_eq_integral_sub ρ ha hVm
-      (by rw [ProbabilityMeasure.toMeasure_prod]; exact hint) (hne ρ),
-    EReal.coe_le_coe_iff, ProbabilityMeasure.toMeasure_prod, ProbabilityMeasure.toMeasure_prod,
-    hρ, integral_log_abs_sub_smul_add_smul_prod hμμ hνν hμν r s,
-    integral_add_measure hVμ.smul_measure_nnreal hVν.smul_measure_nnreal,
-    integral_smul_nnreal_measure, integral_smul_nnreal_measure] at hle
-  simpa only [NNReal.smul_def, smul_eq_mul, hr, hs] using hle
+  rw [mem_ofPred_eq, hEμ, hEρ, EReal.coe_le_coe_iff, hr, hs] at hle
+  exact hle
 
 /-- **The first-order condition for a logarithmic energy minimizer.** Let `μ` minimize the
 weighted logarithmic energy, with `V` integrable against `μ`. Then every probability measure `ν`
@@ -215,9 +223,10 @@ private theorem measureReal_mul_le_setIntegral_of_isMinOn {a : ℝ}
   rw [hνdef, integral_smul_measure, ENNReal.toReal_inv, smul_eq_mul] at key
   exact (le_inv_mul_iff₀ (ENNReal.toReal_pos h0 (measure_ne_top _ s))).mp key
 
-/-- **The effective potential of a minimizer is constant on its support.** Let `μ` minimize
-the weighted logarithmic energy, with finite energy and `V` integrable against `μ`. Then the
-effective potential of `μ` equals its `μ`-integral for `μ`-almost every point. -/
+/-- **The effective potential of a minimizer is constant almost everywhere for it.** Let `μ`
+minimize the weighted logarithmic energy, with finite energy and `V` integrable against `μ`, and
+let the energy kernel be bounded below. Then the effective potential of `μ` equals its
+`μ`-integral for `μ`-almost every point. -/
 theorem ae_logarithmicEffectivePotential_eq_of_isMinOn {a : ℝ}
     (ha : ∀ z, (a : EReal) ≤ logarithmicEnergyKernel V z)
     (hmin : IsMinOn (logarithmicEnergy V) univ μ) (hμ : logarithmicEnergy V μ ≠ ⊤)
@@ -235,13 +244,7 @@ theorem ae_logarithmicEffectivePotential_eq_of_isMinOn {a : ℝ}
     rw [setIntegral_const, smul_eq_mul]
     exact measureReal_mul_le_setIntegral_of_isMinOn ha hmin hμ hVμ h0
   -- An a.e. lower bound with the same integral is an a.e. equality.
-  have hsub : ∫ x, (logarithmicEffectivePotential V μ x - C) ∂μ.toMeasure = 0 := by
-    rw [integral_sub hf (integrable_const C)]
-    simp [C]
-  have hae := (integral_eq_zero_iff_of_nonneg_ae (hle.mono fun x hx ↦ sub_nonneg.2 hx)
-    (hf.sub (integrable_const C))).1 hsub
-  filter_upwards [hae] with x hx
-  simpa [sub_eq_zero] using hx
+  exact ((integral_eq_iff_of_ae_le (integrable_const C) hf hle).mp (by simp [C])).symm
 
 /-- The uniform law on a nondegenerate closed interval is an admissible competitor for a
 minimizer `μ` of a continuous confining potential: it integrates the effective potential of `μ`,

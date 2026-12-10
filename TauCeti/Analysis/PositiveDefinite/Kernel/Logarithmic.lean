@@ -44,8 +44,6 @@ It vanishes only if the characteristic functions agree, which forces `μ = ν`.
   Gaussian kernel energies.
 * `MeasureTheory.integral_log_abs_sub_add_le` and
   `MeasureTheory.integral_log_abs_sub_add_eq_iff`: conditional strict positive definiteness.
-* `MeasureTheory.integral_log_abs_sub_smul_add_smul_prod`: the logarithmic energy of a
-  combination `a • μ + b • ν` as a quadratic form in `a` and `b`.
 
 ## References
 
@@ -319,62 +317,5 @@ theorem integral_log_abs_sub_add_eq_iff [IsFiniteMeasure μ]
     simpa [sub_eq_zero] using ht
   exact Measure.ext_of_charFun ((Continuous.ae_eq_iff_eq volume continuous_charFun
     continuous_charFun).1 hvol)
-
-/-- The pair logarithm `log |x - y|` has the same integral against `ν ⊗ μ` as against `μ ⊗ ν`. -/
-theorem integral_log_abs_sub_prod_swap [SFinite μ] [SFinite ν] :
-    ∫ z : ℝ × ℝ, Real.log |z.1 - z.2| ∂ν.prod μ = ∫ z : ℝ × ℝ, Real.log |z.1 - z.2| ∂μ.prod ν := by
-  rw [← integral_prod_swap]
-  refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
-  simp only [Prod.fst_swap, Prod.snd_swap]
-  rw [abs_sub_comm]
-
-/-- The pair logarithm `log |x - y|` is integrable against `ν ⊗ μ` exactly when it is
-integrable against `μ ⊗ ν`. -/
-theorem integrable_log_abs_sub_prod_swap_iff [SFinite μ] [SFinite ν] :
-    Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (ν.prod μ) ↔
-      Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod ν) := by
-  rw [← integrable_swap_iff]
-  refine integrable_congr (Eventually.of_forall fun z ↦ ?_)
-  simp only [Function.comp_apply, Prod.fst_swap, Prod.snd_swap]
-  rw [abs_sub_comm]
-
-/-- For measures `μ` and `ν` on `ℝ` whose pair logarithms are integrable against `μ ⊗ μ`,
-`ν ⊗ ν` and `μ ⊗ ν`, the pair logarithm is integrable against `ρ ⊗ ρ` for every nonnegative
-combination `ρ = a • μ + b • ν`. -/
-theorem integrable_log_abs_sub_smul_add_smul_prod [SFinite μ] [SFinite ν]
-    (hμ : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod μ))
-    (hν : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (ν.prod ν))
-    (hμν : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod ν)) (a b : ℝ≥0) :
-    Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) ((a • μ + b • ν).prod (a • μ + b • ν)) := by
-  have hνμ := integrable_log_abs_sub_prod_swap_iff.2 hμν
-  simp only [Measure.add_prod, Measure.prod_add, Measure.prod_smul_left, Measure.prod_smul_right]
-  exact ((hμ.smul_measure_nnreal.add_measure
-    hνμ.smul_measure_nnreal).smul_measure_nnreal).add_measure
-      ((hμν.smul_measure_nnreal.add_measure hν.smul_measure_nnreal).smul_measure_nnreal)
-
-/-- **The logarithmic energy of a combination.** For measures `μ` and `ν` on `ℝ` whose pair
-logarithms are integrable against `μ ⊗ μ`, `ν ⊗ ν` and `μ ⊗ ν`, the double integral of
-`log |x - y|` against `ρ ⊗ ρ` for `ρ = a • μ + b • ν` is the quadratic form
-`a² ∫∫ log |x - y| dμ dμ + 2 a b ∫∫ log |x - y| dμ dν + b² ∫∫ log |x - y| dν dν`. -/
-theorem integral_log_abs_sub_smul_add_smul_prod [SFinite μ] [SFinite ν]
-    (hμ : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod μ))
-    (hν : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (ν.prod ν))
-    (hμν : Integrable (fun z : ℝ × ℝ ↦ Real.log |z.1 - z.2|) (μ.prod ν)) (a b : ℝ≥0) :
-    ∫ z, Real.log |z.1 - z.2| ∂(a • μ + b • ν).prod (a • μ + b • ν) =
-      a ^ 2 * (∫ z, Real.log |z.1 - z.2| ∂μ.prod μ) +
-        2 * a * b * (∫ z, Real.log |z.1 - z.2| ∂μ.prod ν) +
-          b ^ 2 * ∫ z, Real.log |z.1 - z.2| ∂ν.prod ν := by
-  have hνμ := integrable_log_abs_sub_prod_swap_iff.2 hμν
-  simp only [Measure.add_prod, Measure.prod_add, Measure.prod_smul_left, Measure.prod_smul_right]
-  rw [integral_add_measure
-      (hμ.smul_measure_nnreal.add_measure hνμ.smul_measure_nnreal).smul_measure_nnreal
-      (hμν.smul_measure_nnreal.add_measure hν.smul_measure_nnreal).smul_measure_nnreal,
-    integral_smul_nnreal_measure, integral_smul_nnreal_measure,
-    integral_add_measure hμ.smul_measure_nnreal hνμ.smul_measure_nnreal,
-    integral_add_measure hμν.smul_measure_nnreal hν.smul_measure_nnreal,
-    integral_smul_nnreal_measure, integral_smul_nnreal_measure, integral_smul_nnreal_measure,
-    integral_smul_nnreal_measure, integral_log_abs_sub_prod_swap (μ := μ) (ν := ν)]
-  simp only [NNReal.smul_def, smul_eq_mul]
-  ring
 
 end MeasureTheory
