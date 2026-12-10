@@ -32,7 +32,7 @@ We also record the shared root-of-unity criterion (`TauCeti.PadicAlgCl.isFrob_of
 inertia membership for automorphisms fixing `K^{ur}`
 (`TauCeti.PadicAlgCl.mem_inertiaGroup_of_restrictNormalHom_maximalUnramifiedExtension_eq_one`),
 and density of `{φ ^ k * i | k : ℕ, i ∈ K.fixingSubgroup ∩ I}` in `K.fixingSubgroup`
-(`TauCeti.PadicAlgCl.exists_isFrob_and_fixingSubgroup_subset_closure`).
+(`IntermediateField.exists_isFrob_and_fixingSubgroup_subset_closure`).
 
 ## Provenance
 
@@ -133,7 +133,7 @@ end LocalField
 /-- For a finite extension `K / ℚ_[p]` inside `PadicAlgCl p`, there is a Frobenius element
 `φ ∈ K.fixingSubgroup` for `p ^ f`, for some `f ≠ 0`, such that `K.fixingSubgroup` is contained
 in the closure of `{φ ^ k * i | k : ℕ, i ∈ K.fixingSubgroup ∩ I}`. -/
-theorem exists_isFrob_and_fixingSubgroup_subset_closure
+theorem _root_.IntermediateField.exists_isFrob_and_fixingSubgroup_subset_closure
     (K : IntermediateField ℚ_[p] (PadicAlgCl p)) [FiniteDimensional ℚ_[p] K] :
     ∃ (f : ℕ) (φ : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p),
       f ≠ 0 ∧ φ ∈ K.fixingSubgroup ∧

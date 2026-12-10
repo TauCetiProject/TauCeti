@@ -184,7 +184,7 @@ theorem exists_period_of_character
   obtain ⟨K, hKfin, hKsub⟩ := exists_fixingSubgroup_of_isOpenEmbedding hj hν hν_inertia
   have : FiniteDimensional ℚ_[p] K := hKfin
   obtain ⟨f, φ, hf, hφK, hφ_frob, hdense⟩ :=
-    PadicAlgCl.exists_isFrob_and_fixingSubgroup_subset_closure K
+    K.exists_isFrob_and_fixingSubgroup_subset_closure
   -- Extract an `f`-th root `a` of `ν γ` near `1`, and pick a coefficient ring `O` containing `a`.
   obtain ⟨γ, hγ⟩ := (hKsub φ hφK).left
   obtain ⟨a, ha_pow, ha_near⟩ :=
