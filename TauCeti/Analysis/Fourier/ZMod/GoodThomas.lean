@@ -41,8 +41,8 @@ the two coordinates: a transform of length `N` is a two-dimensional transform of
 * `TauCeti.goodThomasInputIndex_bijective`: the input map is a bijection.
 * `TauCeti.dftMatrix_chineseRemainder_symm_goodThomasInputIndex`: the factorization of an entry
   of the Fourier matrix.
-* `TauCeti.dft_chineseRemainder_symm`: the transform of length `N₁ N₂` as a transform of length
-  `N₁` of transforms of length `N₂`.
+* `TauCeti.dft_chineseRemainder_symm_goodThomasInputIndex`: the transform of length `N₁ N₂` as a
+  transform of length `N₁` of transforms of length `N₂`.
 * `TauCeti.dftMatrix_submatrix_chineseRemainder_symm_goodThomasInputIndex`: the matrix identity
   `F(N₁ N₂) = F(N₁) ⊗ F(N₂)` after reindexing, and `TauCeti.reindex_dftMatrix_goodThomas`, the
   same identity with `Matrix.reindex`.
@@ -167,7 +167,7 @@ theorem dftMatrix_chineseRemainder_symm_goodThomasInputIndex (h : N₁.Coprime N
 at the frequency with residues `(k₁, k₂)` is the two-dimensional transform of the array
 `(j₁, j₂) ↦ a (N₂ j₁ + N₁ j₂)`: the transform of length `N₁`, at `k₁`, of the transforms of
 length `N₂`, at `k₂`, of its rows. -/
-theorem dft_chineseRemainder_symm {E : Type*} [AddCommGroup E] [Module ℂ E]
+theorem dft_chineseRemainder_symm_goodThomasInputIndex {E : Type*} [AddCommGroup E] [Module ℂ E]
     (h : N₁.Coprime N₂) (a : ZMod (N₁ * N₂) → E) (k₁ : ZMod N₁) (k₂ : ZMod N₂) :
     ZMod.dft a ((ZMod.chineseRemainder h).symm (k₁, k₂)) =
       ZMod.dft (fun j₁ ↦ ZMod.dft (fun j₂ ↦ a (goodThomasInputIndex N₁ N₂ (j₁, j₂))) k₂) k₁ := by
