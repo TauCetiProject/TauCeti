@@ -64,7 +64,6 @@ def fiberPairFunctor (p : V' ⟶ V) : C ⥤ Type w where
       x.property]⟩
 
 /-- The first projection `V' ×_V V' ⟶ V'`. -/
-@[expose]
 def fiberPairFst (p : V' ⟶ V) : fiberPairFunctor p ⟶ V' where
   app _ := TypeCat.ofHom fun x ↦ x.val.fst
 
@@ -74,7 +73,6 @@ theorem fiberPairFst_app (p : V' ⟶ V) (c : C) (x : (fiberPairFunctor p).obj c)
   (rfl)
 
 /-- The second projection `V' ×_V V' ⟶ V'`. -/
-@[expose]
 def fiberPairSnd (p : V' ⟶ V) : fiberPairFunctor p ⟶ V' where
   app _ := TypeCat.ofHom fun x ↦ x.val.snd
 

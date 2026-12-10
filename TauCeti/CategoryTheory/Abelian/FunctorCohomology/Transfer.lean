@@ -73,8 +73,11 @@ noncomputable def transferDiff :
 `[y.fst] - [y.snd]`. -/
 theorem transferDiff_app_of {c : C} (y : ((permutedPairs f p).toFunctor).obj c) :
     (transferDiff f p).app c (FreeAddCommGroup.of y) =
-      FreeAddCommGroup.of y.val.val.fst - FreeAddCommGroup.of y.val.val.snd :=
-  (rfl)
+      FreeAddCommGroup.of y.val.val.fst - FreeAddCommGroup.of y.val.val.snd := by
+  have h : (transferDiff f p).app c (FreeAddCommGroup.of y) =
+      FreeAddCommGroup.of (((permutedPairs f p).ι ≫ fiberPairFst p).app c y) -
+        FreeAddCommGroup.of (((permutedPairs f p).ι ≫ fiberPairSnd p).app c y) := rfl
+  simpa [NatTrans.comp_app, ConcreteCategory.comp_apply] using h
 
 /-- The transfer quotient `Q = coker(transferDiff f p)` of `ℤ[V']` by permuted-pair differences. -/
 noncomputable def transferQuot : C ⥤ AddCommGrpCat.{w} := cokernel (transferDiff f p)
@@ -119,7 +122,14 @@ theorem transferDiff_comp_sum_free [Fintype ι] :
       0 := by
     rw [transferDiff, Preadditive.sub_comp, Preadditive.comp_sum, Preadditive.comp_sum,
       NatTrans.app_sub, NatTrans.app_sum, NatTrans.app_sum, map_sub, map_sum, map_sum, sub_eq_zero]
-    exact (Fintype.sum_equiv e _ _ fun i ↦ by exact congrArg FreeAddCommGroup.of (he i)).symm
+    have hev (g : (permutedPairs f p).toFunctor ⟶ V'') :
+        ev ((Functor.whiskerRight g AddCommGrpCat.free).app c) =
+          FreeAddCommGroup.of (g.app c y) := rfl
+    exact (Fintype.sum_equiv e _ _ fun i ↦ by
+      rw [← Functor.whiskerRight_comp, ← Functor.whiskerRight_comp, hev, hev]
+      simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Subfunctor.ι_app,
+        fiberPairFst_app, fiberPairSnd_app]
+      exact congrArg FreeAddCommGroup.of (he i)).symm
   -- `FreeAddCommGroup.lift.symm g y` is definitionally `g (FreeAddCommGroup.of y) = ev g`.
   exact h1
 
