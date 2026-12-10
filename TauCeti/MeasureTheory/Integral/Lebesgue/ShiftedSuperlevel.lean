@@ -7,8 +7,7 @@ module
 
 public import TauCeti.MeasureTheory.Function.Lorentz
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
-import TauCeti.Analysis.SpecialFunctions.Pow.Integral
-import TauCeti.MeasureTheory.Integral.LayerCake
+import TauCeti.MeasureTheory.Integral.Marcinkiewicz.TruncationMoments
 
 /-!
 # `Lᵖ` bounds from shifted superlevel estimates between two measures
@@ -34,8 +33,9 @@ The superlevel estimate `t ν {t < U} ≤ ∫_{t < U} g dν` of
 `TauCeti.MeasureTheory.Integral.Lebesgue.Superlevel` integrates `g` over the superlevel set of
 `U` against the same measure, and Hölder's inequality absorbs the resulting moment of `U`. With
 two different measures this absorption is not available. The shift replaces it: the right-hand
-side no longer involves `U`, and the moments of `g` come from writing powers as mixtures of the
-truncations `g - r` (`TauCeti.rpow_eq_lintegral_mul_sub`).
+side no longer involves `U`, and the moments of `g` come from the moments of the truncations
+`g - r` (`TauCeti.ofReal_mul_setLIntegral_lintegral_tsub_rpow_comp_mul` and
+`TauCeti.lintegral_tsub_rpow_le_of_measure_lt_le`).
 
 ## Main statements
 
@@ -87,6 +87,24 @@ private theorem ofReal_rpow_eq_ofReal_mul_mul_ofReal_div (hp0 : 0 < p) {t : ℝ}
     Real.rpow_sub_one ht.ne']
   congr 1
   field_simp
+
+/-- Cancelling the powers of `t` between the weight `p t ^ (p - 1)` of the height `t` and a bound
+carrying the factor `t ^ (1 - p)`. -/
+private theorem ofReal_mul_rpow_sub_one_mul_ofReal_rpow_one_sub_mul (hp0 : 0 < p) {t : ℝ}
+    (ht : 0 < t) (a : ℝ) :
+    ENNReal.ofReal (p * t ^ (p - 1)) * ENNReal.ofReal (t ^ (1 - p) * a) =
+      ENNReal.ofReal (p * a) := by
+  rw [← ENNReal.ofReal_mul (by positivity), mul_assoc, ← mul_assoc (t ^ (p - 1)),
+    ← Real.rpow_add ht, show p - 1 + (1 - p) = 0 by ring, Real.rpow_zero, one_mul]
+
+/-- The beta coefficient of the first moment of a truncation: `Γ(2) Γ(p - 1) / Γ(p) = 1 / (p - 1)`
+for `1 < p`. -/
+private theorem gamma_one_add_one_mul_gamma_sub_one_div_gamma (hp : 1 < p) :
+    Real.Gamma (1 + 1) * Real.Gamma (p - 1) / Real.Gamma p = (p - 1)⁻¹ := by
+  have hΓ : Real.Gamma p = (p - 1) * Real.Gamma (p - 1) := by
+    simpa only [sub_add_cancel] using Real.Gamma_add_one (sub_ne_zero.2 hp.ne')
+  rw [one_add_one_eq_two, Real.Gamma_two, one_mul, hΓ]
+  field_simp [(Real.Gamma_pos_of_pos (sub_pos.2 hp)).ne']
 
 /-- The real constant of the strong and weak bounds: `p' (1 - 1 / p) ^ (1 - p) = p' ^ p` for
 `p' = p / (p - 1)`. -/
@@ -142,11 +160,6 @@ theorem eLorentzNorm_top_le_eLpNorm_of_forall_tsub_mul_measure_lt_le (hp : 1 ≤
         ENNReal.ofReal (t ^ (1 - p) / p) * ∫⁻ x, g x ^ p ∂ν₂ := by
       rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
       exact lintegral_mono fun x ↦ tsub_ofReal_le_ofReal_mul_rpow hp ht (g x)
-    have hone : ENNReal.ofReal (p * t ^ (p - 1)) * ENNReal.ofReal (t ^ (1 - p) / p) = 1 := by
-      rw [← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_one]
-      congr 1
-      rw [mul_div_assoc', mul_assoc, ← Real.rpow_add ht, show p - 1 + (1 - p) = 0 by ring,
-        Real.rpow_zero, mul_one, div_self hp0.ne']
     calc ENNReal.ofReal t ^ p * ν₁ {x | ENNReal.ofReal t < U x}
         = ENNReal.ofReal (p * t ^ (p - 1)) *
             (ENNReal.ofReal (t / p) * ν₁ {x | ENNReal.ofReal t < U x}) := by
@@ -154,7 +167,10 @@ theorem eLorentzNorm_top_le_eLpNorm_of_forall_tsub_mul_measure_lt_le (hp : 1 ≤
       _ ≤ ENNReal.ofReal (p * t ^ (p - 1)) *
             (ENNReal.ofReal (t ^ (1 - p) / p) * ∫⁻ x, g x ^ p ∂ν₂) :=
           mul_le_mul_right ((ofReal_div_mul_measure_lt_le hp h ht).trans hint) _
-      _ = ∫⁻ x, g x ^ p ∂ν₂ := by rw [← mul_assoc, hone, one_mul]
+      _ = ∫⁻ x, g x ^ p ∂ν₂ := by
+          rw [← mul_assoc, div_eq_mul_inv,
+            ofReal_mul_rpow_sub_one_mul_ofReal_rpow_one_sub_mul hp0 ht, mul_inv_cancel₀ hp0.ne',
+            ENNReal.ofReal_one, one_mul]
   by_cases hg : AEStronglyMeasurable g ν₂
   swap
   · simp [eLpNorm_of_not_aestronglyMeasurable hg]
@@ -164,29 +180,6 @@ theorem eLorentzNorm_top_le_eLpNorm_of_forall_tsub_mul_measure_lt_le (hp : 1 ≤
   rw [← ENNReal.rpow_le_rpow_iff hp0, ← ENNReal.rpow_mul, one_div_mul_cancel hp0.ne',
     ENNReal.rpow_one]
   exact hpow
-
-/-- The kernel of the strong bound: `∫_{t > 0} (y - s t) t ^ (p - 2) dt = s ^ (1 - p) y ^ p /
-(p (p - 1))` for `0 < s`, by the substitution `r = s t` in the hinge representation of `y ^ p`. -/
-private theorem setLIntegral_tsub_mul_rpow_eq (hp : 1 < p) {s : ℝ} (hs : 0 < s) (y : ℝ≥0∞) :
-    ∫⁻ t in Ioi (0 : ℝ), (y - ENNReal.ofReal (s * t)) * ENNReal.ofReal (t ^ (p - 2)) =
-      ENNReal.ofReal (s ^ (1 - p) / (p * (p - 1))) * y ^ p := by
-  have hpp : 0 < p * (p - 1) := mul_pos (by linarith) (by linarith)
-  have hsub := setLIntegral_comp_mul_left_mul_rpow (fun r ↦ y - ENNReal.ofReal r) hs
-    (S := Ioi 0) (T := Ioi 0) measurableSet_Ioi
-    (fun t ↦ by simp only [mem_Ioi]; exact (mul_pos_iff_of_pos_left hs).symm)
-    Ioi_subset_Ici_self (p - 2)
-  have hhinge : y ^ p = ENNReal.ofReal (p * (p - 1)) *
-      ∫⁻ r in Ioi (0 : ℝ), (y - ENNReal.ofReal r) * ENNReal.ofReal (r ^ (p - 2)) := by
-    rw [rpow_eq_lintegral_mul_sub hp y, ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-    refine setLIntegral_congr_fun measurableSet_Ioi fun r _ ↦ ?_
-    rw [ENNReal.ofReal_mul hpp.le]
-    ring
-  have hI : ∫⁻ r in Ioi (0 : ℝ), (y - ENNReal.ofReal r) * ENNReal.ofReal (r ^ (p - 2)) =
-      (ENNReal.ofReal (p * (p - 1)))⁻¹ * y ^ p := by
-    rw [hhinge, ENNReal.inv_mul_cancel_left (ENNReal.ofReal_pos.2 hpp).ne' ENNReal.ofReal_ne_top]
-  rw [hsub, hI, ← mul_assoc, ← ENNReal.ofReal_inv_of_pos hpp,
-    ← ENNReal.ofReal_mul (Real.rpow_pos_of_pos hs _).le, show -(p - 2 + 1) = 1 - p by ring,
-    div_eq_mul_inv]
 
 /-- **Strong `Lᵖ` bound from a shifted superlevel estimate**, in lower-integral form. If
 `(t - c) * ν₁ {t < U} ≤ ∫⁻ (g - c) ∂ν₂` for all `t` and `c`, then for `1 < p`
@@ -198,49 +191,39 @@ theorem lintegral_rpow_le_of_forall_tsub_mul_measure_lt_le (hp : 1 < p)
   have hp0 : 0 < p := zero_lt_one.trans hp
   set s : ℝ := (p - 1) / p
   have hs : 0 < s := div_pos (by linarith) hp0
-  set K : ℝ → ℝ≥0∞ → ℝ≥0∞ := fun t y ↦ (y - ENNReal.ofReal (s * t)) * ENNReal.ofReal (t ^ (p - 2))
-  have hK : Measurable (Function.uncurry K) := by
-    simp only [K, Function.uncurry_def]
-    fun_prop
-  have hKC := lintegral_lintegral_comp_eq_mul_lintegral_rpow (μ := ν₂) hK
-    (fun t _ _ hab ↦ mul_le_mul_left (tsub_le_tsub_right hab _) _)
-    (fun t ↦ by simp only [K, zero_tsub, zero_mul])
-    (C := ENNReal.ofReal (s ^ (1 - p) / (p * (p - 1))))
-    (ENNReal.ofReal_pos.2 (div_pos (Real.rpow_pos_of_pos hs _)
-      (mul_pos hp0 (by linarith)))).ne' hp0 (setLIntegral_tsub_mul_rpow_eq hp hs) hg
+  -- The first moments of the truncations `g - s t`, integrated in the height `t`.
+  have hmom := ofReal_mul_setLIntegral_lintegral_tsub_rpow_comp_mul hg zero_lt_one hp hs
+  simp only [ENNReal.rpow_one, gamma_one_add_one_mul_gamma_sub_one_div_gamma hp] at hmom
   rw [lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul ν₁ hU hp0]
   calc ENNReal.ofReal p *
         ∫⁻ t in Ioi (0 : ℝ), ν₁ {x | ENNReal.ofReal t < U x} * ENNReal.ofReal (t ^ (p - 1))
-      ≤ ENNReal.ofReal p * ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal p * ∫⁻ x, K t (g x) ∂ν₂ := by
+      ≤ ENNReal.ofReal p * ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal p *
+          ((∫⁻ x, (g x - ENNReal.ofReal (s * t)) ∂ν₂) * ENNReal.ofReal (t ^ (p - 1 - 1))) := by
         refine mul_le_mul_right (setLIntegral_mono' measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_) _
         have hsplit : ENNReal.ofReal (t ^ (p - 1)) =
-            ENNReal.ofReal (t / p) * (ENNReal.ofReal p * ENNReal.ofReal (t ^ (p - 2))) := by
+            ENNReal.ofReal (t / p) * (ENNReal.ofReal p * ENNReal.ofReal (t ^ (p - 1 - 1))) := by
           rw [← ENNReal.ofReal_mul hp0.le, ← ENNReal.ofReal_mul (by positivity),
-            Real.rpow_sub ht, Real.rpow_sub ht, Real.rpow_one, Real.rpow_two]
+            Real.rpow_sub_one ht.ne' (p - 1)]
           congr 1
           field_simp
-        have hKt : ∫⁻ x, K t (g x) ∂ν₂ =
-            (∫⁻ x, (g x - ENNReal.ofReal (s * t)) ∂ν₂) * ENNReal.ofReal (t ^ (p - 2)) :=
-          lintegral_mul_const' _ _ ENNReal.ofReal_ne_top
-        rw [hKt, hsplit]
+        rw [hsplit]
         calc ν₁ {x | ENNReal.ofReal t < U x} *
-              (ENNReal.ofReal (t / p) * (ENNReal.ofReal p * ENNReal.ofReal (t ^ (p - 2))))
+              (ENNReal.ofReal (t / p) * (ENNReal.ofReal p * ENNReal.ofReal (t ^ (p - 1 - 1))))
             = (ENNReal.ofReal (t / p) * ν₁ {x | ENNReal.ofReal t < U x}) *
-                (ENNReal.ofReal p * ENNReal.ofReal (t ^ (p - 2))) := by ring
+                (ENNReal.ofReal p * ENNReal.ofReal (t ^ (p - 1 - 1))) := by ring
           _ ≤ (∫⁻ x, (g x - ENNReal.ofReal (s * t)) ∂ν₂) *
-                (ENNReal.ofReal p * ENNReal.ofReal (t ^ (p - 2))) := by
+                (ENNReal.ofReal p * ENNReal.ofReal (t ^ (p - 1 - 1))) := by
             gcongr
             exact ofReal_div_mul_measure_lt_le hp.le h ht
           _ = ENNReal.ofReal p * ((∫⁻ x, (g x - ENNReal.ofReal (s * t)) ∂ν₂) *
-                ENNReal.ofReal (t ^ (p - 2))) := by ring
+                ENNReal.ofReal (t ^ (p - 1 - 1))) := by ring
     _ = ENNReal.ofReal (p / (p - 1)) ^ p * ∫⁻ x, g x ^ p ∂ν₂ := by
-        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, hKC, ← mul_assoc, ← mul_assoc,
-          ← ENNReal.ofReal_mul hp0.le, ← ENNReal.ofReal_mul (by positivity),
+        rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, hmom, ← mul_assoc,
+          ← ENNReal.ofReal_mul hp0.le,
           ENNReal.ofReal_rpow_of_nonneg (div_pos hp0 (by linarith)).le hp0.le,
           ← div_mul_rpow_one_sub_eq hp]
-        congr 1
-        simp only [s]
-        field_simp
+        congr 2
+        ring
 
 /-- **Strong `Lᵖ` bound from a shifted superlevel estimate.** If
 `(t - c) * ν₁ {t < U} ≤ ∫⁻ (g - c) ∂ν₂` for all `t` and `c`, then for `1 < p < ∞`, the `Lᵖ`
@@ -268,40 +251,6 @@ theorem eLpNorm_le_of_forall_tsub_mul_measure_lt_le (hp : 1 < p) (hU : AEMeasura
         rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ← ENNReal.rpow_mul,
           mul_one_div_cancel hp0.ne', ENNReal.rpow_one]
 
-/-- The tail of a function in weak `Lᵖ` above a positive level `c`, for `1 < p`:
-`∫⁻ (g - c) ∂ν ≤ ‖g‖_{L^{p,∞}} ^ p c ^ (1 - p) / (p - 1)`. -/
-private theorem lintegral_tsub_ofReal_le (hp : 1 < p) (hg : AEMeasurable g ν₂) {c : ℝ}
-    (hc : 0 < c) :
-    ∫⁻ x, (g x - ENNReal.ofReal c) ∂ν₂ ≤
-      eLorentzNorm g (ENNReal.ofReal p) ∞ ν₂ ^ p * ENNReal.ofReal (c ^ (1 - p) / (p - 1)) := by
-  have hgc : AEMeasurable (fun x ↦ g x - ENNReal.ofReal c) ν₂ := hg.sub aemeasurable_const
-  have hlayer := lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul ν₂ hgc zero_lt_one
-  simp only [ENNReal.rpow_one, ENNReal.ofReal_one, one_mul, sub_self, Real.rpow_zero,
-    mul_one] at hlayer
-  have hshift : ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal ((r + c) ^ (-p)) =
-      ∫⁻ r in Ioi c, ENNReal.ofReal (r ^ (-p)) := by
-    have h := (measurePreserving_add_right volume c).setLIntegral_comp_preimage
-      (s := Ioi c) measurableSet_Ioi (f := fun r ↦ ENNReal.ofReal (r ^ (-p))) (by fun_prop)
-    rwa [preimage_add_const_Ioi, sub_self] at h
-  rw [hlayer]
-  calc ∫⁻ r in Ioi (0 : ℝ), ν₂ {x | ENNReal.ofReal r < g x - ENNReal.ofReal c}
-      ≤ ∫⁻ r in Ioi (0 : ℝ), ENNReal.ofReal ((r + c) ^ (-p)) *
-          eLorentzNorm g (ENNReal.ofReal p) ∞ ν₂ ^ p := by
-        refine setLIntegral_mono' measurableSet_Ioi fun r (hr : 0 < r) ↦ ?_
-        have hset : {x | ENNReal.ofReal r < g x - ENNReal.ofReal c} =
-            {x | ENNReal.ofReal (r + c) < ‖g x‖ₑ} := by
-          ext x
-          simp only [mem_ofPred_eq, eNorm_eq_self, lt_tsub_iff_right,
-            ENNReal.ofReal_add hr.le hc.le]
-        rw [hset]
-        exact measure_ofReal_lt_enorm_le_rpow_neg_mul_eLorentzNorm_top (by linarith)
-          (by linarith)
-    _ = eLorentzNorm g (ENNReal.ofReal p) ∞ ν₂ ^ p * ENNReal.ofReal (c ^ (1 - p) / (p - 1)) := by
-        rw [lintegral_mul_const _ (by fun_prop), mul_comm, hshift,
-          lintegral_ofReal_rpow_Ioi_of_lt (by linarith) hc]
-        congr 2
-        rw [show -p + 1 = 1 - p by ring, neg_div, ← div_neg, neg_sub]
-
 /-- **Weak `Lᵖ` to weak `Lᵖ` bound from a shifted superlevel estimate.** If
 `(t - c) * ν₁ {t < U} ≤ ∫⁻ (g - c) ∂ν₂` for all `t` and `c`, then for `1 < p < ∞` the weak `Lᵖ`
 norm of `U` for `ν₁` is at most `p / (p - 1)` times the weak `Lᵖ` norm of `g` for `ν₂`. -/
@@ -323,28 +272,29 @@ theorem eLorentzNorm_top_le_of_forall_tsub_mul_measure_lt_le (hp : 1 < p)
       fun t ht ↦ ?_
     simp only [eNorm_eq_self]
     have hs : 0 < (p - 1) / p := div_pos (by linarith) hp0
-    have hst : 0 < (p - 1) / p * t := mul_pos hs ht
-    have hconst : ENNReal.ofReal (p * t ^ (p - 1)) *
-        ENNReal.ofReal (((p - 1) / p * t) ^ (1 - p) / (p - 1)) =
-          ENNReal.ofReal (p / (p - 1)) ^ p := by
-      rw [← ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_rpow_of_nonneg (by positivity)
-        hp0.le, ← div_mul_rpow_one_sub_eq hp, Real.mul_rpow hs.le ht.le]
-      have hone : t ^ (p - 1) * t ^ (1 - p) = 1 := by
-        rw [← Real.rpow_add ht, show p - 1 + (1 - p) = 0 by ring, Real.rpow_zero]
-      congr 1
-      calc p * t ^ (p - 1) * (((p - 1) / p) ^ (1 - p) * t ^ (1 - p) / (p - 1))
-          = p / (p - 1) * ((p - 1) / p) ^ (1 - p) * (t ^ (p - 1) * t ^ (1 - p)) := by ring
-        _ = p / (p - 1) * ((p - 1) / p) ^ (1 - p) := by rw [hone, mul_one]
+    -- The first moment of the truncation `g - (1 - 1 / p) t`, from the weak `Lᵖ` bound on `g`.
+    have htail : ∫⁻ x, (g x - ENNReal.ofReal ((p - 1) / p * t)) ∂ν₂ ≤
+        ENNReal.ofReal (t ^ (1 - p) * ((p - 1)⁻¹ * ((p - 1) / p) ^ (1 - p))) * K ^ p := by
+      have h := lintegral_tsub_rpow_le_of_measure_lt_le zero_lt_one hp (mul_pos hs ht) (W := K ^ p)
+        fun r hr ↦ by
+          simpa only [eNorm_eq_self] using measure_ofReal_lt_enorm_le_rpow_neg_mul_eLorentzNorm_top
+            hp0 ((mul_pos hs ht).trans hr) (f := g) (μ := ν₂)
+      simp only [ENNReal.rpow_one, gamma_one_add_one_mul_gamma_sub_one_div_gamma hp,
+        Real.mul_rpow hs.le ht.le] at h
+      exact h.trans_eq (by congr 2; ring)
     calc ENNReal.ofReal t ^ p * ν₁ {x | ENNReal.ofReal t < U x}
         = ENNReal.ofReal (p * t ^ (p - 1)) *
             (ENNReal.ofReal (t / p) * ν₁ {x | ENNReal.ofReal t < U x}) := by
           rw [ofReal_rpow_eq_ofReal_mul_mul_ofReal_div hp0 ht, mul_assoc]
       _ ≤ ENNReal.ofReal (p * t ^ (p - 1)) *
-            (K ^ p * ENNReal.ofReal (((p - 1) / p * t) ^ (1 - p) / (p - 1))) :=
-          mul_le_mul_right ((ofReal_div_mul_measure_lt_le hp.le h ht).trans
-            (lintegral_tsub_ofReal_le hp hg.aemeasurable hst)) _
+            (ENNReal.ofReal (t ^ (1 - p) * ((p - 1)⁻¹ * ((p - 1) / p) ^ (1 - p))) * K ^ p) :=
+          mul_le_mul_right ((ofReal_div_mul_measure_lt_le hp.le h ht).trans htail) _
       _ = (ENNReal.ofReal (p / (p - 1)) * K) ^ p := by
-          rw [ENNReal.mul_rpow_of_nonneg _ _ hp0.le, ← hconst]
+          rw [← mul_assoc, ofReal_mul_rpow_sub_one_mul_ofReal_rpow_one_sub_mul hp0 ht,
+            ENNReal.mul_rpow_of_nonneg _ _ hp0.le,
+            ENNReal.ofReal_rpow_of_nonneg (div_pos hp0 (by linarith)).le hp0.le,
+            ← div_mul_rpow_one_sub_eq hp]
+          congr 2
           ring
   exact (ENNReal.rpow_le_rpow_iff hp0).1 hpow
 

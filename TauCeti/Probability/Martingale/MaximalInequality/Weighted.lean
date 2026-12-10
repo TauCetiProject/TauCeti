@@ -344,6 +344,16 @@ namespace MartingaleOnCover
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {f : ι → Ω → E}
 
+/-- The shifted level-set inequality for the norms of a martingale on a cover, between the output
+measure `w dμ` and the input measure `(⨆ j ≤ n, μ⁻[w | ℱ j]) dμ`. -/
+private theorem tsub_mul_withDensity_lt_iSup_eNorm_le [Countable ι] [SigmaFiniteFiltration μ ℱ]
+    (hf : MartingaleOnCover f ℱ μ) (w : Ω → ℝ≥0∞) (t c : ℝ≥0∞) :
+    (t - c) * μ.withDensity w {ω | t < ⨆ j ≤ n, ‖f j ω‖ₑ} ≤
+      ∫⁻ ω, (‖f n ω‖ₑ - c) ∂μ.withDensity fun ω ↦ ⨆ j ≤ n, μ⁻[w | ℱ j] ω :=
+  tsub_mul_withDensity_lt_iSup_le (fun j _ ↦ (hf.stronglyAdapted j).eNorm)
+    (fun _ hj _ hs ↦ hf.setLIntegral_eNorm_le hj hs) (fun _ _ ↦ measurable_condLExp _ _ _)
+    (fun j _ _ hs ↦ (setLIntegral_condLExp (ℱ.le j) μ w hs).ge) t c
+
 /-- **Weighted Doob inequality in `Lᵖ` for Banach-valued martingales.** For `1 < p < ∞`, the
 running supremum up to `n` of the norms of a martingale on a cover over a σ-finite filtration has
 `Lᵖ(w dμ)` norm at most `p / (p - 1)` times the `Lᵖ` norm of its value at `n` for the measure with
@@ -354,9 +364,9 @@ theorem eLpNorm_biSup_eNorm_withDensity_le [Countable ι] [SigmaFiniteFiltration
       ENNReal.ofReal (p / (p - 1)) *
         eLpNorm (f n) (ENNReal.ofReal p) (μ.withDensity fun ω ↦ ⨆ j ≤ n, μ⁻[w | ℱ j] ω) := by
   rw [← eLpNorm_eNorm _ ((hf.stronglyAdapted n).mono (ℱ.le n)).aestronglyMeasurable]
-  exact eLpNorm_biSup_withDensity_le (fun j _ ↦ (hf.stronglyAdapted j).eNorm)
-    (fun _ hj _ hs ↦ hf.setLIntegral_eNorm_le hj hs) (fun _ _ ↦ measurable_condLExp _ _ _)
-    (fun j _ _ hs ↦ (setLIntegral_condLExp (ℱ.le j) μ w hs).ge) hp
+  exact eLpNorm_le_of_forall_tsub_mul_measure_lt_le hp
+    (measurable_biSup_le fun j _ ↦ (hf.stronglyAdapted j).eNorm).aemeasurable
+    (hf.tsub_mul_withDensity_lt_iSup_eNorm_le w)
 
 /-- **Weighted weak-type Doob inequality for Banach-valued martingales.** For `1 ≤ p < ∞`, the
 running supremum up to `n` of the norms of a martingale on a cover over a σ-finite filtration has
@@ -367,9 +377,9 @@ theorem eLorentzNorm_biSup_eNorm_withDensity_le_eLpNorm [Countable ι] [SigmaFin
     eLorentzNorm (fun ω ↦ ⨆ j ≤ n, ‖f j ω‖ₑ) (ENNReal.ofReal p) ∞ (μ.withDensity w) ≤
       eLpNorm (f n) (ENNReal.ofReal p) (μ.withDensity fun ω ↦ ⨆ j ≤ n, μ⁻[w | ℱ j] ω) := by
   rw [← eLpNorm_eNorm _ ((hf.stronglyAdapted n).mono (ℱ.le n)).aestronglyMeasurable]
-  exact eLorentzNorm_biSup_withDensity_le_eLpNorm (fun j _ ↦ (hf.stronglyAdapted j).eNorm)
-    (fun _ hj _ hs ↦ hf.setLIntegral_eNorm_le hj hs) (fun _ _ ↦ measurable_condLExp _ _ _)
-    (fun j _ _ hs ↦ (setLIntegral_condLExp (ℱ.le j) μ w hs).ge) hp
+  exact eLorentzNorm_top_le_eLpNorm_of_forall_tsub_mul_measure_lt_le hp
+    (measurable_biSup_le fun j _ ↦ (hf.stronglyAdapted j).eNorm).aemeasurable
+    (hf.tsub_mul_withDensity_lt_iSup_eNorm_le w)
 
 /-- **Weighted Doob inequality in weak `Lᵖ` for Banach-valued martingales.** For `1 < p < ∞`, the
 running supremum up to `n` of the norms of a martingale on a cover over a σ-finite filtration has
@@ -381,9 +391,9 @@ theorem eLorentzNorm_biSup_eNorm_withDensity_le [Countable ι] [SigmaFiniteFiltr
       ENNReal.ofReal (p / (p - 1)) * eLorentzNorm (f n) (ENNReal.ofReal p) ∞
         (μ.withDensity fun ω ↦ ⨆ j ≤ n, μ⁻[w | ℱ j] ω) := by
   rw [← eLorentzNorm_eNorm ((hf.stronglyAdapted n).mono (ℱ.le n)).aestronglyMeasurable]
-  exact eLorentzNorm_biSup_withDensity_le (fun j _ ↦ (hf.stronglyAdapted j).eNorm)
-    (fun _ hj _ hs ↦ hf.setLIntegral_eNorm_le hj hs) (fun _ _ ↦ measurable_condLExp _ _ _)
-    (fun j _ _ hs ↦ (setLIntegral_condLExp (ℱ.le j) μ w hs).ge) hp
+  exact eLorentzNorm_top_le_of_forall_tsub_mul_measure_lt_le hp
+    (measurable_biSup_le fun j _ ↦ (hf.stronglyAdapted j).eNorm).aemeasurable
+    (hf.tsub_mul_withDensity_lt_iSup_eNorm_le w)
 
 /-- **Weighted Doob inequality in `L∞` for Banach-valued martingales.** The running supremum up to
 `n` of the norms of a martingale on a cover over a σ-finite filtration has `L∞(w dμ)` norm at most
@@ -393,9 +403,9 @@ theorem eLpNorm_top_biSup_eNorm_withDensity_le [Countable ι] [SigmaFiniteFiltra
     eLpNorm (fun ω ↦ ⨆ j ≤ n, ‖f j ω‖ₑ) ∞ (μ.withDensity w) ≤
       eLpNorm (f n) ∞ (μ.withDensity fun ω ↦ ⨆ j ≤ n, μ⁻[w | ℱ j] ω) := by
   rw [← eLpNorm_eNorm _ ((hf.stronglyAdapted n).mono (ℱ.le n)).aestronglyMeasurable]
-  exact eLpNorm_top_biSup_withDensity_le (fun j _ ↦ (hf.stronglyAdapted j).eNorm)
-    (fun _ hj _ hs ↦ hf.setLIntegral_eNorm_le hj hs) (fun _ _ ↦ measurable_condLExp _ _ _)
-    (fun j _ _ hs ↦ (setLIntegral_condLExp (ℱ.le j) μ w hs).ge)
+  exact eLpNorm_top_le_of_forall_tsub_mul_measure_lt_le
+    (measurable_biSup_le fun j _ ↦ (hf.stronglyAdapted j).eNorm).aemeasurable
+    (hf.tsub_mul_withDensity_lt_iSup_eNorm_le w)
 
 /-- For the unit weight, the lifted weight is one. -/
 private theorem withDensity_biSup_condLExp_one [SigmaFiniteFiltration μ ℱ] :
