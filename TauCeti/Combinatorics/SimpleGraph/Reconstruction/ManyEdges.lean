@@ -41,10 +41,6 @@ holds. If `n ≤ 1`, then `G` has no edge.
 * `SimpleGraph.isEdgeReconstructible_of_card_mul_logb_lt`: a graph with `n * logb 2 n < e(G)` is
   edge-reconstructible.
 
-The roadmap states the three edge reconstruction criteria as one theorem,
-`isEdgeReconstructible_of_many_edges`.
-Here each criterion is a separate theorem.
-
 ## References
 
 * J. A. Bondy, U. S. R. Murty, *Graph Theory*, Graduate Texts in Mathematics 244, Springer, 2008,
