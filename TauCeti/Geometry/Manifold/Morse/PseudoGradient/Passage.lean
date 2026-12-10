@@ -33,6 +33,9 @@ applied to the flow of an adapted pseudo-gradient on a compact manifold.
   the split hyperbolic flow.
 * `TauCeti.IsAdaptedPseudoGradient.flow_toChart_symm_splitCoord_symm`: while the model orbit stays
   in a box contained in the chart, the flow of `X` is the split hyperbolic flow.
+* `TauCeti.IsAdaptedPseudoGradient.flow_toChart_symm_splitCoord_symm_of_nonneg`,
+  `TauCeti.IsAdaptedPseudoGradient.flow_toChart_symm_splitCoord_symm_of_nonpos`: the same forward
+  and backward in time, from norm bounds at the two ends of the model orbit.
 * `TauCeti.IsAdaptedPseudoGradient.flow_splitExitTime`: the flow carries a point of the entrance
   face to its image under the passage map, at the exit time.
 * `TauCeti.IsAdaptedPseudoGradient.flow_splitEntryTime`: backward in time, the flow carries a point
@@ -99,6 +102,44 @@ theorem flow_toChart_symm_splitCoord_symm (hX : IsAdaptedPseudoGradient f X)
   refine hX.flow_toChart_symm_of_forall_mem_uIcc φ hφ fun s hs ↦ hε _ ?_
   rw [hlin, ← φ.max_norm_fst_norm_snd_splitCoord, LinearEquiv.apply_symm_apply, max_le_iff]
   exact hw s hs
+
+/-- **In a Morse box the flow is the split hyperbolic flow, forward in time.** Let `X` be linear in
+the Morse chart `φ`, whose coordinate cube of radius `ε` lies in the chart. If the split
+coordinates `z` have contracting part of norm at most `ε`, and the split hyperbolic orbit of `z`
+has expanding part of norm at most `ε` at a time `t ≥ 0`, then at time `t` the flow of `X` from the
+point with split coordinates `z` is the point with split coordinates `splitQuadraticFlow t z`. -/
+theorem flow_toChart_symm_splitCoord_symm_of_nonneg (hX : IsAdaptedPseudoGradient f X)
+    (φ : MorseChart E f x)
+    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    {ε : ℝ} (hε : ∀ z, ‖z‖ ≤ ε → φ.coord.symm z ∈ φ.toChart.target)
+    {z : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ))} {t : ℝ}
+    (ht : 0 ≤ t) (hz : ‖z.fst‖ ≤ ε) (hzt : ‖(splitQuadraticFlow t z).snd‖ ≤ ε) :
+    hX.flow t (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z))) =
+      φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (splitQuadraticFlow t z))) :=
+  hX.flow_toChart_symm_splitCoord_symm φ hφ hε fun s hs ↦
+    norm_fst_le_and_norm_snd_le_splitQuadraticFlow hz hzt (by rwa [uIcc_of_le ht] at hs)
+
+/-- **In a Morse box the flow is the split hyperbolic flow, backward in time.** Let `X` be linear
+in the Morse chart `φ`, whose coordinate cube of radius `ε` lies in the chart. If the split
+coordinates `z` have expanding part of norm at most `ε`, and the split hyperbolic orbit of `z` has
+contracting part of norm at most `ε` at a time `t ≤ 0`, then at time `t` the flow of `X` from the
+point with split coordinates `z` is the point with split coordinates `splitQuadraticFlow t z`. -/
+theorem flow_toChart_symm_splitCoord_symm_of_nonpos (hX : IsAdaptedPseudoGradient f X)
+    (φ : MorseChart E f x)
+    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    {ε : ℝ} (hε : ∀ z, ‖z‖ ≤ ε → φ.coord.symm z ∈ φ.toChart.target)
+    {z : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ))} {t : ℝ}
+    (ht : t ≤ 0) (hz : ‖z.snd‖ ≤ ε) (hzt : ‖(splitQuadraticFlow t z).fst‖ ≤ ε) :
+    hX.flow t (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z))) =
+      φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (splitQuadraticFlow t z))) := by
+  refine hX.flow_toChart_symm_splitCoord_symm φ hφ hε fun s hs ↦ ?_
+  rw [uIcc_of_ge ht] at hs
+  rw [norm_fst_splitQuadraticFlow] at hzt ⊢
+  rw [norm_snd_splitQuadraticFlow]
+  exact ⟨(mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 (neg_le_neg hs.1)) (norm_nonneg _)).trans
+    hzt, (mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.2 hs.2)).trans hz⟩
 
 /-- **Passage through a Morse box.** Let `X` be the linear field `z ↦ (-wᵢ zᵢ)ᵢ` in the Morse chart
 `φ`, and let the coordinate cube of radius `ε` lie in the chart. At the exit time

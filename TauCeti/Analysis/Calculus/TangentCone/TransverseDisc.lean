@@ -122,7 +122,8 @@ private theorem exists_forall_norm_le_mul_norm [FiniteDimensional 𝕜 L]
   have hrank : Module.finrank 𝕜 L = Module.finrank 𝕜 G := by
     refine le_antisymm hdim ?_
     have := LinearMap.finrank_range_le (P : L →ₗ[𝕜] G)
-    rwa [show LinearMap.range (P : L →ₗ[𝕜] G) = ⊤ from hP, finrank_top] at this
+    rwa [LinearMap.range_eq_top.2 (by rw [ContinuousLinearMap.coe_coe]; exact hsurj),
+      finrank_top] at this
   have hinj : Function.Injective P :=
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hrank).2 hsurj
   set Q : L ≃L[𝕜] G :=
@@ -179,10 +180,10 @@ theorem exists_forall_norm_sub_le_mul_norm_sub [FiniteDimensional 𝕜 L]
     hA.hasFDerivAt hπ htr hdim
   have hmπ : 0 ≤ m * ‖π‖ := mul_nonneg hm0 (norm_nonneg _)
   -- The inverse of `e` is strictly differentiable at `e y`; take the error below `c`.
-  set c : ℝ := 1 / (2 * (m * ‖π‖ + 1))
+  set c : ℝ := 1 / (2 * (m * ‖π‖ + 1)) with hcdef
   have hc : 0 < c := one_div_pos.2 (by linarith)
   have hmc : m * ‖π‖ * c ≤ 1 / 2 := by
-    rw [show c = 1 / (2 * (m * ‖π‖ + 1)) from rfl, mul_one_div, div_le_div_iff₀ (by linarith)
+    rw [hcdef, mul_one_div, div_le_div_iff₀ (by linarith)
       (by norm_num)]
     nlinarith
   have hyt : e y ∈ e.target := e.map_source hy

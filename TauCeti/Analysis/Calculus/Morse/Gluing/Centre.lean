@@ -11,6 +11,7 @@ public import Mathlib.Topology.MetricSpace.Contracting
 import Mathlib.Topology.Order.DenselyOrdered
 import TauCeti.Analysis.Calculus.Morse.Gluing.TransverseDisc
 import TauCeti.Analysis.Calculus.RadialRescaleGraph
+import TauCeti.Analysis.Normed.Group.Lipschitz
 import TauCeti.Topology.Algebra.Order.Field
 import TauCeti.Topology.Homeomorph.CompactQuotient
 import TauCeti.Topology.MetricSpace.Contracting
@@ -80,6 +81,9 @@ submanifold converging to `a`.
 * `TauCeti.exists_lipschitzOnWith_graph_of_hasStrictFDerivAt`: near the centre, the image of a disc
   through the centre transverse to the unstable set is a Lipschitz graph `x ↦ (x, k x)` with
   `k 0 = 0`.
+* `TauCeti.mapsTo_and_dist_smul_comp_smul_le`, `TauCeti.existsUnique_smul_comp_smul_eq_self`: for
+  a small rate `l`, the gluing map `y ↦ l • k (l • g y)` of two Lipschitz graphs contracts a closed
+  ball, so it has exactly one fixed point there.
 * `TauCeti.eventually_exists_splitQuadraticFlow_snd_eq`: for all large `T`, the orbit through some
   point of the entrance graph stays in the box up to time `T` and meets the graph of `k` at time
   `T`, in a prescribed neighbourhood of the centre.
@@ -169,34 +173,79 @@ private theorem smul_mem_closedBall_and_norm_le {ε δ η l : ℝ} {Kk : ℝ≥0
   refine ⟨hmem, ?_⟩
   simpa [hk₀, hn] using hk.norm_sub_le hmem (mem_closedBall_self (dist_nonneg.trans hmem))
 
-/-- For a rate `l ≥ 0` with `l ε ≤ η` and `l Kk l ε ≤ δ`, the gluing map `y ↦ l • k (l • g y)` at
-the centre sends the closed ball of radius `δ` to itself. -/
-private theorem mapsTo_smul_comp_smul {ε δ η l : ℝ} {Kk : ℝ≥0} {g : Eᵤ → Eₛ} {k : Eₛ → Eᵤ}
-    (hgε : ∀ y ∈ closedBall 0 δ, ‖g y‖ = ε) (hk : LipschitzOnWith Kk k (closedBall 0 η))
-    (hk₀ : k 0 = 0) (hl : 0 ≤ l) (h₁ : l * ε ≤ η) (h₂ : l * (Kk * (l * ε)) ≤ δ) :
-    MapsTo (fun y ↦ l • k (l • g y)) (closedBall 0 δ) (closedBall 0 δ) := fun y hy ↦ by
-  rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg hl]
-  exact (mul_le_mul_of_nonneg_left (smul_mem_closedBall_and_norm_le hgε hk hk₀ hl h₁ hy).2
-    hl).trans h₂
-
-/-- For a rate `l ≥ 0` with `l ε ≤ η`, the gluing map `y ↦ l • k (l • g y)` at the centre is
-Lipschitz with constant `l Kk l Kg` on the closed ball of radius `δ`. -/
-private theorem dist_smul_comp_smul_le {ε δ η l : ℝ} {Kg Kk : ℝ≥0} {g : Eᵤ → Eₛ} {k : Eₛ → Eᵤ}
-    (hg : LipschitzOnWith Kg g (closedBall 0 δ)) (hgε : ∀ y ∈ closedBall 0 δ, ‖g y‖ = ε)
-    (hk : LipschitzOnWith Kk k (closedBall 0 η)) (hk₀ : k 0 = 0) (hl : 0 ≤ l) (h₁ : l * ε ≤ η)
-    {y y' : Eᵤ} (hy : y ∈ closedBall 0 δ) (hy' : y' ∈ closedBall 0 δ) :
-    dist (l • k (l • g y)) (l • k (l • g y')) ≤ l * (Kk * (l * Kg)) * dist y y' :=
+/-- **The gluing map on a ball.** Let `g` be `Kg`-Lipschitz on the closed ball of radius `δ` of the
+expanding factor, with `‖g y‖ ≤ A` there, and `k` be `Kk`-Lipschitz on the closed ball of radius
+`η` of the contracting factor. For a rate `l ≥ 0` with `l A ≤ η` and `l (‖k 0‖ + Kk l A) ≤ δ`, the
+point `l • g y` lies over the ball of radius `η` whenever `‖y‖ ≤ δ`, and the gluing map
+`y ↦ l • k (l • g y)` sends the closed ball of radius `δ` into itself and is Lipschitz there with
+constant `l Kk l Kg`. -/
+theorem mapsTo_and_dist_smul_comp_smul_le {δ η l A : ℝ} {Kg Kk : ℝ≥0} {g : Eᵤ → Eₛ}
+    {k : Eₛ → Eᵤ} (hg : LipschitzOnWith Kg g (closedBall 0 δ))
+    (hgA : ∀ y ∈ closedBall 0 δ, ‖g y‖ ≤ A) (hk : LipschitzOnWith Kk k (closedBall 0 η))
+    (hl : 0 ≤ l) (h₁ : l * A ≤ η) (h₂ : l * (‖k 0‖ + Kk * (l * A)) ≤ δ) :
+    (∀ y ∈ closedBall (0 : Eᵤ) δ, l • g y ∈ closedBall (0 : Eₛ) η) ∧
+      MapsTo (fun y ↦ l • k (l • g y)) (closedBall (0 : Eᵤ) δ) (closedBall 0 δ) ∧
+      ∀ y ∈ closedBall (0 : Eᵤ) δ, ∀ y' ∈ closedBall (0 : Eᵤ) δ,
+        dist (l • k (l • g y)) (l • k (l • g y')) ≤ l * (Kk * (l * Kg)) * dist y y' := by
+  have hgn (y : Eᵤ) (hy : y ∈ closedBall 0 δ) : ‖l • g y‖ ≤ l * A := by
+    rw [norm_smul, Real.norm_of_nonneg hl]
+    exact mul_le_mul_of_nonneg_left (hgA y hy) hl
+  have hgη (y : Eᵤ) (hy : y ∈ closedBall 0 δ) : l • g y ∈ closedBall (0 : Eₛ) η :=
+    mem_closedBall_zero_iff.2 ((hgn y hy).trans h₁)
+  refine ⟨hgη, fun y hy ↦ ?_, fun y hy y' hy' ↦ ?_⟩
+  · have h0 : (0 : Eₛ) ∈ closedBall 0 η := mem_closedBall_self (dist_nonneg.trans (hgη y hy))
+    rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg hl]
+    refine (mul_le_mul_of_nonneg_left ((hk.norm_le_norm_zero_add_mul h0 (hgη y hy)).trans ?_)
+      hl).trans h₂
+    gcongr
+    exact hgn y hy
   calc dist (l • k (l • g y)) (l • k (l • g y'))
       = l * dist (k (l • g y)) (k (l • g y')) := by rw [dist_smul₀, Real.norm_of_nonneg hl]
     _ ≤ l * (Kk * dist (l • g y) (l • g y')) :=
-        mul_le_mul_of_nonneg_left (hk.dist_le_mul _
-          (smul_mem_closedBall_and_norm_le hgε hk hk₀ hl h₁ hy).1 _
-          (smul_mem_closedBall_and_norm_le hgε hk hk₀ hl h₁ hy').1) hl
+        mul_le_mul_of_nonneg_left (hk.dist_le_mul _ (hgη y hy) _ (hgη y' hy')) hl
     _ = l * (Kk * (l * dist (g y) (g y'))) := by rw [dist_smul₀, Real.norm_of_nonneg hl]
     _ ≤ l * (Kk * (l * (Kg * dist y y'))) := by
         gcongr
         exact hg.dist_le_mul _ hy _ hy'
     _ = l * (Kk * (l * Kg)) * dist y y' := by ring
+
+/-- **The fixed point of the gluing map.** Under the conditions of
+`TauCeti.mapsTo_and_dist_smul_comp_smul_le`, if moreover `l Kk l Kg < 1`, the gluing map
+`y ↦ l • k (l • g y)` has exactly one fixed point in the closed ball of radius `δ`, by Banach's
+fixed point theorem (`TauCeti.exists_lipschitzOnWith_forall_fixedPt`). -/
+theorem existsUnique_smul_comp_smul_eq_self [CompleteSpace Eᵤ] {δ η l A : ℝ} {Kg Kk : ℝ≥0}
+    {g : Eᵤ → Eₛ} {k : Eₛ → Eᵤ} (hδ : 0 ≤ δ) (hg : LipschitzOnWith Kg g (closedBall 0 δ))
+    (hgA : ∀ y ∈ closedBall 0 δ, ‖g y‖ ≤ A) (hk : LipschitzOnWith Kk k (closedBall 0 η))
+    (hl : 0 ≤ l) (h₁ : l * A ≤ η) (h₂ : l * (‖k 0‖ + Kk * (l * A)) ≤ δ)
+    (h₃ : l * (Kk * (l * Kg)) < 1) :
+    ∃! y : Eᵤ, y ∈ closedBall 0 δ ∧ l • k (l • g y) = y := by
+  obtain ⟨-, hmaps, hdist⟩ := mapsTo_and_dist_smul_comp_smul_le hg hgA hk hl h₁ h₂
+  have hc : 0 ≤ l * (Kk * (l * Kg)) := by positivity
+  -- The one-member family `{l}` of contractions.
+  obtain ⟨w, -, hw⟩ := exists_lipschitzOnWith_forall_fixedPt (S := ({l} : Set ℝ))
+    (T := fun _ y ↦ l • k (l • g y)) (K := (l * (Kk * (l * Kg))).toNNReal) (C := 0)
+    isClosed_closedBall.isComplete ⟨0, mem_closedBall_self hδ⟩ (Real.toNNReal_lt_one.2 h₃)
+    (fun _ _ ↦ hmaps) (fun _ _ ↦ by simpa only [Real.coe_toNNReal _ hc] using hdist)
+    (fun _ _ _ _ _ _ ↦ by simp)
+  obtain ⟨hwδ, hwfix, hwuniq⟩ := hw l rfl
+  exact ⟨w l, ⟨hwδ, hwfix⟩, fun y ⟨hy, hfix⟩ ↦ hwuniq y hy hfix⟩
+
+omit [NormedSpace ℝ Eₛ] [NormedSpace ℝ Eᵤ] in
+/-- For `l ∈ [0, l₀]` with `l₀ ≤ 1`, `l₀ ε ≤ η` and `l₀ Kk ε ≤ δ`, a graph `k` through the centre
+meets the conditions of `TauCeti.mapsTo_and_dist_smul_comp_smul_le` at the rate `l` with `A = ε`,
+and the Lipschitz constant `l Kk l Kg` there is at most `l₀ Kk Kg`. -/
+private theorem smul_comp_smul_conditions {ε δ η l₀ l : ℝ} {Kg Kk : ℝ≥0} {k : Eₛ → Eᵤ}
+    (hε : 0 ≤ ε) (hk₀ : k 0 = 0) (hl : l ∈ Icc 0 l₀) (hl₀₁ : l₀ ≤ 1) (h₁ : l₀ * ε ≤ η)
+    (h₂ : l₀ * (Kk * ε) ≤ δ) :
+    l * ε ≤ η ∧ l * (‖k 0‖ + Kk * (l * ε)) ≤ δ ∧ l * (Kk * (l * Kg)) ≤ l₀ * (Kk * Kg) := by
+  obtain ⟨hl0, hll₀⟩ := hl
+  have hl₁ : l ≤ 1 := hll₀.trans hl₀₁
+  refine ⟨(mul_le_mul_of_nonneg_right hll₀ hε).trans h₁, ?_, ?_⟩
+  · rw [hk₀, norm_zero, zero_add]
+    calc l * (Kk * (l * ε)) ≤ 1 * (Kk * (l₀ * ε)) := by gcongr
+      _ ≤ δ := by linarith
+  · calc l * (Kk * (l * Kg)) = (l * l) * (Kk * Kg) := by ring
+      _ ≤ l₀ * (Kk * Kg) := by gcongr; nlinarith
 
 /-- For `l ∈ [0, l₀]` with `l₀ ≤ 1`, `l₀ ε ≤ η` and `l₀ Kk ε ≤ δ`, the map
 `y ↦ l • k (l • g y)` sends the closed ball of radius `δ` into itself, and is Lipschitz there with
@@ -209,31 +258,11 @@ private theorem smul_comp_smul_mem_closedBall_and_dist_le {ε δ η l₀ : ℝ} 
     (hy : y ∈ closedBall 0 δ) (hy' : y' ∈ closedBall 0 δ) :
     l • k (l • g y) ∈ closedBall (0 : Eᵤ) δ ∧
       dist (l • k (l • g y)) (l • k (l • g y')) ≤ l₀ * (Kk * Kg) * dist y y' := by
-  obtain ⟨hl0, hll₀⟩ := hl
-  have hε : 0 ≤ ε := hgε y hy ▸ norm_nonneg _
-  have hlε : l * ε ≤ η := (mul_le_mul_of_nonneg_right hll₀ hε).trans h₁
-  obtain ⟨hgy, hky⟩ := smul_mem_closedBall_and_norm_le hgε hk hk₀ hl0 hlε hy
-  have hgy' := (smul_mem_closedBall_and_norm_le hgε hk hk₀ hl0 hlε hy').1
-  have hl₁ : l ≤ 1 := hll₀.trans hl₀₁
-  refine ⟨?_, ?_⟩
-  · rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg hl0]
-    calc l * ‖k (l • g y)‖ ≤ 1 * (Kk * (l₀ * ε)) := by
-          gcongr
-          exact hky.trans (by gcongr)
-      _ ≤ δ := by linarith
-  · rw [dist_smul₀, Real.norm_of_nonneg hl0]
-    calc l * dist (k (l • g y)) (k (l • g y')) ≤ l * (Kk * dist (l • g y) (l • g y')) := by
-          gcongr
-          exact hk.dist_le_mul _ hgy _ hgy'
-      _ = l * (Kk * (l * dist (g y) (g y'))) := by rw [dist_smul₀, Real.norm_of_nonneg hl0]
-      _ ≤ l * (Kk * (l * (Kg * dist y y'))) := by
-          gcongr
-          exact hg.dist_le_mul _ hy _ hy'
-      _ = (l * l) * (Kk * Kg * dist y y') := by ring
-      _ ≤ l₀ * (Kk * Kg * dist y y') := by
-          gcongr
-          nlinarith
-      _ = l₀ * (Kk * Kg) * dist y y' := by ring
+  obtain ⟨hlε, hlδ, hlK⟩ :=
+    smul_comp_smul_conditions (Kg := Kg) (hgε y hy ▸ norm_nonneg _) hk₀ hl hl₀₁ h₁ h₂
+  obtain ⟨-, hmaps, hdist⟩ := mapsTo_and_dist_smul_comp_smul_le hg (fun y hy ↦ (hgε y hy).le) hk
+    hl.1 hlε hlδ
+  exact ⟨hmaps hy, (hdist y hy y' hy').trans (mul_le_mul_of_nonneg_right hlK dist_nonneg)⟩
 
 /-- **The contraction of gluing at the centre.** Under the conditions of
 `smul_comp_smul_mem_closedBall_and_dist_le` and `l₀ Kk Kg < 1`, for `l ∈ [0, l₀]` the map
@@ -266,9 +295,10 @@ private theorem exists_smul_comp_smul_eq_self [CompleteSpace Eᵤ] {ε δ η l�
     (hk : LipschitzOnWith Kk k (closedBall 0 η)) (hk₀ : k 0 = 0) (hl : l ∈ Icc 0 l₀)
     (hl₀₁ : l₀ ≤ 1) (h₁ : l₀ * ε ≤ η) (h₂ : l₀ * (Kk * ε) ≤ δ) (h₃ : l₀ * (Kk * Kg) < 1) :
     ∃ y ∈ closedBall (0 : Eᵤ) δ, l • k (l • g y) = y := by
-  obtain ⟨hmaps, hcontr⟩ := contractingWith_smul_comp_smul hg hgε hk hk₀ hl hl₀₁ h₁ h₂ h₃
-  obtain ⟨y, hy, hfix, -⟩ := ContractingWith.exists_fixedPoint' isClosed_closedBall.isComplete
-    hmaps hcontr (mem_closedBall_self hδ.le) (edist_ne_top _ _)
+  obtain ⟨hlε, hlδ, hlK⟩ := smul_comp_smul_conditions (Kg := Kg)
+    (hgε 0 (mem_closedBall_self hδ.le) ▸ norm_nonneg _) hk₀ hl hl₀₁ h₁ h₂
+  obtain ⟨y, ⟨hy, hfix⟩, -⟩ := existsUnique_smul_comp_smul_eq_self hδ.le hg
+    (fun y hy ↦ (hgε y hy).le) hk hl.1 hlε hlδ (hlK.trans_lt h₃)
   exact ⟨y, hy, hfix⟩
 
 /-- **The fixed points of gluing at the centre.** Under the conditions of
@@ -736,11 +766,14 @@ private theorem exists_lipschitzOnWith_centerGluing_fixedPt [CompleteSpace Eᵤ]
   have hcontr {r : ℝ} (hr : r ∈ Icc 0 r₀) : r * (Kk * (r * Kg)) ≤ Kk * Kg * r₀ ^ 2 := by
     nlinarith [mul_le_mul_of_nonneg_left (mul_le_mul hr.2 hr.2 hr.1 hr₀)
       (mul_nonneg Kk.coe_nonneg Kg.coe_nonneg)]
+  have hgluing {r : ℝ} (hr : r ∈ Icc 0 r₀) :=
+    mapsTo_and_dist_smul_comp_smul_le hg (fun y hy ↦ (hgε y hy).le) hk hr.1 (hrε hr)
+      (by rw [hk₀, norm_zero, zero_add]; exact hmaps hr)
   exact exists_lipschitzOnWith_forall_fixedPt (S := Icc 0 r₀)
     (T := fun r v ↦ r • k (r • g v)) (K := ⟨Kk * Kg * r₀ ^ 2, by positivity⟩)
     isClosed_closedBall.isComplete ⟨0, mem_closedBall_self (by positivity)⟩ hK
-    (fun r hr ↦ mapsTo_smul_comp_smul hgε hk hk₀ hr.1 (hrε hr) (hmaps hr))
-    (fun r hr v hv v' hv' ↦ (dist_smul_comp_smul_le hg hgε hk hk₀ hr.1 (hrε hr) hv hv').trans
+    (fun r hr ↦ (hgluing hr).2.1)
+    (fun r hr v hv v' hv' ↦ ((hgluing hr).2.2 v hv v' hv').trans
       (mul_le_mul_of_nonneg_right (hcontr hr) dist_nonneg))
     (fun r hr r' hr' v hv ↦ dist_centerGluing_le_dist hgε hk hk₀ hr₀₁ hr hr' hv)
 

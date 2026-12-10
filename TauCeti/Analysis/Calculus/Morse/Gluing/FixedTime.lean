@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Calculus.Morse.Gluing.Centre
+import TauCeti.Analysis.Normed.Group.Lipschitz
 
 /-!
 # Gluing in a fixed time through the split hyperbolic box
@@ -93,58 +94,15 @@ theorem splitQuadraticFlow_snd_eq_iff {k : Eₛ → Eᵤ} {T : ℝ} {x : Eₛ} {
   · intro h
     rw [h, smul_smul, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_smul]
 
-/-- A map that is Lipschitz on the closed ball of radius `r` around `0` is bounded there by its
-value at `0` plus the Lipschitz constant times `r`. -/
-private theorem norm_le_of_lipschitzOnWith {F G : Type*} [SeminormedAddCommGroup F]
-    [SeminormedAddCommGroup G] {K : ℝ≥0} {h : F → G} {r : ℝ}
-    (hh : LipschitzOnWith K h (closedBall 0 r)) {z : F} (hz : z ∈ closedBall 0 r) :
-    ‖h z‖ ≤ ‖h 0‖ + K * r := by
-  have h0 : (0 : F) ∈ closedBall 0 r := mem_closedBall_self (dist_nonneg.trans hz)
-  have := hh.norm_sub_le hz h0
-  rw [sub_zero] at this
-  calc ‖h z‖ ≤ ‖h z - h 0‖ + ‖h 0‖ := norm_le_norm_sub_add _ _
-    _ ≤ K * ‖z‖ + ‖h 0‖ := by gcongr
-    _ ≤ K * r + ‖h 0‖ := by gcongr; exact mem_closedBall_zero_iff.1 hz
-    _ = ‖h 0‖ + K * r := add_comm _ _
-
-/-- The gluing map `y ↦ l • k (l • g y)` of the graphs of `g` and `k` at the rate `l ∈ [0, 1]`.
-When `l (‖g 0‖ + Kg δ) ≤ η` and `l (‖k 0‖ + Kk η) ≤ δ`, the point `l • g y` lies over the ball of
-radius `η` on which `k` is defined, the map sends the ball of radius `δ` into itself, and it is
-Lipschitz there with constant `l Kk Kg`. -/
-private theorem mapsTo_and_dist_smul_comp_smul_le {δ η l : ℝ} {Kg Kk : ℝ≥0} {g : Eᵤ → Eₛ}
-    {k : Eₛ → Eᵤ} (hg : LipschitzOnWith Kg g (closedBall 0 δ))
-    (hk : LipschitzOnWith Kk k (closedBall 0 η)) (hl : 0 ≤ l) (hl₁ : l ≤ 1)
-    (h₁ : l * (‖g 0‖ + Kg * δ) ≤ η) (h₂ : l * (‖k 0‖ + Kk * η) ≤ δ) :
-    (∀ y ∈ closedBall (0 : Eᵤ) δ, l • g y ∈ closedBall (0 : Eₛ) η) ∧
-      MapsTo (fun y ↦ l • k (l • g y)) (closedBall (0 : Eᵤ) δ) (closedBall 0 δ) ∧
-      ∀ y ∈ closedBall (0 : Eᵤ) δ, ∀ y' ∈ closedBall (0 : Eᵤ) δ,
-        dist (l • k (l • g y)) (l • k (l • g y')) ≤ l * (Kk * Kg) * dist y y' := by
-  have hgη : ∀ y ∈ closedBall (0 : Eᵤ) δ, l • g y ∈ closedBall (0 : Eₛ) η := fun y hy ↦ by
-    rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg hl]
-    exact (mul_le_mul_of_nonneg_left (norm_le_of_lipschitzOnWith hg hy) hl).trans h₁
-  refine ⟨hgη, fun y hy ↦ ?_, fun y hy y' hy' ↦ ?_⟩
-  · rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg hl]
-    exact (mul_le_mul_of_nonneg_left (norm_le_of_lipschitzOnWith hk (hgη y hy)) hl).trans h₂
-  calc dist (l • k (l • g y)) (l • k (l • g y')) = l * dist (k (l • g y)) (k (l • g y')) := by
-        rw [dist_smul₀, Real.norm_of_nonneg hl]
-    _ ≤ l * (Kk * dist (l • g y) (l • g y')) := by
-        gcongr
-        exact hk.dist_le_mul _ (hgη y hy) _ (hgη y' hy')
-    _ = l * (Kk * (l * dist (g y) (g y'))) := by rw [dist_smul₀, Real.norm_of_nonneg hl]
-    _ ≤ l * (Kk * (l * (Kg * dist y y'))) := by
-        gcongr
-        exact hg.dist_le_mul _ hy _ hy'
-    _ = l * (Kk * Kg) * dist y y' * l := by ring
-    _ ≤ l * (Kk * Kg) * dist y y' * 1 := by gcongr
-    _ = l * (Kk * Kg) * dist y y' := mul_one _
-
 /-- **Gluing in a fixed time through the split hyperbolic box.** Let `y ↦ (g y, y)` be a
 `Kg`-Lipschitz graph over the closed ball of radius `δ > 0` of the expanding factor, and
 `x ↦ (x, k x)` a `Kk`-Lipschitz graph over the closed ball of radius `η > 0` of the contracting
 factor. For all large `T`, exactly one point `(g y, y)` of the first graph, with `‖y‖ ≤ δ`, is
 carried by the split hyperbolic flow in time `T` to a point of the second graph over the ball of
-radius `η`. When `k 0 = 0`, so that the second graph passes through the centre, the existence half
-is `TauCeti.eventually_exists_splitQuadraticFlow_snd_eq`. -/
+radius `η`. When the first graph lies in the face `‖g y‖ = ε` and `k 0 = 0`, so that the second
+graph passes through the centre, the existence half is
+`TauCeti.eventually_exists_splitQuadraticFlow_snd_eq`. The point is the fixed point of the gluing
+map of `TauCeti.existsUnique_smul_comp_smul_eq_self` at the rate `e^{-T}`. -/
 theorem eventually_existsUnique_splitQuadraticFlow_snd_eq [CompleteSpace Eᵤ] {δ η : ℝ}
     {Kg Kk : ℝ≥0} {g : Eᵤ → Eₛ} {k : Eₛ → Eᵤ} (hδ : 0 < δ) (hη : 0 < η)
     (hg : LipschitzOnWith Kg g (closedBall 0 δ)) (hk : LipschitzOnWith Kk k (closedBall 0 η)) :
@@ -160,15 +118,17 @@ theorem eventually_existsUnique_splitQuadraticFlow_snd_eq [CompleteSpace Eᵤ] {
     hsmall (‖k 0‖ + Kk * η) δ hδ, hsmall (Kk * Kg) 1 one_pos] with T hT h₁ h₂ h₃
   set l := Real.exp (-T) with hldef
   have hl : 0 < l := Real.exp_pos _
-  obtain ⟨hgη, hmaps, hdist⟩ := mapsTo_and_dist_smul_comp_smul_le hg hk hl.le
-    (Real.exp_le_one_iff.2 (by linarith)) h₁.le h₂.le
-  have hc : 0 ≤ l * (Kk * Kg) := by positivity
-  have hcontr : ContractingWith (l * (Kk * Kg)).toNNReal (hmaps.restrict _ _ _) := by
-    refine ⟨by rw [← NNReal.coe_lt_coe]; push_cast [Real.coe_toNNReal _ hc]; exact h₃,
-      LipschitzWith.of_dist_le_mul fun y y' ↦ ?_⟩
-    rw [Subtype.dist_eq, Subtype.dist_eq, MapsTo.val_restrict_apply, MapsTo.val_restrict_apply,
-      Real.coe_toNNReal _ hc]
-    exact hdist y y.property y' y'.property
+  have hl₁ : l ≤ 1 := Real.exp_le_one_iff.2 (by linarith)
+  -- The gluing map `y ↦ l • k (l • g y)` contracts the ball of radius `δ`.
+  have hgA (y : Eᵤ) (hy : y ∈ closedBall 0 δ) : ‖g y‖ ≤ ‖g 0‖ + Kg * δ :=
+    hg.norm_le_norm_zero_add_mul_of_mem_closedBall hy
+  have h₂' : l * (‖k 0‖ + Kk * (l * (‖g 0‖ + Kg * δ))) ≤ δ :=
+    (mul_le_mul_of_nonneg_left (by gcongr) hl.le).trans h₂.le
+  have h₃' : l * (Kk * (l * Kg)) < 1 :=
+    calc l * (Kk * (l * Kg)) = l * (Kk * Kg) * l := by ring
+      _ ≤ l * (Kk * Kg) * 1 := by gcongr
+      _ < 1 := by rwa [mul_one]
+  obtain ⟨hgη, -⟩ := mapsTo_and_dist_smul_comp_smul_le hg hgA hk hl.le h₁.le h₂'
   -- The orbit of `(g y, y)` meets the graph of `k` at time `T` exactly when `y` is a fixed point.
   have hiff : ∀ y ∈ closedBall (0 : Eᵤ) δ,
       ((splitQuadraticFlow T (WithLp.toLp 2 (g y, y))).fst ∈ closedBall 0 η ∧
@@ -178,14 +138,9 @@ theorem eventually_existsUnique_splitQuadraticFlow_snd_eq [CompleteSpace Eᵤ] {
       rw [splitQuadraticFlow_snd_eq_iff, splitQuadraticFlow_apply, WithLp.toLp_fst, ← hldef,
         eq_comm (a := y)]
       exact and_iff_right (hgη y hy)
-  obtain ⟨y, hy, hFy, -⟩ := ContractingWith.exists_fixedPoint' isClosed_closedBall.isComplete
-    hmaps hcontr (mem_closedBall_self hδ.le) (edist_ne_top _ _)
-  have hFy' : l • k (l • g y) = y := hFy
-  refine ⟨y, ⟨hy, (hiff y hy).2 hFy'⟩, fun y' ⟨hy', h'⟩ ↦ ?_⟩
-  -- Two fixed points of a contraction agree.
-  have hd := hdist y' hy' y hy
-  rw [(hiff y' hy').1 h', hFy'] at hd
-  exact dist_le_zero.1 (by nlinarith [dist_nonneg (x := y') (y := y)])
+  obtain ⟨y, ⟨hy, hfix⟩, huniq⟩ :=
+    existsUnique_smul_comp_smul_eq_self hδ.le hg hgA hk hl.le h₁.le h₂' h₃'
+  exact ⟨y, ⟨hy, (hiff y hy).2 hfix⟩, fun y' ⟨hy', h'⟩ ↦ huniq y' ⟨hy', (hiff y' hy').1 h'⟩⟩
 
 /-- **Glued orbits converge to the broken orbit.** Let `y ↦ (g y, y)` be a `Kg`-Lipschitz graph
 over the closed ball of radius `δ` of the expanding factor, and `x ↦ (x, k x)` a `Kk`-Lipschitz
@@ -214,14 +169,16 @@ theorem tendsto_splitQuadraticFlow_of_splitQuadraticFlow_snd_eq {δ η : ℝ} {K
     filter_upwards [hy] with i ⟨hyδ, _⟩
     rw [splitQuadraticFlow_apply, WithLp.toLp_fst, norm_smul,
       Real.norm_of_nonneg (Real.exp_pos _).le]
-    exact mul_le_mul_of_nonneg_left (norm_le_of_lipschitzOnWith hg hyδ) (Real.exp_pos _).le
+    exact mul_le_mul_of_nonneg_left (hg.norm_le_norm_zero_add_mul_of_mem_closedBall hyδ)
+      (Real.exp_pos _).le
   -- The expanding coordinate at time `0` is `e^{-τ i}` times `k` at the point above.
   have hy0 : Tendsto y l (𝓝 0) := by
     refine squeeze_zero_norm' ?_ (by simpa using hexp.mul_const (‖k 0‖ + Kk * η))
     filter_upwards [hy] with i ⟨_, hη', hi⟩
     rw [splitQuadraticFlow_snd_eq_iff] at hi
     rw [hi, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
-    refine mul_le_mul_of_nonneg_left (norm_le_of_lipschitzOnWith hk ?_) (Real.exp_pos _).le
+    refine mul_le_mul_of_nonneg_left (hk.norm_le_norm_zero_add_mul_of_mem_closedBall ?_)
+      (Real.exp_pos _).le
     simpa only [splitQuadraticFlow_apply, WithLp.toLp_fst] using hη'
   -- `g` and `k` are continuous at `0` within their balls, which contain `0` unless `l = ⊥`.
   rcases l.eq_or_neBot with rfl | hl
@@ -235,10 +192,7 @@ theorem tendsto_splitQuadraticFlow_of_splitQuadraticFlow_snd_eq {δ η : ℝ} {K
   refine (((WithLp.prod_continuous_toLp 2 Eₛ Eᵤ).tendsto _).comp
     (hfst.prodMk_nhds hkc)).congr' ?_
   filter_upwards [hy] with i ⟨_, _, hi⟩
-  apply WithLp.ofLp_injective
-  simp only [Function.comp_apply, WithLp.ofLp_toLp]
-  rw [← hi]
-  rfl
+  exact WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simpa using hi.symm))
 
 /-- **A disc transverse to the stable plane is a graph over the expanding factor.** Let `ψ` be a
 disc in the split model through a point `(x₀, 0)` of the stable plane, strictly differentiable at

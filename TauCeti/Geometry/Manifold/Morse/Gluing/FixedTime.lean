@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Gluing.Broken
-import TauCeti.Analysis.Calculus.Morse.Gluing.Centre
 import TauCeti.Analysis.Calculus.Morse.Gluing.FixedTime
 
 /-!
@@ -59,13 +58,6 @@ entrance face; so every glued orbit is an orbit of the split model between the t
   dimensions, the glued orbit of each large length is unique near the broken configuration.
 * `TauCeti.IsAdaptedPseudoGradient.eventually_existsUnique_flow_mem_of_isSliceChart`: exactly one
   glued orbit of each large length.
-* `TauCeti.IsAdaptedPseudoGradient.exists_isSliceChart_preimage_flow_of_stableSet`: the flow
-  carries a set transverse to a stable manifold to sets transverse to it.
-* `TauCeti.IsAdaptedPseudoGradient.forall_norm_splitQuadraticFlow_le_of_flow_eq`: an orbit from
-  near the stable plane of a Morse box to near its unstable plane stays in the box.
-* `TauCeti.IsAdaptedPseudoGradient.flow_toChart_symm_splitCoord_symm_of_nonneg`,
-  `TauCeti.IsAdaptedPseudoGradient.flow_toChart_symm_splitCoord_symm_of_nonpos`: in a Morse box the
-  flow is the split hyperbolic flow, forward and backward, while the model orbit stays in the box.
 
 ## References
 
@@ -88,194 +80,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [CompactSpace M] [T2Space M] {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x}
 
 namespace IsAdaptedPseudoGradient
-
-/-- On the open cube of radius `ρ` of a Morse chart at `q` where the stable and unstable sets of `q`
-are the coordinate planes, they are the coordinate planes near each point of the cube. -/
-private theorem eventually_mem_stableSet_iff_and_mem_unstableSet_iff
-    (hX : IsAdaptedPseudoGradient f X) {q : M} (φ : MorseChart E f q) {ρ : ℝ}
-    (hloc : ∀ w ∈ φ.toChart.source, ‖φ.coord (φ.toChart w)‖ < ρ →
-      (w ∈ hX.flow.stableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).snd = 0) ∧
-      (w ∈ hX.flow.unstableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).fst = 0))
-    {y : M} (hy : y ∈ φ.toChart.source) (hyρ : ‖φ.coord (φ.toChart y)‖ < ρ) :
-    ∀ᶠ w in 𝓝 y, (w ∈ hX.flow.stableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).snd = 0) ∧
-      (w ∈ hX.flow.unstableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).fst = 0) := by
-  have hc : ContinuousAt (fun w ↦ ‖φ.coord (φ.toChart w)‖) y :=
-    (φ.continuous_coord.continuousAt.comp (φ.toChart.continuousAt hy)).norm
-  filter_upwards [φ.toChart.open_source.mem_nhds hy, hc.eventually_lt continuousAt_const hyρ]
-    with w hw hwρ
-  exact hloc w hw hwρ
-
-/-- **The flow carries a set transverse to a stable manifold along it.** Let `A` be a set through a
-point `a` of `W^s(q)`, flattened near `a` by a chart of the maximal atlas and transverse to
-`W^s(q)` at `a`. For every time `t`, the set `flow t '' A`, written as the preimage of `A` under
-`flow (-t)`, is flattened near `flow t a` by a chart of the maximal atlas and is transverse to
-`W^s(q)` there. This is `exists_isSliceChart_preimage_flow` for the reversed field `-X`. -/
-theorem exists_isSliceChart_preimage_flow_of_stableSet (hX : IsAdaptedPseudoGradient f X)
-    (hf : IsMorse 𝓘(ℝ, E) f) {q a : M} {A : Set M} {L : Submodule ℝ E}
-    {φA : OpenPartialHomeomorph M E} (hφA : φA ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
-    (hA : IsSliceChart φA (L : Set E) A) (haφA : a ∈ φA.source)
-    (htr : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A a) ⊔
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet q) a) = ⊤) (t : ℝ) :
-    ∃ φ' : OpenPartialHomeomorph M E, φ' ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M ∧
-      IsSliceChart φ' (L : Set E) (hX.flow (-t) ⁻¹' A) ∧ hX.flow t a ∈ φ'.source ∧
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow (-t) ⁻¹' A) (hX.flow t a)) ⊔
-        Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet q) (hX.flow t a)) = ⊤ := by
-  rw [hX.stableSet_eq_unstableSet_neg hf] at htr ⊢
-  have hset : (hX.neg hf).flow (-(-t)) ⁻¹' A = hX.flow (-t) ⁻¹' A := by
-    rw [hX.neg_flow hf, neg_neg]; rfl
-  have hpt : (hX.neg hf).flow (-t) a = hX.flow t a := by
-    rw [hX.neg_flow hf, Flow.reverse_apply, neg_neg]
-  rw [← hset, ← hpt]
-  exact (hX.neg hf).exists_isSliceChart_preimage_flow hφA hA haφA htr (-t)
-
-/-- **In a Morse box the flow is the split hyperbolic flow, forward in time.** Let `X` be linear in
-the Morse chart `φ`, whose coordinate cube of radius `ε` lies in the chart. If the split
-coordinates `z` have contracting part of norm at most `ε`, and the split hyperbolic orbit of `z`
-has expanding part of norm at most `ε` at a time `t ≥ 0`, then at time `t` the flow of `X` from the
-point with split coordinates `z` is the point with split coordinates `(e^{-t} u, e^t v)`. -/
-theorem flow_toChart_symm_splitCoord_symm_of_nonneg (hX : IsAdaptedPseudoGradient f X)
-    {q : M} (φ : MorseChart E f q)
-    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
-      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
-    {ε : ℝ} (hε : ∀ z, ‖z‖ ≤ ε → φ.coord.symm z ∈ φ.toChart.target)
-    {z : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ))} {t : ℝ}
-    (ht : 0 ≤ t) (hz : ‖z.fst‖ ≤ ε) (hzt : ‖(splitQuadraticFlow t z).snd‖ ≤ ε) :
-    hX.flow t (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z))) =
-      φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (splitQuadraticFlow t z))) :=
-  hX.flow_toChart_symm_splitCoord_symm φ hφ hε fun s hs ↦
-    norm_fst_le_and_norm_snd_le_splitQuadraticFlow hz hzt (by rwa [uIcc_of_le ht] at hs)
-
-/-- **In a Morse box the flow is the split hyperbolic flow, backward in time.** Let `X` be linear
-in the Morse chart `φ`, whose coordinate cube of radius `ε` lies in the chart. If the split
-coordinates `z` have expanding part of norm at most `ε`, and the split hyperbolic orbit of `z` has
-contracting part of norm at most `ε` at a time `t ≤ 0`, then at time `t` the flow of `X` from the
-point with split coordinates `z` is the point with split coordinates `(e^{-t} u, e^t v)`. -/
-theorem flow_toChart_symm_splitCoord_symm_of_nonpos (hX : IsAdaptedPseudoGradient f X)
-    {q : M} (φ : MorseChart E f q)
-    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
-      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
-    {ε : ℝ} (hε : ∀ z, ‖z‖ ≤ ε → φ.coord.symm z ∈ φ.toChart.target)
-    {z : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ))} {t : ℝ}
-    (ht : t ≤ 0) (hz : ‖z.snd‖ ≤ ε) (hzt : ‖(splitQuadraticFlow t z).fst‖ ≤ ε) :
-    hX.flow t (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z))) =
-      φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (splitQuadraticFlow t z))) := by
-  refine hX.flow_toChart_symm_splitCoord_symm φ hφ hε fun s hs ↦ ?_
-  rw [uIcc_of_ge ht] at hs
-  rw [norm_fst_splitQuadraticFlow] at hzt ⊢
-  rw [norm_snd_splitQuadraticFlow]
-  exact ⟨(mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 (neg_le_neg hs.1)) (norm_nonneg _)).trans
-    hzt, (mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.2 hs.2)).trans hz⟩
-
-/-- An orbit leaving a Morse box near the stable plane does not reach the entrance face near the
-stable plane: while it is the model orbit its contracting coordinate stays below `ε`, and once it
-has left through the exit face, where `f < f q`, it cannot reach the entrance face, where
-`f > f q`. -/
-private theorem flow_ne_of_norm_fst_lt (hX : IsAdaptedPseudoGradient f X) {q : M}
-    (φ : MorseChart E f q)
-    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
-      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
-    {ε : ℝ} (hε : 0 < ε) (hε₁ : ∀ z, ‖z‖ ≤ ε → φ.coord.symm z ∈ φ.toChart.target)
-    {z e : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ))}
-    (hzf : ‖z.fst‖ < ε) (hzs : ‖z.snd‖ ≤ ε) (hz0 : z.snd ≠ 0)
-    (hzn : Module.finrank ℝ E * ‖z.fst‖ ^ 2 < ε ^ 2) (hef : ‖e.fst‖ = ε) (hes : ‖e.snd‖ ≤ ε)
-    (hen : Module.finrank ℝ E * ‖e.snd‖ ^ 2 < ε ^ 2) {t : ℝ} (ht : 0 ≤ t) :
-    hX.flow t (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z))) ≠
-      φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm e)) := by
-  intro h
-  have hmem (w : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ)))
-      (h₁ : ‖w.fst‖ ≤ ε) (h₂ : ‖w.snd‖ ≤ ε) :
-      φ.coord.symm (φ.splitCoord.symm w) ∈ φ.toChart.target :=
-    MorseChart.coord_symm_splitCoord_symm_mem_target_of_norm_le hε₁ h₁ h₂
-  have hfst (s : ℝ) (hs : 0 ≤ s) : ‖(splitQuadraticFlow s z).fst‖ ≤ ‖z.fst‖ := by
-    rw [norm_fst_splitQuadraticFlow]
-    exact mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.2 (by linarith))
-  set τ := splitExitTime ε z
-  have hτ : 0 ≤ τ := splitExitTime_nonneg hzs
-  rcases le_or_gt t τ with htτ | hτt
-  · -- Up to the exit time the orbit is the model orbit, whose contracting coordinate is below `ε`.
-    have hsnd := (norm_snd_splitQuadraticFlow_le_iff hε hz0).2 htτ
-    rw [hX.flow_toChart_symm_splitCoord_symm_of_nonneg φ hφ hε₁ ht hzf.le hsnd] at h
-    have h₂ := φ.injOn_toChart_symm_coord_symm_splitCoord_symm
-      (hmem _ ((hfst t ht).trans hzf.le) hsnd) (hmem e hef.le hes) h
-    have h₃ := hfst t ht
-    rw [h₂, hef] at h₃
-    linarith
-  · -- At the exit time `τ` the orbit is on the exit face, where `f < f q`.
-    have hexit := norm_snd_splitQuadraticFlow_splitExitTime hε hz0
-    have hout : f (hX.flow τ (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z)))) < f q := by
-      rw [hX.flow_toChart_symm_splitCoord_symm_of_nonneg φ hφ hε₁ hτ hzf.le hexit.le]
-      refine MorseChart.apply_lt_of_norm_snd_eq (hmem _ ((hfst τ hτ).trans hzf.le) hexit.le)
-        hexit ?_
-      calc (Module.finrank ℝ E : ℝ) * ‖(splitQuadraticFlow τ z).fst‖ ^ 2
-          ≤ Module.finrank ℝ E * ‖z.fst‖ ^ 2 := by gcongr; exact hfst τ hτ
-        _ < ε ^ 2 := hzn
-    have hin : f q < f (hX.flow t (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z)))) := by
-      rw [h]
-      exact MorseChart.lt_apply_of_norm_fst_eq (hmem e hef.le hes) hef hen
-    linarith [hX.antitone_flow (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z))) hτt.le]
-
-/-- **An orbit between the two halves of a Morse box stays in the box.** Let `X` be linear in the
-Morse chart `φ` at `q`, whose coordinate cube of radius `ε` lies in the chart. Let `z` be split
-coordinates near the stable plane and `e` split coordinates near the unstable plane, in the sense
-that `n ‖z.fst‖² < ε²` and `n ‖e.snd‖² < ε²` for `n = dim E`. If the flow carries the point with
-coordinates `z` to the point with coordinates `e` in a time `T ≥ 0`, then the split hyperbolic
-orbit of `z` stays in the box `‖u‖ ≤ ε, ‖v‖ ≤ ε` up to time `T`. Otherwise the orbit would leave
-the box through the exit face, where `f < f q`, and later reach the entrance face, where
-`f > f q`, while `f` does not increase along the flow. -/
-theorem forall_norm_splitQuadraticFlow_le_of_flow_eq (hX : IsAdaptedPseudoGradient f X)
-    {q : M} (φ : MorseChart E f q)
-    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
-      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
-    {ε : ℝ} (hε : 0 < ε) (hε₁ : ∀ z, ‖z‖ ≤ ε → φ.coord.symm z ∈ φ.toChart.target)
-    {z e : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ))}
-    (hzf : ‖z.fst‖ < ε) (hzs : ‖z.snd‖ ≤ ε) (hzn : Module.finrank ℝ E * ‖z.fst‖ ^ 2 < ε ^ 2)
-    (hef : ‖e.fst‖ ≤ ε) (hes : ‖e.snd‖ ≤ ε) (hen : Module.finrank ℝ E * ‖e.snd‖ ^ 2 < ε ^ 2)
-    {T : ℝ} (hT : 0 ≤ T)
-    (h : hX.flow T (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z))) =
-      φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm e))) :
-    ∀ s ∈ uIcc 0 T, ‖(splitQuadraticFlow s z).fst‖ ≤ ε ∧ ‖(splitQuadraticFlow s z).snd‖ ≤ ε := by
-  -- It suffices that the model orbit has not left the box through the exit face by time `T`.
-  rw [uIcc_of_le hT]
-  suffices hsnd : ‖(splitQuadraticFlow T z).snd‖ ≤ ε from
-    fun s hs ↦ norm_fst_le_and_norm_snd_le_splitQuadraticFlow hzf.le hsnd hs
-  by_contra hTz
-  push Not at hTz
-  have hz0 : z.snd ≠ 0 := by
-    rintro h0
-    rw [norm_snd_splitQuadraticFlow, h0, norm_zero, mul_zero] at hTz
-    linarith
-  have hsnde (s : ℝ) (hs : s ≤ 0) : ‖(splitQuadraticFlow s e).snd‖ ≤ ‖e.snd‖ := by
-    rw [norm_snd_splitQuadraticFlow]
-    exact mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.2 hs)
-  have hflowe (ν : ℝ) : hX.flow ν (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm e))) =
-      hX.flow (T + ν) (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z))) := by
-    rw [← h, ← Flow.map_add, add_comm]
-  by_cases hfar : e.fst = 0 ∨ splitEntryTime ε e ≤ -T
-  · -- The backward model orbit from `e` stays in the box for the time `T`, so it ends at `z`, and
-    -- then the forward model orbit of `z` ends at `e`, inside the box.
-    have hbox : ‖(splitQuadraticFlow (-T) e).fst‖ ≤ ε := by
-      by_cases h0 : e.fst = 0
-      · rw [norm_fst_splitQuadraticFlow, h0, norm_zero, mul_zero]
-        exact hε.le
-      · exact (norm_fst_splitQuadraticFlow_le_iff hε h0).2 (hfar.resolve_left h0)
-    have hb := hX.flow_toChart_symm_splitCoord_symm_of_nonpos φ hφ hε₁ (by linarith) hes hbox
-    rw [hflowe, add_neg_cancel, Flow.map_zero_apply] at hb
-    have hz := φ.injOn_toChart_symm_coord_symm_splitCoord_symm
-      (MorseChart.coord_symm_splitCoord_symm_mem_target_of_norm_le hε₁ hzf.le hzs)
-      (MorseChart.coord_symm_splitCoord_symm_mem_target_of_norm_le hε₁ hbox
-        ((hsnde _ (by linarith)).trans hes)) hb
-    rw [hz, ← Flow.map_add, add_neg_cancel, Flow.map_zero_apply] at hTz
-    linarith
-  -- Otherwise, at the time `T + ν` the orbit of `z` reaches the entrance face, which it cannot.
-  push Not at hfar
-  obtain ⟨he0, hν⟩ := hfar
-  have hν0 : splitEntryTime ε e ≤ 0 := splitEntryTime_nonpos hef
-  have hX₂ := hX.flow_toChart_symm_splitCoord_symm_of_nonpos φ hφ hε₁ hν0 hes
-    (norm_fst_splitQuadraticFlow_splitEntryTime hε he0).le
-  rw [hflowe] at hX₂
-  exact flow_ne_of_norm_fst_lt hX φ hφ hε hε₁ hzf hzs hz0 hzn
-    (norm_fst_splitQuadraticFlow_splitEntryTime hε he0) ((hsnde _ hν0).trans hes)
-    (lt_of_le_of_lt (by gcongr; exact hsnde _ hν0) hen) (by linarith) hX₂
 
 /-- Flowing a point `a` of `W^s(q)` forward into the coordinate cube of radius `r` of a Morse chart
 at `q`, together with a set `A` through `a`, flattened and transverse to `W^s(q)` at `a`. -/
@@ -318,94 +122,6 @@ private theorem exists_flow_mem_source_of_mem_unstableSet (hX : IsAdaptedPseudoG
   exact ⟨s, hsφ, hsr, (Flow.apply_mem_unstableSet_iff _ _).2 hb,
     by rw [mem_preimage, Flow.map_neg_apply_map]; exact hbZ,
     hX.exists_isSliceChart_preimage_flow hφZ hZ hbφZ htr s⟩
-
-/-- A set through a point `a₁` of the stable plane of a Morse box, flattened and transverse to
-`W^s(q)` there, contains near `a₁` a Lipschitz graph `v ↦ (g v, v)` over the expanding factor, read
-in the split coordinates, inside the box of radius `ε`. -/
-private theorem exists_graph_snd_of_isSliceChart (hX : IsAdaptedPseudoGradient f X) {q : M}
-    (φ : MorseChart E f q) {ρ ε : ℝ} (hερ : ε < ρ)
-    (hloc : ∀ w ∈ φ.toChart.source, ‖φ.coord (φ.toChart w)‖ < ρ →
-      (w ∈ hX.flow.stableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).snd = 0) ∧
-      (w ∈ hX.flow.unstableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).fst = 0))
-    {a₁ : M} (ha₁φ : a₁ ∈ φ.toChart.source) (ha₁ε : ‖φ.coord (φ.toChart a₁)‖ < ε)
-    (ha₁s : a₁ ∈ hX.flow.stableSet q) {A₁ : Set M} {L : Submodule ℝ E}
-    {φ' : OpenPartialHomeomorph M E} (hφ' : φ' ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
-    (hA₁ : IsSliceChart φ' (L : Set E) A₁) (ha₁φ' : a₁ ∈ φ'.source) (ha₁A₁ : a₁ ∈ A₁)
-    (htr : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) A₁ a₁) ⊔
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.stableSet q) a₁) = ⊤) :
-    ∃ δ > 0, ∃ (K : ℝ≥0) (g : ({i // ¬φ.weight i = 1} → ℝ) → {i // φ.weight i = 1} → ℝ),
-      LipschitzOnWith K g (closedBall 0 δ) ∧
-      WithLp.toLp 2 (g 0, 0) = φ.splitCoord (φ.coord (φ.toChart a₁)) ∧
-      ∀ v ∈ closedBall 0 δ, ‖g v‖ < ε ∧
-        φ.coord.symm (φ.splitCoord.symm (WithLp.toLp 2 (g v, v))) ∈ φ.toChart.target ∧
-        φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (WithLp.toLp 2 (g v, v)))) ∈ A₁ := by
-  have ha₁Φ : (φ.splitCoord (φ.coord (φ.toChart a₁))).snd = 0 :=
-    ((hloc a₁ ha₁φ (ha₁ε.trans hερ)).1).1 ha₁s
-  obtain ⟨ψ, ψ', hψ, hψ', hψ₀, hψs⟩ :=
-    exists_hasStrictFDerivAt_splitCoord φ (pr := WithLp.sndL 2 ℝ _ _)
-      (fun v ↦ ⟨WithLp.toLp 2 (0, v), rfl⟩)
-      ((hX.eventually_mem_stableSet_iff_and_mem_unstableSet_iff φ hloc ha₁φ
-        (ha₁ε.trans hερ)).mono fun _ h ↦ h.1) hφ' hA₁ ha₁φ ha₁φ' ha₁A₁ ha₁s htr
-  obtain ⟨δ₀, hδ₀, K, g, hg, hg₀, hgpts⟩ :=
-    exists_lipschitzOnWith_graph_snd_of_hasStrictFDerivAt hψ hψ' (by rw [hψ₀]; exact ha₁Φ) hψs
-  rw [hψ₀] at hg₀
-  -- Shrink the ball so that the graph lies in the box of radius `ε`.
-  have hg₀ε : ‖g 0‖ < ε := by
-    rw [hg₀]
-    exact (le_max_left _ _).trans_lt ((φ.max_norm_fst_norm_snd_splitCoord _).trans_lt ha₁ε)
-  obtain ⟨δ, hδ, hδs⟩ := nhds_basis_closedBall.mem_iff.1 (inter_mem (closedBall_mem_nhds 0 hδ₀)
-    (((hg.continuousOn.continuousAt (closedBall_mem_nhds 0 hδ₀)).norm).eventually_lt
-      continuousAt_const hg₀ε))
-  refine ⟨δ, hδ, K, g, hg.mono fun v hv ↦ (hδs hv).1,
-    WithLp.ofLp_injective 2 (Prod.ext (by simp only [hg₀]; rfl) (by simpa using ha₁Φ.symm)),
-    fun v hv ↦ ⟨(hδs hv).2, ?_⟩⟩
-  obtain ⟨z, hz, hzv⟩ := hgpts v (hδs hv).1
-  rw [← hzv]
-  exact hz
-
-/-- A set through a point `b₁` of the unstable plane of a Morse box, flattened and transverse to
-`W^u(q)` there, contains near `b₁` a Lipschitz graph `u ↦ (u, k u)` over the contracting factor,
-read in the split coordinates, inside the box of radius `ε`. -/
-private theorem exists_graph_fst_of_isSliceChart (hX : IsAdaptedPseudoGradient f X) {q : M}
-    (φ : MorseChart E f q) {ρ ε : ℝ} (hερ : ε < ρ)
-    (hloc : ∀ w ∈ φ.toChart.source, ‖φ.coord (φ.toChart w)‖ < ρ →
-      (w ∈ hX.flow.stableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).snd = 0) ∧
-      (w ∈ hX.flow.unstableSet q ↔ (φ.splitCoord (φ.coord (φ.toChart w))).fst = 0))
-    {b₁ : M} (hb₁φ : b₁ ∈ φ.toChart.source) (hb₁ε : ‖φ.coord (φ.toChart b₁)‖ < ε)
-    (hb₁u : b₁ ∈ hX.flow.unstableSet q) {Z₁ : Set M} {L : Submodule ℝ E}
-    {φ' : OpenPartialHomeomorph M E} (hφ' : φ' ∈ IsManifold.maximalAtlas 𝓘(ℝ, E) ∞ M)
-    (hZ₁ : IsSliceChart φ' (L : Set E) Z₁) (hb₁φ' : b₁ ∈ φ'.source) (hb₁Z₁ : b₁ ∈ Z₁)
-    (htr : Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) Z₁ b₁) ⊔
-      Submodule.span ℝ (mtangentConeAt 𝓘(ℝ, E) (hX.flow.unstableSet q) b₁) = ⊤) :
-    ∃ η > 0, ∃ (K : ℝ≥0) (k : ({i // φ.weight i = 1} → ℝ) → {i // ¬φ.weight i = 1} → ℝ),
-      LipschitzOnWith K k (closedBall 0 η) ∧
-      WithLp.toLp 2 (0, k 0) = φ.splitCoord (φ.coord (φ.toChart b₁)) ∧
-      ∀ u ∈ closedBall 0 η, ‖k u‖ < ε ∧
-        φ.coord.symm (φ.splitCoord.symm (WithLp.toLp 2 (u, k u))) ∈ φ.toChart.target ∧
-        φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (WithLp.toLp 2 (u, k u)))) ∈ Z₁ := by
-  have hb₁Φ : (φ.splitCoord (φ.coord (φ.toChart b₁))).fst = 0 :=
-    ((hloc b₁ hb₁φ (hb₁ε.trans hερ)).2).1 hb₁u
-  obtain ⟨χ, χ', hχ, hχ', hχ₀, hχs⟩ :=
-    exists_hasStrictFDerivAt_splitCoord φ (pr := WithLp.fstL 2 ℝ _ _)
-      (fun u ↦ ⟨WithLp.toLp 2 (u, 0), rfl⟩)
-      ((hX.eventually_mem_stableSet_iff_and_mem_unstableSet_iff φ hloc hb₁φ
-        (hb₁ε.trans hερ)).mono fun _ h ↦ h.2) hφ' hZ₁ hb₁φ hb₁φ' hb₁Z₁ hb₁u htr
-  obtain ⟨η₀, hη₀, K, k, hk, hk₀, hkpts⟩ :=
-    exists_lipschitzOnWith_graph_fst_of_hasStrictFDerivAt hχ hχ' (by rw [hχ₀]; exact hb₁Φ) hχs
-  rw [hχ₀] at hk₀
-  -- Shrink the ball so that the graph lies in the box of radius `ε`.
-  have hk₀ε : ‖k 0‖ < ε := by
-    rw [hk₀]
-    exact (le_max_right _ _).trans_lt ((φ.max_norm_fst_norm_snd_splitCoord _).trans_lt hb₁ε)
-  obtain ⟨η, hη, hηs⟩ := nhds_basis_closedBall.mem_iff.1 (inter_mem (closedBall_mem_nhds 0 hη₀)
-    (((hk.continuousOn.continuousAt (closedBall_mem_nhds 0 hη₀)).norm).eventually_lt
-      continuousAt_const hk₀ε))
-  refine ⟨η, hη, K, k, hk.mono fun u hu ↦ (hηs hu).1,
-    WithLp.ofLp_injective 2 (Prod.ext (by simpa using hb₁Φ.symm) (by simp only [hk₀]; rfl)),
-    fun u hu ↦ ⟨(hηs hu).2, ?_⟩⟩
-  obtain ⟨z, hz, hzu⟩ := hkpts u (hηs hu).1
-  rw [← hzu]
-  exact hz
 
 /-- Flowing for a fixed time `t` the points read back on `M` through a Morse chart from split
 coordinates tending to those of a point `y` of the chart gives points tending to `flow t y`. -/
@@ -452,10 +168,12 @@ theorem exists_tendsto_eventually_flow_mem_of_isSliceChart (hX : IsAdaptedPseudo
     exists_flow_mem_source_of_mem_stableSet hX hf φ (half_pos hρ) ha hφA hA haφA haA htrA
   obtain ⟨s₂, hb₁φ, hb₁ε, hb₁u, hb₁Z, φZ', hφZ', hZ₁, hb₁φZ', htrZ₁⟩ :=
     exists_flow_mem_source_of_mem_unstableSet hX φ (half_pos hρ) hb hφZ hZ hbφZ hbZ htrZ
-  obtain ⟨δ, hδ, Kg, g, hg, hg₀, hgpts⟩ := exists_graph_snd_of_isSliceChart hX φ
-    (half_lt_self hρ) hloc ha₁φ ha₁ε ha₁s hφA' hA₁ ha₁φA' ha₁A htrA₁
-  obtain ⟨η, hη, Kk, k, hk, hk₀, hkpts⟩ := exists_graph_fst_of_isSliceChart hX φ
-    (half_lt_self hρ) hloc hb₁φ hb₁ε hb₁u hφZ' hZ₁ hb₁φZ' hb₁Z htrZ₁
+  obtain ⟨δ, hδ, Kg, g, hg, hg₀, hgpts⟩ := hX.exists_graph_snd_of_isSliceChart φ
+    (half_lt_self hρ) (fun w hw hwρ ↦ (hloc w hw hwρ).1) ha₁φ ha₁ε ha₁s hφA' hA₁ ha₁φA' ha₁A
+    htrA₁
+  obtain ⟨η, hη, Kk, k, hk, hk₀, hkpts⟩ := hX.exists_graph_fst_of_isSliceChart φ
+    (half_lt_self hρ) (fun w hw hwρ ↦ (hloc w hw hwρ).2) hb₁φ hb₁ε hb₁u hφZ' hZ₁ hb₁φZ' hb₁Z
+    htrZ₁
   set Ψ : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ)) → M :=
     fun z ↦ φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z))
   -- In model time `T - t₁ + s₂`, a point of the first graph reaches the second.
@@ -472,7 +190,9 @@ theorem exists_tendsto_eventually_flow_mem_of_isSliceChart (hX : IsAdaptedPseudo
         hX.flow T (hX.flow (-t₁) (Ψ (WithLp.toLp 2 (g (y T), y T)))) ∈ Z := by
     obtain ⟨hyδ, hyη, hyk⟩ := hy T hT
     have hsq : splitQuadraticFlow (T - t₁ + s₂) (WithLp.toLp 2 (g (y T), y T)) =
-        WithLp.toLp 2 (_, k _) := WithLp.ofLp_injective 2 (Prod.ext rfl hyk)
+        WithLp.toLp 2 ((splitQuadraticFlow (T - t₁ + s₂) (WithLp.toLp 2 (g (y T), y T))).fst,
+          k (splitQuadraticFlow (T - t₁ + s₂) (WithLp.toLp 2 (g (y T), y T))).fst) :=
+      WithLp.ofLp_injective 2 (Prod.ext (by simp) (by simpa using hyk))
     have hend : hX.flow T (hX.flow (-t₁) (Ψ (WithLp.toLp 2 (g (y T), y T)))) =
         hX.flow (-s₂) (Ψ (splitQuadraticFlow (T - t₁ + s₂) (WithLp.toLp 2 (g (y T), y T)))) := by
       have hmodel : hX.flow (T - t₁ + s₂) (Ψ (WithLp.toLp 2 (g (y T), y T))) =
@@ -491,16 +211,6 @@ theorem exists_tendsto_eventually_flow_mem_of_isSliceChart (hX : IsAdaptedPseudo
   · have h := tendsto_flow_toChart_symm_coord_symm_splitCoord_symm hX φ (-s₂) hb₁φ (hk₀ ▸ hfinish)
     rw [Flow.map_neg_apply_map] at h
     exact h.congr' ((eventually_ge_atTop T₀).mono fun T hT ↦ (hev T hT).2.1.symm)
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- A small cube of a Morse chart around a point inside it is a neighbourhood of the point. -/
-private theorem setOf_mem_source_norm_coord_lt_mem_nhds {q : M} (φ : MorseChart E f q) {r : ℝ}
-    {y : M} (hy : y ∈ φ.toChart.source) (hyr : ‖φ.coord (φ.toChart y)‖ < r) :
-    {w | w ∈ φ.toChart.source ∧ ‖φ.coord (φ.toChart w)‖ < r} ∈ 𝓝 y := by
-  have hc : ContinuousAt (fun w ↦ ‖φ.coord (φ.toChart w)‖) y :=
-    (φ.continuous_coord.continuousAt.comp (φ.toChart.continuousAt hy)).norm
-  filter_upwards [φ.toChart.open_source.mem_nhds hy, hc.eventually_lt continuousAt_const hyr]
-    with w hw hwr using ⟨hw, hwr⟩
 
 /-- **A glued orbit read in the Morse box.** Let `X` be linear in the Morse chart `φ` at `q`, whose
 coordinate cube of radius `ε` lies in the chart, and let `r ≤ ε` with `n r² < ε²`, `n = dim E`.
@@ -587,19 +297,21 @@ theorem eventually_eq_of_flow_mem_of_isSliceChart (hX : IsAdaptedPseudoGradient 
   have hrρ := hrε.trans_lt (half_lt_self hρ)
   obtain ⟨KA, UA, hUA, hKA⟩ := exists_forall_norm_splitCoord_sub_le φ (pr := WithLp.sndL 2 ℝ _ _)
     (fun v ↦ ⟨WithLp.toLp 2 (0, v), rfl⟩)
-    ((hX.eventually_mem_stableSet_iff_and_mem_unstableSet_iff φ hloc ha₁φ
-      (ha₁r.trans hrρ)).mono fun _ h ↦ h.1) hφA' hA₁ ha₁φ ha₁φA' ha₁A ha₁s htrA₁
+    (φ.eventually_iff_of_norm_lt (P := fun w ↦ (φ.splitCoord (φ.coord w)).snd = 0)
+      (fun w hw hwρ ↦ (hloc w hw hwρ).1) ha₁φ (ha₁r.trans hrρ)) hφA' hA₁ ha₁φ ha₁φA' ha₁A ha₁s
+    htrA₁
     (by rw [φ.finrank_snd_splitCoord]; exact hdimA)
   obtain ⟨KZ, UZ, hUZ, hKZ⟩ := exists_forall_norm_splitCoord_sub_le φ (pr := WithLp.fstL 2 ℝ _ _)
     (fun u ↦ ⟨WithLp.toLp 2 (u, 0), rfl⟩)
-    ((hX.eventually_mem_stableSet_iff_and_mem_unstableSet_iff φ hloc hb₁φ
-      (hb₁r.trans hrρ)).mono fun _ h ↦ h.2) hφZ' hZ₁ hb₁φ hb₁φZ' hb₁Z hb₁u htrZ₁
+    (φ.eventually_iff_of_norm_lt (P := fun w ↦ (φ.splitCoord (φ.coord w)).fst = 0)
+      (fun w hw hwρ ↦ (hloc w hw hwρ).2) hb₁φ (hb₁r.trans hrρ)) hφZ' hZ₁ hb₁φ hb₁φZ' hb₁Z hb₁u
+    htrZ₁
     (by have := φ.finrank_fst_splitCoord_add_manifoldMorseIndex; omega)
   set C := {w | w ∈ φ.toChart.source ∧ ‖φ.coord (φ.toChart w)‖ < r}
   refine ⟨hX.flow t₁ ⁻¹' (UA ∩ C), (hX.flow.continuous_toFun t₁).continuousAt.preimage_mem_nhds
-    (inter_mem hUA (setOf_mem_source_norm_coord_lt_mem_nhds φ ha₁φ ha₁r)),
+    (inter_mem hUA (φ.eventually_mem_source_norm_coord_lt_of_mem ha₁φ ha₁r)),
     hX.flow s₂ ⁻¹' (UZ ∩ C), (hX.flow.continuous_toFun s₂).continuousAt.preimage_mem_nhds
-      (inter_mem hUZ (setOf_mem_source_norm_coord_lt_mem_nhds φ hb₁φ hb₁r)), ?_⟩
+      (inter_mem hUZ (φ.eventually_mem_source_norm_coord_lt_of_mem hb₁φ hb₁r)), ?_⟩
   -- In model time `T' = T - t₁ + s₂`, eventually `T' ≥ 0` and `KA KZ < e^{2 T'}`.
   have hτ : Tendsto (fun T ↦ T - t₁ + s₂) atTop atTop :=
     tendsto_atTop_add_const_right _ _ (tendsto_atTop_add_const_right _ _ tendsto_id)
