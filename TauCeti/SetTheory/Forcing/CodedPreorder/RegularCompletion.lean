@@ -244,15 +244,12 @@ theorem IsCoded.lowerClosure {S : Set P.Cond} (hS : P.IsCoded S) :
     BoundedFormula.relabel (k := 0) ![Sum.inl 2, Sum.inr 0, Sum.inl 1] set.pairMemFormula))
     ![X, P.rel] fun p ↦ ?_
   rw [Formula.Realize]
-  simp only [BoundedFormula.realize_ex, BoundedFormula.realize_inf, realize_rel₂,
-    Term.realize_var, Sum.elim_inl, Sum.elim_inr, relMap_mem_coe,
-    Formula.boundedFormula_realize_relabel, Matrix.empty_eq (default : Fin 0 → M),
-    Function.comp_apply, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val,
-    Matrix.cons_val_fin_one, Matrix.Fin.snoc_vecCons, Matrix.Fin.snoc_vecEmpty,
-    hM.realize_pairMemFormula, Subtype.exists, exists_prop]
-  rw [hM.exists_mem_and_iff_exists_mem X.prop, SetLike.mem_coe, mem_lowerClosure]
-  refine ⟨fun ⟨q, hqX, hpq⟩ ↦ ⟨q.val, mem_decode.1 hqX, Cond.le_def.1 hpq⟩, fun ⟨a, haX, hpa⟩ ↦ ?_⟩
-  exact ⟨⟨a, (P.mem_carrier_of_pair_mem_rel hpa).2⟩, mem_decode.2 haX, Cond.le_def.2 hpa⟩
+  suffices (∃ q : P.Cond, q.val ∈ (X : ZFSet.{u}) ∧ p ≤ q) ↔
+      ∃ a ∈ (X : ZFSet.{u}), a ∈ M ∧ pair p.val a ∈ (P.rel : ZFSet.{u}) by
+    simpa [Formula.boundedFormula_realize_relabel, Matrix.empty_eq (default : Fin 0 → M),
+      hM.realize_pairMemFormula]
+  exact ⟨fun ⟨q, hqX, hpq⟩ ↦ ⟨q.val, hqX, q.val_mem hM, hpq⟩,
+    fun ⟨a, haX, _, hpa⟩ ↦ ⟨⟨a, (P.mem_carrier_of_pair_mem_rel hpa).2⟩, haX, hpa⟩⟩
 
 /-- In a transitive model of ZF, the pseudocomplement of a lower set of conditions coded in the
 ground is coded in the ground. -/

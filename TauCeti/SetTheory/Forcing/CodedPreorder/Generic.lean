@@ -152,13 +152,8 @@ theorem exists_mem_or_exists_mem_forall_not_compatible_of_isGeneric
   -- The conditions below a member of `D` or incompatible with every member of `D` form a dense
   -- set coded in the ground.
   have hs := hD.lowerClosure hM
-  have hdense : IsCoinitial ((lowerClosure D : Set P.Cond) ∪ ↑(lowerClosure D)ᶜ) := fun r ↦ by
-    by_cases h : r ∈ (lowerClosure D)ᶜ
-    · exact ⟨r, .inr h, le_rfl⟩
-    · simp only [LowerSet.mem_compl_iff_forall_le_notMem, not_forall, not_not] at h
-      obtain ⟨s, hsr, hs⟩ := h
-      exact ⟨s, .inl hs, hsr⟩
-  obtain ⟨q, hq, hqD | hqD⟩ := hG.exists_mem ⟨hs.union hM (hs.compl hM), hdense⟩
+  obtain ⟨q, hq, hqD | hqD⟩ :=
+    hG.exists_mem ⟨hs.union hM (hs.compl hM), (lowerClosure D).isCoinitial_union_compl⟩
   · exact .inl (PFilter.exists_mem_lowerClosure_iff.1 ⟨q, hq, hqD⟩)
   · exact .inr ⟨q, hq, fun r hr ⟨s, hsq, hsr⟩ ↦
       LowerSet.mem_compl_iff_forall_le_notMem.1 hqD s hsq (mem_lowerClosure.2 ⟨r, hr, hsr⟩)⟩
