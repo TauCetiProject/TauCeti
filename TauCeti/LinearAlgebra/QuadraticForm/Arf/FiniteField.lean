@@ -352,9 +352,8 @@ theorem traceArf_eq_one_iff_equivalent_binaryQuadraticForm_prod_pi
   refine (equivalent_iff_finrank_eq_and_traceArf_eq hQ (nondegenerate_polarBilin_prod_iff.mpr
     ⟨nondegenerate_polarBilin_binaryQuadraticForm a b,
       nondegenerate_polarBilin_pi_binaryQuadraticForm_zero⟩)).mpr ⟨?_, harf.trans hP.symm⟩
-  rw [Module.finrank_prod, Module.finrank_fin_fun, (Matrix.ofLinearEquiv k).finrank_eq,
-    Module.finrank_matrix, hdim]
-  simp only [Fintype.card_fin, Module.finrank_self]
+  rw [Module.finrank_prod, Module.finrank_fin_fun, hdim, Module.finrank_eq_of_rank_eq
+    (n := m * 2) (by rw [rank_fun_eq_lift_mul, rank_fin_fun]; simp)]
   ring
 
 /-- **Hyperbolic planes and at most one anisotropic plane.** Over a finite field `k` of
