@@ -413,11 +413,8 @@ theorem abs_norm_toEuclideanLin_sq_sub_norm_sq_le (A : Matrix m ι ℝ) (T : Fin
       simp only [z, f, Function.Embedding.coe_subtype]
     · rw [LinearIsometry.piLpExtendByZero_apply_eq_zero (by simpa [f] using hj), hx j hj]
   have hgram : (Aᴴ * A - 1).submatrix f f = Bᴴ * B - 1 := by
-    simp only [submatrix_sub, Pi.sub_apply]
-    rw [submatrix_one_embedding f]
-    simpa only [Matrix.mul_one, B, f, Function.Embedding.coe_subtype] using
-      congrArg (fun M : Matrix T T ℝ ↦ M - 1)
-        (conjTranspose_submatrix_id_mul_mul_submatrix_id A 1 f).symm
+    simpa only [B, f, Function.Embedding.coe_subtype] using
+      submatrix_conjTranspose_mul_self_sub_one A f
   rw [norm_toEuclideanLin_sq_sub_norm_sq, ← hxz,
     inner_toEuclideanLin_piLpExtendByZero, hgram, LinearIsometry.norm_map]
   simpa only [conjTranspose_eq_transpose_of_trivial, l2_opNorm_def, LinearEquiv.trans_apply] using
@@ -549,11 +546,8 @@ theorem HasRIP.restrictedGramDeviation_le {A : Matrix m ι ℝ} {s : ℕ} {δ : 
     by_contra hjS
     exact hj (LinearIsometry.piLpExtendByZero_apply_eq_zero (by simpa [f] using hjS) z)
   have hgram : (Aᴴ * A - 1).submatrix f f = Bᴴ * B - 1 := by
-    simp only [submatrix_sub, Pi.sub_apply]
-    rw [submatrix_one_embedding f]
-    simpa only [Matrix.mul_one, B, f, Function.Embedding.coe_subtype] using
-      congrArg (fun M : Matrix S S ℝ ↦ M - 1)
-        (conjTranspose_submatrix_id_mul_mul_submatrix_id A 1 f).symm
+    simpa only [B, f, Function.Embedding.coe_subtype] using
+      submatrix_conjTranspose_mul_self_sub_one A f
   have hnorm : ‖x‖ = ‖z‖ := LinearIsometry.norm_map _ z
   have h := hA x hsparse
   rw [← hgram, ← inner_toEuclideanLin_piLpExtendByZero, ← hx,
