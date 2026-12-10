@@ -17,8 +17,10 @@ is a harmonic function plus a coexact function,
 `f = h + d*b`, `h` locally constant, `b` a smooth one-form
 
 (`TauCeti.harmonicForms_sup_coexactForms_eq_top_zero`). The two summands are independent
-(`TauCeti.disjoint_closedForms_coexactForms`), and there are no exact functions, so this is the
-degree-zero case of `TauCeti.harmonicForms_sup_exactForms_sup_coexactForms_eq_top`.
+(`TauCeti.disjoint_closedForms_coexactForms`), so the harmonic and the coexact functions are
+complementary subspaces (`TauCeti.isCompl_harmonicForms_coexactForms_zero`). There are no exact
+functions, so this is the degree-zero case of
+`TauCeti.harmonicForms_sup_exactForms_sup_coexactForms_eq_top`.
 
 The proof uses no elliptic theory beyond the Hodge theorem in the top degree
 (`TauCeti.harmonicForms.toDeRhamCohomology_bijective_top`). The top form `⋆f` is closed, so it is
@@ -30,6 +32,8 @@ a harmonic top form `h'` plus an exact form `dα`. Applying the Hodge star again
 
 * `TauCeti.harmonicForms_sup_coexactForms_eq_top_zero`: every smooth function is harmonic plus
   coexact.
+* `TauCeti.isCompl_harmonicForms_coexactForms_zero`: the harmonic and the coexact functions are
+  complementary.
 
 ## References
 
@@ -79,5 +83,13 @@ theorem harmonicForms_sup_coexactForms_eq_top_zero (o : Manifold.Orientation I M
   exact sub_mem (Submodule.mem_sup_left (hodgeStar_mem_harmonicForms o hm hl h'.property))
     (Submodule.mem_sup_right (Submodule.smul_mem _ _
       ((mem_coexactForms_add_one o hl _).2 ⟨_, rfl⟩)))
+
+/-- **The Hodge decomposition of functions is direct.** On a compact oriented manifold of positive
+dimension without boundary, with a smooth Riemannian metric, the harmonic and the coexact functions
+are complementary subspaces of the smooth functions. -/
+theorem isCompl_harmonicForms_coexactForms_zero (o : Manifold.Orientation I M (Fin m))
+    (hl : 0 + (l + 1) = m) : IsCompl (harmonicForms o hl) (coexactForms o hl) :=
+  ⟨(disjoint_closedForms_coexactForms o hl).mono_left (harmonicForms_le_closedForms o hl),
+    codisjoint_iff.2 (harmonicForms_sup_coexactForms_eq_top_zero o hl)⟩
 
 end TauCeti
