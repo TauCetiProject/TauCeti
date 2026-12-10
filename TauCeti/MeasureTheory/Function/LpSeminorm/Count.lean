@@ -26,8 +26,9 @@ integral kernels, be read as estimates in `lp`.
 ## Main results
 
 * `MeasureTheory.eLpNorm_count_eq_tsum`, `MeasureTheory.eLpNorm_count_top`: the two formulas.
-* `MeasureTheory.eLpNorm_comp_equiv_count`, `MeasureTheory.eLpNorm_comp_neg_count`: reindexing by
-  an equivalence, such as the reflection `i ↦ -i`, preserves these seminorms.
+* `MeasureTheory.eLpNorm_comp_equiv_count`, `MeasureTheory.eLpNorm_comp_neg_count`,
+  `MeasureTheory.eLpNorm_equivMapDomain_count`: reindexing by an equivalence, such as the
+  reflection `i ↦ -i`, preserves these seminorms, also for finitely supported functions.
 * `MeasureTheory.memℓp_iff_eLpNorm_count_lt_top`: `Memℓp f p ↔ eLpNorm f p count < ∞`.
 * `MeasureTheory.eLpNorm_count_indicator_singleton_le`: a function supported on one point `a`
   has `ℓ^p` norm at most the extended norm of its value at `a`.
@@ -36,6 +37,8 @@ integral kernels, be read as estimates in `lp`.
 * `MeasureTheory.eLpNorm_restrict_iUnion_le_rpow_mul_eLpNorm_count`: a function dominated on each
   set of a countable family of sets of measure at most `M` by the terms of a sequence `g` has
   `L^p` seminorm on their union at most `M ^ (1 / p)` times the `ℓ^p` norm of `g`.
+* `TauCeti.tsum_eNorm_rpow_eq_ofReal`: for summable `‖h ·‖ ^ s`, the extended sum
+  `∑' x, ‖h x‖ₑ ^ s` is the real sum; it transfers `ℓ^p` bounds in `ℝ≥0∞` to real sums.
 * `lp.eLpNorm_count`: `eLpNorm f p count = ‖f‖ₑ` for `f ∈ lp`.
 -/
 
@@ -75,6 +78,13 @@ theorem eLpNorm_comp_equiv_count {β : Type*} [MeasurableSpace β] [MeasurableSi
 theorem eLpNorm_comp_neg_count [InvolutiveNeg α] (f : α → ε) :
     eLpNorm (fun i ↦ f (-i)) p count = eLpNorm f p count :=
   eLpNorm_comp_equiv_count (Equiv.neg α) f
+
+/-- Reindexing a finitely supported function by an equivalence (`Finsupp.equivMapDomain`)
+preserves its `L^p` seminorm for the counting measure. -/
+theorem eLpNorm_equivMapDomain_count {β : Type*} [MeasurableSpace β] [MeasurableSingletonClass β]
+    [Countable β] [Zero ε] (e : α ≃ β) (c : α →₀ ε) :
+    eLpNorm (c.equivMapDomain e) p count = eLpNorm c p count := by
+  simpa only [← Finsupp.equivMapDomain_apply] using eLpNorm_comp_equiv_count e.symm c
 
 /-- A function lies in `ℓ^p` exactly when its `L^p` seminorm for the counting measure is
 finite. -/
@@ -172,6 +182,18 @@ theorem eLpNorm_restrict_iUnion_le_rpow_mul_eLpNorm_count {β ε' : Type*} [Meas
       _ = M * ∑' j, ‖g j‖ₑ ^ p.toReal := ENNReal.tsum_mul_left
 
 end MeasureTheory
+
+namespace TauCeti
+
+/-- If `‖h ·‖ ^ s` is summable for some `s ≥ 0`, the extended sum `∑' x, ‖h x‖ₑ ^ s` is its real
+sum viewed as an extended real. -/
+theorem tsum_eNorm_rpow_eq_ofReal {ι X : Type*} [SeminormedAddGroup X] {h : ι → X} {s : ℝ}
+    (hs : 0 ≤ s) (hh : Summable fun x ↦ ‖h x‖ ^ s) :
+    ∑' x, ‖h x‖ₑ ^ s = ENNReal.ofReal (∑' x, ‖h x‖ ^ s) := by
+  rw [ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ by positivity) hh]
+  simp_rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hs]
+
+end TauCeti
 
 namespace lp
 
