@@ -73,8 +73,12 @@ identity from which the second derivative of an isometry between two metrics is 
 
 * `TauCeti.fderiv_inner_const_left`: the derivative of `y ↦ ⟪v, y⟫` is the constant map
   `innerSL 𝕜 v`.
+* `TauCeti.norm_fderiv_norm_sq`: the derivative of the squared norm at `x` has norm `2 ‖x‖`.
+* `TauCeti.not_bddAbove_range_norm_fderiv_norm_sq`: on a nontrivial space, the derivative of the
+  squared norm is unbounded.
 * `TauCeti.fderiv_fderiv_norm_sq`, `TauCeti.fderiv_fderiv_norm_sq_apply`: the second derivative
   of the squared norm is `2 • innerSL ℝ`, so it sends `(u, v)` to `2 ⟪u, v⟫`.
+* `TauCeti.abs_fderiv_fderiv_norm_sq_apply_le`: hence `|D²(‖·‖²)(y)(u, v)| ≤ 2 ‖u‖ ‖v‖`.
 * `Submodule.hasFDerivAt_norm_sq_starProjection`, `Submodule.hasGradientAt_norm_sq_starProjection`:
   the derivative `v ↦ 2 ⟪P x, v⟫` and the gradient `2 P x` of `x ↦ ‖P x‖²`.
 * `LinearMap.IsSymmetric.hasGradientAt_inner_apply_self`: the gradient `2 A x` of `x ↦ ⟪A x, x⟫`
@@ -83,6 +87,8 @@ identity from which the second derivative of an isometry between two metrics is 
   `v ↦ -2 ⟪x, v⟫`.
 * `TauCeti.fderiv_fderiv_one_sub_norm_sq_apply`: the second derivative of `1 - ‖·‖²` sends
   `(u, v)` to `-2 ⟪u, v⟫`.
+* `TauCeti.hasFDerivAt_inner_snd_div_fst`: the derivative of the similarity variable
+  `(t, x) ↦ ⟪ν, x⟫ / t` is `(τ, y) ↦ (⟪ν, y⟫ - (⟪ν, x⟫ / t) τ) / t`.
 * `TauCeti.contDiff_div_two_mul_norm_sq`, `TauCeti.contDiff_uncurry_div_two_mul_norm_sq`: the
   scaled squared norms `(c / 2) ‖y‖²` are smooth, jointly in `y` and a smooth coefficient `c`.
 * `TauCeti.fderiv_inner_sub_inner_apply`: the derivative of `y ↦ ⟪f y, ζ⟫ - ⟪y, ξ⟫` in the
@@ -95,6 +101,8 @@ identity from which the second derivative of an isometry between two metrics is 
   unit ball.
 * `OpenPartialHomeomorph.hasFDerivAt_univBall`: the derivative of the radial map onto a ball of
   radius `r > 0`.
+* `OpenPartialHomeomorph.fderiv_univBall_zero`: at the centre of its source, that derivative is
+  `r • id`.
 * `TauCeti.inner_fderiv_apply_eq_of_pullback`: the derivative of the pullback identity
   `⟪G₁ y u, v⟫ = ⟪G₂ (ψ y) (Dψ(y) u), Dψ(y) v⟫`.
 -/
@@ -131,6 +139,21 @@ theorem TauCeti.fderiv_inner_const_left {𝕜 F : Type*} [RCLike 𝕜] [NormedAd
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
+/-- The derivative of the squared norm at `x` has norm `2 ‖x‖`. -/
+theorem TauCeti.norm_fderiv_norm_sq (x : E) : ‖fderiv ℝ (fun y : E ↦ ‖y‖ ^ 2) x‖ = 2 * ‖x‖ := by
+  rw [fderiv_norm_sq_apply, ← Nat.cast_smul_eq_nsmul ℝ, norm_smul, innerSL_apply_norm]
+  norm_num
+
+/-- On a nontrivial real inner product space, the derivative `2 ⟪x, ·⟫` of the squared norm is
+unbounded: its norm `2 ‖x‖` takes every nonnegative value. -/
+theorem TauCeti.not_bddAbove_range_norm_fderiv_norm_sq [Nontrivial E] :
+    ¬BddAbove (Set.range fun x : E ↦ ‖fderiv ℝ (fun y : E ↦ ‖y‖ ^ 2) x‖) := by
+  rintro ⟨G, hG⟩
+  obtain ⟨x, hx⟩ := exists_norm_eq E (by positivity : (0 : ℝ) ≤ |G| + 1)
+  have h := hG (Set.mem_range_self x)
+  rw [TauCeti.norm_fderiv_norm_sq, hx] at h
+  linarith [le_abs_self G, abs_nonneg G]
+
 /-- The second derivative of the squared norm is twice the inner product:
 `D²(‖·‖²)(y) = 2 • innerSL ℝ` at every point `y`. -/
 theorem TauCeti.fderiv_fderiv_norm_sq (y : E) :
@@ -147,6 +170,13 @@ theorem TauCeti.fderiv_fderiv_norm_sq_apply (y u v : E) :
   rw [innerSL_apply_apply]
   ring
 
+/-- The second derivative of the squared norm is bounded by twice the product of the norms:
+`|D²(‖·‖²)(y)(u, v)| ≤ 2 ‖u‖ ‖v‖`. -/
+theorem TauCeti.abs_fderiv_fderiv_norm_sq_apply_le (y u v : E) :
+    |fderiv ℝ (fderiv ℝ (fun z : E ↦ ‖z‖ ^ 2)) y u v| ≤ 2 * (‖u‖ * ‖v‖) := by
+  rw [TauCeti.fderiv_fderiv_norm_sq_apply, abs_mul, abs_two]
+  exact mul_le_mul_of_nonneg_left (abs_real_inner_le_norm u v) zero_le_two
+
 /-- The derivative of `x ↦ 1 - ‖x‖²` is `v ↦ -2 ⟪x, v⟫`. -/
 theorem TauCeti.hasFDerivAt_one_sub_norm_sq (x : E) :
     HasFDerivAt (fun y : E ↦ 1 - ‖y‖ ^ 2) (-(2 • innerSL ℝ x)) x :=
@@ -159,6 +189,22 @@ theorem TauCeti.fderiv_fderiv_one_sub_norm_sq_apply (y u v : E) :
   have hf : fderiv ℝ (fun z : E ↦ 1 - ‖z‖ ^ 2) = -fderiv ℝ (fun z : E ↦ ‖z‖ ^ 2) :=
     funext fun _ ↦ fderiv_const_sub 1
   rw [hf, fderiv_neg, neg_apply, neg_apply, TauCeti.fderiv_fderiv_norm_sq_apply]
+
+/-- The similarity variable `(t, x) ↦ ⟪ν, x⟫ / t` of a self-similar field has derivative
+`(τ, y) ↦ (⟪ν, y⟫ - (⟪ν, x⟫ / t) τ) / t` at every point with `t ≠ 0`. -/
+theorem TauCeti.hasFDerivAt_inner_snd_div_fst (ν : E) {q : ℝ × E} (ht : q.1 ≠ 0) :
+    HasFDerivAt (fun r : ℝ × E ↦ ⟪ν, r.2⟫ / r.1)
+      (q.1⁻¹ • ((innerSL ℝ ν).comp (ContinuousLinearMap.snd ℝ ℝ E) -
+        (⟪ν, q.2⟫ / q.1) • ContinuousLinearMap.fst ℝ ℝ E)) q := by
+  have h := ((innerSL ℝ ν).hasFDerivAt.comp q hasFDerivAt_snd).mul
+    ((hasDerivAt_inv ht).comp_hasFDerivAt q hasFDerivAt_fst)
+  refine (h.congr_of_eventuallyEq (.of_forall fun r ↦ by simp [div_eq_mul_inv])).congr_fderiv
+    (ContinuousLinearMap.ext fun y ↦ ?_)
+  simp only [Function.comp_apply, innerSL_apply_apply, add_apply, smul_apply,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_snd', ContinuousLinearMap.coe_fst',
+    sub_apply, smul_eq_mul]
+  field_simp
+  ring
 
 /-- The squared norm of the orthogonal projection onto `K` has derivative `v ↦ 2 ⟪P x, v⟫`. -/
 theorem Submodule.hasFDerivAt_norm_sq_starProjection (K : Submodule ℝ E)
@@ -228,6 +274,12 @@ theorem OpenPartialHomeomorph.hasFDerivAt_univBall {r : ℝ} (hr : 0 < r) (c x :
     rw [univBall_apply hr, vadd_eq_add, Pi.smul_apply, univUnitBall_apply, smul_smul,
       div_eq_mul_inv]
   · rw [smul_sub, smul_smul, smul_smul, div_eq_mul_inv, div_eq_mul_inv, inv_pow]
+
+/-- At the centre `0` of its source, the radial map `OpenPartialHomeomorph.univBall c r` onto a
+ball of radius `r > 0` has derivative `r • id`. -/
+theorem OpenPartialHomeomorph.fderiv_univBall_zero {r : ℝ} (hr : 0 < r) (c : E) :
+    fderiv ℝ (univBall c r) 0 = r • ContinuousLinearMap.id ℝ E := by
+  simpa using (hasFDerivAt_univBall hr c 0).fderiv
 
 end UnitBall
 

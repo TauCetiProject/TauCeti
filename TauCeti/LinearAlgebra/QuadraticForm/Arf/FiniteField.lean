@@ -13,6 +13,7 @@ import TauCeti.Algebra.CharP.Two
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.Dimension.Basis
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
+import TauCeti.LinearAlgebra.QuadraticForm.Witt.Nonsingular
 import TauCeti.RingTheory.Finite.ArtinSchreier
 
 /-!
@@ -29,6 +30,11 @@ Artin--Schreier criterion `TauCeti.exists_sq_add_self_eq_iff_trace_eq_zero`; the
 sum, two forms have equal invariants exactly when their orthogonal sum has such a quadratic
 Lagrangian.
 
+Forms with nondegenerate polar forms are classified by their dimension and Arf invariant (Arf's
+theorem): if `Q₁` and `Q₂` have the same invariant, then `Q₂ ⊥ Q₁` and `Q₂ ⊥ Q₂` are both sums of
+hyperbolic planes, and Witt cancellation removes `Q₂`. The odd-dimensional case, where there is no
+invariant, is `QuadraticForm.equivalent_of_finrank_radical_eq_of_finite_of_charTwo`.
+
 ## Main results
 
 * `TauCeti.exists_isTotallyIsotropic_finrank_eq_pi_binaryQuadraticForm_of_trace_eq_zero`: an
@@ -44,6 +50,9 @@ Lagrangian.
   `QuadraticMap.trace_sum_mul_eq_iff_exists_isTotallyIsotropic_two_mul_finrank_eq_prod`: two forms
   have equal invariants, equivalently equal absolute traces of their symplectic-basis sums, exactly
   when `Q₁.prod Q₂` vanishes on a subspace of half the dimension of `V₁ × V₂`.
+* `QuadraticMap.equivalent_iff_finrank_eq_and_traceArf_eq`: **Arf's theorem** over a finite field,
+  forms with nondegenerate polar forms are isometric exactly when they have the same dimension and
+  the same invariant.
 
 ## References
 
@@ -275,6 +284,24 @@ theorem trace_sum_mul_eq_iff_exists_isTotallyIsotropic_two_mul_finrank_eq_prod
   exact traceArf_eq_traceArf_iff_exists_isTotallyIsotropic_two_mul_finrank_eq_prod
     (LinearMap.BilinForm.nondegenerate_of_toMatrix_eq_J hb₁)
     (LinearMap.BilinForm.nondegenerate_of_toMatrix_eq_J hb₂)
+
+/-- **Arf's theorem over a finite field.** Over a finite field `k` of characteristic two, two
+finite-dimensional quadratic forms with nondegenerate polar forms are isometric if and only if they
+have the same dimension and the same absolute-trace Arf invariant. Over `ZMod 2` this is
+`QuadraticMap.equivalent_iff_finrank_eq_and_arf_eq`. -/
+theorem equivalent_iff_finrank_eq_and_traceArf_eq [FiniteDimensional k V₁]
+    [FiniteDimensional k V₂] {Q₁ : QuadraticForm k V₁} {Q₂ : QuadraticForm k V₂}
+    (hQ₁ : Q₁.polarBilin.Nondegenerate) (hQ₂ : Q₂.polarBilin.Nondegenerate) :
+    Q₁.Equivalent Q₂ ↔
+      Module.finrank k V₁ = Module.finrank k V₂ ∧ Q₁.traceArf = Q₂.traceArf := by
+  refine ⟨fun h ↦ ⟨h.some.toLinearEquiv.finrank_eq, h.traceArf_eq⟩, fun ⟨hdim, harf⟩ ↦ ?_⟩
+  -- `Q₂ ⊥ Q₁` has invariant zero, so like `Q₂ ⊥ Q₂` it is a sum of hyperbolic planes; cancel `Q₂`.
+  have h₂₁ := (traceArf_eq_zero_iff_equivalent_pi_binaryQuadraticForm_zero
+    (nondegenerate_polarBilin_prod_iff.mpr ⟨hQ₂, hQ₁⟩) (m := Module.finrank k V₂)
+    (by rw [Module.finrank_prod, hdim, two_mul])).mp
+    (by rw [traceArf_prod hQ₂ hQ₁, harf, CharTwo.add_self_eq_zero])
+  exact equivalent_of_equivalent_prod_of_nondegenerate_polarBilin hQ₂
+    (h₂₁.trans (equivalent_prod_self_pi_binaryQuadraticForm_zero hQ₂).symm)
 
 end Classification
 

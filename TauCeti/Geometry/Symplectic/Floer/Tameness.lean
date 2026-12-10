@@ -46,7 +46,10 @@ For a jointly continuous family of structures
 so it is for a single smooth almost complex structure (in the namespace `TauCeti.SmoothTwoForm`,
 `IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_almostComplexStructureAt`).
 For structures `J_t` periodic in `t`, the constant for one period serves every `t`
-(`IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic`, in the same namespace).
+(`IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic`, in the same namespace),
+and for smooth structures `J_t` which are jointly smooth in `t` and `x`, continuity in the charts
+is automatic
+(`IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_almostComplexStructureAt_of_periodic`).
 Conversely, when `d e` is injective at `x`, uniform tameness through `e` at `x` implies tameness
 (`TauCeti.SmoothTwoForm.IsNondegenerate.tames_of_mul_norm_sq_le`).
 
@@ -204,6 +207,28 @@ theorem IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic
   obtain ⟨t₀, ht₀, hJt₀⟩ := hJper.exists_mem_Ico₀ hT t
   rw [hJt₀]
   exact hJc t₀ (Ico_subset_Icc_self ht₀) x hx v
+
+/-- **Uniform tameness of a periodic family of smooth structures.** Let `J_t` be smooth almost
+complex structures on `M`, of period `T > 0` in `t`, tamed by `ω`, and jointly `Cⁿ` on `ℝ × M` as
+endomorphisms of the tangent bundle, such as the end structures of the Floer equation. For every
+compact set `K ⊆ M` and every `C¹` map `e : M → F` into a normed space there is a constant `c > 0`
+with `c ‖d e v‖² ≤ ω(v, J_t(x) v)` for every `t`, `x ∈ K` and tangent vector `v` at `x`. -/
+theorem
+    IsNondegenerate.exists_pos_forall_mul_norm_mvfderiv_sq_le_almostComplexStructureAt_of_periodic
+    (hω : ω.IsNondegenerate) {J : ℝ → SmoothAlmostComplexStructure I M} {n : ℕ∞}
+    (hJs : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J p.1).toEndomorphism p.2)))
+    {T : ℝ} (hT : 0 < T) (hJper : Function.Periodic J T) (hJt : ∀ t, ω.Tames (J t))
+    {K : Set M} (hK : IsCompact K) (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
+    ∃ c > 0, ∀ t, ∀ x ∈ K, ∀ v : TangentSpace I x,
+      c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v ((J t).almostComplexStructureAt x v) :=
+  hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic hT
+    (fun t ↦ congrArg SmoothAlmostComplexStructure.almostComplexStructureAt (hJper t)) hK
+    (fun α _ ↦ (Floer.contDiffOn_almostComplexInChartAt_almostComplexStructureAt (U := univ)
+      (fun _ _ _ ↦ hJs.contMDiffAt) α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
+    (fun t _ x _ ↦ hω.tames_iff.1 (hJt t) x) he
 
 /-- **Uniform tameness of a smooth structure on a compact set.** For a smooth almost complex
 structure `J₀` on `M`, tamed by the nondegenerate form `ω` at the points of a compact set `K ⊆ M`,

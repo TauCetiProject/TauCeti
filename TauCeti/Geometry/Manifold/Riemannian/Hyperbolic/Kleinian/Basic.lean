@@ -38,6 +38,7 @@ torsion-freeness. The property passes to subgroups and is invariant under conjug
 
 * `TauCeti.UpperHalfSpace.properlyDiscontinuousSMul_of_discrete`: a discrete subgroup of
   `PSL(2, ℂ)` acts properly discontinuously on `ℍ³`.
+* `TauCeti.UpperHalfSpace.countable_of_discrete`: a discrete subgroup of `PSL(2, ℂ)` is countable.
 * `Subgroup.isTorsionFreeKleinian_iff_discreteTopology_and_isMulTorsionFree`: a subgroup of
   `PSL(2, ℂ)` is a torsion-free Kleinian group iff it is discrete and torsion free.
 * `Subgroup.IsTorsionFreeKleinian.of_le`, `Subgroup.isTorsionFreeKleinian_conjAct_smul_iff`:
@@ -64,6 +65,11 @@ properly discontinuously on `ℍ³`, since the action of `PSL(2, ℂ)` is proper
 instance properlyDiscontinuousSMul_of_discrete (Γ : Subgroup PSL(2, ℂ)) [DiscreteTopology Γ] :
     ProperlyDiscontinuousSMul Γ (UpperHalfSpace ℂ) :=
   (Γ.properlyDiscontinuousSMul_iff_discreteTopology).2 ‹_›
+
+/-- A discrete subgroup of `PSL(2, ℂ)` is countable, since it acts properly discontinuously on
+the σ-compact space `ℍ³`. -/
+instance countable_of_discrete (Γ : Subgroup PSL(2, ℂ)) [DiscreteTopology Γ] : Countable Γ :=
+  countable_of_properlyDiscontinuousSMul Γ (T := UpperHalfSpace ℂ)
 
 end TauCeti.UpperHalfSpace
 

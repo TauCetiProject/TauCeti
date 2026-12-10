@@ -237,6 +237,25 @@ theorem add_seminormalDiag_mul_seminormalDiag_neg {d : ℤ} (hd : additiveConten
   linear_combination Q * (additiveContent Q d + Q ^ d) * h₂ - Q ^ d * h₃ -
     (additiveContent Q d + Q ^ d) * h₄
 
+/-- The off-diagonal coefficient at an axial distance `d` with `1 < |d| < n` is nonzero when
+`Q ≠ 0` and the `Q`-integers `[d]_Q`, `0 < d ≤ n`, are nonzero: it is `1` for `d < -1`, and
+`Q [d + 1]_Q [d - 1]_Q / [d]_Q ^ 2` for `1 < d`. -/
+theorem seminormalOffDiag_ne_zero (hQ : Q ≠ 0) {n : ℕ}
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent Q d ≠ 0) {d : ℤ} (hd : 1 < |d|)
+    (hdn : |d| < n) : seminormalOffDiag Q d ≠ 0 := by
+  obtain ⟨e, rfl | rfl⟩ := Int.eq_nat_or_neg d
+  · rw [Nat.abs_cast] at hd hdn
+    have hce : additiveContent Q e ≠ 0 := hn e (by omega) (by omega)
+    have h₁ := hn (e + 1) (by omega) (by omega)
+    have h₂ := hn (e - 1) (by omega) (by omega)
+    push_cast at h₁
+    rw [Nat.cast_sub (by omega), Nat.cast_one] at h₂
+    rw [seminormalOffDiag_of_one_lt (by omega), add_seminormalDiag_mul_seminormalDiag_neg hce]
+    exact div_ne_zero (mul_ne_zero (mul_ne_zero hQ h₁) h₂) (pow_ne_zero 2 hce)
+  · rw [abs_neg, Nat.abs_cast] at hd
+    rw [seminormalOffDiag_of_lt_neg_one (by omega)]
+    exact one_ne_zero
+
 /-- The product of the off-diagonal coefficients at opposite axial distances is
 `Q + seminormalDiag Q d * seminormalDiag Q (-d)`, the value forced by the determinant `-Q` of
 `g` on a two-dimensional block. At `d = ±1` both sides vanish. -/
@@ -622,8 +641,9 @@ Then the seminormal formulas define a representation of `H_n(q)`, `n = μ.card`,
 functions on `ι` (`TauCeti.TypeAHeckeAlgebra.seminormalRepOn_T_apply`).
 
 For the whole set of standard tableaux this is `TauCeti.TypeAHeckeAlgebra.seminormalRep`. At a
-root of unity, where the seminormal form of a whole shape is not defined, it applies to the
-standard tableaux whose path stays in a Young alcove. -/
+root of unity, it can apply to the standard tableaux whose path stays in a Young alcove even
+when the uniform nonvanishing hypothesis of `TauCeti.TypeAHeckeAlgebra.seminormalRep` fails; see
+`TauCeti.TypeAHeckeAlgebra.alcoveSeminormalRep` for the alcove hypotheses. -/
 noncomputable def seminormalRepOn (q : Kˣ) {ι : Type*} (e : ι ↪ StandardYoungTableau μ)
     (hwin : ∀ (x : ι) (a b : Fin μ.card), a < b → (b : ℕ) ≤ a + 2 →
       additiveContent ((q : K) ^ 2)
@@ -890,6 +910,22 @@ theorem seminormalRep_T_apply (i : Fin (μ.card - 1)) (ψ : StandardYoungTableau
   · simp only [h, ↓reduceDIte]
   simp only [h, ↓reduceDIte]
   exact congrArg _ (linearMap_apply_of_injective K Function.injective_id ψ (U.swap i _ h))
+
+/-- **The seminormal representation under the sign twist.** The seminormal representations at
+`q` and at `-q` have the same parameter `Q = q²`: the seminormal representation at `-q`,
+precomposed with the sign twist `TauCeti.TypeAHeckeAlgebra.negEquiv`, `T_i ↦ -T_i`, is the
+seminormal representation at `q`. -/
+theorem seminormalRep_neg_negEquiv
+    {hμ' : ∀ d : ℕ, 0 < d → d < μ.card → additiveContent (((-q : Kˣ) : K) ^ 2) d ≠ 0}
+    (x : TypeAHeckeAlgebra K q μ.card) :
+    seminormalRep (-q) μ hμ' (negEquiv K q μ.card x) = seminormalRep q μ hμ x := by
+  have h : (seminormalRep (-q) μ hμ').comp (negEquiv K q μ.card).toAlgHom =
+      seminormalRep q μ hμ := hom_ext fun i ↦ by
+    apply LinearMap.ext
+    intro ψ
+    funext U
+    simp [seminormalRep_T_apply]
+  exact AlgHom.congr_fun h x
 
 /-- **The seminormal form on a basis vector**, when the labels `i` and `i + 1` of `U` do not lie
 next to each other in a row or a column: `T_i` sends the vector of `U` to a combination of the

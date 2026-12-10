@@ -179,7 +179,7 @@ and convex, and let `γ` be a path from `x` to `y` inside `φ.symm '' K`. Then t
 `Hₖ(M, M ∖ φ.symm '' K; L) ⟶ Hₖ(M, M ∖ {y}; L)`. Since the first of these is an isomorphism
 (`TauCeti.LocalCoefficientSystem.isIso_twistedHomologyComplRestriction_symm_image`), this
 determines the transport. -/
-@[reassoc]
+@[reassoc, elementwise]
 theorem twistedHomologyComplRestriction_comp_twistedLocalHomologyTransport
     (φ : OpenPartialHomeomorph M E) {K : Set E} (hK : Convex ℝ K) (hKc : IsCompact K)
     (hKφ : K ⊆ φ.target) {x y : M} (γ : Path x y) (hγ : ∀ t, γ t ∈ φ.symm '' K) (k : ℕ) :

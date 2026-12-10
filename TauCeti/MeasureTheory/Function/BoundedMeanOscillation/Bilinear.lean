@@ -22,7 +22,10 @@ distance less than `2 r` (`ContinuousLinearMap.vmoModulus_bilinear_le`). So `x �
 has vanishing mean oscillation when `f` does and `g` is uniformly continuous
 (`TauCeti.MemVMO.bilinear`). Flattening the boundary of a domain multiplies the coefficients of
 an equation by derivatives of the chart, which are bounded and uniformly continuous; this result
-shows that coefficients of vanishing mean oscillation stay so.
+shows that coefficients of vanishing mean oscillation stay so. Applied twice, it bounds the mean
+oscillation of a two-sided product `x ↦ m x ∘ a x ∘ m' x` of operator fields by
+`4 N² η_a(r) + 3 M N ε` (`TauCeti.vmoModulus_clm_comp_comp_le`), the form in which an operator
+coefficient is conjugated by the derivative of a chart.
 
 ## The argument
 
@@ -150,6 +153,47 @@ theorem MemVMO.bilinear [SecondCountableTopology X] (B : F →L[ℝ] G →L[ℝ]
         (Or.inr (by finiteness))
     simp only [mul_zero, add_zero] at hlim
     exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ => zero_le) hη
+
+/-- **Mean oscillation of a two-sided product of operator fields.** Let `a` be a field of
+operators bounded by `M` almost everywhere, and let `m` and `m'` be fields of operators bounded by
+`N` that vary by at most `ε` between points at distance less than `2 r`. Then the mean oscillation
+of `x ↦ m x ∘ a x ∘ m' x` on balls of radius at most `r` is at most `4 N² η_a(r) + 3 M N ε`. -/
+theorem vmoModulus_clm_comp_comp_le {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+    [CompleteSpace V] {a m m' : X → V →L[ℝ] V} (ha : AEStronglyMeasurable a μ)
+    (hm : AEStronglyMeasurable m μ) (hm' : AEStronglyMeasurable m' μ) {M N : ℝ≥0} {ε : ℝ≥0∞}
+    {r : ℝ} (haM : ∀ᵐ x ∂μ, ‖a x‖ ≤ M) (hmN : ∀ x, ‖m x‖ ≤ N) (hm'N : ∀ x, ‖m' x‖ ≤ N)
+    (hmε : ∀ x y, dist x y < 2 * r → ‖m x - m y‖ₑ ≤ ε)
+    (hm'ε : ∀ x y, dist x y < 2 * r → ‖m' x - m' y‖ₑ ≤ ε) :
+    vmoModulus (fun x => m x ∘L a x ∘L m' x) μ r ≤
+      4 * N ^ 2 * vmoModulus a μ r + 3 * M * N * ε := by
+  have henorm {T : V →L[ℝ] V} {C : ℝ≥0} (h : ‖T‖ ≤ C) : ‖T‖ₑ ≤ C := by
+    rw [← ofReal_norm, ← ENNReal.ofReal_coe_nnreal]
+    exact ENNReal.ofReal_le_ofReal h
+  have hB : ‖ContinuousLinearMap.compL ℝ V V V‖ₑ ≤ 1 := by
+    rw [← ofReal_norm]
+    exact ENNReal.ofReal_le_one.2 (ContinuousLinearMap.norm_compL_le ℝ V V V)
+  -- First the product `k = a ∘ m'`, then its product with `m`.
+  set k : X → V →L[ℝ] V := fun x => a x ∘L m' x
+  have hkm : AEStronglyMeasurable k μ :=
+    (ContinuousLinearMap.compL ℝ V V V).aestronglyMeasurable_comp₂ ha hm'
+  have hkM : ∀ᵐ x ∂μ, ‖k x‖ₑ ≤ (M * N : ℝ≥0) := haM.mono fun x hx => henorm <|
+    (ContinuousLinearMap.opNorm_comp_le _ _).trans (by
+      push_cast
+      exact mul_le_mul hx (hm'N x) (norm_nonneg _) M.coe_nonneg)
+  have h₁ := (ContinuousLinearMap.compL ℝ V V V).vmoModulus_bilinear_le ha hm'
+    (haM.mono fun x hx => henorm hx) (fun x => henorm (hm'N x)) hm'ε
+  have h₂ := (ContinuousLinearMap.compL ℝ V V V).flip.vmoModulus_bilinear_le hkm hm hkM
+    (fun x => henorm (hmN x)) hmε
+  calc vmoModulus (fun x => m x ∘L a x ∘L m' x) μ r
+      ≤ 1 * (2 * N * vmoModulus k μ r + (M * N : ℝ≥0) * ε) := h₂.trans (by
+        gcongr
+        rwa [← ofReal_norm, ContinuousLinearMap.opNorm_flip, ofReal_norm])
+    _ ≤ 1 * (2 * N * (1 * (2 * N * vmoModulus a μ r + M * ε)) + (M * N : ℝ≥0) * ε) := by
+        gcongr
+        exact h₁.trans (by gcongr)
+    _ = _ := by
+        push_cast
+        ring
 
 end Bilinear
 

@@ -33,8 +33,8 @@ the same charts as those of `V` and `V'`:
   (`TauCeti.FiniteBundleAtlas.tangentHom`), which needs no hypothesis because the preferred
   trivialization of the tangent bundle has the chart source as its base set.
 
-Joint atlases of two bundles exist on every compact Hausdorff manifold modelled on a locally
-compact space (`TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet`).
+Joint atlases of two bundles exist on every compact Hausdorff manifold
+(`TauCeti.FiniteBundleAtlas.exists_closure_dom_subset_baseSet`).
 
 ## Main definitions
 
@@ -316,6 +316,14 @@ theorem chart_tangentHom (i : Fin A.n) : A.tangentHom.chart i = A.chart i :=
 @[simp]
 theorem image_tangentHom (i : Fin A.n) : A.tangentHom.image i = A.image i :=
   (image_hom (A := A.tangent) i).trans (image_ofBaseSet i)
+
+/-- The image of chart `i` is read from the base set of the trivialization of `V`-valued
+one-forms. -/
+theorem image_subset_target_inter_preimage_baseSet_tangentHom (i : Fin A.n) :
+    (A.image i : Set E) ⊆
+      (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet := by
+  simpa only [image_tangentHom, chart_tangentHom] using
+    A.tangentHom.image_subset_target_inter_preimage_baseSet i
 
 /-- The chart overlaps of the atlas of `V`-valued one-forms are those of `A`. -/
 @[simp]

@@ -21,11 +21,13 @@ During the full-height columns a prefix has row difference at most one; afterwar
 last row already has its final length. This gives occurrence of every reduced alcove
 label as well, without using generic Hecke projectors at a root of unity.
 
-For `k ≤ l`, the shifted row lengths of an alcove diagram lie within `l - 1` of each other
+For `k ≤ l`, the shifted row lengths of an alcove diagram at row indices `r, r' < k` lie
+within `l - 1` of each other
 (`YoungDiagram.IsHeckeAdmissible.abs_rowLen_sub_sub_le`). Along an admissible path with `3 ≤ l`,
 labels at most two apart therefore have contents less than `l` apart
 (`TauCeti.StandardYoungTableau.IsHeckeAdmissible.abs_labelContent_sub_lt`), and exchanging the
-labels `i` and `i + 1` keeps the path admissible unless their axial distance is `l - 1`
+labels `i` and `i + 1`, when the exchanged tableau is standard (`|d| ≠ 1` for axial distance
+`d`), keeps the path admissible unless their axial distance is `l - 1`
 (`TauCeti.StandardYoungTableau.IsHeckeAdmissible.swap`). These are the facts that Wenzl's
 seminormal representations on alcove paths use.
 
@@ -203,8 +205,9 @@ theorem IsHeckeAdmissible.abs_labelContent_sub_lt (hT : T.IsHeckeAdmissible k l)
     split_ifs at hA hne ⊢ <;> subst_vars <;> push_cast at hA hne ⊢ <;> constructor <;> omega
 
 /-- **Exchanging labels along an admissible path.** For `k ≤ l`, exchanging the labels `i` and
-`i + 1` of an admissible tableau gives an admissible tableau unless their axial distance is
-`l - 1`. In that case `i` ends the last of the `k` rows and `i + 1` the first row, which already
+`i + 1` of an admissible tableau, when the exchanged tableau is standard (`|d| ≠ 1` for axial
+distance `d`), gives an admissible tableau unless their axial distance is `l - 1`. In that case
+`i` ends the last of the `k` rows and `i + 1` the first row, which already
 reaches the width bound before `i` is placed. -/
 theorem IsHeckeAdmissible.swap (hT : T.IsHeckeAdmissible k l) (hkl : k ≤ l) (i : ℕ)
     (hi : i + 1 < μ.card) (h : |axialDistance T.toTableau i hi| ≠ 1)

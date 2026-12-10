@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.LongNeck.Global
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Closed
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Manifold
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.PairOfPantsDatum
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 
 /-!
@@ -53,15 +54,20 @@ inserted included.
   `exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finset` in the namespace
   `TauCeti.SmoothTwoForm.IsNondegenerate`, in
   `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset`): there are an orbit `y_r` of `H_r`
-  and heights `s_n → ∞` such that the end loops `t ↦ v(φ_r(±s_n, t))` converge to `y_r`. For the
-  limit at the long-neck end this is
+  and heights `s_n → ∞` such that the end loops `t ↦ v(φ_r(±s_n, t))` converge to `y_r`; for the
+  pair-of-pants data this is
+  `exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation`, in
+  the same file. For the limit at the
+  long-neck end this is
   `exists_pos_forall_exists_mem_periodicSolutions_endChart_off_finset_capping_pairOfPants`.
 * **Convergence along the whole ends.** For `C⁴` Hamiltonians, structures `J` that are `C³` in the
   charts of `M` and nondegenerate orbits, the `C¹` limit is `C³` off `Z` by elliptic regularity, and
   the end loops converge, as `s → ∞`, to a single orbit along each whole end (the theorem
   `exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_finset` in the same
-  namespace, in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Closed`). For the limit at the
-  long-neck end this is
+  namespace, in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Closed`, and for the
+  pair-of-pants data
+  `exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_pairOfPantsPerturbation`).
+  For the limit at the long-neck end this is
   `exists_pos_forall_tendstoUniformly_endChart_atTop_off_finset_capping_pairOfPants`.
 
 These are the asymptotic orbits of the pair-of-pants level of the limit configuration. Nothing here
@@ -282,18 +288,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_capping_pa
     (setIntegral_mono_set hvint (ae_restrict_of_forall_mem hS'm hv0)
       hsub.eventuallySubset).trans hvE⟩
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- On the end `r`, beyond the height `2`, the structure `J` is the end structure `J_r(t)`, read in
-the end chart `φ_r(±s, t)`. -/
-private theorem eq_almostComplexStructureAt_of_endChart
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    {Jq : Puncture → ℝ → SmoothAlmostComplexStructure I M}
-    (hJend : ∀ r (ζ : ℝ × ℝ), 2 ≤ ζ.1 →
-      J (positiveEndChart r ζ) = (Jq r (r.endSign * ζ.2)).almostComplexStructureAt)
-    (r : Puncture) (s t : ℝ) (x : M) (hs : 2 ≤ s) :
-    J (endChart r (r.endSign * s, t)) x = (Jq r t).almostComplexStructureAt x := by
-  rw [endChart_eq_positiveEndChart, hJend r _ hs, endSign_mul_endSign_mul]
-
 /-- **At the long-neck end of a capping family, the limit on the whole pair of pants breaks off a
 periodic orbit at each end.** Under the hypotheses of
 `exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_capping_pairOfPants`, and for `e`
@@ -391,18 +385,13 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_endChart_off_finset_cappi
   refine ⟨δ, hδ, fun L u Jk E₀ hL4 hL hu hfl hJΩ hE ↦ ?_⟩
   obtain ⟨φ, Z, v, hφ, hZS, hcard, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, hvint, hvE⟩ :=
     h hL4 hL hu hfl hJΩ hE
-  refine ⟨φ, Z, v, hφ, hZS, hcard, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, hvint, hvE,
-    fun r ↦ ?_⟩
-  -- Beyond the height `2` on the end `r` the structure is the end structure, uniformly tame since
-  -- the circles of the end are compact in `S`, and the datum is `Hb r (t) dt`.
-  have hJe := eq_almostComplexStructureAt_of_endChart hJend r
-  obtain ⟨c, hc, hJqc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_endChart hJc hJe
-  obtain ⟨y, hy, -, hys⟩ :=
-    hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finset r (T₀ := 2)
-      (fun w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw x) (hHb r)
-      ((hHbs r).of_le (by norm_num)) he isCompact_univ he_inj.injOn (fun x _ ↦ hde x) hvC1
-      (fun _ _ ↦ mem_univ _) hJe hc (fun t x _ w ↦ hJqc t x w) hvfl hvint.lintegral_lt_top.ne
-  exact ⟨y, hy, hys⟩
+  exact ⟨φ, Z, v, hφ, hZS, hcard, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, hvint, hvE,
+    fun r ↦
+      hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation r
+        (hHb r) ((hHbs r).of_le (by norm_num)) (T₀ := 2)
+        (fun s t x hs ↦ congrFun (apply_endChart_eq_of_positiveEndChart
+          (Jq := fun t ↦ (Jq r t).almostComplexStructureAt) (hJend r) hs t) x) he
+        he_inj hde hJc hvC1 hvfl hvint⟩
 
 /-- **At the long-neck end of a capping family, the limit on the whole pair of pants converges to an
 orbit along each whole end.** Under the hypotheses of
@@ -508,27 +497,9 @@ theorem exists_pos_forall_tendstoUniformly_endChart_atTop_off_finset_capping_pai
   refine ⟨δ, hδ, fun L u Jk E₀ hL4 hL hu hfl hJΩ hE ↦ ?_⟩
   obtain ⟨φ, Z, v, hφ, hZS, hcard, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, hvint, hvE⟩ :=
     h hL4 hL hu hfl hJΩ hE
-  refine ⟨φ, Z, v, hφ, hZS, hcard, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, hvint, hvE,
-    fun r ↦ ?_⟩
-  have hSZ (α : M) : (thricePuncturedSphereReal \ ↑Z) ×ˢ (extChartAt I α).target ⊆
-      thricePuncturedSphereReal ×ˢ (extChartAt I α).target := prod_mono sdiff_subset subset_rfl
-  -- The components of the pair-of-pants datum are `C⁴` on `S × M`, so their Hamiltonian vector
-  -- fields are `C³` in the charts of `M`.
-  have hX (w : ℂ) (α : M) : ContDiffOn ℝ 3 (ω.hamiltonianVectorFieldInChartAt α
-      fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x w)
-      ((thricePuncturedSphereReal \ ↑Z) ×ˢ (extChartAt I α).target) :=
-    (hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 3)
-      (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs hz x w) α).mono (hSZ α)
-  -- Beyond the height `2` on the end `r` the structure is the end structure, uniformly tame since
-  -- the circles of the end are compact in `S`, and the datum is `Hb r (t) dt`.
-  have hJe := eq_almostComplexStructureAt_of_endChart hJend r
-  obtain ⟨c, hc, hJqc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_endChart hJc hJe
-  exact hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_finset r
-    (T₀ := 2) (fun w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw x) (hHb r)
-    ((hHbs r).of_le (by norm_num)) hJe
-    (contDiffOn_almostComplexInChartAt_of_endChart (n := 2) (fun α ↦ (hJ α).of_le (by norm_num))
-      hJe)
-    he he_inj hde hc (fun t x w ↦ hJqc t x w) (hnd r) (fun α ↦ (hJ α).mono (hSZ α)) (hX 1)
-    (hX Complex.I) hvC1 hvfl hvint.lintegral_lt_top.ne
+  have hy (r : Puncture) :=
+    hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_pairOfPantsPerturbation
+      hHb hHbs r (hnd r) hJ (hJend r) he he_inj hde hJc hvC1 hvfl hvint
+  exact ⟨φ, Z, v, hφ, hZS, hcard, hconc, hbd, hvC1, hlim, hpt, hdconv, hvfl, hvint, hvE, hy⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

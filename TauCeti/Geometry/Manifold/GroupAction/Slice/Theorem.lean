@@ -11,6 +11,8 @@ public import TauCeti.Geometry.Lie.FundamentalVectorField
 import Mathlib.Geometry.Manifold.Algebra.SMul
 import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Diffeomorph
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
+import TauCeti.Logic.Equiv.PartialEquiv
 
 /-!
 # The action map of a balanced product is a local diffeomorphism
@@ -59,6 +61,9 @@ diffeomorphism on all of `G ×_K Z`.
 * `TauCeti.BalancedProduct.isLocalDiffeomorphAt_liftRightTranslation_of_isLocalDiffeomorphAt_one`:
   the descended action map is a local diffeomorphism along the whole orbit of `[1, z]` once it is
   one at `[1, z]`.
+* `TauCeti.BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_of_injOn`: an injective
+  local diffeomorphism `G ×_K V → M`, for an open `V ⊆ Z`, is a `G`-equivariant partial
+  diffeomorphism onto `G • ι(V)`.
 
 ## References
 
@@ -266,5 +271,52 @@ theorem isLocalDiffeomorph_liftRightTranslation (hι : ContMDiff IZ IM ∞ ι)
   intro q
   induction q using induction_on_toRightTranslation with
   | h g z => exact isLocalDiffeomorphAt_liftRightTranslation_of_surjective_one hι (hsurj z) hdim g
+
+omit [IsManifold IM ∞ M] [ContMDiffSMul I IM ∞ G M] in
+/-- **An injective local diffeomorphism on a tube is an equivariant partial diffeomorphism.** Let
+`V` be an open subset of `Z` such that `[g, z] ↦ g • ι z` is injective, and a local diffeomorphism,
+on the classes `[g, z]` with `z ∈ V`. Then there is a partial diffeomorphism `Φ` of `G ×_K Z` into
+`M` such that
+
+* `Φ` is the descended action map `[g, z] ↦ g • ι z`;
+* its source is the open subset `G ×_K V` of the classes `[g, z]` with `z ∈ V`;
+* its target is the `G`-invariant set `G • ι(V)`;
+* its inverse is `G`-equivariant. -/
+theorem exists_partialDiffeomorph_liftRightTranslation_of_injOn
+    [Nonempty (BalancedProduct K K.RightTranslation Z)] {V : Set Z} (hV : IsOpen V)
+    (hinj : InjOn (liftRightTranslation ι)
+      {y | ∃ g, ∃ z ∈ V, y = mk K (K.toRightTranslation g) z})
+    (hloc : letI := rightTranslationChartedSpace K Z I IZ F
+      IsLocalDiffeomorphOn 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IM ∞
+        (liftRightTranslation ι) {y | ∃ g, ∃ z ∈ V, y = mk K (K.toRightTranslation g) z}) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    ∃ Φ : PartialDiffeomorph 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IM
+        (BalancedProduct K K.RightTranslation Z) M ∞,
+      ⇑Φ = liftRightTranslation ι ∧
+      Φ.source = {y | ∃ g, ∃ z ∈ V, y = mk K (K.toRightTranslation g) z} ∧
+      Φ.target = {x | ∃ g : G, ∃ z ∈ V, x = g • ι z} ∧
+      ∀ g : G, ∀ x ∈ Φ.target, Φ.symm (g • x) = g • Φ.symm x := by
+  let _ := rightTranslationChartedSpace K Z I IZ F
+  have := topologicalGroup_of_lieGroup I ∞ (G := G)
+  have := ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := IZ) (G := K) (M := Z) ∞
+  set Φ := hloc.partialDiffeomorphOfInjOn (isOpen_setOf_exists_mk_toRightTranslation hV) hinj
+  have hΦ : ⇑Φ = liftRightTranslation ι := hloc.coe_partialDiffeomorphOfInjOn _ hinj
+  have hsource : Φ.source = {y | ∃ g, ∃ z ∈ V, y = mk K (K.toRightTranslation g) z} :=
+    hloc.partialDiffeomorphOfInjOn_source _ hinj
+  have htarget : Φ.target = {x | ∃ g : G, ∃ z ∈ V, x = g • ι z} := by
+    rw [hloc.partialDiffeomorphOfInjOn_target _ hinj]
+    ext x
+    constructor
+    · rintro ⟨_, ⟨g, z, hz, rfl⟩, rfl⟩
+      exact ⟨g, z, hz, liftRightTranslation_mk ι g z⟩
+    · rintro ⟨g, z, hz, rfl⟩
+      exact ⟨_, ⟨g, z, hz, rfl⟩, liftRightTranslation_mk ι g z⟩
+  refine ⟨Φ, hΦ, hsource, htarget, fun g x hx ↦
+    (Φ.toPartialEquiv.symm_map_of_intertwines (f := (g • ·)) (A := (g • ·)) ?_ hx).2⟩
+  -- The inverse is equivariant: `Φ` is, and `G ×_K V` is `G`-invariant.
+  rw [hsource]
+  rintro _ ⟨g', z, hz, rfl⟩
+  refine ⟨⟨g * g', z, hz, smul_mk_toRightTranslation g g' z⟩, ?_⟩
+  rw [hΦ, liftRightTranslation_smul]
 
 end TauCeti.BalancedProduct

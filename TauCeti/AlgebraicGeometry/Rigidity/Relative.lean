@@ -7,9 +7,9 @@ module
 
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import TauCeti.AlgebraicGeometry.Rigidity.Basic
-import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 import TauCeti.AlgebraicGeometry.Descent.GeometricFibers
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
+import TauCeti.AlgebraicGeometry.RationalPoint.Over
 import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
@@ -124,8 +124,7 @@ theorem factorsThrough_snd_left_of_isProper {X Y Z : Over S}
   obtain ⟨pt, -, hpt⟩ := nonempty_inter_closedPoints (X := (F.obj X).left) Set.univ_nonempty
     isOpen_univ.isLocallyClosed
   let x₀ : 𝟙_ (Over (Spec (.of K))) ⟶ F.obj X :=
-    Over.homMk (pointOfClosedPoint (F.obj X).hom pt hpt)
-      (by dsimp; exact pointOfClosedPoint_comp (F.obj X).hom pt hpt)
+    TauCeti.RationalPoint.pointOfClosedPoint pt hpt
   have H := eq_snd_comp_lift_comp_of_isIntegral
     (Functor.LaxMonoidal.μ F X Y ≫ F.map f) x₀
     (Functor.LaxMonoidal.ε F ≫ F.map y₀) (Functor.LaxMonoidal.ε F ≫ F.map z₀) (by

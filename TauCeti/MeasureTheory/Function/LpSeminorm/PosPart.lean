@@ -25,6 +25,7 @@ after the solution is normalised by a level.
 
 * `TauCeti.eLpNorm_sub_const_le_add`: `‖f - m‖_q ≤ ‖(f - m)⁺‖_q + ‖(m - f)⁺‖_q` for `q ≥ 1`.
 * `TauCeti.eLpNorm_posPart_const_mul`: `‖(s f)⁺‖_q = s ‖f⁺‖_q` for `s ≥ 0`.
+* `TauCeti.eLpNorm_negPart_le`: `‖f⁻‖_q ≤ ‖f‖_q`.
 -/
 
 public section
@@ -60,5 +61,14 @@ theorem eLpNorm_posPart_const_mul {α : Type*} [MeasurableSpace α] {ν : Measur
     funext x
     simp only [Pi.smul_apply, smul_eq_mul, posPart_def, mul_max_of_nonneg _ _ hs, mul_zero]
   rw [h, eLpNorm_const_smul, Real.eNorm_eq_ofReal hs]
+
+/-- The negative part of a real function is at most its absolute value, so the `L^q` seminorm of
+the negative part is at most that of the function. -/
+theorem eLpNorm_negPart_le {α : Type*} [MeasurableSpace α] {ν : Measure α} {f : α → ℝ}
+    (hf : AEStronglyMeasurable f ν) (q : ℝ≥0∞) :
+    eLpNorm (fun x => (f x)⁻) q ν ≤ eLpNorm f q ν :=
+  eLpNorm_mono (continuous_negPart.comp_aestronglyMeasurable hf) fun x => by
+    rw [Real.norm_of_nonneg (negPart_nonneg _), Real.norm_eq_abs]
+    exact sup_le (neg_le_abs (f x)) (abs_nonneg _)
 
 end TauCeti

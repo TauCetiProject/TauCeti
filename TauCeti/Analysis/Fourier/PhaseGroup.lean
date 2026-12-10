@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 public import TauCeti.Analysis.Semigroups.Group.Unitary
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Slope
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.Prod.Basic
@@ -38,7 +39,8 @@ unitary group:
 * each operator commutes with every `L²` Fourier multiplier.
 
 Reversing time reverses the phase: `exp(i(-t)ω(D)) = exp(it(-ω)(D))`
-(`TauCeti.phasePropagator_neg`).
+(`TauCeti.phasePropagator_neg`), and more generally rescaling the phase by `c` rescales time by
+`c`: `exp(it(cω)(D)) = exp(i(ct)ω(D))` (`TauCeti.phasePropagator_smul`).
 
 The generator of the group is `i ω(D)` on its natural domain: `f ∈ L²` lies in the domain exactly
 when `ω 𝓕 f ∈ L²`, and then the generator `A` has `𝓕 (A f) = i ω 𝓕 f`. One inclusion is dominated
@@ -79,6 +81,9 @@ the half-wave phases are with `k = 1`, the propagator intertwines the normalized
 * `TauCeti.coeFn_fourier_complexGenerator_phaseGroup`,
   `TauCeti.complexGenerator_phaseGroup_apply_of_ae_eq`: the generator is `i ω(D)`,
   `𝓕 (A f) = i ω 𝓕 f`.
+* `TauCeti.phasePropagator_smul`, `TauCeti.eLpNorm_eLpNorm_phasePropagator_smul`: rescaling the
+  phase rescales time, `exp(it(cω)(D)) = exp(i(ct)ω(D))`, and divides the mixed norms
+  `L^q_t L^r_x` by `|c| ^ (1/q)`.
 * `TauCeti.phasePropagator_dilateLp`: for a phase positively homogeneous of degree `k`, the
   scaling law `exp(itω(D)) D_r = D_r exp(i(t / r ^ k)ω(D))`, and
   `TauCeti.eLpNorm_phasePropagator_dilateLp`, its effect on the `Lʳ` norms at a fixed time.
@@ -143,6 +148,12 @@ theorem star_phaseSymbol (t : ℝ) (ξ : E) :
 /-- Reversing time reverses the phase. -/
 theorem phaseSymbol_neg (t : ℝ) (ξ : E) : phaseSymbol ω (-t) ξ = phaseSymbol (-ω) t ξ := by
   simp [phaseSymbol_apply]
+
+/-- Rescaling the phase rescales time: the symbol of `exp(it(cω)(D))` is that of
+`exp(i(ct)ω(D))`. -/
+theorem phaseSymbol_smul (c t : ℝ) (ξ : E) :
+    phaseSymbol (c • ω) t ξ = phaseSymbol ω (c * t) ξ := by
+  simp only [phaseSymbol_apply, ContinuousMap.smul_apply, smul_eq_mul, mul_left_comm, mul_assoc]
 
 /-- The phase symbol is jointly continuous in time and frequency. -/
 theorem continuous_phaseSymbol_uncurry : Continuous fun p : ℝ × E ↦ phaseSymbol ω p.1 p.2 := by
@@ -228,14 +239,21 @@ theorem phasePropagator_apply_phasePropagator_neg_apply (t : ℝ)
     phasePropagator F ω t (phasePropagator F ω (-t) f) = f := by
   simpa using phasePropagator_neg_apply_phasePropagator_apply ω (-t) f
 
-/-- Reversing time reverses the phase: `exp(i(-t)ω(D)) = exp(it(-ω)(D))`. -/
-theorem phasePropagator_neg (t : ℝ) : phasePropagator F ω (-t) = phasePropagator F (-ω) t := by
+/-- **Rescaling the phase rescales time:** `exp(it(cω)(D)) = exp(i(ct)ω(D))`. For the Laplacian
+phase this converts between the normalizations `exp(itΔ)` and `exp(itcΔ)` of the Schrödinger
+group, such as Tao's `exp(itΔ/2)`; for `c = -1` it is `TauCeti.phasePropagator_neg`. -/
+theorem phasePropagator_smul (c t : ℝ) :
+    phasePropagator F (c • ω) t = phasePropagator F ω (c * t) := by
   rw [phasePropagator_def, phasePropagator_def]
   congr 1
   apply Lp.ext
-  filter_upwards [(memLp_phaseSymbol ω (-t)).coeFn_toLp,
-    (memLp_phaseSymbol (-ω) t).coeFn_toLp] with ξ h₁ h₂
-  rw [h₁, h₂, phaseSymbol_neg]
+  filter_upwards [(memLp_phaseSymbol (c • ω) t).coeFn_toLp,
+    (memLp_phaseSymbol ω (c * t)).coeFn_toLp] with ξ h₁ h₂
+  rw [h₁, h₂, phaseSymbol_smul]
+
+/-- Reversing time reverses the phase: `exp(i(-t)ω(D)) = exp(it(-ω)(D))`. -/
+theorem phasePropagator_neg (t : ℝ) : phasePropagator F ω (-t) = phasePropagator F (-ω) t := by
+  rw [← neg_one_smul ℝ ω, phasePropagator_smul, neg_one_mul]
 
 /-- `exp(itω(D))` has operator norm at most one. -/
 theorem norm_phasePropagator_le (t : ℝ) : ‖phasePropagator (E := E) F ω t‖ ≤ 1 :=
@@ -459,33 +477,16 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F] (ω : C(E, ℝ))
 
 omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The difference quotients `t⁻¹ (exp(i t ω(ξ)) - 1)` of the phase symbol at `t = 0` tend to
-`i ω(ξ)`. -/
-private theorem tendsto_inv_mul_phaseSymbol_sub_one (ξ : E) :
-    Tendsto (fun t : ℝ ↦ ((t⁻¹ : ℝ) : ℂ) * (phaseSymbol ω t ξ - 1)) (𝓝[≠] 0)
-      (𝓝 (I * ω ξ)) := by
-  have h : HasDerivAt (fun t : ℝ ↦ phaseSymbol ω t ξ) (I * ω ξ) 0 := by
-    have := (((hasDerivAt_id (0 : ℝ)).ofReal_comp).mul_const ((ω ξ : ℂ) * I)).cexp
-    convert this using 1
-    · ext t
-      simp [phaseSymbol_apply, mul_assoc]
-    · simp [mul_comm]
-  rw [hasDerivAt_iff_tendsto_slope] at h
-  refine h.congr fun t ↦ ?_
-  rw [slope_def_module, phaseSymbol_zero, sub_zero, Complex.real_smul]
-
-omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- The difference quotients of the phase symbol are bounded by `|ω(ξ)|`. -/
-private theorem norm_inv_mul_phaseSymbol_sub_one_le (t : ℝ) (ξ : E) :
-    ‖((t⁻¹ : ℝ) : ℂ) * (phaseSymbol ω t ξ - 1)‖ ≤ |ω ξ| := by
-  rcases eq_or_ne t 0 with rfl | ht
-  · simp
-  rw [norm_mul, Complex.norm_real, Real.norm_eq_abs, abs_inv, phaseSymbol_apply, mul_comm _ I]
-  calc |t|⁻¹ * ‖cexp (I * ((t * ω ξ : ℝ) : ℂ)) - 1‖ ≤ |t|⁻¹ * ‖t * ω ξ‖ := by
-        gcongr
-        exact Real.norm_exp_I_mul_ofReal_sub_one_le
-    _ = |ω ξ| := by
-        rw [Real.norm_eq_abs, abs_mul, ← mul_assoc, inv_mul_cancel₀ (abs_ne_zero.2 ht), one_mul]
+/-- The difference quotient `t⁻¹ (exp(i t ω(ξ)) - 1)` of the phase symbol at `t = 0` is the
+difference quotient of `t ↦ exp(i ω(ξ) t)`, in the form of
+`TauCeti.tendsto_inv_smul_exp_mul_ofReal_sub_one` and
+`TauCeti.norm_inv_smul_exp_I_mul_ofReal_mul_ofReal_sub_one_sub_I_mul_ofReal_le`. -/
+private theorem inv_mul_phaseSymbol_sub_one_eq (t : ℝ) (ξ : E) :
+    ((t⁻¹ : ℝ) : ℂ) * (phaseSymbol ω t ξ - 1) = t⁻¹ • (cexp (I * ω ξ * t) - 1) := by
+  rw [phaseSymbol_apply, Complex.real_smul]
+  congr 3
+  push_cast
+  ring
 
 /-- On the Fourier side, the difference quotient `t⁻¹ (exp(itω(D)) f - f)` is multiplication by
 the difference quotient `t⁻¹ (exp(i t ω(ξ)) - 1)` of the symbol. -/
@@ -539,8 +540,10 @@ theorem coeFn_fourier_complexGenerator_phaseGroup
   filter_upwards [hae, ae_all_iff.2 fun n ↦ coeFn_fourier_smul_phasePropagator_sub ω (τ n)
     (f : Lp F 2 (volume : Measure E))] with ξ h₁ h₂
   refine tendsto_nhds_unique h₁ ?_
-  exact (((tendsto_inv_mul_phaseSymbol_sub_one ω ξ).comp hτ').smul_const _).congr
-    fun n ↦ (h₂ n).symm
+  refine (((tendsto_inv_smul_exp_mul_ofReal_sub_one (I * ω ξ)).comp hτ').smul_const _).congr
+    fun n ↦ ?_
+  rw [Function.comp_apply, ← inv_mul_phaseSymbol_sub_one_eq]
+  exact (h₂ n).symm
 
 /-- The difference quotients `t⁻¹ (exp(itω(D)) f - f)` converge to `g` in `L²` when
 `𝓕 g = i ω 𝓕 f`. -/
@@ -566,21 +569,18 @@ private theorem tendsto_smul_phasePropagator_sub {f g : Lp F 2 (volume : Measure
           2 * ‖(ω ξ : ℂ) • 𝓕 f ξ‖ := by
         rw [norm_smul, norm_smul, ← mul_assoc]
         refine mul_le_mul_of_nonneg_right ?_ (norm_nonneg _)
-        calc ‖((t⁻¹ : ℝ) : ℂ) * (phaseSymbol ω t ξ - 1) - I * ω ξ‖
-            ≤ ‖((t⁻¹ : ℝ) : ℂ) * (phaseSymbol ω t ξ - 1)‖ + ‖I * ω ξ‖ := norm_sub_le _ _
-          _ ≤ |ω ξ| + |ω ξ| := by
-              gcongr
-              · exact norm_inv_mul_phaseSymbol_sub_one_le ω t ξ
-              · simp
-          _ = 2 * ‖(ω ξ : ℂ)‖ := by rw [Complex.norm_real, Real.norm_eq_abs]; ring
+        rw [inv_mul_phaseSymbol_sub_one_eq, Complex.norm_real, Real.norm_eq_abs]
+        exact norm_inv_smul_exp_I_mul_ofReal_mul_ofReal_sub_one_sub_I_mul_ofReal_le (ω ξ) t
       calc ‖_ - _‖ₑ = ENNReal.ofReal ‖(((t⁻¹ : ℝ) : ℂ) * (phaseSymbol ω t ξ - 1) - I * ω ξ) •
             𝓕 f ξ‖ := by rw [sub_smul, ofReal_norm]
         _ ≤ ENNReal.ofReal (2 * ‖(ω ξ : ℂ) • 𝓕 f ξ‖) := ENNReal.ofReal_le_ofReal hreal
         _ = 2 * ‖(ω ξ : ℂ) • 𝓕 f ξ‖ₑ := by
             rw [ENNReal.ofReal_mul zero_le_two, ofReal_norm]
             simp
-    · exact Eventually.of_forall fun ξ ↦ ((tendsto_inv_mul_phaseSymbol_sub_one ω ξ).mono_left
-        (nhdsWithin_mono _ fun t ht ↦ ne_of_gt ht)).smul_const _
+    · refine Eventually.of_forall fun ξ ↦ (((tendsto_inv_smul_exp_mul_ofReal_sub_one
+        (I * ω ξ)).mono_left (nhdsWithin_mono _ fun t ht ↦ ne_of_gt ht)).smul_const _).congr
+          fun t ↦ ?_
+      rw [inv_mul_phaseSymbol_sub_one_eq]
   have hinv :=
     ((FourierTransform.continuous_fourierInv (E := Lp F 2 (volume : Measure E))).tendsto _).comp key
   simpa only [Function.comp_def, FourierTransform.fourierInv_fourier_eq] using hinv
@@ -687,6 +687,18 @@ theorem eLpNorm_eLpNorm_phasePropagator_dilateLp
     ← Real.rpow_natCast_mul hl.le, ← Real.rpow_add hl]
   congr 3
   ring
+
+/-- **Mixed norms of a rescaled phase.** For `c ≠ 0`, the time rescaling
+`exp(it(cω)(D)) = exp(i(ct)ω(D))` divides the mixed norm `‖exp(itω(D)) f‖_{L^q_t L^r_x}`, `t ∈ ℝ`,
+by `|c| ^ (1/q)`, where `1 / q` is `1 / q.toReal`, which is `0` for `q = ∞`. No homogeneity of
+`ω` is needed. -/
+theorem eLpNorm_eLpNorm_phasePropagator_smul {c : ℝ} (hc : c ≠ 0) (f : Lp F 2 (volume : Measure E))
+    (q r : ℝ≥0∞) :
+    eLpNorm (fun t ↦ eLpNorm (phasePropagator F (c • ω) t f) r volume) q volume =
+      ENNReal.ofReal (|c| ^ (1 / q.toReal))⁻¹ *
+        eLpNorm (fun t ↦ eLpNorm (phasePropagator F ω t f) r volume) q volume := by
+  simpa [phasePropagator_smul] using eLpNorm_comp_smul_restrict_preimage (volume : Measure ℝ)
+    (fun t ↦ eLpNorm (phasePropagator F ω t f) r volume) hc q Set.univ
 
 /-- **Scaling fixes the regularity of a homogeneous Strichartz estimate.** Let the phase `ω` be
 positively homogeneous of degree `k`, let `q, r ≠ 0`, let `f₀ ∈ L²` be nonzero and let `B < ∞`. If

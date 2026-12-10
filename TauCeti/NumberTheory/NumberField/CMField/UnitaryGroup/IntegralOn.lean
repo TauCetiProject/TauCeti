@@ -49,6 +49,8 @@ cosets of `K_A` multiplicative over disjoint sets of places.
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_univ`: the level at all finite places is `K₀`.
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_union_preimage_conjPlace`: `K_{A ∪ conj A} = K_A`.
 * `TauCeti.finiteAdelicUnitaryGroup.isOpen_integralOn`: `K_A` is open.
+* `TauCeti.finiteAdelicUnitaryGroup.integralOn_pair_eq_comap_proj`: the level at `{w, conj w}` is
+  the preimage of `GL_n(𝒪_w)` under `proj E ι w`.
 * `TauCeti.finiteAdelicUnitaryGroup.mk_cosetRep`: `cosetRep q` represents `q`.
 * `TauCeti.finiteAdelicUnitaryGroup.mk_eq_mk_iff_of_mem_supportedOn`: two elements of `G_f^A`
   represent the same coset of `K_A` exactly when they differ by an element of `K₀ ∩ G_f^A`.
@@ -70,6 +72,11 @@ sets of places follow `New.SiegelWeil.localLevel`, `New.SiegelWeil.cosetRep`,
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). The
 formalization here is written independently, on the supports and cuts of
 `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support`.
+
+`TauCeti.finiteAdelicUnitaryGroup.integralOn_pair_eq_comap_proj` is adapted from
+`New.isLocalRetraction_ofSplitPlace` in `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean`
+of grh-lean (https://github.com/lsernau/grh-lean, commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -139,6 +146,19 @@ theorem integralOn_preimage_conjPlace (A : Set (HeightOneSpectrum (𝓞 E))) :
 theorem integralOn_union_preimage_conjPlace (A : Set (HeightOneSpectrum (𝓞 E))) :
     integralOn E ι (A ∪ conjPlace ⁻¹' A) = integralOn E ι A := by
   rw [integralOn_union, integralOn_preimage_conjPlace, inf_idem]
+
+/-- Integrality of `g ∈ G_f` on `{w, w.conjPlace}` is equivalent to integrality of
+`proj E ι w g`. -/
+theorem integralOn_pair_eq_comap_proj (w : HeightOneSpectrum (𝓞 E)) :
+    integralOn E ι {w, w.conjPlace} =
+      (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range.comap
+        (proj E ι w) := by
+  ext g
+  simp only [mem_integralOn_iff, Subgroup.mem_comap, Set.mem_insert_iff, Set.mem_singleton_iff]
+  refine ⟨fun h ↦ h w (Or.inl rfl), fun h v hv ↦ ?_⟩
+  rcases hv with rfl | rfl
+  · exact h
+  · exact (proj_conjPlace_mem_range_iff g w).mpr h
 
 /-- The level at any set of places is open, as it contains the open subgroup `K₀`. -/
 theorem isOpen_integralOn (A : Set (HeightOneSpectrum (𝓞 E))) :

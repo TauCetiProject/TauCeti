@@ -18,20 +18,25 @@ linear in the measure: it scales with the measure (`TauCeti.charFun_smul_measure
 (`TauCeti.charFun_add_measure`), so the characteristic function of a mixture is the mixture of
 the characteristic functions. On a real inner product space whose open sets are measurable
 (`[OpensMeasurableSpace E]`), the characteristic function of every measure is continuous
-(`TauCeti.continuous_charFun_of_opensMeasurableSpace`). There, the integral of `cos ⟪x, t⟫`
-against a finite measure is the real part of its characteristic function at `t`
-(`TauCeti.integral_cos_inner_eq_re_charFun`). On the real line, this reads
-`∫ x, cos (t * x) ∂μ = Re (charFun μ t)` (`TauCeti.integral_cos_mul_eq_re_charFun`), and the
-integral of `cos (t * (x - v))` is the real part of the characteristic function at `t` after
-rotation by the phase `-t * v` (`TauCeti.integral_cos_mul_sub_eq_re_exp_mul_charFun`). These facts
-support integral manipulations in characteristic-function formulas and positive-definiteness
-proofs.
+(`TauCeti.continuous_charFun_of_opensMeasurableSpace`), so the product of one characteristic
+function with the conjugate of another, and the squared distance between two characteristic
+functions, are integrable against every finite measure
+(`TauCeti.integrable_charFun_mul_conj_charFun`, `TauCeti.integrable_norm_charFun_sub_sq`).
+There, the integral of `cos ⟪x, t⟫` against a finite measure is the real part of its
+characteristic function at `t` (`TauCeti.integral_cos_inner_eq_re_charFun`). On the real line,
+this reads `∫ x, cos (t * x) ∂μ = Re (charFun μ t)` (`TauCeti.integral_cos_mul_eq_re_charFun`),
+and the integral of `cos (t * (x - v))` is the real part of the characteristic function at `t`
+after rotation by the phase `-t * v` (`TauCeti.integral_cos_mul_sub_eq_re_exp_mul_charFun`).
+These facts support integral manipulations in characteristic-function formulas and
+positive-definiteness proofs. Since the characteristic function of a nonzero finite measure on
+`ℝ` does not vanish near the origin, such a measure is not invariant under a nontrivial
+translation (`MeasureTheory.Measure.eq_of_map_add_const_eq`).
 -/
 
 public section
 
 open MeasureTheory BoundedContinuousFunction RealInnerProductSpace Complex
-open scoped ENNReal NNReal
+open scoped ComplexConjugate ENNReal NNReal
 
 namespace TauCeti
 
@@ -86,6 +91,31 @@ theorem continuous_charFun_of_opensMeasurableSpace : Continuous (charFun μ) := 
   · rw [charFun_of_not_isFiniteMeasure hμ]
     exact continuous_zero
 
+/-- The product of a characteristic function with the conjugate of another is integrable against
+every finite measure: it is continuous and bounded by `μ(E) ν(E)`. Neither `μ` nor `ν` needs to
+be finite. -/
+theorem integrable_charFun_mul_conj_charFun (μ ν ρ : Measure E) [IsFiniteMeasure ρ] :
+    Integrable (fun t ↦ charFun μ t * conj (charFun ν t)) ρ := by
+  refine (integrable_const (μ.real Set.univ * ν.real Set.univ)).mono'
+    (continuous_charFun_of_opensMeasurableSpace.mul
+      (continuous_conj.comp continuous_charFun_of_opensMeasurableSpace)).aestronglyMeasurable
+    (.of_forall fun t ↦ ?_)
+  rw [norm_mul, Complex.norm_conj]
+  exact mul_le_mul (norm_charFun_le t) (norm_charFun_le t) (norm_nonneg _) measureReal_nonneg
+
+/-- The squared distance between two characteristic functions is integrable against every finite
+measure: it is continuous and bounded by `(μ(E) + ν(E))²`. Neither `μ` nor `ν` needs to be
+finite. -/
+theorem integrable_norm_charFun_sub_sq (μ ν ρ : Measure E) [IsFiniteMeasure ρ] :
+    Integrable (fun t ↦ ‖charFun μ t - charFun ν t‖ ^ 2) ρ := by
+  refine (integrable_const ((μ.real Set.univ + ν.real Set.univ) ^ 2)).mono'
+    ((continuous_charFun_of_opensMeasurableSpace.sub
+      continuous_charFun_of_opensMeasurableSpace).norm.pow 2).aestronglyMeasurable
+    (.of_forall fun t ↦ ?_)
+  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
+  exact pow_le_pow_left₀ (norm_nonneg _)
+    ((norm_sub_le _ _).trans (add_le_add (norm_charFun_le t) (norm_charFun_le t))) 2
+
 variable [IsFiniteMeasure μ]
 
 /-- The characteristic-function kernel is integrable against every finite measure. -/
@@ -133,5 +163,41 @@ theorem integral_cos_mul_sub_eq_re_exp_mul_charFun (v t : ℝ) :
   simp [mul_comm]
 
 end Real
+
+/-- **No nonzero finite measure on `ℝ` is invariant under a nontrivial translation**: if the
+translates of `μ` by `b` and by `b'` agree, then `b = b'`. -/
+theorem _root_.MeasureTheory.Measure.eq_of_map_add_const_eq (μ : Measure ℝ) [IsFiniteMeasure μ]
+    [NeZero μ] {b b' : ℝ} (h : μ.map (· + b) = μ.map (· + b')) : b = b' := by
+  -- The phases `exp (i b t)` and `exp (i b' t)` agree where `charFun μ` does not vanish.
+  obtain ⟨δ, hδ, hδne⟩ := Metric.eventually_nhds_iff.1
+    ((continuous_charFun_of_opensMeasurableSpace (μ := μ)).continuousAt.eventually_ne
+      (by simp [charFun_zero, measureReal_univ_ne_zero] : charFun μ 0 ≠ 0))
+  by_contra hbb
+  set β := b - b'
+  set t := δ / (2 * (|β| * δ + 1)) with ht
+  have ht0 : 0 < t := by positivity
+  have htδ : dist t 0 < δ := by
+    rw [Real.dist_eq, sub_zero, abs_of_pos ht0, div_lt_iff₀ (by positivity)]
+    nlinarith [mul_nonneg (mul_nonneg (abs_nonneg β) hδ.le) hδ.le]
+  have hβt : |β * t| < 2 * Real.pi := by
+    have : |β| * t < 1 := by
+      rw [ht, mul_div_assoc', div_lt_one (by positivity)]
+      nlinarith [mul_nonneg (abs_nonneg β) hδ.le]
+    rw [abs_mul, abs_of_pos ht0]
+    linarith [Real.two_le_pi]
+  have hexp : cexp (↑(b * t) * I) = cexp (↑(b' * t) * I) := by
+    have := congrArg (fun ν ↦ charFun ν t) h
+    simp only [charFun_map_add_const] at this
+    simpa [mul_comm] using mul_left_cancel₀ (hδne htδ) this
+  obtain ⟨k, hk⟩ := Complex.exp_eq_exp_iff_exists_int.1 hexp
+  have hk' : β * t = k * (2 * Real.pi) := by
+    have : b * t = b' * t + k * (2 * Real.pi) := by simpa using congrArg Complex.im hk
+    linarith [sub_mul b b' t]
+  have hk0 : k = 0 := by
+    rw [hk', abs_mul, abs_of_pos (by positivity : (0 : ℝ) < 2 * Real.pi)] at hβt
+    have : |(k : ℝ)| < 1 := by nlinarith [Real.pi_pos]
+    exact Int.abs_lt_one_iff.1 (by exact_mod_cast this)
+  rw [hk0, Int.cast_zero, zero_mul] at hk'
+  exact hbb (sub_eq_zero.1 ((mul_eq_zero.1 hk').resolve_right ht0.ne'))
 
 end TauCeti

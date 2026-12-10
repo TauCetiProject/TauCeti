@@ -132,6 +132,18 @@ theorem firstCoords_firstCoords_eq_self_iff {y : Fin n → 𝕜} :
   · simp [hi]
   · simp [hi, hy i (not_lt.1 hi)]
 
+/-- The difference between a vector of `𝕜ⁿ` and its projection to the first `d` coordinates is
+the combination of the standard basis vectors of index at least `d`. -/
+theorem sub_firstCoords_firstCoords_eq_sum (w : Fin n → 𝕜) :
+    w - firstCoords 𝕜 d n (firstCoords 𝕜 n d w) =
+      ∑ j : Fin (n - d), w ⟨d + j, by omega⟩ • Pi.single (⟨d + j, by omega⟩ : Fin n) (1 : 𝕜) := by
+  conv_lhs => rw [pi_eq_sum_univ' (w - _)]
+  refine (Fintype.sum_of_injective (fun j : Fin (n - d) ↦ (⟨d + j, by omega⟩ : Fin n))
+    (fun j k h ↦ Fin.ext (by simpa using h)) _ _ (fun i hi ↦ ?_) fun j ↦ by simp).symm
+  -- the indices outside the range are those below `d`, where the difference vanishes
+  have hid : i.val < d := not_le.1 fun h ↦ hi ⟨⟨i - d, by omega⟩, Fin.ext (by simp; omega)⟩
+  simp [hid, i.isLt]
+
 /-! ### Analytic charts -/
 
 variable {S T U : Set (Fin n → 𝕜)} {e : OpenPartialHomeomorph (Fin n → 𝕜) (Fin n → 𝕜)}

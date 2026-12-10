@@ -125,6 +125,19 @@ theorem contDiff_vortexGraft (f : ContDiffBump (0 : ℝ)) {χ : ℂ → ℝ} {n 
   rw [h]
   exact hx.add (hχ.smul (hy.sub hx))
 
+/-- A moving family of grafts of normalized vortices with differentiable divisor coordinates is
+differentiable, for a differentiable cutoff. -/
+theorem differentiable_vortexGraft_family (f : ContDiffBump (0 : ℝ)) {χ : ℂ → ℝ}
+    (hχ : Differentiable ℝ χ) {σ : ℂ → Fin m → ℂ} (hσ : Differentiable ℝ σ) :
+    Differentiable ℝ fun p : ℂ × ℂ ↦ vortexGraft f χ (σ p.1) p.2 := by
+  have hx : Differentiable ℝ fun p : ℂ × ℂ ↦ referenceField f m p.2 :=
+    ((contDiff_referenceField f m).differentiable (by simp)).comp differentiable_snd
+  have hy : Differentiable ℝ fun p : ℂ × ℂ ↦ normalizedVortex (σ p.1) p.2 :=
+    (contDiff_normalizedVortex_uncurry.differentiable (by simp)).comp
+      ((hσ.comp differentiable_fst).prodMk differentiable_snd)
+  simp only [vortexGraft_apply]
+  exact hx.add ((hχ.comp differentiable_snd).smul (hy.sub hx))
+
 /-- **The graft lies in every `A_m^s`.** For a smooth compactly supported cutoff, the graft differs
 from the reference field by the smooth compactly supported field `χ (y_a - x_ref)`. -/
 theorem vortexGraft_mem_framedFieldSpace (f : ContDiffBump (0 : ℝ)) {χ : ℂ → ℝ}

@@ -16,9 +16,9 @@ import TauCeti.LinearAlgebra.ExtendByZero
 Let `K` be a field, `q : Kˣ` and `Q = q ^ 2`, and suppose that `Q` has quantum characteristic `l`:
 the `Q`-integers `[d]_Q` vanish at `d = l` and not for `0 < d < l`. For `Q ≠ 1` this says that `Q`
 is a primitive `l`-th root of unity; at `Q = 1` it says that `K` has characteristic `l`. The
-seminormal representation `TauCeti.TypeAHeckeAlgebra.seminormalRep` of a shape `μ` with `n > l`
-cells is then not defined, since its coefficients divide by `Q`-integers of axial distances up to
-`n - 1`, which can reach `l`.
+uniform nonvanishing hypothesis of `TauCeti.TypeAHeckeAlgebra.seminormalRep` for a shape `μ`
+with `n > l` cells then fails: it requires `[d]_Q ≠ 0` for every `0 < d < n`, whereas `[l]_Q = 0`.
+This does not imply that a denominator vanishes for an axial distance occurring in that shape.
 
 Following Wenzl, this file restricts the seminormal form to the standard tableaux whose path stays
 in the `(k, l)` Young alcove for some `k ≤ l` (`TauCeti.StandardYoungTableau.IsHeckeAdmissible`),
@@ -29,7 +29,8 @@ and shows that it gives a representation `TauCeti.TypeAHeckeAlgebra.alcoveSemino
   (`TauCeti.StandardYoungTableau.IsHeckeAdmissible.abs_labelContent_sub_lt`, for `3 ≤ l`), so
   every `Q`-integer that the relations divide by is nonzero
   (`TauCeti.TypeAHeckeAlgebra.additiveContent_labelContent_sub_ne_zero_of_isHeckeAdmissible`).
-* Exchanging the labels `i` and `i + 1` leaves the alcove only at axial distance `l - 1`
+* Exchanging the labels `i` and `i + 1`, when the result is standard (`|d| ≠ 1` for axial
+  distance `d`), leaves the alcove only at axial distance `l - 1`
   (`TauCeti.StandardYoungTableau.IsHeckeAdmissible.swap`), where the off-diagonal coefficient
   `Q [l]_Q [l - 2]_Q / [l - 1]_Q ^ 2` vanishes
   (`TypeAHeckeAlgebra.seminormalOffDiag_axialDistance_eq_zero_of_not_isHeckeAdmissible_swap`).
@@ -94,8 +95,9 @@ theorem additiveContent_labelContent_sub_ne_zero_of_isHeckeAdmissible (hQ₀ : Q
   exact hne
 
 /-- When `Q` has quantum characteristic `l`, exchanging the labels `i` and `i + 1` of a path in
-the `(k, l)` alcove, `k ≤ l`, can leave the alcove only where the off-diagonal coefficient of the
-seminormal form vanishes: the axial distance is then `l - 1`, and the coefficient is
+the `(k, l)` alcove, `k ≤ l`, can leave the alcove, provided the exchanged tableau is standard
+(`|d| ≠ 1` for axial distance `d`), only where the off-diagonal coefficient of the seminormal
+form vanishes: the axial distance is then `l - 1`, and the coefficient is
 `Q [l]_Q [l - 2]_Q / [l - 1]_Q ^ 2 = 0`. -/
 theorem seminormalOffDiag_axialDistance_eq_zero_of_not_isHeckeAdmissible_swap
     (hQ : ∀ d : ℕ, 0 < d → d < l → additiveContent Q d ≠ 0) (hQl : additiveContent Q l = 0)

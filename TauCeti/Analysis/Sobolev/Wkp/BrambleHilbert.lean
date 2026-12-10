@@ -36,8 +36,14 @@ with averaged Taylor polynomials. The order-zero estimate
 * `TauCeti.Wkp.norm_sub_averagedTaylorPolynomialL_ballBump_le`: the corresponding bound for the
   `W^{m+1,p}` norm of `u - Q^m u`.
 * `TauCeti.Wkp.exists_bramble_hilbert`: for a fixed measure and exponent `1 ≤ p ≤ ∞`, a
-  polynomial of degree at most `m` approximates `u` in every seminorm of order `j ≤ m`, with a
-  constant that, given `m` and `γ`, is the same for every domain, ball and `u`.
+  polynomial of degree at most `m` approximates `u` in every seminorm of order `j ≤ m + 1`, with
+  a constant that, given `m` and `γ`, is the same for every domain, ball and `u`.
+* `TauCeti.Wkp.le_mul_seminorm_of_le_mul_norm_of_add_eq`,
+  `TauCeti.Wkp.le_opNorm_mul_seminorm`, `TauCeti.Wkp.le_opNorm₂_mul_seminorm_mul_seminorm`: the
+  functional forms. A function bounded by a multiple of the norm and invariant under adding
+  polynomials of degree at most `m`, in particular the norm of a bounded linear map vanishing on
+  those polynomials, is bounded by a multiple of `|u|_{m+1,p}`; a bounded bilinear map vanishing
+  on polynomials in each argument is bounded by a multiple of the product of the top seminorms.
 
 ## References
 
@@ -46,6 +52,8 @@ with averaged Taylor polynomials. The order-zero estimate
   112–124.
 * S. C. Brenner and L. R. Scott, *The Mathematical Theory of Finite Element Methods*, 3rd ed.,
   Springer (2008), Lemma 4.3.8.
+* P. G. Ciarlet, *The Finite Element Method for Elliptic Problems*, North-Holland (1978),
+  Theorem 4.1.3.
 -/
 
 public section
@@ -248,38 +256,125 @@ theorem infDist_polynomialClasses_le
       (norm_sub_averagedTaylorPolynomialL_ballBump_le hb hρ hstar hdiam u))
 
 /-- **The Bramble–Hilbert lemma, uniform form.** Fix an additive Haar measure `μ` and an exponent
-`1 ≤ p ≤ ∞`. For a degree `m` and a chunkiness bound `γ` there is a constant `C` such that, on
+`1 ≤ p ≤ ∞`. For a degree `m` and a chunkiness bound `γ` there is a constant `C ≥ 0` such that, on
 every bounded domain `Ω ⊆ ℝⁿ` star-convex about every point of some ball of radius `ρ > 0` with
 `diam Ω ≤ γ ρ`, every `u ∈ W^{m+1,p}(Ω)` has a polynomial `q` of degree at most `m` with
-`|u - q|_{j,p} ≤ C (diam Ω)^{m+1-j} |u|_{m+1,p}` for every `j ≤ m`; `C` does not depend on `Ω`,
-the ball or `u`. The explicit constants of
+`|u - q|_{j,p} ≤ C (diam Ω)^{m+1-j} |u|_{m+1,p}` for every `j ≤ m + 1`; `C` does not depend on
+`Ω`, the ball or `u`. The explicit constants of
 `TauCeti.Wkp.seminorm_sub_averagedTaylorPolynomialL_ballBump_le` depend only on `n`, `m`, `j`
-and `γ`. -/
+and `γ`; at the top order `j = m + 1`, subtracting `q` leaves the seminorm unchanged. -/
 theorem exists_bramble_hilbert (m : ℕ) (γ : ℝ) :
-    ∃ C : ℝ, ∀ (Ω : Opens (EuclideanSpace ℝ ι)) (x₀ : EuclideanSpace ℝ ι) (ρ : ℝ),
+    ∃ C : ℝ, 0 ≤ C ∧ ∀ (Ω : Opens (EuclideanSpace ℝ ι)) (x₀ : EuclideanSpace ℝ ι) (ρ : ℝ),
       Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι)) → 0 < ρ →
       (∀ y ∈ ball x₀ ρ, StarConvex ℝ y (Ω : Set (EuclideanSpace ℝ ι))) →
       diam (Ω : Set (EuclideanSpace ℝ ι)) ≤ γ * ρ →
       ∀ u : Wkp μ Ω p (m + 1), ∃ q ∈ polynomialsDegLE ι m, ∃ w : Wkp μ Ω p (m + 1),
         (value (m + 1) w : EuclideanSpace ℝ ι → ℝ) =ᵐ[μ.restrict Ω]
           (fun x ↦ value (m + 1) u x - q x) ∧
-        ∀ (j : ℕ) (hj : j ≤ m), seminorm (m + 1) j (hj.trans m.le_succ) w ≤
+        ∀ (j : ℕ) (hj : j ≤ m + 1), seminorm (m + 1) j hj w ≤
           C * diam (Ω : Set (EuclideanSpace ℝ ι)) ^ (m + 1 - j) *
             seminorm (m + 1) (m + 1) le_rfl u := by
-  refine ⟨(Fintype.card ι + 1) ^ m * (4 * γ) ^ Fintype.card ι,
-    fun Ω x₀ ρ hb hρ hstar hdiam u ↦ ?_⟩
+  refine ⟨max ((Fintype.card ι + 1) ^ m * (4 * γ) ^ Fintype.card ι) 1,
+    zero_le_one.trans (le_max_right _ _), fun Ω x₀ ρ hb hρ hstar hdiam u ↦ ?_⟩
   have hγ : 0 ≤ γ := nonneg_of_mul_nonneg_left (diam_nonneg.trans hdiam) hρ
   refine ⟨_, (averagedTaylorPolynomialLp (μ.restrict Ω) p m ((ballBump x₀ hρ).normed μ)
     ((ballBump x₀ hρ).contDiff_normed) ((ballBump x₀ hρ).hasCompactSupport_normed)
-    (value (m + 1) u)).property, _, ?_, fun j hj ↦
-    (seminorm_sub_averagedTaylorPolynomialL_ballBump_le hb hρ hstar hdiam hj u).trans ?_⟩
+    (value (m + 1) u)).property, u - averagedTaylorPolynomialL hb (m + 1) m
+    ((ballBump x₀ hρ).normed μ) ((ballBump x₀ hρ).contDiff_normed)
+    ((ballBump x₀ hρ).hasCompactSupport_normed) u, ?_, fun j hj ↦ ?_⟩
   · filter_upwards [value_sub_ae (m + 1) u _,
       value_averagedTaylorPolynomialL_ae hb (m + 1) m _ _ _ u] with x h₁ h₂
     rw [h₁, Pi.sub_apply, h₂]
-  · gcongr
-    refine (div_le_self (by positivity) (Nat.one_le_cast.2 (Nat.factorial_pos _))).trans ?_
+  rcases hj.lt_or_eq with hj | rfl
+  · refine (seminorm_sub_averagedTaylorPolynomialL_ballBump_le hb hρ hstar hdiam
+      (Nat.lt_succ_iff.1 hj) u).trans ?_
+    gcongr
+    refine (div_le_self (by positivity) (Nat.one_le_cast.2 (Nat.factorial_pos _))).trans
+      (le_trans ?_ (le_max_left _ _))
     gcongr
     exact (pow_le_pow_left₀ (by positivity) (by linarith) j).trans
-      (pow_le_pow_right₀ (by linarith) hj)
+      (pow_le_pow_right₀ (by linarith) (Nat.lt_succ_iff.1 hj))
+  -- At the top order, subtracting a polynomial of degree `m` leaves the seminorm unchanged.
+  rw [seminorm_sub_averagedTaylorPolynomialL hb m.lt_succ_self le_rfl, Nat.sub_self, pow_zero,
+    mul_one]
+  exact le_mul_of_one_le_left (apply_nonneg _ _) (le_max_right _ _)
+
+/-! ### Functional forms -/
+
+/-- **The Bramble–Hilbert lemma for invariant functions.** Under the hypotheses of
+`TauCeti.Wkp.seminorm_sub_averagedTaylorPolynomialL_ballBump_le`, let `ℓ` be a real function on
+`W^{m+1,p}(Ω)` with `ℓ v ≤ M ‖v‖` for every `v`, where `0 ≤ M`, that is unchanged by adding a
+polynomial class of degree at most `m`. Then `ℓ u ≤ M · C_BH · |u|_{m+1,p}`, where
+`C_BH = √2 · (1 + ∑_{j ≤ m} c_j²)^{1/2}` and `c_j = n^j (4γ)^n / (m+1-j)! · (diam Ω)^{m+1-j}`.
+Neither subadditivity nor homogeneity of `ℓ` is needed; a sublinear functional such as `‖f ·‖`
+for a bounded linear map `f` vanishing on the polynomial classes
+(`TauCeti.Wkp.le_opNorm_mul_seminorm`, Bramble–Hilbert's Theorem 2) is a special case. -/
+theorem le_mul_seminorm_of_le_mul_norm_of_add_eq
+    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι))) (hρ : 0 < ρ)
+    (hstar : ∀ y ∈ ball x₀ ρ, StarConvex ℝ y (Ω : Set (EuclideanSpace ℝ ι)))
+    (hdiam : diam (Ω : Set (EuclideanSpace ℝ ι)) ≤ γ * ρ) {m : ℕ}
+    {ℓ : Wkp μ Ω p (m + 1) → ℝ} {M : ℝ} (hM : 0 ≤ M) (hℓ : ∀ v, ℓ v ≤ M * ‖v‖)
+    (hadd : ∀ v, ∀ r ∈ polynomialClasses (m + 1) m, ℓ (v + r) = ℓ v) (u : Wkp μ Ω p (m + 1)) :
+    ℓ u ≤ M * (√2 * √(1 + ∑ j : Fin (m + 1), (Fintype.card ι ^ (j : ℕ) *
+        (4 * γ) ^ Fintype.card ι / ((m + 1 - j)! : ℝ) *
+        diam (Ω : Set (EuclideanSpace ℝ ι)) ^ (m + 1 - j)) ^ 2)) *
+      seminorm (m + 1) (m + 1) le_rfl u := by
+  set Q : Wkp μ Ω p (m + 1) →L[ℝ] Wkp μ Ω p (m + 1) :=
+    averagedTaylorPolynomialL hb (m + 1) m ((ballBump x₀ hρ).normed μ)
+      ((ballBump x₀ hρ).contDiff_normed) ((ballBump x₀ hρ).hasCompactSupport_normed)
+  calc
+    ℓ u = ℓ (u - Q u + Q u) := by rw [sub_add_cancel]
+    _ = ℓ (u - Q u) := hadd _ _ (averagedTaylorPolynomialL_mem_polynomialClasses hb _ _ _ u)
+    _ ≤ M * ‖u - Q u‖ := hℓ _
+    _ ≤ _ := by
+      rw [mul_assoc]
+      exact mul_le_mul_of_nonneg_left (norm_sub_averagedTaylorPolynomialL_ballBump_le hb hρ hstar
+        hdiam u) hM
+
+/-- **The Bramble–Hilbert lemma for bounded linear maps** (Bramble–Hilbert, Theorem 2). Under the
+hypotheses of `TauCeti.Wkp.seminorm_sub_averagedTaylorPolynomialL_ballBump_le`, a bounded linear
+map `f` on `W^{m+1,p}(Ω)` that vanishes on the polynomial classes of degree at most `m` satisfies
+`‖f u‖ ≤ ‖f‖ · C_BH · |u|_{m+1,p}`, where `C_BH = √2 · (1 + ∑_{j ≤ m} c_j²)^{1/2}` and
+`c_j = n^j (4γ)^n / (m+1-j)! · (diam Ω)^{m+1-j}`. -/
+theorem le_opNorm_mul_seminorm {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F]
+    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι))) (hρ : 0 < ρ)
+    (hstar : ∀ y ∈ ball x₀ ρ, StarConvex ℝ y (Ω : Set (EuclideanSpace ℝ ι)))
+    (hdiam : diam (Ω : Set (EuclideanSpace ℝ ι)) ≤ γ * ρ) {m : ℕ}
+    (f : Wkp μ Ω p (m + 1) →L[ℝ] F) (hf : ∀ r ∈ polynomialClasses (m + 1) m, f r = 0)
+    (u : Wkp μ Ω p (m + 1)) :
+    ‖f u‖ ≤ ‖f‖ * (√2 * √(1 + ∑ j : Fin (m + 1), (Fintype.card ι ^ (j : ℕ) *
+        (4 * γ) ^ Fintype.card ι / ((m + 1 - j)! : ℝ) *
+        diam (Ω : Set (EuclideanSpace ℝ ι)) ^ (m + 1 - j)) ^ 2)) *
+      seminorm (m + 1) (m + 1) le_rfl u :=
+  le_mul_seminorm_of_le_mul_norm_of_add_eq (ℓ := fun v ↦ ‖f v‖) hb hρ hstar hdiam
+    (norm_nonneg f) f.le_opNorm (fun v r hr ↦ by rw [map_add, hf r hr, add_zero]) u
+
+/-- **The Bramble–Hilbert lemma for bounded bilinear maps** (Ciarlet, Theorem 4.1.3). Under the
+hypotheses of `TauCeti.Wkp.seminorm_sub_averagedTaylorPolynomialL_ballBump_le`, let `B` be a
+bounded bilinear map on `W^{m+1,p}(Ω) × W^{l+1,q}(Ω)` with `B r = 0` for every polynomial class
+`r` of degree at most `m` and `B u s = 0` for every polynomial class `s` of degree at most `l`.
+Then `‖B u v‖ ≤ ‖B‖ · C_BH(m) · C_BH(l) · |u|_{m+1,p} · |v|_{l+1,q}`, with `C_BH(m)` the
+constant of `TauCeti.Wkp.le_opNorm_mul_seminorm`. -/
+theorem le_opNorm₂_mul_seminorm_mul_seminorm {F : Type*} [SeminormedAddCommGroup F]
+    [NormedSpace ℝ F] {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι))) (hρ : 0 < ρ)
+    (hstar : ∀ y ∈ ball x₀ ρ, StarConvex ℝ y (Ω : Set (EuclideanSpace ℝ ι)))
+    (hdiam : diam (Ω : Set (EuclideanSpace ℝ ι)) ≤ γ * ρ) {m l : ℕ}
+    (B : Wkp μ Ω p (m + 1) →L[ℝ] Wkp μ Ω q (l + 1) →L[ℝ] F)
+    (hBl : ∀ r ∈ polynomialClasses (m + 1) m, B r = 0)
+    (hBr : ∀ u, ∀ s ∈ polynomialClasses (l + 1) l, B u s = 0)
+    (u : Wkp μ Ω p (m + 1)) (v : Wkp μ Ω q (l + 1)) :
+    ‖B u v‖ ≤ ‖B‖ * (√2 * √(1 + ∑ j : Fin (m + 1), (Fintype.card ι ^ (j : ℕ) *
+        (4 * γ) ^ Fintype.card ι / ((m + 1 - j)! : ℝ) *
+        diam (Ω : Set (EuclideanSpace ℝ ι)) ^ (m + 1 - j)) ^ 2)) *
+      (√2 * √(1 + ∑ j : Fin (l + 1), (Fintype.card ι ^ (j : ℕ) *
+        (4 * γ) ^ Fintype.card ι / ((l + 1 - j)! : ℝ) *
+        diam (Ω : Set (EuclideanSpace ℝ ι)) ^ (l + 1 - j)) ^ 2)) *
+      seminorm (m + 1) (m + 1) le_rfl u * seminorm (l + 1) (l + 1) le_rfl v := by
+  have hv := le_opNorm_mul_seminorm hb hρ hstar hdiam (B u) (hBr u) v
+  have hu := le_opNorm_mul_seminorm hb hρ hstar hdiam B hBl u
+  rw [mul_assoc] at hv
+  refine (hv.trans (mul_le_mul_of_nonneg_right hu ?_)).trans_eq (by ring)
+  exact mul_nonneg (by positivity) (apply_nonneg _ _)
 
 end TauCeti.Wkp

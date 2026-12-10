@@ -12,7 +12,9 @@ public import Mathlib.Topology.Algebra.Module.FiniteDimension
 public import TauCeti.Analysis.Normed.Operator.Banach
 public import TauCeti.LinearAlgebra.Dual.Annihilator
 import Mathlib.Analysis.Normed.Module.DoubleDual
+import TauCeti.Analysis.LocallyConvex.Transpose
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.Analysis.Normed.Operator.Extend
 import TauCeti.Analysis.Normed.Module.Annihilator
 import TauCeti.Analysis.Normed.Module.Dual.Basic
 
@@ -27,8 +29,9 @@ Mathlib's `Submodule.orthogonalBilin` for the canonical pairing `topDualPairing`
 `G ≤ StrongDual 𝕜 E`, `G.orthogonalBilin (topDualPairing 𝕜 E)` is the preannihilator of `G`
 in `E`.
 
-This file proves the unconditional identities `ker T* = (range T)ᗮ`,
-`range T* ≤ (ker T)ᗮ` and, when functionals separate points of `F`, `ker T = (range T*)_⊥`.
+This file proves `ker T* = (range T)ᗮ` and, when functionals separate points of `F`,
+`ker T = (range T*)_⊥`. The transpose range identity for maps with closed range comes from
+`TauCeti.Analysis.LocallyConvex.Transpose`.
 For a bounded operator between Banach spaces it then proves the **closed-range theorem**:
 `range T` is closed iff `range T*` is closed, in which case `range T* = (ker T)ᗮ`.
 It also proves that a bounded map between Banach spaces is bijective iff its transpose is.
@@ -44,6 +47,13 @@ closure of the image of a ball contains a ball, and Banach's lemma
 Completeness of the domain cannot be dropped: the inclusion of finitely supported sequences
 into `ℓ²` has dense proper range, while its adjoint is surjective.
 
+Dually, a map that is bounded below has a surjective adjoint, with quantitative control: if
+`‖x‖ ≤ K ‖T x‖`, the Hahn–Banach theorem extends `ψ (T x) = φ x` from the range of `T` to a
+functional `ψ` with `‖ψ‖ ≤ K ‖φ‖`. Norming functionals give the converse, so `δ ‖x‖ ≤ ‖T x‖`
+holds for all `x` exactly when the adjoint maps the closed unit ball of the dual of the codomain
+onto a set containing the closed ball of radius `δ` in the dual of the domain. Neither space
+needs to be complete.
+
 ## Main declarations
 
 * `ContinuousLinearMap.ker_precomp_eq_orthogonalBilin_range`: `ker T* = (range T)ᗮ`.
@@ -52,10 +62,14 @@ into `ℓ²` has dense proper range, while its adjoint is surjective.
 * `ContinuousLinearMap.injective_precomp_iff_denseRange`: `T*` is injective iff `T` has dense
   range.
 * `ContinuousLinearMap.ker_eq_orthogonalBilin_range_precomp`: `ker T = (range T*)_⊥`.
-* `ContinuousLinearMap.range_precomp_eq_orthogonalBilin_ker`: if `range T` is closed, then
-  `range T* = (ker T)ᗮ`.
 * `ContinuousLinearMap.surjective_of_norm_le_norm_comp`: a map whose adjoint is bounded below
   is surjective.
+* `ContinuousLinearMap.exists_comp_eq_of_norm_le_mul_norm`: along a map that is bounded below,
+  every functional lifts with control of its norm.
+* `ContinuousLinearMap.surjective_precomp_of_norm_le_mul_norm`: a map that is bounded below has
+  surjective adjoint.
+* `ContinuousLinearMap.closedBall_subset_image_precomp_closedBall_iff`: a map is bounded below
+  by `δ` iff its adjoint maps the dual unit ball onto a set containing the `δ`-ball.
 * `ContinuousLinearMap.isClosed_range_precomp_iff`: the closed-range theorem.
 * `ContinuousLinearMap.bijective_precomp_iff`: a map is bijective iff its transpose is.
 * `ContinuousLinearMap.exists_pos_mul_norm_le_norm_flip_of_surjective`: a bounded bilinear form
@@ -92,13 +106,6 @@ theorem ker_precomp_eq_orthogonalBilin_range (T : E →L[𝕜] F) :
     forall_apply_eq_imp_iff, coe_coe, ContinuousLinearMap.ext_iff, precomp_apply, comp_apply,
     zero_apply]
 
-/-- The range of the adjoint annihilates the kernel. -/
-theorem range_precomp_le_orthogonalBilin_ker (T : E →L[𝕜] F) :
-    (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).range ≤
-      T.ker.orthogonalBilin (topDualPairing 𝕜 E).flip := by
-  rintro _ ⟨g, rfl⟩ x hx
-  simp_all
-
 /-- When continuous functionals separate the points of `F`, the kernel of a map is the
 preannihilator of the range of its adjoint. -/
 theorem ker_eq_orthogonalBilin_range_precomp [SeparatingDual 𝕜 F] (T : E →L[𝕜] F) :
@@ -109,12 +116,6 @@ theorem ker_eq_orthogonalBilin_range_precomp [SeparatingDual 𝕜 F] (T : E →L
     topDualPairing_apply, forall_exists_index, forall_apply_eq_imp_iff,
     precomp_apply, comp_apply, coe_coe]
   exact SeparatingDual.eq_zero_iff_forall_dual_eq_zero (T x)
-
-/-- If `T` has dense range, then its transpose `precomp 𝕜 T` on strong duals is injective. -/
-theorem injective_precomp_of_denseRange {T : E →L[𝕜] F} (hT : DenseRange T) :
-    Injective (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E) :=
-  fun f g hfg ↦ DFunLike.coe_injective <|
-    hT.equalizer f.continuous g.continuous (funext fun x ↦ DFunLike.congr_fun hfg x)
 
 end Algebraic
 
@@ -139,30 +140,6 @@ variable [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
 
-/-- **Closed-range theorem, range of the adjoint.** If a bounded operator between Banach
-spaces has closed range, then the range of its adjoint is exactly the annihilator of its
-kernel. -/
-theorem range_precomp_eq_orthogonalBilin_ker (T : E →L[𝕜] F)
-    (hT : IsClosed (T.range : Set F)) :
-    (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E).range =
-      T.ker.orthogonalBilin (topDualPairing 𝕜 E).flip := by
-  refine le_antisymm T.range_precomp_le_orthogonalBilin_ker fun f hf ↦ ?_
-  -- The open mapping theorem makes the functional induced on the range continuous.
-  have : CompleteSpace T.range := hT.completeSpace_coe
-  have hsurj : Surjective T.rangeRestrict := T.toLinearMap.surjective_rangeRestrict
-  let g : T.range →ₗ[𝕜] 𝕜 := T.rangeRestrict.toLinearMap.liftOfSurjective hsurj
-    ⟨f.toLinearMap, fun x hx ↦ hf x (by simpa using hx)⟩
-  have hg (x : E) : g (T.rangeRestrict x) = f x :=
-    LinearMap.equivOfSurjective_apply _ _
-  let g' : StrongDual 𝕜 T.range :=
-    { g with
-      cont := (T.rangeRestrict.isQuotientMap hsurj).continuous_iff.mpr
-        (f.continuous.congr fun x ↦ (hg x).symm) }
-  -- Extend this functional from the range to the whole codomain by Hahn–Banach.
-  obtain ⟨G, hG, -⟩ := exists_extension_norm_eq T.range g'
-  refine ⟨G, ext fun x ↦ ?_⟩
-  exact (hG (T.rangeRestrict x)).trans (hg x)
-
 /-- If a bounded operator between Banach spaces has closed range, then so does its adjoint. -/
 theorem isClosed_range_precomp_of_isClosed_range (T : E →L[𝕜] F)
     (hT : IsClosed (T.range : Set F)) :
@@ -174,6 +151,34 @@ theorem isClosed_range_precomp_of_isClosed_range (T : E →L[𝕜] F)
   exact isClosed_ker _
 
 end HahnBanach
+
+section BoundedBelow
+
+variable [NontriviallyNormedField 𝕜] [IsRCLikeNormedField 𝕜] [SeminormedAddCommGroup E]
+  [NormedSpace 𝕜 E] [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- **Lifting functionals along a map that is bounded below.** If `‖x‖ ≤ K * ‖T x‖` for all `x`,
+then every continuous functional `φ` on `E` factors as `ψ ∘ T` through a continuous functional
+`ψ` on `F` with `‖ψ‖ ≤ K * ‖φ‖`. Thus the adjoint `precomp 𝕜 T` is onto, and every functional
+has a preimage of norm at most `K` times its own. -/
+theorem exists_comp_eq_of_norm_le_mul_norm (T : E →L[𝕜] F) {K : ℝ≥0}
+    (hT : ∀ x, ‖x‖ ≤ K * ‖T x‖) (φ : StrongDual 𝕜 E) :
+    ∃ ψ : StrongDual 𝕜 F, ψ.comp T = φ ∧ ‖ψ‖ ≤ K * ‖φ‖ := by
+  obtain ⟨ψ, hψ, hnorm⟩ := LinearMap.exists_comp_eq_of_norm_le (φ : E →ₗ[𝕜] 𝕜) (T : E →ₗ[𝕜] F)
+    (by positivity : (0 : ℝ) ≤ K * ‖φ‖) fun x ↦
+      calc ‖φ x‖ ≤ ‖φ‖ * ‖x‖ := φ.le_opNorm x
+        _ ≤ ‖φ‖ * (K * ‖T x‖) := by gcongr; exact hT x
+        _ = K * ‖φ‖ * ‖T x‖ := by ring
+  exact ⟨ψ, ext fun x ↦ LinearMap.congr_fun hψ x, hnorm⟩
+
+/-- A map that is bounded below, `‖x‖ ≤ K * ‖T x‖` for all `x`, has surjective adjoint. -/
+theorem surjective_precomp_of_norm_le_mul_norm (T : E →L[𝕜] F) {K : ℝ≥0}
+    (hT : ∀ x, ‖x‖ ≤ K * ‖T x‖) :
+    Surjective (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E) := fun φ ↦
+  let ⟨ψ, hψ, _⟩ := T.exists_comp_eq_of_norm_le_mul_norm hT φ
+  ⟨ψ, by rw [precomp_apply, hψ]⟩
+
+end BoundedBelow
 
 section RCLike
 
@@ -216,6 +221,44 @@ theorem surjective_of_norm_le_norm_comp [CompleteSpace E]
   let ⟨x, hx, _⟩ := S.exists_preimage_norm_le_of_mem_closure
     (S.mem_closure_image_closedBall_of_norm_le_norm_comp hK) (lt_add_one _) y
   ⟨x, hx⟩
+
+/-- **Lifting the dual ball along a map that is bounded below.** For real `δ`, the map `T`
+satisfies `δ * ‖x‖ ≤ ‖T x‖` for all `x` if and only if its adjoint `precomp 𝕜 T` maps the closed
+unit ball of the dual of `F` onto a set containing the closed ball of radius `δ` in the dual of
+`E`. That is, every functional `φ` on `E` with `‖φ‖ ≤ δ` is `ψ ∘ T` for a functional `ψ` on `F`
+with `‖ψ‖ ≤ 1`. -/
+theorem closedBall_subset_image_precomp_closedBall_iff [SeminormedAddCommGroup F]
+    [NormedSpace 𝕜 F] (T : E →L[𝕜] F) (δ : ℝ) :
+    closedBall (0 : StrongDual 𝕜 E) δ ⊆
+        (precomp 𝕜 T : StrongDual 𝕜 F →L[𝕜] StrongDual 𝕜 E) '' closedBall 0 1 ↔
+      ∀ x, δ * ‖x‖ ≤ ‖T x‖ := by
+  constructor
+  · intro h x
+    rcases le_or_gt δ 0 with hδ | hδ
+    · exact (mul_nonpos_of_nonpos_of_nonneg hδ (norm_nonneg x)).trans (norm_nonneg _)
+    -- Lift `δ` times a norming functional of `x`.
+    obtain ⟨φ, hφ, hφx⟩ := exists_dual_vector'' 𝕜 x
+    have hδφ : ‖(δ : 𝕜) • φ‖ ≤ δ := by
+      simpa [norm_smul, abs_of_pos hδ] using mul_le_of_le_one_right hδ.le hφ
+    obtain ⟨ψ, hψ, hψT⟩ := h (mem_closedBall_zero_iff.2 hδφ)
+    rw [mem_closedBall_zero_iff] at hψ
+    calc δ * ‖x‖ = ‖((δ : 𝕜) • φ) x‖ := by simp [hφx, abs_of_pos hδ]
+      _ = ‖ψ (T x)‖ := by rw [← hψT, precomp_apply, comp_apply]
+      _ ≤ ‖ψ‖ * ‖T x‖ := ψ.le_opNorm _
+      _ ≤ ‖T x‖ := mul_le_of_le_one_left (norm_nonneg _) hψ
+  · intro hT φ hφ
+    rw [mem_closedBall_zero_iff] at hφ
+    rcases le_or_gt δ 0 with hδ | hδ
+    · refine ⟨0, mem_closedBall_self zero_le_one, ?_⟩
+      ext x
+      rw [map_zero, zero_apply, eq_comm, ← norm_le_zero_iff]
+      exact (φ.le_opNorm x).trans (mul_nonpos_of_nonpos_of_nonneg (hφ.trans hδ) (norm_nonneg x))
+    obtain ⟨ψ, hψ, hnorm⟩ := T.exists_comp_eq_of_norm_le_mul_norm
+      (K := ⟨δ⁻¹, inv_nonneg.2 hδ.le⟩) (fun x ↦ (le_inv_mul_iff₀ hδ).2 (hT x)) φ
+    refine ⟨ψ, mem_closedBall_zero_iff.2 ?_, by rw [precomp_apply, hψ]⟩
+    calc ‖ψ‖ ≤ δ⁻¹ * ‖φ‖ := hnorm
+      _ ≤ δ⁻¹ * δ := by gcongr
+      _ = 1 := inv_mul_cancel₀ hδ.ne'
 
 /-- **Closed-range theorem, reverse implication.** If the adjoint of a bounded operator on a
 complete seminormed space has closed range, then the operator has closed range. The codomain

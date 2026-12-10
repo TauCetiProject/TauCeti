@@ -250,8 +250,9 @@ its induced form `Ω`, for a section `j` of
 * `e ((0, k • a), (0, k • v)) = dk_p (e ((0, a), (0, v)))` for `k ∈ K`.
 
 Then there are a `K`-invariant open neighbourhood `U` of `0` in `𝔪* × V` and a diffeomorphism `Φ`
-from the `G`-invariant open set `{[g, z] | z ∈ U}` onto an open subset of `M`, which is
-`G`-equivariant, sends `[g, 0]` to `g • p`, and matches the forms along the zero orbit:
+from the `G`-invariant open set `{[g, z] | z ∈ U}` onto an open subset of `M`, which is the
+restriction of a smooth map on all of `Y`, is `G`-equivariant, sends `[g, 0]` to `g • p`, and
+matches the forms along the zero orbit:
 `σ_{g • p}(dΦ X, dΦ Y) = Ω_{[g, 0]}(X, Y)` for all tangent vectors `X`, `Y` at `[g, 0]`. -/
 theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_balancedProductInducedForm
     [IM.Boundaryless] [ProperSMul G M] {σ : SmoothTwoForm IM M}
@@ -280,6 +281,7 @@ theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_balancedProductInducedForm
         (BalancedProduct K K.RightTranslation (StrongDual ℝ 𝔪 × V)) M ∞),
       IsOpen U ∧ (0 : StrongDual ℝ 𝔪 × V) ∈ U ∧ (∀ k : K, ∀ z ∈ U, k • z ∈ U) ∧
       Φ.source = {y | ∃ g, ∃ z ∈ U, y = BalancedProduct.mk K (K.toRightTranslation g) z} ∧
+      ContMDiff 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) IM ∞ Φ ∧
       (∀ (g : G) y, Φ (g • y) = g • Φ y) ∧
       (∀ g : G, Φ (BalancedProduct.mk K (K.toRightTranslation g) 0) = g • p) ∧
       ∀ (g : G) (X Y : TangentSpace 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V)))
@@ -301,7 +303,7 @@ theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_balancedProductInducedForm
     have hk : (k : G) ∈ (stabilizer G p : Set G) := hK ▸ k.property
     exact MulAction.mem_stabilizer_iff.1 hk
   -- The fibre directions of `e` are a linear slice, realized by a tube with that differential.
-  obtain ⟨ι, U, Φ, -, hι0, -, hU, h0U, hUK, hΦ, hsource, -, -, hdΦ⟩ :=
+  obtain ⟨ι, U, Φ, hι, hι0, -, hU, h0U, hUK, hΦ, hsource, -, -, hdΦ⟩ :=
     BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq hK hF
       (localModelSlice e) (localModelSlice_injective e)
       (isCompl_orbitTangent_range_localModelSlice hp hC e he𝔪 he𝔮) fun k z ↦ heK k z.1 z.2
@@ -330,7 +332,8 @@ theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_balancedProductInducedForm
   have hmem : y₀ ∈ Φ.source := by
     rw [hsource]
     exact ⟨1, 0, h0U, rfl⟩
-  refine ⟨U, Φ, hU, h0U, hUK, hsource, hequiv, hΦg, fun g ↦ ?_⟩
+  refine ⟨U, Φ, hU, h0U, hUK, hsource, hΦ ▸ BalancedProduct.contMDiff_liftRightTranslation hι,
+    hequiv, hΦg, fun g ↦ ?_⟩
   have hg : BalancedProduct.mk K (K.toRightTranslation g) (0 : StrongDual ℝ 𝔪 × V) = g • y₀ := by
     rw [BalancedProduct.smul_mk_toRightTranslation, mul_one]
   rw [hg]

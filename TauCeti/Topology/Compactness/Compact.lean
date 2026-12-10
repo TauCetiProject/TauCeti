@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.GroupWithZero.Defs
+public import Mathlib.Order.Filter.Cofinite
 public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.Connected.Basic
@@ -18,7 +19,9 @@ import TauCeti.Topology.Separation.InvFunOn
 # Compactness utilities
 
 General lemmas about compact and σ-compact subsets of topological spaces, limits along
-ultrafilters of families eventually in a compact set, compact sets containing a whole sequence
+ultrafilters of families eventually in a compact set, compact unions of a compact set `L`
+with a family of compact sets eventually contained in every open neighbourhood of `L`
+(`IsCompact.union_iUnion_of_eventually_subset`), and compact sets containing a whole sequence
 that eventually lies in a compact set (`IsCompact.exists_isCompact_forall_mem_of_eventually_mem`),
 cluster points over `b` of maps whose graph frequently meets a compact set along a filter
 `l ≤ 𝓝 b` (`IsCompact.exists_mem_mapClusterPt_of_frequently_prodMk_mem`), families whose values
@@ -42,6 +45,8 @@ member of a given cover by neighbourhoods (`IsCompact.lebesgue_number_lemma_of_t
 The fibres over `w` of a closed set `C ⊆ P × X` that near `w₀` all lie in a fixed compact set are
 eventually contained in every open neighbourhood of the fibre over `w₀`
 (`IsClosed.eventually_preimage_prodMk_subset`).
+Swapping the factors of a product exchanges the compactness of `Prod.swap ⁻¹' s ∩ t ×ˢ u` and of
+`s ∩ u ×ˢ t` (`TauCeti.isCompact_preimage_swap_inter_prod_iff`).
 
 A continuous injection on a compact set `K` with values in a Hausdorff space restricts to a closed
 embedding of `K` (`IsCompact.isClosedEmbedding_domRestrict`). So neighbourhoods of a point of `K`
@@ -125,6 +130,35 @@ theorem _root_.IsCompact.inter_of_forall_exists {U S : Set X} (hU : IsCompact U)
       (inter_subset_inter_left S (iUnion₂_subset fun x hx ↦ hWU x (htU hx)))
   rw [heq]
   exact htf.isCompact_biUnion fun x hx ↦ hWc x (htU hx)
+
+/-- If compact sets `K i` eventually lie in every open set containing a compact set `L`, along the
+cofinite filter, then `L ∪ ⋃ i, K i` is compact. -/
+theorem _root_.IsCompact.union_iUnion_of_eventually_subset {ι : Type*}
+    {L : Set X} {K : ι → Set X} (hL : IsCompact L) (hK : ∀ i, IsCompact (K i))
+    (h : ∀ U, IsOpen U → L ⊆ U → ∀ᶠ i in cofinite, K i ⊆ U) :
+    IsCompact (L ∪ ⋃ i, K i) := by
+  classical
+  refine isCompact_of_finite_subcover fun U hU hcover => ?_
+  obtain ⟨t, ht⟩ := hL.elim_finite_subcover U hU (subset_union_left.trans hcover)
+  let V : Set X := ⋃ j ∈ t, U j
+  have hV : IsOpen V := isOpen_biUnion fun j _ => hU j
+  let s : Set ι := {i | ¬K i ⊆ V}
+  have hs : s.Finite := eventually_cofinite.mp (h V hV ht)
+  choose t' ht' using fun i : ↥hs.toFinset =>
+    (hK i).elim_finite_subcover U hU
+      ((subset_iUnion K i).trans (subset_union_right.trans hcover))
+  refine ⟨t ∪ hs.toFinset.attach.biUnion t', fun x hx => ?_⟩
+  rcases hx with hx | hx
+  · obtain ⟨j, hj, hxj⟩ := mem_iUnion₂.mp (ht hx)
+    exact mem_iUnion₂.mpr ⟨j, Finset.mem_union_left _ hj, hxj⟩
+  · obtain ⟨i, hxi⟩ := mem_iUnion.mp hx
+    by_cases hi : K i ⊆ V
+    · obtain ⟨j, hj, hxj⟩ := mem_iUnion₂.mp (hi hxi)
+      exact mem_iUnion₂.mpr ⟨j, Finset.mem_union_left _ hj, hxj⟩
+    · have his : i ∈ hs.toFinset := hs.mem_toFinset.mpr hi
+      obtain ⟨j, hj, hxj⟩ := mem_iUnion₂.mp (ht' ⟨i, his⟩ hxi)
+      refine mem_iUnion₂.mpr ⟨j, Finset.mem_union_right _ ?_, hxj⟩
+      exact Finset.mem_biUnion.mpr ⟨⟨i, his⟩, Finset.mem_attach _ _, hj⟩
 
 /-- **A locally valid constant is uniform over a compact set.** Let `p a y` be a property of a
 constant `a` at a point `y`, preserved when `a` moves up for a directed relation `r`. If near each
@@ -379,6 +413,15 @@ theorem isCompact_inter_preimage_comp_prodMk_left {Y Z : Type*} [TopologicalSpac
   rw [h]
   exact ((hHp K hK hKU).inter_right (isClosed_singleton.preimage continuous_snd)).image
     continuous_fst
+
+/-- Swapping the factors exchanges the ways a set meets the products `t ×ˢ u` and `u ×ˢ t`
+compactly. -/
+theorem isCompact_preimage_swap_inter_prod_iff {Y : Type*} [TopologicalSpace Y]
+    {s : Set (X × Y)} {t : Set Y} {u : Set X} :
+    IsCompact (Prod.swap ⁻¹' s ∩ t ×ˢ u) ↔ IsCompact (s ∩ u ×ˢ t) := by
+  rw [← preimage_swap_prod, ← preimage_inter, ← image_swap_eq_preimage_swap]
+  refine ⟨fun h ↦ ?_, fun h ↦ h.image continuous_swap⟩
+  simpa only [image_image, Prod.swap_swap, image_id'] using h.image continuous_swap
 
 /-- **Coincidences of two maps form a compact set.** For maps `f`, `g` into a Hausdorff space,
 continuous on compact sets `s` and `t`, the pairs `(x, y) ∈ s ×ˢ t` with `f x = g y` form a

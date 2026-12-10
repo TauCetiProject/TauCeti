@@ -204,6 +204,15 @@ theorem map_map {S' : Type*} [CommRing S'] [Algebra R S'] [Algebra S S'] [IsScal
     hom_ext fun i ↦ by simp
   exact DFunLike.congr_fun hcomp x
 
+/-- Coefficient change commutes with the transport `AlgEquiv.cast` along an equality of strand
+counts. -/
+theorem map_cast {m : ℕ} (h : algebraMap R S q = q') (hmn : m = n)
+    (x : TypeAHeckeAlgebra R q m) :
+    map n h (AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) hmn x) =
+      AlgEquiv.cast (R := S) (A := TypeAHeckeAlgebra S q') hmn (map m h x) := by
+  subst hmn
+  rfl
+
 /-- The coefficient-change maps intertwine the braid homomorphisms. -/
 @[simp]
 theorem map_braidHom (h : algebraMap R S q = q') (b : BraidGroup n) :

@@ -80,6 +80,15 @@ theorem additiveContent_one_right (Q : R) : additiveContent Q 1 = 1 := by
 theorem additiveContent_one (c : ℤ) : additiveContent (1 : R) c = c := by
   cases c <;> simp [additiveContent, Int.cast_negSucc]
 
+/-- At `Q = 1` the split-semisimplicity criterion `[d]_Q ≠ 0`, `0 < d ≤ n`, is implied by
+`n!` being nonzero. -/
+theorem additiveContent_ne_zero_of_factorial_ne_zero {Q : R} (hQ : Q = 1) {n : ℕ}
+    (hn : (n.factorial : R) ≠ 0) : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent Q d ≠ 0 := by
+  intro d hd hdn h
+  rw [hQ, additiveContent_one, Int.cast_natCast] at h
+  obtain ⟨c, hc⟩ := Nat.dvd_factorial hd hdn
+  exact hn (by rw [hc, Nat.cast_mul, h, zero_mul])
+
 /-- Consecutive additive contents differ by `Q ^ c`. This identity also holds
 at `Q = 1`, unlike a computation using division by `Q - 1`. -/
 theorem additiveContent_add_one (Q : R) (c : ℤ) :
@@ -199,6 +208,12 @@ theorem strictMono_additiveContent [LinearOrder R] [IsStrictOrderedRing R]
   intro c
   rw [additiveContent_add_one]
   exact lt_add_of_pos_right _ (zpow_pos hQ c)
+
+/-- A positive natural content has nonzero additive content at a positive parameter. -/
+theorem additiveContent_natCast_ne_zero_of_pos [LinearOrder R] [IsStrictOrderedRing R]
+    {Q : R} (hQ : 0 < Q) {d : ℕ} (hd : 0 < d) : additiveContent Q d ≠ 0 := by
+  simpa only [additiveContent_zero] using
+    (strictMono_additiveContent hQ (Int.natCast_pos.mpr hd)).ne'
 
 /-- The positive-real additive content family is continuous through `Q = 1`. -/
 @[fun_prop]

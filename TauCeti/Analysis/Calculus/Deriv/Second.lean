@@ -13,6 +13,7 @@ public import Mathlib.Analysis.Analytic.Basic
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
+import Mathlib.Analysis.Calculus.IteratedDeriv.FaaDiBruno
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 
@@ -74,6 +75,10 @@ complete field they hold in particular when `p`, `φ` are analytic at `z` and `F
   derivative of `p · (F ∘ φ)` near a point and its second derivative at the point, with the
   analytic special cases `AnalyticAt.deriv_mul_comp_eventuallyEq`,
   `AnalyticAt.hasDerivAt_deriv_mul_comp`.
+* `TauCeti.deriv_deriv_comp_of_comp_eventuallyEq_id`: the second-order chain rule through a
+  local right inverse: if `h` and `w` are `C²` at `g ζ`, `g` is `C²` at `ζ`, and
+  `h ∘ g = id` near `ζ`, then `u = w ∘ g` satisfies
+  `h′(g ζ)² u′′(ζ) + h′′(g ζ) u′(ζ) = w′′(g ζ)`.
 * `TauCeti.hasDerivAt_deriv_comp`: the pointwise second-order chain rule for `F ∘ φ` with
   `φ : 𝕜 → 𝕜'` and `F : 𝕜' → E`, which needs the second derivatives of `F` and `φ` only at the
   point and does not require continuous second derivatives.
@@ -247,6 +252,37 @@ theorem hasDerivAt_deriv_mul_comp (hp : ∀ᶠ w in 𝓝 z, DifferentiableAt �
   ring
 
 end MulComp
+
+section RightInverse
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+
+/-- **The second-order chain rule through a right-inverse branch.** If `h` and `w` are `C²`
+at `g ζ`, `g` is `C²` at `ζ`, and `h ∘ g = id` near `ζ`, then `u = w ∘ g` satisfies
+`h′(g ζ)² u′′(ζ) + h′′(g ζ) u′(ζ) = w′′(g ζ)`. -/
+theorem deriv_deriv_comp_of_comp_eventuallyEq_id {h g w : 𝕜 → 𝕜} {ζ : 𝕜}
+    (hh : ContDiffAt 𝕜 2 h (g ζ)) (hg : ContDiffAt 𝕜 2 g ζ) (hw : ContDiffAt 𝕜 2 w (g ζ))
+    (hhg : h ∘ g =ᶠ[𝓝 ζ] id) :
+    deriv h (g ζ) ^ 2 * deriv (deriv (w ∘ g)) ζ + deriv (deriv h) (g ζ) * deriv (w ∘ g) ζ =
+      deriv (deriv w) (g ζ) := by
+  -- The chain rule to first and second order, for `f = h` and `f = w`.
+  have key (f : 𝕜 → 𝕜) (hf : ContDiffAt 𝕜 2 f (g ζ)) :
+      deriv (f ∘ g) ζ = deriv f (g ζ) * deriv g ζ ∧ deriv (deriv (f ∘ g)) ζ =
+        deriv (deriv f) (g ζ) * deriv g ζ ^ 2 + deriv f (g ζ) * deriv (deriv g) ζ :=
+    ⟨deriv_comp ζ (hf.differentiableAt two_ne_zero) (hg.differentiableAt two_ne_zero), by
+      simpa only [iteratedDeriv_succ, iteratedDeriv_zero] using iteratedDeriv_comp_two hf hg⟩
+  -- Differentiating `h ∘ g = id` once and twice.
+  obtain ⟨h₁, h₂⟩ := key h hh
+  rw [hhg.deriv_eq] at h₁
+  rw [hhg.deriv.deriv_eq] at h₂
+  simp only [deriv_id', deriv_const'] at h₁ h₂
+  obtain ⟨u₁, u₂⟩ := key w hw
+  rw [u₁, u₂]
+  linear_combination (deriv w (g ζ) * deriv (deriv h) (g ζ) * deriv g ζ -
+      deriv (deriv w) (g ζ) * (deriv h (g ζ) * deriv g ζ + 1)) * h₁ -
+    deriv w (g ζ) * deriv h (g ζ) * h₂
+
+end RightInverse
 
 section CompSecond
 

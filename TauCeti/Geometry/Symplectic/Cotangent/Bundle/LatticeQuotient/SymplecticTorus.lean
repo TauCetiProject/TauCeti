@@ -9,10 +9,12 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Basic
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.Basic
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lagrangian.CechClass
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Lattice
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Monodromy
 public import TauCeti.Geometry.Symplectic.Manifold.Torus.Basic
 import TauCeti.Algebra.AddCircle
 import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.PeriodLattice
 import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Compact
+import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.GlobalActionAngle
 import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Naturality
 
 /-!
@@ -42,14 +44,17 @@ lattice `Λ = ⊕ j, p ℤ dφ_j` spanned by the **period forms** `p • dφ_j`
   symplectomorphism, `(θ, φ) ↦ φ` is a regular Lagrangian torus fibration of `(T²ⁿ, σ)`
   (`TauCeti.isLagrangianTorusFibration_torusSymplecticForm`). Its period lattice at every point is
   spanned by the global closed coframe `p • dφ_j` (`TauCeti.periodLattice_torusSymplecticForm`), so
-  its linear monodromy is trivial, and the section `θ = 0` is Lagrangian
+  its linear monodromy is trivial (`TauCeti.latticeMonodromyHom_torusSymplecticForm`), and the
+  section `θ = 0` is Lagrangian
   (`TauCeti.isLagrangianMap_torusSymplecticForm_sumElim_zero`), so its Lagrangian class vanishes
   (`TauCeti.lagrangianClass_torusSymplecticForm`). Nevertheless, for `n ≥ 1` no real
   functions on `Tⁿ` have differentials spanning its period lattice
   (`TauCeti.not_forall_periodLattice_le_closure_torusSymplecticForm`): the action `φ` is
-  circle-valued, and its period forms `p • dφ_j` are closed but not exact. For `p = 2π` and a single
-  index this is the fibration `T² → S¹`, `(θ, φ) ↦ φ`, with `σ = dθ ∧ dφ`, identified with
-  `T*S¹ / 2πℤ dφ`.
+  circle-valued, and its period forms `p • dφ_j` are closed but not exact. Hence there are no
+  action–angle coordinates at all (`TauCeti.not_exists_actionAngle_torusSymplecticForm`): in
+  Duistermaat's criterion, trivial monodromy and a vanishing Lagrangian class do not suffice
+  without exact period forms. For `p = 2π` and a single index this is the fibration `T² → S¹`,
+  `(θ, φ) ↦ φ`, with `σ = dθ ∧ dφ`, identified with `T*S¹ / 2πℤ dφ`.
 
 ## Main definitions
 
@@ -63,10 +68,12 @@ lattice `Λ = ⊕ j, p ℤ dφ_j` spanned by the **period forms** `p • dφ_j`
 * `TauCeti.isLagrangianTorusFibration_torusSymplecticForm`: `(θ, φ) ↦ φ` is a regular Lagrangian
   torus fibration of `(T²ⁿ, σ)`.
 * `TauCeti.periodLattice_torusSymplecticForm`: its period lattice is `⊕ j, p ℤ dφ_j`.
+* `TauCeti.latticeMonodromyHom_torusSymplecticForm`: its linear monodromy is trivial.
 * `TauCeti.isLagrangianMap_torusSymplecticForm_sumElim_zero`: the section `θ = 0` is Lagrangian.
 * `TauCeti.lagrangianClass_torusSymplecticForm`: the Lagrangian class vanishes.
 * `TauCeti.not_forall_periodLattice_le_closure_torusSymplecticForm`: there are no global real
   action coordinates.
+* `TauCeti.not_exists_actionAngle_torusSymplecticForm`: there are no action–angle coordinates.
 
 ## References
 
@@ -440,5 +447,33 @@ theorem not_forall_periodLattice_le_closure_torusSymplecticForm [Nonempty ι]
         (range fun i ↦ mvfderiv (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (fun y ↦ a y i) b) :=
   (isLagrangianTorusFibration_torusSymplecticForm p)
     |>.not_forall_periodLattice_le_closure_of_compactSpace _ (by simp)
+
+/-- **Trivial linear monodromy.** The linear monodromy of the period lattice of the fibration
+`(θ, φ) ↦ φ` of the standard symplectic torus is trivial at every point: the period lattice is
+spanned over `ℤ` by the global continuous coframe of the period forms `p • dφ_j`. -/
+theorem latticeMonodromyHom_torusSymplecticForm (x : ι → AddCircle p) :
+    latticeMonodromyHom ((isLagrangianTorusFibration_torusSymplecticForm (ι := ι) p)
+      |>.isCoveringMap_latticeProj_periodLattice (isSymplectic_torusSymplecticForm _).isClosed) x =
+      1 :=
+  latticeMonodromyHom_eq_one _
+    (fun j ↦ (SmoothForm.degreeOneEquiv (torusPeriodForm p j)).contMDiff.continuous)
+    (periodLattice_torusSymplecticForm p) x
+
+/-- **Period exactness cannot be omitted from Duistermaat's criterion.** For `n ≥ 1`, the
+fibration `(θ, φ) ↦ φ` of the standard symplectic torus has trivial linear monodromy
+(`TauCeti.latticeMonodromyHom_torusSymplecticForm`) and a vanishing Lagrangian class
+(`TauCeti.lagrangianClass_torusSymplecticForm`), but for no period `q > 0` of the angles is there a
+local diffeomorphism `Φ : T²ⁿ → T*(ι → ℝ/qℤ)` with actions `a ∘ π` pulled back from the base. So
+there are neither global action–angle coordinates nor action–angle coordinates on `Tⁿ × Tⁿ`: the
+period forms `p • dφ_j` are closed but not exact, and the base `Tⁿ` is compact. -/
+theorem not_exists_actionAngle_torusSymplecticForm [DecidableEq ι] [Nonempty ι] (q : ℝ)
+    [Fact (0 < q)] :
+    ¬ ∃ (a : (ι → AddCircle p) → ι → ℝ)
+      (Φ : (ι ⊕ ι → AddCircle p) →
+        CotangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle q))
+      (_ : IsLocalDiffeomorph (ModelWithCorners.pi fun _ : ι ⊕ ι ↦ 𝓘(ℝ))
+        ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ)) ∞ Φ),
+      ∀ x, torusActions q (Φ x) = a fun j ↦ x (.inr j) :=
+  (isLagrangianTorusFibration_torusSymplecticForm p).not_exists_actionAngle_of_compactSpace q
 
 end TauCeti

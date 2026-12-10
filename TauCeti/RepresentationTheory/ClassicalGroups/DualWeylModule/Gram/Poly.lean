@@ -19,6 +19,8 @@ Let `R` be a commutative ring, `μ` a Young diagram, and `n ≥ μ.colLen 0`. Th
 
 This map realizes the Weyl lattice inside the dual Weyl lattice:
 
+* `TauCeti.DualWeylModule.gramPoly_eq_sum_tensorEmbedding_mulVec`: expansion of `P(ξ)` over all
+  column-strict fillings via `tensorEmbedding`.
 * `TauCeti.DualWeylModule.gramPoly_mem_dualWeylModule`: `P(ξ)` lies in
   `dualWeylModule R N (fun s : Fin n ↦ μ.rowLen s)`.
 * `TauCeti.DualWeylModule.map_gramPoly`: `gramPoly` commutes with base change along any ring
@@ -32,6 +34,8 @@ This map realizes the Weyl lattice inside the dual Weyl lattice:
 * `TauCeti.DualWeylModule.gramPoly_injective` and `TauCeti.DualWeylModule.range_gramPoly`:
   `P` is injective over every torsion-free commutative ring (`[IsAddTorsionFree R]`) and maps onto
   `dualWeylModule R N (fun s : Fin n ↦ μ.rowLen s)` over every field of characteristic zero.
+* `TauCeti.DualWeylModule.gramPoly_single_highestWeight`: `P` sends the highest-weight basis vector
+  to the highest-weight bideterminant.
 
 ## Provenance
 
@@ -66,6 +70,19 @@ theorem gramPoly_apply (hμ : μ.colLen 0 ≤ n) (ξ : BoundedSSYT N μ → R) :
     gramPoly R N μ hμ ξ =
       ∑ T : BoundedSSYT N μ, (gramMatrix R N μ *ᵥ ξ) T • bideterminant R μ hμ (ssytFilling T) := by
   simp only [gramPoly, LinearMap.comp_apply, mulVecLin_apply, Fintype.linearCombination_apply]
+
+/-- Expansion of `gramPoly` over all column-strict fillings via `tensorEmbedding`. -/
+theorem gramPoly_eq_sum_tensorEmbedding_mulVec (hμ : μ.colLen 0 ≤ n) (ξ : BoundedSSYT N μ → R) :
+    gramPoly R N μ hμ ξ =
+      ∑ S : ColumnStrictFilling N μ, (tensorEmbedding R N μ *ᵥ ξ) S •
+        bideterminant R μ hμ S.filling := by
+  rw [gramPoly_apply]
+  simp_rw [bideterminant_filling_eq_sum hμ, Finset.smul_sum, smul_smul]
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun U _ ↦ ?_
+  rw [← Finset.sum_smul, gramMatrix_def, ← mulVec_mulVec]
+  congr 1
+  simp [mulVec, dotProduct, mul_comm]
 
 /-- Every polynomial in the image of `gramPoly` belongs to the dual Weyl module. -/
 theorem gramPoly_mem_dualWeylModule (hμ : μ.colLen 0 ≤ n) (ξ : BoundedSSYT N μ → R) :
@@ -160,6 +177,19 @@ theorem range_gramPoly {K : Type*} [Field K] [CharZero K] (hμ : μ.colLen 0 ≤
     refine ⟨ξ, ?_⟩
     rw [gramPoly_apply, ← mulVecLin_apply, hξ]
     simp
+
+/-- The Gram polynomial of the highest-weight basis vector is the highest-weight
+bideterminant. -/
+@[simp]
+theorem gramPoly_single_highestWeight [DecidableEq (BoundedSSYT N μ)] (hN : μ.colLen 0 ≤ N)
+    (hμ : μ.colLen 0 ≤ n) :
+    gramPoly R N μ hμ (Pi.single (BoundedSSYT.highestWeight μ hN) 1) =
+      bideterminant R μ hμ (ssytFilling (BoundedSSYT.highestWeight μ hN)) := by
+  have hcol : gramMatrix R N μ *ᵥ Pi.single (BoundedSSYT.highestWeight μ hN) 1 =
+      Pi.single (BoundedSSYT.highestWeight μ hN) 1 := by
+    rw [mulVec_single_one, col_gramMatrix_highestWeight]
+  rw [gramPoly_apply, hcol]
+  simp [Pi.single_apply]
 
 end DualWeylModule
 

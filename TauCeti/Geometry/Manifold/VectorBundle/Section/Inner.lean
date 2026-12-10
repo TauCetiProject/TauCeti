@@ -27,7 +27,8 @@ integrable for every measure that is finite on compact sets. For a `C^n` Riemann
 with a fixed `C^n` section `τ` is a map `t ↦ ⟪t, τ⟫` from `C^n` sections to `C^n` functions, linear
 over `C^n(M)` (`ContMDiffSection.innerSection`). If `V` is a complex bundle, the complex-linear
 extension `⟪s x, r x⟫_ℂ = ⟪s x, r x⟫ - i ⟪s x, i r x⟫` of `⟪s x, ·⟫` is a complex-valued `C^n`
-function (`ContMDiffSection.complexInner`), complex-linear in `r`
+function (`ContMDiffSection.complexInner`, and `ContMDiffOn.extendRCLike_innerₗ_bundle` on a set),
+complex-linear in `r`
 (`ContMDiffSection.complexInnerSection`); when multiplication by `i` preserves the inner products,
 it is the Hermitian metric whose real part they are.
 
@@ -49,6 +50,8 @@ supported smooth functions `φ` shows that the continuous function `⟪u, u⟫` 
 * `ContMDiffSection.innerSection`: pairing with a fixed section, linear over the smooth functions.
 * `ContMDiffSection.complexInnerSection`: the complex pairing with a fixed section of a complex
   bundle, complex-linear.
+* `ContMDiffOn.extendRCLike_innerₗ_bundle`: the complex pairing of two maps into the total space
+  that are `C^n` on a set is `C^n` on that set.
 * `ContMDiffSection.complexInnerSection_smul_function_of_normedAlgebra`: it is linear over the
   complex-valued `C^n` functions.
 * `ContMDiffSection.integrable_inner`: the pointwise inner product of two sections, one of which
@@ -200,19 +203,30 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [∀ x, IsScalarTower ℝ ℂ (V x)] [FiberBundle F V] [VectorBundle ℝ F V] [VectorBundle ℂ F V]
   {n : ℕ∞ω} [IsContMDiffRiemannianBundle I n F V]
 
+/-- The complex pairing `x ↦ ⟪s x, r x⟫ - i ⟪s x, i r x⟫` of two maps `s` and `r` into the
+fibres of a complex bundle whose fibres carry real inner products, the complex-linear extension of
+`⟪s x, ·⟫` (`Module.Dual.extendRCLike`), is `C^n` on every set on which `s` and `r` are `C^n` as
+maps into the total space. -/
+theorem _root_.ContMDiffOn.extendRCLike_innerₗ_bundle {s r : Π x, V x} {U : Set M}
+    (hs : ContMDiffOn I (I.prod 𝓘(ℝ, F)) n (fun x ↦ (s x : TotalSpace F V)) U)
+    (hr : ContMDiffOn I (I.prod 𝓘(ℝ, F)) n (fun x ↦ (r x : TotalSpace F V)) U) :
+    ContMDiffOn I 𝓘(ℝ, ℂ) n
+      (fun x ↦ Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ _ (s x)) (r x)) U := by
+  have h₁ := hs.inner_bundle hr
+  have h₂ := hs.inner_bundle ((contMDiffOn_const (c := Complex.I)).smul_totalSpace hr)
+  refine ((Complex.ofRealCLM.contMDiff.comp_contMDiffOn h₁).sub
+    ((contMDiffOn_const (c := Complex.I)).mul
+      (Complex.ofRealCLM.contMDiff.comp_contMDiffOn h₂))).congr fun x _ ↦ ?_
+  simp [TauCeti.extendRCLike_innerₗ_apply]
+
 /-- The complex pairing `x ↦ ⟪s x, r x⟫_ℂ = ⟪s x, r x⟫ - i ⟪s x, i r x⟫` of two `C^n` sections of
 a complex bundle whose fibres carry real inner products, the complex-linear extension of
 `⟪s x, ·⟫` (`Module.Dual.extendRCLike`), as a complex-valued `C^n` function. When multiplication
 by `i` preserves the inner products, it is the Hermitian metric whose real part they are
 (`TauCeti.extendRCLike_innerₗ_smul_left`, `TauCeti.conj_extendRCLike_innerₗ`). -/
 noncomputable def complexInner (s r : Cₛ^n⟮I; F, V⟯) : C^n⟮I, M; 𝓘(ℝ, ℂ), ℂ⟯ :=
-  ⟨fun x ↦ Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ _ (s x)) (r x), by
-    have h₁ := s.contMDiff.inner_bundle r.contMDiff
-    have h₂ := s.contMDiff.inner_bundle (Complex.I • r).contMDiff
-    refine ((Complex.ofRealCLM.contMDiff.comp h₁).sub
-      ((contMDiff_const (c := Complex.I)).mul (Complex.ofRealCLM.contMDiff.comp h₂))).congr
-      fun x ↦ ?_
-    simp [TauCeti.extendRCLike_innerₗ_apply]⟩
+  ⟨fun x ↦ Module.Dual.extendRCLike (𝕜 := ℂ) (innerₗ _ (s x)) (r x),
+    contMDiffOn_univ.1 (s.contMDiff.contMDiffOn.extendRCLike_innerₗ_bundle r.contMDiff.contMDiffOn)⟩
 
 @[simp]
 theorem complexInner_apply (s r : Cₛ^n⟮I; F, V⟯) (x : M) :

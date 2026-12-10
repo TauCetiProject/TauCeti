@@ -39,6 +39,9 @@ corresponding elementary symmetric mean, so that `S_0 = 1`, `S_1` is the arithme
   theory of Hessian equations, on which `S_1, …, S_l` are positive
   (`Multiset.esymm_div_choose_pos`). Off this cone Maclaurin's inequalities fail: for
   `s = {-1, -1, -1}`, `S_1 = -1 < 1 = S_2^{1/2}`.
+* **Maclaurin's inequalities for nonnegative `s`** `S_l^k ≤ S_k^l` for `k ≤ l`
+  (`Multiset.esymm_div_choose_pow_le_pow_of_nonneg`), and its case `k = 1`, **Maclaurin's bound**
+  `S_l ≤ S_1^l` (`Multiset.esymm_div_choose_le_sum_div_card_pow_of_nonneg`).
 * **The equality case of Newton's inequalities**: if `σ_{k+2}(s) ≠ 0` and
   `S_k S_{k+2} = S_{k+1}²`, then all elements of `s` are equal
   (`Multiset.eq_of_esymm_div_choose_mul_esymm_div_choose_eq_sq`).
@@ -305,6 +308,31 @@ theorem esymm_div_choose_pow_le_pow {k l : ℕ} (hkl : k ≤ l)
       _ = (S l ^ k) ^ (l + 1) := by ring
       _ ≤ (S k ^ l) ^ (l + 1) := by gcongr; exact ih hpos'
       _ = (S k ^ (l + 1)) ^ l := by ring
+
+/-- **Maclaurin's inequalities** for nonnegative elements: if every element of `s` is nonnegative,
+then the elementary symmetric means `S_j = σ_j(s) / binom(card s, j)` satisfy `S_l^k ≤ S_k^l` for
+every `k ≤ l`. -/
+theorem esymm_div_choose_pow_le_pow_of_nonneg {k l : ℕ} (hkl : k ≤ l) (hs : ∀ a ∈ s, 0 ≤ a) :
+    (s.esymm l / (card s).choose l) ^ k ≤ (s.esymm k / (card s).choose k) ^ l := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · simp
+  by_cases hpos : ∀ j ∈ Finset.Icc 1 l, 0 < s.esymm j
+  · exact s.esymm_div_choose_pow_le_pow hkl hpos
+  -- Off the cone some `σ_j` with `j ≤ l` vanishes, and then `σ_l` vanishes too.
+  push Not at hpos
+  obtain ⟨j, hj, hj₀⟩ := hpos
+  rw [esymm_eq_zero_of_le hs (hj₀.antisymm (esymm_nonneg hs j)) (Finset.mem_Icc.mp hj).2,
+    zero_div, zero_pow hk.ne']
+  exact pow_nonneg (div_nonneg (esymm_nonneg hs k) (Nat.cast_nonneg _)) l
+
+/-- **Maclaurin's bound** for nonnegative elements: if every element of `s` is nonnegative, then
+`σ_k(s) / binom(card s, k) ≤ (∑ s / card s) ^ k` for every `k`, that is `S_k ≤ S_1 ^ k`. -/
+theorem esymm_div_choose_le_sum_div_card_pow_of_nonneg (hs : ∀ a ∈ s, 0 ≤ a) (k : ℕ) :
+    s.esymm k / (card s).choose k ≤ (s.sum / card s) ^ k := by
+  rcases Nat.eq_zero_or_pos k with rfl | hk
+  · simp
+  simpa only [pow_one, esymm_one, Nat.choose_one_right] using
+    s.esymm_div_choose_pow_le_pow_of_nonneg hk hs
 
 end OrderedField
 
