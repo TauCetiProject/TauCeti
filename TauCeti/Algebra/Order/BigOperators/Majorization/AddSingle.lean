@@ -136,7 +136,7 @@ theorem weaklyMajorizes_add_single {n : ℕ} {u v : Fin n → ℕ} (hu : Antiton
     have := i.isLt
     omega
   -- The first `k` coordinates and the coordinate `i` of `v + eᵢ`.
-  have hlast := prefixSum_add_le_maxSubsetSum (i := i) (by omega) hs.symm (v + Pi.single i 1)
+  have hlast := prefixSum_add_apply_le_maxSubsetSum (i := i) (by omega) hs.symm (v + Pi.single i 1)
   have hik : ¬(i : ℕ) < k := by omega
   simp only [prefixSum_add, prefixSum_single, hik, ↓reduceIte, Pi.add_apply, Pi.single_eq_same,
     add_zero] at hlast

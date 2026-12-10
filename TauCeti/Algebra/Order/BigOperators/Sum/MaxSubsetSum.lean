@@ -51,9 +51,9 @@ the convex functions `t ↦ max (t - c) 0` detect it.
 * `TauCeti.maxSubsetSum_le_sum_max_sub_add`, `TauCeti.exists_sum_max_sub_add_eq_maxSubsetSum`: in
   an ordered additive group, `maxSubsetSum i a` is the least value of
   `∑ j, max (a j - c) 0 + i • c` over the levels `c`.
-* `TauCeti.prefixSum_le_maxSubsetSum`, `TauCeti.prefixSum_add_le_maxSubsetSum`: on `Fin n`, the
-  sum of the first `j` coordinates, and the sum of the first `j - 1` coordinates and one later
-  coordinate, are at most the largest sum of `j` coordinates.
+* `TauCeti.prefixSum_le_maxSubsetSum`, `TauCeti.prefixSum_add_apply_le_maxSubsetSum`: on
+  `Fin n`, the sum of the first `j` coordinates, and the sum of the first `j - 1` coordinates and
+  one later coordinate, are at most the largest sum of `j` coordinates.
 * `Antitone.maxSubsetSum_eq_prefixSum`, `TauCeti.maxSubsetSum_eq_prefixSum_sortDesc`: in an
   ordered additive monoid, on `Fin n`, the largest sum of `i` coordinates is a prefix sum of the
   decreasing rearrangement.
@@ -311,7 +311,7 @@ theorem prefixSum_le_maxSubsetSum (j : Fin (Fintype.card (Fin n))) (x : Fin n �
 
 /-- The sum of the first `k` coordinates and a coordinate `i ≥ k` is at most the largest sum of
 `k + 1` coordinates. -/
-theorem prefixSum_add_le_maxSubsetSum {k : ℕ} {i : Fin n} (hki : k ≤ i)
+theorem prefixSum_add_apply_le_maxSubsetSum {k : ℕ} {i : Fin n} (hki : k ≤ i)
     {j : Fin (Fintype.card (Fin n))} (hj : (j : ℕ) = k + 1) (x : Fin n → M) :
     prefixSum k x + x i ≤ maxSubsetSum j x := by
   have hi : i ∉ univ.filter fun l : Fin n ↦ (l : ℕ) < k := by
