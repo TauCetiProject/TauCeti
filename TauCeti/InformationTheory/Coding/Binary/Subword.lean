@@ -33,8 +33,6 @@ of the short vectors of lattices built from binary codes.
 ## Main results
 
 * `TauCeti.natCard_hammingNorm_eq`: there are `(card ι).choose n` binary words of weight `n`.
-* `TauCeti.natCard_subtype_apply_ne_zero`, `TauCeti.natCard_subtype_apply_eq_zero`: the support
-  of a word over any alphabet with a zero, and its complement, counted as subtypes.
 * `TauCeti.natCard_binarySubword`, `TauCeti.natCard_binarySubword_even`,
   `TauCeti.natCard_binarySubword_odd`: the numbers of subwords of `c`, of its subwords of even
   weight and of its subwords of odd weight.
@@ -81,8 +79,8 @@ theorem binaryWordEquivFinset_symm_apply (t : Finset ι) (k : ι) :
 /-- The support of a binary word has as many elements as the Hamming weight of the word. -/
 @[simp]
 theorem card_binaryWordEquivFinset (d : ι → ZMod 2) :
-    #(binaryWordEquivFinset d) = hammingNorm d :=
-  (rfl)
+    #(binaryWordEquivFinset d) = hammingNorm d := by
+  simp [hammingNorm, binaryWordEquivFinset]
 
 /-- The subwords of a binary word `c`, the words vanishing wherever `c` does, correspond to the
 subsets of the support of `c`: a subword is sent to its own support. -/
@@ -102,6 +100,14 @@ def binarySubwordEquiv (c : ι → ZMod 2) :
   right_inv S := by
     ext ⟨k, hk⟩
     simp [hk]
+
+/-- The subword attached to a subset `S` of the support of `c` is the indicator of `S`, read in
+`ι`. -/
+@[simp]
+theorem binarySubwordEquiv_symm_apply_coe (c : ι → ZMod 2) (S : Finset {k // c k ≠ 0}) (k : ι) :
+    ((binarySubwordEquiv c).symm S : ι → ZMod 2) k =
+      if k ∈ S.map (Function.Embedding.subtype _) then 1 else 0 :=
+  (rfl)
 
 /-- A coordinate of the support of `c` lies in the subset attached to a subword `d` exactly when
 `d` is nonzero there. -/
@@ -129,19 +135,6 @@ theorem natCard_hammingNorm_eq (n : ℕ) :
   classical
   rw [Nat.card_congr (binaryWordEquivFinset.subtypeEquiv (q := fun t : Finset ι ↦ #t = n)
     fun d ↦ by rw [card_binaryWordEquivFinset]), Nat.card_eq_fintype_card, Fintype.card_finset_len]
-
-/-- The support of a word, as a subtype, has as many elements as the Hamming weight of the
-word. -/
-theorem natCard_subtype_apply_ne_zero {β : ι → Type*} [∀ i, DecidableEq (β i)] [∀ i, Zero (β i)]
-    (x : ∀ i, β i) : Nat.card {i // x i ≠ 0} = hammingNorm x := by
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  rfl
-
-/-- The complement of the support of a word, as a subtype, has `card ι - wt x` elements. -/
-theorem natCard_subtype_apply_eq_zero {β : ι → Type*} [∀ i, DecidableEq (β i)] [∀ i, Zero (β i)]
-    (x : ∀ i, β i) : Nat.card {i // x i = 0} = Fintype.card ι - hammingNorm x := by
-  rw [Nat.card_eq_fintype_card, Fintype.card_subtype, ← card_filter_eq_zero_add_hammingNorm x,
-    Nat.add_sub_cancel]
 
 /-- **A binary word `c` has `2 ^ wt c` subwords.** -/
 theorem natCard_binarySubword (c : ι → ZMod 2) :

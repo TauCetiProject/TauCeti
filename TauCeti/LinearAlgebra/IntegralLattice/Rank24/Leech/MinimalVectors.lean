@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.Minimum
 import TauCeti.InformationTheory.Coding.Binary.Subword
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The minimal vectors of the Leech lattice
@@ -63,6 +64,8 @@ congruence holds automatically, because Golay weights are divisible by four. The
   by four and vanishing on the support of `c` determines `c`, `d` and `e`.
 * `TauCeti.ncard_leechPairVectors`, `TauCeti.ncard_leechOctadVectors`,
   `TauCeti.ncard_leechOddVectors`: the three counts `1104`, `97152` and `98304`.
+* `TauCeti.ncard_vectorsOfNorm_leechLattice_eq`: a norm shell of the Leech lattice whose vectors
+  are the halves of the integer vectors of a set `S` has as many vectors as `S` has elements.
 * `TauCeti.ncard_vectorsOfNorm_four_leechLattice` and `TauCeti.kissingNumber_leechLattice`: the
   Leech lattice has `196560` minimal vectors.
 * `TauCeti.span_vectorsOfNorm_four_leechLattice`: the minimal vectors span the rational space.
@@ -654,26 +657,13 @@ theorem ncard_leechPairVectors : leechPairVectors.ncard = 1104 := by
     Nat.card_prod, Nat.card_eq_fintype_card, card_lt_pairs, Nat.card_eq_fintype_card,
     Fintype.card_units_int]
 
-/-- The octads, the Golay codewords of weight eight. -/
-private abbrev Octad : Type :=
-  {c : Fin 24 → ZMod 2 //
-    c ∈ (TauCeti.BinaryGolay.code : Set (Fin 24 → ZMod 2)) ∧ hammingNorm c = 8}
-
-/-- The sign patterns on an octad: binary words inside it of even weight. -/
-private abbrev OctadSigns (c : Octad) : Type :=
-  {d : Fin 24 → ZMod 2 // (∀ k, c.val k = 0 → d k = 0) ∧ Even (hammingNorm d)}
-
-private theorem natCard_octad : Nat.card Octad = 759 := by
-  rw [← Set.weightDistribution_def, weightDistribution_code]
-  norm_num
-
-/-- An octad carries `2⁷` sign patterns: its subwords of even weight. -/
-private theorem natCard_octadSigns (c : Octad) : Nat.card (OctadSigns c) = 128 := by
-  rw [natCard_binarySubword_even, c.property.2]
-  rfl
-
-/-- The parametrization of the second family by octads and their sign patterns. -/
-private def octadParam : (Σ c : Octad, OctadSigns c) → Fin 24 → ℤ :=
+/-- The parametrization of the second family by octads, the Golay codewords of weight eight, and
+their sign patterns, the subwords of even weight. -/
+private def octadParam :
+    (Σ c : {c : Fin 24 → ZMod 2 //
+        c ∈ (TauCeti.BinaryGolay.code : Set (Fin 24 → ZMod 2)) ∧ hammingNorm c = 8},
+      {d : Fin 24 → ZMod 2 // (∀ k, c.val k = 0 → d k = 0) ∧ Even (hammingNorm d)}) →
+      Fin 24 → ℤ :=
   fun p ↦ leechOctadVector p.1.val p.2.val
 
 private theorem octadParam_injective : Function.Injective octadParam := by
@@ -692,11 +682,11 @@ private theorem leechOctadVectors_eq_range : leechOctadVectors = Set.range octad
 /-- **There are `97152` minimal vectors of the second shape**: `759` octads, each with `2⁷`
 sign patterns having an even number of minus signs. -/
 theorem ncard_leechOctadVectors : leechOctadVectors.ncard = 97152 := by
-  have : Fintype Octad := Fintype.ofFinite _
   rw [leechOctadVectors_eq_range, Set.ncard_range_of_injective octadParam_injective,
-    Nat.card_sigma]
-  simp only [natCard_octadSigns, sum_const, card_univ, smul_eq_mul]
-  rw [← Nat.card_eq_fintype_card, natCard_octad]
+    Nat.card_sigma_of_forall_card_eq (d := 2 ^ (8 - 1)) fun c ↦ by
+      rw [natCard_binarySubword_even, c.property.2],
+    ← Set.weightDistribution_def, weightDistribution_code]
+  norm_num
 
 /-- The parametrization of the third family by Golay codewords and a coordinate. -/
 private def oddParam : TauCeti.BinaryGolay.code × Fin 24 → Fin 24 → ℤ :=
@@ -812,9 +802,7 @@ theorem disjoint_leechOctadVectors_leechOddVectors :
 private theorem ncard_union_leechVectors :
     (leechPairVectors ∪ leechOctadVectors ∪ leechOddVectors).ncard = 196560 := by
   have hP : leechPairVectors.Finite := leechPairVectors_eq_range ▸ Set.finite_range _
-  have hO : leechOctadVectors.Finite := by
-    have : Finite Octad := inferInstance
-    exact leechOctadVectors_eq_range ▸ Set.finite_range _
+  have hO : leechOctadVectors.Finite := leechOctadVectors_eq_range ▸ Set.finite_range _
   have hD : leechOddVectors.Finite := leechOddVectors_eq_range ▸ Set.finite_range _
   rw [Set.ncard_union_eq _ (hP.union hO) hD, Set.ncard_union_eq _ hP hO, ncard_leechPairVectors,
     ncard_leechOctadVectors, ncard_leechOddVectors]
@@ -822,23 +810,31 @@ private theorem ncard_union_leechVectors :
   · exact Disjoint.union_left disjoint_leechPairVectors_leechOddVectors
       disjoint_leechOctadVectors_leechOddVectors
 
+/-- **Counting a norm shell of the Leech lattice in congruence coordinates.** If the lattice
+vectors of norm `n` are exactly the halves `a / 2` of the integer vectors `a` of a set `S`, then
+there are as many of them as elements of `S`, because halving is injective. -/
+theorem ncard_vectorsOfNorm_leechLattice_eq {n : ℚ} {S : Set (Fin 24 → ℤ)}
+    (hS : ∀ a ∈ S, (fun i ↦ (a i : ℚ) / 2) ∈ leechLattice.carrier)
+    (h : ∀ x : leechLattice, x ∈ leechLattice.vectorsOfNorm n ↔
+      ∃ a ∈ S, (x : Fin 24 → ℚ) = fun i ↦ (a i : ℚ) / 2) :
+    (leechLattice.vectorsOfNorm n).ncard = S.ncard := by
+  symm
+  refine Set.ncard_congr (fun a ha ↦ ⟨fun i ↦ (a i : ℚ) / 2, hS a ha⟩)
+    (fun a ha ↦ (h _).2 ⟨a, ha, rfl⟩) ?_ fun x hx ↦ ?_
+  · intro a a' _ _ haa'
+    funext i
+    have := congrFun (congrArg Subtype.val haa') i
+    simp only at this
+    exact_mod_cast (div_left_inj₀ two_ne_zero).mp this
+  · obtain ⟨a, ha, hxa⟩ := (h x).1 hx
+    exact ⟨a, ha, Subtype.ext hxa.symm⟩
+
 /-- **The Leech lattice has `196560` vectors of norm four.** -/
 theorem ncard_vectorsOfNorm_four_leechLattice :
     (leechLattice.vectorsOfNorm 4).ncard = 196560 := by
-  rw [← ncard_union_leechVectors]
-  symm
-  refine Set.ncard_congr (fun a ha ↦ ⟨fun i ↦ (a i : ℚ) / 2,
-    ((intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_iff a).2 ha).1⟩) ?_ ?_ ?_
-  · intro a ha
-    exact (mem_vectorsOfNorm_four_leechLattice_iff _).2 ⟨a, ha, rfl⟩
-  · intro a a' _ _ h
-    funext i
-    have := congrFun (congrArg Subtype.val h) i
-    simp only at this
-    exact_mod_cast (div_left_inj₀ two_ne_zero).mp this
-  · intro x hx
-    obtain ⟨a, ha, hxa⟩ := (mem_vectorsOfNorm_four_leechLattice_iff x).1 hx
-    exact ⟨a, ha, Subtype.ext hxa.symm⟩
+  rw [ncard_vectorsOfNorm_leechLattice_eq
+    (fun a ha ↦ ((intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_iff a).2 ha).1)
+    mem_vectorsOfNorm_four_leechLattice_iff, ncard_union_leechVectors]
 
 /-- The norm-four shell of the Leech lattice is finite. -/
 instance instFiniteVectorsOfNormFourLeechLattice : Finite (leechLattice.vectorsOfNorm 4) :=

@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.Leech.NormEightVectors.Basic
+import TauCeti.Data.Set.Card
 import TauCeti.InformationTheory.Coding.Binary.Subword
+import TauCeti.InformationTheory.Hamming
+import TauCeti.SetTheory.Cardinal.Finite
 
 /-!
 # The number of vectors of norm eight of the Leech lattice
@@ -143,18 +146,6 @@ private abbrev OddSigns (c : Fin 24 → ZMod 2) : Type :=
 private abbrev OffPairs (c : Fin 24 → ZMod 2) : Type :=
   {p : {k // c k = 0} × {k // c k = 0} // p.1 < p.2}
 
-private theorem natCard_golayWord_eight : Nat.card (GolayWord 8) = 759 := by
-  rw [← Set.weightDistribution_def, weightDistribution_code]
-  norm_num
-
-private theorem natCard_golayWord_twelve : Nat.card (GolayWord 12) = 2576 := by
-  rw [← Set.weightDistribution_def, weightDistribution_code]
-  norm_num
-
-private theorem natCard_golayWord_sixteen : Nat.card (GolayWord 16) = 759 := by
-  rw [← Set.weightDistribution_def, weightDistribution_code]
-  norm_num
-
 private theorem natCard_offPairs (c : Fin 24 → ZMod 2) :
     Nat.card (OffPairs c) = (24 - hammingNorm c).choose 2 := by
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Fintype.card_product_filter_lt,
@@ -206,15 +197,11 @@ private theorem leechTetradVectors_eq_range : leechTetradVectors = Set.range tet
 /-- **There are `170016` vectors of norm eight of shape `(±4⁴, 0²⁰)`**: `(24 choose 4) = 10626`
 sets of four coordinates, each with `2⁴` choices of signs. -/
 theorem ncard_leechTetradVectors : leechTetradVectors.ncard = 170016 := by
-  have : Fintype {c : Fin 24 → ZMod 2 // hammingNorm c = 4} := Fintype.ofFinite _
   have hfiber (c : {c : Fin 24 → ZMod 2 // hammingNorm c = 4}) :
-      Nat.card {d : Fin 24 → ZMod 2 // ∀ k, c.val k = 0 → d k = 0} = 16 := by
+      Nat.card {d : Fin 24 → ZMod 2 // ∀ k, c.val k = 0 → d k = 0} = 2 ^ 4 := by
     rw [natCard_binarySubword, c.property]
-    rfl
   rw [leechTetradVectors_eq_range, Set.ncard_range_of_injective tetradParam_injective,
-    Nat.card_sigma]
-  simp only [hfiber, sum_const, card_univ, smul_eq_mul]
-  rw [← Nat.card_eq_fintype_card, natCard_hammingNorm_eq, Fintype.card_fin]
+    Nat.card_sigma_of_forall_card_eq hfiber, natCard_hammingNorm_eq, Fintype.card_fin]
   decide
 
 /-- The parametrization of the vectors `(±2⁸, ±4², 0¹⁴)` by an octad, an even sign pattern on it,
@@ -248,16 +235,14 @@ private theorem leechOctadPairVectors_eq_range :
 with `2⁷` even sign patterns, `(16 choose 2) = 120` pairs of coordinates off the octad and four
 choices of their signs. -/
 theorem ncard_leechOctadPairVectors : leechOctadPairVectors.ncard = 46632960 := by
-  have : Fintype (GolayWord 8) := Fintype.ofFinite _
   have hfiber (c : GolayWord 8) :
       Nat.card (EvenSigns c.val × OffPairs c.val × ℤˣ × ℤˣ) = 61440 := by
     rw [Nat.card_prod, Nat.card_prod, Nat.card_prod, natCard_binarySubword_even, natCard_offPairs,
       c.property.2, Nat.card_eq_fintype_card, Fintype.card_units_int]
     decide
   rw [leechOctadPairVectors_eq_range, Set.ncard_range_of_injective octadPairParam_injective,
-    Nat.card_sigma]
-  simp only [hfiber, sum_const, card_univ, smul_eq_mul]
-  rw [← Nat.card_eq_fintype_card, natCard_golayWord_eight]
+    Nat.card_sigma_of_forall_card_eq hfiber, ← Set.weightDistribution_def, weightDistribution_code]
+  norm_num
 
 /-- The parametrization of the vectors `(±6, ±2⁷, 0¹⁶)` by an octad, an odd sign pattern on it and
 the tripled coordinate. -/
@@ -304,16 +289,15 @@ private theorem leechTripledOctadVectors_eq_range :
 /-- **There are `777216` vectors of norm eight of shape `(±6, ±2⁷, 0¹⁶)`**: `759` octads, each
 with `2⁷` odd sign patterns and eight choices of the tripled coordinate. -/
 theorem ncard_leechTripledOctadVectors : leechTripledOctadVectors.ncard = 777216 := by
-  have : Fintype (GolayWord 8) := Fintype.ofFinite _
   have hfiber (c : GolayWord 8) : Nat.card (OddSigns c.val × {j // c.val j ≠ 0}) = 1024 := by
     have hc : c.val ≠ 0 := hammingNorm_ne_zero_iff.1 (by rw [c.property.2]; decide)
     rw [Nat.card_prod, natCard_binarySubword_odd hc, natCard_subtype_apply_ne_zero,
       c.property.2]
     rfl
   rw [leechTripledOctadVectors_eq_range,
-    Set.ncard_range_of_injective tripledOctadParam_injective, Nat.card_sigma]
-  simp only [hfiber, sum_const, card_univ, smul_eq_mul]
-  rw [← Nat.card_eq_fintype_card, natCard_golayWord_eight]
+    Set.ncard_range_of_injective tripledOctadParam_injective,
+    Nat.card_sigma_of_forall_card_eq hfiber, ← Set.weightDistribution_def, weightDistribution_code]
+  norm_num
 
 /-- The parametrization of the vectors `(±2¹², ±4, 0¹¹)` by a dodecad, an odd sign pattern on it,
 a coordinate off it and its sign. -/
@@ -341,7 +325,6 @@ private theorem leechDodecadVectors_eq_range : leechDodecadVectors = Set.range d
 /-- **There are `126615552` vectors of norm eight of shape `(±2¹², ±4, 0¹¹)`**: `2576` dodecads,
 each with `2¹¹` odd sign patterns, twelve coordinates off the dodecad and two signs. -/
 theorem ncard_leechDodecadVectors : leechDodecadVectors.ncard = 126615552 := by
-  have : Fintype (GolayWord 12) := Fintype.ofFinite _
   have hfiber (c : GolayWord 12) :
       Nat.card (OddSigns c.val × {j // c.val j = 0} × ℤˣ) = 49152 := by
     have hc : c.val ≠ 0 := hammingNorm_ne_zero_iff.1 (by rw [c.property.2]; decide)
@@ -350,9 +333,8 @@ theorem ncard_leechDodecadVectors : leechDodecadVectors.ncard = 126615552 := by
       Fintype.card_units_int, Fintype.card_fin]
     rfl
   rw [leechDodecadVectors_eq_range, Set.ncard_range_of_injective dodecadParam_injective,
-    Nat.card_sigma]
-  simp only [hfiber, sum_const, card_univ, smul_eq_mul]
-  rw [← Nat.card_eq_fintype_card, natCard_golayWord_twelve]
+    Nat.card_sigma_of_forall_card_eq hfiber, ← Set.weightDistribution_def, weightDistribution_code]
+  norm_num
 
 /-- The parametrization of the vectors `(±2¹⁶, 0⁸)` by a Golay codeword of weight sixteen and an
 even sign pattern on it. -/
@@ -377,14 +359,12 @@ private theorem leechHexadecadVectors_eq_range :
 /-- **There are `24870912` vectors of norm eight of shape `(±2¹⁶, 0⁸)`**: `759` Golay codewords
 of weight sixteen, each with `2¹⁵` even sign patterns. -/
 theorem ncard_leechHexadecadVectors : leechHexadecadVectors.ncard = 24870912 := by
-  have : Fintype (GolayWord 16) := Fintype.ofFinite _
   have hfiber (c : GolayWord 16) : Nat.card (EvenSigns c.val) = 32768 := by
     rw [natCard_binarySubword_even, c.property.2]
     rfl
   rw [leechHexadecadVectors_eq_range, Set.ncard_range_of_injective hexadecadParam_injective,
-    Nat.card_sigma]
-  simp only [hfiber, sum_const, card_univ, smul_eq_mul]
-  rw [← Nat.card_eq_fintype_card, natCard_golayWord_sixteen]
+    Nat.card_sigma_of_forall_card_eq hfiber, ← Set.weightDistribution_def, weightDistribution_code]
+  norm_num
 
 /-- The parametrization of the vectors `(±3⁵, ±1¹⁹)` by a Golay codeword and five coordinates. -/
 private def oddPentadParam :
@@ -468,14 +448,11 @@ theorem ncard_leechOddTriadVectors : leechOddTriadVectors.ncard = 24870912 := by
   have hpairs : Nat.card {T : Finset (Fin 24) // #T = 2} = 276 := by
     rw [Nat.card_eq_fintype_card, Fintype.card_finset_len, Fintype.card_fin]
     decide
-  have : Fintype {T : Finset (Fin 24) // #T = 2} := Fintype.ofFinite _
   have hfiber (T : {T : Finset (Fin 24) // #T = 2}) : Nat.card {j // j ∉ T.val} = 22 := by
     rw [Nat.card_eq_fintype_card, Fintype.card_subtype_compl, Fintype.card_coe, T.property,
       Fintype.card_fin]
   rw [leechOddTriadVectors_eq_range, Set.ncard_range_of_injective oddTriadParam_injective,
-    Nat.card_prod, natCard_code, Nat.card_sigma]
-  simp only [hfiber, sum_const, card_univ, smul_eq_mul]
-  rw [← Nat.card_eq_fintype_card, hpairs]
+    Nat.card_prod, natCard_code, Nat.card_sigma_of_forall_card_eq hfiber, hpairs]
 
 /-! ### The eight families are disjoint -/
 
@@ -645,57 +622,25 @@ private theorem ncard_union_leechNormEightVectors :
     (leechAxisVectors ∪ leechTetradVectors ∪ leechOctadPairVectors ∪
       leechTripledOctadVectors ∪ leechDodecadVectors ∪ leechHexadecadVectors ∪
       leechOddPentadVectors ∪ leechOddTriadVectors).ncard = 398034000 := by
-  have h := pairwise_disjoint_leechNormEightVectors
-  simp only [List.pairwise_cons, List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp,
-    forall_eq, List.Pairwise.nil, and_true] at h
-  have h1 : leechAxisVectors.Finite :=
-    Set.finite_of_ncard_ne_zero (by rw [ncard_leechAxisVectors]; decide)
-  have h2 := h1.union (Set.finite_of_ncard_ne_zero (s := leechTetradVectors)
-    (by rw [ncard_leechTetradVectors]; decide))
-  have h3 := h2.union (Set.finite_of_ncard_ne_zero (s := leechOctadPairVectors)
-    (by rw [ncard_leechOctadPairVectors]; decide))
-  have h4 := h3.union (Set.finite_of_ncard_ne_zero (s := leechTripledOctadVectors)
-    (by rw [ncard_leechTripledOctadVectors]; decide))
-  have h5 := h4.union (Set.finite_of_ncard_ne_zero (s := leechDodecadVectors)
-    (by rw [ncard_leechDodecadVectors]; decide))
-  have h6 := h5.union (Set.finite_of_ncard_ne_zero (s := leechHexadecadVectors)
-    (by rw [ncard_leechHexadecadVectors]; decide))
-  have h7 := h6.union (Set.finite_of_ncard_ne_zero (s := leechOddPentadVectors)
-    (by rw [ncard_leechOddPentadVectors]; decide))
-  have h8 : leechOddTriadVectors.Finite :=
-    Set.finite_of_ncard_ne_zero (by rw [ncard_leechOddTriadVectors]; decide)
-  rw [Set.ncard_union_eq (by simp only [Set.disjoint_union_left, h, and_self]) h7 h8,
-    Set.ncard_union_eq (by simp only [Set.disjoint_union_left, h, and_self]) h6
-      (h7.subset Set.subset_union_right),
-    Set.ncard_union_eq (by simp only [Set.disjoint_union_left, h, and_self]) h5
-      (h6.subset Set.subset_union_right),
-    Set.ncard_union_eq (by simp only [Set.disjoint_union_left, h, and_self]) h4
-      (h5.subset Set.subset_union_right),
-    Set.ncard_union_eq (by simp only [Set.disjoint_union_left, h, and_self]) h3
-      (h4.subset Set.subset_union_right),
-    Set.ncard_union_eq (by simp only [Set.disjoint_union_left, h, and_self]) h2
-      (h3.subset Set.subset_union_right),
-    Set.ncard_union_eq (by simp only [h]) h1 (h2.subset Set.subset_union_right),
-    ncard_leechAxisVectors, ncard_leechTetradVectors, ncard_leechOctadPairVectors,
-    ncard_leechTripledOctadVectors, ncard_leechDodecadVectors, ncard_leechHexadecadVectors,
-    ncard_leechOddPentadVectors, ncard_leechOddTriadVectors]
+  have hne : ∀ s ∈ [leechAxisVectors, leechTetradVectors, leechOctadPairVectors,
+      leechTripledOctadVectors, leechDodecadVectors, leechHexadecadVectors,
+      leechOddPentadVectors, leechOddTriadVectors], s.ncard ≠ 0 := by
+    simp only [List.forall_mem_cons, List.not_mem_nil, false_imp_iff, implies_true, and_true,
+      ncard_leechAxisVectors, ncard_leechTetradVectors, ncard_leechOctadPairVectors,
+      ncard_leechTripledOctadVectors, ncard_leechDodecadVectors, ncard_leechHexadecadVectors,
+      ncard_leechOddPentadVectors, ncard_leechOddTriadVectors]
+    decide
+  have h := List.set_ncard_biUnion pairwise_disjoint_leechNormEightVectors
+    fun s hs ↦ Set.finite_of_ncard_ne_zero (hne s hs)
+  simpa [Set.union_assoc, ncard_leechAxisVectors, ncard_leechTetradVectors,
+    ncard_leechOctadPairVectors, ncard_leechTripledOctadVectors, ncard_leechDodecadVectors,
+    ncard_leechHexadecadVectors, ncard_leechOddPentadVectors, ncard_leechOddTriadVectors] using h
 
 /-- **The Leech lattice has `398034000` vectors of norm eight.** -/
 theorem ncard_vectorsOfNorm_eight_leechLattice :
     (leechLattice.vectorsOfNorm 8).ncard = 398034000 := by
-  rw [← ncard_union_leechNormEightVectors]
-  symm
-  refine Set.ncard_congr (fun a ha ↦ ⟨fun i ↦ (a i : ℚ) / 2,
-    ((intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_sixtyFour_iff a).2 ha).1⟩) ?_ ?_ ?_
-  · intro a ha
-    exact (mem_vectorsOfNorm_eight_leechLattice_iff _).2 ⟨a, ha, rfl⟩
-  · intro a a' _ _ h
-    funext i
-    have := congrFun (congrArg Subtype.val h) i
-    simp only at this
-    exact_mod_cast (div_left_inj₀ two_ne_zero).mp this
-  · intro x hx
-    obtain ⟨a, ha, hxa⟩ := (mem_vectorsOfNorm_eight_leechLattice_iff x).1 hx
-    exact ⟨a, ha, Subtype.ext hxa.symm⟩
+  rw [ncard_vectorsOfNorm_leechLattice_eq
+    (fun a ha ↦ ((intCast_div_two_mem_leechLattice_carrier_and_sum_sq_eq_sixtyFour_iff a).2 ha).1)
+    mem_vectorsOfNorm_eight_leechLattice_iff, ncard_union_leechNormEightVectors]
 
 end TauCeti
