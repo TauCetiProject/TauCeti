@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
-public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 
 /-!
 # The unipotent radical of the stabiliser of a set of vectors
@@ -15,14 +15,18 @@ Let `J` be the Gram matrix of a sesquilinear form `⟨w, v⟩ = star w ⬝ᵥ J 
 and let `A` be a matrix, with column span also written `A`. The subgroup `Matrix.unipotentRadical J
 A` of `GL_n(R)` consists of the `g` preserving the form that fix the columns of `A` and act
 trivially on the form restricted to `A^⊥ = {v | Aᴴ J v = 0}`: `⟨w, g v⟩ = ⟨w, v⟩` for `v, w ∈ A^⊥`.
-When the columns of `A` are totally isotropic and `A^⊥⊥ = A`, these are the elements of the
-stabiliser of `A` acting trivially on `A` and on `A^⊥ / A`: the unipotent radical of that parabolic
-subgroup.
+In the usual unitary-group setting, a nondegenerate Hermitian form `J` over a field, with totally
+isotropic columns of `A` and `A^⊥⊥ = A`, these are the elements of the stabiliser of `A` acting
+trivially on `A` and on `A^⊥ / A`: the unipotent radical of that parabolic subgroup. In general it
+is only the subgroup cut out by these matrix conditions.
 
 ## Main definitions and results
 
 * `Matrix.unipotentRadical J A`: the subgroup, inside `Matrix.unitaryGroupOf J`.
-* `Matrix.isClosed_unipotentRadical`: over a Hausdorff topological star ring the subgroup is closed.
+* `Matrix.mem_unipotentRadical_iff`, `Matrix.unipotentRadical_le_unitaryGroupOf`.
+
+Closedness is `Matrix.isClosed_unipotentRadical` in
+`TauCeti.Topology.Algebra.Matrix.UnitaryGroup.UnipotentRadical`.
 
 ## Attribution
 
@@ -44,9 +48,10 @@ variable {n m R : Type*} [Fintype n] [DecidableEq n] [Semiring R] [StarRing R]
 variable (J A) in
 /-- The elements `g` of `unitaryGroupOf J` with `g A = A` and
 `star w ⬝ᵥ J *ᵥ (g *ᵥ v) = star w ⬝ᵥ J *ᵥ v` for all `v` and `w` in `A^⊥ = {v | Aᴴ J v = 0}`.
-When the columns of `A` are totally isotropic and `A^⊥⊥ = A`, this is the **unipotent radical**
-of the stabiliser of the span of `A`; without such hypotheses it need not be unipotent (for
-`J = 0` it is all of `GL_n(R)`). -/
+For a nondegenerate Hermitian `J` over a field, with totally isotropic columns of `A` and
+`A^⊥⊥ = A`, this is the **unipotent radical** of the stabiliser of the span of `A`. In general it
+need not be unipotent: for `J = 0` it is the pointwise stabiliser of the columns of `A`, all of
+`GL_n(R)` if also `A = 0`. -/
 def unipotentRadical : Subgroup (GL n R) where
   carrier := {g | g ∈ unitaryGroupOf J ∧ (g : Matrix n n R) * A = A ∧
     ∀ v w : n → R, (Aᴴ * J) *ᵥ v = 0 → (Aᴴ * J) *ᵥ w = 0 →
@@ -65,10 +70,8 @@ def unipotentRadical : Subgroup (GL n R) where
     refine ⟨inv_mem hg.1, hgA, fun v w hv hw ↦ ?_⟩
     -- Apply the condition for `g` to `u = g⁻¹ v`, which again lies in `A^⊥`.
     have hu := mulVec_mem_orthogonal_of_mem_unitaryGroupOf (inv_mem hg.1) hgA hv
-    have hgg : (g : Matrix n n R) *ᵥ ((↑g⁻¹ : Matrix n n R) *ᵥ v) = v := by
-      rw [mulVec_mulVec, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mulVec]
     have h := hg.2.2 _ w hu hw
-    rw [hgg] at h
+    rw [GeneralLinearGroup.mulVec_inv_mulVec] at h
     exact h.symm
 
 /-- Membership in `unipotentRadical J A`. -/
@@ -81,25 +84,5 @@ theorem mem_unipotentRadical_iff {g : GL n R} :
 /-- `unipotentRadical J A` lies in the unitary group of the form. -/
 theorem unipotentRadical_le_unitaryGroupOf : unipotentRadical J A ≤ unitaryGroupOf J :=
   fun _ hg ↦ hg.1
-
-/-- Over a Hausdorff topological star ring `unipotentRadical J A` is closed in `GL_n(R)`. -/
-theorem isClosed_unipotentRadical [TopologicalSpace R] [IsTopologicalSemiring R]
-    [ContinuousStar R] [T2Space R] : IsClosed (unipotentRadical J A : Set (GL n R)) := by
-  -- It is the closed unitary group cut out by equations between continuous functions.
-  have hc : Continuous fun g : GL n R ↦ (g : Matrix n n R) := Units.continuous_val
-  have h : (unipotentRadical J A : Set (GL n R)) =
-      (unitaryGroupOf J : Set (GL n R)) ∩ {g : GL n R | (g : Matrix n n R) * A = A} ∩
-        ⋂ (v : n → R) (w : n → R) (_ : (Aᴴ * J) *ᵥ v = 0) (_ : (Aᴴ * J) *ᵥ w = 0),
-          {g : GL n R | star w ⬝ᵥ J *ᵥ ((g : Matrix n n R) *ᵥ v) = star w ⬝ᵥ J *ᵥ v} := by
-    ext g
-    simp only [SetLike.mem_coe, mem_unipotentRadical_iff, Set.mem_inter_iff,
-      Set.mem_ofPred_eq, Set.mem_iInter, and_assoc]
-  rw [h]
-  refine ((isClosed_unitaryGroupOf J).inter (isClosed_eq ?_ continuous_const)).inter <|
-    isClosed_iInter fun v ↦ isClosed_iInter fun w ↦ isClosed_iInter fun _ ↦
-      isClosed_iInter fun _ ↦ isClosed_eq ?_ continuous_const
-  · exact hc.matrix_mul continuous_const
-  · exact continuous_const.dotProduct (continuous_const.matrix_mulVec
-      (hc.matrix_mulVec continuous_const))
 
 end Matrix

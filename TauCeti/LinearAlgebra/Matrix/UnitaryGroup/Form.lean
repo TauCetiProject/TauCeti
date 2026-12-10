@@ -226,12 +226,11 @@ theorem star_mul_mul_mul_eq_of_mem_unitaryGroupOf {B x : Matrix n n R}
 theorem conjTranspose_mul_mul_val_eq_of_mem_unitaryGroupOf {m : Type*} {C : Matrix n m R}
     {g : GL n R} (hg : g ∈ unitaryGroupOf A) (hgC : (g : Matrix n n R) * C = C) :
     Cᴴ * A * (g : Matrix n n R) = Cᴴ * A := by
-  calc Cᴴ * A * (g : Matrix n n R) = ((g : Matrix n n R) * C)ᴴ * A * (g : Matrix n n R) := by
-        rw [hgC]
-    _ = Cᴴ * (star (g : Matrix n n R) * A * (g : Matrix n n R)) := by
-        rw [conjTranspose_mul, ← star_eq_conjTranspose]
-        simp only [Matrix.mul_assoc]
-    _ = Cᴴ * A := by rw [mem_unitaryGroupOf_iff.mp hg]
+  set u : Matrix n n R := (g : Matrix n n R)
+  have hu : star u * A * u = A := mem_unitaryGroupOf_iff.mp hg
+  have h := conjTranspose_mul_mul_mul_of_star_mul_mul_eq (A := A) (B := A) (x := u) hu C
+    (1 : Matrix n n R)
+  rwa [hgC, Matrix.mul_one, Matrix.mul_one] at h
 
 /-- An element of `unitaryGroupOf A` fixing the columns of a matrix `C` maps the orthogonal
 `{v | Cᴴ A v = 0}` of those columns into itself. -/
