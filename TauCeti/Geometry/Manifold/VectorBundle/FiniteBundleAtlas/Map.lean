@@ -19,9 +19,9 @@ image of its centre, the charts of `N` centred at the points `f (A.center i)` wi
 indexed by the charts of `A`; distinct charts of `A` lying over the same part of `N` give charts
 with the same domain. The reading of a function `s` on `N` in chart `i` of `A.map f` at `f x` is
 the reading of `s ∘ f` in chart `i` of `A` at `x` (`TauCeti.FiniteBundleAtlas.coord_map_chart`).
-On a compact Hausdorff manifold modelled on a locally compact space, every continuous map that is
-injective near each point, such as a local diffeomorphism, has atlases on the closures of whose
-chart domains it is injective, and whose images lie in preferred charts as required
+On a compact Hausdorff manifold, every continuous map that is injective near each point, such as
+a local diffeomorphism, has atlases on the closures of whose chart domains it is injective, and
+whose images lie in preferred charts as required
 (`TauCeti.FiniteBundleAtlas.exists_closure_image_dom_subset_source_and_injOn`).
 
 Pairs of atlases related in this way are what precomposition with a surjective local
@@ -146,13 +146,13 @@ theorem closure_image_subset_source_map (φ : M ≃ₘ⟮𝓘(ℝ, E), 𝓘(ℝ,
 end LocalDiffeomorph
 
 /-- **Atlases with an image atlas under a locally injective map.** On a compact Hausdorff manifold
-`M` modelled on a locally compact space, for every continuous map `f : M → N` to a Hausdorff space
-that is injective near each point, such as a local diffeomorphism, there is a finite bundle atlas
+`M`, for every continuous map `f : M → N` to a Hausdorff space that is injective near each point,
+such as a local diffeomorphism, there is a finite bundle atlas
 of `M × F` such that `f` is injective on the closure of each chart domain, and the closure of the
 image of each chart domain lies in the source of the preferred chart of `N` at the image of its
 centre. When `f` is moreover open and surjective, the images of its charts form the atlas
 `TauCeti.FiniteBundleAtlas.map`. -/
-theorem exists_closure_image_dom_subset_source_and_injOn [LocallyCompactSpace E] [CompactSpace M]
+theorem exists_closure_image_dom_subset_source_and_injOn [CompactSpace M]
     [T2Space M] [T2Space N] {f : M → N} (hfc : Continuous f) (hfi : IsLocallyInjective f) :
     ∃ A : FiniteBundleAtlas E M F (Trivial M F), ∀ i,
       closure (f '' A.dom i) ⊆ (chartAt E (f (A.center i))).source ∧

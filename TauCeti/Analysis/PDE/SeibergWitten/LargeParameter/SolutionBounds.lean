@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Projected.Weitzenbock
 public import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.VectorEquation
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Pairing
+import TauCeti.Analysis.InnerProductSpace.Symmetric.Projection
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Endomorphism.ScalarOneForm
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Basic
 
@@ -124,7 +125,10 @@ symplectic form), the `Ω`-component integrates to zero over the manifold
 
 * `TauCeti.SeibergWitten.norm_roughLaplacian_add_smul_add_smul_le_of_diracOperator_eq_zero`:
   Taubes's vector equation at a point, as a bound on `∇'*∇'χ + (r / 4) (|χ|² - 1) χ + (r / 2) β`.
-* `TauCeti.SeibergWitten.norm_sq_le_one_add_div_of_diracOperator_eq_zero`: `|χ|² ≤ 1 + O(r⁻¹)`.
+* `TauCeti.SeibergWitten.norm_sq_le_one_add_div_of_diracOperator_eq_zero`: `|χ|² ≤ 1 + O(r⁻¹)`,
+  and so `|χ|² ≤ 2` and `|P χ|² ≤ 2` once `r ≥ C² + 8 C`
+  (`TauCeti.SeibergWitten.norm_sq_le_two_of_diracOperator_eq_zero`,
+  `TauCeti.SeibergWitten.norm_apply_sq_le_two_of_diracOperator_eq_zero`).
 * `TauCeti.SeibergWitten.norm_sub_sq_le_div_mul_one_sub_add_div_sq_of_diracOperator_eq_zero`:
   `|β|² ≤ (4 C² / r) (1 - |φ|²) + O(r⁻²)`.
 * `TauCeti.SeibergWitten.norm_sub_sq_le_div_mul_max_add_div_sq_of_diracOperator_eq_zero`:
@@ -144,7 +148,9 @@ symplectic form), the `Ω`-component integrates to zero over the manifold
   the integrated Weitzenböck inequality for `φ`.
 * `TauCeti.SeibergWitten.`
   `sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le_of_diracOperator_eq_zero`:
-  `‖∇'β‖₂ + √r ‖β‖₂ ≤ (16 C / √r) (‖∇'φ‖₂ + √(2 Vol M))`.
+  `‖∇'β‖₂ + √r ‖β‖₂ ≤ (16 C / √r) (‖∇'φ‖₂ + √(2 Vol M))`, from
+  `TauCeti.SeibergWitten.`
+  `integral_norm_sq_le_two_mul_riemannianTotalVolume_of_diracOperator_eq_zero`, `∫ |φ|² ≤ 2 Vol M`.
 
 ## References
 
@@ -300,6 +306,31 @@ variable [IsContMDiffRiemannianBundle I ∞ F V]
 include hQ hkl hρ h₂ hcov hJs hJp hcl hcd hJc hcomp hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁
   hP₂ hR hη hD
 
+omit [FiniteDimensional ℂ W] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ F V] hQ hkl hρ hcov hJs hJp hcl hcd hJc hcomp hκc hκJ hG hσ
+  hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hη hD in
+include κ in
+/-- The curvature bound `K` of this section is nonnegative, because the fibres are nonzero. -/
+private theorem nonneg_of_norm_sum_curvatureTensor_le (x : M) : 0 ≤ K := by
+  have : Nontrivial (positiveHalfSpinors o ρ) := Module.nontrivial_of_finrank_eq_succ h₂
+  obtain ⟨w, hw⟩ := exists_ne (0 : positiveHalfSpinors o ρ)
+  have hs : 0 < ‖(κ x).symm (w : W)‖ := by simpa using hw
+  exact nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hR x _)) hs
+
+omit [FiniteDimensional ℂ W] [IsContMDiffRiemannianBundle I ∞ F V] hQ hkl hρ hcov hJs hJp hcl hcd
+  hJc hcomp hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hD in
+include κ in
+/-- The constant `C ≥ 2 n c₁ + c₂ + K + (√2 / 2) K_η` of the coarse bounds of this section is
+nonnegative. -/
+theorem nonneg_of_two_mul_finrank_mul_add_add_le (x : M) {C : ℝ}
+    (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) : 0 ≤ C := by
+  have := nonneg_of_norm_sum_curvatureTensor_le o h₂ κ hR x
+  have := (ContinuousLinearMap.opNorm_nonneg _).trans (hP₁ x)
+  have := (ContinuousLinearMap.opNorm_nonneg _).trans (hP₂ x)
+  have := (norm_nonneg _).trans (hη x)
+  refine le_trans ?_ hC
+  positivity
+
 omit [IsContMDiffRiemannianBundle I ∞ F V] hcov hP hPadj hPP hPJ hP₁ hP₂ in
 /-- **The vector equation everywhere.** Under the hypotheses of this section,
 `|∇'*∇'χ + (r / 4) (|χ|² - 1) χ + (r / 2) (χ - P χ)| ≤ (K + (√2 / 2) K_η) |χ|` at every point. -/
@@ -376,18 +407,12 @@ private theorem projected_inequalities_innerCovariantDerivative {C : ℝ}
     rw [norm_neg, add_sub_cancel]
     exact forall_norm_roughLaplacian_add_smul_add_smul_le o hQ hkl hρ h₂ θ hJs hJp hcl hcd hJc hcomp
       τ κ hκc hκJ hG hσ hχ₀ hF hPκ hR hη hD y
-  -- The constants are nonnegative: `K ≥ 0` because the fibres are nonzero.
-  have hK : 0 ≤ K := by
-    have : Nontrivial (positiveHalfSpinors o ρ) := Module.nontrivial_of_finrank_eq_succ h₂
-    obtain ⟨w, hw⟩ := exists_ne (0 : positiveHalfSpinors o ρ)
-    have hs : 0 < ‖(κ x).symm (w : W)‖ := by simpa using hw
-    exact nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hR x _)) hs
+  -- The constants are nonnegative.
+  have hK := nonneg_of_norm_sum_curvatureTensor_le o h₂ κ hR x
   have hKη : 0 ≤ Kη := (norm_nonneg _).trans (hη x)
-  refine ⟨le_trans ?_ hC, ((contMDiff_norm_sq_bundle I ∞ F V).comp hφ).of_le (by simp),
+  refine ⟨nonneg_of_two_mul_finrank_mul_add_add_le o h₂ κ hP₁ hP₂ hR hη x hC,
+    ((contMDiff_norm_sq_bundle I ∞ F V).comp hφ).of_le (by simp),
     ((contMDiff_norm_sq_bundle I ∞ F V).comp hβ).of_le (by simp), fun y ↦ ?_, fun y ↦ ?_⟩
-  · have := (ContinuousLinearMap.opNorm_nonneg _).trans (hP₁ x)
-    have := (ContinuousLinearMap.opNorm_nonneg _).trans (hP₂ x)
-    positivity
   · refine (neg_laplaceBeltrami_norm_sq_div_two_add_le_canonical hcov' hP hPadj hP₁' hP₂' hφ hβ
       (fun y ↦ hPP y (σ y)) hPβ (by positivity) hR' heq y).trans ?_
     gcongr
@@ -449,6 +474,29 @@ theorem norm_sq_le_one_add_div_of_diracOperator_eq_zero [CompactSpace M] [I.Boun
   exact norm_sq_add_norm_sq_le_one_add_div
     (Dα := cov.addOneForm (smulRightOneForm θ J) (fun z ↦ P z (σ z)))
     (Dβ := cov.addOneForm (smulRightOneForm θ J) (fun z ↦ σ z - P z (σ z))) hC0 hr hα₂ hβ₂ hWα hWβ x
+
+/-- **The coarse bound `|χ|² ≤ 2` for solutions.** Under the hypotheses of
+`TauCeti.SeibergWitten.norm_sq_le_one_add_div_of_diracOperator_eq_zero`, `|χ|² ≤ 2` everywhere
+once `r ≥ C² + 8 C`. -/
+theorem norm_sq_le_two_of_diracOperator_eq_zero [CompactSpace M] [I.Boundaryless] {C : ℝ}
+    (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r)
+    (hrK : C ^ 2 + 8 * C ≤ r) (x : M) : ‖σ x‖ ^ 2 ≤ 2 := by
+  have := norm_sq_le_one_add_div_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc
+    hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr x
+  have : (C ^ 2 + 8 * C) / r ≤ 1 := (div_le_one hr).2 hrK
+  linarith
+
+/-- **The coarse bound `|P χ|² ≤ 2` for solutions.** Under the hypotheses of
+`TauCeti.SeibergWitten.norm_sq_le_one_add_div_of_diracOperator_eq_zero`, the component `φ = P χ`
+on the canonical line satisfies `|φ|² ≤ |χ|² ≤ 2` everywhere once `r ≥ C² + 8 C`. -/
+theorem norm_apply_sq_le_two_of_diracOperator_eq_zero [CompactSpace M] [I.Boundaryless] {C : ℝ}
+    (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r)
+    (hrK : C ^ 2 + 8 * C ≤ r) (x : M) : ‖P x (σ x)‖ ^ 2 ≤ 2 :=
+  (pow_le_pow_left₀ (norm_nonneg _)
+    ((ContinuousLinearMap.isSymmetricProjection_of_apply (hPP x) (hPadj x)).norm_apply_le (σ x))
+    2).trans
+    (norm_sq_le_two_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ
+      hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr hrK x)
 
 /-- **Taubes's bound `|β|² ≤ (4 C² / r) (1 - |φ|²) + O(r⁻²)` for solutions.** Under the
 hypotheses of `TauCeti.SeibergWitten.norm_sq_le_one_add_div_of_diracOperator_eq_zero`, the
@@ -632,6 +680,19 @@ theorem integral_innerCovariantDerivative_le_mul_integral_add_mul_integral_of_di
       ‖σ y - P y (σ y)‖) (mul_nonneg hC0 (norm_nonneg (P y (σ y))))
   nlinarith [hWα y]
 
+/-- **The `L²` norm of the canonical component of solutions.** Under the hypotheses of
+`TauCeti.SeibergWitten.norm_sq_le_one_add_div_of_diracOperator_eq_zero`, on a compact manifold
+without boundary, for `0 < r` and `C² + 8 C ≤ r` the component `φ = P χ` satisfies
+`∫ |φ|² ≤ 2 Vol M`, integrating the coarse bound `|φ|² ≤ 2`
+(`TauCeti.SeibergWitten.norm_apply_sq_le_two_of_diracOperator_eq_zero`). -/
+theorem integral_norm_sq_le_two_mul_riemannianTotalVolume_of_diracOperator_eq_zero {C : ℝ}
+    (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r)
+    (hrK : C ^ 2 + 8 * C ≤ r) :
+    ∫ x, ‖P x (σ x)‖ ^ 2 ∂riemannianVolume I M ≤ 2 * riemannianTotalVolume I M :=
+  integral_le_mul_riemannianTotalVolume (fun _ ↦ by positivity)
+    (norm_apply_sq_le_two_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp
+      τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr hrK)
+
 /-- **Taubes's `L²` bound on `β` for solutions, in norms.** Under the hypotheses of
 `TauCeti.SeibergWitten.integral_norm_sq_add_mul_integral_norm_sq_le_of_diracOperator_eq_zero`,
 with `0 < r` and `C² + 8 C ≤ r`,
@@ -653,7 +714,7 @@ theorem sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le_of_diracOper
           √(2 * riemannianTotalVolume I M)) := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨x⟩⟩
   · simp [integral_of_isEmpty, riemannianTotalVolume_def, Set.univ_eq_empty_iff.2 hM]
-  obtain ⟨hC0, hα₂, hβ₂, hWα, hWβ⟩ := projected_inequalities o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd
+  obtain ⟨hC0, -⟩ := projected_inequalities o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd
     hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC x
   have hCr : 8 * C ≤ r := by nlinarith [sq_nonneg C]
   set cov' := cov.addOneForm (smulRightOneForm θ J)
@@ -668,13 +729,9 @@ theorem sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le_of_diracOper
   simp only [cov'.norm_sqrt_innerCovariantDerivative_self_sq] at h
   refine h.trans ?_
   gcongr
-  -- `|φ|² ≤ |φ|² + |β|² ≤ 1 + (C² + 8 C) / r ≤ 2` everywhere.
-  have hφ (y : M) : ‖P y (σ y)‖ ^ 2 ≤ 2 := by
-    have hχ := norm_sq_add_norm_sq_le_one_add_div (Dα := cov' (fun z ↦ P z (σ z)))
-      (Dβ := cov' (fun z ↦ σ z - P z (σ z))) hC0 hr hα₂ hβ₂ hWα hWβ y
-    have hdiv : (C ^ 2 + 8 * C) / r ≤ 1 := (div_le_one hr).2 hrK
-    nlinarith [sq_nonneg ‖σ y - P y (σ y)‖]
-  exact integral_le_mul_riemannianTotalVolume (fun _ ↦ by positivity) hφ
+  exact integral_norm_sq_le_two_mul_riemannianTotalVolume_of_diracOperator_eq_zero o hQ hkl hρ h₂
+    hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD
+    hC hr hrK
 
 end L2
 

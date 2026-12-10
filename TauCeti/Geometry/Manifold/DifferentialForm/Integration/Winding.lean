@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Stokes.Winding
 import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cutoff
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
+import TauCeti.Topology.Algebra.Support
 
 /-!
 # The cutoff integral of an angle form around a puncture
@@ -26,7 +27,11 @@ oriented parametrization `g` of a disc about `p`,
 
 where `deg` is the degree of the loop `ζ ↦ z (g (r ζ))` of directions of `z` along any small
 circle about `p` on which `ψ = 1`
-(`TauCeti.integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_two_pi_mul_degree`).
+(`TauCeti.integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_two_pi_mul_degree`). Only the values of
+`z` on the annulus `g {x | r ≤ ‖x‖ ≤ b}` between that circle and the boundary of the support of
+`ψ` enter, so `z` may be undefined, or fail to have unit length, anywhere inside the circle; this
+is the form in which the integral computes the charge of a section with several zeros inside a
+disc.
 
 The parametrization moves the integral to the plane
 (`TauCeti.integralTopForm_eq_setIntegral_mpullback`), where the integrand is that of the cutoff
@@ -170,9 +175,9 @@ private theorem setIntegral_annulus_angleForm_eq {g : EuclideanSpace ℝ (Fin 2)
       ContMDiffAt 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) I 2 g x)
     (hr : 0 < r) (hrb : r ≤ b) {ψ z₀ z₁ : M → ℝ} (hψ : ContMDiff I 𝓘(ℝ) 1 ψ)
     (hψr : ∀ x ∈ closedBall 0 r, ψ (g x) = 1) (hψb : tsupport ψ ⊆ g '' ball 0 b)
-    (hz₀ : ∀ x ∈ closedBall 0 b, x ≠ 0 → ContMDiffAt I 𝓘(ℝ) 2 z₀ (g x))
-    (hz₁ : ∀ x ∈ closedBall 0 b, x ≠ 0 → ContMDiffAt I 𝓘(ℝ) 2 z₁ (g x))
-    (hz : ∀ x ∈ closedBall 0 b, x ≠ 0 → z₀ (g x) ^ 2 + z₁ (g x) ^ 2 = 1)
+    (hz₀ : ∀ x ∈ closedBall 0 b, r ≤ ‖x‖ → ContMDiffAt I 𝓘(ℝ) 2 z₀ (g x))
+    (hz₁ : ∀ x ∈ closedBall 0 b, r ≤ ‖x‖ → ContMDiffAt I 𝓘(ℝ) 2 z₁ (g x))
+    (hz : ∀ x ∈ closedBall 0 b, r ≤ ‖x‖ → z₀ (g x) ^ 2 + z₁ (g x) ^ 2 = 1)
     (d : C(Circle, Circle)) (hd : ∀ ζ : Circle,
       (d ζ : ℂ) = z₀ (g (Complex.orthonormalBasisOneI.repr (r * ζ))) +
         z₁ (g (Complex.orthonormalBasisOneI.repr (r * ζ))) * Complex.I) :
@@ -188,26 +193,23 @@ private theorem setIntegral_annulus_angleForm_eq {g : EuclideanSpace ℝ (Fin 2)
   set f : ℂ → ℂ := fun w ↦ (z₀ (g (e w)) : ℂ) + z₁ (g (e w)) * Complex.I
   have hAb {w : ℂ} (hw : r ≤ ‖w - 0‖ ∧ ‖w - 0‖ ≤ b) : e w ∈ closedBall 0 b := by
     simpa using hw.2
-  have hA0 {w : ℂ} (hw : r ≤ ‖w - 0‖ ∧ ‖w - 0‖ ≤ b) : e w ≠ 0 := by
-    intro h
-    have h1 := hw.1
-    rw [sub_zero, ← e.norm_map, h, norm_zero] at h1
-    linarith
+  have hAr {w : ℂ} (hw : r ≤ ‖w - 0‖ ∧ ‖w - 0‖ ≤ b) : r ≤ ‖e w‖ := by
+    simpa using hw.1
   have hcomp {w : ℂ} (hw : r ≤ ‖w - 0‖ ∧ ‖w - 0‖ ≤ b) {φ : M → ℝ} {n : WithTop ℕ∞} (hn : n ≤ 2)
       (hφ : ContMDiffAt I 𝓘(ℝ) n φ (g (e w))) : ContDiffAt ℝ n (fun w ↦ φ (g (e w))) w :=
     contMDiffAt_iff_contDiffAt.1 (hφ.comp w (((hg₂ _ (hAb hw)).of_le hn).comp w
       (e.toContinuousLinearEquiv.contDiff.contMDiff w)))
   have hnorm {w : ℂ} (hw : r ≤ ‖w - 0‖ ∧ ‖w - 0‖ ≤ b) : Complex.normSq (f w) = 1 := by
-    simp only [f, Complex.normSq_add_mul_I, hz _ (hAb hw) (hA0 hw)]
+    simp only [f, Complex.normSq_add_mul_I, hz _ (hAb hw) (hAr hw)]
   have hcirc {s : ℝ} (hs : 0 ≤ s) (θ : ℝ) : ‖e (circleMap 0 s θ)‖ = s := by
     rw [e.norm_map, norm_circleMap_zero, abs_of_nonneg hs]
   refine setIntegral_annulus_fderiv_mul_phaseForm_sub_eq_neg_two_pi_mul_degree hr.le hrb
     (fun w hw ↦ hcomp hw one_le_two hψ.contMDiffAt) (fun w hw ↦ ?_) (fun w hw ↦ ?_)
     (fun θ ↦ hψr _ (by simp [hcirc hr.le])) (fun θ ↦ ?_) d fun ζ ↦ ?_
   · exact (Complex.ofRealCLM.contDiff.contDiffAt.comp w
-      (hcomp hw le_rfl (hz₀ _ (hAb hw) (hA0 hw)))).add
+      (hcomp hw le_rfl (hz₀ _ (hAb hw) (hAr hw)))).add
       ((Complex.ofRealCLM.contDiff.contDiffAt.comp w
-        (hcomp hw le_rfl (hz₁ _ (hAb hw) (hA0 hw)))).mul contDiffAt_const)
+        (hcomp hw le_rfl (hz₁ _ (hAb hw) (hAr hw)))).mul contDiffAt_const)
   · intro h
     simpa [h] using hnorm hw
   · -- The outer circle lies outside the support of `ψ`, by injectivity of `g`.
@@ -252,7 +254,7 @@ private theorem eventually_eq_of_mem_image_ball {U : Opens (EuclideanSpace ℝ (
 omit [FiniteDimensional ℝ E] [IsManifold I 2 M] in
 /-- A function supported in `g (ball 0 b)` and equal to `1` on `g (closedBall 0 r)`, for `r > 0`
 and `g` an open embedding of an open set containing `closedBall 0 b`, forces `r < b`. -/
-private theorem lt_of_forall_mem_closedBall_eq_one {U : Opens (EuclideanSpace ℝ (Fin 2))}
+theorem lt_of_forall_mem_closedBall_eq_one {U : Opens (EuclideanSpace ℝ (Fin 2))}
     {g : EuclideanSpace ℝ (Fin 2) → M}
     (hg : IsOpenEmbedding (g ∘ ((↑) : U → EuclideanSpace ℝ (Fin 2)))) {r b : ℝ} (hr : 0 < r)
     (hbU : closedBall (0 : EuclideanSpace ℝ (Fin 2)) b ⊆ U) {ψ : M → ℝ}
@@ -303,19 +305,19 @@ theorem eventually_eq_one_of_cutoff {U : Opens (EuclideanSpace ℝ (Fin 2))}
 
 omit [FiniteDimensional ℝ E] [IsManifold I 2 M] in
 /-- For a cutoff `ψ` as in `TauCeti.eventually_eq_of_mem_ball_of_cutoff`, every point is one where
-`ψ` is locally constant, or a point `g x` with `x ∈ closedBall 0 b \ {0}`. -/
+`ψ` is locally constant, or a point `g x` with `x ∈ closedBall 0 b` and `r ≤ ‖x‖`. -/
 theorem eventually_eq_or_exists_of_cutoff {U : Opens (EuclideanSpace ℝ (Fin 2))}
     {g : EuclideanSpace ℝ (Fin 2) → M}
     (hg : IsOpenEmbedding (g ∘ ((↑) : U → EuclideanSpace ℝ (Fin 2)))) {r b : ℝ} (hr : 0 < r)
     (hbU : closedBall (0 : EuclideanSpace ℝ (Fin 2)) b ⊆ U) {ψ : M → ℝ}
     (hψr : ∀ x ∈ closedBall 0 r, ψ (g x) = 1) (hψb : tsupport ψ ⊆ g '' ball 0 b) (y : M) :
     (∀ᶠ y' in 𝓝 y, ψ y' = ψ y) ∨
-      ∃ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) b, x ≠ 0 ∧ g x = y := by
+      ∃ x ∈ closedBall (0 : EuclideanSpace ℝ (Fin 2)) b, r ≤ ‖x‖ ∧ g x = y := by
   by_cases hy : y ∈ tsupport ψ
   · obtain ⟨x, hx, rfl⟩ := hψb hy
     by_cases hxr : x ∈ ball (0 : EuclideanSpace ℝ (Fin 2)) r
     · exact .inl (eventually_eq_of_mem_ball_of_cutoff hg hr hbU hψr hψb hxr)
-    · exact .inr ⟨x, ball_subset_closedBall hx, fun hx0 ↦ hxr (hx0 ▸ mem_ball_self hr), rfl⟩
+    · exact .inr ⟨x, ball_subset_closedBall hx, by simpa using hxr, rfl⟩
   · refine .inl ?_
     filter_upwards [notMem_tsupport_iff_eventuallyEq.mp hy] with y' hy'
     simp [hy', image_eq_zero_of_notMem_tsupport hy]
@@ -333,8 +335,8 @@ private theorem integralTopForm_wedge_angleForm_eq_setIntegral
       ContMDiffAt 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) I 2 g x)
     {ψ z₀ z₁ : M → ℝ} (hψ : ContMDiff I 𝓘(ℝ) 1 ψ) (hψr : ∀ x ∈ closedBall 0 r, ψ (g x) = 1)
     (hψb : tsupport ψ ⊆ g '' ball 0 b)
-    (hz₀ : ∀ x ∈ closedBall 0 b, x ≠ 0 → ContMDiffAt I 𝓘(ℝ) 2 z₀ (g x))
-    (hz₁ : ∀ x ∈ closedBall 0 b, x ≠ 0 → ContMDiffAt I 𝓘(ℝ) 2 z₁ (g x)) :
+    (hz₀ : ∀ x ∈ closedBall 0 b, r ≤ ‖x‖ → ContMDiffAt I 𝓘(ℝ) 2 z₀ (g x))
+    (hz₁ : ∀ x ∈ closedBall 0 b, r ≤ ‖x‖ → ContMDiffAt I 𝓘(ℝ) 2 z₁ (g x)) :
     integralTopForm o ((mextDeriv (RoughForm.ofFunction I ψ)).wedge fun x ↦
         z₀ x • mextDeriv (RoughForm.ofFunction I z₁) x -
           z₁ x • mextDeriv (RoughForm.ofFunction I z₀) x) =
@@ -348,15 +350,15 @@ private theorem integralTopForm_wedge_angleForm_eq_setIntegral
     z₀ x • mextDeriv (RoughForm.ofFunction I z₁) x - z₁ x • mextDeriv (RoughForm.ofFunction I z₀) x
   -- `β` is continuous with compact support in `g (closedBall 0 b)`, hence integrable.
   have hβc : IsSmoothForm I 0 β := isSmoothForm_mextDeriv_ofFunction_wedge hψ fun y ↦
-    (eventually_eq_or_exists_of_cutoff hg hr hbU hψr hψb y).imp id fun ⟨x, hx, hx0, hxy⟩ ↦
-      hxy ▸ contMDiffAt_smul_mextDeriv_sub_smul_mextDeriv (hz₀ x hx hx0) (hz₁ x hx hx0)
+    (eventually_eq_or_exists_of_cutoff hg hr hbU hψr hψb y).imp id fun ⟨x, hx, hxr, hxy⟩ ↦
+      hxy ▸ contMDiffAt_smul_mextDeriv_sub_smul_mextDeriv (hz₀ x hx hxr) (hz₁ x hx hxr)
   have htsβ : _root_.tsupport (α := E [⋀^Fin 2]→L[ℝ] ℝ) β ⊆ tsupport ψ :=
     tsupport_mextDeriv_ofFunction_wedge_subset ψ _
   have hsupp : _root_.tsupport (α := E [⋀^Fin 2]→L[ℝ] ℝ) β ⊆ g '' closedBall 0 b :=
     htsβ.trans (hψb.trans (image_mono ball_subset_closedBall))
   have hβi : IntegrableTopForm β := hβc.integrableTopForm
-    (((isCompact_closedBall 0 b).image_of_continuousOn fun x hx ↦
-      (hg₂ x hx).continuousAt.continuousWithinAt).of_isClosed_subset (isClosed_tsupport _) hsupp)
+    (HasCompactSupport.of_tsupport_subset_image (isCompact_closedBall 0 b)
+      (fun x hx ↦ (hg₂ x hx).continuousAt.continuousWithinAt) hsupp).isCompact
     (Module.finBasisOfFinrankEq ℝ E (by simpa using o.card_eq.symm))
   -- Move the integral to the plane, and then to `ℂ`.
   rw [integralTopForm_eq_setIntegral_mpullback o isClosed_closedBall hbU hg ho hβi hsupp,
@@ -367,8 +369,9 @@ private theorem integralTopForm_wedge_angleForm_eq_setIntegral
 /-- **The cutoff integral of an angle form around a puncture.** Let `o` orient a surface `M`,
 and let `g : ℝ² → M` be an open embedding on an open set `U` containing `closedBall 0 b`, which
 preserves orientation on `U` and is `C²` on `closedBall 0 b`. Let `z₀, z₁` be functions which are
-`C²` with `z₀² + z₁² = 1` on `g (closedBall 0 b \ {0})`, and let `ψ` be a `C¹` function supported
-in `g (ball 0 b)` and equal to `1` on `g (closedBall 0 r)`, for some `r > 0`. Then the integral of
+`C²` with `z₀² + z₁² = 1` on the image `g {x | r ≤ ‖x‖ ≤ b}` of an annulus, and let `ψ` be a `C¹`
+function supported in `g (ball 0 b)` and equal to `1` on `g (closedBall 0 r)`, for some `r > 0`.
+Then the integral of
 `dψ ∧ (z₀ dz₁ - z₁ dz₀)` is `-2π` times the degree of the loop
 `d ζ = z₀ (g (r ζ)) + i z₁ (g (r ζ))` of directions of `z` along the circle of radius `r`, where
 `ℂ` is identified with `ℝ²` by `Complex.orthonormalBasisOneI`. -/
@@ -383,9 +386,9 @@ theorem integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_two_pi_mul_degree
       ContMDiffAt 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) I 2 g x)
     {ψ z₀ z₁ : M → ℝ} (hψ : ContMDiff I 𝓘(ℝ) 1 ψ) (hψr : ∀ x ∈ closedBall 0 r, ψ (g x) = 1)
     (hψb : tsupport ψ ⊆ g '' ball 0 b)
-    (hz₀ : ∀ x ∈ closedBall 0 b, x ≠ 0 → ContMDiffAt I 𝓘(ℝ) 2 z₀ (g x))
-    (hz₁ : ∀ x ∈ closedBall 0 b, x ≠ 0 → ContMDiffAt I 𝓘(ℝ) 2 z₁ (g x))
-    (hz : ∀ x ∈ closedBall 0 b, x ≠ 0 → z₀ (g x) ^ 2 + z₁ (g x) ^ 2 = 1)
+    (hz₀ : ∀ x ∈ closedBall 0 b, r ≤ ‖x‖ → ContMDiffAt I 𝓘(ℝ) 2 z₀ (g x))
+    (hz₁ : ∀ x ∈ closedBall 0 b, r ≤ ‖x‖ → ContMDiffAt I 𝓘(ℝ) 2 z₁ (g x))
+    (hz : ∀ x ∈ closedBall 0 b, r ≤ ‖x‖ → z₀ (g x) ^ 2 + z₁ (g x) ^ 2 = 1)
     (d : C(Circle, Circle)) (hd : ∀ ζ : Circle,
       (d ζ : ℂ) = z₀ (g (Complex.orthonormalBasisOneI.repr (r * ζ))) +
         z₁ (g (Complex.orthonormalBasisOneI.repr (r * ζ))) * Complex.I) :
@@ -415,16 +418,12 @@ theorem integralTopForm_mextDeriv_ofFunction_wedge_eq_neg_two_pi_mul_degree
     (fun w hw ↦ by simpa using hw.2) hvan]
   -- On the annulus it is the integrand of the cutoff integral of the phase form of `z ∘ g`.
   have hAb {w : ℂ} (hw : w ∈ A) : e w ∈ closedBall 0 b := by simpa using hw.2
-  have hA0 {w : ℂ} (hw : w ∈ A) : e w ≠ 0 := by
-    intro h
-    have h1 := hw.1
-    rw [sub_zero, ← e.norm_map, h, norm_zero] at h1
-    linarith
+  have hAr {w : ℂ} (hw : w ∈ A) : r ≤ ‖e w‖ := by simpa using hw.1
   have hAm : MeasurableSet A :=
     (measurableSet_le measurable_const (measurable_id.sub_const 0).norm).inter
       (measurableSet_le (measurable_id.sub_const 0).norm measurable_const)
   have hpt (w : ℂ) (hw : w ∈ A) := mpullback_wedge_angleForm_apply (hg₂ _ (hAb hw))
-    hψ.contMDiffAt (hz₀ _ (hAb hw) (hA0 hw)) (hz₁ _ (hAb hw) (hA0 hw)) (hz _ (hAb hw) (hA0 hw))
+    hψ.contMDiffAt (hz₀ _ (hAb hw) (hAr hw)) (hz₁ _ (hAb hw) (hAr hw)) (hz _ (hAb hw) (hAr hw))
   refine (setIntegral_congr_fun hAm hpt).trans ?_
   exact setIntegral_annulus_angleForm_eq (fun x hx y hy h ↦ congrArg Subtype.val
       (hg.injective (a₁ := ⟨x, hbU hx⟩) (a₂ := ⟨y, hbU hy⟩) h)) hg₂ hr

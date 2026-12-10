@@ -75,7 +75,8 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
 * `TauCeti.pow_eq_sum_stirlingSecond_mul_descPochhammer_eval`: in any ring, `x ^ m` is
   the sum of the falling factorials of degree `j` at `x` weighted by the Stirling numbers of the
   second kind `S(m, j)`.
-* `TauCeti.ascPochhammer_add_eval`: `(x)ₖ₊ₘ = (x)ₖ (x + k)ₘ`, and
+* `TauCeti.ascPochhammer_add_eval`: `(x)ₖ₊ₘ = (x)ₖ (x + k)ₘ`, with
+  `TauCeti.ascPochhammer_eval_ne_zero_of_le`: `(x)ₙ ≠ 0` implies `(x)ₖ ≠ 0` for `k ≤ n`, and
   `TauCeti.ascPochhammer_succ_eval_left`: `(x)ₙ₊₁ = x (x + 1)ₙ`.
 * `TauCeti.ascPochhammer_eval_eq_prod_range`: `(x)ₙ = x (x + 1) ⋯ (x + n - 1)` as a product over
   `Finset.range n`.
@@ -98,7 +99,8 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
 * `TauCeti.sum_neg_one_pow_mul_choose_ascPochhammer`: the Chu–Vandermonde identity
   `∑ₖ (−1)ᵏ C(n, k) (b)ₖ (c + k)ₙ₋ₖ = (c − b)ₙ`, from Mathlib's `Ring.descPochhammer_smeval_add`.
 * `TauCeti.ascPochhammer_eval_ne_zero`: over a domain, the rising factorial `(c)ₖ` does not
-  vanish when `c` is not a nonpositive integer.
+  vanish when `c` is not a nonpositive integer, and
+  `TauCeti.ascPochhammer_eval_one_sub_ne_zero`: `(1 − x)ₖ` does not vanish when `x ∉ {1, …, k}`.
 * `TauCeti.descPochhammer_eval_ne_zero`: over a domain, the falling factorial does not vanish at
   a point that is not a natural number.
 * `TauCeti.sum_choose_mul_descPochhammer_eval`: the Chu–Vandermonde identity
@@ -423,6 +425,13 @@ theorem ascPochhammer_eval_ne_zero {R : Type*} [Ring R] [IsDomain R] {c : R}
   rintro ⟨m, -, hm⟩
   exact hc m (by rw [hm, neg_neg])
 
+/-- The Pochhammer symbol `(1 - x)ₖ` does not vanish when `x ∉ {1, …, k}`. -/
+theorem ascPochhammer_eval_one_sub_ne_zero {R : Type*} [Ring R] [IsDomain R] {x : R} {k : ℕ}
+    (hx : ∀ j < k, x ≠ j + 1) : (ascPochhammer R k).eval (1 - x) ≠ 0 := by
+  rw [Ne, ascPochhammer_eval_eq_zero_iff]
+  rintro ⟨j, hj, hjx⟩
+  exact hx j hj (by rw [hjx]; abel)
+
 /-- The falling factorial `c (c - 1) ⋯ (c - k + 1)` does not vanish when `c` is not a natural
 number. -/
 theorem descPochhammer_eval_ne_zero {R : Type*} [Ring R] [IsDomain R] {c : R}
@@ -460,6 +469,13 @@ theorem ascPochhammer_add_eval [Semiring R] (x : R) (k m : ℕ) :
   | succ m ih =>
     rw [← add_assoc, ascPochhammer_succ_eval, ih, ascPochhammer_succ_eval, mul_assoc,
       Nat.cast_add, add_assoc]
+
+/-- If `(x)ₙ ≠ 0`, then `(x)ₖ ≠ 0` for every `k ≤ n`, since `(x)ₙ = (x)ₖ (x + k)ₙ₋ₖ`. -/
+theorem ascPochhammer_eval_ne_zero_of_le [Semiring R] {x : R} {k n : ℕ} (hkn : k ≤ n)
+    (h : (ascPochhammer R n).eval x ≠ 0) : (ascPochhammer R k).eval x ≠ 0 := by
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le hkn
+  rw [ascPochhammer_add_eval] at h
+  exact left_ne_zero_of_mul h
 
 /-- `(x)ₙ₊₁ = x (x + 1)ₙ`: the rising factorial with its first factor split off, the
 counterpart of Mathlib's `ascPochhammer_succ_eval`, which splits off the last one. -/

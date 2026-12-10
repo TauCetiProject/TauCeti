@@ -10,8 +10,10 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
+import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
+import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Group.Arithmetic
 
 /-!
@@ -83,9 +85,15 @@ disjoint, each of `dt / t`-measure `|μ| log b`. Integrating over them compares 
 function that dominates its `j`-th term on the `j`-th interval: the sum of the sequence is at most
 `(|μ| log b)⁻¹` times the integral (`TauCeti.ofReal_mul_tsum_le_lintegral_multHaar`), and likewise
 for `ℓ^q` and `L^q(dt / t)` norms (`TauCeti.ofReal_rpow_mul_eLpNorm_count_le_eLpNorm_multHaar`).
+Conversely a function that is a.e. strongly measurable on the union of the intervals and is
+dominated on the `j`-th interval by the `j`-th term of a sequence has `L^q(dt / t)` norm on their
+union at most `(|μ| log b) ^ (1 / q)` times the `ℓ^q` norm of the sequence
+(`TauCeti.eLpNorm_multHaar_restrict_iUnion_le_ofReal_rpow_mul_eLpNorm_count`).
 The intervals with `j ∈ ℤ` give the same comparison for two-sided sequences
 (`TauCeti.ofReal_mul_tsum_int_le_lintegral_multHaar`). This is how dyadic sums are bounded by
-integrals against `dt / t`.
+integrals against `dt / t`. The intervals `[e ^ n, e ^ (n + 1))` have mass one, so `t ↦ ⌊log t⌋`
+sends `dt / t` to the counting measure on `ℤ` (`TauCeti.measurePreserving_floor_log`), and a
+function of `⌊log t⌋` is strongly measurable (`TauCeti.stronglyMeasurable_comp_floor_log`).
 -/
 
 public section
@@ -358,6 +366,16 @@ theorem eLpNorm_rpow_mul_comp_mul_left_multHaar (f : ℝ → ℝ) {c : ℝ} (hc 
     eLpNorm_comp_mul_left_multHaar (fun s ↦ s ^ a * f s) hc,
     Real.eNorm_of_nonneg (Real.rpow_nonneg hc.le _)]
 
+/-- Inverting the variable negates the exponent in a power-weighted `Lᵖ(dt / t)` norm. -/
+theorem eLpNorm_rpow_mul_comp_inv_multHaar (f : ℝ → ℝ) :
+    eLpNorm (fun t ↦ t ^ a * f t⁻¹) p multHaar =
+      eLpNorm (fun t ↦ t ^ (-a) * f t) p multHaar := by
+  have h : (fun t ↦ t ^ a * f t⁻¹) =ᵐ[multHaar]
+      (fun t ↦ t ^ (-a) * f t) ∘ Inv.inv := by
+    filter_upwards [ae_pos_multHaar] with t ht
+    simp [Real.inv_rpow ht.le, Real.rpow_neg ht.le]
+  rw [eLpNorm_congr_ae h, ← measurableEmbedding_inv.eLpNorm_map_measure, map_multHaar_inv]
+
 /-- For `p ≠ 0`, the power-weighted norm of `g` vanishes exactly when `g` vanishes almost
 everywhere for `dt / t`. -/
 theorem eLpNorm_rpow_mul_norm_eq_zero_iff_multHaar (hp : p ≠ 0) :
@@ -564,6 +582,41 @@ theorem ofReal_rpow_mul_eLpNorm_count_le_eLpNorm_multHaar {b c μ : ℝ} {q : �
       (inv_nonneg.2 hr.le)
     simp only [eNorm_eq_self]
     exact ENNReal.rpow_le_rpow (h j r hr') hr.le
+
+/-- The converse of `ofReal_rpow_mul_eLpNorm_count_le_eLpNorm_multHaar`: for `1 ≤ b` and
+`0 < c`, if `f` is a.e. strongly measurable on the union of the intervals
+`[c b ^ (μ j), c b ^ (μ j + |μ|))`, `j ∈ ℕ`, and `‖f‖ ≤ g j` on the `j`-th interval, then the
+`L^q(dt / t)` norm of `f` on their union is at most `(|μ| log b) ^ (1 / q)` times the `ℓ^q` norm
+of `g`, written as its `L^q` seminorm for the counting measure. This is
+`MeasureTheory.eLpNorm_restrict_iUnion_le_rpow_mul_eLpNorm_count` for these intervals. -/
+theorem eLpNorm_multHaar_restrict_iUnion_le_ofReal_rpow_mul_eLpNorm_count {b c μ : ℝ}
+    {q : ℝ≥0∞} (hb : 1 ≤ b) (hc : 0 < c) {ε : Type*} [TopologicalSpace ε] [ENorm ε]
+    {f : ℝ → ε}
+    (hf : AEStronglyMeasurable f
+      (multHaar.restrict (⋃ j : ℕ, Ico (c * b ^ (μ * j)) (c * b ^ (μ * j + |μ|)))))
+    {g : ℕ → ℝ≥0∞} (h : ∀ j : ℕ, ∀ r ∈ Ico (c * b ^ (μ * j)) (c * b ^ (μ * j + |μ|)),
+      ‖f r‖ₑ ≤ g j) :
+    eLpNorm f q (multHaar.restrict (⋃ j : ℕ, Ico (c * b ^ (μ * j)) (c * b ^ (μ * j + |μ|)))) ≤
+      ENNReal.ofReal (|μ| * Real.log b) ^ q.toReal⁻¹ * eLpNorm g q count :=
+  eLpNorm_restrict_iUnion_le_rpow_mul_eLpNorm_count (fun _ ↦ measurableSet_Ico)
+    (fun _ ↦ (multHaar_Ico_mul_rpow hb hc _ μ).le) hf h
+
+/-- The map `t ↦ ⌊log t⌋` sends `dt / t` to the counting measure on `ℤ`: the intervals
+`[e ^ n, e ^ (n + 1))` have mass one. -/
+theorem measurePreserving_floor_log :
+    MeasurePreserving (fun t : ℝ ↦ ⌊Real.log t⌋) multHaar Measure.count := by
+  refine ⟨Real.measurable_log.floor, ?_⟩
+  rw [← map_volume_exp, Measure.map_map Real.measurable_log.floor Real.measurable_exp]
+  simp only [Function.comp_def, Real.log_exp]
+  refine Measure.ext_of_singleton fun n ↦ ?_
+  rw [Measure.map_apply Int.measurable_floor (measurableSet_singleton n),
+    Int.preimage_floor_singleton, Real.volume_Ico, Measure.count_singleton, add_sub_cancel_left,
+    ENNReal.ofReal_one]
+
+/-- A function of `⌊log t⌋` with values in a topological space is strongly measurable. -/
+theorem stronglyMeasurable_comp_floor_log {β : Type*} [TopologicalSpace β] (v : ℤ → β) :
+    StronglyMeasurable fun t : ℝ ↦ v ⌊Real.log t⌋ :=
+  StronglyMeasurable.of_discrete.comp_measurable Real.measurable_log.floor
 
 end GeometricIntervals
 

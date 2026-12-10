@@ -76,15 +76,8 @@ private theorem norm_sum_filter_Ioc_expTwoPiI_le (M N : ℕ) {n n' : ℕ} (hn : 
       ring_nf
   have hlen : ((min (2 * M) (min (N / n) (N / n')) - M : ℕ) : ℝ) ≤ M := by
     exact_mod_cast (by omega : min (2 * M) (min (N / n) (N / n')) - M ≤ M)
-  rw [hI]
-  refine (norm_sum_Ioc_expTwoPiI_le _ _ _).trans ?_
-  rw [hdist]
-  split_ifs with h0
-  · exact hlen
-  · have hpos : 0 < distInt (Nat.dist n n' * α) := lt_of_le_of_ne (distInt_nonneg _) (Ne.symm h0)
-    refine min_le_min hlen ?_
-    rw [one_div, mul_inv]
-    exact mul_le_of_le_one_left (inv_nonneg.2 hpos.le) (by norm_num)
+  rw [hI, ← hdist]
+  exact norm_sum_Ioc_expTwoPiI_le_ite_min_inv_distInt hlen _
 
 /-- For `M ≤ m`, the inner sum over `n ≤ N / m` is the sum over `n ≤ N / M` cut off at
 `mn ≤ N`. -/

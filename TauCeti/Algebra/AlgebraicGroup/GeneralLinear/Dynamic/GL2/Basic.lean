@@ -61,11 +61,11 @@ section Coordinate
 /-- The bialgebra morphism representing the standard cocharacter `t ↦ diag(t, 1)`. -/
 noncomputable def dynamicCocharacter :
     coordinateHopfAlgebra R 2 →ₐc[R] LaurentPolynomial R :=
-  weightCocharacter (R := R) Borel.weights
+  weightCocharacter (R := R) (UpperTriangular.weights 2)
 
 /-- The standard dynamic cocharacter is the weight cocharacter for weights `(1, 0)`. -/
 theorem dynamicCocharacter_eq_weightCocharacter :
-    dynamicCocharacter (R := R) = weightCocharacter (R := R) Borel.weights := by
+    dynamicCocharacter (R := R) = weightCocharacter (R := R) (UpperTriangular.weights 2) := by
   rfl
 
 end Coordinate
@@ -113,15 +113,15 @@ theorem pointsMulEquiv_limit_dynamicCocharacter
         ⟨GL2Borel.mk a d b, GL2Borel.mk_mem a d b⟩ := Subtype.ext hmatrix
     rw [hB, GL2Borel.diag_mk]
   have hnormalized : ∀ hg' : g ∈ Cocharacter.parabolic A
-      (weightCocharacter (R := R) Borel.weights),
+      (weightCocharacter (R := R) (UpperTriangular.weights 2)),
       pointsMulEquiv 2
-          (Cocharacter.limit A (weightCocharacter (R := R) Borel.weights) ⟨g, hg'⟩) =
+          (Cocharacter.limit A (weightCocharacter (R := R) (UpperTriangular.weights 2)) ⟨g, hg'⟩) =
         ((GL2Borel.torusHom
             (GL2Borel.diag ⟨pointsMulEquiv 2 g, hb⟩) : GL2Borel A) : GL (Fin 2) A) := by
     intro hg'
     apply Matrix.GeneralLinearGroup.ext
     intro i j
-    rw [pointsMulEquiv_limit_weightCocharacter_apply Borel.weights g hg' i j]
+    rw [pointsMulEquiv_limit_weightCocharacter_apply (UpperTriangular.weights 2) g hg' i j]
     rw [GL2Borel.coe_torusHom, hdiag]
     fin_cases i <;> fin_cases j <;>
       simp [hmatrix, GL2Borel.coe_mk]

@@ -361,16 +361,9 @@ private theorem mdifferentiableAt_section_fiberEquiv (h2 : 2 ≤ n)
       ((f.normalComplexStructure hn J hdim hJ).fiberEquiv y (ν y))) x := by
   let := f.normalSpaceFiberBundle hn hdim
   let := f.normalSpaceVectorBundle hn hdim
-  have hJN := ((f.contMDiff_normalComplexStructureAt_hom_bundle (m := 1) hn J
+  have hJN := ((f.contMDiff_normalComplexStructure (m := 1) hn J
     (by rw [one_add_one_eq_two]; exact h2) hdim hJ) x).mdifferentiableAt one_ne_zero
-  -- `J_N` as a section of the endomorphism bundle, read as the normal complex structures.
-  have hJN' : MDifferentiableAt I (I.prod 𝓘(ℝ, P →L[ℝ] P))
-      (fun b ↦ TotalSpace.mk' (P →L[ℝ] P)
-        (E := fun b ↦ f.isImmersion.NormalSpace b hn →L[ℝ] f.isImmersion.NormalSpace b hn) b
-        (f.normalComplexStructure hn J hdim hJ b)) x := by
-    convert hJN using 3 with b
-    exact ContinuousLinearMap.ext fun w ↦ normalComplexStructure_apply f hn J hdim hJ b w
-  exact (f.normalComplexStructure hn J hdim hJ).mdifferentiableAt_section_fiberEquiv G hJN' hν
+  exact (f.normalComplexStructure hn J hdim hJ).mdifferentiableAt_section_fiberEquiv G hJN hν
 
 omit [I'.Boundaryless] in
 /-- A section of the complex normal bundle that is differentiable at `x` has a chart lift that is

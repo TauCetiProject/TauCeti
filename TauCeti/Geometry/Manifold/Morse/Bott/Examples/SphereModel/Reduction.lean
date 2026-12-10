@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.ModuleCat.HomotopyEquiv
 public import TauCeti.Geometry.Manifold.Morse.Bott.Examples.SphereModel.Basic
 public import TauCeti.Geometry.Manifold.Morse.Bott.Reduction
 
@@ -108,10 +109,9 @@ contraction of ungraded endomorphisms; for graded chains and contractions it is 
 equivalence `TauCeti.BottChainData.fourComponentSphereReductionHomotopyEquiv`. -/
 noncomputable def fourComponentSphereReduction :
     LinearSpecialContraction B.differential (fourComponentSphere R).differential :=
-  (B.reduction c B.emitValue
-    (B.pushforward_eq_zero_of_emitValue_le (B.receive_or_emit_eq_zero hreceive hemit))).copy
-    _ _ _ rfl (by rw [B.transfer_eq_fourComponentSphere c hrank hdim hreceive hemit hcomp])
-    rfl rfl rfl
+  B.reductionOfTransferEq c B.emitValue
+    (B.pushforward_eq_zero_of_emitValue_le (B.receive_or_emit_eq_zero hreceive hemit))
+    (B.transfer_eq_fourComponentSphere c hrank hdim hreceive hemit hcomp)
 
 /-- The inclusion of the reduction of the four-component sphere is `i - h X i`. -/
 @[simp]
@@ -119,8 +119,8 @@ theorem fourComponentSphereReduction_incl :
     (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).incl =
       (B.diagonalContraction c).incl - (B.diagonalContraction c).homotopy ∘ₗ
         (B.diagonalContraction c).perturbationSeries B.trajectoryDifferential ∘ₗ
-          (B.diagonalContraction c).incl :=
-  by rw [fourComponentSphereReduction, LinearSpecialContraction.copy_incl, reduction_incl]
+          (B.diagonalContraction c).incl := by
+  rw [fourComponentSphereReduction, reductionOfTransferEq_incl, reduction_incl]
 
 /-- The projection of the reduction of the four-component sphere is `p - p X h`. -/
 @[simp]
@@ -128,8 +128,8 @@ theorem fourComponentSphereReduction_proj :
     (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).proj =
       (B.diagonalContraction c).proj - (B.diagonalContraction c).proj ∘ₗ
         (B.diagonalContraction c).perturbationSeries B.trajectoryDifferential ∘ₗ
-          (B.diagonalContraction c).homotopy :=
-  by rw [fourComponentSphereReduction, LinearSpecialContraction.copy_proj, reduction_proj]
+          (B.diagonalContraction c).homotopy := by
+  rw [fourComponentSphereReduction, reductionOfTransferEq_proj, reduction_proj]
 
 /-- The homotopy of the reduction of the four-component sphere is `h - h X h`. -/
 @[simp]
@@ -137,8 +137,8 @@ theorem fourComponentSphereReduction_homotopy :
     (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).homotopy =
       (B.diagonalContraction c).homotopy - (B.diagonalContraction c).homotopy ∘ₗ
         (B.diagonalContraction c).perturbationSeries B.trajectoryDifferential ∘ₗ
-          (B.diagonalContraction c).homotopy :=
-  by rw [fourComponentSphereReduction, LinearSpecialContraction.copy_homotopy, reduction_homotopy]
+          (B.diagonalContraction c).homotopy := by
+  rw [fourComponentSphereReduction, reductionOfTransferEq_homotopy, reduction_homotopy]
 
 end TauCeti.BottChainData
 
@@ -180,21 +180,14 @@ chain complex of `B` is homotopy equivalent to the Bott complex
 `TauCeti.BottChainData.fourComponentSphereComplex` of the finite model. -/
 noncomputable def fourComponentSphereReductionHomotopyEquiv :
     HomotopyEquiv (B.chainComplex hboundary hpushforward) (fourComponentSphereComplex R) :=
-  (B.reductionHomotopyEquiv c B.emitValue
+  -- `fourComponentSphereComplex R` is the Bott chain complex of the finite model by definition
+  -- (`fourComponentSphereComplex_def`; it is `@[expose]`), so it is the target of
+  -- `reductionHomotopyEquivOfTransferEq`, and its chains are those of the finite model.
+  B.reductionHomotopyEquivOfTransferEq c B.emitValue
     (B.pushforward_eq_zero_of_emitValue_le (B.receive_or_emit_eq_zero hreceive hemit))
-    hboundary hpushforward hincl hproj hhomotopy).trans <|
-  HomotopyEquiv.ofIso <|
-    (B.transfer c).chainComplexIsoOfLinearEquiv (fourComponentSphere R)
-      (S := fun C ↦ coordinateGrading R (FourComponentSphereComponent.dim C))
-      (S' := fun C ↦ coordinateGrading R (FourComponentSphereComponent.dim C)) _ _ _ _
-      (LinearEquiv.refl R _)
-      (fun k ↦ by
-        ext x
-        simp [mem_totalDegree_iff, hrank])
-      (fun x ↦ by
-        rw [B.transfer_eq_fourComponentSphere c hrank hdim hreceive hemit hcomp,
-          LinearEquiv.refl_apply, LinearEquiv.refl_apply]) ≪≫
-    eqToIso (fourComponentSphereComplex_def (R := R)).symm
+    hboundary hpushforward hincl hproj hhomotopy
+    (B.transfer_eq_fourComponentSphere c hrank hdim hreceive hemit hcomp)
+    (fun C _ _ _ ↦ by simp) fourComponentSphere_pushforward_mem
 
 /-- The chain map from the Bott chain complex of `B` to the finite model is the projection of the
 reduction `TauCeti.BottChainData.fourComponentSphereReduction` on chains. -/
@@ -203,19 +196,9 @@ theorem fourComponentSphereReductionHomotopyEquiv_hom_f_apply (k : ℤ) (x : B.t
     (((B.fourComponentSphereReductionHomotopyEquiv c hrank hdim hreceive hemit hcomp hboundary
         hpushforward hincl hproj hhomotopy).hom.f k).hom x :
         (fourComponentSphereComplex R).X k).val =
-      (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).proj x.val := by
-  simp only [fourComponentSphereReductionHomotopyEquiv, HomotopyEquiv.trans_hom,
-    HomotopyEquiv.ofIso, Iso.trans_hom, eqToIso.hom, HomologicalComplex.comp_f,
-    HomologicalComplex.eqToHom_f, ModuleCat.hom_comp]
-  rw [fourComponentSphereReduction, LinearSpecialContraction.copy_proj,
-    ← B.reductionHomotopyEquiv_hom_f_apply c B.emitValue _ hboundary hpushforward hincl hproj
-      hhomotopy k x]
-  -- What remains is definitional, which `rw` cannot see through (the chains of the complexes
-  -- are only definitionally the total-degree submodules): the `eqToHom` factor comes from the
-  -- `rfl` equation `fourComponentSphereComplex_def`, so it is the identity on chains, and so is
-  -- the `LinearEquiv.refl` underlying the isomorphism.
-  exact (B.transfer c).chainComplexIsoOfLinearEquiv_hom_f_apply (fourComponentSphere R) _ _ _ _ _ _
-    _ k _
+      (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).proj x.val :=
+  B.reductionHomotopyEquivOfTransferEq_hom_f_apply c _ _ hboundary hpushforward hincl hproj
+    hhomotopy _ _ _ k x
 
 /-- The chain map from the finite model to the Bott chain complex of `B` is the inclusion of the
 reduction `TauCeti.BottChainData.fourComponentSphereReduction` on chains. -/
@@ -224,16 +207,9 @@ theorem fourComponentSphereReductionHomotopyEquiv_inv_f_apply (k : ℤ)
     (y : (fourComponentSphereComplex R).X k) :
     (((B.fourComponentSphereReductionHomotopyEquiv c hrank hdim hreceive hemit hcomp hboundary
         hpushforward hincl hproj hhomotopy).inv.f k).hom y : B.totalDegree S k).val =
-      (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).incl y.val := by
-  simp only [fourComponentSphereReductionHomotopyEquiv, HomotopyEquiv.trans_inv,
-    HomotopyEquiv.ofIso, Iso.trans_inv, eqToIso.inv, HomologicalComplex.comp_f,
-    HomologicalComplex.eqToHom_f, ModuleCat.hom_comp, LinearMap.comp_apply]
-  rw [fourComponentSphereReduction, LinearSpecialContraction.copy_incl]
-  -- As above, the `eqToHom` factor of the `rfl` equation `fourComponentSphereComplex_def` and the
-  -- `LinearEquiv.refl` underlying the isomorphism are the identity on chains by definition.
-  exact (B.reductionHomotopyEquiv_inv_f_apply c B.emitValue _ hboundary hpushforward hincl hproj
-    hhomotopy k _).trans (congrArg _ ((B.transfer c).chainComplexIsoOfLinearEquiv_inv_f_apply
-      (fourComponentSphere R) _ _ _ _ _ _ _ k _))
+      (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).incl y.val :=
+  B.reductionHomotopyEquivOfTransferEq_inv_f_apply c _ _ hboundary hpushforward hincl hproj
+    hhomotopy _ _ _ k y
 
 /-- **`H₂ = R` for the Bott chain complex of the four-component sphere**, through its homotopy
 equivalence with the finite model, in which the class of a cycle goes to its coefficient of
@@ -256,8 +232,7 @@ theorem fourComponentSphereReductionHomologyTwoEquiv_moduleCatKerHomologyClass
       (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).proj
         (z.val : B.totalDegree S 2).val highCircle 1 := by
   rw [fourComponentSphereReductionHomologyTwoEquiv, LinearEquiv.trans_apply,
-    Iso.toLinearEquiv_apply, HomotopyEquiv.toHomologyIso_hom,
-    HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
+    HomotopyEquiv.toHomologyIso_toLinearEquiv_moduleCatKerHomologyClass,
     fourComponentSphereHomologyTwoEquiv_moduleCatKerHomologyClass]
   exact congrFun (congrFun (B.fourComponentSphereReductionHomotopyEquiv_hom_f_apply c hrank hdim
     hreceive hemit hcomp hboundary hpushforward hincl hproj hhomotopy 2 z.val) highCircle) 1
@@ -285,8 +260,7 @@ theorem fourComponentSphereReductionHomologyZeroEquiv_moduleCatKerHomologyClass
         (B.fourComponentSphereReduction c hrank hdim hreceive hemit hcomp).proj
           (z.val : B.totalDegree S 0).val northPole 0 := by
   rw [fourComponentSphereReductionHomologyZeroEquiv, LinearEquiv.trans_apply,
-    Iso.toLinearEquiv_apply, HomotopyEquiv.toHomologyIso_hom,
-    HomologicalComplex.homologyMap_moduleCatKerHomologyClass,
+    HomotopyEquiv.toHomologyIso_toLinearEquiv_moduleCatKerHomologyClass,
     fourComponentSphereHomologyZeroEquiv_moduleCatKerHomologyClass]
   have h := B.fourComponentSphereReductionHomotopyEquiv_hom_f_apply c hrank hdim hreceive hemit
     hcomp hboundary hpushforward hincl hproj hhomotopy 0 z.val

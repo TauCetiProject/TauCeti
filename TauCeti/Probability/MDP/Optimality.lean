@@ -22,7 +22,8 @@ policy exists.
 
 ## Main results
 
-* `MDP.value_le_optimalValue`: every randomized stationary policy has value at most `V⋆`.
+* `MDP.value_le_optimalValue`: every randomized stationary policy has value at most `V⋆`, since
+  its value is at most its Bellman update (`MDP.value_le_bellman_value`).
 * `MDP.value_eq_optimalValue_of_isGreedy`: a deterministic policy greedy for `V⋆` attains `V⋆`,
   and `MDP.exists_value_ofDet_eq_optimalValue`: such a policy exists.
 * `MDP.value_ofDet_eq_optimalValue_iff_isGreedy_optimalValue`,
@@ -49,10 +50,8 @@ variable {S A : Type*} [MeasurableSpace S] [Countable S] [MeasurableSingletonCla
 /-- For `γ < 1`, the value of every randomized stationary policy is at most the optimal
 value. -/
 theorem value_le_optimalValue (hγ : γ < 1) (π : S → PMF A) (s : S) :
-    M.value γ π s ≤ M.optimalValue γ s := by
-  refine M.le_optimalValue_of_le_bellman hγ (fun s ↦ ?_) s
-  have h := M.bellmanEval_le_bellman γ π (M.value γ π) s
-  rwa [M.bellmanEval_value hγ π] at h
+    M.value γ π s ≤ M.optimalValue γ s :=
+  M.le_optimalValue_of_le_bellman hγ (M.value_le_bellman_value hγ π) s
 
 /-- For `γ < 1`, a deterministic stationary policy attains the optimal value if and only if it is
 greedy for the optimal value. -/

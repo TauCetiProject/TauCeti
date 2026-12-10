@@ -35,6 +35,8 @@ compatibility with composition characterizes the transport
 ## Main definitions and results
 
 * `TauCeti.localHomology R S k`: the relative singular homology `Hₖ(M, M ∖ S)`.
+* `TauCeti.localHomologyPointClass_coefficient_naturality`: the class of a point in local homology
+  is natural in the coefficients.
 * `TauCeti.localHomologyRestriction`: for `S ⊆ T`, the map `Hₖ(M, M ∖ T) ⟶ Hₖ(M, M ∖ S)`
   induced by the identity of `M`.
 * `TauCeti.localHomologyFunctor`: the groups `Hₖ(M, M ∖ S)` with these restrictions, as a
@@ -47,7 +49,10 @@ compatibility with composition characterizes the transport
   forward from subsets avoiding `x`
   (`TauCeti.singularHomologyToLocalHomology_map_subtypeVal_eq_zero_of_notMem`). For `x ∈ S` it
   factors through the local homology along `S`
-  (`TauCeti.singularHomologyToLocalHomology_eq_localHomologyRestriction`).
+  (`TauCeti.singularHomologyToLocalHomology_eq_localHomologyRestriction`). It sends the class of a
+  point `y` to its point class (`TauCeti.singularHomologyToLocalHomology_singularHomology₀Section`).
+* `TauCeti.localHomologyPointClass_eq_zero_of_notMem`: the point class of a point outside `S`
+  vanishes in `H₀(M, M ∖ S)`.
 * `TauCeti.singularHomologyπ_compl_univ_bijective`: the quotient map `Hₖ(M) → Hₖ(M, M ∖ M)` is
   bijective.
 * `TauCeti.localHomologySingletonLinearEquiv`: with coefficients `N ≃ₗ[Λ] Λ`, the local homology
@@ -135,6 +140,33 @@ lemma localHomologyPointClass_def (S : Set M) (x : M) :
     localHomologyPointClass R S x = singularHomology₀Section R (X := TopCat.of M) x ≫
       (TopPair.ofSubset (Sᶜ : Set (TopCat.of M))).singularHomologyπ R 0 := by rfl
 
+variable {R} in
+/-- **The class of a point in local homology is natural in the coefficients**: the map induced by
+a morphism of coefficients `ψ` sends the class of `x` in `H₀(M, M ∖ S; R)` with coefficient `r` to
+its class in `H₀(M, M ∖ S; R')` with coefficient `ψ r`. -/
+@[reassoc, elementwise]
+theorem localHomologyPointClass_coefficient_naturality {R' : A} (ψ : R ⟶ R') (S : Set M) (x : M) :
+    localHomologyPointClass R S x ≫
+        (TopPair.ofSubset (Sᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap ψ 0 =
+      ψ ≫ localHomologyPointClass R' S x := by
+  have h2 : (TopPair.ofSubset (Sᶜ : Set (TopCat.of M))).singularHomologyπ R 0 ≫
+      (TopPair.ofSubset (Sᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap ψ 0 =
+      HomologicalComplex.homologyMap
+        (((SSet.chainComplexFunctor A).map ψ).app (TopCat.toSSet.obj (TopCat.of M))) 0 ≫
+        (TopPair.ofSubset (Sᶜ : Set (TopCat.of M))).singularHomologyπ R' 0 :=
+    (SSetPair.homologyπ_coefficient_naturality _ ψ 0).symm
+  have h3 : singularHomology₀Section R (x : TopCat.of M) ≫ HomologicalComplex.homologyMap
+        (((SSet.chainComplexFunctor A).map ψ).app (TopCat.toSSet.obj (TopCat.of M))) 0 =
+      ψ ≫ singularHomology₀Section R' (x : TopCat.of M) := by
+    rw [singularHomology₀Section_def, singularHomology₀Section_def]
+    exact SSet.ιHomology₀_coefficient_naturality ψ _ _
+  rw [localHomologyPointClass_def, localHomologyPointClass_def]
+  -- The section and the quotient map are typed on objects that agree only up to unfolding, so
+  -- the composites are reassociated by unification rather than by `rw`.
+  refine (Category.assoc _ _ _).trans ?_
+  refine (congrArg (_ ≫ ·) h2).trans ?_
+  exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _) h3).trans (Category.assoc _ _ _))
+
 /-- The inverse of a rank-zero chart's homology coordinate is the actual relative point class. -/
 @[elementwise nosimp]
 lemma singularHomologyComplSingletonIsoOfFinrankEqZero_inv_eq_localHomologyPointClass
@@ -155,6 +187,14 @@ lemma singularHomologyComplSingletonIsoOfFinrankEqZero_inv_eq_localHomologyPoint
       rfl
     _ = _ := (singularHomology₀Section_comp_singularHomologyComplSingletonIsoOfChart_hom
       R φ hx).symm
+
+/-- The point class of a point outside `S` vanishes in the local homology along `S`: the point
+lies in the subspace `M ∖ S`. -/
+@[simp]
+lemma localHomologyPointClass_eq_zero_of_notMem {S : Set M} {y : M} (hy : y ∉ S) :
+    localHomologyPointClass R S y = 0 :=
+  (TopPair.ofSubset (Sᶜ : Set (TopCat.of M))).singularHomology₀Section_comp_singularHomologyπ R
+    ⟨y, hy⟩
 
 /-- The subspace `M ∖ M` of the pair `(M, M ∖ M)` is empty, so `Hₖ(M, M ∖ M)` is the singular
 homology of `M`. -/
@@ -273,6 +313,15 @@ theorem singularHomologyToLocalHomology_eq_singularHomologyπ (x : M) {k : ℕ}
   exact congrArg (fun φ ↦ ModuleCat.Hom.hom φ μ)
     (TopPair.singularHomologyπ_comp_singularHomologyMap_ofSubsetMap_id N
       (fun _ h ↦ absurd h (by simp)) k)
+
+/-- The local image at `x` of the class of a point `y` is the point class of `y` in the local
+homology at `x`; it vanishes for `y ≠ x` (`TauCeti.localHomologyPointClass_eq_zero_of_notMem`). -/
+@[simp]
+theorem singularHomologyToLocalHomology_singularHomology₀Section (x y : M) (a : N) :
+    singularHomologyToLocalHomology N x 0 (singularHomology₀Section N (X := TopCat.of M) y a) =
+      localHomologyPointClass N {x} y a :=
+  (singularHomologyToLocalHomology_eq_singularHomologyπ N x _).trans
+    (localHomologyPointClass_def_apply N {x} y a).symm
 
 private lemma homologyMap_subtypeVal_comp_singularHomologyπ_eq_zero {K : Set M} {x : M}
     (hx : x ∉ K) (k : ℕ) :

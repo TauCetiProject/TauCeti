@@ -66,9 +66,9 @@ theorem isCuspidalAt_convIndicator_residueLevel {R : Type*} [Semiring R] {x : σ
   have hred (Z) : q (u (ℓ Z)) =
       Pi.mulSingle x ((isIdempotentElem_diagonal_indicator_one T).radicalHom (ofAdd Z) * t) := by
     rw [← hℓ Z]
-    exact residuePi_eq_mulSingle_ofSplitPlace hw hc (coe_ofSplitPlace_integral _ _ _)
+    exact residuePi_ofSplitPlace hw hc (ℓ Z)
   have hker : (U : Subgroup _) = q.ker.map K.subtype := hUeq.trans residueLevel_bot_eq_map_ker
-  simp only [← coe_ofSplitPlace_integral]
+  simp only [← coe_ofSplitPlace]
   by_cases hg : g ∈ K
   · let g₀ : K := ⟨g, hg⟩
     refine (finsum_congr fun Z ↦ ?_).trans (hvan T hT hT' t (q g₀))

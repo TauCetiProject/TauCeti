@@ -134,6 +134,15 @@ theorem mapBound_iInf (φs : ι → L.BoundedFormulaInf ι α m) :
 
 end MapBoundEqs
 
+/-- Past a quantifier, relabelling along the cast `Fin m → Fin n` is relabelling along the cast
+`Fin (m + 1) → Fin (n + 1)`. -/
+theorem mapBound_cast_all {m n : ℕ} (h : m = n) (φ : L.BoundedFormulaInf ι α (m + 1)) :
+    mapBound (Fin.cast h) φ.all = (mapBound (Fin.cast (congrArg (· + 1) h)) φ).all := by
+  rw [mapBound_all]
+  congr 2
+  funext i
+  induction i using Fin.lastCases <;> simp
+
 /-- **Relabelling is realization along the slot map**: the relabelled formula is realized at `xs`
 exactly when the original is realized at `xs ∘ f`. -/
 @[simp]

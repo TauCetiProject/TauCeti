@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Card
+public import Mathlib.LinearAlgebra.Eigenspace.Charpoly
 public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 public import Mathlib.Order.Filter.Cofinite
 
@@ -17,8 +19,13 @@ scalars `μ : ι → R`, the eigenspace of `f` at `μ i` is zero for all but fin
 `ι = ℕ` this says that the eigenspaces at, say, the scalars `-n` vanish for all large `n`, which is
 the base case of downward inductions on weights.
 
+For `V` finite-dimensional over a field, the eigenvalues of an endomorphism of `V` are roots of
+its characteristic polynomial, so there are at most `dim V` of them.
+
 ## Main results
 
+* `Module.End.ncard_spectrum_le_finrank`: the spectrum of an endomorphism of a
+  finite-dimensional space has at most `dim V` elements.
 * `Module.End.eventually_cofinite_eigenspace_eq_bot`: along an injective family of scalars, the
   eigenspaces of `f` are cofinitely zero.
 -/
@@ -26,6 +33,16 @@ the base case of downward inductions on weights.
 public section
 
 namespace Module.End
+
+/-- **An endomorphism has at most `dim V` eigenvalues.** For `V` finite-dimensional over a field,
+the spectrum of an endomorphism consists of roots of its characteristic polynomial, which has
+degree `dim V`. -/
+theorem ncard_spectrum_le_finrank {K V : Type*} [Field K] [AddCommGroup V] [Module K V]
+    [FiniteDimensional K V] (f : End K V) : (spectrum K f).ncard ≤ finrank K V := by
+  refine (Set.ncard_le_ncard (fun μ hμ ↦ ?_) (f.charpoly.rootSet_finite K)).trans
+    ((f.charpoly.ncard_rootSet_le K).trans (LinearMap.charpoly_natDegree f).le)
+  exact (Polynomial.mem_rootSet_of_ne (LinearMap.charpoly_monic f).ne_zero).mpr
+    ((mem_spectrum_iff_isRoot_charpoly f μ).mp hμ)
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] [IsDomain R]
   [IsTorsionFree R M] [Module.Finite R M]

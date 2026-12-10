@@ -10,6 +10,7 @@ import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.Algebra.Module.Submodule.Union
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Submodule.Finrank
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 /-!
 # Elementary identities for Lie algebra weights
@@ -353,52 +354,22 @@ variable {K L M : Type*} [Field K] [LieRing L] [LieAlgebra K L]
 
 /-- **The components of a sum of weight vectors lie in every Lie submodule containing the sum.**
 If `∑ χ ∈ s, v χ` lies in `N`, where each `v χ` is a weight vector of weight `χ`, then so does
-each `v χ`. No finiteness is assumed. -/
+each `v χ`. No finiteness is assumed. This is the case of
+`Submodule.mem_of_sum_mem_iInf_eigenspace` for the action of `L`. -/
 theorem mem_of_sum_mem_weightSpace (N : LieSubmodule K L M) {s : Finset (L → K)}
     {v : (L → K) → M} (hv : ∀ χ ∈ s, v χ ∈ weightSpace M χ) (hN : ∑ χ ∈ s, v χ ∈ N)
-    {χ : L → K} (hχ : χ ∈ s) : v χ ∈ N := by
-  classical
-  induction s using Finset.induction_on generalizing v χ with
-  | empty => simp at hχ
-  | insert a s ha ih =>
-    have hva (x : L) : ⁅x, v a⁆ = a x • v a :=
-      (mem_weightSpace _ _).1 (hv a (Finset.mem_insert_self a s)) x
-    rw [Finset.sum_insert ha] at hN
-    have hs : ∀ ψ ∈ s, v ψ ∈ N := by
-      intro ψ hψ
-      obtain ⟨x, hx⟩ : ∃ x, ψ x ≠ a x := by
-        by_contra! h
-        exact ha (funext h ▸ hψ)
-      -- `x - a x` kills the `a`-component and scales the `φ`-component by `φ x - a x`.
-      have hsum : ∑ φ ∈ s, (φ x - a x) • v φ =
-          ⁅x, v a + ∑ φ ∈ s, v φ⁆ - a x • (v a + ∑ φ ∈ s, v φ) := by
-        have hvs : ∀ φ ∈ s, ⁅x, v φ⁆ = φ x • v φ := fun φ hφ ↦
-          (mem_weightSpace _ _).1 (hv φ (Finset.mem_insert_of_mem hφ)) x
-        rw [lie_add, lie_sum, Finset.sum_congr rfl hvs, hva, smul_add, Finset.smul_sum]
-        simp only [sub_smul, Finset.sum_sub_distrib]
-        abel
-      have hmem := ih (v := fun φ ↦ (φ x - a x) • v φ)
-        (fun φ hφ ↦ (weightSpace M φ).smul_mem _ (hv φ (Finset.mem_insert_of_mem hφ)))
-        (hsum ▸ N.sub_mem (N.lie_mem hN) (N.smul_mem _ hN)) hψ
-      exact (N.toSubmodule.smul_mem_iff (sub_ne_zero.2 hx)).1 hmem
-    rcases Finset.mem_insert.1 hχ with rfl | hχ
-    · simpa using N.sub_mem hN (N.sum_mem hs)
-    · exact hs χ hχ
+    {χ : L → K} (hχ : χ ∈ s) : v χ ∈ N :=
+  N.toSubmodule.mem_of_sum_mem_iInf_eigenspace (f := toEnd K L M) (fun _ _ hm ↦ N.lie_mem hm)
+    (g := id) (Set.injOn_id _) hv hN hχ
 
 /-- **A Lie submodule meets a sum of weight spaces in the sum of its own weight spaces.** This is
-the weight-space analogue of `Submodule.inf_iSup_genEigenspace`; no finiteness is assumed. -/
+the weight-space analogue of `Submodule.inf_iSup_genEigenspace`, and the case of
+`Submodule.inf_iSup_iInf_eigenspace` for the action of `L`; no finiteness is assumed. -/
 theorem inf_iSup_weightSpace (N : LieSubmodule K L M) :
     N ⊓ ⨆ χ : L → K, weightSpace M χ = ⨆ χ : L → K, N ⊓ weightSpace M χ := by
-  refine le_antisymm (fun m hm ↦ ?_) (iSup_le fun χ ↦ inf_le_inf_left N (le_iSup _ χ))
-  obtain ⟨hmN, hm⟩ := (LieSubmodule.mem_inf _ _ _).1 hm
-  rw [← LieSubmodule.mem_toSubmodule, LieSubmodule.iSup_toSubmodule,
-    Submodule.mem_iSup_iff_exists_finset] at hm
-  obtain ⟨s, hs⟩ := hm
-  obtain ⟨μ, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum _ _).1 hs
-  refine sum_mem fun χ hχ ↦ ?_
-  exact le_iSup (fun χ ↦ N ⊓ weightSpace M χ) χ
-    ((LieSubmodule.mem_inf _ _ _).2
-      ⟨N.mem_of_sum_mem_weightSpace (fun ψ _ ↦ (μ ψ).property) hmN hχ, (μ χ).property⟩)
+  rw [← LieSubmodule.toSubmodule_inj]
+  simp only [LieSubmodule.inf_toSubmodule, LieSubmodule.iSup_toSubmodule]
+  exact N.toSubmodule.inf_iSup_iInf_eigenspace (f := toEnd K L M) (fun _ _ hm ↦ N.lie_mem hm) id
 
 end LieSubmodule
 
@@ -467,8 +438,8 @@ theorem _root_.LinearMap.map_lie_eq_of_forall_mem_rootSpace {M : Type*} [LieRing
   have hle : (⊤ : Submodule K L) ≤
       LinearMap.eqLocus (f.comp (LieAlgebra.ad K L w)) ((LieAlgebra.ad K M (f w)).comp f) := by
     rw [← htop]
-    exact iSup_le fun χ₁ u hu ↦ LinearMap.map_lie_swap (hright χ₁ u hu w)
-  exact LinearMap.map_lie_swap (hle trivial)
+    exact iSup_le fun χ₁ u hu ↦ TauCeti.map_lie_swap (hright χ₁ u hu w)
+  exact TauCeti.map_lie_swap (hle trivial)
 
 omit [LieAlgebra.IsKilling K L] in
 /-- A linear map of `L` that squares to the identity on each root space is an involution. -/

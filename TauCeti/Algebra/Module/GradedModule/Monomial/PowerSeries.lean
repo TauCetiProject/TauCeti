@@ -40,7 +40,9 @@ completed counterpart of `TauCeti.isHomogeneous_monomialGradedPiece`.
 
 When only finitely many chains `U ^ k x` have degree `a`, a completed chain of degree `a` has only
 finitely many nonzero terms, so it is a polynomial chain read in the completion
-(`TauCeti.exists_mem_monomialGradedPiece_coe_eq`), and the degree-`a` component of a polynomial
+(`TauCeti.exists_mem_monomialGradedPiece_coe_eq`); reading coefficients as power series is then an
+equivalence between the polynomial and the completed chains of degree `a`
+(`TauCeti.monomialGradedPieceEquivCompleted`). The degree-`a` component of a polynomial
 chain for the monomial grading is its completed degree-`a` component
 (`TauCeti.coe_decompose_monomialGrading`). These compare the homology of a completed complex with
 that of its polynomial version degree by degree.
@@ -51,19 +53,24 @@ that of its polynomial version degree by degree.
   degree.
 * `TauCeti.completedMonomialComponent`: the homogeneous component of a given degree.
 * `TauCeti.completedMonomialEquivPi`: the completed chains are the product of their pieces.
+* `TauCeti.monomialGradedPieceEquivCompleted`: the polynomial and completed chains of a degree with
+  finitely many monomials agree.
 
 ## Main results
 
 * `TauCeti.mem_completedMonomialGradedPiece_iff`: a completed chain has degree `a` exactly when
   each of its terms `U ^ k x` has degree `a`.
 * `TauCeti.ext_completedMonomialComponent`: a completed chain is determined by its components.
+* `TauCeti.coe_polynomial_finsupp_injective`: a polynomial chain is determined by its image in
+  the completion.
 * `TauCeti.coe_mem_completedMonomialGradedPiece_iff`: a polynomial chain has the same degree in
   the completion.
 * `TauCeti.exists_mem_monomialGradedPiece_coe_eq`: a completed chain of a degree with finitely
   many monomials is polynomial.
 * `TauCeti.coe_decompose_monomialGrading`: components commute with the coefficient change.
 * `TauCeti.X_smul_mem_completedMonomialGradedPiece`: `U` has degree `-d` when it lowers the degree
-  of every chain `U ^ k x` by `d`.
+  of every chain `U ^ k x` by `d`, and `TauCeti.completedMonomialComponent_sub_X_smul`: it then
+  moves the degree-`a` component to the degree-`(a - d)` component.
 * `TauCeti.completedMonomialComponent_add_apply_eq_apply_completedMonomialComponent`,
   `TauCeti.isHomogeneous_completedMonomialGradedPiece`: a map given by locally finite polynomial
   coefficients that raise the degree by `d` commutes with components and is homogeneous of
@@ -145,6 +152,44 @@ theorem exists_mem_monomialGradedPiece_coe_eq {S : Type*} [CommSemiring S] {a : 
     funext fun x => by rw [Finsupp.ofSupportFinite_coe, htrunc]
   exact ⟨_, by rw [← coe_mem_completedMonomialGradedPiece_iff, hcoe]; exact hc, hcoe⟩
 
+/-- Reading the coefficients of a polynomial chain as power series is injective: a polynomial chain
+is determined by its image in the completed chains. -/
+theorem coe_polynomial_finsupp_injective {S : Type*} [CommSemiring S] :
+    Function.Injective fun (p : σ →₀ Polynomial S) (x : σ) => (p x : S⟦X⟧) :=
+  fun _ _ h => Finsupp.ext fun x => Polynomial.coe_injective _ (congr_fun h x)
+
+/-- The zero polynomial chain is the zero completed chain. -/
+theorem coe_polynomial_finsupp_zero {S : Type*} [CommSemiring S] :
+    (fun x => ((0 : σ →₀ Polynomial S) x : S⟦X⟧)) = 0 :=
+  funext fun _ => by simp
+
+/-- **The coefficient change identifies the pieces of a degree with finitely many monomials.** If
+only finitely many chains `U ^ k x` have degree `a`, reading the coefficients of a polynomial chain
+as power series is an `S`-linear equivalence from the polynomial chains of degree `a` onto the
+completed chains of degree `a`. -/
+noncomputable def monomialGradedPieceEquivCompleted {S : Type*} [CommSemiring S] {a : ι}
+    (hfin : {xk : σ × ℕ | deg xk.1 xk.2 = a}.Finite) :
+    monomialGradedPiece S deg a ≃ₗ[S] completedMonomialGradedPiece S deg a :=
+  LinearEquiv.ofBijective
+    ({ toFun c := ⟨fun x => ((c : σ →₀ Polynomial S) x : S⟦X⟧),
+          coe_mem_completedMonomialGradedPiece_iff.mpr c.property⟩
+       map_add' c d := Subtype.ext <| funext fun x => by simp
+       map_smul' r c := Subtype.ext <| funext fun x => by
+         simp } :
+      monomialGradedPiece S deg a →ₗ[S] completedMonomialGradedPiece S deg a)
+    ⟨fun _ _ hcd => Subtype.ext <| coe_polynomial_finsupp_injective (congrArg Subtype.val hcd),
+      fun c => by
+        obtain ⟨p, hp, hpc⟩ := exists_mem_monomialGradedPiece_coe_eq hfin c.property
+        exact ⟨⟨p, hp⟩, Subtype.ext hpc⟩⟩
+
+/-- The equivalence of the pieces reads the coefficients of a polynomial chain as power series. -/
+@[simp]
+theorem coe_monomialGradedPieceEquivCompleted_apply {S : Type*} [CommSemiring S] {a : ι}
+    (hfin : {xk : σ × ℕ | deg xk.1 xk.2 = a}.Finite) (c : monomialGradedPiece S deg a) :
+    (monomialGradedPieceEquivCompleted hfin c : σ → S⟦X⟧) =
+      fun x => ((c : σ →₀ Polynomial S) x : S⟦X⟧) :=
+  (rfl)
+
 /-- **`U` has degree `-d`** on completed chains when multiplying a chain `U ^ k x` by `U` lowers
 its degree by `d`. -/
 theorem X_smul_mem_completedMonomialGradedPiece [AddGroup ι] {d : ι}
@@ -221,6 +266,17 @@ theorem completedMonomialComponent_of_mem_of_ne {a b : ι} {c : σ → R⟦X⟧}
 theorem completedMonomialComponent_eq_self_iff {a : ι} {c : σ → R⟦X⟧} :
     completedMonomialComponent R deg a c = c ↔ c ∈ completedMonomialGradedPiece R deg a :=
   ⟨fun h => h ▸ completedMonomialComponent_mem a c, completedMonomialComponent_of_mem⟩
+
+/-- **`U` shifts the components** when multiplying a chain `U ^ k x` by `U` lowers its degree by
+`d`: the degree-`(a - d)` component of `U • c` is `U` times the degree-`a` component of `c`. -/
+theorem completedMonomialComponent_sub_X_smul [AddGroup ι] {d : ι}
+    (hdeg : ∀ x k, deg x (k + 1) = deg x k - d) (a : ι) (c : σ → R⟦X⟧) :
+    completedMonomialComponent R deg (a - d) ((X : R⟦X⟧) • c) =
+      (X : R⟦X⟧) • completedMonomialComponent R deg a c := by
+  funext x
+  ext (_ | k)
+  · simp
+  · simp [coeff_completedMonomialComponent_apply, coeff_succ_X_mul, hdeg]
 
 /-- **Components commute with the coefficient change.** The degree-`a` component of a polynomial
 chain for the monomial grading, read in the completion, is the degree-`a` component of the

@@ -61,19 +61,13 @@ variable {X : SSet.{u}}
     rw [StdSimplex.map_single]; rfl
   rw [hs, ← toTopObjMk_map, toTopObjMk_zero]
 
-/-- `toTopObjMk x w` is the image of `w` under the realized simplex `|Δ[n]| ⟶ |X|` of `x`. -/
-lemma toTopObjMk_eq_toTop_map {n : ℕ} (x : X _⦋n⦌) (w : StdSimplex ℝ (Fin (n + 1))) :
-    toTopObjMk x w = toTop.map (yonedaEquiv.symm x) (⦋n⦌.toTopHomeo.symm w) := by
-  rw [toTopObjMk_def, TauCeti.TopCat.toSSetObjEquiv_apply, sSetTopAdj_unit_app_app_down,
-    ← ConcreteCategory.comp_apply, ← Category.assoc, Iso.hom_inv_id_app, Category.id_comp]
-
 /-- Evaluating `⦋n⦌.toTopHomeo` on a realized simplex `x` of `Δ[n]` pushes forward barycentric
 coordinates along `stdSimplex.objEquiv x`. -/
 @[simp] lemma stdSimplex.toTopHomeo_toTopObjMk {m n : ℕ} (x : (Δ[n] : SSet.{u}) _⦋m⦌)
     (w : StdSimplex ℝ (Fin (m + 1))) :
     ⦋n⦌.toTopHomeo.{u} (toTopObjMk x w) = w.map (stdSimplex.objEquiv.{u} x) := by
   obtain ⟨θ, rfl⟩ := stdSimplex.objEquiv.symm.surjective x
-  rw [Equiv.apply_symm_apply, toTopObjMk_eq_toTop_map, ← yonedaEquiv_map θ,
+  rw [Equiv.apply_symm_apply, ← toTop_map_yonedaEquiv_symm_toTopHomeo_symm, ← yonedaEquiv_map θ,
     Equiv.symm_apply_apply, SimplexCategory.toTopHomeo_naturality_apply,
     Homeomorph.apply_symm_apply]
 
@@ -370,12 +364,13 @@ lemma toTopUliftIso_hom_toTopObjMk {X : SSet.{u}} {n : ℕ}
   have hnat := ConcreteCategory.congr_hom
     (toTopUliftNatIso.{v, u}.hom.naturality (yonedaEquiv.symm x'))
     (toTop.{max u v}.map (stdSimplexUliftIso.{u, v}.inv.app ⦋n⦌) (⦋n⦌.toTopHomeo.symm w))
-  rw [toTopObjMk_eq_toTop_map, hfac, toTop.map_comp, ConcreteCategory.comp_apply,
+  rw [← toTop_map_yonedaEquiv_symm_toTopHomeo_symm, hfac, toTop.map_comp,
+    ConcreteCategory.comp_apply,
     ← toTopUliftNatIso_hom_app]
   dsimp only [Functor.comp_obj, Functor.comp_map] at hnat
   rw [← ConcreteCategory.comp_apply, hnat, ConcreteCategory.comp_apply,
     toTopUliftNatIso_hom_app_stdSimplex_apply, TopCat.uliftFunctorObjHomeo_naturality_apply,
-    ← toTopObjMk_eq_toTop_map]
+    toTop_map_yonedaEquiv_symm_toTopHomeo_symm]
 
 @[simp]
 lemma toTopUliftIso_inv_uliftFunctorObjHomeo_toTopObjMk {X : SSet.{u}} {n : ℕ}

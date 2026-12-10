@@ -66,8 +66,10 @@ linear maps used by the semigroup development.
 * `LinearPMap.IsFormalAdjoint.eq_zero_of_apply_eq_smul`: a formally self-adjoint map has no
   eigenvector for a nonreal eigenvalue,
   `LinearPMap.IsFormalAdjoint.inner_apply_eq_mul_inner`: pairing an eigenvector `v` for `c` with
-  `A x` gives `c * ⟪v, x⟫`, and `LinearPMap.IsFormalAdjoint.inner_eq_zero_of_apply_eq_smul`: its
-  eigenvectors for distinct eigenvalues are orthogonal.
+  `A x` gives `c * ⟪v, x⟫`, `LinearPMap.IsFormalAdjoint.inner_eq_zero_of_apply_eq_smul`: its
+  eigenvectors for distinct eigenvalues are orthogonal, and
+  `LinearPMap.IsFormalAdjoint.inner_commutator_eq_zero_of_apply_eq_smul`: an eigenvector of `A`
+  has zero commutator expectation with any `B : E →ₗ.[𝕜] E` on `D(AB) ∩ D(BA)`.
 * `LinearPMap.forall_inner_smul_sub_eq_zero_iff_exists_adjoint_apply_eq`: a vector is orthogonal
   to the range of the shift `c • x - A x` exactly when it is an eigenvector of the adjoint `A†` for
   the eigenvalue `conj c`, and
@@ -83,6 +85,18 @@ linear maps used by the semigroup development.
   map is orthogonal to its kernel, and `range T† ≤ (ker T)ᗮ`), and for a self-adjoint map
   `(range A)ᗮ = ker A`; `LinearPMap.exists_coe_eq_sub_starProjection` removes the kernel
   component of a vector of the domain without changing its image.
+* `LinearPMap.IsFormalAdjoint.mem_orthogonal_ker_of_apply_eq_smul`: an eigenvector of a
+  symmetric map for a nonzero eigenvalue is orthogonal to the kernel.
+* `IsSelfAdjoint.range_eq_orthogonal_ker`, `IsSelfAdjoint.exists_apply_eq_iff_mem_orthogonal_ker`
+  and `IsSelfAdjoint.isCompl_ker_range`: for a self-adjoint operator with closed range on a
+  Hilbert space, the range is `(ker A)ᗮ` (the Fredholm alternative), `A u = f` is solvable exactly
+  when `f ⊥ ker A`, and `E = ker A ⊕ range A` is an orthogonal splitting.
+* `IsSelfAdjoint.map_mem_orthogonal_ker_of_intertwines` and
+  `IsSelfAdjoint.starProjection_ker_map_of_intertwines`: a continuous map `J`, possibly between
+  spaces over different fields, with `A (J v) = J (T v)` on the domain of a self-adjoint `T` and
+  `A` symmetric, sends `(ker T)ᗮ` into `(ker A)ᗮ`, and, if additive, carries the orthogonal
+  projection onto `ker T` to that onto `ker A`. The example is `1 ⊗ ·` from a real operator to a
+  complex one restricting to it.
 * `IsSelfAdjoint.denseRange_smul_sub_of_norm_le` and
   `IsSelfAdjoint.smul_sub_surjective_of_norm_le`: the range of a shift of a self-adjoint operator
   that is bounded below is dense, and is the whole space.
@@ -264,6 +278,14 @@ theorem IsFormalAdjoint.apply_mem_orthogonal_ker {F : Type*} [NormedAddCommGroup
   obtain ⟨z, rfl, hz⟩ := mem_ker_iff.1 hx
   rw [← h.symm z y, hz, inner_zero_left]
 
+/-- An eigenvector of a symmetric partial linear map for a nonzero eigenvalue lies in the range,
+so it is orthogonal to the kernel. -/
+theorem IsFormalAdjoint.mem_orthogonal_ker_of_apply_eq_smul {A : E →ₗ.[𝕜] E}
+    (hA : A.IsFormalAdjoint A) (x : A.domain) {μ : 𝕜} (hμ : μ ≠ 0) (hx : A x = μ • (x : E)) :
+    (x : E) ∈ A.kerᗮ := by
+  rw [← inv_smul_smul₀ hμ (x : E), ← hx]
+  exact Submodule.smul_mem _ _ (hA.apply_mem_orthogonal_ker x)
+
 /-- The range of a formal adjoint `S` of `T` is orthogonal to the kernel of `T`. In particular
 the range of a symmetric partial linear map is orthogonal to its kernel, and so is the range of
 the adjoint `T†` of a densely defined `T` (`adjoint_isFormalAdjoint`). -/
@@ -303,6 +325,93 @@ theorem _root_.IsSelfAdjoint.orthogonal_range_eq_ker [CompleteSpace E] {A : E �
     (hA : IsSelfAdjoint A) : (LinearMap.range A.toFun)ᗮ = A.ker := by
   conv_rhs => rw [← isSelfAdjoint_def.mp hA]
   exact orthogonal_range_eq_ker_adjoint hA.dense_domain
+
+/-- **Fredholm alternative.** The range of a self-adjoint operator with closed range, for instance
+one with compact resolvent (`LinearPMap.HasCompactResolvent.isClosed_range`), is the orthogonal
+complement of its kernel. -/
+theorem _root_.IsSelfAdjoint.range_eq_orthogonal_ker [CompleteSpace E] {A : E →ₗ.[𝕜] E}
+    (hA : IsSelfAdjoint A) (hR : _root_.IsClosed (LinearMap.range A.toFun : Set E)) :
+    LinearMap.range A.toFun = A.kerᗮ := by
+  rw [← hA.orthogonal_range_eq_ker, Submodule.orthogonal_orthogonal_eq_closure,
+    hR.submodule_topologicalClosure_eq]
+
+/-- **Solvability.** For a self-adjoint operator with closed range, `A u = f` has a solution
+`u ∈ D(A)` exactly when `f` is orthogonal to the kernel of `A`. -/
+theorem _root_.IsSelfAdjoint.exists_apply_eq_iff_mem_orthogonal_ker [CompleteSpace E]
+    {A : E →ₗ.[𝕜] E} (hA : IsSelfAdjoint A)
+    (hR : _root_.IsClosed (LinearMap.range A.toFun : Set E)) {f : E} :
+    (∃ u : A.domain, A u = f) ↔ f ∈ A.kerᗮ := by
+  rw [← hA.range_eq_orthogonal_ker hR, LinearMap.mem_range]
+  rfl
+
+/-- **Hodge splitting.** For a self-adjoint operator with closed range, `E` is the orthogonal
+direct sum of the kernel and the range. -/
+theorem _root_.IsSelfAdjoint.isCompl_ker_range [CompleteSpace E] {A : E →ₗ.[𝕜] E}
+    (hA : IsSelfAdjoint A) (hR : _root_.IsClosed (LinearMap.range A.toFun : Set E)) :
+    IsCompl A.ker (LinearMap.range A.toFun) := by
+  have : A.ker.HasOrthogonalProjection := by
+    rw [← hA.orthogonal_range_eq_ker]
+    infer_instance
+  rw [hA.range_eq_orthogonal_ker hR]
+  exact A.ker.isCompl_orthogonal
+
+section Intertwining
+
+/-! ### Maps intertwining two operators
+
+Let `J : E → K` be a map between inner product spaces, possibly over different fields, sending the
+domain of `T` into that of `A` with `A (J v) = J (T v)`. If `T` is self-adjoint, `A` is symmetric
+and `J` is continuous, it sends `(ker T)ᗮ` into `(ker A)ᗮ`; if `J` is moreover additive, it sends
+`ker T` into `ker A` (`LinearPMap.map_mem_ker_of_intertwines`) and so carries the orthogonal
+projection onto `ker T` to that onto `ker A`. The main example is `1 ⊗ · : E → ℂ ⊗ E` for a real
+self-adjoint operator `T` and a complex self-adjoint operator `A` restricting to it. -/
+
+variable {𝕜' K 𝓕 : Type*} [RCLike 𝕜'] [NormedAddCommGroup K] [InnerProductSpace 𝕜' K]
+  {T : E →ₗ.[𝕜] E} {A : K →ₗ.[𝕜'] K}
+
+/-- **Orthogonal complements of the kernels.** Let `T` be self-adjoint and `A` symmetric, and let
+`J` be a continuous map sending the domain of `T` into that of `A`, with `A (J v) = J (T v)`. Then
+`J` sends `(ker T)ᗮ` into `(ker A)ᗮ`: `(ker T)ᗮ` is the closure of the range of `T`, which `J` sends
+into the range of `A`, and `(ker A)ᗮ` is closed. -/
+theorem _root_.IsSelfAdjoint.map_mem_orthogonal_ker_of_intertwines [CompleteSpace E]
+    (hT : IsSelfAdjoint T) (hA : A.IsFormalAdjoint A) {J : E → K} (hJc : Continuous J)
+    (hJ : ∀ v : T.domain, ∃ h : J v ∈ A.domain, A ⟨J v, h⟩ = J (T v)) {u : E}
+    (hu : u ∈ T.kerᗮ) : J u ∈ A.kerᗮ := by
+  rw [← hT.orthogonal_range_eq_ker, Submodule.orthogonal_orthogonal_eq_closure, ← SetLike.mem_coe,
+    Submodule.topologicalClosure_coe] at hu
+  refine closure_minimal (t := J ⁻¹' A.kerᗮ) ?_ ((Submodule.isClosed_orthogonal _).preimage hJc) hu
+  rintro _ ⟨v, rfl⟩
+  obtain ⟨h, hAv⟩ := hJ v
+  rw [Set.mem_preimage, toFun_eq_coe, ← hAv]
+  exact hA.apply_mem_orthogonal_ker _
+
+variable [FunLike 𝓕 E K] [AddMonoidHomClass 𝓕 E K] [ContinuousMapClass 𝓕 E K] {J : 𝓕}
+
+/-- **Kernel projections along an intertwining map.** Under the hypotheses of
+`IsSelfAdjoint.map_mem_orthogonal_ker_of_intertwines`, with `J` additive, if `u` splits as
+`u = v + (u - v)` with `v ∈ ker T` and `u - v ⊥ ker T`, then the orthogonal projection onto
+`ker A` sends `J u` to `J v`. -/
+theorem _root_.IsSelfAdjoint.starProjection_ker_map_eq_of_intertwines [CompleteSpace E]
+    (hT : IsSelfAdjoint T) (hA : A.IsFormalAdjoint A)
+    (hJ : ∀ v : T.domain, ∃ h : J v ∈ A.domain, A ⟨J v, h⟩ = J (T v))
+    [A.ker.HasOrthogonalProjection] {u v : E} (hv : v ∈ T.ker) (huv : u - v ∈ T.kerᗮ) :
+    A.ker.starProjection (J u) = J v := by
+  refine Submodule.eq_starProjection_of_mem_orthogonal (map_mem_ker_of_intertwines hJ hv) ?_
+  rw [← _root_.map_sub]
+  exact hT.map_mem_orthogonal_ker_of_intertwines hA (map_continuous J) hJ huv
+
+/-- **An intertwining map commutes with the kernel projections.** Under the hypotheses of
+`IsSelfAdjoint.map_mem_orthogonal_ker_of_intertwines`, with `J` additive, `Π_A (J u) = J (Π_T u)`,
+where `Π_T` and `Π_A` are the orthogonal projections onto `ker T` and `ker A`. -/
+theorem _root_.IsSelfAdjoint.starProjection_ker_map_of_intertwines [CompleteSpace E]
+    (hT : IsSelfAdjoint T) (hA : A.IsFormalAdjoint A)
+    (hJ : ∀ v : T.domain, ∃ h : J v ∈ A.domain, A ⟨J v, h⟩ = J (T v))
+    [T.ker.HasOrthogonalProjection] [A.ker.HasOrthogonalProjection] (u : E) :
+    A.ker.starProjection (J u) = J (T.ker.starProjection u) :=
+  hT.starProjection_ker_map_eq_of_intertwines hA hJ (T.ker.starProjection_apply_mem u)
+    (T.ker.sub_starProjection_mem_orthogonal u)
+
+end Intertwining
 
 section Range
 
@@ -598,6 +707,21 @@ theorem IsFormalAdjoint.inner_eq_zero_of_apply_eq_smul {A : E →ₗ.[𝕜] E}
   have h := hA.inner_apply_eq_mul_inner hx y
   rw [hy, inner_smul_right, ← sub_eq_zero, ← sub_mul] at h
   exact (mul_eq_zero.mp h).resolve_left (sub_ne_zero.mpr hcd.symm)
+
+/-- **Zero commutator expectation at an eigenvector of a symmetric operator.** If `A` is formally
+self-adjoint and `ψ` is an eigenvector of `A` in `D(AB) ∩ D(BA)` for any `B : E →ₗ.[𝕜] E`, then
+`⟪ψ, A (B ψ) - B (A ψ)⟫ = 0`. -/
+theorem IsFormalAdjoint.inner_commutator_eq_zero_of_apply_eq_smul {A B : E →ₗ.[𝕜] E}
+    (hA : A.IsFormalAdjoint A) {ψ : E} (hψA : ψ ∈ A.domain) (hψB : ψ ∈ B.domain)
+    (hAB : B ⟨ψ, hψB⟩ ∈ A.domain) (hBA : A ⟨ψ, hψA⟩ ∈ B.domain)
+    {lam : 𝕜} (hlam : A ⟨ψ, hψA⟩ = lam • ψ) :
+    inner 𝕜 ψ (A ⟨B ⟨ψ, hψB⟩, hAB⟩ - B ⟨A ⟨ψ, hψA⟩, hBA⟩) = 0 := by
+  have hB_smul : B ⟨A ⟨ψ, hψA⟩, hBA⟩ = lam • B ⟨ψ, hψB⟩ := by
+    have hdom : (⟨A ⟨ψ, hψA⟩, hBA⟩ : B.domain) = lam • ⟨ψ, hψB⟩ :=
+      Subtype.ext (by simpa using hlam)
+    rw [hdom, map_smul]
+  rw [inner_sub_right, hA.inner_apply_eq_mul_inner (v := ⟨ψ, hψA⟩) hlam ⟨B ⟨ψ, hψB⟩, hAB⟩,
+    hB_smul, inner_smul_right, sub_self]
 
 /-- **The range of a shift bounded below is dense.** If a shift `x ↦ c • x - A x` of a
 self-adjoint partial linear map dominates `K * ‖x‖` for some `K > 0`, its range is dense: a vector

@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Basic
+public import Mathlib.Algebra.MvPolynomial.Rename
+public import Mathlib.Data.Fin.VecNotation
 public import TauCeti.Combinatorics.Matroid.Minor.Rank
 import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Tactic.Ring
@@ -24,7 +25,9 @@ number `(M.eRk A).toNat` as the rank of a set `A`.
 
 The Tutte polynomial satisfies the deletion–contraction recursion proved here: if `e` is neither
 a loop nor a coloop then `T_M = T_(M ＼ e) + T_(M ／ e)`, while a loop contributes a factor `y`
-and a coloop a factor `x`. The matroid with empty ground set has Tutte polynomial `1`.
+and a coloop a factor `x`. The matroid with empty ground set has Tutte polynomial `1`. Passing to
+the dual matroid exchanges the two variables, `T_(M✶)(x, y) = T_M(y, x)`, since the complement
+`A ↦ E \ A` exchanges the two exponents.
 
 ## Main declarations
 
@@ -33,13 +36,15 @@ and a coloop a factor `x`. The matroid with empty ground set has Tutte polynomia
   neither a loop nor a coloop.
 * `Matroid.tuttePolynomial_eq_X_one_mul_of_isLoop`,
   `Matroid.tuttePolynomial_eq_X_zero_mul_of_isColoop`: the recursions at a loop and at a coloop.
+* `Matroid.tuttePolynomial_dual`: the Tutte polynomial of the dual matroid, with its evaluated
+  forms `Matroid.aeval_tuttePolynomial_dual` and `Matroid.eval_tuttePolynomial_dual`.
 
 ## References
 
 * F. Ardila, *Algebraic and geometric methods in enumerative combinatorics*, arXiv:1409.2562,
-  §7.6, equation (25) and Theorem 7.6.1.
+  §7.6, equation (25), Theorem 7.6.1 and Proposition 7.6.2.
 * J. A. Ellis-Monaghan and C. Merino, *Graph polynomials and their applications I: the Tutte
-  polynomial*, arXiv:0803.3079, Definitions 2 and 3.
+  polynomial*, arXiv:0803.3079, Definitions 2 and 3 and Proposition 2.
 -/
 
 public section
@@ -171,5 +176,52 @@ theorem tuttePolynomial_eq_X_zero_of_ground_eq_singleton (hE : M.E = {e})
     (he : M.IsColoop e) : M.tuttePolynomial = X 0 := by
   rw [tuttePolynomial_eq_X_zero_mul_of_isColoop M he,
     tuttePolynomial_eq_one_of_ground_eq_empty _ (by simp [hE]), mul_one]
+
+/-- The summand of the Tutte polynomial of `M✶` at `A` is the summand of the Tutte polynomial of
+`M` at `E \ A`, with the two variables exchanged. -/
+private lemma term_dual [DecidableEq α] {A : Finset α} (hA : A ⊆ M.ground_finite.toFinset) :
+    term M✶ A = rename (Equiv.swap 0 1) (term M (M.ground_finite.toFinset \ A)) := by
+  set s := M.ground_finite.toFinset with hs
+  have hAE : (A : Set α) ⊆ M.E := by simpa [hs, ← coe_subset] using hA
+  have hsA : ((s \ A : Finset α) : Set α) = M.E \ A := by simp [hs]
+  -- `r✶(A) + r(E) = r(E \ A) + |A|` and `r✶(E) + r(E) = |E|`
+  have h₁ := M.toNat_eRk_dual_add_toNat_eRank A.finite_toSet hAE
+  have h₂ := M.toNat_eRk_dual_add_toNat_eRank (X := M✶.E) M.ground_finite
+  rw [Set.ncard_coe_finset] at h₁
+  rw [eRk_ground] at h₂
+  simp only [dual_ground, sdiff_self, Set.bot_eq_empty, eRk_empty,
+    ENat.toNat_zero, zero_add, Set.ncard_eq_toFinset_card _ M.ground_finite, ← hs] at h₂
+  have h₃ := card_sdiff_add_card_eq_card hA
+  have h₄ := toNat_eRk_le_card M (s \ A)
+  have h₅ := toNat_eRk_le_toNat_eRank M (s \ A : Finset α)
+  rw [hsA] at h₄ h₅
+  simp only [term, hsA, map_mul, map_pow, map_sub, map_one, rename_X, Equiv.swap_apply_left,
+    Equiv.swap_apply_right]
+  rw [mul_comm]
+  congr 2 <;> omega
+
+/-- **Duality**: the Tutte polynomial of the dual matroid `M✶` is obtained from that of `M` by
+exchanging the two variables, `T_(M✶)(x, y) = T_M(y, x)`. -/
+@[simp]
+theorem tuttePolynomial_dual :
+    M✶.tuttePolynomial = rename (Equiv.swap 0 1) M.tuttePolynomial := by
+  classical
+  set s := M.ground_finite.toFinset with hs
+  rw [tuttePolynomial_eq_sum_term M✶ (s := s) (by simp [hs]), tuttePolynomial_eq_sum_term M hs.symm,
+    map_sum]
+  refine sum_nbij' (s \ ·) (s \ ·) (by simp) (by simp) (fun A hA ↦ ?_) (fun A hA ↦ ?_)
+    (fun A hA ↦ term_dual M (mem_powerset.1 hA)) <;>
+  exact Finset.sdiff_sdiff_eq_self (mem_powerset.1 hA)
+
+/-- Evaluating the Tutte polynomial of `M✶` at `(a, b)` gives the value of the Tutte polynomial of
+`M` at `(b, a)`, in any commutative ring. -/
+theorem aeval_tuttePolynomial_dual {R : Type*} [CommRing R] (a b : R) :
+    aeval ![a, b] M✶.tuttePolynomial = aeval ![b, a] M.tuttePolynomial := by
+  rw [tuttePolynomial_dual, aeval_rename, Matrix.cons_cons_comp_swap_zero_one]
+
+/-- `T_(M✶)(a, b) = T_M(b, a)` for integers `a` and `b`. -/
+theorem eval_tuttePolynomial_dual (a b : ℤ) :
+    eval ![a, b] M✶.tuttePolynomial = eval ![b, a] M.tuttePolynomial := by
+  simpa only [aeval_eq_eval] using M.aeval_tuttePolynomial_dual a b
 
 end Matroid
