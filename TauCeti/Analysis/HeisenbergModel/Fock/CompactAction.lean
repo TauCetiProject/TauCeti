@@ -9,6 +9,7 @@ public import TauCeti.Analysis.HeisenbergModel.Fock.ComplexLinearPart
 public import TauCeti.Analysis.HeisenbergModel.Fock.DualPair.Basic
 public import TauCeti.Analysis.HeisenbergModel.Fock.PolynomialVector
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import TauCeti.LinearAlgebra.Matrix.Charpoly.Inverse
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
@@ -83,9 +84,9 @@ theorem weilRep_polyVector_of_signBlocks (g : unitaryGroup ε)
     ((mem_maxCompact_iff_mem_blockDiagonalSubalgebra ε (g⁻¹ : unitaryGroup ε).property).1 hkInv)
   have hgauss (u : unitaryGroup ε) (hu : (u : GL ι ℂ) ∈ maxCompact ε) (x : ι → ℂ) :
       gaussian ι (u • x) = gaussian ι x := by
-    have hU := mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 ((mem_maxCompact_iff ε).1 hu).2
-    simp only [smul_def, gaussian_eq_exp_star_dotProduct,
-      star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup hU]
+    rw [smul_def]
+    exact gaussian_mulVec_of_mem_matrixUnitaryGroup
+      (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 ((mem_maxCompact_iff ε).1 hu).2) x
   let A : Matrix ι ι ℂ := ((g⁻¹ : unitaryGroup ε) : GL ι ℂ)
   ext x
   calc
@@ -156,5 +157,32 @@ theorem pairWeil_left_mem_homogeneousPolyVectors_of_signBlocks
   · have hrow : ε i ≠ ε j := fun he ↦ hij (by rw [pairSigns_apply, pairSigns_apply, h, he])
     rw [hg _ _ hrow, zero_mul]
   · simp [Ne.symm h]
+
+/-- The determinant-twisted action of a pair on matrix Fock space preserves homogeneous degree
+when neither factor mixes its two signs, with arbitrary determinant twists. This extends
+`TauCeti.Fock.pairWeil_left_mem_homogeneousPolyVectors_of_signBlocks` from `(g, 1)` to `(g, h)`. -/
+theorem pairWeil_mem_homogeneousPolyVectors_of_signBlocks
+    {κ : Type*} [Fintype κ] [DecidableEq κ] {ε' : κ → ℤˣ} (γ γ' : ℤ) (g : unitaryGroup ε)
+    (h : unitaryGroup ε')
+    (hg : ∀ i j, ε i ≠ ε j → ((g : GL ι ℂ) : Matrix ι ι ℂ) i j = 0)
+    (hh : ∀ i j, ε' i ≠ ε' j → ((h : GL κ ℂ) : Matrix κ κ ℂ) i j = 0)
+    {d : ℕ} {v : FockSpace (pairSigns ε ε')} (hv : v ∈ homogeneousPolyVectors (pairSigns ε ε') d) :
+    pairWeil ε ε' γ γ' (g, h) v ∈ homogeneousPolyVectors (pairSigns ε ε') d := by
+  -- the transpose of `h⁻¹` does not mix the signs of `ε'` either
+  have hinv : (((h : GL κ ℂ)⁻¹ : GL κ ℂ) : Matrix κ κ ℂ)ᵀ ∈ blockDiagonalSubalgebra ε' :=
+    transpose_mem_blockDiagonalSubalgebra (by
+      simpa only [Matrix.coe_units_inv] using
+        Matrix.nonsing_inv_mem (mem_blockDiagonalSubalgebra_iff_apply_eq_zero.2 hh))
+  rw [pairWeil_apply]
+  apply Submodule.smul_mem
+  refine weilRep_mem_homogeneousPolyVectors_of_signBlocks _ ?_ hv
+  rintro ⟨i, c⟩ ⟨j, c'⟩ hij
+  rw [pairHom_apply]
+  by_cases he : ε i = ε j
+  · have hcol : ε' c ≠ ε' c' := fun he' ↦ hij (by rw [pairSigns_apply, pairSigns_apply, he, he'])
+    -- the second factor is the `(c, c')` entry of the transpose of `h⁻¹`, up to the
+    -- projections of `(g, h)`, `(i, c)`, `(j, c')`
+    exact mul_eq_zero_of_right _ (mem_blockDiagonalSubalgebra_iff_apply_eq_zero.1 hinv c c' hcol)
+  · exact mul_eq_zero_of_left (hg i j he) _
 
 end TauCeti.Fock

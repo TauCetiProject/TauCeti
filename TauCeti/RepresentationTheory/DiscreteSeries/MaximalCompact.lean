@@ -107,19 +107,11 @@ theorem mem_maxCompact_iff_mem_blockDiagonalSubalgebra {g : GL ι ℂ} (hg : g �
     g ∈ maxCompact ε ↔ (g : Matrix ι ι ℂ) ∈ blockDiagonalSubalgebra ε := by
   set J := signMatrix ε
   have hform : star (g : Matrix ι ι ℂ) * J * g = J := Matrix.mem_unitaryGroupOf_iff.1 hg
-  have hJ : J * J = 1 := signMatrix_mul_signMatrix
   rw [mem_maxCompact_iff, and_iff_right hg, mem_unitarySubgroup_GL_iff_mem_unitaryGroup,
     mem_blockDiagonalSubalgebra]
-  refine ⟨fun hU ↦ (commute_unitary_iff_star_left_conjugate hU).2 hform, fun h ↦ ?_⟩
-  -- If `g` commutes with `J`, then `star g * g = star g * J * g * J = J * J = 1`.
-  have hc : (g : Matrix ι ι ℂ) * J = J * g := h.eq
-  refine Matrix.mem_unitaryGroup_iff'.2 ?_
-  calc star (g : Matrix ι ι ℂ) * g = star (g : Matrix ι ι ℂ) * (g * J) * J := by
-        simp only [Matrix.mul_assoc, hJ, Matrix.mul_one]
-    _ = star (g : Matrix ι ι ℂ) * J * g * J := by
-        rw [hc]
-        simp only [Matrix.mul_assoc]
-    _ = 1 := by rw [hform, hJ]
+  exact ⟨fun hU ↦ (commute_unitary_iff_star_left_conjugate hU).2 hform,
+    fun h ↦
+      mem_matrixUnitaryGroup_of_mem_blockDiagonalSubalgebra hg (mem_blockDiagonalSubalgebra.mpr h)⟩
 
 /-- **`K_ε` is compact**: it is a closed subset of the compact unitary group. -/
 theorem isCompact_maxCompact : IsCompact (maxCompact ε : Set (GL ι ℂ)) := by

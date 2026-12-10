@@ -58,6 +58,10 @@ jointly continuous representation `ω_ε` of `U(ε)` on the Fock space `𝓕(ε)
 
 ## Main results
 
+* `TauCeti.Fock.mem_matrixUnitaryGroup_of_mem_blockDiagonalSubalgebra`: a block diagonal element
+  of `U(ε)` is unitary for the ordinary metric.
+* `TauCeti.Fock.gaussian_mulVec_of_mem_matrixUnitaryGroup`: the Gaussian is invariant under
+  unitary matrices; its proof is adapted from Tau Ceti pull request #51036 by sqrt-of-2.
 * `TauCeti.Fock.heisenbergDatum_mul_gaussian`, `TauCeti.Fock.isVacuum_gaussian`: the reproducing
   kernel of the Gaussian, and the Gaussian is a vacuum.
 * `TauCeti.Fock.measurePreserving_holomorphicCoord`: `ζ` preserves the measure `π^{-|ι|} dx`.
@@ -181,6 +185,20 @@ theorem mem_blockDiagonalSubalgebra_iff_apply_eq_zero {ε : ι → ℤˣ} {x : M
     exact h i j (fun hceq ↦ hij (Units.ext (Int.cast_injective hceq)))
   · intro h i j hcast
     exact h i j (fun heq ↦ hcast (by rw [heq]))
+
+/-- The transpose of a block diagonal matrix is block diagonal. -/
+theorem transpose_mem_blockDiagonalSubalgebra {ε : ι → ℤˣ} {x : Matrix ι ι ℂ}
+    (hx : x ∈ blockDiagonalSubalgebra ε) : xᵀ ∈ blockDiagonalSubalgebra ε :=
+  mem_blockDiagonalSubalgebra_iff_apply_eq_zero.2 fun i j hij ↦
+    mem_blockDiagonalSubalgebra_iff_apply_eq_zero.1 hx j i (Ne.symm hij)
+
+/-- An element of `U(ε)` that is block diagonal is also unitary for the ordinary metric
+(`Matrix.mem_unitary_iff_commute_of_mem_unitaryGroupOf` for the sign matrix). -/
+theorem mem_matrixUnitaryGroup_of_mem_blockDiagonalSubalgebra {g : GL ι ℂ}
+    (hg : g ∈ unitaryGroup ε) (h : (g : Matrix ι ι ℂ) ∈ blockDiagonalSubalgebra ε) :
+    (g : Matrix ι ι ℂ) ∈ Matrix.unitaryGroup ι ℂ :=
+  (Matrix.mem_unitary_iff_commute_of_mem_unitaryGroupOf isUnit_signMatrix hg).mpr
+    (mem_blockDiagonalSubalgebra.mp h)
 
 /-- For the sign vector `ε = 1` the block diagonal algebra is everything: the sign
 matrix `diag 1` is the identity, which commutes with every matrix. -/
@@ -721,6 +739,12 @@ private theorem det_cocycleMatrix (g h : unitaryGroup ε) :
 omit [DecidableEq ι] in
 theorem gaussian_eq_exp_star_dotProduct (x : ι → ℂ) : gaussian ι x = cexp (-(star x ⬝ᵥ x) / 2) := by
   simp [gaussian, dotProduct, ofReal_norm_sq]
+
+/-- The Gaussian is invariant under a matrix that is unitary for the ordinary metric. -/
+@[simp]
+theorem gaussian_mulVec_of_mem_matrixUnitaryGroup {U : Matrix ι ι ℂ}
+    (hU : U ∈ Matrix.unitaryGroup ι ℂ) (x : ι → ℂ) : gaussian ι (U *ᵥ x) = gaussian ι x := by
+  simp only [gaussian_eq_exp_star_dotProduct, star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup hU]
 
 /-- The quadratic form of the Gaussian integrand of the cocycle is strictly accretive. -/
 private theorem isStrictlyAccretive_cocycleMatrix (g h : unitaryGroup ε) :
