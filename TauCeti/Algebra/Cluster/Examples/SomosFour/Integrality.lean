@@ -98,7 +98,7 @@ theorem matrixMutationWord_initialMatrix_cyclicWord (n : ℕ) :
 
 /-- Mutating `initialExchangeMatrix` along `cyclicWord n` has underlying matrix
 `exchangeMatrix n`. -/
-theorem exchangeMatrix_mutationWord_cyclicWord (n : ℕ) :
+theorem initialExchangeMatrix_mutationWord_cyclicWord_matrix (n : ℕ) :
     (initialExchangeMatrix.mutationWord (cyclicWord n)).matrix = exchangeMatrix n := by
   simp
 
@@ -162,32 +162,22 @@ theorem eval_one_qsfCoord (n : ℕ) (r : Fin 4) :
   | zero =>
     fin_cases r <;> simp
   | succ n ih =>
-    have hsucc : ((n + 1 : ℕ) : Fin 4) = (n : Fin 4) + 1 := by push_cast; rfl
-    have hne (k : Fin 4) (hk : k ≠ 3) : (n : Fin 4) + 1 + k ≠ (n : Fin 4) := by
-      rw [add_assoc]
-      intro h
-      have : (1 + k : Fin 4) = 0 := add_left_cancel (a := (n : Fin 4)) (by simpa using h)
-      fin_cases k <;> simp_all
-    have hr : r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 := by fin_cases r <;> simp
-    rcases hr with rfl | rfl | rfl | rfl
-    · rw [hsucc, qsfCoord_succ_of_ne n (hne 0 (by decide))]
-      simpa using ih 1
-    · have hidx : (n : Fin 4) + 1 + 1 = (n : Fin 4) + 2 := by rw [add_assoc]; norm_num
-      rw [hsucc, hidx, qsfCoord_succ_of_ne n (by rw [← hidx]; exact hne 1 (by decide))]
-      simpa [add_assoc] using ih 2
-    · have hidx : (n : Fin 4) + 1 + 2 = (n : Fin 4) + 3 := by rw [add_assoc]; norm_num
-      rw [hsucc, hidx, qsfCoord_succ_of_ne n (by rw [← hidx]; exact hne 2 (by decide))]
-      simpa [add_assoc] using ih 3
-    · have hidx : (n : Fin 4) + 1 + 3 = (n : Fin 4) := by rw [add_assoc]; simp
+    rw [Nat.cast_succ, add_assoc]
+    by_cases hr : r = 3
+    · subst r
+      have hidx : (1 : Fin 4) + 3 = 0 := by decide
       have h0 := ih 0
       have h1 := ih 1
       have h2 := ih 2
       have h3 := ih 3
-      simp only [Fin.val_zero, add_zero, Fin.val_one, Fin.val_two] at h0 h1 h2 h3
-      rw [hsucc, hidx, qsfCoord_succ_self, map_div, map_add, map_mul, map_pow,
-        Subgroup.coe_div, Units.val_div_eq_div_val, Subgroup.val_add, Subgroup.coe_mul,
-        Units.val_mul, Subgroup.coe_pow, Units.val_pow_eq_pow_val, h0, h1, h2, h3]
-      simpa [add_assoc] using (rational_add_four n).symm
+      simp only [add_zero] at h0
+      simp [hidx, qsfCoord_succ_self, h0, h1, h2, h3, add_assoc, rational_add_four n]
+    · have hnext : (1 + r).val = 1 + r.val ∧ (1 + r : Fin 4) ≠ 0 := by
+        fin_cases r <;> simp_all
+      have hne : (n : Fin 4) + (1 + r) ≠ (n : Fin 4) :=
+        fun h ↦ hnext.2 (add_left_cancel (h.trans (add_zero _).symm))
+      rw [qsfCoord_succ_of_ne n hne]
+      simpa only [hnext.1, add_assoc] using ih (1 + r)
 
 /-- Evaluating the `n`-th mutated coordinate `qsfCoord n (n : Fin 4)` at `1` equals `rational n`. -/
 theorem eval_one_qsfCoord_self (n : ℕ) :
@@ -246,33 +236,27 @@ theorem reachable_seed (n : ℕ) : initialSeed.Reachable (seed n) :=
 mutated along `cyclicWord n`. -/
 theorem seed_state (n : ℕ) :
     (seed n).state = ExchangeData.binary (initialExchangeMatrix.mutationWord (cyclicWord n)) := by
-  have hst : (seed n).state =
-      initialSeed.state.mutationWord (CoefficientSystem.trivial ℤ) (cyclicWord n) :=
-    (isMutationWord_seed n).state_eq
-  rw [hst, initialSeed, Seed.ofLaurentChart_state]
-  have hbin (B : ExchangeMatrix (Function.Embedding.refl (Fin 4))) (w : List (Fin 4)) :
-      (ExchangeData.binary B).mutationWord (CoefficientSystem.trivial ℤ) w =
-        ExchangeData.binary (B.mutationWord w) := by
-    induction w generalizing B with
-    | nil => simp
-    | cons k w ih =>
-      rw [ExchangeData.mutationWord_cons,
-        ExchangeData.mutation_binary (CoefficientSystem.isNormalized_trivial _) B k,
-        ExchangeMatrix.mutationWord_cons, ih]
-  exact hbin initialExchangeMatrix (cyclicWord n)
+  rw [(isMutationWord_seed n).state_eq, initialSeed, Seed.ofLaurentChart_state,
+    ExchangeData.mutationWord_eq_foldl, ExchangeMatrix.mutationWord_eq_foldl]
+  exact List.foldl_hom ExchangeData.binary fun B k ↦
+    ExchangeData.mutation_binary (CoefficientSystem.isNormalized_trivial _) B k
 
 /-- The exchange matrix of `seed n` is `exchangeMatrix n`. -/
 @[simp]
 theorem seed_matrix (n : ℕ) : (seed n).state.exchange.matrix = exchangeMatrix n := by
   simp [seed_state]
 
+/-- The exchange polynomials of `seed n` are binary in every direction. -/
+@[simp]
+theorem seed_polynomial (n : ℕ) (k : Fin 4) :
+    (seed n).state.polynomial k = ExchangePolynomial.binary := by
+  simp [seed_state]
+
 private theorem exchangeExponent_zero_add_single (n : ℕ) :
     (seed n).state.exchangeExponent (n : Fin 4) 0 + Finsupp.single (n : Fin 4) 1 =
       Finsupp.single ((n : Fin 4) + 2) 2 := by
   ext i
-  have hpoly : (seed n).state.polynomial (n : Fin 4) = ExchangePolynomial.binary := by
-    simp [seed_state]
-  simp only [ExchangeData.exchangeExponent_apply, hpoly, ExchangePolynomial.degree_binary,
+  simp only [ExchangeData.exchangeExponent_apply, seed_polynomial, ExchangePolynomial.degree_binary,
     ExchangeData.dividedColumn_def, seed_matrix, exchangeMatrix_apply_col,
     Function.Embedding.refl_apply, Nat.sub_zero, Nat.cast_zero, zero_mul, zero_add,
     Finsupp.add_apply, Finsupp.single_apply]
@@ -283,9 +267,7 @@ private theorem exchangeExponent_one_add_single (n : ℕ) :
     (seed n).state.exchangeExponent (n : Fin 4) 1 + Finsupp.single (n : Fin 4) 1 =
       Finsupp.single ((n : Fin 4) + 1) 1 + Finsupp.single ((n : Fin 4) + 3) 1 := by
   ext i
-  have hpoly : (seed n).state.polynomial (n : Fin 4) = ExchangePolynomial.binary := by
-    simp [seed_state]
-  simp only [ExchangeData.exchangeExponent_apply, hpoly, ExchangePolynomial.degree_binary,
+  simp only [ExchangeData.exchangeExponent_apply, seed_polynomial, ExchangePolynomial.degree_binary,
     ExchangeData.dividedColumn_def, seed_matrix, exchangeMatrix_apply_col,
     Function.Embedding.refl_apply, Nat.cast_one, one_mul, Finsupp.add_apply, Finsupp.single_apply]
   obtain ⟨r, rfl⟩ := (Equiv.addLeft (n : Fin 4)).surjective i
@@ -303,11 +285,9 @@ theorem seed_exchange_relation (n : ℕ) :
           FractionRing (MvPolynomial (Fin 4) ℤ)) +
       ((seed n).chart.monomial (Finsupp.single ((n : Fin 4) + 2) 1) :
         FractionRing (MvPolynomial (Fin 4) ℤ)) ^ 2 := by
-  have hpoly : (seed n).state.polynomial (n : Fin 4) = ExchangePolynomial.binary := by
-    simp [seed_state]
   have hcoord := (isMutation_seed_succ n).coordinate_eq
   simp only [Function.Embedding.refl_apply] at hcoord
-  rw [hcoord, (seed n).exchangeElement_of_binary (n : Fin 4) hpoly, add_mul]
+  rw [hcoord, (seed n).exchangeElement_of_binary (n : Fin 4) (seed_polynomial n _), add_mul]
   simp only [BasedChart.val_monomial_mul, Algebra.smul_def, one_zpow, Units.val_one, map_one,
     one_mul, exchangeExponent_zero_add_single, exchangeExponent_one_add_single]
   have hsq : ((seed n).chart.monomial (Finsupp.single ((n : Fin 4) + 2) 2) :
@@ -356,19 +336,14 @@ theorem exists_laurentRing_eq_seed_coordinate (n : ℕ) (i : Fin 4) :
       LaurentRing.toPolynomialFractionRing p =
         ((seed n).chart.monomial (Finsupp.single i 1) : FractionRing (MvPolynomial (Fin 4) ℤ)) := by
   obtain ⟨q, hq⟩ := initialSeed.exists_laurentExpansion (reachable_seed n) i
-  have hcomp :
-      initialSeed.laurentChart.comp
-        (QuantumTorus.untwistedEquiv (1 : ℤˣ) initialSeed.form
-          (fun _ _ ↦ one_zpow _)).toAlgHom =
-        initialSeed.chart.eval := by
+  let e := QuantumTorus.untwistedEquiv (1 : ℤˣ) initialSeed.form (fun _ _ ↦ one_zpow _)
+  have hchart : LaurentRing.toPolynomialFractionRing = initialSeed.laurentChart := by
+    rw [initialSeed, Seed.laurentChart_ofLaurentChart]
+  have he : initialSeed.laurentChart.comp e.toAlgHom = initialSeed.chart.eval := by
     apply QuantumTorus.algHom_ext
     intro a
-    simp
-  refine ⟨QuantumTorus.untwistedEquiv (1 : ℤˣ) initialSeed.form (fun _ _ ↦ one_zpow _) q, ?_⟩
-  rw [← Seed.laurentChart_ofLaurentChart (ExchangeData.binary initialExchangeMatrix)
-    (ExchangeData.isNormalized_trivial _) LaurentRing.toPolynomialFractionRing
-    LaurentRing.toPolynomialFractionRing_injective]
-  exact (AlgHom.congr_fun hcomp q).trans hq
+    simp [e]
+  exact ⟨e q, (DFunLike.congr_fun (hchart ▸ he) q).trans hq⟩
 
 /-- For every `n`, `rational n` equals the integer evaluation at `1` of a Laurent polynomial in
 `LaurentRing ℤ (Fin 4)`. -/
@@ -420,8 +395,9 @@ example : rational 0 = 1 ∧ rational 1 = 1 ∧ rational 2 = 1 ∧ rational 3 = 
 example : exchangeMatrix 1 = initialMatrix.submatrix (· - 1) (· - 1) ∧
     (fun i : Fin 4 ↦ exchangeMatrix 1 i 1) = ![1, 0, 1, -2] := by
   refine ⟨by simpa using exchangeMatrix_eq_submatrix 1, ?_⟩
-  have hcol (i : Fin 4) : exchangeMatrix 1 i 1 = exchangeMatrix 1 i ((1 : ℕ) : Fin 4) := rfl
   ext i
+  have hcol : exchangeMatrix 1 i 1 = exchangeMatrix 1 i ((1 : ℕ) : Fin 4) :=
+    congrArg (exchangeMatrix 1 i) Nat.cast_one.symm
   rw [hcol, exchangeMatrix_apply_col 1]
   have hi : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 := by fin_cases i <;> simp
   rcases hi with rfl | rfl | rfl | rfl <;> simp
