@@ -63,6 +63,8 @@ of the structure sheaf of `Spec` over basic opens
 * `AlgebraicGeometry.Proj.awayToSection_comp_awayι_appLE` identifies pullback on a standard chart
   with `(Scheme.ΓSpecIso _).inv`, and `AlgebraicGeometry.Proj.comp_awayι_appLE_awayToSection`
   computes pullback along `g ≫ Proj.awayι` using `g.appTop`.
+* `AlgebraicGeometry.Proj.toSpecΓ_SpecMap_awayToSection_appLE_awayι`: on an open mapped into
+  a standard chart, the morphism factors through its affine spectrum by pulling back the chart ring.
 * `AlgebraicGeometry.Proj.map_toSpecZero`: `Proj.map f` lies over `Spec` of the degree-zero part
   of `f`.
 * `AlgebraicGeometry.Proj.le_basicOpen_pow`: `D₊(f) ≤ D₊(fⁿ)` for every `n : ℕ`.
@@ -148,6 +150,17 @@ theorem awayToSection_comp_awayι_appLE {t : A} {d : ℕ} (ht : t ∈ 𝒜 d) (h
   apply (cancel_mono ((basicOpenIsoSpec 𝒜 t ht hd).hom.appTop)).mp
   rw [Category.assoc, hmaps]
   rw [hchart, Iso.inv_hom_id_assoc]
+
+/-- On an open mapped into a standard affine chart, a morphism to `Proj` factors through that
+chart by the pullback of the chart ring. -/
+@[reassoc]
+theorem toSpecΓ_SpecMap_awayToSection_appLE_awayι {X : Scheme.{u}} (g : X ⟶ Proj 𝒜) {t : A} {d : ℕ}
+    (ht : t ∈ 𝒜 d) (hd : 0 < d) {V : X.Opens} (hV : V ≤ g ⁻¹ᵁ basicOpen 𝒜 t) :
+    V.toSpecΓ ≫ Spec.map (awayToSection 𝒜 t ≫ g.appLE (basicOpen 𝒜 t) V hV) ≫
+      awayι 𝒜 t ht hd = V.ι ≫ g := by
+  rw [Spec.map_comp, ← Category.assoc V.toSpecΓ, Scheme.Opens.toSpecΓ_SpecMap_appLE_assoc,
+    ← basicOpenToSpec, ← basicOpenIsoSpec_hom 𝒜 _ ht hd, awayι, Category.assoc,
+    Iso.hom_inv_id_assoc, Scheme.Hom.resLE_comp_ι]
 
 /-- Pullback through a projective affine chart evaluates its localized coordinate sections
 by the morphism to the spectrum of the chart ring. -/

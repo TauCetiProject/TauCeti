@@ -10,6 +10,7 @@ import TauCeti.Analysis.Distribution.TestFunction.Integral
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.Regularity.DifferentiatedEquation
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.W1p.Symmetry
@@ -45,7 +46,7 @@ weak derivative in `L²(Ω)` along a direction `τ` parallel to the hyperplane, 
 the `H²` result applies to it: the third derivatives of `u` with at least one tangential direction
 lie in `L²(Ω)`. The induction on the order, `H^{m+2}` regularity for data in `H^m(Ω)` and
 coefficients of class `C^{m+1}` with bounded derivatives, including `u ∈ H³(Ω)` for
-`f ∈ H¹(Ω)`, is in `TauCeti.Analysis.PDE.Regularity.HalfSpace.HigherOrder`.
+`f ∈ H¹(Ω)`, is in `TauCeti.Analysis.PDE.Regularity.HalfSpace.HigherOrder.Basic`.
 
 ## The argument
 

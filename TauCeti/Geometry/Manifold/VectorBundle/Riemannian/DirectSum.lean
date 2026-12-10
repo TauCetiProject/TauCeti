@@ -39,7 +39,9 @@ the sum metric are computed componentwise. If `d'` is a formal adjoint of `d : �
 `inl ∘ d'` is a formal adjoint of `d ∘ fst`
 (`TauCeti.HermitianSum.integral_inner_comp_fstLinearMap`); if `d'` is a formal adjoint of
 `d : Γ(F) → Γ(E₂)`, then `d' ∘ snd` is a formal adjoint of `inr ∘ d`
-(`TauCeti.HermitianSum.integral_inner_inrLinearMap_comp`).
+(`TauCeti.HermitianSum.integral_inner_inrLinearMap_comp`). The same holds with the two summands
+exchanged (`TauCeti.HermitianSum.integral_inner_comp_sndLinearMap`,
+`TauCeti.HermitianSum.integral_inner_inlLinearMap_comp`).
 
 ## Main definitions
 
@@ -52,6 +54,8 @@ the sum metric are computed componentwise. If `d'` is a formal adjoint of `d : �
 * `TauCeti.HermitianSum.isContMDiffRiemannianBundle`: the sum of two smooth Hermitian metrics is
   smooth.
 * `TauCeti.HermitianSum.integral_inner_comp_fstLinearMap`,
+  `TauCeti.HermitianSum.integral_inner_comp_sndLinearMap`,
+  `TauCeti.HermitianSum.integral_inner_inlLinearMap_comp`,
   `TauCeti.HermitianSum.integral_inner_inrLinearMap_comp`: formal adjoints for the orthogonal sum.
 -/
 
@@ -234,6 +238,14 @@ theorem inlLinearMap_comp_fstLinearMap_add_inrLinearMap_comp_sndLinearMap :
         inrLinearMap E₁ E₂ V₁ V₂ IB k ∘ₗ sndLinearMap E₁ E₂ V₁ V₂ IB k = LinearMap.id :=
   ContMDiffSection.inlLinearMap_comp_fstLinearMap_add_inrLinearMap_comp_sndLinearMap
 
+/-- A section `s` of `HermitianSum ℂ E₁ E₂` is `inl (fst s) + inr (snd s)`. -/
+@[simp]
+theorem inlLinearMap_fstLinearMap_add_inrLinearMap_sndLinearMap
+    (s : Cₛ^k⟮IB; V₁ × V₂, HermitianSum ℂ E₁ E₂⟯) :
+    inlLinearMap E₁ E₂ V₁ V₂ IB k (fstLinearMap E₁ E₂ V₁ V₂ IB k s) +
+        inrLinearMap E₁ E₂ V₁ V₂ IB k (sndLinearMap E₁ E₂ V₁ V₂ IB k s) = s :=
+  LinearMap.congr_fun inlLinearMap_comp_fstLinearMap_add_inrLinearMap_comp_sndLinearMap s
+
 /-! ### Formal adjoints for the orthogonal sum -/
 
 section Adjoint
@@ -255,6 +267,30 @@ theorem integral_inner_comp_fstLinearMap
     ∫ x, ⟪(d ∘ₗ fstLinearMap E₁ E₂ V₁ V₂ IB k) u x, v x⟫_ℂ ∂μ =
       ∫ x, ⟪u x, (inlLinearMap E₁ E₂ V₁ V₂ IB k ∘ₗ d') v x⟫_ℂ ∂μ := by
   refine (h _ v).trans (integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_))
+  simp [inner_apply]
+
+/-- **Formal adjoints for the orthogonal sum, second summand.** If `d'` is a formal adjoint of
+`d : Γ(E₂) → Γ(F)` for `μ`, then `inr ∘ d'` is a formal adjoint of `d ∘ snd : Γ(E₁ ⊕ E₂) → Γ(F)`
+for the orthogonal sum of the metrics. -/
+theorem integral_inner_comp_sndLinearMap
+    {d : Cₛ^k⟮IB; V₂, E₂⟯ →ₗ[ℂ] Cₛ^k⟮IB; W, F⟯} {d' : Cₛ^k⟮IB; W, F⟯ →ₗ[ℂ] Cₛ^k⟮IB; V₂, E₂⟯}
+    (h : ∀ u v, ∫ x, ⟪d u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, d' v x⟫_ℂ ∂μ)
+    (u : Cₛ^k⟮IB; V₁ × V₂, HermitianSum ℂ E₁ E₂⟯) (v : Cₛ^k⟮IB; W, F⟯) :
+    ∫ x, ⟪(d ∘ₗ sndLinearMap E₁ E₂ V₁ V₂ IB k) u x, v x⟫_ℂ ∂μ =
+      ∫ x, ⟪u x, (inrLinearMap E₁ E₂ V₁ V₂ IB k ∘ₗ d') v x⟫_ℂ ∂μ := by
+  refine (h _ v).trans (integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_))
+  simp [inner_apply]
+
+/-- **Formal adjoints for the orthogonal sum, first summand.** If `d'` is a formal adjoint of
+`d : Γ(F) → Γ(E₁)` for `μ`, then `d' ∘ fst` is a formal adjoint of `inl ∘ d : Γ(F) → Γ(E₁ ⊕ E₂)`
+for the orthogonal sum of the metrics. -/
+theorem integral_inner_inlLinearMap_comp
+    {d : Cₛ^k⟮IB; W, F⟯ →ₗ[ℂ] Cₛ^k⟮IB; V₁, E₁⟯} {d' : Cₛ^k⟮IB; V₁, E₁⟯ →ₗ[ℂ] Cₛ^k⟮IB; W, F⟯}
+    (h : ∀ u v, ∫ x, ⟪d u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, d' v x⟫_ℂ ∂μ)
+    (u : Cₛ^k⟮IB; W, F⟯) (v : Cₛ^k⟮IB; V₁ × V₂, HermitianSum ℂ E₁ E₂⟯) :
+    ∫ x, ⟪(inlLinearMap E₁ E₂ V₁ V₂ IB k ∘ₗ d) u x, v x⟫_ℂ ∂μ =
+      ∫ x, ⟪u x, (d' ∘ₗ fstLinearMap E₁ E₂ V₁ V₂ IB k) v x⟫_ℂ ∂μ := by
+  refine (integral_congr_ae (Filter.Eventually.of_forall fun x ↦ ?_)).trans (h u _)
   simp [inner_apply]
 
 /-- **Formal adjoints for the orthogonal sum, second summand.** If `d'` is a formal adjoint of

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Determinant.Complex.LinearMap
-public import TauCeti.LinearAlgebra.Determinant.DirectSum
+public import TauCeti.LinearAlgebra.Determinant.DirectSum.LinearMap
 
 /-!
 # Complex orientations and determinant lines of direct sums

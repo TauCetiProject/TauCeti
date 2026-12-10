@@ -73,25 +73,7 @@ theorem one_le_mul_norm_traceCoords_sq_of_mem_dual
   have hd : (N : E) • x ∈ W.gramDual W.lattice := by
     rw [gramDual_def]
     exact W.gramForm.smul_mem_dualSubmodule_of_forall_trace_mem htrace hNat
-  let e (y : ι → E) : ι → 𝔸ᶠ[E] := algebraMap E 𝔸ᶠ[E] ∘ y
-  let O := FiniteAdeleRing.integralAdeles (𝓞 E) E
-  have hNx : (N : E) • x ∈ W.lattice := by
-    refine (W.mem_finiteLattice_one_iff _).mp <|
-      (W.mem_finiteLattice_iff_finiteForm 1 (e ((N : E) • x))).mpr fun z hz ↦ ?_
-    rw [← W.star_finiteForm, star_mem_integralAdeles_iff]
-    -- A nonintegral pairing on the finite lattice would yield one at a rational point.
-    by_contra hn
-    have hopen : IsOpen {z | W.finiteForm (e ((N : E) • x)) z ∉ O} :=
-      ((FiniteAdeleRing.isClosed_integralAdeles (𝓞 E) E).preimage
-        (W.continuous_finiteForm _)).isOpen_compl
-    have he : DenseRange e :=
-      DenseRange.piMap fun _ : ι ↦ FiniteAdeleRing.denseRange_algebraMap (𝓞 E) E
-    obtain ⟨y, hy, hbad⟩ := he.exists_mem_open ((W.isOpen_finiteLattice 1).inter hopen)
-      ⟨z, hz, hn⟩
-    have hy' := (W.mem_finiteLattice_one_iff y).mp hy
-    simp only [Set.mem_ofPred_eq, e, O, W.finiteForm_algebraMap, ← W.gramForm_apply,
-      FiniteAdeleRing.algebraMap_mem_integralAdeles_iff] at hbad
-    exact hbad ((W.mem_gramDual_iff _ _).mp hd y hy')
+  have hNx : (N : E) • x ∈ W.lattice := W.gramDual_lattice_le hd
   obtain ⟨k, hk⟩ := ZLattice.mem_dual.mp hx (W.traceCoords ((N : E) • x))
     (Submodule.mem_map_of_mem hNx)
   have heq : ⟪W.traceCoords x, W.traceCoords ((N : E) • x)⟫ =

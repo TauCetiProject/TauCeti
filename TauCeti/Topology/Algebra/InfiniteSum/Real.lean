@@ -10,6 +10,7 @@ public import Mathlib.Topology.Compactness.SigmaCompact
 import Mathlib.Algebra.Order.Ring.Pow
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Topology.Algebra.Order.Group
 import Mathlib.Topology.Order.Compact
 import TauCeti.Topology.Algebra.InfiniteSum.NatInt
@@ -29,9 +30,12 @@ Natural multiplicities can also be expressed by repeating each nonnegative real 
 through a finite fiber. Summability of the repeated family is equivalent to summability of
 the original family weighted by those multiplicities.
 
-A sum of two nonnegative real families is summable exactly when both are. A summable real
-family times a bounded one is summable. Mixing families `ν i`, each nonnegative
-and summing to one, with nonnegative weights `a i` summing to `A` gives a family summing to `A`.
+A sum of two nonnegative real families is summable exactly when both are, so for nonnegative
+`μ` and `ν` the weights `μᵢ + νⱼ + 1` are square summable against a family exactly when `μᵢ + 1`
+and `νⱼ + 1` both are. If `x n + ∑_{i<n} z i` converges for nonnegative sequences `x` and `z`,
+then so do `x` and `∑ z`. A summable real family times a bounded one is summable, so a
+summable real family is square summable. Mixing families `ν i`, each nonnegative and summing
+to one, with nonnegative weights `a i` summing to `A` gives a family summing to `A`.
 
 Capping a summable real family by eventually nonnegative values keeps it summable, and the
 positive parts of the differences sum to the uncapped sum minus the sum of the minima.
@@ -50,6 +54,7 @@ analogue of the power-rule integral identity for tails.
 * `Summable.exists_tendsto_atTop_summable_mul`: weights `c n ≥ 1` with `c n → ∞` and
   `∑ n, c n * a n` summable.
 * `Summable.mul_of_abs_le`: a summable family times a bounded family is summable.
+* `Summable.sq`: a summable family is square summable.
 * `Summable.min_of_eventually_nonneg`, `Summable.tsum_max_sub_zero_eq`: capping a summable
   family by eventually nonnegative values keeps it summable, and the positive parts of
   `f i - c i` sum to `∑' i, f i - ∑' i, min (f i) (c i)`.
@@ -68,6 +73,8 @@ analogue of the power-rule integral identity for tails.
   `Ψ x = ∫_x^∞ a`.
 * `TauCeti.summable_add_iff_of_nonneg`: a sum of two nonnegative families is summable exactly
   when both are.
+* `TauCeti.summable_and_tendsto_of_tendsto_add_sum`: if `x n, z i ≥ 0` and
+  `x n + ∑_{i<n} z i` converges, then `z` is summable and `x` converges.
 * `TauCeti.summable_mul_pow_of_le`: weighted powers with nonnegative real weights stay summable
   when the nonnegative radius decreases.
 * `TauCeti.summable_sigma_fin_iff`: repeating each nonnegative term `m i` times is summable
@@ -81,6 +88,9 @@ analogue of the power-rule integral identity for tails.
   `TauCeti.tsum_ite_eq_zero_pow_natAbs`, `TauCeti.tendsto_tsum_ite_eq_zero_pow_natAbs`: summability,
   sum `(1 + r) * (1 - r)⁻¹`, nonzero-mode sum `2 * (r * (1 - r)⁻¹)`, and limit along `𝓝[≥] 0` of
   the bilateral geometric series `r ^ k.natAbs` on `ℤ` for `0 ≤ r < 1`.
+* `TauCeti.tsum_neg_one_pow_div_factorial_mul_descFactorial`: the alternating series of the
+  falling factorials of `a`, `∑ₖ (-1)ᵏ a (a - 1) ⋯ (a - k + 1) / k!`, is `1` if `a = 0` and `0`
+  otherwise.
 * `TauCeti.cauchySeq_of_eventually_dist_le_of_summable`: a sequence whose steps are eventually
   bounded by a summable sequence is Cauchy.
 * `TauCeti.summable_and_tsum_le_of_shell_bounds`: a nonnegative family whose shells have partial
@@ -175,6 +185,11 @@ theorem Summable.mul_of_abs_le {ι : Type*} {f g : ι → ℝ} {C : ℝ} (hf : S
   summable_abs_iff.1 <| (hf.abs.mul_right C).of_nonneg_of_le (fun i ↦ abs_nonneg _) fun i ↦ by
     rw [abs_mul]
     exact mul_le_mul_of_nonneg_left (hg i) (abs_nonneg _)
+
+/-- A summable real family is square summable. -/
+theorem Summable.sq {ι : Type*} {f : ι → ℝ} (hf : Summable f) : Summable fun i ↦ f i ^ 2 := by
+  -- `|f i| ≤ ∑' j, |f j|`, so `f i ^ 2 = f i * f i` is `f` times a bounded family
+  simpa only [pow_two] using hf.mul_of_abs_le fun i ↦ hf.abs.le_tsum i fun _ _ ↦ abs_nonneg _
 
 /-- Capping a summable real family by values that are nonnegative for all but finitely many
 indices keeps it summable. -/
@@ -288,6 +303,38 @@ theorem summable_add_iff_of_nonneg {ι : Type*} {f g : ι → ℝ} (hf : ∀ i, 
   ⟨fun h ↦ ⟨h.of_nonneg_of_le hf fun i ↦ le_add_of_nonneg_right (hg i),
     h.of_nonneg_of_le hg fun i ↦ le_add_of_nonneg_left (hf i)⟩, fun h ↦ h.1.add h.2⟩
 
+/-- For nonnegative `μ` and `ν`, the weights `μᵢ + νⱼ + 1` are square summable against `a` exactly
+when both `μᵢ + 1` and `νⱼ + 1` are. These are the weights of `H¹` of a product, and of the two
+completed tensor products `H¹ ⊗̂ L²` and `L² ⊗̂ H¹`, in a product eigenbasis. -/
+theorem summable_add_add_one_mul_sq_iff {ι κ : Type*} {μ : ι → ℝ} {ν : κ → ℝ}
+    (hμ : ∀ i, 0 ≤ μ i) (hν : ∀ j, 0 ≤ ν j) (a : ι × κ → ℝ) :
+    (Summable fun p ↦ (μ p.1 + ν p.2 + 1) * a p ^ 2) ↔
+      (Summable fun p ↦ (μ p.1 + 1) * a p ^ 2) ∧ Summable fun p ↦ (ν p.2 + 1) * a p ^ 2 := by
+  have hμa (p : ι × κ) : 0 ≤ μ p.1 * a p ^ 2 := mul_nonneg (hμ p.1) (sq_nonneg _)
+  have hνa (p : ι × κ) : 0 ≤ ν p.2 * a p ^ 2 := mul_nonneg (hν p.2) (sq_nonneg _)
+  -- Split each weighted family into the nonnegative families `μᵢ aᵢⱼ²`, `νⱼ aᵢⱼ²` and `aᵢⱼ²`.
+  rw [show (fun p ↦ (μ p.1 + ν p.2 + 1) * a p ^ 2) =
+      fun p ↦ (μ p.1 * a p ^ 2 + a p ^ 2) + ν p.2 * a p ^ 2 from funext fun p ↦ by ring,
+    show (fun p ↦ (μ p.1 + 1) * a p ^ 2) = fun p ↦ μ p.1 * a p ^ 2 + a p ^ 2 from
+      funext fun p ↦ by ring,
+    show (fun p ↦ (ν p.2 + 1) * a p ^ 2) = fun p ↦ ν p.2 * a p ^ 2 + a p ^ 2 from
+      funext fun p ↦ by ring,
+    summable_add_iff_of_nonneg (fun p ↦ add_nonneg (hμa p) (sq_nonneg _)) hνa,
+    summable_add_iff_of_nonneg hμa fun p ↦ sq_nonneg _,
+    summable_add_iff_of_nonneg hνa fun p ↦ sq_nonneg _]
+  tauto
+
+/-- If `x n ≥ 0`, `z i ≥ 0` and `x n + ∑_{i<n} z i` converges, then `z` is summable and `x`
+converges. -/
+theorem summable_and_tendsto_of_tendsto_add_sum {x z : ℕ → ℝ} {L : ℝ}
+    (hx : ∀ n, 0 ≤ x n) (hz : ∀ n, 0 ≤ z n)
+    (h : Tendsto (fun n ↦ x n + ∑ i ∈ range n, z i) atTop (𝓝 L)) :
+    Summable z ∧ ∃ l, Tendsto x atTop (𝓝 l) := by
+  obtain ⟨C, hC⟩ := h.bddAbove_range
+  have hzs : Summable z := summable_of_sum_range_le hz fun n ↦
+    (le_add_of_nonneg_left (hx n)).trans (hC ⟨n, rfl⟩)
+  exact ⟨hzs, _, by simpa using h.sub hzs.hasSum.tendsto_sum_nat⟩
+
 /-- Weighted powers with nonnegative weights that are summable at radius `s` are summable
 at every nonnegative radius `r ≤ s`, for any family of natural-number exponents. -/
 theorem summable_mul_pow_of_le {ι : Type*} {w : ι → ℝ} {degree : ι → ℕ}
@@ -357,6 +404,21 @@ theorem tendsto_tsum_ite_eq_zero_pow_natAbs :
       Tendsto (fun r : ℝ ↦ 2 * (r * (1 - r)⁻¹)) (𝓝 0) (𝓝 0)).mono_left nhdsWithin_le_nhds).congr'
     (eventually_of_mem (Ico_mem_nhdsGE zero_lt_one) fun _ hr ↦
       (tsum_ite_eq_zero_pow_natAbs hr.1 hr.2).symm)
+
+/-- The alternating series of the falling factorials of `a` detects `a = 0`:
+`∑ₖ (-1)ᵏ a (a - 1) ⋯ (a - k + 1) / k! = 1{a = 0}`, where the terms with `k > a` vanish. For a
+random count `a`, integrating this writes the probability that `a = 0` as the alternating series
+of the factorial moments of `a` weighted by `1 / k!`. -/
+theorem tsum_neg_one_pow_div_factorial_mul_descFactorial (a : ℕ) :
+    ∑' k, (-1) ^ k / k.factorial * (a.descFactorial k : ℝ) = if a = 0 then 1 else 0 := by
+  rw [tsum_eq_sum (s := range (a + 1)) fun k hk ↦ ?_]
+  · have := congrArg (Int.cast : ℤ → ℝ) (Int.alternating_sum_range_choose (n := a))
+    push_cast at this
+    rw [← this]
+    refine sum_congr rfl fun k _ ↦ ?_
+    rw [Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul]
+    field_simp
+  · rw [Nat.descFactorial_eq_zero_iff_lt.2 (by simpa using hk), Nat.cast_zero, mul_zero]
 
 /-- A sequence whose steps are eventually bounded by a summable sequence is Cauchy. -/
 theorem cauchySeq_of_eventually_dist_le_of_summable {α : Type*} [PseudoMetricSpace α]

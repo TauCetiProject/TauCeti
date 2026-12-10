@@ -17,6 +17,7 @@ public import Mathlib.Topology.Algebra.Constructions
 public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.Instances.Matrix
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.LinearAlgebra.FiniteDimensional.Stabilizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 import TauCeti.Topology.Algebra.UnitaryGroup
 
@@ -123,16 +124,9 @@ theorem mem_orthogonalNormalizer : k ∈ G.orthogonalNormalizer 𝔞 ↔
     k ∈ G ∧ k ∈ unitarySubgroup (GL m ℝ) ∧
       ∀ H ∈ 𝔞, (k : Matrix m m ℝ) * H * (k : Matrix m m ℝ)ᵀ ∈ 𝔞 := by
   simp only [orthogonalNormalizer, mem_inf, mem_comap, MulEquiv.coe_toMonoidHom,
-    MulAction.mem_stabilizer_iff, and_assoc]
+    Submodule.mem_stabilizer_iff_forall_smul_mem, and_assoc]
   refine and_congr_right fun _ ↦ and_congr_right fun hk ↦ ?_
-  simp only [← TauCeti.toConjAct_smul_eq_mul_mul_transpose_of_mem_unitarySubgroup hk]
-  refine ⟨fun h H hH ↦ h ▸ Submodule.smul_mem_pointwise_smul H _ 𝔞 hH, fun h ↦ ?_⟩
-  have hle : ConjAct.toConjAct k • 𝔞 ≤ 𝔞 := fun _ hx ↦ by
-    obtain ⟨H, hH, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
-    exact h H hH
-  refine Submodule.eq_of_le_of_finrank_eq hle ?_
-  rw [Submodule.pointwise_smul_def]
-  exact LinearEquiv.finrank_map_eq (DistribMulAction.toLinearEquiv ℝ _ (ConjAct.toConjAct k)) 𝔞
+  simp only [TauCeti.toConjAct_smul_eq_mul_mul_transpose_of_mem_unitarySubgroup hk]
 
 /-- An element of `N_K(𝔞)` carries `𝔞` onto itself under conjugation. -/
 theorem smul_eq_of_mem_orthogonalNormalizer (hk : k ∈ G.orthogonalNormalizer 𝔞) :

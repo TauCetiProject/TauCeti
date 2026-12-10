@@ -64,6 +64,9 @@ scalar Sobolev spaces passes to `Q`.
 * `TauCeti.exists_linearMap_sectionClassicalPrincipalSymbol_eq_and_continuous`: on a compact
   manifold there is a linear map `Q` from principal symbols to classical pseudodifferential
   operators between the bundles with `σ_m(Q(a)) = a`, continuous in the above sense.
+* `Bundle.Trivialization.continuous_chartHomogeneousSymbol_of_contDiffOn`:
+  a reading of a family of principal symbols that is jointly smooth in the parameter, the position
+  and the nonzero frequency is continuous in this sense.
 * `TauCeti.exists_sectionClassicalPrincipalSymbol_eq_and_continuous_sectionChartSobolevExtension`:
   continuous families of principal symbols lift to continuous families of operators with a
   prescribed initial value.
@@ -350,6 +353,41 @@ theorem exists_linearMap_sectionClassicalPrincipalSymbol_eq_and_continuous [Comp
   have hφ₀' (x : M) := hφ₀ x (mem_univ x)
   exact continuous_sectionChartSobolevExtension_sectionQuantization hψ hρψ hφ₀' hQ₀ hq
     (fun ha₀ ↦ hQ₀c hφ₀' hq ha₀) ha
+
+omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [NormedSpace ℂ V]
+  [FiniteDimensional ℂ V] [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℂ W]
+  [∀ x, Module ℝ (F x)] [VectorBundle ℝ W F]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+/-- **Jointly smooth readings of bundle symbols are continuous localized chart readings.** Let
+`p ↦ c p` be a family of smooth positively homogeneous `Hom(E, F)`-valued symbols of degree `m`,
+indexed by a real normed space, whose reading `χ(x) ψ(x) ℓ(t'ₓ (c_p(x, ξ) (t⁻¹ₓ v)))` in the
+trivializations `t`, `t'`, read in a chart `e₀` of the maximal atlas, is jointly smooth in the
+parameter `p`, the position and the nonzero frequency. Then this reading, localized by a cutoff
+`θ₀` in the chart target, depends continuously on `p` as a homogeneous symbol. For all readings
+at once, this is the continuity hypothesis of
+`TauCeti.exists_sectionClassicalPrincipalSymbol_eq_and_continuous_sectionChartSobolevExtension`,
+and the bundle form of `OpenPartialHomeomorph.continuous_chartHomogeneousSymbol_of_contDiffOn`. -/
+theorem _root_.Bundle.Trivialization.continuous_chartHomogeneousSymbol_of_contDiffOn
+    {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
+    {c : Y → sectionHomogeneousCotangentSymbols n V E W F m}
+    (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
+    (ψ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hψ₀ : tsupport ψ₀ ⊆ t₀.baseSet) (v : V)
+    (t₀' : Trivialization W (π W F)) [MemTrivializationAtlas t₀']
+    (χ₀ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hχ₀ : tsupport χ₀ ⊆ t₀'.baseSet)
+    (ℓ : W →L[ℂ] ℂ) (e₀ : OpenPartialHomeomorph M (CoordinateSpace n))
+    (he₀ : e₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    (hc : ContDiffOn ℝ ∞ (fun q : Y × CoordinateSpace n × CoordinateSpace n ↦
+      chartCotangentSymbol (fun x ξ ↦ ((χ₀ x * ψ₀ x : ℝ) : ℂ) * ℓ (t₀'.continuousLinearMapAt ℂ x
+        ((c q.1 : (x : M) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → E x →ₗ[ℂ] F x)
+          x ξ (t₀.symm x v)))) e₀ q.2)
+      (Set.univ ×ˢ (e₀.target ×ˢ {η | η ≠ 0})))
+    (θ₀ : 𝓓(⟨e₀.target, e₀.open_target⟩, ℝ)) :
+    Continuous fun p ↦ e₀.chartHomogeneousSymbol he₀ θ₀
+      (mem_sectionHomogeneousCotangentSymbols_iff.1 (c p).property t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ) :=
+  e₀.continuous_chartHomogeneousSymbol_of_contDiffOn he₀
+    (fun p ↦ mem_sectionHomogeneousCotangentSymbols_iff.1 (c p).property t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ)
+    hc θ₀
 
 /-- **Continuous lifts of families of principal symbols between bundles, with a prescribed initial
 value.** On a compact manifold, let `y ↦ a y` be a family of smooth positively homogeneous

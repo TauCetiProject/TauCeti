@@ -21,6 +21,12 @@ its torsion has rational coefficients, so the two have to be compared after chan
 coefficients from `ℤ` to `ℚ`. This file does so for an arbitrary ring homomorphism
 `ρ : R →+* S`, applied to every coefficient by `P_ρ = mapRingHom ρ (AddMonoidHom.id _) _`.
 
+The parity torsion is natural in ring homomorphisms of the Novikov rings on `ker ψ` that carry one
+parity matrix entrywise to another
+(`TauCeti.NovikovSeries.map_parityComplexTorsion_of_parityMatrix_eq`, in
+`TauCeti.RingTheory.NovikovSeries.ParityComplex.Torsion`), and this file applies that naturality to
+changing the coefficients.
+
 Changing the coefficients commutes with moving a series to degree `0` and restricting it to `ker ψ`
 (`TauCeti.NovikovSeries.shiftToKer_map`), hence with the parity matrix
 (`TauCeti.NovikovSeries.parityMatrix_map_mapRingHom`, both in
@@ -106,15 +112,9 @@ theorem map_parityComplexTorsion_map_mapRingHom (φ : Q →+* Q')
         (mapRingHom ρ (AddMonoidHom.id ψ.ker) exists_period_rescale_id)) :
     φ (parityComplexTorsion ψ g deg D hg hψ hD hDD Q) =
       parityComplexTorsion ψ g deg (D.map (mapRingHom ρ (AddMonoidHom.id H)
-        exists_period_rescale_id)) hg hψ hD' hDD' Q' := by
-  rw [parityComplexTorsion_def, parityComplexTorsion_def, map_componentwiseParityTorsion, hφ]
-  -- In the same bases of generators, the differentials of the parity complex of the matrix with
-  -- changed coefficients are those of the parity complex of `D` with `ρ` applied to their entries.
-  refine (componentwiseParityTorsion_eq_of_toMatrix_eq _ (fun a b ↦ ?_) _).symm
-  refine Matrix.ext fun r s ↦ ?_
-  rw [toMatrix_gradedMatrixComplex_d_reindex_apply (fun a ↦ Fintype.equivFin _), map_apply,
-    toMatrix_gradedMatrixComplex_d_reindex_apply (fun a ↦ Fintype.equivFin _),
-    parityMatrix_map_mapRingHom, map_apply]
+        exists_period_rescale_id)) hg hψ hD' hDD' Q' :=
+  map_parityComplexTorsion_of_parityMatrix_eq ψ hg hψ hD hDD _
+    (parityMatrix_map_mapRingHom ψ g deg D ρ) φ hφ
 
 /-- **The parity torsion class under a change of coefficients.** A ring homomorphism
 `φ : Q →+* Q'` between reduced Artinian algebras over `Nov(R, K, N|K)` and `Nov(S, K, N|K)`,

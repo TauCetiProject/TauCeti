@@ -11,6 +11,7 @@ public import TauCeti.Topology.Instances.Real.SliceInjective
 import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Normed.Module.ContinuousInverse
+import TauCeti.Analysis.Calculus.LocalPotentials
 import TauCeti.Dynamics.Flow.Translation
 
 /-!
@@ -72,8 +73,9 @@ three parts.
   (`TauCeti.Floer.exists_hasFDerivAt_of_eventually_slice_eq`), and differentiating
   `u(φ(s, t), t) = u(s, t)` with the Floer equation at both points shows `∂ₛφ = 1` and `∂ₜφ = 0`
   (`TauCeti.Floer.hasFDerivAt_fst_of_floerOperator_eq_zero`), because `∂ₛu` and `J ∂ₛu` are
-  linearly independent. So `φ(s, t) = s + c` with `c ≠ 0`
-  (`TauCeti.Floer.exists_eventually_eq_add_of_floerOperator_eq_zero`), and `u` agrees with its
+  linearly independent (`TauCeti.Floer.hasFDerivAt_fst_of_fderiv_stdComplexLineImag_sub_eq`). So
+  `φ(s, t) = s + c` with `c ≠ 0` (`TauCeti.Floer.exists_eventually_eq_add_of_floerOperator_eq_zero`,
+  from `TauCeti.exists_eventually_eq_add_of_hasFDerivAt`), and `u` agrees with its
   translate `u(· + c, ·)` on an open set. By unique continuation it agrees with it on the band
   (`TauCeti.SymplecticForm.eqOn_comp_add_of_floerOperator_eq_zero_of_eqOn`), so its slices are
   periodic in `s`, which their limits along the ends forbid at points away from the asymptotic
@@ -304,19 +306,20 @@ theorem exists_hasFDerivAt_of_eventually_slice_eq [FiniteDimensional ℝ V] {φ 
   exact ((huφ.hasFDerivAt.comp z hg').congr_of_eventuallyEq (heq.mono fun w hw ↦ hw.symm)).unique
     huz.hasFDerivAt
 
-/-- **A competitor on the slices of a Floer solution is a translate to first order.** Let `u` solve
-the Floer equation `∂ₛu - X_{K_s}(u) + J_t(u)(∂ₜu - X_{K_t}(u)) = 0` at `z` and at `(φ(z), z.2)`,
-for data `J_t`, `K_s`, `K_t` depending only on `t`, with `J_t(u(z))² = -1`. Suppose that `φ` is
-continuous at `z`, that `u(φ(w), w.2) = u(w)` for all `w` near `z`, and that
-`∂ₛu(φ(z), z.2) ≠ 0`. Then `φ` is differentiable at `z` with derivative `(s, t) ↦ s`. -/
-theorem hasFDerivAt_fst_of_floerOperator_eq_zero {ω : SymplecticForm V} [FiniteDimensional ℝ V]
-    {J : ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ → V → ℝ} {φ : ℝ × ℝ → ℝ} {z : ℝ × ℝ}
-    (hJJ : J z.2 (u z) ∘L J z.2 (u z) = -ContinuousLinearMap.id ℝ V)
+/-- **A competitor on the slices of `u` is a translate to first order.** Let `u` be differentiable
+at `z` and at `(φ(z), z.2)`, with `∂ₛu(φ(z), z.2) ≠ 0`, let `φ` be continuous at `z`, and let
+`u(φ(w), w.2) = u(w)` for `w` near `z`. Suppose that, for an endomorphism `A` with `A² = -1`, the
+partial derivatives of `u` at the two points satisfy
+`∂ₜu(z) - ∂ₜu(φ(z), z.2) = A (∂ₛu(z) - ∂ₛu(φ(z), z.2))`, as they do when `u` solves at both points
+a Floer equation whose data agree there. Then `φ` is differentiable at `z` with derivative
+`(s, t) ↦ s`. -/
+theorem hasFDerivAt_fst_of_fderiv_stdComplexLineImag_sub_eq [FiniteDimensional ℝ V]
+    {φ : ℝ × ℝ → ℝ} {z : ℝ × ℝ} {A : V →L[ℝ] V} (hA : A ∘L A = -ContinuousLinearMap.id ℝ V)
     (huz : DifferentiableAt ℝ u z) (huφ : DifferentiableAt ℝ u (φ z, z.2))
-    (hFz : ω.floerOperator (fun p ↦ J p.2) (fun p ↦ Ks p.2) (fun p ↦ Kt p.2) u z = 0)
-    (hFφ : ω.floerOperator (fun p ↦ J p.2) (fun p ↦ Ks p.2) (fun p ↦ Kt p.2) u (φ z, z.2) = 0)
     (hφ : ContinuousAt φ z) (heq : ∀ᶠ w in 𝓝 z, u (φ w, w.2) = u w)
-    (hd : fderiv ℝ u (φ z, z.2) stdComplexLineReal ≠ 0) :
+    (hd : fderiv ℝ u (φ z, z.2) stdComplexLineReal ≠ 0)
+    (hΔ : fderiv ℝ u z stdComplexLineImag - fderiv ℝ u (φ z, z.2) stdComplexLineImag =
+      A (fderiv ℝ u z stdComplexLineReal - fderiv ℝ u (φ z, z.2) stdComplexLineReal)) :
     HasFDerivAt φ (ContinuousLinearMap.fst ℝ ℝ ℝ) z := by
   obtain ⟨φ', hφ', hL⟩ := exists_hasFDerivAt_of_eventually_slice_eq huz huφ hφ heq hd
   set L := fderiv ℝ u (φ z, z.2)
@@ -333,38 +336,51 @@ theorem hasFDerivAt_fst_of_floerOperator_eq_zero {ω : SymplecticForm V} [Finite
       ← map_add]
     congr 1
     ext <;> simp [m, stdComplexLineReal_eq, stdComplexLineImag_eq]
-  -- Subtracting the Floer equations at `z` and at `(φ z, z.2)`, where the data agree, gives
-  -- `(l - 1) a + m J a = 0`. As `a ≠ 0` and `J² = -1`, `a` and `J a` are independent.
+  -- So `m a = A ((l - 1) a)`, that is `m a + (1 - l) A a = 0`. As `a ≠ 0` and `A² = -1`, the
+  -- vectors `a` and `A a` are independent.
   let Jc : AlmostComplexStructure V :=
-    ⟨(J z.2 (u z) : V →ₗ[ℝ] V), LinearMap.ext fun v ↦ by simpa using congr($hJJ v)⟩
-  -- `Jc` applies `J z.2 (u z)`, through the coercions to linear maps.
-  have hJc (v : V) : Jc v = J z.2 (u z) v := rfl
-  have hkey : (l - 1) • a + m • Jc a = 0 := by
-    rw [SymplecticForm.floerOperator_def] at hFz hFφ
-    simp only [heq.self_of_nhds] at hFφ
-    have h := congr($hFz - $hFφ)
-    rw [hb, hc, sub_zero] at h
-    rw [hJc, ← map_smul (J z.2 (u z)) m a]
-    calc (l - 1) • a + J z.2 (u z) (m • a)
-        = l • a - ω.hamiltonianVectorField (Ks z.2) (u z) +
-            J z.2 (u z) (m • a + L stdComplexLineImag -
-              ω.hamiltonianVectorField (Kt z.2) (u z)) -
-          (a - ω.hamiltonianVectorField (Ks z.2) (u z) +
-            J z.2 (u z) (L stdComplexLineImag - ω.hamiltonianVectorField (Kt z.2) (u z))) := by
-          simp only [map_sub, map_add, sub_smul, one_smul]
-          abel
-      _ = 0 := h
-  obtain ⟨hl, hm⟩ := LinearIndependent.pair_iff.1 (Jc.linearIndependent_pair hd) _ _ hkey
+    ⟨(A : V →ₗ[ℝ] V), LinearMap.ext fun v ↦ by simpa using congr($hA v)⟩
+  -- `Jc` applies `A`, through the coercions to linear maps.
+  have hJc (v : V) : Jc v = A v := rfl
+  have hkey : m • a + (1 - l) • Jc a = 0 := by
+    rw [hb, hc, add_sub_cancel_right] at hΔ
+    rw [hJc, hΔ, ← map_smul A, ← map_add, show l • a - a + (1 - l) • a = 0 by module, map_zero]
+  obtain ⟨hm, hl⟩ := LinearIndependent.pair_iff.1 (Jc.linearIndependent_pair hd) _ _ hkey
   -- Hence `φ'` sends `(1, 0)` to `1` and `(0, 1)` to `0`.
   convert hφ' using 1
   refine ContinuousLinearMap.ext fun v ↦ ?_
   have hv : v = v.1 • stdComplexLineReal + v.2 • stdComplexLineImag := by
     ext <;> simp [stdComplexLineReal_eq, stdComplexLineImag_eq]
-  have hl' : φ' stdComplexLineReal = 1 := sub_eq_zero.1 hl
+  have hl' : φ' stdComplexLineReal = 1 := (sub_eq_zero.1 hl).symm
   have hm' : φ' stdComplexLineImag = 0 := hm
   rw [hv]
   simp only [map_add, map_smul, hl', hm']
   simp [stdComplexLineReal_eq, stdComplexLineImag_eq]
+
+/-- **A competitor on the slices of a Floer solution is a translate to first order.** Let `u` solve
+the Floer equation `∂ₛu - X_{K_s}(u) + J_t(u)(∂ₜu - X_{K_t}(u)) = 0` at `z` and at `(φ(z), z.2)`,
+for data `J_t`, `K_s`, `K_t` depending only on `t`, with `J_t(u(z))² = -1`. Suppose that `φ` is
+continuous at `z`, that `u(φ(w), w.2) = u(w)` for all `w` near `z`, and that
+`∂ₛu(φ(z), z.2) ≠ 0`. Then `φ` is differentiable at `z` with derivative `(s, t) ↦ s`. -/
+theorem hasFDerivAt_fst_of_floerOperator_eq_zero {ω : SymplecticForm V} [FiniteDimensional ℝ V]
+    {J : ℝ → V → V →L[ℝ] V} {Ks Kt : ℝ → V → ℝ} {φ : ℝ × ℝ → ℝ} {z : ℝ × ℝ}
+    (hJJ : J z.2 (u z) ∘L J z.2 (u z) = -ContinuousLinearMap.id ℝ V)
+    (huz : DifferentiableAt ℝ u z) (huφ : DifferentiableAt ℝ u (φ z, z.2))
+    (hFz : ω.floerOperator (fun p ↦ J p.2) (fun p ↦ Ks p.2) (fun p ↦ Kt p.2) u z = 0)
+    (hFφ : ω.floerOperator (fun p ↦ J p.2) (fun p ↦ Ks p.2) (fun p ↦ Kt p.2) u (φ z, z.2) = 0)
+    (hφ : ContinuousAt φ z) (heq : ∀ᶠ w in 𝓝 z, u (φ w, w.2) = u w)
+    (hd : fderiv ℝ u (φ z, z.2) stdComplexLineReal ≠ 0) :
+    HasFDerivAt φ (ContinuousLinearMap.fst ℝ ℝ ℝ) z := by
+  refine hasFDerivAt_fst_of_fderiv_stdComplexLineImag_sub_eq hJJ huz huφ hφ heq hd ?_
+  -- Subtracting the Floer equations at `z` and at `(φ z, z.2)`, where the data agree, gives
+  -- `Δ∂ₛu + J Δ∂ₜu = 0`; apply `J`, with `J² = -1`.
+  rw [SymplecticForm.floerOperator_def] at hFz hFφ
+  simp only [heq.self_of_nhds] at hFφ
+  have hA (v : V) : J z.2 (u z) (J z.2 (u z) v) = -v := by simpa using congr($hJJ v)
+  have h := congr(J z.2 (u z) ($hFz - $hFφ))
+  simp only [map_sub, map_add, hA, map_zero, sub_zero] at h
+  rw [map_sub]
+  linear_combination (norm := module) -h
 
 /-- **A continuous competitor on the slices of a Floer solution is a translate.** Let `u` be a map,
 differentiable at every point of a band `ℝ × T`, solving the Floer equation
@@ -383,20 +399,15 @@ theorem exists_eventually_eq_add_of_floerOperator_eq_zero {ω : SymplecticForm V
     (hφu : ∀ z ∈ W, u (φ z, z.2) = u z)
     (hφd : ∀ z ∈ W, fderiv ℝ u (φ z, z.2) stdComplexLineReal ≠ 0) {z₀ : ℝ × ℝ} (hz₀ : z₀ ∈ W) :
     ∃ c, ∀ᶠ z in 𝓝 z₀, φ z = z.1 + c := by
-  -- `φ - fst` has derivative zero on `W`, so it is constant on a ball around `z₀`.
-  have hd (z) (hz : z ∈ W) : HasFDerivAt (fun w ↦ φ w - w.1) (0 : ℝ × ℝ →L[ℝ] ℝ) z := by
+  -- `φ` has derivative `(s, t) ↦ s` on `W`, so it is a translate of `(s, t) ↦ s`.
+  have hd (z) (hz : z ∈ W) : HasFDerivAt φ (ContinuousLinearMap.fst ℝ ℝ ℝ) z := by
     have hφz : (φ z, z.2) ∈ univ ×ˢ T := ⟨mem_univ _, (hWT hz).2⟩
-    have h := (hasFDerivAt_fst_of_floerOperator_eq_zero (hJJ z (hWT hz)) (hu z (hWT hz))
+    exact hasFDerivAt_fst_of_floerOperator_eq_zero (hJJ z (hWT hz)) (hu z (hWT hz))
       (hu _ hφz) (hF z (hWT hz)) (hF _ hφz)
       ((hφc z hz).continuousAt (hW.mem_nhds hz)) (Filter.eventually_of_mem (hW.mem_nhds hz) hφu)
-        (hφd z hz)).sub (hasFDerivAt_fst (p := z))
-    rwa [sub_self] at h
-  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.1 hW z₀ hz₀
-  refine ⟨φ z₀ - z₀.1, Filter.eventually_of_mem (ball_mem_nhds z₀ hε) fun z hz ↦ ?_⟩
-  have h := isOpen_ball.is_const_of_fderiv_eq_zero (convex_ball z₀ ε).isPreconnected
-    (fun w hw ↦ (hd w (hball hw)).differentiableAt.differentiableWithinAt)
-    (fun w hw ↦ (hd w (hball hw)).fderiv) hz (mem_ball_self hε)
-  linarith
+        (hφd z hz)
+  simpa only [ContinuousLinearMap.coe_fst'] using
+    exists_eventually_eq_add_of_hasFDerivAt (Filter.eventually_of_mem (hW.mem_nhds hz₀) hd)
 
 /-- **The critical points of a nonstationary Floer solution are countable.** Let `u` be `C²` on
 a connected open set `Ω ⊆ ℝ × ℝ` and solve the Floer equation

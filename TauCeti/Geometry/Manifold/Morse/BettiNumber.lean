@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.MorseInequalities
 public import TauCeti.Geometry.Manifold.Morse.CWModel
+public import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count
 import TauCeti.Geometry.Manifold.Morse.Cell.Band
 import TauCeti.Geometry.Manifold.Morse.Generic.Basic
 import TauCeti.Geometry.Manifold.Morse.Inequalities

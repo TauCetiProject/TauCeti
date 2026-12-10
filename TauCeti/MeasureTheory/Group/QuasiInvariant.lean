@@ -48,6 +48,8 @@ densities, and these densities are unique almost everywhere.
   continuous.
 * `MeasureTheory.Measure.IsQuasiInvariantWith.lintegral_comp_smul`: the change of variables
   `∫⁻ f(g • x) dμ(x) = ∫⁻ ρ(g, x) f(x) dμ(x)`.
+* `MeasureTheory.Measure.IsQuasiInvariantWith.integral_comp_smul`: the analogous change of
+  variables for the Bochner integral.
 * `MeasureTheory.Measure.IsQuasiInvariantWith.ae_eq_rnDeriv`: the density `ρ g` is the
   Radon–Nikodym derivative of `Measure.map (g • ·) μ` with respect to `μ`.
 * `MeasureTheory.Measure.exists_isQuasiInvariantWith_iff`: a σ-finite measure is quasi-invariant
@@ -140,6 +142,12 @@ section Group
 variable [Group G] [MulAction G X] [MeasurableConstSMul G X] {μ : Measure X}
   {ρ : G → X → ℝ≥0∞}
 
+/-- Translating the measure weighted by `ρ g` back by `g⁻¹` recovers the original measure. -/
+theorem IsQuasiInvariantWith.map_withDensity_smul_inv (hρ : μ.IsQuasiInvariantWith ρ) (g : G) :
+    (μ.withDensity (ρ g)).map (MeasurableEquiv.smul g⁻¹) = μ := by
+  rw [← hρ.map_smul g, ← MeasurableEquiv.smul_apply, ← MeasurableEquiv.symm_smul,
+    MeasurableEquiv.map_symm_map]
+
 /-- **Change of variables** for a quasi-invariant measure:
 `∫⁻ f(g • x) dμ(x) = ∫⁻ ρ(g, x) f(x) dμ(x)`. -/
 theorem IsQuasiInvariantWith.lintegral_comp_smul (hρ : μ.IsQuasiInvariantWith ρ) {g : G}
@@ -150,6 +158,16 @@ theorem IsQuasiInvariantWith.lintegral_comp_smul (hρ : μ.IsQuasiInvariantWith 
         simp only [MeasurableEquiv.smul_apply]
     _ = ∫⁻ x, f x ∂μ.withDensity (ρ g) := by rw [MeasurableEquiv.smul_apply, hρ.map_smul g]
     _ = ∫⁻ x, ρ g x * f x ∂μ := lintegral_withDensity_eq_lintegral_mul₀ hρm hf
+
+/-- **Change of variables** for the Bochner integral under a quasi-invariant measure:
+`∫ f(g • x) dμ(x) = ∫ ρ(g, x).toReal • f(x) dμ(x)`. -/
+theorem IsQuasiInvariantWith.integral_comp_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (hρ : μ.IsQuasiInvariantWith ρ) {g : G}
+    (hρm : AEMeasurable (ρ g) μ) (hρ_top : ∀ᵐ x ∂μ, ρ g x < ∞) (f : X → E) :
+    ∫ x, f (g • x) ∂μ = ∫ x, (ρ g x).toReal • f x ∂μ := by
+  have hmap := (MeasurableEquiv.smul g).measurableEmbedding.integral_map (μ := μ) f
+  simp only [MeasurableEquiv.smul_apply] at hmap
+  rw [← hmap, hρ.map_smul g, integral_withDensity_eq_integral_toReal_smul₀ hρm hρ_top]
 
 /-- **Radon–Nikodym cocycle.** The densities of a quasi-invariant σ-finite measure satisfy
 `ρ(gh, x) = ρ(g, x) ρ(h, g⁻¹ • x)` for `μ`-almost every `x`. -/

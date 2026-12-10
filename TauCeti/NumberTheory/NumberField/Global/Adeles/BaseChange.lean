@@ -43,6 +43,8 @@ mapping theorem for σ-compact groups.
 * `TauCeti.GlobalNumberFields.fst_adeleBaseChangeAlgEquiv_ofCommRight`,
   `TauCeti.GlobalNumberFields.snd_adeleBaseChangeAlgEquiv_ofCommRight`: the same for the
   comparison `L ⊗[K] 𝔸_K ≃ₐ[L] 𝔸_L` with its tensor factors swapped by `AlgEquiv.ofCommRight`.
+* `TauCeti.GlobalNumberFields.adeleBaseChangeAlgEquiv_ofCommRight_one_tmul`: the swapped
+  comparison sends `1 ⊗ r` to the extension of `r ∈ 𝔸_K`.
 * `TauCeti.GlobalNumberFields.adeleBaseChangeHom_bijective`: the map is bijective.
 * `TauCeti.GlobalNumberFields.adeleBaseChangeAlgEquiv_apply_prod`: the algebraic comparison is
   the product of the infinite- and finite-adele comparisons.
@@ -212,6 +214,14 @@ theorem adeleBaseChangeAlgEquiv_symm_algebraMap (x : L) :
 /-- The algebraic comparison sends `1 ⊗ x` to the diagonal field element. -/
 theorem adeleBaseChangeAlgEquiv_one_tmul (x : L) :
     adeleBaseChangeAlgEquiv K L (1 ⊗ₜ[K] x) = algebraMap L (AdeleRing (𝓞 L) L) x := by
+  simp
+
+/-- The base change of adeles `L ⊗_K 𝔸_K ≃ 𝔸_L`, with its tensor factors swapped, sends `1 ⊗ r`
+to the extension of `r`. -/
+theorem adeleBaseChangeAlgEquiv_ofCommRight_one_tmul (r : AdeleRing (𝓞 K) K) :
+    (adeleBaseChangeAlgEquiv K L).ofCommRight (adeleBaseChangeAlgEquiv_one_tmul K L)
+        ((1 : L) ⊗ₜ[K] r) =
+      adeleExtension (𝓞 K) K (𝓞 L) L r := by
   simp
 
 /-- The infinite component of the base change of adeles `L ⊗_K 𝔸_K ≃ 𝔸_L`, with its tensor

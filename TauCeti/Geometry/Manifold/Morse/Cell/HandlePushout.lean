@@ -285,8 +285,8 @@ theorem exists_isPushout_sublevel_handles [Finite ι] (hfs : ContMDiff I 𝓘(�
       (∀ x, (∀ i, x ∉ range (α i)) → (f (j x : M) = c + ε ↔ f (x : M) = c - ε)) ∧
       ∀ i s, α i (s, diskCenter _) =
         (ψ i).toOpenPartialHomeomorph.morseAttachingMap (hk i) hε.le
-          ((hball i).trans' (closedBall_subset_closedBall (Real.sqrt_le_sqrt_two_mul ε))) (hf i)
-          s := by
+          (closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hball i))
+          (hf i) s := by
   obtain ⟨H, e, Φ, hH, hge, he, -, hcore, hΦ, hΦtop⟩ :=
     exists_diffeomorph_sublevel_eq_union_handles hfs ψ hψ k hε hball hf hcompact hcrit
   -- Relabel the coordinates `{j | j < k i}` and `{j | k i ≤ j}` of each handle as `Fin (k i)` and
@@ -522,19 +522,22 @@ theorem IsMorse.exists_coreAttachment_sublevel_deformation (hf : IsMorse I f) {�
           (∀ x, (∀ p, x ∉ range (α p)) → (f (j x : M) = c + ε ↔ f (x : M) = c - ε)) ∧
           IsClosedEmbedding j ∧
           (∀ p s, α p (s, diskCenter _) = (ψ p).toOpenPartialHomeomorph.morseAttachingMap
-            manifoldMorseIndex_le_finrank hε.le (hball p) (hψ p) s) ∧
+            manifoldMorseIndex_le_finrank hε.le (inter_subset_left.trans (hball p)) (hψ p) s) ∧
           ∃ (Φ : morseCellAttachment (fun p ↦ (ψ p).toOpenPartialHomeomorph)
-                (manifoldMorseIndex I f ·) (fun _ ↦ manifoldMorseIndex_le_finrank) hε.le hball hψ ⟶
+                (manifoldMorseIndex I f ·) (fun _ ↦ manifoldMorseIndex_le_finrank) hε.le
+                (fun p ↦ inter_subset_left.trans (hball p)) hψ ⟶
               TopCat.of {x | f x ≤ c + ε})
             (g : C(TopCat.of {x | f x ≤ c + ε}, morseCellAttachment
               (fun p ↦ (ψ p).toOpenPartialHomeomorph) (manifoldMorseIndex I f ·)
-              (fun _ ↦ manifoldMorseIndex_le_finrank) hε.le hball hψ)),
+              (fun _ ↦ manifoldMorseIndex_le_finrank) hε.le
+              (fun p ↦ inter_subset_left.trans (hball p)) hψ)),
             morseCellAttachmentIncl (fun p ↦ (ψ p).toOpenPartialHomeomorph)
-                (manifoldMorseIndex I f ·) (fun _ ↦ manifoldMorseIndex_le_finrank) hε.le hball hψ ≫
+                (manifoldMorseIndex I f ·) (fun _ ↦ manifoldMorseIndex_le_finrank) hε.le
+                (fun p ↦ inter_subset_left.trans (hball p)) hψ ≫
               Φ = j ∧
             (∀ p, morseCellAttachmentCell (fun p ↦ (ψ p).toOpenPartialHomeomorph)
-                (manifoldMorseIndex I f ·) (fun _ ↦ manifoldMorseIndex_le_finrank) hε.le hball hψ
-                p ≫ Φ =
+                (manifoldMorseIndex I f ·) (fun _ ↦ manifoldMorseIndex_le_finrank) hε.le
+                (fun p ↦ inter_subset_left.trans (hball p)) hψ p ≫ Φ =
               TopCat.ofHom ((ContinuousMap.id _).prodMk (ContinuousMap.const _ (diskCenter _))) ≫
                 χ p) ∧
             range Φ = range j ∪ ⋃ p, range (fun x ↦ χ p (x, diskCenter _)) ∧
@@ -549,11 +552,12 @@ theorem IsMorse.exists_coreAttachment_sublevel_deformation (hf : IsMorse I f) {�
   -- The handle cores are attached along the attaching maps of the charts, so the Morse cell
   -- attachment is the pushout which attaches them.
   have hQ := isPushout_morseCellAttachment (fun p ↦ (ψ p).toOpenPartialHomeomorph)
-    (manifoldMorseIndex I f ·) (fun _ ↦ manifoldMorseIndex_le_finrank) hball' hψf hε.le
+    (manifoldMorseIndex I f ·) (fun _ ↦ manifoldMorseIndex_le_finrank)
+    (fun p ↦ inter_subset_left.trans (hball' p)) hψf hε.le
   have hdesc : (Sigma.desc fun p ↦ TopCat.ofHom ((ContinuousMap.id _).prodMk
       (ContinuousMap.const _ (diskCenter _))) ≫ α p) =
       Sigma.desc fun p ↦ (ψ p).toOpenPartialHomeomorph.morseAttachingMap
-        manifoldMorseIndex_le_finrank hε.le (hball' p) (hψf p) :=
+        manifoldMorseIndex_le_finrank hε.le (inter_subset_left.trans (hball' p)) (hψf p) :=
     Sigma.hom_ext _ _ fun p ↦ by
       rw [Sigma.ι_comp_desc, Sigma.ι_comp_desc]
       refine ConcreteCategory.hom_ext _ _ fun s ↦ ?_

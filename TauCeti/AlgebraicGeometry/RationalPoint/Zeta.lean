@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.RationalPoint.Frobenius
 public import TauCeti.RingTheory.PowerSeries.EulerTransform
-public import TauCeti.RingTheory.PowerSeries.Log
+public import TauCeti.RingTheory.PowerSeries.Log.Basic
 
 /-!
 # Point-count zeta series and integral Euler products

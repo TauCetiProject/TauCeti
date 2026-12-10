@@ -40,9 +40,12 @@ piece `F^p H^n / F^{p+1} H^n` of the abutment
 in morphisms of spectral objects
 (`HasClassicalConvergenceBound.limitPageMap_comp_limitPageIsoGr_hom`, in the same namespace).
 This gives weak convergence in the degrees where the bounds hold
-(`CategoryTheory.Abelian.SpectralObject.weakConvergenceOfHasClassicalConvergenceBound`). If
-moreover `H^n(⊥ ≤ i)` vanishes for small `i`, the filtration of the abutment vanishes from some
-step on, so it is separated and complete, and if it is exhaustive the convergence is strong
+(`CategoryTheory.Abelian.SpectralObject.weakConvergenceOfHasClassicalConvergenceBound`), whose
+comparisons are natural
+(`limitPageMap_comp_weakConvergenceOfHasClassicalConvergenceBound_comparison_hom`, in the same
+namespace). If moreover `H^n(⊥ ≤ i)` vanishes for small `i`, the filtration of the abutment
+vanishes from some step on, so it is separated and complete, and if it is exhaustive the
+convergence is strong
 (`CategoryTheory.Abelian.SpectralObject.strongConvergenceOfHasClassicalConvergenceBound`).
 
 ## Main definitions
@@ -213,6 +216,23 @@ theorem weakConvergenceOfHasClassicalConvergenceBound_comparison (I : Set ℤ)
     (X.weakConvergenceOfHasClassicalConvergenceBound I h).comparison pq hpq =
       hab.limitPageIsoGr pq rfl :=
   (rfl)
+
+/-- **Naturality of classical weak convergence.** The comparisons of the weak convergence
+structures given by classical convergence bounds intertwine the map of limit pages induced by a
+morphism `φ` with the map it induces on the graded pieces of the abutments. -/
+@[reassoc]
+theorem limitPageMap_comp_weakConvergenceOfHasClassicalConvergenceBound_comparison_hom
+    {Y : SpectralObject C EInt} (φ : X ⟶ Y) (I : Set ℤ)
+    (hX : ∀ n ∈ I, ∃ a, X.HasClassicalConvergenceBound n a)
+    (hY : ∀ n ∈ I, ∃ a, Y.HasClassicalConvergenceBound n a) (pq : ℤ × ℤ)
+    (hpq : pq.1 + pq.2 ∈ I) :
+    letI := (X.weakConvergenceOfHasClassicalConvergenceBound I hX).hasLimitPageAt pq hpq
+    letI := (Y.weakConvergenceOfHasClassicalConvergenceBound I hY).hasLimitPageAt pq hpq
+    (spectralSequenceMap E₂ φ).limitPageMap pq ≫
+        ((Y.weakConvergenceOfHasClassicalConvergenceBound I hY).comparison pq hpq).hom =
+      ((X.weakConvergenceOfHasClassicalConvergenceBound I hX).comparison pq hpq).hom ≫
+        (FilteredObject.gr pq.1).map ((filteredAbutmentFunctor (pq.1 + pq.2)).map φ) :=
+  (hX _ hpq).choose_spec.limitPageMap_comp_limitPageIsoGr_hom φ (hY _ hpq).choose_spec pq rfl
 
 /-- **Classical convergence, strong form** (Weibel, Theorem 5.5.1(2)). Suppose that in each degree
 `n` of `I`, the spectral object `X` has a classical convergence bound, `H^n(⊥ ≤ i)` vanishes for

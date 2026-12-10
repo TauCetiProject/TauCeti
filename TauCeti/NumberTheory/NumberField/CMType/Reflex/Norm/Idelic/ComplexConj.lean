@@ -76,12 +76,8 @@ theorem coe_idelicReflexNorm_star_apply (Φ : CMType E) (hk : Φ.reflexField ≤
       adeleGaloisAction ℚ E ((IsCMField.complexConj E).restrictScalars ℚ)
         (Φ.idelicReflexNorm hk a) := by
   rw [coe_idelicReflexNorm_apply, coe_idelicReflexNorm_apply,
-    reflexNormBaseChange_star_apply_complexConj Φ hk, AlgEquiv.ofCommRight_apply,
-    AlgEquiv.ofCommRight_apply, ← adeleBaseChangeAlgEquiv_lTensor]
-  congr 1
-  induction Φ.reflexNormBaseChange hk (AdeleRing (𝓞 ℚ) ℚ) _ using TensorProduct.inductionOn with
-  | tmul x r => simp [complexConjBaseChange_def]
-  | add y z hy hz => simp only [map_add, hy, hz]
+    reflexNormBaseChange_star_apply_complexConj Φ hk, complexConjBaseChange_def]
+  exact adeleBaseChangeAlgEquiv_ofCommRight_map ℚ E _ _
 
 /-- **The idelic reflex norm of the complementary type**, as homomorphisms `𝔸_kˣ → 𝔸_Eˣ`:
 `N_{k,ιΦ} = ι_E ∘ N_{k,Φ}`. -/

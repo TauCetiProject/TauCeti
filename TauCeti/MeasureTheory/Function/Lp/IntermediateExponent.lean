@@ -47,8 +47,9 @@ A cruder bound needs no interpolation parameter: `‖f‖_p ≤ max (‖f‖_{p�
 
 Dually, `Lᵖ ⊆ L^{p₀} + L^{p₁}` for `p₀ ≤ p ≤ p₁`: every `f ∈ Lᵖ` is almost everywhere a sum `g + h`
 with `‖g‖_{p₀} ≤ ‖f‖_p` and `‖h‖_{p₁} ≤ ‖f‖_p` (`MeasureTheory.MemLp.exists_add_ae_eq_of_le_of_le`,
-and `MeasureTheory.Lp.exists_add_ae_eq_of_le_of_le` for elements of `Lᵖ`). The part of `f` where
-`‖f‖` exceeds `‖f‖_p` and the part where it does not are such a pair
+and `MeasureTheory.Lp.exists_add_ae_eq_of_le_of_le` for elements of `Lᵖ`, or
+`MeasureTheory.Lp.exists_add_ae_eq_of_mem_uIcc` for `p` between `p₀` and `p₁` in either order).
+The part of `f` where `‖f‖` exceeds `‖f‖_p` and the part where it does not are such a pair
 (`MeasureTheory.eLpNorm_indicator_eLpNorm_lt_enorm_le`,
 `MeasureTheory.eLpNorm_indicator_enorm_le_eLpNorm_le`). Together the two inclusions make `Lᵖ` an
 intermediate space of the couple `(L^{p₀}, L^{p₁})`. For a split at an arbitrary height `h`,
@@ -257,6 +258,16 @@ theorem Lp.exists_add_ae_eq_of_le_of_le {p₀ p p₁ : ℝ≥0∞} (f : Lp E p �
   · rw [Lp.norm_toLp, Lp.norm_def]
     exact ENNReal.toReal_mono (Lp.eLpNorm_ne_top f) hhf
 
+/-- An element of `Lᵖ` is the sum of an element of `L^{p₀}` and an element of `L^{p₁}` whenever
+`p` lies between `p₀` and `p₁`, in either order, each of norm at most `‖f‖_p`. -/
+theorem Lp.exists_add_ae_eq_of_mem_uIcc {p₀ p p₁ : ℝ≥0∞} (f : Lp E p μ)
+    (hp : p ∈ Set.uIcc p₀ p₁) :
+    ∃ (g : Lp E p₀ μ) (h : Lp E p₁ μ), ⇑g + ⇑h =ᵐ[μ] f ∧ ‖g‖ ≤ ‖f‖ ∧ ‖h‖ ≤ ‖f‖ := by
+  rcases Set.mem_uIcc.1 hp with ⟨h₀, h₁⟩ | ⟨h₁, h₀⟩
+  · exact Lp.exists_add_ae_eq_of_le_of_le f h₀ h₁
+  · obtain ⟨h, g, hhg, hh, hg⟩ := Lp.exists_add_ae_eq_of_le_of_le f h₁ h₀
+    exact ⟨g, h, by rwa [add_comm], hg, hh⟩
+
 end Split
 
 /-- **Hölder's inequality for a pointwise geometric mean.** If `0 ≤ θ ≤ 1`,
@@ -314,9 +325,8 @@ theorem eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le {ε₀ ε₁ : Typ
     (h : ∀ᵐ x ∂μ, ‖g x‖ₑ ≤ C * ‖g₀ x‖ₑ ^ (1 - θ) * ‖g₁ x‖ₑ ^ θ) :
     eLpNorm g p μ ≤ C * eLpNorm g₀ p₀ μ ^ (1 - θ) * eLpNorm g₁ p₁ μ ^ θ := by
   have hmul (a b : ℝ≥0∞) : (C * a) ^ (1 - θ) * (C * b) ^ θ = C * a ^ (1 - θ) * b ^ θ := by
-    rw [ENNReal.mul_rpow_of_nonneg _ _ (sub_nonneg.2 hθ.2), ENNReal.mul_rpow_of_nonneg _ _ hθ.1,
-      mul_mul_mul_comm, mul_comm ((C : ℝ≥0∞) ^ _), ENNReal.rpow_mul_rpow_one_sub _ hθ.1 hθ.2,
-      mul_assoc]
+    rw [mul_comm (C : ℝ≥0∞) a, mul_comm (C : ℝ≥0∞) b,
+      ENNReal.mul_rpow_one_sub_mul_mul_rpow hθ.1 hθ.2, mul_comm, mul_assoc]
   -- Apply Hölder's inequality to the scaled norms `C ‖g₀‖` and `C ‖g₁‖`.
   have hC₀ := (hg₀.eNorm.const_mul (C : ℝ≥0∞)).aestronglyMeasurable
   have hC₁ := (hg₁.eNorm.const_mul (C : ℝ≥0∞)).aestronglyMeasurable

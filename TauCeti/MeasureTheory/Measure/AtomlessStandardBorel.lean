@@ -32,10 +32,12 @@ atomlessness used by the CDF argument; the class itself only asserts that every 
 null. The mod-zero isomorphism machinery it composes is
 `TauCeti.Mod0MeasureIso`; this module composes the two transports and
 exports the resulting theorem `exists_mpModNull_equiv_unitInterval`.
+Normalizing two finite measures of the same positive mass gives the isomorphism
+`nonempty_mod0MeasureIso_of_measure_univ_eq`.
 -/
 
 open MeasureTheory ProbabilityTheory Filter Topology Set Function
-open scoped unitInterval
+open scoped ENNReal unitInterval
 
 public section
 
@@ -72,5 +74,23 @@ theorem exists_mpModNull_equiv_unitInterval
       (∀ᵐ x ∂μ, g (f x) = x) ∧
       (∀ᵐ y ∂(volume : Measure I), f (g y) = y) :=
   (atomless_standardBorel_mod0MeasureIso Ω μ).exists_measurePreserving_unitInterval
+
+/-- Two atomless finite standard Borel measures of the same positive mass are isomorphic
+modulo null sets. -/
+theorem nonempty_mod0MeasureIso_of_measure_univ_eq
+    {α β : Type*} [MeasurableSpace α] [StandardBorelSpace α]
+    [MeasurableSpace β] [StandardBorelSpace β]
+    (μ : Measure α) (ν : Measure β) [IsFiniteMeasure μ]
+    [NullSingletonClass μ] [NullSingletonClass ν] (hμ : μ univ ≠ 0)
+    (h : μ univ = ν univ) : Nonempty (TauCeti.Mod0MeasureIso α β μ ν) := by
+  have : IsFiniteMeasure ν := ⟨h ▸ measure_lt_top μ univ⟩
+  have : NeZero μ := ⟨Measure.measure_univ_ne_zero.mp hμ⟩
+  have : NeZero ν := ⟨Measure.measure_univ_ne_zero.mp (h ▸ hμ)⟩
+  let e := (atomless_standardBorel_mod0MeasureIso α ((μ univ)⁻¹ • μ)).trans
+    (atomless_standardBorel_mod0MeasureIso β ((ν univ)⁻¹ • ν)).symm
+  have hcancel := ENNReal.mul_inv_cancel hμ (measure_ne_top μ univ)
+  have he := e.smul (μ univ)
+  rw [← h, smul_smul, smul_smul, hcancel, one_smul, one_smul] at he
+  exact ⟨he⟩
 
 end MeasureTheory.Measure

@@ -43,6 +43,8 @@ for instance the locality of continuity in the charts
 * `TauCeti.BundleTest.densityReading`: the reading `T_α` of a distribution density in the
   preferred chart at `α`, with
   `TauCeti.BundleTest.waveFrontSet_densityReading_subset_chartCone`.
+* `TauCeti.BundleTest.restrictCLM_densityReading_eq_zero`: a distribution density vanishing on a
+  set has readings vanishing over it.
 * `TauCeti.BundleTest.eq_of_forall_densityReading_eq`: a distribution density is determined by its
   readings.
 * `TauCeti.BundleTest.densityChartReadings`: these readings, bundled.
@@ -101,9 +103,29 @@ theorem densityReading_add (S T : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] �
   Trivialization.chartComponent_add _ _ _ _ _ _ _
 
 @[simp]
+theorem densityReading_sub (S T : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ) (α : M) :
+    densityReading (S - T) α = densityReading S α - densityReading T α :=
+  Trivialization.chartComponent_sub _ _ _ _ _ _ _
+
+@[simp]
 theorem densityReading_smul (a : ℝ) (T : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ) (α : M) :
     densityReading (a • T) α = (a : ℂ) • densityReading T α :=
   Trivialization.chartComponent_smul _ _ _ _ _ _ _
+
+/-- If a distribution density `S` on `M` vanishes on a set `O`, its reading in the preferred chart
+`c_α` vanishes on every open set `B` of the chart target which `c_α` reads in `O`. -/
+theorem restrictCLM_densityReading_eq_zero {S : BundleTest I ℝ (Trivial M ℝ) →L_c[ℝ] ℝ}
+    {O : Set M} (hS : IsVanishingOn ⇑S O) (α : M) {B : Opens E}
+    (hB : ∀ w ∈ B, w ∈ (scalarDensityChart I α).target ∧ (scalarDensityChart I α).symm w ∈ O) :
+    (Distribution.restrictCLM (densityReading S α) : 𝓓'(B, ℂ)) = 0 := by
+  have h := Trivialization.isVanishingOn_chartComponent
+    (t := trivializationAt ℝ (Trivial M ℝ) α) (scalarDensityChart I α)
+    (contMDiffOn_baseSetChart _ α) (by simp) hS 1
+  ext φ
+  rw [Distribution.restrictCLM_apply, densityReading_def]
+  refine h _ fun w hw ↦ ?_
+  rw [TestFunction.coe_monoCLM_of_le le_rfl fun w hw ↦ (hB w hw).1] at hw
+  exact hB w (φ.tsupport_subset hw)
 
 /-- **A distribution density is determined by its readings in the preferred charts**: two
 distribution densities whose readings agree in every preferred chart are equal. -/

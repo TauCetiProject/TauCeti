@@ -43,6 +43,10 @@ of one orientation class give an oriented atlas.
 ## Main results
 
 * `TauCeti.inversionHomeomorph`: inversion as a self-homeomorphism of the complement of its centre.
+* `TauCeti.dist_inversion_right_le_dist`: inversion moves a point outside the closed ball no
+  farther from any point of the closed ball.
+* `TauCeti.lipschitzWith_one_ite_inversion`: fixing the closed ball and inverting the points
+  outside it is `1`-Lipschitz.
 * `TauCeti.inversion_eq_conj_reciprocal`: inversion in an `RCLike` field is
   `z ↦ c + R ^ 2 / conj (z - c)`.
 * `EuclideanGeometry.contDiffAt_inversion`: inversion is analytic away from its centre.
@@ -230,6 +234,65 @@ closed ball exactly when the point lies in the open ball. -/
 theorem lt_dist_inversion_center_iff {c x : P} {R : ℝ} (hR : 0 < R) (hx : x ≠ c) :
     R < dist (inversion c R x) c ↔ dist x c < R := by
   rw [dist_inversion_center, lt_div_iff₀ (dist_pos.2 hx), sq, mul_lt_mul_iff_right₀ hR]
+
+/-- Inversion in a sphere moves a point `z` outside the closed ball no farther from any point `y` of
+the closed ball: `dist y (inversion c R z) ≤ dist y z`. The closed ball lies on the side of the
+perpendicular bisector of `z` and its inverse that contains the inverse. -/
+theorem dist_inversion_right_le_dist {c y z : P} {R : ℝ} (hy : dist y c ≤ R)
+    (hz : R ≤ dist z c) : dist y (inversion c R z) ≤ dist y z := by
+  have hR : 0 ≤ R := dist_nonneg.trans hy
+  rcases (dist_nonneg : 0 ≤ dist z c).eq_or_lt with hs | hs
+  · -- The point `z` is the centre, so `R = 0` and `y` is the centre too.
+    rw [← hs] at hz
+    rw [dist_eq_zero.1 hs.symm, dist_le_zero.1 (hy.trans_eq (le_antisymm hz hR)), inversion_self]
+  -- In vectors from the centre, with `k = (R / ‖w‖)²`, compare `‖u - k w‖` with `‖u - w‖`.
+  rw [dist_eq_norm_vsub V, dist_eq_norm_vsub V y z, ← vsub_sub_vsub_cancel_right y _ c,
+    inversion_vsub_center, ← vsub_sub_vsub_cancel_right y z c]
+  set u := y -ᵥ c
+  set w := z -ᵥ c
+  set k := (R / dist z c) ^ 2
+  have hw : ‖w‖ = dist z c := (dist_eq_norm_vsub V z c).symm
+  have hu : ‖u‖ ≤ R := (dist_eq_norm_vsub V y c).symm.trans_le hy
+  have hks : k * dist z c ^ 2 = R ^ 2 := by
+    simp only [k]
+    field_simp
+  have hk0 : 0 ≤ k := sq_nonneg _
+  have hk1 : k ≤ 1 := pow_le_one₀ (div_nonneg hR hs.le) ((div_le_one hs).2 hz)
+  have huw : inner ℝ u w ≤ R * dist z c :=
+    (real_inner_le_norm u w).trans (by rw [hw]; exact mul_le_mul_of_nonneg_right hu hs.le)
+  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 ?_
+  rw [norm_sub_sq_real, norm_sub_sq_real, norm_smul, real_inner_smul_right, Real.norm_eq_abs,
+    abs_of_nonneg hk0, mul_pow, hw]
+  -- `‖u - w‖² - ‖u - k w‖² = (1 - k) ((1 + k) ‖w‖² - 2 ⟪u, w⟫) ≥ (1 - k) (‖w‖ - R)² ≥ 0`.
+  nlinarith [mul_nonneg (sub_nonneg.2 hk1) (sq_nonneg (dist z c - R)),
+    mul_le_mul_of_nonneg_left huw (sub_nonneg.2 hk1)]
+
+/-- The map that fixes the closed ball of centre `c` and radius `R ≥ 0` and inverts the points
+outside it in its sphere is `1`-Lipschitz. Outside the ball inversion shrinks distances
+(`EuclideanGeometry.dist_inversion_inversion`), and it moves a point outside no farther from the
+points of the ball (`TauCeti.dist_inversion_right_le_dist`). -/
+theorem lipschitzWith_one_ite_inversion (c : P) {R : ℝ} (hR : 0 ≤ R) :
+    LipschitzWith 1 fun x ↦ if dist x c ≤ R then x else inversion c R x := by
+  set F : P → P := fun x ↦ if dist x c ≤ R then x else inversion c R x
+  have hmix : ∀ x y, dist x c ≤ R → ¬dist y c ≤ R → dist (F x) (F y) ≤ dist x y :=
+    fun x y hx hy ↦ by
+      simp only [F, hx, hy, ↓reduceIte]
+      exact dist_inversion_right_le_dist hx (not_le.1 hy).le
+  refine LipschitzWith.of_dist_le_mul fun x y ↦ ?_
+  rw [NNReal.coe_one, one_mul]
+  by_cases hx : dist x c ≤ R <;> by_cases hy : dist y c ≤ R
+  · simp only [F, hx, hy, ↓reduceIte, le_rfl]
+  · exact hmix x y hx hy
+  · rw [dist_comm, dist_comm x]
+    exact hmix y x hy hx
+  · simp only [F, hx, hy, ↓reduceIte]
+    have hx' : R < dist x c := not_le.1 hx
+    have hy' : R < dist y c := not_le.1 hy
+    rw [dist_inversion_inversion (dist_pos.1 (hR.trans_lt hx')) (dist_pos.1 (hR.trans_lt hy'))]
+    refine mul_le_of_le_one_left dist_nonneg
+      ((div_le_one (mul_pos (hR.trans_lt hx') (hR.trans_lt hy'))).2 ?_)
+    rw [sq]
+    exact mul_le_mul hx'.le hy'.le hR (hR.trans hx'.le)
 
 /-- Inversion in a sphere of nonzero radius restricts to a self-homeomorphism of the complement of
 its centre. -/

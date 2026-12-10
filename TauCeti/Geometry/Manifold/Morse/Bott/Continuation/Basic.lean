@@ -872,26 +872,24 @@ variable (hboundary : ∀ C j, ∀ x ∈ S C j, B.boundary C x ∈ S C (j - 1))
 /-- **The continuation chain map**: the continuation map, restricted to the total-degree pieces,
 is a morphism from the Bott chain complex of `B` to that of `B'`. -/
 noncomputable def chainMap :
-    B.chainComplex hboundary hpushforward ⟶ B'.chainComplex hboundary' hpushforward' where
-  f k := ModuleCat.ofHom (Q.map.restrict fun _ hx ↦ Q.map_mem_totalDegree hQ hx)
-  comm' := by
-    rintro _ k rfl
-    ext x : 2
-    refine Subtype.ext ?_
-    -- The terms `(B.chainComplex _ _).X k` are the total-degree pieces only after unfolding
-    -- `chainComplex`, so the `ModuleCat` composition lemmas do not rewrite the goal; on the
-    -- chains both sides are evaluated by `chainComplex_d_apply`, and they agree by
-    -- `differential_map`.
-    exact (B'.chainComplex_d_apply hboundary' hpushforward' k ⟨Q.map x.val, _⟩).trans
-      ((Q.differential_map x.val).trans
-        (congrArg Q.map (B.chainComplex_d_apply hboundary hpushforward k x).symm))
+    B.chainComplex hboundary hpushforward ⟶ B'.chainComplex hboundary' hpushforward' :=
+  B.chainComplexHom B' hboundary hpushforward hboundary' hpushforward' Q.map
+    (fun _ _ hx ↦ Q.map_mem_totalDegree hQ hx) fun _ x _ ↦ Q.differential_map x
+
+/-- The continuation chain map is the chain map of Bott chain complexes induced by the
+continuation map. -/
+theorem chainMap_eq_chainComplexHom :
+    Q.chainMap hboundary hpushforward hboundary' hpushforward' hQ =
+      B.chainComplexHom B' hboundary hpushforward hboundary' hpushforward' Q.map
+        (fun _ _ hx ↦ Q.map_mem_totalDegree hQ hx) fun _ x _ ↦ Q.differential_map x :=
+  (rfl)
 
 /-- The continuation chain map is the continuation map on chains. -/
 @[simp]
 theorem chainMap_f_apply (k : ℤ) (x : B.totalDegree S k) :
     (((Q.chainMap hboundary hpushforward hboundary' hpushforward' hQ).f k).hom x :
         B'.totalDegree S' k).val = Q.map x.val :=
-  (rfl)
+  chainComplexHom_f_apply ..
 
 end BottChainData.Continuation
 

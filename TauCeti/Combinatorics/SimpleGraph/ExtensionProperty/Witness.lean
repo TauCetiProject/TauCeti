@@ -79,6 +79,11 @@ witness. -/
 theorem disjoint (h : G.IsExtensionWitness s t x) : Disjoint s t :=
   Finset.disjoint_left.2 fun _ hs ht => h.not_adj ht (h.adj hs)
 
+/-- A witness of a request witnesses every smaller request. -/
+theorem mono {s' t' : Finset V} (h : G.IsExtensionWitness s t x) (hs : s' ⊆ s) (ht : t' ⊆ t) :
+    G.IsExtensionWitness s' t' x :=
+  ⟨fun hx => h.notMem_right (ht hx), fun _ hu => h.adj (hs hu), fun _ hw => h.not_adj (ht hw)⟩
+
 end IsExtensionWitness
 
 /-- Every vertex witnesses the empty request. -/

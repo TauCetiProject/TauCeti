@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.AffineSubmodule
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.PullbackSections
 public import TauCeti.AlgebraicGeometry.VectorBundle.Affine.Basic
 import Mathlib.AlgebraicGeometry.Cover.Directed
+import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # The universal quotient bundle on the Grassmannian scheme
@@ -59,6 +61,10 @@ cokernel of its inclusion.
   the sections of the classified kernel are `N_U`.
 * `Module.Grassmannian.isColimitClassifiedQuotient`: the classified quotient is the cokernel of
   the classified kernel.
+* `Module.Grassmannian.isIso_classifiedQuotientDesc`: an epimorphism from `π^* M~` onto a
+  quasi-coherent module whose kernel is `N_U` over the members of an affine open cover of `Y`
+  induces an isomorphism from the classified quotient; that it kills the classified kernel is
+  checked on the same cover (`Module.Grassmannian.classifiedKernelι_comp_eq_zero_of_app_eq_zero`).
 * `Module.Grassmannian.isFiniteLocallyFree_classifiedQuotient`: the classified quotient is finite
   locally free, and its sections over every affine open have rank `k` at every prime
   (`Module.Grassmannian.rankAtStalk_sectionsClassifiedQuotient`).
@@ -221,6 +227,64 @@ theorem classifiedQuotient_hom_ext {P : Y.Modules} {g h : classifiedQuotient f h
 /-- The classified quotient is quasi-coherent. -/
 instance isQuasicoherent_classifiedQuotient : (classifiedQuotient f hf).IsQuasicoherent :=
   inferInstanceAs (classifiedKernelData f hf).quotient.IsQuasicoherent
+
+/-- A morphism out of `π^* M~` kills the classified kernel as soon as, over the members of an affine
+open cover of `Y`, it kills the sections `N_U` of the classified kernel. -/
+theorem classifiedKernelι_comp_eq_zero_of_app_eq_zero {P : Y.Modules}
+    (φ : (Scheme.Modules.pullback π).obj (tilde M) ⟶ P) {ι : Type*} {U : ι → Y.Opens}
+    (hU : ∀ i, IsAffineOpen (U i)) (hcover : ⨆ i, U i = ⊤)
+    (h : ∀ i, ∀ s ∈ classifiedSectionsKernel f hf ⟨U i, hU i⟩, φ.app (U i) s = 0) :
+    classifiedKernelι f hf ≫ φ = 0 := by
+  -- `φ` kills `N_V` for every affine `V ≤ U i`: `N_V` is spanned by the restrictions of `N_{U i}`
+  have hV (V : Y.affineOpens) (i : ι) (hVi : (V : Y.Opens) ≤ U i)
+      (s : Γ((Scheme.Modules.pullback π).obj (tilde M), V))
+      (hs : s ∈ classifiedSectionsKernel f hf V) : φ.app V s = 0 := by
+    rw [classifiedSectionsKernel_eq_span f hf (U := ⟨U i, hU i⟩) hVi] at hs
+    induction hs using Submodule.span_induction with
+    | mem x hx =>
+      obtain ⟨t, ht, rfl⟩ := hx
+      rw [Scheme.Modules.Hom.naturality_apply, h i t ht, map_zero]
+    | zero => exact map_zero _
+    | add x y _ _ hx hy => rw [map_add, hx, hy, add_zero]
+    | smul a x _ hx => rw [Scheme.Modules.Hom.app_smul, hx, smul_zero]
+  refine Scheme.Modules.hom_ext _ _ fun W ↦ AddCommGrpCat.hom_ext (AddMonoidHom.ext fun s ↦ ?_)
+  refine Scheme.Modules.sections_ext_of_iSup_eq_top hcover fun V hV' i hVi hVW ↦ ?_
+  have hzero (t : Γ(classifiedKernel f hf, V)) :
+      φ.app V ((classifiedKernelι f hf).app V t) = 0 := by
+    refine hV ⟨V, hV'⟩ i hVi _ ?_
+    rw [← range_sectionsFunctor_map_classifiedKernelι]
+    exact ⟨t, rfl⟩
+  simp only [Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
+    Scheme.Modules.Hom.zero_app]
+  rw [← Scheme.Modules.Hom.naturality_apply, ← Scheme.Modules.Hom.naturality_apply, hzero]
+  simp
+
+/-- **Recognising the classified quotient.** An epimorphism `φ` from `π^* M~` onto a
+quasi-coherent module `P` whose kernel, over the members of an affine open cover of `Y`, is the
+classified kernel `N_U` induces an isomorphism from the classified quotient onto `P`. -/
+theorem isIso_classifiedQuotientDesc {P : Y.Modules} [P.IsQuasicoherent]
+    (φ : (Scheme.Modules.pullback π).obj (tilde M) ⟶ P) [Epi φ]
+    (hφ : classifiedKernelι f hf ≫ φ = 0) {ι : Type*} {U : ι → Y.Opens}
+    (hU : ∀ i, IsAffineOpen (U i)) (hcover : ⨆ i, U i = ⊤)
+    (h : ∀ i s, φ.app (U i) s = 0 → s ∈ classifiedSectionsKernel f hf ⟨U i, hU i⟩) :
+    IsIso (classifiedQuotientDesc f hf φ hφ) := by
+  refine Scheme.Modules.Hom.isIso_of_bijective_app _ hU hcover fun i ↦ ?_
+  -- `φ` factors as the surjection `classifiedQuotientπ` followed by the morphism, and the kernel
+  -- of `φ` over `U i` is the image of the classified kernel, which `classifiedQuotientπ` kills
+  have hcomp (s : Γ((Scheme.Modules.pullback π).obj (tilde M), U i)) :
+      (classifiedQuotientDesc f hf φ hφ).app (U i) ((classifiedQuotientπ f hf).app (U i) s) =
+        φ.app (U i) s := by
+    rw [← ConcreteCategory.comp_apply, ← Scheme.Modules.Hom.comp_app,
+      classifiedQuotientπ_classifiedQuotientDesc]
+  refine ⟨(injective_iff_map_eq_zero _).2 fun a ha ↦ ?_, fun b ↦ ?_⟩
+  · obtain ⟨s, rfl⟩ :=
+      (classifiedQuotientπ f hf).app_surjective_of_epi_of_isAffineOpen (U i) (hU i) a
+    obtain ⟨c, hc⟩ := (range_sectionsFunctor_map_classifiedKernelι f hf ⟨U i, hU i⟩).ge
+      (h i s ((hcomp s).symm.trans ha))
+    rw [← (Scheme.Modules.sectionsFunctor_map_hom_apply _ _ c).symm.trans hc]
+    exact classifiedQuotientπ_app_classifiedKernelι_app f hf _ c
+  · obtain ⟨s, rfl⟩ := φ.app_surjective_of_epi_of_isAffineOpen (U i) (hU i) b
+    exact ⟨_, hcomp s⟩
 
 /-- **Sections of the classified quotient over an affine open.** Over an affine open `U` of `Y`,
 the sections of the quotient classified by `f` are the quotient of `Γ(Y, U) ⊗[R] M` by the point

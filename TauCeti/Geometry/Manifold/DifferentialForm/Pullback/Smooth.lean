@@ -269,6 +269,23 @@ theorem IsSmoothForm.continuous_mpullback_apply {φ : RoughForm I M F k} (hφ : 
   have h := isSmoothForm_modelSpace_iff.mp (hφ.mpullback (by simpa using hu))
   exact (ContinuousAlternatingMap.apply ℝ E' F v).continuous.comp h.continuous
 
+/-- The pullback of a `C^m` form along a `C^(m+1)` map `u` from a normed space, evaluated on fixed
+vectors, is `C^m`. -/
+theorem IsSmoothForm.contDiff_mpullback_apply {φ : RoughForm I M F k} (hφ : IsSmoothForm I m φ)
+    {u : E' → M} (hu : ContMDiff 𝓘(ℝ, E') I (m + 1) u) (v : Fin k → E') :
+    ContDiff ℝ m fun z ↦ TauCeti.mpullback 𝓘(ℝ, E') I u φ z v :=
+  (ContinuousAlternatingMap.apply ℝ E' F v).contDiff.comp
+    (isSmoothForm_modelSpace_iff.mp (hφ.mpullback hu))
+
+/-- For a `C^m` one-form `φ` and a `C^(m+1)` map `u` from a normed space, the form evaluated on the
+derivative of `u` along a fixed vector, `z ↦ φ (u z) (du_z v)`, is `C^m`. These are the
+coefficients of the pullback `u^*φ`. -/
+theorem IsSmoothForm.contDiff_apply_mfderiv {φ : RoughForm I M F 1} (hφ : IsSmoothForm I m φ)
+    {u : E' → M} (hu : ContMDiff 𝓘(ℝ, E') I (m + 1) u) (v : E') :
+    ContDiff ℝ m fun z ↦ φ (u z) ![mfderiv 𝓘(ℝ, E') I u z v] := by
+  convert hφ.contDiff_mpullback_apply hu ![v] using 1
+  exact funext fun z ↦ (mpullback_apply_one u φ z v).symm
+
 /-- For a continuous two-form `φ` and a `C¹` map `u` from a normed space, the form evaluated on
 the derivatives of `u` along two fixed vectors, `z ↦ φ (u z) (du_z a, du_z b)`, is continuous. -/
 theorem IsSmoothForm.continuous_apply_mfderiv {φ : RoughForm I M F 2} (hφ : IsSmoothForm I 0 φ)
@@ -480,6 +497,12 @@ theorem mpullback_id :
   ext φ : 1
   apply Subtype.ext
   simp only [coe_mpullback, LinearMap.id_apply, TauCeti.mpullback_id]
+
+/-- Pullback by the identity diffeomorphism leaves every form unchanged. -/
+theorem mpullback_refl (φ : SmoothForm I M F k) :
+    mpullback (Diffeomorph.refl I M ∞) (Diffeomorph.refl I M ∞).contMDiff φ = φ :=
+  -- The identity diffeomorphism is the identity map, whose pullback is the identity.
+  LinearMap.congr_fun mpullback_id φ
 
 variable {E'' H'' M'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E'']
   [TopologicalSpace H''] [TopologicalSpace M''] [ChartedSpace H'' M'']

@@ -66,6 +66,8 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
   everywhere inequality.
 * `TauCeti.setLAverage_enorm_eq_ofReal_setAverage_norm`: the mean of the extended norm of an
   integrable function over a set is the `ENNReal.ofReal` of the mean of its norm.
+* `TauCeti.ofReal_setAverage_norm_le_setLAverage_enorm`: without integrability, the
+  `ENNReal.ofReal` of the mean of the norm is still at most the mean of the extended norm.
 * `TauCeti.ofReal_setAverage_norm_rpow`: the same for the power `‖h‖ ^ k`, `k ≥ 0`.
 * `ContinuousLinearMap.average_apply`: an average of continuous linear maps, applied to a vector,
   is the average of the applications.
@@ -92,6 +94,7 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
 * `TauCeti.laverage_const_mul`: a finite constant factor comes out of the lower average.
 * `TauCeti.setLAverage_add_const`: a constant term comes out of the lower average over a set of
   finite nonzero measure.
+* `TauCeti.laverage_enorm_add_le`: the lower average of the extended norm is subadditive.
 * `TauCeti.laverage_rpow_enorm_rpow_inv_eq`: `(⨍ ‖f‖ ^ p) ^ (1/p)` is the `Lᵖ` seminorm divided by
   the `p`-th root of the total mass.
 * `TauCeti.setLAverage_enorm_sq_le_of_setIntegral_le`: an estimate between Bochner integrals of
@@ -178,6 +181,15 @@ theorem setLAverage_enorm_eq_ofReal_setAverage_norm {μ : Measure α} {s : Set �
     ⨍⁻ x in s, ‖g x‖ₑ ∂μ = ENNReal.ofReal (⨍ x in s, ‖g x‖ ∂μ) := by
   rw [setLAverage_eq, ofReal_setAverage hg.norm (ae_of_all _ fun _ => norm_nonneg _)]
   simp only [ofReal_norm]
+
+omit [NormedSpace ℝ E] in
+/-- The `ENNReal.ofReal` of the mean of the norm of a function over a set is at most the mean of
+its extended norm. Unlike `TauCeti.setLAverage_enorm_eq_ofReal_setAverage_norm`, this needs no
+integrability. -/
+theorem ofReal_setAverage_norm_le_setLAverage_enorm (μ : Measure α) (g : α → E) (s : Set α) :
+    ENNReal.ofReal (⨍ x in s, ‖g x‖ ∂μ) ≤ ⨍⁻ x in s, ‖g x‖ₑ ∂μ := by
+  simpa only [Real.eNorm_of_nonneg (average_nonneg fun _ ↦ norm_nonneg _), eNorm_norm] using
+    enorm_setAverage_le_setLAverage μ (fun x ↦ ‖g x‖) s
 
 omit [NormedSpace ℝ E] in
 /-- The `ENNReal.ofReal` of the mean of `‖h‖ ^ k` over a set, for `k ≥ 0` and `‖h‖ ^ k`
@@ -282,6 +294,15 @@ theorem setLAverage_add_const {s : Set X} (hs0 : μ s ≠ 0) (hs : μ s ≠ ∞)
     (c : ℝ≥0∞) : ⨍⁻ x in s, (f x + c) ∂μ = ⨍⁻ x in s, f x ∂μ + c := by
   rw [setLAverage_eq, setLAverage_eq, lintegral_add_right _ measurable_const, setLIntegral_const,
     ENNReal.add_div, ENNReal.mul_div_cancel_right hs0 hs]
+
+/-- The lower average of the extended norm is subadditive. Only the norm of the first summand need
+be measurable. -/
+theorem laverage_enorm_add_le {G : Type*} [TopologicalSpace G] [ESeminormedAddMonoid G]
+    {g h : X → G} (hg : AEMeasurable (fun x => ‖g x‖ₑ) μ) :
+    ⨍⁻ x, ‖(g + h) x‖ₑ ∂μ ≤ ⨍⁻ x, ‖g x‖ₑ ∂μ + ⨍⁻ x, ‖h x‖ₑ ∂μ := by
+  rw [laverage_eq, laverage_eq, laverage_eq, ← ENNReal.add_div, ← lintegral_add_left' hg]
+  gcongr with x
+  exact eNorm_add_le (g x) (h x)
 
 /-- For `0 < p < ∞`, the `p`-th root of the lower average of `‖f‖ₑ ^ p` is the `Lᵖ` seminorm of
 `f` divided by the `p`-th root of the total mass. -/

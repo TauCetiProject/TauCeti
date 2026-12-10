@@ -8,15 +8,15 @@ module
 public import Mathlib.CategoryTheory.Subfunctor.Image
 public import Mathlib.CategoryTheory.Subfunctor.Sieves
 public import Mathlib.CategoryTheory.Yoneda
+public import TauCeti.CategoryTheory.Subfunctor.Image
 
 /-!
 # Representations of subfunctors
 
 This file records the compatibility of a representing equivalence with the underlying functor
-when the represented presheaf is a subfunctor. A subfunctor equal to the range of a monomorphism
-is isomorphic to its source (`CategoryTheory.Subfunctor.isoOfRangeEq`). For subfunctors of a
-representable presheaf `yoneda.obj (op A)` on `Dᵒᵖ`, inclusion and equality are tested on the
-points `A ⟶ B`, and membership in the range of `yoneda.map q.op` is factorization through `q`.
+when the represented presheaf is a subfunctor. For subfunctors of a representable presheaf
+`yoneda.obj (op A)` on `Dᵒᵖ`, inclusion and equality are tested on the points `A ⟶ B`, and
+membership in the range of `yoneda.map q.op` is factorization through `q`.
 
 For a full and faithful functor `φ : C' ⥤ C` and a sieve `R : Subfunctor H_A` cut out uniquely
 by factoring through `q : φ.obj A ⟶ b`, `CategoryTheory.Subfunctor.quotientSieveIso` identifies
@@ -42,27 +42,6 @@ namespace CategoryTheory.Subfunctor
 theorem toFunctor_map_val {C : Type u} [Category.{v} C] {F : C ⥤ Type w}
     (G : Subfunctor F) {X Y : C} (f : X ⟶ Y) (x : G.toFunctor.obj X) :
     (G.toFunctor.map f x).val = F.map f x.val := rfl
-
-section Range
-
-variable {C : Type u} [Category.{v} C] {F F' : C ⥤ Type w}
-
-/-- A subfunctor which is the range of a monomorphism is isomorphic to its source. -/
-noncomputable def isoOfRangeEq (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : range p = G) :
-    F' ≅ G.toFunctor :=
-  asIso (toRange p) ≪≫
-    { hom := homOfLe h.le
-      inv := homOfLe h.ge
-      hom_inv_id := by rw [← cancel_mono (range p).ι]; simp [homOfLe_ι]
-      inv_hom_id := by rw [← cancel_mono G.ι]; simp [homOfLe_ι] }
-
-/-- The isomorphism `isoOfRangeEq` is compatible with the inclusion of the subfunctor. -/
-@[reassoc (attr := simp)]
-theorem isoOfRangeEq_hom_ι (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : range p = G) :
-    (isoOfRangeEq p h).hom ≫ G.ι = p := by
-  simp [isoOfRangeEq, homOfLe_ι, toRange_ι]
-
-end Range
 
 section Yoneda
 
@@ -94,12 +73,6 @@ theorem unop_yoneda_obj_op_map {B C : Dᵒᵖᵒᵖ} (i : B ⟶ C)
     (φ : (yoneda.obj (Opposite.op A)).obj B) :
     ((yoneda.obj (Opposite.op A)).map i φ).unop = φ.unop ≫ i.unop.unop := by
   simp only [yoneda_obj_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, unop_comp]
-
-/-- On `yoneda.obj (op A)` over `Dᵒᵖ`, restricting the point `φ.op` along `ψ.op.op` gives
-`(φ ≫ ψ).op`. -/
-theorem yoneda_obj_op_map_op_op {B C : D} (φ : A ⟶ B) (ψ : B ⟶ C) :
-    (yoneda.obj (Opposite.op A)).map ψ.op.op φ.op = (φ ≫ ψ).op := by
-  simp [yoneda_obj_map]
 
 /-- Restricting the point `φ.op` of `yoneda.obj (op A)` along `v.op.op` gives `(φ ≫ v).op`. -/
 theorem yoneda_obj_map_op_op {B C : D} (φ : A ⟶ B) (v : B ⟶ C) :

@@ -15,7 +15,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.ReesAlg
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.AlgebraicGeometry.Blowup.AwayFromCenter
 import TauCeti.AlgebraicGeometry.Blowup.EffectiveCartier
-import TauCeti.AlgebraicGeometry.IdealSheaf.Image
+import TauCeti.AlgebraicGeometry.IdealSheaf.Image.Basic
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Ample
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Quasicoherent

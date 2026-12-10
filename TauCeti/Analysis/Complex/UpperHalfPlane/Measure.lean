@@ -59,6 +59,19 @@ open scoped NNReal ENNReal MatrixGroups
 
 namespace UpperHalfPlane
 
+/-- The extension of the identity on the upper half-plane to all of `ℂ` is measurable. -/
+@[fun_prop]
+theorem measurable_ofComplex : Measurable ofComplex := by
+  classical
+  apply measurableEmbedding_coe.measurable_comp_iff.mp
+  have h : UpperHalfPlane.coe ∘ ofComplex =
+      {w : ℂ | 0 < w.im}.piecewise id (fun _ ↦ ((Classical.choice inferInstance : ℍ) : ℂ)) := by
+    ext1 w
+    by_cases hw : 0 < w.im <;> simp [ofComplex_apply_eq_ite, hw]
+  rw [h]
+  exact measurable_id.piecewise (isOpen_lt continuous_const Complex.continuous_im).measurableSet
+    measurable_const
+
 /-- The pullback of the Lebesgue measure along `ℍ ↪ ℂ` is positive on nonempty open sets. -/
 instance : IsOpenPosMeasure (Measure.comap UpperHalfPlane.coe (volume : Measure ℂ)) :=
   IsOpenPosMeasure.comap volume isOpenEmbedding_coe

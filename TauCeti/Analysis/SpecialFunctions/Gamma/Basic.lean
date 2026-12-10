@@ -17,6 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Gamma.LogConvex
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
+import TauCeti.Basic.Complex.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -68,12 +69,15 @@ These bounds control the growth of hypergeometric coefficients.
 * `Real.Gamma_nat_add_half_eq_factorial`, `Complex.Gamma_natCast_add_half_eq_factorial` —
   `Γ(n + 1 / 2) = (2 n)! √π / (4 ^ n n!)`.
 * `Real.Gamma_three_halves` — `Γ(3 / 2) = √π / 2`.
+* `Complex.Gamma_three_halves_eq_Gamma_one_half_div_two` — `Γ(3 / 2) = Γ(1 / 2) / 2` in `ℂ`.
 * `Complex.Gamma_one_half_eq_sqrt`, `Complex.Gamma_natCast_add_one_add_half` — the complex
   values `Γ(1 / 2) = √π` and `Γ(k + 1 + 1 / 2) = (2 k + 1)‼ √π / 2 ^ (k + 1)`, with the real
   square root.
 * `Real.isEquivalent_Gamma_natCast_add_one_add` — `Γ(n + 1 + s) ~ n ^ s * n!` as `n → ∞`.
 * `Real.tendsto_Gamma_natCast_add_div_Gamma_natCast_add_atTop` — `Γ(n + a) / Γ(n + b) → 0` for
   `a < b`.
+* `Nat.Gamma_natCast_succ_add_one_add_mul_I` — the Gamma recurrence on positive
+  natural vertical lines.
 * `Complex.Gamma_add_natCast_eq_ascPochhammer_eval_mul` — `Γ(c + k) = (c)ₖ Γ(c)` off the poles.
 * `Complex.ne_neg_natCast_of_re_pos`, `Complex.Gamma_ne_zero_of_im_ne_zero` — parameters with
   positive real part or nonzero imaginary part avoid `−ℕ`, so `Complex.Gamma` does not vanish off
@@ -115,7 +119,8 @@ These bounds control the growth of hypergeometric coefficients.
 * `Complex.Gamma_mul_sin_pi_mul` — Euler's reflection formula in reciprocal form:
   `Γ(s) * sin (π * s) = π / Γ(1 - s)` for `s ∉ -ℕ`, including at positive integers where both
   sides vanish.
-* `Complex.Gamma_one_third_mul_Gamma_two_thirds` — `Γ(1/3) Γ(2/3) = 2π/√3`, and
+* `Complex.Gamma_one_third_mul_Gamma_two_thirds` — `Γ(1/3) Γ(2/3) = 2π/√3`, with its real form
+  `Real.Gamma_one_third_mul_Gamma_two_thirds`, and
   `Complex.Gamma_one_third_mul_Gamma_two_thirds_mul_cpow_half` — `Γ(1/3) Γ(2/3) 3^{1/2} = 2π`.
 * `Complex.tendsto_natCast_cpow_mul_factorial_div_ascPochhammer_eval`:
   `n^(s - 1) n! / (s)ₙ → Γ(s)` (DLMF 5.8.1 in Pochhammer form).
@@ -128,6 +133,8 @@ These bounds control the growth of hypergeometric coefficients.
   `n! ≤ C σⁿ ‖(s)ₙ‖` for every `σ > 1`, away from the nonpositive integers.
 * `Complex.tendsto_inv_Gamma_add_natCast_mul_factorial_mul_cpow`:
   `n! n^(s - 1) / Γ(s + n) → 1` for every complex `s`, including the poles.
+* `Complex.exists_norm_inv_Gamma_add_natCast_le`:
+  `‖1 / Γ(s + n)‖ ≤ C σⁿ / n!` for every complex `s` and every `σ > 1`.
 * `Complex.isEquivalent_factorial_div_ascPochhammer_eval_succ`:
   `n! / (s)ₙ₊₁ ~ Γ(s) n^(-s)` for `s ∉ {0, -1, -2, …}`.
 
@@ -199,6 +206,15 @@ theorem _root_.Real.exists_abs_inv_Gamma_le (a : ℝ) :
       Real.Gamma_strictMonoOn_Ici.monotoneOn Set.self_mem_Ici h h
     rw [abs_inv, abs_of_pos (by linarith)]
     exact (inv_le_one_of_one_le₀ h1).trans (le_max_right _ _)
+
+open Complex in
+/-- The Gamma recurrence along the vertical lines through positive natural numbers. -/
+theorem _root_.Nat.Gamma_natCast_succ_add_one_add_mul_I (ℓ : ℕ) (η : ℝ) :
+    Gamma (((ℓ + 1 : ℕ) : ℂ) + 1 + η * I) =
+      ((ℓ : ℂ) + 1 + η * I) * Gamma ((ℓ : ℂ) + 1 + η * I) := by
+  -- Align the cast successor with the argument of the Gamma recurrence.
+  rw [show ((ℓ + 1 : ℕ) : ℂ) + 1 + η * I = ((ℓ : ℂ) + 1 + η * I) + 1 by push_cast; ring]
+  exact Gamma_add_one _ (ne_zero_of_re_pos (re_natCast_add_one_add_mul_I_pos ℓ η))
 
 end TauCeti
 
@@ -322,6 +338,11 @@ theorem Gamma_one_half_eq_sqrt : Gamma (1 / 2) = √π := by
   rw [← Gamma_ofReal] at h
   push_cast at h
   exact h
+
+/-- `Γ(3/2) = Γ(1/2)/2`, the functional equation `Γ(s + 1) = s Γ(s)` at `s = 1/2`. -/
+theorem Gamma_three_halves_eq_Gamma_one_half_div_two : Gamma (3 / 2) = Gamma (1 / 2) / 2 := by
+  rw [show (3 / 2 : ℂ) = 1 / 2 + 1 by norm_num, Gamma_add_one _ (by norm_num)]
+  ring
 
 open scoped Real in
 /-- The negative half-integer value `Γ(−1 / 2) = −2 √π`, with the real square root. -/
@@ -686,6 +707,14 @@ theorem Gamma_one_third_mul_Gamma_two_thirds_mul_cpow_half :
   rw [Gamma_one_third_mul_Gamma_two_thirds, ofNat_cpow_one_half]
   field_simp
 
+/-- `Γ(1/3) Γ(2/3) = 2π/√3` for the real Gamma function, by the reflection formula. -/
+theorem _root_.Real.Gamma_one_third_mul_Gamma_two_thirds :
+    Real.Gamma (1 / 3) * Real.Gamma (2 / 3) = 2 * Real.pi / Real.sqrt 3 := by
+  have h := Complex.Gamma_one_third_mul_Gamma_two_thirds
+  rw [show (1 / 3 : ℂ) = ((1 / 3 : ℝ) : ℂ) by push_cast; ring,
+    show (2 / 3 : ℂ) = ((2 / 3 : ℝ) : ℂ) by push_cast; ring, Gamma_ofReal, Gamma_ofReal] at h
+  exact_mod_cast h
+
 open Polynomial
 
 /-- **Euler's limit formula in Pochhammer form.** For every complex `s`,
@@ -810,6 +839,19 @@ theorem tendsto_inv_Gamma_add_natCast_mul_factorial_mul_cpow (y : ℂ) :
   refine hind (⌈|y.re|⌉₊ + 1) y (ne_neg_natCast_of_re_pos ?_)
   simp only [add_re, natCast_re, Nat.cast_add, Nat.cast_one, one_re]
   linarith [Nat.le_ceil |y.re|, neg_abs_le y.re]
+
+/-- For every complex `s` and every `σ > 1`, `‖1 / Γ(s + n)‖ ≤ C σⁿ / n!`, including when `s` is
+a pole of `Γ`. -/
+theorem exists_norm_inv_Gamma_add_natCast_le (s : ℂ) {σ : ℝ} (hσ : 1 < σ) :
+    ∃ C, 0 ≤ C ∧ ∀ n : ℕ, ‖(Gamma (s + n))⁻¹‖ ≤ C * σ ^ n / n ! := by
+  obtain ⟨C, hC⟩ := exists_norm_le_mul_pow_of_tendsto_div_natCast_cpow
+    (u := fun n => (Gamma (s + n))⁻¹ * n !) (w := 1 - s)
+    ((tendsto_inv_Gamma_add_natCast_mul_factorial_mul_cpow s).congr fun n => by
+      rw [← neg_sub s 1, cpow_neg, div_inv_eq_mul, mul_assoc]) hσ
+  have hC' (n : ℕ) : ‖(Gamma (s + n))⁻¹‖ ≤ C * σ ^ n / n ! := by
+    rw [le_div_iff₀ (by positivity)]
+    simpa only [norm_mul, norm_natCast] using hC n
+  exact ⟨C, (norm_nonneg (Gamma s)⁻¹).trans (by simpa using hC' 0), hC'⟩
 
 /-- **Euler's limit formula as an asymptotic equivalence.** For `s ∉ {0, -1, -2, …}`,
 `n! / (s)_{n+1} ~ Γ(s) n^{-s}` as `n → ∞`. -/

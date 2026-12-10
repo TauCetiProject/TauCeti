@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.PiLex
-public import TauCeti.Combinatorics.Young.RowStandardTableau.Basic
+public import TauCeti.Combinatorics.Young.RowStandardTableau.Dominance
+import TauCeti.Data.Finset.Card
 
 /-!
 # Row Garnir belts and termination of tableau straightening
@@ -17,6 +18,13 @@ inversion there, every label in the lower part is smaller than every label in th
 A permutation supported in this belt either preserves every row, or, after sorting the rows,
 strictly decreases the row word in lexicographic order. The row word records the row of each
 label, in increasing label order.
+
+The same separation makes every belt permutation move the tableau up in the dominance order of
+tableaux (`YoungTableau.tabloidDominates_relabel_of_rowGarnirBelt`,
+`RowStandardTableau.le_smul_of_rowGarnirBelt`): it can only trade labels of the upper part for
+smaller labels of the lower part, so afterwards at least as many labels below each threshold lie
+in each initial segment of the rows. Hence straightening only produces tableaux dominating the
+tableau it starts from.
 
 `RowStandardTableau.garnir_induction` packages this descent as an induction principle: to
 establish a property of all row-standard tableaux, it suffices to establish it for standard
@@ -237,6 +245,75 @@ private theorem toLex_rowIndex_relabel_lt_of_image_rowGarnirUpper_ne (t : YoungT
   · have he : σ⁻¹ l = l := inv_apply_of_not_mem_rowGarnirBelt t hfix hlX
     simp [rowIndex_relabel, he]
 
+/-- Every label of the belt lies in row `i` or row `i + 1`, before and after a permutation
+supported in the belt. -/
+private theorem rowIndex_relabel_mem_rowGarnirBelt (t : YoungTableau μ) {i j : ℕ}
+    {σ : Equiv.Perm (Fin μ.card)} (hfix : ∀ k ∉ t.rowGarnirBelt i j, σ k = k)
+    {k : Fin μ.card} (hk : k ∈ t.rowGarnirBelt i j) :
+    rowIndex (relabel σ t) k = i ∨ rowIndex (relabel σ t) k = i + 1 := by
+  rw [rowIndex_relabel]
+  rcases mem_rowGarnirBelt.mp (inv_mem_rowGarnirBelt t hfix hk) with h | h
+  exacts [Or.inl h.1, Or.inr h.1]
+
+open Finset in
+/-- A permutation supported in a separated row Garnir belt moves the tableau up in dominance. It
+can only exchange labels of the upper part for smaller labels of the lower part, so afterwards at
+least as many labels below every threshold lie in each initial segment of the rows. -/
+theorem tabloidDominates_relabel_of_rowGarnirBelt (t : YoungTableau μ) {i j : ℕ}
+    {σ : Equiv.Perm (Fin μ.card)} (hfix : ∀ k ∉ t.rowGarnirBelt i j, σ k = k)
+    (hsep : ∀ a ∈ t.rowGarnirUpper i j, ∀ b ∈ t.rowGarnirBelt i j \ t.rowGarnirUpper i j,
+      b < a) :
+    TabloidDominates (relabel σ t) t := by
+  classical
+  refine tabloidDominates_iff.mpr fun m r => ?_
+  set X := t.rowGarnirBelt i j
+  set A := t.rowGarnirUpper i j
+  -- Split both counts into the labels in the belt and the labels off it.
+  have hsplit (u : YoungTableau μ) : rowCount u m r =
+      #{k ∈ X | k.val < m ∧ rowIndex u k ≤ r} +
+        #{k ∈ Xᶜ | k.val < m ∧ rowIndex u k ≤ r} := by
+    rw [rowCount_def, ← card_union_of_disjoint
+      (disjoint_filter_filter disjoint_compl_right), ← filter_union, union_compl]
+  -- Off the belt the two tableaux agree.
+  have hoff : #{k ∈ Xᶜ | k.val < m ∧ rowIndex (relabel σ t) k ≤ r} =
+      #{k ∈ Xᶜ | k.val < m ∧ rowIndex t k ≤ r} := by
+    refine congrArg card (filter_congr fun k hk => ?_)
+    rw [rowIndex_relabel, inv_apply_of_not_mem_rowGarnirBelt t hfix (mem_compl.mp hk)]
+  rw [hsplit, hsplit, hoff]
+  refine Nat.add_le_add_right ?_ _
+  have ht (k) (hk : k ∈ X) := mem_rowGarnirBelt.mp hk
+  have hu (k) (hk : k ∈ X) := rowIndex_relabel_mem_rowGarnirBelt t hfix hk
+  rcases lt_trichotomy r i with hr | rfl | hr
+  · -- No label of the belt lies in the first `r + 1` rows of `t`.
+    refine (Nat.le_zero.mpr (card_eq_zero.mpr (filter_eq_empty_iff.mpr fun k hk h => ?_))).trans
+      (Nat.zero_le _)
+    rcases ht k hk with h' | h' <;> omega
+  · -- The belt labels in the first `r + 1` rows form the upper part for `t`, and its image
+    -- under `σ` for the relabelled tableau.
+    have himg : A.image σ ⊆ X := image_rowGarnirUpper_subset_rowGarnirBelt t hfix
+    have h₁ : {k ∈ X | k.val < m ∧ rowIndex t k ≤ r} = {k ∈ A | k.val < m} := by
+      ext k
+      simp only [mem_filter, X, A, mem_rowGarnirBelt, mem_rowGarnirUpper]
+      omega
+    have h₂ : {k ∈ X | k.val < m ∧ rowIndex (relabel σ t) k ≤ r} =
+        {k ∈ A.image σ | k.val < m} := by
+      ext k
+      simp only [mem_filter]
+      refine ⟨fun ⟨hk, hkm, hkr⟩ => ⟨?_, hkm⟩, fun ⟨hk, hkm⟩ => ⟨himg hk, hkm,
+        ((rowIndex_relabel_eq_iff_mem_image_rowGarnirUpper t hfix (himg hk)).mpr hk).le⟩⟩
+      exact (rowIndex_relabel_eq_iff_mem_image_rowGarnirUpper t hfix hk).mp
+        ((hu k hk).resolve_right fun h => absurd hkr (by omega))
+    rw [h₁, h₂]
+    exact card_filter_le_card_filter_of_subset_union (u := X \ A)
+      (fun k hk => by simpa using Or.inr (himg hk)) (card_image_of_injective _ σ.injective).ge
+      (fun a ha b hb => (hsep a ha b hb).le) _
+      fun x y hxy hy => lt_of_le_of_lt (Fin.le_def.mp hxy) hy
+  · -- Every label of the belt lies in the first `r + 1` rows of both tableaux.
+    refine (card_le_card fun k hk => ?_)
+    obtain ⟨hkX, hkm, -⟩ := mem_filter.mp hk
+    refine mem_filter.mpr ⟨hkX, hkm, ?_⟩
+    rcases hu k hkX with h | h <;> omega
+
 end YoungTableau
 
 namespace RowStandardTableau
@@ -309,6 +386,19 @@ theorem toLex_rowIndex_smul_lt (t : RowStandardTableau μ) {i j : ℕ}
   exact toLex_rowIndex_relabel_lt_of_image_rowGarnirUpper_ne t.toTableau hfix
     (mt (t.smul_eq_self_iff_image_rowGarnirUpper_eq hfix).2 hne)
     (fun _ ha _ hb => t.lt_of_mem_rowGarnirBelt_sdiff_rowGarnirUpper hc hinv ha hb)
+
+/-- A permutation of an inverted row Garnir belt moves a row-standard tableau up in the
+dominance order, even after the rows have been sorted again. -/
+theorem le_smul_of_rowGarnirBelt (t : RowStandardTableau μ) {i j : ℕ}
+    (hc : (i + 1, j) ∈ μ)
+    (hinv : t ⟨(i + 1, j), hc⟩ < t ⟨(i, j), μ.up_left_mem (by omega) le_rfl hc⟩)
+    {σ : Equiv.Perm (Fin μ.card)}
+    (hfix : ∀ k ∉ t.toTableau.rowGarnirBelt i j, σ k = k) : t ≤ σ • t := by
+  refine le_iff_tabloidDominates.mpr (tabloidDominates_iff.mpr fun m r => ?_)
+  rw [rowCount_congr (t := (σ • t).toTableau) (u := relabel σ t.toTableau)
+    (by rw [smul_def, rowIndex_rowStandardize])]
+  exact tabloidDominates_iff.mp (tabloidDominates_relabel_of_rowGarnirBelt t.toTableau hfix
+    fun _ ha _ hb => t.lt_of_mem_rowGarnirBelt_sdiff_rowGarnirUpper hc hinv ha hb) m r
 
 /-- Induction by row Garnir straightening. It suffices to treat standard tableaux and, at a
 column inversion, to reduce to all belt permutations that change the row-standard tableau.

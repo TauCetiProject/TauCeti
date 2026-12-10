@@ -102,7 +102,9 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
 * `ContinuousLinearMap.norm_iteratedFDeriv_le_two_pow_mul_of_bilinear`: the Leibniz bound at a
   point for `x ↦ B (f x) (g x)` from bounds on the derivatives of `f` and `g` at that point;
   `TauCeti.norm_iteratedFDeriv_mul_le_of_tsupport_subset` is the version for a product `f g`
-  where `f` is only controlled near the support of `g`.
+  where `f` is only controlled near the support of `g`, and
+  `TauCeti.norm_iteratedFDeriv_mul_le_of_tsupport_inter_subset` the version at the points of a
+  set `T` where `f` is only controlled near `tsupport g ∩ T`.
 * `ContDiff.norm_iteratedFDeriv_mul_le_two_pow`: the same for a product `f * g` in a normed
   algebra, with one bound for all orders at most `N`.
 * `ContDiff.norm_iteratedFDeriv_pow_le_two_pow`: the resulting bound for a power `f ^ j`.
@@ -132,6 +134,10 @@ how symbol estimates are proved near the zero frequency, where no decay is neede
   point from bounds on the derivatives of both factors there.
 * `TauCeti.exists_bound_iteratedFDeriv_of_forall_exists_bound`: a bound on the derivative of each
   order at most `m` gives one bound on the derivatives of all orders at most `m`.
+* `IsCompact.exists_norm_iteratedFDeriv_comp_le_mul_pow`: composing with a map that is `C^m` near
+  a compact set `K` turns derivative bounds `‖Dʲ f x‖ ≤ Dʲ` at points with `f x ∈ K` into bounds
+  `(A D)ʲ`, with one constant `A` for all of `K`;
+  `IsCompact.exists_norm_iteratedDeriv_comp_le_mul_pow` is the same for curves.
 * `TauCeti.exists_bound_iteratedFDeriv_comp_of_isCompact`: if `f` has bounded derivatives of
   orders `1, …, m` and values in a compact subset of an open set on which `g` is `C^m`, then
   `g ∘ f` has bounded derivatives of order at most `m`.
@@ -828,6 +834,48 @@ theorem exists_bound_iteratedFDeriv_of_forall_exists_bound {f : E → F} (m : �
   exact ⟨(Finset.range (m + 1)).sup' Finset.nonempty_range_add_one C, fun i hi x ↦
     (hC i hi x).trans (Finset.le_sup' C (Finset.mem_range_succ_iff.2 hi))⟩
 
+/-- **Composition bounds over a compact window.** Let `g` be `C^m` on an open set `U` containing a
+compact set `K`. Then there is `A ≥ 1` such that, for every map `f` that is `C^m` at a point `x`
+with `f x ∈ K` and derivatives of orders `1, …, m` at `x` bounded by `Dʲ`, the derivatives of
+`g ∘ f` at `x` of orders `1, …, m` are bounded by `(A D)ʲ`. So the normalization `‖Dʲ f‖ ≤ Dʲ`,
+which is preserved by affine reparametrization, passes through `g` with one constant for the whole
+of `K`. -/
+theorem _root_.IsCompact.exists_norm_iteratedFDeriv_comp_le_mul_pow {g : F → G} {U K : Set F}
+    {m : ℕ} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) (hg : ContDiffOn 𝕜 m g U) :
+    ∃ A, 1 ≤ A ∧ ∀ (f : E → F) (x : E), f x ∈ K → ContDiffAt 𝕜 m f x → ∀ D,
+      (∀ j, 1 ≤ j → j ≤ m → ‖iteratedFDeriv 𝕜 j f x‖ ≤ D ^ j) →
+      ∀ j, 1 ≤ j → j ≤ m → ‖iteratedFDeriv 𝕜 j (g ∘ f) x‖ ≤ (A * D) ^ j := by
+  obtain ⟨C, hC₀, hC⟩ := hg.exists_nonneg_bound_iteratedFDeriv_of_isOpen hU hK hKU
+  refine ⟨max 1 (m.factorial * C), le_max_left _ _, fun f x hx hf D hfD j hj₁ hj ↦ ?_⟩
+  have hD : 0 ≤ D := (norm_nonneg _).trans ((hfD 1 le_rfl (hj₁.trans hj)).trans_eq (pow_one D))
+  have hA : (j.factorial : ℝ) * C ≤ max 1 (m.factorial * C) :=
+    (by gcongr : (j.factorial : ℝ) * C ≤ m.factorial * C).trans (le_max_right _ _)
+  calc ‖iteratedFDeriv 𝕜 j (g ∘ f) x‖ ≤ j.factorial * C * D ^ j :=
+        norm_iteratedFDeriv_comp_le_of_contDiffAt
+          ((hg.contDiffAt (hU.mem_nhds (hKU hx))).of_le (by exact_mod_cast hj))
+          (hf.of_le (by exact_mod_cast hj)) (fun i hi ↦ hC i (hi.trans hj) (f x) hx)
+          fun i hi₁ hi ↦ hfD i hi₁ (hi.trans hj)
+    _ ≤ max 1 (m.factorial * C) ^ j * D ^ j := by
+        gcongr
+        exact hA.trans (le_self_pow₀ (le_max_left _ _) (by omega))
+    _ = (max 1 (m.factorial * C) * D) ^ j := (mul_pow _ _ _).symm
+
+/-- **Composition bounds along curves over a compact window.** The curve form of
+`IsCompact.exists_norm_iteratedFDeriv_comp_le_mul_pow`: for `g` that is `C^m` on an open set
+containing a compact set `K` there is `A ≥ 1` such that, for every curve `σ` that is `C^m` at `t`
+with `σ t ∈ K` and `‖σ⁽ʲ⁾(t)‖ ≤ Dʲ` for `1 ≤ j ≤ m`, the derivatives of `g ∘ σ` at `t` satisfy
+`‖(g ∘ σ)⁽ʲ⁾(t)‖ ≤ (A D)ʲ` for `1 ≤ j ≤ m`. -/
+theorem _root_.IsCompact.exists_norm_iteratedDeriv_comp_le_mul_pow {g : F → G} {U K : Set F}
+    {m : ℕ} (hK : IsCompact K) (hU : IsOpen U) (hKU : K ⊆ U) (hg : ContDiffOn 𝕜 m g U) :
+    ∃ A, 1 ≤ A ∧ ∀ (σ : 𝕜 → F) (t : 𝕜), σ t ∈ K → ContDiffAt 𝕜 m σ t → ∀ D,
+      (∀ j, 1 ≤ j → j ≤ m → ‖iteratedDeriv j σ t‖ ≤ D ^ j) →
+      ∀ j, 1 ≤ j → j ≤ m → ‖iteratedDeriv j (g ∘ σ) t‖ ≤ (A * D) ^ j := by
+  obtain ⟨A, hA₁, hA⟩ := hK.exists_norm_iteratedFDeriv_comp_le_mul_pow (E := 𝕜) hU hKU hg
+  refine ⟨A, hA₁, fun σ t hσK hσ D hD j hj₁ hj ↦ ?_⟩
+  rw [← norm_iteratedFDeriv_eq_norm_iteratedDeriv]
+  exact hA σ t hσK hσ D (fun i hi₁ hi ↦ by
+    rw [norm_iteratedFDeriv_eq_norm_iteratedDeriv]; exact hD i hi₁ hi) j hj₁ hj
+
 /-- If `f` is `C^m` with derivatives of orders `1, …, m` bounded by `C`, and its values lie in a
 compact subset `K` of an open set `U` on which `g` is `C^m`, then the derivatives of `g ∘ f` of
 order `≤ m` are bounded. -/
@@ -836,17 +884,19 @@ theorem exists_bound_iteratedFDeriv_comp_of_isCompact {g : F → G} {f : E → F
     (hf : ContDiff 𝕜 m f) (hfK : ∀ x, f x ∈ K) {C : ℝ}
     (hC : ∀ i, 1 ≤ i → i ≤ m → ∀ x, ‖iteratedFDeriv 𝕜 i f x‖ ≤ C) :
     ∃ C', ∀ i ≤ m, ∀ x, ‖iteratedFDeriv 𝕜 i (g ∘ f) x‖ ≤ C' := by
-  obtain ⟨B, hB⟩ := hg.exists_bound_iteratedFDerivWithin hU.uniqueDiffOn hK hKU
+  obtain ⟨A, hA₁, hA⟩ := hK.exists_norm_iteratedFDeriv_comp_le_mul_pow (E := E) hU hKU hg
+  obtain ⟨B, -, hB⟩ := hg.exists_nonneg_bound_iteratedFDeriv_of_isOpen hU hK hKU
   have hD : 1 ≤ max 1 C := le_max_left _ _
-  refine ⟨m.factorial * |B| * max 1 C ^ m, fun n hn x ↦ ?_⟩
-  calc ‖iteratedFDeriv 𝕜 n (g ∘ f) x‖ ≤ n.factorial * |B| * max 1 C ^ n := by
-        refine norm_iteratedFDeriv_comp_le' (by rintro _ ⟨y, rfl⟩; exact hKU (hfK y))
-          hU.uniqueDiffOn hg hf (by exact_mod_cast hn) x (fun i hi ↦ ?_) fun i hi1 hi ↦ ?_
-        · exact (hB i (hi.trans hn) (f x) (hfK x)).trans (le_abs_self B)
-        · exact (hC i hi1 (hi.trans hn) x).trans
-            ((le_max_right 1 C).trans (le_self_pow₀ hD (by omega)))
-    _ ≤ m.factorial * |B| * max 1 C ^ m := by
-        gcongr
+  refine ⟨max B ((A * max 1 C) ^ m), fun i hi x ↦ ?_⟩
+  rcases Nat.eq_zero_or_pos i with rfl | hi₁
+  · have h := hB 0 (Nat.zero_le m) (f x) (hfK x)
+    rw [norm_iteratedFDeriv_zero] at h ⊢
+    exact h.trans (le_max_left _ _)
+  calc ‖iteratedFDeriv 𝕜 i (g ∘ f) x‖ ≤ (A * max 1 C) ^ i :=
+        hA f x (hfK x) hf.contDiffAt (max 1 C) (fun j hj₁ hj ↦ (hC j hj₁ hj x).trans
+          ((le_max_right 1 C).trans (le_self_pow₀ hD (by omega)))) i hi₁ hi
+    _ ≤ (A * max 1 C) ^ m := pow_le_pow_right₀ (one_le_mul_of_one_le_of_one_le hA₁ hD) hi
+    _ ≤ max B ((A * max 1 C) ^ m) := le_max_right _ _
 
 /-- On a compact set `K`, the derivatives of order at most `n` of finitely many `C^n` maps
 `f i`, `i ∈ s`, are bounded by a single nonnegative constant. -/
@@ -863,19 +913,21 @@ theorem exists_forall_norm_iteratedFDeriv_le_of_isCompact {ι : Type*} (s : Fins
   exact ⟨∑ i ∈ s, C i, Finset.sum_nonneg fun i _ ↦ hC0 i, fun i hi j hj y hy ↦
     (hC i hi j hj y hy).trans (Finset.single_le_sum (fun i _ ↦ hC0 i) hi)⟩
 
-/-- **Leibniz bound with uniform constants on a support.** Let `g` be `C^N` with topological
-support in `K`, and let `f` be `C^N` on an open set `W ⊇ K`. If the derivatives of order at most
-`n ≤ N` of `f` are bounded by `C ≥ 0` on `K` and those of `g` by `D` everywhere, then those of
-`f g` are bounded by `2 ^ n * C * D` everywhere; the values of `f` outside `W` do not matter. -/
-theorem norm_iteratedFDeriv_mul_le_of_tsupport_subset {A : Type*} [NormedRing A]
-    [NormedAlgebra 𝕜 A] {f g : E → A} {K W : Set E} (hW : IsOpen W) (hKW : K ⊆ W) {N : WithTop ℕ∞}
-    (hf : ContDiffOn 𝕜 N f W) (hg : ContDiff 𝕜 N g) (hgK : tsupport g ⊆ K) {n : ℕ}
-    (hn : n ≤ N) {C D : ℝ} (hC0 : 0 ≤ C)
+/-- **Leibniz bound with uniform constants on a support, relative to a set.** Let `g` be `C^N`,
+let `f` be `C^N` on an open set `W ⊇ K`, and let `tsupport g ∩ T ⊆ K`. If the derivatives of order
+at most `n ≤ N` of `f` are bounded by `C ≥ 0` on `K` and those of `g` by `D` everywhere, then those
+of `f g` are bounded by `2 ^ n * C * D` at every point of `T`; the values of `f` outside `W` do not
+matter. -/
+theorem norm_iteratedFDeriv_mul_le_of_tsupport_inter_subset {A : Type*} [NormedRing A]
+    [NormedAlgebra 𝕜 A] {f g : E → A} {K W T : Set E} (hW : IsOpen W) (hKW : K ⊆ W)
+    {N : WithTop ℕ∞} (hf : ContDiffOn 𝕜 N f W) (hg : ContDiff 𝕜 N g) (hgK : tsupport g ∩ T ⊆ K)
+    {n : ℕ} (hn : n ≤ N) {C D : ℝ} (hC0 : 0 ≤ C)
     (hfC : ∀ i ≤ n, ∀ y ∈ K, ‖iteratedFDeriv 𝕜 i f y‖ ≤ C)
-    (hgD : ∀ i ≤ n, ∀ y, ‖iteratedFDeriv 𝕜 i g y‖ ≤ D) (y : E) :
+    (hgD : ∀ i ≤ n, ∀ y, ‖iteratedFDeriv 𝕜 i g y‖ ≤ D) {y : E} (hyT : y ∈ T) :
     ‖iteratedFDeriv 𝕜 n (fun z ↦ f z * g z) y‖ ≤ 2 ^ n * C * D := by
   by_cases hy : y ∈ tsupport g
-  · have hyW := hKW (hgK hy)
+  · have hyK := hgK ⟨hy, hyT⟩
+    have hyW := hKW hyK
     have h := norm_iteratedFDerivWithin_mul_le hf hg.contDiffOn hW.uniqueDiffOn hyW hn
     simp_rw [iteratedFDerivWithin_of_isOpen _ hW hyW] at h
     refine h.trans ?_
@@ -883,7 +935,7 @@ theorem norm_iteratedFDeriv_mul_le_of_tsupport_subset {A : Type*} [NormedRing A]
           ‖iteratedFDeriv 𝕜 (n - i) g y‖
         ≤ ∑ i ∈ Finset.range (n + 1), (n.choose i : ℝ) * C * D := by
           gcongr with i hi
-          · exact hfC i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)) y (hgK hy)
+          · exact hfC i (Nat.lt_succ_iff.1 (Finset.mem_range.1 hi)) y hyK
           · exact hgD _ (Nat.sub_le n i) y
       _ = 2 ^ n * C * D := by
           rw [← Finset.sum_mul, ← Finset.sum_mul]
@@ -896,6 +948,20 @@ theorem norm_iteratedFDeriv_mul_le_of_tsupport_subset {A : Type*} [NormedRing A]
       norm_zero]
     have hD0 : 0 ≤ D := (norm_nonneg _).trans (hgD 0 (Nat.zero_le _) y)
     positivity
+
+/-- **Leibniz bound with uniform constants on a support.** Let `g` be `C^N` with topological
+support in `K`, and let `f` be `C^N` on an open set `W ⊇ K`. If the derivatives of order at most
+`n ≤ N` of `f` are bounded by `C ≥ 0` on `K` and those of `g` by `D` everywhere, then those of
+`f g` are bounded by `2 ^ n * C * D` everywhere; the values of `f` outside `W` do not matter. -/
+theorem norm_iteratedFDeriv_mul_le_of_tsupport_subset {A : Type*} [NormedRing A]
+    [NormedAlgebra 𝕜 A] {f g : E → A} {K W : Set E} (hW : IsOpen W) (hKW : K ⊆ W) {N : WithTop ℕ∞}
+    (hf : ContDiffOn 𝕜 N f W) (hg : ContDiff 𝕜 N g) (hgK : tsupport g ⊆ K) {n : ℕ}
+    (hn : n ≤ N) {C D : ℝ} (hC0 : 0 ≤ C)
+    (hfC : ∀ i ≤ n, ∀ y ∈ K, ‖iteratedFDeriv 𝕜 i f y‖ ≤ C)
+    (hgD : ∀ i ≤ n, ∀ y, ‖iteratedFDeriv 𝕜 i g y‖ ≤ D) (y : E) :
+    ‖iteratedFDeriv 𝕜 n (fun z ↦ f z * g z) y‖ ≤ 2 ^ n * C * D :=
+  norm_iteratedFDeriv_mul_le_of_tsupport_inter_subset hW hKW hf hg
+    (inter_subset_left.trans hgK) hn hC0 hfC hgD (mem_univ y)
 
 /-- The Leibniz bound `norm_iteratedFDeriv_smul_le` at a point of an open set on which both
 factors are smooth. -/

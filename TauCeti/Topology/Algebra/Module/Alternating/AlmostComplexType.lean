@@ -87,6 +87,10 @@ differential forms on an almost complex manifold.
 * `ContinuousAlternatingMap.IsOfType.apply_update_eq_neg_I_smul` and
   `ContinuousAlternatingMap.IsOfType.map_update_smul_conj`: forms of type `(0,k)` are
   conjugate-linear in each argument.
+* `ContinuousAlternatingMap.IsOfType.apply_update_eq_I_smul`,
+  `ContinuousAlternatingMap.isOfType_of_apply_update_eq_I_smul` and
+  `ContinuousAlternatingMap.IsOfType.map_update_smul`: the forms of type `(k,0)` are those that are
+  complex-linear in each argument.
 * `ContinuousAlternatingMap.IsOfType.apply_eq_sum_prod_conj_smul` and
   `ContinuousAlternatingMap.IsOfType.eq_zero_of_forall_apply_orderEmbOfFin`: forms of type `(0,k)`
   on `ι → ℂ` are determined by their values on increasing families of coordinate vectors.
@@ -933,6 +937,42 @@ theorem IsOfType.apply_update_eq_neg_I_smul (hJ : ∀ v, J (J v) = -v)
   rw [hσ, hfirst, h₇] at h₆
   rw [← smul_left_cancel_iff (Equiv.Perm.sign σ), ← h₆, smul_comm]
 
+/-- Replacing `J` by `-J` exchanges the types `(p,q)` and `(q,p)`. -/
+theorem IsOfType.of_forall_apply_eq_neg {J' : V →L[ℝ] V} {ω : V [⋀^Fin k]→L[ℝ] F} {p q : ℕ}
+    (hJ' : ∀ v, J' v = -J v) (h : ω.IsOfType J p q) : ω.IsOfType J' q p :=
+  ⟨by rw [add_comm, h.add_eq], by
+    ext w
+    have hw := congrArg (fun φ ↦ φ w) h.alternatingDerivation_eq
+    have hneg (i : Fin k) : ω (Function.update w i (-J (w i))) =
+        -ω (Function.update w i (J (w i))) := ω.toAlternatingMap.map_update_neg w i _
+    simp only [ContinuousLinearMap.alternatingDerivation_apply, smul_apply] at hw
+    simp only [ContinuousLinearMap.alternatingDerivation_apply, smul_apply, hJ', hneg,
+      Finset.sum_neg_distrib, hw]
+    module⟩
+
+/-- For `J² = -1`, a form of type `(k,0)` is complex-linear in each argument for `J`:
+applying `J` to one argument multiplies the value by `I`. -/
+theorem IsOfType.apply_update_eq_I_smul (hJ : ∀ v, J (J v) = -v)
+    {ω : V [⋀^Fin k]→L[ℝ] F} (h : ω.IsOfType J k 0) (v : Fin k → V) (i : Fin k) :
+    ω (Function.update v i (J (v i))) = I • ω v := by
+  -- `J³` is a continuous linear map agreeing with `-J`, for which the form has type `(0,k)`, so
+  -- it is conjugate-linear in each argument.
+  have hJ' (w : V) : (J ∘L J ∘L J) w = -J w := hJ (J w)
+  have := (h.of_forall_apply_eq_neg hJ').apply_update_eq_neg_I_smul
+    (fun w ↦ by simp [hJ', hJ]) v i
+  rw [hJ', ← coe_toAlternatingMap, AlternatingMap.map_update_neg, neg_smul, neg_inj] at this
+  exact this
+
+/-- A form on which applying `J` to any one argument multiplies the value by `I` has type
+`(k,0)`. -/
+theorem isOfType_of_apply_update_eq_I_smul {ω : V [⋀^Fin k]→L[ℝ] F}
+    (h : ∀ (v : Fin k → V) (i : Fin k), ω (Function.update v i (J (v i))) = I • ω v) :
+    ω.IsOfType J k 0 :=
+  ⟨add_zero k, by
+    ext v
+    simp [ContinuousLinearMap.alternatingDerivation_apply, h, Finset.sum_const,
+      ← Nat.cast_smul_eq_nsmul ℂ, smul_smul]⟩
+
 section ComplexSpace
 
 variable {U : Type*} [AddCommGroup U] [Module ℂ U] [Module ℝ U] [IsScalarTower ℝ ℂ U]
@@ -948,6 +988,16 @@ theorem IsOfType.map_update_smul_conj (h : ω.IsOfType (I • ContinuousLinearMa
   rw [← Complex.re_smul_add_im_smul c (v i), ω.map_update_add, ω.map_update_smul,
     ω.map_update_smul, hI, Function.update_eq_self, ← Complex.re_smul_add_im_smul (conj c) (ω v)]
   simp only [conj_re, conj_im, neg_smul, smul_neg]
+
+/-- On a complex vector space, a form of type `(k,0)` for multiplication by `i` is complex-linear
+in each argument. -/
+theorem IsOfType.map_update_smul (h : ω.IsOfType (I • ContinuousLinearMap.id ℝ U) k 0)
+    (v : Fin k → U) (i : Fin k) (c : ℂ) :
+    ω (Function.update v i (c • v i)) = c • ω v := by
+  have hI : ω (Function.update v i (I • v i)) = I • ω v := by
+    simpa using h.apply_update_eq_I_smul (fun w ↦ by simp [smul_smul]) v i
+  rw [← Complex.re_smul_add_im_smul c (v i), ω.map_update_add, ω.map_update_smul,
+    ω.map_update_smul, hI, Function.update_eq_self, ← Complex.re_smul_add_im_smul c (ω v)]
 
 /-- On a complex vector space, a form of type `(0,k)` for multiplication by `i` is
 conjugate-linear in all arguments at once. -/

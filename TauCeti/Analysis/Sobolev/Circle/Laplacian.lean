@@ -270,6 +270,16 @@ theorem laplacian_eq_zero_iff (hT : T ≠ 0) (h : s + 2 ≤ t) (a : CircleSobole
   · simp
   · simp [hn, hT, Real.pi_ne_zero]
 
+/-- **The Laplacian is symmetric**: for `a, b ∈ H^t` and `s + 2 ≤ t`, `⟪Δ a, ι b⟫ = ⟪ι a, Δ b⟫`
+for the inner product of `H^s`, where `ι : H^t → H^s` is the inclusion. -/
+theorem inner_laplacian_inclusion_comm {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
+    (T : ℝ) (h : s + 2 ≤ t) (hst : s ≤ t) (a b : CircleSobolev t F) :
+    inner ℂ (laplacian T h a) (inclusion hst b) = inner ℂ (inclusion hst a) (laplacian T h b) := by
+  rw [inner_eq_tsum, inner_eq_tsum]
+  congr 1
+  ext n
+  simp only [coeff_laplacian, coeff_inclusion, inner_smul_left, inner_smul_right, conj_ofReal]
+
 /-! ### The Green operator -/
 
 /-- The symbol `(T/(2πn))²` of the Green operator gains two orders of regularity:

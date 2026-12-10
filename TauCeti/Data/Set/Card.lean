@@ -34,8 +34,10 @@ repeat each term `n` times, such as the singular values of a block sum of `n` co
 The range of a family has at most as many elements as its index type (`Set.encard_range_le`).
 
 Adding a fresh element to a set removes one element from its complement
-(`Set.encard_compl_insert_add_one`). A set of naturals containing `0` has one more element, in
-`ℕ∞`, than the set of indices whose successor lies in it (`Set.encard_preimage_succ_add_one`).
+(`Set.encard_compl_insert_add_one`), and removing two distinct elements of a finite set lowers its
+`Set.ncard` by two (`Set.ncard_sdiff_pair_add_two`). A set of naturals containing `0` has one more
+element, in `ℕ∞`, than the set of indices whose successor lies in it
+(`Set.encard_preimage_succ_add_one`).
 
 The points of the range of a map `φ` into a sigma type that lie in the fibre over `i` are counted
 by the arguments that `φ` maps into that fibre, provided `φ` is injective on those arguments
@@ -82,8 +84,9 @@ signed counts.
 A sum of signs `±1` over a finite set, read in a ring of characteristic two, is the number of
 elements of the set (`Set.intCast_finsum_mem_eq_ncard_of_eq_one_or_eq_neg_one`): modulo two, a
 signed count is a count. Over `ℤ` it is the number of signs `1` minus the number of signs `-1`
-(`Set.finsum_mem_eq_ncard_sub_ncard`). The points of a set whose image is split into the images of
-two sets are counted along that splitting (`Set.ncard_sep_eq_add`).
+(`Set.finsum_mem_eq_ncard_sub_ncard`). The points of a set whose image is the image of another set
+are counted along that correspondence (`Set.ncard_sep_eq`), and those of a set whose image is split
+into the images of two sets along that splitting (`Set.ncard_sep_eq_add`).
 
 A set of naturals with at most `n` elements up to `2n`, for arbitrarily large `n`, leaves at least
 `n + 1` numbers up to `2n` outside it for each such `n`, so its complement is infinite
@@ -113,12 +116,24 @@ finite set `T` has cardinality `(if P then 1 else 0) + ∑ a ∈ hT.toFinset, (S
 The preimage of a finite set `S` with finite fibres is counted fibrewise as
 `∑ y ∈ hS.toFinset, (f ⁻¹' {y}).ncard` (`Set.ncard_preimage_eq_sum_ncard_preimage_singleton`).
 
+The `Set.encard` of a union of pairwise disjoint sets indexed by a finset is the sum of their
+`Set.encard`s (`Finset.set_encard_biUnion`), the equality case of Mathlib's
+`Finset.set_encard_biUnion_le`. Applied to the partition of a type into the fibres of a map to a
+finite type, it counts the type fibrewise in `ℕ∞` (`ENat.card_eq_sum_encard_fiberwise`), the
+extended analogue of Mathlib's `Finset.card_eq_sum_card_fiberwise`; this needs no finiteness of
+the source, since both sides are `⊤` when it is infinite. The degree sum of a graph is of this
+form: the darts of a graph are partitioned by their sources, and the marks of a marked curve by the
+components carrying them.
+
 When each of finitely many sets `T a` lies in a finset `s` and has `k` elements, the pairs of an
 element `b ∈ s` and an index `a` with `b ∉ T a` number `(#s - k) * Nat.card α`
 (`Finset.sum_natCard_notMem_of_subset`): each index misses exactly `#s - k` elements of `s`. For
 sets in a finite type `β` this gives `(card β - k)` times the number of indices
 (`Set.sum_natCard_notMem`). Kelly's lemma on graph reconstruction counts copies of a graph that
 avoid a vertex this way, and its edge version counts copies that avoid an edge.
+
+A union of at most `a` sets indexed by a finset, each with at most `b` elements, has at most
+`a * b` elements (`Finset.set_encard_biUnion_le_mul`).
 -/
 
 public section
@@ -150,6 +165,12 @@ theorem encard_compl_insert_add_one {α : Type*} {s : Set α} {x : α} (hx : x �
     (insert x s)ᶜ.encard + 1 = sᶜ.encard := by
   rw [← encard_sdiff_singleton_add_one (mem_compl hx), insert_eq, compl_union, sdiff_eq,
     inter_comm]
+
+/-- Removing two distinct elements of a finite set lowers its cardinality by two. -/
+theorem ncard_sdiff_pair_add_two {α : Type*} {s : Set α} {x y : α} (hxy : x ≠ y) (hx : x ∈ s)
+    (hy : y ∈ s) (hs : s.Finite := by toFinite_tac) : (s \ {x, y}).ncard + 2 = s.ncard := by
+  have h := ncard_sdiff_add_ncard_of_subset (insert_subset hx (singleton_subset_iff.mpr hy)) hs
+  rwa [ncard_pair hxy] at h
 
 /-- A set of natural numbers containing `0` has one more element than the set of indices `n` with
 `n + 1 ∈ s`; both sides are `⊤` when `s` is infinite. -/
@@ -312,6 +333,25 @@ theorem finsum_mem_eq_ncard_sub_ncard {α : Type*} {s : Set α} (hs : s.Finite)
     Finset.card_filter, Finset.card_filter, Nat.cast_sum, Nat.cast_sum, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun x hx ↦ ?_
   rcases hw x (hs.mem_toFinset.1 hx) with h | h <;> simp [h]
+
+/-- **Counting the points of a set along an image.** Let `ι` be injective and the image under `ι`
+of a set `B` be the image of a set `s` under a map `R`, injective on `s`. If a predicate `P` on the
+points of `B` agrees with `Ps` on the corresponding points of `s`, then the points of `B` satisfying
+`P` are as many as the points of `s` satisfying `Ps`. -/
+theorem ncard_sep_eq {Y α γ : Type*} {ι : Y → γ} (hι : Function.Injective ι) {B : Set Y}
+    {R : α → γ} {s : Set α} (hR : InjOn R s) (hB : ι '' B = R '' s) {P : Y → Prop}
+    {Ps : α → Prop} (hPs : ∀ y ∈ B, ∀ c ∈ s, ι y = R c → (P y ↔ Ps c)) :
+    {y ∈ B | P y}.ncard = {c ∈ s | Ps c}.ncard := by
+  have himage : ι '' {y ∈ B | P y} = R '' {c ∈ s | Ps c} := by
+    ext m
+    constructor
+    · rintro ⟨y, ⟨hyB, hyP⟩, rfl⟩
+      obtain ⟨c, hc, hcy⟩ : ι y ∈ R '' s := hB ▸ mem_image_of_mem ι hyB
+      exact ⟨c, ⟨hc, (hPs y hyB c hc hcy.symm).1 hyP⟩, hcy⟩
+    · rintro ⟨c, ⟨hc, hcP⟩, rfl⟩
+      obtain ⟨y, hyB, hy⟩ : R c ∈ ι '' B := hB ▸ mem_image_of_mem R hc
+      exact ⟨y, ⟨hyB, (hPs y hyB c hc hy).2 hcP⟩, hy⟩
+  rw [← ncard_image_of_injective _ hι, himage, (hR.mono (sep_subset _ _)).ncard_image]
 
 /-- **Counting the points of a set split into two images.** Let `ι` be injective and the image
 under `ι` of a set `B` be the disjoint union of the images of finite sets `s` and `t` under maps
@@ -613,6 +653,20 @@ theorem Equiv.ncard_fiber_eq_of_preimage {A X Y : Type*} {p : X → Y} {q : A �
 
 namespace Finset
 
+/-- The `Set.encard` of a union of pairwise disjoint sets indexed by a finset is the sum of their
+`Set.encard`s: the equality case of `Finset.set_encard_biUnion_le`. -/
+theorem set_encard_biUnion {ι α : Type*} (t : Finset ι) {s : ι → Set α}
+    (hs : (t : Set ι).PairwiseDisjoint s) : (⋃ i ∈ t, s i).encard = ∑ i ∈ t, (s i).encard := by
+  rw [← set_biUnion_coe, t.finite_toSet.encard_biUnion hs, finsum_mem_coe_finset]
+
+/-- A union of at most `a` sets indexed by a finset, each with at most `b` elements, has at most
+`a * b` elements. -/
+theorem set_encard_biUnion_le_mul {ι α : Type*} {t : Finset ι} {s : ι → Set α} {a b : ℕ}
+    (ht : #t ≤ a) (hs : ∀ i ∈ t, (s i).encard ≤ b) : (⋃ i ∈ t, s i).encard ≤ (a * b : ℕ) :=
+  (set_encard_biUnion_le t s).trans <| (sum_le_card_nsmul t _ _ hs).trans <| by
+    rw [nsmul_eq_mul, Nat.cast_mul]
+    exact mul_le_mul_left (Nat.cast_le.2 ht) _
+
 /-- **Double counting.** When each of finitely many sets `T a` is contained in the finset `s` and
 has `k` elements, the pairs of an element `b ∈ s` and an index `a` with `b ∉ T a` number
 `(#s - k) * Nat.card α`: summing over the elements of `s` counts, for each index `a`, the
@@ -637,6 +691,16 @@ theorem sum_natCard_notMem_of_subset {α β : Type*} [Finite α] (s : Finset β)
         simp [Nat.card_eq_fintype_card, mul_comm]
 
 end Finset
+
+/-- **Counting by fibres in `ℕ∞`.** For a map `f : α → β` to a finite type, the extended number of
+elements of `α` is the sum over `b : β` of the extended numbers of elements of the fibres
+`{a | f a = b}`. Unlike `Finset.card_eq_sum_card_fiberwise`, this needs no finiteness of `α`: both
+sides are `⊤` when `α` is infinite. -/
+theorem ENat.card_eq_sum_encard_fiberwise {α β : Type*} [Fintype β] (f : α → β) :
+    ENat.card α = ∑ b, {a | f a = b}.encard := by
+  rw [← Finset.set_encard_biUnion _ fun b _ b' _ hbb' =>
+    Set.disjoint_left.2 fun a (ha : f a = b) (ha' : f a = b') => hbb' (ha.symm.trans ha')]
+  simp [Set.iUnion_ofPred]
 
 /-- Double counting: if each of finitely many sets `T i` in a finite type `β` has `k` elements,
 then the pairs of a point `b` and an index `i` with `b ∉ T i` number `(card β - k)` times the

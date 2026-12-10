@@ -8,6 +8,10 @@ module
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Rational
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Image
 import TauCeti.Algebra.Group.Conj
+import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
+import TauCeti.NumberTheory.Chebotarev.Density.PrimesCongruent
+import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Frobenius.Cyclotomic
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 
 /-!
 # The cyclotomic character mod `N` at Frobenius lifts
@@ -20,6 +24,13 @@ of the cyclotomic polynomials over `ℚ`, and `(ℤ/N)ˣ` is commutative, so eac
 conjugacy class of size `1`. Hence for a set `Pl` of places of Dirichlet density one and any
 `a ∈ (ℤ/N)ˣ`, the places of `Pl` at which every arithmetic Frobenius lift `σ` at some prime above
 them has `χ_N(σ) = a` have Dirichlet density `1/φ(N)`, and there are infinitely many of them.
+
+At a place whose rational prime `p` does not divide `N`, every arithmetic Frobenius lift has
+`χ_N(σ) = p mod N` (`TauCeti.GaloisRep.localModularCyclotomicCharacter_eq_absNorm`), so the density
+statement is Dirichlet's theorem (`NumberField.Chebotarev.hasDirichletDensity_primesCongruent`):
+the places of `Pl` with `p ≡ a mod N` have density `1/φ(N)`.
+The same identity shows that the Frobenius lifts above finitely many places are not dense in `G_ℚ`:
+for a large prime `ℓ`, the cyclotomic character mod `ℓ` takes too few values on them.
 -/
 
 public section
@@ -64,5 +75,92 @@ theorem infinite_setOf_localModularCyclotomicCharacter_eq
   obtain ⟨g, rfl⟩ := surjective_localModularCyclotomicCharacter_rat N a
   exact GaloisRep.infinite_setOf_forall_apply_eq
     (continuous_localModularCyclotomicCharacter ℚ N) hPl g
+
+/-- **`χ_N(Frob_p) = p mod N`.** At a prime `Q` of `O` above a place `v` of `ℚ` whose rational
+prime `p = N(v)` does not divide `N`, every arithmetic Frobenius lift `σ` has `χ_N(σ) = p mod N`. -/
+theorem localModularCyclotomicCharacter_eq_absNorm {v : HeightOneSpectrum (𝓞 ℚ)}
+    {Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ))} (hQv : Q.under (𝓞 ℚ) = v.asIdeal)
+    (hv : ¬Ideal.absNorm v.asIdeal ∣ N) {σ : Field.absoluteGaloisGroup ℚ}
+    (hσ : GaloisRep.IsArithFrobAtIntegralPrime σ Q) :
+    (localModularCyclotomicCharacter ℚ N σ : ZMod N) = Ideal.absNorm v.asIdeal := by
+  rw [GaloisRep.localModularCyclotomicCharacter_eq_absNorm N hσ
+    (Rat.HeightOneSpectrum.natCast_notMem_of_under_eq hQv hv), hQv]
+
+/-- Away from the primes dividing `N`, a place `v` of `ℚ` has a maximal ideal of `O` above it at
+which every arithmetic Frobenius lift `σ` has `χ_N(σ) = a` exactly when `N(v) ≡ a mod N`. -/
+theorem exists_forall_localModularCyclotomicCharacter_eq_iff {v : HeightOneSpectrum (𝓞 ℚ)}
+    (hv : ¬Ideal.absNorm v.asIdeal ∣ N) (a : (ZMod N)ˣ) :
+    (∃ Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ)), Q.IsMaximal ∧
+      Q.under (𝓞 ℚ) = v.asIdeal ∧ ∀ σ : Field.absoluteGaloisGroup ℚ,
+        GaloisRep.IsArithFrobAtIntegralPrime σ Q → localModularCyclotomicCharacter ℚ N σ = a) ↔
+      (Ideal.absNorm v.asIdeal : ZMod N) = a := by
+  -- At every maximal ideal above `v` there is a Frobenius lift, at which `χ_N` is `N(v) mod N`.
+  have hfrob (Q : Ideal (integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ))) (hQ : Q.IsMaximal)
+      (hQv : Q.under (𝓞 ℚ) = v.asIdeal) : ∃ σ, GaloisRep.IsArithFrobAtIntegralPrime σ Q := by
+    have := hQ.isPrime
+    have : Q.LiesOver v.asIdeal := ⟨hQv.symm⟩
+    exact GaloisRep.exists_isArithFrobAtIntegralPrime_of_ne_bot Q
+      (Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q)
+  refine ⟨fun ⟨Q, hQ, hQv, h⟩ ↦ ?_, fun ha ↦ ?_⟩
+  · obtain ⟨σ, hσ⟩ := hfrob Q hQ hQv
+    rw [← localModularCyclotomicCharacter_eq_absNorm N hQv hv hσ, h σ hσ]
+  · obtain ⟨Q, hQ, hQv⟩ := Ideal.exists_maximal_ideal_liesOver_of_isIntegral
+      (S := integralClosure (𝓞 ℚ) (AlgebraicClosure ℚ)) v.asIdeal
+    have hQv : Q.under (𝓞 ℚ) = v.asIdeal := ((Ideal.liesOver_iff _ _).1 hQv).symm
+    exact ⟨Q, hQ, hQv, fun σ hσ ↦ Units.ext <|
+      (localModularCyclotomicCharacter_eq_absNorm N hQv hv hσ).trans ha⟩
+
+/-- **Dirichlet's theorem in density form.** For a set `Pl` of places of `ℚ` of Dirichlet density
+one and `a ∈ (ℤ/N)ˣ`, the places `v ∈ Pl` with `N(v) ≡ a mod N` have Dirichlet density `1/φ(N)`. -/
+theorem hasDirichletDensity_setOf_absNorm_eq
+    {Pl : Set (HeightOneSpectrum (𝓞 ℚ))} (hPl : NumberField.Set.HasDirichletDensity Pl 1)
+    (a : (ZMod N)ˣ) :
+    NumberField.Set.HasDirichletDensity
+      {v | v ∈ Pl ∧ (Ideal.absNorm v.asIdeal : ZMod N) = a} (1 / N.totient) := by
+  have h := (NumberField.Chebotarev.hasDirichletDensity_primesCongruent N (a : ZMod N).val
+    (by simp)).inter_of_hasDirichletDensity_one hPl
+  convert h using 1
+  ext v
+  simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, ← ZMod.natCast_eq_natCast_iff',
+    ZMod.natCast_zmod_val, and_comm]
+
+/-- **The Frobenius lifts above finitely many places are not dense.** For a finite set `T` of
+places of `ℚ`, the arithmetic Frobenius lifts at maximal ideals above `T` (`frobeniusSet T`) are not
+dense in `G_ℚ` for the Krull topology. -/
+theorem not_dense_frobeniusSet_of_finite {T : Set (HeightOneSpectrum (𝓞 ℚ))} (hT : T.Finite) :
+    ¬Dense (GaloisRep.frobeniusSet T) := by
+  -- For a prime `ℓ` larger than the rational primes of `T` and than `#T + 1`, the continuous
+  -- character `χ_ℓ` takes at most `#T` values on `frobeniusSet T`, yet is onto `(ℤ/ℓ)ˣ`.
+  intro hd
+  obtain ⟨ℓ, hℓ, hℓp⟩ := Nat.exists_infinite_primes
+    (hT.toFinset.sup (fun v ↦ Ideal.absNorm v.asIdeal) + T.ncard + 2)
+  have : Fact ℓ.Prime := ⟨hℓp⟩
+  have hcop (v) (hv : v ∈ T) : ¬Ideal.absNorm v.asIdeal ∣ ℓ := by
+    intro hdvd
+    have hle : Ideal.absNorm v.asIdeal ≤ hT.toFinset.sup (fun v ↦ Ideal.absNorm v.asIdeal) :=
+      Finset.le_sup (f := fun v ↦ Ideal.absNorm v.asIdeal) (hT.mem_toFinset.mpr hv)
+    have := (Nat.prime_dvd_prime_iff_eq (Rat.HeightOneSpectrum.prime_absNorm_asIdeal v) hℓp).mp hdvd
+    omega
+  let f : Field.absoluteGaloisGroup ℚ → ZMod ℓ := fun σ ↦ localModularCyclotomicCharacter ℚ ℓ σ
+  let g : HeightOneSpectrum (𝓞 ℚ) → ZMod ℓ := fun v ↦ Ideal.absNorm v.asIdeal
+  have hf : Continuous f :=
+    Units.continuous_val.comp (continuous_localModularCyclotomicCharacter ℚ ℓ)
+  have himg : f '' GaloisRep.frobeniusSet T ⊆ g '' T := by
+    rintro _ ⟨σ, hσT, rfl⟩
+    obtain ⟨v, hv, Q, -, hQv, hσ⟩ := GaloisRep.mem_frobeniusSet.mp hσT
+    exact ⟨v, hv, (localModularCyclotomicCharacter_eq_absNorm ℓ hQv (hcop v hv) hσ).symm⟩
+  have hfin : (g '' T).Finite := hT.image g
+  have hrange : Set.range (Units.val : (ZMod ℓ)ˣ → ZMod ℓ) ⊆ g '' T := by
+    rintro _ ⟨u, rfl⟩
+    obtain ⟨σ, rfl⟩ := surjective_localModularCyclotomicCharacter_rat ℓ u
+    have hσ : f σ ∈ f '' closure (GaloisRep.frobeniusSet T) := ⟨σ, hd.closure_eq ▸ trivial, rfl⟩
+    exact hfin.isClosed.closure_subset_iff.mpr himg (image_closure_subset_closure_image hf hσ)
+  have hcard : ℓ - 1 ≤ T.ncard := calc
+    ℓ - 1 = (Set.range (Units.val : (ZMod ℓ)ˣ → ZMod ℓ)).ncard := by
+      rw [Set.ncard_range_of_injective Units.val_injective, Nat.card_eq_fintype_card,
+        ZMod.card_units]
+    _ ≤ (g '' T).ncard := Set.ncard_le_ncard hrange hfin
+    _ ≤ T.ncard := Set.ncard_image_le hT
+  omega
 
 end TauCeti.Examples.CyclotomicFrobeniusDensity

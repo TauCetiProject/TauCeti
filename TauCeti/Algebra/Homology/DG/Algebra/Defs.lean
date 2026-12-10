@@ -54,6 +54,8 @@ its degree alone.
 * `TauCeti.IsDGAlgebra.map_one_eq_zero` and `TauCeti.IsDGAlgebra.map_algebraMap`: the differential
   annihilates the unit and, more generally, the image of the ground ring;
   `TauCeti.IsDGAlgebra.map_val_unitsMap_algebraMap` is the case of a unit of the ground ring.
+* `TauCeti.IsDGAlgebra.map_eq_zero_of_mem_of_eq_bot`: a homogeneous element is a cycle when the
+  algebra vanishes in the next degree.
 * `TauCeti.IsDGAlgebra.map_val_inv_eq_zero`: the inverse of a unit which is a cycle is a cycle.
 * `TauCeti.IsDGAlgebra.neg`: the negative of a differential is a differential.
 * `TauCeti.IsDGAlgebra.map_list_prod_ofFn`: the differential of an ordered product of homogeneous
@@ -183,6 +185,11 @@ theorem map_val_unitsMap_algebraMap (h : IsDGAlgebra 𝒜 d) (r : Rˣ) :
     d (Units.map (algebraMap R A).toMonoidHom r : A) = 0 := by
   rw [Units.coe_map]
   exact h.map_algebraMap r
+
+/-- A homogeneous element of degree `p` is a cycle when the algebra vanishes in degree `p + 1`. -/
+theorem map_eq_zero_of_mem_of_eq_bot (h : IsDGAlgebra 𝒜 d) {p : ℤ} {a : A} (ha : a ∈ 𝒜 p)
+    (hp : 𝒜 (p + 1) = ⊥) : d a = 0 := by
+  simpa [hp] using h.map_mem ha
 
 /-- The inverse of a unit which is a cycle is a cycle: `d (u⁻¹ u) = d (u⁻¹) u` vanishes. -/
 theorem map_val_inv_eq_zero (h : IsDGAlgebra 𝒜 d) {u : Aˣ} (hu : d u = 0) :

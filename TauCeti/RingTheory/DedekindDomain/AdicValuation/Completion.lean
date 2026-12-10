@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.AdicCompletion.Topology
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.Algebra.CharP.LocalRing
 
 /-!
 # The ring of integers of a single adic completion
@@ -77,6 +78,9 @@ Everything here concerns one completion. The comparison of two completions along
   elements of `R` have the same reduction exactly when their difference lies in `v`.
 * `IsDedekindDomain.HeightOneSpectrum.residue_mul_eq_residue_mul_iff`: for `ϖ` of valuation
   `exp (-1)`, the residues of `ϖ t` and `ϖ t′` agree exactly when `t - t′ ∈ 𝒪_v`.
+* `IsDedekindDomain.HeightOneSpectrum.quotientResidue`: for an ideal `𝔪 ⊆ v`, reduction
+  `R → 𝒪_v ⧸ 𝔭_v` to the residue field of `𝒪_v` factors through `R ⧸ 𝔪`, giving a map
+  `R ⧸ 𝔪 → 𝒪_v ⧸ 𝔭_v`.
 * `IsDedekindDomain.HeightOneSpectrum.natCard_residueField_adicCompletionIntegers_eq_absNorm`: the
   residue field of `𝒪_v` has as many elements as the absolute norm of `v`.
 * `IsDedekindDomain.HeightOneSpectrum.charP_residueField_adicCompletionIntegers`: when `v`
@@ -668,6 +672,17 @@ theorem charP_residueField_adicCompletionIntegers (p : ℕ) [Fact p.Prime]
     exact hp
   simpa using (IsLocalRing.residue_eq_zero_iff _).2 this
 
+/-- A natural number not divisible by the residue characteristic is a unit of the ring of
+integers of the completion at `v`: the residue characteristic of `𝒪_v` is `p`, and a natural
+number is a unit of a local ring exactly when the residue characteristic does not divide it
+(`IsLocalRing.isUnit_natCast_iff_not_dvd`). -/
+theorem isUnit_natCast_adicCompletionIntegers (p : ℕ) [Fact p.Prime]
+    (hp : (p : R) ∈ v.asIdeal) {n : ℕ} (hn : ¬ p ∣ n) :
+    IsUnit ((n : ℕ) : v.adicCompletionIntegers K) := by
+  have hchar := v.charP_residueField_adicCompletionIntegers (K := K) p hp
+  exact IsLocalRing.isUnit_natCast_iff_not_dvd.2 (by
+    rwa [ringChar.eq (IsLocalRing.ResidueField (v.adicCompletionIntegers K)) p])
+
 /-- Two elements of `R` have the same reduction in the residue field of the completion at `v`
 exactly when their difference lies in `v`. -/
 theorem residue_algebraMap_adicCompletionIntegers_eq_iff {x y : R} :
@@ -694,6 +709,23 @@ theorem residue_mul_eq_residue_mul_iff {ϖ t t' : v.adicCompletion K}
   simpa using lt_mul_exp_iff_le (x := Valued.v (t - t')) one_ne_zero
 
 end SingleCompletion
+
+variable (K) in
+/-- Reduction `R ⧸ 𝔪 → 𝒪_v ⧸ 𝔭_v` to the residue field of the completion at a place `v` dividing
+`𝔪`. -/
+noncomputable def quotientResidue (v : HeightOneSpectrum R) {𝔪 : Ideal R} (h : 𝔪 ≤ v.asIdeal) :
+    R ⧸ 𝔪 →+* IsLocalRing.ResidueField (v.adicCompletionIntegers K) :=
+  Ideal.Quotient.lift 𝔪
+    ((IsLocalRing.residue _).comp (algebraMap R (v.adicCompletionIntegers K))) fun r hr ↦ by
+      simpa using (v.residue_algebraMap_adicCompletionIntegers_eq_iff (K := K) (y := 0)).2
+        (by simpa using h hr)
+
+/-- The residue at `v` of the class of `r ∈ R` is the residue of `r` in `𝒪_v`. -/
+@[simp]
+theorem quotientResidue_mk (v : HeightOneSpectrum R) {𝔪 : Ideal R} (h : 𝔪 ≤ v.asIdeal) (r : R) :
+    v.quotientResidue K h (Ideal.Quotient.mk 𝔪 r) =
+      IsLocalRing.residue _ (algebraMap R (v.adicCompletionIntegers K) r) :=
+  Ideal.Quotient.lift_mk _ _ _
 
 variable (K) in
 /-- The local integers `𝒪_v` as an `R`-submodule of the completion `K_v` at a finite place `v`.

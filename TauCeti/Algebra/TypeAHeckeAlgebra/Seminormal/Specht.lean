@@ -97,15 +97,6 @@ theorem additiveContent_one_sq_ne_zero {d : ℕ} (hd : 0 < d) :
     additiveContent (((1 : Kˣ) : K) ^ 2) d ≠ 0 := by
   simpa [additiveContent_one] using hd.ne'
 
-/-- The adjacent labels `i` and `i + 1` lie at the same level of `f` exactly when `f` takes the
-same value at `⟨i + 1, _⟩` and at `⟨i, _⟩`. -/
-private theorem mem_levelParabolicSet_iff_mk {n : ℕ} {α : Type*} {f : Fin n → α}
-    {i : Fin (n - 1)} :
-    i ∈ levelParabolicSet f ↔ f ⟨i + 1, by omega⟩ = f ⟨i, by omega⟩ := by
-  rw [mem_levelParabolicSet, show BraidGroup.strand i = ⟨i, by omega⟩ from
-    Fin.ext (BraidGroup.val_strand i), show BraidGroup.strandSucc i = ⟨i + 1, by omega⟩ from
-    Fin.ext (BraidGroup.val_strandSucc i), eq_comm]
-
 /-- **Young's seminormal form** of the symmetric group `Sₙ`, `n = μ.card`, over a field `K` of
 characteristic zero, on the functions on the standard Young tableaux of shape `μ`: Hoefsmit's
 seminormal representation of `H_n(1)` transported along

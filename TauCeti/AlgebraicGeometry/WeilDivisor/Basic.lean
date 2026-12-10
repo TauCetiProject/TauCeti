@@ -185,6 +185,11 @@ lemma exists_pos_coeff_of_ne_zero {D : WeilDivisor X} (hD : 0 ≤ D) (hD0 : D �
 lemma ofPoint_nonneg (x : X) : 0 ≤ ofPoint x :=
   Finsupp.single_nonneg.2 zero_le_one
 
+/-- An effective divisor has positive coefficient at every point of its support. -/
+lemma coeff_pos_of_mem_support {D : WeilDivisor X} (hD : 0 ≤ D) {x : X} (hx : x ∈ D.support) :
+    0 < coeff D x :=
+  (coeff_nonneg hD x).lt_of_ne (by rw [coeff_eq_apply]; exact (Finsupp.mem_support_iff.mp hx).symm)
+
 /-- Push forward a formal divisor along a map of point sets by summing coefficients over
 fibres. -/
 noncomputable def pushforward (f : X → Y) : WeilDivisor X →+ WeilDivisor Y :=

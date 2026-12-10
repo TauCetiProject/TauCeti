@@ -106,8 +106,9 @@ lemma isIso_totalCoaugmentationUpInt_single [HasZeroObject C] (E : CochainComple
   let S : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ) :=
     (HomologicalComplex.single _ (ComplexShape.up ℤ) 0).obj E
   have (n : ℤ) : IsIso (S.ιTotal (ComplexShape.up ℤ) 0 n n (by simp)) :=
-    isIso_ιTotal_of_isZero S 0 (fun p hp ↦
-      HomologicalComplex.isZero_single_obj_X _ _ _ _ hp) (by simp)
+    S.isIso_ιTotal_of_isZero (ComplexShape.up ℤ) 0 (fun p hp ↦
+      HomologicalComplex.isZero_single_obj_X _ _ _ _ hp)
+      (fun _ _ h ↦ by simpa only [ComplexShape.π_def, add_right_inj] using h) (by simp)
   have (n : ℤ) : IsIso ((totalCoaugmentationUpInt S
       (HomologicalComplex.singleObjXSelf _ 0 E).inv (by
         rw [HomologicalComplex.single_obj_d, comp_zero])).f n) := by
@@ -149,11 +150,7 @@ theorem quasiIso_totalCoaugmentationUpInt
     have he : K.rowCoaugmentationUpInt η hη q =
         e.inv ≫ ((eval C _ q).mapHomologicalComplex _).map φ := by
       refine HomologicalComplex.from_single_hom_ext ?_
-      suffices η.f q = (HomologicalComplex.singleObjXSelf (ComplexShape.up ℤ) 0 E).inv.f q ≫
-          (HomologicalComplex.singleObjXSelf (ComplexShape.up ℤ) 0 E).hom.f q ≫ η.f q by
-        simpa [rowCoaugmentationUpInt, e, φ, HomologicalComplex.mkHomFromSingle_f] using this
-      rw [← Category.assoc, ← HomologicalComplex.comp_f, Iso.inv_hom_id,
-        HomologicalComplex.id_f, Category.id_comp]
+      simp [rowCoaugmentationUpInt, e, φ, HomologicalComplex.mkHomFromSingle_f]
     have := hrows q
     rw [he] at this
     exact (quasiIso_iff_comp_left e.inv _).1 this

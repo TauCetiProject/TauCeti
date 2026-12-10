@@ -43,7 +43,8 @@ biproduct, and degreewise-conflation formulas.
   and `TauCeti.exactRelations E` the family of those attached to the conflations of `E`.
 * `TauCeti.ExactK0 E`: exact `K₀`, with class map `TauCeti.ExactK0.of`.
 * `TauCeti.ExactK0.AdditiveInvariant E G`: an isomorphism-invariant, conflation-additive function
-  on objects, and `TauCeti.ExactK0.lift` the homomorphism it induces.
+  on objects, and `TauCeti.ExactK0.lift` the bijection between such invariants and homomorphisms
+  out of `K₀`.
 * `TauCeti.ExactK0.AdditiveInvariant.finiteEulerSum`: the finite Euler sum of the values of an
   exact-additive invariant on a family of objects.
 * `TauCeti.ExactK0.RightAdditiveInvariant C E' G`: an object-level invariant additive on
@@ -70,7 +71,7 @@ biproduct, and degreewise-conflation formulas.
 
 * `TauCeti.ExactK0.of_conflation`: the defining relation, with `TauCeti.ExactK0.of_biprod` and
   `TauCeti.ExactK0.of_eq_zero_of_isZero` its biproduct and zero-object consequences.
-* `TauCeti.ExactK0.liftEquiv`: the universal property. Conflation-additive invariants with values
+* `TauCeti.ExactK0.lift`: the universal property. Conflation-additive invariants with values
   in `G` correspond bijectively to homomorphisms `ExactK0 E →+ G`.
 * `TauCeti.ExactK0.AdditiveInvariant.finiteEulerSum_biprod` and
   `TauCeti.ExactK0.AdditiveInvariant.finiteEulerSum_conflation`: additivity under pointwise
@@ -298,7 +299,7 @@ variable (E) in
 /-- An additive invariant for exact `K₀`: a function on objects of `C` additive on the conflations
 of `E`. It is then constant on isomorphism classes (`TauCeti.ExactK0.AdditiveInvariant.map_iso`).
 These are exactly the data that factor through `TauCeti.ExactK0 E`; see
-`TauCeti.ExactK0.liftEquiv`. -/
+`TauCeti.ExactK0.lift`. -/
 @[ext]
 structure AdditiveInvariant (G : Type*) [AddCommGroup G] where
   /-- The value of the invariant on an object. -/
@@ -338,9 +339,15 @@ private def AdditiveInvariant.toPresented (a : AdditiveInvariant E G) :
       freeLift_freeOf a.map_iso, freeLift_freeOf a.map_iso]
     exact a.map_conflation hS
 
-/-- The homomorphism out of exact `K₀` induced by a conflation-additive invariant. -/
-noncomputable def lift (a : AdditiveInvariant E G) : ExactK0 E →+ G :=
-  PresentedK0.lift a.toPresented
+/-- **The universal property of exact `K₀`**: conflation-additive invariants with values in `G`
+correspond bijectively to additive homomorphisms `ExactK0 E →+ G`. -/
+noncomputable def lift : AdditiveInvariant E G ≃ (ExactK0 E →+ G) where
+  toFun a := PresentedK0.lift a.toPresented
+  invFun f :=
+    { obj := fun X => f (of X)
+      map_conflation := fun _ hS => by rw [of_conflation hS, map_add] }
+  left_inv a := by ext X; exact PresentedK0.lift_of a.toPresented X
+  right_inv f := hom_ext fun X => PresentedK0.lift_of _ X
 
 @[simp]
 lemma lift_of (a : AdditiveInvariant E G) (X : C) : lift a (of X) = a.obj X :=
@@ -352,22 +359,9 @@ theorem lift_unique (a : AdditiveInvariant E G) (f : ExactK0 E →+ G)
     (hf : ∀ X : C, f (of X) = a.obj X) : f = lift a :=
   hom_ext fun X => by rw [hf, lift_of]
 
-/-- **The universal property of exact `K₀`**: conflation-additive invariants with values in `G`
-correspond bijectively to additive homomorphisms `ExactK0 E →+ G`. -/
-noncomputable def liftEquiv : AdditiveInvariant E G ≃ (ExactK0 E →+ G) where
-  toFun := lift
-  invFun f :=
-    { obj := fun X => f (of X)
-      map_conflation := fun _ hS => by rw [of_conflation hS, map_add] }
-  left_inv a := by ext X; exact lift_of a X
-  right_inv f := (lift_unique _ f fun _ => rfl).symm
-
 @[simp]
-lemma liftEquiv_apply (a : AdditiveInvariant E G) : liftEquiv a = lift a := (rfl)
-
-@[simp]
-lemma liftEquiv_symm_apply_obj (f : ExactK0 E →+ G) (X : C) :
-    ((liftEquiv (E := E) (G := G)).symm f).obj X = f (of X) := (rfl)
+lemma lift_symm_apply_obj (f : ExactK0 E →+ G) (X : C) :
+    ((lift (E := E) (G := G)).symm f).obj X = f (of X) := (rfl)
 
 end Lift
 

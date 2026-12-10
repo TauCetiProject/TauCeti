@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
+public import TauCeti.Analysis.Complex.RealChart
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
@@ -13,7 +14,9 @@ import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 The positive end chart `φ'_∞` (`TauCeti.Floer.positiveEndChart inf`) of the output end of the pair
 of pants `S = ℂ ∖ {0, 1}` sends `(s, t)` to `2 exp (2π (s + i t))`, read in real coordinates. This
-file records its norm and direction, and how it moves under a translation of the plane.
+file records its norm and direction, and how it moves under a translation of the plane, together
+with the norm and signed longitudinal coordinate of the end chart `φ_∞`
+(`TauCeti.Floer.endChart inf`) itself.
 
 ## Main results
 
@@ -22,14 +25,24 @@ file records its norm and direction, and how it moves under a translation of the
   the positive end chart at `(s, t)`, lies at the norm `2 exp (2πs)` in the direction
   `exp (2π i t)`; so beyond the height `max R 0` it lies at distance at least `R` from `0`
   (`TauCeti.Floer.le_norm_equivRealProdCLM_symm_positiveEndChart_inf`).
+* `TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_inf`: the end chart `φ_∞` of the output end
+  sends `(s, t)` to the norm `2 exp (-2πs)`, so the part `s ≥ -ρ` lies in the disc
+  `‖w‖ ≤ 2 exp (2πρ)` (`TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_inf_le`); its signed
+  longitudinal coordinate is `-s` (`TauCeti.Floer.endSign_mul_re_endCoord_endChart_inf`).
 * `TauCeti.Floer.mem_image_positiveEndChart_inf_of_two_lt_norm`: off the disc `‖w‖ ≤ 2` the plane
   lies in the image of the band `(0, ∞) × [0, 1)` under `φ'_∞`.
 * `TauCeti.Floer.exists_positiveEndChart_inf_eq_add`: a point beyond the height `T + 1` of `φ'_∞`
   lies beyond the height `T` of the end chart `c + φ'_∞` recentred at `c`, for `|c| ≤ 1`.
   Whenever `φ'_∞(ζ) = φ'_∞(ζ') + c`, read in `ℂ` the point `φ'_∞(ζ')` is `φ'_∞(ζ) - c`
   (`TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_inf_eq_sub`).
-* `TauCeti.Floer.positiveEndChart_inf_add_mem_thricePuncturedSphereReal`: beyond the height `1`,
-  the output end translated by `c` with `|c| ≤ 1` stays in `S`.
+* `TauCeti.Floer.positiveEndChart_inf_add_mem_thricePuncturedSphereReal`: beyond the height `0`,
+  where `φ'_∞(ζ)` has norm at least `2`
+  (`TauCeti.Floer.two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf`), the output end
+  translated by `c` with `|c| ≤ 1` stays in `S`. Conversely, for such `c` a
+  point beyond the height `T + 1` of the output end recentred at `c` lies beyond the height `T ≥ 0`
+  of the output end (`TauCeti.Floer.lt_fst_positiveEndCoord_inf_of_add_one_lt`), and beyond the
+  height `1` it lies in `S`
+  (`TauCeti.Floer.mem_thricePuncturedSphereReal_and_pos_of_one_lt`).
 * `TauCeti.Floer.exists_forall_positiveEndChart_inf_add_mem_sdiff`: far out, the output end
   recentred at any real `c` avoids `0`, `1` and a finite set `Z`.
 * A point of `S` outside the truncation `S_{T+1}` lies beyond the height `T` of an input end or of
@@ -37,6 +50,13 @@ file records its norm and direction, and how it moves under a translation of the
   (`exists_lt_fst_positiveEndCoord_or_eq_positiveEndChart_inf_add_of_notMem_truncation`).
 * `TauCeti.Floer.eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord_inf_add`: a map vanishing on
   the output end recentred at `c` beyond some height vanishes there with its derivative.
+* `TauCeti.Floer.smul_realChart_inv_endChart_inf`: the end chart `φ_∞` of the output end followed
+  by the chart `y ↦ λ_R y⁻¹` at the pole, with `λ_R = 4 exp (2π (R + 3))`, is `φ'_∞` translated by
+  `R + 3`.
+* `TauCeti.Floer.realChart_ofReal_add_one_mul_positiveEndChart_inf`: the positive end chart `φ'_∞`
+  followed by the translation `w ↦ c + 1 w` is `ζ ↦ φ_∞(-ζ) + (c, 0)`; so a map read through it is
+  `ζ ↦ u(φ_∞(-ζ) + (c, 0))`
+  (`TauCeti.Floer.comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf`).
 -/
 
 public section
@@ -51,7 +71,7 @@ theorem norm_equivRealProdCLM_symm_positiveEndChart_inf (s t : ℝ) :
   have h := norm_cylindricalEndLift_sub_endCenter inf
     (Complex.equivRealProdCLM.symm (inf.endSign • (s, t)))
   rw [positiveEndChart_apply, equivRealProdCLM_symm_endChart]
-  simpa using h
+  simpa [endRadius_def] using h
 
 /-- Beyond the height `max R 0` of the output end, points are at distance at least `R` from `0`. -/
 theorem le_norm_equivRealProdCLM_symm_positiveEndChart_inf {R : ℝ} {ζ : ℝ × ℝ}
@@ -69,29 +89,43 @@ theorem fst_positiveEndCoord_inf_le_of_norm_le {R : ℝ} {z : ℝ × ℝ}
     (positiveEndCoord inf z).1 ≤ R :=
   not_lt.1 fun h' ↦ (lt_fst_positiveEndCoord_inf_iff hz).1 h' |>.not_ge h
 
-/-- The circle at height `0` of the end `p` is the circle of radius `‖p.endScale‖` about its
-center. -/
-theorem norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter (p : Puncture) (t : ℝ) :
-    ‖Complex.equivRealProdCLM.symm (endChart p (0, t)) - p.endCenter‖ = ‖p.endScale‖ := by
-  rw [endChart_mk, ContinuousLinearEquiv.symm_apply_apply, norm_cylindricalEndLift_sub_endCenter]
+/-- The end chart `φ_∞` of the end at `∞` sends `(s, t)` to the circle of radius
+`2 exp (-2πs)`. -/
+theorem norm_equivRealProdCLM_symm_endChart_inf (z : ℝ × ℝ) :
+    ‖Complex.equivRealProdCLM.symm (endChart inf z)‖ = 2 * exp (-(2 * π * z.1)) := by
+  have h := norm_cylindricalEndLift_sub_endCenter inf (Complex.equivRealProdCLM.symm z)
+  rw [endCenter_inf, sub_zero, endRadius_def, endScale_inf] at h
+  rw [equivRealProdCLM_symm_endChart, h]
   simp
 
-/-- The circles at height `0` of the three ends lie in the disc `‖w‖ ≤ 2`. -/
-theorem norm_equivRealProdCLM_symm_endChart_zero_le (p : Puncture) (t : ℝ) :
-    ‖Complex.equivRealProdCLM.symm (endChart p (0, t))‖ ≤ 2 := by
-  calc ‖Complex.equivRealProdCLM.symm (endChart p (0, t))‖
-      ≤ ‖p.endCenter‖ + ‖Complex.equivRealProdCLM.symm (endChart p (0, t)) - p.endCenter‖ :=
-        norm_le_norm_add_norm_sub' _ _
-    _ = ‖p.endCenter‖ + ‖p.endScale‖ := by
-        rw [norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter]
-    _ ≤ 2 := by cases p <;> norm_num
+/-- A point `(s, t)` of the end at `∞` with `-ρ ≤ s` lies, read in the end chart `φ_∞`, in the disc
+`‖w‖ ≤ 2 exp (2πρ)`. -/
+theorem norm_equivRealProdCLM_symm_endChart_inf_le {ρ : ℝ} {z : ℝ × ℝ} (hz : -ρ ≤ z.1) :
+    ‖Complex.equivRealProdCLM.symm (endChart inf z)‖ ≤ 2 * exp (2 * π * ρ) := by
+  rw [norm_equivRealProdCLM_symm_endChart_inf]
+  gcongr
+  nlinarith [pi_pos]
 
-/-- The circles at height `0` of the three ends lie at height at most `0` on the output end. -/
-theorem fst_positiveEndCoord_inf_endChart_zero_nonpos (p : Puncture) (t : ℝ) :
-    (positiveEndCoord inf (endChart p (0, t))).1 ≤ 0 :=
-  fst_positiveEndCoord_inf_le_of_norm_le
-    (mem_thricePuncturedSphereReal_iff.1 (endChart_mem_thricePuncturedSphereReal (by simp))).1
-    (by simpa using norm_equivRealProdCLM_symm_endChart_zero_le p t)
+/-- The signed longitudinal coordinate of the end at `∞` at the image of `(s, t)` under the end
+chart `φ_∞` is `-s`. -/
+theorem endSign_mul_re_endCoord_endChart_inf (z : ℝ × ℝ) :
+    inf.endSign * (inf.endCoord (Complex.equivRealProdCLM.symm (endChart inf z))).re = -z.1 := by
+  rw [re_endCoord_endChart, endSign_inf, neg_one_mul]
+
+/-- The coordinate `-s` of the output end recentred at `c` is bounded above on every compact
+set. -/
+theorem exists_forall_fst_positiveEndCoord_inf_sub_le {c : ℝ} {K : Set (ℝ × ℝ)} (hK : IsCompact K) :
+    ∃ N, ∀ z ∈ K, (positiveEndCoord inf (z - (c, 0))).1 ≤ N := by
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn
+    (f := fun z ↦ Complex.equivRealProdCLM.symm z - c)
+    (Complex.equivRealProdCLM.symm.continuous.sub continuous_const).continuousOn
+  refine ⟨|M|, fun z hz ↦ ?_⟩
+  rw [fst_positiveEndCoord, endSign_inf, neg_one_mul,
+    TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero]
+  refine neg_re_endCoord_inf_le (abs_nonneg M) ((hM z hz).trans ?_)
+  -- `M ≤ |M| ≤ 2 exp (2π|M|)`, from `exp x ≥ 1 + x`.
+  have h₁ := add_one_le_exp (2 * π * |M|)
+  nlinarith [le_abs_self M, abs_nonneg M, two_le_pi]
 
 /-- The output end, read in the positive end chart `φ'_∞` at `(s, t)`, lies in the direction
 `exp (2π i t)`. -/
@@ -161,23 +195,67 @@ theorem equivRealProdCLM_symm_positiveEndChart_inf_eq_sub {c : ℝ} {ζ ζ' : �
       Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) - c := by
   rw [hζζ', TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero, add_sub_cancel_right]
 
-/-- A point beyond the height `1` of the output end, translated by `c` with `|c| ≤ 1`, lies on
-the pair of pants `S`: it is at distance at least `2` from `0`. -/
+/-- On the part `s ≥ 0` of the output end, the point `φ'_∞(ζ)` is at distance at least `2` from
+`0`. -/
+theorem two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
+    2 ≤ ‖Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)‖ := by
+  rw [norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2]
+  have := add_one_le_exp (2 * π * ζ.1)
+  nlinarith [pi_pos]
+
+/-- A point beyond the height `0` of the output end, translated by `c` with `|c| ≤ 1`, lies on
+the pair of pants `S`: the point `w = φ'_∞(ζ)` has `|w| > 2`, so `w + c` is neither `0` nor `1`. -/
 theorem positiveEndChart_inf_add_mem_thricePuncturedSphereReal {c : ℝ} (hc : |c| ≤ 1)
-    {ζ : ℝ × ℝ} (hζ : 1 ≤ ζ.1) : positiveEndChart inf ζ + (c, 0) ∈ thricePuncturedSphereReal := by
-  set Z := Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)
-  have hn : ‖Z‖ = 2 * exp (2 * π * ζ.1) :=
-    norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2
-  have h2π : 2 * π ≤ 2 * π * ζ.1 := le_mul_of_one_le_right (by positivity) hζ
-  have h14 : (14 : ℝ) ≤ 2 * exp (2 * π * ζ.1) :=
-    fourteen_le_two_mul_exp_two_pi.trans
-      (mul_le_mul_of_nonneg_left (exp_le_exp.2 h2π) zero_le_two)
+    {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) : positiveEndChart inf ζ + (c, 0) ∈ thricePuncturedSphereReal := by
+  set w := Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)
+  have hw : 2 < ‖w‖ := by
+    rw [norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2]
+    have := exp_lt_exp.2 (by positivity : (0 : ℝ) < 2 * π * ζ.1)
+    rw [exp_zero] at this
+    linarith
   have hcn : ‖(c : ℂ)‖ ≤ 1 := by rwa [Complex.norm_real, Real.norm_eq_abs]
-  refine mem_thricePuncturedSphereReal_of_two_le_norm ?_
-  rw [TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero]
-  have := norm_sub_norm_le Z (-(c : ℂ))
-  rw [sub_neg_eq_add, norm_neg] at this
-  linarith
+  rw [mem_thricePuncturedSphereReal_iff, TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero]
+  constructor
+  · intro h
+    rw [show w = -(c : ℂ) by linear_combination h, norm_neg] at hw
+    linarith
+  · intro h
+    have h₁ := norm_sub_le (1 : ℂ) (c : ℂ)
+    rw [show w = 1 - (c : ℂ) by linear_combination h] at hw
+    rw [norm_one] at h₁
+    linarith
+
+/-- Beyond the height `T + 1` of the output end recentred at `c` with `|c| ≤ 1`, a point lies
+beyond the height `T ≥ 0` of the output end. -/
+theorem lt_fst_positiveEndCoord_inf_of_add_one_lt {c : ℝ} (hc : |c| ≤ 1) {T : ℝ}
+    (hT : 0 ≤ T) {z : ℝ × ℝ} (hz : T + 1 < (positiveEndCoord inf (z - (c, 0))).1) :
+    T < (positiveEndCoord inf z).1 := by
+  have h0 := inf.ne_endCenter_of_endSign_mul_re_endCoord_pos
+    (w := Complex.equivRealProdCLM.symm (z - (c, 0))) (by rw [← fst_positiveEndCoord]; linarith)
+  rw [endCenter_inf] at h0
+  have h := (lt_fst_positiveEndCoord_inf_iff h0).1 hz
+  rw [TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero] at h
+  have hcz := norm_sub_le (Complex.equivRealProdCLM.symm z) (c : ℂ)
+  rw [Complex.norm_real, Real.norm_eq_abs] at hcz
+  have h₁ := two_mul_exp_two_pi_mul_add_one_le T (by linarith)
+  have hpos : 2 * exp (2 * π * T) < ‖Complex.equivRealProdCLM.symm z‖ := by linarith
+  have hz0 : Complex.equivRealProdCLM.symm z ≠ 0 :=
+    norm_pos_iff.1 ((by positivity : (0 : ℝ) < 2 * exp (2 * π * T)).trans hpos)
+  exact (lt_fst_positiveEndCoord_inf_iff hz0).2 hpos
+
+/-- Beyond the height `1` of the output end recentred at `c` with `|c| ≤ 1`, a point lies in `S`,
+and beyond the height `0` of the output end. -/
+theorem mem_thricePuncturedSphereReal_and_pos_of_one_lt {c : ℝ} (hc : |c| ≤ 1)
+    {z : ℝ × ℝ} (hz : 1 < (positiveEndCoord inf (z - (c, 0))).1) :
+    z ∈ thricePuncturedSphereReal ∧ 0 < (positiveEndCoord inf z).1 := by
+  have h := lt_fst_positiveEndCoord_inf_of_add_one_lt hc le_rfl (by linarith)
+  refine ⟨mem_thricePuncturedSphereReal_of_two_le_norm ?_, h⟩
+  have hz0 := inf.ne_endCenter_of_endSign_mul_re_endCoord_pos
+    (w := Complex.equivRealProdCLM.symm z) (by rwa [← fst_positiveEndCoord])
+  rw [endCenter_inf] at hz0
+  have := (lt_fst_positiveEndCoord_inf_iff hz0).1 h
+  rw [mul_zero, exp_zero, mul_one] at this
+  exact this.le
 
 /-- Far out, the output end recentred at a real number `c` avoids `0`, `1` and a finite set `Z`:
 the point `φ'_∞(s, t)` has norm `2 exp (2πs)`, which exceeds `|c|` and the norms of the points of
@@ -238,5 +316,45 @@ theorem eq_zero_and_fderiv_eq_zero_of_lt_fst_positiveEndCoord_inf_add {V : Type*
     (d := fun w ↦ d (w + (c, 0))) (q := inf) (fun w _ hw ↦ hd₀ w hw)
     (mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord hz) hR
   exact ⟨h₀, by rwa [fderiv_comp_add_right] at h₁⟩
+
+/-- **The pole chart of the output plane at the long-neck end.** The end chart
+`φ_∞(z) = 2 exp (-2π z)` of the output end, followed by the chart `y ↦ λ_R y⁻¹` with
+`λ_R = 4 exp (2π (R + 3))`, is the positive end chart of the output end translated by `R + 3`. -/
+theorem smul_realChart_inv_endChart_inf (R : ℝ) (z : ℝ × ℝ) :
+    (4 * Real.exp (2 * Real.pi * (R + 3))) •
+        TauCeti.Complex.realChart (fun ζ ↦ ζ⁻¹) (endChart .inf z) =
+      positiveEndChart .inf (z + (R + 3, 0)) := by
+  rw [positiveEndChart_apply, endChart_apply, endChart_apply, TauCeti.Complex.realChart_apply,
+    ContinuousLinearEquiv.symm_apply_apply, ← map_smul]
+  congr 1
+  obtain ⟨s, t⟩ := z
+  simp only [Puncture.endSign_inf, Puncture.cylindricalEndLift_inf, Complex.real_smul,
+    Complex.ofReal_mul, Complex.ofReal_exp, Complex.equivRealProdCLM_symm_apply, Prod.smul_mk,
+    Prod.mk_add_mk, smul_eq_mul, add_zero, Complex.ofReal_ofNat, Complex.ofReal_add,
+    Complex.ofReal_neg, Complex.ofReal_one]
+  -- Collect the two exponentials into one, leaving the constant `4 * 2⁻¹ = 2` in front.
+  rw [mul_inv, ← Complex.exp_neg, mul_mul_mul_comm, ← Complex.exp_add]
+  congr 1
+  · norm_num
+  · congr 1
+    ring
+
+/-- **The positive end chart of the output end recentred at a real `c`.** The positive end chart
+`φ'_∞(ζ) = φ_∞(-ζ)` of the output end followed by the translation `w ↦ c + 1 w` is
+`ζ ↦ φ_∞(-ζ) + (c, 0)`. -/
+theorem realChart_ofReal_add_one_mul_positiveEndChart_inf (c : ℝ) (ζ : ℝ × ℝ) :
+    TauCeti.Complex.realChart (fun w ↦ c + 1 * w) (positiveEndChart inf ζ) =
+      endChart inf (-ζ) + (c, 0) := by
+  rw [TauCeti.Complex.realChart_ofReal_add_one_mul, positiveEndChart_apply, endSign_inf,
+    neg_one_smul]
+
+/-- **A map read in the positive end chart of the output end recentred at a real `c`.** Reading
+`u` through the translation `w ↦ c + 1 w` of the positive end chart `φ'_∞(ζ) = φ_∞(-ζ)` of the
+output end is the map `ζ ↦ u(φ_∞(-ζ) + (c, 0))`. -/
+theorem comp_realChart_ofReal_add_one_mul_comp_positiveEndChart_inf {α : Type*}
+    (u : ℝ × ℝ → α) (c : ℝ) :
+    (u ∘ TauCeti.Complex.realChart fun w ↦ c + 1 * w) ∘ positiveEndChart inf =
+      fun ζ ↦ u (endChart inf (-ζ) + (c, 0)) :=
+  funext fun ζ ↦ congrArg u (realChart_ofReal_add_one_mul_positiveEndChart_inf c ζ)
 
 end TauCeti.Floer

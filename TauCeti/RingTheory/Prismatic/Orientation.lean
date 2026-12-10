@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DeltaRing.Distinguished
 public import TauCeti.RingTheory.Prismatic.Prism
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
@@ -17,7 +18,9 @@ Scholze, Example 2.21 and Example 3.4). A prism admits an orientation exactly wh
 orientable. The generator of an oriented prism is distinguished, since `p ∈ (d, φ d)` and `d`
 and `p` lie in the Jacobson radical, and it is a nonzerodivisor, since `x ↦ x d` is a surjection
 from `B` onto the invertible module `J`, hence a bijection. Two orientations of the same prism
-differ by a unit, and the generator of an oriented prism on a nonzero ring is not a unit. The
+differ by a unit, and the generator of an oriented prism on a nonzero ring is not a unit.
+Conversely, a distinguished nonzerodivisor `d` of a derived `(p, d)`-complete `δ`-ring `B` gives
+the oriented prism `(B, (d))`, and every oriented prism is of this form. The
 crystalline prisms `(B, (p))`, such as `(ℤ_[p], (p))`, are oriented by `p`, with
 `δ p = 1 - p ^ (p - 1)`.
 
@@ -25,6 +28,9 @@ crystalline prisms `(B, (p))`, such as `(ℤ_[p], (p))`, are oriented by `p`, wi
 
 * `TauCeti.Prism.Orientation P`: a generator of the ideal of the prism `P`.
 * `TauCeti.Prism.Orientation.crystalline`: the orientation `p` of a crystalline prism.
+* `TauCeti.Prism.ofIsDistinguished`, `TauCeti.Prism.Orientation.ofIsDistinguished`: the prism
+  `(B, (d))` of a distinguished nonzerodivisor `d` of a derived `(p, d)`-complete `δ`-ring, with
+  its orientation `d`.
 
 ## Main results
 
@@ -34,6 +40,8 @@ crystalline prisms `(B, (p))`, such as `(ℤ_[p], (p))`, are oriented by `p`, wi
   a prism has an orientation exactly when it is orientable.
 * `TauCeti.Prism.Orientation.exists_unit_mul_eq`: two orientations differ by a unit.
 * `TauCeti.Prism.Orientation.not_isUnit`: on a nonzero ring the generator is not a unit.
+* `TauCeti.Prism.Orientation.eq_ofIsDistinguished`: every oriented prism is of the form
+  `(B, (d))`.
 
 ## References
 
@@ -144,5 +152,43 @@ theorem IsOrientable.nonempty_orientation {P : Prism p B} (h : P.IsOrientable) :
 theorem isOrientable_iff_nonempty_orientation (P : Prism p B) :
     P.IsOrientable ↔ Nonempty (Orientation P) :=
   ⟨IsOrientable.nonempty_orientation, fun ⟨d⟩ ↦ d.isOrientable⟩
+
+section OfIsDistinguished
+
+variable {d : B} (hd : IsRegular d) (hδ : IsDistinguished p d)
+  (hc : IsDerivedComplete (Ideal.span {(p : B)} ⊔ Ideal.span {d}) B)
+
+/-- **The oriented prism `(B, (d))`** of a distinguished nonzerodivisor `d` of a `δ`-ring `B`
+that is derived `(p, d)`-complete (Bhatt and Scholze, Example 2.21 and Example 3.4): `(d)` is
+invertible since `d` is a nonzerodivisor, and `p ∈ (d, φ d)` since `d` is distinguished. -/
+def ofIsDistinguished : Prism p B where
+  ideal := Ideal.span {d}
+  invertible := Module.Invertible.congr (LinearEquiv.toSpanSingletonOfInjective d hd.right)
+  isDerivedComplete := hc
+  natCast_mem_sup := by
+    rw [Ideal.map_span, Set.image_singleton, ← Ideal.span_insert]
+    exact hδ.natCast_mem_span_frobenius
+
+/-- The ideal of the prism `(B, (d))` is `(d)`. -/
+@[simp]
+theorem ofIsDistinguished_ideal : (ofIsDistinguished hd hδ hc).ideal = Ideal.span {d} :=
+  (rfl)
+
+/-- The orientation `d` of the prism `(B, (d))`. -/
+def Orientation.ofIsDistinguished : Orientation (ofIsDistinguished hd hδ hc) :=
+  ⟨d, rfl⟩
+
+@[simp]
+theorem Orientation.ofIsDistinguished_gen : (Orientation.ofIsDistinguished hd hδ hc).gen = d :=
+  (rfl)
+
+end OfIsDistinguished
+
+/-- **Every oriented prism is of the form `(B, (d))`** for its generator `d`, which is a
+distinguished nonzerodivisor. -/
+theorem Orientation.eq_ofIsDistinguished {P : Prism p B} (d : Orientation P) :
+    P = Prism.ofIsDistinguished d.isRegular d.isDistinguished
+      (d.ideal_eq ▸ P.isDerivedComplete) :=
+  Prism.ext d.ideal_eq
 
 end TauCeti.Prism

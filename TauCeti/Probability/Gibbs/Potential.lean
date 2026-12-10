@@ -10,6 +10,7 @@ public import Mathlib.Logic.Function.DependsOn
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
+public import TauCeti.Probability.Gibbs.Quasilocal
 
 /-!
 # Potentials and their Hamiltonians
@@ -36,12 +37,17 @@ A potential is absolutely summable (`TauCeti.Potential.IsAbsSummable`) when, at 
   configuration, `H_Δ - H_Λ` does not depend on the spins in `Λ`
   (`TauCeti.Potential.dependsOn_hamiltonian_sub_hamiltonian`). This is the identity behind the
   consistency of the Gibbs distributions of a potential.
-* `TauCeti.Potential.IsAbsSummable.exists_abs_hamiltonian_sub_le`: the Hamiltonian of an
-  absolutely summable potential with bounded energies is quasilocal: for every `ε > 0` there is a
-  finite `Δ` such that `H_Λ` moves by at most `ε` between configurations that agree on `Δ`.
+* `TauCeti.Potential.IsAbsSummable.isQuasilocalFun_hamiltonian`: the Hamiltonian of an
+  absolutely summable potential with bounded energies is quasilocal (`TauCeti.IsQuasilocalFun`):
+  for every `ε > 0` there is a finite `Δ` such that `H_Λ` moves by at most `ε` between
+  configurations that agree on `Δ`.
+  Over a discrete spin space the Hamiltonian is therefore continuous
+  (`TauCeti.Potential.IsAbsSummable.continuous_hamiltonian`).
 * `TauCeti.Potential.measurable_hamiltonian`: on countably many sites, the Hamiltonian of a
   potential with measurable energies is measurable when its series converges at every
   configuration.
+* `TauCeti.Potential.measurable_apply`: over a countable spin space with measurable points, every
+  energy is measurable.
 
 ## Implementation notes
 
@@ -258,11 +264,11 @@ variable {Φ}
 /-- The Hamiltonian of an absolutely summable potential with bounded energies is quasilocal: for
 every `ε > 0` there is a finite set `Δ` of sites such that `H_Λ` moves by at most `ε` between
 configurations that agree on `Δ`. -/
-theorem IsAbsSummable.exists_abs_hamiltonian_sub_le (hΦ : Φ.IsAbsSummable)
-    (hb : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|)) (Λ : Finset I) {ε : ℝ} (hε : 0 < ε) :
-    ∃ Δ : Finset I, ∀ ω η : I → S, (∀ i ∈ Δ, ω i = η i) →
-      |Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η| ≤ ε := by
+theorem IsAbsSummable.isQuasilocalFun_hamiltonian (hΦ : Φ.IsAbsSummable)
+    (hb : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|)) (Λ : Finset I) :
+    IsQuasilocalFun (Φ.hamiltonian Λ) := by
   classical
+  refine isQuasilocalFun_iff.2 fun ε hε ↦ ?_
   set s := {B : Finset I | ¬Disjoint B Λ}
   set g := s.indicator Φ.supNorm
   have hg : Summable g := summable_subtype_iff_indicator.mp (hΦ.summable_supNorm Λ)
@@ -303,6 +309,22 @@ theorem IsAbsSummable.exists_abs_hamiltonian_sub_le (hΦ : Φ.IsAbsSummable)
   have := hsum.norm_le_of_bounded hc hbound
   rw [Real.norm_eq_abs] at this
   linarith
+
+/-- Over a discrete spin space, the Hamiltonian of an absolutely summable potential with bounded
+energies is a continuous function of the configuration, since it is quasilocal. -/
+theorem IsAbsSummable.continuous_hamiltonian [TopologicalSpace S] [DiscreteTopology S]
+    (hΦ : Φ.IsAbsSummable) (hb : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|)) (Λ : Finset I) :
+    Continuous (Φ.hamiltonian Λ) :=
+  (hΦ.isQuasilocalFun_hamiltonian hb Λ).continuous
+
+variable (Φ) in
+/-- Over a countable spin space in which points are measurable, every energy is measurable, since
+it is a function of the finitely many spins in its set. -/
+theorem measurable_apply [MeasurableSpace S] [Countable S] [MeasurableSingletonClass S]
+    (B : Finset I) : Measurable (Φ B) := by
+  obtain ⟨g, hg⟩ := dependsOn_iff_exists_comp.mp (Φ.dependsOn B)
+  rw [hg]
+  exact (measurable_of_countable g).comp (Set.measurable_restrict _)
 
 /-- On countably many sites, the Hamiltonian of a potential with measurable energies is measurable
 when its series converges at every configuration. -/

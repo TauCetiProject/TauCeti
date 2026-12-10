@@ -34,6 +34,14 @@ vocabulary, with no topology on `O` in the statements.
   arithmetic Frobenius lifts at the maximal ideals of `O` above the places in `Pl`; it is stable
   under conjugation.
 
+Two arithmetic Frobenius lifts `σ, τ ∈ G_F` at `Q` differ by an element of the inertia group:
+`σ τ⁻¹ ∈ I_Q` is Mathlib's `IsArithFrobAt.mul_inv_mem_inertia`, applied as
+`hσ.mul_inv_mem_inertia hτ` since `TauCeti.GaloisRep.IsArithFrobAtIntegralPrime` and
+`TauCeti.GaloisRep.inertiaGroup` are abbreviations of Mathlib's notions. The inverse of an
+arithmetic Frobenius lift at a maximal ideal `Q` is never itself an arithmetic Frobenius lift at
+`Q`: this is the ring-level `IsArithFrobAt.not_inv`, applied to `O ⧸ Q`, which is algebraically
+closed, hence infinite. So the arithmetic and geometric Frobenius conventions really differ.
+
 Algebraic closedness of `O ⧸ Q` needs no Galois theory: `O` is absolutely integrally closed (a
 root in `F^alg` of a monic polynomial over `O` is integral over `𝓞 F`), and so is every quotient
 of `O`.
@@ -56,6 +64,8 @@ of `O`.
 * `TauCeti.GaloisRep.conj_mem_frobeniusSet`: the Frobenius set is stable under conjugation.
 * `TauCeti.GaloisRep.isAlgClosure_quotient`: `O ⧸ Q` is an algebraic closure of `𝓞 F ⧸ P`.
 * `TauCeti.GaloisRep.isGalois_quotient`: `O ⧸ Q` is Galois over a perfect `𝓞 F ⧸ P`.
+* `TauCeti.GaloisRep.IsArithFrobAtIntegralPrime.not_inv`: `σ⁻¹` is not an arithmetic Frobenius
+  at a maximal ideal `Q` at which `σ` is one.
 
 ## References
 
@@ -225,5 +235,14 @@ theorem isGalois_quotient [P.IsMaximal] [Q.IsMaximal] [PerfectField (𝓞 F ⧸ 
     IsGalois (𝓞 F ⧸ P) (integralClosure (𝓞 F) (AlgebraicClosure F) ⧸ Q) :=
   have := isAlgClosure_quotient P Q
   IsGalois.mk
+
+variable {Q} in
+/-- **The inverse of an arithmetic Frobenius is not an arithmetic Frobenius** at a maximal ideal
+`Q` of `O`; equivalently, an arithmetic Frobenius lift is never a geometric one. -/
+theorem IsArithFrobAtIntegralPrime.not_inv [Q.IsMaximal] (hσ : IsArithFrobAtIntegralPrime σ Q) :
+    ¬IsArithFrobAtIntegralPrime σ⁻¹ Q :=
+  letI := Ideal.Quotient.field Q
+  haveI := (isAlgClosure_quotient (Q.under (𝓞 F)) Q).isAlgClosed
+  IsArithFrobAt.not_inv hσ
 
 end TauCeti.GaloisRep

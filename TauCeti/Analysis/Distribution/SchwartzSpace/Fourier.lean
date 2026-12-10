@@ -61,6 +61,8 @@ For a Schwartz function `φ` and a nonzero `ε`, the *cut-off exponential*
 
 ## Main declarations
 
+* `SchwartzMap.integral_fourierInv_eq_apply_zero`: the integral of the inverse transform is the
+  value at the origin for a complex Banach target.
 * `SchwartzMap.fourier_dilate_apply`: the Fourier transform of a nonzero scalar dilation is
   `|c ^ d|⁻¹ • 𝓕 f (c⁻¹ • y)` in dimension `d`, via `TauCeti.fourier_comp_smul`.
 * `SchwartzMap.fourierMultiplierCLM_add`: Fourier multipliers are additive in the symbol.
@@ -146,6 +148,12 @@ namespace SchwartzMap
 
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F]
+
+/-- The integral of the inverse Fourier transform of a Schwartz function with values in a
+complex Banach space is its value at the origin. -/
+theorem integral_fourierInv_eq_apply_zero [NormedSpace ℂ F] [CompleteSpace F] (f : 𝓢(E, F)) :
+    ∫ x, 𝓕⁻ f x = f 0 := by
+  rw [← Real.fourier_apply_zero, ← SchwartzMap.fourier_coe, fourier_fourierInv_eq]
 
 section NotCompleteSpace
 
@@ -459,13 +467,8 @@ theorem fourierInv_compCLMOfContinuousLinearEquiv_apply {D : Type*} [NormedAddCo
 Fourier transform: `𝓕⁻ (u (x - ·)) ζ = 𝐞 ⟪ζ, x⟫ • 𝓕 u ζ`. -/
 theorem fourierInv_reflectTranslateCLM_apply (u : 𝓢(E, F)) (x ζ : E) :
     𝓕⁻ (reflectTranslateCLM ℂ x u) ζ = 𝐞 ⟪ζ, x⟫ • 𝓕 u ζ := by
-  -- The reflected translate is the reflection `z ↦ u (-z)` translated by `x`.
-  have h : reflectTranslateCLM ℂ x u = compSubConstCLM ℂ x
-      (compCLMOfContinuousLinearEquiv ℂ (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv u) := by
-    ext z
-    simp [sub_eq_neg_add]
-  simp [h, fourierInv_apply_eq_fourier_neg, fourier_compSubConstCLM_apply,
-    fourier_compCLMOfContinuousLinearEquiv_apply, real_inner_comm]
+  simp [reflectTranslateCLM_apply_eq_compSubConstCLM, fourierInv_apply_eq_fourier_neg,
+    fourier_compSubConstCLM_apply, fourier_compCLMOfContinuousLinearEquiv_apply, real_inner_comm]
 
 /-- The Fourier transform commutes with composition by a linear isometry equivalence:
 `𝓕 (u ∘ A) = (𝓕 u) ∘ A`. -/

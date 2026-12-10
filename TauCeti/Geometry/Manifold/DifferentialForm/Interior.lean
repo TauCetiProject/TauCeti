@@ -253,6 +253,14 @@ theorem RoughForm.interior_add_field [ContinuousAdd F]
     ω.interior (X + Y) = ω.interior X + ω.interior Y :=
   bundleInterior_add_field X Y ω
 
+/-- Interior product is subtractive in the vector field. -/
+@[simp]
+theorem RoughForm.interior_sub_field [IsTopologicalAddGroup F]
+    (X Y : (x : M) → TangentSpace I x) (ω : RoughForm I M F (k + 1)) :
+    ω.interior (X - Y) = ω.interior X - ω.interior Y := by
+  ext x v
+  exact (ω x).map_vecCons_sub (X x) (Y x) v
+
 /-- Interior product respects pointwise scalar multiplication of the vector field. -/
 @[simp]
 theorem RoughForm.interior_smul_field [ContinuousConstSMul ℝ F]

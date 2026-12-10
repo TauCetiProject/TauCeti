@@ -36,8 +36,9 @@ In the namespace `TauCeti`:
 
 * `re_inner_sectionChartSobolevRealization_id_add_comp`: the quadratic form of `1 + P' P`.
 * `norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_comp`,
+  `re_inner_nonneg_sectionChartSobolevRealization_id_add_comp`,
   `ker_sectionChartSobolevRealization_id_add_comp`: the realization of `1 + P' P` is bounded below
-  by `1` and injective.
+  by `1`, nonnegative and injective.
 * `IsSectionClassicalElliptic.isSelfAdjoint_sectionChartSobolevRealization_id_add_comp`,
   `IsSectionClassicalElliptic.hasCompactResolvent_sectionChartSobolevRealization_id_add_comp`: the
   realization of `1 + P' P` is self-adjoint with compact resolvent.
@@ -265,6 +266,21 @@ theorem norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_comp (hmm : 0 
     (hχφ := hχφ) (by linarith) hmm hP hP' hPP' f
   rw [h]
   exact le_add_of_nonneg_right (sq_nonneg _)
+
+/-- **`1 + P' P` is nonnegative.** Under the hypotheses of
+`TauCeti.norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_comp`, the realization `A` of
+`1 + P' P` in `L²(E, μ)` satisfies `0 ≤ Re ⟪A f, f⟫`, the positivity hypothesis of its spectral
+powers. -/
+theorem re_inner_nonneg_sectionChartSobolevRealization_id_add_comp (hmm : 0 ≤ m + m)
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ)
+    (f : (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+      (LinearMap.id + P' ∘ₗ P) hmm).domain) :
+    0 ≤ RCLike.re ⟪sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
+      (LinearMap.id + P' ∘ₗ P) hmm f, (f : LpSection ℂ V E 2 μ)⟫_ℂ :=
+  (sq_nonneg _).trans
+    (norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_comp hmm hP hP' hPP' f)
 
 /-- **`1 + P' P` has an injective realization.** Under the hypotheses of
 `TauCeti.norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_comp`, the realization of

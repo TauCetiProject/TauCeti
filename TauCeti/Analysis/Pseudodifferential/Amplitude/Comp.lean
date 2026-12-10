@@ -81,10 +81,11 @@ family over a one-point parameter space.
   `TauCeti.Symbol.hasProperInputSupport_compAmplitudeFamily`: each member is the amplitude
   `TauCeti.Symbol.compAmplitude` of the data at `p`, so it has proper input support.
 * `TauCeti.Symbol.exists_bound_compAmplitudeFamily`,
+  `TauCeti.Symbol.contDiff_coefficient_compAmplitudeFamily_uncurry`,
   `TauCeti.Symbol.continuous_iteratedFDeriv_coefficient_compAmplitudeFamily`,
   `TauCeti.Symbol.coefficient_compAmplitudeFamily_eq_zero_of_notMem`: their estimates are uniform
-  in `p`, their jets are jointly continuous, and they vanish outside a fixed compact set of
-  positions.
+  in `p`, they are jointly smooth in `p` and `(x, y, ξ)`, their jets are jointly continuous, and
+  they vanish outside a fixed compact set of positions.
 
 ## References
 
@@ -557,24 +558,24 @@ theorem exists_bound_compAmplitudeFamily (α γ β : List (Fin n)) :
   exact ⟨max C 0, le_max_right _ _, fun p x y ξ ↦ (hC p (x, y, ξ)).trans
     (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))⟩
 
+/-- **Joint smoothness.** The amplitudes `g(x, y, p) • b(κ(x, p), M(x, y, p) ξ)` are smooth in
+`(x, y, ξ)` and the parameter `p` together. -/
+theorem contDiff_coefficient_compAmplitudeFamily_uncurry :
+    ContDiff ℝ ∞ fun s : (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) × P ↦
+      (b.compAmplitudeFamily hκ hM hg hgc hgM s.2).coefficient s.1 := by
+  simp only [coefficient_compAmplitudeFamily]
+  exact (hg.comp (by fun_prop)).smul (b.contDiff_coefficient.comp ((hκ.comp (by fun_prop)).prodMk
+    ((hM.comp (by fun_prop)).clm_apply (by fun_prop))))
+
 /-- **Joint continuity of the jets.** Every iterated derivative in `(x, y, ξ)` of the amplitudes
 `g(x, y, p) • b(κ(x, p), M(x, y, p) ξ)` is jointly continuous in the parameter `p` and in
 `(x, y, ξ)`. -/
 theorem continuous_iteratedFDeriv_coefficient_compAmplitudeFamily (k : ℕ) :
     Continuous fun q : P × (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) ↦
       iteratedFDeriv ℝ k (b.compAmplitudeFamily hκ hM hg hgc hgM q.1).coefficient q.2 := by
-  -- The coefficient is a smooth function of `(x, y, ξ)` and `p` together.
-  have hF : ContDiff ℝ ∞ fun s : (CoordinateSpace n × CoordinateSpace n × CoordinateSpace n) × P ↦
-      g ((s.1.1, s.1.2.1), s.2) •
-        b.coefficient (κ (s.1.1, s.2), M ((s.1.1, s.1.2.1), s.2) s.1.2.2) :=
-    (hg.comp (by fun_prop)).smul (b.contDiff_coefficient.comp ((hκ.comp (by fun_prop)).prodMk
-      ((hM.comp (by fun_prop)).clm_apply (by fun_prop))))
-  have h := (hF.contDiffOn (s := Set.univ)).continuousOn_iteratedFDeriv_partial isOpen_univ
-    (k := k) (by exact_mod_cast le_top)
-  have e : ∀ p, (b.compAmplitudeFamily hκ hM hg hgc hgM p).coefficient = fun q ↦
-      g ((q.1, q.2.1), p) • b.coefficient (κ (q.1, p), M ((q.1, q.2.1), p) q.2.2) :=
-    fun p ↦ funext (coefficient_compAmplitudeFamily b hκ hM hg hgc hgM p)
-  simp only [e]
+  have h := ((b.contDiff_coefficient_compAmplitudeFamily_uncurry hκ hM hg hgc hgM).contDiffOn
+    (s := Set.univ)).continuousOn_iteratedFDeriv_partial isOpen_univ (k := k)
+    (by exact_mod_cast le_top)
   exact (continuousOn_univ.1 h).comp continuous_swap
 
 /-- The amplitudes `g(x, y, p) • b(κ(x, p), M(x, y, p) ξ)` vanish for all `p` at positions

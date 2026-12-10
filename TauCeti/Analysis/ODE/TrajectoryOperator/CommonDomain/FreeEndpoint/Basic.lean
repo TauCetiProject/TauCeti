@@ -7,7 +7,11 @@ module
 
 public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.WeightCrossing
 public import TauCeti.Analysis.ODE.TrajectoryOperator.FreeEndpoint
+import TauCeti.Analysis.Calculus.Deriv.Growth
+import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.Analysis.Sobolev.Leibniz
+import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # Free endpoint variables for the trajectory operator over a common domain
@@ -60,6 +64,14 @@ below are shared with the case `ι = id` and live in
   Conversely, every weak solution `u` whose weighted difference `exp w • (u - ∑ i, χ i • v i)`
   lies in `Lᵖ(ℝ, D)` comes from the kernel
   (`TauCeti.WeakDerivStep.exists_coprod_endTailL_eq_zero_of_hasWeakLineDerivOn`);
+* **constant solutions** (in the namespace `TauCeti.WeakDerivStep`,
+  `coprod_endTailL_eq_zero_iff_of_injective_domainTrajectoryOperator_sub_smul`): for a constant
+  coefficient `B`, free variables in `ker B` at two ends with cutoffs `χ 0` and `χ 1 = 1 - χ 0`,
+  and a weight beating `exp (c s)` at both ends, the kernel of the extended operator consists of
+  the constant solutions `(0, (v₀, v₀))` as soon as the autonomous operator of `B - c ι` is
+  injective. A kernel element gives a solution `u` converging to `v 0` and `v 1` at the two ends;
+  the rescaling `exp (c s) • (u - v 1)` is a square-integrable solution for `B - c ι`, so it
+  vanishes;
 * **the index** (`TauCeti.WeakDerivStep.index_coprod_endTailL`, for any Fredholm operator into
   `Lᵖ(ℝ, H)`): when the weighted operator is Fredholm, so is the extended operator
   (`ContinuousLinearMap.IsFredholm.coprod_of_finiteDimensional`), and its index is
@@ -76,7 +88,12 @@ signed number of eigenvalues of the pencil `B x = c ι x` between `c₋` and `c�
 the extended operator has that index plus `∑ i, dim K i`
 (`TauCeti.WeakDerivStep.index_coprod_endTailL_sub_smul_eq_finsum_sub_finsum_add`). For a
 decay weight below the nonzero spectral gaps of `B` and the free variables `ker B` at both ends,
-this is `dim ker B`, the dimension of the family of constant solutions.
+this is `dim ker B`, the dimension of the family of constant solutions. For a smooth weight with
+these slopes and the cutoffs above, the kernel is exactly this family
+(`TauCeti.WeakDerivStep.coprod_endTailL_eq_zero_iff_of_forall_isInvertible_sub_smul`,
+`TauCeti.WeakDerivStep.finrank_ker_coprod_endTailL_eq_finrank_ker`), so the extended operator is
+onto (`TauCeti.WeakDerivStep.surjective_coprod_endTailL_of_forall_isInvertible_sub_smul`): the
+constant solutions are cut out transversally.
 
 ## References
 
@@ -246,6 +263,114 @@ theorem exists_coprod_endTailL_eq_zero_of_hasWeakLineDerivOn (hw : ContDiff ℝ 
   refine ⟨ξ, ?_, hξ ▸ hv.coeFn_toLp⟩
   rw [ContinuousLinearMap.coprod_apply, hDξ, neg_add_cancel]
 
+/-- **Exponentially decaying solutions of an injective shifted equation vanish.** If `u` solves
+`(ι ∘ u)' + B u = 0` weakly, its rescaling `exp (c s) • u` lies in `Lᵖ(ℝ, D)`, and the autonomous
+operator `v ↦ (ι ∘ v)' + (B - c ι) v` is injective, then `u = 0` almost everywhere: the rescaling
+solves the equation of `B - c ι`. -/
+theorem ae_eq_zero_of_hasWeakLineDerivOn_of_memLp_exp_mul_smul {B : D →L[ℝ] H} {c : ℝ}
+    (hinj : Function.Injective
+      (domainTrajectoryOperator (mu := volume) (Omega := ⊤) (p := p) ι (B - c • ι)))
+    {u : ℝ → D} (hu : HasWeakLineDerivOn volume ⊤ (fun s ↦ ι (u s)) (fun s ↦ -B (u s)) 1)
+    (hmem : MemLp (fun s ↦ Real.exp (c * s) • u s) p μ⊤) : u =ᵐ[μ⊤] 0 := by
+  set y : Lp D p μ⊤ := hmem.toLp with hy
+  have hexp (s : ℝ) : Real.exp (-(c * s)) • Real.exp (c * s) • u s = u s := by
+    rw [smul_smul, ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_smul]
+  have h0 : HasWeakLineDerivOn volume ⊤ (fun s ↦ ι ((fun _ : ℝ ↦ (0 : D)) s))
+      (fun _ ↦ (0 : H)) 1 := by
+    simpa using hasWeakLineDerivOn_const (μ := volume) (Ω := ⊤) (v := (1 : ℝ)) (0 : H)
+  -- The rescaling solves `(ι ∘ y)' = c ι y - B y`, by the weighted conjugation with weight `c s`.
+  have hlin : ContDiff ℝ 1 fun s : ℝ ↦ c * s := contDiff_const.mul contDiff_id
+  have key := (hasWeakLineDerivOn_iff_hasWeakLineDerivOn_exp_neg_smul_add (A := fun _ ↦ B)
+    hlin h0 (ξ := fun s ↦ Real.exp (c * s) • u s)).2 <|
+      (hu.congr_ae (.of_forall fun s ↦ by simp only [hexp, add_zero])).congr_ae_deriv
+        (.of_forall fun s ↦ by simp only [hexp, add_zero])
+  have hy' : HasWeakLineDerivOn volume ⊤ (ι.compLpL p μ⊤ y)
+      (fun s ↦ (0 : Lp H p μ⊤) s - (B - c • ι) (y s)) 1 := by
+    refine (key.congr_ae ?_).congr_ae_deriv ?_
+    · filter_upwards [hmem.coeFn_toLp, ι.coeFn_compLpL y] with s hs hs'
+      rw [hs', hy, hs]
+    · filter_upwards [hmem.coeFn_toLp, Lp.coeFn_zero H p μ⊤] with s hs h0
+      rw [hy, hs, h0, deriv_const_mul_field', deriv_id'']
+      simp only [mul_one, map_zero, smul_zero, add_zero, Pi.zero_apply, zero_sub,
+        sub_apply, smul_apply, map_smul]
+      module
+  obtain ⟨v, hvy, hDv⟩ :=
+    exists_prev_eq_and_domainTrajectoryOperator_eq_of_hasWeakLineDerivOn ι (B - c • ι) hy'
+  have hv0 : v = 0 := hinj (by rw [hDv, map_zero])
+  have hy0 : y = 0 := by rw [← hvy, hv0, prev_zero]
+  filter_upwards [hmem.coeFn_toLp, Lp.eq_zero_iff_ae_eq_zero.1 hy0] with s hs h0
+  rw [hy, hs, Pi.zero_apply, smul_eq_zero] at h0
+  exact h0.resolve_left (Real.exp_pos _).ne'
+
+/-- **The kernel of the extended operator of a constant coefficient.** Let `B` be a constant
+coefficient and adjoin free endpoint variables `K 0` and `K 1 ⊆ ker B` through cutoffs `χ 0` and
+`χ 1 = 1 - χ 0`. Suppose that the weight `exp w` grows at both ends faster than `exp (c s)`, in the
+sense that `c s - w s` is bounded above, that `exp (c s) χ 0` lies in `Lᵖ` while `exp (w s) χ 0`
+does not, as for a cutoff `χ 0` equal to `1` near `-∞` and `0` near `+∞`, a decay weight of slopes
+`-δ` and `δ` and `0 < c < δ`, and that the autonomous operator `u ↦ (ι ∘ u)' + (B - c ι) u` is
+injective. Then the kernel of the extended operator consists exactly of the constant solutions:
+`(ξ, v)` lies in it exactly when `ξ = 0` and `v 0 = v 1`. -/
+theorem coprod_endTailL_eq_zero_iff_of_injective_domainTrajectoryOperator_sub_smul
+    {B : D →L[ℝ] H} {χ : Fin 2 → ℝ → ℝ} {K : Fin 2 → Submodule ℝ D}
+    [∀ i, FiniteDimensional ℝ (K i)] (hw : ContDiff ℝ 1 w) (hχ : ∀ i, ContDiff ℝ 1 (χ i))
+    (hsum : ∀ s, χ 0 s + χ 1 s = 1) (hK : K 1 ≤ B.ker) {AL : Lp (D →L[ℝ] H) ∞ μ⊤}
+    (hAL : AL =ᵐ[μ⊤] fun s ↦ B - deriv w s • ι)
+    (hmem : ∀ i, ∀ v ∈ K i, MemLp (endTail w (χ i) ι (fun _ ↦ B) v) p) {c : ℝ}
+    (hinj : Function.Injective
+      (domainTrajectoryOperator (mu := volume) (Omega := ⊤) (p := p) ι (B - c • ι)))
+    (hbdd : ∃ M, ∀ s, c * s - w s ≤ M) (hχc : MemLp (fun s ↦ Real.exp (c * s) * χ 0 s) p)
+    (hχw : ¬MemLp (fun s ↦ Real.exp (w s) * χ 0 s) p)
+    (ξ : WeakDerivStep volume ⊤ p (ι.compLpL p μ⊤)) (v : Π i, K i) :
+    (familyDomainTrajectoryOperator ι AL).coprod (endTailL w χ ι (fun _ ↦ B) hmem) (ξ, v) = 0 ↔
+      ξ = 0 ∧ (v 0 : D) = v 1 := by
+  refine ⟨fun h ↦ ?_, fun ⟨hξ, hv⟩ ↦ ?_⟩
+  swap
+  · -- The constant solutions lie in the kernel.
+    rw [hξ, ContinuousLinearMap.coprod_apply, map_zero, zero_add]
+    refine endTailL_eq_zero_of_sum_eq_one hmem (fun i ↦ (hχ i).differentiable one_ne_zero)
+      (fun s ↦ by rw [Fin.sum_univ_two, hsum]) (hK (v 1).property) fun i ↦ ?_
+    fin_cases i
+    · exact hv
+    · rfl
+  -- A kernel element gives the solution `u = exp (-w) • x + χ 0 • v 0 + χ 1 • v 1`, and since
+  -- `B (v 1) = 0`, also `Y = u - v 1 = exp (-w) • x + χ 0 • d` with `d = v 0 - v 1`.
+  rw [coprod_endTailL_eq_zero_iff_hasWeakLineDerivOn hw hχ hAL hmem] at h
+  set x := prev (ι.compLpL p μ⊤) ξ
+  set d : D := (v 0 : D) - v 1
+  have hu (s : ℝ) : Real.exp (-w s) • x s + ∑ i, χ i s • (v i : D) =
+      (Real.exp (-w s) • x s + χ 0 s • d) + (v 1 : D) := by
+    rw [Fin.sum_univ_two, eq_sub_of_add_eq' (hsum s)]
+    simp only [d, smul_sub, sub_smul, one_smul]
+    abel
+  have hY : HasWeakLineDerivOn volume ⊤ (fun s ↦ ι (Real.exp (-w s) • x s + χ 0 s • d))
+      (fun s ↦ -B (Real.exp (-w s) • x s + χ 0 s • d)) 1 := by
+    refine (h.sub (hasWeakLineDerivOn_const (ι (v 1)))).congr_ae (.of_forall fun s ↦ ?_)
+      |>.congr_ae_deriv (.of_forall fun s ↦ ?_)
+    · simp only [Pi.sub_apply, hu, map_add, add_sub_cancel_right]
+    · have hBv : B (v 1) = 0 := hK (v 1).property
+      simp only [Pi.sub_apply, hu, map_add, hBv, add_zero, sub_zero]
+  -- The rescaling `exp (c s) • Y` lies in `Lᵖ(ℝ, D)`, so `Y` vanishes.
+  have hmemζ := memLp_exp_mul_smul_exp_neg_smul_add_smul hw.continuous hbdd (hχc.restrict _)
+    (Lp.memLp x) d
+  have hY0 := ae_eq_zero_of_hasWeakLineDerivOn_of_memLp_exp_mul_smul hinj hY hmemζ
+  -- So `x = -(exp w • χ 0) • d` almost everywhere, which forces `d = 0` and then `x = 0`.
+  have hx : ∀ᵐ s ∂μ⊤, x s = -(Real.exp (w s) * χ 0 s) • d := by
+    filter_upwards [hY0] with s h0
+    have h1 := congrArg (Real.exp (w s) • ·) h0
+    simp only [Pi.zero_apply, smul_add, smul_smul, ← Real.exp_add, add_neg_cancel,
+      Real.exp_zero, one_smul, smul_zero] at h1
+    rw [neg_smul, eq_neg_iff_add_eq_zero, h1]
+  have hd : d = 0 := by
+    by_contra hd
+    refine hχw ((memLp_smul_const_iff hd).1 ?_)
+    rw [← Measure.restrict_univ (μ := volume), ← Opens.coe_top]
+    exact (Lp.memLp x).neg.ae_eq (by filter_upwards [hx] with s hs; simp [hs])
+  refine ⟨prev_injective _ ?_, sub_eq_zero.1 hd⟩
+  rw [prev_zero]
+  refine Lp.eq_zero_iff_ae_eq_zero.2 ?_
+  filter_upwards [hx] with s hs
+  rw [hs, hd, smul_zero, Pi.zero_apply]
+
 section PathOfShifts
 
 variable {D H : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D] [CompleteSpace D]
@@ -280,6 +405,103 @@ theorem index_coprod_endTailL_sub_smul_eq_finsum_sub_finsum_add (hι : IsCompact
     hlam hbot htop hBbot hBtop hAL) hmem,
     index_familyDomainTrajectoryOperator_sub_smul_eq_finsum_sub_finsum hι hSymm hlam hbot htop
       hBbot hBtop AL hAL]
+
+
+section DegenerateEnd
+
+variable {δ : ℝ} (hSymm : ∀ x y, ⟪B x, ι y⟫_ℝ = ⟪ι x, B y⟫_ℝ) (hδ : 0 < δ)
+  (hgap : ∀ c ∈ Icc (-δ) δ, c ≠ 0 → (B - c • ι).IsInvertible) {w : ℝ → ℝ}
+  (hw : ContDiff ℝ 1 w) (hbot : Tendsto (deriv w) atBot (𝓝 (-δ)))
+  (htop : Tendsto (deriv w) atTop (𝓝 δ)) {AL : Lp (D →L[ℝ] H) ∞ μ⊤}
+  (hAL : AL =ᵐ[μ⊤] fun s ↦ B - deriv w s • ι) {χ : Fin 2 → ℝ → ℝ} (hχ : ∀ i, ContDiff ℝ 1 (χ i))
+  (hsum : ∀ s, χ 0 s + χ 1 s = 1) (hχbot : ∀ᶠ s in atBot, χ 0 s = 1)
+  (hχtop : ∀ᶠ s in atTop, χ 0 s = 0) [FiniteDimensional ℝ B.ker]
+  (hmem : ∀ i, ∀ v ∈ B.ker, MemLp (endTail w (χ i) ι (fun _ ↦ B) v) 2)
+include hSymm hδ hgap hw hbot htop hAL hχ hsum hχbot hχtop
+
+/-- **The kernel at a degenerate end consists of the constant solutions.** Let `H` be a real
+Hilbert space and `B` symmetric through `ι`, with a kernel, and let `δ > 0` lie below the nonzero
+eigenvalues of the pencil `B x = c • ι x`: every shift `B - c • ι` with `0 < |c| ≤ δ` is
+invertible. Give the line a decay weight `exp w` with slopes `-δ` at `-∞` and `δ` at `∞`, and
+adjoin the free variables `ker B` at the two ends, through a cutoff `χ 0` equal to `1` near `-∞`
+and `0` near `+∞` and its complement `χ 1 = 1 - χ 0`. Then `(ξ, v)` lies in the kernel of the
+extended operator exactly when `ξ = 0` and `v 0 = v 1`: the kernel is the family of constant
+solutions `u = v 0 ∈ ker B`. -/
+theorem coprod_endTailL_eq_zero_iff_of_forall_isInvertible_sub_smul
+    (ξ : WeakDerivStep volume ⊤ 2 (ι.compLpL 2 μ⊤)) (v : Fin 2 → B.ker) :
+    (familyDomainTrajectoryOperator ι AL).coprod (endTailL w χ ι (fun _ ↦ B) hmem) (ξ, v) = 0 ↔
+      ξ = 0 ∧ v 0 = v 1 := by
+  have hc : (B - (δ / 2) • ι).IsInvertible :=
+    hgap _ ⟨by linarith, by linarith⟩ (half_pos hδ).ne'
+  have hSymm' (x y : D) : ⟪(B - (δ / 2) • ι) x, ι y⟫_ℝ = ⟪ι x, (B - (δ / 2) • ι) y⟫_ℝ := by
+    simp only [sub_apply, smul_apply, inner_sub_left,
+      inner_sub_right, real_inner_smul_left, real_inner_smul_right, hSymm x y]
+  -- At `c = δ / 2` the autonomous operator of `B - c • ι` is bijective, the weight grows faster
+  -- than `exp (c s)` at both ends, and it is bounded below.
+  have hd (s : ℝ) : HasDerivAt w (deriv w s) s := (hw.differentiable one_ne_zero s).hasDerivAt
+  obtain ⟨M, hM⟩ := exists_forall_mul_sub_le_of_tendsto_deriv hw.continuous (.of_forall hd)
+    (.of_forall hd) hbot htop (c := δ / 2) (by linarith) (by linarith)
+  obtain ⟨m, hm⟩ := exists_forall_mul_sub_le_of_tendsto_deriv hw.continuous (.of_forall hd)
+    (.of_forall hd) hbot htop (c := 0) (by linarith) hδ
+  rw [coprod_endTailL_eq_zero_iff_of_injective_domainTrajectoryOperator_sub_smul hw hχ hsum
+    le_rfl hAL hmem (bijective_domainTrajectoryOperator hSymm' hc).1 ⟨M, hM⟩
+    (memLp_exp_mul_mul_of_eventually_eq (half_pos hδ) (hχ 0).continuous hχbot hχtop 2)
+    (not_memLp_exp_mul_of_eventually_eq_one two_ne_zero ENNReal.ofNat_ne_top (m := -m)
+      (.of_forall fun s ↦ by linarith [hm s]) hχbot)]
+  exact Iff.rfl.and Subtype.ext_iff.symm
+
+/-- **The kernel at a degenerate end has the dimension of `ker B`.** Under the hypotheses of
+`TauCeti.WeakDerivStep.coprod_endTailL_eq_zero_iff_of_forall_isInvertible_sub_smul`, the kernel of
+the extended operator is the image of the injective map `v₀ ↦ (0, (v₀, v₀))` from `ker B`, the
+family of constant solutions. -/
+theorem finrank_ker_coprod_endTailL_eq_finrank_ker :
+    Module.finrank ℝ ((familyDomainTrajectoryOperator (p := 2) ι AL).coprod
+      (endTailL w χ ι (fun _ ↦ B) hmem)).ker = Module.finrank ℝ B.ker := by
+  -- The constant solutions `v₀ ↦ (0, (v₀, v₀))`.
+  let L : B.ker →ₗ[ℝ] WeakDerivStep volume ⊤ 2 (ι.compLpL 2 μ⊤) × (Fin 2 → B.ker) :=
+    LinearMap.prod 0 (LinearMap.pi fun _ ↦ LinearMap.id)
+  have hLapply (v₀ : B.ker) : L v₀ = (0, fun _ ↦ v₀) := by
+    ext i
+    · simp [L]
+    · simp [L, LinearMap.pi_apply]
+  have hL : Function.Injective L := fun v v' h ↦ by
+    simpa only [hLapply, Prod.mk.injEq, true_and, funext_iff, forall_const] using h
+  have hker : ((familyDomainTrajectoryOperator (p := 2) ι AL).coprod
+      (endTailL w χ ι (fun _ ↦ B) hmem)).ker = LinearMap.range L := by
+    ext ⟨ξ, v⟩
+    rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
+      coprod_endTailL_eq_zero_iff_of_forall_isInvertible_sub_smul hSymm hδ hgap hw hbot htop hAL hχ
+        hsum hχbot hχtop hmem]
+    refine ⟨fun ⟨hξ, hv⟩ ↦ ⟨v 0, ?_⟩, fun ⟨v₀, h⟩ ↦ ?_⟩
+    · rw [hLapply]
+      refine Prod.ext hξ.symm (funext fun i ↦ ?_)
+      fin_cases i
+      · rfl
+      · exact hv
+    · obtain ⟨h1, h2⟩ := Prod.mk_inj.1 ((hLapply v₀).symm.trans h)
+      exact ⟨h1.symm, by rw [← h2]⟩
+  rw [hker, LinearMap.finrank_range_of_inj hL]
+
+/-- **The extended operator at a degenerate end is onto.** Under the hypotheses of
+`TauCeti.WeakDerivStep.coprod_endTailL_eq_zero_iff_of_forall_isInvertible_sub_smul`, with `ι`
+compact, the extended operator is onto: the constant solutions are cut out transversally. Its
+index `-dim ker B + 2 dim ker B` is the dimension of its kernel. -/
+theorem surjective_coprod_endTailL_of_forall_isInvertible_sub_smul (hι : IsCompactOperator ι) :
+    Function.Surjective ((familyDomainTrajectoryOperator (p := 2) ι AL).coprod
+      (endTailL w χ ι (fun _ ↦ B) hmem)) := by
+  have hlam := hw.continuous_deriv le_rfl
+  have hT := isFredholm_familyDomainTrajectoryOperator_sub_smul hι hSymm hlam hbot htop
+    (hgap _ (left_mem_Icc.2 (neg_le_self hδ.le)) (neg_ne_zero.2 hδ.ne'))
+    (hgap _ (right_mem_Icc.2 (neg_le_self hδ.le)) hδ.ne') hAL
+  have := (hT.coprod_of_finiteDimensional (endTailL w χ ι (fun _ ↦ B) hmem)).finite_coker
+  refine ContinuousLinearMap.surjective_of_index_eq_finrank_ker _ ?_
+  rw [finrank_ker_coprod_endTailL_eq_finrank_ker hSymm hδ hgap hw hbot htop hAL hχ hsum hχbot
+      hχtop hmem, index_coprod_endTailL hT hmem,
+    index_familyDomainTrajectoryOperator_sub_smul_eq_neg_finrank hι hSymm hlam hbot htop
+      ⟨neg_lt_zero.2 hδ, hδ⟩ hgap AL hAL, zero_smul, sub_zero, Fin.sum_univ_two]
+  ring
+
+end DegenerateEnd
 
 end PathOfShifts
 

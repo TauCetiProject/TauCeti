@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 public import Mathlib.Topology.MetricSpace.Basic
 
@@ -16,9 +17,11 @@ finite-dimensional vector space, has only finitely many eigenvalues
 (`Module.End.finite_hasEigenvalue`). Over a domain with a `T1` topology, such as `ℝ` or `ℂ`, every
 scalar `a` therefore has a punctured neighbourhood free of eigenvalues
 (`Module.End.eventually_nhdsNE_not_hasEigenvalue`); over a metric domain this is a punctured ball
-`0 < dist μ a < ε` (`Module.End.exists_pos_forall_dist_lt_not_hasEigenvalue`). For `a = 0` this is
-the spectral gap at zero used to choose exponential weights below the smallest absolute value of a
-nonzero eigenvalue of a limiting operator.
+`0 < dist μ a < ε` (`Module.End.exists_pos_forall_dist_lt_not_hasEigenvalue`). For `a = 0` over
+a normed domain this is the spectral gap at zero: some `g > 0` bounds the norm of every nonzero
+eigenvalue from below (`Module.End.exists_pos_forall_le_norm_of_hasEigenvalue`). It is used to
+choose exponential weights below the smallest absolute value of a nonzero eigenvalue of a limiting
+operator.
 -/
 
 public section
@@ -26,6 +29,8 @@ public section
 open Filter Topology
 
 namespace Module.End
+
+section CommRing
 
 variable {R M : Type*} [CommRing R] [IsDomain R] [AddCommGroup M] [Module R M] [Module.Finite R M]
   [IsTorsionFree R M]
@@ -54,5 +59,17 @@ theorem exists_pos_forall_dist_lt_not_hasEigenvalue [MetricSpace R] (f : End R M
   obtain ⟨ε, hε, h⟩ := Metric.eventually_nhds_iff.1
     (eventually_nhdsWithin_iff.1 (f.eventually_nhdsNE_not_hasEigenvalue a))
   exact ⟨ε, hε, fun μ hμ hμε ↦ h hμε hμ⟩
+
+end CommRing
+
+variable {R M : Type*} [NormedCommRing R] [IsDomain R] [AddCommGroup M] [Module R M]
+  [Module.Finite R M] [IsTorsionFree R M]
+
+/-- **Spectral gap at zero.** For an endomorphism `f` of a finite torsion-free module over a normed
+integral domain, the norms of the nonzero eigenvalues of `f` are bounded below by some `g > 0`. -/
+theorem exists_pos_forall_le_norm_of_hasEigenvalue (f : End R M) :
+    ∃ g > 0, ∀ μ, f.HasEigenvalue μ → μ ≠ 0 → g ≤ ‖μ‖ := by
+  obtain ⟨g, hg, h⟩ := f.exists_pos_forall_dist_lt_not_hasEigenvalue 0
+  exact ⟨g, hg, fun μ hμ hμ0 ↦ not_lt.1 fun hlt ↦ h μ hμ0 (by rwa [dist_zero_right]) hμ⟩
 
 end Module.End

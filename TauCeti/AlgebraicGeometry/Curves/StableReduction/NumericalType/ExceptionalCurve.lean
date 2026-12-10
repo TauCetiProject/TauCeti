@@ -7,41 +7,27 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.NumericalType.Minimal
 public import TauCeti.AlgebraicGeometry.Curves.StableReduction.NumericalType.RegularModel
-public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve
+public import TauCeti.AlgebraicGeometry.IntersectionNumber.ExceptionalCurve.Numerical.Basic
 
 /-!
-# Exceptional components of the special fibre are `(-1)`-indices
+# Exceptional components and numerical `(-1)`-indices
 
-Let `X` be a regular model over a discrete valuation ring `R` with residue field `k`, in the
-setting of `AlgebraicGeometry.Scheme.Hom.specialFiberNumericalType`, and let `Cᵢ` be a component
-of its special fibre, with its reduced structure. If `Cᵢ` is an exceptional curve of the first
-kind (`AlgebraicGeometry.Scheme.IdealSheafData.IsExceptionalCurve`), then `i` is a `(-1)`-index
-of the numerical type of `X` (`TauCeti.NumericalType.IsMinusOneIndex`): its genus is `gᵢ = 0` and
-its self-intersection is `aᵢᵢ = -wᵢ`.
+A reduced component of the special fibre of a regular model is an exceptional curve of the first
+kind exactly when its numerical index has genus zero and self-intersection minus its weight.
+The weight is the degree of the component's constant field over the residue field, so the criterion
+does not require the component to have a point rational over the residue field of the base.
 
-Indeed, `Cᵢ ≅ ℙ¹_κ` has `H¹(Cᵢ, 𝒪_{Cᵢ}) = 0`, and its self-intersection over `k` is minus the
-degree `wᵢ = dim_k H⁰(Cᵢ, 𝒪_{Cᵢ})` of its constant field, since the normal sheaf `𝒪_X(Cᵢ)|_{Cᵢ}`
-has degree `-1` over that field
-(`AlgebraicGeometry.Scheme.IdealSheafData.IsExceptionalCurve.intersectionNumber_self`).
-
-Consequently, when the numerical type of `X` is minimal, no component of the special fibre is an
-exceptional curve of the first kind. This is one half of the comparison
-([Stacks, Section 55.9](https://stacks.math.columbia.edu/tag/0C9U)) between minimal regular
-models and minimal numerical types; the converse, that a `(-1)`-index is an exceptional curve,
-requires recognizing a genus-zero curve carrying a line bundle of degree `-1` as a projective line.
-
-## Main results
-
-* `AlgebraicGeometry.Scheme.Hom.isMinusOneIndex_specialFiberNumericalType`: an exceptional
-  component of the special fibre is a `(-1)`-index of the numerical type.
-* `AlgebraicGeometry.Scheme.Hom.not_isExceptionalCurve_of_isMinimal`: if the numerical type is
-  minimal, no component of the special fibre is an exceptional curve of the first kind.
+This connects the possible exceptional-curve contractions of a regular model with the
+`(-1)`-indices of its numerical type, as in
+[Stacks, Section 55.9](https://stacks.math.columbia.edu/tag/0C5Y).
 
 ## References
 
-* [The Stacks Project, Section 55.9](https://stacks.math.columbia.edu/tag/0C9U), for the
+* [The Stacks Project, Section 55.9](https://stacks.math.columbia.edu/tag/0C5Y), for the
   numerical type of a regular model, and
   [Tag 0C76](https://stacks.math.columbia.edu/tag/0C76) for `(-1)`-indices.
+* [The Stacks Project, Lemma 55.11.5 (Tag 0CA6)](https://stacks.math.columbia.edu/tag/0CA6),
+  comparing minimal models with minimal numerical types componentwise.
 * Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Section 9.3.1.
 -/
 
@@ -65,38 +51,38 @@ variable {R : Type u} [CommRing R] [IsLocalRing R] [Ring.DimensionLEOne R]
   {π : R} (hπ : maximalIdeal R = Ideal.span {π})
   (hconn : _root_.IsPreconnected (toBase ⁻¹' {closedPoint R}))
 
-/-- **Exceptional components are `(-1)`-indices.** If a component `Cᵢ` of the special fibre of a
-regular model, with its reduced structure, is an exceptional curve of the first kind, then `i` is
-a `(-1)`-index of the numerical type of the model: `gᵢ = 0` and `aᵢᵢ = -wᵢ`. -/
-theorem isMinusOneIndex_specialFiberNumericalType
-    (i : (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset)
-    (hi : (vanishingIdeal
-      ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩).IsExceptionalCurve) :
-    (toBase.specialFiberNumericalType hX hη hC hπ hconn).IsMinusOneIndex i := by
-  have hc := (Set.Finite.mem_toFinset _).mp i.property
-  let := subschemeOverResidueField (toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton hc)
-  refine (NumericalType.isMinusOneIndex_iff _).mpr ⟨?_, ?_⟩
-  · -- `wᵢ gᵢ = dim_k H¹(Cᵢ, 𝒪_{Cᵢ}) = 0` with `wᵢ > 0`.
-    have h := toBase.specialFiberWeight_mul_finrank_cohomology_one hc
-    rw [hi.finrank_cohomology_one_trivial (ResidueField R), mul_eq_zero] at h
-    exact h.resolve_left (toBase.specialFiberWeight_pos hc
-      (toBase.finiteDimensional_cohomology_zero_subscheme_closure_singleton hc)).ne'
-  · rw [specialFiberNumericalType_intersection, specialFiberIntersectionMatrix_apply,
-      hi.intersectionNumber_self (ResidueField R), specialFiberNumericalType_weight,
-      specialFiberWeight_def]
-
-/-- **A minimal numerical type has no exceptional components.** If the numerical type of a
-regular model is minimal, then no component of its special fibre, with its reduced structure, is
-an exceptional curve of the first kind. -/
-theorem not_isExceptionalCurve_of_isMinimal
-    (hmin : (toBase.specialFiberNumericalType hX hη hC hπ hconn).IsMinimal)
-    (i : (toBase.finite_setOf_base_eq_closedPoint
-      (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset) :
-    ¬ (vanishingIdeal
-      ⟨closure {((i : CodimensionOnePoint X) : X)}, isClosed_closure⟩).IsExceptionalCurve :=
-  fun hi ↦ (NumericalType.isMinimal_iff _).mp hmin i
-    (toBase.isMinusOneIndex_specialFiberNumericalType hX hη hC hπ hconn i hi)
+/-- A special-fibre component of a regular model, with its reduced structure, is an
+exceptional curve of the first kind exactly when its numerical index has genus zero and
+self-intersection minus its weight. This is the componentwise criterion in the proof of
+[Stacks, Lemma 55.11.5 (Tag 0CA6)](https://stacks.math.columbia.edu/tag/0CA6). -/
+theorem isMinusOneIndex_specialFiberNumericalType_iff
+    (i : (toBase.specialFiberNumericalType hX hη hC hπ hconn).Component) :
+    (toBase.specialFiberNumericalType hX hη hC hπ hconn).IsMinusOneIndex i ↔
+      (vanishingIdeal ⟨closure {(i.val : X)},
+        isClosed_closure⟩).IsExceptionalCurveOfFirstKind := by
+  let T := toBase.specialFiberNumericalType hX hη hC hπ hconn
+  let x : CodimensionOnePoint X := i.val
+  have hc := toBase.base_eq_closedPoint_of_specialFiberNumericalType hX hη hC hπ hconn i
+  let E := vanishingIdeal ⟨closure {(x : X)}, isClosed_closure⟩
+  let hF := toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton hc
+  let := subschemeOverResidueField hF
+  have : IsProper (E.subscheme ↘ Spec (.of (ResidueField R))) :=
+    isProper_subschemeOverResidueField hF
+  have hdim := (relativeDimensionLE_iff_of_field (E.subscheme ↘ Spec (.of (ResidueField R)))).mp
+    (toBase.relativeDimensionLE_subscheme_vanishingIdeal_closure_singleton hX
+      (coheight_ne_zero.mp (x.property.trans_ne one_ne_zero)) hc)
+  let hE : E.IsEffectiveCartier :=
+    Scheme.IdealSheafData.isEffectiveCartier_vanishingIdeal_closure_singleton x.property
+  have hdiag : T.intersection i i = LineBundleClass.intersectionNumber (ResidueField R)
+      E.subschemeι (LineBundleClass.mk hE.toInvertibleSheaf)⁻¹ :=
+    (congrFun₂ (toBase.specialFiberNumericalType_intersection hX hη hC hπ hconn) i i).trans
+      (toBase.specialFiberIntersectionMatrix_apply hη i i)
+  have hw := (toBase.specialFiberNumericalType_weight hX hη hC hπ hconn i).trans
+    (toBase.specialFiberWeight_def hc)
+  have hg := toBase.specialFiberNumericalType_weight_mul_genus hX hη hC hπ hconn i
+  rw [hE.isExceptionalCurveOfFirstKind_iff_finrank_cohomology_one_and_selfIntersection
+      (k := ResidueField R) hdim, NumericalType.isMinusOneIndex_iff, hdiag, hw, ← hg]
+  exact and_congr_left' (by simp)
 
 end AlgebraicGeometry.Scheme.Hom
 

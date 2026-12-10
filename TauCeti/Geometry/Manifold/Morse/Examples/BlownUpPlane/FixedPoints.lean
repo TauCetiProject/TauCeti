@@ -55,10 +55,12 @@ that is, the union of two disjoint spheres:
 Both are closed, and `E` is connected, so `E` is a connected component of the fixed set of the half
 turn (`TauCeti.connectedComponentIn_eq_blownUpPlaneExceptionalSphere`). This is the
 input to the classical observation that the invariant height admits no invariant Morse–Smale
-metric: an invariant metric makes the gradient of an invariant function tangent to the components
-of the fixed set of an isometry, so its gradient lines inside `E` join the two poles, critical
-points of the same Morse index. That argument needs the manifold structure of `B` and is not made
-here.
+metric: the flow of a pseudo-gradient invariant under the half turn commutes with it, so it
+preserves the fixed set, and its orbits through `E` stay in `E`
+(`TauCeti.coe_flow_mem_blownUpPlaneExceptionalSphere`) and join the two poles, critical points of
+the same Morse index (`TauCeti.not_isMorseSmale_projectiveBlownUpPlaneHeight`). That argument
+needs the manifold structure of `B` and is made in
+`TauCeti.Geometry.Manifold.Morse.Examples.BlownUpPlane.MorseSmale`.
 
 ## Main declarations
 
@@ -148,6 +150,19 @@ noncomputable def projectiveBlownUpPlaneCircleAction (t : ℝ)
     map (LinearEquiv.piCongrRight fun i ↦ LinearEquiv.smulOfNeZero ℂ ℂ
         (![exp (t * I), exp (-(t * I))] i) (by fin_cases i <;> simp [exp_ne_zero])).toLinearMap
       (LinearEquiv.injective _) x.2)
+
+/-- The circle action on `ℂP² × ℂP¹` is the product of the maps of `ℂP²` and `ℂP¹` induced by
+the diagonal linear automorphisms with entries `e^{it}, 1, e^{-it}` and `e^{it}, e^{-it}`. -/
+theorem projectiveBlownUpPlaneCircleAction_eq_prodMap (t : ℝ) :
+    projectiveBlownUpPlaneCircleAction t =
+      Prod.map
+        (map (LinearEquiv.piCongrRight fun i ↦ LinearEquiv.smulOfNeZero ℂ ℂ
+          (![exp (t * I), 1, exp (-(t * I))] i) (by fin_cases i <;> simp [exp_ne_zero])).toLinearMap
+          (LinearEquiv.injective _))
+        (map (LinearEquiv.piCongrRight fun i ↦ LinearEquiv.smulOfNeZero ℂ ℂ
+          (![exp (t * I), exp (-(t * I))] i) (by fin_cases i <;> simp [exp_ne_zero])).toLinearMap
+          (LinearEquiv.injective _)) :=
+  (rfl)
 
 /-- The circle action on `ℂP² × ℂP¹` in homogeneous coordinates. -/
 @[simp]

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.MorseInequalities
 public import TauCeti.Geometry.Manifold.Morse.CWModel.Cobordism
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints.Band
 
 /-!
 # Relative CW models of sublevel pairs and cobordisms

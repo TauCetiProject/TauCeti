@@ -37,9 +37,9 @@ absence of opposite covectors of `Γ₁` and `Γ₂` passes to their readings
 If `Γ₁` and `Γ₂` are cones closed in the complement of the zero section, with no covector of `Γ₁`
 opposite to a covector of `Γ₂`, then `Γ₁ + Γ₂` is again closed in the complement of the zero
 section (`TauCeti.BundleDistribution.isOpen_diff_productCone`). This is read in a chart from the
-Euclidean statement `TauCeti.isOpen_diff_productCone`, since reading the covectors over the
-domain of a chart in that chart is continuous
-(`TauCeti.BundleDistribution.continuousOn_chartReadingCovector`). So the spaces
+Euclidean statement `TauCeti.isOpen_diff_productCone`, since a set of covectors whose readings
+in the charts are closed is closed
+(`TauCeti.BundleDistribution.isOpen_diff_of_isOpen_diff_chartCone`). So the spaces
 `𝓓'_{Γ₁ + Γ₂}(M)` are of the same kind as `𝓓'_{Γ₁}(M)` and `𝓓'_{Γ₂}(M)`, and products of several
 factors can be iterated.
 
@@ -113,13 +113,6 @@ theorem productCone_comm : productCone Γ₂ Γ₁ = productCone Γ₁ Γ₂ := 
 theorem ne_zero_of_mem_productCone {p : CotangentBundle I M} (hp : p ∈ productCone Γ₁ Γ₂) :
     p.snd ≠ 0 :=
   hp.1
-
-/-- Being `0` or a covector of a cone `Γ` at `x` is preserved by positive scaling. -/
-private theorem smul_eq_zero_or_mem {Γ : Set (CotangentBundle I M)}
-    (hcone : ∀ p ∈ Γ, ∀ t : ℝ, 0 < t → TotalSpace.mk p.proj (t • p.snd) ∈ Γ) {x : M}
-    {a : TangentSpace I x →L[ℝ] ℝ} (h : a = 0 ∨ TotalSpace.mk x a ∈ Γ) {t : ℝ} (ht : 0 < t) :
-    t • a = 0 ∨ TotalSpace.mk x (t • a) ∈ Γ :=
-  h.imp (fun h ↦ by rw [h, smul_zero]) fun h ↦ hcone _ h t ht
 
 /-- `productCone Γ₁ Γ₂` is a cone when `Γ₁` and `Γ₂` are. -/
 theorem smul_mem_productCone
@@ -199,35 +192,16 @@ theorem isOpen_diff_productCone
     (hcone₂ : ∀ p ∈ Γ₂, ∀ t : ℝ, 0 < t → TotalSpace.mk p.proj (t • p.snd) ∈ Γ₂)
     (hopp : ∀ p ∈ Γ₁, TotalSpace.mk p.proj (-p.snd) ∉ Γ₂) :
     IsOpen (zeroSectionCompl (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) \
-      productCone Γ₁ Γ₂) := by
-  refine isOpen_iff_mem_nhds.2 fun p₀ ⟨hp₀, hp₀C⟩ ↦ ?_
-  -- Read the covectors near `p₀` in the preferred chart at `p₀.proj`, where the product cone is
-  -- the Euclidean product cone of the readings, which is closed.
-  set c := scalarDensityChart I p₀.proj
-  have hs : IsOpen {p : CotangentBundle I M | p.proj ∈ c.source} :=
-    c.open_source.preimage (FiberBundle.continuous_proj _ _)
-  have hp₀s : p₀.proj ∈ c.source := mem_baseSetChart_source _ p₀.proj
-  have hO := TauCeti.isOpen_diff_productCone c.open_target
-    (isOpen_diff_chartCone hΓ₁ p₀.proj) (isOpen_diff_chartCone hΓ₂ p₀.proj)
-    (fun _ hq _ ht ↦ smul_mem_chartCone hcone₁ hq ht)
-    (fun _ hq _ ht ↦ smul_mem_chartCone hcone₂ hq ht)
-    fun z _ a ha ↦ chartCone_neg_notMem_chartCone hopp p₀.proj ha
-  rw [← chartCone_productCone] at hO
-  have hmem (p : CotangentBundle I M) (hps : p.proj ∈ c.source) (hp : p.snd ≠ 0)
-      (hpC : p ∉ productCone Γ₁ Γ₂) :
-      chartReadingCovector I p₀.proj p ∈
-        (c.target ×ˢ {0}ᶜ) \ chartCone I (productCone Γ₁ Γ₂) p₀.proj := by
-    rw [chartReadingCovector_apply]
-    exact ⟨⟨c.map_source hps, mt (readCovector_eq_zero_iff hps).1 hp⟩, fun h ↦ hpC (by
-      obtain ⟨ξ, hξ, hread⟩ := exists_of_mem_chartCone_of_mem_source hps h
-      rwa [readCovector_injective hps hread] at hξ)⟩
-  filter_upwards [hs.mem_nhds hp₀s, ((continuousOn_chartReadingCovector p₀.proj).continuousAt
-    (hs.mem_nhds hp₀s)).preimage_mem_nhds
-      (hO.mem_nhds (hmem p₀ hp₀s (mem_zeroSectionCompl.1 hp₀) hp₀C))]
-    with p hps hp
-  rw [Set.mem_preimage, chartReadingCovector_apply] at hp
-  exact ⟨mem_zeroSectionCompl.2 fun h0 ↦ hp.1.2 ((readCovector_eq_zero_iff hps).2 h0),
-    fun hpC ↦ hp.2 (mem_chartCone_iff.2 ⟨p, hpC, hps, rfl⟩)⟩
+      productCone Γ₁ Γ₂) :=
+  -- In the preferred chart at `α`, the product cone is the Euclidean product cone of the readings,
+  -- which is closed.
+  isOpen_diff_of_isOpen_diff_chartCone fun α ↦ by
+    rw [chartCone_productCone]
+    exact TauCeti.isOpen_diff_productCone (scalarDensityChart I α).open_target
+      (isOpen_diff_chartCone hΓ₁ α) (isOpen_diff_chartCone hΓ₂ α)
+      (fun _ hq _ ht ↦ smul_mem_chartCone hcone₁ hq ht)
+      (fun _ hq _ ht ↦ smul_mem_chartCone hcone₂ hq ht)
+      fun z _ a ha ↦ chartCone_neg_notMem_chartCone hopp α ha
 
 end Chart
 

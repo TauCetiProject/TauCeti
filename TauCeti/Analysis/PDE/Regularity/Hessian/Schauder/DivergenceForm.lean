@@ -439,7 +439,7 @@ theorem exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_contDiffOn
   obtain ⟨v, hv, huv⟩ :=
     exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_contDiffOn hb hbdry hα hα1
       ha haC hda hf hG hg 0 (g := 0) (by simp)
-      (by rw [W1p.value_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..) hu
+      (by rw [map_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..) hu
   exact ⟨v, by simpa using hv, huv⟩
 
 /-- **The global Schauder estimate for the divergence-form Dirichlet problem, uniform in the
@@ -569,7 +569,7 @@ theorem exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le
       lam Lam K
   refine ⟨C, hC0, fun a ha haC hdaK hda f d G Mf Kf Md Kd hfM hf hG hdM hd u hu => ?_⟩
   obtain ⟨v, hv, huv, hvC⟩ := hC a ha haC hdaK hda f d G Mf Kf Md Kd hfM hf hG hdM hd 0 u 0
-    (by simp) (by rw [W1p.value_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..) hu
+    (by simp) (by rw [map_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..) hu
   exact ⟨v, by simpa using hv, huv, by simpa using hvC⟩
 
 end Regularity

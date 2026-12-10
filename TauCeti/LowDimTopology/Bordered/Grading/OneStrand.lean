@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LowDimTopology.Bordered.Grading.TypeA
+public import TauCeti.LowDimTopology.Bordered.Grading.TypeA.Basic
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Grading.Summand
 public import TauCeti.LowDimTopology.Bordered.TypeA.OneStrand
 import TauCeti.Algebra.BigOperators.Group.List

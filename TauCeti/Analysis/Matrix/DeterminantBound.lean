@@ -36,6 +36,8 @@ row has an entry of positive absolute value.
 * `Matrix.norm_adjugate_apply_le`: the entries of the adjugate of a matrix of size `k + 1` with
   entries of norm at most `c` have norm at most `k! · c ^ k`.
 * `Matrix.log_abv_det_le`: `log (abv A.det) ≤ log n! + ∑ i, log (b i)` when `A.det ≠ 0`.
+* `Matrix.norm_det_le_prod_sum_norm_of_nonempty`: Hadamard's `ℓ¹` row bound
+  `‖A.det‖ ≤ ∏ i, ∑ j, ‖A i j‖` for a nonempty index type, with no assumption on `‖1‖`.
 * `ContinuousLinearMap.det_ne_zero_and_norm_inv_det_le_of_norm_le_mul_norm`: a continuous
   linear endomorphism `L` of `Fin n → 𝕜` with `‖v‖ ≤ Λ * ‖L v‖` is invertible, and
   `‖(det L)⁻¹‖ ≤ n! * Λ ^ n`, by the norm form applied to the matrix of `L⁻¹`.
@@ -126,6 +128,23 @@ theorem log_abv_det_le {R : Type*} [CommRing R] (A : Matrix n n R) (abv : Absolu
   rw [← Real.log_prod fun i _ ↦ (hb i).ne', ← Real.log_mul (by positivity)
     (prod_pos fun i _ ↦ hb i).ne']
   exact Real.log_le_log (abv.pos hdet) (abv_det_le_factorial_prod A abv hA)
+
+/-- **Hadamard's bound, `ℓ¹` row form, for a submultiplicative norm.** Over a seminormed
+commutative ring, with no assumption on `‖1‖`, if the index type is nonempty, then the norm of a
+determinant is at most the product of the `ℓ¹` norms of the rows. For an absolute value this is
+`Matrix.abv_det_le_prod_sum_abv`, which needs no nonemptiness. -/
+theorem norm_det_le_prod_sum_norm_of_nonempty {R : Type*} [SeminormedCommRing R] [Nonempty n]
+    (A : Matrix n n R) : ‖A.det‖ ≤ ∏ i, ∑ j, ‖A i j‖ := by
+  rw [← det_transpose, det_apply]
+  calc ‖∑ σ : Equiv.Perm n, Equiv.Perm.sign σ • ∏ i, Aᵀ (σ i) i‖
+        ≤ ∑ σ : Equiv.Perm n, ∏ i, ‖A i (σ i)‖ :=
+        (norm_sum_le _ _).trans <| sum_le_sum fun σ _ ↦ by
+          simpa only [norm_units_zsmul, transpose_apply] using
+            TauCeti.norm_prod_le_prod_norm_of_nonempty univ_nonempty fun i ↦ Aᵀ (σ i) i
+    _ ≤ ∑ f : n → n, ∏ i, ‖A i (f i)‖ :=
+        sum_le_sum_of_injOn (⇑) DFunLike.coe_injective.injOn (subset_univ _)
+          (fun _ _ ↦ le_rfl) fun _ _ _ ↦ prod_nonneg fun _ _ ↦ norm_nonneg _
+    _ = ∏ i, ∑ j, ‖A i j‖ := (Fintype.prod_sum fun i j ↦ ‖A i j‖).symm
 
 end Matrix
 

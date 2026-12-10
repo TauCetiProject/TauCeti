@@ -33,8 +33,12 @@ of a place over `v` is equivalent to the `v`-adic valuation (`ValuationSubring.L
 so `A ∩ K` is the valuation ring of `v`; every `v` has a
 place of `Ω` above it (`IsDedekindDomain.HeightOneSpectrum.exists_liesOver`); a
 valuation subring whose valuation is nontrivial on `K` lies over some `v`
-(`ValuationSubring.exists_liesOver`); translating a place by an automorphism fixing `K`
-keeps it over the same `v` (`ValuationSubring.LiesOver.smul_algEquiv`); and a place
+(`ValuationSubring.exists_liesOver`), so for `Ω` algebraic over `K` every valuation subring
+`A ≠ Ω`, that is every finite place of `Ω`, lies over some `v`
+(`ValuationSubring.exists_liesOver_of_ne_top`); translating a place by an automorphism fixing `K`
+keeps it over the same `v` (`ValuationSubring.LiesOver.smul_algEquiv`); the centre of a
+place over `v` on the integral closure of `𝓞 K` in `Ω` contracts to `v`
+(`ValuationSubring.LiesOver.under_centerIdeal_integralClosure`); and a place
 over a prime of an extension field `L` lies over the prime of `K` below it
 (`ValuationSubring.LiesOver.under`).
 
@@ -44,7 +48,7 @@ What is *not* in this file: the transitivity of the Galois action on the places 
 Galois extensions is `Ideal.ncard_primesOver_mul_ramificationIdxIn_mul_inertiaDegIn`; the
 prime induced by an embedding into a `p`-adic field, with its extension to completions, is
 `RingHom.padicPrime` and `RingHom.adicCompletionExtension` in
-`TauCeti/NumberTheory/NumberField/FinitePlace/PadicEmbedding.lean`; the
+`TauCeti/NumberTheory/NumberField/FinitePlace/Padic/Embedding.lean`; the
 finiteness of the ramification set (an open subgroup contains almost all inertia
 groups) needs the profinite topology and open subgroups of the Galois group.
 
@@ -117,6 +121,23 @@ theorem exists_liesOver [NumberField K]
   rw [Valuation.asIdeal_heightOneSpectrum, ValuationSubring.mem_nonunits_iff,
     Valuation.mem_centerIdeal, Valuation.comap_apply, ← IsScalarTower.algebraMap_apply]
 
+/-- **Every finite place of an algebraic extension lies over a prime of `K`.** For `Ω` algebraic
+over the number field `K`, a valuation subring `A ≠ Ω` lies over some prime `v` of `𝓞 K`: its
+valuation is nontrivial on `K` by `ValuationSubring.eq_top_of_forall_algebraMap_mem`, so
+`exists_liesOver` applies. -/
+theorem exists_liesOver_of_ne_top [NumberField K] [Algebra.IsAlgebraic K Ω] (hA : A ≠ ⊤) :
+    ∃ v : HeightOneSpectrum (𝓞 K), A.LiesOver v := by
+  refine A.exists_liesOver (not_forall_not.1 fun hnt ↦
+    hA (A.eq_top_of_forall_algebraMap_mem (k := K) fun x ↦ ?_))
+  rcases eq_or_ne x 0 with rfl | hx
+  · rw [map_zero]
+    exact A.zero_mem
+  -- `x⁻¹` has valuation at least `1`, so `x` has valuation at most `1`.
+  have h1 : 1 ≤ A.valuation (algebraMap K Ω x⁻¹) :=
+    not_lt.1 fun hlt ↦ hnt x⁻¹ ⟨inv_ne_zero hx, hlt⟩
+  rw [map_inv₀, map_inv₀, one_le_inv₀ (A.valuation.pos_iff.2 ((map_ne_zero _).2 hx))] at h1
+  exact (A.valuation_le_one_iff _).1 h1
+
 /-- **Translates of a place over `v` by `K`-automorphisms of `Ω` lie over `v`.** An
 automorphism of `Ω` over `K` fixes the image of `K`, so `g • A` lies over the same prime
 as `A`. -/
@@ -124,6 +145,13 @@ theorem LiesOver.smul_algEquiv (h : A.LiesOver v) (g : Ω ≃ₐ[K] Ω) :
     (g • A).LiesOver v :=
   h.smul_of_forall_smul_algebraMap fun x ↦ by
     rw [AlgEquiv.smul_def, IsScalarTower.algebraMap_apply (𝓞 K) K Ω, g.commutes]
+
+/-- The centre of a place `A` above `v`, on the integral closure of `𝓞 K` in `Ω`, lies over
+`v`: its contraction to `𝓞 K` is `v`. -/
+theorem LiesOver.under_centerIdeal_integralClosure (h : A.LiesOver v) :
+    (A.valuation.centerIdeal (integralClosure (𝓞 K) Ω)
+      A.valuation_algebraMap_integralClosure_le_one).under (𝓞 K) = v.asIdeal :=
+  (A.isCenteredAt_centerIdeal _).under.unique h
 
 section Tower
 

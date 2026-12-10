@@ -22,13 +22,16 @@ original function is differentiable; when the function is differentiable, the co
 gradient is the two-sided inverse of its gradient.
 
 The conjugate and subgradient reciprocity are those of `TauCeti.Analysis.Convex.Conjugate`
-and `TauCeti.Analysis.Convex.Subdifferential`. Tilted minima are attained on compact sublevels.
+and `TauCeti.Analysis.Convex.Subdifferential.Basic`. Tilted minima are attained on compact
+sublevels.
 Continuity of the minimizer uses the local boundedness of
 conjugate subgradients and `IsCompact.tendsto_nhds_of_unique_mapClusterPt`.
 
 ## Main statements
 
 * `LowerSemicontinuous.exists_isMinOn_sub_of_superlinear` gives a tilted minimizer.
+* `LowerSemicontinuous.exists_forall_mul_norm_sub_le_of_superlinear` bounds such a function below
+  by every linear function of the norm, up to a constant.
 * `LowerSemicontinuous.isGreatest_legendreTransformToReal` characterizes the real transform
   as the attained maximum on a proper real inner product space.
 * `StrictConvexOn.contDiff_legendreTransformToReal_of_superlinear` gives continuous
@@ -49,6 +52,34 @@ namespace TauCeti
 
 open Filter Set Metric
 open scoped Topology
+
+section Seminormed
+
+variable {E : Type*} [SeminormedAddCommGroup E] [ProperSpace E] {h : E → ℝ}
+
+/-- A lower semicontinuous superlinear function on a proper space dominates every linear growth
+of the norm: for every slope `K` there is a constant `M` with `K ‖x‖ - M ≤ h x` everywhere. -/
+theorem _root_.LowerSemicontinuous.exists_forall_mul_norm_sub_le_of_superlinear
+    (hc : LowerSemicontinuous h) (hh : Tendsto (fun x => h x / ‖x‖) (cocompact E) atTop)
+    (K : ℝ) : ∃ M, ∀ x, K * ‖x‖ - M ≤ h x := by
+  -- Outside a compact set `S` the quotient `h x / ‖x‖` exceeds `K`; on `S` the function `h` is
+  -- bounded below and the norm is bounded above.
+  obtain ⟨S, hS, hSc⟩ := mem_cocompact.1 ((hh.eventually_ge_atTop K).and
+    (tendsto_norm_cocompact_atTop.eventually_ge_atTop (1 : ℝ)))
+  obtain ⟨m, hm⟩ := (hc.lowerSemicontinuousOn S).bddBelow_of_isCompact hS
+  obtain ⟨r, hr⟩ := hS.isBounded.subset_closedBall 0
+  refine ⟨max 0 (|K| * r - m), fun x ↦ ?_⟩
+  by_cases hx : x ∈ S
+  · have hxr : ‖x‖ ≤ r := mem_closedBall_zero_iff.1 (hr hx)
+    have hK : K * ‖x‖ ≤ |K| * r :=
+      (le_abs_self _).trans ((abs_mul K ‖x‖).trans_le (by
+        rw [abs_norm]; exact mul_le_mul_of_nonneg_left hxr (abs_nonneg K)))
+    linarith [hm (mem_image_of_mem h hx), le_max_right 0 (|K| * r - m)]
+  · obtain ⟨hxK, hx1⟩ := hSc hx
+    have hpos : 0 < ‖x‖ := zero_lt_one.trans_le hx1
+    linarith [(le_div_iff₀ hpos).1 hxK, le_max_left 0 (|K| * r - m)]
+
+end Seminormed
 
 section Normed
 
@@ -250,8 +281,7 @@ theorem _root_.StrictConvexOn.eq_gradient_iff_eq_gradient_legendreTransformToRea
     y = gradient h x ↔
       x = gradient (legendreTransformToReal h) y := by
   rw [← hs.mem_subdifferential_iff_eq_gradient_legendreTransformToReal_of_superlinear hh x y]
-  have hepi : Convex ℝ {p : E × ℝ | (h p.1 : EReal) ≤ p.2} := by
-    simpa only [mem_univ, ite_true] using convexOn_iff_convex_epigraph_ite.1 hs.convexOn
+  have hepi : Convex ℝ {p : E × ℝ | (h p.1 : EReal) ≤ p.2} := hs.convexOn.convex_epigraph_coe
   have hd' : DifferentiableAt ℝ (fun z => (h z : EReal).toReal) x := by
     simpa only [EReal.toReal_coe] using hd
   refine ⟨?_, fun hy => ?_⟩

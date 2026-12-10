@@ -42,7 +42,8 @@ indices; the statements about `lineDerivCLM`, the classical derivatives and the 
 
 ## Main declarations
 
-* `TestFunction.lineDerivOp_apply`: `∂_{v} φ` is the classical directional derivative of `φ`.
+* `TestFunction.lineDerivOp_apply`: `∂_{v} φ` is the classical directional derivative of `φ`,
+  and `TestFunction.hasLineDerivAt_lineDerivOp`: `φ` has line derivative `∂_{v} φ x` at `x`.
 * `TestFunction.lineDerivOp_apply_eq_fderiv`, `TestFunction.coe_lineDerivOp_eq_fderiv`:
   `∂_{v} φ x = Dφ(x) v`.
 * `TestFunction.tsupport_lineDerivOp_subset`: `∂_{v} φ` is supported in the support of `φ`.
@@ -101,6 +102,12 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 @[simp]
 theorem lineDerivOp_apply (φ : 𝓓(Ω, F)) (v x : E) : ∂_{v} φ x = lineDeriv ℝ φ x v :=
   lineDerivCLM_apply_of_le le_top
+
+/-- A test function has line derivative `∂_{v} φ x` at every point `x` in every direction `v`. -/
+theorem hasLineDerivAt_lineDerivOp (φ : 𝓓(Ω, F)) (v x : E) :
+    HasLineDerivAt ℝ φ (∂_{v} φ x) x v := by
+  rw [lineDerivOp_apply]
+  exact (φ.contDiff.differentiable (by simp) x).lineDifferentiableAt.hasLineDerivAt
 
 /-- The derivative of the restriction `t ↦ ψ (y + t • e)` of a test function to a line is the
 directional derivative of `ψ` along the line. This holds at every smoothness `n` and for every

@@ -37,12 +37,13 @@ times that of the Euclidean ball of radius `r`, since that ball contains the cub
   volume of `ℝⁿ⁺¹` with the product of the volumes of `ℝ` and `ℝⁿ`.
 * `TauCeti.measurePreserving_euclideanPlaneEquivProd`: the coordinates of the Euclidean plane
   identify its volume with the product of Lebesgue measures on `ℝ × ℝ`.
-* `TauCeti.euclideanPlaneEquivProdL`: the same coordinates as a continuous linear equivalence.
 * `TauCeti.measurePreserving_euclideanSpaceEquivProd`: splitting off the `i`-th coordinate,
   `TauCeti.euclideanSpaceEquivProd i`, identifies the volume of `ℝⁿ⁺¹` with the product of the
   volumes of `ℝ` and `ℝⁿ`.
 * `TauCeti.euclideanSpaceEquivProd_symm_eq_add_smul_single`: along its first argument, the inverse
   chart is the coordinate line in the direction of the `i`-th basis vector.
+* `TauCeti.integrable_comp_euclideanSpaceEquivProd_symm`: integrable functions stay integrable in
+  these coordinates.
 * `TauCeti.lintegral_eq_lintegral_euclideanSpaceEquivProd_symm`,
   `TauCeti.integral_eq_integral_euclideanSpaceEquivProd_symm`: Fubini's theorem in these
   coordinates, integrating first along the `i`-th coordinate line.
@@ -195,46 +196,57 @@ theorem euclideanPlaneEquivProd_symm_apply (z : ℝ × ℝ) :
     euclideanPlaneEquivProd.symm z = WithLp.toLp 2 ![z.1, z.2] :=
   (rfl)
 
-/-- The coordinates `(y₀, y₁)` of a point of the Euclidean plane, as a continuous linear equivalence
-onto `ℝ × ℝ`. As a map it is `TauCeti.euclideanPlaneEquivProd`
-(`TauCeti.coe_euclideanPlaneEquivProdL`), so it preserves volume. -/
-noncomputable def euclideanPlaneEquivProdL : EuclideanSpace ℝ (Fin 2) ≃L[ℝ] ℝ × ℝ :=
-  (EuclideanSpace.equiv (Fin 2) ℝ).trans (ContinuousLinearEquiv.finTwoArrow ℝ ℝ)
-
-@[simp]
-theorem euclideanPlaneEquivProdL_apply (y : EuclideanSpace ℝ (Fin 2)) :
-    euclideanPlaneEquivProdL y = (y 0, y 1) :=
-  (rfl)
-
-@[simp]
-theorem euclideanPlaneEquivProdL_symm_apply (z : ℝ × ℝ) :
-    euclideanPlaneEquivProdL.symm z = WithLp.toLp 2 ![z.1, z.2] :=
-  (rfl)
-
 theorem coe_euclideanPlaneEquivProdL :
-    ⇑euclideanPlaneEquivProdL = euclideanPlaneEquivProd :=
-  (rfl)
+    ⇑euclideanPlaneEquivProdL = euclideanPlaneEquivProd := by
+  funext y
+  simp only [euclideanPlaneEquivProdL_apply, euclideanPlaneEquivProd_apply]
 
 theorem coe_euclideanPlaneEquivProdL_symm :
-    ⇑euclideanPlaneEquivProdL.symm = euclideanPlaneEquivProd.symm :=
-  (rfl)
-
-/-- The first coordinate vector `(1, 0)` of `ℝ × ℝ` is the first basis vector of the plane. -/
-theorem euclideanPlaneEquivProdL_symm_one_zero :
-    euclideanPlaneEquivProdL.symm (1, 0) = EuclideanSpace.single 0 1 := by
-  ext i
-  fin_cases i <;> simp
-
-/-- The second coordinate vector `(0, 1)` of `ℝ × ℝ` is the second basis vector of the plane. -/
-theorem euclideanPlaneEquivProdL_symm_zero_one :
-    euclideanPlaneEquivProdL.symm (0, 1) = EuclideanSpace.single 1 1 := by
-  ext i
-  fin_cases i <;> simp
+    ⇑euclideanPlaneEquivProdL.symm = euclideanPlaneEquivProd.symm := by
+  funext z
+  simp only [euclideanPlaneEquivProdL_symm_apply, euclideanPlaneEquivProd_symm_apply]
 
 /-- The coordinates of the Euclidean plane carry its volume to the product of Lebesgue measures. -/
 theorem measurePreserving_euclideanPlaneEquivProd :
     MeasurePreserving euclideanPlaneEquivProd :=
   (volume_preserving_finTwoArrow ℝ).comp (volume_preserving_symm_measurableEquiv_toLp (Fin 2))
+
+/-- Euclidean plane coordinates transport set integrals to product Lebesgue measure. -/
+theorem setIntegral_preimage_euclideanPlaneEquivProd_eq_prod
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {S : Set (ℝ × ℝ)}
+    (g : EuclideanSpace ℝ (Fin 2) → G) :
+    (∫ z in euclideanPlaneEquivProd ⁻¹' S, g z) =
+      ∫ z in S, (g ∘ euclideanPlaneEquivProdL.symm) z ∂(volume : Measure ℝ).prod volume := by
+  rw [← Measure.volume_eq_prod,
+    ← measurePreserving_euclideanPlaneEquivProd.setIntegral_preimage_emb
+      euclideanPlaneEquivProd.measurableEmbedding]
+  simp only [Function.comp_apply, coe_euclideanPlaneEquivProdL_symm,
+    MeasurableEquiv.symm_apply_apply]
+
+/-- On the preimage of a product set in the Euclidean plane, a set integral is the iterated
+Lebesgue integral with the first coordinate as the outer variable. -/
+theorem setIntegral_preimage_euclideanPlaneEquivProd_eq_iterated
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {s t : Set ℝ}
+    {g : EuclideanSpace ℝ (Fin 2) → G}
+    (hg : IntegrableOn (g ∘ euclideanPlaneEquivProdL.symm) (s ×ˢ t)
+      ((volume : Measure ℝ).prod volume)) :
+    (∫ z in euclideanPlaneEquivProd ⁻¹' (s ×ˢ t), g z) =
+      ∫ x in s, ∫ y in t, g (euclideanPlaneEquivProdL.symm (x, y)) := by
+  rw [setIntegral_preimage_euclideanPlaneEquivProd_eq_prod]
+  exact setIntegral_prod _ hg
+
+/-- On the preimage of a product set in the Euclidean plane, a set integral is the iterated
+Lebesgue integral with the second coordinate as the outer variable. -/
+theorem setIntegral_preimage_euclideanPlaneEquivProd_eq_iterated_swap
+    {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] {s t : Set ℝ}
+    {g : EuclideanSpace ℝ (Fin 2) → G}
+    (hg : IntegrableOn (g ∘ euclideanPlaneEquivProdL.symm) (s ×ˢ t)
+      ((volume : Measure ℝ).prod volume)) :
+    (∫ z in euclideanPlaneEquivProd ⁻¹' (s ×ˢ t), g z) =
+      ∫ y in t, ∫ x in s, g (euclideanPlaneEquivProdL.symm (x, y)) := by
+  rw [setIntegral_preimage_euclideanPlaneEquivProd_eq_prod,
+    ← setIntegral_prod_swap s t (g ∘ euclideanPlaneEquivProdL.symm)]
+  exact setIntegral_prod _ hg.swap
 
 /-- The coordinates `(xᵢ, (x_j)_{j ≠ i})` of a point `x` of `ℝⁿ⁺¹`, splitting off the `i`-th
 coordinate, as a measurable equivalence onto `ℝ × ℝⁿ`. It preserves volume
@@ -275,6 +287,23 @@ theorem euclideanSpaceEquivProd_symm_eq_add_smul_single {n : ℕ} (i : Fin (n + 
     EuclideanSpace.toLp_insertNth_eq_add_sub_smul_single i 0 t y]
   simp
 
+/-- Moving along the `i`-th basis vector by `s` from the point with `i`-th coordinate `t` and
+remaining coordinates `y` gives the point with `i`-th coordinate `t + s` and the same `y`. -/
+theorem euclideanSpaceEquivProd_symm_add_smul_single {n : ℕ} (i : Fin (n + 1))
+    (y : Fin n → ℝ) (t s : ℝ) :
+    (euclideanSpaceEquivProd i).symm (t, y) + s • EuclideanSpace.single i 1 =
+      (euclideanSpaceEquivProd i).symm (t + s, y) := by
+  rw [euclideanSpaceEquivProd_symm_eq_add_smul_single,
+    euclideanSpaceEquivProd_symm_eq_add_smul_single, add_assoc, add_smul]
+
+/-- After swapping the factors, the inverse of the chart `euclideanSpaceEquivProd i` sends
+`(y, t)` to the point with `i`-th coordinate `t` and remaining coordinates `y`. -/
+theorem euclideanSpaceEquivProd_trans_prodComm_symm_apply {n : ℕ} (i : Fin (n + 1))
+    (q : (Fin n → ℝ) × ℝ) :
+    ((euclideanSpaceEquivProd i).trans MeasurableEquiv.prodComm).symm q =
+      (euclideanSpaceEquivProd i).symm (q.2, q.1) := by
+  simp [MeasurableEquiv.prodComm]
+
 /-- Fubini's theorem in the coordinates supplied by `euclideanSpaceEquivProd i`: the integral of a
 measurable function over `ℝⁿ⁺¹` is the iterated integral, first along the `i`-th coordinate and
 then over the remaining coordinates. -/
@@ -286,6 +315,17 @@ theorem lintegral_eq_lintegral_euclideanSpaceEquivProd_symm {n : ℕ} (i : Fin (
   exact lintegral_prod_symm (fun z => w ((euclideanSpaceEquivProd i).symm z))
     (hw.comp he.measurable).aemeasurable
 
+/-- An integrable function on `ℝⁿ⁺¹` is integrable in the coordinates supplied by
+`euclideanSpaceEquivProd i`. -/
+theorem integrable_comp_euclideanSpaceEquivProd_symm {n : ℕ} (i : Fin (n + 1))
+    {E : Type*} [NormedAddCommGroup E] {g : EuclideanSpace ℝ (Fin (n + 1)) → E}
+    (hg : Integrable g) :
+    Integrable (fun p : ℝ × (Fin n → ℝ) ↦ g ((euclideanSpaceEquivProd i).symm p))
+      (volume.prod volume) := by
+  rw [← Measure.volume_eq_prod]
+  exact ((measurePreserving_euclideanSpaceEquivProd i).symm.integrable_comp_emb
+    (euclideanSpaceEquivProd i).symm.measurableEmbedding).2 hg
+
 /-- Fubini's theorem in the coordinates supplied by `euclideanSpaceEquivProd i`: the integral of an
 integrable function over `ℝⁿ⁺¹` is the iterated integral, first along the `i`-th coordinate and
 then over the remaining coordinates. -/
@@ -293,10 +333,8 @@ theorem integral_eq_integral_euclideanSpaceEquivProd_symm {n : ℕ} (i : Fin (n 
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {g : EuclideanSpace ℝ (Fin (n + 1)) → E}
     (hg : Integrable g) :
     ∫ x, g x = ∫ y, ∫ t, g ((euclideanSpaceEquivProd i).symm (t, y)) := by
-  have he := (measurePreserving_euclideanSpaceEquivProd i).symm
-  rw [← he.integral_comp' g]
-  refine integral_prod_symm (fun z => g ((euclideanSpaceEquivProd i).symm z)) ?_
-  rw [← Measure.volume_eq_prod]
-  exact (he.integrable_comp_emb (euclideanSpaceEquivProd i).symm.measurableEmbedding).2 hg
+  rw [← (measurePreserving_euclideanSpaceEquivProd i).symm.integral_comp' g]
+  exact integral_prod_symm (fun z => g ((euclideanSpaceEquivProd i).symm z))
+    (integrable_comp_euclideanSpaceEquivProd_symm i hg)
 
 end TauCeti

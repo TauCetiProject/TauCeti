@@ -74,6 +74,8 @@ The real module structure of `E` is an ambient one compatible with the complex s
   conjugate-linear automorphism has the sign of `(-1) ^ n`.
 * `TauCeti.reindex_complexOrientation_complex`: on `ℂ`, the canonical orientation is
   `Complex.orientation`.
+* `Complex.map_equivRealProdLm_orientation`: the real coordinates `z ↦ (Re z, Im z)` carry
+  `Complex.orientation` to the standard orientation of `ℝ × ℝ`.
 * `TauCeti.prod_complexOrientation`: the product of the canonical orientations of `E` and `F` is
   the canonical orientation of `E × F`.
 * `TauCeti.map_prodComm_prod_complexOrientation`: exchanging the factors carries the product of
@@ -81,6 +83,8 @@ The real module structure of `E` is an ambient one compatible with the complex s
 * `LinearEquiv.map_prod_complexOrientation`, `LinearEquiv.map_prod_prod_complexOrientation`:
   complex-linear equivalences of products carry products of canonical orientations to products of
   canonical orientations.
+* `LinearEquiv.map_complexOrientation_eq_prod_prod`: a complex-linear equivalence onto a triple
+  product carries the canonical orientation to the product of the canonical orientations.
 
 ## References
 
@@ -308,6 +312,25 @@ theorem reindex_complexOrientation_complex :
     Equiv.symm_apply_apply, hk]
   simp [b]
 
+end TauCeti
+
+namespace Complex
+
+/-- The real coordinates `z ↦ (Re z, Im z)` carry the standard orientation of `ℂ`, given by the
+basis `(1, I)`, to the orientation of `ℝ × ℝ` given by its standard basis `((1, 0), (0, 1))`. -/
+@[simp]
+theorem map_equivRealProdLm_orientation :
+    Orientation.map (Fin 2) Complex.equivRealProdLm Complex.orientation =
+      (Basis.finTwoProd ℝ).orientation := by
+  rw [Complex.orientation, ← Basis.orientation_map]
+  congr 1
+  ext i : 1
+  fin_cases i <;> simp
+
+end Complex
+
+namespace TauCeti
+
 /-! ### Products -/
 
 section Prod
@@ -399,6 +422,23 @@ theorem _root_.LinearEquiv.map_prod_prod_complexOrientation (f : (E × F) ≃ₗ
           (by simp only [finrank_prod, finrank_real_eq_two_mul_finrank_complex])) := by
   rw [f.map_prod_complexOrientation, prod_complexOrientation (E := H) (F := K),
     Orientation.prod_reindex_finCongr_right]
+  simp only [Orientation.reindex_finCongr_reindex_finCongr]
+
+omit [Module.Finite ℝ E] in
+/-- A complex-linear equivalence `E ≃ G × (H × K)` carries the canonical orientation of `E` to the
+iterated product of those of `G`, `H` and `K`, after identifying the index types through the
+equality of dimensions. -/
+theorem _root_.LinearEquiv.map_complexOrientation_eq_prod_prod (f : E ≃ₗ[ℂ] (G × (H × K))) :
+    Orientation.map _ (f.restrictScalars ℝ) (complexOrientation E) =
+      Orientation.reindex ℝ (G × (H × K))
+        (finCongr (by rw [f.finrank_eq, finrank_prod, finrank_prod]; ring))
+        ((complexOrientation G).prod
+          ((complexOrientation H).prod (complexOrientation K)
+            finrank_real_eq_two_mul_finrank_complex finrank_real_eq_two_mul_finrank_complex)
+          finrank_real_eq_two_mul_finrank_complex
+          (by simp only [finrank_prod, finrank_real_eq_two_mul_finrank_complex])) := by
+  rw [f.map_complexOrientation, prod_complexOrientation (E := H) (F := K),
+    Orientation.prod_reindex_finCongr_right, prod_complexOrientation]
   simp only [Orientation.reindex_finCongr_reindex_finCongr]
 
 end Prod
