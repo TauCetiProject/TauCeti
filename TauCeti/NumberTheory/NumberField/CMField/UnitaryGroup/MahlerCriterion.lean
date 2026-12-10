@@ -99,13 +99,15 @@ private theorem coe_inv_rationalEmbedding_mul_mem (V : FramedHermitianSpace E s)
   rw [hinv, Units.val_mul, Units.val_mul]
   refine ⟨⟨_, fun i j w _ ↦ ?_, _, rfl, rfl⟩, ⟨_, fun i j ↦ ?_, _, rfl, rfl⟩⟩
   · -- the entry `(i, j)` of `(x_∞ g_∞)⁻¹ Y` is a coordinate of the column `j` in `V · g`
-    rw [mem_closedBall_zero_iff]
-    refine le_trans (le_of_eq ?_)
-      ((W.norm_inv_frame_mulVec_apply_le_vectorLength _ i w).trans (hY j).2)
-    simp [Matrix.mul_apply, mulVec, dotProduct, Matrix.col]
+    have h := (W.norm_inv_frame_mulVec_apply_le_vectorLength _ i w).trans (hY j).2
+    rw [← col_map, ← GeneralLinearGroup.val_map_apply, ← col_mul_eq_mulVec_col, col_apply] at h
+    rw [Units.val_mul, mem_closedBall_zero_iff]
+    exact h
   · -- the entry `(i, j)` of `(x_f g_f)⁻¹ Y` is integral, as the column `j` lies in `Λ_{V · g}`
-    convert (mem_lattice_iff _).1 (hY j).1 i using 1
-    simp [Matrix.mul_apply, mulVec, dotProduct, Matrix.col]
+    have h := (mem_lattice_iff _).1 (hY j).1 i
+    rw [← col_map, ← GeneralLinearGroup.val_map_apply, ← col_mul_eq_mulVec_col, col_apply] at h
+    rw [Units.val_mul, SetLike.mem_coe]
+    exact h
 
 /-! ### Short bases and Mahler's criterion -/
 
@@ -160,11 +162,8 @@ theorem exists_isCompact_forall_basis_exists_rationalPoints_mul_mem
     ((isCompact_univ_pi hball).matrix.mul (hS.image _).isCompact).prod
       ((FiniteAdeleRing.isCompact_integralAdeles (R := 𝓞 E) (K := E)).matrix.mul
         (hS.image _).isCompact)
-  let e (g : adelicUnitaryGroup E s) : Matrix ι ι (InfiniteAdeleRing E) × Matrix ι ι 𝔸ᶠ[E] :=
-    (((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 : Matrix ι ι (InfiniteAdeleRing E)),
-      ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 : Matrix ι ι 𝔸ᶠ[E]))
-  refine ⟨(e ⁻¹' (K₁ ×ˢ K₂))⁻¹,
-    ((adelicUnitaryGroup.isClosedEmbedding_matrix_prod s).isCompact_preimage hK).inv,
+  refine ⟨(adelicUnitaryGroup.toMatrixProd E s ⁻¹' (K₁ ×ˢ K₂))⁻¹,
+    ((adelicUnitaryGroup.isClosedEmbedding_toMatrixProd s).isCompact_preimage hK).inv,
     fun g b hb ↦ ?_⟩
   set W := MulOpposite.op g • V
   let Y : GL ι E := ⟨(Pi.basisFun E ι).toMatrix b, b.toMatrix (Pi.basisFun E ι),
@@ -182,7 +181,7 @@ theorem exists_isCompact_forall_basis_exists_rationalPoints_mul_mem
   refine ⟨V.rationalEmbedding ⟨_, hγ⟩, by rw [rationalPoints_def]; exact ⟨_, rfl⟩, ?_⟩
   obtain ⟨h₁, h₂⟩ :=
     coe_inv_rationalEmbedding_mul_mem V g (fun j ↦ by rw [hcol]; exact hb j) hγ
-  rw [Set.mem_inv, Set.mem_preimage, Set.mem_prod]
+  rw [Set.mem_inv, Set.mem_preimage, adelicUnitaryGroup.toMatrixProd_apply, Set.mem_prod]
   refine ⟨Set.mul_subset_mul_left ?_ h₁, Set.mul_subset_mul_left ?_ h₂⟩ <;>
   exact Set.singleton_subset_iff.2 (Set.mem_image_of_mem _ hTS)
 

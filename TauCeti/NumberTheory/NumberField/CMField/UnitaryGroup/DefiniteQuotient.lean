@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.TraceCoordinates
 public import TauCeti.Topology.Algebra.Group.FiniteType
@@ -14,7 +13,6 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.MahlerCriterion
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortBasis
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 import TauCeti.Topology.Algebra.GroupAction.Quotient
-import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 
 /-!
 # Compactness of definite quotients and finiteness of classes
@@ -107,7 +105,7 @@ theorem exists_isCompact_finiteRationalPoints_mul_eq_univ
   refine ⟨_, ⟨γ, hγ, rfl⟩, _, ⟨c, hc, rfl⟩, ?_⟩
   beta_reduce at hγc ⊢
   rw [← map_mul, hγc]
-  exact Subtype.ext (by rw [adelicUnitaryGroup.coe_finitePart, adelicUnitaryGroup.coe_ofFinite])
+  exact adelicUnitaryGroup.finitePart_ofFinite h
 
 /-- **Compactness of the definite quotient.** For a space `V` of signs `(1, …, 1)`, the coset space
 `G ⧸ Γ_V` is compact. -/
