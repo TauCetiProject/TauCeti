@@ -68,10 +68,15 @@ optimality of the constant `p / (p - 1)` in Doob's maximal inequality reduces.
 * `TauCeti.setLIntegral_Ioc_multHaar_ne_top`: for `θ > 0`, `1 ≤ p ≤ ∞` and an almost everywhere
   measurable `ψ`, the prefix integral `a(s) = ∫₀ˢ ψ(r) dr / r` is finite when
   `‖r ^ (-θ) ψ‖_{L^p(dr / r)}` is.
+* `TauCeti.setLIntegral_Ici_multHaar_ne_top`: likewise the tail integral
+  `b(s) = ∫ₛ^∞ ψ(r) dr / r`, `s > 0`, is finite when `‖r ^ θ ψ‖_{L^p(dr / r)}` is.
 * `TauCeti.lintegral_rpow_neg_mul_setLIntegral_Ioc_rpow_mul_le`: for `θ > 0`, `1 ≤ p < ∞` and an
   almost everywhere measurable `ψ`, Hölder's inequality and the prefix inequality bound
   `∫ (r ^ (-θ) a(r)) ^ (p - 1) r ^ (-θ) ψ(r) dr / r` by `θ ^ (1 - p)` times the `p`-th power of
   `‖r ^ (-θ) ψ‖_{L^p(dr / r)}`.
+* `TauCeti.lintegral_rpow_mul_setLIntegral_Ioc_mul_setLIntegral_Ici_rpow_le`: its form with a
+  power of a weighted tail integral as a third factor, through Hölder's inequality with three
+  factors and both Hardy inequalities.
 
 ## References
 
@@ -461,6 +466,31 @@ theorem setLIntegral_Ioc_multHaar_ne_top {θ : ℝ} {ψ : ℝ → ℝ≥0∞}
   simp only [hat, ENNReal.mul_top (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos ht0 _)).ne',
     lt_self_iff_false] at ht
 
+/-- The tail integrals `b(s) = ∫ₛ^∞ ψ(r) dr / r`, `s > 0`, are finite when
+`‖r ^ θ ψ‖_{L^p(dr / r)}` is, for `θ > 0` and `1 ≤ p ≤ ∞`. -/
+theorem setLIntegral_Ici_multHaar_ne_top {θ : ℝ} {ψ : ℝ → ℝ≥0∞}
+    (hψ : AEMeasurable ψ multHaar) (hθ : 0 < θ) {p : ℝ≥0∞} (hp : 1 ≤ p)
+    (hB : eLpNorm (fun r ↦ ENNReal.ofReal (r ^ θ) * ψ r) p multHaar ≠ ⊤) {s : ℝ} (hs : 0 < s) :
+    ∫⁻ r in Ici s, ψ r ∂multHaar ≠ ⊤ := by
+  -- By the tail Hardy inequality `r ↦ r ^ θ b(r)` is finite almost everywhere.
+  set b : ℝ → ℝ≥0∞ := fun s ↦ ∫⁻ r in Ici s, ψ r ∂multHaar
+  have hh_ae : ∀ᵐ t ∂multHaar, ENNReal.ofReal (t ^ θ) * b t < ⊤ :=
+    ae_lt_top_of_eLpNorm_ne_top (zero_lt_one.trans_le hp).ne'
+      ((eLpNorm_rpow_mul_setLIntegral_Ici_multHaar_le hθ hp hψ).trans_lt
+        (ENNReal.mul_lt_top ENNReal.ofReal_lt_top hB.lt_top)).ne
+  -- Some `t ∈ [s / 2, s]` has `t ^ θ b(t) < ⊤`, since that interval has positive mass; as `b` is
+  -- antitone, `b s ≤ b t < ⊤`.
+  have hpos : multHaar (Icc (s / 2) s) ≠ 0 := by
+    have hlog : Real.log (s / 2) < Real.log s := Real.log_lt_log (by linarith) (by linarith)
+    rw [multHaar_Icc (by linarith) (by linarith), Ne, ENNReal.ofReal_eq_zero, sub_nonpos]
+    linarith
+  obtain ⟨t, ht_mem, ht⟩ :=
+    Measure.exists_mem_of_measure_ne_zero_of_ae hpos (ae_restrict_of_ae hh_ae)
+  have ht0 : 0 < t := by linarith [ht_mem.1]
+  refine ne_top_of_le_ne_top (fun hbt ↦ ?_) (antitone_setLIntegral_Ici ψ ht_mem.2)
+  simp only [b, hbt, ENNReal.mul_top (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos ht0 _)).ne',
+    lt_self_iff_false] at ht
+
 /-- **Hölder and Hardy for prefix integrals.** For `θ > 0` and `1 ≤ p < ∞`, with
 `a(r) = ∫₀ʳ ψ(v) dv / v` and `A = ‖r ^ (-θ) ψ‖_{L^p(dr / r)}`,
 `∫ (r ^ (-θ) a(r)) ^ (p - 1) r ^ (-θ) ψ(r) dr / r ≤ (θ⁻¹ A) ^ (p - 1) A`. -/
@@ -481,5 +511,38 @@ theorem lintegral_rpow_neg_mul_setLIntegral_Ioc_rpow_mul_le {θ : ℝ} (hθ : 0 
   rw [ENNReal.ofReal_toReal hptop] at h1
   exact h1.trans (mul_le_mul_left (ENNReal.rpow_le_rpow
     (eLpNorm_rpow_neg_mul_setLIntegral_Ioc_multHaar_le hθ hp hψ) (by linarith)) _)
+
+/-- **Hölder and Hardy for a prefix and a tail integral.** For `θ, η > 0`, `1 ≤ p < ∞`,
+`1 ≤ q ≤ ∞`, `Q ≥ 1` and `γ ≥ 0` with `Q / p + γ / q = 1`, with `a(r) = ∫₀ʳ ψ(v) dv / v`,
+`b(r) = ∫ᵣ^∞ φ(v) dv / v`, `A = ‖r ^ (-θ) ψ‖_{L^p(dr / r)}` and `B = ‖r ^ η φ‖_{L^q(dr / r)}`,
+`∫ (r ^ (-θ) a(r)) ^ (Q - 1) r ^ (-θ) ψ(r) (r ^ η b(r)) ^ γ dr / r ≤
+(θ⁻¹ A) ^ (Q - 1) A (η⁻¹ B) ^ γ`. -/
+theorem lintegral_rpow_mul_setLIntegral_Ioc_mul_setLIntegral_Ici_rpow_le {θ η : ℝ} (hθ : 0 < θ)
+    (hη : 0 < η) {p q : ℝ≥0∞} (hp : 1 ≤ p) (hptop : p ≠ ⊤) (hq : 1 ≤ q) {ψ φ : ℝ → ℝ≥0∞}
+    (hψ : AEMeasurable ψ multHaar) (hφ : AEMeasurable φ multHaar) {Q γ : ℝ} (hQ : 1 ≤ Q)
+    (hγ : 0 ≤ γ) (hQγ : Q / p.toReal + γ * (q⁻¹).toReal = 1) :
+    ∫⁻ r, (ENNReal.ofReal (r ^ (-θ)) * ∫⁻ v in Ioc 0 r, ψ v ∂multHaar) ^ (Q - 1) *
+        (ENNReal.ofReal (r ^ (-θ)) * ψ r) *
+          (ENNReal.ofReal (r ^ η) * ∫⁻ v in Ici r, φ v ∂multHaar) ^ γ ∂multHaar ≤
+      (ENNReal.ofReal θ⁻¹ * eLpNorm (fun r ↦ ENNReal.ofReal (r ^ (-θ)) * ψ r) p multHaar) ^
+          (Q - 1) * eLpNorm (fun r ↦ ENNReal.ofReal (r ^ (-θ)) * ψ r) p multHaar *
+        (ENNReal.ofReal η⁻¹ * eLpNorm (fun r ↦ ENNReal.ofReal (r ^ η) * φ r) q multHaar) ^ γ := by
+  have hh : AEMeasurable (fun r ↦ ENNReal.ofReal (r ^ (-θ)) *
+      ∫⁻ v in Ioc 0 r, ψ v ∂multHaar) multHaar :=
+    ((measurable_id.pow_const _).ennreal_ofReal.mul
+      (monotone_setLIntegral_Ioc (μ := multHaar) ψ 0).measurable).aemeasurable
+  have hψ' : AEMeasurable (fun r ↦ ENNReal.ofReal (r ^ (-θ)) * ψ r) multHaar :=
+    (by fun_prop : Measurable fun r : ℝ ↦ ENNReal.ofReal (r ^ (-θ))).aemeasurable.mul hψ
+  have hw : AEMeasurable (fun r ↦ ENNReal.ofReal (r ^ η) * ∫⁻ v in Ici r, φ v ∂multHaar)
+      multHaar :=
+    ((measurable_id.pow_const _).ennreal_ofReal.mul
+      (antitone_setLIntegral_Ici (μ := multHaar) φ).measurable).aemeasurable
+  have hP : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le hp).ne' hptop
+  have h := lintegral_rpow_sub_one_mul_mul_rpow_le hh hψ' hw hQ hP hγ
+    (zero_lt_one.trans_le hq).ne' hQγ
+  rw [ENNReal.ofReal_toReal hptop] at h
+  exact h.trans (mul_le_mul' (mul_le_mul_left (ENNReal.rpow_le_rpow
+    (eLpNorm_rpow_neg_mul_setLIntegral_Ioc_multHaar_le hθ hp hψ) (by linarith)) _)
+    (ENNReal.rpow_le_rpow (eLpNorm_rpow_mul_setLIntegral_Ici_multHaar_le hη hq hφ) hγ))
 
 end TauCeti

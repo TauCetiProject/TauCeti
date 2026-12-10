@@ -63,6 +63,8 @@ expected products without any independence assumption.
   `∫⁻ k g ≤ (∫⁻ k ^ (1 - 1/p)⁻¹) ^ (1 - 1/p) * ‖g‖_p`.
 * `TauCeti.lintegral_rpow_sub_one_mul_le`: Hölder's inequality
   `∫⁻ h ^ (P - 1) φ ≤ ‖h‖_P ^ (P - 1) ‖φ‖_P` for `P ≥ 1`.
+* `TauCeti.lintegral_rpow_sub_one_mul_mul_rpow_le`: its form with a third factor,
+  `∫⁻ h ^ (Q - 1) φ w ^ γ ≤ ‖h‖_P ^ (Q - 1) ‖φ‖_P ‖w‖_q ^ γ` for `Q / P + γ / q = 1`.
 * `TauCeti.integral_rpow_mul_rpow_le`: Hölder's inequality `∫ f ^ p g ^ q ≤ (∫ f) ^ p (∫ g) ^ q`
   for nonnegative integrable real functions and exponents with `p + q = 1`.
 * `TauCeti.lintegral_ofReal_rpow_mul_eNorm_le`: Hölder's inequality for `w ^ (γ - 1) ‖g‖ₑ`.
@@ -218,6 +220,76 @@ theorem lintegral_rpow_sub_one_mul_le {h φ : β → ℝ≥0∞} (hh : AEMeasura
   rw [mul_comm, ← ENNReal.rpow_mul]
   congr 2
   field_simp
+
+/-- **Hölder's inequality for a power of an `L^P` function and a power of an `L^q` function.**
+For `Q ≥ 1`, `P > 0`, `γ ≥ 0` and `q ≠ 0` with `Q / P + γ / q = 1`,
+`∫⁻ h ^ (Q - 1) φ w ^ γ ≤ ‖h‖_P ^ (Q - 1) ‖φ‖_P ‖w‖_q ^ γ`. Without the factor `w ^ γ` (that is,
+for `Q = P`) this is `TauCeti.lintegral_rpow_sub_one_mul_le`. -/
+theorem lintegral_rpow_sub_one_mul_mul_rpow_le {h φ w : β → ℝ≥0∞} (hh : AEMeasurable h ν)
+    (hφ : AEMeasurable φ ν) (hw : AEMeasurable w ν) {Q P γ : ℝ} (hQ : 1 ≤ Q) (hP : 0 < P)
+    (hγ : 0 ≤ γ) {q : ℝ≥0∞} (hq : q ≠ 0) (hQP : Q / P + γ * (q⁻¹).toReal = 1) :
+    ∫⁻ y, h y ^ (Q - 1) * φ y * w y ^ γ ∂ν ≤
+      eLpNorm h (ENNReal.ofReal P) ν ^ (Q - 1) * eLpNorm φ (ENNReal.ofReal P) ν *
+        eLpNorm w q ν ^ γ := by
+  have hQ0 : 0 < Q := by linarith
+  rcases eq_or_ne q ⊤ with rfl | hqtop
+  · -- For `q = ∞` we have `Q = P`, and `w` is bounded by its essential supremum.
+    obtain rfl : Q = P := by
+      simp only [ENNReal.inv_top, ENNReal.toReal_zero, mul_zero, add_zero] at hQP
+      field_simp at hQP
+      linarith
+    calc ∫⁻ y, h y ^ (Q - 1) * φ y * w y ^ γ ∂ν
+        ≤ ∫⁻ y, h y ^ (Q - 1) * φ y * eLpNorm w ⊤ ν ^ γ ∂ν := by
+          refine lintegral_mono_ae ?_
+          filter_upwards [ae_le_eLpNormEssSup (f := w) (μ := ν)] with y hy
+          rw [eLpNorm_exponent_top hw.aestronglyMeasurable]
+          gcongr
+          simpa using hy
+      _ = (∫⁻ y, h y ^ (Q - 1) * φ y ∂ν) * eLpNorm w ⊤ ν ^ γ :=
+          lintegral_mul_const'' _ ((hh.pow_const _).mul hφ)
+      _ ≤ _ := by
+          gcongr
+          exact lintegral_rpow_sub_one_mul_le hh hφ hQ
+  -- For finite `q`, apply Hölder's inequality twice, with the weights `(Q / P, γ / q)` and
+  -- `((Q - 1) / Q, 1 / Q)`.
+  have hR : 0 < q.toReal := ENNReal.toReal_pos hq hqtop
+  set R := q.toReal
+  have hQP' : Q / P + γ / R = 1 := by rwa [ENNReal.toReal_inv, ← div_eq_mul_inv] at hQP
+  have hp0 : ENNReal.ofReal P ≠ 0 := (ENNReal.ofReal_pos.2 hP).ne'
+  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top hh.aestronglyMeasurable,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top hφ.aestronglyMeasurable,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hq hqtop hw.aestronglyMeasurable]
+  simp only [ENNReal.toReal_ofReal hP.le, eNorm_eq_self]
+  have hpt (y : β) : h y ^ (Q - 1) * φ y * w y ^ γ =
+      ((h y ^ P) ^ ((Q - 1) / Q) * (φ y ^ P) ^ (1 / Q)) ^ (Q / P) * (w y ^ R) ^ (γ / R) := by
+    rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity)]
+    simp only [← ENNReal.rpow_mul]
+    have e₁ : P * ((Q - 1) / Q) * (Q / P) = Q - 1 := by field_simp
+    have e₂ : P * (1 / Q) * (Q / P) = 1 := by field_simp
+    have e₃ : R * (γ / R) = γ := by field_simp
+    rw [e₁, e₂, e₃, ENNReal.rpow_one]
+  have hh' : AEMeasurable (fun y ↦ h y ^ P) ν := hh.pow_const P
+  have hφ' : AEMeasurable (fun y ↦ φ y ^ P) ν := hφ.pow_const P
+  calc ∫⁻ y, h y ^ (Q - 1) * φ y * w y ^ γ ∂ν
+      = ∫⁻ y, ((h y ^ P) ^ ((Q - 1) / Q) * (φ y ^ P) ^ (1 / Q)) ^ (Q / P) *
+          (w y ^ R) ^ (γ / R) ∂ν := lintegral_congr hpt
+    _ ≤ (∫⁻ y, (h y ^ P) ^ ((Q - 1) / Q) * (φ y ^ P) ^ (1 / Q) ∂ν) ^ (Q / P) *
+          (∫⁻ y, w y ^ R ∂ν) ^ (γ / R) :=
+        ENNReal.lintegral_mul_norm_pow_le ((hh'.pow_const _).mul (hφ'.pow_const _))
+          (hw.pow_const R) (by positivity) (by positivity) hQP'
+    _ ≤ ((∫⁻ y, h y ^ P ∂ν) ^ ((Q - 1) / Q) * (∫⁻ y, φ y ^ P ∂ν) ^ (1 / Q)) ^ (Q / P) *
+          (∫⁻ y, w y ^ R ∂ν) ^ (γ / R) := by
+        gcongr
+        exact ENNReal.lintegral_mul_norm_pow_le hh' hφ' (by
+          have : 0 ≤ Q - 1 := by linarith
+          positivity) (by positivity) (by field_simp; ring)
+    _ = _ := by
+        rw [ENNReal.mul_rpow_of_nonneg _ _ (by positivity)]
+        simp only [← ENNReal.rpow_mul]
+        have e₁ : (Q - 1) / Q * (Q / P) = 1 / P * (Q - 1) := by field_simp
+        have e₂ : 1 / Q * (Q / P) = 1 / P := by field_simp
+        have e₃ : γ / R = 1 / R * γ := by ring
+        rw [e₁, e₂, e₃]
 
 /-- **Hölder's inequality with weights summing to one.** For nonnegative integrable real functions
 `f` and `g` and exponents `p, q ≥ 0` with `p + q = 1`,

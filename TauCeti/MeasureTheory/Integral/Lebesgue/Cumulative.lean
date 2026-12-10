@@ -27,7 +27,9 @@ The increments of a cumulative lower integral are the integrals over half-open i
 
 Lower integrals over `(a, s]` are monotone in `s` (`TauCeti.monotone_setLIntegral_Ioc`), and
 right-continuous in `s` wherever they are finite somewhere to the right of `s`
-(`TauCeti.tendsto_setLIntegral_Ioc_nhdsGT`).
+(`TauCeti.tendsto_setLIntegral_Ioc_nhdsGT`). Lower integrals over `[s, ∞)` are antitone in `s`
+(`TauCeti.antitone_setLIntegral_Ici`) and tend to `0` as `s → ∞` once one of them is finite
+(`TauCeti.tendsto_setLIntegral_Ici_atTop`).
 -/
 
 public section
@@ -110,5 +112,28 @@ theorem tendsto_setLIntegral_Ioc_nhdsGT {ι : Type*} [LinearOrder ι] [Topologic
       withDensity_apply _ measurableSet_Ioc]
   simp only [← hν] at hf ⊢
   exact tendsto_measure_Iic_nhdsGT hf
+
+/-- Lower integrals `s ↦ ∫⁻ r in Ici s, f r ∂μ` over final segments are antitone in `s`. -/
+theorem antitone_setLIntegral_Ici {α : Type*} [MeasurableSpace α] [Preorder α] {μ : Measure α}
+    (f : α → ℝ≥0∞) : Antitone fun s ↦ ∫⁻ r in Ici s, f r ∂μ :=
+  fun _ _ hst ↦ lintegral_mono_set (Ici_subset_Ici.2 hst)
+
+/-- The lower integral over `[s, ∞)` tends to `0` as `s → ∞`, provided it is finite for some `s`.
+Measurability of the integrand is not required. -/
+theorem tendsto_setLIntegral_Ici_atTop {ι : Type*} [LinearOrder ι] [NoMaxOrder ι]
+    [TopologicalSpace ι] [OrderClosedTopology ι] [MeasurableSpace ι] [OpensMeasurableSpace ι]
+    [IsCountablyGenerated (atTop : Filter ι)] (μ : Measure ι) (f : ι → ℝ≥0∞)
+    (hf : ∃ s, ∫⁻ r in Ici s, f r ∂μ ≠ ∞) :
+    Tendsto (fun s ↦ ∫⁻ r in Ici s, f r ∂μ) atTop (𝓝 0) := by
+  -- The integral over `[s, ∞)` is the mass of `[s, ∞)` for `f μ`, and these sets decrease to `∅`.
+  have hν (s : ι) : μ.withDensity f (Ici s) = ∫⁻ r in Ici s, f r ∂μ :=
+    withDensity_apply _ measurableSet_Ici
+  simp only [← hν] at hf ⊢
+  have hempty : (⋂ s : ι, Ici s) = ∅ :=
+    eq_empty_of_forall_notMem fun x hx ↦ by
+      obtain ⟨y, hy⟩ := exists_gt x
+      exact hy.not_ge (mem_iInter.1 hx y)
+  simpa [Function.comp_def, hempty] using tendsto_measure_iInter_atTop
+    (fun s ↦ measurableSet_Ici.nullMeasurableSet) (fun _ _ hst ↦ Ici_subset_Ici.2 hst) hf
 
 end TauCeti
