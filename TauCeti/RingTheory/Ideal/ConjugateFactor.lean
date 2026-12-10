@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Ideal.Maps
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Radical
 
 /-!
@@ -16,8 +17,6 @@ conjugation-invariant ideal `J`, then the primes of `J` split into those contain
 and those containing its conjugate. The corresponding factor supported on the first set
 can be computed as `J + (b^n)` for any sufficiently large `n`. This construction does
 not require prime factorization of ideals.
-
-If `L ⊔ B = ⊤` and `B * C ≤ L`, then `C ≤ L` (`Ideal.le_of_sup_eq_top_of_mul_le`).
 -/
 
 public section
@@ -25,12 +24,6 @@ public section
 namespace Ideal
 
 variable {R : Type*} [CommSemiring R]
-
-/-- If `L` and `B` are comaximal and `B * C ≤ L`, then `C ≤ L`. -/
-theorem le_of_sup_eq_top_of_mul_le {L B C : Ideal R} (h : L ⊔ B = ⊤) (hBC : B * C ≤ L) :
-    C ≤ L := by
-  rw [← sup_eq_left, ← sup_mul_eq_of_coprime_left (K := C) h]
-  exact sup_eq_left.mpr hBC
 
 /-- An invariant ideal is the product of a unique factor supported at its primes
 containing `b` and that factor's image under `e`, provided `b` and `e b` are coprime
@@ -69,10 +62,10 @@ theorem existsUnique_conjugate_factor (J : Ideal R) (e : R →+* R)
       ⟨fun h ↦ hP.mem_of_pow_mem _ h, fun h ↦ P.pow_mem_of_mem h _ n.succ_pos⟩
   · intro I hI
     -- The image is supported on primes containing `e b`, by pulling a prime back along `e`.
-    have hIB : I.map e ⊔ B = ⊤ := sup_span_pow_eq_top_of_forall_prime hb.symm
+    have hIB : I.map e ⊔ B = ⊤ := sup_span_singleton_pow_eq_top_of_forall_prime hb.symm
       (fun P hP hmap ↦ ((hI.2 (P.comap e) (hP.comap e)).mp (map_le_iff_le_comap.mp hmap)).2) _
     have hIC : I ⊔ C = ⊤ :=
-      sup_span_pow_eq_top_of_forall_prime hb (fun P hP hIP ↦ ((hI.2 P hP).mp hIP).2) _
+      sup_span_singleton_pow_eq_top_of_forall_prime hb (fun P hP hIP ↦ ((hI.2 P hP).mp hIP).2) _
     have hBI : B ≤ I := le_of_sup_eq_top_of_mul_le hIC
       ((mul_comm C B).le.trans (hprod.trans (hI.1 ▸ mul_le_left)))
     rw [← hI.1, mul_comm I, mul_sup_eq_of_coprime_left hIB, sup_eq_left.mpr hBI]

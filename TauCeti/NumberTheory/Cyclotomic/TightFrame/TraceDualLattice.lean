@@ -75,7 +75,7 @@ theorem mul_traceDual_mem_inv_conjugate_factor (pb : PowerBasis K E) {n j : ℕ}
     rw [coeIdeal_differentIdeal (𝓞 K) K E (𝓞 E), inv_inv]
   rw [hcodiff, ← FractionalIdeal.mem_coeToSubmodule, FractionalIdeal.coeToSubmodule_dual_one]
   rw [← Submodule.restrictScalars_mem (𝓞 K), Submodule.traceDual_span_of_basis (𝓞 K) _ pb.basis
-    (hζ.span_range_powerBasis_eq_one_of_coprime_discr pb hdiscr).symm]
+    (pb.span_range_basis_eq_one_of_isPrimitiveRoot_gen hζ hdiscr).symm]
   exact Submodule.subset_span (Set.mem_range_self i)
 
 end PowerBasis

@@ -42,8 +42,8 @@ hypothesis.
   radical.
 * `Ideal.isRadical_span_singleton_mul`: in a domain, the ideal of a product of two non-associated
   primes is radical.
-* `Ideal.sup_span_pow_eq_top_of_forall_prime`: if `x, y` are coprime and every prime containing
-  `L` contains `x`, then `L ⊔ (y ^ k) = ⊤`.
+* `Ideal.sup_span_singleton_pow_eq_top_of_forall_prime`: if `x, y` are coprime and every prime
+  containing `L` contains `x`, then `L ⊔ (y ^ k) = ⊤`.
 * `RingHom.squarefree_generator_ker`, `RingHom.isRadical_ker_of_map_squarefree_eq_zero`, and
   `RingHom.map_eq_zero_of_map_pow_eq_zero_of_squarefree`: kernel radicality and power-vanishing
   for ring homomorphisms with principal kernel.
@@ -113,7 +113,7 @@ theorem isRadical_span_singleton_mul [IsDomain R] {p q : R} (hp : Prime p) (hq :
 
 /-- If `x` and `y` are coprime and every prime containing `L` contains `x`, then `L` is comaximal
 with every power of `y`. -/
-theorem sup_span_pow_eq_top_of_forall_prime {L : Ideal R} {x y : R} (hxy : IsCoprime x y)
+theorem sup_span_singleton_pow_eq_top_of_forall_prime {L : Ideal R} {x y : R} (hxy : IsCoprime x y)
     (hs : ∀ P : Ideal R, P.IsPrime → L ≤ P → x ∈ P) (k : ℕ) : L ⊔ span {y ^ k} = ⊤ :=
   (coprime_of_no_prime_ge fun P hLP hp hP ↦ by
     have := hP

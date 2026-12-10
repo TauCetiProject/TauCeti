@@ -37,6 +37,7 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
 * `Ideal.eq_one_of_mul_eq_one`: a two-sided left factor of the unit ideal is the unit ideal.
   Over a commutative semiring, this implies that the divisor antidiagonal of the unit ideal
   is a singleton.
+* `Ideal.le_of_sup_eq_top_of_mul_le`: if `L ⊔ B = ⊤` and `B * C ≤ L`, then `C ≤ L`.
 * `Ideal.exists_pow_le_pow` and `Ideal.exists_pow_le_trans`: power cofinality of left ideals
   passes to arbitrary powers and is transitive.
 * `Ideal.toAddSubgroup_mul_eq_closure_mul`: additive generators of a product of ideals.
@@ -270,6 +271,13 @@ theorem mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd {S : Type*} [Comm
 theorem mem_span_natCast_pow_smul_top_iff {S : Type*} [CommSemiring S] [Algebra R S] (p n : ℕ)
     (x : S) : x ∈ (span {(p : R)} ^ n • ⊤ : Submodule R S) ↔ (p : S) ^ n ∣ x := by
   rw [mem_span_singleton_pow_smul_top_iff_algebraMap_pow_dvd, map_natCast]
+
+
+/-- If `L` and `B` are comaximal and `B * C ≤ L`, then `C ≤ L`. -/
+theorem le_of_sup_eq_top_of_mul_le {L B C : Ideal R} (h : L ⊔ B = ⊤) (hBC : B * C ≤ L) :
+    C ≤ L := by
+  rw [← sup_eq_left, ← sup_mul_eq_of_coprime_left (K := C) h]
+  exact sup_eq_left.mpr hBC
 
 end CommSemiring
 

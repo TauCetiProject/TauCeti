@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.DedekindDomain.Factorization
 public import Mathlib.RingTheory.FractionalIdeal.Inverse
 import TauCeti.RingTheory.Coprime.Lemmas
 import TauCeti.RingTheory.Ideal.ConjugateFactor
+import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Radical
 
 /-!
@@ -69,8 +70,10 @@ theorem conjugate_factor_inv_eq {R : Type*} [CommRing R] [IsDedekindDomain R]
     (I : FractionalIdeal R⁰ K)⁻¹ =
       1 + FractionalIdeal.spanSingleton R⁰ (algebraMap R K ((e b) ^ j)) *
         (J : FractionalIdeal R⁰ K)⁻¹ := by
-  have hcop : I ⊔ span {(e b) ^ j} = ⊤ := sup_span_pow_eq_top_of_forall_prime hb hsupport j
-  have hcop' : I.map e ⊔ span {b ^ j} = ⊤ := sup_span_pow_eq_top_of_forall_prime hb.symm
+  have hcop : I ⊔ span {(e b) ^ j} = ⊤ :=
+    sup_span_singleton_pow_eq_top_of_forall_prime hb hsupport j
+  have hcop' : I.map e ⊔ span {b ^ j} = ⊤ :=
+    sup_span_singleton_pow_eq_top_of_forall_prime hb.symm
     (fun P hP hIP ↦ hsupport (P.comap e) (hP.comap e) (map_le_iff_le_comap.mp hIP)) j
   have hin : (e b) ^ j ∈ I.map e := by
     refine (span_singleton_le_iff_mem _).mp (le_of_sup_eq_top_of_mul_le hcop' ?_)
