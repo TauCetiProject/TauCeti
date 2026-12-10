@@ -34,7 +34,8 @@ distribution have truncations that are the same distribution
 lies in every `Hʳ`, with `‖P_N u‖_{Hʳ} ≤ ⟨N⟩ ^ (r - s) ‖u‖_{Hˢ}` for `r ≥ s`
 (`BesselPotentialSpace.norm_truncationCLM_apply_le`). For `r ≤ s` the frequencies `‖ξ‖ > N` of
 `u ∈ Hˢ` have `Hʳ` norm at most `⟨N⟩ ^ (r - s) ‖u‖_{Hˢ}`
-(`BesselPotentialSpace.norm_inclusion_sub_truncationCLM_le`), and `P_N u → u` in `Hˢ`
+(`BesselPotentialSpace.norm_inclusion_sub_truncationCLM_le`), the frequencies `‖ξ‖ > N` of nearby
+elements are close (`BesselPotentialSpace.norm_sub_truncationCLM_le`), and `P_N u → u` in `Hˢ`
 (`BesselPotentialSpace.tendsto_truncationCLM_self`). Above the Sobolev threshold the lift
 `P_N u ∈ Hʳ` of a band-limited `u` has the continuous representative of `u`
 (`BesselPotentialSpace.toZeroAtInfty_truncationCLM_of_eq`). On `Hˢ`, `P_N` is an orthogonal
@@ -369,6 +370,18 @@ theorem norm_inclusion_sub_truncationCLM_le (h : r ≤ s) {N : ℝ} (hN : 0 ≤ 
     have hξN : N ≤ ‖ξ‖ := (by simpa using hξ : N < ‖ξ‖).le
     exact Real.rpow_le_rpow_of_nonpos (by positivity)
       (by nlinarith [pow_le_pow_left₀ hN hξN 2]) (by linarith)
+
+/-- The high frequencies of nearby elements are close:
+`‖u' - P_N u'‖_{Hˢ} ≤ ‖u - P_N u‖_{Hˢ} + 2 ‖u' - u‖_{Hˢ}`. -/
+theorem norm_sub_truncationCLM_le (N : ℝ) (u u' : H^{s}(E, F)) :
+    ‖u' - truncationCLM N s s u'‖ ≤ ‖u - truncationCLM N s s u‖ + 2 * ‖u' - u‖ := by
+  have h : u' - truncationCLM N s s u' =
+      (u - truncationCLM N s s u) + ((u' - u) - truncationCLM N s s (u' - u)) := by
+    rw [map_sub]
+    abel
+  rw [h]
+  refine (norm_add_le _ _).trans (add_le_add le_rfl ((norm_sub_le _ _).trans ?_))
+  linarith [norm_truncationCLM_apply_le_of_le (le_refl s) N (u' - u)]
 
 /-- **The truncation converges to the identity** on `Hˢ` as `N → ∞` along the integers. -/
 theorem tendsto_truncationCLM_self (u : H^{s}(E, F)) :

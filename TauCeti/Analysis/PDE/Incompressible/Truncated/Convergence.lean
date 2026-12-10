@@ -72,16 +72,6 @@ open BesselPotentialSpace
 
 local notation "E_ℂ" => WithLp 2 (Complexification E)
 
-/-- The interpolation inequality `‖e‖_{H^{s-1}} ≤ ‖e‖_{L²}^{1/s} ‖e‖_{Hˢ}^{(s-1)/s}`, `s ≥ 1`. -/
-private theorem norm_inclusion_sub_one_le (hs : 1 ≤ s) (e : H^{s}(E, E_ℂ)) :
-    ‖inclusion (by linarith : s - 1 ≤ s) e‖ ≤
-      ‖inclusion (by linarith : (0 : ℝ) ≤ s) e‖ ^ (1 / s) * ‖e‖ ^ ((s - 1) / s) := by
-  have hs0 : 0 < s := by linarith
-  have h := norm_inclusion_le_norm_inclusion_rpow_mul_norm_rpow (r := 0) (t := s - 1)
-    (θ := (s - 1) / s) (by linarith) (by linarith)
-    ⟨div_nonneg (by linarith) hs0.le, (div_le_one hs0).2 (by linarith)⟩ (by field_simp; ring) e
-  rwa [show 1 - (s - 1) / s = 1 / s by field_simp; ring] at h
-
 /-- **`Hˢ` stability of truncated solutions, after Bona–Smith.** Let `s > d / 2 + 1`. There is
 `C ≥ 0` such that for `ν ≥ 0` and solutions `x, y` on `[0, T]` of the truncated equations at the
 same level `N` with `‖x‖_{Hˢ}, ‖y‖_{Hˢ} ≤ R` and `‖P_N y(0)‖_{H^{s+1}} ≤ L`, on `[0, T]`
@@ -175,7 +165,8 @@ private theorem norm_sub_le_rpow_of_le (h0 : 0 ≤ s) {n n' : ℝ} (hnn : n ≤ 
   have h := norm_inclusion_le_norm_inclusion_rpow_mul_norm_rpow (r := 0) (t := s) (s := s + 1)
     (θ := s / (s + 1)) h0 (by linarith)
     ⟨div_nonneg h0 hs1.le, (div_le_one hs1).2 (by linarith)⟩ (by field_simp; ring) z
-  rw [hz, hz0, show 1 - s / (s + 1) = 1 / (s + 1) by field_simp; ring] at h
+  have hθ : 1 - s / (s + 1) = 1 / (s + 1) := by field_simp; ring
+  rw [hz, hz0, hθ] at h
   exact h.trans (mul_le_mul_of_nonneg_left
     (Real.rpow_le_rpow (norm_nonneg _) hzn (div_nonneg h0 hs1.le)) (by positivity))
 
@@ -193,7 +184,10 @@ private theorem norm_truncationCLM_sub_truncationCLM_convectiveCLM_le
   have hs0 : (finrank ℝ E : ℝ) < 2 * s := by linarith
   have h0 : 0 ≤ s := nonneg_of_finrank_lt_two_mul hs0
   rw [sub_self, abs_zero, zero_mul, add_zero]
-  refine (norm_truncationCLM_sub_truncationCLM_le h0 hn hnn _).trans
+  have h₁ := norm_truncationCLM_sub_truncationCLM_le h0 hn hnn
+    (lerayProjectionCLM s (convectiveCLM hs0 x (truncationCLM n (s + 1) s x)))
+  rw [zero_sub] at h₁
+  refine h₁.trans
     (mul_le_mul_of_nonneg_left ((norm_lerayProjectionCLM_apply_le _).trans
       (((convectiveCLM hs0).le_opNorm₂ _ _).trans ?_)) (by positivity))
   exact mul_le_mul (mul_le_mul_of_nonneg_left hR (convectiveCLM hs0).opNorm_nonneg) hK
@@ -278,8 +272,8 @@ theorem exists_norm_sub_le_rpow_of_isTruncatedNavierStokesSolution_of_le
 /-- `((a^{-s/2} X)^{1/s} Z) (a^{1/2} Y) = X^{1/s} Z Y` for `a > 0`, `X ≥ 0` and `s > 0`. -/
 private theorem rpow_mul_mul_rpow_cancel {a X Y Z : ℝ} (ha : 0 < a) (hX : 0 ≤ X) (hs : 0 < s) :
     (a ^ (-s / 2) * X) ^ (1 / s) * Z * (a ^ (1 / 2 : ℝ) * Y) = X ^ (1 / s) * Z * Y := by
-  rw [Real.mul_rpow (Real.rpow_nonneg ha.le _) hX, ← Real.rpow_mul ha.le,
-    show -s / 2 * (1 / s) = -(1 / 2) by field_simp, Real.rpow_neg ha.le]
+  have he : -s / 2 * (1 / s) = -(1 / 2) := by field_simp
+  rw [Real.mul_rpow (Real.rpow_nonneg ha.le _) hX, ← Real.rpow_mul ha.le, he, Real.rpow_neg ha.le]
   have h : a ^ (1 / 2 : ℝ) ≠ 0 := (Real.rpow_pos_of_pos ha _).ne'
   calc _ = X ^ (1 / s) * Z * Y * ((a ^ (1 / 2 : ℝ))⁻¹ * a ^ (1 / 2 : ℝ)) := by ring
     _ = _ := by rw [inv_mul_cancel₀ h, mul_one]
@@ -314,11 +308,11 @@ theorem exists_norm_sub_le_of_isTruncatedNavierStokesSolution_truncationCLM
   have ha : 0 < 1 + m ^ 2 := by positivity
   have hL : ‖truncationCLM n (s + 1) s (y 0)‖ ≤ (1 + m ^ 2) ^ (1 / 2 : ℝ) * ‖b‖ := by
     have h₁ := norm_truncationCLM_apply_le (r := s + 1) (by linarith) m b
-    rwa [show (s + 1 - s) / 2 = 1 / 2 by ring, ← truncationCLM_truncationCLM_of_le hmn, ← hy0]
-      at h₁
+    rwa [add_sub_cancel_left, ← truncationCLM_truncationCLM_of_le hmn, ← hy0] at h₁
   have hK : ‖inclusion h0 (x 0 - y 0)‖ ≤ (1 + m ^ 2) ^ (-s / 2) * δ := by
-    rw [hx0, hy0]
-    exact norm_inclusion_truncationCLM_sub_truncationCLM_le h0 hm hmn b
+    have h₁ := norm_inclusion_truncationCLM_sub_truncationCLM_le h0 hm hmn b
+    rw [zero_sub] at h₁
+    rwa [hx0, hy0]
   have hd : ‖x 0 - y 0‖ ≤ δ := by
     rw [hx0, hy0, ← truncationCLM_truncationCLM_of_le (r := s) (s := s) hmn b, ← map_sub]
     exact norm_truncationCLM_apply_le_of_le (le_refl s) n _
@@ -426,7 +420,7 @@ theorem uniformCauchySeqOn_of_isTruncatedNavierStokesSolution
   set L := (1 + (m₀ : ℝ) ^ 2) ^ (1 / 2 : ℝ) * ‖b‖
   have hL (n : ℕ) (hn : m₀ ≤ n) : ‖truncationCLM n (s + 1) s (v n m₀ 0)‖ ≤ L := by
     have h₁ := norm_truncationCLM_apply_le (r := s + 1) (by linarith) (m₀ : ℝ) b
-    rwa [show (s + 1 - s) / 2 = 1 / 2 by ring, ← truncationCLM_truncationCLM_of_le
+    rwa [add_sub_cancel_left, ← truncationCLM_truncationCLM_of_le
       (by exact_mod_cast hn : (m₀ : ℝ) ≤ n), ← hv0 n m₀ hn] at h₁
   obtain ⟨N₁, hN₁⟩ := eventually_atTop.1 ((tendsto_rpow_neg_mul_rpow hpos
     (CB * (2 * ‖b‖) * L * T * Real.exp (CB * (2 * ‖b‖) * T))
@@ -468,17 +462,6 @@ private theorem exists_pos_bonaSmith_bound_lt (hs : 0 < s) (C T e Q B : ℝ) {ε
   obtain ⟨η, hη, hηε⟩ := Metric.eventually_nhds_iff.1 (h.eventually (gt_mem_nhds hε))
   exact ⟨η, hη, fun δ hδ hδη ↦ hηε (by rwa [Real.dist_eq, sub_zero, abs_of_nonneg hδ])⟩
 
-/-- The high frequencies of nearby fields are close. -/
-private theorem norm_sub_truncationCLM_le (m : ℝ) (b b' : H^{s}(E, E_ℂ)) :
-    ‖b' - truncationCLM m s s b'‖ ≤ ‖b - truncationCLM m s s b‖ + 2 * ‖b' - b‖ := by
-  have h : b' - truncationCLM m s s b' =
-      (b - truncationCLM m s s b) + ((b' - b) - truncationCLM m s s (b' - b)) := by
-    rw [map_sub]
-    abel
-  rw [h]
-  refine (norm_add_le _ _).trans (add_le_add le_rfl ((norm_sub_le _ _).trans ?_))
-  linarith [norm_truncationCLM_apply_le_of_le (le_refl s) m (b' - b)]
-
 /-- The middle term of the continuity estimate: solutions at the same level with the smoother
 data `P_m b'` and `P_m b`. -/
 private theorem norm_sub_lt_of_bonaSmith (hs : (finrank ℝ E : ℝ) + 2 < 2 * s) {CL : ℝ}
@@ -511,8 +494,7 @@ private theorem norm_sub_lt_of_bonaSmith (hs : (finrank ℝ E : ℝ) + 2 < 2 * s
   have hmn : (m : ℝ) ≤ n := by exact_mod_cast hn
   have hLb : ‖truncationCLM n (s + 1) s (v n m 0)‖ ≤ (1 + (m : ℝ) ^ 2) ^ (1 / 2 : ℝ) * ‖b‖ := by
     have h₁ := norm_truncationCLM_apply_le (r := s + 1) (by linarith) (m : ℝ) b
-    rwa [show (s + 1 - s) / 2 = 1 / 2 by ring, ← truncationCLM_truncationCLM_of_le hmn,
-      ← hv0 n m hn] at h₁
+    rwa [add_sub_cancel_left, ← truncationCLM_truncationCLM_of_le hmn, ← hv0 n m hn] at h₁
   have hd : v' n m 0 - v n m 0 = truncationCLM m s s (b' - b) := by
     rw [hv0 n m hn, hv0' n m hn, map_sub]
   have hd₁ : ‖v' n m 0 - v n m 0‖ ≤ ‖b' - b‖ := by

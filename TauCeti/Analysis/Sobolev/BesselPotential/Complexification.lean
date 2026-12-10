@@ -64,7 +64,9 @@ real inner product `Re ⟪·, ·⟫` (`BesselPotentialSpace.re_inner_complexReal
 complex-linear map commuting with conjugation commutes with it
 (`BesselPotentialSpace.map_complexRealPartCLM`). Above the Sobolev threshold a field fixed by
 conjugation has a real continuous representative
-(`BesselPotentialSpace.toZeroAtInfty_eq_complexificationOfReal_of_complexConjCLM_eq`).
+(`BesselPotentialSpace.toZeroAtInfty_eq_complexificationOfReal_of_complexConjCLM_eq`), and
+conversely a field with a real continuous representative is fixed by conjugation
+(`BesselPotentialSpace.complexConjCLM_eq_self_of_toZeroAtInfty_eq`).
 -/
 
 public section
@@ -440,6 +442,16 @@ theorem toZeroAtInfty_eq_complexificationOfReal_of_complexConjCLM_eq (hs : finra
       complexificationOfRealₗᵢ X (complexificationReCLM X (toZeroAtInfty hs u x)) :=
   (complexificationOfRealₗᵢ_complexificationReCLM_of_complexificationConj_eq
     (by rw [← toZeroAtInfty_complexConjCLM, hu])).symm
+
+/-- **A real field is fixed by conjugation**: if the continuous representative of `u ∈ Hˢ`,
+`s > d / 2`, is the complexification of a real field, then `ū = u`. This is the converse of
+`BesselPotentialSpace.toZeroAtInfty_eq_complexificationOfReal_of_complexConjCLM_eq`. -/
+theorem complexConjCLM_eq_self_of_toZeroAtInfty_eq (hs : finrank ℝ E < 2 * s)
+    {u : H^{s}(E, X_ℂ)} (hu : ∀ x, toZeroAtInfty hs u x = complexificationOfRealₗᵢ X (U x)) :
+    complexConjCLM X s u = u := by
+  refine toZeroAtInfty_injective (hs := hs) (ZeroAtInftyContinuousMap.ext fun x ↦ ?_)
+  rw [toZeroAtInfty_complexConjCLM, hu, complexificationOfRealₗᵢ_apply]
+  exact complexificationConj_toLp_ofReal (U x)
 
 end Conj
 

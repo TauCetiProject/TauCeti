@@ -9,9 +9,13 @@ public import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Complex
 public import TauCeti.Analysis.Sobolev.BesselPotential.Complexification
 public import TauCeti.Analysis.Sobolev.BesselPotential.FourierOperatorMultiplier
 public import TauCeti.Analysis.Sobolev.BesselPotential.FourierTruncation
+import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.PDE.Incompressible.HelmholtzWeyl
 import TauCeti.Analysis.PDE.Incompressible.LerayProjection.Basic
 import TauCeti.Analysis.PDE.Incompressible.Solenoidal
+import TauCeti.Analysis.Sobolev.WeakDeriv.ContinuousRepresentative
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
+import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 
 /-!
 # The Leray projection on the Bessel-potential spaces `Hˢ`
@@ -54,7 +58,12 @@ projection of a real square integrable field, in any `Hˢ` containing it, is the
   `BesselPotentialSpace.lerayProjectionCLM_complexConjCLM`: `ℙ` commutes with the Fourier
   truncations and with conjugation, so it maps real fields to real fields.
 * `BesselPotentialSpace.trace_fderiv_eq_zero_of_lerayProjectionCLM_eq_self`: for
-  `s > d / 2 + 1`, the real continuous representative of a field fixed by `ℙ` is divergence-free.
+  `s > d / 2 + 1`, the real continuous representative of a field fixed by `ℙ` is divergence-free,
+  and conversely (`BesselPotentialSpace.lerayProjectionCLM_eq_self_of_trace_fderiv_eq_zero`) a
+  field with a real divergence-free continuous representative is fixed by `ℙ`.
+* `BesselPotentialSpace.exists_toZeroAtInfty_lerayProjectionCLM_eq`: **the pressure**. For
+  `r > d / 2`, the continuous representative of `ℙy` for a real field `y = G ∈ Hʳ` is `G + ∇p`
+  for a differentiable `p`, by the Helmholtz–Weyl decomposition of `L²`.
 
 ## References
 
@@ -70,7 +79,7 @@ noncomputable section
 
 open MeasureTheory Module WithLp
 open FourierTransform
-open scoped ENNReal InnerProductSpace
+open scoped ENNReal Gradient InnerProductSpace SchwartzMap
 
 namespace BesselPotentialSpace
 
@@ -268,5 +277,117 @@ theorem trace_fderiv_eq_zero_of_lerayProjectionCLM_eq_self
     filter_upwards [hU2.coeFn_toLp] with y hy
     rw [hy]
   exact hU.contDiffOn.isSolenoidalOn_iff.1 hweak x (by simp)
+
+/-! ### Real fields: the converse and the pressure -/
+
+/-- The distribution of a field of `Hʳ` with real continuous representative `G` is the
+complexification of the `L²` class of `G`. -/
+private theorem toDistr_eq_compLpₗᵢ {r : ℝ} (hr : (finrank ℝ E : ℝ) < 2 * r)
+    {y : H^{r}(E, E_ℂ)} {G : E → E}
+    (hy : ∀ x, toZeroAtInfty hr y x = complexificationOfRealₗᵢ E (G x)) :
+    y.toDistr = (complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume
+      ((memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hr hy).toLp G) := by
+  have hG2 := memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hr hy
+  rw [← toTemperedDistribution_inclusionLp (nonneg_of_finrank_lt_two_mul hr),
+    inclusionLp_eq_compLp_toLp_of_toZeroAtInfty_eq_complexificationOfReal hr hy]
+  congr 1
+  refine Lp.ext ?_
+  filter_upwards [(complexificationOfRealₗᵢ E).toContinuousLinearMap.coeFn_compLp
+      (hG2.toLp G), LinearIsometry.coeFn_compLpₗᵢ (complexificationOfRealₗᵢ E) (hG2.toLp G)]
+    with x h₁ h₂
+  rw [h₁, h₂]
+  rfl
+
+/-- The `L²` Leray projection of the real field `G` of `y` is the real field of `ℙy`. -/
+private theorem ae_eq_of_lerayProjectionCLM {r : ℝ} (hr : (finrank ℝ E : ℝ) < 2 * r)
+    {y : H^{r}(E, E_ℂ)} {G Q : E → E}
+    (hy : ∀ x, toZeroAtInfty hr y x = complexificationOfRealₗᵢ E (G x))
+    (hQ : ∀ x, toZeroAtInfty hr (lerayProjectionCLM r y) x = complexificationOfRealₗᵢ E (Q x)) :
+    ⇑(lerayProjection volume
+      ((memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hr hy).toLp G)) =ᵐ[volume] Q := by
+  have hG2 := memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hr hy
+  have hQ2 := memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hr hQ
+  have hy' := toDistr_eq_compLpₗᵢ hr hy
+  have h₁ : (((complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume
+      (lerayProjection volume (hG2.toLp G)) : Lp E_ℂ 2 (volume : Measure E)) : 𝓢'(E, E_ℂ)) =
+      ((complexificationOfRealₗᵢ E).toContinuousLinearMap.compLp (hQ2.toLp Q) :
+        Lp E_ℂ 2 (volume : Measure E)) := by
+    rw [← toDistr_lerayProjectionCLM_eq_compLpₗᵢ_lerayProjection hy',
+      ← inclusionLp_eq_compLp_toLp_of_toZeroAtInfty_eq_complexificationOfReal hr hQ,
+      toTemperedDistribution_inclusionLp]
+  rw [Lp.toTemperedDistribution_eq_toTemperedDistribution_iff] at h₁
+  filter_upwards [h₁, LinearIsometry.coeFn_compLpₗᵢ (complexificationOfRealₗᵢ E)
+      (lerayProjection volume (hG2.toLp G)),
+    (complexificationOfRealₗᵢ E).toContinuousLinearMap.coeFn_compLp (hQ2.toLp Q),
+    hQ2.coeFn_toLp] with x h₂ h₃ h₄ h₅
+  rw [h₃, h₄, h₅] at h₂
+  exact (complexificationOfRealₗᵢ E).injective h₂
+
+/-- **The pressure.** For `r > d / 2` and a field `y ∈ Hʳ` whose continuous representative is the
+complexification of a real field `G`, the continuous representative of the Leray projection `ℙy`
+is the complexification of `G + ∇p` for a differentiable `p : E → ℝ`. This is the Helmholtz–Weyl
+decomposition `G = ℙG - ∇p` of `L²`, where `∇p = ℙG - G` is continuous. -/
+theorem exists_toZeroAtInfty_lerayProjectionCLM_eq {r : ℝ} (hr : (finrank ℝ E : ℝ) < 2 * r)
+    {y : H^{r}(E, E_ℂ)} {G : E → E}
+    (hy : ∀ x, toZeroAtInfty hr y x = complexificationOfRealₗᵢ E (G x)) :
+    ∃ p : E → ℝ, Differentiable ℝ p ∧ ∀ x, toZeroAtInfty hr (lerayProjectionCLM r y) x =
+      complexificationOfRealₗᵢ E (G x + ∇ p x) := by
+  have hPc : complexConjCLM E r (lerayProjectionCLM r y) = lerayProjectionCLM r y := by
+    rw [← lerayProjectionCLM_complexConjCLM, complexConjCLM_eq_self_of_toZeroAtInfty_eq hr hy]
+  set Q : E → E := fun x ↦ complexificationReCLM E (toZeroAtInfty hr (lerayProjectionCLM r y) x)
+  have hQ : ∀ x, toZeroAtInfty hr (lerayProjectionCLM r y) x = complexificationOfRealₗᵢ E (Q x) :=
+    toZeroAtInfty_eq_complexificationOfReal_of_complexConjCLM_eq hr hPc
+  have hG2 := memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hr hy
+  have hGc : Continuous G := by
+    have h : G = fun x ↦ complexificationReCLM E (toZeroAtInfty hr y x) :=
+      funext fun x ↦ by rw [hy, complexificationReCLM_complexificationOfRealₗᵢ]
+    rw [h]
+    exact (complexificationReCLM E).continuous.comp (toZeroAtInfty hr y).continuous
+  have hQc : Continuous Q :=
+    (complexificationReCLM E).continuous.comp (toZeroAtInfty hr _).continuous
+  obtain ⟨q, hq⟩ := (lerayProjection_eq_iff_exists_hasWeakFDerivOn
+    (lerayProjection_apply_mem (μ := (volume : Measure E)) (hG2.toLp G))).1 rfl
+  have hae : ⇑(lerayProjection volume (hG2.toLp G)) =ᵐ[volume] Q :=
+    ae_eq_of_lerayProjectionCLM hr hy hQ
+  have hq' : HasWeakFDerivOn volume ⊤ q fun x ↦ innerSL ℝ (G x - Q x) := by
+    refine hq.congr_ae_deriv ?_
+    simp only [TopologicalSpace.Opens.coe_top, Measure.restrict_univ]
+    filter_upwards [Lp.coeFn_sub (hG2.toLp G) (lerayProjection volume (hG2.toLp G)),
+      hG2.coeFn_toLp, hae] with x h₁ h₂ h₃
+    rw [h₁, Pi.sub_apply, h₂, h₃]
+  obtain ⟨g, -, -, hg⟩ := hq'.exists_contDiffOn_one_ae_eq
+    ((innerSL ℝ).continuous.comp (hGc.sub hQc)).continuousOn
+  have hgrad (x : E) : HasGradientAt (-g) (Q x - G x) x := by
+    rw [hasGradientAt_iff_hasFDerivAt]
+    convert (hg x (by simp)).neg using 1
+    ext z
+    simp only [InnerProductSpace.toDual_apply_apply, neg_apply,
+      innerSL_apply_apply, inner_sub_left]
+    ring
+  refine ⟨-g, fun x ↦ (hgrad x).differentiableAt, fun x ↦ ?_⟩
+  rw [hQ x, (hgrad x).gradient, add_sub_cancel]
+
+/-- A field of `Hˢ`, `s > d / 2 + 1`, whose continuous representative is a real divergence-free
+field is solenoidal: the Leray projection fixes it. This is the converse of
+`BesselPotentialSpace.trace_fderiv_eq_zero_of_lerayProjectionCLM_eq_self`. -/
+theorem lerayProjectionCLM_eq_self_of_trace_fderiv_eq_zero (hs : (finrank ℝ E : ℝ) + 2 < 2 * s)
+    {w : H^{s}(E, E_ℂ)} {U : E → E}
+    (hw : ∀ x, toZeroAtInfty (by linarith) w x = complexificationOfRealₗᵢ E (U x))
+    (hdiv : ∀ x, LinearMap.trace ℝ E (fderiv ℝ U x) = 0) : lerayProjectionCLM s w = w := by
+  have hs0 : (finrank ℝ E : ℝ) < 2 * s := by linarith
+  have hU1 : ContDiff ℝ 1 U :=
+    contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs0 (by push_cast; linarith) hw
+  have hU2 := memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs0 hw
+  have hsol : hU2.toLp U ∈ solenoidalLp E 2 volume := by
+    rw [mem_solenoidalLp_iff_integral_inner_eq_zero (μ := volume)]
+    intro φ
+    have hdivU : IsSolenoidalOn (volume : Measure E) ⊤ U :=
+      hU1.contDiffOn.isSolenoidalOn_iff.2 fun x _ ↦ hdiv x
+    rw [← (isSolenoidalOn_iff.1 hdivU).2 φ]
+    exact integral_congr_ae (hU2.coeFn_toLp.mono fun x hx ↦ by simp only [hx])
+  have hw' := toDistr_eq_compLpₗᵢ hs0 hw
+  refine BesselPotentialSpace.ext ?_
+  rw [toDistr_lerayProjectionCLM_eq_compLpₗᵢ_lerayProjection hw',
+    lerayProjection_eq_self_iff.2 hsol, hw']
 
 end BesselPotentialSpace

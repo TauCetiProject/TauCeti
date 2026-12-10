@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Incompressible.Truncated.Solution
 public import TauCeti.Analysis.Sobolev.BesselPotential.FourierTruncation.BandLimited
 import TauCeti.Analysis.Calculus.Deriv.Norm.Sq
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.Analysis.PDE.Incompressible.Convective.BesselPotential.Tame
 import TauCeti.Analysis.PDE.Incompressible.EnergyEstimate
 import TauCeti.Analysis.PDE.Incompressible.EulerHsSolution
 import TauCeti.Analysis.ODE.ScalarComparison
@@ -33,7 +34,8 @@ the truncation levels or the viscosities.
   term, bounded by the commutator estimate
   (`BesselPotentialSpace.exists_abs_re_inner_convectiveCLM_truncationCLM_le`), and a term that loses
   one derivative on `x - y`, bounded by the tame estimate
-  (`BesselPotentialSpace.exists_norm_convectiveCLM_le`). This gives
+  (`BesselPotentialSpace.exists_norm_convectiveCLM_le`, in
+  `TauCeti.Analysis.PDE.Incompressible.Convective.BesselPotential.Tame`). This gives
   `‖x(t) - y(t)‖_{Hˢ} ≤ (‖x(0) - y(0)‖_{Hˢ} + C c t) e^{C R t}`, where `c` bounds
   `‖x - y‖_{H^{s-1}} ‖P_N y‖_{H^{s+1}}`
   (`TauCeti.exists_norm_sub_le_of_isTruncatedNavierStokesSolution`).
@@ -45,7 +47,6 @@ These are the two estimates of the Bona–Smith argument in
 
 * `BesselPotentialSpace.exists_abs_re_inner_convectiveCLM_truncationCLM_le`: the commutator
   estimate `|Re ⟪(u · ∇) P_N w, w⟫_{Hˢ}| ≤ C ‖u‖ ‖w‖²` for band-limited real solenoidal fields.
-* `BesselPotentialSpace.exists_norm_convectiveCLM_le`: the tame estimate for `(w · ∇) y`.
 * `TauCeti.exists_re_inner_inclusion_sub_truncatedNavierStokesField_le`,
   `TauCeti.exists_re_inner_sub_truncatedNavierStokesField_le`: the energy inequalities for a
   difference in `L²` and in `Hˢ`.
@@ -129,24 +130,6 @@ private theorem toDistr_eq_toLp_of_toZeroAtInfty_eq (hs : (finrank ℝ E : ℝ) 
 
 /-! ### The convective term of two fields -/
 
-/-- The complexification of a `C¹` field has the complexified derivative as weak derivative. -/
-private theorem hasWeakFDerivOn_complexificationOfReal {V : E → E} (hVc : ContDiff ℝ 1 V) :
-    HasWeakFDerivOn volume ⊤ (fun x ↦ (complexificationOfRealₗᵢ E).toContinuousLinearMap (V x))
-      (fun x ↦ (complexificationOfRealₗᵢ E).toContinuousLinearMap ∘L fderiv ℝ V x) := by
-  set κ := (complexificationOfRealₗᵢ E).toContinuousLinearMap
-  have hd : (fun x ↦ κ ∘L fderiv ℝ V x) = fderiv ℝ (κ ∘ V) := funext fun x ↦
-    ((κ.hasFDerivAt.comp x (hVc.differentiable one_ne_zero x).hasFDerivAt).fderiv).symm
-  rw [hd]
-  exact (κ.contDiff.comp hVc).contDiffOn.hasWeakFDerivOn_fderiv
-
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- Complexifying a real linear map does not increase its norm. -/
-private theorem norm_complexificationOfReal_comp_le (L : E →L[ℝ] E) :
-    ‖(complexificationOfRealₗᵢ E).toContinuousLinearMap ∘L L‖ ≤ ‖L‖ :=
-  (ContinuousLinearMap.opNorm_comp_le _ _).trans (by
-    simpa using mul_le_mul (complexificationOfRealₗᵢ E).norm_toContinuousLinearMap_le le_rfl
-      (norm_nonneg _) zero_le_one)
-
 /-- The complexified derivative `∇V · U` of bounded fields is essentially bounded. -/
 private theorem memLp_top_fderiv_apply {U V : E → E} (hUc : Continuous U) (hVc : ContDiff ℝ 1 V)
     {A B : ℝ} (hA : ∀ x, ‖U x‖ ≤ A) (hB : ∀ x, ‖fderiv ℝ V x‖ ≤ B) (hB0 : 0 ≤ B) :
@@ -191,7 +174,8 @@ theorem exists_abs_re_inner_convectiveCLM_truncationCLM_le
   have hv : MemLp (fun x ↦ κ (V x)) 2 volume :=
     κ.comp_memLp' (memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs0 hV)
   have hL : ∀ᵐ x, ‖κ ∘L fderiv ℝ V x‖ ≤ (C₂ * ‖w‖).toNNReal := .of_forall fun x ↦
-    (norm_complexificationOfReal_comp_le _).trans ((h₂ hV x).trans (Real.le_coe_toNNReal _))
+    (complexificationOfRealₗᵢ E).norm_toContinuousLinearMap_comp.trans_le
+      ((h₂ hV x).trans (Real.le_coe_toNNReal _))
   have hK : LipschitzWith (C₂ * ‖u‖).toNNReal U :=
     lipschitzWith_of_nnNorm_fderiv_le (hUc.differentiable one_ne_zero) fun x ↦
       (h₂ hU x).trans (Real.le_coe_toNNReal _)
@@ -200,11 +184,10 @@ theorem exists_abs_re_inner_convectiveCLM_truncationCLM_le
   set f : E → E_ℂ := fun x ↦ κ (fderiv ℝ V x (U x))
   have hf : MemLp f ∞ volume := memLp_top_fderiv_apply hUc.continuous hVc
     (norm_le_of_toZeroAtInfty_eq_complexificationOfReal hs0 hU) (h₂ hV) (by positivity)
-  have hwu : (truncationCLM N (s + 1) s w).toDistr = w.toDistr := toDistr_truncationCLM_eq_of_eq hNw
-  obtain ⟨w', hw'N, hb⟩ := h hUi hv hK hsol (hasWeakFDerivOn_complexificationOfReal hVc) hL
+  obtain ⟨w', hw'N, hb⟩ := h hUi hv hK hsol (hVc.contDiffOn.hasWeakFDerivOn_fderiv.clm_comp κ) hL
     hf.coeFn_toLp (toDistr_eq_compLp_of_toZeroAtInfty_eq hs0 hU hUi)
     (toDistr_eq_toLp_of_toZeroAtInfty_eq hs0 hV hv)
-    (hwu ▸ (truncationCLM N (s + 1) s w).memSobolev_toDistr)
+    (toDistr_truncationCLM_eq_of_eq hNw ▸ (truncationCLM N (s + 1) s w).memSobolev_toDistr)
   have hPw (x : E) : toZeroAtInfty (s := s + 1) (by linarith) (truncationCLM N (s + 1) s w) x =
       complexificationOfRealₗᵢ E (V x) := by
     rw [toZeroAtInfty_truncationCLM_of_eq hNw hs0, hV]
@@ -219,157 +202,6 @@ theorem exists_abs_re_inner_convectiveCLM_truncationCLM_le
   refine hb.trans ?_
   rw [Real.coe_toNNReal _ (by positivity), Real.coe_toNNReal _ (by positivity)]
   nlinarith [norm_nonneg u, norm_nonneg w, mul_nonneg hC hC₂]
-
-/-- The `L^∞` function of a field `u ∈ Hˢ` with a bounded continuous representative `U`. -/
-private theorem exists_lp_top_ae_eq {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F]
-    [CompleteSpace F] {r : ℝ} (hr : 0 ≤ r) {u : H^{r}(E, F)} {U : E → F} (hUc : Continuous U)
-    {M : ℝ} (hM : 0 ≤ M) (hUM : ∀ x, ‖U x‖ ≤ M)
-    (hu : ⇑(inclusionLp (p := 2) hr u) =ᵐ[volume] U) :
-    ∃ g : Lp F ∞ (volume : Measure E), ⇑(inclusionLp (p := 2) hr u) =ᵐ[volume] g ∧ ‖g‖ ≤ M := by
-  have hm : MemLp U ∞ volume := memLp_top_of_bound hUc.aestronglyMeasurable M (.of_forall hUM)
-  refine ⟨hm.toLp U, hu.trans hm.coeFn_toLp.symm, Lp.norm_le_of_ae_bound_top hM ?_⟩
-  filter_upwards [hm.coeFn_toLp] with x hx
-  rw [hx]
-  exact hUM x
-
-/-- The `L^∞` function of the component `wᵢ` of a real field `w ∈ Hˢ` bounded by `A`. -/
-private theorem exists_lp_top_componentCLM (hs : (finrank ℝ E : ℝ) + 2 < 2 * s)
-    (i : Fin (finrank ℝ E)) {w : H^{s}(E, E_ℂ)} {W : E → E} {A : ℝ}
-    (hw : ∀ x, toZeroAtInfty (by linarith) w x = complexificationOfRealₗᵢ E (W x)) (hA : 0 ≤ A)
-    (hWA : ∀ x, ‖W x‖ ≤ A) :
-    ∃ f : Lp ℂ ∞ (volume : Measure E), ⇑(inclusionLp (p := 2)
-      (nonneg_of_finrank_lt_two_mul (E := E) (by linarith)) (componentCLM s i w)) =ᵐ[volume] f ∧
-        ‖f‖ ≤ A := by
-  have hs0 : (finrank ℝ E : ℝ) < 2 * s := by linarith
-  have h0 := nonneg_of_finrank_lt_two_mul hs0
-  set b := stdOrthonormalBasis ℝ E
-  have hWc : Continuous W := (contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs0 (k := 1)
-    (by push_cast; linarith) hw).continuous
-  have hc : ⇑(inclusionLp h0 (componentCLM s i w)) =ᵐ[volume]
-      fun x ↦ ((⟪b i, W x⟫_ℝ : ℝ) : ℂ) := by
-    filter_upwards [coeFn_inclusionLp_componentCLM h0 i w,
-      coeFn_inclusionLp_ae_eq_complexificationOfReal hs0 hw] with x h₁ h₂
-    rw [h₁, h₂, complexificationOfRealₗᵢ_apply, complexification_inner_toLp_ofReal]
-  exact exists_lp_top_ae_eq h0 (by fun_prop) hA (fun x ↦ by
-    rw [Complex.norm_real, Real.norm_eq_abs]
-    exact (abs_real_inner_le_norm _ _).trans (by rw [b.norm_eq_one, one_mul]; exact hWA x)) hc
-
-/-- The `L^∞` function of the derivative `∂ᵢ y` of a real field `y ∈ H^{s+1}` with
-`‖∇y‖ ≤ B`. -/
-private theorem exists_lp_top_lineDerivCLM (hs : (finrank ℝ E : ℝ) + 2 < 2 * s)
-    (i : Fin (finrank ℝ E)) {y : H^{s + 1}(E, E_ℂ)} {V : E → E} {B : ℝ}
-    (hy : ∀ x, toZeroAtInfty (by linarith) y x = complexificationOfRealₗᵢ E (V x)) (hB : 0 ≤ B)
-    (hVB : ∀ x, ‖fderiv ℝ V x‖ ≤ B) :
-    ∃ g : Lp E_ℂ ∞ (volume : Measure E), ⇑(inclusionLp (p := 2)
-      (nonneg_of_finrank_lt_two_mul (E := E) (by linarith))
-        (lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top (stdOrthonormalBasis ℝ E i) y))
-        =ᵐ[volume] g ∧ ‖g‖ ≤ B := by
-  have h0 : 0 ≤ s := nonneg_of_finrank_lt_two_mul (E := E) (by linarith)
-  set b := stdOrthonormalBasis ℝ E
-  have hVc : ContDiff ℝ 1 V :=
-    contDiff_of_toZeroAtInfty_eq_complexificationOfReal (s := s + 1) (by linarith)
-      (by push_cast; linarith) hy
-  have hd : ⇑(inclusionLp h0 (lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top (b i) y))
-      =ᵐ[volume] fun x ↦ complexificationOfRealₗᵢ E (fderiv ℝ V x (b i)) := by
-    refine Filter.EventuallyEq.trans ?_
-      (coeFn_inclusionLp_lineDerivCLM_ae_eq_of_toZeroAtInfty_eq_complexificationOfReal
-        (s := s + 1) (by linarith) (by linarith) hy (b i))
-    exact (toDistr_eq_toDistr_iff_inclusionLp_ae_eq h0 _).1 (by
-      rw [toDistr_lineDerivCLM, toDistr_lineDerivCLM, toDistr_inclusion])
-  exact exists_lp_top_ae_eq (U := fun x ↦ complexificationOfRealₗᵢ E (fderiv ℝ V x (b i))) h0
-    ((complexificationOfRealₗᵢ E).continuous.comp
-      ((hVc.continuous_fderiv one_ne_zero).clm_apply continuous_const)) hB (fun x ↦ by
-      rw [LinearIsometry.norm_map]
-      exact ((fderiv ℝ V x).le_opNorm _).trans (by rw [b.norm_eq_one, mul_one]; exact hVB x)) hd
-
-/-- **One summand of the tame estimate for the convective term.** -/
-private theorem exists_norm_smulCLM_componentCLM_lineDerivCLM_le
-    (hs : (finrank ℝ E : ℝ) + 2 < 2 * s) :
-    ∃ C, 0 ≤ C ∧ ∀ (i : Fin (finrank ℝ E)) {w : H^{s}(E, E_ℂ)} {y : H^{s + 1}(E, E_ℂ)}
-      {W V : E → E} {A B : ℝ},
-      (∀ x, toZeroAtInfty (by linarith) w x = complexificationOfRealₗᵢ E (W x)) →
-      (∀ x, toZeroAtInfty (by linarith) y x = complexificationOfRealₗᵢ E (V x)) →
-      0 ≤ A → (∀ x, ‖W x‖ ≤ A) → 0 ≤ B → (∀ x, ‖fderiv ℝ V x‖ ≤ B) →
-      ‖smulCLM E_ℂ (by linarith) (componentCLM s i w)
-        (lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top (stdOrthonormalBasis ℝ E i) y)‖ ≤
-        C * (A * ‖y‖ + ‖w‖ * B) := by
-  have hs0 : (finrank ℝ E : ℝ) < 2 * s := by linarith
-  have hpos : 0 < s := by linarith [(Nat.cast_nonneg (finrank ℝ E) : (0 : ℝ) ≤ _)]
-  have h0 := hpos.le
-  set b := stdOrthonormalBasis ℝ E
-  obtain ⟨C, hC, h⟩ := exists_norm_toBesselPotentialSpace_smul_le (E := E) (H := E_ℂ) hpos
-  set K := ∑ j, ‖componentCLM (E := E) s j‖
-  refine ⟨C * (2 * π + K + 1), by positivity, fun i {w y W V A B} hw hy hA hWA hB hVB ↦ ?_⟩
-  -- The component `wᵢ = ⟪bᵢ, W⟫` is bounded by `A`, the derivative `∂ᵢ y` by `B`.
-  obtain ⟨f, hf, hfA⟩ := exists_lp_top_componentCLM hs i hw hA hWA
-  obtain ⟨g, hg, hgB⟩ := exists_lp_top_lineDerivCLM hs i hy hB hVB
-  set hu := memSobolev_inclusionLp h0 (componentCLM s i w)
-  set hv := memSobolev_inclusionLp h0
-    (lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top (b i) y)
-  have hprod : smulCLM E_ℂ (by linarith) (componentCLM s i w)
-      (lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top (b i) y) =
-        (hu.smul_of_ae_eq hpos hv hf hg).toBesselPotentialSpace := by
-    refine ext ?_
-    rw [MemSobolev.toBesselPotentialSpace_toDistr, ← toTemperedDistribution_inclusionLp h0,
-      Lp.toTemperedDistribution_eq_toTemperedDistribution_iff]
-    filter_upwards [coeFn_inclusionLp_smulCLM hs0 h0 (componentCLM s i w)
-      (lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top (b i) y),
-      Lp.coeFn_lpSMul (r := 2) (inclusionLp h0 (componentCLM s i w)) g, hg] with x h₁ h₂ h₃
-    rw [h₁, h₂, Pi.smul_apply', h₃]
-  rw [hprod]
-  refine (h hu hv hf hg).trans ?_
-  rw [toBesselPotentialSpace_memSobolev_inclusionLp, toBesselPotentialSpace_memSobolev_inclusionLp]
-  have hD : ‖lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top (b i) y‖ ≤ 2 * π * ‖y‖ := by
-    simpa [b.norm_eq_one] using norm_lineDerivCLM_apply_le (b i) y
-  have hW : ‖componentCLM s i w‖ ≤ K * ‖w‖ :=
-    ((componentCLM s i).le_opNorm w).trans (by
-      gcongr
-      exact Finset.single_le_sum (f := fun j ↦ ‖componentCLM (E := E) s j‖)
-        (fun j _ ↦ norm_nonneg _) (Finset.mem_univ i))
-  have hK : 0 ≤ K := Finset.sum_nonneg fun j _ ↦ norm_nonneg _
-  have h₁ : ‖f‖ * ‖lineDerivCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top (b i) y‖ ≤
-      (2 * π + K + 1) * (A * ‖y‖) :=
-    (mul_le_mul hfA hD (norm_nonneg _) hA).trans (by nlinarith [mul_nonneg hA (norm_nonneg y)])
-  have h₂ : ‖componentCLM s i w‖ * ‖g‖ ≤ (2 * π + K + 1) * (‖w‖ * B) :=
-    (mul_le_mul hW hgB (norm_nonneg _) (by positivity)).trans (by
-      nlinarith [mul_nonneg (norm_nonneg w) hB, Real.pi_pos])
-  rw [mul_assoc C]
-  gcongr
-  linarith
-
-/-- **The tame estimate for the convective term.** Let `s > d / 2 + 1`. There is `C` such that for
-real fields `w ∈ Hˢ` and `y ∈ H^{s+1}`, with real continuous representatives `W` and `V`,
-`‖(w · ∇) y‖_{Hˢ} ≤ C (A ‖y‖_{H^{s+1}} + ‖w‖_{Hˢ} B)` whenever `‖W‖ ≤ A` and `‖∇V‖ ≤ B`. -/
-theorem exists_norm_convectiveCLM_le (hs : (finrank ℝ E : ℝ) + 2 < 2 * s) :
-    ∃ C, 0 ≤ C ∧ ∀ {w : H^{s}(E, E_ℂ)} {y : H^{s + 1}(E, E_ℂ)} {W V : E → E} {A B : ℝ},
-      (∀ x, toZeroAtInfty (by linarith) w x = complexificationOfRealₗᵢ E (W x)) →
-      (∀ x, toZeroAtInfty (by linarith) y x = complexificationOfRealₗᵢ E (V x)) →
-      0 ≤ A → (∀ x, ‖W x‖ ≤ A) → 0 ≤ B → (∀ x, ‖fderiv ℝ V x‖ ≤ B) →
-      ‖convectiveCLM (by linarith) w y‖ ≤ C * (A * ‖y‖ + ‖w‖ * B) := by
-  obtain ⟨C, hC, h⟩ := exists_norm_smulCLM_componentCLM_lineDerivCLM_le hs
-  refine ⟨finrank ℝ E * C, by positivity, fun {w y W V A B} hw hy hA hWA hB hVB ↦ ?_⟩
-  rw [convectiveCLM_apply]
-  refine (norm_sum_le _ _).trans ?_
-  refine (Finset.sum_le_sum fun i _ ↦ h i hw hy hA hWA hB hVB).trans_eq ?_
-  rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  ring
-
-/-- The continuous representative of the convective term `(u · ∇) v` of two real fields. -/
-theorem toZeroAtInfty_convectiveCLM (hs : (finrank ℝ E : ℝ) < 2 * s)
-    {u : H^{s}(E, E_ℂ)} {v : H^{s + 1}(E, E_ℂ)} {U V : E → E}
-    (hu : ∀ x, toZeroAtInfty hs u x = complexificationOfRealₗᵢ E (U x))
-    (hv : ∀ x, toZeroAtInfty (by linarith) v x = complexificationOfRealₗᵢ E (V x)) (x : E) :
-    toZeroAtInfty hs (convectiveCLM hs u v) x =
-      complexificationOfRealₗᵢ E (fderiv ℝ V x (U x)) := by
-  have hUc : Continuous U := (contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs (k := 0)
-    (by push_cast; linarith) hu).continuous
-  have hVc : ContDiff ℝ 1 V := contDiff_of_toZeroAtInfty_eq_complexificationOfReal (s := s + 1)
-    (by linarith) (by push_cast; linarith) hv
-  refine congrFun ((Continuous.ae_eq_iff_eq (μ := volume) (toZeroAtInfty hs _).continuous
-    ((complexificationOfRealₗᵢ E).continuous.comp
-      ((hVc.continuous_fderiv one_ne_zero).clm_apply hUc))).1 ?_) x
-  exact (coeFn_inclusionLp_ae_eq_toZeroAtInfty (nonneg_of_finrank_lt_two_mul hs) _).symm.trans
-    (coeFn_inclusionLp_convectiveCLM_ae_eq hs hu hv)
 
 end BesselPotentialSpace
 
@@ -574,7 +406,7 @@ theorem exists_re_inner_sub_truncatedNavierStokesField_le (hs : (finrank ℝ E :
   have hs₁ : (finrank ℝ E : ℝ) < 2 * (s + 1) := by linarith
   have hs' : (finrank ℝ E : ℝ) < 2 * (s - 1) := by linarith
   obtain ⟨C₁, hC₁, h₁⟩ := exists_abs_re_inner_convectiveCLM_truncationCLM_le hs
-  obtain ⟨C₂, hC₂, h₂⟩ := exists_norm_convectiveCLM_le hs
+  obtain ⟨C₂, hC₂, h₂⟩ := exists_norm_convectiveCLM_le hs0
   obtain ⟨C₃, hC₃, h₃⟩ := exists_norm_fderiv_le_of_toZeroAtInfty_eq_complexificationOfReal
     (X := E) hs
   set C₄ := ‖(toZeroAtInfty hs' : H^{s - 1}(E, E_ℂ) →L[ℂ] _)‖
@@ -713,7 +545,7 @@ theorem exists_norm_sub_le_of_isTruncatedNavierStokesSolution
       linarith)
   rw [intervalIntegral.integral_const, smul_eq_mul, sub_zero] at h'
   refine h'.trans ?_
-  rw [show t * (2 * C * R) = 2 * C * R * t by ring]
+  rw [mul_comm t]
   have : C * c * t ≤ 2 * C * c * t := by nlinarith [mul_nonneg (mul_nonneg hC hc0) ht.1]
   exact mul_le_mul_of_nonneg_right (by linarith) (Real.exp_pos _).le
 

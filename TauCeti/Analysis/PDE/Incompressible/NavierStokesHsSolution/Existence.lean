@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Incompressible.NavierStokesHsSolution
 public import TauCeti.Analysis.PDE.Incompressible.Truncated.Convergence
-import TauCeti.Analysis.Calculus.Deriv.Slope
+import TauCeti.Analysis.Calculus.UniformLimitsDeriv.Deriv
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.InnerProductSpace.Complexification.Conj
 import TauCeti.Analysis.PDE.Incompressible.HelmholtzWeyl
@@ -20,10 +20,12 @@ import TauCeti.MeasureTheory.Function.Lp.LinearIsometry
 /-!
 # Kato's theorem for the Navier–Stokes and Euler equations in `Hˢ`
 
-Let `s > d / 2 + 1`, where `d` is the dimension of `E`. This file proves local well-posedness of
-the Navier–Stokes equations with viscosity `ν ≥ 0` in `Hˢ`, for `Hˢ` solutions in the sense of
-`TauCeti.IsNavierStokesHsSolution`; `ν = 0` gives the Euler equations. Every constant depends only
-on `s` and `E`, never on `ν`.
+Let `s > d / 2 + 1`, where `d` is the dimension of `E`. This file proves local existence of
+solutions of the Navier–Stokes equations with viscosity `ν ≥ 0` in `Hˢ`, for `Hˢ` solutions in the
+sense of `TauCeti.IsNavierStokesHsSolution`, and, for `s ≥ 2`, where uniqueness is available
+(`TauCeti.IsNavierStokesHsSolution.eqOn`), local well-posedness: continuous dependence on the data
+and the inviscid limit. `ν = 0` gives the Euler equations. Every constant depends only on `s` and
+`E`, never on `ν`.
 
 * **Existence** (`TauCeti.exists_isNavierStokesHsSolution`): for real solenoidal `w₀ ∈ Hˢ` and
   `2 C T ‖w₀‖ ≤ 1` there is a solution on `[0, T]`, with a pressure, whose lift `w` to `Hˢ` is
@@ -42,11 +44,13 @@ The solution is the uniform limit of the solutions of the Fourier-truncated equa
 `P_n w₀`, which are Cauchy in `C([0, T]; Hˢ)` by the Bona–Smith argument
 (`TauCeti.uniformCauchySeqOn_of_isTruncatedNavierStokesSolution`). The truncated fields converge
 uniformly in `H^{s-2}` to `-ℙ ((w · ∇) w) + ν Δ w`, so the limit is differentiable in `H^{s-2}`
-(`TauCeti.hasDerivWithinAt_of_tendstoUniformlyOn`). The continuous representative of `ℙ ((w · ∇) w)`
-is `(w · ∇) w + ∇p` for a pressure `p` by the Helmholtz–Weyl decomposition
-(`TauCeti.exists_toZeroAtInfty_lerayProjectionCLM_eq`). For continuous dependence and the inviscid
-limit, uniqueness (`TauCeti.IsNavierStokesHsSolution.eqOn`) identifies every solution with the
-limit of the truncated solutions, and the estimates for the truncated solutions pass to the limit.
+(`Convex.hasDerivWithinAt_of_tendstoLocallyUniformlyOn`). The continuous representative of
+`ℙ ((w · ∇) w)` is `(w · ∇) w + ∇p` for a pressure `p` by the Helmholtz–Weyl decomposition
+(`BesselPotentialSpace.exists_toZeroAtInfty_lerayProjectionCLM_eq`). The data of a solution are
+solenoidal (`BesselPotentialSpace.lerayProjectionCLM_eq_self_of_trace_fderiv_eq_zero`). For
+continuous dependence and the inviscid limit, uniqueness (`TauCeti.IsNavierStokesHsSolution.eqOn`)
+identifies every solution with the limit of the truncated solutions, and the estimates for the
+truncated solutions pass to the limit.
 
 ## Main declarations
 
@@ -56,8 +60,6 @@ limit of the truncated solutions, and the estimates for the truncated solutions 
   limit.
 * `TauCeti.tendstoUniformlyOn_inclusion_of_isNavierStokesHsSolution`: the inviscid limit in `Hʳ`,
   `r < s`.
-* `TauCeti.lerayProjectionCLM_eq_self_of_trace_fderiv_eq_zero`: a field of `Hˢ` with a real
-  divergence-free representative is solenoidal.
 
 ## References
 
@@ -83,143 +85,12 @@ open scoped BesselPotentialSpace Gradient InnerProductSpace SchwartzMap
 
 namespace TauCeti
 
-/-- **Derivatives of uniform limits on a convex set.** Let `f n` have derivative `f' n τ` within a
-convex set `D` at every `τ ∈ D`, converge pointwise on `D` to `g`, and let `f' n` converge
-uniformly on `D` to a function `g'` continuous on `D`. Then `g` has derivative `g' t` within `D`
-at every `t ∈ D`. Unlike `hasDerivAt_of_tendstoUniformlyOn`, `D` need not be open, so this applies
-on closed intervals. -/
-theorem hasDerivWithinAt_of_tendstoUniformlyOn {V : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℝ V] {D : Set ℝ} (hD : Convex ℝ D) {f f' : ℕ → ℝ → V} {g g' : ℝ → V}
-    (hf : ∀ n, ∀ τ ∈ D, HasDerivWithinAt (f n) (f' n τ) D τ)
-    (hfg : ∀ τ ∈ D, Tendsto (fun n ↦ f n τ) atTop (𝓝 (g τ)))
-    (hf' : TendstoUniformlyOn f' g' atTop D) (hg' : ContinuousOn g' D) {t : ℝ} (ht : t ∈ D) :
-    HasDerivWithinAt g (g' t) D t := by
-  rw [hasDerivWithinAt_iff_tendsto_slope, Metric.tendsto_nhdsWithin_nhds]
-  intro ε hε
-  obtain ⟨δ, hδ, hgδ⟩ := Metric.continuousWithinAt_iff.1 (hg' t ht) (ε / 3) (by positivity)
-  obtain ⟨N, hN⟩ := eventually_atTop.1
-    (Metric.tendstoUniformlyOn_iff.1 hf' (ε / 3) (by positivity))
-  refine ⟨δ, hδ, fun {τ} hτ hτt ↦ ?_⟩
-  -- the slopes of `f n` between `t` and `τ` are within `2ε/3` of `g' t`
-  have hsl (n : ℕ) (hn : N ≤ n) : ‖slope (f n) t τ - g' t‖ ≤ ε / 3 + ε / 3 := by
-    refine Convex.norm_slope_sub_le_of_norm_hasDerivWithin_sub_le (hD.inter (convex_ball t δ))
-      (fun σ hσ ↦ (hf n σ hσ.1).mono inter_subset_left) (fun σ hσ ↦ ?_)
-      ⟨ht, Metric.mem_ball_self hδ⟩ ⟨hτ.1, hτt⟩ (Ne.symm hτ.2)
-    rw [← dist_eq_norm]
-    exact (dist_triangle _ (g' σ) _).trans (add_le_add (by rw [dist_comm]; exact
-      (hN n hn σ hσ.1).le) (hgδ hσ.1 hσ.2).le)
-  have hlim : Tendsto (fun n ↦ slope (f n) t τ - g' t) atTop (𝓝 (slope g t τ - g' t)) := by
-    simp only [slope_def_module]
-    exact (((hfg τ hτ.1).sub (hfg t ht)).const_smul _).sub_const _
-  rw [dist_eq_norm]
-  exact (le_of_tendsto hlim.norm (eventually_atTop.2 ⟨N, hsl⟩)).trans_lt (by linarith)
-
 open BesselPotentialSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {s : ℝ}
 
 local notation "E_ℂ" => WithLp 2 (Complexification E)
-
-/-! ### Real fields and their Leray projections -/
-
-/-- A field of `Hʳ`, `r > d / 2`, whose continuous representative is real is fixed by
-conjugation. -/
-theorem complexConjCLM_eq_self_of_toZeroAtInfty_eq {r : ℝ} (hr : (finrank ℝ E : ℝ) < 2 * r)
-    {y : H^{r}(E, E_ℂ)} {G : E → E}
-    (hy : ∀ x, toZeroAtInfty hr y x = complexificationOfRealₗᵢ E (G x)) :
-    complexConjCLM E r y = y := by
-  refine toZeroAtInfty_injective (hs := hr) (ZeroAtInftyContinuousMap.ext fun x ↦ ?_)
-  rw [toZeroAtInfty_complexConjCLM, hy]
-  rw [complexificationOfRealₗᵢ_apply]
-  exact complexificationConj_toLp_ofReal (G x)
-
-/-- The distribution of a field of `Hʳ` with real continuous representative `G` is the
-complexification of the `L²` class of `G`. -/
-private theorem toDistr_eq_compLpₗᵢ {r : ℝ} (hr : (finrank ℝ E : ℝ) < 2 * r)
-    {y : H^{r}(E, E_ℂ)} {G : E → E}
-    (hy : ∀ x, toZeroAtInfty hr y x = complexificationOfRealₗᵢ E (G x)) :
-    y.toDistr = (complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume
-      ((memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hr hy).toLp G) := by
-  have hG2 := memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hr hy
-  rw [← toTemperedDistribution_inclusionLp (nonneg_of_finrank_lt_two_mul hr),
-    inclusionLp_eq_compLp_toLp_of_toZeroAtInfty_eq_complexificationOfReal hr hy]
-  congr 1
-  refine Lp.ext ?_
-  filter_upwards [(complexificationOfRealₗᵢ E).toContinuousLinearMap.coeFn_compLp
-      (hG2.toLp G), LinearIsometry.coeFn_compLpₗᵢ (complexificationOfRealₗᵢ E) (hG2.toLp G)]
-    with x h₁ h₂
-  rw [h₁, h₂]
-  rfl
-
-/-- The `L²` Leray projection of the real field `G` of `y` is the real field of `ℙy`. -/
-private theorem ae_eq_of_lerayProjectionCLM {r : ℝ} (hr : (finrank ℝ E : ℝ) < 2 * r)
-    {y : H^{r}(E, E_ℂ)} {G Q : E → E}
-    (hy : ∀ x, toZeroAtInfty hr y x = complexificationOfRealₗᵢ E (G x))
-    (hQ : ∀ x, toZeroAtInfty hr (lerayProjectionCLM r y) x = complexificationOfRealₗᵢ E (Q x)) :
-    ⇑(lerayProjection volume
-      ((memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hr hy).toLp G)) =ᵐ[volume] Q := by
-  have hG2 := memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hr hy
-  have hQ2 := memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hr hQ
-  have hy' := toDistr_eq_compLpₗᵢ hr hy
-  have h₁ : (((complexificationOfRealₗᵢ E).compLpₗᵢ 2 volume
-      (lerayProjection volume (hG2.toLp G)) : Lp E_ℂ 2 (volume : Measure E)) : 𝓢'(E, E_ℂ)) =
-      ((complexificationOfRealₗᵢ E).toContinuousLinearMap.compLp (hQ2.toLp Q) :
-        Lp E_ℂ 2 (volume : Measure E)) := by
-    rw [← toDistr_lerayProjectionCLM_eq_compLpₗᵢ_lerayProjection hy',
-      ← inclusionLp_eq_compLp_toLp_of_toZeroAtInfty_eq_complexificationOfReal hr hQ,
-      toTemperedDistribution_inclusionLp]
-  rw [Lp.toTemperedDistribution_eq_toTemperedDistribution_iff] at h₁
-  filter_upwards [h₁, LinearIsometry.coeFn_compLpₗᵢ (complexificationOfRealₗᵢ E)
-      (lerayProjection volume (hG2.toLp G)),
-    (complexificationOfRealₗᵢ E).toContinuousLinearMap.coeFn_compLp (hQ2.toLp Q),
-    hQ2.coeFn_toLp] with x h₂ h₃ h₄ h₅
-  rw [h₃, h₄, h₅] at h₂
-  exact (complexificationOfRealₗᵢ E).injective h₂
-
-/-- **The pressure.** For `r > d / 2` and a field `y ∈ Hʳ` whose continuous representative is the
-complexification of a real field `G`, the continuous representative of the Leray projection `ℙy`
-is the complexification of `G + ∇p` for a differentiable `p : E → ℝ`. This is the Helmholtz–Weyl
-decomposition `G = ℙG - ∇p` of `L²`, where `∇p = ℙG - G` is continuous. -/
-theorem exists_toZeroAtInfty_lerayProjectionCLM_eq {r : ℝ} (hr : (finrank ℝ E : ℝ) < 2 * r)
-    {y : H^{r}(E, E_ℂ)} {G : E → E}
-    (hy : ∀ x, toZeroAtInfty hr y x = complexificationOfRealₗᵢ E (G x)) :
-    ∃ p : E → ℝ, Differentiable ℝ p ∧ ∀ x, toZeroAtInfty hr (lerayProjectionCLM r y) x =
-      complexificationOfRealₗᵢ E (G x + ∇ p x) := by
-  have hPc : complexConjCLM E r (lerayProjectionCLM r y) = lerayProjectionCLM r y := by
-    rw [← lerayProjectionCLM_complexConjCLM, complexConjCLM_eq_self_of_toZeroAtInfty_eq hr hy]
-  set Q : E → E := fun x ↦ complexificationReCLM E (toZeroAtInfty hr (lerayProjectionCLM r y) x)
-  have hQ : ∀ x, toZeroAtInfty hr (lerayProjectionCLM r y) x = complexificationOfRealₗᵢ E (Q x) :=
-    toZeroAtInfty_eq_complexificationOfReal_of_complexConjCLM_eq hr hPc
-  have hG2 := memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hr hy
-  have hGc : Continuous G := by
-    have h : G = fun x ↦ complexificationReCLM E (toZeroAtInfty hr y x) :=
-      funext fun x ↦ by rw [hy, complexificationReCLM_complexificationOfRealₗᵢ]
-    rw [h]
-    exact (complexificationReCLM E).continuous.comp (toZeroAtInfty hr y).continuous
-  have hQc : Continuous Q :=
-    (complexificationReCLM E).continuous.comp (toZeroAtInfty hr _).continuous
-  obtain ⟨q, hq⟩ := (lerayProjection_eq_iff_exists_hasWeakFDerivOn
-    (lerayProjection_apply_mem (μ := (volume : Measure E)) (hG2.toLp G))).1 rfl
-  have hae : ⇑(lerayProjection volume (hG2.toLp G)) =ᵐ[volume] Q :=
-    ae_eq_of_lerayProjectionCLM hr hy hQ
-  have hq' : HasWeakFDerivOn volume ⊤ q fun x ↦ innerSL ℝ (G x - Q x) := by
-    refine hq.congr_ae_deriv ?_
-    simp only [TopologicalSpace.Opens.coe_top, Measure.restrict_univ]
-    filter_upwards [Lp.coeFn_sub (hG2.toLp G) (lerayProjection volume (hG2.toLp G)),
-      hG2.coeFn_toLp, hae] with x h₁ h₂ h₃
-    rw [h₁, Pi.sub_apply, h₂, h₃]
-  obtain ⟨g, -, -, hg⟩ := hq'.exists_contDiffOn_one_ae_eq
-    ((innerSL ℝ).continuous.comp (hGc.sub hQc)).continuousOn
-  have hgrad (x : E) : HasGradientAt (-g) (Q x - G x) x := by
-    rw [hasGradientAt_iff_hasFDerivAt]
-    convert (hg x (by simp)).neg using 1
-    ext z
-    simp only [InnerProductSpace.toDual_apply_apply, neg_apply,
-      innerSL_apply_apply, inner_sub_left]
-    ring
-  refine ⟨-g, fun x ↦ (hgrad x).differentiableAt, fun x ↦ ?_⟩
-  rw [hQ x, (hgrad x).gradient, add_sub_cancel]
 
 /-! ### The limit field -/
 
@@ -278,7 +149,8 @@ private theorem norm_inclusion_truncatedNavierStokesField_sub_le
     norm_sub_rev]
   have h := norm_inclusion_sub_truncationCLM_le (r := s - 2) (s := s - 1) (by linarith) hN
     (nonlinearTerm hs x)
-  rwa [show (s - 2 - (s - 1)) / 2 = -(1 / 2) by ring] at h
+  have he : (s - 2 - (s - 1)) / 2 = -(1 / 2) := by ring
+  rwa [he] at h
 
 /-- The nonlinear term is quadratic. -/
 private theorem exists_norm_nonlinearTerm_le (hs : (finrank ℝ E : ℝ) + 2 < 2 * s) :
@@ -458,9 +330,8 @@ private theorem exists_isNavierStokesHsSolution_of_tendstoUniformlyOn
     ((inclusion (r := s - 2) (by linarith)).continuous.tendsto _).comp (hpt τ hτ)
   have hd (t : ℝ) (ht : t ∈ Icc 0 T) : HasDerivWithinAt
       (fun τ ↦ inclusion (r := s - 2) (by linarith) (w τ)) (limitField hs' ν (w t)) (Icc 0 T) t :=
-    hasDerivWithinAt_of_tendstoUniformlyOn (convex_Icc 0 T) hf hfg
-      (tendstoUniformlyOn_limitField hs' hu hR hwR hw)
-      ((continuous_limitField hs' ν).comp_continuousOn hwc) ht
+    (convex_Icc 0 T).hasDerivWithinAt_of_tendstoLocallyUniformlyOn
+      (tendstoUniformlyOn_limitField hs' hu hR hwR hw).tendstoLocallyUniformlyOn hf hfg ht
   have hn (t : ℝ) (ht : t ∈ Icc 0 T) (x : E) :
       toZeroAtInfty (s := s - 1) (by linarith) (nonlinearTerm hs' (w t)) x =
         complexificationOfRealₗᵢ E (-(fderiv ℝ (U t) x (U t x) + ∇ (p t) x)) := by
@@ -553,29 +424,6 @@ theorem exists_isNavierStokesHsSolution (hs : (finrank ℝ E : ℝ) / 2 + 1 < s)
     ((hu n).hasDerivWithinAt t ht).continuousWithinAt), hUw, hwb⟩
 
 /-! ### Solenoidal data and uniqueness -/
-
-/-- A field of `Hˢ`, `s > d / 2 + 1`, whose continuous representative is a real divergence-free
-field is solenoidal: the Leray projection fixes it. This is the converse of
-`BesselPotentialSpace.trace_fderiv_eq_zero_of_lerayProjectionCLM_eq_self`. -/
-theorem lerayProjectionCLM_eq_self_of_trace_fderiv_eq_zero (hs : (finrank ℝ E : ℝ) + 2 < 2 * s)
-    {w : H^{s}(E, E_ℂ)} {U : E → E}
-    (hw : ∀ x, toZeroAtInfty (by linarith) w x = complexificationOfRealₗᵢ E (U x))
-    (hdiv : ∀ x, LinearMap.trace ℝ E (fderiv ℝ U x) = 0) : lerayProjectionCLM s w = w := by
-  have hs0 : (finrank ℝ E : ℝ) < 2 * s := by linarith
-  have hU1 : ContDiff ℝ 1 U :=
-    contDiff_of_toZeroAtInfty_eq_complexificationOfReal hs0 (by push_cast; linarith) hw
-  have hU2 := memLp_two_of_toZeroAtInfty_eq_complexificationOfReal hs0 hw
-  have hsol : hU2.toLp U ∈ solenoidalLp E 2 volume := by
-    rw [mem_solenoidalLp_iff_integral_inner_eq_zero (μ := volume)]
-    intro φ
-    have hdivU : IsSolenoidalOn (volume : Measure E) ⊤ U :=
-      hU1.contDiffOn.isSolenoidalOn_iff.2 fun x _ ↦ hdiv x
-    rw [← (isSolenoidalOn_iff.1 hdivU).2 φ]
-    exact integral_congr_ae (hU2.coeFn_toLp.mono fun x hx ↦ by simp only [hx])
-  have hw' := toDistr_eq_compLpₗᵢ hs0 hw
-  refine BesselPotentialSpace.ext ?_
-  rw [toDistr_lerayProjectionCLM_eq_compLpₗᵢ_lerayProjection hw',
-    lerayProjection_eq_self_iff.2 hsol, hw']
 
 /-- The data of an `Hˢ` solution are real and solenoidal. -/
 private theorem data_of_isNavierStokesHsSolution (hs : (finrank ℝ E : ℝ) / 2 + 1 < s)
