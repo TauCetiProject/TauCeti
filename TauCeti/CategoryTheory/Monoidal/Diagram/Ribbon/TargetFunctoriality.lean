@@ -507,6 +507,8 @@ private theorem evaluationPivotal_structural_heq
         ((Category.assoc _ _ _).symm.trans
           ((congrArg (· ≫ (I.evaluationColor c).homᘁᘁ) (Iso.inv_hom_id k)).trans
             (Category.id_comp _)))
+    -- Direct rw/simp cannot elaborate the opaque evaluator's named endpoint casts.
+    -- First compare their equality proofs, then transport the typed canonical composite.
     have hp : I.ribbonEvaluation_obj_of_rightDual_rightDual c = e2 :=
       Subsingleton.elim _ _
     exact (congrArg (k.inv ≫ ·) (congrArg eqToHom hp).symm).trans hCanon
@@ -517,6 +519,7 @@ private theorem evaluationPivotal_structural_heq
       (I.ribbonEvaluation.mapDoubleRightDualIso A).inv =
         eqToHom e0 ≫ (pivotalIsoApp (I.obj c)).hom ≫ eqToHom e2.symm := by
     apply (cancel_mono (eqToHom e2)).1
+    -- Keep this intermediate equality typed; automatic reassociation fails at these casts.
     have hLeft : ((pivotalIsoApp (I.ribbonEvaluation.obj A)).hom ≫
         (I.ribbonEvaluation.mapDoubleRightDualIso A).inv) ≫ eqToHom e2 =
           eqToHom e0 ≫ (pivotalIsoApp (I.obj c)).hom :=
