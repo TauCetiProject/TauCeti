@@ -797,8 +797,7 @@ theorem norm_le_one_add_inv_mul_mul_norm_value_add_sqrt_mul_norm_add_norm {μ : 
     rw [add_mul, inv_mul_cancel₀ hμ.ne']
     linarith
   have hc₂ : 1 ≤ (1 + μ⁻¹) * √μ := by
-    rw [← mul_le_mul_iff_of_pos_left hμ, mul_one, ← mul_assoc, mul_add, mul_one,
-      mul_inv_cancel₀ hμ.ne']
+    field_simp
     nlinarith [sq_nonneg (√μ - 1), Real.sq_sqrt hμ.le, Real.sqrt_nonneg μ]
   have hc₃ : 1 ≤ 1 + μ⁻¹ := le_add_of_nonneg_right (inv_nonneg.2 hμ.le)
   have h₃ := le_mul_of_one_le_left (norm_nonneg (value 2 u)) hc₁
