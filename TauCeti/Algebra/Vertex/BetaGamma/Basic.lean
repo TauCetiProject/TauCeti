@@ -13,20 +13,47 @@ public import TauCeti.Algebra.Vertex.Reconstruction
 /-!
 # The polynomial beta-gamma vertex algebra
 
-The carrier is the polynomial algebra on two countable families of variables. Beta modes
-create at negative indices and gamma modes create at nonpositive indices; the physical
-gamma index is shifted by one from the normalized state-field index.
+Fix a type `ι` of beta-gamma pairs; in the free-field realization of an affine algebra these
+are the positive roots. The carrier is the polynomial algebra on the variables
+`(a, Sum.inl k)` and `(a, Sum.inr k)` for `a : ι` and `k : ℕ`: the beta and gamma creation
+variables of the pair `a` at creation level `k`. Beta modes create at negative indices and gamma
+modes create at nonpositive indices; the physical gamma index is shifted by one from the
+normalized state-field index.
 
-The modes satisfy the Weyl relations. Their fields are local and translation covariant,
-and, when the polynomial carrier has torsion-free additive group (`HasUniqueDiv`),
-reconstruct the full formal vertex algebra `TauCeti.BetaGamma.formalVertexAxioms` with vacuum 1.
-The translation derivation raises each creation level with its natural multiplicity.
+The modes satisfy the Weyl relations `[β_(a,m), γ_(b,n)] = δ_(a,b) δ_(m+n,0)`, all other modes
+commuting. The fields are local and translation covariant, and, when the polynomial carrier has
+torsion-free additive group (`HasUniqueDiv`), reconstruct the full formal vertex algebra
+`TauCeti.BetaGamma.formalVertexAxioms` with vacuum 1. The translation derivation raises each
+creation level with its natural multiplicity. The products of the generating states are the
+ordered singular parts
+
+`β_a(z) γ_b(w) ∼ δ_(a,b) / (z - w)`, `γ_b(z) β_a(w) ∼ -δ_(a,b) / (z - w)`,
+
+with beta-beta and gamma-gamma products regular
+(`TauCeti.BetaGamma.ncoeff_natCast_betaField_X_inr_zero` and its three companions).
+
+## Main definitions
+
+* `TauCeti.BetaGamma.betaMode`, `TauCeti.BetaGamma.gammaMode`: the physical modes of one pair.
+* `TauCeti.BetaGamma.betaField`, `TauCeti.BetaGamma.gammaField`: the fields of one pair.
+* `TauCeti.BetaGamma.translation`: the translation derivation.
+* `TauCeti.BetaGamma.formalVertexAxioms`: the beta-gamma vertex algebra.
+
+## Main results
+
+* `TauCeti.BetaGamma.betaMode_gammaMode_sub_gammaMode_betaMode`: the Weyl relations.
+* `TauCeti.BetaGamma.formalVertexAxioms_field_X_inl_zero`,
+  `TauCeti.BetaGamma.formalVertexAxioms_field_X_inr_zero`: the creation states of a pair have
+  the beta and gamma fields of that pair.
+* `TauCeti.BetaGamma.eq_formalVertexAxioms`: uniqueness of the beta-gamma vertex algebra.
 
 ## References
 
 * Fedor K. Popov, [Lean_VOA](https://github.com/Fedor-Popov/Lean_VOA), revision
   faedf8eb9e3fe275d3ac09e645aac694e496e965, `VOA/Examples/BetaGammaField.lean`,
-  for the formalization, with Leonardo Rastelli's informal mathematical contribution.
+  for the one-pair formalization, with Leonardo Rastelli's informal mathematical contribution.
+* E. Frenkel, *Langlands Correspondence for Loop Groups*, Cambridge University Press (2007),
+  §5.3.3 and §5.4.1, for the Weyl algebra of the positive roots and its Fock module.
 -/
 
 public section
@@ -39,71 +66,78 @@ namespace TauCeti.BetaGamma
 
 open MvPolynomial
 
-variable {R : Type*} [CommRing R]
+variable {ι R : Type*} [CommRing R]
 
-/-- The beta mode: creation at negative indices, differentiation at nonnegative indices. -/
-def betaMode {R : Type*} [CommSemiring R] (n : ℤ) : Module.End R (MvPolynomial (ℕ ⊕ ℕ) R) :=
-  oscLower R (fun i : ℕ ⊕ ℕ ↦ i.isRight)
-    (if 0 ≤ n then Sum.inr n.toNat else Sum.inl (-n - 1).toNat)
+/-- The beta mode of the pair `a`: creation at negative indices, differentiation at nonnegative
+indices. -/
+def betaMode {R : Type*} [CommSemiring R] (a : ι) (n : ℤ) :
+    Module.End R (MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :=
+  oscLower R (fun i : ι × (ℕ ⊕ ℕ) ↦ i.2.isRight)
+    (a, if 0 ≤ n then Sum.inr n.toNat else Sum.inl (-n - 1).toNat)
 
-/-- The gamma mode in physical indexing: creation for indices at most zero. -/
-def gammaMode (n : ℤ) : Module.End R (MvPolynomial (ℕ ⊕ ℕ) R) :=
-  oscRaise R (fun i : ℕ ⊕ ℕ ↦ i.isRight)
-    (if 0 < n then Sum.inl (n - 1).toNat else Sum.inr (-n).toNat)
+/-- The gamma mode of the pair `a` in physical indexing: creation for indices at most zero. -/
+def gammaMode (a : ι) (n : ℤ) : Module.End R (MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :=
+  oscRaise R (fun i : ι × (ℕ ⊕ ℕ) ↦ i.2.isRight)
+    (a, if 0 < n then Sum.inl (n - 1).toNat else Sum.inr (-n).toNat)
 
 /-- Nonnegative beta modes act by partial differentiation. -/
 @[simp]
-theorem betaMode_apply_of_nonneg {R : Type*} [CommSemiring R] {n : ℤ} (hn : 0 ≤ n)
-    (p : MvPolynomial (ℕ ⊕ ℕ) R) : betaMode n p = pderiv (Sum.inr n.toNat) p := by
+theorem betaMode_apply_of_nonneg {R : Type*} [CommSemiring R] (a : ι) {n : ℤ} (hn : 0 ≤ n)
+    (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) : betaMode a n p = pderiv (a, Sum.inr n.toNat) p := by
   simp only [betaMode, ite_eq_left hn]
-  exact oscLower_apply_of_pos (p := fun i : ℕ ⊕ ℕ ↦ i.isRight) (by rfl) p
+  exact oscLower_apply_of_pos (p := fun i : ι × (ℕ ⊕ ℕ) ↦ i.2.isRight) (by rfl) p
 
 /-- Negative beta modes act by multiplication by a creation variable. -/
 @[simp]
-theorem betaMode_apply_of_neg {R : Type*} [CommSemiring R] {n : ℤ} (hn : n < 0)
-    (p : MvPolynomial (ℕ ⊕ ℕ) R) : betaMode n p = X (Sum.inl (-n - 1).toNat) * p := by
+theorem betaMode_apply_of_neg {R : Type*} [CommSemiring R] (a : ι) {n : ℤ} (hn : n < 0)
+    (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    betaMode a n p = X (a, Sum.inl (-n - 1).toNat) * p := by
   simp only [betaMode, ite_eq_right (not_le.mpr hn)]
-  exact oscLower_apply_of_neg (p := fun i : ℕ ⊕ ℕ ↦ i.isRight) (by simp) p
+  exact oscLower_apply_of_neg (p := fun i : ι × (ℕ ⊕ ℕ) ↦ i.2.isRight) (by simp) p
 
 /-- Positive gamma modes act by the negative partial derivative. -/
 @[simp]
-theorem gammaMode_apply_of_pos {n : ℤ} (hn : 0 < n)
-    (p : MvPolynomial (ℕ ⊕ ℕ) R) : gammaMode n p = -pderiv (Sum.inl (n - 1).toNat) p := by
+theorem gammaMode_apply_of_pos (a : ι) {n : ℤ} (hn : 0 < n)
+    (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    gammaMode a n p = -pderiv (a, Sum.inl (n - 1).toNat) p := by
   simp only [gammaMode, ite_eq_left hn]
   exact oscRaise_apply_of_neg (by simp) p
 
 /-- Nonpositive gamma modes act by multiplication by a creation variable. -/
 @[simp]
-theorem gammaMode_apply_of_nonpos {n : ℤ} (hn : n ≤ 0)
-    (p : MvPolynomial (ℕ ⊕ ℕ) R) : gammaMode n p = X (Sum.inr (-n).toNat) * p := by
+theorem gammaMode_apply_of_nonpos (a : ι) {n : ℤ} (hn : n ≤ 0)
+    (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) : gammaMode a n p = X (a, Sum.inr (-n).toNat) * p := by
   simp only [gammaMode, ite_eq_right (not_lt.mpr hn)]
-  exact oscRaise_apply_of_pos (p := fun i : ℕ ⊕ ℕ ↦ i.isRight) (by simp) p
+  exact oscRaise_apply_of_pos (p := fun i : ι × (ℕ ⊕ ℕ) ↦ i.2.isRight) (by simp) p
 
 /-- Every nonnegative beta mode annihilates the vacuum. -/
 @[simp 1100]
-theorem betaMode_apply_one_of_nonneg {R : Type*} [CommSemiring R] {n : ℤ} (hn : 0 ≤ n) :
-    betaMode n (1 : MvPolynomial (ℕ ⊕ ℕ) R) = 0 := by
+theorem betaMode_apply_one_of_nonneg {R : Type*} [CommSemiring R] (a : ι) {n : ℤ}
+    (hn : 0 ≤ n) : betaMode a n (1 : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) = 0 := by
   simp [hn]
 
 /-- Every positive gamma mode annihilates the vacuum. -/
 @[simp 1100]
-theorem gammaMode_apply_one_of_pos {n : ℤ} (hn : 0 < n) :
-    gammaMode n (1 : MvPolynomial (ℕ ⊕ ℕ) R) = 0 := by
+theorem gammaMode_apply_one_of_pos (a : ι) {n : ℤ} (hn : 0 < n) :
+    gammaMode a n (1 : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) = 0 := by
   simp [hn]
 
-/-- The beta and gamma modes satisfy the Weyl commutation relation on every polynomial. -/
-theorem betaMode_gammaMode_sub_gammaMode_betaMode (m n : ℤ) (p : MvPolynomial (ℕ ⊕ ℕ) R) :
-    betaMode m (gammaMode n p) - gammaMode n (betaMode m p) =
-      if m + n = 0 then p else 0 := by
-  classical
-  let i : ℕ ⊕ ℕ := if 0 ≤ m then Sum.inr m.toNat else Sum.inl (-m - 1).toNat
-  let j : ℕ ⊕ ℕ := if 0 < n then Sum.inl (n - 1).toNat else Sum.inr (-n).toNat
-  have hij : i = j ↔ m + n = 0 := by
-    by_cases hm : 0 ≤ m <;> by_cases hn : 0 < n <;> simp [i, j, hm, hn] <;> omega
-  have h := congrArg (fun f : Module.End R (MvPolynomial (ℕ ⊕ ℕ) R) ↦ f p)
-    (oscLower_mul_oscRaise (K := R) (p := fun i : ℕ ⊕ ℕ ↦ i.isRight) i j)
+/-- The beta and gamma modes satisfy the Weyl commutation relations on every polynomial:
+`[β_(a,m), γ_(b,n)] = δ_(a,b) δ_(m+n,0)`. -/
+theorem betaMode_gammaMode_sub_gammaMode_betaMode [DecidableEq ι] (a b : ι) (m n : ℤ)
+    (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    betaMode a m (gammaMode b n p) - gammaMode b n (betaMode a m p) =
+      if a = b ∧ m + n = 0 then p else 0 := by
+  let i : ι × (ℕ ⊕ ℕ) := (a, if 0 ≤ m then Sum.inr m.toNat else Sum.inl (-m - 1).toNat)
+  let j : ι × (ℕ ⊕ ℕ) := (b, if 0 < n then Sum.inl (n - 1).toNat else Sum.inr (-n).toNat)
+  have hij : i = j ↔ a = b ∧ m + n = 0 := by
+    simp only [i, j, Prod.mk.injEq, and_congr_right_iff]
+    intro _
+    by_cases hm : 0 ≤ m <;> by_cases hn : 0 < n <;> simp [hm, hn] <;> omega
+  have h := congrArg (fun f : Module.End R (MvPolynomial (ι × (ℕ ⊕ ℕ)) R) ↦ f p)
+    (oscLower_mul_oscRaise (K := R) (p := fun i : ι × (ℕ ⊕ ℕ) ↦ i.2.isRight) i j)
   simp only [mul_apply_eq_comp, LinearMap.add_apply] at h
-  have hid : (if i = j then (1 : Module.End R (MvPolynomial (ℕ ⊕ ℕ) R)) else 0) p =
+  have hid : (if i = j then (1 : Module.End R (MvPolynomial (ι × (ℕ ⊕ ℕ)) R)) else 0) p =
       if i = j then p else 0 := by
     split_ifs <;> simp only [one_apply_eq_self, LinearMap.zero_apply]
   rw [hid] at h
@@ -112,154 +146,166 @@ theorem betaMode_gammaMode_sub_gammaMode_betaMode (m n : ℤ) (p : MvPolynomial 
   simp only [hij]
 
 /-- The beta modes commute on every polynomial. -/
-theorem betaMode_comm {R : Type*} [CommSemiring R] (m n : ℤ) (p : MvPolynomial (ℕ ⊕ ℕ) R) :
-    betaMode m (betaMode n p) = betaMode n (betaMode m p) := by
+theorem betaMode_comm {R : Type*} [CommSemiring R] (a b : ι) (m n : ℤ)
+    (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    betaMode a m (betaMode b n p) = betaMode b n (betaMode a m p) := by
   simp only [betaMode]
-  exact congrArg (fun f : Module.End R (MvPolynomial (ℕ ⊕ ℕ) R) ↦ f p)
-    (commute_oscLower (K := R) (p := fun i : ℕ ⊕ ℕ ↦ i.isRight)
-      (if 0 ≤ m then Sum.inr m.toNat else Sum.inl (-m - 1).toNat)
-      (if 0 ≤ n then Sum.inr n.toNat else Sum.inl (-n - 1).toNat)).eq
+  exact congrArg (fun f : Module.End R (MvPolynomial (ι × (ℕ ⊕ ℕ)) R) ↦ f p)
+    (commute_oscLower (K := R) (p := fun i : ι × (ℕ ⊕ ℕ) ↦ i.2.isRight)
+      (a, if 0 ≤ m then Sum.inr m.toNat else Sum.inl (-m - 1).toNat)
+      (b, if 0 ≤ n then Sum.inr n.toNat else Sum.inl (-n - 1).toNat)).eq
 
 /-- The gamma modes commute on every polynomial. -/
-theorem gammaMode_comm (m n : ℤ) (p : MvPolynomial (ℕ ⊕ ℕ) R) :
-    gammaMode m (gammaMode n p) = gammaMode n (gammaMode m p) := by
+theorem gammaMode_comm (a b : ι) (m n : ℤ) (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    gammaMode a m (gammaMode b n p) = gammaMode b n (gammaMode a m p) := by
   simp only [gammaMode]
-  exact congrArg (fun f : Module.End R (MvPolynomial (ℕ ⊕ ℕ) R) ↦ f p)
-    (commute_oscRaise (K := R) (p := fun i : ℕ ⊕ ℕ ↦ i.isRight)
-      (if 0 < m then Sum.inl (m - 1).toNat else Sum.inr (-m).toNat)
-      (if 0 < n then Sum.inl (n - 1).toNat else Sum.inr (-n).toNat)).eq
+  exact congrArg (fun f : Module.End R (MvPolynomial (ι × (ℕ ⊕ ℕ)) R) ↦ f p)
+    (commute_oscRaise (K := R) (p := fun i : ι × (ℕ ⊕ ℕ) ↦ i.2.isRight)
+      (a, if 0 < m then Sum.inl (m - 1).toNat else Sum.inr (-m).toNat)
+      (b, if 0 < n then Sum.inl (n - 1).toNat else Sum.inr (-n).toNat)).eq
 
-/-- Both mode families truncate on each polynomial, with the same finite-variable bound. -/
-theorem exists_forall_mode_apply_eq_zero (p : MvPolynomial (ℕ ⊕ ℕ) R) :
-    ∃ N : ℕ, ∀ n : ℤ, (N : ℤ) ≤ n → betaMode n p = 0 ∧ gammaMode n p = 0 := by
-  obtain ⟨N, hN⟩ := MvPolynomial.exists_forall_pderiv_eq_zero p (Sum.elim id id)
-  refine ⟨N + 1, fun n hn ↦ ⟨?_, ?_⟩⟩
-  · rw [betaMode_apply_of_nonneg (by omega), hN (Sum.inr n.toNat) (by simp; omega)]
-  · rw [gammaMode_apply_of_pos (by omega),
-      hN (Sum.inl (n - 1).toNat) (by simp; omega), neg_zero]
+/-- All mode families truncate on each polynomial, with one bound for every pair. -/
+theorem exists_forall_mode_apply_eq_zero (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    ∃ N : ℕ, ∀ (a : ι) (n : ℤ), (N : ℤ) ≤ n → betaMode a n p = 0 ∧ gammaMode a n p = 0 := by
+  obtain ⟨N, hN⟩ := MvPolynomial.exists_forall_pderiv_eq_zero p (fun i ↦ Sum.elim id id i.2)
+  refine ⟨N + 1, fun a n hn ↦ ⟨?_, ?_⟩⟩
+  · rw [betaMode_apply_of_nonneg a (by omega), hN (a, Sum.inr n.toNat) (by simp; omega)]
+  · rw [gammaMode_apply_of_pos a (by omega),
+      hN (a, Sum.inl (n - 1).toNat) (by simp; omega), neg_zero]
 
-/-- The beta field, with normalized modes equal to the physical beta modes. -/
-def betaField : VertexOperator R (MvPolynomial (ℕ ⊕ ℕ) R) :=
-  VertexOperator.of_coeff (fun j ↦ betaMode (-j - 1)) fun p ↦ by
+/-- The beta field of the pair `a`, with normalized modes equal to the physical beta modes. -/
+def betaField (a : ι) : VertexOperator R (MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :=
+  VertexOperator.of_coeff (fun j ↦ betaMode a (-j - 1)) fun p ↦ by
     obtain ⟨N, hN⟩ := exists_forall_mode_apply_eq_zero p
     refine ⟨-(N : ℤ), fun j hj ↦ ?_⟩
     by_contra h
-    exact hj (hN (-j - 1) (by omega)).1
+    exact hj (hN a (-j - 1) (by omega)).1
 
-/-- The gamma field; its normalized mode n is the physical gamma mode n + 1. -/
-def gammaField : VertexOperator R (MvPolynomial (ℕ ⊕ ℕ) R) :=
-  VertexOperator.of_coeff (fun j ↦ gammaMode (-j)) fun p ↦ by
+/-- The gamma field of the pair `a`; its normalized mode `n` is the physical gamma mode
+`n + 1`. -/
+def gammaField (a : ι) : VertexOperator R (MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :=
+  VertexOperator.of_coeff (fun j ↦ gammaMode a (-j)) fun p ↦ by
     obtain ⟨N, hN⟩ := exists_forall_mode_apply_eq_zero p
     refine ⟨-(N : ℤ), fun j hj ↦ ?_⟩
     by_contra h
-    exact hj (hN (-j) (by omega)).2
+    exact hj (hN a (-j) (by omega)).2
 
 /-- The normalized beta-field coefficients are the physical beta modes. -/
 @[simp]
-theorem ncoeff_betaField (n : ℤ) : (betaField (R := R))[[n]] = betaMode n := by
+theorem ncoeff_betaField (a : ι) (n : ℤ) : (betaField (R := R) a)[[n]] = betaMode a n := by
   rw [betaField, VertexOperator.ncoeff_of_coeff]
   congr 1
   omega
 
 /-- The gamma field's normalized index differs by one from its physical index. -/
 @[simp]
-theorem ncoeff_gammaField (n : ℤ) : (gammaField (R := R))[[n]] = gammaMode (n + 1) := by
+theorem ncoeff_gammaField (a : ι) (n : ℤ) :
+    (gammaField (R := R) a)[[n]] = gammaMode a (n + 1) := by
   rw [gammaField, VertexOperator.ncoeff_of_coeff]
   congr 1
   omega
 
-/-- A submodule containing the vacuum and stable under both mode families is the whole Fock
+/-- A submodule containing the vacuum and stable under all mode families is the whole Fock
 space. -/
-theorem eq_top_of_vacuum_mem (W : Submodule R (MvPolynomial (ℕ ⊕ ℕ) R)) (hvac : 1 ∈ W)
-    (hbeta : ∀ n p, p ∈ W → betaMode n p ∈ W)
-    (hgamma : ∀ n p, p ∈ W → gammaMode n p ∈ W) : W = ⊤ := by
-  suffices hall : ∀ p : MvPolynomial (ℕ ⊕ ℕ) R, p ∈ W by
+theorem eq_top_of_vacuum_mem (W : Submodule R (MvPolynomial (ι × (ℕ ⊕ ℕ)) R)) (hvac : 1 ∈ W)
+    (hbeta : ∀ a n p, p ∈ W → betaMode a n p ∈ W)
+    (hgamma : ∀ a n p, p ∈ W → gammaMode a n p ∈ W) : W = ⊤ := by
+  suffices hall : ∀ p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R, p ∈ W by
     exact top_unique (fun p _ ↦ hall p)
   intro p
   induction p using MvPolynomial.induction_on with
   | C r => simpa only [C_eq_smul_one] using W.smul_mem r hvac
   | add p q hp hq => exact W.add_mem hp hq
   | mul_X p i hp =>
+    obtain ⟨a, i⟩ := i
     cases i with
     | inl k =>
-      have h := hbeta (-(k : ℤ) - 1) p hp
-      rw [betaMode_apply_of_neg (by omega)] at h
+      have h := hbeta a (-(k : ℤ) - 1) p hp
+      rw [betaMode_apply_of_neg a (by omega)] at h
       simpa [mul_comm] using h
     | inr k =>
-      have h := hgamma (-(k : ℤ)) p hp
-      rw [gammaMode_apply_of_nonpos (by omega)] at h
+      have h := hgamma a (-(k : ℤ)) p hp
+      rw [gammaMode_apply_of_nonpos a (by omega)] at h
       simpa [mul_comm] using h
 
-/-- The beta-zero mode contracts the gamma-zero creation on the vacuum. -/
-theorem betaMode_zero_gammaMode_zero_one :
-    betaMode 0 (gammaMode 0 (1 : MvPolynomial (ℕ ⊕ ℕ) R)) = 1 := by
-  rw [gammaMode_apply_of_nonpos (n := 0) (by omega),
-    betaMode_apply_of_nonneg (n := 0) (by omega)]
-  simp
+/-- The beta-zero mode contracts the gamma-zero creation of the same pair on the vacuum. -/
+theorem betaMode_zero_gammaMode_zero_one [DecidableEq ι] (a b : ι) :
+    betaMode a 0 (gammaMode b 0 (1 : MvPolynomial (ι × (ℕ ⊕ ℕ)) R)) =
+      if a = b then 1 else 0 := by
+  rw [gammaMode_apply_of_nonpos b (n := 0) (by omega),
+    betaMode_apply_of_nonneg a (n := 0) (by omega)]
+  rcases eq_or_ne a b with rfl | h
+  · simp
+  · simp [pderiv_X, h, h.symm]
 
-/-- The gamma-one mode contracts beta-minus-one creation with the opposite sign. -/
-theorem gammaMode_one_betaMode_neg_one_one :
-    gammaMode 1 (betaMode (-1) (1 : MvPolynomial (ℕ ⊕ ℕ) R)) = -1 := by
-  rw [betaMode_apply_of_neg (n := -1) (by omega),
-    gammaMode_apply_of_pos (n := 1) (by omega)]
-  simp
+/-- The gamma-one mode contracts the beta-minus-one creation of the same pair with the opposite
+sign. -/
+theorem gammaMode_one_betaMode_neg_one_one [DecidableEq ι] (a b : ι) :
+    gammaMode b 1 (betaMode a (-1) (1 : MvPolynomial (ι × (ℕ ⊕ ℕ)) R)) =
+      if a = b then -1 else 0 := by
+  rw [betaMode_apply_of_neg a (n := -1) (by omega),
+    gammaMode_apply_of_pos b (n := 1) (by omega)]
+  rcases eq_or_ne a b with rfl | h
+  · simp
+  · simp [pderiv_X, h]
 
 /-- Beta-beta contraction vanishes on the first beta creation. -/
-theorem betaMode_zero_betaMode_neg_one_one_eq_zero {R : Type*} [CommSemiring R] :
-    betaMode 0 (betaMode (-1) (1 : MvPolynomial (ℕ ⊕ ℕ) R)) = 0 := by
-  rw [betaMode_apply_of_neg (n := -1) (by omega),
-    betaMode_apply_of_nonneg (n := 0) (by omega)]
+theorem betaMode_zero_betaMode_neg_one_one_eq_zero {R : Type*} [CommSemiring R] (a b : ι) :
+    betaMode a 0 (betaMode b (-1) (1 : MvPolynomial (ι × (ℕ ⊕ ℕ)) R)) = 0 := by
+  rw [betaMode_apply_of_neg b (n := -1) (by omega),
+    betaMode_apply_of_nonneg a (n := 0) (by omega)]
   simp
 
 /-- Gamma-gamma contraction vanishes on the first gamma creation. -/
-theorem gammaMode_one_gammaMode_zero_one_eq_zero :
-    gammaMode 1 (gammaMode 0 (1 : MvPolynomial (ℕ ⊕ ℕ) R)) = 0 := by
-  rw [gammaMode_apply_of_nonpos (n := 0) (by omega),
-    gammaMode_apply_of_pos (n := 1) (by omega)]
+theorem gammaMode_one_gammaMode_zero_one_eq_zero (a b : ι) :
+    gammaMode a 1 (gammaMode b 0 (1 : MvPolynomial (ι × (ℕ ⊕ ℕ)) R)) = 0 := by
+  rw [gammaMode_apply_of_nonpos b (n := 0) (by omega),
+    gammaMode_apply_of_pos a (n := 1) (by omega)]
   simp
 
-/-- The beta field is local of order zero with itself. -/
-theorem isLocalOfOrder_betaField_self :
-    (betaField (R := R)).IsLocalOfOrder betaField 0 := by
+/-- Beta fields are mutually local of order zero. -/
+theorem isLocalOfOrder_betaField (a b : ι) :
+    (betaField (R := R) a).IsLocalOfOrder (betaField b) 0 := by
   apply VertexOperator.isLocalOfOrder_zero_iff.mpr
   intro m n
   rw [ncoeff_betaField, ncoeff_betaField]
   apply LinearMap.ext
   intro p
-  exact betaMode_comm m n p
+  exact betaMode_comm a b m n p
 
-/-- The gamma field is local of order zero with itself. -/
-theorem isLocalOfOrder_gammaField_self :
-    (gammaField (R := R)).IsLocalOfOrder gammaField 0 := by
+/-- Gamma fields are mutually local of order zero. -/
+theorem isLocalOfOrder_gammaField (a b : ι) :
+    (gammaField (R := R) a).IsLocalOfOrder (gammaField b) 0 := by
   apply VertexOperator.isLocalOfOrder_zero_iff.mpr
   intro m n
   rw [ncoeff_gammaField, ncoeff_gammaField]
   apply LinearMap.ext
   intro p
-  exact gammaMode_comm (m + 1) (n + 1) p
+  exact gammaMode_comm a b (m + 1) (n + 1) p
 
-/-- The derivation sending each creation variable `X i` to
-`(level i + 1) • X (successor i)`, used as translation by the reconstructed vertex algebra. -/
+/-- The derivation sending each creation variable `X (a, i)` to
+`(level i + 1) • X (a, successor i)`, used as translation by the reconstructed vertex
+algebra. -/
 def translation {R : Type*} [CommSemiring R] :
-    Derivation R (MvPolynomial (ℕ ⊕ ℕ) R) (MvPolynomial (ℕ ⊕ ℕ) R) :=
-  mkDerivation R fun i ↦ (Sum.elim id id i + 1) • X (Sum.map Nat.succ Nat.succ i)
+    Derivation R (MvPolynomial (ι × (ℕ ⊕ ℕ)) R) (MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :=
+  mkDerivation R fun i ↦ (Sum.elim id id i.2 + 1) • X (i.1, Sum.map Nat.succ Nat.succ i.2)
 
 /-- Translation on a creation variable. -/
 @[simp]
-theorem translation_X {R : Type*} [CommSemiring R] (i : ℕ ⊕ ℕ) :
-    translation (X i : MvPolynomial (ℕ ⊕ ℕ) R) =
-      (Sum.elim id id i + 1) • X (Sum.map Nat.succ Nat.succ i) := by
+theorem translation_X {R : Type*} [CommSemiring R] (i : ι × (ℕ ⊕ ℕ)) :
+    translation (X i : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) =
+      (Sum.elim id id i.2 + 1) • X (i.1, Sum.map Nat.succ Nat.succ i.2) := by
   exact mkDerivation_X R _ i
 
 /-- The beta and gamma fields are mutually local of order at most one. -/
-theorem isLocalOfOrder_betaField_gammaField :
-    (betaField (R := R)).IsLocalOfOrder gammaField 1 := by
+theorem isLocalOfOrder_betaField_gammaField (a b : ι) :
+    (betaField (R := R) a).IsLocalOfOrder (gammaField b) 1 := by
   classical
   apply VertexOperator.isLocalOfOrder_iff.mpr
   intro m n
   rw [Finset.sum_antidiagonal_choose_succ_nsmul
-    (fun i j ↦ (-1 : ℤ) ^ j • ((betaField (R := R))[[m + i]] * gammaField[[n + j]] -
-      gammaField[[n + j]] * betaField[[m + i]])) 0]
+    (fun i j ↦ (-1 : ℤ) ^ j • ((betaField (R := R) a)[[m + i]] * (gammaField b)[[n + j]] -
+      (gammaField b)[[n + j]] * (betaField a)[[m + i]])) 0]
   simp only [Finset.Nat.antidiagonal_zero, Finset.sum_singleton,
     Nat.choose_zero_right, one_smul, Nat.cast_zero, Nat.cast_one, pow_zero, pow_one,
     zero_add, add_zero]
@@ -272,14 +318,17 @@ theorem isLocalOfOrder_betaField_gammaField :
   have h : m + (n + 1 + 1) = (m + 1) + (n + 1) := by omega
   rw [h, neg_add_cancel]
 
-private theorem pderiv_successor_translation_X (i j : ℕ ⊕ ℕ) :
-    pderiv (Sum.map Nat.succ Nat.succ i)
-        (translation (X j : MvPolynomial (ℕ ⊕ ℕ) R)) =
-      (Sum.elim id id i + 1) • pderiv i (X j) := by
+private theorem pderiv_successor_translation_X (i j : ι × (ℕ ⊕ ℕ)) :
+    pderiv (i.1, Sum.map Nat.succ Nat.succ i.2)
+        (translation (X j : MvPolynomial (ι × (ℕ ⊕ ℕ)) R)) =
+      (Sum.elim id id i.2 + 1) • pderiv i (X j) := by
   classical
   have h := translation_X (R := R) j
   rw [h, map_nsmul, pderiv_X, pderiv_X]
-  have hi : Sum.map Nat.succ Nat.succ j = Sum.map Nat.succ Nat.succ i ↔ j = i := by
+  have hi : (j.1, Sum.map Nat.succ Nat.succ j.2) = (i.1, Sum.map Nat.succ Nat.succ i.2) ↔
+      j = i := by
+    obtain ⟨a, i⟩ := i
+    obtain ⟨b, j⟩ := j
     cases i <;> cases j <;> simp
   simp only [Pi.single_apply, hi]
   by_cases hji : j = i
@@ -287,201 +336,282 @@ private theorem pderiv_successor_translation_X (i j : ℕ ⊕ ℕ) :
     simp
   · simp [hji]
 
-private theorem pderiv_successor_translation (i : ℕ ⊕ ℕ) :
-    ⁅pderiv (R := R) (σ := ℕ ⊕ ℕ) (Sum.map Nat.succ Nat.succ i),
-      translation (R := R)⁆ =
-      (Sum.elim id id i + 1) • pderiv i := by
+private theorem pderiv_successor_translation (i : ι × (ℕ ⊕ ℕ)) :
+    ⁅pderiv (R := R) (σ := ι × (ℕ ⊕ ℕ)) (i.1, Sum.map Nat.succ Nat.succ i.2),
+      translation (R := R) (ι := ι)⁆ =
+      (Sum.elim id id i.2 + 1) • pderiv i := by
   apply MvPolynomial.derivation_ext
   intro j
   classical
   rw [Derivation.commutator_apply, pderiv_successor_translation_X]
   have hz : translation
-      (pderiv (Sum.map Nat.succ Nat.succ i) (X j : MvPolynomial (ℕ ⊕ ℕ) R)) = 0 := by
+      (pderiv (i.1, Sum.map Nat.succ Nat.succ i.2)
+        (X j : MvPolynomial (ι × (ℕ ⊕ ℕ)) R)) = 0 := by
     simp [pderiv_X, Pi.single_apply, apply_ite, Derivation.map_one_eq_zero]
   rw [hz, sub_zero]
   simp only [smul_apply]
 
-private theorem pderiv_zero_translation (i : ℕ ⊕ ℕ) (hi : Sum.elim id id i = 0) :
-    ⁅pderiv (R := R) (σ := ℕ ⊕ ℕ) i, translation (R := R)⁆ = 0 := by
+private theorem pderiv_zero_translation (i : ι × (ℕ ⊕ ℕ)) (hi : Sum.elim id id i.2 = 0) :
+    ⁅pderiv (R := R) (σ := ι × (ℕ ⊕ ℕ)) i, translation (R := R) (ι := ι)⁆ = 0 := by
   apply MvPolynomial.derivation_ext
   intro j
   classical
   rw [Derivation.commutator_apply]
-  have hz : translation (pderiv i (X j : MvPolynomial (ℕ ⊕ ℕ) R)) = 0 := by
+  have hz : translation (pderiv i (X j : MvPolynomial (ι × (ℕ ⊕ ℕ)) R)) = 0 := by
     simp [pderiv_X, Pi.single_apply, apply_ite, Derivation.map_one_eq_zero]
   rw [hz, sub_zero]
   have h := translation_X (R := R) j
   rw [h, map_nsmul, pderiv_X]
+  obtain ⟨a, i⟩ := i
+  obtain ⟨b, j⟩ := j
   cases i <;> simp only [Sum.elim_inl, Sum.elim_inr, id_eq] at hi <;>
     subst hi <;> cases j <;> simp
 
 /-- Translation commuted with multiplication by one creation variable. -/
-theorem translation_X_mul_sub_X_mul_translation (i : ℕ ⊕ ℕ)
-    (p : MvPolynomial (ℕ ⊕ ℕ) R) :
+theorem translation_X_mul_sub_X_mul_translation (i : ι × (ℕ ⊕ ℕ))
+    (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
     translation (X i * p) - X i * translation p =
-      ((Sum.elim id id i + 1 : ℕ) : ℤ) •
-        (X (Sum.map Nat.succ Nat.succ i) * p) := by
+      ((Sum.elim id id i.2 + 1 : ℕ) : ℤ) •
+        (X (i.1, Sum.map Nat.succ Nat.succ i.2) * p) := by
   rw [natCast_zsmul, translation.leibniz, translation_X]
   simp only [smul_eq_mul, nsmul_eq_mul]
   ring
 
-private theorem translation_pderiv_successor (i : ℕ ⊕ ℕ)
-    (p : MvPolynomial (ℕ ⊕ ℕ) R) :
-    translation (pderiv (Sum.map Nat.succ Nat.succ i) p) -
-        pderiv (Sum.map Nat.succ Nat.succ i) (translation p) =
-      -(((Sum.elim id id i + 1 : ℕ) : ℤ) • pderiv i p) := by
+private theorem translation_pderiv_successor (i : ι × (ℕ ⊕ ℕ))
+    (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    translation (pderiv (i.1, Sum.map Nat.succ Nat.succ i.2) p) -
+        pderiv (i.1, Sum.map Nat.succ Nat.succ i.2) (translation p) =
+      -(((Sum.elim id id i.2 + 1 : ℕ) : ℤ) • pderiv i p) := by
   rw [natCast_zsmul]
   have h := DFunLike.congr_fun (pderiv_successor_translation (R := R) i) p
   rw [Derivation.commutator_apply, smul_apply] at h
   simpa only [neg_sub] using congrArg Neg.neg h
 
-private theorem translation_pderiv_of_level_zero (i : ℕ ⊕ ℕ)
-    (hi : Sum.elim id id i = 0) (p : MvPolynomial (ℕ ⊕ ℕ) R) :
+private theorem translation_pderiv_of_level_zero (i : ι × (ℕ ⊕ ℕ))
+    (hi : Sum.elim id id i.2 = 0) (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
     translation (pderiv i p) = pderiv i (translation p) := by
   have h := DFunLike.congr_fun (pderiv_zero_translation (R := R) i hi) p
   rw [Derivation.commutator_apply, zero_apply] at h
   exact (sub_eq_zero.mp h).symm
 
 /-- The normalized beta modes satisfy translation covariance at every signed index. -/
-theorem translation_betaMode_sub_betaMode_translation (n : ℤ)
-    (p : MvPolynomial (ℕ ⊕ ℕ) R) :
-    translation (betaMode n p) - betaMode n (translation p) =
-      (-n) • betaMode (n - 1) p := by
+theorem translation_betaMode_sub_betaMode_translation (a : ι) (n : ℤ)
+    (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    translation (betaMode a n p) - betaMode a n (translation p) =
+      (-n) • betaMode a (n - 1) p := by
   rcases lt_trichotomy n 0 with hn | rfl | hn
   · obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = -(k : ℤ) - 1 := ⟨(-n - 1).toNat, by omega⟩
     have hindex : (-(-(k : ℤ) - 1) - 1).toNat = k := by omega
     have hnext : (-((-(k : ℤ) - 1) - 1) - 1).toNat = k + 1 := by omega
     have hcoeff : -(-(k : ℤ) - 1) = ((k + 1 : ℕ) : ℤ) := by omega
-    rw [betaMode_apply_of_neg (by omega), betaMode_apply_of_neg (by omega),
-      betaMode_apply_of_neg (by omega), hindex, hnext, hcoeff]
-    exact translation_X_mul_sub_X_mul_translation (Sum.inl k) p
-  · rw [neg_zero, zero_smul, betaMode_apply_of_nonneg (by omega),
-      betaMode_apply_of_nonneg (by omega), Int.toNat_zero,
-      translation_pderiv_of_level_zero (Sum.inr 0) rfl, sub_self]
+    rw [betaMode_apply_of_neg a (by omega), betaMode_apply_of_neg a (by omega),
+      betaMode_apply_of_neg a (by omega), hindex, hnext, hcoeff]
+    exact translation_X_mul_sub_X_mul_translation (a, Sum.inl k) p
+  · rw [neg_zero, zero_smul, betaMode_apply_of_nonneg a (by omega),
+      betaMode_apply_of_nonneg a (by omega), Int.toNat_zero,
+      translation_pderiv_of_level_zero (a, Sum.inr 0) rfl, sub_self]
   · obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = ((k + 1 : ℕ) : ℤ) := ⟨(n - 1).toNat, by omega⟩
     have hindex : (((k + 1 : ℕ) : ℤ) - 1).toNat = k := by omega
-    rw [betaMode_apply_of_nonneg (by omega), betaMode_apply_of_nonneg (by omega),
-      betaMode_apply_of_nonneg (by omega), Int.toNat_natCast, hindex, neg_smul]
-    exact translation_pderiv_successor (Sum.inr k) p
+    rw [betaMode_apply_of_nonneg a (by omega), betaMode_apply_of_nonneg a (by omega),
+      betaMode_apply_of_nonneg a (by omega), Int.toNat_natCast, hindex, neg_smul]
+    exact translation_pderiv_successor (a, Sum.inr k) p
 
 /-- The physical gamma modes have the shifted translation coefficient 1-n. -/
-theorem translation_gammaMode_sub_gammaMode_translation (n : ℤ)
-    (p : MvPolynomial (ℕ ⊕ ℕ) R) :
-    translation (gammaMode n p) - gammaMode n (translation p) =
-      (1 - n) • gammaMode (n - 1) p := by
+theorem translation_gammaMode_sub_gammaMode_translation (a : ι) (n : ℤ)
+    (p : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    translation (gammaMode a n p) - gammaMode a n (translation p) =
+      (1 - n) • gammaMode a (n - 1) p := by
   by_cases hn : n ≤ 0
   · obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = -(k : ℤ) := ⟨(-n).toNat, by omega⟩
     have hnext : (-(-(k : ℤ) - 1)).toNat = k + 1 := by omega
     have hcoeff : 1 - -(k : ℤ) = ((k + 1 : ℕ) : ℤ) := by omega
-    rw [gammaMode_apply_of_nonpos (by omega), gammaMode_apply_of_nonpos (by omega),
-      gammaMode_apply_of_nonpos (by omega), Int.neg_neg, Int.toNat_natCast, hnext, hcoeff]
-    exact translation_X_mul_sub_X_mul_translation (Sum.inr k) p
+    rw [gammaMode_apply_of_nonpos a (by omega), gammaMode_apply_of_nonpos a (by omega),
+      gammaMode_apply_of_nonpos a (by omega), Int.neg_neg, Int.toNat_natCast, hnext, hcoeff]
+    exact translation_X_mul_sub_X_mul_translation (a, Sum.inr k) p
   · by_cases h1 : n = 1
     · subst n
-      rw [sub_self, zero_smul, gammaMode_apply_of_pos (by omega),
-        gammaMode_apply_of_pos (by omega), map_neg, sub_self, Int.toNat_zero,
-        translation_pderiv_of_level_zero (Sum.inl 0) rfl, sub_self]
+      rw [sub_self, zero_smul, gammaMode_apply_of_pos a (by omega),
+        gammaMode_apply_of_pos a (by omega), map_neg, sub_self, Int.toNat_zero,
+        translation_pderiv_of_level_zero (a, Sum.inl 0) rfl, sub_self]
     · obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = ((k + 1 + 1 : ℕ) : ℤ) :=
         ⟨(n - 2).toNat, by omega⟩
       have hindex : (((k + 1 + 1 : ℕ) : ℤ) - 1).toNat = k + 1 := by omega
       have hprev : ((((k + 1 + 1 : ℕ) : ℤ) - 1) - 1).toNat = k := by omega
       have hcoeff : 1 - ((k + 1 + 1 : ℕ) : ℤ) = -((k + 1 : ℕ) : ℤ) := by omega
-      rw [gammaMode_apply_of_pos (by omega), gammaMode_apply_of_pos (by omega),
-        gammaMode_apply_of_pos (by omega), map_neg, hindex, hprev, hcoeff]
-      have h := translation_pderiv_successor (Sum.inl k) p
+      rw [gammaMode_apply_of_pos a (by omega), gammaMode_apply_of_pos a (by omega),
+        gammaMode_apply_of_pos a (by omega), map_neg, hindex, hprev, hcoeff]
+      have h := translation_pderiv_successor (a, Sum.inl k) p
       simp only [Sum.map_inl, Sum.elim_inl, id_eq, Nat.succ_eq_add_one,
         zsmul_eq_mul, Int.cast_neg, Int.cast_natCast] at h ⊢
       linear_combination (exp := 1) -h
 
-/-- Translation covariance of the full beta field. -/
-theorem lie_translation_ncoeff_betaField (n : ℤ) :
-    ⁅(translation (R := R)).toLinearMap, (betaField (R := R))[[n]]⁆ =
-      (VertexOperator.derivative betaField)[[n]] := by
+/-- Translation covariance of the beta field. -/
+theorem lie_translation_ncoeff_betaField (a : ι) (n : ℤ) :
+    ⁅(translation (R := R) (ι := ι)).toLinearMap, (betaField (R := R) a)[[n]]⁆ =
+      (VertexOperator.derivative (betaField a))[[n]] := by
   rw [ncoeff_betaField, VertexOperator.ncoeff_derivative, ncoeff_betaField]
   apply LinearMap.ext
   intro p
   simpa only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp,
     LinearMap.smul_apply, Derivation.coeFn_coe]
-    using translation_betaMode_sub_betaMode_translation n p
+    using translation_betaMode_sub_betaMode_translation a n p
 
 /-- Translation covariance of the gamma field in normalized state-field indexing. -/
-theorem lie_translation_ncoeff_gammaField (n : ℤ) :
-    ⁅(translation (R := R)).toLinearMap, (gammaField (R := R))[[n]]⁆ =
-      (VertexOperator.derivative gammaField)[[n]] := by
+theorem lie_translation_ncoeff_gammaField (a : ι) (n : ℤ) :
+    ⁅(translation (R := R) (ι := ι)).toLinearMap, (gammaField (R := R) a)[[n]]⁆ =
+      (VertexOperator.derivative (gammaField a))[[n]] := by
   rw [ncoeff_gammaField, VertexOperator.ncoeff_derivative, ncoeff_gammaField]
   apply LinearMap.ext
   intro p
   simpa only [Ring.lie_def, LinearMap.sub_apply, mul_apply_eq_comp,
     LinearMap.smul_apply, Derivation.coeFn_coe, show 1 - (n + 1) = -n by omega,
     show n + 1 - 1 = n by omega, show n - 1 + 1 = n by omega]
-    using translation_gammaMode_sub_gammaMode_translation (n + 1) p
+    using translation_gammaMode_sub_gammaMode_translation a (n + 1) p
 
-/-- The full beta-gamma formal vertex algebra, reconstructed from its two fields.
-The polynomial carrier must have torsion-free additive group, expressed by `HasUniqueDiv`,
-as required by the canonical reconstruction constructor. For example, a ℚ-algebra satisfies
-this condition, so the complex polynomial carrier gives the original specialization. -/
-def formalVertexAxioms [HasUniqueDiv (MvPolynomial (ℕ ⊕ ℕ) R)] :
-    TauCeti.FormalVertexAxioms R (MvPolynomial (ℕ ⊕ ℕ) R) :=
-  TauCeti.FormalVertexAxioms.ofGeneratingFields
-    (F := fun b : Bool ↦ if b then gammaField else betaField)
+/-! ### Products of the generating states -/
+
+/-- **The beta-gamma operator product expansion** `β_a(z) γ_b(w) ∼ δ_(a,b) / (z - w)`: for
+`n ≥ 0`, the beta mode `n` sends the gamma creation state of `b` to the vacuum when `n = 0` and
+`a = b`, and to zero otherwise. -/
+theorem ncoeff_natCast_betaField_X_inr_zero [DecidableEq ι] (a b : ι) (n : ℕ) :
+    ((betaField (R := R) a)[[(n : ℤ)]]) (X (b, Sum.inr 0)) =
+      if a = b ∧ n = 0 then 1 else 0 := by
+  rw [ncoeff_betaField, betaMode_apply_of_nonneg a (by omega), pderiv_X, Int.toNat_natCast]
+  simp [Pi.single_apply, eq_comm]
+
+/-- **The gamma-beta operator product expansion** `γ_b(z) β_a(w) ∼ -δ_(a,b) / (z - w)`: for
+`n ≥ 0`, the normalized gamma mode `n` sends the beta creation state of `a` to minus the vacuum
+when `n = 0` and `a = b`, and to zero otherwise. -/
+theorem ncoeff_natCast_gammaField_X_inl_zero [DecidableEq ι] (a b : ι) (n : ℕ) :
+    ((gammaField (R := R) b)[[(n : ℤ)]]) (X (a, Sum.inl 0)) =
+      if a = b ∧ n = 0 then -1 else 0 := by
+  rw [ncoeff_gammaField, gammaMode_apply_of_pos b (by omega), pderiv_X,
+    show ((n : ℤ) + 1 - 1).toNat = n by omega]
+  rcases eq_or_ne a b with rfl | h
+  · rcases n with _ | n <;> simp
+  · simp [h]
+
+/-- Beta fields have regular operator product expansion: every nonnegative beta mode kills each
+beta creation state. -/
+theorem ncoeff_natCast_betaField_X_inl_zero (a b : ι) (n : ℕ) :
+    ((betaField (R := R) a)[[(n : ℤ)]]) (X (b, Sum.inl 0)) = 0 := by
+  classical
+  rw [ncoeff_betaField, betaMode_apply_of_nonneg a (by omega), pderiv_X]
+  simp
+
+/-- Gamma fields have regular operator product expansion: every nonnegative normalized gamma
+mode kills each gamma creation state. -/
+theorem ncoeff_natCast_gammaField_X_inr_zero (a b : ι) (n : ℕ) :
+    ((gammaField (R := R) a)[[(n : ℤ)]]) (X (b, Sum.inr 0)) = 0 := by
+  classical
+  rw [ncoeff_gammaField, gammaMode_apply_of_pos a (by omega), pderiv_X]
+  simp
+
+/-- The beta creation state of the pair `a` is `β_(a,-1)` applied to the vacuum. -/
+theorem ncoeff_neg_one_betaField_one (a : ι) :
+    ((betaField (R := R) a)[[-1]]) 1 = X (a, Sum.inl 0) := by
+  rw [ncoeff_betaField, betaMode_apply_of_neg a (by omega)]
+  simp
+
+/-- The gamma creation state of the pair `a` is `γ_(a,0)` applied to the vacuum. -/
+theorem ncoeff_neg_one_gammaField_one (a : ι) :
+    ((gammaField (R := R) a)[[-1]]) 1 = X (a, Sum.inr 0) := by
+  rw [ncoeff_gammaField, gammaMode_apply_of_nonpos a (by omega)]
+  simp
+
+/-! ### The beta-gamma vertex algebra -/
+
+section VertexAlgebra
+
+variable [HasUniqueDiv (MvPolynomial (ι × (ℕ ⊕ ℕ)) R)]
+
+/-- The full beta-gamma formal vertex algebra, reconstructed from the beta and gamma fields of
+all pairs. The polynomial carrier must have torsion-free additive group, expressed by
+`HasUniqueDiv`, as required by the canonical reconstruction constructor. For example, a
+ℚ-algebra satisfies this condition, so the complex polynomial carrier gives the original
+specialization. -/
+def formalVertexAxioms : FormalVertexAxioms R (MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :=
+  FormalVertexAxioms.ofGeneratingFields
+    (F := Sum.elim (betaField (R := R) (ι := ι)) gammaField)
     (vac := 1) (T := translation.toLinearMap) (translation.map_one_eq_zero)
     (by
-      intro b n
-      cases b with
-      | false => exact lie_translation_ncoeff_betaField n
-      | true => exact lie_translation_ncoeff_gammaField n)
+      rintro (a | a) n
+      · exact lie_translation_ncoeff_betaField a n
+      · exact lie_translation_ncoeff_gammaField a n)
     (by
-      intro b c
-      cases b <;> cases c
-      · exact ⟨0, isLocalOfOrder_betaField_self⟩
-      · exact ⟨1, isLocalOfOrder_betaField_gammaField⟩
-      · exact ⟨1, isLocalOfOrder_betaField_gammaField.symm⟩
-      · exact ⟨0, isLocalOfOrder_gammaField_self⟩)
+      rintro (a | a) (b | b)
+      · exact ⟨0, isLocalOfOrder_betaField a b⟩
+      · exact ⟨1, isLocalOfOrder_betaField_gammaField a b⟩
+      · exact ⟨1, (isLocalOfOrder_betaField_gammaField b a).symm⟩
+      · exact ⟨0, isLocalOfOrder_gammaField a b⟩)
     (by
       intro W hvac hstable
       apply eq_top_of_vacuum_mem W hvac
-      · intro n p hp
-        simpa only [Bool.false_eq_true, ite_false, ncoeff_betaField] using hstable false n p hp
-      · intro n p hp
-        simpa only [ite_true, ncoeff_gammaField, sub_add_cancel] using
-          hstable true (n - 1) p hp)
+      · intro a n p hp
+        simpa only [Sum.elim_inl, ncoeff_betaField] using hstable (Sum.inl a) n p hp
+      · intro a n p hp
+        simpa only [Sum.elim_inr, ncoeff_gammaField, sub_add_cancel] using
+          hstable (Sum.inr a) (n - 1) p hp)
 
 /-- The reconstructed vacuum is the constant polynomial one. -/
 @[simp]
-theorem formalVertexAxioms_vacuum [HasUniqueDiv (MvPolynomial (ℕ ⊕ ℕ) R)] :
-    (formalVertexAxioms (R := R)).vacuum = 1 := by
-  unfold formalVertexAxioms
-  exact TauCeti.FormalVertexAxioms.ofGeneratingFields_vacuum _ _ _ _
+theorem formalVertexAxioms_vacuum : (formalVertexAxioms (R := R) (ι := ι)).vacuum = 1 :=
+  FormalVertexAxioms.ofGeneratingFields_vacuum ..
 
 /-- The reconstructed translation is the polynomial translation derivation. -/
 @[simp]
-theorem formalVertexAxioms_translation [HasUniqueDiv (MvPolynomial (ℕ ⊕ ℕ) R)] :
-    (formalVertexAxioms (R := R)).translation = translation.toLinearMap := by
-  unfold formalVertexAxioms
-  exact TauCeti.FormalVertexAxioms.ofGeneratingFields_translation _ _ _ _
+theorem formalVertexAxioms_translation :
+    (formalVertexAxioms (R := R) (ι := ι)).translation = translation.toLinearMap :=
+  FormalVertexAxioms.ofGeneratingFields_translation ..
 
-/-- The field of the beta creation state is the complete beta field. -/
+/-- The field of the beta creation state of the pair `a` is the beta field of `a`. -/
 @[simp]
-theorem formalVertexAxioms_field_X_inl_zero [HasUniqueDiv (MvPolynomial (ℕ ⊕ ℕ) R)] :
-    (formalVertexAxioms (R := R)).field (X (Sum.inl 0)) = betaField := by
-  have h : ((betaField (R := R))[[-1]]) 1 = X (Sum.inl 0) := by
-    rw [ncoeff_betaField, betaMode_apply_of_neg (by omega)]
-    simp
-  unfold formalVertexAxioms
-  rw [← h]
-  exact TauCeti.FormalVertexAxioms.ofGeneratingFields_field_ncoeff_neg_one_apply_vacuum
-    _ _ _ _ false
+theorem formalVertexAxioms_field_X_inl_zero (a : ι) :
+    (formalVertexAxioms (R := R)).field (X (a, Sum.inl 0)) = betaField a := by
+  rw [← ncoeff_neg_one_betaField_one]
+  exact FormalVertexAxioms.ofGeneratingFields_field_ncoeff_neg_one_apply_vacuum _ _ _ _
+    (Sum.inl a)
 
-/-- The field of the gamma creation state is the complete gamma field. -/
+/-- The field of the gamma creation state of the pair `a` is the gamma field of `a`. -/
 @[simp]
-theorem formalVertexAxioms_field_X_inr_zero [HasUniqueDiv (MvPolynomial (ℕ ⊕ ℕ) R)] :
-    (formalVertexAxioms (R := R)).field (X (Sum.inr 0)) = gammaField := by
-  have h : ((gammaField (R := R))[[-1]]) 1 = X (Sum.inr 0) := by
-    rw [ncoeff_gammaField, gammaMode_apply_of_nonpos (by omega)]
-    simp
-  unfold formalVertexAxioms
-  rw [← h]
-  exact TauCeti.FormalVertexAxioms.ofGeneratingFields_field_ncoeff_neg_one_apply_vacuum
-    _ _ _ _ true
+theorem formalVertexAxioms_field_X_inr_zero (a : ι) :
+    (formalVertexAxioms (R := R)).field (X (a, Sum.inr 0)) = gammaField a := by
+  rw [← ncoeff_neg_one_gammaField_one]
+  exact FormalVertexAxioms.ofGeneratingFields_field_ncoeff_neg_one_apply_vacuum _ _ _ _
+    (Sum.inr a)
+
+/-- The fields of the beta-gamma vertex algebra are iterated products of the beta fields:
+`Y(β_(a,n) b, z) = β_a(z)₍ₙ₎ Y(b, z)`. -/
+theorem formalVertexAxioms_field_betaMode_apply (a : ι) (n : ℤ)
+    (b : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    (formalVertexAxioms (R := R)).field (betaMode a n b) =
+      VertexOperator.nthProduct n (betaField a) ((formalVertexAxioms (R := R)).field b) := by
+  rw [← ncoeff_betaField]
+  exact FormalVertexAxioms.ofGeneratingFields_field_ncoeff_apply _ _ _ _ (Sum.inl a) n b
+
+/-- The fields of the beta-gamma vertex algebra are iterated products of the gamma fields, with
+the physical gamma index shifted by one: `Y(γ_(a,n+1) b, z) = γ_a(z)₍ₙ₎ Y(b, z)`. -/
+theorem formalVertexAxioms_field_gammaMode_apply (a : ι) (n : ℤ)
+    (b : MvPolynomial (ι × (ℕ ⊕ ℕ)) R) :
+    (formalVertexAxioms (R := R)).field (gammaMode a (n + 1) b) =
+      VertexOperator.nthProduct n (gammaField a) ((formalVertexAxioms (R := R)).field b) := by
+  rw [← ncoeff_gammaField]
+  exact FormalVertexAxioms.ofGeneratingFields_field_ncoeff_apply _ _ _ _ (Sum.inr a) n b
+
+/-- **Uniqueness of the beta-gamma vertex algebra.** A formal vertex algebra on the polynomial
+carrier with vacuum `1`, the polynomial translation and the beta and gamma fields as the fields
+of the creation states of every pair is `formalVertexAxioms`. -/
+theorem eq_formalVertexAxioms {A : FormalVertexAxioms R (MvPolynomial (ι × (ℕ ⊕ ℕ)) R)}
+    (hvac : A.vacuum = 1) (htr : A.translation = translation.toLinearMap)
+    (hbeta : ∀ a : ι, A.field (X (a, Sum.inl 0)) = betaField a)
+    (hgamma : ∀ a : ι, A.field (X (a, Sum.inr 0)) = gammaField a) :
+    A = formalVertexAxioms :=
+  FormalVertexAxioms.eq_ofGeneratingFields _ _ _ _ hvac htr fun
+    | Sum.inl a => by
+      rw [Sum.elim_inl, ncoeff_neg_one_betaField_one, hbeta]
+    | Sum.inr a => by
+      rw [Sum.elim_inr, ncoeff_neg_one_gammaField_one, hgamma]
+
+end VertexAlgebra
 
 end TauCeti.BetaGamma
