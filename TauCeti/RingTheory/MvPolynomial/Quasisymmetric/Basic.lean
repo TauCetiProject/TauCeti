@@ -37,6 +37,8 @@ components of a quasisymmetric polynomial are quasisymmetric as well.
 * `MvPolynomial.IsQuasisymmetric`: the coefficient of `∏ᵢ x_(φ i)^(aᵢ)`, for positive exponents
   `a`, does not depend on the order embedding `φ : Fin k ↪o σ`.
 * `TauCeti.quasisymmetricSubalgebra`: the subalgebra of quasisymmetric polynomials.
+* `TauCeti.quasisymmetricHomogeneousSubmodule σ R n`: the quasisymmetric polynomials that are
+  homogeneous of degree `n`.
 
 ## Main results
 
@@ -244,5 +246,18 @@ theorem mem_quasisymmetricSubalgebra (p : MvPolynomial σ R) :
 theorem symmetricSubalgebra_le_quasisymmetricSubalgebra :
     symmetricSubalgebra σ R ≤ quasisymmetricSubalgebra σ R :=
   fun _ => IsSymmetric.isQuasisymmetric
+
+variable (σ R) in
+/-- **The quasisymmetric polynomials of degree `n`**: those polynomials in the alphabet `σ` over
+`R` that are both quasisymmetric and homogeneous of degree `n`. -/
+noncomputable def quasisymmetricHomogeneousSubmodule (n : ℕ) : Submodule R (MvPolynomial σ R) :=
+  (quasisymmetricSubalgebra σ R).toSubmodule ⊓ homogeneousSubmodule σ R n
+
+/-- Membership in `TauCeti.quasisymmetricHomogeneousSubmodule` is the conjunction of the two
+conditions defining it. -/
+@[simp]
+theorem mem_quasisymmetricHomogeneousSubmodule {n : ℕ} {p : MvPolynomial σ R} :
+    p ∈ quasisymmetricHomogeneousSubmodule σ R n ↔ p.IsQuasisymmetric ∧ p.IsHomogeneous n :=
+  Iff.rfl
 
 end TauCeti

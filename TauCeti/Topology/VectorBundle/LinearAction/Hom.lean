@@ -69,8 +69,8 @@ variable {𝕜 M : Type*} [NontriviallyNormedField 𝕜] [TopologicalSpace M]
 section Coordinates
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  {E : M → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
-  [∀ x, NormedSpace 𝕜 (E x)] [FiberBundle F E] [VectorBundle 𝕜 F E]
+  {E : M → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, AddCommGroup (E x)]
+  [∀ x, Module 𝕜 (E x)] [∀ x, TopologicalSpace (E x)] [FiberBundle F E] [VectorBundle 𝕜 F E]
   (Φ : LinearBundleAction 𝕜 F E G)
 
 omit [VectorBundle 𝕜 F E] in
@@ -129,6 +129,34 @@ theorem continuousOn_continuousLinearMapAt_comp_apply_comp_symmL [CompleteSpace 
 
 end Coordinates
 
+section ChartNeighbourhood
+
+variable {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [TopologicalSpace F₂]
+  {E₁ E₂ : M → Type*} [TopologicalSpace (TotalSpace F₁ E₁)] [∀ x, AddCommGroup (E₁ x)]
+  [∀ x, Module 𝕜 (E₁ x)] [∀ x, TopologicalSpace (E₁ x)] [FiberBundle F₁ E₁] [VectorBundle 𝕜 F₁ E₁]
+  [TopologicalSpace (TotalSpace F₂ E₂)] [∀ x, TopologicalSpace (E₂ x)] [FiberBundle F₂ E₂]
+  (Φ₁ : LinearBundleAction 𝕜 F₁ E₁ G)
+
+include Φ₁ in
+/-- **Chart neighbourhoods for two bundles.** Near `(g₀, y₀)`, the point `y` lies in the base sets
+of the preferred trivializations of two bundles `E₁` and `E₂` at `y₀`, and `g⁻¹ • y` lies in their
+base sets at `g₀⁻¹ • y₀`. -/
+theorem eventually_mem_baseSet_inter (g₀ : G) (y₀ : M) :
+    ∀ᶠ p : G × M in 𝓝 (g₀, y₀),
+      p.2 ∈ (trivializationAt F₁ E₁ y₀).baseSet ∩ (trivializationAt F₂ E₂ y₀).baseSet ∧
+        p.1⁻¹ • p.2 ∈ (trivializationAt F₁ E₁ (g₀⁻¹ • y₀)).baseSet ∩
+          (trivializationAt F₂ E₂ (g₀⁻¹ • y₀)).baseSet :=
+  ((continuous_snd.isOpen_preimage _
+      ((trivializationAt F₁ E₁ y₀).open_baseSet.inter
+        (trivializationAt F₂ E₂ y₀).open_baseSet)).inter
+    (Φ₁.continuous_inv_smul.isOpen_preimage _
+      ((trivializationAt F₁ E₁ (g₀⁻¹ • y₀)).open_baseSet.inter
+        (trivializationAt F₂ E₂ (g₀⁻¹ • y₀)).open_baseSet))).mem_nhds
+    ⟨⟨mem_baseSet_trivializationAt F₁ E₁ y₀, mem_baseSet_trivializationAt F₂ E₂ y₀⟩,
+      mem_baseSet_trivializationAt F₁ E₁ _, mem_baseSet_trivializationAt F₂ E₂ _⟩
+
+end ChartNeighbourhood
+
 section Hom
 
 variable {F₁ F₂ : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
@@ -164,12 +192,9 @@ private theorem continuous_homSymm [CompleteSpace 𝕜] [FiniteDimensional 𝕜 
   set b₂ := trivializationAt F₂ E₂ y₀
   -- The set of pairs `(g, y)` on which all four charts are defined is a neighbourhood of
   -- `(g₀, y₀)`.
-  have hU : {p : G × M | p.2 ∈ b₁.baseSet ∩ b₂.baseSet ∧ p.1⁻¹ • p.2 ∈ a₁.baseSet ∩ a₂.baseSet}
-      ∈ 𝓝 (q₀.1, y₀) :=
-    ((continuous_snd.isOpen_preimage _ (b₁.open_baseSet.inter b₂.open_baseSet)).inter
-      (Φ₁.continuous_inv_smul.isOpen_preimage _ (a₁.open_baseSet.inter a₂.open_baseSet))).mem_nhds
-      ⟨⟨mem_baseSet_trivializationAt F₁ E₁ y₀, mem_baseSet_trivializationAt F₂ E₂ y₀⟩,
-        mem_baseSet_trivializationAt F₁ E₁ x₀, mem_baseSet_trivializationAt F₂ E₂ x₀⟩
+  have hU : ∀ᶠ p : G × M in 𝓝 (q₀.1, y₀),
+      p.2 ∈ b₁.baseSet ∩ b₂.baseSet ∧ p.1⁻¹ • p.2 ∈ a₁.baseSet ∩ a₂.baseSet :=
+    Φ₁.eventually_mem_baseSet_inter q₀.1 y₀
   -- The three factors: the inverse fibre map of `E₂` and the fibre map of `E₁` read in charts,
   -- and the homomorphism read in the charts at `y₀`.
   have hA := ((Φ₂.continuousOn_continuousLinearMapAt_comp_symm_comp_symmL a₂ b₂).continuousAt

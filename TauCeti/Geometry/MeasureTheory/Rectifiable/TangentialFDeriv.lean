@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane
-public import TauCeti.Analysis.InnerProductSpace.NormDet
+public import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 public import TauCeti.Analysis.InnerProductSpace.RangeProjection
 import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.InnerProductSpace.Adjoint
@@ -402,6 +402,16 @@ theorem HasTangentialFDerivAt.tangentialJacobian_eq (h : HasTangentialFDerivAt k
     TJ[k, E, g, x] = (L.toLinearMap.domRestrict (T[k, E, x])).normDet := by
   have hL : ∃ L', HasTangentialFDerivAt k E g L' x := ⟨L, h⟩
   simp [tangentialJacobian, hL, h.tangentialFDeriv_eq]
+
+/-- At a point with a unique approximate tangent `k`-plane, the tangential Jacobian of a map with
+derivative `L` within `E` is the Jacobian of the restriction of `L` to that plane. -/
+theorem _root_.HasFDerivWithinAt.tangentialJacobian_eq (hg : HasFDerivWithinAt g L E x)
+    (hu : ∃! P : Submodule ℝ V, IsApproximateTangentPlane k E x P) :
+    TJ[k, E, g, x] = (L.toLinearMap.domRestrict (T[k, E, x])).normDet := by
+  rw [(HasTangentialFDerivAt.of_hasFDerivWithinAt hu hg).tangentialJacobian_eq]
+  congr 1
+  ext v
+  simp [approximateTangentProjection_eq, Submodule.starProjection_eq_self_iff.mpr v.property]
 
 /-- If `g` has no approximate tangential derivative along `E` at `x`, then
 `tangentialJacobian k E g x = 0`. -/
