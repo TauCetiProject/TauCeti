@@ -195,16 +195,16 @@ private theorem mem_of_forall_length_le [Finite V] (hk : G.IsVertexConnected G.i
       rcases hx with hx | rfl
       exacts [hq x hx, h]
     exact hp _ (p.dart_snd_mem_support_of_mem_darts he) ((hN _).2 ⟨heL, _, heD, e.adj.symm⟩)
-  refine (card_add_one_le_indepNum (f := L.formPerm) (v := v) (Equiv.injective _).injOn
-    ?_ ?_ ?_).not_gt (Nat.lt_succ_of_le hsep)
-  · rintro _ ⟨a, haN, rfl⟩ _ ⟨b, hbN, rfl⟩ - hadj
+  refine (card_add_one_le_indepNum (G := G) (t := N.image L.formPerm) (v := v) ?_ ?_ ?_).not_gt
+    (by rwa [card_image_of_injective _ L.formPerm.injective, Nat.lt_add_one_iff])
+  · rw [coe_image]
+    rintro _ ⟨a, haN, rfl⟩ _ ⟨b, hbN, rfl⟩ - hadj
     obtain ⟨ha, d, hd, had⟩ := (hN a).1 haN
     obtain ⟨-, d', hd', hbd'⟩ := (hN b).1 hbN
     obtain ⟨p, hpL⟩ := hpath d hd d' hd'
     exact false_of_adj_formPerm_formPerm hLc hL hmax ha p hpL had hbd'.symm hadj
-  · rintro ⟨a, haN, rfl⟩
-    exact hv (List.formPerm_apply_mem_of_mem ((hN a).1 haN).1)
-  · intro a haN hadj
+  · exact mt mem_image.1 fun ⟨a, haN, h⟩ ↦ hv (h ▸ List.formPerm_apply_mem_of_mem ((hN a).1 haN).1)
+  · refine forall_mem_image.2 fun a haN hadj ↦ ?_
     exact hA a haN ((hN _).2 ⟨List.formPerm_apply_mem_of_mem ((hN a).1 haN).1, v, hvD, hadj.symm⟩)
 
 /-- **The Chvátal-Erdős theorem.** A graph on at least three vertices whose independence number

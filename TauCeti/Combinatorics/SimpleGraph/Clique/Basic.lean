@@ -54,8 +54,8 @@ These are used to count the principal minors of an adjacency matrix.
   number.
 * `SimpleGraph.IsIndepSet.encard_le_indepNum`: on a finite vertex type, the extended cardinality
   of an independent set is at most the independence number.
-* `SimpleGraph.card_add_one_le_indepNum`: an independent injective image of a finset, together
-  with a vertex outside it and adjacent to none of its vertices, bounds the independence number.
+* `SimpleGraph.card_add_one_le_indepNum`: an independent finset of vertices, together with a
+  vertex outside it and adjacent to none of its vertices, bounds the independence number.
 * `SimpleGraph.isIndepSet_iff_disjoint_edgeFinset_sym2`: a finset of vertices is independent
   exactly when no edge has both ends in it.
 * `SimpleGraph.exists_adj_of_not_isIndepSet`: a set of vertices that is not independent contains
@@ -169,20 +169,16 @@ theorem IsIndepSet.encard_le_indepNum [Finite V] {s : Set V} (hs : G.IsIndepSet 
   rw [hfin.encard_eq_coe_toFinset_card, ENat.natCast_le_natCast]
   exact hi.card_le_indepNum
 
-/-- If a map `f` is injective on a finset `s` with an independent image, and a vertex `v` outside
-this image is adjacent to none of its vertices, then `#s + 1 ≤ G.indepNum`. -/
-theorem card_add_one_le_indepNum [Finite V] {α : Type*} {s : Finset α} {f : α → V} {v : V}
-    (hf : Set.InjOn f s) (hs : G.IsIndepSet (f '' s)) (hv : v ∉ f '' s)
-    (hvs : ∀ a ∈ s, ¬G.Adj v (f a)) : #s + 1 ≤ G.indepNum := by
+/-- If a vertex `v` outside an independent finset `t` is adjacent to none of its vertices, then
+`#t + 1 ≤ G.indepNum`. -/
+theorem card_add_one_le_indepNum [Finite V] {t : Finset V} {v : V} (ht : G.IsIndepSet t)
+    (hv : v ∉ t) (hvt : ∀ w ∈ t, ¬G.Adj v w) : #t + 1 ≤ G.indepNum := by
   classical
-  have hind : G.IsIndepSet (insert v (s.image f) : Finset V) := by
-    rw [Finset.coe_insert, Finset.coe_image, isIndepSet_iff, Set.pairwise_insert]
-    refine ⟨hs, ?_⟩
-    rintro _ ⟨a, ha, rfl⟩ -
-    exact ⟨hvs a ha, fun h ↦ hvs a ha h.symm⟩
-  have hcard := hind.card_le_indepNum
-  rwa [Finset.card_insert_of_notMem (by rwa [← Finset.mem_coe, Finset.coe_image]),
-    Finset.card_image_of_injOn hf] at hcard
+  have hind : G.IsIndepSet (insert v t : Finset V) := by
+    rw [Finset.coe_insert, isIndepSet_iff, Set.pairwise_insert]
+    exact ⟨ht, fun w hw _ ↦ ⟨hvt w hw, fun h ↦ hvt w hw h.symm⟩⟩
+  rw [← Finset.card_insert_of_notMem hv]
+  exact hind.card_le_indepNum
 
 /-- A set of vertices that is not independent contains two adjacent vertices. -/
 theorem exists_adj_of_not_isIndepSet {s : Set V} (h : ¬G.IsIndepSet s) :
