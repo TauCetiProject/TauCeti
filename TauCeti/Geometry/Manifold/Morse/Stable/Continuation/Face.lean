@@ -64,7 +64,8 @@ Under the Morse–Smale condition, for Morse functions and countably many levels
   `IsMorseSmale.isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl`), so the
   configurations broken exactly once, the union of their ranges
   (`TauCeti.IsAdaptedPseudoGradient.morseContinuationSpaceFaceInterior_eq_iUnion_range`), form an
-  open subset of the boundary (`IsMorseSmale.isOpen_morseContinuationSpaceFaceInterior`).
+  open subset of the boundary (`IsMorseSmale.isOpen_morseContinuationSpaceFaceInterior`, in
+  `TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Chart`).
 
 The interiors of the faces are dense in the boundary as soon as every continuation space is the
 closure of its unbroken configurations
@@ -105,9 +106,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `image_morseContinuationSpaceTargetComp_compl_prod_compl`: the interiors of the faces.
 * `IsMorseSmale.isClosed_morseContinuationSpaceBoundary`: the boundary is closed.
 * `IsMorseSmale.isOpenEmbedding_morseContinuationSpaceSourceComp_compl_prod_compl`,
-  `IsMorseSmale.isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl`,
-  `IsMorseSmale.isOpen_morseContinuationSpaceFaceInterior`: the interiors of the faces are open
-  in the boundary.
+  `IsMorseSmale.isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl`: the interiors
+  of the faces are open in the boundary.
 * `dense_morseContinuationSpaceFaceInterior`: they are dense in it when the unbroken configurations
   are dense in the continuation spaces.
 
@@ -671,21 +671,6 @@ theorem isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl [Count
       (IsEmbedding.subtypeVal.prodMap IsEmbedding.subtypeVal)) _ hclosed
     ((range_restrict_prod _ _ _).trans
       (image_morseContinuationSpaceTargetComp_compl_prod_compl hc₀ hc₁ hdense₀ hdense₁ x w r))
-
-include h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
-/-- **The configurations broken exactly once form an open subset of the boundary**, the union of
-the finitely many ranges of the open embeddings
-`IsMorseSmale.isOpenEmbedding_morseContinuationSpaceSourceComp_compl_prod_compl` and
-`IsMorseSmale.isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl`. -/
-theorem isOpen_morseContinuationSpaceFaceInterior [Countable ι] (x : criticalPoints 𝓘(ℝ, E) f₀)
-    (r : criticalPoints 𝓘(ℝ, E') f₁) :
-    IsOpen (hX₀.morseContinuationSpaceFaceInterior φ hX₁ hf₁ c₀ c₁ hc₀ hc₁ x r) := by
-  rw [morseContinuationSpaceFaceInterior_eq_iUnion_range hc₀ hc₁ x r (hdense₀ x)
-    fun w ↦ hdense₁ w r]
-  exact (isOpen_iUnion fun z ↦ (isOpenEmbedding_morseContinuationSpaceSourceComp_compl_prod_compl
-      hc₀ hc₁ h₀ h₁ hf₀ hdense₀ hdense₁ x z r).isOpen_range).union
-    (isOpen_iUnion fun w ↦ (isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl
-      hc₀ hc₁ h₀ h₁ hf₀ hdense₀ hdense₁ x w r).isOpen_range)
 
 end IsMorseSmale
 
