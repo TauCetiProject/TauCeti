@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.FlatBoundary
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
+public import TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables
 import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.PDE.DirichletProblem
@@ -130,10 +131,18 @@ derivatives enter the rest of the argument, which is why a `C^{1,1}` boundary su
   `u ∈ H^{m+3}(Ω)`. The global `H^{m+2}` estimate follows from regularity by the closed graph
   theorem (`TauCeti.Wkp.exists_norm_le_of_forall_exists_value_ae_eq`), which bounds
   `‖u‖_{H^{m+2}}` by `‖u‖_{H¹} + ‖F‖_{W^{m,2}}`, and Gårding's inequality removes the gradient of
-  `u`. Its constant depends on the coefficients themselves, not only on bounds for them.
+  `u`. Its constant depends on the coefficients themselves, not only on bounds for them. For the
+principal equation `-∂ᵢ(aⁱʲ ∂ⱼu) = F`, the estimate with a constant depending only on `λ`, `Λ`
+and bounds on the derivatives of `a` is in
+`TauCeti.Analysis.PDE.Regularity.CurvedBoundary.HigherOrderEstimate`, built on the two chart steps
+below.
 
 ## Main declarations
 
+* `TauCeti.PDE.exists_ball_and_isChangeOfVariables_inf_ball`: a straightening chart cut down to a
+  ball about a point of the closed flat side.
+* `TauCeti.PDE.exists_value_eq_value_restrictL_of_push`: a bounded operator carrying `W^{k,2}`
+  regularity on the flat side of a chart back to a neighbourhood of a boundary point.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_of_locallyLipschitz_fderiv_graph`:
   local `H²` regularity near a `C^{1,1}` boundary portion on which the solution vanishes.
 * `TauCeti.PDE.UniformlyEllipticOn.exists_lowerOrder_eq_of_locallyLipschitz_fderiv_graph`: `H²`
@@ -193,7 +202,7 @@ operator from `W^{k,2}` to `W^{k,2}` on every open set lying in a compact subset
 mapping `Ω ∩ O` back into `Ω'`. On the open neighbourhood `V = U ∩ Ψ⁻¹ B(y₀, r / 2)` of `Φ y₀`
 there is a bounded operator `T` from `W^{k,2}(Ω' ∩ B(y₀, r / 2))` to `W^{k,2}(Ω ∩ V)` such that
 whenever `w''` has the value `u ∘ Φ`, `T w''` has the value of `u`. -/
-private theorem exists_value_eq_value_restrictL_of_push {k : ℕ}
+theorem exists_value_eq_value_restrictL_of_push {k : ℕ}
     {U' U O Ω' : Opens (EuclideanSpace ℝ ι)} {Φ Ψ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
     {L : ℝ} (hΦ : Wkp.IsChangeOfVariables 1 U' U Φ L 1)
     (hΨ : Wkp.IsChangeOfVariables 1 U U' Ψ L 1)
@@ -251,7 +260,7 @@ part of `U'` in an open set `H` onto `Ω ∩ U`. Let `y₀ ∈ U'` lie in the cl
 `Φ y₀ ∈ W`. Then there is a closed ball `closedBall y₀ r ⊆ U' ∩ Φ⁻¹ W` whose open ball meets `H`,
 and on `O = U ∩ Ψ⁻¹ B(y₀, r) ⊆ W`, into which `Φ` maps `B(y₀, r)`, the maps `Φ` and `Ψ` restrict to
 mutually inverse changes of variables between `H ∩ B(y₀, r)` and `Ω ∩ O`. -/
-private theorem exists_ball_and_isChangeOfVariables_inf_ball
+theorem exists_ball_and_isChangeOfVariables_inf_ball
     {U' U H : Opens (EuclideanSpace ℝ ι)} {Φ Ψ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {L : ℝ}
     (hΦ : Wkp.IsChangeOfVariables 1 U' U Φ L 1) (hΨ : Wkp.IsChangeOfVariables 1 U U' Ψ L 1)
     (hΨΦ : ∀ x, Ψ (Φ x) = x) (hΦΨ : ∀ y, Φ (Ψ y) = y) (hΦc : Continuous Φ)
