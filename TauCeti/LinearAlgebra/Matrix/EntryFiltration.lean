@@ -21,6 +21,7 @@ matrices and in their cofactor matrices without enumerating the monomials of the
 
 * `Matrix.entryFiltration`: the matrices whose `(i, j)` entry lies in level `t + u i - v j`.
 * `Matrix.antitone_entryFiltration`: it is antitone in `t` when the scalar filtration is.
+* `Matrix.transpose_mem_entryFiltration_iff`: transposing swaps and negates the levels.
 * `Matrix.mul_mem_entryFiltration`, `Matrix.list_prod_ofFn_mem_entryFiltration`: levels add
   in products whose middle shifts agree.
 * `Matrix.det_mem_of_mem_entryFiltration`, `Matrix.adjugate_mem_entryFiltration`:
@@ -81,6 +82,14 @@ theorem one_mem_entryFiltration {R : Type*} [AddGroup R] [One R] {F : D → AddS
 end AddGroup
 
 variable [AddCommGroup D]
+
+/-- Transposing swaps the row and column levels and negates them. -/
+theorem transpose_mem_entryFiltration_iff {R : Type*} [AddGroup R]
+    {F : D → AddSubgroup R} {u : m → D} {v : n → D} {t : D} {A : Matrix m n R} :
+    Aᵀ ∈ entryFiltration F (-v) (-u) t ↔ A ∈ entryFiltration F u v t := by
+  rw [mem_entryFiltration_iff, mem_entryFiltration_iff]
+  refine (forall_comm (α := n) (β := m)).trans (forall_congr' fun i ↦ forall_congr' fun j ↦ ?_)
+  rw [transpose_apply, Pi.neg_apply, Pi.neg_apply, show t + -v j - -u i = t + u i - v j by abel]
 
 /-- When the middle shifts agree, the levels of two matrices add under multiplication. -/
 theorem mul_mem_entryFiltration {R : Type*} [AddCommGroup R] [Mul R] {F : D → AddSubgroup R}
