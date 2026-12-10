@@ -38,7 +38,8 @@ set containing `2` tends to `0`.
 
 ## Main declarations
 
-* `TauCeti.Probability.gaussianLargestEigenvalueRate`: the rate `J_β`.
+* `TauCeti.Probability.gaussianLargestEigenvalueRate`: the rate `J_β`, with its defining equation
+  `TauCeti.Probability.gaussianLargestEigenvalueRate_def`.
 * `TauCeti.Probability.gaussianLargestEigenvalueRate_eq_arcosh`: the closed form of `J_β` on
   `[2, ∞)`, inside `ENNReal.ofReal`.
 * `TauCeti.Probability.gaussianLargestEigenvalueRate_eq_zero_iff`: for `β > 0`,
@@ -75,6 +76,13 @@ noncomputable def gaussianLargestEigenvalueRate (β x : ℝ) : ℝ≥0∞ :=
   if 2 ≤ x then ENNReal.ofReal (β / 2 * ∫ t in (2 : ℝ)..x, √(t ^ 2 - 4)) else ∞
 
 variable {β x : ℝ}
+
+/-- The defining equation of `J_β`: `J_β(x) = ENNReal.ofReal ((β / 2) ∫₂ˣ √(t² - 4) dt)` if
+`x ≥ 2`, and `J_β(x) = +∞` otherwise. -/
+theorem gaussianLargestEigenvalueRate_def (β x : ℝ) :
+    gaussianLargestEigenvalueRate β x =
+      if 2 ≤ x then ENNReal.ofReal (β / 2 * ∫ t in (2 : ℝ)..x, √(t ^ 2 - 4)) else ∞ := by
+  rw [gaussianLargestEigenvalueRate]
 
 /-- The defining formula of `J_β` on `[2, ∞)`. -/
 theorem gaussianLargestEigenvalueRate_of_two_le (hx : 2 ≤ x) :
@@ -151,8 +159,8 @@ theorem monotoneOn_gaussianLargestEigenvalueRate (β : ℝ) :
   · rw [gaussianLargestEigenvalueRate_of_nonpos hβ hx,
       gaussianLargestEigenvalueRate_of_nonpos hβ hy]
   have h := (strictMonoOn_integral_sqrt_sq_sub_sq zero_le_two).monotoneOn hx hy hxy
-  rw [gaussianLargestEigenvalueRate_of_two_le hx, gaussianLargestEigenvalueRate_of_two_le hy,
-    integral_sqrt_sq_sub_four, integral_sqrt_sq_sub_four]
+  simp only [gaussianLargestEigenvalueRate_of_two_le hx, gaussianLargestEigenvalueRate_of_two_le hy,
+    integral_sqrt_sq_sub_four]
   exact ENNReal.ofReal_le_ofReal (mul_le_mul_of_nonneg_left h (by positivity))
 
 /-- For `β > 0`, `J_β` is strictly increasing on `[2, ∞)`. -/
@@ -160,11 +168,11 @@ theorem strictMonoOn_gaussianLargestEigenvalueRate (hβ : 0 < β) :
     StrictMonoOn (gaussianLargestEigenvalueRate β) (Ici 2) := by
   intro x hx y hy hxy
   have h := strictMonoOn_integral_sqrt_sq_sub_sq zero_le_two hx hy hxy
-  dsimp only at h
-  rw [gaussianLargestEigenvalueRate_of_two_le hx, gaussianLargestEigenvalueRate_of_two_le hy,
-    ENNReal.ofReal_lt_ofReal_iff_of_nonneg
-      (mul_nonneg (by positivity) (integral_sqrt_sq_sub_four_nonneg hx)),
-    integral_sqrt_sq_sub_four, integral_sqrt_sq_sub_four]
+  have h0 : 0 ≤ β / 2 * ∫ t in (2 : ℝ)..x, √(t ^ 2 - 2 ^ 2) :=
+    mul_nonneg (by positivity) (intervalIntegral.integral_nonneg hx fun _ _ ↦ sqrt_nonneg _)
+  simp only [gaussianLargestEigenvalueRate_of_two_le hx, gaussianLargestEigenvalueRate_of_two_le hy,
+    integral_sqrt_sq_sub_four]
+  rw [ENNReal.ofReal_lt_ofReal_iff_of_nonneg h0]
   exact mul_lt_mul_of_pos_left h (by positivity)
 
 /-- **The only zero of `J_β` is the edge `2`**, for `β > 0`. -/
@@ -290,6 +298,16 @@ theorem biInf_Iic_gaussianLargestEigenvalueRate_of_two_le (hx : 2 ≤ x) :
     ⨅ y ∈ Iic x, gaussianLargestEigenvalueRate β y = 0 :=
   le_antisymm ((biInf_le _ (mem_Iic.2 hx)).trans gaussianLargestEigenvalueRate_two.le) bot_le
 
+/-- **The infimum of `J_β` over `(-∞, x)`** is `+∞` for `x ≤ 2`. -/
+theorem biInf_Iio_gaussianLargestEigenvalueRate (hx : x ≤ 2) :
+    ⨅ y ∈ Iio x, gaussianLargestEigenvalueRate β y = ∞ :=
+  iInf₂_eq_top.2 fun _ hy ↦ gaussianLargestEigenvalueRate_of_lt (lt_of_lt_of_le hy hx)
+
+/-- **The infimum of `J_β` over `(-∞, x)`** is `0` for `x > 2`, attained at the edge `2`. -/
+theorem biInf_Iio_gaussianLargestEigenvalueRate_of_two_lt (hx : 2 < x) :
+    ⨅ y ∈ Iio x, gaussianLargestEigenvalueRate β y = 0 :=
+  le_antisymm ((biInf_le _ (mem_Iio.2 hx)).trans gaussianLargestEigenvalueRate_two.le) bot_le
+
 section LDP
 
 variable {ι : Type*} {l : Filter ι} {ε : ι → ℝ≥0} {μ : ι → Measure ℝ}
@@ -313,10 +331,9 @@ the speed of the principle. -/
 theorem HasLDP.tendsto_log_measure_Iic_of_gaussianLargestEigenvalueRate
     (h : HasLDP l ε μ (gaussianLargestEigenvalueRate β)) (hx : x < 2) :
     Tendsto (fun i ↦ ((ε i : ℝ) : EReal) * ENNReal.log (μ i (Iic x))) l (𝓝 ⊥) := by
-  have hIio : ⨅ y ∈ Iio x, gaussianLargestEigenvalueRate β y = ∞ :=
-    iInf₂_eq_top.2 fun _ hy ↦ gaussianLargestEigenvalueRate_of_lt (hy.trans hx)
   have h' := h.tendsto_log_measure (s := Iic x) (by
-    rw [interior_Iic, closure_Iic, hIio, biInf_Iic_gaussianLargestEigenvalueRate hx])
+    rw [interior_Iic, closure_Iic, biInf_Iio_gaussianLargestEigenvalueRate hx.le,
+      biInf_Iic_gaussianLargestEigenvalueRate hx])
   rwa [biInf_Iic_gaussianLargestEigenvalueRate hx, EReal.coe_ennreal_top, EReal.neg_top] at h'
 
 /-- **Concentration at the edge under a principle with rate `J_β`.** If measures `μ i` on `ℝ`

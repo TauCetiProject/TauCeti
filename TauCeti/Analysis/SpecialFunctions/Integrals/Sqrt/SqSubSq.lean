@@ -8,10 +8,9 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecialFunctions.Sqrt
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
 # The integral of `√(t² - a²)` beyond the root `a`
@@ -21,7 +20,7 @@ hyperbola `s² = t² - a²` from its vertex. This file computes it in closed for
 `(x √(x² - a²) - a² arcosh (x / a)) / 2`, bounds it below by `(x - a)² / 2`, shows that it is
 strictly increasing in `x ≥ a`, and finds its behaviour at the vertex: since
 `√(t² - a²) = √(t - a) √(t + a)` lies between `√(2a) √(t - a)` and `√(x + a) √(t - a)` on
-`[a, x]`, and `∫ₐˣ √(t - a) dt = (2 / 3) (x - a)^(3/2)`,
+`[a, x]`, and `∫ₐˣ √(t - a) dt = (2 / 3) (x - a)^(3/2)` (`TauCeti.integral_sqrt_sub`),
 `(∫ₐˣ √(t² - a²) dt) / (x - a)^(3/2) → (2 / 3) √(2a)` as `x ↓ a`.
 
 For `a = 2`, `β > 0` and `x ≥ 2`, multiplying this integral by `β / 2` gives the finite branch
@@ -31,7 +30,6 @@ the case `a = 2` of the last limit.
 
 ## Main declarations
 
-* `TauCeti.integral_sqrt_sub`: `∫ₐˣ √(t - a) dt = (2 / 3) (x - a)^(3/2)`.
 * `TauCeti.integral_sqrt_sq_sub_sq`: the closed form of `∫ₐˣ √(t² - a²) dt`.
 * `TauCeti.sq_sub_div_two_le_integral_sqrt_sq_sub_sq`: the lower bound `(x - a)² / 2`.
 * `TauCeti.strictMonoOn_integral_sqrt_sq_sub_sq` and `TauCeti.integral_sqrt_sq_sub_sq_pos`: the
@@ -46,15 +44,6 @@ open Filter Topology MeasureTheory Set Real
 namespace TauCeti
 
 variable {a x : ℝ}
-
-/-- `∫ₐˣ √(t - a) dt = (2 / 3) (x - a)^(3/2)`. -/
-theorem integral_sqrt_sub (a x : ℝ) :
-    ∫ t in a..x, √(t - a) = 2 / 3 * (x - a) ^ (3 / 2 : ℝ) := by
-  rw [intervalIntegral.integral_comp_sub_right (fun t ↦ √t), sub_self]
-  simp_rw [sqrt_eq_rpow]
-  rw [integral_rpow (Or.inl (by norm_num))]
-  norm_num [zero_rpow]
-  ring
 
 /-- **The integral of `√(t² - a²)`.** For `0 ≤ a ≤ x`,
 `∫ₐˣ √(t² - a²) dt = (x √(x² - a²) - a² arcosh (x / a)) / 2`. -/
