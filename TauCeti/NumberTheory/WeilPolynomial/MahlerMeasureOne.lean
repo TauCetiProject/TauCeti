@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Polynomial.MahlerMeasure
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.NumberTheory.MahlerMeasure
+import TauCeti.Analysis.Polynomial.MahlerMeasurePow
 import TauCeti.NumberTheory.WeilPolynomial.Cyclotomic
 
 /-!
@@ -24,7 +25,6 @@ theorem for the unit circle (`TauCeti.IsWeilPolynomial.exists_eq_prod_cyclotomic
 
 ## Main statements
 
-* `Polynomial.mahlerMeasure_X_pow`: the Mahler measure of `X ^ k` is `1`.
 * `Polynomial.mahlerMeasure_map_prod_cyclotomic`: the Mahler measure of a product of
   cyclotomic polynomials is `1`.
 * `Polynomial.norm_eq_one_of_mem_aroots_of_norm_le_one`: if `f ∈ ℤ[X]` is monic with
@@ -48,14 +48,6 @@ theorem for the unit circle (`TauCeti.IsWeilPolynomial.exists_eq_prod_cyclotomic
 public section
 
 namespace Polynomial
-
-/-- The Mahler measure of a power of `X` is `1`. -/
-@[simp]
-theorem mahlerMeasure_X_pow (k : ℕ) : ((X : ℂ[X]) ^ k).mahlerMeasure = 1 := by
-  have hX : (X : ℂ[X]).mahlerMeasure = 1 := by simpa using mahlerMeasure_X_sub_C 0
-  induction k with
-  | zero => rw [pow_zero, mahlerMeasure_one]
-  | succ k ih => rw [pow_succ, mahlerMeasure_mul, ih, hX, one_mul]
 
 /-- The Mahler measure of a product of cyclotomic polynomials is `1`. -/
 theorem mahlerMeasure_map_prod_cyclotomic (s : Multiset ℕ) :
@@ -111,12 +103,12 @@ theorem mahlerMeasure_eq_one_iff {f : ℤ[X]} :
     generalize f.rootMultiplicity 0 = k at hfg
     subst hfg
     have hg : (g.map (Int.castRingHom ℂ)).mahlerMeasure = 1 := by
-      rwa [Polynomial.map_mul, mahlerMeasure_mul, Polynomial.map_pow, map_X, mahlerMeasure_X_pow,
-        one_mul] at h
+      rwa [Polynomial.map_mul, mahlerMeasure_mul, Polynomial.map_pow, map_X, mahlerMeasure_pow,
+        mahlerMeasure_X, one_pow, one_mul] at h
     -- The leading coefficient `ε` of `g` is `± 1`, so `C ε * g` is monic of Mahler measure `1`.
-    have hε := (abs_eq zero_le_one).mp (abs_leadingCoeff_eq_one_of_mahlerMeasure_eq_one hg)
-    have hεε : g.leadingCoeff * g.leadingCoeff = 1 := by
-      rcases hε with hε | hε <;> rw [hε] <;> norm_num
+    have habs := abs_leadingCoeff_eq_one_of_mahlerMeasure_eq_one hg
+    have hε := (abs_eq zero_le_one).mp habs
+    have hεε : g.leadingCoeff * g.leadingCoeff = 1 := by rw [← abs_mul_abs_self, habs, one_mul]
     have hmonic : (C g.leadingCoeff * g).Monic := by
       rw [Monic, leadingCoeff_mul, leadingCoeff_C, hεε]
     have h0 : (C g.leadingCoeff * g).coeff 0 ≠ 0 := by
