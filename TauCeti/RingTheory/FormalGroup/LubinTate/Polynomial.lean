@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Distinguished
 public import TauCeti.RingTheory.FormalGroup.LubinTate.Interpolation
 public import TauCeti.RingTheory.FormalGroup.LubinTate.PrimitiveDivisionPolynomial
+import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Algebra.Polynomial.IterateComp
 import TauCeti.RingTheory.Polynomial.Distinguished
 
@@ -20,12 +21,15 @@ Let `f` be a Lubin–Tate polynomial for `π` and `q` over a local ring `O`
 and reduction `X ^ q`. Its `m`-th iterate `f^{∘m}` is monic of degree `q ^ m`, reduces to
 `X ^ q ^ m` and is distinguished at the maximal ideal. The roots of `f^{∘k}` are roots of every
 higher iterate, and in particular every iterate vanishes at `0`. The binomial `X ^ q + π X` is
-a Lubin–Tate polynomial when `π` lies in the maximal ideal and `q ≥ 2`.
+a Lubin–Tate polynomial when `π` lies in the maximal ideal and `q ≥ 2`, and `(X + 1) ^ p ^ k - 1`
+is one for `p ^ k` when the prime `p` lies in the maximal ideal.
 
 ## Main results
 
 * `TauCeti.isLubinTatePolynomial_uniformizerPolynomial`: `X ^ q + π X` is a Lubin–Tate
   polynomial.
+* `TauCeti.isLubinTatePolynomial_X_add_one_pow_sub_one`: `(X + 1) ^ p ^ k - 1` is a Lubin–Tate
+  polynomial for `p ^ k` when the residue field has characteristic `p`.
 * `TauCeti.IsLubinTatePolynomial.isMonicOfDegree_iterate`: `f^{∘m}` is monic of degree `q ^ m`.
 * `TauCeti.IsLubinTatePolynomial.map_residue_iterate`: `f^{∘m}` reduces to `X ^ q ^ m`.
 * `TauCeti.IsLubinTatePolynomial.aeval_iterate_eq_zero_of_le`: a root of `f^{∘k}` is a root of
@@ -55,6 +59,26 @@ theorem isLubinTatePolynomial_uniformizerPolynomial {O : Type*} [CommRing O] [Is
   isLubinTateSeries := by
     rw [LubinTate.coe_uniformizerPolynomial]
     exact isLubinTateSeries_C_mul_X_add_X_pow hπ hq
+
+/-- For a prime `p` lying in the maximal ideal and every `k`, the polynomial `(X + 1) ^ p ^ k - 1`
+is a Lubin–Tate polynomial for `p ^ k` and `p ^ k`: its linear coefficient is `p ^ k`, and it
+reduces to `X ^ p ^ k` because the residue field has characteristic `p`. For `k = 1` and
+`O = ℤ_[p]` this is `(1 + X) ^ p - 1`, the multiplication-by-`p` series of the
+multiplicative formal group. -/
+theorem isLubinTatePolynomial_X_add_one_pow_sub_one {O : Type*} [CommRing O] [IsLocalRing O]
+    {p : ℕ} (hp : p.Prime) (hpO : (p : O) ∈ maximalIdeal O) (k : ℕ) :
+    IsLubinTatePolynomial ((p : O) ^ k) (p ^ k) ((X + 1) ^ p ^ k - 1) := by
+  have : Fact p.Prime := ⟨hp⟩
+  have : CharP (ResidueField O) p := (CharP.charP_iff_prime_eq_zero hp).2 <| by
+    rw [← map_natCast (residue O), (residue_eq_zero_iff _).2 hpO]
+  have hX : (X + 1 : O[X]).Monic := by simpa using monic_X_add_C (1 : O)
+  refine .of_coeff ((hX.pow _).sub_of_left ?_) ?_ ?_ ?_
+  · rw [degree_one, ← natDegree_pos_iff_degree_pos, hX.natDegree_pow, ← C_1, natDegree_X_add_C]
+    simpa using pow_pos hp.pos k
+  · simp [coeff_X_add_one_pow]
+  · simp [coeff_X_add_one_pow, Polynomial.coeff_one]
+  · rw [Polynomial.map_sub, Polynomial.map_pow, Polynomial.map_add, map_X, Polynomial.map_one,
+      add_pow_char_pow, one_pow, add_sub_cancel_right]
 
 namespace IsLubinTatePolynomial
 
@@ -95,8 +119,9 @@ theorem two_le (hπ : ¬IsUnit π) (hf : IsLubinTatePolynomial π q f) : 2 ≤ q
 /-- The iterates of a Lubin–Tate polynomial are distinguished at the maximal ideal. -/
 theorem isDistinguishedAt_iterate (hf : IsLubinTatePolynomial π q f) (m : ℕ) :
     Polynomial.IsDistinguishedAt (f.comp^[m] X) (maximalIdeal O) :=
-  .of_monic_of_map_residue_eq_X_pow (hf.isMonicOfDegree_iterate m).monic
-    (by rw [hf.map_residue_iterate, (hf.isMonicOfDegree_iterate m).natDegree_eq])
+  ker_residue (R := O) ▸ isDistinguishedAt_ker_iff_monic_and_map_eq_X_pow.2
+    ⟨(hf.isMonicOfDegree_iterate m).monic,
+      by rw [hf.map_residue_iterate, (hf.isMonicOfDegree_iterate m).natDegree_eq]⟩
 
 end IsLubinTatePolynomial
 

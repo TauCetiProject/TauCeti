@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.GroupWithZero
 public import Mathlib.Topology.Instances.Matrix
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.FullColumns
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Evaluation
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.FullColumns.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
 import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Bialternant
@@ -61,8 +64,6 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
 ## Main definitions
 
 * `TauCeti.DualWeylModule.schurMatrix μ z`: the Schur matrix of `z`.
-* `TauCeti.DualWeylModule.evalVector μ hμ y`: the values of the standard bideterminants at a matrix
-  `y`.
 * `TauCeti.DualWeylModule.schurMatrixHom μ` and `TauCeti.DualWeylModule.schurRep μ e`: the Schur
   matrices of square matrices as a monoid homomorphism, and the representation
   `g ↦ det g ^ e • schurMatrix μ g` of `GL_N(R)`.
@@ -74,13 +75,27 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
 * `TauCeti.DualWeylModule.schurMatrix_eq_iff`: the Schur matrix is the unique matrix of
   coefficients of the expansion.
 * `TauCeti.DualWeylModule.schurMatrix_map` and
-  `TauCeti.DualWeylModule.map_schurMatrix_mvPolynomialX`: base change; the entries are polynomials
-  with integer coefficients in the entries of `z`, the same over every ring.
-* `TauCeti.DualWeylModule.continuous_schurMatrix`: continuity over a topological ring.
+  `TauCeti.DualWeylModule.map_schurMatrix_mvPolynomialX`: base change for `schurMatrix`; its
+  entries are polynomials with integer coefficients in the entries of `z`, the same over every
+  ring.
+* `TauCeti.DualWeylModule.schurRep_map`: base change for the determinant-twisted representation
+  `schurRep`.
+* `TauCeti.DualWeylModule.conjTranspose_schurMatrix`: `S(z)ᴴ = S(z.map star)ᵀ` over a
+  commutative star ring.
+* `TauCeti.DualWeylModule.continuous_schurMatrix` and
+  `TauCeti.DualWeylModule.continuous_coe_schurRep_comp`: continuity of `schurMatrix` over a
+  topological ring and of `schurRep` along continuous families in `GL_N(K)` over a topological
+  field `K` with continuous inversion.
 * `TauCeti.DualWeylModule.schurMatrix_one`, `TauCeti.DualWeylModule.schurMatrix_mul` and
   `TauCeti.DualWeylModule.schurMatrix_smul`: `S(1) = 1`, `S(g * z) = S(g) * S(z)` for rectangular
   matrices, and `S(t • z) = t ^ |μ| • S(z)`.
-* `TauCeti.DualWeylModule.schurMatrix_mulVec_evalVector`: `S(z) *ᵥ ev_y = ev_{z * y}`.
+* `TauCeti.DualWeylModule.schurMatrix_mulVec_evalVector` and
+  `TauCeti.DualWeylModule.kroneckerPi_schurMatrix_mulVec_prod_evalVector`:
+  `S(z) *ᵥ ev_y = ev_{z * y}` and its multi-place Kronecker-product lift.
+* `TauCeti.DualWeylModule.schurMatrix_mulVec_single_highestWeight`: `S(z)` sends the
+  highest-weight basis vector to the evaluation vector `ev_z`.
+* `TauCeti.DualWeylModule.schurMatrix_mulVec_evalVector_one_of_blockTriangular`: upper-triangular
+  matrices act on `evalVector μ hμ 1` by the weight `μ.rowLen`.
 * `TauCeti.DualWeylModule.schurMatrix_diagonal`: a diagonal matrix acts diagonally, by the monomial
   of the content of each tableau.
 * `TauCeti.DualWeylModule.trace_schurMatrix_diagonal` and
@@ -95,9 +110,11 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
 * `TauCeti.DualWeylModule.schurMatrix_eq_det_pow_smul_submatrix`,
   `TauCeti.DualWeylModule.submatrix_schurMatrix_eq_iff`,
   `TauCeti.DualWeylModule.mvPolynomialMulLeft_bideterminant_eq_pow_mul`,
-  `TauCeti.DualWeylModule.det_pow_smul_submatrix_schurMatrix_mulVec_evalVector` and
-  `TauCeti.DualWeylModule.submatrix_schurMatrix_mul_eq_det_pow_smul`: full columns split off as
-  powers of the determinant.
+  `TauCeti.DualWeylModule.det_pow_smul_submatrix_schurMatrix_mulVec_evalVector`,
+  `TauCeti.DualWeylModule.submatrix_schurMatrix_mul_eq_det_pow_smul` and
+  `prod_det_pow_smul_kroneckerPi_submatrix_schurMatrix_mulVec_prod_evalVector` (in
+  `TauCeti.DualWeylModule`): full columns split off as powers of the determinant (single-place and
+  multi-place).
 
 ## References
 
@@ -110,8 +127,9 @@ The definition of the Schur matrix as the unique coefficients of the expansion, 
 its properties from that uniqueness, follow the method of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC),
 `src/Lib/GLn/SchurModule/SchurMatrix.lean` (`New.schur`, `New.schur_map`, `New.schur_mul_left`,
-`New.schur_diagonal`, `New.weyl_character`), where it is set up for the semi-invariants of a Borel
-subgroup and a basis that is not identified with the semistandard tableaux.
+`New.schur_diagonal`, `New.weyl_character`, `New.schur_mulVec_weylEval`), where it is set up for
+the semi-invariants of a Borel subgroup and a basis that is not identified with the semistandard
+tableaux.
 -/
 
 public section
@@ -158,12 +176,8 @@ private theorem mvPolynomialMulLeft_bideterminant_colLen (z : Matrix (Fin N') (F
     (T : BoundedSSYT N' μ) :
     mvPolynomialMulLeft z (bideterminant R μ le_rfl (ssytFilling T)) =
       ∑ U, schurMatrix μ z T U • bideterminant R μ (le_refl (μ.colLen 0)) (ssytFilling U) := by
-  have h := congrArg Subtype.val ((standardBasis R N (n := μ.colLen 0) le_rfl).sum_repr
-    ⟨mvPolynomialMulLeft z (bideterminant R μ le_rfl (ssytFilling T)),
-      mvPolynomialMulLeft_mem_dualWeylModule z (bideterminant_mem_dualWeylModule R μ le_rfl _)⟩)
-  simp only [Submodule.coe_sum, Submodule.coe_smul, coe_standardBasis] at h
   simp only [schurMatrix_apply]
-  exact h.symm
+  exact (sum_standardBasis_repr_smul le_rfl _).symm
 
 /-- **The Schur matrix expands the substituted bideterminants.** For a tableau `T` of shape `μ` in
 `N'` letters and the `N × n` matrix of variables `y`, `n ≥ μ.colLen 0`:
@@ -185,12 +199,8 @@ theorem schurMatrix_eq_iff (hμ : μ.colLen 0 ≤ n) {z : Matrix (Fin N') (Fin N
     schurMatrix μ z = A ↔ ∀ T, mvPolynomialMulLeft z (bideterminant R μ hμ (ssytFilling T)) =
       ∑ U, A T U • bideterminant R μ hμ (ssytFilling U) := by
   refine ⟨fun h T => h ▸ mvPolynomialMulLeft_bideterminant μ hμ z T, fun h => ?_⟩
-  ext T U
-  have h_sub : ∑ V, (schurMatrix μ z T V - A T V) • bideterminant R μ hμ (ssytFilling V) = 0 := by
-    simp only [sub_smul, Finset.sum_sub_distrib, ← mvPolynomialMulLeft_bideterminant μ hμ, ← h T,
-      sub_self]
-  exact sub_eq_zero.mp (Fintype.linearIndependent_iff.mp
-    (linearIndependent_bideterminant_ssytFilling R N μ hμ) _ h_sub U)
+  exact matrix_eq_of_sum_smul_bideterminant_eq hμ fun T =>
+    (mvPolynomialMulLeft_bideterminant μ hμ z T).symm.trans (h T)
 
 /-! ### Base change and continuity -/
 
@@ -203,6 +213,16 @@ theorem schurMatrix_map {S : Type*} [CommRing S] (φ : R →+* S) (z : Matrix (F
   have h := congrArg (MvPolynomial.map φ) (mvPolynomialMulLeft_bideterminant μ le_rfl z T)
   rw [map_mvPolynomialMulLeft, map_bideterminant, map_sum] at h
   simpa only [smul_eq_C_mul, map_mul, map_C, map_bideterminant, Matrix.map_apply] using h
+
+/-- The conjugate transpose of a Schur matrix is the transpose of the Schur matrix of the
+entrywise conjugate matrix, over every commutative star ring `R`. -/
+theorem conjTranspose_schurMatrix [StarRing R] (z : Matrix (Fin N') (Fin N) R) :
+    (schurMatrix μ z)ᴴ = (schurMatrix μ (z.map star))ᵀ := by
+  have h : (schurMatrix μ z).map (starRingEnd R) = schurMatrix μ (z.map (starRingEnd R)) :=
+    (schurMatrix_map μ (starRingEnd R) z).symm
+  have hstar : (starRingEnd R : R → R) = star := funext starRingEnd_apply
+  rw [hstar] at h
+  rw [← Matrix.transpose_transpose (schurMatrix μ z)ᴴ, Matrix.conjTranspose_transpose, h]
 
 /-- **The entries of a Schur matrix are integer polynomials in the entries of the matrix.** The
 Schur matrix of `z` is obtained from the Schur matrix of the generic `N' × N` matrix over
@@ -267,7 +287,6 @@ noncomputable def schurMatrixHom [DecidableEq (BoundedSSYT N μ)] :
 theorem schurMatrixHom_apply [DecidableEq (BoundedSSYT N μ)] (g : Matrix (Fin N) (Fin N) R) :
     schurMatrixHom μ g = schurMatrix μ g :=
   (rfl)
-
 /-- The **representation of weight `(μ, e)`** of `GL_N(R)`, `e ∈ ℤ`: the Schur matrices twisted
 by a power of the determinant, `g ↦ det g ^ e • schurMatrix μ g`. -/
 noncomputable def schurRep [DecidableEq (BoundedSSYT N μ)] (e : ℤ) :
@@ -284,19 +303,42 @@ theorem coe_schurRep_apply [DecidableEq (BoundedSSYT N μ)] (e : ℤ) (g : GL (F
       ((GeneralLinearGroup.det g ^ e : Rˣ) : R) • schurMatrix μ (g : Matrix (Fin N) (Fin N) R) :=
   (rfl)
 
+/-- Base change of `schurRep` along any ring homomorphism `φ : R →+* S`. -/
+theorem schurRep_map {S : Type*} [CommRing S] [DecidableEq (BoundedSSYT N μ)]
+    (φ : R →+* S) (e : ℤ) (g : GL (Fin N) R) :
+    schurRep μ e (GeneralLinearGroup.map φ g) = GeneralLinearGroup.map φ (schurRep μ e g) := by
+  have hg : (GeneralLinearGroup.map φ g : Matrix (Fin N) (Fin N) S) =
+      (g : Matrix (Fin N) (Fin N) R).map φ := by
+    ext i j
+    simp only [GeneralLinearGroup.map_apply, Matrix.map_apply]
+  have hdet : ((GeneralLinearGroup.det (GeneralLinearGroup.map φ g) ^ e : Sˣ) : S) =
+      φ ((GeneralLinearGroup.det g ^ e : Rˣ) : R) := by
+    rw [GeneralLinearGroup.map_det, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
+  ext i j
+  simp only [coe_schurRep_apply, GeneralLinearGroup.map_apply, hg, hdet, schurMatrix_map,
+    Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, map_mul]
+
+/-- **Continuity of `schurRep`.** Over a topological field `K` with continuous inversion, if a
+family of invertible matrices `g : X → GL (Fin N) K` varies continuously in
+`Matrix (Fin N) (Fin N) K`, then so does `x ↦ (schurRep μ e (g x) : Matrix _ _ K)`. -/
+theorem continuous_coe_schurRep_comp {X K : Type*} [TopologicalSpace X] [Field K]
+    [TopologicalSpace K] [IsTopologicalRing K] [ContinuousInv₀ K]
+    [DecidableEq (BoundedSSYT N μ)] (e : ℤ) {g : X → GL (Fin N) K}
+    (hg : Continuous fun x ↦ (g x : Matrix (Fin N) (Fin N) K)) :
+    Continuous fun x ↦ (schurRep μ e (g x) : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) K) := by
+  have hdet : Continuous fun x ↦ ((g x : Matrix (Fin N) (Fin N) K).det) ^ e :=
+    hg.matrix_det.zpow₀ e fun x ↦ Or.inl (Matrix.GeneralLinearGroup.det_ne_zero (g x))
+  have hmat : Continuous fun x ↦ schurMatrix μ (g x : Matrix (Fin N) (Fin N) K) :=
+    (continuous_schurMatrix (R := K) (N := N) (N' := N) (μ := μ)).comp hg
+  have h : (fun x ↦ (schurRep μ e (g x) : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) K)) =
+      fun x ↦ ((g x : Matrix (Fin N) (Fin N) K).det) ^ e •
+        schurMatrix μ (g x : Matrix (Fin N) (Fin N) K) := by
+    funext x
+    simp [coe_schurRep_apply]
+  rw [h]
+  exact hdet.smul hmat
+
 /-! ### Evaluation vectors -/
-
-/-- The **evaluation vector** of a matrix `y` with `n ≥ μ.colLen 0` columns: the values at `y` of
-the standard bideterminants of the tableaux of shape `μ` in `N` letters. -/
-noncomputable def evalVector (hμ : μ.colLen 0 ≤ n) (y : Matrix (Fin N) (Fin n) R) :
-    BoundedSSYT N μ → R :=
-  fun U => eval (fun p => y p.1 p.2) (bideterminant R μ hμ (ssytFilling U))
-
-@[simp]
-theorem evalVector_apply (hμ : μ.colLen 0 ≤ n) (y : Matrix (Fin N) (Fin n) R)
-    (U : BoundedSSYT N μ) :
-    evalVector μ hμ y U = eval (fun p => y p.1 p.2) (bideterminant R μ hμ (ssytFilling U)) :=
-  (rfl)
 
 /-- **The Schur matrix acts on evaluation vectors**: `S(z) *ᵥ ev_y = ev_{z * y}`. -/
 theorem schurMatrix_mulVec_evalVector (hμ : μ.colLen 0 ≤ n) (z : Matrix (Fin N') (Fin N) R)
@@ -306,6 +348,51 @@ theorem schurMatrix_mulVec_evalVector (hμ : μ.colLen 0 ≤ n) (z : Matrix (Fin
   rw [evalVector_apply, ← eval_mvPolynomialMulLeft, mvPolynomialMulLeft_bideterminant μ hμ,
     map_sum]
   simp [mulVec, dotProduct, smul_eval]
+
+/-- The Schur matrix of `z` sends the highest-weight basis vector to the evaluation vector at `z`:
+the highest-weight basis vector is `ev_1`, and `S(z) *ᵥ ev_1 = ev_z`. -/
+theorem schurMatrix_mulVec_single_highestWeight [DecidableEq (BoundedSSYT N μ)]
+    (hμ : μ.colLen 0 ≤ N) (z : Matrix (Fin N') (Fin N) R) :
+    schurMatrix μ z *ᵥ Pi.single (BoundedSSYT.highestWeight μ hμ) 1 = evalVector μ hμ z := by
+  rw [← evalVector_one_eq_single_highestWeight, schurMatrix_mulVec_evalVector, Matrix.mul_one]
+
+/-- **Multi-place evaluation identity (without full columns):** `kroneckerPi` of rectangular Schur
+matrices acts on a pure tensor of evaluation vectors by left-multiplying each array `y τ` by `z τ`.
+-/
+theorem kroneckerPi_schurMatrix_mulVec_prod_evalVector
+    {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
+    {N N' n : Φ → ℕ} {μ : Φ → YoungDiagram} (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
+    (z : ∀ τ, Matrix (Fin (N' τ)) (Fin (N τ)) R) (y : ∀ τ, Matrix (Fin (N τ)) (Fin (n τ)) R) :
+    kroneckerPi (fun τ ↦ schurMatrix (μ τ) (z τ)) *ᵥ
+        (fun j ↦ ∏ τ, evalVector (μ τ) (hμ τ) (y τ) (j τ)) =
+      fun j ↦ ∏ τ, evalVector (μ τ) (hμ τ) (z τ * y τ) (j τ) := by
+  rw [Matrix.kroneckerPi_mulVec_prod]
+  funext j
+  exact Finset.prod_congr rfl fun τ _ ↦
+    congrFun (schurMatrix_mulVec_evalVector (μ τ) (hμ τ) (z τ) (y τ)) (j τ)
+
+/-- Upper-triangular matrices act on the identity evaluation vector `evalVector μ hμ 1` by the
+weight `μ.rowLen`. -/
+theorem schurMatrix_mulVec_evalVector_one_of_blockTriangular (hμ : μ.colLen 0 ≤ N)
+    {B : Matrix (Fin N) (Fin N) R} (hB : B.BlockTriangular id) :
+    schurMatrix μ B *ᵥ evalVector μ hμ (1 : Matrix (Fin N) (Fin N) R) =
+      (∏ a : Fin N, B a a ^ μ.rowLen a) • evalVector μ hμ (1 : Matrix (Fin N) (Fin N) R) := by
+  rw [schurMatrix_mulVec_evalVector, Matrix.mul_one, evalVector_of_blockTriangular hμ hB]
+
+/-- Right multiplication by an upper triangular matrix scales evaluation vectors by the
+character of their column degrees. -/
+theorem evalVector_mul_of_isUpperTriangular (hμ : μ.colLen 0 ≤ n)
+    (Y : Matrix (Fin N) (Fin n) R) {B : Matrix (Fin n) (Fin n) R}
+    (hB : B.IsUpperTriangular) :
+    evalVector μ hμ (Y * B) =
+      (∏ i : Fin n, B i i ^ μ.rowLen i) • evalVector μ hμ Y := by
+  calc
+    evalVector μ hμ (Y * B) =
+        schurMatrix μ Y *ᵥ (schurMatrix μ B *ᵥ evalVector μ hμ 1) := by
+      simp only [schurMatrix_mulVec_evalVector, Matrix.mul_one]
+    _ = (∏ i : Fin n, B i i ^ μ.rowLen i) • evalVector μ hμ Y := by
+      rw [schurMatrix_mulVec_evalVector_one_of_blockTriangular μ hμ hB, mulVec_smul,
+        schurMatrix_mulVec_evalVector, Matrix.mul_one]
 
 /-! ### Diagonal matrices and the character -/
 
@@ -489,6 +576,33 @@ theorem submatrix_schurMatrix_mul_eq_det_pow_smul (z : Matrix (Fin N') (Fin N) R
   ring
 
 end FullColumns
+
+/-- **Multi-place evaluation vectors with the full columns split off.** At each place `τ`, let
+`ν τ` be `μ τ` with `d τ` columns of the full height `N τ` prepended, both with at most `N τ` rows,
+`e τ = BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)` deleting the full columns, and
+`S(z τ) = (schurMatrix (ν τ) (z τ)).submatrix id (e τ).symm`. For `N τ ≤ n τ`, `N' τ × N τ`
+matrices `z τ` and `N τ × n τ` matrices `y τ` with leading `N τ × N τ` blocks `y_τ₀`,
+`(∏ τ, det y_τ₀ ^ d τ) • (kroneckerPi (fun τ ↦ S(z τ)) *ᵥ ev_μ(y)) = ev_ν(z * y)`,
+where `ev_μ(y)` and `ev_ν(z * y)` are the pure tensors of evaluation vectors of shapes `μ τ` and
+`ν τ`. -/
+theorem prod_det_pow_smul_kroneckerPi_submatrix_schurMatrix_mulVec_prod_evalVector
+    {R : Type*} [CommRing R] {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
+    {N N' n : Φ → ℕ} {μ ν : Φ → YoungDiagram} {d : Φ → ℕ}
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (hν : ∀ τ, (ν τ).colLen 0 ≤ N τ)
+    (h : ∀ τ i, i < N τ → (ν τ).rowLen i = (μ τ).rowLen i + d τ) (hN : ∀ τ, N τ ≤ n τ)
+    (z : ∀ τ, Matrix (Fin (N' τ)) (Fin (N τ)) R) (y : ∀ τ, Matrix (Fin (N τ)) (Fin (n τ)) R) :
+    (∏ τ, ((y τ).submatrix id (Fin.castLE (hN τ))).det ^ d τ) •
+        (kroneckerPi (fun τ ↦ (schurMatrix (ν τ) (z τ)).submatrix id
+            (BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)).symm) *ᵥ
+          fun j ↦ ∏ τ, evalVector (μ τ) ((hμ τ).trans (hN τ)) (y τ) (j τ)) =
+      fun j ↦ ∏ τ, evalVector (ν τ) ((hν τ).trans (hN τ)) (z τ * y τ) (j τ) := by
+  rw [Matrix.kroneckerPi_mulVec_prod]
+  funext j
+  rw [Pi.smul_apply, smul_eq_mul, ← Finset.prod_mul_distrib]
+  refine Finset.prod_congr rfl fun τ _ ↦ ?_
+  simpa only [Pi.smul_apply, smul_eq_mul] using
+    congrFun (det_pow_smul_submatrix_schurMatrix_mulVec_evalVector
+      (hμ := hμ τ) (hν := hν τ) (h := h τ) (hN τ) (z τ) (y τ)) (j τ)
 
 end DualWeylModule
 

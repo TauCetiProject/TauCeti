@@ -11,7 +11,7 @@ public import Mathlib.Analysis.Complex.Order
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 import Mathlib.Data.Matrix.Basis
 import Mathlib.LinearAlgebra.Matrix.StdBasis
-import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Algebra.TemperleyLieb.Dimension
 import TauCeti.Algebra.TemperleyLieb.TypeA
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Counting

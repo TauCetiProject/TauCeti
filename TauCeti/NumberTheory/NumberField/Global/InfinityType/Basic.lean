@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Basic
+public import TauCeti.RingTheory.AlgebraicCharacter
+import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
 
 /-!
 # Infinity types of a number field
@@ -281,36 +283,46 @@ namespace AlgebraicInfinityType
 variable {K : Type*} [Field K]
 
 /-- The multiplicative monomial of an algebraic infinity type on global nonzero elements:
-`x ↦ ∏ σ, σ(x) ^ n σ`, with its nonzero value bundled as a complex unit. -/
+`x ↦ ∏ σ, σ(x) ^ n σ`, with its nonzero value bundled as a complex unit.
+
+This is the algebraic character `TauCeti.algebraicCharacter ℚ K ℂ`, with the ring embeddings
+`K → ℂ` read as `ℚ`-algebra maps. -/
 def embeddingCharacter [NumberField K] (n : AlgebraicInfinityType K) : Kˣ →* ℂˣ :=
-  ∏ σ : K →+* ℂ, Units.map σ.toMonoidHom ^ n σ
+  algebraicCharacter ℚ K ℂ (n ∘ (RingHom.equivRatAlgHom (R := K) (S := ℂ)).symm)
 
 /-- The zero algebraic infinity type gives the trivial embedding character. -/
 @[simp]
 theorem embeddingCharacter_zero [NumberField K] :
     embeddingCharacter (0 : AlgebraicInfinityType K) = 1 := by
-  ext x
-  simp [embeddingCharacter]
+  rw [embeddingCharacter, Pi.zero_comp, algebraicCharacter_zero]
 
 /-- Adding algebraic infinity types multiplies their embedding characters. -/
 @[simp]
 theorem embeddingCharacter_add [NumberField K] (n m : AlgebraicInfinityType K) :
     embeddingCharacter (n + m) = embeddingCharacter n * embeddingCharacter m := by
-  ext x
-  simp [embeddingCharacter, zpow_add, Finset.prod_mul_distrib]
+  simp only [embeddingCharacter, Pi.add_comp, algebraicCharacter_add]
 
 /-- Negating an algebraic infinity type inverts its embedding character. -/
 @[simp]
 theorem embeddingCharacter_neg [NumberField K] (n : AlgebraicInfinityType K) :
     embeddingCharacter (-n) = (embeddingCharacter n)⁻¹ := by
-  ext x
-  simp [embeddingCharacter, zpow_neg, Finset.prod_inv_distrib]
+  simp only [embeddingCharacter, Pi.neg_comp, algebraicCharacter_neg]
 
 /-- The embedding character evaluates as the monomial in the complex embeddings. -/
 @[simp]
 theorem coe_embeddingCharacter_apply [NumberField K] (n : AlgebraicInfinityType K) (x : Kˣ) :
     (n.embeddingCharacter x : ℂ) = ∏ σ : K →+* ℂ, σ (x : K) ^ n σ := by
-  simp [embeddingCharacter]
+  rw [embeddingCharacter, coe_algebraicCharacter_apply]
+  -- Reindex the product over `ℚ`-algebra maps by the ring embeddings they come from.
+  exact Fintype.prod_equiv (RingHom.equivRatAlgHom (R := K) (S := ℂ)).symm _ _ fun _ ↦ rfl
+
+/-- The values of an embedding character are algebraic over `ℚ`: they are monomials in the
+conjugates of an element of `K`. -/
+theorem isAlgebraic_embeddingCharacter_apply [NumberField K] (n : AlgebraicInfinityType K)
+    (x : Kˣ) : _root_.IsAlgebraic ℚ (n.embeddingCharacter x : ℂ) := by
+  rw [coe_embeddingCharacter_apply]
+  refine (IsIntegral.prod _ fun σ _ ↦ ?_).isAlgebraic
+  exact ((Algebra.IsAlgebraic.isAlgebraic (R := ℚ) (x : K)).algHom σ.toRatAlgHom).isIntegral.zpow _
 
 /-- The continuous infinity type associated to an algebraic infinity type.  At a real place the
 integer exponent gives both the modulus exponent and its parity.  At a complex place, exponents
@@ -379,6 +391,18 @@ theorem toContinuous_injective : Function.Injective (toContinuous (K := K)) := b
   rcases InfinitePlace.embedding_mk_eq φ with hφ | hφ
   · simpa [hφ] using (key (.mk φ)).1
   · simpa [hφ] using (key (.mk φ)).2
+
+/-- An automorphism `σ` of `ℂ` carries the embedding character of `n` to that of
+`τ ↦ n (σ⁻¹ ∘ τ)`. -/
+@[simp]
+theorem unitsMap_comp_embeddingCharacter [NumberField K] (n : AlgebraicInfinityType K)
+    (σ : ℂ ≃+* ℂ) :
+    (Units.map (σ : ℂ →* ℂ)).comp n.embeddingCharacter =
+      embeddingCharacter fun τ ↦ n ((σ.symm : ℂ →+* ℂ).comp τ) := by
+  have hσ : (σ : ℂ →* ℂ) = ((σ.toRatAlgEquiv : ℂ ≃ₐ[ℚ] ℂ) : ℂ →* ℂ) := by ext; simp
+  rw [embeddingCharacter, embeddingCharacter, hσ, unitsMap_comp_algebraicCharacter]
+  refine congrArg _ (funext fun τ ↦ congrArg n (RingHom.ext fun x ↦ ?_))
+  simp
 
 end AlgebraicInfinityType
 

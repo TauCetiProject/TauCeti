@@ -33,7 +33,9 @@ change its points: `TauCeti.components_eq_orbitMap_iff_apply_eq`) parametrizes t
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.differential_surjective_of_apply_eq`), so `μ` and
 `ι_O` are transverse and `W_O` is an embedded submanifold of `M × O`, with the atlas of the
 transverse fibre-product theorem
-(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.orbitFiberProductChartedSpace`).
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.orbitFiberProductChartedSpace`). The diagonal action
+`k • (x, o) = (k • x, k • o)` of `G` on `M × O` preserves `W_O`
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.smul_mem_orbitFiberProduct`).
 
 This file identifies `W_O` with the balanced product `Y_O = G ×_{G_c} μ⁻¹(c)`, the quotient of
 `G × μ⁻¹(c)` by `(g, z) ∼ (g h, h⁻¹ • z)` for `h ∈ G_c`, through
@@ -147,6 +149,19 @@ theorem components_eq_orbitMap_iff (h : σ.IsEquivariantMomentMap μ)
       (g : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c) (b i)) ↔
       μ (g⁻¹ • x) = c :=
   (components_eq_orbitMap_iff_apply_eq (p := (x, _)) b).trans h.apply_eq_orbitMap_iff
+
+omit [FiniteDimensional ℝ E'] in
+variable [CompleteSpace E'] in
+/-- **The diagonal action preserves the orbit fibre product**: if `(x, o)` lies in `W_O`, so does
+`k • (x, o) = (k • x, k • o)`, since `μ(k • x) = Ad*_k μ(x) = Ad*_k ι_O(o) = ι_O(k • o)`. In
+particular the preimage `μ⁻¹(O)` of the coadjoint orbit `O` is `G`-invariant. -/
+theorem smul_mem_orbitFiberProduct (h : σ.IsEquivariantMomentMap μ)
+    (b : Basis κ ℝ (GroupLieAlgebra I G)) (k : G) (p : OrbitFiberProduct μ c b) :
+    (fun i ↦ μ (k • p.val).1 (b i)) =
+      fun i ↦ (Lie.coadjointRepresentation ℝ I G).orbitMap c (k • p.val).2 (b i) := by
+  refine (components_eq_orbitMap_iff_apply_eq b).2 ?_
+  rw [Prod.smul_fst, Prod.smul_snd, h.apply_smul, Representation.orbitMap_smul,
+    (components_eq_orbitMap_iff_apply_eq b).1 p.property]
 
 /-- The image of `[g, z] ↦ (g • z, g G_c)` is the orbit fibre product. -/
 private theorem range_coe_orbitFiberProduct (h : σ.IsEquivariantMomentMap μ)

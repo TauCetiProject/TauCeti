@@ -320,7 +320,7 @@ private theorem apply_cartanElement_eq {χ : 𝔥 → R} {x : derivationLieAlgeb
     {φ : derivationLieAlgebra R (Octonion R) →ₗ[R] R} {c : R}
     (hφ : ∀ D, φ ⁅slDerivation N, D⁆ = c * φ D) (hx0 : φ x ≠ 0) : χ (cartanElement k) = c :=
   apply_eq_of_mem_genWeightSpace hx _ φ (fun D => by
-    rw [LieSubalgebra.coe_bracket_of_module, coe_cartanElement, hk]
+    rw [LieSubalgebra.coe_bracket_of_module, coe_cartanElement, hk, smul_eq_mul]
     exact hφ D) hx0
 
 end CommRing

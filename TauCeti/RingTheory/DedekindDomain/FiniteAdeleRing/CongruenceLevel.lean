@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Commensurable
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.CongruenceSubgroup
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Topology
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CongruenceLevel
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Level
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.FiniteIndex
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -35,8 +37,9 @@ the congruence levels of `GL_n(𝔸_f)`:
 No generator of `N` is chosen, so nonprincipal ideals are allowed. Membership is expressed
 entrywise: integral entries, integral inverse entries and the congruence conditions. The levels
 satisfy `K(N) ≤ K₁(N) ≤ K₀(N)`, are monotone in `N`, are open for `N ≠ ⊥`, and are compact when
-the residue fields of `R` are finite, as images of subgroups of `GL₂(Ô)` cut out by closed
-conditions on the entries (`NÔ` is closed in `Ô`).
+the residue fields of `R` are finite, as images of subgroups of `GL_n(Ô)` (of `GL₂(Ô)` for
+`K₀(N)` and `K₁(N)`) cut out by closed conditions on the entries (`NÔ` is closed in `Ô`). In that
+case every element of `GL_n(𝔸_f)` commensurates `K(N)`.
 
 ## Main declarations
 
@@ -60,6 +63,8 @@ conditions on the entries (`NÔ` is closed in `Ô`).
   the unipotent matrices `[[1, b], [0, 1]]` in `K₁(N)` and `K(N)`.
 * `IsDedekindDomain.FiniteAdeleRing.isOpen_principalLevel` (for `N ≠ ⊥`),
   `isCompact_principalLevel` (for every `N`) and their analogues for `K₀(N)` and `K₁(N)`.
+* `IsDedekindDomain.FiniteAdeleRing.commensurator_principalLevel_eq_top`: with finite residue
+  fields, `GL_n(𝔸_f)` commensurates `K(N)` for every `N`.
 
 ## References
 
@@ -391,5 +396,19 @@ theorem isCompact_level0 (N : Ideal R) :
   rw [level0, Subgroup.coe_map, h]
   exact ((isClosed_completedIdeal K N).preimage
     (Units.continuous_val.matrix_elem 1 0)).isCompact.image (continuous_integralGL K (Fin 2))
+
+open Subgroup.Commensurable in
+/-- **`GL_n(𝔸_f)` commensurates the principal level**: with finite residue fields, every element of
+`GL_n(𝔸_f)` commensurates `K(N)`, for every ideal `N`. For `N ≠ ⊥` the level is compact and open,
+and `K(0)` is trivial. -/
+@[simp]
+theorem commensurator_principalLevel_eq_top (N : Ideal R) :
+    commensurator (principalLevel K ι N) = ⊤ := by
+  rcases eq_or_ne N ⊥ with rfl | hN
+  · rw [principalLevel_bot]
+    exact eq_top_iff.mpr fun g _ ↦ by
+      simpa only [commensurator_mem_iff, Subgroup.smul_bot] using .refl ⊥
+  · exact commensurator_eq_top_of_isCompact_of_isOpen (isCompact_principalLevel K ι N)
+      (isOpen_principalLevel K ι hN)
 
 end IsDedekindDomain.FiniteAdeleRing

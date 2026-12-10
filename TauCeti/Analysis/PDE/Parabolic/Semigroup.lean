@@ -38,6 +38,18 @@ Gelfand triple with separable `V` is the continuous representative of a weak sol
 (`IsCoercive.exists_hasWeakLineDerivOn_gelfandDual_ae_eq_realOperator_formSemigroup` in
 `TauCeti.Analysis.PDE.Parabolic.Autonomous`).
 
+Coercivity of the energy form of `L` itself is not needed for Duhamel's formula: Gårding's
+inequality suffices. If the energy form of `L - κ`, the operator with mass coefficient `c - κ`, is
+coercive on `H¹₀(Ω)` for some `κ ∈ ℝ` (for `κ = -β` this is Gårding's inequality with constant
+`β`), then weak solutions of `∂ₜu + L u = g` satisfy
+
+`w t = S(t - t₀) (w t₀) + ∫_{(t₀,t]} S(t - s) g(s) ds`, `S(τ) = e^{-κτ} e^{-τ(L - κ)}`,
+
+with `e^{-τ(L - κ)}` the Dirichlet semigroup of `L - κ`
+(`TauCeti.PDE.eqOn_exp_smul_dirichletSemigroup_add_setIntegral_of_hasWeakLineDerivOn_gelfandDual`).
+For instance `L u = -u'' - 2u` on `(0, π)` is not coercive on `H¹₀`, since its energy form is
+negative at `sin`, but its shift `L + 2 = -d²/dx²` is.
+
 The generator is `-TauCeti.PDE.dirichletOperator` (`TauCeti.PDE.dirichletSemigroup_generator`),
 so the description of the Dirichlet realization in `TauCeti.Analysis.PDE.Spectrum.Operator.Basic`
 applies to it: an element `x ∈ L²(Ω)` lies in the domain exactly when it is the value of a weak
@@ -73,6 +85,9 @@ exists (`TauCeti.PDE.exists_hilbertBasis_hasSum_dirichletSemigroup_apply`).
 * `TauCeti.PDE.eqOn_dirichletSemigroup_add_setIntegral_of_hasWeakLineDerivOn_gelfandDual`:
   weak solutions of the parabolic Dirichlet problem with time-independent coefficients are given
   by Duhamel's formula with the Dirichlet semigroup.
+* `TauCeti.PDE.eqOn_exp_smul_dirichletSemigroup_add_setIntegral_of_hasWeakLineDerivOn_gelfandDual`:
+  the same under Gårding's inequality, with the rescaled Dirichlet semigroup `e^{-κt} e^{-t(L - κ)}`
+  of a coercive shift `L - κ`.
 * `TauCeti.PDE.inner_eq_exp_mul_of_hasWeakLineDerivOn_gelfandDual`: in an orthonormal basis of
   eigenfunctions, each coefficient of a weak solution of `∂ₜu + L u = 0` decays like
   `exp (-κ t)`.
@@ -237,6 +252,59 @@ theorem eqOn_dirichletSemigroup_add_setIntegral_of_hasWeakLineDerivOn_gelfandDua
   rw [dirichletSemigroup_def]
   refine h.eqOn_formSemigroup_add_setIntegral_of_gelfandDual hcoercive W1p0.denseRange_valueL_two
     hu hg (heq.mono fun t ht => ?_) hw hae
+  ext v
+  simpa only [add_apply, energyFormH1L0_apply, ContinuousLinearMap.gelfandDual_apply] using ht v
+
+/-- **Duhamel's formula for the parabolic Dirichlet problem under Gårding's inequality.** Let `L`
+have time-independent coefficients, and let `κ ∈ ℝ` be such that the energy form of `L - κ`, the
+operator with mass coefficient `c - κ`, is coercive on `H¹₀(Ω)`; for `κ = -β` this is Gårding's
+inequality `α ‖v‖²_{H¹} - β ‖v‖²_{L²} ≤ a(v, v)` for the energy form `a` of `L`, and `L` itself
+need not be coercive. Let `g` be integrable on `(t₀, t₁)` with values in `L²(Ω)`, and let `u` be a
+weak solution of `∂ₜu + L u = g` in `(t₀, t₁) × Ω`, `u = 0` on `(t₀, t₁) × ∂Ω`: `u` is integrable
+on `(t₀, t₁)`, the image of `u` in `H⁻¹(Ω)` has weak time derivative `u'`, and
+
+`u'(t)(v) + a(u(t), v) = ⟪g(t), v⟫_{L²(Ω)}` for all `v ∈ H¹₀(Ω)` and almost every `t`.
+
+If `w` is continuous on `[t₀, t₁]` and agrees with `t ↦ u(t) ∈ L²(Ω)` almost everywhere on
+`(t₀, t₁)`, then for every `t ∈ [t₀, t₁]`
+
+`w t = S(t - t₀) (w t₀) + ∫_{(t₀,t]} S(t - s) g(s) ds`, `S(τ) = e^{-κτ} e^{-τ(L - κ)}`,
+
+where `e^{-τ(L - κ)}` is the Dirichlet semigroup of `L - κ`. So the solution is given by Duhamel's
+formula with the semigroup `S(τ) = e^{-τL}`. -/
+theorem eqOn_exp_smul_dirichletSemigroup_add_setIntegral_of_hasWeakLineDerivOn_gelfandDual
+    {kappa : ℝ}
+    (hshift : IsCoercive (energyFormH1L0 (memLp_energyIntegrand_mass_sub_const hcoeff kappa)))
+    {t₀ t₁ : ℝ} {u : ℝ → W1p0 mu Omega 2} {u' : ℝ → StrongDual ℝ (W1p0 mu Omega 2)}
+    {g w : ℝ → Lp ℝ 2 (mu.restrict Omega)}
+    (h : HasWeakLineDerivOn volume ⟨Set.Ioo t₀ t₁, isOpen_Ioo⟩
+      (fun t => (W1p0.valueL (mu := mu) (Omega := Omega) (p := 2)).gelfandDual
+        (W1p0.valueL (u t))) u' 1)
+    (hu : IntegrableOn u (Set.Ioo t₀ t₁)) (hg : IntegrableOn g (Set.Ioo t₀ t₁))
+    (heq : ∀ᵐ t ∂volume.restrict (Set.Ioo t₀ t₁), ∀ v : W1p0 mu Omega 2,
+      u' t v + energyFormH1 a b c (u t : W1p mu Omega 2) (v : W1p mu Omega 2) =
+        ⟪g t, W1p0.valueL v⟫_ℝ)
+    (hw : ContinuousOn w (Set.Icc t₀ t₁))
+    (hae : (fun t => W1p0.valueL (u t)) =ᵐ[volume.restrict (Set.Ioo t₀ t₁)] w) :
+    Set.EqOn w (fun t => Real.exp (-(kappa * (t - t₀))) •
+        (dirichletSemigroup _ hshift).realOperator (t - t₀) (w t₀) +
+      ∫ s in Set.Ioc t₀ t, Real.exp (-(kappa * (t - s))) •
+        (dirichletSemigroup _ hshift).realOperator (t - s) (g s)) (Set.Icc t₀ t₁) := by
+  have hduh := h.eqOn_expShift_formSemigroup_add_setIntegral_of_gelfandDual
+    (B := energyFormH1L0 hcoeff) (β := -kappa) hshift
+    (fun v v' => ?_) W1p0.denseRange_valueL_two hu hg (heq.mono fun t ht => ?_) hw hae
+  · intro t ht
+    rw [hduh ht, neg_neg, ← dirichletSemigroup_def]
+    dsimp only
+    rw [StronglyContinuousSemigroup.expShift_realOperator_apply_of_nonneg _ _ _ (sub_nonneg.2 ht.1)]
+    congr 1
+    refine setIntegral_congr_fun measurableSet_Ioc fun s hs => ?_
+    exact StronglyContinuousSemigroup.expShift_realOperator_apply_of_nonneg _ _ _
+      (sub_nonneg.2 hs.2) _
+  · -- The energy form of `L - κ` is that of `L` shifted by `-κ ⟪·, ·⟫_{L²(Ω)}`.
+    rw [energyFormH1L0_apply, energyFormH1L0_apply, energyFormH1_mass_sub_const hcoeff kappa,
+      W1p0.valueL_apply, W1p0.valueL_apply]
+    ring
   ext v
   simpa only [add_apply, energyFormH1L0_apply, ContinuousLinearMap.gelfandDual_apply] using ht v
 

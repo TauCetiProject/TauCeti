@@ -122,9 +122,9 @@ theorem wedge_wedgeProd_wedgePow_ofComplexModule {n k l : ℕ} (hn : finrank ℂ
         wedgePow ((∑ i ∈ Sᶜ, α i : realOneOneForms E) : E [⋀^Fin 2]→L[ℝ] ℝ) k := by
     simp only [Submodule.coe_sum]
     rw [← factorial_smul_wedgeProd even_two, smul_smul, inv_mul_cancel₀ hk, one_smul]
-  rw [hw, wedge_smul_left, wedge_sum_left, ContinuousAlternatingMap.smul_apply,
-    ContinuousAlternatingMap.sum_apply]
-  simp only [wedge_smul_left, ContinuousAlternatingMap.smul_apply,
+  rw [hw, wedge_smul_left, wedge_sum_left, smul_apply,
+    sum_apply]
+  simp only [wedge_smul_left, smul_apply,
     wedge_wedgePow_wedgePow_ofComplexModule
       (realOneOneForms_apply_I_smul (∑ i ∈ _ᶜ, α i)) hn hkl v, mixedEsymm_def,
     smul_eq_mul, Finset.mul_sum, Finset.sum_mul]
@@ -198,7 +198,7 @@ theorem mixedEsymm_update_add {n k : ℕ} (hn : finrank ℂ E = n) (α : Fin k �
   have hkl : k + (n - k) = n := by omega
   exact mixedEsymm_eq_of_forall_wedge hn hkn fun v ↦ by
     rw [coe_update, Submodule.coe_add, wedgeProd_update_add, wedge_add_left,
-      ContinuousAlternatingMap.add_apply, ← coe_update, ← coe_update,
+      add_apply, ← coe_update, ← coe_update,
       wedge_wedgeProd_wedgePow_ofComplexModule hn hkl,
       wedge_wedgeProd_wedgePow_ofComplexModule hn hkl, mul_add, add_mul]
 
@@ -210,7 +210,7 @@ theorem mixedEsymm_update_smul {n k : ℕ} (hn : finrank ℂ E = n) (α : Fin k 
   · simp only [mixedEsymm_eq_zero_of_lt hn hnk, mul_zero]
   exact mixedEsymm_eq_of_forall_wedge hn hkn fun v ↦ by
     rw [coe_update, Submodule.coe_smul, wedgeProd_update_smul, wedge_smul_left,
-      ContinuousAlternatingMap.smul_apply, smul_eq_mul, ← coe_update,
+      smul_apply, smul_eq_mul, ← coe_update,
       wedge_wedgeProd_wedgePow_ofComplexModule hn (by omega), mul_left_comm (_ / _) c,
       mul_assoc c]
 

@@ -82,6 +82,15 @@ theorem continuousAt_extDeriv_apply (hω : ContDiffAt 𝕜 1 ω x) (v : Fin (k +
   (ContinuousAlternatingMap.apply 𝕜 E F v).continuous.continuousAt.comp
     (contDiffAt_extDeriv hω (r := 0) (by simp)).continuousAt
 
+/-- The exterior derivative of a form that is C¹ on an open set `s`, evaluated along a map `u`
+continuous on `t` with values in `s` and on vectors depending continuously on the point, is
+continuous on `t`. -/
+theorem continuousOn_extDeriv_comp_apply {X : Type*} [TopologicalSpace X] {u : X → E}
+    {v : X → Fin (k + 1) → E} {t : Set X} (hω : ContDiffOn 𝕜 1 ω s) (hs : IsOpen s)
+    (hu : ContinuousOn u t) (hut : Set.MapsTo u t s) (hv : ContinuousOn v t) :
+    ContinuousOn (fun z ↦ extDeriv ω (u z) (v z)) t :=
+  ((contDiffOn_extDeriv (r := 0) hω hs (by simp)).continuousOn.comp hu hut).eval hv
+
 /-- Pulling back a `C^r` differential form by a `C^(r+1)` map gives a `C^r` form at a point.
 Only the analytic order requires the arity factorial to be nonzero in the scalar field. -/
 theorem _root_.ContDiffAt.differentialForm_pullback

@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Closed
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End
 import TauCeti.Data.ENNReal.NatCastDiv
 import TauCeti.Geometry.Symplectic.Floer.Compactness.EndWindow
-import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Recentered
 import TauCeti.Geometry.Symplectic.Floer.Tameness
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Measure.BubblingSet
@@ -68,7 +68,8 @@ is the form of compactness that the families of the pair-of-pants product take o
 compact window of parameters, for instance the continuation family with bounded neck positions.
 The pair of pants itself is the case of a one-point parameter space,
 `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_thricePuncturedSphereReal`, for
-solutions of topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`.
+solutions of topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`, whose energy is
+then finite and need not be assumed so.
 
 Some families move their output end: the input-exchange family behind graded commutativity is
 cylindrical beyond `T₀` in the end chart of the output end recentred at the parameter `c`, not in
@@ -85,7 +86,8 @@ the translates `w ↦ uₖ(w + a(pₖ))`, which are defined on `S - a(pₖ)` and
 equation of the end (the end theorems apply to solutions on any open set containing the end), and
 then moved back: locally uniform convergence to a continuous limit survives the converging
 translations (`TendstoLocallyUniformlyOn.comp_sub_of_tendsto`), and so does the concentration of
-energy at the bubbling points.
+energy at the bubbling points. This single-end estimate is proved in
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.End.Recentered`.
 
 As in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Closed`, whose theorems on the core
 window and on the translated end windows replace those of a vector space, sizes in `M` are measured
@@ -515,7 +517,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_thricePunc
     exact TauCeti.MeasureTheory.le_setIntegral_of_ofReal_le_withDensity measurableSet_ball
       isOpen_thricePuncturedSphereReal.measurableSet
       (ω.integrableOn_and_setIntegral_floerEnergyDensity_le isOpen_thricePuncturedSphereReal
-        (measurableSet_ball.inter isOpen_thricePuncturedSphereReal.measurableSet)
         inter_subset_right ((hu _).of_le (by norm_num))
         (contDiffOn_uncurry_pairOfPantsPerturbation hH (fun q ↦ (hHs q).of_le (by norm_num)) 1)
         (contDiffOn_uncurry_pairOfPantsPerturbation hH (fun q ↦ (hHs q).of_le (by norm_num)) I)
@@ -527,6 +528,32 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_thricePunc
       (Eventually.of_forall fun n ↦ huK _ hz.1)
 
 end TauCeti.SymplecticForm
+
+namespace TauCeti.ThricePuncturedSphere.Puncture
+
+open Floer
+
+/-- A perturbation equal to `h(t) dt` beyond `T₀` on the end `∞` satisfies the hypothesis on the
+output end of the families recentred at `a(p)` for the centre `a = 0`. -/
+theorem eq_smul_endAngularForm_inf_add_zero {X : Type*} {K : ℂ → X → ℂ →L[ℝ] ℝ}
+    {h : ℝ → X → ℝ} {T₀ : ℝ}
+    (hK : ∀ w x, T₀ ≤ Puncture.inf.endSign * (Puncture.inf.endCoord w).re →
+      K w x = h (Puncture.inf.endCoord w).im x • Puncture.inf.endAngularForm w)
+    (w : ℂ) (x : X) (hw : T₀ ≤ -(Puncture.inf.endCoord w).re) :
+    K (w + ((0 : ℝ) : ℂ)) x = h (Puncture.inf.endCoord w).im x • Puncture.inf.endAngularForm w := by
+  simpa using hK w x (by simpa using hw)
+
+/-- Structures equal to `J_∞(t)` beyond `T₀` on the end `∞` satisfy the hypothesis on the output
+end of the families recentred at `a(p)` for the centre `a = 0`. -/
+theorem eq_of_endChart_inf_add_zero {X : Type*} {Y : X → Type*} {J : ℝ × ℝ → (x : X) → Y x}
+    {Jq : ℝ → (x : X) → Y x} {T₀ : ℝ}
+    (hJ : ∀ s t x, T₀ ≤ s → J (endChart .inf (Puncture.inf.endSign * s, t)) x = Jq t x)
+    (s t : ℝ) (x : X) (hs : T₀ ≤ s) :
+    J (endChart .inf (-s, t) + ((0 : ℝ), (0 : ℝ))) x = Jq t x := by
+  rw [Prod.mk_zero_zero, add_zero]
+  simpa using hJ s t x hs
+
+end TauCeti.ThricePuncturedSphere.Puncture
 
 /-! ### A closed manifold target -/
 
@@ -673,277 +700,6 @@ private theorem exists_pos_family_window_data (hω : ω.IsNondegenerate)
       (contMDiff_uncurry_positiveEndHamiltonian (hHs q)) (periodic_positiveEndHamiltonian (hH q))
       he⟩⟩
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- The Floer equation is invariant under translations of the domain: if `u` solves it at `z + o`
-for the perturbation `K`, then `w ↦ u (w + o)` solves it at `z` for the translated perturbation. -/
-private theorem isComplexLinearMap_perturbedMFDeriv_comp_add {K : ℂ → M → ℂ →L[ℝ] ℝ}
-    {u : ℝ × ℝ → M} {o z : ℝ × ℝ} {J : AlmostComplexStructure (TangentSpace I (u (z + o)))}
-    (h : IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
-      (ω.perturbedMFDeriv (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u (z + o)).toLinearMap) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
-      (ω.perturbedMFDeriv
-        (fun z x ↦ K (equivRealProdCLM.symm z + equivRealProdCLM.symm o) x 1)
-        (fun z x ↦ K (equivRealProdCLM.symm z + equivRealProdCLM.symm o) x Complex.I)
-        (fun w ↦ u (w + o)) z).toLinearMap := by
-  have heq := ω.perturbedMFDeriv_comp_add_right (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-    (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u o z
-  simp only [map_add] at heq
-  rwa [heq]
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- Translating a map and its perturbation by `o` preserves the energy: the energy of the
-translates over `(· + o)⁻¹' S` is the energy over `S`. -/
-private theorem lintegral_floerEnergyDensity_comp_add (K : ℂ → M → ℂ →L[ℝ] ℝ) (u : ℝ × ℝ → M)
-    (o : ℝ × ℝ) (S : Set (ℝ × ℝ)) :
-    ∫⁻ z in (· + o) ⁻¹' S, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ K (equivRealProdCLM.symm z + equivRealProdCLM.symm o) x 1)
-      (fun z x ↦ K (equivRealProdCLM.symm z + equivRealProdCLM.symm o) x Complex.I)
-      (fun w ↦ u (w + o)) z) =
-      ∫⁻ z in S, ENNReal.ofReal (ω.floerEnergyDensity (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) u z) := by
-  have h := ω.lintegral_floerEnergyDensity_comp_add_right
-    (fun z x ↦ K (equivRealProdCLM.symm z) x 1) (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I)
-    u o S
-  simp only [map_add] at h
-  exact h
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- **Energy concentration under converging translations.** Let `oₙ → o`. If every neighbourhood
-of `y` eventually carries energy at least `d` for the energy measures on `(· + oₙ)⁻¹' S` of the
-translates `w ↦ uₙ (w + oₙ)`, for the translated perturbations, then every neighbourhood of `y + o`
-eventually carries energy at least `d` for the energy measures of the `uₙ` on `S`. -/
-private theorem eventually_le_withDensity_of_tendsto_add {K : ℕ → ℂ → M → ℂ →L[ℝ] ℝ}
-    {u : ℕ → ℝ × ℝ → M} {o : ℕ → ℝ × ℝ} {o₀ : ℝ × ℝ} (ho : Tendsto o atTop (𝓝 o₀))
-    {S : Set (ℝ × ℝ)} {y : ℝ × ℝ} {d : ENNReal}
-    (h : ∀ N ∈ 𝓝 y, ∀ᶠ n in atTop, d ≤ (volume.restrict ((· + o n) ⁻¹' S)).withDensity
-      (fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity
-        (fun z x ↦ K n (equivRealProdCLM.symm z + equivRealProdCLM.symm (o n)) x 1)
-        (fun z x ↦ K n (equivRealProdCLM.symm z + equivRealProdCLM.symm (o n)) x Complex.I)
-        (fun w ↦ u n (w + o n)) z)) N) :
-    ∀ N ∈ 𝓝 (y + o₀), ∀ᶠ n in atTop, d ≤ (volume.restrict S).withDensity
-      (fun z ↦ ENNReal.ofReal (ω.floerEnergyDensity
-        (fun z x ↦ K n (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K n (equivRealProdCLM.symm z) x Complex.I) (u n) z)) N := by
-  intro N hN
-  obtain ⟨ε, hε, hεN⟩ := Metric.mem_nhds_iff.1 hN
-  filter_upwards [h _ (ball_mem_nhds y (half_pos hε)),
-    ho.eventually (ball_mem_nhds o₀ (half_pos hε))] with n hn hon
-  -- The translate of the half disc about `y` lies in the disc about `y + o` inside `N`.
-  have hsub : (· + o n) '' ball y (ε / 2) ⊆ N := by
-    rintro _ ⟨z, hz, rfl⟩
-    refine hεN (mem_ball.2 ?_)
-    calc dist (z + o n) (y + o₀) ≤ dist z y + dist (o n) o₀ := dist_add_add_le _ _ _ _
-      _ < ε / 2 + ε / 2 := add_lt_add (mem_ball.1 hz) (mem_ball.1 hon)
-      _ = ε := add_halves ε
-  have hmeas : MeasurableSet ((· + o n) '' ball y (ε / 2)) :=
-    (measurableEmbedding_addRight _).measurableSet_image' measurableSet_ball
-  refine hn.trans (Eq.trans_le ?_ (measure_mono hsub))
-  rw [withDensity_apply _ measurableSet_ball, withDensity_apply _ hmeas,
-    Measure.restrict_restrict measurableSet_ball, Measure.restrict_restrict hmeas,
-    ← lintegral_floerEnergyDensity_comp_add, preimage_inter,
-    preimage_image_eq _ (add_left_injective _)]
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- **Bounds on the energy densities under converging translations.** Let `oₙ → o`. If the
-energy densities of the translates `w ↦ uₙ (w + oₙ)`, for the translated perturbations, are
-eventually bounded on a neighbourhood of `y`, then the energy densities of the `uₙ` are
-eventually bounded on a neighbourhood of `y + o`. -/
-private theorem exists_mem_nhds_forall_floerEnergyDensity_le_of_tendsto_add
-    {K : ℕ → ℂ → M → ℂ →L[ℝ] ℝ} {u : ℕ → ℝ × ℝ → M} {o : ℕ → ℝ × ℝ} {o₀ : ℝ × ℝ}
-    (ho : Tendsto o atTop (𝓝 o₀)) {y : ℝ × ℝ}
-    (h : ∃ N ∈ 𝓝 y, ∃ A, ∀ᶠ n in atTop, ∀ x ∈ N, ω.floerEnergyDensity
-      (fun z x ↦ K n (equivRealProdCLM.symm z + equivRealProdCLM.symm (o n)) x 1)
-      (fun z x ↦ K n (equivRealProdCLM.symm z + equivRealProdCLM.symm (o n)) x Complex.I)
-      (fun w ↦ u n (w + o n)) x ≤ A) :
-    ∃ N ∈ 𝓝 (y + o₀), ∃ A, ∀ᶠ n in atTop, ∀ x ∈ N, ω.floerEnergyDensity
-      (fun z x ↦ K n (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K n (equivRealProdCLM.symm z) x Complex.I) (u n) x ≤ A := by
-  obtain ⟨N, hN, A, hA⟩ := h
-  obtain ⟨ε, hε, hεN⟩ := Metric.mem_nhds_iff.1 hN
-  refine ⟨ball (y + o₀) (ε / 2), ball_mem_nhds _ (half_pos hε), A, ?_⟩
-  filter_upwards [hA, ho.eventually (ball_mem_nhds o₀ (half_pos hε))] with n hn hon x hx
-  -- The point `x - oₙ` lies in the disc about `y` inside `N`.
-  have hxN : x - o n ∈ N := by
-    refine hεN (mem_ball.2 ?_)
-    calc dist (x - o n) y = dist (x - o n) (y + o₀ - o₀) := by rw [add_sub_cancel_right]
-      _ ≤ dist x (y + o₀) + dist (o n) o₀ := dist_sub_sub_le _ _ _ _
-      _ < ε / 2 + ε / 2 := add_lt_add (mem_ball.1 hx) (mem_ball.1 hon)
-      _ = ε := add_halves ε
-  have heq := ω.floerEnergyDensity_comp_add_right (fun z x ↦ K n (equivRealProdCLM.symm z) x 1)
-    (fun z x ↦ K n (equivRealProdCLM.symm z) x Complex.I) (u n) (o n) (x - o n)
-  simp only [map_add, sub_add_cancel] at heq
-  exact heq ▸ hn _ hxN
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F] in
-/-- **An end window of a family, read on `S`.** Let `oₖ` be offsets, with `o_{φ n} → o`, and let
-`Kₖ` be perturbations such that `w ↦ Kₖ(w + oₖ)` is `H_q(t) dt` beyond `T₀` on the end `q`. Let
-`g(y) = φ'_q(y + (m, 0))` be the translated positive end chart, `T ≥ T₀` nonnegative, and let the
-moved charts `ζ ↦ φ'_q(ζ) + oₖ` map the part `s > T` of the cylinder into `S`. If along `φ` the end
-readings `y ↦ uₖ(g(y) + oₖ)`, read through `e`, converge locally uniformly on the end window off a
-finite set `Z`, at each point of which the energy `δ` of the end readings concentrates, and their
-energy densities are uniformly bounded on every compact subset of the end window off `Z`, then the
-solutions read through `e` converge locally uniformly on the window `g(endWindow) + o` of `S` off
-`g(Z) + o`, every neighbourhood of a point of `g(Z) + o` eventually carries energy at least `δ`
-for the energy measure of `uₖ` on `S`, and the energy densities of the `uₖ` are eventually bounded
-near every point of the window off `g(Z) + o`. -/
-private theorem concentration_and_tendstoLocallyUniformlyOn_window_some
-    {K : ℕ → ℂ → M → ℂ →L[ℝ] ℝ} {T₀ : ℝ} {q : Puncture} {o : ℕ → ℝ × ℝ} {o₀ : ℝ × ℝ}
-    {φ : ℕ → ℕ} (ho : Tendsto (fun n ↦ o (φ n)) atTop (𝓝 o₀))
-    (hKH : ∀ k w x, T₀ ≤ q.endSign * (q.endCoord w).re →
-      K k (w + equivRealProdCLM.symm (o k)) x = H q (q.endCoord w).im x • q.endAngularForm w)
-    (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
-    {u : ℕ → ℝ × ℝ → M} (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (u k) thricePuncturedSphereReal)
-    (he : Continuous e) {T : ℝ} (hT₀ : T₀ ≤ T) (hT : 0 ≤ T)
-    (hTo : ∀ k (ζ : ℝ × ℝ), T < ζ.1 → positiveEndChart q ζ + o k ∈ thricePuncturedSphereReal)
-    (m : ℕ) (b : Bool) {δ : ℝ} {Z : Finset (ℝ × ℝ)} (hZ : ↑Z ⊆ endWindow T b)
-    (hconc : ∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε ∩ endWindow T b,
-      ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
-        (fun z ↦ u (φ n) (positiveEndChart q (z + ((m : ℝ), 0)) + o (φ n))) y)
-    (hbd : ∀ C, IsCompact C → C ⊆ endWindow T b \ ↑Z → ∃ A, ∀ n, ∀ y ∈ C, ω.floerEnergyDensity
-      (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
-      (fun z ↦ u (φ n) (positiveEndChart q (z + ((m : ℝ), 0)) + o (φ n))) y ≤ A)
-    {v : ℝ × ℝ → F}
-    (hv : TendstoLocallyUniformlyOn
-      (fun n z ↦ e (u (φ n) (positiveEndChart q (z + ((m : ℝ), 0)) + o (φ n)))) v atTop
-      (endWindow T b \ ↑Z)) :
-    (∀ z ∈ (fun y ↦ positiveEndChart q (y + ((m : ℝ), 0)) + o₀) '' ↑Z, ∀ N ∈ 𝓝 z,
-      ∀ᶠ n in atTop, ENNReal.ofReal δ ≤ (volume.restrict thricePuncturedSphereReal).withDensity
-        (fun y ↦ ENNReal.ofReal (ω.floerEnergyDensity
-          (fun z x ↦ K (φ n) (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (φ n) (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) y)) N) ∧
-      (∀ y ∈ (fun y ↦ positiveEndChart q (y + ((m : ℝ), 0)) + o₀) '' endWindow T b \
-          (fun y ↦ positiveEndChart q (y + ((m : ℝ), 0)) + o₀) '' ↑Z,
-        ∃ N ∈ 𝓝 y, ∃ A, ∀ᶠ n in atTop, ∀ x ∈ N, ω.floerEnergyDensity
-          (fun z x ↦ K (φ n) (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ K (φ n) (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) x ≤ A) ∧
-      ∃ v' : ℝ × ℝ → F, TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) v' atTop
-        ((fun y ↦ positiveEndChart q (y + ((m : ℝ), 0)) + o₀) '' endWindow T b \
-          (fun y ↦ positiveEndChart q (y + ((m : ℝ), 0)) + o₀) '' ↑Z) := by
-  set g : ℝ × ℝ → ℝ × ℝ := fun y ↦ positiveEndChart q (y + ((m : ℝ), 0))
-  -- The translates `ûₖ = uₖ(· + oₖ)` are defined on `Uₖ = S - oₖ`, which contains the end.
-  set U : ℕ → Set (ℝ × ℝ) := fun k ↦ (· + o k) ⁻¹' thricePuncturedSphereReal
-  have hU (k : ℕ) : IsOpen (U k) :=
-    isOpen_thricePuncturedSphereReal.preimage (continuous_id.add continuous_const)
-  have hΩT (y : ℝ × ℝ) (hy : y ∈ endWindow T b) :=
-    endWindow_add_mem_Ioi_prod_Ioo (max_le le_rfl hT) (Nat.cast_nonneg m) hy
-  have hUq (k : ℕ) (ζ : ℝ × ℝ) (hζ : max T 0 < ζ.1) : positiveEndChart q ζ ∈ U k :=
-    hTo k ζ ((le_max_left _ _).trans_lt hζ)
-  have hû (k : ℕ) : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (fun w ↦ u k (w + o k)) (U k) :=
-    (hu k).comp (contMDiff_id.add contMDiff_const).contMDiffOn fun _ hw ↦ hw
-  have hHd (t : ℝ) : MDifferentiable I 𝓘(ℝ) (H q t) :=
-    (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero
-  -- The translates converge on `g(endWindow) \ g(Z)`, to a continuous limit.
-  obtain ⟨v', hv'⟩ := exists_tendstoLocallyUniformlyOn_image_positiveEndChart_add
-    (isOpen_endWindow T b) hΩT hZ (f := fun n ↦ e ∘ fun w ↦ u (φ n) (w + o (φ n))) hv
-  have hsub (n : ℕ) : g '' endWindow T b \ g '' ↑Z ⊆ U (φ n) := by
-    rintro _ ⟨⟨y, hy, rfl⟩, -⟩
-    exact hUq _ _ (hΩT y hy).1
-  have hcont := hv'.continuousOn (Eventually.of_forall fun n ↦
-    he.comp_continuousOn ((hû (φ n)).continuousOn.mono (hsub n))).frequently
-  have hopen : IsOpen (g '' endWindow T b \ g '' ↑Z) :=
-    (((isOpenMap_positiveEndChart q).comp (Homeomorph.addRight _).isOpenMap) _
-      (isOpen_endWindow T b)).sdiff (Z.finite_toSet.image g).isClosed
-  have hset : (· + o₀) '' (g '' endWindow T b \ g '' ↑Z) =
-      (fun y ↦ g y + o₀) '' endWindow T b \ (fun y ↦ g y + o₀) '' ↑Z := by
-    rw [image_sdiff (add_left_injective o₀), image_image, image_image]
-  refine ⟨?_, ?_, fun y ↦ v' (y - o₀), ?_⟩
-  · -- The concentration of the translates moves to the solutions along the offsets.
-    rintro _ ⟨z, hz, rfl⟩ N hN
-    have hc := eventually_ofReal_le_withDensity_image_positiveEndChart_add
-      (K := fun k w ↦ K k (w + equivRealProdCLM.symm (o k))) (q := q) hKH hH hHd hU hT₀ hUq
-      (fun k ↦ (hû k).mdifferentiableOn one_ne_zero) (isOpen_endWindow T b) hΩT (φ := φ) hconc
-    exact eventually_le_withDensity_of_tendsto_add (K := fun n ↦ K (φ n))
-      (u := fun n ↦ u (φ n)) (o := fun n ↦ o (φ n)) ho (hc _ ⟨z, hz, rfl⟩) N hN
-  · -- So do the bounds on the energy densities of the translates.
-    rw [← hset]
-    rintro _ ⟨y, hy, rfl⟩
-    exact exists_mem_nhds_forall_floerEnergyDensity_le_of_tendsto_add (K := fun n ↦ K (φ n))
-      (u := fun n ↦ u (φ n)) (o := fun n ↦ o (φ n)) ho
-      (exists_mem_nhds_forall_floerEnergyDensity_le_image_positiveEndChart_add
-        (K := fun k w ↦ K k (w + equivRealProdCLM.symm (o k))) (q := q) hKH hH hHd hU hT₀ hUq
-        (fun k ↦ (hû k).mdifferentiableOn one_ne_zero) (isOpen_endWindow T b) hΩT (φ := φ) hbd y
-        hy)
-  · -- The solutions are the translates moved back by the offsets.
-    rw [← hset]
-    refine (hv'.comp_sub_of_tendsto hopen hcont ho).congr fun n y _ ↦ ?_
-    simp only [comp_apply, sub_add_cancel]
-
-/-- **The moved windows of an end, with one threshold.** Let `H_q` be a period-one `C³`
-Hamiltonian and `J_q(t, x)` structures on the tangent spaces of `M`, tame, `C²` read in the chart
-at every point of `M` and uniformly tame with respect to an injective `C¹` map `e : M → F`, with
-the pushforwards through `e` of the Hamiltonian vector fields of `H'_q` bounded. There is a
-threshold `δ > 0` with the following property. Let `oₖ → o` be offsets and `Kₖ`, `Jₖ` data such
-that beyond `T ≥ 0` on the end `q`, in the end chart moved by `oₖ`, `w ↦ Kₖ(w + oₖ)` is
-`H_q(t) dt` and `Jₖ` is `J_q(t)`, and let the moved chart map the part `s > T` of the cylinder into
-`S`. Then every sequence of `C³` solutions `uₖ` on `S` of energy at most `E` has, for each
-`m ∈ ℕ`, a subsequence converging, read through `e`, locally uniformly on the moved end window
-`g(endWindow) + o`, for `g(y) = φ'_q(y + (m, 0))`, off a set at each point of which the energy
-measure of every neighbourhood is eventually at least `δ`, and near every other point of the moved
-end window the energy densities are eventually bounded. -/
-private theorem exists_pos_forall_subseq_window_some (hω : ω.IsNondegenerate) {q : Puncture}
-    (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
-    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJq : ∀ α, ContDiffOn ℝ 2 (almostComplexInChartAt I α Jq) (univ ×ˢ (extChartAt I α).target))
-    (hJt : ∀ t x, (hω.symplecticFormAt x).Tames (Jq t x))
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e) {c L : ℝ} (hc : 0 < c)
-    (hJc : ∀ t x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (Jq t x v))
-    (hL : ∀ t x,
-      ‖mvfderiv I e x (ω.hamiltonianVectorField (positiveEndHamiltonian H q t) x)‖ ≤ L)
-    {T : ℝ} (hT : 0 ≤ T) (b : Bool) :
-    ∃ δ > 0, ∀ ⦃K : ℕ → ℂ → M → ℂ →L[ℝ] ℝ⦄
-      ⦃J : ℕ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)⦄
-      ⦃u : ℕ → ℝ × ℝ → M⦄ ⦃E : ℝ⦄ ⦃o : ℕ → ℝ × ℝ⦄ ⦃o₀ : ℝ × ℝ⦄, Tendsto o atTop (𝓝 o₀) →
-      (∀ k w x, T ≤ q.endSign * (q.endCoord w).re →
-        K k (w + equivRealProdCLM.symm (o k)) x = H q (q.endCoord w).im x • q.endAngularForm w) →
-      (∀ k s t x, T ≤ s → J k (endChart q (q.endSign * s, t) + o k) x = Jq t x) →
-      (∀ k (ζ : ℝ × ℝ), T < ζ.1 → positiveEndChart q ζ + o k ∈ thricePuncturedSphereReal) →
-      (∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 (u k) thricePuncturedSphereReal) →
-      (∀ k, ∀ z ∈ thricePuncturedSphereReal,
-        IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J k z (u k z))
-          (ω.perturbedMFDeriv (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
-            (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k) z).toLinearMap) →
-      0 ≤ E →
-      (∀ k, ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
-        (fun z x ↦ K k (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K k (equivRealProdCLM.symm z) x Complex.I) (u k) z) ≤ ENNReal.ofReal E) →
-      ∀ m : ℕ, ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ Z : Set (ℝ × ℝ),
-        (∀ z ∈ Z, ∀ N ∈ 𝓝 z, ∀ᶠ n in atTop, ENNReal.ofReal δ ≤
-          (volume.restrict thricePuncturedSphereReal).withDensity (fun y ↦ ENNReal.ofReal
-            (ω.floerEnergyDensity (fun z x ↦ K (φ n) (equivRealProdCLM.symm z) x 1)
-              (fun z x ↦ K (φ n) (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) y)) N) ∧
-        (∀ y ∈ (fun y ↦ positiveEndChart q (y + ((m : ℝ), 0)) + o₀) '' endWindow T b \ Z,
-          ∃ N ∈ 𝓝 y, ∃ A, ∀ᶠ n in atTop, ∀ x ∈ N, ω.floerEnergyDensity
-            (fun z x ↦ K (φ n) (equivRealProdCLM.symm z) x 1)
-            (fun z x ↦ K (φ n) (equivRealProdCLM.symm z) x Complex.I) (u (φ n)) x ≤ A) ∧
-        ∃ v : ℝ × ℝ → F, TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (φ n)) v atTop
-          ((fun y ↦ positiveEndChart q (y + ((m : ℝ), 0)) + o₀) '' endWindow T b \ Z) := by
-  obtain ⟨δ, hδ, hconv⟩ :=
-    hω.exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_comp_positiveEndChart
-      (T₀ := T) hH hHs hJq hJt (he.mdifferentiable one_ne_zero) he_inj hc hJc hL
-      (D := Icc (T + 1) (T + 3) ×ˢ Icc ((bif b then (1 / 2 : ℝ) else 0) - 2 / 5)
-        ((bif b then 1 / 2 else 0) + 2 / 5)) (isCompact_Icc.prod isCompact_Icc)
-      (t₀ := (bif b then 1 / 2 else 0) - 1 / 2)
-      (endWindow_closed_subset_Ioi_prod_Ioo (max_le le_rfl hT) b)
-  refine ⟨δ, hδ, fun K J u E o o₀ ho hKH hJe hTo hu hfl hE0 hE m ↦ ?_⟩
-  -- Read the end in its end chart moved by the offsets: the translates `uₖ(· + oₖ)` solve the
-  -- Floer equation on `S - oₖ`, which contains the end.
-  obtain ⟨φ, hφ, Z, hZΩ, -, hconc, hbd, v, -, hv, -⟩ := hconv
-    (K := fun k w ↦ K k (w + equivRealProdCLM.symm (o k))) (J := fun k z ↦ J k (z + o k))
-    (Ω := endWindow T b) (U := fun k ↦ (· + o k) ⁻¹' thricePuncturedSphereReal)
-    (u := fun k z ↦ u k (z + o k)) (R := fun _ ↦ (m : ℝ)) hKH hJe
-    (isOpen_endWindow _ b) (endWindow_subset_Icc_prod_Icc _ b) (fun _ ↦ Nat.cast_nonneg m)
-    (fun k ↦ isOpen_thricePuncturedSphereReal.preimage (continuous_id.add continuous_const))
-    (fun k ζ hζ ↦ hTo k ζ ((le_max_left _ _).trans_lt hζ))
-    (fun k ↦ (hu k).comp (contMDiff_id.add contMDiff_const).contMDiffOn fun _ hw ↦ hw)
-    (fun k z hz ↦ isComplexLinearMap_perturbedMFDeriv_comp_add (hfl _ _ hz))
-    hE0 (fun k ↦ (lintegral_floerEnergyDensity_comp_add _ _ _ _).trans_le (hE _))
-  -- Then move the convergence and the concentration back along the offsets.
-  have h := concentration_and_tendstoLocallyUniformlyOn_window_some (K := K) (u := u) (o := o)
-    (φ := φ) (δ := δ) (ho.comp hφ.tendsto_atTop) hKH hH (hHs.of_le (by norm_num))
-    (fun k ↦ (hu k).of_le (by norm_num)) he.continuous le_rfl hT hTo m b hZΩ hconc hbd hv
-  exact ⟨φ, hφ, _, h.1, h.2.1, h.2.2⟩
-
 /-- **The windows of a family, with one threshold.** Under the hypotheses of the main theorem
 below, for a parameter `p₀ ∈ C` and a bound `A₀` of the centres `|a p|`, `p ∈ C`, of the output
 end, there is a threshold `δ > 0` such that on every window for an output end recentred at a limit
@@ -993,7 +749,6 @@ private theorem exists_pos_forall_family_window (hω : ω.IsNondegenerate)
       (∀ k, IntegrableOn (ω.floerEnergyDensity (fun z x ↦ K (p k) (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (p k) (equivRealProdCLM.symm z) x Complex.I) (u k))
         thricePuncturedSphereReal) →
-      0 ≤ E →
       (∀ k, ∫⁻ z in thricePuncturedSphereReal, ENNReal.ofReal (ω.floerEnergyDensity
         (fun z x ↦ K (p k) (equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (p k) (equivRealProdCLM.symm z) x Complex.I) (u k) z) ≤ ENNReal.ofReal E) →
@@ -1021,9 +776,10 @@ private theorem exists_pos_forall_family_window (hω : ω.IsNondegenerate)
     (fun q ↦ (hHs q).of_le (by norm_num)) hCW hJ hJt hJc hA₀ hJe he hp₀
   obtain ⟨B, hBD⟩ := hB _ (isCompact_preimage_truncation (T + 2 + A₀)) hDS
   -- The thresholds of the two windows of each end, uniform in the translation, and of the core.
-  choose δe hδe hconve using fun q b ↦ exists_pos_forall_subseq_window_some hω (hH q) (hHs q)
-    (hq q).1 (hq q).2.1 he he_inj hc (hq q).2.2.1 (hq q).2.2.2.choose_spec (T := T)
-    (by linarith) b
+  choose δe hδe hconve using fun q b ↦
+    hω.exists_pos_forall_tendstoLocallyUniformlyOn_subseq_image_positiveEndChart_add (hH q)
+      (hHs q) (hq q).1 (hq q).2.1 (he.mdifferentiable one_ne_zero) he_inj hc (hq q).2.2.1
+      (hq q).2.2.2.choose_spec (T := T) (by linarith) b
   obtain ⟨δc, hδc, hconvc⟩ :=
     hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset
       (he.mdifferentiable one_ne_zero) he_inj hW hC (isCompact_preimage_truncation (T + 2 + A₀))
@@ -1031,7 +787,7 @@ private theorem exists_pos_forall_family_window (hω : ω.IsNondegenerate)
       hc hJcc (fun p hp z hz x ↦ (hBD p hp z hz x).1) fun p hp z hz x ↦ (hBD p hp z hz x).2
   refine ⟨min δc (Finset.univ.inf' ⟨(.zero, false), Finset.mem_univ _⟩
     fun p : Puncture × Bool ↦ δe p.1 p.2), lt_min hδc ((Finset.lt_inf'_iff _).2 fun p _ ↦
-      hδe p.1 p.2), fun p u E a₀ hpC ha hA hu hfl hint hE0 hEl hEc i ψ hψ ↦ ?_⟩
+      hδe p.1 p.2), fun p u E a₀ hpC ha hA hu hfl hint hEl hEc i ψ hψ ↦ ?_⟩
   rcases i with _ | ⟨q, m, b⟩
   · have hΩS : window T a₀ none ⊆ thricePuncturedSphereReal := fun y hy ↦ hy.1
     obtain ⟨φ, hφ, -, -, -, Z, -, -, hc, hbd, v, -, hv, -⟩ := hconvc (p := p ∘ ψ) (u := u ∘ ψ)
@@ -1051,8 +807,9 @@ private theorem exists_pos_forall_family_window (hω : ω.IsNondegenerate)
       (J := fun k ↦ J (p (ψ k))) (u := u ∘ ψ) (tendsto_endOffset (ha.comp hψ.tendsto_atTop) q)
       (fun k w x hw ↦ hKH _ (hpC _) q w x (hTT₀.trans hw))
       (fun k s t x hs ↦ hJe _ (hpC _) q s t x (hTT₀.trans hs))
-      (fun k ζ hζ ↦ positiveEndChart_add_endOffset_mem hA0 (hA₀ _ (hpC _)) q (by linarith))
-      (fun k ↦ hu _) (fun k ↦ hfl _) hE0 (fun k ↦ hEl _) m
+      (fun k ζ hζ ↦ positiveEndChart_add_endOffset_mem hA0 (hA₀ _ (hpC _)) q
+        (by linarith [(le_max_left T 0).trans_lt hζ]))
+      (fun k ↦ hu _) (fun k ↦ hfl _) (fun k ↦ hEl _) m
     rw [window_some]
     exact ⟨φ, hφ, Z, fun z hz N hN ↦ (hconc z hz N hN).mono fun n hn ↦
       (ENNReal.ofReal_le_ofReal ((min_le_right _ _).trans (Finset.inf'_le
@@ -1200,7 +957,7 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
         rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
         exact hEl (ψ k)))
       (hwin (p := p ∘ ψ) (u := u ∘ ψ) (fun k ↦ hpC _) ha₀ (hA₀' p₀ hp₀) (fun k ↦ hu _)
-        (fun k ↦ hfl _) (fun k ↦ hint _) hE0 (fun k ↦ hEl _) fun k ↦ (setIntegral_mono_set
+        (fun k ↦ hfl _) (fun k ↦ hint _) (fun k ↦ hEl _) fun k ↦ (setIntegral_mono_set
           (s := window (max T₀ 2 + A₀) (a p₀) none) (hint _)
           (ae_restrict_of_forall_mem hS (h0 _))
           (ae_of_all _ fun _ hy ↦ hy.1)).trans
@@ -1296,9 +1053,9 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
         ∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ u (φ n) z) atTop (𝓝 (v z)) :=
   hω.exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_recentered hW hC
     hCW hJ hXs hXt hJt hJc hB (a := fun _ ↦ 0) continuousOn_const (fun p hp q _ ↦ hKH p hp q)
-    (fun p hp w x hw ↦ by simpa using hKH p hp .inf w x (by simpa using hw)) hH hHs
-    (fun p hp q _ ↦ hJe p hp q) (fun p hp s t x hs ↦ by
-      rw [Prod.mk_zero_zero, add_zero]; simpa using hJe p hp .inf s t x hs) he he_inj
+    (fun p hp ↦ Puncture.eq_smul_endAngularForm_inf_add_zero (hKH p hp .inf)) hH hHs
+    (fun p hp q _ ↦ hJe p hp q) (fun p hp ↦ Puncture.eq_of_endChart_inf_add_zero (hJe p hp .inf)) he
+    he_inj
 
 /-- **Floer pairs of pants in a closed manifold converge off finitely many bubbling points on the
 whole domain.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, such as a closed
@@ -1309,12 +1066,13 @@ for `z ∈ S = ℂ ∖ {0, 1}` (read in real coordinates) and `C²` read in the 
 `e : M → F` be an injective `C¹` map into a normed space, such as the Whitney embedding. There is a
 threshold `δ > 0` with the following property. Let `uₖ` be `C³` solutions of
 `(du - X_K)^{0,1} = 0` on `S` for `J(z, u)`, whose end loops `t ↦ uₖ(φ_q(±R + i t))` converge
-pointwise to loops `xₖ(q)` as `R → ∞`, with integrable energy and area densities and topological
-energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`. Then there are a subsequence `φ`, a finite
-set `Z ⊆ S` with `#Z * δ ≤ A + B_0 + B_1 + B_∞` and a map `v : S \ Z → M`, continuous, such that
-along `φ` every disc about a point of `Z` eventually carries energy at least `δ`, the energy
-densities are eventually bounded near every point of `S \ Z`, and the solutions converge to `v`
-on `S \ Z`, locally uniformly after applying `e` and pointwise in `M`.
+pointwise to loops `xₖ(q)` as `R → ∞`, with integrable area density and topological energy
+`∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`; finiteness of their energy is not assumed.
+Then there are a subsequence `φ`, a finite set `Z ⊆ S` with `#Z * δ ≤ A + B_0 + B_1 + B_∞` and a
+map `v : S \ Z → M`, continuous, such that along `φ` every disc about a point of `Z` eventually
+carries energy at least `δ`, the energy densities are eventually bounded near every point of
+`S \ Z`, and the solutions converge to `v` on `S \ Z`, locally uniformly after applying `e` and
+pointwise in `M`.
 This is the case of a one-point parameter space in
 `exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_of_cylindrical`. -/
 theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_thricePuncturedSphereReal
@@ -1338,10 +1096,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_thric
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) (u k))
-        thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -1401,10 +1155,15 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_thric
       (fun _ _ q w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm
         ((le_max_right _ _).trans hw) x) hH hHs
       (fun _ _ q s t x hs ↦ hJe q s t x ((le_max_left _ _).trans hs)) he he_inj
-  refine ⟨δ, hδ, fun u x A hu hfl hx hE hA htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun u x A hu hfl hx hA htop ↦ ?_⟩
+  -- The energy densities are integrable, since the solutions have converging end loops and
+  -- integrable area densities.
+  have hE (k : ℕ) := hω.integrableOn_floerEnergyDensity_pairOfPantsPerturbation hH
+    (fun q ↦ (hHs q).of_le (by norm_num)) hB ((hu k).of_le (by norm_num)) (hx k) (hA k)
+    (J := fun z ↦ J z (u k z)) (fun z hz ↦ hJt z hz _) (hfl k)
   -- The energy over `S` is at most the topological energy plus `B₀ + B₁ + B_∞`.
   have hEb (k : ℕ) := hω.setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le hH
-    (fun q ↦ (hHs q).of_le (by norm_num)) hB ((hu k).of_le (by norm_num)) (hx k) (hE k) (hA k)
+    (fun q ↦ (hHs q).of_le (by norm_num)) hB ((hu k).of_le (by norm_num)) (hx k) (hA k)
     (J := fun z ↦ J z (u k z)) (fun z hz ↦ hJt z hz _) (hfl k) subset_rfl
   obtain ⟨φ, hφ, -, -, -, Z, v, hZ, hcard, hconc, hbd, hv, hlim, hpt⟩ :=
     hconv (p := fun _ ↦ ()) (E := A + ∑ q, B q) (fun _ ↦ mem_univ _) hu hfl hE

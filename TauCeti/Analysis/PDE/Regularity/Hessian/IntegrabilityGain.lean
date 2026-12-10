@@ -302,7 +302,7 @@ theorem exists_wkp_value_ae_eq_of_trace_comp_iteratedGradient_eq_of_norm_sub_le
   have hMN : (e : E →L[ℝ] E) ∘L (e.symm : E →L[ℝ] E) = ContinuousLinearMap.id ℝ E := by
     ext x; simp
   -- `w = u ∘ e ∈ W^{2,p}(E)` has weak Hessian `e† D²u(e ·) e`.
-  obtain ⟨w, hwv, hwD, -⟩ := Wkp.exists_value_ae_eq_comp_continuousLinearEquiv hp_top e
+  obtain ⟨w, hwv, hwD, -⟩ := Wkp.exists_value_ae_eq_comp_continuousLinearEquiv e
     (U := ⊤) (W := ⊤) (by simp) u
   rw [Measure.ae_restrict_coe_opens_top] at hwv hwD
   have hadj := hqe.ae ((Measure.ae_restrict_coe_opens_top (volume : Measure E)) ▸
@@ -323,7 +323,7 @@ theorem exists_wkp_value_ae_eq_of_trace_comp_iteratedGradient_eq_of_norm_sub_le
         ContinuousLinearMap.traceCLM_conj_symmPart_comp_of_comp_eq_id hMN _ _ h₂, traceCLM_apply,
         h₃])
   -- Composing back with `e⁻¹` gives `v ∈ W^{2,r}(E)` with value `u`.
-  obtain ⟨v, hv⟩ := Wkp.exists_value_ae_eq_of_value_ae_eq_comp_continuousLinearEquiv hr_top e
+  obtain ⟨v, hv⟩ := Wkp.exists_value_ae_eq_of_value_ae_eq_comp_continuousLinearEquiv e
     (U := ⊤) (W := ⊤) (by simp) (g := Wkp.value 2 u)
     (by rw [Measure.ae_restrict_coe_opens_top]; exact hv'.trans hwv)
   rw [Measure.ae_restrict_coe_opens_top] at hv

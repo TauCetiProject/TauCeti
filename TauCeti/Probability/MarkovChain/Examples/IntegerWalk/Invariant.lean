@@ -8,11 +8,19 @@ module
 public import TauCeti.MeasureTheory.Measure.IntegerHarmonic
 public import Mathlib.Probability.Kernel.Invariance
 public import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Basic
+import TauCeti.Probability.Kernel.Invariance
 import TauCeti.Probability.MarkovChain.Examples.IntegerWalk.Classification
 import TauCeti.Probability.MarkovChain.Invariant
 
 /-!
-# No finite invariant law for nearest-neighbor integer walks
+# Invariant measures of nearest-neighbor integer walks
+
+Counting measure is invariant for every nearest-neighbor integer walk `integerWalk p`
+(`TauCeti.Probability.integerWalk_invariant_count`): each integer receives mass `p` from its left
+neighbor and `1 - p` from its right neighbor. This holds for the biased walks as well, which are
+transient, so a nonzero invariant measure does not force recurrence. For an irreducible chain it
+is an invariant probability that characterizes positive recurrence
+(`ProbabilityTheory.Kernel.exists_invariant_probability_iff_forall_isPositiveRecurrent`).
 
 For any kernel on `ℤ` taking a unit step in either direction with equal probability, every finite
 invariant measure is zero (`ProbabilityTheory.Kernel.Invariant.eq_zero_of_symmetric_int_steps`);
@@ -67,6 +75,23 @@ theorem eq_zero_of_integerWalk {p : unitInterval} {μ : Measure ℤ} [IsFiniteMe
 end ProbabilityTheory.Kernel.Invariant
 
 namespace TauCeti.Probability
+
+/-- Counting measure is invariant for every nearest-neighbor integer walk: each integer `y`
+receives mass `p` from `y - 1` and `1 - p` from `y + 1`, so every column of the walk sums to one.
+This includes the biased and deterministic walks, which are transient. -/
+@[simp]
+theorem integerWalk_invariant_count (p : unitInterval) :
+    (integerWalk p).Invariant Measure.count := by
+  rw [Kernel.invariant_iff_singleton]
+  intro y
+  -- Shifting the summation index by `c` does not change the total mass `∑' x, δ_x {y} = 1`.
+  have hshift (c : ℤ) : ∑' x : ℤ, Measure.dirac (x + c) {y} = 1 := by
+    simpa [Measure.dirac_apply'] using (Equiv.addRight c).tsum_eq (Measure.dirac · {y})
+  simp only [Measure.count_singleton, one_mul, integerWalk_apply, bernoulliMeasure_def,
+    add_apply, Measure.coe_nnreal_smul_apply, sub_eq_add_neg, tsum_add,
+    ENNReal.tsum_mul_left, hshift, mul_one]
+  -- The weights `p` and `1 - p` of the two neighbors add up to one.
+  exact_mod_cast unitInterval.toNNReal_add_toNNReal_symm p
 
 /-- No nearest-neighbor integer walk admits an invariant probability measure. -/
 theorem integerWalk_not_invariant_of_isProbabilityMeasure (p : unitInterval) (μ : Measure ℤ)

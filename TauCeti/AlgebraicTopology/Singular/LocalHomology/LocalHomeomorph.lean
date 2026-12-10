@@ -18,7 +18,11 @@ so by excision it identifies the local homology `Hₖ(M, M ∖ {x})` with `Hₖ(
 embedding `j : W → M` along which `π ∘ j` is again an open embedding: the isomorphism of `j`
 followed by that of `π` at `j w` is the isomorphism of `π ∘ j`
 (`TauCeti.localHomologyIsoOfIsOpenEmbedding_trans_localHomologyIsoOfIsLocalHomeomorph`). In
-particular it does not depend on the neighbourhood of `x` used to define it.
+particular it does not depend on the neighbourhood of `x` used to define it, and a continuous
+map `a : M → M'` over `N` into another local homeomorphism `π' : M' → N`, such as a deck
+transformation of a covering, commutes with these isomorphisms: the map induced by `a` from the
+local homology at `x` to that at `a x`, followed by the isomorphism of `π'` at `a x`, is the
+isomorphism of `π` at `x` (`TauCeti.localHomologyMap_comp_localHomologyIsoOfIsLocalHomeomorph_hom`).
 
 For Hausdorff spaces modelled on the same finite-dimensional real normed space these
 isomorphisms intertwine the transport of local homology along paths
@@ -43,6 +47,10 @@ along a path, so the transport along a long path is not computed in a single cha
   open set on which `π` is an open embedding.
 * `TauCeti.localHomologyIsoOfIsLocalHomeomorph_eq_localHomologyIsoOfIsOpenEmbedding`: for an open
   embedding it is the excision isomorphism.
+* `TauCeti.localHomologyIsoOfIsLocalHomeomorph_hom_comp_localHomologyMap`: continuous maps
+  intertwining two local homeomorphisms commute with their isomorphisms.
+* `TauCeti.localHomologyMap_comp_localHomologyIsoOfIsLocalHomeomorph_hom`: continuous maps over the
+  base commute with the isomorphisms of local homeomorphisms.
 * `TauCeti.localHomologyTransport_comp_localHomologyIsoOfIsLocalHomeomorph_hom`: local
   homeomorphisms intertwine the transport of local homology.
 
@@ -163,6 +171,78 @@ theorem localHomologyIsoOfIsLocalHomeomorph_eq_localHomologyIsoOfIsOpenEmbedding
     localHomologyIsoOfIsLocalHomeomorph R hπ x k = localHomologyIsoOfIsOpenEmbedding R hπ' x k := by
   simpa using localHomologyIsoOfIsOpenEmbedding_trans_localHomologyIsoOfIsLocalHomeomorph R hπ
     IsOpenEmbedding.id hπ' x k
+
+/-- **Naturality of the local homology isomorphisms of local homeomorphisms.** Let
+`π : M → N` and `π' : M' → N'` be local homeomorphisms, and let continuous maps `a : M → M'` and
+`F : N → N'` intertwine them, `π' ∘ a = F ∘ π`, such as an equivariant action on a space and on
+its quotient by a free action. The isomorphism of `π` at `x` followed by the map
+`Hₖ(N, N ∖ {π x}) ⟶ Hₖ(N', N' ∖ {π' (a x)})` induced by `F` is the map
+`Hₖ(M, M ∖ {x}) ⟶ Hₖ(M', M' ∖ {a x})` induced by `a` followed by the isomorphism of `π'` at
+`a x`. -/
+@[reassoc]
+theorem localHomologyIsoOfIsLocalHomeomorph_hom_comp_localHomologyMap {M' N' : Type w}
+    [TopologicalSpace M'] [T1Space M'] [TopologicalSpace N'] [T1Space N'] {π' : M' → N'}
+    (hπ : IsLocalHomeomorph π) (hπ' : IsLocalHomeomorph π') {a : C(M, M')} {F : C(N, N')}
+    (hπa : ∀ y, π' (a y) = F (π y)) (x : M) (h₁ : a ⁻¹' {a x} ⊆ {x})
+    (h₂ : F ⁻¹' {π' (a x)} ⊆ {π x}) (k : ℕ) :
+    (localHomologyIsoOfIsLocalHomeomorph R hπ x k).hom ≫ localHomologyMap R F h₂ k =
+      localHomologyMap R a h₁ k ≫ (localHomologyIsoOfIsLocalHomeomorph R hπ' (a x) k).hom := by
+  obtain ⟨e, hx, he⟩ := hπ x
+  obtain ⟨e', hx', he'⟩ := hπ' (a x)
+  -- Read the isomorphism of `π` through the source `S` of the chart `e` of `π` at `x`, shrunk so
+  -- that `a` maps it into the source of the chart `e'` of `π'` at `a x`, and the isomorphism of
+  -- `π'` through the source of `e'`. On both sets the local homeomorphisms are open embeddings.
+  let e₀ := e.restrOpen (a ⁻¹' e'.source) (e'.open_source.preimage a.continuous)
+  have hx₀ : x ∈ e₀.source := ⟨hx, hx'⟩
+  have hj : IsOpenEmbedding (Subtype.val : e₀.source → M) :=
+    e₀.open_source.isOpenEmbedding_subtypeVal
+  have hπj : IsOpenEmbedding (π ∘ (Subtype.val : e₀.source → M)) := by
+    rw [he]
+    exact e₀.isOpenEmbedding_restrict
+  have hj' : IsOpenEmbedding (Subtype.val : e'.source → M') :=
+    e'.open_source.isOpenEmbedding_subtypeVal
+  have hπj' : IsOpenEmbedding (π' ∘ (Subtype.val : e'.source → M')) := by
+    rw [he']
+    exact e'.isOpenEmbedding_restrict
+  -- The restriction `b : S → e'.source` of `a`.
+  let b : C(e₀.source, e'.source) := ⟨fun z ↦ ⟨a z, z.property.2⟩, by fun_prop⟩
+  have hb : b ⁻¹' {b ⟨x, hx₀⟩} ⊆ {⟨x, hx₀⟩} :=
+    fun _ hz ↦ Subtype.ext (h₁ (congrArg Subtype.val (mem_singleton_iff.1 hz)))
+  -- On these sets, this is the naturality of the isomorphisms of open embeddings.
+  have key := localHomologyIsoOfIsOpenEmbedding_hom_comp_localHomologyMap R hπj hπj' ⟨x, hx₀⟩
+    (b ⟨x, hx₀⟩) (f := b) (F := F) (fun z ↦ (hπa z).symm) hb h₂ k
+  rw [← cancel_epi (localHomologyIsoOfIsOpenEmbedding R hj ⟨x, hx₀⟩ k).hom, ← Category.assoc,
+    ← Iso.trans_hom, localHomologyIsoOfIsOpenEmbedding_trans_localHomologyIsoOfIsLocalHomeomorph R
+      hπ hj hπj, key,
+    ← localHomologyIsoOfIsOpenEmbedding_trans_localHomologyIsoOfIsLocalHomeomorph R hπ' hj' hπj'
+      (b ⟨x, hx₀⟩) k, Iso.trans_hom, ← Category.assoc, ← Category.assoc]
+  -- Along the inclusions, `a` is `b`.
+  congr 1
+  rw [localHomologyIsoOfIsOpenEmbedding_hom, localHomologyIsoOfIsOpenEmbedding_hom,
+    localHomologyMap_comp, localHomologyMap_comp]
+  exact localHomologyMap_congr R (ContinuousMap.ext fun _ ↦ rfl) _ k
+
+/-- **Maps over the base commute with the local homology isomorphisms of local homeomorphisms.**
+Let `π : M → N` and `π' : M' → N` be local homeomorphisms and `a : M → M'` a continuous map over
+`N`, `π' ∘ a = π`, such as a deck transformation of a covering, with `x` the only point of `M`
+that `a` sends to `a x`. The map `Hₖ(M, M ∖ {x}) ⟶ Hₖ(M', M' ∖ {a x})` induced by `a`, followed
+by the isomorphism of `π'` at `a x`, is the isomorphism of `π` at `x`, with its target
+`Hₖ(N, N ∖ {π x})` read as `Hₖ(N, N ∖ {π' (a x)})` since the two points agree. -/
+@[reassoc]
+theorem localHomologyMap_comp_localHomologyIsoOfIsLocalHomeomorph_hom {M' : Type w}
+    [TopologicalSpace M'] [T1Space M'] {π' : M' → N} (hπ : IsLocalHomeomorph π)
+    (hπ' : IsLocalHomeomorph π') {a : C(M, M')} (hπa : ∀ y, π' (a y) = π y) (x : M)
+    (ha : a ⁻¹' {a x} ⊆ {x}) (k : ℕ) :
+    localHomologyMap R a ha k ≫ (localHomologyIsoOfIsLocalHomeomorph R hπ' (a x) k).hom =
+      (localHomologyIsoOfIsLocalHomeomorph R hπ x k).hom ≫
+        localHomologyRestriction R (singleton_subset_iff.2 (mem_singleton_iff.2 (hπa x))) k := by
+  -- This is the case `F = id` of the naturality of the isomorphisms.
+  refine (localHomologyIsoOfIsLocalHomeomorph_hom_comp_localHomologyMap R hπ hπ'
+    (F := ContinuousMap.id N) hπa x ha ?_ k).symm.trans ?_
+  · intro _ hy
+    exact (mem_singleton_iff.1 hy).trans (hπa x)
+  · exact congrArg ((localHomologyIsoOfIsLocalHomeomorph R hπ x k).hom ≫ ·)
+      (localHomologyMap_id R _ k)
 
 end LocalHomeomorph
 

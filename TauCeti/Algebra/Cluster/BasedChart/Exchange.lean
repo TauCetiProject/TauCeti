@@ -9,6 +9,8 @@ public import TauCeti.LinearAlgebra.BilinearForm.Finsupp
 public import TauCeti.Algebra.Cluster.BasedChart.Subalgebra
 public import TauCeti.Algebra.Cluster.OneExchange.Independence
 
+import TauCeti.Algebra.Group.Units.Basic
+
 /-!
 # One exchange of a based chart
 
@@ -79,11 +81,6 @@ section Exchange
 variable {R I B : Type*} [CommSemiring R] [Semiring B] [Algebra R B]
   {u : Rˣ} {Λ Λ' : LinearMap.BilinForm ℤ (I →₀ ℤ)}
 
-/-- Scalar actions by integer powers of `u` compose by adding the exponents. -/
-private theorem val_zpow_smul_val_zpow_smul (m n : ℤ) (x : B) :
-    ((u ^ m : Rˣ) : R) • ((u ^ n : Rˣ) : R) • x = ((u ^ (m + n) : Rˣ) : R) • x := by
-  rw [smul_smul, ← Units.val_mul, ← zpow_add]
-
 /-- The quasi-commutation of `y` with the other-coordinate monomials, for integer powers. -/
 theorem val_zpow_mul_monomial (M : BasedChart u Λ B) (k : I) {y : Bˣ}
     (hy : ∀ a : I →₀ ℤ, a k = 0 → y * M.monomial a =
@@ -130,7 +127,7 @@ private theorem exchangeMonomial_mul (M : BasedChart u Λ B) (k : I) (hΛ' : Λ'
   have hswap : (M.monomial (a.erase k) : B) * ↑(y ^ b k) =
       ((u ^ (-(b k * (2 * Λ' (Finsupp.single k 1) (a.erase k)))) : Rˣ) : R) •
         (((y ^ b k : Bˣ) : B) * M.monomial (a.erase k)) := by
-    rw [val_zpow_mul_monomial M k hy Finsupp.erase_same, val_zpow_smul_val_zpow_smul,
+    rw [val_zpow_mul_monomial M k hy Finsupp.erase_same, Units.val_zpow_smul_val_zpow_smul,
       neg_add_cancel, zpow_zero, Units.val_one, one_smul]
   have hprod : (((y ^ a k : Bˣ) : B) * M.monomial (a.erase k)) *
       (((y ^ b k : Bˣ) : B) * M.monomial (b.erase k)) =
@@ -163,7 +160,7 @@ private theorem exchangeMonomial_mul (M : BasedChart u Λ B) (k : I) (hΛ' : Λ'
   rw [Units.val_mul, Units.val_mul, val_exchangeMonomial, val_exchangeMonomial,
     val_exchangeMonomial, smul_mul_smul_comm, hprod, Units.coe_map, MonoidHom.coe_ofClass,
     ← Algebra.smul_def, ← Units.val_mul, ← zpow_add]
-  simp only [val_zpow_smul_val_zpow_smul]
+  simp only [Units.val_zpow_smul_val_zpow_smul]
   exact congrArg (fun n : ℤ ↦ ((u ^ n : Rˣ) : R) • _) hexp
 
 /-- The exchanged monomials are linearly independent over `R`. -/
@@ -200,7 +197,7 @@ private theorem linearIndependent_exchangeMonomial (M : BasedChart u Λ B) (k : 
       a k * (2 * Λ' (Finsupp.single k 1) (a.erase k)) =
         a k * Λ' (Finsupp.single k 1) (a.erase k) := by ring
   rw [val_exchangeMonomial, val_zpow_mul_monomial M k hy Finsupp.erase_same,
-    val_zpow_smul_val_zpow_smul, hexp]
+    Units.val_zpow_smul_val_zpow_smul, hexp]
   simp only [Pi.smul_apply', Function.comp_apply, Units.smul_def, Subalgebra.smul_def,
     smul_eq_mul]
 

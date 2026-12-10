@@ -52,6 +52,8 @@ The explicit domain for `K = ℚ`, with `[0, 1)` in place of `F`, is
   has exactly one translate by an element of `K` in `F × Ô`.
 * `TauCeti.GlobalNumberFields.isAddFundamentalDomain_adeleFundamentalDomain`: `F × Ô` is a
   fundamental domain for the diagonal copy of `K`, for every measure on the adeles.
+* `MeasureTheory.IsAddFundamentalDomain.measure_eq_adeleFundamentalDomain`: for a
+  translation-invariant measure, every fundamental domain of `K` has the measure of `F × Ô`.
 * `TauCeti.GlobalNumberFields.isCompact_closure_adeleFundamentalDomain`: `F × Ô` is relatively
   compact.
 * `TauCeti.GlobalNumberFields.measure_adeleFundamentalDomain`,
@@ -59,6 +61,10 @@ The explicit domain for `K = ℚ`, with `[0, 1)` in place of `F`, is
   its value one for the self-dual normalization of `Ô`.
 * `TauCeti.GlobalNumberFields.isAddFundamentalDomain_pi_adeleFundamentalDomain`,
   `TauCeti.GlobalNumberFields.measure_pi_adeleFundamentalDomain`: the same for `K^ι ⊂ 𝔸_K^ι`.
+* `TauCeti.GlobalNumberFields.measurableSet_setOf_ringEquiv_mixedSpace_mem_and_snd_mem`,
+  `TauCeti.GlobalNumberFields.measure_pi_setOf_ringEquiv_mixedSpace_mem_and_snd_mem`: the vectors
+  in `𝔸_K^ι` with infinite components in `A` and finite components in `B` form a measurable set,
+  of measure `vol(A) · μ_f(B) ^ #ι`.
 
 ## References
 
@@ -207,6 +213,18 @@ theorem isAddFundamentalDomain_adeleFundamentalDomain (μ : Measure 𝔸[K]) :
     (measurableSet_adeleFundamentalDomain K).nullMeasurableSet
     (existsUnique_sub_algebraMap_mem_adeleFundamentalDomain K)
 
+variable {K} in
+/-- **`𝔸_K / K` has a well-defined volume**: for a translation-invariant measure on the adeles,
+every null-measurable fundamental domain of `K` acting on `𝔸_K` has the same measure as
+`F × Ô`. -/
+theorem _root_.MeasureTheory.IsAddFundamentalDomain.measure_eq_adeleFundamentalDomain
+    {μ : Measure 𝔸[K]} [μ.IsAddLeftInvariant] {s : Set 𝔸[K]}
+    (hs : IsAddFundamentalDomain (AdeleRing.principalSubgroup (𝓞 K) K) s μ) :
+    μ s = μ (adeleFundamentalDomain K) :=
+  have : Countable (AdeleRing.principalSubgroup (𝓞 K) K) :=
+    (Set.countable_range (algebraMap K 𝔸[K])).to_subtype
+  hs.measure_eq (isAddFundamentalDomain_adeleFundamentalDomain K μ)
+
 /-- The fundamental domain `F × Ô` is relatively compact: it lies in the product of the closed
 fundamental parallelepiped of `𝓞_K` with `Ô`, which is compact. -/
 theorem isCompact_closure_adeleFundamentalDomain :
@@ -290,5 +308,56 @@ theorem measure_pi_adeleFundamentalDomain [Fintype ι] (μ : Measure 𝔸ᶠ[K])
       ((2 : ℝ≥0∞)⁻¹ ^ InfinitePlace.nrComplexPlaces K * NNReal.sqrt ‖discr K‖₊ *
         μ (FiniteAdeleRing.integralAdeles (𝓞 K) K)) ^ Fintype.card ι := by
   rw [Measure.pi_pi, measure_adeleFundamentalDomain, Finset.prod_const, Finset.card_univ]
+
+variable {K} in
+open Classical InfiniteAdeleRing in
+/-- The vectors of `𝔸_K^ι` whose infinite components, read in the mixed space, lie in a measurable
+set `A` and whose finite components lie in a measurable set `B` form a measurable set. -/
+theorem measurableSet_setOf_ringEquiv_mixedSpace_mem_and_snd_mem [Finite ι]
+    {A : Set (ι → mixedEmbedding.mixedSpace K)} (hA : MeasurableSet A) {B : Set 𝔸ᶠ[K]}
+    (hB : MeasurableSet B) :
+    MeasurableSet {x : ι → 𝔸[K] | (fun i ↦ ringEquiv_mixedSpace K (x i).1) ∈ A ∧
+      ∀ i, (x i).2 ∈ B} := by
+  simp only [Set.ofPred_and, Set.ofPred_forall]
+  refine .inter (hA.preimage (f := fun x : ι → 𝔸[K] ↦ fun i ↦ ringEquiv_mixedSpace K (x i).1)
+    (by fun_prop)) ?_
+  exact .iInter fun i ↦ hB.preimage (f := fun x : ι → 𝔸[K] ↦ (x i).2) (by fun_prop)
+
+variable {K} in
+open Classical InfiniteAdeleRing mixedEmbedding in
+/-- **The measure of a product set in `𝔸_K^ι`.** For Lebesgue measure at the infinite places,
+transported from the mixed space, and a σ-finite measure `μf` on the finite adeles, the vectors
+`x ∈ 𝔸_K^ι` whose infinite components, read in the mixed space, lie in a set `A` and whose finite
+components lie in `B` form a set of measure `vol(A) · μf(B) ^ #ι`. -/
+theorem measure_pi_setOf_ringEquiv_mixedSpace_mem_and_snd_mem [Fintype ι] (μf : Measure 𝔸ᶠ[K])
+    [SigmaFinite μf] (A : Set (ι → mixedSpace K)) (B : Set 𝔸ᶠ[K]) :
+    Measure.pi (fun _ : ι ↦ (volume.map (ringEquiv_mixedSpace K).symm).prod μf)
+        {x | (fun i ↦ ringEquiv_mixedSpace K (x i).1) ∈ A ∧ ∀ i, (x i).2 ∈ B} =
+      volume A * μf B ^ Fintype.card ι := by
+  set μi : Measure K∞ := volume.map (ringEquiv_mixedSpace K).symm
+  -- the coordinatewise measurable equivalence `K∞^ι ≃ (ℝ^{r₁} × ℂ^{r₂})^ι`
+  let e : (ι → K∞) ≃ᵐ (ι → mixedSpace K) := .piCongrRight fun _ ↦
+    ⟨(ringEquiv_mixedSpace K).toEquiv, (continuous_ringEquiv_mixedSpace K).measurable,
+      (continuous_ringEquiv_mixedSpace_symm K).measurable⟩
+  have hmix : MeasurePreserving e (Measure.pi fun _ ↦ μi) volume :=
+    measurePreserving_pi _ _ fun _ ↦ ⟨(continuous_ringEquiv_mixedSpace K).measurable, by
+      rw [Measure.map_map (continuous_ringEquiv_mixedSpace K).measurable
+        (continuous_ringEquiv_mixedSpace_symm K).measurable]
+      simp only [Function.comp_def, RingEquiv.apply_symm_apply, Measure.map_id']⟩
+  -- `arrowProdEquivProdArrow` splits a vector of adeles into its infinite and finite parts
+  have hS : {x : ι → 𝔸[K] | (fun i ↦ ringEquiv_mixedSpace K (x i).1) ∈ A ∧ ∀ i, (x i).2 ∈ B} =
+      MeasurableEquiv.arrowProdEquivProdArrow K∞ 𝔸ᶠ[K] ι ⁻¹'
+        ((e ⁻¹' A) ×ˢ Set.univ.pi fun _ ↦ B) := by
+    ext x
+    simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_prod, Set.mem_univ_pi, e,
+      MeasurableEquiv.arrowProdEquivProdArrow, MeasurableEquiv.piCongrRight,
+      MeasurableEquiv.coe_mk, Equiv.arrowProdEquivProdArrow_apply, Equiv.piCongrRight,
+      Equiv.coe_fn_mk]
+    refine and_congr_left' (Iff.of_eq (congrArg (· ∈ A) (funext fun i ↦ ?_)))
+    simp only [Pi.map_apply, RingEquiv.toEquiv_eq_coe, EquivLike.coe_coe]
+  refine (congrArg (Measure.pi fun _ : ι ↦ (μi.prod μf : Measure 𝔸[K])) hS).trans ?_
+  rw [(measurePreserving_arrowProdEquivProdArrow K∞ 𝔸ᶠ[K] ι (fun _ ↦ μi)
+    (fun _ ↦ μf)).measure_preimage_equiv, Measure.prod_prod, hmix.measure_preimage_equiv A,
+    Measure.pi_pi, Finset.prod_const, Finset.card_univ]
 
 end TauCeti.GlobalNumberFields

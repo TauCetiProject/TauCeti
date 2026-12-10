@@ -118,7 +118,8 @@ theorem centralCharacter_blockRepresentation [∀ i, NeZero (d i)] (i : ι)
     simpa using congrFun h j
   refine Representation.centralCharacter_eq_of_ne_zero_of_asAlgebraHom_apply_eq _ hv ?_
   rw [asAlgebraHom_blockRepresentation, blockAlgHom_apply,
-    ← AlgEquiv.algebraMap_centerMonoidAlgebraAlgEquivPi_apply e z i, Matrix.toLinAlgEquiv'.commutes,
+    ← AlgEquiv.algebraMap_centerMonoidAlgebraAlgEquivPi_apply e z i,
+    AlgHomClass.commutes Matrix.toLinAlgEquiv',
     Module.algebraMap_end_apply]
 
 end Block

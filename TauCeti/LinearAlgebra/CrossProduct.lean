@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.CrossProduct
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Span.Defs
+import Mathlib.LinearAlgebra.Dimension.DivisionRing
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.Tactic.LinearCombination
 
@@ -23,7 +25,8 @@ vanish and both vectors have a unit coordinate, `v` is a unit multiple of `w`.
 Two vectors `u ⨯₃ w` and `v ⨯₃ w` are both orthogonal to `w`, so their cross product is a
 multiple of `w`; the coefficient is the triple product of `u`, `v` and `w`. Over a field, the
 triple product `x ⬝ᵥ u ⨯₃ v` is the determinant of the matrix with rows `x`, `u` and `v`, so for
-linearly independent `u` and `v` it vanishes exactly when `x` lies in the plane they span.
+linearly independent `u` and `v` it vanishes exactly when `x` lies in the plane they span. Again
+over a field, a subspace of `K³` on which the cross product vanishes identically is at most a line.
 
 Over a linearly ordered commutative ring, Lagrange's identity
 `(u ⨯₃ w) ⬝ᵥ (u ⨯₃ w) = (u ⬝ᵥ u) (w ⬝ᵥ w) - (u ⬝ᵥ w) ^ 2` shows that two vectors of equal squared
@@ -34,10 +37,16 @@ length whose cross product has zero square are equal or opposite.
 * `TauCeti.exists_eq_units_smul_of_crossProduct_eq_zero`: if `v ⨯₃ w = 0` and `v` and `w` each
   have a unit coordinate, then `v = u • w` for a unit `u`.
 * `TauCeti.cross_cross_cross_eq_smul`: `(u ⨯₃ w) ⨯₃ (v ⨯₃ w) = (u ⬝ᵥ v ⨯₃ w) • w`.
+* `TauCeti.cross_cross_cross_left_eq_neg_smul`: `u ⨯₃ (u ⨯₃ (u ⨯₃ x)) = -((u ⬝ᵥ u) • u ⨯₃ x)`.
+* `TauCeti.dotProduct_cross_eq_neg`: `x ⬝ᵥ (u ⨯₃ y) = -(u ⬝ᵥ (x ⨯₃ y))`.
 * `TauCeti.triple_product_eq_zero_iff_mem_span_pair`: for linearly independent `u` and `v`,
   `x ⬝ᵥ u ⨯₃ v = 0` exactly when `x` lies in the span of `u` and `v`.
+* `TauCeti.finrank_le_one_of_crossProduct_eq_zero`: over a field, a subspace of `K³` on which the
+  cross product vanishes has dimension at most one.
 * `TauCeti.eq_or_eq_neg_of_cross_dotProduct_eq_zero`: over a linearly ordered commutative ring, two
   vectors of equal squared length whose cross product has zero square are equal or opposite.
+* `TauCeti.cross_eq_zero_iff_eq_or_eq_neg`: two vectors of equal squared length have vanishing cross
+  product exactly when they are equal or opposite.
 
 ## Provenance
 
@@ -77,6 +86,16 @@ theorem cross_cross_cross_eq_smul (u v w : Fin 3 → R) :
   ext i
   fin_cases i <;> simp [cross_apply, vecHead, vecTail] <;> ring
 
+/-- Crossing `x` three times with `u` is crossing it once with `-(u ⬝ᵥ u) • u`. -/
+theorem cross_cross_cross_left_eq_neg_smul (u x : Fin 3 → R) :
+    u ⨯₃ (u ⨯₃ (u ⨯₃ x)) = -((u ⬝ᵥ u) • (u ⨯₃ x)) := by
+  rw [cross_cross_eq_smul_sub_smul', dot_self_cross, zero_smul, zero_sub]
+
+/-- Rotating the triple product `x ⬝ᵥ (u ⨯₃ y)` to put `u` first changes its sign. -/
+theorem dotProduct_cross_eq_neg (x u y : Fin 3 → R) :
+    x ⬝ᵥ (u ⨯₃ y) = -(u ⬝ᵥ (x ⨯₃ y)) := by
+  rw [triple_product_permutation, ← cross_anticomm, dotProduct_neg]
+
 /-- For linearly independent vectors `u` and `v` of `K³`, the triple product `x ⬝ᵥ u ⨯₃ v`
 vanishes exactly when `x` lies in the plane spanned by `u` and `v`. -/
 theorem triple_product_eq_zero_iff_mem_span_pair {K : Type*} [Field K] {u v x : Fin 3 → K}
@@ -94,6 +113,20 @@ theorem triple_product_eq_zero_iff_mem_span_pair {K : Type*} [Field K] {u v x : 
   · obtain ⟨a, b, rfl⟩ := Submodule.mem_span_pair.1 hx
     simp [add_dotProduct, dot_self_cross, dot_cross_self]
 
+/-- Over a field, a subspace `S` of `K³` on which the cross product vanishes identically has
+dimension at most one: any two of its vectors are proportional. -/
+theorem finrank_le_one_of_crossProduct_eq_zero {K : Type*} [Field K]
+    {S : Submodule K (Fin 3 → K)} (h : ∀ u ∈ S, ∀ v ∈ S, u ⨯₃ v = 0) :
+    Module.finrank K S ≤ 1 := by
+  by_contra! hS
+  have : Nontrivial S := Module.nontrivial_of_finrank_pos (zero_lt_one.trans hS)
+  obtain ⟨x, hx⟩ := exists_ne (0 : S)
+  obtain ⟨y, hxy⟩ := exists_linearIndependent_pair_of_one_lt_finrank hS hx
+  refine crossProduct_ne_zero_iff_linearIndependent.2 ?_ (h x x.property y y.property)
+  convert hxy.map' S.subtype S.ker_subtype using 1
+  ext i : 1
+  fin_cases i <;> simp
+
 /-- Two vectors of `R³` of equal squared length, over a linearly ordered commutative ring `R`
 such as `ℝ`, whose cross product has zero square are equal or opposite. -/
 theorem eq_or_eq_neg_of_cross_dotProduct_eq_zero [LinearOrder R] [IsStrictOrderedRing R]
@@ -108,5 +141,12 @@ theorem eq_or_eq_neg_of_cross_dotProduct_eq_zero [LinearOrder R] [IsStrictOrdere
   rcases mul_eq_zero.mp hprod with h | h
   · exact .inl (sub_eq_zero.mp (dotProduct_self_eq_zero.mp h))
   · exact .inr (eq_neg_of_add_eq_zero_left (dotProduct_self_eq_zero.mp h))
+
+/-- Two vectors of `R³` of equal squared length, over a linearly ordered commutative ring `R` such
+as `ℝ`, have vanishing cross product exactly when they are equal or opposite. -/
+theorem cross_eq_zero_iff_eq_or_eq_neg [LinearOrder R] [IsStrictOrderedRing R] {u w : Fin 3 → R}
+    (h : u ⬝ᵥ u = w ⬝ᵥ w) : u ⨯₃ w = 0 ↔ w = u ∨ w = -u := by
+  refine ⟨fun huw ↦ eq_or_eq_neg_of_cross_dotProduct_eq_zero h (by rw [huw, zero_dotProduct]), ?_⟩
+  rintro (rfl | rfl) <;> simp [cross_self]
 
 end TauCeti

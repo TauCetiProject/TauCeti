@@ -35,6 +35,13 @@ characterized by restricting to these local Cauchy classes on every such `V`
 * for a distribution with compact support in `U`, it is the class of the Cauchy transform with any
   cutoff equal to one near the support (`TauCeti.Hyperfunction.distributionToOneDimBoundary_eq_mk`).
 
+The last two properties characterize the embedding. A family of maps `𝓓'(U) → B(U)` that commutes
+with restriction and sends every compactly supported distribution on `ℝ` to the class of its Cauchy
+transform (`TauCeti.Hyperfunction.IsCauchyEmbedding`) is `distributionToOneDimBoundary`
+(`TauCeti.Hyperfunction.IsCauchyEmbedding.eq_distributionToOneDimBoundary`), so there is exactly one
+(`TauCeti.Hyperfunction.existsUnique_isCauchyEmbedding`), and it is injective
+(`TauCeti.Hyperfunction.IsCauchyEmbedding.injective`).
+
 ## Construction
 
 Uniqueness holds because `B` is a separated presheaf and the relatively compact open subsets
@@ -53,6 +60,10 @@ on `W(U)`. The series
 converges locally uniformly on `ℂ ∖ ℝ`, and `F - Cₘ₊₁ = -∑_{n ≤ m} Rₙ + ∑_{n > m} (Cₙ₊₁ - Cₙ - Rₙ)`
 extends holomorphically across the interior of `Kₘ₊₁`. So the class of `F` restricts to the Cauchy
 class of `u` on every relatively compact `V`.
+
+Every Cauchy embedding is determined on the open sets `V` with compact closure in `U`: there a
+distribution agrees with the extension by zero to `ℝ` of its product with a cutoff equal to one on
+`V` (`Distribution.restrictCLM_cutoffCLM_of_eqOn_one`), which has compact support.
 
 ## References
 
@@ -338,5 +349,74 @@ theorem distributionToOneDimBoundary_eq_zero_iff {u : 𝓓'(U, ℂ)} :
 theorem distributionToOneDimBoundary_injective (U : Opens ℝ) :
     Function.Injective (distributionToOneDimBoundary U) :=
   (injective_iff_map_eq_zero _).2 fun _ ↦ distributionToOneDimBoundary_eq_zero_iff.1
+
+/-! ### Characterization by naturality and compact supports -/
+
+/-- A family of complex-linear maps `ι U : 𝓓'(U) → O(ℂ ∖ ℝ) / O(W(U))`, one for each open set
+`U ⊆ ℝ`, is a **Cauchy embedding** if it commutes with restriction to open subsets and sends every
+compactly supported distribution `u` on `ℝ` to the class of its Cauchy transform
+`(2πi)⁻¹ ⟨u_t, χ(t) / (t - z)⟩`, where `χ` is a cutoff equal to one near the support of `u`. Such a
+cutoff exists exactly when the support of `u` is compact, and all of them give the same class
+(`Distribution.cauchyTransform_sub_mem_throughReal`).
+
+The embedding `distributionToOneDimBoundary` is a Cauchy embedding
+(`isCauchyEmbedding_distributionToOneDimBoundary`), and it is the only one
+(`IsCauchyEmbedding.eq_distributionToOneDimBoundary`). -/
+structure IsCauchyEmbedding (ι : ∀ U : Opens ℝ, 𝓓'(U, ℂ) →ₗ[ℂ] OneDimBoundaryQuotient U) :
+    Prop where
+  /-- `ι` commutes with restriction of distributions and of hyperfunctions to an open subset. -/
+  apply_restrictCLM {U V : Opens ℝ} (h : U ≤ V) (u : 𝓓'(V, ℂ)) :
+    ι U (restrictCLM u) = oneDimBoundaryRestrict h (ι V u)
+  /-- `ι` sends a compactly supported distribution on `ℝ` to the class of its Cauchy transform
+  with a cutoff equal to one near its support. -/
+  apply_eq_mk (u : 𝓓'((⊤ : Opens ℝ), ℂ)) {χ : 𝓓((⊤ : Opens ℝ), ℝ)}
+    (hχ : ∀ᶠ t in 𝓝ˢ (dsupport u), χ t = 1) :
+    ι ⊤ u = Submodule.Quotient.mk ⟨cauchyTransform u χ, cauchyTransform_mem_holomorphicSections u χ⟩
+
+/-- **Existence of the Cauchy embedding.** The embedding of distributions into one-dimensional
+hyperfunctions is a Cauchy embedding. -/
+theorem isCauchyEmbedding_distributionToOneDimBoundary :
+    IsCauchyEmbedding distributionToOneDimBoundary where
+  apply_restrictCLM h u := distributionToOneDimBoundary_restrictCLM h u
+  apply_eq_mk u _ hχ := distributionToOneDimBoundary_eq_mk u hχ
+
+/-- **Uniqueness of the Cauchy embedding.** Naturality and the values on compactly supported
+distributions on `ℝ` determine a Cauchy embedding: it is `distributionToOneDimBoundary`. -/
+theorem IsCauchyEmbedding.eq_distributionToOneDimBoundary
+    {ι : ∀ U : Opens ℝ, 𝓓'(U, ℂ) →ₗ[ℂ] OneDimBoundaryQuotient U} (hι : IsCauchyEmbedding ι) :
+    ι = distributionToOneDimBoundary := by
+  funext U
+  refine LinearMap.ext fun u ↦ eq_of_forall_oneDimBoundaryRestrict_eq fun V h hV hVU ↦ ?_
+  -- With a cutoff `χ` on `U` equal to one near the closure of `V`, the extension `v` of `χ u` by
+  -- zero to `ℝ` has compact support and agrees with `u` on `V`.
+  obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) hV hVU
+  have hχU : tsupport χ ∩ ((⊤ : Opens ℝ) : Set ℝ) ⊆ U := inter_subset_left.trans χ.tsupport_subset
+  set v : 𝓓'((⊤ : Opens ℝ), ℂ) := cutoffCLM χ.contDiff hχU u
+  have hvu : (restrictCLM v : 𝓓'(V, ℂ)) = restrictCLM u :=
+    restrictCLM_cutoffCLM_of_eqOn_one _ _
+      (fun t ht ↦ hχ.self_of_nhdsSet t (subset_closure ht)) le_top u
+  -- Both maps send `v` to the class of its Cauchy transform.
+  obtain ⟨ρ, hρ, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤) (Ω := (⊤ : Opens ℝ))
+    χ.hasCompactSupport.isCompact (subset_univ _)
+  have hρv : ∀ᶠ t in 𝓝ˢ (dsupport v), ρ t = 1 :=
+    hρ.filter_mono (nhdsSet_mono ((dsupport_cutoffCLM_subset_inter _ _ u).trans inter_subset_left))
+  have hv : ι ⊤ v = distributionToOneDimBoundary ⊤ v := by
+    rw [hι.apply_eq_mk v hρv, distributionToOneDimBoundary_eq_mk v hρv]
+  rw [← hι.apply_restrictCLM, ← distributionToOneDimBoundary_restrictCLM, ← hvu,
+    hι.apply_restrictCLM le_top, hv, distributionToOneDimBoundary_restrictCLM le_top]
+
+/-- **The distribution embedding in dimension one exists and is unique**: there is exactly one
+Cauchy embedding. -/
+theorem existsUnique_isCauchyEmbedding :
+    ∃! ι : ∀ U : Opens ℝ, 𝓓'(U, ℂ) →ₗ[ℂ] OneDimBoundaryQuotient U, IsCauchyEmbedding ι :=
+  ⟨_, isCauchyEmbedding_distributionToOneDimBoundary,
+    fun _ hι ↦ hι.eq_distributionToOneDimBoundary⟩
+
+/-- **A Cauchy embedding is injective.** -/
+theorem IsCauchyEmbedding.injective
+    {ι : ∀ U : Opens ℝ, 𝓓'(U, ℂ) →ₗ[ℂ] OneDimBoundaryQuotient U} (hι : IsCauchyEmbedding ι)
+    (U : Opens ℝ) : Function.Injective (ι U) := by
+  rw [hι.eq_distributionToOneDimBoundary]
+  exact distributionToOneDimBoundary_injective U
 
 end TauCeti.Hyperfunction

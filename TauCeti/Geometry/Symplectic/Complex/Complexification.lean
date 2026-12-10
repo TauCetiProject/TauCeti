@@ -51,6 +51,9 @@ vanishes on the vectors of type `(1,0)`.
   `TauCeti.AlmostComplexStructure.range_holomorphicPart`, with their `(0,1)` counterparts: taking
   the `(1,0)`-part is a real-linear isomorphism of `V` onto the `i`-eigenspace, and taking the
   `(0,1)`-part one onto the `-i`-eigenspace.
+* `TauCeti.AlmostComplexStructure.holomorphicPart_two_smul_realPart` and
+  `TauCeti.AlmostComplexStructure.antiholomorphicPart_two_smul_realPart`: the inverses of these
+  isomorphisms are `u ↦ 2 Re u`.
 * `TauCeti.AlmostComplexStructure.baseChange_holomorphicPart` and
   `TauCeti.AlmostComplexStructure.baseChange_antiholomorphicPart`: the complexified complex
   structure commutes with taking the `(1,0)`- and `(0,1)`-parts.
@@ -242,6 +245,24 @@ theorem holomorphicPart_injective : Function.Injective J.holomorphicPart := fun 
 theorem antiholomorphicPart_injective : Function.Injective J.antiholomorphicPart := fun v w h ↦ by
   simpa using congrArg (realPart V) h
 
+/-- A vector `u` of type `(1,0)` is the `(1,0)`-part of twice its real part: the inverse of
+`v ↦ v^(1,0)` on the `i`-eigenspace is `u ↦ 2 Re u`. -/
+theorem holomorphicPart_two_smul_realPart {u : ℂ ⊗[ℝ] V}
+    (hu : u ∈ Module.End.eigenspace (J.toLinearMap.baseChange ℂ) Complex.I) :
+    J.holomorphicPart ((2 : ℝ) • realPart V u) = u := by
+  rw [← one_tmul_realPart_add_I_tmul_imaginaryPart V u,
+    one_tmul_add_I_tmul_mem_eigenspace_baseChange_I_iff] at hu
+  refine complexification_ext ?_ ?_ <;> simp [smul_smul, hu]
+
+/-- A vector `u` of type `(0,1)` is the `(0,1)`-part of twice its real part: the inverse of
+`v ↦ v^(0,1)` on the `-i`-eigenspace is `u ↦ 2 Re u`. -/
+theorem antiholomorphicPart_two_smul_realPart {u : ℂ ⊗[ℝ] V}
+    (hu : u ∈ Module.End.eigenspace (J.toLinearMap.baseChange ℂ) (-Complex.I)) :
+    J.antiholomorphicPart ((2 : ℝ) • realPart V u) = u := by
+  rw [← one_tmul_realPart_add_I_tmul_imaginaryPart V u,
+    one_tmul_add_I_tmul_mem_eigenspace_baseChange_neg_I_iff] at hu
+  refine complexification_ext ?_ ?_ <;> simp [smul_smul, hu]
+
 /-- The `(1,0)`-parts of real vectors are exactly the vectors of type `(1,0)`: taking the
 `(1,0)`-part is a real-linear isomorphism of `V` onto the `i`-eigenspace of the complexified
 complex structure. -/
@@ -249,10 +270,8 @@ theorem range_holomorphicPart :
     LinearMap.range J.holomorphicPart =
       (Module.End.eigenspace (J.toLinearMap.baseChange ℂ) Complex.I).restrictScalars ℝ := by
   ext u
-  refine ⟨fun ⟨v, hv⟩ ↦ hv ▸ J.holomorphicPart_mem_eigenspace_baseChange_I v, fun hu ↦ ?_⟩
-  rw [Submodule.restrictScalars_mem, ← one_tmul_realPart_add_I_tmul_imaginaryPart V u,
-    one_tmul_add_I_tmul_mem_eigenspace_baseChange_I_iff] at hu
-  refine ⟨(2 : ℝ) • realPart V u, complexification_ext ?_ ?_⟩ <;> simp [smul_smul, hu]
+  exact ⟨fun ⟨v, hv⟩ ↦ hv ▸ J.holomorphicPart_mem_eigenspace_baseChange_I v,
+    fun hu ↦ ⟨_, J.holomorphicPart_two_smul_realPart hu⟩⟩
 
 /-- The `(0,1)`-parts of real vectors are exactly the vectors of type `(0,1)`: taking the
 `(0,1)`-part is a real-linear isomorphism of `V` onto the `-i`-eigenspace of the complexified
@@ -261,11 +280,8 @@ theorem range_antiholomorphicPart :
     LinearMap.range J.antiholomorphicPart =
       (Module.End.eigenspace (J.toLinearMap.baseChange ℂ) (-Complex.I)).restrictScalars ℝ := by
   ext u
-  refine ⟨fun ⟨v, hv⟩ ↦ hv ▸ J.antiholomorphicPart_mem_eigenspace_baseChange_neg_I v,
-    fun hu ↦ ?_⟩
-  rw [Submodule.restrictScalars_mem, ← one_tmul_realPart_add_I_tmul_imaginaryPart V u,
-    one_tmul_add_I_tmul_mem_eigenspace_baseChange_neg_I_iff] at hu
-  refine ⟨(2 : ℝ) • realPart V u, complexification_ext ?_ ?_⟩ <;> simp [smul_smul, hu]
+  exact ⟨fun ⟨v, hv⟩ ↦ hv ▸ J.antiholomorphicPart_mem_eigenspace_baseChange_neg_I v,
+    fun hu ↦ ⟨_, J.antiholomorphicPart_two_smul_realPart hu⟩⟩
 
 /-! ## Conjugation of the `(1,0)` and `(0,1)` parts -/
 

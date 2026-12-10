@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.CategoryTheory.Preadditive.Injective.Basic
 public import Mathlib.RingTheory.Artinian.Defs
-public import TauCeti.Algebra.Category.FGModuleCat.Basic
+public import TauCeti.Algebra.Category.FGModuleCat.Minimal
 public import TauCeti.Algebra.Module.ProjectiveCover.Simple
 public import TauCeti.CategoryTheory.FinitelyPresentedFunctor.AlmostSplit
 public import TauCeti.CategoryTheory.IrreducibleMorphism
@@ -18,10 +18,8 @@ import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
 import TauCeti.Algebra.Category.FGModuleCat.Projective
 import TauCeti.Algebra.Category.ModuleCat.Injective.LeftAlmostSplit
 import TauCeti.Algebra.Category.ModuleCat.KrullSchmidt
-import TauCeti.Algebra.Category.ModuleCat.Minimal
 import TauCeti.CategoryTheory.AlmostSplit.Equivalence
 import TauCeti.CategoryTheory.AlmostSplit.Irreducible.Basic
-import TauCeti.CategoryTheory.AlmostSplit.Minimal
 import TauCeti.CategoryTheory.Preadditive.Radical.Basic
 
 /-!
@@ -44,7 +42,7 @@ almost split map in `FGModuleCat A` unless it is injective there. Then `X` has a
 left minimal left almost split map, into a finite biproduct of finitely generated indecomposable
 modules whose components are irreducible: at an injective module it is `X ⟶ X ⧸ soc X`, and
 otherwise the given map is corestricted to a summand of its target onto which it is left minimal
-(`ModuleCat.exists_retract_left_minimal`). Dually for sink maps, where `rad X ⟶ X` serves at a
+(`FGModuleCat.exists_retract_left_minimal`). Dually for sink maps, where `rad X ⟶ X` serves at a
 projective module and the Krull–Schmidt property of `FGModuleCat A` gives minimality otherwise.
 
 ## Main results
@@ -130,44 +128,30 @@ theorem exists_isLeftAlmostSplit_biproduct {X : FGModuleCat.{w} A} (hX : Indecom
     (hsrc : ¬ Injective X → ∃ (E : FGModuleCat.{w} A) (i : X ⟶ E), IsLeftAlmostSplit i) :
     ∃ (n : ℕ) (F : Fin n → FGModuleCat.{w} A) (i : X ⟶ ⨁ F),
       (∀ j, Indecomposable (F j).obj) ∧ IsLeftAlmostSplit i ∧
-        (∀ u : ⨁ F ⟶ ⨁ F, i ≫ u = i → IsIso u) ∧
+        IsLeftMinimal i ∧
           ∀ j, IsIrreducibleMorphism (i ≫ biproduct.π F j) := by
   -- A left minimal left almost split map.
   obtain ⟨E, f, hf, hmin⟩ : ∃ (E : FGModuleCat.{w} A) (f : X ⟶ E), IsLeftAlmostSplit f ∧
-      ∀ u : E ⟶ E, f ≫ u = f → IsIso u := by
+      IsLeftMinimal f := by
     by_cases hinj : Injective X
     · -- By Baer's criterion `X` is an injective module, with the source map `X ⟶ X ⧸ soc X`.
       have := moduleInjective_of_injective X
       have : Injective X.obj := Module.injective_object_of_injective_module A X
-      have : IsLocalRing (End X.obj) := (indecomposable_iff_isLocalRing_end X.obj
-        (isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩)).mp hX
-      obtain ⟨S, -, hS⟩ := exists_isAtom_isLeftAlmostSplit_ofHom_mkQ (N := X.obj)
+      obtain ⟨S, -, hS⟩ := exists_isAtom_isLeftAlmostSplit_ofHom_mkQ (N := X.obj) hX
       let q : X ⟶ of A (X ⧸ S) := ObjectProperty.homMk (ModuleCat.ofHom S.mkQ)
       have : Epi q := (ObjectProperty.ι _).epi_of_epi_map
         ((ModuleCat.epi_iff_surjective _).mpr S.mkQ_surjective)
-      refine ⟨_, q, (ObjectProperty.ι _).isLeftAlmostSplit_of_map q hS, fun u hu ↦ ?_⟩
+      refine ⟨_, q, (ObjectProperty.ι _).isLeftAlmostSplit_of_map q hS, .mk fun u hu ↦ ?_⟩
       rw [(cancel_epi q).mp (hu.trans (Category.comp_id _).symm)]
       infer_instance
     · -- Corestrict the assumed map to a summand of its target onto which it is left minimal.
       obtain ⟨E, i, hi⟩ := hsrc hinj
       have hE : IsFiniteLength A E.obj :=
         isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨inferInstance, inferInstance⟩
-      obtain ⟨P, r, hr, hmin⟩ := ModuleCat.exists_retract_left_minimal
-        ((ObjectProperty.ι _).map i) hE
-      have : Module.Finite A ((ObjectProperty.ι (ModuleCat.isFG.{w} A)).obj E) :=
-        inferInstanceAs (Module.Finite A E.obj)
-      have : Module.Finite A P :=
-        Module.Finite.of_surjective r.r.hom ((ModuleCat.epi_iff_surjective _).mp inferInstance)
-      let r' : Retract (⟨P, (ModuleCat.isFG_iff _).mpr this⟩ : FGModuleCat.{w} A) E :=
-        ⟨ObjectProperty.homMk r.i, ObjectProperty.homMk r.r,
-          (ObjectProperty.ι _).map_injective r.retract⟩
-      refine ⟨_, i ≫ r'.r, hi.comp_retract_r r' ((ObjectProperty.ι _).map_injective hr),
-        fun u hu ↦ ?_⟩
-      have : IsIso ((ObjectProperty.ι _).map u) := hmin _ (congrArg (ObjectProperty.ι _).map hu)
-      exact isIso_of_fully_faithful (ObjectProperty.ι _) u
+      obtain ⟨_, r, hr, hmin⟩ := exists_retract_left_minimal i hE
+      exact ⟨_, i ≫ r.r, hi.comp_retract_r r hr, hmin⟩
   obtain ⟨n, F, hF, ⟨e⟩⟩ := exists_indecomposable_iso_biproduct E
-  refine ⟨n, F, f ≫ e.hom, hF, hf.comp_iso e.hom, left_minimal_comp_iso hmin e.hom,
-    fun j ↦ ?_⟩
+  refine ⟨n, F, f ≫ e.hom, hF, hf.comp_iso e.hom, hmin.comp_iso e.hom, fun j ↦ ?_⟩
   rw [Category.assoc]
   exact hf.isIrreducibleMorphism_comp_of_not_isZero hmin
     (fun hz ↦ (hF j).1 ((ObjectProperty.ι _).map_isZero hz)) _
@@ -180,12 +164,12 @@ theorem exists_isRightAlmostSplit_biproduct {X : FGModuleCat.{w} A} (hX : Indeco
     (hsink : ¬ Projective X → ∃ (E : FGModuleCat.{w} A) (p : E ⟶ X), IsRightAlmostSplit p) :
     ∃ (n : ℕ) (F : Fin n → FGModuleCat.{w} A) (p : ⨁ F ⟶ X),
       (∀ j, Indecomposable (F j).obj) ∧ IsRightAlmostSplit p ∧
-        (∀ u : ⨁ F ⟶ ⨁ F, u ≫ p = p → IsIso u) ∧
+        IsRightMinimal p ∧
           ∀ j, IsIrreducibleMorphism (biproduct.ι F j ≫ p) := by
   have : IsLocalRing (End X) := isLocalRing_end_of_indecomposable hX
   -- A right minimal right almost split map.
   obtain ⟨E, g, hg, hmin⟩ : ∃ (E : FGModuleCat.{w} A) (g : E ⟶ X), IsRightAlmostSplit g ∧
-      ∀ u : E ⟶ E, u ≫ g = g → IsIso u := by
+      IsRightMinimal g := by
     by_cases hproj : Projective X
     · -- `X` is a projective module, with the sink map `rad X ⟶ X`.
       have := moduleProjective_of_projective X
@@ -195,7 +179,7 @@ theorem exists_isRightAlmostSplit_biproduct {X : FGModuleCat.{w} A} (hX : Indeco
       let r : of A (Module.jacobson A X) ⟶ X := ofHom (Module.jacobson A X).subtype
       have : Mono r := (ObjectProperty.ι _).mono_of_mono_map
         ((ModuleCat.mono_iff_injective _).mpr (Module.jacobson A X).injective_subtype)
-      refine ⟨_, r, isRightAlmostSplit_ofHom_subtype_jacobson A X, fun u hu ↦ ?_⟩
+      refine ⟨_, r, isRightAlmostSplit_ofHom_subtype_jacobson A X, .mk fun u hu ↦ ?_⟩
       rw [(cancel_mono r).mp (hu.trans (Category.id_comp _).symm)]
       infer_instance
     · -- In the Krull–Schmidt category `FGModuleCat A`, the assumed map can be made minimal.
@@ -203,8 +187,7 @@ theorem exists_isRightAlmostSplit_biproduct {X : FGModuleCat.{w} A} (hX : Indeco
       exact IsKrullSchmidt.exists_isRightAlmostSplit_and_minimal X
         ((isFinitelyPresentedFunctor_simpleFunctor_iff X).2 ⟨E, p, hp⟩)
   obtain ⟨n, F, hF, ⟨e⟩⟩ := exists_indecomposable_iso_biproduct E
-  refine ⟨n, F, e.inv ≫ g, hF, hg.iso_comp e.inv, right_minimal_iso_comp hmin e.inv,
-    fun j ↦ ?_⟩
+  refine ⟨n, F, e.inv ≫ g, hF, hg.iso_comp e.inv, hmin.iso_comp e.inv, fun j ↦ ?_⟩
   rw [← Category.assoc]
   exact hg.isIrreducibleMorphism_comp_of_not_isZero hmin
     (fun hz ↦ (hF j).1 ((ObjectProperty.ι _).map_isZero hz)) _

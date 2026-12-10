@@ -75,6 +75,9 @@ whole operator.
 * `TauCeti.PDE.exists_ae_abs_value_le_add_of_sub_mem_w1p0Submodule`: the two-sided bound for weak
   solutions with a bounded drift that take bounded boundary values.
 
+For zero-boundary solutions on balls with divergence or mixed data, see
+`TauCeti.Analysis.PDE.MaximumPrinciple.GlobalBoundedness.DirichletBall`.
+
 ## References
 
 * D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
@@ -643,7 +646,7 @@ private theorem mul_norm_gradient_posPartAbove_sq_le_of_driftTransform
         ∫ x in Omega, ⟪driftWeight (M + 2 * κ) κ
             (W1p.value (W1p.posPartAbove (by norm_num) hk u) x) • F x,
           W1p.gradient (W1p.posPartAbove (by norm_num) hl z) x⟫ ∂mu := by
-  set ν := mu.restrict Omega
+  let ν := mu.restrict Omega
   have : IsFiniteMeasure ν := isFiniteMeasure_restrict.2 hOmega
   set A := M + 2 * κ
   set w := W1p.posPartAbove (by norm_num) hk u

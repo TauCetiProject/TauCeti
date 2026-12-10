@@ -7,10 +7,13 @@ module
 
 public import Mathlib.Algebra.Order.Group.Defs
 public import Mathlib.Algebra.Order.Group.OrderIso
+public import Mathlib.Algebra.Order.Monoid.Submonoid
 public import Mathlib.Order.Filter.AtTopBot.Basic
 
+import Mathlib.Order.Filter.AtTopBot.Archimedean
+
 /-!
-# Negation and the ends of a subset of an ordered group
+# Negation, translation and the ends of a subset of an ordered group
 
 For a subset `s` of a linearly ordered additive group, the filter `map (↑) atBot` of `atBot` on
 the subtype `s` describes the approach to the left end of `s` within `s`; for `s = (a, b)` in `ℝ`
@@ -19,6 +22,16 @@ it is `x → a+`. Negation reverses the order, so it maps this filter to the app
 `s = (a, b)` this is `t → (-a)-`. In particular negation tends from each of these filters to the
 other (`TauCeti.tendsto_neg_map_val_atBot` and `TauCeti.tendsto_neg_map_val_atTop`). This reduces
 statements at the left end of an interval to statements at its right end.
+
+Translations fix the ends of an ordered additive group and of its nonnegative part:
+`map (· + k) atBot = atBot` (`TauCeti.map_add_atBot_eq`, the dual of Mathlib's
+`Filter.map_add_atTop_eq`), and `map (· + k) atTop = atTop` on `AddSubmonoid.nonneg α` for
+`0 ≤ k` (`TauCeti.map_add_atTop_nonneg_eq`). So `atBot` on `ℝ` and `ℤ` and `atTop` on the
+nonnegative reals are invariant under translation and every one of their sets is, up to a set of
+the filter, the translate of another: the two conditions under which limit sets of flows and
+semiflows are invariant and carried onto themselves. Counting down from an integer in natural steps
+runs to the left end of `ℤ` (`TauCeti.map_sub_natCast_atTop_eq`), which turns limits at `-∞` of
+sequences indexed by `ℤ` into limits of sequences indexed by `ℕ`.
 -/
 
 public section
@@ -63,5 +76,32 @@ the subtype `s`. -/
 theorem tendsto_neg_map_val_atTop (s : Set α) :
     Tendsto Neg.neg (map ((↑) : (Neg.neg ⁻¹' s : Set α) → α) atTop) (map ((↑) : s → α) atBot) := by
   rw [Tendsto, ← map_neg_map_val_atBot, map_map, neg_involutive.comp_self, map_id]
+
+/-- Translation by any element fixes the filter `atBot` of a codirected ordered additive group.
+This is the dual of Mathlib's `Filter.map_add_atTop_eq`. -/
+theorem map_add_atBot_eq {β : Type*} [AddCommGroup β] [PartialOrder β] [IsOrderedAddMonoid β]
+    [IsCodirectedOrder β] (k : β) : map (fun a ↦ a + k) atBot = atBot :=
+  map_add_atTop_eq (α := βᵒᵈ) k
+
+/-- Counting down from an integer `n` in natural steps runs to the left end of `ℤ`: the image of
+`atTop` under `i ↦ n - i` is `atBot`. So a limit as `j → -∞` along `ℤ` is the limit of the
+sequence `i ↦ u (n - i)` indexed by `ℕ`. -/
+theorem map_sub_natCast_atTop_eq (n : ℤ) : map (fun i : ℕ ↦ n - i) atTop = atBot := by
+  have h : (fun i : ℕ ↦ n - i) = (fun k ↦ k + n) ∘ Neg.neg ∘ ((↑) : ℕ → ℤ) := by
+    ext i
+    simp [neg_add_eq_sub]
+  rw [h, ← map_map, ← map_map, Nat.map_cast_int_atTop, map_neg_atTop, map_add_atBot_eq]
+
+/-- Translation by a nonnegative element fixes the filter `atTop` on the nonnegative elements of a
+linearly ordered additive group, such as the times `AddSubmonoid.nonneg ℝ` of a semiflow. -/
+theorem map_add_atTop_nonneg_eq (k : AddSubmonoid.nonneg α) :
+    map (fun a ↦ a + k) (atTop : Filter (AddSubmonoid.nonneg α)) = atTop :=
+  map_atTop_eq_of_gc (fun c ↦ ⟨max ((c : α) - k) 0, le_max_right _ _⟩) k
+    add_left_mono
+    (fun a c hkc ↦ by
+      simp [← Subtype.coe_le_coe, max_eq_left (sub_nonneg.2 (Subtype.coe_le_coe.2 hkc)),
+        le_sub_iff_add_le])
+    (fun c hkc ↦ by
+      simp [← Subtype.coe_le_coe, max_eq_left (sub_nonneg.2 (Subtype.coe_le_coe.2 hkc))])
 
 end TauCeti

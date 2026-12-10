@@ -32,7 +32,9 @@ applied to the flow of an adapted pseudo-gradient on a compact manifold.
 * `TauCeti.MorseChart.splitCoord_linearFlow`: the split coordinates conjugate the linear flow to
   the split hyperbolic flow.
 * `TauCeti.IsAdaptedPseudoGradient.flow_toChart_symm_splitCoord_symm`: while the model orbit stays
-  in a box contained in the chart, the flow of `X` is the split hyperbolic flow.
+  in a box contained in the chart, the flow of `X` is the split hyperbolic flow. In particular
+  (`TauCeti.IsAdaptedPseudoGradient.flow_toChart_symm_splitCoord_symm_of_abs_le`) it is so for
+  times `|s| ≤ log 2` from a point of the box of half the radius.
 * `TauCeti.IsAdaptedPseudoGradient.flow_splitExitTime`: the flow carries a point of the entrance
   face to its image under the passage map, at the exit time.
 * `TauCeti.IsAdaptedPseudoGradient.flow_splitEntryTime`: backward in time, the flow carries a point
@@ -40,6 +42,8 @@ applied to the flow of an adapted pseudo-gradient on a compact manifold.
 * `TauCeti.IsAdaptedPseudoGradient.flow_splitEntryTime_of_norm_lt` and
   `TauCeti.IsAdaptedPseudoGradient.flow_splitExitTime_of_norm_lt`: near the entrance and exit
   faces, the flow at the model entry and exit times is the split hyperbolic flow.
+* `TauCeti.IsAdaptedPseudoGradient.contDiffAt_splitCoord_flow`: a time map of the flow, read
+  between the split coordinates of two Morse charts, is smooth.
 
 ## References
 
@@ -99,6 +103,22 @@ theorem flow_toChart_symm_splitCoord_symm (hX : IsAdaptedPseudoGradient f X)
   refine hX.flow_toChart_symm_of_forall_mem_uIcc φ hφ fun s hs ↦ hε _ ?_
   rw [hlin, ← φ.max_norm_fst_norm_snd_splitCoord, LinearEquiv.apply_symm_apply, max_le_iff]
   exact hw s hs
+
+/-- **Near a Morse box the flow is the model flow for short times.** If `X` is linear in the Morse
+chart `φ`, whose cube of radius `2 ε` lies in the chart, then from a point of the box of radius `ε`
+the flow of `X` for a time `|s| ≤ log 2` is the split hyperbolic flow. -/
+theorem flow_toChart_symm_splitCoord_symm_of_abs_le (hX : IsAdaptedPseudoGradient f X)
+    (φ : MorseChart E f x)
+    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    {ε : ℝ} (hε₂ : ∀ z, ‖z‖ ≤ 2 * ε → φ.coord.symm z ∈ φ.toChart.target)
+    {a : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ))}
+    (ha₁ : ‖a.fst‖ ≤ ε) (ha₂ : ‖a.snd‖ ≤ ε) {s : ℝ} (hs : |s| ≤ Real.log 2) :
+    hX.flow s (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm a))) =
+      φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (splitQuadraticFlow s a))) :=
+  hX.flow_toChart_symm_splitCoord_symm φ hφ hε₂ fun s' hs' ↦
+    norm_fst_le_and_norm_snd_le_splitQuadraticFlow_of_abs_le ha₁ ha₂ <| by
+      simpa using (abs_sub_left_of_mem_uIcc hs').trans (by simpa using hs)
 
 /-- **Passage through a Morse box.** Let `X` be the linear field `z ↦ (-wᵢ zᵢ)ᵢ` in the Morse chart
 `φ`, and let the coordinate cube of radius `ε` lie in the chart. At the exit time
@@ -231,6 +251,27 @@ theorem flow_splitExitTime_of_norm_lt (hX : IsAdaptedPseudoGradient f X) (φ : M
         rcases le_total 1 (ε / ‖z.snd‖) with h | h
         · rw [max_eq_right h, div_mul_cancel₀ _ h0.ne']; linarith
         · rw [max_eq_left h]; linarith
+
+/-- The time-`t` map of the flow, read from the split coordinates of one Morse chart to those of
+another, is smooth at the coordinates of every point of the first chart sent into the second. -/
+theorem contDiffAt_splitCoord_flow (hX : IsAdaptedPseudoGradient f X) {x x' : M}
+    (φ : MorseChart E f x) (φ' : MorseChart E f x') {t : ℝ} {m : M} (hm : m ∈ φ.toChart.source)
+    (htm : hX.flow t m ∈ φ'.toChart.source) :
+    ContDiffAt ℝ ∞ (fun a ↦ φ'.splitCoord (φ'.coord (φ'.toChart
+      (hX.flow t (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm a)))))))
+      (φ.splitCoord (φ.coord (φ.toChart m))) := by
+  have h := ((contMDiffAt_iff_of_mem_maximalAtlas φ.mem_maximalAtlas φ'.mem_maximalAtlas hm
+    htm).1 ((hX.contMDiff_flow_apply t).contMDiffAt)).2.contDiffAt (by simp)
+  simp only [OpenPartialHomeomorph.extend_coe, OpenPartialHomeomorph.extend_coe_symm,
+    modelWithCornersSelf_coe, modelWithCornersSelf_coe_symm, Function.comp_id,
+    Function.id_comp] at h
+  have h' : ContDiffAt ℝ ∞ (φ'.toChart ∘ hX.flow t ∘ φ.toChart.symm)
+      (φ.splitCoordL.symm (φ.splitCoord (φ.coord (φ.toChart m)))) := by
+    simpa using h
+  refine ((φ'.splitCoordL.contDiff.contDiffAt).comp _
+    (h'.comp _ φ.splitCoordL.symm.contDiff.contDiffAt)).congr_of_eventuallyEq
+    (Filter.Eventually.of_forall fun a ↦ ?_)
+  simp
 
 end IsAdaptedPseudoGradient
 
