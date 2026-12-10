@@ -5,82 +5,122 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Connected.Deletion
+public import TauCeti.Topology.Connected.Basic
 public import TauCeti.Analysis.Normed.Module.Ball.Exterior
-public import Mathlib.Topology.Maps.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Topology.MetricSpace.SeparatedBalls
 
 /-!
 # Complements of finitely many embedded closed discs
 
-Inside a preconnected set, deleting finitely many closed discs with pairwise disjoint
-coordinate neighborhoods preserves preconnectedness in real dimension greater than one.
-The coordinates are open embeddings of a finite-dimensional real normed space, and each
-disc is the image of a closed ball. The coordinate neighborhood supplies a collar around
-the entire boundary of the disc; disjointness of these neighborhoods permits successive
-deletions. No differentiability or orientation is needed.
+Inside a preconnected set, deleting finitely many pairwise disjoint closed discs contained
+in its interior preserves preconnectedness in real dimension greater than one. The coordinates
+are open embeddings of a finite-dimensional real normed space, and each disc is the image of
+a closed ball. Their coordinate neighborhoods may overlap: compactness allows each disc to
+be surrounded by a small connected annulus avoiding all the other discs.
+No differentiability or orientation is needed.
 
-The result supplies the connected open regions in which marked points and embedded discs
-can move while the deleted discs stay fixed.
+For an open original region the complement is also open, since the deleted union is closed.
+The connected form starts with a connected set and proves that the complement is nonempty.
+These results supply the open preconnected regions in which configurations can move while
+the deleted discs stay fixed.
 -/
 
 public section
 
 open Set Metric Topology
 
-namespace IsPreconnected
-
 variable {E X ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] [TopologicalSpace X] [T2Space X] [Finite ι]
 
-/-- Deleting finitely many closed discs in disjoint coordinate neighborhoods from a
-preconnected set preserves preconnectedness in real dimension greater than one. -/
-theorem sdiff_iUnion_image_closedBall {U : Set X} (hU : IsPreconnected U)
+/-- Removing finitely many continuous images of closed balls from an open set leaves an
+open set. No disjointness of the images is required. -/
+theorem IsOpen.sdiff_iUnion_image_closedBall {U : Set X} (hU : IsOpen U)
+    {f : ι → E → X} (hf : ∀ i, Continuous (f i)) (c : ι → E) (r : ι → ℝ) :
+    IsOpen (U \ ⋃ i, f i '' closedBall (c i) (r i)) :=
+  hU.sdiff (isClosed_iUnion_of_finite fun i ↦
+    ((isCompact_closedBall (c i) (r i)).image (hf i)).isClosed)
+
+namespace TauCeti
+
+private theorem exists_disc_neighborhood {U : Set X} (hdim : 1 < Module.rank ℝ E)
+    {f : ι → E → X} (hf : ∀ i, IsOpenEmbedding (f i)) (c : ι → E) (r : ι → ℝ)
+    (hdis : Pairwise fun i j ↦ Disjoint (f i '' closedBall (c i) (r i))
+      (f j '' closedBall (c j) (r j)))
+    (hfU : ∀ i, f i '' closedBall (c i) (r i) ⊆ interior U)
+    (i : ι) (hr : 0 ≤ r i) :
+    ∃ V : Set X, IsOpen V ∧ f i '' closedBall (c i) (r i) ⊆ V ∧ V ⊆ U ∧
+      (∀ j, i ≠ j → Disjoint V (f j '' closedBall (c j) (r j))) ∧
+      IsConnected (V \ f i '' closedBall (c i) (r i)) := by
+  let O := interior U \ ⋃ j ≠ i, f j '' closedBall (c j) (r j)
+  have hO : IsOpen O := isOpen_interior.sdiff (isClosed_iUnion_of_finite fun j ↦
+    isClosed_iUnion_of_finite fun _ ↦
+      ((isCompact_closedBall (c j) (r j)).image (hf j).continuous).isClosed)
+  have hDO : f i '' closedBall (c i) (r i) ⊆ O := subset_sdiff.mpr ⟨hfU i,
+    disjoint_iUnion₂_right.mpr fun j hji ↦ hdis hji.symm⟩
+  obtain ⟨R, hR, hRO⟩ := (hO.preimage (hf i).continuous).exists_gt_closedBall_subset
+    (image_subset_iff.mp hDO)
+  have hVO : f i '' ball (c i) R ⊆ O :=
+    (image_mono ball_subset_closedBall).trans (image_subset_iff.mpr hRO)
+  refine ⟨f i '' ball (c i) R, (hf i).isOpenMap _ isOpen_ball,
+    image_mono (closedBall_subset_ball hR),
+    hVO.trans (sdiff_subset.trans interior_subset), ?_, ?_⟩
+  · exact fun j hji ↦ disjoint_iUnion₂_right.mp (subset_sdiff.mp hVO).2 j hji.symm
+  · rw [← image_sdiff (hf i).injective]
+    exact ((isPathConnected_ball_sdiff_closedBall hdim (c i) (hr.trans_lt hR) hR).image
+      (hf i).continuous).isConnected
+
+end TauCeti
+
+/-- Deleting finitely many pairwise disjoint closed discs contained in the interior of a
+preconnected set preserves preconnectedness in real dimension greater than one.
+The coordinate neighborhoods need not be disjoint or contained in the original set. -/
+theorem IsPreconnected.sdiff_iUnion_image_closedBall {U : Set X} (hU : IsPreconnected U)
     (hdim : 1 < Module.rank ℝ E) {f : ι → E → X}
-    (hf : ∀ i, IsOpenEmbedding (f i))
-    (hdis : Pairwise fun i j ↦ Disjoint (range (f i)) (range (f j)))
-    (hfU : ∀ i, range (f i) ⊆ U) (c : ι → E) (r : ι → ℝ) :
+    (hf : ∀ i, IsOpenEmbedding (f i)) (c : ι → E) (r : ι → ℝ)
+    (hdis : Pairwise fun i j ↦ Disjoint (f i '' closedBall (c i) (r i))
+      (f j '' closedBall (c j) (r j)))
+    (hfU : ∀ i, f i '' closedBall (c i) (r i) ⊆ interior U) :
     IsPreconnected (U \ ⋃ i, f i '' closedBall (c i) (r i)) := by
   classical
   let : Fintype ι := Fintype.ofFinite ι
-  have hc (i : ι) : IsPreconnected (range (f i) \ f i '' closedBall (c i) (r i)) := by
-    rw [← image_compl_eq_range_sdiff_image (hf i).injective]
-    exact (TauCeti.isPreconnected_compl_closedBall hdim (c i) (r i)).image _
-      (hf i).continuous.continuousOn
+  let D (i : ι) := f i '' closedBall (c i) (r i)
+  have hD (i : ι) : IsClosed (D i) :=
+    ((isCompact_closedBall (c i) (r i)).image (hf i).continuous).isClosed
+  have hV (i : ι) : ∃ V : Set X, IsOpen V ∧ D i ⊆ V ∧ V ⊆ U ∧
+      (∀ j, i ≠ j → Disjoint V (D j)) ∧ IsPreconnected (V \ D i) := by
+    by_cases hr : 0 ≤ r i
+    · obtain ⟨V, hVo, hDV, hVU, hVdis, hVc⟩ :=
+        TauCeti.exists_disc_neighborhood hdim hf c r hdis hfU i hr
+      exact ⟨V, hVo, hDV, hVU, hVdis, hVc.isPreconnected⟩
+    · refine ⟨∅, isOpen_empty, ?_, empty_subset _, fun _ _ ↦ empty_disjoint _, ?_⟩
+      · simp [D, closedBall_eq_empty.mpr (lt_of_not_ge hr)]
+      · simpa only [empty_sdiff] using (isPreconnected_empty : IsPreconnected (∅ : Set X))
+  choose V hVo hDV hVU hVdis hVc using hV
   simpa only [Finset.mem_univ, iUnion_true] using
-    hU.sdiff_biUnion_of_pairwise_disjoint Finset.univ
-      (fun i _ ↦ ((isCompact_closedBall (c i) (r i)).image (hf i).continuous).isClosed)
-      (fun i _ ↦ (hf i).isOpen_range) (fun i _ ↦ image_subset_range _ _)
-      (fun i _ ↦ hfU i) (hdis.set_pairwise _) (fun i _ ↦ hc i)
+    hU.sdiff_biUnion_of_isPreconnected_sdiff Finset.univ (fun i _ ↦ hD i)
+      (fun i _ ↦ hVo i) (fun i _ ↦ hDV i) (fun i _ ↦ hVU i)
+      (fun i _ j _ hij ↦ hVdis i j hij) (fun i _ ↦ hVc i)
 
-end IsPreconnected
-
-namespace IsConnected
-
-variable {E X ι : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [FiniteDimensional ℝ E] [TopologicalSpace X] [T2Space X] [Finite ι]
-
-/-- The complement of finitely many closed discs with disjoint coordinate neighborhoods in
-a connected set is connected, and in particular is nonempty. -/
-theorem sdiff_iUnion_image_closedBall {U : Set X} (hU : IsConnected U)
+/-- In real dimension greater than one, deleting finitely many pairwise disjoint closed
+discs contained in the interior of a connected set leaves a connected, nonempty set. -/
+theorem IsConnected.sdiff_iUnion_image_closedBall {U : Set X} (hU : IsConnected U)
     (hdim : 1 < Module.rank ℝ E) {f : ι → E → X}
-    (hf : ∀ i, IsOpenEmbedding (f i))
-    (hdis : Pairwise fun i j ↦ Disjoint (range (f i)) (range (f j)))
-    (hfU : ∀ i, range (f i) ⊆ U) (c : ι → E) (r : ι → ℝ) :
+    (hf : ∀ i, IsOpenEmbedding (f i)) (c : ι → E) (r : ι → ℝ)
+    (hdis : Pairwise fun i j ↦ Disjoint (f i '' closedBall (c i) (r i))
+      (f j '' closedBall (c j) (r j)))
+    (hfU : ∀ i, f i '' closedBall (c i) (r i) ⊆ interior U) :
     IsConnected (U \ ⋃ i, f i '' closedBall (c i) (r i)) := by
-  refine ⟨?_, hU.isPreconnected.sdiff_iUnion_image_closedBall hdim hf hdis hfU c r⟩
+  refine ⟨?_, hU.isPreconnected.sdiff_iUnion_image_closedBall hdim hf c r hdis hfU⟩
   obtain ⟨x, hx⟩ := hU.nonempty
   by_cases hxD : x ∈ ⋃ i, f i '' closedBall (c i) (r i)
-  · obtain ⟨i, -⟩ := mem_iUnion.mp hxD
-    obtain ⟨z, hz⟩ :=
-      (TauCeti.isPathConnected_compl_closedBall hdim (c i) (r i)).isConnected.nonempty
-    refine ⟨f i z, hfU i (mem_range_self _), ?_⟩
-    simp only [mem_iUnion, mem_image, not_exists]
-    rintro j w ⟨hw, hwij⟩
-    by_cases hij : i = j
+  · obtain ⟨i, z, hz, -⟩ := mem_iUnion.mp hxD
+    obtain ⟨V, -, -, hVU, hVdis, hVc⟩ :=
+      TauCeti.exists_disc_neighborhood hdim hf c r hdis hfU i (nonneg_of_mem_closedBall hz)
+    apply hVc.nonempty.mono
+    refine subset_sdiff.mpr ⟨sdiff_subset.trans hVU, disjoint_iUnion_right.mpr fun j ↦ ?_⟩
+    by_cases hji : j = i
     · subst j
-      exact hz ((hf i).injective hwij ▸ hw)
-    · exact Set.disjoint_left.mp (hdis hij) (mem_range_self _) ⟨w, hwij⟩
+      exact disjoint_sdiff_self_left
+    · exact (hVdis j (Ne.symm hji)).mono_left sdiff_subset
   · exact ⟨x, hx, hxD⟩
-
-end IsConnected

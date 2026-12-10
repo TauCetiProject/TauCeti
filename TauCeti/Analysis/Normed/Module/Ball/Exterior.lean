@@ -33,6 +33,7 @@ coincide. This uniqueness result and the corresponding filled-hull alternative a
 
 ## Main results
 
+* `TauCeti.isPathConnected_ball_sdiff_closedBall` — an open annulus is path-connected.
 * `TauCeti.isPathConnected_compl_closedBall` — the exterior of a closed ball is path-connected in
   a real normed space of dimension at least two, and so preconnected
   (`TauCeti.isPreconnected_compl_closedBall`).
@@ -56,6 +57,27 @@ namespace TauCeti
 open Metric Set
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- An open annulus is path-connected in a real normed space of dimension greater than one
+when its outer radius is positive and strictly greater than its inner radius. -/
+theorem isPathConnected_ball_sdiff_closedBall (h : 1 < Module.rank ℝ E) (x : E)
+    {r R : ℝ} (hR : 0 < R) (hrR : r < R) :
+    IsPathConnected (ball x R \ closedBall x r) := by
+  rcases lt_or_ge r 0 with hr | hr
+  · simpa only [closedBall_eq_empty.mpr hr, sdiff_empty] using
+      (isPathConnected_ball hR : IsPathConnected (ball x R))
+  have hIoo : IsPathConnected (Ioo r R) := (convex_Ioo r R).isPathConnected (nonempty_Ioo.mpr hrR)
+  convert ((isPathConnected_sphere h 0 zero_le_one).prod hIoo).image
+    (f := fun p : E × ℝ ↦ x + p.2 • p.1) (by fun_prop) using 1
+  ext w
+  simp only [mem_sdiff, mem_ball, mem_closedBall, dist_eq_norm, not_le, mem_image, mem_prod,
+    mem_sphere_zero_iff_norm, mem_Ioo, Prod.exists]
+  refine ⟨fun hw ↦ ?_, ?_⟩
+  · have hw' : w - x ≠ 0 := norm_pos_iff.mp (hr.trans_lt hw.2)
+    exact ⟨‖w - x‖⁻¹ • (w - x), ‖w - x‖, ⟨by simp [norm_smul, hw'], hw.2, hw.1⟩,
+      by simp [smul_smul, hw']⟩
+  · rintro ⟨u, t, ⟨hu, ht⟩, rfl⟩
+    simpa [norm_smul, hu, abs_of_nonneg (hr.trans ht.1.le)] using And.intro ht.2 ht.1
 
 /-- **The exterior of a closed ball is path-connected** in a real normed space of dimension at
 least two. -/
