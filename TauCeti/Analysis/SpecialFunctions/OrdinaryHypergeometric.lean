@@ -81,6 +81,13 @@ transformations, are proved.
 ## References
 
 * NIST Digital Library of Mathematical Functions, §15.2 and equation 15.10.1.
+
+The coefficient and series lemmas `ordinaryHypergeometricCoefficient_one_add_one` and
+`hasSum_ordinaryHypergeometric_one_add_one` adapt the coefficient computations in B. Braams's
+`lean-DLMF`, `DLMF/Hypergeometric/Basic/SpecialValues.lean`
+(<https://github.com/bjbraams/lean-DLMF>), from `log_one_add_eq_ordinaryHypergeometric` and
+`arctan_eq_ordinaryHypergeometric`. The two computations are merged into one coefficient lemma
+for `₂F₁(a, 1; a + 1; ·)`.
 -/
 
 public section
