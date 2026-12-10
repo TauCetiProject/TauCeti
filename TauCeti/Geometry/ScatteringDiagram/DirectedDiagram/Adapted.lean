@@ -98,7 +98,7 @@ theorem mem_levelSupport_iff_of_mem_intrinsicInterior_adaptedComplex (k : ℕ)
 
 /-- Every active support through a relative interior point of an adapted wall
 has the wall's affine span. -/
-theorem affineSpan_eq_of_mem_intrinsicInterior_adaptedWall {k : ℕ}
+theorem affineSpan_eq_of_mem_intrinsicInterior_adaptedComplex_walls {k : ℕ}
     {Q : Set V} (hQ : Q ∈ (D.adaptedComplex k).walls) {x : V}
     (hx : x ∈ intrinsicInterior ℝ Q) {j : D.active k} (hj : x ∈ D.levelSupport k j) :
     affineSpan ℝ Q = affineSpan ℝ (D.levelSupport k j) := by
@@ -109,7 +109,7 @@ theorem affineSpan_eq_of_mem_intrinsicInterior_adaptedWall {k : ℕ}
 
 /-- The interior of an adapted wall, relative to its affine span, misses the
 singular support of the active family. -/
-theorem notMem_singularSupport_of_mem_intrinsicInterior_adaptedWall {k : ℕ}
+theorem notMem_singularSupport_of_mem_intrinsicInterior_adaptedComplex_walls {k : ℕ}
     {Q : Set V} (hQ : Q ∈ (D.adaptedComplex k).walls) {x : V}
     (hx : x ∈ intrinsicInterior ℝ Q) : x ∉ singularSupport (D.levelSupport k) := by
   have hcover := singularSupport_subset_of_wall_cover
@@ -123,7 +123,7 @@ theorem notMem_singularSupport_of_mem_intrinsicInterior_adaptedWall {k : ℕ}
 /-- A sufficiently short segment centered in an adapted wall's relative interior
 is admissible in the active family when its direction is transverse to that wall.
 It crosses exactly the supports containing the wall cell, all at the midpoint. -/
-theorem eventually_exists_crossings_midpoint_of_mem_intrinsicInterior_adaptedWall
+theorem eventually_exists_crossings_midpoint_of_mem_intrinsicInterior_adaptedComplex_walls
     {k : ℕ} {Q : Set V}
     (hQ : Q ∈ (D.adaptedComplex k).walls) {x v : V} (hx : x ∈ intrinsicInterior ℝ Q)
     (hv : v ∉ (affineSpan ℝ Q).direction) :
@@ -133,10 +133,10 @@ theorem eventually_exists_crossings_midpoint_of_mem_intrinsicInterior_adaptedWal
           ∀ j t, (j, t) ∈ WallComplement.crossings y z ↔
             Q ⊆ D.levelSupport k j ∧ t = (1 / 2 : ℝ) := by
   let := h.finiteDimensional
-  have hreg := D.notMem_singularSupport_of_mem_intrinsicInterior_adaptedWall hQ hx
+  have hreg := D.notMem_singularSupport_of_mem_intrinsicInterior_adaptedComplex_walls hQ hx
   have htrans (j : D.active k) (hj : x ∈ D.levelSupport k j) :
       v ∉ (affineSpan ℝ (D.levelSupport k j)).direction :=
-    D.affineSpan_eq_of_mem_intrinsicInterior_adaptedWall hQ hx hj ▸ hv
+    D.affineSpan_eq_of_mem_intrinsicInterior_adaptedComplex_walls hQ hx hj ▸ hv
   filter_upwards [WallComplement.eventually_exists_crossings_midpoint
     (fun j : D.active k => (D.wall j).isConvexPolyhedron.isClosed) hreg htrans] with a ha
   obtain ⟨y, z, e, hy, hz, hcross⟩ := ha
