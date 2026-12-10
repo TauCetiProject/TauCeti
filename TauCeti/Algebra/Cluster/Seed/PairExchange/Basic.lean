@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Cluster.Seed.Laurent
+public import TauCeti.Algebra.Cluster.Seed.Laurent.Basic
 public import TauCeti.Algebra.Cluster.Seed.Gauge
 public import TauCeti.Algebra.Cluster.Seed.Opposite
 

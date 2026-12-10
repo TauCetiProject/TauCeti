@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Cluster.BasedChart.Expansion
 public import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
-public import TauCeti.Algebra.Cluster.Seed.LaurentChart
+public import TauCeti.Algebra.Cluster.Seed.Laurent.Chart
 public import TauCeti.Algebra.MvPolynomial.Laurent.Partial
 
 /-!
@@ -210,6 +210,7 @@ theorem laurentChartExpansion_monomial (a : I →₀ ℤ)
   (s.laurentChartExpansion_eq_iff S).2 (by simp)
 
 /-- The classical expansion of an initial coordinate is the corresponding Laurent variable. -/
+@[simp high]
 theorem laurentChartExpansion_coordinate (i : I) :
     s.laurentChartExpansion S
       ⟨(s.chart.monomial (Finsupp.single i 1) : B), s.coordinate_mem_chartAlgebra S i⟩ =

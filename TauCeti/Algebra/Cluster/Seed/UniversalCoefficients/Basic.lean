@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Cluster.ExchangeData.UniversalCoefficients
 public import TauCeti.Algebra.Cluster.Seed.Mutation
-public import TauCeti.Algebra.Cluster.Seed.LaurentChart
+public import TauCeti.Algebra.Cluster.Seed.Laurent.Chart
 public import Mathlib.RingTheory.Localization.FractionRing
 
 /-!
