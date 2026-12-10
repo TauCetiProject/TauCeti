@@ -46,7 +46,9 @@ action `T ↦ T ∘ Pᵗ` of `P` on distributional sections
 (`ContinuousLinearMap.extendBundleDistributionCLM`) extends `P` from smooth sections
 (`TauCeti.BundleTest.extendBundleDistributionCLM_sectionPseudodifferentialCLM_ofSection`), and it
 is compatible with composition
-(`TauCeti.BundleTest.extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp`). The Schwartz
+(`TauCeti.BundleTest.extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp`) and with
+differences of operators of any orders
+(`TauCeti.BundleTest.extendBundleDistributionCLM_sectionPseudodifferentialCLM_sub`). The Schwartz
 kernel of `Pᵗ` is the Schwartz kernel of `P` with its two variables swapped
 (`TauCeti.BundleTest.sectionSchwartzKernel_densityTranspose_sectionPseudodifferentialCLM`).
 
@@ -464,6 +466,54 @@ theorem extendBundleDistributionCLM_sectionPseudodifferentialCLM_comp
   exact ContinuousLinearMap.extendBundleDistributionCLM_comp
     ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hR⟩
     ⟨_, isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP⟩
+
+/-- **The action on distributional sections of a difference** of classical pseudodifferential
+operators `P, P' : Γ(E) → Γ(F)`, of any orders, is the difference of their actions. -/
+theorem extendBundleDistributionCLM_sectionPseudodifferentialCLM_sub {m' m'' : ℝ}
+    {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m')
+    (hPP' : P - P' ∈ sectionClassicalPseudodifferentialOperators m'') :
+    (sectionPseudodifferentialCLM (P - P') hPP').extendBundleDistributionCLM =
+      (sectionPseudodifferentialCLM P hP).extendBundleDistributionCLM -
+        (sectionPseudodifferentialCLM P' hP').extendBundleDistributionCLM := by
+  have hsub : sectionPseudodifferentialCLM (P - P') hPP' =
+      sectionPseudodifferentialCLM P hP - sectionPseudodifferentialCLM P' hP' := by
+    ext
+    simp
+  have h : (sectionPseudodifferentialCLM (P - P') hPP').densityTranspose =
+      (sectionPseudodifferentialCLM P hP).densityTranspose -
+        (sectionPseudodifferentialCLM P' hP').densityTranspose := by
+    refine ((eq_densityTranspose_sectionPseudodifferentialCLM_iff hPP').2 fun φ t ↦ ?_).symm
+    have hl : (fun x ↦ ((sectionPseudodifferentialCLM P hP).densityTranspose -
+        (sectionPseudodifferentialCLM P' hP').densityTranspose) φ x (t x) :
+          RoughDensity 𝓘(ℝ, CoordinateSpace n) M (Module.finrank ℝ (CoordinateSpace n))) =
+        (fun x ↦ (sectionPseudodifferentialCLM P hP).densityTranspose φ x (t x)) -
+          fun x ↦ (sectionPseudodifferentialCLM P' hP').densityTranspose φ x (t x) := by
+      funext x
+      rw [_root_.sub_apply, BundleTest.sub_apply, _root_.sub_apply]
+      rfl
+    have hr : (fun x ↦ φ x (sectionPseudodifferentialCLM (P - P') hPP' t x) :
+          RoughDensity 𝓘(ℝ, CoordinateSpace n) M (Module.finrank ℝ (CoordinateSpace n))) =
+        (fun x ↦ φ x (sectionPseudodifferentialCLM P hP t x)) -
+          fun x ↦ φ x (sectionPseudodifferentialCLM P' hP' t x) := by
+      rw [hsub]
+      funext x
+      rw [_root_.sub_apply, BundleTest.sub_apply, map_sub]
+      rfl
+    -- The pairings of dual-density tests with bundle tests are integrable, so the defining
+    -- identity of the density transpose is additive.
+    have ht := t.contMDiff.continuous.locallyIntegrableSection 𝓘(ℝ, CoordinateSpace n)
+    have hPt := (sectionPseudodifferentialCLM P hP t).contMDiff.continuous
+      |>.locallyIntegrableSection 𝓘(ℝ, CoordinateSpace n)
+    have hP't := (sectionPseudodifferentialCLM P' hP' t).contMDiff.continuous
+      |>.locallyIntegrableSection 𝓘(ℝ, CoordinateSpace n)
+    rw [hl, hr, integralDensity_sub (ht.integrableDensity _) (ht.integrableDensity _),
+      integralDensity_sub (hPt.integrableDensity φ) (hP't.integrableDensity φ),
+      integralDensity_densityTranspose_sectionPseudodifferentialCLM_apply,
+      integralDensity_densityTranspose_sectionPseudodifferentialCLM_apply]
+  ext T φ
+  simp [h]
 
 /-- **The kernel of the density transpose is the transposed kernel.** On a σ-compact manifold of
 positive dimension, the Schwartz kernel of the density transpose `Pᵗ` of a classical
