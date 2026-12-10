@@ -90,6 +90,16 @@ theorem generatorBicategory_whiskerRight {f f' : a ⟶ b} (η : f ⟶ f') (g : b
   erw [compFunctor_map_hom]
   rfl
 
+/-- The represented composition bifunctor acts by horizontal composition of 2-cells
+in the generator bicategory. -/
+theorem generatorBicategory_compFunctor_map {f f' : a ⟶ b} {g g' : b ⟶ c}
+    (η : f ⟶ f') (θ : g ⟶ g') :
+    (R.compFunctor a.obj b.obj c.obj).map (Prod.mkHom η θ) = η ▷ g ≫ f' ◁ θ := by
+  rw [generatorBicategory_whiskerRight, generatorBicategory_whiskerLeft]
+  erw [← Functor.map_comp]
+  congr 1
+  exact Prod.hom_ext (Category.comp_id _).symm (Category.id_comp _).symm
+
 /-- Mapping a left-whiskered isomorphism of generators into horizontal globular paths conjugates
 left-whiskered path pasting by the chosen binary comparisons. -/
 theorem singletonFunctor_mapIso_whiskerLeftIso {a b c : O} (f : @Quiver.Hom O H a b)
