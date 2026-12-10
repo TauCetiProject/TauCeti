@@ -10,18 +10,23 @@ public import TauCeti.RingTheory.GradedAlgebra.Generators
 
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.LinearAlgebra.Basis.SMul
+import TauCeti.Algebra.Group.AddChar.Basic
 import TauCeti.Algebra.Star.BigOperators
 import TauCeti.Algebra.Star.Free
-import TauCeti.Data.List.OfFn
 import TauCeti.LinearAlgebra.FreeAlgebra
 
 /-!
 # Braided reversal on Lusztig's half
 
-The antipode formula on a word reverses its order, negates each letter, and multiplies by
-the product of the braiding units over pairs of positions. For a symmetric braiding, its
-adjoint identity pairs the reversed element using the inverse braiding. This shows directly
-that the formula preserves the radical and defines a linear equivalence of the half algebra.
+The signed braided reversal reverses a word, negates each letter, and multiplies by the
+product of the braiding units over pairs of positions. For a symmetric braiding, the reversal
+preserves the radical in both directions and descends to a linear equivalence of the half
+algebra. An adjoint identity relates the reversal to the pairing for the inverse braiding.
+
+The descended reversal `S` preserves each homogeneous word span. For homogeneous `x` and
+`y` of degrees `m` and `n` and a compatible bicharacter `ψ`, it satisfies
+`S (x * y) = ψ m n • (S y * S x)`. The convolution identities for the braided antipode remain
+to be proved.
 
 For the braided antimultiplicative rule in a tensor algebra, see M. Graña and I. Heckenberger,
 *On a factorization of graded Hopf algebras using Lyndon words*, Remark 3.10.
@@ -164,8 +169,7 @@ theorem freePairing_inv_freeHalfBraidedReverse (x y : FreeAlgebra R I) :
   simp [halfWordBraidWeight, star_list_prod, List.map_reverse, Function.comp_def]
 
 include hχ in
-/-- An element is in the radical exactly when its free braided reversal is in the radical.
-This uses equality of the radicals for the two inverse braidings. -/
+/-- An element is in the radical exactly when its free braided reversal is in the radical. -/
 theorem freeHalfBraidedReverse_mem_halfRadical_iff {x : FreeAlgebra R I} :
     freeHalfBraidedReverse χ x ∈ halfRadical χ₊ ↔ x ∈ halfRadical χ₊ := by
   have hrad := halfRadical_inv χ hχ
@@ -184,9 +188,10 @@ private theorem halfIdeal_map_reversal :
   simpa only [Submodule.restrictScalars_mem, mem_halfIdeal] using
     (freeHalfBraidedReverse_mem_halfRadical_iff χ hχ (x := y)).symm
 
-/-- The signed braided reversal on the radical quotient. This is the word formula for the
-braided antipode, and it is invertible for every symmetric matrix of braiding units. -/
+/-- The signed braided reversal on the radical quotient, as a linear equivalence for every
+symmetric matrix of braiding units. -/
 def halfBraidedReverse : H ≃ₗ[R] H :=
+  -- The quotient by the restricted-scalars ideal is definitionally the half algebra.
   let J := (halfIdeal χ₊ symm₊).restrictScalars R
   Submodule.Quotient.equiv J J (freeHalfBraidedReverse χ) (halfIdeal_map_reversal χ hχ)
 
@@ -196,6 +201,7 @@ theorem halfBraidedReverse_halfMk (x : FreeAlgebra R I) :
     halfBraidedReverse χ hχ (halfMk χ₊ symm₊ x) =
       halfMk χ₊ symm₊ (freeHalfBraidedReverse χ x) := by
   simp only [halfMk_def, Ideal.Quotient.mkₐ_eq_mk, halfBraidedReverse]
+  -- The ideal quotient constructor is definitionally the restricted submodule's constructor.
   rfl
 
 /-- Braided reversal fixes the unit of the half algebra. -/
@@ -245,17 +251,8 @@ private theorem bicharacter_word_degrees
     ψ (u.map deg).sum (v.map deg).sum =
       ∏ i : Fin u.length, ∏ j : Fin v.length, (χ u[(i : ℕ)] v[(j : ℕ)] : R) := by
   rw [← List.ofFn_getElem_eq_map u deg, List.sum_ofFn,
-    ← List.ofFn_getElem_eq_map v deg, List.sum_ofFn]
-  have hleft := congrArg (fun f : Additive (AddChar Γ R) =>
-    f.toMul (∑ j : Fin v.length, deg v[(j : ℕ)]))
-    (map_sum ψ.toAddMonoidHom (fun i : Fin u.length => deg u[(i : ℕ)]) univ)
-  simp only [AddChar.toAddMonoidHom_apply, toMul_sum, toMul_ofMul,
-    prod_apply] at hleft
-  rw [hleft]
-  refine Finset.prod_congr rfl fun i _ => ?_
-  simpa only [AddChar.toAddMonoidHom_apply, toMul_sum, toMul_ofMul, hψ] using
-    congrArg Additive.toMul (map_sum (ψ (deg u[(i : ℕ)])).toAddMonoidHom
-      (fun j : Fin v.length => deg v[(j : ℕ)]) univ)
+    ← List.ofFn_getElem_eq_map v deg, List.sum_ofFn, ψ.map_sum_apply_sum_eq_prod]
+  simp only [hψ]
 
 /-- On homogeneous products the braided reversal is antimultiplicative with the braiding
 coefficient of the two degrees. The components are specified as homogeneous word spans. -/
