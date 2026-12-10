@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Sliding.Basic
 import TauCeti.CategoryTheory.Bicategory.Adjunction.Mate
-import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 
 /-!
 # Naturality and compatibilities of sliding bijections
@@ -464,18 +463,10 @@ theorem slideCompanions_id {a b : D} (m n : Loose a b) (α : Globular m n) :
     slideCompanions (Companion.id a) (Companion.id b) m n α =
       Globular.comp (rightUnitor m) (Globular.comp α (leftUnitorInv n)) := by
   refine (slideCompanions_eq_iff (Companion.id a) (Companion.id b) m n _ _).mpr ?_
-  have hbicat : ∀ {a' b' : LooseBicat D} {m' n' : a' ⟶ b'} (α' : m' ⟶ n'),
-      (((ρ_ m').inv ≫ 𝟙 (m' ≫ 𝟙 b')) ≫ ((ρ_ m').hom ≫ α' ≫ (λ_ n').inv)) ≫
-          (𝟙 (𝟙 a' ≫ n') ≫ (λ_ n').hom) =
-        α' := by
-    intro _ _ _ _ _
-    bicategory
-  have h := hbicat (a' := ⟨a⟩) (b' := ⟨b⟩) (m' := m) (n' := n) α
-  simp only [LooseBicat.hom_id_def, LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom,
-    LooseBicat.leftUnitor_inv, LooseBicat.rightUnitor_hom, LooseBicat.rightUnitor_inv] at h
   simp only [Companion.id_loose, Companion.id_unit, Companion.id_counit, hcomp_cellId,
-    Globular.comp_def]
-  exact h
+    PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.id_vcomp, Globular.comp_def]
+  rw [← globular_vcomp_vcomp (rightUnitorInv m), rightUnitorInv_vcomp, id_vcomp,
+    vcomp_vcomp_globular α, leftUnitorInv_vcomp, vcomp_id]
 
 /-- For an identity companion and an identity conjoint, `slideRestrict` on a globular cell acts
 by inverse unitors. -/
@@ -483,18 +474,11 @@ theorem slideRestrict_id {a b : D} (m n : Loose a b) (α : Globular m n) :
     slideRestrict (Companion.id a) (Conjoint.id b) m n α =
       Globular.comp α (Globular.comp (leftUnitorInv n) (rightUnitorInv (looseId a ⊙ n))) := by
   refine (slideRestrict_eq_iff (Companion.id a) (Conjoint.id b) m n _ _).mpr ?_
-  have hbicat : ∀ {a' b' : LooseBicat D} {m' n' : a' ⟶ b'} (α' : m' ⟶ n'),
-      (α' ≫ (λ_ n').inv ≫ (ρ_ (𝟙 a' ≫ n')).inv) ≫
-          ((𝟙 ((𝟙 a' ≫ n') ≫ 𝟙 b') ≫ (ρ_ (𝟙 a' ≫ n')).hom) ≫ (λ_ n').hom) =
-        α' := by
-    intro _ _ _ _ _
-    bicategory
-  have h := hbicat (a' := ⟨a⟩) (b' := ⟨b⟩) (m' := m) (n' := n) α
-  simp only [LooseBicat.hom_id_def, LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom,
-    LooseBicat.leftUnitor_inv, LooseBicat.rightUnitor_hom, LooseBicat.rightUnitor_inv] at h
   simp only [Companion.id_loose, Conjoint.id_loose, Companion.id_counit, Conjoint.id_counit,
-    hcomp_cellId, Globular.comp_def]
-  exact h
+    hcomp_cellId, PseudoDoubleCategory.id_vcomp, Globular.comp_def]
+  rw [globular_vcomp_vcomp α, globular_vcomp_vcomp (leftUnitorInv n),
+    ← globular_vcomp_vcomp (rightUnitorInv (looseId a ⊙ n)), rightUnitorInv_vcomp,
+    id_vcomp, leftUnitorInv_vcomp, vcomp_id]
 
 /-- For an identity conjoint and an identity companion, `slideExtend` on a globular cell acts
 by unitors. -/
@@ -502,36 +486,21 @@ theorem slideExtend_id {a b : D} (m n : Loose a b) (α : Globular m n) :
     slideExtend (Conjoint.id a) (Companion.id b) m n α =
       Globular.comp (Globular.comp (rightUnitor (looseId a ⊙ m)) (leftUnitor m)) α := by
   refine (slideExtend_eq_iff (Conjoint.id a) (Companion.id b) m n _ _).mpr ?_
-  have hbicat : ∀ {a' b' : LooseBicat D} {m' n' : a' ⟶ b'} (α' : m' ⟶ n'),
-      (((λ_ m').inv ≫ (ρ_ (𝟙 a' ≫ m')).inv) ≫ 𝟙 ((𝟙 a' ≫ m') ≫ 𝟙 b')) ≫
-          ((ρ_ (𝟙 a' ≫ m')).hom ≫ (λ_ m').hom) ≫ α' =
-        α' := by
-    intro _ _ _ _ _
-    bicategory
-  have h := hbicat (a' := ⟨a⟩) (b' := ⟨b⟩) (m' := m) (n' := n) α
-  simp only [LooseBicat.hom_id_def, LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom,
-    LooseBicat.leftUnitor_inv, LooseBicat.rightUnitor_hom, LooseBicat.rightUnitor_inv] at h
   simp only [Conjoint.id_loose, Companion.id_loose, Conjoint.id_unit, Companion.id_unit,
-    hcomp_cellId, Globular.comp_def]
-  exact h
+    hcomp_cellId, PseudoDoubleCategory.vcomp_id, Globular.comp_def]
+  rw [← vcomp_vcomp_globular (γ := α), globular_vcomp_vcomp (leftUnitorInv m),
+    ← globular_vcomp_vcomp (rightUnitorInv (looseId a ⊙ m)), rightUnitorInv_vcomp,
+    id_vcomp, leftUnitorInv_vcomp, id_vcomp]
 
 /-- For identity conjoints, `slideConjoints` on a globular cell acts by unitors. -/
 theorem slideConjoints_id {a b : D} (m n : Loose a b) (α : Globular m n) :
     slideConjoints (Conjoint.id a) (Conjoint.id b) m n α =
       Globular.comp (leftUnitor m) (Globular.comp α (rightUnitorInv n)) := by
   refine (slideConjoints_eq_iff (Conjoint.id a) (Conjoint.id b) m n _ _).mpr ?_
-  have hbicat : ∀ {a' b' : LooseBicat D} {m' n' : a' ⟶ b'} (α' : m' ⟶ n'),
-      (((λ_ m').inv ≫ 𝟙 (𝟙 a' ≫ m')) ≫ ((λ_ m').hom ≫ α' ≫ (ρ_ n').inv)) ≫
-          (𝟙 (n' ≫ 𝟙 b') ≫ (ρ_ n').hom) =
-        α' := by
-    intro _ _ _ _ _
-    bicategory
-  have h := hbicat (a' := ⟨a⟩) (b' := ⟨b⟩) (m' := m) (n' := n) α
-  simp only [LooseBicat.hom_id_def, LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom,
-    LooseBicat.leftUnitor_inv, LooseBicat.rightUnitor_hom, LooseBicat.rightUnitor_inv] at h
   simp only [Conjoint.id_loose, Conjoint.id_unit, Conjoint.id_counit, hcomp_cellId,
-    Globular.comp_def]
-  exact h
+    PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.id_vcomp, Globular.comp_def]
+  rw [← globular_vcomp_vcomp (leftUnitorInv m), leftUnitorInv_vcomp, id_vcomp,
+    vcomp_vcomp_globular α, rightUnitorInv_vcomp, vcomp_id]
 
 /-- Under `slideCompanions`, the unit cell `unitCell f` corresponds to the unitor isomorphism
 `looseId a ⊙ F.loose ≅ F.loose ⊙ looseId c`. -/

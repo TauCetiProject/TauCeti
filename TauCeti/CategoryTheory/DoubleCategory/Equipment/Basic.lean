@@ -339,6 +339,22 @@ theorem Extension.ofConjointCompanion_desc {a b c d c' d' : D} {f : a ⟶ c} {g 
     Quiver.Hom.unop_op, unop_op] at h
   exact h
 
+/-- The descent of `Extension.ofConjointCompanion` is the tight-opposite lift of
+`Restriction.ofCompanionConjoint`. -/
+theorem Extension.ofConjointCompanion_desc_eq_unop_lift {a b c d c' d' : D}
+    {f : a ⟶ c} {g : b ⟶ d} (F : Conjoint f) (m : Loose a b) (G : Companion g)
+    {p : Loose c' d'} {h : c ⟶ c'} {k : d ⟶ d'} {f' : a ⟶ c'} {g' : b ⟶ d'}
+    (θ : Cell m p f' g') (hf : f ≫ h = f') (hg : g ≫ k = g')
+    (hf' : h.op ≫ f.op = f'.op := congrArg Quiver.Hom.op hf)
+    (hg' : k.op ≫ g.op = g'.op := congrArg Quiver.Hom.op hg) :
+    (Extension.ofConjointCompanion F m G).desc θ hf hg =
+      ((Restriction.ofCompanionConjoint ((Companion.tightOpEquivConjoint f).symm F)
+        (TightOp.opLoose m) ((Conjoint.tightOpEquivCompanion g).symm G)).lift
+          (TightOp.opCell θ) hf' hg').unop := by
+  have hθ : TightOp.opCell θ = TightOp.Cell.op θ := TightOp.cell_ext (TightOp.unop_opCell θ)
+  rw [hθ]
+  exact Restriction.tightOpEquivExtension_desc _ θ hf hg
+
 /-- The opcartesian cell of `Extension.ofConjointCompanion` as the tight composite of the
 `ofConjointLeft` and `ofCompanionRight` cells. -/
 theorem Extension.ofConjointCompanion_cell {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
