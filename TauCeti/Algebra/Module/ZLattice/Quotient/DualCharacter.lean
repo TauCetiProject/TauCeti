@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.BilinearForm.DualLattice
 public import TauCeti.Algebra.Group.AddChar.Quotient
 public import Mathlib.Analysis.Complex.Circle
+import TauCeti.Algebra.Module.Lattice
 import TauCeti.Algebra.Module.ZLattice.AddChar
 import TauCeti.Algebra.Module.ZLattice.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Circle.Basic
@@ -45,8 +46,8 @@ private noncomputable def dualAddChar (x : B.dualSubmodule M) :
   AddChar.quotientLift
     (Real.fourierChar.compAddMonoidHom ((B x).toAddMonoidHom.comp L.subtype.toAddMonoidHom))
     _ fun y hy ↦ by
-      simp only [Submodule.mem_toAddSubgroup, Submodule.submoduleOf, Submodule.mem_comap,
-        Submodule.subtype_apply] at hy
+      rw [Submodule.toAddSubgroup_submoduleOf, AddSubgroup.mem_addSubgroupOf,
+        Submodule.mem_toAddSubgroup] at hy
       exact TauCeti.fourierChar_eq_one_iff_mem_one.mpr (B.mem_dualSubmodule.mp x.property y hy)
 
 @[simp]
@@ -75,8 +76,8 @@ noncomputable def dualQuotientAddChar (M L : Submodule ℤ V) :
       apply AddChar.ext
       intro q
       obtain ⟨y, rfl⟩ := QuotientAddGroup.mk_surjective q
-      simp only [Submodule.mem_toAddSubgroup, Submodule.submoduleOf, Submodule.mem_comap,
-        Submodule.subtype_apply] at hx
+      rw [Submodule.toAddSubgroup_submoduleOf, AddSubgroup.mem_addSubgroupOf,
+        Submodule.mem_toAddSubgroup] at hx
       exact (dualAddChar_mk B x y).trans
         (TauCeti.fourierChar_eq_one_iff_mem_one.mpr (B.mem_dualSubmodule.mp hx y y.property)))
 
@@ -95,8 +96,8 @@ theorem dualQuotientAddChar_injective (M L : Submodule ℤ V) :
   refine eq_bot_iff.mpr fun q hq ↦ ?_
   obtain ⟨x, rfl⟩ := QuotientAddGroup.mk_surjective q
   apply (QuotientAddGroup.eq_zero_iff x).mpr
-  simp only [Submodule.mem_toAddSubgroup, Submodule.submoduleOf, Submodule.mem_comap,
-    Submodule.subtype_apply]
+  rw [Submodule.toAddSubgroup_submoduleOf, AddSubgroup.mem_addSubgroupOf,
+    Submodule.mem_toAddSubgroup]
   refine B.mem_dualSubmodule.mpr fun y hy ↦ ?_
   have he := congr($(AddMonoidHom.mem_ker.mp hq) (QuotientAddGroup.mk (⟨y, hy⟩ : L)))
   rwa [dualQuotientAddChar_mk_mk, AddChar.zero_apply, TauCeti.fourierChar_eq_one_iff_mem_one] at he
@@ -135,8 +136,9 @@ theorem dualQuotientAddChar_surjective (hML : M ≤ L) (hB : B.Nondegenerate) :
   have hx : x ∈ B.dualSubmodule M := B.mem_dualSubmodule.mpr fun m hm ↦ by
     have he := hval ⟨m, hML hm⟩
     have hm' : (⟨m, hML hm⟩ : L) ∈ (M.submoduleOf L).toAddSubgroup := by
-      simpa only [Submodule.mem_toAddSubgroup, Submodule.submoduleOf, Submodule.mem_comap,
-        Submodule.subtype_apply] using hm
+      rw [Submodule.toAddSubgroup_submoduleOf, AddSubgroup.mem_addSubgroupOf,
+        Submodule.mem_toAddSubgroup]
+      exact hm
     rw [(QuotientAddGroup.eq_zero_iff _).mpr hm', AddChar.map_zero_eq_one] at he
     exact TauCeti.fourierChar_eq_one_iff_mem_one.mp he.symm
   refine ⟨QuotientAddGroup.mk (⟨x, hx⟩ : B.dualSubmodule M), ?_⟩
