@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Wave.Semilinear.EnergySolution
+public import TauCeti.Analysis.PDE.Semilinear.PowerNonlinearity.Basic
 public import TauCeti.Analysis.InnerProductSpace.NormPow
-import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # Estimates for the power nonlinearity
@@ -17,7 +19,8 @@ semilinear wave equations and nonlinear Schrödinger equations (with `p = α + 1
 For `p ≥ 1` we prove continuous real differentiability, compute the derivative and establish
 the pointwise estimate
 `|N(z) - N(w)| ≤ |μ| p max(|z|, |w|)^{p-1} |z-w|`.
-Hölder's inequality then controls differences in `L^{(p+1)/p}` by differences in `L^{p+1}`.
+Hölder's inequality controls `N(f) - N(g)` in `L^{r/p}` by `f - g` in `L^r`, for `r ≥ 1`.
+In particular, `r = p + 1` gives the dual-space estimate used in the Duhamel contraction.
 These estimates allow the nonlinear term in Duhamel's formula to be treated by contraction.
 The exact norm formula `TauCeti.NLW.eLpNorm_powerNonlinearity` also gives the mapping property
 `L^{sp} → L^s` (`TauCeti.NLW.memLp_powerNonlinearity`).
@@ -41,11 +44,6 @@ open scoped ENNReal InnerProductSpace
 namespace TauCeti.NLW
 
 variable {μ p : ℝ}
-
-/-- The power nonlinearity as a real scalar multiple of a radial vector field. -/
-theorem powerNonlinearity_eq_smul (μ p : ℝ) (z : ℂ) :
-    powerNonlinearity μ p z = μ • (‖z‖ ^ (p - 1) • z) := by
-  simp [powerNonlinearity_def, Complex.real_smul, mul_assoc]
 
 /-- The real derivative of `μ |z|^{p-1} z`, including at the origin. -/
 theorem hasFDerivAt_powerNonlinearity (μ : ℝ) (hp : 1 ≤ p) (z : ℂ) :
@@ -97,10 +95,7 @@ theorem contDiff_powerNonlinearity (μ : ℝ) (hp : 1 ≤ p) :
     ContDiff ℝ 1 (powerNonlinearity μ p) := by
   rcases hp.eq_or_lt with hp | hp
   · subst p
-    have heq : powerNonlinearity μ 1 = fun z : ℂ ↦ μ • z := by
-      ext z
-      simp [powerNonlinearity_eq_smul]
-    rw [heq]
+    rw [funext (powerNonlinearity_one μ)]
     exact contDiff_id.const_smul μ
   have hm : 0 < p - 1 := by linarith
   refine contDiff_one_iff_fderiv.2
@@ -119,11 +114,11 @@ theorem contDiff_powerNonlinearity (μ : ℝ) (hp : 1 ≤ p) :
         ((TauCeti.contDiffAt_norm_rpow_of_ne (n := 2) (p - 1) hz).smul contDiffAt_id).const_smul μ
     exact hcd.continuousAt_fderiv (by norm_num)
 
-/-- Gauge invariance: the product of the nonlinearity with the conjugate of its argument is real. -/
+/-- The product of the nonlinearity with the conjugate of its argument is real. -/
 theorem im_powerNonlinearity_mul_conj (μ p : ℝ) (z : ℂ) :
     (powerNonlinearity μ p z * star z).im = 0 := by
-  simp [powerNonlinearity_def, Complex.mul_im, Complex.conj_im, Complex.conj_re]
-  ring
+  rw [powerNonlinearity_def, mul_assoc, Complex.star_def, Complex.mul_conj,
+    ← Complex.ofReal_mul, Complex.ofReal_im]
 
 section Lebesgue
 
@@ -176,49 +171,59 @@ private theorem eLpNorm_powerNonlinearity_sub_le_smul (μ : ℝ) (hp : 1 ≤ p)
         eLpNorm_const_smul (|μ| * p)
           ((fun x ↦ (‖f x‖ + ‖g x‖) ^ (p - 1)) • (f - g)) s ν
 
-/-- The spatial nonlinear estimate used in the Duhamel contraction: `N` maps differences
-in `L^{p+1}` to differences in the dual space `L^{(p+1)/p}`. -/
-theorem eLpNorm_powerNonlinearity_sub_le (μ : ℝ) (hp : 1 ≤ p)
+/-- The `L^{r/p}` norm of `N(f) - N(g)` is bounded by the `L^r` norm of `f - g`
+times a factor depending on the `L^r` norms of `f` and `g`, for finite real `r ≥ 1`. -/
+theorem eLpNorm_powerNonlinearity_sub_le (μ : ℝ) (hp : 1 ≤ p) {r : ℝ} (hr : 1 ≤ r)
     (hf : AEStronglyMeasurable f ν) (hg : AEStronglyMeasurable g ν) :
     eLpNorm (fun x ↦ powerNonlinearity μ p (f x) - powerNonlinearity μ p (g x))
-        (ENNReal.ofReal ((p + 1) / p)) ν ≤
+        (ENNReal.ofReal (r / p)) ν ≤
       ENNReal.ofReal (|μ| * p) *
-        (eLpNorm f (ENNReal.ofReal (p + 1)) ν + eLpNorm g (ENNReal.ofReal (p + 1)) ν) ^
-          (p - 1) * eLpNorm (f - g) (ENNReal.ofReal (p + 1)) ν := by
+        (eLpNorm f (ENNReal.ofReal r) ν + eLpNorm g (ENNReal.ofReal r) ν) ^
+          (p - 1) * eLpNorm (f - g) (ENNReal.ofReal r) ν := by
   rcases hp.eq_or_lt with hp | hp
   · subst p
-    have heq : (fun x ↦ powerNonlinearity μ 1 (f x) - powerNonlinearity μ 1 (g x)) =
-        μ • (f - g) := by
-      ext x
-      simp [powerNonlinearity_def, Complex.real_smul, mul_sub]
-    simp [heq, eLpNorm_const_smul, ← ofReal_norm, Real.norm_eq_abs]
+    simpa [← Pi.one_def] using
+      eLpNorm_powerNonlinearity_sub_le_smul μ le_rfl hf hg (ENNReal.ofReal r)
+  have : 0 < r := lt_of_lt_of_le zero_lt_one hr
   have hm : 0 < p - 1 := by linarith
   have hsum : AEStronglyMeasurable (fun x ↦ ‖f x‖ + ‖g x‖) ν := hf.norm.add hg.norm
   have hpow : AEStronglyMeasurable (fun x ↦ (‖f x‖ + ‖g x‖) ^ (p - 1)) ν :=
     (Real.continuous_rpow_const hm.le).comp_aestronglyMeasurable hsum
-  have hH : Real.HolderTriple ((p + 1) / (p - 1)) (p + 1) ((p + 1) / p) :=
+  have hH : Real.HolderTriple (r / (p - 1)) r (r / p) :=
     ⟨by field_simp; ring, by positivity, by positivity⟩
   have := hH.ennrealOfReal
-  have hexp : ENNReal.ofReal ((p + 1) / (p - 1)) * ENNReal.ofReal (p - 1) =
-      ENNReal.ofReal (p + 1) := by
+  have hexp : ENNReal.ofReal (r / (p - 1)) * ENNReal.ofReal (p - 1) =
+      ENNReal.ofReal r := by
     rw [← ENNReal.ofReal_mul (by positivity), div_mul_cancel₀ _ hm.ne']
-  have hR := eLpNorm_norm_rpow (p := ENNReal.ofReal ((p + 1) / (p - 1))) _ hsum hm
+  have hR := eLpNorm_norm_rpow (p := ENNReal.ofReal (r / (p - 1))) _ hsum hm
   simp only [Real.norm_of_nonneg (add_nonneg (norm_nonneg _) (norm_nonneg _)), hexp] at hR
   calc
     _ ≤ _ := eLpNorm_powerNonlinearity_sub_le_smul μ hp.le hf hg _
     _ ≤ ENNReal.ofReal (|μ| * p) *
         eLpNorm (fun x ↦ (‖f x‖ + ‖g x‖) ^ (p - 1))
-          (ENNReal.ofReal ((p + 1) / (p - 1))) ν *
-          eLpNorm (f - g) (ENNReal.ofReal (p + 1)) ν := by
-      have h := eLpNorm_smul_le_mul_eLpNorm (p := ENNReal.ofReal ((p + 1) / (p - 1)))
-        (q := ENNReal.ofReal (p + 1)) (r := ENNReal.ofReal ((p + 1) / p)) hpow (hf.sub hg)
+          (ENNReal.ofReal (r / (p - 1))) ν *
+          eLpNorm (f - g) (ENNReal.ofReal r) ν := by
+      have h := eLpNorm_smul_le_mul_eLpNorm (p := ENNReal.ofReal (r / (p - 1)))
+        (q := ENNReal.ofReal r) (r := ENNReal.ofReal (r / p)) hpow (hf.sub hg)
       rw [mul_assoc]
       gcongr
     _ ≤ _ := by
       rw [hR]
       gcongr
-      exact (eLpNorm_add_le (by simp; linarith : (1 : ℝ≥0∞) ≤ ENNReal.ofReal (p + 1))).trans_eq
+      exact (eLpNorm_add_le (by simpa using hr : (1 : ℝ≥0∞) ≤ ENNReal.ofReal r)).trans_eq
         (by rw [eLpNorm_norm f hf, eLpNorm_norm g hg])
+
+/-- The spatial estimate for the Duhamel contraction: the dual `L^{(p+1)/p}` norm of
+`N(f) - N(g)` is bounded by the `L^{p+1}` norm of `f - g` times a factor depending on the
+`L^{p+1}` norms of `f` and `g`. -/
+theorem eLpNorm_powerNonlinearity_sub_le_dual (μ : ℝ) (hp : 1 ≤ p)
+    (hf : AEStronglyMeasurable f ν) (hg : AEStronglyMeasurable g ν) :
+    eLpNorm (fun x ↦ powerNonlinearity μ p (f x) - powerNonlinearity μ p (g x))
+        (ENNReal.ofReal ((p + 1) / p)) ν ≤
+      ENNReal.ofReal (|μ| * p) *
+        (eLpNorm f (ENNReal.ofReal (p + 1)) ν + eLpNorm g (ENNReal.ofReal (p + 1)) ν) ^
+          (p - 1) * eLpNorm (f - g) (ENNReal.ofReal (p + 1)) ν :=
+  eLpNorm_powerNonlinearity_sub_le μ hp (by linarith) hf hg
 
 end Lebesgue
 

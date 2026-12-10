@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.Semilinear.PowerNonlinearity.Basic
 public import TauCeti.Analysis.PDE.Wave.Uniqueness
 public import TauCeti.Analysis.Sobolev.Homogeneous.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
@@ -85,36 +86,6 @@ open MeasureTheory Set Module
 namespace TauCeti
 
 namespace NLW
-
-/-! ### The power nonlinearity -/
-
-/-- The **power nonlinearity** `μ|z|^{p-1}z` of the semilinear wave equation. For `μ > 0` it is
-defocusing and for `μ < 0` focusing. -/
-def powerNonlinearity (μ p : ℝ) (z : ℂ) : ℂ :=
-  ((μ * ‖z‖ ^ (p - 1) : ℝ) : ℂ) * z
-
-theorem powerNonlinearity_def (μ p : ℝ) (z : ℂ) :
-    powerNonlinearity μ p z = ((μ * ‖z‖ ^ (p - 1) : ℝ) : ℂ) * z :=
-  (rfl)
-
-@[simp]
-theorem powerNonlinearity_zero (μ p : ℝ) : powerNonlinearity μ p 0 = 0 := by
-  simp [powerNonlinearity_def]
-
-/-- With vanishing coupling `μ = 0` the power nonlinearity vanishes. -/
-@[simp]
-theorem powerNonlinearity_zero_left (p : ℝ) (z : ℂ) : powerNonlinearity 0 p z = 0 := by
-  simp [powerNonlinearity_def]
-
-/-- `|μ|z|^{p-1}z| = |μ||z|^p`, for every power `p ≠ 0`. -/
-theorem norm_powerNonlinearity (μ : ℝ) {p : ℝ} (hp : p ≠ 0) (z : ℂ) :
-    ‖powerNonlinearity μ p z‖ = |μ| * ‖z‖ ^ p := by
-  rcases eq_or_ne z 0 with rfl | hz
-  · simp [Real.zero_rpow hp]
-  have hz' : ‖z‖ ≠ 0 := norm_ne_zero_iff.2 hz
-  simp [powerNonlinearity_def, Real.rpow_sub_one hz',
-    abs_of_nonneg (Real.rpow_nonneg (norm_nonneg z) _)]
-  field_simp
 
 /-! ### The space-time exponent of the energy class -/
 
