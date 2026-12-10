@@ -151,6 +151,38 @@ theorem meanENormSnd_eq_eLpNorm_eNorm (θ : ℝ) (p₁ : ℝ≥0∞) (u : ℝ �
   exact eLpNorm_ofReal (fun t ↦ t ^ (1 - θ) * ‖C.interSnd (u t)‖)
     (ae_pos_multHaar.mono fun t ht ↦ by positivity)
 
+/-- For `θ < 1` and `s > 0`, with the second exponent `∞`, the tail integrals of the second
+endpoint norm of `u` decay like `s ^ (θ - 1)`:
+`∫_s^∞ ‖u(r)‖_{X₁} dr / r ≤ s ^ (θ - 1) / (1 - θ) ‖t ^ (1 - θ) u‖_{L^∞(X₁)}`. -/
+theorem setLIntegral_Ici_eNorm_interSnd_le {θ : ℝ} (hθ : θ < 1) (u : ℝ → C.inter) {s : ℝ}
+    (hs : 0 < s) :
+    ∫⁻ r in Ici s, ‖C.interSnd (u r)‖ₑ ∂multHaar ≤
+      ENNReal.ofReal (s ^ (θ - 1) / (1 - θ)) * C.meanENormSnd θ ⊤ u := by
+  set B := C.meanENormSnd θ ⊤ u
+  have hae : ∀ᵐ r ∂multHaar, ‖C.interSnd (u r)‖ₑ ≤ ENNReal.ofReal (r ^ (θ - 1)) * B := by
+    filter_upwards [ae_pos_multHaar, ae_le_eLpNormEssSup (μ := multHaar)
+      (f := fun r ↦ r ^ (1 - θ) * ‖C.interSnd (u r)‖)] with r hr hle
+    have hB : eLpNormEssSup (fun r ↦ r ^ (1 - θ) * ‖C.interSnd (u r)‖) multHaar ≤ B := by
+      simp only [B, meanENormSnd_def]
+      exact eLpNormEssSup_le_eLpNorm_top
+    calc ‖C.interSnd (u r)‖ₑ
+        = ENNReal.ofReal (r ^ (θ - 1)) * ‖r ^ (1 - θ) * ‖C.interSnd (u r)‖‖ₑ := by
+          have hw : r ^ (θ - 1) * r ^ (1 - θ) = 1 := by
+            simpa only [mul_one, neg_sub] using Real.rpow_mul_mul_rpow_neg_mul hr (θ - 1) 1
+          rw [eNorm_mul, Real.eNorm_of_nonneg (Real.rpow_nonneg hr.le _), eNorm_norm, ← mul_assoc,
+            ← ENNReal.ofReal_mul (Real.rpow_nonneg hr.le _), hw, ENNReal.ofReal_one, one_mul]
+      _ ≤ ENNReal.ofReal (r ^ (θ - 1)) * B := mul_le_mul_right (hle.trans hB) _
+  have hint : ∫⁻ r in Ici s, ENNReal.ofReal (r ^ (θ - 1)) ∂multHaar =
+      ENNReal.ofReal (s ^ (θ - 1) / (1 - θ)) := by
+    have := lintegral_Ici_multHaar_rpow_neg (θ := 1 - θ) (by linarith) hs
+    rwa [neg_sub, ← div_eq_mul_inv] at this
+  calc ∫⁻ r in Ici s, ‖C.interSnd (u r)‖ₑ ∂multHaar
+      ≤ ∫⁻ r in Ici s, ENNReal.ofReal (r ^ (θ - 1)) * B ∂multHaar :=
+        setLIntegral_mono_ae' measurableSet_Ici (hae.mono fun r hr _ ↦ hr)
+    _ = _ := by
+        rw [lintegral_mul_const B
+          (by fun_prop : Measurable fun r : ℝ ↦ ENNReal.ofReal (r ^ (θ - 1))), hint]
+
 private theorem aestronglyMeasurable_rpow_mul_norm {E : Type*} [NormedAddCommGroup E]
     [NormedSpace 𝕜 E] (L : C.inter →L[𝕜] E) (hu : AEStronglyMeasurable u multHaar) (a : ℝ) :
     AEStronglyMeasurable (fun t ↦ t ^ a * ‖L (u t)‖) multHaar :=
