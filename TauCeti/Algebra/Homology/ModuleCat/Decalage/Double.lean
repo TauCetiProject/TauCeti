@@ -21,9 +21,11 @@ the décalage is genuinely smaller than the complex. When `φ = f • ψ`, the d
 `[X₀ --f • ψ--> X₁]` is `[X₀ --ψ--> X₁]` in the same two degrees
 (`CochainComplex.principalDecalageDoubleSMulIso`): décalage divides the differential by `f`.
 For instance, for `f` regular, `[R --f²--> R]` has décalage `[R --f--> R]`. The examples at the
-end check these computations over `ℤ` with `f = 2`, together with the fact that décalage of
-`[ℤ --4--> ℤ]` keeps the class of `1` in degree one: it removes the `2`-torsion
-`2ℤ/4ℤ ⊆ ℤ/4ℤ` of the cohomology, not all of its torsion.
+end check, over `ℤ`, that `1` is not in degree `0` of `E_2([ℤ --1--> ℤ])`, and, for a general
+regular `f`, that the divided differential of `[R --f²--> R]` sends `1` to `f` and, when `f` is
+not a unit, that its décalage keeps the class of `1` in degree one. Read over `ℤ` with `f = 2`,
+the last says that décalage of `[ℤ --4--> ℤ]` removes the `2`-torsion `2ℤ/4ℤ ⊆ ℤ/4ℤ` of the
+cohomology, not all of its torsion.
 
 ## Main definitions
 
@@ -79,7 +81,10 @@ identity. -/
 noncomputable def principalDecalageDoubleSMulIso (ψ : X₀ ⟶ X₁)
     (hC : ∀ n, IsSMulRegular ((double (f • ψ) h).X n) f) :
     principalDecalage (double (f • ψ) h) f hC ≅ double ψ h :=
-  principalDecalageIsoOfCompEqSMul (D := double ψ h) hC (fun _ ↦ Iso.refl _) (double_smul_d h f ψ)
+  -- The two complexes have the same terms, so after `double_smul_d` the identity
+  -- isomorphisms in the hypothesis cancel by definition.
+  principalDecalageIsoOfCompEqSMul (D := double ψ h) hC (fun _ ↦ Iso.refl _)
+    (fun i j ↦ by rw [double_smul_d]; rfl)
 
 /-- On underlying elements, `principalDecalageDoubleSMulIso` sends an element of `E_f` to itself. -/
 @[simp]
@@ -88,7 +93,7 @@ lemma principalDecalageDoubleSMulIso_hom_f_apply (ψ : X₀ ⟶ X₁)
     (x : decalageSubmodule (double (f • ψ) h) f n) :
     (principalDecalageDoubleSMulIso h f ψ hC).hom.f n x = (x : (double (f • ψ) h).X n) :=
   principalDecalageIsoOfCompEqSMul_hom_f_apply (D := double ψ h) hC (fun _ ↦ Iso.refl _)
-    (double_smul_d h f ψ) n x
+    (fun i j ↦ by rw [double_smul_d]; rfl) n x
 
 /-- On underlying elements, the inverse of `principalDecalageDoubleSMulIso` is the identity. -/
 @[simp]
@@ -96,7 +101,7 @@ lemma principalDecalageDoubleSMulIso_inv_f_apply (ψ : X₀ ⟶ X₁)
     (hC : ∀ n, IsSMulRegular ((double (f • ψ) h).X n) f) (n : ℤ) (y : (double ψ h).X n) :
     Subtype.val ((principalDecalageDoubleSMulIso h f ψ hC).inv.f n y) = y :=
   principalDecalageIsoOfCompEqSMul_inv_f_apply (D := double ψ h) hC (fun _ ↦ Iso.refl _)
-    (double_smul_d h f ψ) n y
+    (fun i j ↦ by rw [double_smul_d]; rfl) n y
 
 /-- The divided differential of the décalage `E_f([X₀ --f • ψ--> X₁])` is `ψ`. -/
 lemma principalDecalageD_double_smul (ψ : X₀ ⟶ X₁) {n : ℤ}
@@ -106,7 +111,7 @@ lemma principalDecalageD_double_smul (ψ : X₀ ⟶ X₁) {n : ℤ}
     (doubleXIso₁ (f • ψ) h (by omega)).hom (principalDecalageD hC n x) =
       ψ ((doubleXIso₀ (f • ψ) h).hom x) := by
   have key := hom_principalDecalageD_of_comp_eq_smul (D := double ψ h) hC (fun _ ↦ Iso.refl _)
-    (double_smul_d h f ψ) n x
+    (fun i j ↦ by rw [double_smul_d]; rfl) n x
   -- The terms of `double (f • ψ) h` and `double ψ h` agree by definition, and so do their
   -- comparison isomorphisms `doubleXIso₀` and `doubleXIso₁`.
   refine (congrArg (doubleXIso₁ ψ h (by omega)).hom key).trans ?_
@@ -133,8 +138,9 @@ noncomputable example (h : (ComplexShape.up ℤ).Rel (-3) (-2))
       double (f • 𝟙 (ModuleCat.of R R)) h :=
   principalDecalageDoubleSMulIso h f _ hC
 
-/-- In `[R --f²--> R]` in degrees `0, 1`, the divided differential sends `1` to `f`; over `ℤ` with
-`f = 2`, the divided differential of `[ℤ --4--> ℤ]` sends `1` to `2`, not to `0` or `1`. -/
+/-- In `[R --f²--> R]` in degrees `0, 1`, for `f` regular, the divided differential sends `1` to
+`f`. For instance, read over `ℤ` with `f = 2`, the divided differential of `[ℤ --4--> ℤ]` sends `1`
+to `2`, not to `0` or `1`. -/
 example (h : (ComplexShape.up ℤ).Rel 0 1)
     (hC : ∀ n, IsSMulRegular ((double (f • f • 𝟙 (ModuleCat.of R R)) h).X n) f)
     (x : decalageSubmodule (double (f • f • 𝟙 (ModuleCat.of R R)) h) f 0)

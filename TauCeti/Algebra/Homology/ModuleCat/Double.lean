@@ -59,30 +59,28 @@ variable {R : Type u} [CommRing R] {X₀ X₁ : ModuleCat.{v} R} {ι : Type*} {c
   {i₀ i₁ : ι} (h : c.Rel i₀ i₁) (f : R)
 
 /-- The differential of the two-term complex `[X₀ --f • ψ--> X₁]` is `f` times that of
-`[X₀ --ψ--> X₁]`. Both complexes have the same terms by definition of `double`, so the identities
-compare them. -/
+`[X₀ --ψ--> X₁]`. Both complexes have the same terms by definition of `double`, so the two sides
+have the same type up to unfolding. -/
 lemma double_smul_d (ψ : X₀ ⟶ X₁) (i j : ι) :
-    (double (f • ψ) h).d i j ≫ 𝟙 _ = f • (𝟙 _ ≫ (double ψ h).d i j) := by
+    (double (f • ψ) h).d i j = f • (double ψ h).d i j := by
   -- The comparison isomorphisms `doubleXIso₀`, `doubleXIso₁` and the zero maps of the two
   -- complexes agree up to unfolding `double`; each case closes by `rfl` once the differentials
   -- are computed.
   by_cases hne : i₀ = i₁
   · -- When `i₀ = i₁`, both differentials vanish by definition of `double`.
     have hz (φ : X₀ ⟶ X₁) : (double φ h).d i j = 0 := dite_eq_right (by tauto)
-    rw [hz, hz, zero_comp, comp_zero, smul_zero]
+    rw [hz, hz, smul_zero]
     rfl
   by_cases hi : i = i₀
   · subst hi
     by_cases hj : j = i₁
     · subst hj
       rw [double_d _ h hne, double_d _ h hne]
-      simp only [Category.comp_id, Category.id_comp, Linear.comp_smul, Linear.smul_comp]
+      simp only [Linear.comp_smul, Linear.smul_comp]
       rfl
-    · rw [double_d_eq_zero₁ _ h _ _ hj, double_d_eq_zero₁ _ h _ _ hj, Category.comp_id,
-        Category.id_comp, smul_zero]
+    · rw [double_d_eq_zero₁ _ h _ _ hj, double_d_eq_zero₁ _ h _ _ hj, smul_zero]
       rfl
-  · rw [double_d_eq_zero₀ _ h _ _ hi, double_d_eq_zero₀ _ h _ _ hi, Category.comp_id,
-      Category.id_comp, smul_zero]
+  · rw [double_d_eq_zero₀ _ h _ _ hi, double_d_eq_zero₀ _ h _ _ hi, smul_zero]
     rfl
 
 end CommRing
