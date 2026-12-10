@@ -195,10 +195,10 @@ private lemma injective_rTensor_sectionsDifference [Finite ι]
   let := Fintype.ofFinite ι
   let E : ((∀ i, Γ(X, U i)) ⊗[R] S) ≃+ (∀ i, Γ(Y, g ⁻¹ᵁ U i)) :=
     (TensorProduct.piLeft R S (fun i ↦ Γ(X, U i))).toAddEquiv.trans
-      (AddEquiv.piCongrRight fun i ↦ Scheme.baseChangeSectionsEquiv H (hV i))
+      (AddEquiv.piCongrRight fun i ↦ (Scheme.baseChangeSectionsEquiv H (hV i)).toAddEquiv)
   let e (ij : ι × ι) : (Γ(X, U ij.1 ⊓ U ij.2) ⊗[R] S) ≃+
       Γ(Y, (g ⁻¹ᵁ U ij.1) ⊓ (g ⁻¹ᵁ U ij.2)) :=
-    Scheme.baseChangeSectionsEquiv H (hV' ij.1 ij.2)
+    (Scheme.baseChangeSectionsEquiv H (hV' ij.1 ij.2)).toAddEquiv
   let F : (((∀ ij : ι × ι, Γ(X, U ij.1 ⊓ U ij.2)) × R) ⊗[R] S) ≃+
       (∀ ij : ι × ι, Γ(Y, (g ⁻¹ᵁ U ij.1) ⊓ (g ⁻¹ᵁ U ij.2))) × S :=
     (TensorProduct.prodLeft R R _ _ S).toAddEquiv.trans

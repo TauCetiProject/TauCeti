@@ -39,7 +39,7 @@ actions on coordinate rings; over a fixed base `Spec R`,
 `Scheme.isPushout_baseRingToStructurePresheaf_of_isAffineOpen` and
 `Scheme.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen` identify those rings as the
 pushout over the original base rings, and `Scheme.baseChangeSectionsEquiv` identifies
-`Γ(Y, g⁻¹ U)` with the base change `Γ(X, U) ⊗[R] S`, compatibly with restriction
+`Γ(Y, g⁻¹ U)` with the base change `Γ(X, U) ⊗[R] S` as rings, compatibly with restriction
 (`Scheme.baseChangeSectionsEquiv_tmul_presheaf_map`).
 
 For a scheme `X` over `Spec k`, `Scheme.algebraOfOver` makes the sections of the structure
@@ -643,10 +643,10 @@ attribute [local instance] algebraOfOver
 variable (H : IsPullback g (Y ↘ Spec (.of S)) (X ↘ Spec (.of R))
   (Spec.map (CommRingCat.ofHom (algebraMap R S))))
 
-/-- The additive equivalence underlying the algebra pushout, packaged with its formula on pure
+/-- The ring equivalence underlying the algebra pushout, packaged with its formula on pure
 tensors, which is proved with the same local algebra structures. -/
 private def baseChangeSectionsEquivAux {W : X.Opens} (hW : IsAffineOpen W) :
-    {e : (Γ(X, W) ⊗[R] S) ≃+ Γ(Y, g ⁻¹ᵁ W) //
+    {e : (Γ(X, W) ⊗[R] S) ≃+* Γ(Y, g ⁻¹ᵁ W) //
       ∀ a b, e (a ⊗ₜ b) = algebraMap S Γ(Y, g ⁻¹ᵁ W) b * g.app W a} := by
   let : Algebra Γ(X, W) Γ(Y, g ⁻¹ᵁ W) := (g.app W).hom.toAlgebra
   let : Algebra R Γ(Y, g ⁻¹ᵁ W) :=
@@ -655,18 +655,18 @@ private def baseChangeSectionsEquivAux {W : X.Opens} (hW : IsAffineOpen W) :
   have : IsScalarTower R S Γ(Y, g ⁻¹ᵁ W) :=
     Scheme.Modules.isScalarTower_baseRingToStructurePresheaf_app g W H.toCommSq
   have := Scheme.algebraIsPushout_baseRingToStructurePresheaf_of_isAffineOpen H hW
-  refine ⟨(TensorProduct.comm R Γ(X, W) S).toAddEquiv.trans
-    (Algebra.IsPushout.equiv R S Γ(X, W) Γ(Y, g ⁻¹ᵁ W)).toAddEquiv, fun a b ↦ ?_⟩
-  -- The additive equivalence uses the same underlying map as the pushout algebra equivalence.
-  simpa only [AddEquiv.trans_apply, LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply,
-    TensorProduct.comm_tmul, RingHom.algebraMap_toAlgebra] using!
+  refine ⟨(Algebra.TensorProduct.comm R Γ(X, W) S).toRingEquiv.trans
+    (Algebra.IsPushout.equiv R S Γ(X, W) Γ(Y, g ⁻¹ᵁ W)).toRingEquiv, fun a b ↦ ?_⟩
+  -- The ring equivalence uses the same underlying map as the pushout algebra equivalence.
+  simpa only [RingEquiv.trans_apply, AlgEquiv.coe_toRingEquiv, Algebra.TensorProduct.comm_tmul,
+    RingHom.algebraMap_toAlgebra] using!
     Algebra.IsPushout.equiv_tmul R S Γ(X, W) Γ(Y, g ⁻¹ᵁ W) b a
 
 /-- In a cartesian square over `Spec S ⟶ Spec R`, the coordinate ring of the inverse image
 `g ⁻¹ᵁ W` of an affine open `W` is the base change `Γ(X, W) ⊗[R] S`. The base-ring actions
 on sections are those of `Scheme.algebraOfOver`. -/
 def baseChangeSectionsEquiv {W : X.Opens} (hW : IsAffineOpen W) :
-    (Γ(X, W) ⊗[R] S) ≃+ Γ(Y, g ⁻¹ᵁ W) :=
+    (Γ(X, W) ⊗[R] S) ≃+* Γ(Y, g ⁻¹ᵁ W) :=
   (baseChangeSectionsEquivAux H hW).val
 
 /-- On pure tensors, `baseChangeSectionsEquiv` multiplies the pulled-back function by the image
