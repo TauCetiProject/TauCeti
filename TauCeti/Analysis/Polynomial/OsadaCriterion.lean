@@ -95,20 +95,22 @@ theorem one_le_norm_of_osada_of_le {f : ℤ[X]} (hf : f.Monic) {p : ℕ}
     exact_mod_cast h
   linarith [mul_lt_of_lt_one_left hS hz1]
 
-/-- A monic factor `g` of positive degree of `f` with `g(0) = ±1` gives a complex root of `f`
-that is a root of unity, when all complex roots of `f` have absolute value at least `1`. -/
-private lemma exists_pow_eq_one_of_dvd {f g : ℤ[X]} (hf : f.Monic) (hg : g.Monic) (hgf : g ∣ f)
+/-- A factor `g` of positive degree of `f ≠ 0` with `g(0) = ±1` gives a complex root of `f` that
+is a root of unity, when all complex roots of `f` have absolute value at least `1`. -/
+private lemma exists_pow_eq_one_of_dvd {f g : ℤ[X]} (hf : f ≠ 0) (hgf : g ∣ f)
     (hdeg : g.natDegree ≠ 0) (h1 : IsUnit (g.coeff 0))
     (hone : ∀ z ∈ (f.map (Int.castRingHom ℂ)).roots, 1 ≤ ‖z‖) :
     ∃ z ∈ (f.map (Int.castRingHom ℂ)).roots, ∃ k, 0 < k ∧ z ^ k = 1 := by
+  have hinj := (Int.castRingHom ℂ).injective_int
   have hsub : ∀ z ∈ (g.map (Int.castRingHom ℂ)).roots, z ∈ (f.map (Int.castRingHom ℂ)).roots :=
     fun z hz ↦ Multiset.subset_of_le
-      (roots.le_of_dvd (hf.map _).ne_zero (Polynomial.map_dvd _ hgf)) hz
+      (roots.le_of_dvd ((Polynomial.map_ne_zero_iff hinj).2 hf) (Polynomial.map_dvd _ hgf)) hz
   obtain ⟨z, hz⟩ := (IsAlgClosed.splits (g.map (Int.castRingHom ℂ))).exists_eval_eq_zero
     (by
-      rw [degree_map_eq_of_injective (Int.castRingHom ℂ).injective_int]
+      rw [degree_map_eq_of_injective hinj]
       exact (natDegree_pos_iff_degree_pos.1 (Nat.pos_of_ne_zero hdeg)).ne')
-  have hz : z ∈ (g.map (Int.castRingHom ℂ)).roots := (mem_roots (hg.map _).ne_zero).2 hz
+  have hz : z ∈ (g.map (Int.castRingHom ℂ)).roots := (mem_roots
+    ((Polynomial.map_ne_zero_iff hinj).2 (ne_zero_of_dvd_ne_zero hf hgf))).2 hz
   refine ⟨z, hsub z hz, pow_eq_one_of_isUnit_coeff_zero_of_one_le_norm h1 (fun w hw ↦ ?_) ?_⟩
   · rw [aroots_def, algebraMap_int_eq] at hw
     exact hone w (hsub w hw)
@@ -125,18 +127,17 @@ theorem irreducible_of_osada_of_le {f : ℤ[X]} (hf : f.Monic) {p : ℕ} (hp : p
   have hone := one_le_norm_of_osada_of_le hf h0 h
   have hnat : (f.coeff 0).natAbs = p := by
     rcases h0 with h0 | h0 <;> simp [h0]
-  refine hf.irreducible_iff_natDegree.mpr ⟨?_, fun g k hg hk hgk ↦ ?_⟩
+  refine hf.irreducible_iff_natDegree.mpr ⟨?_, fun g k _ _ hgk ↦ ?_⟩
   · rintro rfl
     exact hp.one_lt.ne (by simpa using hnat)
   · by_contra! hdeg
     rw [← hgk, mul_coeff_zero, Int.natAbs_mul] at hnat
     rw [← hnat] at hp
-    obtain ⟨q, hq, hqf, hqdeg, hq1⟩ : ∃ q : ℤ[X], q.Monic ∧ q ∣ f ∧ q.natDegree ≠ 0 ∧
-        IsUnit (q.coeff 0) := by
+    obtain ⟨q, hqf, hqdeg, hq1⟩ : ∃ q : ℤ[X], q ∣ f ∧ q.natDegree ≠ 0 ∧ IsUnit (q.coeff 0) := by
       rcases Nat.prime_mul_iff.1 hp with ⟨-, hk1⟩ | ⟨-, hg1⟩
-      · exact ⟨k, hk, Dvd.intro_left g hgk, hdeg.2, Int.isUnit_iff_natAbs_eq.2 hk1⟩
-      · exact ⟨g, hg, Dvd.intro k hgk, hdeg.1, Int.isUnit_iff_natAbs_eq.2 hg1⟩
-    obtain ⟨z, hz, n, hn, hzn⟩ := exists_pow_eq_one_of_dvd hf hq hqf hqdeg hq1 hone
+      · exact ⟨k, Dvd.intro_left g hgk, hdeg.2, Int.isUnit_iff_natAbs_eq.2 hk1⟩
+      · exact ⟨g, Dvd.intro k hgk, hdeg.1, Int.isUnit_iff_natAbs_eq.2 hg1⟩
+    obtain ⟨z, hz, n, hn, hzn⟩ := exists_pow_eq_one_of_dvd hf.ne_zero hqf hqdeg hq1 hone
     exact hroot z hz n hn hzn
 
 /-- **Osada's criterion** (Prasolov, Theorem 2.2.7(a), p. 58): a monic `f ∈ ℤ[X]` with
