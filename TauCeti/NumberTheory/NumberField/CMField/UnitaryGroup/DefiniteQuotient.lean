@@ -134,15 +134,11 @@ private theorem coe_inv_finiteRationalEmbedding_mul_mem {s : ι → ℤˣ}
     simp only [map_mul, map_inv]
     group
   rw [hGL, Units.val_mul, Units.val_mul]
-  refine ⟨_, fun i j ↦ ?_, _, rfl, rfl⟩
-  -- the column `j` of `(x_f h)⁻¹ Y` is `(x_f h)⁻¹` applied to a vector of `Λ_{V · h}`
-  have hj := (mem_lattice_iff _).1 (hY j) i
-  have hframe : (MulOpposite.op (adelicUnitaryGroup.ofFinite E s h) • V).frame.2 =
-      V.frame.2 * h := by
-    simp [frame_smul, adelicUnitaryGroup.coe_ofFinite]
-  rw [hframe] at hj
-  convert hj using 1
-  simp [Matrix.mul_apply, mulVec, dotProduct, Matrix.col]
+  -- the columns of `Y` lie in `Λ_{V · h}`, whose finite frame is `x_f h`
+  have hA := (forall_col_mem_lattice_iff _ (Y : Matrix ι ι E)).1 hY
+  rw [frame_smul_ofFinite_snd] at hA
+  refine ⟨_, ?_, _, rfl, rfl⟩
+  simpa only [Units.val_mul, GeneralLinearGroup.val_map_apply] using hA
 
 /-- **Mahler's criterion for definite spaces, finite part.** For a space `V` of signs
 `(1, …, 1)` there is a compact set `C ⊆ G_f` whose left translates by `Γ_{V,f}` cover `G_f`. -/
