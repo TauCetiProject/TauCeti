@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.NumberTheory.MahlerMeasure
 import TauCeti.Analysis.Polynomial.MahlerMeasure
 import TauCeti.NumberTheory.WeilPolynomial.Cyclotomic
+import TauCeti.NumberTheory.WeilPolynomial.MahlerMeasure
 
 /-!
 # Integer polynomials of Mahler measure one
@@ -52,11 +53,7 @@ namespace Polynomial
 /-- The Mahler measure of a product of cyclotomic polynomials is `1`. -/
 theorem mahlerMeasure_map_prod_cyclotomic (s : Multiset ℕ) :
     ((s.map fun n ↦ cyclotomic n ℤ).prod.map (Int.castRingHom ℂ)).mahlerMeasure = 1 := by
-  rw [Polynomial.map_multiset_prod, prod_mahlerMeasure_eq_mahlerMeasure_prod,
-    Multiset.map_map, Multiset.map_map]
-  refine Multiset.prod_eq_one fun x hx ↦ ?_
-  obtain ⟨n, -, rfl⟩ := Multiset.mem_map.mp hx
-  simpa [algebraMap_int_eq] using cyclotomic_mahlerMeasure_eq_one (R := ℤ) n
+  simpa using (TauCeti.isWeilPolynomial_multiset_prod_cyclotomic s).mahlerMeasure_map
 
 /-- If a monic `f ∈ ℤ[X]` with `f.coeff 0 ≠ 0` has all its complex roots in the closed unit
 disc, then all its complex roots lie on the unit circle. -/
@@ -103,8 +100,7 @@ theorem mahlerMeasure_eq_one_iff {f : ℤ[X]} :
     generalize f.rootMultiplicity 0 = k at hfg
     subst hfg
     have hg : (g.map (Int.castRingHom ℂ)).mahlerMeasure = 1 := by
-      rwa [Polynomial.map_mul, mahlerMeasure_mul, Polynomial.map_pow, map_X, mahlerMeasure_pow,
-        mahlerMeasure_X, one_pow, one_mul] at h
+      simpa [mahlerMeasure_mul] using h
     -- The leading coefficient `ε` of `g` is `± 1`, so `C ε * g` is monic of Mahler measure `1`.
     have habs := abs_leadingCoeff_eq_one_of_mahlerMeasure_eq_one hg
     have hε := (abs_eq zero_le_one).mp habs
