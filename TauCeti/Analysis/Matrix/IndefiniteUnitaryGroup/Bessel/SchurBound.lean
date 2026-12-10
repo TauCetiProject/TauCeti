@@ -69,6 +69,9 @@ variable {G E : Type*} [Group G] [MeasurableSpace G] [NormedAddCommGroup E] [Nor
 
 /-- **Schur's inequality** with constant `D`: for every `μ`-integrable `φ` on `G`, the function
 `γ ↦ ∫ φ(y) W(γ y) dμ(y)` has squared `L²(μq)` norm at most `D · ∫ |φ|² dμ`. -/
+-- `[CompleteSpace E]` is not used by the formula: without it the Bochner integral is `0` and
+-- the inequality holds for every `W`, so it is required to make the predicate meaningful.
+@[nolint unusedArguments]
 def SchurLe [CompleteSpace E] (μ μq : Measure G) (W : G → E) (D : ℝ≥0∞) : Prop :=
   ∀ φ : G → ℂ, Integrable φ μ →
     ∫⁻ γ, ‖∫ y, φ y • W (γ * y) ∂μ‖ₑ ^ 2 ∂μq ≤ D * ∫⁻ y, ‖φ y‖ₑ ^ 2 ∂μ
