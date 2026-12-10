@@ -374,7 +374,7 @@ theorem integralGL_valuationSubring_normedFieldValuation_eq {n : Type u} [Fintyp
     [DecidableEq n] :
     integralGL (NormedField.valuation (K := ℚ_[p])).valuationSubring ℚ_[p] n =
       integralGL ℤ_[p] ℚ_[p] n :=
-  rfl
+  (rfl)
 
 end PadicInfrastructure
 
