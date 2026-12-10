@@ -10,7 +10,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.WeierstrassMo
 public import TauCeti.RingTheory.PowerSeries.Cubic.Addition
 
 /-!
-# The coordinates and group law of a CM lattice are integral in `y`
+# The group law of a CM lattice is integral in `y`
 
 Let `(L, t, a₁)` be a normalised pointed lattice and `y(z)` the Taylor series at `0` of the
 translated coordinate `L.translatedY t a₁`, read in a ring `R` through `ι : ℂ →+* R`. If `ι a₁`
@@ -20,24 +20,12 @@ parameter `y` with coefficients in `𝒪`. For a CM lattice with `d ≡ 7 mod 8`
 integral at every prime, so this holds with `𝒪` the closed unit ball of any ultrametric ring with
 multiplicative norm, such as `ℂ_[p]`.
 
-In the same setting the coordinate `x(z)` lies in the ring `𝒪⟦y⟧` of series in `y(z)` with
-coefficients in `𝒪` (`PowerSeries.substSubring`), and `d/dz` maps `𝒪⟦y⟧` into itself
-(`PeriodPair.IsNormalizedPointed.taylorSeries_translatedX_mem_substSubring` and
-`PeriodPair.IsNormalizedPointed.derivative_mem_substSubring_taylorSeries_translatedY` in
-`WeierstrassModel.lean`). The
-expansions `y = z + O(z²)` and `x = z² + O(z³)` hold for every normalized parametrization
-(`TauCeti.IsNormalizedCubicParametrization.coeff_one_y`, `coeff_two_x`).
-
 ## Main results
 
 * `PeriodPair.IsNormalizedPointed.subst_add_mem_substSubring_taylorSeries_translatedY`: the
   membership for a subring containing `ι a₁`.
 * `PeriodPair.IsCMLattice.subst_add_mem_substSubring_unitClosedBall`: the membership over the
   closed unit ball, for a CM lattice.
-* `PeriodPair.IsCMLattice.taylorSeries_translatedX_mem_substSubring_unitClosedBall` and
-  `PeriodPair.IsCMLattice.derivative_mem_substSubring_unitClosedBall`: for a CM lattice, `x` is a
-  series in `y` with coefficients of norm at most `1`, and so is the derivative of every such
-  series.
 
 ## References
 
@@ -47,12 +35,6 @@ expansions `y = z + O(z²)` and `x = z² + O(z³)` hold for every normalized par
   descended from https://github.com/lsernau/grh-lean), through
   `TauCeti.subst_add_mem_substSubring_of_cubic_series` and
   `PeriodPair.IsNormalizedPointed.isNormalizedCubicParametrization_taylorSeries`.
-* The statements for `x` and `d/dz` follow
-  `New.CMLattice.taylorVia_translatedX_mem_integralSeriesRing` and
-  `New.CMLattice.derivative_mem_integralSeriesRing` in
-  `grh/src/Lib/CM/FormalGroup/IntegralParameter.lean` of https://github.com/lsernau/grh-lean at
-  `72fead1`, and the expansion of `x` follows `New.CMLattice.coeff_two_taylorVia_translatedX` in
-  `grh/src/Lib/CM/Integrality/LogTheta.lean` there (Apache 2.0).
 * J. H. Silverman, *The Arithmetic of Elliptic Curves*, IV.1 and IV.2.
 -/
 
@@ -101,38 +83,5 @@ theorem IsCMLattice.subst_add_mem_substSubring_unitClosedBall (hd : d % 8 = 7)
             ι).constantCoeff_y) :=
   h.isNormalizedPointed.subst_add_mem_substSubring_taylorSeries_translatedY ι
     (Subring.mem_unitClosedBall.2 (h.norm_map_le_one hd hsq ι))
-
-/-- **The coordinate `x` of a CM lattice is an integral series in `y`.** In the setting of
-`IsCMLattice.subst_add_mem_substSubring_unitClosedBall`, the Taylor series at `0` of
-`L.translatedX t`, with coefficients mapped by `ι`, is a series in the mapped Taylor series of
-`L.translatedY t a₁` with coefficients of norm at most `1`. -/
-theorem IsCMLattice.taylorSeries_translatedX_mem_substSubring_unitClosedBall (hd : d % 8 = 7)
-    (hsq : Squarefree d) (h : L.IsCMLattice d t a₁) {R : Type*} [SeminormedCommRing R]
-    [NormOneClass R] [NormMulClass R] [IsUltrametricDist R] (ι : ℂ →+* R) :
-    (taylorSeries (L.translatedX t) 0).map ι ∈
-      PowerSeries.substSubring (Subring.unitClosedBall R)
-        ((taylorSeries (L.translatedY t a₁) 0).map ι)
-        (h.isNormalizedPointed.isNormalizedCubicParametrization_taylorSeries.map
-          ι).constantCoeff_y :=
-  h.isNormalizedPointed.taylorSeries_translatedX_mem_substSubring ι
-    (Subring.mem_unitClosedBall.2 (h.norm_map_le_one hd hsq ι))
-
-/-- **`d/dz` preserves the integral series in `y` of a CM lattice.** In the setting of
-`IsCMLattice.subst_add_mem_substSubring_unitClosedBall`, the derivative of a series in the mapped
-Taylor series of `L.translatedY t a₁` with coefficients of norm at most `1` is again such a
-series. -/
-theorem IsCMLattice.derivative_mem_substSubring_unitClosedBall (hd : d % 8 = 7)
-    (hsq : Squarefree d) (h : L.IsCMLattice d t a₁) {R : Type*} [SeminormedCommRing R]
-    [NormOneClass R] [NormMulClass R] [IsUltrametricDist R] (ι : ℂ →+* R) {f : PowerSeries R}
-    (hf : f ∈ PowerSeries.substSubring (Subring.unitClosedBall R)
-      ((taylorSeries (L.translatedY t a₁) 0).map ι)
-      (h.isNormalizedPointed.isNormalizedCubicParametrization_taylorSeries.map
-        ι).constantCoeff_y) :
-    PowerSeries.derivative f ∈ PowerSeries.substSubring (Subring.unitClosedBall R)
-      ((taylorSeries (L.translatedY t a₁) 0).map ι)
-      (h.isNormalizedPointed.isNormalizedCubicParametrization_taylorSeries.map
-        ι).constantCoeff_y :=
-  h.isNormalizedPointed.derivative_mem_substSubring_taylorSeries_translatedY ι
-    (Subring.mem_unitClosedBall.2 (h.norm_map_le_one hd hsq ι)) hf
 
 end PeriodPair
