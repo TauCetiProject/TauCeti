@@ -21,8 +21,9 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 # Integration of asymptotic relations
 
 Order relations and asymptotic equivalences at `+∞` may be integrated (NIST DLMF §2.1(ii)). For
-a decaying comparison function one integrates over the tail `(x, ∞)`; for a growing one, over
-`[a, x]`, and the fixed initial segment is negligible.
+a comparison function that is integrable on tails `(x, ∞)` one integrates over the tail; for one
+whose primitive `∫ t in a..x` grows without bound one integrates over `[a, x]`, and the fixed
+initial segment is negligible.
 
 ## Main results
 
@@ -31,7 +32,8 @@ a decaying comparison function one integrates over the tail `(x, ∞)`; for a gr
   (respectively `o(x ^ (r + 1))`). No regularity of `f` is needed; the content is in the case
   `r < -1`.
 * `Asymptotics.IsEquivalent.integral_Ioi_cpow` (DLMF 2.1.11): if `f(x) ∼ x ^ ν` with
-  `Re ν < -1`, then `∫ t in Ioi x, f t ∼ -x ^ (ν + 1) / (ν + 1)`.
+  `Re ν < -1` and `f` is a.e. strongly measurable on some tail `(a, ∞)`, then
+  `∫ t in Ioi x, f t ∼ -x ^ (ν + 1) / (ν + 1)`.
 * `Asymptotics.IsLittleO.intervalIntegral_of_tendsto_atTop`: a little-o relation passes to
   primitives when the primitive of the eventually nonnegative comparison function tends to
   `+∞`; `Asymptotics.IsLittleO.intervalIntegral_rpow` and
@@ -41,7 +43,7 @@ a decaying comparison function one integrates over the tail `(x, ∞)`; for a gr
   `f = O(x ^ ν)` is used),
   `Asymptotics.IsEquivalent.intervalIntegral_inv` (it is `∼ log x` if `ν = -1`) and
   `Asymptotics.IsEquivalent.intervalIntegral_cpow` (it is `∼ x ^ (ν + 1) / (ν + 1)` if
-  `-1 < Re ν`).
+  `-1 < Re ν`); these two assume that `f` is locally integrable on `[a, ∞)`.
 
 The statements of DLMF 2.1.11 and 2.1.12 and the proofs of the comparison of primitives are
 adapted from `DLMFMathlib/Analysis/Asymptotics/IntegralComparison.lean`,
@@ -114,8 +116,8 @@ theorem IsLittleO.integral_Ioi_rpow {f : ℝ → E} {r : ℝ} (h : f =o[atTop] f
         fun x ↦ Real.rpow_zero x)
 
 /-- **DLMF 2.1.11**: if `f(x) ∼ x ^ ν` at `+∞` with `Re ν < -1`, then
-`∫ t in Ioi x, f t ∼ -x ^ (ν + 1) / (ν + 1)`. For `f` continuous on `[a, ∞)` the measurability
-hypothesis holds. -/
+`∫ t in Ioi x, f t ∼ -x ^ (ν + 1) / (ν + 1)`, provided that `f` is a.e. strongly measurable on
+the tail `(a, ∞)` (for instance, continuous on `[a, ∞)`). -/
 theorem IsEquivalent.integral_Ioi_cpow {f : ℝ → ℂ} {ν : ℂ} {a : ℝ}
     (h : f ~[atTop] fun x : ℝ ↦ (x : ℂ) ^ ν)
     (hf : AEStronglyMeasurable f (volume.restrict (Ioi a))) (hν : ν.re < -1) :
@@ -140,8 +142,8 @@ theorem IsEquivalent.integral_Ioi_cpow {f : ℝ → ℂ} {ν : ℂ} {a : ℝ}
 
 /-- **DLMF 2.1.12, convergent case**: if `f = O(x ^ ν)` at `+∞` with `Re ν < -1` (in particular
 if `f(x) ∼ x ^ ν`), then the primitive `∫ t in a..x, f t` tends to the constant
-`∫ t in Ioi a, f t`. No regularity of `f` is needed: if `f` is not integrable on some `[a, b]`,
-both sides are `0`. -/
+`∫ t in Ioi a, f t`. No regularity of `f` is needed: if `f` is not interval integrable on some
+`[a, b]`, then the primitive is `0` for all `x ≥ b` and the limit `∫ t in Ioi a, f t` is `0`. -/
 theorem IsBigO.tendsto_intervalIntegral_cpow {f : ℝ → E} {ν : ℂ} {a : ℝ}
     (h : f =O[atTop] fun x : ℝ ↦ (x : ℂ) ^ ν) (hν : ν.re < -1) :
     Tendsto (fun x ↦ ∫ t in a..x, f t) atTop (𝓝 (∫ t in Ioi a, f t)) := by
@@ -178,8 +180,9 @@ private theorem isLittleO_intervalIntegral_of_not_intervalIntegrable {F : Type*}
 /-- **Integration of a little-o relation**: if `f = o(g)` at `+∞`, where `g` is real and
 eventually nonnegative and its primitive `∫ t in a..x, g t` tends to `+∞`, then
 `∫ t in a..x, f t = o(∫ t in a..x, g t)`. The fixed initial segment is negligible. No regularity
-is needed: `g` is interval integrable because its primitive is unbounded, and if `f` is not then
-its primitive vanishes eventually. -/
+is needed: if `g` failed to be interval integrable on some `[a, b]`, its primitive would be `0`
+for all `x ≥ b`, contradicting the limit `+∞`; and if `f` is not interval integrable on some
+`[a, b]`, its primitive is eventually `0`. -/
 theorem IsLittleO.intervalIntegral_of_tendsto_atTop {f : ℝ → E} {g : ℝ → ℝ} {a : ℝ}
     (h : f =o[atTop] g) (hg0 : ∀ᶠ t in atTop, 0 ≤ g t)
     (hG : Tendsto (fun x ↦ ∫ t in a..x, g t) atTop atTop) :

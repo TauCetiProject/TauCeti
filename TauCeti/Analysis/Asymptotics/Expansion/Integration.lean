@@ -37,24 +37,22 @@ private theorem integral_Ioi_sub_sum_inv_pow_smul [CompleteSpace E] {f : ℝ →
     ∫ t in Ioi x, (f t - ∑ n ∈ range (N + 2), (t ^ n)⁻¹ • a n) =
       (∫ t in Ioi x, f t) - ∑ n ∈ range (N + 1), (x ^ n)⁻¹ • ((n : ℝ)⁻¹ • a (n + 1)) := by
   have hsum (t : ℝ) : ∑ n ∈ range (N + 2), (t ^ n)⁻¹ • a n =
-      ∑ m ∈ range N, (t ^ (m + 1 + 1))⁻¹ • a (m + 1 + 1) := by
-    rw [sum_range_succ', sum_range_succ', h0, h1, smul_zero, smul_zero, add_zero, add_zero]
-  have hint (m : ℕ) : IntegrableOn (fun t : ℝ ↦ (t ^ (m + 1 + 1))⁻¹ • a (m + 1 + 1)) (Ioi x) :=
-    (TauCeti.integrableOn_Ioi_inv_pow_succ (Nat.succ_pos m) hx).smul_const _
+      ∑ m ∈ range N, (t ^ (m + 2))⁻¹ • a (m + 2) := by
+    rw [sum_range_succ', sum_range_succ']
+    simp [h0, h1]
+  have hint : IntegrableOn (fun t : ℝ ↦ ∑ m ∈ range N, (t ^ (m + 2))⁻¹ • a (m + 2)) (Ioi x) :=
+    integrable_finsetSum _ fun m _ ↦
+      (TauCeti.integrableOn_Ioi_inv_pow_succ (Nat.succ_pos m) hx).smul_const _
   simp only [hsum]
-  rw [integral_sub hf (integrable_finsetSum _ fun m _ ↦ hint m),
-    integral_finsetSum _ fun m _ ↦ hint m, sum_range_succ' _ N]
-  simp only [integral_smul_const, TauCeti.integral_Ioi_inv_pow_succ (Nat.succ_pos _) hx,
-    Nat.cast_zero, inv_zero, zero_smul, smul_zero, add_zero, smul_smul, mul_inv]
-  congr 1
-  apply sum_congr rfl
-  intro m _
-  rw [mul_comm]
+  rw [integral_sub hf hint, TauCeti.integral_Ioi_sum_inv_pow_add_two_smul _ _ hx,
+    sum_range_succ' _ N]
+  simp [smul_smul, mul_comm]
 
-/-- **Termwise integration of a Poincaré expansion** (DLMF §2.1(ii)): if `f(x) ∼ ∑ aₛ x⁻ˢ` at
-`+∞` with `a₀ = a₁ = 0`, then `∫ t in Ioi x, f t ∼ ∑_{s ≥ 1} (aₛ₊₁ / s) x⁻ˢ`. The coefficient
-of index `0` of the integrated expansion is `0`. For `f` continuous on `[c, ∞)` the measurability
-hypothesis holds. -/
+/-- **Termwise integration of a Poincaré expansion** (DLMF §2.1(ii)): let `E` be a complete real
+normed space and let `f : ℝ → E` be a.e. strongly measurable on some tail `(c, ∞)` (for instance
+continuous on `[c, ∞)`). If `f(x) ∼ ∑ aₛ x⁻ˢ` at `+∞` with `a₀ = a₁ = 0`, then
+`∫ t in Ioi x, f t ∼ ∑_{s ≥ 1} (aₛ₊₁ / s) x⁻ˢ`. The coefficient of index `0` of the integrated
+expansion is `0`. -/
 theorem HasAsymptoticExpansion.integral_Ioi [CompleteSpace E] {f : ℝ → E} {a : ℕ → E} {c : ℝ}
     (hf : HasAsymptoticExpansion atTop (fun n (x : ℝ) ↦ (x ^ n)⁻¹) a f)
     (hfm : AEStronglyMeasurable f (volume.restrict (Ioi c))) (h0 : a 0 = 0) (h1 : a 1 = 0) :
@@ -63,7 +61,8 @@ theorem HasAsymptoticExpansion.integral_Ioi [CompleteSpace E] {f : ℝ → E} {a
   -- `f = O(t⁻²)`, so that `f` is integrable on tails
   have hf2 : f =O[atTop] fun t : ℝ ↦ (t ^ (1 + 1))⁻¹ := by
     refine (hf.isBigO 2).congr_left fun t ↦ ?_
-    rw [sum_range_succ, sum_range_one, h0, h1, smul_zero, smul_zero, add_zero, sub_zero]
+    rw [sum_range_succ, sum_range_one]
+    simp [h0, h1]
   have hfi := hasAntitoneBasis_atTop.tendsto_smallSets.eventually
     (hf2.integrableAtFilter ⟨Ioi c, Ioi_mem_atTop c, hfm⟩
     ⟨Ioi 1, Ioi_mem_atTop 1,
