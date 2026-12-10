@@ -36,7 +36,8 @@ product in elementary symmetric polynomials.
   binomial coefficients `(n choose j)`.
 * `Multiset.esymm_one`: `e₁(s)` is the sum of `s`, and `Multiset.esymm_one_map_mul_product`:
   `e₁(s t) = e₁(s) e₁(t)` for the product alphabet `s t`.
-* `MvPolynomial.esymm_card`: `e_n(X₁, …, X_n)` is the product of the variables, and
+* `MvPolynomial.esymm_card`: `e_n(X₁, …, X_n)` is the product of the variables, which is
+  therefore symmetric (`MvPolynomial.isSymmetric_prod_X`), and
   `MvPolynomial.esymm_eq_zero_of_card_lt`: `e_k(X₁, …, X_n)` vanishes for `k > n`.
 * `MvPolynomial.constantCoeff_esymm`: `e_k(X₁, …, X_n)` has constant coefficient zero for
   `k > 0`.
@@ -311,6 +312,11 @@ all the variables: `e_n(X₁, …, X_n) = X₁ ⋯ X_n`. -/
 theorem MvPolynomial.esymm_card (σ : Type*) [Fintype σ] (R : Type*) [CommSemiring R] :
     MvPolynomial.esymm σ R (Fintype.card σ) = ∏ i, MvPolynomial.X i := by
   rw [MvPolynomial.esymm, ← Finset.card_univ, Finset.powersetCard_self, Finset.sum_singleton]
+
+/-- The product of all the variables is a symmetric polynomial. -/
+theorem MvPolynomial.isSymmetric_prod_X (σ : Type*) [Fintype σ] (R : Type*) [CommSemiring R] :
+    (∏ i, MvPolynomial.X i : MvPolynomial σ R).IsSymmetric :=
+  MvPolynomial.esymm_card σ R ▸ MvPolynomial.esymm_isSymmetric σ R _
 
 /-- The elementary symmetric polynomial `e_k` vanishes when `k` exceeds the number of variables. -/
 theorem MvPolynomial.esymm_eq_zero_of_card_lt {σ : Type*} [Fintype σ] {R : Type*}
