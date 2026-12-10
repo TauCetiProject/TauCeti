@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.OfMap
 public import TauCeti.CategoryTheory.Bicategory.Adjunction.Pseudofunctor
 public import Mathlib.CategoryTheory.Bicategory.Functor.StrictPseudofunctor
 
@@ -38,53 +39,38 @@ variable {B : Type u₁} [Bicategory.{w₁, v₁} B] {C : Type u₂} [Bicategory
 
 /-- Lift a specified adjunction along a locally fully faithful pseudofunctor, using the
 chosen preimages on its hom-categories. -/
-def liftAdjunction (adj : F.map f ⊣ F.map g) : f ⊣ g where
-  unit := (h a a).preimage ((F.mapId a).hom ≫ adj.unit ≫ (F.mapComp f g).inv)
-  counit := (h b b).preimage ((F.mapComp g f).hom ≫ adj.counit ≫ (F.mapId b).inv)
-  left_triangle := by
-    apply (h a b).map_injective
-    -- Compute hom-functor endpoints before simplifying whiskering in C.
-    dsimp only [PrelaxFunctor.mapFunctor]
-    have hη := (h a a).map_preimage
-      ((F.mapId a).hom ≫ adj.unit ≫ (F.mapComp f g).inv)
-    have hε := (h b b).map_preimage
-      ((F.mapComp g f).hom ≫ adj.counit ≫ (F.mapId b).inv)
-    dsimp only [PrelaxFunctor.mapFunctor] at hη hε
-    simp [leftZigzag, bicategoricalComp, hη, hε, F.map₂_iso_inv,
-      comp_whiskerRight, whiskerLeft_comp, Category.assoc]
-    simpa [leftZigzag, bicategoricalComp, comp_whiskerRight, whiskerLeft_comp,
-      Category.assoc] using congrArg
-      (fun θ ↦ (F.mapComp (𝟙 a) f).hom ≫ (F.mapId a).hom ▷ F.map f ≫ θ ≫
-        F.map f ◁ (F.mapId b).inv ≫ (F.mapComp f (𝟙 b)).inv) adj.left_triangle
-  right_triangle := by
-    apply (h b a).map_injective
-    -- Compute hom-functor endpoints before simplifying whiskering in C.
-    dsimp only [PrelaxFunctor.mapFunctor]
-    have hη := (h a a).map_preimage
-      ((F.mapId a).hom ≫ adj.unit ≫ (F.mapComp f g).inv)
-    have hε := (h b b).map_preimage
-      ((F.mapComp g f).hom ≫ adj.counit ≫ (F.mapId b).inv)
-    dsimp only [PrelaxFunctor.mapFunctor] at hη hε
-    simp [rightZigzag, bicategoricalComp, hη, hε, F.map₂_iso_inv,
-      comp_whiskerRight, whiskerLeft_comp, Category.assoc]
-    simpa [rightZigzag, bicategoricalComp, comp_whiskerRight, whiskerLeft_comp,
-      Category.assoc] using congrArg
-      (fun θ ↦ (F.mapComp g (𝟙 a)).hom ≫ F.map g ◁ (F.mapId a).hom ≫ θ ≫
-        (F.mapId b).inv ▷ F.map g ≫ (F.mapComp (𝟙 b) g).inv) adj.right_triangle
+def liftAdjunction (adj : F.map f ⊣ F.map g) : f ⊣ g := by
+  let (a b : B) : (F.mapFunctor a b).Faithful := (h a b).faithful
+  exact F.adjunctionOfMap
+    ((h a a).preimage ((F.mapId a).hom ≫ adj.unit ≫ (F.mapComp f g).inv))
+    ((h b b).preimage ((F.mapComp g f).hom ≫ adj.counit ≫ (F.mapId b).inv))
+    adj ((h a a).map_preimage _) ((h b b).map_preimage _)
 
 /-- The image of the lifted unit is the unit conjugated by the pseudofunctor constraints. -/
 @[simp]
 theorem map₂_liftAdjunction_unit (adj : F.map f ⊣ F.map g) :
     F.map₂ (F.liftAdjunction h adj).unit =
-      (F.mapId a).hom ≫ adj.unit ≫ (F.mapComp f g).inv :=
-  (h a a).map_preimage _
+      (F.mapId a).hom ≫ adj.unit ≫ (F.mapComp f g).inv := by
+  let (a b : B) : (F.mapFunctor a b).Faithful := (h a b).faithful
+  dsimp only [liftAdjunction]
+  rw [F.adjunctionOfMap_unit
+    ((h a a).preimage ((F.mapId a).hom ≫ adj.unit ≫ (F.mapComp f g).inv))
+    ((h b b).preimage ((F.mapComp g f).hom ≫ adj.counit ≫ (F.mapId b).inv))
+    adj ((h a a).map_preimage _) ((h b b).map_preimage _)]
+  exact (h a a).map_preimage _
 
 /-- The image of the lifted counit is the counit conjugated by the pseudofunctor constraints. -/
 @[simp]
 theorem map₂_liftAdjunction_counit (adj : F.map f ⊣ F.map g) :
     F.map₂ (F.liftAdjunction h adj).counit =
-      (F.mapComp g f).hom ≫ adj.counit ≫ (F.mapId b).inv :=
-  (h b b).map_preimage _
+      (F.mapComp g f).hom ≫ adj.counit ≫ (F.mapId b).inv := by
+  let (a b : B) : (F.mapFunctor a b).Faithful := (h a b).faithful
+  dsimp only [liftAdjunction]
+  rw [F.adjunctionOfMap_counit
+    ((h a a).preimage ((F.mapId a).hom ≫ adj.unit ≫ (F.mapComp f g).inv))
+    ((h b b).preimage ((F.mapComp g f).hom ≫ adj.counit ≫ (F.mapId b).inv))
+    adj ((h a a).map_preimage _) ((h b b).map_preimage _)]
+  exact (h b b).map_preimage _
 
 /-- Mapping a lifted adjunction recovers its full specified data. -/
 @[simp]
