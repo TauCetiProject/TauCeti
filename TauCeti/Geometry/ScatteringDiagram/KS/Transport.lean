@@ -151,6 +151,20 @@ theorem IsConsistent.transport_mem_truncatedSignSubgroup {D : KSComplex s d ℒ 
 
 variable {D : KSComplex s d ℒ C k} {a b x y : WallComplement (fun P : C.walls => (P : Set V))}
 
+private theorem transport_mem_outer_signSubgroups (hD : D.IsConsistent)
+    (ha : ∀ n ∈ d.cutoff k \ {0}, 0 < s.evaluation a.val n)
+    (hb : ∀ n ∈ d.cutoff k \ {0}, s.evaluation b.val n < 0)
+    {u v : WallComplement (fun P : C.walls => (P : Set V))} {φ : N →+ ℝ}
+    (hu : ∀ n ∈ d.cutoff k \ {0}, sign (s.evaluation u.val n) = .neg → sign (φ n) = .neg)
+    (hv : ∀ n ∈ d.cutoff k \ {0}, sign (s.evaluation v.val n) = .pos → sign (φ n) = .pos) :
+    hD.transport a u ∈ d.truncatedSignSubgroup ℒℚ φ k .neg ∧
+      hD.transport v b ∈ d.truncatedSignSubgroup ℒℚ φ k .pos := by
+  refine ⟨hD.transport_mem_truncatedSignSubgroup (σ := .pos) (by decide)
+    (fun n hn => sign_pos (ha n hn)) hu, ?_⟩
+  rw [hD.transport_symm (x := b)]
+  exact Subgroup.inv_mem _ (hD.transport_mem_truncatedSignSubgroup (σ := .neg) (by decide)
+    (fun n hn => sign_neg (hb n hn)) hv)
+
 /-- If the extreme endpoints are positive and negative on the retained degrees,
 transport from the positive endpoint to `y` is the negative factor at `y` of the
 transport between the extreme endpoints. -/
@@ -159,20 +173,10 @@ theorem IsConsistent.transport_eq_negative_sign_factor (hD : D.IsConsistent)
     (hb : ∀ n ∈ d.cutoff k \ {0}, s.evaluation b.val n < 0) :
     hD.transport a y =
       ((d.signFactorizationEquiv ℒℚ (s.evaluation y.val) k).symm (hD.transport a b) .neg : G) := by
-  have hneg : hD.transport a y ∈ d.truncatedSignSubgroup ℒℚ (s.evaluation y.val) k .neg :=
-    hD.transport_mem_truncatedSignSubgroup (σ := .pos) (by decide)
-      (fun n hn => sign_pos (ha n hn)) (fun _ _ hsign => hsign)
-  have hpos : hD.transport y b ∈ d.truncatedSignSubgroup ℒℚ (s.evaluation y.val) k .pos := by
-    rw [hD.transport_symm (x := b)]
-    exact Subgroup.inv_mem _ (hD.transport_mem_truncatedSignSubgroup (σ := .neg) (by decide)
-      (fun n hn => sign_neg (hb n hn)) (fun _ _ hsign => hsign))
-  let parts : ∀ σ, d.truncatedSignSubgroup ℒℚ (s.evaluation y.val) k σ
-    | .pos => ⟨hD.transport y b, hpos⟩
-    | .zero => 1
-    | .neg => ⟨hD.transport a y, hneg⟩
-  have he : (d.signFactorizationEquiv ℒℚ (s.evaluation y.val) k).symm (hD.transport a b) = parts :=
-    (d.signFactorizationEquiv ℒℚ (s.evaluation y.val) k).symm_apply_eq.mpr (by simp [parts])
-  rw [he]
+  obtain ⟨hneg, hpos⟩ := transport_mem_outer_signSubgroups (u := y) (v := y) hD ha hb
+    (fun _ _ hsign => hsign) (fun _ _ hsign => hsign)
+  simpa using (d.signFactorizationEquiv_symm_mul_of_mem ℒℚ (s.evaluation y.val) hpos
+    ((d.truncatedSignSubgroup ℒℚ (s.evaluation y.val) k .zero).one_mem) hneg .neg).symm
 
 /-- Every transport in a consistent finite complex is the target negative factor times
 the inverse source negative factor of the positive-to-negative chamber transport. -/
@@ -212,15 +216,14 @@ private theorem exists_transport_eq_label_with_signs (hD : D.IsConsistent)
     simp [C.crossingLetter_def, hlt]
   · have hδ := s.normal_degreePoint_pos d (d.mem_cutoff.mp hn.1).1 hn.2
     have hshift := mul_nonneg ht.le hδ.le
-    constructor
-    · intro hsign
-      have hneg := sign_eq_neg_one_iff.mp hsign
-      rw [← s.normal_apply n, hu, map_add, map_smul, smul_eq_mul] at hneg
-      exact sign_neg (s.normal_apply n p ▸ (by linarith only [hneg, hshift]))
-    · intro hsign
-      have hpos := sign_eq_one_iff.mp hsign
-      rw [← s.normal_apply n, hv, map_sub, map_smul, smul_eq_mul] at hpos
-      exact sign_pos (s.normal_apply n p ▸ (by linarith only [hpos, hshift]))
+    have hpu : s.evaluation p n ≤ s.evaluation u.val n := by
+      rw [← s.normal_apply n p, ← s.normal_apply n u.val, hu, map_add, map_smul, smul_eq_mul]
+      exact le_add_of_nonneg_right hshift
+    have hvp : s.evaluation v.val n ≤ s.evaluation p n := by
+      rw [← s.normal_apply n p, ← s.normal_apply n v.val, hv, map_sub, map_smul, smul_eq_mul]
+      exact sub_le_self _ hshift
+    exact ⟨fun hsign => sign_neg (hpu.trans_lt (sign_eq_neg_one_iff.mp hsign)),
+      fun hsign => sign_pos ((sign_eq_one_iff.mp hsign).trans_le hvp)⟩
 
 /-- At any relative-interior point of a wall of a consistent finite KS complex, its
 label is the middle factor at that point of the positive-to-negative chamber transport. -/
@@ -232,24 +235,13 @@ theorem IsConsistent.label_eq_middle_sign_factor (hD : D.IsConsistent)
       ((d.signFactorizationEquiv ℒℚ (s.evaluation p) k).symm (hD.transport a b) .zero : G) := by
   obtain ⟨u, v, huv, hsign⟩ := exists_transport_eq_label_with_signs hD
     (intrinsicInterior_subset hp) (C.notMem_singularSupport_of_mem_intrinsicInterior_wall hp)
-  have hneg : hD.transport a u ∈ d.truncatedSignSubgroup ℒℚ (s.evaluation p) k .neg :=
-    hD.transport_mem_truncatedSignSubgroup (σ := .pos) (by decide)
-      (fun n hn => sign_pos (ha n hn)) (fun n hn => (hsign n hn).1)
-  have hpos : hD.transport v b ∈ d.truncatedSignSubgroup ℒℚ (s.evaluation p) k .pos := by
-    rw [hD.transport_symm (x := b)]
-    exact Subgroup.inv_mem _ (hD.transport_mem_truncatedSignSubgroup (σ := .neg) (by decide)
-      (fun n hn => sign_neg (hb n hn)) (fun n hn => (hsign n hn).2))
+  obtain ⟨hneg, hpos⟩ := transport_mem_outer_signSubgroups (φ := s.evaluation p) hD ha hb
+    (fun n hn => (hsign n hn).1) (fun n hn => (hsign n hn).2)
   have hmid : D.label P ∈ d.truncatedSignSubgroup ℒℚ (s.evaluation p) k .zero :=
     s.labelSubgroup_le_truncatedSignSubgroup (intrinsicInterior_subset hp)
       (fun _ _ hn => by simp [hn]) (D.label_mem P)
-  let parts : ∀ σ, d.truncatedSignSubgroup ℒℚ (s.evaluation p) k σ
-    | .pos => ⟨hD.transport v b, hpos⟩
-    | .zero => ⟨D.label P, hmid⟩
-    | .neg => ⟨hD.transport a u, hneg⟩
-  have he : (d.signFactorizationEquiv ℒℚ (s.evaluation p) k).symm (hD.transport a b) = parts := by
-    apply (d.signFactorizationEquiv ℒℚ (s.evaluation p) k).symm_apply_eq.mpr
-    simp [parts, ← huv]
-  rw [he]
+  simpa [← huv] using
+    (d.signFactorizationEquiv_symm_mul_of_mem ℒℚ (s.evaluation p) hpos hmid hneg .zero).symm
 
 end KSComplex
 
@@ -258,15 +250,6 @@ namespace CompletedDiagram
 open CompletedGroup
 
 variable {D E : CompletedDiagram s d ℒ} (hD : D.IsConsistent)
-
-private theorem degreePoint_pos (k : ℕ) (n : N) (hn : n ∈ d.cutoff k \ {0}) :
-    0 < s.evaluation (D.degreePoint.project k).val n := by
-  simpa only [CommonWallComplement.project_val, degreePoint_val, KSSpace.normal_apply] using
-    s.normal_degreePoint_pos d (d.mem_cutoff.mp hn.1).1 hn.2
-
-private theorem negDegreePoint_neg (k : ℕ) (n : N) (hn : n ∈ d.cutoff k \ {0}) :
-    s.evaluation (D.negDegreePoint.project k).val n < 0 := by
-  simpa using neg_neg_of_pos (degreePoint_pos (D := D) k n hn)
 
 local notation "G" => d.completedBCHGroup ℒℚ
 local notation "g" => hD.transport D.degreePoint D.negDegreePoint
@@ -282,7 +265,7 @@ theorem IsConsistent.level_transport_eq_negative_sign_factors {k : ℕ}
         BCHGroup (d.truncatedLie ℒℚ k))⁻¹ := by
   rw [hD.projection_transport_eq_transport]
   exact (D.isConsistent_iff.mp hD k).transport_eq_negative_sign_factors
-    (degreePoint_pos k) (negDegreePoint_neg k)
+    (D.evaluation_degreePoint_project_pos k) (D.evaluation_negDegreePoint_project_neg k)
 
 /-- Completed transport is the quotient of the negative factors at its endpoints of
 the positive-to-negative chamber transport, with the target factor on the left. -/
@@ -307,7 +290,7 @@ theorem IsConsistent.level_label_eq_projection_middle_sign_factor {k : ℕ}
   rw [PositiveDegrees.projection_completedSignFactorizationEquiv_symm,
     hD.projection_transport_eq_transport]
   exact (D.isConsistent_iff.mp hD k).label_eq_middle_sign_factor
-    (degreePoint_pos k) (negDegreePoint_neg k) P hp
+    (D.evaluation_degreePoint_project_pos k) (D.evaluation_negDegreePoint_project_neg k) P hp
 
 /-- Two consistent completed diagrams have equal chamber transport exactly when their
 transports at every cutoff agree between points allowed in both diagrams at that cutoff. -/

@@ -82,6 +82,17 @@ def negDegreePoint : D.Point :=
 @[simp]
 theorem negDegreePoint_val : D.negDegreePoint.val = -s.degreePoint d := (rfl)
 
+/-- The projected positive degree point evaluates positively on each retained nonzero degree. -/
+theorem evaluation_degreePoint_project_pos (k : ℕ) (n : N) (hn : n ∈ d.cutoff k \ {0}) :
+    0 < s.evaluation (D.degreePoint.project k).val n := by
+  simpa only [CommonWallComplement.project_val, degreePoint_val, KSSpace.normal_apply] using
+    s.normal_degreePoint_pos d (d.mem_cutoff.mp hn.1).1 hn.2
+
+/-- The projected negative degree point evaluates negatively on each retained nonzero degree. -/
+theorem evaluation_negDegreePoint_project_neg (k : ℕ) (n : N) (hn : n ∈ d.cutoff k \ {0}) :
+    s.evaluation (D.negDegreePoint.project k).val n < 0 := by
+  simpa using neg_neg_of_pos (D.evaluation_degreePoint_project_pos k n hn)
+
 /-- Any two allowed points are joined by a two-segment path admissible at every cutoff. -/
 theorem exists_path_length_eq_two (x y : D.Point) :
     ∃ p : Quiver.Path x y, p.length = 2 := by
