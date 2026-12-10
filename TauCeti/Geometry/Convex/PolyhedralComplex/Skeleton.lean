@@ -229,6 +229,13 @@ theorem eventually_eq_of_mem_cells_codimensionGE (C : FinitePolyhedralComplex h)
   obtain ⟨hQC, hdimQ⟩ := mem_cells_codimensionGE.mp hQ
   exact (C.eq_of_subset_of_finrank_direction_le hPC hQC (hy Q hQC hyQ) (by omega)).symm
 
+/-- A relative interior point of a wall lies on no other wall of the complex. -/
+theorem eq_wall_of_mem_intrinsicInterior (C : FinitePolyhedralComplex h)
+    {P Q : C.walls} {x : V} (hx : x ∈ intrinsicInterior ℝ (P : Set V))
+    (hxQ : x ∈ (Q : Set V)) : Q = P :=
+  Subtype.ext ((C.eventually_eq_of_mem_cells_codimensionGE P.property hx).self_of_nhds Q
+    (C.cellsOfCodimension_subset_cells_codimensionGE 1 Q.property) hxQ)
+
 open Filter Topology in
 /-- Near a relative interior point of a codimension-`k` cell, the support of the skeleton
 of codimension at least `k` agrees with that cell. -/

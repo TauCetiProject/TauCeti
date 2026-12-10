@@ -43,15 +43,6 @@ def interiorVertex (P : C.cellsOfCodimension 0) (x : interior (P : Set V)) :
 theorem interiorVertex_val (P : C.cellsOfCodimension 0) (x : interior (P : Set V)) :
     (C.interiorVertex P x).val = x := (rfl)
 
-/-- A relative interior point of a wall lies on no other wall of the complex. -/
-theorem eq_wall_of_mem_intrinsicInterior {P Q : C.walls} {x : V}
-    (hx : x ∈ intrinsicInterior ℝ (P : Set V)) (hxQ : x ∈ (Q : Set V)) : Q = P := by
-  let := h.finiteDimensional
-  obtain ⟨hPC, hdP⟩ := mem_cellsOfCodimension.mp P.property
-  obtain ⟨hQC, hdQ⟩ := mem_cellsOfCodimension.mp Q.property
-  have hsub := C.subset_of_mem_intrinsicInterior hPC hQC hx hxQ
-  exact Subtype.ext (C.eq_of_subset_of_finrank_direction_le hPC hQC hsub (by omega)).symm
-
 /-- Short segments centered at a relative interior point of a wall isolate that wall.
 The sign condition orients the crossing from its negative side to its positive side. -/
 theorem eventually_exists_positive_crossing {P : C.walls} {p v : V}
