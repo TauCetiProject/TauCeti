@@ -118,6 +118,14 @@ theorem Subfunctor.mem_sameClassLocus_iff {E Y : C ⥤ Type w} (u : E ⟶ Y) (U 
   simpa only [Subfunctor.sameClassLocus, Subfunctor.max_obj, Set.mem_union] using
     or_congr heq hpre
 
+/-- If `u : E ⟶ Y` is a monomorphism, then `Subfunctor.sameClassLocus u U = ⊤`. -/
+@[simp]
+lemma Subfunctor.sameClassLocus_eq_top_of_mono {E Y : C ⥤ Type w} (u : E ⟶ Y) [Mono u]
+    (U : Subfunctor Y) : Subfunctor.sameClassLocus u U = ⊤ := by
+  ext c p
+  simp only [Subfunctor.mem_sameClassLocus_iff, Subfunctor.top_obj, Set.mem_univ, iff_true]
+  exact Or.inl (((mono_iff_injective (u.app c)).1 inferInstance) p.property)
+
 end FiberPair
 
 end CategoryTheory

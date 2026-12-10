@@ -176,15 +176,6 @@ section Excision
 
 variable {C : Type u} [Category.{v} C]
 
-/-- If `u : E ⟶ Y` is componentwise injective, then `Subfunctor.sameClassLocus u U` is
-Zariski-locally everything. -/
-theorem Subfunctor.isZariskiLocallyTop_sameClassLocus_of_injective (ι : C ⥤ CommRingCat.{w'})
-    {E Y : C ⥤ Type w} (u : E ⟶ Y) (U : Subfunctor Y)
-    (hu : ∀ c : C, Function.Injective (u.app c)) :
-    (Subfunctor.sameClassLocus u U).IsZariskiLocallyTop ι :=
-  Subfunctor.isZariskiLocallyTop_top.mono fun c p _ ↦
-    (Subfunctor.mem_sameClassLocus_iff u U p).2 (Or.inl (hu c p.property))
-
 /-- If `Subfunctor.range u ⊔ U` is Zariski-locally everything, then the cokernel of
 `Subfunctor.relFreeMap u U` is Zariski-locally zero. -/
 theorem isZariskiLocallyZero_cokernel_relFreeMap (ι : C ⥤ CommRingCat.{w'})
@@ -205,8 +196,7 @@ theorem isZariskiLocallyZero_cokernel_relFreeMap (ι : C ⥤ CommRingCat.{w'})
     refine ⟨a, ha, fun d f hf ↦ ?_⟩
     rw [Functor.mem_annihilatorSubfunctor_iff]
     rw [uliftCoyoneda_obj_map_down, ← NatTrans.naturality_apply πC,
-      ← NatTrans.naturality_apply πY _ (AddCommGrpCat.freeMk y), Functor.comp_map,
-      AddCommGrpCat.free_map_apply, Functor.map_comp, ConcreteCategory.comp_apply]
+      U.cokernel_map_cokernel_π_freeMk, Functor.map_comp, ConcreteCategory.comp_apply]
     rcases h d f hf with ⟨x, hx⟩ | hU
     · let πE := cokernel.π (Functor.whiskerRight (U.preimage u).ι AddCommGrpCat.free)
       have hcond := congrArg (fun g ↦ g.app d (πE.app d (AddCommGrpCat.freeMk x)))
@@ -229,7 +219,6 @@ private theorem sub_mem_zariskiLocallyZeroSubgroup_of_sameClassLocus (ι : C ⥤
         (AddCommGrpCat.freeMk x₂) ∈
       zariskiLocallyZeroSubgroup ι
         (cokernel (Functor.whiskerRight (U.preimage u).ι AddCommGrpCat.free)) c := by
-  let πE := cokernel.π (Functor.whiskerRight (U.preimage u).ι AddCommGrpCat.free)
   rw [mem_zariskiLocallyZeroSubgroup_iff, Subfunctor.isZariskiLocallyTop_iff]
   intro d₀ f₀ m hm
   let p : (fiberPairFunctor u).obj c := ⟨(x₁, x₂), hux⟩
@@ -238,9 +227,8 @@ private theorem sub_mem_zariskiLocallyZeroSubgroup_of_sameClassLocus (ι : C ⥤
   refine ⟨a, ha, fun d f hf ↦ ?_⟩
   rw [Functor.mem_annihilatorSubfunctor_iff]
   rw [uliftCoyoneda_obj_map_down, map_sub,
-    ← NatTrans.naturality_apply πE _ (AddCommGrpCat.freeMk x₁),
-    ← NatTrans.naturality_apply πE _ (AddCommGrpCat.freeMk x₂), Functor.comp_map,
-    AddCommGrpCat.free_map_apply, AddCommGrpCat.free_map_apply]
+    (U.preimage u).cokernel_map_cokernel_π_freeMk,
+    (U.preimage u).cokernel_map_cokernel_π_freeMk]
   have hp := (Subfunctor.mem_sameClassLocus_iff u U _).mp (h d f hf)
   rw [← ConcreteCategory.comp_apply, ← Functor.map_comp] at hp
   rcases hp with heq | ⟨h₁, h₂⟩

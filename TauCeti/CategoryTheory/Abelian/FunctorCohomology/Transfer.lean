@@ -74,6 +74,9 @@ noncomputable def transferDiff :
 theorem transferDiff_app_of {c : C} (y : ((permutedPairs f p).toFunctor).obj c) :
     (transferDiff f p).app c (FreeAddCommGroup.of y) =
       FreeAddCommGroup.of y.val.val.fst - FreeAddCommGroup.of y.val.val.snd := by
+  -- Holds definitionally by unfolding `transferDiff`, `whiskerRight`, and `AddCommGrpCat.free.map`
+  -- on `FreeAddCommGroup.of` (defeq to `AddCommGrpCat.freeMk`), while keeping `fiberPairFst`/
+  -- `fiberPairSnd` unexposed so simpa finishes via `fiberPairFst_app`/`fiberPairSnd_app`.
   have h : (transferDiff f p).app c (FreeAddCommGroup.of y) =
       FreeAddCommGroup.of (((permutedPairs f p).ι ≫ fiberPairFst p).app c y) -
         FreeAddCommGroup.of (((permutedPairs f p).ι ≫ fiberPairSnd p).app c y) := rfl
@@ -122,6 +125,9 @@ theorem transferDiff_comp_sum_free [Fintype ι] :
       0 := by
     rw [transferDiff, Preadditive.sub_comp, Preadditive.comp_sum, Preadditive.comp_sum,
       NatTrans.app_sub, NatTrans.app_sum, NatTrans.app_sum, map_sub, map_sum, map_sum, sub_eq_zero]
+    -- Holds definitionally by unfolding `ev`, `AddCommGrpCat.homAddEquiv`, `AddMonoidHom.eval`,
+    -- and `AddCommGrpCat.free.map` on `FreeAddCommGroup.of`, independent of `fiberPairFst`/
+    -- `fiberPairSnd` so those remain unexposed.
     have hev (g : (permutedPairs f p).toFunctor ⟶ V'') :
         ev ((Functor.whiskerRight g AddCommGrpCat.free).app c) =
           FreeAddCommGroup.of (g.app c y) := rfl

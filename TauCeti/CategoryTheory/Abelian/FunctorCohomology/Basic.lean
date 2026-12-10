@@ -120,6 +120,19 @@ lemma Subfunctor.cokernel_π_free_app_freeMk_of_mem {Y : C ⥤ Type w} (U : Subf
     (cokernel.condition (Functor.whiskerRight U.ι AddCommGrpCat.free))
   rwa [U.whiskerRight_ι_free_comp_app_freeMk] at hcond
 
+/-- Pushing a projected free generator `[y]` in `ℤ[Y] / ℤ[U]` along a morphism `f : c ⟶ d` gives
+`[Y.map f y]`. -/
+@[simp]
+lemma Subfunctor.cokernel_map_cokernel_π_freeMk {Y : C ⥤ Type w} (U : Subfunctor Y)
+    {c d : C} (f : c ⟶ d) (y : Y.obj c) :
+    (cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free)).map f
+        ((cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)).app c
+          (AddCommGrpCat.freeMk y)) =
+      (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)).app d
+        (AddCommGrpCat.freeMk (Y.map f y)) := by
+  rw [← NatTrans.naturality_apply (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free)) f
+    (AddCommGrpCat.freeMk y), Functor.comp_map, AddCommGrpCat.free_map_apply]
+
 /-- The morphism of relative free abelian functors `ℤ[E] / ℤ[u⁻¹ U] ⟶ ℤ[Y] / ℤ[U]` induced by a
 morphism `u : E ⟶ Y` and a subfunctor `U : Subfunctor Y`. -/
 noncomputable def Subfunctor.relFreeMap {E Y : C ⥤ Type w} (u : E ⟶ Y) (U : Subfunctor Y) :
@@ -162,8 +175,7 @@ lemma Subfunctor.preimage_le_annihilatorSubfunctor_cokernel {Y : C ⥤ Type (max
           (AddCommGrpCat.freeMk y)) := fun e g hg ↦ by
   rw [Subfunctor.preimage_obj, Set.mem_preimage, uliftCoyonedaEquiv_symm_apply_app] at hg
   simp only [ConcreteCategory.hom_ofHom, TypeCat.Fun.coe_mk] at hg
-  rw [Functor.mem_annihilatorSubfunctor_iff, ← NatTrans.naturality_apply, Functor.comp_map,
-    AddCommGrpCat.free_map_apply]
+  rw [Functor.mem_annihilatorSubfunctor_iff, U.cokernel_map_cokernel_π_freeMk]
   exact U.cokernel_π_free_app_freeMk_of_mem hg
 
 /-- Let `L` be a functor out of `C ⥤ Type w`. For a monomorphism `g : E ⟶ Y` with range `U`, the
