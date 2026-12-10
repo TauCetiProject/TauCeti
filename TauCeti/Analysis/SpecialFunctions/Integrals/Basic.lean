@@ -41,7 +41,7 @@ Interval integrals of elementary functions in closed form or as series, continui
 * `TauCeti.intervalIntegrable_sub_const_rpow`: the weight `(x - c)^r` is interval integrable on
   every interval, for `r > -1`;
 * `TauCeti.integral_sub_const_rpow`: `∫ x in a..b, (x - a)^r = (b - a)^(r + 1) / (r + 1)` for
-  `r > -1`, and its square-root case `TauCeti.integral_sqrt_sub`:
+  `r > -1`, and its square-root case `TauCeti.integral_sqrt_sub_const`:
   `∫ x in a..b, √(x - a) = (2 / 3) (b - a)^(3/2)`;
 * `TauCeti.intervalIntegrable_sub_rpow`, `TauCeti.integral_sub_rpow`:
   `∫ x in a..b, (b - x)^r = (b - a)^(r + 1) / (r + 1)` for `r > -1`.
@@ -158,7 +158,7 @@ theorem integral_sub_const_rpow {r : ℝ} (hr : -1 < r) (a b : ℝ) :
 
 /-- `∫ x in a..b, √(x - a) = (2 / 3) (b - a)^(3/2)`, the case `r = 1 / 2` of
 `TauCeti.integral_sub_const_rpow`. -/
-theorem integral_sqrt_sub (a b : ℝ) :
+theorem integral_sqrt_sub_const (a b : ℝ) :
     ∫ x in a..b, √(x - a) = 2 / 3 * (b - a) ^ (3 / 2 : ℝ) := by
   simp_rw [Real.sqrt_eq_rpow]
   rw [integral_sub_const_rpow (by norm_num) a b]

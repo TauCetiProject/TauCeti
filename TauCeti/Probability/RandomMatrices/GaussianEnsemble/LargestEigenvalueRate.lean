@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Probability.LargeDeviations.RateFunction
-import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.SqSubSq
 
 /-!
@@ -226,8 +226,8 @@ continuous. -/
 private theorem continuous_ofReal_mul_integral_sqrt_sq_sub_four (β : ℝ) :
     Continuous fun x ↦ ENNReal.ofReal (β / 2 * ∫ t in (2 : ℝ)..x, √(t ^ 2 - 4)) := by
   have hi : Continuous fun t : ℝ ↦ √(t ^ 2 - 4) := by fun_prop
-  exact ENNReal.continuous_ofReal.comp (continuous_const.mul (continuous_iff_continuousAt.2
-    fun y ↦ (hi.integral_hasStrictDerivAt 2 y).hasDerivAt.continuousAt))
+  exact ENNReal.continuous_ofReal.comp (continuous_const.mul
+    (intervalIntegral.continuous_primitive (fun _ _ ↦ hi.intervalIntegrable _ _) 2))
 
 /-- `J_β` is continuous on `[2, ∞)`, where it is finite. -/
 theorem continuousOn_gaussianLargestEigenvalueRate (β : ℝ) :

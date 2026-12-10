@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Arcosh
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # The integral of `√(t² - a²)` beyond the root `a`
@@ -18,7 +19,7 @@ hyperbola `s² = t² - a²` from its vertex. This file computes it in closed for
 `(x √(x² - a²) - a² arcosh (x / a)) / 2`, bounds it below by `(x - a)² / 2`, shows that it is
 strictly increasing in `x ≥ a`, and finds its behaviour at the vertex: since
 `√(t² - a²) = √(t - a) √(t + a)` lies between `√(2a) √(t - a)` and `√(x + a) √(t - a)` on
-`[a, x]`, and `∫ₐˣ √(t - a) dt = (2 / 3) (x - a)^(3/2)` (`TauCeti.integral_sqrt_sub`),
+`[a, x]`, and `∫ₐˣ √(t - a) dt = (2 / 3) (x - a)^(3/2)` (`TauCeti.integral_sqrt_sub_const`),
 `(∫ₐˣ √(t² - a²) dt) / (x - a)^(3/2) → (2 / 3) √(2a)` as `x ↓ a`.
 
 For `a = 2`, `β > 0` and `x ≥ 2`, multiplying this integral by `β / 2` gives the finite branch
@@ -127,7 +128,7 @@ theorem integral_sqrt_sq_sub_sq_pos (ha : 0 ≤ a) (hx : a < x) :
 `∫ₐˣ √(t - a) dt = (2 / 3) (x - a)^(3/2)`. -/
 theorem mul_rpow_le_integral_sqrt_sq_sub_sq (hx : a ≤ x) :
     2 / 3 * √(2 * a) * (x - a) ^ (3 / 2 : ℝ) ≤ ∫ t in a..x, √(t ^ 2 - a ^ 2) := by
-  rw [mul_right_comm, ← integral_sqrt_sub, ← intervalIntegral.integral_mul_const]
+  rw [mul_right_comm, ← integral_sqrt_sub_const, ← intervalIntegral.integral_mul_const]
   refine intervalIntegral.integral_mono_on hx (Continuous.intervalIntegrable (by fun_prop) _ _)
     (Continuous.intervalIntegrable (by fun_prop) _ _) fun t ht ↦ ?_
   rw [← sqrt_mul (sub_nonneg.2 ht.1)]
@@ -140,14 +141,13 @@ power `(x - a)^(3/2)` of a negative number is `0`. -/
 theorem integral_sqrt_sq_sub_sq_le_mul_rpow (a x : ℝ) :
     ∫ t in a..x, √(t ^ 2 - a ^ 2) ≤ 2 / 3 * √(x + a) * (x - a) ^ (3 / 2 : ℝ) := by
   rcases lt_or_ge x a with hx | hx
-  · -- The real power `(x - a)^(3/2)` of a negative number is `0`, since `cos (3π/2) = 0`.
+  · -- The real power `(x - a)^(3/2) = (x - a) √(x - a)` of a negative number is `0`.
     have hpow : (x - a) ^ (3 / 2 : ℝ) = 0 := by
-      have hπ : (3 / 2 : ℝ) * π = π / 2 + π := by ring
-      rw [rpow_def_of_neg (sub_neg.2 hx), hπ, cos_add_pi, cos_pi_div_two, neg_zero, mul_zero]
+      rw [rpow_three_div_two_eq_mul_sqrt, sqrt_eq_zero'.2 (sub_neg.2 hx).le, mul_zero]
     simp only [hpow, mul_zero]
     rw [intervalIntegral.integral_symm, neg_nonpos]
     exact intervalIntegral.integral_nonneg hx.le fun _ _ ↦ sqrt_nonneg _
-  rw [mul_right_comm, ← integral_sqrt_sub, ← intervalIntegral.integral_mul_const]
+  rw [mul_right_comm, ← integral_sqrt_sub_const, ← intervalIntegral.integral_mul_const]
   refine intervalIntegral.integral_mono_on hx (Continuous.intervalIntegrable (by fun_prop) _ _)
     (Continuous.intervalIntegrable (by fun_prop) _ _) fun t ht ↦ ?_
   rw [← sqrt_mul (sub_nonneg.2 ht.1)]
