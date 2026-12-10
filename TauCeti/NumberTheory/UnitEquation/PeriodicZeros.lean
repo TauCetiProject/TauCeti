@@ -57,9 +57,9 @@ private theorem zero_or_finite_on_progression (a : ι → K) (α : ι → Kˣ) {
       (fun i (_ : i ∈ (univ : Finset ι)) ↦ mem_image_of_mem β (mem_univ i))]
     -- The inner sum is over one fiber of the powered bases.
     refine sum_congr rfl fun b _ ↦ ?_
-    rw [sum_mul]
+    simp only [c, sum_mul]
     refine sum_congr rfl fun i hi ↦ ?_
-    have h : α i ^ d = b := (mem_filter.mp hi).2
+    have h : α i ^ d = b := by simpa only [β] using (mem_filter.mp hi).2
     simp only [zpow_add₀ (α i).ne_zero, zpow_mul, zpow_natCast, mul_assoc]
     rw [← Units.val_pow_eq_pow_val, h]
   by_cases hc : (fun b : B ↦ c b) = 0
