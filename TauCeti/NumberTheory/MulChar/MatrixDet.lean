@@ -63,16 +63,17 @@ theorem sum_det_mul_inv_eq_zero_of_not_le_range {x y : Matrix m b K}
   have hmove : G * y = y * T := by
     simp [G, T, Matrix.add_mul, Matrix.mul_add, vecMulVec_mul, mul_vecMulVec]
   let g : GL m K := GeneralLinearGroup.mkOfDetNeZero G (hG ▸ u.ne_zero)
-  -- Use the left action on transposed matrices to reindex by right multiplication.
-  let e₀ : Matrix b m K ≃ Matrix m b K := (Matrix.transposeAddEquiv b m K).toEquiv
-  let e := (e₀.trans (MulAction.toPerm (GeneralLinearGroup.transposeMulEquiv m g).unop)).trans
-    e₀.symm
+  have hg : (g : Matrix m m K) = G := GeneralLinearGroup.val_mkOfDetNeZero ..
+  let e : Matrix b m K ≃ Matrix b m K :=
+    { toFun := fun s ↦ s * G
+      invFun := fun s ↦ s * (↑g⁻¹ : Matrix m m K)
+      left_inv := fun s ↦ by simp only [← hg, Matrix.mul_assoc, g.mul_inv, Matrix.mul_one]
+      right_inv := fun s ↦ by simp only [← hg, Matrix.mul_assoc, g.inv_mul, Matrix.mul_one] }
   have he (s : Matrix b m K) :
       χ (e s * x).det * (χ (e s * y).det)⁻¹ =
         χ (s * x).det * (χ (s * y).det)⁻¹ * (χ u)⁻¹ := by
-    have heq : e s = s * G := by
-      simp [e, e₀, g, Matrix.transpose_mul]
-    rw [heq, Matrix.mul_assoc _ G x, hfix, Matrix.mul_assoc _ G y, hmove,
+    dsimp only [e, Equiv.coe_fn_mk]
+    rw [Matrix.mul_assoc _ G x, hfix, Matrix.mul_assoc _ G y, hmove,
       ← Matrix.mul_assoc, det_mul, hT, map_mul, mul_inv]
     ac_rfl
   have hsum := e.sum_comp (fun s ↦ χ (s * x).det * (χ (s * y).det)⁻¹)
@@ -155,25 +156,6 @@ theorem eq_zero_of_det_covariant_of_not_injective (hχ : χ ≠ 1)
   rw [GeneralLinearGroup.val_mkOfDetNeZero, hfix, hdet] at ht
   exact (mul_left_eq_self₀.mp ht.symm).resolve_left (by simpa using hu)
 
-omit [Fintype K] [Fintype m] [DecidableEq m] [DecidableEq b] in
-/-- Two frames with full column rank and nested column spaces have equal column spaces. -/
-private theorem range_eq_of_le_of_injective {x y : Matrix m b K}
-    (hx : Function.Injective x.mulVecLin) (hy : Function.Injective y.mulVecLin)
-    (h : range x.mulVecLin ≤ range y.mulVecLin) : range x.mulVecLin = range y.mulVecLin :=
-  Submodule.eq_of_le_of_finrank_le h (by
-    simp only [LinearMap.finrank_range_of_inj hx, LinearMap.finrank_range_of_inj hy, le_refl])
-
-omit [Fintype K] [Fintype m] [DecidableEq m] in
-/-- Two frames with full column rank and the same column space differ by an invertible change
-of basis on the right. -/
-private theorem exists_gl_mul_eq_of_range_eq {x x' : Matrix m b K}
-    (hx : Function.Injective x.mulVecLin) (h : range x.mulVecLin = range x'.mulVecLin) :
-    ∃ t₀ : GL b K, x = x' * (t₀ : Matrix b b K) := by
-  obtain ⟨t, ht⟩ := Matrix.exists_mul_eq_of_range_le fun j ↦ h ▸ x.col_mem_range_mulVecLin j
-  obtain ⟨t₀, rfl⟩ : IsUnit t := mulVec_injective_iff_isUnit.mp fun v w hv ↦ hx <| by
-    rw [← ht, mulVecLin_apply, mulVecLin_apply, ← mulVec_mulVec, ← mulVec_mulVec, hv]
-  exact ⟨t₀, ht.symm⟩
-
 omit [DecidableEq m] [Fintype K] in
 /-- Every function covariant under right multiplication by the inverse of a nontrivial
 determinant character, with values in a field of characteristic zero, is in the span of the
@@ -197,9 +179,11 @@ theorem mem_span_det_character_columns [Finite K] [CharZero C] (hχ : χ ≠ 1)
   -- The pairing kernels `k y` lie in the span, so their combination `F` does too.
   let k (y : Matrix m b K) : Matrix m b K → C := fun x ↦
     ∑ s : Matrix b m K, χ (s * y).det * (χ (s * x).det)⁻¹
+  have hk_apply (y x : Matrix m b K) :
+      k y x = ∑ s : Matrix b m K, χ (s * y).det * (χ (s * x).det)⁻¹ := rfl
   have hk (y : Matrix m b K) : k y ∈ S := by
     have heq : k y = ∑ s : Matrix b m K, χ (s * y).det •
-        (fun x : Matrix m b K ↦ (χ (s * x).det)⁻¹) := by ext x; simp [k]
+        (fun x : Matrix m b K ↦ (χ (s * x).det)⁻¹) := by ext x; simp [hk_apply]
     rw [heq]
     exact S.sum_mem fun s _ ↦ S.smul_mem _ (Submodule.subset_span ⟨s, rfl⟩)
   let F : Matrix m b K → C := ∑ U : W, (f (a U).val / k (a U).val (a U).val) • k (a U).val
@@ -210,19 +194,26 @@ theorem mem_span_det_character_columns [Finite K] [CharZero C] (hχ : χ ≠ 1)
   by_cases hx : Function.Injective x.mulVecLin
   · -- On a full-rank frame only the term for its own column space survives, and equals `f x`.
     let U : W := ⟨ρ x, ⟨⟨x, hx⟩, rfl⟩⟩
-    obtain ⟨t₀, ht⟩ := exists_gl_mul_eq_of_range_eq hx (ha U).symm
-    have hd : k (a U).val (a U).val ≠ 0 := χ.sum_det_mul_inv_self_ne_zero (a U).property
+    obtain ⟨t, ht⟩ := Matrix.exists_mul_GL_eq_of_range_le hx (ha U).symm.le
+    have hd : k (a U).val (a U).val ≠ 0 :=
+      (hk_apply _ _).trans_ne (χ.sum_det_mul_inv_self_ne_zero (a U).property)
     rw [sum_eq_single U]
-    · rw [ht, show k (a U).val _ = _ from χ.sum_det_mul_inv_mul_right (a U).val (a U).val t₀,
-        hcov (a U).val t₀, mul_left_comm, div_mul_cancel₀ _ hd]
+    · have hkt : k (a U).val ((a U).val * (t : Matrix b b K)) =
+          (χ (t : Matrix b b K).det)⁻¹ * k (a U).val (a U).val := by
+        simp only [hk_apply, χ.sum_det_mul_inv_mul_right]
+      rw [← ht, hkt, hcov (a U).val t, mul_left_comm, div_mul_cancel₀ _ hd]
     · intro V _ hVU
-      have hn : ¬ ρ x ≤ ρ (a V).val := fun h ↦ hVU (Subtype.ext
-        ((ha V).symm.trans (range_eq_of_le_of_injective hx (a V).property h).symm))
-      rw [show k (a V).val x = 0 from χ.sum_det_mul_inv_eq_zero_of_not_le_range hχ hn, mul_zero]
+      have hn : ¬ ρ x ≤ ρ (a V).val := by
+        intro h
+        have hr : ρ x = ρ (a V).val := Submodule.eq_of_le_of_finrank_le h (by
+          rw [LinearMap.finrank_range_of_inj hx]
+          exact (a V).val.mulVecLin.finrank_range_le)
+        exact hVU (Subtype.ext ((ha V).symm.trans hr.symm))
+      rw [hk_apply (a V).val x, χ.sum_det_mul_inv_eq_zero_of_not_le_range hχ hn, mul_zero]
     · simp
   · -- On a rank-deficient frame both `f` and every kernel vanish.
     rw [χ.eq_zero_of_det_covariant_of_not_injective hχ hcov hx]
-    exact sum_eq_zero fun U _ ↦
-      mul_eq_zero_of_right _ (χ.sum_det_mul_inv_eq_zero_of_not_injective _ hx)
+    exact sum_eq_zero fun U _ ↦ mul_eq_zero_of_right _
+      ((hk_apply _ _).trans (χ.sum_det_mul_inv_eq_zero_of_not_injective _ hx))
 
 end MulChar
