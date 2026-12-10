@@ -12,6 +12,7 @@ import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.RingTheory.PowerSeries.Dvd
+import TauCeti.RingTheory.PowerSeries.UnitBall
 
 /-!
 # The quadratic correction in a ramified theta exponent
@@ -29,11 +30,11 @@ exponent `F` modulo `π`, with a correction in degree two.
 
 * `TauCeti.exists_map_eq_and_C_dvd_sub_ramified_exponent`: under these conditions, `F` lifts to
   a power series `G` over the closed unit ball with `C π ∣ G - l (Y² - X²/2)`.
-* `TauCeti.exists_map_eq_and_C_dvd_sub_of_norm_coeff_le`: if the coefficients of `F - M` have
-  norm at most `‖π‖`, then `F` lifts to `G` over the closed unit ball with `C π ∣ G - M`.
 
-The norm bounds on the coefficient multipliers, `TauCeti.norm_one_add_pow_eq_one` and
-`TauCeti.one_le_norm_one_add_inv_pow_mul_pow`, are in `TauCeti.Analysis.Normed.Ring.Ultra`.
+The lifting step, `TauCeti.exists_map_eq_and_C_dvd_sub_of_norm_coeff_le`, is in
+`TauCeti.RingTheory.PowerSeries.UnitBall`. The norm bounds on the coefficient multipliers,
+`TauCeti.norm_one_add_pow_eq_one` and `TauCeti.one_le_norm_one_add_inv_pow_mul_pow`, are in
+`TauCeti.Analysis.Normed.Ring.Ultra`.
 
 ## Provenance
 
@@ -119,31 +120,6 @@ private theorem norm_coeff_ramified_exponent_sub_le {K : Type*} [NormedField K]
   have he := (norm_sub_le_max _ _).trans (max_le hf hb)
   rw [sub_sub_sub_cancel_right, ← mul_sub, norm_mul, norm_one_add_pow_eq_one h₂ hπ, one_mul] at he
   simpa only [hidx] using he
-
-/-- **Lifting an approximation to the closed unit ball.** If every coefficient of `F - M.map ι`
-has norm at most `‖π‖`, where `ι` is the inclusion of the closed unit ball of `K` and `π` lies in
-it, then `F` lifts to a power series `G` over the closed unit ball with `C π ∣ G - M`. -/
-theorem exists_map_eq_and_C_dvd_sub_of_norm_coeff_le {K : Type*} [NormedField K]
-    [IsUltrametricDist K]
-    {π : Subring.unitClosedBall K} {M : (Subring.unitClosedBall K)⟦X⟧} {F : K⟦X⟧}
-    (h : ∀ n, ‖coeff n (F - M.map (Subring.unitClosedBall K).subtype)‖ ≤ ‖(π : K)‖) :
-    ∃ G : (Subring.unitClosedBall K)⟦X⟧, G.map (Subring.unitClosedBall K).subtype = F ∧
-      C π ∣ G - M := by
-  rcases eq_or_ne (π : K) 0 with hπ | hπ
-  · refine ⟨M, ext fun n ↦ ?_, by simp⟩
-    have hn := h n
-    rw [hπ, norm_zero, norm_le_zero_iff, map_sub, sub_eq_zero] at hn
-    exact hn.symm
-  -- Lift the quotient of the error by `π`, so the correction is visibly a multiple of `C π`.
-  let E := (π : K)⁻¹ • (F - M.map (Subring.unitClosedBall K).subtype)
-  have hE (n : ℕ) : coeff n E ∈ Subring.unitClosedBall K := by
-    rw [Subring.mem_unitClosedBall, coeff_smul, smul_eq_mul, norm_mul, norm_inv, inv_mul_eq_div,
-      div_le_one (norm_pos_iff.mpr hπ)]
-    exact h n
-  let Q := E.toSubring (Subring.unitClosedBall K) hE
-  refine ⟨M + C π * Q, ?_, ⟨Q, by rw [add_comm M, add_sub_cancel_right]⟩⟩
-  simp only [Q, map_add, map_mul, map_C, map_toSubring]
-  simp [E, ← smul_eq_C_mul, smul_smul, hπ]
 
 /-- **Recovering an integral exponent from its ramified rescaling congruence.** Let `K` be an
 ultrametric normed field and `π` an element of its closed unit ball with `π ≠ 0` and `‖π‖ < 1`
