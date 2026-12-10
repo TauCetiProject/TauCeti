@@ -275,7 +275,7 @@ theorem phiResidualCoeff_eq_zero_of_lt {p : ℕ} (φ : ℤ[X]) {a : ℤ[X]} {N :
   have hdvd : ∀ n, (p : ℤ) ^ (N + 1) ∣ a.coeff n := by
     refine (le_coefficientValuation_iff hp).1 ?_
     rw [Nat.cast_add, Nat.cast_one]
-    exact ENat.natCast_add_one_le_iff.symm.1 ha
+    exact ENat.natCast_add_one_le_iff.2 ha
   have hg : (∑ i ∈ a.support, monomial i (a.coeff i / (p : ℤ) ^ N)).map
       (Int.castRingHom (ZMod p)) = 0 := by
     ext n

@@ -233,7 +233,7 @@ theorem coefficientValuation_eq_iff {p : ℕ} (hp : p ≠ 1) {N : ℕ} {a : ℤ[
   · rintro ⟨h1, i, hi⟩
     refine le_antisymm (not_lt.1 fun h ↦ ?_) h1
     rw [Nat.cast_add, Nat.cast_one] at hsucc
-    exact hi (hsucc.1 (ENat.natCast_add_one_le_iff.symm.1 h) i)
+    exact hi (hsucc.1 (ENat.natCast_add_one_le_iff.2 h) i)
 
 /-- If `p ^ N` divides `c` and `p ^ (N + 1)` does not, then the constant `C c` has coefficient
 valuation `N`. -/
