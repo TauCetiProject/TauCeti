@@ -212,6 +212,14 @@ def rightTranslationStabilizer (f : G → A) : Subgroup G where
 theorem mem_rightTranslationStabilizer {f : G → A} {g : G} :
     g ∈ rightTranslationStabilizer f ↔ ∀ x : G, f (x * g) = f x := Iff.rfl
 
+/-- Postcomposition can only enlarge the right-translation stabilizer. -/
+@[to_additive addRightTranslationStabilizer_le_comp
+/-- Postcomposition can only enlarge the right-translation stabilizer. -/]
+theorem rightTranslationStabilizer_le_comp {B : Type*} (f : G → A) (a : A → B) :
+    rightTranslationStabilizer f ≤ rightTranslationStabilizer (a ∘ f) :=
+  fun _ hu ↦ mem_rightTranslationStabilizer.2 fun g ↦ by
+    simp only [Function.comp_apply, mem_rightTranslationStabilizer.1 hu g]
+
 /-- A function whose right-translation stabilizer is open is locally constant: it is constant on
 the open neighbourhood `x U` of each point `x`, where `U` is the stabilizer. -/
 theorem isLocallyConstant_of_isOpen_rightTranslationStabilizer [TopologicalSpace G]
