@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.DirichletCharacter.GaloisAction
+public import TauCeti.NumberTheory.DirichletCharacter.Galois.Action
 public import TauCeti.NumberTheory.DirichletCharacter.Primitive.Bundle
 
 /-!
