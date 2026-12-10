@@ -168,10 +168,9 @@ theorem limsup_betaGasWeight_le_of_le_offDiagLogarithmicEnergy (hβ : 0 ≤ β)
     (by rw [mul_left_comm (-(β / 2))])
 
 /-- If the empirical measure of `x` has confinement moment, shifted by a lower bound `b` of the
-confinement term `f`, above `R ≥ 0`, then `card ι * (R + b) ≤ ∑ f(xᵢ)`. -/
-private theorem card_mul_add_le_sum_logarithmicConfinement (hV : Measurable V) {b R : ℝ}
-    (hR : 0 ≤ R) (hb : ∀ y, b ≤ logarithmicConfinement V y) {ι : Type*} [Fintype ι]
-    [Nonempty ι] {x : ι → ℝ}
+confinement term `f`, above `R`, then `card ι * (R + b) ≤ ∑ f(xᵢ)`. -/
+private theorem card_mul_add_le_sum_logarithmicConfinement {b R : ℝ}
+    (hb : ∀ y, b ≤ logarithmicConfinement V y) {ι : Type*} [Fintype ι] [Nonempty ι] {x : ι → ℝ}
     (hx : ENNReal.ofReal R < ∫⁻ y, ENNReal.ofReal (logarithmicConfinement V y - b)
       ∂(empiricalMeasureOfFintype x : Measure ℝ)) :
     (Fintype.card ι : ℝ) * (R + b) ≤ ∑ i, logarithmicConfinement V (x i) := by
@@ -179,12 +178,14 @@ private theorem card_mul_add_le_sum_logarithmicConfinement (hV : Measurable V) {
   have hmean : ∫⁻ y, ENNReal.ofReal (logarithmicConfinement V y - b)
       ∂(empiricalMeasureOfFintype x : Measure ℝ) =
       ENNReal.ofReal ((Fintype.card ι : ℝ)⁻¹ * ∑ i, (logarithmicConfinement V (x i) - b)) := by
-    rw [lintegral_empiricalMeasureOfFintype
-        ((measurable_logarithmicConfinement hV).sub_const b).ennreal_ofReal,
-      ENNReal.ofReal_mul (inv_nonneg.mpr hN.le), ENNReal.ofReal_inv_of_pos hN,
+    simp only [empiricalMeasureOfFintype_toMeasure, lintegral_finsetSum_measure,
+      lintegral_smul_measure, lintegral_dirac, smul_eq_mul, ← Finset.mul_sum]
+    rw [ENNReal.ofReal_mul (inv_nonneg.mpr hN.le), ENNReal.ofReal_inv_of_pos hN,
       ENNReal.ofReal_natCast, ENNReal.ofReal_sum_of_nonneg fun i _ ↦ sub_nonneg.mpr (hb _)]
-  rw [hmean, ENNReal.ofReal_lt_ofReal_iff_of_nonneg hR, lt_inv_mul_iff₀ hN, Finset.sum_sub_distrib,
-    Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at hx
+  rw [hmean] at hx
+  have hlt := (ENNReal.ofReal_lt_ofReal_iff'.mp hx).1
+  rw [lt_inv_mul_iff₀ hN, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul] at hlt
   linarith
 
 /-- A confining potential has `V ≥ 0` near `+∞`, so `exp (-(β / 2) V)` can only be integrable
@@ -265,7 +266,7 @@ theorem isExponentiallyTight_empiricalMeasureOfFintype_betaGasWeight (hV : Lower
   intro L
   obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV hconf
   have hb' (x : ℝ) : b ≤ logarithmicConfinement V x := hb (mem_range_self x)
-  set R := max 0 (L / β - b)
+  set R := L / β - b
   set K := {μ : ProbabilityMeasure ℝ |
       ∫⁻ x, ENNReal.ofReal (logarithmicConfinement V x - b) ∂(μ : Measure ℝ) ≤ ENNReal.ofReal R}
   have hK : IsCompact K :=
@@ -274,8 +275,7 @@ theorem isExponentiallyTight_empiricalMeasureOfFintype_betaGasWeight (hV : Lower
   refine ⟨K, hK, (limsup_betaGasWeight_le_of_le_offDiagLogarithmicEnergy hβ.le hint hKc
     (c := 2 * (R + b)) (d := 2 * (R + b)) fun n x hx ↦ le_trans ?_
       (coe_mul_sum_logarithmicConfinement_le_offDiag V x)).trans ?_⟩
-  · have hR := card_mul_add_le_sum_logarithmicConfinement hV.measurable (le_max_left _ _) hb'
-      (not_le.mp hx)
+  · have hR := card_mul_add_le_sum_logarithmicConfinement hb' (not_le.mp hx)
     rw [Fintype.card_fin] at hR ⊢
     rw [EReal.coe_le_coe_iff]
     have hcoef : 0 ≤ 2 * (((n + 1 : ℕ) : ℝ) - 1) / ((n + 1 : ℕ) : ℝ) ^ 2 := by
@@ -286,10 +286,8 @@ theorem isExponentiallyTight_empiricalMeasureOfFintype_betaGasWeight (hV : Lower
             (((n + 1 : ℕ) : ℝ) * (R + b)) := by
           field_simp
       _ ≤ _ := mul_le_mul_of_nonneg_left hR hcoef
-  · rw [← EReal.coe_neg, EReal.coe_le_coe_iff]
-    have hRb : L / β ≤ R + b := by linarith [le_max_right 0 (L / β - b)]
-    have := mul_le_mul_of_nonneg_left hRb hβ.le
-    rw [mul_div_cancel₀ L hβ.ne'] at this
-    linarith
+  · have hRb : R + b = L / β := sub_add_cancel _ _
+    have hL : -(β / 2) * (2 * (L / β)) = -L := by field_simp
+    rw [← EReal.coe_neg, EReal.coe_le_coe_iff, hRb, hL]
 
 end TauCeti.Probability
