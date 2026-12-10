@@ -96,10 +96,15 @@ private theorem potentialEnergy_properties {p : ℝ} (hp : 1 ≤ p)
     Continuous (fun f : H^{1}(E, ℂ) ↦
       potentialEnergy p (BesselPotentialSpace.inclusionLp zero_le_one f)) := by
   let q : ℝ≥0 := ⟨p + 1, by linarith⟩
+  have hqp : (q : ℝ) = p + 1 := NNReal.coe_mk _ _
+  have hqp_toReal : (q : ℝ≥0∞).toReal = p + 1 := by
+    simpa only [ENNReal.coe_toReal] using hqp
   have hq : (2 : ℝ≥0) ≤ q := by
-    exact_mod_cast (show (2 : ℝ) ≤ p + 1 by linarith)
+    have : (2 : ℝ) ≤ (q : ℝ) := by rw [hqp]; linarith
+    exact_mod_cast this
   let _ : Fact (1 ≤ (q : ℝ≥0∞)) := ⟨by exact_mod_cast (le_trans one_le_two hq)⟩
-  have hmem (f : H^{1}(E, ℂ)) := f.memSobolev_toDistr_zero_of_two_le hq hS
+  have hmem (f : H^{1}(E, ℂ)) :=
+    f.memSobolev_toDistr_zero_of_two_le hq (by simpa only [hqp] using hS)
   have hq₀ : (q : ℝ≥0∞) ≠ 0 := ne_of_gt (lt_of_lt_of_le zero_lt_one Fact.out)
   let A : H^{1}(E, ℂ) →L[ℂ] Lp ℂ q (volume : Measure E) :=
     (BesselPotentialSpace.inclusionLp le_rfl).comp
@@ -110,13 +115,15 @@ private theorem potentialEnergy_properties {p : ℝ} (hp : 1 ≤ p)
     exact (BesselPotentialSpace.toDistr_mapCLM (ContinuousLinearMap.id ℂ 𝓢'(E, ℂ)) hmem f).symm
   refine ⟨fun f ↦ ?_, ?_⟩
   · have h := (Lp.memLp (A f)).integrable_norm_rpow hq₀ ENNReal.coe_ne_top
-    rw [ENNReal.coe_toReal] at h
+    rw [hqp_toReal] at h
     exact h.congr ((hA f).symm.mono fun _ h ↦ congrArg (fun z : ℂ ↦ ‖z‖ ^ (p + 1)) h)
   · have hnorm (f : H^{1}(E, ℂ)) :
         potentialEnergy p (BesselPotentialSpace.inclusionLp zero_le_one f) =
-          ‖A f‖ ^ (p + 1) := potentialEnergy_eq_norm_rpow hq₀ ENNReal.coe_ne_top rfl _ (A f) (hA f)
+          ‖A f‖ ^ (p + 1) :=
+      potentialEnergy_eq_norm_rpow hq₀ ENNReal.coe_ne_top hqp_toReal _ (A f) (hA f)
     simp_rw [hnorm]
-    exact (Real.continuous_rpow_const q.coe_nonneg).comp A.continuous.norm
+    simpa only [Function.comp_def, hqp] using
+      (Real.continuous_rpow_const q.coe_nonneg).comp A.continuous.norm
 
 /-- For every energy-subcritical or energy-critical power, the potential integrand of
 an `H¹` function is integrable. The exponent condition also covers every finite power

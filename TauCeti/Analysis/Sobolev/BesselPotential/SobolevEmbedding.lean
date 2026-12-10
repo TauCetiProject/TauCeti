@@ -45,7 +45,7 @@ bounds in `L^q`. Since `J^s u = J^{-δ} (J^{s + δ} u)`, an element of `H^{s + �
   into `L^q` for `1 < p` and `1 / q = 1 / p - δ / n`.
 * `TemperedDistribution.MemSobolev.of_add_of_inv_eq`: the Sobolev embedding for the predicate.
 * `BesselPotentialSpace.sobolevEmbedding`: the Sobolev embedding as a continuous linear map.
-* `BesselPotentialSpace.memSobolev_toDistr_zero_of_two_le`: `H¹ ⊆ L^q` for finite `q ≥ 2` in the
+* `BesselPotentialSpace.memSobolev_toDistr_zero_of_two_le`: `H^s ⊆ L^q` for finite `q ≥ 2` in the
   Sobolev range, including the critical endpoint and dimension zero.
 * `SchwartzMap.exists_norm_toBesselPotentialSpaceCLM_le_of_lt`: for Schwartz functions and
   `1 < p < q < ∞`, `‖u‖_{H^{t,q}} ≤ C ‖u‖_{H^{s,p}}` whenever `t + n (1 / p - 1 / q) ≤ s`, in every
@@ -197,26 +197,31 @@ namespace BesselPotentialSpace
 
 open TemperedDistribution
 
-/-- Every `H¹` function belongs to `L^q` when `2 ≤ q < ∞` and
-`n (1/2 - 1/q) ≤ 1`, where `n` is the dimension of `E`. This includes the critical
+/-- Every `H^s` function belongs to `L^q` when `2 ≤ q < ∞` and
+`n (1/2 - 1/q) ≤ s`, where `n` is the dimension of `E`. This includes the critical
 endpoint and dimension zero, and holds for every complete complex normed target. -/
-theorem memSobolev_toDistr_zero_of_two_le {q : ℝ≥0} [Fact (1 ≤ (q : ℝ≥0∞))]
-    (f : H^{1}(E, F)) (hq : 2 ≤ q)
-    (hS : (Module.finrank ℝ E : ℝ) * (1 / 2 - (q : ℝ)⁻¹) ≤ 1) :
+theorem memSobolev_toDistr_zero_of_two_le {s : ℝ} {q : ℝ≥0} [Fact (1 ≤ (q : ℝ≥0∞))]
+    (f : H^{s}(E, F)) (hq : 2 ≤ q)
+    (hS : (Module.finrank ℝ E : ℝ) * (1 / 2 - (q : ℝ)⁻¹) ≤ s) :
     MemSobolev 0 q f.toDistr := by
+  have hq_real : (2 : ℝ) ≤ q := by exact_mod_cast hq
+  have hs : 0 ≤ s := le_trans (mul_nonneg (Nat.cast_nonneg _) (by
+    have := inv_anti₀ (by norm_num : (0 : ℝ) < 2) hq_real
+    norm_num at this ⊢
+    linarith)) hS
   rcases subsingleton_or_nontrivial E with hE | hE
   · have : CompactSpace E := Finite.compactSpace
-    let g := inclusionLp zero_le_one f
+    let g := inclusionLp hs f
     have hg : MemLp (g : E → F) (q : ℝ≥0∞) volume := by
       have heq : (g : E → F) = fun _ ↦ g 0 := funext fun x ↦ congrArg g (Subsingleton.elim x 0)
       rw [heq]
       exact MeasureTheory.memLp_const _
     exact memSobolev_zero_iff.2 ⟨hg.toLp g,
-      (toTemperedDistribution_inclusionLp zero_le_one f).symm.trans
+      (toTemperedDistribution_inclusionLp hs f).symm.trans
         (Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2 hg.coeFn_toLp.symm)⟩
   · rcases eq_or_lt_of_le hq with hqeq | hq
     · have hqcast : (q : ℝ≥0∞) = 2 := by rw [← hqeq, ENNReal.coe_two]
-      simpa only [hqcast] using f.memSobolev_toDistr.of_le zero_le_one
+      simpa only [hqcast] using f.memSobolev_toDistr.of_le hs
     let δ : ℝ := Module.finrank ℝ E * (1 / 2 - (q : ℝ)⁻¹)
     have hn : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast Module.finrank_pos (R := ℝ)
     have hq' : (2 : ℝ) < q := by exact_mod_cast hq
