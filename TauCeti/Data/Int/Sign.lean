@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Ring.Int
+import Mathlib.Algebra.Order.Ring.Abs
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -25,6 +26,10 @@ cancel except at `m = 0`.
 public section
 
 namespace Int
+
+/-- The sign of a nonzero integer squares to one. -/
+theorem sign_mul_self_of_ne_zero {x : ℤ} (hx : x ≠ 0) : x.sign * x.sign = 1 := by
+  rw [← abs_mul_abs_self, abs_sign_of_ne_zero hx, one_mul]
 
 /-- For `x ≠ 0`, the sign factor `if x < 0 then -1 else 1` is the sign of `x`. -/
 theorem ite_lt_zero_eq_sign {x : ℤ} (hx : x ≠ 0) :

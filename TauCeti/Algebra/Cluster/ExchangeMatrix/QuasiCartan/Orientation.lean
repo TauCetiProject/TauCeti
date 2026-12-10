@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Cluster.ExchangeMatrix.QuasiCartan.Mutation
 
 import TauCeti.Algebra.BigOperators.Perm
 import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Int.Sign
 import Mathlib.Data.Fin.Basic
 import Mathlib.Data.Finset.Sort
 import Mathlib.Tactic.FinCases
@@ -263,24 +264,13 @@ private theorem arc_not_adj_of_not_consecutive {m t : ℕ} [NeZero m] [NeZero t]
   have hstep (x y : Fin (arcLen m t f r + 1)) (hxy : y ≠ x + 1) :
       (Nat.cast y.val : Fin m) ≠ (Nat.cast x.val : Fin m) + 1 := by
     intro heq
-    have hy := Nat.lt_succ_iff.mp y.isLt
-    have hval : y.val = (x.val + 1) % m := by
-      have h' := congrArg Fin.val heq
-      rwa [Fin.val_natCast, Fin.val_add, Fin.val_natCast, Fin.val_one', ← Nat.add_mod,
-        Nat.mod_eq_of_lt (by omega : y.val < m)] at h'
-    by_cases hxlast : x = Fin.last (arcLen m t f r)
-    · rw [hxlast, Fin.val_last] at hval
-      rcases (by omega : arcLen m t f r + 1 < m ∨ arcLen m t f r + 1 = m) with hlt | heq_m
-      · rw [Nat.mod_eq_of_lt hlt] at hval; omega
-      · have hzero : (arcLen m t f r + 1) % m = 0 :=
-          (congrArg ((arcLen m t f r + 1) % ·) (Eq.symm heq_m)).trans (Nat.mod_self _)
-        rw [hzero] at hval
-        apply hxy; ext; rw [hxlast, Fin.last_add_one, Fin.val_zero]; exact hval
-    · have hx_lt := Fin.val_lt_last hxlast
-      rw [Nat.mod_eq_of_lt (by omega : x.val + 1 < m)] at hval
-      apply hxy; ext
-      rw [Fin.val_add_one_of_lt (Fin.lt_last_iff_ne_last.mpr hxlast)]
-      exact hval
+    have hx : x.val < m := by have := x.isLt; omega
+    have hy : y.val < m := by have := y.isLt; omega
+    apply hxy
+    rw [← finRotate_apply] at heq ⊢
+    simp only [Fin.ext_iff, Fin.coe_finRotate_eq_ite, Fin.val_natCast,
+      Nat.mod_eq_of_lt hx, Nat.mod_eq_of_lt hy] at heq ⊢
+    split_ifs at heq ⊢ <;> omega
   exact ⟨hstep j₁ j₂ h1, hstep j₂ j₁ h2⟩
 
 private theorem mutated_entry_eq_of_not_both_in_S {B : Matrix K K ℤ} (A : Matrix K K ℤ)
@@ -519,19 +509,13 @@ private theorem subcaseB_bridge_edge (h : B.IsSkewSymmetrizer s) {k : K}
       omega
     · exact heq
   have hLm : arcLen m t f r = m - 1 := by
-    have h1' : (Nat.cast (arcLen m t f r + 1) : Fin m) = 0 := by
+    have h1' : (Nat.cast (arcLen m t f r) : Fin m) + 1 = 0 := by
       have hsum := f_add_arcLen f hf0 r
       rw [hfr_eq, add_assoc] at hsum
-      have hsum' : (1 + (Nat.cast (arcLen m t f r) : Fin m)) = 0 :=
-        add_left_cancel (hsum.trans (add_zero _).symm)
-      rw [Nat.cast_add, Nat.cast_one, add_comm]
-      exact hsum'
-    have hval := congrArg Fin.val h1'
-    rw [Fin.val_natCast, Fin.val_zero] at hval
-    have hlt' := arcLen_lt ht f hf0 r
-    rcases Nat.lt_or_eq_of_le (by omega : arcLen m t f r + 1 ≤ m) with hlt'' | heqm
-    · rw [Nat.mod_eq_of_lt hlt''] at hval; omega
-    · omega
+      rw [add_comm]
+      exact add_left_cancel (hsum.trans (add_zero _).symm)
+    rw [Fin.add_one_eq_zero_iff, Fin.val_natCast, Nat.mod_eq_of_lt (arcLen_lt ht f hf0 r)] at h1'
+    omega
   exact ⟨hedge, hfr_eq, hLm⟩
 
 private theorem oriented_of_k_notMem_range_subcaseB_arc_edge (h : B.IsSkewSymmetrizer s)
@@ -800,14 +784,11 @@ private theorem oriented_of_k_notMem_range_subcaseA_ge_two (h : B.IsSkewSymmetri
     ((h.apply_eq_zero_iff (i := v (f r)) (j := k)).not.mp ((hfS _).mpr ⟨r, rfl⟩))
   have hAne : A (v (f (r + 1))) (v (f r)) ≠ 0 :=
     (hA.apply_eq_zero_iff hne.symm).not.mpr (h.apply_eq_zero_iff.not.mp hBne)
-  have hsq : Int.sign (A (v (f (r + 1))) (v (f r))) *
-      Int.sign (A (v (f (r + 1))) (v (f r))) = 1 := by
-    rw [← abs_mul_abs_self, Int.abs_sign_of_ne_zero hAne, one_mul]
   calc ∏ j : Fin L, (-Int.sign (A (w j.castSucc) (w j.succ)))
       = (∏ j : Fin L, (-Int.sign (A (w j.castSucc) (w j.succ)))) *
           ((-Int.sign (A (v (f (r + 1))) (v (f r)))) *
             (-Int.sign (A (v (f (r + 1))) (v (f r))))) := by
-        rw [neg_mul_neg, hsq, mul_one]
+        rw [neg_mul_neg, Int.sign_mul_self_of_ne_zero hAne, mul_one]
     _ = Int.sign (A (v (f r)) (v (f (r + 1)))) := by
         rw [← mul_assoc, hprod_w, hA.sign_symm h]; ring
     _ = Int.sign (A (v (f r)) k) * Int.sign (A k (v (f (r + 1)))) := htri
@@ -846,7 +827,7 @@ private theorem oriented_of_k_notMem_range_subcaseA_false [Finite K] (h : B.IsSk
     have hAne : A k (v (f r)) ≠ 0 :=
       (hA.apply_eq_zero_iff_symm h).not.mpr
         (((hA.apply_eq_zero_iff (fun heq ↦ hk ⟨_, heq⟩)).not).mpr ((hfS _).mpr ⟨r, rfl⟩))
-    rw [← abs_mul_abs_self, Int.abs_sign_of_ne_zero hAne, one_mul]
+    exact Int.sign_mul_self_of_ne_zero hAne
   linarith
 
 private theorem oriented_of_k_notMem_range_rotated [Finite K] (h : B.IsSkewSymmetrizer s)

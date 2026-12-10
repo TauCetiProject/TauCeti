@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.RootSystem.FiniteType.Basic
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Data.Fin.Basic
+import TauCeti.Data.Int.Sign
 import Mathlib.Algebra.Order.Star.Rat
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Tactic.Linarith
@@ -321,13 +322,10 @@ theorem IsQuasiCartanCompanion.sign_eq_sign_mul_sign_of_posDef (h : B.IsSkewSymm
     (hA.apply_eq_zero_iff hjk.symm).not.mpr (h.apply_eq_zero_iff.not.mp hBjk)
   have hAik : A i k ≠ 0 :=
     (hA.apply_eq_zero_iff hik).not.mpr (h.apply_eq_zero_iff.not.mp hBki)
-  have hjk_sq : Int.sign (A k j) * Int.sign (A k j) = 1 := by
-    rw [← abs_mul_abs_self, Int.abs_sign_of_ne_zero hAkj, one_mul]
-  have hki_sq : Int.sign (A i k) * Int.sign (A i k) = 1 := by
-    rw [← abs_mul_abs_self, Int.abs_sign_of_ne_zero hAik, one_mul]
   rw [← hA.sign_symm h j k, ← hA.sign_symm h k i] at hsign
   calc Int.sign (A i j) = Int.sign (A i j) * (Int.sign (A k j) * Int.sign (A k j)) *
-      (Int.sign (A i k) * Int.sign (A i k)) := by rw [hjk_sq, hki_sq, mul_one, mul_one]
+      (Int.sign (A i k) * Int.sign (A i k)) := by
+        rw [Int.sign_mul_self_of_ne_zero hAkj, Int.sign_mul_self_of_ne_zero hAik, mul_one, mul_one]
     _ = (Int.sign (A i j) * Int.sign (A k j) * Int.sign (A i k)) *
         (Int.sign (A i k) * Int.sign (A k j)) := by ring
     _ = Int.sign (A i k) * Int.sign (A k j) := by rw [hsign, one_mul]
