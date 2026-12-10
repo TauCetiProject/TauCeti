@@ -6,15 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.Order.Disjointed
 
 /-!
 # Measurable selection for covers and countable minima
 
 A finite measurable cover of a space admits a measurable choice of a cover index containing
-each point. A countable family of measurable real functions attaining its minimum at every
-point admits a measurable minimizing selector.
+each point. A countable family of functions attaining its minimum at every point, whose pairwise
+comparison sets are measurable, admits a measurable minimizing selector.
 -/
 
 public section
@@ -49,13 +48,15 @@ namespace TauCeti
 
 section Selector
 
-variable {X M : Type*} [MeasurableSpace X] [Countable M] [MeasurableSpace M]
+variable {X M β : Type*} [MeasurableSpace X] [Countable M] [MeasurableSpace M] [LE β]
 
-/-- **Measurable minimizing selector.** Let `c x m` be real functions of `x`, measurable for each
-`m` in a countable type, attaining their minimum at every `x`. Then there is a measurable
-`mh` with `mh x` a minimizer of `c x`. The selector takes the
+/-- **Measurable minimizing selector.** Let `c x m` be indexed by `m` in a countable type, with
+measurable comparison sets `{x | c x m ≤ c x m'}` (for instance, measurable functions into a
+second-countable order-closed space, by `measurableSet_le`), and attaining their minimum at every
+`x`. Then there is a measurable `mh` with `mh x` a minimizer of `c x`. The selector takes the
 first minimizer in an enumeration of the index type. -/
-theorem exists_measurable_forall_le (c : X → M → ℝ) (hc : ∀ m, Measurable fun x ↦ c x m)
+theorem exists_measurable_forall_le (c : X → M → β)
+    (hc : ∀ m m', MeasurableSet {x | c x m ≤ c x m'})
     (hatt : ∀ x, ∃ m, ∀ m', c x m ≤ c x m') :
     ∃ mh : X → M, Measurable mh ∧ ∀ x m, c x (mh x) ≤ c x m := by
   obtain ⟨e, he⟩ := exists_injective_nat M
@@ -68,7 +69,7 @@ theorem exists_measurable_forall_le (c : X → M → ℝ) (hc : ∀ m, Measurabl
   have hAm (m : M) : MeasurableSet {x | m ∈ A x} := by
     have : {x | m ∈ A x} = ⋂ m', {x | c x m ≤ c x m'} := by ext; simp [hA]
     rw [this]
-    exact MeasurableSet.iInter fun m' ↦ measurableSet_le (hc m) (hc m')
+    exact MeasurableSet.iInter fun m' ↦ hc m m'
   refine ⟨mh, measurable_to_countable' fun m ↦ ?_, fun x ↦ hmh x⟩
   have : mh ⁻¹' {m} = {x | m ∈ A x} ∩ ⋂ m', {x | m' ∈ A x → e m ≤ e m'} := by
     ext x

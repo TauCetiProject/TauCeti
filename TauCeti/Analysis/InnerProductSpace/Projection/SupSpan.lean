@@ -90,23 +90,21 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   (K : Submodule ℝ E) [K.HasOrthogonalProjection]
 
 /-- Adjoining to `K` a direction `g` orthogonal to it: the squared norm of the projection onto
-`K ⊔ ℝ ∙ g` is at least `‖P_K ε‖² + ⟪g, ε⟫² / ‖g‖²`. -/
-theorem norm_starProjection_sq_add_le_sup_span {g : E} [(K ⊔ ℝ ∙ g).HasOrthogonalProjection]
-    (hg : g ∈ Kᗮ) (ε : E) :
-    ‖K.starProjection ε‖ ^ 2 + ⟪g, ε⟫ ^ 2 / ‖g‖ ^ 2 ≤ ‖(K ⊔ ℝ ∙ g).starProjection ε‖ ^ 2 := by
+`K ⊔ ℝ ∙ g` is `‖P_K ε‖² + ⟪g, ε⟫² / ‖g‖²` (the second term is `0` when `g = 0`). -/
+theorem norm_starProjection_sup_span_singleton_sq {g : E}
+    [(K ⊔ ℝ ∙ g).HasOrthogonalProjection] (hg : g ∈ Kᗮ) (ε : E) :
+    ‖(K ⊔ ℝ ∙ g).starProjection ε‖ ^ 2 = ‖K.starProjection ε‖ ^ 2 + ⟪g, ε⟫ ^ 2 / ‖g‖ ^ 2 := by
   have hKL : K.IsOrtho (ℝ ∙ g) :=
     ((isOrtho_iff_le).2 ((span_singleton_le_iff_mem g Kᗮ).2 hg)).symm
   have h0 : ⟪K.starProjection ε, (ℝ ∙ g).starProjection ε⟫ = 0 :=
     hKL.inner_eq (K.starProjection_apply_mem ε) ((ℝ ∙ g).starProjection_apply_mem ε)
-  rw [hKL.starProjection_sup, add_apply, norm_add_sq_real, h0,
-    starProjection_singleton, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
-  simp only [RCLike.ofReal_real_eq_id, id_eq]
-  by_cases hg0 : g = 0
-  · simp [hg0]
-  · have hn : ‖g‖ ≠ 0 := norm_ne_zero_iff.2 hg0
-    field_simp
-    ring_nf
-    exact le_rfl
+  have hsing : ‖(ℝ ∙ g).starProjection ε‖ ^ 2 = ⟪g, ε⟫ ^ 2 / ‖g‖ ^ 2 := by
+    rw [starProjection_singleton, norm_smul, mul_pow, Real.norm_eq_abs, sq_abs,
+      RCLike.ofReal_real_eq_id, id_eq]
+    rcases eq_or_ne g 0 with rfl | hg0
+    · simp
+    · field_simp [norm_ne_zero_iff.2 hg0]
+  rw [hKL.starProjection_sup, add_apply, norm_add_sq_real, h0, hsing, mul_zero, add_zero]
 
 end OrthogonalDirection
 

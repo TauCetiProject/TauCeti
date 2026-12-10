@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Probability.Distributions.Gaussian.Projection
 public import TauCeti.MeasureTheory.Function.MeasurableSelection
-public import TauCeti.Analysis.InnerProductSpace.Projection.Basic
+public import TauCeti.Analysis.InnerProductSpace.Projection.Perturbed
 public import TauCeti.Analysis.InnerProductSpace.Projection.SupSpan
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
 import TauCeti.LinearAlgebra.Dimension.Submodule
+import TauCeti.MeasureTheory.Function.SpecialFunctions.Projection
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 import Mathlib.Probability.Distributions.Gaussian.Fernique
@@ -41,11 +42,10 @@ of each model has expectation at most `16 √2 σ² π m'`, by the exponential m
 
 ## Main results
 
-* `TauCeti.exists_measurable_forall_le`: a countable family of measurable real functions, with
-  an attained minimum at every point, has a measurable pointwise minimizer.
 * `TauCeti.exists_measurable_penalizedSelector`: a measurable penalized selector exists.
-* `Submodule.lintegral_exp_norm_starProjection_sq_div_four_stdGaussian`: the exponential moment
-  `E exp (‖P_K ξ‖² / 4) = √2 ^ dim K`.
+* `Submodule.lintegral_ofReal_norm_starProjection_sq_sub_le`: the expected positive part of
+  `4 σ² ‖P_K ξ‖² - c` is at most `16 √2 σ² q` when `c ≥ 16 σ² (D + log (1 / q))` and
+  `dim K ≤ D + 1`.
 * `TauCeti.norm_starProjection_add_sub_sq_le_of_penalizedCriterion_le`: the pointwise oracle
   inequality.
 * `TauCeti.integrable_and_integral_norm_starProjection_sub_sq_le`,
@@ -72,30 +72,21 @@ open scoped ENNReal RealInnerProductSpace
 
 namespace TauCeti
 
-/-- The arithmetic of the excess bound: with `2 n p ≥ 16 σ² (D + log (1 / q))` the factor
-`exp (-2 n p / (16 σ²))` absorbs `√2 ^ (D + 1)` and leaves the weight `q`. -/
-private theorem mul_exp_mul_sqrt_two_pow_le {σ κ p q : ℝ} {n D k : ℕ} (hn : 0 < n)
-    (hκ : 8 ≤ κ) (hq0 : 0 < q) (hq1 : q ≤ 1) (hk : k ≤ D + 1)
-    (hp : κ * σ ^ 2 * (D + Real.log (1 / q)) / n ≤ p) :
-    16 * σ ^ 2 * Real.exp (-(2 * n * p) / (16 * σ ^ 2)) * √2 ^ k ≤ 16 * √2 * σ ^ 2 * q := by
+/-- The arithmetic of the excess bound: with `c ≥ 16 σ² (D + log (1 / q))` the factor
+`exp (-c / (16 σ²))` absorbs `√2 ^ (D + 1)` and leaves the weight `q`. -/
+private theorem mul_exp_mul_sqrt_two_pow_le {σ c q : ℝ} {D k : ℕ} (hq0 : 0 < q)
+    (hk : k ≤ D + 1) (hc : 16 * σ ^ 2 * (D + Real.log (1 / q)) ≤ c) :
+    16 * σ ^ 2 * Real.exp (-c / (16 * σ ^ 2)) * √2 ^ k ≤ 16 * √2 * σ ^ 2 * q := by
   by_cases hσ : σ = 0
   · simp [hσ]
-  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
   set x := Real.log (1 / q) with hx
-  have hx0 : 0 ≤ x := Real.log_nonneg (by rw [le_div_iff₀ hq0]; linarith)
-  have hDx : 16 * σ ^ 2 * (D + x) ≤ 2 * n * p := by
-    have h1 : κ * σ ^ 2 * (D + x) ≤ n * p := by
-      rw [div_le_iff₀ hnR] at hp; linarith
-    have h2 : 8 * σ ^ 2 * (D + x) ≤ κ * σ ^ 2 * (D + x) := by
-      apply mul_le_mul_of_nonneg_right _ (by positivity); nlinarith
-    linarith
-  have hexp : Real.exp (-(2 * n * p) / (16 * σ ^ 2)) ≤ Real.exp (-(D : ℝ)) * q := by
+  have hexp : Real.exp (-c / (16 * σ ^ 2)) ≤ Real.exp (-(D : ℝ)) * q := by
     have hqexp : q = Real.exp (-x) := by
       rw [hx, Real.exp_neg, Real.exp_log (by positivity), one_div, inv_inv]
     rw [hqexp, ← Real.exp_add]
     apply Real.exp_le_exp.mpr
     rw [div_le_iff₀ (by positivity)]
-    nlinarith
+    linarith
   have h2 : (1 : ℝ) ≤ √2 := Real.one_le_sqrt.2 (by norm_num)
   have hsq : √2 ^ D ≤ Real.exp D := by
     rw [← Real.exp_one_pow]
@@ -104,12 +95,20 @@ private theorem mul_exp_mul_sqrt_two_pow_le {σ κ p q : ℝ} {n D k : ℕ} (hn 
     nlinarith [Real.add_one_le_exp (1 : ℝ)]
   have hED : Real.exp (-(D : ℝ)) * √2 ^ D ≤ 1 := by
     rw [Real.exp_neg, inv_mul_le_iff₀ (Real.exp_pos _), mul_one]; exact hsq
-  calc 16 * σ ^ 2 * Real.exp (-(2 * n * p) / (16 * σ ^ 2)) * √2 ^ k
+  calc 16 * σ ^ 2 * Real.exp (-c / (16 * σ ^ 2)) * √2 ^ k
       ≤ 16 * σ ^ 2 * (Real.exp (-(D : ℝ)) * q) * √2 ^ (D + 1) := by
         gcongr
     _ = 16 * √2 * σ ^ 2 * q * (Real.exp (-(D : ℝ)) * √2 ^ D) := by ring
     _ ≤ 16 * √2 * σ ^ 2 * q * 1 := by gcongr
     _ = 16 * √2 * σ ^ 2 * q := mul_one _
+
+/-- The chi-squared moment generating function with `k` degrees of freedom at `1 / 4`:
+`(1 - 2 / 4) ^ (-k / 2) = √2 ^ k`. -/
+private theorem one_sub_two_mul_inv_four_rpow (k : ℕ) :
+    (1 - 2 * 4⁻¹ : ℝ) ^ (-(k / 2 : ℝ)) = √2 ^ k := by
+  have h : (1 - 2 * 4⁻¹ : ℝ) = 2⁻¹ := by norm_num
+  rw [h, Real.inv_rpow zero_le_two, ← Real.rpow_neg zero_le_two, neg_neg,
+    Real.rpow_div_two_eq_sqrt _ zero_le_two, Real.rpow_natCast]
 
 end TauCeti
 
@@ -120,48 +119,46 @@ section Gaussian
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- The expected positive part of `4 σ² ‖P_K ξ‖² - 2 n p`, for `ξ` standard Gaussian, a
-subspace `K` of dimension at most `D + 1` and `p ≥ κ σ² (D + log (1 / q)) / n` with `κ ≥ 8`, is at
-most `16 √2 σ² q`. -/
-theorem lintegral_ofReal_norm_starProjection_sq_sub_le (K : Submodule ℝ E) {σ κ p q : ℝ}
-    {n D : ℕ} (hn : 0 < n) (hκ : 8 ≤ κ) (hq0 : 0 < q) (hq1 : q ≤ 1)
-    (hK : Module.finrank ℝ K ≤ D + 1) (hp : κ * σ ^ 2 * (D + Real.log (1 / q)) / n ≤ p) :
-    ∫⁻ ξ, ENNReal.ofReal (4 * σ ^ 2 * ‖K.starProjection ξ‖ ^ 2 - 2 * n * p) ∂stdGaussian E ≤
+/-- The expected positive part of `4 σ² ‖P_K ξ‖² - c`, for `ξ` standard Gaussian, a subspace `K`
+of dimension at most `D + 1` and `c ≥ 16 σ² (D + log (1 / q))` with `q > 0`, is at most
+`16 √2 σ² q`. -/
+theorem lintegral_ofReal_norm_starProjection_sq_sub_le (K : Submodule ℝ E) {σ c q : ℝ} {D : ℕ}
+    (hq0 : 0 < q) (hK : Module.finrank ℝ K ≤ D + 1)
+    (hc : 16 * σ ^ 2 * (D + Real.log (1 / q)) ≤ c) :
+    ∫⁻ ξ, ENNReal.ofReal (4 * σ ^ 2 * ‖K.starProjection ξ‖ ^ 2 - c) ∂stdGaussian E ≤
       ENNReal.ofReal (16 * √2 * σ ^ 2 * q) := by
   by_cases hσ : σ = 0
   · subst σ
-    have hp0 : 0 ≤ p := by simpa using hp
-    have hc : ENNReal.ofReal (-(2 * (n : ℝ) * p)) = 0 :=
-      ENNReal.ofReal_eq_zero.mpr (neg_nonpos.mpr (by positivity))
-    simp [hc]
+    have hc0 : 0 ≤ c := by simpa using hc
+    simp [ENNReal.ofReal_eq_zero.mpr (neg_nonpos.mpr hc0)]
   have hσ2 : 0 < σ ^ 2 := sq_pos_of_ne_zero hσ
-  set c := 2 * n * p
   have hpt (ξ : E) : ENNReal.ofReal (4 * σ ^ 2 * ‖K.starProjection ξ‖ ^ 2 - c) ≤
       ENNReal.ofReal (16 * σ ^ 2 * Real.exp (-c / (16 * σ ^ 2))) *
-        ENNReal.ofReal (Real.exp (‖K.starProjection ξ‖ ^ 2 / 4)) := by
+        ENNReal.ofReal (Real.exp (4⁻¹ * ‖K.starProjection ξ‖ ^ 2)) := by
     rw [← ENNReal.ofReal_mul (by positivity)]
     apply ENNReal.ofReal_le_ofReal
     set w := ‖K.starProjection ξ‖ ^ 2
     have h1 := Real.add_one_le_exp ((4 * σ ^ 2 * w - c) / (16 * σ ^ 2))
-    have h2 : (4 * σ ^ 2 * w - c) / (16 * σ ^ 2) = -c / (16 * σ ^ 2) + w / 4 := by
+    have h2 : (4 * σ ^ 2 * w - c) / (16 * σ ^ 2) = -c / (16 * σ ^ 2) + 4⁻¹ * w := by
       field_simp; ring
     rw [h2, Real.exp_add] at h1
-    have h3 : 4 * σ ^ 2 * w - c = 16 * σ ^ 2 * (-c / (16 * σ ^ 2) + w / 4) := by
+    have h3 : 4 * σ ^ 2 * w - c = 16 * σ ^ 2 * (-c / (16 * σ ^ 2) + 4⁻¹ * w) := by
       field_simp; ring
     have : 0 < 16 * σ ^ 2 := by positivity
     rw [h3]
     nlinarith
   calc ∫⁻ ξ, ENNReal.ofReal (4 * σ ^ 2 * ‖K.starProjection ξ‖ ^ 2 - c) ∂stdGaussian E
       ≤ ∫⁻ ξ, ENNReal.ofReal (16 * σ ^ 2 * Real.exp (-c / (16 * σ ^ 2))) *
-          ENNReal.ofReal (Real.exp (‖K.starProjection ξ‖ ^ 2 / 4)) ∂stdGaussian E :=
+          ENNReal.ofReal (Real.exp (4⁻¹ * ‖K.starProjection ξ‖ ^ 2)) ∂stdGaussian E :=
         lintegral_mono hpt
     _ = ENNReal.ofReal (16 * σ ^ 2 * Real.exp (-c / (16 * σ ^ 2))) *
           ENNReal.ofReal (√2 ^ Module.finrank ℝ K) := by
         rw [lintegral_const_mul _ (by fun_prop),
-          lintegral_exp_norm_starProjection_sq_div_four_stdGaussian]
+          lintegral_exp_mul_norm_starProjection_sq_stdGaussian K (by norm_num),
+          TauCeti.one_sub_two_mul_inv_four_rpow]
     _ ≤ ENNReal.ofReal (16 * √2 * σ ^ 2 * q) := by
         rw [← ENNReal.ofReal_mul (by positivity)]
-        exact ENNReal.ofReal_le_ofReal (TauCeti.mul_exp_mul_sqrt_two_pow_le hn hκ hq0 hq1 hK hp)
+        exact ENNReal.ofReal_le_ofReal (TauCeti.mul_exp_mul_sqrt_two_pow_le hq0 hK hc)
 
 end Gaussian
 
@@ -197,8 +194,10 @@ theorem exists_measurable_penalizedSelector (hn : 0 < n) [Countable M] [Nonempty
     ∃ mh : EuclideanSpace ℝ (Fin n) → M, Measurable mh ∧
       ∀ Y m, penalizedCriterion S pen Y (mh Y) ≤ penalizedCriterion S pen Y m := by
   have hnR : (0 : ℝ) < n := by exact_mod_cast hn
+  have hc (m : M) : Measurable fun Y ↦ penalizedCriterion S pen Y m := by
+    simp only [penalizedCriterion_def]; fun_prop
   refine exists_measurable_forall_le (penalizedCriterion S pen)
-    (fun m ↦ by simp only [penalizedCriterion_def]; fun_prop) fun Y ↦ ?_
+    (fun m m' ↦ measurableSet_le (hc m) (hc m')) fun Y ↦ ?_
   obtain ⟨m₀⟩ := ‹Nonempty M›
   set a := κ * σ ^ 2 / n with ha
   have ha0 : 0 < a := div_pos (by positivity) hnR
@@ -240,14 +239,23 @@ theorem norm_starProjection_add_sub_sq_le_of_penalizedCriterion_le (hn : 0 < n)
         (4 * ‖(S mh ⊔ ℝ ∙ (f - (S mh).starProjection f)).starProjection ε‖ ^ 2 -
           2 * n * pen mh) := by
   have hnR : (0 : ℝ) < n := by exact_mod_cast hn
-  rw [penalizedCriterion_def, penalizedCriterion_def, div_add' _ _ _ hnR.ne',
-    div_add' _ _ _ hnR.ne', div_le_div_iff_of_pos_right hnR,
-    Submodule.norm_sub_starProjection_add_sq, Submodule.norm_sub_starProjection_add_sq] at hsel
-  rw [Submodule.norm_starProjection_add_sub_sq]
+  -- Clear the denominator `n` in the comparison of the two criteria.
+  have hsel' : ‖(f + ε) - (S mh).starProjection (f + ε)‖ ^ 2 + n * pen mh ≤
+      ‖(f + ε) - (S m).starProjection (f + ε)‖ ^ 2 + n * pen m := by
+    have h := mul_le_mul_of_nonneg_left hsel hnR.le
+    simpa only [penalizedCriterion_def, mul_add, mul_div_cancel₀ _ hnR.ne'] using h
+  have e1 := Submodule.norm_sub_starProjection_add_sq (S mh) f ε
+  have e2 := Submodule.norm_sub_starProjection_add_sq (S m) f ε
   have h1 := neg_two_mul_inner_le (f - (S mh).starProjection f) ε
-  have h3 := Submodule.norm_starProjection_sq_add_le_sup_span (S mh)
+  have h3 := Submodule.norm_starProjection_sup_span_singleton_sq (S mh)
     (Submodule.sub_starProjection_mem_orthogonal f) ε
-  nlinarith
+  rw [Submodule.norm_starProjection_add_sub_sq, h3]
+  linarith [sq_nonneg ‖(S m).starProjection ε‖, sq_nonneg ‖(S mh).starProjection ε‖]
+
+/-- Positive weights with `∑ π m ≤ 1` satisfy `log (1 / π m) ≥ 0`. -/
+private theorem log_one_div_weight_nonneg {π : M → ℝ} (hπ : ∀ m, 0 < π m) (hsum : Summable π)
+    (hsum1 : ∑' m, π m ≤ 1) (m : M) : 0 ≤ Real.log (1 / π m) :=
+  Real.log_nonneg (one_le_one_div (hπ m) ((hsum.le_tsum m fun j _ ↦ (hπ j).le).trans hsum1))
 
 variable [Countable M]
 
@@ -259,13 +267,18 @@ private theorem lintegral_tsum_excess_le (hn : 0 < n) (K : M → Submodule ℝ �
     (hpen : ∀ m, κ * σ ^ 2 * (d m + Real.log (1 / π m)) / n ≤ pen m) :
     ∫⁻ ξ, ∑' m, ENNReal.ofReal (4 * σ ^ 2 * ‖(K m).starProjection ξ‖ ^ 2 - 2 * n * pen m)
       ∂stdGaussian 𝔼ⁿ ≤ ENNReal.ofReal (16 * √2 * σ ^ 2) := by
-  have hπ1 (m : M) : π m ≤ 1 := (hsum.le_tsum m fun j _ ↦ (hπ j).le).trans hsum1
+  have hnR : (0 : ℝ) < n := by exact_mod_cast hn
+  have hc (m : M) : 16 * σ ^ 2 * (d m + Real.log (1 / π m)) ≤ 2 * n * pen m := by
+    have hx := log_one_div_weight_nonneg hπ hsum hsum1 m
+    have h0 : 0 ≤ σ ^ 2 * (d m + Real.log (1 / π m)) := by positivity
+    have h1 := (div_le_iff₀ hnR).1 (hpen m)
+    nlinarith [mul_le_mul_of_nonneg_right hκ h0]
   rw [lintegral_tsum fun m ↦ by fun_prop]
   calc ∑' m, ∫⁻ ξ, ENNReal.ofReal (4 * σ ^ 2 * ‖(K m).starProjection ξ‖ ^ 2 - 2 * n * pen m)
         ∂stdGaussian 𝔼ⁿ
       ≤ ∑' m, ENNReal.ofReal (16 * √2 * σ ^ 2 * π m) :=
-        tsum_le_tsum fun m ↦ Submodule.lintegral_ofReal_norm_starProjection_sq_sub_le (K m) hn hκ
-          (hπ m) (hπ1 m) (hK m) (hpen m)
+        tsum_le_tsum fun m ↦ Submodule.lintegral_ofReal_norm_starProjection_sq_sub_le (K m)
+          (hπ m) (hK m) (hc m)
     _ = ENNReal.ofReal (∑' m, 16 * √2 * σ ^ 2 * π m) :=
         (ENNReal.ofReal_tsum_of_nonneg (fun m ↦ mul_nonneg (by positivity) (hπ m).le)
           (hsum.mul_left _)).symm
@@ -274,18 +287,6 @@ private theorem lintegral_tsum_excess_le (hn : 0 < n) (K : M → Submodule ℝ �
         exact ENNReal.ofReal_le_ofReal (mul_le_of_le_one_right (by positivity) hsum1)
 
 variable [MeasurableSpace M] [MeasurableSingletonClass M]
-
-/-- The fit of the selected model is a measurable function of the noise. -/
-private theorem measurable_selected_fit (S : M → Submodule ℝ 𝔼ⁿ) (σ : ℝ) (f : 𝔼ⁿ)
-    {mh : 𝔼ⁿ → M} (hmh : Measurable mh) :
-    Measurable fun ξ : 𝔼ⁿ ↦ (S (mh (f + σ • ξ))).starProjection (f + σ • ξ) := by
-  have h : Measurable fun p : 𝔼ⁿ × M ↦ (S p.2).starProjection p.1 :=
-    measurable_from_prod_countable_left
-      (f := fun p : 𝔼ⁿ × M ↦ (S p.2).starProjection p.1)
-      fun m ↦ (S m).starProjection.continuous.measurable
-  have h1 : Measurable fun ξ : 𝔼ⁿ ↦ f + σ • ξ := by fun_prop
-  exact Measurable.comp (g := fun p : 𝔼ⁿ × M ↦ (S p.2).starProjection p.1)
-    (f := fun ξ : 𝔼ⁿ ↦ (f + σ • ξ, mh (f + σ • ξ))) h (h1.prodMk (hmh.comp h1))
 
 /-- **Oracle inequality against one model.** For a penalty dominating
 `κ σ² (dim S m + log (1 / π m)) / n` with `κ ≥ 8` and a measurable penalized selector `mh`, the
@@ -302,6 +303,7 @@ theorem integrable_and_integral_norm_starProjection_sub_sq_le (hn : 0 < n)
       ∫ ξ, ‖(S (mh (f + σ • ξ))).starProjection (f + σ • ξ) - f‖ ^ 2 ∂stdGaussian 𝔼ⁿ ≤
         2 * (‖f - (S m).starProjection f‖ ^ 2 + n * pen m) + 16 * √2 * σ ^ 2 := by
   set μ := stdGaussian 𝔼ⁿ
+  have hY : Measurable fun ξ : 𝔼ⁿ ↦ f + σ • ξ := by fun_prop
   set K : M → Submodule ℝ 𝔼ⁿ := fun m' ↦ S m' ⊔ ℝ ∙ (f - (S m').starProjection f)
   have hKrank (m' : M) : Module.finrank ℝ (K m') ≤ Module.finrank ℝ (S m') + 1 :=
     Submodule.finrank_sup_span_singleton_le _ _
@@ -339,7 +341,7 @@ theorem integrable_and_integral_norm_starProjection_sub_sq_le (hn : 0 < n)
     rw [integral_toReal hZm.aemeasurable hZae]
     exact ENNReal.toReal_le_of_le_ofReal (by positivity) hZint
   have hmeas : Measurable fun ξ ↦ ‖(S (mh (f + σ • ξ))).starProjection (f + σ • ξ) - f‖ ^ 2 :=
-    ((measurable_selected_fit S σ f hmh).sub_const f).norm.pow_const 2
+    ((Submodule.measurable_starProjection_comp S (hmh.comp hY) hY).sub_const f).norm.pow_const 2
   have hint : Integrable (fun ξ ↦ ‖(S (mh (f + σ • ξ))).starProjection (f + σ • ξ) - f‖ ^ 2) μ :=
     hHint.mono' hmeas.aestronglyMeasurable
       (hpt.mono fun ξ hξ ↦ by rwa [Real.norm_of_nonneg (sq_nonneg _)])
@@ -369,10 +371,9 @@ theorem integral_norm_starProjection_sub_sq_div_le (hn : 0 < n)
   refine le_ciInf fun m ↦ ?_
   have hm := (integrable_and_integral_norm_starProjection_sub_sq_le hn S π pen f hκ hπ hsum
     hsum1 hpen hmh hsel m).2
-  have hπ1 : π m ≤ 1 := (hsum.le_tsum m fun j _ ↦ (hπ j).le).trans hsum1
   have hpen0 : 0 ≤ pen m := by
     refine le_trans ?_ (hpen m)
-    have : 0 ≤ Real.log (1 / π m) := Real.log_nonneg (by rw [le_div_iff₀ (hπ m)]; linarith)
+    have := log_one_div_weight_nonneg hπ hsum hsum1 m
     positivity
   rw [integral_div, sub_le_iff_le_add, div_le_iff₀ (by norm_num), div_le_iff₀ hnR]
   have h1 : (‖f - (S m).starProjection f‖ ^ 2 / n + pen m + σ ^ 2 / n) * 23 * n =

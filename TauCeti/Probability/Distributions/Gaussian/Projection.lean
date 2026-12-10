@@ -95,34 +95,28 @@ theorem map_norm_sq_starProjection_stdGaussian (K : Submodule ℝ E) :
 
 open scoped ENNReal
 
-/-- **Exponential moment of a projected standard Gaussian vector**:
-`E exp (‖P_K ξ‖² / 4) = √2 ^ dim K`, the moment generating function of the chi-squared law with
-`dim K` degrees of freedom at `1 / 4`. -/
-theorem lintegral_exp_norm_starProjection_sq_div_four_stdGaussian (K : Submodule ℝ E) :
-    ∫⁻ ξ, ENNReal.ofReal (Real.exp (‖K.starProjection ξ‖ ^ 2 / 4)) ∂stdGaussian E =
-      ENNReal.ofReal (√2 ^ Module.finrank ℝ K) := by
+/-- **Exponential moments of a projected standard Gaussian vector**: for `t < 1 / 2`,
+`E exp (t ‖P_K ξ‖²) = (1 - 2 t) ^ (-dim K / 2)`, the moment generating function of the
+chi-squared law with `dim K` degrees of freedom at `t`. -/
+theorem lintegral_exp_mul_norm_starProjection_sq_stdGaussian (K : Submodule ℝ E) {t : ℝ}
+    (ht : t < 2⁻¹) :
+    ∫⁻ ξ, ENNReal.ofReal (Real.exp (t * ‖K.starProjection ξ‖ ^ 2)) ∂stdGaussian E =
+      ENNReal.ofReal ((1 - 2 * t) ^ (-(Module.finrank ℝ K / 2 : ℝ))) := by
   set k := Module.finrank ℝ K
-  have hval : mgf id (TauCeti.Probability.chiSquaredMeasure k) (1 / 4) = √2 ^ k := by
-    have hquarter : (1 - 2 * (1 / 4 : ℝ)) = 2⁻¹ := by norm_num
-    rw [TauCeti.Probability.mgf_id_chiSquaredMeasure (Nat.cast_nonneg k) (by norm_num),
-      hquarter, Real.inv_rpow (by norm_num),
-      ← Real.rpow_neg (by norm_num), neg_neg, Real.sqrt_eq_rpow, ← Real.rpow_natCast,
-      ← Real.rpow_mul (by norm_num)]
-    congr 1
-    ring
-  have hint : Integrable (fun x : ℝ ↦ Real.exp (1 / 4 * id x))
-      (TauCeti.Probability.chiSquaredMeasure k) := by
-    by_contra h
-    have h0 : mgf id (TauCeti.Probability.chiSquaredMeasure k) (1 / 4) = 0 := integral_undef h
-    rw [hval] at h0
-    exact (pow_pos (Real.sqrt_pos.2 two_pos) k).ne' h0
-  have hlin : ∫⁻ x, ENNReal.ofReal (Real.exp (1 / 4 * id x))
-      ∂TauCeti.Probability.chiSquaredMeasure k = ENNReal.ofReal (√2 ^ k) := by
+  have hint : t ∈ integrableExpSet id (TauCeti.Probability.chiSquaredMeasure k) := by
+    rcases Nat.eq_zero_or_pos k with hk | hk
+    · rw [hk, Nat.cast_zero, TauCeti.Probability.integrableExpSet_id_chiSquaredMeasure_zero]
+      exact Set.mem_univ t
+    · rw [TauCeti.Probability.integrableExpSet_id_chiSquaredMeasure (by exact_mod_cast hk),
+        one_div]
+      exact ht
+  have hlin : ∫⁻ x, ENNReal.ofReal (Real.exp (t * id x))
+      ∂TauCeti.Probability.chiSquaredMeasure k = ENNReal.ofReal ((1 - 2 * t) ^ (-(k / 2 : ℝ))) := by
     rw [← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun x ↦ (Real.exp_pos _).le)]
-    exact congrArg ENNReal.ofReal hval
+    exact congrArg ENNReal.ofReal
+      (TauCeti.Probability.mgf_id_chiSquaredMeasure (Nat.cast_nonneg k) ht)
   rw [← hlin, ← K.map_norm_sq_starProjection_stdGaussian, lintegral_map (by fun_prop) (by fun_prop)]
-  refine lintegral_congr fun ξ ↦ ?_
-  rw [id, div_eq_inv_mul, one_div]
+  simp only [id]
 
 end Submodule
 
