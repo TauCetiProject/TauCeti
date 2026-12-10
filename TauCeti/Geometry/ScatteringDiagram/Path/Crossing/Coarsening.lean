@@ -97,16 +97,6 @@ theorem orderedCrossings_coarsen (hCD : C.IsSubdivision D) (e : x ⟶ y) (e' : x
     exact ⟨(⟨Q, hQ⟩, t), (WallComplement.mem_crossings x y _ t).mpr ⟨ht, hxQ⟩,
       map_containingWall_eq_some.mpr ⟨hQP, rfl⟩⟩
 
-private theorem ker_eq_direction_of_le {Q : C.walls} {f : V →ₗ[ℝ] ℝ}
-    (hf : LinearMap.ker f ≤ (affineSpan ℝ (Q : Set V)).direction) :
-    LinearMap.ker f = (affineSpan ℝ (Q : Set V)).direction := by
-  let := h.finiteDimensional
-  have hdim := (mem_cellsOfCodimension.mp Q.property).2
-  have hrange := (LinearMap.range f).finrank_le
-  rw [Module.finrank_self] at hrange
-  have hker := f.finrank_range_add_finrank_ker
-  exact Submodule.eq_of_le_of_finrank_le hf (by omega)
-
 private theorem wallCoarsening_crossingLetter {Q : C.walls} {P : D.walls}
     (hν : LinearMap.ker (ν Q) ≤ (affineSpan ℝ (Q : Set V)).direction)
     (hμ : LinearMap.ker (μ P) ≤ (affineSpan ℝ (P : Set V)).direction)
@@ -114,7 +104,7 @@ private theorem wallCoarsening_crossingLetter {Q : C.walls} {P : D.walls}
     (hx : x.val = x'.val) (hy : y.val = y'.val) (hv : ν Q (y.val - x.val) ≠ 0) :
     C.wallCoarsening D ν μ (C.crossingLetter ν x y Q) = D.crossingLetter μ x' y' P := by
   have hker : LinearMap.ker (μ P) = LinearMap.ker (ν Q) := by
-    rw [ker_eq_direction_of_le hν, ker_eq_direction_of_le hμ,
+    rw [ker_eq_wall_direction_of_le hν, ker_eq_wall_direction_of_le hμ,
       direction_eq_of_subset_of_mem_cellsOfCodimension Q.property P.property hQP]
   obtain ⟨c, hc⟩ := Submodule.mem_span_singleton.mp
     (Module.Dual.mem_span_singleton_of_ker_le_ker hker.le)
