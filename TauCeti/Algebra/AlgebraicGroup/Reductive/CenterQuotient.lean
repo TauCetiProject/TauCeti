@@ -97,13 +97,13 @@ theorem kernelHopfIdeal_centerQuotientι_eq (hH : reductiveCommHopfAlgProperty k
     (CommHopfAlgCat.isCentral_centerDefiningIdeal H.obj).isNormal
 
 /-- The center quotient of a commutative reductive group is trivial. -/
-theorem augmentation_centerQuotient_eq_bot (hH : reductiveCommHopfAlgProperty k H)
+theorem augmentation_centerQuotient_eq_bot_of_isCocomm (hH : reductiveCommHopfAlgProperty k H)
     [Coalgebra.IsCocomm k H.obj] : HopfIdeal.augmentation k hH.centerQuotient.obj = ⊥ := by
   have hker : CommHopfAlgCat.kernelHopfIdeal hH.centerQuotientι = ⊥ :=
     hH.kernelHopfIdeal_centerQuotientι_eq.trans
       ((CommHopfAlgCat.centerDefiningIdeal_eq_bot_iff_isCocomm H.obj).mpr inferInstance)
-  exact (CommHopfAlgCat.eq_augmentation_of_kernelHopfIdeal_le_map hH.centerQuotientι
-    hH.faithfullyFlat_centerQuotientι (J := ⊥) (hker ▸ bot_le)).symm
+  exact CommHopfAlgCat.augmentation_eq_bot_of_kernelHopfIdeal_eq_bot hH.centerQuotientι
+    hH.faithfullyFlat_centerQuotientι hker
 
 /-- The represented center-quotient projection is a central isogeny when the scheme-theoretic
 center is finite. -/

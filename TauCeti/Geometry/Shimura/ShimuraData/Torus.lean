@@ -33,20 +33,21 @@ variable (T : TorusCommHopfAlgCat ℚ)
   (h : CommHopfAlgCat.baseChange (K := ℝ) T.obj.obj ⟶ CommHopfAlgCat.of ℝ DeligneTorus.S)
 
 /-- The Deligne torus homomorphism projected to a torus's center quotient satisfies SV2. -/
-theorem DeligneTorus.isCartanInvolutionAtI_baseChangeMap_centerQuotientι_comp :
+theorem DeligneTorus.isCartanInvolutionAtI_baseChangeMap_centerQuotientι_comp_of_torus :
     DeligneTorus.IsCartanInvolutionAtI
       (CommHopfAlgCat.baseChangeMap T.property.reductive.centerQuotientι ≫ h) := by
   apply DeligneTorus.IsCartanInvolutionAtI.of_augmentation_eq_bot
   rw [← CommHopfAlgCat.baseChangeHopfIdeal_augmentation,
-    T.property.reductive.augmentation_centerQuotient_eq_bot, CommHopfAlgCat.baseChangeHopfIdeal_bot]
+    T.property.reductive.augmentation_centerQuotient_eq_bot_of_isCocomm,
+    CommHopfAlgCat.baseChangeHopfIdeal_bot]
 
 namespace Shimura
 
 /-- The center quotient of a torus has no nontrivial rational quotients, so SV3 holds. -/
-theorem IsNontrivialOnRationalQuotients.baseChangeMap_centerQuotientι_comp :
+theorem IsNontrivialOnRationalQuotients.baseChangeMap_centerQuotientι_comp_of_torus :
     IsNontrivialOnRationalQuotients
       (CommHopfAlgCat.baseChangeMap T.property.reductive.centerQuotientι ≫ h) :=
-  of_augmentation_eq_bot T.property.reductive.augmentation_centerQuotient_eq_bot
+  of_augmentation_eq_bot T.property.reductive.augmentation_centerQuotient_eq_bot_of_isCocomm
 
 namespace PureDatum
 
@@ -55,13 +56,12 @@ namespace PureDatum
 @[expose, simps! G X]
 def ofTorus : PureDatum :=
   ofHom ⟨T.obj, T.property.reductive⟩ h (DeligneTorus.hasShimuraAdjointHodgeTypes_of_isCocomm h)
-    (DeligneTorus.isCartanInvolutionAtI_baseChangeMap_centerQuotientι_comp T h)
-    (IsNontrivialOnRationalQuotients.baseChangeMap_centerQuotientι_comp T h)
+    (DeligneTorus.isCartanInvolutionAtI_baseChangeMap_centerQuotientι_comp_of_torus T h)
+    (IsNontrivialOnRationalQuotients.baseChangeMap_centerQuotientι_comp_of_torus T h)
 
 /-- The defining Deligne torus homomorphism is a point of the torus datum. -/
-def ofTorus.point : (ofTorus T h).Point := by
-  unfold ofTorus
-  exact ofHom.point _ _ _ _ _
+def ofTorus.point : (ofTorus T h).Point :=
+  ofHom.point _ _ _ _ _
 
 /-- The point type of a torus datum has its defining homomorphism as its sole element. -/
 instance : Unique (ofTorus T h).Point where
@@ -72,8 +72,7 @@ instance : Unique (ofTorus T h).Point where
 /-- The unique point of the torus datum is its defining homomorphism. -/
 @[simp]
 theorem coe_point_ofTorus (x : (ofTorus T h).Point) : x.val = h := by
-  rw [Subsingleton.elim x (ofTorus.point T h)]
-  exact ofHom.coe_point _ _ _ _ _
+  rw [Subsingleton.elim x (ofTorus.point T h), ofTorus.point, ofHom.coe_point]
 
 end PureDatum
 

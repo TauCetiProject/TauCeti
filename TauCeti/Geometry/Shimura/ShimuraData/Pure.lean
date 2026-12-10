@@ -93,8 +93,7 @@ theorem IsNontrivialOnRationalQuotients.of_augmentation_eq_bot
   apply hQ
   have hker : CommHopfAlgCat.kernelHopfIdeal f = ⊥ :=
     bot_unique (hA ▸ HopfIdeal.le_augmentation ℚ A (CommHopfAlgCat.kernelHopfIdeal f))
-  exact (CommHopfAlgCat.eq_augmentation_of_kernelHopfIdeal_le_map f hf
-    (J := ⊥) (hker ▸ bot_le)).symm
+  exact CommHopfAlgCat.augmentation_eq_bot_of_kernelHopfIdeal_eq_bot f hf hker
 
 /-- A pure Shimura datum in Hopf coordinates. The quotient by the full scheme-theoretic
 center is determined by the rational reductive group. Axioms SV2 and SV3 refer to the
