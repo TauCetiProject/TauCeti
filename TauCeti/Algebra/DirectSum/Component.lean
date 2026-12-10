@@ -121,6 +121,22 @@ theorem homogeneousComponent_apply_of_mem_ne {i η : ι} {a : M} (ha : a ∈ ℳ
     homogeneousComponent ℳ η a = 0 := by
   rw [homogeneousComponent_apply, DirectSum.decompose_of_mem_ne ℳ ha h]
 
+/-- The degree-`η` component of a sum of homogeneous submodules belongs to any submodule
+containing the summands of degree `η`. -/
+theorem homogeneousComponent_mem_of_mem_iSup {κ : Sort*} (d : κ → ι)
+    {S : κ → Submodule R M} (hS : ∀ k, S k ≤ ℳ (d k)) {η : ι} {T : Submodule R M}
+    (hT : ∀ k, d k = η → S k ≤ T) {x : M} (hx : x ∈ ⨆ k, S k) :
+    homogeneousComponent ℳ η x ∈ T := by
+  have hle : (⨆ k, S k) ≤ T.comap (homogeneousComponent ℳ η) := by
+    refine iSup_le fun k y hy => ?_
+    rw [Submodule.mem_comap]
+    by_cases hk : d k = η
+    · rw [homogeneousComponent_apply_of_mem ℳ (hk ▸ hS k hy)]
+      exact hT k hk hy
+    · rw [homogeneousComponent_apply_of_mem_ne ℳ (hS k hy) hk]
+      exact T.zero_mem
+  exact hle hx
+
 /-- Piece selection is a projection: selecting the same piece twice has no
 further effect. -/
 @[simp]

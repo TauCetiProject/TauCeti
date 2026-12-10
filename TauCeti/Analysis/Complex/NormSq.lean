@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # Circles centred on the real line
@@ -29,12 +30,16 @@ It also writes the inverse of `x ± y i` in coordinates, with denominator
 
 * `Complex.norm_add_ofReal_sq`: the squared norm of a real translate, from `Complex.normSq_add`.
 * `Complex.normSq_sub_ofReal`: the squared distance to a real point, in coordinates.
+* `Complex.sub_mul_sub_conj`: the monic quadratic with roots `r` and `conj r` is
+  `w ^ 2 - 2 (re r) w + normSq r`, with real coefficients.
 * `Complex.sq_norm_eq_of_sub_ofReal_sq_eq`: if `(z - m) ^ 2 = r` with `m` real and `r ≤ 0`,
   then `‖z‖ ^ 2 = m ^ 2 - r`.
 * `Complex.inv_ofReal_add_ofReal_mul_I`, `Complex.inv_ofReal_sub_ofReal_mul_I`: the inverse of
   `x ± y i` in coordinates, `x / (x² + y²) ∓ (y / (x² + y²)) i`.
 * `Complex.one_lt_norm_div_sub_one_iff`: the modulus of `z / (z - 1)` exceeds one precisely
   to the right of the line `re z = 1 / 2`, except at the pole.
+* `TauCeti.setOf_norm_lt_and_norm_div_sub_one_lt`: a disc intersected with a bound on
+  `‖z / (z - 1)‖` is a disc intersected with an Apollonius region.
 * `Complex.norm_div_sub_one_lt_one_of_re_lt_half`: the corresponding bound in the left half-plane.
 * `Real.norm_div_sub_one_lt_one_of_lt_half`: the same bound for a real argument.
 * `Complex.normSq_sub_ofReal_sub_normSq_sub_ofReal`: the radical-line identity.
@@ -80,6 +85,14 @@ theorem norm_add_ofReal_sq (z : ℂ) (t : ℝ) :
 /-- The squared distance from `z` to a real point `c`, in coordinates. -/
 theorem normSq_sub_ofReal (z : ℂ) (c : ℝ) : normSq (z - c) = (z.re - c) ^ 2 + z.im ^ 2 := by
   simp [normSq_apply, sq]
+
+/-- The monic quadratic with roots `r` and `conj r` has real coefficients:
+`(w - r) (w - conj r) = w ^ 2 - 2 (re r) w + normSq r`. -/
+theorem sub_mul_sub_conj (w r : ℂ) :
+    (w - r) * (w - (starRingEnd ℂ) r) = w ^ 2 - 2 * (r.re : ℂ) * w + (normSq r : ℂ) := by
+  have h := add_conj r
+  push_cast at h
+  linear_combination (-w) * h + mul_conj r
 
 /-- If `(z - m) ^ 2 = r` for real `m` and `r ≤ 0`, then `z` lies on the vertical line through
 `m`, so `‖z‖ ^ 2 = m ^ 2 - r`. -/
@@ -234,6 +247,21 @@ theorem eNorm_of_nonneg {r : ℝ} (hr : 0 ≤ r) : ‖(r : ℂ)‖ₑ = ENNReal.
   rw [← ofReal_norm, Complex.norm_of_nonneg hr]
 
 end Complex
+
+namespace TauCeti
+
+/-- For `r ≤ 1`, the set of the `z` with `‖z‖ < r` and `‖z/(z - 1)‖ < s` is the intersection of
+the disc `‖z‖ < r` with the region `‖z‖ < s ‖z - 1‖`. -/
+theorem setOf_norm_lt_and_norm_div_sub_one_lt {r : ℝ} (hr : r ≤ 1) (s : ℝ) :
+    {z : ℂ | ‖z‖ < r ∧ ‖z / (z - 1)‖ < s} = Metric.ball 0 r ∩ {z | ‖z‖ < s * ‖z - 1‖} := by
+  ext z
+  simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, mem_ball_zero_iff]
+  refine and_congr_right fun hz ↦ ?_
+  have hz1 : 0 < ‖z - 1‖ :=
+    norm_pos_iff.2 (sub_one_ne_zero_of_norm_lt_one (hz.trans_le hr))
+  rw [norm_div, div_lt_iff₀ hz1]
+
+end TauCeti
 
 namespace Real
 

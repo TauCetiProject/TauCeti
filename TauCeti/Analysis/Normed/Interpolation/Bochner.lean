@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple
+public import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Map
 public import TauCeti.MeasureTheory.Function.Lp.Indicator
 public import TauCeti.MeasureTheory.Function.Lp.L1AddLinfty
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
@@ -35,8 +36,11 @@ such an approximation.
 Multiplying a vector by the indicator of a set `A` of finite measure,
 `x ↦ 𝟙_A x`, is a map of couples from `(X₀, X₁)` to the Bochner couple. It induces
 `TauCeti.CompatibleCouple.bochnerIndicator : X₀ + X₁ → L^{p₀}(μ; X₀) + L^{p₁}(μ; X₁)`, which lies
-over `u ↦ 𝟙_A u` in `L¹ + L^∞` (`TauCeti.CompatibleCouple.sumSpaceEmbed_bochnerIndicator`).
-These maps build the simple functions with values in an interpolation space of `(X₀, X₁)`.
+over `u ↦ 𝟙_A u` in `L¹ + L^∞` (`TauCeti.CompatibleCouple.sumSpaceEmbed_bochnerIndicator`), and
+the map of intersections
+`TauCeti.CompatibleCouple.bochnerInterIndicator : X₀ ∩ X₁ → L^{p₀}(μ; X₀) ∩ L^{p₁}(μ; X₁)`.
+These maps build the simple functions with values in an interpolation space of `(X₀, X₁)`, and
+they vanish on null sets (`TauCeti.CompatibleCouple.bochnerIndicator_eq_zero_of_measure_eq_zero`).
 
 ## References
 
@@ -183,14 +187,15 @@ theorem mem_bochnerCouple_inter_iff {x : Lp X₀ p₀ μ × bochnerUpperEndpoint
   rw [mem_inter_iff, bochnerCouple_embed₀_eq_embed₁_iff]
 
 /-- The vectors `𝟙_A x₀` and `𝟙_A x₁` represent the same element of the sum of the Bochner couple
-whenever `(x₀, x₁)` lies in the intersection of `(X₀, X₁)`. -/
-private theorem bochnerCouple_fstToSum_indicatorConstLp {A : Set α} (hA : MeasurableSet A)
-    (hμA : μ A ≠ ∞) (x : C.inter) (g : bochnerUpperEndpoint 𝕜 X₁ p₁ μ)
-    (hg : (g : Lp X₁ p₁ μ) = indicatorConstLp p₁ hA hμA (C.interSnd x)) :
-    (C.bochnerCouple p₀ p₁ μ).fstToSum (indicatorConstLp p₀ hA hμA (C.interFst x)) =
-      (C.bochnerCouple p₀ p₁ μ).sndToSum g := by
+whenever `(x₀, x₁)` lies in the intersection of `(X₀, X₁)`: the endpoint indicator maps are
+compatible. -/
+theorem bochnerCouple_fstToSum_indicatorConstLpL_interFst {A : Set α} (hA : MeasurableSet A)
+    (hμA : μ A ≠ ∞) (x : C.inter) :
+    (C.bochnerCouple p₀ p₁ μ).fstToSum (indicatorConstLpL 𝕜 p₀ hA hμA (C.interFst x)) =
+      (C.bochnerCouple p₀ p₁ μ).sndToSum (bochnerUpperIndicatorL 𝕜 p₁ hA hμA (C.interSnd x)) := by
   refine sumSpace_ext _ ?_
-  rw [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, bochnerCouple_embed₀_eq_embed₁_iff, hg]
+  rw [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, bochnerCouple_embed₀_eq_embed₁_iff,
+    indicatorConstLpL_apply, coe_bochnerUpperIndicatorL_apply]
   filter_upwards [indicatorConstLp_coeFn (p := p₀) (hs := hA) (hμs := hμA) (c := C.interFst x),
     indicatorConstLp_coeFn (p := p₁) (hs := hA) (hμs := hμA) (c := C.interSnd x)] with a h₀ h₁
   simp only [h₀, h₁]
@@ -209,8 +214,16 @@ def bochnerIndicator {A : Set α} (hA : MeasurableSet A) (hμA : μ A ≠ ∞) :
   C.sumLift ((C.bochnerCouple p₀ p₁ μ).fstToSum.comp (indicatorConstLpL 𝕜 p₀ hA hμA))
     ((C.bochnerCouple p₀ p₁ μ).sndToSum.comp (bochnerUpperIndicatorL 𝕜 p₁ hA hμA))
     fun x => by
-      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, indicatorConstLpL_apply]
-      exact C.bochnerCouple_fstToSum_indicatorConstLp hA hμA x _ (by simp)
+      rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply]
+      exact C.bochnerCouple_fstToSum_indicatorConstLpL_interFst hA hμA x
+
+/-- `bochnerIndicator` is the map of sums induced by the endpoint indicator maps. -/
+theorem bochnerIndicator_eq_sumLift {A : Set α} (hA : MeasurableSet A) (hμA : μ A ≠ ∞) :
+    C.bochnerIndicator p₀ p₁ hA hμA =
+      C.sumLift ((C.bochnerCouple p₀ p₁ μ).fstToSum.comp (indicatorConstLpL 𝕜 p₀ hA hμA))
+        ((C.bochnerCouple p₀ p₁ μ).sndToSum.comp (bochnerUpperIndicatorL 𝕜 p₁ hA hμA))
+        (C.bochnerCouple_fstToSum_indicatorConstLpL_interFst hA hμA) :=
+  (rfl)
 
 @[simp]
 theorem bochnerIndicator_fstToSum {A : Set α} (hA : MeasurableSet A) (hμA : μ A ≠ ∞) (x : X₀) :
@@ -240,6 +253,45 @@ theorem sumSpaceEmbed_bochnerIndicator (q : ℝ≥0∞) [Fact (1 ≤ q)] {A : Se
     sumSpaceEmbed_sndToSum, bochnerCouple_embed₀_apply, bochnerCouple_embed₁_apply,
     coe_bochnerUpperIndicatorL_apply, ContinuousLinearMap.compLp_indicatorConstLp, h]
   rw [← map_add, indicatorConstLp_add]
+
+variable (p₀ p₁) in
+/-- Multiplication by the indicator of a set `A` of finite measure, `x ↦ 𝟙_A x`, as a map from the
+intersection `X₀ ∩ X₁` to the intersection of the Bochner couple. It is the map of intersections
+induced by the endpoint indicator maps (`bochnerInterIndicator_eq_interMap`), and the intersection
+counterpart of `bochnerIndicator`. -/
+def bochnerInterIndicator {A : Set α} (hA : MeasurableSet A) (hμA : μ A ≠ ∞) :
+    C.inter →L[𝕜] (C.bochnerCouple p₀ p₁ μ).inter :=
+  C.interMap (indicatorConstLpL 𝕜 p₀ hA hμA) (bochnerUpperIndicatorL 𝕜 p₁ hA hμA)
+    (C.bochnerCouple_fstToSum_indicatorConstLpL_interFst hA hμA)
+
+/-- `bochnerInterIndicator` is the map of intersections induced by the endpoint indicator maps. -/
+theorem bochnerInterIndicator_eq_interMap {A : Set α} (hA : MeasurableSet A) (hμA : μ A ≠ ∞) :
+    C.bochnerInterIndicator p₀ p₁ hA hμA =
+      C.interMap (indicatorConstLpL 𝕜 p₀ hA hμA) (bochnerUpperIndicatorL 𝕜 p₁ hA hμA)
+        (C.bochnerCouple_fstToSum_indicatorConstLpL_interFst hA hμA) :=
+  (rfl)
+
+@[simp]
+theorem coe_bochnerInterIndicator_fst {A : Set α} (hA : MeasurableSet A) (hμA : μ A ≠ ∞)
+    (x : C.inter) :
+    (C.bochnerInterIndicator p₀ p₁ hA hμA x : Lp X₀ p₀ μ × bochnerUpperEndpoint 𝕜 X₁ p₁ μ).1 =
+      indicatorConstLp p₀ hA hμA (x : X₀ × X₁).1 := by
+  simp [bochnerInterIndicator, indicatorConstLpL_apply]
+
+@[simp]
+theorem coe_bochnerInterIndicator_snd {A : Set α} (hA : MeasurableSet A) (hμA : μ A ≠ ∞)
+    (x : C.inter) :
+    (C.bochnerInterIndicator p₀ p₁ hA hμA x : Lp X₀ p₀ μ × bochnerUpperEndpoint 𝕜 X₁ p₁ μ).2 =
+      bochnerUpperIndicatorL 𝕜 p₁ hA hμA (x : X₀ × X₁).2 := by
+  simp [bochnerInterIndicator]
+
+/-- Multiplication by the indicator of a null set vanishes on the sum of the Bochner couple. -/
+theorem bochnerIndicator_eq_zero_of_measure_eq_zero {A : Set α} (hA : MeasurableSet A)
+    (hμA : μ A ≠ ∞) (h : μ A = 0) : C.bochnerIndicator p₀ p₁ hA hμA = 0 := by
+  have : Fact (1 ≤ (1 : ℝ≥0∞)) := ⟨le_rfl⟩
+  refine ContinuousLinearMap.ext fun u ↦ sumSpace_ext _ ?_
+  rw [C.sumSpaceEmbed_bochnerIndicator 1, indicatorConstLp_eq_zero_iff.2 (.inl h), zero_apply,
+    map_zero, map_zero]
 
 end CompatibleCouple
 
