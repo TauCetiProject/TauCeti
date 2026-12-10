@@ -12,6 +12,8 @@ public import TauCeti.Analysis.InnerProductSpace.Trace.Free
 public import TauCeti.Analysis.InnerProductSpace.Trace.Projection
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.KyFan
 
+import TauCeti.Analysis.InnerProductSpace.LinearMap
+
 /-!
 # The Frobenius seminorm
 
@@ -54,6 +56,8 @@ calculations: in orthonormal eigenbases, for instance, it turns the coordinate f
 * `TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_apply_eq_sum_norm_inner_sq`:
   `‖A‖_F² = ∑ᵢ ∑ⱼ ‖⟪cⱼ, A bᵢ⟫‖²` in orthonormal bases `(bᵢ)` of the source and `(cⱼ)` of the
   target.
+* `LinearMap.sum_sq_frobenius_adjoint_comp_comp_inv_sqrt_smul_le`: an entrywise second-moment bound
+  for the squared Frobenius seminorms of normalized compressions.
 * `TauCeti.UnitarilyInvariantSeminorm.frobenius_apply_eq_sqrt_sum_sq_singularValues`:
   `‖A‖_F = √(∑ᵢ σᵢ(A)²)`.
 * `TauCeti.UnitarilyInvariantSeminorm.frobenius_adjoint`: `‖A†‖_F = ‖A‖_F`.
@@ -200,6 +204,47 @@ end TauCeti.UnitarilyInvariantSeminorm
 namespace LinearMap
 
 open scoped InnerProductSpace Matrix.Norms.Frobenius
+
+/-- If the unscaled pairings are `vol * A s i j` in an orthonormal basis and the sum of
+`‖A s i j‖²` is at most `ν² * bound`, scaling `P₀` by `(√(vol * ν))⁻¹` gives compressions whose
+squared Frobenius seminorms sum to at most `bound`. The operators `U s` need not be unitary
+or come from a group action.
+
+This generalizes the coefficient-to-moment calculation in
+`New.Filling.HasAmplitudeBlocks.hilbertSchmidtNorm_sq_eq_secondMoment` in
+[lsernau/grh-lean, `New/Spanning/Unfolding/Moments.lean` at `72fead1`][moments]. See also
+`New.Data.hasAmplitudeBlocks_scaledPoincare` and
+`New.Data.sum_hilbertSchmidtNorm_scaledPoincare_sq_le` for the application to Poincaré maps in
+[`New/Spanning/SecondMoment/SpanningTheorem.lean`][short-proof].
+
+[moments]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/Unfolding/Moments.lean
+[short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/New/Spanning/SecondMoment/SpanningTheorem.lean
+-/
+theorem sum_sq_frobenius_adjoint_comp_comp_inv_sqrt_smul_le {𝕜 S T Γ ι : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup S] [InnerProductSpace 𝕜 S] [FiniteDimensional 𝕜 S]
+    [NormedAddCommGroup T] [InnerProductSpace 𝕜 T] [FiniteDimensional 𝕜 T]
+    [Fintype Γ] [Fintype ι] (P₀ : S →ₗ[𝕜] T)
+    (U : Γ → T →ₗ[𝕜] T) (e : OrthonormalBasis ι 𝕜 S) (A : Γ → ι → ι → 𝕜)
+    {vol ν bound : ℝ} (h : 0 < vol * ν)
+    (hpair : ∀ s i j, ⟪U s (P₀ (e j)), P₀ (e i)⟫_𝕜 = (vol : 𝕜) * A s i j)
+    (hgeom : (∑ s, ∑ j, ∑ i, ‖A s i j‖ ^ 2) ≤ ν ^ 2 * bound) :
+    let Q := (↑((√(vol * ν))⁻¹) : 𝕜) • P₀
+    ∑ s, TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜 S S (Q.adjoint ∘ₗ U s ∘ₗ Q) ^ 2 ≤
+      bound := by
+  intro Q
+  have hν : ν ≠ 0 := right_ne_zero_of_mul h.ne'
+  have hscale : 0 < ν ^ 2 := sq_pos_of_ne_zero hν
+  have hmatrix (s : Γ) (i j : ι) :
+      ⟪(Q.adjoint ∘ₗ U s ∘ₗ Q) (e j), e i⟫_𝕜 = A s i j / (ν : 𝕜) := by
+    simp only [LinearMap.comp_apply, LinearMap.adjoint_inner_left]
+    exact (P₀.inner_inv_sqrt_smul_apply_eq_div_iff (U s) (e j) (e i) h (A s i j)).mpr (hpair s i j)
+  have hnorm (s : Γ) (i j : ι) :
+      ‖⟪e i, (Q.adjoint ∘ₗ U s ∘ₗ Q) (e j)⟫_𝕜‖ ^ 2 = ‖A s i j‖ ^ 2 / ν ^ 2 := by
+    rw [norm_inner_symm, hmatrix]
+    simp only [norm_div, RCLike.norm_ofReal, div_pow, sq_abs]
+  simp_rw [TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_apply_eq_sum_norm_inner_sq e e,
+    hnorm, ← Finset.sum_div]
+  exact (div_le_iff₀ hscale).mpr (by simpa only [mul_comm bound] using hgeom)
 
 variable {m n : Type*} [Fintype m] [Fintype n]
 
