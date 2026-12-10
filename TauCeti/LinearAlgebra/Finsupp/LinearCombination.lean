@@ -148,12 +148,19 @@ theorem _root_.Finsupp.linearCombination_eq_sum_coe_of_support_subset {v : ι �
   exact Finsupp.linearCombination_apply_of_mem_supported R
     ((Finsupp.mem_supported R a).2 (Finset.coe_subset.2 h))
 
+/-- A submodule over `S` contains every `R`-linear combination of vectors lying in it on the
+support of the coefficients, for scalars `R` acting on `M` through `S`. -/
+theorem _root_.Submodule.linearCombination_mem_of_forall_mem_support {S : Type*} [Semiring S]
+    [Module S M] [SMul R S] [IsScalarTower R S M] (p : Submodule S M) {v : ι → M} {l : ι →₀ R}
+    (hv : ∀ i ∈ l.support, v i ∈ p) : Finsupp.linearCombination R v l ∈ p :=
+  p.finsuppSum_mem _ _ _ fun i hi ↦ p.smul_of_tower_mem _ (hv i (Finsupp.mem_support_iff.2 hi))
+
 /-- A submodule over `S` contains every `R`-linear combination of its members, for scalars `R`
 acting on `M` through `S`. -/
 theorem _root_.Submodule.linearCombination_mem {S : Type*} [Semiring S] [Module S M] [SMul R S]
     [IsScalarTower R S M] (p : Submodule S M) {v : ι → M} (hv : ∀ i, v i ∈ p) (l : ι →₀ R) :
     Finsupp.linearCombination R v l ∈ p :=
-  p.finsuppSum_mem _ _ _ fun i _ ↦ p.smul_of_tower_mem _ (hv i)
+  p.linearCombination_mem_of_forall_mem_support fun i _ ↦ hv i
 
 /-- A linear combination of functions, evaluated at a point, is the linear combination of their
 values at that point. -/

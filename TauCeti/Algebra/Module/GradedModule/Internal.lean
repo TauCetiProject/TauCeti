@@ -730,6 +730,21 @@ theorem exists_differential_eq_and_add_eq_of_forall_homogeneous {dM : M →ₗ[R
   exact ⟨u, v, sub_eq_zero.1 ((Submodule.mem_bot R).1 hu),
     sub_eq_zero.1 ((Submodule.mem_bot R).1 huv)⟩
 
+/-- **The homogeneous components of a relative boundary.** For a map `Φ : M → N` of graded modules
+of degree `0` and differentials `dM`, `dN` of degree `1`, let `(dM u, Φ u + dN v) = (x, y)` with
+`x` of degree `n + 1` and `y` of degree `n`. Then the components of `u` in degree `n` and of `v` in
+degree `n - 1` bound the same relative cycle `(x, y)`. -/
+theorem map_decompose_eq_and_add_map_decompose_eq {dM : M →ₗ[R] M} {dN : N →ₗ[R] N}
+    {Φ : M →ₗ[R] N} (hdM : LinearMap.IsHomogeneous dM 𝒢 𝒢 1)
+    (hdN : LinearMap.IsHomogeneous dN 𝒩 𝒩 1) (hΦ : LinearMap.IsHomogeneous Φ 𝒢 𝒩 0)
+    {n : ℤ} {x u : M} {y v : N} (hx : x ∈ 𝒢 (n + 1)) (hy : y ∈ 𝒩 n) (hu : dM u = x)
+    (huv : Φ u + dN v = y) :
+    dM (decompose 𝒢 u n) = x ∧ Φ (decompose 𝒢 u n) + dN (decompose 𝒩 v (n - 1)) = y := by
+  refine ⟨?_, ?_⟩
+  · rw [hdM.map_decompose, hu, decompose_of_mem_same _ hx]
+  · rw [hΦ.map_decompose, hdN.map_decompose, add_zero, sub_add_cancel, ← Submodule.coe_add,
+      ← DirectSum.add_apply, ← decompose_add, huv, decompose_of_mem_same _ hy]
+
 /-- **Homogeneous relative boundaries.** For a map `Φ : M → N` of graded modules of degree `0` and
 differentials `dM`, `dN` of degree `1`: if every relative cycle `(x, y)`, with `dM x = 0` and
 `Φ x = dN y`, is a relative boundary `(dM u, Φ u + dN v)`, then a homogeneous relative cycle, with
@@ -743,11 +758,8 @@ theorem exists_mem_relative_boundary_of_forall_exists {dM : M →ₗ[R] M} {dN :
     (hxy : Φ x = dN y) :
     ∃ u ∈ 𝒢 n, ∃ v ∈ 𝒩 (n - 1), dM u = x ∧ Φ u + dN v = y := by
   obtain ⟨u, v, hu, huv⟩ := H x y hdx hxy
-  refine ⟨_, SetLike.coe_mem (decompose 𝒢 u n), _, SetLike.coe_mem (decompose 𝒩 v (n - 1)), ?_,
-    ?_⟩
-  · rw [hdM.map_decompose, hu, decompose_of_mem_same _ hx]
-  · rw [hΦ.map_decompose, hdN.map_decompose, add_zero, sub_add_cancel, ← Submodule.coe_add,
-      ← DirectSum.add_apply, ← decompose_add, huv, decompose_of_mem_same _ hy]
+  exact ⟨_, SetLike.coe_mem (decompose 𝒢 u n), _, SetLike.coe_mem (decompose 𝒩 v (n - 1)),
+    map_decompose_eq_and_add_map_decompose_eq hdM hdN hΦ hx hy hu huv⟩
 
 /-- **Relative cycles of a map factoring through a relative quasi-isomorphism are relative
 boundaries.** Let `Φ = π ∘ Ψ` for maps `Ψ : M → P` and `π : P → N` of graded modules of degree `0`,
