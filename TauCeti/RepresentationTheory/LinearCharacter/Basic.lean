@@ -68,7 +68,12 @@ representation, and its irreducibility is what the Mackey criterion decides.
   `Representation.ker_le_stabilizer_ofLinearCharacter`: the stabilizer of `1` is the kernel of
   `χ`, which fixes every vector.
 * `Representation.mem_invariants_ofLinearCharacter`: a subgroup in the kernel of `χ` fixes every
-  vector of the line.
+  vector of the line, so its invariants are the whole line
+  (`Representation.invariants_ofLinearCharacter_comp_subtype_eq_top`); over a domain any other
+  subgroup has no nonzero invariant vector
+  (`Representation.invariants_ofLinearCharacter_comp_subtype_eq_bot_iff`); over a field their
+  dimension is one or zero accordingly
+  (`Representation.finrank_invariants_ofLinearCharacter_comp_subtype`).
 * `FDRep.ofLinearCharacter_def`: the bundled representation is the unbundled one, bundled.
 * `FDRep.finrank_ofLinearCharacter`: it is a line.
 * `FDRep.simple_ofLinearCharacter`: it is a simple object of `FDRep k G`, being a line.
@@ -271,6 +276,38 @@ theorem mem_invariants_ofLinearCharacter {k : Type u} [CommRing k] (χ : G →* 
     {U : Subgroup G} (hU : U ≤ χ.ker) (x : k) :
     x ∈ invariants ((ofLinearCharacter χ).comp U.subtype) := fun u ↦
   mem_stabilizer.1 (ker_le_stabilizer_ofLinearCharacter χ x (hU u.property))
+
+/-- A subgroup in the kernel of a linear character `χ` fixes the whole line of `χ`. -/
+theorem invariants_ofLinearCharacter_comp_subtype_eq_top {k : Type u} [CommRing k]
+    (χ : G →* kˣ) {U : Subgroup G} (hU : U ≤ χ.ker) :
+    invariants ((ofLinearCharacter χ).comp U.subtype) = ⊤ :=
+  eq_top_iff.2 fun x _ ↦ mem_invariants_ofLinearCharacter χ hU x
+
+/-- Over a domain, a subgroup has no nonzero invariant vector on the line of a linear character
+`χ` exactly when it is not contained in the kernel of `χ`. -/
+theorem invariants_ofLinearCharacter_comp_subtype_eq_bot_iff {k : Type u} [CommRing k]
+    [IsDomain k] (χ : G →* kˣ) {U : Subgroup G} :
+    invariants ((ofLinearCharacter χ).comp U.subtype) = ⊥ ↔ ¬ U ≤ χ.ker := by
+  refine ⟨fun h hU ↦ ?_, fun hU ↦ ?_⟩
+  · rw [invariants_ofLinearCharacter_comp_subtype_eq_top χ hU] at h
+    exact top_ne_bot h
+  · obtain ⟨g, hg, hχ⟩ := not_le_iff_exists_mem_notMem.mp hU
+    have hχ' : (χ g : k) - 1 ≠ 0 :=
+      sub_ne_zero.mpr fun h ↦ hχ (MonoidHom.mem_ker.mpr (Units.val_eq_one.mp h))
+    refine eq_bot_iff.2 fun x hx ↦ ?_
+    have hfix : (χ g : k) * x = x := by simpa using hx ⟨g, hg⟩
+    have hzero : ((χ g : k) - 1) * x = 0 := by rw [sub_mul, hfix, one_mul, sub_self]
+    exact (Submodule.mem_bot k).2 ((mul_eq_zero.mp hzero).resolve_left hχ')
+
+/-- Over a field, the invariants of a subgroup on the line of a linear character `χ` have
+dimension one if the subgroup lies in the kernel of `χ`, and zero otherwise. -/
+theorem finrank_invariants_ofLinearCharacter_comp_subtype {k : Type u} [Field k] (χ : G →* kˣ)
+    (U : Subgroup G) [Decidable (U ≤ χ.ker)] :
+    Module.finrank k (invariants ((ofLinearCharacter χ).comp U.subtype)) =
+      if U ≤ χ.ker then 1 else 0 := by
+  split_ifs with hU
+  · rw [invariants_ofLinearCharacter_comp_subtype_eq_top χ hU, finrank_top, Module.finrank_self]
+  · rw [(invariants_ofLinearCharacter_comp_subtype_eq_bot_iff χ).2 hU, finrank_bot]
 
 end Stabilizer
 

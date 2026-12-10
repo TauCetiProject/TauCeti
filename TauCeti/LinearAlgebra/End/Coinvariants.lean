@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Matrix.Notation
 public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
@@ -25,6 +28,14 @@ On a free rank-two module,
 `hasRankOneCoinvariants_of_primitive_unipotent` expresses primitivity as the image not being
 contained in the maximal ideal times the module. These criteria apply, for example, to the
 coinvariants of a primitive unipotent monodromy operator on a rank-two lattice.
+
+In the other direction, `hasRankOneCoinvariants_one_iff` shows that the identity has free
+rank-one coinvariants only on a module that is itself free of rank one
+(`not_hasRankOneCoinvariants_one`), and `HasRankOneCoinvariants.mem_range_of_smul_mem_range`
+shows that free rank-one coinvariants are torsion-free over a ring without zero divisors. Hence
+the unipotent matrix `!![1, a; 0, 1]` with `a` a nonzero nonunit of a domain fails the property
+(`not_hasRankOneCoinvariants_toLin'_upperTriangular`): residual nontriviality of a unipotent
+operator, not unipotence alone, is what gives free rank-one coinvariants.
 -/
 
 public section
@@ -63,6 +74,36 @@ theorem hasRankOneCoinvariants_congr_iff {T₂ : Type*} [AddCommGroup T₂] [Mod
   let q := Submodule.Quotient.equiv _ _ e hrange
   rw [hasRankOneCoinvariants_iff, hasRankOneCoinvariants_iff]
   exact ⟨fun ⟨a⟩ ↦ ⟨q.symm.trans a⟩, fun ⟨a⟩ ↦ ⟨q.trans a⟩⟩
+
+/-- The identity has free rank-one coinvariants exactly when the module itself is free of rank
+one: the range of `1 - 1` is zero, so the coinvariants are the whole module. -/
+theorem hasRankOneCoinvariants_one_iff :
+    HasRankOneCoinvariants (1 : End O T) ↔ Nonempty (T ≃ₗ[O] O) := by
+  have h : LinearMap.range ((1 : End O T) - 1) = ⊥ := by
+    rw [sub_self, LinearMap.range_zero]
+  rw [hasRankOneCoinvariants_iff]
+  exact ⟨fun ⟨a⟩ ↦ ⟨(Submodule.quotEquivOfEqBot _ h).symm.trans a⟩,
+    fun ⟨a⟩ ↦ ⟨(Submodule.quotEquivOfEqBot _ h).trans a⟩⟩
+
+/-- The identity of a module whose rank is not one never has free rank-one coinvariants; for
+instance the coinvariants of the identity of `O²` are `O²`. -/
+theorem not_hasRankOneCoinvariants_one [StrongRankCondition O] (hrank : finrank O T ≠ 1) :
+    ¬ HasRankOneCoinvariants (1 : End O T) := by
+  rintro h
+  obtain ⟨e⟩ := hasRankOneCoinvariants_one_iff.mp h
+  exact hrank (e.finrank_eq.trans (finrank_self O))
+
+/-- **Free rank-one coinvariants are torsion-free.** Over a ring without zero divisors, if
+`u` has free rank-one coinvariants and a nonzero multiple `a • x` lies in the range of `u - 1`,
+then so does `x`. -/
+theorem HasRankOneCoinvariants.mem_range_of_smul_mem_range [NoZeroDivisors O]
+    {u : End O T} (h : HasRankOneCoinvariants u) {a : O} (ha : a ≠ 0) {x : T}
+    (hx : a • x ∈ LinearMap.range (u - 1)) : x ∈ LinearMap.range (u - 1) := by
+  obtain ⟨e⟩ := hasRankOneCoinvariants_iff.mp h
+  rw [← Submodule.Quotient.mk_eq_zero] at hx ⊢
+  have hzero : a * e (Submodule.Quotient.mk x) = 0 := by
+    rw [← smul_eq_mul, ← map_smul, ← Submodule.Quotient.mk_smul, hx, map_zero]
+  exact e.map_eq_zero_iff.mp ((mul_eq_zero.mp hzero).resolve_left ha)
 
 end Ring
 
@@ -116,5 +157,25 @@ theorem hasRankOneCoinvariants_of_primitive_unipotent [IsLocalRing O] [Free O T]
   obtain ⟨_, ⟨x, rfl⟩, hx⟩ := not_le_iff_exists_mem_notMem.mp hprim
   exact hasRankOneCoinvariants_of_sq_eq_zero_of_isUnimodular hrank hsq
     (x := x) (isUnimodular_iff_notMem_maximalIdeal_smul_top.mpr hx)
+
+/-- Over a domain, the unipotent matrix `!![1, a; 0, 1]` with `a` nonzero and not a unit does
+not have free rank-one coinvariants on `O²`: its coinvariants are `O ⧸ (a) ⊕ O`, and the first
+basis vector is a nonzero torsion class. For `a` a uniformiser of a discrete valuation ring, the
+range of `u - 1` lies in the maximal ideal times `O²`, so the primitivity hypothesis of
+`hasRankOneCoinvariants_of_primitive_unipotent` cannot be dropped. -/
+theorem not_hasRankOneCoinvariants_toLin'_upperTriangular [IsDomain O] {a : O} (ha : a ≠ 0)
+    (hunit : ¬ IsUnit a) :
+    ¬ HasRankOneCoinvariants (Matrix.toLin' !![1, a; 0, 1] : End O (Fin 2 → O)) := by
+  intro h
+  have hd (y : Fin 2 → O) :
+      (Matrix.toLin' !![1, a; 0, 1] - 1 : End O (Fin 2 → O)) y = ![a * y 1, 0] := by
+    ext i
+    fin_cases i <;> simp [dotProduct, Fin.sum_univ_two]
+  have hmem : a • ![(1 : O), 0] ∈ LinearMap.range (Matrix.toLin' !![1, a; 0, 1] - 1 :
+      End O (Fin 2 → O)) :=
+    ⟨![0, 1], by rw [hd]; ext i; fin_cases i <;> simp⟩
+  obtain ⟨y, hy⟩ := h.mem_range_of_smul_mem_range ha hmem
+  rw [hd] at hy
+  exact hunit (.of_mul_eq_one (y 1) (by simpa using congrFun hy 0))
 
 end Module.End
