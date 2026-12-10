@@ -32,7 +32,7 @@ governs the limit of a stationary iteration `x ↦ G x + c`.
   with open units.
 * `IsOpenUnits.of_isEmbedding`: a monoid embedding into a monoid with open units whose units
   form an open subset has open units.
-* `DenseRange.unitsMap`: a dense homomorphism from a group with zero to a monoid with zero
+* `DenseRange.units_map`: a dense homomorphism from a group with zero to a monoid with zero
   and open units has dense image on units.
 * `Units.instLocallyPathConnectedSpace`: the units of a locally path-connected monoid with open
   units are locally path connected; for instance the units of a real Banach algebra.
@@ -63,7 +63,7 @@ theorem IsOpenUnits.of_isEmbedding {M N : Type*} [Monoid M] [TopologicalSpace M]
 
 /-- A homomorphism from a group with zero to a monoid with zero and open units has dense image
 on units if it has dense image on the underlying monoids. -/
-theorem DenseRange.unitsMap {G M : Type*} [GroupWithZero G] [MonoidWithZero M]
+theorem DenseRange.units_map {G M : Type*} [GroupWithZero G] [MonoidWithZero M]
     [TopologicalSpace M] [IsOpenUnits M] {f : G →*₀ M} (hf : DenseRange f) :
     DenseRange (Units.map f.toMonoidHom) := by
   cases subsingleton_or_nontrivial M with

@@ -33,7 +33,7 @@ theorem denseRange_ofFiniteIdele (K : Type*) [Field K] [NumberField K] :
   let f : Kˣ → (InfiniteAdeleRing K)ˣ := Units.map (algebraMap K _).toMonoidHom
   let q : IdeleGroup (𝓞 K) K →* IdeleClassGroup (𝓞 K) K := QuotientGroup.mk' _
   have hf : DenseRange f :=
-    DenseRange.unitsMap (f := (algebraMap K (InfiniteAdeleRing K)).toMonoidWithZeroHom)
+    DenseRange.units_map (f := (algebraMap K (InfiniteAdeleRing K)).toMonoidWithZeroHom)
       (InfiniteAdeleRing.denseRange_algebraMap K)
   have hd : DenseRange (fun p : Kˣ × (FiniteAdeleRing (𝓞 K) K)ˣ ↦ q (e.symm (f p.1, p.2))) :=
     (QuotientGroup.mk_surjective.denseRange.comp e.symm.surjective.denseRange
