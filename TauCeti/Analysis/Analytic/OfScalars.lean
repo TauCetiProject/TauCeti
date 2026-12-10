@@ -12,6 +12,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Calculus.FormalMultilinearSeries
 import TauCeti.Topology.Algebra.InfiniteSum.Real
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 import Mathlib.Analysis.Analytic.Uniqueness
 import TauCeti.Analysis.Normed.Group.Basic
 

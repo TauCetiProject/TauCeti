@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Analytic.Basic
 public import TauCeti.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Complex.Basic
-public import TauCeti.Topology.Algebra.InfiniteSum.Real
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Analysis.Analytic.ChangeOrigin
 import Mathlib.Analysis.Analytic.Uniqueness
 
