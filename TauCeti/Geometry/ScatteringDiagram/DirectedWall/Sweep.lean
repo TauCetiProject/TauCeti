@@ -80,10 +80,8 @@ theorem exists_cooriented_sweep (σ : OrientedCell h 2) {n : Γ} {k : ℕ}
     rw [IsPositiveGrading.eq_bot (d := d) (ℒ := ℒ) n hbad'] at hap
     exact ha₀ ((Submodule.mem_bot R).mp hap)
   obtain ⟨w, hw⟩ := d.exists_supportedRay hn.1 hn.2
-  have hnormal : m (ρ w.generator) = 0 := by
-    have hmn := (H.restrictScalars ℚ).normal_apply_eq_zero ha ha₀
-    obtain ⟨b, hb, rfl⟩ := (SupportedRay.mem_rayDegrees.mp hw).2
-    simpa only [map_zsmul, IsAddTorsionFree.zsmul_eq_zero_iff_right hb.ne'] using hmn
+  have hnormal : m (ρ w.generator) = 0 :=
+    (H.restrictScalars ℚ).normal_apply_generator_eq_zero hw ha ha₀
   let W : DirectedWall (d := d) h H :=
     { normal := m, normal_ne_zero := hm, ray := w, normal_direction := hnormal
       support := τ.carrier, support_nonempty := τ.nonempty, rational_support := τ.rational
