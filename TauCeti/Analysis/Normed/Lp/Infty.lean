@@ -22,7 +22,9 @@ coordinates.
 This file proves Blackwell's sufficient conditions (`lp.lipschitzWith_of_mono_of_le_add_const`):
 an operator on `lp (fun _ : ι ↦ ℝ) ∞` that is monotone and raises by at most `γ c` when its
 argument is raised by a constant `c ≥ 0` is `γ`-Lipschitz. The Bellman operators of a discounted
-Markov decision process are contractions for this reason.
+Markov decision process are contractions for this reason. A function at most its image under
+a monotone operator lies below every limit of the operator's iterates from it
+(`lp.infty_le_of_le_map_of_tendsto_iterate`).
 
 ## References
 
@@ -95,6 +97,20 @@ theorem lipschitzWith_of_mono_of_le_add_const {γ : ℝ≥0}
   refine lp.norm_le_of_forall_le (by positivity) fun i ↦ ?_
   rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, abs_sub_le_iff]
   exact ⟨key v w i, norm_sub_rev v w ▸ key w v i⟩
+
+open Filter Topology in
+/-- A bounded real function `v` that is at most its image `T v` under a monotone operator `T` on
+the bounded real functions is at most every limit of the iterates of `T` from `v`. -/
+theorem infty_le_of_le_map_of_tendsto_iterate
+    {T : lp (fun _ : ι ↦ ℝ) ∞ → lp (fun _ : ι ↦ ℝ) ∞}
+    (mono : ∀ ⦃v w : lp (fun _ : ι ↦ ℝ) ∞⦄, (∀ i, v i ≤ w i) → ∀ i, T v i ≤ T w i)
+    {v w : lp (fun _ : ι ↦ ℝ) ∞} (hv : ∀ i, v i ≤ T v i)
+    (hw : Tendsto (fun k ↦ T^[k] v) atTop (𝓝 w)) (i : ι) : v i ≤ w i := by
+  -- By definition, `≤` of the lifted preorder is the pointwise `≤` of the coercions.
+  let : Preorder (lp (fun _ : ι ↦ ℝ) ∞) := Preorder.lift fun u : lp (fun _ : ι ↦ ℝ) ∞ ↦ ⇑u
+  have hm : Monotone T := fun _ _ h ↦ mono h
+  exact ge_of_tendsto' (((lipschitzWith_one_eval ∞ i).continuous.tendsto _).comp hw)
+    fun k ↦ hm.monotone_iterate_of_le_map hv (Nat.zero_le k) i
 
 end lp
 

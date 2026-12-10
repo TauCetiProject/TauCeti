@@ -1,0 +1,202 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Lie.Graded.BCHGroup
+public import TauCeti.Algebra.Lie.Graded.Orthogonal
+public import TauCeti.Algebra.Lie.Graded.RestrictScalars
+public import TauCeti.Geometry.ScatteringDiagram.KS.Space
+public import TauCeti.Geometry.Convex.PolyhedralComplex.Basic
+
+/-!
+# Finite Kontsevich–Soibelman complexes
+
+At order `k` a KS complex is a finite rational conical complex in the real dual of a degree
+lattice. Each wall has a coorienting positive degree whose evaluation vanishes on the wall and a
+BCH label. The logarithm of the label lies in the sum of the retained homogeneous pieces whose
+degrees annihilate the entire wall.
+
+Truncation preserves the cells and coorientations and applies the canonical BCH quotient to
+the labels.
+
+## References
+
+* T. Bridgeland, *Scattering diagrams, Hall algebras and stability conditions*, §2,
+  [arXiv:1603.00416v4](https://arxiv.org/abs/1603.00416v4).
+* Adapted from `Mei/Geometry/ScatteringDiagram/KS/{Basic,Orthogonal}.lean` in
+  [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
+  `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+  Original copyright (c) 2026 Mei contributors. Original author: Codex.
+-/
+
+public section
+
+noncomputable section
+
+open Set
+
+namespace TauCeti
+
+variable {N V R L : Type*} [AddCommGroup N] [DecidableEq N]
+  [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [CommRing R] [Algebra ℚ R] [LieRing L] [LieAlgebra R L]
+  [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
+  {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i}
+  (s : KSSpace h) (d : PositiveDegrees N) (ℒ : N → Submodule R L)
+  [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ]
+
+namespace KSSpace
+
+/-- Labels supported on `S` at order `k` are exponentials of the truncated Lie subalgebra
+orthogonal to the characters in `S`. The BCH multiplication uses rational scalars. -/
+def labelSubgroup (S : Set V) (k : ℕ) :
+    Subgroup (BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k)) :=
+  (orthogonalLieSubalgebra (d.truncatedGrading (fun n => (ℒ n).restrictScalars ℚ) k)
+    (s.evaluation '' S)).bchSubgroup
+
+/-- The order-`k` logarithm of a label has zero component at every degree detected by
+an evaluation on its support. -/
+@[simp]
+theorem mem_labelSubgroup_iff {S : Set V} {k : ℕ}
+    {a : BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k)} :
+    a ∈ s.labelSubgroup d ℒ S k ↔
+      ∀ x ∈ S, ∀ n, s.evaluation x n ≠ 0 →
+        (DirectSum.decompose (d.truncatedGrading (fun n => (ℒ n).restrictScalars ℚ) k)
+          (BCHGroup.log a) n :
+            d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k) = 0 := by
+  simp [labelSubgroup, LieSubalgebra.mem_bchSubgroup]
+
+/-- At each cutoff, a label on a larger support is also a label on a smaller support. -/
+theorem labelSubgroup_antitone (k : ℕ) : Antitone (fun S => s.labelSubgroup d ℒ S k) := by
+  intro S T hST a ha
+  exact (s.mem_labelSubgroup_iff d ℒ).mpr fun x hx =>
+    (s.mem_labelSubgroup_iff d ℒ).mp ha x (hST hx)
+
+/-- Every finite label has a logarithm represented by an element of the original
+orthogonal Lie subalgebra over the coefficient ring. -/
+theorem mem_labelSubgroup_iff_exists {S : Set V} {k : ℕ}
+    {a : BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k)} :
+    a ∈ s.labelSubgroup d ℒ S k ↔
+      ∃ x ∈ orthogonalLieSubalgebra ℒ (s.evaluation '' S),
+        (d.degreeIdeal (fun n => (ℒ n).restrictScalars ℚ) k).mkQ x = BCHGroup.log a := by
+  rw [labelSubgroup, LieSubalgebra.mem_bchSubgroup,
+    ← d.map_mkQ_orthogonalLieSubalgebra (fun n => (ℒ n).restrictScalars ℚ) (s.evaluation '' S) k,
+    LieSubalgebra.mem_map]
+  simp only [mem_orthogonalLieSubalgebra_iff, DirectSum.coe_decompose_restrictScalars]
+
+/-- The BCH transition maps each order-`l` label subgroup onto its order-`k` counterpart. -/
+@[simp]
+theorem map_labelSubgroup (S : Set V) {k l : ℕ} (hkl : k ≤ l) :
+    (s.labelSubgroup d ℒ S l).map
+      (BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) hkl) =
+        s.labelSubgroup d ℒ S k := by
+  ext a
+  simp only [Subgroup.mem_map, labelSubgroup, LieSubalgebra.mem_bchSubgroup]
+  rw [← d.map_truncationMap_orthogonalLieSubalgebra
+    (fun n => (ℒ n).restrictScalars ℚ) (s.evaluation '' S) hkl, LieSubalgebra.mem_map]
+  constructor
+  · rintro ⟨b, hb, rfl⟩
+    exact ⟨BCHGroup.log b, hb, by simp⟩
+  · rintro ⟨x, hx, hxa⟩
+    exact ⟨BCHGroup.exp x, by simpa using hx, by
+      rw [BCHGroup.truncationMap_exp, hxa, BCHGroup.exp_log]⟩
+
+end KSSpace
+
+/-- The order-`k` KS labels and coorientations on a finite rational conical complex `C`. -/
+@[ext]
+structure KSComplex (C : FinitePolyhedralComplex h) (k : ℕ) where
+  /-- All cells are cones with apex zero. -/
+  isConical : C.IsConical
+  /-- The coorienting degree of each wall belongs to the positive monoid and is nonzero. -/
+  degree : C.walls → {n : N // n ∈ d.monoid ∧ n ≠ 0}
+  /-- Each wall is contained in the hyperplane of its coorienting degree. -/
+  normal_eq_zero (P : C.walls) (x : V) (hx : x ∈ (P : Set V)) : s.normal (degree P) x = 0
+  /-- The order-`k` BCH label of each wall. -/
+  label : C.walls → BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k)
+  /-- Each label is supported on homogeneous degrees annihilated by every point of the wall. -/
+  label_mem (P : C.walls) : label P ∈ s.labelSubgroup d ℒ (P : Set V) k
+
+namespace KSComplex
+
+variable {s d ℒ} {C : FinitePolyhedralComplex h} {k l m : ℕ} (D : KSComplex s d ℒ C k)
+
+/-- The coorienting degree defines a normal that evaluates positively at the degree point. -/
+theorem normal_degreePoint_pos (P : C.walls) :
+    0 < s.normal (D.degree P) (s.degreePoint d) :=
+  s.normal_degreePoint_pos d (D.degree P).property.1 (D.degree P).property.2
+
+/-- The normal of a wall is nonzero. -/
+theorem normal_ne_zero (P : C.walls) : s.normal (D.degree P) ≠ 0 :=
+  s.normal_ne_zero d (D.degree P).property.1 (D.degree P).property.2
+
+/-- The affine direction of each wall is the kernel of its coorienting normal. -/
+theorem ker_normal (P : C.walls) :
+    LinearMap.ker (s.normal (D.degree P)) = (affineSpan ℝ (P : Set V)).direction := by
+  let := h.finiteDimensional
+  symm
+  apply Submodule.eq_of_le_of_finrank_le
+  · rw [← Submodule.toAffineSubspace_direction (LinearMap.ker _)]
+    apply AffineSubspace.direction_le (affineSpan_le.mpr _)
+    exact fun x hx => LinearMap.mem_ker.mpr (D.normal_eq_zero P x hx)
+  · have hker := Module.Dual.finrank_ker_add_one_of_ne_zero (D.normal_ne_zero P)
+    have hwall := (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).2
+    omega
+
+include D in
+/-- The positive degree point avoids every wall. -/
+theorem degreePoint_not_mem (P : C.walls) : s.degreePoint d ∉ (P : Set V) :=
+  fun hx => (D.normal_degreePoint_pos P).ne' (D.normal_eq_zero P _ hx)
+
+include D in
+/-- The negative degree point avoids every wall. -/
+theorem neg_degreePoint_not_mem (P : C.walls) : -s.degreePoint d ∉ (P : Set V) := by
+  intro hx
+  have hz := D.normal_eq_zero P _ hx
+  rw [map_neg, neg_eq_zero] at hz
+  exact (D.normal_degreePoint_pos P).ne' hz
+
+/-- Lower the cutoff without changing the underlying complex or the coorientations. -/
+def truncate (D : KSComplex s d ℒ C l) (hkl : k ≤ l) : KSComplex s d ℒ C k where
+  isConical := D.isConical
+  degree := D.degree
+  normal_eq_zero := D.normal_eq_zero
+  label P := BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) hkl (D.label P)
+  label_mem P := by
+    rw [← s.map_labelSubgroup d ℒ (P : Set V) hkl]
+    exact Subgroup.mem_map_of_mem _ (D.label_mem P)
+
+/-- Truncation keeps the coorienting degrees. -/
+@[simp]
+theorem truncate_degree (D : KSComplex s d ℒ C l) (hkl : k ≤ l) :
+    (D.truncate hkl).degree = D.degree :=
+  (rfl)
+
+/-- Truncation applies the BCH transition to each label. -/
+@[simp]
+theorem truncate_label (D : KSComplex s d ℒ C l) (hkl : k ≤ l) (P : C.walls) :
+    (D.truncate hkl).label P =
+      BCHGroup.truncationMap d (fun n => (ℒ n).restrictScalars ℚ) hkl (D.label P) :=
+  (rfl)
+
+/-- The transition at the same cutoff is the identity. -/
+@[simp]
+theorem truncate_refl : D.truncate le_rfl = D := by
+  ext P
+  · simp
+  · simp
+
+/-- Two successive truncations compose to the direct truncation. -/
+@[simp]
+theorem truncate_truncate (D : KSComplex s d ℒ C m) (hkl : k ≤ l) (hlm : l ≤ m) :
+    (D.truncate hlm).truncate hkl = D.truncate (hkl.trans hlm) := by
+  ext P
+  · simp
+  · simp only [truncate_label, ← MonoidHom.comp_apply, BCHGroup.truncationMap_comp]
+
+end KSComplex
+
+end TauCeti

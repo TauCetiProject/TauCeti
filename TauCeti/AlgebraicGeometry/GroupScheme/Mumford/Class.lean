@@ -34,15 +34,13 @@ variable {S : Scheme.{u}}
 factors are the pullback along multiplication, the inverses of the two projection pullbacks,
 and the pullback along the constant map at the identity. -/
 noncomputable def mumfordClass (G : Over S) [MonObj G] :
-    LineBundleClass G.left →* LineBundleClass (Limits.pullback G.hom G.hom) where
-  toFun L := pairing L (fst G G) (snd G G)
-  map_one' := pairing_one _ _
-  map_mul' L M := pairing_mul L M _ _
+    LineBundleClass G.left →* LineBundleClass (Limits.pullback G.hom G.hom) :=
+  pairingClassHom (fst G G) (snd G G)
 
 /-- The normalized Mumford class is the pairing of the two projections of `G ×ₛ G`. -/
 theorem mumfordClass_eq_pairing (G : Over S) [MonObj G] (L : LineBundleClass G.left) :
     mumfordClass G L = pairing L (fst G G) (snd G G) :=
-  (rfl)
+  pairingClassHom_apply L (fst G G) (snd G G)
 
 /-- The four factors of the normalized Mumford correspondence on a line-bundle class. -/
 theorem mumfordClass_apply (G : Over S) [MonObj G] (L : LineBundleClass G.left) :
@@ -95,6 +93,6 @@ theorem pullback_mumfordClass {G H : Over S} [MonObj G] [MonObj H] (f : G ⟶ H)
 @[simp]
 theorem mumfordClass_pullback_hom (G : Over S) [MonObj G] (L : LineBundleClass S) :
     mumfordClass G (pullback G.hom L) = 1 := by
-  simp only [mumfordClass_apply, pullback_comp, Over.w, div_mul_eq_mul_div, div_self']
+  rw [mumfordClass_eq_pairing, pairing_pullback_hom]
 
 end TauCeti.GroupScheme

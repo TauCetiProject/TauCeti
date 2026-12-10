@@ -54,8 +54,8 @@ finite-dimensional, this gives
 (`TauCeti.groupCohomology.finrank_H1_pushoutI_add`). Transported along
 `SL(2, ℤ) ≅ ℤ/4 ∗_{ℤ/2} ℤ/6` (`TauCeti.ModularGroup.slAmalgamEquiv`), for a complex
 representation `W` on which `-1` acts trivially, so that `W^H = W`, this is the formula
-`dim H¹(SL(2, ℤ), W) = dim W - dim W^{ℤ/4} - dim W^{ℤ/6} + dim W^{SL(2, ℤ)}`; that transport is
-not carried out in this file.
+`dim H¹(SL(2, ℤ), W) = dim W - dim W^{ℤ/4} - dim W^{ℤ/6} + dim W^{SL(2, ℤ)}`
+(`TauCeti.ModularGroup.finrank_H1_add_of_ρ_neg_one_eq_one`).
 
 ## References
 
