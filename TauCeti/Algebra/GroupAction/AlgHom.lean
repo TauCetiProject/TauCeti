@@ -8,10 +8,17 @@ module
 public import Mathlib.Algebra.Algebra.Equiv
 
 /-!
-# The postcomposition action of algebra equivalences on algebra maps
+# Actions on algebra maps by postcomposition and precomposition
 
 For algebras `L` and `M` over a commutative semiring `K`, the group `M ≃ₐ[K] M` acts on the set
 of algebra maps `L →ₐ[K] M` by postcomposition, `σ • φ = σ ∘ φ`.
+
+Dually, a monoid `G` acting on `L` by `K`-algebra automorphisms acts on `L →ₐ[K] M` on the right
+by precomposition, `φ • g = φ ∘ (g • ·)`; as a left action this is an action of the opposite
+monoid `Gᵐᵒᵖ`. For `M = K` this is the right action of `G` on the `K`-points of `L`: for a
+finite-dimensional commutative algebra `L` over a field `K` with an action of a Galois group `G`,
+the finite set `L →ₐ[K] K` is a right `G`-set, and the stabilizer of a point `ψ` is the group
+through which `G` acts on the fibre of `L` at `ψ`.
 
 Only semiring structure is involved, so the action is defined here rather than alongside the
 field-theoretic facts about it. The orbits and the kernel of this action are what turn a set of
@@ -24,6 +31,9 @@ embeddings into a group-theoretic object; those statements need fields and live 
 * `AlgEquiv.smul_algHom_apply`: it evaluates as `σ` after `φ`.
 * `AlgEquiv.smul_algHom_eq_self_iff`: an equivalence fixes an algebra map exactly when it fixes
   its values.
+* `AlgHom.mulActionMulOpposite`: the right action of `G` on `L →ₐ[K] M` by precomposition.
+* `AlgHom.op_smul_apply`: it evaluates as `φ` after `g`.
+* `AlgHom.op_smul_eq_self_iff`: `g` fixes `φ` exactly when `φ (g • x) = φ x` for every `x`.
 -/
 
 public section
@@ -53,5 +63,30 @@ theorem smul_algHom_eq_self_iff {σ : M ≃ₐ[K] M} {φ : L →ₐ[K] M} :
   simp only [AlgHom.ext_iff, smul_algHom_apply]
 
 end AlgEquiv
+
+namespace AlgHom
+
+variable {K L M G : Type*} [CommSemiring K] [Semiring L] [Semiring M] [Algebra K L] [Algebra K M]
+  [Monoid G] [MulSemiringAction G L] [SMulCommClass G K L]
+
+/-- Precomposition with the action of a monoid `G` on `L` by `K`-algebra automorphisms is a right
+action of `G` on `L →ₐ[K] M`, that is, an action of `Gᵐᵒᵖ`: `op g • φ = φ ∘ (g • ·)`. -/
+instance mulActionMulOpposite : MulAction Gᵐᵒᵖ (L →ₐ[K] M) where
+  smul g φ := φ.comp (MulSemiringAction.toAlgHom K L g.unop)
+  one_smul φ := AlgHom.ext fun x ↦ congrArg φ (one_smul G x)
+  mul_smul g h φ := AlgHom.ext fun x ↦ congrArg φ (mul_smul h.unop g.unop x)
+
+/-- **The right action is evaluation of `φ` after `g`.** -/
+@[simp]
+theorem op_smul_apply (g : G) (φ : L →ₐ[K] M) (x : L) : (MulOpposite.op g • φ) x = φ (g • x) :=
+  (rfl)
+
+/-- An element of `G` fixes an algebra map `φ` under precomposition exactly when `φ` is invariant
+under it. -/
+theorem op_smul_eq_self_iff {g : G} {φ : L →ₐ[K] M} :
+    MulOpposite.op g • φ = φ ↔ ∀ x, φ (g • x) = φ x := by
+  simp only [AlgHom.ext_iff, op_smul_apply]
+
+end AlgHom
 
 end
