@@ -225,7 +225,7 @@ private theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_of_properSMul
   have hS0 := BalancedProduct.exists_fiberScaling_zero_eq_smul (K := K) (V := StrongDual ℝ 𝔪 × V)
   have hSG := BalancedProduct.fiberScaling_smul (K := K) (V := StrongDual ℝ 𝔪 × V)
   have hSy₀ := BalancedProduct.fiberScaling_mk_zero (K := K) (V := StrongDual ℝ 𝔪 × V)
-  obtain ⟨Ψ', hΨ'0, hΨ'G, hΨ'σ⟩ :=
+  obtain ⟨Ψ', hΨ'0, -, hΨ'G, hΨ'σ⟩ :=
     SmoothTwoForm.exists_equivariant_partialDiffeomorph_eqOn_orbit_of_eval₂_eq (I := I)
       (isClosed_balancedProductInducedForm (isClosed_localModelForm (𝔪 := 𝔪) ωV)) hΩG hσc hσG
       Ψ hsrcG (fun g y _ ↦ hΨG g y) hsrc hndΩ (hΨσ 1)
