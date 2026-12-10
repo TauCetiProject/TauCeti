@@ -39,6 +39,10 @@ multiplicities; for `μ W = ∞`, the measure is zero.
   `x ↦ ∑ ξ ∈ x, g ξ (x.erase ξ)` over the points of a configuration is measurable.
 * `TauCeti.measurable_prod_config`: for a measurable diagonal and a measurable `g`, the product
   `x ↦ ∏_{u ∈ x} g(u)` over the points of a configuration is measurable.
+* `TauCeti.ae_forall_mem_poissonConfigLaw`: a property of `μ|W`-almost every point holds at
+  every point of almost every configuration of the Poisson reference law.
+* `TauCeti.apply_empty_mul_expNeg_le_lintegral_poissonConfigLaw`: the empty configuration
+  contributes `g(∅) e^{-μ(W)}` to the integral of `g ≥ 0`.
 * `TauCeti.lintegral_poissonConfigLaw_eq_tsum` expands the lower integral
   into a sum over mapped tuple measures without measurability of the integrand.
 * `TauCeti.lintegral_poissonConfigLaw`: integrals against the Poisson law are Poisson sums of
@@ -48,8 +52,6 @@ multiplicities; for `μ W = ∞`, the measure is zero.
   in the window almost surely.
 * `TauCeti.isProbabilityMeasure_poissonConfigLaw`: on a window of finite measure the Poisson law
   is a probability measure.
-* `TauCeti.expNeg_mul_le_lintegral_poissonConfigLaw`: the empty configuration contributes
-  `e^{-μ(W)} f(∅)` to the lower integral of `f`.
 * `TauCeti.lintegral_pow_card_poissonConfigLaw`: the generating function of the number of points,
   `∫ β^{n(x)} = e^{(β - 1) μ(W)}`, for an intensity without atoms in `W`.
 
@@ -185,6 +187,13 @@ theorem instMeasurableSpace_le_configMeasurableSpace [MeasurableSingletonClass S
       (Measurable.exists fun i : Fin n => measurableSet_setOfPred.1
         ((measurableSet_singleton a).preimage (measurable_pi_apply i)))
   simpa using h.comap_le
+
+/-- The empty configuration is a measurable singleton: its preimage on a tuple space is everything
+for `n = 0` and empty otherwise. -/
+theorem measurableSet_singleton_empty : MeasurableSet ({∅} : Set (Finset S)) := by
+  refine measurableSet_configMeasurableSpace_iff.2 fun n ↦ ?_
+  simp only [Set.preimage, Set.mem_singleton_iff, toConfig_eq_empty_iff]
+  by_cases hn : n = 0 <;> simp [hn]
 
 /-- For a measurable diagonal, the number of points of a configuration in a measurable set `A` is
 measurable for the σ-algebra of finite configurations. -/
@@ -389,6 +398,29 @@ theorem poissonConfigLaw_eq_zero_of_measure_eq_top (μ : Measure S) {W : Set S}
     (hW : μ W = ∞) : poissonConfigLaw μ W = 0 := by
   simp [poissonConfigLaw_def, hW]
 
+/-- If a property holds at `μ|W`-almost every point, then almost every configuration of the
+Poisson reference law has the property at each of its points. -/
+theorem ae_forall_mem_poissonConfigLaw (μ : Measure S) (W : Set S) {p : S → Prop}
+    (hp : ∀ᵐ ξ ∂μ.restrict W, p ξ) : ∀ᵐ x ∂poissonConfigLaw μ W, ∀ ξ ∈ x, p ξ := by
+  rcases eq_or_ne (μ W) ∞ with hW | hW
+  · simp [poissonConfigLaw_eq_zero_of_measure_eq_top μ hW]
+  have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 hW
+  obtain ⟨N, hpN, hNm, hN0⟩ := exists_measurable_superset_of_null (ae_iff.1 hp)
+  have hpre (n : ℕ) :
+      toConfig ⁻¹' {x : Finset S | ∃ ξ ∈ x, ξ ∈ N} = ⋃ i : Fin n, eval i ⁻¹' N := by
+    ext y
+    simp
+  have hm : MeasurableSet {x : Finset S | ∃ ξ ∈ x, ξ ∈ N} :=
+    measurableSet_configMeasurableSpace_iff.2 fun n ↦ by
+      rw [hpre n]
+      exact MeasurableSet.iUnion fun i ↦ measurable_pi_apply i hNm
+  refine measure_mono_null (fun x hx ↦ ?_) ((poissonConfigLaw_apply μ W hm).trans ?_)
+  · obtain ⟨ξ, hξ, h⟩ := not_forall₂.1 hx
+    exact ⟨ξ, hξ, hpN h⟩
+  · refine tsum_eq_zero_iff.2 fun n ↦ mul_eq_zero_of_right _ ?_
+    rw [hpre n]
+    exact measure_iUnion_null fun i ↦ Measure.pi_eval_preimage_null _ hN0
+
 /-- A zero-mass window gives the point mass at the empty configuration. -/
 theorem poissonConfigLaw_of_measure_eq_zero (μ : Measure S) {W : Set S}
     (hW : μ W = 0) : poissonConfigLaw μ W = Measure.dirac ∅ := by
@@ -422,18 +454,10 @@ theorem poissonConfigLaw_congr {μ ν : Measure S} {W : Set S} (h : μ.restrict 
   have hW : μ W = ν W := by rw [← Measure.restrict_apply_self, h, Measure.restrict_apply_self]
   simp only [poissonConfigLaw_def, hW, h]
 
-/-- The set whose only element is the empty configuration is measurable. -/
-theorem measurableSet_singleton_empty_config :
-    MeasurableSet[configMeasurableSpace] ({∅} : Set (Finset S)) := by
-  apply measurableSet_configMeasurableSpace_iff.mpr
-  intro n
-  simp only [Set.preimage, Set.mem_singleton_iff, toConfig_eq_empty_iff]
-  by_cases hn : n = 0 <;> simp [hn]
-
 /-- The mass of the empty configuration is the negative exponential of the window mass. -/
 theorem poissonConfigLaw_singleton_empty (μ : Measure S) (W : Set S) :
     poissonConfigLaw μ W {∅} = ENNReal.expNeg (μ W) := by
-  rw [poissonConfigLaw_apply μ W measurableSet_singleton_empty_config, tsum_eq_single 0]
+  rw [poissonConfigLaw_apply μ W measurableSet_singleton_empty, tsum_eq_single 0]
   · simp [Set.preimage]
   · intro n hn
     have hempty : toConfig (S := S) (n := n) ⁻¹' ({∅} : Set (Finset S)) = ∅ := by
@@ -441,22 +465,20 @@ theorem poissonConfigLaw_singleton_empty (μ : Measure S) (W : Set S) :
       simp [hn]
     simp [hempty]
 
-/-- The lower integral of `f` against the Poisson law is at least the contribution
-`e^{-μ(W)} f(∅)` of the empty configuration, without a measurability assumption on `f`. -/
-theorem expNeg_mul_le_lintegral_poissonConfigLaw (μ : Measure S) (W : Set S)
-    (f : Finset S → ℝ≥0∞) :
-    ENNReal.expNeg (μ W) * f ∅ ≤ ∫⁻ x, f x ∂poissonConfigLaw μ W := by
-  rw [← poissonConfigLaw_singleton_empty μ W, mul_comm,
-    ← lintegral_indicator_const measurableSet_singleton_empty_config]
-  refine lintegral_mono fun x => ?_
-  by_cases hx : x = ∅ <;> simp [hx]
+/-- The empty configuration alone contributes `g(∅) e^{-μ(W)}` to the integral of any `g ≥ 0`
+against the Poisson law. -/
+theorem apply_empty_mul_expNeg_le_lintegral_poissonConfigLaw (μ : Measure S) (W : Set S)
+    (g : Finset S → ℝ≥0∞) : g ∅ * ENNReal.expNeg (μ W) ≤ ∫⁻ x, g x ∂poissonConfigLaw μ W := by
+  rw [← poissonConfigLaw_singleton_empty μ W,
+    ← lintegral_indicator_const measurableSet_singleton_empty]
+  exact lintegral_mono (Set.indicator_le fun y hy ↦ by rw [Set.mem_singleton_iff.1 hy])
 
 /-- On a window of finite measure, a function that does not vanish at the empty configuration
 has positive lower integral against the Poisson law. -/
 theorem lintegral_poissonConfigLaw_pos {μ : Measure S} {W : Set S} (hW : μ W ≠ ∞)
     {f : Finset S → ℝ≥0∞} (hf : f ∅ ≠ 0) : 0 < ∫⁻ x, f x ∂poissonConfigLaw μ W :=
-  (ENNReal.mul_pos (by simpa using hW) hf).trans_le
-    (expNeg_mul_le_lintegral_poissonConfigLaw μ W f)
+  (ENNReal.mul_pos hf (by simpa using hW)).trans_le
+    (apply_empty_mul_expNeg_le_lintegral_poissonConfigLaw μ W f)
 
 /-- The Poisson law of a null-measurable window `W` is carried by the configurations of points
 of `W`. -/

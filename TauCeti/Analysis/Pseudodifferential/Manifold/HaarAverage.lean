@@ -17,6 +17,7 @@ import Mathlib.Topology.PartitionOfUnity
 import Mathlib.Topology.TietzeExtension
 import Mathlib.Analysis.Complex.Tietze
 import TauCeti.Analysis.Calculus.ApproximatesLinearOn.NearIdentity
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Average
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.OutputSupport.Classical
@@ -39,27 +40,40 @@ the operator
 `avg(P) u (x) = ∫ ((ρ g)_* P) u (x) dν(g)`.
 
 This file shows that Haar averaging preserves the operators of order `-∞` and the classical
-pseudodifferential operators of every order `m`, on a compact manifold `M` with a measure `μ` that
-has smooth nonvanishing densities in the charts and is preserved by the action, such as the
-Riemannian volume of an invariant metric:
+pseudodifferential operators of every order `m`, on a compact manifold `M`:
 
 * `TauCeti.exists_mem_smoothingPseudodifferentialOperators_apply_eq_integral_pushforwardOperator`:
-  **the Haar average of an operator of order `-∞` is an operator of order `-∞`;**
+  **the Haar average of an operator of order `-∞` is an operator of order `-∞`,** for a measure
+  `μ` on `M` that has smooth nonvanishing densities in the charts and is preserved by the action,
+  such as the Riemannian volume of an invariant metric;
 * `TauCeti.exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_pushforwardOperator`:
   **the Haar average of a classical pseudodifferential operator of order `m`
   (`TauCeti.classicalPseudodifferentialOperators`) is one,** for a boundaryless compact `G` such as
-  a compact Lie group.
+  a compact Lie group, with no measure on `M`.
 
-Its principal symbol is the average of the principal symbol of `P` over the action of `G` on the
-cotangent bundle, which needs no measure on `M`:
+More generally, for weights `c g x` and `D g x` smooth jointly in `g ∈ G` and `x ∈ M`, the
+**weighted Haar average**
 
-* `TauCeti.integrable_and_classicalPrincipalSymbol_eq_integral_of_forall_apply_eq_integral`:
-  `σ_m(avg P)(x, ξ) = ∫ σ_m(P)((ρ g)⁻¹ x, ξ ∘ dρ_g) dν(g)`, with an integrand continuous in `g`
+`u ↦ ∫ c(g, ·) ((ρ g)_* P) (D(g, ·) u) dν(g)`
+
+of a classical pseudodifferential operator of order `m` is one:
+`TauCeti.exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_mul_pushforwardOperator`.
+The Haar average is the case `c = D = 1`. Such weights appear when an operator between vector
+bundles, moved by a fibrewise-linear action of `G`, is read in frames: they are the matrix
+coefficients of the action on the fibres.
+
+The principal symbol of the average is the average of the principal symbol of `P` over the action
+of `G` on the cotangent bundle, which needs no measure on `M` either:
+
+* `TauCeti.integrable_and_classicalPrincipalSymbol_eq_integral_mul_of_forall_apply_eq_integral`,
+  `TauCeti.integrable_and_classicalPrincipalSymbol_eq_integral_of_forall_apply_eq_integral`:
+  `σ_m(avg P)(x, ξ) = ∫ c(g, x) σ_m(P)((ρ g)⁻¹ x, ξ ∘ dρ_g) D(g, x) dν(g)`, and its case
+  `c = D = 1`, with an integrand continuous in `g`
   (`TauCeti.continuous_classicalPrincipalSymbol_symm_comp_mfderiv`);
 * `TauCeti.classicalPrincipalSymbol_eq_measureReal_univ_mul_of_forall_eq`: **Haar averaging
   fixes invariant principal symbols,** up to the total mass `ν(G)`;
 * `sub_smul_mem_classicalPseudodifferentialOperators_of_apply_eq_integral_pushforwardOperator`:
-  for an invariant measure on `M` as above, if `σ_m(P)` is invariant under the cotangent action,
+  if `σ_m(P)` is invariant under the cotangent action,
   then `avg P - ν(G) P` has order `m - 1`. For the normalized Haar measure, averaging thus makes an
   operator with invariant principal symbol equivariant without changing its principal symbol;
 * `TauCeti.re_classicalPrincipalSymbol_pos_of_apply_eq_integral`,
@@ -90,30 +104,29 @@ which has order `-∞` (`TauCeti.smoothKernelOperator_mem_smoothingPseudodiffere
 A Lie group acting smoothly on `M` satisfies the smoothness hypothesis on the inverse action, since
 `(ρ g)⁻¹ = ρ g⁻¹` and inversion is smooth.
 
-For a classical operator `P`, cutoffs `r_x` in charts adding up to `1`, and `χ_x = 1` near the
-support of `r_x`, the chart pieces `r_x P χ_x` are chart quantizations, and `P - ∑_x r_x P χ_x`
-has order `-∞` (`TauCeti.sub_sum_chartQuantization_mem_smoothingPseudodifferentialOperators`).
-For a chart piece in a chart `e`, near each `g₀ ∈ G` the transition maps
+A classical operator `P` is split exactly into finitely many pieces `r P χ` between cutoffs in
+charts (`TauCeti.exists_forall_eq_sum_mulLeft_comp_comp_mulLeft`), so no remainder of order `-∞`,
+and no measure on `M`, is needed. For a chart piece in a chart `e`, near each `g₀ ∈ G` the
+transition maps
 `y ↦ e((ρ g)⁻¹ (ρ g₀ (e⁻¹ y)))` are the identity at `g = g₀`, so near the supports of the cutoffs
 they agree with homeomorphisms `κ_p` of `ℝⁿ` close to the identity and smooth in the chart
 coordinate `p` of `g` (`TauCeti.exists_homeomorph_family_eq_of_eventually_eq_id`). The average over
-`g` near `g₀`, against a weight, moved back by `ρ g₀`, is then an average of the chart symbol of
-`P` transported by the `κ_p`, which is the quantization of a classical symbol of order `m` by
-Kuranishi's trick for families of changes of coordinates
-(`TauCeti.ClassicalSymbol.exists_integral_quantizeSchwartzValue_comp_eq`). So it is the
+`g` near `g₀`, against a cutoff in `g`, moved back by `ρ g₀`, is then an average of the chart
+symbol of `P` transported by the `κ_p`. The weights `c` and `D`, read in the chart of `M` and in
+the chart of `G` at `g₀`, act as smooth maps of the fibres `ℂ` on its output and its input. It is
+the quantization of a classical symbol of order `m` by Kuranishi's trick for families of changes
+of coordinates with maps of the fibres
+(`TauCeti.ClassicalSymbol.exists_integral_apply_quantizeSchwartzValue_comp_eq`). So it is the
 pushforward by `ρ g₀` of a chart quantization, which is classical of order `m`
 (`OpenPartialHomeomorph.chartQuantization_mem_classicalPseudodifferentialOperators`,
 `TauCeti.pushforwardOperator_mem_classicalPseudodifferentialOperators`). A partition of unity on
 the compact group adds these up.
 
-The symbol given by Kuranishi's trick has principal symbol `∫ σ(a)(κ_p y, (Dκ_p(y)*)⁻¹ η)`, the
-average of the principal symbol `σ(a)` of the chart symbol transported by the cotangent maps of the
-`κ_p`. Since `κ_p` is the coordinate expression of `(ρ g)⁻¹ ∘ ρ g₀` near the cutoffs, these are the
-principal symbols of the `(ρ g)_* (r P χ)` read in the chart
-(`TauCeti.toDual_symm_comp_mfderiv_comp_inverse_mvfderiv`). For the principal symbol of the Haar
-average, `P` is split exactly into finitely many chart pieces
-(`TauCeti.exists_forall_eq_sum_mulLeft_comp_comp_mulLeft`), so no remainder of order `-∞`, and no
-measure on `M`, is needed.
+The symbol given by Kuranishi's trick has principal symbol
+`∫ c σ(a)(κ_p y, (Dκ_p(y)*)⁻¹ η) D`, the weighted average of the principal symbol `σ(a)` of the
+chart symbol transported by the cotangent maps of the `κ_p`. Since `κ_p` is the coordinate
+expression of `(ρ g)⁻¹ ∘ ρ g₀` near the cutoffs, these are the principal symbols of the
+`(ρ g)_* (r P χ)` read in the chart (`TauCeti.toDual_symm_comp_mfderiv_comp_inverse_mvfderiv`).
 
 ## References
 
@@ -197,6 +210,19 @@ private theorem pushforwardOperator_mulLeft_comp_comp_mulLeft_apply
   rw [pushforwardOperator_apply_apply]
   simp only [LinearMap.comp_apply, LinearMap.mulLeft_apply, ContMDiffMap.coe_mul, Pi.mul_apply]
 
+/-- The map `(y, p) ↦ (c⁻¹ p, ρ g₀ (e⁻¹ y))`, where `c` is the extended chart of `G` at `g₀`, is
+smooth on the product of the targets of `e` and `c`. -/
+private theorem contMDiffOn_extChartAt_symm_prodMk_comp_symm [TopologicalSpace G]
+    [ChartedSpace H G] [IsManifold I ∞ G] {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) (g₀ : G) :
+    ContMDiffOn 𝓘(ℝ, CoordinateSpace n × E) (I.prod 𝓘(ℝ, CoordinateSpace n)) ∞
+      (fun q : CoordinateSpace n × E ↦ ((extChartAt I g₀).symm q.2, ρ g₀ (e.symm q.1)))
+      (e.target ×ˢ (extChartAt I g₀).target) := by
+  refine .prodMk ?_ ?_
+  · exact (contMDiffOn_extChartAt_symm g₀).comp contDiff_snd.contMDiff.contMDiffOn fun _ hq ↦ hq.2
+  · exact (ρ g₀).contMDiff.comp_contMDiffOn ((contMDiffOn_symm_of_mem_maximalAtlas he).comp
+      contDiff_fst.contMDiff.contMDiffOn fun _ hq ↦ hq.1)
+
 /-- The transition maps `y ↦ e((ρ g)⁻¹ (ρ g₀ (e⁻¹ y)))`, with `g` read in the chart of `G` at
 `g₀`, are smooth jointly in `y` and the chart coordinate of `g` on the open set where they are
 defined. -/
@@ -212,15 +238,7 @@ private theorem isOpen_and_contDiffOn_transition [TopologicalSpace G] [I.Boundar
         e ((ρ ((extChartAt I g₀).symm q.2)).symm (ρ g₀ (e.symm q.1))))
         ((e.target ×ˢ (extChartAt I g₀).target) ∩ (fun q : CoordinateSpace n × E ↦
           (ρ ((extChartAt I g₀).symm q.2)).symm (ρ g₀ (e.symm q.1))) ⁻¹' e.source) := by
-  have h1 : ContMDiffOn 𝓘(ℝ, CoordinateSpace n × E) I ∞
-      (fun q : CoordinateSpace n × E ↦ (extChartAt I g₀).symm q.2)
-      (e.target ×ˢ (extChartAt I g₀).target) :=
-    (contMDiffOn_extChartAt_symm g₀).comp contDiff_snd.contMDiff.contMDiffOn fun q hq ↦ hq.2
-  have h2 : ContMDiffOn 𝓘(ℝ, CoordinateSpace n × E) 𝓘(ℝ, CoordinateSpace n) ∞
-      (fun q : CoordinateSpace n × E ↦ ρ g₀ (e.symm q.1)) (e.target ×ˢ (extChartAt I g₀).target) :=
-    (ρ g₀).contMDiff.comp_contMDiffOn ((contMDiffOn_symm_of_mem_maximalAtlas he).comp
-      contDiff_fst.contMDiff.contMDiffOn fun q hq ↦ hq.1)
-  have hΦ := hρ.comp_contMDiffOn (h1.prodMk h2)
+  have hΦ := hρ.comp_contMDiffOn (contMDiffOn_extChartAt_symm_prodMk_comp_symm (ρ := ρ) he g₀)
   refine ⟨hΦ.continuousOn.isOpen_inter_preimage (e.open_target.prod
     (isOpen_extChartAt_target g₀)) e.open_source, contMDiffOn_iff_contDiffOn.1 ?_⟩
   exact (contMDiffOn_of_mem_maximalAtlas he).comp (hΦ.mono inter_subset_left) fun q hq ↦ hq.2
@@ -379,77 +397,101 @@ private theorem pushforwardOperator_mulLeft_comp_comp_mulLeft_apply_eq_zero [T2S
   · exact absurd (hgr y (e.tsupport_complexCutoffPullback_subset he r 1 (subset_tsupport _ hr0)))
       hy
 
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
 /-- **The weighted average of the transported piece, at one point.** In the setting of
-`pushforwardOperator_mulLeft_comp_comp_mulLeft_apply_eq_smul`, with homeomorphisms `κ g` for the
-`g` in the support of a weight `θ ≥ 0`, let `v g = (ψ uA) ∘ (κ g)⁻¹` with
-`uA = ψ' · (u ∘ ρ g₀) ∘ e⁻¹`, where `ψ = 1` near the `δ`-thickening of `supp χ` and `ψ' = 1` on
-`supp ψ`. If the average of
-`Op(a) (v g) (κ g (e y))` against `θ ν` is `Op(b) uA (e y)`, then the pushforward by `ρ g₀` of the
-chart quantization of `b` at `ρ g₀ y` is the weighted average of `(ρ g)_* (r P χ)` there. -/
+`pushforwardOperator_mulLeft_comp_comp_mulLeft_apply_eq_smul`, with homeomorphisms `κ (ι g)` for
+the `g` in the support of a weight `θ ≥ 0`, let `c g x` and `D g x` be weights read in the chart
+through functions `Wc` on `L` and `Wd` on the support of `ψ`, and let
+`v g (κ (ι g) z) = ψ(z) Wd(z, ι g) uA(z)` with `uA = ψ' · (u ∘ ρ g₀) ∘ e⁻¹`, where `ψ = 1` near
+the `δ`-thickening of `supp χ` and `ψ' = 1` on `supp ψ`. If the average of
+`Wc(e y, ι g) Op(a) (v g) (κ (ι g) (e y))` against `θ ν` is `Op(b) uA (e y)`, then the pushforward
+by `ρ g₀` of the chart quantization of `b` at `ρ g₀ y` is the weighted average of
+`c(g, ·) ((ρ g)_* (r P χ)) (D(g, ·) u)` there. -/
 private theorem integrable_and_pushforwardOperator_chartQuantization_eq_integral [T2Space M]
-    [TopologicalSpace G] [MeasurableSpace G]
-    (ν : Measure G) {m : ℝ}
+    [TopologicalSpace G] [MeasurableSpace G] (ν : Measure G) {m : ℝ}
     {e : OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     {r χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {a b : ClassicalSymbol n ℂ ℂ m}
     (ha : ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n),
       quantizeSchwartzValue a.toSymbol.coefficient u x =
         e.complexChartCompression he r χ P (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x)
-    {g₀ : G} {κ : G → CoordinateSpace n ≃ₜ CoordinateSpace n} {L : Set (CoordinateSpace n)}
-    {δ : ℝ} (hδr : cthickening δ (tsupport r) ⊆ L) (hδχ : cthickening δ (tsupport χ) ⊆ L)
-    (hκδ : ∀ g z, dist ((κ g).symm z) z ≤ δ) {θ : G → ℝ} (hθ0 : ∀ g, 0 ≤ θ g)
-    (hθm : Measurable fun g ↦ (θ g).toNNReal)
+    {g₀ : G} {κ : E → CoordinateSpace n ≃ₜ CoordinateSpace n} {ι : G → E}
+    {L : Set (CoordinateSpace n)} {δ : ℝ} (hδr : cthickening δ (tsupport r) ⊆ L)
+    (hδχ : cthickening δ (tsupport χ) ⊆ L) (hκδ : ∀ p z, dist ((κ p).symm z) z ≤ δ)
+    {θ : G → ℝ} (hθ0 : ∀ g, 0 ≤ θ g) (hθm : Measurable fun g ↦ (θ g).toNNReal)
     (hgood : ∀ g ∈ tsupport θ, (∀ y ∈ L, (ρ g).symm (ρ g₀ (e.symm y)) ∈ e.source ∧
-      κ g y = e ((ρ g).symm (ρ g₀ (e.symm y)))) ∧
+      κ (ι g) y = e ((ρ g).symm (ρ g₀ (e.symm y)))) ∧
       ∀ y, (ρ g).symm (ρ g₀ y) ∈ e.symm '' tsupport r → y ∈ e.source ∧ e y ∈ L)
     {ψ ψ' φ' : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
     (hψ : ∀ z ∈ cthickening δ (tsupport χ), ψ z = 1) (hψ' : ∀ z ∈ tsupport ψ, ψ' z = 1)
-    (hφ' : ∀ z ∈ L, φ' z = 1) (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (y : M)
-    {v : G → 𝓢(CoordinateSpace n, ℂ)} (hv : ∀ g z, v g z = ψ ((κ g).symm z) •
-      e.cutoffPushforwardSchwartz he ψ' (compRightComplexAlgEquiv (ρ g₀) u) ((κ g).symm z))
-    (hint : Integrable (fun g ↦ quantizeSchwartzValue a.toSymbol.coefficient (v g) (κ g (e y)))
+    (hφ' : ∀ z ∈ L, φ' z = 1) {c : G → M → ℂ}
+    {D : G → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯} {Wc Wd : CoordinateSpace n × E → ℂ}
+    (hWc : ∀ g ∈ tsupport θ, ∀ z ∈ L, Wc (z, ι g) = c g (ρ g₀ (e.symm z)))
+    (hWd : ∀ g ∈ tsupport θ, ∀ z ∈ tsupport ψ, Wd (z, ι g) = D g (ρ g₀ (e.symm z)))
+    (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (y : M)
+    {v : G → 𝓢(CoordinateSpace n, ℂ)} (hv : ∀ g z, v g (κ (ι g) z) = ψ z • (Wd (z, ι g) *
+      e.cutoffPushforwardSchwartz he ψ' (compRightComplexAlgEquiv (ρ g₀) u) z))
+    (hint : Integrable (fun g ↦ (Wc (e y, ι g) • ContinuousLinearMap.id ℂ ℂ)
+      (quantizeSchwartzValue a.toSymbol.coefficient (v g) (κ (ι g) (e y))))
       (ν.withDensity fun g ↦ ((θ g).toNNReal : ℝ≥0∞)))
-    (heq : ∫ g, quantizeSchwartzValue a.toSymbol.coefficient (v g) (κ g (e y))
+    (heq : ∫ g, (Wc (e y, ι g) • ContinuousLinearMap.id ℂ ℂ)
+        (quantizeSchwartzValue a.toSymbol.coefficient (v g) (κ (ι g) (e y)))
         ∂(ν.withDensity fun g ↦ ((θ g).toNNReal : ℝ≥0∞)) =
       quantizeSchwartzValue b.toSymbol.coefficient
         (e.cutoffPushforwardSchwartz he ψ' (compRightComplexAlgEquiv (ρ g₀) u)) (e y)) :
-    Integrable (fun g ↦ θ g • (ρ g).pushforwardOperator (LinearMap.mulLeft ℂ
-      (e.complexCutoffPullback he r 1) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ
-        (e.complexCutoffPullback he χ 1)) u (ρ g₀ y)) ν ∧
+    Integrable (fun g ↦ θ g • (c g (ρ g₀ y) * (ρ g).pushforwardOperator
+      (LinearMap.mulLeft ℂ (e.complexCutoffPullback he r 1) ∘ₗ P ∘ₗ
+        LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1)) (D g * u) (ρ g₀ y))) ν ∧
       (ρ g₀).pushforwardOperator (e.chartQuantization he φ' ψ' b) u (ρ g₀ y) =
-        ∫ g, θ g • (ρ g).pushforwardOperator (LinearMap.mulLeft ℂ
-          (e.complexCutoffPullback he r 1) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ
-            (e.complexCutoffPullback he χ 1)) u (ρ g₀ y) ∂ν := by
-  rw [pushforwardOperator_apply_apply, Diffeomorph.symm_apply_apply]
+        ∫ g, θ g • (c g (ρ g₀ y) * (ρ g).pushforwardOperator
+          (LinearMap.mulLeft ℂ (e.complexCutoffPullback he r 1) ∘ₗ P ∘ₗ
+            LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1)) (D g * u) (ρ g₀ y)) ∂ν := by
+  set T := LinearMap.mulLeft ℂ (e.complexCutoffPullback he r 1) ∘ₗ P ∘ₗ
+    LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1)
+  -- Near the support of `χ`, `v g` is `D(g, ·) u` moved to the chart.
+  have hv' (g : G) (hg : g ∈ tsupport θ) (z : CoordinateSpace n)
+      (hz : z ∈ cthickening δ (tsupport χ)) :
+      v g (κ (ι g) z) = (D g * u) (ρ g₀ (e.symm z)) := by
+    have hzψ : z ∈ tsupport ψ := subset_tsupport _ (by simp [hψ z hz])
+    simp [hv, hψ z hz, hψ' z hzψ, hWd g hg z hzψ,
+      OpenPartialHomeomorph.cutoffPushforwardSchwartz_apply]
   by_cases hys : y ∈ e.source
   swap
   · -- Off the chart source both sides vanish.
-    have h0 (g : G) : θ g • (ρ g).pushforwardOperator (LinearMap.mulLeft ℂ
-        (e.complexCutoffPullback he r 1) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ
-          (e.complexCutoffPullback he χ 1)) u (ρ g₀ y) = 0 := by
+    have h0 (g : G) : θ g • (c g (ρ g₀ y) * (ρ g).pushforwardOperator T (D g * u) (ρ g₀ y)) =
+        0 := by
       by_cases hg : g ∈ tsupport θ
-      · rw [pushforwardOperator_mulLeft_comp_comp_mulLeft_apply_eq_zero he r χ u
-          (fun y hy ↦ ((hgood g hg).2 y hy).1) hys, smul_zero]
+      · rw [pushforwardOperator_mulLeft_comp_comp_mulLeft_apply_eq_zero he r χ (D g * u)
+          (fun y hy ↦ ((hgood g hg).2 y hy).1) hys, mul_zero, smul_zero]
       · rw [image_eq_zero_of_notMem_tsupport hg, zero_smul]
     refine ⟨(integrable_zero G ℂ ν).congr (.of_forall fun g ↦ (h0 g).symm), ?_⟩
-    rw [e.chartQuantization_apply_of_notMem he φ' ψ' b _ hys]
+    rw [pushforwardOperator_apply_apply, Diffeomorph.symm_apply_apply,
+      e.chartQuantization_apply_of_notMem he φ' ψ' b _ hys]
     exact (integral_eq_zero_of_ae (.of_forall h0)).symm
-  -- On the chart source, the integrand is `θ(g) φ'(e y) Op(a) (v g) (κ g (e y))`.
-  have hpt (g : G) : θ g • (ρ g).pushforwardOperator (LinearMap.mulLeft ℂ
-      (e.complexCutoffPullback he r 1) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ
-        (e.complexCutoffPullback he χ 1)) u (ρ g₀ y) =
-      (θ g).toNNReal • (φ' (e y) • quantizeSchwartzValue a.toSymbol.coefficient (v g)
-        (κ g (e y))) := by
+  -- On the chart source, the integrand is `θ(g) φ'(e y) c(g, ρ g₀ y) Op(a) (v g) (κ (ι g) (e y))`.
+  have hpt (g : G) : θ g • (c g (ρ g₀ y) * (ρ g).pushforwardOperator T (D g * u) (ρ g₀ y)) =
+      (θ g).toNNReal • (φ' (e y) • (Wc (e y, ι g) • ContinuousLinearMap.id ℂ ℂ)
+        (quantizeSchwartzValue a.toSymbol.coefficient (v g) (κ (ι g) (e y)))) := by
     rw [NNReal.smul_def, Real.coe_toNNReal _ (hθ0 g)]
     by_cases hg : g ∈ tsupport θ
-    · rw [pushforwardOperator_mulLeft_comp_comp_mulLeft_apply_eq_smul he ha u (hgood g hg).1
-        (hgood g hg).2 (hκδ g) hδr hδχ hφ' (fun z hz ↦ ?_) hys]
-      simp [hv, hψ z hz, hψ' z (subset_tsupport _ (by simp [hψ z hz])),
-        OpenPartialHomeomorph.cutoffPushforwardSchwartz_apply]
+    swap
     · rw [image_eq_zero_of_notMem_tsupport hg, zero_smul, zero_smul]
+    -- The transported piece is `φ'(e y) Op(a) (v g) (κ (ι g) (e y))`, and it vanishes for
+    -- `e y ∉ L`: replace `φ'` by the indicator of `L`.
+    have h1 := pushforwardOperator_mulLeft_comp_comp_mulLeft_apply_eq_smul he ha (D g * u)
+      (hgood g hg).1 (hgood g hg).2 (hκδ (ι g)) hδr hδχ (φ' := φ') hφ' (hv' g hg) hys
+    have h2 := pushforwardOperator_mulLeft_comp_comp_mulLeft_apply_eq_smul he ha (D g * u)
+      (hgood g hg).1 (hgood g hg).2 (hκδ (ι g)) hδr hδχ (φ' := L.indicator 1)
+      (fun z hz ↦ by simp [hz]) (hv' g hg) hys
+    congr 1
+    rw [_root_.smul_apply, ContinuousLinearMap.id_apply, smul_comm, ← h1]
+    by_cases hyL : e y ∈ L
+    · rw [hWc g hg (e y) hyL, e.left_inv hys, smul_eq_mul]
+    · rw [h2, indicator_of_notMem hyL, zero_smul, mul_zero, smul_zero]
   refine ⟨((integrable_withDensity_iff_integrable_smul hθm).1 (hint.smul (φ' (e y)))).congr
     (.of_forall fun g ↦ (hpt g).symm), ?_⟩
-  rw [e.chartQuantization_apply_of_mem he φ' ψ' b _
+  rw [pushforwardOperator_apply_apply, Diffeomorph.symm_apply_apply,
+    e.chartQuantization_apply_of_mem he φ' ψ' b _
       (OpenPartialHomeomorph.cutoffPushforwardSchwartz_apply he ψ' _) hys, ← heq,
     ← integral_smul, integral_withDensity_eq_integral_smul hθm]
   exact integral_congr_ae (.of_forall fun g ↦ (hpt g).symm)
@@ -581,12 +623,13 @@ private theorem classicalPrincipalSymbol_pushforwardOperator_mulLeft_comp_comp_m
   simp [ζ]
 
 /-- **The principal symbol of a weighted average of a transported piece.** In the setting of
-`integrable_and_pushforwardOperator_chartQuantization_eq_integral`, with `interior L` containing
+`pushforwardOperator_mulLeft_comp_comp_mulLeft_apply_eq_smul`, with `interior L` containing
 the `δ`-thickening of `supp r` and homeomorphisms `κ (ι g)` from a smooth family `κ` with a
-continuous parameter `ι`, let `b` be a classical symbol whose principal symbol at `(x, η)` is `ψ(x)`
-times the `θ ν`-average of the principal symbols of `a` at `κ_{ι g} x` and `(Dκ_{ι g}(x)*)⁻¹ η`.
-Then the principal symbol of the pushforward by `ρ g₀` of the chart quantization of `b` is the
-weighted average of the
+continuous parameter `ι`, let `c g x` and `D g x` be weights, read in the charts through continuous
+functions `Wc`, `Wd` on the support of `ψ`, and let `b` be a classical symbol whose principal
+symbol at `(x, η)` is `ψ(x)` times the `θ ν`-average of `Wc(x, ι g) Wd(x, ι g)` times the principal
+symbols of `a` at `κ_{ι g} x` and `(Dκ_{ι g}(x)*)⁻¹ η`. Then the principal symbol of the pushforward
+by `ρ g₀` of the chart quantization of `b` is the weighted average of `c(g, ·) D(g, ·)` times the
 principal symbols of `(ρ g)_* (r P χ)`, whose integrand is continuous in `g`. -/
 private theorem continuous_and_classicalPrincipalSymbol_pushforwardOperator_chartQuantization
     [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [TopologicalSpace G] [CompactSpace G]
@@ -609,29 +652,35 @@ private theorem continuous_and_classicalPrincipalSymbol_pushforwardOperator_char
       ∀ y, (ρ g).symm (ρ g₀ y) ∈ e.symm '' tsupport r → y ∈ e.source ∧ e y ∈ interior L)
     {ψ ψ' φ' : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
     (hψ : ∀ z ∈ cthickening δ (tsupport χ), ψ z = 1) (hψ' : ∀ z ∈ tsupport ψ, ψ' z = 1)
-    (hφ' : ∀ z ∈ L, φ' z = 1)
-    (hb : ∀ x η, b.principal.coefficient (x, η) = ψ x • ∫ g, a.principal.coefficient
-      (κ (ι g) x, ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (κ (ι g)) x)) η)
+    (hφ' : ∀ z ∈ L, φ' z = 1) {c D : G → M → ℂ} {Wc Wd : CoordinateSpace n × E → ℂ}
+    (hWc : Continuous Wc) (hWd : Continuous Wd)
+    (hWceq : ∀ g ∈ tsupport θ, ∀ z ∈ tsupport ψ, Wc (z, ι g) = c g (ρ g₀ (e.symm z)))
+    (hWdeq : ∀ g ∈ tsupport θ, ∀ z ∈ tsupport ψ, Wd (z, ι g) = D g (ρ g₀ (e.symm z)))
+    (hb : ∀ x η, b.principal.coefficient (x, η) = ψ x • ∫ g,
+      (Wc (x, ι g) • ContinuousLinearMap.id ℂ ℂ) ∘L a.principal.coefficient
+        (κ (ι g) x, ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (κ (ι g)) x)) η) ∘L
+          (Wd (x, ι g) • ContinuousLinearMap.id ℂ ℂ)
         ∂(ν.withDensity fun g ↦ ((θ g).toNNReal : ℝ≥0∞)))
     (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
-    Continuous (fun g ↦ θ g • classicalPrincipalSymbol m ((ρ g).pushforwardOperator
+    Continuous (fun g ↦ θ g • (c g x * classicalPrincipalSymbol m ((ρ g).pushforwardOperator
       (LinearMap.mulLeft ℂ (e.complexCutoffPullback he r 1) ∘ₗ P ∘ₗ
-        LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1))) x ξ) ∧
+        LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1))) x ξ * D g x)) ∧
       classicalPrincipalSymbol m ((ρ g₀).pushforwardOperator (e.chartQuantization he φ' ψ' b))
           x ξ =
-        ∫ g, θ g • classicalPrincipalSymbol m ((ρ g).pushforwardOperator
+        ∫ g, θ g • (c g x * classicalPrincipalSymbol m ((ρ g).pushforwardOperator
           (LinearMap.mulLeft ℂ (e.complexCutoffPullback he r 1) ∘ₗ P ∘ₗ
-            LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1))) x ξ ∂ν := by
+            LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1))) x ξ * D g x) ∂ν := by
   set T := LinearMap.mulLeft ℂ (e.complexCutoffPullback he r 1) ∘ₗ P ∘ₗ
     LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1)
   obtain ⟨y, rfl⟩ : ∃ y, ρ g₀ y = x := ⟨(ρ g₀).symm x, (ρ g₀).apply_symm_apply x⟩
   by_cases hys : y ∉ e.source
   · -- Off the chart source both sides vanish.
-    have h0 (g : G) : θ g • classicalPrincipalSymbol m ((ρ g).pushforwardOperator T) (ρ g₀ y) ξ =
+    have h0 (g : G) : θ g • (c g (ρ g₀ y) *
+        classicalPrincipalSymbol m ((ρ g).pushforwardOperator T) (ρ g₀ y) ξ * D g (ρ g₀ y)) =
         0 := by
       by_cases hg : g ∈ tsupport θ
       · rw [classicalPrincipalSymbol_pushforwardOperator_mulLeft_comp_comp_mulLeft_eq_zero hP he r
-          χ (fun h ↦ hys ((hgood g hg).2 y h).1), smul_zero]
+          χ (fun h ↦ hys ((hgood g hg).2 y h).1), mul_zero, zero_mul, smul_zero]
       · rw [image_eq_zero_of_notMem_tsupport hg, zero_smul]
     refine ⟨continuous_const.congr fun g ↦ (h0 g).symm, ?_⟩
     rw [classicalPrincipalSymbol_pushforwardOperator (ρ g₀) y,
@@ -640,25 +689,43 @@ private theorem continuous_and_classicalPrincipalSymbol_pushforwardOperator_char
   rw [not_not] at hys
   rw [classicalPrincipalSymbol_pushforwardOperator (ρ g₀) y,
     e.classicalPrincipalSymbol_chartQuantization he φ' ψ' b hys, hb]
-  -- The frequency `η` of `ξ ∘ dρ_{g₀}` read through `e` at `y`, and the principal symbols `F g` of
-  -- `a` at the transported frequencies, continuous in `g`.
+  -- The frequency `η` of `ξ ∘ dρ_{g₀}` read through `e` at `y`, and the weighted principal symbols
+  -- `F g` of `a` at the transported frequencies, continuous in `g`.
   set η := (InnerProductSpace.toDual ℝ (CoordinateSpace n)).symm
     ((ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g₀) y)).comp
       (mvfderiv 𝓘(ℝ, CoordinateSpace n) e y).inverse) with hη
-  set F : G → ℂ →L[ℂ] ℂ := fun g ↦ a.principal.coefficient (κ (ι g) (e y),
-    ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (κ (ι g)) (e y))) η) with hFdef
-  have hF : Continuous F := a.principal.continuous_coefficient_adjoint_ringInverse_fderiv
-    (κ := fun g ↦ κ (ι g)) ((hκ.continuous.comp (continuous_const.prodMk continuous_id)).comp hι)
-    ((ContDiff.fderiv (f := fun p z ↦ κ p z) (n := 0) (hκ.comp (contDiff_snd.prodMk contDiff_fst))
-      contDiff_const (by simp)).continuous.comp hι) (fun g ↦ hκu (ι g) (e y)) η
+  set F : G → ℂ →L[ℂ] ℂ := fun g ↦ (Wc (e y, ι g) • ContinuousLinearMap.id ℂ ℂ) ∘L
+    a.principal.coefficient (κ (ι g) (e y),
+      ContinuousLinearMap.adjoint (Ring.inverse (fderiv ℝ (κ (ι g)) (e y))) η) ∘L
+        (Wd (e y, ι g) • ContinuousLinearMap.id ℂ ℂ) with hFdef
+  have hF : Continuous F :=
+    ((hWc.comp (continuous_const.prodMk hι)).smul continuous_const).clm_comp
+      ((a.principal.continuous_coefficient_adjoint_ringInverse_fderiv (κ := fun g ↦ κ (ι g))
+        ((hκ.continuous.comp (continuous_const.prodMk continuous_id)).comp hι)
+        ((ContDiff.fderiv (f := fun p z ↦ κ p z) (n := 0)
+          (hκ.comp (contDiff_snd.prodMk contDiff_fst)) contDiff_const (by simp)).continuous.comp
+            hι) (fun g ↦ hκu (ι g) (e y)) η).clm_comp
+          ((hWd.comp (continuous_const.prodMk hι)).smul continuous_const))
   have hint : Integrable (fun g ↦ θ g • F g) ν :=
     (hθc.smul hF).integrable_of_hasCompactSupport (.of_compactSpace _)
-  have hpt (g : G) : θ g • classicalPrincipalSymbol m ((ρ g).pushforwardOperator T) (ρ g₀ y) ξ =
+  have hpt (g : G) : θ g • (c g (ρ g₀ y) *
+      classicalPrincipalSymbol m ((ρ g).pushforwardOperator T) (ρ g₀ y) ξ * D g (ρ g₀ y)) =
       (φ' (e y) * ψ' (e y) * ψ (e y) : ℝ) * (θ g • F g) 1 := by
     by_cases hg : g ∈ tsupport θ
     · rw [classicalPrincipalSymbol_pushforwardOperator_mulLeft_comp_comp_mulLeft_eq_mul hP he ha
         (hgood g hg).1 (hgood g hg).2 (hκδ (ι g)) hδr hδχ hψ hψ' hφ' hys]
-      simp only [hFdef, hη, FunLike.coe_smul, Pi.smul_apply, Complex.real_smul]
+      by_cases hψy : ψ (e y) = 0
+      · simp [hψy]
+      -- Where `ψ ≠ 0`, the weights read in the charts are `c` and `D`.
+      have hyψ : e y ∈ tsupport ψ := subset_tsupport _ hψy
+      have hcy := hWceq g hg (e y) hyψ
+      have hDy := hWdeq g hg (e y) hyψ
+      rw [e.left_inv hys] at hcy hDy
+      -- A complex-linear map of `ℂ` is multiplication by its value at `1`.
+      have hlin (A : ℂ →L[ℂ] ℂ) (z : ℂ) : A z = z * A 1 := by simpa using A.map_smul z 1
+      simp only [hFdef, hη, ContinuousLinearMap.comp_apply, _root_.smul_apply,
+        ContinuousLinearMap.id_apply, hcy, hDy, Complex.real_smul, smul_eq_mul, mul_one]
+      rw [hlin _ (D g (ρ g₀ y))]
       ring
     · simp [image_eq_zero_of_notMem_tsupport hg]
   refine ⟨(continuous_const.mul ((hθc.smul hF).clm_apply continuous_const)).congr
@@ -729,22 +796,53 @@ private theorem exists_transition_data
   obtain ⟨⟨hgc, hgL⟩, hgr⟩ := interior_subset hg
   exact ⟨hgc, hgL, hgr⟩
 
-/-- **The Haar average of a chart piece, near one group element.** Let `P` be a classical
-pseudodifferential operator of order `m` and `T = r P χ` its piece between two cutoffs `r`, `χ`
-in a chart `e`. Every `g₀ ∈ G` has an open neighbourhood `U` such that, for every continuous
-`θ ≥ 0` supported in `U`, the weighted average `u ↦ ∫ θ(g) ((ρ g)_* T) u dν(g)` is a classical
+omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [CompactSpace M] [T2Space G]
+  [CompactSpace G] [MeasurableSpace G] [OpensMeasurableSpace G] in
+/-- **A weight read in charts.** Let `w g x` be smooth jointly in `g ∈ G` and `x ∈ M`, let `e` be a
+chart of `M`, and let `ι : G → E` agree with the chart `c` of `G` at `g₀` on a compact set `S` in
+the source of `c`. There is a smooth function `W` on `ℝⁿ × E` with
+`W (z, ι g) = w g (ρ g₀ (e⁻¹ z))` for `z` in a compact subset of the target of `e` and `g ∈ S`: a
+smooth extension of the weight read through `c⁻¹` and `ρ g₀ ∘ e⁻¹`. -/
+private theorem exists_contDiff_eq_weight {w : G → M → ℂ}
+    (hw : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞ fun p : G × M ↦ w p.1 p.2)
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) (g₀ : G)
+    {Kz : Set (CoordinateSpace n)} (hKz : IsCompact Kz) (hKze : Kz ⊆ e.target) {S : Set G}
+    (hS : IsCompact S) (hSc : S ⊆ (extChartAt I g₀).source) {ι : G → E}
+    (hιS : ∀ g ∈ S, ι g = extChartAt I g₀ g) :
+    ∃ W : CoordinateSpace n × E → ℂ, ContDiff ℝ ∞ W ∧ ∀ z ∈ Kz, ∀ g ∈ S,
+      W (z, ι g) = w g (ρ g₀ (e.symm z)) := by
+  have hf : ContDiffOn ℝ ∞ (fun q : CoordinateSpace n × E ↦
+      w ((extChartAt I g₀).symm q.2) (ρ g₀ (e.symm q.1))) (e.target ×ˢ (extChartAt I g₀).target) :=
+    contMDiffOn_iff_contDiffOn.1
+      (hw.comp_contMDiffOn (contMDiffOn_extChartAt_symm_prodMk_comp_symm he g₀))
+  obtain ⟨W, hW, -, -, -, hWK⟩ := hf.exists_contDiff_eventuallyEq_on_isCompact
+    (hKz.prod (hS.image_of_continuousOn ((continuousOn_extChartAt g₀).mono hSc)))
+    (e.open_target.prod (isOpen_extChartAt_target g₀))
+    (prod_mono hKze (image_subset_iff.2 fun g hg ↦ (extChartAt I g₀).map_source (hSc hg)))
+  refine ⟨W, hW, fun z hz g hg ↦ ?_⟩
+  rw [hιS g hg, (hWK (z, _) ⟨hz, mem_image_of_mem _ hg⟩).eq_of_nhds]
+  dsimp only
+  rw [(extChartAt I g₀).left_inv (hSc hg)]
+
+/-- **The weighted Haar average of a chart piece, near one group element.** Let `P` be a classical
+pseudodifferential operator of order `m`, `T = r P χ` its piece between two cutoffs `r`, `χ` in a
+chart `e`, and let `c g x` and `D g x` be weights, smooth jointly in `g ∈ G` and `x ∈ M`. Every
+`g₀ ∈ G` has an open neighbourhood `U` such that, for every continuous `θ ≥ 0` supported in `U`, the
+weighted average `u ↦ ∫ θ(g) c(g, ·) ((ρ g)_* T) (D(g, ·) u) dν(g)` is a classical
 pseudodifferential operator of order `m`, with integrable integrand, whose principal symbol is the
-weighted average of the principal symbols of the `(ρ g)_* T`, with an integrand continuous in `g`.
+weighted average of `c(g, ·) D(g, ·)` times the principal symbols of the `(ρ g)_* T`, with an
+integrand continuous in `g`.
 
 Near `g₀` the transition maps `y ↦ e((ρ g)⁻¹ (ρ g₀ (e⁻¹ y)))` agree on a compact neighbourhood
 `L` of the supports of `r` and `χ` with homeomorphisms `κ_p` close to the identity, smooth in the
 chart coordinate `p` of `g` (`exists_transition_data`). Moved back by `ρ g₀`, the weighted average
-is an average of transported chart quantizations of the symbol `a` of `T`, which is the
-quantization of a classical symbol `b` of order `m`
-(`TauCeti.ClassicalSymbol.exists_integral_quantizeSchwartzValue_comp_eq`). So the weighted average
-is the pushforward by `ρ g₀` of a chart quantization of `b`
-(`integrable_and_pushforwardOperator_chartQuantization_eq_integral`), and the principal symbol of
-`b` is the average of the transported principal symbols of `a`
+is an average of transported chart quantizations of the symbol `a` of `T`, with the weights read
+in the charts (`exists_contDiff_eq_weight`) acting as maps of the fibres `ℂ` on the output and the
+input. It is the quantization of a classical symbol `b` of order `m`
+(`TauCeti.ClassicalSymbol.exists_integral_apply_quantizeSchwartzValue_comp_eq`), so the weighted
+average is the pushforward by `ρ g₀` of a chart quantization of `b`, and the principal symbol of
+`b` is the weighted average of the transported principal symbols of `a`
 (`continuous_and_classicalPrincipalSymbol_pushforwardOperator_chartQuantization`). -/
 private theorem exists_isOpen_forall_exists_mem_classical_integral_smul {m : ℝ}
     (hP : P ∈ classicalPseudodifferentialOperators m)
@@ -752,21 +850,27 @@ private theorem exists_isOpen_forall_exists_mem_classical_integral_smul {m : ℝ
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     (r χ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
     (hρ : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, CoordinateSpace n) ∞
-      fun p : G × M ↦ (ρ p.1).symm p.2) (g₀ : G) :
+      fun p : G × M ↦ (ρ p.1).symm p.2) {c : G → M → ℂ}
+    (hc : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞ fun p : G × M ↦ c p.1 p.2)
+    {D : G → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hD : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞ fun p : G × M ↦ D p.1 p.2)
+    (g₀ : G) :
     ∃ U : Set G, IsOpen U ∧ g₀ ∈ U ∧ ∀ θ : G → ℝ, Continuous θ → (∀ g, 0 ≤ θ g) →
       tsupport θ ⊆ U → ∃ Q ∈ classicalPseudodifferentialOperators m, (∀ u x,
-        Integrable (fun g ↦ θ g • (ρ g).pushforwardOperator
+        Integrable (fun g ↦ θ g • (c g x * (ρ g).pushforwardOperator
           (LinearMap.mulLeft ℂ (e.complexCutoffPullback he r 1) ∘ₗ P ∘ₗ
-            LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1)) u x) ν ∧
-        Q u x = ∫ g, θ g • (ρ g).pushforwardOperator
+            LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1)) (D g * u) x)) ν ∧
+        Q u x = ∫ g, θ g • (c g x * (ρ g).pushforwardOperator
           (LinearMap.mulLeft ℂ (e.complexCutoffPullback he r 1) ∘ₗ P ∘ₗ
-            LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1)) u x ∂ν) ∧
-        ∀ x ξ, Continuous (fun g ↦ θ g • classicalPrincipalSymbol m ((ρ g).pushforwardOperator
-          (LinearMap.mulLeft ℂ (e.complexCutoffPullback he r 1) ∘ₗ P ∘ₗ
-            LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1))) x ξ) ∧
-          classicalPrincipalSymbol m Q x ξ = ∫ g, θ g • classicalPrincipalSymbol m
+            LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1)) (D g * u) x) ∂ν) ∧
+        ∀ x ξ, Continuous (fun g ↦ θ g • (c g x * classicalPrincipalSymbol m
+          ((ρ g).pushforwardOperator (LinearMap.mulLeft ℂ (e.complexCutoffPullback he r 1) ∘ₗ
+            P ∘ₗ LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1))) x ξ * D g x)) ∧
+          classicalPrincipalSymbol m Q x ξ = ∫ g, θ g • (c g x * classicalPrincipalSymbol m
             ((ρ g).pushforwardOperator (LinearMap.mulLeft ℂ (e.complexCutoffPullback he r 1) ∘ₗ
-              P ∘ₗ LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1))) x ξ ∂ν := by
+              P ∘ₗ LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1))) x ξ * D g x) ∂ν := by
+  set T := LinearMap.mulLeft ℂ (e.complexCutoffPullback he r 1) ∘ₗ P ∘ₗ
+    LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1)
   obtain ⟨a, ha⟩ := (mem_classicalPseudodifferentialOperators_iff.1 hP).2 e he r χ
   obtain ⟨K, hK, haK⟩ := Symbol.hasCompactSpatialSupport_iff.1
     (hasCompactSpatialSupport_of_eq_complexChartCompression he ha)
@@ -777,14 +881,17 @@ private theorem exists_isOpen_forall_exists_mem_classical_integral_smul {m : ℝ
   obtain ⟨ι, hι⟩ := ContinuousMap.exists_restrict_eq (isClosed_tsupport θ)
     ⟨fun g ↦ extChartAt I g₀ g.val,
       ((continuousOn_extChartAt g₀).mono fun g hg ↦ (hU g (hθU hg)).1).domRestrict⟩
+  have hιg (g : G) (hg : g ∈ tsupport θ) : ι g = extChartAt I g₀ g :=
+    DFunLike.congr_fun hι ⟨g, hg⟩
   have hgood (g : G) (hg : g ∈ tsupport θ) : (∀ y ∈ L, (ρ g).symm (ρ g₀ (e.symm y)) ∈ e.source ∧
       κ (ι g) y = e ((ρ g).symm (ρ g₀ (e.symm y)))) ∧
       ∀ y, (ρ g).symm (ρ g₀ y) ∈ e.symm '' tsupport r → y ∈ e.source ∧ e y ∈ interior L := by
-    rw [show ι g = extChartAt I g₀ g from DFunLike.congr_fun hι ⟨g, hg⟩]
+    rw [hιg g hg]
     exact (hU g (hθU hg)).2
   have : IsFiniteMeasure (ν.withDensity fun g ↦ ((θ g).toNNReal : ℝ≥0∞)) :=
     isFiniteMeasure_withDensity_ofReal
       (hθc.integrable_of_hasCompactSupport (.of_compactSpace _)).hasFiniteIntegral
+  have hθm : Measurable fun g ↦ (θ g).toNNReal := hθc.measurable.real_toNNReal
   -- Cutoffs: `ψ = 1` near the `δ`-thickening of `supp χ`, `ψ' = 1` near `supp ψ`, `φ' = 1` on `L`.
   obtain ⟨ψ, hψ1, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
     (Ω := ⟨e.target, e.open_target⟩) χ.hasCompactSupport.isCompact.cthickening
@@ -793,62 +900,82 @@ private theorem exists_isOpen_forall_exists_mem_classical_integral_smul {m : ℝ
     (Ω := ⟨e.target, e.open_target⟩) ψ.hasCompactSupport.isCompact ψ.tsupport_subset
   obtain ⟨φ', hφ'1, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
     (Ω := ⟨e.target, e.open_target⟩) hL hLt
-  obtain ⟨b, hbσ, hb⟩ := ClassicalSymbol.exists_integral_quantizeSchwartzValue_comp_eq a hK haK
-    (ν.withDensity fun g ↦ ((θ g).toNNReal : ℝ≥0∞)) κ hκ hκs ι.continuous ψ.contDiff
-    ψ.hasCompactSupport (fun y z _ ↦ hκu _ z) fun y x _ z _ ↦ hκh _ x z
+  -- The weights read in the charts, on `L ∪ supp ψ` and `supp θ`.
+  obtain ⟨Wc, hWc, hWceq⟩ := exists_contDiff_eq_weight (ρ := ρ) hc he g₀
+    (hL.union ψ.hasCompactSupport.isCompact) (union_subset hLt ψ.tsupport_subset)
+    (isClosed_tsupport θ).isCompact (fun g hg ↦ (hU g (hθU hg)).1) hιg
+  obtain ⟨Wd, hWd, hWdeq⟩ := exists_contDiff_eq_weight (ρ := ρ) (w := fun g x ↦ D g x) hD he g₀
+    (hL.union ψ.hasCompactSupport.isCompact) (union_subset hLt ψ.tsupport_subset)
+    (isClosed_tsupport θ).isCompact (fun g hg ↦ (hU g (hθU hg)).1) hιg
+  obtain ⟨b, hbσ, hb⟩ := ClassicalSymbol.exists_integral_apply_quantizeSchwartzValue_comp_eq a hK
+    haK (ν.withDensity fun g ↦ ((θ g).toNNReal : ℝ≥0∞)) κ hκ hκs ι.continuous ψ.contDiff
+    ψ.hasCompactSupport (fun y z _ ↦ hκu _ z) (fun y x _ z _ ↦ hκh _ x z)
+    (L := fun q ↦ Wc q • ContinuousLinearMap.id ℂ ℂ) (hWc.smul contDiff_const)
+    (R := fun q ↦ Wd q • ContinuousLinearMap.id ℂ ℂ) (hWd.smul contDiff_const)
   refine ⟨(ρ g₀).pushforwardOperator (e.chartQuantization he φ' ψ' b),
     pushforwardOperator_mem_classicalPseudodifferentialOperators _
       (e.chartQuantization_mem_classicalPseudodifferentialOperators he φ' ψ' b), fun u x ↦ ?_,
     continuous_and_classicalPrincipalSymbol_pushforwardOperator_chartQuantization ν hP he ha hκ hκu
       ι.continuous hδr (hδχ.trans interior_subset) hκδ hθc hθ0 hgood
-      (fun z hz ↦ hψ1.self_of_nhdsSet z hz)
-      (fun z hz ↦ hψ'1.self_of_nhdsSet z hz) (fun z hz ↦ hφ'1.self_of_nhdsSet z hz) hbσ⟩
+      (fun z hz ↦ hψ1.self_of_nhdsSet z hz) (fun z hz ↦ hψ'1.self_of_nhdsSet z hz)
+      (fun z hz ↦ hφ'1.self_of_nhdsSet z hz) hWc.continuous hWd.continuous
+      (fun g hg z hz ↦ hWceq z (.inr hz) g hg) (fun g hg z hz ↦ hWdeq z (.inr hz) g hg) hbσ⟩
   obtain ⟨y, rfl⟩ : ∃ y, ρ g₀ y = x := ⟨(ρ g₀).symm x, (ρ g₀).apply_symm_apply x⟩
-  -- The inputs `v g = (ψ uA) ∘ (κ (ι g))⁻¹`, as Schwartz functions.
+  -- The inputs `v g = (ψ (D(g, ·) uA)) ∘ (κ (ι g))⁻¹`, as Schwartz functions.
   set uA := e.cutoffPushforwardSchwartz he ψ' (compRightComplexAlgEquiv (ρ g₀) u)
-  have hvs (g : G) := (ψ.contDiff.comp (hκsymm (ι g))).smul ((uA.smooth ⊤).comp (hκsymm (ι g)))
+  have hvs (g : G) : ContDiff ℝ ∞ fun z ↦ ψ ((κ (ι g)).symm z) •
+      (Wd ((κ (ι g)).symm z, ι g) * uA ((κ (ι g)).symm z)) :=
+    (ψ.contDiff.comp (hκsymm (ι g))).smul ((hWd.comp ((hκsymm (ι g)).prodMk contDiff_const)).mul
+      ((uA.smooth ⊤).comp (hκsymm (ι g))))
   set v : G → 𝓢(CoordinateSpace n, ℂ) := fun g ↦
     ((ψ.hasCompactSupport.comp_homeomorph (κ (ι g)).symm).smul_right).toSchwartzMap (hvs g)
-  obtain ⟨hint, heq⟩ := hb uA v (fun g z ↦ by simp [v, Homeomorph.symm_apply_apply]) (e y)
+  have hv (g : G) (z : CoordinateSpace n) : v g (κ (ι g) z) = ψ z • (Wd (z, ι g) * uA z) := by
+    simp [v, Homeomorph.symm_apply_apply]
+  obtain ⟨hint, heq⟩ := hb uA v (fun g z ↦ by simp [hv]) (e y)
   exact integrable_and_pushforwardOperator_chartQuantization_eq_integral ν he ha
-    (hδr.trans interior_subset) (hδχ.trans interior_subset) (fun g ↦ hκδ (ι g)) hθ0
-    hθc.measurable.real_toNNReal (fun g hg ↦ ⟨(hgood g hg).1, fun y hy ↦
+    (hδr.trans interior_subset) (hδχ.trans interior_subset) hκδ hθ0 hθm
+    (fun g hg ↦ ⟨(hgood g hg).1, fun y hy ↦
       ((hgood g hg).2 y hy).imp_right fun h ↦ interior_subset h⟩)
     (fun z hz ↦ hψ1.self_of_nhdsSet z hz) (fun z hz ↦ hψ'1.self_of_nhdsSet z hz)
-    (fun z hz ↦ hφ'1.self_of_nhdsSet z hz) u y
-    (fun g z ↦ by simp [v, uA, OpenPartialHomeomorph.cutoffPushforwardSchwartz_apply]) hint heq
+    (fun z hz ↦ hφ'1.self_of_nhdsSet z hz)
+    (fun g hg z hz ↦ hWceq z (.inl hz) g hg) (fun g hg z hz ↦ hWdeq z (.inr hz) g hg) u y hv hint
+    heq
 
-/-- **The Haar average of a chart piece.** For a classical pseudodifferential operator `P` of
-order `m` and cutoffs `r`, `χ` in a chart `e`, the Haar average of the piece `T = r P χ` is a
-classical pseudodifferential operator of order `m`, with integrable integrand, whose principal
-symbol is the Haar average of the principal symbols of the `(ρ g)_* T`, which are continuous in
-`g`: a partition of unity on
-the compact group subordinate to the neighbourhoods of
-`exists_isOpen_forall_exists_mem_classical_integral_smul` splits it into finitely many weighted
-averages. -/
+/-- **The weighted Haar average of a chart piece.** For a classical pseudodifferential operator `P`
+of order `m`, cutoffs `r`, `χ` in a chart `e` and weights `c g x`, `D g x` smooth jointly in
+`g ∈ G` and `x ∈ M`, the weighted Haar average `u ↦ ∫ c(g, ·) ((ρ g)_* (r P χ)) (D(g, ·) u) dν(g)`
+is a classical pseudodifferential operator of order `m`, with integrable integrand, whose principal
+symbol is the Haar average of `c(g, ·) D(g, ·)` times the principal symbols of the
+`(ρ g)_* (r P χ)`, which are continuous in `g`: a partition of unity on the compact group
+subordinate to the neighbourhoods of `exists_isOpen_forall_exists_mem_classical_integral_smul`
+splits it into finitely many local averages. -/
 private theorem exists_mem_classical_integral_pushforwardOperator_mulLeft_comp_comp_mulLeft
     {m : ℝ} (hP : P ∈ classicalPseudodifferentialOperators m)
     {e : OpenPartialHomeomorph M (CoordinateSpace n)}
     (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
     (r χ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
     (hρ : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, CoordinateSpace n) ∞
-      fun p : G × M ↦ (ρ p.1).symm p.2) :
+      fun p : G × M ↦ (ρ p.1).symm p.2) {c : G → M → ℂ}
+    (hc : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞ fun p : G × M ↦ c p.1 p.2)
+    {D : G → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hD : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞ fun p : G × M ↦ D p.1 p.2) :
     ∃ Q ∈ classicalPseudodifferentialOperators m, (∀ u x,
-      Integrable (fun g ↦ (ρ g).pushforwardOperator
+      Integrable (fun g ↦ c g x * (ρ g).pushforwardOperator
         (LinearMap.mulLeft ℂ (e.complexCutoffPullback he r 1) ∘ₗ P ∘ₗ
-          LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1)) u x) ν ∧
-      Q u x = ∫ g, (ρ g).pushforwardOperator
+          LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1)) (D g * u) x) ν ∧
+      Q u x = ∫ g, c g x * (ρ g).pushforwardOperator
         (LinearMap.mulLeft ℂ (e.complexCutoffPullback he r 1) ∘ₗ P ∘ₗ
-          LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1)) u x ∂ν) ∧
-      ∀ x ξ, Continuous (fun g ↦ classicalPrincipalSymbol m ((ρ g).pushforwardOperator
+          LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1)) (D g * u) x ∂ν) ∧
+      ∀ x ξ, Continuous (fun g ↦ c g x * classicalPrincipalSymbol m ((ρ g).pushforwardOperator
         (LinearMap.mulLeft ℂ (e.complexCutoffPullback he r 1) ∘ₗ P ∘ₗ
-          LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1))) x ξ) ∧
-        classicalPrincipalSymbol m Q x ξ = ∫ g, classicalPrincipalSymbol m
+          LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1))) x ξ * D g x) ∧
+        classicalPrincipalSymbol m Q x ξ = ∫ g, c g x * classicalPrincipalSymbol m
           ((ρ g).pushforwardOperator (LinearMap.mulLeft ℂ (e.complexCutoffPullback he r 1) ∘ₗ
-            P ∘ₗ LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1))) x ξ ∂ν := by
+            P ∘ₗ LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1))) x ξ * D g x ∂ν := by
   set T := LinearMap.mulLeft ℂ (e.complexCutoffPullback he r 1) ∘ₗ P ∘ₗ
     LinearMap.mulLeft ℂ (e.complexCutoffPullback he χ 1)
-  choose U hUo hgU hU using exists_isOpen_forall_exists_mem_classical_integral_smul ν hP he r χ hρ
+  choose U hUo hgU hU using
+    exists_isOpen_forall_exists_mem_classical_integral_smul ν hP he r χ hρ hc hD
   obtain ⟨t, ht⟩ := isCompact_univ.elim_finite_subcover U hUo fun g _ ↦ mem_iUnion.2 ⟨g, hgU g⟩
   obtain ⟨f, hf⟩ := PartitionOfUnity.exists_isSubordinate isClosed_univ (fun i : t ↦ U i)
     (fun i ↦ hUo i) fun g hg ↦ by
@@ -860,16 +987,14 @@ private theorem exists_mem_classical_integral_pushforwardOperator_mulLeft_comp_c
   refine ⟨∑ i, Q i, Submodule.sum_mem _ fun i _ ↦ hQ i, fun u x ↦ ?_, fun x ξ ↦ ?_⟩
   swap
   · -- The principal symbols split along the partition of unity in the same way.
-    rw [funext (hsplit fun g ↦ classicalPrincipalSymbol m ((ρ g).pushforwardOperator T) x ξ),
+    rw [funext (hsplit fun g ↦
+      c g x * classicalPrincipalSymbol m ((ρ g).pushforwardOperator T) x ξ * D g x),
       classicalPrincipalSymbol_sum _ fun i _ ↦ hQ i]
     refine ⟨continuous_finsetSum _ fun i _ ↦ (hQσ i x ξ).1, ?_⟩
     rw [integral_finsetSum _ fun i _ ↦
       (hQσ i x ξ).1.integrable_of_hasCompactSupport (.of_compactSpace _)]
     exact Finset.sum_congr rfl fun i _ ↦ (hQσ i x ξ).2
-  have hs : (fun g ↦ (ρ g).pushforwardOperator T u x) =
-      fun g ↦ ∑ i, f i g • (ρ g).pushforwardOperator T u x :=
-    funext (hsplit fun g ↦ (ρ g).pushforwardOperator T u x)
-  rw [hs]
+  rw [funext (hsplit fun g ↦ c g x * (ρ g).pushforwardOperator T (D g * u) x)]
   refine ⟨integrable_finsetSum _ fun i _ ↦ (hQeq i u x).1, ?_⟩
   rw [integral_finsetSum _ fun i _ ↦ (hQeq i u x).1]
   simp [Finset.sum_apply, fun i ↦ (hQeq i u x).2]
@@ -931,8 +1056,80 @@ theorem continuous_classicalPrincipalSymbol_symm_comp_mfderiv {m : ℝ}
   refine continuous_finsetSum _ fun i _ ↦ ?_
   obtain ⟨_, -, -, hσ⟩ :=
     exists_mem_classical_integral_pushforwardOperator_mulLeft_comp_comp_mulLeft (0 : Measure G) hP
-      (he i) (r i) (χ i) hρ
-  exact (hσ x ξ).1
+      (he i) (r i) (χ i) hρ (c := fun _ _ ↦ 1) contMDiff_const (D := fun _ ↦ 1)
+      (by simpa using contMDiff_const)
+  simpa using (hσ x ξ).1
+
+/-- **The principal symbol of a weighted Haar average.** Let a compact boundaryless manifold `G`,
+for instance a compact Lie group, act on a compact manifold `M` by diffeomorphisms `ρ g`, with
+smooth inverse action `(g, x) ↦ (ρ g)⁻¹ x`, let `c g x` and `D g x` be weights, smooth jointly in
+`g ∈ G` and `x ∈ M`, let `ν` be a finite measure on `G` and let `P` be a classical
+pseudodifferential operator of order `m`. If `Q` is the weighted Haar average of `P`,
+`Q u (x) = ∫ c(g, x) ((ρ g)_* P) (D(g, ·) u) (x) dν(g)` for all `u` and `x`, then the principal
+symbol of `Q` is the weighted average of the principal symbol of `P` over the action of `G` on the
+cotangent bundle, whose integrand is integrable:
+
+`σ_m(Q)(x, ξ) = ∫ c(g, x) σ_m(P)((ρ g)⁻¹ x, ξ ∘ dρ_g) D(g, x) dν(g)`.
+
+No measure on `M` is needed. `Q` is a classical pseudodifferential operator of order `m` by
+`TauCeti.exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_mul_pushforwardOperator`.
+-/
+theorem integrable_and_classicalPrincipalSymbol_eq_integral_mul_of_forall_apply_eq_integral
+    (hρ : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, CoordinateSpace n) ∞
+      fun p : G × M ↦ (ρ p.1).symm p.2) {c : G → M → ℂ}
+    (hc : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞ fun p : G × M ↦ c p.1 p.2)
+    {D : G → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hD : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞ fun p : G × M ↦ D p.1 p.2)
+    {m : ℝ} (hP : P ∈ classicalPseudodifferentialOperators m)
+    {Q : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hQ : ∀ u x, Q u x = ∫ g, c g x * (ρ g).pushforwardOperator P (D g * u) x ∂ν) (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    Integrable (fun g ↦ c g x * classicalPrincipalSymbol m P ((ρ g).symm x)
+      (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g)
+        ((ρ g).symm x))) * D g x) ν ∧
+      classicalPrincipalSymbol m Q x ξ = ∫ g, c g x * classicalPrincipalSymbol m P ((ρ g).symm x)
+        (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g)
+          ((ρ g).symm x))) * D g x ∂ν := by
+  have hcx : Continuous fun g ↦ c g x :=
+    hc.continuous.comp (continuous_id.prodMk continuous_const)
+  have hDx : Continuous fun g ↦ D g x :=
+    hD.continuous.comp (continuous_id.prodMk continuous_const)
+  refine ⟨((hcx.mul (continuous_classicalPrincipalSymbol_symm_comp_mfderiv hρ hP x ξ)).mul
+    hDx).integrable_of_hasCompactSupport (.of_compactSpace _), ?_⟩
+  -- In dimension `0` both sides are `0`.
+  rcases Nat.eq_zero_or_pos n with hn | hn
+  · subst hn
+    rw [classicalPrincipalSymbol_eq_zero_of_subsingleton]
+    exact (integral_eq_zero_of_ae (.of_forall fun g ↦ by
+      simp [classicalPrincipalSymbol_eq_zero_of_subsingleton])).symm
+  have : NeZero n := ⟨hn.ne'⟩
+  -- `P` is a finite sum of pieces `Tᵢ = rᵢ P χᵢ` between cutoffs in charts, and the weighted Haar
+  -- average of each piece is classical, with the averaged principal symbol.
+  obtain ⟨ι, _, e, he, r, χ, hsplit⟩ :=
+    exists_forall_eq_sum_mulLeft_comp_comp_mulLeft (E := CoordinateSpace n) (M := M)
+  choose QT hQT hQTeq hQTσ using fun i ↦
+    exists_mem_classical_integral_pushforwardOperator_mulLeft_comp_comp_mulLeft ν hP (he i) (r i)
+      (χ i) hρ hc hD
+  have hPT (g : G) : (ρ g).pushforwardOperator P = ∑ i, (ρ g).pushforwardOperator
+      (LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (r i) 1) ∘ₗ P ∘ₗ
+        LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (χ i) 1)) := by
+    conv_lhs => rw [hsplit P]
+    exact map_sum _ _ _
+  -- So `Q` is the sum of the weighted Haar averages of the pieces.
+  have hQs : Q = ∑ i, QT i := by
+    ext u y
+    simp only [hQ, hPT, LinearMap.coe_sum, Finset.sum_apply, ContMDiffMap.coe_sum, Finset.mul_sum]
+    rw [integral_finsetSum _ fun i _ ↦ (hQTeq i u y).1]
+    exact Finset.sum_congr rfl fun i _ ↦ (hQTeq i u y).2.symm
+  rw [hQs, classicalPrincipalSymbol_sum _ fun i _ ↦ hQT i,
+    Finset.sum_congr rfl fun i _ ↦ (hQTσ i x ξ).2, ← integral_finsetSum _ fun i _ ↦
+      (hQTσ i x ξ).1.integrable_of_hasCompactSupport (.of_compactSpace _)]
+  refine integral_congr_ae (.of_forall fun g ↦ ?_)
+  simp only [← Finset.sum_mul, ← Finset.mul_sum]
+  exact congrArg (fun z ↦ c g x * z * D g x)
+    (sum_classicalPrincipalSymbol_pushforwardOperator_mulLeft_comp_comp_mulLeft hP he r χ
+      (hsplit P) g x ξ)
 
 /-- **The principal symbol of the Haar average.** Let a compact boundaryless manifold `G`, for
 instance a compact Lie group, act on a compact manifold `M` by diffeomorphisms `ρ g`, with smooth
@@ -948,7 +1145,9 @@ The integrand is even continuous in `g`
 (`TauCeti.continuous_classicalPrincipalSymbol_symm_comp_mfderiv`). No measure on `M` is needed.
 `Q` is a classical pseudodifferential operator of order `m` by
 `TauCeti.exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_pushforwardOperator`;
-this is the Haar-measure form of `TauCeti.classicalPrincipalSymbol_averageMap` for finite groups. -/
+this is the Haar-measure form of `TauCeti.classicalPrincipalSymbol_averageMap` for finite groups,
+and the case `c = D = 1` of
+`TauCeti.integrable_and_classicalPrincipalSymbol_eq_integral_mul_of_forall_apply_eq_integral`. -/
 theorem integrable_and_classicalPrincipalSymbol_eq_integral_of_forall_apply_eq_integral
     (hρ : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, CoordinateSpace n) ∞
       fun p : G × M ↦ (ρ p.1).symm p.2)
@@ -963,39 +1162,9 @@ theorem integrable_and_classicalPrincipalSymbol_eq_integral_of_forall_apply_eq_i
       classicalPrincipalSymbol m Q x ξ = ∫ g, classicalPrincipalSymbol m P ((ρ g).symm x)
         (ξ.comp (mfderiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) (ρ g)
           ((ρ g).symm x))) ∂ν := by
-  refine ⟨(continuous_classicalPrincipalSymbol_symm_comp_mfderiv hρ hP x
-    ξ).integrable_of_hasCompactSupport (.of_compactSpace _), ?_⟩
-  -- In dimension `0` both sides are `0`.
-  rcases Nat.eq_zero_or_pos n with hn | hn
-  · subst hn
-    rw [classicalPrincipalSymbol_eq_zero_of_subsingleton]
-    exact (integral_eq_zero_of_ae (.of_forall fun g ↦
-      classicalPrincipalSymbol_eq_zero_of_subsingleton _ _)).symm
-  have : NeZero n := ⟨hn.ne'⟩
-  -- `P` is a finite sum of pieces `Tᵢ = rᵢ P χᵢ` between cutoffs in charts, and the Haar average of
-  -- each piece is classical, with the averaged principal symbol.
-  obtain ⟨ι, _, e, he, r, χ, hsplit⟩ :=
-    exists_forall_eq_sum_mulLeft_comp_comp_mulLeft (E := CoordinateSpace n) (M := M)
-  choose QT hQT hQTeq hQTσ using fun i ↦
-    exists_mem_classical_integral_pushforwardOperator_mulLeft_comp_comp_mulLeft ν hP (he i) (r i)
-      (χ i) hρ
-  have hPT (g : G) : (ρ g).pushforwardOperator P = ∑ i, (ρ g).pushforwardOperator
-      (LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (r i) 1) ∘ₗ P ∘ₗ
-        LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (χ i) 1)) := by
-    conv_lhs => rw [hsplit P]
-    exact map_sum _ _ _
-  -- So `Q` is the sum of the Haar averages of the pieces.
-  have hQs : Q = ∑ i, QT i := by
-    ext u y
-    simp only [hQ, hPT, LinearMap.coe_sum, Finset.sum_apply, ContMDiffMap.coe_sum]
-    rw [integral_finsetSum _ fun i _ ↦ (hQTeq i u y).1]
-    exact Finset.sum_congr rfl fun i _ ↦ (hQTeq i u y).2.symm
-  rw [hQs, classicalPrincipalSymbol_sum _ fun i _ ↦ hQT i,
-    Finset.sum_congr rfl fun i _ ↦ (hQTσ i x ξ).2, ← integral_finsetSum _ fun i _ ↦
-      (hQTσ i x ξ).1.integrable_of_hasCompactSupport (.of_compactSpace _)]
-  exact integral_congr_ae (.of_forall fun g ↦
-    sum_classicalPrincipalSymbol_pushforwardOperator_mulLeft_comp_comp_mulLeft hP he r χ
-      (hsplit P) g x ξ)
+  simpa using integrable_and_classicalPrincipalSymbol_eq_integral_mul_of_forall_apply_eq_integral ν
+    hρ (c := fun _ _ ↦ 1) contMDiff_const (D := fun _ ↦ 1) (by simpa using contMDiff_const) hP
+    (by simpa using hQ) x ξ
 
 /-- **Haar averaging fixes invariant principal symbols.** In the setting of
 `TauCeti.integrable_and_classicalPrincipalSymbol_eq_integral_of_forall_apply_eq_integral`, if the
@@ -1070,72 +1239,72 @@ theorem isClassicalElliptic_of_apply_eq_integral [NeZero ν] {m : ℝ}
     (re_classicalPrincipalSymbol_pos_of_apply_eq_integral ν hρ hP hpos hQ hξ).ne'
       (by rw [h, Complex.zero_re])
 
-variable [MeasurableSpace M] [BorelSpace M] {μ : Measure M}
+
+/-- **Weighted Haar averages of classical pseudodifferential operators are classical.** Let `M` be
+a compact manifold of positive dimension and let a compact boundaryless manifold `G` act on `M` by
+diffeomorphisms `ρ g`, with smooth inverse action `(g, x) ↦ (ρ g)⁻¹ x`; for instance a compact Lie
+group acting smoothly. Let `c g x` and `D g x` be weights, smooth jointly in `g ∈ G` and `x ∈ M`.
+For every finite measure `ν` on `G` and every classical pseudodifferential operator `P` of order
+`m`, the weighted Haar average
+
+`u ↦ ∫ c(g, ·) ((ρ g)_* P) (D(g, ·) u) dν(g)`,
+
+whose integrand is integrable, is a classical pseudodifferential operator of order `m`. No measure
+on `M` is needed. Its principal symbol is computed by
+`TauCeti.integrable_and_classicalPrincipalSymbol_eq_integral_mul_of_forall_apply_eq_integral`.
+
+The weights are what a fibrewise-linear action of `G` on vector bundles contributes when the moved
+operators `g ∘ P ∘ g⁻¹` between bundles are read in frames: there `c` and `D` are matrix
+coefficients of the actions on the fibres. -/
+theorem exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_mul_pushforwardOperator
+    [NeZero n]
+    (hρ : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, CoordinateSpace n) ∞
+      fun p : G × M ↦ (ρ p.1).symm p.2) {c : G → M → ℂ}
+    (hc : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞ fun p : G × M ↦ c p.1 p.2)
+    {D : G → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hD : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, ℂ) ∞ fun p : G × M ↦ D p.1 p.2)
+    {m : ℝ} (hP : P ∈ classicalPseudodifferentialOperators m) :
+    ∃ Q ∈ classicalPseudodifferentialOperators m, ∀ u x,
+      Integrable (fun g ↦ c g x * (ρ g).pushforwardOperator P (D g * u) x) ν ∧
+        Q u x = ∫ g, c g x * (ρ g).pushforwardOperator P (D g * u) x ∂ν := by
+  -- `P` is a finite sum of pieces `rᵢ P χᵢ` between cutoffs in charts.
+  obtain ⟨ι, _, e, he, φ, ψ, hsplit⟩ :=
+    exists_forall_eq_sum_mulLeft_comp_comp_mulLeft (E := CoordinateSpace n) (M := M)
+  choose Q hQ hQeq _ using fun i ↦
+    exists_mem_classical_integral_pushforwardOperator_mulLeft_comp_comp_mulLeft ν hP (he i)
+      (φ i) (ψ i) hρ hc hD
+  have hs (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) (x : M) (g : G) :
+      c g x * (ρ g).pushforwardOperator P (D g * u) x = ∑ i, c g x * (ρ g).pushforwardOperator
+        (LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (φ i) 1) ∘ₗ P ∘ₗ
+          LinearMap.mulLeft ℂ ((e i).complexCutoffPullback (he i) (ψ i) 1)) (D g * u) x := by
+    conv_lhs => rw [hsplit P]
+    simp [map_sum, Finset.mul_sum]
+  refine ⟨∑ i, Q i, Submodule.sum_mem _ fun i _ ↦ hQ i, fun u x ↦ ?_⟩
+  rw [funext (hs u x)]
+  refine ⟨integrable_finsetSum _ fun i _ ↦ (hQeq i u x).1, ?_⟩
+  rw [integral_finsetSum _ fun i _ ↦ (hQeq i u x).1]
+  simp [Finset.sum_apply, fun i ↦ (hQeq i u x).2]
 
 /-- **The Haar average of a classical pseudodifferential operator is classical.** Let `M` be a
-compact manifold of positive dimension with a measure `μ` that has smooth nonvanishing densities in
-the charts, and let a compact boundaryless manifold `G` act on `M` by diffeomorphisms `ρ g`
-preserving `μ`, with smooth inverse action `(g, x) ↦ (ρ g)⁻¹ x`; for instance a compact Lie group
-acting smoothly and preserving a Riemannian volume. For every finite measure `ν` on `G`, such as
-its normalized Haar measure, and every classical pseudodifferential operator `P` of order `m`, the
-Haar average `u ↦ ∫ ((ρ g)_* P) u dν(g)`, whose integrand is integrable, is a classical
-pseudodifferential operator of order `m`. -/
+compact manifold of positive dimension, and let a compact boundaryless manifold `G` act on `M` by
+diffeomorphisms `ρ g`, with smooth inverse action `(g, x) ↦ (ρ g)⁻¹ x`; for instance a compact Lie
+group acting smoothly. For every finite measure `ν` on `G`, such as its normalized Haar measure,
+and every classical pseudodifferential operator `P` of order `m`, the Haar average
+`u ↦ ∫ ((ρ g)_* P) u dν(g)`, whose integrand is integrable, is a classical pseudodifferential
+operator of order `m`. This is the case `c = D = 1` of
+`TauCeti.exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_mul_pushforwardOperator`.
+-/
 theorem exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_pushforwardOperator
-    [NeZero n] [IsFiniteMeasureOnCompacts μ]
-    (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
-      e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
-        ∃ ρ : CoordinateSpace n → ℝ, ContDiffOn ℝ ∞ ρ e.target ∧ (∀ y ∈ e.target, ρ y ≠ 0) ∧
-          ∀ f : M → ℂ, Continuous f → HasCompactSupport f → tsupport f ⊆ e.source →
-            ∫ x, f x ∂μ = ∫ y in e.target, (ρ y : ℂ) * f (e.symm y))
-    (hμρ : ∀ g, MeasurePreserving (ρ g) μ μ)
+    [NeZero n]
     (hρ : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, CoordinateSpace n) ∞
       fun p : G × M ↦ (ρ p.1).symm p.2)
     {m : ℝ} (hP : P ∈ classicalPseudodifferentialOperators m) :
     ∃ Q ∈ classicalPseudodifferentialOperators m, ∀ u x,
       Integrable (fun g ↦ (ρ g).pushforwardOperator P u x) ν ∧
         Q u x = ∫ g, (ρ g).pushforwardOperator P u x ∂ν := by
-  -- Cutoffs `rₓ` in charts adding up to `1`, `χₓ = 1` near `supp rₓ` and `ψₓ = 1` near `supp χₓ`.
-  have he (x : M) := IsManifold.chart_mem_maximalAtlas (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) x
-  obtain ⟨s, r, hr⟩ := exists_sum_complexCutoffPullback_eq_one
-    (fun x : M ↦ chartAt (CoordinateSpace n) x) he (mem_chart_source _)
-  choose χ hχ _ using fun x ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (Ω := ⟨(chartAt (CoordinateSpace n) x).target, (chartAt (CoordinateSpace n) x).open_target⟩)
-    (r x).hasCompactSupport.isCompact (r x).tsupport_subset
-  choose ψ hψ _ using fun x ↦ TestFunction.exists_eventually_eq_one (n := ⊤)
-    (Ω := ⟨(chartAt (CoordinateSpace n) x).target, (chartAt (CoordinateSpace n) x).open_target⟩)
-    (χ x).hasCompactSupport.isCompact (χ x).tsupport_subset
-  choose a ha using fun x ↦ (mem_classicalPseudodifferentialOperators_iff.1 hP).2 _ (he x) (r x)
-    (χ x)
-  have hχ' (x : M) : EqOn (χ x) 1 (tsupport (r x)) := fun z hz ↦ (hχ x).self_of_nhdsSet z hz
-  have hψ' (x : M) : EqOn (ψ x) 1 (tsupport (χ x)) := fun z hz ↦ (hψ x).self_of_nhdsSet z hz
-  -- The chart quantization of `aₓ` is the piece `rₓ P χₓ`, so `P - ∑ₓ rₓ P χₓ` has order `-∞`.
-  have hR := sub_sum_chartQuantization_mem_smoothingPseudodifferentialOperators hP hr
-    (fun x _ ↦ hχ x) (fun x _ ↦ ha x) (fun x _ ↦ hχ' x) fun x _ ↦ hψ' x
-  rw [Finset.sum_congr rfl fun x _ ↦
-    (chartAt _ x).chartQuantization_eq_mulLeft_comp_comp_mulLeft (he x) (ha x) (hχ' x) (hψ' x)]
-    at hR
-  choose QT hQT hQTeq _ using fun x ↦
-    exists_mem_classical_integral_pushforwardOperator_mulLeft_comp_comp_mulLeft ν hP (he x) (r x)
-      (χ x) hρ
-  obtain ⟨QR, hQR, hQReq⟩ :=
-    exists_mem_smoothingPseudodifferentialOperators_apply_eq_integral_pushforwardOperator ν hμ hμρ
-      hρ hR
-  refine ⟨∑ x ∈ s, QT x + QR, add_mem (Submodule.sum_mem _ fun x _ ↦ hQT x)
-    (smoothingPseudodifferentialOperators_le_classicalPseudodifferentialOperators m hQR),
-    fun u y ↦ ?_⟩
-  have hi := integrable_finsetSum s fun x _ ↦ (hQTeq x u y).1
-  have hsplit (g : G) : (ρ g).pushforwardOperator P u y = ∑ x ∈ s,
-      (ρ g).pushforwardOperator (LinearMap.mulLeft ℂ ((chartAt _ x).complexCutoffPullback (he x)
-        (r x) 1) ∘ₗ P ∘ₗ LinearMap.mulLeft ℂ ((chartAt _ x).complexCutoffPullback (he x) (χ x) 1))
-          u y +
-      (ρ g).pushforwardOperator (P - ∑ x ∈ s, LinearMap.mulLeft ℂ
-        ((chartAt _ x).complexCutoffPullback (he x) (r x) 1) ∘ₗ P ∘ₗ
-          LinearMap.mulLeft ℂ ((chartAt _ x).complexCutoffPullback (he x) (χ x) 1)) u y := by
-    simp [map_sub, map_sum]
-  refine ⟨(hi.add (hQReq u y).1).congr (.of_forall fun g ↦ (hsplit g).symm), ?_⟩
-  rw [integral_congr_ae (.of_forall hsplit), integral_add hi (hQReq u y).1,
-    integral_finsetSum s fun x _ ↦ (hQTeq x u y).1, ← (hQReq u y).2]
-  simp [Finset.sum_apply, fun x ↦ (hQTeq x u y).2]
+  simpa using
+    exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_mul_pushforwardOperator ν hρ
+      (c := fun _ _ ↦ 1) contMDiff_const (D := fun _ ↦ 1) (by simpa using contMDiff_const) hP
 
 /-- **Haar averaging changes an operator with invariant principal symbol only in lower order.** In
 the setting of
@@ -1145,13 +1314,7 @@ Haar average `Q` of `P` differs from `ν(G) P` by an operator of order `m - 1`. 
 measure `ν`, such as the normalized Haar measure, averaging thus turns `P` into an operator with
 the same principal symbol; when `P` is elliptic so is its average. -/
 theorem sub_smul_mem_classicalPseudodifferentialOperators_of_apply_eq_integral_pushforwardOperator
-    [NeZero n] [IsFiniteMeasureOnCompacts μ]
-    (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
-      e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
-        ∃ ρ : CoordinateSpace n → ℝ, ContDiffOn ℝ ∞ ρ e.target ∧ (∀ y ∈ e.target, ρ y ≠ 0) ∧
-          ∀ f : M → ℂ, Continuous f → HasCompactSupport f → tsupport f ⊆ e.source →
-            ∫ x, f x ∂μ = ∫ y in e.target, (ρ y : ℂ) * f (e.symm y))
-    (hμρ : ∀ g, MeasurePreserving (ρ g) μ μ)
+    [NeZero n]
     (hρ : ContMDiff (I.prod 𝓘(ℝ, CoordinateSpace n)) 𝓘(ℝ, CoordinateSpace n) ∞
       fun p : G × M ↦ (ρ p.1).symm p.2)
     {m : ℝ} (hP : P ∈ classicalPseudodifferentialOperators m)
@@ -1164,8 +1327,7 @@ theorem sub_smul_mem_classicalPseudodifferentialOperators_of_apply_eq_integral_p
     (hQ : ∀ u x, Q u x = ∫ g, (ρ g).pushforwardOperator P u x ∂ν) :
     Q - (ν.real univ : ℂ) • P ∈ classicalPseudodifferentialOperators (m - 1) := by
   obtain ⟨Q₀, hQ₀, hQ₀eq⟩ :=
-    exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_pushforwardOperator ν hμ hμρ
-      hρ hP
+    exists_mem_classicalPseudodifferentialOperators_apply_eq_integral_pushforwardOperator ν hρ hP
   have hQm : Q ∈ classicalPseudodifferentialOperators m := by
     convert hQ₀
     ext u y

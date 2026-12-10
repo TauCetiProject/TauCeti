@@ -57,6 +57,7 @@ The same quotient of a finite-type commutative Hopf algebra is again an object o
   `H ⧸ I ⟶ K ⧸ J` induced by a morphism `f : H ⟶ K` with `I.map f ≤ J`.
 * `CommHopfAlgCat.quotientMap_injective_of_comap_le`: that morphism is injective when `I`
   contains the preimage of `J`.
+* `CommHopfAlgCat.quotientMap_surjective`: that morphism is surjective when `f` is.
 * `CommHopfAlgCat.kerOfSurjective_quotientMapOfLe`: over a commutative ring, the
   Hopf ideal `J/I` is the surjective kernel of the induced quotient map.
 * `CommHopfAlgCat.ker_quotientMapOfLe`: over a field, the Hopf ideal `J/I` is the
@@ -839,6 +840,15 @@ theorem quotientMap_injective_of_comap_le (I : HopfIdeal R H) (J : HopfIdeal R K
   ext x
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
   rw [quotientMap_mk, Ideal.quotientMap_mk, RingHom.coe_coe]
+
+/-- The induced quotient morphism is surjective when `f` is. If `f` is the coordinate arrow of a
+closed immersion `φ`, this says that the restriction of `φ` to the closed subgroup cut out by `J`
+is again a closed immersion. -/
+theorem quotientMap_surjective (I : HopfIdeal R H) (J : HopfIdeal R K) (f : H ⟶ K)
+    (h : I.map f.hom ≤ J) (hf : Function.Surjective f.hom) :
+    Function.Surjective (quotientMap I J f h).hom :=
+  liftQuotient_surjective_of_surjective I (f ≫ mkQuotient K J) _
+    ((mkQuotient_surjective K J).comp hf)
 
 end CommHopfAlgCat
 
