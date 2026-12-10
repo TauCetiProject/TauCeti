@@ -72,11 +72,6 @@ private theorem coe_wordRatio_ofFn_le (ω : ℕ → ι) (n : ℕ) :
     (F.wordRatio (List.ofFn fun k : Fin n ↦ ω k) : ℝ) ≤ F.maxRatio ^ n := by
   simpa using NNReal.coe_le_coe.2 (F.wordRatio_le_maxRatio_pow (List.ofFn fun k : Fin n ↦ ω k))
 
-private theorem tendsto_maxRatio_pow_mul [Finite ι] (c : ℝ) :
-    Tendsto (fun n : ℕ ↦ (F.maxRatio : ℝ) ^ n * c) atTop (𝓝 0) := by
-  simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one F.maxRatio.coe_nonneg
-    (by exact_mod_cast F.maxRatio_lt_one)).mul_const c
-
 end Ratio
 
 variable [TopologicalSpace ι] (F : IFS ι X)

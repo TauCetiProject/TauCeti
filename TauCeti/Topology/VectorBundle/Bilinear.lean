@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import Mathlib.Topology.VectorBundle.Constructions
 public import Mathlib.Topology.VectorBundle.Hom
+import Mathlib.Analysis.Normed.Module.FiniteDimension
 import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Topology.VectorBundle.Section
 import TauCeti.Topology.VectorBundle.Smul
@@ -28,7 +29,9 @@ or choice of norms on the fibres is required.
 The file also records that pulling back a fixed bilinear form on the model fibre along a
 trivialization gives a bilinear field continuous on its base set
 (`TauCeti.continuousOn_trivializationAt_pullbackForm`), the local building block for continuous
-Riemannian metrics.
+Riemannian metrics. Conversely, a field of bilinear forms is continuous as soon as its entries
+read in every preferred trivialization are continuous on its base set
+(`TauCeti.continuous_totalSpaceMk_bilinear_of_continuousOn`).
 
 `IsCompact.exists_pos_eventually_mul_bilinear_apply_self_le_and_le_mul` gives quantitative openness:
 two families positive at one parameter on a compact set have uniform positive two-sided
@@ -94,6 +97,28 @@ theorem continuousOn_trivializationAt_pullbackForm (φ : F →L[ℝ] F →L[ℝ]
   simp [hom_trivializationAt_apply, ContinuousLinearMap.inCoordinates, hb]
 
 variable [FiniteDimensional ℝ F]
+
+/-- A field `A` of bilinear forms on the fibres is continuous, as a section of the bundle of
+bilinear forms, when for each preferred trivialization `e` and all `v w` in the model fibre the
+entry `b ↦ A b (e⁻¹ v) (e⁻¹ w)` is continuous on the base set of `e`. -/
+theorem continuous_totalSpaceMk_bilinear_of_continuousOn {A : ∀ b, V b →L[ℝ] V b →L[ℝ] ℝ}
+    (hA : ∀ (x : B) (v w : F), ContinuousOn
+      (fun b ↦ A b ((trivializationAt F V x).symm b v) ((trivializationAt F V x).symm b w))
+      (trivializationAt F V x).baseSet) :
+    Continuous fun b ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
+      (E := fun b ↦ V b →L[ℝ] V b →L[ℝ] ℝ) b (A b) := by
+  refine continuous_iff_continuousAt.2 fun x ↦ ?_
+  set e := trivializationAt F V x
+  -- Read in the chart `e` at `x`, the form at `b` is `(v, w) ↦ A b (e⁻¹ v) (e⁻¹ w)`.
+  have hU : ContinuousOn (fun b ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
+      (E := fun b ↦ V b →L[ℝ] V b →L[ℝ] ℝ) b (A b)) e.baseSet := by
+    rw [Trivialization.continuousOn_section_iff (F := F →L[ℝ] F →L[ℝ] ℝ)
+      (E := fun b ↦ V b →L[ℝ] V b →L[ℝ] ℝ) (trivializationAt _ _ x)
+      (by simp [hom_trivializationAt_baseSet, e])]
+    exact continuousOn_clm_apply.2 fun v ↦ continuousOn_clm_apply.2 fun w ↦
+      (hA x v w).congr fun b hb ↦ by
+        simp [hom_trivializationAt_apply, ContinuousLinearMap.inCoordinates, hb]
+  exact hU.continuousAt (e.open_baseSet.mem_nhds (mem_baseSet_trivializationAt F V x))
 
 /-- In a finite-rank real bilinear bundle, strict positivity on nonzero diagonal vectors
 defines an open subset of the total space. The forms are not required to be symmetric. -/

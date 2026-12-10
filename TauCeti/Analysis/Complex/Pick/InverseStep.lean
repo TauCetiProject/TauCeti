@@ -26,6 +26,10 @@ Schur step `schurStep`: for `‖γ‖ < 1` and a Schur function `g`, it is a Sch
 * `TauCeti.IsSchurFunction.schurUnstep`: for `‖γ‖ < 1`, the inverse step of a Schur function is a
   Schur function.
 * `TauCeti.schurUnstep_apply_zero`: its value at `0` is `γ`.
+* `TauCeti.schurStep_schurUnstep_apply`: for `g` continuous at `0`, its Schur step takes the
+  value `g z` at each `z` with `z * g z` in the open unit disc.
+* `TauCeti.eventuallyEq_schurStep_schurUnstep`: for `g` continuous at `0`, its Schur step equals
+  `g` near `0`.
 * `TauCeti.eqOn_schurStep_schurUnstep`: its Schur step is `g` on the open unit disc.
 * `TauCeti.eqOn_schurUnstep_schurStep`: conversely, `schurUnstep (f 0) (schurStep f)` equals `f`
   on the open unit disc when `‖f 0‖ < 1` and `f` maps the disc into the closed disc.
@@ -51,6 +55,11 @@ noncomputable def schurUnstep (γ : ℂ) (g : ℂ → ℂ) (z : ℂ) : ℂ :=
 theorem schurUnstep_apply (γ : ℂ) (g : ℂ → ℂ) (z : ℂ) :
     schurUnstep γ g z = (γ + z * g z) / (1 + (starRingEnd ℂ) γ * z * g z) := by
   rw [schurUnstep]
+
+/-- The inverse Schur step of a function continuous at `0` is continuous at `0`. -/
+theorem continuousAt_schurUnstep_zero (γ : ℂ) {g : ℂ → ℂ} (hg : ContinuousAt g 0) :
+    ContinuousAt (schurUnstep γ g) 0 :=
+  ContinuousAt.div (by fun_prop) (by fun_prop) (by simp)
 
 /-- The inverse Schur step at `γ` takes the value `γ` at `0`. -/
 @[simp]
@@ -79,33 +88,49 @@ theorem IsSchurFunction.schurUnstep {γ : ℂ} (hγ : ‖γ‖ < 1) {g : ℂ →
     (differentiableOn_id.mul hg.differentiableOn)
     (mapsTo_ball_id_mul_of_mapsTo_closedBall hg.mapsTo)
 
+/-- If `g` is continuous at `0`, then `z * g z` lies in the open unit disc for `z` near `0`. -/
+private theorem eventually_mul_mem_ball {g : ℂ → ℂ} (hg₀ : ContinuousAt g 0) :
+    ∀ᶠ z in 𝓝 0, z * g z ∈ ball (0 : ℂ) 1 :=
+  (continuousAt_id.mul hg₀).eventually_mem (by simpa using ball_mem_nhds (0 : ℂ) one_pos)
+
+/-- For `‖γ‖ < 1`, a function `g` that is continuous at `0`, and a point `z` with `z * g z` in the
+open unit disc, the Schur step of `schurUnstep γ g` takes the value `g z` at `z`. -/
+theorem schurStep_schurUnstep_apply {γ : ℂ} (hγ : ‖γ‖ < 1) {g : ℂ → ℂ}
+    (hg₀ : ContinuousAt g 0) {z : ℂ} (hz : z * g z ∈ ball (0 : ℂ) 1) :
+    schurStep (schurUnstep γ g) z = g z := by
+  -- Where `w * g w` lies in the open unit disc, the Moebius factor at `-γ` inverts.
+  have hconj : ∀ w, w * g w ∈ ball (0 : ℂ) 1 →
+      schwarzPickConjugate (schurUnstep γ g) 0 w = w * g w := by
+    intro w hw
+    have hinv := leftInvOn_unitDiscMoebiusFormula_of_norm_lt_one (a := -γ) (by rwa [norm_neg]) hw
+    rw [schwarzPickConjugate_zero_apply, schurUnstep_apply_zero,
+      schurUnstep_eq_unitDiscMoebiusFormula]
+    simpa only [neg_neg] using hinv
+  rw [schurStep_eq_dslope_schwarzPickConjugate]
+  rcases eq_or_ne z 0 with rfl | hne
+  · have hev : schwarzPickConjugate (schurUnstep γ g) 0 =ᶠ[𝓝 0] fun w ↦ w * g w :=
+      (eventually_mul_mem_ball hg₀).mono hconj
+    have hd : HasDerivAt (fun w ↦ w * g w) (g 0) 0 := by
+      rw [hasDerivAt_iff_tendsto_slope]
+      refine (hg₀.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
+      filter_upwards [self_mem_nhdsWithin] with w hw
+      simp only [slope_def_field, zero_mul, sub_zero, mul_div_cancel_left₀ _ hw]
+    rw [dslope_same, hev.deriv_eq, hd.deriv]
+  · simp only [dslope_of_ne _ hne, slope_def_field, hconj z hz, schwarzPickConjugate_apply_zero,
+      sub_zero, mul_div_cancel_left₀ _ hne]
+
+/-- For `‖γ‖ < 1` and a function `g` that is continuous at `0`, the Schur step of
+`schurUnstep γ g` equals `g` near `0`. -/
+theorem eventuallyEq_schurStep_schurUnstep {γ : ℂ} (hγ : ‖γ‖ < 1) {g : ℂ → ℂ}
+    (hg₀ : ContinuousAt g 0) : schurStep (schurUnstep γ g) =ᶠ[𝓝 0] g :=
+  (eventually_mul_mem_ball hg₀).mono fun _ hz ↦ schurStep_schurUnstep_apply hγ hg₀ hz
+
 /-- For `‖γ‖ < 1` and a function `g` that maps the open unit disc into the closed unit disc and
 is continuous at `0`, the Schur step of `schurUnstep γ g` equals `g` on the open unit disc. -/
 theorem eqOn_schurStep_schurUnstep {γ : ℂ} (hγ : ‖γ‖ < 1) {g : ℂ → ℂ}
     (hg : MapsTo g (ball 0 1) (closedBall 0 1)) (hg₀ : ContinuousAt g 0) :
-    EqOn (schurStep (schurUnstep γ g)) g (ball 0 1) := by
-  have hconj : EqOn (schwarzPickConjugate (schurUnstep γ g) 0) (fun z ↦ z * g z) (ball 0 1) := by
-    intro z hz
-    have hinv := leftInvOn_unitDiscMoebiusFormula_of_norm_lt_one (a := -γ) (by rwa [norm_neg])
-      (mapsTo_ball_id_mul_of_mapsTo_closedBall hg hz)
-    rw [schwarzPickConjugate_zero_apply, schurUnstep_apply_zero,
-      schurUnstep_eq_unitDiscMoebiusFormula]
-    simpa only [neg_neg] using hinv
-  have hev : schwarzPickConjugate (schurUnstep γ g) 0 =ᶠ[𝓝 0] fun z ↦ z * g z :=
-    eventuallyEq_of_mem (isOpen_ball.mem_nhds (mem_ball_self zero_lt_one)) hconj
-  intro z hz
-  rw [schurStep_eq_dslope_schwarzPickConjugate]
-  rcases eq_or_ne z 0 with rfl | hne
-  · rw [dslope_same, hev.deriv_eq]
-    have hd : HasDerivAt (fun z ↦ z * g z) (g 0) 0 := by
-      rw [hasDerivAt_iff_tendsto_slope]
-      refine (hg₀.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
-      filter_upwards [self_mem_nhdsWithin] with z hz
-      rw [slope_def_field, zero_mul, sub_zero, sub_zero, mul_div_cancel_left₀ _ hz]
-    exact hd.deriv
-  · rw [dslope_of_ne _ hne, slope_def_field, hconj hz, schwarzPickConjugate_apply_zero]
-    simp only [sub_zero]
-    exact mul_div_cancel_left₀ _ hne
+    EqOn (schurStep (schurUnstep γ g)) g (ball 0 1) := fun _ hz ↦
+  schurStep_schurUnstep_apply hγ hg₀ (mapsTo_ball_id_mul_of_mapsTo_closedBall hg hz)
 
 /-- At a point `z` where `1 - conj (f 0) * f 0` and `1 - conj (f 0) * f z` do not vanish, the
 inverse Schur step at `f 0` of the Schur step of `f` takes the value `f z`. -/

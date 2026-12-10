@@ -14,6 +14,11 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ScalarUnipotent
 -- `TauCeti.GL2NonSplitTorusHom` is the elliptic normal form and occurs in the statements below.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NonSplitTorus.Basic
+-- `IsAlgClosed` occurs in the statement of `TauCeti.exists_isConj_diagGL_or_jordanGL_one`.
+public import Mathlib.FieldTheory.IsAlgClosed.Basic
+-- Proof-only: the characteristic polynomial has degree `2`, hence a root over an algebraically
+-- closed field.
+import Mathlib.Tactic.ComputeDegree
 -- Proof-only: a quadratic root in the extension, and its trace and norm, pin the elliptic form.
 import TauCeti.FieldTheory.Quadratic
 import TauCeti.RingTheory.Norm.Quadratic
@@ -87,6 +92,8 @@ that `TauCeti.conjClassesGLFinTwoEquiv` supplies anonymously.
   `TauCeti.isConj_gl2NonSplitTorusHom_of_trace_of_det`: **the three non-central normal forms**, each
   characterized by the roots of its characteristic polynomial, read off the trace and the
   determinant.
+* `TauCeti.exists_isConj_diagGL_or_jordanGL_one`: over an algebraically closed field, every
+  non-scalar element of `GL₂(F)` is conjugate to one of the two non-central split normal forms.
 * `TauCeti.exists_isConj_normalForm`: **every element of `GL₂(F)`, for `F` finite with a degree-`2`
   extension `E`, is conjugate to one of the four normal forms.**
 * `TauCeti.not_isConj_scalar_diagGL`, `TauCeti.not_isConj_scalar_jordanGL_one`,
@@ -195,6 +202,36 @@ theorem isConj_jordanGL_one_of_trace_of_det {g : GL (Fin 2) F}
   refine (isConj_iff_of_notMem_range_scalar hg (notMem_range_scalar_jordanGL_one a)).2 ⟨?_, ?_⟩
   · rw [htrace, trace_jordanGL]
   · rw [hdet, det_jordanGL_one]
+
+open Polynomial in
+/-- **The split normal forms over an algebraically closed field.** Over an algebraically closed
+field, a non-scalar element of `GL₂(F)` is conjugate to `diagGL ![a, b]` with `a ≠ b`, or to the
+Jordan block `jordanGL a 1`, according as its characteristic polynomial has two distinct roots or a
+repeated one. -/
+theorem exists_isConj_diagGL_or_jordanGL_one [IsAlgClosed F] {g : GL (Fin 2) F}
+    (hg : (g : Matrix (Fin 2) (Fin 2) F) ∉ Set.range (Matrix.scalar (Fin 2))) :
+    (∃ a b : Fˣ, a ≠ b ∧ IsConj g (diagGL ![a, b])) ∨ ∃ a : Fˣ, IsConj g (jordanGL a 1) := by
+  -- A root `x` of the characteristic polynomial `X² - (trace g) X + det g`.
+  have hdeg : (X ^ 2 - C (g : Matrix (Fin 2) (Fin 2) F).trace * X +
+      C (g : Matrix (Fin 2) (Fin 2) F).det).degree = 2 := by
+    compute_degree!
+  obtain ⟨x, hx⟩ := IsAlgClosed.exists_root _ (hdeg.trans_ne (by decide))
+  simp only [IsRoot, eval_add, eval_sub, eval_pow, eval_mul, eval_C, eval_X] at hx
+  -- The two roots are `x` and `y = trace g - x`, both nonzero since `det g ≠ 0`.
+  set y := (g : Matrix (Fin 2) (Fin 2) F).trace - x with hy
+  have hxy : x * y = (g : Matrix (Fin 2) (Fin 2) F).det := by linear_combination -hx
+  have hx0 : x ≠ 0 := fun h ↦ g.det_ne_zero (by rw [← hxy, h, zero_mul])
+  have hy0 : y ≠ 0 := fun h ↦ g.det_ne_zero (by rw [← hxy, h, mul_zero])
+  by_cases hxy' : x = y
+  · refine Or.inr ⟨Units.mk0 x hx0, isConj_jordanGL_one_of_trace_of_det hg ?_ ?_⟩
+    · rw [Units.val_mk0]
+      linear_combination -hxy' - hy
+    · rw [← hxy, ← hxy', Units.val_mk0]
+  · refine Or.inl ⟨Units.mk0 x hx0, Units.mk0 y hy0, fun h ↦ hxy' (congrArg Units.val h),
+      isConj_diagGL_of_trace_of_det (fun h ↦ hxy' (congrArg Units.val h)) ?_ ?_⟩
+    · rw [Units.val_mk0, Units.val_mk0]
+      linear_combination -hy
+    · rw [← hxy, Units.val_mk0, Units.val_mk0]
 
 /-! ### The elliptic normal form -/
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.TwoSidedIdeal.Operations
+public import TauCeti.QuantumGroups.HalfAlgebra.Basic
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Basic
 
 /-!
@@ -30,8 +31,9 @@ derivatives. On the right, `z(E) K_y = K_y (sᵧ z)(E)`, and the commutator form
 `z(E) Fⱼ - Fⱼ z(E) = (Rⱼ(z)(E) Kⱼ - Kⱼ⁻¹ Lⱼ(z)(E)) / (qⱼ - qⱼ⁻¹)` moves `Fⱼ` to the left at the cost
 of skew derivatives of `z`.
 
-No homogeneity or augmentation hypothesis is needed for this correspondence. Applied to the quantum
-Serre ideal it gives the triangular decomposition of the quantized enveloping algebra.
+No homogeneity or augmentation hypothesis is needed for this correspondence. The radical of
+Lusztig's half pairing satisfies the stability conditions. Applied to the quantum Serre ideal,
+the correspondence gives the triangular decomposition of the quantized enveloping algebra.
 
 ## Main definitions
 
@@ -83,6 +85,18 @@ structure IsTorusSkewStable [DecidableEq ι] (H : Ideal (FreeAlgebra K ι)) : Pr
   /-- `H` is stable under the right skew derivatives. -/
   freeRemoveRight_mem : ∀ (i : ι) {x : FreeAlgebra K ι}, x ∈ H →
     freeRemoveRight (cartanBraiding D q) i x ∈ H
+
+/-- The ideal defining Lusztig's half is stable under the full torus and both skew derivatives. -/
+theorem isTorusSkewStable_halfIdeal {D : CartanDatum ι X Y} {q : K} [DecidableEq ι] :
+    IsTorusSkewStable D q (halfIdeal (cartanBraiding D q) (cartanBraiding_symm D q)) where
+  freeHalfScale_mem y _ hx := by
+    simpa only [mem_halfIdeal] using freeHalfScale_mem_halfRadical (torusScale D q y)
+      ((mem_halfIdeal _ _).1 hx)
+  freeRemove_mem i _ hx := by
+    simpa only [mem_halfIdeal] using freeRemove_mem_halfRadical (cartanBraiding_symm D q i)
+      ((mem_halfIdeal _ _).1 hx)
+  freeRemoveRight_mem _ _ hx := by
+    simpa only [mem_halfIdeal] using freeRemoveRight_mem_halfRadical ((mem_halfIdeal _ _).1 hx)
 
 variable (Y) in
 /-- The subspace `H⁻ ⊗ K[Y] ⊗ T + T ⊗ K[Y] ⊗ H⁺` of `T ⊗ K[Y] ⊗ T`. -/
