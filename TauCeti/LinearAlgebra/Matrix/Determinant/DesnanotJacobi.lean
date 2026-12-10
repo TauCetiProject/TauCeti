@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.Algebra.BigOperators.Ring.Finset
 import TauCeti.Algebra.Ring.Parity
 import TauCeti.Data.Finset.Sort
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Jacobi
 
 /-!

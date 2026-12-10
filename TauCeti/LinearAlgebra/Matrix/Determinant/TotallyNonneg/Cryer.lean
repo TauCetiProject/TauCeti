@@ -114,7 +114,6 @@ theorem leadingMinor_pos_of_isTotallyNonneg {R : Type*} [CommRing R] [PartialOrd
           simpa only [B, leadingBlock_eq_submatrix, hcast, ← Fin.succAbove_last] using
             det_submatrix_succAbove_last_pos hA hdet
         have hIH := ih hB (ne_of_gt hBpos) hm'
-        simpa only [B, leadingBlock_eq_submatrix, submatrix_submatrix,
-          Fin.castLE_comp_castLE] using hIH
+        simpa only [B, leadingBlock_leadingBlock] using hIH
 
 end Matrix

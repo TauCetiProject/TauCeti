@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Ring.Parity
 
 /-!
 # Identities for finite sums and products in commutative rings
@@ -227,8 +228,7 @@ parity sign of the total sum times the parity sign of the sum over `s`. -/
 theorem neg_one_pow_sum_compl {ι M : Type*} [Fintype ι] [DecidableEq ι]
     [Monoid M] [HasDistribNeg M] (s : Finset ι) (f : ι → ℕ) :
     (-1 : M) ^ (∑ x ∈ sᶜ, f x) = (-1 : M) ^ (∑ x, f x) * (-1 : M) ^ (∑ x ∈ s, f x) := by
-  rw [← sum_compl_add_sum s f, pow_add, mul_assoc, ← pow_add, ← two_mul,
-    (even_two_mul _).neg_one_pow, mul_one]
+  rw [← sum_compl_add_sum s f, add_comm, TauCeti.neg_one_pow_add_mul_neg_one_pow]
 
 /-- The parity sign of the sum of `f` over the complements `sᶜ` and `tᶜ` of two finsets of the
 same finite type equals the parity sign of the sum over `s` and `t`. -/
@@ -236,21 +236,11 @@ theorem neg_one_pow_sum_compl_add_sum_compl {ι M : Type*} [Fintype ι] [Decidab
     [Monoid M] [HasDistribNeg M] (s t : Finset ι) (f : ι → ℕ) :
     (-1 : M) ^ (∑ x ∈ sᶜ, f x + ∑ y ∈ tᶜ, f y) =
       (-1 : M) ^ (∑ x ∈ s, f x + ∑ y ∈ t, f y) := by
-  set a := ∑ x ∈ sᶜ, f x + ∑ y ∈ tᶜ, f y
-  set b := ∑ x ∈ s, f x + ∑ y ∈ t, f y
-  have hsum : a + b = 2 * ∑ x, f x := by
-    have hs := sum_compl_add_sum s f
-    have ht := sum_compl_add_sum t f
-    dsimp only [a, b]
-    omega
-  have hprod : (-1 : M) ^ a * (-1 : M) ^ b = 1 := by
-    rw [← pow_add, hsum, (even_two_mul _).neg_one_pow]
-  have hsq : (-1 : M) ^ b * (-1 : M) ^ b = 1 := by
-    rw [← pow_add, ← two_mul, (even_two_mul _).neg_one_pow]
-  calc
-    (-1 : M) ^ a = (-1 : M) ^ a * ((-1 : M) ^ b * (-1 : M) ^ b) := by rw [hsq, mul_one]
-    _ = (-1 : M) ^ a * (-1 : M) ^ b * (-1 : M) ^ b := by rw [mul_assoc]
-    _ = (-1 : M) ^ b := by rw [hprod, one_mul]
+  rw [pow_add, neg_one_pow_sum_compl s f, neg_one_pow_sum_compl t f]
+  simp only [← pow_add]
+  rw [show (∑ x, f x) + (∑ x ∈ s, f x) + ((∑ x, f x) + (∑ y ∈ t, f y)) =
+      (∑ x ∈ s, f x + ∑ y ∈ t, f y) + 2 * (∑ x, f x) by omega,
+    TauCeti.neg_one_pow_add_two_mul]
 
 /-- Over an additively torsion-free commutative ring, if
 `(∏ b, x b ^ u b) * r = (∏ b, x b ^ w b) * r` for every `x : ι → R` and `r ≠ 0`, then

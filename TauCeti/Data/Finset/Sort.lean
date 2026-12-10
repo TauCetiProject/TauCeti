@@ -394,8 +394,7 @@ theorem orderEmbOfFin_pair_comp_castOrderIso {a b : α} (hab : a < b) {k : ℕ}
   have hf : StrictMono ![a, b] :=
     Fin.strictMono_iff_lt_succ.mpr (Fin.forall_fin_one.mpr hab)
   refine ((orderEmbOfFin _ h).strictMono.comp e.strictMono).eq_of_range_eq hf ?_
-  rw [Set.range_comp, e.surjective.range_eq, Set.image_univ, range_orderEmbOfFin,
-    coe_pair, Matrix.range_cons_cons_empty]
+  simp [Set.range_comp, e.surjective.range_eq, Set.pair_comm]
 
 /-- For `i < i'` in `Fin (n + 2)`, the increasing enumeration of `{i, i'}ᶜ` is
 `i'.succAbove ∘ (i.castPred (Fin.ne_last_of_lt hi)).succAbove`. -/
@@ -407,10 +406,14 @@ theorem orderEmbOfFin_compl_pair {n : ℕ} {i i' : Fin (n + 2)} (hi : i < i')
     i'.succAbove ∘ (i.castPred (Fin.ne_last_of_lt hi)).succAbove
   have hf : StrictMono f := (Fin.strictMono_succAbove i').comp (Fin.strictMono_succAbove _)
   refine (orderEmbOfFin _ hIc).strictMono.eq_of_range_eq hf ?_
-  rw [range_orderEmbOfFin, coe_compl, coe_pair, Set.range_comp, Fin.range_succAbove,
-    Set.image_compl_eq_range_sdiff_image Fin.succAbove_right_injective,
-    Fin.range_succAbove, Set.image_singleton,
-    Fin.succAbove_of_castSucc_lt _ _ (by simpa using hi)]
+  have hsucc : i'.succAbove (i.castPred (Fin.ne_last_of_lt hi)) = i :=
+    Fin.succAbove_of_castSucc_lt _ _ (by simpa using hi)
+  have himg : i'.succAbove '' {i.castPred (Fin.ne_last_of_lt hi)}ᶜ =
+      Set.range i'.succAbove \ {i} := by
+    rw [Set.image_compl_eq_range_sdiff_image Fin.succAbove_right_injective,
+      Set.image_singleton, hsucc]
+  rw [range_orderEmbOfFin, coe_compl, coe_pair, Set.range_comp, Fin.range_succAbove, himg,
+    Fin.range_succAbove]
   ext x
   simp [not_or, and_comm]
 
