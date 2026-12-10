@@ -424,7 +424,11 @@ theorem splitGram_apply_eStar [DecidableEq μ] (a : Fin ϱ) (k : SplitIndex ϱ �
       (1 : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) (.inl a) k := by
   rcases k with b | j | b <;> simp [Matrix.one_apply]
 
-variable [Fintype μ]
+end SplitGramRows
+
+section SplitGramMulRows
+
+variable {R : Type*} [NonAssocSemiring R] {ϱ : ℕ} {μ : Type*} [Fintype μ] (T : Matrix μ μ R)
 
 /-- The row `e_a` of `J M` is the row `e*_a` of `M`, for the Gram matrix `J` of the split form. -/
 theorem splitGram_mul_apply_inl (M : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) (a : Fin ϱ)
@@ -443,7 +447,7 @@ theorem splitGram_mul_apply_middle (M : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ
     (splitGram ϱ T * M) (.inr (.inl i)) k = ∑ j, T i j * M (.inr (.inl j)) k := by
   simp [Matrix.mul_apply, Fintype.sum_sum_type]
 
-end SplitGramRows
+end SplitGramMulRows
 
 /-! ### Entries of vectors under the split form -/
 
@@ -557,6 +561,27 @@ def frameGram : Matrix (Fin (ϱ + 1)) (Fin (ϱ + 1)) R :=
   ext a b
   induction a using Fin.lastCases <;> induction b using Fin.lastCases <;>
     simp [fun i : Fin ϱ ↦ (Fin.castSucc_lt_last i).ne']
+
+/-- The row of `frameGram T γ` indexed by `e_j` reads off the `e*_j` coordinate of each image
+column. -/
+lemma frameGram_apply_castSucc (j : Fin ϱ) (a : Fin (ϱ + 1)) :
+    frameGram T γ j.castSucc a = γ (.inr (.inr j)) (besselFrame a) := by
+  rw [frameGram_apply, besselFrame_castSucc, splitGram_mul_apply_inl]
+
+/-- The row of `frameGram T γ` indexed by `z` pairs the middle coordinates of the image column
+with the `z` row of `T`. -/
+lemma frameGram_apply_last (a : Fin (ϱ + 1)) :
+    frameGram T γ (Fin.last ϱ) a = ∑ i, T (.inr ()) i * γ (.inr (.inl i)) (besselFrame a) := by
+  rw [frameGram_apply, besselFrame_last, BesselIndex.z, splitGram_mul_apply_middle]
+
+/-- Agreement outside the first isotropic block of a frame column implies agreement of the
+corresponding column of `frameGram`, for any middle form `T`. -/
+theorem frameGram_col_congr {δ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R}
+    (a : Fin (ϱ + 1)) (h : ∀ i, γ (.inr i) (besselFrame a) = δ (.inr i) (besselFrame a))
+    (b : Fin (ϱ + 1)) : frameGram T γ b a = frameGram T δ b a := by
+  induction b using Fin.lastCases with
+  | last => simp only [frameGram_apply_last, h]
+  | cast j => simp only [frameGram_apply_castSucc, h]
 
 end FrameGram
 
