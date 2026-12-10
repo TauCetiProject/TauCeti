@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.Eigenvalues.Order
+public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.InnerProductSpace.CourantFischer.MinMax
 import TauCeti.Analysis.Matrix.EuclideanLin
 
@@ -41,7 +41,7 @@ and `LinearMap.IsSymmetric.eigenvalues_eq_iInf_iSup_re_inner` for the Euclidean 
 public section
 
 open Module (finrank)
-open scoped InnerProductSpace MatrixOrder ComplexOrder
+open scoped InnerProductSpace
 
 namespace Matrix
 
