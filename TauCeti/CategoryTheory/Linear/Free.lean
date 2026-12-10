@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Adjunctions
+public import TauCeti.CategoryTheory.Linear.Endomorphism
 
 /-!
 # Morphisms of the `R`-linearization of a thin category
@@ -17,13 +18,14 @@ vanishes only when `r = 0` (`CategoryTheory.Free.smul_embedding_map_eq_zero_iff`
 no morphisms `X ⟶ Y`, then neither does `Free R C` apart from zero; for a preorder, a nonzero
 morphism `X ⟶ Y` thus forces `X ≤ Y` (`CategoryTheory.Free.le_of_ne_zero`).
 
-When `C` is thin, for instance a preorder, each morphism of `Free R C` is a scalar multiple of the
-unique morphism of `C` between its endpoints
-(`CategoryTheory.Free.exists_eq_smul_embedding_map`), so each morphism group is zero or a copy of
-`R`. In particular the structure map `R → End X` is an isomorphism of `R`-algebras
+When `C` is thin, for instance a preorder, and `C` has a (unique) morphism `g : X ⟶ Y`, each
+morphism `X ⟶ Y` of `Free R C` is a scalar multiple of `g`
+(`CategoryTheory.Free.exists_eq_smul_embedding_map`); when `C` has no morphism `X ⟶ Y`, the
+morphism group `X ⟶ Y` of `Free R C` is zero. So each morphism group is zero or a copy of `R`. In
+particular the structure map `R → End X` is an isomorphism of `R`-algebras
 (`CategoryTheory.Free.endAlgEquiv`). This description of the morphisms computes the radical of
 `Free k α` for a field `k` and a preorder `α` in
-`TauCeti.CategoryTheory.Preadditive.LeftPerfect.Free`.
+`TauCeti.CategoryTheory.Preadditive.Radical.Free`.
 -/
 
 public section
@@ -56,12 +58,6 @@ instance subsingleton_hom_of_isEmpty {X Y : C} [IsEmpty (X ⟶ Y)] :
     Subsingleton ((embedding R C).obj X ⟶ (embedding R C).obj Y) :=
   inferInstanceAs (Subsingleton ((X ⟶ Y) →₀ R))
 
-/-- The structure map into the endomorphism algebra of an object of `Free R C` sends a scalar to
-the corresponding multiple of the identity of `C`. -/
-theorem algebraMap_asHom (X : C) (r : R) :
-    (algebraMap R (End ((embedding R C).obj X)) r).asHom = r • (embedding R C).map (𝟙 X) := by
-  rw [(embedding R C).map_id, Algebra.algebraMap_eq_smul_one, End.smul_asHom, End.one_asHom]
-
 /-- A nonzero morphism `X ⟶ Y` of the linearization of a preorder forces `X ≤ Y`. -/
 theorem le_of_ne_zero {β : Type*} [Preorder β] {X Y : β}
     {f : (embedding R β).obj X ⟶ (embedding R β).obj Y} (hf : f ≠ 0) : X ≤ Y := by
@@ -89,10 +85,10 @@ theorem bijective_algebraMap (X : C) :
     Function.Bijective (algebraMap R (End ((embedding R C).obj X))) := by
   refine ⟨fun r s h ↦ ?_, fun f ↦ ?_⟩
   · have h' := congrArg End.asHom h
-    rw [algebraMap_asHom, algebraMap_asHom] at h'
+    rw [End.algebraMap_asHom, End.algebraMap_asHom, ← (embedding R C).map_id] at h'
     rw [← sub_eq_zero, ← smul_embedding_map_eq_zero_iff R (𝟙 X), sub_smul, h', sub_self]
   · obtain ⟨r, hr⟩ := exists_eq_smul_embedding_map R f.asHom (𝟙 X)
-    exact ⟨r, End.ext (by rw [algebraMap_asHom, hr])⟩
+    exact ⟨r, End.ext (by rw [End.algebraMap_asHom, hr, (embedding R C).map_id])⟩
 
 /-- **The endomorphism algebra of an object of the linearization of a thin category is the ring
 of scalars**: the structure map `R → End X` is an isomorphism of `R`-algebras. -/
