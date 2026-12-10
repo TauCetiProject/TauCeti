@@ -10,7 +10,7 @@ public import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.RingTheory.AlgebraTower
 
 /-!
-# Sums over the embeddings of a separable extension
+# Sums and products over the embeddings of a separable extension
 
 Let `L / K` be a finite separable extension, `E` an algebraically closed field over `K`, and
 `x ∈ L`. As `σ` runs over the `K`-embeddings `L →ₐ[K] E`, the value `σ x` runs over the roots of
@@ -22,9 +22,16 @@ This generalizes Mathlib's `sum_embeddings_eq_finrank_mul`, which is the case `f
 a power basis). With `f = (‖·‖ ^ 2)` and `E = ℂ` it computes the `T₂` norm of an algebraic number
 from the roots of its minimal polynomial.
 
+The same splitting of an embedding into its restriction to an intermediate field and an extension
+of that restriction gives a product formula for a tower `K ⊆ L ⊆ F`: for `y ∈ L` and every
+function `g : E → M` into a commutative monoid, the product of `g (σ y)` over the `K`-embeddings
+`σ` of `F` is the `[F : L]`-th power of the product of `g (τ y)` over the `K`-embeddings `τ` of
+`L`.
+
 ## Main results
 
-* `TauCeti.sum_algHom_apply_eq_finrank_nsmul_sum_map_aroots`: the formula above.
+* `TauCeti.sum_algHom_apply_eq_finrank_nsmul_sum_map_aroots`: the sum formula above.
+* `IntermediateField.prod_apply_embeddings_eq_finrank_pow`: the product formula for a tower.
 -/
 
 public section
@@ -72,3 +79,20 @@ theorem sum_algHom_apply_eq_finrank_nsmul_sum_map_aroots [IsAlgClosed E] [Finite
   simp_rw [Finset.sum_const, Finset.card_univ, ← AlgHom.card K⟮x⟯ L E]
 
 end TauCeti
+
+/-- For a tower `K ⊆ L ⊆ F` with `F / K` finite separable and `y ∈ L`, the product of `g (σ y)`
+over the `K`-embeddings `σ` of `F` into an algebraically closed field is the `[F : L]`-th power of
+the product of `g (τ y)` over the `K`-embeddings `τ` of `L`: every `τ` has `[F : L]` extensions to
+`F`. Mathlib's `Algebra.prod_embeddings_eq_finrank_pow` is the case where `g` is the identity. -/
+theorem IntermediateField.prod_apply_embeddings_eq_finrank_pow {K E : Type*} [Field K] [Field E]
+    [Algebra K E] [IsAlgClosed E] {F M : Type*} [Field F] [CommMonoid M] [Algebra K F]
+    [FiniteDimensional K F] [Algebra.IsSeparable K F] (L : IntermediateField K F) (g : E → M)
+    (y : L) :
+    ∏ σ : F →ₐ[K] E, g (σ y) = (∏ τ : L →ₐ[K] E, g (τ y)) ^ finrank L F := by
+  have : Algebra.IsSeparable L F := Algebra.isSeparable_tower_top_of_isSeparable K L F
+  rw [Fintype.prod_equiv algHomEquivSigma (fun σ : F →ₐ[K] E ↦ _) (fun σ ↦ g (σ.1 y)),
+    ← Finset.univ_sigma_univ, Finset.prod_sigma, ← Finset.prod_pow]
+  · refine Finset.prod_congr rfl fun τ _ ↦ ?_
+    let : Algebra L E := τ.toRingHom.toAlgebra
+    simp only [Finset.prod_const, Finset.card_univ, AlgHom.card L F E]
+  · exact fun σ ↦ rfl

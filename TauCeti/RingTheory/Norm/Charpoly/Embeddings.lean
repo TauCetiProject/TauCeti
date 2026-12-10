@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.LinearAlgebra.Charpoly.Basic
 import Mathlib.FieldTheory.PrimitiveElement
 import Mathlib.RingTheory.AlgebraTower
+import TauCeti.FieldTheory.Minpoly.SumAlgHom
 import TauCeti.LinearAlgebra.End.MulGenerator
 
 /-!
@@ -24,13 +25,11 @@ recover Mathlib's `Algebra.norm_eq_prod_embeddings` and `Algebra.trace_eq_sum_em
 As in Neukirch's proof, both sides are powers of the minimal polynomial of `x`. The characteristic
 polynomial is `minpoly K x ^ [L : K(x)]` (`TauCeti.charpoly_lsmul_eq_minpoly_pow`). The embeddings
 of `K(x)` send `x` to the roots of its minimal polynomial, each once, and each of them extends to
-`[L : K(x)]` embeddings of `L` (`IntermediateField.prod_apply_embeddings_eq_finrank_pow`).
+`[L : K(x)]` embeddings of `L` (`IntermediateField.prod_apply_embeddings_eq_finrank_pow`, in
+`TauCeti/FieldTheory/Minpoly/SumAlgHom.lean`).
 
 ## Main results
 
-* `IntermediateField.prod_apply_embeddings_eq_finrank_pow`: for a tower `K ⊆ L ⊆ F`, a function
-  `g` and `y ∈ L`, the product of `g (σ y)` over the `K`-embeddings `σ` of `F` is the `[F : L]`-th
-  power of the product of `g (τ y)` over the `K`-embeddings `τ` of `L`.
 * `TauCeti.Algebra.map_charpoly_lmul_eq_prod_embeddings`: the characteristic polynomial of
   multiplication by `x` is `∏_{σ : L → E} (X - σ x)`.
 
@@ -44,22 +43,6 @@ public section
 open Polynomial Module IntermediateField
 
 variable {K E : Type*} [Field K] [Field E] [Algebra K E] [IsAlgClosed E]
-
-/-- For a tower `K ⊆ L ⊆ F` with `F / K` finite separable and `y ∈ L`, the product of `g (σ y)`
-over the `K`-embeddings `σ` of `F` into an algebraically closed field is the `[F : L]`-th power of
-the product of `g (τ y)` over the `K`-embeddings `τ` of `L`: every `τ` has `[F : L]` extensions to
-`F`. Mathlib's `Algebra.prod_embeddings_eq_finrank_pow` is the case where `g` is the identity. -/
-theorem IntermediateField.prod_apply_embeddings_eq_finrank_pow {F M : Type*} [Field F]
-    [CommMonoid M] [Algebra K F] [FiniteDimensional K F] [Algebra.IsSeparable K F]
-    (L : IntermediateField K F) (g : E → M) (y : L) :
-    ∏ σ : F →ₐ[K] E, g (σ y) = (∏ τ : L →ₐ[K] E, g (τ y)) ^ finrank L F := by
-  have : Algebra.IsSeparable L F := Algebra.isSeparable_tower_top_of_isSeparable K L F
-  rw [Fintype.prod_equiv algHomEquivSigma (fun σ : F →ₐ[K] E ↦ _) (fun σ ↦ g (σ.1 y)),
-    ← Finset.univ_sigma_univ, Finset.prod_sigma, ← Finset.prod_pow]
-  · refine Finset.prod_congr rfl fun τ _ ↦ ?_
-    let : Algebra L E := τ.toRingHom.toAlgebra
-    simp only [Finset.prod_const, Finset.card_univ, AlgHom.card L F E]
-  · exact fun σ ↦ rfl
 
 namespace TauCeti.Algebra
 
