@@ -67,11 +67,10 @@ private def termAction (ι : Γ →* G) (H J : Subgroup Γ) : MulAction (H × J)
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
   [MeasurableSpace E] [BorelSpace E]
 
-/-- A left-right translation of an orbital amplitude block multiplies it by the scalar by which
-its kernel transforms. Cutoffs on either side are measured by their sums along the two level
-lattices, and may be chosen independently. The kernel is extended by zero off the block of terms;
-in particular the same formula applies to a translated block or to a block stabilized by the
-translation. -/
+/-- If the left-right translation by `a` and `b` pulls `F'` back to `c • F`, the
+cutoff-weighted integral of `F'` is `c` times that of `F`. The elements `a` and `b` must
+normalize `H` and `J`, respectively, and `F'` must be invariant under the action of `H × J`.
+The two cutoffs may be chosen independently, as long as each has orbit sum one. -/
 theorem integral_amplitude_translate (ι : Γ →* G) (H J : Subgroup Γ) {μ : Measure G}
     [SFinite μ] [IsMulLeftInvariant μ] {a b : Γ}
     (ha : a ∈ Subgroup.normalizer (H : Set Γ)) (hb : b ∈ Subgroup.normalizer (J : Set Γ))
@@ -93,8 +92,11 @@ theorem integral_amplitude_translate (ι : Γ →* G) (H J : Subgroup Γ) {μ : 
   have heq (u : H × J) (p : Γ × G) : e (u • p) = σ u • e p := by
     -- Expose the local action so the coordinate formula for translation applies.
     change e (translate ι u.1 u.2 p) = translate ι (σ u).1 (σ u).2 (e p)
-    have hσ₁ : ((σ u).1 : Γ) = a * u.1 * a⁻¹ := rfl
-    have hσ₂ : ((σ u).2 : Γ) = b * u.2 * b⁻¹ := rfl
+    -- The two coordinates of `σ` are conjugation by `a` and by `b`.
+    have hσ₁ : ((σ u).1 : Γ) = a * u.1 * a⁻¹ :=
+      H.normalizerMonoidHom_apply_apply_coe ⟨a, ha⟩ u.1
+    have hσ₂ : ((σ u).2 : Γ) = b * u.2 * b⁻¹ :=
+      J.normalizerMonoidHom_apply_apply_coe ⟨b, hb⟩ u.2
     simp [e, translate_apply, hσ₁, hσ₂, mul_assoc]
   have hcutα : IsOrbitCutoff (count : Measure (H × J)) α :=
     isOrbitCutoff_count_iff.2 ⟨hα, fun p ↦ hαsum p.1 p.2⟩
@@ -112,8 +114,10 @@ theorem integral_amplitude_translate (ι : Γ →* G) (H J : Subgroup Γ) {μ : 
 
 /-- The covariance of a Bessel amplitude coefficient: if the left and right functions
 transform by `c` and `d` at the respective real translations, the translated term block has
-multiplier `c * star d`. The block is integrated against counting measure in the rational term
-and against the left-invariant measure in the real variable. -/
+multiplier `c * star d`. The kernel is extended by zero outside each term block. The formula
+applies both when the translation carries `T` to a different block `T'` and when it stabilizes
+`T = T'`. Integration uses counting measure in the rational term and the left-invariant measure
+in the real variable. -/
 theorem integral_amplitude_mul_conj_translate (ι : Γ →* G) (H J : Subgroup Γ)
     {μ : Measure G} [SFinite μ] [IsMulLeftInvariant μ] {a b : Γ}
     (ha : a ∈ Subgroup.normalizer (H : Set Γ)) (hb : b ∈ Subgroup.normalizer (J : Set Γ))
