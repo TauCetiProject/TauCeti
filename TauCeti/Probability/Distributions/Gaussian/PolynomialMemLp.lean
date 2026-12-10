@@ -15,7 +15,8 @@ import TauCeti.Probability.Distributions.Gaussian.MeanVariance
 
 This file collects the family-agnostic facts that a real polynomial, evaluated pointwise, is
 integrable and in every finite `Lᵖ` against a real Gaussian measure `gaussianReal μ v`, together
-with the companion statement that a polynomial times a Gaussian *envelope* `exp (-(x - μ)²/(2v))` is
+with the companion statement that a polynomial times a Gaussian *envelope*
+`exp (-(x - μ)²/(2v))`, or times the Gaussian density `gaussianPDFReal μ v`, is
 Lebesgue-integrable and that a Gaussian weight has finite exponential moments. These hold for
 **any** `q : ℝ[X]` and feed the Hermite-specific `L²` membership in
 `TauCeti.Probability.Distributions.Gaussian.Hermite.MemLp` and the Hermite-function integrability
@@ -118,6 +119,19 @@ theorem integrable_eval_mul_gaussianEnvelope (μ : ℝ) (q : ℝ[X]) {w : ℝ≥
   refine (hint.const_mul (Real.sqrt (2 * Real.pi * (w : ℝ)))).congr (ae_of_all _ fun x => ?_)
   simp only [gaussianPDFReal_def]
   field_simp
+
+/-- A real polynomial evaluated pointwise, times the Gaussian density `gaussianPDFReal μ v`, is
+Lebesgue-integrable. At zero variance the density is `0`. -/
+theorem integrable_eval_mul_gaussianPDFReal (μ : ℝ) (v : ℝ≥0) (q : ℝ[X]) :
+    Integrable (fun x : ℝ => q.eval x * gaussianPDFReal μ v x) volume := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp [gaussianPDFReal_zero_var]
+  have hint : Integrable (fun x : ℝ => q.eval x) (gaussianReal μ v) :=
+    integrable_eval_of_forall_integrable_pow (fun k => integrable_pow_gaussianReal μ v k) q
+  rw [gaussianReal_of_var_ne_zero μ hv,
+    integrable_withDensity_iff (measurable_gaussianPDF μ v)
+      (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)] at hint
+  simpa only [toReal_gaussianPDF] using hint
 
 /-- A real polynomial times the envelope `exp(-x²)` is Lebesgue-integrable — the centered
 `v = ½` case of `integrable_eval_mul_gaussianEnvelope`. -/
