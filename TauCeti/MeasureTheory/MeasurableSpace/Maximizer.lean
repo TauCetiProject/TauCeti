@@ -39,7 +39,7 @@ def firstMaxSet (s : Finset ι) (r : ι → ℕ) (F : ι → Ω → β) (i : ι)
 
 /-- A point lies in `firstMaxSet s r F i` when `F i` attains the maximum over `s` there and every
 `j ∈ s` of smaller rank falls short of it. -/
-theorem mem_firstMaxSet {s : Finset ι} {r : ι → ℕ} {F : ι → Ω → β} {i : ι} {ω : Ω} :
+@[simp] theorem mem_firstMaxSet {s : Finset ι} {r : ι → ℕ} {F : ι → Ω → β} {i : ι} {ω : Ω} :
     ω ∈ firstMaxSet s r F i ↔
       ⨆ j ∈ s, F j ω ≤ F i ω ∧ ∀ j ∈ s, r j < r i → F j ω < ⨆ k ∈ s, F k ω := by
   simp [firstMaxSet]
