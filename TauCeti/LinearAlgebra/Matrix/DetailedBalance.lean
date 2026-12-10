@@ -7,13 +7,15 @@ module
 
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
+import Mathlib.Tactic.Ring
 
 /-!
 # Detailed balance of matrices
 
 Weighted detailed balance identifies the off-diagonal entries after switching the two
 indices and their weights. The corresponding diagonal matrix intertwines the matrix
-and its transpose. When the rows sum to zero, the weights form a stationary row vector.
+and its transpose, and the matrix is self-adjoint for the pairing weighted by them. When the rows
+sum to zero, the weights form a stationary row vector.
 -/
 
 public section
@@ -84,5 +86,17 @@ theorem HasDetailedBalance.vecMul_eq_zero_of_mulVec_one_eq_zero [Fintype n] [Non
     simpa only [mulVec, dotProduct, Pi.one_apply, mul_one, Pi.zero_apply] using congrFun hQ j
   simp only [vecMul, dotProduct, Pi.zero_apply]
   rw [Finset.sum_congr rfl fun i _ ↦ (hasDetailedBalance_iff.mp h i j), ← mul_sum, hsum, mul_zero]
+
+/-- A matrix with detailed balance for the weights `π` is self-adjoint for the weighted pairing
+`⟨f, g⟩_π = Σ_i f i * g i * π i`, that is, `⟨Q f, g⟩_π = ⟨f, Q g⟩_π`. -/
+theorem HasDetailedBalance.sum_mulVec_mul_mul [Fintype n] [CommSemiring R] {Q : Matrix n n R}
+    {π : n → R} (h : Q.HasDetailedBalance π) (f g : n → R) :
+    ∑ i, (Q *ᵥ f) i * g i * π i = ∑ i, f i * (Q *ᵥ g) i * π i := by
+  simp only [mulVec, dotProduct, sum_mul, mul_sum]
+  conv_rhs => rw [sum_comm]
+  refine sum_congr rfl fun i _ ↦ sum_congr rfl fun j _ ↦ ?_
+  calc Q i j * f j * g i * π i = π i * Q i j * (f j * g i) := by ring
+    _ = π j * Q j i * (f j * g i) := by rw [hasDetailedBalance_iff.mp h i j]
+    _ = f j * (Q j i * g i) * π j := by ring
 
 end Matrix
