@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Slice
+public import TauCeti.AlgebraicTopology.SimplicialSet.Join.IteratedSlice
 import TauCeti.AlgebraicTopology.SimplicialSet.Factorization
 
 /-!
@@ -36,9 +37,16 @@ when the indexing simplicial set is assembled by pushouts. The lifting argument 
 boundary reduction in Mathlib’s `SSet.fibration_pullbackObjObjπ`, by Jack McKoen and Joël Riou,
 with slices and coslices replacing the internal hom.
 
+Consequently, for a left fibration `p` and an anodyne extension `j`, the relative coslice map of
+`p` along `j` is a trivial fibration (`SSet.coslice.rlp_restrictionMap_of_anodyneExtensions`).
+Through the iterated coslices of `SSet.coslice.iteratedIso`, cocones under a map `c : K ⋆ L ⟶ Y`
+whose restriction to `K` has a trivial fibration of cocones are, up to a trivial fibration, pairs
+of cocones under the two restrictions with a common cone point
+(`SSet.coslice.rlp_lift_map_inl_map_inr`, HTT §4.2.3).
+
 ## References
 
-* J. Lurie, *Higher Topos Theory*, Lemmas 4.2.3.5 and 4.2.3.6 and their duals.
+* J. Lurie, *Higher Topos Theory*, §4.2.3, Lemmas 4.2.3.5 and 4.2.3.6 and their duals.
 -/
 
 public section
@@ -239,5 +247,45 @@ example (n : ℕ) : leftAnodyneExtensions (horn.{u} (0 + n + 1) 0).ι := by
   exact leftAnodyneExtensions_map_id _ (.of_isIso (𝟙 Δ[0]))
 
 end join
+
+namespace coslice
+
+variable {Y : SSet.{u}}
+
+/-- For a left fibration `p : X ⟶ S`, an anodyne extension `j : A ⟶ B` and a diagram
+`τ : B ⟶ X`, the relative coslice map `X_{τ/} ⟶ X_{j ≫ τ/} ×_{S_{j ≫ τ ≫ p/}} S_{τ ≫ p/}` is a
+trivial fibration: the pushout-join of `j` with a monomorphism is left anodyne. -/
+lemma rlp_restrictionMap_of_anodyneExtensions {j : A ⟶ B} (hj : anodyneExtensions j)
+    (p : X ⟶ S) [LeftFibration p] (τ : B ⟶ X) :
+    (monomorphisms SSet.{u}).rlp (restrictionMap j p τ) := by
+  intro M N i hi
+  have : Mono i := hi
+  have hw : join.map (𝟙 A) i ≫ join.map j (𝟙 N) = join.map j (𝟙 M) ≫ join.map (𝟙 B) i := by
+    simp [← join.map_comp]
+  exact (forall_hasLiftingProperty_restrictionMap_iff_of_isPushout j i p
+      (IsPushout.of_hasPushout _ _) (pushout.inl_desc _ _ hw) (pushout.inr_desc _ _ hw)).2
+    ((join.leftAnodyneExtensions_of_isPushout hj (IsPushout.of_hasPushout _ _)
+      (pushout.inl_desc _ _ hw) (pushout.inr_desc _ _ hw)).hasLiftingProperty p) τ
+
+/-- **Join lifting** (HTT, §4.2.3). Let `p : K ⟶ Y` be a diagram whose cocones form a trivial
+fibration over `Y`, such as an initial vertex, and let `c : K ⋆ L ⟶ Y` restrict to `p` on `K` and to
+`y` on `L`. Then restricting cocones under `c` to pairs of cocones under `p` and under `y` with the
+same cone point is a trivial fibration. -/
+lemma rlp_lift_map_inl_map_inr {p : K ⟶ Y} (hp : (monomorphisms SSet.{u}).rlp (π p))
+    {y : L ⟶ Y} (c : K.join L ⟶ Y) (hl : join.inl K L ≫ c = p) (hr : join.inr K L ≫ c = y) :
+    (monomorphisms SSet.{u}).rlp
+      (pullback.lift (map (join.inl K L) (𝟙 Y) (by rw [Category.comp_id, hl]))
+        (map (join.inr K L) (𝟙 Y) (by rw [Category.comp_id, hr])) (by rw [map_π, map_π]) :
+          coslice c ⟶ pullback (π p) (π y)) := by
+  -- Write `c` as the cocone under `p` given by a map `q : L ⟶ Y_{p/}`, so that `y = q ≫ π p`.
+  obtain ⟨q, rfl⟩ : ∃ q : L ⟶ coslice p, (homEquiv q).val = c := ⟨homEquiv.symm ⟨c, hl⟩, by simp⟩
+  obtain rfl : q ≫ π p = y := by rw [comp_π, hr]
+  rw [← cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp (iteratedIso q).hom]
+  convert rlp_monomorphisms_lift hp q using 1
+  apply pullback.hom_ext
+  · simp [iteratedIso_hom_map_inl]
+  · simp [iteratedIso_hom_map_inr]
+
+end coslice
 
 end SSet

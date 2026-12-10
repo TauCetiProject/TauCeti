@@ -27,10 +27,10 @@ The integral Morse cup product of these Morse data descends to Morse cohomology:
 diagonal is a chain map for the Koszul differential
 (`TauCeti.IsAdaptedPseudoGradient.signedMorseDiagonalMap_comp_signedMorseBoundary_torus`), as the
 product of the chain maps of the two circle factors
-(`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Circle`), and the integral Morse boundaries of
-the torus square to zero, as for every product of two one-dimensional manifolds
-(`signedMorseBoundary_comp_signedMorseBoundary_prod_of_finrank_eq_one` in the namespace
-`TauCeti.IsAdaptedPseudoGradient`).
+(`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Circle`), and the pseudo-gradients on the
+torus are Morse–Smale, as is every adapted pseudo-gradient on a product of two one-dimensional
+manifolds (`TauCeti.IsAdaptedPseudoGradient.isMorseSmale_of_finrank_eq_one` and
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.prod`).
 These are the hypotheses of the cup product on cohomology
 `TauCeti.IsAdaptedPseudoGradient.signedMorseCohomologyCupProduct`. The classes of the cochains above
 in that cohomology ring are computed in

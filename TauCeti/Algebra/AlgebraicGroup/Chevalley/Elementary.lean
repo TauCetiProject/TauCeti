@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Chevalley.Generation
 public import TauCeti.Algebra.Group.Subgroup.Pointwise
+import TauCeti.Algebra.AlgebraicGroup.Chevalley.Root.Weyl
 
 /-!
 # Elementary groups and the actual torus of a Chevalley datum
@@ -28,6 +29,12 @@ datum.
 Since the positive and negative simple root subgroups generate the elementary subgroup, two
 homomorphisms out of the points that agree on them agree on the elementary subgroup, and two
 that also agree on the actual torus agree on the extended elementary subgroup.
+
+A subgroup normalized by the elementary subgroup that contains a root subgroup contains its
+reflections in the simple roots (`rootSubgroupPoints_reflectionPerm_simpleIndex_mem`), because
+the Weyl elements `n_i(1)` are elementary. Hence such a subgroup contains the elementary subgroup
+as soon as it contains the positive simple root subgroups
+(`elementarySubgroup_le_of_rootSubgroupPoints_simpleIndex_mem`).
 
 This factorization is the input for extending comparisons between elementary Chevalley
 groups by restriction on their character-lattice tori. It does not assert that these groups
@@ -121,6 +128,44 @@ theorem eq_top_of_rootSubgroupPoints_mem {S : Subgroup (D.elementarySubgroup A)}
   refine eq_top_iff.mpr fun x _ => ?_
   obtain ⟨y, hy, hyx⟩ := hle x.property
   rwa [← Subtype.ext hyx]
+
+/-! ### Subgroups normalized by the elementary subgroup -/
+
+section Normalized
+
+variable {A} {N : Subgroup (D.points A)}
+
+/-- **Weyl invariance.** A subgroup normalized by the elementary subgroup that contains the root
+subgroup of `γ` contains the root subgroup of the reflection of `γ` in every simple root. -/
+theorem rootSubgroupPoints_reflectionPerm_simpleIndex_mem
+    (hN : D.elementarySubgroup A ≤ Subgroup.normalizer N) (i : Fin t.rank) {γ : Fin t.numRoots}
+    (h : ∀ u, D.rootSubgroupPoints γ A u ∈ N) (u : Multiplicative A) :
+    D.rootSubgroupPoints
+      ((t.simplyConnectedRootDatum ht).reflectionPerm (t.simpleIndex ht i) γ) A u ∈ N := by
+  have hsign : ((t.chevalleyWeylSign ht (t.simpleIndex ht i) γ : ℤ) : A) *
+      (((t.chevalleyWeylSign ht (t.simpleIndex ht i) γ : ℤ) : A) * u.toAdd) = u.toAdd := by
+    rw [← mul_assoc, ← Int.cast_mul, ← Units.val_mul, Int.units_mul_self, Units.val_one,
+      Int.cast_one, one_mul]
+  have hconj := D.weylElement_simpleIndex_conj_rootSubgroupPoints γ A i 1
+    (((t.chevalleyWeylSign ht (t.simpleIndex ht i) γ : ℤ) : A) * u.toAdd)
+  rw [one_zpow, Units.val_one, one_mul, hsign, ofAdd_toAdd] at hconj
+  rw [← hconj]
+  exact (Subgroup.mem_normalizer_iff.mp (hN (D.weylElement_mem_elementarySubgroup A _ 1)) _).mp
+    (h _)
+
+/-- A subgroup normalized by the elementary subgroup that contains the positive simple root
+subgroups contains the elementary subgroup. -/
+theorem elementarySubgroup_le_of_rootSubgroupPoints_simpleIndex_mem
+    (hN : D.elementarySubgroup A ≤ Subgroup.normalizer N)
+    (h : ∀ i u, D.rootSubgroupPoints (t.simpleIndex ht i) A u ∈ N) :
+    D.elementarySubgroup A ≤ N := by
+  rw [D.elementarySubgroup_eq_closure_simpleRootPair, Subgroup.closure_le]
+  rintro _ hg
+  obtain ⟨i, ⟨u, rfl⟩ | ⟨u, rfl⟩⟩ := Set.mem_iUnion.1 hg
+  · exact h i u
+  · exact D.rootSubgroupPoints_reflectionPerm_simpleIndex_mem hN i (h i) u
+
+end Normalized
 
 /-- Homomorphisms out of the elementary subgroup are determined by their values on the positive
 and negative simple root subgroups. -/

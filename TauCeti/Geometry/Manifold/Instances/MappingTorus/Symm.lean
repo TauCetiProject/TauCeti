@@ -34,6 +34,8 @@ reversal relates the spaces of sections, and the classes of the tori they sweep 
 
 * `TauCeti.SmoothMappingTorus.symmMap_mk`: the time reversal sends `[t, x]` to `[1 - t, x]`.
 * `TauCeti.SmoothMappingTorus.proj_symmMap`: it covers the reflection of the circle.
+* `TauCeti.SmoothMappingTorus.mfderiv_symmMap_mfderiv_mk`: its differential carries the
+  differential of the fibre inclusion over `t` to that of the fibre inclusion over `1 - t`.
 * `TauCeti.SmoothMappingTorus.continuous_symmMap`, `TauCeti.SmoothMappingTorus.contMDiff_symmMap`:
   it is continuous and smooth.
 * `TauCeti.SmoothMappingTorus.homeomorphMappingTorus_symmMap`: it is the reversal of the
@@ -89,6 +91,19 @@ theorem contMDiff_symmMap [T2Space M] [LocallyCompactSpace M] [IsManifold I n M]
     ContMDiff (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) n (symmMap φ) :=
   (contMDiff_lift_iff φ _ le_rfl).2 <| (contMDiff_uncurry_mk φ.symm).comp
     ((contDiff_const.sub contDiff_id).contMDiff.prodMap contMDiff_id)
+
+/-- The time reversal carries the fibre inclusion `x ↦ [t, x]` of `Y_φ` to the fibre inclusion
+`x ↦ [1 - t, x]` of `Y_{φ⁻¹}`, and so their differentials:
+`d(symmMap) ∘ d(ι_t) = d(ι'_(1 - t))`. -/
+theorem mfderiv_symmMap_mfderiv_mk [T2Space M] [LocallyCompactSpace M] [IsManifold I n M]
+    (hn : n ≠ 0) (t : ℝ) (x : M) (v : TangentSpace I x) :
+    mfderiv (𝓘(ℝ).prod I) (𝓘(ℝ).prod I) (symmMap φ) (mk φ t x)
+        (mfderiv I (𝓘(ℝ).prod I) (mk φ t) x v) =
+      mfderiv I (𝓘(ℝ).prod I) (mk φ.symm (1 - t)) x v := by
+  have h : symmMap φ ∘ mk φ t = mk φ.symm (1 - t) := funext fun y ↦ symmMap_mk φ t y
+  rw [← h]
+  exact (mfderiv_comp_apply_of_eq x ((contMDiff_symmMap φ _).mdifferentiableAt hn)
+    ((contMDiff_mk φ t x).mdifferentiableAt hn) rfl v).symm
 
 /-- **The time reversal is the reversal of the topological mapping torus.** Through the
 homeomorphisms of the smooth mapping tori of `φ` and `φ⁻¹` with the topological mapping tori of
