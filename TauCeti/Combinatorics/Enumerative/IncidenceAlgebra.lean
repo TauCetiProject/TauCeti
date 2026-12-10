@@ -37,6 +37,7 @@ strong induction on `x`, applying Weisner's theorem to the join `a` of the atoms
 
 ## Main results
 
+* `IncidenceAlgebra.sum_apply`: a finite sum in the incidence algebra is evaluated term by term.
 * `IncidenceAlgebra.map_mu` — an additive map `f : 𝕜 → 𝕝` with `f 1 = 1` satisfies
   `f (μ_𝕜(a, b)) = μ_𝕝(a, b)`.
 * `IncidenceAlgebra.sum_Iic_sum_Iic_mu_mul` — `∑_{y ≤ x} ∑_{z ≤ y} μ(z, y) g z = g x`.
@@ -81,6 +82,20 @@ theorem mu_map (e : α ≃o β) (a b : α) : mu 𝕜 (e a) (e b) = mu 𝕜 a b :
 end OrderIso
 
 namespace IncidenceAlgebra
+
+section SumApply
+
+variable {𝕜 α ι : Type*} [AddCommMonoid 𝕜] [LE α]
+
+/-- A finite sum in the incidence algebra is evaluated at `(a, b)` term by term. -/
+@[simp]
+theorem sum_apply (s : Finset ι) (f : ι → IncidenceAlgebra 𝕜 α) (a b : α) :
+    (∑ i ∈ s, f i) a b = ∑ i ∈ s, f i a b := by
+  induction s using Finset.cons_induction with
+  | empty => simp
+  | cons i s hi ih => rw [sum_cons, sum_cons, add_apply, ih]
+
+end SumApply
 
 section MapMu
 
