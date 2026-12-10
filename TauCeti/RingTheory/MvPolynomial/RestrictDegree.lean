@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.RingTheory.MvPolynomial.Basic
 public import Mathlib.RingTheory.MvPolynomial.Ideal
+import TauCeti.Algebra.MvPolynomial.Equiv
 
 /-!
 # Truncated multivariate polynomial rings
@@ -25,6 +27,13 @@ elements `x i` whose `N + 1`-st powers vanish, and in which the monomials in the
 exponents at most `N` are linearly independent, is the truncated polynomial ring. This is the
 multivariate form of the presentation `R[X] / (X ^ (N + 1))`; it presents for instance the
 cohomology ring of a product of complex projective spaces `CPᴺ`.
+
+Such presentations are proved one variable at a time, expanding a polynomial in `m + 1` variables
+in the variable `X₀` with `MvPolynomial.finSuccEquiv`. A polynomial of degree at most `N` in `X₀` is
+`∑_{i ≤ N} (rename Fin.succ qᵢ) X₀ⁱ` for its coefficients `qᵢ`
+(`MvPolynomial.eq_sum_rename_succ_mul_X_zero_pow`), and the coefficients of a polynomial in
+`restrictDegree (Fin (m + 1)) R N` lie in `restrictDegree (Fin m) R N`
+(`MvPolynomial.coeff_finSuccEquiv_mem_restrictDegree`).
 -/
 
 public section
@@ -76,5 +85,31 @@ theorem ker_aeval_eq_span_range_X_pow [CommSemiring A] [Algebra R A] {x : σ →
     have h := RingHom.mem_ker.1 hp
     rwa [hpqr, map_add, RingHom.mem_ker.1 (hle hr), add_zero] at h)
   rwa [hpqr, hq0, zero_add]
+
+/-- **Expanding a polynomial in the variable `X₀`**: a polynomial in `m + 1` variables of degree at
+most `N` in `X₀` is `∑_{i ≤ N} (rename Fin.succ qᵢ) X₀ⁱ`, for the coefficients `qᵢ` of its
+expansion in `X₀` (`MvPolynomial.finSuccEquiv`). -/
+theorem eq_sum_rename_succ_mul_X_zero_pow {m N : ℕ} (p : MvPolynomial (Fin (m + 1)) R)
+    (hp : degreeOf 0 p ≤ N) :
+    p = ∑ i : Fin (N + 1),
+      rename Fin.succ ((finSuccEquiv R m p).coeff i) * X 0 ^ (i : ℕ) := by
+  apply (finSuccEquiv R m).injective
+  rw [map_sum, Fin.sum_univ_eq_sum_range (fun i ↦ finSuccEquiv R m
+      (rename Fin.succ ((finSuccEquiv R m p).coeff i) * X 0 ^ i))]
+  conv_lhs => rw [(finSuccEquiv R m p).as_sum_range' (N + 1)
+    (by rw [natDegree_finSuccEquiv]; omega)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  -- A polynomial in the variables `X_{j+1}` is a constant in `X₀`.
+  rw [map_mul, map_pow, ← finSuccEquiv'_zero, ← Fin.succAbove_zero, finSuccEquiv'_rename_succAbove,
+    finSuccEquiv'_zero, finSuccEquiv_X_zero, Polynomial.C_mul_X_pow_eq_monomial]
+
+/-- A polynomial whose exponents are all at most `N` has coefficients in `X₀`
+(`MvPolynomial.finSuccEquiv`) with the same property. -/
+theorem coeff_finSuccEquiv_mem_restrictDegree {m N : ℕ} {p : MvPolynomial (Fin (m + 1)) R}
+    (hp : p ∈ restrictDegree (Fin (m + 1)) R N) (i : ℕ) :
+    (finSuccEquiv R m p).coeff i ∈ restrictDegree (Fin m) R N := by
+  rw [mem_restrictDegree] at hp ⊢
+  intro e he j
+  simpa using hp _ (mem_support_coeff_finSuccEquiv.1 he) j.succ
 
 end MvPolynomial

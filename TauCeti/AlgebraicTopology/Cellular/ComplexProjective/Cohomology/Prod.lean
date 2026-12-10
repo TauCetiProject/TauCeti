@@ -66,6 +66,12 @@ private def powFamily (c : H K n 1) (p : ℕ) :
         (𝟙_ (ModuleCat K)) p :=
   fun i ↦ i.property ▸ (DirectSum.of (fun i ↦ (H K n i : Type)) 1 c ^ (i : ℕ)) i
 
+/-- In degree `2 i`, the family `powFamily c` is the power `cⁱ`, read in its summand of the even
+cohomology ring. -/
+private theorem powFamily_mk (c : H K n 1) (i : Fin (n + 1)) :
+    powFamily c (2 * i) ⟨i, rfl⟩ = (DirectSum.of (fun i ↦ (H K n i : Type)) 1 c ^ (i : ℕ)) i :=
+  rfl
+
 /-- If `c` spans `H²(CPⁿ; K)`, the powers `cⁱ` are a basis of the cohomology of `CPⁿ` in every
 degree. -/
 private theorem powFamily_basis {c : H K n 1} (hc : Submodule.span K {c} = ⊤) (p : ℕ) :
@@ -77,7 +83,7 @@ private theorem powFamily_basis {c : H K n 1} (hc : Submodule.span K {c} = ⊤) 
       { default := ⟨i, rfl⟩
         uniq := fun ⟨j, hj⟩ ↦ Subtype.ext (Fin.ext (show (j : ℕ) = i by omega)) }
     have hdef : powFamily c (2 * i) default = (DirectSum.of (fun i ↦ (H K n i : Type)) 1 c ^
-        (i : ℕ)) i := rfl
+        (i : ℕ)) i := powFamily_mk c i
     refine ⟨linearIndependent_iff.2 fun l hl ↦ Finsupp.ext fun k ↦ ?_, ?_⟩
     · rw [Finsupp.linearCombination_unique, hdef] at hl
       rw [Subsingleton.elim k default]
@@ -145,6 +151,17 @@ private abbrev lerayHirschPow (c : H K n 1) (d : ℕ) :=
 private abbrev lofPow (d : ℕ) (i : Fin (n + 1)) {j : ℕ} (h : j + i = d) :=
   DirectSum.lof K (LHIndex n d) (LHSummand (K := K) X n d) (lhIndex i h)
 
+/-- The Leray–Hirsch isomorphism of `X × CPⁿ` for the powers of a class `c` spanning
+`H²(CPⁿ; K)`, in degree `q`. -/
+private def lerayHirschPowEquiv {c : H K n 1} (hc : Submodule.span K {c} = ⊤) (q : ℕ) :=
+  TopCat.lerayHirschProdEquiv X (F := TopCat.of (ComplexProjectiveSpace n)) (n := q)
+    (powFamily c) (fun p _ ↦ powFamily_basis hc p) fun p _ ↦ finite_singularHomology p
+
+private theorem lerayHirschPowEquiv_apply {c : H K n 1} (hc : Submodule.span K {c} = ⊤) (d : ℕ)
+    (t : ⨁ j : LHIndex n d, LHSummand (K := K) X n d j) :
+    lerayHirschPowEquiv X hc (2 * d) t = lerayHirschPow X c d t :=
+  TopCat.lerayHirschProdEquiv_apply ..
+
 /-- **A product `pr₁^* a · (pr₂^* c)ⁱ` is a value of the Leray–Hirsch map**: for `a` of degree
 `2 j` and `j + i = d`, it is the Leray–Hirsch image, in degree `2 d`, of `a` placed in the summand
 of `cⁱ`. -/
@@ -160,8 +177,7 @@ private theorem of_mul_pow_eq_of_lerayHirschPow (c : H K n 1) {j d : ℕ} (i : F
   subst h
   rw [← map_pow, DirectSum.of_one_pow_eq_of_apply, TopCat.evenSingularCohomologyAlgHom_of,
     TopCat.evenSingularCohomologyAlgHom_of, TopCat.of_mul_of_evenSingularCohomology,
-    TopCat.lerayHirsch_lof]
-  rfl
+    TopCat.lerayHirsch_lof, powFamily_mk]
 
 /-- The coefficient of `cⁱ` in base degree `2 j` of a class of degree `2 (j + i)` on `X × CPⁿ`:
 its component in the summand of `cⁱ` under the inverse of the Leray–Hirsch isomorphism. -/
@@ -170,9 +186,7 @@ private def coeffPow {c : H K n 1} (hc : Submodule.span K {c} = ⊤) (i : Fin (n
         (𝟙_ (ModuleCat K)) (2 * (j + (i : ℕ))) →ₗ[K]
       X.singularCohomology (𝟙_ (ModuleCat K)) K (𝟙_ (ModuleCat K)) (2 * j) :=
   DirectSum.component K (LHIndex n (j + i)) (LHSummand X n (j + i)) (lhIndex i rfl) ∘ₗ
-    (TopCat.lerayHirschProdEquiv X (F := TopCat.of (ComplexProjectiveSpace n))
-      (n := 2 * (j + (i : ℕ))) (powFamily c) (fun p _ ↦ powFamily_basis hc p)
-      fun p _ ↦ finite_singularHomology p).symm.toLinearMap
+    (lerayHirschPowEquiv X hc (2 * (j + (i : ℕ)))).symm.toLinearMap
 
 /-- The coefficient of `cⁱ` in base degree `2 j` of `pr₁^* a · (pr₂^* c)^{i'}`, for `a` of degree
 `2 j'`, is `a` when `(i', j') = (i, j)` and `0` otherwise. -/
@@ -186,8 +200,7 @@ private theorem coeffPow_of_mul_pow {c : H K n 1} (hc : Submodule.span K {c} = �
       (Pi.single (M := fun _ : Fin (n + 1) ↦ Hev X) i' (DirectSum.of _ j' a) i) j := by
   by_cases hd : j' + i' = j + i
   · rw [of_mul_pow_eq_of_lerayHirschPow X c i' hd, DirectSum.of_eq_same, coeffPow,
-      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← TopCat.lerayHirschProdEquiv_apply X
-      (powFamily c) (fun p _ ↦ powFamily_basis hc p) (fun p _ ↦ finite_singularHomology p),
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ← lerayHirschPowEquiv_apply X hc,
       LinearEquiv.symm_apply_apply]
     by_cases hi : i' = i
     · subst hi
@@ -249,10 +262,7 @@ private theorem of_mem_range_mulPowSum {c : H K n 1} (hc : Submodule.span K {c} 
     (z : (X ⊗ TopCat.of (ComplexProjectiveSpace n)).singularCohomology
       (𝟙_ (ModuleCat K)) K (𝟙_ (ModuleCat K)) (2 * d)) :
     DirectSum.of _ d z ∈ LinearMap.range (mulPowSum X c) := by
-  obtain ⟨t, rfl⟩ := (TopCat.lerayHirsch_fst_bijective X
-    (F := TopCat.of (ComplexProjectiveSpace n))
-    (n := 2 * d) (powFamily c) (fun p _ ↦ powFamily_basis hc p)
-    fun p _ ↦ finite_singularHomology p).surjective z
+  obtain ⟨t, rfl⟩ := (lerayHirschPowEquiv X hc (2 * d)).surjective z
   induction t using DirectSum.induction_on with
   | zero => rw [map_zero, map_zero]; exact Submodule.zero_mem _
   | of idx x =>
@@ -262,8 +272,8 @@ private theorem of_mem_range_mulPowSum {c : H K n 1} (hc : Submodule.span K {c} 
     obtain ⟨j, rfl⟩ : ∃ j, q = 2 * j := ⟨d - i, by omega⟩
     have h : j + i = d := by omega
     refine ⟨Pi.single i (DirectSum.of _ j x), ?_⟩
-    rw [mulPowSum_single, of_mul_pow_eq_of_lerayHirschPow X c i h]
-    rfl
+    rw [mulPowSum_single, of_mul_pow_eq_of_lerayHirschPow X c i h, lerayHirschPowEquiv_apply,
+      lofPow, DirectSum.lof_eq_of]
   | add t t' ht ht' => rw [map_add, map_add]; exact Submodule.add_mem _ ht ht'
 
 /-- **The even cohomology ring of `X × CPⁿ` is free over that of `X`**: for a class `c` spanning
@@ -296,9 +306,7 @@ theorem isZero_singularCohomology_prod_of_odd
     IsZero ((X ⊗ TopCat.of (ComplexProjectiveSpace n)).singularCohomology (𝟙_ (ModuleCat K)) K
       (𝟙_ (ModuleCat K)) q) := by
   obtain ⟨c, hc⟩ := exists_span_singleton_eq_top (K := K) (n := n) 1
-  have hsurj := (TopCat.lerayHirsch_fst_bijective X (F := TopCat.of (ComplexProjectiveSpace n))
-    (n := q) (powFamily c) (fun p _ ↦ powFamily_basis hc p)
-    fun p _ ↦ finite_singularHomology p).surjective
+  have hsurj := (lerayHirschPowEquiv X hc q).surjective
   rw [ModuleCat.isZero_iff_subsingleton]
   refine ⟨fun z z' ↦ ?_⟩
   obtain ⟨t, rfl⟩ := hsurj z

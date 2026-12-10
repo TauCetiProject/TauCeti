@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.MvPolynomial.RestrictDegree
 public import TauCeti.AlgebraicTopology.Cellular.ComplexProjective.Cohomology.Prod
 public import TauCeti.AlgebraicTopology.Cohomology.Point
+public import TauCeti.RingTheory.MvPolynomial.RestrictDegree
+import Mathlib.Topology.Homeomorph.Lemmas
+import TauCeti.Topology.Homeomorph.Pi
 
 /-!
 # The cohomology ring of a product of complex projective spaces
@@ -97,22 +99,29 @@ theorem piClass_eq_of {ι : Type} (c : H K n 1) (i : ι) :
 theorem piClass_pow_eq_zero {ι : Type} (c : H K n 1) (i : ι) : piClass c i ^ (n + 1) = 0 := by
   rw [piClass, ← map_pow, of_one_pow_eq_zero_of_lt c (Nat.lt_succ_self n), map_zero]
 
+/-- Pulling back `pᵢ^* c` along `f` is pulling back `c` along `f ≫ pᵢ`. -/
+private theorem evenSingularCohomologyAlgHom_piClass {ι : Type} {Y : TopCat.{0}} (c : H K n 1)
+    {i : ι} {f : Y ⟶ TopCat.of (ι → ComplexProjectiveSpace n)}
+    {g : Y ⟶ TopCat.of (ComplexProjectiveSpace n)}
+    (h : f ≫ TopCat.ofHom ⟨fun x ↦ x i, continuous_apply i⟩ = g) :
+    TopCat.evenSingularCohomologyAlgHom f (piClass c i) =
+      TopCat.evenSingularCohomologyAlgHom g (DirectSum.of (fun j ↦ (H K n j : Type)) 1 c) := by
+  rw [piClass, ← AlgHom.comp_apply, ← TopCat.evenSingularCohomologyAlgHom_comp, h]
+
 /-! ### Changing the index type -/
 
-/-- Reindexing `(CPⁿ)^ι ≅ (CPⁿ)^κ` along an equivalence `σ : ι ≃ κ`, by `x ↦ x ∘ σ.symm`. -/
+/-- Reindexing `(CPⁿ)^ι ≅ (CPⁿ)^κ` along an equivalence `σ : ι ≃ κ`, by `x ↦ x ∘ σ.symm`
+(`Homeomorph.piCongrLeft`). -/
 private def reindexIso {ι κ : Type} (σ : ι ≃ κ) :
-    TopCat.of (ι → ComplexProjectiveSpace n) ≅ TopCat.of (κ → ComplexProjectiveSpace n) where
-  hom := TopCat.ofHom ⟨fun x ↦ x ∘ σ.symm, by fun_prop⟩
-  inv := TopCat.ofHom ⟨fun y ↦ y ∘ σ, by fun_prop⟩
-  hom_inv_id := by ext x i; simp
-  inv_hom_id := by ext y j; simp
+    TopCat.of (ι → ComplexProjectiveSpace n) ≅ TopCat.of (κ → ComplexProjectiveSpace n) :=
+  TopCat.isoOfHomeo (Homeomorph.piCongrLeft (Y := fun _ : κ ↦ ComplexProjectiveSpace n) σ)
 
 /-- Reindexing sends the class `pⱼ^* c` of `(CPⁿ)^κ` to the class `p_{σ⁻¹ j}^* c` of `(CPⁿ)^ι`. -/
 private theorem evenAlgEquiv_reindexIso_piClass {ι κ : Type} (σ : ι ≃ κ) (c : H K n 1) (j : κ) :
     TopCat.evenSingularCohomologyAlgEquiv (reindexIso σ) (piClass c j) = piClass c (σ.symm j) := by
-  rw [TopCat.evenSingularCohomologyAlgEquiv_apply, piClass, piClass, ← AlgHom.comp_apply,
-    ← TopCat.evenSingularCohomologyAlgHom_comp]
-  exact congrArg (fun f ↦ TopCat.evenSingularCohomologyAlgHom f _) (by ext x; rfl)
+  rw [TopCat.evenSingularCohomologyAlgEquiv_apply]
+  exact evenSingularCohomologyAlgHom_piClass c (by
+    ext x; simp [reindexIso, Homeomorph.piCongrLeft_apply])
 
 /-- Evaluation at the classes of `(CPⁿ)^ι` is evaluation at those of `(CPⁿ)^κ`, after renaming
 the variables along `σ` and reindexing. -/
@@ -128,15 +137,19 @@ private theorem aeval_piClass_eq_reindex {ι κ : Type} (σ : ι ≃ κ) (c : H 
 
 /-! ### Splitting off a factor -/
 
-/-- Splitting off the first factor, `(CPⁿ)^{m+1} ≅ (CPⁿ)^m × CPⁿ`, `x ↦ (Fin.tail x, x 0)`. -/
+/-- Splitting off the first factor, `(CPⁿ)^{m+1} ≅ (CPⁿ)^m × CPⁿ`, `x ↦ (Fin.tail x, x 0)`
+(`Fin.consHomeomorph`, with the factors swapped). -/
 private def consIso (m : ℕ) :
     TopCat.of (Fin (m + 1) → ComplexProjectiveSpace n) ≅
-      TopCat.of (Fin m → ComplexProjectiveSpace n) ⊗ TopCat.of (ComplexProjectiveSpace n) where
-  hom := TopCat.ofHom ⟨fun x ↦ (Fin.tail x, x 0), by fun_prop⟩
-  inv := TopCat.ofHom ⟨fun p ↦ (Fin.cons p.2 p.1 : Fin (m + 1) → ComplexProjectiveSpace n),
-    by fun_prop⟩
-  hom_inv_id := by ext x : 1; exact Fin.cons_self_tail x
-  inv_hom_id := rfl
+      TopCat.of (Fin m → ComplexProjectiveSpace n) ⊗ TopCat.of (ComplexProjectiveSpace n) :=
+  TopCat.isoOfHomeo ((Fin.consHomeomorph fun _ : Fin (m + 1) ↦ ComplexProjectiveSpace n).symm.trans
+    (Homeomorph.prodComm _ _))
+
+private theorem consIso_hom_apply (m : ℕ) (x : Fin (m + 1) → ComplexProjectiveSpace n) :
+    (consIso m).hom.hom x = (Fin.tail x, x 0) := by
+  change Homeomorph.prodComm _ _ ((Fin.consHomeomorph _).symm x) = _
+  rw [Fin.consHomeomorph_symm_apply]
+  rfl
 
 /-- Under the splitting, the classes of the first factor `(CPⁿ)^m` become `p_{j+1}^* c`, and the
 class of the factor `CPⁿ` becomes `p₀^* c`. -/
@@ -144,10 +157,10 @@ private theorem evenAlgEquiv_consIso_fst (m : ℕ) (c : H K n 1) (j : Fin m) :
     TopCat.evenSingularCohomologyAlgEquiv (consIso m) (TopCat.evenSingularCohomologyAlgHom
       (fst (TopCat.of (Fin m → ComplexProjectiveSpace n)) (TopCat.of (ComplexProjectiveSpace n)))
         (piClass c j)) = piClass c j.succ := by
-  rw [TopCat.evenSingularCohomologyAlgEquiv_apply, piClass, piClass, ← AlgHom.comp_apply,
-    ← AlgHom.comp_apply,
-    ← TopCat.evenSingularCohomologyAlgHom_comp, ← TopCat.evenSingularCohomologyAlgHom_comp]
-  exact congrArg (fun f ↦ TopCat.evenSingularCohomologyAlgHom f _) (by ext x; rfl)
+  rw [TopCat.evenSingularCohomologyAlgEquiv_apply, ← AlgHom.comp_apply,
+    ← TopCat.evenSingularCohomologyAlgHom_comp]
+  exact evenSingularCohomologyAlgHom_piClass c (by
+    ext x; simp only [TopCat.hom_comp, ContinuousMap.comp_apply]; rw [consIso_hom_apply]; rfl)
 
 private theorem evenAlgEquiv_consIso_snd (m : ℕ) (c : H K n 1) :
     TopCat.evenSingularCohomologyAlgEquiv (consIso m) (TopCat.evenSingularCohomologyAlgHom
@@ -155,7 +168,8 @@ private theorem evenAlgEquiv_consIso_snd (m : ℕ) (c : H K n 1) :
         (DirectSum.of (fun j ↦ (H K n j : Type)) 1 c)) = piClass c 0 := by
   rw [TopCat.evenSingularCohomologyAlgEquiv_apply, piClass, ← AlgHom.comp_apply,
     ← TopCat.evenSingularCohomologyAlgHom_comp]
-  exact congrArg (fun f ↦ TopCat.evenSingularCohomologyAlgHom f _) (by ext x; rfl)
+  exact congrArg (fun f ↦ TopCat.evenSingularCohomologyAlgHom f _) (by
+    ext x; simp only [TopCat.hom_comp, ContinuousMap.comp_apply]; rw [consIso_hom_apply]; rfl)
 
 /-- Evaluating a polynomial in the variables `X_{j+1}` at the classes of `(CPⁿ)^{m+1}` is
 evaluating it at those of `(CPⁿ)^m`, then pulling back along the first projection and the
@@ -170,27 +184,6 @@ private theorem aeval_piClass_rename_succ (m : ℕ) (c : H K n 1) (p : MvPolynom
   congr 1
   refine MvPolynomial.algHom_ext fun j ↦ ?_
   simp [-TopCat.evenSingularCohomologyAlgEquiv_apply, evenAlgEquiv_consIso_fst]
-
-/-- A polynomial in `m + 1` variables of degree at most `N` in `X₀` is
-`∑_{i ≤ N} (rename Fin.succ qᵢ) X₀ⁱ`, for the coefficients `qᵢ` of its expansion in `X₀`
-(`MvPolynomial.finSuccEquiv`). -/
-private theorem eq_sum_rename_succ_mul_X_zero_pow {m N : ℕ} (p : MvPolynomial (Fin (m + 1)) K)
-    (hp : degreeOf 0 p ≤ N) :
-    p = ∑ i : Fin (N + 1),
-      rename Fin.succ ((finSuccEquiv K m p).coeff i) * X 0 ^ (i : ℕ) := by
-  have hC (q : MvPolynomial (Fin m) K) :
-      finSuccEquiv K m (rename Fin.succ q) = Polynomial.C q := by
-    induction q using MvPolynomial.induction_on with
-    | C r => simp [finSuccEquiv_apply]
-    | add q q' hq hq' => simp [hq, hq']
-    | mul_X q j hq => simp [hq, finSuccEquiv_X_succ]
-  apply (finSuccEquiv K m).injective
-  rw [map_sum, Fin.sum_univ_eq_sum_range (fun i ↦ finSuccEquiv K m
-      (rename Fin.succ ((finSuccEquiv K m p).coeff i) * X 0 ^ i))]
-  conv_lhs => rw [(finSuccEquiv K m p).as_sum_range' (N + 1)
-    (by rw [natDegree_finSuccEquiv]; omega)]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [map_mul, map_pow, hC, finSuccEquiv_X_zero, Polynomial.C_mul_X_pow_eq_monomial]
 
 /-! ### The induction on the number of factors -/
 
@@ -223,15 +216,6 @@ private theorem bijective_aeval_piClass_zero (c : H K n 1) :
       exact (eq_singularCohomologyZeroEval_smul_singularCohomologyZeroOne x₀ (y 0)).symm
     · rw [DirectSum.of_eq_of_ne _ _ _ hd]
       exact (hpos d hd _).symm
-
-/-- A polynomial whose exponents are all at most `N` has coefficients in `X₀` with the same
-property. -/
-private theorem coeff_finSuccEquiv_mem_restrictDegree {m N : ℕ} {p : MvPolynomial (Fin (m + 1)) K}
-    (hp : p ∈ restrictDegree (Fin (m + 1)) K N) (i : ℕ) :
-    (finSuccEquiv K m p).coeff i ∈ restrictDegree (Fin m) K N := by
-  rw [mem_restrictDegree] at hp ⊢
-  intro e he j
-  simpa using hp _ (mem_support_coeff_finSuccEquiv.1 he) j.succ
 
 /-- The three statements for `m` factors: the evaluation at the classes `pᵢ^* c` is onto, it is
 injective on the polynomials with all exponents at most `n`, and the cohomology vanishes in odd

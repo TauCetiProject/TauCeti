@@ -496,6 +496,15 @@ theorem evenSingularCohomologyAlgEquiv_apply (e : X ≅ Y)
     evenSingularCohomologyAlgEquiv e y = evenSingularCohomologyAlgHom e.hom y :=
   (rfl)
 
+/-- The inverse of the isomorphism of even cohomology rings induced by `e : X ≅ Y` is the pullback
+along `e.inv`. -/
+@[simp]
+theorem evenSingularCohomologyAlgEquiv_symm_apply (e : X ≅ Y)
+    (x : ⨁ i, (X.singularCohomology (𝟙_ (ModuleCat.{w} k)) k (𝟙_ (ModuleCat.{w} k)) (2 * i) :
+      Type w)) :
+    (evenSingularCohomologyAlgEquiv e).symm x = evenSingularCohomologyAlgHom e.inv x :=
+  (rfl)
+
 end Naturality
 
 section Pow
