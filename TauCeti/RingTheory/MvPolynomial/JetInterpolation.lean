@@ -77,6 +77,8 @@ when `d + 1 ≤ 2 * card ι` and surjective when `2 * card ι ≤ d + 1`; under 
 * `TauCeti.WellPoised.mono`, `TauCeti.WellPoised.comp_injective`,
   `TauCeti.wellPoised_comp_equiv`: raising the degree and passing to a subfamily or a
   reindexing of the points preserve well-poisedness.
+* `TauCeti.WellPoised.injective`: over a nontrivial commutative semiring, well-poised points are
+  distinct.
 * `TauCeti.wellPoised_of_isEmpty`, `TauCeti.wellPoised_of_subsingleton`,
   `TauCeti.not_wellPoised_zero`: empty configurations are well poised in every degree, singleton
   configurations (in finitely many variables over a commutative ring) are well poised in positive
@@ -355,6 +357,20 @@ theorem WellPoised.comp_injective (hP : WellPoised P d) {e : κ → ι}
   funext k
   rw [LinearMap.funLeft_apply]
   exact he.extend_apply t 0 k
+
+/-- Over a nontrivial commutative semiring, well-poised points are distinct: two equal points
+cannot be given two different values. -/
+theorem WellPoised.injective [Nontrivial R] (hP : WellPoised P d) : Function.Injective P := by
+  classical
+  intro i j hij
+  by_contra hne
+  obtain ⟨f, hf⟩ := hP fun l (_ : Option σ) ↦ if l = i then (1 : R) else 0
+  have hi : eval (P i) (f : MvPolynomial σ R) = 1 := by
+    simpa using congr_fun (congr_fun hf i) none
+  have hj : eval (P j) (f : MvPolynomial σ R) = 0 := by
+    simpa [Ne.symm hne] using congr_fun (congr_fun hf j) none
+  rw [← hij, hi] at hj
+  exact one_ne_zero hj
 
 /-- Well-poisedness does not depend on the indexing of the points. -/
 theorem wellPoised_comp_equiv (e : κ ≃ ι) : WellPoised (P ∘ e) d ↔ WellPoised P d := by
