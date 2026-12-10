@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 public import TauCeti.Analysis.Normed.Field.PartialFraction
 import Mathlib.Analysis.PSeries
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ComplexDeriv
-import Mathlib.NumberTheory.ZetaValues
 import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Analysis.Complex.LocallyUniformLimit

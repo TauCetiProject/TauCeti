@@ -12,10 +12,10 @@ import TauCeti.Analysis.PSeries
 # The alternating series of reciprocal squares
 
 The alternating series `∑_{n ≥ 0} (-1) ^ n / (n + 1) ^ 2` is absolutely summable, and its sum is
-`π ^ 2 / 12`. The proof reindexes Mathlib's `hasSum_zeta_two` to the terms `1 / (n + 1) ^ 2`,
-whose sum is `π ^ 2 / 6`. The odd indices `n` contribute `1 / (n + 1) ^ 2` with `n + 1` even, so
-their sum is one fourth of `π ^ 2 / 6`. The alternating sum is the full sum minus two times the
-sum over odd `n`, which is one half of `π ^ 2 / 6`.
+`π ^ 2 / 12`. The proof starts from `TauCeti.hasSum_one_div_add_one_sq`: the terms
+`1 / (n + 1) ^ 2` have the sum `π ^ 2 / 6`. The odd indices `n` contribute `1 / (n + 1) ^ 2`
+with `n + 1` even, so their sum is one fourth of `π ^ 2 / 6`. The alternating sum is the full
+sum minus two times the sum over odd `n`, which is one half of `π ^ 2 / 6`.
 
 ## Main statements
 

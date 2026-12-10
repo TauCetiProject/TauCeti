@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Diagonal
 import TauCeti.Analysis.PSeries
 import TauCeti.Analysis.PSeries.Shifted
-import Mathlib.NumberTheory.ZetaValues
 
 /-!
 # The diagonal operator `diag(1 / (n + 1))` in the Schatten scale
