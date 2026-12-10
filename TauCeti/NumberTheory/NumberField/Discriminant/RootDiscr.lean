@@ -38,7 +38,8 @@ stronger, but these follow from Minkowski's bound alone.
 
 The trivial lower bound `1 ≤ rd(K)` (`TauCeti.NumberField.one_le_rootDiscr`) holds because
 `d_K` is a nonzero integer. The upper bound `rd(K) ≤ √|d_K|`
-(`TauCeti.NumberField.rootDiscr_le_sqrt_abs_discr`) also holds in degree one, when `d_K = 1`.
+(`TauCeti.NumberField.rootDiscr_le_sqrt_abs_discr`) also holds in degree one, when `d_K = 1`,
+and is an equality in degree two (`TauCeti.NumberField.rootDiscr_eq_sqrt_natAbs_discr`).
 
 ## References
 
@@ -164,6 +165,12 @@ value of its discriminant. -/
 theorem rootDiscr_le_sqrt_natAbs_discr (K : Type*) [Field K] [NumberField K] :
     rootDiscr K ≤ √((discr K).natAbs : ℝ) := by
   simpa [Nat.cast_natAbs, Int.cast_abs] using rootDiscr_le_sqrt_abs_discr K
+
+/-- A number field of degree two has root discriminant `√|d_K|`. -/
+theorem rootDiscr_eq_sqrt_natAbs_discr (K : Type*) [Field K] [NumberField K]
+    (hK : finrank ℚ K = 2) : rootDiscr K = √((discr K).natAbs : ℝ) := by
+  rw [rootDiscr_def, hK, Real.sqrt_eq_rpow, Nat.cast_natAbs, Int.cast_abs]
+  norm_num
 
 /-- A number field of degree `n` whose Minkowski bound `B_n` exceeds `cⁿ` has root discriminant
 greater than `c`. -/
