@@ -252,6 +252,13 @@ theorem cayleyPathSection_self (t : ℝ) :
     rw [cayleyPathSection_apply_eq hS₀ h₀ _ (fun b ↦ (h₀ b).tames) hS₀,
       ContinuousComplexStructure.cayleyPath_self, hS₀ b]
 
+/-- At a point where the target section agrees with `J₀`, the Cayley path section is constant. -/
+theorem cayleyPathSection_apply_of_eq (S : tameComplexStructures IB F n σ) {b : B}
+    (hb : (S : Cₛ^n⟮IB; F →L[ℝ] F, fun b ↦ V b →L[ℝ] V b⟯) b = S₀ b) (t : ℝ) :
+    cayleyPathSection hS₀ h₀ S t b = S₀ b := by
+  rw [cayleyPathSection_apply, ContinuousComplexStructure.cayleyPath_apply_of_eq _ _
+    (by rw [← tameComplexStructures.apply_eq S b, hb, hS₀ b]), hS₀ b]
+
 variable [IsManifold IB ∞ B] [LocallyCompactSpace EB] [ContMDiffVectorBundle ∞ F V IB]
   {ι : Type*}
   (e : ι → Trivialization (F →L[ℝ] F) (π (F →L[ℝ] F) (fun b : B ↦ V b →L[ℝ] V b)))

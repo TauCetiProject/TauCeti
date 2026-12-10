@@ -162,6 +162,8 @@ topology
 * `TauCeti.SmoothMappingTorus.eq_blockSection_iff`,
   `TauCeti.SmoothMappingTorus.blockSection_comp_self`: the characterization of the block section,
   and `S_X² = -1` when `S² = -1`.
+* `TauCeti.SmoothMappingTorus.blockSection_apply_inj`: two block sections agree at a point exactly
+  when their vertical parts do.
 * `TauCeti.SmoothMappingTorus.isClosedEmbedding_blockSection_frameTopology`: for every `n ≤ ∞`,
   `S ↦ S_X` is a closed embedding for the compact derivative topologies of `C^n` sections.
 * `TauCeti.SmoothMappingTorus.continuous_blockContMDiffAlmostComplexStructure_frameTopology_iff`:
@@ -711,6 +713,25 @@ theorem blockSection_comp_self (hS : (S q).comp (S q) = -ContinuousLinearMap.id 
     (blockSection φ S q).comp (blockSection φ S q) = -ContinuousLinearMap.id ℝ _ := by
   rw [blockSection_apply]
   exact blockEndomorphism_comp_self q (S q) hS
+
+/-- **Block sections agree at a point exactly when their vertical parts do.** -/
+theorem blockSection_apply_inj
+    {S' : Cₛ^n⟮𝓘(ℝ).prod (𝓘(ℝ).prod I);
+      (Fin (finrank ℝ E) → ℝ) →L[ℝ] (Fin (finrank ℝ E) → ℝ),
+      fun q : UnitAddCircle × SmoothMappingTorus φ ↦
+        suspensionVerticalSubspace φ q →L[ℝ] suspensionVerticalSubspace φ q⟯} :
+    blockSection φ S q = blockSection φ S' q ↔ S q = S' q := by
+  refine ⟨fun h ↦ ContinuousLinearMap.ext fun v ↦ Subtype.ext ?_,
+    fun h ↦ ContinuousLinearMap.ext fun ξ ↦ ?_⟩
+  · -- On a vertical vector, each block section is its vertical part.
+    have h₁ := blockSection_apply_of_mem S q v.property
+    rw [h, blockSection_apply_of_mem S' q v.property] at h₁
+    exact h₁.symm
+  · -- Both block sections are linear at `q` and agree on `V`, on `∂_s` and on `T`.
+    obtain ⟨v, hv, a, b, rfl⟩ := exists_mem_suspensionVerticalSubspace_eq_add_smul_add_smul q ξ
+    rw [map_add, map_add, map_add, map_add, map_smul, map_smul, map_smul, map_smul]
+    simp only [Manifold.tangentSpaceProdEquiv_symm_apply, blockSection_apply_one_zero,
+      blockSection_apply_zero_timeVectorField, blockSection_apply_of_mem _ q hv, h]
 
 end BlockSection
 
