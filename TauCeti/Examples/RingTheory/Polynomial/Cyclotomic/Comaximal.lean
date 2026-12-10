@@ -28,7 +28,9 @@ namespace TauCeti.Examples
 
 /-! ### Comaximality of `Φ₁` and `Φ₆` -/
 
-example : IsCoprime (cyclotomic 1 ℤ) (cyclotomic 6 ℤ) := by
+/-- `Φ₁` and `Φ₆` are coprime over `ℤ`: the ratio `6` of the orders is not a prime power, so their
+adjacency index is `1`. -/
+theorem isCoprime_cyclotomic_one_six : IsCoprime (cyclotomic 1 ℤ) (cyclotomic 6 ℤ) := by
   refine isCoprime_cyclotomic_of_cycloAdjIndex_eq_one (cycloAdjIndex_eq_one_iff.2 ⟨by decide,
     fun p a hp ha ↦ ⟨by have := Nat.one_le_pow a p hp.pos; lia, fun h ↦ ?_⟩⟩)
   have : IsPrimePow 6 := by
