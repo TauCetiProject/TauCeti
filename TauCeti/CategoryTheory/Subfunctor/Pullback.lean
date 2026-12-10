@@ -19,6 +19,15 @@ pullback squares of inclusions to equalities of subfunctors. This file also defi
 fibre pair functor `CategoryTheory.fiberPairFunctor` of a natural transformation between
 Type-valued functors, its projections `fiberPairFst` and `fiberPairSnd`, and the same-class locus
 `CategoryTheory.Subfunctor.sameClassLocus`.
+
+## Provenance
+
+`CategoryTheory.Subfunctor.sameClassLocus` and
+`CategoryTheory.Subfunctor.sameClassLocus_eq_top_of_mono` are adapted and generalized from
+`grh-lean` (https://github.com/lsernau/grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/Lib/PadicComparison/Duality/GoodPairs.lean` (`New.Variety.sameClassLocus` and
+`New.Variety.isZariskiLocallyTop_sameClassLocus_of_injective`).
 -/
 
 public section
