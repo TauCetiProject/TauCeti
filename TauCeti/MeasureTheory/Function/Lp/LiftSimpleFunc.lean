@@ -43,28 +43,22 @@ variable {𝕜 E W V α : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGr
 
 attribute [local instance] Lp.simpleFunc.module
 
-private theorem apply_choose
-    (h : ∀ g : Lp.simpleFunc E p μ, ∃ w : W, ι w = Φ g ∧ ‖w‖ ≤ ‖(g : Lp E p μ)‖)
-    (g : Lp.simpleFunc E p μ) : ι (h g).choose = Φ g :=
-  (h g).choose_spec.1
-
 /-- The linear map on simple functions chosen by the hypothesis of `liftOfSimpleFunc`. -/
 private def simpleFuncLift
     (h : ∀ g : Lp.simpleFunc E p μ, ∃ w : W, ι w = Φ g ∧ ‖w‖ ≤ ‖(g : Lp E p μ)‖) :
-    Lp.simpleFunc E p μ →ₗ[𝕜] W where
-  toFun g := (h g).choose
-  map_add' g g' := hι <| by
-    rw [map_add, apply_choose, apply_choose, apply_choose]
-    simp
-  map_smul' c g := hι <| by
-    rw [map_smul, apply_choose, apply_choose]
-    simp
+    Lp.simpleFunc E p μ →ₗ[𝕜] W :=
+  (Φ.toLinearMap.comp (Lp.simpleFunc.coeToLp α E 𝕜).toLinearMap).codLift ι.toLinearMap hι
+    fun g ↦ ⟨(h g).choose, (h g).choose_spec.1⟩
 
 private theorem norm_simpleFuncLift_le
     (h : ∀ g : Lp.simpleFunc E p μ, ∃ w : W, ι w = Φ g ∧ ‖w‖ ≤ ‖(g : Lp E p μ)‖)
     (g : Lp.simpleFunc E p μ) :
-    ‖simpleFuncLift Φ ι hι h g‖ ≤ 1 * ‖Lp.simpleFunc.coeToLp α E 𝕜 g‖ :=
-  (one_mul (‖(g : Lp E p μ)‖)).symm ▸ (h g).choose_spec.2
+    ‖simpleFuncLift Φ ι hι h g‖ ≤ 1 * ‖Lp.simpleFunc.coeToLp α E 𝕜 g‖ := by
+  have hg : ι (simpleFuncLift Φ ι hι h g) = ι (h g).choose := by
+    rw [simpleFuncLift]
+    exact (LinearMap.congr_fun (LinearMap.comp_codLift _ _ hι _) g).trans (h g).choose_spec.1.symm
+  rw [one_mul, hι hg]
+  exact (h g).choose_spec.2
 
 variable [CompleteSpace W]
 
@@ -90,10 +84,10 @@ theorem apply_liftOfSimpleFunc [T2Space V] (f : Lp E p μ) :
   refine congrFun ((Lp.simpleFunc.denseRange hp).equalizer
     (ι.comp (Φ.liftOfSimpleFunc ι hι h)).continuous Φ.continuous (funext fun g => ?_)) f
   simp only [Function.comp_apply, coe_comp]
-  rw [← apply_choose Φ ι h g, liftOfSimpleFunc]
-  congr 1
-  exact LinearMap.extendOfNorm_eq (Lp.simpleFunc.denseRange hp) ⟨1, norm_simpleFuncLift_le Φ ι hι h⟩
-    g
+  rw [liftOfSimpleFunc]
+  exact (congrArg ι (LinearMap.extendOfNorm_eq (Lp.simpleFunc.denseRange hp)
+    ⟨1, norm_simpleFuncLift_le Φ ι hι h⟩ g)).trans
+    (LinearMap.congr_fun (LinearMap.comp_codLift _ _ hι _) g)
 
 /-- `liftOfSimpleFunc` does not increase norms. -/
 theorem norm_liftOfSimpleFunc_le (f : Lp E p μ) : ‖Φ.liftOfSimpleFunc ι hι h f‖ ≤ ‖f‖ := by
@@ -103,7 +97,8 @@ theorem norm_liftOfSimpleFunc_le (f : Lp E p μ) : ‖Φ.liftOfSimpleFunc ι hι
 
 /-- `liftOfSimpleFunc` has operator norm at most one. -/
 theorem opNorm_liftOfSimpleFunc_le : ‖Φ.liftOfSimpleFunc ι hι h‖ ≤ 1 :=
-  opNorm_le_bound _ zero_le_one fun f => by simpa using norm_liftOfSimpleFunc_le h hp f
+  LinearMap.opNorm_extendOfNorm_le (Lp.simpleFunc.denseRange hp) zero_le_one
+    (norm_simpleFuncLift_le Φ ι hι h)
 
 /-- `liftOfSimpleFunc` is injective when `Φ` is. -/
 theorem liftOfSimpleFunc_injective [T2Space V] (hΦ : Function.Injective Φ) :

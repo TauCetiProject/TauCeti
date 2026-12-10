@@ -236,8 +236,8 @@ private theorem exists_sumSpaceEmbed_toSum_eq_and_norm_le (hθ : θ ∈ Icc (0 :
   have hA (y : S) : MeasurableSet (A y) := f.measurableSet_fiber _
   have hμA (y : S) : μ (A y) ≠ ∞ := (SimpleFunc.measure_preimage_lt_top_of_memLp hp0 hp_top f
     ((Lp.memLp g).ae_eq hfg) y.val (Finset.mem_filter.1 y.property).2).ne
-  have hd : Pairwise (Function.onFun Disjoint A) := fun y y' hyy' =>
-    Disjoint.preimage f (disjoint_singleton.2 fun h => hyy' (Subtype.ext h))
+  have hd : Pairwise (Function.onFun Disjoint A) :=
+    (pairwise_disjoint_fiber (⇑f)).comp_of_injective Subtype.val_injective
   have ha : p.toReal⁻¹ = (1 - θ) * p₀.toReal⁻¹ + θ * p₁.toReal⁻¹ :=
     inv_toReal_eq_of_inv_eq (one_pos.trans_le Fact.out).ne' (one_pos.trans_le Fact.out).ne' hθ hp
   -- `u = (μ(A y) ^ (1 / p) y)_y` in `[ℓ^{p₀}(X₀), ℓ^{p₁}(X₁)]_θ`, and `T` with `T θ u = f`
