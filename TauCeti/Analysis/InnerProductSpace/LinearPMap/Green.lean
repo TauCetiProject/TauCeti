@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ClosedRange
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Eigenbasis
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.Cutoff
 public import TauCeti.LinearAlgebra.LinearPMap.CommonDomain
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Intertwining
 import TauCeti.Analysis.Normed.Operator.Banach
 
 /-!
@@ -35,7 +36,10 @@ satisfies
 
 for `f ∈ H` and `u ∈ D(A)`. It is self-adjoint and compact, its range is `D(A) ∩ (ker A)ᗮ`, its
 norm is at most `c⁻¹`, and it acts on an eigenvector of `A` with nonzero eigenvalue `μ` as
-multiplication by `μ⁻¹`. If `ker A = H` then `G = 0`.
+multiplication by `μ⁻¹`. If `ker A = H` then `G = 0`. For nonnegative `A` its norm is exactly the
+inverse of the first positive eigenvalue of `A`
+(`LinearPMap.norm_greenOperator_eq_inv_firstPositiveEigenvalue`, in
+`TauCeti.Analysis.InnerProductSpace.LinearPMap.Spectral.FirstPositiveEigenvalue`).
 
 ## Main results
 
@@ -48,11 +52,18 @@ multiplication by `μ⁻¹`. If `ker A = H` then `G = 0`.
   `LinearPMap.commute_greenOperator`: for a strictly positive `A`, with `0 ≤ re ⟪A u, u⟫` and
   `ker A = 0`, the Green operator is a positive injective inverse of `A`, commuting with every
   bounded operator that commutes with `A`.
+* `LinearPMap.Intertwines.comp_greenOperator`: a bounded operator `X : H → K` intertwining two
+  injective operators, `X A ⊆ B X`, intertwines their Green operators, `X A⁻¹ = B⁻¹ X`; the
+  commutation lemma is its case `B = A`.
 * `LinearPMap.inv_smul_greenOperator_le_greenOperator`: if `D(A) ⊆ D(B)` and
   `re ⟪B u, u⟫ ≤ c re ⟪A u, u⟫` on `D(A)`, for a strictly positive `B`, then `c⁻¹ G_A ≤ G_B`. The
   proof applies the variational inequality of `B`
   (`LinearPMap.IsFormalAdjoint.two_mul_re_inner_sub_le`) at `G_B f` and `c⁻¹ G_A f`, that is the
   characterization `re ⟪f, G_B f⟫ = sup (2 re ⟪f, w⟫ - re ⟪B w, w⟫)` of the inverse.
+* `LinearPMap.greenOperator_map_of_intertwines`: a continuous additive map `J`, possibly between
+  spaces over different fields, with `A (J v) = J (T v)` on the domain of a self-adjoint `T`,
+  carries solutions `w ⊥ ker T` of `T w = f - Π f` to `G_A (J f)`. The example is `1 ⊗ ·` from a
+  real operator to a complex one restricting to it.
 * `ContinuousLinearMap.isInvertible_of_ker_domainOperator_eq_bot` and
   `ContinuousLinearMap.greenOperator_domainOperator`: for an injective `ι : D →L H` from a Banach
   space `D` and `T : D →L H`, if the operator `ι x ↦ T x` with domain the range of `ι`
@@ -254,10 +265,7 @@ by `μ⁻¹`. -/
 theorem greenOperator_apply_of_apply_eq_smul (x : A.domain) {μ : ℂ} (hμ : μ ≠ 0)
     (hx : A x = μ • (x : H)) : A.greenOperator hA h x = μ⁻¹ • (x : H) := by
   have := h.hasOrthogonalProjection_ker
-  -- An eigenvector for a nonzero eigenvalue lies in the range, hence is orthogonal to the kernel.
-  have hxK : (x : H) ∈ A.kerᗮ := by
-    rw [← inv_smul_smul₀ hμ (x : H), ← hx]
-    exact Submodule.smul_mem _ _ (hA.isFormalAdjoint.apply_mem_orthogonal_ker x)
+  have hxK := hA.isFormalAdjoint.mem_orthogonal_ker_of_apply_eq_smul x hμ hx
   have hGA := A.greenOperator_apply_apply hA h x
   rw [hx, ContinuousLinearMap.map_smul, (A.ker.starProjection_apply_eq_zero_iff).2 hxK,
     sub_zero] at hGA
@@ -379,18 +387,48 @@ theorem pos_of_apply_eq_smul (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (
     zero_smul])
   rwa [hker, Submodule.mem_bot] at hmem
 
+variable {hA h} in
+/-- **Intertwiners of the Green operators.** If a bounded operator `X : H → K` intertwines two
+injective self-adjoint operators `A` and `B` with compact resolvent, `X A ⊆ B X`, then it
+intertwines their Green operators: `X A⁻¹ = B⁻¹ X`. -/
+theorem Intertwines.comp_greenOperator {K : Type*} [NormedAddCommGroup K]
+    [InnerProductSpace ℂ K] [CompleteSpace K] {B : K →ₗ.[ℂ] K} {hB : IsSelfAdjoint B}
+    {h' : B.HasCompactResolvent} {X : H →L[ℂ] K} (hX : A.Intertwines B X) (hkerA : A.ker = ⊥)
+    (hkerB : B.ker = ⊥) : X ∘L A.greenOperator hA h = B.greenOperator hB h' ∘L X := by
+  ext f
+  -- `X (A (G_A f)) = B (X (G_A f))` and `A (G_A f) = f`, so `G_B (X f) = X (G_A f)`.
+  have happ := hX.apply_eq ⟨_, A.greenOperator_mem_domain hA h f⟩
+  rw [A.apply_greenOperator_of_ker_eq_bot hA h hkerA] at happ
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, happ,
+    B.greenOperator_apply_apply_of_ker_eq_bot hB h' hkerB]
+
+/-- **Green operators along an intertwining map.** Let `T` be a self-adjoint operator on a Hilbert
+space `E` over `𝕜`, and `J : E → H` a continuous additive map sending the domain of `T` into that of
+`A`, with `A (J v) = J (T v)`. If `w ∈ D(T)` is orthogonal to `ker T` and solves `T w = f` up to an
+element of `ker T`, then `G_A (J f) = J w`. Since `T w ⊥ ker T`, the condition on `w` says that
+`T w = f - Π f`, where `Π` is the orthogonal projection onto `ker T`. -/
+theorem greenOperator_map_of_intertwines {𝕜 E 𝓕 : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [CompleteSpace E] [FunLike 𝓕 E H] [AddMonoidHomClass 𝓕 E H]
+    [ContinuousMapClass 𝓕 E H] {T : E →ₗ.[𝕜] E} (hT : IsSelfAdjoint T) {J : 𝓕}
+    (hJ : ∀ v : T.domain, ∃ h : J v ∈ A.domain, A ⟨J v, h⟩ = J (T v)) {f : E} (w : T.domain)
+    (hw : (w : E) ∈ T.kerᗮ) (hf : f - T w ∈ T.ker) :
+    A.greenOperator hA h (J f) = J w := by
+  have := h.hasOrthogonalProjection_ker
+  obtain ⟨hwd, hAw⟩ := hJ w
+  refine greenOperator_eq_of_apply_eq hA h (u := ⟨J w, hwd⟩)
+    (hT.map_mem_orthogonal_ker_of_intertwines hA.isFormalAdjoint (map_continuous J) hJ hw) ?_
+  -- The projection of `J f` onto `ker A` is `J (f - T w)`, since `T w` is orthogonal to `ker T`.
+  rw [hT.starProjection_ker_map_eq_of_intertwines hA.isFormalAdjoint hJ hf
+    (by rw [sub_sub_cancel]; exact hT.isFormalAdjoint.apply_mem_orthogonal_ker w), hAw,
+    _root_.map_sub, sub_sub_cancel]
+
 /-- A bounded operator commuting with a strictly positive operator `A` commutes with its Green
 operator. -/
 theorem commute_greenOperator {U : H →L[ℂ] H} (hUdom : ∀ u ∈ A.domain, U u ∈ A.domain)
     (hUA : ∀ u : A.domain, A ⟨U u, hUdom u u.property⟩ = U (A u)) (hker : A.ker = ⊥) :
-    Commute (A.greenOperator hA h) U := by
-  refine ContinuousLinearMap.ext fun f ↦ ?_
-  simp only [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply]
-  -- Both `G (U f)` and `U (G f)` solve `A v = U f`.
-  set u : A.domain := ⟨A.greenOperator hA h f, A.greenOperator_mem_domain hA h f⟩
-  have h1 := A.greenOperator_apply_apply_of_ker_eq_bot hA h hker ⟨U u, hUdom u u.property⟩
-  rw [hUA, A.apply_greenOperator_of_ker_eq_bot hA h hker] at h1
-  exact h1
+    Commute (A.greenOperator hA h) U :=
+  (Intertwines.comp_greenOperator ⟨fun u ↦ hUdom u u.property, fun u ↦ (hUA u).symm⟩
+    hker hker).symm
 
 /-- **Comparison of Green operators.** Let `A` and `B` be self-adjoint operators with compact
 resolvent, `B` with nonnegative quadratic form and trivial kernel, such that `D(A) ⊆ D(B)` and

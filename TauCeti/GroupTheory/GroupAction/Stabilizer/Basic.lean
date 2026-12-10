@@ -72,6 +72,8 @@ normality of it is equivalent to freeness of the action of the image.
 * `MonoidHom.stabilizerMap`: restriction of a compatible homomorphism to point stabilizers,
   with `MonoidHom.stabilizerMap_surjective` and `MonoidHom.ker_stabilizerMap` describing its
   surjectivity and kernel.
+* `Subgroup.eq_top_of_stabilizer_le`: a subgroup that contains the stabilizer of a point and
+  moves that point to every point of its orbit is the whole group.
 
 * `TauCeti.stabilizer_smul_eq_conj_smul`: the stabilizer of a translated point `g • a` is the
   pointwise conjugate `MulAut.conj g • MulAction.stabilizer G a`.
@@ -79,6 +81,8 @@ normality of it is equivalent to freeness of the action of the image.
   `stabilizer G (g • a)`, with `MulAction.mem_normalizer_stabilizer_iff` and
   `MulAction.normalizer_stabilizer_eq_self_iff` characterizing the normalizer and self-normalizing
   property of `stabilizer G a` pointwise along the orbit of `a`.
+* `MulAction.stabilizer_smul_eq_iff_mem_normalizer`: if the stabilizer of `a` is `K`, the
+  stabilizer of `g • a` is `K` exactly when `g` normalizes `K`.
 * `TauCeti.conj_smul_eq_conj_smul_of_smul_eq`: if the stabilizer of `a` normalizes `T`, then the
   conjugate `g T g⁻¹` depends only on `g • a`.
 * `TauCeti.mem_stabilizer_set_iff_mapsTo`: an element stabilizes a set if and only if it and its
@@ -171,6 +175,18 @@ theorem finite_stabilizer_of_le {G X : Type*} [Group G] [MulAction G X]
     apply Subtype.ext
     apply Subtype.ext
     exact congrArg (fun y : stabilizer Γ x => (y.val : Γ).val) hab)
+
+/-- A subgroup that contains the stabilizer of a point and moves that point to every point of its
+orbit is the whole group. -/
+@[to_additive /-- An additive subgroup that contains the stabilizer of a point and moves that
+point to every point of its orbit is the whole group. -/]
+theorem eq_top_of_stabilizer_le {G X : Type*} [Group G] [MulAction G X] {H : Subgroup G}
+    {x : X} (hH : stabilizer G x ≤ H) (h : ∀ g : G, ∃ k ∈ H, k • x = g • x) : H = ⊤ := by
+  refine (eq_top_iff' H).mpr fun g ↦ ?_
+  obtain ⟨k, hk, hkg⟩ := h g
+  have hfix : k⁻¹ * g ∈ stabilizer G x := by
+    rw [mem_stabilizer_iff, mul_smul, ← hkg, inv_smul_smul]
+  simpa using H.mul_mem hk (hH hfix)
 
 end Subgroup
 
@@ -315,6 +331,14 @@ theorem mem_normalizer_stabilizer_iff (a : α) (g : G) :
     g ∈ Subgroup.normalizer (stabilizer G a : Set G) ↔ stabilizer G (g • a) = stabilizer G a := by
   rw [Subgroup.mem_normalizer_iff_map_conj_eq, ← MulEquiv.toMonoidHom_eq_coe,
     ← stabilizer_smul_eq_stabilizer_map_conj]
+
+/-- **Translates of a point with stabilizer `K`.** If the stabilizer of `a` is `K`, then the
+stabilizer of `g • a` is `K` exactly when `g` normalizes `K`. -/
+theorem stabilizer_smul_eq_iff_mem_normalizer {K : Subgroup G} {a : α}
+    (ha : stabilizer G a = K) {g : G} :
+    stabilizer G (g • a) = K ↔ g ∈ Subgroup.normalizer (K : Set G) := by
+  rw [stabilizer_smul_eq_stabilizer_map_conj, ha, Subgroup.mem_normalizer_iff_map_conj_eq,
+    MulEquiv.toMonoidHom_eq_coe]
 
 /-- A point stabilizer `stabilizer G a` is self-normalizing if and only if no translate `g • a`
 distinct from `a` has the same stabilizer as `a`. -/

@@ -165,10 +165,10 @@ theorem mvfderiv_metricTrace_variation {cov : CovariantDerivative I E (TangentSp
       ((((g.contMDiff_variation p u y).mdifferentiableAt (by simp)).clm_bundle_apply
         hσ).clm_bundle_apply hτ)) e w
 
-section LeviCivita
+section ConnectionTrace
 
-variable (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
-  (hcov : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (cov s))
+variable (hc : MDifferentiableAt 𝓘(ℝ) IP c t)
+  (hcov : ∀ᶠ s in 𝓝 t, (g.metric (c s)).IsLeviCivitaConnection (cov s))
   (hg : ∀ y (u v : TangentSpace I y), g (c t, y) u v = inner ℝ u v)
 include hc hcov hg
 
@@ -188,10 +188,12 @@ theorem metricTrace_deriv_difference_eq_rieszDual_divergenceBilinearTensor_sub_m
   rw [LinearMap.BilinMap.metricTrace_eq_sum _ e, sum_inner, inner_sub_left, inner_rieszDual,
     mgradient_smul, Pi.smul_apply, real_inner_smul_left, inner_mgradient,
     g.mvfderiv_metricTrace_variation
-      (g.isLeviCivitaConnection_of_apply_eq_inner (hcov t) hg).isMetricCompatible _ _ y e w,
+      (g.isLeviCivitaConnection_of_apply_eq_inner hcov.self_of_nhds hg).isMetricCompatible
+      _ _ y e w,
     (cov t).divergenceBilinearTensor_apply_eq_sum _ e, Finset.mul_sum, ← Finset.sum_sub_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have h := g.two_mul_apply_deriv_difference_eq_derivBilinearTensor hc hcov y (e i) (e i) w
+  have h := g.two_mul_apply_deriv_difference_eq_derivBilinearTensor
+    hc hcov y (e i) (e i) w
   rw [hg] at h
   rw [ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply]
   linarith
@@ -211,10 +213,11 @@ theorem trace_deriv_difference_eq_mvfderiv (y : M) (u : TangentSpace I y) :
     ((g.contMDiff_metricTrace_variation (c t) (mfderiv 𝓘(ℝ) IP c t 1) y).mdifferentiableAt
       (by simp)) (2⁻¹ : ℝ))).symm
   rw [LinearMap.trace_eq_sum_inner _ e, smul_apply, g.mvfderiv_metricTrace_variation
-    (g.isLeviCivitaConnection_of_apply_eq_inner (hcov t) hg).isMetricCompatible _ _ y e u,
+    (g.isLeviCivitaConnection_of_apply_eq_inner hcov.self_of_nhds hg).isMetricCompatible _ _ y e u,
     smul_eq_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  have h := g.two_mul_apply_deriv_difference_eq_derivBilinearTensor hc hcov y u (e i) (e i)
+  have h := g.two_mul_apply_deriv_difference_eq_derivBilinearTensor
+    hc hcov y u (e i) (e i)
   have hs := congrArg (fun L ↦ L (e i)) ((cov t).derivBilinearTensor_apply_comm
     (g.variation_apply_comm (c t) (mfderiv 𝓘(ℝ) IP c t 1)) (x := y) u (e i))
   rw [hg, real_inner_comm] at h
@@ -237,10 +240,11 @@ private theorem sum_palatini_deriv_difference (x : M) {ι : Type*} [Fintype ι]
   set τ : M → ℝ := fun y ↦ LinearMap.BilinMap.metricTrace
     (ContinuousLinearMap.toLinearMap₁₂ (g.variation (c t) (mfderiv 𝓘(ℝ) IP c t 1) y))
   have hτ : ContMDiff I 𝓘(ℝ) 2 τ := (g.contMDiff_metricTrace_variation _ _).of_le (by simp)
-  have hLC := g.isLeviCivitaConnection_of_apply_eq_inner (hcov t) hg
+  have hLC := g.isLeviCivitaConnection_of_apply_eq_inner hcov.self_of_nhds hg
   have hC : MDiffAt (fun y ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] E)
       (E := fun y ↦ TangentSpace I y →L[ℝ] TangentSpace I y →L[ℝ] TangentSpace I y) y (C y)) x :=
-    (g.contMDiff_deriv_difference_of_isLeviCivitaConnection hc hcov x).mdifferentiableAt (by simp)
+    (g.contMDiff_deriv_difference_of_isLeviCivitaConnection
+      hc hcov x).mdifferentiableAt (by simp)
   have hτ' : ContMDiffAt I 𝓘(ℝ) 2 ((2⁻¹ : ℝ) • τ) x := contMDiffAt_const.mul (hτ x)
   have hX : (fun y ↦ rieszDual y
       ((cov t).divergenceBilinearTensor (g.variation (c t) (mfderiv 𝓘(ℝ) IP c t 1)) y)) =
@@ -251,12 +255,22 @@ private theorem sum_palatini_deriv_difference (x : M) {ι : Type*} [Fintype ι]
     funext y
     rw [Pi.add_apply, hmt y, sub_add_cancel]
   rw [hLC.isMetricCompatible.sum_palatini_eq_divergence_sub_laplaceBeltrami
-    (fun _ hU z ↦ congr($(g.apply_eq_leviCivitaConnection_of_apply_eq_inner (hcov t) hg hU) z))
+    (fun _ hU z ↦
+      congr($(g.apply_eq_leviCivitaConnection_of_apply_eq_inner hcov.self_of_nhds hg hU) z))
     hC hτ'
     (.of_forall (g.trace_deriv_difference_eq_mvfderiv hc hcov hg)) e, hX,
     divergence_add I _ _ x hC.metricTrace (mdifferentiableAt_mgradient hτ'),
     ← laplaceBeltrami_def, laplaceBeltrami_smul I _ hτ]
   ring
+
+end ConnectionTrace
+
+section LeviCivita
+
+variable (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
+  (hcov : ∀ s, (g.metric (c s)).IsLeviCivitaConnection (cov s))
+  (hg : ∀ y (u v : TangentSpace I y), g (c t, y) u v = inner ℝ u v)
+include hc hcov hg
 
 variable [∀ s, CovariantDerivative.ContMDiffCovariantDerivative (cov s) ∞]
 
@@ -278,7 +292,8 @@ private theorem traceCLM_inverse_comp_eq (x : M) {K : E →L[ℝ] E →L[ℝ] �
     CovariantDerivative.divergenceBilinearTensor_congr _ _ fun _ hY ↦
       (g.apply_eq_leviCivitaConnection_of_apply_eq_inner (hcov t) hg hY).symm
   simp only [hdiv]
-  rw [← g.sum_palatini_deriv_difference hc hcov hg x e]
+  rw [← g.sum_palatini_deriv_difference (hc.mdifferentiableAt (by norm_num))
+    (Eventually.of_forall hcov) hg x e]
   calc
     -- The tangent fibre and model give the same fixed-space contraction.
     _ = traceCLM ℝ (TangentSpace I x) ((g.metric (c t) x).inverse ∘L Kx) := rfl
