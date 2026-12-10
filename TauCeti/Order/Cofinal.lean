@@ -23,8 +23,8 @@ its downward closure is dense.
 
 * `IsCoinitial.univ`: the whole preorder is coinitial in itself.
 * `isCoinitial_setOf_le_and_le_or_not_compatible`: the pair test of `p` and `q` is coinitial.
-* `isCoinitial_lowerClosure_iff`, `isCoinitialFor_lowerClosure_iff`: coinitiality of a downward
-  closure, that is, predensity.
+* `TauCeti.isCoinitial_lowerClosure_iff`, `TauCeti.isCoinitialFor_lowerClosure_iff`: coinitiality
+  of a downward closure, that is, predensity.
 -/
 
 public section
@@ -52,9 +52,11 @@ theorem isCoinitial_setOf_le_and_le_or_not_compatible (p q : α) :
     · exact ⟨s, .inr (.inr hq), hst⟩
   · exact ⟨t, .inr (.inl hp), le_rfl⟩
 
+namespace TauCeti
+
 /-- The downward closure of a set `t` is coinitial for the set `s`, every element of `s` lying
 above a member of the downward closure, exactly when every element of `s` has a common lower bound
-with a member of `t`. In forcing, `t` is then *predense below `s`*. -/
+with a member of `t`. In forcing, for `s = Iic p` this says that `t` is *predense below `p`*. -/
 theorem isCoinitialFor_lowerClosure_iff {s t : Set α} :
     IsCoinitialFor s (lowerClosure t) ↔ ∀ q ∈ s, ∃ a ∈ t, ∃ r, r ≤ q ∧ r ≤ a := by
   simp only [IsCoinitialFor, SetLike.mem_coe, mem_lowerClosure]
@@ -69,3 +71,5 @@ theorem isCoinitial_lowerClosure_iff {t : Set α} :
     IsCoinitial (lowerClosure t : Set α) ↔ ∀ q, ∃ a ∈ t, ∃ r, r ≤ q ∧ r ≤ a := by
   simpa only [IsCoinitial, IsCoinitialFor, mem_univ, forall_const] using
     isCoinitialFor_lowerClosure_iff (s := univ) (t := t)
+
+end TauCeti

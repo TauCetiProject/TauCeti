@@ -19,7 +19,7 @@ Let `P` be a preorder of forcing conditions, smaller conditions being stronger. 
 set of pairwise incompatible conditions, that is, an antichain for the compatibility relation in
 the sense of Mathlib's `IsAntichain`. A set `A` of conditions is *predense* when every condition is
 compatible with a member of `A`, equivalently when the downward closure of `A` is dense
-(`isCoinitial_lowerClosure_iff`).
+(`TauCeti.isCoinitial_lowerClosure_iff`).
 
 This file proves the combinatorial facts relating antichains, predense sets and dense sets, and
 the resulting equivalence between genericity for dense sets and genericity for maximal antichains:
@@ -32,10 +32,9 @@ the resulting equivalence between genericity for dense sets and genericity for m
   `p` which is predense below `p`;
 * a filter meets an antichain in at most one condition, so a filter generic for an antichain meets
   it in exactly one;
-* if every test of a family `𝒟` contains a test of a family `𝒜`, and the downward closure of each
-  test of `𝒜` belongs to `𝒟`, then a filter is generic for `𝒟` exactly when it is generic for
-  `𝒜`. In particular a filter meets every dense set exactly when it meets every maximal antichain,
-  and exactly when it meets every dense lower set.
+* a filter meets every dense set exactly when it meets every maximal antichain, and exactly when
+  it meets every dense lower set, by the transport of genericity
+  `Order.PFilter.isGeneric_iff_of_forall_exists_subset_lowerClosure`.
 
 Predense sets need not be dense: on the natural numbers with their usual order every condition is
 compatible with `1`, but `{1}` is not dense. So genericity for dense tests reaches a maximal
@@ -52,11 +51,9 @@ antichain through its downward closure, which is dense, rather than through the 
   contains an antichain of conditions below `p` which is predense below `p`.
 * `Order.PFilter.inter_subsingleton_of_isAntichain`, `Order.PFilter.IsGeneric.existsUnique_mem`:
   a filter meets an antichain at most once, and a generic one exactly once.
-* `Order.PFilter.isGeneric_iff_of_forall_exists_subset`: genericity for dense tests and for
-  antichain tests agree when the families contain the required refinements and downward closures.
-* `Order.PFilter.isGeneric_setOf_isMaxAntichain_iff`,
-  `Order.PFilter.isGeneric_setOf_isMaxAntichain_iff_isLowerSet`: meeting every maximal antichain,
-  every dense set and every dense lower set are equivalent.
+* `Order.PFilter.isGeneric_setOf_isMaxAntichain_iff_isCoinitial`,
+  `Order.PFilter.isGeneric_setOf_isMaxAntichain_iff_isCoinitial_and_isLowerSet`: meeting every
+  maximal antichain, every dense set and every dense lower set are equivalent.
 
 ## References
 
@@ -112,9 +109,9 @@ theorem isMaxAntichain_iff :
     obtain ⟨a, ha, r, hrx, hra⟩ := hd x
     exact ht.eq hx (hAt ha) ⟨r, hrx, hra⟩ ▸ ha
 
-/-- Every set `D` of conditions dense below each condition of `s` contains an antichain of
-conditions below members of `s`, such that every condition of `s` is compatible with a member of
-the antichain. -/
+/-- Every set `D` of conditions such that each condition of `s` lies above a member of `D` contains
+an antichain of conditions below members of `s`, such that every condition of `s` is compatible
+with a member of the antichain. -/
 theorem exists_isAntichain_subset_inter_lowerClosure {s : Set P} (hD : IsCoinitialFor s D) :
     ∃ A ⊆ D ∩ lowerClosure s, IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) A ∧
       ∀ q ∈ s, ∃ a ∈ A, ∃ r, r ≤ q ∧ r ≤ a := by
@@ -151,11 +148,11 @@ end TauCeti.Forcing
 theorem IsMaxAntichain.isCoinitial_lowerClosure
     (h : IsMaxAntichain (fun p q : P ↦ ∃ r, r ≤ p ∧ r ≤ q) A) :
     IsCoinitial (lowerClosure A : Set P) :=
-  isCoinitial_lowerClosure_iff.2 (TauCeti.Forcing.isMaxAntichain_iff.1 h).2
+  TauCeti.isCoinitial_lowerClosure_iff.2 (TauCeti.Forcing.isMaxAntichain_iff.1 h).2
 
 namespace Order.PFilter
 
-variable {G : PFilter P} {𝒜 𝒟 : Set (Set P)}
+variable {G : PFilter P} {𝒟 : Set (Set P)}
 
 /-! ### Filters meeting antichains -/
 
@@ -175,38 +172,24 @@ theorem IsGeneric.existsUnique_mem (hG : G.IsGeneric 𝒟) (hA𝒟 : A ∈ 𝒟)
 
 /-! ### Dense tests and antichain tests -/
 
-/-- **Dense tests and antichain tests.** Suppose that every test of the family `𝒟` contains a test
-of the family `𝒜`, and that the downward closure of every test of `𝒜` is a test of `𝒟`. Then a
-filter is generic for `𝒟` exactly when it is generic for `𝒜`.
-
-For `𝒟` a family of dense sets and `𝒜` a family of maximal antichains, the hypotheses say that `𝒜`
-contains a maximal antichain refinement of each test of `𝒟` and that `𝒟` contains the dense
-downward closure of each test of `𝒜`; `Order.PFilter.isGeneric_setOf_isMaxAntichain_iff` is the
-case of all dense sets and all maximal antichains. -/
-theorem isGeneric_iff_of_forall_exists_subset (h𝒟 : ∀ D ∈ 𝒟, ∃ A ∈ 𝒜, A ⊆ D)
-    (h𝒜 : ∀ A ∈ 𝒜, (lowerClosure A : Set P) ∈ 𝒟) : G.IsGeneric 𝒟 ↔ G.IsGeneric 𝒜 :=
-  ⟨fun h ↦ h.of_forall_exists_subset_lowerClosure fun A hA ↦ ⟨_, h𝒜 A hA, subset_rfl⟩,
-    fun h ↦ h.of_forall_exists_subset_lowerClosure fun D hD ↦
-      (h𝒟 D hD).imp fun _ hA ↦ ⟨hA.1, hA.2.trans subset_lowerClosure⟩⟩
-
 /-- **Genericity through maximal antichains.** A filter of conditions meets every maximal antichain
 exactly when it meets every dense set. -/
-theorem isGeneric_setOf_isMaxAntichain_iff :
+theorem isGeneric_setOf_isMaxAntichain_iff_isCoinitial :
     G.IsGeneric {A | IsMaxAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) A} ↔
       G.IsGeneric {D | IsCoinitial D} :=
-  (isGeneric_iff_of_forall_exists_subset (𝒟 := {D | IsCoinitial D})
-    (𝒜 := {A | IsMaxAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) A})
-    (fun _ hD ↦ (TauCeti.Forcing.exists_isMaxAntichain_subset hD).imp fun _ h ↦ ⟨h.2, h.1⟩)
-    fun _ hA ↦ hA.isCoinitial_lowerClosure).symm
+  isGeneric_iff_of_forall_exists_subset_lowerClosure
+    (fun _ hA ↦ ⟨_, hA.isCoinitial_lowerClosure, subset_rfl⟩)
+    fun _ hD ↦ (TauCeti.Forcing.exists_isMaxAntichain_subset hD).imp fun _ h ↦
+      ⟨h.2, h.1.trans subset_lowerClosure⟩
 
 /-- A filter of conditions meets every maximal antichain exactly when it meets every dense lower
 set. -/
-theorem isGeneric_setOf_isMaxAntichain_iff_isLowerSet :
+theorem isGeneric_setOf_isMaxAntichain_iff_isCoinitial_and_isLowerSet :
     G.IsGeneric {A | IsMaxAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) A} ↔
       G.IsGeneric {D | IsCoinitial D ∧ IsLowerSet D} :=
-  (isGeneric_iff_of_forall_exists_subset (𝒟 := {D | IsCoinitial D ∧ IsLowerSet D})
-    (𝒜 := {A | IsMaxAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) A})
-    (fun _ hD ↦ (TauCeti.Forcing.exists_isMaxAntichain_subset hD.1).imp fun _ h ↦ ⟨h.2, h.1⟩)
-    fun _ hA ↦ ⟨hA.isCoinitial_lowerClosure, (lowerClosure _).lower⟩).symm
+  isGeneric_iff_of_forall_exists_subset_lowerClosure
+    (fun _ hA ↦ ⟨_, ⟨hA.isCoinitial_lowerClosure, (lowerClosure _).lower⟩, subset_rfl⟩)
+    fun _ hD ↦ (TauCeti.Forcing.exists_isMaxAntichain_subset hD.1).imp fun _ h ↦
+      ⟨h.2, h.1.trans subset_lowerClosure⟩
 
 end Order.PFilter
