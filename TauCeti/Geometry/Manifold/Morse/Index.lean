@@ -222,6 +222,16 @@ theorem manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
   exact TauCeti.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
     (((isManifoldNondegenerateCriticalPoint_iff I).mp h).hessianQuadraticForm_nondegenerate)
 
+/-- At two nondegenerate critical points, the sums of the Morse indices of a function and its
+negation agree, which turns index inequalities for `-f` into reversed ones for `f`. -/
+theorem manifoldMorseIndex_neg_add_manifoldMorseIndex_eq {y : M}
+    (hx : IsManifoldNondegenerateCriticalPoint I f x)
+    (hy : IsManifoldNondegenerateCriticalPoint I f y) :
+    manifoldMorseIndex I (-f) x + manifoldMorseIndex I f x =
+      manifoldMorseIndex I (-f) y + manifoldMorseIndex I f y := by
+  rw [hx.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank,
+    hy.manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank]
+
 /-- If the Morse index of `f` drops by one from a nondegenerate critical point `x` to another one
 `y`, then the Morse index of `-f` rises by one from `x` to `y`. -/
 theorem manifoldMorseIndex_neg_eq_add_one_of_eq_add_one {y : M}

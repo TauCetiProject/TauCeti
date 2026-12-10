@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Defect
 public import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.RoundProjection
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
+public import TauCeti.Analysis.CStarAlgebra.Matrix.Trace.Basic
 import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.InvSqrt
 import TauCeti.Analysis.Normed.Ring.Basic
@@ -35,6 +36,11 @@ Renormalizing the compression gives a completely positive map that is unital ont
 Since `‖φ(1) - Q‖ ≤ 2δ`, `Q` is nonzero as soon as `‖φ(1)‖ > 2δ`
 (`TauCeti.roundProjection_ne_zero`).
 
+Identifying the corner `Q M_k Q` with `M_r`, `r = rank Q`, the trace of `ψ` is recovered as soon
+as `tr_k φ(1)` is close to `1`: then `tr_k Q` is close to `1`, so `1 - Q` is small in the normalized
+2-norm, `tr_k(Qφ(a)Q)` is close to `tr_k φ(a)`, and `tr_k` restricts to `(tr_k Q) tr_r` on the
+corner (`CStarMatrix.normalizedTrace_map_eq_mul`).
+
 ## Main declarations
 
 * `CompletelyPositiveMap.norm_mul_map_sq_le`, `CompletelyPositiveMap.norm_map_mul_sq_le`:
@@ -49,6 +55,9 @@ Since `‖φ(1) - Q‖ ≤ 2δ`, `Q` is nonzero as soon as `‖φ(1)‖ > 2δ`
   `5δ` closeness and the `17δ` product estimate.
 * `CompletelyPositiveMap.exists_unital_compress`: the corresponding unital map to
   `M_{rank Q}(ℂ)` with the same estimates.
+* `CompletelyPositiveMap.exists_unital_normalizedTrace_sub_le`: if moreover
+  `|tr_k φ(1) - 1| ≤ η`, the unital map `ψ` into `M_r` recovers the normalized trace of `φ`,
+  `|tr_r ψ(a) - tr_k φ(a)| ≤ (η + 7δ + (η + 2δ)^{1/2})‖a‖`.
 
 ## References
 
@@ -277,5 +286,82 @@ theorem exists_unital_compress [DecidableEq n] {δ : ℝ} (hδ : ‖φ 1 - φ 1 
   · rw [← NonUnitalStarAlgHom.norm_map ι hι (ψ (a * b) - ψ a * ψ b),
       map_sub ι, map_mul ι, hψ, hψ, hψ]
     exact hdefect a b
+
+omit hφ in
+/-- Comparison of normalized traces through a corner embedding `ι : M_r → M_k` with `ι(1) = Q`:
+if `|1 - tr_k Q| ≤ κ` and `ι(x)` is within `c` of `QyQ`, then `tr_r x` is within
+`κ|tr_r x| + c + κ^{1/2}‖y‖` of `tr_k y`. -/
+private theorem norm_normalizedTrace_sub_le_of_corner {r : ℕ}
+    {Q : CStarMatrix n n ℂ} (hQ : IsStarProjection Q)
+    (ι : CStarMatrix (Fin r) (Fin r) ℂ →⋆ₙₐ[ℂ] CStarMatrix n n ℂ) (hι1 : ι 1 = Q) {κ c : ℝ}
+    (hκ : ‖1 - normalizedTrace Q‖ ≤ κ) {x : CStarMatrix (Fin r) (Fin r) ℂ}
+    {y : CStarMatrix n n ℂ} (hx : ‖ι x - Q * y * Q‖ ≤ c) :
+    ‖normalizedTrace x - normalizedTrace y‖ ≤ κ * ‖normalizedTrace x‖ + c + √κ * ‖y‖ := by
+  classical
+  -- `‖1 - Q‖₂² = re tr_k(1 - Q) ≤ κ`, as `1 - Q` is a projection
+  have h2 : normalizedTwoNorm (1 - Q) ≤ √κ := by
+    refine Real.le_sqrt_of_sq_le ?_
+    have hP := hQ.one_sub
+    rw [normalizedTwoNorm_sq, hP.isSelfAdjoint.star_eq, hP.isIdempotentElem.eq]
+    rcases isEmpty_or_nonempty n with hn | hn
+    · rw [normalizedTrace_of_isEmpty, Complex.zero_re]
+      exact (norm_nonneg _).trans hκ
+    · rw [map_sub, normalizedTrace_one]
+      exact (Complex.re_le_norm _).trans hκ
+  -- the corner embedding scales the trace by `tr_k Q`, and `tr_k(QyQ) = tr_k(Qy)`
+  have hQyQ : normalizedTrace (Q * y * Q) = normalizedTrace (Q * y) := by
+    rw [normalizedTrace_mul_comm, ← mul_assoc, hQ.isIdempotentElem.eq]
+  have hcl_eq : normalizedTrace Q * normalizedTrace x - normalizedTrace (Q * y) =
+      normalizedTrace (ι x - Q * y * Q) := by
+    rw [map_sub, normalizedTrace_map_eq_mul ι x, hι1, hQyQ]
+  have hcl : ‖normalizedTrace Q * normalizedTrace x - normalizedTrace (Q * y)‖ ≤ c := by
+    rw [hcl_eq]
+    exact (norm_normalizedTrace_le_norm _).trans hx
+  have hrest_eq : normalizedTrace (Q * y) - normalizedTrace y =
+      -normalizedTrace ((1 - Q) * y) := by
+    simp [sub_mul]
+  have hrest : ‖normalizedTrace (Q * y) - normalizedTrace y‖ ≤ √κ * ‖y‖ := by
+    rw [hrest_eq, norm_neg]
+    exact (norm_normalizedTrace_le_normalizedTwoNorm _).trans <|
+      (normalizedTwoNorm_mul_le_normalizedTwoNorm_mul_norm _ _).trans <|
+        mul_le_mul_of_nonneg_right h2 (norm_nonneg _)
+  have he : normalizedTrace x - normalizedTrace y = (1 - normalizedTrace Q) * normalizedTrace x +
+      (normalizedTrace Q * normalizedTrace x - normalizedTrace (Q * y)) +
+      (normalizedTrace (Q * y) - normalizedTrace y) := by ring
+  rw [he]
+  refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add ?_ hcl)) hrest)
+  exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right hκ (norm_nonneg _))
+
+/-- **Trace recovery of the norm unitalization.** Let `φ : A → M_k` be a completely positive
+contraction on a unital C⋆-algebra with `‖φ(1) - φ(1)²‖ ≤ δ ≤ 1/8` and `|tr_k φ(1) - 1| ≤ η`. Then
+there is a unital completely positive `ψ : A → M_r` with
+`|tr_r ψ(a) - tr_k φ(a)| ≤ (η + 7δ + (η + 2δ)^{1/2})‖a‖` and
+`‖ψ(ab) - ψ(a)ψ(b)‖ ≤ ‖φ(ab) - φ(a)φ(b)‖ + 17δ‖a‖‖b‖`. -/
+theorem exists_unital_normalizedTrace_sub_le [DecidableEq n] {δ η : ℝ}
+    (hδ : ‖φ 1 - φ 1 ^ 2‖ ≤ δ) (hδ8 : δ ≤ 1 / 8) (hη : ‖normalizedTrace (φ 1) - 1‖ ≤ η) :
+    ∃ (r : ℕ) (ψ : A →CP CStarMatrix (Fin r) (Fin r) ℂ), ψ 1 = 1 ∧
+      (∀ a, ‖normalizedTrace (ψ a) - normalizedTrace (φ a)‖ ≤ (η + 7 * δ + √(η + 2 * δ)) * ‖a‖) ∧
+      ∀ a b, ‖ψ (a * b) - ψ a * ψ b‖ ≤ ‖φ (a * b) - φ a * φ b‖ + 17 * δ * ‖a‖ * ‖b‖ := by
+  obtain ⟨ι, ψ, -, hι1, hψ1, -, hclose, hdefect⟩ := exists_unital_compress hφ hδ hδ8
+  refine ⟨_, ψ, hψ1, fun a ↦ ?_, hdefect⟩
+  have hδ0 : 0 ≤ δ := (norm_nonneg _).trans hδ
+  have hψa : ‖normalizedTrace (ψ a)‖ ≤ ‖a‖ := (norm_normalizedTrace_le_norm _).trans
+    (CompletelyPositiveMapClass.norm_map_le_of_map_one ψ hψ1 a)
+  have hφQ : ‖φ 1 - roundProjection (φ 1)‖ ≤ 2 * δ :=
+    norm_sub_roundProjection_le (IsSelfAdjoint.of_nonneg (map_nonneg φ zero_le_one)) hδ
+      (by linarith)
+  -- `tr_k Q` is within `η + 2δ` of `1`
+  have ht : ‖1 - normalizedTrace (roundProjection (φ 1))‖ ≤ η + 2 * δ := by
+    have he : 1 - normalizedTrace (roundProjection (φ 1)) =
+        -(normalizedTrace (φ 1) - 1) + normalizedTrace (φ 1 - roundProjection (φ 1)) := by
+      rw [map_sub]; ring
+    rw [he]
+    refine (norm_add_le _ _).trans (add_le_add ?_ ((norm_normalizedTrace_le_norm _).trans hφQ))
+    rwa [norm_neg]
+  have h := norm_normalizedTrace_sub_le_of_corner (isStarProjection_roundProjection (φ 1)) ι hι1
+    ht (hclose a)
+  calc _ ≤ (η + 2 * δ) * ‖a‖ + 5 * δ * ‖a‖ + √(η + 2 * δ) * ‖a‖ :=
+        h.trans (by gcongr; exacts [by linarith [(norm_nonneg _).trans hη], hφ a])
+    _ = (η + 7 * δ + √(η + 2 * δ)) * ‖a‖ := by ring
 
 end CompletelyPositiveMap

@@ -5,78 +5,69 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.ImportanceSampling.OptimalProposal
+public import TauCeti.MeasureTheory.Measure.Weighted
+public import Mathlib.Probability.Distributions.Uniform
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 import Mathlib.Tactic.NormNum
 
 /-!
-# An optimal proposal for a signed observable
+# Optimal weighting for a signed three-atom observable
 
-The uniform target on three atoms and the observable with values 1, -1, 2 have optimal proposal
-masses 1/4, 1/4, 1/2. The optimum second moment is 16/9, compared with 2 for plain sampling.
+The uniform target and the observable with values 1, -1, 2 have optimal proposal masses
+1/4, 1/4, 1/2. Its second moment is 16/9, compared with 2 for plain sampling.
 -/
 
 public section
 
-open MeasureTheory Measure ProbabilityTheory
+open MeasureTheory Measure
 open scoped ENNReal NNReal
 
 namespace TauCeti.Examples
 
-private noncomputable def target : Measure (Fin 3) :=
-  (3 : ℝ≥0)⁻¹ • (dirac 0 + dirac 1 + dirac 2)
-
-private def obs (x : Fin 3) : ℝ := if x = 0 then 1 else if x = 1 then -1 else 2
-
-private theorem target_lintegral (g : Fin 3 → ℝ≥0∞) :
-    (∫⁻ x, g x ∂target) = (3 : ℝ≥0∞)⁻¹ * (g 0 + g 1 + g 2) := by
-  simp [target, lintegral_add_measure, ENNReal.smul_def, mul_add]
-
-private theorem norm_mass : (∫⁻ x, ‖obs x‖ₑ ∂target) = 4 / 3 := by
-  rw [target_lintegral]
-  apply (ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)).mp
-  norm_num [obs, Real.eNorm_eq_ofReal_abs, ENNReal.toReal_mul, ENNReal.toReal_div,
-    ENNReal.toReal_inv, ENNReal.toReal_add]
-
 /-- All three proposal probabilities and both second moments for the signed observable. -/
 theorem optimalProposal_three_atoms :
-    let p : Measure (Fin 3) := (3 : ℝ≥0)⁻¹ • (dirac 0 + dirac 1 + dirac 2)
+    let p := uniformOfFinset (Finset.univ : Finset (Fin 3))
     let f := fun x : Fin 3 ↦ if x = 0 then (1 : ℝ) else if x = 1 then -1 else 2
-    let q := optimalProposal p f
+    let q := p.weighted fun x ↦ ‖f x‖₊
     q {0} = 1 / 4 ∧ q {1} = 1 / 4 ∧ q {2} = 1 / 2 ∧
       (∫⁻ x, (‖f x‖ₑ * p.rnDeriv q x) ^ 2 ∂q) = 16 / 9 ∧ (∫⁻ x, ‖f x‖ₑ ^ 2 ∂p) = 2 := by
-  change optimalProposal target obs {0} = 1 / 4 ∧ optimalProposal target obs {1} = 1 / 4 ∧
-    optimalProposal target obs {2} = 1 / 2 ∧
-    (∫⁻ x, (‖obs x‖ₑ * target.rnDeriv (optimalProposal target obs) x) ^ 2
-      ∂optimalProposal target obs) = 16 / 9 ∧ (∫⁻ x, ‖obs x‖ₑ ^ 2 ∂target) = 2
-  have ht : IsFiniteMeasure target := by unfold target; infer_instance
-  have hm (i : Fin 3) : optimalProposal target obs {i} =
-      (4 / 3 : ℝ≥0∞)⁻¹ * ((3 : ℝ≥0∞)⁻¹ * ‖obs i‖ₑ) := by
-    rw [optimalProposal_def, norm_mass, smul_apply, withDensity_apply _ (MeasurableSet.singleton _)]
-    rw [lintegral_singleton]
-    have ha : target {i} = 3⁻¹ := by
-      fin_cases i <;> norm_num [target, smul_apply, add_apply, ENNReal.smul_def, Pi.single_apply]
-    rw [ha]
-    simp [smul_eq_mul, mul_comm]
-  have hfin (i : Fin 3) : (4 / 3 : ℝ≥0∞)⁻¹ * (3⁻¹ * ‖obs i‖ₑ) ≠ ∞ :=
+  intro p f q
+  have hp (i : Fin 3) : p {i} = (3 : ℝ≥0∞)⁻¹ := by simp [p]
+  have hsum (g : Fin 3 → ℝ≥0∞) :
+      (∫⁻ x, g x ∂p) = (g 0 + g 1 + g 2) * (3 : ℝ≥0∞)⁻¹ := by
+    rw [lintegral_fintype, Fin.sum_univ_three]
+    simp only [hp, add_mul, add_assoc]
+  have hc : (∫⁻ x, ‖f x‖ₑ ∂p) = 4 / 3 := by
+    rw [hsum]
+    apply (ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)).mp
+    norm_num [f, Real.eNorm_eq_ofReal_abs, ENNReal.toReal_add]
+  have hm (i : Fin 3) : q {i} = (4 / 3 : ℝ≥0∞)⁻¹ * (3⁻¹ * ‖f i‖ₑ) := by
+    rw [weighted_apply _ _ (MeasurableSet.singleton _), lintegral_singleton, hp]
+    simp only [← eNorm_eq_nnNorm, hc, mul_comm]
+  have hfin (i : Fin 3) : (4 / 3 : ℝ≥0∞)⁻¹ * (3⁻¹ * ‖f i‖ₑ) ≠ ∞ :=
     ENNReal.mul_ne_top (ENNReal.inv_ne_top.mpr (by norm_num))
       (ENNReal.mul_ne_top (by norm_num) eNorm_ne_top)
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · rw [hm]
+  iterate 3
+    rw [hm]
     apply (ENNReal.toReal_eq_toReal_iff' (hfin _) (by finiteness)).mp
-    norm_num [obs, ENNReal.toReal_mul]
-  · rw [hm]
-    apply (ENNReal.toReal_eq_toReal_iff' (hfin _) (by finiteness)).mp
-    norm_num [obs, ENNReal.toReal_mul]
-  · rw [hm]
-    apply (ENNReal.toReal_eq_toReal_iff' (hfin _) (by finiteness)).mp
-    norm_num [obs, ENNReal.toReal_mul, Real.eNorm_eq_ofReal_abs]
-  · rw [lintegral_importanceWeight_optimalProposal_sq (by fun_prop)
-      (by rw [norm_mass]; finiteness), norm_mass]
+    norm_num [f, ENNReal.toReal_mul, Real.eNorm_eq_ofReal_abs]
+  · have hw : AEMeasurable (fun x ↦ ‖f x‖₊) p := (measurable_of_finite _).aemeasurable
+    have hconst : (fun x ↦ (‖f x‖ₑ * p.rnDeriv q x) ^ 2) =ᵐ[q] fun _ ↦ (4 / 3 : ℝ≥0∞) ^ 2 := by
+      filter_upwards [rnDeriv_weighted_right p hw] with x hx
+      rw [hx]
+      simp only [← eNorm_eq_nnNorm, hc]
+      fin_cases x <;> norm_num [f, Real.eNorm_eq_ofReal_abs]
+      apply (ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)).mp
+      norm_num
+    have hprob : IsProbabilityMeasure q := isProbabilityMeasure_weighted_iff.2 (by
+      simp only [← eNorm_eq_nnNorm, hc]
+      exact ⟨by norm_num, by finiteness⟩)
+    rw [lintegral_congr_ae hconst, lintegral_const, measure_univ, mul_one]
     apply (ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)).mp
     norm_num
-  · rw [target_lintegral]
+  · rw [hsum]
     apply (ENNReal.toReal_eq_toReal_iff' (by finiteness) (by finiteness)).mp
-    norm_num [obs, Real.eNorm_eq_ofReal_abs, ENNReal.toReal_mul, ENNReal.toReal_add]
+    norm_num [f, Real.eNorm_eq_ofReal_abs, ENNReal.toReal_add]
 
 end TauCeti.Examples

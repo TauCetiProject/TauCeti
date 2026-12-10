@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Isomorphisms
 public import Mathlib.LinearAlgebra.Quotient.Basic
 public import Mathlib.RingTheory.GradedAlgebra.AlgHom
 public import Mathlib.RingTheory.GradedAlgebra.Basic
+import TauCeti.Algebra.DirectSum.HomogeneousExtend
 import TauCeti.Algebra.Module.GradedModule.Quotient
 
 /-!
@@ -51,11 +52,15 @@ a canonically ordered monoid such as `ℕ`, and its cotangent space `Ideal.Cotan
   with `Aᵖ` modulo the decomposables of degree `p`.
 * `TauCeti.Indecomposables.homogeneousMap`: the map `Qᵖ(A) → Qᵖ(B)` induced by a graded algebra
   map.
+* `TauCeti.Indecomposables.proj`: the class map `A⁺ → Q(A)` extended to `A` by zero on the
+  homogeneous components of degree `≤ 0` (`TauCeti.Indecomposables.proj_of_mem_of_nonpos`); it
+  kills the decomposables (`TauCeti.Indecomposables.proj_eq_zero`).
 
 ## Main results
 
 * `TauCeti.positivePart_le_iff`: `A⁺` is the least submodule containing every `Aᵖ`, `p > 0`;
-  `TauCeti.mem_positivePart_iff`: its elements are those with no component of degree `≤ 0`.
+  `TauCeti.mem_positivePart_iff`: its elements are those with no component of degree `≤ 0`;
+  `TauCeti.positivePart_hom_ext`: linear maps out of `A⁺` agreeing on each `Aᵖ`, `p > 0`, agree.
 * `TauCeti.map_positivePart_le`, `TauCeti.map_positivePart_mul_positivePart_le`: maps raising
   degrees carry `A⁺` into `B⁺`, and algebra maps carrying `A⁺` into `B⁺` carry `A⁺ · A⁺` into
   `B⁺ · B⁺`, the two hypotheses of `TauCeti.Indecomposables.map`.
@@ -74,7 +79,7 @@ a canonically ordered monoid such as `ℕ`, and its cotangent space `Ideal.Cotan
 * `TauCeti.positivePart_mul_positivePart_eq_iSup`,
   `TauCeti.inf_positivePart_mul_positivePart`: in a graded algebra, `A⁺ · A⁺` is the sum of the
   decomposables of each degree, and its elements of degree `p` are the decomposables of degree
-  `p`.
+  `p`; `TauCeti.positivePart_mul_positivePart_le`: `A⁺ · A⁺ ≤ A⁺`.
 * `TauCeti.Indecomposables.isInternal_homogeneousSubmodule`: `Q(A)` is the internal direct sum
   of the degree-`p` indecomposables `Qᵖ(A)`, which vanish for `p ≤ 0`
   (`TauCeti.Indecomposables.homogeneousSubmodule_eq_bot`).
@@ -118,6 +123,19 @@ degree. -/
 theorem positivePart_le_iff {P : Submodule R A} :
     positivePart 𝒜 ≤ P ↔ ∀ p, 0 < p → 𝒜 p ≤ P :=
   iSup₂_le_iff
+
+/-- Two linear maps out of the positive part agree if they agree on every homogeneous component of
+positive degree. -/
+theorem positivePart_hom_ext {M : Type*} [AddCommMonoid M] [Module R M]
+    {f g : positivePart 𝒜 →ₗ[R] M}
+    (h : ∀ p (hp : 0 < p) (a : A) (ha : a ∈ 𝒜 p),
+      f ⟨a, mem_positivePart_of_mem hp ha⟩ = g ⟨a, mem_positivePart_of_mem hp ha⟩) :
+    f = g := by
+  have h' : positivePart 𝒜 ≤ (LinearMap.eqLocus f g).map (positivePart 𝒜).subtype :=
+    positivePart_le_iff.2 fun p hp a ha => ⟨_, h p hp a ha, rfl⟩
+  ext ⟨a, ha⟩
+  obtain ⟨b, hb, rfl⟩ := h' ha
+  exact hb
 
 /-- A linear map raising degrees by `n ≥ 0` carries the positive part into the positive part. -/
 theorem map_positivePart_le {B : Type*} [Semiring B] [Algebra R B] {ℬ : ℤ → Submodule R B}
@@ -387,6 +405,13 @@ theorem homogeneousDecomposables_le_positivePart_mul_positivePart (p : ℤ) :
     homogeneousDecomposables 𝒜 p ≤ positivePart 𝒜 * positivePart 𝒜 :=
   positivePart_mul_positivePart_eq_iSup (𝒜 := 𝒜) ▸ le_iSup (homogeneousDecomposables 𝒜) p
 
+/-- The decomposables have positive degree: `A⁺ · A⁺ ≤ A⁺`. -/
+theorem positivePart_mul_positivePart_le [SetLike.GradedMul 𝒜] :
+    positivePart 𝒜 * positivePart 𝒜 ≤ positivePart 𝒜 := by
+  rw [positivePart_mul_positivePart_eq_iSup]
+  exact iSup_le fun _ => homogeneousDecomposables_le_iff.2 fun _ _ hi hj _ _ ha _ hb =>
+    mem_positivePart_of_mem (add_pos hi hj) (SetLike.GradedMul.mul_mem ha hb)
+
 variable [GradedAlgebra 𝒜]
 
 /-- **The decomposables form a homogeneous submodule**: the degree-`p` component of a decomposable
@@ -538,6 +563,32 @@ components `Qᵖ(A)`. -/
 theorem isInternal_homogeneousSubmodule :
     DirectSum.IsInternal (homogeneousSubmodule 𝒜) :=
   funext (grading_piece 𝒜) ▸ (grading 𝒜).isInternal
+
+variable (𝒜) in
+/-- The class map `A⁺ → Q(A)`, extended to `A` by zero on the homogeneous components of degree
+`≤ 0`. -/
+noncomputable def proj : A →ₗ[R] Indecomposables 𝒜 :=
+  DirectSum.homogeneousExtend 𝒜 fun p => if hp : 0 < p then
+    mk 𝒜 ∘ₗ Submodule.inclusion fun _ => mem_positivePart_of_mem hp else 0
+
+/-- On an element of `Aᵖ` with `p > 0`, the extended class map is the class map. -/
+theorem proj_of_mem {p : ℤ} (hp : 0 < p) {a : A} (ha : a ∈ 𝒜 p) :
+    proj 𝒜 a = mk 𝒜 ⟨a, mem_positivePart_of_mem hp ha⟩ := by
+  simp [proj, DirectSum.homogeneousExtend_of_mem 𝒜 _ ha, hp, Submodule.inclusion_apply]
+
+/-- On an element of `Aᵖ` with `p ≤ 0`, the extended class map vanishes. -/
+theorem proj_of_mem_of_nonpos {p : ℤ} (hp : p ≤ 0) {a : A} (ha : a ∈ 𝒜 p) : proj 𝒜 a = 0 := by
+  simp [proj, DirectSum.homogeneousExtend_of_mem 𝒜 _ ha, not_lt.2 hp]
+
+/-- On `A⁺` the extended class map is the class map. -/
+@[simp]
+theorem proj_coe (a : positivePart 𝒜) : proj 𝒜 a = mk 𝒜 a :=
+  LinearMap.congr_fun (positivePart_hom_ext (f := proj 𝒜 ∘ₗ (positivePart 𝒜).subtype) (g := mk 𝒜)
+    fun _ hp _ ha => by simp [proj_of_mem hp ha]) a
+
+/-- The extended class map kills the decomposables `A⁺ · A⁺`. -/
+theorem proj_eq_zero {a : A} (ha : a ∈ positivePart 𝒜 * positivePart 𝒜) : proj 𝒜 a = 0 :=
+  (proj_coe ⟨a, positivePart_mul_positivePart_le ha⟩).trans (mk_eq_zero_iff.2 ha)
 
 end Indecomposables
 

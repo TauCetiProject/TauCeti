@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Orientation.ShortExact
 public import TauCeti.LinearAlgebra.Prod
+import TauCeti.LinearAlgebra.Orientation.Basis
 
 /-!
 # Orientations of kernels at a breaking
@@ -42,7 +43,8 @@ without rescaling, to `G = (df_y, B₂ ∘ N_r) = (id × B₂) ∘ A`
 `[ker B]` followed by a vector `w₀` with `B w₀ = (1, 0)`. In particular, when
 `ind p = ind r + 1 = ind q + 2`, the maps `A` and `B` are isomorphisms, the orientations of their
 zero kernels are the signs `ε(u)` and `ε(v)` of the two trajectories, and the line `ker G` is
-oriented by `-ε(u) ε(v)` times the gluing direction `g`, the vector with `A g = (0, w₀)`.
+oriented by `-ε(u) ε(v)` times the gluing direction `g`, the vector with `A g = (0, w₀)`
+(`Orientation.basis_orientation_eq_shortExactLeft_ker_iff_of_equiv`).
 Comparing the gluing direction with the outward direction of the compactified space of
 trajectories then gives the boundary orientation of the broken end.
 
@@ -55,6 +57,18 @@ pseudo-gradients this orients the limits of the tangent lines of the one-dimensi
 `W^u_{X₀}(p) ∩ W^s_{X₁}(r)` at a trajectory of `X₀` from `p` to `a` followed by a point of
 `W^u_{X₀}(a) ∩ W^s_{X₁}(r)`, by the product of their signs
 (`TauCeti.IsAdaptedPseudoGradient.basis_orientation_eq_shortExactLeft_ker_iff_of_sourceBroken`).
+
+**Configurations broken at the source of a family of pairs.** For isomorphisms `A : P ≃ K × R` and
+`B : K × R ≃ Q`, the map `G = B ∘ (id × snd ∘ A) : K × P → Q` has the line `0 × A⁻¹ (K × 0)` as
+kernel. If `A` carries the orientation of `P` to `u₁ [K][R]` and `B` carries `[K][R]` to `u₂ [Q]`,
+the orientation of `ker G` induced from `[K][P]` and `Q` is positive on `(μ, v)` exactly when
+`-u₁ u₂ (A v).1 > 0` (`Orientation.basis_orientation_eq_shortExactLeft_ker_comp_prodMap_snd_iff`):
+the parameter line `K` is exchanged with the first factor of `A`. For a family of pairs of
+pseudo-gradients this orients the limits of the tangent lines of the one-dimensional parametrized
+intersections at a trajectory of `X₀` from `p` to `a` followed by a point of the rigid parametrized
+intersection from `a` to `r`
+(`basis_orientation_eq_shortExactLeft_ker_iff_of_parametrizedSourceBroken`, in the namespace
+`TauCeti.IsAdaptedPseudoGradient`).
 
 **Configurations broken at the target of a pair.** For an isomorphism `C : P ≃ K × Q`, the map
 `G = snd ∘ C : P → Q` has the line `C⁻¹ (K × 0)` as kernel. If `C` carries the orientation of `P`
@@ -76,10 +90,18 @@ trajectory of `X₁` from `b` to `r`, by the product of their signs
 * `Orientation.shortExactLeft_ker_prodMap_comp_ker_prod`: the same statement for the orientations
   of the kernels induced from orientations of `P`, `R` and `Q`, as the orientations of spaces of
   trajectories are defined.
+* `Orientation.basis_orientation_eq_shortExactLeft_ker_prodMap_comp_ker_prod_snoc`,
+  `Orientation.basis_orientation_eq_shortExactLeft_ker_prodMap_comp_ker_prod_cons`: the same
+  statement read on bases of `ker G` made of positive bases of `ker A` and `ker B` and a lift of
+  `w₀`, placed last or first.
 * `Orientation.basis_orientation_eq_shortExactLeft_ker_comp_snd_iff`: the orientation of the
   kernel of `β ∘ snd ∘ A` for isomorphisms `A` and `β`.
+* `Orientation.basis_orientation_eq_shortExactLeft_ker_comp_prodMap_snd_iff`: the orientation of
+  the kernel of `B ∘ (id × snd ∘ A)` for isomorphisms `A : P ≃ K × R` and `B : K × R ≃ Q`.
 * `Orientation.basis_orientation_eq_shortExactLeft_ker_snd_comp_iff`: the orientation of the
   kernel of `snd ∘ C` for an isomorphism `C : P ≃ K × Q`.
+* `Orientation.basis_orientation_eq_shortExactLeft_ker_iff_of_equiv`: the orientation of the
+  kernel of `(id × snd ∘ B) ∘ A` for isomorphisms `A : P ≃ K × R` and `B : R ≃ K × Q`.
 
 ## References
 
@@ -335,6 +357,124 @@ theorem shortExactLeft_ker_prodMap_comp_ker_prod (hA : Function.Surjective A)
 
 end Broken
 
+/-! ### Bases of the limiting kernel -/
+
+section BrokenBasis
+
+variable {A : P →ₗ[K] K × R} {B : R →ₗ[K] K × Q} {B₂ : R →ₗ[K] Q} {m₁ m₂ a d c : ℕ}
+
+/-- **Positive bases at a broken trajectory, the lift of `w₀` last.** Let `A : P → K × R` and
+`B : R → K × Q` be onto, `B₂` the second component of `B`, and `op`, `or`, `oq` orientations of
+`P`, `R` and `Q`, with `dim P = m₁ + 1 + dim R` and `dim R = m₂ + 1 + dim Q`. Let `b₁` and `b₂`
+be bases of `ker A` and `ker B`, positive for the orientations `[P] = [ker A][K][R]` and
+`[R] = [ker B][K][Q]`, and let `w₀ ∈ R` with `B w₀ = (1, 0)`. A basis `b` of the kernel of
+`G = (id × B₂) ∘ A` made of `b₁`, then of vectors `v` with `A v = (0, b₂ j)`, then of a vector `g`
+with `A g = (0, w₀)`, has orientation `(-1) ^ (m₂ + 1)` times the orientation `[P] = [ker G][K][Q]`
+of `ker G`.
+
+This is `Orientation.shortExactLeft_ker_prodMap_comp_ker_prod` read on such bases. For comparison
+maps of Morse trajectories, `b₁` and `b₂` are positive bases of the tangent spaces of the spaces
+of trajectories `𝓜(p, r)` and `𝓜(r, q)` and `g` is the gluing direction. -/
+theorem basis_orientation_eq_shortExactLeft_ker_prodMap_comp_ker_prod_snoc
+    (hA : Function.Surjective A) (hB : Function.Surjective B) (hB₂ : ∀ x, B₂ x = (B x).2)
+    (op : Orientation K P (Fin a)) (or : Orientation K R (Fin d)) (oq : Orientation K Q (Fin c))
+    (hpr : a = m₁ + (1 + d)) (hrq : d = m₂ + (1 + c)) (hR : finrank K R = d)
+    (hc : finrank K Q = c) (b₁ : Basis (Fin m₁) K (ker A))
+    (b₂ : Basis (Fin m₂) K (ker B))
+    (hb₁ : b₁.orientation = shortExactLeft (Submodule.injective_subtype _)
+      (exact_subtype_ker_map A) hA ((finrank_eq_card_basis b₁).trans (Fintype.card_fin _))
+      (by rw [finrank_prod, finrank_self, hR]) (reindex K P (finCongr hpr) op)
+      ((Basis.singleton (Fin 1) K).orientation.prod or (finrank_self K) hR))
+    (hb₂ : b₂.orientation = shortExactLeft (Submodule.injective_subtype _)
+      (exact_subtype_ker_map _) hB ((finrank_eq_card_basis b₂).trans (Fintype.card_fin _))
+      (by rw [finrank_prod, finrank_self, hc]) (reindex K R (finCongr hrq) or)
+      ((Basis.singleton (Fin 1) K).orientation.prod oq (finrank_self K) hc))
+    {w₀ : R} (hw₀ : B w₀ = (1, 0))
+    (b : Basis (Fin (m₁ + m₂ + 1)) K (ker (id.prodMap B₂ ∘ₗ A)))
+    (hb_1 : ∀ i, (b (Fin.castSucc (Fin.castAdd m₂ i)) : P) = b₁ i)
+    (hb_2 : ∀ j, A (b (Fin.castSucc (Fin.natAdd m₁ j))) = (0, (b₂ j : R)))
+    (hb_3 : A (b (Fin.last (m₁ + m₂))) = (0, w₀)) :
+    b.orientation = (-1 : Kˣ) ^ (m₂ + 1) • shortExactLeft (Submodule.injective_subtype _)
+      (exact_subtype_ker_map _)
+      (surjective_comp (surjective_prodMap Function.surjective_id
+        fun y ↦ (hB (0, y)).imp fun x hx ↦ by rw [hB₂, hx]) hA)
+      ((finrank_eq_card_basis b).trans (Fintype.card_fin _))
+      (by rw [finrank_prod, finrank_self, hc]) (reindex K P (finCongr (by omega)) op)
+      ((Basis.singleton (Fin 1) K).orientation.prod oq (finrank_self K) hc) := by
+  subst hpr hrq
+  simp only [finCongr_refl, reindex_refl, Equiv.refl_apply] at hb₁ hb₂
+  -- Write `B` as the pair `(B₁, B₂)` of its components.
+  obtain ⟨B₁, B₂', rfl⟩ : ∃ B₁ B₂', B = B₁.prod B₂' := ⟨fst K K Q ∘ₗ B, snd K K Q ∘ₗ B, rfl⟩
+  obtain rfl : B₂ = B₂' := LinearMap.ext fun x ↦ by simpa using hB₂ x
+  rw [shortExactLeft_ker_prodMap_comp_ker_prod hA hB op or oq
+    ((finrank_eq_card_basis b₁).trans (Fintype.card_fin _))
+    ((finrank_eq_card_basis b₂).trans (Fintype.card_fin _)) hc hR, ← hb₁, ← hb₂]
+  have hν : Function.Exact (Submodule.inclusion ((ker_prod B₁ B₂).trans_le inf_le_right))
+      (B₁ ∘ₗ (ker B₂).subtype) := exact_inclusion_ker_prod B₁ B₂
+  have hw : w₀ ∈ ker B₂ := mem_ker.2 (congrArg Prod.snd hw₀)
+  -- The basis of `ker B₂` made of `b₂` followed by `w₀`.
+  set c₂ : Basis (Fin (m₂ + 1)) K (ker B₂) :=
+    (Basis.ofExactLift (Submodule.inclusion_injective _) hν b₂ (Basis.singleton (Fin 1) K)
+      (fun _ ↦ ⟨w₀, hw⟩) (fun _ ↦ by simpa using congrArg Prod.fst hw₀)).reindex finSumFinEquiv
+  rw [Orientation.shortExact_basis_orientation _ _ _ _ _ b₂ (Basis.singleton (Fin 1) K) c₂
+      (fun i ↦ by simp [c₂]) (fun j ↦ by simpa [c₂] using congrArg Prod.fst hw₀),
+    ← Basis.orientation_map,
+    Orientation.shortExact_basis_orientation _ _ _ _ _ b₁ _ (b : Basis (Fin (m₁ + (m₂ + 1))) K _)
+      (fun i ↦ Subtype.ext (hb_1 i)) (fun j ↦ ?_), smul_smul, ← mul_pow]
+  · simp
+  · refine Subtype.ext ?_
+    induction j using Fin.lastCases with
+    | last => simpa [c₂] using hb_3
+    | cast j => simpa [c₂] using hb_2 j
+
+/-- **Positive bases at a broken trajectory, the lift of `w₀` first.** With the notation of
+`Orientation.basis_orientation_eq_shortExactLeft_ker_prodMap_comp_ker_prod_snoc`, a basis `b` of
+the kernel of `G = (id × B₂) ∘ A` made of a vector `g` with `A g = (0, w₀)`, then of `b₁`, then of
+vectors `v` with `A v = (0, b₂ j)`, has orientation `(-1) ^ (m₁ + 1)` times the orientation
+`[P] = [ker G][K][Q]` of `ker G`: moving `g` to the front costs `(-1) ^ (m₁ + m₂)`.
+
+For comparison maps of Morse trajectories, `b₁` and `b₂` are positive bases of the tangent spaces
+of `𝓜(p, r)` and `𝓜(r, q)` and `g` is the gluing direction. -/
+theorem basis_orientation_eq_shortExactLeft_ker_prodMap_comp_ker_prod_cons
+    (hA : Function.Surjective A) (hB : Function.Surjective B) (hB₂ : ∀ x, B₂ x = (B x).2)
+    (op : Orientation K P (Fin a)) (or : Orientation K R (Fin d)) (oq : Orientation K Q (Fin c))
+    (hpr : a = m₁ + (1 + d)) (hrq : d = m₂ + (1 + c)) (hR : finrank K R = d)
+    (hc : finrank K Q = c) (b₁ : Basis (Fin m₁) K (ker A))
+    (b₂ : Basis (Fin m₂) K (ker B))
+    (hb₁ : b₁.orientation = shortExactLeft (Submodule.injective_subtype _)
+      (exact_subtype_ker_map A) hA ((finrank_eq_card_basis b₁).trans (Fintype.card_fin _))
+      (by rw [finrank_prod, finrank_self, hR]) (reindex K P (finCongr hpr) op)
+      ((Basis.singleton (Fin 1) K).orientation.prod or (finrank_self K) hR))
+    (hb₂ : b₂.orientation = shortExactLeft (Submodule.injective_subtype _)
+      (exact_subtype_ker_map _) hB ((finrank_eq_card_basis b₂).trans (Fintype.card_fin _))
+      (by rw [finrank_prod, finrank_self, hc]) (reindex K R (finCongr hrq) or)
+      ((Basis.singleton (Fin 1) K).orientation.prod oq (finrank_self K) hc))
+    {w₀ : R} (hw₀ : B w₀ = (1, 0))
+    (b : Basis (Fin (m₁ + m₂ + 1)) K (ker (id.prodMap B₂ ∘ₗ A)))
+    (hb_0 : A (b 0) = (0, w₀)) (hb_1 : ∀ i, (b (Fin.castAdd m₂ i).succ : P) = b₁ i)
+    (hb_2 : ∀ j, A (b (Fin.natAdd m₁ j).succ) = (0, (b₂ j : R))) :
+    b.orientation = (-1 : Kˣ) ^ (m₁ + 1) • shortExactLeft (Submodule.injective_subtype _)
+      (exact_subtype_ker_map _)
+      (surjective_comp (surjective_prodMap Function.surjective_id
+        fun y ↦ (hB (0, y)).imp fun x hx ↦ by rw [hB₂, hx]) hA)
+      ((finrank_eq_card_basis b).trans (Fintype.card_fin _))
+      (by rw [finrank_prod, finrank_self, hc]) (reindex K P (finCongr (by omega)) op)
+      ((Basis.singleton (Fin 1) K).orientation.prod oq (finrank_self K) hc) := by
+  -- Move the vector `b 0` to the end, where the `snoc` form reads it.
+  have hcyc (t : Fin (m₁ + m₂)) :
+      b.reindex (Fin.last (m₁ + m₂)).cycleRange.symm (Fin.castSucc t) = b t.succ := by
+    simp
+  have h := basis_orientation_eq_shortExactLeft_ker_prodMap_comp_ker_prod_snoc hA hB hB₂ op or oq
+    hpr hrq hR hc b₁ b₂ hb₁ hb₂ hw₀ (b.reindex (Fin.last (m₁ + m₂)).cycleRange.symm)
+    (fun i ↦ by rw [hcyc]; exact hb_1 i) (fun j ↦ by rw [hcyc]; exact hb_2 j)
+    (by simpa using hb_0)
+  rw [Basis.orientation_reindex_cycleRange_symm, Fin.val_last, ← eq_inv_smul_iff] at h
+  rw [h, smul_smul, ← inv_pow, inv_neg_one, ← pow_add,
+    show m₁ + m₂ + (m₂ + 1) = m₁ + 1 + 2 * m₂ by ring, pow_add, pow_mul]
+  simp
+
+end BrokenBasis
+
 /-! ### Breaking at the source of a pair -/
 
 section SourceBroken
@@ -401,6 +541,80 @@ theorem basis_orientation_eq_shortExactLeft_ker_comp_snd_iff (A : P ≃ₗ[K] K 
 
 end SourceBroken
 
+/-! ### Breaking at the source of a family of pairs -/
+
+section FamilySourceBroken
+
+variable {G : K × P →ₗ[K] Q} {c : ℕ}
+
+/-- **The orientation at a configuration broken at the source of a family.** Let `A : P ≃ K × R`
+and `B : K × R ≃ Q` be linear equivalences and `G (μ, v) = B (μ, (A v).2)`, that is
+`G = B ∘ (id × snd ∘ A)`, whose kernel is the line `0 × A⁻¹ (K × 0)`. Suppose that `A` carries
+`op` to `u₁` times the orientation `[K][or]` of `K × R`, and that `B` carries `[K][or]` to `u₂`
+times `oq`, the index types being identified through `1 + dim R = dim P = dim Q`. Then a vector
+`(μ, v)` spanning `ker G` is a positive basis of the orientation induced on `ker G` by `[K][op]`
+and `oq`, subspace first, exactly when `-u₁ u₂ (A v).1 > 0`.
+
+For a family of pairs of pseudo-gradients `(X₀, X₁)` along maps `Φ λ`, `A` is the comparison map
+of a trajectory of `X₀` from `p` to `a`, and `B` that of a point of the parametrized intersection
+from `a` to `r`, which reads a parameter velocity and the unstable directions of `a`; when both are
+isomorphisms, `u₁` and `u₂` are their signs. The map `G` is then the limit of the comparison maps
+of the points of the parametrized intersection from `p` to `r` close to the configuration they
+form, broken at the source. The sign `-1` is that of exchanging the two lines `K`, the parameter
+line and the direction of `f₀` at `p`. -/
+theorem basis_orientation_eq_shortExactLeft_ker_comp_prodMap_snd_iff {m n : ℕ}
+    (A : P ≃ₗ[K] K × R) (B : (K × R) ≃ₗ[K] Q) (hGA : ∀ w, G w = B (w.1, (A w.2).2))
+    (hG : Function.Surjective G) (hk : finrank K (ker G) = 1) (hR : finrank K R = c)
+    (hm : 1 + c = m) (hn : 1 + c = n) (hc : finrank K Q = n) (op : Orientation K P (Fin m))
+    (or : Orientation K R (Fin c)) (oq : Orientation K Q (Fin n)) {u₁ u₂ : Kˣ}
+    (h₁ : map (Fin m) A op =
+      u₁ • reindex K (K × R) (finCongr hm)
+        ((Basis.singleton (Fin 1) K).orientation.prod or (finrank_self K) hR))
+    (h₂ : map (Fin (1 + c)) B
+      ((Basis.singleton (Fin 1) K).orientation.prod or (finrank_self K) hR) =
+        u₂ • reindex K Q (finCongr hn.symm) oq)
+    (b : Basis (Fin 1) K (ker G)) :
+    b.orientation = shortExactLeft (Submodule.injective_subtype _) (exact_subtype_ker_map G) hG
+        hk hc (reindex K (K × P) (finCongr (by omega))
+          ((Basis.singleton (Fin 1) K).orientation.prod op (finrank_self K)
+            (A.finrank_eq.trans (by rw [finrank_prod, finrank_self, hR, hm])))) oq ↔
+      0 < -((u₁ * u₂ : Kˣ) : K) * (A (b 0 : K × P).2).1 := by
+  subst hm hn
+  simp only [finCongr_refl, reindex_refl, Equiv.refl_apply] at h₁ h₂ ⊢
+  -- `id × A` carries `[K][op]` to `u₁ [K][K][or]`.
+  set A' := (LinearEquiv.refl K K).prodCongr A
+  have hA' : map (Fin (1 + (1 + c))) A'
+      ((Basis.singleton (Fin 1) K).orientation.prod op (finrank_self K)
+        (A.finrank_eq.trans (by rw [finrank_prod, finrank_self, hR]))) =
+      u₁ • (Basis.singleton (Fin 1) K).orientation.prod
+        ((Basis.singleton (Fin 1) K).orientation.prod or (finrank_self K) hR) (finrank_self K)
+        (by rw [finrank_prod, finrank_self, hR]) := by
+    rw [map_prod, map_refl, Equiv.refl_apply, h₁, prod_units_smul_right]
+  -- Exchanging the two lines, `σ (s, (t, w)) = (t, (s, w))`, reverses the orientation.
+  have hσ := map_prodAssoc_symm_trans_prodComm_prod (Basis.singleton (Fin 1) K).orientation
+    (Basis.singleton (Fin 1) K).orientation or (finrank_self K) (finrank_self K) hR
+  set σ := ((LinearEquiv.prodAssoc K K K R).symm.trans
+    ((LinearEquiv.prodComm K K K).prodCongr (LinearEquiv.refl K R))).trans
+    (LinearEquiv.prodAssoc K K K R)
+  -- So `D = σ ∘ (id × A)`, with `D (μ, v) = ((A v).1, (μ, (A v).2))`, has `G = B ∘ snd ∘ D`.
+  have hD (w : K × P) : (A'.trans σ) w = ((A w.2).1, (w.1, (A w.2).2)) := by
+    simp [A', σ]
+  have h : map (Fin (1 + (1 + c))) (A'.trans σ)
+      ((Basis.singleton (Fin 1) K).orientation.prod op (finrank_self K)
+        (A.finrank_eq.trans (by rw [finrank_prod, finrank_self, hR]))) =
+      (-u₁) • (Basis.singleton (Fin 1) K).orientation.prod
+        ((Basis.singleton (Fin 1) K).orientation.prod or (finrank_self K) hR) (finrank_self K)
+        (B.finrank_eq.trans hc) := by
+    rw [Orientation.map_trans A' σ, hA', map_units_smul, hσ]
+    simp only [reindex_refl, finCongr_refl, Equiv.refl_apply, smul_smul]
+    congr 1
+    simp
+  rw [basis_orientation_eq_shortExactLeft_ker_comp_snd_iff (A'.trans σ) B
+    (fun w ↦ by rw [hGA, hD]) hG hk hc _ _ oq h h₂ b, hD]
+  simp
+
+end FamilySourceBroken
+
 /-! ### Breaking at the target of a pair -/
 
 section TargetBroken
@@ -454,5 +668,69 @@ theorem basis_orientation_eq_shortExactLeft_ker_snd_comp_iff (C : P ≃ₗ[K] K 
   simp [heU]
 
 end TargetBroken
+
+/-! ### The limiting line at a broken trajectory -/
+
+section BrokenLine
+
+variable {c : ℕ}
+
+/-- **The orientation of the limiting line at a broken trajectory.** Let `A : P ≃ K × R` and
+`B : R ≃ K × Q` be linear equivalences and `G v = ((A v).1, (B (A v).2).2)`, that is
+`G = (id × snd ∘ B) ∘ A`, whose kernel is the line `A⁻¹ (0 × B⁻¹ (K × 0))`. Suppose that `A`
+carries `op` to `u₁` times the orientation `[K][or]` of `K × R`, and that `B` carries `or` to `u₂`
+times `[K][oq]`. Then a vector `v` spanning `ker G` is a positive basis of the orientation induced
+on `ker G` by `op` and `[K][oq]`, subspace first, exactly when `-u₁ u₂ (B (A v).2).1 > 0`.
+
+For Morse trajectories with `ind p = ind r + 1 = ind q + 2`, `A` and `B` are the comparison maps
+of a trajectory from `p` to `r` and of one from `r` to `q`, and `u₁`, `u₂` their signs `ε(u)`,
+`ε(v)`. The gluing direction `g`, with `A g = (0, w₀)` and `B w₀ = (1, 0)`, has
+`(B (A g).2).1 = 1`, so the limiting line is oriented by `-ε(u) ε(v) g`. The sign `-1` is that of
+exchanging the two lines `K`, the direction of `f` at `p` and the one at `r`. -/
+theorem basis_orientation_eq_shortExactLeft_ker_iff_of_equiv {G : P →ₗ[K] K × Q}
+    (A : P ≃ₗ[K] K × R) (B : R ≃ₗ[K] K × Q) (hGA : ∀ v, G v = ((A v).1, (B (A v).2).2))
+    (hG : Function.Surjective G) (hk : finrank K (ker G) = 1) (hc : finrank K Q = c)
+    (op : Orientation K P (Fin (1 + (1 + c)))) (or : Orientation K R (Fin (1 + c)))
+    (oq : Orientation K Q (Fin c)) {u₁ u₂ : Kˣ}
+    (h₁ : map (Fin (1 + (1 + c))) A op =
+      u₁ • (Basis.singleton (Fin 1) K).orientation.prod or (finrank_self K)
+        (B.finrank_eq.trans (by rw [finrank_prod, finrank_self, hc])))
+    (h₂ : map (Fin (1 + c)) B or = u₂ • (Basis.singleton (Fin 1) K).orientation.prod oq
+      (finrank_self K) hc)
+    (b : Basis (Fin 1) K (ker G)) :
+    b.orientation = shortExactLeft (Submodule.injective_subtype _) (exact_subtype_ker_map G) hG
+        hk (by rw [finrank_prod, finrank_self, hc]) op
+        ((Basis.singleton (Fin 1) K).orientation.prod oq (finrank_self K) hc) ↔
+      0 < -((u₁ * u₂ : Kˣ) : K) * (B (A (b 0)).2).1 := by
+  -- `A` followed by `id × B` carries `op` to `u₁ u₂ [K][K][oq]`.
+  set A' := A.trans ((LinearEquiv.refl K K).prodCongr B)
+  have hA' : map (Fin (1 + (1 + c))) A' op = (u₁ * u₂) •
+      (Basis.singleton (Fin 1) K).orientation.prod
+        ((Basis.singleton (Fin 1) K).orientation.prod oq (finrank_self K) hc) (finrank_self K)
+        (by rw [finrank_prod, finrank_self, hc]) := by
+    rw [Orientation.map_trans, h₁, map_units_smul, map_prod, map_refl, Equiv.refl_apply, h₂,
+      prod_units_smul_right, smul_smul]
+  -- Exchanging the two lines, `σ (s, (t, w)) = (t, (s, w))`, reverses the orientation.
+  have hσ := map_prodAssoc_symm_trans_prodComm_prod (Basis.singleton (Fin 1) K).orientation
+    (Basis.singleton (Fin 1) K).orientation oq (finrank_self K) (finrank_self K) hc
+  set σ := ((LinearEquiv.prodAssoc K K K Q).symm.trans
+    ((LinearEquiv.prodComm K K K).prodCongr (LinearEquiv.refl K Q))).trans
+    (LinearEquiv.prodAssoc K K K Q)
+  -- So `D = σ ∘ A'`, with `D v = ((B (A v).2).1, G v)`, has `G = snd ∘ D`.
+  have hD (v : P) : (A'.trans σ) v = ((B (A v).2).1, ((A v).1, (B (A v).2).2)) := by
+    simp [A', σ]
+  have h : map (Fin (1 + (1 + c))) (A'.trans σ) op = (-(u₁ * u₂)) •
+      (Basis.singleton (Fin 1) K).orientation.prod
+        ((Basis.singleton (Fin 1) K).orientation.prod oq (finrank_self K) hc) (finrank_self K)
+        (by rw [finrank_prod, finrank_self, hc]) := by
+    rw [Orientation.map_trans A' σ, hA', map_units_smul, hσ]
+    simp only [reindex_refl, finCongr_refl, Equiv.refl_apply, smul_smul]
+    congr 1
+    simp
+  rw [basis_orientation_eq_shortExactLeft_ker_snd_comp_iff (A'.trans σ)
+    (fun v ↦ by rw [hGA, hD]) hG hk (by rw [finrank_prod, finrank_self, hc]) op _ h b, hD]
+  simp
+
+end BrokenLine
 
 end Orientation

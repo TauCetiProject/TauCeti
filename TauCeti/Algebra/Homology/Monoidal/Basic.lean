@@ -33,6 +33,8 @@ made a local instance here, so the statements below do not assume it.
 
 * `HomologicalComplex.tensorHom_eq_mapBifunctorMap`: `⊗ₘ` of homological complexes is the
   totalization `HomologicalComplex.mapBifunctorMap` of the two morphisms.
+* `HomologicalComplex.tensorHom_comp_tensorHom`: `⊗ₘ` is compatible with composition, stated
+  without a `MonoidalCategory` instance.
 * `HomologicalComplex.whiskerLeft_eq_mapBifunctorMap` and
   `HomologicalComplex.whiskerRight_eq_mapBifunctorMap`: the same for the two whiskerings.
 * `HomologicalComplex.zero_tensorHom` and `HomologicalComplex.tensorHom_zero`: `⊗ₘ` vanishes
@@ -66,6 +68,17 @@ lemma tensorHom_eq_mapBifunctorMap {K₁ K₂ L₁ L₂ : HomologicalComplex C c
     (f₂ : K₂ ⟶ L₂) :
     f₁ ⊗ₘ f₂ = mapBifunctorMap f₁ f₂ (curriedTensor C) c :=
   rfl
+
+/-- The tensor product of morphisms of homological complexes is compatible with composition in
+both variables.  Mathlib's `CategoryTheory.MonoidalCategory.tensorHom_comp_tensorHom` needs a
+`MonoidalCategory` instance, which instance search does not always find for homological complexes
+(for example for chain complexes over an abelian monoidal category with coproducts); this lemma
+only uses the tensor product of morphisms of `HomologicalComplex.monoidalCategoryStruct`. -/
+@[reassoc]
+protected lemma tensorHom_comp_tensorHom {K₁ K₂ L₁ L₂ M₁ M₂ : HomologicalComplex C c}
+    (f₁ : K₁ ⟶ L₁) (g₁ : L₁ ⟶ M₁) (f₂ : K₂ ⟶ L₂) (g₂ : L₂ ⟶ M₂) :
+    (f₁ ⊗ₘ f₂) ≫ (g₁ ⊗ₘ g₂) = (f₁ ≫ g₁) ⊗ₘ (f₂ ≫ g₂) :=
+  (mapBifunctorMap_comp _ _ _ _ _ _).symm
 
 /-- Left whiskering of homological complexes is the totalization of the identity and
 the given morphism.  Mathlib defines the monoidal structure on homological complexes through

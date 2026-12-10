@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Wkp.Translation
 public import TauCeti.Analysis.Sobolev.W1p.Mollification
-public import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+public import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 
 /-!
 # Smooth approximate identities in arbitrary-order Sobolev spaces

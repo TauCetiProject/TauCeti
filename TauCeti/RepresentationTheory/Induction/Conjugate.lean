@@ -176,8 +176,8 @@ def conjRepSubrepresentationOrderIso [Semiring k] (s : G) {H : Subgroup G} (A : 
   -- Unfold `conjRep` and `conjRepFunctor` to expose Mathlib's definition of the restricted action.
   change Subrepresentation (A.ρ.comp (conjSubgroupEquiv s H).toMonoidHom) ≃o
     Subrepresentation A.ρ
-  exact MonoidHom.resSubrepresentationOrderIso (conjSubgroupEquiv s H).toMonoidHom
-    (conjSubgroupEquiv s H).surjective A.ρ
+  exact MonoidHom.resSubrepresentationOrderIso (conjSubgroupEquiv s H).toMonoidHom A.ρ
+    ((conjSubgroupEquiv s H).surjective.range_comp A.ρ).ge
 
 /-- The forward invariant-subspace correspondence preserves the underlying submodule. -/
 @[simp]
@@ -186,7 +186,7 @@ theorem conjRepSubrepresentationOrderIso_apply_toSubmodule [Semiring k] (s : G)
     (conjRepSubrepresentationOrderIso s A S).toSubmodule = S.toSubmodule := by
   unfold conjRepSubrepresentationOrderIso
   exact MonoidHom.resSubrepresentationOrderIso_apply_toSubmodule
-    (conjSubgroupEquiv s H).toMonoidHom (conjSubgroupEquiv s H).surjective A.ρ S
+    (conjSubgroupEquiv s H).toMonoidHom A.ρ _ S
 
 /-- The inverse invariant-subspace correspondence preserves the underlying submodule. -/
 @[simp]
@@ -195,7 +195,7 @@ theorem conjRepSubrepresentationOrderIso_symm_apply_toSubmodule [Semiring k] (s 
     ((conjRepSubrepresentationOrderIso s A).symm S).toSubmodule = S.toSubmodule := by
   unfold conjRepSubrepresentationOrderIso
   exact MonoidHom.resSubrepresentationOrderIso_symm_apply_toSubmodule
-    (conjSubgroupEquiv s H).toMonoidHom (conjSubgroupEquiv s H).surjective A.ρ S
+    (conjSubgroupEquiv s H).toMonoidHom A.ρ _ S
 
 /-- A conjugate representation is irreducible exactly when the original representation is. -/
 @[simp]

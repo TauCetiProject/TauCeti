@@ -185,7 +185,7 @@ theorem exists_includeLeftSubRight_eq [Module.FaithfullyFlat R S] (c : S ⊗[R] 
   have hcycle : d₁ S R (e c) = 0 := by
     have hk := DFunLike.congr_fun key c
     simpa only [LinearMap.comp_apply, LinearMap.add_apply, LinearMap.sub_apply,
-      TensorProduct.mk_apply, hc, map_zero, LinearEquiv.coe_coe] using hk
+      TensorProduct.mk_apply, hc, map_zero, LinearEquiv.coe_toLinearMap] using hk
   have key₀ (x : S ⊗[R] R) :
       e (Algebra.TensorProduct.includeLeftSubRight R S (TensorProduct.rid R S x)) =
         d₀ S R x := by

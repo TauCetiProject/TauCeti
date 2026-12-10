@@ -52,6 +52,12 @@ specialization to bundled smooth embeddings, used for geometric knot presentatio
 * `TauCeti.Diffeotopy.timeSlice_transDiffeomorph_eq_mul_mul_inv` and
   `final_transDiffeomorph_eq_mul_mul_inv`: conjugating a diffeotopy by a self-diffeomorphism `f`
   conjugates its time slices by `f` in the self-diffeomorphism group.
+* `TauCeti.Diffeotopy.apply_mem_connectedComponent` and
+  `preimage_timeSlice_connectedComponent`: every time slice maps each connected component of `M`
+  onto itself.
+* `TauCeti.Diffeotopy.continuousMap_homotopic_id_final` and
+  `continuousMap_homotopic_of_mul_final_eq`: the final diffeomorphism is homotopic to the
+  identity, so isotopic diffeomorphisms are homotopic.
 * `TauCeti.Diffeotopy.comp_cylinderMap_of_semiconj`: a map intertwining two diffeotopies at every
   time intertwines their motions on the cylinders; `semiconj_symm_timeSlice_transDiffeomorph`
   is the instance `f⁻¹` for a conjugated diffeotopy.
@@ -478,19 +484,30 @@ theorem symm_apply_eq_self_iff {t : I} {x : M} : Φ.symm (t, x) = x ↔ Φ (t, x
     conv_lhs => rw [← h]
     exact (Φ.timeSlice t).symm_apply_apply x
 
-/-- If two diffeotopies are the identity outside `K` and outside `L` at every time, their
-pointwise composite is the identity outside `K ∪ L` at every time. -/
-theorem eqOn_id_trans {Φ Ψ : Diffeotopy J n M} {K L : Set M}
-    (hΦ : ∀ t, Set.EqOn (fun x ↦ Φ (t, x)) id Kᶜ) (hΨ : ∀ t, Set.EqOn (fun x ↦ Ψ (t, x)) id Lᶜ)
-    (t : I) : Set.EqOn (fun x ↦ Φ.trans Ψ (t, x)) id (K ∪ L)ᶜ := fun x hx ↦ by
-  rw [Set.compl_union] at hx
-  simp only [trans_apply, hΦ t hx.1, id_eq]
-  exact hΨ t hx.2
+/-! ### Connected components -/
 
-/-- If a diffeotopy is the identity outside `K` at every time, so is its pointwise inverse. -/
-theorem eqOn_id_symm {Φ : Diffeotopy J n M} {K : Set M}
-    (hΦ : ∀ t, Set.EqOn (fun x ↦ Φ (t, x)) id Kᶜ) (t : I) :
-    Set.EqOn (fun x ↦ Φ.symm (t, x)) id Kᶜ := fun _ hx ↦ Φ.symm_apply_eq_self_iff.2 (hΦ t hx)
+/-- A diffeotopy moves no point out of its connected component: `t ↦ Φ (t, x)` is a path from `x`
+to `Φ (t, x)`. -/
+theorem apply_mem_connectedComponent (t : I) (x : M) : Φ (t, x) ∈ connectedComponent x := by
+  have hc : Continuous fun s : I ↦ Φ (s, x) :=
+    Φ.contMDiff.continuous.comp (continuous_id.prodMk continuous_const)
+  refine (isPreconnected_univ.image _ hc.continuousOn).subset_connectedComponent
+    ⟨0, Set.mem_univ _, Φ.apply_zero x⟩ ⟨t, Set.mem_univ _, rfl⟩
+
+/-- The connected component of `Φ (t, x)` is that of `x`. -/
+@[simp]
+theorem connectedComponent_apply (t : I) (x : M) :
+    connectedComponent (Φ (t, x)) = connectedComponent x :=
+  (connectedComponent_eq (Φ.apply_mem_connectedComponent t x)).symm
+
+/-- Every time slice of a diffeotopy maps each connected component onto itself: the preimage of a
+component under `φ_t` is that component. -/
+@[simp]
+theorem preimage_timeSlice_connectedComponent (t : I) (x : M) :
+    Φ.timeSlice t ⁻¹' connectedComponent x = connectedComponent x := by
+  ext y
+  rw [Set.mem_preimage, timeSlice_apply, ← connectedComponent_eq_iff_mem,
+    Φ.connectedComponent_apply, connectedComponent_eq_iff_mem]
 
 /-- If a diffeotopy is the identity outside `K` at every time, its conjugate `f ∘ φ_t ∘ f⁻¹` by
 a diffeomorphism `f` is the identity outside `f '' K` at every time. -/
@@ -522,6 +539,25 @@ theorem toAmbientIsotopy_final_apply (x : M) :
     Φ.toAmbientIsotopy.final x = Φ.final x := by
   rw [AmbientIsotopy.final_apply, toAmbientIsotopy_apply, final_apply]
 
+/-- The final diffeomorphism of a diffeotopy is homotopic to the identity, through the motion
+`(t, x) ↦ Φ (t, x)`. -/
+theorem continuousMap_homotopic_id_final :
+    (ContinuousMap.id M).Homotopic ⟨Φ.final, Φ.final.continuous⟩ := by
+  rw [show (⟨Φ.final, Φ.final.continuous⟩ : C(M, M)) = Φ.toAmbientIsotopy.final from
+    ContinuousMap.ext fun x ↦ (Φ.toAmbientIsotopy_final_apply x).symm]
+  exact ⟨Φ.toAmbientIsotopy.toHomotopy⟩
+
+/-- **Isotopic diffeomorphisms are homotopic.** If `ψ ∘ Φ₁ = φ` for a diffeotopy `Φ`, then `ψ` is
+homotopic to `φ`, through `ψ ∘ Φ_t`. -/
+theorem continuousMap_homotopic_of_mul_final_eq {φ ψ : M ≃ₘ^n⟮J, J⟯ M} (h : ψ * Φ.final = φ) :
+    (⟨ψ, ψ.continuous⟩ : C(M, M)).Homotopic ⟨φ, φ.continuous⟩ := by
+  have hφ : (⟨φ, φ.continuous⟩ : C(M, M)) =
+      (⟨ψ, ψ.continuous⟩ : C(M, M)).comp ⟨Φ.final, Φ.final.continuous⟩ :=
+    ContinuousMap.ext fun x ↦ by simp [← h]
+  rw [hφ]
+  conv_lhs => rw [← ContinuousMap.comp_id ⟨ψ, ψ.continuous⟩]
+  exact (ContinuousMap.Homotopic.refl _).comp Φ.continuousMap_homotopic_id_final
+
 /-- Forgetting smoothness commutes with composition of diffeotopies. -/
 @[simp]
 theorem toAmbientIsotopy_trans (Ψ : Diffeotopy J n M) :
@@ -530,6 +566,16 @@ theorem toAmbientIsotopy_trans (Ψ : Diffeotopy J n M) :
   intro p
   rw [toAmbientIsotopy_apply, AmbientIsotopy.trans_apply, toAmbientIsotopy_apply,
     toAmbientIsotopy_apply, trans_apply]
+
+/-- If two diffeotopies are the identity outside `K` and outside `L` at every time, their
+pointwise composite is the identity outside `K ∪ L` at every time. -/
+theorem eqOn_id_trans {Φ Ψ : Diffeotopy J n M} {K L : Set M}
+    (hΦ : ∀ t, Set.EqOn (fun x ↦ Φ (t, x)) id Kᶜ) (hΨ : ∀ t, Set.EqOn (fun x ↦ Ψ (t, x)) id Lᶜ)
+    (t : I) : Set.EqOn (fun x ↦ Φ.trans Ψ (t, x)) id (K ∪ L)ᶜ := by
+  simpa only [← toAmbientIsotopy_trans, toAmbientIsotopy_apply] using
+    AmbientIsotopy.eqOn_id_trans (Φ := Φ.toAmbientIsotopy) (Ψ := Ψ.toAmbientIsotopy)
+      (fun t ↦ by simpa only [toAmbientIsotopy_apply] using hΦ t)
+      (fun t ↦ by simpa only [toAmbientIsotopy_apply] using hΨ t) t
 
 /-- Forgetting smoothness commutes with inversion of diffeotopies. -/
 @[simp]
@@ -545,6 +591,14 @@ theorem toAmbientIsotopy_symm :
   intro p
   rw [toAmbientIsotopy_apply, AmbientIsotopy.symm_apply, htotal, symm_apply]
   simp only [_root_.Diffeomorph.coe_toHomeomorph_symm]
+
+/-- If a diffeotopy is the identity outside `K` at every time, so is its pointwise inverse. -/
+theorem eqOn_id_symm {Φ : Diffeotopy J n M} {K : Set M}
+    (hΦ : ∀ t, Set.EqOn (fun x ↦ Φ (t, x)) id Kᶜ) (t : I) :
+    Set.EqOn (fun x ↦ Φ.symm (t, x)) id Kᶜ := by
+  simpa only [← toAmbientIsotopy_symm, toAmbientIsotopy_apply] using
+    AmbientIsotopy.eqOn_id_symm (Φ := Φ.toAmbientIsotopy)
+      (fun t ↦ by simpa only [toAmbientIsotopy_apply] using hΦ t) t
 
 /-- Two diffeotopies are equal when their ambient motions agree pointwise. -/
 @[ext]

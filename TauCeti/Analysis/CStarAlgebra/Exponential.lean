@@ -8,15 +8,19 @@ module
 public import Mathlib.Analysis.CStarAlgebra.Exponential
 
 /-!
-# The adjoint of an exponential unitary
+# The adjoint and images of an exponential unitary
 
 Let `A` be a complete normed complex algebra with a continuous star structure and `h` a
 self-adjoint element of `A`. The adjoint of the unitary `selfAdjoint.expUnitary h` is
 `expUnitary (-h)`, `selfAdjoint.star_expUnitary`, whose underlying element is `exp (-(I • h))`.
+A continuous unital star algebra homomorphism `φ` sends `expUnitary h` to `expUnitary (φ h)`,
+`selfAdjoint.map_expUnitary`.
 
 ## Main declarations
 
 * `selfAdjoint.star_expUnitary`: the adjoint of `expUnitary`.
+* `selfAdjoint.map_expUnitary`: continuous unital star algebra homomorphisms commute with
+  `expUnitary`.
 
 ## References
 
@@ -38,5 +42,15 @@ variable {A : Type*} [NormedRing A] [NormedAlgebra ℂ A] [StarRing A] [Continuo
 theorem star_expUnitary (b : selfAdjoint A) : star (expUnitary b) = expUnitary (-b) := by
   rw [Unitary.star_eq_inv, inv_eq_of_mul_eq_one_right]
   rw [← Commute.expUnitary_add (Commute.refl (b : A)).neg_right, add_neg_cancel, expUnitary_zero]
+
+/-- A continuous unital star algebra homomorphism commutes with exponential unitaries:
+`φ (exp (i h)) = exp (i φ(h))`. -/
+theorem map_expUnitary {B F : Type*} [NormedRing B] [NormedAlgebra ℂ B] [StarRing B]
+    [ContinuousStar B] [CompleteSpace B] [StarModule ℂ B] [FunLike F A B] [AlgHomClass F ℂ A B]
+    [StarHomClass F A B] [ContinuousMapClass F A B] (φ : F) (h : selfAdjoint A) :
+    φ (expUnitary h : A) = (expUnitary ⟨φ h, h.property.map φ⟩ : B) := by
+  let +nondep : NormedAlgebra ℚ A := .restrictScalars ℚ ℂ A
+  let +nondep : NormedAlgebra ℚ B := .restrictScalars ℚ ℂ B
+  rw [expUnitary_coe, expUnitary_coe, NormedSpace.map_exp φ (map_continuous φ), map_smul]
 
 end selfAdjoint

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.Moser
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype.Cutoff
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
 
 /-!
 # Moser's lemma for families over an open set of times

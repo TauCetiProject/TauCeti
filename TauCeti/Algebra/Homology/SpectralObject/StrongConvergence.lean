@@ -126,6 +126,40 @@ theorem limitPageIsoGr_eq {a' b' : ℤ} (h : X.HasConvergenceBounds n a b)
     h'.limitPageIsoGr_hom pq hn (r := r) (by dsimp [r]; omega)
       (by dsimp [r]; omega) (by dsimp [r]; omega)]
 
+/-- Let `E'` be a spectral sequence starting on page `2` which stabilises at `pq'` from page `s`,
+where its object is that of `X.spectralSequence coreE₂Cohomological` at `pq`. If `X` has
+convergence bounds `a, b` in the total degree `n` of `pq` and `s` is late enough for them, then the
+limit page of `E'` at `pq'` is the graded piece of the abutment at the filtration degree of `pq`. -/
+noncomputable def limitPageIsoGrOfPageXIso {κ : Type*}
+    {c : ℤ → ComplexShape κ} {E' : SpectralSequence C c 2}
+    (h : X.HasConvergenceBounds n a b) (pq' : κ) (pq : ℤ × ℤ) (hn : n = pq.1 + pq.2) {s : ℤ}
+    (hs : 2 ≤ s) (ha : pq.2 - a + 2 ≤ s) (hb : b - pq.2 + 1 ≤ s) (h' : E'.StabilisesAt pq' s hs)
+    (e : (E'.page s hs).X pq' ≅ ((X.spectralSequence coreE₂Cohomological).page s hs).X pq) :
+    letI := SpectralSequence.hasLimitPageAt_of_stabilisesAt _ pq' hs h'
+    E'.limitPage pq' ≅ (FilteredObject.gr pq.1).obj (X.filteredAbutment n) :=
+  letI := SpectralSequence.hasLimitPageAt_of_stabilisesAt _ pq' hs h'
+  letI := h.hasLimitPageAt pq hn
+  E'.limitPageIsoPageX pq' s hs h' ≪≫ e ≪≫
+    ((X.spectralSequence coreE₂Cohomological).limitPageIsoPageX pq s hs
+      (h.stabilisesAt pq hn hs ha hb)).symm ≪≫ h.limitPageIsoGr pq hn
+
+/-- `limitPageIsoGrOfPageXIso` is the identification of the limit page of `E'` with its page `s`,
+followed by `e` and the canonical map from page `s` to `X.EInfty`, identified with the graded
+piece of the abutment. -/
+theorem limitPageIsoGrOfPageXIso_hom {κ : Type*}
+    {c : ℤ → ComplexShape κ} {E' : SpectralSequence C c 2}
+    (h : X.HasConvergenceBounds n a b) (pq' : κ) (pq : ℤ × ℤ) (hn : n = pq.1 + pq.2) {s : ℤ}
+    (hs : 2 ≤ s) (ha : pq.2 - a + 2 ≤ s) (hb : b - pq.2 + 1 ≤ s) (h' : E'.StabilisesAt pq' s hs)
+    (e : (E'.page s hs).X pq' ≅ ((X.spectralSequence coreE₂Cohomological).page s hs).X pq) :
+    letI := SpectralSequence.hasLimitPageAt_of_stabilisesAt _ pq' hs h'
+    (h.limitPageIsoGrOfPageXIso pq' pq hn hs ha hb h' e).hom =
+      (E'.limitPageIsoPageX pq' s hs h').hom ≫ e.hom ≫
+        X.spectralSequencePageXToEInfty s hs pq n hn (h.isZero_H_add_one _ (by omega)) ≫
+        eqToHom (congrArg (fun q ↦ X.EInfty q n) (by omega : pq.2 = n - pq.1)) ≫
+        (X.EInftyIsoGr n pq.1).hom := by
+  have := h.hasLimitPageAt pq hn
+  simp [limitPageIsoGrOfPageXIso, h.limitPageIsoGr_hom pq hn hs ha hb]
+
 /-- The comparison isomorphisms `E_∞ ≅ gr` of the convergence structures of spectral objects with
 convergence bounds are natural in morphisms of spectral objects. -/
 @[reassoc]

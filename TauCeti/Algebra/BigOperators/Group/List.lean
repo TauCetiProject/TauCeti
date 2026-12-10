@@ -10,6 +10,7 @@ public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Data.Fin.Tuple.Basic
 import Mathlib.Data.List.OfFn
 import TauCeti.Data.Fin.Basic
+import TauCeti.Data.List.TakeDrop
 
 /-!
 # Products along lists in a noncommutative monoid
@@ -29,6 +30,9 @@ When the images pairwise commute, the product of their `n`-th powers is the `n`-
 product. The components of a product along a list of pairs are the products of the components,
 for any multiplication and unit on the factors.
 
+In a commutative monoid, replacing the entry `x` at position `j` by `f x` multiplies the product
+of the images under `g` by `g (f x) / g x` (`List.prod_map_modify_mul`, written without division).
+
 In a commutative monoid (and additively in an `AddCommMonoid`), products indexed by the positions
 `i : Fin l.length` of a list split across concatenation (`List.prod_get_append`), reduce on a
 replicated list to a `Finset.range` product (`List.prod_get_replicate`), and decompose a `flatMap`
@@ -42,8 +46,23 @@ Additively, the differences of consecutive entries sum to `b - a`
 
 The ordered product `b₀ ⋯ bₙ₋₁` of a tuple (`List.prod (List.ofFn b)`) is the product of the
 ordered products of its first `k` and its last `n - k` entries, and is unchanged when two adjacent
-entries are multiplied together first (`Fin.contractNth`), by associativity. Multiplying its last
-entry on the right by `e` multiplies the ordered product on the right by `e`.
+entries are multiplied together first (`Fin.contractNth`), by associativity. More generally, a
+nondecreasing path `0 = x₀ ≤ x₁ ≤ ⋯ ≤ x_k = n` cuts the tuple into consecutive, possibly empty,
+blocks, and the ordered product of the ordered products of the blocks is the ordered product of the
+tuple (`List.prod_ofFn_prod_ofFn_blocks`). Multiplying its last
+entry on the right by `e` multiplies the ordered product on the right by `e`. A tuple whose middle
+entries all equal `c` has ordered product `g₀ cⁿ gₙ₊₁`. In a group, the powers `z ^ mᵢ` of an
+element commuting with the `xᵢ` collect in front of the ordered product of the `z ^ mᵢ * xᵢ`,
+and the ordered product of conjugating factors `uᵢ hᵢ uᵢ₊₁⁻¹` telescopes to `u₀ h₀ ⋯ hₙ₋₁ uₙ⁻¹`.
+
+If the two routes through each cell of a rectangular grid give the same product,
+then the two routes along its boundary also give the same product, with labels
+multiplied in reverse traversal order.
+
+The row and column inductions adapt `Mei/GroupTheory/Grid.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
+commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Original copyright (c) 2026 Mei contributors. Original author: Codex.
 
 ## Main results
 
@@ -58,6 +77,8 @@ entry on the right by `e` multiplies the ordered product on the right by `e`.
   pairwise commute.
 * `Prod.fst_list_prod`, `Prod.snd_list_prod` (and their additive counterparts): the components of
   a product along a list of pairs.
+* `List.prod_map_modify_mul`, `List.sum_map_modify_add`: modifying one entry of a list changes the
+  product (sum) of the images by the ratio (difference) of the new and old images.
 * `List.prod_get_append`, `List.prod_get_replicate`, `List.prod_get_flatMap_replicate_range` (and
   their additive counterparts): position-indexed products over appended, replicated, and
   block-replicated lists.
@@ -66,10 +87,17 @@ entry on the right by `e` multiplies the ordered product on the right by `e`.
   `b / a` (sum `b - a`).
 * `List.prod_ofFn_mul_prod_ofFn`: the ordered product of a tuple splits after its first `k`
   entries.
+* `List.prod_ofFn_prod_ofFn_blocks`: the ordered product along a cut of a tuple into consecutive
+  blocks is the ordered product of the tuple.
 * `List.prod_ofFn_contractNth`: contracting two adjacent entries of a tuple by multiplication does
   not change its ordered product.
 * `List.prod_ofFn_update_last_mul`: multiplying the last entry of a tuple on the right by `e`
   multiplies its ordered product on the right by `e`.
+* `List.prod_ofFn_eq_mul_pow_mul`: the ordered product of `(g₀, c, …, c, gₙ₊₁)` is `g₀ cⁿ gₙ₊₁`.
+* `List.prod_ofFn_zpow_mul`: `∏ (z ^ mᵢ * xᵢ) = z ^ (∑ mᵢ) * ∏ xᵢ` when `z` commutes with the `xᵢ`.
+* `List.prod_ofFn_mul_mul_inv`: `∏ (uᵢ hᵢ uᵢ₊₁⁻¹) = u₀ (∏ hᵢ) uₙ⁻¹` in a group.
+* `List.prod_reverse_ofFn_grid_eq`: local equality of edge products implies equality of the two
+  boundary products of a rectangular grid.
 * `List.sum_comp_prod_ofFn`: summing `f (g₀ ⋯ gₘ)` over all tuples in a finite group gives
   `|G| ^ m` times the sum of `f` over the group.
 -/
@@ -161,6 +189,28 @@ theorem prod_map_pow_of_pairwise_commute {l : List ι} {f : ι → M}
     rw [map_cons, prod_cons, map_cons, prod_cons, ih hl.2,
       (Commute.list_prod_right _ _ (forall_mem_map.2 hl.1)).mul_pow]
 
+section Modify
+
+variable {β N : Type*} [CommMonoid N]
+
+/-- Replacing the entry `x` at position `j` of a list by `f x` multiplies the product of the
+values of `g` by `g (f x) / g x`, in the form `(∏ g (l.modify j f)) * g x = (∏ g l) * g (f x)`. -/
+@[to_additive /-- Replacing the entry `x` at position `j` of a list by `f x` changes the sum of
+the values of `g` by `g (f x) - g x`, in the form
+`∑ g (l.modify j f) + g x = ∑ g l + g (f x)`. -/]
+theorem prod_map_modify_mul {l : List β} {j : ℕ} {x : β} (h : l[j]? = some x) (f : β → β)
+    (g : β → N) : ((l.modify j f).map g).prod * g x = (l.map g).prod * g (f x) := by
+  induction l generalizing j with
+  | nil => simp at h
+  | cons y l ih =>
+    cases j with
+    | zero =>
+      obtain rfl : y = x := by simpa using h
+      simp [mul_comm, mul_left_comm]
+    | succ j => simp [mul_assoc, ih (by simpa using h)]
+
+end Modify
+
 section Indexed
 
 variable {α N : Type*} [CommMonoid N]
@@ -246,6 +296,51 @@ theorem prod_ofFn_mul_prod_ofFn {n k : ℕ} (hk : k ≤ n) (b : Fin n → M) :
   rw [← prod_take_mul_prod_drop (ofFn b) k]
   congr 2 <;> apply ext_getElem <;> simp [hk]
 
+/-- The ordered product of the entries `bᵢ, …, bⱼ₋₁` of a tuple is the product of the window
+`((ofFn b).drop i).take (j - i)` of its list. -/
+theorem prod_ofFn_eq_prod_take_drop_ofFn {n : ℕ} (b : Fin n → M) {i j : ℕ} (h : j ≤ n) :
+    (ofFn fun l : Fin (j - i) => b ⟨i + l, by have := l.isLt; omega⟩).prod =
+      (((ofFn b).drop i).take (j - i)).prod := by
+  congr 1
+  apply ext_getElem
+  · simp only [length_ofFn, length_take, length_drop]
+    omega
+  · intro m h₁ h₂
+    simp
+
+/-- **The ordered product along a nondecreasing cut of a list.** If `x₀ ≤ x₁ ≤ ⋯ ≤ x_k`, the
+ordered product, over the blocks of the cut, of the products of the windows of `l` from `xₜ` to
+`xₜ₊₁` is the product of the window from `x₀` to `x_k`. -/
+theorem prod_ofFn_prod_take_drop (l : List M) :
+    ∀ {k : ℕ} (x : Fin (k + 1) → ℕ), (∀ t : Fin k, x t.castSucc ≤ x t.succ) →
+      (ofFn fun t : Fin k =>
+          ((l.drop (x t.castSucc)).take (x t.succ - x t.castSucc)).prod).prod =
+        ((l.drop (x 0)).take (x (Fin.last k) - x 0)).prod
+  | 0, x, _ => by simp
+  | k + 1, x, hx => by
+    rw [ofFn_succ', prod_concat]
+    have ih := prod_ofFn_prod_take_drop l (k := k) (fun t => x t.castSucc)
+      (fun t => by simpa using hx t.castSucc)
+    simp only [Fin.castSucc_zero] at ih
+    simp only [Fin.succ_castSucc, ih, Fin.succ_last, ← prod_append]
+    -- The two windows are consecutive.
+    have hlast := hx (Fin.last k)
+    rw [Fin.succ_last] at hlast
+    rw [take_drop_append_take_drop l (Fin.monotone_iff_le_succ.mpr hx (Fin.zero_le _)) hlast]
+
+/-- **The ordered product along a cut.** If `0 = x₀ ≤ x₁ ≤ ⋯ ≤ x_k = n` cuts `b₀, …, bₙ₋₁` into
+the consecutive, possibly empty, blocks `b_{xₜ}, …, b_{xₜ₊₁ - 1}`, the ordered product of the
+ordered products of the blocks is `b₀ ⋯ bₙ₋₁`. -/
+theorem prod_ofFn_prod_ofFn_blocks {n k : ℕ} (b : Fin n → M) (x : Fin (k + 1) → Fin (n + 1))
+    (hx : ∀ t : Fin k, x t.castSucc ≤ x t.succ) (h₀ : x 0 = 0) (hk : x (Fin.last k) = Fin.last n) :
+    (ofFn fun t : Fin k => (ofFn fun l : Fin ((x t.succ : ℕ) - x t.castSucc) =>
+        b ⟨x t.castSucc + l, by have := (x t.succ).isLt; have := l.isLt; omega⟩).prod).prod =
+      (ofFn b).prod := by
+  simp only [fun t : Fin k => prod_ofFn_eq_prod_take_drop_ofFn b (i := x t.castSucc)
+    (Nat.lt_succ_iff.mp (x t.succ).isLt)]
+  rw [prod_ofFn_prod_take_drop _ (fun t => (x t : ℕ)) fun t => hx t, h₀, hk]
+  simp [take_of_length_le]
+
 /-- **Contracting two adjacent entries does not change the ordered product**:
 `b₀ ⋯ (bₗ bₗ₊₁) ⋯ bₙ = b₀ ⋯ bₙ`. This is `Fin.partialProd_contractNth_castSucc` for the final
 partial products. -/
@@ -261,6 +356,94 @@ theorem prod_ofFn_update_last_mul {n : ℕ} (b : Fin (n + 1) → M) (e : M) :
     (ofFn (Function.update b (Fin.last n) (b (Fin.last n) * e))).prod = (ofFn b).prod * e := by
   rw [ofFn_succ', ofFn_succ' b, prod_concat, prod_concat, Function.update_self, ← mul_assoc]
   simp only [ne_eq, Fin.castSucc_ne_last, not_false_eq_true, Function.update_of_ne]
+
+/-- The ordered product of a tuple `(g₀, c, …, c, gₙ₊₁)`, with `n` middle entries equal to `c`,
+is `g₀ cⁿ gₙ₊₁`. -/
+@[to_additive /-- The sum of a tuple `(g₀, c, …, c, gₙ₊₁)`, with `n` middle entries equal to `c`,
+is `g₀ + n • c + gₙ₊₁`. -/]
+theorem prod_ofFn_eq_mul_pow_mul {n : ℕ} {g : Fin (n + 2) → M} {c : M}
+    (hmid : ∀ l : Fin n, g l.succ.castSucc = c) :
+    (ofFn g).prod = g 0 * c ^ n * g (Fin.last (n + 1)) := by
+  rw [ofFn_succ, ofFn_succ', prod_cons, prod_concat]
+  simp only [Fin.succ_castSucc, hmid, ofFn_const, prod_replicate, Fin.succ_last]
+  rw [mul_assoc]
+
+/-- **Collecting powers of a commuting element.** If `z` commutes with every `xᵢ`, the ordered
+product of the `z ^ mᵢ * xᵢ` is `z ^ (m₀ + ⋯ + mₙ₋₁)` times the ordered product of the `xᵢ`. -/
+theorem prod_ofFn_zpow_mul {G : Type*} [Group G] {n : ℕ} {z : G} {x : Fin n → G}
+    (hx : ∀ i, Commute (x i) z) (m : Fin n → ℤ) :
+    (ofFn fun i ↦ z ^ m i * x i).prod = z ^ (∑ i, m i) * (ofFn x).prod := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    simp only [ofFn_succ, prod_cons, ih (fun i ↦ hx i.succ), Fin.sum_univ_succ, zpow_add,
+      mul_assoc]
+    rw [← mul_assoc (x 0), ((hx 0).zpow_right _).eq, mul_assoc]
+
+/-- **Conjugating factors telescope.** In a group, the ordered product of the
+`u i * h i * (u (i + 1))⁻¹` is `u 0 * h 0 ⋯ h (n - 1) * (u n)⁻¹`: each `u (i + 1)⁻¹` cancels the
+`u (i + 1)` that begins the next factor. -/
+theorem prod_ofFn_mul_mul_inv {G : Type*} [Group G] {n : ℕ} (u : Fin (n + 1) → G)
+    (h : Fin n → G) :
+    (ofFn fun i ↦ u i.castSucc * h i * (u i.succ)⁻¹).prod =
+      u 0 * (ofFn h).prod * (u (Fin.last n))⁻¹ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have := ih (fun j ↦ u j.succ) (fun i ↦ h i.succ)
+    simp only [Fin.succ_castSucc, Fin.succ_last, Fin.succ_zero_eq_one] at this
+    rw [ofFn_succ, prod_cons, Fin.castSucc_zero, Fin.succ_zero_eq_one, this,
+      ofFn_succ (f := h), prod_cons]
+    simp only [mul_assoc, inv_mul_cancel_left]
+
+/-- If the two routes through each cell of a rectangular grid give the same product,
+then the two routes along its boundary also give the same product. The first edge of
+each route is the rightmost factor. -/
+theorem prod_reverse_ofFn_grid_eq {G : Type*} [Monoid G] {m n : ℕ}
+    (horizontal : Fin m → Fin (n + 1) → G) (vertical : Fin (m + 1) → Fin n → G)
+    (hcell : ∀ a b, vertical a.succ b * horizontal a b.castSucc =
+      horizontal a b.succ * vertical a.castSucc b) :
+    (ofFn (vertical (Fin.last m))).reverse.prod * (ofFn (horizontal · 0)).reverse.prod =
+      (ofFn (horizontal · (Fin.last n))).reverse.prod * (ofFn (vertical 0)).reverse.prod := by
+  let prefixProd {l : ℕ} (u : Fin l → G) (k : ℕ) (hk : k ≤ l) :=
+    (ofFn (fun a : Fin k => u (Fin.castLE hk a))).reverse.prod
+  have prefixProd_succ {l : ℕ} (u : Fin l → G) (k : ℕ) (hk : k + 1 ≤ l) :
+      prefixProd u (k + 1) hk =
+        u ⟨k, Nat.lt_of_succ_le hk⟩ * prefixProd u k (Nat.le_of_succ_le hk) := by
+    have hlast : Fin.castLE hk (Fin.last k) = (⟨k, Nat.lt_of_succ_le hk⟩ : Fin l) :=
+      Fin.ext (by simp)
+    simp only [prefixProd, ofFn_succ', concat_eq_append, reverse_concat, prod_cons,
+      hlast, Fin.castLE_castSucc]
+  let row (b : Fin (n + 1)) (k : ℕ) (hk : k ≤ m) := prefixProd (horizontal · b) k hk
+  let col (a : Fin (m + 1)) (k : ℕ) (hk : k ≤ n) := prefixProd (vertical a) k hk
+  have row_succ (b) (k) (hk : k + 1 ≤ m) :
+      row b (k + 1) hk = horizontal ⟨k, by omega⟩ b * row b k (by omega) :=
+    prefixProd_succ (horizontal · b) k hk
+  have col_succ (a) (k) (hk : k + 1 ≤ n) :
+      col a (k + 1) hk = vertical a ⟨k, by omega⟩ * col a k (by omega) :=
+    prefixProd_succ (vertical a) k hk
+  -- Slide a vertical edge along a horizontal row.
+  have hrow (b : Fin n) (k : ℕ) (hk : k ≤ m) :
+      vertical ⟨k, by omega⟩ b * row b.castSucc k hk =
+        row b.succ k hk * vertical 0 b := by
+    induction k with
+    | zero => simp [row, prefixProd]
+    | succ k ih =>
+      have hc : vertical ⟨k + 1, by omega⟩ b * horizontal ⟨k, by omega⟩ b.castSucc =
+          horizontal ⟨k, by omega⟩ b.succ * vertical ⟨k, by omega⟩ b := hcell ⟨k, by omega⟩ b
+      rw [row_succ, row_succ, ← mul_assoc, hc, mul_assoc, ih (by omega), mul_assoc]
+  -- Slide the bottom row through successive vertical edges.
+  have hrect (k : ℕ) (hk : k ≤ n) :
+      col (Fin.last m) k hk * row 0 m (Nat.le_refl _) =
+        row ⟨k, by omega⟩ m (Nat.le_refl _) * col 0 k hk := by
+    induction k with
+    | zero => simp [col, prefixProd]
+    | succ k ih =>
+      have hs : vertical (Fin.last m) ⟨k, by omega⟩ * row ⟨k, by omega⟩ m (Nat.le_refl _) =
+          row ⟨k + 1, by omega⟩ m (Nat.le_refl _) * vertical 0 ⟨k, by omega⟩ :=
+        hrow ⟨k, by omega⟩ m (Nat.le_refl _)
+      rw [col_succ, col_succ, mul_assoc, ih (by omega), ← mul_assoc, hs, mul_assoc]
+  simpa [row, col, prefixProd, Fin.last] using hrect n (Nat.le_refl _)
 
 /-- **The ordered product of a tuple takes every value equally often** in a finite group: the sum
 of `f (g₀ ⋯ gₘ)` over all tuples `g : Fin (m + 1) → G` is `|G| ^ m` times the sum of `f`, as
