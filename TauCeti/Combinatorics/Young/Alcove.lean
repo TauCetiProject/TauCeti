@@ -268,8 +268,8 @@ theorem IsHeckeAdmissible.swap (hT : T.IsHeckeAdmissible k l) (i : ℕ)
   generalize rowIndex T.toTableau ⟨i + 1, hi⟩ = rb at *
   split_ifs at hA hd ⊢ <;> subst_vars <;> push_cast at hA hd ⊢ <;> omega
 
-/-- Exchanging consecutive labels of an admissible path preserves admissibility exactly when
-the axial distance avoids the upper alcove boundary. -/
+/-- A standard exchange (`|d| ≠ 1`) of consecutive labels of an admissible path preserves
+admissibility exactly when its axial distance `d` is not the signed upper boundary `l - 1`. -/
 theorem IsHeckeAdmissible.isHeckeAdmissible_swap_iff (hT : T.IsHeckeAdmissible k l)
     (i : ℕ) (hi : i + 1 < μ.card) (h : |axialDistance T.toTableau i hi| ≠ 1) :
     (T.swap i hi h).IsHeckeAdmissible k l ↔ axialDistance T.toTableau i hi ≠ l - 1 := by

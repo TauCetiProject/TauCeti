@@ -640,7 +640,8 @@ exchanging the labels `k` and `k + 1` of a tableau of the family leaves the fami
 Then the seminormal formulas define a representation of `H_n(q)`, `n = μ.card`, on the
 functions on `ι` (`TauCeti.TypeAHeckeAlgebra.seminormalRepOn_T_apply`).
 
-For the whole set of standard tableaux this is `TauCeti.TypeAHeckeAlgebra.seminormalRep`. At a
+For the whole set of standard tableaux, under the uniform nonvanishing hypothesis of
+`TauCeti.TypeAHeckeAlgebra.seminormalRep`, this is that representation. At a
 root of unity, it can apply to the standard tableaux whose path stays in a Young alcove even
 when the uniform nonvanishing hypothesis of `TauCeti.TypeAHeckeAlgebra.seminormalRep` fails; see
 `TauCeti.TypeAHeckeAlgebra.alcoveSeminormalRep` for the alcove hypotheses. -/
@@ -707,7 +708,8 @@ theorem seminormalRepOn_T_apply (i : Fin (μ.card - 1)) (ψ : ι → K) (x : ι)
     LinearMap.comp_apply, linearMap_apply_of_injective K StandardYoungTableau.toTableau_injective]
 
 /-- Changing `q` to `-q` and precomposing with the sign twist preserves the family
-seminormal representation, since its coefficients depend on `Q = q²`. -/
+seminormal representation. The coefficients for `q T_i` depend only on `Q = q²`; the sign
+twist cancels the sign change in the factor `q⁻¹` for the action of `T_i`. -/
 theorem seminormalRepOn_neg_negEquiv {hwin' hclosed'}
     (x : TypeAHeckeAlgebra K q μ.card) :
     seminormalRepOn (-q) e hwin' hclosed' (negEquiv K q μ.card x) =
@@ -904,8 +906,14 @@ noncomputable def seminormalRep (q : Kˣ) (μ : YoungDiagram)
 variable {q : Kˣ} {hμ : ∀ d : ℕ, 0 < d → d < μ.card → additiveContent ((q : K) ^ 2) d ≠ 0}
 
 /-- The full-tableau representation is the family representation for the identity embedding. -/
-theorem seminormalRep_def {hwin hclosed} :
-    seminormalRep q μ hμ = seminormalRepOn q (Function.Embedding.refl _) hwin hclosed :=
+theorem seminormalRep_def :
+    seminormalRep q μ hμ =
+    seminormalRepOn q (Function.Embedding.refl _)
+      (fun x _ _ hab hba => by
+        simp only [Function.Embedding.coe_refl, id_eq]
+        exact additiveContent_labelContent_sub_ne_zero (pow_ne_zero 2 q.ne_zero) hμ x hab hba)
+      (fun x i hi h hs => (hs ⟨x.swap i hi h,
+        by simp only [Function.Embedding.coe_refl, id_eq]⟩).elim) :=
   (rfl)
 
 /-- **The seminormal action of a generator.** With `Q = q ^ 2` and `d` the axial distance of the
@@ -919,6 +927,7 @@ theorem seminormalRep_T_apply (i : Fin (μ.card - 1)) (ψ : StandardYoungTableau
         if h : |axialDistance U.toTableau i (by omega)| = 1 then 0
         else seminormalOffDiag ((q : K) ^ 2) (axialDistance U.toTableau i (by omega)) *
           ψ (U.swap i (by omega) h)) := by
+  rw [seminormalRep_def]
   refine (seminormalRepOn_T_apply (e := Function.Embedding.refl _) i ψ U).trans ?_
   simp only [Function.Embedding.coe_refl, id_eq, linearMap_id, LinearMap.id_apply]
 
@@ -929,8 +938,9 @@ seminormal representation at `q`. -/
 theorem seminormalRep_neg_negEquiv
     {hμ' : ∀ d : ℕ, 0 < d → d < μ.card → additiveContent (((-q : Kˣ) : K) ^ 2) d ≠ 0}
     (x : TypeAHeckeAlgebra K q μ.card) :
-    seminormalRep (-q) μ hμ' (negEquiv K q μ.card x) = seminormalRep q μ hμ x :=
-  seminormalRepOn_neg_negEquiv (e := Function.Embedding.refl _) x
+    seminormalRep (-q) μ hμ' (negEquiv K q μ.card x) = seminormalRep q μ hμ x := by
+  rw [seminormalRep_def, seminormalRep_def]
+  exact seminormalRepOn_neg_negEquiv (e := Function.Embedding.refl _) x
 
 /-- **The seminormal form on a basis vector**, when the labels `i` and `i + 1` of `U` do not lie
 next to each other in a row or a column: `T_i` sends the vector of `U` to a combination of the
@@ -942,6 +952,7 @@ theorem seminormalRep_T_single_of_abs_ne_one (i : Fin (μ.card - 1)) (U : Standa
           Pi.single U 1 +
         ((↑q⁻¹ : K) * seminormalOffDiag ((q : K) ^ 2) (-axialDistance U.toTableau i (by omega))) •
           Pi.single (U.swap i (by omega) h) 1 := by
+  rw [seminormalRep_def]
   refine (seminormalRepOn_T_single_of_eq_swap (e := Function.Embedding.refl _)
     (y := U.swap i (by omega) h) i h
     (by simp only [Function.Embedding.coe_refl, id_eq])).trans ?_
@@ -955,6 +966,7 @@ theorem seminormalRep_T_single_of_abs_eq_one (i : Fin (μ.card - 1)) (U : Standa
     seminormalRep q μ hμ (T q i) (Pi.single U 1) =
       ((↑q⁻¹ : K) * seminormalDiag ((q : K) ^ 2) (axialDistance U.toTableau i (by omega))) •
           Pi.single U 1 := by
+  rw [seminormalRep_def]
   refine (seminormalRepOn_T_single_of_swap_notMem_range (e := Function.Embedding.refl _) i
     fun h' => absurd h (by simpa only [Function.Embedding.coe_refl, id_eq] using h')).trans ?_
   simp only [Function.Embedding.coe_refl, id_eq]
@@ -990,6 +1002,7 @@ theorem seminormalRep_additiveJucysMurphy_apply (i : Fin μ.card)
     (ψ : StandardYoungTableau μ → K) (U : StandardYoungTableau μ) :
     seminormalRep q μ hμ (additiveJucysMurphy q i) ψ U =
       additiveContent ((q : K) ^ 2) (labelContent U.toTableau i) * ψ U := by
+  rw [seminormalRep_def]
   refine (seminormalRepOn_additiveJucysMurphy_apply (e := Function.Embedding.refl _) i ψ U).trans ?_
   simp only [Function.Embedding.coe_refl, id_eq]
 
@@ -998,6 +1011,7 @@ theorem seminormalRep_additiveJucysMurphy_apply (i : Fin μ.card)
 theorem seminormalRep_additiveJucysMurphy_single (i : Fin μ.card) (U : StandardYoungTableau μ) :
     seminormalRep q μ hμ (additiveJucysMurphy q i) (Pi.single U 1) =
       additiveContent ((q : K) ^ 2) (labelContent U.toTableau i) • Pi.single U 1 := by
+  rw [seminormalRep_def]
   refine (seminormalRepOn_additiveJucysMurphy_single (e := Function.Embedding.refl _) i U).trans ?_
   simp only [Function.Embedding.coe_refl, id_eq]
 
@@ -1009,6 +1023,7 @@ theorem seminormalRep_jucysMurphy_apply (i : Fin μ.card) (ψ : StandardYoungTab
     (U : StandardYoungTableau μ) :
     seminormalRep q μ hμ (jucysMurphy q i) ψ U =
       ((q : K) ^ 2) ^ labelContent U.toTableau i * ψ U := by
+  rw [seminormalRep_def]
   refine (seminormalRepOn_jucysMurphy_apply (e := Function.Embedding.refl _) i ψ U).trans ?_
   simp only [Function.Embedding.coe_refl, id_eq]
 
@@ -1017,6 +1032,7 @@ of eigenvalue `Q ^ content i`. -/
 theorem seminormalRep_jucysMurphy_single (i : Fin μ.card) (U : StandardYoungTableau μ) :
     seminormalRep q μ hμ (jucysMurphy q i) (Pi.single U 1) =
       (((q : K) ^ 2) ^ labelContent U.toTableau i) • Pi.single U 1 := by
+  rw [seminormalRep_def]
   refine (seminormalRepOn_jucysMurphy_single (e := Function.Embedding.refl _) i U).trans ?_
   simp only [Function.Embedding.coe_refl, id_eq]
 

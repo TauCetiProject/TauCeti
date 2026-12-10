@@ -21,9 +21,9 @@ with `n > l` cells then fails: it requires `[d]_Q ≠ 0` for every `0 < d < n`, 
 This does not imply that a denominator vanishes for an axial distance occurring in that shape.
 
 Following Wenzl, this file restricts the seminormal form to the standard tableaux whose path stays
-in the `(k, l)` Young alcove for some `k ≤ l` (`TauCeti.StandardYoungTableau.IsHeckeAdmissible`),
-and shows that it gives a representation `TauCeti.TypeAHeckeAlgebra.alcoveSeminormalRep` of
-`H_n(q)` on the functions on these tableaux. Two facts make this work.
+in the `(k, l)` Young alcove (`TauCeti.StandardYoungTableau.IsHeckeAdmissible`), for arbitrary
+`k` and `3 ≤ l`. It gives a representation `TauCeti.TypeAHeckeAlgebra.alcoveSeminormalRep`
+of `H_n(q)` on the functions on these tableaux. Two facts make this work.
 
 * Along an admissible path, two labels at most two apart have contents less than `l` apart
   (`TauCeti.StandardYoungTableau.IsHeckeAdmissible.abs_labelContent_sub_lt`, for `3 ≤ l`), so
@@ -80,7 +80,7 @@ section Coefficients
 
 variable {Q : K}
 
-/-- Along a path in the `(k, l)` alcove, with `k ≤ l` and `3 ≤ l`, the `Q`-integers of the
+/-- Along a path in the `(k, l)` alcove, with `3 ≤ l` and `Q ≠ 0`, the `Q`-integers of the
 content differences of labels at most two apart are nonzero as soon as `[d]_Q ≠ 0` for
 `0 < d < l`. -/
 theorem additiveContent_labelContent_sub_ne_zero_of_isHeckeAdmissible (hQ₀ : Q ≠ 0)
@@ -96,14 +96,14 @@ theorem additiveContent_labelContent_sub_ne_zero_of_isHeckeAdmissible (hQ₀ : Q
   rw [ne_eq, ← additiveContent_zero Q, additiveContent_inj hQ₀ hQ hlt]
   exact hne
 
-/-- If `[l - 1]_Q ≠ 0` and `[l]_Q = 0`, exchanging the labels `i` and `i + 1` of an
+/-- If `[l]_Q = 0`, exchanging the labels `i` and `i + 1` of an
 admissible path can leave the alcove, provided the exchanged tableau is standard (`|d| ≠ 1`),
 only where the pull coefficient `E(d) = seminormalOffDiag Q d` vanishes. This is the entry
 multiplying the exchanged coordinate when evaluating at the admissible tableau, as required
 for restriction of functions. The axial distance is then `l - 1`, and this entry is
 `Q [l]_Q [l - 2]_Q / [l - 1]_Q ^ 2 = 0`. -/
 theorem seminormalOffDiag_axialDistance_eq_zero_of_not_isHeckeAdmissible_swap
-    (hQ : additiveContent Q ((l : ℤ) - 1) ≠ 0) (hQl : additiveContent Q l = 0)
+    (hQl : additiveContent Q l = 0)
     {T : StandardYoungTableau μ} (hT : T.IsHeckeAdmissible k l) (i : ℕ)
     (hi : i + 1 < μ.card) (h : |axialDistance T.toTableau i hi| ≠ 1)
     (hs : ¬ (T.swap i hi h).IsHeckeAdmissible k l) :
@@ -116,6 +116,14 @@ theorem seminormalOffDiag_axialDistance_eq_zero_of_not_isHeckeAdmissible_swap
   have hl : 2 < l := by
     rw [ne_eq, abs_eq zero_le_one] at h
     omega
+  by_cases hQ₀ : Q = 0
+  · rw [hd, seminormalOffDiag_of_one_lt (by omega)]
+    simp [hQ₀, seminormalDiag_def, zero_zpow _ (by omega : (l : ℤ) - 1 ≠ 0)]
+  have hQ : additiveContent Q ((l : ℤ) - 1) ≠ 0 := by
+    intro hz
+    have hrec := additiveContent_add_one Q ((l : ℤ) - 1)
+    rw [sub_add_cancel, hQl, hz, zero_add] at hrec
+    exact zpow_ne_zero _ hQ₀ hrec.symm
   rw [hd, seminormalOffDiag_of_one_lt (by omega), add_seminormalDiag_mul_seminormalDiag_neg hQ,
     sub_add_cancel, hQl, mul_zero, zero_mul, zero_div]
 
@@ -139,10 +147,7 @@ noncomputable def alcoveSeminormalRep (q : Kˣ) (μ : YoungDiagram) (k l : ℕ) 
         (pow_ne_zero 2 q.ne_zero) hQ hl x.property hab hba)
     (fun x i hi h hs => by
       simp only [Function.Embedding.coe_subtype] at h hs ⊢
-      have hQ' : additiveContent ((q : K) ^ 2) ((l : ℤ) - 1) ≠ 0 := by
-        simpa only [Nat.cast_sub (by omega : 1 ≤ l), Nat.cast_one] using
-          hQ (l - 1) (by omega) (by omega)
-      exact seminormalOffDiag_axialDistance_eq_zero_of_not_isHeckeAdmissible_swap hQ' hQl
+      exact seminormalOffDiag_axialDistance_eq_zero_of_not_isHeckeAdmissible_swap hQl
         x.property i hi h fun hT => hs ⟨⟨_, hT⟩, rfl⟩)
 
 variable {q : Kˣ} {hl : 3 ≤ l}
@@ -151,17 +156,26 @@ variable {q : Kˣ} {hl : 3 ≤ l}
 
 /-- The alcove representation is the family representation for the admissible-tableau
 subtype embedding. -/
-theorem alcoveSeminormalRep_def {hwin hclosed} :
+theorem alcoveSeminormalRep_def :
     alcoveSeminormalRep q μ k l hl hQ hQl =
-      seminormalRepOn q (Function.Embedding.subtype _) hwin hclosed :=
+    seminormalRepOn q (Function.Embedding.subtype _)
+      (fun x _ _ hab hba => by
+        simp only [Function.Embedding.coe_subtype]
+        exact additiveContent_labelContent_sub_ne_zero_of_isHeckeAdmissible
+          (pow_ne_zero 2 q.ne_zero) hQ hl x.property hab hba)
+      (fun x i hi h hs => by
+        simp only [Function.Embedding.coe_subtype] at h hs ⊢
+        exact seminormalOffDiag_axialDistance_eq_zero_of_not_isHeckeAdmissible_swap hQl
+          x.property i hi h fun hT => hs ⟨⟨_, hT⟩, rfl⟩) :=
   (rfl)
 
 /-- Changing the sign of `q` and precomposing with the sign twist preserves the alcove
 representation. -/
 theorem alcoveSeminormalRep_neg_negEquiv {hQ' hQl'} (x : TypeAHeckeAlgebra K q μ.card) :
     alcoveSeminormalRep (-q) μ k l hl hQ' hQl' (negEquiv K q μ.card x) =
-      alcoveSeminormalRep q μ k l hl hQ hQl x :=
-  seminormalRepOn_neg_negEquiv (e := Function.Embedding.subtype _) x
+      alcoveSeminormalRep q μ k l hl hQ hQl x := by
+  rw [alcoveSeminormalRep_def, alcoveSeminormalRep_def]
+  exact seminormalRepOn_neg_negEquiv (e := Function.Embedding.subtype _) x
 
 open Classical in
 /-- **The action of a generator on alcove paths.** With `Q = q ^ 2` and `d` the axial distance of
@@ -178,6 +192,7 @@ theorem alcoveSeminormalRep_T_apply (i : Fin (μ.card - 1))
           seminormalOffDiag ((q : K) ^ 2) (axialDistance U.val.toTableau i (by omega)) *
             ψ ⟨U.val.swap i (by omega) h, hs⟩
         else 0) := by
+  rw [alcoveSeminormalRep_def]
   refine (seminormalRepOn_T_apply (e := Function.Embedding.subtype _) i ψ U).trans ?_
   simp only [Function.Embedding.coe_subtype]
   congr 2
@@ -201,6 +216,7 @@ theorem alcoveSeminormalRep_additiveJucysMurphy_apply (i : Fin μ.card)
     (U : {T : StandardYoungTableau μ // T.IsHeckeAdmissible k l}) :
     alcoveSeminormalRep q μ k l hl hQ hQl (additiveJucysMurphy q i) ψ U =
       additiveContent ((q : K) ^ 2) (labelContent U.val.toTableau i) * ψ U := by
+  rw [alcoveSeminormalRep_def]
   refine (seminormalRepOn_additiveJucysMurphy_apply
     (e := Function.Embedding.subtype _) i ψ U).trans ?_
   simp only [Function.Embedding.coe_subtype]
@@ -213,6 +229,7 @@ theorem alcoveSeminormalRep_jucysMurphy_apply (i : Fin μ.card)
     (U : {T : StandardYoungTableau μ // T.IsHeckeAdmissible k l}) :
     alcoveSeminormalRep q μ k l hl hQ hQl (jucysMurphy q i) ψ U =
       ((q : K) ^ 2) ^ labelContent U.val.toTableau i * ψ U := by
+  rw [alcoveSeminormalRep_def]
   refine (seminormalRepOn_jucysMurphy_apply (e := Function.Embedding.subtype _) i ψ U).trans ?_
   simp only [Function.Embedding.coe_subtype]
 
@@ -230,6 +247,7 @@ theorem alcoveSeminormalRep_T_single_of_isHeckeAdmissible_swap (i : Fin (μ.card
         ((↑q⁻¹ : K) *
             seminormalOffDiag ((q : K) ^ 2) (-axialDistance U.val.toTableau i (by omega))) •
           Pi.single ⟨U.val.swap i (by omega) h, hs⟩ 1 := by
+  rw [alcoveSeminormalRep_def]
   refine (seminormalRepOn_T_single_of_eq_swap (e := Function.Embedding.subtype _)
     (y := ⟨U.val.swap i (by omega) h, hs⟩) i h
     (by simp only [Function.Embedding.coe_subtype])).trans ?_
@@ -246,6 +264,7 @@ theorem alcoveSeminormalRep_T_single_of_not_isHeckeAdmissible_swap (i : Fin (μ.
       ((↑q⁻¹ : K) *
           seminormalDiag ((q : K) ^ 2) (axialDistance U.val.toTableau i (by omega))) •
           Pi.single U 1 := by
+  rw [alcoveSeminormalRep_def]
   apply seminormalRepOn_T_single_of_swap_notMem_range (e := Function.Embedding.subtype _)
   simp only [Function.Embedding.coe_subtype]
   rintro h ⟨V, hV⟩
@@ -257,6 +276,7 @@ theorem alcoveSeminormalRep_additiveJucysMurphy_single (i : Fin μ.card)
     (U : {T : StandardYoungTableau μ // T.IsHeckeAdmissible k l}) :
     alcoveSeminormalRep q μ k l hl hQ hQl (additiveJucysMurphy q i) (Pi.single U 1) =
       additiveContent ((q : K) ^ 2) (labelContent U.val.toTableau i) • Pi.single U 1 := by
+  rw [alcoveSeminormalRep_def]
   refine (seminormalRepOn_additiveJucysMurphy_single
     (e := Function.Embedding.subtype _) i U).trans ?_
   simp only [Function.Embedding.coe_subtype]
@@ -267,6 +287,7 @@ theorem alcoveSeminormalRep_jucysMurphy_single (i : Fin μ.card)
     (U : {T : StandardYoungTableau μ // T.IsHeckeAdmissible k l}) :
     alcoveSeminormalRep q μ k l hl hQ hQl (jucysMurphy q i) (Pi.single U 1) =
       (((q : K) ^ 2) ^ labelContent U.val.toTableau i) • Pi.single U 1 := by
+  rw [alcoveSeminormalRep_def]
   refine (seminormalRepOn_jucysMurphy_single (e := Function.Embedding.subtype _) i U).trans ?_
   simp only [Function.Embedding.coe_subtype]
 
