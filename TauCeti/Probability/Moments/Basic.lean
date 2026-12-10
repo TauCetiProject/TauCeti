@@ -88,6 +88,12 @@ This file supplements Mathlib's basic API for moments and moment-generating func
 * `TauCeti.tendsto_mgf_sub_one_div_nhdsGT_zero` and `TauCeti.tendsto_cgf_div_nhdsGT_zero`: the
   right derivatives of the moment and cumulant generating functions at `0` are the mean, when
   `exp (t₀ X)` is integrable for some `t₀ > 0`, with no exponential moment at negative arguments.
+
+The continuity, coercivity and restriction lemmas for the cumulant generating function
+(`continuous_cgf` through `cgf_restrict_zero_le`) are adapted, with AI assistance (Claude), from
+the proof of the Cramér lower bound in B. Braams, `lean-CKMA`
+(<https://github.com/bjbraams/lean-CKMA>), file
+`CKMA/Probability/LargeDeviations/CramerLowerBound.lean`.
 -/
 
 public section

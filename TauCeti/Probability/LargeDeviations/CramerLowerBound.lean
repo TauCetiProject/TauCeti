@@ -52,7 +52,7 @@ lets `M` tend to infinity. When one half-line is null, the atom at zero gives th
   lower bound for balls.
 * `MeasureTheory.Measure.neg_legendreRate_logMGF_le_liminf_log_sampleMeanLaw_of_mem_nhds`: the
   same bound for every neighbourhood, at the inverse speed `(n + 1)⁻¹` in `ℝ≥0`.
-* `MeasureTheory.Measure.neg_iInf_legendreRate_logMGF_le_liminf_log_sampleMeanLaw`: the lower
+* `MeasureTheory.Measure.neg_biInf_legendreRate_logMGF_le_liminf_log_sampleMeanLaw`: the lower
   bound of the large deviation principle for sample means, for open sets.
 
 The general facts used on the way are in the files of their notions:
@@ -197,7 +197,8 @@ private lemma tilt_lower_bound (ρ : Measure ℝ) [IsFiniteMeasure ρ] {M η δ 
   have hfin : ∀ᶠ n : ℕ in atTop,
       ENNReal.ofReal (1 / 2 * Real.exp ((n + 1 : ℝ) * (L - |η| * δ))) ≤
         piLaw ρ n {y | |finiteMean ℝ y| < δ} := by
-    have hhalf := eventually_half_le_pi_finiteMean_ball hmem hδ
+    have hhalf := (tendsto_pi_finiteMean_ball hmem hδ).eventually_const_le
+      (ENNReal.ofReal_lt_one.2 (by norm_num : (1 / 2 : ℝ) < 1))
     simp only [hmean, id_eq, Metric.mem_ball, Real.dist_eq, sub_zero] at hhalf
     filter_upwards [hhalf] with n hn
     set E := Real.exp ((n + 1 : ℝ) * (L - |η| * δ))
@@ -384,7 +385,7 @@ on `ℝ` and every open set `G`, the sample means satisfy
 field of `TauCeti.Probability.HasLDP` at the inverse speed `(n + 1)⁻¹`. The bound holds for every
 finite measure `ν`, with `legendreRate` the Fenchel conjugate clipped below at zero before
 taking the infimum over `G`. It equals the untruncated supremum when `ν univ ≤ 1`. -/
-theorem neg_iInf_legendreRate_logMGF_le_liminf_log_sampleMeanLaw (ν : Measure ℝ)
+theorem neg_biInf_legendreRate_logMGF_le_liminf_log_sampleMeanLaw (ν : Measure ℝ)
     [IsFiniteMeasure ν] {G : Set ℝ} (hG : IsOpen G) :
     -((⨅ x ∈ G, legendreRate (logMGF ν) x : ℝ≥0∞) : EReal) ≤
       liminf (fun n : ℕ ↦ (((((n + 1 : ℕ) : ℝ≥0)⁻¹ : ℝ≥0) : ℝ) : EReal) *

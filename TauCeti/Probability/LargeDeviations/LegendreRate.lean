@@ -85,7 +85,11 @@ vanishes at the mean, by Jensen's inequality.
 The goodness argument follows `CKMA.isGoodRateFunction_cramerRate` in lean-CKMA
 (<https://github.com/bjbraams/lean-CKMA>), file
 `CKMA/Probability/LargeDeviations/Cramer.lean`, which treats the real line and random variables;
-it is adapted here, with AI assistance (Claude), to laws on inner product spaces.
+it is adapted here, with AI assistance (Claude), to laws on inner product spaces. The real-line
+facts `logMGF_eq_log_lintegral_exp_mul`, `logMGF_map_neg`, `logMGF_map_sub_const`,
+`iInf_logMGF_le_log_measure_singleton_zero` and `tendsto_cgf_restrict_Icc` are adapted, with AI
+assistance (Claude), from the proof of the Cramér lower bound in B. Braams, `lean-CKMA`, file
+`CKMA/Probability/LargeDeviations/CramerLowerBound.lean`.
 -/
 
 public section

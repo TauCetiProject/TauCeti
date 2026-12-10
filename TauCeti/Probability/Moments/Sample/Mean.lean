@@ -55,8 +55,8 @@ real `f` and `r ≥ 1` the sum of the squared deviations from the sample mean ha
 * `MeasureTheory.MemLp.finiteMean_pi`, `TauCeti.integral_finiteMean_pi` and
   `TauCeti.variance_finiteMean_pi`: integrability, mean and variance of the sample mean of an
   independent sample from one law.
-* `TauCeti.eventually_half_le_pi_finiteMean_ball`: an eventual probability lower bound of one
-  half for every positive-radius ball around the expectation.
+* `TauCeti.tendsto_pi_finiteMean_ball`: the weak law of large numbers, the probability that the
+  sample mean lies in a positive-radius ball around the expectation tends to one.
 * `TauCeti.integral_sum_sub_finiteMean_sq_pi`: the expected sum of squared deviations of a
   nonempty sample, `(r - 1) Var_ν(f)`; for `r ≥ 2` the sample variance is unbiased.
 * `TauCeti.integral_inv_mul_sum_comp` and `TauCeti.integral_inv_mul_sum_comp_le`: the average
@@ -261,37 +261,41 @@ theorem variance_finiteMean_pi {f : M → ℝ} (hf : MemLp f 2 ν) :
 open Filter Topology in
 omit [Nonempty ι] [InnerProductSpace ℝ E] [CompleteSpace E] [MeasurableSpace E]
   [BorelSpace E] in
-/-- The empirical mean of a square-integrable real function lies in any positive-radius ball
-around its expectation with probability at least one half for all sufficiently large samples. -/
-theorem eventually_half_le_pi_finiteMean_ball {f : M → ℝ} (hf : MemLp f 2 ν)
-    {δ : ℝ} (hδ : 0 < δ) :
-    ∀ᶠ n : ℕ in atTop, ENNReal.ofReal (1 / 2) ≤
-      (Measure.pi fun _ : Fin (n + 1) ↦ ν)
-        {z | finiteMean ℝ (fun i ↦ f (z i)) ∈ Metric.ball (∫ x, f x ∂ν) δ} := by
-  have hV : Tendsto (fun n : ℕ ↦ variance f ν / ((n + 1 : ℝ) * δ ^ 2))
+/-- **The weak law of large numbers.** The empirical mean of `n + 1` independent observations of
+a square-integrable real function lies in a given positive-radius ball around its expectation
+with probability tending to one.
+
+Adapted from the Chebyshev step of the Cramér lower bound in B. Braams, `lean-CKMA`,
+`CKMA/Probability/LargeDeviations/CramerLowerBound.lean`
+<https://github.com/bjbraams/lean-CKMA>. -/
+theorem tendsto_pi_finiteMean_ball {f : M → ℝ} (hf : MemLp f 2 ν) {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun n : ℕ ↦ (Measure.pi fun _ : Fin (n + 1) ↦ ν)
+        {z | finiteMean ℝ (fun i ↦ f (z i)) ∈ Metric.ball (∫ x, f x ∂ν) δ}) atTop (𝓝 1) := by
+  have hV : Tendsto (fun n : ℕ ↦ ENNReal.ofReal (variance f ν / ((n + 1 : ℝ) * δ ^ 2)))
       atTop (𝓝 0) := by
     have h : Tendsto (fun n : ℕ ↦ (n + 1 : ℝ) * δ ^ 2) atTop atTop :=
       (tendsto_atTop_add_const_right _ (1 : ℝ) tendsto_natCast_atTop_atTop).atTop_mul_const
         (by positivity)
-    exact h.const_div_atTop _
-  filter_upwards [hV.eventually_le_const (by norm_num : (0 : ℝ) < 1 / 2)] with n hn
-  let μ := Measure.pi fun _ : Fin (n + 1) ↦ ν
-  let X := fun z : Fin (n + 1) → M ↦ finiteMean ℝ (fun i ↦ f (z i))
-  have hcompl : μ {z | X z ∈ Metric.ball (∫ x, f x ∂ν) δ}ᶜ ≤ ENNReal.ofReal (1 / 2) := by
+    simpa only [ENNReal.ofReal_zero] using ENNReal.tendsto_ofReal (h.const_div_atTop _)
+  -- By Chebyshev's inequality the complement of the ball has probability at most
+  -- `Var f / ((n + 1) δ ^ 2)`, which tends to zero.
+  have hcompl : Tendsto (fun n : ℕ ↦ (Measure.pi fun _ : Fin (n + 1) ↦ ν)
+      {z | finiteMean ℝ (fun i ↦ f (z i)) ∈ Metric.ball (∫ x, f x ∂ν) δ}ᶜ) atTop (𝓝 0) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hV (fun _ ↦ zero_le)
+      fun n ↦ ?_
     have h := meas_ge_le_variance_div_card_mul_sq_pi (ι := Fin (n + 1)) hf hδ
     simp only [Fintype.card_fin, Nat.cast_add, Nat.cast_one] at h
-    simpa only [Metric.mem_ball, Real.dist_eq, Set.compl_ofPred, not_lt, X, μ,
-      finiteMean_eq_inv_smul_sum, smul_eq_mul, div_eq_mul_inv, mul_comm, Fintype.card_fin,
-      Nat.cast_add, Nat.cast_one] using
-      h.trans (ENNReal.ofReal_le_ofReal hn)
-  have hreal : μ.real {z | X z ∈ Metric.ball (∫ x, f x ∂ν) δ}ᶜ ≤ 1 / 2 :=
-    ENNReal.toReal_le_of_le_ofReal (by norm_num) hcompl
-  have hs : NullMeasurableSet {z | X z ∈ Metric.ball (∫ x, f x ∂ν) δ} μ :=
+    simpa only [Metric.mem_ball, Real.dist_eq, Set.compl_ofPred, not_lt,
+      finiteMean_eq_inv_smul_sum, smul_eq_mul, div_eq_inv_mul, Fintype.card_fin,
+      Nat.cast_add, Nat.cast_one] using h
+  have h1 := ENNReal.Tendsto.sub tendsto_const_nhds hcompl (Or.inl ENNReal.one_ne_top)
+  rw [tsub_zero] at h1
+  refine h1.congr fun n ↦ ?_
+  have hs : NullMeasurableSet {z | finiteMean ℝ (fun i ↦ f (z i)) ∈ Metric.ball (∫ x, f x ∂ν) δ}
+      (Measure.pi fun _ : Fin (n + 1) ↦ ν) :=
     (hf.finiteMean_pi (ι := Fin (n + 1))).aemeasurable.nullMeasurableSet_preimage
       measurableSet_ball
-  rw [probReal_compl_eq_one_sub₀ hs] at hreal
-  rw [ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _), ← measureReal_def]
-  linarith
+  rw [prob_compl_eq_one_sub₀ hs, ENNReal.sub_sub_cancel ENNReal.one_ne_top prob_le_one]
 
 /-- **Unbiasedness of the sample variance.** For a square-integrable real `f` and a sample of
 size `r ≥ 1` drawn independently from `ν`, the sum of the squared deviations of the `f (z i)` from

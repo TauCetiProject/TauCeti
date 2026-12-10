@@ -35,6 +35,10 @@ eventually positive.
   logarithms forces eventually positive multipliers.
 * `TauCeti.ENNReal.coe_le_liminf_inv_succ_mul_log`: an eventual lower bound
   `c * exp ((n + 1) b)`, `c > 0`, gives `b ≤ liminf (n + 1)⁻¹ log`.
+
+The last lemma is adapted, with AI assistance (Claude), from the proof of the Cramér lower bound
+in B. Braams, `lean-CKMA` (<https://github.com/bjbraams/lean-CKMA>), file
+`CKMA/Probability/LargeDeviations/CramerLowerBound.lean`.
 -/
 
 public section

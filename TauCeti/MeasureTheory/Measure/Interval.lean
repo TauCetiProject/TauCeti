@@ -68,6 +68,11 @@ longer windows linearly in their length, and so makes the measure locally finite
 * `MeasureTheory.Measure.measureReal_inter_Iio_add_one`,
   `MeasureTheory.Measure.measureReal_Iio_add_one`: for a finite measure on `ℕ`, moving the cut from
   `k` to `k + 1` adds the mass at `k`.
+
+The two `exists_measure_Icc_ne_zero` lemmas are adapted, with AI assistance (Claude), from the
+proof of the Cramér lower bound in B. Braams, `lean-CKMA`
+(<https://github.com/bjbraams/lean-CKMA>), file
+`CKMA/Probability/LargeDeviations/CramerLowerBound.lean`.
 -/
 
 public section
