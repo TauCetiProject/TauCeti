@@ -61,7 +61,6 @@ theorem one_le_sum_exp_sub_sup' (s : Finset ι) (hs : s.Nonempty) (f : ι → �
   obtain ⟨i, hi, hmax⟩ := s.exists_mem_eq_sup' hs f
   simpa [hmax] using single_le_sum (fun j _ ↦ exp_nonneg (f j - s.sup' hs f)) hi
 
-
 /-- The change of log-sum-exp lies between the lower and upper changes of the log weights. -/
 theorem log_sum_exp_sub_log_sum_exp_mem_Icc {ι : Type*} (B : Finset ι) (hB : B.Nonempty)
     {f g : ι → ℝ} {l u : ℝ} (h : ∀ s ∈ B, f s - g s ∈ Set.Icc l u) :
