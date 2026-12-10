@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.NumberTheory.ThetaLift.FrobeniusCycle.Basic
-import Mathlib.RingTheory.LocalRing.ResidueField.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Congruence
 
 /-!
 # Letter matrices on the Levi and parahoric subgroups
@@ -75,16 +75,14 @@ theorem letterMatrix_apply_eq_zero_of_mem_parahoricSubgroup [CharP R T.p] [Linea
 theorem isUnit_letterMatrix_diag_of_mem_lowerIwahori {g : GL (Fin k) W}
     (hg : g ∈ parahoricSubgroup id (maximalIdeal W)) (s : ZMod N) (i : Fin k) :
     IsUnit (T.letterMatrix s g i i) := by
+  -- On the order-dual index, lower Iwahori membership is upper-triangular congruence.
   have hdiag {h : GL (Fin k) W} (hh : h ∈ parahoricSubgroup id (maximalIdeal W)) :
       IsUnit (h i i) := by
-    let hbar := Matrix.GeneralLinearGroup.map (residue W) h
-    have htri : (hbar : Matrix (Fin k) (Fin k) (ResidueField W)).IsLowerTriangular := by
-      intro a b hab
-      rw [Matrix.GeneralLinearGroup.map_apply, residue_eq_zero_iff]
-      exact (mem_parahoricSubgroup id _).mp hh a b hab
-    have hdet : (hbar : Matrix (Fin k) (Fin k) (ResidueField W)).det ≠ 0 :=
-      (Matrix.GeneralLinearGroup.det hbar).ne_zero
-    exact (residue_ne_zero_iff_isUnit _).mp (htri.det_ne_zero_iff.mp hdet i)
+    have hupper : (h : GL (Fin k)ᵒᵈ W) ∈
+        upperTriangularCongruenceSubgroup (Fin k)ᵒᵈ (maximalIdeal W) := by
+      rwa [← parahoricSubgroup_toDual_eq_upperTriangularCongruenceSubgroup]
+    exact isUnit_diag_of_mem_upperTriangularCongruenceSubgroup
+      (ringJacobson_eq_maximalIdeal W).ge hupper (OrderDual.toDual i)
   cases hs : T.isEven s
   · rw [T.letterMatrix_of_not_isEven hs, Matrix.map_apply, Matrix.transpose_apply]
     exact (hdiag (inv_mem hg)).map (T.ι s)

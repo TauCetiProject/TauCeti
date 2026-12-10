@@ -82,13 +82,13 @@ theorem coeff_twistedAction_ne_zero_of_mem_lowerIwahori {g : GL (Fin k) W}
 
 end Iwahori
 
-variable [CommRing K] (T : FrobeniusCycle W K N) [CharP K T.p] [IsReduced K]
+variable [CommRing K] (T : FrobeniusCycle W K N) [CharP K T.p]
 
-/-- A nonzero polynomial has a least-height coefficient among its Levi translates, visible
-already at some representative modulo the lower Iwahori. Along any adjacent pair of rows of the
-same Levi block, that exponent has nonpositive defect at every letter. The representatives
+/-- When `w = 0`, a nonzero polynomial has a least-height coefficient among its Levi translates,
+visible already at some representative modulo the lower Iwahori. Along any adjacent pair of rows
+of the same Levi block, that exponent has nonpositive defect at every letter. The representatives
 multiply the lower Iwahori factor on the right (`g = b * rep j`). -/
-theorem exists_coeff_ne_zero_and_defect_nonpos {A J : Type*} (τ : Fin k → A)
+theorem exists_coeff_ne_zero_and_defect_nonpos {A J : Type*} (hw : T.w = 0) (τ : Fin k → A)
     (rep : J → leviSubgroup τ W)
     (hrep : ∀ g : leviSubgroup τ W, ∃ j b, b ∈ parahoricSubgroup id (maximalIdeal W) ∧
       (g : GL (Fin k) W) = b * (rep j : GL (Fin k) W))
@@ -118,7 +118,7 @@ theorem exists_coeff_ne_zero_and_defect_nonpos {A J : Type*} (τ : Fin k → A)
     have heq : b⁻¹ * (g : GL (Fin k) W) = (rep j : GL (Fin k) W) := by simp [hgb]
     rwa [← AlgHom.mul_apply, ← map_mul, heq] at hne
   refine ⟨j, α, hα, hleast, fun a b hab hlabel s ↦ ?_⟩
-  apply T.defect_nonpos_of_least s (δ := T.heightWeight) _ _ hα
+  apply T.defect_nonpos_of_least hw s (δ := T.heightWeight) _ _ hα
   · intro u
     have hab' : (b.val : ℝ) = (a.val : ℝ) + 1 := by exact_mod_cast hab
     cases hu : T.isEven u <;> simp [hu, hab']
@@ -135,12 +135,12 @@ theorem exists_coeff_ne_zero_and_defect_nonpos {A J : Type*} (τ : Fin k → A)
     apply hleast (h' * rep j) β
     simpa only [Subgroup.coe_mul, map_mul, AlgHom.mul_apply] using hβ
 
-/-- Bound the `finrank` of a space of polynomials by testing coefficients at `E` once per lower
-Iwahori coset. The set `E` need only cover the occurring exponents of least height across the
-Levi translates that have nonpositive defect along every adjacent pair inside a block. The map
-`F` can be an injective packing of several forms into one polynomial. -/
+/-- When `w = 0`, bound the `finrank` of a space of polynomials by testing coefficients at `E`
+once per lower Iwahori coset. The set `E` need only cover the occurring exponents of least
+height across the Levi translates that have nonpositive defect along every adjacent pair inside
+a block. The map `F` can be an injective packing of several forms into one polynomial. -/
 theorem finrank_le_card_mul_card_of_defect_support {A J V : Type*} [Fintype J]
-    [AddCommGroup V] [Module K V] (τ : Fin k → A) (rep : J → leviSubgroup τ W)
+    [AddCommGroup V] [Module K V] (hw : T.w = 0) (τ : Fin k → A) (rep : J → leviSubgroup τ W)
     (hrep : ∀ g : leviSubgroup τ W, ∃ j b, b ∈ parahoricSubgroup id (maximalIdeal W) ∧
       (g : GL (Fin k) W) = b * (rep j : GL (Fin k) W))
     (F : V →ₗ[K] MvPolynomial (Fin k × ZMod N) K) (hF : Function.Injective F)
@@ -159,7 +159,7 @@ theorem finrank_le_card_mul_card_of_defect_support {A J V : Type*} [Fintype J]
     intro v hv
     by_contra hne
     have hv' : F v ≠ 0 := fun h ↦ hne (hF (h.trans F.map_zero.symm))
-    obtain ⟨j, α, hα, hmin, hdefect⟩ := T.exists_coeff_ne_zero_and_defect_nonpos τ rep hrep hv'
+    obtain ⟨j, α, hα, hmin, hdefect⟩ := T.exists_coeff_ne_zero_and_defect_nonpos hw τ rep hrep hv'
     have hx := LinearMap.mem_ker.mp
       ((Submodule.mem_iInf _).mp hv (j, ⟨α, hE v j α hα hmin hdefect⟩))
     exact hα (by simpa only [tests, LinearMap.comp_apply, AlgHom.toLinearMap_apply, lcoeff_apply]

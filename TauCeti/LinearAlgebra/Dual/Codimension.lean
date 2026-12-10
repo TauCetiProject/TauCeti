@@ -88,7 +88,7 @@ theorem finrank_quotient_iInf_ker_le_card {R M : Type*} [Ring R] [StrongRankCond
     [AddCommGroup M] [Module R M] [Fintype ι] (L : ι → Dual R M) :
     finrank R (M ⧸ ⨅ i, LinearMap.ker (L i)) ≤ Fintype.card ι := by
   rw [← LinearMap.ker_pi, (LinearMap.pi L).quotKerEquivRange.finrank_eq, ← Module.finrank_pi R]
-  exact LinearMap.finrank_le_finrank_of_injective (Submodule.subtype_injective _)
+  exact (LinearMap.range (LinearMap.pi L)).finrank_le
 
 /-- Finitely many functionals are linearly independent exactly when the codimension of their
 common kernel equals their number. -/
