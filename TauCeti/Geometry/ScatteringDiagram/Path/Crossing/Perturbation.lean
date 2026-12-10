@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.ScatteringDiagram.Path.Product
+public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Word
 import TauCeti.Analysis.Convex.Intrinsic
 
 /-!
@@ -17,6 +17,8 @@ relative interiors. Walls missed by the segment stay disjoint by closedness and
 compactness. Simultaneous crossings persist because the incident walls share an
 affine span. A polygonal path consequently retains its event list and wall product
 under sufficiently small perturbations of all its vertices, including its endpoints.
+For paths through a finite polyhedral complex, this also preserves the free-group
+crossing word.
 
 ## Attribution
 
@@ -182,7 +184,7 @@ private theorem segmentCrossingEvents_eq_of_matching (ν : ι → V →ₗ[ℝ] 
   intro t ht
   ext ⟨i, a⟩
   simp only [Function.comp_apply, mem_signedCrossingEvent, hmatch t ht]
-  exact and_congr_right fun hi => by simp only [hsign i t hi]
+  exact and_congr_right fun hi => by simp only [crossingExponent, hsign i t hi]
 
 /-- An order-preserving correspondence of crossing times for the same wall indices
 matches simultaneous crossings, and therefore preserves the ordered event lists. -/
@@ -366,5 +368,32 @@ theorem exists_pos_wallPathProduct_eq_of_forall₂_dist_lt {G : Type*} [Group G]
         q.wallPathProduct ν label hcomm = p.wallPathProduct ν label hcomm := by
   obtain ⟨ε, hε, hq⟩ := p.exists_pos_signedCrossingEvents_eq_of_forall₂_dist_lt hclosed ν hν
   exact ⟨ε, hε, fun q h => q.wallPathProduct_eq_of_signedCrossingEvents_eq ν label hcomm p (hq q h)⟩
+
+end Quiver.Path
+
+namespace Quiver.Path
+
+open TauCeti WallComplement
+
+variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
+  {i : N →+ V} {h : Toric.IsIntegralLattice i} {C : FinitePolyhedralComplex h}
+  {x y : WallComplement (fun P : C.walls => (P : Set V))}
+
+/-- Sufficiently small entrywise movements of an admissible polygonal path's vertices,
+including its endpoints, preserve the crossing word of the resulting admissible path. -/
+theorem exists_pos_crossingWord_eq_of_forall₂_dist_lt (p : AdmissiblePLPath x y)
+    (ν : C.walls → V →ₗ[ℝ] ℝ)
+    (hν : ∀ P, LinearMap.ker (ν P) ≤ (affineSpan ℝ (P : Set V)).direction) :
+    ∃ ε > 0, ∀ {x' y' : WallComplement (fun P : C.walls => (P : Set V))}
+      (q : AdmissiblePLPath x' y'),
+      List.Forall₂ (fun a b => dist a b < ε) (p.vertices.map WallComplement.val)
+        (q.vertices.map WallComplement.val) →
+        q.crossingWord ν = p.crossingWord ν := by
+  let := h.finiteDimensional
+  obtain ⟨ε, hε, hq⟩ :=
+    p.exists_pos_signedCrossingEvents_eq_of_forall₂_dist_lt C.isClosed_wall ν hν
+  refine ⟨ε, hε, fun q hdist => ?_⟩
+  rw [crossingWord_eq_prod_signedCrossingEvents, crossingWord_eq_prod_signedCrossingEvents,
+    hq q hdist]
 
 end Quiver.Path

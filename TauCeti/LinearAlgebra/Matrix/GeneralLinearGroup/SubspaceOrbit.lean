@@ -14,6 +14,7 @@ import Mathlib.GroupTheory.Index
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.GeneralLinearGroup.SubmoduleOrbit
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 
 /-!
 # The action of `GL_n(k)` on the subspaces of `kⁿ`
@@ -40,6 +41,8 @@ dimension of `W`, which over a finite field with `q` elements is the Gaussian bi
   `q` elements the stabilizer of `W` has index `[n, dim W]_q`.
 * `TauCeti.zeroPrefixSubspace k n j`: the subspace `S_j` of `kⁿ` of vectors
   whose first `j` coordinates vanish, of dimension `n - j`.
+* `TauCeti.zeroPrefixSubspace_eq_pi`: `S_j` is a `Submodule.pi`, the form used by the general
+  entry criterion `Matrix.GeneralLinearGroup.smul_pi_le_pi_iff`.
 * `Matrix.GeneralLinearGroup.mem_stabilizer_zeroPrefixSubspace_iff`: the stabilizer of `S_j` is
   the block upper triangular group with vanishing block in rows `< j` and columns `≥ j`.
 -/
@@ -129,6 +132,13 @@ theorem mem_zeroPrefixSubspace {v : Fin n → k} :
     v ∈ zeroPrefixSubspace k n j ↔ ∀ i : Fin n, (i : ℕ) < j → v i = 0 := by
   simp [zeroPrefixSubspace, funext_iff, LinearMap.funLeft_apply]
 
+/-- `S_j` is `Submodule.pi {b | b < j} (fun _ ↦ ⊥)`, the form used by the general entry
+criterion `Matrix.GeneralLinearGroup.smul_pi_le_pi_iff`. -/
+theorem zeroPrefixSubspace_eq_pi :
+    zeroPrefixSubspace k n j = Submodule.pi {b : Fin n | (b : ℕ) < j} fun _ ↦ ⊥ := by
+  ext v
+  simp [Submodule.mem_pi]
+
 /-- The subspace `S_j` has dimension `n - j` (it is `0` for `j ≥ n`). -/
 theorem finrank_zeroPrefixSubspace :
     finrank k (zeroPrefixSubspace k n j) = n - j := by
@@ -150,7 +160,7 @@ end TauCeti
 
 namespace Matrix.GeneralLinearGroup
 
-open TauCeti (zeroPrefixSubspace mem_zeroPrefixSubspace)
+open TauCeti (zeroPrefixSubspace zeroPrefixSubspace_eq_pi)
 
 variable {k : Type*} [Field k] {n j : ℕ}
 
@@ -158,21 +168,9 @@ variable {k : Type*} [Field k] {n j : ℕ}
 theorem smul_zeroPrefixSubspace_le_iff {i : ℕ} (g : GL (Fin n) k) :
     g • zeroPrefixSubspace k n j ≤ zeroPrefixSubspace k n i ↔
       ∀ a b : Fin n, (a : ℕ) < i → j ≤ (b : ℕ) → (g : Matrix (Fin n) (Fin n) k) a b = 0 := by
-  constructor
-  · intro h a b ha hb
-    -- the basis vector `e_b` lies in `S_j`, and `(g e_b)_a = g_{ab}`
-    have heb : (Pi.single b 1 : Fin n → k) ∈ zeroPrefixSubspace k n j :=
-      mem_zeroPrefixSubspace.mpr fun i hi ↦ Pi.single_eq_of_ne (by omega) _
-    have := mem_zeroPrefixSubspace.mp (h (Submodule.smul_mem_pointwise_smul _ g _ heb)) a ha
-    rwa [smul_eq_mulVec, mulVec_single_one] at this
-  · rintro h _ ⟨v, hv, rfl⟩
-    refine mem_zeroPrefixSubspace.mpr fun a ha ↦ ?_
-    rw [DistribSMul.toLinearMap_apply, Matrix.smul_eq_mulVec]
-    simp only [mulVec, dotProduct]
-    refine Finset.sum_eq_zero fun b _ ↦ ?_
-    by_cases hb : (b : ℕ) < j
-    · rw [mem_zeroPrefixSubspace.mp hv b hb, mul_zero]
-    · rw [h a b ha (by omega), zero_mul]
+  rw [zeroPrefixSubspace_eq_pi, zeroPrefixSubspace_eq_pi, smul_pi_le_pi_iff]
+  simp only [Set.mem_ofPred_eq, not_lt, Submodule.mem_bot]
+  exact ⟨fun h a b ha hb ↦ h a ha b hb, fun h a ha b hb ↦ h a b ha hb⟩
 
 /-- `S_j ≤ g • S_i` exactly when the entries `(g⁻¹)_{ab}` with `a < i` and `j ≤ b` vanish. -/
 theorem le_smul_zeroPrefixSubspace_iff {i : ℕ} (g : GL (Fin n) k) :

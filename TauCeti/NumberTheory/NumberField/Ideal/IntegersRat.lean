@@ -229,6 +229,14 @@ theorem natCast_notMem_asIdeal_of_absNorm_eq (n : ℕ) {v : HeightOneSpectrum (�
     (hv : Ideal.absNorm v.asIdeal = ℓ) (h : ¬ ℓ ∣ n) : (n : 𝓞 ℚ) ∉ v.asIdeal := fun hm ↦
   h (hv ▸ (natCast_mem_iff_absNorm_asIdeal_dvd v).mp hm)
 
+/-- An ideal `Q` of an `𝓞 ℚ`-algebra lying over a rational prime ideal `v` whose norm does not
+divide `n` does not contain `n`. -/
+theorem natCast_notMem_of_under_eq {S : Type*} [CommRing S] [Algebra (𝓞 ℚ) S]
+    {v : HeightOneSpectrum (𝓞 ℚ)} {Q : Ideal S} (hQv : Q.under (𝓞 ℚ) = v.asIdeal) {n : ℕ}
+    (hv : ¬Ideal.absNorm v.asIdeal ∣ n) : (n : S) ∉ Q := fun hn ↦
+  hv <| (natCast_mem_iff_absNorm_asIdeal_dvd v).mp <| by
+    rwa [← hQv, Ideal.mem_under, map_natCast]
+
 /-- An integer belongs to a rational prime ideal exactly when its norm divides it.
 
 Not `@[simp]`: simp normalizes the left-hand side with the general

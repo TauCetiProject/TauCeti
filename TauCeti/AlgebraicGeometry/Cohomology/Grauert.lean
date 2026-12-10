@@ -8,10 +8,7 @@ module
 public import TauCeti.Algebra.Homology.ModuleCat.Grauert
 public import TauCeti.AlgebraicGeometry.Cohomology.Cech.FiniteProjective
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
-import Mathlib.Algebra.Homology.Embedding.ExtendHomotopy
-import TauCeti.Algebra.Homology.HomologicalComplex.QuasiIso
 import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Kernel
-import TauCeti.CategoryTheory.Limits.Shapes.Kernels
 import TauCeti.RingTheory.LocalProperties.Fiber.KernelBaseChange
 
 /-!
@@ -274,49 +271,6 @@ theorem rankAtStalk_cohomology_zero_eq_finrank_cohomology_fiber
 
 end Grauert
 
-/-- A complex `K` with a map `ψ` to the ordered Čech complex of `M` for `U`, which is a
-quasi-isomorphism before and after extension of scalars along `R → R'`, has the same comparison
-map of extension of scalars on the kernel of the differential from degree zero to degree one as
-the Čech complex of `M` for `U`, up to isomorphism of arrows. -/
-private noncomputable def kernelComparisonCechArrowIso {R R' : Type u} [CommRing R] [CommRing R']
-    [Algebra R R'] {X : Scheme.{u}} [X.Over (Spec (.of R))] (M : X.Modules) {ι : Type u}
-    [LinearOrder ι] (U : ι → X.Opens) (K : CochainComplex (ModuleCat.{u} R) ℤ) [K.IsStrictlyGE 0]
-    (ψ : K ⟶ orderedCechComplex R U M) [QuasiIso ψ]
-    [QuasiIso (((ModuleCat.extendScalars (algebraMap R R')).mapHomologicalComplex (.up ℤ)).map ψ)] :
-    Arrow.mk (kernelComparison (K.d 0 1) (ModuleCat.extendScalars (algebraMap R R'))) ≅
-      Arrow.mk (kernelComparison (((cechComplexFunctor U).obj
-        ((sectionsBasePresheafFunctor R).obj M)).d 0 1)
-        (ModuleCat.extendScalars (algebraMap R R'))) := by
-  let F := ModuleCat.extendScalars (algebraMap R R')
-  let P := (sectionsBasePresheafFunctor R).obj M
-  let C := (cechComplexFunctor U).obj P
-  let C' := C.extend embeddingUpNat
-  let E := strictMonoCechComplexHomotopyEquiv U P
-  let θ : orderedCechComplex R U M ⟶ C' := HomologicalComplex.extendMap E.inv embeddingUpNat
-  have hθ : HomologicalComplex.homotopyEquivalences (ModuleCat R) (.up ℤ) θ :=
-    (HomologicalComplex.homotopyEquivalences_extendMap_iff E.inv embeddingUpNat).2
-      ⟨E.symm, rfl⟩
-  have : QuasiIso θ := homotopyEquivalences_le_quasiIso _ _ _ hθ
-  have : QuasiIso ((F.mapHomologicalComplex (.up ℤ)).map θ) :=
-    homotopyEquivalences_le_quasiIso _ _ _
-      (F.homotopyEquivalences_mapHomologicalComplex_map θ hθ)
-  let e₀ := C.extendXIso embeddingUpNat (embeddingUpNat_f 0)
-  let e₁ := C.extendXIso embeddingUpNat (embeddingUpNat_f 1)
-  have he : C'.d 0 1 ≫ e₁.hom = e₀.hom ≫ C.d 0 1 := by
-    have hd : C'.d 0 1 = e₀.hom ≫ C.d 0 1 ≫ e₁.inv :=
-      HomologicalComplex.extend_d_eq C _ (embeddingUpNat_f 0) (embeddingUpNat_f 1)
-    rw [hd, Category.assoc, Category.assoc, e₁.inv_hom_id, Category.comp_id]
-  have he' : F.map (C'.d 0 1) ≫ (F.mapIso e₁).hom = (F.mapIso e₀).hom ≫ F.map (C.d 0 1) := by
-    simpa only [Functor.mapIso_hom, ← F.map_comp] using F.congr_map he
-  have : IsIso (kernel.map _ _ _ _ he) := (kernel.mapIso _ _ e₀ e₁ he).isIso_hom
-  have : IsIso (kernel.map _ _ _ _ he') :=
-    (kernel.mapIso _ _ (F.mapIso e₀) (F.mapIso e₁) he').isIso_hom
-  -- Pass from `K` to the ordered Čech complex, then to the extended Čech complex, and return from
-  -- the extended complex to its original degree-zero differential.
-  exact F.kernelComparisonArrowIsoOfQuasiIsoAtZero ψ ≪≫
-    F.kernelComparisonArrowIsoOfQuasiIsoAtZero θ ≪≫
-      kernelComparisonArrowIso F (C'.d 0 1) (C.d 0 1) e₀.hom e₁.hom he
-
 private lemma isIso_kernelComparison_cech_of_isLocallyConstant
     {R R' : Type u} [CommRing R] [CommRing R'] [Algebra R R'] [IsNoetherianRing R]
     [IsReduced R] {X : Scheme.{u}} [X.Over (Spec (.of R))] (M : X.Modules) [M.IsQuasicoherent]
@@ -338,8 +292,7 @@ private lemma isIso_kernelComparison_cech_of_isLocallyConstant
   have := (hP 1).2
   have := HomologicalComplex.isIso_kernelComparison_d_zero_one_of_isLocallyConstant (S := R') K hP₀
   have := hψ' R' (algebraMap R R')
-  exact ((MorphismProperty.isomorphisms _).arrow_mk_iso_iff
-    (kernelComparisonCechArrowIso M U K ψ)).1 ‹_›
+  exact isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered U M K ψ
 
 /-- **Grauert's theorem in degree zero, with the canonical map.** Let `X` be quasi-compact
 with affine diagonal over a reduced Noetherian ring `R`. For a quasi-coherent sheaf with
@@ -405,7 +358,7 @@ private lemma exists_finite_projective_complex_forall_surjective_tensorKer :
       (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField)))) U M hU hcover
   exact (ModuleCat.epi_kernelComparison_extendScalars_iff _).1
     (((MorphismProperty.epimorphisms _).arrow_mk_iso_iff
-      (kernelComparisonCechArrowIso M U K ψ)).2 ‹_›)
+      (kernelComparisonCechArrowIso U M K ψ)).2 ‹_›)
 
 /-- **Cohomology and base change in degree zero.** Let `R` be a Noetherian ring, `X` a
 quasi-compact scheme over `R` with affine diagonal and `M` a quasi-coherent sheaf on `X` with
@@ -427,8 +380,7 @@ theorem bijective_cohomologyBaseChange_zero_of_forall_surjective
   have := LinearMap.projective_quotient_range_of_forall_surjective_tensorKer_residueField _ hs
   have := hψ R' (algebraMap R R')
   have := ModuleCat.isIso_kernelComparison_extendScalars_of_projective_quotient (S := R') (K.d 0 1)
-  have := ((MorphismProperty.isomorphisms _).arrow_mk_iso_iff
-    (kernelComparisonCechArrowIso M U K ψ)).1 ‹_›
+  have := isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered (R' := R') U M K ψ
   have := isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison H U M hU hcover
   exact bijective_cohomologyBaseChange_zero_of_isIso_sectionsPullbackExtend H M
 

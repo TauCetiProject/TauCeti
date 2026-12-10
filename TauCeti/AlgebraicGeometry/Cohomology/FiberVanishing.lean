@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.FiberVanishing
 public import TauCeti.AlgebraicGeometry.Cohomology.Cech.FiniteProjective
+public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
+import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Kernel
 
 /-!
 # Cohomology vanishing on every fibre
@@ -26,7 +28,9 @@ closed point `m` and `M_m` for the pullback of `M` to it. Fix a degree `n` and s
   (`nonempty_linearEquiv_tensor_cohomology_pullback_of_forall_subsingleton_cohomology_succ_fiber`);
 * for `n = 1`, the module of global sections `H⁰(X, M)` is finite projective, that is a locally
   free sheaf on `Spec R`
-  (`projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber`).
+  (`projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber`), and the canonical
+  comparison on global sections is bijective after arbitrary scalar extension
+  (`bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber`).
 
 All declarations are in the namespace `TauCeti.AlgebraicGeometry`.
 
@@ -55,6 +59,7 @@ public section
 noncomputable section
 
 open CategoryTheory Limits AlgebraicGeometry Module TensorProduct
+open TauCeti.CategoryTheory
 open AlgebraicGeometry.Scheme.Modules TauCeti.AlgebraicGeometry.Scheme.Modules
 
 universe u
@@ -188,5 +193,30 @@ theorem projective_cohomology_zero_of_forall_subsingleton_cohomology_one_fiber
   have := hfin 0
   have := Module.finitePresentation_of_finite R (Cohomology M 0)
   exact Module.Flat.projective_of_finitePresentation
+
+/-- If the first cohomology vanishes on every closed fibre, the canonical map on global sections
+is bijective after any scalar extension, including over a nonreduced Noetherian base. -/
+theorem bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber
+    (h : ∀ (I : Ideal R) [I.IsMaximal], Subsingleton
+      (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
+        (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField))))).obj M) 1))
+    {R' : Type u} [CommRing R'] [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
+    {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :
+    Function.Bijective (cohomologyBaseChange H M 0) := by
+  obtain ⟨ι, _, _, U, hU, hcover⟩ := exists_finite_linearOrder_cover_isAffineOpen_inf X
+  obtain ⟨P, ψ, hP₀, -, hP, hψ, hψ', hPY⟩ :=
+    exists_finite_projective_complex_cohomology_pullback U M hU hcover hM hfin
+  have := (hP 1).1
+  have := (hP 1).2
+  have := (hP 2).2
+  have := P.projective_quotient_range_of_forall_subsingleton (i := 0) (j := 1) (k := 2)
+    (by simp) (by simp) (subsingleton_homology_extendScalars_residueField M P hPY h)
+  have := ModuleCat.isIso_kernelComparison_extendScalars_of_projective_quotient (S := R')
+    (P.d 0 1)
+  have := hψ' R' (algebraMap R R')
+  have := isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered (R' := R') U M P ψ
+  have := isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison H U M hU hcover
+  exact bijective_cohomologyBaseChange_zero_of_isIso_sectionsPullbackExtend H M
 
 end TauCeti.AlgebraicGeometry

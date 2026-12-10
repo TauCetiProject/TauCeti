@@ -18,17 +18,18 @@ integral over `H \ X` can be taken on `X` against `β μ` for an orbit cutoff `�
 measure: a measure `ν` with `ν U = μ (π ⁻¹' U ∩ s)` for every measurable `U` and every fundamental
 domain `s` (`MeasureTheory.QuotientMeasureEqMeasurePreimage μ ν`). This file shows that the two
 agree when `H` has a fundamental domain `s` for `μ`: then `π` carries `β μ` to `ν`. Hence, for
-the cutoff measure and `F` on `H \ X` that is a.e.-measurable (a.e.-strongly measurable for the
-Bochner integral) for `ν`, the function `F ∘ π` has the same lower integral, integrability and
-Bochner integral for the cutoff measure as `F` for `ν`, and `H \ X` has the same volume for both
-measures. That every measurable invariant function on `X` is of the form `F ∘ π` for a measurable
-`F` is `MeasureTheory.exists_measurable_quotient_mk_eq`.
+`F` on `H \ X`, the function `F ∘ π` has, for the cutoff measure, the same lower integral as `F`
+for `ν` when `F` is a.e.-measurable for `ν`, and the same integrability and Bochner integral when
+`F` is a.e.-strongly measurable for `ν`; and `H \ X` has the same volume for both measures. That
+every measurable invariant function on `X` is of the form `F ∘ π` for a measurable `F` is
+`MeasureTheory.exists_measurable_quotient_mk_eq`.
 
-For a discrete subgroup `Γ` of a second countable locally compact Hausdorff group `G`, acting by
-left multiplication, `π` carries `Γ.cutoffMeasure μ` to the quotient measure on `Γ \ G`; the
-other statements apply to `Γ` through `Subgroup.hasFundamentalDomain_mul_left`. This is
-the orbit space of the left action, `MulAction.orbitRel.Quotient Γ G`, not Mathlib's coset space
-`G ⧸ Γ`, which is the orbit space of the right action of `Γ.op`.
+For a discrete subgroup `Γ` of a second countable locally compact Hausdorff group `G` with its
+Borel σ-algebra, acting by left multiplication, and a left invariant measure `μ` on `G`, `π`
+carries `Γ.cutoffMeasure μ` to the quotient measure on `Γ \ G`; the other statements apply to `Γ`
+through `Subgroup.hasFundamentalDomain_mul_left`. This is the orbit space of the left action,
+`MulAction.orbitRel.Quotient Γ G`, not Mathlib's coset space `G ⧸ Γ`, which is the orbit space of
+the right action of `Γ.op`.
 
 ## Main results
 
@@ -137,9 +138,9 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Loca
   (Γ : Subgroup G) [DiscreteTopology Γ] {μ : Measure G} [μ.IsMulLeftInvariant]
 
 /-- **The cutoff measure of a discrete subgroup computes the quotient measure.** For a discrete
-subgroup `Γ` of a second countable locally compact Hausdorff group `G`, acting by left
-multiplication, and a left invariant measure `μ`, the quotient map `π : G → Γ \ G` carries
-`Γ.cutoffMeasure μ` to the quotient measure `ν`. -/
+subgroup `Γ` of a second countable locally compact Hausdorff group `G` with its Borel σ-algebra
+(`BorelSpace G`), acting by left multiplication, and a left invariant measure `μ`, the quotient
+map `π : G → Γ \ G` carries `Γ.cutoffMeasure μ` to the quotient measure `ν`. -/
 theorem measurePreserving_quotient_mk_cutoffMeasure (ν : Measure (orbitRel.Quotient Γ G))
     [QuotientMeasureEqMeasurePreimage μ ν] :
     MeasurePreserving (Quotient.mk (orbitRel Γ G)) (Γ.cutoffMeasure μ) ν := by
