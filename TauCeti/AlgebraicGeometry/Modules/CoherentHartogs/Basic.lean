@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Generators
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.Modules.DepthAtPoint
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.FinitePresentation
 import TauCeti.AlgebraicGeometry.Modules.FinitePresentation.Basic
 import TauCeti.AlgebraicGeometry.Modules.Tilde.Hartogs
 
@@ -20,7 +21,8 @@ image of an open immersion, it is canonically isomorphic to the direct image of 
 `Scheme.Modules.restrictAdjunctionUnitIsoOfTwoLeDepth` give this result through the restriction
 adjunction, providing the sheaf-level input for extension of reflexive modules.
 `Scheme.Modules.presheaf_map_leTop_bijective_of_two_le_depth` gives unique extension of global
-sections. On an affine chart,
+sections, and `Scheme.presheaf_map_leTop_bijective_of_two_le_depth` specializes this to global
+functions of the structure sheaf. On an affine chart,
 `Scheme.Modules.isIso_restrict_fromSpec_presheaf_map_leTop_of_two_le_depth` gives the restriction
 isomorphism using `tilde_toOpen_bijective_of_two_le_depth` and
 `Scheme.Modules.stalkDepth_eq_depth_localizedModule`.
@@ -138,3 +140,25 @@ theorem presheaf_map_leTop_bijective_of_two_le_depth (F : X.Modules)
   exact (ConcreteCategory.isIso_iff_bijective _).1 hr
 
 end AlgebraicGeometry.Scheme.Modules
+
+namespace AlgebraicGeometry.Scheme
+
+open CategoryTheory IsLocalRing
+
+/-- **Hartogs extension for global functions.** On a locally Noetherian scheme, restriction of
+global sections of the structure sheaf to an open subset `U` is bijective whenever every point
+outside `U` has local ring of depth at least two (Stacks, Lemma 31.5.11 (0E9I)). -/
+@[stacks 0E9I "structure sheaf"]
+theorem presheaf_map_leTop_bijective_of_two_le_depth (X : Scheme.{u})
+    [IsLocallyNoetherian X] (U : X.Opens)
+    (h : ∀ x ∉ U, 2 ≤ depth (ModuleCat.of (X.presheaf.stalk x) (X.presheaf.stalk x))) :
+    Function.Bijective (X.presheaf.map U.leTop.op) := by
+  have : (SheafOfModules.unit X.ringCatSheaf : X.Modules).IsFinitePresentation :=
+    (SheafOfModules.isFinitePresentation X.ringCatSheaf).prop_of_iso
+      (Limits.coproductUniqueIso (fun _ : PUnit.{u + 1} ↦ SheafOfModules.unit X.ringCatSheaf))
+      (TauCeti.SheafOfModules.isFinitePresentation_free (R := X.ringCatSheaf) PUnit.{u + 1})
+  exact Modules.presheaf_map_leTop_bijective_of_two_le_depth
+    (SheafOfModules.unit X.ringCatSheaf) U fun x hx ↦ by
+    simpa only [Modules.stalkDepth_unit] using h x hx
+
+end AlgebraicGeometry.Scheme

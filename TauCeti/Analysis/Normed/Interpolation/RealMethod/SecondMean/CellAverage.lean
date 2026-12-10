@@ -11,7 +11,8 @@ import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.Analysis.Normed.Interpolation.Bochner.Average
 import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Map
 import TauCeti.MeasureTheory.Function.Lp.CellAverage
-import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.MeasureTheory.Function.LpSeminorm.DisjointSum
+import TauCeti.MeasureTheory.OuterMeasure.AE
 
 /-!
 # The second mean of simple functions in the Bochner couple: the lower bound
@@ -131,18 +132,13 @@ theorem eLpNorm_sum_indicator_secondMean_le [Fintype ι] (hθ : θ ∈ Ioo 0 1)
   refine le_iInf₂ fun u hu ↦ ?_
   have hcell (c : ι → ℝ≥0∞) :
       AEStronglyMeasurable (fun s ↦ ∑ i, (A i).indicator (fun _ ↦ c i) s) μ :=
-    (measurable_sum_indicator_const (fun i _ ↦ hA i) c).aestronglyMeasurable
-  have hnull : ∀ᵐ s ∂μ, ∀ i, μ (A i) = 0 → s ∉ A i := by
-    refine ae_all_iff.2 fun i ↦ ?_
-    by_cases hi : μ (A i) = 0
-    · exact (measure_eq_zero_iff_ae_notMem.1 hi).mono fun s hs _ ↦ hs
-    · exact .of_forall fun s h ↦ absurd h hi
+    (measurable_sum_indicator_const hA c).aestronglyMeasurable
   -- On each cell of positive measure, the product formula for the cell average of `u` bounds the
   -- cell value; Hölder's inequality then splits the norm along the two weighted norms.
   refine (eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow_of_ae_le (Ioo_subset_Icc_self hθ) hp
     (hcell _) (hcell fun i ↦ C.meanENormFst θ p₀ fun t ↦ C.interSetAverage p₀ p₁ (hμA i) (u t))
     (hcell fun i ↦ C.meanENormSnd θ p₁ fun t ↦ C.interSetAverage p₀ p₁ (hμA i) (u t)) ?_).trans ?_
-  · filter_upwards [hnull] with s hs
+  · filter_upwards [ae_forall_notMem_of_measure_eq_zero (μ := μ) A] with s hs
     simp only [eNorm_eq_self]
     rcases Finset.sum_indicator_apply_eq_or (β := ℝ≥0∞) hpd s with ⟨j, -, hj, h⟩ | h
     · simp only [h]

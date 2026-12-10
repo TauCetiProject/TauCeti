@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Ring.Action.Invariant
 public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.FieldTheory.Galois.IsometricAction
 public import TauCeti.NumberTheory.Padics.AlgebraicClosure.Basic
-public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup
+public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup.Basic
 public import TauCeti.Topology.Algebra.UniformMulAction
 
 public import TauCeti.NumberTheory.Padics.Complex.Basic

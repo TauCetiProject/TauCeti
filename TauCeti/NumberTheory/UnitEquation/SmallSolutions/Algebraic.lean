@@ -9,17 +9,16 @@ public import TauCeti.NumberTheory.NumberField.SUnits.Packing
 public import TauCeti.NumberTheory.UnitEquation.SmallSolutions.Basic
 
 /-!
-# Counting the nondegenerate solutions of small height
+# Counting small-height solutions over algebraic fields
 
-Let `Γ` be a group of `n`-tuples of `S`-units of a number field `K`, of rank at most `r`, and let
-`q ≥ 1`. Evertse, Schlickewei and Schmidt split the solutions `y = x z` of a unit equation, with
-`x ∈ Γ` and `z` a small perturbation, into those with `x` of small height and those with `x` of
-large height. This file bounds the number of nondegenerate solutions in the first regime: those
-with absolute affine logarithmic height `h_aff(x) ≤ 4 n log n` and scalar-sum height
-`h_s(z) < 1 / (2 q)`.
+Let `Γ` be a group of `n`-tuples of units in an algebraic extension of `ℚ`, of rank at most `r`,
+and let `q ≥ 1`. Evertse, Schlickewei and Schmidt split the solutions `y = x z` of a unit equation,
+with `x ∈ Γ` and `z` a small perturbation, into those with `x` of small height and those with `x`
+of large height. This file bounds the number of nondegenerate solutions in the first regime,
+where `h_aff(x) ≤ 4 n log n` and the scalar-sum height satisfies `h_s(z) < 1 / (2 q)`.
 
 For `n ≥ 1` the packing bound
-`TauCeti.NumberField.SUnit.exists_finset_scalarSumHeight_div_lt_of_absoluteLogHeightAff_le`
+`TauCeti.exists_finset_scalarSumHeight_div_lt_of_absoluteLogHeightAff_le`
 gives at most `(16 n³ q) ^ r` centres `b ∈ Γ` such that each such `x` has `h_s(x / b) < 1 / (2 q)`
 for one of them. Then `y = b w` with `w = (x / b) z`, and `h_s(w) < 1 / q` by subadditivity of
 `h_s`. The general count `TauCeti.encard_isNondegenerateSolution_le_card_mul` turns this into the
@@ -35,7 +34,7 @@ of tori. Combining Proposition 11.1 with the result below gives the bound `q (16
 
 ## Main results
 
-* `TauCeti.NumberField.SUnit.encard_isNondegenerateSolution_le_of_absoluteLogHeightAff_le`: the
+* `TauCeti.encard_isNondegenerateSolution_le_of_absoluteLogHeightAff_le`: the
   nondegenerate solutions `y = x z` with `x ∈ Γ`, `h_aff(x) ≤ 4 n log n` and `h_s(z) < 1 / (2 q)`
   number at most `⌊(16 n³ q) ^ r⌋` times the supremum in `ℕ∞`, over `b ∈ Γ`, of the numbers of
   nondegenerate solutions `w` with `h_s(w) < 1 / q` of the translated equation
@@ -52,39 +51,37 @@ of tori. Combining Proposition 11.1 with the result below gives the bound `q (16
 
 public section
 
-open Finset Height IsDedekindDomain NumberField
+open Finset
 
-namespace TauCeti.NumberField.SUnit
+namespace TauCeti
 
-variable {K : Type*} [Field K] [NumberField K]
-variable (S : Finset (HeightOneSpectrum (𝓞 K)))
+variable {K : Type*} [Field K] [CharZero K] [Algebra.IsAlgebraic ℚ K]
 
-/-- **The nondegenerate solutions of small height.** Let `Γ` be a group of `n`-tuples of
-`S`-units of rank at most `r`, and let `q ≥ 1`. The nondegenerate solutions of `∑ aᵢ yᵢ = 1` of
-the form `y = x z`, with `x ∈ Γ` of absolute affine logarithmic height at most `4 n log n` and
-`h_s(z) < 1 / (2 q)`, number at most `⌊(16 n³ q) ^ r⌋` times the supremum in `ℕ∞`, over `b ∈ Γ`,
-of the numbers of nondegenerate solutions `w` with scalar-sum height `h_s(w) < 1 / q` of the
-translated equation `∑ aᵢ bᵢ wᵢ = 1`. For `n = 0` there are no solutions, and the packing is
-only used for `n ≥ 1`. -/
+/-- **The nondegenerate solutions of small height.** Let `Γ` be a group of `n`-tuples of units in
+an algebraic extension of `ℚ`, of rank at most `r`, and let `q ≥ 1`. The nondegenerate solutions
+of `∑ aᵢ yᵢ = 1` of the form `y = x z`, with `x ∈ Γ` of absolute affine logarithmic height
+at most `4 n log n` and `h_s(z) < 1 / (2 q)`, number at most `⌊(16 n³ q) ^ r⌋` times the
+supremum in `ℕ∞`, over `b ∈ Γ`, of the numbers of nondegenerate solutions `w` with scalar-sum
+height `h_s(w) < 1 / q` of the translated equation `∑ aᵢ bᵢ wᵢ = 1`.
+For `n = 0` the solution set is empty. -/
 theorem encard_isNondegenerateSolution_le_of_absoluteLogHeightAff_le {n : ℕ}
-    {Γ : Subgroup (Fin n → (S : Set (HeightOneSpectrum (𝓞 K))).unit K)} {r : ℕ}
+    {Γ : Subgroup (Fin n → Kˣ)} {r : ℕ}
     (hr : Module.rank ℤ (Additive Γ) ≤ r) {q : ℝ} (hq : 1 ≤ q) (a : Fin n → K) :
     {y : Fin n → K | IsNondegenerateSolution a y ∧ ∃ x ∈ Γ, ∃ z : Fin n → K,
-      absoluteLogHeightAff (fun i ↦ ((x i : Kˣ) : K)) ≤ 4 * n * Real.log n ∧
-        scalarSumHeight z < 1 / (2 * q) ∧ y = (fun i ↦ ((x i : Kˣ) : K)) * z}.encard ≤
+      absoluteLogHeightAff (fun i ↦ (x i : K)) ≤ 4 * n * Real.log n ∧
+        scalarSumHeight z < 1 / (2 * q) ∧ y = (fun i ↦ (x i : K)) * z}.encard ≤
       ⌊(16 * n ^ 3 * q) ^ r⌋₊ * ⨆ b ∈ Γ, {w : Fin n → K |
-        IsNondegenerateSolution (a * fun i ↦ ((b i : Kˣ) : K)) w ∧
+        IsNondegenerateSolution (a * fun i ↦ (b i : K)) w ∧
           scalarSumHeight w < 1 / q}.encard := by
   classical
-  let v : (Fin n → (S : Set (HeightOneSpectrum (𝓞 K))).unit K) →* (Fin n → K) :=
-    ((Units.coeHom K).comp (Subgroup.subtype _)).compLeft (Fin n)
+  let v : (Fin n → Kˣ) →* (Fin n → K) := (Units.coeHom K).compLeft (Fin n)
   -- With no unknowns the equation reads `0 = 1`.
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · rw [Set.encard_eq_zero.2 (Set.eq_empty_of_forall_notMem fun y hy ↦ by
       simpa using hy.1.sum_eq_one)]
     exact zero_le
   obtain ⟨B, hBΓ, hBcard, hcover⟩ :=
-    exists_finset_scalarSumHeight_div_lt_of_absoluteLogHeightAff_le S hn hr hq
+    exists_finset_scalarSumHeight_div_lt_of_absoluteLogHeightAff_le hn hr hq
   calc _ ≤ {y | IsNondegenerateSolution a y ∧ ∃ b ∈ B.image v,
         ∃ w ∈ {w | scalarSumHeight w < 1 / q}, y = b * w}.encard := by
         refine Set.encard_le_encard fun y ⟨hyn, x, hxΓ, z, hx, hz, hy⟩ ↦ ?_
@@ -106,4 +103,4 @@ theorem encard_isNondegenerateSolution_le_of_absoluteLogHeightAff_le {n : ℕ}
         exact mul_le_mul' (Nat.cast_le.2 (card_image_le.trans (Nat.le_floor hBcard)))
           (biSup_mono fun b hb ↦ hBΓ b hb)
 
-end TauCeti.NumberField.SUnit
+end TauCeti

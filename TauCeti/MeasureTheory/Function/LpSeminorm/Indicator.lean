@@ -9,8 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
-import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
-import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Measure.WithDensity.Trim
 
 /-!
@@ -37,9 +35,6 @@ vanishing off `s` has the same `Lᵖ` seminorm as its indicator of `s`
 part of `g` that `w` does not see. In the other direction, a function with `K ≤ ‖f‖` almost
 everywhere on a measurable set `s` of positive measure has `K μ(s)^{1/p} ≤ ‖f‖_p`, also for
 `p = ∞` (`TauCeti.mul_rpow_le_eLpNorm_of_ae_le`).
-
-A function constant on finitely many pairwise disjoint measurable cells, with values in `ℝ≥0∞`
-bounded by `C`, has `L^∞` norm at most `C` (`TauCeti.eLpNorm_top_sum_indicator_le`).
 
 Conversely, a bound `M` on the `Lᵖ` seminorms of the restrictions `1_{A k} f` to an exhausting
 sequence of measurable sets bounds `‖f‖_p` (`TauCeti.eLpNorm_le_of_forall_eLpNorm_indicator_le`).
@@ -186,20 +181,6 @@ theorem eLpNorm_le_of_forall_eLpNorm_indicator_le {α E : Type*} [MeasurableSpac
       ((Set.indicator_apply_eq_self (s := A k) (f := f)).2 fun _ ↦ h0).symm
   · filter_upwards [hx h0] with k hk
     rw [Set.indicator_of_mem hk]
-
-/-- A function constant on finitely many pairwise disjoint measurable cells, with every value at
-most `C`, has `L^∞` norm at most `C`. -/
-theorem eLpNorm_top_sum_indicator_le {α ι : Type*} [MeasurableSpace α] {μ : Measure α}
-    [Fintype ι] {A : ι → Set α} (hA : ∀ i, MeasurableSet (A i))
-    (hd : Pairwise (Function.onFun Disjoint A)) {c : ι → ℝ≥0∞} {C : ℝ≥0∞} (hc : ∀ i, c i ≤ C) :
-    eLpNorm (fun s ↦ ∑ i, (A i).indicator (fun _ ↦ c i) s) ∞ μ ≤ C := by
-  refine (eLpNorm_le_of_ae_eNorm_bound (C := C)
-    (measurable_sum_indicator_const (fun i _ ↦ hA i) c).aestronglyMeasurable
-    (.of_forall fun s ↦ ?_)).trans (by simp)
-  rcases Finset.sum_indicator_apply_eq_or (β := ℝ≥0∞) (s := .univ)
-    (fun i _ k _ hik ↦ hd hik) s with ⟨j, -, -, h⟩ | h
-  · simpa [h] using hc j
-  · simp [h]
 
 end TauCeti
 
