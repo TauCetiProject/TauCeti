@@ -10,12 +10,15 @@ public import Mathlib.Algebra.DualNumber
 public import TauCeti.Algebra.Homology.BalancedTor.LongExact
 public import TauCeti.RingTheory.Flat.Balanced.Tor
 
+import Mathlib.RingTheory.TensorProduct.Maps
+import TauCeti.LinearAlgebra.TensorProduct.Balanced.Commutative
+
 /-!
 # Tests: `Tor` over the dual numbers
 
 Over the dual numbers `k[ε] = k[x] ⧸ (x²)` of a commutative ring `k`, let `k` be a left and a
-right `k[ε]`-module through `fst : k[ε] → k`, so that `ε` acts by zero
-(`TauCeti.DualNumber.moduleLeft`, `TauCeti.DualNumber.moduleRight`). Then
+right `k[ε]`-module through `fst : k[ε] → k`, so that `ε` acts by zero (Mathlib's
+`TrivSqZeroExt.algebraBase` and `TauCeti.DualNumber.moduleRight`). Then
 `Tor_n^{k[ε]}(k, k) ≅ k` as abelian groups in every degree `n`, whatever the ground ring `R` over
 which `Tor` is formed (`TauCeti.DualNumber.nonempty_balancedTorAddEquiv`). In particular, when `k`
 is nontrivial, `Tor` over `k[ε]` does not vanish in any degree, and `k` is not a flat
@@ -50,26 +53,21 @@ namespace TauCeti.DualNumber
 
 variable (k : Type u) [CommRing k]
 
-/-- `k` is a left `k[ε]`-module through `fst : k[ε] → k`, so that `ε` acts by zero. -/
-@[instance_reducible]
-def moduleLeft : Module k[ε] k :=
-  Module.compHom k (fstHom k k k).toRingHom
-
 /-- `k` is a right `k[ε]`-module through `fst : k[ε] → k`, so that `ε` acts by zero. -/
 @[instance_reducible]
 def moduleRight : Module k[ε]ᵐᵒᵖ k :=
   Module.compHom k ((fstHom k k k).toRingHom.comp (RingEquiv.toOpposite k[ε]).symm.toRingHom)
 
-attribute [local instance] moduleLeft moduleRight
-
-/-- `b ∈ k[ε]` acts on the left module `k` by multiplication by `fst b`. -/
-@[simp]
-theorem moduleLeft_smul (b : k[ε]) (x : k) : b • x = fst b * x :=
-  (rfl)
+attribute [local instance] TrivSqZeroExt.algebraBase moduleRight
 
 /-- `b ∈ k[ε]ᵐᵒᵖ` acts on the right module `k` by multiplication by `fst (unop b)`. -/
 @[simp]
 theorem moduleRight_smul (b : k[ε]ᵐᵒᵖ) (x : k) : b • x = fst (unop b) * x :=
+  (rfl)
+
+/-- `b ∈ k[ε]` acts on the left module `k` of `TrivSqZeroExt.algebraBase` by multiplication by
+`fst b`. -/
+private theorem algebraBase_smul (b : k[ε]) (x : k) : b • x = fst b * x :=
   (rfl)
 
 /-- Multiplication by `ε`, `x ↦ x ε = inr x`, from `k` onto the ideal `ε k[ε]`. -/
@@ -77,44 +75,29 @@ private def epsLinearMap : k →ₗ[k[ε]] k[ε] where
   toFun := inr
   map_add' := inr_add k
   map_smul' b x := by
-    rw [moduleLeft_smul]
+    rw [algebraBase_smul]
     ext <;> simp
 
 @[simp]
 private theorem epsLinearMap_apply (x : k) : epsLinearMap k x = inr x :=
   (rfl)
 
-/-- The projection `fst : k[ε] → k`, killing `ε`. -/
-private def fstLinearMap : k[ε] →ₗ[k[ε]] k where
-  toFun := fst
-  map_add' := fst_add
-  map_smul' := fst_mul
-
 /-- The short exact sequence `0 → k → k[ε] → k → 0` of left `k[ε]`-modules. -/
 private def shortComplex : ShortComplex (ModuleCat.{u} k[ε]) :=
-  ShortComplex.moduleCatMk (epsLinearMap k) (fstLinearMap k) (LinearMap.ext (fst_inr k))
+  ShortComplex.moduleCatMk (epsLinearMap k) (Algebra.linearMap k[ε] k) (LinearMap.ext (fst_inr k))
 
 private theorem shortComplex_shortExact : (shortComplex k).ShortExact where
   exact := (ShortComplex.moduleCat_exact_iff _).2 fun b hb ↦
     ⟨snd b, ext (fst_inr k _ |>.trans hb.symm) rfl⟩
   mono_f := (ModuleCat.mono_iff_injective _).2 inr_injective
-  epi_g := (ModuleCat.epi_iff_surjective _).2 fun x ↦ ⟨inl x, fst_inl k x⟩
+  epi_g := (ModuleCat.epi_iff_surjective _).2 fst_surjective
 
 /-- `k ⊗_{k[ε]} k ≃+ k`, `x ⊗ y ↦ x y`, for the tensor product formed over `ℤ`. -/
 private def intTensorAddEquiv : BalancedTensorProduct ℤ k[ε] k k ≃+ k :=
-  (LinearEquiv.ofLinearMap
-    (lift (LinearMap.mul ℤ k) fun a x y ↦ by
-      rw [LinearMap.mul_apply', LinearMap.mul_apply', moduleRight_smul, moduleLeft_smul, unop_op,
-        mul_left_comm, mul_assoc])
-    (mk ℤ k[ε] (1 : k))
-    (LinearMap.ext fun y ↦ by simp)
-    (hom_ext fun x y ↦ by
-      -- `x ⊗ y = (1 · x) ⊗ y = 1 ⊗ (x y)`, moving `inl x` across the tensor.
-      have h : x = op (inl x : k[ε]) • (1 : k) := by simp [moduleRight_smul]
-      simp only [LinearMap.coe_comp, Function.comp_apply, lift_tmul, LinearMap.mul_apply',
-        mk_apply, LinearMap.id_apply]
-      rw [h, balance, moduleLeft_smul, fst_inl, moduleRight_smul, unop_op, fst_inl,
-        mul_one])).toAddEquiv
+  haveI : IsCentralScalar k[ε] k := ⟨fun _ _ ↦ rfl⟩
+  haveI : TensorProduct.CompatibleSMul k[ε] k k k := .of_algebraMap_surjective _ _ fst_surjective
+  (tensorProductEquiv ℤ k[ε] k k).toAddEquiv.trans
+    (Algebra.TensorProduct.lmulEquiv k[ε] k).toAddEquiv
 
 variable (R : Type*) [CommRing R] [Algebra R k[ε]]
 
@@ -131,9 +114,11 @@ private theorem tensorHom_epsLinearMap :
 /-- `Tor_0(k, -)` kills the first map `x ↦ x ε` of the short exact sequence. -/
 private theorem balancedTor_zero_map_f :
     ((BalancedTor.{u} R k[ε] 0).obj (.of k[ε]ᵐᵒᵖ k)).map (shortComplex k).f = 0 := by
-  rw [← cancel_mono (((fromBalancedTorZero.{u} R k[ε]).app (.of k[ε]ᵐᵒᵖ k)).app _),
-    NatTrans.naturality, zero_comp, BalancedTensorProduct.functor_obj_map]
-  exact (congrArg (_ ≫ ·) (tensorHom_epsLinearMap k R)).trans comp_zero
+  refine (NatIso.naturality_2 ((asIso (fromBalancedTorZero.{u} R k[ε])).app (.of k[ε]ᵐᵒᵖ k))
+    (shortComplex k).f).symm.trans ?_
+  have h : ((BalancedTensorProduct.functor R k[ε]).obj (.of k[ε]ᵐᵒᵖ k)).map (shortComplex k).f =
+      0 := tensorHom_epsLinearMap k R
+  rw [h, zero_comp, comp_zero]
 
 /-- `Tor_0(k, k) = k ⊗_{k[ε]} k ≅ k`. -/
 private theorem nonempty_balancedTorZeroAddEquiv :

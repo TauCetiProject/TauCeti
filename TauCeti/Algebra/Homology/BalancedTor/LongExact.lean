@@ -58,12 +58,9 @@ theorem nonempty_balancedTorSuccAddEquiv (hS : S.ShortExact) (M : ModuleCat.{v} 
     (isZero_balancedTor_obj_obj_iff R A (n + 1) M S.X₂).1 h₂
   -- The comparison `e n` is natural in the left module, so it carries `hf` to `ModCat.tor`.
   have hf' : ((ModCat.tor n).obj G).map (V.map S.f) = 0 := by
-    have h : (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).map
-        (((BalancedTor R A n).obj M).map S.f) ≫ (e n).hom.app S.X₂ =
-          (e n).hom.app S.X₁ ≫ ((ModCat.tor n).obj G).map (V.map S.f) :=
-      (e n).hom.naturality S.f
-    rw [hf, Functor.map_zero, zero_comp] at h
-    rw [← cancel_epi ((e n).hom.app S.X₁), ← h, comp_zero]
+    refine (NatIso.naturality_1 (e n) S.f).symm.trans ?_
+    simp only [Functor.comp_obj, Functor.whiskeringRight_obj_obj, Functor.comp_map, hf,
+      Functor.map_zero, zero_comp, comp_zero]
   have := hS'.isIso_torConnectingObj G n h₂' hf'
   exact ⟨((e (n + 1)).app S.X₃ ≪≫ asIso (hS'.torConnectingObj G n) ≪≫
     ((e n).app S.X₁).symm).addCommGroupIsoToAddEquiv⟩
