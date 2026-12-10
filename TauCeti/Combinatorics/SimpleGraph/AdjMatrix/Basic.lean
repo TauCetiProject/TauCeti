@@ -435,15 +435,14 @@ theorem Copy.adjMatrix_mulVec_le_extend [NonAssocSemiring R] [Preorder R] [AddLe
 /-- Along a copy `f`, if `f a` and `f b` are adjacent in `G` but `a` and `b` are not adjacent in
 `H`, and the vector is nonnegative and positive at `b`, the row of `A_H` at `a` is strictly smaller
 than the row of `A_G` at `f a` evaluated at the extension by zero. -/
-theorem Copy.adjMatrix_mulVec_lt_extend [Semiring R] [PartialOrder R] [IsStrictOrderedRing R]
+theorem Copy.adjMatrix_mulVec_lt_extend [NonAssocSemiring R] [PartialOrder R]
+    [IsOrderedCancelAddMonoid R]
     (f : Copy H G) {x : W → R} (hx : 0 ≤ x) {a b : W}
     (hG : G.Adj (f a) (f b)) (hH : ¬H.Adj a b) (hb : 0 < x b) :
     (H.adjMatrix R *ᵥ x) a < (G.adjMatrix R *ᵥ Function.extend f x 0) (f a) := by
   have hf : Function.Injective (f : W → V) := f.injective
-  -- `f.toEmbedding` is `f` bundled with its injectivity.
-  have hcoe : ⇑f.toEmbedding = ⇑f := rfl
-  have hnot : f b ∉ (H.neighborFinset a).map f.toEmbedding := fun hm =>
-    hH ((mem_neighborFinset _ _ _).1 ((Finset.mem_map' f.toEmbedding).1 (hcoe ▸ hm)))
+  have hnot : f b ∉ (H.neighborFinset a).map f.toEmbedding :=
+    fun hm => hH (f.mem_map_neighborFinset_iff.1 hm)
   rw [adjMatrix_mulVec_apply, adjMatrix_mulVec_apply]
   calc ∑ c ∈ H.neighborFinset a, x c
       = ∑ c ∈ H.neighborFinset a, Function.extend f x 0 (f c) :=
