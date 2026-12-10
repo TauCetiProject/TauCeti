@@ -39,7 +39,7 @@ theorem shortExact_objectwiseTensor_extension (D₂ : FunctorCocycle F₂ G₂)
   have hs := D₂.shortExact_extension.map_of_exact ((evaluation C AddCommGrpCat.{w}).obj c)
   let spl := ShortComplex.Splitting.ofExactOfSection _ hs.exact (D₂.extensionInr c)
     (D₂.extensionInr_comp_extensionSnd c) hs.mono_f
-  rw [objectwiseTensor.map_evaluation]
+  rw [ShortComplex.map_objectwiseTensor_obj_map_evaluation]
   exact (spl.map (AddCommGrpCat.tensorLeft (K.obj c))).shortExact
 
 variable (D₁ : FunctorCocycle F₁ G₁) (D₂ : FunctorCocycle F₂ G₂)
@@ -48,7 +48,7 @@ variable (D₁ : FunctorCocycle F₁ G₁) (D₂ : FunctorCocycle F₂ G₂)
 coordinates `D₁.component f ⊗ F₂.map f` and `F₁.map f ⊗ D₂.component f`. -/
 noncomputable def tensor :
     FunctorCocycle (((T).obj F₁).obj F₂) ((((T).obj G₁).obj F₂) ⊞ (((T).obj F₁).obj G₂)) :=
-  FunctorCocycle.biprod
+  FunctorCocycle.biprodLift
     { component := fun f ↦ objectwiseTensor.mapHom (D₁.component f) (F₂.map f)
       cocycle_comp := fun f g ↦
         objectwiseTensor.mapHom_add_comp (M := F₁) (N := F₂) (M' := G₁) (N' := F₂) f g
@@ -65,15 +65,13 @@ noncomputable def tensor :
 /-- The component of `D₁.tensor D₂` on a morphism `f`. -/
 theorem tensor_component {c d : C} (f : c ⟶ d) :
     (D₁.tensor D₂).component f =
-      ofHom (TensorProduct.map (D₁.component f).hom.toIntLinearMap (F₂.map f).hom.toIntLinearMap) ≫
+      objectwiseTensor.mapHom (M := F₁) (N := F₂) (M' := G₁) (N' := F₂)
+          (D₁.component f) (F₂.map f) ≫
         (biprod.inl : ((T).obj G₁).obj F₂ ⟶ _).app d +
-      ofHom (TensorProduct.map (F₁.map f).hom.toIntLinearMap (D₂.component f).hom.toIntLinearMap) ≫
-        (biprod.inr : ((T).obj F₁).obj G₂ ⟶ _).app d := by
-  rw [tensor, biprod_component]
-  dsimp only
-  rw [objectwiseTensor.mapHom_def, objectwiseTensor.mapHom_def]
-  -- Both sides match up to the implicit type ascription on `biprod.inl` and `biprod.inr`.
-  rfl
+      objectwiseTensor.mapHom (M := F₁) (N := F₂) (M' := F₁) (N' := G₂)
+          (F₁.map f) (D₂.component f) ≫
+        (biprod.inr : ((T).obj F₁).obj G₂ ⟶ _).app d :=
+  biprodLift_component _ _ f
 
 /-- Projecting the component of `D₁.tensor D₂` to the first summand `G₁ ⊗ F₂` gives
 `D₁.component f ⊗ F₂.map f`. -/
@@ -81,10 +79,9 @@ theorem tensor_component {c d : C} (f : c ⟶ d) :
 theorem tensor_component_comp_fst {c d : C} (f : c ⟶ d) :
     (D₁.tensor D₂).component f ≫
         (biprod.fst : (((T).obj G₁).obj F₂) ⊞ (((T).obj F₁).obj G₂) ⟶ _).app d =
-      ofHom (TensorProduct.map (D₁.component f).hom.toIntLinearMap
-        (F₂.map f).hom.toIntLinearMap) := by
-  rw [tensor, biprod_component_comp_fst]
-  exact objectwiseTensor.mapHom_def _ _
+      objectwiseTensor.mapHom (M := F₁) (N := F₂) (M' := G₁) (N' := F₂)
+        (D₁.component f) (F₂.map f) :=
+  biprodLift_component_comp_fst _ _ f
 
 /-- Projecting the component of `D₁.tensor D₂` to the second summand `F₁ ⊗ G₂` gives
 `F₁.map f ⊗ D₂.component f`. -/
@@ -92,10 +89,9 @@ theorem tensor_component_comp_fst {c d : C} (f : c ⟶ d) :
 theorem tensor_component_comp_snd {c d : C} (f : c ⟶ d) :
     (D₁.tensor D₂).component f ≫
         (biprod.snd : (((T).obj G₁).obj F₂) ⊞ (((T).obj F₁).obj G₂) ⟶ _).app d =
-      ofHom (TensorProduct.map (F₁.map f).hom.toIntLinearMap
-        (D₂.component f).hom.toIntLinearMap) := by
-  rw [tensor, biprod_component_comp_snd]
-  exact objectwiseTensor.mapHom_def _ _
+      objectwiseTensor.mapHom (M := F₁) (N := F₂) (M' := F₁) (N' := G₂)
+        (F₁.map f) (D₂.component f) :=
+  biprodLift_component_comp_snd _ _ f
 
 variable [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
 
@@ -153,8 +149,7 @@ theorem tensor_extClass_comp_fst [F₂.HasFlatValues] :
     (fun f ↦ objectwiseTensor.obj_obj_map_eq_mapHom f)
     (fun α c ↦ by simp [objectwiseTensor.map_app_app_eq_mapHom])
     (fun f ↦ by
-      rw [tensor_component_comp_fst, ← objectwiseTensor.mapHom_def, Iso.refl_hom, NatTrans.id_app,
-        Category.id_comp])
+      rw [tensor_component_comp_fst, Iso.refl_hom, NatTrans.id_app, Category.id_comp])
   simpa only [Iso.refl_hom, Ext.mk₀_id_comp, extClass_def, Ext.mapExactFunctor_extClass] using h
 
 /-- Projecting `(D₁.tensor D₂).totalExtClass` to `G₁ ⊗ F₂` gives `D₁.totalExtClass` tensored on
@@ -181,8 +176,7 @@ theorem tensor_extClass_comp_snd :
     (fun f ↦ objectwiseTensor.obj_obj_map_eq_mapHom f)
     (fun β c ↦ by simp [objectwiseTensor.obj_map_app_eq_mapHom])
     (fun f ↦ by
-      rw [tensor_component_comp_snd, ← objectwiseTensor.mapHom_def, Iso.refl_hom, NatTrans.id_app,
-        Category.id_comp])
+      rw [tensor_component_comp_snd, Iso.refl_hom, NatTrans.id_app, Category.id_comp])
   simpa only [Iso.refl_hom, Ext.mk₀_id_comp] using h
 
 /-- Projecting `externalProduct x y ≫ (D₁.tensor D₂).totalExtClass` to `G₁ ⊗ F₂` applies

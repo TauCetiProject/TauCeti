@@ -218,7 +218,7 @@ variable {C : Type u₁} [Category.{v₁} C] {𝒜 : Type u₂} [Category.{v₂}
 
 /-- Combine two 1-cocycles `D₁ : FunctorCocycle F G₁` and `D₂ : FunctorCocycle F G₂` into a
 1-cocycle `F ⟶ G₁ ⊞ G₂` with coordinates `D₁` and `D₂`. -/
-noncomputable def biprod (D₁ : FunctorCocycle F G₁) (D₂ : FunctorCocycle F G₂) :
+noncomputable def biprodLift (D₁ : FunctorCocycle F G₁) (D₂ : FunctorCocycle F G₂) :
     FunctorCocycle F (G₁ ⊞ G₂) where
   component {c d} f :=
     D₁.component f ≫ (Limits.biprod.inl : G₁ ⟶ G₁ ⊞ G₂).app d +
@@ -228,26 +228,28 @@ noncomputable def biprod (D₁ : FunctorCocycle F G₁) (D₂ : FunctorCocycle F
       Category.assoc, NatTrans.naturality]
     abel
 
-/-- The component of `D₁.biprod D₂` on a morphism `f`. -/
-theorem biprod_component (D₁ : FunctorCocycle F G₁) (D₂ : FunctorCocycle F G₂)
+/-- The component of `D₁.biprodLift D₂` on a morphism `f`. -/
+theorem biprodLift_component (D₁ : FunctorCocycle F G₁) (D₂ : FunctorCocycle F G₂)
     {c d : C} (f : c ⟶ d) :
-    (D₁.biprod D₂).component f =
+    (D₁.biprodLift D₂).component f =
       D₁.component f ≫ (Limits.biprod.inl : G₁ ⟶ G₁ ⊞ G₂).app d +
         D₂.component f ≫ (Limits.biprod.inr : G₂ ⟶ G₁ ⊞ G₂).app d :=
   (rfl)
 
-/-- Projecting the component of `D₁.biprod D₂` to the first summand recovers `D₁.component f`. -/
+/-- Projecting the component of `D₁.biprodLift D₂` to the first summand recovers `D₁.component f`.
+-/
 @[reassoc (attr := simp)]
-theorem biprod_component_comp_fst (D₁ : FunctorCocycle F G₁)
+theorem biprodLift_component_comp_fst (D₁ : FunctorCocycle F G₁)
     (D₂ : FunctorCocycle F G₂) {c d : C} (f : c ⟶ d) :
-    (D₁.biprod D₂).component f ≫ (Limits.biprod.fst : G₁ ⊞ G₂ ⟶ G₁).app d = D₁.component f :=
+    (D₁.biprodLift D₂).component f ≫ (Limits.biprod.fst : G₁ ⊞ G₂ ⟶ G₁).app d = D₁.component f :=
   Limits.biprod.add_inl_inr_app_comp_fst _ _
 
-/-- Projecting the component of `D₁.biprod D₂` to the second summand recovers `D₂.component f`. -/
+/-- Projecting the component of `D₁.biprodLift D₂` to the second summand recovers `D₂.component f`.
+-/
 @[reassoc (attr := simp)]
-theorem biprod_component_comp_snd (D₁ : FunctorCocycle F G₁)
+theorem biprodLift_component_comp_snd (D₁ : FunctorCocycle F G₁)
     (D₂ : FunctorCocycle F G₂) {c d : C} (f : c ⟶ d) :
-    (D₁.biprod D₂).component f ≫ (Limits.biprod.snd : G₁ ⊞ G₂ ⟶ G₂).app d = D₂.component f :=
+    (D₁.biprodLift D₂).component f ≫ (Limits.biprod.snd : G₁ ⊞ G₂ ⟶ G₂).app d = D₂.component f :=
   Limits.biprod.add_inl_inr_app_comp_snd _ _
 
 end Biprod

@@ -24,7 +24,8 @@ action on pure tensors is computed by `CategoryTheory.objectwiseTensor.obj_obj_m
 functor `φ : C' ⥤ C` (`CategoryTheory.objectwiseTensor.comp_obj_obj`,
 `CategoryTheory.objectwiseTensor.obj_comp_whiskeringLeft` and
 `CategoryTheory.objectwiseTensor.flip_obj_comp_whiskeringLeft`), as well as with objectwise
-evaluation on short complexes (`CategoryTheory.objectwiseTensor.map_evaluation`). Morphisms
+evaluation on short complexes
+(`CategoryTheory.ShortComplex.map_objectwiseTensor_obj_map_evaluation`). Morphisms
 between evaluated objectwise tensor products are formed by `CategoryTheory.objectwiseTensor.mapHom`
 and checked on pure tensors via `CategoryTheory.objectwiseTensor.obj_hom_ext`. It carries natural
 associativity and symmetry isomorphisms (`CategoryTheory.objectwiseTensor.assoc`,
@@ -281,6 +282,7 @@ lemma mapHom_id {c : C} :
     repeat first | rw [mapHom_tmul] | rw [ConcreteCategory.id_apply]
 
 /-- Composing `objectwiseTensor.mapHom` on the left with another `objectwiseTensor.mapHom`. -/
+@[reassoc (attr := simp)]
 lemma mapHom_comp {M'' N'' : C ⥤ AddCommGrpCat.{w}} {c d e : C}
     (u : M.obj c ⟶ M'.obj d) (v : N.obj c ⟶ N'.obj d)
     (u' : M'.obj d ⟶ M''.obj e) (v' : N'.obj d ⟶ N''.obj e) :
@@ -407,8 +409,8 @@ instance (N : C ⥤ AddCommGrpCat.{w}) : ((objectwiseTensor C).flip.obj N).Addit
 
 /-- Evaluating a short complex after objectwise left-tensoring with `K` agrees with applying
 `AddCommGrpCat.tensorLeft (K.obj c)` to the evaluated short complex. -/
-lemma map_evaluation (S : ShortComplex (C ⥤ AddCommGrpCat.{w}))
-    (K : C ⥤ AddCommGrpCat.{w}) (c : C) :
+lemma _root_.CategoryTheory.ShortComplex.map_objectwiseTensor_obj_map_evaluation
+    (S : ShortComplex (C ⥤ AddCommGrpCat.{w})) (K : C ⥤ AddCommGrpCat.{w}) (c : C) :
     (S.map ((objectwiseTensor C).obj K)).map ((evaluation C AddCommGrpCat.{w}).obj c) =
       (S.map ((evaluation C AddCommGrpCat.{w}).obj c)).map (AddCommGrpCat.tensorLeft (K.obj c)) :=
   -- Both sides have the same underlying objects `AddCommGrpCat.of (K.obj c ⊗[ℤ] S.Xᵢ.obj c)` and
