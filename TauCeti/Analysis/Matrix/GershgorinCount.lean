@@ -94,8 +94,7 @@ theorem card_filter_roots_charpoly_eq_card_of_disjoint_closedBall (A : Matrix n 
     (isClosed_iUnion_of_finite fun _ => isClosed_iUnion_of_finite fun _ => isClosed_closedBall)
     hUV hroots
     (Set.left_mem_Icc.2 zero_le_one) (Set.right_mem_Icc.2 zero_le_one)
-  have h0 : diagonal A.diag + ((0 : ℝ) : ℂ) • (A - diagonal A.diag) = diagonal A.diag := by
-    simp
+  have h0 : diagonal A.diag + ((0 : ℝ) : ℂ) • (A - diagonal A.diag) = diagonal A.diag := by simp
   have h1 : diagonal A.diag + ((1 : ℝ) : ℂ) • (A - diagonal A.diag) = A := by simp
   rw [h0, h1, roots_charpoly_diagonal, Multiset.countP_map] at hcount
   simp only [diag_apply, hdiag] at hcount
