@@ -133,8 +133,13 @@ theorem posSemidef_anchoredKernel (s : ℕ) {γ : ℕ → ℝ} (hγ : ∀ j, 0 �
     rw [anchoredKernel_def]
   rw [h]
   refine posSemidef_schur_finset_prod fun j _ ↦ ?_
-  exact posSemidef_const_one.add
-    (((posSemidef_anchoredEta c).submatrix fun x : Cube s ↦ (x j : ℝ)).smul (hγ j))
+  -- The factor `1 + γⱼ η_c(xⱼ, yⱼ)`, a function of `x` and `y`, is entrywise the all-ones
+  -- matrix plus `γⱼ` times the matrix `η_c` reindexed by `x ↦ xⱼ`.
+  refine (congrArg Matrix.PosSemidef ?_).mp (posSemidef_const_one.add
+    (((posSemidef_anchoredEta c).submatrix fun x : Cube s ↦ (x j : ℝ)).smul (hγ j)))
+  refine Matrix.ext fun x y ↦ (Matrix.add_apply _ _ x y).trans ?_
+  rw [Matrix.smul_apply, smul_eq_mul]
+  exact congrArg (fun t ↦ 1 + γ j * t) (Matrix.submatrix_apply _ _ _ _ _)
 
 /-! ### The unanchored kernel -/
 
@@ -269,7 +274,11 @@ theorem posSemidef_unanchoredKernel (s : ℕ) {γ : Finset (Fin s) → ℝ} (hγ
     ext x y
     simp only [unanchoredKernel_def, Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
   rw [h]
-  exact Matrix.posSemidef_sum _ fun u _ ↦ (posSemidef_schur_finset_prod fun j _ ↦
-    posSemidef_unanchoredEta.submatrix fun x : Cube s ↦ x j).smul (hγ u)
+  refine Matrix.posSemidef_sum _ fun u _ ↦ (posSemidef_schur_finset_prod fun j _ ↦ ?_).smul (hγ u)
+  -- The factor `η(xⱼ, yⱼ)`, a function of `x` and `y`, is entrywise the matrix `η` reindexed
+  -- by `x ↦ xⱼ`.
+  refine (congrArg Matrix.PosSemidef ?_).mp
+    (posSemidef_unanchoredEta.submatrix fun x : Cube s ↦ x j)
+  exact Matrix.ext fun x y ↦ Matrix.submatrix_apply _ _ _ _ _
 
 end TauCeti
