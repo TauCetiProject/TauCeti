@@ -140,14 +140,20 @@ theorem comp_def {D E K : DblCatOplax.{u, v, w, x}} (F : D ⟶ E) (G : E ⟶ K) 
 @[simp]
 theorem whiskerLeft_def {D E K : DblCatOplax.{u, v, w, x}} (F : D ⟶ E)
     {G H : E ⟶ K} (τ : G ⟶ H) :
-    Bicategory.whiskerLeft F τ = OplaxTightTrans.whiskerLeft F τ :=
-  OplaxTightTrans.id_hcomp F τ
+    Bicategory.whiskerLeft F τ = OplaxTightTrans.whiskerLeft F τ := by
+  -- `Bicategory.whiskerLeft` on `CatEnriched DblCatOplax` unfolds via `CatEnriched.hComp` and
+  -- `enrichedCategory.comp` to `OplaxTightTrans.hcomp (𝟙 F) τ`.
+  change OplaxTightTrans.hcomp (𝟙 F) τ = OplaxTightTrans.whiskerLeft F τ
+  exact OplaxTightTrans.id_hcomp F τ
 
 @[simp]
 theorem whiskerRight_def {D E K : DblCatOplax.{u, v, w, x}} {F G : D ⟶ E}
     (τ : F ⟶ G) (H : E ⟶ K) :
-    Bicategory.whiskerRight τ H = OplaxTightTrans.whiskerRight τ H :=
-  OplaxTightTrans.hcomp_id H τ
+    Bicategory.whiskerRight τ H = OplaxTightTrans.whiskerRight τ H := by
+  -- `Bicategory.whiskerRight` on `CatEnriched DblCatOplax` unfolds via `CatEnriched.hComp` and
+  -- `enrichedCategory.comp` to `OplaxTightTrans.hcomp τ (𝟙 H)`.
+  change OplaxTightTrans.hcomp τ (𝟙 H) = OplaxTightTrans.whiskerRight τ H
+  exact OplaxTightTrans.hcomp_id H τ
 
 end DblCatOplax
 
