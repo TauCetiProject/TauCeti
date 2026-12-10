@@ -139,7 +139,7 @@ variable (S I) in
 /-- The trivial character comes from `U(1)`, through the trivial idele character. -/
 @[simp]
 theorem one : IsFromU1 S I (1 : Field.absoluteGaloisGroup E →* C) :=
-  ⟨IsLocallyConstant.of_constant _ fun _ _ ↦ by simp only [MonoidHom.one_apply], 1,
+  ⟨(IsLocallyConstant.one : IsLocallyConstant (1 : Field.absoluteGaloisGroup E → C)), 1,
     fun _ ↦ MonoidHom.one_apply _, fun _ _ _ ↦ MonoidHom.one_apply _,
     fun _ _ _ ↦ by simp only [MonoidHom.one_apply]⟩
 
@@ -148,13 +148,17 @@ idele characters. -/
 theorem mul (h : IsFromU1 S I χ) (h' : IsFromU1 S I χ') : IsFromU1 S I (χ * χ') := by
   obtain ⟨η, h₁, h₂, h₃⟩ := h.exists_ideleChar
   obtain ⟨η', h₁', h₂', h₃'⟩ := h'.exists_ideleChar
-  have hχ : ⇑(χ * χ') = ⇑χ * ⇑χ' :=
-    funext fun g ↦ by rw [MonoidHom.mul_apply, Pi.mul_apply]
-  refine ⟨hχ ▸ h.isLocallyConstant.mul h'.isLocallyConstant, η * η', fun x ↦ ?_,
+  refine ⟨h.isLocallyConstant.mul h'.isLocallyConstant, η * η', fun x ↦ ?_,
     fun a ha hI ↦ ?_, fun x g hg ↦ ?_⟩
-  · rw [MonoidHom.mul_apply, h₁ x, h₁' x, mul_one]
-  · rw [MonoidHom.mul_apply, h₂ a ha hI, h₂' a ha hI, mul_one]
-  · rw [MonoidHom.mul_apply, MonoidHom.mul_apply, h₃ x g hg, h₃' x g hg]
+  · simp [h₁ x, h₁' x]
+  · simp [h₂ a ha hI, h₂' a ha hI]
+  · simp [h₃ x g hg, h₃' x g hg]
+
+/-- A power of a character that comes from `U(1)` comes from `U(1)`. -/
+theorem pow (h : IsFromU1 S I χ) (n : ℕ) : IsFromU1 S I (χ ^ n) := by
+  induction n with
+  | zero => simpa only [pow_zero] using one S I
+  | succ n ih => simpa only [pow_succ] using ih.mul h
 
 /-- The values of a character that comes from `U(1)` on representatives `g`, `g'` of `Art_E(x)`
 and `Art_E(x̄)` are inverse to each other: they are `η(x / x̄)` and `η(x̄ / x)`. -/
@@ -166,7 +170,8 @@ theorem apply_mul_apply_eq_one_of_star (h : IsFromU1 S I χ) {x : (𝔸ᶠ[E])ˣ
       TauCeti.ClassFieldTheory.finiteIdeleArtinMap E (star x)) :
     χ g * χ g' = 1 := by
   obtain ⟨η, -, -, h₃⟩ := h.exists_ideleChar
-  rw [h₃ x g hg, h₃ _ g' hg', star_star, ← map_mul, div_mul_div_cancel, div_self', map_one]
+  rw [h₃ x g hg, h₃ _ g' hg', star_star]
+  exact map_mul_eq_one η (by simp)
 
 /-- If `x / x̄` is principal, a character that comes from `U(1)` is trivial on `Art_E(x)`: the
 idele character is trivial on `Eˣ`. -/
