@@ -95,8 +95,7 @@ theorem ncard_orbit_fixingSubgroup_eq (T : Subgroup G) [T.Normal] {s : Set Ω} {
 finite type `Ω`, and let `s` be a set of `k` points. Let `Q` be a subgroup of
 `fixingSubgroup G s` that is normalized by `fixingSubgroup G s` and regular on the points outside
 `s`. Then `Q` is elementary abelian: it is commutative and there is a prime `p` with `x ^ p = 1`
-for all `x : Q`. This is the statement `commutative_of_regular_of_normal_in_fixingSubgroup` of
-the roadmap. -/
+for all `x : Q`. -/
 theorem exists_prime_pow_eq_one_of_regular_of_le_normalizer [Finite Ω] [FaithfulSMul G Ω]
     {s : Set Ω} {k : ℕ} (hk : s.ncard = k) [IsMultiplyPretransitive G Ω (k + 2)]
     (Q : Subgroup G) (hQ : Q ≤ fixingSubgroup G s)
