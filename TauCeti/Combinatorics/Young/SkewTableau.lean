@@ -57,6 +57,10 @@ polynomial over two alphabets.
 * `TauCeti.SkewSemistandardYoungTableau.ofRowCount`: the skew tableau with prescribed row counts.
 * `TauCeti.SkewSemistandardYoungTableau.botEquiv`: the skew tableaux of shape `ν / ⊥` are the
   semistandard tableaux of shape `ν`.
+* `TauCeti.IsSemistandardFilling`: a filling of a finite set of cells weakly increasing along
+  each row and strictly increasing down each column.
+* `TauCeti.BoundedSkewSSYT.equivFilling`: the bounded skew tableaux of shape `ν / λ` are the
+  semistandard fillings of the skew cells.
 * `TauCeti.SkewSemistandardYoungTableau.splitShape`: the cells in the inner diagram or carrying a
   letter below `d`.
 * `TauCeti.BoundedSkewSSYT.lowerPart`, `TauCeti.BoundedSkewSSYT.upperPart`,
@@ -793,6 +797,150 @@ instance (n : ℕ) (μ : YoungDiagram) : Unique (BoundedSkewSSYT n μ μ) where
 
 end BoundedSkewSSYT
 
+/-! ### Bounded skew tableaux as fillings of the skew cells -/
+
+section Filling
+
+variable {n : ℕ} {ι κ ι' κ' : Type*} [LinearOrder ι] [LinearOrder κ] [LinearOrder ι']
+  [LinearOrder κ']
+
+/-- A filling of a finite set of cells by letters is semistandard when it weakly increases along
+each row and strictly increases down each column. The first coordinate of a cell is its row. -/
+def IsSemistandardFilling (C : Finset (ι × κ)) (f : C → Fin n) : Prop :=
+  ∀ c d : C, (c.val.1 = d.val.1 → c.val.2 < d.val.2 → f c ≤ f d) ∧
+    (c.val.2 = d.val.2 → c.val.1 < d.val.1 → f c < f d)
+
+/-- Unfold the definition of a semistandard filling. -/
+theorem isSemistandardFilling_iff {C : Finset (ι × κ)} {f : C → Fin n} :
+    IsSemistandardFilling C f ↔ ∀ c d : C,
+      (c.val.1 = d.val.1 → c.val.2 < d.val.2 → f c ≤ f d) ∧
+        (c.val.2 = d.val.2 → c.val.1 < d.val.1 → f c < f d) :=
+  Iff.rfl
+
+instance (C : Finset (ι × κ)) : DecidablePred (IsSemistandardFilling (n := n) C) := fun _ =>
+  decidable_of_iff' _ isSemistandardFilling_iff
+
+omit [LinearOrder ι] [LinearOrder κ] in
+/-- Semistandardness of a filling of cells moved by `(i, j) ↦ (φ i, ψ j)`, with `φ` and `ψ`
+injective, read on the original cells. Here `e` matches each cell with its image, and the letters
+are transformed by `g`. -/
+theorem isSemistandardFilling_comp_symm_iff {C : Finset (ι × κ)} {C' : Finset (ι' × κ')}
+    {φ : ι → ι'} {ψ : κ → κ'} (hφ : Function.Injective φ) (hψ : Function.Injective ψ)
+    (e : C ≃ C') (he : ∀ c, (e c : ι' × κ') = (φ c.val.1, ψ c.val.2)) (g : Fin n → Fin n)
+    (f : C → Fin n) :
+    IsSemistandardFilling C' (g ∘ f ∘ e.symm) ↔
+      ∀ c d : C, (c.val.1 = d.val.1 → ψ c.val.2 < ψ d.val.2 → g (f c) ≤ g (f d)) ∧
+        (c.val.2 = d.val.2 → φ c.val.1 < φ d.val.1 → g (f c) < g (f d)) := by
+  simp only [IsSemistandardFilling, ← e.forall_congr_right, he, Function.comp_apply,
+    Equiv.symm_apply_apply, hφ.eq_iff, hψ.eq_iff]
+
+namespace BoundedSkewSSYT
+
+variable {inner outer : YoungDiagram}
+
+/-- A bounded skew tableau, read as a filling of its skew cells. -/
+def toFilling (T : BoundedSkewSSYT n inner outer) :
+    (outer.cells \ inner.cells : Finset (ℕ × ℕ)) → Fin n :=
+  fun c => ⟨T.val c.val.1 c.val.2, T.entry_lt c.property⟩
+
+/-- The filling of a bounded skew tableau has the entries of the tableau. -/
+@[simp]
+theorem coe_toFilling (T : BoundedSkewSSYT n inner outer)
+    (c : (outer.cells \ inner.cells : Finset (ℕ × ℕ))) :
+    (toFilling T c : ℕ) = T.val c.val.1 c.val.2 :=
+  (rfl)
+
+/-- The filling of the skew cells by a bounded skew tableau is semistandard. -/
+theorem isSemistandardFilling_toFilling (T : BoundedSkewSSYT n inner outer) :
+    IsSemistandardFilling _ (toFilling T) := by
+  rintro ⟨⟨i, j⟩, hc⟩ ⟨⟨i', j'⟩, hd⟩
+  simp only [Finset.mem_sdiff, YoungDiagram.mem_cells] at hc hd
+  simp only [Fin.le_def, Fin.lt_def, coe_toFilling]
+  refine ⟨fun hr hj => ?_, fun hj hr => ?_⟩
+  · subst hr
+    exact T.val.row_weak hj hd.1
+  · subst hj
+    exact T.val.col_strict hr hc.2 hd.1
+
+/-- The filling of the skew cells by a function on them, extended by zero. -/
+private def fillingEntry (f : (outer.cells \ inner.cells : Finset (ℕ × ℕ)) → Fin n)
+    (i j : ℕ) : ℕ :=
+  if h : (i, j) ∈ outer.cells \ inner.cells then f ⟨(i, j), h⟩ else 0
+
+private theorem fillingEntry_of_mem (f : (outer.cells \ inner.cells : Finset (ℕ × ℕ)) → Fin n)
+    {i j : ℕ} (h : (i, j) ∈ outer.cells \ inner.cells) : fillingEntry f i j = f ⟨(i, j), h⟩ :=
+  dite_eq_left h
+
+private theorem fillingEntry_of_notMem
+    (f : (outer.cells \ inner.cells : Finset (ℕ × ℕ)) → Fin n) {i j : ℕ}
+    (h : (i, j) ∉ outer.cells \ inner.cells) : fillingEntry f i j = 0 :=
+  dite_eq_right h
+
+/-- A semistandard filling of the skew cells, as a skew tableau. -/
+private def ofFillingTableau (hle : inner ≤ outer)
+    (f : (outer.cells \ inner.cells : Finset (ℕ × ℕ)) → Fin n)
+    (hf : IsSemistandardFilling _ f) : SkewSemistandardYoungTableau inner outer where
+  entry := fillingEntry f
+  le := hle
+  row_weak' {i _ _} hj h₁ h₂ := by
+    obtain ⟨m₁, m₂⟩ := YoungDiagram.mem_cells_sdiff_of_le (Prod.mk_le_mk.2 ⟨le_rfl, hj.le⟩) h₁ h₂
+    rw [fillingEntry_of_mem f m₁, fillingEntry_of_mem f m₂]
+    exact Fin.le_def.1 ((hf ⟨_, m₁⟩ ⟨_, m₂⟩).1 rfl hj)
+  col_strict' {_ _ j} hi h₁ h₂ := by
+    obtain ⟨m₁, m₂⟩ := YoungDiagram.mem_cells_sdiff_of_le (Prod.mk_le_mk.2 ⟨hi.le, le_rfl⟩) h₁ h₂
+    rw [fillingEntry_of_mem f m₁, fillingEntry_of_mem f m₂]
+    exact Fin.lt_def.1 ((hf ⟨_, m₁⟩ ⟨_, m₂⟩).2 rfl hi)
+  zeros_inner' h := fillingEntry_of_notMem f fun hm => (Finset.mem_sdiff.1 hm).2 h
+  zeros' h := fillingEntry_of_notMem f fun hm => h (Finset.mem_sdiff.1 hm).1
+
+private theorem ofFillingTableau_apply (hle : inner ≤ outer)
+    (f : (outer.cells \ inner.cells : Finset (ℕ × ℕ)) → Fin n) (hf : IsSemistandardFilling _ f)
+    (i j : ℕ) : ofFillingTableau hle f hf i j = fillingEntry f i j :=
+  (rfl)
+
+/-- A semistandard filling of the skew cells, as a bounded skew tableau. -/
+private def ofFilling (hle : inner ≤ outer)
+    (f : (outer.cells \ inner.cells : Finset (ℕ × ℕ)) → Fin n) (hf : IsSemistandardFilling _ f) :
+    BoundedSkewSSYT n inner outer :=
+  ⟨ofFillingTableau hle f hf, fun i j h => by
+    rw [ofFillingTableau_apply, fillingEntry_of_mem f h]
+    exact (f _).is_lt⟩
+
+private theorem coe_ofFilling (hle : inner ≤ outer)
+    (f : (outer.cells \ inner.cells : Finset (ℕ × ℕ)) → Fin n) (hf : IsSemistandardFilling _ f) :
+    (ofFilling hle f hf).val = ofFillingTableau hle f hf :=
+  (rfl)
+
+/-- Bounded skew tableaux of shape `outer / inner` are the semistandard fillings of the skew
+cells. -/
+def equivFilling (hle : inner ≤ outer) :
+    BoundedSkewSSYT n inner outer ≃
+      {f : (outer.cells \ inner.cells : Finset (ℕ × ℕ)) → Fin n // IsSemistandardFilling _ f} where
+  toFun T := ⟨toFilling T, isSemistandardFilling_toFilling T⟩
+  invFun f := ofFilling hle f.val f.property
+  left_inv T := ext fun i j h => by
+    rw [coe_ofFilling, ofFillingTableau_apply, fillingEntry_of_mem _ h, coe_toFilling]
+  right_inv f := Subtype.ext <| funext fun c => Fin.ext <| by
+    rw [coe_toFilling, coe_ofFilling, ofFillingTableau_apply, fillingEntry_of_mem _ c.property]
+
+/-- The filling attached to a bounded skew tableau by `equivFilling` is `toFilling`. -/
+@[simp]
+theorem coe_equivFilling_apply (hle : inner ≤ outer) (T : BoundedSkewSSYT n inner outer) :
+    (equivFilling hle T : (outer.cells \ inner.cells : Finset (ℕ × ℕ)) → Fin n) = toFilling T :=
+  (rfl)
+
+/-- On a skew cell, the bounded skew tableau attached to a semistandard filling by
+`(equivFilling hle).symm` has the letter of the filling as its entry. -/
+@[simp]
+theorem equivFilling_symm_apply_val (hle : inner ≤ outer)
+    (f : {f : (outer.cells \ inner.cells : Finset (ℕ × ℕ)) → Fin n // IsSemistandardFilling _ f})
+    {i j : ℕ} (h : (i, j) ∈ outer.cells \ inner.cells) :
+    ((equivFilling hle).symm f).val i j = f.val ⟨(i, j), h⟩ :=
+  fillingEntry_of_mem f.val h
+
+end BoundedSkewSSYT
+
+end Filling
 
 /-! ### Splitting the alphabet
 

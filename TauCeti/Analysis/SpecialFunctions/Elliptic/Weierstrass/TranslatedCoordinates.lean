@@ -36,6 +36,7 @@ half-period `2 * t ∈ Λ`, analyticity off `-t + Λ`, the differential relation
 * `PeriodPair.weierstrassP_neg_add_of_two_mul_mem`,
   `PeriodPair.derivWeierstrassP_neg_add_of_two_mul_mem`: for `2 * t ∈ Λ`, `℘(-z + t) = ℘(z + t)`
   and `℘'(-z + t) = -℘'(z + t)`.
+* `PeriodPair.exists_translatedX_eq`: `x` takes every value off `-t + Λ`.
 * `PeriodPair.translatedX_neg`, `PeriodPair.translatedY_add_translatedY_neg`,
   `PeriodPair.translatedY_sub_translatedY_neg`: for `2 * t ∈ Λ`, `x(-z) = x(z)`,
   `y(z) + y(-z) = -a₁ x(z)`, and (for `z + t ∉ Λ`) `y(z) - y(-z) = x'(z)`.
@@ -60,6 +61,8 @@ Parity and reflection identities adapted from `New.CMLattice.translatedX_neg` an
 Anthropic, PBC), generalized from `CMLattice d` to an arbitrary `PeriodPair`.
 The differential equation for `y` follows `New.CMLattice.deriv_translatedY_eq` in
 `grh/src/Lib/CM/Sigma/ThetaSections.lean` at the same revision.
+`PeriodPair.exists_translatedX_eq` follows `New.CMLattice.exists_translatedX_eq` in
+`grh/src/Lib/CM/Integrality/IntegralSections.lean` at the same revision.
 -/
 
 public section
@@ -140,6 +143,13 @@ theorem derivWeierstrassP_neg_add_of_two_mul_mem (L : PeriodPair) {t : ℂ}
     (h2t : 2 * t ∈ L.lattice) (z : ℂ) : ℘'[L] (-z + t) = -℘'[L] (z + t) := by
   rw [show -z + t = -(z + t) + (⟨2 * t, h2t⟩ : L.lattice) by ring,
     L.derivWeierstrassP_add_coe, L.derivWeierstrassP_neg]
+
+/-- The translated coordinate `x = L.translatedX t` takes every value at a point `z` with
+`z + t ∉ Λ`. -/
+theorem exists_translatedX_eq (L : PeriodPair) (t c : ℂ) :
+    ∃ z, z + t ∉ L.lattice ∧ L.translatedX t z = c := by
+  obtain ⟨w, hw, hw_eq⟩ := L.exists_weierstrassP_eq (c + ℘[L] t)
+  exact ⟨w - t, by simpa using hw, by simp [hw_eq]⟩
 
 /-- At a half-period `2 * t ∈ Λ`, `L.translatedX t` is an even function. -/
 theorem translatedX_neg (L : PeriodPair) {t : ℂ} (h2t : 2 * t ∈ L.lattice) (z : ℂ) :

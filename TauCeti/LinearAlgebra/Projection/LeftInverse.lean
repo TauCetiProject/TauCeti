@@ -51,6 +51,8 @@ are in `TauCeti.Examples.LinearAlgebra.Projection.LeftInverse`.
   `ψ ∘ₗ (id - φ ∘ₗ ψ) = 0` and `(id - φ ∘ₗ ψ) ∘ₗ φ = 0`.
 * `LinearMap.range_comp_of_comp_eq_id` and `LinearMap.ker_comp_of_comp_eq_id`: the range of
   `φ ∘ₗ ψ` is `range φ` and its kernel is `ker ψ`.
+* `Submodule.comap_subtype_le_map_inf_of_le`: for `Z ≤ A` and a left inverse `p` of the inclusion
+  of `Z`, the part of a submodule `N` lying in `Z` lies in `p (N ∩ A)`.
 * `LinearMap.projection_range_ker_of_comp_eq_id` and
   `LinearMap.projection_ker_range_of_comp_eq_id`: the projections of this decomposition are
   `φ ∘ₗ ψ` and `id - φ ∘ₗ ψ`.
@@ -90,6 +92,17 @@ theorem range_comp_of_comp_eq_id (h : ψ ∘ₗ φ = id) : range (φ ∘ₗ ψ) 
 /-- If `ψ ∘ₗ φ = id`, the kernel of `φ ∘ₗ ψ` is the kernel of `ψ`. -/
 theorem ker_comp_of_comp_eq_id (h : ψ ∘ₗ φ = id) : ker (φ ∘ₗ ψ) = ker ψ :=
   ker_comp_of_ker_eq_bot _ (ker_eq_bot_of_injective (injective_of_comp_eq_id φ ψ h))
+
+/-- For submodules `Z ≤ A` over `K`, a `K`-linear left inverse `p : V → Z` of the inclusion of `Z`
+(`p z = z` on `Z`), and a submodule `N` over a scalar ring `S` acting through `K`, the part
+`N ∩ Z` of `N` lying in `Z` lies in the image `p (N ∩ A)`. For `A = ⊤` and `p` a projection this
+is `Submodule.comap_subtype_le_map_projectionOnto`. -/
+theorem _root_.Submodule.comap_subtype_le_map_inf_of_le {S K V : Type*} [Semiring S] [Semiring K]
+    [AddCommMonoid V] [Module K V] [Module S K] [Module S V] [IsScalarTower S K V]
+    {Z A : Submodule K V} (hZA : Z ≤ A) (p : V →ₗ[K] Z) (hp : ∀ z : Z, p z = z)
+    (N : Submodule S V) :
+    N.comap (Z.subtype.restrictScalars S) ≤ (N ⊓ A.restrictScalars S).map (p.restrictScalars S) :=
+  fun z hz ↦ ⟨z, ⟨hz, hZA z.property⟩, hp z⟩
 
 end Semiring
 
