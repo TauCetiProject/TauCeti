@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient
+import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Pi.Map
 import TauCeti.Topology.Algebra.GroupAction.Quotient
 
 /-!
@@ -33,8 +35,9 @@ compactness holds for all subspaces of `K^ι`.
 * `Submodule.adelicPoints_le_iff`: `Z(𝔸)` lies in an `𝔸[K]`-submodule exactly when the images
   of the vectors of `Z` do.
 * `Submodule.star_comp_dotProduct_mulVec_comp_eq_zero`: the sesquilinear form of a matrix over
-  `K` that vanishes on `Z` vanishes on the images of `Z(𝔸)` under a ring homomorphism commuting
-  with the star.
+  `K` that vanishes on `Z` vanishes, after mapping the matrix to `R`, on the images of `Z(𝔸)`
+  under a ring homomorphism `F : 𝔸[K] →+* R` with `F (star c) = star (F c)` for `c` in the
+  image of `K`.
 * `Submodule.mem_adelicPoints_iff_exists_sum_smul`: the adelic points of `Z` are the
   `𝔸[K]`-combinations of the images of a basis of `Z`.
 * `Submodule.exists_isCompact_forall_exists_sub_mem_rationalPoints`: a compact set of
@@ -88,47 +91,25 @@ theorem adelicPoints_mono {Z W : Submodule K (ι → K)} (h : Z ≤ W) :
   adelicPoints_le_iff.mpr fun _ hz ↦ algebraMap_comp_mem_adelicPoints (h hz)
 
 open Matrix in
-/-- If the form `(u, v) ↦ star u ⬝ᵥ J *ᵥ v` of a matrix `J` over `K` vanishes on a subspace `Z`,
-then, for a ring homomorphism `F` out of the adeles that commutes with the star of `K`, the form
-of the image of `J` vanishes on the images of the adelic points of `Z`:
-`star (F ∘ b) ⬝ᵥ J *ᵥ (F ∘ a) = 0` for `a, b ∈ Z(𝔸)`. -/
-theorem star_comp_dotProduct_mulVec_comp_eq_zero [StarRing K] [Fintype ι] {R : Type*}
-    [CommRing R] [StarRing R] (F : 𝔸[K] →+* R)
+/-- If the form `(u, v) ↦ star u ⬝ᵥ J *ᵥ v` of a matrix `J` over `K` vanishes on `Z`, and a ring
+homomorphism `F` out of the adeles satisfies `F (star c) = star (F c)` on the image of `K`, then
+the form of `J' = J.map (F.comp (algebraMap K 𝔸[K]))` vanishes on the images under `F` of the
+adelic points of `Z`: `star (F ∘ b) ⬝ᵥ J' *ᵥ (F ∘ a) = 0` for `a, b ∈ Z(𝔸)`. -/
+theorem star_comp_dotProduct_mulVec_comp_eq_zero [StarRing K] [Fintype ι] (Z : Submodule K (ι → K))
+    {R : Type*} [CommRing R] [StarRing R] (F : 𝔸[K] →+* R)
     (hF : ∀ c : K, F (algebraMap K 𝔸[K] (star c)) = star (F (algebraMap K 𝔸[K] c)))
-    {J : Matrix ι ι K} {Z : Submodule K (ι → K)} (hZ : ∀ γ ∈ Z, ∀ η ∈ Z, star γ ⬝ᵥ J *ᵥ η = 0)
+    {J : Matrix ι ι K} (hZ : ∀ γ ∈ Z, ∀ η ∈ Z, star γ ⬝ᵥ J *ᵥ η = 0)
     {a b : ι → 𝔸[K]} (ha : a ∈ Z.adelicPoints) (hb : b ∈ Z.adelicPoints) :
     star (F ∘ b) ⬝ᵥ J.map (F.comp (algebraMap K 𝔸[K])) *ᵥ (F ∘ a) = 0 := by
-  set J' := J.map (F.comp (algebraMap K 𝔸[K]))
-  have h_smul (r : 𝔸[K]) (c : ι → 𝔸[K]) : F ∘ (r • c) = F r • (F ∘ c) :=
-    funext fun i ↦ map_mul F r (c i)
-  have h_add (c c' : ι → 𝔸[K]) : F ∘ (c + c') = F ∘ c + F ∘ c' :=
-    funext fun i ↦ map_add F (c i) (c' i)
-  -- The form is `F`-semilinear in its second vector and `star ∘ F`-semilinear in its first.
-  let L (w : ι → R) : (ι → 𝔸[K]) →ₛₗ[F] R :=
-    { toFun c := w ⬝ᵥ J' *ᵥ (F ∘ c)
-      map_add' c c' := by rw [h_add, mulVec_add, dotProduct_add]
-      map_smul' r c := by rw [h_smul, mulVec_smul, dotProduct_smul, smul_eq_mul] }
-  let L' (v : ι → R) : (ι → 𝔸[K]) →ₛₗ[(starRingEnd R).comp F] R :=
-    { toFun c := star (F ∘ c) ⬝ᵥ v
-      map_add' c c' := by rw [h_add, star_add, add_dotProduct]
-      map_smul' r c := by
-        rw [h_smul, star_smul, smul_dotProduct, RingHom.comp_apply, starRingEnd_apply] }
-  -- On rational vectors the form is the image of the rational form.
-  have h_rat (γ : ι → K) (hγ : γ ∈ Z) (η : ι → K) (hη : η ∈ Z) :
-      star (F ∘ fun i ↦ algebraMap K 𝔸[K] (η i)) ⬝ᵥ J' *ᵥ (F ∘ fun i ↦ algebraMap K 𝔸[K] (γ i)) =
-        0 := by
-    have hstar : star (F ∘ fun i ↦ algebraMap K 𝔸[K] (η i)) =
-        F.comp (algebraMap K 𝔸[K]) ∘ star η :=
-      funext fun i ↦ (hF (η i)).symm
-    have hmul : J' *ᵥ (F ∘ fun i ↦ algebraMap K 𝔸[K] (γ i)) =
-        F.comp (algebraMap K 𝔸[K]) ∘ (J *ᵥ γ) :=
-      funext fun i ↦ ((F.comp (algebraMap K 𝔸[K])).map_mulVec J γ i).symm
-    rw [hstar, hmul, ← RingHom.map_dotProduct, hZ η hη γ hγ, map_zero]
-  have h_left (η : ι → K) (hη : η ∈ Z) :
-      Z.adelicPoints ≤ LinearMap.ker (L (star (F ∘ fun i ↦ algebraMap K 𝔸[K] (η i)))) :=
-    adelicPoints_le_iff.2 fun γ hγ ↦ h_rat γ hγ η hη
-  exact (adelicPoints_le_iff (N := LinearMap.ker (L' (J' *ᵥ (F ∘ a)))).2
-    fun η hη ↦ h_left η hη ha) hb
+  -- `Z(𝔸)` maps under `F` into the `R`-span of the images of `Z`.
+  have h_le : Z.adelicPoints ≤ (span R ((F.comp (algebraMap K 𝔸[K]) ∘ ·) '' Z)).comap
+      (F.toSemilinearMap.compLeftSemilinear ι) :=
+    adelicPoints_le_iff.2 fun z hz ↦ subset_span ⟨z, hz, by ext; simp⟩
+  have h_map {c : ι → 𝔸[K]} (hc : c ∈ Z.adelicPoints) :
+      F ∘ c ∈ span R ((F.comp (algebraMap K 𝔸[K]) ∘ ·) '' Z) := by
+    convert mem_comap.1 (h_le hc) using 1
+    ext; simp
+  exact Matrix.star_dotProduct_map_mulVec_eq_zero_of_mem_span _ hF hZ (h_map ha) (h_map hb)
 
 /-- An adelic point of `Z` is a rational point if and only if it is the coordinatewise image of
 a vector of `Z`. -/

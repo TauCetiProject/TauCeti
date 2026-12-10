@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors
+public import TauCeti.NumberTheory.NumberField.CMField.HeisenbergDatum
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient.Subspace
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 
@@ -16,7 +17,8 @@ Let `V = (J, x)` be a hermitian space over a CM field `E` with an adelic frame o
 let `Z` be a subspace of `E^ι` that is isotropic for `J`. In the coordinates
 `x⁻¹ a = V.frameCoords.symm a` the adelic Heisenberg datum `β_s` is trivial on the adelic points
 `Z(𝔸)`: the frame equations turn `(x⁻¹)* diag(s) x⁻¹` and `(x⁻¹)* x⁻¹` into `J` at the infinite
-and the finite places, and `J` vanishes on the images of `Z(𝔸)` in each component of the adeles
+and the finite places, and the pairing `(u, v) ↦ star u ⬝ᵥ J *ᵥ v` of `J` vanishes on pairs of
+projections of adelic points of `Z` to each component of the adeles
 (`Submodule.star_comp_dotProduct_mulVec_comp_eq_zero`).
 
 ## Main definitions
@@ -28,6 +30,8 @@ and the finite places, and `J` vanishes on the images of `Z(𝔸)` in each compo
 
 * `TauCeti.FramedHermitianSpace.adelicHeisenbergDatum_frameCoords_symm_eq_one`: on the adelic
   points of an isotropic subspace, `β_s (x⁻¹ a, x⁻¹ b) = 1`.
+* `TauCeti.FramedHermitianSpace.mem_range_adelicPointsFrameCoords_iff`: the coordinates `u` are
+  those `x⁻¹ a` of an adelic point `a` of `Z` exactly when `x u ∈ Z(𝔸)`.
 
 ## Provenance
 
@@ -72,12 +76,12 @@ theorem adelicHeisenbergDatum_frameCoords_symm_eq_one (t : E) (ht : t ∈ skewAd
     RingHom.ext (AdeleRing.algebraMap_snd_def (𝓞 E) E)
   have h_fst : star (fun i ↦ (b i).1) ⬝ᵥ V.gram.map (algebraMap E (InfiniteAdeleRing E)) *ᵥ
       (fun i ↦ (a i).1) = 0 := by
-    have := Submodule.star_comp_dotProduct_mulVec_comp_eq_zero (RingHom.fst _ 𝔸ᶠ[E])
+    have := Z.star_comp_dotProduct_mulVec_comp_eq_zero (RingHom.fst _ 𝔸ᶠ[E])
       (fun c ↦ by simpa only [← RingHom.comp_apply, h_alg₁] using algebraMap_star_comm c) hZ' ha hb
     rwa [h_alg₁] at this
   have h_snd : star (fun i ↦ (b i).2) ⬝ᵥ V.gram.map (algebraMap E 𝔸ᶠ[E]) *ᵥ
       (fun i ↦ (a i).2) = 0 := by
-    have := Submodule.star_comp_dotProduct_mulVec_comp_eq_zero (RingHom.snd _ 𝔸ᶠ[E])
+    have := Z.star_comp_dotProduct_mulVec_comp_eq_zero (RingHom.snd _ 𝔸ᶠ[E])
       (fun c ↦ by simpa only [← RingHom.comp_apply, h_alg₂] using algebraMap_star_comm c) hZ' ha hb
     rwa [h_alg₂] at this
   -- The frame equations `(x⁻¹)* diag(s) = J x` and `(x⁻¹)* = J x` carry the datum in the
@@ -105,5 +109,15 @@ vector. -/
 theorem adelicPointsFrameCoords_apply (Z : Submodule E (ι → E)) (a : Z.adelicPoints) :
     V.adelicPointsFrameCoords Z a = V.frameCoords.symm a := by
   simp [adelicPointsFrameCoords]
+
+/-- The coordinates `u` are those `x⁻¹ a` of an adelic point `a` of `Z` exactly when
+`x u ∈ Z(𝔸)`. -/
+theorem mem_range_adelicPointsFrameCoords_iff (Z : Submodule E (ι → E))
+    (u : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :
+    u ∈ Set.range (V.adelicPointsFrameCoords Z) ↔ V.frameCoords u ∈ Z.adelicPoints := by
+  refine ⟨?_, fun h ↦ ⟨⟨_, h⟩, by simp⟩⟩
+  rintro ⟨a, rfl⟩
+  rw [adelicPointsFrameCoords_apply, ContinuousAddEquiv.apply_symm_apply]
+  exact a.property
 
 end TauCeti.FramedHermitianSpace
