@@ -98,6 +98,19 @@ theorem halfWordBraidWeight_append (u v : List I) :
     prod_mul_distrib]
   ac_rfl
 
+/-- Reversing a word preserves its braiding weight when the braiding is symmetric. -/
+theorem halfWordBraidWeight_reverse (hχ : ∀ i j, χ i j = χ j i) (w : List I) :
+    halfWordBraidWeight χ w.reverse = halfWordBraidWeight χ w := by
+  let e := (finCongr (List.length_reverse (as := w))).trans Fin.revPerm
+  -- Reverse both indices and swap them to preserve the strict order of the pair.
+  let ep := (Equiv.prodCongr e e).trans (Equiv.prodComm _ _)
+  unfold halfWordBraidWeight
+  refine Finset.prod_equiv ep (fun p => ?_) (fun p _ => ?_)
+  · simp [ep, e, finCongr_apply, Fin.cast_lt_cast]
+  · simp only [ep, e, Equiv.trans_apply, Equiv.prodCongr_apply, Equiv.prodComm_apply,
+      Fin.getElem_fin, List.getElem_reverse, Nat.sub_sub, Nat.add_comm 1]
+    exact hχ _ _
+
 private theorem freeHalfScale_signs_word (w : List I) :
     freeHalfScale signs (word(w)) = (-1 : R) ^ w.length • word(w) := by
   simpa only [List.map_const', List.prod_replicate] using freeHalfScale_list_prod signs w
@@ -124,6 +137,15 @@ theorem freeHalfBraidedReverse_word (w : List I) :
   rw [hw, freeHalfBraidedReverse, LinearEquiv.trans_apply, Module.Basis.equiv_apply]
   simp [Module.Basis.unitsSMul_apply, Units.smul_def, star_list_prod, Function.comp_def,
     List.map_reverse]
+
+/-- The inverse free reversal reverses the word and divides by the signed weight of the
+reversed word. -/
+theorem freeHalfBraidedReverse_symm_word (w : List I) :
+    (freeHalfBraidedReverse χ).symm (word(w)) =
+      ((-1 : R) ^ w.length * (↑(halfWordBraidWeight χ w.reverse)⁻¹ : R)) • word(w.reverse) := by
+  rw [LinearEquiv.symm_apply_eq, map_smul, freeHalfBraidedReverse_word,
+    List.length_reverse, List.reverse_reverse, smul_smul]
+  simp [mul_mul_mul_comm, ← mul_pow]
 
 /-- Free braided reversal fixes the unit. -/
 @[simp]
@@ -224,6 +246,23 @@ theorem halfBraidedReverse_word (w : List I) :
   simpa only [freeHalfBraidedReverse_word, map_smul, halfMk_list_prod_map_ι] using
     halfBraidedReverse_halfMk χ hχ (word(w))
 
+/-- The inverse reversal on a half-algebra word uses the reciprocal of its signed weight. -/
+theorem halfBraidedReverse_symm_word (w : List I) :
+    (halfBraidedReverse χ hχ).symm (w.map (halfGenerator χ₊ symm₊)).prod =
+      ((-1 : R) ^ w.length * (↑(halfWordBraidWeight χ w)⁻¹ : R)) •
+        (w.reverse.map (halfGenerator χ₊ symm₊)).prod := by
+  rw [← halfMk_list_prod_map_ι, LinearEquiv.symm_apply_eq, ← halfMk_list_prod_map_ι,
+    ← map_smul, halfBraidedReverse_halfMk, ← halfWordBraidWeight_reverse χ hχ w,
+    ← freeHalfBraidedReverse_symm_word χ w, LinearEquiv.apply_symm_apply]
+
+/-- The square of braided reversal multiplies a word by the square of its braiding weight. -/
+theorem halfBraidedReverse_halfBraidedReverse_word (w : List I) :
+    halfBraidedReverse χ hχ (halfBraidedReverse χ hχ (w.map (halfGenerator χ₊ symm₊)).prod) =
+      (halfWordBraidWeight χ w : R) ^ 2 • (w.map (halfGenerator χ₊ symm₊)).prod := by
+  rw [halfBraidedReverse_word, map_smul, halfBraidedReverse_word, List.length_reverse,
+    List.reverse_reverse, halfWordBraidWeight_reverse χ hχ, smul_smul]
+  simp [mul_mul_mul_comm, ← mul_pow, pow_two]
+
 /-- On products of words, the reversal exchanges the two words with the product of all
 braiding factors between them. -/
 theorem halfBraidedReverse_mul_words (u v : List I) :
@@ -275,6 +314,32 @@ theorem halfBraidedReverse_mul_of_mem_wordSpan
   | add x z _ _ hx hz => simp [add_mul, mul_add, smul_add, hx, hz]
   | smul r x _ hx =>
     simp [hx, smul_smul, mul_comm]
+
+/-- The unit, simple-generator values and homogeneous product rule determine the braided
+reversal as a linear map. -/
+theorem eq_halfBraidedReverse
+    (hψ : ∀ i j, ψ (deg i) (deg j) = (χ i j : R)) {S : H →ₗ[R] H}
+    (hone : S 1 = 1)
+    (hgen : ∀ i, S (halfGenerator χ₊ symm₊ i) = -halfGenerator χ₊ symm₊ i)
+    (hmul : ∀ {m n : Γ} {x y : H},
+      x ∈ GradedAlgebra.wordSpan R (halfGenerator χ₊ symm₊) deg m →
+      y ∈ GradedAlgebra.wordSpan R (halfGenerator χ₊ symm₊) deg n →
+      S (x * y) = ψ m n • (S y * S x)) :
+    S = (halfBraidedReverse χ hχ).toLinearMap := by
+  apply (LinearMap.cancel_right (g := (halfMk χ₊ symm₊).toLinearMap)
+    (halfMk_surjective χ₊ symm₊)).mp
+  apply (basisFreeMonoid R I).ext
+  intro v
+  simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, basisFreeMonoid_apply,
+    halfMk_list_prod_map_ι, LinearEquiv.coe_toLinearMap]
+  induction v.toList with
+  | nil => simp [hone]
+  | cons i w ih =>
+    have hi := GradedAlgebra.mem_wordSpan_self (R := R) (halfGenerator χ₊ symm₊) deg i
+    have hw := GradedAlgebra.prod_mem_wordSpan (R := R) (halfGenerator χ₊ symm₊) deg w
+    simp only [List.map_cons, List.prod_cons, hmul hi hw,
+      halfBraidedReverse_mul_of_mem_wordSpan χ hχ deg ψ hψ hi hw, hgen,
+      halfBraidedReverse_generator, ih]
 
 /-- Reversal preserves every homogeneous span of generator words. -/
 theorem halfBraidedReverse_mem_wordSpan {n : Γ} {x : H}
