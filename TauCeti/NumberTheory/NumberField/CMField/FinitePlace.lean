@@ -107,6 +107,12 @@ conjugation, the unique finite place with `|conj x|_{conj w} = |x|_w` for `x ∈
 noncomputable def conjPlace (w : HeightOneSpectrum (𝓞 E)) : HeightOneSpectrum (𝓞 E) :=
   equivOfRingEquiv (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv) w
 
+/-- Transporting finite places along complex conjugation is `conjPlace`. -/
+theorem coe_equivOfRingEquiv_complexConj :
+    ⇑(equivOfRingEquiv (RingOfIntegers.mapRingEquiv (complexConj E).toRingEquiv)) =
+      (conjPlace : HeightOneSpectrum (𝓞 E) → HeightOneSpectrum (𝓞 E)) :=
+  (rfl)
+
 /-- The conjugate place carries the valuation of `w` along conjugation:
 `|conj x|_{conj w} = |x|_w`. -/
 @[simp]

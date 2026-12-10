@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.NumberField.Embeddings
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.Global.Places.Rat
 import TauCeti.NumberTheory.NumberField.PlacesOver.FinitePlace
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.Transport
 import TauCeti.NumberTheory.Padics.Basic
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
 
@@ -318,12 +319,7 @@ theorem padicPrime_comp_ringEquiv {E' : Type*} [Field E'] [NumberField E'] (g : 
       (equivOfRingEquiv (RingOfIntegers.mapRingEquiv g)).symm (σ.padicPrime p) := by
   refine HeightOneSpectrum.ext ?_
   rw [HeightOneSpectrum.asIdeal_equivOfRingEquiv_symm, σ.asIdeal_padicPrime_comp p (g : E' →+* E)]
-  refine Ideal.ext fun x ↦ ?_
-  -- The restrictions of `g` to rings of integers as a ring hom and as a ring isomorphism agree.
-  have hx : RingOfIntegers.mapRingHom (g : E' →+* E) x = RingOfIntegers.mapRingEquiv g x :=
-    RingOfIntegers.ext (by
-      simp only [RingOfIntegers.mapRingHom_apply, RingOfIntegers.mapRingEquiv_apply,
-        RingEquiv.coe_toRingHom])
-  rw [Ideal.mem_comap, Ideal.mem_comap, hx]
+  rw [← RingOfIntegers.mapRingEquiv_toRingHom]
+  rfl
 
 end RingHom
