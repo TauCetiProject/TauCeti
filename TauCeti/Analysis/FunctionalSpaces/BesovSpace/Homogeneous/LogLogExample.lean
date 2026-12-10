@@ -161,7 +161,7 @@ theorem not_memLp_top_logLogCutoff : ¬ MemLp logLogCutoff ∞ volume :=
     (ae_of_all _ fun z hz ↦ by rw [logLogCutoff_eq_of_mem_closedBall hz, logLogInterior_def])
 
 /-- `χ(z) log log (4 / ‖z‖)` has infinite `L^∞` norm. -/
-theorem eLpNorm_logLogCutoffLp_top : eLpNorm logLogCutoffLp ∞ volume = (∞ : ℝ≥0∞) := by
+theorem eLpNorm_logLogCutoffLp_top_eq_top : eLpNorm logLogCutoffLp ∞ volume = (∞ : ℝ≥0∞) := by
   rw [eLpNorm_congr_ae coeFn_logLogCutoffLp,
     eLpNorm_congr_norm_ae (g := logLogCutoff) (by fun_prop) (by fun_prop)
       (ae_of_all _ fun z ↦ Complex.norm_real _)]
@@ -182,7 +182,7 @@ theorem not_exists_eLpNorm_top_le_mul_eHomogeneousSobolevNorm :
       eLpNorm f ∞ volume ≤ C * Lp.eHomogeneousSobolevNorm f 1 := by
   rintro ⟨C, hC⟩
   have h := hC logLogCutoffLp
-  rw [eLpNorm_logLogCutoffLp_top, top_le_iff] at h
+  rw [eLpNorm_logLogCutoffLp_top_eq_top, top_le_iff] at h
   exact ENNReal.mul_ne_top ENNReal.coe_ne_top eHomogeneousSobolevNorm_logLogCutoffLp_ne_top h
 
 /-- **`χ(z) log log (4 / ‖z‖)` does not lie in `\dot B^1_{2,1}(ℝ²)`.** Its weighted block norms
@@ -193,6 +193,6 @@ theorem not_memHomogeneousBesov_logLogCutoffLp (φ : ContDiffBump (0 : ℂ)) :
     ¬ (logLogCutoffLp : 𝓢'(ℂ, ℂ)).MemHomogeneousBesov φ 1 2 1 := by
   intro h
   have hn : (Module.finrank ℝ ℂ : ℝ) / 2 = 1 := by norm_num [Complex.finrank_real_complex]
-  exact (hn ▸ h).memLp_top.eLpNorm_ne_top eLpNorm_logLogCutoffLp_top
+  exact (hn ▸ h).memLp_top.eLpNorm_ne_top eLpNorm_logLogCutoffLp_top_eq_top
 
 end TauCeti

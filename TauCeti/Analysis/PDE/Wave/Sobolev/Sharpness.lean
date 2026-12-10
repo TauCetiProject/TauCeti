@@ -11,7 +11,7 @@ import TauCeti.Analysis.FunctionalSpaces.BesovSpace.Homogeneous.LogLogExample
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm
 
 /-!
-# The wave Strichartz estimate at `(∞, ∞)` fails for `\dot H^{n/2}` data
+# The wave Strichartz estimate at `(∞, ∞)` fails for `\dot H^1` data in the plane
 
 On a space of dimension `n`, the pair `(q, r) = (∞, ∞)` is wave-admissible, with scaling-critical
 regularity `γ = n / 2`. At the pairs `(∞, r)` with `r < ∞`, the free wave evolution satisfies
