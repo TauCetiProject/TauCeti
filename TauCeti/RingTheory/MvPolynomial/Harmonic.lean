@@ -888,17 +888,38 @@ theorem finrank_harmonicSubmodule_of_card_eq_two (hσ : Fintype.card σ = 2) {d 
   rw [finrank_harmonicSubmodule_succ_eq_multichoose_add hσ, Nat.multichoose_one,
     Nat.multichoose_one]
 
-omit [Nonempty σ] in
-/-- In at least two variables over a field of characteristic zero, there are nonzero harmonic
-homogeneous polynomials of every degree: `0 < dim H_d`. -/
+omit [CharZero K] [Nonempty σ] in
+/-- In at least two variables over a field, there are nonzero harmonic homogeneous polynomials
+of every degree: `0 < dim H_d`. -/
 theorem finrank_harmonicSubmodule_pos (hσ : 2 ≤ Fintype.card σ) (d : ℕ) :
     0 < Module.finrank K (harmonicSubmodule σ K d) := by
-  obtain ⟨m, hm⟩ : ∃ m, Fintype.card σ = m + 1 + 1 := ⟨Fintype.card σ - 2, by omega⟩
-  cases d with
-  | zero => rw [finrank_harmonicSubmodule_of_le_one zero_le_one, Nat.multichoose_zero_right]; omega
-  | succ e =>
-    rw [finrank_harmonicSubmodule_succ_eq_multichoose_add hm, Nat.multichoose_eq (m + 1) e]
-    exact Nat.add_pos_right _ (Nat.choose_pos (by omega))
+  obtain ⟨m, hm⟩ : ∃ m, Fintype.card σ = m + 2 := ⟨Fintype.card σ - 2, by omega⟩
+  -- Pascal's rule `((m + 2) multichoose (j + 1)) = ((m + 1) multichoose (j + 1)) +
+  -- ((m + 2) multichoose j)`, whose first term is positive.
+  have hlt (j : ℕ) : (m + 2).multichoose j < (m + 2).multichoose (j + 1) := by
+    rw [Nat.multichoose_succ_succ (m + 1) j, Nat.multichoose_eq (m + 1) (j + 1)]
+    exact Nat.lt_add_of_pos_left (Nat.choose_pos (by omega))
+  rcases Nat.lt_or_ge d 2 with hd | hd
+  · rw [finrank_harmonicSubmodule_of_le_one (by omega), hm, Nat.multichoose_eq]
+    exact Nat.choose_pos (by omega)
+  obtain ⟨e, rfl⟩ := Nat.exists_eq_add_of_le' hd
+  -- Rank–nullity for the Laplacian from degree `e + 2` to degree `e`.
+  let f := (laplacian : MvPolynomial σ K →ₗ[K] MvPolynomial σ K).domRestrict
+    (homogeneousSubmodule σ K (e + 2))
+  have hrange : Module.finrank K (LinearMap.range f) ≤
+      Module.finrank K (homogeneousSubmodule σ K e) :=
+    Submodule.finrank_mono (LinearMap.range_le_iff_comap.2 <| eq_top_iff.2 fun p _ ↦
+      p.property.laplacian)
+  have hker : Module.finrank K (LinearMap.ker f) ≤
+      Module.finrank K (harmonicSubmodule σ K (e + 2)) := by
+    rw [LinearMap.ker_domRestrict, ← Submodule.finrank_map_subtype_eq,
+      Submodule.map_comap_subtype]
+    -- `harmonicSubmodule σ K (e + 2)` is `homogeneousSubmodule σ K (e + 2) ⊓ ker laplacian`.
+    rfl
+  have := f.finrank_range_add_finrank_ker
+  rw [TauCeti.finrank_homogeneousSubmodule_eq_multichoose, hm] at hrange this
+  have : (m + 2).multichoose e < (m + 2).multichoose (e + 2) := (hlt e).trans (hlt (e + 1))
+  omega
 
 omit [Nonempty σ] in
 /-- In at least three variables over a field of characteristic zero, the dimension of the
