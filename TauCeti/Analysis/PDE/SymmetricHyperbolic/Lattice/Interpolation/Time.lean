@@ -23,8 +23,11 @@ polygonal interpolation `TauCeti.polygonalInterpolation 0 k N` of the points
 `m ↦ interp h (v m) x`, where each `interp h (v m)` is multilinear on each spatial cell. For
 `k > 0` it equals `interp h (v m)` at the time `m k`, `m ≤ N` (`timeInterp_natCast_mul`), and
 is affine in `t` between two such times (`timeInterp_eq_of_mem_Icc`); at `t = 0` it is
-`interp h (v 0)` (`timeInterp_apply_zero`). It is linear in the sequence `v` (`timeInterp_zero`,
-`timeInterp_add`, `timeInterp_neg`, `timeInterp_sub`, `timeInterp_smul`, `map_timeInterp`).
+`interp h (v 0)` (`timeInterp_apply_zero`). Before `0` and after `N k` it decays to `0` within
+one step (`timeInterp_eq_of_le`, `timeInterp_eq_of_natCast_mul_le`). It is linear in the
+sequence `v` (`timeInterp_zero`, `timeInterp_add`, `timeInterp_neg`, `timeInterp_sub`,
+`timeInterp_smul`, `map_timeInterp`), and jointly continuous in `(t, x)`
+(`continuous_uncurry_timeInterp`).
 Through it the iterates of a difference scheme become functions on `[0, N k] × ℝⁿ`.
 
 Bounds on the values, on the forward differences in space and on the increments in time make the
@@ -89,6 +92,24 @@ theorem timeInterp_eq_of_mem_Icc (h : ℝ) {k : ℝ} (hk : 0 < k) {N m : ℕ} (h
   simpa [timeInterp_def] using
     polygonalInterpolation_eq_of_mem_Icc (a := 0) (fun m ↦ interp h (v m) x) hk hm
       (by simpa using ht)
+
+/-- **Before the initial time.** For `t ≤ 0` the space-time interpolant is the interpolant of
+`v 0` scaled by `max 0 (1 - |t| / k)`, which decreases from `1` at `0` to `0` at `-k`. -/
+theorem timeInterp_eq_of_le (h : ℝ) {k : ℝ} (hk : 0 < k) (N : ℕ) (v : ℕ → (Fin n → ℤ) → E)
+    {t : ℝ} (ht : t ≤ 0) (x : EuclideanSpace ℝ (Fin n)) :
+    timeInterp h k N v t x = max 0 (1 - |t| / k) • interp h (v 0) x := by
+  simpa only [timeInterp_def, sub_zero] using
+    polygonalInterpolation_eq_of_le (N := N) (fun m ↦ interp h (v m) x) hk ht
+
+/-- **After the final time.** For `t ≥ N k` the space-time interpolant is the interpolant of
+`v N` scaled by `max 0 (1 - |t - N k| / k)`, which decreases from `1` at `N k` to `0` at
+`(N + 1) k`. -/
+theorem timeInterp_eq_of_natCast_mul_le (h : ℝ) {k : ℝ} (hk : 0 < k) {N : ℕ}
+    (v : ℕ → (Fin n → ℤ) → E) {t : ℝ} (ht : N * k ≤ t) (x : EuclideanSpace ℝ (Fin n)) :
+    timeInterp h k N v t x = max 0 (1 - |t - N * k| / k) • interp h (v N) x := by
+  simpa only [timeInterp_def, zero_add] using
+    polygonalInterpolation_eq_of_add_mul_le (a := 0) (fun m ↦ interp h (v m) x) hk
+      (by rwa [zero_add])
 
 /-- A linear map commutes with the space-time interpolant. -/
 @[simp]
@@ -162,6 +183,17 @@ theorem timeInterp_eq_zero_of_lt_abs {h k R : ℝ} (hh : 0 < h) {N : ℕ} {v : �
   refine Finset.sum_eq_zero fun m hm ↦ ?_
   rw [interp_eq_zero_of_lt_abs hh (hJ m (Nat.lt_succ_iff.1 (Finset.mem_range.1 hm))) hxJ,
     smul_zero]
+
+/-- **Continuity.** The space-time interpolant of any sequence of lattice functions is jointly
+continuous in `(t, x)`, for every mesh and time step. -/
+theorem continuous_uncurry_timeInterp [TopologicalSpace E] [ContinuousAdd E]
+    [ContinuousSMul ℝ E] (h k : ℝ) (N : ℕ) (v : ℕ → (Fin n → ℤ) → E) :
+    Continuous (uncurry (timeInterp h k N v)) := by
+  have hv : Continuous fun x : EuclideanSpace ℝ (Fin n) ↦ fun m ↦ interp h (v m) x :=
+    continuous_pi fun m ↦ continuous_interp h (v m)
+  exact ((continuous_polygonalInterpolation 0 k N).comp
+    ((hv.comp continuous_snd).prodMk continuous_fst)).congr
+      fun p ↦ (timeInterp_def h k N v p.1 p.2).symm
 
 end Module
 
