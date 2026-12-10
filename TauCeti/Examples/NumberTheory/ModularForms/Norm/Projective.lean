@@ -28,13 +28,12 @@ exponents at irregular cusps against additivity
   `1 / 2`.
 * **`Γ(3)`** (`TauCeti.CongruenceSubgroup.projectiveIndex_Gamma_three`,
   `TauCeti.CongruenceSubgroup.relIndex_adjoinNegOne_Gamma_three`,
-  `Matrix.SpecialLinearGroup.mk_ne_mk_neg_Gamma_three_and_slash_neg_of_odd`). Its index is `24`
-  and its projective index `12`, so `δ = 2`. The matrices `γ` and `-γ` lie in different cosets of
-  `Γ(3)`, and in odd weight the slash factor changes from `f ∣[k] γ` to `-(f ∣[k] γ)` when `γ` is
-  replaced by `-γ`.
-* **An irregular cusp** (`ModularForm.geometricOrderAtCusp_of_exponents_one_three`). The exponents
-  `1` and `3` in `q_{2h}` add to `1 + 3 = 4`, the exponent of the product, and the geometric orders
-  `1 / 2` and `3 / 2` add to `1 / 2 + 3 / 2 = 2`, the geometric order of the product.
+  `mk_ne_mk_neg_Gamma_three_and_slash_neg_of_odd`). Its index is `24` and its projective index
+  `12`, so `δ = 2`. The matrices `γ` and `-γ` lie in different cosets of `Γ(3)`, and in odd weight
+  the slash factor changes from `f ∣[k] γ` to `-(f ∣[k] γ)` when `γ` is replaced by `-γ`.
+* **An irregular cusp** (`geometricOrderAtCusp_of_exponents_one_three`). The exponents `1` and `3`
+  in `q_{2h}` add to `1 + 3 = 4`, the exponent of the product, and the geometric orders `1 / 2` and
+  `3 / 2` add to `1 / 2 + 3 / 2 = 2`, the geometric order of the product.
 * **`E₄` and `E₆`** (`mass_E₄_ρ`, `total_mass_E₄`, `mass_E₆_I`, `total_mass_E₆`). Their total
   masses are `4 / 12 = 1 / 3` and `6 / 12 = 1 / 2`, which equal the masses of their simple zeros
   at `ρ`, where `e_ρ = 3`, and at `i`, where `e_i = 2`
@@ -106,7 +105,7 @@ theorem geometricOrderAtCusp_discriminant_eq_mass
 /-- **A representative of a coset of `±Γ(3)` matters in odd weight**: `γ` and `-γ` lie in different
 cosets of `Γ(3)`, and in odd weight the slash factor changes from `f ∣[k] γ` to `-(f ∣[k] γ)` when
 `γ` is replaced by `-γ`. -/
-theorem _root_.Matrix.SpecialLinearGroup.mk_ne_mk_neg_Gamma_three_and_slash_neg_of_odd
+theorem mk_ne_mk_neg_Gamma_three_and_slash_neg_of_odd
     (γ : SL(2, ℤ)) (f : ℍ → ℂ) {k : ℤ} (hk : Odd k) :
     (QuotientGroup.mk γ : SL(2, ℤ) ⧸ Gamma 3) ≠ QuotientGroup.mk (-γ) ∧
       f ∣[k] (-γ) = -(f ∣[k] γ) := by
@@ -122,7 +121,7 @@ of width `h`, the expansions of `f ∣[k₁] x⁻¹` and `g ∣[k₂] x⁻¹` in
 `1` and `3`, as they can at an irregular cusp in odd weight, then `f` and `g` have geometric orders
 `1 / 2` and `3 / 2` there, and `f g` has geometric order `1 / 2 + 3 / 2 = 2`, half the exponent
 `1 + 3 = 4` with which its expansion in `q_{2h}` starts. -/
-theorem _root_.ModularForm.geometricOrderAtCusp_of_exponents_one_three {Γ : Subgroup SL(2, ℤ)}
+theorem geometricOrderAtCusp_of_exponents_one_three {Γ : Subgroup SL(2, ℤ)}
     [Γ.FiniteIndex] {k₁ k₂ : ℤ} (f : ModularForm (Γ : Subgroup (GL (Fin 2) ℝ)) k₁)
     (g : ModularForm (Γ : Subgroup (GL (Fin 2) ℝ)) k₂) (x : 𝒮ℒ)
     (hf : qExpansionOrderAtCusp (2 * (minimalPeriod (TSL • ·)
