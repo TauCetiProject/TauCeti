@@ -16,8 +16,7 @@ public import TauCeti.Probability.Distributions.Rademacher.Int
 for integer steps. `IsSimpleRandomWalk.hasLaw_steps_fin` gives the joint law of the first
 `n` steps using Mathlib's `iIndepFun.hasLaw_pi`.
 `IsSimpleRandomWalk.neg` and `IsSimpleRandomWalk.precomp` say that negated steps and steps
-taken along an injective reindexing again drive a simple random walk, and
-`IsSimpleRandomWalk.ae_eq_one_or_eq_neg_one` says that each step is almost surely `1` or `-1`.
+taken along an injective reindexing again drive a simple random walk.
 -/
 
 public section
@@ -61,16 +60,6 @@ theorem precomp (h : IsSimpleRandomWalk P ξ) {f : ℕ → ℕ} (hf : f.Injectiv
     IsSimpleRandomWalk P fun i ↦ ξ (f i) where
   hasLaw i := h.hasLaw (f i)
   indep := h.indep.precomp hf
-
-/-- Almost surely, each step of a simple random walk is `1` or `-1`. This is the integer form of
-`ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure`, applied to the step cast to `ℝ`. -/
-theorem ae_eq_one_or_eq_neg_one (h : IsSimpleRandomWalk P ξ) (i : ℕ) :
-    ∀ᵐ ω ∂P, ξ i ω = 1 ∨ ξ i ω = -1 := by
-  have hreal : HasLaw ((Int.cast : ℤ → ℝ) ∘ ξ i) rademacherMeasure P :=
-    HasLaw.comp ⟨Measurable.of_discrete.aemeasurable, signLaw_map_intCast⟩ (h.hasLaw i)
-  filter_upwards [ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure hreal.map_eq] with ω hω
-  simp only [Function.comp_apply] at hω
-  exact_mod_cast hω
 
 end IsSimpleRandomWalk
 

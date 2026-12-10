@@ -104,7 +104,7 @@ theorem IsSimpleRandomWalk.natCast_mul_measure_forall_pos_and_partialSum_eq
   rw [hE, hZ]
   exact natCast_mul_measure_firstHit_eq hY.indep
     (fun i ↦ (hY.hasLaw i).identDistrib (hY.hasLaw 0))
-    (fun i ↦ (h.ae_eq_one_or_eq_neg_one (f i)).mono fun ω hω ↦ by
+    (fun i ↦ (h.hasLaw (f i)).ae_eq_one_or_eq_neg_one_of_signLaw.mono fun ω hω ↦ by
       simp only [Pi.neg_apply]
       omega) k n
 
@@ -207,7 +207,8 @@ theorem IsSimpleRandomWalk.measure_forall_ne_zero_eq (h : IsSimpleRandomWalk P �
       {ω | ∀ j ∈ Icc 1 (2 * n), 0 < partialSum ξ j ω} ∪
         {ω | ∀ j ∈ Icc 1 (2 * n), partialSum ξ j ω < 0} := by
     refine Filter.eventuallyEqSet_iff.2 ?_
-    filter_upwards [ae_all_iff.2 h.ae_eq_one_or_eq_neg_one] with ω hω
+    filter_upwards [ae_all_iff.2 fun i ↦ (h.hasLaw i).ae_eq_one_or_eq_neg_one_of_signLaw]
+      with ω hω
     simp only [Set.mem_union, Set.mem_ofPred_eq]
     refine ⟨fun hne ↦ ?_, ?_⟩
     · rcases hω 0 with h0 | h0

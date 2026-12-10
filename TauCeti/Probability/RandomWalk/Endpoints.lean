@@ -44,7 +44,8 @@ theorem IsSimpleRandomWalk.aemeasurable_partialSum (h : IsSimpleRandomWalk P ξ)
 down-steps. -/
 theorem IsSimpleRandomWalk.ae_exists_partialSum_eq_sub_two_mul (h : IsSimpleRandomWalk P ξ)
     (n : ℕ) : ∀ᵐ ω ∂P, ∃ j ≤ n, partialSum ξ n ω = n - 2 * j := by
-  filter_upwards [ae_all_iff.2 h.ae_eq_one_or_eq_neg_one] with ω hω
+  filter_upwards [ae_all_iff.2 fun i ↦ (h.hasLaw i).ae_eq_one_or_eq_neg_one_of_signLaw]
+    with ω hω
   induction n with
   | zero => exact ⟨0, le_rfl, by simp⟩
   | succ n ih =>
