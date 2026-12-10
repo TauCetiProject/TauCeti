@@ -111,7 +111,7 @@ end Norm
 
 section Seminormed
 
-variable {E : Type*} [SeminormedAddCommGroup E] {s t : ℝ} {a b : ℕ → E}
+variable {E : Type*} [SeminormedAddGroup E] {s t : ℝ} {a b : ℕ → E}
 
 theorem IsGevrey.neg (h : IsGevrey s a) : IsGevrey s (fun n ↦ -a n) :=
   h.of_norm_le fun n ↦ (norm_neg (a n)).le

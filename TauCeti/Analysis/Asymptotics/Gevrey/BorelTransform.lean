@@ -76,7 +76,29 @@ theorem borelTransform_apply_zero [MulAction ℝ E] (k : ℝ) (a : ℕ → E) :
     borelTransform k a 0 = a 0 := by
   simp [borelTransform_apply]
 
+/-- The Borel transform of the zero series is zero. -/
+@[simp]
+theorem borelTransform_zero [Zero E] [SMulZeroClass ℝ E] (k : ℝ) :
+    borelTransform k (0 : ℕ → E) = 0 := by
+  funext n
+  simp [borelTransform_apply]
+
+/-- The Borel transform is additive. -/
+@[simp]
+theorem borelTransform_add [AddZeroClass E] [DistribSMul ℝ E] (k : ℝ) (a b : ℕ → E) :
+    borelTransform k (a + b) = borelTransform k a + borelTransform k b := by
+  funext n
+  simp [borelTransform_apply, smul_add]
+
+/-- The Borel transform commutes with scalar multiplication. -/
+@[simp]
+theorem borelTransform_smul {R : Type*} [SMul R E] [SMul ℝ E] [SMulCommClass ℝ R E] (k : ℝ)
+    (c : R) (a : ℕ → E) : borelTransform k (c • a) = c • borelTransform k a := by
+  funext n
+  simp [borelTransform_apply, smul_comm]
+
 /-- The Borel transform of level one divides the `n`-th coefficient by `n!`. -/
+@[simp]
 theorem borelTransform_one_apply [SMul ℝ E] (a : ℕ → E) (n : ℕ) :
     borelTransform 1 a n = (n ! : ℝ)⁻¹ • a n := by
   rw [borelTransform_apply, div_one, add_comm, Real.Gamma_nat_eq_factorial]
