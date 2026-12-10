@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Group.ForwardDiff
+public import Mathlib.Algebra.Ring.Subring.Defs
 public import Mathlib.Combinatorics.Enumerative.Stirling
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Abel
@@ -24,6 +25,9 @@ The discrete Leibniz rule computes differences of a scalar product from finitely
 of its factors. Its shifted form evaluates the second factor along the arithmetic progression
 starting at the input point. Its unshifted form uses only differences at that point, of orders
 at most the output order, so it also computes products in finite-difference coordinates.
+Consequently, if `Δᵐ` annihilates `f` and `Δⁿ` annihilates `g`, then `Δᵐ⁺ⁿ` annihilates `f g`,
+and the ring-valued functions annihilated by some iterated difference form a subring. On `ℤ` with
+step `1`, such a function vanishing at every natural number vanishes everywhere.
 
 The `k`-th forward difference of `t ↦ t ^ m` at `0` is `k! S(m, k)`, where `S` is the Stirling
 number of the second kind. Expanding `(x + i h) ^ m` binomially then writes the `k`-th forward
@@ -55,6 +59,11 @@ these natural numbers is zero.
   differences at the input point only.
 * `TauCeti.sum_range_smul_fwdDiff`: summation by parts for the forward difference on
   `{0, …, n - 1}`.
+* `TauCeti.fwdDiff_iter_mul_eq_zero`: `Δᵐ⁺ⁿ (f g) = 0` when `Δᵐ f = 0` and `Δⁿ g = 0`.
+* `TauCeti.fwdDiffNilpotentSubring`: the subring of functions annihilated by some iterated
+  forward difference.
+* `TauCeti.eq_zero_of_fwdDiff_iter_eq_zero`: a function on `ℤ` annihilated by an iterated
+  difference and vanishing at the natural numbers is zero.
 * `TauCeti.fwdDiff_iter_pow_apply_zero`: `Δᵏ (t ↦ t ^ m) (0) = k! S(m, k)`.
 * `TauCeti.fwdDiff_iter_pow_eq_sum`: the `k`-th difference of `y ↦ y ^ m` with step `h` at `x`
   as `∑ₗ C(m, l) x ^ (m - l) h ^ l k! S(l, k)`.
@@ -202,6 +211,110 @@ theorem sum_range_smul_fwdDiff [Module R G] (f : ℕ → R) (g : ℕ → G) (n :
   abel
 
 end Ring
+
+/-! ### Functions annihilated by an iterated forward difference -/
+
+section Nilpotent
+
+/-- A function annihilated by `Δ_[h]^[m]` is annihilated by every higher iterate. -/
+theorem fwdDiff_iter_eq_zero_of_le {h : M} {f : M → G} {m n : ℕ} (hf : Δ_[h]^[m] f = 0)
+    (hmn : m ≤ n) : Δ_[h]^[n] f = 0 := by
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hmn
+  rw [add_comm, Function.iterate_add_apply, hf]
+  exact Function.iterate_fixed (by ext; simp [fwdDiff]) k
+
+/-- A function on `ℤ` that is annihilated by an iterated forward difference with step `1` and
+vanishes at every natural number vanishes everywhere. -/
+theorem eq_zero_of_fwdDiff_iter_eq_zero {f : ℤ → G} {n : ℕ} (hf : Δ_[1]^[n] f = 0)
+    (h₀ : ∀ k : ℕ, f k = 0) : f = 0 := by
+  suffices H : ∀ k : ℕ, ∀ c : ℤ, -(k : ℤ) ≤ c → f c = 0 from
+    funext fun c ↦ H c.natAbs c (by omega)
+  intro k
+  induction k with
+  | zero =>
+    intro c hc
+    lift c to ℕ using (by omega)
+    exact h₀ c
+  | succ k ih =>
+    intro c hc
+    rcases le_or_gt (-(k : ℤ)) c with hck | hck
+    · exact ih c hck
+    -- `Δ_[1]^[n] f c = 0` expresses `f c` through `f (c + 1), …, f (c + n)`, which vanish
+    have hsum := congrFun hf c
+    rw [fwdDiff_iter_eq_sum_shift, Finset.sum_range_succ',
+      Finset.sum_eq_zero fun j _ ↦ by rw [ih _ (by simp; omega), smul_zero], zero_add] at hsum
+    rcases neg_one_pow_eq_or ℤ n with h1 | h1 <;> simpa [h1] using hsum
+
+section Ring
+
+variable {R : Type*} [Ring R] {h : M}
+
+/-- If `Δ_[h]^[m]` annihilates `f` and `Δ_[h]^[n]` annihilates `g`, then `Δ_[h]^[m + n]`
+annihilates `f * g`. -/
+theorem fwdDiff_iter_mul_eq_zero {f g : M → R} {m n : ℕ} (hf : Δ_[h]^[m] f = 0)
+    (hg : Δ_[h]^[n] g = 0) : Δ_[h]^[m + n] (f * g) = 0 := by
+  ext x
+  -- by the discrete Leibniz rule, every term has order at least `m` on `f` or `n` on `g`
+  have hx := congrFun (fwdDiff_iter_smul h f g (m + n)) x
+  simp only [smul_eq_mul] at hx
+  rw [Pi.zero_apply, hx]
+  refine Finset.sum_eq_zero fun ij hij ↦ ?_
+  rw [Finset.mem_antidiagonal] at hij
+  rcases le_or_gt m ij.1 with h1 | h1
+  · simp [fwdDiff_iter_eq_zero_of_le hf h1]
+  · simp [fwdDiff_iter_eq_zero_of_le hg (show n ≤ ij.2 by omega)]
+
+variable (R h) in
+/-- The subring of functions `M → R` annihilated by some iterate of the forward difference
+`Δ_[h]`. For `M = ℤ` and `h = 1` these are the discrete analogues of polynomial functions: such
+a function is determined by its values at the natural numbers
+(`TauCeti.eq_zero_of_fwdDiff_iter_eq_zero`). -/
+def fwdDiffNilpotentSubring : Subring (M → R) where
+  carrier := {f | ∃ n, Δ_[h]^[n] f = 0}
+  mul_mem' := by
+    rintro f g ⟨m, hf⟩ ⟨n, hg⟩
+    exact ⟨m + n, fwdDiff_iter_mul_eq_zero hf hg⟩
+  one_mem' := ⟨1, by ext; simp [fwdDiff]⟩
+  add_mem' := by
+    rintro f g ⟨m, hf⟩ ⟨n, hg⟩
+    refine ⟨m + n, ?_⟩
+    rw [fwdDiff_iter_add, fwdDiff_iter_eq_zero_of_le hf (by omega),
+      fwdDiff_iter_eq_zero_of_le hg (by omega), add_zero]
+  zero_mem' := ⟨0, rfl⟩
+  neg_mem' := by
+    rintro f ⟨n, hf⟩
+    refine ⟨n, ?_⟩
+    rw [← neg_one_zsmul f, fwdDiff_iter_const_smul, hf, smul_zero]
+
+theorem mem_fwdDiffNilpotentSubring {f : M → R} :
+    f ∈ fwdDiffNilpotentSubring R h ↔ ∃ n, Δ_[h]^[n] f = 0 :=
+  Iff.rfl
+
+/-- Constant functions are annihilated by `Δ_[h]`. -/
+theorem const_mem_fwdDiffNilpotentSubring (r : R) :
+    (fun _ : M ↦ r) ∈ fwdDiffNilpotentSubring R h :=
+  ⟨1, by ext; simp [fwdDiff]⟩
+
+/-- A function lies in `fwdDiffNilpotentSubring R h` exactly when its forward difference does. -/
+@[simp]
+theorem fwdDiff_mem_fwdDiffNilpotentSubring_iff {f : M → R} :
+    Δ_[h] f ∈ fwdDiffNilpotentSubring R h ↔ f ∈ fwdDiffNilpotentSubring R h := by
+  simp only [mem_fwdDiffNilpotentSubring, ← Function.iterate_succ_apply]
+  exact ⟨fun ⟨n, hn⟩ ↦ ⟨n + 1, hn⟩,
+    fun ⟨n, hn⟩ ↦ ⟨n, fwdDiff_iter_eq_zero_of_le hn (Nat.le_succ n)⟩⟩
+
+/-- The affine function `c ↦ x + c • l` on `ℤ` is annihilated by the second difference. -/
+theorem add_zsmul_mem_fwdDiffNilpotentSubring (x l : R) :
+    (fun c : ℤ ↦ x + c • l) ∈ fwdDiffNilpotentSubring R (1 : ℤ) := by
+  have hΔ : Δ_[1] (fun c : ℤ ↦ x + c • l) = fun _ ↦ l := by
+    ext c
+    simp [fwdDiff, add_mul]
+  rw [← fwdDiff_mem_fwdDiffNilpotentSubring_iff, hΔ]
+  exact const_mem_fwdDiffNilpotentSubring l
+
+end Ring
+
+end Nilpotent
 
 section Pow
 
