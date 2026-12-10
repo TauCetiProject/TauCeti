@@ -32,6 +32,24 @@ variable {R H G V : Type*} [CommSemiring R] [Group H] [Group G]
   (ρ : Representation R H V) (φ : H →* G) {K : Subgroup G} (χ : K →* R)
   (c : DoubleCoset.Quotient (φ.range : Set G) K → G)
 
+/-- Compatibility at a representative makes the evaluation formula independent of the
+left and right factors used to reach a point in its double coset. -/
+private theorem coindEval_eq_of_mul_eq (x : G) (v : V)
+    (hv : ∀ (h : H) (k : K), φ h * x = x * k → ρ h v = χ k • v)
+    {a h : H} {b k : K} (he : φ a * x * b = φ h * x * k) :
+    ρ a (χ b • v) = ρ h (χ k • v) := by
+  have hstab : φ (h⁻¹ * a) * x = x * (k * b⁻¹ : K) := by
+    rw [map_mul, map_inv, Subgroup.coe_mul, Subgroup.coe_inv, ← mul_assoc x, eq_mul_inv_iff_mul_eq]
+    simp only [mul_assoc, inv_mul_eq_iff_eq_mul]
+    simpa only [mul_assoc] using he
+  have heval := congrArg (fun z : V ↦ χ b • ρ h z) (hv _ _ hstab)
+  have hχ : χ b * (χ k * χ b⁻¹) = χ k := by
+    rw [mul_left_comm, ← map_mul, mul_inv_cancel, map_one, mul_one]
+  have hρ : ρ h (ρ (h⁻¹ * a) v) = ρ a v := by
+    rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
+  rw [map_mul χ, map_smul, ← mul_smul, hχ, hρ] at heval
+  simpa only [map_smul] using heval
+
 /-- Values at the representatives extend to a coinduced function of character level if and
 only if they obey the left and right covariance laws on each class stabilizer. -/
 theorem mem_range_weightSpaceCoindEval_iff (hc : ∀ q, DoubleCoset.mk φ.range K (c q) = q)
@@ -53,20 +71,9 @@ theorem mem_range_weightSpaceCoindEval_iff (hc : ∀ q, DoubleCoset.mk φ.range 
       have hq : DoubleCoset.mk φ.range K g = q :=
         (DoubleCoset.eq.mpr ⟨φ h, MonoidHom.mem_range.mpr ⟨h, rfl⟩, k, k.property, hg⟩).symm.trans
           (hc q)
-      -- Compare two factorizations by moving their discrepancy into the class stabilizer.
-      let p := (hfac g).choose
-      have hp : g = φ p.1 * c q * p.2 := hq ▸ (hfac g).choose_spec
-      have hstab : φ (h⁻¹ * p.1) * c q = c q * (k * p.2⁻¹ : K) := by
-        have he := congrArg (fun t ↦ (φ h)⁻¹ * t * (p.2 : G)⁻¹) (hp.symm.trans hg)
-        simpa only [map_mul, map_inv, Subgroup.coe_mul, Subgroup.coe_inv, mul_assoc,
-          inv_mul_cancel_left, mul_inv_cancel, mul_one] using he
-      have he := congrArg (fun z : V ↦ χ p.2 • ρ h z) (hv q _ _ hstab)
-      have hχ : χ p.2 * (χ k * χ p.2⁻¹) = χ k := by
-        rw [mul_left_comm, ← map_mul, mul_inv_cancel, map_one, mul_one]
-      have hρ : ρ h (ρ (h⁻¹ * p.1) (v q)) = ρ p.1 (v q) := by
-        rw [← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
-      rw [map_mul χ, map_smul, ← mul_smul, hχ, hρ] at he
-      simpa only [f, p, hq, map_smul] using he
+      have hp : g = φ (hfac g).choose.1 * c q * (hfac g).choose.2 :=
+        hq ▸ (hfac g).choose_spec
+      simpa only [f, hq] using coindEval_eq_of_mul_eq ρ φ χ (c q) (v q) (hv q) (hp.symm.trans hg)
     let F : coindV φ ρ := ⟨f, by
       rw [mem_coindV]
       intro h g
@@ -78,8 +85,7 @@ theorem mem_range_weightSpaceCoindEval_iff (hc : ∀ q, DoubleCoset.mk φ.range 
       rw [mem_weightSpace_coind_comp_subtype_iff]
       intro k g
       obtain ⟨⟨a, l⟩, hg⟩ := hfac g
-      -- `F` has underlying function `f`; use the covariance calculation on that function.
-      change f (g * k) = χ k • f g
+      simp only [F]
       have hprod : g * k = φ a * c (DoubleCoset.mk φ.range K g) * (l * k : K) := by
         simpa only [Subgroup.coe_mul, mul_assoc] using congrArg (· * (k : G)) hg
       rw [heval a l hg, heval a (l * k) hprod, map_mul, mul_comm, mul_smul, map_smul]
