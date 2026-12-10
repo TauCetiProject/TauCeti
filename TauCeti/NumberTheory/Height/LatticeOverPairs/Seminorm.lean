@@ -30,8 +30,42 @@ open scoped ComplexOrder InnerProductSpace
 
 namespace TauCeti.TwistedLattice
 
-variable {T C V : Type*} [One T] [Fintype C] [AddCommGroup V] [Module ℚ V] [Module ℂ V]
+variable {T C V : Type*} [One T] [Fintype C]
 variable {S : T → Type*} [∀ t, NormedAddCommGroup (S t)] [∀ t, InnerProductSpace ℂ (S t)]
+
+section
+
+variable [AddCommMonoid V] [Module ℂ V]
+
+/-- At the conjugate `σ`, a complex scalar `c` scales the squared norm by `‖σ c‖²`. -/
+@[simp] theorem normSqAt_smul (L : TwistedLattice S C V) (σ : ℂ ≃+* ℂ) (c : ℂ) (x : V) :
+    L.normSqAt σ (c • x) = ‖σ c‖ ^ 2 * L.normSqAt σ x := by
+  let G := L.gram.map (algebraMap ℚ ℂ)
+  let g : SeminormedAddCommGroup (C → ℂ) :=
+    G.toSeminormedAddCommGroup L.posDef_gram.posSemidef
+  let : InnerProductSpace ℂ (C → ℂ) := G.toInnerProductSpace L.posDef_gram.posSemidef
+  -- Use the Gram norm, not the default Pi norm on the coordinates.
+  let : Norm (C → ℂ) := g.toNorm
+  let v (y : V) (i : C) := σ (L.coord (L.lift 1 y) i)
+  have hv : v (c • x) = σ c • v x := by
+    ext i
+    simp [v, Pi.smul_apply, smul_eq_mul]
+  have hnorm (y : V) : L.normSqAt σ y = ‖v y‖ ^ 2 := by
+    rw [L.normSqAt_def, dotProduct_comm]
+    -- In `Matrix.toInnerProductSpace`, the inner self-pairing is definitionally
+    -- `(G *ᵥ v y) ⬝ᵥ star (v y)`.
+    exact inner_self_eq_norm_sq (𝕜 := ℂ) (v y)
+  rw [hnorm, hv, norm_smul, mul_pow, hnorm]
+
+/-- A rational multiple changes the squared norm by the square of the rational norm, at every
+complex field automorphism. -/
+theorem normSqAt_rat_smul (L : TwistedLattice S C V) (σ : ℂ ≃+* ℂ) (c : ℚ) (x : V) :
+    L.normSqAt σ ((c : ℂ) • x) = ‖c‖ ^ 2 * L.normSqAt σ x := by
+  rw [L.normSqAt_smul, map_ratCast, Complex.norm_ratCast, ← Real.norm_eq_abs, Rat.norm_cast_real]
+
+end
+
+variable [AddCommGroup V] [Module ℚ V] [Module ℂ V]
 
 /-- The seminorm of the distinguished lift after applying `σ` to its coordinates. The scalar
 field is `ℚ` because every complex field automorphism fixes the rational scalars. -/
@@ -57,6 +91,13 @@ theorem seminormAt_apply (L : TwistedLattice S C V) (σ : ℂ ≃+* ℂ) (x : V)
     L.seminormAt σ x ^ 2 = L.normSqAt σ x := by
   rw [L.seminormAt_apply, Real.sq_sqrt (L.normSqAt_nonneg σ x)]
 
+/-- At the conjugate `σ`, scaling a vector by a complex number `c` scales the conjugated
+seminorm by `‖σ c‖`. -/
+@[simp] theorem seminormAt_smul (L : TwistedLattice S C V) (σ : ℂ ≃+* ℂ) (c : ℂ) (x : V) :
+    L.seminormAt σ (c • x) = ‖σ c‖ * L.seminormAt σ x := by
+  rw [L.seminormAt_apply, L.normSqAt_smul, Real.sqrt_mul (sq_nonneg _),
+    Real.sqrt_sq (norm_nonneg _), ← L.seminormAt_apply]
+
 /-- At the identity embedding, the seminorm measures the usual norm of the distinguished lift. -/
 @[simp] theorem seminormAt_refl (L : TwistedLattice S C V) (x : V) :
     L.seminormAt (RingEquiv.refl ℂ) x = ‖L.lift 1 x‖ := by
@@ -81,14 +122,5 @@ by the distinguished lift. -/
     simpa [hcoord] using hinner
   · intro hx
     simp [L.seminormAt_apply, L.normSqAt_def, hx, ← Pi.zero_def]
-
-omit [Module ℚ V] in
-/-- A rational multiple changes the squared norm by the square of the rational norm, at every
-complex field automorphism. -/
-theorem normSqAt_rat_smul (L : TwistedLattice S C V) (σ : ℂ ≃+* ℂ) (c : ℚ) (x : V) :
-    L.normSqAt σ ((c : ℂ) • x) = ‖c‖ ^ 2 * L.normSqAt σ x := by
-  let : Module ℚ V := Module.restrictScalars ℚ ℂ V
-  rw [Rat.cast_smul_eq_qsmul, ← L.seminormAt_sq σ (c • x), map_smul_eq_mul, mul_pow,
-    L.seminormAt_sq]
 
 end TauCeti.TwistedLattice
