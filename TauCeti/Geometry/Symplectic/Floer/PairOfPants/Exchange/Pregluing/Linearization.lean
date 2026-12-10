@@ -382,7 +382,7 @@ private theorem exists_forall_norm_transferCoeff_translate_endCutoff_le {c : ℝ
 /-- Far out on the output end recentred at `c`, the conformal scale of its chart times the square
 root of the cylindrical weight is at least `1`, as it is on the standard output end, where it is
 at least `2π`. -/
-private theorem exists_forall_one_le_translate_scale_mul_sqrt_cylindricalWeight (c : ℝ) :
+theorem exists_forall_one_le_translate_scale_mul_sqrt_cylindricalWeight (c : ℝ) :
     ∃ a : ℝ, ∀ ζ : ℝ × ℝ, a ≤ ζ.1 →
       1 ≤ ((positiveEndBandChart inf).translate (c, 0)).scale ζ *
         √(cylindricalWeight (((positiveEndBandChart inf).translate (c, 0)).chart ζ)) := by
@@ -412,7 +412,7 @@ private theorem exists_forall_one_le_translate_scale_mul_sqrt_cylindricalWeight 
   nlinarith [Real.two_le_pi]
 
 /-- The output end chart recentred at `c` leaves every compact set of the plane. -/
-private theorem exists_forall_le_fst_translate_positiveEndBandChart_chart_notMem (c : ℝ)
+theorem exists_forall_le_fst_translate_positiveEndBandChart_chart_notMem (c : ℝ)
     {K : Set (ℝ × ℝ)} (hK : IsCompact K) :
     ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → ((positiveEndBandChart inf).translate (c, 0)).chart ζ ∉ K := by
   obtain ⟨r, hr⟩ := hK.exists_bound_of_continuousOn
@@ -442,7 +442,7 @@ variable [FiniteDimensional ℝ V]
 chart moved by `(c, 0)` there is a transfer `W^{1,2}(ℝ × S¹) → W^{1,2}_0(S)` for the cylindrical
 weight, with a cutoff `β` whose jet coefficient is bounded and is that of the cutoff `1` beyond the
 height `3`: the end cutoff of the output end at the height `2`, moved by `(c, 0)`. -/
-private theorem exists_transferH1_translate_positiveEndBandChart_inf {c : ℝ} (hc₀ : 0 ≤ c)
+theorem exists_transferH1_translate_positiveEndBandChart_inf {c : ℝ} (hc₀ : 0 ≤ c)
     (hc₁ : c ≤ 1) :
     ∃ (β : ℝ × ℝ → ℝ) (τ : ℝ) (Tr : CylinderSobolev.H1 V →L[ℝ]
         ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight),
@@ -884,7 +884,7 @@ the hypotheses of the linear gluing estimates along the band chart of the recent
 essentially bounded, the two fields converge to the same end model, and for every `δ > 0` and every
 large `R` the coefficient field along `w_R = preglueAffineEnd c 1 ∞ x u v R` is glued from them
 along the neck `R`, with a bound independent of `R`. -/
-private theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued
+theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueAffineEnd_glued
     (ω : SymplecticForm V) {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1)
     (hHs : ContDiff ℝ 2 (uncurry (H inf))) {c : ℝ} (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
     {Je : ℝ → V → AlmostComplexStructure V}
