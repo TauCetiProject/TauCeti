@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.Enumerative.Pentagonal.PowerSeries
 public import TauCeti.RingTheory.QCalculus.Jacobi.TripleProduct
-import Mathlib.RingTheory.PowerSeries.Trunc
 import TauCeti.Algebra.DualNumber.Basic
 import TauCeti.Data.Nat.Triangle
 import TauCeti.RingTheory.QCalculus.FormalProduct

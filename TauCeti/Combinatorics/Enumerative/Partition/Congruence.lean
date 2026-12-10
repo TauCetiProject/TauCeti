@@ -25,8 +25,6 @@ modulo `p`. Ramanujan's congruences modulo `5` and `7` are instances.
 ## Main results
 
 * `TauCeti.dvd_card_partition_mul_add_of_cartier_eq_zero`: the criterion above.
-* `TauCeti.cartier_mul_eq_zero_of_forall`: the Cartier operator kills `F G` when no pair of
-  exponents `i + j = q n + r` carries nonzero coefficients of both `F` and `G`.
 -/
 
 public section
@@ -34,18 +32,6 @@ public section
 open PowerSeries
 
 namespace TauCeti
-
-/-- The Cartier operator extracting the exponents `q n + r` kills `F G` when no pair of exponents
-`i + j = q n + r` carries nonzero coefficients of both `F` and `G`. -/
-theorem cartier_mul_eq_zero_of_forall {R : Type*} [Semiring R] {q r : ℕ} {F G : R⟦X⟧}
-    (h : ∀ i j n, i + j = q * n + r → coeff i F ≠ 0 → coeff j G ≠ 0 → False) :
-    cartier R q r (F * G) = 0 := by
-  ext n
-  rw [coeff_cartier, coeff_mul, map_zero]
-  refine Finset.sum_eq_zero fun ⟨i, j⟩ hij ↦ ?_
-  rw [Finset.HasAntidiagonal.mem_antidiagonal] at hij
-  by_contra hne
-  exact h i j n hij (left_ne_zero_of_mul hne) (right_ne_zero_of_mul hne)
 
 /-- If the coefficients of `E^{p-1}` at the exponents `p n + r` vanish over `ZMod p`, where `E` is
 the Euler product, then `p` divides every `p(p n + r)`. -/
