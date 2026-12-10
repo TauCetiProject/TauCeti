@@ -88,62 +88,6 @@ private theorem associatorInv_vcomp_ofConjointRight_comp {a b' b d : D}
       ((Companion.looseOpEquivConjoint g).symm G)
       (LooseOp.lopLoose m))
 
-private theorem associator_leftUnitor_ofConjointRight_mid {a c b : D}
-    (m : Loose a c) {g : b ⟶ c} (G : Conjoint g) :
-    vcomp (vcomp (associator (looseId a) m G.loose) (leftUnitor (m ⊙ G.loose))
-        (Category.id_comp _) (Category.id_comp _))
-      (Restriction.ofConjointRight m G).cell
-      (Category.id_comp (𝟙 a)) (Category.id_comp g) =
-    vcomp (hcomp (cellId (looseId a ⊙ m)) G.counit)
-      (vcomp (rightUnitor (looseId a ⊙ m)) (leftUnitor m)
-        (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 c)))
-      (Category.comp_id (𝟙 a)) (Category.comp_id g) := by
-  rw [PseudoDoubleCategory.associator_vcomp_leftUnitor,
-    Restriction.hcomp_vcomp_ofConjointRight_cell (leftUnitor m) G,
-    Restriction.ofConjointRight_cell,
-    ← PseudoDoubleCategory.vcomp_assoc (hcomp (cellId (looseId a ⊙ m)) G.counit)
-      (rightUnitor (looseId a ⊙ m)) (leftUnitor m) (f₁₂ := 𝟙 a) (g₁₂ := g)]
-  -- Both sides agree up to proof irrelevance on the tight frame equality arguments of `vcomp`.
-  rfl
-
-/-- Associating `(H.loose ⊙ m) ⊙ G.loose` to `H.loose ⊙ (m ⊙ G.loose)` swaps a left companion
-restriction along `H` past a right conjoint restriction along `G`. -/
-theorem Restriction.associator_vcomp_ofCompanionLeft_ofConjointRight {a' a c b : D}
-    {h : a' ⟶ a} (H : Companion h) (m : Loose a c) {g : b ⟶ c} (G : Conjoint g) :
-    vcomp (associator H.loose m G.loose)
-        (vcomp (Restriction.ofCompanionLeft H (m ⊙ G.loose)).cell
-          (Restriction.ofConjointRight m G).cell (Category.comp_id h) (Category.id_comp g))
-        (Category.id_comp h) (Category.id_comp g) =
-      vcomp (Restriction.ofConjointRight (H.loose ⊙ m) G).cell
-        (Restriction.ofCompanionLeft H m).cell (Category.id_comp h) (Category.comp_id g) := by
-  -- Rewrite the RHS via `Restriction.ofCompanionConjoint_cell_eq`, then pull `H.counit` past
-  -- the associator and rewrite the middle composite via
-  -- `associator_leftUnitor_ofConjointRight_mid`.
-  rw [← Restriction.ofCompanionConjoint_cell H m G,
-    Restriction.ofCompanionConjoint_cell_eq H m G,
-    Restriction.ofCompanionLeft_cell, Restriction.ofConjointRight_cell,
-    ← PseudoDoubleCategory.vcomp_assoc (associator H.loose m G.loose)
-      (vcomp (hcomp H.counit (cellId (m ⊙ G.loose))) (leftUnitor (m ⊙ G.loose)))
-      (vcomp (hcomp (cellId m) G.counit) (rightUnitor m)) (f₁₂ := h) (g₁₂ := 𝟙 b),
-    ← PseudoDoubleCategory.vcomp_assoc (associator H.loose m G.loose)
-      (hcomp H.counit (cellId (m ⊙ G.loose))) (leftUnitor (m ⊙ G.loose))
-      (f₁₂ := h) (g₁₂ := 𝟙 b),
-    ← PseudoDoubleCategory.hcomp_cellId m G.loose,
-    ← PseudoDoubleCategory.associator_naturality H.counit (cellId m) (cellId G.loose),
-    PseudoDoubleCategory.vcomp_assoc _ (associator (looseId a) m G.loose)
-      (leftUnitor (m ⊙ G.loose)) (f₂₃ := 𝟙 a) (g₂₃ := 𝟙 b),
-    PseudoDoubleCategory.vcomp_assoc (hcomp (hcomp H.counit (cellId m)) (cellId G.loose)) _
-      (vcomp (hcomp (cellId m) G.counit) (rightUnitor m)) (f₂₃ := 𝟙 a) (g₂₃ := g),
-    ← Restriction.ofConjointRight_cell m G,
-    associator_leftUnitor_ofConjointRight_mid,
-    ← PseudoDoubleCategory.vcomp_assoc (hcomp (hcomp H.counit (cellId m)) (cellId G.loose))
-      (hcomp (cellId (looseId a ⊙ m)) G.counit) _ (f₁₂ := h) (g₁₂ := g),
-    ← PseudoDoubleCategory.interchange (hf := Category.comp_id h) (hg := Category.id_comp (𝟙 c))
-      (hh := Category.id_comp g),
-    PseudoDoubleCategory.vcomp_id, PseudoDoubleCategory.id_vcomp,
-    ← PseudoDoubleCategory.vcomp_assoc _ (rightUnitor (looseId a ⊙ m)) (leftUnitor m)
-      (f₁₂ := h) (g₁₂ := g)]
-
 private def compReassocIso {a' a c b' b d : D}
     {x : Loose a' c} {p : Loose a' a} {q : Loose a c}
     {y : Loose d b'} {r : Loose d b} {s : Loose b b'}
