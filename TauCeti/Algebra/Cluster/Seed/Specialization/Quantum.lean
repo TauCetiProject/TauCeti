@@ -73,22 +73,6 @@ theorem specializeOneChart_eval
   specializeOneChart_rangeRestrict s t p
 
 @[simp]
-theorem specializeOneChart_coe_one
-    (s : Seed (CoefficientSystem.trivial R[T;T⁻¹]) row (genericUnit R) D)
-    (t : Seed (CoefficientSystem.trivial R) row 1 F)
-    (h : (1 : D) ∈ s.chart.eval.range) :
-    specializeOneChart s t ⟨1, h⟩ = 1 :=
-  map_one (specializeOneChart s t)
-
-@[simp]
-theorem specializeOneChart_coe_zero
-    (s : Seed (CoefficientSystem.trivial R[T;T⁻¹]) row (genericUnit R) D)
-    (t : Seed (CoefficientSystem.trivial R) row 1 F)
-    (h : (0 : D) ∈ s.chart.eval.range) :
-    specializeOneChart s t ⟨0, h⟩ = 0 :=
-  map_zero (specializeOneChart s t)
-
-@[simp]
 theorem specializeOneChart_algebraMap
     (s : Seed (CoefficientSystem.trivial R[T;T⁻¹]) row (genericUnit R) D)
     (t : Seed (CoefficientSystem.trivial R) row 1 F) (r : R[T;T⁻¹]) :
@@ -180,7 +164,8 @@ private theorem specializeOneChart_monomial_single_nat
   induction n with
   | zero =>
     refine ⟨by simp [s.chart.eval.range.one_mem], ?_⟩
-    simp
+    simp only [Nat.cast_zero, Finsupp.single_zero, BasedChart.monomial_zero, Units.val_one]
+    exact map_one (specializeOneChart s t)
   | succ n ih =>
     simpa only [Nat.cast_succ, Finsupp.single_add] using specializeOneChart_monomial_add ih h1
 
@@ -196,7 +181,8 @@ private theorem specializeOneChart_monomial_of_nonneg
   induction a using Finsupp.induction with
   | zero =>
     refine ⟨by simp [s.chart.eval.range.one_mem], ?_⟩
-    simp
+    simp only [BasedChart.monomial_zero, Units.val_one]
+    exact map_one (specializeOneChart s t)
   | single_add i b f hi _ ih =>
     have hb : 0 ≤ b := by
       have hbi := ha i
@@ -530,7 +516,10 @@ private noncomputable def specializeOneChartPullback [DivisionSemiring F] [Algeb
         ⟨a, ha⟩ * ⟨b, hb⟩ := rfl
     rw [hm, map_mul]
     exact (t.clusterAlgebra S).mul_mem hta htb
-  one_mem' := ⟨s.chart.eval.range.one_mem, by simp [(t.clusterAlgebra S).one_mem]⟩
+  one_mem' := ⟨s.chart.eval.range.one_mem, by
+    change specializeOneChart s t 1 ∈ t.clusterAlgebra S
+    rw [map_one]
+    exact (t.clusterAlgebra S).one_mem⟩
   add_mem' := by
     rintro a b ⟨ha, hta⟩ ⟨hb, htb⟩
     refine ⟨s.chart.eval.range.add_mem ha hb, ?_⟩
@@ -538,21 +527,15 @@ private noncomputable def specializeOneChartPullback [DivisionSemiring F] [Algeb
         ⟨a, ha⟩ + ⟨b, hb⟩ := rfl
     rw [hm, map_add]
     exact (t.clusterAlgebra S).add_mem hta htb
-  zero_mem' := ⟨s.chart.eval.range.zero_mem, by simp [(t.clusterAlgebra S).zero_mem]⟩
+  zero_mem' := ⟨s.chart.eval.range.zero_mem, by
+    change specializeOneChart s t 0 ∈ t.clusterAlgebra S
+    rw [map_zero]
+    exact (t.clusterAlgebra S).zero_mem⟩
   algebraMap_mem' r := ⟨s.chart.eval.range.algebraMap_mem r, by
     have hm : (⟨algebraMap R[T;T⁻¹] D r, s.chart.eval.range.algebraMap_mem r⟩ :
         s.chart.eval.range) = algebraMap R[T;T⁻¹] s.chart.eval.range r := rfl
     rw [hm, specializeOneChart_algebraMap]
     exact (t.clusterAlgebra S).algebraMap_mem _⟩
-
-private theorem inv_frozen_eq_monomial {R' I' B' : Type*} [CommSemiring R'] [Semiring B']
-    [Algebra R' B'] {u' : R'ˣ} {Λ' : LinearMap.BilinForm ℤ (I' →₀ ℤ)}
-    (M : BasedChart u' Λ' B') (hΛ' : Λ'.IsAlt) (i : I') :
-    (((M.monomial (Finsupp.single i (1 : ℤ)))⁻¹ : B'ˣ) : B') =
-      (M.monomial (Finsupp.single i (-1)) : B') := by
-  have hu := M.monomial_zpow hΛ' (Finsupp.single i (1 : ℤ)) (-1)
-  simp only [Finsupp.smul_single, smul_eq_mul, mul_one, zpow_neg_one] at hu
-  exact congrArg Units.val hu
 
 omit [DecidableEq K] in
 private theorem specializeOneChart_inv_frozen [Semiring F] [Algebra R F]
@@ -562,8 +545,9 @@ private theorem specializeOneChart_inv_frozen [Semiring F] [Algebra R F]
         s.chart.eval.range,
       specializeOneChart s t ⟨_, hmem⟩ =
         (((t.chart.monomial (Finsupp.single j 1))⁻¹ : Fˣ) : F) := by
-  have hs_inv := inv_frozen_eq_monomial s.chart s.isAlt j
-  have ht_inv := inv_frozen_eq_monomial t.chart t.isAlt j
+  have hs_inv := congrArg Units.val (s.chart.monomial_inv s.isAlt (Finsupp.single j 1))
+  have ht_inv := congrArg Units.val (t.chart.monomial_inv t.isAlt (Finsupp.single j 1))
+  rw [← Finsupp.single_neg] at hs_inv ht_inv
   have hmem : (((s.chart.monomial (Finsupp.single j (1 : ℤ)))⁻¹ : Dˣ) : D) ∈
       s.chart.eval.range := by
     rw [hs_inv]
@@ -633,7 +617,7 @@ noncomputable def specializeOneClusterAlgebra [DivisionSemiring F] [Algebra R F]
       rw [← chartAlgebra_univ_eq_range]
       exact s.clusterAlgebra_le_chartAlgebra S (.refl s) x.property⟩,
     specializeOneChart_mem_clusterAlgebra hstate ht S x.property⟩
-  map_one' := Subtype.ext (by simp)
+  map_one' := Subtype.ext (map_one (specializeOneChart s t))
   map_mul' a b := by
     apply Subtype.ext
     have hm : (⟨(a * b).val, by
@@ -648,7 +632,7 @@ noncomputable def specializeOneClusterAlgebra [DivisionSemiring F] [Algebra R F]
           exact s.clusterAlgebra_le_chartAlgebra S (.refl s) b.property⟩ := rfl
     simpa only [Subalgebra.coe_mul, ← hm] using
       map_mul (specializeOneChart s t) ⟨a.val, _⟩ ⟨b.val, _⟩
-  map_zero' := Subtype.ext (by simp)
+  map_zero' := Subtype.ext (map_zero (specializeOneChart s t))
   map_add' a b := by
     apply Subtype.ext
     have hm : (⟨(a + b).val, by
