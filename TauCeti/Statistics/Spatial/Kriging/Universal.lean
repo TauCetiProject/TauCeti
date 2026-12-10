@@ -44,6 +44,9 @@ covariances with `ε(x₀)`.
   `TauCeti.isBLUP_iff_isMinOn` is the variational form.
 * `TauCeti.exists_krigingSystem`: the kriging system is solvable whenever `f(x₀)` lies in the
   column space of `𝐅ᵀ`, whatever the ranks of `𝐊` and `𝐅`.
+* `TauCeti.isBLUP_of_krigingSystem`: every solution of the kriging system gives a best linear
+  unbiased predictor, also under the zero measure; `TauCeti.ukMSE_eq_of_krigingSystem`: its mean
+  squared error is `k₀ − wᵀ𝐤 − μᵀf(x₀)`.
 * `TauCeti.isBLUP_blupWeights`: the chosen weights are best whenever `f(x₀)` lies in the column
   space of `𝐅ᵀ`.
 * `TauCeti.IsBLUP.ae_eq`: any two best linear unbiased predictors agree almost surely, for
@@ -321,6 +324,33 @@ theorem exists_krigingSystem [IsFiniteMeasure P] (hε : IsSecondOrderField ε P)
   (posSemidef_obsCov hε x).exists_mulVec_add_mulVec_eq_and_transpose_mulVec_eq
     (designMatrix f x) (exists_obsCov_mulVec_eq_crossCov x x₀ hε) hex
 
+/-- **Solutions of the kriging system are best**: for a centred second-order residual field
+under a finite measure, if `𝐊w + 𝐅μ = 𝐤` and `𝐅ᵀw = f(x₀)` then `w` gives a best linear unbiased
+predictor. Unlike `isBLUP_iff`, this allows the zero measure, under which every weight vector is
+best. -/
+theorem isBLUP_of_krigingSystem [IsFiniteMeasure P] (hε : IsSecondOrderField ε P)
+    (hc : ∀ t, P[ε t] = 0) {w : ι → ℝ} {μ : Fin p → ℝ}
+    (hKw : obsCov P ε x *ᵥ w + designMatrix f x *ᵥ μ = crossCov P ε x x₀)
+    (hw : (designMatrix f x)ᵀ *ᵥ w = f x₀) : IsBLUP P ε f x x₀ w := by
+  rcases eq_zero_or_neZero P with rfl | hP
+  · -- under the zero measure every integral is `0` and every weight vector is best
+    exact ⟨fun β ↦ integral_zero_measure _, fun c' w' _ β ↦ by
+      rw [ukMSE_def, ukMSE_def, integral_zero_measure, integral_zero_measure]⟩
+  · exact (isBLUP_iff x x₀ hε hc w).2 ⟨μ, hKw, hw⟩
+
+/-- **The mean squared error at a solution of the kriging system**: for a centred second-order
+residual field under a finite measure, if `𝐊w + 𝐅μ = 𝐤` and `𝐅ᵀw = f(x₀)` then the mean squared
+error of `∑ wᵢ Z_β(xᵢ)` is `k₀ − wᵀ𝐤 − μᵀf(x₀)` at every `β`. -/
+theorem ukMSE_eq_of_krigingSystem [IsFiniteMeasure P] (hε : IsSecondOrderField ε P)
+    (hc : ∀ t, P[ε t] = 0) {w : ι → ℝ} {μ : Fin p → ℝ}
+    (hKw : obsCov P ε x *ᵥ w + designMatrix f x *ᵥ μ = crossCov P ε x x₀)
+    (hw : (designMatrix f x)ᵀ *ᵥ w = f x₀) (β : Fin p → ℝ) :
+    ukMSE P ε f x x₀ β 0 w = Var[ε x₀; P] - w ⬝ᵥ crossCov P ε x x₀ - μ ⬝ᵥ f x₀ := by
+  rw [ukMSE_eq_affineMSE_of_transpose_designMatrix_mulVec_eq P ε hw β,
+    affineMSE_zero_eq_of_integral_eq_zero x x₀ hε hc, eq_sub_of_add_eq hKw, dotProduct_sub,
+    ← dotProduct_transpose_mulVec, hw, dotProduct_comm μ]
+  ring
+
 /-- **The chosen weights are best**: for a centred second-order residual field, whenever
 `f(x₀)` lies in the column space of `𝐅ᵀ` (that is, an unbiased predictor exists), `blupWeights`
 gives a best linear unbiased predictor. -/
@@ -328,13 +358,8 @@ theorem isBLUP_blupWeights [IsFiniteMeasure P] (hε : IsSecondOrderField ε P)
     (hc : ∀ t, P[ε t] = 0) (hex : ∃ w, (designMatrix f x)ᵀ *ᵥ w = f x₀) :
     IsBLUP P ε f x x₀ (blupWeights P ε f x x₀) := by
   rw [blupWeights_def]
-  refine Classical.epsilon_spec (p := fun w ↦ IsBLUP P ε f x x₀ w) ?_
-  rcases eq_zero_or_neZero P with rfl | hP
-  · -- under the zero measure every integral is `0` and every weight vector is best
-    exact ⟨0, fun β ↦ integral_zero_measure _, fun c' w' _ β ↦ by
-      rw [ukMSE_def, ukMSE_def, integral_zero_measure, integral_zero_measure]⟩
-  · obtain ⟨w, μ, h⟩ := exists_krigingSystem x x₀ hε hex
-    exact ⟨w, (isBLUP_iff x x₀ hε hc w).2 ⟨μ, h⟩⟩
+  obtain ⟨w, μ, hKw, hw⟩ := exists_krigingSystem x x₀ hε hex
+  exact Classical.epsilon_spec ⟨w, isBLUP_of_krigingSystem x x₀ hε hc hKw hw⟩
 
 /-! ### Uniqueness -/
 

@@ -28,8 +28,13 @@ In statistics this is the system of generalized least squares and of universal k
   `Fᵀ v = f₀` minimizes the quadratic on that set if and only if `K w + F μ = k` for some `μ`.
 * `Matrix.PosSemidef.exists_mulVec_add_mulVec_eq_and_transpose_mulVec_eq`: the bordered system
   has a solution whenever `k` is in the range of `K` and `f₀` in the range of `Fᵀ`.
+* `Matrix.PosSemidef.det_borderedMatrix_ne_zero_iff`: the bordered matrix `[[K, F], [Fᵀ, 0]]` is
+  nonsingular if and only if `F` has full column rank and `ker K ∩ ker Fᵀ = 0`;
+  `Matrix.PosDef.det_borderedMatrix_ne_zero`: this holds for positive definite `K` and `F` of
+  full column rank.
 
-The proofs are adapted from `isBLUP_iff` and `exists_krigingSystem` in
+The proofs are adapted from `isBLUP_iff`, `exists_krigingSystem` and
+`det_borderedMatrix_ne_zero_iff` in
 `MSSS/Geostatistics/Kriging.lean` of B. Braams, `lean-MSSS`
 (<https://github.com/bjbraams/lean-MSSS>), where they are stated for covariance matrices.
 
@@ -37,6 +42,8 @@ The proofs are adapted from `isBLUP_iff` and `exists_krigingSystem` in
 
 * M. L. Stein, *Interpolation of Spatial Data: Some Theory for Kriging*, Springer Series in
   Statistics, Springer, 1999, §1.5, pp. 7–8.
+* J.-P. Chilès, P. Delfiner, *Geostatistics: Modeling Spatial Uncertainty*, 2nd ed., Wiley,
+  2012, p. 170 (nonsingularity of the bordered matrix for positive definite `K`).
 -/
 
 public section
@@ -115,6 +122,28 @@ theorem fromBlocks_mulVec_eq_zero_iff (hK : K.PosSemidef) (F : Matrix ι κ ℝ)
   · rintro ⟨hu, hm, hr⟩
     simp [fromBlocks_mulVec, hu, hm, hr]
 
+/-- **Nonsingularity of the bordered matrix**: for a real positive semidefinite matrix `K`, the
+bordered matrix `[[K, F], [Fᵀ, 0]]` is nonsingular if and only if `F` has full column rank and
+`ker K ∩ ker Fᵀ = 0`. In particular it can be nonsingular for a singular `K`. -/
+theorem det_borderedMatrix_ne_zero_iff [DecidableEq ι] [DecidableEq κ] (hK : K.PosSemidef)
+    (F : Matrix ι κ ℝ) :
+    (fromBlocks K F Fᵀ 0).det ≠ 0 ↔
+      Function.Injective F.mulVec ∧ ∀ v, K *ᵥ v = 0 → Fᵀ *ᵥ v = 0 → v = 0 := by
+  rw [← isUnit_iff_ne_zero, ← isUnit_iff_isUnit_det, ← mulVec_injective_iff_isUnit,
+    ← coe_mulVecLin, ← coe_mulVecLin, ← LinearMap.ker_eq_bot, ← LinearMap.ker_eq_bot,
+    ker_mulVecLin_eq_bot_iff, ker_mulVecLin_eq_bot_iff]
+  constructor
+  · intro h
+    refine ⟨fun m hm ↦ ?_, fun u hu hFu ↦ ?_⟩
+    · simpa using congrArg (· ∘ Sum.inr) (h (Sum.elim 0 m)
+        ((hK.fromBlocks_mulVec_eq_zero_iff F 0 m).2 ⟨mulVec_zero _, hm, mulVec_zero _⟩))
+    · simpa using congrArg (· ∘ Sum.inl) (h (Sum.elim u 0)
+        ((hK.fromBlocks_mulVec_eq_zero_iff F u 0).2 ⟨hu, mulVec_zero _, hFu⟩))
+  · rintro ⟨hF, hker⟩ v hv
+    rw [← Sum.elim_comp_inl_inr v] at hv ⊢
+    obtain ⟨hu, hm, hr⟩ := (hK.fromBlocks_mulVec_eq_zero_iff F _ _).1 hv
+    rw [hker _ hu hr, hF _ hm, Sum.elim_zero_zero]
+
 /-- **Solvability of the bordered system**: for a real positive semidefinite matrix `K`, the
 system `K w + F μ = k`, `Fᵀ w = f₀` has a solution whenever `k` is in the range of `K` and `f₀`
 in the range of `Fᵀ`, whatever the ranks of `K` and `F`. -/
@@ -141,5 +170,13 @@ theorem exists_mulVec_add_mulVec_eq_and_transpose_mulVec_eq (hK : K.PosSemidef)
   exact ⟨y ∘ Sum.inl, y ∘ Sum.inr, hy⟩
 
 end PosSemidef
+
+/-- The bordered matrix `[[K, F], [Fᵀ, 0]]` is nonsingular for a real positive definite matrix
+`K` and a matrix `F` of full column rank. -/
+theorem PosDef.det_borderedMatrix_ne_zero [DecidableEq ι] [DecidableEq κ] {K : Matrix ι ι ℝ}
+    (hK : K.PosDef) {F : Matrix ι κ ℝ} (hF : Function.Injective F.mulVec) :
+    (fromBlocks K F Fᵀ 0).det ≠ 0 :=
+  (hK.posSemidef.det_borderedMatrix_ne_zero_iff F).2
+    ⟨hF, fun _ hv _ ↦ hK.mulVec_injective (hv.trans (mulVec_zero _).symm)⟩
 
 end Matrix
