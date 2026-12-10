@@ -24,15 +24,19 @@ in every other dimension; a cube of positive half-side is then the whole space
 A cube of half-side `r` contains the open ball of radius `r` about its centre
 (`OrthonormalBasis.ball_subset_cube`) and lies in the concentric closed ball of radius `√d r`,
 where `d` is the dimension (`OrthonormalBasis.cube_subset_closedBall`). In positive dimension it
-even lies in the open ball of radius `√d r` (`OrthonormalBasis.cube_subset_ball`). A cube
-containing `x` lies in the cube with the same orientation and twice the half-side centred at `x`
-(`OrthonormalBasis.cube_subset_cube_two_mul`).
+even lies in the open ball of radius `√d r` (`OrthonormalBasis.cube_subset_ball`). So a cube is
+bounded, of diameter at most `2 √d r` (`OrthonormalBasis.diam_cube_le`), and, being convex
+(`OrthonormalBasis.convex_cube`), it is star-shaped with respect to every point of its inscribed
+ball. A cube containing `x` lies in the cube with the same orientation and twice the half-side
+centred at `x` (`OrthonormalBasis.cube_subset_cube_two_mul`).
 
 ## Main declarations
 
 * `OrthonormalBasis.cube`: the open cube with edges parallel to `b`, with `mem_cube`.
 * `OrthonormalBasis.ball_subset_cube`, `OrthonormalBasis.cube_subset_closedBall`,
   `OrthonormalBasis.cube_subset_ball`: the inscribed and circumscribed balls.
+* `OrthonormalBasis.convex_cube`, `OrthonormalBasis.isBounded_cube`,
+  `OrthonormalBasis.diam_cube_le`: convexity, boundedness and the diameter bound.
 * `OrthonormalBasis.cube_subset_cube_two_mul`: recentring a cube at one of its points.
 * `OrthonormalBasis.cube_zero_eq_smul`: a cube centred at the origin is a dilation of the cube of
   half-side one.
@@ -114,6 +118,36 @@ theorem cube_subset_ball [Nontrivial E] (c : E) (r : ℝ) :
     _ < √(Fintype.card ι) * r := by
       rw [← hi]
       exact mul_lt_mul_of_pos_left ((Real.norm_eq_abs _).trans_lt (hz.2 i)) hd
+
+/-- A cube is bounded. -/
+theorem isBounded_cube (c : E) (r : ℝ) : Bornology.IsBounded (b.cube c r) :=
+  isBounded_closedBall.subset (b.cube_subset_closedBall c r)
+
+/-- A cube of half-side `r ≥ 0` has diameter at most `2 √d r`, where `d` is the dimension. -/
+theorem diam_cube_le (c : E) (hr : 0 ≤ r) : diam (b.cube c r) ≤ 2 * √(finrank ℝ E) * r :=
+  (diam_mono (b.cube_subset_closedBall c r) isBounded_closedBall).trans <|
+    (diam_closedBall (by positivity)).trans_eq (by ring)
+
+/-- A cube is convex. -/
+theorem convex_cube (c : E) (r : ℝ) : Convex ℝ (b.cube c r) := by
+  intro x hx y hy s t hs ht hst
+  refine ⟨hx.1, fun i => ?_⟩
+  have hxy : s • x + t • y - c = s • (x - c) + t • (y - c) := by
+    rw [smul_sub, smul_sub, sub_add_sub_comm, ← add_smul, hst, one_smul]
+  rw [hxy, inner_add_right, real_inner_smul_right, real_inner_smul_right]
+  have hx' := hx.2 i
+  have hy' := hy.2 i
+  calc |s * ⟪b i, x - c⟫ + t * ⟪b i, y - c⟫|
+        ≤ s * |⟪b i, x - c⟫| + t * |⟪b i, y - c⟫| := by
+          refine (abs_add_le _ _).trans_eq ?_
+          rw [abs_mul, abs_mul, abs_of_nonneg hs, abs_of_nonneg ht]
+    _ < r := by
+      rcases hs.eq_or_lt with rfl | hs'
+      · rw [zero_add] at hst
+        rw [hst]
+        linarith
+      · have hr : s * r + t * r = r := by rw [← add_mul, hst, one_mul]
+        linarith [mul_lt_mul_of_pos_left hx' hs', mul_le_mul_of_nonneg_left hy'.le ht]
 
 /-- A cube containing `x` lies in the cube with the same orientation and twice the half-side
 centred at `x`. -/
