@@ -51,6 +51,13 @@ factors of `2`, such as the time conversion `T = 2t`, which this file makes expl
   (`TauCeti.MorseChart.normalizedCoord_coord_symm_linearFlow`). Near a critical point, in normalized
   coordinates, every integral curve of the negative gradient runs along the linear flow
   (`TauCeti.MorseChart.IsNormalizedEuclidean.normalizedChart_eq_normalizedLinearFlow`).
+* The rates `±2` fix the length of the gradient: `‖grad f‖ = 2 ‖ψ‖` in normalized coordinates `ψ`
+  (`TauCeti.MorseChart.IsNormalizedEuclidean.norm_mgradient`), so `4 |f - f x| ≤ ‖grad f‖²` near
+  the critical point
+  (`TauCeti.MorseChart.IsNormalizedEuclidean.four_mul_abs_sub_le_norm_mgradient_sq`). A metric
+  violating this bound at points arbitrarily close to the critical point, such as twice a metric
+  that is Euclidean in normalized coordinates, is Euclidean in the normalized coordinates of no
+  Morse chart.
 * Such metrics exist: a smooth function whose critical points in a compact set are nondegenerate
   has Morse charts at them, with sources of pairwise disjoint closures, and a smooth metric which
   is the Euclidean metric of the normalized coordinates on each whole source, in particular on
@@ -72,6 +79,9 @@ factors of `2`, such as the time conversion `T = 2t`, which this file makes expl
   time `2t` is the normalized linear flow at time `t`.
 * `TauCeti.MorseChart.IsNormalizedEuclidean.normalizedChart_eq_normalizedLinearFlow`: integral
   curves of the negative gradient follow the normalized linear flow in a normalized chart.
+* `TauCeti.MorseChart.IsNormalizedEuclidean.norm_mgradient`,
+  `TauCeti.MorseChart.IsNormalizedEuclidean.four_mul_abs_sub_le_norm_mgradient_sq`: the length of
+  the gradient in normalized coordinates, and the resulting bound on the values of `f`.
 * `IsCompact.exists_contMDiffRiemannianMetric_isNormalizedEuclidean`: such metrics exist near the
   critical points in a compact set.
 
@@ -249,6 +259,27 @@ theorem IsNormalizedEuclidean.normalizedCoord_mfderiv_neg_mgradient
   rw [hφ.neg_mgradient_eq_two_smul_field hy]
   exact (congrArg (fun b ↦ φ.normalizedCoord b i) (map_smul _ _ _)).trans
     (key _ (φ.coord_mfderiv_field hy))
+
+/-- **In normalized Euclidean coordinates the gradient is twice as long as the point**:
+`‖grad f y‖ = 2 ‖ψ y‖` on the source of the chart, for the normalized coordinates `ψ`. -/
+theorem IsNormalizedEuclidean.norm_mgradient (hφ : φ.IsNormalizedEuclidean) {y : M}
+    (hy : y ∈ φ.toChart.source) :
+    ‖mgradient 𝓘(ℝ, E) f y‖ = 2 * ‖φ.normalizedChart y‖ := by
+  refine (sq_eq_sq₀ (norm_nonneg _) (by positivity)).1 ?_
+  rw [← norm_neg, ← real_inner_self_eq_norm_sq, hφ.inner_eq hy, real_inner_self_eq_norm_sq,
+    EuclideanSpace.real_norm_sq_eq, mul_pow, EuclideanSpace.real_norm_sq_eq, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [hφ.normalizedCoord_mfderiv_neg_mgradient hy i]
+  split_ifs <;> ring
+
+/-- **The gradient bounds the value** in normalized Euclidean coordinates:
+`4 |f y - f x| ≤ ‖grad f y‖²` on the source of the chart. For twice the metric `‖grad f‖²` is
+halved, and the bound fails at every point other than `x` on the coordinate axes of the chart. -/
+theorem IsNormalizedEuclidean.four_mul_abs_sub_le_norm_mgradient_sq
+    (hφ : φ.IsNormalizedEuclidean) {y : M} (hy : y ∈ φ.toChart.source) :
+    4 * |f y - f x| ≤ ‖mgradient 𝓘(ℝ, E) f y‖ ^ 2 := by
+  rw [hφ.norm_mgradient hy, mul_pow]
+  linarith [φ.abs_sub_le_norm_normalizedChart_sq hy]
 
 end NormalizedCoord
 

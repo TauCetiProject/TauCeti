@@ -49,6 +49,8 @@ coprime only to `1`.
 * `Nat.neZero_lcm`: `NeZero (lcm m n)` for nonzero `m` and `n`.
 * `Nat.div_gcd_mul_div_lcm`: `d / gcd (m, d) * (n / lcm (m, d)) = n / m` for divisors `m` and
   `d` of `n`.
+* `Nat.Coprime.pos_right_of_ne_one`: the second of two coprime naturals is positive if the first
+  differs from one.
 * `Nat.Coprime.ne_zero`: a coprime pair `p : Fin 2 → ℕ` is not zero.
 * `Nat.Coprime.eq_one_of_exists_eq_zero`: coprime products and a zero entry in one family force the
   other family to be `1`.
@@ -67,6 +69,11 @@ coprime only to `1`.
 public section
 
 namespace Nat
+
+/-- The only natural number coprime to zero is one. Thus if the first of a coprime pair
+differs from one, the second is positive. -/
+theorem Coprime.pos_right_of_ne_one {m n : ℕ} (h : m.Coprime n) (hm : m ≠ 1) : 0 < n :=
+  Nat.pos_of_ne_zero fun hn ↦ hm ((Nat.coprime_zero_right m).mp (hn ▸ h))
 
 /-- The least common multiple of two nonzero natural numbers is nonzero. -/
 instance neZero_lcm (m n : ℕ) [NeZero m] [NeZero n] : NeZero (lcm m n) :=

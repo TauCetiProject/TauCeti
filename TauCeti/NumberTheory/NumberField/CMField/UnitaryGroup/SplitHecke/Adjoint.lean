@@ -91,17 +91,9 @@ theorem splitHeckeOperator_adjoint {W' Z : Type*} [AddCommMonoid W'] [Module A W
   set η := minusculeDiag π n j
   have hf := K.isHeckeFunction_indicator_doubleCoset (A := A) η
   have hfi := K.isHeckeFunction_indicator_doubleCoset (A := A) η⁻¹
-  have hdual : (fun g ↦ σ ((DoubleCoset.doubleCoset η K K).indicator
-      (1 : GL (Fin n) (w.adicCompletion E) → A) g⁻¹)) =
-      (DoubleCoset.doubleCoset η⁻¹ K K).indicator 1 := by
-    classical
-    funext g
-    simp only [Set.indicator_apply, Pi.one_apply,
-      ← DoubleCoset.inv_mem_doubleCoset_inv_iff (g := η) (x := g⁻¹), inv_inv, apply_ite,
-      map_zero, map_one]
-    split <;> simp_all
   rw [heckeOperator_apply_eq_heckeOp _ hf.finite_support,
-    heckeOperator_apply_eq_heckeOp _ hfi.finite_support, ← hdual]
+    heckeOperator_apply_eq_heckeOp _ hfi.finite_support,
+    ← DoubleCoset.indicator_doubleCoset_inv_map K K η σ (map_zero σ) (map_one σ)]
   exact hf.heckeOp_adjoint_integralGL O B
     (fun k hk ↦ ((mem_splitSphericalVectors_iff hw).mp hv) _
       ((ofSplitPlace_mem_sphericalSubgroup_iff hw).2 hk))

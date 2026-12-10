@@ -21,6 +21,8 @@ leaves components heterogeneously equal.
 ## Main results
 
 * `Cat.Hom₂.isIso_of_isIso_app`: componentwise invertibility of a 2-morphism implies invertibility.
+* `NatTrans.toCatHom₂_whiskerLeft` and `NatTrans.toCatHom₂_whiskerRight`: converting functor
+  whiskering of natural transformations to bicategory whiskering in `Cat`.
 * `Cat.associator_hom`, `Cat.associator_inv`, `Cat.leftUnitor_hom`, `Cat.leftUnitor_inv`,
   `Cat.rightUnitor_hom`, and `Cat.rightUnitor_inv`: the associator and the left and right
   unitors of functors are identities.
@@ -79,6 +81,24 @@ lemma Hom₂.isIso_of_isIso_app {C D : Cat.{v, w}} {F G : C ⟶ D} (α : F ⟶ G
     simp
   · apply Hom₂.ext
     simp
+
+/-- Left whiskering a natural transformation corresponds under `toCatHom₂` to left whiskering
+in `Cat`. -/
+@[simp]
+lemma _root_.CategoryTheory.NatTrans.toCatHom₂_whiskerLeft
+    {C D E : Type w} [Category.{v} C] [Category.{v} D] [Category.{v} E]
+    (F : C ⥤ D) {G H : D ⥤ E} (τ : G ⟶ H) :
+    (Functor.whiskerLeft F τ).toCatHom₂ = F.toCatHom ◁ τ.toCatHom₂ :=
+  Hom₂.ext (by simp)
+
+/-- Right whiskering a natural transformation corresponds under `toCatHom₂` to right whiskering
+in `Cat`. -/
+@[simp]
+lemma _root_.CategoryTheory.NatTrans.toCatHom₂_whiskerRight
+    {C D E : Type w} [Category.{v} C] [Category.{v} D] [Category.{v} E]
+    {F G : C ⥤ D} (τ : F ⟶ G) (H : D ⥤ E) :
+    (Functor.whiskerRight τ H).toCatHom₂ = τ.toCatHom₂ ▷ H.toCatHom :=
+  Hom₂.ext (by simp)
 
 /-- The associator of three composable functors in `Cat` is the identity. -/
 @[simp]
