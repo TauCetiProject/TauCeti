@@ -26,10 +26,10 @@ function symbols and variables, and applies Kruskal's tree theorem.
 
 ## Main statements
 
-* `FirstOrder.Language.Term.eq_or_rel_of_embeds_toPlaneTree`: if the tree of `s` embeds into the
+* `TauCeti.eq_or_rel_of_embeds_toPlaneTree`: if the tree of `s` embeds into the
   tree of `t`, then `s = t` or `s` lies below `t` in every transitive monotone relation with the
   subterm property.
-* `FirstOrder.Language.wellFounded_of_isSimplification`: Dershowitz's theorem.
+* `TauCeti.wellFounded_of_isSimplification`: Dershowitz's theorem.
 
 ## References
 
@@ -42,13 +42,11 @@ function symbols and variables, and applies Kruskal's tree theorem.
 
 public section
 
-namespace FirstOrder.Language
+namespace FirstOrder.Language.Term
 
-open TauCeti Term
+open TauCeti
 
-variable {L : Language} {α : Type*} {r : L.Term α → L.Term α → Prop}
-
-namespace Term
+variable {L : Language} {α : Type*}
 
 /-- A term as a plane tree: a variable `x` is the leaf labelled `x`, and `func f ts` is the node
 labelled by the symbol `f` with the trees of the arguments `ts 0, ..., ts (n - 1)` as children, in
@@ -65,6 +63,14 @@ theorem toPlaneTree_var (x : α) : (var x : L.Term α).toPlaneTree = .node (.inr
 theorem toPlaneTree_func {n : ℕ} (f : L.Functions n) (ts : Fin n → L.Term α) :
     (func f ts).toPlaneTree = .node (.inl ⟨n, f⟩) (List.ofFn fun i => (ts i).toPlaneTree) := by
   rw [toPlaneTree]
+
+end FirstOrder.Language.Term
+
+namespace TauCeti
+
+open FirstOrder Language Term
+
+variable {L : Language} {α : Type*} {r : L.Term α → L.Term α → Prop}
 
 /-- If the tree of `s` embeds into the tree of `t` with equal labels, then `s = t` or `s` lies below
 `t` in every transitive monotone relation with the subterm property. -/
@@ -101,8 +107,6 @@ theorem eq_or_rel_of_embeds_toPlaneTree [IsTrans (L.Term α) r] (hmono : IsMonot
         subst hut
         exact hmono.func_eq_or_rel _ fun i => ih i (hus i)
 
-end Term
-
 /-- **Dershowitz's theorem.** Over finitely many function symbols and finitely many variables, a
 strict order on terms that is monotone and has the subterm property is well-founded. -/
 theorem wellFounded_of_isSimplification [Finite (Σ n, L.Functions n)] [Finite α]
@@ -113,9 +117,9 @@ theorem wellFounded_of_isSimplification [Finite (Σ n, L.Functions n)] [Finite �
   refine wellFounded_iff_isEmpty_descending_chain.2 ⟨fun ⟨t, ht⟩ => ?_⟩
   obtain ⟨i, j, hij, he⟩ := hwqo fun k => (t k).toPlaneTree
   have hji : r (t j) (t i) := Nat.rel_of_forall_rel_succ_of_lt (Function.swap r) (f := t) ht hij
-  rcases Term.eq_or_rel_of_embeds_toPlaneTree hmono hsub he with hij' | hr
+  rcases eq_or_rel_of_embeds_toPlaneTree hmono hsub he with hij' | hr
   · rw [hij'] at hji
     exact irrefl_of r _ hji
   · exact irrefl_of r _ (_root_.trans hr hji)
 
-end FirstOrder.Language
+end TauCeti

@@ -24,28 +24,28 @@ well-founded, monotone and stable strict order.
 
 ## Main definitions
 
-* `FirstOrder.Language.IsMonotoneTermRel`: monotone relations on terms.
-* `FirstOrder.Language.HasSubtermProperty`: relations with the subterm property.
-* `FirstOrder.Language.IsStableTermRel`: relations preserved by substitution.
-* `FirstOrder.Language.Rewrites`: the one-step rewrite relation of a set of rules.
+* `TauCeti.IsMonotoneTermRel`: monotone relations on terms.
+* `TauCeti.HasSubtermProperty`: relations with the subterm property.
+* `TauCeti.IsStableTermRel`: relations preserved by substitution.
+* `TauCeti.Rewrites`: the one-step rewrite relation of a set of rules.
 
 ## Main statements
 
-* `FirstOrder.Language.IsMonotoneTermRel.func_eq_or_rel`: in a transitive monotone relation, a
+* `TauCeti.IsMonotoneTermRel.func_eq_or_rel`: in a transitive monotone relation, a
   term whose arguments are equal to or below the arguments of a second term with the same head
   symbol is equal to or below the second term.
-* `FirstOrder.Language.IsMonotoneTermRel.transGen`,
-  `FirstOrder.Language.IsStableTermRel.transGen`: the transitive closure of a monotone or a
+* `TauCeti.IsMonotoneTermRel.transGen`,
+  `TauCeti.IsStableTermRel.transGen`: the transitive closure of a monotone or a
   stable relation is monotone or stable.
-* `FirstOrder.Language.isMonotoneTermRel_flip_rewrites`,
-  `FirstOrder.Language.isStableTermRel_flip_rewrites`: rewriting is monotone and stable.
-* `FirstOrder.Language.Rewrites.varFinset_subset`,
-  `FirstOrder.Language.Rewrites.functionsIn_subset`:
+* `TauCeti.isMonotoneTermRel_flip_rewrites`,
+  `TauCeti.isStableTermRel_flip_rewrites`: rewriting is monotone and stable.
+* `TauCeti.Rewrites.varFinset_subset`,
+  `TauCeti.Rewrites.functionsIn_subset`:
   when the right side of each rule has no variable outside its left side, a rewrite step creates
   no variable, and its result has only function symbols of the rewritten term or of a rule.
-* `FirstOrder.Language.Rewrites.rel`: a rewrite step decreases in every monotone and stable
+* `TauCeti.Rewrites.rel`: a rewrite step decreases in every monotone and stable
   relation in which the rules decrease.
-* `FirstOrder.Language.wellFounded_rewrites_iff`: a set of rules terminates if and only if its
+* `TauCeti.wellFounded_rewrites_iff`: a set of rules terminates if and only if its
   rules decrease in some well-founded, monotone and stable strict order.
 
 ## References
@@ -59,9 +59,9 @@ well-founded, monotone and stable strict order.
 
 public section
 
-namespace FirstOrder.Language
+namespace TauCeti
 
-open Relation Term
+open FirstOrder Language Relation Term
 
 variable {L : Language} {α : Type*}
 
@@ -237,4 +237,4 @@ theorem wellFounded_rewrites_iff (R : L.Term α → L.Term α → Prop) :
   · rintro ⟨r, -, hwf, hmono, hstab, hR⟩
     exact Subrelation.wf (fun h => h.rel hmono hstab hR) hwf
 
-end FirstOrder.Language
+end TauCeti
