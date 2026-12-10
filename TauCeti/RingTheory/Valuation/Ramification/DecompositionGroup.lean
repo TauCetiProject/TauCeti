@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Ring.GeomSum
 public import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.RingTheory.Valuation.FrobeniusElement
 
 /-!
 # Decomposition groups, inertia groups and Frobenius elements at a place of a fixed closure
@@ -33,7 +34,10 @@ subgroup of it
 (`ValuationSubring.normal_inertiaGroup_subgroupOf_decompositionGroup`), and both
 groups conjugate under translation of the place
 (`ValuationSubring.decompositionGroup_smul`,
-`ValuationSubring.inertiaGroup_smul`).
+`ValuationSubring.inertiaGroup_smul`). A Frobenius element for `q` raises every `N`-th root of
+unity to its `q`-th power when `N` is a unit at `A`
+(`ValuationSubring.IsFrob.smul_eq_pow_of_pow_eq_one`), so inertia fixes these roots of unity
+(`ValuationSubring.smul_eq_of_mem_inertiaGroup_of_pow_eq_one`).
 
 Mathlib's `ValuationSubring.decompositionSubgroup` and `ValuationSubring.inertiaSubgroup`
 are stated only for the automorphism group `L ≃ₐ[K] L` of a single field extension; the
@@ -285,5 +289,21 @@ theorem inertiaGroup_smul (g : Γ) :
     rw [mem_inertiaGroup_iff] at hτ
     rw [hσ]
     exact ValuationSubring.IsFrob.conj Γ A hτ g
+
+
+/-- **A Frobenius element on roots of unity.** If `σ` is a Frobenius element for `q` at `A` and
+`N` is a unit at `A` (`v N = 1`), then `σ • ζ = ζ ^ q` for every `N`-th root of unity `ζ`. -/
+theorem IsFrob.smul_eq_pow_of_pow_eq_one {q : ℕ} {σ : Γ} (h : A.IsFrob Γ q σ) {N : ℕ}
+    (hN : A.valuation N = 1) {ζ : Ω} (hζ : ζ ^ N = 1) : σ • ζ = ζ ^ q := by
+  simpa using A.valuation.eq_pow_of_sub_pow_lt_one
+    (σ := MulSemiringAction.toRingEquiv Γ Ω σ) hN hζ fun x hx ↦ by
+      simpa only [MulSemiringAction.toRingEquiv_apply_apply] using
+        IsFrob.valuation_smul_sub_pow_lt_one Γ A h x hx
+
+/-- **Inertia fixes roots of unity of order prime to the residue characteristic.** An element of
+the inertia group of `A` fixes every `N`-th root of unity, if `v N = 1`. -/
+theorem smul_eq_of_mem_inertiaGroup_of_pow_eq_one {σ : Γ} (h : σ ∈ A.inertiaGroup Γ) {N : ℕ}
+    (hN : A.valuation N = 1) {ζ : Ω} (hζ : ζ ^ N = 1) : σ • ζ = ζ := by
+  simpa using IsFrob.smul_eq_pow_of_pow_eq_one Γ A ((A.mem_inertiaGroup_iff Γ).1 h) hN hζ
 
 end ValuationSubring
