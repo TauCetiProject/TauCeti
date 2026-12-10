@@ -18,7 +18,8 @@ import TauCeti.RingTheory.Finite.ArtinSchreier
 Let `k` be a finite field of characteristic two, viewed as an algebra over `ZMod 2`. The binary
 form `[1, c]`, that is `x ^ 2 + x * y + c * y ^ 2`, is isotropic exactly when `c = t ^ 2 + t` for
 some `t : k`, and over a finite field these `c` are the elements of absolute trace zero. For
-`a ≠ 0` the plane `[a, b]` is a unit multiple of `[1, a * b]`, and for `a = 0` it is isotropic.
+`a ≠ 0` the plane `[a, b]` is isometric to the scalar multiple `a • [1, a * b]`, and for `a = 0`
+it is isotropic.
 
 ## Main statements
 
