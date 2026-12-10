@@ -39,6 +39,7 @@ equivalently `Λ(θ) = Im Li₂(e^{2iθ}) / 2`, which is how the series is prove
 * `TauCeti.Polylog.lobachevsky_neg`, `TauCeti.Polylog.lobachevsky_periodic`,
   `TauCeti.Polylog.lobachevsky_pi_sub` and `TauCeti.Polylog.lobachevsky_two_mul`: oddness,
   `π`-periodicity, reflection and duplication.
+* `TauCeti.Polylog.lobachevsky_arg_inv`: `Λ(arg w⁻¹) = -Λ(arg w)` for every complex `w`.
 * `TauCeti.Polylog.hasDerivAt_lobachevsky`: the derivative away from the multiples of `π`.
 * `TauCeti.Polylog.lobachevsky_eq_im_polylog_two`: `Λ(θ) = Im Li₂(e^{2iθ}) / 2`.
 * `TauCeti.Polylog.hasSum_lobachevsky` and `TauCeti.Polylog.tendstoUniformly_lobachevsky`:
@@ -135,6 +136,13 @@ theorem lobachevsky_periodic : Function.Periodic lobachevsky π := by
 /-- The reflection formula `Λ(π - θ) = -Λ(θ)`. -/
 theorem lobachevsky_pi_sub (θ : ℝ) : lobachevsky (π - θ) = -lobachevsky θ := by
   rw [sub_eq_neg_add, lobachevsky_periodic, lobachevsky_neg]
+
+/-- Lobachevsky's function at the argument of an inverse: `Λ(arg w⁻¹) = -Λ(arg w)`. On the
+negative real axis `arg w⁻¹ = arg w = π`, where `Λ` vanishes. -/
+@[simp] theorem lobachevsky_arg_inv (w : ℂ) :
+    lobachevsky (Complex.arg w⁻¹) = -lobachevsky (Complex.arg w) := by
+  rw [Complex.arg_inv]
+  split_ifs with h <;> simp [h]
 
 /-- Away from the zeros of `sin (2t)`, `log (2 sin 2t) = log (2 sin t) + log (2 sin (t + π/2))`;
 this holds off a discrete set, which is enough to integrate it. -/

@@ -77,11 +77,8 @@ theorem splitHeckeOperator_apply_of_det_character
       (mem_splitSphericalVectors_iff hw).mp hsph _ hk]
   rw [splitHeckeOperator_apply_eq_finsum hw hϖ hπ j hsph]
   simp only [hterm, finsum_const]
-  have hcard : Nat.card (IsLocalRing.ResidueField R) = Nat.card (𝓞 E ⧸ w.asIdeal) :=
-    Nat.card_congr (w.residueFieldEquivAdicCompletionIntegers (K := E)).symm.toEquiv
-  have hdeg := degree_minusculeCoset (n := n) hϖ hπ hj
-  rw [minusculeCoset_def, HeckeCoset.degree_mk, Subgroup.relIndex, hcard] at hdeg
-  rw [← Subgroup.index, hdeg, ← Nat.cast_smul_eq_nsmul A, smul_smul, mul_comm (χ π ^ j)]
+  rw [natCard_quotient_conjAct_minusculeDiag hϖ hπ hj, ← Nat.cast_smul_eq_nsmul A, smul_smul,
+    mul_comm (χ π ^ j)]
   congr 2
   exact map_gaussianBinomial (Nat.castRingHom A) _ _ _
 
