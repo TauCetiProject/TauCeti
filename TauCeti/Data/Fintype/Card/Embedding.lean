@@ -16,6 +16,7 @@ import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Logic.Equiv.Fintype
 import Mathlib.Logic.Equiv.Embedding
+import Mathlib.Logic.Equiv.Fin.Basic
 
 /-! # Counting embeddings
 
@@ -31,7 +32,11 @@ pairwise disjoint family, injectivity only constrains indices sharing a cell, so
 over the cells: a cell `A` hosting `m` indices contributes the falling factorial
 `(#A).descFactorial m`, and an unused cell contributes one. In particular, distinct cells
 contribute just their sizes, and in general the count is at most the product of the sizes of the
-cells.
+cells. The same count holds for cells indexed by a type `κ`, pairwise disjoint as a family, with
+the indices assigned to the cells by a map `c : ι → κ`.
+
+Summing over the injective `(n + 1)`-tuples, one can sum over the injective `n`-tuples and a last
+entry outside their range.
 
 Finally, we bound the embeddings with prescribed values on part of the domain. An embedding
 `f : β ↪ V` with `f ∘ e = x` along an embedding `e : α ↪ β` is determined by its values off the
@@ -49,6 +54,10 @@ embeddings sending some increasing `m`-tuple into a prescribed set `T` of `m`-tu
   cells are the families of embeddings, one for each cell, of the indices assigned to that cell.
 * `Nat.card_embedding_mem_eq_prod_descFactorial`: the count over a pairwise disjoint family
   of cells is the product of falling factorials of the cell sizes at the occurrence counts.
+* `Nat.card_embedding_mem_comp_eq_prod_descFactorial`: the same count for a pairwise disjoint
+  family of cells `t : κ → Finset V` and an assignment `c : ι → κ`.
+* `Fintype.prod_embedding_finSucc`, `Fintype.sum_embedding_finSucc`: a product or sum over the
+  injective `(n + 1)`-tuples is one over the injective `n`-tuples and a new last entry.
 * `Nat.card_embedding_mem_eq_prod_of_injective`: for distinct disjoint cells, the count is the
   product of the cell sizes.
 * `Nat.card_embedding_mem_le_prod`: the count never exceeds the product of the cell sizes.
@@ -90,6 +99,28 @@ theorem card_subtype_apply_eq_apply {α β : Type*} [Fintype α] [Fintype β] {i
   classical
   rw [card_congr (Equiv.subtypeApplyEqApplyEquivFun hij), card_fun, card_subtype_compl]
   simp
+
+/-- **Summing over injective tuples by their last entry.** An injective `(n + 1)`-tuple is an
+injective `n`-tuple `σ` with a last entry outside the range of `σ` appended by `Fin.snoc`. -/
+@[to_additive /-- **Summing over injective tuples by their last entry.** An injective
+`(n + 1)`-tuple is an injective `n`-tuple `σ` with a last entry outside the range of `σ` appended
+by `Fin.snoc`. -/]
+theorem prod_embedding_finSucc {ι M : Type*} [Fintype ι] [DecidableEq ι] [CommMonoid M] (n : ℕ)
+    (f : (Fin (n + 1) → ι) → M) :
+    ∏ τ : Fin (n + 1) ↪ ι, f τ =
+      ∏ σ : Fin n ↪ ι, ∏ i ∈ ({i | i ∉ Set.range σ} : Finset ι), f (Fin.snoc σ i) := by
+  -- `τ` corresponds to its restriction along `Fin.castSucc` and its value at `Fin.last n`
+  let e : (Fin (n + 1) ↪ ι) ≃ Σ σ : Fin n ↪ ι, {i // i ∉ Set.range σ} :=
+    ((finSuccEquivLast (n := n)).embeddingCongr (Equiv.refl ι)).trans
+      (Function.Embedding.optionEmbeddingEquiv (Fin n) ι)
+  have he (p : Σ σ : Fin n ↪ ι, {i // i ∉ Set.range σ}) :
+      (e.symm p : Fin (n + 1) → ι) = Fin.snoc p.1 p.2.val := by
+    ext j
+    induction j using Fin.lastCases <;> simp [e]
+  rw [← e.symm.prod_comp, prod_sigma]
+  refine Finset.prod_congr rfl fun σ _ ↦ ?_
+  simp only [he]
+  exact (Finset.prod_subtype _ (fun i ↦ by simp) fun i ↦ f (Fin.snoc σ i)).symm
 
 end Fintype
 
@@ -165,6 +196,47 @@ theorem card_embedding_mem_eq_prod_descFactorial [Finite ι] (c : ι → Finset 
     Fintype.card_pi, ← prod_coe_sort s]
   refine Finset.prod_congr rfl fun A _ ↦ ?_
   rw [Fintype.card_embedding_eq, Fintype.card_coe, occCount_def, Nat.card_eq_fintype_card]
+
+/-- **Embeddings into indexed disjoint cells.** For a pairwise disjoint family of cells `t j`
+indexed by `κ` and an assignment `c` of the indices to the cells, the embeddings `f : ι ↪ V` with
+`f i ∈ t (c i)` for all `i` are counted cell by cell: the cell `t j` contributes the falling
+factorial of its size at the number of indices assigned to `j`. Several indices `j` may carry the
+same empty cell. -/
+theorem card_embedding_mem_comp_eq_prod_descFactorial [Finite ι] {κ : Type*} [Fintype κ]
+    (t : κ → Finset V) (ht : Pairwise (Disjoint on t)) (c : ι → κ) :
+    Nat.card {f : ι ↪ V // ∀ i, f i ∈ t (c i)} = ∏ j, (#(t j)).descFactorial (occCount c j) := by
+  classical
+  have := Fintype.ofFinite ι
+  have hdisj : ((univ.image t : Finset (Finset V)) : Set (Finset V)).PairwiseDisjoint id := by
+    rintro _ hA _ hB hAB
+    obtain ⟨j, -, rfl⟩ := mem_image.1 hA
+    obtain ⟨j', -, rfl⟩ := mem_image.1 hB
+    exact ht fun h ↦ hAB (h ▸ rfl)
+  -- two indices with equal nonempty cells are equal
+  have heq {j j' : κ} (hj : (t j).Nonempty) (h : t j' = t j) : j' = j := by
+    by_contra hne
+    have hd : Disjoint (t j') (t j) := ht hne
+    rw [h] at hd
+    exact hj.ne_empty (disjoint_self_iff_empty _ |>.1 hd)
+  refine (card_embedding_mem_eq_prod_descFactorial (t ∘ c)
+    (fun i ↦ mem_image_of_mem t (mem_univ _)) hdisj).trans (prod_image' _ fun j _ ↦ ?_)
+  rcases (t j).eq_empty_or_nonempty with hj | hj
+  · -- the empty cells: both sides are `1` exactly when no index is assigned to them
+    have hzero (k : ℕ) : (0 : ℕ).descFactorial k = if k = 0 then 1 else 0 := by
+      cases k <;> simp
+    rw [prod_congr rfl fun j' hj' ↦ by rw [(mem_filter.1 hj').2, hj], hj, card_empty, hzero]
+    simp only [hzero, prod_ite_zero, prod_const_one]
+    refine if_congr ?_ rfl rfl
+    rw [← not_iff_not]
+    simp only [← Nat.pos_iff_ne_zero, occCount_pos, mem_filter, mem_univ, true_and, not_forall,
+      Function.comp_apply, exists_prop]
+    exact ⟨fun ⟨i, hi⟩ ↦ ⟨c i, hi, i, rfl⟩, fun ⟨_, hj', i, hi⟩ ↦ ⟨i, hi ▸ hj'⟩⟩
+  · have hfib : ({j' | t j' = t j} : Finset κ) = {j} := by
+      ext j'
+      simpa using ⟨heq hj, fun h ↦ h ▸ rfl⟩
+    rw [hfib, prod_singleton, occCount_def, occCount_def]
+    exact congrArg _ (Nat.card_congr (Equiv.subtypeEquivRight fun i ↦
+      ⟨heq hj, fun h ↦ h ▸ rfl⟩))
 
 /-- **Embeddings into distinct disjoint cells.** If the cells `c i` are pairwise distinct members
 of a pairwise disjoint family, the embeddings `f : ι ↪ V` with `f i ∈ c i` for all `i` are counted
