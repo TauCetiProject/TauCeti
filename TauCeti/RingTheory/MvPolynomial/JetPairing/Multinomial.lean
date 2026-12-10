@@ -49,21 +49,29 @@ theorem monomialDiagonalPairing_monomial_left (w : (σ →₀ ℕ) → R) (a : �
   rw [h, map_smul, monomialDiagonalPairing, Module.Basis.constr_basis]
   rfl
 
+/-- Flipping the monomial-diagonal pairing leaves it unchanged. -/
+@[simp]
+theorem monomialDiagonalPairing_flip (w : (σ →₀ ℕ) → R) :
+    (monomialDiagonalPairing w).flip = monomialDiagonalPairing w := by
+  classical
+  apply LinearMap.BilinForm.ext_basis (basisMonomials σ R)
+  intro b d
+  simp only [LinearMap.BilinForm.flip_apply, coe_basisMonomials,
+    monomialDiagonalPairing_monomial_left, one_mul, coeff_monomial]
+  by_cases h : b = d <;> simp [h, eq_comm]
+
+/-- The monomial-diagonal pairing is symmetric on arbitrary polynomials. -/
+theorem monomialDiagonalPairing_comm (w : (σ →₀ ℕ) → R) (P Q : MvPolynomial σ R) :
+    monomialDiagonalPairing w P Q = monomialDiagonalPairing w Q P := by
+  simpa only [LinearMap.BilinForm.flip_apply] using
+    LinearMap.congr_fun₂ (monomialDiagonalPairing_flip w) Q P
+
 /-- A monomial in the second argument tests the weighted coefficient at its exponent. -/
 @[simp]
 theorem monomialDiagonalPairing_monomial_right (w : (σ →₀ ℕ) → R) (P : MvPolynomial σ R)
     (a : σ →₀ ℕ) (c : R) : monomialDiagonalPairing w P (monomial a c) =
       c * (w a * P.coeff a) := by
-  classical
-  have h : (monomialDiagonalPairing w).flip = monomialDiagonalPairing w := by
-    apply LinearMap.BilinForm.ext_basis (basisMonomials σ R)
-    intro b d
-    simp only [LinearMap.BilinForm.flip_apply, coe_basisMonomials,
-      monomialDiagonalPairing_monomial_left, one_mul, coeff_monomial]
-    by_cases h : b = d <;> simp [h, eq_comm]
-  calc
-    _ = (monomialDiagonalPairing w).flip P (monomial a c) := by rw [h]
-    _ = _ := monomialDiagonalPairing_monomial_left w a c P
+  rw [monomialDiagonalPairing_comm w P, monomialDiagonalPairing_monomial_left]
 
 end MvPolynomial
 
