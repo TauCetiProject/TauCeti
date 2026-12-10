@@ -26,7 +26,7 @@ the linear functional with `L (X ^ n) = ϖ n` for every `n`, where `ϖ n` is the
 
 * `TauCeti.rieszFunctional_bell_X_mul`: `L (X q) = L (q.comp (X + 1))`.
 * `TauCeti.rieszFunctional_bell_descPochhammer_mul`: `L (X^(k↓) q) = L (q.comp (X + k))`.
-* `TauCeti.rieszFunctional_bell_X_pow_prime_pow_mul`: in prime characteristic `p`,
+* `TauCeti.rieszFunctional_bell_X_pow_char_pow_mul`: in prime characteristic `p`,
   `L (X ^ p ^ m q) = L (X q) + m L q`.
 * `TauCeti.bell_add_prime_pow_modEq`: `ϖ (n + p ^ m) ≡ m ϖ n + ϖ (n + 1) (mod p)` for every
   prime `p` and all `m, n`.
@@ -97,11 +97,12 @@ theorem rieszFunctional_bell_X_pow_char_mul (q : R[X]) :
     sub_eq_iff_eq_add] at h
   rw [h, add_mul, one_mul, map_add, add_comm]
 
-/-- In prime characteristic `p`, multiplication by `(X ^ p) ^ n` and by `(X + 1) ^ n` have the
+/-- In prime characteristic `p`, multiplication by `X ^ (p * n)` and by `(X + 1) ^ n` have the
 same image under the Riesz functional of the Bell numbers. -/
-theorem rieszFunctional_bell_X_pow_char_pow_mul (n : ℕ) (q : R[X]) :
-    rieszFunctional (fun k ↦ (Nat.bell k : R)) ((X ^ p) ^ n * q) =
+theorem rieszFunctional_bell_X_pow_char_mul_mul (n : ℕ) (q : R[X]) :
+    rieszFunctional (fun k ↦ (Nat.bell k : R)) (X ^ (p * n) * q) =
       rieszFunctional (fun k ↦ (Nat.bell k : R)) ((X + 1) ^ n * q) := by
+  rw [pow_mul]
   induction n generalizing q with
   | zero => simp
   | succ n ih =>
@@ -110,14 +111,14 @@ theorem rieszFunctional_bell_X_pow_char_pow_mul (n : ℕ) (q : R[X]) :
 
 /-- In prime characteristic `p`, the Riesz functional `L` of the Bell numbers satisfies
 `L (X ^ p ^ m q) = L (X q) + m L q`. -/
-theorem rieszFunctional_bell_X_pow_prime_pow_mul (m : ℕ) (q : R[X]) :
+theorem rieszFunctional_bell_X_pow_char_pow_mul (m : ℕ) (q : R[X]) :
     rieszFunctional (fun k ↦ (Nat.bell k : R)) (X ^ p ^ m * q) =
       rieszFunctional (fun k ↦ (Nat.bell k : R)) (X * q) +
         m * rieszFunctional (fun k ↦ (Nat.bell k : R)) q := by
   induction m with
   | zero => simp
   | succ m ih =>
-    rw [pow_succ' p m, pow_mul, rieszFunctional_bell_X_pow_char_pow_mul p, add_pow_char_pow,
+    rw [pow_succ' p m, rieszFunctional_bell_X_pow_char_mul_mul p, add_pow_char_pow,
       one_pow, add_one_mul, map_add, ih]
     push_cast
     ring
@@ -130,7 +131,7 @@ every prime `p` and all `m, n`. The case `m = 1` is Touchard's congruence
 theorem bell_add_prime_pow_modEq {p : ℕ} (hp : p.Prime) (m n : ℕ) :
     Nat.bell (n + p ^ m) ≡ m * Nat.bell n + Nat.bell (n + 1) [MOD p] := by
   have := Fact.mk hp
-  have h := rieszFunctional_bell_X_pow_prime_pow_mul (R := ZMod p) p m (X ^ n)
+  have h := rieszFunctional_bell_X_pow_char_pow_mul (R := ZMod p) p m (X ^ n)
   rw [← pow_add, ← pow_succ', rieszFunctional_X_pow, rieszFunctional_X_pow, rieszFunctional_X_pow,
     add_comm (p ^ m)] at h
   rw [← ZMod.natCast_eq_natCast_iff, h, Nat.cast_add, Nat.cast_mul, add_comm]
