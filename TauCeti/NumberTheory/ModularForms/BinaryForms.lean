@@ -41,7 +41,8 @@ commutative ring. It pairs the period functionals of cusp forms in the Eichler�
   right action precomposed with the anti-multiplicative adjugate.
 * `TauCeti.linearFormPow R w x y`: the binary form `(xY - yX)ʷ`.
 * `TauCeti.binaryFormDual R w`: the linear map `φ ↦ D φ` from functionals to binary forms.
-* `TauCeti.binaryFormEval R w v`: evaluation of binary forms at a vector `v`, as a functional.
+* `TauCeti.binaryFormEval R w v`: evaluation of binary forms at a vector `v`, as a functional,
+  over any commutative semiring.
 * `TauCeti.binaryFormPairing R w`: the pairing `(φ, ψ) ↦ φ (D ψ)` of functionals.
 
 ## Main results
@@ -76,8 +77,10 @@ commutative ring. It pairs the period functionals of cusp forms in the Eichler�
   `(u₀ v₁ - u₁ v₀)ʷ`.
 * `TauCeti.binaryFormPairing_comp_binaryFormRep`: an integral matrix `M` acting on both
   functionals multiplies their pairing by `(det M)ʷ`, so `SL(2, ℤ)` preserves it.
-* `TauCeti.binaryFormPairing_swap`: the pairing is symmetric for even `w` and alternating for
+* `TauCeti.binaryFormPairing_swap`: the pairing is symmetric for even `w` and antisymmetric for
   odd `w`.
+* `TauCeti.binaryFormPairing_self_of_odd`: for odd `w` every functional pairs to zero with itself,
+  so the pairing is alternating, over every commutative ring.
 * `TauCeti.binaryFormPairing_injective`: the pairing is nondegenerate when the binomial
   coefficients `w choose j` are not zero divisors.
 
@@ -92,6 +95,23 @@ public section
 open Matrix MulOpposite MvPolynomial
 
 namespace TauCeti
+
+section Eval
+
+variable (R : Type*) [CommSemiring R] (w : ℕ)
+
+/-- Evaluation of binary forms of degree `w` at a vector `v`, as a linear functional. -/
+noncomputable def binaryFormEval (v : Fin 2 → R) : homogeneousSubmodule (Fin 2) R w →ₗ[R] R :=
+  (aeval v).toLinearMap ∘ₗ (homogeneousSubmodule (Fin 2) R w).subtype
+
+variable {R w}
+
+@[simp]
+theorem binaryFormEval_apply (v : Fin 2 → R) (P : homogeneousSubmodule (Fin 2) R w) :
+    binaryFormEval R w v P = eval v (P : MvPolynomial (Fin 2) R) := by
+  simp [binaryFormEval]
+
+end Eval
 
 variable (R : Type*) [CommRing R] (w : ℕ)
 
@@ -456,22 +476,13 @@ theorem binaryFormDual_injective (h : ∀ j ≤ w, IsRegular (w.choose j : R)) :
   exact ((h _ (Nat.lt_succ_iff.mp j.rev.isLt)).left.mul_left_eq_zero_iff).1 hj
 
 variable (R w) in
-/-- Evaluation of binary forms of degree `w` at a vector `v`, as a linear functional. -/
-noncomputable def binaryFormEval (v : Fin 2 → R) : homogeneousSubmodule (Fin 2) R w →ₗ[R] R :=
-  (aeval v).toLinearMap ∘ₗ (homogeneousSubmodule (Fin 2) R w).subtype
-
-@[simp]
-theorem binaryFormEval_apply (v : Fin 2 → R) (P : homogeneousSubmodule (Fin 2) R w) :
-    binaryFormEval R w v P = eval v (P : MvPolynomial (Fin 2) R) := by
-  simp [binaryFormEval]
-
-variable (R w) in
 /-- **The invariant pairing of functionals.** Two linear functionals `φ` and `ψ` on the binary
 forms of degree `w` pair to `φ (D ψ)`, where `D ψ` is the binary form attached to `ψ`
 (`TauCeti.binaryFormDual`). On the evaluations at two vectors it is the `w`th power of their
 determinant (`TauCeti.binaryFormPairing_binaryFormEval`), an integral matrix `M` acting on both
-functionals multiplies it by `(det M)ʷ` (`TauCeti.binaryFormPairing_comp_binaryFormRep`), and it is
-`(-1)ʷ`-symmetric (`TauCeti.binaryFormPairing_swap`). -/
+functionals multiplies it by `(det M)ʷ` (`TauCeti.binaryFormPairing_comp_binaryFormRep`), it is
+`(-1)ʷ`-symmetric (`TauCeti.binaryFormPairing_swap`), and for odd `w` it is alternating
+(`TauCeti.binaryFormPairing_self_of_odd`). -/
 noncomputable def binaryFormPairing :
     (homogeneousSubmodule (Fin 2) R w →ₗ[R] R) →ₗ[R]
       (homogeneousSubmodule (Fin 2) R w →ₗ[R] R) →ₗ[R] R :=
@@ -504,7 +515,8 @@ theorem binaryFormPairing_binaryFormEval (u v : Fin 2 → R) :
   simp [mul_comm]
 
 /-- **Symmetry.** Exchanging the two functionals multiplies the pairing by `(-1)ʷ`: it is symmetric
-for even `w` and alternating for odd `w`. -/
+for even `w` and antisymmetric for odd `w`. For odd `w` it is moreover alternating, even when `2` is
+a zero divisor (`TauCeti.binaryFormPairing_self_of_odd`). -/
 theorem binaryFormPairing_swap (φ ψ : homogeneousSubmodule (Fin 2) R w →ₗ[R] R) :
     binaryFormPairing R w ψ φ = (-1) ^ w * binaryFormPairing R w φ ψ := by
   rw [binaryFormPairing_eq_sum, binaryFormPairing_eq_sum, Finset.mul_sum,
@@ -518,6 +530,27 @@ theorem binaryFormPairing_swap (φ ψ : homogeneousSubmodule (Fin 2) R w →ₗ[
       one_pow, mul_one]
   simp only [Fin.revPerm_apply, Fin.rev_rev, Fin.val_rev, h₁, h₂, Nat.choose_symm hj, hsign]
   ring
+
+/-- **Alternation.** For odd `w` every functional pairs to zero with itself, over every commutative
+ring: in `TauCeti.binaryFormPairing_eq_sum` the summands at `j` and `w - j` cancel, and no index is
+its own partner. -/
+theorem binaryFormPairing_self_of_odd (hw : Odd w) (φ : homogeneousSubmodule (Fin 2) R w →ₗ[R] R) :
+    binaryFormPairing R w φ φ = 0 := by
+  rw [binaryFormPairing_eq_sum]
+  refine Finset.sum_involution (fun j _ ↦ Fin.rev j) (fun j _ ↦ ?_) (fun j _ _ h ↦ ?_)
+    (fun _ _ ↦ Finset.mem_univ _) (fun j _ ↦ Fin.rev_rev j)
+  · have hj : (j : ℕ) ≤ w := Nat.lt_succ_iff.mp j.isLt
+    have h₁ : w + 1 - (j + 1) = w - j := by omega
+    have h₂ : w - (w - j) = j := by omega
+    have hsign : (-1 : R) ^ (w - j) = (-1) ^ w * (-1) ^ (j : ℕ) := by
+      rw [← pow_add, show w + j = (w - j) + 2 * j by omega, pow_add, pow_mul, neg_one_sq,
+        one_pow, mul_one]
+    simp only [Fin.val_rev, Fin.rev_rev, h₁, h₂, Nat.choose_symm hj, hsign, hw.neg_one_pow]
+    ring
+  · have h' := congrArg Fin.val h
+    rw [Fin.val_rev] at h'
+    obtain ⟨m, rfl⟩ := hw
+    omega
 
 /-- **Invariance.** An integral matrix `M` acting on both functionals multiplies their pairing by
 `(det M)ʷ`. In particular `SL(2, ℤ)` preserves the pairing. -/
