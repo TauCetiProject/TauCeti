@@ -329,6 +329,21 @@ theorem comp_whiskerRight {F G H : PrelaxDoubleFunctor D E} (τ : F ⟶ G) (σ :
     exact (heq_of_eq (L.mapCell_vcomp (τ.appLoose m) (σ.appLoose m) rfl rfl)).trans
       (PseudoDoubleCategory.vcomp_heq_vcomp _ _ _ _ _ _)
 
+/-- Left whiskering takes equality transports to equality transports. -/
+@[simp]
+theorem whiskerLeft_eqToHom (F : PrelaxDoubleFunctor D E) {G H : PrelaxDoubleFunctor E K}
+    (h : G = H) : whiskerLeft F (eqToHom h) = eqToHom (congrArg F.comp h) := by
+  subst h
+  exact whiskerLeft_id F G
+
+/-- Right whiskering takes equality transports to equality transports. -/
+@[simp]
+theorem eqToHom_whiskerRight {F G : PrelaxDoubleFunctor D E} (h : F = G)
+    (H : PrelaxDoubleFunctor E K) :
+    whiskerRight (eqToHom h) H = eqToHom (congrArg (fun F ↦ F.comp H) h) := by
+  subst h
+  exact id_whiskerRight F H
+
 /-- Interchange between left and right whiskering of prelax tight transformations. -/
 theorem whisker_exchange {F G : PrelaxDoubleFunctor D E} {H K' : PrelaxDoubleFunctor E K}
     (τ : F ⟶ G) (σ : H ⟶ K') :
