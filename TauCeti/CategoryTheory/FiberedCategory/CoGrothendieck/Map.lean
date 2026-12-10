@@ -222,7 +222,7 @@ noncomputable def toPseudofunctorStrongTransCompIso :
     erw [Functor.map_comp, Functor.map_comp, Functor.map_comp, Functor.map_id, Category.comp_id,
       Category.assoc, Category.assoc, toFiberPullbackIso_hom_app_fac,
       BasedFunctor.fiberFunctorPullbackIso_inv_app_fac, BasedFunctor.mapCleavageHom_eq,
-      BasedFunctor.fiberInclusion_map_fiberFunctor_map, ← Functor.map_comp,
+      Functor.Fiber.fiberInclusion_map_mapSquare_map, ← Functor.map_comp,
       toFiberPullbackIso_hom_app_fac]
     erw [eq_ι_map_comp_cartesianLift ((map α).map (toFiberLift F f.as.unop b)),
       map_map_cartesianLift_fiber]

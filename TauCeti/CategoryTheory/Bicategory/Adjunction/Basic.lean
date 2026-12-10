@@ -13,7 +13,9 @@ public import Mathlib.CategoryTheory.Bicategory.Adjunction.Basic
 The composite unit and counit of two specified adjunctions are expressed with explicit
 associators and unitors by `Adjunction.compUnit_eq` and `Adjunction.compCounit_eq`, and
 `leftZigzag_eq` and `rightZigzag_eq` expand `leftZigzag` and `rightZigzag` with an explicit
-associator.
+associator. Heterogeneous equality of specified adjunctions across equal endpoints is
+characterized by `Adjunction.heq_iff_unit_counit`, and `Adjunction.ofEq` transports a
+specified adjunction along equalities of its left and right adjoints.
 
 An adjoint equivalence `a ≌ b` in a bicategory (Mathlib's `Bicategory.Equivalence`) has an
 inverse `e.symm : b ≌ a`, exchanging the two `1`-morphisms and inverting the counit and unit, and
@@ -71,6 +73,50 @@ theorem hext {f₁ f₂ : a ⟶ b} {g₁ g₂ : b ⟶ a} (hf : f₁ = f₂) (hg 
     HEq A₁ A₂ := by
   subst hf hg
   exact heq_of_eq (Adjunction.ext (eq_of_heq hunit) (eq_of_heq hcounit))
+
+/-- Two specified adjunctions across equal endpoints and heterogeneously equal adjoints are
+heterogeneously equal if and only if their units and counits are heterogeneously equal. -/
+theorem heq_iff_unit_counit {a₁ a₂ b₁ b₂ : B} (ha : a₁ = a₂) (hb : b₁ = b₂)
+    {l₁ : a₁ ⟶ b₁} {l₂ : a₂ ⟶ b₂} {r₁ : b₁ ⟶ a₁} {r₂ : b₂ ⟶ a₂}
+    (hl : HEq l₁ l₂) (hr : HEq r₁ r₂) (adj₁ : l₁ ⊣ r₁) (adj₂ : l₂ ⊣ r₂) :
+    HEq adj₁ adj₂ ↔ HEq adj₁.unit adj₂.unit ∧ HEq adj₁.counit adj₂.counit := by
+  subst ha hb
+  obtain rfl := eq_of_heq hl
+  obtain rfl := eq_of_heq hr
+  constructor
+  · intro h
+    cases eq_of_heq h
+    exact ⟨HEq.rfl, HEq.rfl⟩
+  · rintro ⟨hu, hc⟩
+    exact heq_of_eq (Adjunction.ext (eq_of_heq hu) (eq_of_heq hc))
+
+/-- Transport a specified adjunction along equalities of its left and right adjoints,
+conjugating its unit and counit by the induced equality 2-cells. -/
+def ofEq {l₁ l₂ : a ⟶ b} {r₁ r₂ : b ⟶ a} (adj : l₁ ⊣ r₁) (hl : l₁ = l₂) (hr : r₁ = r₂) :
+    l₂ ⊣ r₂ where
+  unit := adj.unit ≫ eqToHom (congrArg₂ (· ≫ ·) hl hr)
+  counit := eqToHom (congrArg₂ (· ≫ ·) hr hl).symm ≫ adj.counit
+  left_triangle := by subst hl hr; simp
+  right_triangle := by subst hl hr; simp
+
+/-- The unit of a transported adjunction is the original unit followed by the induced
+equality 2-cell. -/
+@[simp]
+theorem ofEq_unit {l₁ l₂ : a ⟶ b} {r₁ r₂ : b ⟶ a} (adj : l₁ ⊣ r₁) (hl : l₁ = l₂) (hr : r₁ = r₂) :
+    (adj.ofEq hl hr).unit = adj.unit ≫ eqToHom (congrArg₂ (· ≫ ·) hl hr) := (rfl)
+
+/-- The counit of a transported adjunction is the induced equality 2-cell followed by the
+original counit. -/
+@[simp]
+theorem ofEq_counit {l₁ l₂ : a ⟶ b} {r₁ r₂ : b ⟶ a} (adj : l₁ ⊣ r₁) (hl : l₁ = l₂) (hr : r₁ = r₂) :
+    (adj.ofEq hl hr).counit = eqToHom (congrArg₂ (· ≫ ·) hr hl).symm ≫ adj.counit := (rfl)
+
+/-- Transporting a specified adjunction along equalities of its adjoints produces a
+heterogeneously equal adjunction. -/
+theorem ofEq_heq {l₁ l₂ : a ⟶ b} {r₁ r₂ : b ⟶ a} (adj : l₁ ⊣ r₁) (hl : l₁ = l₂) (hr : r₁ = r₂) :
+    HEq (adj.ofEq hl hr) adj := by
+  subst hl hr
+  exact heq_of_eq (by ext <;> simp)
 
 end Adjunction
 

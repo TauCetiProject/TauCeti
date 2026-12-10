@@ -27,6 +27,10 @@ of the group algebra over any commutative ring `R` mapping to `k`. The rationali
 ## Main definitions
 
 * `MonoidAlgebra.tensorAlgEquiv`: the `R`-algebra isomorphism `R[G] ⊗[R] S ≃ₐ[R] S[G]`.
+* `MonoidAlgebra.tensorCommAlgEquiv`: the `R`-algebra isomorphism `S ⊗[R] R[G] ≃ₐ[R] S[G]`,
+  with the tensor factors in the other order.
+* `MonoidAlgebra.tensorCommAlgEquivL`: the `S`-algebra upgrade of `tensorCommAlgEquiv` for a
+  commutative semiring `S`, the isomorphism `S ⊗[R] R[G] ≃ₐ[S] S[G]`.
 
 ## Main results
 
@@ -93,7 +97,88 @@ theorem tensorAlgEquiv_symm_single (m : G) (s : S) :
     (tensorAlgEquiv R S G).symm (single m s) = single m 1 ⊗ₜ s :=
   (AlgEquiv.symm_apply_eq _).mpr (by simp)
 
+/-- **Base change of a monoid algebra, with the tensor factors commuted.** For an
+`R`-algebra `S`, the base change `S ⊗[R] R[G]` of the monoid algebra of an arbitrary
+monoid `G` is the monoid algebra `S[G]`: swap the tensor factors and apply
+`tensorAlgEquiv`. -/
+noncomputable def tensorCommAlgEquiv : S ⊗[R] MonoidAlgebra R G ≃ₐ[R] MonoidAlgebra S G :=
+  (Algebra.TensorProduct.comm R (MonoidAlgebra R G) S).symm.trans (tensorAlgEquiv R S G)
+
+@[simp]
+theorem tensorCommAlgEquiv_tmul (s : S) (x : MonoidAlgebra R G) :
+    tensorCommAlgEquiv R S G (s ⊗ₜ x) = s • mapAlgHom G (Algebra.ofId R S) x := by
+  rw [tensorCommAlgEquiv, AlgEquiv.trans_apply, Algebra.TensorProduct.comm_symm_tmul,
+    tensorAlgEquiv_tmul]
+
+/-- The inverse of `tensorCommAlgEquiv` sends a monomial `single m s` to the pure tensor
+`s ⊗ₜ single m 1`. -/
+@[simp]
+theorem tensorCommAlgEquiv_symm_single (m : G) (s : S) :
+    (tensorCommAlgEquiv R S G).symm (single m s) = s ⊗ₜ single m 1 :=
+  (AlgEquiv.symm_apply_eq _).mpr (by simp)
+
+/-- `tensorCommAlgEquiv` sends a pure tensor `1 ⊗ₜ x` to the coefficient extension of
+`x` along `R → S`. -/
+theorem tensorCommAlgEquiv_one_tmul (x : MonoidAlgebra R G) :
+    tensorCommAlgEquiv R S G (1 ⊗ₜ x) = MonoidAlgebra.map (algebraMap R S) x := by
+  rw [tensorCommAlgEquiv_tmul, one_smul]
+  ext m
+  simp [MonoidAlgebra.coeff_map, MonoidAlgebra.coeff_mapAlgHom]
+
 end Equiv
+
+section EquivL
+
+variable (R : Type*) [CommSemiring R] (S : Type*) [CommSemiring S] [Algebra R S]
+  (G : Type*) [Monoid G]
+
+/-- **Base change of a monoid algebra, as an equivalence over the new scalars.** For a
+commutative semiring `S` that is an `R`-algebra, the `R`-algebra equivalence
+`tensorCommAlgEquiv` upgrades to an `S`-algebra equivalence `S ⊗[R] R[G] ≃ₐ[S] S[G]`: the
+same ring equivalence, promoted along the fact that it fixes the scalars from `S`. -/
+noncomputable def tensorCommAlgEquivL :
+    S ⊗[R] MonoidAlgebra R G ≃ₐ[S] MonoidAlgebra S G :=
+  AlgEquiv.ofCommutes (MonoidAlgebra.tensorCommAlgEquiv R S G).toRingEquiv (by
+    intro s
+    simp [Algebra.TensorProduct.algebraMap_def, MonoidAlgebra.tensorCommAlgEquiv_tmul,
+      MonoidAlgebra.one_def, MonoidAlgebra.smul_single])
+
+/-- `tensorCommAlgEquivL` agrees with `tensorCommAlgEquiv` as a function: the
+`S`-algebra equivalence is the same underlying equivalence, promoted along the fact
+that it fixes the scalars from `S`. -/
+theorem tensorCommAlgEquivL_apply (x : S ⊗[R] MonoidAlgebra R G) :
+    tensorCommAlgEquivL R S G x = tensorCommAlgEquiv R S G x := by
+  rw [tensorCommAlgEquivL]
+  exact AlgEquiv.ofCommutes_apply _ _ x
+
+/-- The inverse of `tensorCommAlgEquivL` agrees with the inverse of
+`tensorCommAlgEquiv` as a function. -/
+theorem tensorCommAlgEquivL_symm_apply (x : MonoidAlgebra S G) :
+    (tensorCommAlgEquivL R S G).symm x = (tensorCommAlgEquiv R S G).symm x := by
+  rw [AlgEquiv.symm_apply_eq, tensorCommAlgEquivL_apply, AlgEquiv.apply_symm_apply]
+
+@[simp]
+theorem tensorCommAlgEquivL_tmul (s : S) (x : MonoidAlgebra R G) :
+    tensorCommAlgEquivL R S G (s ⊗ₜ x) = s • mapAlgHom G (Algebra.ofId R S) x := by
+  rw [tensorCommAlgEquivL_apply]
+  exact tensorCommAlgEquiv_tmul R S G s x
+
+/-- The inverse of `tensorCommAlgEquivL` sends a monomial `single m s` to the pure tensor
+`s ⊗ₜ single m 1`. -/
+@[simp]
+theorem tensorCommAlgEquivL_symm_single (m : G) (s : S) :
+    (tensorCommAlgEquivL R S G).symm (single m s) = s ⊗ₜ single m 1 := by
+  rw [tensorCommAlgEquivL_symm_apply]
+  exact tensorCommAlgEquiv_symm_single R S G m s
+
+/-- `tensorCommAlgEquivL` sends a pure tensor `1 ⊗ₜ x` to the coefficient extension of
+`x` along `R → S`. -/
+theorem tensorCommAlgEquivL_one_tmul (x : MonoidAlgebra R G) :
+    tensorCommAlgEquivL R S G (1 ⊗ₜ x) = MonoidAlgebra.map (algebraMap R S) x := by
+  rw [tensorCommAlgEquivL_apply]
+  exact tensorCommAlgEquiv_one_tmul R S G x
+
+end EquivL
 
 /-- **Maschke's theorem after base change.** If `k` is a field in which the order of the finite
 group `G` is nonzero, then the base change `R[G] ⊗[R] k` of the group algebra over any commutative

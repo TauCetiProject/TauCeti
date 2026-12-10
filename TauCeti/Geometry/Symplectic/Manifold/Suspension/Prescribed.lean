@@ -118,7 +118,7 @@ variable {Φ : Λ → M ≃ₘ⟮I, I⟯ M}
 private def cutoffFamily (l : Λ) (p : (ℝ × ℝ) × M) :
     AlmostComplexStructure (TangentSpace I p.2) :=
   hσn.cutoffInterp (f := fun r : Λ × ((ℝ × ℝ) × M) ↦ r.2.2) (W := V) (fun r ↦ hK₀c r.1 r.2)
-    (fun r hr ↦ hK₁c r.1 r.2 hr) ρ hρ (l, p)
+    (fun r hr ↦ (hK₁c r.1 r.2 hr).tames) ρ hρ (l, p)
 
 private theorem cutoffFamily_of_mem {l : Λ} {p : (ℝ × ℝ) × M} (h : (l, p) ∈ V) :
     cutoffFamily hσn hK₀c hK₁c ρ hρ l p =
@@ -133,6 +133,7 @@ private theorem cutoffFamily_of_notMem {l : Λ} {p : (ℝ × ℝ) × M} (h : (l,
 private theorem compatible_cutoffFamily (l : Λ) (p : (ℝ × ℝ) × M) :
     (hσn.symplecticFormAt p.2).Compatible (cutoffFamily hσn hK₀c hK₁c ρ hρ l p) :=
   hσn.compatible_cutoffInterp (f := fun r : Λ × ((ℝ × ℝ) × M) ↦ r.2.2) _ _ _ _ (l, p)
+    (hK₁c l p)
 
 /-- Where the cutoff is one, the cutoff family is the prescribed family. -/
 private theorem cutoffFamily_of_eq_one [TopologicalSpace Λ] (hsupp : tsupport ρ ⊆ V) {l : Λ}

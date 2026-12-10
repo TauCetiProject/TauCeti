@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Reflection
 public import Mathlib.LinearAlgebra.RootSystem.Finite.Nondegenerate
 public import Mathlib.LinearAlgebra.RootSystem.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Indivisible
+import TauCeti.LinearAlgebra.RootSystem.Weyl.PositiveSystem
 
 /-!
 # The restricted root pairing
@@ -38,7 +39,8 @@ The indivisible restricted roots, the `λ ∈ Σ` with `λ / 2 ∉ Σ`
 system with the same Weyl group (`RootPairing.indivisible`). For a regular `H₀ ∈ 𝔞`, one on which
 no restricted root vanishes, the positive system `Σ⁺ = {λ ∈ Σ | λ(H₀) > 0}` is the set of
 restricted roots that are nonnegative integer combinations of the simple roots of a base of this
-reduced root system, and every base arises from some regular `H₀` in this way.
+reduced root system, and every base arises from some regular `H₀` in this way. The Weyl group
+`W(Σ)` of the restricted root pairing acts simply transitively on these positive systems.
 
 ## Main definitions
 
@@ -58,6 +60,8 @@ reduced root system, and every base arises from some regular `H₀` in this way.
   the positive system of a regular `H₀` is cut out by a base of the indivisible restricted roots.
 * `LieEquiv.IsCartanInvolution.exists_forall_restrictedRoots_apply_pos_iff_mem_closure`: every
   base of the indivisible restricted roots is the base of the positive system of a regular `H₀`.
+* `LieEquiv.IsCartanInvolution.existsUnique_weylGroup_forall_restrictedRoots_pos_iff`: the Weyl
+  group `W(Σ)` acts simply transitively on the positive systems.
 
 ## References
 
@@ -279,5 +283,18 @@ theorem exists_forall_restrictedRoots_apply_pos_iff_mem_closure
   refine ⟨(evalEquiv ℝ 𝔞).symm f, fun μ hμ ↦ ?_, fun μ hμ ↦ ?_⟩
   · simpa using hf₀ ⟨μ, hμ⟩
   · simpa using hf ⟨μ, hμ⟩
+
+include hθ h𝔞 in
+/-- **The Weyl group acts simply transitively on the positive systems of restricted roots.** For
+regular `H₀, H₁ ∈ 𝔞`, on which no restricted root vanishes, exactly one element `w` of the Weyl
+group `W(Σ)` of the restricted root pairing carries the positive system `{λ ∈ Σ | λ(H₀) > 0}` onto
+`{λ ∈ Σ | λ(H₁) > 0}`: `(w λ)(H₁) > 0` exactly when `λ(H₀) > 0`. -/
+theorem existsUnique_weylGroup_forall_restrictedRoots_pos_iff {H₀ H₁ : 𝔞}
+    (hH₀ : ∀ μ ∈ 𝔞.restrictedRoots, μ H₀ ≠ 0) (hH₁ : ∀ μ ∈ 𝔞.restrictedRoots, μ H₁ ≠ 0) :
+    ∃! w : (hθ.restrictedRootPairing h𝔞).weylGroup,
+      ∀ μ ∈ 𝔞.restrictedRoots, 0 < (w • μ) H₁ ↔ 0 < μ H₀ := by
+  have : Finite 𝔞.restrictedRoots := (hθ.finite_restrictedRoots 𝔞).to_subtype
+  simpa using (hθ.restrictedRootPairing h𝔞).existsUnique_weylGroup_forall_pos_iff
+    (Dual.eval ℝ 𝔞 H₀) (Dual.eval ℝ 𝔞 H₁) (fun μ ↦ hH₀ μ μ.property) fun μ ↦ hH₁ μ μ.property
 
 end LieEquiv.IsCartanInvolution
