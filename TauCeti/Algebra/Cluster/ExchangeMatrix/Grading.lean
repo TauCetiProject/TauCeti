@@ -78,6 +78,20 @@ theorem degreeMutation_single_of_ne (A : ExchangeMatrix row) (k : K)
     Finsupp.single_apply, eq_comm]
 
 omit [DecidableEq K] in
+/-- Mutating leaves the degree of every exponent vanishing at the mutated row unchanged. -/
+theorem degreeMutation_apply_of_apply_eq_zero (A : ExchangeMatrix row) (k : K)
+    (g : (I →₀ ℤ) →ₗ[ℤ] H) {a : I →₀ ℤ} (ha : a (row k) = 0) :
+    A.degreeMutation k g a = g a := by
+  conv_lhs => rw [← Finsupp.univ_sum_single a]
+  conv_rhs => rw [← Finsupp.univ_sum_single a]
+  simp only [map_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  by_cases hi : i = row k
+  · subst i
+    simp [ha]
+  · rw [← Finsupp.smul_single_one, map_smul, map_smul, A.degreeMutation_single_of_ne k g hi]
+
+omit [DecidableEq K] in
 /-- The selected coordinate acquires the degree of the inverse old coordinate times
 the monomial of negative column entries. -/
 theorem degreeMutation_single_self (A : ExchangeMatrix row) (k : K)

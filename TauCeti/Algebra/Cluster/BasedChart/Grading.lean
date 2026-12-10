@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Cluster.BasedChart.Expansion
 public import TauCeti.Algebra.Cluster.BasedChart.Subalgebra
 public import TauCeti.Algebra.MonoidAlgebra.Twisted.Grading
+public import TauCeti.RingTheory.GradedAlgebra.Subalgebra
 
 /-!
 # Homogeneous components of a based chart
@@ -146,5 +148,162 @@ theorem eq_of_sum_grade_eq (M : BasedChart u Λ B) (d : L →+ G)
     (DirectSum.Decomposition.isInternal A).eq_of_finsetSum_eq
       (fun i hi ↦ (hp i hi).1) (fun i hi ↦ (hq i hi).1) he' hg
   rw [← (hp g hg).2, ← (hq g hg).2, hpq]
+
+/-- Evaluation of a quantum-torus element lies in `M.grade d g` if and only if the element
+lies in the corresponding graded piece of the quantum torus. -/
+theorem mem_grade_iff_eval_mem (M : BasedChart u Λ B) (d : L →+ G) (g : G)
+    (p : QuantumTorus R L u Λ) :
+    M.eval p ∈ M.grade d g ↔
+      p ∈ TwistedMonoidAlgebra.gradeByAddHom R L (QuantumTorus.factorSet u Λ) d g := by
+  rw [grade_eq_map, Submodule.mem_map]
+  exact ⟨fun ⟨q, hq, h⟩ ↦ M.eval_injective h ▸ hq, fun hp ↦ ⟨p, hp, rfl⟩⟩
+
+/-- Evaluation of a quantum-torus element lies in `M.grade d g` if and only if every exponent
+in its support has degree `g`. -/
+theorem mem_grade_iff_support_subset (M : BasedChart u Λ B) (d : L →+ G) (g : G)
+    (p : QuantumTorus R L u Λ) :
+    M.eval p ∈ M.grade d g ↔ ∀ a ∈ ((QuantumTorus.basis u Λ).repr p).support, d a = g := by
+  rw [M.mem_grade_iff_eval_mem, TwistedMonoidAlgebra.gradeByAddHom_eq,
+    TwistedMonoidAlgebra.mem_gradeBy_iff]
+  refine ⟨fun h a ha ↦ ?_, fun h m hm ↦ ?_⟩
+  · have ha' : Multiplicative.ofAdd a ∈
+        ((TwistedMonoidAlgebra.basis R (Multiplicative L)
+          (QuantumTorus.factorSet u Λ)).repr p).support := by
+      simpa only [Finsupp.mem_support_iff, ← QuantumTorus.basis_repr_apply] using ha
+    exact h _ ha'
+  · have hm' : m.toAdd ∈ ((QuantumTorus.basis u Λ).repr p).support := by
+      simpa only [Finsupp.mem_support_iff, QuantumTorus.basis_repr_apply, ofAdd_toAdd] using hm
+    exact h m.toAdd hm'
+
+/-- Every homogeneous piece of a based chart lies inside the chart evaluation range. -/
+theorem grade_le_range (M : BasedChart u Λ B) (d : L →+ G) (g : G) :
+    M.grade d g ≤ M.eval.range.toSubmodule := by
+  rw [grade_eq_map]
+  rintro _ ⟨p, _, rfl⟩
+  exact ⟨p, rfl⟩
+
+/-- Every monomial subalgebra lies inside the chart evaluation range. -/
+theorem subalgebra_le_range {S : Type*} [SetLike S L] (M : BasedChart u Λ B) (N : S) :
+    M.subalgebra N ≤ M.eval.range := by
+  rw [M.subalgebra_eq_adjoin]
+  refine Algebra.adjoin_le ?_
+  rintro _ ⟨a, _, rfl⟩
+  exact ⟨QuantumTorus.monomial u Λ a, M.eval_monomial a⟩
+
+/-- The internal grading of `M.eval.range` induced by an additive degree map `d : L →+ G`. -/
+noncomputable def rangeGrading (M : BasedChart u Λ B) (d : L →+ G) (g : G) :
+    Submodule R M.eval.range :=
+  (M.grade d g).comap M.eval.range.val.toLinearMap
+
+/-- Unfolds `rangeGrading`. -/
+theorem rangeGrading_def (M : BasedChart u Λ B) (d : L →+ G) (g : G) :
+    M.rangeGrading d g = (M.grade d g).comap M.eval.range.val.toLinearMap :=
+  (rfl)
+
+/-- Membership in `rangeGrading` is membership of the underlying element in `M.grade`. -/
+@[simp]
+theorem mem_rangeGrading_iff (M : BasedChart u Λ B) (d : L →+ G) {g : G} {x : M.eval.range} :
+    x ∈ M.rangeGrading d g ↔ (x : B) ∈ M.grade d g :=
+  (Iff.rfl)
+
+/-- Membership in `rangeGrading` is equivalent to membership of the Laurent expansion in the
+graded piece of the quantum torus. -/
+theorem mem_rangeGrading_iff_laurentExpansion (M : BasedChart u Λ B) (d : L →+ G)
+    {g : G} {x : M.eval.range} :
+    x ∈ M.rangeGrading d g ↔
+      M.laurentExpansion x ∈
+        TwistedMonoidAlgebra.gradeByAddHom R L (QuantumTorus.factorSet u Λ) d g := by
+  rw [mem_rangeGrading_iff, ← M.eval_laurentExpansion x, M.mem_grade_iff_eval_mem]
+
+instance instGradedMonoidRangeGrading (M : BasedChart u Λ B) (d : L →+ G) :
+    SetLike.GradedMonoid (M.rangeGrading d) where
+  one_mem := by
+    rw [mem_rangeGrading_iff, Subalgebra.coe_one, ← Units.val_one, ← M.monomial_zero,
+      ← map_zero d]
+    exact M.monomial_mem_grade d 0
+  mul_mem _ _ _ _ hx hy := M.mul_mem_grade d hx hy
+
+/-- The grading `rangeGrading` decomposes `M.eval.range` as an internal direct sum. -/
+theorem isInternal_rangeGrading [DecidableEq G] (M : BasedChart u Λ B) (d : L →+ G) :
+    DirectSum.IsInternal (M.rangeGrading d) :=
+  TauCeti.DirectSum.isInternal_comap
+    (TwistedMonoidAlgebra.gradeByAddHom R L (QuantumTorus.factorSet u Λ) d)
+    (M.rangeGrading d) M.laurentExpansion.toAddMonoidHom M.laurentExpansion.injective
+    (fun _ _ ↦ M.mem_rangeGrading_iff_laurentExpansion d)
+    (fun _ _ ↦ ⟨M.laurentExpansion.symm _, M.laurentExpansion.apply_symm_apply _⟩)
+
+/-- The `GradedAlgebra` instance on `M.eval.range` induced by an additive degree map. -/
+noncomputable instance instGradedAlgebraRangeGrading [DecidableEq G] (M : BasedChart u Λ B)
+    (d : L →+ G) : GradedAlgebra (M.rangeGrading d) :=
+  (M.isInternal_rangeGrading d).gradedAlgebra
+
+/-- The Laurent expansion equivalence as a graded algebra homomorphism. -/
+noncomputable def laurentExpansionGraded [DecidableEq G] (M : BasedChart u Λ B) (d : L →+ G) :
+    M.rangeGrading d →ₐᵍ[R]
+      TwistedMonoidAlgebra.gradeByAddHom R L (QuantumTorus.factorSet u Λ) d where
+  __ := M.laurentExpansion.toAlgHom
+  map_mem := (M.mem_rangeGrading_iff_laurentExpansion d).mp
+
+@[simp]
+theorem coe_laurentExpansionGraded [DecidableEq G] (M : BasedChart u Λ B) (d : L →+ G)
+    (x : M.eval.range) : M.laurentExpansionGraded d x = M.laurentExpansion x :=
+  (rfl)
+
+/-- Taking the homogeneous component of degree `g` in `M.eval.range` commutes with passing to the
+Laurent expansion. -/
+@[simp]
+theorem laurentExpansion_decompose_rangeGrading [DecidableEq G] (M : BasedChart u Λ B)
+    (d : L →+ G) (x : M.eval.range) (g : G) :
+    M.laurentExpansion (DirectSum.decompose (M.rangeGrading d) x g : M.eval.range) =
+      DirectSum.decompose
+        (TwistedMonoidAlgebra.gradeByAddHom R L (QuantumTorus.factorSet u Λ) d)
+        (M.laurentExpansion x) g :=
+  (M.laurentExpansionGraded d).map_directSumDecompose
+
+/-- The Laurent expansion of a homogeneous component restricts the basis coordinates to exponents of
+degree `g`. -/
+theorem basis_repr_laurentExpansion_decompose_rangeGrading [DecidableEq G]
+    (M : BasedChart u Λ B) (d : L →+ G) (x : M.eval.range) (g : G) (a : L) :
+    (QuantumTorus.basis u Λ).repr
+        (M.laurentExpansion (DirectSum.decompose (M.rangeGrading d) x g : M.eval.range)) a =
+      if d a = g then (QuantumTorus.basis u Λ).repr (M.laurentExpansion x) a else 0 := by
+  rw [M.laurentExpansion_decompose_rangeGrading]
+  let 𝒜 := TwistedMonoidAlgebra.gradeByAddHom R L (QuantumTorus.factorSet u Λ) d
+  generalize M.laurentExpansion x = t
+  induction t using DirectSum.Decomposition.inductionOn 𝒜 with
+  | zero => simp
+  | @homogeneous j y =>
+    have hy : ∀ b ∈ ((QuantumTorus.basis u Λ).repr (y : QuantumTorus R L u Λ)).support,
+        d b = j :=
+      (M.mem_grade_iff_support_subset d j (y : QuantumTorus R L u Λ)).mp
+        ((M.mem_grade_iff_eval_mem d j _).mpr y.property)
+    by_cases hjg : j = g
+    · subst hjg
+      rw [DirectSum.decompose_of_mem_same 𝒜 y.property]
+      split_ifs with hda
+      · rfl
+      · exact Finsupp.notMem_support_iff.mp fun hmem ↦ hda (hy a hmem)
+    · rw [DirectSum.decompose_of_mem_ne 𝒜 y.property hjg, map_zero, Finsupp.zero_apply]
+      split_ifs with hda
+      · exact (Finsupp.notMem_support_iff.mp fun hmem ↦ hjg ((hy a hmem).symm.trans hda)).symm
+      · rfl
+  | add p q hp hq => simp [hp, hq, ite_add_zero]
+
+/-- Every monomial subalgebra on an additive submonoid is homogeneous for `rangeGrading`. -/
+theorem isHomogeneous_subalgebra [DecidableEq G] {S : Type*} [SetLike S L]
+    [AddSubmonoidClass S L] (M : BasedChart u Λ B) (d : L →+ G) (N : S) :
+    DirectSum.SetLike.IsHomogeneous (M.rangeGrading d)
+      ((M.subalgebra N).comap M.eval.range.val) := by
+  intro g x hx
+  change (DirectSum.decompose (M.rangeGrading d) x g : B) ∈ M.subalgebra N
+  rw [← M.eval_laurentExpansion, M.eval_mem_subalgebra_iff N]
+  have hx' : (x : B) ∈ M.subalgebra N := hx
+  rw [← M.eval_laurentExpansion x, M.eval_mem_subalgebra_iff N] at hx'
+  intro a ha
+  rw [SetLike.mem_coe, Finsupp.mem_support_iff,
+    M.basis_repr_laurentExpansion_decompose_rangeGrading] at ha
+  split_ifs at ha with hda
+  · exact hx' (Finsupp.mem_support_iff.mpr ha)
+  · exact False.elim (ha rfl)
 
 end TauCeti.BasedChart
