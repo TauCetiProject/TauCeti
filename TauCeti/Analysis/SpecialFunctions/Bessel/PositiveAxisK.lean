@@ -63,6 +63,7 @@ with Macdonald's function `K_ν(z)`, which is holomorphic on the plane cut along
   `Complex.norm_positiveAxisBesselK_le_rpow_mul_exp`, `Complex.exists_norm_positiveAxisBesselK_le`:
   the decay `|K_ν(x)| ≤ C x^{−1/2} e^{−x}` for `x ≥ 1`, uniformly for `ν` with bounded real part.
 * `Complex.positiveAxisBesselK_one_half`: `K_{1/2}(c) = (π / (2c))^{1/2} e^{−c}` (DLMF 10.39.2).
+* `Complex.positiveAxisBesselK_three_halves`: `K_{3/2}(c) = (1 + 1/c) K_{1/2}(c)`.
 * `Complex.differentiable_positiveAxisBesselK`, `Complex.hasDerivAt_positiveAxisBesselK`,
   `Complex.iteratedDeriv_positiveAxisBesselK`: `ν ↦ K_ν(c)` is entire, and its `j`-th
   derivative is `½ ∫₀^∞ (log u)^j exp(−c (u + u⁻¹) / 2) exp(ν log u) du / u`.
@@ -70,6 +71,8 @@ with Macdonald's function `K_ν(z)`, which is holomorphic on the plane cut along
   `−(K_{ν+1}(c) + K_{ν−1}(c))/2` for `c ≠ 0` (DLMF 10.29.2).
 * `Complex.positiveAxisBesselK_add_one_sub_sub_one`:
   `c (K_{ν+1}(c) − K_{ν−1}(c)) = 2νK_ν(c)` (DLMF 10.29.1).
+* `Complex.re_positiveAxisBesselK_add_one_sub_sub_one`: the real part of this recurrence
+  at a real order.
 * `Complex.positiveAxisBesselK_ode`: the modified Bessel equation in the real argument
   (DLMF 10.25.1) for arbitrary complex order at positive real arguments, and for the zero
   extension at nonpositive arguments.
@@ -542,6 +545,31 @@ theorem positiveAxisBesselK_add_one_sub_sub_one (ν : ℂ) (c : ℝ) :
     integral_const_mul, integral_const_mul, integral_sub' (hi (ν + 1)) (hi (ν - 1))] at hz
   simp only [positiveAxisBesselK_eq_integral]
   linear_combination -hz
+
+/-- The real part of the adjacent-order difference for `positiveAxisBesselK` (DLMF 10.29.1) at a
+real order `σ`: `c (Re K_{σ+1}(c) − Re K_{σ−1}(c)) = 2σ Re K_σ(c)`. -/
+theorem re_positiveAxisBesselK_add_one_sub_sub_one (σ c : ℝ) :
+    c * ((positiveAxisBesselK ((σ : ℂ) + 1) c).re - (positiveAxisBesselK ((σ : ℂ) - 1) c).re) =
+      2 * σ * (positiveAxisBesselK σ c).re := by
+  have h := congrArg re (positiveAxisBesselK_add_one_sub_sub_one σ c)
+  rw [← ofReal_ofNat 2, ← ofReal_mul] at h
+  simpa only [re_ofReal_mul, sub_re] using h
+
+/-- The order-three-halves identity `K_{3/2}(c) = (1 + 1/c) K_{1/2}(c)` (DLMF 10.29.1 at
+order `1/2`, with 10.27.3). The identity also holds for the zero extension to nonpositive
+arguments. -/
+theorem positiveAxisBesselK_three_halves (c : ℝ) :
+    positiveAxisBesselK (3 / 2) c = ((1 + 1 / c : ℝ) : ℂ) * positiveAxisBesselK (1 / 2) c := by
+  rcases le_or_gt c 0 with hc | hc
+  · simp [positiveAxisBesselK_of_nonpos _ hc]
+  have h := positiveAxisBesselK_add_one_sub_sub_one (1 / 2) c
+  have hsub : (1 / 2 : ℂ) - 1 = -(1 / 2) := by norm_num
+  have hadd : (1 / 2 : ℂ) + 1 = 3 / 2 := by norm_num
+  rw [hsub, hadd, positiveAxisBesselK_neg] at h
+  have hc0 : (c : ℂ) ≠ 0 := ofReal_ne_zero.mpr hc.ne'
+  push_cast
+  field_simp
+  linear_combination h
 
 /-- The modified Bessel equation (DLMF 10.25.1) for `positiveAxisBesselK` at positive real
 arguments and arbitrary complex order. The equation also holds for the zero extension to
