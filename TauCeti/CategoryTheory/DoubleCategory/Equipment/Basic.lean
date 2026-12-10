@@ -342,8 +342,8 @@ private theorem associator_leftUnitor_ofConjointRight_mid {a c b : D}
 
 /-- Associating `(H.loose ⊙ m) ⊙ G.loose` to `H.loose ⊙ (m ⊙ G.loose)` swaps a left companion
 restriction along `H` past a right conjoint restriction along `G`. -/
-theorem Restriction.associator_vcomp_ofCompanionLeft_ofConjointRight {a' a c b : D}
-    {h : a' ⟶ a} (H : Companion h) (m : Loose a c) {g : b ⟶ c} (G : Conjoint g) :
+theorem Restriction.associator_vcomp_ofCompanionLeft_cell_vcomp_ofConjointRight_cell
+    {a' a c b : D} {h : a' ⟶ a} (H : Companion h) (m : Loose a c) {g : b ⟶ c} (G : Conjoint g) :
     vcomp (associator H.loose m G.loose)
         (vcomp (Restriction.ofCompanionLeft H (m ⊙ G.loose)).cell
           (Restriction.ofConjointRight m G).cell (Category.comp_id h) (Category.id_comp g))
@@ -572,7 +572,7 @@ theorem Extension.ofConjointCompanion_cell_vcomp_associator {a b c d : D}
         (Extension.ofConjointLeft F' (m ⊙ G.loose)).cell
         (Category.id_comp f) (Category.comp_id g) := by
   have h := congrArg TightOp.Cell.unop
-    (Restriction.associator_vcomp_ofCompanionLeft_ofConjointRight
+    (Restriction.associator_vcomp_ofCompanionLeft_cell_vcomp_ofConjointRight_cell
       ((Companion.tightOpEquivConjoint f).symm F') (TightOp.opLoose m)
       ((Conjoint.tightOpEquivCompanion g).symm G))
   -- The one-sided constructors are defined by this tight-opposite transport.
@@ -594,7 +594,7 @@ theorem Extension.ofConjointCompanion_cell_vcomp_associator {a b c d : D}
     (PseudoDoubleCategory.vcomp_id _)
 
 /-- Left then right one-sided extension cells compose to the two-sided extension cell. -/
-theorem Extension.ofConjointLeft_vcomp_ofCompanionRight_cell {a b c d : D}
+theorem Extension.ofConjointLeft_cell_vcomp_ofCompanionRight_cell {a b c d : D}
     {f : a ⟶ c} {g : b ⟶ d} (F' : Conjoint f) (m : Loose a b) (G : Companion g) :
     vcomp (Extension.ofConjointLeft F' m).cell
         (Extension.ofCompanionRight (F'.loose ⊙ m) G).cell

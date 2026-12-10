@@ -227,7 +227,8 @@ private theorem associator_whiskerRight_vcomp_iterated_ofConjointRight_ofCompani
           (Category.id_comp (h ≫ f)) (Category.comp_id g))
         (Category.id_comp (h ≫ f)) rfl := by
   -- Slide `associator` past `ofConjointRight ... K`, then swap `ofCompanionLeft H` past
-  -- `ofConjointRight ... G` via `associator_vcomp_ofCompanionLeft_ofConjointRight`.
+  -- `ofConjointRight ... G` via
+  -- `Restriction.associator_vcomp_ofCompanionLeft_cell_vcomp_ofConjointRight_cell`.
   have hswap :
       vcomp (associator H.loose (F.loose ⊙ n) G.loose)
           (vcomp
@@ -243,7 +244,8 @@ private theorem associator_whiskerRight_vcomp_iterated_ofConjointRight_ofCompani
     refine (PseudoDoubleCategory.vcomp_assoc _ _ _ (f₁₂ := h) (g₁₂ := g)).symm.trans ?_
     refine (congrArg (fun z : Cell ((H.loose ⊙ (F.loose ⊙ n)) ⊙ G.loose) (F.loose ⊙ n) h g =>
         vcomp z (Restriction.ofCompanionLeft F n).cell rfl (Category.comp_id g))
-      (Restriction.associator_vcomp_ofCompanionLeft_ofConjointRight H (F.loose ⊙ n) G)).trans ?_
+      (Restriction.associator_vcomp_ofCompanionLeft_cell_vcomp_ofConjointRight_cell
+        H (F.loose ⊙ n) G)).trans ?_
     exact PseudoDoubleCategory.vcomp_assoc _ _ _ (f₁₂ := h) (g₁₂ := g) (f₂₃ := h ≫ f) (g₂₃ := 𝟙 d)
   exact (associator_whiskerRight_vcomp_ofConjointRight_slide H F K G n).trans
     (congrArg (fun z : Cell ((H.loose ⊙ (F.loose ⊙ n)) ⊙ G.loose) n (h ≫ f) g =>

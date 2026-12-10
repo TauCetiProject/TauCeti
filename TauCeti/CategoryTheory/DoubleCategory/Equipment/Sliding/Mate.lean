@@ -119,7 +119,8 @@ theorem slideConjointEquiv_eq_homEquiv₁_slideRestrictionEquiv_comp_associator 
       (associator F.loose n G'.loose) _ _ _ _ _).trans ?_
   refine (congrArg (vcomp (slideRestrictionEquiv F G' α) ·
       (Category.id_comp f) (Category.id_comp g))
-    (Restriction.associator_vcomp_ofCompanionLeft_ofConjointRight F n G')).trans ?_
+    (Restriction.associator_vcomp_ofCompanionLeft_cell_vcomp_ofConjointRight_cell
+      F n G')).trans ?_
   rw [← Restriction.ofCompanionConjoint_cell, slideRestrictionEquiv_vcomp_ofCompanionConjoint_cell]
 
 /-- Sliding with two conjoints is the mate of sliding with two companions under the
@@ -152,7 +153,7 @@ theorem slideConjointEquiv_eq_homEquiv₂_slideExtensionEquiv {a b c d : D}
       (Extension.ofCompanionRight (F'.loose ⊙ m) G).cell (slideExtensionEquiv F' G α)
       (f₁₂ := f) (g₁₂ := g) (f₂₃ := 𝟙 c) (g₂₃ := g)).symm.trans ?_
   exact (congrArg (vcomp · (slideExtensionEquiv F' G α) (Category.comp_id f) (Category.comp_id g))
-    (Extension.ofConjointLeft_vcomp_ofCompanionRight_cell F' m G)).trans
+    (Extension.ofConjointLeft_cell_vcomp_ofCompanionRight_cell F' m G)).trans
     (Extension.ofConjointCompanion_cell_vcomp_slideExtensionEquiv F' G α)
 
 end Interrelations

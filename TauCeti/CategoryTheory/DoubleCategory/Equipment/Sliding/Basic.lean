@@ -29,7 +29,8 @@ sliding `f` and `g` to the top or bottom via their companions and conjoints:
 
 All four bijections are natural in `m` and `n` with respect to globular cells. On the canonical
 identity companions and conjoints they recover the original globular cell up to unitors.
-On `unitCell f`, the same-choice companion and conjoint slides give unitor isomorphisms;
+On `unitCell f`, the two-companion and two-conjoint slides give the canonical comparison
+`uniqueUpToIso` between the chosen companions (resp. conjoints), framed by unitors;
 the mixed slides give the adjunction unit and counit up to unitors, as proved in
 `TauCeti.CategoryTheory.DoubleCategory.Equipment.Sliding.Mate`.
 They respect `Companion.uniqueUpToIso`, `Conjoint.uniqueUpToIso`, and frame `cast`.
@@ -136,7 +137,7 @@ theorem slideCompanionEquiv_eq_iff {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
 /-- The companion slide pasted with the left companion restriction cell gives
 `hcomp α G.counit` followed by `rightUnitor n`. -/
 @[simp↓]
-theorem slideCompanionEquiv_vcomp_ofCompanionLeft {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
+theorem slideCompanionEquiv_vcomp_ofCompanionLeft_cell {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     {m : Loose a b} {n : Loose c d} (F : Companion f) (G : Companion g) (α : Cell m n f g) :
     vcomp (slideCompanionEquiv F G α) (Restriction.ofCompanionLeft F n).cell
         (Category.id_comp f) (Category.id_comp (𝟙 d)) =
@@ -361,7 +362,7 @@ theorem slideConjointEquiv_eq_iff {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
 /-- The conjoint slide pasted with the right conjoint restriction cell gives
 `hcomp F'.counit α` followed by `leftUnitor n`. -/
 @[simp↓]
-theorem slideConjointEquiv_vcomp_ofConjointRight {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
+theorem slideConjointEquiv_vcomp_ofConjointRight_cell {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     {m : Loose a b} {n : Loose c d} (F' : Conjoint f) (G' : Conjoint g) (α : Cell m n f g) :
     vcomp (slideConjointEquiv F' G' α) (Restriction.ofConjointRight n G').cell
         (Category.id_comp (𝟙 c)) (Category.id_comp g) =
@@ -400,7 +401,7 @@ theorem slideCompanionEquiv_vcomp_left {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
   refine (PseudoDoubleCategory.vcomp_assoc_right_globular_left (hcomp φ (cellId G.loose))
       (slideCompanionEquiv F G α) (Restriction.ofCompanionLeft F n).cell
       (Category.id_comp _) (Category.id_comp _) (Category.id_comp _) (Category.id_comp _)).trans ?_
-  rw [slideCompanionEquiv_vcomp_ofCompanionLeft,
+  rw [slideCompanionEquiv_vcomp_ofCompanionLeft_cell,
     ← PseudoDoubleCategory.vcomp_assoc (hcomp φ (cellId G.loose)) (hcomp α G.counit)
       (rightUnitor n) (f₁₂ := f) (g₁₂ := 𝟙 d),
     ← PseudoDoubleCategory.interchange (hf := Category.id_comp f) (hg := Category.id_comp g)
@@ -424,7 +425,7 @@ theorem slideCompanionEquiv_vcomp_right {a b c d : D} {f : a ⟶ c} {g : b ⟶ d
   refine (PseudoDoubleCategory.vcomp_assoc (slideCompanionEquiv F G α)
       (Restriction.ofCompanionLeft F n).cell ψ (f₁₂ := f) (g₁₂ := 𝟙 d)
       (f₂₃ := f) (g₂₃ := 𝟙 d)).symm.trans ?_
-  rw [slideCompanionEquiv_vcomp_ofCompanionLeft,
+  rw [slideCompanionEquiv_vcomp_ofCompanionLeft_cell,
     PseudoDoubleCategory.vcomp_assoc (hcomp α G.counit) (rightUnitor n) ψ
       (f₂₃ := 𝟙 c) (g₂₃ := 𝟙 d),
     ← PseudoDoubleCategory.rightUnitor_naturality ψ,
@@ -704,7 +705,7 @@ theorem slideCompanionEquiv_congr {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     refine (PseudoDoubleCategory.vcomp_assoc_right_globular_middle (slideCompanionEquiv F₁ G₁ α)
         (hcomp (F₁.uniqueUpToIso F₂).hom (cellId n))
         (Restriction.ofCompanionLeft F₂ n).cell _ _ _ _).trans ?_
-    rw [h1, slideCompanionEquiv_vcomp_ofCompanionLeft]
+    rw [h1, slideCompanionEquiv_vcomp_ofCompanionLeft_cell]
   rw [Globular.comp_def, Globular.comp_def, Globular.whiskerLeft_def, Globular.whiskerRight_def]
   refine (PseudoDoubleCategory.vcomp_assoc_right_globular_left
       (hcomp (cellId m) (G₂.uniqueUpToIso G₁).hom) _
@@ -794,7 +795,7 @@ theorem slideCompanionEquiv_cast {a b c d : D} {f f' : a ⟶ c} {g g' : b ⟶ d}
   refine (slideCompanionEquiv_eq_iff (F.cast rfl) (G.cast rfl) (α.cast rfl rfl) _).mpr ?_
   rw [Restriction.ofCompanionLeft_cell]
   simp only [Companion.cast_counit, Cell.cast_rfl]
-  have h := slideCompanionEquiv_vcomp_ofCompanionLeft F G α
+  have h := slideCompanionEquiv_vcomp_ofCompanionLeft_cell F G α
   rw [Restriction.ofCompanionLeft_cell] at h
   exact h
 
@@ -843,7 +844,7 @@ theorem slideConjointEquiv_cast {a b c d : D} {f f' : a ⟶ c} {g g' : b ⟶ d}
   refine (slideConjointEquiv_eq_iff (F'.cast rfl) (G'.cast rfl) (α.cast rfl rfl) _).mpr ?_
   rw [Restriction.ofConjointRight_cell]
   simp only [Conjoint.cast_counit, Cell.cast_rfl]
-  have h := slideConjointEquiv_vcomp_ofConjointRight F' G' α
+  have h := slideConjointEquiv_vcomp_ofConjointRight_cell F' G' α
   rw [Restriction.ofConjointRight_cell] at h
   exact h
 
