@@ -27,6 +27,8 @@ theta section for `D_θ`:
   and `l ∈ Λ`, `n = ‖l‖² √d / (2 area(Λ))` is an integer and `χ_θ(l) = (-1) ^ n`.
 * `PeriodPair.IsCMPoint.semichar_translatedTheta_mul_of_isIsogeny`: under a CM isogeny of
   degree `N`, `χ'_{θ'}(a * l) = χ_θ(l) ^ N`.
+* `PeriodPair.IsCMPoint.exists_isIsogeny`: for `b = ω` or `b = conj(ω)`, multiplication by `b`
+  is an isogeny of degree `|b|²` from a lattice with a CM point to itself.
 * `PeriodPair.IsCMPoint.comp_mul_mem_thetaSpace_of_isIsogeny`: pulling back a section in
   `(k • D'_{θ'}).thetaSpace` along `z ↦ a * z` yields a section in `((k * N) • D_θ).thetaSpace`.
 
@@ -161,6 +163,19 @@ theorem comp_mul_mem_thetaSpace_of_isIsogeny (h : L.IsCMPoint d t) (h' : L'.IsCM
   congr 1
   simp only [AppellHumbertData.factor_def, AppellHumbertData.semichar_nsmul, Pi.pow_apply, hform]
   rw [hsem, ← pow_mul, mul_comm N k]
+
+/-- If `t` is a CM point of `L` and `b` is `ω` or `conj(ω)`, multiplication by `b` is an isogeny
+from `L` to itself of degree `|b|²`. -/
+theorem exists_isIsogeny (h : L.IsCMPoint d t) {b : ℂ}
+    (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) :
+    ∃ M : ℕ, ZLattice.IsIsogeny L.lattice L.lattice b M ∧ (M : ℝ) = Complex.normSq b := by
+  obtain ⟨M, hM⟩ := ZLattice.exists_isIsogeny L.lattice (a := b) fun x hx ↦ by
+    obtain ⟨l, hl, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
+    exact h.mul_mem hb hl
+  refine ⟨M, hM, ?_⟩
+  have := hM.norm_sq_mul_covolume
+  rw [Complex.sq_norm] at this
+  exact (mul_right_cancel₀ (ZLattice.covolume_pos _ _).ne' this).symm
 
 end IsCMPoint
 

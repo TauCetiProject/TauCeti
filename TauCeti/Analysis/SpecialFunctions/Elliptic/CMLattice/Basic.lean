@@ -36,6 +36,7 @@ All three conditions depend only on the lattice of the period pair
 
 ## Main results
 
+* `TauCeti.one_lt_norm_cmOmega`: `|ω| > 1` for `d ≥ 7`.
 * `PeriodPair.exists_isCMPoint`: every lattice stable under `ω` has a CM point.
 * `PeriodPair.IsCMPoint.sub_mem_lattice`: for `d ≡ 7 mod 8`, a CM point is unique modulo the
   lattice; CM points exist only for `d ≡ 3 mod 4`
@@ -113,6 +114,14 @@ theorem cmOmega_mul_conj : cmOmega d * (starRingEnd ℂ) (cmOmega d) = ((d : ℂ
 theorem cmOmega_sq : cmOmega d ^ 2 = cmOmega d - ((d : ℂ) + 1) / 4 := by
   rw [← cmOmega_mul_conj]
   linear_combination cmOmega d * (cmOmega_add_conj (d := d))
+
+/-- For `d ≥ 7`, `|ω| > 1`, as `|ω|² = (d + 1) / 4`. -/
+theorem one_lt_norm_cmOmega (hd : 7 ≤ d) : 1 < ‖cmOmega d‖ := by
+  have h : ‖cmOmega d‖ ^ 2 = ((d : ℝ) + 1) / 4 := by
+    rw [Complex.sq_norm, Complex.normSq_apply, re_cmOmega, im_cmOmega]
+    linear_combination Real.mul_self_sqrt (Nat.cast_nonneg (α := ℝ) d) / 4
+  have : (7 : ℝ) ≤ d := by exact_mod_cast hd
+  nlinarith [norm_nonneg (cmOmega d)]
 
 /-- `ω = (-d + √-d) / 2 + (d + 1) / 2`: up to an integer when `d` is odd, `ω` is the generator
 `TauCeti.QuadraticOrder.complexGenerator (-d)` of the embedded quadratic order. -/
