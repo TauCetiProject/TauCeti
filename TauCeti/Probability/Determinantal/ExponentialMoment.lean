@@ -37,9 +37,10 @@ process.
 
 * `TauCeti.IsDeterminantal.lintegral_descFactorial_count`: the factorial moments of the count of
   one bounded window are the integrals of the kernel determinants over its powers.
-* `TauCeti.IsDeterminantal.lintegral_descFactorial_count_le_pow`: they are at most `Λ(W)ⁿ`.
 * `TauCeti.IsDeterminantal.lintegral_one_add_pow_count_le_tsum`: the generating-function bound
-  by a series for `s : ℝ≥0∞`, without assuming finiteness of the diagonal integral.
+  by a series for `s : ℝ≥0∞`, without assuming finiteness of the diagonal integral; it combines
+  the bound `Λ(W)ⁿ` on the factorial moments (`lintegral_descFactorial_count_le_pow`) with the
+  binomial expansion of `(1 + s) ^ N(W)`.
 * `TauCeti.IsDeterminantal.lintegral_one_add_pow_count_le`: `𝔼 (1 + s) ^ N(W) ≤ exp (s Λ(W))`.
 * `TauCeti.IsDeterminantal.measure_lt_count_le`: the exponential tail bound for each `s ≥ 0`.
 * `TauCeti.IsDeterminantal.exists_measure_lt_count_le_exp`: `P(N(W) > k) ≤ C e^{-ck}` for some
