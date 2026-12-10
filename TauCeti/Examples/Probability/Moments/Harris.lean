@@ -66,4 +66,42 @@ theorem uniform_reflection_covariance_variance :
     rw [variance_eq_integral aemeasurable_const]
     simp
 
+/-- Reflect and swap two independent uniform coordinates. The first coordinate is
+nonconstant and monotone, while its antithetic partner is independent of it. -/
+theorem swapReflection_boundary :
+    let T := fun x : I × I ↦ (unitInterval.symm x.2, unitInterval.symm x.1)
+    let f := fun x : I × I ↦ (x.1 : ℝ)
+    let μ := (volume : Measure I).prod volume
+    Antitone T ∧ MeasurePreserving T μ μ ∧ Monotone f ∧
+      variance f μ = 1 / 12 ∧ covariance f (f ∘ T) μ = 0 ∧
+      variance (fun x ↦ (f x + f (T x)) / 2) μ = 1 / 24 := by
+  intro T f μ
+  let g := fun x : I ↦ (x : ℝ)
+  let r := unitInterval.symm
+  have hg : MemLp g 2 volume := MemLp.of_bound (by fun_prop) 1 <|
+    .of_forall fun x ↦ by
+      simpa [g, Real.norm_eq_abs, abs_of_nonneg x.property.1] using x.property.2
+  have hr : MeasurePreserving r volume volume := unitInterval.measurePreserving_symm
+  have hv : variance g volume = 1 / 12 := by
+    have h := uniform_reflection_covariance_variance.1
+    simp_rw [unitInterval.coe_symm_eq] at h
+    rw [covariance_const_sub_right (hg.integrable (by norm_num)),
+      covariance_self hg.aemeasurable] at h
+    linarith
+  refine ⟨fun _ _ h ↦ ⟨unitInterval.symm_le_symm.mpr h.2, unitInterval.symm_le_symm.mpr h.1⟩,
+    (hr.prod hr).comp Measure.measurePreserving_swap, fun _ _ h ↦ h.1, ?_, ?_, ?_⟩
+  · exact (measurePreserving_fst.variance_fun_comp hg.aemeasurable).trans hv
+  · change covariance (fun z : I × I ↦ g z.1) (fun z ↦ (g ∘ r) z.2)
+      ((volume : Measure I).prod volume) = 0
+    exact covariance_fst_snd_prod (X := g) (Y := g ∘ r) (μ := volume) (ν := volume)
+      hg (hg.comp_measurePreserving hr)
+  · have he (x : I × I) : (f x + f (T x)) / 2 =
+        (1 / 2 : ℝ) * (g x.1 + (g ∘ r) x.2) := by dsimp [f, g, T, r]; ring
+    simp_rw [he]
+    rw [variance_const_mul, variance_add_prod (X := g) (Y := g ∘ r) (μ := volume) (ν := volume)
+      hg (hg.comp_measurePreserving hr),
+      show variance (g ∘ r) volume = variance g volume from
+        hr.variance_fun_comp hg.aemeasurable, hv]
+    norm_num
+
 end TauCeti.Examples
