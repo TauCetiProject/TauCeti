@@ -261,6 +261,30 @@ theorem reverse_T (i : Fin (n - 1)) : reverse q (T q i) = T (R := R) q i :=
     rw [algEquivHeckeAlgebra_reverse, algEquivHeckeAlgebra_T,
       CoxeterMatrix.HeckeAlgebra.reverse_T]
 
+/-- Reversal fixes the generators indexed by natural numbers, including the value outside
+the finite range. -/
+@[simp]
+theorem reverse_natT (i : ℕ) : reverse q (natT q n i) = natT (R := R) q n i := by
+  by_cases hi : i < n - 1
+  · simp [natT_of_lt hi]
+  · simp [natT_of_le (Nat.le_of_not_gt hi)]
+
+/-- Reversal sends an ascending word to the descending word on the same interval. -/
+@[simp]
+theorem reverse_ascendingWord (b m : ℕ) :
+    reverse q (ascendingWord q n b m) = descendingWord (R := R) q n b m := by
+  induction m with
+  | zero => simp
+  | succ m ih => simp [ascendingWord_succ, descendingWord_succ, ih]
+
+/-- Reversal sends a descending word to the ascending word on the same interval. -/
+@[simp]
+theorem reverse_descendingWord (b m : ℕ) :
+    reverse q (descendingWord q n b m) = ascendingWord (R := R) q n b m := by
+  induction m with
+  | zero => simp
+  | succ m ih => simp [descendingWord_succ, ascendingWord_succ, ih]
+
 /-- The reversal sends `T_w` to `T_(w⁻¹)`. -/
 @[simp]
 theorem reverse_Tw {W : Type*} [Group W] (cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W)

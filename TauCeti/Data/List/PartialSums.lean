@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Batteries.Data.List.Scan
-public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Order.BigOperators.Group.List
 
 /-!

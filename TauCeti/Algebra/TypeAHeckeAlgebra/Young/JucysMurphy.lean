@@ -83,8 +83,8 @@ private theorem blockVec_self : blockVec q n b m x m = x := by
 private theorem natT_mul_blockVec_succ {i : ℕ} (hi : i < m) :
     natT q n (b + i) * blockVec q n b m x (i + 1) = blockVec q n b m x i := by
   obtain ⟨k, hk⟩ : ∃ k, m - i = k + 1 := ⟨m - i - 1, by omega⟩
-  rw [blockVec, blockVec, hk, ascendingWord_succ', ← mul_assoc, show m - (i + 1) = k by omega,
-    show b + (i + 1) = b + i + 1 by omega]
+  have hsub : m - (i + 1) = k := by omega
+  rw [blockVec, blockVec, hk, ascendingWord_succ', ← mul_assoc, hsub, Nat.add_assoc]
 
 private theorem natT_mul_blockVec_self {i : ℕ} (hi : i < m) (hbm : b + m < n) :
     natT q n (b + i) * blockVec q n b m x i =
@@ -132,8 +132,9 @@ private theorem descendingWord_mul_blockVec_zero (hbm : b + m < n)
     · congr 1
       refine Finset.sum_congr rfl fun j hj => ?_
       rw [Finset.mem_range] at hj
+      have hexp : i - 1 - j + 1 = i + 1 - 1 - j := by omega
       rw [mul_smul_comm, natT_mul_blockVec_of_lt (by omega) (by omega) hbm hx, smul_smul,
-        ← pow_succ, show i - 1 - j + 1 = i + 1 - 1 - j by omega]
+        ← pow_succ, hexp]
     · simp
 
 /-- The block identity: `T_(b+m-1) ⋯ T_b T_b ⋯ T_(b+m-1) x = (1 - q⁻²) • ∑ q^(m-i) Y_i + q⁻² x`. -/
@@ -149,7 +150,8 @@ private theorem descendingWord_mul_ascendingWord_mul (hbm : b + m < n)
         (1 - (↑q⁻¹ : R) ^ 2) • ((q : R) ^ (m - j) • blockVec q n b m x j) := by
     intro j hj
     rw [Finset.mem_range] at hj
-    rw [smul_smul, smul_smul, show m - j = m - 1 - j + 1 by omega, pow_succ]
+    have hexp : m - j = m - 1 - j + 1 := by omega
+    rw [smul_smul, smul_smul, hexp, pow_succ]
     congr 1
     linear_combination ((q : R) ^ (m - 1 - j)) * (↑q⁻¹ : R) * hq
   rw [Finset.smul_sum, Finset.sum_congr rfl key, ← Finset.smul_sum, smul_add, add_assoc,
@@ -165,8 +167,9 @@ private theorem natT_mul_blockSum_of_mem {l : ℕ} (hbl : b ≤ l) (hlm : l < b 
   obtain ⟨i, rfl⟩ : ∃ i, l = b + i := ⟨l - b, by omega⟩
   rw [← sub_eq_zero, blockSum, Finset.mul_sum, Finset.smul_sum, ← Finset.sum_sub_distrib]
   rw [Finset.sum_eq_add_of_mem i (i + 1) (by simp; omega) (by simp; omega) (by omega)]
-  · rw [mul_smul_comm, mul_smul_comm, natT_mul_blockVec_self (by omega) hbm,
-      natT_mul_blockVec_succ (by omega), show m - i = m - (i + 1) + 1 by omega, pow_succ]
+  · have hexp : m - i = m - (i + 1) + 1 := by omega
+    rw [mul_smul_comm, mul_smul_comm, natT_mul_blockVec_self (by omega) hbm,
+      natT_mul_blockVec_succ (by omega), hexp, pow_succ]
     linear_combination (norm := module)
       (-((q : R) ^ (m - (i + 1)))) • q.mul_inv • blockVec q n b m x i
   · intro j hj hji
@@ -306,26 +309,26 @@ end SingletonStep
 symmetrizers of the compositions merging the singleton into an earlier block. The induction
 moves the singleton block past the last block of `A`. -/
 private theorem jucysMurphy_mul_blockSym_sub_smul_mem (A : List ℕ) :
-    ∀ (B : List ℕ), (∀ a ∈ A, 0 < a) → ∀ p : Fin n, (p : ℕ) = A.sum →
+    ∀ (B : List ℕ) (p : Fin n), (p : ℕ) = A.sum →
       jucysMurphy q p * blockSym q n (A ++ 1 :: B) -
           (↑q⁻¹ : R) ^ (2 * A.length) • blockSym q n (A ++ 1 :: B) ∈ mergeIdeal q n A B := by
   induction A using List.reverseRecOn with
   | nil =>
-    intro B _ p hp
+    intro B p hp
     have : NeZero n := ⟨by omega⟩
     obtain rfl : p = 0 := Fin.ext (by simpa using hp)
     simp
   | append_singleton A m ih =>
-    intro B hA p hp
+    intro B p hp
     have hpb : (p : ℕ) = A.sum + m := by simp [hp]
     have hbm : A.sum + m < n := hpb ▸ p.isLt
-    rw [show A ++ [m] ++ 1 :: B = A ++ m :: 1 :: B by simp]
+    simp only [List.append_assoc, List.singleton_append]
     set x := blockSym q n (A ++ m :: 1 :: B)
     -- `T_b ⋯ T_(b+m-1) x` is a right multiple of the symmetrizer of the swapped composition,
     -- and the block sum is a right multiple of the symmetrizer of the merged composition.
     obtain ⟨u, hu⟩ := exists_blockSym_mul (T_mul_ascendingWord_mul_blockSym (q := q) (B := B) hbm)
     obtain ⟨v, hv⟩ := exists_blockSym_mul (T_mul_blockSum_blockSym (q := q) (B := B) hbm)
-    have hIH := ih (m :: B) (fun a ha => hA a (by simp [ha])) ⟨A.sum, by omega⟩ rfl
+    have hIH := ih (m :: B) ⟨A.sum, by omega⟩ rfl
     have hle : mergeIdeal q n A (m :: B) ≤ mergeIdeal q n (A ++ [m]) B := by
       apply TwoSidedIdeal.span_mono
       rintro z ⟨C, a, D, hCD, rfl⟩
@@ -388,9 +391,11 @@ private theorem exists_blockSym_mem_span_singleton {L : List ℕ} (hL : L.sum = 
     simp only [blockSet, Set.mem_ofPred_eq, Composition.sizeUpTo]
     rw [← List.mem_partialSums_filter_bne_zero L]
     simp [List.mem_partialSums_iff, c]
-  refine ⟨Nat.Partition.ofComposition n c, rfl, ?_⟩
+  have hparts : (Nat.Partition.ofComposition n c).parts = (L.filter (· != 0) : Multiset ℕ) := by
+    simp only [Nat.Partition.ofComposition, c]
+  refine ⟨Nat.Partition.ofComposition n c, hparts, ?_⟩
   have hspan := Composition.span_singleton_parabolicEigenSum_index_eq (q := q) c
-    (Nat.Partition.ofComposition n c) rfl (q : R)
+    (Nat.Partition.ofComposition n c) hparts (q : R)
   rw [hc, ← youngRowSymmetrizer_def] at hspan
   rw [← hspan]
   exact TwoSidedIdeal.subset_span rfl
@@ -466,7 +471,6 @@ private theorem jucysMurphy_mul_youngRowSymmetrizer_sub_smul_mem_of_zero (μ : Y
   set B := μ.rowLens.drop (r + 1)
   have hpos : ∀ x ∈ μ.rowLens, 0 < x := μ.pos_of_mem_rowLens
   have hℓ : 0 < ℓ := hpos ℓ (by rw [hrow]; simp)
-  have hApos : ∀ a ∈ A, 0 < a := fun a ha => hpos a (List.mem_of_mem_take ha)
   have hAlen : A.length = r := by rw [hA, List.length_take, min_eq_left hrlen.le]
   -- Split the first cell of the row off: `x_μ` is a right multiple of the finer symmetrizer.
   have hsplit : ∀ i ∈ blockSet μ.card (A ++ 1 :: (ℓ - 1) :: B),
@@ -482,7 +486,7 @@ private theorem jucysMurphy_mul_youngRowSymmetrizer_sub_smul_mem_of_zero (μ : Y
     · exact Or.inr ⟨0, Or.inl rfl, he⟩
     · exact Or.inr ⟨1 + (ℓ - 1 + t), Or.inr ⟨ℓ - 1 + t, Or.inr ⟨t, ht, rfl⟩, rfl⟩, by omega⟩
   obtain ⟨y, hy⟩ := exists_blockSym_mul hsplit
-  have hstep := jucysMurphy_mul_blockSym_sub_smul_mem (q := q) A ((ℓ - 1) :: B) hApos p hp
+  have hstep := jucysMurphy_mul_blockSym_sub_smul_mem (q := q) A ((ℓ - 1) :: B) p hp
   rw [hAlen] at hstep
   have hle : mergeIdeal q μ.card A ((ℓ - 1) :: B) ≤
       TwoSidedIdeal.span (youngRowSymmetrizer q '' Set.Ioi (shapePartition μ)) := by

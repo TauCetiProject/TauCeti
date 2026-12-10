@@ -210,6 +210,7 @@ theorem natT_of_lt {i : ℕ} (h : i < n - 1) : natT q n i = T (R := R) q ⟨i, h
   simp [natT, h]
 
 /-- From `n - 1` on, `natT q n i` is `1`. -/
+@[simp]
 theorem natT_of_le {i : ℕ} (h : n - 1 ≤ i) : natT (R := R) q n i = 1 := by
   simp [natT, Nat.not_lt.mpr h]
 
@@ -270,7 +271,7 @@ theorem ascendingWord_succ (b m : ℕ) :
   | zero => simp [ascendingWord_succ']
   | succ m ih =>
     rw [ascendingWord_succ', ih (b + 1), ascendingWord_succ', mul_assoc,
-      show b + 1 + m = b + (m + 1) by omega]
+      Nat.add_right_comm b 1 m, Nat.add_assoc]
 
 /-- The empty descending word is `1`. -/
 @[simp]
