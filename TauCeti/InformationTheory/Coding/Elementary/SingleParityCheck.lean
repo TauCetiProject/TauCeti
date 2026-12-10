@@ -22,6 +22,11 @@ onto `{i // i ≠ q} → R`. A relabelling of the coordinates carries the code o
 
 ## Main statements
 
+* `TauCeti.singleParityCheckCodeEquiv_symm_apply_self` and
+  `TauCeti.singleParityCheckCodeEquiv_symm_apply_of_ne`: the inverse of
+  `TauCeti.singleParityCheckCodeEquiv` puts minus the sum of the supplied coordinates at `q` and
+  keeps the supplied coordinate at `i ≠ q`.
+
 * `TauCeti.map_funCongrLeft_singleParityCheckCode`: a relabelling of the coordinates carries the
   single-parity-check code onto the single-parity-check code.
 
@@ -82,5 +87,18 @@ def singleParityCheckCodeEquiv (q : ι) : singleParityCheckCode R ι ≃ₗ[R] (
 theorem singleParityCheckCodeEquiv_apply (q : ι) (z : singleParityCheckCode R ι)
     (i : {i // i ≠ q}) : singleParityCheckCodeEquiv R q z i = (z : ι → R) i := by
   simp [singleParityCheckCodeEquiv]
+
+/-- The inverse of `singleParityCheckCodeEquiv R q` puts minus the sum of the supplied
+coordinates at `q`. -/
+@[simp]
+theorem singleParityCheckCodeEquiv_symm_apply_self (q : ι) (y : {i // i ≠ q} → R) :
+    ((singleParityCheckCodeEquiv R q).symm y : ι → R) q = -∑ j, y j := by
+  simp [singleParityCheckCodeEquiv]
+
+/-- The inverse of `singleParityCheckCodeEquiv R q` keeps the supplied coordinate at `i ≠ q`. -/
+@[simp]
+theorem singleParityCheckCodeEquiv_symm_apply_of_ne {q i : ι} (y : {i // i ≠ q} → R)
+    (h : i ≠ q) : ((singleParityCheckCodeEquiv R q).symm y : ι → R) i = y ⟨i, h⟩ := by
+  simp [singleParityCheckCodeEquiv, h]
 
 end TauCeti
