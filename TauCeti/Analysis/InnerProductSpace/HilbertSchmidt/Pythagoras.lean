@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Basic
 
+import TauCeti.Analysis.InnerProductSpace.HilbertSchmidt.Isometry
+
 /-!
 # Pythagoras for Hilbert–Schmidt energy
 
@@ -26,7 +28,9 @@ pieces `(1 - p) T` and `p (1 - q) T` of `(1 - p q) T`, it bounds the energy remo
 
 Applying `sq_hilbertSchmidtNorm_eq_comp_add_one_sub_comp` to a commutator with an orthogonal
 projection gives `sq_hilbertSchmidtNorm_commutator_eq_add`, the splitting into its off-diagonal
-blocks.
+blocks. For the projection `P` onto a finite-dimensional subspace both blocks have finite rank, and
+`sq_hilbertSchmidtNorm_commutator_starProjection` gives
+`‖P T - T P‖_HS² = ‖(1 - P) T P‖_HS² + ‖(1 - P) T† P‖_HS²` for every operator `T`.
 
 ## References
 
@@ -137,6 +141,46 @@ theorem sq_hilbertSchmidtNorm_commutator_eq_add (T : E →L[𝕜] E)
     simp only [mul_sub, ← mul_assoc, hP.isIdempotentElem.one_sub_mul_self, zero_mul, zero_sub]
   simpa only [← mul_def, hleft, hright, hilbertSchmidtNorm_neg] using
     sq_hilbertSchmidtNorm_eq_comp_add_one_sub_comp hP (P * T - T * P) b h
+
+omit [CompleteSpace F] in
+/-- **The commutator with a finite-rank projection.** For the orthogonal projection `P` onto a
+finite-dimensional subspace `K` and the projection `Q = 1 - P` onto `Kᗮ`,
+`‖P T - T P‖_HS² = ‖Q T P‖_HS² + ‖Q T† P‖_HS²` for every operator `T`: both blocks of the
+commutator have finite rank, so its energy is finite. This is the identity of N. P. Brown's
+Lemma 2.1 (arXiv numbering). -/
+theorem sq_hilbertSchmidtNorm_commutator_starProjection (T : E →L[𝕜] E) (K : Submodule 𝕜 E)
+    [FiniteDimensional 𝕜 K] :
+    (K.starProjection * T - T * K.starProjection).hilbertSchmidtNorm ^ 2 =
+      (Kᗮ.starProjection * T * K.starProjection).hilbertSchmidtNorm ^ 2 +
+        (Kᗮ.starProjection * adjoint T * K.starProjection).hilbertSchmidtNorm ^ 2 := by
+  obtain ⟨_, b, -⟩ := exists_hilbertBasis 𝕜 E
+  obtain ⟨_, d, -⟩ := exists_hilbertBasis 𝕜 K
+  -- Composing with `P` on the right factors through the finite-dimensional space `K`.
+  have hfin (X : E →L[𝕜] E) : (X * K.starProjection).hilbertSchmidtEnergy b ≠ ∞ := by
+    rw [mul_def, Submodule.starProjection, ← comp_assoc,
+      hilbertSchmidtEnergy_comp_coisometry _ _ (fun x ↦ by
+        simp [Submodule.adjoint_orthogonalProjectionOnto]) b d]
+    exact hilbertSchmidtEnergy_ne_top _ d
+  have hPP : K.starProjection * K.starProjection = K.starProjection :=
+    K.isIdempotentElem_starProjection.eq
+  have hsa : star K.starProjection = K.starProjection := (isSelfAdjoint_starProjection K).star_eq
+  -- Split the source along `K ⊕ Kᗮ`: the two pieces are `-(Q T P)` and `(Q T† P)†`.
+  have hP : (K.starProjection * T - T * K.starProjection) * K.starProjection =
+      -(Kᗮ.starProjection * T * K.starProjection) := by
+    rw [Submodule.starProjection_orthogonal']
+    simp only [sub_mul, one_mul, mul_assoc, hPP, neg_sub]
+  have hQ : (K.starProjection * T - T * K.starProjection) * Kᗮ.starProjection =
+      adjoint (Kᗮ.starProjection * adjoint T * K.starProjection) := by
+    rw [← star_eq_adjoint, ← star_eq_adjoint, star_mul, star_mul, star_star, hsa,
+      Submodule.starProjection_orthogonal', star_sub, star_one, hsa]
+    simp only [mul_sub, sub_mul, mul_one, mul_assoc, hPP]
+    abel
+  have hsum := hilbertSchmidtEnergy_comp_starProjection_add_orthogonal
+    (K.starProjection * T - T * K.starProjection) b K
+  rw [← mul_def, ← mul_def, hP, hQ, hilbertSchmidtEnergy_neg,
+    hilbertSchmidtEnergy_adjoint _ b b] at hsum
+  rw [sq_hilbertSchmidtNorm _ b, sq_hilbertSchmidtNorm _ b, sq_hilbertSchmidtNorm _ b, ← hsum,
+    ENNReal.toReal_add (hfin _) (hfin _)]
 
 /-- **Energy removed by a product with a projection.** For an orthogonal projection `p`, any
 operator `q` on the target and an operator `T` of finite energy,
