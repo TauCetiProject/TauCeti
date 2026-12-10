@@ -32,6 +32,9 @@ When `M = N`, the extended pairing is Mathlib's `LinearMap.BilinForm.baseChange`
 (`LinearMap.BilinForm.baseChange_eq_baseChangePairing`); the construction here allows the two
 sides to differ, as they do for the weights and coweights of a root pairing.
 
+For a pairing with a finite free right module, a flat extension of scalars carries the left
+kernel to its base change.
+
 ## Main definitions
 
 * `LinearMap.baseChangePairing`: the extension of scalars of a pairing along an `R`-algebra `S`.
@@ -40,6 +43,8 @@ sides to differ, as they do for the weights and coweights of a root pairing.
 
 * `LinearMap.baseChangePairing_tmul_tmul`: the extended pairing on pure tensors.
 * `LinearMap.flip_baseChangePairing`: extending scalars commutes with swapping the two sides.
+* `LinearMap.ker_baseChangePairing`: for a flat extension and a finite free right module, the
+  left kernel of the extended pairing is the base change of the original left kernel.
 * `LinearMap.BilinForm.baseChange_eq_baseChangePairing`: for a bilinear form, the extended
   pairing is the base change of the form.
 * `LinearMap.bijective_baseChangePairing`: if `p` is bijective onto `Dual R N` and `N` is finite

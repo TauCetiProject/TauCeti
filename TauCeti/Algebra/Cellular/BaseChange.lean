@@ -24,6 +24,9 @@ applying `algebraMap R S` to `c.cellRep μ`, Gram matrices `(c.gramMatrix μ).ma
 and cell modules `S`-linearly equivalent to `S ⊗[R] c.CellModule μ` intertwining the base-changed
 bilinear form `(c.cellForm μ).baseChange S`.
 
+A flat extension of coefficients carries the cell radical to the extended cell radical.
+A faithful extension preserves and reflects whether the cell form is zero.
+
 Composing `(c.baseChange S).map e` (`TauCeti.CellularBasis.map`) transports a universal cellular
 basis constructed over a generic coefficient ring `R` across a concrete base-change equivalence
 `e : S ⊗[R] A ≃ₐ[S] B`, carrying Gram determinants along `algebraMap R S`.
@@ -41,6 +44,12 @@ basis constructed over a generic coefficient ring `R` across a concrete base-cha
   Gram determinants along `algebraMap R S`.
 * `TauCeti.CellularBasis.cellForm_baseChangeCellModuleEquiv`: `baseChangeCellModuleEquiv` identifies
   the cell form of `c.baseChange S` with `(c.cellForm μ).baseChange S`.
+* `TauCeti.CellularBasis.cellForm_baseChange_eq_zero_iff`: a faithful extension preserves and
+  reflects vanishing of the cell form.
+* `TauCeti.CellularBasis.baseChangeCellModuleEquiv_mem_cellRadical_iff`: under a flat extension,
+  the cell-module comparison identifies membership in the extended cell radicals.
+* `TauCeti.CellularBasis.cellRadical_baseChange`: under a flat extension, the extended cell radical
+  is the image of the original radical's base change under the cell-module comparison.
 
 ## References
 
