@@ -95,7 +95,7 @@ identity on maps of total spaces. -/
 -- original projection and maps to points of the pullback, and do not typecheck when this
 -- definition is sealed ("definitions were not unfolded because their definition is not exposed").
 @[expose] def pullback (h : X ≃ₜ Y) : ConnectedCoveringSpace Y ⥤ ConnectedCoveringSpace X :=
-  ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ Over.map (TopCat.ofHom (h.symm : C(Y, X))))
+  ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ Over.map (TopCat.ofHom h.symm.toContinuousMap))
     fun c => ⟨Over.isCoveringMap_iff.2 (c.isCoveringMap_proj.homeomorph_comp h.symm),
       c.connectedSpace⟩
 
@@ -167,9 +167,10 @@ theorem pullbackFiberEquiv_monodromy (γ : FundamentalGroup X x)
   have hΦ : Equiv.compFiberEquiv (p := ⇑c.proj) h.symm.toEquiv x e = pullbackFiberEquiv h c rfl e :=
     Subtype.ext (hpt e)
   have hpath :
-      Path.Homotopic.Quotient.map γ.toPath (h.symm.symm : C(X, Y)) =
+      Path.Homotopic.Quotient.map γ.toPath h.symm.symm.toContinuousMap =
         (FundamentalGroup.homeomorphMulEquivOfEq h rfl γ : FundamentalGroup Y (h x)).toPath := by
-    rw [FundamentalGroup.homeomorphMulEquivOfEq_apply, FundamentalGroup.mapOfEq_apply]
+    rw [FundamentalGroup.homeomorphMulEquivOfEq_apply]
+    erw [FundamentalGroup.mapOfEq_apply]
     exact (Path.Homotopic.Quotient.cast_rfl_rfl _).symm
   refine Subtype.ext (((hpt _).symm.trans key).trans ?_)
   exact congrArg Subtype.val

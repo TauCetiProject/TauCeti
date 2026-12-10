@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.CoordinateChange.Chart
-import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
+import TauCeti.Analysis.Pseudodifferential.OutputSupport.Classical
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
@@ -50,6 +50,8 @@ depends on the cutoffs only through their values at the point.
 * `TauCeti.classicalPrincipalSymbol_smul_covector` and
   `TauCeti.classicalPrincipalSymbol_zero_covector`: `σ_m(P)(x, ·)` is positively homogeneous of
   degree `m` and vanishes at the zero covector.
+* `TauCeti.classicalPrincipalSymbol_eq_zero_of_subsingleton`: in dimension zero every principal
+  symbol vanishes.
 * `TauCeti.classicalPrincipalSymbol_add`, `TauCeti.classicalPrincipalSymbol_smul`: the principal
   symbol is linear in the operator.
 * `TauCeti.classicalPrincipalSymbol_neg`, `TauCeti.classicalPrincipalSymbol_sub`: the principal
@@ -543,6 +545,16 @@ theorem classicalPrincipalSymbol_zero_covector (x : M) :
   unfold classicalPrincipalSymbol
   split_ifs <;> simp
 
+/-- In dimension zero every covector vanishes, so every principal symbol vanishes. -/
+theorem classicalPrincipalSymbol_eq_zero_of_subsingleton [Subsingleton (CoordinateSpace n)] (x : M)
+    (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) :
+    classicalPrincipalSymbol m P x ξ = 0 := by
+  -- The tangent space at `x` is `ℝ⁰`.
+  have : Subsingleton (TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
+    inferInstanceAs (Subsingleton (CoordinateSpace n))
+  rw [show ξ = 0 from ContinuousLinearMap.ext fun v ↦ by simp [Subsingleton.elim v 0]]
+  exact classicalPrincipalSymbol_zero_covector x
+
 /-- **Homogeneity.** The principal symbol of order `m` is positively homogeneous of degree `m` in
 the covector: `σ_m(P)(x, t ξ) = t ^ m σ_m(P)(x, ξ)` for `t > 0`. -/
 theorem classicalPrincipalSymbol_smul_covector (x : M)
@@ -708,10 +720,8 @@ theorem classicalPrincipalSymbol_eq_zero_iff (hP : P ∈ classicalPseudodifferen
     · rw [← e.right_inv hy,
         coefficient_principal_eq_classicalPrincipalSymbol hP he φ ψ ha (e.map_target hy), h]
       simp
-    · obtain ⟨C, hC⟩ := a.toSymbol.exists_norm_coefficient_le {y} isCompact_singleton
-      refine a.coefficient_principal_eq_zero_of_forall (fun ζ ↦
-        eq_zero_of_forall_quantizeSchwartzValue_eq_zero
-          (a.toSymbol.continuous_coefficient_slice y) (hC y rfl) (fun u _ ↦ ?_) ζ) η
+    · refine a.coefficient_principal_eq_zero_of_forall_quantizeSchwartzValue_eq_zero
+        (fun u _ ↦ ?_) η
       rw [ha, OpenPartialHomeomorph.complexChartCompression_apply,
         image_eq_zero_of_notMem_tsupport fun h ↦ hy (φ.tsupport_subset h), zero_smul]
   obtain ⟨b, rfl⟩ := (ClassicalSymbol.principal_eq_zero_iff_exists_inclusion a).1 h0

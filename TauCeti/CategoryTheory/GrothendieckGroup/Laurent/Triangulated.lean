@@ -24,7 +24,7 @@ added.  The defining property is `TauCeti.LaurentTriangulatedK0.T_smul`, the nor
 `[M{n}] = qⁿ [M]`.  The suspension still acts by a sign, `[M⟦n⟧] = (-1)ⁿ [M]`, so the internal and
 cohomological shifts enter as the Laurent variable and as a sign respectively.
 
-The universal property `TauCeti.LaurentTriangulatedK0.liftEquiv` identifies the
+The universal property `TauCeti.LaurentTriangulatedK0.lift` identifies the
 `ℤ[q,q⁻¹]`-linear maps out of graded triangulated `K₀` into a `ℤ[q,q⁻¹]`-module `N` with the
 triangle-additive invariants `a` satisfying `a(M{1}) = q · a(M)`, that is, the shift-compatible
 invariants `TauCeti.TriangulatedK0.ShiftInvariant` for multiplication by `q`.  A triangulated
@@ -40,8 +40,6 @@ grading shift is the suspension itself, `q` acts by `-1`.
 
 * `TauCeti.LaurentTriangulatedK0`: graded triangulated `K₀` as a `ℤ[q,q⁻¹]`-module.
 * `TauCeti.LaurentTriangulatedK0.of`: the class `[M]` of an object.
-* `TauCeti.LaurentTriangulatedK0.lift`: the `ℤ[q,q⁻¹]`-linear map induced by a shift-compatible
-  invariant.
 * `TauCeti.LaurentTriangulatedK0.map`: the `ℤ[q,q⁻¹]`-linear map induced by a triangulated functor
   commuting with the grading shifts.
 * `TauCeti.LaurentTriangulatedK0.mapEquiv`: the isomorphism induced by such an equivalence.
@@ -55,7 +53,7 @@ grading shift is the suspension itself, `q` acts by `-1`.
   `TauCeti.LaurentTriangulatedK0.T_neg_one_smul_of`.
 * `TauCeti.LaurentTriangulatedK0.of_distTriang` and `TauCeti.LaurentTriangulatedK0.of_shift`: the
   triangle relation and the sign of the suspension.
-* `TauCeti.LaurentTriangulatedK0.liftEquiv`: the universal property over the Laurent coefficient
+* `TauCeti.LaurentTriangulatedK0.lift`: the universal property over the Laurent coefficient
   ring.
 * `TauCeti.LaurentTriangulatedK0.hom_ext`: a `ℤ[q,q⁻¹]`-linear map out of graded triangulated `K₀`
   is determined by its values on object classes.
@@ -185,28 +183,24 @@ theorem hom_ext {f g : LaurentTriangulatedK0 C e →ₗ[LaurentPolynomial ℤ] N
 section UniversalProperty
 
 variable (e) in
-/-- **The homomorphism out of graded triangulated `K₀` induced by a shift-compatible invariant**,
-as a map of `ℤ[q,q⁻¹]`-modules.  The invariant is compared against multiplication by `q` on the
-target. -/
-noncomputable def lift (a : TriangulatedK0.ShiftInvariant C e (laurentTAut ℤ N)) :
+/-- The `ℤ[q,q⁻¹]`-linear map underlying `TauCeti.LaurentTriangulatedK0.lift`. -/
+private noncomputable def liftAux (a : TriangulatedK0.ShiftInvariant C e (laurentTAut ℤ N)) :
     LaurentTriangulatedK0 C e →ₗ[LaurentPolynomial ℤ] N :=
   LaurentAEval.lift a.lift fun x => by simpa using a.lift_mapEquiv x
 
-@[simp]
-lemma lift_of (a : TriangulatedK0.ShiftInvariant C e (laurentTAut ℤ N)) (X : C) :
-    lift e a (of e X) = a.obj X := by
-  rw [lift, ← ofTriangulatedK0_of, LaurentAEval.lift_of,
-    TriangulatedK0.ShiftInvariant.lift_of]
+@[simp] private lemma liftAux_of (a : TriangulatedK0.ShiftInvariant C e (laurentTAut ℤ N))
+    (X : C) : liftAux e a (of e X) = a.obj X :=
+  (LaurentAEval.lift_of _ _ (TriangulatedK0.of X)).trans (a.lift_of X)
 
-variable (e N) in
+variable (e) in
 /-- **The universal property of graded triangulated `K₀` over the Laurent coefficient ring.**  For
 a `ℤ[q,q⁻¹]`-module `N`, the `ℤ[q,q⁻¹]`-linear maps out of `LaurentTriangulatedK0 C e` correspond
 bijectively to the triangle-additive invariants whose value on `M{1}` is `q` times the value
 on `M`. -/
-noncomputable def liftEquiv :
+noncomputable def lift :
     TriangulatedK0.ShiftInvariant C e (laurentTAut ℤ N) ≃
       (LaurentTriangulatedK0 C e →ₗ[LaurentPolynomial ℤ] N) where
-  toFun := lift e
+  toFun := liftAux e
   invFun g :=
     (TriangulatedK0.ShiftInvariant.liftEquiv e (laurentTAut ℤ N)).symm
       ⟨g.toAddMonoidHom.comp (ofTriangulatedK0 e).toAddMonoidHom, fun x => by
@@ -217,14 +211,14 @@ noncomputable def liftEquiv :
   right_inv g := hom_ext fun X => by simp
 
 @[simp]
-lemma liftEquiv_apply (a : TriangulatedK0.ShiftInvariant C e (laurentTAut ℤ N)) :
-    liftEquiv e N a = lift e a :=
-  (rfl)
+lemma lift_of (a : TriangulatedK0.ShiftInvariant C e (laurentTAut ℤ N)) (X : C) :
+    lift e a (of e X) = a.obj X :=
+  liftAux_of a X
 
 @[simp]
-lemma liftEquiv_symm_apply_obj (g : LaurentTriangulatedK0 C e →ₗ[LaurentPolynomial ℤ] N) (X : C) :
-    ((liftEquiv e N).symm g).obj X = g (of e X) := by
-  simp [liftEquiv]
+lemma lift_symm_apply_obj (g : LaurentTriangulatedK0 C e →ₗ[LaurentPolynomial ℤ] N) (X : C) :
+    ((lift e).symm g).obj X = g (of e X) := by
+  simp [lift]
 
 end UniversalProperty
 

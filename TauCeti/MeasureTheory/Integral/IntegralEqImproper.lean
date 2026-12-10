@@ -54,19 +54,24 @@ by Mathlib's bound `‖ψ x‖ ≤ ∫_{(-∞, x]} ‖ψ'‖` applied to `ψ` an
 a real inner product space, applying this to `‖ψ‖²` gives `‖ψ x‖² ≤ ∫ ‖ψ‖ ‖ψ'‖`
 (`HasCompactSupport.eNorm_sq_le_lintegral_eNorm_mul_eNorm_deriv`). For general
 Banach-space-valued integrands, `TauCeti.integral_comp_add_mul_left_Ioi'` records the affine
-change of variables `y = c + b * x` (`0 < b`) on `Ioi a`. Splitting `(c, ∞)` at two points bounds
+change of variables `y = c + b * x` (`0 < b`) on `Ioi a`, and
+`TauCeti.integrableOn_Ioi_comp_add_right_iff` moves integrability on `Ioi a` under a translation
+`t ↦ t + c`. Splitting `(c, ∞)` at two points bounds
 the norm of an integral over it by the integrals of majorants of its integrand on the three pieces
 (`TauCeti.norm_integral_Ioi_le_of_three_pieces`).
 
 The integrals of a function integrable on a strip `ℝ × T` over the rectangles `[a i, b i] × T`
 converge to its integral over the strip as `a i → -∞` and `b i → ∞`
-(`TauCeti.tendsto_setIntegral_Icc_prod`).
+(`TauCeti.tendsto_setIntegral_Icc_prod`). Likewise the rectangles `[a, b i] × T` exhaust the
+half-strip `[a, ∞) × T` as `b i → ∞` (`TauCeti.tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod`).
 
 If nonnegative functions `f` and `g` satisfy `∫_{φ i} f ≤ ∫_{φ i} g + e i` along an exhaustion `φ`
 with errors `e i → 0`, and `g` is integrable, then `f` is integrable with `∫ f ≤ ∫ g`
 (`MeasureTheory.AECover.integrable_and_integral_le_of_setIntegral_le_add`). For the truncations
 `[-n, n] × T` of a strip `ℝ × T` this is
-`TauCeti.integrableOn_univ_prod_and_setIntegral_le_of_setIntegral_Icc_prod_le_add`.
+`TauCeti.integrableOn_univ_prod_and_setIntegral_le_of_setIntegral_Icc_prod_le_add`; a nonnegative
+function whose integrals over the truncations are eventually bounded is integrable on the strip
+(`TauCeti.integrableOn_univ_prod_of_setIntegral_Icc_prod_le`).
 
 The preimages of the balls `closedBall x₀ (r i)` under a continuous map exhaust the space as the
 radii `r i` tend to infinity (`TauCeti.aecover_preimage_closedBall`), so the integrals of an
@@ -455,6 +460,46 @@ theorem tendsto_setIntegral_Icc_prod {ι β F : Type*} [MeasurableSpace β] [Nor
   rw [Measure.restrict_restrict (measurableSet_Icc.prod hT),
     inter_eq_left.2 (prod_mono (subset_univ _) subset_rfl)]
 
+/-- **Integrals over a half-strip are limits over its truncations.** Let `T` be measurable and
+`f` integrable on the half-strip `[a, ∞) × T`. If `b i → ∞` along a countably generated filter, the
+integrals of `f` over the rectangles `[a, b i] × T` converge to its integral over the half-strip. -/
+theorem tendsto_setIntegral_Icc_prod_setIntegral_Ici_prod {ι β F : Type*} [MeasurableSpace β]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {μ : Measure (ℝ × β)} {l : Filter ι}
+    [l.IsCountablyGenerated] {a : ℝ} {b : ι → ℝ} (hb : Tendsto b l atTop) {T : Set β}
+    (hT : MeasurableSet T) {f : ℝ × β → F} (hf : IntegrableOn f (Ici a ×ˢ T) μ) :
+    Tendsto (fun i ↦ ∫ z in Icc a (b i) ×ˢ T, f z ∂μ) l (𝓝 (∫ z in Ici a ×ˢ T, f z ∂μ)) := by
+  have hφ : AECover (μ.restrict (Ici a ×ˢ T)) l fun i ↦ Icc a (b i) ×ˢ T :=
+    aecover_restrict_of_ae_imp (measurableSet_Ici.prod hT) (ae_of_all _ fun z hz ↦
+      (hb.eventually_ge_atTop z.1).mono fun _ h ↦ ⟨⟨hz.1, h⟩, hz.2⟩)
+      fun _ ↦ measurableSet_Icc.prod hT
+  refine (hφ.integral_tendsto_of_countably_generated hf).congr fun i ↦ ?_
+  rw [Measure.restrict_restrict (measurableSet_Icc.prod hT),
+    inter_eq_left.2 (prod_mono Icc_subset_Ici_self subset_rfl)]
+
+/-- **Integrability over a strip from bounded truncations.** Let `T ⊆ ℝ` be measurable and `f`
+nonnegative on the strip `ℝ × T` and integrable on each truncation `[-n, n] × T`. If the integrals
+of `f` over the truncations are eventually at most `C`, then `f` is integrable on the strip. -/
+theorem integrableOn_univ_prod_of_setIntegral_Icc_prod_le {T : Set ℝ} (hT : MeasurableSet T)
+    {f : ℝ × ℝ → ℝ} {C : ℝ} (hf : ∀ z ∈ univ ×ˢ T, 0 ≤ f z)
+    (hfi : ∀ n : ℕ, IntegrableOn f (Icc (-(n : ℝ)) n ×ˢ T))
+    (hle : ∀ᶠ n : ℕ in atTop, ∫ z in Icc (-(n : ℝ)) n ×ˢ T, f z ≤ C) :
+    IntegrableOn f (univ ×ˢ T) := by
+  have hS : MeasurableSet (univ ×ˢ T : Set (ℝ × ℝ)) := MeasurableSet.univ.prod hT
+  -- The truncations exhaust the strip.
+  have hφ : AECover (volume.restrict (univ ×ˢ T)) atTop fun n : ℕ ↦ Icc (-(n : ℝ)) n ×ˢ T :=
+    aecover_restrict_of_ae_imp hS (ae_of_all _ fun z hz ↦
+      (tendsto_natCast_atTop_atTop.eventually_ge_atTop |z.1|).mono fun _ hn ↦
+        ⟨abs_le.1 hn, hz.2⟩) fun _ ↦ measurableSet_Icc.prod hT
+  have hres (n : ℕ) : (volume.restrict (univ ×ˢ T)).restrict (Icc (-(n : ℝ)) n ×ˢ T) =
+      volume.restrict (Icc (-(n : ℝ)) n ×ˢ T) := by
+    rw [Measure.restrict_restrict (measurableSet_Icc.prod hT),
+      inter_eq_left.2 (prod_mono (subset_univ _) subset_rfl)]
+  refine hφ.integrable_of_integral_bounded_of_nonneg_ae C (fun n ↦ ?_)
+    ((ae_restrict_iff' hS).2 (ae_of_all _ hf)) ?_
+  · rw [IntegrableOn, hres]
+    exact hfi n
+  · simpa only [hres] using hle
+
 /-- **Integral bounds over a strip from its truncations.** Let `T ⊆ ℝ` be measurable, and let `f`
 and `g` be nonnegative on the strip `ℝ × T`, with `g` integrable there and `f` integrable on each
 truncation `[-n, n] × T`. If `∫_{[-n, n] × T} f ≤ ∫_{[-n, n] × T} g + e n` with errors `e n → 0`,
@@ -466,22 +511,20 @@ theorem integrableOn_univ_prod_and_setIntegral_le_of_setIntegral_Icc_prod_le_add
     (hle : ∀ n : ℕ, ∫ z in Icc (-(n : ℝ)) n ×ˢ T, f z ≤
       (∫ z in Icc (-(n : ℝ)) n ×ˢ T, g z) + e n) :
     IntegrableOn f (univ ×ˢ T) ∧ ∫ z in univ ×ˢ T, f z ≤ ∫ z in univ ×ˢ T, g z := by
-  have hS : MeasurableSet (univ ×ˢ T : Set (ℝ × ℝ)) := MeasurableSet.univ.prod hT
-  -- The truncations exhaust the strip.
-  have hφ : AECover (volume.restrict (univ ×ˢ T)) atTop fun n : ℕ ↦ Icc (-(n : ℝ)) n ×ˢ T :=
-    aecover_restrict_of_ae_imp hS (ae_of_all _ fun z hz ↦
-      (tendsto_natCast_atTop_atTop.eventually_ge_atTop |z.1|).mono fun _ hn ↦
-        ⟨abs_le.1 hn, hz.2⟩) fun _ ↦ measurableSet_Icc.prod hT
-  have hres (n : ℕ) : (volume.restrict (univ ×ˢ T)).restrict (Icc (-(n : ℝ)) n ×ˢ T) =
-      volume.restrict (Icc (-(n : ℝ)) n ×ˢ T) := by
-    rw [Measure.restrict_restrict (measurableSet_Icc.prod hT),
-      inter_eq_left.2 (prod_mono (subset_univ _) subset_rfl)]
-  refine hφ.integrable_and_integral_le_of_setIntegral_le_add
-    ((ae_restrict_iff' hS).2 (ae_of_all _ hf)) ((ae_restrict_iff' hS).2 (ae_of_all _ hg))
-    (fun n ↦ ?_) hgi he (Eventually.of_forall fun n ↦ ?_)
-  · rw [IntegrableOn, hres]
-    exact hfi n
-  · simpa only [hres] using hle n
+  have hn : Tendsto (fun n : ℕ ↦ -(n : ℝ)) atTop atBot :=
+    tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop
+  -- The integrals of `g` over the truncations are at most its integral over the strip.
+  have hgle (n : ℕ) : ∫ z in Icc (-(n : ℝ)) n ×ˢ T, g z ≤ ∫ z in univ ×ˢ T, g z :=
+    setIntegral_mono_set hgi ((ae_restrict_iff' (MeasurableSet.univ.prod hT)).2 (ae_of_all _ hg))
+      (Eventually.of_forall (prod_mono (subset_univ _) subset_rfl))
+  have hfint : IntegrableOn f (univ ×ˢ T) :=
+    integrableOn_univ_prod_of_setIntegral_Icc_prod_le hT (C := (∫ z in univ ×ˢ T, g z) + 1) hf hfi
+      ((he.eventually (gt_mem_nhds zero_lt_one)).mono fun n hen ↦
+        (hle n).trans (add_le_add (hgle n) hen.le))
+  refine ⟨hfint, le_of_tendsto_of_tendsto
+    (tendsto_setIntegral_Icc_prod hn tendsto_natCast_atTop_atTop hT hfint) ?_
+    (Eventually.of_forall hle)⟩
+  simpa using (tendsto_setIntegral_Icc_prod hn tendsto_natCast_atTop_atTop hT hgi).add he
 
 /-- **The preimages of growing balls exhaust the space.** If the radii `r i` tend to infinity along
 `l`, the preimages of the balls `closedBall x₀ (r i)` under a continuous map `g` form an
@@ -517,6 +560,14 @@ theorem integral_comp_add_mul_left_Ioi' {E : Type*} [NormedAddCommGroup E] [Norm
     ← (measurePreserving_add_left volume c).setIntegral_preimage_emb (measurableEmbedding_addLeft c)
       g (Ioi (c + b * a)),
     preimage_const_add_Ioi, add_sub_cancel_left]
+
+/-- Translating by `c` moves integrability on a ray: `t ↦ f (t + c)` is integrable on `(a, ∞)`
+exactly when `f` is integrable on `(a + c, ∞)`. -/
+theorem integrableOn_Ioi_comp_add_right_iff {E : Type*} [NormedAddCommGroup E] {f : ℝ → E}
+    {a c : ℝ} : IntegrableOn (fun t ↦ f (t + c)) (Ioi a) ↔ IntegrableOn f (Ioi (a + c)) := by
+  simpa [preimage_add_const_Ioi, Function.comp_def] using
+    (measurePreserving_add_right volume c).integrableOn_comp_preimage
+      (measurableEmbedding_addRight c) (f := f) (s := Ioi (a + c))
 
 /-- If `g` fails `LocallyIntegrableOn g (Ici x) μ` for a measure without point masses, then
 `∫ t in x..R, g t ∂μ = 0` for all sufficiently large `R` by `intervalIntegral.integral_undef`,

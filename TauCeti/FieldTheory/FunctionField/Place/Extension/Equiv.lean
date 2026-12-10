@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.FunctionField.Place.Extension.Basic
+public import TauCeti.FieldTheory.FunctionField.Place.Extension.ResidueField
 public import TauCeti.FieldTheory.FunctionField.Place.Equiv
 
 /-!

@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
 
@@ -23,8 +24,15 @@ a map `u : S → M` to `u ∘ φ'_q`:
 
 * since the perturbed derivative is natural under changes of domain coordinates
   (`TauCeti.SmoothTwoForm.perturbedMFDeriv_perturbationPullback`), `u ∘ φ'_q` solves the Floer
-  equation of a half-cylinder for `H'_q` when `u` solves `(du - X_K)^{0,1} = 0`
-  (`TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart`);
+  equation of a half-cylinder for `H'_q` exactly when `u` solves `(du - X_K)^{0,1} = 0`, since
+  the derivative of `φ'_q` is complex linear and invertible
+  (`TauCeti.SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_iff`);
+  so for a `Cⁿ` solution `u` on `S`, with `n ≥ 1`, and structures `J_q(t)` beyond `T₀`, the reading
+  `u ∘ φ'_q` is `Cⁿ` on the half-cylinder `s > 0`, of period one in `t`, and solves the Floer
+  equation of `H'_q(t) dt` and `J_q(t)` beyond the height `max T₀ 2`
+  (`SmoothTwoForm.contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart`, and
+  for the Floer equation alone
+  `SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_of_max_le`);
 * its energy over a part `s` of a band of angular width one beyond `max T₀ 0` is the energy of `u`
   over `φ'_q(s)`
   (`TauCeti.SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_eq_of_subset`),
@@ -146,6 +154,36 @@ private theorem perturbedMFDeriv_comp_positiveEndChart_eq {q : Puncture}
   refine ContinuousLinearMap.ext fun v ↦ ?_
   rw [perturbedMFDeriv_apply, perturbedMFDeriv_apply, hs, ht]
 
+/-- **The ends of a Floer pair of pants are exactly Floer half-cylinders.** Let `K` be equal to
+`H_q(t) dt` beyond `T₀` on the end `q`, for differentiable `H_q`, and let `u` be differentiable at
+the image `φ'_q(ζ)` of a point `ζ` with `s ≥ T₀` of the positive end chart. Then `u ∘ φ'_q` solves
+the Floer equation `∂_s v + J (∂_t v - X_{H'_q}(v)) = 0` of a half-cylinder at `ζ`, for the end
+Hamiltonian `H'_q` of the positive end, exactly when `u` solves the Floer equation
+`(du - X_K)^{0,1} = 0` for the almost complex structure `J` at `φ'_q(ζ)`. -/
+theorem isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_iff {q : Puncture}
+    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1) (hHd : ∀ t, MDifferentiable I 𝓘(ℝ) (H q t))
+    {u : ℝ × ℝ → M} {ζ : ℝ × ℝ}
+    {J : AlmostComplexStructure (TangentSpace I (u (positiveEndChart q ζ)))} (hζ : T₀ ≤ ζ.1)
+    (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (positiveEndChart q ζ)) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+          (u ∘ positiveEndChart q) ζ).toLinearMap ↔
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+        (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u
+          (positiveEndChart q ζ)).toLinearMap := by
+  have hφ := isComplexLinearMap_fderiv_positiveEndChart q ζ
+  -- The perturbed derivative of `u ∘ φ'_q` is that of `u` composed with the derivative of `φ'_q`.
+  rw [perturbedMFDeriv_comp_positiveEndChart_eq hKH hH hζ,
+    ω.perturbedMFDeriv_perturbationPullback
+      ((contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ) hu
+      (mdifferentiableAt_perturbation_positiveEndChart hKH hHd hζ 1 _)
+      (mdifferentiableAt_perturbation_positiveEndChart hKH hHd hζ Complex.I _),
+    ContinuousLinearMap.toLinearMap_comp]
+  exact isComplexLinearMap_comp_iff_of_surjective hφ (surjective_fderiv_positiveEndChart q ζ)
+
 /-- **The ends of a Floer pair of pants solve the Floer equation of a half-cylinder.** Let `K` be
 equal to `H_q(t) dt` beyond `T₀` on the end `q`, for differentiable `H_q`, and let `u` solve the
 Floer equation `(du - X_K)^{0,1} = 0` for the almost complex structure `J` at the image `φ'_q(ζ)`
@@ -165,15 +203,74 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart {q : Puncture}
         (positiveEndChart q ζ)).toLinearMap) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
-        (u ∘ positiveEndChart q) ζ).toLinearMap := by
-  rw [perturbedMFDeriv_comp_positiveEndChart_eq hKH hH hζ]
-  exact ω.isComplexLinearMap_perturbedMFDeriv_perturbationPullback
-    (Ks := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-    (Kt := fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I)
-    ((contDiff_positiveEndChart q 1).differentiable one_ne_zero ζ) hu
-    (mdifferentiableAt_perturbation_positiveEndChart hKH hHd hζ 1 _)
-    (mdifferentiableAt_perturbation_positiveEndChart hKH hHd hζ Complex.I _)
-    (isComplexLinearMap_fderiv_positiveEndChart q ζ) hfloer
+        (u ∘ positiveEndChart q) ζ).toLinearMap :=
+  (isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_iff hKH hH hHd hζ hu).2 hfloer
+
+/-- **The end of a Floer solution with a cylindrical end solves the Floer equation of a
+half-cylinder.** Let `K` be equal to `H_q(t) dt` beyond `T₀` on the end `q` of `S = ℂ ∖ {0, 1}`,
+and let `u` be a `C¹` solution on `S` of the Floer equation of `K` for structures `J` which on the
+end `q` beyond `T₀` are structures `J_q(t)` in the positive end chart `φ'_q`. Then its reading
+`u ∘ φ'_q` solves the Floer equation of the cylindrical datum `H'_q(t) dt`, for the end Hamiltonian
+`H'_q` in the positive end chart, and the structures `J_q(t)` beyond the height `max T₀ 2`. -/
+theorem isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_of_max_le {q : Puncture}
+    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq t x) {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
+    (hfl : ∀ z ∈ thricePuncturedSphereReal,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+        (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
+    (z : ℝ × ℝ) (hz : max T₀ 2 ≤ z.1) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq z.2 (u (positiveEndChart q z)))
+      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+        (u ∘ positiveEndChart q) z).toLinearMap := by
+  have hHd (t : ℝ) : MDifferentiable I 𝓘(ℝ) (H q t) :=
+    (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero
+  have hS : positiveEndChart q z ∈ thricePuncturedSphereReal :=
+    positiveEndChart_mem_thricePuncturedSphereReal (by linarith [le_max_right T₀ 2])
+  have hJz : J (positiveEndChart q z) = Jq z.2 := funext fun x ↦
+    hJe z.1 z.2 x ((le_max_left T₀ 2).trans hz)
+  have h := isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart hKH hH hHd
+    ((le_max_left T₀ 2).trans hz)
+    ((hu.contMDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hS)).mdifferentiableAt
+      one_ne_zero) (hfl _ hS)
+  rwa [hJz] at h
+
+/-- **The reading of a Floer solution with a cylindrical end.** Let `K` be equal to `H_q(t) dt`
+beyond `T₀` on the end `q` of `S = ℂ ∖ {0, 1}`, and let `u` be a `Cⁿ` solution on `S`, with
+`n ≥ 1`, of the Floer equation of `K` for structures `J` which on the end `q` beyond `T₀` are
+structures `J_q(t)` in the positive end chart `φ'_q`. Then its reading `u ∘ φ'_q` is `Cⁿ` on the
+half-cylinder `s > 0`, of period one in `t`, and solves the Floer equation of the cylindrical datum
+`H'_q(t) dt` and the structures `J_q(t)` beyond the height `max T₀ 2`. -/
+theorem contMDiffOn_and_periodic_and_isComplexLinearMap_comp_positiveEndChart {q : Puncture}
+    (hKH : ∀ w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : Periodic (H q) 1) (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ s t x, T₀ ≤ s → J (positiveEndChart q (s, t)) x = Jq t x) {u : ℝ × ℝ → M}
+    {n : WithTop ℕ∞} (hn : 1 ≤ n) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal)
+    (hfl : ∀ z ∈ thricePuncturedSphereReal,
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
+        (ω.perturbedMFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap) :
+    ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n (u ∘ positiveEndChart q) (Ioi 0 ×ˢ univ) ∧
+      (∀ s, Periodic (fun t ↦ (u ∘ positiveEndChart q) (s, t)) 1) ∧
+      ∀ z : ℝ × ℝ, max T₀ 2 ≤ z.1 →
+        IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+          (Jq z.2 ((u ∘ positiveEndChart q) z))
+          (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+            (u ∘ positiveEndChart q) z).toLinearMap :=
+  -- The points of positive height lie in `S`.
+  ⟨hu.comp (contDiff_positiveEndChart q _).contMDiff.contMDiffOn fun _ hz ↦
+      positiveEndChart_mem_thricePuncturedSphereReal hz.1,
+    fun s t ↦ by simp only [comp_apply, positiveEndChart_add_one],
+    isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_of_max_le hKH hH hHs hJe
+      (hu.of_le hn) hfl⟩
 
 /-- **The energy density of an end of a Floer pair of pants.** Let `K` be equal to `H_q(t) dt`
 beyond `T₀` on the end `q`, for differentiable `H_q`, and let `u` be differentiable at the image

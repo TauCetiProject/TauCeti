@@ -58,13 +58,15 @@ are the complexified coordinates of the variation, elements of Mathlib's Bessel-
 * `sobolevEquation f m hk : (Fin 4 → H^(k+1)(ℂ)) → (Fin 3 → H^k(ℂ))` is the sum of the reference
   defect `sobolevReferenceDefect`, the linearized equation `sobolevLinearizedEquation f m hk 0` at
   the reference field, and the quadratic term `sobolevQuadraticTerm`. It is analytic
-  (`contDiff_sobolevEquation`), and its derivative at `y` is the complexified linearized equation
+  (`contDiff_sobolevEquation`, from `contDiff_sobolevQuadraticTerm`), and its derivative at `y` is
+  the complexified linearized equation
   `sobolevLinearizedEquation f m hk y` at `x_m + y` (`hasFDerivAt_sobolevEquation`).
   The derivatives in it are `BesselPotentialSpace.lineDerivCLM`, the coefficients of the reference
   field act by `referenceMulCLM`, and those of `x_m + y` by `fieldMulCLM`, which is the
   order-preserving multiplication `fieldMulOrderPreservingCLM` on `H^(k+1)(ℂ)` followed by the
   inclusion into `H^k(ℂ)`. The linearized equation depends analytically on `y`
-  (`contDiff_sobolevLinearizedEquation`).
+  (`contDiff_sobolevLinearizedEquation`), and its variation in `y` is the polarization of the
+  quadratic term (`sobolevQuadraticTerm_add`).
 * A real field `y` lies in `sobolevFields s` exactly when its coordinates are, almost everywhere,
   the `L²` functions of some `u : Fin 4 → H^s(ℂ)`
   (`mem_sobolevFields_iff_exists_inclusionLp_ae_eq`). For such `u` and `C¹` fields, the Sobolev
@@ -516,9 +518,37 @@ theorem sobolevEquation_def (hk : 1 ≤ k) (y : Fin 4 → H^{(k : ℝ) + 1}(ℂ)
 
 /-! #### Smoothness and the derivative -/
 
-/-- The quadratic term has derivative `h ↦ B(y, h) + B(h, y)` at `y`, the difference of the
-linearizations at `x_m + y` and at `x_m`. -/
-private theorem hasFDerivAt_sobolevQuadraticTerm (hk : 1 ≤ k) (y : Fin 4 → H^{(k : ℝ) + 1}(ℂ)) :
+/-- **The polarization of the quadratic term.** As a quadratic form, the quadratic term expands as
+`Q(y + v) = Q(y) + (d₁(y) - d₁(0)) v + Q(v)`, where `d₁(y)` is the linearized equation at `x_m + y`:
+the variation of the linearization is the polarization `Q(y + v) - Q(y) - Q(v)`, twice the polar
+form of `Q`. -/
+theorem sobolevQuadraticTerm_add (hk : 1 ≤ k) (y v : Fin 4 → H^{(k : ℝ) + 1}(ℂ)) :
+    sobolevQuadraticTerm hk (y + v) = sobolevQuadraticTerm hk y +
+      (sobolevLinearizedEquation f m hk y v - sobolevLinearizedEquation f m hk 0 v) +
+        sobolevQuadraticTerm hk v := by
+  have hs := finrank_lt_two_mul_natCast_add_one hk
+  funext i
+  fin_cases i
+  · simp only [Fin.zero_eta, Pi.add_apply, Pi.sub_apply, sobolevQuadraticTerm_apply_zero hk hs,
+      sobolevLinearizedEquation_apply_zero, fieldMulCLM_apply hk hs, map_add, add_apply,
+      Pi.zero_apply, map_zero, zero_apply, map_smul, mulCLM_comm hs (v 2) (y 2),
+      mulCLM_comm hs (v 3) (y 3)]
+    module
+  · simp only [Fin.mk_one, Pi.add_apply, Pi.sub_apply, sobolevQuadraticTerm_apply_one hk hs,
+      sobolevLinearizedEquation_apply_one, fieldMulCLM_apply hk hs, map_add, add_apply,
+      Pi.zero_apply, map_zero, zero_apply, map_sub, map_neg, mulCLM_comm hs (v 0) (y 3),
+      mulCLM_comm hs (v 1) (y 2)]
+    abel
+  · simp only [Fin.reduceFinMk, Pi.add_apply, Pi.sub_apply, sobolevQuadraticTerm_apply_two hk hs,
+      sobolevLinearizedEquation_apply_two, fieldMulCLM_apply hk hs, map_add, add_apply,
+      Pi.zero_apply, map_zero, zero_apply, map_sub, mulCLM_comm hs (v 0) (y 2),
+      mulCLM_comm hs (v 1) (y 3)]
+    abel
+
+/-- The quadratic term `Q` has derivative `d₁(y) - d₁(0)` at `y`, the difference of the
+linearizations at `x_m + y` and at `x_m`; it is the polarization `h ↦ Q(y + h) - Q(y) - Q(h)`
+(`TauCeti.Vortex.sobolevQuadraticTerm_add`). -/
+theorem hasFDerivAt_sobolevQuadraticTerm (hk : 1 ≤ k) (y : Fin 4 → H^{(k : ℝ) + 1}(ℂ)) :
     HasFDerivAt (sobolevQuadraticTerm hk)
       (sobolevLinearizedEquation f m hk y - sobolevLinearizedEquation f m hk 0) y := by
   set μ := mulCLM (finrank_lt_two_mul_natCast_add_one hk)
@@ -559,21 +589,25 @@ theorem fderiv_sobolevEquation (hk : 1 ≤ k) (y : Fin 4 → H^{(k : ℝ) + 1}(�
     fderiv ℂ (sobolevEquation f m hk) y = sobolevLinearizedEquation f m hk y :=
   (hasFDerivAt_sobolevEquation hk y).fderiv
 
-/-- **The vortex equation map is smooth.** As a polynomial map of degree two between the Hilbert
-spaces `H^(k+1)(ℂ)⁴` and `H^k(ℂ)³`, `sobolevEquation` is analytic. -/
-theorem contDiff_sobolevEquation (hk : 1 ≤ k) : ContDiff ℂ ω (sobolevEquation f m hk) := by
+/-- **The quadratic term is smooth.** As a quadratic polynomial in the coordinates, built from the
+bounded bilinear multiplication of `H^(k+1)(ℂ)`, `sobolevQuadraticTerm` is analytic. -/
+theorem contDiff_sobolevQuadraticTerm (hk : 1 ≤ k) : ContDiff ℂ ω (sobolevQuadraticTerm hk) := by
   set μ := mulCLM (finrank_lt_two_mul_natCast_add_one hk)
   have hP (a b : Fin 4) :
       ContDiff ℂ ω fun y : Fin 4 → H^{(k : ℝ) + 1}(ℂ) ↦ μ (y a) (y b) :=
     ((μ.comp (proj (R := ℂ) (φ := fun _ : Fin 4 ↦ H^{(k : ℝ) + 1}(ℂ)) a)).contDiff).clm_apply
       (contDiff_apply ℂ (fun _ : Fin 4 ↦ H^{(k : ℝ) + 1}(ℂ)) b)
-  have hQ : ContDiff ℂ ω (sobolevQuadraticTerm hk) := by
-    refine contDiff_pi' fun i ↦ ?_
-    fin_cases i
-    · exact (inclusion _).contDiff.comp (((hP 2 2).add (hP 3 3)).const_smul _)
-    · exact (inclusion _).contDiff.comp ((hP 0 3).neg.sub (hP 1 2))
-    · exact (inclusion _).contDiff.comp ((hP 0 2).sub (hP 1 3))
-  exact (contDiff_const.add (sobolevLinearizedEquation f m hk 0).contDiff).add hQ
+  refine contDiff_pi' fun i ↦ ?_
+  fin_cases i
+  · exact (inclusion _).contDiff.comp (((hP 2 2).add (hP 3 3)).const_smul _)
+  · exact (inclusion _).contDiff.comp ((hP 0 3).neg.sub (hP 1 2))
+  · exact (inclusion _).contDiff.comp ((hP 0 2).sub (hP 1 3))
+
+/-- **The vortex equation map is smooth.** As a polynomial map of degree two between the Hilbert
+spaces `H^(k+1)(ℂ)⁴` and `H^k(ℂ)³`, `sobolevEquation` is analytic. -/
+theorem contDiff_sobolevEquation (hk : 1 ≤ k) : ContDiff ℂ ω (sobolevEquation f m hk) :=
+  (contDiff_const.add (sobolevLinearizedEquation f m hk 0).contDiff).add
+    (contDiff_sobolevQuadraticTerm hk)
 
 /-- **The linearized equation depends analytically on the field.** As a map from the coordinates
 `y ∈ H^(k+1)(ℂ)⁴` of `x_m + y` to the bounded operators `H^(k+1)(ℂ)⁴ → H^k(ℂ)³`,
@@ -602,6 +636,29 @@ For `s ≥ 0` an element `u` of `H^s(ℂ)` is an `L²` function (`inclusionLp`).
 `y : ℂ → ℝ⁴` lies in `sobolevFields s` exactly when its coordinates are, almost everywhere, the
 `L²` functions of some `u : Fin 4 → H^s(ℂ)`; this `u` is unique. The theorems below compute the
 Sobolev maps on such `u` through the pointwise expressions of the vortex equations. -/
+
+/-- The coordinates of the zero element of `H^s(ℂ)⁴` are almost everywhere those of the zero
+field. -/
+theorem coeFn_inclusionLp_zero_field_ae_eq {s : ℝ} (hs : 0 ≤ s) (a : Fin 4) :
+    ⇑(inclusionLp hs ((0 : Fin 4 → H^{s}(ℂ)) a)) =ᵐ[volume]
+      fun z ↦ (((0 : ℂ → EuclideanSpace ℝ (Fin 4)) z a : ℝ) : ℂ) := by
+  rw [Pi.zero_apply, map_zero]
+  exact (Lp.coeFn_zero _ _ _).trans (.of_forall fun _ ↦ by simp)
+
+/-- An element `v` of `H^k(ℂ)³` whose coordinates are almost everywhere those of a continuous real
+field `e` vanishes exactly when `e` does: the coordinatewise form of
+`BesselPotentialSpace.eq_zero_iff_of_inclusionLp_ae_eq`. -/
+theorem eq_zero_iff_of_coeFn_inclusionLp_ae_eq {v : Fin 3 → H^{(k : ℝ)}(ℂ)}
+    {e : ℂ → EuclideanSpace ℝ (Fin 3)} (he : Continuous e)
+    (hv : ∀ i, ⇑(inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) (v i)) =ᵐ[volume]
+      fun z ↦ (e z i : ℂ)) :
+    v = 0 ↔ e = 0 := by
+  have hc (i : Fin 3) : Continuous fun z ↦ (e z i : ℂ) :=
+    continuous_ofReal.comp
+      ((EuclideanSpace.proj i : EuclideanSpace ℝ (Fin 3) →L[ℝ] ℝ).continuous.comp he)
+  simp only [funext_iff, Pi.zero_apply,
+    fun i ↦ eq_zero_iff_of_inclusionLp_ae_eq k.cast_nonneg (hc i) (hv i)]
+  exact ⟨fun h z ↦ by ext i; simpa using h i z, fun h i z ↦ by simp [h z]⟩
 
 /-- The equation defect of the reference field is, as an `L²` function, the pointwise defect
 `equation x_m`. -/
@@ -674,6 +731,26 @@ theorem coeFn_inclusionLp_fieldMulCLM_ae_eq (hk : 1 ≤ k) {u : Fin 4 → H^{(k 
       fun z ↦ ((referenceField f m + y) z a * g z : ℝ) := by
   rw [fieldMulCLM, comp_apply, inclusionLp_inclusion]
   exact coeFn_inclusionLp_fieldMulOrderPreservingCLM_ae_eq hk hu a hv
+
+/-- **Multiplication by a real coordinate of the field is self-adjoint.** If the coordinates of `u`
+are almost everywhere those of the real field `y`, then multiplication by the coordinate `a` of
+`x_m + y` is symmetric for the `L²` inner product:
+`⟪v, (x_m + y)_a w⟫_{L²} = ⟪(x_m + y)_a v, w⟫_{L²}` for `v, w ∈ H^(k+1)(ℂ)`. -/
+theorem inner_inclusionLp_fieldMulCLM_right_eq_left (hk : 1 ≤ k)
+    {u : Fin 4 → H^{(k : ℝ) + 1}(ℂ)} {y : ℂ → EuclideanSpace ℝ (Fin 4)}
+    (hu : ∀ a, ⇑(inclusionLp (by positivity) (u a)) =ᵐ[volume] fun z ↦ (y z a : ℂ)) (a : Fin 4)
+    (v w : H^{(k : ℝ) + 1}(ℂ)) :
+    inner ℂ (inclusionLp (by positivity) v)
+        (inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) (fieldMulCLM f m hk u a w)) =
+      inner ℂ (inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) (fieldMulCLM f m hk u a v))
+        (inclusionLp (by positivity) w) := by
+  rw [L2.inner_def, L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [coeFn_inclusionLp_fieldMulCLM_ae_eq_mul (f := f) (m := m) hk hu a v,
+    coeFn_inclusionLp_fieldMulCLM_ae_eq_mul (f := f) (m := m) hk hu a w] with z hv hw
+  rw [hv, hw]
+  simp only [RCLike.inner_apply, map_mul, Complex.conj_ofReal]
+  ring
 
 /-- **The Sobolev linearized equation computes the pointwise one.** If the coordinates of
 `u` and `w` are almost everywhere those of the real fields `y` and `h`, with `h` of class `C¹`,
@@ -768,14 +845,11 @@ theorem coeFn_inclusionLp_sobolevEquation_ae_eq (hk : 1 ≤ k) {u : Fin 4 → H^
     (hy : ContDiff ℝ 1 y) (i : Fin 3) :
     ⇑(inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) (sobolevEquation f m hk u i)) =ᵐ[volume]
       fun z ↦ (equation (referenceField f m + y) z i : ℂ) := by
-  have h₀ : ∀ a, ⇑(inclusionLp (by positivity) ((0 : Fin 4 → H^{(k : ℝ) + 1}(ℂ)) a))
-      =ᵐ[volume] fun z ↦ (((0 : ℂ → EuclideanSpace ℝ (Fin 4)) z a : ℝ) : ℂ) := fun a ↦ by
-    rw [Pi.zero_apply, map_zero]
-    exact (Lp.coeFn_zero _ _ _).trans (.of_forall fun _ ↦ by simp)
   rw [sobolevEquation_def, Pi.add_apply, Pi.add_apply, map_add, map_add]
   filter_upwards [Lp.coeFn_add_ae_eq_of_ae_eq (Lp.coeFn_add_ae_eq_of_ae_eq
     (coeFn_inclusionLp_sobolevReferenceDefect_ae_eq i)
-    (coeFn_inclusionLp_sobolevLinearizedEquation_ae_eq hk h₀ hu hy i))
+    (coeFn_inclusionLp_sobolevLinearizedEquation_ae_eq hk
+      (coeFn_inclusionLp_zero_field_ae_eq (by positivity)) hu hy i))
     (coeFn_inclusionLp_sobolevQuadraticTerm_ae_eq hk hu i)] with z hz
   rw [hz]
   -- Expand the equation exactly about the reference field.
@@ -798,24 +872,8 @@ theorem sobolevEquation_eq_zero_iff (hk : 1 ≤ k) {u : Fin 4 → H^{(k : ℝ) +
     hx.sub ((contDiff_referenceField f m).of_le (by simp))
   have he (i : Fin 3) := coeFn_inclusionLp_sobolevEquation_ae_eq (f := f) (m := m) hk hu hy i
   simp only [add_sub_cancel] at he
-  have hc (i : Fin 3) : Continuous fun z ↦ (equation x z i : ℂ) :=
-    Complex.continuous_ofReal.comp
-      ((contDiff_euclidean.1 (contDiff_equation (m := 0) hx (by simp)) i).continuous)
-  constructor
-  · intro h
-    funext z
-    ext i
-    have h0 : (fun z ↦ (equation x z i : ℂ)) =ᵐ[volume] 0 := by
-      have h₁ := (he i).symm
-      rw [h, Pi.zero_apply, map_zero] at h₁
-      exact h₁.trans (Lp.coeFn_zero _ _ _)
-    simpa using congrFun (Measure.eq_of_ae_eq h0 (hc i) continuous_zero) z
-  · intro h
-    funext i
-    refine ext_of_ae_eq_inclusionLp (k.cast_nonneg : (0 : ℝ) ≤ k) ?_
-    rw [Pi.zero_apply, map_zero]
-    exact (he i).trans ((Filter.EventuallyEq.of_eq (funext fun z ↦ by simp [h])).trans
-      (Lp.coeFn_zero _ _ _).symm)
+  exact eq_zero_iff_of_coeFn_inclusionLp_ae_eq (contDiff_equation (m := 0) hx (by simp)).continuous
+    he
 
 end Smooth
 

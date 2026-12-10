@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.Transfer
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Basic
+public import TauCeti.CategoryTheory.Preadditive.ModCat.UnderlyingPresheaf
 public import TauCeti.CategoryTheory.Preadditive.Opposite
 public import TauCeti.CategoryTheory.Preadditive.SmallModel
 
@@ -46,6 +47,13 @@ lemma restrictModCat_functor_obj_obj (F : TauCeti.ModCat.{w} C) :
     (e.restrictModCat.functor.obj F).obj = e.op.functor ⋙ F.obj :=
   (rfl)
 
+/-- Action of a restricted left module on a morphism. -/
+@[simp]
+lemma restrictModCat_functor_obj_map_apply (F : TauCeti.ModCat.{w} C) {X Y : S} (g : X ⟶ Y)
+    (x : F.obj.obj (Opposite.op (e.functor.obj Y))) :
+    (e.restrictModCat.functor.obj F).obj.map g.op x = F.obj.map (e.functor.map g).op x :=
+  (rfl)
+
 /-- Restriction of a left module morphism whiskers its underlying natural transformation. -/
 @[simp]
 lemma restrictModCat_functor_map_hom {F F' : TauCeti.ModCat.{w} C} (f : F ⟶ F') :
@@ -58,10 +66,64 @@ lemma restrictModCat_inverse_obj_obj (F : TauCeti.ModCat.{w} S) :
     (e.restrictModCat.inverse.obj F).obj = e.op.inverse ⋙ F.obj :=
   (rfl)
 
+/-- Action of an inverse-restricted left module on a morphism. -/
+@[simp]
+lemma restrictModCat_inverse_obj_map_apply (F : TauCeti.ModCat.{w} S) {X Y : C} (g : X ⟶ Y)
+    (x : F.obj.obj (Opposite.op (e.inverse.obj Y))) :
+    (e.restrictModCat.inverse.obj F).obj.map g.op x = F.obj.map (e.inverse.map g).op x :=
+  (rfl)
+
 /-- The inverse of restriction whiskers the underlying natural transformation by `e.op.inverse`. -/
 @[simp]
 lemma restrictModCat_inverse_map_hom {F F' : TauCeti.ModCat.{w} S} (f : F ⟶ F') :
     (e.restrictModCat.inverse.map f).hom = Functor.whiskerLeft e.op.inverse f.hom :=
+  (rfl)
+
+/-- Restriction of modules is additive, as the inverse of the additive equivalence
+`e.op.additiveCongrLeft`. -/
+instance : (e.restrictModCat.{w}).functor.Additive :=
+  inferInstanceAs (e.op.additiveCongrLeft (E := AddCommGrpCat.{w})).inverse.Additive
+
+/-- Restricting modules along `e : S ≌ C` commutes with taking underlying presheaves. -/
+noncomputable def restrictModCatFunctorCompToPresheafIso :
+    e.restrictModCat.functor ⋙ TauCeti.ModCat.toPresheaf.{w} S ≅
+      TauCeti.ModCat.toPresheaf.{w} C ⋙
+        (Functor.whiskeringLeft _ _ _).obj e.op.functor :=
+  -- By `restrictModCat_functor_obj_obj`, `e.restrictModCat.functor` precomposes with
+  -- `e.op.functor`, so composing with `ModCat.toPresheaf` is definitionally whiskering.
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun _ ↦ by
+    ext
+    rfl)
+
+@[simp]
+lemma restrictModCatFunctorCompToPresheafIso_hom_app (F : TauCeti.ModCat.{w} C) :
+    e.restrictModCatFunctorCompToPresheafIso.hom.app F = 𝟙 _ :=
+  (rfl)
+
+@[simp]
+lemma restrictModCatFunctorCompToPresheafIso_inv_app (F : TauCeti.ModCat.{w} C) :
+    e.restrictModCatFunctorCompToPresheafIso.inv.app F = 𝟙 _ :=
+  (rfl)
+
+/-- The inverse of `restrictModCat` commutes with taking underlying presheaves. -/
+noncomputable def restrictModCatInverseCompToPresheafIso :
+    e.restrictModCat.inverse ⋙ TauCeti.ModCat.toPresheaf.{w} C ≅
+      TauCeti.ModCat.toPresheaf.{w} S ⋙
+        (Functor.whiskeringLeft _ _ _).obj e.op.inverse :=
+  -- By `restrictModCat_inverse_obj_obj`, `e.restrictModCat.inverse` precomposes with
+  -- `e.op.inverse`, so composing with `ModCat.toPresheaf` is definitionally whiskering.
+  NatIso.ofComponents (fun _ ↦ Iso.refl _) (fun _ ↦ by
+    ext
+    rfl)
+
+@[simp]
+lemma restrictModCatInverseCompToPresheafIso_hom_app (G : TauCeti.ModCat.{w} S) :
+    e.restrictModCatInverseCompToPresheafIso.hom.app G = 𝟙 _ :=
+  (rfl)
+
+@[simp]
+lemma restrictModCatInverseCompToPresheafIso_inv_app (G : TauCeti.ModCat.{w} S) :
+    e.restrictModCatInverseCompToPresheafIso.inv.app G = 𝟙 _ :=
   (rfl)
 
 end CategoryTheory.Equivalence

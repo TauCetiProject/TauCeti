@@ -12,6 +12,7 @@ public import Mathlib.Topology.DiscreteSubset
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Connected
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
 import TauCeti.Geometry.Symplectic.JHolomorphic.Coincidence
 import TauCeti.Geometry.Symplectic.JHolomorphic.CriticalPoint
@@ -20,6 +21,7 @@ import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Chart
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.ModelWithCorners.RestrictScalars.Chart
 import TauCeti.Topology.Codiscrete
+import TauCeti.Topology.MapClusterPt
 import TauCeti.Topology.Separation.Hausdorff
 
 /-!
@@ -71,6 +73,15 @@ It is closed there (`TauCeti.germFactorsThrough_of_mem_closure`,
 `TauCeti.isClosed_setOf_germFactorsThrough`): near a limit of related pairs, coincidences
 accumulate.
 
+This closedness, together with the propagation of a factorization of germs to nearby points,
+globalizes the factorization of germs between two curves. If `u₀` is an immersion of a compact
+Riemann surface and the points at which a curve `u₁` on a connected Riemann surface meets the
+image of `u₀` accumulate, then the points at which the germ of `u₁` factors through some germ of
+`u₀` form a nonempty open and closed set, so `u₁` takes all its values in the image of `u₀`
+(`TauCeti.range_subset_range_of_accPt`). For a compact source of `u₁` this says that
+`u₁` meets the image of `u₀` at finitely many points or lies in it
+(`TauCeti.finite_preimage_range_or_range_subset_range`).
+
 Finite fibres also bound the reparametrizations preserving a curve. On a connected Hausdorff `S`,
 a continuous self-map `φ` with `u ∘ φ = u` that fixes one point at which `u` is
 immersed is the identity (`TauCeti.eq_id_of_comp_eq_of_isPseudoholomorphic`): it is the identity
@@ -98,8 +109,13 @@ common value; the local factor `φ'` of the coordinate expressions gives the fac
 
 ## Main results
 
+* `TauCeti.criticalValuePreimage_comp`: composing with a map injective on the image with injective
+  differential, such as an embedding, does not change the preimage of the critical values.
+
 * `TauCeti.eq_of_isPseudoholomorphic_of_eventually_eq`: unique continuation on a connected
   Riemann surface.
+* `TauCeti.exists_writtenInExtChartAt_ne_of_isPseudoholomorphic`: the coordinate expression of a
+  nonconstant curve is not constant near the chart image of any point.
 * `TauCeti.setOf_ne_mem_codiscrete_of_isPseudoholomorphic`: the fibres of a nonconstant
   pseudoholomorphic map are discrete.
 * `TauCeti.setOf_mfderiv_ne_zero_mem_codiscrete_of_isPseudoholomorphic`: the critical points of a
@@ -126,6 +142,9 @@ common value; the local factor `φ'` of the coordinate expressions gives the fac
   coincidence of branches is an equivalence relation on the immersed points.
 * `TauCeti.germFactorsThrough_of_mem_closure`, `TauCeti.isClosed_setOf_germFactorsThrough`:
   coincidence of branches is a closed relation on the immersed points.
+* `TauCeti.range_subset_range_of_accPt`, `TauCeti.finite_preimage_range_or_range_subset_range`:
+  a closed curve meets the image of an immersed closed curve at finitely many points or lies in
+  it.
 
 ## References
 
@@ -272,8 +291,10 @@ theorem eq_of_isPseudoholomorphic_of_eventually_eq [PreconnectedSpace S]
   exact hlc.apply_eq_of_preconnectedSpace x x₀
 
 /-- A nonconstant `C¹` pseudoholomorphic map on a connected Riemann surface has, in the charts at
-any point, a coordinate expression that is not constant on the chart ball. -/
-private theorem exists_ne_of_isPseudoholomorphic [PreconnectedSpace S]
+any point `x`, a coordinate expression that is not constant on any open neighbourhood `B` of the
+chart image of `x` mapped into the target chart: it takes a value other than its value at `x`
+somewhere on `B`. -/
+theorem exists_writtenInExtChartAt_ne_of_isPseudoholomorphic [PreconnectedSpace S]
     (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) {x : S} {B : Set ℂ} (hB : IsOpen B)
     (hxB : extChartAt 𝓘(ℝ, ℂ) x x ∈ B)
@@ -333,7 +354,8 @@ theorem setOf_ne_mem_codiscrete_of_isPseudoholomorphic [PreconnectedSpace S]
     have hJx := hJ _ hxB
     rw [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)] at hJx
     have hdisc := setOf_ne_mem_codiscreteWithin_of_cauchyRiemann hJx.1.exists_lipschitzOnWith
-      hJx.2 hBo hBc hcd hCR (exists_ne_of_isPseudoholomorphic hu hJu hne hBo hxB hBs)
+      hJx.2 hBo hBc hcd hCR
+      (exists_writtenInExtChartAt_ne_of_isPseudoholomorphic hu hJu hne hBo hxB hBs)
     filter_upwards [eventually_nhdsNE_of_extChartAt
       (hBo.inter_mem_nhdsNE_of_mem_codiscreteWithin hdisc hxB)] with x' ⟨hs, _, hx'⟩ hux'
     apply hx'
@@ -350,7 +372,8 @@ theorem setOf_mfderiv_ne_zero_mem_codiscrete_of_isPseudoholomorphic [Preconnecte
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) : {x | mfderiv 𝓘(ℝ, ℂ) I u x ≠ 0} ∈ codiscrete S := by
   refine mem_codiscrete_iff_forall_mem_nhdsNE.2 fun x ↦ ?_
   obtain ⟨B, hBo, hBc, hxB, -, hBs, hcd, hJ, hCR⟩ := exists_chartBall 1 hu hJu x
-  obtain ⟨z, hz, hzne⟩ := exists_ne_of_isPseudoholomorphic hu hJu hne hBo hxB hBs
+  obtain ⟨z, hz, hzne⟩ :=
+    exists_writtenInExtChartAt_ne_of_isPseudoholomorphic hu hJu hne hBo hxB hBs
   have hdisc := setOf_fderiv_ne_zero_mem_codiscreteWithin_of_cauchyRiemann_comp hBo hBc
     (fun z hz ↦ (hJ z hz).1) (fun z hz ↦ (hJ z hz).2) hcd hCR
     ⟨z, hz, _, hxB, by rwa [writtenInExtChartAt_apply_extChartAt (mem_extChartAt_source x)]⟩
@@ -587,6 +610,58 @@ theorem equivalence_germFactorsThrough (hu : ContMDiff 𝓘(ℝ, ℂ) I 2 u)
   ⟨fun z ↦ .refl u z, fun {_ ζ} h ↦ h.symm (hu.of_le one_le_two) hJu hu hJu ζ.prop,
     fun h₁ h₂ ↦ h₂.trans h₁⟩
 
+
+/-- **A curve meeting an immersed closed curve in an accumulating set lies in its image.** Let
+`u₀ : S → N` be a pseudoholomorphic immersion of class `C²` from a compact Riemann surface into a
+Hausdorff almost complex manifold, and `u₁ : S' → N` a pseudoholomorphic map of class `C¹` from a
+connected Riemann surface. If the points of `S'` that `u₁` maps into the image of `u₀` accumulate at
+some point, then `u₁` takes all its values in the image of `u₀`. -/
+theorem range_subset_range_of_accPt [CompactSpace S] [T2Space N] [PreconnectedSpace S']
+    (hu₀ : ContMDiff 𝓘(ℝ, ℂ) I 2 u₀) (hJu₀ : IsPseudoholomorphic (ofComplexManifold ℂ S) J u₀)
+    (hdu₀ : ∀ a, mfderiv 𝓘(ℝ, ℂ) I u₀ a ≠ 0) (hu₁ : ContMDiff 𝓘(ℝ, ℂ) I 1 u₁)
+    (hJu₁ : IsPseudoholomorphic (ofComplexManifold ℂ S') J u₁)
+    (hacc : AccPt b₀ (𝓟 (u₁ ⁻¹' range u₀))) : range u₁ ⊆ range u₀ := by
+  -- The coincidences accumulate at `b₀` over some point `a₀` of the compact `S`, so the germ of
+  -- `u₁` at `b₀` factors through the germ of `u₀` at `a₀`.
+  obtain ⟨a₀, -, ha₀⟩ := isCompact_univ.exists_forall_mem_nhds_frequently_exists_mem
+    (p := fun a b ↦ u₀ a = u₁ b) <| (accPt_iff_frequently_nhdsNE.1 hacc).mono
+      fun b ⟨a, hab⟩ ↦ ⟨a, mem_univ a, hab⟩
+  have h₀ : GermFactorsThrough u₁ b₀ u₀ a₀ :=
+    germFactorsThrough_of_frequently_mem_image hu₀ hJu₀ hu₁ hJu₁ (hdu₀ a₀) ha₀
+  -- The points of `S'` whose germ factors through some germ of `u₀` form a clopen set: it is open
+  -- since factorizations propagate to nearby points, and closed as the projection along the
+  -- compact `S` of the relation of coincident branches, which is closed since `u₀` is immersed.
+  have hR : IsClosed {p : S × S' | GermFactorsThrough u₁ p.2 u₀ p.1} :=
+    isClosed_of_closure_subset fun p hp ↦
+      germFactorsThrough_of_mem_closure hu₀ hJu₀ hu₁ hJu₁ hp (hdu₀ p.1)
+  have hG : IsClopen (Prod.snd '' {p : S × S' | GermFactorsThrough u₁ p.2 u₀ p.1}) := by
+    refine ⟨isClosedMap_snd_of_compactSpace _ hR, isOpen_iff_mem_nhds.2 ?_⟩
+    rintro _ ⟨⟨a, b⟩, hab, rfl⟩
+    filter_upwards [GermFactorsThrough.eventually_exists_germFactorsThrough hab univ_mem]
+      with y hy
+    obtain ⟨x, -, hxy⟩ := hy
+    exact ⟨(x, y), hxy, rfl⟩
+  -- On the connected `S'` this set is everything, and related points have the same value.
+  rintro _ ⟨b, rfl⟩
+  obtain ⟨⟨a, b⟩, hab, rfl⟩ := (hG.eq_univ ⟨b₀, (a₀, b₀), h₀, rfl⟩).symm ▸ mem_univ b
+  exact ⟨a, (GermFactorsThrough.apply_eq hab).symm⟩
+
+/-- **Closed curves meet an immersed closed curve finitely often or lie in its image.** Let
+`u₀ : S → N` be a pseudoholomorphic immersion of class `C²` from a compact Riemann surface into a
+Hausdorff almost complex manifold, and `u₁ : S' → N` a pseudoholomorphic map of class `C¹` from a
+compact connected Riemann surface. Then either only finitely many points of `S'` are mapped by
+`u₁` into the image of `u₀`, or `u₁` takes all its values in the image of `u₀`. -/
+theorem finite_preimage_range_or_range_subset_range [CompactSpace S] [T2Space N]
+    [CompactSpace S'] [PreconnectedSpace S'] (hu₀ : ContMDiff 𝓘(ℝ, ℂ) I 2 u₀)
+    (hJu₀ : IsPseudoholomorphic (ofComplexManifold ℂ S) J u₀)
+    (hdu₀ : ∀ a, mfderiv 𝓘(ℝ, ℂ) I u₀ a ≠ 0) (hu₁ : ContMDiff 𝓘(ℝ, ℂ) I 1 u₁)
+    (hJu₁ : IsPseudoholomorphic (ofComplexManifold ℂ S') J u₁) :
+    (u₁ ⁻¹' range u₀).Finite ∨ range u₁ ⊆ range u₀ := by
+  refine or_iff_not_imp_left.2 fun h ↦ ?_
+  obtain ⟨b₀, -, hb₀⟩ := Set.Infinite.exists_accPt_of_subset_isCompact h isCompact_univ
+    (subset_univ _)
+  exact range_subset_range_of_accPt hu₀ hJu₀ hdu₀ hu₁ hJu₁ hb₀
+
 end Coincidence
 
 /-! ### The preimage of the critical values -/
@@ -610,6 +685,22 @@ omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [Is
 theorem mem_criticalValuePreimage_iff_of_apply_eq {z ζ : S} (h : u z = u ζ) :
     z ∈ criticalValuePreimage I u ↔ ζ ∈ criticalValuePreimage I u := by
   simp only [criticalValuePreimage, mem_preimage, h]
+
+omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ N] in
+variable {E' H' N' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N'] [ChartedSpace H' N'] in
+/-- **The preimage of the critical values is unchanged by a map injective on the image with
+injective differential**, for instance by an embedding. If `ι` is injective on the image of `u`
+and has injective differential at the points of that image, then `ι ∘ u` has the same critical
+points and the same fibres as `u`, hence the same preimage `B = u⁻¹(u(Crit u))` of its critical
+values. -/
+theorem criticalValuePreimage_comp {ι : N → N'} (hι : InjOn ι (range u))
+    (hι' : ∀ x, Injective (mfderiv I I' ι (u x))) (hu : MDifferentiable 𝓘(ℝ, ℂ) I u) :
+    criticalValuePreimage I' (ι ∘ u) = criticalValuePreimage I u := by
+  ext z
+  simp only [mem_criticalValuePreimage, mfderiv_comp_eq_zero_iff_of_injective (hι' _) (hu _),
+    comp_apply]
+  exact exists_congr fun x ↦ and_congr_right fun _ ↦ hι.eq_iff (mem_range_self x) (mem_range_self z)
 
 omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ N] in
 /-- A map is immersed at the points outside the preimage of its critical values. -/

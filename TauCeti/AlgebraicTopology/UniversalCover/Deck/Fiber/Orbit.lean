@@ -102,7 +102,7 @@ lemma fiberOrbitQuotientEquiv_refl :
         (fun e => by rfl) b =
       Equiv.refl (FiberOrbitQuotient p b) := by
   ext x
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro e
   calc
     fiberOrbitQuotientEquiv (Homeomorph.refl E) (p := p) (q := p)
@@ -124,7 +124,7 @@ lemma fiberOrbitQuotientEquiv_trans (h : E ≃ₜ F) (k : F ≃ₜ G)
     fiberOrbitQuotientEquiv (h.trans k) (fun e => by rw [Homeomorph.trans_apply, hqr, hpq]) b =
       (fiberOrbitQuotientEquiv h hpq b).trans (fiberOrbitQuotientEquiv k hqr b) := by
   ext x
-  refine Quotient.inductionOn' x ?_
+  refine Quotient.inductionOn x ?_
   intro e
   calc
     fiberOrbitQuotientEquiv (h.trans k) (fun e => by rw [Homeomorph.trans_apply, hqr, hpq])

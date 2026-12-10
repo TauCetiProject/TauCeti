@@ -139,7 +139,8 @@ theorem HasWeakLineDerivOn.norm_sq_add_mul_integral_le_of_gelfandDual_add
       (IntegrableOn.mono_set (((hd.integrable_apply hu).add hgw).const_mul 2) hsub)
       (IntegrableOn.mono_set (hfu.add hR) hsub) (ae_restrict_of_ae_restrict_of_subset hsub ?_)
     filter_upwards [hA, heq, hae] with r hAr heqr haer
-    have hr := two_mul_apply_le_of_garding hα hAr heqr
+    have hr := two_mul_apply_le_of_garding hα hAr
+      (by rw [← heqr, add_apply] : d r (u r) + A r (u r) (u r) ≤ f r (u r))
     rw [haer] at hr
     linarith [real_inner_le_norm (g r) (w r)]
   rw [intervalIntegral.integral_const_mul, ← hid, intervalIntegral.integral_add
@@ -415,11 +416,7 @@ theorem exists_hasWeakLineDerivOn_gelfandDual_add (hι : DenseRange ι) (hab : a
   have hAv (v : Lp V 2 (volume.restrict (Ioo a b))) :
       MemLp (fun t ↦ f t - A t (v t)) 2 (volume.restrict (Ioo a b)) :=
     hf.sub ((Lp.memLp v).clm_apply_of_forall_aestronglyMeasurable hA hA_bound)
-  -- Gårding's inequality also holds with `max β 0` instead of `β`.
-  have hA' : ∀ᵐ t ∂volume.restrict (Ioo a b), ∀ v,
-      α * ‖v‖ ^ 2 - max β 0 * ‖ι v‖ ^ 2 ≤ A t v v := by
-    filter_upwards [hA_garding] with t ht v
-    exact (by gcongr; exact le_max_left _ _ : _ ≤ α * ‖v‖ ^ 2 - β * ‖ι v‖ ^ 2).trans (ht v)
+  have hA' := ae_garding_mono hA_garding (le_max_left β 0)
   obtain ⟨x, v, v₀, w, w₀, hx, hv, hw, h⟩ := exists_tendsto_solution hι hab (le_max_right β 0) hA
     hA_bound hα hA' hf hAv (hg.toL1 g) u₀
   have hw₀ : ContinuousOn w₀ (Icc a b) := hw.continuousOn (.of_forall fun n ↦ (h n).2.1)

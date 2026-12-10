@@ -125,6 +125,11 @@ private theorem top_le_iSup_levelRange :
   have ⟨n, hn⟩ := exists_mem_range_levelEmbedding x
   le_iSup (levelRange K) (⟨n⟩ : RamificationIndex) hn
 
+-- From here on, the `K`-action on `K⸨X⸩` is its `K`-algebra action, as in `levelDiagram`, not
+-- the coefficientwise action `HahnSeries.instSMul` that instance search finds first: the two
+-- are not definitionally equal at instance transparency.
+attribute [local instance 2000] Algebra.toSMul
+
 variable (K) in
 /-- The level-`n` embedding, as an isomorphism onto its image. -/
 private noncomputable abbrev levelRangeEquiv (n : RamificationIndex) :

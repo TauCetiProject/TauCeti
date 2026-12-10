@@ -273,13 +273,9 @@ theorem realCliffordSpecialOrthogonalBlockSumContinuousMonoidHom_apply (p q : �
 def realCliffordSpinUnitsRangeFirstInclusion (n : ℕ) :
     MonoidHom.range (spinGroup.toUnits (Q := realCliffordForm n 0)) →ₜ*
       MonoidHom.range (spinGroup.toUnits (Q := realCliffordForm (n + 1) 0)) :=
-  (realCliffordSpinContinuousMulEquivUnitsRange (n + 1) :
-      realCliffordSpinGroupZero (n + 1) →ₜ*
-        MonoidHom.range (spinGroup.toUnits (Q := realCliffordForm (n + 1) 0))).comp
+  (realCliffordSpinContinuousMulEquivUnitsRange (n + 1)).toContinuousMonoidHom.comp
     ((realCliffordSpinFirstInclusionContinuousMonoidHom n).comp
-      ((realCliffordSpinContinuousMulEquivUnitsRange n).symm :
-        MonoidHom.range (spinGroup.toUnits (Q := realCliffordForm n 0)) →ₜ*
-          realCliffordSpinGroupZero n))
+      (realCliffordSpinContinuousMulEquivUnitsRange n).symm.toContinuousMonoidHom)
 
 /-- Evaluating `realCliffordSpinUnitsRangeFirstInclusion` transports
 `realCliffordSpinFirstInclusion` across `realCliffordSpinContinuousMulEquivUnitsRange`. -/
@@ -313,11 +309,9 @@ def realCliffordSpecialOrthogonalRangeFirstInclusion (n : ℕ) :
         (show QuadraticForm ℝ (Fin n → ℝ) from realCliffordForm n 0)) →ₜ*
       MonoidHom.range (QuadraticMap.specialOrthogonalToGeneralLinear
         (show QuadraticForm ℝ (Fin (n + 1) → ℝ) from realCliffordForm (n + 1) 0)) :=
-  (realCliffordSpecialOrthogonalContinuousMulEquivRange (n + 1) :
-      QuadraticMap.specialOrthogonalGroup (realCliffordForm (n + 1) 0) →ₜ* _).comp
+  (realCliffordSpecialOrthogonalContinuousMulEquivRange (n + 1)).toContinuousMonoidHom.comp
     ((realCliffordSpecialOrthogonalFirstInclusionContinuousMonoidHom n).comp
-      ((realCliffordSpecialOrthogonalContinuousMulEquivRange n).symm :
-        _ →ₜ* QuadraticMap.specialOrthogonalGroup (realCliffordForm n 0)))
+      (realCliffordSpecialOrthogonalContinuousMulEquivRange n).symm.toContinuousMonoidHom)
 
 /-- Evaluating `realCliffordSpecialOrthogonalRangeFirstInclusion` transports
 `realCliffordSpecialOrthogonalFirstInclusion` across
@@ -358,13 +352,10 @@ def realCliffordSpinUnitsRangeBlockSum (p q : ℕ) :
     MonoidHom.range (spinGroup.toUnits (Q := realCliffordForm p 0)) ×
         MonoidHom.range (spinGroup.toUnits (Q := realCliffordForm q 0)) →ₜ*
       MonoidHom.range (spinGroup.toUnits (Q := realCliffordForm (p + q) 0)) :=
-  (realCliffordSpinContinuousMulEquivUnitsRange (p + q) :
-      realCliffordSpinGroupZero (p + q) →ₜ* _).comp
+  (realCliffordSpinContinuousMulEquivUnitsRange (p + q)).toContinuousMonoidHom.comp
     ((realCliffordSpinBlockSumContinuousMonoidHom p q).comp
-      (((realCliffordSpinContinuousMulEquivUnitsRange p).symm :
-          _ →ₜ* realCliffordSpinGroupZero p).prodMap
-        ((realCliffordSpinContinuousMulEquivUnitsRange q).symm :
-          _ →ₜ* realCliffordSpinGroupZero q)))
+      ((realCliffordSpinContinuousMulEquivUnitsRange p).symm.toContinuousMonoidHom.prodMap
+        (realCliffordSpinContinuousMulEquivUnitsRange q).symm.toContinuousMonoidHom))
 
 /-- Evaluating `realCliffordSpinUnitsRangeBlockSum` transports `realCliffordSpinBlockSum` across
 `realCliffordSpinContinuousMulEquivUnitsRange`. -/
@@ -402,13 +393,10 @@ def realCliffordSpecialOrthogonalRangeBlockSum (p q : ℕ) :
         (show QuadraticForm ℝ (Fin q → ℝ) from realCliffordForm q 0)) →ₜ*
       MonoidHom.range (QuadraticMap.specialOrthogonalToGeneralLinear
         (show QuadraticForm ℝ (Fin (p + q) → ℝ) from realCliffordForm (p + q) 0)) :=
-  (realCliffordSpecialOrthogonalContinuousMulEquivRange (p + q) :
-      QuadraticMap.specialOrthogonalGroup (realCliffordForm (p + q) 0) →ₜ* _).comp
+  (realCliffordSpecialOrthogonalContinuousMulEquivRange (p + q)).toContinuousMonoidHom.comp
     ((realCliffordSpecialOrthogonalBlockSumContinuousMonoidHom p q).comp
-      (((realCliffordSpecialOrthogonalContinuousMulEquivRange p).symm :
-           _ →ₜ* QuadraticMap.specialOrthogonalGroup (realCliffordForm p 0)).prodMap
-        ((realCliffordSpecialOrthogonalContinuousMulEquivRange q).symm :
-           _ →ₜ* QuadraticMap.specialOrthogonalGroup (realCliffordForm q 0))))
+      ((realCliffordSpecialOrthogonalContinuousMulEquivRange p).symm.toContinuousMonoidHom.prodMap
+        (realCliffordSpecialOrthogonalContinuousMulEquivRange q).symm.toContinuousMonoidHom))
 
 /-- Evaluating `realCliffordSpecialOrthogonalRangeBlockSum` transports
 `realCliffordSpecialOrthogonalBlockSum` across

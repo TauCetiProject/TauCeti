@@ -386,14 +386,9 @@ theorem map_range_absoluteGaloisGroupExtend :
 restriction isomorphism `absoluteGaloisGroupRestrictEquiv K` carries `U` onto the subgroup of
 `Gal(Kˢ/K)` fixing `σ(L)`, as topological groups. -/
 def absoluteGaloisGroupRestrictSubgroupEquiv {U : Subgroup (Field.absoluteGaloisGroup K)}
-    (hU : (absoluteGaloisGroupExtend K L σ).range = U) : U ≃ₜ* σ.fieldRange.fixingSubgroup where
-  toMulEquiv := ((absoluteGaloisGroupRestrictEquiv K : Field.absoluteGaloisGroup K ≃*
-      AbsoluteGaloisGroup K).subgroupMap U).trans
-    (MulEquiv.subgroupCongr (hU ▸ map_range_absoluteGaloisGroupExtend K L σ))
-  continuous_toFun :=
-    ((absoluteGaloisGroupRestrictEquiv K).continuous.comp continuous_subtypeVal).subtype_mk _
-  continuous_invFun :=
-    ((absoluteGaloisGroupRestrictEquiv K).symm.continuous.comp continuous_subtypeVal).subtype_mk _
+    (hU : (absoluteGaloisGroupExtend K L σ).range = U) : U ≃ₜ* σ.fieldRange.fixingSubgroup :=
+  (absoluteGaloisGroupRestrictEquiv K).ofSubgroups U _
+    (hU ▸ map_range_absoluteGaloisGroupExtend K L σ)
 
 /-- `absoluteGaloisGroupRestrictSubgroupEquiv` is the restriction isomorphism
 `absoluteGaloisGroupRestrictEquiv K`. -/
@@ -403,7 +398,7 @@ theorem coe_absoluteGaloisGroupRestrictSubgroupEquiv_apply
     (g : U) :
     (absoluteGaloisGroupRestrictSubgroupEquiv K L σ hU g : AbsoluteGaloisGroup K) =
       absoluteGaloisGroupRestrictEquiv K g :=
-  (rfl)
+  ContinuousMulEquiv.coe_ofSubgroups_apply _ _ _
 
 /-! ### Normal extensions: the quotient by the open subgroup -/
 

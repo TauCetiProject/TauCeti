@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Submodule.Zeta
-public import TauCeti.NumberTheory.NumberField.CMField.SelfAdjointFiniteAdele
+public import TauCeti.NumberTheory.NumberField.CMField.SelfAdjointFiniteAdele.Basic
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Conductor
 import Mathlib.Analysis.Fourier.FiniteAbelian.PontryaginDuality
 import Mathlib.MeasureTheory.Integral.Pi
@@ -50,6 +50,9 @@ yields the ideal-zeta bound `∫⁻ b, ‖G(b)‖ₑ db ≤ ζ_Ô(k) · μ(Ô)^|
 * `TauCeti.norm_adelicGaussSum_eq_pow`: product factorization `‖G(b)‖ = ‖G₁(b)‖^|ι|`.
 * `TauCeti.cardQuot_pow_mul_norm_adelicGaussSum_sq_le`: Weyl differencing bound
   `[Ô : I(b)]^|ι| · ‖G(b)‖² ≤ μ(Ô)^{2|ι|}`.
+* `TauCeti.continuous_adelicGaussSum`: `G(b)` is continuous in `b`, for every measure `μ`.
+* `TauCeti.adelicGaussSum_eq_pow_of_mem_selfAdjointFiniteAdeleDual`: if `Ô` has an element of trace
+  one, `G(b) = μ(Ô)^|ι|` for `b` in the dual lattice and an integral self-adjoint shift `α`.
 * `TauCeti.lintegral_enorm_adelicGaussSum_le_submoduleZeta`: ideal-zeta bound
   `∫⁻ b, ‖G(b)‖ₑ db ≤ ζ_Ô(k) · μ(Ô)^|ι|` for `2 (k + 1) ≤ |ι|`.
 
@@ -370,6 +373,51 @@ theorem cardQuot_pow_mul_norm_adelicGaussSum_sq_le {ι : Type*}
   simp only [adelicGaussSumOne, adelicGaussPhase] at h
   convert h using 1 <;> ring
 
+/-! ### Continuity, and the Gauss sums at the integral frequencies -/
+
+/-- The adelic Gauss sum `G(b) = ∫_{Ô^ι} ψ_f(b (w*w − Γ) / 2) dμ^ι(w)` is continuous in the
+frequency `b ∈ 𝔸_f⁺`, for every measure `μ` on `𝔸_f`. -/
+theorem continuous_adelicGaussSum {ι : Type*} [Fintype ι] (μ : Measure 𝔸ᶠ[E]) (Γ : 𝔸ᶠ[E]) :
+    Continuous fun b : selfAdjoint 𝔸ᶠ[E] ↦ adelicGaussSum E ι μ b Γ := by
+  set S : Set (ι → 𝔸ᶠ[E]) := Set.univ.pi fun _ ↦ (integralAdeles (𝓞 E) E : Set 𝔸ᶠ[E])
+  set f : selfAdjoint 𝔸ᶠ[E] → (ι → 𝔸ᶠ[E]) → ℂ := fun b w ↦
+    (finiteAdeleAddChar E ((2 : E)⁻¹ • ((b : 𝔸ᶠ[E]) * (star w ⬝ᵥ w - Γ))) : ℂ)
+  have hf : Continuous f.uncurry :=
+    continuous_subtypeVal.comp <| continuous_finiteAdeleAddChar.comp <| by fun_prop
+  have hS : MeasurableSet S := .univ_pi fun _ ↦ (isOpen_integralAdeles (𝓞 E) E).measurableSet
+  simp only [adelicGaussSum_def]
+  rcases eq_or_ne (Measure.pi (fun _ ↦ μ) S) ⊤ with hS' | hS'
+  · -- `f b` has norm one, so it is not integrable on a set of infinite measure: `G` vanishes
+    have h0 (b : selfAdjoint 𝔸ᶠ[E]) : ∫ w in S, f b w ∂Measure.pi (fun _ ↦ μ) = 0 :=
+      integral_undef fun hi ↦ by simpa [f, HasFiniteIntegral, hS, hS'] using hi.2
+    exact continuous_const.congr fun b ↦ (h0 b).symm
+  · -- a parametric integral over the compact set `Ô^ι` for a finite measure
+    have : IsFiniteMeasure ((Measure.pi fun _ ↦ μ).restrict S) := isFiniteMeasure_restrict.mpr hS'
+    have h := continuous_parametric_integral_of_continuous (μ := (Measure.pi fun _ ↦ μ).restrict S)
+      hf (isCompact_univ_pi fun _ ↦ isCompact_integralAdeles)
+    rw [Measure.restrict_restrict hS, Set.inter_self] at h
+    exact h
+
+/-- **The Gauss sums at the integral frequencies.** If `Ô` contains an element of trace one, then
+for every `b` in the dual lattice `𝔡` and every integral self-adjoint shift `α`, the adelic Gauss
+sum `G(b) = ∫_{Ô^ι} ψ_f(b (w*w − α) / 2) dμ^ι(w)` equals `μ(Ô)^|ι|`. -/
+theorem adelicGaussSum_eq_pow_of_mem_selfAdjointFiniteAdeleDual {ι : Type*} [Fintype ι]
+    (hτ : ∃ τ ∈ integralAdeles (𝓞 E) E, τ + star τ = 1) (μ : Measure 𝔸ᶠ[E]) [SigmaFinite μ]
+    {b : selfAdjoint 𝔸ᶠ[E]} (hb : b ∈ selfAdjointFiniteAdeleDual E) {α : 𝔸ᶠ[E]}
+    (hα : α ∈ integralAdeles (𝓞 E) E) (hαs : IsSelfAdjoint α) :
+    adelicGaussSum E ι μ b α = ((μ (integralAdeles (𝓞 E) E)).toReal : ℂ) ^ Fintype.card ι := by
+  rw [adelicGaussSum_def, setIntegral_congr_fun
+    (.univ_pi fun _ ↦ (isOpen_integralAdeles (𝓞 E) E).measurableSet)
+    (g := fun _ ↦ (1 : ℂ)) fun w hw ↦ ?_]
+  · simp [Measure.real_def, Measure.pi_pi]
+  · have hw' : ∀ i, w i ∈ integralAdeles (𝓞 E) E := fun i ↦ hw i (Set.mem_univ i)
+    have hmem : star w ⬝ᵥ w - α ∈ integralAdeles (𝓞 E) E :=
+      sub_mem (Subalgebra.sum_mem _ fun i _ ↦
+        mul_mem (star_mem_integralAdeles_iff.mpr (hw' i)) (hw' i)) hα
+    have hsa : IsSelfAdjoint (star w ⬝ᵥ w - α) :=
+      IsSelfAdjoint.sub (Matrix.star_dotProduct w w).symm hαs
+    simp [finiteAdeleAddChar_inv_two_smul_mul_eq_one hτ hb hmem hsa]
+
 /-! ### Ideal-zeta bound for the integral of `‖G(b)‖` over `𝔸_f⁺` -/
 
 private def freqSubgroup (E : Type*) [Field E] [NumberField E] [IsCMField E]
@@ -383,7 +431,7 @@ private theorem mem_freqSubgroup_iff {I : Ideal (integralAdeles (𝓞 E) E)}
     b ∈ freqSubgroup E I ↔ I ≤ finiteAdeleConductor E (b : 𝔸ᶠ[E]) := by
   simp only [freqSubgroup, AddSubgroup.mem_comap, AddSubgroup.coe_subtype,
     AddSubgroup.mem_characterAnnihilator, AddSubgroup.mem_map, Submodule.mem_toAddSubgroup,
-    LinearMap.mul_apply', IsConcreteLE.le_iff, mem_finiteAdeleConductor_iff]
+    LinearMap.mul_apply', IsMemLE.le_iff_mem_imp_mem, mem_finiteAdeleConductor_iff]
   constructor
   · intro h v hv r
     have hvr := h ((v * r : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) ⟨v * r, I.mul_mem_right r hv, rfl⟩

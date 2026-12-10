@@ -18,9 +18,10 @@ with comass, the supremum of the absolute values on those frames. The formula in
 degree zero. On a finite-dimensional space, degrees greater than the dimension give an
 empty set, its real supremum is zero, and every alternating form vanishes.
 
-The bound criterion works for maps into any real normed space. Restriction to the span of
-an independent frame reduces it to the top-degree norm formula in an orthonormal basis;
-dependent frames give zero. No additional norm on alternating forms is introduced.
+The bound criterion works for maps into any normed space, over `ℝ` or `ℂ` (any `RCLike`
+field); over `ℂ` the frames are unitary. Restriction to the span of an independent frame reduces
+it to the top-degree norm formula in an orthonormal basis; dependent frames give zero. No
+additional norm on alternating forms is introduced.
 
 Two orthonormal frames `τ` and `τ'` of the same `k`-plane differ by an orthogonal change of frame,
 whose matrix is the overlap matrix `(⟪τ i, τ' j⟫)`: every alternating map takes the value
@@ -29,6 +30,10 @@ determinant is `±1` (`Orthonormal.det_inner_eq_one_or_eq_neg_one`). Its sign
 `TauCeti.frameSign τ τ'` is therefore the factor by which alternating maps change
 (`AlternatingMap.map_eq_frameSign_smul_of_mem_span`). This is how the two orientations of a plane
 enter the integration of forms over oriented rectifiable sets.
+
+In an orthonormal basis `t, e₁, …, eₖ` indexed by `Option ι`, a two-form satisfies
+`f(t, u) = ⟪∑ᵢ conj (f(t, eᵢ)) eᵢ, u⟫` (`AlternatingMap.apply_vecCons_eq_inner_sum`), so
+`∑ᵢ conj (f(t, eᵢ)) eᵢ` is the metric dual of the contraction `u ↦ f(t, u)`.
 
 ## References
 
@@ -42,30 +47,33 @@ open Module Set
 
 namespace ContinuousAlternatingMap
 
-variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
+section RCLike
+
+variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] {k : ℕ}
 
 /-- A nonnegative bound for an alternating map on all orthonormal frames is a bound for
-its operator norm, even when the degree exceeds the dimension. -/
-theorem opNorm_le_iff_le_orthonormal {ω : E [⋀^Fin k]→L[ℝ] F} {C : ℝ} (hC : 0 ≤ C) :
-    ‖ω‖ ≤ C ↔ ∀ v : Fin k → E, Orthonormal ℝ v → ‖ω v‖ ≤ C := by
+its operator norm, even when the degree exceeds the dimension. Over `ℂ` the frames are unitary:
+orthonormal for the Hermitian inner product. -/
+theorem opNorm_le_iff_le_orthonormal {ω : E [⋀^Fin k]→L[𝕜] F} {C : ℝ} (hC : 0 ≤ C) :
+    ‖ω‖ ≤ C ↔ ∀ v : Fin k → E, Orthonormal 𝕜 v → ‖ω v‖ ≤ C := by
   classical
   refine ⟨fun h v hv ↦ ?_, fun h ↦ ω.opNorm_le_bound hC fun v ↦ ?_⟩
   · have hnorm : ‖ω v‖ ≤ ‖ω‖ := by simpa [hv.norm_eq_one] using ω.le_opNorm v
     exact hnorm.trans h
-  · by_cases hv : LinearIndependent ℝ v
+  · by_cases hv : LinearIndependent 𝕜 v
     swap
     · have hzero : ω v = 0 := by
         simpa only [coe_toAlternatingMap] using ω.toAlternatingMap.map_linearDependent v hv
       rw [hzero, norm_zero]
       positivity
-    let W := Submodule.span ℝ (range v)
-    have : FiniteDimensional ℝ W := FiniteDimensional.span_of_finite ℝ (finite_range v)
+    let W := Submodule.span 𝕜 (range v)
+    have : FiniteDimensional 𝕜 W := FiniteDimensional.span_of_finite 𝕜 (finite_range v)
     let w : Fin k → W := fun i ↦ ⟨v i, Submodule.subset_span (mem_range_self i)⟩
-    let b : OrthonormalBasis (Fin k) ℝ W := (stdOrthonormalBasis ℝ W).reindex
+    let b : OrthonormalBasis (Fin k) 𝕜 W := (stdOrthonormalBasis 𝕜 W).reindex
       (finCongr (by simpa using finrank_span_eq_card hv))
     let ψ := ω.compContinuousLinearMap W.subtypeL
-    have hb : Orthonormal ℝ (fun i ↦ (b i : E)) :=
+    have hb : Orthonormal 𝕜 (fun i ↦ (b i : E)) :=
       b.orthonormal.comp_linearIsometry W.subtypeₗᵢ
     have hψ : ‖ψ‖ ≤ C := by
       rw [ψ.norm_eq_norm_apply_orthonormalBasis b]
@@ -73,6 +81,11 @@ theorem opNorm_le_iff_le_orthonormal {ω : E [⋀^Fin k]→L[ℝ] F} {C : ℝ} (
     simpa [ψ, w, Function.comp_def] using
       (ψ.le_opNorm w).trans (mul_le_mul_of_nonneg_right hψ (Finset.prod_nonneg fun i _ ↦
         norm_nonneg (w i)))
+
+end RCLike
+
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
 
 /-- The operator norm is the supremum of the norms of the values on orthonormal frames.
 For a degree greater than the dimension the set is empty and both sides are zero. -/
@@ -133,6 +146,8 @@ end TauCeti
 
 namespace AlternatingMap
 
+section
+
 open scoped RealInnerProductSpace
 
 variable {E N : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [AddCommGroup N]
@@ -159,5 +174,25 @@ theorem map_eq_frameSign_smul_of_mem_span (f : E [⋀^Fin k]→ₗ[ℝ] N) {τ �
   rcases hτ.det_inner_eq_one_or_eq_neg_one hτ' h with hd | hd <;>
     simp [TauCeti.frameSign, hd]
 
-end AlternatingMap
+end
 
+open scoped ComplexConjugate InnerProductSpace in
+/-- **The metric dual of the contraction of a two-form.** In an orthonormal basis
+`t = b none, eᵢ = b (some i)`, the functional `u ↦ f(t, u)` of a two-form `f` is the inner
+product with `∑ᵢ conj (f(t, eᵢ)) eᵢ`; the coefficient `f(t, t)` of `t` vanishes by alternation. -/
+theorem apply_vecCons_eq_inner_sum {𝕜 E ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [Fintype ι] (f : E [⋀^Fin 2]→ₗ[𝕜] 𝕜)
+    (b : OrthonormalBasis (Option ι) 𝕜 E) (u : E) :
+    f ![b none, u] = ⟪∑ i, conj (f ![b none, b (some i)]) • b (some i), u⟫_𝕜 := by
+  let L := f.toMultilinearMap.toLinearMap ![b none, 0] 1
+  have hL (w : E) : L w = f ![b none, w] := by
+    rw [MultilinearMap.toLinearMap_apply]
+    exact congrArg f (by ext i; fin_cases i <;> rfl)
+  have htt : f ![b none, b none] = 0 :=
+    f.map_eq_zero_of_eq ![b none, b none] (i := 0) (j := 1) rfl (by decide)
+  rw [← hL u]
+  conv_lhs => rw [← b.sum_repr' u]
+  simp_rw [map_sum, map_smul, Fintype.sum_option]
+  simp [hL, htt, sum_inner, inner_smul_left, mul_comm]
+
+end AlternatingMap
