@@ -30,7 +30,8 @@ The Schur step `schurStep` agrees with a divided difference of the Schwarz–Pic
 and vanishing at unit modulus (`IsSchurFunction.eqOn_schurStep_zero_of_norm_apply_zero_eq_one`).
 A Schur function composed with a holomorphic self-map of the disc (`IsSchurFunction.comp`), and a
 disc automorphism applied after such a self-map (`isSchurFunction_unitDiscMoebiusFormula_comp`),
-are Schur functions.
+are Schur functions. Every iterate of the Schur step of a Schur function is a Schur function
+(`IsSchurFunction.iterate_schurStep`).
 -/
 
 public section
@@ -46,6 +47,11 @@ structure IsSchurFunction (f : ℂ → ℂ) : Prop where
   differentiableOn : DifferentiableOn ℂ f (ball 0 1)
   /-- A Schur function maps the open unit disc into `closedBall 0 1`. -/
   mapsTo : MapsTo f (ball 0 1) (closedBall 0 1)
+
+/-- A Schur function is analytic at every point of the open unit disc. -/
+theorem IsSchurFunction.analyticAt {f : ℂ → ℂ} (hf : IsSchurFunction f) {z : ℂ}
+    (hz : z ∈ ball 0 1) : AnalyticAt ℂ f z :=
+  hf.differentiableOn.analyticAt (isOpen_ball.mem_nhds hz)
 
 /-- A constant of norm at most one defines a Schur function. -/
 theorem IsSchurFunction.const {c : ℂ} (hc : ‖c‖ ≤ 1) : IsSchurFunction (fun _ ↦ c) :=
@@ -178,5 +184,10 @@ theorem IsSchurFunction.schurStep {f : ℂ → ℂ} (hf : IsSchurFunction f) :
   · have hzero : IsSchurFunction (0 : ℂ → ℂ) :=
       IsSchurFunction.const (c := 0) (by rw [norm_zero]; exact zero_le_one)
     exact hzero.congr (hf.eqOn_schurStep_zero_of_norm_apply_zero_eq_one h₀).symm
+
+/-- Every iterate of the Schur step of a Schur function is a Schur function. -/
+theorem IsSchurFunction.iterate_schurStep {f : ℂ → ℂ} (hf : IsSchurFunction f) (n : ℕ) :
+    IsSchurFunction (TauCeti.schurStep^[n] f) :=
+  Function.Iterate.rec IsSchurFunction hf (fun _ hg ↦ hg.schurStep) n
 
 end TauCeti

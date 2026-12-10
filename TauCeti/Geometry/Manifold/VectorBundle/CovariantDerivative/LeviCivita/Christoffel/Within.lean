@@ -34,6 +34,8 @@ metric on a Banach manifold.
   `TauCeti.Manifold.christoffelSecondKindWithin_comm` and
   `TauCeti.Manifold.fderivWithin_apply_eq_christoffelSecondKindWithin_add`: lowering their index,
   their symmetry and metric compatibility.
+* `ContDiffWithinAt.christoffelSecondKindWithin`: on a Banach space they are `C^n` within the set
+  where the metric is `C^(n + 1)` and invertible.
 
 ## References
 
@@ -83,13 +85,14 @@ theorem apply_christoffelSecondKindWithin {s : Set E} (hinv : (g x).IsInvertible
         fderivWithin ℝ g s x w u v) / 2 :=
   apply_christoffelSecondKindOfJet (j := (g x, fderivWithin ℝ g s x)) hinv u v w
 
-/-- The Christoffel symbols within a set of a metric are symmetric, at a point of the set where it
-has unique derivatives. -/
-theorem christoffelSecondKindWithin_comm {s : Set E} (hs : UniqueDiffWithinAt ℝ s x) (hx : x ∈ s)
+/-- The Christoffel symbols within a set of a metric are symmetric at a point where the set has
+unique derivatives. -/
+theorem christoffelSecondKindWithin_comm {s : Set E} (hs : UniqueDiffWithinAt ℝ s x)
     (hsymm : ∀ᶠ y in 𝓝[s] x, (g y).toBilinForm.IsSymm) (u v : E) :
     christoffelSecondKindWithin g s x u v = christoffelSecondKindWithin g s x v u :=
   christoffelSecondKindOfJet_comm
-    (fderivWithin_apply_apply_comm hs hx (hsymm.mono fun _ ↦ isSymm_toBilinForm_iff.1)) u v
+    (fun a b c ↦ fderivWithin_apply_apply_comm hs
+      (hsymm.mono fun _ h ↦ isSymm_toBilinForm_iff.1 h b c) a) u v
 
 /-- **Metric compatibility within a set.** At a point of `s` where `s` has unique derivatives and
 the value of the metric is invertible as a map into the continuous dual, the derivative within `s`
@@ -104,6 +107,26 @@ theorem fderivWithin_apply_eq_christoffelSecondKindWithin_add {s : Set E}
         g x v (christoffelSecondKindWithin g s x u w) :=
   snd_apply_eq_apply_christoffelSecondKindOfJet_add (j := (g x, fderivWithin ℝ g s x)) hinv
     (isSymm_toBilinForm_iff.1 (hsymm.self_of_nhdsWithin hx))
-    (fderivWithin_apply_apply_comm hs hx (hsymm.mono fun _ ↦ isSymm_toBilinForm_iff.1)) u v w
+    (fun a b c ↦ fderivWithin_apply_apply_comm hs
+      (hsymm.mono fun _ h ↦ isSymm_toBilinForm_iff.1 h b c) a) u v w
+
+/-- **Regularity of the Christoffel symbols within a set.** On a Banach space, if a set `s` has
+unique derivatives at each of its points and a field of bilinear forms `g` is `C^m` within `s` at a
+point `x ∈ s` where `g x` is invertible, then its Christoffel symbols within `s` are `C^n` within
+`s` at `x`, for `n + 1 ≤ m`. -/
+theorem _root_.ContDiffWithinAt.christoffelSecondKindWithin [CompleteSpace E] {s : Set E}
+    {m n : WithTop ℕ∞} (hg : ContDiffWithinAt ℝ m g s x) (hs : UniqueDiffOn ℝ s) (hx : x ∈ s)
+    (hnm : n + 1 ≤ m) (hinv : (g x).IsInvertible) :
+    ContDiffWithinAt ℝ n (TauCeti.Manifold.christoffelSecondKindWithin g s) s x := by
+  -- Fix the canonical target-space instances before synthesizing the derivative-space layer.
+  let : NormedAddCommGroup (E →L[ℝ] E →L[ℝ] ℝ) := inferInstance
+  let : NormedSpace ℝ (E →L[ℝ] E →L[ℝ] ℝ) := inferInstance
+  rw [show TauCeti.Manifold.christoffelSecondKindWithin g s = fun y ↦
+    christoffelSecondKindOfJet (g y, fderivWithin ℝ g s y) from
+      funext (christoffelSecondKindWithin_def g s)]
+  exact (hinv.contDiffAt_christoffelSecondKindOfJet
+    (j := (g x, fderivWithin ℝ g s x))).comp_contDiffWithinAt
+      (f := fun y ↦ (g y, fderivWithin ℝ g s y)) x
+      ((hg.of_le (le_self_add.trans hnm)).prodMk (hg.fderivWithin_right hs hnm hx))
 
 end TauCeti.Manifold

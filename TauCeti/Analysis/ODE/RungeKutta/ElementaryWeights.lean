@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.RungeKutta.Basic
-public import TauCeti.Combinatorics.ButcherTree.Basic
+public import TauCeti.Combinatorics.ButcherTree.BushyTall
 
 /-!
 # Elementary weights of a Runge–Kutta method
@@ -41,6 +41,11 @@ when the children of a vertex are reordered; so they descend to Butcher trees.
   representative of `mk τ` are those of `τ`.
 * `TauCeti.ButcherTree.stageWeight_out_node`, `TauCeti.ButcherTree.weight_node`: the weight
   recursions over the multiset of children of a Butcher tree.
+* `TauCeti.OrderedTree.stageWeight_congr`, `TauCeti.OrderedTree.weight_congr`,
+  `TauCeti.ButcherTree.weight_congr`: the weights depend on `A` and `b` only, not on `c`.
+* `TauCeti.ButcherTree.weight_bushy`, `TauCeti.ButcherTree.weight_tall`: the bushy tree with `q`
+  leaves has the weight `∑_j b_j (∑_l a_jl)^q`, and the tall tree with `k` edges the weight
+  `bᵀ A^k 𝟙`.
 
 ## References
 
@@ -53,6 +58,7 @@ when the children of a vertex are reordered; so they descend to Butcher trees.
 public section
 
 open Finset
+open scoped Matrix
 
 namespace TauCeti
 
@@ -89,6 +95,19 @@ theorem stageWeight_node_zero (ch : Fin 0 → OrderedTree) (j : Fin s) :
 @[simp]
 theorem weight_node_zero (ch : Fin 0 → OrderedTree) : (node 0 ch).weight T = ∑ j, T.b j := by
   simp [weight_def]
+
+/-- The stage weights depend on the matrix `A` of the tableau only. -/
+theorem stageWeight_congr {s : ℕ} {T T' : ButcherTableau s} (hA : T.A = T'.A)
+    (τ : OrderedTree) : τ.stageWeight T = τ.stageWeight T' := by
+  induction τ with
+  | node m ch ih =>
+    funext j
+    simp only [stageWeight_node, hA, ih]
+
+/-- The elementary weight depends on the matrix `A` and the weights `b` of the tableau only. -/
+theorem weight_congr {s : ℕ} {T T' : ButcherTableau s} (hA : T.A = T'.A) (hb : T.b = T'.b)
+    (τ : OrderedTree) : τ.weight T = τ.weight T' := by
+  rw [weight_def, weight_def, stageWeight_congr hA, hb]
 
 namespace Swap
 
@@ -163,6 +182,45 @@ theorem weight_node {s : ℕ} (T : ButcherTableau s) (ts : Multiset ButcherTree)
     (node ts).weight T =
       ∑ j, T.b j * (ts.map fun t ↦ ∑ l, T.A j l * t.out.stageWeight T l).prod := by
   simp only [weight_def, OrderedTree.weight_def, stageWeight_out_node]
+
+/-- The elementary weight of a rooted tree depends on the matrix `A` and the weights `b` of the
+tableau only. -/
+theorem weight_congr {s : ℕ} {T T' : ButcherTableau s} (hA : T.A = T'.A) (hb : T.b = T'.b)
+    (t : ButcherTree) : t.weight T = t.weight T' := by
+  rw [weight_def, weight_def, OrderedTree.weight_congr hA hb]
+
+/-- The stage weights of the bushy tree with `q` leaves below the root are the `q`-th powers of
+the row sums of `A`. -/
+@[simp]
+theorem stageWeight_out_bushy {s : ℕ} (T : ButcherTableau s) (q : ℕ) (j : Fin s) :
+    (bushy q).out.stageWeight T j = (∑ l, T.A j l) ^ q := by
+  simp [bushy_def]
+
+/-- The elementary weight of the bushy tree with `q` leaves below the root is
+`∑ j, b j * (∑ l, A j l) ^ q`. -/
+@[simp]
+theorem weight_bushy {s : ℕ} (T : ButcherTableau s) (q : ℕ) :
+    (bushy q).weight T = ∑ j, T.b j * (∑ l, T.A j l) ^ q := by
+  simp only [weight_def, OrderedTree.weight_def, stageWeight_out_bushy]
+
+/-- The stage weights of the tall tree with `k` edges are the entries of `A ^ k 𝟙`. -/
+@[simp]
+theorem stageWeight_out_tall {s : ℕ} (T : ButcherTableau s) (k : ℕ) :
+    (tall k).out.stageWeight T = T.A ^ k *ᵥ fun _ ↦ 1 := by
+  induction k with
+  | zero =>
+    funext j
+    simp
+  | succ k ih =>
+    funext j
+    rw [pow_succ', ← Matrix.mulVec_mulVec]
+    simp [tall_succ, ih, Matrix.mulVec_apply_eq_sum]
+
+/-- The elementary weight of the tall tree with `k` edges is `bᵀ A ^ k 𝟙`. -/
+@[simp]
+theorem weight_tall {s : ℕ} (T : ButcherTableau s) (k : ℕ) :
+    (tall k).weight T = T.b ⬝ᵥ (T.A ^ k *ᵥ fun _ ↦ 1) := by
+  simp only [weight_def, OrderedTree.weight_def, stageWeight_out_tall, dotProduct]
 
 end ButcherTree
 

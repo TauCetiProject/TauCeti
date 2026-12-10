@@ -192,6 +192,19 @@ theorem apply_averageOperator_apply {U : Type*} [NormedAddCommGroup U] [NormedSp
   rw [averageOperator_apply_eq_haarAverage, ← φ.haarAverage_comp_comm (G := G), haarAverage_apply]
   simp only [ContinuousMap.comp_apply, ContinuousMap.coe_ofClass, conjOrbit_apply]
 
+variable {π hπ ρ hρ} in
+/-- Post-composition by a continuous intertwiner commutes with Haar averaging. -/
+theorem _root_.ContIntertwiningMap.comp_averageOperator {U : Type*} [NormedAddCommGroup U]
+    [NormedSpace 𝕜 U] [NormedSpace ℝ U] [SMulCommClass ℝ 𝕜 U] [CompleteSpace U]
+    {σ : ContRepresentation 𝕜 G U} (D : ContIntertwiningMap ρ σ)
+    (hσ : ∀ u, Continuous fun g ↦ σ g u) (T : V →L[𝕜] W) :
+    D.toContinuousLinearMap.comp (averageOperator π hπ ρ hρ T) =
+      averageOperator π hπ σ hσ (D.toContinuousLinearMap.comp T) := by
+  ext v
+  simp only [ContinuousLinearMap.comp_apply, apply_averageOperator_apply]
+  rw [averageOperator_apply]
+  exact integral_congr_ae (Filter.Eventually.of_forall fun g ↦ D.isIntertwining g⁻¹ (T (π g v)))
+
 /-! ### Linearity in the averaged operator -/
 
 @[simp]
