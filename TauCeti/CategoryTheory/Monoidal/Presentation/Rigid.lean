@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Monoidal.Free.DualitySignature.Basic
+public import TauCeti.CategoryTheory.Monoidal.Free.DualitySignature.Substitution
 public import TauCeti.CategoryTheory.Quotient.Rigid
 
 /-!
@@ -33,6 +33,12 @@ objects, compatibly with the coupons, are isomorphic by a monoidal natural isomo
 those objectwise isomorphisms, and such a monoidal natural transformation is unique
 (`PresentedRigid.monoidalNatIso` and `PresentedRigid.natTrans_ext`).
 
+A substitution `σ : DualitySignature.Substitution S T` descends to a strong monoidal functor
+`PresentedRigid.mapSubst σ h : S.PresentedRigid R ⥤ T.PresentedRigid R'` when it sends every
+defining equation in `R` to an equation holding in `T.PresentedRigid R'`. The descended functor is
+strict monoidal and preserves the chosen duals on the nose
+(`PresentedRigid.mapSubst_mapRightDualIso`, `PresentedRigid.mapSubst_mapLeftDualIso`).
+
 ## Main definitions and results
 
 * `TauCeti.DualitySignature.PresentedRigid S R` and `PresentedRigid.quotientFunctor R`: the rigid
@@ -45,6 +51,8 @@ those objectwise isomorphisms, and such a monoidal natural transformation is uni
 * `PresentedRigid.natTrans_ext` and `PresentedRigid.monoidalNatIso`: uniqueness of strong monoidal
   functors out of `S.PresentedRigid R` up to a unique monoidal natural isomorphism extending given
   isomorphisms on the generating objects.
+* `PresentedRigid.mapSubst`: descent of a `DualitySignature.Substitution` to a strong monoidal
+  functor between presented rigid monoidal categories, preserving chosen duals.
 
 The presentation API parallels the monoidal `TauCeti.TensorSignature.Presented` and the braided
 `TauCeti.TensorSignature.PresentedBraided`, with the free rigid monoidal category
@@ -362,6 +370,224 @@ instance : NatTrans.IsMonoidal (monoidalNatIso F G e he).hom :=
     (CategoryTheory.Quotient.natTransLift _ (FreeRigid.monoidalNatIso he).hom))
 
 end Uniqueness
+
+section Substitution
+
+variable {T : DualitySignature.{u', v'}} {R' : HomRel T.FreeRigid} (σ : Substitution S T)
+  (h : ∀ ⦃X Y : S.FreeRigid⦄ ⦃f g : X ⟶ Y⦄, R f g →
+    (quotientFunctor R').map (σ.toFunctor.map f) = (quotientFunctor R').map (σ.toFunctor.map g))
+
+-- Exposed so that `(mapSubst σ h).obj` reduces on `𝟙_`, `⊗` and the chosen duals, allowing
+-- `mapSubst_ε`, `mapSubst_η`, `mapSubst_μ` and `mapSubst_δ` to be stated directly against `𝟙 _`.
+/-- Descend a substitution `σ : Substitution S T` to a strong monoidal functor
+`S.PresentedRigid R ⥤ T.PresentedRigid R'` when `σ` sends every defining equation in `R` to an
+equation holding in `T.PresentedRigid R'`. -/
+@[expose] def mapSubst : S.PresentedRigid R ⥤ T.PresentedRigid R' :=
+  CategoryTheory.Quotient.lift _ (σ.toFunctor ⋙ quotientFunctor R') fun _ _ _ _ hfg ↦
+    HomRel.MonoidalClosure.map_eq (F := σ.toFunctor ⋙ quotientFunctor R') h hfg
+
+/-- `mapSubst σ h` is strong monoidal, with identity unit comparison and tensorator. -/
+instance : (mapSubst σ h).Monoidal :=
+  CategoryTheory.Quotient.liftMonoidal _ _
+
+/-- `mapSubst σ h` commutes with the quotient functors and `σ.toFunctor`. -/
+theorem quotientFunctor_comp_mapSubst :
+    quotientFunctor R ⋙ mapSubst σ h = σ.toFunctor ⋙ quotientFunctor R' :=
+  CategoryTheory.Quotient.lift_spec _ _ _
+
+/-- On quotient objects, `mapSubst σ h` applies `σ.toFunctor` followed by `quotientFunctor R'`. -/
+@[simp]
+theorem mapSubst_obj (X : S.FreeRigid) :
+    (mapSubst σ h).obj ((quotientFunctor R).obj X) = (quotientFunctor R').obj (σ.toFunctor.obj X) :=
+  (rfl)
+
+/-- `mapSubst σ h` preserves tensor products of objects strictly. -/
+@[simp]
+theorem mapSubst_obj_tensor (X Y : S.PresentedRigid R) :
+    (mapSubst σ h).obj (X ⊗ Y) = (mapSubst σ h).obj X ⊗ (mapSubst σ h).obj Y := rfl
+
+/-- `mapSubst σ h` preserves the tensor unit strictly. -/
+@[simp]
+theorem mapSubst_obj_tensorUnit :
+    (mapSubst σ h).obj (𝟙_ (S.PresentedRigid R)) = 𝟙_ (T.PresentedRigid R') := rfl
+
+/-- `mapSubst σ h` sends the chosen right dual to the chosen right dual. -/
+@[simp]
+theorem mapSubst_obj_rightDual (X : S.PresentedRigid R) :
+    (mapSubst σ h).obj Xᘁ = ((mapSubst σ h).obj X)ᘁ := rfl
+
+/-- `mapSubst σ h` sends the chosen left dual to the chosen left dual. -/
+@[simp]
+theorem mapSubst_obj_leftDual (X : S.PresentedRigid R) :
+    (mapSubst σ h).obj (ᘁX) = ᘁ((mapSubst σ h).obj X) := rfl
+
+/-- On quotient morphisms, `mapSubst σ h` applies `σ.toFunctor` followed by `quotientFunctor R'`. -/
+@[simp]
+theorem mapSubst_map {X Y : S.FreeRigid} (f : X ⟶ Y) :
+    (mapSubst σ h).map ((quotientFunctor R).map f) = (quotientFunctor R').map (σ.toFunctor.map f) :=
+  (rfl)
+
+/-- `mapSubst σ h` preserves left whiskering strictly. -/
+@[simp]
+theorem mapSubst_map_whiskerLeft (X : S.PresentedRigid R) {Y₁ Y₂ : S.PresentedRigid R}
+    (f : Y₁ ⟶ Y₂) :
+    (mapSubst σ h).map (X ◁ f) = (mapSubst σ h).obj X ◁ (mapSubst σ h).map f := by
+  obtain ⟨f, rfl⟩ := (quotientFunctor R).map_surjective f
+  exact (congrArg (quotientFunctor R').map (σ.toFunctor_map_whiskerLeft X.as f)).trans
+    (CategoryTheory.Quotient.whiskerLeft_map _ _).symm
+
+/-- `mapSubst σ h` preserves right whiskering strictly. -/
+@[simp]
+theorem mapSubst_map_whiskerRight {X₁ X₂ : S.PresentedRigid R} (f : X₁ ⟶ X₂)
+    (Y : S.PresentedRigid R) :
+    (mapSubst σ h).map (f ▷ Y) = (mapSubst σ h).map f ▷ (mapSubst σ h).obj Y := by
+  obtain ⟨f, rfl⟩ := (quotientFunctor R).map_surjective f
+  exact (congrArg (quotientFunctor R').map (σ.toFunctor_map_whiskerRight f Y.as)).trans
+    (CategoryTheory.Quotient.map_whiskerRight _ _).symm
+
+/-- `mapSubst σ h` preserves tensor products of morphisms strictly. -/
+@[simp]
+theorem mapSubst_map_tensorHom {X₁ Y₁ X₂ Y₂ : S.PresentedRigid R} (f : X₁ ⟶ Y₁) (g : X₂ ⟶ Y₂) :
+    (mapSubst σ h).map (f ⊗ₘ g) = (mapSubst σ h).map f ⊗ₘ (mapSubst σ h).map g := by
+  obtain ⟨f, rfl⟩ := (quotientFunctor R).map_surjective f
+  obtain ⟨g, rfl⟩ := (quotientFunctor R).map_surjective g
+  exact (congrArg (mapSubst σ h).map (CategoryTheory.Quotient.map_tensorHom_map f g)).trans
+    ((congrArg (quotientFunctor R').map (σ.toFunctor_map_tensorHom f g)).trans
+      (CategoryTheory.Quotient.map_tensorHom_map _ _).symm)
+
+/-- `mapSubst σ h` sends the forward associator to the forward associator of
+`T.PresentedRigid R'`. -/
+@[simp]
+theorem mapSubst_map_associator_hom (X Y Z : S.PresentedRigid R) :
+    (mapSubst σ h).map (α_ X Y Z).hom =
+      (α_ ((mapSubst σ h).obj X) ((mapSubst σ h).obj Y) ((mapSubst σ h).obj Z)).hom :=
+  (congrArg (quotientFunctor R').map (σ.toFunctor_map_associator_hom X.as Y.as Z.as)).trans
+    (CategoryTheory.Quotient.associator_hom_obj _ _ _).symm
+
+/-- `mapSubst σ h` sends the inverse associator to the inverse associator of
+`T.PresentedRigid R'`. -/
+@[simp]
+theorem mapSubst_map_associator_inv (X Y Z : S.PresentedRigid R) :
+    (mapSubst σ h).map (α_ X Y Z).inv =
+      (α_ ((mapSubst σ h).obj X) ((mapSubst σ h).obj Y) ((mapSubst σ h).obj Z)).inv :=
+  (congrArg (quotientFunctor R').map (σ.toFunctor_map_associator_inv X.as Y.as Z.as)).trans
+    (CategoryTheory.Quotient.associator_inv_obj _ _ _).symm
+
+/- The unitor lemmas are not `@[simp]`, matching `FreeRigid.lift`. -/
+
+/-- `mapSubst σ h` sends the forward left unitor to the forward left unitor of
+`T.PresentedRigid R'`. -/
+theorem mapSubst_map_leftUnitor_hom (X : S.PresentedRigid R) :
+    (mapSubst σ h).map (λ_ X).hom = (λ_ ((mapSubst σ h).obj X)).hom :=
+  (congrArg (quotientFunctor R').map (σ.toFunctor_map_leftUnitor_hom X.as)).trans
+    (CategoryTheory.Quotient.leftUnitor_hom_obj _).symm
+
+/-- `mapSubst σ h` sends the inverse left unitor to the inverse left unitor of
+`T.PresentedRigid R'`. -/
+theorem mapSubst_map_leftUnitor_inv (X : S.PresentedRigid R) :
+    (mapSubst σ h).map (λ_ X).inv = (λ_ ((mapSubst σ h).obj X)).inv :=
+  (congrArg (quotientFunctor R').map (σ.toFunctor_map_leftUnitor_inv X.as)).trans
+    (CategoryTheory.Quotient.leftUnitor_inv_obj _).symm
+
+/-- `mapSubst σ h` sends the forward right unitor to the forward right unitor of
+`T.PresentedRigid R'`. -/
+theorem mapSubst_map_rightUnitor_hom (X : S.PresentedRigid R) :
+    (mapSubst σ h).map (ρ_ X).hom = (ρ_ ((mapSubst σ h).obj X)).hom :=
+  (congrArg (quotientFunctor R').map (σ.toFunctor_map_rightUnitor_hom X.as)).trans
+    (CategoryTheory.Quotient.rightUnitor_hom_obj _).symm
+
+/-- `mapSubst σ h` sends the inverse right unitor to the inverse right unitor of
+`T.PresentedRigid R'`. -/
+theorem mapSubst_map_rightUnitor_inv (X : S.PresentedRigid R) :
+    (mapSubst σ h).map (ρ_ X).inv = (ρ_ ((mapSubst σ h).obj X)).inv :=
+  (congrArg (quotientFunctor R').map (σ.toFunctor_map_rightUnitor_inv X.as)).trans
+    (CategoryTheory.Quotient.rightUnitor_inv_obj _).symm
+
+/-- `mapSubst σ h` sends the evaluation of the chosen right dual to that of the image. -/
+@[simp]
+theorem mapSubst_map_evaluation_rightDual (X : S.PresentedRigid R) :
+    (mapSubst σ h).map (ε_ X Xᘁ) = ε_ ((mapSubst σ h).obj X) ((mapSubst σ h).obj X)ᘁ :=
+  (congrArg (quotientFunctor R').map (σ.toFunctor_map_evaluation_rightDual X.as)).trans
+    (CategoryTheory.Quotient.evaluation_rightDual_obj _).symm
+
+/-- `mapSubst σ h` sends the coevaluation of the chosen right dual to that of the image. -/
+@[simp]
+theorem mapSubst_map_coevaluation_rightDual (X : S.PresentedRigid R) :
+    (mapSubst σ h).map (η_ X Xᘁ) = η_ ((mapSubst σ h).obj X) ((mapSubst σ h).obj X)ᘁ :=
+  (congrArg (quotientFunctor R').map (σ.toFunctor_map_coevaluation_rightDual X.as)).trans
+    (CategoryTheory.Quotient.coevaluation_rightDual_obj _).symm
+
+/-- `mapSubst σ h` sends the evaluation of the chosen left dual to that of the image. -/
+@[simp]
+theorem mapSubst_map_evaluation_leftDual (X : S.PresentedRigid R) :
+    (mapSubst σ h).map (ε_ (ᘁX) X) = ε_ (ᘁ((mapSubst σ h).obj X)) ((mapSubst σ h).obj X) :=
+  (congrArg (quotientFunctor R').map (σ.toFunctor_map_evaluation_leftDual X.as)).trans
+    (CategoryTheory.Quotient.evaluation_leftDual_obj _).symm
+
+/-- `mapSubst σ h` sends the coevaluation of the chosen left dual to that of the image. -/
+@[simp]
+theorem mapSubst_map_coevaluation_leftDual (X : S.PresentedRigid R) :
+    (mapSubst σ h).map (η_ (ᘁX) X) = η_ (ᘁ((mapSubst σ h).obj X)) ((mapSubst σ h).obj X) :=
+  (congrArg (quotientFunctor R').map (σ.toFunctor_map_coevaluation_leftDual X.as)).trans
+    (CategoryTheory.Quotient.coevaluation_leftDual_obj _).symm
+
+/-- The unit morphism of `mapSubst σ h` is the identity. -/
+@[simp]
+theorem mapSubst_ε : Functor.LaxMonoidal.ε (mapSubst σ h) = 𝟙 _ :=
+  (CategoryTheory.Quotient.lift_ε _ _).trans <| by
+    simp only [Functor.LaxMonoidal.comp_ε, CategoryTheory.Quotient.functor_ε,
+      Substitution.toFunctor_ε, Category.id_comp]
+    exact (quotientFunctor R').map_id _
+
+/-- The counit morphism of `mapSubst σ h` is the identity. -/
+@[simp]
+theorem mapSubst_η : Functor.OplaxMonoidal.η (mapSubst σ h) = 𝟙 _ :=
+  (CategoryTheory.Quotient.lift_η _ _).trans <| by
+    simp only [Functor.OplaxMonoidal.comp_η, CategoryTheory.Quotient.functor_η,
+      Substitution.toFunctor_η, Category.comp_id]
+    exact (quotientFunctor R').map_id _
+
+/-- The tensorator of `mapSubst σ h` is the identity. -/
+@[simp]
+theorem mapSubst_μ (X Y : S.PresentedRigid R) :
+    Functor.LaxMonoidal.μ (mapSubst σ h) X Y = 𝟙 _ :=
+  (CategoryTheory.Quotient.lift_μ _ _ X.as Y.as).trans <| by
+    simp only [Functor.LaxMonoidal.comp_μ, CategoryTheory.Quotient.functor_μ,
+      Substitution.toFunctor_μ]
+    exact (Category.id_comp _).trans ((quotientFunctor R').map_id _)
+
+/-- The inverse tensorator of `mapSubst σ h` is the identity. -/
+@[simp]
+theorem mapSubst_δ (X Y : S.PresentedRigid R) :
+    Functor.OplaxMonoidal.δ (mapSubst σ h) X Y = 𝟙 _ :=
+  (CategoryTheory.Quotient.lift_δ _ _ X.as Y.as).trans <| by
+    simp only [Functor.OplaxMonoidal.comp_δ, CategoryTheory.Quotient.functor_δ,
+      Substitution.toFunctor_δ, Category.comp_id]
+    exact (quotientFunctor R').map_id _
+
+/-- The comparison between the image of the chosen right dual under `mapSubst σ h` and the chosen
+right dual of the image is the identity: the descended substitution preserves chosen right duals
+on the nose. -/
+@[simp]
+theorem mapSubst_mapRightDualIso (X : S.PresentedRigid R) :
+    (mapSubst σ h).mapRightDualIso X = Iso.refl _ := by
+  ext
+  refine ExactPairing.rightHom_ext (X := (mapSubst σ h).obj X) ?_
+  rw [Functor.mapRightDualIso_hom_whiskerRight_evaluation]
+  simp
+
+/-- The comparison between the image of the chosen left dual under `mapSubst σ h` and the chosen
+left dual of the image is the identity: the descended substitution preserves chosen left duals
+on the nose. -/
+@[simp]
+theorem mapSubst_mapLeftDualIso (X : S.PresentedRigid R) :
+    (mapSubst σ h).mapLeftDualIso X = Iso.refl _ := by
+  ext
+  refine ExactPairing.leftDualHom_ext (Y := (mapSubst σ h).obj X) ?_
+  rw [Functor.whiskerLeft_mapLeftDualIso_hom_evaluation]
+  simp
+
+end Substitution
 
 end PresentedRigid
 
