@@ -137,17 +137,21 @@ theorem orderOf_completedAuxiliaryResidueChar {w : HeightOneSpectrum (𝓞 E)}
     orderOf (D.completedAuxiliaryResidueChar w) = P.q₂ (22 * D.e) :=
   (MulEquiv.orderOf_eq _ _).trans (D.orderOf_auxiliaryResidueChar hw)
 
-/-- At an auxiliary place, `ω_w ^ j`, read on the completion, is nontrivial for `0 < j < q₂`. -/
-theorem completedAuxiliaryResidueChar_pow_ne_one {w : HeightOneSpectrum (𝓞 E)}
-    (hw : w ∈ D.auxiliaryPrimePlaces) {j : ℕ} (hj₀ : 0 < j) (hj : j < P.q₂ (22 * D.e)) :
-    D.completedAuxiliaryResidueChar w ^ j ≠ 1 :=
-  pow_ne_one_of_lt_orderOf hj₀.ne' (by rwa [D.orderOf_completedAuxiliaryResidueChar hw])
-
 /-- Away from the auxiliary places, `ω_w` read on the completion is trivial. -/
 @[simp]
 theorem completedAuxiliaryResidueChar_of_notMem {w : HeightOneSpectrum (𝓞 E)}
     (hw : w ∉ D.auxiliaryPrimePlaces) : D.completedAuxiliaryResidueChar w = 1 := by
   rw [completedAuxiliaryResidueChar_def, D.auxiliaryResidueChar_of_notMem hw, map_one]
+
+/-- `ω_w ^ j`, read on the completion, is nontrivial exactly at the auxiliary places, for the
+exponents `j` not divisible by `q₂`. -/
+theorem completedAuxiliaryResidueChar_pow_ne_one_iff (w : HeightOneSpectrum (𝓞 E)) (j : ℕ) :
+    D.completedAuxiliaryResidueChar w ^ j ≠ 1 ↔
+      w ∈ D.auxiliaryPrimePlaces ∧ ¬ P.q₂ (22 * D.e) ∣ j := by
+  by_cases hw : w ∈ D.auxiliaryPrimePlaces
+  · rw [← D.orderOf_completedAuxiliaryResidueChar hw, orderOf_dvd_iff_pow_eq_one]
+    exact (and_iff_right hw).symm
+  · simp [hw]
 
 /-- `ω_w ^ q₂`, read on the completion, is trivial at every finite place. -/
 theorem completedAuxiliaryResidueChar_pow_q₂ (w : HeightOneSpectrum (𝓞 E)) :

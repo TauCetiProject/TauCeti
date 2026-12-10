@@ -24,7 +24,8 @@ every tame family trivial on the `q₁`-torsion of the residue fields is compati
 
 ## Main definitions
 
-* `AdmissibleData.liftWeight`: the weight `κ_j = w₀ + j Δ` of the character of the `j`-th lift.
+* `AdmissibleData.liftWeight`: the lift-weight parameter `κ_j = w₀ + j Δ` of the `j`-th lift; the
+  character of the `j`-th lift has weight `-κ_j`.
 * `AdmissibleData.chiZero` (`χ₀`) and `AdmissibleData.chiM` (`χ_M`): fixed characters of weight
   `-w₀` with trivial tame part, and of weight `0` with tame part `ω`, with their specifications
   `hasWeightTamePart_chiZero`, `hasWeightTamePart_chiM`, `chiZero_apply_eq_one` and
@@ -88,9 +89,9 @@ theorem initialLiftWeight_def (v : (ZMod (P.q₁ s))ˣ) :
     D.initialLiftWeight v = x * D.b / D.x₁ + ((3 : ℕ) ^ D.e') ^ 8 := by
   simp [D.initialLiftWeight_def, h]
 
-/-- The weight `κ_j = κ + (j + 1/2) Δ = w₀ + j Δ` of the character of the `j`-th lift at a place
-label, where `w₀ = κ + Δ / 2` is the initial lift weight and `Δ / 2 = (3 ^ D.e') ^ 8` the
-half-gap. -/
+/-- The lift-weight parameter `κ_j = κ + (j + 1/2) Δ = w₀ + j Δ` of the `j`-th lift at a place
+label (the character of the `j`-th lift has weight `-κ_j`), where `w₀ = κ + Δ / 2` is the
+initial lift weight and `Δ / 2 = (3 ^ D.e') ^ 8` the half-gap. -/
 def liftWeight (j : ℕ) (v : (ZMod (P.q₁ s))ˣ) : ℕ :=
   D.initialLiftWeight v + 2 * j * ((3 : ℕ) ^ D.e') ^ 8
 
