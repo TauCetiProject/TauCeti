@@ -39,6 +39,8 @@ and antichains. These descriptions let us count monotone functions by counting a
   `b ≤ a` lies above an element of `s`.
 * `LowerSet.isRegular_iff`: `s` is regular, `sᶜᶜ = s`, if and only if it contains every `a` each
   of whose lower bounds lies above an element of `s`.
+* `TauCeti.mem_compl_upperClosure_iff_forall_lt`: in a linear order, the largest lower set
+  disjoint from a set `s` consists of the elements below every element of `s`.
 -/
 
 public section
@@ -108,6 +110,12 @@ noncomputable def upperSetEquivAntichains (α : Type*) [PartialOrder α] [WellFo
 @[simp] theorem mem_upperSetEquivAntichains_symm {α : Type*} [PartialOrder α] [WellFoundedLT α]
     (s : {s : Set α // IsAntichain (· ≤ ·) s}) (x : α) :
     x ∈ (upperSetEquivAntichains α).symm s ↔ ∃ a ∈ s.val, a ≤ x := mem_upperClosure
+
+/-- In a linear order, the complement of the upper closure of `s`, which is the largest lower set
+disjoint from `s`, consists of the elements strictly below every element of `s`. -/
+theorem mem_compl_upperClosure_iff_forall_lt {α : Type*} [LinearOrder α] {s : Set α} {a : α} :
+    a ∈ (upperClosure s).compl ↔ ∀ b ∈ s, a < b := by
+  simp only [UpperSet.mem_compl_iff, mem_upperClosure, not_exists, not_and, not_le]
 
 end TauCeti
 
