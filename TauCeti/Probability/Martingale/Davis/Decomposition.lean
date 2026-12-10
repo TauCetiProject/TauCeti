@@ -9,6 +9,7 @@ public import Mathlib.Probability.Martingale.Centering
 public import TauCeti.Analysis.Normed.Module.Ball.Retraction
 import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.Order.Lattice
+import TauCeti.Probability.Process.Adapted
 import TauCeti.Probability.Martingale.MaximalInequality.DualDoob
 
 /-!
@@ -18,7 +19,8 @@ Let `f` be a martingale indexed by `ℕ` with values in a real Banach space, and
 `Mₙ = max_{j ≤ n} ‖f j‖` for its running maximum. The **Davis decomposition** splits
 `f = g + h` into two martingales on the same filtration such that
 
-* the jumps of `g` are bounded by a predictable majorant: `‖g (n + 1) - g n‖ ≤ 2 Mₙ`;
+* the jumps of `g` are bounded by a predictable majorant: `‖g (n + 1) - g n‖ ≤ 2 Mₙ` almost
+  everywhere, where `Mₙ` is `ℱ n`-measurable;
 * `h` has controlled variation: for every `1 ≤ p`,
   `‖ ‖h 0‖ + ∑_{i < n} ‖h (i + 1) - h i‖ ‖ₚ ≤ (p + 1) ‖Mₙ‖ₚ`;
 * the running maxima of `g` and of the majorant are controlled as well:
@@ -31,14 +33,16 @@ of the running maximum at time `n`, so `∑_{j ≤ n} ‖zⱼ‖ = Mₙ`. The va
 (`TauCeti.davisVariationPart`) is the martingale part, in the sense of Doob's decomposition
 `MeasureTheory.martingalePart`, of the cumulative jumps: `h 0 = f 0` and
 `h (n + 1) - h n = z (n + 1) - E[z (n + 1) | ℱ n]`. The remaining part
-`g = f - h` (`TauCeti.davisBoundedPart`) starts at zero and has increments
-`y (n + 1) - E[y (n + 1) | ℱ n]`, whose norm is at most `2 Mₙ` because `‖y (n + 1)‖ ≤ Mₙ`.
+`g = f - h` (`TauCeti.davisBoundedPart`) starts at zero. When `f` is a martingale its increments
+are almost everywhere equal to `y (n + 1) - E[y (n + 1) | ℱ n]`, whose norm is almost everywhere
+at most `2 Mₙ` because `‖y (n + 1)‖ ≤ Mₙ`.
 
-The variation of `h` up to time `n` is at most `Mₙ + Aₙ`, where
+Almost everywhere, the variation of `h` up to time `n` is at most `Mₙ + Aₙ`, where
 `Aₙ = ∑_{i < n} E[‖z (i + 1)‖ | ℱ i]`, and the dual Doob inequality
 `TauCeti.eLpNorm_sum_condLExp_le` gives `‖Aₙ‖ₚ ≤ p ‖∑_{i < n} ‖z (i + 1)‖‖ₚ ≤ p ‖Mₙ‖ₚ`. Both
-`max_{j ≤ n} ‖g j‖` and the majorant are bounded by `2 Mₙ + Aₙ`. The two `Lᵖ` estimates do not use
-the martingale property and hold for every process whose levels are a.e. strongly measurable.
+`max_{j ≤ n} ‖g j‖` and the majorant are almost everywhere bounded by `2 Mₙ + Aₙ`. The two `Lᵖ`
+estimates do not use the martingale property and hold for every process whose levels are a.e.
+strongly measurable.
 
 Finally the decomposition preserves steps at which `f` does not move: if `f (n + 1) = f n` almost
 everywhere then the same holds for `g` and `h`.
@@ -55,7 +59,9 @@ everywhere then the same holds for `g` and `h`.
   running maximum `Mₙ`.
 * `MeasureTheory.StronglyAdapted.martingale_davisVariationPart`,
   `MeasureTheory.Martingale.davisBoundedPart`: both parts are martingales.
-* `MeasureTheory.Martingale.ae_eNorm_davisBoundedPart_succ_sub_le`: `‖g (n + 1) - g n‖ ≤ 2 Mₙ`.
+* `MeasureTheory.Martingale.ae_eNorm_davisBoundedPart_succ_sub_le`: `‖g (n + 1) - g n‖ ≤ 2 Mₙ`
+  almost everywhere; the majorant is `ℱ n`-measurable by
+  `MeasureTheory.StronglyAdapted.measurable_biSup_eNorm`.
 * `TauCeti.eLpNorm_variation_davisVariationPart_le`: the `Lᵖ` bound `(p + 1) ‖Mₙ‖ₚ` on the
   variation of `h`.
 * `TauCeti.eLpNorm_max_biSup_davisBoundedPart_le`: the `Lᵖ` bound `(p + 2) ‖Mₙ‖ₚ` on the running
@@ -194,7 +200,7 @@ def davisVariationPart (f : ℕ → Ω → E) (ℱ : Filtration ℕ m₀) (μ : 
 
 /-- The **bounded-jump part** `g = f - h` of the Davis decomposition of `f`, where `h` is
 `TauCeti.davisVariationPart f ℱ μ`. For a martingale its jumps satisfy
-`‖g (n + 1) - g n‖ ≤ 2 max_{j ≤ n} ‖f j‖`. -/
+`‖g (n + 1) - g n‖ ≤ 2 max_{j ≤ n} ‖f j‖` almost everywhere. -/
 def davisBoundedPart (f : ℕ → Ω → E) (ℱ : Filtration ℕ m₀) (μ : Measure Ω) : ℕ → Ω → E :=
   f - davisVariationPart f ℱ μ
 
@@ -262,8 +268,9 @@ theorem _root_.MeasureTheory.Martingale.davisBoundedPart [CompleteSpace E]
 /-! ### The predictable jump bound -/
 
 /-- **The jumps of the bounded part are predictably bounded.** For a martingale `f`, the jump of
-`g = davisBoundedPart f ℱ μ` at time `n + 1` is at most twice the running maximum of `‖f‖` up
-to time `n`. -/
+`g = davisBoundedPart f ℱ μ` at time `n + 1` is almost everywhere at most twice the running maximum
+of `‖f‖` up to time `n`, which is `ℱ n`-measurable
+(`MeasureTheory.StronglyAdapted.measurable_biSup_eNorm`). -/
 theorem _root_.MeasureTheory.Martingale.ae_eNorm_davisBoundedPart_succ_sub_le [CompleteSpace E]
     [SigmaFiniteFiltration μ ℱ] (hf : Martingale f ℱ μ) (n : ℕ) :
     ∀ᵐ ω ∂μ, ‖davisBoundedPart f ℱ μ (n + 1) ω - davisBoundedPart f ℱ μ n ω‖ₑ ≤
@@ -279,11 +286,8 @@ theorem _root_.MeasureTheory.Martingale.ae_eNorm_davisBoundedPart_succ_sub_le [C
     funext ω
     simp [hy_def, hR_def, davisJump]
   have hR_meas : Measurable[ℱ n] fun ω ↦ (R ω : ℝ≥0∞) := by
-    -- Work with `ℱ n` as the ambient σ-algebra so that the lemmas below elaborate against it.
-    let : MeasurableSpace Ω := ℱ n
-    refine measurable_coe_nnreal_ennreal.comp <| (range (n + 1)).measurable_sup_apply fun j hj ↦ ?_
-    exact ((hf.stronglyAdapted j).mono
-      (ℱ.mono (Nat.lt_succ_iff.1 (mem_range.1 hj)))).nnNorm.measurable
+    simp_rw [hR_def, coe_sup_range_succ_nnnorm]
+    exact hf.stronglyAdapted.measurable_biSup_eNorm n
   have hy_le : ∀ ω, ‖y ω‖ₑ ≤ R ω := fun ω ↦ by
     rw [hy_def, enorm_radialRetraction NNReal.zero_le_coe, ENNReal.ofReal_coe_nnreal]
     exact min_le_right _ _
@@ -331,7 +335,7 @@ section Estimates
 
 variable [CompleteSpace E]
 
-/-- Pointwise, the variation of `h` up to time `n` is at most `Mₙ + Aₙ`, where
+/-- Almost everywhere, the variation of `h` up to time `n` is at most `Mₙ + Aₙ`, where
 `Aₙ = ∑_{i < n} E[‖z (i + 1)‖ | ℱ i]` is the compensator of the jump norms. -/
 private theorem ae_variation_davisVariationPart_le (n : ℕ) :
     ∀ᵐ ω ∂μ, ‖davisVariationPart f ℱ μ 0 ω‖ₑ +
@@ -350,7 +354,7 @@ private theorem ae_variation_davisVariationPart_le (n : ℕ) :
         rw [sum_add_distrib, ← add_assoc, add_comm ‖davisJump f 0 ω‖ₑ,
           ← sum_range_succ' (fun j ↦ ‖davisJump f j ω‖ₑ), sum_range_eNorm_davisJump]
 
-/-- Pointwise, the running maximum of `g` up to time `n` and its jump majorant are at most
+/-- Almost everywhere, the running maximum of `g` up to time `n` and its jump majorant are at most
 `2 Mₙ + Aₙ`. -/
 private theorem ae_max_biSup_davisBoundedPart_le (n : ℕ) :
     ∀ᵐ ω ∂μ, max (⨆ j ≤ n, ‖davisBoundedPart f ℱ μ j ω‖ₑ) (2 * ⨆ j < n, ‖f j ω‖ₑ) ≤
