@@ -62,19 +62,16 @@ private theorem IsTotallyUnimodular.exists_zero_one_halving {ι κ : Type*} [Fin
     simp [hP, hN, hb, Pi.le_def, Sum.forall, fromRows_map, Matrix.map_neg, neg_mulVec,
       mulVec_apply_eq_sum]
   have hhalf : (fun _ ↦ 1 / 2 : ι → ℝ) ∈ P := by
+    -- at `1 / 2` the combination of rows is half the integer column sum
+    have hd : ∀ j, ∑ i, (M i j : ℝ) * (1 / 2) = ((∑ i, M i j : ℤ) : ℝ) / 2 := fun j ↦ by
+      rw [← sum_mul]
+      push_cast
+      ring
     refine (hmem _).2 ⟨⟨fun j ↦ ?_, fun _ ↦ by norm_num⟩, fun j ↦ ?_, fun _ ↦ by norm_num⟩
-    · have h2 : ∑ i, M i j ≤ 2 * ((∑ i, M i j + 1) / 2) := by omega
-      have h2' : ((∑ i, M i j : ℤ) : ℝ) ≤ 2 * (((∑ i, M i j + 1) / 2 : ℤ) : ℝ) := by
-        exact_mod_cast h2
-      rw [← sum_mul]
-      push_cast at h2' ⊢
-      linarith
-    · have h2 : 2 * ((∑ i, M i j) / 2) ≤ ∑ i, M i j := by omega
-      have h2' : 2 * (((∑ i, M i j) / 2 : ℤ) : ℝ) ≤ ((∑ i, M i j : ℤ) : ℝ) := by
-        exact_mod_cast h2
-      rw [← sum_mul]
-      push_cast at h2' ⊢
-      linarith
+    · rw [hd j, div_le_iff₀ two_pos]
+      exact_mod_cast (by omega : ∑ i, M i j ≤ (∑ i, M i j + 1) / 2 * 2)
+    · rw [hd j, le_div_iff₀ two_pos]
+      exact_mod_cast (by omega : (∑ i, M i j) / 2 * 2 ≤ ∑ i, M i j)
   -- every point of `P` maximises the zero function, so `P` has an integer point
   obtain ⟨z, hz, hint, -⟩ :=
     hNtu.exists_integral_isMaxOn (c := 0) hhalf (isMaxOn_iff.2 fun _ _ ↦ by simp)
