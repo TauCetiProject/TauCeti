@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.CMField
+public import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
 public import Mathlib.RingTheory.Unramified.Locus
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.ResidueField
@@ -29,10 +30,19 @@ So then `K / K⁺` is unramified at every finite place
 (`NumberField.IsCMField.isUnramifiedAt_of_isPrimitiveRoot`). This is what makes every unit of a
 completion of `K⁺` a local norm from `K`.
 
+For a cyclotomic field `K = ℚ(ζ)` it suffices to test `ζ`, since `ζ` generates `𝓞 K`
+(`NumberField.IsCMField.isUnramifiedAt_iff_sub_notMem_of_isPrimitiveRoot`). In particular a
+prime-power cyclotomic field ramifies over `K⁺` at the prime `(ζ - 1)` above `p`
+(`NumberField.IsCMField.not_isUnramifiedAt_span_zeta_sub_one`).
+
 ## Main results
 
 * `NumberField.IsCMField.isUnramifiedAt_iff_exists_sub_notMem`: `K / K⁺` is unramified at `w`
   exactly when conjugation moves some integer modulo `w`.
+* `NumberField.IsCMField.isUnramifiedAt_iff_sub_notMem_of_isPrimitiveRoot`: for `K = ℚ(ζ)` it is
+  enough to test `x = ζ`.
+* `NumberField.IsCMField.not_isUnramifiedAt_span_zeta_sub_one`: `ℚ(ζ_{p^(k+1)})` ramifies over its
+  maximal real subfield at `(ζ - 1)`.
 * `NumberField.IsCMField.isUnramifiedAt_of_isPrimitiveRoot`: a CM field containing a primitive
   fourth and a primitive seventh root of unity is unramified over `K⁺` at every finite place.
 -/
@@ -76,5 +86,48 @@ theorem isUnramifiedAt_of_isPrimitiveRoot {ζ₄ ζ₇ : K} (h₄ : IsPrimitiveR
   by_cases hw : w.map (ringOfIntegersComplexConj K) = w
   · exact (two_notMem_and_exists_sub_notMem_of_isPrimitiveRoot h₄ h₇ w hw).2
   · exact Ideal.exists_sub_notMem_of_map_ne (σ := (ringOfIntegersComplexConj K).toRingEquiv) hw
+
+/-- **Unramifiedness of a cyclotomic CM field over `K⁺`.** If `K = ℚ(ζ)` for a primitive `n`-th
+root of unity `ζ`, then `K / K⁺` is unramified at a prime `w` of `𝓞 K` exactly when
+`conj ζ - ζ ∉ w`. -/
+theorem isUnramifiedAt_iff_sub_notMem_of_isPrimitiveRoot {n : ℕ} [NeZero n]
+    [IsCyclotomicExtension {n} ℚ K] {ζ : K} (hζ : IsPrimitiveRoot ζ n) (w : Ideal (𝓞 K))
+    [w.IsPrime] :
+    Algebra.IsUnramifiedAt (𝓞 K⁺) w ↔
+      ringOfIntegersComplexConj K hζ.toInteger - hζ.toInteger ∉ w := by
+  rw [isUnramifiedAt_iff_exists_sub_notMem]
+  refine ⟨fun ⟨x, hx⟩ hζw ↦ hx ?_, fun h ↦ ⟨_, h⟩⟩
+  clear hx
+  -- The integers `x` with `conj x - x ∈ w` form a subring containing `ζ`, which generates `𝓞 K`.
+  have hx : x ∈ Algebra.adjoin ℤ {hζ.toInteger} := by
+    rw [IsCyclotomicExtension.Rat.adjoin_singleton_eq_top hζ]
+    trivial
+  induction hx using Algebra.adjoin_induction with
+  | mem y hy => rwa [Set.mem_singleton_iff.mp hy]
+  | algebraMap r => simp
+  | add y z _ _ hy hz =>
+    rw [map_add, add_sub_add_comm]
+    exact add_mem hy hz
+  | mul y z _ _ hy hz =>
+    have : ringOfIntegersComplexConj K (y * z) - y * z =
+        ringOfIntegersComplexConj K y * (ringOfIntegersComplexConj K z - z) +
+          (ringOfIntegersComplexConj K y - y) * z := by
+      rw [map_mul]
+      ring
+    rw [this]
+    exact add_mem (Ideal.mul_mem_left _ _ hz) (Ideal.mul_mem_right _ _ hy)
+
+/-- **A prime-power cyclotomic field ramifies over `K⁺` above `p`.** For a primitive
+`p ^ (k + 1)`-th root of unity `ζ` generating `K`, the prime `(ζ - 1)` of `𝓞 K` is ramified over
+`K⁺`. -/
+theorem not_isUnramifiedAt_span_zeta_sub_one {p k : ℕ} [Fact p.Prime]
+    [IsCyclotomicExtension {p ^ (k + 1)} ℚ K] {ζ : K} (hζ : IsPrimitiveRoot ζ (p ^ (k + 1))) :
+    ¬ Algebra.IsUnramifiedAt (𝓞 K⁺) (Ideal.span {hζ.toInteger - 1}) := by
+  rw [isUnramifiedAt_iff_sub_notMem_of_isPrimitiveRoot hζ, not_not, Ideal.mem_span_singleton']
+  -- `conj ζ - ζ = -conj ζ (ζ + 1) (ζ - 1)`, as `ζ conj ζ = 1`.
+  have hz := mul_ringOfIntegersComplexConj_eq_one_of_pow_eq_one (NeZero.ne _)
+    hζ.toInteger_isPrimitiveRoot.pow_eq_one
+  exact ⟨-(ringOfIntegersComplexConj K hζ.toInteger * (hζ.toInteger + 1)),
+    by linear_combination (-hζ.toInteger) * hz⟩
 
 end NumberField.IsCMField
