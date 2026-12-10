@@ -24,9 +24,10 @@ strictly increasing in `x ≥ a`, and finds its behaviour at the vertex: since
 `[a, x]`, and `∫ₐˣ √(t - a) dt = (2 / 3) (x - a)^(3/2)`,
 `(∫ₐˣ √(t² - a²) dt) / (x - a)^(3/2) → (2 / 3) √(2a)` as `x ↓ a`.
 
-For `a = 2` this integral is the rate function of the largest eigenvalue of the Gaussian beta
-ensemble, `J_β(x) = (β / 2) ∫₂ˣ √(t² - 4) dt`, whose edge behaviour
-`J_β(x) ~ (2β / 3) (x - 2)^(3/2)` is the case `a = 2` of the last limit.
+For `a = 2`, `β > 0` and `x ≥ 2`, multiplying this integral by `β / 2` gives the finite branch
+`J_β(x) = (β / 2) ∫₂ˣ √(t² - 4) dt` of the rate function of the largest eigenvalue of the
+Gaussian beta ensemble, and its edge behaviour `J_β(x) ~ (2β / 3) (x - 2)^(3/2)` is `β / 2` times
+the case `a = 2` of the last limit.
 
 ## Main declarations
 

@@ -15,18 +15,20 @@ import TauCeti.Analysis.SpecialFunctions.Integrals.SqrtSqSubSq
 /-!
 # The rate function of the largest eigenvalue of the Gaussian beta ensemble
 
-For the Gaussian beta ensemble, normalized so that its spectral measures converge to the standard
-semicircle law on `[-2, 2]`, the largest eigenvalue satisfies a large deviation principle at speed
-`n` with rate `J_β(x) = (β / 2) ∫₂ˣ √(t² - 4) dt` for `x ≥ 2` and `J_β(x) = +∞` for `x < 2`
-(Anderson, Guionnet and Zeitouni, Theorem 2.6.6). This file develops the rate function
-`TauCeti.Probability.gaussianLargestEigenvalueRate` and what a large deviation principle with
-this rate says about the largest eigenvalue.
+For `β > 0` and the Gaussian beta ensemble, normalized so that its spectral measures converge to
+the standard semicircle law on `[-2, 2]`, the largest eigenvalue satisfies a large deviation
+principle at speed `n` with rate `J_β(x) = (β / 2) ∫₂ˣ √(t² - 4) dt` for `x ≥ 2` and
+`J_β(x) = +∞` for `x < 2` (Anderson, Guionnet and Zeitouni, Theorem 2.6.6). This file develops
+the rate function `TauCeti.Probability.gaussianLargestEigenvalueRate` and what a large deviation
+principle with this rate says about the largest eigenvalue. The definition accepts every real
+`β` and takes `ENNReal.ofReal` of the finite branch, so for `β < 0` it is `0` on `[2, ∞)`; the
+real formulas below are stated for `β ≥ 0`.
 
-The rate has the closed form `J_β(x) = (β / 4) (x √(x² - 4) - 4 arcosh (x / 2))` on `[2, ∞)`. It
-vanishes at the edge `2`, is infinite below it, and grows like `(2β / 3) (x - 2)^(3/2)` as
-`x ↓ 2`, since `√(t² - 4) ≈ 2 √(t - 2)` near `2`. For `β > 0` it is strictly increasing on
-`[2, ∞)`, it is at least `(β / 4) (x - 2)²` there, and it is a good rate function whose only
-zero is `2`.
+The rate vanishes at the edge `2` and is infinite below it. For `β ≥ 0` it has the closed form
+`J_β(x) = (β / 4) (x √(x² - 4) - 4 arcosh (x / 2))` on `[2, ∞)` and grows like
+`(2β / 3) (x - 2)^(3/2)` as `x ↓ 2`, since `√(t² - 4) ≈ 2 √(t - 2)` near `2`. For `β > 0` it is
+strictly increasing on `[2, ∞)`, it is at least `(β / 4) (x - 2)²` there, and it is a good rate
+function whose only zero is `2`.
 
 Consequently, if the laws of the largest eigenvalue satisfy the principle with rate `J_β`, then
 for `x ≥ 2` the probability of `{λ_max ≥ x}` is `exp (-n J_β(x) + o(n))`; for `x < 2` the
@@ -37,16 +39,19 @@ set containing `2` tends to `0`.
 ## Main declarations
 
 * `TauCeti.Probability.gaussianLargestEigenvalueRate`: the rate `J_β`.
-* `TauCeti.Probability.gaussianLargestEigenvalueRate_eq_arcosh`: the closed form of `J_β`.
-* `TauCeti.Probability.gaussianLargestEigenvalueRate_eq_zero_iff`: `J_β(x) = 0 ↔ x = 2`.
-* `TauCeti.Probability.isEquivalent_gaussianLargestEigenvalueRate`:
+* `TauCeti.Probability.gaussianLargestEigenvalueRate_eq_arcosh`: the closed form of `J_β` on
+  `[2, ∞)`, inside `ENNReal.ofReal`.
+* `TauCeti.Probability.gaussianLargestEigenvalueRate_eq_zero_iff`: for `β > 0`,
+  `J_β(x) = 0 ↔ x = 2`.
+* `TauCeti.Probability.isEquivalent_gaussianLargestEigenvalueRate`: for `β ≥ 0`,
   `J_β(x) ~ (2β / 3) (x - 2)^(3/2)` as `x ↓ 2`.
-* `TauCeti.Probability.isGoodRateFunction_gaussianLargestEigenvalueRate`: `J_β` is a good rate
-  function.
+* `TauCeti.Probability.isGoodRateFunction_gaussianLargestEigenvalueRate`: for `β > 0`, `J_β` is a
+  good rate function.
 * `TauCeti.Probability.HasLDP.tendsto_log_measure_Ici_of_gaussianLargestEigenvalueRate`,
   `TauCeti.Probability.HasLDP.tendsto_log_measure_Iic_of_gaussianLargestEigenvalueRate` and
   `TauCeti.Probability.HasLDP.tendsto_measure_compl_of_gaussianLargestEigenvalueRate`: the upper
-  tail, the lower tail and the concentration at `2` under a principle with rate `J_β`.
+  tail, the lower tail and, for `β > 0`, the concentration at `2` under a principle with rate
+  `J_β`.
 
 ## References
 
@@ -62,8 +67,10 @@ open scoped ENNReal NNReal
 namespace TauCeti.Probability
 
 /-- **The rate function of the largest eigenvalue of the Gaussian beta ensemble** (Anderson,
-Guionnet and Zeitouni, Theorem 2.6.6): `J_β(x) = (β / 2) ∫₂ˣ √(t² - 4) dt` for `x ≥ 2`, and
-`J_β(x) = +∞` for `x < 2`. -/
+Guionnet and Zeitouni, Theorem 2.6.6): `J_β(x) = ENNReal.ofReal ((β / 2) ∫₂ˣ √(t² - 4) dt)` for
+`x ≥ 2`, and `J_β(x) = +∞` for `x < 2`. For `β ≥ 0` the finite branch is the real number
+`(β / 2) ∫₂ˣ √(t² - 4) dt`; for `β < 0`, outside the range `β > 0` of the theorem, `ofReal`
+truncates it to `0`. -/
 noncomputable def gaussianLargestEigenvalueRate (β x : ℝ) : ℝ≥0∞ :=
   if 2 ≤ x then ENNReal.ofReal (β / 2 * ∫ t in (2 : ℝ)..x, √(t ^ 2 - 4)) else ∞
 
@@ -101,7 +108,8 @@ theorem gaussianLargestEigenvalueRate_of_nonpos (hβ : β ≤ 0) (hx : 2 ≤ x) 
   exact mul_nonpos_of_nonpos_of_nonneg (by linarith) (integral_sqrt_sq_sub_four_nonneg hx)
 
 /-- **The closed form of `J_β`.** For `x ≥ 2`,
-`J_β(x) = (β / 4) (x √(x² - 4) - 4 arcosh (x / 2))`. -/
+`J_β(x) = ENNReal.ofReal ((β / 4) (x √(x² - 4) - 4 arcosh (x / 2)))`, which for `β ≥ 0` is the
+real number `(β / 4) (x √(x² - 4) - 4 arcosh (x / 2))`. -/
 theorem gaussianLargestEigenvalueRate_eq_arcosh (hx : 2 ≤ x) :
     gaussianLargestEigenvalueRate β x =
       ENNReal.ofReal (β / 4 * (x * √(x ^ 2 - 4) - 4 * arcosh (x / 2))) := by
