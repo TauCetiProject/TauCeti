@@ -53,7 +53,7 @@ theorem finitePart_injective : Function.Injective (finitePart (K := K)) := by
   exact congrFun he
 
 /-- Two Hecke characters agree on the finite ideles exactly when they are equal. -/
-theorem finitePart_inj {χ ψ : HeckeCharacter K} : χ.finitePart = ψ.finitePart ↔ χ = ψ :=
+@[simp] theorem finitePart_inj {χ ψ : HeckeCharacter K} : χ.finitePart = ψ.finitePart ↔ χ = ψ :=
   finitePart_injective.eq_iff
 
 /-- A Hecke character is trivial if and only if its finite restriction is trivial. -/
