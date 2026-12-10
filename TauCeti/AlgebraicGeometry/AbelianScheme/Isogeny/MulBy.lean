@@ -31,9 +31,7 @@ Multiplication by an integer divisible by a residue characteristic, on a positiv
 fibre, is not covered here: over a field its proof goes through the theorem of the cube.
 
 Commutativity of `A` is an explicit `IsCommMonObj` hypothesis, as in
-`TauCeti.AlgebraicGeometry.AbelianScheme.mulBy`: the results are conditional on commutativity of
-abelian schemes over a general base (roadmap item A1.2(2), the instance
-`AbelianScheme.isCommMonObj`), and the binder is to be dropped once that instance is available.
+`TauCeti.AlgebraicGeometry.AbelianScheme.mulBy`, and the results are conditional on it.
 
 ## Main results
 

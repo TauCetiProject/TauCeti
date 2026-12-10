@@ -20,10 +20,8 @@ multiplication by `n` is the homomorphism `[n] : A ⟶ A` whose underlying morph
 power map a homomorphism; it is taken as an explicit `IsCommMonObj` hypothesis, as for the base
 change of endomorphism rings `TauCeti.AlgebraicGeometry.AbelianScheme.endBaseChange`. Over a field
 the hypothesis is discharged by the instance
-`TauCeti.AlgebraicGeometry.AbelianScheme.isCommMonObj_of_field`. Over a general base, commutativity
-of every abelian scheme is roadmap item A1.2(2), to be registered as the instance
-`AbelianScheme.isCommMonObj`, which is not yet available. Until it is, the declarations here are
-conditional on commutativity of `A`, and the binder is to be dropped once that instance lands.
+`TauCeti.AlgebraicGeometry.AbelianScheme.isCommMonObj_of_field`. Over a general base the
+declarations here are conditional on this hypothesis.
 
 This file records the basic identities of `[n]` (`[0]` is the zero homomorphism, `[1]` the identity,
 `[-1]` the inversion, `[-n]` and `[m - n]` the pointwise inverse and quotient, `[m + n]` the
