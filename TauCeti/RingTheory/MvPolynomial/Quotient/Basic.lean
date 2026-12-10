@@ -50,8 +50,7 @@ noncomputable def _root_.Ideal.tensorQuotientMvPolynomialEquiv (I : Ideal (MvPol
       MvPolynomial n B ⧸ I.map (map (algebraMap A B)) :=
   (Algebra.TensorProduct.tensorQuotientEquiv B (MvPolynomial n A) B I).trans
     (Ideal.quotientEquivAlg _ _ (algebraTensorAlgEquiv A B) (by
-      rw [← Ideal.map_coe (f := Algebra.TensorProduct.includeRight (A := B) (R := A)),
-        Ideal.map_map]
+      rw [Ideal.map_map]
       congr 1
       exact RingHom.ext fun p ↦ by simp))
 

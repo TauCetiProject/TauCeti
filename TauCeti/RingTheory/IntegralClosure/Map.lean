@@ -149,7 +149,7 @@ theorem Ideal.exists_isPrime_comap_isIntegralClosure_map_eq
   let eT := IsIntegralClosure.equiv R (integralClosure R B) B T
   obtain ⟨Q, _, hQP⟩ :=
     (P.comap eS.symm.toRingHom).exists_isPrime_comap_mapIntegralClosure_eq hf
-  refine ⟨Q.comap eT.symm.toRingHom, Ideal.comap_isPrime eT.symm.toRingHom Q, ?_⟩
+  refine ⟨Q.comap eT.symm.toRingHom, Ideal.comap_isPrime Q eT.symm.toRingHom, ?_⟩
   ext x
   simpa [TauCeti.IsIntegralClosure.map, eS, eT, Ideal.mem_comap] using
     SetLike.ext_iff.mp hQP (eS x)

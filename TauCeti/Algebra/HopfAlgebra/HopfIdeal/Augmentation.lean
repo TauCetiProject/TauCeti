@@ -92,7 +92,8 @@ theorem apply_eq_counit_of_augmentation_le_ker
     {k : Type u} {A : Type v} {B : Type w}
     [CommRing k] [Ring A] [Ring B] [HopfAlgebra k A] [Algebra k B]
     (f : A →ₐ[k] B)
-    (hf : (TauCeti.HopfIdeal.augmentation k A).toIdeal ≤ RingHom.ker f) (x : A) :
+    (hf : (TauCeti.HopfIdeal.augmentation k A).toIdeal ≤ RingHom.ker (f : A →+* B))
+    (x : A) :
     f x = algebraMap k B (Coalgebra.counit x) := by
   have hmem : x - algebraMap k A (Coalgebra.counit x) ∈
       TauCeti.HopfIdeal.augmentation k A := by
@@ -116,7 +117,7 @@ variable (R : Type u) (H : Type v) [CommRing R] [Ring H] [HopfAlgebra R H]
 algebra homomorphism. -/
 @[simp]
 theorem augmentation_toIdeal :
-    (augmentation R H).toIdeal = RingHom.ker (Bialgebra.counitAlgHom R H) := by
+    (augmentation R H).toIdeal = RingHom.ker (Bialgebra.counitAlgHom R H : H →+* R) := by
   ext x
   rw [mem_toIdeal, mem_augmentation, RingHom.mem_ker]
   exact Iff.rfl

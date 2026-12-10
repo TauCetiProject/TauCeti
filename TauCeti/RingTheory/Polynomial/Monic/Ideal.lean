@@ -72,7 +72,7 @@ theorem existsUnique_monic_span_of_flat_quotient (I : Ideal R[X]) [Module.Finite
     rw [← h.ker_map]
     ext q
     rw [RingHom.mem_ker]
-    simp only [h, IsAdjoinRootMonic.mkOfAdjoinEqTop'_map, he,
+    simp only [h, IsAdjoinRootMonic.mkOfAdjoinEqTop'_map, he, RingHom.coe_coe,
       Quotient.mkₐ_eq_mk, Quotient.eq_zero_iff_mem]
   refine ⟨minpoly R x, ⟨h.monic, h.finrank.symm.trans hrank, hspan⟩, ?_⟩
   rintro q ⟨hq, hdeg, hqI⟩

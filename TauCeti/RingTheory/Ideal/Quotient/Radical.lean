@@ -60,8 +60,9 @@ theorem moduleFinite_quotient_of_radical (I : Ideal A) (hI : (nilradical (A ⧸ 
   have hrad : I.radical.map (Quotient.mk I) = nilradical (A ⧸ I) := by
     rw [map_radical_of_surjective Quotient.mk_surjective mk_ker.le, map_quotient_self, nilradical,
       Submodule.zero_eq_bot]
-  have hker : RingHom.ker (Quotient.factorₐ R I.le_radical) = nilradical (A ⧸ I) := by
-    rw [← RingHom.ker_coe_toRingHom, Quotient.coe_factorₐ, Quotient.factor_ker, hrad]
+  have hker : RingHom.ker (Quotient.factorₐ R I.le_radical : A ⧸ I →+* A ⧸ I.radical) =
+      nilradical (A ⧸ I) := by
+    rw [Quotient.coe_factorₐ, Quotient.factor_ker, hrad]
   exact Module.finite_of_surjective_of_ker_le_nilradical _
     (Quotient.factor_surjective I.le_radical) hker.le (hker ▸ hI)
 

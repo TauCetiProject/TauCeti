@@ -46,33 +46,33 @@ section PrincipalKernel
 variable {A B B' : Type*} [CommRing A] [CommRing B] [Algebra A B] [CommRing B'] [Algebra A B']
 
 private noncomputable def mulSpanQuotEquiv {π : B →ₐ[A] B'} {u : B}
-    (hkerπ : RingHom.ker π = (Ideal.span {u}).annihilator) :
-    (B ⧸ RingHom.ker π) ≃ₗ[A] (Ideal.span ({u} : Set B)).restrictScalars A := by
+    (hkerπ : RingHom.ker (π : B →+* B') = (Ideal.span {u}).annihilator) :
+    (B ⧸ RingHom.ker (π : B →+* B')) ≃ₗ[A] (Ideal.span ({u} : Set B)).restrictScalars A := by
   let μ : B →ₗ[A] (Ideal.span ({u} : Set B)).restrictScalars A :=
     (LinearMap.mulRight A u).codRestrict ((Ideal.span {u}).restrictScalars A) fun b ↦
       Ideal.mem_span_singleton.mpr ⟨b, mul_comm b u⟩
   have hμ (b : B) : (μ b : B) = b * u := rfl
-  have hkerμ : LinearMap.ker μ = (RingHom.ker π).restrictScalars A := by
+  have hkerμ : LinearMap.ker μ = (RingHom.ker (π : B →+* B')).restrictScalars A := by
     ext b; simp [LinearMap.mem_ker, Subtype.ext_iff, hμ, hkerπ, Ideal.span, mul_comm]
   have hsurjμ : Function.Surjective μ := fun ⟨_, hx⟩ ↦
     let ⟨b, hb⟩ := Ideal.mem_span_singleton.mp hx; ⟨b, Subtype.ext (hb ▸ mul_comm b u)⟩
-  exact (Submodule.Quotient.restrictScalarsEquiv A (RingHom.ker π)).symm ≪≫ₗ
+  exact (Submodule.Quotient.restrictScalarsEquiv A (RingHom.ker (π : B →+* B'))).symm ≪≫ₗ
     Submodule.quotEquivOfEq _ _ hkerμ.symm ≪≫ₗ LinearMap.quotKerEquivOfSurjective μ hsurjμ
 
 private noncomputable def mulSpanEquiv {π : B →ₐ[A] B'} (hπ : Function.Surjective π) {u : B}
-    (hkerπ : RingHom.ker π = (Ideal.span {u}).annihilator) :
+    (hkerπ : RingHom.ker (π : B →+* B') = (Ideal.span {u}).annihilator) :
     B' ≃ₗ[A] (Ideal.span ({u} : Set B)).restrictScalars A :=
   (Ideal.quotientKerAlgEquivOfSurjective hπ).symm.toLinearEquiv ≪≫ₗ mulSpanQuotEquiv hkerπ
 
 private lemma mul_coe_mulSpanEquiv {π : B →ₐ[A] B'} (hπ : Function.Surjective π) {u : B}
-    (hkerπ : RingHom.ker π = (Ideal.span {u}).annihilator) (b : B) (y : B') :
+    (hkerπ : RingHom.ker (π : B →+* B') = (Ideal.span {u}).annihilator) (b : B) (y : B') :
     b * (mulSpanEquiv hπ hkerπ y : B) = (mulSpanEquiv hπ hkerπ (π b * y) : B) := by
   have hπ_apply (x : B) : (mulSpanEquiv hπ hkerπ (π x) : B) = x * u :=
     congrArg (fun q ↦ (mulSpanQuotEquiv hkerπ q : B))
       ((Ideal.quotientKerAlgEquivOfSurjective hπ).symm_apply_apply (Ideal.Quotient.mk _ x))
   obtain ⟨c, rfl⟩ := hπ y; rw [← map_mul, hπ_apply, hπ_apply, mul_assoc]
 
-private def kerProjSub (σ : B →ₐ[A] A) : B →ₗ[A] (RingHom.ker σ).restrictScalars A where
+private def kerProjSub (σ : B →ₐ[A] A) : B →ₗ[A] (RingHom.ker (σ : B →+* A)).restrictScalars A where
   toFun b := ⟨b - algebraMap A B (σ b), by simp [RingHom.mem_ker]⟩
   map_add' x y := Subtype.ext (by simp [sub_add_sub_comm])
   map_smul' r x := Subtype.ext (by simp [Algebra.smul_def, mul_sub])
@@ -83,14 +83,15 @@ private def kerProjSub (σ : B →ₐ[A] A) : B →ₗ[A] (RingHom.ker σ).restr
 section Split
 
 variable {σ : B →ₐ[A] A} {π : B →ₐ[A] B'} (hπ : Function.Surjective π) {u : B}
-  (hσ : RingHom.ker σ = Ideal.span {u}) (hkerπ : RingHom.ker π = (Ideal.span {u}).annihilator)
+  (hσ : RingHom.ker (σ : B →+* A) = Ideal.span {u})
+  (hkerπ : RingHom.ker (π : B →+* B') = (Ideal.span {u}).annihilator)
 include hπ hσ hkerπ
 
-private noncomputable def kerEquiv : B' ≃ₗ[A] (RingHom.ker σ).restrictScalars A :=
+private noncomputable def kerEquiv : B' ≃ₗ[A] (RingHom.ker (σ : B →+* A)).restrictScalars A :=
   mulSpanEquiv hπ hkerπ ≪≫ₗ LinearEquiv.ofEq _ _ (congrArg (Submodule.restrictScalars A) hσ.symm)
 
 private noncomputable def kerIncl : B' →ₗ[A] B :=
-  ((RingHom.ker σ).restrictScalars A).subtype.comp (kerEquiv hπ hσ hkerπ).toLinearMap
+  ((RingHom.ker (σ : B →+* A)).restrictScalars A).subtype.comp (kerEquiv hπ hσ hkerπ).toLinearMap
 
 private lemma coe_kerIncl_apply (y : B') :
     kerIncl hπ hσ hkerπ y = (kerEquiv hπ hσ hkerπ y : B) := rfl

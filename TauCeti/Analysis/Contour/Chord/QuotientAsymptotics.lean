@@ -232,7 +232,7 @@ theorem tendsto_arg_chord_div_left {α : Type*} {l : Filter α} {τ : α → ℝ
     Tendsto (fun x ↦ ((γ (τ x) - s) / w).arg) l (𝓝 ((-L) / w).arg) := by
   refine Complex.tendsto_arg_of_tendsto_ofReal_mul h_slit
     ((hτ.eventually self_mem_nhdsWithin).mono fun x hx ↦
-      neg_pos.mpr (inv_neg''.mpr (sub_neg.mpr hx))) ?_
+      neg_pos.mpr (inv_neg_iff.mpr (sub_neg.mpr hx))) ?_
   refine ((((chord_quotient_tendsto self_notMem_Iio h_deriv h_at).comp hτ).neg).div_const
     w).congr fun x ↦ ?_
   rw [Function.comp_apply]

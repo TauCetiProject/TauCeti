@@ -161,7 +161,7 @@ theorem map_natCast_eq_map_sub_one_pow_of_pow_eq_one {A Γ₀ : Type*} [CommRing
     | one => simp
     | add x y _ _ hx hy => exact (w.map_add x y).trans (max_le hx hy)
     | neg x _ hx => rwa [Valuation.map_neg]
-    | mul x y _ _ hx hy => rw [map_mul]; exact mul_le_one' hx hy
+    | mul x y _ _ hx hy => rw [map_mul]; exact mul_le_one hx hy
   set η : O := ⟨_, Subring.subset_closure rfl⟩ with hη
   set u := w.comap O.subtype
   have hu (x : O) : u x = w x := by rw [Valuation.comap_apply, Subring.coe_subtype]

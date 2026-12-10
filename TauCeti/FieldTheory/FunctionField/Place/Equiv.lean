@@ -119,7 +119,7 @@ theorem degree_equivOfRingEquiv (P : Place k L) :
   have hc : integersEquivOfRingEquiv σ τ h P (algebraMap k P.integers c) =
       algebraMap k' (equivOfRingEquiv σ τ h P).integers (σ c) :=
     Subtype.ext (by simp [h])
-  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
     IsLocalRing.ResidueField.mapEquiv_apply,
     IsScalarTower.algebraMap_apply k P.integers P.ResidueField,
     IsScalarTower.algebraMap_apply k' (equivOfRingEquiv σ τ h P).integers

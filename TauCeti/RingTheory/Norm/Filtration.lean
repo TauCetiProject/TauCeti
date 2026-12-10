@@ -121,7 +121,7 @@ theorem norm_eq_norm_mk_span_singleton_pow (e : ℕ) {V : Type v} [CommRing V] [
         rw [Nat.add_sub_cancel, ← Nat.sub_add_cancel he, pow_succ, mul_assoc, mul_comm w x,
           (hJ x).mp hx, mul_zero]
       have hspan : span {Ideal.Quotient.mk J w} = I.map (Ideal.Quotient.mkₐ k J) := by
-        rw [Ideal.map_span, Set.image_singleton, Ideal.Quotient.mkₐ_eq_mk]
+        rw [Ideal.map_span, Set.image_singleton, RingHom.coe_coe, Ideal.Quotient.mkₐ_eq_mk]
       rw [hspan, norm_mk_map_mkₐ_eq_norm (fun x => ⟨x, rfl⟩) (Ideal.Quotient.mkₐ k I)
         (Ideal.Quotient.mkₐ_surjective k I) (Ideal.Quotient.mkₐ_ker k I) hJI,
         Ideal.Quotient.mkₐ_eq_mk]

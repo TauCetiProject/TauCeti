@@ -50,7 +50,7 @@ the field `F` is a maximal ideal, since every nonzero element of the image is in
 hence a unit in the image. -/
 theorem AlgHom.ker_isMaximal_of_isAlgebraic {F A E : Type*} [Field F] [Ring A] [Algebra F A]
     [Ring E] [IsDomain E] [Algebra F E] [Algebra.IsAlgebraic F E] (ψ : A →ₐ[F] E) :
-    (RingHom.ker ψ).IsMaximal := by
+    (RingHom.ker (ψ : A →+* E)).IsMaximal := by
   rw [Ideal.isMaximal_iff]
   refine ⟨by simp [RingHom.mem_ker], fun J a hle ha haJ ↦ ?_⟩
   -- `ψ a` is a nonzero element of the domain `ψ.range` integral over `F`, so a unit there.
@@ -60,7 +60,7 @@ theorem AlgHom.ker_isMaximal_of_isAlgebraic {F A E : Type*} [Field F] [Ring A] [
   obtain ⟨⟨_, hb'⟩, hb⟩ :=
     (hint.isUnit (by simpa [Subtype.ext_iff, RingHom.mem_ker] using ha)).exists_left_inv
   obtain ⟨b, rfl⟩ := ψ.mem_range.1 hb'
-  have hba : b * a - 1 ∈ RingHom.ker ψ := by
+  have hba : b * a - 1 ∈ RingHom.ker (ψ : A →+* E) := by
     simpa [RingHom.mem_ker, sub_eq_zero, Subtype.ext_iff] using hb
   simpa using J.sub_mem (J.mul_mem_left b haJ) (hle hba)
 

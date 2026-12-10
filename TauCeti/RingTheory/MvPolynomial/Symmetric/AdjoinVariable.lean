@@ -198,7 +198,8 @@ noncomputable def symmetricVariableIsAdjoinRoot (a : Fin n) :
       AlgHom.coe_toRingHom] using hp
   ker_map := by
     ext p
-    rw [RingHom.mem_ker, ← Subalgebra.coe_eq_zero, Polynomial.aeval_subalgebra_coe,
+    rw [RingHom.mem_ker, RingHom.coe_coe, ← Subalgebra.coe_eq_zero,
+      Polynomial.aeval_subalgebra_coe,
       aeval_X_eq_zero_iff_symmetricRootPolynomial_dvd, Ideal.mem_span_singleton]
   monic := monic_symmetricRootPolynomial
 

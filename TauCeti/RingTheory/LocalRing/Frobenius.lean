@@ -81,7 +81,7 @@ theorem exists_iterateFrobenius_eq_algebraMap_comp
   let f := e.symm.toRingHom.comp (residue R)
   have hs : f.comp (algebraMap k R) = RingHom.id k := by
     ext a
-    simp only [f, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    simp only [f, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
       ← ResidueField.algebraMap_eq, ← IsScalarTower.algebraMap_apply k R (ResidueField R)]
     exact e.symm_apply_apply a
   have hker : RingHom.ker f = maximalIdeal R :=

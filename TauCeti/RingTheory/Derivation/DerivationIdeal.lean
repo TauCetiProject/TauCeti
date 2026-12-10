@@ -88,8 +88,8 @@ private theorem AlgEquiv.map_derivationIdeal_le (e : A ≃ₐ[R] B) :
 theorem AlgEquiv.map_derivationIdeal (e : A ≃ₐ[R] B) :
     (derivationIdeal R A).map e = derivationIdeal R B := by
   refine le_antisymm e.map_derivationIdeal_le fun y hy ↦ ?_
-  simpa using Ideal.mem_map_of_mem e
-    (e.symm.map_derivationIdeal_le (Ideal.mem_map_of_mem e.symm hy))
+  simpa using Ideal.mem_map_of_mem (e : A →+* B)
+    (e.symm.map_derivationIdeal_le (Ideal.mem_map_of_mem (e.symm : B →+* A) hy))
 
 /-- The derivation ideal pulled back to the base is an invariant of the `R`-algebra: isomorphic
 algebras have the same one. -/
@@ -97,7 +97,8 @@ theorem AlgEquiv.comap_algebraMap_derivationIdeal (e : A ≃ₐ[R] B) :
     (derivationIdeal R B).comap (algebraMap R B) =
       (derivationIdeal R A).comap (algebraMap R A) := by
   ext r
-  rw [Ideal.mem_comap, Ideal.mem_comap, ← e.map_derivationIdeal, Ideal.mem_map_of_equiv]
+  rw [Ideal.mem_comap, Ideal.mem_comap, ← e.map_derivationIdeal, ← e.toRingEquiv_toRingHom,
+    Ideal.mem_map_of_equiv]
   constructor
   · rintro ⟨x, hx, hxr⟩
     rwa [← e.injective (hxr.trans (e.commutes r).symm)]

@@ -104,7 +104,7 @@ theorem apply_single_eq_zero_of_notMem {φ : AddMonoidAlgebra R M →ₐ[R] K} {
 face is contained in `F`: the closed face subscheme of a face `F` consists of the points whose
 support face is a face contained in `F`. -/
 theorem faceIdeal_le_ker_iff (φ : AddMonoidAlgebra R M →ₐ[R] K) (F : AddSubmonoid M) :
-    F.faceIdeal R ≤ RingHom.ker φ ↔ (supportFace φ).toAddSubmonoid ≤ F := by
+    F.faceIdeal R ≤ RingHom.ker (φ : _ →+* K) ↔ (supportFace φ).toAddSubmonoid ≤ F := by
   rw [AddSubmonoid.faceIdeal_le_iff]
   refine forall_congr' fun a ↦ ?_
   rw [RingHom.mem_ker, not_imp_comm]

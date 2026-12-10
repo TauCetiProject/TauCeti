@@ -264,8 +264,8 @@ theorem fullSetLocusIdeal_eq_fullSetIdeal (s : ι → B →ₐ[A] A) :
   have hsec (i : ι) : AlgHom.liftEquiv A (A ⧸ J) B (A ⧸ J) ((Ideal.Quotient.mkₐ A J).comp (s i)) =
       (s i).sectionBaseChange (A ⧸ J) :=
     Algebra.TensorProduct.ext' fun t b ↦ by simp
-  have hkerₐ : RingHom.ker (Ideal.Quotient.mkₐ A J) = J := by
-    rw [AlgHom.ker_coe, Ideal.Quotient.mkₐ_ker]
+  have hkerₐ : RingHom.ker (Ideal.Quotient.mkₐ A J : A →+* A ⧸ J) = J :=
+    Ideal.Quotient.mkₐ_ker A J
   conv_rhs => rw [← hkerₐ]
   rw [fullSetLocusIdeal_le_iff, ← isFullSetOfSections_liftEquiv_comp_iff]
   simp only [hsec]

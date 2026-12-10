@@ -79,7 +79,7 @@ theorem dimension_le_height_of_isMaximal (m : Ideal A) [m.IsMaximal] :
     have he : (e : _ →+* A).comp (Ideal.Quotient.mk (RingHom.ker φ)) = φ := by
       refine RingHom.ext fun x ↦ ?_
       exact RingHom.quotientKerEquivOfSurjective_apply_mk hφ x
-    rw [← e.height_map, ← Ideal.map_coe, Ideal.map_map, he, Ideal.map_comap_of_surjective φ hφ]
+    rw [← e.height_map, Ideal.map_map, he, Ideal.map_comap_of_surjective φ hφ]
   rw [hm, MvPolynomial.height_eq_natCard_of_isMaximal] at hM
   -- Conclude by arithmetic in `ℕ∞`.
   rcases eq_or_ne m.height ⊤ with h | h
