@@ -126,6 +126,9 @@ theorem IsConsistent.transport_mem_truncatedSignSubgroup {D : KSComplex s d ℒ 
   let := h.finiteDimensional
   let rows : I → V →ᴬ[ℝ] ℝ :=
     fun n => (s.normal (n : N)).toContinuousLinearMap.toContinuousAffineMap
+  have rows_apply (n : I) (p : V) : rows n p = s.evaluation p n := by
+    simp only [rows, ContinuousLinearMap.coe_toContinuousAffineMap,
+      LinearMap.coe_toContinuousLinearMap', KSSpace.normal_apply]
   let U := Convex.signCell rows (fun _ => σ)
   have hU : IsOpen U := Convex.isOpen_signCell (fun _ => hσ)
   obtain ⟨v, hv, hspoke⟩ := WallComplement.exists_mem_open_admissible_spokes
@@ -133,10 +136,11 @@ theorem IsConsistent.transport_mem_truncatedSignSubgroup {D : KSComplex s d ℒ 
       P.property).1)
     (fun P => (FinitePolyhedralComplex.mem_cellsOfCodimension.mp P.property).2)
     ![x, y] hU ⟨x.val, Convex.mem_signCell.mpr fun n => by
-      simpa [rows, KSSpace.normal_apply] using hx n n.property⟩
+      rw [rows_apply]
+      exact hx n n.property⟩
   have hvσ (n : N) (hn : n ∈ d.cutoff k \ {0}) :
       sign (s.evaluation v.val n) = σ := by
-    simpa [rows, KSSpace.normal_apply] using (Convex.mem_signCell.mp hv ⟨n, hn⟩)
+    simpa only [rows_apply] using Convex.mem_signCell.mp hv ⟨n, hn⟩
   let e : x ⟶ v := ⟨hspoke 0⟩
   let f : v ⟶ y := ⟨(hspoke 1).symm⟩
   rw [← hD.pathProduct_eq_transport (e.toPath.comp f.toPath), pathProduct_comp]
