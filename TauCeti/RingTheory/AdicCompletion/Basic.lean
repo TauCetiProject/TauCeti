@@ -44,6 +44,8 @@ reduction results in `TauCeti.RingTheory.AdicCompletion.Regular.Reduction` consu
   `(algebraMap R S r)`-adically complete if and only if it is `(r)`-adically complete over `R`.
 * `AdicCompletion.ker_of`, `AdicCompletion.ker_of_span_singleton`: the kernel of `M → M̂` is
   `⋂ₙ Iⁿ M`.
+* `AdicCompletion.of_span_singleton_eq_zero_iff`: the image of `x` in the `(r)`-adic completion of
+  `R` vanishes exactly when every power of `r` divides `x`.
 * `AdicCompletion.range_of_sup_smul_top_eq_top`: for finitely generated `I`, the image of `M` and
   `I M̂` span `M̂`.
 * `AdicCompletion.comap_of_smul_top_le`: for finitely generated `I`, an element of `M` whose image
@@ -218,5 +220,12 @@ theorem comap_of_smul_top_le {I : Ideal R} (hI : I.FG) (M : Type*) [AddCommGroup
 theorem ker_of_span_singleton (r : R) (M : Type*) [AddCommGroup M] [Module R M] :
     LinearMap.ker (of (Ideal.span {r}) M) = ⨅ n : ℕ, r ^ n • (⊤ : Submodule R M) := by
   simp [Ideal.span_singleton_pow, ideal_span_singleton_smul]
+
+/-- The image of `x` in the `(r)`-adic completion of `R` vanishes exactly when every power of `r`
+divides `x`. -/
+theorem of_span_singleton_eq_zero_iff {r x : R} :
+    of (Ideal.span {r}) R x = 0 ↔ ∀ n, r ^ n ∣ x := by
+  rw [← LinearMap.mem_ker, ker_of_span_singleton]
+  simp [Submodule.mem_iInf, Submodule.mem_smul_pointwise_iff_exists, dvd_def, eq_comm]
 
 end AdicCompletion

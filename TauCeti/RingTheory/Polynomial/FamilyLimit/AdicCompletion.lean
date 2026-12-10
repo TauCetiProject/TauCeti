@@ -23,14 +23,18 @@ the powers of `f`, since `(f) ^ k = (f ^ k)`, and the comparison
 
 ## Main definitions
 
+* `TauCeti.PolyFamilyLimit.powQuotEquiv f k`: the isomorphism `R[X]/(f ^ k) ≃ₐ[R] R[X]/(f) ^ k`
+  of the residue algebras.
 * `TauCeti.PolyFamilyLimit.powAdicCompletionEquiv f`: the isomorphism
   `lim_k R[X]/(f ^ k) ≃ₐ[R] AdicCompletion (Ideal.span {f}) R[X]`.
 
 ## Main results
 
-* `TauCeti.PolyFamilyLimit.evalₐ_powAdicCompletionEquiv_of_proj_eq_mk`,
-  `TauCeti.PolyFamilyLimit.proj_powAdicCompletionEquiv_symm_of_evalₐ_eq_mk`: the comparison and
-  its inverse keep the residues modulo `f ^ k`, read through a representative polynomial.
+* `TauCeti.PolyFamilyLimit.powQuotEquiv_mk`, `TauCeti.PolyFamilyLimit.powQuotEquiv_symm_mk`: the
+  isomorphism of residue algebras and its inverse keep the class of a polynomial.
+* `TauCeti.PolyFamilyLimit.evalₐ_powAdicCompletionEquiv`,
+  `TauCeti.PolyFamilyLimit.proj_powAdicCompletionEquiv_symm`: the comparison and its inverse keep
+  the residues modulo `f ^ k`, through `powQuotEquiv f k` and its inverse.
 * `TauCeti.PolyFamilyLimit.powAdicCompletionEquiv_fromPoly`,
   `TauCeti.PolyFamilyLimit.powAdicCompletionEquiv_symm_of`: the comparison extends the identity
   of `R[X]`.
@@ -48,16 +52,21 @@ namespace PolyFamilyLimit
 
 variable {R : Type*} [CommRing R] (f : R[X])
 
-/-- The residues modulo `f ^ k` and modulo `(f) ^ k` agree. -/
-private noncomputable def powQuotEquiv (k : ℕ) :
+/-- The residues modulo `f ^ k` and modulo `(f) ^ k` agree: `R[X]/(f ^ k) ≃ₐ[R] R[X]/(f) ^ k`, as
+`(f) ^ k = (f ^ k)`. -/
+noncomputable def powQuotEquiv (k : ℕ) :
     AdjoinRoot (f ^ k) ≃ₐ[R] R[X] ⧸ Ideal.span {f} ^ k :=
   Ideal.quotientEquivAlgOfEq R (Ideal.span_singleton_pow f k).symm
 
-private theorem powQuotEquiv_mk (k : ℕ) (p : R[X]) :
+/-- The isomorphism of residue algebras keeps the class of a polynomial. -/
+@[simp]
+theorem powQuotEquiv_mk (k : ℕ) (p : R[X]) :
     powQuotEquiv f k (AdjoinRoot.mk (f ^ k) p) = Ideal.Quotient.mk _ p :=
   Ideal.quotientEquivAlgOfEq_mk _ _ p
 
-private theorem powQuotEquiv_symm_mk (k : ℕ) (p : R[X]) :
+/-- The inverse isomorphism of residue algebras keeps the class of a polynomial. -/
+@[simp]
+theorem powQuotEquiv_symm_mk (k : ℕ) (p : R[X]) :
     (powQuotEquiv f k).symm (Ideal.Quotient.mk _ p) = AdjoinRoot.mk (f ^ k) p := by
   rw [AlgEquiv.symm_apply_eq, powQuotEquiv_mk]
 
@@ -129,20 +138,18 @@ private theorem powAdicCompletionEquiv_symm_apply (z : AdicCompletion (Ideal.spa
   rfl
 
 /-- The coordinate equation: the residue modulo `(f) ^ k` of the adic element of a family is the
-residue of the family modulo `f ^ k`, read through a representative `p`. -/
-theorem evalₐ_powAdicCompletionEquiv_of_proj_eq_mk {k : ℕ}
-    {x : PolyFamilyLimit (fun k : ℕ ↦ f ^ k)} {p : R[X]} (hp : proj k x = AdjoinRoot.mk (f ^ k) p) :
-    AdicCompletion.evalₐ _ k (powAdicCompletionEquiv R f x) = Ideal.Quotient.mk _ p := by
-  rw [powAdicCompletionEquiv_apply, ← powQuotEquiv_mk, ← hp]
+residue of the family modulo `f ^ k`. -/
+theorem evalₐ_powAdicCompletionEquiv (k : ℕ) (x : PolyFamilyLimit (fun k : ℕ ↦ f ^ k)) :
+    AdicCompletion.evalₐ _ k (powAdicCompletionEquiv R f x) = powQuotEquiv f k (proj k x) := by
+  rw [powAdicCompletionEquiv_apply]
   exact evalₐ_toAdicCompletion f k x
 
 /-- The reconstruction equation: the residue modulo `f ^ k` of the family of an adic element is its
-residue modulo `(f) ^ k`, read through a representative `p`. -/
-theorem proj_powAdicCompletionEquiv_symm_of_evalₐ_eq_mk {k : ℕ}
-    {z : AdicCompletion (Ideal.span {f}) R[X]} {p : R[X]}
-    (hp : AdicCompletion.evalₐ _ k z = Ideal.Quotient.mk _ p) :
-    proj k ((powAdicCompletionEquiv R f).symm z) = AdjoinRoot.mk (f ^ k) p := by
-  rw [powAdicCompletionEquiv_symm_apply, ← powQuotEquiv_symm_mk, ← hp]
+residue modulo `(f) ^ k`. -/
+theorem proj_powAdicCompletionEquiv_symm (k : ℕ) (z : AdicCompletion (Ideal.span {f}) R[X]) :
+    proj k ((powAdicCompletionEquiv R f).symm z) =
+      (powQuotEquiv f k).symm (AdicCompletion.evalₐ _ k z) := by
+  rw [powAdicCompletionEquiv_symm_apply]
   exact proj_ofAdicCompletion f k z
 
 /-- The comparison extends the identity of `R[X]`. -/
@@ -150,7 +157,7 @@ theorem proj_powAdicCompletionEquiv_symm_of_evalₐ_eq_mk {k : ℕ}
 theorem powAdicCompletionEquiv_fromPoly (p : R[X]) :
     powAdicCompletionEquiv R f (fromPoly _ p) = AdicCompletion.of _ _ p :=
   AdicCompletion.ext_evalₐ fun k ↦ by
-    rw [evalₐ_powAdicCompletionEquiv_of_proj_eq_mk f (proj_fromPoly k p), AdicCompletion.evalₐ_of]
+    rw [evalₐ_powAdicCompletionEquiv, proj_fromPoly, powQuotEquiv_mk, AdicCompletion.evalₐ_of]
 
 /-- The inverse of the comparison sends the image of a polynomial in the adic completion to its
 image in the limit along the powers of `f`. -/
@@ -178,9 +185,7 @@ theorem isHomeomorph_powAdicCompletionEquiv :
   refine iInf_congr fun k ↦ ?_
   have hcomp : (AdicCompletion.evalₐ (Ideal.span {f}) k ∘ powAdicCompletionEquiv R f) =
       powQuotEquiv f k ∘ proj k :=
-    funext fun x ↦ by
-      rw [Function.comp_apply, powAdicCompletionEquiv_apply]
-      exact evalₐ_toAdicCompletion f k x
+    funext (evalₐ_powAdicCompletionEquiv f k)
   rw [induced_compose, hcomp, ← induced_compose,
     TauCeti.induced_bot_of_injective (powQuotEquiv f k).injective]
 

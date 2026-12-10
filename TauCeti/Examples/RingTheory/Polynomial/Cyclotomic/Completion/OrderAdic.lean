@@ -8,6 +8,8 @@ module
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.OrderAdic
 
 import Mathlib.RingTheory.AdicCompletion.LocalRing
+import TauCeti.RingTheory.AdicCompletion.Basic
+import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # The order-adic presentation of the integral Habiro ring
@@ -34,15 +36,8 @@ namespace TauCeti.Examples
 
 open CycloCompletion
 
-/-- If `f ^ k` does not divide `g`, the image of `g` in the `(f)`-adic completion is nonzero: its
-residue modulo `(f) ^ k` is nonzero. -/
-theorem adicCompletion_of_ne_zero_of_not_pow_dvd {S : Type*} [CommRing S] {f g : S} {k : ℕ}
-    (h : ¬f ^ k ∣ g) : AdicCompletion.of (Ideal.span {f}) S g ≠ 0 := fun h0 ↦ h <| by
-  rw [← Ideal.mem_span_singleton, ← Ideal.span_singleton_pow, ← Ideal.Quotient.eq_zero_iff_mem,
-    ← AdicCompletion.evalₐ_of, h0, map_zero]
-
 /-- `(q ^ 2 - 1) ^ 2` does not divide `(q ^ 2 - 1) h` when `h(1) ≠ 0`. -/
-theorem not_sq_dvd_X_sq_sub_one_mul {h : ℤ[X]} (hh : h.eval 1 ≠ 0) :
+private theorem not_sq_dvd_X_sq_sub_one_mul {h : ℤ[X]} (hh : h.eval 1 ≠ 0) :
     ¬(X ^ 2 - 1 : ℤ[X]) ^ 2 ∣ (X ^ 2 - 1) * h := by
   rintro ⟨c, hc⟩
   have hne : (X ^ 2 - 1 : ℤ[X]) ≠ 0 := (monic_X_pow_sub_one two_ne_zero).ne_zero
@@ -52,18 +47,19 @@ theorem not_sq_dvd_X_sq_sub_one_mul {h : ℤ[X]} (hh : h.eval 1 ≠ 0) :
 
 /-! ### Completion at a root-order ideal -/
 
-/-- `q ^ 2 - 1` remains nonzero in the `(q ^ 2 - 1)`-adic completion. -/
-example : AdicCompletion.of (Ideal.span {(X ^ 2 - 1 : ℤ[X])}) ℤ[X] (X ^ 2 - 1) ≠ 0 :=
-  adicCompletion_of_ne_zero_of_not_pow_dvd (k := 2) <| by
-    simpa using not_sq_dvd_X_sq_sub_one_mul (h := 1) (by simp)
+/-- `q ^ 2 - 1` remains nonzero in the `(q ^ 2 - 1)`-adic completion, as `(q ^ 2 - 1) ^ 2` does
+not divide it. -/
+theorem adicCompletion_of_X_sq_sub_one_ne_zero :
+    AdicCompletion.of (Ideal.span {(X ^ 2 - 1 : ℤ[X])}) ℤ[X] (X ^ 2 - 1) ≠ 0 := fun h ↦
+  not_sq_dvd_X_sq_sub_one_mul (h := 1) (by simp)
+    (by simpa using AdicCompletion.of_span_singleton_eq_zero_iff.1 h 2)
 
 /-- `q ^ 4 - 1 = (q ^ 2 - 1)(q ^ 2 + 1)` also remains nonzero in the `(q ^ 2 - 1)`-adic
 completion. -/
-example : AdicCompletion.of (Ideal.span {(X ^ 2 - 1 : ℤ[X])}) ℤ[X] (X ^ 4 - 1) ≠ 0 :=
-  adicCompletion_of_ne_zero_of_not_pow_dvd (k := 2) <| by
-    have h : (X ^ 4 - 1 : ℤ[X]) = (X ^ 2 - 1) * (X ^ 2 + 1) := by ring
-    rw [h]
-    exact not_sq_dvd_X_sq_sub_one_mul (by simp)
+example : AdicCompletion.of (Ideal.span {(X ^ 2 - 1 : ℤ[X])}) ℤ[X] (X ^ 4 - 1) ≠ 0 := fun h ↦ by
+  have h4 : (X ^ 4 - 1 : ℤ[X]) = (X ^ 2 - 1) * (X ^ 2 + 1) := by ring
+  rw [AdicCompletion.of_span_singleton_eq_zero_iff, h4] at h
+  exact not_sq_dvd_X_sq_sub_one_mul (by simp) (h 2)
 
 /-- `2 - q = 1 - (q - 1)` is a unit in the `(q - 1)`-adic completion, which is complete for the
 extended ideal, so `q - 1` lies in its Jacobson radical. -/
@@ -72,9 +68,9 @@ example : IsUnit (algebraMap ℤ[X] (AdicCompletion (Ideal.span {(X - 1 : ℤ[X]
     (Submodule.fg_span_singleton _)
   refine Ideal.isUnit_of_sub_one_mem_jacobson _ (IsAdicComplete.le_jacobson
     ((Ideal.span {(X - 1 : ℤ[X])}).map (algebraMap ℤ[X] _)) ?_)
-  rw [show (2 - X : ℤ[X]) = 1 - (X - 1) by ring,
-    map_sub (algebraMap ℤ[X] (AdicCompletion (Ideal.span {(X - 1 : ℤ[X])}) ℤ[X])) 1 (X - 1),
-    map_one, sub_sub_cancel_left]
+  -- With `2 - q = 1 - (q - 1)`, the difference `(2 - q) - 1 = -(q - 1)` lies in the extended ideal.
+  have h2X : (2 - X : ℤ[X]) = 1 - (X - 1) := by ring
+  rw [h2X, map_sub, map_one, sub_sub_cancel_left]
   exact neg_mem (Ideal.mem_map_of_mem _ (Ideal.mem_span_singleton_self _))
 
 /-- Exponent zero gives the zero quotient. -/
@@ -112,24 +108,28 @@ example (F : CycloCompletion ℤ {n | 0 < n}) :
       orderAdicCompatSubalgebra ℤ :=
   mem_orderAdicCompatSubalgebra.2 fun _ _ h ↦ orderAdicTransition_toAdicCompletion h _ _ F
 
+/-- A family with `0` at order one and a polynomial `p` with `p(1) ≠ 0` at order two is not
+compatible: the transition keeps `p`, which is not divisible by `q - 1`, so its image in the
+`(q - 1)`-adic completion is nonzero. -/
+private theorem not_mem_orderAdicCompatSubalgebra_of_eval_one_ne_zero
+    {x : ∀ m : ℕ+, AdicCompletion (Ideal.span {(X ^ (m : ℕ) - 1 : ℤ[X])}) ℤ[X]} {p : ℤ[X]}
+    (hp : p.eval 1 ≠ 0) (h₁ : x 1 = 0) (h₂ : x 2 = AdicCompletion.of _ _ p) :
+    x ∉ orderAdicCompatSubalgebra ℤ := fun hx ↦ by
+  have h := mem_orderAdicCompatSubalgebra.1 hx 1 2 (PNat.dvd_iff.mp (one_dvd 2))
+  rw [h₁, h₂, orderAdicTransition_of, AdicCompletion.of_span_singleton_eq_zero_iff] at h
+  obtain ⟨c, hc⟩ := h 1
+  simp [hc] at hp
+
 /-- The constants `0` at order one and `2` at order two are not compatible: the transition keeps
 the constant `2`, which is nonzero in the `(q - 1)`-adic completion. -/
 example {x : ∀ m : ℕ+, AdicCompletion (Ideal.span {(X ^ (m : ℕ) - 1 : ℤ[X])}) ℤ[X]}
     (h₁ : x 1 = 0) (h₂ : x 2 = AdicCompletion.of _ _ 2) : x ∉ orderAdicCompatSubalgebra ℤ :=
-  fun hx ↦ by
-    have h := mem_orderAdicCompatSubalgebra.1 hx 1 2 (PNat.dvd_iff.mp (one_dvd 2))
-    rw [h₁, h₂, orderAdicTransition_of] at h
-    refine adicCompletion_of_ne_zero_of_not_pow_dvd (k := 1) (fun ⟨c, hc⟩ ↦ ?_) h
-    simpa using congrArg (eval 1) hc
+  not_mem_orderAdicCompatSubalgebra_of_eval_one_ne_zero (by simp) h₁ h₂
 
 /-- The constants `0` at order one and `1` at order two are not compatible. -/
 example {x : ∀ m : ℕ+, AdicCompletion (Ideal.span {(X ^ (m : ℕ) - 1 : ℤ[X])}) ℤ[X]}
     (h₁ : x 1 = 0) (h₂ : x 2 = AdicCompletion.of _ _ 1) : x ∉ orderAdicCompatSubalgebra ℤ :=
-  fun hx ↦ by
-    have h := mem_orderAdicCompatSubalgebra.1 hx 1 2 (PNat.dvd_iff.mp (one_dvd 2))
-    rw [h₁, h₂, orderAdicTransition_of] at h
-    refine adicCompletion_of_ne_zero_of_not_pow_dvd (k := 1) (fun ⟨c, hc⟩ ↦ ?_) h
-    simpa using congrArg (eval 1) hc
+  not_mem_orderAdicCompatSubalgebra_of_eval_one_ne_zero (by simp) h₁ h₂
 
 /-- `q ^ 2 - 1` at order two does not come from `0` at order four: the transition keeps `0`. -/
 example {x : ∀ m : ℕ+, AdicCompletion (Ideal.span {(X ^ (m : ℕ) - 1 : ℤ[X])}) ℤ[X]}
@@ -137,8 +137,7 @@ example {x : ∀ m : ℕ+, AdicCompletion (Ideal.span {(X ^ (m : ℕ) - 1 : ℤ[
     x ∉ orderAdicCompatSubalgebra ℤ := fun hx ↦ by
   have h := mem_orderAdicCompatSubalgebra.1 hx 2 4 (by norm_num)
   rw [h₄, h₂, map_zero] at h
-  refine adicCompletion_of_ne_zero_of_not_pow_dvd (k := 2) ?_ h.symm
-  simpa using not_sq_dvd_X_sq_sub_one_mul (h := 1) (by simp)
+  exact adicCompletion_of_X_sq_sub_one_ne_zero h.symm
 
 /-! ### The order-adic presentation -/
 
@@ -168,8 +167,7 @@ example : toAdicCompletion (X_pow_sub_one_mem_cycloIndex one_pos
 example : toAdicCompletion (X_pow_sub_one_mem_cycloIndex two_pos
     (Nat.coe_divisors_subset_setOf_pos 2)) (fromPoly ℤ _ (X ^ 2 - 1)) ≠ 0 := by
   rw [toAdicCompletion_fromPoly]
-  exact adicCompletion_of_ne_zero_of_not_pow_dvd (k := 2) <| by
-    simpa using not_sq_dvd_X_sq_sub_one_mul (h := 1) (by simp)
+  exact adicCompletion_of_X_sq_sub_one_ne_zero
 
 /-- At order six, `1 - q` goes to the signed affine polynomial `-(q - 1)`. -/
 example : toAdicCompletion (X_pow_sub_one_mem_cycloIndex (by norm_num : 0 < 6)
@@ -183,8 +181,7 @@ induced by the identity sends the image of an element at `q ^ 2 - 1` to its imag
 example (F : CycloCompletion ℤ ((2 : ℕ).divisors : Set ℕ)) :
     AdicCompletion.mapₐ (AlgHom.id ℤ ℤ[X])
       (by
-        rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, Ideal.mem_comap,
-          AlgHom.id_apply, Ideal.mem_span_singleton]
+        rw [Ideal.comap_idₐ, Ideal.span_singleton_le_span_singleton]
         exact cyclotomic.dvd_X_pow_sub_one 2 ℤ)
       (toAdicCompletion (X_pow_sub_one_mem_cycloIndex two_pos subset_rfl) F) =
       toAdicCompletion (cyclotomic_mem_cycloIndex (by simp)) F :=
@@ -206,14 +203,13 @@ of `q` is read off its residue modulo `q ^ 2 - 1`. -/
 example : PolyFamilyLimit.proj (⟨cyclotomic 2 ℤ, cyclotomic_mem_cycloIndex (by simp)⟩ :
       cycloIndex ℤ ((2 : ℕ).divisors : Set ℕ))
       ((divisorsAdicEquiv ℤ two_pos).symm (AdicCompletion.of _ _ X)) = AdjoinRoot.mk _ X := by
-  refine proj_divisorsAdicEquiv_symm_of_evalₐ_eq_mk two_pos (k := 1) ?_
-    (AdicCompletion.evalₐ_of _ _ _)
-  simpa using cyclotomic.dvd_X_pow_sub_one 2 ℤ
+  rw [proj_divisorsAdicEquiv_symm two_pos (k := 1)
+      (by simpa using cyclotomic.dvd_X_pow_sub_one 2 ℤ),
+    AdicCompletion.evalₐ_of, PolyFamilyLimit.powQuotEquiv_symm_mk, AdjoinRoot.algHomOfDvd_mk]
 
 /-- At order two, the image of `q ^ 2 - 1` is nonzero. -/
 example : divisorsAdicEquiv ℤ two_pos (fromPoly ℤ _ (X ^ 2 - 1)) ≠ 0 := by
   rw [divisorsAdicEquiv_fromPoly]
-  exact adicCompletion_of_ne_zero_of_not_pow_dvd (k := 2) <| by
-    simpa using not_sq_dvd_X_sq_sub_one_mul (h := 1) (by simp)
+  exact adicCompletion_of_X_sq_sub_one_ne_zero
 
 end TauCeti.Examples

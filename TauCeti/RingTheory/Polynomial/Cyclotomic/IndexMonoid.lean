@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 import Mathlib.Algebra.CharP.Two
 import Mathlib.Algebra.Group.Submonoid.Finsupp
+import Mathlib.Algebra.Group.Submonoid.Saturation
 import Mathlib.Data.Set.Finite.Basic
 import TauCeti.Algebra.Group.Submonoid.Defs
 import TauCeti.Algebra.Polynomial.Monic
@@ -59,9 +60,9 @@ of `∏ n ∈ s, cyclotomic n R` are already cofinal.
   divisible by `cyclotomic n R` for every order `n` in `S`.
 * `TauCeti.exists_dvd_prod_cyclotomic_pow`, `TauCeti.exists_dvd_cycloProd_pow`: for finite `s`,
   every index divides a power of `∏ n ∈ s, cyclotomic n R`.
-* `TauCeti.X_pow_sub_one_mem_cycloIndex`, `TauCeti.exists_dvd_X_pow_sub_one_pow`: `X ^ m - 1` is an
-  index once the divisors of `m` are orders, and when every order divides `m`, every index divides
-  a power of `X ^ m - 1`.
+* `TauCeti.X_pow_sub_one_mem_cycloIndex`, `TauCeti.exists_dvd_X_pow_sub_one_pow`: for positive `m`,
+  `X ^ m - 1` is an index once the divisors of `m` are orders, and when every order divides `m`,
+  every index divides a power of `X ^ m - 1`.
 * `TauCeti.mem_cycloIndex_divisors_of_dvd`: an index over the divisors of `m` is an index over the
   divisors of every nonzero multiple of `m`.
 * `TauCeti.cycloIndex.directed_dvd`: the indices are directed for divisibility.
@@ -258,13 +259,12 @@ theorem exists_dvd_cycloChain (hf : f ∈ cycloIndex R S) : ∃ N, f ∣ cycloCh
 `g`. -/
 theorem exists_dvd_pow_of_forall_cyclotomic_dvd {g : R[X]} (hg : ∀ n ∈ S, cyclotomic n R ∣ g)
     (hf : f ∈ cycloIndex R S) : ∃ k, f ∣ g ^ k := by
-  induction hf using cycloIndex_induction with
-  | one => exact ⟨0, by simp⟩
-  | gen n hn => exact ⟨1, by simpa using hg n hn⟩
-  | mul a b _ _ ha hb =>
-    obtain ⟨k, hk⟩ := ha
-    obtain ⟨l, hl⟩ := hb
-    exact ⟨k + l, pow_add g k l ▸ mul_dvd_mul hk hl⟩
+  -- The divisors of the powers of `g` form the saturation of the submonoid of powers of `g`.
+  have hsat : f ∈ (Submonoid.powers g).saturation := cycloIndex_le_iff.2
+    (fun n hn ↦ Submonoid.mem_saturation_iff_exists_dvd.2 ⟨g, Submonoid.mem_powers g, hg n hn⟩) hf
+  obtain ⟨_, hk, hfk⟩ := Submonoid.mem_saturation_iff_exists_dvd.1 hsat
+  obtain ⟨k, rfl⟩ := (Submonoid.mem_powers_iff _ _).1 hk
+  exact ⟨k, hfk⟩
 
 /-- For a finite set `s` of orders, every index divides a power of `∏ n ∈ s, cyclotomic n R`. -/
 theorem exists_dvd_prod_cyclotomic_pow {s : Finset ℕ} (hf : f ∈ cycloIndex R s) :

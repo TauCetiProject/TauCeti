@@ -20,8 +20,10 @@ When `I` is a finitely generated ideal of a commutative ring `R`, the kernel of 
 adic topology of the extended ideal on `AdicCompletion I R` coincides with the inverse-limit
 topology induced by the evaluations into the discrete quotients `R ⧸ I ^ (n + 1)` (or `R ⧸ I ^ n`).
 This identifies the topology on basic open sections of the formal spectrum with the adic topology
-of completed localisations. The map of completions induced by an algebra homomorphism is continuous
-for these topologies (`AdicCompletion.continuous_mapₐ`).
+of completed localisations. An algebra homomorphism `f : S →ₐ[R] S'` with `I ≤ I'.comap f`
+induces a map `AdicCompletion I S → AdicCompletion I' S'`, which is continuous for the adic
+topologies of the extended ideals `I · AdicCompletion I S` and `I' · AdicCompletion I' S'`
+(`AdicCompletion.continuous_mapₐ`), with no finiteness hypothesis.
 
 ## Main results
 
@@ -29,8 +31,9 @@ for these topologies (`AdicCompletion.continuous_mapₐ`).
   `AdicCompletion.adicTopology_map_eq_iInf_induced_pow`: for finitely generated `I`, the adic
   topology of `I · AdicCompletion I R` is the initial topology of the evaluation maps
   `AdicCompletion I R → R ⧸ I ^ (n + 1)` (respectively `R ⧸ I ^ n`).
-* `AdicCompletion.continuous_mapₐ`: the map of completions induced by an algebra homomorphism is
-  continuous for the adic topologies of the extended ideals.
+* `AdicCompletion.continuous_mapₐ`: for an algebra homomorphism `f : S →ₐ[R] S'` with
+  `I ≤ I'.comap f`, the induced map of completions is continuous for the adic topologies of the
+  extended ideals `I · AdicCompletion I S` and `I' · AdicCompletion I' S'`.
 
 ## References
 
