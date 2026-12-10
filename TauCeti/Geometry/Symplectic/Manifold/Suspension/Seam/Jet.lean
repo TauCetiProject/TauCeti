@@ -9,10 +9,11 @@ public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Diffeomorphism.Group
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.AlmostComplex
+import TauCeti.Geometry.Manifold.Diffeomorph.Endomorphism
 import TauCeti.Geometry.Manifold.Diffeomorph.IteratedFDeriv
 
 /-!
-# The seam identities to every order
+# The seam identities to every order, and smoothness along the seams
 
 Let `φ` be a diffeomorphism of a manifold `M` and let `Y_φ = (ℝ × M) / ((t, x) ∼ (t + 1, φ⁻¹ x))`
 be its mapping torus, with `X_φ = (ℝ / ℤ)_s × Y_φ`. A block almost complex structure on `X_φ`
@@ -62,6 +63,16 @@ periodicity in `s`, the jets are then compatible with every deck transformation
 points covers `k < 0`. So the time-jets at the seams `t ∈ ℤ` of the mapping torus are all
 determined by the jets at `t = 0`, through the seam rule.
 
+The same conjugation propagates smoothness. The seam identity says that `dφ⁻¹_x` conjugates the
+family at `(q, x)` to the family at `(q + (0, 1), φ⁻¹ x)`, and conversely `dφ_x` conjugates it to
+the family at `(q - (0, 1), φ x)`
+(`TauCeti.SmoothMappingTorus.mfderiv_apply_eq_apply_mfderiv_of_seam`). Smoothness of the family,
+as a section of the endomorphism bundle along `(ℝ × ℝ) × M → M`, near one point therefore gives
+smoothness near the other (`Diffeomorph.contMDiffAt_of_mfderiv_apply_eq`). Every time is an
+integer translate of a time in a slab `a < t < b` of width more than one, so a seam-compatible
+family which is smooth on such a slab is smooth everywhere
+(`TauCeti.SmoothMappingTorus.contMDiff_of_contMDiffOn_Ioo`).
+
 ## Main results
 
 The declarations are in the namespace `TauCeti.SmoothMappingTorus`.
@@ -75,6 +86,9 @@ The declarations are in the namespace `TauCeti.SmoothMappingTorus`.
   alone.
 * `mfderiv_inv_pow_iteratedFDeriv_apply_of_seam`: with periodicity in `s`, the jets of a
   seam-compatible family are compatible with every deck transformation.
+* `mfderiv_apply_eq_apply_mfderiv_of_seam`: the seam identity read backwards, through `dφ`.
+* `contMDiff_of_contMDiffOn_Ioo`: a seam-compatible family smooth on a slab of times of width more
+  than one is smooth everywhere.
 
 ## References
 
@@ -85,7 +99,7 @@ The declarations are in the namespace `TauCeti.SmoothMappingTorus`.
 
 public noncomputable section
 
-open Filter
+open Bundle Filter Set
 open scoped Manifold ContDiff Topology
 
 namespace TauCeti.SmoothMappingTorus
@@ -196,5 +210,76 @@ theorem mfderiv_inv_pow_iteratedFDeriv_apply_of_seam (hs : ∀ q x, A (q + (1, 0
   exact mfderiv_iterate_symm_apply_eq_apply_mfderiv (A := fun q y ↦ A q y) ht k q' x w
 
 end Deck
+
+/-! ### Smoothness from a slab of times -/
+
+section Slab
+
+variable {A : ℝ × ℝ → M → E →L[ℝ] E} {φ}
+
+/-- A family satisfying the seam identity of `φ` is intertwined by `dφ` with its translate by one
+unit of time backwards: `dφ_x ∘ A_(q, x) = A_(q - (0, 1), φ x) ∘ dφ_x`. -/
+theorem mfderiv_apply_eq_apply_mfderiv_of_seam
+    (ht : ∀ q x (v : TangentSpace I x),
+      mfderiv I I φ.symm x (A q x v) = A (q + (0, 1)) (φ.symm x) (mfderiv I I φ.symm x v))
+    (q : ℝ × ℝ) (x : M) (v : TangentSpace I x) :
+    mfderiv I I φ x (A q x v) = A (q + (0, -1)) (φ x) (mfderiv I I φ x v) := by
+  have h := ht (q + (0, -1)) (φ x) (mfderiv I I φ x v)
+  rw [φ.mfderiv_symm_apply_mfderiv_apply (by simp) x v, φ.symm_apply_apply,
+    show q + (0, -1) + (0, 1) = q by ext <;> simp] at h
+  rw [← h]
+  exact φ.mfderiv_apply_mfderiv_symm_apply (by simp) x _
+
+variable [FiniteDimensional ℝ E] [IsManifold I ∞ M]
+
+/-- **Smoothness spreads from a slab of times along the seams.** Let a family `A_(q, x)` of
+endomorphisms of the tangent spaces of `M`, indexed by the time plane `q = (s, t)`, satisfy the
+seam identity `dφ⁻¹_x ∘ A_(q, x) = A_(q + (0, 1), φ⁻¹ x) ∘ dφ⁻¹_x`. If it is `C^n`, as a section of
+the endomorphism bundle along `(ℝ × ℝ) × M → M`, on a slab `a < t < b` of width more than one, it
+is `C^n` everywhere: each time is an integer translate of a time in the slab, and the seam
+identity conjugates the family there by the differential of a power of `φ`. -/
+theorem contMDiff_of_contMDiffOn_Ioo {n : ℕ∞}
+    (ht : ∀ q x (v : TangentSpace I x),
+      mfderiv I I φ.symm x (A q x v) = A (q + (0, 1)) (φ.symm x) (mfderiv I I φ.symm x v))
+    {a b : ℝ} (hab : a + 1 < b)
+    (hA : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun r : (ℝ × ℝ) × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) r.2 (A r.1 r.2))
+      {r | r.1.2 ∈ Ioo a b}) :
+    ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+      (fun r : (ℝ × ℝ) × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) r.2 (A r.1 r.2)) := by
+  have hn : (n : ℕ∞ω) + 1 ≤ ∞ := by exact_mod_cast (le_top : n + 1 ≤ ⊤)
+  have hshift (c : ℝ × ℝ) : ContMDiff 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) n fun q : ℝ × ℝ ↦ q + c :=
+    (contDiff_id.add contDiff_const).contMDiff
+  -- The family is smooth on every translate `a + k < t < b + k` of the slab.
+  have hslab (k : ℤ) (r : (ℝ × ℝ) × M) (hr : r.1.2 ∈ Ioo (a + k) (b + k)) :
+      ContMDiffAt (𝓘(ℝ, ℝ × ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) n
+        (fun r : (ℝ × ℝ) × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+          (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) r.2 (A r.1 r.2)) r := by
+    induction k using Int.induction_on generalizing r with
+    | zero =>
+      simp only [Int.cast_zero, add_zero] at hr
+      exact hA.contMDiffAt ((isOpen_Ioo.preimage (by fun_prop)).mem_nhds hr)
+    | succ k ih =>
+      -- `dφ` conjugates the family at `r` to the family one unit of time earlier.
+      refine φ.contMDiffAt_of_mfderiv_apply_eq hn (g := fun q ↦ q + (0, -1))
+        (Eventually.of_forall fun r' w ↦ mfderiv_apply_eq_apply_mfderiv_of_seam ht r'.1 r'.2 w)
+        (hshift _).contMDiffAt (ih _ ?_)
+      push_cast at hr ⊢
+      constructor <;> simp <;> linarith [hr.1, hr.2]
+    | pred k ih =>
+      -- `dφ⁻¹` conjugates the family at `r` to the family one unit of time later.
+      refine φ.symm.contMDiffAt_of_mfderiv_apply_eq hn (g := fun q ↦ q + (0, 1))
+        (Eventually.of_forall fun r' w ↦ ht r'.1 r'.2 w) (hshift _).contMDiffAt (ih _ ?_)
+      push_cast at hr ⊢
+      constructor <;> simp <;> linarith [hr.1, hr.2]
+  -- Every time is an integer translate of a time in the middle of the slab.
+  intro r
+  refine hslab ⌊r.1.2 - (a + b - 1) / 2⌋ r ⟨?_, ?_⟩
+  · linarith [Int.floor_le (r.1.2 - (a + b - 1) / 2)]
+  · linarith [Int.lt_floor_add_one (r.1.2 - (a + b - 1) / 2)]
+
+end Slab
 
 end TauCeti.SmoothMappingTorus

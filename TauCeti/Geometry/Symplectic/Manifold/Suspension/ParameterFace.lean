@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Prescribed
+public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Seam.Jet
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 
 /-!
@@ -56,12 +57,31 @@ Neither closedness of `σ` nor compactness of `M` or of `Λ` is used. For the de
 the symplectomorphism `φ` is the same for every parameter, since the structures `J_l` live on the
 one manifold `X_φ`.
 
+When the symplectomorphism `Φ l` varies with the parameter, the seam families built from a smooth
+family `K₀ l` need not be jointly smooth at all times: at time `t` they involve the pullbacks
+`(Φ l ^ ⌊t⌋)^* K₀ l`, which depend on how the powers of `Φ l` vary with `l`. On the slab
+`-1/3 < t < 4/3` they involve only `K₀ l` and the endpoint structures `(Φ l)^* K₀ l`
+(`TauCeti.SmoothMappingTorus.contMDiffOn_seamFamily_family`). So, given a jointly smooth family
+`(Φ l)^* K₀ l` of endpoint structures, and prescribed families `L l` jointly smooth only on that
+slab, the cutoff interpolation is jointly smooth on the slab
+(`TauCeti.SmoothMappingTorus.exists_verticalFamily_eq_of_invariant_cutoff_of_contMDiffOn`). For
+each fixed `l`, the seam identity of `Φ l` then carries the smoothness from the slab to all times
+(`TauCeti.SmoothMappingTorus.contMDiff_of_contMDiffOn_Ioo`), so every member of the family
+descends to a smooth block structure on its own mapping torus `X_(Φ l)`
+(`TauCeti.SmoothMappingTorus.exists_verticalFamily_family_eqOn_seamFamily_of_contMDiff_pullback`).
+No smooth dependence of `Φ l` on `l` is assumed, and the prescribed data need not extend beyond
+the slab.
+
 ## Main results
 
 * `TauCeti.SmoothMappingTorus.exists_verticalFamily_family_eqOn`: relative extension of
   parametrized seam-compatible vertical families from a closed set of parameters.
 * `TauCeti.SmoothMappingTorus.exists_verticalFamily_family_eqOn_seamFamily`: the same with the
   seam families as background.
+* `exists_verticalFamily_family_eqOn_seamFamily_of_contMDiff_pullback`, in the namespace
+  `TauCeti.SmoothMappingTorus`: the same for a symplectomorphism varying with the parameter,
+  given a smooth family of endpoint structures, with joint smoothness on the slab
+  `-1/3 < t < 4/3` and smoothness at all times for each parameter.
 * `TauCeti.SmoothMappingTorus.exists_suspensionAlmostComplexStructure_family_eqOn`: the
   descended smooth family of `Ω`-compatible block structures on `X_φ`, with prescribed vertical
   part over the closed set of parameters, and the structures descended from the background away
@@ -199,6 +219,88 @@ theorem exists_verticalFamily_family_eqOn_seamFamily
     (Φ := fun _ ↦ φ) (contMDiff_seamFamily_family hσ hK₀ hK₀s)
     (fun l ↦ seamFamily_add_fst hσ (hK₀ l)) (fun l ↦ mfderiv_symm_seamFamily hσ (hK₀ l)) hW hF hFW
     hLs hLp hLt
+
+/-! ### Varying symplectomorphisms with a supplied endpoint family -/
+
+include hL in
+/-- **Parametrized seam-compatible vertical families for a varying symplectomorphism.** Let `Φ l`
+be symplectomorphisms of `(M, σ)` and `K₀ l` be `σ`-compatible almost complex structures on `M`,
+over a Hausdorff σ-compact finite-dimensional manifold `Λ`, such that `K₀ l` and the endpoint
+structures `(Φ l)^* K₀ l` are jointly smooth in `(l, x)`; no smooth dependence of `Φ l` on `l` is
+assumed. Let `L l`, for `l` in an open set `W`, be `σ`-compatible vertical families on
+`(ℝ × ℝ) × M`, periodic in `s`, satisfying the seam identity of `Φ l`, and jointly smooth in
+`(l, ((s, t), x))` for `l ∈ W` and `-1/3 < t < 4/3`. For every closed set `F ⊆ W` there is a
+family `K' l` of `σ`-compatible vertical families, periodic in `s` and satisfying the seam
+identity of `Φ l`, which is `L l` for `l ∈ F`, is the seam family of `K₀ l` for `l ∉ W`, and agrees
+with it at every point where `L l` does. It is jointly smooth in `(l, ((s, t), x))` on the slab
+`-1/3 < t < 4/3`, and smooth in `((s, t), x)` at all times for each fixed `l`. -/
+theorem exists_verticalFamily_family_eqOn_seamFamily_of_contMDiff_pullback
+    (hΦ : ∀ l, SmoothForm.mpullback (Φ l) (Φ l).contMDiff σ = σ)
+    {K₀ : Λ → SmoothAlmostComplexStructure I M} (hK₀ : ∀ l, σ.Compatible (K₀ l))
+    (hK₀s : ContMDiff (IΛ.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+      (fun q : Λ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) q.2
+        ((K₀ q.1).toEndomorphism q.2)))
+    (hK₀Φs : ContMDiff (IΛ.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+      (fun q : Λ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) q.2
+        (((K₀ q.1).pullback (Φ q.1)).toEndomorphism q.2)))
+    (hW : IsOpen W) {F : Set Λ} (hF : IsClosed F) (hFW : F ⊆ W)
+    (hLs : ContMDiffOn (IΛ.prod (𝓘(ℝ, ℝ × ℝ).prod I)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+      (fun r : Λ × ((ℝ × ℝ) × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+        r.2.2 (L r.1 r.2).toLinearMap.toContinuousLinearMap)
+      (W ×ˢ {p | p.1.2 ∈ Ioo (-(1 / 3)) (4 / 3)}))
+    (hLp : ∀ l ∈ W, ∀ p, L l (p.1 + (1, 0), p.2) = L l p)
+    (hLt : ∀ l ∈ W, ∀ (p : (ℝ × ℝ) × M) (v : TangentSpace I p.2),
+      mfderiv I I (Φ l).symm p.2 (L l p v) =
+        L l (p.1 + (0, 1), (Φ l).symm p.2) (mfderiv I I (Φ l).symm p.2 v)) :
+    ∃ K' : Λ → ∀ p : (ℝ × ℝ) × M, AlmostComplexStructure (TangentSpace I p.2),
+      ContMDiffOn (IΛ.prod (𝓘(ℝ, ℝ × ℝ).prod I)) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+        (fun r : Λ × ((ℝ × ℝ) × M) ↦ TotalSpace.mk' (E →L[ℝ] E)
+          (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+          r.2.2 (K' r.1 r.2).toLinearMap.toContinuousLinearMap)
+        {r | r.2.1.2 ∈ Ioo (-(1 / 3)) (4 / 3)} ∧
+      (∀ l, ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) ∞
+        (fun p : (ℝ × ℝ) × M ↦ TotalSpace.mk' (E →L[ℝ] E)
+          (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+          p.2 (K' l p).toLinearMap.toContinuousLinearMap)) ∧
+      (∀ l p, K' l (p.1 + (1, 0), p.2) = K' l p) ∧
+      (∀ l (p : (ℝ × ℝ) × M) (v : TangentSpace I p.2),
+        mfderiv I I (Φ l).symm p.2 (K' l p v) =
+          K' l (p.1 + (0, 1), (Φ l).symm p.2) (mfderiv I I (Φ l).symm p.2 v)) ∧
+      (∀ l p, (hσn.symplecticFormAt p.2).Compatible (K' l p)) ∧
+      (∀ l ∈ F, K' l = L l) ∧
+      (∀ l ∉ W, K' l = seamFamily (hΦ l) (hK₀ l)) ∧
+      (∀ l p, (l ∈ W → L l p = seamFamily (hΦ l) (hK₀ l) p) →
+        K' l p = seamFamily (hΦ l) (hK₀ l) p) := by
+  obtain ⟨ρ, hsρ, hrange, ht, hone⟩ :=
+    hF.exists_contMDiff_tsupport_subset_eq_one_iff (I := IΛ) hW hFW
+  -- On the slab the seam families involve only `K₀ l` and the endpoint structures `(Φ l)^* K₀ l`.
+  have hbg := contMDiffOn_seamFamily_family hΦ hK₀ 0
+    (by simpa only [seamStructure_zero] using hK₀s)
+    (by simpa only [zero_add, seamStructure_one] using hK₀Φs)
+  simp only [Int.cast_zero, zero_sub, zero_add] at hbg
+  -- Cut off over `W × ((ℝ × ℝ) × M)` with a weight depending only on the parameter.
+  obtain ⟨K', hK's, hK'p, hK't, hK'c, hlocal, -, hagree⟩ :=
+    exists_verticalFamily_eq_of_invariant_cutoff_of_contMDiffOn hσn (V := Prod.fst ⁻¹' W)
+      (fun l ↦ compatible_seamFamily (hΦ l) (hK₀ l) hσn) (fun l p hl ↦ hL l hl p)
+      (fun r ↦ ρ r.1) (fun r ↦ hrange r.1) (isOpen_Ioo.preimage (by fun_prop)) hbg
+      (fun l ↦ seamFamily_add_fst (hΦ l) (hK₀ l)) (fun l ↦ mfderiv_symm_seamFamily (hΦ l) (hK₀ l))
+      (hW.preimage continuous_fst) (fun _ _ ↦ Iff.rfl) (fun _ _ ↦ Iff.rfl)
+      (hLs.mono fun _ hr ↦ ⟨hr.1, hr.2⟩) (fun l p hl ↦ hLp l hl p) (fun l p hl ↦ hLt l hl p)
+      (hsρ.comp contMDiff_fst)
+      ((tsupport_comp_subset_preimage ρ continuous_fst).trans (preimage_mono ht))
+      (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+  refine ⟨K', hK's, fun l ↦ ?_, hK'p, hK't, hK'c,
+    fun l hl ↦ funext fun p ↦ hlocal l p ((hone l).mp hl),
+    fun l hl ↦ funext fun p ↦ hagree l p fun h ↦ (hl h).elim, hagree⟩
+  -- For fixed `l`, the seam identity of `Φ l` spreads smoothness from the slab to all times.
+  refine contMDiff_of_contMDiffOn_Ioo (φ := Φ l)
+    (A := fun q x ↦ (K' l (q, x)).toLinearMap.toContinuousLinearMap)
+    (fun q x v ↦ hK't l (q, x) v)
+    (a := -(1 / 3)) (b := 4 / 3) (by norm_num) ?_
+  exact hK's.comp (contMDiff_const.prodMk contMDiff_id).contMDiffOn fun _ hp ↦ hp
 
 /-! ### Descended families of block structures -/
 
