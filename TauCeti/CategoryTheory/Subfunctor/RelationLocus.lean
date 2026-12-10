@@ -62,8 +62,12 @@ def relationLocus (s : Finset ι) (c : ι → ℤ) (f : ι → (W ⟶ Y)) : Subf
 lemma mem_relationLocus_iff (s : Finset ι) (c : ι → ℤ) (f : ι → (W ⟶ Y)) {A : C}
     (x : W.obj A) :
     x ∈ (relationLocus s c f).obj A ↔ ∑ i ∈ s, c i • AddCommGrpCat.freeMk ((f i).app A x) = 0 := by
-  rw [show x = (⟨x, trivial⟩ : (⊤ : Subfunctor W).toFunctor.obj A).val from rfl, relationLocus,
-    mem_equalizer_iff, Adjunction.homEquiv_unit, Adjunction.homEquiv_unit]
+  -- `mem_equalizer_iff` is stated for a point of the domain `(⊤ : Subfunctor W).toFunctor` of the
+  -- two maps, as membership of its value; we apply it to the point `⟨x, trivial⟩`, whose value is
+  -- `x` by the projection `Subtype.val` of `Subtype.mk`.
+  rw [relationLocus]
+  refine (mem_equalizer_iff _ _ (⟨x, trivial⟩ : (⊤ : Subfunctor W).toFunctor.obj A)).trans ?_
+  rw [Adjunction.homEquiv_unit, Adjunction.homEquiv_unit]
   simp only [Functor.whiskeringRight_obj_obj, Functor.whiskeringRight_obj_map,
     Adjunction.whiskerRight_unit_app_app, NatTrans.comp_app, Functor.whiskerRight_app,
     NatTrans.app_zero, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk, ConcreteCategory.comp_apply,
