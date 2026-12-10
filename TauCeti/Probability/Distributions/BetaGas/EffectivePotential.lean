@@ -9,7 +9,7 @@ public import TauCeti.Probability.Distributions.BetaGas.LogarithmicEnergy
 public import Mathlib.MeasureTheory.Measure.Support
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Integral.Prod
-import Mathlib.Probability.ConditionalProbability
+import TauCeti.Probability.ConditionalProbability
 import TauCeti.Analysis.SpecialFunctions.Integrability.Log
 import TauCeti.MeasureTheory.Measure.LogarithmicPotential.Basic
 import TauCeti.MeasureTheory.Measure.Prod
@@ -128,21 +128,16 @@ private theorem le_of_isMinOn_mixture {a : ℝ}
   have : NullSingletonClass ρ.toMeasure := ⟨fun x ↦ by simp [hρ, m]⟩
   have hVm : Integrable V m := hVμ.smul_measure_nnreal.add_measure hVν.smul_measure_nnreal
   have hint := integrable_log_abs_sub_smul_add_smul_prod hμμ hνν hμν r s
-  have hne (κ : ProbabilityMeasure ℝ) [NullSingletonClass κ.toMeasure] :
-      ∀ᵐ z ∂(κ.prod κ).toMeasure, z.1 ≠ z.2 := by
-    rw [ProbabilityMeasure.toMeasure_prod]
-    exact (measure_eq_zero_iff_ae_notMem.mp
-      (Measure.prod_graph_eq_zero (ν := κ.toMeasure) measurable_id)).mono fun _ hz h ↦ hz h.symm
   -- The energy of `μ`.
   have hEμ := logarithmicEnergy_eq_integral_sub μ ha hVμ
-    (by rwa [ProbabilityMeasure.toMeasure_prod]) (hne μ)
+    (by rwa [ProbabilityMeasure.toMeasure_prod]) (ae_fst_ne_snd_of_nullSingletonClass μ)
   rw [ProbabilityMeasure.toMeasure_prod] at hEμ
   -- The energy of the mixture `ρ`, from its potential term and its quadratic logarithmic term.
   have hVρ : ∫ x, V x ∂ρ.toMeasure = r * ∫ x, V x ∂μ.toMeasure + s * ∫ x, V x ∂ν.toMeasure := by
     rw [hρ, integral_add_measure hVμ.smul_measure_nnreal hVν.smul_measure_nnreal]
     simp only [integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
   have hEρ := logarithmicEnergy_eq_integral_sub ρ ha hVm
-    (by rw [ProbabilityMeasure.toMeasure_prod]; exact hint) (hne ρ)
+    (by rw [ProbabilityMeasure.toMeasure_prod]; exact hint) (ae_fst_ne_snd_of_nullSingletonClass ρ)
   rw [ProbabilityMeasure.toMeasure_prod, hVρ, hρ,
     integral_log_abs_sub_smul_add_smul_prod hμμ hνν hμν r s] at hEρ
   -- Minimality compares the two energies.
@@ -200,7 +195,8 @@ private theorem measureReal_mul_le_setIntegral_of_isMinOn {a : ℝ}
   have := nullSingletonClass_of_logarithmicEnergy_ne_top hμ
   let ν : ProbabilityMeasure ℝ :=
     ⟨ProbabilityTheory.cond μ.toMeasure s, ProbabilityTheory.cond_isProbabilityMeasure h0⟩
-  have hνdef : ν.toMeasure = (μ.toMeasure s)⁻¹ • μ.toMeasure.restrict s := rfl
+  have hνdef : ν.toMeasure = (μ.toMeasure s)⁻¹ • μ.toMeasure.restrict s := by
+    simp only [ν, ProbabilityMeasure.coe_mk, ProbabilityTheory.cond]
   have hc : (μ.toMeasure s)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.mpr h0
   have hVν : Integrable V ν.toMeasure := by
     rw [hνdef]
@@ -213,11 +209,7 @@ private theorem measureReal_mul_le_setIntegral_of_isMinOn {a : ℝ}
       (ν.toMeasure.prod μ.toMeasure) := by
     rw [hνdef, Measure.prod_smul_left, Measure.restrict_prod_eq_prod_univ]
     exact hμμ.restrict.smul_measure hc
-  have : NullSingletonClass ν.toMeasure :=
-    ⟨fun x ↦ by
-      rw [hνdef]
-      simp [Measure.restrict_apply (measurableSet_singleton x),
-        measure_mono_null inter_subset_left (measure_singleton x)]⟩
+  have : NullSingletonClass ν.toMeasure := ProbabilityTheory.instNullSingletonClass_cond
   have key := integral_logarithmicEffectivePotential_le_of_isMinOn ha hmin hVμ
     (logarithmicEnergy_ne_top_of_integrable ha hVν hνν) hVν hνμ
   rw [hνdef, integral_smul_measure, ENNReal.toReal_inv, smul_eq_mul] at key
@@ -247,15 +239,14 @@ theorem ae_logarithmicEffectivePotential_eq_of_isMinOn {a : ℝ}
   exact ((integral_eq_iff_of_ae_le (integrable_const C) hf hle).mp (by simp [C])).symm
 
 /-- The uniform law on a nondegenerate closed interval is an admissible competitor for a
-minimizer `μ` of a continuous confining potential: it integrates the effective potential of `μ`,
-to at least the `μ`-integral. -/
-private theorem integral_le_integral_cond_volume_Icc_of_isMinOn {b : ℝ} (hV : Continuous V)
+minimizer `μ` of a continuous confining potential. So every upper bound of the effective potential
+of `μ` on the interval is at least its `μ`-integral. -/
+private theorem integral_le_of_isMinOn_of_forall_mem_Icc_le {b : ℝ} (hV : Continuous V)
     (hb : ∀ x, b ≤ logarithmicConfinement V x)
     (hmin : IsMinOn (logarithmicEnergy V) univ μ) (hμ : logarithmicEnergy V μ ≠ ⊤)
-    (hVμ : Integrable V μ.toMeasure) {l u : ℝ} (hlu : l < u) :
-    Integrable (logarithmicEffectivePotential V μ) (ProbabilityTheory.cond volume (Icc l u)) ∧
-      ∫ y, logarithmicEffectivePotential V μ y ∂μ.toMeasure ≤
-        ∫ y, logarithmicEffectivePotential V μ y ∂ProbabilityTheory.cond volume (Icc l u) := by
+    (hVμ : Integrable V μ.toMeasure) {l u : ℝ} (hlu : l < u) {c : ℝ}
+    (hbound : ∀ y ∈ Icc l u, logarithmicEffectivePotential V μ y ≤ c) :
+    ∫ y, logarithmicEffectivePotential V μ y ∂μ.toMeasure ≤ c := by
   set I := Icc l u
   have hI0 : volume I ≠ 0 := by
     rw [Real.volume_Icc]
@@ -266,7 +257,8 @@ private theorem integral_le_integral_cond_volume_Icc_of_isMinOn {b : ℝ} (hV : 
   let ν : ProbabilityMeasure ℝ :=
     ⟨ProbabilityTheory.cond volume I,
       ProbabilityTheory.cond_isProbabilityMeasure_of_finite hI0 hItop⟩
-  have hνdef : ν.toMeasure = (volume I)⁻¹ • volume.restrict I := rfl
+  have hνdef : ν.toMeasure = (volume I)⁻¹ • volume.restrict I := by
+    simp only [ν, ProbabilityMeasure.coe_mk, ProbabilityTheory.cond]
   have hc : (volume I)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.mpr hI0
   have hVν : Integrable V ν.toMeasure := by
     rw [hνdef]
@@ -275,17 +267,10 @@ private theorem integral_le_integral_cond_volume_Icc_of_isMinOn {b : ℝ} (hV : 
       (ν.toMeasure.prod ν.toMeasure) := by
     rw [hνdef, Measure.prod_smul_left, Measure.prod_smul_right]
     exact ((integrable_log_abs_sub_restrict_Icc_prod _ _ _ _).smul_measure hc).smul_measure hc
-  have : NullSingletonClass ν.toMeasure :=
-    ⟨fun y ↦ by
-      rw [hνdef]
-      simp [Measure.restrict_apply (measurableSet_singleton y),
-        measure_mono_null inter_subset_left (measure_singleton y)]⟩
+  have : NullSingletonClass ν.toMeasure := ProbabilityTheory.instNullSingletonClass_cond
   have ha := coe_two_mul_le_logarithmicEnergyKernel hb
   -- The logarithmic moments of `ν` and `μ` give the mixed integrability.
-  have hμlog : Integrable (fun y ↦ Real.log (1 + |y|)) μ.toMeasure :=
-    ((hVμ.div_const 2).sub (integrable_logarithmicConfinement_of_logarithmicEnergy_ne_top
-      hV.measurable hb hμ)).congr (Eventually.of_forall fun y ↦ by
-        simp [logarithmicConfinement_def])
+  have hμlog := integrable_log_one_add_abs_of_logarithmicEnergy_ne_top hV.measurable hb hμ hVμ
   have hνlog : Integrable (fun y ↦ Real.log (1 + |y|)) ν.toMeasure := by
     rw [hνdef]
     exact (((continuous_const.add continuous_abs).log fun y ↦
@@ -298,9 +283,13 @@ private theorem integral_le_integral_cond_volume_Icc_of_isMinOn {b : ℝ} (hV : 
     gcongr
     exact Measure.restrict_le_self
   have hνμ := Measure.integrable_log_abs_sub_prod_of_le_smul_volume hc hνle hνlog hμlog
-  exact ⟨integrable_logarithmicEffectivePotential hVν hνμ,
-    integral_logarithmicEffectivePotential_le_of_isMinOn ha hmin hVμ
-      (logarithmicEnergy_ne_top_of_integrable ha hVν hνν) hVν hνμ⟩
+  -- `ν` integrates the effective potential to at most `c`.
+  have hae : ∀ᵐ y ∂ν.toMeasure, logarithmicEffectivePotential V μ y ≤ c :=
+    (ProbabilityTheory.ae_cond_mem measurableSet_Icc).mono hbound
+  refine (integral_logarithmicEffectivePotential_le_of_isMinOn ha hmin hVμ
+    (logarithmicEnergy_ne_top_of_integrable ha hVν hνν) hVν hνμ).trans ?_
+  simpa using integral_mono_ae (integrable_logarithmicEffectivePotential hVν hνμ)
+    (integrable_const c) hae
 
 /-- **The effective potential of a minimizer at its points of continuity.** Let `V` be
 continuous with confinement bounded below by `b`, and let `μ` minimize the weighted logarithmic
@@ -323,21 +312,14 @@ theorem integral_logarithmicEffectivePotential_le_of_continuousAt {b : ℝ} (hV 
     refine ⟨ε / 2, half_pos hε, fun y hy ↦ hball ?_⟩
     rw [Real.dist_eq, abs_lt]
     constructor <;> linarith [hy.1, hy.2]
-  -- So the uniform law on `[x - h, x + h]` integrates `f` to at most the midpoint.
-  obtain ⟨hint, key⟩ := integral_le_integral_cond_volume_Icc_of_isMinOn hV hb hmin hμ hVμ
-    (show x - h < x + h by linarith)
-  have hup : ∫ y, f y ∂ProbabilityTheory.cond volume (Icc (x - h) (x + h)) ≤ (f x + C) / 2 := by
-    have : IsProbabilityMeasure (ProbabilityTheory.cond volume (Icc (x - h) (x + h))) :=
-      ProbabilityTheory.cond_isProbabilityMeasure_of_finite
-        (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_zero_iff.mpr (by linarith))
-        (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top)
-    have hae : ∀ᵐ y ∂ProbabilityTheory.cond volume (Icc (x - h) (x + h)), f y ≤ (f x + C) / 2 :=
-      (ProbabilityTheory.ae_cond_mem measurableSet_Icc).mono fun y hy ↦ (hI y hy).le
-    simpa using integral_mono_ae hint (integrable_const _) hae
+  -- So the uniform law on `[x - h, x + h]` bounds `C` by the midpoint.
+  have hup := integral_le_of_isMinOn_of_forall_mem_Icc_le hV hb hmin hμ hVμ
+    (show x - h < x + h by linarith) fun y hy ↦ (hI y hy).le
   linarith
 
-/-- **The effective potential of a minimizer is continuous off its support**, at every point
-where `V` is continuous, provided the minimizer integrates `log (1 + |y|)`. -/
+/-- **The effective potential is continuous off the support.** The effective potential of a
+probability measure `μ` is continuous at every point outside the support of `μ` where `V` is
+continuous, provided `μ` integrates `log (1 + |y|)`. -/
 theorem continuousAt_logarithmicEffectivePotential_of_notMem_support {x : ℝ}
     (hVx : ContinuousAt V x) (hμlog : Integrable (fun y ↦ Real.log (1 + |y|)) μ.toMeasure)
     (hx : x ∉ μ.toMeasure.support) :
@@ -390,11 +372,8 @@ theorem integral_logarithmicEffectivePotential_le_of_notMem_support {b : ℝ} (h
     (hVμ : Integrable V μ.toMeasure) {x : ℝ} (hx : x ∉ μ.toMeasure.support) :
     ∫ y, logarithmicEffectivePotential V μ y ∂μ.toMeasure ≤
       logarithmicEffectivePotential V μ x := by
-  have hμlog : Integrable (fun y ↦ Real.log (1 + |y|)) μ.toMeasure :=
-    ((hVμ.div_const 2).sub (integrable_logarithmicConfinement_of_logarithmicEnergy_ne_top
-      hV.measurable hb hμ)).congr (Eventually.of_forall fun y ↦ by
-        simp [logarithmicConfinement_def])
   exact integral_logarithmicEffectivePotential_le_of_continuousAt hV hb hmin hμ hVμ
-    (continuousAt_logarithmicEffectivePotential_of_notMem_support hV.continuousAt hμlog hx)
+    (continuousAt_logarithmicEffectivePotential_of_notMem_support hV.continuousAt
+      (integrable_log_one_add_abs_of_logarithmicEnergy_ne_top hV.measurable hb hμ hVμ) hx)
 
 end TauCeti.Probability
