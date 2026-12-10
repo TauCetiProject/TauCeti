@@ -33,8 +33,8 @@ lengths divisible by `d`.
   `ZMod m` forces `m ∣ A.period i`.
 * `Matrix.exists_cyclicClasses`: an irreducible matrix has a surjective cyclic labelling by
   `ZMod (A.period i)`, and every other one is a translate of it.
-* `Matrix.dvd_period_iff`: for an irreducible matrix, a cyclic labelling by `ZMod m` exists if and
-  only if `m ∣ A.period i`.
+* `Matrix.dvd_period_iff_exists_forall_eq_add_one`: for an irreducible matrix, a cyclic labelling
+  by `ZMod m` exists if and only if `m ∣ A.period i`.
 * `Matrix.pow_apply_eq_zero_of_ne`: for a nonnegative matrix and a cyclic labelling `c` by
   `ZMod d`, `(A ^ d) j k = 0` whenever `c j ≠ c k`.
 * `Matrix.eventually_pos_pow_period_mul_apply`: for an irreducible matrix, two indices with the
@@ -56,17 +56,29 @@ open Filter
 
 namespace Matrix
 
-variable {n R : Type*} [Fintype n] [DecidableEq n] [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
-  {A : Matrix n n R}
+variable {n R : Type*} [Fintype n] [DecidableEq n]
+
+section Nonneg
+
+variable [Semiring R] [PartialOrder R] [IsStrictOrderedRing R] {A : Matrix n n R}
 
 /-- For an entrywise nonnegative matrix, a labelling that increases by one along every positive
 entry increases by `k` along every positive entry of `A ^ k`. -/
 theorem eq_add_of_pow_apply_pos {S : Type*} [AddMonoidWithOne S] (hA : ∀ i j, 0 ≤ A i j)
     {c : n → S} (hc : ∀ j k, 0 < A j k → c k = c j + 1) {k : ℕ} {j l : n}
     (h : 0 < (A ^ k) j l) : c l = c j + k := by
-  let := toQuiver A
-  obtain ⟨⟨p, rfl⟩⟩ := (pow_apply_pos_iff_nonempty_path hA k j l).mp h
-  exact p.eq_add_length_of_forall_arrow fun j k e ↦ hc j k e.down
+  induction k generalizing l with
+  | zero =>
+    rw [pow_zero, Matrix.one_apply] at h
+    split_ifs at h with hjl
+    · subst hjl
+      rw [Nat.cast_zero, add_zero]
+    · exact (lt_irrefl 0 h).elim
+  | succ k ih =>
+    rw [pow_succ, Matrix.mul_apply] at h
+    obtain ⟨m, -, hm⟩ := Finset.exists_ne_zero_of_sum_ne_zero h.ne'
+    rw [hc m l ((hA m l).lt_of_ne' (right_ne_zero_of_mul hm)),
+      ih ((pow_apply_nonneg hA k j m).lt_of_ne' (left_ne_zero_of_mul hm)), Nat.cast_succ, add_assoc]
 
 /-- For an entrywise nonnegative matrix, if some labelling by `ZMod m` increases by one along
 every positive entry, then `m` divides the period of every index. -/
@@ -74,6 +86,21 @@ theorem dvd_period_of_forall_eq_add_one (hA : ∀ i j, 0 ≤ A i j) {m : ℕ} {c
     (hc : ∀ j k, 0 < A j k → c k = c j + 1) (i : n) : m ∣ A.period i :=
   dvd_period_iff_forall_mem_returnLengths.mpr fun k hk ↦ (ZMod.natCast_eq_zero_iff k m).mp <|
     left_eq_add.mp (eq_add_of_pow_apply_pos hA hc (mem_returnLengths.mp hk).2)
+
+/-- For an entrywise nonnegative matrix and a labelling `c` by `ZMod d` that increases by one
+along every positive entry, the power `A ^ d` vanishes between indices with different labels. -/
+theorem pow_apply_eq_zero_of_ne (hA : ∀ i j, 0 ≤ A i j) {d : ℕ} {c : n → ZMod d}
+    (hc : ∀ j k, 0 < A j k → c k = c j + 1) {j k : n} (h : c j ≠ c k) : (A ^ d) j k = 0 := by
+  by_contra hne
+  rw [eq_add_of_pow_apply_pos hA hc ((pow_apply_nonneg hA d j k).lt_of_ne' hne),
+    ZMod.natCast_self, add_zero] at h
+  exact h rfl
+
+end Nonneg
+
+section Irreducible
+
+variable [Ring R] [LinearOrder R] [IsStrictOrderedRing R] {A : Matrix n n R}
 
 /-- **Cyclic classes.** An irreducible matrix has a surjective labelling by
 `ZMod (A.period i)` that increases by one along every positive entry, and every other such
@@ -104,21 +131,12 @@ theorem exists_cyclicClasses (hA : A.IsIrreducible) (i : n) :
 
 /-- **The period through cyclic labellings.** For an irreducible matrix, a labelling by `ZMod m`
 that increases by one along every positive entry exists if and only if `m` divides the period. -/
-theorem dvd_period_iff (hA : A.IsIrreducible) (i : n) (m : ℕ) :
+theorem dvd_period_iff_exists_forall_eq_add_one (hA : A.IsIrreducible) (i : n) (m : ℕ) :
     m ∣ A.period i ↔ ∃ c : n → ZMod m, ∀ j k, 0 < A j k → c k = c j + 1 := by
   refine ⟨fun h ↦ ?_, fun ⟨c, hc⟩ ↦ dvd_period_of_forall_eq_add_one hA.nonneg hc i⟩
   obtain ⟨c, -, hc, -⟩ := exists_cyclicClasses hA i
   exact ⟨fun j ↦ ZMod.castHom h (ZMod m) (c j), fun j k hjk ↦ by
     simp only [hc j k hjk, map_add, map_one]⟩
-
-/-- For an entrywise nonnegative matrix and a labelling `c` by `ZMod d` that increases by one
-along every positive entry, the power `A ^ d` vanishes between indices with different labels. -/
-theorem pow_apply_eq_zero_of_ne (hA : ∀ i j, 0 ≤ A i j) {d : ℕ} {c : n → ZMod d}
-    (hc : ∀ j k, 0 < A j k → c k = c j + 1) {j k : n} (h : c j ≠ c k) : (A ^ d) j k = 0 := by
-  by_contra hne
-  rw [eq_add_of_pow_apply_pos hA hc ((pow_apply_nonneg hA d j k).lt_of_ne' hne),
-    ZMod.natCast_self, add_zero] at h
-  exact h rfl
 
 /-- For an irreducible matrix and a labelling `c` by `ZMod (A.period i)` that increases by one
 along every positive entry, two indices with the same label are joined by walks of every
@@ -158,5 +176,7 @@ theorem pow_period_block (hA : A.IsIrreducible) (i : n) (c : n → ZMod (A.perio
   rw [← submatrix_val_pow_of_forall (M := A ^ A.period i) (p := (c · = a)) (fun j k hj hk ↦
     pow_apply_eq_zero_of_ne hA.nonneg hc fun h ↦ hk (h.symm.trans hj)), ← pow_mul]
   exact hm j k
+
+end Irreducible
 
 end Matrix
