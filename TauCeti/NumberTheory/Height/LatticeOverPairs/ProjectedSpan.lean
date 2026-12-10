@@ -32,7 +32,7 @@ namespace TauCeti.TwistedLattice
 
 open scoped Pointwise Real
 
-variable {T C V G : Type*} [One T] [Fintype C] [AddCommGroup V] [Module ℂ V]
+variable {T C V G : Type*} [One T] [Fintype C] [AddCommMonoid V] [Module ℂ V]
   [Group G] [Finite G] {S : T → Type*}
   [∀ t, NormedAddCommGroup (S t)] [∀ t, InnerProductSpace ℂ (S t)]
 
@@ -58,7 +58,7 @@ theorem span_short_cleared_vectors_eq_range (L : TwistedLattice S C V)
   have hcard : (Nat.card G : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr Nat.card_pos.ne'
   have himage : P '' X = (Nat.card G : ℂ) • ((ρ.asAlgebraHom e) '' X) := by
     rw [← Set.image_smul, Set.image_image]
-    rfl
+    simp only [P, LinearMap.smul_apply]
   have hspan : Submodule.span ℂ (P '' X) = LinearMap.range (ρ.asAlgebraHom e) := by
     rw [himage, Submodule.span_smul_eq_of_isUnit _ _ (isUnit_iff_ne_zero.mpr hcard), hX]
   refine le_antisymm (Submodule.span_le.mpr fun _ hy ↦ hy.2) ?_
@@ -69,16 +69,17 @@ theorem span_short_cleared_vectors_eq_range (L : TwistedLattice S C V)
       Finset.smul_sum, smul_smul]
   refine ⟨⟨?_, ?_⟩, ⟨(Nat.card G : ℂ) • x, by simp [P]⟩⟩
   · intro t ι ht
-    rw [hsum, map_sum, Finset.smul_sum]
-    refine Submodule.sum_mem _ fun g _ ↦ ?_
-    let a : ℂ := (Nat.card G : ℂ) * e.coeff g
-    have ha : a ∈ ι.integers := by
-      rw [PrimePadicIso.mem_integers]
-      apply IsUltrametricDist.norm_le_one_of_isIntegral (fun z n _ ↦ norm_pow z n)
-      exact (he.isIntegral_card_mul_coeff hc g).map ι.iso.toRingHom.toIntAlgHom
-    rw [map_smul, smul_comm (γ t)]
-    exact (L.integral t ι ht).smul_mem (⟨a, ha⟩ : ι.integers) (hclear x hx g t ι ht)
+    let f := ((γ t) • L.lift t).restrictScalars ι.integers.toSubsemiring
+    have hp := ρ.asAlgebraHom_mem_of_coeff_mem ((L.integral t ι ht).comap f)
+      (a := (Nat.card G : ℂ) • e) (v := x) (fun g _ ↦ ?_) (fun g _ ↦ hclear x hx g t ι ht)
+    · simpa only [Submodule.mem_comap, f, LinearMap.restrictScalars_apply, LinearMap.smul_apply,
+        map_smul, P, smul_comm (Nat.card G : ℂ) (γ t)] using hp
+    · simp only [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul]
+      exact PrimePadicIso.mem_integers.mpr <|
+        IsUltrametricDist.norm_le_one_of_isIntegral (fun z n _ ↦ norm_pow z n)
+          ((he.isIntegral_card_mul_coeff hc g).map ι.iso.toRingHom.toIntAlgHom)
   · intro σ
+    let : AddCommGroup V := Module.addCommMonoidToAddCommGroup ℂ
     let : Module ℚ V := Module.restrictScalars ℚ ℂ V
     have hp : L.seminormAt σ (P x) ≤ (Nat.card G : ℝ) ^ 2 * √B := by
       rw [hsum, Nat.card_eq_fintype_card]

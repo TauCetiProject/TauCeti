@@ -52,6 +52,8 @@ variable [AddCommMonoid V] [Module ℂ V]
     simp [v, Pi.smul_apply, smul_eq_mul]
   have hnorm (y : V) : L.normSqAt σ y = ‖v y‖ ^ 2 := by
     rw [L.normSqAt_def, dotProduct_comm]
+    -- In `Matrix.toInnerProductSpace`, the inner self-pairing is definitionally
+    -- `(G *ᵥ v y) ⬝ᵥ star (v y)`.
     exact inner_self_eq_norm_sq (𝕜 := ℂ) (v y)
   rw [hnorm, hv, norm_smul, mul_pow, hnorm]
 

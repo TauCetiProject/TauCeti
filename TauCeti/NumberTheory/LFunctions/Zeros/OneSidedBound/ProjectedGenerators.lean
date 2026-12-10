@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.Height.LatticeOverPairs.AuxiliaryVectors
 public import TauCeti.NumberTheory.Height.LatticeOverPairs.ProjectedSpan
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 
@@ -34,7 +35,7 @@ adds at most `4 * log |G|` to the input logarithmic squared-length bound `x^202 
 the cutoff absorbs this cost provided `4 * log |G| ≤ x^99`. -/
 theorem AdmissibleData.span_auxiliary_forms_eq_range {P : Parameters} {vacuumBound : ℝ≥0}
     {x : ℕ} (D : AdmissibleData P vacuumBound x)
-    {T C V G : Type*} [One T] [Fintype C] [AddCommGroup V] [Module ℂ V]
+    {T C V G : Type*} [One T] [Fintype C] [AddCommMonoid V] [Module ℂ V]
     [Group G] [Finite G] {S : T → Type*}
     [∀ t, NormedAddCommGroup (S t)] [∀ t, InnerProductSpace ℂ (S t)]
     (L : TwistedLattice S C V) (ρ : Representation ℂ G V) {e : MonoidAlgebra ℂ G}
@@ -45,14 +46,12 @@ theorem AdmissibleData.span_auxiliary_forms_eq_range {P : Parameters} {vacuumBou
     (hshort : ∀ v ∈ X, ∀ g σ, L.normSqAt σ (ρ g v) ≤ exp ((x : ℝ) ^ 202 * (D.b : ℝ) ^ 2))
     (hclear : ∀ v ∈ X, ∀ g t ι (ht : L.allowed t ι.primeIndex),
       γ t • L.lift t (ρ g v) ∈ L.integral t ι ht) :
-    Submodule.span ℂ ({v | (∀ t ι (ht : L.allowed t ι.primeIndex),
-      γ t • L.lift t v ∈ L.integral t ι ht) ∧
-      (∀ σ, L.normSqAt σ v ≤ exp (2 * (D.x₁ : ℝ) ^ 2 * (D.b : ℝ) ^ 2))} ∩
+    Submodule.span ℂ (L.auxiliaryVectors γ (2 * (D.x₁ : ℝ) ^ 2 * (D.b : ℝ) ^ 2) ∩
       (LinearMap.range (ρ.asAlgebraHom e) : Set V)) = LinearMap.range (ρ.asAlgebraHom e) := by
   have hx : (1 : ℝ) ≤ x := Nat.one_le_cast.mpr D.x_pos
   have hb : (1 : ℝ) ≤ D.b := Nat.one_le_cast.mpr D.b_pos
   have hpow : (x : ℝ) ^ 202 ≤ (D.x₁ : ℝ) := by
-    exact_mod_cast (pow_le_pow_right₀ D.x_pos (by decide : 202 ≤ 10 ^ 6)).trans D.pow_x_le_x₁
+    exact_mod_cast D.pow_x_le_x₁_of_le (by decide : 202 ≤ 10 ^ 6)
   have h₁ : (x : ℝ) ^ 202 ≤ (D.x₁ : ℝ) ^ 2 :=
     hpow.trans (le_self_pow₀ (Nat.one_le_cast.mpr D.x₁_pos) (by decide))
   have h₂ : (x : ℝ) ^ 99 ≤ (D.x₁ : ℝ) ^ 2 * (D.b : ℝ) ^ 2 :=
@@ -65,6 +64,7 @@ theorem AdmissibleData.span_auxiliary_forms_eq_range {P : Parameters} {vacuumBou
     linarith only [hG, h₂, mul_le_mul_of_nonneg_right h₁ (sq_nonneg (D.b : ℝ))]
   refine le_antisymm (Submodule.span_le.mpr fun _ hv ↦ hv.2) ?_
   refine (L.span_short_cleared_vectors_eq_range ρ he hc γ X hX hshort hclear).symm.le.trans ?_
-  exact Submodule.span_mono fun _ hv ↦ ⟨⟨hv.1.1, fun σ ↦ (hv.1.2 σ).trans hbudget⟩, hv.2⟩
+  exact Submodule.span_mono fun _ hv ↦
+    ⟨L.mem_auxiliaryVectors_iff.mpr ⟨hv.1.1, fun σ ↦ (hv.1.2 σ).trans hbudget⟩, hv.2⟩
 
 end TauCeti.OneSidedBound
