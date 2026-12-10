@@ -25,8 +25,9 @@ increase, and the conditional expectation with respect to `m.collapse s` average
 * `MeasurableSpace.measurableSet_collapse_iff`: its measurable sets.
 * `MeasurableSpace.collapse_le`, `MeasurableSpace.collapse_anti`, `MeasurableSpace.collapse_empty`:
   it is a sub-σ-algebra of `m`, antitone in `s`, and equal to `m` for `s = ∅`.
-* `MeasurableSpace.iInf_collapse`: for a directed family of sets, the infimum of the collapsed
-  σ-algebras collapses the union, which identifies the tail of a filtration built from them.
+* `MeasurableSpace.iInf_collapse`: for a nonempty directed family of sets, the infimum of the
+  collapsed σ-algebras collapses the union, which identifies the tail of a filtration built from
+  them.
 * `MeasureTheory.StronglyMeasurable.apply_eq_of_collapse`: a function strongly measurable for
   `m.collapse s` takes a single value on `s`.
 -/
@@ -100,8 +101,8 @@ union. -/
 theorem iInf_collapse {ι : Sort*} [Nonempty ι] {s : ι → Set Ω} (hs : Directed (· ⊆ ·) s) :
     ⨅ i, m.collapse (s i) = m.collapse (⋃ i, s i) := by
   refine le_antisymm (fun A hA => ?_) (le_iInf fun i => collapse_anti m (subset_iUnion s i))
-  rw [MeasurableSpace.measurableSet_iInf] at hA
-  refine ⟨(hA (Classical.arbitrary ι)).1, ?_⟩
+  simp only [MeasurableSpace.measurableSet_iInf, measurableSet_collapse_iff] at hA
+  refine measurableSet_collapse_iff.2 ⟨(hA (Classical.arbitrary ι)).1, ?_⟩
   by_cases h : ∃ i, ¬Disjoint A (s i)
   · obtain ⟨i, hi⟩ := h
     refine Or.inl (iUnion_subset fun j => ?_)

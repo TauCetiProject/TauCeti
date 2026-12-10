@@ -29,7 +29,8 @@ martingale limits vanish:
   `0` in `Lᵖ(S)`.
 * `TauCeti.MartingaleOnCover.not_tendsto_eLpNorm_sub_atBot_of_integral_ne_zero`: if the whole
   space is purely infinite for the tail, a martingale with a level of nonzero integral has no
-  `L¹` limit as time tends to `-∞`, so `1 < p` is needed in the preceding statement.
+  `L¹` limit as time tends to `-∞`, so `1 < p` is needed in the preceding statement. This needs
+  no σ-finiteness of the levels.
 
 The mechanism is general. If the running maximum up to a time `n` of an adapted process
 `u ≥ 0` exceeds each height `t > 0` only on a set of finite measure, then the event that `u`
@@ -307,51 +308,49 @@ theorem tendsto_eLpNorm_restrict_atBot_zero [SigmaFiniteFiltration μ ℱ]
 
 /-- **No `L¹` backward limit on a purely infinite tail.** If every tail event has measure `0` or
 `∞`, a martingale on a cover with a level `f n` of nonzero integral (so `f n` is integrable) has no
-limit in
-`L¹` as time tends to `-∞`: for no `g` does `‖f j - g‖₁` tend to `0`. The martingale still tends
-to `0` almost everywhere by `ae_restrict_tendsto_atBot_zero`, but the exponent condition `1 < p`
-of `tendsto_eLpNorm_restrict_atBot_zero` cannot be dropped. -/
-theorem not_tendsto_eLpNorm_sub_atBot_of_integral_ne_zero [SigmaFiniteFiltration μ ℱ]
-    (hf : MartingaleOnCover f ℱ μ)
+limit in `L¹` as time tends to `-∞`: for no `g` does `‖f j - g‖₁` tend to `0`. No σ-finiteness of
+the levels is needed. The martingale still tends to `0` almost everywhere, as in
+`ae_restrict_tendsto_atBot_zero`, so the exponent condition `1 < p` of
+`tendsto_eLpNorm_restrict_atBot_zero` cannot be dropped. -/
+theorem not_tendsto_eLpNorm_sub_atBot_of_integral_ne_zero (hf : MartingaleOnCover f ℱ μ)
     (hS : ∀ A, MeasurableSet[⨅ j, ℱ j] A → μ A = 0 ∨ μ A = ∞) {n : ι}
     (hn0 : ∫ ω, f n ω ∂μ ≠ 0) (g : Ω → E) :
     ¬Tendsto (fun j ↦ eLpNorm (f j - g) 1 μ) atBot (𝓝 0) := by
   intro hlim
-  have hn : Integrable (f n) μ := by
-    by_contra h
-    exact hn0 (integral_undef h)
+  have hn : Integrable (f n) μ := Integrable.of_integral_ne_zero hn0
   have : Nonempty ι := ⟨n⟩
-  have hfm (j : ι) : AEStronglyMeasurable (f j) μ :=
-    ((hf.stronglyAdapted j).mono (ℱ.le j)).aestronglyMeasurable
-  -- A non-measurable function has infinite `L¹` seminorm, so `g` is a.e. strongly measurable.
-  have hg : AEStronglyMeasurable g μ := by
-    obtain ⟨j, hj⟩ := (hlim.eventually (gt_mem_nhds ENNReal.zero_lt_top)).exists
-    have hjg : AEStronglyMeasurable (f j - g) μ := by
-      by_contra h
-      simp [eLpNorm_of_not_aestronglyMeasurable h] at hj
-    simpa using (hfm j).sub hjg
+  -- Doob's first-crossing inequality for `‖f‖ₑ` bounds the running maximum up to `n`, so the
+  -- martingale tends to `0` almost everywhere.
+  have hfin (t : ℝ≥0∞) (ht : t ≠ 0) : μ {ω | t < ⨆ j ≤ n, ‖f j ω‖ₑ} ≠ ∞ := by
+    have h := mul_measure_lt_iSup_le_setLIntegral (ℱ := ℱ) (μ := μ) (n := n)
+      (u := fun j ω ↦ ‖f j ω‖ₑ) (fun j _ ↦ (hf.stronglyAdapted j).eNorm)
+      (fun j hj s hs ↦ (hf.isRelativeCondExp hj).setLIntegral_eNorm_le hs
+        hn.restrict.sigmaIntegrable) t
+    intro htop
+    rw [htop, ENNReal.mul_top ht, top_le_iff] at h
+    exact ((setLIntegral_le_lintegral _ _).trans_lt hn.hasFiniteIntegral).ne h
   have hae : ∀ᵐ ω ∂μ, Tendsto (f · ω) atBot (𝓝 0) := by
-    simpa using hf.ae_restrict_tendsto_atBot_zero (S := univ) (by simpa using hS) le_rfl
-      ENNReal.one_ne_top (memLp_one_iff_integrable.2 hn)
-  -- Along a sequence of times tending to `-∞`, Fatou's lemma forces the `L¹` limit to vanish.
+    have h := TauCeti.ae_restrict_tendsto_atBot_zero (S := univ)
+      (fun j ↦ (hf.stronglyAdapted j).eNorm) (by simpa using hS) hfin
+    simpa only [Measure.restrict_univ, ← tendsto_zero_iff_eNorm_tendsto_zero] using h
+  -- Along a subsequence the `L¹` limit is an almost everywhere limit, so it vanishes.
+  obtain ⟨x, hx, hgx⟩ :=
+    (tendstoInMeasure_of_tendsto_eLpNorm one_ne_zero hlim).exists_seq_tendsto_ae'
   have hg0 : g =ᵐ[μ] 0 := by
-    obtain ⟨x, hx⟩ := exists_seq_tendsto (atBot : Filter ι)
-    refine (eLpNorm_eq_zero_iff one_ne_zero).1 (le_antisymm ?_ zero_le)
-    calc eLpNorm g 1 μ = eLpNorm (-g) 1 μ := (eLpNorm_neg g 1 μ).symm
-      _ ≤ atTop.liminf fun k ↦ eLpNorm (f (x k) - g) 1 μ :=
-          Lp.eLpNorm_lim_le_liminf_eLpNorm (fun k ↦ (hfm (x k)).sub hg) (-g) hg.neg
-            (hae.mono fun ω hω ↦ by simpa using (hω.comp hx).sub_const (g ω))
-      _ = 0 := (hlim.comp hx).liminf_eq
-  -- Every level up to `n` has the integral of `f n`, so its `L¹` norm is at least `‖∫ f n‖`.
-  have hlow : ∀ᶠ j in atBot, ‖∫ ω, f n ω ∂μ‖ₑ ≤ eLpNorm (f j - g) 1 μ := by
+    filter_upwards [hae, hgx] with ω hω hgω
+    exact tendsto_nhds_unique hgω (hω.comp hx)
+  -- The integrals are eventually `∫ f n`, but they tend to `∫ g = 0`.
+  have hint : ∀ᶠ j in atBot, ∫ ω, f j ω ∂μ = ∫ ω, f n ω ∂μ := by
     filter_upwards [eventually_le_atBot n] with j hjn
-    have hint : ∫ ω, f j ω ∂μ = ∫ ω, f n ω ∂μ := by
-      rw [integral_congr_ae ((hf.isRelativeCondExp hjn).ae_eq_condExp hn),
-        integral_condExp (ℱ.le j)]
-    have hfg : f j - g =ᵐ[μ] f j := by filter_upwards [hg0] with ω hω using by simp [hω]
-    rw [← hint, eLpNorm_congr_ae hfg, eLpNorm_one_eq_lintegral_eNorm (hfm j)]
-    exact eNorm_integral_le_lintegral_eNorm _
-  exact hn0 (eNorm_eq_zero.1 (nonpos_iff_eq_zero.1 (ge_of_tendsto hlim hlow)))
+    simpa using (hf.isRelativeCondExp hjn).setIntegral_eq_of_integrableOn MeasurableSet.univ
+      hn.integrableOn
+  have hfi : ∀ᶠ j in atBot, Integrable (f j) μ := by
+    filter_upwards [eventually_le_atBot n] with j hjn
+    exact (hf.isRelativeCondExp hjn).integrable hn
+  have h := tendsto_integral_of_L1' g hfi hlim
+  rw [integral_congr_ae hg0] at h
+  simp only [Pi.zero_apply, integral_zero] at h
+  exact hn0 (tendsto_nhds_unique (tendsto_const_nhds.congr' (hint.mono fun _ h ↦ h.symm)) h)
 
 end MartingaleOnCover
 
