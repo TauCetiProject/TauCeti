@@ -10,9 +10,9 @@ public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Bas
 
 import TauCeti.Analysis.SpecialFunctions.Pow.MoranEquation
 import TauCeti.MeasureTheory.Covering.HausdorffDensity
-import TauCeti.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.DimensionUpperBound
 import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.SelfSimilarMeasure
+import TauCeti.Topology.MetricSpace.Thickening
 
 /-!
 # Attractors of similarity systems with disjoint images
@@ -29,7 +29,7 @@ Hausdorff measure, in every metric space, and its Hausdorff dimension is `s`.
 
 ## Proof
 
-Let `δ > 0` be less than the distance between two points of distinct images, and `μ` the
+Let `δ > 0` be a radius at which the thickenings of the images are pairwise disjoint, and `μ` the
 self-similar probability measure with weights `F.ratio i ^ s`. A closed set `t` with
 `ediam t < δ` meets `K` inside one image `F i '' K`, so
 `μ t = F.ratio i ^ s * μ (F i ⁻¹' t)` and `F.ratio i * ediam (F i ⁻¹' t) ≤ ediam t`. Induction on
@@ -57,22 +57,24 @@ section Measure
 
 variable [MeasurableSpace X] [BorelSpace X]
 
-/-- The inductive step of the mass bound: for a closed set `t`, the product `δ ^ s * μ t` exceeds
-`ediam t ^ s` by at most `δ ^ s * (F.maxRatio ^ s) ^ n`. -/
+/-- The inductive step of the mass bound: let the `δ`-thickenings of the images `F i '' K` be
+pairwise disjoint. For a closed set `t`, the product `δ ^ s * μ t` exceeds `ediam t ^ s` by at
+most `δ ^ s * (F.maxRatio ^ s) ^ n`. -/
 private theorem rpow_mul_measure_le_add (hF : F.IsSimilarity) (hK : F.IsAttractor K)
     (hd : Pairwise fun i j ↦ Disjoint (F i '' K) (F j '' K)) {s : ℝ} (hs : 0 ≤ s)
     {μ : Measure X} [IsProbabilityMeasure μ]
-    (hμ : F.IsSelfSimilarMeasure (fun i ↦ (F.ratio i : ℝ≥0∞) ^ s) μ) {δ : ℝ≥0∞}
-    (hδ : ∀ i j, i ≠ j → ∀ x ∈ F i '' K, ∀ y ∈ F j '' K, δ < edist x y) (n : ℕ) {t : Set X}
-    (ht : IsClosed t) :
-    δ ^ s * μ t ≤ ediam t ^ s + δ ^ s * ((F.maxRatio : ℝ≥0∞) ^ s) ^ n := by
+    (hμ : F.IsSelfSimilarMeasure (fun i ↦ (F.ratio i : ℝ≥0∞) ^ s) μ) {δ : ℝ} (hδ₀ : 0 < δ)
+    (hδ : Pairwise fun i j ↦ Disjoint (thickening δ (F i '' K)) (thickening δ (F j '' K)))
+    (n : ℕ) {t : Set X} (ht : IsClosed t) :
+    ENNReal.ofReal δ ^ s * μ t ≤
+      ediam t ^ s + ENNReal.ofReal δ ^ s * ((F.maxRatio : ℝ≥0∞) ^ s) ^ n := by
   induction n generalizing t with
   | zero =>
-    calc δ ^ s * μ t ≤ δ ^ s * 1 := by gcongr; exact prob_le_one
+    calc ENNReal.ofReal δ ^ s * μ t ≤ ENNReal.ofReal δ ^ s * 1 := by gcongr; exact prob_le_one
       _ ≤ _ := by simp
   | succ n ih =>
-    rcases le_or_gt δ (ediam t) with hδt | hδt
-    · calc δ ^ s * μ t ≤ δ ^ s * 1 := by gcongr; exact prob_le_one
+    rcases le_or_gt (ENNReal.ofReal δ) (ediam t) with hδt | hδt
+    · calc ENNReal.ofReal δ ^ s * μ t ≤ ENNReal.ofReal δ ^ s * 1 := by gcongr; exact prob_le_one
         _ ≤ ediam t ^ s := by rw [mul_one]; exact ENNReal.rpow_le_rpow hδt hs
         _ ≤ _ := le_self_add
     -- A set of small diameter meets `K` inside one image.
@@ -86,25 +88,28 @@ private theorem rpow_mul_measure_le_add (hF : F.IsSimilarity) (hK : F.IsAttracto
       obtain ⟨j, hyj⟩ := hmem y hyK
       obtain rfl | hji := eq_or_ne j i
       · exact hyj
-      exact absurd ((hδ i j hji.symm x hxi y hyj).le.trans (edist_le_ediam_of_mem hxt hyt))
-        hδt.not_ge
+      exact (disjoint_left.1 (hδ hji) (self_subset_thickening hδ₀ _ hyj)
+        ((mem_thickening_iff_exists_edist_lt _ y).2
+          ⟨x, hxi, (edist_le_ediam_of_mem hyt hxt).trans_lt hδt⟩)).elim
     have hμt := hK.measure_eq_mul_measure_preimage hμ (fun j hj ↦ hd hj.symm) ht.measurableSet hi
     have hdiam : (F.ratio i : ℝ≥0∞) * ediam (F i ⁻¹' t) ≤ ediam t :=
       (hF.ediam_image i _).symm.le.trans (ediam_mono (image_preimage_subset _ _))
     have hp : (F.ratio i : ℝ≥0∞) ^ s ≤ (F.maxRatio : ℝ≥0∞) ^ s :=
       ENNReal.rpow_le_rpow (ENNReal.coe_le_coe.2 (F.ratio_le_maxRatio i)) hs
-    calc δ ^ s * μ t = (F.ratio i : ℝ≥0∞) ^ s * (δ ^ s * μ (F i ⁻¹' t)) := by
+    calc ENNReal.ofReal δ ^ s * μ t =
+          (F.ratio i : ℝ≥0∞) ^ s * (ENNReal.ofReal δ ^ s * μ (F i ⁻¹' t)) := by
           rw [hμt, mul_left_comm]
       _ ≤ (F.ratio i : ℝ≥0∞) ^ s *
-          (ediam (F i ⁻¹' t) ^ s + δ ^ s * ((F.maxRatio : ℝ≥0∞) ^ s) ^ n) := by
+          (ediam (F i ⁻¹' t) ^ s + ENNReal.ofReal δ ^ s * ((F.maxRatio : ℝ≥0∞) ^ s) ^ n) := by
           gcongr
           exact ih (ht.preimage (F.continuous i))
       _ = ((F.ratio i : ℝ≥0∞) * ediam (F i ⁻¹' t)) ^ s +
-          (F.ratio i : ℝ≥0∞) ^ s * (δ ^ s * ((F.maxRatio : ℝ≥0∞) ^ s) ^ n) := by
+          (F.ratio i : ℝ≥0∞) ^ s * (ENNReal.ofReal δ ^ s * ((F.maxRatio : ℝ≥0∞) ^ s) ^ n) := by
           rw [mul_add, ENNReal.mul_rpow_of_nonneg _ _ hs]
-      _ ≤ ediam t ^ s + (F.maxRatio : ℝ≥0∞) ^ s * (δ ^ s * ((F.maxRatio : ℝ≥0∞) ^ s) ^ n) :=
+      _ ≤ ediam t ^ s +
+          (F.maxRatio : ℝ≥0∞) ^ s * (ENNReal.ofReal δ ^ s * ((F.maxRatio : ℝ≥0∞) ^ s) ^ n) :=
           add_le_add (ENNReal.rpow_le_rpow hdiam hs) (mul_le_mul_of_nonneg_right hp zero_le)
-      _ = ediam t ^ s + δ ^ s * ((F.maxRatio : ℝ≥0∞) ^ s) ^ (n + 1) := by ring
+      _ = ediam t ^ s + ENNReal.ofReal δ ^ s * ((F.maxRatio : ℝ≥0∞) ^ s) ^ (n + 1) := by ring
 
 /-- **Positive Hausdorff measure under strong separation.** Let `F` be a similarity system with
 finitely many maps, `K` an attractor of `F` whose images `F i '' K` are pairwise disjoint, and `s`
@@ -123,27 +128,28 @@ theorem hausdorffMeasure_pos_of_disjoint (hF : F.IsSimilarity) (hK : F.IsAttract
     push_cast [ENNReal.coe_rpow_of_nonneg _ hs₀] at h
     exact h
   obtain ⟨μ, ⟨hμp, hμ⟩, -⟩ := hK.existsUnique_isSelfSimilarMeasure hp
-  -- A uniform positive lower bound `δ` for the distance between distinct images.
-  obtain ⟨δ, hδ₀, hδ⟩ := exists_pos_forall_lt_edist_of_pairwise_disjoint
+  -- A common radius `δ > 0` of pairwise disjoint thickenings of the images.
+  obtain ⟨δ, hδ₀, hδd⟩ := exists_thickenings_pairwiseDisjoint _
     (fun i ↦ hK.isCompact.image (F.continuous i)) hd
-  have h0 : (δ : ℝ≥0∞) ^ s ≠ 0 := (ENNReal.rpow_pos (by simpa using hδ₀) ENNReal.coe_ne_top).ne'
-  have htop : (δ : ℝ≥0∞) ^ s ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hs₀ ENNReal.coe_ne_top
+  have h0 : ENNReal.ofReal δ ^ s ≠ 0 :=
+    (ENNReal.rpow_pos (ENNReal.ofReal_pos.2 hδ₀) ENNReal.ofReal_ne_top).ne'
+  have htop : ENNReal.ofReal δ ^ s ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hs₀ ENNReal.ofReal_ne_top
   have hq : Tendsto (fun n : ℕ ↦ ((F.maxRatio : ℝ≥0∞) ^ s) ^ n) atTop (𝓝 0) :=
     ENNReal.tendsto_pow_atTop_nhds_zero_of_lt_one
       (ENNReal.rpow_lt_one (ENNReal.coe_lt_one_iff.2 F.maxRatio_lt_one) hs₀')
   -- The mass bound `μ t ≤ δ ^ (-s) * ediam t ^ s` for every set `t`.
-  have hbd (t : Set X) : μ t ≤ ((δ : ℝ≥0∞) ^ s)⁻¹ * ediam t ^ s := by
+  have hbd (t : Set X) : μ t ≤ (ENNReal.ofReal δ ^ s)⁻¹ * ediam t ^ s := by
     rw [← ENNReal.mul_le_iff_le_inv h0 htop]
-    calc (δ : ℝ≥0∞) ^ s * μ t ≤ (δ : ℝ≥0∞) ^ s * μ (closure t) := by
+    calc ENNReal.ofReal δ ^ s * μ t ≤ ENNReal.ofReal δ ^ s * μ (closure t) := by
           gcongr
           exact subset_closure
       _ ≤ ediam (closure t) ^ s := by
           have hlim : Tendsto (fun n : ℕ ↦ ediam (closure t) ^ s +
-              (δ : ℝ≥0∞) ^ s * ((F.maxRatio : ℝ≥0∞) ^ s) ^ n) atTop
+              ENNReal.ofReal δ ^ s * ((F.maxRatio : ℝ≥0∞) ^ s) ^ n) atTop
               (𝓝 (ediam (closure t) ^ s)) := by
             simpa using tendsto_const_nhds.add (ENNReal.Tendsto.const_mul hq (Or.inr htop))
           exact ge_of_tendsto' hlim fun n ↦
-            rpow_mul_measure_le_add hF hK hd hs₀ hμ hδ n isClosed_closure
+            rpow_mul_measure_le_add hF hK hd hs₀ hμ hδ₀ hδd n isClosed_closure
       _ = ediam t ^ s := by rw [ediam_closure]
   have hle := Measure.measure_le_mul_hausdorffMeasure_of_le_mul_ediam_rpow μ
     (ENNReal.inv_ne_zero.2 htop) (ENNReal.inv_ne_top.2 h0) (A := K)
