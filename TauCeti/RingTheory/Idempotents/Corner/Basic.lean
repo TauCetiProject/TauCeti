@@ -376,6 +376,18 @@ theorem compressAlgHom_surjective : Function.Surjective (he.compressAlgHom R hc)
 
 end AlgHom
 
+/-- The corner of a left Noetherian ring at a central idempotent is left Noetherian. -/
+theorem isNoetherianRing_corner (hc : IsMulCentral e) [IsNoetherianRing A] :
+    IsNoetherianRing he.Corner :=
+  isNoetherianRing_of_surjective _ _ (he.compressAlgHom ℕ hc).toRingHom
+    (he.compressAlgHom_surjective ℕ hc)
+
+/-- The corner of a right Noetherian ring at a central idempotent is right Noetherian. -/
+theorem isNoetherianRing_corner_mulOpposite (hc : IsMulCentral e) [IsNoetherianRing Aᵐᵒᵖ] :
+    IsNoetherianRing he.Cornerᵐᵒᵖ :=
+  isNoetherianRing_of_surjective _ _ (he.compressAlgHom ℕ hc).toRingHom.op
+    fun x ↦ ⟨.op x.unop.val, congrArg MulOpposite.op (he.compressAlgHom_val ℕ hc x.unop)⟩
+
 section RestrictCorner
 
 variable {R : Type v} [CommSemiring R] [Algebra R A] {B : Type*} [Semiring B] [Algebra R B]

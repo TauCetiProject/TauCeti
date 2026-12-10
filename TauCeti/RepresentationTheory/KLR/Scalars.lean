@@ -312,8 +312,7 @@ theorem algebraMap_symmetricSubalgebra_apply (p : symmetricSubalgebra (Fin n) k)
   have hc : ((constantSymmetricFamily (I := I) p : invariantPolynomialFamilies I (Fin n) k) :
       (Fin n → I) → MvPolynomial (Fin n) k) = fun _ => (p : MvPolynomial (Fin n) k) :=
     funext (constantSymmetricFamily_apply p)
-  rw [Algebra.algebraMap_eq_smul_one, Algebra.compHom_smul_def, ← Algebra.algebraMap_eq_smul_one,
-    algebraMap_invariantPolynomialFamilies_apply,
+  rw [Algebra.compHom_algebraMap_apply, algebraMap_invariantPolynomialFamilies_apply,
     algebraMap_symmetricSubalgebra_invariantPolynomialFamilies, hc, polynomialFamilyMap_const]
 
 /-- The symmetric-polynomial scalars factor through the invariant families. -/

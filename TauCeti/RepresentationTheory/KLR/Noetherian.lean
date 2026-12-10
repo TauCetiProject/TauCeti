@@ -16,8 +16,8 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
 
 The symmetric polynomials in the dots are central in the finite-colour quiver Hecke algebra
 `Rₙ`, which is therefore an algebra over `Λₙ = k[y₁, …, yₙ]^(Sₙ)`. This file shows that `Rₙ` is a
-finite `Λₙ`-module, and hence a finite module over the larger central subalgebra of invariant
-polynomial families, the product of the rings `Z(ν)` over all contents `ν`.
+finite `Λₙ`-module, and hence a finite module over the invariant polynomial families (the product
+of the rings `Z(ν)` over all contents `ν`), which act centrally on `Rₙ`.
 
 When `k` is Noetherian, so is `Λₙ`, being a polynomial ring in the elementary symmetric
 polynomials. Since `Λₙ` is central, left and right ideals of `Rₙ` are `Λₙ`-submodules, so `Rₙ`
@@ -107,8 +107,8 @@ instance instFiniteSymmetricSubalgebra :
   rw [← iSup_range_crossingDotMap_eq_top ω hω (fun w => (hprod w).symm)]
   exact Submodule.fg_iSup _ fun w => Submodule.fg_iSup _ fun i => Submodule.fg_range _
 
-/-- The quiver Hecke algebra is a finite module over the central invariant polynomial
-families. -/
+/-- The quiver Hecke algebra is a finite module over the invariant polynomial families, which
+act centrally on it. -/
 instance instFiniteInvariantPolynomialFamilies :
     Module.Finite (invariantPolynomialFamilies I (Fin n) k) (QuiverHeckeAlgebra P n) :=
   .of_restrictScalars_finite (symmetricSubalgebra (Fin n) k) _ _
@@ -127,20 +127,13 @@ variable {P n}
 /-- Over a Noetherian ring, each fixed-content quiver Hecke algebra is left Noetherian. -/
 instance [IsNoetherianRing k] (ν : I →₀ ℕ) :
     IsNoetherianRing (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Corner :=
-  isNoetherianRing_of_surjective _ _
-    ((isIdempotentElem_contentIdempotent ν).compressAlgHom k
-      (isMulCentral_contentIdempotent ν)).toRingHom
-    (IsIdempotentElem.compressAlgHom_surjective _ _ _)
+  (isIdempotentElem_contentIdempotent ν).isNoetherianRing_corner
+    (isMulCentral_contentIdempotent ν)
 
 /-- Over a Noetherian ring, each fixed-content quiver Hecke algebra is right Noetherian. -/
 instance [IsNoetherianRing k] (ν : I →₀ ℕ) :
     IsNoetherianRing (isIdempotentElem_contentIdempotent (P := P) (n := n) ν).Cornerᵐᵒᵖ :=
-  isNoetherianRing_of_surjective _ _
-    (RingHom.op ((isIdempotentElem_contentIdempotent ν).compressAlgHom k
-      (isMulCentral_contentIdempotent ν)).toRingHom)
-    fun x => by
-      obtain ⟨a, ha⟩ := IsIdempotentElem.compressAlgHom_surjective _ k
-        (isMulCentral_contentIdempotent ν) x.unop
-      exact ⟨MulOpposite.op a, congrArg MulOpposite.op ha⟩
+  (isIdempotentElem_contentIdempotent ν).isNoetherianRing_corner_mulOpposite
+    (isMulCentral_contentIdempotent ν)
 
 end TauCeti.KLR.QuiverHeckeAlgebra
