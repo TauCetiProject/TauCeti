@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Artinian.Defs
 public import Mathlib.RingTheory.Jacobson.Semiprimary
-import Mathlib.Algebra.Category.ModuleCat.Abelian
 import TauCeti.Algebra.Category.ModuleCat.Length
 import TauCeti.CategoryTheory.Abelian.EndSemiprimary
 import TauCeti.RingTheory.Jacobson.Quotient

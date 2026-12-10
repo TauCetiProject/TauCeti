@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
 public import Mathlib.CategoryTheory.Abelian.Basic
 public import Mathlib.Data.ENat.Monoid
 public import TauCeti.CategoryTheory.Subobject.Length
-import Mathlib.Algebra.Homology.ShortComplex.Exact
 import TauCeti.Algebra.Homology.ShortComplex.SubquotientPresentation
 import TauCeti.CategoryTheory.Abelian.Subobject.Modular
 import TauCeti.Order.ModularLattice.Basic
@@ -39,6 +38,9 @@ uses.
 * `CategoryTheory.mono_of_length_image_eq` and `CategoryTheory.epi_of_length_image_eq`: a
   morphism whose image is as long as its finite-length source (target) is a monomorphism
   (epimorphism).
+* `CategoryTheory.isIso_image_ι_comp_comp_factorThruImage`: `f : X ⟶ Y` induces an isomorphism
+  from the image of `g : M ⟶ X` onto the image of `h : Y ⟶ Z` when the image of `g ≫ f ≫ h` has
+  finite length and is at least as long as both.
 
 ## Implementation notes
 
@@ -83,6 +85,7 @@ theorem length_eq_add_of_shortExact {S : ShortComplex C} (hS : S.ShortExact) :
     Order.krullDim_eq_of_orderIso hS.subobjectIciOrderIso]
 
 /-- **Length is additive on binary biproducts.** -/
+@[simp]
 theorem length_biprod (X Y : C) : length (X ⊞ Y) = length X + length Y :=
   length_eq_add_of_shortExact (ShortComplex.Splitting.ofHasBinaryBiproduct X Y).shortExact
 
@@ -142,6 +145,25 @@ theorem epi_of_length_image_eq (f : X ⟶ Y) (h : length (image f) = length Y)
   have := isIso_of_mono_of_length_eq (image.ι f) h (h ▸ hY)
   rw [← image.fac f]
   infer_instance
+
+/-- **A morphism between images of the same finite length is an isomorphism.** Let
+`g : M ⟶ X`, `f : X ⟶ Y` and `h : Y ⟶ Z` be morphisms. If the image of `g ≫ f ≫ h` has finite
+length, and is at least as long as the images of `g` and of `h`, then `f` induces an isomorphism
+`image.ι g ≫ f ≫ factorThruImage h` from the image of `g` onto the image of `h`. -/
+theorem isIso_image_ι_comp_comp_factorThruImage {M Z : C} {g : M ⟶ X} {f : X ⟶ Y} {h : Y ⟶ Z}
+    (hfin : length (image (g ≫ f ≫ h)) ≠ ⊤) (hg : length (image g) ≤ length (image (g ≫ f ≫ h)))
+    (hh : length (image h) ≤ length (image (g ≫ f ≫ h))) :
+    IsIso (image.ι g ≫ f ≫ factorThruImage h) := by
+  set θ := image.ι g ≫ f ≫ factorThruImage h
+  -- `g ≫ f ≫ h` factors as `factorThruImage g ≫ θ ≫ image.ι h`, so its image is that of `θ`.
+  have hV : length (image (g ≫ f ≫ h)) = length (image θ) :=
+    length_image_eq_of_fac (e := factorThruImage g ≫ factorThruImage θ)
+      (m := image.ι θ ≫ image.ι h) (by simp [θ])
+  have hU := le_antisymm (length_image_le_left θ) (hg.trans hV.le)
+  have hW := le_antisymm (length_image_le_right θ) (hh.trans hV.le)
+  have := mono_of_length_image_eq θ hU (hU ▸ hV ▸ hfin)
+  have := epi_of_length_image_eq θ hW (hW ▸ hV ▸ hfin)
+  exact isIso_of_mono_of_epi θ
 
 end Abelian
 

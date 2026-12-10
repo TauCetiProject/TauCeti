@@ -7,8 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.Length
 public import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Semiperfect
-import Mathlib.RingTheory.LocalRing.Basic
-import TauCeti.CategoryTheory.Preadditive.Indecomposable
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
 # Fitting's lemma for objects of finite length
@@ -34,18 +33,19 @@ facts on modules of finite length (`TauCeti.IsIndecomposableModule.isNilpotent_o
 
 ## Implementation notes
 
-For an endomorphism `f`, the lengths of the images of the powers `fⁿ` decrease, so one of them,
-`g = fⁿ⁺¹`, has image `I` as long as the image of `g ≫ g`. Writing `g = p ≫ i` with `p : X ⟶ I`
-epic and `i : I ⟶ X` monic, the endomorphism `i ≫ p` of `I` has image as long as `I`, so it is an
-isomorphism `θ`, and `p ≫ θ⁻¹ ≫ i` is an idempotent of `X`. For indecomposable `X` it is `0`,
-making `g` zero, or the identity, making `g` invertible. Comparing lengths of images avoids the
-lattices of subobjects, and reaches the stabilisation of Krause's bi-chain argument directly.
+For an endomorphism `f`, the lengths of the images of the powers `fⁿ` decrease, so they stabilise
+(`CategoryTheory.End.exists_length_image_pow_eq`), and some power `g = fⁿ⁺¹` has image `I` as long
+as the image of `g ≫ g`. Writing `g = p ≫ i` with `p : X ⟶ I` epic and `i : I ⟶ X` monic, the
+endomorphism `i ≫ p` of `I` is then an isomorphism
+(`CategoryTheory.isIso_image_ι_comp_comp_factorThruImage`). If `I` is zero, so is `g`. Otherwise
+`i` is an isomorphism, as `X` is indecomposable (`TauCeti.isIso_of_isIso_comp`), hence so are `p`
+and `g`. Comparing lengths of images avoids the lattices of subobjects, and reaches the
+stabilisation of Krause's bi-chain argument directly.
 
 Atiyah's theorem is proved by induction on the length: an object that is neither zero nor
 indecomposable is a biproduct `Y ⊞ Z` of two nonzero summands, of smaller length by `length_biprod`.
-The decompositions are carried as families of morphisms `a j : X ⟶ W j` and `b j : W j ⟶ X` with
-`b j ≫ a j = 𝟙`, `b j ≫ a k = 0` for `j ≠ k` and `∑ j, a j ≫ b j = 𝟙 X`, which combine along a
-splitting by reindexing over a sum type; the biproduct is formed once at the end.
+Decompositions `Y ≅ ⨁ W` and `Z ≅ ⨁ W'` combine into `Y ⊞ Z ≅ ⨁ Sum.elim W W'`
+(`TauCeti.biproductSumIso`), reindexed along `finSumFinEquiv`.
 
 ## References
 
@@ -64,60 +64,6 @@ open CategoryTheory CategoryTheory.Limits
 
 universe v u
 
-namespace TauCeti
-
-section HasImages
-
-variable {C : Type u} [Category.{v} C] {X : C}
-
-/-- The image of `f ≫ g` is at most as long as the image of `g`. -/
-theorem length_image_comp_le {Y Z : C} (f : X ⟶ Y) (g : Y ⟶ Z) [HasImage g] [HasImage (f ≫ g)] :
-    length (image (f ≫ g)) ≤ length (image g) :=
-  length_le_of_mono (image.preComp f g)
-
-variable [HasImages C]
-
-/-- The lengths of the images of the powers of an endomorphism decrease. -/
-theorem length_image_pow_asHom_antitone (f : End X) :
-    Antitone fun n : ℕ ↦ length (image (f ^ n).asHom) :=
-  antitone_nat_of_succ_le fun n ↦ by
-    rw [pow_succ, End.mul_asHom]
-    exact length_image_comp_le _ _
-
-/-- The lengths of the images of the powers of an endomorphism stabilise: some positive power `g`
-of it has image as long as the image of `g ≫ g`. -/
-theorem exists_length_image_pow_comp_eq (f : End X) :
-    ∃ n : ℕ, length (image ((f ^ (n + 1)).asHom ≫ (f ^ (n + 1)).asHom)) =
-      length (image (f ^ (n + 1)).asHom) := by
-  let n := Function.argmin fun m : ℕ ↦ length (image (f ^ (m + 1)).asHom)
-  refine ⟨n, le_antisymm ?_ ?_⟩
-  · rw [← End.mul_asHom, ← pow_add]
-    exact length_image_pow_asHom_antitone f (by omega)
-  · rw [← End.mul_asHom, ← pow_add, show n + 1 + (n + 1) = (2 * n + 1) + 1 by omega]
-    exact Function.argmin_le (fun m : ℕ ↦ length (image (f ^ (m + 1)).asHom)) _
-
-end HasImages
-
-variable {C : Type u} [Category.{v} C] [Abelian C] {X : C}
-
-/-- **The stable image of an endomorphism.** If the image of `g ≫ g` is as long as the image of
-`g`, and the image of `g` has finite length, then `g` restricts to an automorphism of its image:
-the endomorphism `image.ι g ≫ factorThruImage g` of `image g` is an isomorphism. -/
-theorem isIso_image_ι_comp_factorThruImage {g : X ⟶ X} (hI : length (image g) ≠ ⊤)
-    (hg : length (image (g ≫ g)) = length (image g)) :
-    IsIso (image.ι g ≫ factorThruImage g) := by
-  set θ := image.ι g ≫ factorThruImage g
-  -- `g ≫ g` factors as `factorThruImage g ≫ θ ≫ image.ι g`, so its image is that of `θ`.
-  have hV : length (image (g ≫ g)) = length (image θ) :=
-    length_image_eq_of_fac (e := factorThruImage g ≫ factorThruImage θ)
-      (m := image.ι θ ≫ image.ι g) (by simp [θ])
-  have hlen : length (image θ) = length (image g) := hV.symm.trans hg
-  have := mono_of_length_image_eq θ hlen hI
-  have := epi_of_length_image_eq θ hlen hI
-  exact isIso_of_mono_of_epi θ
-
-end TauCeti
-
 namespace CategoryTheory.Indecomposable
 
 open TauCeti
@@ -128,31 +74,26 @@ variable {C : Type u} [Category.{v} C] [Abelian C] {X : C}
 abelian category is nilpotent or invertible. -/
 theorem isNilpotent_or_isUnit (hX : Indecomposable X) (hfin : length X ≠ ⊤) (f : End X) :
     IsNilpotent f ∨ IsUnit f := by
-  obtain ⟨n, hn⟩ := exists_length_image_pow_comp_eq f
+  obtain ⟨n, hn⟩ := f.exists_length_image_pow_eq
   set g := f ^ (n + 1) with hg
-  have := isIso_image_ι_comp_factorThruImage
-    (ne_top_of_le_ne_top hfin (length_image_le_right g.asHom)) hn
-  set p := factorThruImage g.asHom
-  set i := image.ι g.asHom
-  have hθ : i ≫ p ≫ inv (i ≫ p) = 𝟙 _ := by rw [← Category.assoc, IsIso.hom_inv_id]
-  -- The idempotent `p ≫ θ⁻¹ ≫ i` of `X` projecting onto the image of `g`, where `θ = i ≫ p`.
-  have hee : (p ≫ inv (i ≫ p) ≫ i) ≫ p ≫ inv (i ≫ p) ≫ i = p ≫ inv (i ≫ p) ≫ i := by
-    simp only [Category.assoc, reassoc_of% hθ]
-  rcases idempotent_eq_zero_or_id_of_indecomposable hX hee with h0 | h1
-  · -- `e = 0` forces `i = 0`, hence `g = 0`.
-    refine Or.inl ⟨n + 1, End.ext ?_⟩
-    have hi : i = 0 := by
-      rw [← cancel_epi (inv (i ≫ p)), comp_zero, ← cancel_epi p, comp_zero, h0]
-    rw [← hg, End.zero_asHom, ← image.fac g.asHom]
-    exact (congrArg (p ≫ ·) hi).trans comp_zero
-  · -- `e = 𝟙` splits both `p` and `i`, hence `g = p ≫ i` is invertible.
-    refine Or.inr ((isUnit_pow_iff n.succ_ne_zero).mp ((isUnit_iff_isIso g).mpr ?_))
-    have : IsSplitMono p := .mk' ⟨inv (i ≫ p) ≫ i, h1⟩
-    have : IsSplitEpi i := .mk' ⟨p ≫ inv (i ≫ p), by rw [Category.assoc, h1]⟩
-    have := isIso_of_mono_of_epi p
-    have := isIso_of_mono_of_epi i
+  by_cases hI : IsZero (image g.asHom)
+  · exact Or.inl ⟨n + 1, End.ext (eq_zero_of_length_image_eq_zero _ (length_eq_zero_iff.mpr hI))⟩
+  -- The image of `g ≫ g = f ^ (2 * n + 2)` is as long as the image of `g`.
+  have hgg : length (image (g.asHom ≫ 𝟙 X ≫ g.asHom)) = length (image g.asHom) := by
+    rw [Category.id_comp, ← End.mul_asHom, hg, ← pow_add, hn (n + 1 + (n + 1)) (by omega),
+      hn (n + 1) le_self_add]
+  -- So `g` restricts to an automorphism `θ = i ≫ p` of its image, where `g = p ≫ i`.
+  have hθ := isIso_image_ι_comp_comp_factorThruImage
+    (hgg ▸ ne_top_of_le_ne_top hfin (length_image_le_right _)) hgg.ge hgg.ge
+  rw [Category.id_comp] at hθ
+  -- As `X` is indecomposable and the image nonzero, `i` is invertible, hence so are `p` and `g`.
+  have := isIso_of_isIso_comp (fun h0 ↦ hI ((IsZero.iff_id_eq_zero _).mpr h0))
+    (fun _ he ↦ idempotent_eq_zero_or_id_of_indecomposable hX he) _ _ hθ
+  have := IsIso.of_isIso_comp_left (image.ι g.asHom) (factorThruImage g.asHom)
+  have : IsIso g.asHom := by
     rw [← image.fac g.asHom]
     infer_instance
+  exact Or.inr ((isUnit_pow_iff n.succ_ne_zero).mp ((isUnit_iff_isIso g).mpr this))
 
 /-- **An indecomposable object of finite length has a local endomorphism ring**, by Fitting's
 lemma. -/
@@ -170,109 +111,51 @@ variable {C : Type u} [Category.{v} C] [Abelian C]
 
 attribute [local instance] Abelian.hasFiniteBiproducts
 
-/-- Families of orthogonal retractions of `Y` and of `Z` whose idempotents sum to the identity
-combine, through the retractions of `Y ⊞ Z`, into such a family of `X ≅ Y ⊞ Z` indexed by the sum
-type. -/
-private theorem exists_orthogonal_retractions_of_iso_biprod {X Y Z : C} (φ : X ≅ Y ⊞ Z)
-    {ι κ : Type} [Fintype ι] [Fintype κ] {W : ι → C} {W' : κ → C} {a : ∀ j, Y ⟶ W j}
-    {b : ∀ j, W j ⟶ Y} {a' : ∀ k, Z ⟶ W' k} {b' : ∀ k, W' k ⟶ Z}
-    (hba : ∀ j, b j ≫ a j = 𝟙 _) (hba0 : ∀ j k, j ≠ k → b j ≫ a k = 0)
-    (hab : ∑ j, a j ≫ b j = 𝟙 Y) (hba' : ∀ k, b' k ≫ a' k = 𝟙 _)
-    (hba0' : ∀ j k, j ≠ k → b' j ≫ a' k = 0) (hab' : ∑ k, a' k ≫ b' k = 𝟙 Z) :
-    ∃ (a'' : ∀ j, X ⟶ Sum.elim W W' j) (b'' : ∀ j, Sum.elim W W' j ⟶ X),
-      (∀ j, b'' j ≫ a'' j = 𝟙 _) ∧ (∀ j k, j ≠ k → b'' j ≫ a'' k = 0) ∧
-        ∑ j, a'' j ≫ b'' j = 𝟙 X := by
-  let r : X ⟶ Y := φ.hom ≫ biprod.fst
-  let i : Y ⟶ X := biprod.inl ≫ φ.inv
-  let r' : X ⟶ Z := φ.hom ≫ biprod.snd
-  let i' : Z ⟶ X := biprod.inr ≫ φ.inv
-  have hir : i ≫ r = 𝟙 Y := by simp [i, r]
-  have hir' : i' ≫ r' = 𝟙 Z := by simp [i', r']
-  have hir'0 : i ≫ r' = 0 := by simp [i, r']
-  have hi'r0 : i' ≫ r = 0 := by simp [i', r]
-  have hri : r ≫ i + r' ≫ i' = 𝟙 X := calc
-    r ≫ i + r' ≫ i' = φ.hom ≫ (biprod.fst ≫ biprod.inl + biprod.snd ≫ biprod.inr) ≫ φ.inv := by
-      simp only [r, i, r', i', Preadditive.comp_add, Preadditive.add_comp, Category.assoc]
-    _ = 𝟙 X := by rw [biprod.total, Category.id_comp, Iso.hom_inv_id]
-  refine ⟨Sum.rec (fun j ↦ r ≫ a j) (fun k ↦ r' ≫ a' k),
-    Sum.rec (fun j ↦ b j ≫ i) (fun k ↦ b' k ≫ i'),
-    Sum.rec (fun j ↦ by simp [reassoc_of% hir, hba]) (fun k ↦ by simp [reassoc_of% hir', hba']),
-    ?_, ?_⟩
-  · -- The zero morphisms produced by `simp` live between `Sum.elim W W'` at `inl` or `inr` and
-    -- the corresponding `W` or `W'`, equal only up to unfolding `Sum.elim`, hence the `rfl`.
-    rintro (j | k) (j' | k') hne
-    · simp [reassoc_of% hir, hba0 j j' (fun h ↦ hne (congrArg _ h))]; rfl
-    · simp [reassoc_of% hir'0]; rfl
-    · simp [reassoc_of% hi'r0]; rfl
-    · simp [reassoc_of% hir', hba0' k k' (fun h ↦ hne (congrArg _ h))]; rfl
-  · rw [Fintype.sum_sum_type]
-    have h1 : ∑ j, r ≫ a j ≫ b j ≫ i = r ≫ (∑ j, a j ≫ b j) ≫ i := by
-      simp [Preadditive.sum_comp, Preadditive.comp_sum]
-    have h2 : ∑ k, r' ≫ a' k ≫ b' k ≫ i' = r' ≫ (∑ k, a' k ≫ b' k) ≫ i' := by
-      simp [Preadditive.sum_comp, Preadditive.comp_sum]
-    simpa only [Sum.elim_inl, Sum.elim_inr, Category.assoc, h1, h2, hab, hab', Category.id_comp]
-      using hri
-
-/-- Atiyah's decomposition, by induction on the length, as a family of orthogonal retractions
-`b j ≫ a j = 𝟙` onto objects with local endomorphism rings whose idempotents sum to `𝟙 X`. -/
-private theorem exists_orthogonal_retractions (n : ℕ) :
-    ∀ X : C, length X = n →
-      ∃ (ι : Type) (_ : Fintype ι) (W : ι → C) (a : ∀ j, X ⟶ W j) (b : ∀ j, W j ⟶ X),
-        (∀ j, IsLocalRing (End (W j))) ∧ (∀ j, length (W j) ≤ n) ∧ (∀ j, b j ≫ a j = 𝟙 _) ∧
-          (∀ j k, j ≠ k → b j ≫ a k = 0) ∧ ∑ j, a j ≫ b j = 𝟙 X := by
+/-- Atiyah's theorem for an object of length `n`, by strong induction on `n`. -/
+private theorem exists_iso_biproduct_of_length_eq (n : ℕ) :
+    ∀ X : C, length X = n → ∃ (r : ℕ) (P : Fin r → C), (∀ i, IsLocalRing (End (P i))) ∧
+      (∀ i, length (P i) ≤ n) ∧ Nonempty (X ≅ ⨁ P) := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
   intro X hn
   by_cases hX0 : IsZero X
-  · exact ⟨PEmpty, inferInstance, PEmpty.elim, fun j ↦ j.elim, fun j ↦ j.elim, fun j ↦ j.elim,
-      fun j ↦ j.elim, fun j ↦ j.elim, fun j ↦ j.elim, by simp [hX0.eq_of_src (𝟙 X) 0]⟩
+  · exact ⟨0, Fin.elim0, fun i ↦ i.elim0, fun i ↦ i.elim0,
+      ⟨hX0.iso (isZero_biproduct_of_isEmpty _)⟩⟩
   by_cases hXi : Indecomposable X
-  · exact ⟨PUnit, inferInstance, fun _ ↦ X, fun _ ↦ 𝟙 X, fun _ ↦ 𝟙 X,
-      fun _ ↦ hXi.isLocalRing_end (by simp [hn]), fun _ ↦ hn.le, fun _ ↦ Category.id_comp _,
-      fun j k hjk ↦ absurd (Subsingleton.elim j k) hjk, by simp⟩
+  · exact ⟨1, fun _ ↦ X, fun _ ↦ hXi.isLocalRing_end (by simp [hn]), fun _ ↦ hn.le,
+      ⟨(biproductUniqueIso fun _ : Fin 1 ↦ X).symm⟩⟩
   -- Split `X` as `Y ⊞ Z` with both summands nonzero, so of smaller lengths adding up to `n`.
   obtain ⟨Y, Z, φ, hY, hZ⟩ : ∃ (Y Z : C) (_ : X ≅ Y ⊞ Z), ¬ IsZero Y ∧ ¬ IsZero Z := by
     by_contra! h
     exact hXi ⟨hX0, fun Y Z φ ↦ or_iff_not_imp_left.mpr (h Y Z φ)⟩
   have hlen : length X = length Y + length Z := by rw [φ.length_eq, length_biprod]
-  have hfin : length X ≠ ⊤ := by simp [hn]
-  obtain ⟨p, hp⟩ := ENat.ne_top_iff_exists.mp
-    (show length Y ≠ ⊤ from fun h ↦ hfin (by simp [hlen, h]))
-  obtain ⟨q, hq⟩ := ENat.ne_top_iff_exists.mp
-    (show length Z ≠ ⊤ from fun h ↦ hfin (by simp [hlen, h]))
+  have hfin : length Y + length Z ≠ ⊤ := hlen ▸ hn ▸ ENat.natCast_ne_top n
+  rw [Ne, ENat.add_eq_top, not_or] at hfin
+  obtain ⟨p, hp⟩ := ENat.ne_top_iff_exists.mp hfin.1
+  obtain ⟨q, hq⟩ := ENat.ne_top_iff_exists.mp hfin.2
   have hp0 : p ≠ 0 := fun h ↦ hY (length_eq_zero_iff.mp (by simp [← hp, h]))
   have hq0 : q ≠ 0 := fun h ↦ hZ (length_eq_zero_iff.mp (by simp [← hq, h]))
   have hpq : p + q = n := by
     rw [hn, ← hp, ← hq] at hlen
     exact_mod_cast hlen.symm
-  obtain ⟨ι, _, W, a, b, hW, hWlen, hba, hba0, hab⟩ := ih p (by omega) Y hp.symm
-  obtain ⟨κ, _, W', a', b', hW', hWlen', hba', hba0', hab'⟩ := ih q (by omega) Z hq.symm
-  obtain ⟨a'', b'', hba'', hba0'', hab''⟩ :=
-    exists_orthogonal_retractions_of_iso_biprod φ hba hba0 hab hba' hba0' hab'
-  exact ⟨ι ⊕ κ, inferInstance, Sum.elim W W', a'', b'', Sum.rec hW hW',
-    Sum.rec (fun j ↦ (hWlen j).trans (Nat.cast_le.mpr (by omega)))
-      (fun k ↦ (hWlen' k).trans (Nat.cast_le.mpr (by omega))), hba'', hba0'', hab''⟩
+  obtain ⟨r, W, hW, hWlen, ⟨eY⟩⟩ := ih p (by omega) Y hp.symm
+  obtain ⟨s, W', hW', hWlen', ⟨eZ⟩⟩ := ih q (by omega) Z hq.symm
+  have hloc : ∀ j, IsLocalRing (End (Sum.elim W W' j)) := Sum.rec hW hW'
+  have hle : ∀ j, length (Sum.elim W W' j) ≤ n := Sum.rec
+    (fun j ↦ (hWlen j).trans (Nat.cast_le.mpr (by omega)))
+    (fun k ↦ (hWlen' k).trans (Nat.cast_le.mpr (by omega)))
+  exact ⟨r + s, fun i ↦ Sum.elim W W' (finSumFinEquiv.symm i), fun i ↦ hloc _, fun i ↦ hle _,
+    ⟨φ ≪≫ biprod.mapIso eY eZ ≪≫ (biproductSumIso W W').symm ≪≫
+      biproduct.whiskerEquiv finSumFinEquiv fun j ↦ eqToIso (by simp)⟩⟩
 
 /-- **Atiyah's theorem.** An object of finite length in an abelian category is a finite
 biproduct of objects with local endomorphism rings, each of length at most that of the object. -/
 theorem exists_iso_biproduct_of_length_ne_top {X : C} (hX : length X ≠ ⊤) :
     ∃ (n : ℕ) (P : Fin n → C), (∀ i, IsLocalRing (End (P i))) ∧
       (∀ i, length (P i) ≤ length X) ∧ Nonempty (X ≅ ⨁ P) := by
-  classical
   obtain ⟨m, hm⟩ := ENat.ne_top_iff_exists.mp hX
-  obtain ⟨ι, _, W, a, b, hW, hWlen, hba, hba0, hab⟩ := exists_orthogonal_retractions m X hm.symm
-  let σ := (Fintype.equivFin ι).symm
-  refine ⟨Fintype.card ι, fun j ↦ W (σ j), fun j ↦ hW (σ j), fun j ↦ hm ▸ hWlen (σ j),
-    ⟨biproduct.lift fun j ↦ a (σ j), biproduct.desc fun j ↦ b (σ j), ?_, ?_⟩⟩
-  · rw [biproduct.lift_desc]
-    exact (σ.sum_comp fun j ↦ a j ≫ b j).trans hab
-  · ext j k
-    simp only [Category.assoc, biproduct.ι_desc_assoc, biproduct.lift_π, Category.id_comp,
-      biproduct.ι_π]
-    split_ifs with h
-    · subst h
-      simp [hba]
-    · exact hba0 _ _ (σ.injective.ne h)
+  obtain ⟨r, P, hP, hPlen, hφ⟩ := exists_iso_biproduct_of_length_eq m X hm.symm
+  exact ⟨r, P, hP, fun i ↦ hm ▸ hPlen i, hφ⟩
 
 /-- **The endomorphism ring of an object of finite length is semiperfect**, by Atiyah's theorem
 (`TauCeti.exists_iso_biproduct_of_length_ne_top`). -/
