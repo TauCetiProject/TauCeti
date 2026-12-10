@@ -48,12 +48,6 @@ induced by a monoid homomorphism `F` restricts along `mapDomain φ` to `lift` of
 * `MonoidAlgebra.mapDomain_commute`: over a commutative coefficient semiring, the image of
   `mapDomain f` is central when the values of `f` are, with additive form
   `AddMonoidAlgebra.mapDomain_commute`.
-* `MonoidAlgebra.mapDomain_commute_mapDomain`: over a commutative coefficient semiring, the images
-  of `mapDomain f` and `mapDomain g` commute when the values of `f` and `g` do, with additive form
-  `AddMonoidAlgebra.mapDomain_commute_mapDomain`.
-* `MonoidAlgebra.coeff_noncommProd_mapDomain_mulSingle`: the coefficient of a commuting product of
-  pushforwards along `Pi.mulSingle` over a finite set `s` is the product of the coordinate
-  coefficients when the coordinates outside `s` are `1`, and `0` otherwise.
 * `MonoidHom.singleSMulLinearMap`: for `ι : M →* N` and `n` commuting with the image of `ι`, the
   action of `single n 1` on an `R[N]`-module on which `R[M]` acts through `mapDomain ι`, as an
   `R[M]`-linear endomorphism.
@@ -175,21 +169,6 @@ theorem mapDomain_commute [Mul N] {f : M → N} (hf : ∀ m n, Commute (f m) n)
   | add x z hx hz => rw [mapDomain_add]; exact hx.add_left hz
   | single m s => rw [mapDomain_single]; exact single_commute (hf m) (Commute.all s) y
 
-/-- Over a commutative coefficient semiring, the images of `mapDomain f` and `mapDomain g`
-commute when every value of `f` commutes with every value of `g`. -/
-@[to_additive (dont_translate := S) mapDomain_commute_mapDomain
-/-- Over a commutative coefficient semiring, the images of `mapDomain f` and `mapDomain g`
-commute when every value of `f` additively commutes with every value of `g`. -/]
-theorem mapDomain_commute_mapDomain [Mul N] {M' : Type*} {f : M → N} {g : M' → N}
-    (hfg : ∀ m m', Commute (f m) (g m')) (x : MonoidAlgebra S M) (y : MonoidAlgebra S M') :
-    Commute (mapDomain f x) (mapDomain g y) := by
-  induction y using induction_linear with
-  | zero => rw [mapDomain_zero]; exact Commute.zero_right _
-  | add y z hy hz => rw [mapDomain_add]; exact hy.add_right hz
-  | single m s =>
-    rw [mapDomain_single]
-    exact mapDomain_commute_single (fun _ ↦ hfg _ m) (fun _ ↦ Commute.all _ _) x
-
 end Commute
 
 section SingleSMul
@@ -280,72 +259,6 @@ theorem coeff_mul_mapDomainRingEquiv_inv_one (x : MonoidAlgebra R G) :
   simp [coeff_mul_apply_left, Finsupp.sum]
 
 end Group
-
-section PiMulSingle
-
-variable {S ι : Type*} [CommSemiring S] [DecidableEq ι] {G : ι → Type*} [∀ i, Group (G i)]
-
-/-- If `z` is supported where the `a`-th coordinate is `1`, the coefficient of
-`mapDomain (Pi.mulSingle a) y * z` at `g` is `y (g a)` times the coefficient of `z` at `g` with its
-`a`-th coordinate replaced by `1`. -/
-theorem coeff_mapDomain_mulSingle_mul (a : ι) (y : MonoidAlgebra R (G a))
-    (z : MonoidAlgebra R (∀ i, G i)) (hz : ∀ g, z.coeff g ≠ 0 → g a = 1) (g : ∀ i, G i) :
-    (mapDomain (Pi.mulSingle a) y * z).coeff g =
-      y.coeff (g a) * z.coeff (Function.update g a 1) := by
-  classical
-  rw [coeff_mul_apply_left, mapDomain, coeff_ofCoeff,
-    Finsupp.sum_mapDomain_index (by simp) (by simp [add_mul])]
-  rw [Finsupp.sum, Finset.sum_eq_single (g a)]
-  · congr 2
-    ext j
-    rcases eq_or_ne j a with rfl | hj
-    · simp
-    · simp [hj]
-  · intro h _ hh
-    have : z.coeff ((Pi.mulSingle a h)⁻¹ * g) = 0 := by
-      by_contra hne
-      have := hz _ hne
-      simp only [Pi.mul_apply, Pi.inv_apply, Pi.mulSingle_eq_same] at this
-      exact hh (inv_mul_eq_one.mp this)
-    simp [this]
-  · intro hg
-    simp [Finsupp.notMem_support_iff.mp hg]
-
-open scoped Classical in
-/-- The coefficient of a commuting product of pushforwards along `Pi.mulSingle` over a finite set
-`s` is the product of the coordinate coefficients, when all coordinates outside `s` are `1`. -/
-theorem coeff_noncommProd_mapDomain_mulSingle (s : Finset ι) (x : ∀ i, MonoidAlgebra S (G i))
-    (h : (s : Set ι).Pairwise (Function.onFun Commute fun i ↦ mapDomain (Pi.mulSingle i) (x i)))
-    (g : ∀ i, G i) :
-    (s.noncommProd (fun i ↦ mapDomain (Pi.mulSingle i) (x i)) h).coeff g =
-      if ∀ j ∉ s, g j = 1 then ∏ i ∈ s, (x i).coeff (g i) else 0 := by
-  induction s using Finset.induction_on generalizing g with
-  | empty =>
-    rw [Finset.noncommProd_empty, one_def, coeff_single, Finsupp.single_apply]
-    by_cases hg : ∀ j, g j = 1
-    · simp [show (1 : ∀ i, G i) = g from funext fun j ↦ (hg j).symm, hg]
-    · simp [show (1 : ∀ i, G i) ≠ g from fun e ↦ hg fun j ↦ by rw [← e]; rfl, hg]
-  | insert a s ha ih =>
-    -- The product over `s` is supported on tuples whose `a`-th coordinate is `1`.
-    have hsupp (g' : ∀ i, G i) (hg' : (s.noncommProd _ (h.mono (by simp))).coeff g' ≠ 0) :
-        g' a = 1 := by
-      rw [ih] at hg'
-      exact by_contra fun hne ↦ hg' (ite_eq_right_of_eq_false _ _ (eq_false fun hc ↦ hne (hc a ha)))
-    rw [Finset.noncommProd_insert_of_notMem _ _ _ _ ha,
-      coeff_mapDomain_mulSingle_mul a (x a) _ hsupp, ih, Finset.prod_insert ha]
-    have hs : ∏ i ∈ s, (x i).coeff (Function.update g a 1 i) = ∏ i ∈ s, (x i).coeff (g i) :=
-      Finset.prod_congr rfl fun i hi ↦ by rw [Function.update_of_ne (ne_of_mem_of_not_mem hi ha)]
-    have hiff : (∀ j ∉ s, Function.update g a 1 j = 1) ↔ ∀ j ∉ insert a s, g j = 1 := by
-      refine ⟨fun h' j hj ↦ ?_, fun h' j hj ↦ ?_⟩
-      · have hja : j ≠ a := fun e ↦ hj (e ▸ Finset.mem_insert_self _ _)
-        simpa [Function.update_of_ne hja] using h' j fun hs' ↦ hj (Finset.mem_insert_of_mem hs')
-      · rcases eq_or_ne j a with rfl | hja
-        · simp
-        · rw [Function.update_of_ne hja]
-          exact h' j (by simp [hja, hj])
-    simp only [hiff, hs, mul_ite, mul_zero]
-
-end PiMulSingle
 
 end MonoidAlgebra
 

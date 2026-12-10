@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.MonoidAlgebra.MapDomain
+public import TauCeti.Algebra.MonoidAlgebra.PiTensor
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.HyperplaneSubgroup
 public import TauCeti.RepresentationTheory.GroupAlgebra.CharIdempotent
 
@@ -20,14 +20,15 @@ hyperplane sums kills `e_1` as soon as the augmentation of one factor vanishes.
 ## Main definitions
 
 * `TauCeti.hyperplaneSum ψ l`: the sum `∑_s ψ(det s)⁻¹ s` of `O[GL_r(K)]` over that subgroup.
-* `TauCeti.piHyperplaneSum ψ l`: the product of those of `(ψ i, l i)` in `O[∏_i GL_r(K i)]`.
-  Its coefficient at a tuple is the product of the coordinate coefficients
-  (`TauCeti.piHyperplaneSum_coeff`).
+* `TauCeti.piHyperplaneSum ψ l`: the external tensor product `MonoidAlgebra.piTensor` of those
+  of `(ψ i, l i)` in `O[∏_i GL_r(K i)]`; its coefficients are given by
+  `MonoidAlgebra.coeff_piTensor`.
 
 ## Main results
 
 * `TauCeti.augmentation_hyperplaneSum_eq_zero`: over a domain `O`, the augmentation vanishes for a
-  unimodular row and a nontrivial character; the product's augmentation is the product.
+  unimodular row and a nontrivial character; by `MonoidAlgebra.augmentation_piTensor` the
+  augmentation of `piHyperplaneSum ψ l` is the product of the factors' augmentations.
 * `TauCeti.piHyperplaneSum_mul_charIdempotent_one_eq_zero` (`..._of_ne_zero` over fields): the
   product kills `e_1` once one row is unimodular (nonzero) with a nontrivial character.
 
@@ -104,73 +105,35 @@ theorem augmentation_hyperplaneSum_eq_zero_of_ne_zero {K : Type*} [Field K] [Fin
 
 end OnePlace
 
-variable {ι O r : Type*} [Fintype ι] [DecidableEq ι] [CommRing O] [Fintype r] [DecidableEq r]
+variable {ι O r : Type*} [Fintype ι] [CommRing O] [Fintype r] [DecidableEq r]
   {K : ι → Type*} [∀ i, Fintype (K i)] [∀ i, DecidableEq (K i)]
 
-omit [Fintype ι] in
-/-- The pushed-forward hyperplane sums at distinct places commute. -/
-theorem pairwise_commute_mapDomain_hyperplaneSum [∀ i, CommRing (K i)]
-    (ψ : ∀ i, (K i)ˣ →* Oˣ) (l : ∀ i, r → K i) :
-    Pairwise (Function.onFun Commute fun i ↦ mapDomainRingHom O
-      (MonoidHom.mulSingle (fun i ↦ GL r (K i)) i) (hyperplaneSum (ψ i) (l i))) := by
-  intro i j hij
-  simpa [Function.onFun] using mapDomain_commute_mapDomain
-    (Pi.mulSingle_commute (f := fun i ↦ GL r (K i)) hij)
-    (hyperplaneSum (ψ i) (l i)) (hyperplaneSum (ψ j) (l j))
-
-/-- The product over `i` of the hyperplane sums of `(ψ i, l i)`, pushed to `O[∏_i GL_r(K i)]`
-along `Pi.mulSingle`, where they commute. -/
+/-- The external tensor product over `i` of the hyperplane sums of `(ψ i, l i)`, an element of
+`O[∏_i GL_r(K i)]`. -/
 noncomputable def piHyperplaneSum [∀ i, CommRing (K i)] (ψ : ∀ i, (K i)ˣ →* Oˣ)
     (l : ∀ i, r → K i) : MonoidAlgebra O (∀ i, GL r (K i)) :=
-  Finset.univ.noncommProd (fun i ↦ mapDomainRingHom O
-      (MonoidHom.mulSingle (fun i ↦ GL r (K i)) i) (hyperplaneSum (ψ i) (l i)))
-    ((pairwise_commute_mapDomain_hyperplaneSum ψ l).set_pairwise _)
+  piTensor fun i ↦ hyperplaneSum (ψ i) (l i)
 
-/-- `piHyperplaneSum ψ l` is the product of the pushed-forward hyperplane sums. -/
+/-- `piHyperplaneSum ψ l` is the external tensor product of the hyperplane sums. -/
 theorem piHyperplaneSum_def [∀ i, CommRing (K i)] (ψ : ∀ i, (K i)ˣ →* Oˣ) (l : ∀ i, r → K i) :
-    piHyperplaneSum ψ l = Finset.univ.noncommProd _
-      ((pairwise_commute_mapDomain_hyperplaneSum ψ l).set_pairwise _) :=
+    piHyperplaneSum ψ l = piTensor fun i ↦ hyperplaneSum (ψ i) (l i) :=
   (rfl)
-
-/-- The coefficient of `piHyperplaneSum ψ l` at a tuple of matrices is the product of the
-coefficients of the factors. -/
-@[simp]
-theorem piHyperplaneSum_coeff [∀ i, CommRing (K i)] (ψ : ∀ i, (K i)ˣ →* Oˣ) (l : ∀ i, r → K i)
-    (g : ∀ i, GL r (K i)) :
-    (piHyperplaneSum ψ l).coeff g = ∏ i, (hyperplaneSum (ψ i) (l i)).coeff (g i) := by
-  have := MonoidAlgebra.coeff_noncommProd_mapDomain_mulSingle Finset.univ
-    (fun i ↦ hyperplaneSum (ψ i) (l i))
-    ((pairwise_commute_mapDomain_hyperplaneSum ψ l).set_pairwise _) g
-  simp only [Finset.mem_univ, not_true_eq_false, IsEmpty.forall_iff, implies_true,
-    ite_true] at this
-  exact this
-
-/-- The augmentation of `piHyperplaneSum ψ l` is the product of the factors' augmentations. -/
-@[simp]
-theorem augmentation_piHyperplaneSum [∀ i, CommRing (K i)] (ψ : ∀ i, (K i)ˣ →* Oˣ)
-    (l : ∀ i, r → K i) :
-    augmentation O _ (piHyperplaneSum ψ l) =
-      ∏ i, augmentation O (GL r (K i)) (hyperplaneSum (ψ i) (l i)) := by
-  rw [piHyperplaneSum, Finset.map_noncommProd, Finset.noncommProd_eq_prod]
-  exact Finset.prod_congr rfl fun i _ ↦
-    RingHom.congr_fun
-      (augmentation_comp_mapDomainRingHom O (MonoidHom.mulSingle (fun i ↦ GL r (K i)) i)) _
 
 /-- **Hyperplane sums kill the averaging idempotent.** If `l i` is unimodular and `ψ i` is
 nontrivial, then `piHyperplaneSum ψ l` kills the averaging idempotent `e_1` of `∏_j GL_r(K j)`. -/
-theorem piHyperplaneSum_mul_charIdempotent_one_eq_zero [IsDomain O] [∀ i, CommRing (K i)]
-    (ψ : ∀ i, (K i)ˣ →* Oˣ) (l : ∀ i, r → K i) {i : ι}
+theorem piHyperplaneSum_mul_charIdempotent_one_eq_zero [DecidableEq ι] [IsDomain O]
+    [∀ i, CommRing (K i)] (ψ : ∀ i, (K i)ˣ →* Oˣ) (l : ∀ i, r → K i) {i : ι}
     (hl : ∃ w : r → K i, l i ⬝ᵥ w = 1) (hψ : ψ i ≠ 1) :
     piHyperplaneSum ψ l * charIdempotent (1 : (∀ j, GL r (K j)) →* Oˣ) = 0 := by
-  rw [mul_charIdempotent_one, augmentation_piHyperplaneSum,
+  rw [piHyperplaneSum, mul_charIdempotent_one, augmentation_piTensor,
     Finset.prod_eq_zero (Finset.mem_univ i) (augmentation_hyperplaneSum_eq_zero hl hψ), zero_smul]
 
 /-- **Hyperplane sums kill `e_1`, over fields**, once some `l i ≠ 0` has `ψ i ≠ 1`. -/
-theorem piHyperplaneSum_mul_charIdempotent_one_eq_zero_of_ne_zero [IsDomain O]
+theorem piHyperplaneSum_mul_charIdempotent_one_eq_zero_of_ne_zero [DecidableEq ι] [IsDomain O]
     [∀ i, Field (K i)] (ψ : ∀ i, (K i)ˣ →* Oˣ) (l : ∀ i, r → K i) {i : ι} (hl : l i ≠ 0)
     (hψ : ψ i ≠ 1) :
     piHyperplaneSum ψ l * charIdempotent (1 : (∀ j, GL r (K j)) →* Oˣ) = 0 := by
-  rw [mul_charIdempotent_one, augmentation_piHyperplaneSum, Finset.prod_eq_zero
+  rw [piHyperplaneSum, mul_charIdempotent_one, augmentation_piTensor, Finset.prod_eq_zero
     (Finset.mem_univ i) (augmentation_hyperplaneSum_eq_zero_of_ne_zero hl hψ), zero_smul]
 
 end TauCeti
