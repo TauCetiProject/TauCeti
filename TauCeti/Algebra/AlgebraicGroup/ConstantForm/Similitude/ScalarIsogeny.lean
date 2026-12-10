@@ -170,16 +170,15 @@ theorem mem_ker_scalarMulPoints_iff
     (p : Aˣ × ConstantForm.pointsSubgroup (C.map (algebraMap R A))) :
     p ∈ (scalarMulPoints R n C A).ker ↔
       p.1 ^ 2 = 1 ∧ (p.2 : GL (Fin n) A) = Matrix.GeneralLinearGroup.scalar (Fin n) p.1 := by
-  rw [MonoidHom.mem_ker, Subtype.ext_iff, Prod.ext_iff, coe_scalarMulPoints_fst,
-    ← multiplierPoints_apply, multiplierPoints_scalarMulPoints]
-  simp only [OneMemClass.coe_one, Prod.fst_one, Prod.snd_one]
-  constructor
-  · rintro ⟨h, hc⟩
-    refine ⟨hc, ?_⟩
-    rw [← mul_one (Matrix.GeneralLinearGroup.scalar (Fin n) p.1), ← h, ← mul_assoc, ← map_mul,
-      ← sq, hc, map_one, one_mul]
-  · rintro ⟨hc, h⟩
-    exact ⟨by rw [h, ← map_mul, ← sq, hc, map_one], hc⟩
+  simp only [MonoidHom.mem_ker, Subtype.ext_iff, Prod.ext_iff, coe_scalarMulPoints_fst,
+    coe_scalarMulPoints_snd, OneMemClass.coe_one, Prod.fst_one, Prod.snd_one]
+  rw [and_comm]
+  refine and_congr_right fun hc ↦ ?_
+  -- The scalar matrix of a square root of `1` is its own inverse.
+  have hs : Matrix.GeneralLinearGroup.scalar (Fin n) p.1 *
+      Matrix.GeneralLinearGroup.scalar (Fin n) p.1 = 1 := by
+    rw [← map_mul, ← sq, hc, map_one]
+  rw [← hs, mul_right_inj]
 
 /-- A pair `(c, h)` is determined by its unit `c` and its image `(c • h, c²)`. -/
 theorem eq_of_fst_eq_of_scalarMulPoints_eq
@@ -307,14 +306,12 @@ theorem pointsSubgroupMap_scalarMulPoints (phi : A →ₐ[R] B)
       scalarMulPoints R n C B (scalarProductPointsMulEquiv R n C B
         (AlgHom.mapValue (H := scalarProductHopfAlgebra R n C) phi q)) := by
   apply Subtype.ext
-  rw [coe_pointsSubgroupMap]
   refine Prod.ext ?_ ?_
-  · rw [Prod.map_fst, coe_scalarMulPoints_fst, coe_scalarMulPoints_fst, map_mul,
-      Matrix.GeneralLinearGroup.map_scalar, scalarProductPointsMulEquiv_mapValue_fst,
-      coe_scalarProductPointsMulEquiv_mapValue_snd, AlgHom.toRingHom_toMonoidHom]
-  · rw [Prod.map_snd, ← multiplierPoints_apply, ← multiplierPoints_apply,
-      multiplierPoints_scalarMulPoints, multiplierPoints_scalarMulPoints, map_pow,
-      scalarProductPointsMulEquiv_mapValue_fst]
+  · rw [coe_scalarMulPoints_fst, scalarProductPointsMulEquiv_mapValue_fst,
+      coe_scalarProductPointsMulEquiv_mapValue_snd]
+    simp [Matrix.GeneralLinearGroup.map_scalar]
+  · rw [coe_scalarMulPoints_snd, scalarProductPointsMulEquiv_mapValue_fst]
+    simp
 
 end Points
 
@@ -385,13 +382,18 @@ theorem pointsMulEquiv_toConv_comp_scalarMulMap
   have h := CommHopfAlgCat.mapPointsFunctor_homOfPointsMap_app (scalarMulPointsMap R n C)
     (CommAlgCat.of R A) q
   rw [CommHopfAlgCat.Hom.mapPointsFunctor_app_apply] at h
+  -- The component of `scalarMulPointsMap` is `GrpCat.ofHom (scalarMulPointsHom R n C _)`. The
+  -- lemma `GrpCat.ofHom_apply` is given as a term: neither `rw` nor `simp` finds its left-hand
+  -- side, because the goal spells the source and target groups as
+  -- `HopfAlgebra.pointsFunctor.obj _` rather than as `GrpCat.of _`.
   have happ : (scalarMulPointsMap R n C).app
       (CommAlgCat.of R (scalarProductHopfAlgebra R n C))
       (toConv (AlgHom.id R (scalarProductHopfAlgebra R n C))) =
       scalarMulPointsHom R n C (scalarProductHopfAlgebra R n C)
-        (toConv (AlgHom.id R (scalarProductHopfAlgebra R n C))) := rfl
-  rw [scalarMulMap, h, happ, mapValue_scalarMulPointsHom, pointsMulEquiv_scalarMulPointsHom,
-    AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_id, toConv_ofConv]
+        (toConv (AlgHom.id R (scalarProductHopfAlgebra R n C))) :=
+    GrpCat.ofHom_apply (scalarMulPointsHom R n C (scalarProductHopfAlgebra R n C)) _
+  rw [scalarMulMap, h, happ, mapValue_scalarMulPointsHom, pointsMulEquiv_scalarMulPointsHom]
+  simp
 
 end CoordinateMap
 
@@ -414,9 +416,8 @@ variable {A : Type w} [CommRing A] [Algebra R A]
 theorem coe_scalarProductPointsMulEquiv_fst
     (q : HopfAlgebra.points (R := R) (H := scalarProductHopfAlgebra R n C) (CommAlgCat.of R A)) :
     ((scalarProductPointsMulEquiv R n C A q).1 : A) = q.ofConv (scalarCoord R n C) := by
-  rw [scalarProductPointsMulEquiv_apply_fst, AffineGroup.Product.pointsMulEquiv_apply,
-    MultiplicativeGroup.pointsMulEquiv_apply, laurentEvalEquiv_symm_apply, scalarCoord,
-    BialgHom.mapDomain_apply_apply, Bialgebra.TensorProduct.includeLeft_apply]
+  rw [scalarProductPointsMulEquiv_apply_fst]
+  simp [scalarCoord_def]
 
 /-- **Multiplication by scalars squares the multiplier, in coordinates**: the coordinate morphism
 sends the multiplier coordinate `ν` of `GSim(C)` to the square `c²` of the scalar coordinate. -/
@@ -430,9 +431,8 @@ theorem scalarMulMap_multiplierCoordinateMap_T :
       ((scalarMulMap R n C).hom :
         coordinateHopfAlgebra R n C →ₐ[R] scalarProductHopfAlgebra R n C)))
   rw [pointsMulEquiv_toConv_comp_scalarMulMap, multiplierPoints_scalarMulPoints,
-    Units.val_pow_eq_pow_val, coe_scalarProductPointsMulEquiv_fst, ofConv_toConv, ofConv_toConv,
-    AlgHom.id_comp, AlgHom.id_apply] at h
-  exact h.symm
+    Units.val_pow_eq_pow_val, coe_scalarProductPointsMulEquiv_fst] at h
+  simpa [ofConv_toConv] using h.symm
 
 end ScalarCoord
 
@@ -553,12 +553,10 @@ theorem bijective_adjoinSqrtMultiplierHom :
     apply toConv_injective
     apply (scalarProductPointsMulEquiv R n C (scalarProductHopfAlgebra R n C)).injective
     refine eq_of_fst_eq_of_scalarMulPoints_eq R n C (Units.ext ?_) ?_
-    · rw [coe_scalarProductPointsMulEquiv_fst, coe_scalarProductPointsMulEquiv_fst,
-        ofConv_toConv, ofConv_toConv, AlgHom.comp_apply, hzc, adjoinSqrtMultiplierHom_root,
-        AlgHom.id_apply]
-    · rw [← pointsMulEquiv_toConv_comp_scalarMulMap, ← pointsMulEquiv_toConv_comp_scalarMulMap,
-        ofConv_toConv, ofConv_toConv, AlgHom.comp_assoc, hz,
-        adjoinSqrtMultiplierHom_comp_toAlgHom, AlgHom.id_comp]
+    · rw [coe_scalarProductPointsMulEquiv_fst, coe_scalarProductPointsMulEquiv_fst]
+      simpa [hzc] using adjoinSqrtMultiplierHom_root R n C
+    · rw [← pointsMulEquiv_toConv_comp_scalarMulMap, ← pointsMulEquiv_toConv_comp_scalarMulMap]
+      simpa [AlgHom.comp_assoc, hz] using adjoinSqrtMultiplierHom_comp_toAlgHom R n C
   exact Function.bijective_iff_has_inverse.mpr
     ⟨z, DFunLike.congr_fun hzw, DFunLike.congr_fun hwz⟩
 
