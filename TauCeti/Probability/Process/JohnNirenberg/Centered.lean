@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.JohnNirenberg.Oscillation
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Average
 
 /-!
@@ -23,7 +24,9 @@ against the increments `fₙ - fₖ` with `n > k`. This file defines the two cen
   oscillation `⨆ n > k, ‖fₙ - fₖ‖` inside the average,
 
 and compares them with `A_p` and its maximal version `B_p`
-(`TauCeti.maximalConditionalOscillation`).
+(`TauCeti.maximalConditionalOscillation`). As for `A_p ≤ B_p`, the centered oscillation is at most
+its maximal version
+(`TauCeti.centeredConditionalOscillation_le_centeredMaximalConditionalOscillation`).
 
 A centered test at time `k` is a test of `A_p` or `B_p` at time `k + 1`, since `ℱₖ ⊆ ℱₖ₊₁`, so
 the centered oscillations are never larger
@@ -99,6 +102,24 @@ theorem le_centeredMaximalConditionalOscillation (hA : MeasurableSet[F k] A) (h�
     (⨍⁻ ω in A, (⨆ n > k, ‖f n ω - f k ω‖ₑ) ^ p ∂μ) ^ p⁻¹ ≤
       centeredMaximalConditionalOscillation μ F f p :=
   centeredMaximalConditionalOscillation_le_iff.1 le_rfl k A hA h₀ h_top
+
+/-- The centered conditional oscillation is at most the centered maximal conditional
+oscillation: each increment `‖fₙ - fₖ‖` with `n > k` is at most the running oscillation after
+time `k`. -/
+theorem centeredConditionalOscillation_le_centeredMaximalConditionalOscillation
+    (μ : Measure Ω) (F : Filtration ℤ m) (f : ℤ → Ω → E) (p : ℝ) :
+    centeredConditionalOscillation μ F f p ≤ centeredMaximalConditionalOscillation μ F f p := by
+  refine centeredConditionalOscillation_le_iff.2 fun k A hA h₀ h_top n hkn ↦
+    le_trans ?_ (le_centeredMaximalConditionalOscillation hA h₀ h_top)
+  have hle (ω : Ω) : ‖f n ω - f k ω‖ₑ ≤ ⨆ n > k, ‖f n ω - f k ω‖ₑ :=
+    le_iSup₂_of_le n hkn le_rfl
+  rcases lt_trichotomy p 0 with hp | rfl | hp
+  · -- For a negative exponent both powers reverse the order.
+    exact ENNReal.rpow_le_rpow_of_nonpos (setLAverage_mono_ae _ <| ae_of_all _ fun ω ↦
+      ENNReal.rpow_le_rpow_of_nonpos (hle ω) hp.le) (inv_lt_zero.2 hp).le
+  · simp
+  · exact ENNReal.rpow_le_rpow (setLAverage_mono_ae _ <| ae_of_all _ fun ω ↦
+      ENNReal.rpow_le_rpow (hle ω) hp.le) (inv_nonneg.2 hp.le)
 
 /-- The centered conditional oscillation is at most the conditional oscillation: a centered test
 at time `k` is a test of the conditional oscillation at time `k + 1`. -/
