@@ -275,15 +275,6 @@ theorem gradeByAddHom_eq {ι : Type*} [AddMonoid ι]
   ext x
   simp [gradeByAddHom, mem_gradeByHom_iff, mem_gradeBy_iff]
 
-/-- An element is homogeneous for an additive weight if every exponent in its support has
-the specified degree. -/
-theorem mem_gradeByAddHom_iff {ι : Type*} [AddMonoid ι]
-    (α : Multiplicative L → Multiplicative L → kˣ) [IsFactorSet α]
-    (w : L →+ ι) (i : ι) (x : twistedMonoidAlgebra k (Multiplicative L) α) :
-    x ∈ gradeByAddHom k L α w i ↔
-      ∀ a ∈ ((basis k (Multiplicative L) α).repr x).support, w a.toAdd = i :=
-  mem_gradeByHom_iff k (Multiplicative L) α _ i x
-
 /-- Homogeneous projection for an additive weight retains exactly the coordinates of the
 specified degree. -/
 theorem repr_decompose_gradeByAddHom {ι : Type*} [DecidableEq ι] [AddMonoid ι]

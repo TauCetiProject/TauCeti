@@ -47,17 +47,11 @@ variable {𝕂 R I K B H : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fi
 theorem IsGrading.mutationWord {s t : Seed c row u B} {w : List K}
     (h : s.IsMutationWord w t) {g : (I →₀ ℤ) →ₗ[ℤ] H} (hg : s.IsGrading g) :
     t.IsGrading (s.state.exchange.degreeMutationWord g w) := by
-  rw [isGrading_iff] at hg ⊢
-  intro j
-  have hdiv (d : ExchangeData 𝕂 row) (k : K) :
-      d.dividedColumnVector k = Finsupp.equivFunOnFinite.symm
-        (fun i ↦ d.exchange.matrix i k / (d.polynomial k).degree) := by
-    rw [ExchangeData.dividedColumnVector_def]
-    exact congrArg Finsupp.equivFunOnFinite.symm (funext (d.dividedColumn_def k))
-  simp only [h.state_eq, hdiv, ExchangeData.mutationWord_exchange, ExchangeData.degree_mutationWord]
-  exact s.state.exchange.degreeMutationWord_dividedColumn_eq_zero g
-    (fun k ↦ (s.state.polynomial k).degree) s.state.degree_pos_int s.state.degree_dvd
-    (fun k ↦ hdiv s.state k ▸ hg k) w j
+  induction h generalizing g with
+  | nil => simpa only [ExchangeMatrix.degreeMutationWord_nil] using hg
+  | cons hab _ ih =>
+    rw [ExchangeMatrix.degreeMutationWord_cons, ← hab.exchange_eq]
+    exact ih (hg.mutation hab)
 
 /-- On the upper cluster algebra with all frozen coordinates inverted, the homogeneous components
 of a cluster grading coincide along every admitted mutation word. -/
@@ -332,12 +326,12 @@ theorem isInternal_clusterAlgebraGrading [DecidableEq H] {s : Seed c row u D}
   isInternal_clusterAlgebraGrading_of_subset hg s.clusterVariables_subset_upperClusterAlgebra_univ S
 
 /-- Over a division ring, the `GradedAlgebra` structure on `s.clusterAlgebra S` induced by a
-cluster grading. -/
-@[instance_reducible]
+cluster grading. This is the general structure specialized to the Laurent property of the seed. -/
+@[expose, instance_reducible]
 noncomputable def clusterAlgebraGradedAlgebra [DecidableEq H] {s : Seed c row u D}
     {g : (I →₀ ℤ) →ₗ[ℤ] H} (hg : s.IsGrading g) (S : Set {i : I // i ∉ Set.range row}) :
     GradedAlgebra ((s.clusterAlgebra S).grading (s.chart.grade g.toAddMonoidHom)) :=
-  (isInternal_clusterAlgebraGrading hg S).gradedAlgebra
+  clusterAlgebraGradedAlgebraOfSubset hg s.clusterVariables_subset_upperClusterAlgebra_univ S
 
 end DivisionRing
 

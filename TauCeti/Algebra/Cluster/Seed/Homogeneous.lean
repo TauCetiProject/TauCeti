@@ -57,8 +57,8 @@ theorem IsMutation.monomial_mem_grade_of_compatible (h : s.IsMutation i t)
       s.chart.grade d (a (row i) • d' e) := by
     rw [← Int.toNat_of_nonneg ha, zpow_natCast, Units.val_pow_eq_pow_val,
       Nat.cast_smul_eq_nsmul]
-    exact s.chart.pow_mem_grade d hy _
-  have hp := s.chart.mul_mem_grade d hn' hm
+    exact SetLike.pow_mem_graded _ hy
+  have hp := SetLike.mul_mem_graded hn' hm
   rw [t.chart.monomial_zpow t.isAlt, t.chart.val_monomial_mul, hsplit,
     ← map_zsmul, ← map_add, hsplit] at hp
   exact (Submodule.smul_mem_iff_of_isUnit (s.chart.grade d (d' a))
@@ -110,7 +110,7 @@ theorem IsMutation.mem_adjacent_grade_of_sum (h : s.IsMutation i t)
         omega) hpow
     let w := y ^ n * s.chart.monomial e ^ n
     have hw : (w : B) ∈ s.chart.grade d 0 := by
-      simpa [w, e, hFlip, Units.val_mul] using s.chart.mul_mem_grade d hpow' hright
+      simpa [w, e, hFlip, Units.val_mul] using SetLike.mul_mem_graded hpow' hright
     have hmul (a : G) (ha : a ∈ T) : f' a * (w : B) ∈ s.chart.grade d a := by
       have hnonneg (b : I →₀ ℤ) (hb : d' b = a + (n : ℤ) • d' e) : 0 ≤ b (row i) := by
         have hn := congrArg weight hb
@@ -118,14 +118,14 @@ theorem IsMutation.mem_adjacent_grade_of_sum (h : s.IsMutation i t)
         simp [hWeight, e] at hn
         omega
       have hmem := h.grade_le_grade_of_nonneg hDegrees hy hnonneg
-        (t.chart.mul_mem_grade d' (hf' a) hpow)
+        (SetLike.mul_mem_graded (hf' a) hpow)
       simpa [w, e, hFlip, Units.val_mul, mul_assoc, add_assoc] using
-        s.chart.mul_mem_grade d hmem hright
+        SetLike.mul_mem_graded hmem hright
     have hst : ∑ a ∈ T, f a = ∑ a ∈ T, f' a := by
       rw [← Finset.sum_subset Finset.subset_union_left (fun a _ ha ↦ hzero a ha),
         ← Finset.sum_subset Finset.subset_union_right (fun a _ ha ↦ hz' a ha), hs']
     have hcoeff := s.chart.eq_of_sum_grade_eq d (s := T)
-      (fun a _ ↦ by simpa using s.chart.mul_mem_grade d (hf a) hw)
+      (fun a _ ↦ by simpa using SetLike.mul_mem_graded (hf a) hw)
       hmul (by simpa only [← Finset.sum_mul] using congrArg (· * (w : B)) hst)
       (Finset.mem_union_left _ hg)
     exact (w.isUnit.mul_right_cancel hcoeff) ▸ hf' g

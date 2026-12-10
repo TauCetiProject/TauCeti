@@ -75,27 +75,16 @@ theorem zpow_monomial_mem_grade {H : Type*} [AddGroup H] (M : BasedChart u Λ B)
   rw [M.monomial_zpow hΛ, ← map_zsmul]
   exact M.monomial_mem_grade d _
 
-/-- A product of homogeneous elements has the sum of their degrees. -/
-theorem mul_mem_grade (M : BasedChart u Λ B) (d : L →+ G) {g h : G} {x y : B}
-    (hx : x ∈ M.grade d g) (hy : y ∈ M.grade d h) : x * y ∈ M.grade d (g + h) := by
-  simp only [grade_eq_map, Submodule.mem_map] at hx hy ⊢
-  obtain ⟨a, ha, rfl⟩ := hx
-  obtain ⟨b, hb, rfl⟩ := hy
-  exact ⟨a * b, SetLike.mul_mem_graded ha hb, map_mul M.eval a b⟩
-
 instance instGradedMonoidGrade (M : BasedChart u Λ B) (d : L →+ G) :
     SetLike.GradedMonoid (M.grade d) where
   one_mem := by
     rw [← Units.val_one, ← M.monomial_zero, ← map_zero d]
     exact M.monomial_mem_grade d 0
-  mul_mem _ _ _ _ hx hy := M.mul_mem_grade d hx hy
-
-/-- A natural power of a homogeneous element has the corresponding multiple of its degree. -/
-theorem pow_mem_grade (M : BasedChart u Λ B) (d : L →+ G) {g : G} {x : B}
-    (hx : x ∈ M.grade d g) (n : ℕ) : x ^ n ∈ M.grade d (n • g) := by
-  simp only [grade_eq_map, Submodule.mem_map] at hx ⊢
-  obtain ⟨a, ha, rfl⟩ := hx
-  exact ⟨a ^ n, SetLike.pow_mem_graded n ha, map_pow M.eval a n⟩
+  mul_mem _ _ _ _ hx hy := by
+    simp only [grade_eq_map, Submodule.mem_map] at hx hy ⊢
+    obtain ⟨a, ha, rfl⟩ := hx
+    obtain ⟨b, hb, rfl⟩ := hy
+    exact ⟨a * b, SetLike.mul_mem_graded ha hb, map_mul M.eval a b⟩
 
 /-- Degree zero is the subalgebra on the kernel of the degree map. -/
 theorem grade_zero (M : BasedChart u Λ B) (d : L →+ G) :
@@ -170,7 +159,8 @@ in its support has degree `g`. -/
 theorem mem_grade_iff_support_subset (M : BasedChart u Λ B) (d : L →+ G) (g : G)
     (p : QuantumTorus R L u Λ) :
     M.eval p ∈ M.grade d g ↔ ∀ a ∈ ((QuantumTorus.basis u Λ).repr p).support, d a = g := by
-  rw [M.mem_grade_iff_eval_mem, TwistedMonoidAlgebra.mem_gradeByAddHom_iff]
+  rw [M.mem_grade_iff_eval_mem, TwistedMonoidAlgebra.gradeByAddHom_eq,
+    TwistedMonoidAlgebra.mem_gradeBy_iff]
   refine ⟨fun h a ha ↦ ?_, fun h m hm ↦ ?_⟩
   · have ha' : Multiplicative.ofAdd a ∈
         ((TwistedMonoidAlgebra.basis R (Multiplicative L)

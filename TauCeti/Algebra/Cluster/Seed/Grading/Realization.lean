@@ -182,25 +182,22 @@ variable {𝕂 R I K A B H : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [
   [AddCommGroup H] [DecidableEq H] {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
 
 /-- When every cluster variable lies in the upper cluster algebra and every initial coordinate lifts
-to a homogeneous element of `𝒜`, the realization homomorphism `s.realizeClusterAlgebra` preserves
-grades. -/
-theorem realizeClusterAlgebra_mem_grade_of_subset {s : Seed c row u B}
+to a homogeneous element of `𝒜`, `s.realizeClusterAlgebra` upgrades to a `GradedAlgHom`. -/
+noncomputable def realizeClusterAlgebraGradedOfSubset {s : Seed c row u B}
     (S : Set {i : I // i ∉ Set.range row}) {𝒜 : H → Submodule R A} [GradedAlgebra 𝒜]
     (ι : A →ₐ[R] B) (hι : Function.Injective ι) {g : (I →₀ ℤ) →ₗ[ℤ] H} (hg : s.IsGrading g)
     (hU : s.clusterVariables ⊆ s.upperClusterAlgebra Set.univ)
     (hvar : s.clusterVariables ⊆ ι.range)
     (hcoord : ∀ i : I, ∃ x ∈ 𝒜 (g (Finsupp.single i 1)),
       ι x = (s.chart.monomial (Finsupp.single i 1) : B))
-    (hinv : ∀ j ∈ S, (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) ∈ ι.range)
-    {d : H} {x : s.clusterAlgebra S}
-    (hx : x ∈ (s.clusterAlgebra S).grading (s.chart.grade g.toAddMonoidHom) d) :
-    s.realizeClusterAlgebra S ι hι hvar (fun j ↦ let ⟨a, _, ha⟩ := hcoord j.val; ⟨a, ha⟩)
-      hinv x ∈ 𝒜 d := by
-  have := clusterAlgebraGradedAlgebraOfSubset hg hU S
+    (hinv : ∀ j ∈ S, (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) ∈ ι.range) :
+    letI := clusterAlgebraGradedAlgebraOfSubset hg hU S
+    (s.clusterAlgebra S).grading (s.chart.grade g.toAddMonoidHom) →ₐᵍ[R] 𝒜 := by
+  letI := clusterAlgebraGradedAlgebraOfSubset hg hU S
   let φ := s.realizeClusterAlgebra S ι hι hvar
     (fun j ↦ let ⟨a, _, ha⟩ := hcoord j.val; ⟨a, ha⟩) hinv
-  refine φ.map_mem_of_adjoin_range_eq_top (e := s.clusterGen S) (deg := s.clusterGenDegree S g)
-    (s.adjoin_clusterGen_eq_top S) (s.clusterGen_mem_grade hg hU S) ?_ hx
+  refine GradedAlgHom.ofAdjoinRangeEqTop φ
+    (s.adjoin_clusterGen_eq_top S) (s.clusterGen_mem_grade hg hU S) ?_
   · rintro (⟨⟨⟨w, t⟩, hw⟩, k⟩ | j | j)
     · obtain ⟨a, ha, hae⟩ := hw.exists_mem_grade_coordinate ι hι hg hvar hcoord (row k)
       have heq : φ (s.clusterGen S (Sum.inl ⟨⟨⟨w, t⟩, hw⟩, k⟩)) = a := hι (by
@@ -217,23 +214,6 @@ theorem realizeClusterAlgebra_mem_grade_of_subset {s : Seed c row u B}
         simpa only [φ, clusterGen, Sum.elim_inr, apply_realizeClusterAlgebra] using hae.symm)
       exact heq ▸ ha
 
-/-- When every cluster variable lies in the upper cluster algebra and every initial coordinate lifts
-to a homogeneous element of `𝒜`, `s.realizeClusterAlgebra` upgrades to a `GradedAlgHom`. -/
-noncomputable def realizeClusterAlgebraGradedOfSubset {s : Seed c row u B}
-    (S : Set {i : I // i ∉ Set.range row}) {𝒜 : H → Submodule R A} [GradedAlgebra 𝒜]
-    (ι : A →ₐ[R] B) (hι : Function.Injective ι) {g : (I →₀ ℤ) →ₗ[ℤ] H} (hg : s.IsGrading g)
-    (hU : s.clusterVariables ⊆ s.upperClusterAlgebra Set.univ)
-    (hvar : s.clusterVariables ⊆ ι.range)
-    (hcoord : ∀ i : I, ∃ x ∈ 𝒜 (g (Finsupp.single i 1)),
-      ι x = (s.chart.monomial (Finsupp.single i 1) : B))
-    (hinv : ∀ j ∈ S, (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) ∈ ι.range) :
-    letI := clusterAlgebraGradedAlgebraOfSubset hg hU S
-    (s.clusterAlgebra S).grading (s.chart.grade g.toAddMonoidHom) →ₐᵍ[R] 𝒜 :=
-  letI := clusterAlgebraGradedAlgebraOfSubset hg hU S
-  { toAlgHom := s.realizeClusterAlgebra S ι hι hvar
-      (fun j ↦ let ⟨a, _, ha⟩ := hcoord j.val; ⟨a, ha⟩) hinv
-    map_mem := s.realizeClusterAlgebra_mem_grade_of_subset S ι hι hg hU hvar hcoord hinv }
-
 /-- The underlying algebra homomorphism of `realizeClusterAlgebraGradedOfSubset` is
 `realizeClusterAlgebra`. -/
 @[simp]
@@ -248,8 +228,31 @@ theorem toAlgHom_realizeClusterAlgebraGradedOfSubset {s : Seed c row u B}
     letI := clusterAlgebraGradedAlgebraOfSubset hg hU S
     (s.realizeClusterAlgebraGradedOfSubset S ι hι hg hU hvar hcoord hinv).toAlgHom =
       s.realizeClusterAlgebra S ι hι hvar (fun j ↦ let ⟨a, _, ha⟩ := hcoord j.val; ⟨a, ha⟩)
-        hinv :=
-  (rfl)
+        hinv := by
+  apply AlgHom.ext
+  intro x
+  simp only [realizeClusterAlgebraGradedOfSubset, GradedAlgHom.coe_toAlgHom,
+    GradedAlgHom.coe_ofAdjoinRangeEqTop]
+
+/-- When every cluster variable lies in the upper cluster algebra and every initial coordinate lifts
+to a homogeneous element of `𝒜`, the realization homomorphism `s.realizeClusterAlgebra` preserves
+grades. -/
+theorem realizeClusterAlgebra_mem_grade_of_subset {s : Seed c row u B}
+    (S : Set {i : I // i ∉ Set.range row}) {𝒜 : H → Submodule R A} [GradedAlgebra 𝒜]
+    (ι : A →ₐ[R] B) (hι : Function.Injective ι) {g : (I →₀ ℤ) →ₗ[ℤ] H} (hg : s.IsGrading g)
+    (hU : s.clusterVariables ⊆ s.upperClusterAlgebra Set.univ)
+    (hvar : s.clusterVariables ⊆ ι.range)
+    (hcoord : ∀ i : I, ∃ x ∈ 𝒜 (g (Finsupp.single i 1)),
+      ι x = (s.chart.monomial (Finsupp.single i 1) : B))
+    (hinv : ∀ j ∈ S, (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Bˣ) : B) ∈ ι.range)
+    {d : H} {x : s.clusterAlgebra S}
+    (hx : x ∈ (s.clusterAlgebra S).grading (s.chart.grade g.toAddMonoidHom) d) :
+    s.realizeClusterAlgebra S ι hι hvar (fun j ↦ let ⟨a, _, ha⟩ := hcoord j.val; ⟨a, ha⟩)
+      hinv x ∈ 𝒜 d := by
+  let := clusterAlgebraGradedAlgebraOfSubset hg hU S
+  rw [← s.toAlgHom_realizeClusterAlgebraGradedOfSubset S ι hι hg hU hvar hcoord hinv,
+    GradedAlgHom.coe_toAlgHom]
+  exact (s.realizeClusterAlgebraGradedOfSubset S ι hι hg hU hvar hcoord hinv).map_mem hx
 
 end GradedHom
 
@@ -286,10 +289,8 @@ noncomputable def realizeClusterAlgebraGraded {s : Seed c row u D}
     (hinv : ∀ j ∈ S, (((s.chart.monomial (Finsupp.single j.val 1))⁻¹ : Dˣ) : D) ∈ ι.range) :
     letI := clusterAlgebraGradedAlgebra hg S
     (s.clusterAlgebra S).grading (s.chart.grade g.toAddMonoidHom) →ₐᵍ[R] 𝒜 :=
-  letI := clusterAlgebraGradedAlgebra hg S
-  { toAlgHom := s.realizeClusterAlgebra S ι hι hvar
-      (fun j ↦ let ⟨a, _, ha⟩ := hcoord j.val; ⟨a, ha⟩) hinv
-    map_mem := s.realizeClusterAlgebra_mem_grade S ι hι hg hvar hcoord hinv }
+  s.realizeClusterAlgebraGradedOfSubset S ι hι hg
+    s.clusterVariables_subset_upperClusterAlgebra_univ hvar hcoord hinv
 
 /-- Over a division ring, the underlying algebra homomorphism of `realizeClusterAlgebraGraded` is
 `realizeClusterAlgebra`. -/
@@ -305,7 +306,8 @@ theorem toAlgHom_realizeClusterAlgebraGraded {s : Seed c row u D}
     (s.realizeClusterAlgebraGraded S ι hι hg hvar hcoord hinv).toAlgHom =
       s.realizeClusterAlgebra S ι hι hvar (fun j ↦ let ⟨a, _, ha⟩ := hcoord j.val; ⟨a, ha⟩)
         hinv :=
-  (rfl)
+  s.toAlgHom_realizeClusterAlgebraGradedOfSubset S ι hι hg
+    s.clusterVariables_subset_upperClusterAlgebra_univ hvar hcoord hinv
 
 end DivisionRing
 

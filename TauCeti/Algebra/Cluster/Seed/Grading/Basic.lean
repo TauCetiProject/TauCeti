@@ -60,46 +60,7 @@ theorem exchangeElement_mem_map_gradeByAddHom (s : Seed c row u B)
   rw [← hd, QuantumTorus.monomial_def, TwistedMonoidAlgebra.gradeByAddHom_eq]
   exact TwistedMonoidAlgebra.smul_of_mem_gradeBy _ _ _
 
-variable [DecidableEq K] {s t : Seed c row u B} {k : K}
-
-/-- The transported degree map kills all divided columns in the mutated seed. -/
-theorem IsMutation.degreeMutation_dividedColumn_eq_zero (h : s.IsMutation k t)
-    (g : (I →₀ ℤ) →ₗ[ℤ] H)
-    (hg : ∀ j, g (Finsupp.equivFunOnFinite.symm (s.state.dividedColumn j)) = 0)
-    (j : K) :
-    s.state.exchange.degreeMutation k g (Finsupp.equivFunOnFinite.symm (t.state.dividedColumn j)) =
-      0 := by
-  have hd (j : K) : s.state.dividedColumn j =
-      fun i ↦ s.state.exchange.matrix i j / (s.state.polynomial j).degree :=
-    funext (s.state.dividedColumn_def j)
-  simp_rw [hd] at hg
-  have ht : (s.state.mutation c k).dividedColumn j = fun i ↦
-      (s.state.exchange.mutation k).matrix i j / (s.state.polynomial j).degree := by
-    funext i
-    rw [ExchangeData.dividedColumn_def, ExchangeData.mutation_exchange,
-      ExchangeData.mutation_polynomial, ExchangeData.degree_mutatedPolynomial]
-  rw [h.state_eq, ht]
-  exact s.state.exchange.degreeMutation_dividedColumn_eq_zero k g
-    (fun j ↦ (s.state.polynomial j).degree) s.state.degree_pos_int s.state.degree_dvd hg j
-
-/-- Every coordinate of an adjacent seed is homogeneous in the old chart, with
-its degree given by transport through the mutation. -/
-theorem IsMutation.coordinate_mem_map_gradeByAddHom (h : s.IsMutation k t)
-    (g : (I →₀ ℤ) →ₗ[ℤ] H) (i : I)
-    (hg : g (Finsupp.equivFunOnFinite.symm (s.state.dividedColumn k)) = 0) :
-    (t.chart.monomial (Finsupp.single i 1) : B) ∈
-      (TwistedMonoidAlgebra.gradeByAddHom R (I →₀ ℤ) (QuantumTorus.factorSet u s.form)
-        g.toAddMonoidHom (s.state.exchange.degreeMutation k g (Finsupp.single i 1))).map
-          s.chart.eval.toLinearMap := by
-  by_cases hi : i = row k
-  · subst i
-    rw [h.coordinate_eq]
-    exact s.exchangeElement_mem_map_gradeByAddHom g k hg
-  rw [h.coordinate_eq_of_ne i hi, ExchangeMatrix.degreeMutation_single_of_ne _ _ _ hi,
-    ← s.chart.eval_monomial]
-  refine Submodule.mem_map_of_mem ?_
-  rw [QuantumTorus.monomial_def, TwistedMonoidAlgebra.gradeByAddHom_eq]
-  exact TwistedMonoidAlgebra.of_mem_gradeBy _ _
+variable [DecidableEq K]
 
 section IsGrading
 
@@ -148,10 +109,22 @@ theorem isGrading_iff_of_isAddTorsionFree [IsAddTorsionFree H] (s : Seed c row u
 theorem IsGrading.mutation {s t : Seed c row u B} {k : K}
     (h : s.IsMutation k t) {g : (I →₀ ℤ) →ₗ[ℤ] H} (hg : s.IsGrading g) :
     t.IsGrading (s.state.exchange.degreeMutation k g) := by
+  rw [isGrading_iff]
   intro j
-  simpa only [ExchangeData.dividedColumnVector_def] using
-    h.degreeMutation_dividedColumn_eq_zero g (fun m ↦ by
-      simpa only [ExchangeData.dividedColumnVector_def] using hg m) j
+  have hd (j : K) : s.state.dividedColumn j =
+      fun i ↦ s.state.exchange.matrix i j / (s.state.polynomial j).degree :=
+    funext (s.state.dividedColumn_def j)
+  have ht : (s.state.mutation c k).dividedColumn j = fun i ↦
+      (s.state.exchange.mutation k).matrix i j / (s.state.polynomial j).degree := by
+    funext i
+    rw [ExchangeData.dividedColumn_def, ExchangeData.mutation_exchange,
+      ExchangeData.mutation_polynomial, ExchangeData.degree_mutatedPolynomial]
+  rw [ExchangeData.dividedColumnVector_def, h.state_eq, ht]
+  refine s.state.exchange.degreeMutation_dividedColumn_eq_zero k g
+    (fun j ↦ (s.state.polynomial j).degree) s.state.degree_pos_int s.state.degree_dvd ?_ j
+  intro m
+  rw [← hd m, ← ExchangeData.dividedColumnVector_def]
+  exact hg m
 
 /-- Every coordinate of an adjacent seed is homogeneous in `s.chart.grade`, with degree given
 by `degreeMutation`. -/
@@ -161,9 +134,13 @@ theorem IsMutation.coordinate_mem_grade {s t : Seed c row u B} {k : K}
     (t.chart.monomial (Finsupp.single i 1) : B) ∈
       s.chart.grade g.toAddMonoidHom
         (s.state.exchange.degreeMutation k g (Finsupp.single i 1)) := by
-  rw [s.chart.grade_eq_map]
-  exact h.coordinate_mem_map_gradeByAddHom g i
-    (by simpa only [ExchangeData.dividedColumnVector_def] using hg)
+  by_cases hi : i = row k
+  · subst i
+    rw [h.coordinate_eq, s.chart.grade_eq_map]
+    exact s.exchangeElement_mem_map_gradeByAddHom g k
+      (by simpa only [ExchangeData.dividedColumnVector_def] using hg)
+  rw [h.coordinate_eq_of_ne i hi, ExchangeMatrix.degreeMutation_single_of_ne _ _ _ hi]
+  exact s.chart.monomial_mem_grade g.toAddMonoidHom _
 
 end IsGrading
 
@@ -263,7 +240,7 @@ theorem IsMutation.coe_decompose_eq [DecidableEq H] {s t : Seed c row u B} {k : 
     let y : Bˣ := t.chart.monomial e ^ n
     have hy : (y : B) ∈ s.chart.grade g.toAddMonoidHom (n • g' e) := by
       simpa only [y, Units.val_pow_eq_pow_val] using
-        s.chart.pow_mem_grade g.toAddMonoidHom (h.coordinate_mem_grade g (row k) hg) n
+        SetLike.pow_mem_graded n (h.coordinate_mem_grade g (row k) hg)
     let shift : H ↪ H := ⟨fun a ↦ n • g' e + a, add_right_injective _⟩
     have hsum_eq : ∑ b ∈ U.map shift, (y : B) * f_s (b - n • g' e) =
         ∑ b ∈ U.map shift, (y : B) * f_t (b - n • g' e) := by
@@ -284,7 +261,7 @@ theorem IsMutation.coe_decompose_eq [DecidableEq H] {s t : Seed c row u B} {k : 
       (fun b _ ↦ by
         have hfs : f_s (b - n • g' e) ∈ s.chart.grade g.toAddMonoidHom (b - n • g' e) :=
           (Subalgebra.mem_grading_iff _ _).mp (ds _).property
-        simpa only [add_sub_cancel] using s.chart.mul_mem_grade g.toAddMonoidHom hy hfs)
+        simpa only [add_sub_cancel] using SetLike.mul_mem_graded hy hfs)
       (fun b _ ↦ by
         have hm : _ ∈ s.chart.grade g.toAddMonoidHom (n • g' e + (b - n • g' e)) :=
           h.mul_decompose_mem_grade g hg htx n
