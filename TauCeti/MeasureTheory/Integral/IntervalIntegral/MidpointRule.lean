@@ -222,16 +222,21 @@ theorem exists_integral_sub_midpointRule_eq {f : ℝ → ℝ} {a b : ℝ} (hab :
   field_simp
 
 /-- On `x ↦ x²`, the midpoint error attains the coefficient in the composite mean value formula. -/
-theorem integral_sub_midpointRule_sq {a b : ℝ} (hab : a ≤ b) {n : ℕ} (hn : 0 < n) :
+theorem integral_sub_midpointRule_sq (a b : ℝ) {n : ℕ} (hn : 0 < n) :
     (∫ y in a..b, y ^ 2) - midpointRule (fun y => y ^ 2) n a b =
       (b - a) * ((b - a) / n) ^ 2 / 12 := by
-  rcases hab.eq_or_lt with rfl | hab
-  · simp
-  obtain ⟨ξ, hξ, herr⟩ := exists_integral_sub_midpointRule_eq (f := fun y => y ^ 2)
-    hab.le (by fun_prop) hn
-  rw [iteratedDerivWithin_pow hξ (uniqueDiffOn_Icc hab)] at herr
-  norm_num [Nat.descFactorial] at herr
-  rw [integral_pow]
-  linarith
+  have hsum (h : ℝ) (m : ℕ) :
+      (∑ i ∈ Finset.range m, (a + ((i : ℝ) + 1 / 2) * h) ^ 2) =
+        m * a ^ 2 + m ^ 2 * a * h + m * (4 * (m : ℝ) ^ 2 - 1) * h ^ 2 / 12 := by
+    induction m with
+    | zero => simp
+    | succ m ih =>
+      rw [Finset.sum_range_succ, ih]
+      push_cast
+      ring
+  rw [integral_pow, midpointRule_def, hsum]
+  have hnR : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
+  field_simp
+  ring
 
 end TauCeti
