@@ -114,13 +114,10 @@ theorem boundedAutomorphicInfiniteConv_boundedAutomorphicRepresentation (hk : In
     V.boundedAutomorphicInfiniteConv hk (V.boundedAutomorphicRepresentation a F) =
       V.boundedAutomorphicRepresentation a (V.boundedAutomorphicInfiniteConv hk F) :=
   BoundedAutomorphicFunction.ext fun g ↦ by
-    -- Right translation by `a` is `G ↦ G (· (1, a))` pointwise.
-    have hR (G : V.BoundedAutomorphicFunction) (x : adelicUnitaryGroup E s) :
-        V.boundedAutomorphicRepresentation a G x = G (x * ofFinite E s a) := by
-      simp
-    rw [hR, boundedAutomorphicInfiniteConv_apply, boundedAutomorphicInfiniteConv_apply,
-      ← infiniteConv_comp_mul_ofFinite]
-    exact congrArg (infiniteConv μ k · g) (funext fun x ↦ hR F x)
+    rw [boundedAutomorphicRepresentation_apply, boundedAutomorphicInfiniteConv_apply,
+      boundedAutomorphicInfiniteConv_apply, ← infiniteConv_comp_mul_ofFinite]
+    exact congrArg (infiniteConv μ k · g)
+      (funext fun x ↦ boundedAutomorphicRepresentation_apply a F x)
 
 /-- **`R(k)` preserves the level**: if `F` has level `K`, so does `R(k)F`. -/
 theorem boundedAutomorphicInfiniteConv_mem_boundedAutomorphicFunctionsOfLevel
@@ -131,10 +128,12 @@ theorem boundedAutomorphicInfiniteConv_mem_boundedAutomorphicFunctionsOfLevel
   intro a ha g
   -- `F` is fixed by `a`, and `R(k)` commutes with the action of `a`.
   have hFa : V.boundedAutomorphicRepresentation a F = F :=
-    BoundedAutomorphicFunction.ext fun x ↦ by simpa using hF a ha x
+    BoundedAutomorphicFunction.ext fun x ↦ (boundedAutomorphicRepresentation_apply a F x).trans
+      (hF a ha x)
   have h := congrArg (· g) (boundedAutomorphicInfiniteConv_boundedAutomorphicRepresentation hk a F)
   rw [hFa] at h
-  simpa using h.symm
+  rw [← boundedAutomorphicRepresentation_apply]
+  exact h.symm
 
 /-- **The forms of type `k` are the fixed points of `R(k)`.** -/
 theorem mem_formsOfType_iff_boundedAutomorphicInfiniteConv_eq (hk : Integrable k μ)

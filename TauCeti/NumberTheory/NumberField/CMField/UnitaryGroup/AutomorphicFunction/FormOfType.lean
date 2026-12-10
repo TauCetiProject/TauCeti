@@ -45,6 +45,12 @@ Ported from leanprover-community/riemann-hypothesis at bc0e48a9c6,
 (https://github.com/lsernau/grh-lean, Apache 2.0). Here forms of type `e` are a
 subrepresentation of the bounded automorphic functions
 `TauCeti.FramedHermitianSpace.boundedAutomorphicRepresentation`, and the measure is a parameter.
+
+`TauCeti.adelicUnitaryGroup.norm_infiniteConv_le` and
+`TauCeti.adelicUnitaryGroup.continuous_infiniteConv` are adapted from TauCetiProject/TauCeti#48700,
+the case of bounded continuous functions of `New.continuous_realConv` in
+`src/Lib/Adelic/AutomorphicForms/RealConvolution.lean` of grh-lean at `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
