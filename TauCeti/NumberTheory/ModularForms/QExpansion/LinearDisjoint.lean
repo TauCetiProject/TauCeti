@@ -48,6 +48,9 @@ generated over `ℚ(ζ_N)(j)` by explicit modular functions.
   the form taken by the lemmas on linearly disjoint extensions of constants.
 * `Subgroup.CompactifiedQuotient.linearIndependent_of_mem_coeffSubfield`: functions with
   coefficients in `K` that are linearly independent over `K` are linearly independent over `ℂ`.
+* `Subgroup.CompactifiedQuotient.adjoin_eq_coeffIntermediateField_of_adjoin_eq_top`: functions with
+  coefficients in `K` that generate the function field over `ℂ` generate the field of functions
+  with coefficients in `K` over `K`.
 
 ## References
 
@@ -154,5 +157,15 @@ theorem linearIndependent_of_mem_coeffSubfield {ι : Type*}
   linearDisjoint_coeffIntermediateField.linearIndependent_left
     (a := fun i ↦ (⟨F i, hF i⟩ : coeffIntermediateField D K))
     (.of_comp (coeffIntermediateField D K).val.toLinearMap hli)
+
+/-- A set of modular functions with coefficients in `K` that generates the complex function
+field also generates the entire coefficient field over `K`. This is
+`IntermediateField.LinearDisjoint.adjoin_eq_of_adjoin_eq_top` for the linear disjointness
+`Subgroup.CompactifiedQuotient.linearDisjoint_fieldRange_coeffIntermediateField`. -/
+theorem adjoin_eq_coeffIntermediateField_of_adjoin_eq_top
+    {s : Set (MeromorphicFunction Γ.CompactifiedQuotient)} (hs : s ⊆ coeffSubfield D K)
+    (hgen : IntermediateField.adjoin ℂ s = ⊤) :
+    IntermediateField.adjoin K s = coeffIntermediateField D K :=
+  linearDisjoint_fieldRange_coeffIntermediateField.adjoin_eq_of_adjoin_eq_top hs hgen
 
 end Subgroup.CompactifiedQuotient

@@ -86,6 +86,8 @@ spectrum of the function field of `Spec R` over `Spec R`, so that generic fibres
   along `Spec L ⟶ Spec k(X) ⟶ X` are `L`, as a `Γ(X, U)`-algebra.
 * `TauCeti.isFractionRing_functionField_spec`: for a domain `R`, the function field of `Spec R` is
   an `R`-algebra (`TauCeti.algebraFunctionFieldSpec`) and a fraction field of `R`.
+* `TauCeti.fromSpecStalk_genericPoint_spec_eq_algebraMap`: for a domain `R`, the generic point
+  `Spec K(Spec R) ⟶ Spec R` is the spectrum of the algebra map `R → K(Spec R)`.
 * `TauCeti.specFractionRingIsoFunctionField`: `Spec K ≅ Spec k(Spec R)` for a fraction field `K`
   of a domain `R`, compatibly with the maps to `Spec R`
   (`TauCeti.specFractionRingIsoFunctionField_hom_fromSpecStalk`), with dominant morphisms
@@ -453,6 +455,17 @@ noncomputable instance algebraFunctionFieldSpec : Algebra R (Spec (.of R)).funct
 `R`-algebra to any chosen fraction field `K` of `R` (`IsLocalization.algEquiv`). -/
 instance isFractionRing_functionField_spec : IsFractionRing R (Spec (.of R)).functionField :=
   functionField_isFractionRing_of_affine (.of R)
+
+/-- The generic point `Spec K(Spec R) ⟶ Spec R` of the spectrum of a domain is the spectrum of the
+algebra map from `R` to its function field. -/
+theorem fromSpecStalk_genericPoint_spec_eq_algebraMap :
+    (Spec (.of R)).fromSpecStalk (genericPoint (Spec (.of R))) =
+      Spec.algebraMap R (Spec (.of R)).functionField := by
+  rw [Spec.fromSpecStalk_eq']
+  -- The `R`-algebra structure on the function field (`TauCeti.algebraFunctionFieldSpec`) is
+  -- Mathlib's map `StructureSheaf.toStalk` to the stalk at the generic point, which is what
+  -- `Spec.fromSpecStalk_eq'` produces.
+  rfl
 
 /-- The image of `r ∈ R` in the function field of `Spec R` is the germ at the generic point of the
 global function `r`. -/

@@ -22,10 +22,9 @@ import TauCeti.RingTheory.AdjoinRoot.StandardTameCover.Normalization
 * `TauCeti.IsFiniteProductOfStandardTameCovers.overNormalizationSpecIso_toNormalization`
   identifies the map from the restriction to this normalization.
 
-The comparison uses Tau Ceti's
-`IsFiniteProductOfStandardTameCovers.isIntegralClosure` and
-`AlgebraicGeometry.normalizationSpecIso` for Mathlib's relative
-normalization `Scheme.Hom.normalization`.
+The comparison is Tau Ceti's `AlgebraicGeometry.overNormalizationSpecIso` for Mathlib's relative
+normalization `Scheme.Hom.normalization`, with the integral closure supplied by
+`IsFiniteProductOfStandardTameCovers.isIntegralClosure`.
 
 ## References
 
@@ -53,19 +52,7 @@ noncomputable def overNormalizationSpecIso (h : IsFiniteProductOfStandardTameCov
     [IsLocalization.Away (algebraMap A C a) B] :
     Over.mk (Spec.algebraMap A B).fromNormalization ≅ Over.mk (Spec.algebraMap A C) :=
   letI := h.isIntegralClosure ha B
-  Over.isoMk (AlgebraicGeometry.normalizationSpecIso A B C)
-    AlgebraicGeometry.normalizationSpecIso_hom_algebraMap
-
-/-- The forward map underlying the comparison over `Spec A` is the affine normalization
-comparison, with `C` as the integral closure of `A` in `B`. -/
-private theorem overNormalizationSpecIso_hom_left
-    (h : IsFiniteProductOfStandardTameCovers A C a) (ha : a ∈ nonZeroDivisors A)
-    [IsReduced (A ⧸ Ideal.span {a})] [IsLocalization.Away (algebraMap A C a) B] :
-    (h.overNormalizationSpecIso (B := B) ha).hom.left =
-      (@AlgebraicGeometry.normalizationSpecIso A B C _ _ _ _ _ _ _
-        (h.isIntegralClosure ha B)).hom := by
-  rw [overNormalizationSpecIso]
-  exact Over.isoMk_hom_left _ _
+  AlgebraicGeometry.overNormalizationSpecIso A B C rfl
 
 /-- The comparison over `Spec A` identifies the map from the restriction to `D(a)` with
 the localization morphism to the original product of standard tame covers. -/
@@ -74,8 +61,8 @@ theorem overNormalizationSpecIso_toNormalization
     (h : IsFiniteProductOfStandardTameCovers A C a) (ha : a ∈ nonZeroDivisors A)
     [IsReduced (A ⧸ Ideal.span {a})] [IsLocalization.Away (algebraMap A C a) B] :
     (Spec.algebraMap A B).toNormalization ≫ (h.overNormalizationSpecIso (B := B) ha).hom.left =
-      Spec.algebraMap C B := by
-  simp only [overNormalizationSpecIso_hom_left,
-    AlgebraicGeometry.toNormalization_normalizationSpecIso_hom]
+      Spec.algebraMap C B :=
+  letI := h.isIntegralClosure ha B
+  AlgebraicGeometry.toNormalization_overNormalizationSpecIso_hom_left A B C rfl
 
 end TauCeti.IsFiniteProductOfStandardTameCovers
