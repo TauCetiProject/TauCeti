@@ -174,8 +174,8 @@ theorem eq_of_subsingleton [DivisionSemiring R] [Subsingleton ι]
     {α x y : ι → R} (hx : IsNondegenerateSolution α x) (hy : IsNondegenerateSolution α y) :
     x = y := by
   funext i
-  have hsum (z : ι → R) (hz : IsNondegenerateSolution α z) : α i * z i = 1 := by
-    simpa [Fintype.sum_eq_single i fun j hj ↦ (hj (Subsingleton.elim j i)).elim] using hz.sum_eq_one
+  have hsum (z : ι → R) (hz : IsNondegenerateSolution α z) : α i * z i = 1 :=
+    Fintype.eq_of_subsingleton_of_sum_eq hz.sum_eq_one i (mem_univ i)
   exact mul_left_cancel₀ (left_ne_zero_of_mul_eq_one (hsum x hx))
     ((hsum x hx).trans (hsum y hy).symm)
 
