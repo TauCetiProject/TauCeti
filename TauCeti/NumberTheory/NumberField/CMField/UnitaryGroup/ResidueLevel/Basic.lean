@@ -8,7 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLevel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
-import Mathlib.Topology.Algebra.Group.Matrix
+import Mathlib.Topology.Algebra.Group.Units
+import TauCeti.Algebra.Group.Subgroup.Map
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Kernel
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
@@ -342,9 +343,14 @@ theorem relIndex_conj_residueLevel_subgroupOf_supportedOn_compl_ne_zero
         ⟨hd, supportedOn_mono (Set.compl_subset_compl.mpr hwS) d.property⟩⟩
   have hc : ConjAct.toConjAct g • K₀.subgroupOf D =
       (ConjAct.toConjAct (g : finiteAdelicUnitaryGroup E ι) • K₀).subgroupOf D := by
-    ext d
-    simp only [Subgroup.mem_pointwise_smul_iff_inv_smul_mem, Subgroup.mem_subgroupOf,
-      ← ConjAct.toConjAct_inv, ConjAct.toConjAct_smul, Subgroup.coe_mul, Subgroup.coe_inv]
+    have hconj {G : Type _} [Group G] (x : G) :
+        MulDistribMulAction.toMonoidEnd (ConjAct G) G (ConjAct.toConjAct x) =
+          ((MulAut.conj x).toMonoidHom : Monoid.End G) :=
+      MonoidHom.ext (ConjAct.toConjAct_smul_eq_mulAut_conj x)
+    rw [Subgroup.pointwise_smul_def, Subgroup.pointwise_smul_def, hconj g,
+      hconj (g : finiteAdelicUnitaryGroup E ι)]
+    simpa only [Subgroup.comap_subtype, Subgroup.subtype_apply] using
+      (Subgroup.comap_map_conj K₀ D.subtype g).symm
   rw [hlevel, hc]
   apply Subgroup.relIndex_comap_ne_zero D.subtype
   exact Subgroup.relIndex_ne_zero_of_isOpen_of_isCompact

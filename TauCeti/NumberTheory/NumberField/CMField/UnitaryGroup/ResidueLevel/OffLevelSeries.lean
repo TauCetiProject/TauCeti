@@ -7,8 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ResidueLevel.Basic
 public import TauCeti.RepresentationTheory.HeckeAlgebra.AwayFromLevel
-public import Mathlib.Analysis.InnerProductSpace.Subspace
-public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import TauCeti.RepresentationTheory.HeckeAlgebra.TranslateSeries
 
 /-!
