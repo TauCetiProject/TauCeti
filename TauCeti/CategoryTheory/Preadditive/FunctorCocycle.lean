@@ -44,9 +44,9 @@ a functor `D.extensionFunctor : C ⥤ 𝒜` fitting into a short complex `D.exte
   `TauCeti.FunctorCocycle.extensionInr_comp_extensionDesc`,
   `TauCeti.FunctorCocycle.extensionFunctor_hom_ext`: the twisted middle functor and its
   characteristic API.
-* `TauCeti.FunctorCocycle.biprod`, `TauCeti.FunctorCocycle.biprod_component`,
-  `TauCeti.FunctorCocycle.biprod_component_comp_fst`,
-  `TauCeti.FunctorCocycle.biprod_component_comp_snd`: combining two 1-cocycles into a binary
+* `TauCeti.FunctorCocycle.biprodLift`, `TauCeti.FunctorCocycle.biprodLift_component`,
+  `TauCeti.FunctorCocycle.biprodLift_component_comp_fst`,
+  `TauCeti.FunctorCocycle.biprodLift_component_comp_snd`: combining two 1-cocycles into a binary
   biproduct target.
 * `TauCeti.FunctorCocycle.extension`, `TauCeti.FunctorCocycle.shortExact_extension`:
   the short complex `0 ⟶ G ⟶ D.extensionFunctor ⟶ F ⟶ 0` and its short exactness when `𝒜` has a
