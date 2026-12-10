@@ -20,10 +20,11 @@ observations are independent with a common law `P` whose distribution function i
 law of the statistic does not depend on `P`.
 
 The proofs transport samples by inverse transform sampling. If `u` is a sample from the uniform
-law on `(0, 1)`, then `i ↦ P.quantile (u i)` is a sample from `P`, and its empirical distribution
-function at `t` is the empirical distribution function of `u` at `F(t)`
-(`MeasureTheory.Measure.empiricalCdf_quantile_comp`). For continuous `F` this turns each statistic
-of the transported sample into the statistic of `u` for the uniform law.
+law on `(0, 1)`, then `i ↦ P.quantile (u i)` is a sample from `P`
+(`MeasureTheory.Measure.map_pi_quantile_volume_Ioo`, from `TauCeti.Probability.Quantile`), and
+its empirical distribution function at `t` is the empirical distribution function of `u` at
+`F(t)` (`MeasureTheory.Measure.empiricalCdf_quantile_comp`). For continuous `F` this turns each
+statistic of the transported sample into the statistic of `u` for the uniform law.
 
 ## Main definitions
 
@@ -34,7 +35,6 @@ of the transported sample into the statistic of `u` for the uniform law.
 
 ## Main results
 
-* `MeasureTheory.Measure.map_pi_quantile_volume_Ioo`: inverse transform sampling for a sample.
 * `TauCeti.ksTwoSample_eq_iSup_real`: the supremum over the rationals in `TauCeti.ksTwoSample` is
   the supremum over the reals, with `TauCeti.abs_empiricalCdf_sub_le_ksTwoSample`,
   `TauCeti.ksTwoSample_nonneg` and `TauCeti.ksTwoSample_le_one`.

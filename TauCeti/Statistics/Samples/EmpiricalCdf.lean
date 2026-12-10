@@ -62,7 +62,10 @@ of an i.i.d. sample of size `n` is a function of `x : Fin n → ℝ`, and the se
   nonempty sample and `p ∈ (0, 1]`, the sample `p`-quantile of `n` observations is the order
   statistic in position `⌈n p⌉ - 1`;
 * `TauCeti.measurable_uncurry_empiricalCdf` and `TauCeti.measurable_uncurry_sampleQuantile` —
-  joint measurability in the sample and the point or level.
+  joint measurability in the sample and the point or level;
+* `MeasureTheory.Measure.empiricalCdf_quantile_comp` — the empirical distribution function of a
+  sample in `(0, 1)` transported by the quantile function of a law `P` is that of the sample
+  evaluated along the distribution function of `P`.
 
 ## References
 
