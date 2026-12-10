@@ -8,7 +8,9 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.Independence.Basic
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.FactorsThrough
+import Mathlib.Probability.ConditionalExpectation
 import TauCeti.Probability.Independence.Integration
 
 /-!
@@ -50,6 +52,10 @@ module.
 * `ProbabilityTheory.Indep.condExp_sup_eq`: **adjoining independent information.** For
   sub-σ-algebras `m ≤ m₁` and `m₂` of the ambient σ-algebra with `m₁` and `m₂` independent, if
   `f` is known to `m₁`, then `μ[f | m ⊔ m₂] = μ[f | m]` `μ`-almost everywhere.
+* `ProbabilityTheory.Indep.condExp_smul_sup_eq`, `ProbabilityTheory.Indep.condExp_smul_eq`,
+  `ProbabilityTheory.Indep.condExp_smul_sup_sub_eq`: **conditioning a product with an
+  independent bounded factor.** If `a` is known to `m₁` and `g` is bounded and known to `m₂`, then
+  `μ[a • g | m ⊔ m₂] = μ[a | m] • g` and `μ[a • g | m] = μ[a | m] • E g`.
 
 ## References
 
@@ -185,5 +191,58 @@ theorem condExp_sup_eq (h : Indep m₁ m₂ μ) (hm : m ≤ m₁) (h₁ : m₁ �
   exact h.setIntegral_eq_of_measurableSet_sup hm h₁ h₂ integrable_condExp hint
     (stronglyMeasurable_condExp.aestronglyMeasurable.mono hm) hf
     (fun t ht ↦ setIntegral_condExp (hm.trans h₁) hint ht) hs
+
+section Smul
+
+variable {a : Ω → ℝ} {g : Ω → E}
+
+/-- **Conditioning on the information of an independent factor.** Let `m ≤ m₁`, let `a` be
+integrable and `m₁`-measurable, and let `g` be bounded and measurable for a σ-algebra `m₂`
+independent of `m₁`. Given `m ⊔ m₂`, the factor `g` is known and the best prediction of `a` is
+still `E[a | m]`. -/
+theorem condExp_smul_sup_eq (h : Indep m₁ m₂ μ) (hm : m ≤ m₁) (h₁ : m₁ ≤ mΩ) (h₂ : m₂ ≤ mΩ)
+    (ha : AEStronglyMeasurable[m₁] a μ) (hai : Integrable a μ)
+    (hg : AEStronglyMeasurable[m₂] g μ) (hgb : MemLp g ⊤ μ) :
+    μ[a • g | m ⊔ m₂] =ᵐ[μ] μ[a | m] • g := by
+  have hpull := condExp_smul_of_aestronglyMeasurable_right (m := m ⊔ m₂) hai
+    (hai.smul_of_top_left hgb) (hg.mono le_sup_right)
+  filter_upwards [hpull, h.condExp_sup_eq hm h₁ h₂ ha] with ω hω₁ hω₂
+  rw [hω₁, Pi.smul_apply', Pi.smul_apply', hω₂]
+
+/-- **Conditioning a product with an independent bounded factor.** Let `m ≤ m₁`, let `a` be
+integrable and `m₁`-measurable, and let `g` be bounded and measurable for a σ-algebra `m₂`
+independent of `m₁`. Then `E[a • g | m] = E[a | m] • E g`. -/
+theorem condExp_smul_eq [IsFiniteMeasure μ] (h : Indep m₁ m₂ μ) (hm : m ≤ m₁) (h₁ : m₁ ≤ mΩ)
+    (h₂ : m₂ ≤ mΩ) (ha : AEStronglyMeasurable[m₁] a μ) (hai : Integrable a μ)
+    (hg : AEStronglyMeasurable[m₂] g μ) (hgb : MemLp g ⊤ μ) :
+    μ[a • g | m] =ᵐ[μ] fun ω => μ[a | m] ω • ∫ x, g x ∂μ := by
+  have hmΩ : m ≤ mΩ := hm.trans h₁
+  -- Condition first on `m ⊔ m₂`, where `g` is known, then on `m`, which is independent of `g`.
+  have htower := condExp_condExp_of_le (μ := μ) (f := a • g) le_sup_left (sup_le hmΩ h₂)
+  have hsup := condExp_congr_ae (m := m) (h.condExp_smul_sup_eq hm h₁ h₂ ha hai hg hgb)
+  have hpull := condExp_smul_of_aestronglyMeasurable_left (m := m) (f := μ[a | m])
+    stronglyMeasurable_condExp.aestronglyMeasurable (integrable_condExp.smul_of_top_left hgb)
+    (hgb.integrable le_top)
+  have hindg : μ[g | m] =ᵐ[μ] fun _ => ∫ x, g x ∂μ := by
+    have hind := condExp_indep_eq h₂ hmΩ hg.stronglyMeasurable_mk
+      (indep_of_indep_of_le_right h.symm hm)
+    have hmk : g =ᵐ[μ] hg.mk g := hg.ae_eq_mk
+    filter_upwards [condExp_congr_ae (m := m) hmk, hind] with ω hω₁ hω₂
+    rw [hω₁, hω₂, integral_congr_ae hmk]
+  filter_upwards [htower, hsup, hpull, hindg] with ω hω₁ hω₂ hω₃ hω₄
+  rw [← hω₁, hω₂, hω₃, Pi.smul_apply', hω₄]
+
+/-- **The conditional difference revealing an independent factor.** Under the hypotheses of
+`ProbabilityTheory.Indep.condExp_smul_eq`, adjoining `m₂` to `m` changes the conditional
+expectation of `a • g` by `E[a | m] • (g - E g)`. -/
+theorem condExp_smul_sup_sub_eq [IsFiniteMeasure μ] (h : Indep m₁ m₂ μ) (hm : m ≤ m₁)
+    (h₁ : m₁ ≤ mΩ) (h₂ : m₂ ≤ mΩ) (ha : AEStronglyMeasurable[m₁] a μ) (hai : Integrable a μ)
+    (hg : AEStronglyMeasurable[m₂] g μ) (hgb : MemLp g ⊤ μ) :
+    μ[a • g | m ⊔ m₂] - μ[a • g | m] =ᵐ[μ] fun ω => μ[a | m] ω • (g ω - ∫ x, g x ∂μ) := by
+  filter_upwards [h.condExp_smul_sup_eq hm h₁ h₂ ha hai hg hgb,
+    h.condExp_smul_eq hm h₁ h₂ ha hai hg hgb] with ω hω₁ hω₂
+  rw [Pi.sub_apply, hω₁, hω₂, Pi.smul_apply', smul_sub]
+
+end Smul
 
 end ProbabilityTheory.Indep

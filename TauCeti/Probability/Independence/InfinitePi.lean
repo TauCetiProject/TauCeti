@@ -29,6 +29,10 @@ distinct coordinates (`TauCeti.Probability.ae_injective_pi`).
 A product law pushed forward coordinatewise by measurable maps gives the product of the
 pushed-forward marginal laws, and independent random variables with a common law keep their joint
 law when they are reindexed along an injective map.
+
+On the product of a probability space with a countable power of a probability law, the first factor
+and the coordinates of the second factor are independent
+(`TauCeti.Probability.iIndep_comap_fst_comap_eval_prod_infinitePi`).
 -/
 
 public section
@@ -194,5 +198,84 @@ theorem ae_injective_pi {ι β : Type*} [Fintype ι] [MeasurableSpace β] [Measu
     simpa only [Measure.infinitePi_eq_pi] using ae_injective_infinitePi fun i ↦ (P i).toFinite
   exact h.filter_mono
     (Measure.AbsolutelyContinuous.pi fun i ↦ absolutelyContinuous_toFinite (P i)).ae_le
+
+section ProdInfinitePi
+
+open Finset
+
+variable {Ω β : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+
+/-- The product of a measure with an infinite product of copies of `ν₀` gives a measurable
+rectangle with a cylinder in the second factor the product of the measures of its sides. -/
+theorem prod_infinitePi_preimage_fst_inter_biInter [MeasurableSpace β] (ν₀ : Measure β)
+    [IsProbabilityMeasure ν₀] (A : Set Ω) {B : ℕ → Set β} (hB : ∀ i, MeasurableSet (B i))
+    (t : Finset ℕ) :
+    μ.prod (Measure.infinitePi fun _ : ℕ => ν₀)
+        (Prod.fst ⁻¹' A ∩ ⋂ i ∈ t, (fun p : Ω × (ℕ → β) => p.2 i) ⁻¹' B i) =
+      μ A * ∏ i ∈ t, ν₀ (B i) := by
+  have hset : Prod.fst ⁻¹' A ∩ ⋂ i ∈ t, (fun p : Ω × (ℕ → β) => p.2 i) ⁻¹' B i =
+      A ×ˢ Set.pi (t : Set ℕ) B := by
+    ext p
+    simp [Set.mem_pi]
+  rw [hset, Measure.prod_prod, Measure.infinitePi_pi _ fun i _ => hB i]
+
+/-- On the product of a probability space with an infinite product of copies of a probability
+space `ν₀`, the first factor and the coordinates of the second factor are independent. -/
+theorem iIndep_comap_fst_comap_eval_prod_infinitePi [IsProbabilityMeasure μ]
+    [mβ : MeasurableSpace β] (ν₀ : Measure β) [IsProbabilityMeasure ν₀] :
+    iIndep (fun o : Option ℕ => o.elim (mΩ.comap Prod.fst)
+      fun i => mβ.comap fun p : Ω × (ℕ → β) => p.2 i)
+      (μ.prod (Measure.infinitePi fun _ : ℕ => ν₀)) := by
+  classical
+  rw [iIndep_iff]
+  intro s f hf
+  -- Write each set as a preimage, using the whole space for the indices outside `s`.
+  have hA : ∃ A : Set Ω, MeasurableSet A ∧ (none ∈ s → Prod.fst ⁻¹' A = f none) ∧
+      (none ∉ s → A = Set.univ) := by
+    by_cases h : none ∈ s
+    · obtain ⟨A, hA, hA'⟩ := hf none h
+      exact ⟨A, hA, fun _ => hA', fun h' => absurd h h'⟩
+    · exact ⟨Set.univ, MeasurableSet.univ, fun h' => absurd h' h, fun _ => rfl⟩
+  have hB (i : ℕ) : ∃ B : Set β, MeasurableSet B ∧
+      (some i ∈ s → (fun p : Ω × (ℕ → β) => p.2 i) ⁻¹' B = f (some i)) := by
+    by_cases h : some i ∈ s
+    · obtain ⟨B, hB, hB'⟩ := hf (some i) h
+      exact ⟨B, hB, fun _ => hB'⟩
+    · exact ⟨Set.univ, MeasurableSet.univ, fun h' => absurd h' h⟩
+  obtain ⟨A, hAm, hAf, hAu⟩ := hA
+  choose B hBm hBf using hB
+  have hinter : ⋂ o ∈ s, f o =
+      Prod.fst ⁻¹' A ∩ ⋂ i ∈ eraseNone s, (fun p : Ω × (ℕ → β) => p.2 i) ⁻¹' B i := by
+    ext p
+    simp only [Set.mem_iInter, Set.mem_inter_iff, mem_eraseNone]
+    constructor
+    · intro hp
+      refine ⟨?_, fun i hi => ?_⟩
+      · by_cases h : none ∈ s
+        · rw [hAf h]
+          exact hp none h
+        · simp [hAu h]
+      · rw [hBf i hi]
+        exact hp (some i) hi
+    · rintro ⟨hpA, hpB⟩ o ho
+      cases o with
+      | none => rw [← hAf ho]; exact hpA
+      | some i => rw [← hBf i ho]; exact hpB i ho
+  -- Each coordinate of the second factor has law `ν₀`.
+  have hlaw (i : ℕ) (hi : some i ∈ s) :
+      μ.prod (Measure.infinitePi fun _ : ℕ => ν₀) (f (some i)) = ν₀ (B i) := by
+    rw [← hBf i hi]
+    exact ((measurePreserving_eval_infinitePi (fun _ => ν₀) i).comp
+      measurePreserving_snd).measure_preimage (hBm i).nullMeasurableSet
+  rw [hinter, prod_infinitePi_preimage_fst_inter_biInter ν₀ A hBm]
+  by_cases h : none ∈ s
+  · conv_rhs => rw [← insert_eq_of_mem h, ← insertNone_eraseNone, prod_insertNone]
+    rw [← hAf h, measurePreserving_fst.measure_preimage hAm.nullMeasurableSet]
+    exact congrArg _ (prod_congr rfl fun i hi => (hlaw i (mem_eraseNone.1 hi)).symm)
+  · conv_rhs => rw [← erase_eq_of_notMem h, ← map_some_eraseNone, prod_map]
+    rw [hAu h, measure_univ, one_mul]
+    exact prod_congr rfl fun i hi => (hlaw i (mem_eraseNone.1 hi)).symm
+
+end ProdInfinitePi
 
 end TauCeti.Probability
