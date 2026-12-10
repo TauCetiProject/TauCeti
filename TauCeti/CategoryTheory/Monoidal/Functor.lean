@@ -679,3 +679,22 @@ theorem Equivalence.precomposeLaxMonoidalEquivalence_inverse (e : C ≌ D)
   (rfl)
 
 end CategoryTheory
+
+namespace TauCeti
+
+open CategoryTheory MonoidalCategory
+
+variable {C : Type*} [Category C] [MonoidalCategory C]
+
+/-- Transport through a tensor uses the two chosen endpoint equalities. -/
+theorem eqToHom_tensor_conjugate
+    {A A₁ A₂ B₁ B₂ : C} (hA : A = A₁ ⊗ A₂)
+    (h₁ : A₁ = B₁) (h₂ : A₂ = B₂) (hB : A = B₁ ⊗ B₂) :
+    eqToHom hB.symm ≫ eqToHom hA =
+      (eqToHom h₁.symm ⊗ₘ eqToHom h₂.symm) := by
+  subst B₁
+  subst B₂
+  cases hA
+  simp only [eqToHom_refl, Category.id_comp, tensorHom_id, id_whiskerRight]
+
+end TauCeti

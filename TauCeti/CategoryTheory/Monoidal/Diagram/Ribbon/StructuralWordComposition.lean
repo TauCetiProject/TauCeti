@@ -27,18 +27,6 @@ variable {S : RibbonSignature}
 
 noncomputable section
 
-omit [RigidCategory C] [BraidedCategory C] [BalancedCategory C] [PivotalCategory C] in
-/-- Transport through a tensor uses the two chosen endpoint equalities. -/
-private theorem tensor_cast_transport
-    {A A₁ A₂ B₁ B₂ : C} (hA : A = A₁ ⊗ A₂)
-    (h₁ : A₁ = B₁) (h₂ : A₂ = B₂) (hB : A = B₁ ⊗ B₂) :
-    eqToHom hB.symm ≫ eqToHom hA =
-      (eqToHom h₁.symm ⊗ₘ eqToHom h₂.symm) := by
-  subst B₁
-  subst B₂
-  cases hA
-  simp only [eqToHom_refl, Category.id_comp, tensorHom_id, id_whiskerRight]
-
 omit [BraidedCategory D] [BalancedCategory D] [PivotalCategory D] in
 /-- The tensor step keeps H's native inverse tensorator and actual evaluator casts. -/
 theorem interpretedWordComparison_tensor_hom
@@ -58,9 +46,10 @@ theorem interpretedWordComparison_tensor_hom
     (⟨X⟩ : S.toDualitySignature.FreeRigid) (⟨Y⟩ : S.toDualitySignature.FreeRigid)
   have hc : eqToHom hXY.symm ≫ eqToHom hT =
       (eqToHom hX.symm ⊗ₘ eqToHom hY.symm) :=
-    tensor_cast_transport hT hX hY hXY
+    TauCeti.eqToHom_tensor_conjugate hT hX hY hXY
   simp only [interpretedWordComparison_hom, RibbonSignature.wordObject_cons_cons,
     RibbonSignature.wordObject_singleton, Functor.mapIso_inv, eqToIso.inv]
+  -- Expose the named endpoint equalities after unfolding the ordered-word comparisons.
   change H.map (eqToHom hXY.symm) ≫ (formalComparison I H (X.tensor Y)).hom =
     Functor.OplaxMonoidal.δ H (RigidObject.eval I.obj X) (RigidObject.eval I.obj Y) ≫
       ((H.map (eqToHom hX.symm) ≫ (formalComparison I H X).hom) ⊗ₘ
@@ -68,6 +57,7 @@ theorem interpretedWordComparison_tensor_hom
   rw [formalComparison_tensor_hom, Functor.OplaxMonoidal.comp_δ,
     DualitySignature.Interpretation.ribbonEvaluation_δ]
   simp only [Category.assoc]
+  -- Use the same local cast proofs as hc; their proofs agree by proof irrelevance.
   change H.map (eqToHom hXY.symm) ≫ H.map (eqToHom hT) ≫
       Functor.OplaxMonoidal.δ H (I.ribbonEvaluation.obj ⟨X⟩)
         (I.ribbonEvaluation.obj ⟨Y⟩) ≫

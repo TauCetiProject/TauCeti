@@ -137,6 +137,16 @@ theorem ribbonEvaluation_δ (I : S.couponSignature.Interpretation C)
   exact eq_of_heq ((h.trans hid).trans
     (eqToHom_heq_id_dom _ _ (I.ribbonEvaluation_obj_tensor X Y)).symm)
 
+/-- The actual forward tensorator is the inverse of the already proved canonical cast.
+This uses the chosen evaluator instance and native strong-monoidal cancellation. -/
+theorem ribbonEvaluation_μ (I : S.couponSignature.Interpretation C)
+    (X Y : S.toDualitySignature.FreeRigid) :
+    CategoryTheory.Functor.LaxMonoidal.μ I.ribbonEvaluation X Y =
+      eqToHom (I.ribbonEvaluation_obj_tensor X Y).symm := by
+  apply (cancel_epi (CategoryTheory.Functor.OplaxMonoidal.δ I.ribbonEvaluation X Y)).1
+  rw [CategoryTheory.Functor.Monoidal.δ_μ, DualitySignature.Interpretation.ribbonEvaluation_δ]
+  simp only [eqToHom_trans, eqToHom_refl]
+
 /-- The native word comparison has the identity image at the interpreted rigid object. -/
 theorem ribbonEvaluation_mapWordIso_hom_heq (I : S.couponSignature.Interpretation C)
     (X : RigidObject S.toDualitySignature.Obj) :

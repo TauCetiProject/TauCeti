@@ -313,3 +313,27 @@ theorem whiskeringLeft_transport_comp_hom_app
       (fun K : C ⥤ E ↦ (whiskeringLeft C E A).obj K) q)).hom.app P))
 
 end CategoryTheory.Functor
+
+namespace CategoryTheory.Iso
+
+variable {C : Type*} [Category C]
+
+/-- Isomorphisms with heterogeneously equal forward maps also have equal inverse maps. -/
+theorem inv_heq_of_hom_heq {A A' B B' : C} (hA : A = A') (hB : B = B')
+    (f : A ≅ B) (g : A' ≅ B') (h : f.hom ≍ g.hom) : f.inv ≍ g.inv := by
+  cases hA
+  cases hB
+  have e : f = g := Iso.ext (eq_of_heq h)
+  exact heq_of_eq (congrArg Iso.inv e)
+
+/-- Conjugating a morphism commutes with the chosen source and target comparisons. -/
+theorem conjugate_comp_comparison_hom {A B A' B' E E' U V : C}
+    (a : A ≅ B) (a' : A' ≅ B') (d : A ≅ E) (d' : A' ≅ E')
+    (e : U ≅ E) (e' : V ≅ E') (k : B ⟶ B') :
+    (a.hom ≫ k ≫ a'.inv) ≫ (d' ≪≫ e'.symm).hom =
+      (d ≪≫ e.symm).hom ≫
+        (e.hom ≫ (a.symm ≪≫ d).inv ≫ k ≫ (a'.symm ≪≫ d').hom ≫ e'.inv) := by
+  simp only [Iso.trans_hom, Iso.trans_inv, Iso.symm_hom, Iso.symm_inv,
+    Category.assoc, Iso.inv_hom_id_assoc, Iso.hom_inv_id_assoc]
+
+end CategoryTheory.Iso

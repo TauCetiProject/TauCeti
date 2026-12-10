@@ -1307,6 +1307,136 @@ theorem evalIso_app {F G : S.FreeRigid ⥤ D} [F.Monoidal] [G.Monoidal] (α : F 
   ext
   simp
 
+/-- The right-dual word comparison uses the native image-dual isomorphisms. -/
+theorem wordIso_rightDual_hom_eq_mapRightDualIso
+    (F G : S.FreeRigid ⥤ D) [F.Monoidal] [G.Monoidal]
+    (e : ∀ c : S.Obj, F.obj (DualitySignature.FreeRigid.of c) ≅
+      G.obj (DualitySignature.FreeRigid.of c)) (X : RigidObject S.Obj) :
+    (DualitySignature.FreeRigid.wordIso F G e X.rightDual).hom =
+      (F.mapRightDualIso (⟨X⟩ : S.FreeRigid)).hom ≫
+        (DualitySignature.FreeRigid.wordIso F G e X).invᘁ ≫
+          (G.mapRightDualIso (⟨X⟩ : S.FreeRigid)).inv := by
+  have hi := congrArg Iso.inv
+    (DualitySignature.FreeRigid.wordIso_eq_mapWordIso F G e X)
+  rw [Iso.trans_inv, Iso.trans_inv, Iso.symm_inv] at hi
+  rw [DualitySignature.FreeRigid.wordIso_eq_mapWordIso, Iso.trans_hom, Iso.trans_hom,
+    Iso.symm_hom, DualitySignature.FreeRigid.mapWordIso_rightDual_hom,
+    DualitySignature.FreeRigid.mapWordIso_rightDual_inv, RigidObject.evalIso_rightDual,
+    Iso.rightAdjointMate_hom, Iso.symm_hom]
+  rw [hi, comp_rightAdjointMate, comp_rightAdjointMate]
+  simp only [Category.assoc]
+  exact Category.assoc _ _ _
+
+/-- The bidual word comparison uses the native image-bidual isomorphisms. -/
+theorem wordIso_bidual_hom
+    (F G : S.FreeRigid ⥤ D) [F.Monoidal] [G.Monoidal]
+    (e : ∀ c : S.Obj, F.obj (DualitySignature.FreeRigid.of c) ≅
+      G.obj (DualitySignature.FreeRigid.of c)) (X : RigidObject S.Obj) :
+    (DualitySignature.FreeRigid.wordIso F G e X.rightDual.rightDual).hom =
+      (F.mapDoubleRightDualIso (⟨X⟩ : S.FreeRigid)).hom ≫
+        (DualitySignature.FreeRigid.wordIso F G e X).homᘁᘁ ≫
+          (G.mapDoubleRightDualIso (⟨X⟩ : S.FreeRigid)).inv := by
+  have he : DualitySignature.FreeRigid.wordIso F G e X.rightDual =
+      F.mapRightDualIso (⟨X⟩ : S.FreeRigid) ≪≫
+        (DualitySignature.FreeRigid.wordIso F G e X).symm.rightAdjointMate ≪≫
+          (G.mapRightDualIso (⟨X⟩ : S.FreeRigid)).symm := by
+    apply Iso.ext
+    rw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
+      Iso.rightAdjointMate_hom, Iso.symm_hom]
+    exact wordIso_rightDual_hom_eq_mapRightDualIso F G e X
+  have hi := congrArg Iso.inv he
+  rw [Iso.trans_inv, Iso.trans_inv, Iso.symm_inv,
+    Iso.rightAdjointMate_inv, Iso.symm_inv] at hi
+  have h := wordIso_rightDual_hom_eq_mapRightDualIso F G e X.rightDual
+  rw [hi, comp_rightAdjointMate, comp_rightAdjointMate] at h
+  rw [CategoryTheory.Functor.mapDoubleRightDualIso_hom,
+    CategoryTheory.Functor.mapDoubleRightDualIso_inv]
+  simpa only [Category.assoc, DualitySignature.FreeRigid.mk_rightDual] using h
+
+/-- Extending a native word comparison to a bidual preserves the chosen bidual data. -/
+theorem mapWordIso_trans_evalIso_bidual_hom
+    (F : S.FreeRigid ⥤ D) [F.Monoidal]
+    (f : S.Obj → D) (e : ∀ c : S.Obj, F.obj (DualitySignature.FreeRigid.of c) ≅ f c)
+    (X : RigidObject S.Obj) :
+    (DualitySignature.FreeRigid.mapWordIso F X.rightDual.rightDual ≪≫
+        RigidObject.evalIso e X.rightDual.rightDual).hom =
+      (F.mapDoubleRightDualIso (⟨X⟩ : S.FreeRigid)).hom ≫
+        (DualitySignature.FreeRigid.mapWordIso F X ≪≫ RigidObject.evalIso e X).homᘁᘁ := by
+  have hmap : (DualitySignature.FreeRigid.mapWordIso F X.rightDual.rightDual).hom =
+      (F.mapDoubleRightDualIso (⟨X⟩ : S.FreeRigid)).hom ≫
+        (DualitySignature.FreeRigid.mapWordIso F X).homᘁᘁ := by
+    have first := DualitySignature.FreeRigid.mapWordIso_rightDual_hom F X.rightDual
+    have inverse := DualitySignature.FreeRigid.mapWordIso_rightDual_inv F X
+    have mated := (congrArg
+      (fun k : RigidObject.eval (fun a => F.obj (DualitySignature.FreeRigid.of a))
+          X.rightDual ⟶ F.obj (⟨X.rightDual⟩ : S.FreeRigid) => kᘁ)
+        inverse).trans
+          (comp_rightAdjointMate
+            (f := (DualitySignature.FreeRigid.mapWordIso F X).homᘁ)
+            (g := (F.mapRightDualIso (⟨X⟩ : S.FreeRigid)).inv))
+    have bidual := CategoryTheory.Functor.mapDoubleRightDualIso_hom (F := F)
+      (⟨X⟩ : S.FreeRigid)
+    exact first.trans
+      ((congrArg ((F.mapRightDualIso
+        (⟨X.rightDual⟩ : S.FreeRigid)).hom ≫ ·) mated).trans
+          ((Category.assoc _ _ _).symm.trans
+            (congrArg (· ≫ (DualitySignature.FreeRigid.mapWordIso F X).homᘁᘁ)
+              bidual.symm)))
+  have heval : (RigidObject.evalIso e X.rightDual.rightDual).hom =
+      (RigidObject.evalIso e X).homᘁᘁ := by
+    have outer := (congrArg Iso.hom (RigidObject.evalIso_rightDual e X.rightDual)).trans
+      ((Iso.rightAdjointMate_hom (RigidObject.evalIso e X.rightDual).symm).trans
+        (congrArg CategoryTheory.rightAdjointMate
+          (Iso.symm_hom (RigidObject.evalIso e X.rightDual))))
+    have inverse := (congrArg Iso.inv (RigidObject.evalIso_rightDual e X)).trans
+      ((Iso.rightAdjointMate_inv (RigidObject.evalIso e X).symm).trans
+        (congrArg CategoryTheory.rightAdjointMate (Iso.symm_inv (RigidObject.evalIso e X))))
+    exact outer.trans (congrArg
+      (fun k : RigidObject.eval f X.rightDual ⟶
+        RigidObject.eval (fun a => F.obj (DualitySignature.FreeRigid.of a)) X.rightDual =>
+          kᘁ) inverse)
+  have hmate : ((DualitySignature.FreeRigid.mapWordIso F X).hom ≫
+      (RigidObject.evalIso e X).hom)ᘁᘁ =
+      (DualitySignature.FreeRigid.mapWordIso F X).homᘁᘁ ≫
+        (RigidObject.evalIso e X).homᘁᘁ := by
+    rw [comp_rightAdjointMate, comp_rightAdjointMate]
+  rw [Iso.trans_hom, hmap, heval, Iso.trans_hom]
+  exact (Category.assoc _ _ _).trans
+    (congrArg ((F.mapDoubleRightDualIso (⟨X⟩ : S.FreeRigid)).hom ≫ ·)
+      hmate.symm)
+
+/-- Native word comparison is unchanged by the actual right unitor. -/
+theorem mapWordIso_comp_id (F : S.FreeRigid ⥤ D) [F.Monoidal]
+    (X : RigidObject S.Obj) :
+    DualitySignature.FreeRigid.mapWordIso (F ⋙ 𝟭 D) X =
+      DualitySignature.FreeRigid.mapWordIso F X := by
+  have he : (fun c : S.Obj => F.rightUnitor.app (DualitySignature.FreeRigid.of c)) =
+      (fun c => Iso.refl (F.obj (DualitySignature.FreeRigid.of c))) := by
+    funext c
+    apply Iso.ext
+    simp only [Iso.app_hom, Functor.rightUnitor_hom_app, Iso.refl_hom]
+  have hx : F.rightUnitor.app (⟨X⟩ : S.FreeRigid) =
+      Iso.refl (F.obj (⟨X⟩ : S.FreeRigid)) := by
+    apply Iso.ext
+    simp only [Iso.app_hom, Functor.rightUnitor_hom_app, Iso.refl_hom]
+  have h := DualitySignature.FreeRigid.evalIso_app (S := S)
+    F.rightUnitor X
+  rw [he, hx] at h
+  have h0 : Iso.refl (RigidObject.eval
+      (fun c : S.Obj => F.obj (DualitySignature.FreeRigid.of c)) X) =
+      (DualitySignature.FreeRigid.mapWordIso (F ⋙ 𝟭 D) X).symm ≪≫
+        Iso.refl (F.obj (⟨X⟩ : S.FreeRigid)) ≪≫
+          DualitySignature.FreeRigid.mapWordIso F X := by
+    simpa only [Functor.comp_obj, Functor.id_obj, RigidObject.evalIso_refl] using h
+  have h' := congrArg (fun δ =>
+    DualitySignature.FreeRigid.mapWordIso (F ⋙ 𝟭 D) X ≪≫ δ) h0
+  have h'' : DualitySignature.FreeRigid.mapWordIso (F ⋙ 𝟭 D) X ≪≫ Iso.refl _ =
+      Iso.refl _ ≪≫ DualitySignature.FreeRigid.mapWordIso F X := by
+    simpa only [← Iso.trans_assoc, Iso.self_symm_id, Functor.comp_obj,
+      Functor.id_obj, Iso.refl_trans] using h'
+  exact (Iso.trans_refl (DualitySignature.FreeRigid.mapWordIso (F ⋙ 𝟭 D) X)).symm.trans
+    (h''.trans (Iso.refl_trans (DualitySignature.FreeRigid.mapWordIso F X)))
+
 end WordIso
 
 end FreeRigid

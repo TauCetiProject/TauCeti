@@ -7,6 +7,9 @@ module
 
 public import TauCeti.CategoryTheory.Monoidal.Diagram.Ribbon.Evaluation
 public import TauCeti.CategoryTheory.Monoidal.Free.DualitySignature.Interpretation
+public import TauCeti.CategoryTheory.Monoidal.Free.DualitySignature.Braided
+public import TauCeti.CategoryTheory.Monoidal.Free.DualitySignature.Pivotal
+public import TauCeti.CategoryTheory.EqToHom
 public import TauCeti.CategoryTheory.Monoidal.Rigid.Functor
 public import TauCeti.CategoryTheory.Monoidal.Braided.Functor
 
@@ -22,6 +25,7 @@ between the two evaluations on every formal free-rigid term.
 public section
 
 open CategoryTheory MonoidalCategory
+open TauCeti.DualitySignature.FreeRigid
 
 universe u₁ v₁ u₂ v₂
 
@@ -43,6 +47,7 @@ def colorComparison (I : S.couponSignature.Interpretation C) (H : C ⥤ D)
 omit [MonoidalCategory D] [RigidCategory D] [BraidedCategory D] [BalancedCategory D]
   [PivotalCategory D] in
 /-- The chosen colour comparison maps the evaluator's single colour isomorphism. -/
+@[simp]
 theorem colorComparison_hom (I : S.couponSignature.Interpretation C) (H : C ⥤ D)
     (c : S.Color) : (colorComparison I H c).hom = H.map (I.evaluationColor c).hom := by
   rw [colorComparison, Functor.mapIso_hom]
@@ -67,6 +72,7 @@ theorem formalComparison_hom (I : S.couponSignature.Interpretation C)
 
 omit [BraidedCategory D] [BalancedCategory D] [PivotalCategory D] in
 /-- The native word comparison at a generating colour is the chosen colour comparison. -/
+@[simp]
 theorem formalComparison_of (I : S.couponSignature.Interpretation C)
     (H : C ⥤ D) [H.Monoidal] (c : S.Color) :
     formalComparison I H (RigidObject.of c) = colorComparison I H c := by
@@ -149,7 +155,7 @@ private def transportedColorComparison (I : S.couponSignature.Interpretation C)
     ((transportedInterpretation I H).evaluationColor c).symm
 
 /-- The native word comparison used in the single natural-isomorphism construction. -/
-def comparisonWord (I : S.couponSignature.Interpretation C) (H : C ⥤ D) [H.Monoidal]
+def wordComparison (I : S.couponSignature.Interpretation C) (H : C ⥤ D) [H.Monoidal]
     (X : RigidObject S.Color) :
     (I.ribbonEvaluation ⋙ H).obj (⟨X⟩ : S.toDualitySignature.FreeRigid) ≅
       (transportedInterpretation I H).ribbonEvaluation.obj
@@ -159,6 +165,7 @@ def comparisonWord (I : S.couponSignature.Interpretation C) (H : C ⥤ D) [H.Mon
 
 omit [BraidedCategory D] [BalancedCategory D] [PivotalCategory D] in
 /-- The canonical comparison at the empty formal boundary retains K's unit comparison. -/
+@[simp]
 theorem formalComparison_unit_hom (I : S.couponSignature.Interpretation C)
     (H : C ⥤ D) [H.Monoidal] :
     (formalComparison I H (.unit : RigidObject S.Color)).hom =
@@ -217,9 +224,9 @@ private theorem comparisonColorExtension (I : S.couponSignature.Interpretation C
         (RigidObject.evalIso_symm J.evaluationColor X)))
 
 /-- The native wordIso is exactly the complete canonical comparison with EvalJ's image cast. -/
-theorem comparisonWord_eq_formal (I : S.couponSignature.Interpretation C)
+theorem wordComparison_eq_formalComparison_trans (I : S.couponSignature.Interpretation C)
     (H : C ⥤ D) [H.Monoidal] (X : RigidObject S.Color) :
-    comparisonWord I H X = formalComparison I H X ≪≫
+    wordComparison I H X = formalComparison I H X ≪≫
       (eqToIso (ribbonEvaluation_obj_transportedInterpretation I H X)).symm := by
   let J := transportedInterpretation I H
   let K := I.ribbonEvaluation ⋙ H
@@ -237,12 +244,12 @@ theorem comparisonWord_eq_formal (I : S.couponSignature.Interpretation C)
       (eqToIso (ribbonEvaluation_obj_transportedInterpretation I H X)).symm := by
     simp only [J, transportedInterpretation]
   calc
-    comparisonWord I H X =
+    wordComparison I H X =
         DualitySignature.FreeRigid.mapWordIso K X ≪≫
           RigidObject.evalIso (transportedColorComparison I H) X ≪≫
             (DualitySignature.FreeRigid.mapWordIso J.ribbonEvaluation X).symm :=
       by
-        dsimp only [comparisonWord]
+        dsimp only [wordComparison]
         exact DualitySignature.FreeRigid.wordIso_eq_mapWordIso
           (S := S.toDualitySignature) K J.ribbonEvaluation (transportedColorComparison I H) X
     _ = DualitySignature.FreeRigid.mapWordIso K X ≪≫
@@ -271,63 +278,6 @@ theorem comparisonWord_eq_formal (I : S.couponSignature.Interpretation C)
         (RigidObject.evalIso (colorComparison I H) X)
         (eqToIso (J.ribbonEvaluation_obj_mk X)).symm).symm.trans
           (congrArg (formalComparison I H X ≪≫ ·) hcast)
-
-/-- The actual forward tensorator is the inverse of the already proved canonical cast.
-This uses the chosen evaluator instance and native strong-monoidal cancellation. -/
-private theorem ribbonEvaluation_μ (I : S.couponSignature.Interpretation C)
-    (X Y : S.toDualitySignature.FreeRigid) :
-    CategoryTheory.Functor.LaxMonoidal.μ I.ribbonEvaluation X Y =
-      eqToHom (I.ribbonEvaluation_obj_tensor X Y).symm := by
-  apply (cancel_epi (CategoryTheory.Functor.OplaxMonoidal.δ I.ribbonEvaluation X Y)).1
-  rw [CategoryTheory.Functor.Monoidal.δ_μ, DualitySignature.Interpretation.ribbonEvaluation_δ]
-  simp only [eqToHom_trans, eqToHom_refl]
-
-omit [RigidCategory D] [BalancedCategory D] [PivotalCategory D] in
-/-- Shared structural square for both signed crossing cases.
-No coupon-compatibility premise is needed: the native wordIso tensor equation
-and the two target braiding naturality equations precede the full natural isomorphism. -/
-private theorem wordIso_hom_comp_signed_braiding
-    (F G : S.toDualitySignature.FreeRigid ⥤ D) [F.Monoidal] [G.Monoidal]
-    (e : ∀ c : S.Color, F.obj (DualitySignature.FreeRigid.of c) ≅
-      G.obj (DualitySignature.FreeRigid.of c)) (positive : Bool)
-    (X Y : S.toDualitySignature.FreeRigid) :
-    (CategoryTheory.Functor.OplaxMonoidal.δ F X Y ≫
-      (if positive then (β_ (F.obj X) (F.obj Y)).hom
-        else (β_ (F.obj Y) (F.obj X)).inv) ≫
-          CategoryTheory.Functor.LaxMonoidal.μ F Y X) ≫
-        (DualitySignature.FreeRigid.wordIso F G e (Y ⊗ X).as).hom =
-      (DualitySignature.FreeRigid.wordIso F G e (X ⊗ Y).as).hom ≫
-        (CategoryTheory.Functor.OplaxMonoidal.δ G X Y ≫
-          (if positive then (β_ (G.obj X) (G.obj Y)).hom
-            else (β_ (G.obj Y) (G.obj X)).inv) ≫
-              CategoryTheory.Functor.LaxMonoidal.μ G Y X) := by
-  have hXY := DualitySignature.FreeRigid.wordIso_tensor_hom F G e
-    X Y
-  have hYX := DualitySignature.FreeRigid.wordIso_tensor_hom F G e
-    Y X
-  have hB :
-      (if positive then (β_ (F.obj X) (F.obj Y)).hom
-        else (β_ (F.obj Y) (F.obj X)).inv) ≫
-          ((DualitySignature.FreeRigid.wordIso F G e Y.as).hom ⊗ₘ
-            (DualitySignature.FreeRigid.wordIso F G e X.as).hom) =
-      ((DualitySignature.FreeRigid.wordIso F G e X.as).hom ⊗ₘ
-        (DualitySignature.FreeRigid.wordIso F G e Y.as).hom) ≫
-          (if positive then (β_ (G.obj X) (G.obj Y)).hom
-            else (β_ (G.obj Y) (G.obj X)).inv) := by
-    cases positive with
-    | false =>
-      exact (BraidedCategory.braiding_inv_naturality
-        (DualitySignature.FreeRigid.wordIso F G e X.as).hom
-        (DualitySignature.FreeRigid.wordIso F G e Y.as).hom).symm
-    | true =>
-      exact (BraidedCategory.braiding_naturality
-        (DualitySignature.FreeRigid.wordIso F G e X.as).hom
-        (DualitySignature.FreeRigid.wordIso F G e Y.as).hom).symm
-  rw [hXY, hYX]
-  simpa only [Category.assoc, CategoryTheory.Functor.Monoidal.μ_δ_assoc] using
-    congrArg (fun k =>
-      CategoryTheory.Functor.OplaxMonoidal.δ F X Y ≫ k ≫
-        CategoryTheory.Functor.LaxMonoidal.μ G Y X) hB
 
 /-- The public signed crossing image agrees with the actual chosen δ/μ data.
 The complete two-port source and target remain the native tensor boundaries. -/
@@ -361,9 +311,9 @@ private theorem ribbonEvaluation_map_cross_eq_δ_braiding_μ (I : S.couponSignat
   let a := if positive then (β_ (I.ribbonEvaluation.obj X) (I.ribbonEvaluation.obj Y)).hom
     else (β_ (I.ribbonEvaluation.obj Y) (I.ribbonEvaluation.obj X)).inv
   have hδ := DualitySignature.Interpretation.ribbonEvaluation_δ I X Y
-  have hμ := ribbonEvaluation_μ I Y X
+  have hμ := DualitySignature.Interpretation.ribbonEvaluation_μ I Y X
   have hB : a = eqToHom eAB ≫ b ≫ eqToHom eBA.symm :=
-    CategoryTheory.signed_braiding_eq_eqToHom_comp eX eY positive
+    TauCeti.signed_braiding_eq_eqToHom_comp eX eY positive
   have typed : CategoryTheory.Functor.OplaxMonoidal.δ I.ribbonEvaluation X Y ≫ a ≫
       CategoryTheory.Functor.LaxMonoidal.μ I.ribbonEvaluation Y X =
         eqToHom (eXY.trans eAB) ≫ b ≫ eqToHom (eYX.trans eBA).symm := by
@@ -380,12 +330,12 @@ private theorem ribbonEvaluation_map_cross_eq_δ_braiding_μ (I : S.couponSignat
   exact eq_of_heq (hImage.trans hActual.symm)
 
 /-- Both signed crossing cases use the native braided functor law and word square. -/
-theorem map_cross_comp_comparisonWord_hom
+theorem map_cross_comp_wordComparison_hom
     (I : S.couponSignature.Interpretation C) (H : C ⥤ D) [H.Braided]
     (positive : Bool) (p q : RibbonPort S.Color) :
     (I.ribbonEvaluation ⋙ H).map (S.cross positive p q) ≫
-        (comparisonWord I H (S.wordObject [q, p])).hom =
-      (comparisonWord I H (S.wordObject [p, q])).hom ≫
+        (wordComparison I H (S.wordObject [q, p])).hom =
+      (wordComparison I H (S.wordObject [p, q])).hom ≫
         (transportedInterpretation I H).ribbonEvaluation.map (S.cross positive p q) := by
   let J := transportedInterpretation I H
   let K := I.ribbonEvaluation ⋙ H
@@ -403,21 +353,21 @@ theorem map_cross_comp_comparisonWord_hom
     congrArg (fun T : S.toDualitySignature.FreeRigid => T.as) tXY
   have wYX : S.wordObject [q, p] = (Y ⊗ X).as :=
     congrArg (fun T : S.toDualitySignature.FreeRigid => T.as) tYX
-  have comparisonXY : (comparisonWord I H (S.wordObject [p, q])).hom ≍
+  have comparisonXY : (wordComparison I H (S.wordObject [p, q])).hom ≍
       (DualitySignature.FreeRigid.wordIso K J.ribbonEvaluation
         (transportedColorComparison I H) (X ⊗ Y).as).hom := by
-    dsimp only [comparisonWord]
+    dsimp only [wordComparison]
     rw [wXY]
-  have comparisonYX : (comparisonWord I H (S.wordObject [q, p])).hom ≍
+  have comparisonYX : (wordComparison I H (S.wordObject [q, p])).hom ≍
       (DualitySignature.FreeRigid.wordIso K J.ribbonEvaluation
         (transportedColorComparison I H) (Y ⊗ X).as).hom := by
-    dsimp only [comparisonWord]
+    dsimp only [wordComparison]
     rw [wYX]
   have left := heq_comp (congrArg K.obj tXY) (congrArg K.obj tYX)
     (congrArg J.ribbonEvaluation.obj tYX) (heq_of_eq image) comparisonYX
   have right := heq_comp (congrArg K.obj tXY) (congrArg J.ribbonEvaluation.obj tXY)
     (congrArg J.ribbonEvaluation.obj tYX) comparisonXY (heq_of_eq targetImage)
-  have square := wordIso_hom_comp_signed_braiding K J.ribbonEvaluation
+  have square := DualitySignature.FreeRigid.wordIso_hom_comp_signed_braiding K J.ribbonEvaluation
     (transportedColorComparison I H) positive X Y
   exact eq_of_heq (left.trans ((heq_of_eq square).trans right.symm))
 
@@ -450,13 +400,13 @@ private theorem evaluationTwist (I : S.couponSignature.Interpretation C)
       ((Category.assoc _ _ _).trans
         ((congrArg (_ ≫ ·) hc).trans (Category.comp_id _))))
 
-private theorem twistGeneratorCompatibility
+private theorem map_twist_comp_wordComparison_hom
     (I : S.couponSignature.Interpretation C) (H : C ⥤ D) [H.Monoidal]
     (hθ : ∀ X : C, H.map (BalancedCategory.twist.hom.app X) =
       BalancedCategory.twist.hom.app (H.obj X)) (positive : Bool) (p : RibbonPort S.Color) :
     (I.ribbonEvaluation ⋙ H).map (S.twist positive p) ≫
-        (comparisonWord I H (S.wordObject [p])).hom =
-      (comparisonWord I H (S.wordObject [p])).hom ≫
+        (wordComparison I H (S.wordObject [p])).hom =
+      (wordComparison I H (S.wordObject [p])).hom ≫
         (transportedInterpretation I H).ribbonEvaluation.map (S.twist positive p) := by
   let J := transportedInterpretation I H
   let A := I.ribbonEvaluation.obj
@@ -476,8 +426,8 @@ private theorem twistGeneratorCompatibility
   have hn :
       (if positive then BalancedCategory.twist.hom.app (H.obj A)
         else BalancedCategory.twist.inv.app (H.obj A)) ≫
-          (comparisonWord I H (S.wordObject [p])).hom =
-      (comparisonWord I H (S.wordObject [p])).hom ≫
+          (wordComparison I H (S.wordObject [p])).hom =
+      (wordComparison I H (S.wordObject [p])).hom ≫
         (if positive then BalancedCategory.twist.hom.app
             (J.ribbonEvaluation.obj (⟨S.wordObject [p]⟩ : S.toDualitySignature.FreeRigid))
           else BalancedCategory.twist.inv.app
@@ -485,122 +435,17 @@ private theorem twistGeneratorCompatibility
               (⟨S.wordObject [p]⟩ : S.toDualitySignature.FreeRigid))) := by
     cases positive with
     | false => exact (BalancedCategory.twist.inv.naturality
-        (comparisonWord I H (S.wordObject [p])).hom).symm
+        (wordComparison I H (S.wordObject [p])).hom).symm
     | true => exact (BalancedCategory.twist.hom.naturality
-        (comparisonWord I H (S.wordObject [p])).hom).symm
+        (wordComparison I H (S.wordObject [p])).hom).symm
+  rw [Functor.comp_map]
+  -- J abbreviates the transported interpretation; expose its evaluator in the square.
   change H.map (I.ribbonEvaluation.map (S.twist positive p)) ≫
-      (comparisonWord I H (S.wordObject [p])).hom =
-    (comparisonWord I H (S.wordObject [p])).hom ≫ J.ribbonEvaluation.map (S.twist positive p)
-  exact (congrArg (· ≫ (comparisonWord I H (S.wordObject [p])).hom) hH).trans
-    (hn.trans (congrArg ((comparisonWord I H (S.wordObject [p])).hom ≫ ·)
+      (wordComparison I H (S.wordObject [p])).hom =
+    (wordComparison I H (S.wordObject [p])).hom ≫ J.ribbonEvaluation.map (S.twist positive p)
+  exact (congrArg (· ≫ (wordComparison I H (S.wordObject [p])).hom) hH).trans
+    (hn.trans (congrArg ((wordComparison I H (S.wordObject [p])).hom ≫ ·)
       (evaluationTwist J positive p).symm))
-
-omit [BraidedCategory D] [BalancedCategory D] [PivotalCategory D] in
-private theorem wordComparison_rightDual_hom
-    (F G : S.toDualitySignature.FreeRigid ⥤ D) [F.Monoidal] [G.Monoidal]
-    (e : ∀ c : S.Color, F.obj (DualitySignature.FreeRigid.of c) ≅
-      G.obj (DualitySignature.FreeRigid.of c)) (X : RigidObject S.Color) :
-    (DualitySignature.FreeRigid.wordIso F G e X.rightDual).hom =
-      (F.mapRightDualIso (⟨X⟩ : S.toDualitySignature.FreeRigid)).hom ≫
-        (DualitySignature.FreeRigid.wordIso F G e X).invᘁ ≫
-          (G.mapRightDualIso (⟨X⟩ : S.toDualitySignature.FreeRigid)).inv := by
-  have hi := congrArg Iso.inv
-    (DualitySignature.FreeRigid.wordIso_eq_mapWordIso F G e X)
-  rw [Iso.trans_inv, Iso.trans_inv, Iso.symm_inv] at hi
-  rw [DualitySignature.FreeRigid.wordIso_eq_mapWordIso, Iso.trans_hom, Iso.trans_hom,
-    Iso.symm_hom, DualitySignature.FreeRigid.mapWordIso_rightDual_hom,
-    DualitySignature.FreeRigid.mapWordIso_rightDual_inv, RigidObject.evalIso_rightDual,
-    Iso.rightAdjointMate_hom, Iso.symm_hom]
-  rw [hi, comp_rightAdjointMate, comp_rightAdjointMate]
-  let a := (F.mapRightDualIso (⟨X⟩ : S.toDualitySignature.FreeRigid)).hom
-  let b := CategoryTheory.rightAdjointMate
-    (DualitySignature.FreeRigid.mapWordIso F X).inv
-  let c := CategoryTheory.rightAdjointMate (RigidObject.evalIso e X).inv
-  let d := CategoryTheory.rightAdjointMate
-    (DualitySignature.FreeRigid.mapWordIso G X).hom
-  let z := (G.mapRightDualIso (⟨X⟩ : S.toDualitySignature.FreeRigid)).inv
-  exact (Category.assoc a b (c ≫ d ≫ z)).trans
-    (congrArg (a ≫ ·)
-      ((Category.assoc b (c ≫ d) z).trans
-        (congrArg (b ≫ ·) (Category.assoc c d z))).symm)
-
-omit [BraidedCategory D] [BalancedCategory D] [PivotalCategory D] in
-private theorem wordComparison_bidual_hom
-    (F G : S.toDualitySignature.FreeRigid ⥤ D) [F.Monoidal] [G.Monoidal]
-    (e : ∀ c : S.Color, F.obj (DualitySignature.FreeRigid.of c) ≅
-      G.obj (DualitySignature.FreeRigid.of c)) (X : RigidObject S.Color) :
-    (DualitySignature.FreeRigid.wordIso F G e X.rightDual.rightDual).hom =
-      (F.mapDoubleRightDualIso (⟨X⟩ : S.toDualitySignature.FreeRigid)).hom ≫
-        (DualitySignature.FreeRigid.wordIso F G e X).homᘁᘁ ≫
-          (G.mapDoubleRightDualIso (⟨X⟩ : S.toDualitySignature.FreeRigid)).inv := by
-  have he : DualitySignature.FreeRigid.wordIso F G e X.rightDual =
-      F.mapRightDualIso (⟨X⟩ : S.toDualitySignature.FreeRigid) ≪≫
-        (DualitySignature.FreeRigid.wordIso F G e X).symm.rightAdjointMate ≪≫
-          (G.mapRightDualIso (⟨X⟩ : S.toDualitySignature.FreeRigid)).symm := by
-    apply Iso.ext
-    rw [Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
-      Iso.rightAdjointMate_hom, Iso.symm_hom]
-    exact wordComparison_rightDual_hom F G e X
-  have hi := congrArg Iso.inv he
-  rw [Iso.trans_inv, Iso.trans_inv, Iso.symm_inv,
-    Iso.rightAdjointMate_inv, Iso.symm_inv] at hi
-  have h := wordComparison_rightDual_hom F G e X.rightDual
-  rw [hi, comp_rightAdjointMate, comp_rightAdjointMate] at h
-  rw [CategoryTheory.Functor.mapDoubleRightDualIso_hom,
-    CategoryTheory.Functor.mapDoubleRightDualIso_inv]
-  simpa only [Category.assoc, DualitySignature.FreeRigid.mk_rightDual] using h
-
-omit [BraidedCategory C] [BalancedCategory C] [PivotalCategory C] in
-private theorem nativeFormalComparison_bidual_hom
-    (F : S.toDualitySignature.FreeRigid ⥤ C) [F.Monoidal]
-    (f : S.Color → C) (e : ∀ c : S.Color, F.obj (DualitySignature.FreeRigid.of c) ≅ f c)
-    (X : RigidObject S.Color) :
-    (DualitySignature.FreeRigid.mapWordIso F X.rightDual.rightDual ≪≫
-        RigidObject.evalIso e X.rightDual.rightDual).hom =
-      (F.mapDoubleRightDualIso (⟨X⟩ : S.toDualitySignature.FreeRigid)).hom ≫
-        (DualitySignature.FreeRigid.mapWordIso F X ≪≫ RigidObject.evalIso e X).homᘁᘁ := by
-  have hmap : (DualitySignature.FreeRigid.mapWordIso F X.rightDual.rightDual).hom =
-      (F.mapDoubleRightDualIso (⟨X⟩ : S.toDualitySignature.FreeRigid)).hom ≫
-        (DualitySignature.FreeRigid.mapWordIso F X).homᘁᘁ := by
-    have first := DualitySignature.FreeRigid.mapWordIso_rightDual_hom F X.rightDual
-    have inverse := DualitySignature.FreeRigid.mapWordIso_rightDual_inv F X
-    have mated := (congrArg
-      (fun k : RigidObject.eval (fun a => F.obj (DualitySignature.FreeRigid.of a))
-          X.rightDual ⟶ F.obj (⟨X.rightDual⟩ : S.toDualitySignature.FreeRigid) => kᘁ)
-        inverse).trans
-          (comp_rightAdjointMate
-            (f := (DualitySignature.FreeRigid.mapWordIso F X).homᘁ)
-            (g := (F.mapRightDualIso (⟨X⟩ : S.toDualitySignature.FreeRigid)).inv))
-    have bidual := CategoryTheory.Functor.mapDoubleRightDualIso_hom (F := F)
-      (⟨X⟩ : S.toDualitySignature.FreeRigid)
-    exact first.trans
-      ((congrArg ((F.mapRightDualIso
-        (⟨X.rightDual⟩ : S.toDualitySignature.FreeRigid)).hom ≫ ·) mated).trans
-          ((Category.assoc _ _ _).symm.trans
-            (congrArg (· ≫ (DualitySignature.FreeRigid.mapWordIso F X).homᘁᘁ)
-              bidual.symm)))
-  have heval : (RigidObject.evalIso e X.rightDual.rightDual).hom =
-      (RigidObject.evalIso e X).homᘁᘁ := by
-    have outer := (congrArg Iso.hom (RigidObject.evalIso_rightDual e X.rightDual)).trans
-      ((Iso.rightAdjointMate_hom (RigidObject.evalIso e X.rightDual).symm).trans
-        (congrArg CategoryTheory.rightAdjointMate
-          (Iso.symm_hom (RigidObject.evalIso e X.rightDual))))
-    have inverse := (congrArg Iso.inv (RigidObject.evalIso_rightDual e X)).trans
-      ((Iso.rightAdjointMate_inv (RigidObject.evalIso e X).symm).trans
-        (congrArg CategoryTheory.rightAdjointMate (Iso.symm_inv (RigidObject.evalIso e X))))
-    exact outer.trans (congrArg
-      (fun k : RigidObject.eval f X.rightDual ⟶
-        RigidObject.eval (fun a => F.obj (DualitySignature.FreeRigid.of a)) X.rightDual =>
-          kᘁ) inverse)
-  have hmate : ((DualitySignature.FreeRigid.mapWordIso F X).hom ≫
-      (RigidObject.evalIso e X).hom)ᘁᘁ =
-      (DualitySignature.FreeRigid.mapWordIso F X).homᘁᘁ ≫
-        (RigidObject.evalIso e X).homᘁᘁ := by
-    rw [comp_rightAdjointMate, comp_rightAdjointMate]
-  rw [Iso.trans_hom, hmap, heval, Iso.trans_hom]
-  exact (Category.assoc _ _ _).trans
-    (congrArg ((F.mapDoubleRightDualIso (⟨X⟩ : S.toDualitySignature.FreeRigid)).hom ≫ ·)
-      hmate.symm)
 
 /-- The chosen bidual data transports the actual evaluated colour equality. -/
 private theorem evaluatedColorBidualComparison
@@ -609,7 +454,7 @@ private theorem evaluatedColorBidualComparison
       (DualitySignature.FreeRigid.of c : S.toDualitySignature.FreeRigid)).hom ≫
         (I.evaluationColor c).homᘁᘁ =
       eqToHom (I.ribbonEvaluation_obj_of_rightDual_rightDual c) := by
-  have h := nativeFormalComparison_bidual_hom I.ribbonEvaluation
+  have h := DualitySignature.FreeRigid.mapWordIso_trans_evalIso_bidual_hom I.ribbonEvaluation
     (fun c : S.Color => I.obj c) (I.evaluationColor) (RigidObject.of c)
   have h0 : (DualitySignature.FreeRigid.mapWordIso I.ribbonEvaluation (RigidObject.of c) ≪≫
       RigidObject.evalIso (I.evaluationColor) (RigidObject.of c)).hom =
@@ -724,57 +569,21 @@ private theorem mappedPivotal_structural
   apply (cancel_mono q.hom).1
   exact hLeft.trans hRight.symm
 
-omit [MonoidalCategory C] [RigidCategory C] [BraidedCategory C] [BalancedCategory C]
-  [PivotalCategory C] [MonoidalCategory D] [RigidCategory D] [BraidedCategory D]
-  [BalancedCategory D] [PivotalCategory D] in
-/-- Mapping a heterogeneous equality retains its two actual object equalities. -/
-private theorem map_hom_heq (H : C ⥤ D) {A A' B B' : C}
-    (hA : A = A') (hB : B = B') {f : A ⟶ B} {g : A' ⟶ B'} (h : f ≍ g) :
-    H.map f ≍ H.map g := by
-  cases hA
-  cases hB
-  exact heq_of_eq (congrArg H.map (eq_of_heq h))
-
-omit [BraidedCategory C] [BalancedCategory C] in
-/-- The actual chosen pivotal comparison followed by the native inverse bidual comparison. -/
-private def structuralPivotalIso (F : S.toDualitySignature.FreeRigid ⥤ C) [F.Monoidal]
-    (X : S.toDualitySignature.FreeRigid) : F.obj X ≅ F.obj Xᘁᘁ :=
-  pivotalIsoApp (F.obj X) ≪≫ (F.mapDoubleRightDualIso X).symm
-
-omit [BraidedCategory C] [BalancedCategory C] in
-private theorem structuralPivotalIso_hom
-    (F : S.toDualitySignature.FreeRigid ⥤ C) [F.Monoidal]
-    (X : S.toDualitySignature.FreeRigid) :
-    (structuralPivotalIso F X).hom =
-      (pivotalIsoApp (F.obj X)).hom ≫ (F.mapDoubleRightDualIso X).inv := by
-  dsimp only [structuralPivotalIso]
-  exact (Iso.trans_hom _ _).trans
-    (congrArg ((pivotalIsoApp (F.obj X)).hom ≫ ·) (Iso.symm_hom _))
-
-omit [MonoidalCategory C] [RigidCategory C] [BraidedCategory C] [BalancedCategory C]
-  [PivotalCategory C] in
-private theorem iso_inverse_heq {A A' B B' : C} (hA : A = A') (hB : B = B')
-    (f : A ≅ B) (g : A' ≅ B') (h : f.hom ≍ g.hom) : f.inv ≍ g.inv := by
-  cases hA
-  cases hB
-  have e : f = g := Iso.ext (eq_of_heq h)
-  exact heq_of_eq (congrArg Iso.inv e)
-
 /-- The positive generator has the hom of the actual structural pivotal Iso. -/
 private theorem evaluationPivotal_positive_iso_heq
     (I : S.couponSignature.Interpretation C) (c : S.Color) :
     I.ribbonEvaluation.map (S.pivotal true c) ≍
-      (structuralPivotalIso I.ribbonEvaluation (DualitySignature.FreeRigid.of c)).hom := by
+      (evaluatedPivotalIso I.ribbonEvaluation (DualitySignature.FreeRigid.of c)).hom := by
   exact (evaluationPivotal_structural_heq I c).trans
-    (heq_of_eq (structuralPivotalIso_hom I.ribbonEvaluation
+    (heq_of_eq (evaluatedPivotalIso_hom I.ribbonEvaluation
       (DualitySignature.FreeRigid.of c)).symm)
 
 /-- The negative generator has its actual inverse, through both public endpoint equalities. -/
 private theorem evaluationPivotal_negative_iso_heq
     (I : S.couponSignature.Interpretation C) (c : S.Color) :
     I.ribbonEvaluation.map (S.pivotal false c) ≍
-      (structuralPivotalIso I.ribbonEvaluation (DualitySignature.FreeRigid.of c)).inv := by
-  let t := structuralPivotalIso I.ribbonEvaluation (DualitySignature.FreeRigid.of c)
+      (evaluatedPivotalIso I.ribbonEvaluation (DualitySignature.FreeRigid.of c)).inv := by
+  let t := evaluatedPivotalIso I.ribbonEvaluation (DualitySignature.FreeRigid.of c)
   let e0 := ((congrArg I.ribbonEvaluation.obj (S.mk_wordObject_forward c)).symm.trans
     (I.ribbonEvaluation_obj_forward c))
   let e2 := (congrArg I.ribbonEvaluation.obj (S.mk_of_rightDual_rightDual c)).symm.trans
@@ -785,7 +594,7 @@ private theorem evaluationPivotal_negative_iso_heq
       (I.ribbonEvaluation_map_pivotal_positive c)
   have hom : t.hom ≍ (pivotalIsoApp (I.obj c)).hom :=
     (evaluationPivotal_positive_iso_heq I c).symm.trans actualPositive
-  have inverse := iso_inverse_heq e0 e2 t (pivotalIsoApp (I.obj c)) hom
+  have inverse := CategoryTheory.Iso.inv_heq_of_hom_heq e0 e2 t (pivotalIsoApp (I.obj c)) hom
   have actualNegative := (conj_eqToHom_iff_heq _ _
     (I.ribbonEvaluation_obj_of_rightDual_rightDual c)
     (I.ribbonEvaluation_obj_forward c)).1 (I.ribbonEvaluation_map_pivotal_negative c)
@@ -799,12 +608,12 @@ private theorem mappedStructuralPivotalIso
     (hφ : ∀ A : C, H.map (pivotalIsoApp A).hom ≫
       (H.mapDoubleRightDualIso A).hom = (pivotalIsoApp (H.obj A)).hom)
     (X : S.toDualitySignature.FreeRigid) :
-    H.mapIso (structuralPivotalIso F X) = structuralPivotalIso (F ⋙ H) X := by
+    H.mapIso (evaluatedPivotalIso F X) = evaluatedPivotalIso (F ⋙ H) X := by
   apply Iso.ext
   rw [CategoryTheory.Functor.mapIso_hom]
-  exact (congrArg H.map (structuralPivotalIso_hom F X)).trans
+  exact (congrArg H.map (evaluatedPivotalIso_hom F X)).trans
     ((mappedPivotal_structural F H hφ X).trans
-      (structuralPivotalIso_hom (F ⋙ H) X).symm)
+      (evaluatedPivotalIso_hom (F ⋙ H) X).symm)
 
 omit [MonoidalCategory C] [RigidCategory C] [BraidedCategory C] [BalancedCategory C]
   [PivotalCategory C] in
@@ -844,86 +653,35 @@ private theorem evaluatedPivotal_target (F : S.toDualitySignature.FreeRigid ⥤ 
         (RibbonSignature.Generator.targetObject_pivotal_positive (S := S) c)).trans
           (S.mk_of_rightDual_rightDual c))
 
-omit [BraidedCategory D] [BalancedCategory D] in
-/-- A single structural pivotal square before the full natural isomorphism is available. -/
-private theorem wordComparison_pivotalSquare
-    (F G : S.toDualitySignature.FreeRigid ⥤ D) [F.Monoidal] [G.Monoidal]
-    (e : ∀ c : S.Color, F.obj (DualitySignature.FreeRigid.of c) ≅
-      G.obj (DualitySignature.FreeRigid.of c)) (X : RigidObject S.Color) :
-    (structuralPivotalIso F (⟨X⟩ : S.toDualitySignature.FreeRigid)).hom ≫
-        (DualitySignature.FreeRigid.wordIso F G e X.rightDual.rightDual).hom =
-      (DualitySignature.FreeRigid.wordIso F G e X).hom ≫
-        (structuralPivotalIso G (⟨X⟩ : S.toDualitySignature.FreeRigid)).hom := by
-  let U : S.toDualitySignature.FreeRigid := ⟨X⟩
-  let σ := DualitySignature.FreeRigid.wordIso F G e X
-  let k := F.mapDoubleRightDualIso U
-  let l := G.mapDoubleRightDualIso U
-  let p := (pivotalIsoApp (F.obj U)).hom
-  have cancel : (p ≫ k.inv) ≫ k.hom = p :=
-    (Category.assoc _ _ _).trans
-      ((congrArg (p ≫ ·) (Iso.inv_hom_id k)).trans (Category.comp_id _))
-  have word := wordComparison_bidual_hom F G e X
-  have left : (structuralPivotalIso F U).hom ≫
-      (DualitySignature.FreeRigid.wordIso F G e X.rightDual.rightDual).hom =
-        p ≫ σ.homᘁᘁ ≫ l.inv :=
-    (congrArg₂ (· ≫ ·) (structuralPivotalIso_hom F U) word).trans
-      ((Category.assoc (p ≫ k.inv) k.hom (σ.homᘁᘁ ≫ l.inv)).symm.trans
-        (congrArg (· ≫ σ.homᘁᘁ ≫ l.inv) cancel))
-  have natural := pivotalIsoApp_hom_naturality σ.hom
-  have right : p ≫ σ.homᘁᘁ ≫ l.inv =
-      σ.hom ≫ (structuralPivotalIso G U).hom :=
-    (Category.assoc _ _ _).symm.trans
-      ((congrArg (· ≫ l.inv) natural.symm).trans
-        ((Category.assoc _ _ _).trans
-          (congrArg (σ.hom ≫ ·) (structuralPivotalIso_hom G U).symm)))
-  exact left.trans right
-
-omit [MonoidalCategory D] [RigidCategory D] [BraidedCategory D] [BalancedCategory D]
-  [PivotalCategory D] in
-private theorem inverseIsoSquare {A B A' B' : D}
-    (f : A ≅ B) (g : A' ≅ B') (σ : A ≅ A') (τ : B ≅ B')
-    (square : f.hom ≫ τ.hom = σ.hom ≫ g.hom) :
-    f.inv ≫ σ.hom = τ.hom ≫ g.inv := by
-  apply (cancel_epi f.hom).1
-  have left : f.hom ≫ (f.inv ≫ σ.hom) = σ.hom :=
-    (Category.assoc _ _ _).symm.trans
-      ((congrArg (· ≫ σ.hom) (Iso.hom_inv_id f)).trans (Category.id_comp _))
-  have right : f.hom ≫ (τ.hom ≫ g.inv) = σ.hom :=
-    (Category.assoc _ _ _).symm.trans
-      ((congrArg (· ≫ g.inv) square).trans
-        ((Category.assoc _ _ _).trans
-          ((congrArg (σ.hom ≫ ·) (Iso.hom_inv_id g)).trans (Category.comp_id _))))
-  exact left.trans right.symm
-
-theorem pivotalGeneratorCompatibility_positive
+theorem map_pivotal_comp_wordComparison_hom_positive
     (I : S.couponSignature.Interpretation C) (H : C ⥤ D) [H.Monoidal]
     (hφ : ∀ A : C, H.map (pivotalIsoApp A).hom ≫
       (H.mapDoubleRightDualIso A).hom = (pivotalIsoApp (H.obj A)).hom)
     (c : S.Color) :
     (I.ribbonEvaluation ⋙ H).map (S.pivotal true c) ≫
-        (comparisonWord I H (RigidObject.of c).rightDual.rightDual).hom =
-      (comparisonWord I H (RigidObject.of c)).hom ≫
+        (wordComparison I H (RigidObject.of c).rightDual.rightDual).hom =
+      (wordComparison I H (RigidObject.of c)).hom ≫
         (transportedInterpretation I H).ribbonEvaluation.map (S.pivotal true c) := by
   let F := I.ribbonEvaluation ⋙ H
   let G := (transportedInterpretation I H).ribbonEvaluation
   let X : S.toDualitySignature.FreeRigid := DualitySignature.FreeRigid.of c
-  let σ := comparisonWord I H (RigidObject.of c)
+  let σ := wordComparison I H (RigidObject.of c)
   have hF : F.map (S.pivotal true c) ≍
       (pivotalIsoApp (F.obj X)).hom ≫ (F.mapDoubleRightDualIso X).inv := by
     have image := evaluationPivotal_structural_heq I c
-    have mapped := map_hom_heq H rfl
+    have mapped := CategoryTheory.Functor.map_heq H rfl
       (congrArg I.ribbonEvaluation.obj (S.mk_of_rightDual_rightDual c)) image
     exact mapped.trans
       (heq_of_eq (mappedPivotal_structural I.ribbonEvaluation H hφ X))
   have hG := evaluationPivotal_structural_heq (transportedInterpretation I H) c
   have hs : ((pivotalIsoApp (F.obj X)).hom ≫ (F.mapDoubleRightDualIso X).inv) ≫
-      (comparisonWord I H (RigidObject.of c).rightDual.rightDual).hom =
+      (wordComparison I H (RigidObject.of c).rightDual.rightDual).hom =
         σ.hom ≫ ((pivotalIsoApp (G.obj X)).hom ≫ (G.mapDoubleRightDualIso X).inv) := by
-    have square := wordComparison_pivotalSquare F G
+    have square := evaluatedPivotalIso_hom_comp_wordIso_bidual_hom F G
       (transportedColorComparison I H) (RigidObject.of c)
-    exact (congrArg (· ≫ (comparisonWord I H (RigidObject.of c).rightDual.rightDual).hom)
-      (structuralPivotalIso_hom F X).symm).trans
-        (square.trans (congrArg (σ.hom ≫ ·) (structuralPivotalIso_hom G X)))
+    exact (congrArg (· ≫ (wordComparison I H (RigidObject.of c).rightDual.rightDual).hom)
+      (evaluatedPivotalIso_hom F X).symm).trans
+        (square.trans (congrArg (σ.hom ≫ ·) (evaluatedPivotalIso_hom G X)))
   exact eq_of_heq ((heq_comp rfl rfl rfl hF (HEq.refl _)).trans
     ((heq_of_eq hs).trans (heq_comp rfl rfl rfl (HEq.refl _) hG).symm))
 
@@ -932,7 +690,7 @@ private theorem evaluationPivotal_hom_inv (I : S.couponSignature.Interpretation 
       I.ribbonEvaluation.map (S.pivotal false c) =
         𝟙 (I.ribbonEvaluation.obj
           (DualitySignature.FreeRigid.of c : S.toDualitySignature.FreeRigid)) := by
-  let t := structuralPivotalIso I.ribbonEvaluation (DualitySignature.FreeRigid.of c)
+  let t := evaluatedPivotalIso I.ribbonEvaluation (DualitySignature.FreeRigid.of c)
   have positive := evaluationPivotal_positive_iso_heq I c
   have negative := evaluationPivotal_negative_iso_heq I c
   have images := heq_comp (evaluatedPivotal_source I.ribbonEvaluation true c)
@@ -940,53 +698,42 @@ private theorem evaluationPivotal_hom_inv (I : S.couponSignature.Interpretation 
     (evaluatedPivotal_target I.ribbonEvaluation false c) positive negative
   exact eq_of_heq (images.trans (heq_of_eq (Iso.hom_inv_id t)))
 
-theorem pivotalGeneratorCompatibility_negative
+theorem map_pivotal_comp_wordComparison_hom_negative
     (I : S.couponSignature.Interpretation C) (H : C ⥤ D) [H.Monoidal]
     (hφ : ∀ A : C, H.map (pivotalIsoApp A).hom ≫
       (H.mapDoubleRightDualIso A).hom = (pivotalIsoApp (H.obj A)).hom)
     (c : S.Color) :
     (I.ribbonEvaluation ⋙ H).map (S.pivotal false c) ≫
-        (comparisonWord I H (RigidObject.of c)).hom =
-      (comparisonWord I H (RigidObject.of c).rightDual.rightDual).hom ≫
+        (wordComparison I H (RigidObject.of c)).hom =
+      (wordComparison I H (RigidObject.of c).rightDual.rightDual).hom ≫
         (transportedInterpretation I H).ribbonEvaluation.map (S.pivotal false c) := by
   let F := I.ribbonEvaluation ⋙ H
   let G := (transportedInterpretation I H).ribbonEvaluation
   let X : S.toDualitySignature.FreeRigid := DualitySignature.FreeRigid.of c
-  let f := structuralPivotalIso F X
-  let g := structuralPivotalIso G X
-  let σ := comparisonWord I H (RigidObject.of c)
-  let τ := comparisonWord I H (RigidObject.of c).rightDual.rightDual
+  let f := evaluatedPivotalIso F X
+  let g := evaluatedPivotalIso G X
+  let σ := wordComparison I H (RigidObject.of c)
+  let τ := wordComparison I H (RigidObject.of c).rightDual.rightDual
   have hF : F.map (S.pivotal false c) ≍ f.inv := by
-    have mapped := map_hom_heq H (evaluatedPivotal_source I.ribbonEvaluation false c)
+    have mapped := CategoryTheory.Functor.map_heq H
+      (evaluatedPivotal_source I.ribbonEvaluation false c)
       (evaluatedPivotal_target I.ribbonEvaluation false c)
         (evaluationPivotal_negative_iso_heq I c)
     have actual := congrArg Iso.inv (mappedStructuralPivotalIso I.ribbonEvaluation H hφ X)
-    have hmap : H.map (structuralPivotalIso I.ribbonEvaluation X).inv = f.inv := by
+    have hmap : H.map (evaluatedPivotalIso I.ribbonEvaluation X).inv = f.inv := by
       rw [← CategoryTheory.Functor.mapIso_inv]
       exact actual
     exact mapped.trans (heq_of_eq hmap)
   have hG := evaluationPivotal_negative_iso_heq (transportedInterpretation I H) c
   have square : f.inv ≫ σ.hom = τ.hom ≫ g.inv :=
-    inverseIsoSquare f g σ τ
-      (wordComparison_pivotalSquare F G (transportedColorComparison I H) (RigidObject.of c))
+    (CommSq.mk (evaluatedPivotalIso_hom_comp_wordIso_bidual_hom F G
+      (transportedColorComparison I H) (RigidObject.of c))).horiz_inv.w
   have left := heq_comp (evaluatedPivotal_source F false c)
     (evaluatedPivotal_target F false c) rfl hF (HEq.refl σ.hom)
   have right := heq_comp (congrArg F.obj (S.mk_of_rightDual_rightDual c))
     (congrArg G.obj (S.mk_of_rightDual_rightDual c))
     (evaluatedPivotal_target G false c) (HEq.refl τ.hom) hG
   exact eq_of_heq (left.trans ((heq_of_eq square).trans right.symm))
-
--- Typed coupon Iso algebra.
-omit [MonoidalCategory D] [RigidCategory D] [BraidedCategory D] [BalancedCategory D]
-  [PivotalCategory D] in
-private theorem couponIsoSquare {A B A' B' E E' U V : D}
-    (a : A ≅ B) (a' : A' ≅ B') (d : A ≅ E) (d' : A' ≅ E')
-    (e : U ≅ E) (e' : V ≅ E') (k : B ⟶ B') :
-    (a.hom ≫ k ≫ a'.inv) ≫ (d' ≪≫ e'.symm).hom =
-      (d ≪≫ e.symm).hom ≫
-        (e.hom ≫ (a.symm ≪≫ d).inv ≫ k ≫ (a'.symm ≪≫ d').hom ≫ e'.inv) := by
-  simp only [Iso.trans_hom, Iso.trans_inv, Iso.symm_hom, Iso.symm_inv,
-    Category.assoc, Iso.inv_hom_id_assoc, Iso.hom_inv_id_assoc]
 
 omit [MonoidalCategory D] [RigidCategory D] [BraidedCategory D] [BalancedCategory D]
   [PivotalCategory D] in
@@ -1036,11 +783,11 @@ private theorem transportedEvaluationCoupon (I : S.couponSignature.Interpretatio
         (comp_eqToHom_heq (w.inv ≫ k ≫ w'.hom) eT.symm)
   exact (hActual.trans hCoupon).trans hCast.symm
 
-private theorem couponGeneratorCompatibility (I : S.couponSignature.Interpretation C)
+private theorem map_userCoupon_comp_wordComparison_hom (I : S.couponSignature.Interpretation C)
     (H : C ⥤ D) [H.Monoidal] (g : S.Coupon) :
     H.map (I.ribbonEvaluation.map (S.coupon g)) ≫
-        (comparisonWord I H (S.wordObject (S.target g))).hom =
-      (comparisonWord I H (S.wordObject (S.source g))).hom ≫
+        (wordComparison I H (S.wordObject (S.target g))).hom =
+      (wordComparison I H (S.wordObject (S.source g))).hom ≫
         (transportedInterpretation I H).ribbonEvaluation.map (S.coupon g) := by
   let a := H.mapIso (eqToIso (I.ribbonEvaluation_obj_mk (S.wordObject (S.source g))))
   let a' := H.mapIso (eqToIso (I.ribbonEvaluation_obj_mk (S.wordObject (S.target g))))
@@ -1053,10 +800,10 @@ private theorem couponGeneratorCompatibility (I : S.couponSignature.Interpretati
   let k := H.map (I.coupon g)
   let w := interpretedWordComparison I H (S.source g)
   let w' := interpretedWordComparison I H (S.target g)
-  have hs : comparisonWord I H (S.wordObject (S.source g)) = d ≪≫ e.symm :=
-    comparisonWord_eq_formal I H _
-  have ht : comparisonWord I H (S.wordObject (S.target g)) = d' ≪≫ e'.symm :=
-    comparisonWord_eq_formal I H _
+  have hs : wordComparison I H (S.wordObject (S.source g)) = d ≪≫ e.symm :=
+    wordComparison_eq_formalComparison_trans I H _
+  have ht : wordComparison I H (S.wordObject (S.target g)) = d' ≪≫ e'.symm :=
+    wordComparison_eq_formalComparison_trans I H _
   have hi : H.map (I.ribbonEvaluation.map (S.coupon g)) = a.hom ≫ k ≫ a'.inv :=
     mappedEvaluationCoupon I H g
   have hj : (transportedInterpretation I H).ribbonEvaluation.map (S.coupon g) =
@@ -1074,10 +821,11 @@ private theorem couponGeneratorCompatibility (I : S.couponSignature.Interpretati
   have square : (a.hom ≫ k ≫ a'.inv) ≫ (d' ≪≫ e'.symm).hom =
       (d ≪≫ e.symm).hom ≫ (e.hom ≫ (w.inv ≫ k ≫ w'.hom) ≫ e'.inv) := by
     rw [hw, hw']
-    simpa only [Category.assoc] using couponIsoSquare a a' d d' e e' k
+    simpa only [Category.assoc] using
+      CategoryTheory.Iso.conjugate_comp_comparison_hom a a' d d' e e' k
   exact left.trans (square.trans right.symm)
 
-theorem allGeneratorCompatibility
+theorem map_coupon_comp_wordComparison_hom
     (I : S.couponSignature.Interpretation C) (H : C ⥤ D) [H.Braided]
     (hθ : ∀ X : C, H.map (BalancedCategory.twist.hom.app X) =
       BalancedCategory.twist.hom.app (H.obj X))
@@ -1085,25 +833,25 @@ theorem allGeneratorCompatibility
       (H.mapDoubleRightDualIso X).hom = (pivotalIsoApp (H.obj X)).hom)
     (g : S.Generator) :
     (I.ribbonEvaluation ⋙ H).map (DualitySignature.FreeRigid.coupon
-      (S := S.toDualitySignature) g) ≫ (comparisonWord I H g.targetObject).hom =
-        (comparisonWord I H g.sourceObject).hom ≫
+      (S := S.toDualitySignature) g) ≫ (wordComparison I H g.targetObject).hom =
+        (wordComparison I H g.sourceObject).hom ≫
           (transportedInterpretation I H).ribbonEvaluation.map
             (DualitySignature.FreeRigid.coupon (S := S.toDualitySignature) g) := by
   cases g with
   | coupon g =>
     rw [← S.coupon_def]
-    exact couponGeneratorCompatibility I H g
+    exact map_userCoupon_comp_wordComparison_hom I H g
   | cross positive p q =>
     rw [← S.cross_def]
-    exact map_cross_comp_comparisonWord_hom I H positive p q
+    exact map_cross_comp_wordComparison_hom I H positive p q
   | twist positive p =>
     rw [← S.twist_def]
-    exact twistGeneratorCompatibility I H hθ positive p
+    exact map_twist_comp_wordComparison_hom I H hθ positive p
   | pivotal positive c =>
     rw [← S.pivotal_def]
     cases positive with
-    | false => exact pivotalGeneratorCompatibility_negative I H hφ c
-    | true => exact pivotalGeneratorCompatibility_positive I H hφ c
+    | false => exact map_pivotal_comp_wordComparison_hom_negative I H hφ c
+    | true => exact map_pivotal_comp_wordComparison_hom_positive I H hφ c
 
 /-- The single full natural-isomorphism construction uses the existing universal supplier.
 Its only compatibility dependency is the preceding proved-in-place generator theorem. -/
@@ -1116,7 +864,7 @@ def targetComparison (I : S.couponSignature.Interpretation C) (H : C ⥤ D) [H.B
   DualitySignature.FreeRigid.monoidalNatIso
     (F := I.ribbonEvaluation ⋙ H)
     (G := (transportedInterpretation I H).ribbonEvaluation)
-    (e := transportedColorComparison I H) (allGeneratorCompatibility I H hθ hφ)
+    (e := transportedColorComparison I H) (map_coupon_comp_wordComparison_hom I H hθ hφ)
 
 instance targetComparison_isMonoidal
     (I : S.couponSignature.Interpretation C) (H : C ⥤ D) [H.Braided]
@@ -1142,7 +890,7 @@ theorem targetComparison_naturality
   exact (targetComparison I H hθ hφ).hom.naturality f
 
 /-- The canonical component at each ordered word retains EvalJ's actual object-image cast. -/
-theorem targetComparison_wordComponent
+theorem targetComparison_app_mk_wordObject
     (I : S.couponSignature.Interpretation C) (H : C ⥤ D) [H.Braided]
     (hθ : ∀ X : C, H.map (BalancedCategory.twist.hom.app X) =
       BalancedCategory.twist.hom.app (H.obj X))
@@ -1155,16 +903,16 @@ theorem targetComparison_wordComponent
           (eqToIso (ribbonEvaluation_obj_transportedInterpretation I H (S.wordObject a))).symm := by
   let X : S.toDualitySignature.FreeRigid := ⟨S.wordObject a⟩
   have hα : (targetComparison I H hθ hφ).app X =
-      comparisonWord I H X.as := by
+      wordComparison I H X.as := by
     apply Iso.ext
     rw [Iso.app_hom]
-    dsimp only [targetComparison, comparisonWord]
+    dsimp only [targetComparison, wordComparison]
     exact DualitySignature.FreeRigid.monoidalNatIso_hom_app _ X
-  exact hα.trans (comparisonWord_eq_formal I H (S.wordObject a))
+  exact hα.trans (wordComparison_eq_formalComparison_trans I H (S.wordObject a))
 
 /-- The actual generating-color component follows from the existing singleton word API.
 Both chosen object equalities remain in the component. -/
-theorem targetComparison_colorComponent (I : S.couponSignature.Interpretation C)
+theorem targetComparison_app_of (I : S.couponSignature.Interpretation C)
     (H : C ⥤ D) [H.Braided]
     (hθ : ∀ X : C, H.map (BalancedCategory.twist.hom.app X) =
       BalancedCategory.twist.hom.app (H.obj X))
@@ -1183,7 +931,7 @@ theorem targetComparison_colorComponent (I : S.couponSignature.Interpretation C)
       eqToIso e := by
     rw [J.evaluationColor_def, eqToIso_trans]
     rfl
-  have h := targetComparison_wordComponent I H hθ hφ [RibbonPort.forward c]
+  have h := targetComparison_app_mk_wordObject I H hθ hφ [RibbonPort.forward c]
   have h' : (targetComparison I H hθ hφ).app
       (⟨RigidObject.of c⟩ : S.toDualitySignature.FreeRigid) =
       colorComparison I H c ≪≫ (eqToIso e).symm := by
@@ -1192,35 +940,35 @@ theorem targetComparison_colorComponent (I : S.couponSignature.Interpretation C)
   rw [← hc] at h'
   exact h'
 
+omit [RigidCategory C] [PivotalCategory C] in
+/-- The identity functor preserves each chosen twist. -/
+theorem map_twist_id (Y : C) :
+    (𝟭 C).map (BalancedCategory.twist.hom.app Y) =
+      BalancedCategory.twist.hom.app ((𝟭 C).obj Y) := by
+  simp only [Functor.id_map, Functor.id_obj]
+
+omit [BraidedCategory C] [BalancedCategory C] in
+/-- The identity functor preserves the chosen pivotal map through its native bidual comparison. -/
+theorem map_pivotal_id (Y : C) :
+    (𝟭 C).map (pivotalIsoApp Y).hom ≫ ((𝟭 C).mapDoubleRightDualIso Y).hom =
+      (pivotalIsoApp ((𝟭 C).obj Y)).hom := by
+  rw [Functor.mapDoubleRightDualIso_id]
+  simp only [Functor.id_map, Functor.id_obj, Iso.refl_hom, Category.comp_id]
+
 /-- Actual identity comparison on every formal object, via native monoidal uniqueness.
 The color comparison retains the chosen interpretation objects. -/
-theorem identityWordCoherence (I : S.couponSignature.Interpretation C)
+theorem targetComparison_id_hom_app_comp_wordIso_hom (I : S.couponSignature.Interpretation C)
     (X : RigidObject S.Color) :
-    let hθ : ∀ Y : C, (𝟭 C).map (BalancedCategory.twist.hom.app Y) =
-        BalancedCategory.twist.hom.app ((𝟭 C).obj Y) :=
-      fun Y => by simp only [Functor.id_map, Functor.id_obj];
-    let hφ : ∀ Y : C, (𝟭 C).map (pivotalIsoApp Y).hom ≫
-        ((𝟭 C).mapDoubleRightDualIso Y).hom = (pivotalIsoApp ((𝟭 C).obj Y)).hom :=
-      fun Y => by
-        rw [Functor.mapDoubleRightDualIso_id]
-        simp only [Functor.id_map, Functor.id_obj, Iso.refl_hom, Category.comp_id];
-    let J := transportedInterpretation I (𝟭 C);
-    let e := fun c : S.Color => J.evaluationColor c ≪≫
-      eqToIso ((transportedInterpretation_obj I (𝟭 C) c).trans
-        (Functor.id_obj (I.obj c))) ≪≫ (I.evaluationColor c).symm;
-    let δ := DualitySignature.FreeRigid.wordIso J.ribbonEvaluation I.ribbonEvaluation e X;
-    (targetComparison I (𝟭 C) hθ hφ).hom.app
-        (⟨X⟩ : S.toDualitySignature.FreeRigid) ≫ δ.hom =
+    (targetComparison I (𝟭 C) map_twist_id map_pivotal_id).hom.app
+        (⟨X⟩ : S.toDualitySignature.FreeRigid) ≫
+      (DualitySignature.FreeRigid.wordIso (transportedInterpretation I (𝟭 C)).ribbonEvaluation
+        I.ribbonEvaluation (fun c : S.Color =>
+          (transportedInterpretation I (𝟭 C)).evaluationColor c ≪≫
+            eqToIso ((transportedInterpretation_obj I (𝟭 C) c).trans
+              (Functor.id_obj (I.obj c))) ≪≫ (I.evaluationColor c).symm) X).hom =
       𝟙 (I.ribbonEvaluation.obj (⟨X⟩ : S.toDualitySignature.FreeRigid)) := by
-  dsimp only
-  let hθ : ∀ Y : C, (𝟭 C).map (BalancedCategory.twist.hom.app Y) =
-      BalancedCategory.twist.hom.app ((𝟭 C).obj Y) :=
-    fun Y => by simp only [Functor.id_map, Functor.id_obj]
-  let hφ : ∀ Y : C, (𝟭 C).map (pivotalIsoApp Y).hom ≫
-      ((𝟭 C).mapDoubleRightDualIso Y).hom = (pivotalIsoApp ((𝟭 C).obj Y)).hom :=
-    fun Y => by
-      rw [Functor.mapDoubleRightDualIso_id]
-      simp only [Functor.id_map, Functor.id_obj, Iso.refl_hom, Category.comp_id]
+  let hθ := map_twist_id (C := C)
+  let hφ := map_pivotal_id (C := C)
   let J := transportedInterpretation I (𝟭 C)
   let α := targetComparison I (𝟭 C) hθ hφ
   let γ : J.ribbonEvaluation ≅ I.ribbonEvaluation :=
@@ -1241,7 +989,7 @@ theorem identityWordCoherence (I : S.couponSignature.Interpretation C)
       apply Iso.ext
       rw [colorComparison_hom, Functor.id_map]
     have hc := congrArg Iso.inv
-      (targetComparison_colorComponent I (𝟭 C) hθ hφ c)
+      (targetComparison_app_of I (𝟭 C) hθ hφ c)
     rw [Iso.app_inv, hi] at hc
     simpa only [γ, α, J, Iso.trans_hom, Iso.symm_hom, Iso.app_hom,
       NatTrans.comp_app, Functor.rightUnitor_hom_app, Functor.comp_obj, Functor.id_obj,
@@ -1252,6 +1000,7 @@ theorem identityWordCoherence (I : S.couponSignature.Interpretation C)
     (DualitySignature.FreeRigid.wordIso_app (S := S.toDualitySignature) γ X)
   rw [he, Iso.app_hom] at hw
   rw [hw]
+  -- Identify the named comparisons with their components before expanding γ.
   change α.hom.app _ ≫ γ.hom.app _ = _
   simpa only [γ, Iso.trans_hom, Iso.symm_hom, NatTrans.comp_app,
     Functor.rightUnitor_hom_app, Functor.comp_obj, Functor.id_obj, Category.comp_id] using

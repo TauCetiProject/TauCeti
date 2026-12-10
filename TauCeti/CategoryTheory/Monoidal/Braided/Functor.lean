@@ -57,7 +57,7 @@ open CategoryTheory MonoidalCategory Functor.LaxMonoidal
 
 open CategoryTheory MonoidalCategory
 
-namespace CategoryTheory
+namespace TauCeti
 
 variable {C : Type*} [Category C] [MonoidalCategory C] [BraidedCategory C]
 
@@ -72,7 +72,12 @@ theorem signed_braiding_eq_eqToHom_comp {A A' B B' : C} (eA : A = A') (eB : B = 
   cases eB
   simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
 
-namespace Functor
+end TauCeti
+
+namespace CategoryTheory.Functor
+
+variable {C : Type*} [Category C] [MonoidalCategory C] [BraidedCategory C]
+
 
 variable {D : Type*} [Category D] [MonoidalCategory D] [BraidedCategory D]
 
@@ -108,32 +113,10 @@ theorem map_δ_signed_braiding_μ_comp (F : E ⥤ C) [F.Monoidal] (H : C ⥤ D) 
         (if positive then (β_ ((F ⋙ H).obj U) ((F ⋙ H).obj V)).hom
           else (β_ ((F ⋙ H).obj V) ((F ⋙ H).obj U)).inv) ≫
             LaxMonoidal.μ (F ⋙ H) V U := by
-  let a := if positive then (β_ (F.obj U) (F.obj V)).hom
-    else (β_ (F.obj V) (F.obj U)).inv
-  let b := if positive then (β_ (H.obj (F.obj U)) (H.obj (F.obj V))).hom
-    else (β_ (H.obj (F.obj V)) (H.obj (F.obj U))).inv
-  have split : H.map (OplaxMonoidal.δ F U V ≫ a ≫ LaxMonoidal.μ F V U) =
-      H.map (OplaxMonoidal.δ F U V) ≫ H.map a ≫ H.map (LaxMonoidal.μ F V U) :=
-    (H.map_comp _ _).trans
-      (congrArg (H.map (OplaxMonoidal.δ F U V) ≫ ·) (H.map_comp _ _))
-  have hb := map_signed_braiding H positive (F.obj U) (F.obj V)
-  have expand := congrArg (H.map (OplaxMonoidal.δ F U V) ≫ ·)
-    (congrArg (· ≫ H.map (LaxMonoidal.μ F V U)) hb)
-  have merge := congrArg₂ (· ≫ ·) (OplaxMonoidal.comp_δ F H U V)
-    (congrArg (b ≫ ·) (LaxMonoidal.comp_μ F H V U))
-  calc
-    _ = H.map (OplaxMonoidal.δ F U V) ≫ H.map a ≫
-        H.map (LaxMonoidal.μ F V U) := split
-    _ = (H.map (OplaxMonoidal.δ F U V) ≫
-        OplaxMonoidal.δ H (F.obj U) (F.obj V)) ≫ b ≫
-          (LaxMonoidal.μ H (F.obj V) (F.obj U) ≫ H.map (LaxMonoidal.μ F V U)) := by
-      simpa only [Category.assoc] using expand
-    _ = _ := by
-      simpa only [Category.assoc, Functor.comp_obj] using merge.symm
+  simp only [Functor.map_comp, map_signed_braiding, OplaxMonoidal.comp_δ,
+    LaxMonoidal.comp_μ, Functor.comp_obj, Category.assoc]
 
-end Functor
-
-end CategoryTheory
+end CategoryTheory.Functor
 
 namespace TauCeti
 
