@@ -30,7 +30,7 @@ theorem rpow_le_two_rpow_abs_pow {c : ℝ} {n : ℕ} (h₁ : 1 ≤ c) (h₂ : c 
         Real.rpow_mul zero_le_two, Real.rpow_natCast]
 
 /-- The power `n / k` of `c n / k`, split into a geometric factor and a power of `n ^ n`. -/
-theorem mul_natCast_div_rpow {c k : ℝ} (hc : 0 ≤ c) (hk : 0 < k) (n : ℕ) :
+theorem mul_natCast_div_rpow {c k : ℝ} (hc : 0 ≤ c) (hk : 0 ≤ k) (n : ℕ) :
     (c * (n / k)) ^ ((n : ℝ) / k) = ((c / k) ^ (1 / k)) ^ n * ((n : ℝ) ^ n) ^ (1 / k) := by
   have h : c * (n / k) = c / k * n := by ring
   rw [h, mul_rpow (by positivity) (Nat.cast_nonneg n)]

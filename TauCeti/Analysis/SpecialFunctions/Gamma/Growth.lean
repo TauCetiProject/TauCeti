@@ -204,7 +204,7 @@ theorem Gamma_one_add_natCast_div_le {k : ℝ} (hk : 0 ≤ k) (n : ℕ) :
     exact (div_le_iff₀ (by positivity)).1 (pow_div_factorial_le_exp (n : ℝ) (Nat.cast_nonneg n) n)
   rw [add_comm]
   refine (Gamma_add_one_le_two_mul_rpow_mul_exp_neg (by positivity)).trans ?_
-  rw [mul_natCast_div_rpow zero_le_two hk, hexp, mul_assoc _ _ (exp (-n) ^ (1 / k)),
+  rw [mul_natCast_div_rpow zero_le_two hk.le, hexp, mul_assoc _ _ (exp (-n) ^ (1 / k)),
     ← mul_rpow (by positivity) (exp_pos _).le, mul_assoc]
   gcongr
 
@@ -213,7 +213,7 @@ theorem pow_mul_factorial_rpow_le_Gamma_one_add_natCast_div {k : ℝ} (hk : 0 �
     ((1 / k) ^ (1 / k) * exp (-(1 / k))) ^ n * (n ! : ℝ) ^ (1 / k) ≤ Gamma (1 + n / k) := by
   rcases hk.eq_or_lt with rfl | hk
   · simp
-  have h := mul_natCast_div_rpow zero_le_one hk n
+  have h := mul_natCast_div_rpow zero_le_one hk.le n
   rw [one_mul] at h
   have hexp : exp (-(1 / k)) ^ n = exp (-((n : ℝ) / k)) := by
     rw [← exp_natCast_mul]
