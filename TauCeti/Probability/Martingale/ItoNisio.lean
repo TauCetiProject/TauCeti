@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.OnCover
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.Local
 import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.ScalarTests
@@ -400,12 +401,11 @@ theorem tendsto_ae_iff_forall_tendstoInMeasure_restrict [SigmaFiniteFiltration �
   have hm (n : ℕ) : AEStronglyMeasurable (f n) μ :=
     ((hf.stronglyAdapted n).mono (F.le n)).aestronglyMeasurable
   refine ⟨fun h _ _ hA ↦ tendstoInMeasure_restrict_of_tendsto_ae hm h hA, fun h ↦ ?_⟩
-  -- The limit in measure on each set of a countable cover of finite measure is measurable there.
+  -- The limit in measure on each set of finite measure is measurable there; glue over a σ-finite
+  -- cover.
   have : SigmaFinite μ := SigmaFinite.of_trim (F.le 0)
-  have hg : AEStronglyMeasurable g μ := by
-    rw [← Measure.restrict_univ (μ := μ), ← iUnion_spanningSets μ, aestronglyMeasurable_iUnion_iff]
-    exact fun k ↦ (h _ (measurableSet_spanningSets μ k) (measure_spanningSets_lt_top μ k)
-      ).aestronglyMeasurable fun n ↦ (hm n).restrict
+  have hg : AEStronglyMeasurable g μ := aestronglyMeasurable_of_forall_restrict fun A hA hμA ↦
+    (h A hA hμA).aestronglyMeasurable fun n ↦ (hm n).restrict
   exact hf.tendsto_ae_of_tendstoInMeasure_restrict_strongDual hbdd hg fun l A hA hμA ↦
     (h A (F.le 0 A hA) hμA).uniformContinuous_comp l.uniformContinuous
 
