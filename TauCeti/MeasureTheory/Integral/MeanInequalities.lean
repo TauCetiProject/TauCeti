@@ -211,41 +211,32 @@ private theorem lintegral_rpow_sub_one_mul_mul_rpow_le_of_ne_top {h φ w : β �
       eLpNorm h (ENNReal.ofReal P) ν ^ (Q - 1) * eLpNorm φ (ENNReal.ofReal P) ν *
         eLpNorm w q ν ^ γ := by
   have hR : 0 < q.toReal := ENNReal.toReal_pos hq hqtop
-  set R := q.toReal
   have hp0 : ENNReal.ofReal P ≠ 0 := (ENNReal.ofReal_pos.2 hP).ne'
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top hh.aestronglyMeasurable,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal hp0 ENNReal.ofReal_ne_top hφ.aestronglyMeasurable,
     eLpNorm_eq_lintegral_rpow_eNorm_toReal hq hqtop hw.aestronglyMeasurable]
   simp only [ENNReal.toReal_ofReal hP.le, eNorm_eq_self]
-  let f : Fin 3 → β → ℝ≥0∞ := ![fun y ↦ h y ^ P, fun y ↦ φ y ^ P, fun y ↦ w y ^ R]
-  let e : Fin 3 → ℝ := ![(Q - 1) / P, 1 / P, γ / R]
+  let f : Fin 3 → β → ℝ≥0∞ := ![fun y ↦ h y ^ P, fun y ↦ φ y ^ P, fun y ↦ w y ^ q.toReal]
+  let e : Fin 3 → ℝ := ![(Q - 1) / P, 1 / P, γ / q.toReal]
   have hf : ∀ i ∈ Finset.univ, AEMeasurable (f i) ν := by
     intro i _
     fin_cases i
-    exacts [hh.pow_const P, hφ.pow_const P, hw.pow_const R]
+    exacts [hh.pow_const P, hφ.pow_const P, hw.pow_const q.toReal]
   have he : ∑ i, e i = 1 := by
     rw [ENNReal.toReal_inv] at hQP
-    simp only [Fin.sum_univ_three, e, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons]
-    rw [← hQP]
+    simp [e, Fin.sum_univ_three, ← hQP]
     ring
   have he0 : ∀ i ∈ Finset.univ, 0 ≤ e i := by
     intro i _
     have : 0 ≤ Q - 1 := by linarith
     fin_cases i
     exacts [show 0 ≤ (Q - 1) / P by positivity, show 0 ≤ 1 / P by positivity,
-      show 0 ≤ γ / R by positivity]
-  have hH := ENNReal.lintegral_prod_norm_pow_le Finset.univ hf he he0
-  simp only [Fin.prod_univ_three, f, e, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, ← ENNReal.rpow_mul] at hH
-  have e₁ : P * ((Q - 1) / P) = Q - 1 := by field_simp
-  have e₂ : P * (1 / P) = 1 := by field_simp
-  have e₃ : R * (γ / R) = γ := by field_simp
-  rw [e₁, e₂, e₃] at hH
-  have e₄ : (Q - 1) / P = 1 / P * (Q - 1) := by ring
-  have e₅ : γ / R = 1 / R * γ := by ring
-  simp only [ENNReal.rpow_one] at hH
-  rwa [e₄, e₅, ENNReal.rpow_mul _ (1 / P), ENNReal.rpow_mul _ (1 / R)] at hH
+      show 0 ≤ γ / q.toReal by positivity]
+  convert ENNReal.lintegral_prod_norm_pow_le Finset.univ hf he he0 using 1
+  · refine lintegral_congr fun y ↦ ?_
+    simp [f, e, Fin.prod_univ_three, ← ENNReal.rpow_mul, mul_div_cancel₀, hP.ne', hR.ne']
+  · simp [f, e, Fin.prod_univ_three, ← ENNReal.rpow_mul]
+    ring_nf
 
 /-- **Hölder's inequality with three factors.** For `Q ≥ 1`, `P > 0`, `γ ≥ 0` and `q ≠ 0` with
 `Q / P + γ / q = 1`, `∫⁻ h ^ (Q - 1) φ w ^ γ ≤ ‖h‖_P ^ (Q - 1) ‖φ‖_P ‖w‖_q ^ γ`. Setting `γ = 0`,

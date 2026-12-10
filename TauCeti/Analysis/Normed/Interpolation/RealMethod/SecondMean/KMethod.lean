@@ -279,7 +279,7 @@ private theorem one_lt_toReal_and_eq_one {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {p₀
     p ≠ ⊤ ∧ 1 < p.toReal ∧ (1 - θ) * p.toReal / p₀.toReal + θ * p.toReal * (p₁⁻¹).toReal = 1 := by
   have hPpos : 0 < p.toReal := pos_of_mul_pos_right (one_pos.trans_le hpθ) (sub_pos.2 hθ.2).le
   have hP1 : 1 < p.toReal := by nlinarith [mul_pos hθ.1 hPpos]
-  have hptop : p ≠ ⊤ := fun h ↦ by simp [h] at hP1; linarith
+  have hptop : p ≠ ⊤ := (ENNReal.toReal_pos_iff.1 hPpos).2.ne
   refine ⟨hptop, hP1, ?_⟩
   rw [ENNReal.toReal_inv]
   linear_combination one_sub_mul_toReal_div_add_mul_toReal_div_eq_one hp₀ hp₁
