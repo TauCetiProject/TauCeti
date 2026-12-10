@@ -143,19 +143,19 @@ theorem JointSweepCorrection.mem_active {σ : J → OrientedCell h 2}
   exact (not_congr (E.hasPureBirthLog a).projection_eq_one_iff).trans not_lt
 
 variable {D p} in
-/-- The swept supports, degree rays, and completed labels determine the correction family.
-The primitive normals are determined by the prescribed crossing signs. -/
+/-- The degree rays and completed labels determine the correction family.
+The joint sweeps prescribe the supports and the crossing signs of the primitive normals. -/
 theorem JointSweepCorrection.ext_wall_data {σ : J → OrientedCell h 2}
     {E F : D.JointSweepCorrection p σ}
-    (hsupport : ∀ a, (E.diagram.wall a).support = (F.diagram.wall a).support)
     (hray : ∀ a, (E.diagram.wall a).ray = (F.diagram.wall a).ray)
     (hlabel : ∀ a, (E.diagram.wall a).label = (F.diagram.wall a).label) : E = F := by
   apply JointSweepCorrection.ext
   apply DirectedDiagram.ext
   funext a
-  refine DirectedWall.ext ?_ (hray a) (hsupport a) (hlabel a)
-  exact h.eq_of_isPrimitive_of_sign_realCharacter_eq (E.isPrimitive_normal a)
-    (F.isPrimitive_normal a) (fun v => (E.sign_normal a v).trans (F.sign_normal a v).symm)
+  refine DirectedWall.ext ?_ (hray a) ?_ (hlabel a)
+  · exact h.eq_of_isPrimitive_of_sign_realCharacter_eq (E.isPrimitive_normal a)
+      (F.isPrimitive_normal a) (fun v => (E.sign_normal a v).trans (F.sign_normal a v).symm)
+  · exact (E.support_eq a).trans (F.support_eq a).symm
 
 /-- For a diagram consistent through order `k` and finitely many joints with
 isolating loops, construct one cooriented swept wall per nonzero homogeneous
