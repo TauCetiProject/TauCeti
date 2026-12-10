@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Field.ZMod
 public import TauCeti.RepresentationTheory.CharacterTable.Table
 public import TauCeti.RepresentationTheory.FDRep.Basic
+public import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.LinearAlgebra.Trace.Exact
@@ -26,7 +27,7 @@ representations of monoids and groups over fields:
    exact sequences $0 \to U \to V \to W \to 0$ over any field $k$ and monoid $G$, in both the
    unbundled `Representation` setting and the abelian category `FDRep k G`.
 2. **Subrepresentations, quotients, and inclusion–exclusion
-   (`Subrepresentation.quotientMk`, `Subrepresentation.char_add_char_quotient`,
+   (`Subrepresentation.mkQ`, `Subrepresentation.char_add_char_quotient`,
    `Subrepresentation.char_sup_add_char_inf`)**: the bundled $G$-equivariant quotient projection
    $V \twoheadrightarrow V / U$, character additivity $\chi_{\rho|_U} + \chi_{\rho_{V / U}} =
    \chi_\rho$, and subrepresentation character inclusion–exclusion
@@ -56,7 +57,7 @@ representations of monoids and groups over fields:
   additivity along exact pairs of intertwining maps.
 - `FDRep.char_apply_eq_add_of_shortExact`, `FDRep.char_eq_add_of_shortExact`: character additivity
   on short exact `ShortComplex (FDRep k G)` sequences.
-- `Subrepresentation.quotientMk`, `Subrepresentation.char_apply_add_char_quotient`,
+- `Subrepresentation.mkQ`, `Subrepresentation.char_apply_add_char_quotient`,
   `Subrepresentation.char_add_char_quotient`: bundled quotient intertwiner and quotient character
   additivity.
 - `Subrepresentation.inclusion`, `Subrepresentation.char_apply_sup_add_char_inf`,
@@ -67,7 +68,6 @@ representations of monoids and groups over fields:
   `Subrepresentation.char_eq_sum_subquotient`: pulled-back subrepresentations, successive
   subquotients, and finite invariant filtration character sums.
 - `Representation.char_leftRegular`, `TauCeti.ClassFunction.characterPairing_leftRegular`,
-  `TauCeti.ClassFunction.ofCharacter_leftRegular_eq_sum`,
   `Representation.char_leftRegular_apply_eq_sum_irreducibleCharacter`,
   `Representation.char_leftRegular_eq_sum_irreducibleCharacter`: regular representation character
   formula, dimension-recovering character pairing, and Fourier expansion in irreducible characters.
@@ -231,52 +231,18 @@ section QuotientAndSubquotient
 variable {R G V : Type*} [Ring R] [Monoid G] [AddCommGroup V] [Module R V]
   {ρ : Representation R G V}
 
-/-- **The canonical quotient projection of a subrepresentation**, bundled as a $G$-equivariant
-linear map $\rho \to U.\mathrm{quotient}$ with underlying linear map `U.toSubmodule.mkQ`. -/
-def quotientMk (U : Subrepresentation ρ) :
-    Representation.IntertwiningMap ρ U.quotient where
-  toLinearMap := U.toSubmodule.mkQ
-  isIntertwining' _ := by ext; rfl
-
-/-- Definitional unfolding of `Subrepresentation.quotientMk` via `Submodule.mkQ`. -/
-theorem quotientMk_def (U : Subrepresentation ρ) :
-    quotientMk U = ⟨U.toSubmodule.mkQ, fun _ ↦ by ext; rfl⟩ := (rfl)
-
-/-- The coerced function of `Subrepresentation.quotientMk U` agrees with `U.toSubmodule.mkQ`. -/
+/-- The equivariant kernel of `U.mkQ` is `U`. -/
 @[simp, grind =]
-theorem coe_quotientMk (U : Subrepresentation ρ) :
-    ⇑(quotientMk U) = ⇑U.toSubmodule.mkQ := (rfl)
-
-/-- The underlying linear map of `Subrepresentation.quotientMk U` is `U.toSubmodule.mkQ`. -/
-@[simp, grind =]
-theorem toLinearMap_quotientMk (U : Subrepresentation ρ) :
-    (quotientMk U).toLinearMap = U.toSubmodule.mkQ := (rfl)
-
-/-- The bundled quotient intertwining map `U.quotientMk` is surjective. -/
-theorem quotientMk_surjective (U : Subrepresentation ρ) :
-    Function.Surjective U.quotientMk :=
-  Submodule.mkQ_surjective U.toSubmodule
-
-/-- The equivariant kernel of `U.quotientMk` is `U`. -/
-@[simp, grind =]
-theorem ker_quotientMk (U : Subrepresentation ρ) :
-    U.quotientMk.ker = U := by
+theorem ker_mkQ (U : Subrepresentation ρ) :
+    U.mkQ.ker = U := by
   apply toSubmodule_injective
-  rw [Representation.IntertwiningMap.ker_toSubmodule, toLinearMap_quotientMk, Submodule.ker_mkQ]
+  rw [Representation.IntertwiningMap.ker_toSubmodule, toLinearMap_mkQ, Submodule.ker_mkQ]
 
-/-- The equivariant range of `U.quotientMk` is `⊤`. -/
+/-- The equivariant range of `U.mkQ` is `⊤`. -/
 @[simp, grind =]
-theorem range_quotientMk (U : Subrepresentation ρ) :
-    U.quotientMk.range = ⊤ :=
-  (Representation.IntertwiningMap.surjective_iff_range_eq_top _).mp U.quotientMk_surjective
-
-/-- The canonical subrepresentation inclusion `U.subtype` and quotient projection `U.quotientMk`
-form an exact pair $0 \to U \to V \to V / U \to 0$. -/
-theorem exact_subtype_quotientMk (U : Subrepresentation ρ) :
-    Function.Exact U.subtype U.quotientMk := by
-  rw [coe_subtype, coe_quotientMk]
-  change Function.Exact U.toSubmodule.subtype U.toSubmodule.mkQ
-  rw [LinearMap.exact_iff, Submodule.ker_mkQ, Submodule.range_subtype]
+theorem range_mkQ (U : Subrepresentation ρ) :
+    U.mkQ.range = ⊤ :=
+  (Representation.IntertwiningMap.surjective_iff_range_eq_top _).mp U.mkQ_surjective
 
 /-- **The subquotient representation $U_2 / U_1$** associated with an inclusion $U_1 \le U_2$ of
 subrepresentations of $\rho$, defined as the quotient of $U_2$ by the pulled-back
@@ -309,8 +275,8 @@ $\chi_{\rho|_U}(g) + \chi_{\rho_{V / U}}(g) = \chi_\rho(g)$ for every $g \in G$.
 @[simp]
 theorem char_apply_add_char_quotient (U : Subrepresentation ρ) (g : G) :
     U.toRepresentation.character g + U.quotient.character g = ρ.character g :=
-  (Representation.char_apply_eq_add_of_exact U.subtype_injective U.quotientMk_surjective
-    U.exact_subtype_quotientMk g).symm
+  (Representation.char_apply_eq_add_of_exact U.subtype_injective U.mkQ_surjective
+    U.exact_subtype_mkQ g).symm
 
 /-- **Subrepresentation and quotient character additivity.** For any subrepresentation $U \le V$ of
 a finite-dimensional representation $\rho$ over a field $k$,
@@ -464,33 +430,6 @@ theorem characterPairing_leftRegular (σ : Representation k G W) :
 
 end LeftRegularPairing
 
-section LeftRegularClassFunctionExpansion
-
-variable {k G : Type*} [Field k] [IsAlgClosed k] [Group G] [Finite G]
-  [Invertible (Nat.card G : k)]
-
-/-- **Fourier expansion of the regular character in `ClassFunction k G`.** Over an algebraically
-closed field $k$ in which $|G|$ is invertible, the regular character class function decomposes as
-$\sum_i d_i\,\chi_i$ over the enumerated irreducible representations of $G$. -/
-theorem ofCharacter_leftRegular_eq_sum :
-    ofCharacter (Representation.leftRegular k G) =
-      ∑ i : Fin (Nat.card (ConjClasses G)),
-        (TauCeti.characterDegree k i : k) •
-          ofCharacter (TauCeti.irreducibleRepresentation k i) := by
-  let _ : Fintype G := Fintype.ofFinite G
-  have hcard : Nat.card (Fin (Nat.card (ConjClasses G))) = Nat.card (ConjClasses G) :=
-    Nat.card_fin _
-  have hsum := sum_characterPairing_smul_ofCharacter
-    (TauCeti.irreducibleRepresentation k)
-    (TauCeti.pairwise_isEmpty_equiv_irreducibleRepresentation k)
-    hcard
-    (ofCharacter (Representation.leftRegular k G))
-  rw [← hsum]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [characterPairing_symm, characterPairing_leftRegular, Module.finrank_fin_fun]
-
-end LeftRegularClassFunctionExpansion
-
 end TauCeti.ClassFunction
 
 namespace Representation
@@ -500,6 +439,17 @@ section LeftRegularExpansion
 variable {k G : Type*} [Field k] [IsAlgClosed k] [Group G] [Finite G]
   [Invertible (Nat.card G : k)]
 
+/-- Pointwise form of `Representation.char_leftRegular_eq_sum_irreducibleCharacter`:
+$\chi_{\mathrm{reg}}(g) = \sum_i d_i\,\chi_i(g)$ for every $g \in G$. -/
+theorem char_leftRegular_apply_eq_sum_irreducibleCharacter (g : G) :
+    (Representation.leftRegular k G).character g =
+      ∑ i : Fin (Nat.card (ConjClasses G)),
+        (TauCeti.characterDegree k i : k) * TauCeti.irreducibleCharacter k i g := by
+  classical
+  rw [char_leftRegular]; simpa using (TauCeti.sum_finrank_mul_character
+    (TauCeti.irreducibleRepresentation k)
+    (TauCeti.pairwise_isEmpty_equiv_irreducibleRepresentation k) (by simp) g).symm
+
 /-- **Regular character decomposition into irreducible characters.** Over an algebraically closed
 field $k$ in which $|G|$ is invertible, the left regular character decomposes as
 $\chi_{\mathrm{reg}} = \sum_i d_i\,\chi_i$. -/
@@ -507,22 +457,8 @@ theorem char_leftRegular_eq_sum_irreducibleCharacter :
     (Representation.leftRegular k G).character =
       ∑ i : Fin (Nat.card (ConjClasses G)),
         (TauCeti.characterDegree k i : k) • TauCeti.irreducibleCharacter k i := by
-  ext g
-  have hg := congrArg (fun f : TauCeti.ClassFunction k G ↦ f.val g)
-    (TauCeti.ClassFunction.ofCharacter_leftRegular_eq_sum (k := k) (G := G))
-  simp only [TauCeti.ClassFunction.ofCharacter_apply, Submodule.coe_sum,
-    Submodule.coe_smul_of_tower, Finset.sum_apply, Pi.smul_apply,
-    TauCeti.character_irreducibleRepresentation] at hg ⊢
-  exact hg
-
-/-- Pointwise form of `Representation.char_leftRegular_eq_sum_irreducibleCharacter`:
-$\chi_{\mathrm{reg}}(g) = \sum_i d_i\,\chi_i(g)$ for every $g \in G$. -/
-theorem char_leftRegular_apply_eq_sum_irreducibleCharacter (g : G) :
-    (Representation.leftRegular k G).character g =
-      ∑ i : Fin (Nat.card (ConjClasses G)),
-        (TauCeti.characterDegree k i : k) * TauCeti.irreducibleCharacter k i g := by
-  have hg := congrFun (char_leftRegular_eq_sum_irreducibleCharacter (k := k) (G := G)) g
-  simpa only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul] using hg
+  funext g
+  simpa using char_leftRegular_apply_eq_sum_irreducibleCharacter g
 
 end LeftRegularExpansion
 
