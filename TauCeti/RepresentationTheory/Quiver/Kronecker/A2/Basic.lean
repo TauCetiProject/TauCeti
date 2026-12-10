@@ -46,8 +46,10 @@ calculation obtained from the length-one projective resolutions of the two verte
 * `TauCeti.Quiver.Kronecker.cartanMap_vertexProjective_src` and
   `TauCeti.Quiver.Kronecker.cartanMap_vertexProjective_tgt`: the Cartan map sends `[P₁]` to
   `[S₁] + [S₂]` and `[P₂]` to `[S₂]`.
-* `TauCeti.Quiver.Kronecker.cartanEquiv_symm_vertexSimpleModuleFG_src`: the inverse of the Cartan
-  equivalence sends `[S₁]` to `[P₁] - [P₂]`.
+* `TauCeti.Quiver.Kronecker.cartanEquiv_symm_vertexSimpleModuleFG_src` and
+  `TauCeti.Quiver.Kronecker.cartanEquiv_symm_vertexSimpleModuleFG_src_A2`: the inverse of the
+  Cartan equivalence sends `[S_src]` to `[P_src] - (#A) • [P_tgt]`, and `[S₁]` to `[P₁] - [P₂]`
+  for `A₂`.
 * `TauCeti.Quiver.Kronecker.submatrix_toMatrix_eulerForm_eq_eulerMatrixA2`: the quiver Euler
   matrix is
   `[1, -1; 0, 1]`.
@@ -145,22 +147,30 @@ theorem cartanMap_vertexProjective_tgt (k : Type v) [Field k] :
 
 end Unique
 
+/-- **The inverse of the Cartan equivalence on the source vertex simple** of a generalized
+Kronecker quiver sends `[S_src]` to `[P_src] - (#A) • [P_tgt]`. -/
+theorem cartanEquiv_symm_vertexSimpleModuleFG_src [Finite A] (k : Type v) [Field k] :
+    (cartanEquiv (pathAlgebra k (Kronecker A))
+        (PathAlgebra.finiteModules_le_admitsFiniteResolution k (Kronecker A))).symm
+        (ExactK0.of.{v} (vertexSimpleModuleFG k (Kronecker A) src)) =
+      ExactK0.of.{v} (PathAlgebra.vertexProjective k (Kronecker A) src) -
+        (Nat.card A : ℤ) • ExactK0.of.{v} (PathAlgebra.vertexProjective k (Kronecker A) tgt) := by
+  let _ : Fintype A := Fintype.ofFinite A
+  have hcard : Nat.card ((src : Kronecker A) ⟶ tgt) = Nat.card A := by
+    rw [Nat.card_eq_fintype_card, card_hom_src_tgt, Nat.card_eq_fintype_card]
+  simp only [PathAlgebra.cartanEquiv_symm_vertexSimpleModuleFG, sum_univ, Nat.card_of_isEmpty,
+    CharP.cast_eq_zero, zero_smul, hcard, zero_add]
+
 /-- **The inverse of the Cartan equivalence of `1 ⟶ 2` sends `[S₁]` to `[P₁] - [P₂]`**, matching
 the finite projective resolution `0 ⟶ P₂ ⟶ P₁ ⟶ S₁ ⟶ 0`. -/
-theorem cartanEquiv_symm_vertexSimpleModuleFG_src [Subsingleton A] [Nonempty A]
-    (k : Type v) [Field k] :
+theorem cartanEquiv_symm_vertexSimpleModuleFG_src_A2 [Unique A] (k : Type v) [Field k] :
     (cartanEquiv (pathAlgebra k (Kronecker A))
         (PathAlgebra.finiteModules_le_admitsFiniteResolution k (Kronecker A))).symm
         (ExactK0.of.{v} (vertexSimpleModuleFG k (Kronecker A) src)) =
       ExactK0.of.{v} (PathAlgebra.vertexProjective k (Kronecker A) src) -
         ExactK0.of.{v} (PathAlgebra.vertexProjective k (Kronecker A) tgt) := by
-  have hcard : Nat.card ((src : Kronecker A) ⟶ tgt) = 1 := by
-    have : Finite A := Finite.of_subsingleton
-    let _ : Fintype A := Fintype.ofFinite A
-    rw [Nat.card_eq_fintype_card, card_hom_src_tgt]
-    exact Fintype.card_eq_one_iff.mpr ⟨Classical.arbitrary A, fun a ↦ Subsingleton.elim a _⟩
-  simp only [PathAlgebra.cartanEquiv_symm_vertexSimpleModuleFG, sum_univ, Nat.card_of_isEmpty,
-    CharP.cast_eq_zero, zero_smul, hcard, Nat.cast_one, one_smul, zero_add]
+  rw [cartanEquiv_symm_vertexSimpleModuleFG_src (A := A) k, Nat.card_unique, Nat.cast_one,
+    one_smul]
 
 /-- The Ringel Euler matrix `[1, -1; 0, 1]` of the quiver `1 ⟶ 2`, with vertices ordered source
 first. -/
