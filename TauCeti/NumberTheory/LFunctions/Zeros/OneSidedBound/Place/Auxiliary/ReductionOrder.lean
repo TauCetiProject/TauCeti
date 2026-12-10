@@ -57,19 +57,12 @@ theorem natCast_mem_of_mem_auxiliaryPrimePlaces {w : HeightOneSpectrum (𝓞 E)}
 and their conjugates. This identifies the places needed to localize at the auxiliary level. -/
 theorem mem_conjClosure_auxiliaryPrimePlaces_iff {w : HeightOneSpectrum (𝓞 E)} :
     w ∈ conjClosure D.auxiliaryPrimePlaces ↔ ((D.p₀ * D.p₁ : ℕ) : 𝓞 E) ∈ w.asIdeal := by
-  let z : 𝓞 E := D.auxiliaryLevelFactor
-  have hconj : ringOfIntegersComplexConj E z =
-      algebraMap (𝓞 P.baseField) (𝓞 E) D.πM := by
-    apply RingOfIntegers.ext
-    rw [coe_ringOfIntegersComplexConj]
-    simp [z, auxiliaryLevelFactor_def, RingOfIntegers.coe_eq_algebraMap,
-      ← IsScalarTower.algebraMap_apply (𝓞 P.baseField) (𝓞 E) E,
-      IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField E]
   rw [Nat.cast_mul, ← D.auxiliaryLevelFactor_mul,
     Ideal.IsPrime.mul_mem_iff_mem_or_mem w.isPrime]
   simp only [conjClosure, Set.mem_union, Set.mem_preimage, Finset.mem_coe,
     D.mem_auxiliaryPrimePlaces_iff]
-  exact or_congr_right ((w.mem_asIdeal_conjPlace_iff z).trans (by rw [hconj]))
+  exact or_congr_right ((w.mem_asIdeal_conjPlace_iff D.auxiliaryLevelFactor).trans
+    (by rw [D.ringOfIntegersComplexConj_auxiliaryLevelFactor]))
 
 /-- The diagonal reciprocal of the auxiliary level is integral outside `S` precisely when
 `S` contains the chosen places and their conjugates. In particular one can work with just

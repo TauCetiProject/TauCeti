@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
+public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SplitPrimes
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
+import TauCeti.NumberTheory.NumberField.RingOfIntegers.IntCast
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
 import TauCeti.RingTheory.DedekindDomain.Factorization
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
@@ -44,6 +46,16 @@ def auxiliaryLevelFactor : 𝓞 E :=
 /-- The image of the conjugate norm witness in the host. -/
 theorem auxiliaryLevelFactor_def : D.auxiliaryLevelFactor =
     algebraMap (𝓞 P.baseField) (𝓞 E) (ringOfIntegersComplexConj P.baseField D.πM) := (rfl)
+
+/-- Conjugating the chosen level factor recovers the stored norm witness in the host. -/
+theorem ringOfIntegersComplexConj_auxiliaryLevelFactor :
+    ringOfIntegersComplexConj E D.auxiliaryLevelFactor =
+      algebraMap (𝓞 P.baseField) (𝓞 E) D.πM := by
+  apply RingOfIntegers.ext
+  rw [coe_ringOfIntegersComplexConj]
+  simp [D.auxiliaryLevelFactor_def, RingOfIntegers.coe_eq_algebraMap,
+    ← IsScalarTower.algebraMap_apply (𝓞 P.baseField) (𝓞 E) E,
+    IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField E]
 
 /-- The two auxiliary factors multiply to the rational principal level. -/
 theorem auxiliaryLevelFactor_mul :
@@ -89,10 +101,9 @@ theorem liesOver_of_auxiliaryLevelFactor_mem {w : HeightOneSpectrum (𝓞 E)}
   · let : Fact D.p₁.Prime := ⟨D.prime_p₁⟩
     exact Or.inr ((TauCeti.NumberField.liesOver_span_natCast_iff w.isPrime.ne_top).2 h₁)
 
-private theorem auxiliaryLevelFactor_notMem_sq (w : HeightOneSpectrum (𝓞 E)) :
-    D.auxiliaryLevelFactor ∉ w.asIdeal ^ 2 := by
-  intro hsq
-  have hw : D.auxiliaryLevelFactor ∈ w.asIdeal := Ideal.pow_le_self two_ne_zero hsq
+private theorem auxiliaryModulus_notMem_sq_of_mem_auxiliaryLevelFactor
+    {w : HeightOneSpectrum (𝓞 E)} (hw : D.auxiliaryLevelFactor ∈ w.asIdeal) :
+    (D.p₀ : 𝓞 E) * D.p₁ ∉ w.asIdeal ^ 2 := by
   have hlocal {p q : ℕ} [Fact p.Prime]
       (hpq : p ≠ q) (hq : q.Prime) (hp : p ≡ 1 [MOD P.q₂ (22 * D.e)])
       [w.asIdeal.LiesOver (span {(p : ℤ)})] : (p : 𝓞 E) * q ∉ w.asIdeal ^ 2 := by
@@ -106,14 +117,48 @@ private theorem auxiliaryLevelFactor_notMem_sq (w : HeightOneSpectrum (𝓞 E)) 
       (w.asIdeal.mem_and_notMem_sq_algebraMap_mul (r := (p : ℤ)) (c := (q : ℤ))
         (by simpa using (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero : (p : 𝓞 E) ≠ 0))
         hq' he).2
-  have hM : (D.p₀ : 𝓞 E) * D.p₁ ∉ w.asIdeal ^ 2 := by
-    rcases D.liesOver_of_auxiliaryLevelFactor_mem hw with h | h
-    · let : Fact D.p₀.Prime := ⟨D.prime_p₀⟩
-      exact hlocal D.p₀_ne_p₁ D.prime_p₁ D.p₀_modEq_one_q₂
-    · let : Fact D.p₁.Prime := ⟨D.prime_p₁⟩
-      simpa only [mul_comm (D.p₁ : 𝓞 E)] using
-        hlocal D.p₀_ne_p₁.symm D.prime_p₀ D.p₁_modEq_one_q₂
-  exact hM (D.auxiliaryLevelFactor_mul ▸ (w.asIdeal ^ 2).mul_mem_right _ hsq)
+  rcases D.liesOver_of_auxiliaryLevelFactor_mem hw with h | h
+  · let : Fact D.p₀.Prime := ⟨D.prime_p₀⟩
+    exact hlocal D.p₀_ne_p₁ D.prime_p₁ D.p₀_modEq_one_q₂
+  · let : Fact D.p₁.Prime := ⟨D.prime_p₁⟩
+    simpa only [mul_comm (D.p₁ : 𝓞 E)] using
+      hlocal D.p₀_ne_p₁.symm D.prime_p₀ D.p₁_modEq_one_q₂
+
+private theorem auxiliaryLevelFactor_notMem_sq (w : HeightOneSpectrum (𝓞 E)) :
+    D.auxiliaryLevelFactor ∉ w.asIdeal ^ 2 := by
+  intro hsq
+  exact D.auxiliaryModulus_notMem_sq_of_mem_auxiliaryLevelFactor
+    (Ideal.pow_le_self two_ne_zero hsq)
+    (D.auxiliaryLevelFactor_mul ▸ (w.asIdeal ^ 2).mul_mem_right _ hsq)
+
+/-- A chosen auxiliary place and its conjugate cannot both contain the level factor. -/
+theorem conjPlace_notMem_auxiliaryPrimePlaces {w : HeightOneSpectrum (𝓞 E)}
+    (hw : w ∈ D.auxiliaryPrimePlaces) : w.conjPlace ∉ D.auxiliaryPrimePlaces := by
+  intro hconj
+  have hw' := D.mem_auxiliaryPrimePlaces_iff.mp hw
+  have hc := (w.mem_asIdeal_conjPlace_iff _).mp (D.mem_auxiliaryPrimePlaces_iff.mp hconj)
+  rw [D.ringOfIntegersComplexConj_auxiliaryLevelFactor] at hc
+  apply D.auxiliaryModulus_notMem_sq_of_mem_auxiliaryLevelFactor hw'
+  rw [← D.auxiliaryLevelFactor_mul, pow_two]
+  exact Ideal.mul_mem_mul hw' hc
+
+/-- The auxiliary level factor has at least one prime divisor in the host. -/
+theorem auxiliaryPrimePlaces_nonempty : D.auxiliaryPrimePlaces.Nonempty := by
+  have hne : (span {D.auxiliaryLevelFactor} : Ideal (𝓞 E)) ≠ ⊤ := by
+    intro htop
+    have hu := span_singleton_eq_top.mp htop
+    have : Algebra.IsIntegral ℚ E := Algebra.IsIntegral.of_finite ℚ E
+    have hcu : IsUnit (ringOfIntegersComplexConj E D.auxiliaryLevelFactor) :=
+      hu.map (ringOfIntegersComplexConj E).toRingHom
+    have hprod := hu.mul hcu
+    rw [D.ringOfIntegersComplexConj_auxiliaryLevelFactor, D.auxiliaryLevelFactor_mul] at hprod
+    exact D.prime_p₀.ne_one (Nat.isUnit_iff.mp
+      (RingOfIntegers.isUnit_natCast.mp (isUnit_of_mul_isUnit_left hprod)))
+  obtain ⟨M, hM, hle⟩ := Ideal.exists_le_maximal _ hne
+  have hM₀ : M ≠ ⊥ := by
+    intro h
+    exact D.auxiliaryLevelFactor_ne_zero (span_singleton_eq_bot.mp (le_bot_iff.mp (h ▸ hle)))
+  exact ⟨⟨M, hM.isPrime, hM₀⟩, D.mem_auxiliaryPrimePlaces_iff.mpr (hle (mem_span_singleton_self _))⟩
 
 /-- The auxiliary level ideal is the product of the prime ideals containing the factor,
 with no repeated factors. The indexing finset can be supplied by any enumeration of those places. -/
