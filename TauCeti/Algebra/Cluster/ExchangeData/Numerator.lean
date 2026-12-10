@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Cluster.ExchangeData.Basic
 public import TauCeti.Algebra.Cluster.ExponentLattice
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Factorization
-public import TauCeti.Algebra.MvPolynomial.Laurent.Basic
+public import TauCeti.Algebra.MvPolynomial.Laurent.Polynomial
 
 import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.LinearCombination
@@ -334,6 +334,29 @@ theorem exchangeExponent_map [Finite I] (ψ : 𝕂 →*₀ 𝕂')
   ext i
   by_cases hi : i = row k <;> simp [hi, exchangeExponent_apply_of_ne]
 
+/-- Equality of mapped exchange data identifies the degrees of the original polynomials. -/
+theorem degree_eq_of_map_eq {L : Type*} [CommMonoidWithZero L]
+    {φ : 𝕂 →*₀ L} {ψ : 𝕂' →*₀ L} {d : ExchangeData 𝕂 row} {d' : ExchangeData 𝕂' row}
+    (h : d.map φ = d'.map ψ) (k : K) :
+    (d.polynomial k).degree = (d'.polynomial k).degree := by
+  simpa only [map_polynomial, ExchangePolynomial.degree_map] using
+    congrArg (fun e ↦ (e.polynomial k).degree) h
+
+/-- Equality of mapped exchange data identifies the images of their polynomial coefficients. -/
+theorem coeff_eq_of_map_eq {L : Type*} [CommMonoidWithZero L]
+    {φ : 𝕂 →*₀ L} {ψ : 𝕂' →*₀ L} {d : ExchangeData 𝕂 row} {d' : ExchangeData 𝕂' row}
+    (h : d.map φ = d'.map ψ) (k : K) (l : ℕ) :
+    φ ((d.polynomial k).coeff l) = ψ ((d'.polynomial k).coeff l) := by
+  simpa only [map_polynomial, ExchangePolynomial.coeff_map] using
+    congrArg (fun e ↦ (e.polynomial k).coeff l) h
+
+/-- Equality of mapped exchange data identifies their original exchange exponents. -/
+theorem exchangeExponent_eq_of_map_eq [Finite I] {L : Type*} [CommMonoidWithZero L]
+    {φ : 𝕂 →*₀ L} {ψ : 𝕂' →*₀ L} {d : ExchangeData 𝕂 row} {d' : ExchangeData 𝕂' row}
+    (h : d.map φ = d'.map ψ) (k : K) (l : ℕ) :
+    d.exchangeExponent k l = d'.exchangeExponent k l := by
+  simpa only [exchangeExponent_map] using congrArg (fun e ↦ e.exchangeExponent k l) h
+
 @[simp]
 theorem exchangeExponent_reindex {I' K' : Type*} {row' : K' ↪ I'} [Finite I] [Finite I']
     (eI : I ≃ I') (eK : K ≃ K') (h : ∀ k, eI (row k) = row' (eK k))
@@ -520,6 +543,44 @@ theorem rename_exchangeNumerator_mul_inv_unitX {R : Type*} [CommSemiring R] [Fin
   refine Finset.sum_congr rfl fun l _ ↦ ?_
   rw [LaurentRing.rename_single, LaurentRing.val_inv_unitX, AddMonoidAlgebra.single_mul_single,
     mul_one, mapDomain_posExponent_add_negExponent]
+
+/-- The formal exchange numerator as an ordinary polynomial in the chart variables. -/
+noncomputable def exchangeNumeratorPolynomial {R : Type*} [CommSemiring R] [Finite I]
+    (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) (k : K) : MvPolynomial I R :=
+  ∑ l ∈ Finset.range ((d.polynomial k).degree + 1),
+    MvPolynomial.monomial
+      ((d.exchangeExponent k l + Finsupp.single (row k) 1).mapRange Int.toNat rfl)
+      (c.toScalar ((d.polynomial k).coeff l))
+
+/-- The ordinary exchange numerator embeds as the formal Laurent numerator. -/
+theorem toLaurent_exchangeNumeratorPolynomial {R : Type*} [CommSemiring R] [Finite I]
+    (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) (k : K) :
+    MvPolynomial.toLaurent (d.exchangeNumeratorPolynomial c k) =
+      LaurentRing.rename Subtype.val (d.exchangeNumerator c k) := by
+  have h := congrArg (· * LaurentRing.X (R := R) (row k))
+    (d.rename_exchangeNumerator_mul_inv_unitX c k)
+  rw [← LaurentRing.val_unitX, mul_assoc, Units.inv_mul, mul_one, Finset.sum_mul] at h
+  rw [h, exchangeNumeratorPolynomial, map_sum]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [MvPolynomial.toLaurent_monomial, LaurentRing.val_unitX, LaurentRing.X_def,
+    AddMonoidAlgebra.single_mul_single, mul_one]
+  congr 1
+  ext i
+  exact Int.toNat_of_nonneg (d.exchangeExponent_add_single_nonneg k l i)
+
+/-- Mapping the coefficients of an ordinary exchange numerator agrees with mapping the exchange
+data when the scalar maps commute. -/
+theorem map_exchangeNumeratorPolynomial {R R' : Type*} [CommSemiring R] [CommSemiring R']
+    [Finite I] {c : CoefficientSystem 𝕂 R} {c' : CoefficientSystem 𝕂' R'}
+    {ψ : 𝕂 →*₀ 𝕂'} (φ : R →+* R')
+    (hψ : φ.toMonoidWithZeroHom.comp c.toScalar = c'.toScalar.comp ψ)
+    (d : ExchangeData 𝕂 row) (k : K) :
+    MvPolynomial.map φ (d.exchangeNumeratorPolynomial c k) =
+      (d.map ψ).exchangeNumeratorPolynomial c' k := by
+  simp only [exchangeNumeratorPolynomial, map_sum, map_polynomial, ExchangePolynomial.degree_map,
+    ExchangePolynomial.coeff_map, exchangeExponent_map, MvPolynomial.map_monomial]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  exact congrArg (MvPolynomial.monomial _) (DFunLike.congr_fun hψ ((d.polynomial k).coeff l))
 
 /-- When column `k` is nonzero, the `l`-th coefficient of the formal exchange right-hand side at
 `d.exchangeExponent k l` is `φ(h_{k,l})` with no cancellation between terms. -/

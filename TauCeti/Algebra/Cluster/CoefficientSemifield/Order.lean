@@ -71,16 +71,18 @@ theorem tropicalEvaluation_X (f i : K) :
     tropicalEvaluation f (X i) = trop (↑(Finsupp.single i (1 : ℤ) f)) := by
   simp [tropicalEvaluation]
 
-/-- A nonnegative power of a subtraction-free unit of tropical order one has that power as
+/-- An integer power of a subtraction-free unit of tropical order one has that power as
 its tropical order. -/
 theorem untrop_tropicalEvaluation_zpow_of_eq_trop_one {f : K} (x : Qsf K)
-    (hx : tropicalEvaluation f (x : QsfZero K) = trop ((1 : ℤ) : WithTop ℤ))
-    {e : ℤ} (he : 0 ≤ e) :
+    (hx : tropicalEvaluation f (x : QsfZero K) = trop ((1 : ℤ) : WithTop ℤ)) (e : ℤ) :
     untrop (tropicalEvaluation f ((x ^ e : Qsf K) : QsfZero K)) = (e : WithTop ℤ) := by
-  lift e to ℕ using he
-  rw [zpow_natCast, Units.val_pow_eq_pow_val, map_pow, untrop_pow, hx, untrop_trop,
-    ← WithTop.coe_nsmul]
-  simp
+  let g := (withZeroEquiv (Γ := ℤ)).symm.toRingHom.comp (tropicalEvaluation f)
+  have h := map_zpow₀ g (x : QsfZero K) e
+  rw [← Units.val_zpow_eq_zpow_val] at h
+  simp only [g, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, hx,
+    withZeroEquiv_symm_trop, ← WithZero.coe_zpow] at h
+  rw [← (withZeroEquiv (Γ := ℤ)).apply_symm_apply (tropicalEvaluation f _), h,
+    withZeroEquiv_coe, untrop_trop, untrop_zpow, untrop_trop, zsmul_one, Int.cast_id]
 
 private theorem tropicalEvaluation_comp_algebraMap (f : K) :
     (tropicalEvaluation f).comp (algebraMap (MvPolynomial K ℕ) (QsfZero K)) =

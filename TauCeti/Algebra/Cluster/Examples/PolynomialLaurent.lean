@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.ZMod.Basic
-public import TauCeti.Algebra.Cluster.Seed.UniversalCoefficients.ClassicalLaurent
+public import TauCeti.Algebra.Cluster.Seed.ClassicalLaurent
+public import TauCeti.Algebra.Cluster.Seed.Regular
 
 /-!
 # A classical polynomial seed over `ZMod 6`
@@ -51,7 +52,7 @@ private theorem zmod6_valueAtOne_isRegular :
 
 /-- The rank-one classical seed with zero exchange matrix and polynomial `1 + 3T + T²`
 over `ZMod 6`. -/
-public def zmod6ZeroExchangeSeed :
+private def zmod6ZeroExchangeSeed :
     Seed (CoefficientSystem.trivial (ZMod 6)) (Function.Embedding.refl Unit) 1
       (TotalQuotient (LaurentRing (ZMod 6) Unit)) :=
   Seed.ofTotalQuotient zmod6ZeroExchangeData
@@ -65,11 +66,31 @@ private theorem zmod6_seed_generating_admissible :
   intro _ _
   simpa only [Seed.ofTotalQuotient_state] using zmod6_valueAtOne_isRegular
 
-example (w : List Unit)
-    (S : Set {i : Unit // i ∉ Set.range (Function.Embedding.refl Unit)}) :
-    (∃ t, zmod6ZeroExchangeSeed.IsMutationWord w t) ∧
-      zmod6ZeroExchangeSeed.clusterAlgebra S ≤ zmod6ZeroExchangeSeed.upperClusterAlgebra S :=
-  ⟨zmod6_seed_generating_admissible.1.exists_isMutationWord zmod6_seed_generating_admissible.2 w,
-    zmod6ZeroExchangeSeed.clusterAlgebra_le_upperClusterAlgebra_of_commRing S⟩
+/-- There is a generating zero-exchange seed over `ZMod 6` with polynomial `1 + 3T + T²`
+that admits every mutation word and satisfies Laurent containment. -/
+public theorem exists_zmod6_zeroExchangeSeed :
+    ∃ s : Seed (CoefficientSystem.trivial (ZMod 6)) (Function.Embedding.refl Unit) 1
+        (TotalQuotient (LaurentRing (ZMod 6) Unit)),
+      s.state.exchange.matrix = 0 ∧ (s.state.polynomial ()).degree = 2 ∧
+        (∀ l, (s.state.polynomial ()).coeff l = match l with
+          | 0 => 1
+          | 1 => 3
+          | 2 => 1
+          | _ + 3 => 0) ∧
+        s.IsGenerating ∧ (∀ w : List Unit, ∃ t, s.IsMutationWord w t) ∧
+        ∀ S, s.clusterAlgebra S ≤ s.upperClusterAlgebra S := by
+  have hstate : zmod6ZeroExchangeSeed.state = zmod6ZeroExchangeData :=
+    Seed.ofTotalQuotient_state _ _
+  refine ⟨zmod6ZeroExchangeSeed, ?_, ?_, ?_, zmod6_seed_generating_admissible.1, ?_, ?_⟩
+  · rw [hstate]
+    rfl
+  · rw [hstate]
+    rfl
+  · intro l
+    rw [hstate]
+    rfl
+  · exact zmod6_seed_generating_admissible.1.exists_isMutationWord
+      zmod6_seed_generating_admissible.2
+  · exact zmod6ZeroExchangeSeed.clusterAlgebra_le_upperClusterAlgebra_of_commRing
 
 end TauCeti

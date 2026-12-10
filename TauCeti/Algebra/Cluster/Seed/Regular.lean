@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.Seed.Exchange
+public import TauCeti.Algebra.Cluster.Seed.LaurentChart
 public import TauCeti.Algebra.Cluster.Seed.Word
 public import TauCeti.Algebra.MvPolynomial.Laurent.Exchange
 public import TauCeti.Algebra.MvPolynomial.Laurent.Polynomial
@@ -35,30 +36,6 @@ variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Fint
   {c : CoefficientSystem 𝕂 R} {row : K ↪ I}
 
 local notation "T" => TotalQuotient (LaurentRing R I)
-
-/-- At unit parameter one, a based seed chart evaluates the ordinary Laurent ring. -/
-noncomputable def laurentChart (s : Seed c row 1 B) : LaurentRing R I →ₐ[R] B :=
-  (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) s.chart).val
-
-/-- The Laurent chart evaluates after retwisting the monomials at parameter one. -/
-theorem laurentChart_eq_eval_comp (s : Seed c row 1 B) :
-    s.laurentChart = s.chart.eval.comp
-      (QuantumTorus.untwistedEquiv (1 : Rˣ) s.form (fun _ _ ↦ one_zpow _)).symm.toAlgHom :=
-  BasedChart.untwistedEquiv_apply _ _
-
-/-- The Laurent chart evaluates a monomial at the corresponding based monomial. -/
-@[simp] theorem laurentChart_single (s : Seed c row 1 B) (a : I →₀ ℤ) (r : R) :
-    s.laurentChart (AddMonoidAlgebra.single a r) = r • (s.chart.monomial a : B) :=
-  BasedChart.untwistedEquiv_apply_single _ _ _ _
-
-/-- The Laurent chart sends each variable to the corresponding seed coordinate. -/
-@[simp] theorem laurentChart_X (s : Seed c row 1 B) (i : I) :
-    s.laurentChart (X i) = (s.chart.monomial (Finsupp.single i 1) : B) := by
-  simp [X_def]
-
-/-- The Laurent chart of a seed is injective. -/
-theorem laurentChart_injective (s : Seed c row 1 B) : Function.Injective s.laurentChart :=
-  (BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _) s.chart).property
 
 /-- A seed chart generates its ambient semiring when it identifies that semiring with the
 total quotient of the Laurent ring via the chart embedding. -/
@@ -182,7 +159,7 @@ noncomputable def ofLaurentChart (d : ExchangeData 𝕂 row) (hd : d.IsNormalize
 @[simp] theorem laurentChart_ofLaurentChart (d : ExchangeData 𝕂 row) (hd : d.IsNormalized c)
     (f : LaurentRing R I →ₐ[R] B) (hf : Function.Injective f) :
     (ofLaurentChart d hd f hf).laurentChart = f := by
-  rw [laurentChart, ofLaurentChart]
+  rw [laurentChart_eq_eval_comp, ← BasedChart.untwistedEquiv_apply, ofLaurentChart]
   exact congrArg Subtype.val
     ((BasedChart.untwistedEquiv (fun _ _ ↦ one_zpow _)).apply_symm_apply ⟨f, hf⟩)
 
@@ -227,14 +204,6 @@ theorem isGenerating_ofTotalQuotient (d : ExchangeData 𝕂 row) (hd : d.IsNorma
   symm
   refine (isGenerating_ofTotalQuotient d hd).equivTotalQuotient_unique AlgEquiv.refl fun p ↦ ?_
   simp [Algebra.algHom]
-
-/-- The classical exchange element evaluates the formal numerator times the inverse variable. -/
-theorem exchangeElement_eq_laurentChart (s : Seed c row 1 B) (k : K) :
-    s.exchangeElement k = s.laurentChart
-      (rename Subtype.val (s.state.exchangeNumerator c k) *
-        (↑((unitX (row k) : (LaurentRing R I)ˣ)⁻¹))) := by
-  rw [ExchangeData.rename_exchangeNumerator_mul_inv_unitX, map_sum, exchangeElement_def]
-  simp only [laurentChart_single]
 
 /-- In a generating chart, an exchange element is a unit exactly when its formal numerator is
 regular. -/

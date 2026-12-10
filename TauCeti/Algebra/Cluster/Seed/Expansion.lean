@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Cluster.BasedChart.Expansion
 public import TauCeti.Algebra.Cluster.Seed.ChartAlgebra
-public import TauCeti.Algebra.Cluster.Seed.Regular
+public import TauCeti.Algebra.Cluster.Seed.LaurentChart
 public import TauCeti.Algebra.MvPolynomial.Laurent.Partial
 
 /-!
@@ -201,30 +201,20 @@ theorem laurentChartExpansion_mem_partiallyLaurent (x : s.chartAlgebra S) :
   (s.laurentChart_mem_chartAlgebra_iff S _).mp
     (s.laurentChart_laurentChartExpansion S x ▸ x.property)
 
-/-- The classical expansion of an initial coordinate is the corresponding Laurent variable. -/
+/-- The classical expansion of a chart-admitted based monomial is the corresponding
+Laurent basis monomial. -/
 @[simp]
+theorem laurentChartExpansion_monomial (a : I →₀ ℤ)
+    (ha : (s.chart.monomial a : B) ∈ s.chartAlgebra S) :
+    s.laurentChartExpansion S ⟨_, ha⟩ = AddMonoidAlgebra.single a 1 :=
+  (s.laurentChartExpansion_eq_iff S).2 (by simp)
+
+/-- The classical expansion of an initial coordinate is the corresponding Laurent variable. -/
 theorem laurentChartExpansion_coordinate (i : I) :
     s.laurentChartExpansion S
       ⟨(s.chart.monomial (Finsupp.single i 1) : B), s.coordinate_mem_chartAlgebra S i⟩ =
       LaurentRing.X i := by
-  rw [laurentChartExpansion, AlgHom.comp_apply, laurentExpansion_monomial,
-    AlgEquiv.coe_toAlgHom, QuantumTorus.untwistedEquiv_monomial, LaurentRing.X_def]
-
-/-- The classical expansion of an inverted frozen coordinate is its inverse monomial. -/
-@[simp]
-theorem laurentChartExpansion_inv_frozen
-    (j : I) (hj : (((s.chart.monomial (Finsupp.single j 1))⁻¹ : Bˣ) : B) ∈ s.chartAlgebra S) :
-    s.laurentChartExpansion S ⟨_, hj⟩ = AddMonoidAlgebra.single (Finsupp.single j (-1)) 1 := by
-  have hval : (s.chart.monomial (Finsupp.single j (-1)) : B) =
-      (((s.chart.monomial (Finsupp.single j 1))⁻¹ : Bˣ) : B) := by
-    rw [Finsupp.single_neg, s.chart.monomial_inv s.isAlt]
-  have hmem : (s.chart.monomial (Finsupp.single j (-1)) : B) ∈ s.chartAlgebra S := hval ▸ hj
-  calc
-    _ = s.laurentChartExpansion S ⟨_, hmem⟩ :=
-      congrArg (s.laurentChartExpansion S) (Subtype.ext hval.symm)
-    _ = _ := by
-      rw [laurentChartExpansion, AlgHom.comp_apply, laurentExpansion_monomial,
-        AlgEquiv.coe_toAlgHom, QuantumTorus.untwistedEquiv_monomial]
+  rw [LaurentRing.X_def, laurentChartExpansion_monomial]
 
 end Classical
 

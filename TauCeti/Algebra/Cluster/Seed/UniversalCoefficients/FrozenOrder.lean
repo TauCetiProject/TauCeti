@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Cluster.Seed.UniversalCoefficients.Basic
-public import TauCeti.Algebra.Cluster.Seed.CommonLaurent
-public import TauCeti.Algebra.Cluster.Seed.Regular
+public import TauCeti.Algebra.Cluster.Seed.UniversalCoefficients.LaurentCoord
 
 import Mathlib.Algebra.Tropical.BigOperators
 import TauCeti.Algebra.Cluster.CoefficientSemifield.Order
@@ -290,27 +288,15 @@ private theorem seed_coordinate_comparison_step [Fintype I] [DecidableEq I] [Dec
     rw [Seed.IsTotal.mutationWord_state, seed_state, posWord_fst,
       ExchangeData.map_mutationWord_trivial, ExchangeData.map_mutationWord_trivial,
       map_exchangeData_eq_map_posExchangeData]
-  let t := (Seed.isTotal_admissible.mutationWord
-    ⟨seed B r hr hd, admissible_seed B hr hd⟩ w).val
   have hmut := Seed.isTotal_admissible.isMutation_mutationWord_append_singleton
     ⟨seed B r hr hd, admissible_seed B hr hd⟩ w k
   dsimp only
   rw [IsUnit.unit_spec, hmut.coordinate_eq, Seed.exchangeElement_def, map_sum,
     posExchangeElement, map_sum]
-  have hdeg : (t.state.polynomial k).degree = ((posWord B r hr hd w).1.polynomial k).degree := by
-    have hs := congrArg (fun d : ExchangeData _ row ↦ (d.polynomial k).degree) hstate
-    simp only [ExchangeData.map_polynomial, ExchangePolynomial.degree_map] at hs
-    exact hs
-  rw [hdeg]
+  rw [ExchangeData.degree_eq_of_map_eq hstate k]
   refine Finset.sum_congr rfl fun l _ ↦ ?_
-  have hcoeff : ιU ((t.state.polynomial k).coeff l) =
-      ιQ (((posWord B r hr hd w).1.polynomial k).coeff l) := by
-    have hs := congrArg (fun d : ExchangeData _ row ↦ (d.polynomial k).coeff l) hstate
-    simp only [ExchangeData.map_polynomial, ExchangePolynomial.coeff_map] at hs
-    exact hs
-  have hexp : t.state.exchangeExponent k l = (posWord B r hr hd w).1.exchangeExponent k l := by
-    simpa only [ExchangeData.exchangeExponent_map] using
-      congrArg (fun d : ExchangeData _ row ↦ d.exchangeExponent k l) hstate
+  have hcoeff := ExchangeData.coeff_eq_of_map_eq hstate k l
+  have hexp := ExchangeData.exchangeExponent_eq_of_map_eq hstate k l
   rw [Algebra.smul_def, map_mul, map_mul, toTotalFractionRing_seed_monomial B r hr hd w _ ih, hexp,
     CoefficientSystem.trivial_toScalar, MonoidWithZeroHom.id_apply,
     IsScalarTower.algebraMap_apply (UniversalCoefficientRing r)
@@ -386,7 +372,7 @@ private theorem tropicalEvaluation_mutated_coeff [DecidableEq I] [DecidableEq K]
     rw [hpow, ihc j l hl, one_mul]
 
 private theorem untrop_tropicalEvaluation_prod_coord_zpow [Fintype I]
-    {r : K → ℕ} {j₀ : I} (hne : ∀ k, row k ≠ j₀)
+    {r : K → ℕ} {j₀ : I}
     (d : ExchangeData (QsfZero (PosIdx K I r)) row) (x : I → Qsf (PosIdx K I r))
     (ihx : ∀ i : I, QsfZero.tropicalEvaluation (Sum.inl j₀) (x i : QsfZero (PosIdx K I r)) =
       trop (↑(Finsupp.single i (1 : ℤ) j₀)))
@@ -404,7 +390,7 @@ private theorem untrop_tropicalEvaluation_prod_coord_zpow [Fintype I]
     · subst hj
       simp only [↓reduceIte]
       exact QsfZero.untrop_tropicalEvaluation_zpow_of_eq_trop_one (x j) (by simpa using ihx j)
-        (d.exchangeExponent_nonneg_of_ne k l (hne k).symm)
+        (d.exchangeExponent k l j)
     · have hu : Units.map ev.toMonoidHom (x j) = 1 :=
         Units.ext (by simpa [ev, Finsupp.single_eq_of_ne (Ne.symm hj), ← trop_zero] using ihx j)
       have hevq : ev ((x j ^ d.exchangeExponent k l j : Qsf (PosIdx K I r)) :
@@ -433,7 +419,7 @@ private theorem tropicalEvaluation_posExchangeElement [Fintype I]
         ((∏ j : I, x j ^ d.exchangeExponent k l j : Qsf (PosIdx K I r)) :
           QsfZero (PosIdx K I r)))) = (d.exchangeExponent k l j₀ : WithTop ℤ) := by
     rw [map_mul, ihc l hl, one_mul]
-    exact untrop_tropicalEvaluation_prod_coord_zpow hne d x ihx k l
+    exact untrop_tropicalEvaluation_prod_coord_zpow d x ihx k l
   apply MinTropical.untrop_injective
   rw [posExchangeElement, map_sum, Finset.untrop_sum', untrop_one]
   refine le_antisymm ?_ (Finset.le_inf fun l hl ↦ ?_)
@@ -489,53 +475,6 @@ section PublicAPI
 
 variable {K I : Type*} [Fintype I] [DecidableEq I] [DecidableEq K] {row : K ↪ I}
 
-/-- The unique finite Laurent representative of the `i`-th coordinate of the universal
-polynomial seed after mutating along `w`. -/
-noncomputable def laurentCoord (B : ExchangeMatrix row) (r : K → ℕ)
-    (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (w : List K) (i : I) :
-    LaurentRing (UniversalCoefficientRing r) I :=
-  let s₀ := seed B r hr hd
-  let t := (Seed.isTotal_admissible.mutationWord ⟨s₀, admissible_seed B hr hd⟩ w).val
-  let ht : s₀.Reachable t :=
-    (Seed.isTotal_admissible.isMutationWord_mutationWord ⟨s₀, admissible_seed B hr hd⟩ w).reachable
-  s₀.laurentChartExpansion Set.univ ⟨(t.chart.monomial (Finsupp.single i 1) : _),
-    ht.coordinate_mem_chartAlgebra i⟩
-
-/-- Evaluating `laurentCoord` in the universal seed chart recovers the mutated coordinate. -/
-@[simp]
-theorem laurentChart_laurentCoord (B : ExchangeMatrix row) (r : K → ℕ)
-    (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (w : List K) (i : I) :
-    (seed B r hr hd).laurentChart (laurentCoord B r hr hd w i) =
-      ((Seed.isTotal_admissible.mutationWord
-        ⟨seed B r hr hd, admissible_seed B hr hd⟩ w).val.chart.monomial (Finsupp.single i 1) :
-        FractionRing (LaurentRing (UniversalCoefficientRing r) I)) :=
-  (seed B r hr hd).laurentChart_laurentChartExpansion Set.univ _
-
-/-- Along an explicit admitted mutation word from the universal seed, `laurentCoord` evaluates
-to the reached coordinate. -/
-theorem laurentChart_laurentCoord_of_isMutationWord (B : ExchangeMatrix row) (r : K → ℕ)
-    (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) {w : List K}
-    {t : Seed (CoefficientSystem.trivial (UniversalCoefficientRing r)) row 1
-      (FractionRing (LaurentRing (UniversalCoefficientRing r) I))}
-    (h : (seed B r hr hd).IsMutationWord w t) (i : I) :
-    (seed B r hr hd).laurentChart (laurentCoord B r hr hd w i) =
-      (t.chart.monomial (Finsupp.single i 1) : _) := by
-  rw [laurentChart_laurentCoord]
-  have ht : (Seed.isTotal_admissible.mutationWord
-      ⟨seed B r hr hd, admissible_seed B hr hd⟩ w).val = t :=
-    (Seed.isTotal_admissible.isMutationWord_iff _ t w).mp h
-  rw [ht]
-
-omit [DecidableEq K] in
-private theorem laurentChart_seed (B : ExchangeMatrix row) (r : K → ℕ)
-    (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) :
-    (seed B r hr hd).laurentChart = Algebra.algHom (UniversalCoefficientRing r)
-      (LaurentRing (UniversalCoefficientRing r) I) _ := by
-  apply LaurentRing.algHom_ext
-  intro j
-  rw [Seed.laurentChart_X, val_seed_chart_monomial, LaurentRing.X_def]
-  rfl
-
 /-- Every universal polynomial Laurent coordinate has only nonnegative exponents in the frozen
 variables. -/
 theorem laurentCoord_mem_partiallyLaurent (B : ExchangeMatrix row) (r : K → ℕ)
@@ -555,77 +494,6 @@ theorem laurentCoord_mem_partiallyLaurent (B : ExchangeMatrix row) (r : K → �
   rw [hval, QsfZero.variableOrder_eq_tropicalEvaluation,
     (tropicalEvaluation_posWord_invariant B r hr hd hj₀ w).2 i, untrop_trop]
   exact WithTop.coe_nonneg.mpr (Finsupp.single_nonneg.mpr (zero_le_one : (0 : ℤ) ≤ 1) j₀)
-
-/-- At the empty word, `laurentCoord` is the initial Laurent variable. -/
-@[simp]
-theorem laurentCoord_nil (B : ExchangeMatrix row) (r : K → ℕ)
-    (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (i : I) :
-    laurentCoord B r hr hd [] i = LaurentRing.X i := by
-  apply (seed B r hr hd).laurentChart_injective
-  rw [laurentChart_laurentCoord, Seed.IsTotal.mutationWord_nil, Seed.laurentChart_X]
-
-/-- Frozen universal Laurent coordinates remain unchanged along every mutation word. -/
-@[simp]
-theorem laurentCoord_of_notMem_range (B : ExchangeMatrix row) (r : K → ℕ)
-    (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (w : List K)
-    {i : I} (hi : i ∉ Set.range row) :
-    laurentCoord B r hr hd w i = LaurentRing.X i := by
-  apply (seed B r hr hd).laurentChart_injective
-  rw [laurentChart_laurentCoord]
-  have hrch : (seed B r hr hd).Reachable
-      (Seed.isTotal_admissible.mutationWord ⟨seed B r hr hd, admissible_seed B hr hd⟩ w).val :=
-    (Seed.isTotal_admissible.isMutationWord_mutationWord
-      ⟨seed B r hr hd, admissible_seed B hr hd⟩ w).reachable
-  rw [hrch.frozen_coordinate_eq hi, Seed.laurentChart_X]
-
-/-- Mutating in direction `k` leaves all other universal Laurent coordinates unchanged. -/
-@[simp]
-theorem laurentCoord_append_singleton_of_ne (B : ExchangeMatrix row) (r : K → ℕ)
-    (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (w : List K)
-    {k : K} {i : I} (hi : i ≠ row k) :
-    laurentCoord B r hr hd (w ++ [k]) i = laurentCoord B r hr hd w i := by
-  apply (seed B r hr hd).laurentChart_injective
-  rw [laurentChart_laurentCoord, laurentChart_laurentCoord]
-  exact congrArg Units.val
-    ((Seed.isTotal_admissible.isMutation_mutationWord_append_singleton
-    ⟨seed B r hr hd, admissible_seed B hr hd⟩ w k).coordinate_eq_of_ne i hi)
-
-/-- Clearing the old coordinate in the mutated universal Laurent coordinate gives the universal
-polynomial exchange sum in the preceding coordinates. -/
-theorem laurentCoord_append_singleton_mul (B : ExchangeMatrix row) (r : K → ℕ)
-    (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (w : List K) (k : K) :
-    laurentCoord B r hr hd (w ++ [k]) (row k) * laurentCoord B r hr hd w (row k) =
-      ∑ l ∈ Finset.range (r k + 1),
-        (((exchangeData B r hr hd).mutationWord
-          (CoefficientSystem.trivial _) w).polynomial k).coeff l •
-          ∏ a : I, laurentCoord B r hr hd w a ^
-            (((exchangeData B r hr hd).mutationWord
-              (CoefficientSystem.trivial _) w).exchangeExponent
-              k l a + Finsupp.single (row k) 1 a).toNat := by
-  apply (seed B r hr hd).laurentChart_injective
-  rw [map_mul, laurentChart_laurentCoord, laurentChart_laurentCoord]
-  let t := (Seed.isTotal_admissible.mutationWord
-    ⟨seed B r hr hd, admissible_seed B hr hd⟩ w).val
-  have hmut := Seed.isTotal_admissible.isMutation_mutationWord_append_singleton
-    ⟨seed B r hr hd, admissible_seed B hr hd⟩ w k
-  have hstate :
-      t.state = (exchangeData B r hr hd).mutationWord (CoefficientSystem.trivial _) w := by
-    simp [t, seed_state]
-  have hdeg : (t.state.polynomial k).degree = r k := by
-    rw [hstate, ExchangeData.degree_mutationWord, exchangeData_polynomial, degree_polynomial]
-  rw [hmut.coordinate_eq, Seed.exchangeElement_def, Finset.sum_mul, map_sum, hdeg]
-  refine Finset.sum_congr rfl fun l _ ↦ ?_
-  rw [map_smul, smul_mul_assoc, CoefficientSystem.trivial_toScalar, MonoidWithZeroHom.id_apply,
-    hstate, map_prod, t.chart.val_monomial_mul]
-  simp only [one_zpow, Units.val_one, one_smul]
-  congr 1
-  rw [t.chart.monomial_eq_prod_zpow, Units.coe_prod]
-  refine Finset.prod_congr rfl fun a _ ↦ ?_
-  have hnonneg := ((exchangeData B r hr hd).mutationWord
-    (CoefficientSystem.trivial _) w).exchangeExponent_add_single_nonneg k l a
-  rw [Units.val_zpow_eq_zpow_val, ← Int.toNat_of_nonneg hnonneg, zpow_natCast, Finsupp.add_apply]
-  dsimp only [t]
-  rw [← laurentChart_laurentCoord B r hr hd w a, ← map_pow]
 
 end PublicAPI
 

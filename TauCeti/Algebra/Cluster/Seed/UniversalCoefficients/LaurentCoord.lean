@@ -1,0 +1,122 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Cluster.Seed.UniversalCoefficients.Basic
+public import TauCeti.Algebra.Cluster.Seed.CommonLaurent
+
+/-!
+# Universal polynomial Laurent coordinates
+
+The universal seed admits all finite mutation words. Its reached coordinates have
+unique Laurent representatives, with evaluation and exchange laws in the initial chart.
+-/
+
+public section
+
+namespace TauCeti.UniversalCoefficientRing
+
+variable {K I : Type*} [Fintype I] [DecidableEq I] [DecidableEq K] {row : K ↪ I}
+
+/-- The unique finite Laurent representative of the `i`-th coordinate of the universal
+polynomial seed after mutating along `w`. -/
+noncomputable def laurentCoord (B : ExchangeMatrix row) (r : K → ℕ)
+    (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (w : List K) (i : I) :
+    LaurentRing (UniversalCoefficientRing r) I :=
+  let s₀ := seed B r hr hd
+  let t := (Seed.isTotal_admissible.mutationWord ⟨s₀, admissible_seed B hr hd⟩ w).val
+  let ht : s₀.Reachable t :=
+    (Seed.isTotal_admissible.isMutationWord_mutationWord ⟨s₀, admissible_seed B hr hd⟩ w).reachable
+  s₀.laurentChartExpansion Set.univ ⟨(t.chart.monomial (Finsupp.single i 1) : _),
+    ht.coordinate_mem_chartAlgebra i⟩
+
+/-- Evaluating `laurentCoord` in the universal seed chart recovers the mutated coordinate. -/
+theorem laurentChart_laurentCoord (B : ExchangeMatrix row) (r : K → ℕ)
+    (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (w : List K) (i : I) :
+    (seed B r hr hd).laurentChart (laurentCoord B r hr hd w i) =
+      ((Seed.isTotal_admissible.mutationWord
+        ⟨seed B r hr hd, admissible_seed B hr hd⟩ w).val.chart.monomial (Finsupp.single i 1) :
+        FractionRing (LaurentRing (UniversalCoefficientRing r) I)) :=
+  (seed B r hr hd).laurentChart_laurentChartExpansion Set.univ _
+
+/-- Along an explicit admitted mutation word from the universal seed, `laurentCoord` evaluates
+to the reached coordinate. -/
+theorem laurentChart_laurentCoord_of_isMutationWord (B : ExchangeMatrix row) (r : K → ℕ)
+    (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) {w : List K}
+    {t : Seed (CoefficientSystem.trivial (UniversalCoefficientRing r)) row 1
+      (FractionRing (LaurentRing (UniversalCoefficientRing r) I))}
+    (h : (seed B r hr hd).IsMutationWord w t) (i : I) :
+    (seed B r hr hd).laurentChart (laurentCoord B r hr hd w i) =
+      (t.chart.monomial (Finsupp.single i 1) : _) := by
+  rw [laurentChart_laurentCoord]
+  have ht : (Seed.isTotal_admissible.mutationWord
+      ⟨seed B r hr hd, admissible_seed B hr hd⟩ w).val = t :=
+    (Seed.isTotal_admissible.isMutationWord_iff _ t w).mp h
+  rw [ht]
+
+/-- At the empty word, `laurentCoord` is the initial Laurent variable. -/
+@[simp]
+theorem laurentCoord_nil (B : ExchangeMatrix row) (r : K → ℕ)
+    (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (i : I) :
+    laurentCoord B r hr hd [] i = LaurentRing.X i := by
+  apply (seed B r hr hd).laurentChart_injective
+  rw [laurentChart_laurentCoord, Seed.IsTotal.mutationWord_nil, Seed.laurentChart_X]
+
+/-- Frozen universal Laurent coordinates remain unchanged along every mutation word. -/
+@[simp]
+theorem laurentCoord_of_notMem_range (B : ExchangeMatrix row) (r : K → ℕ)
+    (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (w : List K)
+    {i : I} (hi : i ∉ Set.range row) :
+    laurentCoord B r hr hd w i = LaurentRing.X i := by
+  apply (seed B r hr hd).laurentChart_injective
+  rw [laurentChart_laurentCoord]
+  have hrch : (seed B r hr hd).Reachable
+      (Seed.isTotal_admissible.mutationWord ⟨seed B r hr hd, admissible_seed B hr hd⟩ w).val :=
+    (Seed.isTotal_admissible.isMutationWord_mutationWord
+      ⟨seed B r hr hd, admissible_seed B hr hd⟩ w).reachable
+  rw [hrch.frozen_coordinate_eq hi, Seed.laurentChart_X]
+
+/-- Mutating in direction `k` leaves all other universal Laurent coordinates unchanged. -/
+@[simp]
+theorem laurentCoord_append_singleton_of_ne (B : ExchangeMatrix row) (r : K → ℕ)
+    (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (w : List K)
+    {k : K} {i : I} (hi : i ≠ row k) :
+    laurentCoord B r hr hd (w ++ [k]) i = laurentCoord B r hr hd w i := by
+  apply (seed B r hr hd).laurentChart_injective
+  rw [laurentChart_laurentCoord, laurentChart_laurentCoord]
+  exact congrArg Units.val
+    ((Seed.isTotal_admissible.isMutation_mutationWord_append_singleton
+    ⟨seed B r hr hd, admissible_seed B hr hd⟩ w k).coordinate_eq_of_ne i hi)
+
+/-- Clearing the old coordinate in the mutated universal Laurent coordinate evaluates the
+ordinary exchange numerator in the preceding Laurent coordinates. -/
+theorem laurentCoord_append_singleton_mul (B : ExchangeMatrix row) (r : K → ℕ)
+    (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) (w : List K) (k : K) :
+    laurentCoord B r hr hd (w ++ [k]) (row k) * laurentCoord B r hr hd w (row k) =
+      MvPolynomial.aeval (laurentCoord B r hr hd w)
+        (((exchangeData B r hr hd).mutationWord
+          (CoefficientSystem.trivial _) w).exchangeNumeratorPolynomial
+            (CoefficientSystem.trivial _) k) := by
+  let s := seed B r hr hd
+  let t := (Seed.isTotal_admissible.mutationWord ⟨s, admissible_seed B hr hd⟩ w).val
+  have ht := Seed.isTotal_admissible.isMutationWord_mutationWord ⟨s, admissible_seed B hr hd⟩ w
+  have hmut := Seed.isTotal_admissible.isMutation_mutationWord_append_singleton
+    ⟨s, admissible_seed B hr hd⟩ w k
+  have hstate :
+      t.state = (exchangeData B r hr hd).mutationWord (CoefficientSystem.trivial _) w := by
+    rw [ht.state_eq, seed_state]
+  have heval : s.laurentChart.comp (MvPolynomial.aeval (laurentCoord B r hr hd w)) =
+      t.laurentChart.comp MvPolynomial.toLaurent :=
+    MvPolynomial.algHom_ext fun i ↦ by
+      simpa only [AlgHom.comp_apply, MvPolynomial.aeval_X, MvPolynomial.toLaurent_X,
+        Seed.laurentChart_X]
+        using laurentChart_laurentCoord_of_isMutationWord B r hr hd ht i
+  apply s.laurentChart_injective
+  rw [map_mul, laurentChart_laurentCoord, laurentChart_laurentCoord, hmut.coordinate_eq,
+    t.exchangeElement_mul_coordinate_eq_polynomial, hstate]
+  exact (DFunLike.congr_fun heval _).symm
+
+end TauCeti.UniversalCoefficientRing

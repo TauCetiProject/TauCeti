@@ -11,6 +11,8 @@ public import TauCeti.Algebra.Cluster.YSeed.Points
 
 import TauCeti.Algebra.Group.Units.Basic
 
+import TauCeti.Algebra.Cluster.Seed.LaurentChart
+
 /-!
 # Exchange relations for normalized binomial seeds
 

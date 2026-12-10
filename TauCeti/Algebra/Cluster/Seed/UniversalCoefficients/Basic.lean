@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Cluster.ExchangeData.UniversalCoefficients
 public import TauCeti.Algebra.Cluster.Seed.Mutation
+public import TauCeti.Algebra.Cluster.Seed.LaurentChart
 public import Mathlib.RingTheory.Localization.FractionRing
 
 /-!
@@ -72,6 +73,17 @@ theorem val_seed_chart_monomial (B : ExchangeMatrix row) (hr : ∀ k, 0 < r k)
       algebraMap (LaurentRing (UniversalCoefficientRing r) I) _
         (AddMonoidAlgebra.single a 1) := by
   exact BasedChart.val_untwistedEquiv_symm_monomial (by simp) _ a
+
+/-- The Laurent chart of the universal seed is the fraction-ring inclusion. -/
+@[simp]
+theorem laurentChart_seed (B : ExchangeMatrix row) (r : K → ℕ)
+    (hr : ∀ k, 0 < r k) (hd : ∀ i k, (r k : ℤ) ∣ B.matrix i k) :
+    (seed B r hr hd).laurentChart = Algebra.algHom (UniversalCoefficientRing r)
+      (LaurentRing (UniversalCoefficientRing r) I) _ := by
+  apply LaurentRing.algHom_ext
+  intro j
+  rw [Seed.laurentChart_X, val_seed_chart_monomial, LaurentRing.X_def]
+  rfl
 
 /-- The universal source seed is admissible for every exchange matrix, including matrices with
 zero columns. -/
