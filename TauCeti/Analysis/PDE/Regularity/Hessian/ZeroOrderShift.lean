@@ -74,10 +74,10 @@ a half-space
 (`TauCeti.PDE.exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_vmoModulus_le_of_inner_lt`); the
 statements for coefficients of vanishing mean oscillation follow by choosing such a radius.
 
-On the whole space, bounded lower-order terms raise the threshold and keep the constant: with
-measurable `b`, `c` and `r₀ ‖b‖_∞ ≤ B`, `r₀² ‖c‖_∞ ≤ G`, the estimate holds with constant `2 C`
-for `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + ⟪b, ∇u⟫ + c u - μ u` and every `μ ≥ K r₀⁻²`, where `K` depends moreover on
-`B` and `G` (in the `TauCeti.PDE` namespace,
+On the whole space, bounded lower-order terms raise the threshold and double the constant, which
+stays independent of `B` and `G`: with measurable `b`, `c` and `r₀ ‖b‖_∞ ≤ B`, `r₀² ‖c‖_∞ ≤ G`,
+the estimate holds with constant `2 C` for `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu + ⟪b, ∇u⟫ + c u - μ u` and every
+`μ ≥ K r₀⁻²`, where `K` depends moreover on `B` and `G` (in the `TauCeti.PDE` namespace,
 `exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_add_inner_add_mul_sub_mul_eq_of_vmoModulus_le`).
 Above the threshold, `C ‖b‖_∞ ≤ √μ / 4` and `C ‖c‖_∞ ≤ μ / 4`, so the terms `‖b‖_∞ ‖∇u‖` and
 `‖c‖_∞ ‖u‖` are absorbed by the left side.
