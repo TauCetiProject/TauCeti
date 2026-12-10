@@ -26,9 +26,10 @@ So for a polynomial `p` of degree at most `N`, the row `q ᵥ* p(A + vecMulVec b
 `q ᵥ* p(A) + p.coeff N • f`. The rows `q ᵥ* A ^ j`, `j < N`, are linearly independent: a
 nonzero `p` of degree less than `N` has `q ⬝ᵥ (p(A) A ^ (N - 1 - deg p) b)` equal to the
 leading coefficient of `p`. With the Cayley-Hamilton theorem this identifies the characteristic
-polynomial. The comparison lemmas for powers hold over a semiring, those for polynomials over a
-commutative semiring, and the statements about characteristic polynomials and controllability
-over a commutative ring.
+polynomial. The comparison lemmas for powers hold over a semiring, their column forms (comparing
+`(A + vecMulVec b q) ^ j *ᵥ x` with `A ^ j *ᵥ x`, as used for Heymann's lemma) and those for
+polynomials over a commutative semiring, and the statements about characteristic polynomials and
+controllability over a commutative ring.
 
 When the pair `(A, b)` is controllable, the vectors `A ^ j b`, `j < N`, form a basis of `n → R`,
 and the last vector of the dual basis is such a `q`. This gives single-input pole placement: every
@@ -37,6 +38,9 @@ one row `f`.
 
 ## Main statements
 
+* `Matrix.add_vecMulVec_pow_mulVec`, `Matrix.add_vecMulVec_pow_succ_mulVec`: if
+  `q ⬝ᵥ A ^ i x = 0` for `i < j`, then `(A + vecMulVec b q) ^ j *ᵥ x = A ^ j *ᵥ x`, and the next
+  power differs by `(q ⬝ᵥ A ^ j x) • b`.
 * `Matrix.vecMul_aeval_add_vecMulVec`: `q ᵥ* p(A + vecMulVec b f)` in terms of `q ᵥ* p(A)`.
 * `Matrix.eq_zero_of_vecMul_aeval_eq_zero`: if `q ⬝ᵥ A ^ i b = 0` for `i < d` and
   `q ⬝ᵥ A ^ d b` is right regular, the rows `q ᵥ* A ^ j`, `j ≤ d`, are linearly independent.
@@ -107,6 +111,31 @@ end Semiring
 section CommSemiring
 
 variable [CommSemiring R] {A : Matrix n n R} {b q f : n → R}
+
+/-- One step of the comparison of `(A + vecMulVec b q) ^ j *ᵥ x` with `A ^ j *ᵥ x`. -/
+private theorem add_vecMulVec_pow_succ_mulVec_of_eq {x : n → R} {j : ℕ}
+    (h : (A + vecMulVec b q) ^ j *ᵥ x = A ^ j *ᵥ x) :
+    (A + vecMulVec b q) ^ (j + 1) *ᵥ x = A ^ (j + 1) *ᵥ x + (q ⬝ᵥ (A ^ j *ᵥ x)) • b := by
+  rw [pow_succ', ← mulVec_mulVec, h, add_mulVec, vecMulVec_mulVec, op_smul_eq_smul,
+    mulVec_mulVec, ← pow_succ']
+
+/-- The column form of `Matrix.vecMul_add_vecMulVec_pow`: if `q ⬝ᵥ A ^ i x = 0` for `i < j`, then
+the rank-one perturbation `vecMulVec b q` does not change the vector `A ^ j *ᵥ x`. -/
+theorem add_vecMulVec_pow_mulVec {x : n → R} {j : ℕ} (h : ∀ i < j, q ⬝ᵥ (A ^ i *ᵥ x) = 0) :
+    (A + vecMulVec b q) ^ j *ᵥ x = A ^ j *ᵥ x := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    rw [add_vecMulVec_pow_succ_mulVec_of_eq (ih fun i hi => h i (by omega)), h j (by omega),
+      zero_smul, add_zero]
+
+/-- The column form of `Matrix.vecMul_add_vecMulVec_pow_succ`: if `q ⬝ᵥ A ^ i x = 0` for `i < j`,
+then the rank-one perturbation `vecMulVec b q` changes the vector `A ^ (j + 1) *ᵥ x` by
+`(q ⬝ᵥ A ^ j x) • b`. -/
+theorem add_vecMulVec_pow_succ_mulVec {x : n → R} {j : ℕ}
+    (h : ∀ i < j, q ⬝ᵥ (A ^ i *ᵥ x) = 0) :
+    (A + vecMulVec b q) ^ (j + 1) *ᵥ x = A ^ (j + 1) *ᵥ x + (q ⬝ᵥ (A ^ j *ᵥ x)) • b :=
+  add_vecMulVec_pow_succ_mulVec_of_eq (add_vecMulVec_pow_mulVec h)
 
 /-- If `q ⬝ᵥ A ^ i b = 0` for `i < d`, then for every polynomial `p` of degree at most `d + 1`
 the feedback `vecMulVec b f` changes the row `q ᵥ* p(A)` by
