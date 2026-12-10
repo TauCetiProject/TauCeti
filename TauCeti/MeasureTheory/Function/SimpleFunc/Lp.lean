@@ -24,7 +24,9 @@ lying in every `Lʳ` (`MeasureTheory.MemLp.exists_seq_simpleFunc_memLp_tendsto_e
 simple function in `Lᵖ` has level sets of finite measure. So data in `Lᵖ` can be approximated by
 data in `L² ∩ Lᵖ`, to which Hilbert space methods apply, on a measure space of infinite measure.
 For the same reason an integrable simple function lies in every `Lᵖ`
-(`MeasureTheory.SimpleFunc.memLp_of_integrable`).
+(`MeasureTheory.SimpleFunc.memLp_of_integrable`). Conversely, a strongly measurable function with
+finite range is a simple function, hence integrable for a finite measure
+(`MeasureTheory.StronglyMeasurable.integrable_of_finite_range`).
 -/
 
 public section
@@ -64,6 +66,19 @@ theorem memLp_of_integrable {f : SimpleFunc α E} (hf : Integrable f μ) (p : �
   memLp_of_finite_measure_preimage p (integrable_iff.1 hf)
 
 end MeasureTheory.SimpleFunc
+
+namespace MeasureTheory.StronglyMeasurable
+
+variable {α E : Type*} {mα : MeasurableSpace α} {μ : Measure α} [NormedAddCommGroup E]
+
+/-- A strongly measurable function with finite range is integrable for a finite measure: it is a
+simple function. -/
+theorem integrable_of_finite_range [IsFiniteMeasure μ] {f : α → E} (hf : StronglyMeasurable f)
+    (hfr : (Set.range f).Finite) : Integrable f μ :=
+  (SimpleFunc.mk f (fun _ ↦ hf.measurableSet_eq_fun stronglyMeasurable_const)
+    hfr).integrable_of_isFiniteMeasure
+
+end MeasureTheory.StronglyMeasurable
 
 namespace MeasureTheory.MemLp
 
