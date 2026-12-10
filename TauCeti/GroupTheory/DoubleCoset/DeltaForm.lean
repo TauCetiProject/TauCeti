@@ -213,21 +213,6 @@ theorem deltaForm_mul_right [Monoid M] [DistribMulAction M W] [SMul Γ W] (χ : 
   rw [hχ, mul_smul]
   simp only [he]
 
-/-- **The delta form at its base point, for a trivial stabiliser**: if `Γ ∩ x K x⁻¹ = ⊥` and `M`
-and `Γ` act by monoid actions (so that `1` acts as the identity), then `δ_{x,v}(x) = v`. -/
-@[simp]
-theorem deltaForm_self_of_eq_bot [Monoid M] [MulAction M W] [MulAction Γ W] (χ : K →* M) {x : G}
-    (v : W) (h : mackeySubgroup x K Γ = ⊥) : deltaForm Γ χ x v x = v := by
-  -- The only `γ ∈ Γ` with `x⁻¹ γ x ∈ K` is `γ = 1`.
-  have hv (γ : Γ) (hγ : x⁻¹ * γ * x ∈ K) : χ ⟨_, hγ⟩ • γ⁻¹ • v = v := by
-    have h1 : (γ : G) = 1 := by
-      rw [← Subgroup.mem_bot, ← h, mem_mackeySubgroup_iff]
-      exact ⟨γ.property, hγ⟩
-    have hk : (⟨_, hγ⟩ : K) = 1 := Subtype.ext (by simp [h1])
-    have hγ1 : γ = 1 := Subtype.ext h1
-    rw [hk, map_one, one_smul, hγ1, inv_one, one_smul]
-  rw [deltaForm_self χ hv, h, Subgroup.card_bot, one_smul]
-
 /-- **The delta form on a free double coset**: if `Γ ∩ x K x⁻¹ = ⊥`, the delta form at `x` made
 from `v`, evaluated at `γ x k`, is `χ(k) • γ • v`. Only the single term of the sum is used, so
 the scalar operations of `M` and `Γ` need not be actions or commute. -/
@@ -246,6 +231,14 @@ theorem deltaForm_apply_mul_mul_of_eq_bot [Monoid M] [SMul M W] [SMul Γ W] (χ 
   have hk : (⟨_, δ.property⟩ : K) = k := Subtype.ext hval
   rw [hk]
   simp [δ]
+
+/-- **The delta form at its base point, for a trivial stabiliser**: if `Γ ∩ x K x⁻¹ = ⊥` and `M`
+and `Γ` act by monoid actions (so that `1` acts as the identity), then `δ_{x,v}(x) = v`. -/
+@[simp]
+theorem deltaForm_self_of_eq_bot [Monoid M] [MulAction M W] [MulAction Γ W] (χ : K →* M) {x : G}
+    (v : W) (h : mackeySubgroup x K Γ = ⊥) : deltaForm Γ χ x v x = v := by
+  -- The case `γ = 1`, `k = 1` of `deltaForm_apply_mul_mul_of_eq_bot`.
+  simpa using deltaForm_apply_mul_mul_of_eq_bot χ v h 1 1
 
 /-- **Changing the base point.** Moving the base point from `x` to `γ₀ x k₀` and the vector from
 `v` to `χ(k₀) • γ₀ • v` does not change the delta form, when `χ(k₀)` commutes with the values of
