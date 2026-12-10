@@ -107,13 +107,11 @@ theorem univPoint_comp_sqZeroExt_map_apply {P : HodgePair k} (f : (withIndex ι)
   rfl
 
 /-- The first component of `u ≫ sqZeroExt.map f` is `f.alg`. -/
-@[simp]
 theorem fst_univPoint_comp_sqZeroExt_map {P : HodgePair k} (f : (withIndex ι).obj R ⟶ P)
     (r : R) : ((univPoint hx ≫ sqZeroExt.map f).hom r).fst = f.alg r := by
   rw [univPoint_comp_sqZeroExt_map_apply, fst_add, fst_inl, fst_inr, add_zero]
 
 /-- The second component of `u ≫ sqZeroExt.map f` at `x i` is `f.mod (e i)`. -/
-@[simp]
 theorem snd_univPoint_comp_sqZeroExt_map_coord {P : HodgePair k} (f : (withIndex ι).obj R ⟶ P)
     (i : ι) : ((univPoint hx ≫ sqZeroExt.map f).hom (x i)).snd = f.mod (Pi.single i 1) := by
   rw [univPoint_comp_sqZeroExt_map_apply, snd_univPoint_coord, snd_add, snd_inl, snd_inr,
