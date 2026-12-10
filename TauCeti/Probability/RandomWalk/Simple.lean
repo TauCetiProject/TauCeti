@@ -47,11 +47,13 @@ namespace IsSimpleRandomWalk
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ξ : ℕ → Ω → ℤ}
 
 /-- The negated steps of a simple random walk drive a simple random walk. -/
-theorem neg (h : IsSimpleRandomWalk P ξ) : IsSimpleRandomWalk P (-ξ) where
-  -- The step `(-ξ) i` is the composition of `ξ i` with `fun x ↦ -x` by `Pi.neg_apply`.
-  hasLaw i := HasLaw.comp (Y := fun x : ℤ ↦ -x)
-    { aemeasurable := measurable_neg.aemeasurable, map_eq := signLaw_map_neg } (h.hasLaw i)
-  indep := h.indep.comp (fun _ x ↦ -x) fun _ ↦ measurable_neg
+theorem neg (h : IsSimpleRandomWalk P ξ) : IsSimpleRandomWalk P (-ξ) := by
+  have hξ : -ξ = fun i ↦ (fun x : ℤ ↦ -x) ∘ ξ i := by
+    ext i ω
+    simp only [Pi.neg_apply, Function.comp_apply]
+  rw [hξ]
+  exact ⟨fun i ↦ HasLaw.comp ⟨measurable_neg.aemeasurable, signLaw_map_neg⟩ (h.hasLaw i),
+    h.indep.comp (fun _ x ↦ -x) fun _ ↦ measurable_neg⟩
 
 /-- The steps of a simple random walk taken along an injective reindexing drive a simple random
 walk. -/
@@ -60,11 +62,15 @@ theorem precomp (h : IsSimpleRandomWalk P ξ) {f : ℕ → ℕ} (hf : f.Injectiv
   hasLaw i := h.hasLaw (f i)
   indep := h.indep.precomp hf
 
-/-- Almost surely, each step of a simple random walk is `1` or `-1`. -/
+/-- Almost surely, each step of a simple random walk is `1` or `-1`. This is the integer form of
+`ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure`, applied to the step cast to `ℝ`. -/
 theorem ae_eq_one_or_eq_neg_one (h : IsSimpleRandomWalk P ξ) (i : ℕ) :
     ∀ᵐ ω ∂P, ξ i ω = 1 ∨ ξ i ω = -1 := by
-  rw [(h.hasLaw i).ae_iff (p := fun x ↦ x = 1 ∨ x = -1) .of_discrete, ae_iff, signLaw_apply]
-  simp
+  have hreal : HasLaw ((Int.cast : ℤ → ℝ) ∘ ξ i) rademacherMeasure P :=
+    HasLaw.comp ⟨Measurable.of_discrete.aemeasurable, signLaw_map_intCast⟩ (h.hasLaw i)
+  filter_upwards [ae_eq_one_or_eq_neg_one_of_map_eq_rademacherMeasure hreal.map_eq] with ω hω
+  simp only [Function.comp_apply] at hω
+  exact_mod_cast hω
 
 end IsSimpleRandomWalk
 

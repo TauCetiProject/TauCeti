@@ -108,6 +108,20 @@ theorem IsSimpleRandomWalk.natCast_mul_measure_forall_pos_and_partialSum_eq
       simp only [Pi.neg_apply]
       omega) k n
 
+/-- `m` times the probability that the walk is positive at times `1, ..., m` and ends at
+`m - 2 * j` is `(m - 2 * j) * C(m, j) / 2 ^ m`, with truncated subtraction in `ℕ`: for `m < 2 * j`
+both sides are `0`. -/
+theorem IsSimpleRandomWalk.natCast_mul_measure_forall_pos_and_partialSum_eq_sub_two_mul
+    (h : IsSimpleRandomWalk P ξ) (m j : ℕ) :
+    (m : ℝ≥0∞) * P {ω | (∀ i ∈ Icc 1 m, 0 < partialSum ξ i ω) ∧
+      partialSum ξ m ω = ((m - 2 * j : ℕ) : ℤ)} =
+      (((m - 2 * j) * m.choose j : ℕ) : ℝ≥0∞) / 2 ^ m := by
+  rw [h.natCast_mul_measure_forall_pos_and_partialSum_eq]
+  rcases le_or_gt (2 * j) m with hj | hj
+  · have hcast : ((m - 2 * j : ℕ) : ℤ) = (m : ℤ) - 2 * j := by omega
+    rw [hcast, h.measure_partialSum_eq_sub_two_mul, Nat.cast_mul, mul_div_assoc]
+  · simp [Nat.sub_eq_zero_of_le hj.le]
+
 /-! ### Walks that avoid zero -/
 
 /-- The event that the walk is positive at times `1, ..., m` is null measurable. -/
@@ -120,26 +134,6 @@ theorem IsSimpleRandomWalk.nullMeasurableSet_forall_pos (h : IsSimpleRandomWalk 
   rw [hset]
   exact .biInter (Set.to_countable _) fun j _ ↦
     (h.aemeasurable_partialSum j).nullMeasurable (MeasurableSet.of_discrete (s := Set.Ioi 0))
-
-omit [MeasurableSpace Ω] in
-/-- A walk whose first step is positive, whose steps are at least `-1` and which avoids `0` at
-times `1, ..., m` is positive at these times: it cannot jump over `0`. -/
-theorem forall_pos_of_forall_ne_zero {ω : Ω} {m : ℕ} (hξ : ∀ i < m, -1 ≤ ξ i ω)
-    (h0 : 0 < ξ 0 ω) (h : ∀ j ∈ Icc 1 m, partialSum ξ j ω ≠ 0) :
-    ∀ j ∈ Icc 1 m, 0 < partialSum ξ j ω := by
-  intro j hj
-  obtain ⟨hj1, hjm⟩ := mem_Icc.1 hj
-  clear hj
-  induction j with
-  | zero => omega
-  | succ j ih =>
-    have hne := h (j + 1) (mem_Icc.2 ⟨hj1, hjm⟩)
-    rw [partialSum_succ] at hne ⊢
-    rcases Nat.eq_zero_or_pos j with rfl | hj0
-    · simpa using h0
-    · have hprev := ih (by omega) (by omega)
-      have hstep := hξ j (by omega)
-      omega
 
 /-- For `n ≥ 1`, twice the probability that the walk is positive at times `1, ..., 2 * n` is the
 probability that it is at `0` at time `2 * n` (Durrett, proof of Lemma 4.9.3). -/
@@ -171,15 +165,6 @@ theorem IsSimpleRandomWalk.two_mul_measure_forall_pos_eq (h : IsSimpleRandomWalk
     refine ⟨fun hpos ↦ ?_, fun ⟨_, _, hpos, _⟩ ↦ hpos⟩
     have hend := hpos (2 * n) (mem_Icc.2 ⟨by omega, le_rfl⟩)
     exact ⟨k, by omega, hpos, by omega⟩
-  -- By the ballot theorem and the binomial law of the end point.
-  have hterm (j : ℕ) (hj : j ∈ range n) : ((2 * n : ℕ) : ℝ≥0∞) * P (E j) =
-      (((2 * n - 2 * j) * (2 * n).choose j : ℕ) : ℝ≥0∞) * (2 ^ (2 * n))⁻¹ := by
-    have hcast : ((2 * n - 2 * j : ℕ) : ℤ) = ((2 * n : ℕ) : ℤ) - 2 * j := by
-      have := mem_range.1 hj
-      omega
-    simp only [hE]
-    rw [h.natCast_mul_measure_forall_pos_and_partialSum_eq, hcast,
-      h.measure_partialSum_eq_sub_two_mul, Nat.cast_mul, mul_assoc, div_eq_mul_inv]
   have hzero : P {ω | partialSum ξ (2 * n) ω = 0} =
       ((2 * n).choose n : ℝ≥0∞) * (2 ^ (2 * n))⁻¹ := by
     have h0 : ((2 * n : ℕ) : ℤ) - 2 * (n : ℤ) = 0 := by omega
@@ -193,7 +178,10 @@ theorem IsSimpleRandomWalk.two_mul_measure_forall_pos_eq (h : IsSimpleRandomWalk
           push_cast
           ring
       _ = ∑ j ∈ range n, (((2 * n - 2 * j) * (2 * n).choose j : ℕ) : ℝ≥0∞) *
-          (2 ^ (2 * n))⁻¹ := sum_congr rfl hterm
+          (2 ^ (2 * n))⁻¹ := sum_congr rfl fun j _ ↦ by
+          -- By the ballot theorem and the binomial law of the end point.
+          simp only [hE]
+          rw [h.natCast_mul_measure_forall_pos_and_partialSum_eq_sub_two_mul, div_eq_mul_inv]
       _ = ((n * (2 * n).choose n : ℕ) : ℝ≥0∞) * (2 ^ (2 * n))⁻¹ := by
           rw [← sum_mul, ← Nat.cast_sum, Nat.sum_range_sub_two_mul_mul_choose (by omega)]
       _ = n * P {ω | partialSum ξ (2 * n) ω = 0} := by
@@ -223,9 +211,9 @@ theorem IsSimpleRandomWalk.measure_forall_ne_zero_eq (h : IsSimpleRandomWalk P �
     simp only [Set.mem_union, Set.mem_ofPred_eq]
     refine ⟨fun hne ↦ ?_, ?_⟩
     · rcases hω 0 with h0 | h0
-      · refine Or.inl (forall_pos_of_forall_ne_zero (fun i _ ↦ ?_) (by omega) hne)
+      · refine Or.inl (forall_partialSum_pos_of_forall_ne_zero (fun i _ ↦ ?_) (by omega) hne)
         rcases hω i with hi | hi <;> omega
-      · have hnpos := forall_pos_of_forall_ne_zero (ξ := -ξ) (ω := ω) (m := 2 * n)
+      · have hnpos := forall_partialSum_pos_of_forall_ne_zero (ξ := -ξ) (ω := ω) (m := 2 * n)
           (fun i _ ↦ by rcases hω i with hi | hi <;> simp [hi])
           (by simp [h0]) (fun j hj ↦ by simpa [partialSum_neg] using hne j hj)
         refine Or.inr fun j hj ↦ ?_

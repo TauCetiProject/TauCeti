@@ -62,10 +62,10 @@ coefficient one, so it splits off as `fₙ`.
   `∑_{i ≤ k} (k choose i) (i choose n) tⁱ⁻ⁿ = (k choose n) (1 + t)ᵏ⁻ⁿ` in any semiring.
 * `Nat.one_add_mul_sum_range_add_choose_le`: the hockey-stick majorant bound
   `1 + m * ∑ k ∈ range (n + 1), (k + m).choose m ≤ (n + 1) * (n + 1 + m).choose m`.
-* `Nat.sum_range_sub_two_mul_mul_choose`: the telescoping sum
-  `∑_{j < N} (m - 2 * j) * C(m, j) = N * C(m, N)` for `2 * N ≤ m + 2`.
 * `Nat.sum_range_add_one_eq_choose_two`: Gauss's sum in binomial form,
   `∑ j ∈ range n, (j + 1) = (n + 1).choose 2`.
+* `Nat.sum_range_sub_two_mul_mul_choose`: the telescoping sum
+  `∑_{j < N} (m - 2 * j) * C(m, j) = N * C(m, N)` for `2 * N ≤ m + 2`.
 * `Nat.sum_Icc_factorial_div_mul_pow_mul_pow`: the derivative of the binomial theorem,
   `∑_{i = 1}^N N! / ((i - 1)! (N - i)!) xⁱ⁻¹ yᴺ⁻ⁱ = N (x + y)ᴺ⁻¹`.
 
@@ -121,6 +121,12 @@ end Finset
 
 namespace Nat
 
+/-- **Gauss's sum in binomial form:** `∑_{j < n} (j + 1) = (n + 1).choose 2`. -/
+theorem sum_range_add_one_eq_choose_two (n : ℕ) :
+    ∑ j ∈ range n, (j + 1) = (n + 1).choose 2 := by
+  rw [choose_two_right, ← sum_range_id, sum_range_succ']
+  simp
+
 /-- The partial sums of `(m - 2 * j) * C(m, j)` telescope: for `2 * N ≤ m + 2`,
 `∑_{j < N} (m - 2 * j) * C(m, j) = N * C(m, N)`. -/
 theorem sum_range_sub_two_mul_mul_choose {m N : ℕ} (hN : 2 * N ≤ m + 2) :
@@ -133,12 +139,6 @@ theorem sum_range_sub_two_mul_mul_choose {m N : ℕ} (hN : 2 * N ≤ m + 2) :
     rw [show m - N = N + (m - 2 * N) by omega, mul_add] at h
     rw [sum_range_succ, ih (by omega)]
     linarith
-
-/-- **Gauss's sum in binomial form:** `∑_{j < n} (j + 1) = (n + 1).choose 2`. -/
-theorem sum_range_add_one_eq_choose_two (n : ℕ) :
-    ∑ j ∈ range n, (j + 1) = (n + 1).choose 2 := by
-  rw [choose_two_right, ← sum_range_id, sum_range_succ']
-  simp
 
 /-- **Upper-index Vandermonde convolution:**
 `∑_{i + j = n} C(a + i, a) * C(b + j, b) = C(a + b + 1 + n, a + b + 1)`.

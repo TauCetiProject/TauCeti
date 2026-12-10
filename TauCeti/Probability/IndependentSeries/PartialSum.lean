@@ -31,6 +31,8 @@ about these partial sums.
   sum over `Finset.Ico`.
 * `TauCeti.Probability.partialSum_reflect`: a partial sum of the reversed sequence is an increment
   between two partial sums.
+* `TauCeti.Probability.forall_partialSum_pos_of_forall_ne_zero`: integer partial sums with steps
+  at least `-1` and a positive first step that avoid `0` stay positive.
 * `TauCeti.Probability.measurable_partialSum`, `TauCeti.Probability.stronglyMeasurable_partialSum`,
   `TauCeti.Probability.aestronglyMeasurable_partialSum`, `TauCeti.Probability.memLp_partialSum`:
   a partial sum of random variables is again a random variable, and is in `Lᵖ` when its terms are.
@@ -109,6 +111,30 @@ theorem partialSum_reflect (X : ℕ → Ω → β) {n s : ℕ} (hs : s ≤ n) (�
     abel
 
 end AddCommGroup
+
+section Int
+
+/-- A sequence of integers whose first term is positive and whose terms are at least `-1`, and
+whose partial sums at times `1, ..., m` are nonzero, has positive partial sums at these times:
+the partial sums cannot jump over `0`. -/
+theorem forall_partialSum_pos_of_forall_ne_zero {ξ : ℕ → Ω → ℤ} {ω : Ω} {m : ℕ}
+    (hξ : ∀ i < m, -1 ≤ ξ i ω) (h0 : 0 < ξ 0 ω) (h : ∀ j ∈ Icc 1 m, partialSum ξ j ω ≠ 0) :
+    ∀ j ∈ Icc 1 m, 0 < partialSum ξ j ω := by
+  intro j hj
+  obtain ⟨hj1, hjm⟩ := mem_Icc.1 hj
+  clear hj
+  induction j with
+  | zero => omega
+  | succ j ih =>
+    have hne := h (j + 1) (mem_Icc.2 ⟨hj1, hjm⟩)
+    rw [partialSum_succ] at hne ⊢
+    rcases Nat.eq_zero_or_pos j with rfl | hj0
+    · simpa using h0
+    · have hprev := ih (by omega) (by omega)
+      have hstep := hξ j (by omega)
+      omega
+
+end Int
 
 section Measurability
 
