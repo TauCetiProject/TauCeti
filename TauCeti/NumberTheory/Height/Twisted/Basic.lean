@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import TauCeti.NumberTheory.NumberField.Global.Places.Height
 
+import Mathlib.Algebra.BigOperators.Expect
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Matrix.DotProduct
@@ -67,6 +68,7 @@ product. The definition does not assume these hypotheses: the product over the p
 public noncomputable section
 
 open Function Module Matrix TauCeti.GlobalNumberFields
+open scoped BigOperators
 
 namespace TauCeti
 
@@ -271,19 +273,20 @@ theorem exists_centered_weights_twistedHeight_eq (hn : 0 < n)
     ∃ d : Place K → Fin n → ℝ, (∀ v, c v = 0 → d v = 0) ∧
       (∀ v, ∑ i, d v i = 0) ∧ (∑ᶠ v, ⨆ i, d v i) ≤ (∑ᶠ v, ∑ i, |c v i|) ∧
       ∀ {Q : ℝ}, 0 < Q → ∀ y : Fin n → K, twistedHeight L d Q y = twistedHeight L c Q y := by
-  let mean (w : Fin n → ℝ) := (∑ i, w i) / (n : ℝ)
+  let mean (w : Fin n → ℝ) := 𝔼 i, w i
   let θ (v : Place K) := mean (c v)
   let d (v : Place K) (i : Fin n) := c v i - θ v
   have hθ : HasFiniteSupport θ := hc.fun_comp (g := mean) (by simp [mean])
   have hθsum : (∑ᶠ v, θ v) = 0 := by
-    simp only [θ, mean, div_eq_mul_inv, ← finsum_mul, hsum, zero_mul]
+    simp only [θ, mean, Fintype.expect_eq_sum_div_card, div_eq_mul_inv, ← finsum_mul,
+      hsum, zero_mul]
   have hd (v) (hv : c v = 0) : d v = 0 := by
     ext i
     simp [d, θ, mean, hv]
-  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hn.ne'
   refine ⟨d, hd, ?_, ?_, ?_⟩
   · intro v
-    simp [d, θ, mean, Finset.sum_sub_distrib, nsmul_eq_mul, ← mul_div_assoc, hn0]
+    simp only [d, θ, mean, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
+      Fintype.card_smul_expect, sub_self]
   · have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
     have hmass : HasFiniteSupport (fun v ↦ ∑ i, |c v i|) :=
       hc.fun_comp (g := fun w ↦ ∑ i, |w i|) (by simp)
