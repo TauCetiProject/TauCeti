@@ -184,9 +184,22 @@ omit [Finite G] in
 /-- The tensor-distribution equivalence `TauCeti.dualDistribReprEquiv` evaluates on pure
 tensors by `(φ ⊗ₜ ψ) (v ⊗ₜ w) = φ v * ψ w`. -/
 @[simp]
+-- The coercions in the statement are spelled out with the carriers taken at the
+-- tensor of the underlying module objects, the `simp` normal form for
+-- `Action.tensorObj_V`: `simp` rewrites the plain application to this form.
 theorem dualDistribReprEquiv_apply_tmul (V W : FDRep k G)
     (φ : Module.Dual k V) (ψ : Module.Dual k W) (v : V) (w : W) :
-    dualDistribReprEquiv V W (φ ⊗ₜ ψ) (v ⊗ₜ w) = φ v * ψ w := by
+    DFunLike.coe (F := Module.Dual k ↑(V.V ⊗ W.V)) (α := ↑(V.V ⊗ W.V))
+      (@DFunLike.coe
+        (_root_.Representation.Equiv
+          ((FDRep.of (_root_.Representation.dual V.ρ) ⊗
+            FDRep.of (_root_.Representation.dual W.ρ) : FDRep k G).ρ)
+          (_root_.Representation.dual (V ⊗ W : FDRep k G).ρ))
+        (↑((FDRep.of (_root_.Representation.dual V.ρ)).V ⊗
+          (FDRep.of (_root_.Representation.dual W.ρ)).V))
+        (fun _ => Module.Dual k ↑(V.V ⊗ W.V)) _
+        (dualDistribReprEquiv V W) (φ ⊗ₜ ψ))
+      ((v ⊗ₜ[k] w : ↑V.V ⊗[k] ↑W.V)) = φ v * ψ w := by
   change ((_root_.Representation.TensorProduct.comm (_root_.Representation.dual V.ρ)
       (_root_.Representation.dual W.ρ)).trans
     ((_root_.Representation.dualTprodEquivDualDualTprod (_root_.Representation.dual V.ρ)
