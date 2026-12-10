@@ -51,6 +51,7 @@ theorem jacobiMeasure_neg_half_neg_half_eq_measureT :
   have h₁ : 0 ≤ 1 - x := by linarith [hx.2]
   have h₂ : 0 ≤ 1 + x := by linarith [hx.1]
   have h₃ : 0 ≤ 1 - x ^ 2 := by nlinarith
+  -- both densities are lambda terms applied to `x`; reduce them so that `rw` can match
   beta_reduce
   rw [← mul_rpow h₁ h₂, sqrt_eq_rpow, inv_rpow h₃, ← rpow_neg h₃,
     show (1 - x) * (1 + x) = 1 - x ^ 2 by ring, neg_div]

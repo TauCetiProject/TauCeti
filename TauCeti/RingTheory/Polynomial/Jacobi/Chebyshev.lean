@@ -102,6 +102,7 @@ private theorem jacobi_neg_half_neg_half_eq_C_mul_T (n : ℕ) :
     rw [Chebyshev.T_add_two]
     simp only [map_mul, map_add, map_natCast, map_ofNat, map_one] at hJ k₁ k₂ ⊢
     linear_combination hJ + X * Chebyshev.T R (n + 1) * k₁ - Chebyshev.T R n * k₂
+
 /-- **Chebyshev polynomials as Jacobi polynomials** (DLMF 18.7.3). The Jacobi polynomial
 `Pₙ^{(-1/2,-1/2)}` is the Chebyshev polynomial `Tₙ` of the first kind times its value
 `(1/2)ₙ / n!` at `1`. -/
