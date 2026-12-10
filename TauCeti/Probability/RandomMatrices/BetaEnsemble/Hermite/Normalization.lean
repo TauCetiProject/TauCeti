@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Probability.RandomMatrices.BetaEnsemble.Hermite.Basic
-import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
+import TauCeti.Analysis.SpecialFunctions.Gamma.FractionalMoment
 import TauCeti.Probability.Distributions.BetaGas.PartitionFunction
 import TauCeti.Probability.RandomMatrices.BetaEnsemble.Determinantal
 
@@ -98,44 +98,44 @@ theorem hermiteBetaPartition_two_particles_eq_hermiteBetaSelbergConst {β : ℝ}
     hermiteBetaPartition β 2 = hermiteBetaSelbergConst β (β * 2 / 2) 2 := by
   rw [← betaGasPartitionFunction_quadratic_eq_hermite,
     betaGasPartitionFunction_two_quadratic_eq hβ]
-  have hdup := Real.Gamma_mul_Gamma_add_half ((β + 1) / 2)
-  have hshift : (β + 1) / 2 + 1 / 2 = 1 + β / 2 := by ring
-  have hdouble : 2 * ((β + 1) / 2) = 1 + β := by ring
-  have hexp : 1 - (1 + β) = -β := by ring
-  rw [hshift, hdouble] at hdup
-  rw [hexp] at hdup
   have hGamma : 0 < Real.Gamma (1 + β / 2) :=
     Real.Gamma_pos_of_pos (by linarith)
   have hpi : 0 < Real.sqrt Real.pi := Real.sqrt_pos.mpr Real.pi_pos
-  have hpow : (2 : ℝ) ^ (-β) * 2 ^ β = 1 := by
+  have hGamma' : Real.Gamma (β + 1) ≠ 0 :=
+    (Real.Gamma_pos_of_pos (by linarith)).ne'
+  have hdup := Real.two_rpow_mul_Gamma_div_sqrt_pi_div_Gamma_add_one hGamma'
+  have hpow : (2 : ℝ) ^ (β / 2) * 2 ^ (β / 2) = 2 ^ β := by
     rw [← Real.rpow_add (by norm_num : (0 : ℝ) < 2)]
-    simp
+    congr 1
+    ring
+  have hinv : (2 : ℝ) ^ (-(β / 2)) * 2 ^ (β / 2) = 1 := by
+    rw [← Real.rpow_add (by norm_num : (0 : ℝ) < 2)]
+    rw [show -(β / 2) + β / 2 = 0 by ring, Real.rpow_zero]
   have hratio :
       Real.Gamma (1 + β) / Real.Gamma (1 + β / 2) =
         2 ^ β * Real.Gamma ((β + 1) / 2) / Real.sqrt Real.pi := by
+    rw [show β / 2 + 1 = 1 + β / 2 by ring] at hdup
+    field_simp [hpi.ne', hGamma.ne', hGamma'] at hdup
+    rw [show (2 + β) / 2 = 1 + β / 2 by ring] at hdup
+    have hm := congrArg (fun x : ℝ ↦ x * (2 : ℝ) ^ (β / 2)) hdup
     apply (div_eq_div_iff hGamma.ne' hpi.ne').2
+    rw [add_comm 1 β]
     calc
-      Real.Gamma (1 + β) * Real.sqrt Real.pi =
-          Real.Gamma (1 + β) * (2 ^ (-β) * 2 ^ β) * Real.sqrt Real.pi := by
-            rw [hpow]
-            ring
-      _ = (Real.Gamma (1 + β) * 2 ^ (-β) * Real.sqrt Real.pi) * 2 ^ β := by ring
-      _ = (Real.Gamma ((β + 1) / 2) * Real.Gamma (1 + β / 2)) * 2 ^ β := by
-            rw [← hdup]
-      _ = (2 ^ β * Real.Gamma ((β + 1) / 2)) * Real.Gamma (1 + β / 2) := by ring
-  have hscale : -((2 : ℝ) / 2 + β * 2 * ((2 : ℝ) - 1) / 4) = -(β + 2) / 2 := by
-    ring
-  have hcoeff : (2 * Real.pi) ^ ((2 : ℝ) / 2) = 2 * Real.pi := by
-    simp
-  have hIcc : Finset.Icc 1 (2 : ℕ) = {1, 2} := by decide
-  have hβscale : β * (2 : ℝ) / 2 = β := by ring
-  unfold hermiteBetaSelbergConst
-  rw [hβscale]
-  push_cast
-  rw [hscale, hcoeff, hIcc,
-    Finset.prod_pair (by decide : (1 : ℕ) ≠ 2)]
-  simp only [neg_add_rev, Nat.cast_one, one_mul, Nat.cast_ofNat, ne_eq, OfNat.ofNat_ne_zero,
-    not_false_eq_true, mul_div_cancel_left₀]
+      Real.Gamma (β + 1) * Real.sqrt Real.pi =
+          (Real.sqrt Real.pi * Real.Gamma (β + 1) * 2 ^ (-(β / 2))) *
+            2 ^ (β / 2) := by rw [mul_assoc, hinv, mul_one]; ring
+      _ = (2 ^ (β / 2) * Real.Gamma ((β + 1) / 2) *
+          Real.Gamma (1 + β / 2)) * 2 ^ (β / 2) := hm.symm
+      _ = 2 ^ β * Real.Gamma ((β + 1) / 2) * Real.Gamma (1 + β / 2) := by
+        rw [← hpow]
+        ring
+  norm_num [hermiteBetaSelbergConst, show Finset.Icc 1 (2 : ℕ) = {1, 2} by decide,
+    hGamma.ne']
+  have hprod :
+      Real.Gamma (1 + β / 2) * Real.Gamma (1 + β) / Real.Gamma (1 + β / 2) ^ 2 =
+        Real.Gamma (1 + β) / Real.Gamma (1 + β / 2) := by
+    field_simp
+  rw [show -(β * 2 / 4) + -1 = (-2 + -β) / 2 by ring, hprod]
   rw [hratio]
   rw [Real.rpow_add (by norm_num : (0 : ℝ) < 2) β 1, Real.rpow_one]
   field_simp [hpi.ne']
