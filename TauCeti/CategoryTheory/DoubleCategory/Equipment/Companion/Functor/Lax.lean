@@ -340,7 +340,7 @@ theorem mapGlobular_uniqueUpToIso_hom_conjoint (F : LaxDoubleFunctor D E) {a b :
     [IsIsoCell (F.mapUnit b)] (G₁ G₂ : Conjoint f) :
     F.mapGlobular (G₁.uniqueUpToIso G₂).hom =
       ((F.mapConjoint G₁).uniqueUpToIso (F.mapConjoint G₂)).hom := by
-  have h1 := (F.toPrelaxDoubleFunctor.looseOp_mapGlobular
+  have h1 := (F.toPrelaxDoubleFunctor.unlop_looseOp_mapGlobular
     (((Companion.looseOpEquivConjoint f).symm G₁).uniqueUpToIso
       ((Companion.looseOpEquivConjoint f).symm G₂)).hom).symm
   have h2 := congrArg LooseOp.Cell.unlop (F.looseOp.mapGlobular_uniqueUpToIso_hom_companion

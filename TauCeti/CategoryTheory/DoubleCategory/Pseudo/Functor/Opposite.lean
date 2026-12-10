@@ -84,7 +84,7 @@ theorem looseOp_mapCell (F : PrelaxDoubleFunctor D E) {a b c d : LooseOp D}
     F.looseOp.mapCell α = LooseOp.Cell.lop (F.mapCell α.unlop) := (rfl)
 
 @[simp]
-theorem looseOp_mapGlobular (F : PrelaxDoubleFunctor D E) {a b : LooseOp D}
+theorem unlop_looseOp_mapGlobular (F : PrelaxDoubleFunctor D E) {a b : LooseOp D}
     {m n : PseudoDoubleCategoryStruct.Loose a b} (α : Globular m n) :
     (F.looseOp.mapGlobular α).unlop = F.mapGlobular α.unlop := by
   rw [mapGlobular_def, LooseOp.unlop_cast, F.mapGlobular_def]
@@ -118,17 +118,17 @@ reversing the order of `mapComp` arguments. -/
   mapComp_naturality α β := LooseOp.cell_ext (F.mapComp_naturality β.unlop α.unlop)
   mapComp_assoc m n p := LooseOp.cell_ext (by
     simp only [LooseOp.unlop_globular_comp, LooseOp.unlop_globular_whiskerRight,
-      LooseOp.unlop_globular_whiskerLeft, PrelaxDoubleFunctor.looseOp_mapGlobular,
+      LooseOp.unlop_globular_whiskerLeft, PrelaxDoubleFunctor.unlop_looseOp_mapGlobular,
       LooseOp.unlop_associator]
     -- Opposite comparison fields and object maps reduce by their exposed definitions.
     exact F.mapComp_assoc_inv p.unlop n.unlop m.unlop)
   mapUnit_left m := LooseOp.cell_ext (by
     simp only [LooseOp.unlop_globular_comp, LooseOp.unlop_globular_whiskerRight,
-      PrelaxDoubleFunctor.looseOp_mapGlobular, LooseOp.unlop_leftUnitor]
+      PrelaxDoubleFunctor.unlop_looseOp_mapGlobular, LooseOp.unlop_leftUnitor]
     exact F.mapUnit_right m.unlop)
   mapUnit_right m := LooseOp.cell_ext (by
     simp only [LooseOp.unlop_globular_comp, LooseOp.unlop_globular_whiskerLeft,
-      PrelaxDoubleFunctor.looseOp_mapGlobular, LooseOp.unlop_rightUnitor]
+      PrelaxDoubleFunctor.unlop_looseOp_mapGlobular, LooseOp.unlop_rightUnitor]
     exact F.mapUnit_left m.unlop)
 
 @[simp]
@@ -156,7 +156,7 @@ theorem looseOp_comp (F : LaxDoubleFunctor D E) (G : LaxDoubleFunctor E K) :
       have h : Globular.comp (G.mapUnit (F.obj x.unlop)) (G.mapGlobular (F.mapUnit x.unlop)) =
           Globular.comp (G.mapUnit (F.obj x.unlop))
             (G.toPrelaxDoubleFunctor.looseOp.mapGlobular (F.looseOp.mapUnit x)).unlop := by
-        rw [PrelaxDoubleFunctor.looseOp_mapGlobular]; rfl
+        rw [PrelaxDoubleFunctor.unlop_looseOp_mapGlobular]; rfl
       rw [looseOp_mapUnit, comp_mapUnit, comp_mapUnit, LooseOp.unlop_globular_comp,
         looseOp_mapUnit, looseOp_mapUnit]
       -- `h` matches modulo definitional reduction of `F.looseOp.obj x` and `LooseOp.Cell.unlop`.
@@ -166,7 +166,7 @@ theorem looseOp_comp (F : LaxDoubleFunctor D E) (G : LaxDoubleFunctor E K) :
             (G.mapGlobular (F.mapComp n.unlop m.unlop)) =
           Globular.comp (G.mapComp (F.mapLoose n.unlop) (F.mapLoose m.unlop))
             (G.toPrelaxDoubleFunctor.looseOp.mapGlobular (F.looseOp.mapComp m n)).unlop := by
-        rw [PrelaxDoubleFunctor.looseOp_mapGlobular]; rfl
+        rw [PrelaxDoubleFunctor.unlop_looseOp_mapGlobular]; rfl
       rw [looseOp_mapComp, comp_mapComp, comp_mapComp, LooseOp.unlop_globular_comp,
         looseOp_mapComp, looseOp_mapComp]
       -- `h` matches modulo definitional reduction of `F.looseOp.mapLoose` and `LooseOp.Cell.unlop`.
@@ -230,7 +230,7 @@ theorem tightOp_mapCell (F : PrelaxDoubleFunctor D E) {a b c d : Dᵒᵖ}
     F.tightOp.mapCell α = TightOp.Cell.op (F.mapCell α.unop) := (rfl)
 
 @[simp]
-theorem tightOp_mapGlobular (F : PrelaxDoubleFunctor D E) {a b : Dᵒᵖ}
+theorem unop_tightOp_mapGlobular (F : PrelaxDoubleFunctor D E) {a b : Dᵒᵖ}
     {m n : PseudoDoubleCategoryStruct.Loose a b} (α : Globular m n) :
     (F.tightOp.mapGlobular α).unop = F.mapGlobular α.unop := by
   rw [mapGlobular_def, TightOp.unop_cast, F.mapGlobular_def]
@@ -263,18 +263,18 @@ duality. -/
   mapComp_naturality α β := TightOp.cell_ext (F.mapComp_naturality α.unop β.unop).symm
   mapComp_assoc m n p := TightOp.cell_ext (by
     simp only [TightOp.unop_globular_comp, TightOp.unop_globular_whiskerRight,
-      TightOp.unop_globular_whiskerLeft, PrelaxDoubleFunctor.tightOp_mapGlobular,
+      TightOp.unop_globular_whiskerLeft, PrelaxDoubleFunctor.unop_tightOp_mapGlobular,
       TightOp.unop_associator]
     -- Opposite comparison fields and object maps reduce by their exposed definitions.
     exact F.mapComp_assoc_inv m.unop n.unop p.unop)
   mapUnit_left m := TightOp.cell_ext (by
     simp only [TightOp.unop_globular_comp, TightOp.unop_globular_whiskerRight,
-      PrelaxDoubleFunctor.tightOp_mapGlobular, TightOp.unop_leftUnitor]
+      PrelaxDoubleFunctor.unop_tightOp_mapGlobular, TightOp.unop_leftUnitor]
     -- Opposite comparison fields and object maps reduce by their exposed definitions.
     exact F.mapUnit_left_inv m.unop)
   mapUnit_right m := TightOp.cell_ext (by
     simp only [TightOp.unop_globular_comp, TightOp.unop_globular_whiskerLeft,
-      PrelaxDoubleFunctor.tightOp_mapGlobular, TightOp.unop_rightUnitor]
+      PrelaxDoubleFunctor.unop_tightOp_mapGlobular, TightOp.unop_rightUnitor]
     -- Opposite comparison fields and object maps reduce by their exposed definitions.
     exact F.mapUnit_right_inv m.unop)
 
@@ -303,7 +303,7 @@ theorem tightOp_comp (F : OplaxDoubleFunctor D E) (G : OplaxDoubleFunctor E K) :
       have h : Globular.comp (G.mapGlobular (F.mapUnit x.unop)) (G.mapUnit (F.obj x.unop)) =
           Globular.comp (G.toPrelaxDoubleFunctor.tightOp.mapGlobular (F.tightOp.mapUnit x)).unop
             (G.mapUnit (F.obj x.unop)) := by
-        rw [PrelaxDoubleFunctor.tightOp_mapGlobular]; rfl
+        rw [PrelaxDoubleFunctor.unop_tightOp_mapGlobular]; rfl
       rw [tightOp_mapUnit, comp_mapUnit, LaxDoubleFunctor.comp_mapUnit,
         TightOp.unop_globular_comp, tightOp_mapUnit, tightOp_mapUnit]
       -- `h` matches modulo definitional reduction of `F.tightOp.obj x` and `TightOp.Cell.unop`.
@@ -313,7 +313,7 @@ theorem tightOp_comp (F : OplaxDoubleFunctor D E) (G : OplaxDoubleFunctor E K) :
             (G.mapComp (F.mapLoose m.unop) (F.mapLoose n.unop)) =
           Globular.comp (G.toPrelaxDoubleFunctor.tightOp.mapGlobular (F.tightOp.mapComp m n)).unop
             (G.mapComp (F.mapLoose m.unop) (F.mapLoose n.unop)) := by
-        rw [PrelaxDoubleFunctor.tightOp_mapGlobular]; rfl
+        rw [PrelaxDoubleFunctor.unop_tightOp_mapGlobular]; rfl
       rw [tightOp_mapComp, comp_mapComp, LaxDoubleFunctor.comp_mapComp,
         TightOp.unop_globular_comp, tightOp_mapComp, tightOp_mapComp]
       -- `h` matches modulo definitional reduction of `F.tightOp.mapLoose` and `TightOp.Cell.unop`.

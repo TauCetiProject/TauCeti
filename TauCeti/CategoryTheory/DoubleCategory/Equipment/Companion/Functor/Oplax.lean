@@ -120,7 +120,7 @@ theorem mapGlobular_uniqueUpToIso_hom_companion (F : OplaxDoubleFunctor D E) {a 
     [IsIsoCell (F.mapUnit a)] (C₁ C₂ : Companion f) :
     F.mapGlobular (C₁.uniqueUpToIso C₂).hom =
       ((F.mapCompanion C₁).uniqueUpToIso (F.mapCompanion C₂)).hom := by
-  have h1 := (F.toPrelaxDoubleFunctor.tightOp_mapGlobular
+  have h1 := (F.toPrelaxDoubleFunctor.unop_tightOp_mapGlobular
     (((Conjoint.tightOpEquivCompanion f).symm C₂).uniqueUpToIso
       ((Conjoint.tightOpEquivCompanion f).symm C₁)).hom).symm
   have h2 := congrArg TightOp.Cell.unop (F.tightOp.mapGlobular_uniqueUpToIso_hom_conjoint
@@ -199,6 +199,7 @@ theorem mapUnit_eq_uniqueUpToIso_hom_companion (F : OplaxDoubleFunctor D E) (a :
         (F.tightOp.mapConjoint (Conjoint.id (op a))) (F.map_id a)).trans (by
           dsimp only [mapCompanion]
           rw [Conjoint.tightOpEquivCompanion_symm_id]
+          -- `(𝟙 a).op` reduces to `𝟙 (op a)` and `F.tightOp.obj (op a)` to `op (F.obj a)`.
           rfl)
     have hid :
         Conjoint.tightOpEquivCompanion (𝟙 (F.obj a)) (Conjoint.id (F.tightOp.obj (op a))) =
@@ -239,7 +240,11 @@ theorem mapComp_companion_eq_uniqueUpToIso_hom (F : OplaxDoubleFunctor D E) {a b
                 ((Conjoint.tightOpEquivCompanion f).symm C₁))).cast
               (congrArg Quiver.Hom.op (F.map_comp f g))) =
           ((F.mapCompanion (C₁.comp C₂)).cast (F.map_comp f g)) :=
-      (Conjoint.tightOpEquivCompanion_cast _ (F.map_comp f g)).trans (by rw [hcomp_in]; rfl)
+      (Conjoint.tightOpEquivCompanion_cast _ (F.map_comp f g)).trans (by
+        rw [hcomp_in]
+        -- `mapCompanion` unfolds to `tightOpEquivCompanion` of `F.tightOp.mapConjoint`, and
+        -- `(f ≫ g).op` reduces to `g.op ≫ f.op`.
+        rfl)
     have hcomp_out :
         Conjoint.tightOpEquivCompanion (F.map f ≫ F.map g)
             ((F.tightOp.mapConjoint ((Conjoint.tightOpEquivCompanion g).symm C₂)).comp
@@ -312,7 +317,7 @@ theorem mapGlobular_uniqueUpToIso_hom_conjoint (F : OplaxDoubleFunctor D E) {a b
     [IsIsoCell (F.mapUnit a)] (G₁ G₂ : Conjoint f) :
     F.mapGlobular (G₁.uniqueUpToIso G₂).hom =
       ((F.mapConjoint G₁).uniqueUpToIso (F.mapConjoint G₂)).hom := by
-  have h1 := (F.toPrelaxDoubleFunctor.tightOp_mapGlobular
+  have h1 := (F.toPrelaxDoubleFunctor.unop_tightOp_mapGlobular
     (((Companion.tightOpEquivConjoint f).symm G₂).uniqueUpToIso
       ((Companion.tightOpEquivConjoint f).symm G₁)).hom).symm
   have h2 := congrArg TightOp.Cell.unop (F.tightOp.mapGlobular_uniqueUpToIso_hom_companion
@@ -391,6 +396,7 @@ theorem mapUnit_eq_uniqueUpToIso_hom_conjoint (F : OplaxDoubleFunctor D E) (a : 
         (F.tightOp.mapCompanion (Companion.id (op a))) (F.map_id a)).trans (by
           dsimp only [mapConjoint]
           rw [Companion.tightOpEquivConjoint_symm_id]
+          -- `(𝟙 a).op` reduces to `𝟙 (op a)` and `F.tightOp.obj (op a)` to `op (F.obj a)`.
           rfl)
     have hid :
         Companion.tightOpEquivConjoint (𝟙 (F.obj a)) (Companion.id (F.tightOp.obj (op a))) =
@@ -431,7 +437,11 @@ theorem mapComp_conjoint_eq_uniqueUpToIso_hom (F : OplaxDoubleFunctor D E) {a b 
                 ((Companion.tightOpEquivConjoint f).symm G₁))).cast
               (congrArg Quiver.Hom.op (F.map_comp f g))) =
           ((F.mapConjoint (G₁.comp G₂)).cast (F.map_comp f g)) :=
-      (Companion.tightOpEquivConjoint_cast _ (F.map_comp f g)).trans (by rw [hcomp_in]; rfl)
+      (Companion.tightOpEquivConjoint_cast _ (F.map_comp f g)).trans (by
+        rw [hcomp_in]
+        -- `mapConjoint` unfolds to `tightOpEquivConjoint` of `F.tightOp.mapCompanion`, and
+        -- `(f ≫ g).op` reduces to `g.op ≫ f.op`.
+        rfl)
     have hcomp_out :
         Companion.tightOpEquivConjoint (F.map f ≫ F.map g)
             ((F.tightOp.mapCompanion ((Companion.tightOpEquivConjoint g).symm G₂)).comp

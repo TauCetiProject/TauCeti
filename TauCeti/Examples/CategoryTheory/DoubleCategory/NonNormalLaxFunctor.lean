@@ -173,29 +173,25 @@ noncomputable def natMonoid :
 theorem natMonoid_def :
     natMonoid = ofMonObj (monTypeEquivalenceMon.inverse.obj (MonCat.of ℕ)).X := (rfl)
 
+private theorem not_nonempty_natMonObj_iso_tensorUnit :
+    ¬ Nonempty ((monTypeEquivalenceMon.inverse.obj (MonCat.of ℕ)).X ≅ 𝟙_ (Type 0)) := by
+  rintro ⟨e⟩
+  have : Subsingleton (𝟙_ (Type 0)) := inferInstanceAs (Subsingleton PUnit.{1})
+  -- `(monTypeEquivalenceMon.inverse.obj (MonCat.of ℕ)).X` reduces definitionally to `ℕ`.
+  exact not_subsingleton ℕ e.toEquiv.injective.subsingleton
+
 /-- `(ℕ, 1, *)` cannot carry a companion of `𝟙 (MonoidalDouble.star (Type 0))` under `natMonoid`. -/
 theorem not_exists_companion_loose_eq_natMonoid_mapLoose_looseId :
     ¬ ∃ C : Companion (natMonoid.map (𝟙 (Discrete.mk PUnit.unit))),
-      C.loose = natMonoid.mapLoose (looseId (Discrete.mk PUnit.unit)) :=
-  letI : Nontrivial (monTypeEquivalenceMon.inverse.obj (MonCat.of ℕ)).X :=
-    inferInstanceAs (Nontrivial ℕ)
-  by
-    rw [natMonoid_def]
-    apply not_exists_companion_loose_eq_ofMonObj_mapLoose_looseId
-    rintro ⟨e⟩
-    have : Subsingleton (𝟙_ (Type 0)) := inferInstanceAs (Subsingleton PUnit.{1})
-    exact not_subsingleton ℕ e.toEquiv.injective.subsingleton
+      C.loose = natMonoid.mapLoose (looseId (Discrete.mk PUnit.unit)) := by
+  rw [natMonoid_def]
+  exact not_exists_companion_loose_eq_ofMonObj_mapLoose_looseId _
+    not_nonempty_natMonObj_iso_tensorUnit
 
 /-- `LaxDoubleFunctor.natMonoid` is not normal. -/
-theorem not_isNormal_natMonoid : ¬ natMonoid.IsNormal :=
-  letI : Nontrivial (monTypeEquivalenceMon.inverse.obj (MonCat.of ℕ)).X :=
-    inferInstanceAs (Nontrivial ℕ)
-  by
-    rw [natMonoid_def]
-    apply not_isNormal_ofMonObj
-    rintro ⟨e⟩
-    have : Subsingleton (𝟙_ (Type 0)) := inferInstanceAs (Subsingleton PUnit.{1})
-    exact not_subsingleton ℕ e.toEquiv.injective.subsingleton
+theorem not_isNormal_natMonoid : ¬ natMonoid.IsNormal := by
+  rw [natMonoid_def]
+  exact not_isNormal_ofMonObj _ not_nonempty_natMonObj_iso_tensorUnit
 
 end LaxDoubleFunctor
 
