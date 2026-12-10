@@ -90,6 +90,25 @@ open Finsupp Matrix
 
 open AbstractSimplicialComplex
 
+namespace AbstractSimplicialComplex.RealizationCell
+
+/-- A linear combination of vectors indexed by the vertices of `K`, with weights supported on the
+vertices of an `n`-cell `e`, evaluated at `v`, is the sum over the increasing enumeration of
+`e`. -/
+theorem linearCombination_apply_eq_sum_vertexEmbedding {ι β : Type*} [LinearOrder ι]
+    {K : _root_.AbstractSimplicialComplex ι} {n : ℕ} {e : RealizationCell K n} {f : ι →₀ ℝ}
+    (hf : f.support ⊆ e.val.val) (B : ι → β →₀ ℝ) (v : β) :
+    Finsupp.linearCombination ℝ B f v =
+      ∑ k, f (e.vertexEmbedding k) * B (e.vertexEmbedding k) v := by
+  classical
+  rw [Finsupp.linearCombination_apply,
+    Finsupp.sum_of_support_subset f hf (fun q a ↦ a • B q) (fun _ _ ↦ zero_smul ℝ _),
+    ← e.image_vertexEmbedding, Finset.sum_image fun _ _ _ _ h ↦ e.vertexEmbedding.injective h,
+    Finsupp.finsetSum_apply]
+  simp
+
+end AbstractSimplicialComplex.RealizationCell
+
 namespace TauCeti
 
 namespace OrderedSimplicialChain
@@ -249,21 +268,6 @@ theorem subdivision_subdivisionBarycenter_single_apply_eq_sign_det {n : ℕ}
   ext i j
   simp [τ, subdivisionFace_def]
 
-/-- A linear combination of vectors indexed by the vertices of `L`, with weights supported on the
-vertices of an `n`-cell `e`, evaluated at `v`, is the sum over the increasing enumeration of
-`e`. -/
-private theorem linearCombination_apply_eq_sum_vertexEmbedding {β : Type*}
-    {e : RealizationCell L n} {f : ι →₀ ℝ} (hf : f.support ⊆ e.val.val) (B : ι → β →₀ ℝ)
-    (v : β) :
-    Finsupp.linearCombination ℝ B f v =
-      ∑ k, f (e.vertexEmbedding k) * B (e.vertexEmbedding k) v := by
-  classical
-  rw [Finsupp.linearCombination_apply,
-    Finsupp.sum_of_support_subset f hf (fun q a ↦ a • B q) (fun _ _ ↦ zero_smul ℝ _),
-    ← e.image_vertexEmbedding, Finset.sum_image fun _ _ _ _ h ↦ e.vertexEmbedding.injective h,
-    Finsupp.finsetSum_apply]
-  simp
-
 /-- The inductive step for iterated subdivisions: if every cell `e` of a chain `z` of `K` has
 coefficient the sign of the determinant of the matrix `(B eᵢ wⱼ)ᵢⱼ`, then every cell `d` of the
 barycentric subdivision of `z` has coefficient the sign of the determinant of the matrix whose
@@ -297,7 +301,8 @@ private theorem subdivision_apply_eq_sign_det_linearCombination {α : Type*} [Li
     ← SignType.coe_mul, ← sign_mul, mul_comm, ← det_mul]
   congr 3
   ext i j
-  simp only [Matrix.mul_apply, of_apply, linearCombination_apply_eq_sum_vertexEmbedding (hsupp i)]
+  simp only [Matrix.mul_apply, of_apply,
+    RealizationCell.linearCombination_apply_eq_sum_vertexEmbedding (hsupp i)]
 
 /-- **The coefficients of the iterated subdivision operator are orientation signs.** Every cell
 `d` occurring in the iterated subdivision `Sd^r c` of an `n`-cell `c` of `K` has coefficient the
