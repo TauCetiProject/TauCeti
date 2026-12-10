@@ -14,6 +14,7 @@ import TauCeti.Analysis.InnerProductSpace.IsometricSMul
 import TauCeti.Analysis.PDE.Ellipticity.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.QuadraticForm
 import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.Orbit
+import TauCeti.LinearAlgebra.QuadraticForm.SpecialOrthogonal.WeightedSumSquares
 import TauCeti.Topology.MetricSpace.IsometricSMul
 
 /-!
@@ -83,46 +84,26 @@ private theorem isOrtho_toQuadraticForm'_one_iff (x y : EuclideanSpace ℝ ι) :
     dotProduct_comm]
   simp
 
-/-- The standard quadratic form of `ι → ℝ` is nondegenerate. -/
-private theorem nondegenerate_toQuadraticForm'_one :
-    (toQuadraticForm' (1 : Matrix ι ι ℝ)).Nondegenerate := by
-  rw [QuadraticMap.nondegenerate_iff_radical_eq_bot, QuadraticMap.radical_eq_ker_polarBilin]
-  refine le_antisymm (fun v hv ↦ ?_) bot_le
-  rw [Submodule.mem_bot]
-  have h (i : ι) := LinearMap.congr_fun (LinearMap.mem_ker.mp hv) (Pi.single i 1)
-  ext i
-  simpa [QuadraticMap.polarBilin_apply_apply, TauCeti.polar_toQuadraticForm'_one,
-    dotProduct_single_one] using h i
-
-/-- The special orthogonal matrix of a special orthogonal map of the standard quadratic form. -/
-private noncomputable def ofQuadraticForm
-    (e : TauCeti.QuadraticMap.specialOrthogonalGroup (toQuadraticForm' (1 : Matrix ι ι ℝ))) :
-    specialOrthogonalGroup ι ℝ :=
-  ⟨_, (TauCeti.toMatrix_mem_specialOrthogonalGroup_iff ℝ ι
-    ((isUnit_of_invertible (2 : ℝ)).isSMulRegular ℝ) e.val).mpr e.property⟩
-
-private theorem ofQuadraticForm_smul
+private theorem standardSpecialOrthogonalGroupEquiv_smul
     (e : TauCeti.QuadraticMap.specialOrthogonalGroup (toQuadraticForm' (1 : Matrix ι ι ℝ)))
     {x y : EuclideanSpace ℝ ι} (h : (e : (ι → ℝ) ≃ₗ[ℝ] (ι → ℝ)) x.ofLp = y.ofLp) :
-    ofQuadraticForm e • x = y := by
+    TauCeti.standardSpecialOrthogonalGroupEquiv
+      ((isUnit_of_invertible (2 : ℝ)).isSMulRegular ℝ) e • x = y := by
   apply WithLp.ofLp_injective 2
   -- the action of a matrix on `EuclideanSpace` is `mulVec` on the underlying vector
-  change (LinearMap.toMatrix' (e.val : (ι → ℝ) ≃ₗ[ℝ] (ι → ℝ)).toLinearMap).mulVec x.ofLp = y.ofLp
-  rw [LinearMap.toMatrix'_mulVec]
+  change (TauCeti.standardSpecialOrthogonalGroupEquiv _ e : Matrix ι ι ℝ) *ᵥ x.ofLp = y.ofLp
+  rw [TauCeti.coe_standardSpecialOrthogonalGroupEquiv_apply, LinearMap.toMatrix'_mulVec]
   exact h
 
 /-- **Transitivity.** For `n ≥ 2`, `SO(n)` carries every vector to every vector of the same
 norm. -/
 theorem exists_smul_eq (hn : 2 ≤ Fintype.card ι) {η ξ : EuclideanSpace ℝ ι} (h : ‖η‖ = ‖ξ‖) :
     ∃ g : specialOrthogonalGroup ι ℝ, g • η = ξ := by
-  rcases eq_or_ne ξ 0 with rfl | hξ
-  · exact ⟨1, by rw [norm_zero, norm_eq_zero] at h; rw [h, smul_zero]⟩
-  obtain ⟨e, he⟩ := QuadraticMap.exists_specialOrthogonal_map_eq_of_nondegenerate
-    (toQuadraticForm' (1 : Matrix ι ι ℝ)) nondegenerate_toQuadraticForm'_one
-    (by simpa using hn) (x := η.ofLp) (y := ξ.ofLp)
-    (by rw [TauCeti.PDE.toQuadraticForm'_one, TauCeti.PDE.toQuadraticForm'_one, h])
-    (by rw [TauCeti.PDE.toQuadraticForm'_one]; exact pow_ne_zero _ (norm_ne_zero_iff.mpr hξ))
-  exact ⟨ofQuadraticForm e, ofQuadraticForm_smul e he⟩
+  obtain ⟨A, hA, hAx⟩ := Matrix.exists_mem_specialOrthogonalGroup_mulVec_eq hn
+    (x := η.ofLp) (y := ξ.ofLp)
+    (by rw [← TauCeti.toQuadraticForm'_one_apply, ← TauCeti.toQuadraticForm'_one_apply,
+      TauCeti.PDE.toQuadraticForm'_one, TauCeti.PDE.toQuadraticForm'_one, h])
+  exact ⟨⟨A, hA⟩, WithLp.ofLp_injective 2 hAx⟩
 
 /-- For `n ≥ 2`, `SO(n)` acts transitively on the unit sphere. -/
 theorem isPretransitive_sphere (hn : 2 ≤ Fintype.card ι) :
@@ -180,8 +161,10 @@ theorem exists_mem_stabilizer_smul_eq (hn : 3 ≤ Fintype.card ι) (η : Euclide
     rw [TauCeti.PDE.toQuadraticForm'_one, TauCeti.PDE.toQuadraticForm'_one, hnorm]
   have hdη' : Q.IsOrtho (p.ofLp - q.ofLp) η.ofLp :=
     (isOrtho_toQuadraticForm'_one_iff (p - q) η).mpr hdη
-  refine ⟨ofQuadraticForm e, MulAction.mem_stabilizer_iff.mpr (ofQuadraticForm_smul e ?_),
-    ofQuadraticForm_smul e ?_⟩
+  refine ⟨TauCeti.standardSpecialOrthogonalGroupEquiv
+      ((isUnit_of_invertible (2 : ℝ)).isSMulRegular ℝ) e,
+    MulAction.mem_stabilizer_iff.mpr (standardSpecialOrthogonalGroupEquiv_smul e ?_),
+    standardSpecialOrthogonalGroupEquiv_smul e ?_⟩
   · rw [QuadraticMap.reflectionPairSpecialOrthogonal_apply,
       TauCeti.QuadraticMap.reflection_apply_of_isOrtho Q _ hdη',
       TauCeti.QuadraticMap.reflection_apply_of_isOrtho Q _
