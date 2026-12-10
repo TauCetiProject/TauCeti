@@ -365,15 +365,14 @@ theorem hasseJetQuotientEquiv_symm_hasseJet (f : R[X]) :
 noncomputable def hermiteQuotientEquiv :
     R[X] ⧸ Ideal.span {∏ i, (X - C (a i)) ^ m i} ≃+*
       ∀ i, R[X] ⧸ Ideal.span {(X - C (a i)) ^ m i} :=
-  have hc : Pairwise fun i j ↦ IsCoprime ((X - C (a i)) ^ m i) ((X - C (a j)) ^ m j) :=
-    fun _ _ hij ↦ (isCoprime_X_sub_C_of_isUnit_sub (ha hij)).pow
-  Ideal.quotientEquivPiOfEqInf (Ideal.iInf_span_singleton hc).symm
-    (fun _ _ hij ↦ (Ideal.isCoprime_span_singleton_iff _ _).mpr (hc hij))
+  Ideal.quotientSpanEquivPiOfAssociatedProd (p := fun i ↦ (X - C (a i)) ^ m i)
+    (fun _ _ hij ↦ (isCoprime_X_sub_C_of_isUnit_sub (ha hij)).pow) (Associated.refl _)
 
 @[simp]
 theorem hermiteQuotientEquiv_mk (f : R[X]) (i : ι) :
     hermiteQuotientEquiv ha m (Ideal.Quotient.mk _ f) i = Ideal.Quotient.mk _ f :=
-  Ideal.quotientEquivPiOfEqInf_mk _ _ f i
+  Ideal.quotientSpanEquivPiOfAssociatedProd_mk (p := fun j ↦ (X - C (a j)) ^ m j)
+    (fun _ _ hij ↦ (isCoprime_X_sub_C_of_isUnit_sub (ha hij)).pow) (Associated.refl _) f i
 
 /-- The jet equivalence `hasseJetQuotientEquiv` is the Chinese remainder isomorphism
 `hermiteQuotientEquiv` followed, at each node `a i`, by the Taylor coordinates

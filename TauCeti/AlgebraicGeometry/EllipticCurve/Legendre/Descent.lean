@@ -69,18 +69,11 @@ variable (hd : d ≠ 0) (hl₀ : l ≠ 0) (hl₁ : l ≠ 1)
 private noncomputable def scaledLegendreRootEvalPi :
     (scaledLegendre d l).toAffine.A ≃ₐ[K] (Fin 3 → K) := by
   let roots : Fin 3 → K := ![0, d, d * l]
-  let I (i : Fin 3) : Ideal K[X] := Ideal.span {X - C (roots i)}
-  have hI : Pairwise fun i j ↦ IsCoprime (I i) (I j) := fun i j hij ↦
-    (Ideal.isCoprime_span_singleton_iff _ _).2
-      (pairwise_coprime_X_sub_C (scaledLegendre_roots_injective hd hl₀ hl₁) hij)
-  have hf : Ideal.span {(scaledLegendre d l).toAffine.f} = ⨅ i, I i := by
-    have hprod := Ideal.prod_eq_iInf_of_pairwise_isCoprime (s := Finset.univ)
-      (fun i _ j _ hij ↦ hI hij)
-    simp only [Finset.mem_univ, iInf_pos] at hprod
-    rw [← hprod]
-    simp [I, Ideal.prod_span_singleton, Fin.prod_univ_three, roots, f_scaledLegendre]
-  exact (AdjoinRoot.equivPiOfSpanEq (p := fun i ↦ X - C (roots i)) hf hI).trans
+  have hcop : Pairwise fun i j ↦ IsCoprime (X - C (roots i)) (X - C (roots j)) :=
+    pairwise_coprime_X_sub_C (scaledLegendre_roots_injective hd hl₀ hl₁)
+  refine (AdjoinRoot.equivPiOfPairwiseCoprime hcop ?_).trans
     (AlgEquiv.piCongrRight fun i ↦ quotientSpanXSubCAlgEquiv (roots i))
+  simp [Fin.prod_univ_three, roots, f_scaledLegendre]
 
 private theorem scaledLegendreRootEvalPi_mk (p : K[X]) (i : Fin 3) :
     scaledLegendreRootEvalPi hd hl₀ hl₁ (AdjoinRoot.mk _ p) i =
@@ -88,7 +81,7 @@ private theorem scaledLegendreRootEvalPi_mk (p : K[X]) (i : Fin 3) :
   simp only [scaledLegendreRootEvalPi, AlgEquiv.trans_apply]
   refine (congrArg (quotientSpanXSubCAlgEquiv _) ?_).trans
     (quotientSpanXSubCAlgEquiv_adjoinRoot_mk _ p)
-  apply AdjoinRoot.equivPiOfSpanEq_mk
+  apply AdjoinRoot.equivPiOfPairwiseCoprime_mk
 
 /-- The split cubic algebra of the scaled Legendre equation, in the order 0, d, d l.
 The three roots must be distinct. -/
