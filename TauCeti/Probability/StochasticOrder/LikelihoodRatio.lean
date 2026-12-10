@@ -7,31 +7,28 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Prod
 public import Mathlib.MeasureTheory.Measure.WithDensity
+public import TauCeti.Data.ENNReal.Mul
 public import TauCeti.Probability.StochasticOrder.HazardRate
 
 /-!
 # The likelihood ratio order in terms of densities
 
 The likelihood ratio order `TauCeti.LikelihoodRatioLE μ ν` between measures on the real line is
-defined without a reference measure, by `μ t * ν s ≤ μ s * ν t` for measurable sets `s` lying
-below `t`. For finite measures `μ` and `ν` with densities `f` and `g` with respect to a common
-measure `ρ`, this file shows that `μ ≤lr ν` exactly when `f y * g x ≤ f x * g y` for
-`ρ ⊗ ρ`-almost every `(x, y)` with `x ≤ y`: the ratio `g / f` is nondecreasing, written without
-division. The description by conditional laws is `TauCeti.likelihoodRatioLE_iff_cond`.
+defined without a reference measure, by `μ.real t * ν.real s ≤ μ.real s * ν.real t` for measurable
+sets `s` lying below `t`. For finite measures `μ` and `ν` with densities `f` and `g` with respect
+to a common s-finite measure `ρ`, this file shows that `μ ≤lr ν` exactly when
+`f y * g x ≤ f x * g y` for `ρ ⊗ ρ`-almost every `(x, y)` with `x ≤ y`: the ratio `g / f` is
+nondecreasing, written without division. The description by conditional laws is
+`TauCeti.likelihoodRatioLE_iff_cond`.
 
-The density criterion is proved without differentiation of measures. If the set of pairs `x < y`
-with `f x * g y < f y * g x` were not null, then, since a rational cut `p` separates `x` from `y`
-and a rational `q` separates the two ratios, some rectangle `s ×ˢ t` with `s ⊆ (-∞, p]`,
-`t ⊆ (p, ∞)`, `f < q * g` on `s` and `q * g < f` on `t` would have positive measure, and then
-`μ s * ν t < μ t * ν s`.
+The density criterion reduces likelihood ratio comparisons to inequalities between densities,
+including where either density vanishes. Its pointwise sufficient condition applies to any
+reference measure, without an s-finiteness assumption.
 
 ## Main results
 
 * `TauCeti.likelihoodRatioLE_withDensity_iff`: the density criterion.
 * `TauCeti.likelihoodRatioLE_withDensity_of_forall`: its pointwise sufficient condition.
-* `TauCeti.likelihoodRatioLE_iff_measure_mul_le`: the order in terms of `ℝ≥0∞`-valued measures.
-* `ENNReal.exists_rat_mul_lt_of_mul_lt_mul`: a cross-multiplied strict inequality in `ℝ≥0∞` is
-  witnessed by a rational ratio.
 
 ## References
 
@@ -44,43 +41,9 @@ public section
 open MeasureTheory Set Filter
 open scoped ENNReal Topology
 
-/-- A strict inequality `a * d < c * b` in `ℝ≥0∞`, with `a` and `d` finite, is witnessed by a
-rational `q` separating the ratios `a / b` and `c / d`, in the cross-multiplied form
-`a < q * b` and `q * d < c`. -/
-theorem ENNReal.exists_rat_mul_lt_of_mul_lt_mul {a b c d : ℝ≥0∞} (ha : a ≠ ∞) (hd : d ≠ ∞)
-    (h : a * d < c * b) : ∃ q : ℚ, a < ENNReal.ofReal q * b ∧ ENNReal.ofReal q * d < c := by
-  have hb0 : b ≠ 0 := by rintro rfl; simp at h
-  have hc0 : c ≠ 0 := by rintro rfl; simp at h
-  have hlt : a / b < c / d := by
-    rcases eq_or_ne b ∞ with rfl | hb
-    · simpa using ENNReal.div_pos hc0 hd
-    rw [ENNReal.div_lt_iff (Or.inl hb0) (Or.inl hb)]
-    rcases eq_or_ne d 0 with rfl | hd0
-    · simpa [ENNReal.div_zero hc0, ENNReal.top_mul hb0] using ha.lt_top
-    · rwa [← ENNReal.mul_div_right_comm, ENNReal.lt_div_iff_mul_lt (Or.inl hd0) (Or.inl hd)]
-  obtain ⟨q, -, hq₁, hq₂⟩ := ENNReal.lt_iff_exists_rat_btwn.1 hlt
-  refine ⟨q, ?_, ENNReal.mul_lt_of_lt_div hq₂⟩
-  rcases eq_or_ne b ∞ with rfl | hb
-  · rw [ENNReal.ofReal, ENNReal.mul_top (pos_of_gt hq₁).ne']
-    exact ha.lt_top
-  · exact (ENNReal.div_lt_iff (Or.inl hb0) (Or.inl hb)).1 hq₁
-
 namespace TauCeti
 
 variable {μ ν ρ : Measure ℝ}
-
-/-! ### Forms of the definition -/
-
-/-- The likelihood ratio order between finite measures, in terms of the `ℝ≥0∞`-valued
-measures. -/
-theorem likelihoodRatioLE_iff_measure_mul_le [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
-    LikelihoodRatioLE μ ν ↔ ∀ s t : Set ℝ, MeasurableSet s → MeasurableSet t →
-      (∀ x ∈ s, ∀ y ∈ t, x ≤ y) → μ t * ν s ≤ μ s * ν t := by
-  rw [likelihoodRatioLE_def]
-  refine forall₅_congr fun s t _ _ _ ↦ ?_
-  simp only [measureReal_def]
-  rw [← ENNReal.toReal_mul, ← ENNReal.toReal_mul,
-    ENNReal.toReal_le_toReal (by finiteness) (by finiteness)]
 
 /-! ### Densities -/
 
@@ -129,6 +92,12 @@ private theorem measure_eq_zero_or_of_likelihoodRatioLE (hf : Measurable f) (hg 
       gcongr r * ?_
       exact likelihoodRatioLE_iff_measure_mul_le.1 h s t hs ht hst
     _ = ρ.withDensity f s * (r * ρ.withDensity g t) := by ring
+
+/- The density criterion is proved without differentiation of measures. If the set of pairs `x < y`
+with `f x * g y < f y * g x` were not null, then, since a rational cut `p` separates `x` from `y`
+and a rational `q` separates the two ratios, some rectangle `s ×ˢ t` with `s ⊆ (-∞, p]`,
+`t ⊆ (p, ∞)`, `f < q * g` on `s` and `q * g < f` on `t` would have positive measure, and then
+`μ s * ν t < μ t * ν s`. -/
 
 /-- Between ordered measures with measurable densities, the density ratio is monotone almost
 everywhere. -/
@@ -181,10 +150,22 @@ theorem likelihoodRatioLE_withDensity_iff [SFinite ρ] (hf : AEMeasurable f ρ)
 
 /-- Measures whose densities with respect to a common measure satisfy `f y * g x ≤ f x * g y`
 for all `x ≤ y` are in the likelihood ratio order. -/
-theorem likelihoodRatioLE_withDensity_of_forall [SFinite ρ] (hf : AEMeasurable f ρ)
+theorem likelihoodRatioLE_withDensity_of_forall (hf : AEMeasurable f ρ)
     (hg : AEMeasurable g ρ) (hμ : μ = ρ.withDensity f) (hν : ν = ρ.withDensity g)
-    (h : ∀ x y, x ≤ y → f y * g x ≤ f x * g y) : LikelihoodRatioLE μ ν :=
-  (likelihoodRatioLE_withDensity_iff hf hg hμ hν).2 (ae_of_all _ fun z ↦ h z.1 z.2)
+    (h : ∀ x y, x ≤ y → f y * g x ≤ f x * g y) : LikelihoodRatioLE μ ν := by
+  subst hμ hν
+  refine likelihoodRatioLE_iff_measure_mul_le.2 fun s t hs ht hst ↦ ?_
+  rw [withDensity_apply _ ht, withDensity_apply _ hs, withDensity_apply _ hs,
+    withDensity_apply _ ht]
+  calc
+    (∫⁻ y in t, f y ∂ρ) * ∫⁻ x in s, g x ∂ρ
+        = ∫⁻ x in s, (∫⁻ y in t, f y ∂ρ) * g x ∂ρ :=
+      (lintegral_const_mul'' _ hg.restrict).symm
+    _ ≤ ∫⁻ x in s, f x * (∫⁻ y in t, g y ∂ρ) ∂ρ := by
+      refine setLIntegral_mono' hs fun x hx ↦ ?_
+      rw [← lintegral_mul_const'' _ hf.restrict, ← lintegral_const_mul'' _ hg.restrict]
+      exact setLIntegral_mono' ht fun y hy ↦ h x y (hst x hx y hy)
+    _ = (∫⁻ x in s, f x ∂ρ) * ∫⁻ y in t, g y ∂ρ := lintegral_mul_const'' _ hf.restrict
 
 end Density
 

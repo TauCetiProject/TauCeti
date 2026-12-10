@@ -94,6 +94,17 @@ theorem likelihoodRatioLE_def : LikelihoodRatioLE μ ν ↔
       μ.real t * ν.real s ≤ μ.real s * ν.real t :=
   Iff.rfl
 
+/-- The likelihood ratio order between finite measures, in terms of the `ℝ≥0∞`-valued
+measures. -/
+theorem likelihoodRatioLE_iff_measure_mul_le [IsFiniteMeasure μ] [IsFiniteMeasure ν] :
+    LikelihoodRatioLE μ ν ↔ ∀ s t : Set ℝ, MeasurableSet s → MeasurableSet t →
+      (∀ x ∈ s, ∀ y ∈ t, x ≤ y) → μ t * ν s ≤ μ s * ν t := by
+  rw [likelihoodRatioLE_def]
+  refine forall₅_congr fun s t _ _ _ ↦ ?_
+  simp only [measureReal_def]
+  rw [← ENNReal.toReal_mul, ← ENNReal.toReal_mul,
+    ENNReal.toReal_le_toReal (by finiteness) (by finiteness)]
+
 /-- Unfolds the mean residual life order. -/
 theorem meanResidualLifeLE_def : MeanResidualLifeLE μ ν ↔
     Integrable id μ ∧ Integrable id ν ∧

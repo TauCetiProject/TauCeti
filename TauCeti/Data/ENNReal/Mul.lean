@@ -63,6 +63,27 @@ open scoped ENNReal NNReal
 
 namespace ENNReal
 
+/-- A strict inequality `a * d < c * b` in `ℝ≥0∞`, with `a` and `d` finite, is witnessed by a
+rational `q` separating the ratios `a / b` and `c / d`, in the cross-multiplied form
+`a < q * b` and `q * d < c`. -/
+theorem exists_rat_mul_lt_of_mul_lt_mul {a b c d : ℝ≥0∞} (ha : a ≠ ∞) (hd : d ≠ ∞)
+    (h : a * d < c * b) : ∃ q : ℚ, a < ENNReal.ofReal q * b ∧ ENNReal.ofReal q * d < c := by
+  have hb0 : b ≠ 0 := by rintro rfl; simp at h
+  have hc0 : c ≠ 0 := by rintro rfl; simp at h
+  have hlt : a / b < c / d := by
+    rcases eq_or_ne b ∞ with rfl | hb
+    · simpa using ENNReal.div_pos hc0 hd
+    rw [ENNReal.div_lt_iff (Or.inl hb0) (Or.inl hb)]
+    rcases eq_or_ne d 0 with rfl | hd0
+    · simpa [ENNReal.div_zero hc0, ENNReal.top_mul hb0] using ha.lt_top
+    · rwa [← ENNReal.mul_div_right_comm, ENNReal.lt_div_iff_mul_lt (Or.inl hd0) (Or.inl hd)]
+  obtain ⟨q, -, hq₁, hq₂⟩ := ENNReal.lt_iff_exists_rat_btwn.1 hlt
+  refine ⟨q, ?_, ENNReal.mul_lt_of_lt_div hq₂⟩
+  rcases eq_or_ne b ∞ with rfl | hb
+  · rw [ENNReal.ofReal, ENNReal.mul_top (pos_of_gt hq₁).ne']
+    exact ha.lt_top
+  · exact (ENNReal.div_lt_iff (Or.inl hb0) (Or.inl hb)).1 hq₁
+
 /-- A finite nonzero `p` is less than `2 p`, and so is everything up to `p`. -/
 theorem lt_two_mul_of_le {a p : ℝ≥0∞} (hp0 : p ≠ 0) (hp_top : p ≠ ∞) (h : a ≤ p) : a < 2 * p :=
   h.trans_lt (by
