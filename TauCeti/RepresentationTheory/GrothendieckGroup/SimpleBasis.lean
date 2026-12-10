@@ -82,7 +82,8 @@ generated modules over an Artinian ring: `[X₂ : T] = [X₁ : T] + [X₃ : T]`.
 the finitely generated modules into all modules preserves and reflects short exactness, so
 the statement is the type-level additivity applied to the image complex. -/
 theorem jordanHolderMultiplicity_eq_add_of_shortExact
-    {C : ShortComplex (FGModuleCat.{u} R)} (hC : C.ShortExact) (T : FGModuleCat.{u} R) :
+    {C : ShortComplex (FGModuleCat.{u} R)} (hC : C.ShortExact) (T : Type w)
+    [AddCommGroup T] [Module R T] :
     jordanHolderMultiplicity R C.X₂ T =
       jordanHolderMultiplicity R C.X₁ T + jordanHolderMultiplicity R C.X₃ T := by
   have hC' : (C.map (ModuleCat.isFG R).ι).ShortExact :=
@@ -110,10 +111,9 @@ private noncomputable def jordanHolderInvariant :
     ExactK0.AdditiveInvariant (finiteModulesExactStructure R) ℤ where
   obj M := jordanHolderMultiplicity R M S
   map_conflation {T} hT := by
-    have hshort := (finiteModulesExactStructure_conflation_iff R T).mp hT
-    have hexact := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp hshort.exact
-    exact_mod_cast jordanHolderMultiplicity_eq_add_of_exact T.f.hom.hom T.g.hom.hom
-      hshort.moduleCat_injective_f hshort.moduleCat_surjective_g hexact
+    exact_mod_cast jordanHolderMultiplicity_eq_add_of_shortExact R
+      ((ShortExact.shortExact_map_iff (ModuleCat.isFG R).ι).mp
+        ((finiteModulesExactStructure_conflation_iff R T).mp hT)) S
 
 /-- The **Jordan--Hölder coordinate** of a fixed module `S` on `G₀(mod R)`. On the class of
 `M` it is the multiplicity `[M : S]`. It is useful as a simple coordinate when `S` is simple, but
