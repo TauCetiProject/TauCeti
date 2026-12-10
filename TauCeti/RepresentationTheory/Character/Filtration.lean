@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Field.ZMod
 public import TauCeti.RepresentationTheory.CharacterTable.Table
 public import TauCeti.RepresentationTheory.FDRep.Basic
 
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.LinearAlgebra.Trace.Exact
 import TauCeti.RepresentationTheory.Induction.Permutation
 import TauCeti.RepresentationTheory.Invariants
@@ -75,9 +76,7 @@ representations of monoids and groups over fields:
   `Representation.finrank_invariants_trivial_prod`,
   `Representation.isEmpty_equiv_zmodShearRep_trivial`,
   `Representation.char_trivial_fin_prime_eq_zero`,
-  `Representation.isEmpty_equiv_trivial_fin_prime_fin_zero`,
-  `Representation.char_zmodShearRep_zmodTwo`,
-  `Representation.char_trivial_fin_two_zmodTwo_eq_zero`: modular characteristic-$p$ failure of
+  `Representation.isEmpty_equiv_trivial_fin_prime_fin_zero`: modular characteristic-$p$ failure of
   character determination and concrete `ZMod 2` witnesses.
 
 ## Attribution
@@ -379,19 +378,6 @@ theorem char_subquotient {U₁ U₂ : Subrepresentation ρ} (h : U₁ ≤ U₂) 
   rw [hiso, ← subquotient_def] at hadd
   exact eq_sub_of_add_eq' hadd
 
-private lemma sum_fin_sub_telescope {M : Type*} [AddCommGroup M] :
-    ∀ (n : ℕ) (a : Fin (n + 1) → M),
-      ∑ i : Fin n, (a i.succ - a i.castSucc) = a (Fin.last n) - a 0
-  | 0, a => by simp [Fin.last]
-  | n + 1, a => by
-    rw [Fin.sum_univ_castSucc]
-    have ih := sum_fin_sub_telescope n (fun j ↦ a j.castSucc)
-    have hcongr : ∑ i : Fin n, (a i.castSucc.succ - a i.castSucc.castSucc) =
-        ∑ i : Fin n, (a i.succ.castSucc - a i.castSucc.castSucc) :=
-      Finset.sum_congr rfl fun i _ ↦ by rw [Fin.castSucc_succ]
-    rw [hcongr, ih, Fin.castSucc_zero, Fin.succ_last]
-    abel
-
 /-- **Character of a finite invariant filtration (pointwise form).** Given an ascending chain
 $0 = F_0 \le F_1 \le \dots \le F_n = V$ of subrepresentations of a finite-dimensional
 representation $\rho$ over a field $k$, the character of $\rho$ at $g \in G$ equals the sum of the
@@ -400,7 +386,7 @@ theorem char_apply_eq_sum_subquotient {n : ℕ} (F : Fin (n + 1) → Subrepresen
     (hF : Monotone F) (h0 : F 0 = ⊥) (hn : F (Fin.last n) = ⊤) (g : G) :
     ρ.character g = ∑ i : Fin n, (subquotient (hF i.castSucc_le_succ)).character g := by
   simp_rw [char_subquotient]
-  rw [sum_fin_sub_telescope n (fun j ↦ (F j).toRepresentation.character g)]
+  rw [Fin.sum_univ_succ_sub_castSucc (fun j ↦ (F j).toRepresentation.character g)]
   have hbot : (F 0).toRepresentation.character g = 0 := by
     have : Subsingleton (F 0).toSubmodule := by
       rw [h0, toSubmodule_bot]
@@ -666,26 +652,6 @@ theorem isEmpty_equiv_trivial_fin_prime_fin_zero (k : Type*) [Field k] (p : ℕ)
   have hfin := e.toLinearEquiv.finrank_eq
   rw [Module.finrank_fin_fun, Module.finrank_fin_fun] at hfin
   exact (Fact.out : p.Prime).ne_zero hfin
-
-/-- Concrete `[Nontrivial]` specialization at $p = 2$, $k = \mathbb{F}_2 = \mathrm{ZMod}\,2$:
-`zmodShearRep (ZMod 2) 2` and the trivial representation on $\mathbb{F}_2^2$ share the same
-character while admitting no $C_2$-equivariant linear isomorphism. -/
-theorem char_zmodShearRep_zmodTwo :
-    (zmodShearRep (ZMod 2) 2).character =
-      (Representation.trivial (ZMod 2) (Multiplicative (ZMod 2)) (ZMod 2 × ZMod 2)).character ∧
-    IsEmpty ((zmodShearRep (ZMod 2) 2).Equiv
-      (Representation.trivial (ZMod 2) (Multiplicative (ZMod 2)) (ZMod 2 × ZMod 2))) :=
-  ⟨char_zmodShearRep_eq_char_trivial (ZMod 2) 2, isEmpty_equiv_zmodShearRep_trivial (ZMod 2) 2⟩
-
-/-- Concrete `[Nontrivial]` specialization at $p = 2$, $k = \mathbb{F}_2 = \mathrm{ZMod}\,2$: the
-$2$-dimensional trivial representation on `Fin 2 → ZMod 2` has identically zero character and is
-not isomorphic to `Fin 0 → ZMod 2`. -/
-theorem char_trivial_fin_two_zmodTwo_eq_zero :
-    (Representation.trivial (ZMod 2) (Multiplicative (ZMod 2)) (Fin 2 → ZMod 2)).character = 0 ∧
-    IsEmpty ((Representation.trivial (ZMod 2) (Multiplicative (ZMod 2)) (Fin 2 → ZMod 2)).Equiv
-      (Representation.trivial (ZMod 2) (Multiplicative (ZMod 2)) (Fin 0 → ZMod 2))) :=
-  ⟨char_trivial_fin_prime_eq_zero (ZMod 2) 2,
-    isEmpty_equiv_trivial_fin_prime_fin_zero (ZMod 2) 2⟩
 
 end ModularCounterexample
 
