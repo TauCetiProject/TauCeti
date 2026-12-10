@@ -78,6 +78,7 @@ theorem edist_image (i : ι) (x y : X) : edist (F i x) (F i y) = F.ratio i * edi
   rw [eDist_nnDist, eDist_nnDist, hF.nnDist_image, ENNReal.coe_mul]
 
 /-- A map of a similarity system multiplies the extended diameter of every set by its ratio. -/
+@[simp]
 theorem ediam_image (i : ι) (s : Set X) :
     Metric.ediam (F i '' s) = F.ratio i * Metric.ediam s := by
   have h0 : (F.ratio i : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.2 (F.ratio_ne_zero i)

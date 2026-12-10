@@ -24,9 +24,6 @@ Hausdorff measure, in every metric space, and its Hausdorff dimension is `s`.
 
 ## Main statements
 
-* `TauCeti.IFS.IsAttractor.exists_inter_subset_image`: if the `δ`-thickenings of the images
-  `F i '' K` are pairwise disjoint, then a set of extended diameter less than `δ` meets `K` inside
-  one image.
 * `TauCeti.IFS.IsAttractor.hausdorffMeasure_pos_of_disjoint`: `0 < μH[s] K`.
 * `TauCeti.IFS.IsAttractor.dimH_eq_of_disjoint`: `dimH K = s`.
 
@@ -34,7 +31,8 @@ Hausdorff measure, in every metric space, and its Hausdorff dimension is `s`.
 
 Let `δ > 0` be a radius at which the thickenings of the images are pairwise disjoint, and `μ` the
 self-similar probability measure with weights `F.ratio i ^ s`. The closure of a set `t` with
-`ediam t < δ` meets `K` inside one image `F i '' K`, so
+`ediam t < δ` meets `K` inside one image `F i '' K`
+(`TauCeti.IFS.IsAttractor.exists_inter_subset_image`), so
 `μ (closure t) = F.ratio i ^ s * μ (F i ⁻¹' closure t)` and
 `F.ratio i * ediam (F i ⁻¹' closure t) ≤ ediam t`. Induction on `n` gives
 `δ ^ s * μ t ≤ ediam t ^ s + δ ^ s * (F.maxRatio ^ s) ^ n` for every set `t`, hence
@@ -56,25 +54,6 @@ open scoped NNReal ENNReal
 namespace TauCeti.IFS.IsAttractor
 
 variable {ι X : Type*} [MetricSpace X] {F : IFS ι X} {K : Set X}
-
-/-- If the `δ`-thickenings of the images `F i '' K` of an attractor `K` are pairwise disjoint,
-then every set of extended diameter less than `δ` meets `K` inside one image `F i '' K`. -/
-theorem exists_inter_subset_image (hK : F.IsAttractor K) {δ : ℝ}
-    (hδ : Pairwise fun i j ↦ Disjoint (thickening δ (F i '' K)) (thickening δ (F j '' K)))
-    {t : Set X} (ht : ediam t < ENNReal.ofReal δ) : ∃ i, t ∩ K ⊆ F i '' K := by
-  have hδ₀ : 0 < δ := ENNReal.ofReal_pos.1 (pos_of_gt ht)
-  have hmem (y : X) (hy : y ∈ K) : ∃ i, y ∈ F i '' K := mem_iUnion.1 (hK.iUnion_image_eq.ge hy)
-  rcases (t ∩ K).eq_empty_or_nonempty with h | ⟨x, hxt, hxK⟩
-  · obtain ⟨i⟩ := hK.nonempty_index
-    exact ⟨i, by simp [h]⟩
-  obtain ⟨i, hxi⟩ := hmem x hxK
-  refine ⟨i, fun y ⟨hyt, hyK⟩ ↦ ?_⟩
-  obtain ⟨j, hyj⟩ := hmem y hyK
-  obtain rfl | hji := eq_or_ne j i
-  · exact hyj
-  exact (disjoint_left.1 (hδ hji) (self_subset_thickening hδ₀ _ hyj)
-    ((mem_thickening_iff_exists_edist_lt _ y).2
-      ⟨x, hxi, (edist_le_ediam_of_mem hyt hxt).trans_lt ht⟩)).elim
 
 variable [Fintype ι]
 
