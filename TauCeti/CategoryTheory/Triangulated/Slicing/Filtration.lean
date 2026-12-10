@@ -33,7 +33,9 @@ slices, which identify the extreme phases `TauCeti.Slicing.phiPlus` and
 * `TauCeti.Slicing.mor₂_comp_injective`, `TauCeti.Slicing.comp_mor_injective`: in a
   distinguished triangle `Eᵢ → Eᵢ₊₁ → Aᵢ → Eᵢ⟦1⟧` on a map of a filtration, precomposition with
   `Eᵢ₊₁ → Aᵢ` is injective on maps to objects of `P ψ` when `ψ < φⱼ + 1` for every `j < i`, and
-  postcomposition with `Eᵢ → Eᵢ₊₁` is injective on maps from objects of `P φ` with `φᵢ - 1 < φ`.
+  postcomposition with `Eᵢ → Eᵢ₊₁` is injective on maps from objects of `P φ` with `φᵢ - 1 < φ`,
+  and more generally (`TauCeti.Slicing.comp_mor_injective_of_leftOrthogonal`) on maps from
+  objects with no nonzero map to `P (φᵢ - 1)`.
 * `TauCeti.Slicing.mor₂_ne_zero_of_distTriang`: the map `Eᵢ₊₁ → Aᵢ` of such a triangle is
   nonzero.
 * `TauCeti.Slicing.exists_hom_from_factor_zero_to_obj_ne_zero`,
@@ -134,18 +136,27 @@ theorem mor₂_comp_injective (F : HNFiltration s.P E) (i : Fin F.n)
   rw [hv, hv0, comp_zero]
 
 /-- For a step `Eᵢ → Eᵢ₊₁` of a Harder–Narasimhan filtration for the slices of `s`,
+postcomposition with it is injective on maps from an object `X` with no nonzero map to
+`P (φᵢ - 1)`. -/
+theorem comp_mor_injective_of_leftOrthogonal (F : HNFiltration s.P E) (i : Fin F.n) {X : C}
+    (hX : (s.P (F.phase i - 1)).leftOrthogonal X) :
+    Function.Injective fun f : X ⟶ F.obj i.castSucc ↦ f ≫ F.mor i := by
+  -- the function is the additive map `Preadditive.rightComp X (F.mor i)`, by definition of
+  -- `rightComp`
+  refine (injective_iff_map_eq_zero (Preadditive.rightComp X (F.mor i))).2 fun f hf ↦ ?_
+  obtain ⟨g, k, hT⟩ := F.exists_distTriang i
+  -- `Aᵢ⟦-1⟧ → Eᵢ → Eᵢ₊₁` is exact, and `X` has no nonzero map to `Aᵢ⟦-1⟧ ∈ P (φᵢ - 1)`
+  obtain ⟨u, hu⟩ := Triangle.coyoneda_exact₂ _ (inv_rot_of_distTriang _ hT) f hf
+  have hA : s.P (F.phase i - 1) ((F.factor i)⟦(-1 : ℤ)⟧) := by
+    simpa [sub_eq_add_neg] using (s.shift_int_iff _ (-1) _).2 (F.mem_factor i)
+  rw [hu, hX u hA, zero_comp]
+
+/-- For a step `Eᵢ → Eᵢ₊₁` of a Harder–Narasimhan filtration for the slices of `s`,
 postcomposition with it is injective on maps from an object of `P φ` with `φᵢ - 1 < φ`. -/
 theorem comp_mor_injective (F : HNFiltration s.P E) (i : Fin F.n) {φ : ℝ}
     (hφ : F.phase i - 1 < φ) {A : C} (hA : s.P φ A) :
-    Function.Injective fun f : A ⟶ F.obj i.castSucc ↦ f ≫ F.mor i := by
-  -- the function is the additive map `Preadditive.rightComp A (F.mor i)`, by definition of
-  -- `rightComp`
-  refine (injective_iff_map_eq_zero (Preadditive.rightComp A (F.mor i))).2 fun f hf ↦ ?_
-  obtain ⟨g, k, hT⟩ := F.exists_distTriang i
-  -- `Aᵢ⟦-1⟧ → Eᵢ → Eᵢ₊₁` is exact, and `A` has no nonzero map to `Aᵢ⟦-1⟧ ∈ P (φᵢ - 1)`
-  obtain ⟨u, hu⟩ := Triangle.coyoneda_exact₂ _ (inv_rot_of_distTriang _ hT) f hf
-  rw [hu, s.hom_eq_zero (φ₂ := F.phase i + ((-1 : ℤ) : ℝ)) (by simpa [sub_eq_add_neg] using hφ) hA
-    ((s.shift_int_iff _ _ _).2 (F.mem_factor i)) u, zero_comp]
+    Function.Injective fun f : A ⟶ F.obj i.castSucc ↦ f ≫ F.mor i :=
+  s.comp_mor_injective_of_leftOrthogonal F i fun _ f hB ↦ s.hom_eq_zero hφ hA hB f
 
 /-- In every distinguished triangle `Eᵢ → Eᵢ₊₁ → Aᵢ → Eᵢ⟦1⟧` on the map `Eᵢ → Eᵢ₊₁` of a
 Harder–Narasimhan filtration for the slices of `s`, the map `Eᵢ₊₁ → Aᵢ` is nonzero. -/
