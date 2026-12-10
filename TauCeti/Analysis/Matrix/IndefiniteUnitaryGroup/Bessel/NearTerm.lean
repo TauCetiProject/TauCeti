@@ -201,8 +201,8 @@ private theorem frameBox_pow_bounds {b : ℝ} {r : ℕ} (h : 1 ≤ b ^ (6 * (r +
   rw [← pow_mul, ← pow_add]
   exact pow_le_pow_right₀ hb (by omega)
 
-/-- For `n = r + 1`, box radius `b^(6n+29)` and squared inverse frame scales bounded by
-`b^(60n)` give a norm bound of `b^(134n)` for each unnormalized cross Gram entry. -/
+/-- For `n = r + 1`, box radius `b^(6n+29)` and squared frame dilation scale norms `‖d i‖²`
+bounded by `b^(60n)` give a norm bound of `b^(134n)` for each unnormalized cross Gram entry. -/
 theorem norm_frameGram_apply_le_pow_of_box
     (g : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜) (d : Fin (r + 1) → 𝕜ˣ)
     (hd : ∀ i : Fin r, star (d i.castSucc : 𝕜) = d i.castSucc)
@@ -219,9 +219,9 @@ theorem norm_frameGram_apply_le_pow_of_box
   (norm_frameGram_apply_le g d hd hscale y hbox hbox' i j).trans
     (frameBox_pow_bounds ((one_le_norm_col_besselFrame_last y).trans (hbox (Fin.last r)))).2
 
-/-- For `n = r + 1`, box radius `b^(6n+29)` and squared inverse frame scales bounded by
-`b^(60n)` give a squared norm bound of `b^(270n²)` for each unnormalized leading principal
-minor, including the empty minor and the full determinant. -/
+/-- For `n = r + 1`, box radius `b^(6n+29)` and squared frame dilation scale norms `‖d i‖²`
+bounded by `b^(60n)` give a squared norm bound of `b^(270n²)` for each unnormalized leading
+principal minor, including the empty minor and the full determinant. -/
 theorem norm_det_submatrix_castLE_frameGram_sq_le_pow_of_box
     (g : Matrix (BesselIndex r X) (BesselIndex r X) 𝕜) (d : Fin (r + 1) → 𝕜ˣ)
     (hd : ∀ i : Fin r, star (d i.castSucc : 𝕜) = d i.castSucc)
