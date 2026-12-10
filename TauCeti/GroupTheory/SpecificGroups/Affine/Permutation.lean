@@ -66,27 +66,22 @@ theorem centralizer_range_toPermHom_eq_bot :
   have hzero : s 0 = 0 := by
     have hmul : ((a : F) - 1) * s 0 = 0 := by rw [sub_mul, one_mul, hfix, sub_self]
     exact (mul_eq_zero.mp hmul).resolve_left (sub_ne_zero.mpr fun h ↦ ha (Units.ext h))
-  have htrans : MulAction.IsPretransitive (AffineGroup F) F := ⟨fun x y ↦ by
-    refine ⟨SemidirectProduct.inl (Multiplicative.ofAdd (y - x)), ?_⟩
-    simp only [smul_def, SemidirectProduct.left_inl, SemidirectProduct.right_inl,
-      toAdd_ofAdd, Units.val_one, one_mul, sub_add_cancel]⟩
   exact Subgroup.eq_one_of_mem_centralizer_of_apply_eq
-    ((MulAction.isPretransitive_range_toPermHom_iff _ _).mpr htrans) hs hzero
+    ((MulAction.isPretransitive_range_toPermHom_iff _ _).mpr inferInstance) hs hzero
 
 /-- The affine group of a ring without zero divisors and with a nonidentity unit is
 centre-free. -/
 @[simp]
 theorem center_eq_bot : Subgroup.center (AffineGroup F) = ⊥ := by
+  let ρ := MulAction.toPermHom (AffineGroup F) F
   apply (Subgroup.eq_bot_iff_forall _).mpr
   intro g hg
-  have hmem : MulAction.toPerm g ∈
-      Subgroup.centralizer (Set.range (MulAction.toPermHom (AffineGroup F) F)) := by
+  have hmem : ρ g ∈ Subgroup.centralizer (Set.range ρ) := by
     rintro _ ⟨h, rfl⟩
-    simpa only [map_mul, MulAction.toPermHom_apply] using
-      congrArg (MulAction.toPermHom (AffineGroup F) F) (Subgroup.mem_center_iff.mp hg h)
+    simpa only [map_mul] using congrArg ρ (Subgroup.mem_center_iff.mp hg h)
   rw [centralizer_range_toPermHom_eq_bot, Subgroup.mem_bot] at hmem
   apply MulAction.toPerm_injective (β := F)
-  simpa only [← MulAction.toPermHom_apply, map_one] using hmem
+  simpa only [ρ, ← MulAction.toPermHom_apply, map_one] using hmem
 
 /-- Conjugation by an affine element fixes a surjection only for the identity element.
 Thus conjugation on surjections onto the affine group is free. -/
@@ -116,7 +111,10 @@ private theorem affine_of_conj_translation (s : Equiv.Perm (ZMod p))
       MulAction.toPerm (SemidirectProduct.inl (Multiplicative.ofAdd (1 : ZMod p)) :
         AffineGroup (ZMod p)) * s⁻¹) :
     s ∈ (MulAction.toPermHom (AffineGroup (ZMod p)) (ZMod p)).range := by
+  let ρ := MulAction.toPermHom (AffineGroup (ZMod p)) (ZMod p)
   let t : AffineGroup (ZMod p) := SemidirectProduct.inl (Multiplicative.ofAdd 1)
+  have hgρ : ρ g = s * ρ t * s⁻¹ := by
+    simpa only [ρ, t, MulAction.toPermHom_apply] using hg
   have ht : t ^ p = 1 := by
     have h := pow_card_eq_one (x := Multiplicative.ofAdd (1 : ZMod p))
     have h' := congrArg (SemidirectProduct.inl :
@@ -124,12 +122,10 @@ private theorem affine_of_conj_translation (s : Equiv.Perm (ZMod p))
     simpa [t] using h'
   have hgp : g ^ p = 1 := by
     apply MulAction.toPerm_injective (β := ZMod p)
-    rw [← MulAction.toPermHom_apply, ← MulAction.toPermHom_apply]
-    rw [map_pow, MulAction.toPermHom_apply, hg, conj_pow]
-    have ht' := congrArg (MulAction.toPermHom (AffineGroup (ZMod p)) (ZMod p)) ht
-    simp only [map_pow, map_one, MulAction.toPermHom_apply] at ht'
-    rw [ht']
-    simpa using (map_one (MulAction.toPermHom (AffineGroup (ZMod p)) (ZMod p))).symm
+    have h : ρ (g ^ p) = ρ 1 := calc
+      ρ (g ^ p) = s * ρ (t ^ p) * s⁻¹ := by simp only [map_pow, hgρ, conj_pow]
+      _ = ρ 1 := by simp [ht]
+    simpa only [ρ, MulAction.toPermHom_apply] using h
   -- The linear part has `a ^ p = 1`, whereas Fermat gives `a ^ p = a`.
   have hr : g.right = 1 := by
     have hpow : g.right ^ p = 1 :=
@@ -176,22 +172,22 @@ theorem _root_.MonoidHom.exists_perm_conj_affine_iff {Γ : Type*} [Group Γ]
       s * MulAction.toPerm (φ γ) * s⁻¹ = MulAction.toPerm (ψ γ)) ↔
     ∃ a : AffineGroup (ZMod p), ∀ γ, a * φ γ * a⁻¹ = ψ γ := by
   let ρ := MulAction.toPermHom (AffineGroup (ZMod p)) (ZMod p)
+  simp only [← MulAction.toPermHom_apply (AffineGroup (ZMod p)) (ZMod p)]
   constructor
   · rintro ⟨s, h⟩
     obtain ⟨γ, hγ⟩ := hφ (SemidirectProduct.inl (Multiplicative.ofAdd 1))
-    have hs : s ∈ (MulAction.toPermHom (AffineGroup (ZMod p)) (ZMod p)).range :=
-      affine_of_conj_translation s (ψ γ) (by simpa only [hγ] using (h γ).symm)
+    have hs : s ∈ ρ.range :=
+      affine_of_conj_translation s (ψ γ)
+        (by simpa only [hγ, MulAction.toPermHom_apply] using (h γ).symm)
     obtain ⟨a, ha⟩ := hs
-    simp only [MulAction.toPermHom_apply] at ha
     refine ⟨a, fun γ ↦ ?_⟩
     apply MulAction.toPerm_injective (β := ZMod p)
-    rw [← MulAction.toPermHom_apply]
-    simp only [map_mul, map_inv, MulAction.toPermHom_apply]
-    rw [ha]
-    exact h γ
+    have hρ : ρ (a * φ γ * a⁻¹) = ρ (ψ γ) := by
+      simpa only [map_mul, map_inv, ha] using h γ
+    simpa only [ρ, MulAction.toPermHom_apply] using hρ
   · rintro ⟨a, ha⟩
-    refine ⟨MulAction.toPerm a, fun γ ↦ ?_⟩
-    simpa only [ρ, map_mul, map_inv, MulAction.toPermHom_apply] using congrArg ρ (ha γ)
+    refine ⟨ρ a, fun γ ↦ ?_⟩
+    simpa only [map_mul, map_inv] using congrArg ρ (ha γ)
 
 end Prime
 

@@ -97,6 +97,14 @@ instance {F : Type*} [Ring F] : MulAction (AffineGroup F) F where
   one_smul x := by simp [AffineGroup.smul_def]
   mul_smul g h x := by simp [AffineGroup.smul_def, mul_add, mul_assoc, add_assoc]
 
+/-- The affine group acts transitively on its ring. -/
+instance AffineGroup.isPretransitive {F : Type*} [Ring F] :
+    MulAction.IsPretransitive (AffineGroup F) F where
+  exists_smul_eq x y := by
+    refine ⟨SemidirectProduct.inl (Multiplicative.ofAdd (y - x)), ?_⟩
+    simp only [AffineGroup.smul_def, SemidirectProduct.left_inl, SemidirectProduct.right_inl,
+      toAdd_ofAdd, Units.val_one, one_mul, sub_add_cancel]
+
 open scoped SemidirectProduct.AffineAction in
 /-- The action of the affine group on `F` is its action as a semidirect product on its normal
 factor `Multiplicative F` (the scoped instance of `SemidirectProduct.AffineAction`), read through
