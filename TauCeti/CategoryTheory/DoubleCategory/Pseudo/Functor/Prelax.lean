@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Iso
+public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.LooseArrow.Basic
 public import Mathlib.CategoryTheory.Bicategory.Functor.Prelax
 
 /-!
@@ -18,8 +18,9 @@ preserving tight identities and tight composition of cells.
 ## Main declarations
 
 * `TauCeti.PrelaxDoubleFunctor`: tight-functorial maps of pseudo double categories, with induced
-  functors on globular hom-categories (`mapHomFunctor`), preservation of invertible cells
-  (`mapCellIso`, `mapGlobularIso`, `isIsoCell_mapCell`), and the induced prelax functor
+  functors on loose-arrow categories (`mapLooseArrow`) and globular hom-categories
+  (`mapHomFunctor`), preservation of invertible cells (`mapCellIso`, `mapGlobularIso`,
+  `isIsoCell_mapCell`), and the induced prelax functor
   `toPrelaxFunctor : PrelaxFunctor (LooseBicat D) (LooseBicat E)`.
 * `TauCeti.PrelaxDoubleFunctor.id` and `TauCeti.PrelaxDoubleFunctor.comp`: identity and
   composition of prelax double functors with associativity and unitality.
@@ -146,6 +147,54 @@ theorem mapGlobular_vcomp {a b c d : D} {m n : Loose a b} {p : Loose c d}
     vcomp (F.mapGlobular α) (F.mapCell β) (Category.id_comp _) (Category.id_comp _) =
       F.mapCell (vcomp α β (Category.id_comp _) (Category.id_comp _)) := by
   simp [mapGlobular_def]
+
+/-- Mapping vertical composition on the right with a globular cell transports only the identity
+frames. -/
+@[simp]
+theorem vcomp_mapGlobular {a b c d : D} {m : Loose a b} {n p : Loose c d}
+    {f : a ⟶ c} {g : b ⟶ d} (α : Cell m n f g) (β : Globular n p) :
+    vcomp (F.mapCell α) (F.mapGlobular β) (Category.comp_id _) (Category.comp_id _) =
+      F.mapCell (vcomp α β (Category.comp_id _) (Category.comp_id _)) := by
+  simp [mapGlobular_def]
+
+/-- The induced functor on the categories of loose arrows `LooseArrow D ⥤ LooseArrow E`. -/
+-- Exposed so `obj` reduces in `mapLooseArrow_comp_src`, `mapLooseArrow_comp_tgt`, and the
+-- component types of `PrelaxTightTrans.toLooseArrowNatTrans`.
+@[expose] def mapLooseArrow :
+    LooseArrow.{u₁, v₁, w₁, x₁} D ⥤ LooseArrow.{u₂, v₂, w₂, x₂} E where
+  obj X := ⟨F.obj X.src, F.obj X.tgt, F.mapLoose X.loose⟩
+  map φ := ⟨F.map φ.left, F.map φ.right, F.mapCell φ.cell⟩
+  map_id X := LooseArrow.Hom.ext (F.map_id X.src) (F.map_id X.tgt) (by simp)
+  map_comp φ ψ := LooseArrow.Hom.ext (F.map_comp φ.left ψ.left) (F.map_comp φ.right ψ.right)
+    (by simp)
+
+@[simp]
+theorem mapLooseArrow_obj (X : LooseArrow.{u₁, v₁, w₁, x₁} D) :
+    F.mapLooseArrow.obj X = ⟨F.obj X.src, F.obj X.tgt, F.mapLoose X.loose⟩ := (rfl)
+
+@[simp]
+theorem mapLooseArrow_map {X Y : LooseArrow.{u₁, v₁, w₁, x₁} D} (φ : X ⟶ Y) :
+    F.mapLooseArrow.map φ = ⟨F.map φ.left, F.map φ.right, F.mapCell φ.cell⟩ := (rfl)
+
+/-- The loose-arrow functor `F.mapLooseArrow` forms a strict commuting square with the source
+projections `PseudoDoubleCategory.src` and the underlying tight functor `F.toFunctor`. -/
+theorem mapLooseArrow_comp_src :
+    F.mapLooseArrow ⋙ PseudoDoubleCategory.src E = PseudoDoubleCategory.src D ⋙ F.toFunctor :=
+  rfl
+
+/-- The loose-arrow functor `F.mapLooseArrow` forms a strict commuting square with the target
+projections `PseudoDoubleCategory.tgt` and the underlying tight functor `F.toFunctor`. -/
+theorem mapLooseArrow_comp_tgt :
+    F.mapLooseArrow ⋙ PseudoDoubleCategory.tgt E = PseudoDoubleCategory.tgt D ⋙ F.toFunctor :=
+  rfl
+
+/-- The loose-arrow functor `F.mapLooseArrow` commutes strictly with the paired source–target
+projections `PseudoDoubleCategory.srcTgt` and the product tight functor
+`F.toFunctor.prod F.toFunctor`. -/
+theorem mapLooseArrow_comp_srcTgt :
+    F.mapLooseArrow ⋙ PseudoDoubleCategory.srcTgt E =
+      PseudoDoubleCategory.srcTgt D ⋙ F.toFunctor.prod F.toFunctor :=
+  rfl
 
 /-- The functor on globular hom-categories `LooseHom a b ⥤ LooseHom (F.obj a) (F.obj b)`
 induced by a prelax double functor. -/
@@ -290,6 +339,12 @@ theorem id_toPrelaxFunctor : (id D).toPrelaxFunctor = PrelaxFunctor.id (LooseBic
   funext a b m n α
   exact id_mapGlobular α
 
+/-- Passage to loose-arrow functors preserves the identity double functor strictly by equality,
+not merely up to natural isomorphism. -/
+@[simp]
+theorem id_mapLooseArrow : (id D).mapLooseArrow = 𝟭 (LooseArrow.{u₁, v₁, w₁, x₁} D) :=
+  rfl
+
 /-- Composition of prelax double functors. -/
 -- The body is exposed so `comp_assoc`, `id_comp`, and `comp_id` hold cleanly.
 @[expose] def comp (F : PrelaxDoubleFunctor D E) (G : PrelaxDoubleFunctor E K) :
@@ -335,6 +390,13 @@ theorem comp_toPrelaxFunctor (F : PrelaxDoubleFunctor D E) (G : PrelaxDoubleFunc
   congr 1
   funext a b m n α
   exact comp_mapGlobular F G α
+
+/-- Passage to loose-arrow functors preserves composition of prelax double functors strictly by
+equality, not merely up to natural isomorphism. -/
+@[simp]
+theorem comp_mapLooseArrow (F : PrelaxDoubleFunctor D E) (G : PrelaxDoubleFunctor E K) :
+    (F.comp G).mapLooseArrow = F.mapLooseArrow ⋙ G.mapLooseArrow :=
+  rfl
 
 @[simp]
 theorem id_comp (F : PrelaxDoubleFunctor D E) : (id D).comp F = F :=
