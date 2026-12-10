@@ -44,6 +44,47 @@ on complementary positive parts of each positive vector have arbitrarily small s
 def PositiveFunctionalDisjoint (f g : E →P[ℝ] ℝ) : Prop :=
   ∀ u : E, 0 ≤ u → ∀ ε > 0, ∃ x ∈ Set.Icc (0 : E) u, f x + g (u - x) < ε
 
+/-- The Riesz–Kantorovich infimum formula at a positive vector. -/
+noncomputable def positiveFunctionalInfValue (f g : E →P[ℝ] ℝ) (u : E) : ℝ :=
+  sInf ((fun x ↦ f x + g (u - x)) '' Set.Icc (0 : E) u)
+
+/-- Disjointness is equivalent to the vanishing of the Riesz–Kantorovich infimum formula. -/
+theorem PositiveFunctionalDisjoint.iff_infValue_eq_zero [IsOrderedAddMonoid E] {f g : E →P[ℝ] ℝ} :
+    PositiveFunctionalDisjoint f g ↔ ∀ u, 0 ≤ u → positiveFunctionalInfValue f g u = 0 := by
+  have hn {u : E} (hu : 0 ≤ u) :
+      ((fun x ↦ f x + g (u - x)) '' Set.Icc (0 : E) u).Nonempty :=
+    ⟨_, 0, ⟨le_rfl, hu⟩, rfl⟩
+  have hnonneg {u : E} : ∀ a ∈ (fun x ↦ f x + g (u - x)) '' Set.Icc (0 : E) u, 0 ≤ a := by
+    rintro _ ⟨x, hx, rfl⟩
+    exact add_nonneg (f.map_nonneg hx.1) (g.map_nonneg (sub_nonneg.2 hx.2))
+  rw [PositiveFunctionalDisjoint]
+  constructor
+  · intro h u hu
+    rw [positiveFunctionalInfValue]
+    refine le_antisymm (le_of_not_gt fun hpos ↦ ?_) (le_csInf (hn hu) hnonneg)
+    obtain ⟨x, hx, hlt⟩ := h u hu _ hpos
+    exact hlt.not_ge (csInf_le ⟨0, hnonneg⟩ ⟨x, hx, rfl⟩)
+  · intro h u hu ε hε
+    by_contra! hbad
+    have hle : ε ≤ positiveFunctionalInfValue f g u := by
+      rw [positiveFunctionalInfValue]
+      refine le_csInf (hn hu) ?_
+      rintro _ ⟨x, hx, rfl⟩
+      exact hbad x hx
+    rw [h u hu] at hle
+    exact hε.not_ge hle
+
+/-- When the adjoint of a positive operator preserves the Riesz–Kantorovich infimum formula,
+precomposition by that operator preserves disjointness. -/
+theorem PositiveFunctionalDisjoint.comp_of_preserves_infValue [IsOrderedAddMonoid E]
+    {T : E →P[ℝ] E}
+    (hT : ∀ (f g : E →P[ℝ] ℝ) (u : E), 0 ≤ u →
+      positiveFunctionalInfValue (f.comp T) (g.comp T) u = positiveFunctionalInfValue f g (T u))
+    {f g : E →P[ℝ] ℝ} (h : PositiveFunctionalDisjoint f g) :
+    PositiveFunctionalDisjoint (f.comp T) (g.comp T) :=
+  iff_infValue_eq_zero.2 fun u hu ↦
+    (hT f g u hu).trans (iff_infValue_eq_zero.1 h (T u) (T.map_nonneg hu))
+
 /-- A positive operator with a positive inverse preserves functional disjointness
 under precomposition. -/
 theorem PositiveFunctionalDisjoint.comp_of_inverse
