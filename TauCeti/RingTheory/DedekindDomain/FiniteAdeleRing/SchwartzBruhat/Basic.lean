@@ -39,7 +39,8 @@ Consequently such a function lies in every subspace that contains the indicators
 compactness
 of the projected support make one integral `t` work for the whole support, by the Lebesgue number
 lemma (`IsCompact.lebesgue_number_lemma_nhds_zero`). Points of `t B_S` project onto `S` as `t`
-times integral vectors (`exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox`), so for each
+times integral vectors (`exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox`); for integral `t`
+the scaled box lies in the box (`TauCeti.scaledIntegralBox_le_integralBox`). So for each
 prescribed neighbourhood of zero one can choose an integral `t` whose scaled box projects into it.
 
 Cutting off a function whose `S`-projected support is contained in a compact set (in particular, any
@@ -243,6 +244,20 @@ theorem exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox {S : Set (HeightOn
   rw [mem_scaledIntegralBox] at hx
   exact ⟨projectPlaces S (t⁻¹ • x), (mem_integralBox_iff _ _).1 hx, by
     rw [projectPlaces_smul, ← Units.smul_def, smul_inv_smul]⟩
+
+/-- A finite idele `t` that is integral at the places of `S` scales the box into itself:
+`t B_S ≤ B_S`. -/
+theorem _root_.TauCeti.scaledIntegralBox_le_integralBox {S : Set (HeightOneSpectrum R)}
+    {t : (FiniteAdeleRing R K)ˣ}
+    (ht : ∀ v ∈ S, (t : FiniteAdeleRing R K) v ∈ v.adicCompletionIntegers K) :
+    scaledIntegralBox (K := K) (ι := ι) S t ≤ integralBox S := by
+  intro x hx
+  obtain ⟨u, hu, hpr⟩ := exists_projectPlaces_eq_smul_of_mem_scaledIntegralBox hx
+  refine (mem_integralBox_iff S x).mpr fun i ↦ mem_integralAdeles.mpr fun w ↦ ?_
+  by_cases hw : w ∈ S
+  · rw [hpr, Pi.smul_apply, smul_eq_mul, mul_apply]
+    exact mul_mem (ht w hw) (mem_integralAdeles.mp (hu i) w)
+  · simp [hw]
 
 open Topology in
 /-- For every neighbourhood `V` of `0` there is an integral finite idele `t` such that the scaled

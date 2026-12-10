@@ -12,7 +12,9 @@ public import TauCeti.RingTheory.Length
 public import TauCeti.RingTheory.Flat.Rank
 public import TauCeti.RingTheory.RingHom.FiniteLocallyFree
 public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
+public import Mathlib.AlgebraicGeometry.Fiber
 import Mathlib.AlgebraicGeometry.Morphisms.RingHomProperties
+import TauCeti.RingTheory.Spectrum.Prime.Finite
 
 /-!
 # The rank of finite flat morphisms
@@ -70,6 +72,8 @@ over `K` of the intersection as the sum of the local intersection multiplicities
   dimension of the global sections.
 * `AlgebraicGeometry.Scheme.Hom.finrank_eq_finsum_residueDegree_mul_length`: over a field, the rank
   is the sum over the points of the lengths of the local rings times the residue degrees.
+* `AlgebraicGeometry.Scheme.Hom.ncard_preimage_singleton_le_finrank`: the number of points in
+  a fibre is bounded by the rank.
 
 ## Usage
 
@@ -363,6 +367,33 @@ theorem Scheme.Hom.finrank_eq_finsum_residueDegree_mul_length {K : Type u} [Fiel
   have he : e x = hU.primeIdealOf ⟨x, trivial⟩ := rfl
   rw [mul_comm, he, (φ.restrictScalars K).toLinearEquiv.finrank_eq, h,
     f.finrank_residueField_stalk x rfl]
+
+/-- A finite scheme over a field has at most as many points as its rank. -/
+lemma Scheme.Hom.natCard_le_finrank_of_field {K : Type u} [Field K] {X : Scheme.{u}}
+    (f : X ⟶ Spec (.of K)) [IsFinite f] (s : Spec (.of K)) :
+    Nat.card X ≤ f.finrank s := by
+  have : IsAffine X := isAffine_of_isAffineHom f
+  let : Algebra K Γ(X, ⊤) := ((Scheme.ΓSpecIso (.of K)).inv ≫ f.appTop).hom.toAlgebra
+  have : Module.Finite K Γ(X, ⊤) := f.moduleFinite_appTop rfl
+  rw [Nat.card_congr (Scheme.homeoOfIso X.isoSpec).toEquiv, f.finrank_eq_finrank_of_field rfl s]
+  exact PrimeSpectrum.natCard_le_finrank K Γ(X, ⊤)
+
+/-- A fibre of a finite flat morphism has at most as many points as its rank at the base point. -/
+theorem Scheme.Hom.ncard_preimage_singleton_le_finrank {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsFinite f] [Flat f] (y : Y) : (f ⁻¹' {y}).ncard ≤ f.finrank y := by
+  let s := IsLocalRing.closedPoint (Y.residueField y)
+  have hBound : Nat.card (f.fiber y) ≤ (f.fiberToSpecResidueField y).finrank s := by
+    let : IsFinite (f.fiberToSpecResidueField y) :=
+      MorphismProperty.IsStableUnderBaseChange.of_isPullback (P := @IsFinite.{u})
+        (IsPullback.of_hasPullback f (Y.fromSpecResidueField y)) ‹IsFinite f›
+    exact Scheme.Hom.natCard_le_finrank_of_field (K := Y.residueField y)
+      (f.fiberToSpecResidueField y) s
+  rw [← Nat.card_coe_set_eq, ← Nat.card_congr (f.fiberHomeo y).toEquiv]
+  calc
+    Nat.card (f.fiber y) ≤ (f.fiberToSpecResidueField y).finrank s := hBound
+    _ = f.finrank y :=
+      (finrank_pullback_snd f (Y.fromSpecResidueField y) s).trans
+        (congrArg f.finrank (Y.fromSpecResidueField_apply y s))
 
 /-- **Rank at a point via the fibre over its residue field.** For a finite flat morphism
 `g : X ⟶ S` and `p : S`, `g.finrank p` is the `S.residueField p`-dimension of the global sections
