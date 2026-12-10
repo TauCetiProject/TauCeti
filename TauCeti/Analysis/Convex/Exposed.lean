@@ -42,6 +42,8 @@ from the same file at Mei commit
 `7f1e4c7714fb020473694755ad8748c8f15d0e7f` (Apache 2.0).
 The exposed-direction, equal-dimension and constant-height lemmas are adapted from the same
 file at Mei commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+The first segment parameter lemma is adapted from
+`Mei/Geometry/Convex/PolyhedralCochain/Stokes/Endpoint.lean` at that commit.
 Original author: Codex. Original copyright: Mei contributors.
 -/
 
@@ -275,6 +277,20 @@ theorem notMem_direction_affineSpan_of_eq_toExposed (l : V →L[𝕜] 𝕜) {F :
   fun h => hv (LinearMap.mem_ker.mp (l.direction_affineSpan_le_ker_of_eq_toExposed hl h))
 
 end Direction
+
+/-- If a segment meets an exposed set while the exposing functional is decreasing along the
+segment, the point of contact is at the least parameter where the segment meets the parent set. -/
+theorem isLeast_of_lineMap_mem_toExposed {𝕜 V : Type*} [Ring 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [TopologicalSpace 𝕜] [AddCommGroup V] [Module 𝕜 V]
+    [TopologicalSpace V] (l : V →L[𝕜] 𝕜) {P : Set V} {x y : V} {t : 𝕜}
+    (ht : t ∈ Set.Icc 0 1) (hp : AffineMap.lineMap x y t ∈ l.toExposed P)
+    (hslope : l (y - x) < 0) :
+    IsLeast (Set.Icc (0 : 𝕜) 1 ∩ AffineMap.lineMap x y ⁻¹' P) t := by
+  refine ⟨⟨ht, hp.1⟩, fun s hs => ?_⟩
+  have hle := hp.2 _ hs.2
+  simp only [AffineMap.lineMap_apply_module', map_add, map_smul, smul_eq_mul] at hle
+  exact le_of_not_gt fun hst => (mul_lt_mul_of_neg_right hst hslope).not_ge
+    (le_of_add_le_add_right hle)
 
 section Segment
 

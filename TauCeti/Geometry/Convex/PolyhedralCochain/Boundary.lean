@@ -334,6 +334,24 @@ theorem coe_boundaryFacetsEquiv_symm_apply (σ : OrientedCell h k)
     (σ.boundaryFacetsEquiv.symm F).val =
       σ.boundaryFacet F.property.2.1 F.property.1 F.property.2.2 := (rfl)
 
+/-- Two signed boundary facets of a cell that share a point in their relative interiors
+are equal. -/
+theorem eq_of_mem_intrinsicInterior_boundaryFacets (σ : OrientedCell h k)
+    (τ υ : σ.boundaryFacets) {p : V} (hpτ : p ∈ intrinsicInterior ℝ τ.val.carrier)
+    (hpυ : p ∈ intrinsicInterior ℝ υ.val.carrier) : τ = υ := by
+  rw [← σ.coe_boundaryFacetsEquiv_apply τ] at hpτ
+  rw [← σ.coe_boundaryFacetsEquiv_apply υ] at hpυ
+  have hτ := (σ.boundaryFacetsEquiv τ).property.2.1
+  have hυ := (σ.boundaryFacetsEquiv υ).property.2.1
+  have hpτ' := intrinsicInterior_subset hpτ
+  have hpυ' := intrinsicInterior_subset hpυ
+  apply σ.boundaryFacetsEquiv.injective
+  apply Subtype.ext
+  exact ((hυ.inter_of_subset hτ.subset).eq_of_mem_intrinsicInterior
+    ⟨hpυ', hpτ'⟩ hpτ).symm.trans
+      ((Set.inter_comm _ _).trans ((hτ.inter_of_subset hυ.subset).eq_of_mem_intrinsicInterior
+        ⟨hpτ', hpυ'⟩ hpυ))
+
 /-- Transversality to a cell implies transversality to every boundary facet. -/
 theorem notMem_direction_of_mem_boundaryFacets (σ : OrientedCell h k)
     {τ : OrientedCell h (k + 1)} (hτ : τ ∈ σ.boundaryFacets) {v : V}

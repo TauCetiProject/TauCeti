@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Convex.PolyhedralCochain.Basic
 public import TauCeti.LinearAlgebra.AffineSpace.Transverse
 public import TauCeti.Analysis.Convex.Intrinsic
+import TauCeti.Analysis.Convex.Between
 import TauCeti.LinearAlgebra.AffineSpace.Simplex.Conormal
 import TauCeti.LinearAlgebra.AffineSpace.Span
 import Mathlib.Analysis.Convex.Caratheodory
@@ -195,8 +196,7 @@ theorem isWeaklyTransverse_pair_iff (σ : OrientedCell h 1) (a b : V) :
         ((segment ℝ a b ∩ σ.carrier).Nonempty →
           b - a ∉ (affineSpan ℝ σ.carrier).direction) := by
   rw [← (affineSpan ℝ σ.carrier).direction.ker_mkQ, LinearMap.mem_ker]
-  have hhull : convexHull ℝ (range ![a, b]) = segment ℝ a b := by
-    rw [Matrix.range_cons_cons_empty, convexHull_pair]
+  have hhull := convexHull_range_pair ℝ a b
   constructor
   · intro hv
     refine ⟨?_, fun hmeet => ?_⟩
@@ -486,7 +486,7 @@ theorem intersectionIndex_pair (σ : OrientedCell h 1) (a b : V) :
     ext j
     fin_cases j
     rfl
-  rw [intersectionIndex, Matrix.range_cons_cons_empty, convexHull_pair, hframe]
+  rw [intersectionIndex, convexHull_range_pair, hframe]
 
 /-- Reversing the endpoints of a segment negates its intersection index,
 including for a stationary segment or one disjoint from the cell. -/
