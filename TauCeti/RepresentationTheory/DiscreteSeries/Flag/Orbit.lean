@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.DiscreteSeries.LowerLiePart
 public import TauCeti.Analysis.Matrix.Exponential.UnitaryGroupOf
+public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.QR
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary.GroupOf
@@ -42,6 +43,9 @@ on the flags `GL_n(ℂ) / B`. This file proves:
   factorisation at `1`.
 * `TauCeti.DiscreteSeries.isOpen_openFlagOrbit`: `G B` is open.
 * `TauCeti.DiscreteSeries.hasFDerivAt_unitaryFactor`: the derivative of the unitary factor.
+* `TauCeti.DiscreteSeries.star_mul_mul_fderiv_unitaryFactor_comp`: for `c` with values in
+  `U(diag ε')` and a matrix `x`, the logarithmic derivative `(Φ p)ᴴ J d(z ↦ Φ (x c z))_y` at
+  `p = x c y`, in terms of that of `c`.
 * `TauCeti.DiscreteSeries.coe_mem_openFlagOrbit_one`: every invertible matrix lies in `U(n) B`.
 
 ## Provenance
@@ -58,6 +62,12 @@ factors are matrices satisfying `New.IsBorelMatrix`; here they are elements of
 `TauCeti.Fock.unitaryGroup ε` and `TauCeti.blockTriangularGroup ℂ o`, the chart comes from
 `TauCeti.DiscreteSeries.exists_eventually_eq_mul_blockTriangularGroup`, and the unitary factor
 of the chart is `TauCeti.expU` of a value of `lowerLiePart`.
+
+The logarithmic derivative `star_mul_mul_fderiv_unitaryFactor_comp` is adapted from the proof of
+`New.abs_det_logDerivU_unitary_factor` in the same file of [lsernau/grh-lean][grh] at `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
+
+[grh]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lean
 -/
 
 public section
@@ -269,5 +279,60 @@ theorem hasFDerivAt_unitaryFactor (ho : o.Injective) {Φ B : Matrix n n ℂ → 
     exact h_exp.comp 1 (L.hasFDerivAt.comp 1 ψ_deriv)
   exact (HasFDerivAt.const_mul (exp_deriv.comp y A.hasFDerivAt)
     (Φ y : Matrix n n ℂ)).congr_of_eventuallyEq near
+
+section LogDeriv
+
+variable {ε' : n → ℤˣ} {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  {Φ B : Matrix n n ℂ → GL n ℂ}
+
+/-- **The logarithmic derivative of the unitary factor.** Let `o` be injective and write each `y`
+of `G B` as `Φ y * B y` with `Φ y ∈ U(diag ε)` and `B y ∈ B` of positive diagonal. Let `c` have
+derivative `dc` at `y` with `(c y)ᴴ J' (c y) = J'`, and let `p = x c y` lie in `G B`. Then
+`(Φ p)ᴴ J d(z ↦ Φ (x c z))_y v = J L (B p (J' ((c y)ᴴ J' dc v)) (B p)⁻¹)`, where `J = diag ε`,
+`J' = diag ε'` and `L = lowerLiePart ε 1 o 2⁻¹`. -/
+theorem star_mul_mul_fderiv_unitaryFactor_comp (ho : o.Injective)
+    (hΦ : ∀ y ∈ openFlagOrbit ε o, Φ y ∈ Fock.unitaryGroup ε)
+    (hB : ∀ y ∈ openFlagOrbit ε o, B y ∈ blockTriangularGroup ℂ o)
+    (h_pos : ∀ y ∈ openFlagOrbit ε o, ∀ i, 0 < (B y : Matrix n n ℂ) i i)
+    (h_factor : ∀ y ∈ openFlagOrbit ε o, ((Φ y * B y : GL n ℂ) : Matrix n n ℂ) = y)
+    (x : Matrix n n ℂ) {c : V → Matrix n n ℂ} {dc : V →L[ℝ] Matrix n n ℂ} {y : V}
+    (hc : star (c y) * Fock.signMatrix ε' * c y = Fock.signMatrix ε')
+    (hdc : HasFDerivAt c dc y)
+    (hy : x * c y ∈ openFlagOrbit ε o) (v : V) :
+    star (Φ (x * c y) : Matrix n n ℂ) * Fock.signMatrix ε *
+        fderiv ℝ (fun z ↦ (Φ (x * c z) : Matrix n n ℂ)) y v =
+      Fock.signMatrix ε * lowerLiePart ε 1 o 2⁻¹
+        ((B (x * c y) : Matrix n n ℂ) *
+          (Fock.signMatrix ε' * (star (c y) * Fock.signMatrix ε' * dc v)) *
+            (↑(B (x * c y))⁻¹ : Matrix n n ℂ)) := by
+  set p : Matrix n n ℂ := x * c y
+  set u := Φ p
+  set b := B p
+  set J' := Fock.signMatrix ε'
+  have hd : HasFDerivAt (fun z ↦ (Φ (x * c z) : Matrix n n ℂ)) _ y :=
+    HasFDerivAt.comp (f := fun z ↦ x * c z) y
+      (hasFDerivAt_unitaryFactor ho hΦ hB h_pos h_factor hy) (hdc.const_mul x)
+  rw [hd.fderiv]
+  -- `c y` lies in `U(J')`, with inverse `J' (c y)ᴴ J'`, so `x = u b J' (c y)ᴴ J'` from
+  -- `u b = x (c y)`.
+  have hw : c y * (J' * star (c y) * J') = 1 := by
+    have h := Units.mul_inv (unitaryGroupOf.ofMatrix Fock.isUnit_signMatrix (c y) hc : GL n ℂ)
+    rwa [← Subgroup.coe_inv, Fock.val_inv_unitaryGroup, unitaryGroupOf.val_ofMatrix,
+      ← star_eq_conjTranspose] at h
+  have hux : (↑u⁻¹ : Matrix n n ℂ) * x = (b : Matrix n n ℂ) * (J' * star (c y) * J') := by
+    have hx : x = (u : Matrix n n ℂ) * b * (J' * star (c y) * J') := by
+      rw [← Units.val_mul, h_factor p hy, Matrix.mul_assoc, hw, Matrix.mul_one]
+    rw [hx]
+    simp only [← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
+  have hstar : star (u : Matrix n n ℂ) * Fock.signMatrix ε * u = Fock.signMatrix ε :=
+    mem_unitaryGroupOf_iff.mp (hΦ p hy)
+  simp only [ContinuousLinearMap.comp_apply, FunLike.coe_smul, Pi.smul_apply,
+    ContinuousLinearMap.mulLeftRight_apply, smul_eq_mul]
+  rw [← Matrix.mul_assoc (star (u : Matrix n n ℂ) * Fock.signMatrix ε), hstar,
+    ← Matrix.mul_assoc (↑u⁻¹ : Matrix n n ℂ), hux]
+  simp only [Matrix.mul_assoc]
+  rfl -- `b` abbreviates `B p`
+
+end LogDeriv
 
 end TauCeti.DiscreteSeries
