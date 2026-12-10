@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
-import Mathlib.Analysis.Convex.KreinMilman
-import Mathlib.Topology.Instances.Matrix
+import Mathlib.Data.Int.Interval
 import TauCeti.Analysis.Convex.Polyhedron.IntegralVertex
 import TauCeti.LinearAlgebra.Matrix.Determinant.GhouilaHouri
 import TauCeti.LinearAlgebra.Matrix.Determinant.TotallyUnimodular
@@ -23,9 +22,10 @@ The sufficient direction is `Matrix.IsTotallyUnimodular.of_forall_finset_signs`.
 necessary direction, restrict `A` to the rows `R` and keep one column of each kind; there are
 finitely many kinds, since all entries are `0`, `1` or `-1`. For the resulting matrix `M` with
 column sums `d`, the polytope of `y` with `0 ≤ y ≤ 1` and `⌊d / 2⌋ ≤ yᵀ M ≤ ⌈d / 2⌉` contains
-`y = 1 / 2` and is compact, so it has a vertex. Its constraint matrix is `Mᵀ` and the identity
-stacked on their negatives, which is totally unimodular, so the vertex is a `0`-`1` vector. Then
-`ε = 1 - 2 y` is a signing.
+`y = 1 / 2`. Its constraint matrix is `Mᵀ` and the identity stacked on their negatives, which is
+totally unimodular, so the polytope has an integer point
+(`Matrix.IsTotallyUnimodular.exists_integral_isMaxOn` for the zero objective), a `0`-`1` vector
+`y`. Then `ε = 1 - 2 y` is a signing.
 
 ## Main statements
 
@@ -59,7 +59,8 @@ private theorem IsTotallyUnimodular.exists_zero_one_halving {ι κ : Type*} [Fin
       ∀ i, x i ≤ 1) ∧ ((∀ j, (((∑ i, M i j) / 2 : ℤ) : ℝ) ≤ ∑ i, (M i j : ℝ) * x i) ∧
       ∀ i, 0 ≤ x i) := by
     intro x
-    simp [hP, hN, hb, Pi.le_def, Sum.forall, mulVec, dotProduct, Matrix.one_apply]
+    simp [hP, hN, hb, Pi.le_def, Sum.forall, fromRows_map, Matrix.map_neg, neg_mulVec,
+      mulVec_apply_eq_sum]
   have hhalf : (fun _ ↦ 1 / 2 : ι → ℝ) ∈ P := by
     refine (hmem _).2 ⟨⟨fun j ↦ ?_, fun _ ↦ by norm_num⟩, fun j ↦ ?_, fun _ ↦ by norm_num⟩
     · have h2 : ∑ i, M i j ≤ 2 * ((∑ i, M i j + 1) / 2) := by omega
@@ -74,14 +75,11 @@ private theorem IsTotallyUnimodular.exists_zero_one_halving {ι κ : Type*} [Fin
       rw [← sum_mul]
       push_cast at h2' ⊢
       linarith
-  have hclosed : IsClosed P :=
-    isClosed_le (continuous_const.matrix_mulVec continuous_id) continuous_const
-  have hsub : P ⊆ Set.Icc 0 1 := fun x hx ↦
-    ⟨fun i ↦ ((hmem x).1 hx).2.2 i, fun i ↦ ((hmem x).1 hx).1.2 i⟩
-  obtain ⟨z, hz⟩ := (isCompact_Icc.of_isClosed_subset hclosed hsub).extremePoints_nonempty
-    ⟨_, hhalf⟩
-  choose y hy using hNtu.integral_of_mem_extremePoints hz
-  have hzP := (hmem z).1 hz.1
+  -- every point of `P` maximises the zero function, so `P` has an integer point
+  obtain ⟨z, hz, hint, -⟩ :=
+    hNtu.exists_integral_isMaxOn (c := 0) hhalf (isMaxOn_iff.2 fun _ _ ↦ by simp)
+  choose y hy using hint
+  have hzP := (hmem z).1 hz
   simp only [hy] at hzP
   refine ⟨y, fun i ↦ ⟨?_, ?_⟩, fun j ↦ ⟨?_, ?_⟩⟩
   · exact_mod_cast hzP.2.2 i

@@ -90,9 +90,7 @@ theorem det_mem_range_signType_cast_of_adjugate_mem_of_signs {ι : Type*} [Finty
   have hrow : ∀ j, ∑ i ∈ K, B.adjugate i₀ i * B i j = if i₀ = j then B.det else 0 := by
     intro j
     rw [hK, sum_filter_of_ne fun i _ h ↦ left_ne_zero_of_mul h]
-    have h1 : (B.adjugate * B) i₀ j = (B.det • (1 : Matrix ι ι ℤ)) i₀ j := by
-      rw [adjugate_mul]
-    simpa [Matrix.mul_apply, Matrix.one_apply] using h1
+    simpa [Matrix.mul_apply, Matrix.one_apply] using congrFun (congrFun (adjugate_mul B) i₀) j
   obtain ⟨l, hl⟩ : K.Nonempty :=
     nonempty_of_ne_empty fun hK0 ↦ hdet (by simpa [hK0, eq_comm] using hrow i₀)
   -- outside the column `i₀` the signed row sum is even, so it vanishes
@@ -110,9 +108,8 @@ theorem det_mem_range_signType_cast_of_adjugate_mem_of_signs {ι : Type*} [Finty
           exact sum_comm
       _ = ∑ i ∈ K, ε i * if i = l then B.det else 0 := by
           refine sum_congr rfl fun i _ ↦ congrArg (ε i * ·) ?_
-          have h1 : (B * B.adjugate) i l = (B.det • (1 : Matrix ι ι ℤ)) i l := by
-            rw [mul_adjugate]
-          simpa [Matrix.mul_apply, Matrix.one_apply] using h1
+          simpa [Matrix.mul_apply, Matrix.one_apply] using
+            congrFun (congrFun (mul_adjugate B) i) l
       _ = B.det * ε l := by
           simp [hl, mul_comm]
   obtain ⟨t, ht⟩ := hs i₀
