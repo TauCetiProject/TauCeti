@@ -37,9 +37,9 @@ the congruence levels of `GL_n(𝔸_f)`:
 No generator of `N` is chosen, so nonprincipal ideals are allowed. Membership is expressed
 entrywise: integral entries, integral inverse entries and the congruence conditions. The levels
 satisfy `K(N) ≤ K₁(N) ≤ K₀(N)`, are monotone in `N`, are open for `N ≠ ⊥`, and are compact when
-the residue fields of `R` are finite, as images of subgroups of `GL₂(Ô)` cut out by closed
-conditions on the entries (`NÔ` is closed in `Ô`). In that case every element of `GL_n(𝔸_f)`
-commensurates `K(N)`.
+the residue fields of `R` are finite, as images of subgroups of `GL_n(Ô)` (of `GL₂(Ô)` for
+`K₀(N)` and `K₁(N)`) cut out by closed conditions on the entries (`NÔ` is closed in `Ô`). In that
+case every element of `GL_n(𝔸_f)` commensurates `K(N)`.
 
 ## Main declarations
 
@@ -401,6 +401,7 @@ open Subgroup.Commensurable in
 /-- **`GL_n(𝔸_f)` commensurates the principal level**: with finite residue fields, every element of
 `GL_n(𝔸_f)` commensurates `K(N)`, for every ideal `N`. For `N ≠ ⊥` the level is compact and open,
 and `K(0)` is trivial. -/
+@[simp]
 theorem commensurator_principalLevel_eq_top (N : Ideal R) :
     commensurator (principalLevel K ι N) = ⊤ := by
   rcases eq_or_ne N ⊥ with rfl | hN
