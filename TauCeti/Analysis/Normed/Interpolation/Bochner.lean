@@ -346,18 +346,6 @@ theorem bochnerSetIntegral_eq_measureReal_smul (hA : ∀ i, MeasurableSet (A i))
       Disjoint.inter_eq (hd hj), measureReal_empty, zero_smul]
   · simp
 
-/-- If `f = ∑ i, 𝟙_{A i} x i` vanishes, for pairwise disjoint measurable sets `A i` of finite
-measure, then so does its value `x i` on every cell of positive measure. -/
-theorem eq_zero_of_eq_sum_indicatorConstLp (hA : ∀ i, MeasurableSet (A i))
-    (hd : Pairwise (Function.onFun Disjoint A)) (x : ι → C.SumSpace)
-    {u : (C.bochnerCouple p₀ p₁ μ).SumSpace}
-    (hu : (C.bochnerCouple p₀ p₁ μ).sumSpaceEmbed u =
-      L1AddLinfty.ofLp (∑ i, indicatorConstLp q (hA i) (hμA i) (x i))) (hu₀ : u = 0) {i : ι}
-    (hi : μ (A i) ≠ 0) : x i = 0 := by
-  have hx := C.bochnerSetIntegral_eq_measureReal_smul hA hd x hu i
-  rwa [hu₀, map_zero, eq_comm,
-    smul_eq_zero_iff_right (r := μ.real (A i)) (ENNReal.toReal_pos hi (hμA i)).ne'] at hx
-
 end CompatibleCouple
 
 end TauCeti

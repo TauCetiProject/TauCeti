@@ -526,7 +526,8 @@ theorem toSum_bochnerToPiLpComplexMethod_of_eq_sum_indicatorConstLp
     refine (Finset.sum_eq_zero fun i _ => ?_).symm
     rcases eq_or_ne (μ (A i)) 0 with h0 | h0
     · rw [hnull i h0, map_zero]
-    · rw [C.eq_zero_of_eq_sum_indicatorConstLp hA hd x hv (by simp) h0, smul_zero, map_zero]
+    · rw [eq_zero_of_sum_indicatorConstLp_eq_zero (x := x) hd
+        (L1AddLinfty.ofLp_injective (𝕜 := ℂ) (by rw [← hv]; simp)) h0, smul_zero, map_zero]
   rw [not_not] at hθ
   rw [toSum_bochnerToPiLpComplexMethod]
   refine Finset.sum_congr rfl fun i _ => congrArg _ ?_
@@ -554,8 +555,8 @@ theorem exists_toSum_eq_and_rpow_mul_norm_le
   by_cases hθ : θ ∉ Icc (0 : ℝ) 1
   · -- outside `[0, 1]` the element is zero, and so is its value on a cell of positive measure
     obtain rfl := ComplexMethodSpace.eq_zero_of_notMem hθ v
-    exact ⟨0, by rw [map_zero, C.eq_zero_of_eq_sum_indicatorConstLp hA hd x hv (by simp) hi],
-      by simp⟩
+    exact ⟨0, by rw [map_zero, eq_zero_of_sum_indicatorConstLp_eq_zero (x := x) hd
+      (L1AddLinfty.ofLp_injective (𝕜 := ℂ) (by rw [← hv]; simp)) hi], by simp⟩
   rw [not_not] at hθ
   have hm : 0 < μ.real (A i) ^ p.toReal⁻¹ :=
     Real.rpow_pos_of_pos (ENNReal.toReal_pos hi (hμA i)) _
