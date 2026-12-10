@@ -32,7 +32,8 @@ matrices and in their cofactor matrices without enumerating the monomials of the
 Adapted from `New.reverse_prod_map_range_mem` (ordered products), `New.adjugate_transpose_mem`
 (cofactors) and the weight telescoping in `New.FrobeniusCycle.abs_defect_sub_copyWeight_le` of
 [grh-lean](https://github.com/lsernau/grh-lean/blob/72fead1/grh/src/New/UpperBound/ElementaryDivisors/FrobeniusFactors.lean)
-(Apache 2.0).
+(Apache 2.0). The Lean code is adapted from Tau Ceti pull request #50842 by sqrt-of-2 (its
+matrix half).
 -/
 
 public section
