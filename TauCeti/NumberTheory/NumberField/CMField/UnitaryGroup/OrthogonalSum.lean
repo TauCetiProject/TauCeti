@@ -31,6 +31,9 @@ with the moved spaces, the lattices and the rational points:
 `V · g ⊕ V′ · g′ = (V ⊕ V′) · diag(g, g′)`, the lattice of `V ⊕ V′` is the product of the lattices,
 and `diag(γ, γ′)` is a rational point of `V ⊕ V′` for rational points `γ` of `V` and `γ′` of `V′`;
 reindexing carries the lattice and the rational points of `V` onto those of the reindexed space.
+Two elements of `U(V ⊕ V′)` have the same right block of columns exactly when their rational
+embeddings differ by `diag(x⁻¹ u x, 1)` with `u ∈ U(V)`; for `V′` a line, this identifies the
+coset relation modulo `U(V)` with equality of last columns.
 
 Orthogonal sums are how split spaces are assembled from hyperbolic planes and a core, and how the
 doubled space `V ⊕ V⁻` of the doubling method is formed; reindexing reorders the coordinates of
@@ -62,8 +65,8 @@ such sums.
   embedded as `diag(x⁻¹ u x, 1)` are the extensions `diag(u, 1)`, and
   `TauCeti.FramedHermitianSpace.toCols₂_eq_iff_exists_rationalEmbedding_inv_mul_eq_sumHom`: two
   elements of `U(V ⊕ V′)` have the same right block of columns exactly when the quotient of their
-  rational embeddings is `diag(x⁻¹ u x, 1)` for some `u ∈ U(V)`. For `V′` a line, this indexes
-  the cosets of `U(V)` in `U(V ⊕ V′)` by last columns.
+  rational embeddings is `diag(x⁻¹ u x, 1)` for some `u ∈ U(V)`. For `V′` a line, this identifies
+  the coset relation modulo `U(V)` with equality of last columns.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_reindex`,
   `TauCeti.FramedHermitianSpace.rationalPoints_reindex`: the rational points of the reindexed space.
 
@@ -287,7 +290,8 @@ theorem rationalEmbedding_eq_sumHom_one_iff (k : unitaryGroupOf (V.sum V').gram)
   rw [← hk', (V.sum V').rationalEmbedding_injective (h.trans (hsum hk').symm)]
 
 /-- **Right columns index the cosets of `U(V)`**: elements `γ, δ ∈ U(V ⊕ V′)` have the same right
-block of columns exactly when `x⁻¹ γ⁻¹ δ x = diag(x⁻¹ u x, 1)` for some `u ∈ U(V)`. -/
+block of columns exactly when `diag(x, x′)⁻¹ γ⁻¹ δ diag(x, x′) = diag(x⁻¹ u x, 1)` for some
+`u ∈ U(V)`. -/
 theorem toCols₂_eq_iff_exists_rationalEmbedding_inv_mul_eq_sumHom
     (γ δ : unitaryGroupOf (V.sum V').gram) :
     ((γ : GL (ι ⊕ κ) E) : Matrix (ι ⊕ κ) (ι ⊕ κ) E).toCols₂ =
