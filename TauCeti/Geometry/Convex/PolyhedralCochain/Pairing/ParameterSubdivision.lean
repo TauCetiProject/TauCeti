@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Convex.PolyhedralCochain.Pairing.Basic
 import TauCeti.Analysis.Convex.Between
-import TauCeti.LinearAlgebra.Alternating.Conormal
+import TauCeti.LinearAlgebra.Alternating.Conormal.Basic
 
 /-!
 # Subdivision of one-dimensional intersection tests
