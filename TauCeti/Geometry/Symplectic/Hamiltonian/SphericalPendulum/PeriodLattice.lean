@@ -57,8 +57,12 @@ the period lattices is derived in
   flow, the second axis of the action, rotates about the vertical axis with period `2π`.
 * `TauCeti.sphericalPendulumFlowAction_single_zero_sphericalPendulumPeriod_apply`: on a regular
   fibre the time-`T(h, j)` map of the energy flow is the rotation by `Θ(h, j)`.
+* `TauCeti.mem_hamiltonianFlowStabilizer_sphericalPendulum_rotation`: `(0, 2π)` fixes every
+  state.
 * `TauCeti.hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure`: the period
   lattice of a regular fibre with `j ≠ 0` is spanned by `(T(h, j), -Θ(h, j))` and `(0, 2π)`.
+* `TauCeti.mem_hamiltonianFlowStabilizer_sphericalPendulum_period`: `(T(h, j), -Θ(h, j))` fixes
+  every state over `(h, j)`.
 
 ## References
 
@@ -374,6 +378,19 @@ private theorem exists_eq_mul_period {h j z₀ : ℝ} (hj : j ≠ 0) (hz₀ : z�
       rw [hmod, hmod, hu, flowAction_single_zero_apply]
   exact ⟨-n, by rw [zsmul_eq_mul] at hn; push_cast; linarith⟩
 
+/-- **`(0, 2π)` is a period.** A full turn of the rotation flow about the vertical axis fixes
+every state of the spherical pendulum. -/
+theorem mem_hamiltonianFlowStabilizer_sphericalPendulum_rotation
+    (x : sphericalPendulumPhaseSpace) :
+    ![0, 2 * π] ∈ isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowStabilizer
+      isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
+      isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
+      isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec x := by
+  rw [isSymplectic_sphericalPendulumSymplecticForm.mem_hamiltonianFlowStabilizer _ _ _,
+    sphericalPendulumFlowAction_apply]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+  rw [sphericalPendulumFlowAction_single_one_two_mul_pi_apply, flowAction_single_zero_apply]
+
 /-- **The period lattice of the spherical pendulum.** Above the curve of relative equilibria, the
 stabilizer of every point `x` of the fibre `F⁻¹(h, j)` under the flow action of `F = (H, J)` is
 the lattice of `ℝ²` spanned by
@@ -405,10 +422,7 @@ theorem hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure {h 
     convert neg_mem this using 1
     ext i
     fin_cases i <;> simp
-  have h₂ : ![0, 2 * π] ∈ Λ := by
-    rw [hmem, sphericalPendulumFlowAction_apply]
-    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-    rw [sphericalPendulumFlowAction_single_one_two_mul_pi_apply, flowAction_single_zero_apply]
+  have h₂ : ![0, 2 * π] ∈ Λ := mem_hamiltonianFlowStabilizer_sphericalPendulum_rotation x
   ext v
   rw [AddSubgroup.mem_closure_pair]
   refine ⟨fun hv ↦ ?_, fun ⟨m, n, hmn⟩ ↦ hmn ▸ add_mem (zsmul_mem h₁ m) (zsmul_mem h₂ n)⟩
@@ -452,6 +466,20 @@ theorem hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure_of_
         {![sphericalPendulumPeriod h j, -sphericalPendulumRotationAngle h j], ![0, 2 * π]} :=
   let ⟨hj, _, hz₀, hV⟩ := mem_sphericalPendulumTurningPointDomain_iff.1 hc
   hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure hj hz₀ hV hx
+
+/-- **`(T, -Θ)` is a period.** Above the curve of relative equilibria, flowing along the energy
+flow for the period `T(h, j)` of the height and then rotating back through the rotation angle
+`Θ(h, j)` fixes every state over `(h, j)`. -/
+theorem mem_hamiltonianFlowStabilizer_sphericalPendulum_period {h j : ℝ}
+    (hc : (h, j) ∈ sphericalPendulumTurningPointDomain) {x : sphericalPendulumPhaseSpace}
+    (hx : sphericalPendulumEnergyMomentum x = (h, j)) :
+    ![sphericalPendulumPeriod h j, -sphericalPendulumRotationAngle h j] ∈
+      isSymplectic_sphericalPendulumSymplecticForm.hamiltonianFlowStabilizer
+        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.contMDiff
+        isIntegrableSystem_sphericalPendulumEnergyMomentumVec.poissonBracket_eq_zero
+        isCompleteVectorField_hamiltonianVectorField_sphericalPendulumEnergyMomentumVec x := by
+  rw [hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure_of_mem hc hx]
+  exact AddSubgroup.subset_closure (mem_insert _ _)
 
 end PeriodLattice
 
