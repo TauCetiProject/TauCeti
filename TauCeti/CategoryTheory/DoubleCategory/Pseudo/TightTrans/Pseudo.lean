@@ -235,6 +235,25 @@ theorem whiskerLeft_toPrelaxTightTrans (F : PseudoDoubleFunctor D E) {G H : Pseu
     LaxTightTrans.whiskerLeft_toPrelaxTightTrans]
   exact PrelaxTightTrans.eqToHom_comp_comp_eqToHom _ _ (fun _ => HEq.rfl) (fun _ => HEq.rfl)
 
+/-- The tight components of left whiskering are the tight components evaluated on image
+objects. -/
+-- Not `@[simp]`: `simp` already simplifies the left-hand side via
+-- `whiskerLeft_toPrelaxTightTrans`, `PrelaxTightTrans.whiskerLeft_toNatTrans`, and
+-- `Functor.whiskerLeft_app`, so `@[simp]` violates `simpNF`.
+theorem whiskerLeft_app (F : PseudoDoubleFunctor D E) {G H : PseudoDoubleFunctor E K}
+    (τ : G ⟶ H) (a : D) :
+    (whiskerLeft F τ).app a = τ.app (F.obj a) := by
+  rw [whiskerLeft_toPrelaxTightTrans, PrelaxTightTrans.whiskerLeft_toNatTrans,
+    Functor.whiskerLeft_app]
+
+/-- The loose components of left whiskering are heterogeneously equal to the loose component
+cells evaluated on image loose arrows. -/
+theorem whiskerLeft_appLoose_heq (F : PseudoDoubleFunctor D E) {G H : PseudoDoubleFunctor E K}
+    (τ : G ⟶ H) {a b : D} (m : Loose a b) :
+    HEq ((whiskerLeft F τ).appLoose m) (τ.appLoose (F.mapLoose m)) :=
+  congr_arg_heq (fun σ : PrelaxTightTrans (F.comp G).toPrelaxDoubleFunctor
+    (F.comp H).toPrelaxDoubleFunctor ↦ σ.appLoose m) (whiskerLeft_toPrelaxTightTrans F τ)
+
 /-- Viewing a left-whiskered pseudo tight transformation as an oplax tight transformation
 agrees with oplax left whiskering after transporting along `comp_toOplax`. -/
 @[simp]

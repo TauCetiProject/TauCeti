@@ -22,7 +22,7 @@ fibrations*, §2, and the double functors and transformations of Definitions 6.1
 
 public section
 
-universe u₁ v₁ w₁ x₁ u₂ v₂ w₂ x₂ u₃ v₃ w₃ x₃
+universe u₁ v₁ w₁ x₁ u₂ v₂ w₂ x₂ u₃ v₃ w₃ x₃ u₄ v₄ w₄ x₄
 
 namespace TauCeti
 
@@ -325,6 +325,15 @@ theorem prod'_fst_snd (F : PseudoDoubleFunctor C (D × E)) :
         toLax_mapComp]
       exact Prod.mk.eta))
 
+/-- Precomposition commutes with pairing of pseudo double functors. -/
+@[simp]
+theorem comp_prod' {B : Type u₄} [Category.{v₄} B] [PseudoDoubleCategory.{u₄, v₄, w₄, x₄} B]
+    (H : PseudoDoubleFunctor B C)
+    (F : PseudoDoubleFunctor C D) (G : PseudoDoubleFunctor C E) :
+    H.comp (F.prod' G) = (H.comp F).prod' (H.comp G) := by
+  rw [← prod'_fst_snd (H.comp (F.prod' G)), comp_assoc, comp_assoc,
+    prod'_comp_fst, prod'_comp_snd]
+
 -- Exposed so the frames of the loose component lemma compute.
 /-- The Cartesian product of two tight transformations with a common source. -/
 @[expose] def prod'Trans {F F' : PseudoDoubleFunctor C D} {G G' : PseudoDoubleFunctor C E}
@@ -385,6 +394,51 @@ theorem whiskerRight_prod'Trans_snd_heq {F F' : PseudoDoubleFunctor C D}
   · intro a b m
     exact whiskerRight_appLoose_heq (prod'Trans τ σ) (snd D E).toPseudoDoubleFunctor m
 
+/-- Pairing the two right-whiskered projections of a tight transformation into a product recovers
+the transformation up to heterogeneous equality along `prod'_fst_snd`. -/
+theorem prod'Trans_whiskerRight_fst_snd_heq {F G : PseudoDoubleFunctor C (D × E)} (τ : F ⟶ G) :
+    HEq (prod'Trans (whiskerRight τ (fst D E).toPseudoDoubleFunctor)
+        (whiskerRight τ (snd D E).toPseudoDoubleFunctor)) τ := by
+  apply LaxTightTrans.hext (congrArg toLax (prod'_fst_snd F)) (congrArg toLax (prod'_fst_snd G))
+  · intro a
+    exact heq_of_eq (by
+      rw [prod'Trans_app, whiskerRight_app, whiskerRight_app, fst_map, snd_map]
+      exact CategoryTheory.Prod.hom_ext rfl rfl)
+  · intro a b m
+    have h₁ : HEq ((whiskerRight τ (fst D E).toPseudoDoubleFunctor).appLoose m)
+        (τ.appLoose m).1 := whiskerRight_appLoose_heq τ (fst D E).toPseudoDoubleFunctor m
+    have h₂ : HEq ((whiskerRight τ (snd D E).toPseudoDoubleFunctor).appLoose m)
+        (τ.appLoose m).2 := whiskerRight_appLoose_heq τ (snd D E).toPseudoDoubleFunctor m
+    have ht₁ := type_eq_of_heq h₁
+    have ht₂ := type_eq_of_heq h₂
+    dsimp only [prod'Trans]
+    congr 1
+
+/-- Left whiskering a paired tight transformation commutes with pairing up to heterogeneous
+equality along `comp_prod'`. -/
+theorem whiskerLeft_prod'Trans_heq {B : Type u₄} [Category.{v₄} B]
+    [PseudoDoubleCategory.{u₄, v₄, w₄, x₄} B] (H : PseudoDoubleFunctor B C)
+    {F F' : PseudoDoubleFunctor C D} {G G' : PseudoDoubleFunctor C E}
+    (τ : F ⟶ F') (σ : G ⟶ G') :
+    HEq (whiskerLeft H (prod'Trans τ σ))
+      (prod'Trans (whiskerLeft H τ) (whiskerLeft H σ)) := by
+  apply LaxTightTrans.hext (congrArg toLax (comp_prod' H F G))
+    (congrArg toLax (comp_prod' H F' G'))
+  · intro b
+    exact heq_of_eq (by
+      rw [whiskerLeft_app, prod'Trans_app, prod'Trans_app, whiskerLeft_app, whiskerLeft_app]
+      rfl)
+  · intro a b m
+    have h₁ : HEq (τ.appLoose (H.mapLoose m)) ((whiskerLeft H τ).appLoose m) :=
+      (whiskerLeft_appLoose_heq H τ m).symm
+    have h₂ : HEq (σ.appLoose (H.mapLoose m)) ((whiskerLeft H σ).appLoose m) :=
+      (whiskerLeft_appLoose_heq H σ m).symm
+    have ht₁ := type_eq_of_heq h₁
+    have ht₂ := type_eq_of_heq h₂
+    refine (whiskerLeft_appLoose_heq H (prod'Trans τ σ) m).trans ?_
+    dsimp only [prod'Trans]
+    congr 1
+
 variable (C D E)
 
 -- The object map must compute in the types of the morphism formulas.
@@ -411,27 +465,8 @@ variable (C D E)
 theorem functorProdToProdFunctor_comp_prodFunctorToFunctorProd :
     functorProdToProdFunctor (C := C) (D := D) (E := E) ⋙
       prodFunctorToFunctorProd (C := C) (D := D) (E := E) =
-      𝟭 (PseudoDoubleFunctor C (D × E)) := by
-  apply Functor.hext (fun F ↦ prod'_fst_snd F)
-  intro F G τ
-  apply LaxTightTrans.hext
-    (congrArg toLax (prod'_fst_snd F)) (congrArg toLax (prod'_fst_snd G))
-  · intro a
-    dsimp only [Functor.comp_map, Functor.id_map, functorProdToProdFunctor,
-      prodFunctorToFunctorProd]
-    exact heq_of_eq (by
-      rw [prod'Trans_app, whiskerRight_app, whiskerRight_app, fst_map, snd_map]
-      exact CategoryTheory.Prod.hom_ext rfl rfl)
-  · intro a b m
-    have h₁ : HEq ((whiskerRight τ (fst D E).toPseudoDoubleFunctor).appLoose m)
-        (τ.appLoose m).1 := whiskerRight_appLoose_heq τ (fst D E).toPseudoDoubleFunctor m
-    have h₂ : HEq ((whiskerRight τ (snd D E).toPseudoDoubleFunctor).appLoose m)
-        (τ.appLoose m).2 := whiskerRight_appLoose_heq τ (snd D E).toPseudoDoubleFunctor m
-    have ht₁ := type_eq_of_heq h₁
-    have ht₂ := type_eq_of_heq h₂
-    dsimp only [Functor.comp_map, Functor.id_map, functorProdToProdFunctor,
-      prodFunctorToFunctorProd, prod'Trans]
-    congr 1
+      𝟭 (PseudoDoubleFunctor C (D × E)) :=
+  Functor.hext (fun F ↦ prod'_fst_snd F) (fun _ _ τ ↦ prod'Trans_whiskerRight_fst_snd_heq τ)
 
 /-- Pairing and projecting is the identity on the product of double-functor categories. -/
 @[simp]
