@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+public import TauCeti.Algebra.LinearRecurrence.Nondegenerate
 public import TauCeti.NumberTheory.UnitEquation.RecurrenceZeros
 public import TauCeti.NumberTheory.UnitEquation.SolutionCount
 
+import TauCeti.Algebra.LinearRecurrence.ClosedForm
 import TauCeti.GroupTheory.Subgroup.AdditiveRank
 
 /-!
@@ -18,7 +20,9 @@ The unit-equation reduction partitions the terms of a vanishing exponential sum 
 vanishing subsums. Each block contributes a unit equation in a cyclic group, with one fewer
 unknown than terms. Applying the rank-one case of the Evertse–Schlickewei–Schmidt bound to each
 block gives at most `exp ((6n)^(3n))` residue classes for a nonempty sum of `n` nonzero terms.
-For nondegenerate sums the same expression bounds the number of zeros.
+For nonzero nondegenerate sums the same expression bounds the number of zeros, even if some
+coefficients vanish. For solutions of simple nondegenerate recurrences, the recurrence order
+bounds the number of terms in `LinearRecurrence.IsSolution.exists_eq_sum_mul_zpow`.
 
 The results assume the explicit unit-equation subspace cover over the algebraic closure of
 `ℚ`. The arithmetic input is `IsUnitEquationCoverBound` with the constants of the unperturbed
@@ -30,6 +34,7 @@ input to the coefficient field.
 
 * J.-H. Evertse, H. P. Schlickewei, and W. M. Schmidt, *Linear equations in variables which lie
   in a multiplicative group*, Ann. of Math. 155 (2002), 807–836, Theorem 1.2 and §5.
+* J.-H. Evertse, *Diophantine Approximation* (2019), §8.4, for the recurrence reduction.
 -/
 
 public section
@@ -37,6 +42,18 @@ public section
 open Finset Real
 
 namespace TauCeti
+
+/-- Increasing the number of terms increases the numerical zero bound. -/
+private theorem monotone_floor_exp_zero_bound :
+    Monotone (fun n : ℕ ↦ ⌊exp ((6 * n : ℝ) ^ (3 * n))⌋₊) := by
+  intro m n hmn
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · obtain rfl := Nat.eq_zero_of_le_zero hmn
+    rfl
+  have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
+  exact Nat.floor_mono (exp_le_exp.mpr <|
+    (pow_le_pow_left₀ (by positivity) (by gcongr) _).trans
+      (pow_le_pow_right₀ (by linarith) (by gcongr)))
 
 /-- The cost of at most `n ^ n` block patterns, each with at most `n` blocks of at most
 `n - 1` unknowns, fits inside the uniform zero bound. -/
@@ -66,7 +83,11 @@ private theorem block_count_le (n : ℕ) (hn : 1 ≤ n) :
       rw [exp_le_exp, hsplit, pow_add]
       exact (mul_le_mul_of_nonneg_right hfactor (zero_le_one.trans hC)).trans_eq (mul_comm _ _)
 
-variable {K ι : Type*} [Field K] [CharZero K] [Fintype ι] [Nonempty ι]
+variable {K ι : Type*} [Field K] [CharZero K] [Fintype ι]
+
+section
+
+variable [Nonempty ι]
 
 /-- Bound the sum over block patterns in the algebraic zero-set reduction. -/
 private theorem sum_block_encard_le_floor_exp [DecidableEq ι]
@@ -138,18 +159,75 @@ theorem exists_setOf_sum_mul_zpow_eq_zero_eq_biUnion_modEq_of_subspaceCover
   obtain ⟨T, hT, heq⟩ := exists_setOf_sum_mul_zpow_eq_zero_eq_biUnion_modEq ha α
   exact ⟨T, hT.trans (sum_block_encard_le_floor_exp hcover a α), heq⟩
 
-/-- Given the explicit unit-equation subspace cover over the algebraic closure of `ℚ`, the
-integer zero set of a simple exponential sum with `n` nonzero terms has at most
-`⌊exp ((6n)^(3n))⌋₊` elements if every quotient of distinct indexed bases has infinite order. -/
+end
+
+/-- Given the explicit unit-equation subspace cover over the algebraic closure of `ℚ`, a
+simple exponential sum with `n` terms and at least one nonzero coefficient has at most
+`⌊exp ((6n)^(3n))⌋₊` integer zeros if every quotient of bases at distinct indices with
+nonzero coefficients has infinite order. -/
 theorem encard_setOf_sum_mul_zpow_eq_zero_le_floor_exp_of_subspaceCover
     (hcover : IsUnitEquationCoverBound (AlgebraicClosure ℚ)
       fun m s ↦ ⌊exp ((5 * m : ℝ) ^ (3 * m) * (s + 1))⌋₊)
-    {a : ι → K} (ha : ∀ i, a i ≠ 0) {α : ι → Kˣ}
-    (hα : ∀ i j, i ≠ j → ¬IsOfFinOrder (α i / α j)) :
+    {a : ι → K} (ha : a ≠ 0) {α : ι → Kˣ}
+    (hα : ∀ i j, a i ≠ 0 → a j ≠ 0 → i ≠ j → ¬IsOfFinOrder (α i / α j)) :
     {m : ℤ | ∑ i, a i * (α i : K) ^ m = 0}.encard ≤
       ⌊exp ((6 * Fintype.card ι : ℝ) ^ (3 * Fintype.card ι))⌋₊ := by
   classical
-  exact (encard_setOf_sum_mul_zpow_eq_zero_le ha hα).trans
-    (sum_block_encard_le_floor_exp hcover a α)
+  let I := {i : ι // a i ≠ 0}
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp ha
+  have : Nonempty I := ⟨⟨i, hi⟩⟩
+  -- Discard the zero coefficients before forming the unit equations.
+  have hsum (m : ℤ) : ∑ i, a i * (α i : K) ^ m = ∑ i : I, a i * (α i : K) ^ m := by
+    rw [← Finset.sum_subtype (univ.filter fun i ↦ a i ≠ 0) (by simp) (fun i ↦ a i * (α i : K) ^ m)]
+    exact (Finset.sum_filter_of_ne fun _ _ ↦ left_ne_zero_of_mul).symm
+  simp only [hsum]
+  exact (encard_setOf_sum_mul_zpow_eq_zero_le (fun i : I ↦ i.property)
+      (fun i j hij ↦ hα i j i.property j.property (Subtype.val_injective.ne hij))).trans
+    ((sum_block_encard_le_floor_exp hcover (fun i : I ↦ a i) (fun i ↦ α i)).trans
+      (Nat.cast_le.mpr (monotone_floor_exp_zero_bound (Fintype.card_subtype_le _))))
 
 end TauCeti
+
+namespace LinearRecurrence
+
+/-- Given the explicit unit-equation subspace cover over the algebraic closure of `ℚ`, a nonzero
+solution of a nondegenerate recurrence of order `n` with separable characteristic polynomial
+has at most `⌊exp ((6n)^(3n))⌋₊` natural-number zeros. The characteristic roots may lie in
+an extension of the coefficient field. -/
+theorem IsNondegenerate.encard_setOf_eq_zero_le_floor_exp_of_subspaceCover
+    {K : Type*} [Field K] [CharZero K] {E : LinearRecurrence K} (hnd : E.IsNondegenerate)
+    (hcover : TauCeti.IsUnitEquationCoverBound (AlgebraicClosure ℚ)
+      fun m s ↦ ⌊exp ((5 * m : ℝ) ^ (3 * m) * (s + 1))⌋₊)
+    (hsep : E.charPoly.Separable)
+    {u : ℕ → K} (hu : E.IsSolution u) (hu0 : u ≠ 0) :
+    {m : ℕ | u m = 0}.encard ≤ ⌊exp ((6 * E.order : ℝ) ^ (3 * E.order))⌋₊ := by
+  classical
+  let L := AlgebraicClosure K
+  let s := E.charPoly.rootSet L
+  obtain ⟨a, α, hval, hsum⟩ := hu.exists_eq_sum_mul_zpow (L := L) (IsAlgClosed.splits _) hsep
+    hnd.coeff_zero_ne_zero
+  have ha : a ≠ 0 := by
+    rintro rfl
+    apply hu0
+    funext n
+    apply (algebraMap K L).injective
+    simpa using hsum n
+  have hα (i j : s) (hij : i ≠ j) : ¬IsOfFinOrder (α i / α j) := by
+    intro h
+    apply hnd.not_isOfFinOrder_div i.property j.property (Subtype.val_injective.ne hij)
+    simpa only [Units.coeHom_apply, Units.val_div_eq_div_val, hval] using
+      (Units.coeHom L).isOfFinOrder h
+  have hs : Fintype.card s ≤ E.order := by
+    rw [Set.fintypeCard_eq_ncard]
+    exact (E.charPoly.ncard_rootSet_le L).trans_eq (Polynomial.natDegree_eq_of_degree_eq_some <|
+      E.charPoly_degree_eq_order)
+  have hcast : Set.MapsTo (fun m : ℕ ↦ (m : ℤ)) {m | u m = 0}
+      {m | ∑ i, a i * (α i : L) ^ m = 0} := by
+    intro m hm
+    simpa only [Set.mem_ofPred_eq, ← hsum, map_eq_zero] using hm
+  have hz := TauCeti.encard_setOf_sum_mul_zpow_eq_zero_le_floor_exp_of_subspaceCover hcover ha
+    (fun i j _ _ ↦ hα i j)
+  exact (Set.encard_le_encard_of_injOn hcast (Nat.cast_injective (R := ℤ)).injOn).trans
+    (hz.trans (Nat.cast_le.mpr (TauCeti.monotone_floor_exp_zero_bound hs)))
+
+end LinearRecurrence
