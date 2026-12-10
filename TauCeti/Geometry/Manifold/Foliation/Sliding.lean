@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Foliation.LeafwisePath
+public import Mathlib.Topology.UnitInterval
 public import TauCeti.Geometry.Manifold.Foliation.Transversal
 
 /-!
@@ -62,8 +63,8 @@ public section
 
 noncomputable section
 
-open Set Topology
-open scoped Manifold ContDiff
+open Filter Set Topology
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti
 
@@ -148,6 +149,53 @@ theorem mono (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) {V : Set N₀} (hV : 
   apply_zero z hz := hs.apply_zero z (hVU hz)
   apply_one z hz := hs.apply_one z (hVU hz)
   eqOn := hs.eqOn
+
+/-- Near any fixed time, a sliding sends nearby parameters and times into a prescribed
+neighbourhood of the corresponding point on the base path. -/
+theorem exists_pos_eventually_mapsTo_ball
+    (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h) (t : unitInterval) {W : Set M} (hW : W ∈ 𝓝 (γ t)) :
+    ∃ r > 0, ∀ᶠ z in 𝓝 z₀, z ∈ U ∧ MapsTo (Γ z) (Metric.ball (t : ℝ) r ∩ unitInterval) W := by
+  have ht : (z₀, (t : ℝ)) ∈ U ×ˢ unitInterval := ⟨hs.mem, t.property⟩
+  have he : (Function.uncurry Γ) ⁻¹' W ∈ 𝓝[U ×ˢ unitInterval] (z₀, (t : ℝ)) :=
+    (hs.continuousOn_uncurry _ ht) (by simpa only [Function.uncurry_apply_pair, hs.eqOn t.property]
+      using hW)
+  obtain ⟨A, hA, B, hB, hsub⟩ := mem_nhdsWithin_prod_iff.1 he
+  obtain ⟨C, hC, hCB⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 hB
+  obtain ⟨r, hr, hball⟩ := Metric.mem_nhds_iff.1 hC
+  rw [nhdsWithin_eq_nhds.2 (hs.isOpen.mem_nhds hs.mem)] at hA
+  refine ⟨r, hr, ?_⟩
+  filter_upwards [hA, hs.isOpen.mem_nhds hs.mem] with z hz hzU
+  exact ⟨hzU, fun u hu ↦ mem_preimage.1 (hsub (mk_mem_prod hz (hCB ⟨hball hu.1, hu.2⟩)))⟩
+
+/-- At a fixed time, the points of a sliding over nearby parameters lie in any prescribed
+neighbourhood of the point on the base path. -/
+theorem eventually_apply_mem (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h)
+    (t : unitInterval) {W : Set M} (hW : W ∈ 𝓝 (γ t)) : ∀ᶠ z in 𝓝 z₀, Γ z t ∈ W := by
+  obtain ⟨r, hr, he⟩ := hs.exists_pos_eventually_mapsTo_ball t hW
+  exact he.mono fun z hz ↦ hz.2 ⟨Metric.mem_ball_self hr, t.property⟩
+
+/-- Near a time when the base path of a sliding lies in a foliation chart, the slid paths
+over nearby parameters have the same transverse coordinate as at the original time. -/
+theorem eventually_snd_eq
+    {P Q : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+    [NormedAddCommGroup Q] [NormedSpace ℝ Q] {m : ℕ∞ω} (hs : F.IsSliding ι₀ ι₁ γ z₀ U Γ h)
+    {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m}
+    (hφ : F.IsFoliationChart φ) (hm : m ≠ 0) {t : unitInterval} (ht : γ t ∈ φ.source) :
+    ∀ᶠ s : unitInterval in 𝓝 t, ∀ᶠ z in 𝓝 z₀, (φ (Γ z s)).2 = (φ (Γ z t)).2 := by
+  obtain ⟨r, hr, he⟩ := hs.exists_pos_eventually_mapsTo_ball t (φ.open_source.mem_nhds ht)
+  filter_upwards [continuous_subtypeVal.continuousAt (Metric.ball_mem_nhds (t : ℝ) hr)]
+    with s hsball
+  have hsball' : (s : ℝ) ∈ Metric.ball (t : ℝ) r := hsball
+  have hsub : uIcc (s : ℝ) t ⊆ unitInterval := uIcc_subset_Icc s.property t.property
+  have hball : uIcc (s : ℝ) t ⊆ Metric.ball (t : ℝ) r :=
+    (convex_ball (t : ℝ) r).ordConnected.uIcc_subset hsball' (Metric.mem_ball_self hr)
+  filter_upwards [he] with z hz
+  have hsrc := hz.2.mono_left (subset_inter hball hsub)
+  obtain hst | hts := le_total (s : ℝ) t
+  · rw [uIcc_of_le hst] at hsub hsrc
+    exact hφ.snd_eq_of_isLeafwisePath hm (hs.isLeafwisePath z hz.1) hsub hsrc hst
+  · rw [uIcc_comm, uIcc_of_le hts] at hsub hsrc
+    exact (hφ.snd_eq_of_isLeafwisePath hm (hs.isLeafwisePath z hz.1) hsub hsrc hts).symm
 
 end IsSliding
 

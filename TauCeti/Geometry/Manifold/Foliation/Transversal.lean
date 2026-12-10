@@ -5,13 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Foliation.Leaf
+public import TauCeti.Geometry.Manifold.Foliation.Chart
 public import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
 import TauCeti.LinearAlgebra.Prod.Graph
 
 /-!
@@ -76,8 +78,8 @@ public section
 
 noncomputable section
 
-open Function Module Set
-open scoped Manifold ContDiff
+open Filter Function Module Set
+open scoped Manifold ContDiff Topology
 
 namespace TauCeti
 
@@ -189,6 +191,54 @@ theorem IsTransversal.comp_subtypeVal [IsManifold J m N] (h : F.IsTransversal J 
   h.comp_isLocalDiffeomorph hm isLocalDiffeomorph_subtype_val Topology.IsEmbedding.subtypeVal
 
 end NormedField
+
+section FoliationChart
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {n : ℕ∞ω}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {k : ℕ} [IsManifold I (n + 1) M]
+  {F : Foliation I n M k}
+  {P Q : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
+  [NormedAddCommGroup Q] [NormedSpace ℝ Q]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+  {HN : Type*} [TopologicalSpace HN] {J : ModelWithCorners ℝ G HN}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace HN N] {ι : N → M}
+  {m m' : ℕ∞ω} {φ : PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m}
+
+/-- The transverse coordinate of a foliation chart is injective on a neighbourhood of any point
+of a transversal lying in the chart source. -/
+theorem IsFoliationChart.exists_mem_nhds_injOn_snd_comp [FiniteDimensional ℝ G]
+    (hφ : F.IsFoliationChart φ) (hι : F.IsTransversal J m' ι)
+    (hm : m ≠ 0) (hm' : m' ≠ 0) {z : N} (hz : ι z ∈ φ.source) :
+    ∃ W ∈ 𝓝 z, InjOn (Prod.snd ∘ φ ∘ ι) W := by
+  have hιs : ContMDiffAt J I 1 ι z :=
+    hι.isSmoothEmbedding.contMDiff.contMDiffAt.of_le (ENat.one_le_iff_ne_zero_withTop.mpr hm')
+  have hφs : ContMDiffAt I 𝓘(ℝ, P × Q) 1 φ (ι z) :=
+    (φ.contMDiffOn.contMDiffAt (φ.open_source.mem_nhds hz)).of_le
+      (ENat.one_le_iff_ne_zero_withTop.mpr hm)
+  have hsd : ContMDiffAt 𝓘(ℝ, P × Q) 𝓘(ℝ, Q) 1 Prod.snd (φ (ι z)) :=
+    (ContinuousLinearMap.snd ℝ P Q).contDiff.contMDiff.contMDiffAt
+  refine (hsd.comp z (hφs.comp z hιs)).exists_mem_nhds_injOn one_ne_zero ?_
+  have hsnd : mfderiv 𝓘(ℝ, P × Q) 𝓘(ℝ, Q) (Prod.snd : P × Q → Q) (φ (ι z)) =
+      ContinuousLinearMap.snd ℝ P Q := by
+    rw [mfderiv_eq_fderiv]
+    exact (ContinuousLinearMap.snd ℝ P Q).fderiv
+  rw [mfderiv_comp z (hsd.mdifferentiableAt one_ne_zero)
+      ((hφs.comp z hιs).mdifferentiableAt one_ne_zero),
+    mfderiv_comp z (hφs.mdifferentiableAt one_ne_zero) (hιs.mdifferentiableAt one_ne_zero)]
+  simp only [Function.comp_apply, hsnd]
+  refine (injective_iff_map_eq_zero _).2 fun v hv ↦
+    (hι.mfderiv_mem_distribution_iff hm').1 ?_
+  -- If the transverse projection kills the image of a vector, that image is horizontal.
+  -- Flattening pulls the horizontal subspace back to the foliation distribution.
+  have hmem : (mfderiv I 𝓘(ℝ, P × Q) φ (ι z) (mfderiv J I ι z v) : P × Q) ∈
+      LinearMap.ker (LinearMap.snd ℝ P Q) :=
+    (LinearMap.mem_ker (f := LinearMap.snd ℝ P Q)).2 hv
+  rw [← hφ.map_mfderiv_distribution _ hz] at hmem
+  obtain ⟨w, hw, heq⟩ := Submodule.mem_map.1 hmem
+  exact (φ.isInvertible_mfderiv hm hz).injective heq ▸ hw
+
+end FoliationChart
 
 section Real
 
