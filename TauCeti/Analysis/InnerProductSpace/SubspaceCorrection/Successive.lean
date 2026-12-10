@@ -85,6 +85,19 @@ noncomputable def sweepCorrection : {n : ℕ} → (W : Fin n → Submodule 𝕜 
       (1 - (W 0).starProjection) := by
   simp [sweepCorrection]
 
+/-- Each correction projects the error left by the sweep of all preceding subspaces. -/
+theorem sweepCorrection_apply {n : ℕ} (W : Fin n → Submodule 𝕜 V)
+    [∀ i, (W i).HasOrthogonalProjection] (i : Fin n) (x : V) :
+    sweepCorrection W i x =
+      (W i).orthogonalProjectionOnto
+        (sweep (fun j : Fin (i : ℕ) => (W (Fin.castLE i.isLt.le j)).starProjection) x) := by
+  induction n generalizing x with
+  | zero => exact i.elim0
+  | succ n ih =>
+    refine Fin.cases ?_ (fun j => ?_) i
+    · simp
+    · simp [ih]
+
 /-- The total energy loss in a sweep of orthogonal corrections is the sum of the squared
 norms of its individual corrections. -/
 theorem norm_sq_sweep_add_sum_norm_sq_sweepCorrection {n : ℕ}
@@ -272,26 +285,31 @@ theorem xzEnergy_def {n : ℕ} (W : Fin n → Submodule 𝕜 V)
     xzEnergy W w =
       ∑ i, ‖(W i).starProjection (∑ j ∈ Finset.univ.filter (i < ·), (w j : V))‖ ^ 2 := (rfl)
 
+/-- Projected-tail energy splits into the contribution of the first subspace and
+the energy for the remaining family. -/
+theorem xzEnergy_succ {n : ℕ} (W : Fin (n + 1) → Submodule 𝕜 V)
+    [∀ i, (W i).HasOrthogonalProjection] (w : ∀ i, W i) :
+    xzEnergy W w =
+      ‖(W 0).starProjection (∑ j : Fin n, (w j.succ : V))‖ ^ 2 +
+        xzEnergy (fun j : Fin n => W j.succ) (fun j => w j.succ) := by
+  simp [xzEnergy_def, Finset.sum_filter, Fin.sum_univ_succ]
+
 /-- The squared energy of the transformed tuple is the energy of its sum plus the
 sum of the squared norms of the projections of its strictly later components. -/
 theorem sum_norm_sq_xzTail {n : ℕ} (W : Fin n → Submodule 𝕜 V)
     [∀ i, (W i).HasOrthogonalProjection] (w : ∀ i, W i) :
     ∑ i, ‖xzTail W w i‖ ^ 2 = ‖∑ i, (w i : V)‖ ^ 2 + xzEnergy W w := by
-  simp only [xzEnergy_def]
   induction n with
-  | zero => simp
+  | zero => simp [xzEnergy_def]
   | succ n ih =>
-    rw [Fin.sum_univ_succ, Fin.sum_univ_succ, Fin.sum_univ_succ]
+    rw [Fin.sum_univ_succ, Fin.sum_univ_succ, xzEnergy_succ]
     simp only [xzTail_zero, xzTail_succ]
-    rw [ih]
-    simp only [map_sum, ← Submodule.norm_coe, Submodule.coe_add, AddSubmonoidClass.coe_finsetSum,
-      Submodule.coe_orthogonalProjectionOnto_apply, Finset.sum_filter, Fin.sum_univ_succ,
-      lt_self_iff_false, ↓reduceIte, Fin.succ_pos, zero_add, not_lt_zero, Fin.succ_lt_succ_iff]
+    rw [ih, ← Submodule.norm_coe, Submodule.coe_add,
+      Submodule.coe_orthogonalProjectionOnto_apply]
     rw [norm_add_sq (𝕜 := 𝕜), norm_add_sq (𝕜 := 𝕜)]
     have hinner := (W 0).inner_orthogonalProjectionOnto_eq_of_mem_left (w 0)
       (∑ j : Fin n, (w j.succ : V))
-    simp only [map_sum, Submodule.coe_inner, AddSubmonoidClass.coe_finsetSum,
-      Submodule.coe_orthogonalProjectionOnto_apply] at hinner
+    simp only [Submodule.coe_inner, Submodule.coe_orthogonalProjectionOnto_apply] at hinner
     rw [hinner]
     ring
 
@@ -318,6 +336,15 @@ theorem xzMinEnergy_nonneg {n : ℕ} (W : Fin n → Submodule 𝕜 V)
     [∀ i, (W i).HasOrthogonalProjection] (v : V) : 0 ≤ xzMinEnergy W v := by
   rw [xzMinEnergy_def]
   exact Real.sInf_nonneg (by rintro t ⟨w, -, rfl⟩; exact xzEnergy_nonneg W w)
+
+/-- The minimum projected-tail energy is bounded by the energy of any decomposition. -/
+theorem xzMinEnergy_le_xzEnergy {n : ℕ} (W : Fin n → Submodule 𝕜 V)
+    [∀ i, (W i).HasOrthogonalProjection] (w : ∀ i, W i) {v : V}
+    (hv : v = ∑ i, (w i : V)) : xzMinEnergy W v ≤ xzEnergy W w := by
+  rw [xzMinEnergy_def]
+  refine csInf_le ?_ ?_
+  · exact ⟨0, by rintro t ⟨z, -, rfl⟩; exact xzEnergy_nonneg W z⟩
+  · exact ⟨w, hv, rfl⟩
 
 /-- The Xu–Zikatanov constant: the supremum over unit vectors of the infimum of
 the projected-tail energy over all subspace decompositions of that vector. -/
@@ -364,11 +391,11 @@ theorem inner_sum_schwarzOp_sweepCorrection [CompleteSpace V] (W : Fin n → Sub
 
 /-- The squared norm of a vector times one minus the squared sweep norm is a lower
 bound for the energy lost in the sweep. -/
-theorem mul_norm_sq_le_inner_sum_schwarzOp_sweepCorrection [CompleteSpace V]
+theorem mul_norm_sq_le_re_inner_sum_schwarzOp_sweepCorrection [CompleteSpace V]
     (W : Fin n → Submodule ℝ V) [∀ i, CompleteSpace (W i)] (x : V) :
     (1 - ‖sweep (fun i => (W i).starProjection)‖ ^ 2) * ‖x‖ ^ 2 ≤
-      ⟪(∑ i, schwarzOp (fun j => adjoint (sweepCorrection W j)) i) x, x⟫_ℝ := by
-  rw [inner_sum_schwarzOp_sweepCorrection]
+      RCLike.re ⟪(∑ i, schwarzOp (fun j => adjoint (sweepCorrection W j)) i) x, x⟫_ℝ := by
+  rw [RCLike.re_to_real, inner_sum_schwarzOp_sweepCorrection]
   have h := pow_le_pow_left₀ (norm_nonneg _) ((sweep fun i => (W i).starProjection).le_opNorm x) 2
   rw [mul_pow] at h
   linarith
@@ -383,8 +410,8 @@ theorem isLeast_xzEnergy (W : Fin n → Submodule ℝ V) (hW : ⨆ i, W i = ⊤)
         ‖v‖ ^ 2) := by
   let Rt := fun j => adjoint (sweepCorrection W j)
   have hd := one_sub_norm_sweep_sq_pos W hW
-  have hu : IsUnit (∑ i, schwarzOp Rt i) := isUnit_of_coercive _ hd fun x => by
-    simpa only [RCLike.re_to_real] using mul_norm_sq_le_inner_sum_schwarzOp_sweepCorrection W x
+  have hu : IsUnit (∑ i, schwarzOp Rt i) :=
+    isUnit_of_coercive _ hd (mul_norm_sq_le_re_inner_sum_schwarzOp_sweepCorrection W)
   have hmin := isLeast_inner_ringInverse_sum_schwarzOp hu v
   obtain ⟨⟨g, hg, he⟩, hle⟩ := hmin
   obtain ⟨w, hw⟩ := (xzTail_bijective W).2 g
@@ -399,6 +426,21 @@ theorem isLeast_xzEnergy (W : Fin n → Submodule ℝ V) (hW : ⨆ i, W i = ⊤)
     rw [sum_norm_sq_xzTail, ← hz] at hb
     linarith
 
+/-- For a spanning family, the minimum energy is the quadratic form of the inverse
+correction Gram operator minus the squared norm. -/
+theorem xzMinEnergy_eq (W : Fin n → Submodule ℝ V) (hW : ⨆ i, W i = ⊤) (v : V) :
+    xzMinEnergy W v =
+      ⟪Ring.inverse (∑ i, schwarzOp (fun j => adjoint (sweepCorrection W j)) i) v, v⟫_ℝ -
+        ‖v‖ ^ 2 :=
+  (isLeast_xzEnergy W hW v).csInf_eq
+
+/-- For a spanning family, some decomposition achieves the infimum of projected-tail energies. -/
+theorem exists_xzEnergy_eq_xzMinEnergy (W : Fin n → Submodule ℝ V)
+    (hW : ⨆ i, W i = ⊤) (v : V) :
+    ∃ w : ∀ i, W i, v = ∑ i, (w i : V) ∧ xzEnergy W w = xzMinEnergy W v := by
+  obtain ⟨w, hw, he⟩ := (isLeast_xzEnergy W hW v).1
+  exact ⟨w, hw, he.symm.trans (xzMinEnergy_eq W hW v).symm⟩
+
 /-- For a spanning family, the least projected-tail energy is bounded by the squared
 norm of the vector times the reciprocal loss constant minus one. -/
 theorem xzMinEnergy_le (W : Fin n → Submodule ℝ V) (hW : ⨆ i, W i = ⊤) (v : V) :
@@ -406,10 +448,9 @@ theorem xzMinEnergy_le (W : Fin n → Submodule ℝ V) (hW : ⨆ i, W i = ⊤) (
       (1 / (1 - ‖sweep (fun i => (W i).starProjection)‖ ^ 2) - 1) * ‖v‖ ^ 2 := by
   let S := ∑ i, schwarzOp (fun j => adjoint (sweepCorrection W j)) i
   have hd := one_sub_norm_sweep_sq_pos W hW
-  rw [xzMinEnergy_def, (isLeast_xzEnergy W hW v).csInf_eq]
+  rw [xzMinEnergy_eq W hW v]
   have hb := S.norm_ringInverse_apply_le_of_coercive hd
-    (fun x => by
-      simpa only [RCLike.re_to_real] using mul_norm_sq_le_inner_sum_schwarzOp_sweepCorrection W x) v
+    (mul_norm_sq_le_re_inner_sum_schwarzOp_sweepCorrection W) v
   have hi := (real_inner_le_norm (Ring.inverse S v) v).trans
     (mul_le_mul_of_nonneg_right hb (norm_nonneg v))
   calc
@@ -442,6 +483,28 @@ theorem xzMinEnergy_le_xzConstant (W : Fin n → Submodule ℝ V) (hW : ⨆ i, W
   rw [xzConstant_def]
   exact le_csSup ⟨_, mem_upperBounds_xzMinEnergy_image W hW⟩ ⟨v, hv, rfl⟩
 
+/-- The energy loss on each unit vector is at least the reciprocal of one plus
+the Xu–Zikatanov constant. -/
+theorem one_div_one_add_xzConstant_le_one_sub_norm_sweep_apply_sq
+    (W : Fin n → Submodule ℝ V) (hW : ⨆ i, W i = ⊤) (x : V) (hx : ‖x‖ = 1) :
+    1 / (1 + xzConstant W) ≤ 1 - ‖sweep (fun i => (W i).starProjection) x‖ ^ 2 := by
+  obtain ⟨w, hw, he⟩ := exists_xzEnergy_eq_xzMinEnergy W hW x
+  have hle := xzMinEnergy_le_xzConstant W hW x hx
+  rw [← he] at hle
+  have hcs := inner_sum_apply_sq_le (fun j => adjoint (sweepCorrection W j)) x (xzTail W w)
+  rw [sum_adjoint_sweepCorrection_xzTail, sum_norm_sq_xzTail, ← hw] at hcs
+  simp only [real_inner_self_eq_norm_sq, inner_sum_schwarzOp_sweepCorrection] at hcs
+  have hloss : 0 ≤ ‖x‖ ^ 2 - ‖sweep (fun i => (W i).starProjection) x‖ ^ 2 :=
+    sub_nonneg.mpr (pow_le_pow_left₀ (norm_nonneg _) (norm_sweep_apply_le W x) 2)
+  have hcpos : 0 < 1 + xzConstant W := by linarith [xzConstant_nonneg W]
+  apply (div_le_iff₀ hcpos).2
+  calc
+    1 ≤ (1 + xzEnergy W w) * (1 - ‖sweep (fun i => (W i).starProjection) x‖ ^ 2) := by
+      simpa only [hx, one_pow] using hcs
+    _ ≤ _ := mul_le_mul_of_nonneg_right (add_le_add_right hle 1)
+      (by simpa only [hx, one_pow] using hloss)
+    _ = _ := mul_comm _ _
+
 /-- The exact successive subspace correction identity of Xu and Zikatanov for a spanning
 family of subspaces in a finite-dimensional real inner product space. The squared operator
 norm of the sweep is one minus the reciprocal of one plus the Xu–Zikatanov constant, and
@@ -461,26 +524,8 @@ theorem norm_sweep_sq_eq_xuZikatanov (W : Fin n → Submodule ℝ V) (hW : ⨆ i
       linarith
     have hn : ‖E‖ ≤ Real.sqrt (1 - 1 / (1 + xzConstant W)) := by
       refine E.opNorm_le_of_unit_norm (Real.sqrt_nonneg _) fun x hx => ?_
-      have hm := isLeast_xzEnergy W hW x
-      obtain ⟨w, hw, he⟩ := hm.1
-      have hle := xzMinEnergy_le_xzConstant W hW x hx
-      rw [xzMinEnergy_def, hm.csInf_eq, he] at hle
-      have hcs := inner_sum_apply_sq_le (fun j => adjoint (sweepCorrection W j)) x (xzTail W w)
-      rw [sum_adjoint_sweepCorrection_xzTail, sum_norm_sq_xzTail, ← hw] at hcs
-      simp only [real_inner_self_eq_norm_sq, inner_sum_schwarzOp_sweepCorrection] at hcs
-      have hloss : 0 ≤ ‖x‖ ^ 2 - ‖E x‖ ^ 2 :=
-        sub_nonneg.mpr (pow_le_pow_left₀ (norm_nonneg _) (norm_sweep_apply_le W x) 2)
-      have hk : 1 ≤ (1 + xzConstant W) * (1 - ‖E x‖ ^ 2) := by
-        calc
-          1 ≤ (1 + xzEnergy W w) * (1 - ‖E x‖ ^ 2) := by
-            simpa only [hx, one_pow] using hcs
-          _ ≤ _ := by
-            exact mul_le_mul_of_nonneg_right (add_le_add_right hle 1)
-              (by simpa only [hx, one_pow] using hloss)
       apply Real.le_sqrt_of_sq_le
-      have hh : 1 / (1 + xzConstant W) ≤ 1 - ‖E x‖ ^ 2 :=
-        (div_le_iff₀ hcpos).2 (by simpa only [mul_comm] using hk)
-      linarith
+      linarith [one_div_one_add_xzConstant_le_one_sub_norm_sweep_apply_sq W hW x hx]
     simpa only [Real.sq_sqrt hb] using pow_le_pow_left₀ (norm_nonneg E) hn 2
   · have hc' : 1 + xzConstant W ≤ 1 / (1 - ‖E‖ ^ 2) := by linarith
     have hrec := (le_div_iff₀ hd).mp hc'
