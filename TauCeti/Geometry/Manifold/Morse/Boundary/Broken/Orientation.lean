@@ -75,9 +75,10 @@ convention of `TauCeti.IsAdaptedPseudoGradient.trajectorySpaceOrientation`, whic
 `ℝ` through `df`. Reading it through the flow, that is through `-df`, reverses the orientations of
 all three spaces of trajectories, and turns the sign into
 `(-1) ^ (ind p - ind r - 1) = (-1) ^ (ind p + ind r - 1)`. That `g` points outward is proved in
-`TauCeti.Geometry.Manifold.Morse.Boundary.Broken.Direction` only when `B` is injective, that is
-when `m₂ = 0`; for `m₂ > 0` the vector `w₀` is determined only up to `ker B`, and the outward-first
-reading of these signs is not established here.
+`TauCeti.Geometry.Manifold.Morse.Boundary.Broken.Direction` in every dimension: for `m₂ > 0` the
+vector `w₀` is determined only up to `ker B`, and the gluing direction decreases the leaving
+coordinate read through any linear form positive on the leaving direction and vanishing on `ker B`,
+such as `w ↦ -(B w).1`.
 
 ## Main results
 
@@ -374,10 +375,11 @@ to `b₀`. Then eventually every basis of the tangent space of `𝓜(p, q)` at `
 unstable frame, with vectors `wₙ`, has orientation `(-1) ^ (m₁ + 1) = (-1) ^ (ind p - ind r)` times
 the orientation `TauCeti.IsAdaptedPseudoGradient.trajectorySpaceOrientation` of `𝓜(p, q)`.
 
-When `B` is injective, that is when `m₂ = 0`, the gluing direction points out of the space of
-unbroken trajectories (`TauCeti.Geometry.Manifold.Morse.Boundary.Broken.Direction`), so the basis
-starts with an outward vector; for `m₂ > 0` outwardness is not proved here. The theorem is the
-analogue in every dimension of
+The gluing direction points out of the space of unbroken trajectories
+(`eventually_apply_negativeCoord_mvfderiv_unstableFrame_lt_zero_of_trajectoryComparison_eq`, in
+the namespace `TauCeti.IsAdaptedPseudoGradient`), so the basis starts with an outward vector and
+the sign is that of the face `𝓜(p, r) × 𝓜(r, q)`, outward first. The theorem is the analogue in
+every dimension of
 `TauCeti.IsAdaptedPseudoGradient.eventually_trajectorySpaceOrientation_eq_iff_of_broken`, where
 `ind p = ind r + 1 = ind q + 2` and the spaces `𝓜(p, r)` and `𝓜(r, q)` are points. -/
 theorem eventually_basis_orientation_eq_trajectorySpaceOrientation_of_broken
