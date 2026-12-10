@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Polynomial.Eval.Degree
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Complex.Trigonometric
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Complex.AbsMax
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.Analysis.InnerProductSpace.Basic
@@ -28,7 +30,9 @@ membership criteria for real points `α` with `1 ≤ α` and imaginary points `�
 coefficients and the convergence rate of polynomial approximation (Trefethen, Chapter 8).
 `norm_eval_le_of_mem_bernsteinEllipse` proves Bernstein’s polynomial bound using
 `Complex.exists_one_le_norm_and_joukowski_eq` and the exterior growth estimate
-`Polynomial.norm_eval_joukowski_le_of_one_le_norm` from the maximum modulus principle.
+`Polynomial.norm_eval_joukowski_le_of_one_le_norm` from the maximum modulus principle. The
+complex cosine maps the open strip `|Im z| < log ρ` into `bernsteinEllipse ρ`
+(`Complex.cos_mem_bernsteinEllipse`).
 
 ## References
 
@@ -217,5 +221,26 @@ theorem norm_eval_le_of_mem_bernsteinEllipse {ρ : ℝ} (hρ : 1 ≤ ρ) {d : �
   calc
     ‖p.eval ((w + w⁻¹) / 2)‖ ≤ ‖w‖ ^ d * M := p.norm_eval_joukowski_le_of_one_le_norm hp hM hw
     _ ≤ ρ ^ d * M := by gcongr
+
+/-- **The cosine maps a strip into a Bernstein ellipse.** For `0 < ρ`, the complex cosine maps
+the open horizontal strip `|Im z| < log ρ` into `bernsteinEllipse ρ`: with `w = e^{∓iz}` of
+norm `e^{|Im z|} < ρ`, the cosine is the Joukowski image `(w + w⁻¹) / 2`. -/
+theorem _root_.Complex.cos_mem_bernsteinEllipse {ρ : ℝ} (hρ : 0 < ρ) {z : ℂ}
+    (hz : |z.im| < Real.log ρ) : Complex.cos z ∈ bernsteinEllipse ρ := by
+  -- `w` is the exponential `e^{∓iz}` of norm `e^{|Im z|} ≥ 1`.
+  obtain ⟨w, hw, hcos⟩ : ∃ w : ℂ, ‖w‖ = Real.exp |z.im| ∧ Complex.cos z = (w + w⁻¹) / 2 := by
+    rcases le_total 0 z.im with h | h
+    · refine ⟨Complex.exp (-(z * Complex.I)), ?_, ?_⟩
+      · simp [Complex.norm_exp, abs_of_nonneg h]
+      · rw [Complex.cos, ← Complex.exp_neg, neg_neg, neg_mul, add_comm]
+    · refine ⟨Complex.exp (z * Complex.I), ?_, ?_⟩
+      · simp [Complex.norm_exp, abs_of_nonpos h]
+      · rw [Complex.cos, ← Complex.exp_neg, neg_mul]
+  have hρ1 : 1 ≤ ρ := by
+    have := (abs_nonneg z.im).trans_lt hz
+    exact (Real.log_pos_iff hρ.le).1 this |>.le
+  have hw1 : 1 ≤ ‖w‖ := hw ▸ Real.one_le_exp (abs_nonneg _)
+  rw [hcos, joukowski_mem_bernsteinEllipse_iff hρ1 hw1, hw, ← Real.exp_log hρ]
+  exact Real.exp_lt_exp.2 hz
 
 end TauCeti
