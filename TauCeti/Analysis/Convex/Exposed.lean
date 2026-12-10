@@ -42,6 +42,8 @@ from the same file at Mei commit
 `7f1e4c7714fb020473694755ad8748c8f15d0e7f` (Apache 2.0).
 The exposed-direction, equal-dimension and constant-height lemmas are adapted from the same
 file at Mei commit `b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+The common-facet lemma is adapted from `Mei/Geometry/Convex/Polyhedron/Face/Ridge.lean`
+at that commit.
 Original author: Codex. Original copyright: Mei contributors.
 -/
 
@@ -162,6 +164,34 @@ theorem eq_of_finrank_vectorSpan_eq [FiniteDimensional 𝕜 (vectorSpan 𝕜 P)]
   have he : l x = l z := by
     exact sub_eq_zero.mp (by simpa using hlin hv)
   exact (hz.2 y hy).trans_eq he.symm
+
+open Set Module in
+/-- Two distinct exposed faces of equal dimension intersect in a given nonempty facet of
+the first whenever the second contains that facet. -/
+theorem inter_eq_of_common_facet {G Q : Set V} [FiniteDimensional 𝕜 (vectorSpan 𝕜 P)]
+    (hF : IsExposed 𝕜 P F) (hG : IsExposed 𝕜 P G) (hQ : IsExposed 𝕜 F Q)
+    (hne : Q.Nonempty) (hQG : Q ⊆ G) (hFG : F ≠ G)
+    (hfd : finrank 𝕜 (vectorSpan 𝕜 F) = finrank 𝕜 (vectorSpan 𝕜 G))
+    (hqd : finrank 𝕜 (vectorSpan 𝕜 Q) + 1 = finrank 𝕜 (vectorSpan 𝕜 F)) :
+    F ∩ G = Q := by
+  have : FiniteDimensional 𝕜 (vectorSpan 𝕜 F) :=
+    Submodule.finiteDimensional_of_le (vectorSpan_mono 𝕜 hF.subset)
+  have : FiniteDimensional 𝕜 (vectorSpan 𝕜 G) :=
+    Submodule.finiteDimensional_of_le (vectorSpan_mono 𝕜 hG.subset)
+  have hsub := subset_inter hQ.subset hQG
+  have hne' := hne.mono hsub
+  have hI : IsExposed 𝕜 F (F ∩ G) := inter_comm G F ▸ hG.inter_of_subset hF.subset
+  -- If the intersection had full dimension in the first face, the two faces would agree.
+  have hlt : finrank 𝕜 (vectorSpan 𝕜 (F ∩ G)) < finrank 𝕜 (vectorSpan 𝕜 F) := by
+    refine lt_of_le_of_ne (Submodule.finrank_mono (vectorSpan_mono 𝕜 inter_subset_left))
+      fun he => hFG ?_
+    have hIF := hI.eq_of_finrank_vectorSpan_eq hne' he
+    have hFGsub : F ⊆ G := hIF ▸ inter_subset_right
+    exact (hF.mono hG.subset hFGsub).eq_of_finrank_vectorSpan_eq (hne.mono hQ.subset) hfd
+  have : FiniteDimensional 𝕜 (vectorSpan 𝕜 (F ∩ G)) :=
+    Submodule.finiteDimensional_of_le (vectorSpan_mono 𝕜 (inter_subset_left : F ∩ G ⊆ F))
+  have hle := Submodule.finrank_mono (vectorSpan_mono 𝕜 hsub)
+  exact ((hQ.mono inter_subset_left hsub).eq_of_finrank_vectorSpan_eq hne (by omega)).symm
 
 end AffineDimension
 
