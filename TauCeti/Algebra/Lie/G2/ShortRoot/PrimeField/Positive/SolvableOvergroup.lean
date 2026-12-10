@@ -100,7 +100,7 @@ theorem upperTriangular_le_of_geometricallySolvable
       (CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra k 7) J))
     (hsolv : geometricallySolvablePointsCommHopfAlgProperty k
       (CommHopfAlgCat.quotient (GeneralLinear.coordinateHopfAlgebra k 7) J))
-    (hJ : J.toIdeal ≤ RingHom.ker (standardCoordinateMap k).hom) :
+    (hJ : J.toIdeal ≤ RingHom.ker (standardCoordinateMap k).hom.toAlgHom.toRingHom) :
     GeneralLinear.UpperTriangular.definingHopfIdeal k 7 ≤ J := by
   let π := CommHopfAlgCat.mkQuotient (GeneralLinear.coordinateHopfAlgebra k 7) J
   let f := CommHopfAlgCat.liftQuotient J (standardCoordinateMap k) hJ

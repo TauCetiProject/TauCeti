@@ -70,7 +70,8 @@ theorem ambientDefiningIdeal_eq_commonKernelHopfIdeal :
 -- The bundled-to-ring-hom coercion prevents this equation from matching under simp;
 -- use it explicitly with rw.
 theorem coordinateMap_ker :
-    RingHom.ker (coordinateMap R).hom = (ambientDefiningIdeal R).toIdeal := by
+    RingHom.ker (RingHomClass.toRingHom (coordinateMap R).hom) =
+      (ambientDefiningIdeal R).toIdeal := by
   rw [coordinateMap_def, ambientDefiningIdeal,
     HopfIdeal.comapOfSurjective_eq_kerOfSurjective, HopfIdeal.kerOfSurjective_toIdeal]
   -- The category composite's hom is the BialgHom composite of the quotient projection

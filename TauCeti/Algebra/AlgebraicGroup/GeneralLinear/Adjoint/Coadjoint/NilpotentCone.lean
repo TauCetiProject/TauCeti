@@ -100,7 +100,7 @@ coadjoint nilpotent cone, then the characteristic polynomial of `Y` is `Xⁿ`, s
 coefficients are invariant polynomial functions vanishing at the origin. -/
 theorem charpoly_eq_X_pow_of_coadjointNilpotentConeIdeal_le_ker {Y : Matrix (Fin n) (Fin n) A}
     (h : coadjointNilpotentConeIdeal k (coordinateHopfAlgebra k n) ≤
-      RingHom.ker (SymmetricAlgebra.lift (traceCovector k Y))) :
+      RingHom.ker (SymmetricAlgebra.lift (traceCovector k Y) : _ →+* A)) :
     Y.charpoly = Polynomial.X ^ n := by
   conv_lhs => rw [← map_lift_traceCovector_coadjointGenericMatrix (k := k) Y]
   rw [← AlgHom.coe_toRingHom, Matrix.charpoly_map]
@@ -118,7 +118,7 @@ matrix `Y` with entries in a commutative `k`-algebra lies on the coadjoint nilpo
 `Yⁿ = 0`, by the Cayley–Hamilton theorem. -/
 theorem pow_eq_zero_of_coadjointNilpotentConeIdeal_le_ker {Y : Matrix (Fin n) (Fin n) A}
     (h : coadjointNilpotentConeIdeal k (coordinateHopfAlgebra k n) ≤
-      RingHom.ker (SymmetricAlgebra.lift (traceCovector k Y))) :
+      RingHom.ker (SymmetricAlgebra.lift (traceCovector k Y) : _ →+* A)) :
     Y ^ n = 0 := by
   simpa [charpoly_eq_X_pow_of_coadjointNilpotentConeIdeal_le_ker h] using
     Matrix.aeval_self_charpoly Y
@@ -127,7 +127,7 @@ theorem pow_eq_zero_of_coadjointNilpotentConeIdeal_le_ker {Y : Matrix (Fin n) (F
 theorem det_eq_zero_of_coadjointNilpotentConeIdeal_le_ker (hn : n ≠ 0)
     {Y : Matrix (Fin n) (Fin n) A}
     (h : coadjointNilpotentConeIdeal k (coordinateHopfAlgebra k n) ≤
-      RingHom.ker (SymmetricAlgebra.lift (traceCovector k Y))) :
+      RingHom.ker (SymmetricAlgebra.lift (traceCovector k Y) : _ →+* A)) :
     Y.det = 0 := by
   rw [Matrix.det_eq_sign_charpoly_coeff, charpoly_eq_X_pow_of_coadjointNilpotentConeIdeal_le_ker h,
     Polynomial.coeff_X_pow]
@@ -145,7 +145,7 @@ scales the covector `X ↦ tr (E₁₂ X)` by `t`. -/
 theorem coadjointNilpotentConeIdeal_le_ker_lift_traceCovector_single_zero_one :
     coadjointNilpotentConeIdeal k (coordinateHopfAlgebra k 2) ≤ RingHom.ker
       (SymmetricAlgebra.lift
-        (traceCovector k (Matrix.single (0 : Fin 2) (1 : Fin 2) (1 : k)))) := by
+        (traceCovector k (Matrix.single (0 : Fin 2) (1 : Fin 2) (1 : k))) : _ →+* k) := by
   set E : Matrix (Fin 2) (Fin 2) k[T;T⁻¹] := Matrix.single 0 1 1 with hE
   have hu : IsUnit (Matrix.diagonal ![1, T 1] : Matrix (Fin 2) (Fin 2) k[T;T⁻¹]) :=
     Matrix.isUnit_diagonal.mpr <| Pi.isUnit_iff.mpr fun i ↦ by
@@ -176,14 +176,16 @@ the value of the invariant of degree one, vanishes: its determinant is `-1`. So 
 cuts out the wrong zero fibre. -/
 theorem not_coadjointNilpotentConeIdeal_le_ker_lift_traceCovector_diagonal :
     ¬ coadjointNilpotentConeIdeal k (coordinateHopfAlgebra k 2) ≤
-      RingHom.ker (SymmetricAlgebra.lift (traceCovector k (Matrix.diagonal ![(1 : k), -1]))) :=
+      RingHom.ker
+        (SymmetricAlgebra.lift (traceCovector k (Matrix.diagonal ![(1 : k), -1])) : _ →+* k) :=
   fun h ↦ by simpa using det_eq_zero_of_coadjointNilpotentConeIdeal_le_ker two_ne_zero h
 
 /-- **The identity matrix does not lie on the coadjoint nilpotent cone of `GL₂`**: its
 determinant is `1`. -/
 theorem not_coadjointNilpotentConeIdeal_le_ker_lift_traceCovector_one :
     ¬ coadjointNilpotentConeIdeal k (coordinateHopfAlgebra k 2) ≤
-      RingHom.ker (SymmetricAlgebra.lift (traceCovector k (1 : Matrix (Fin 2) (Fin 2) k))) :=
+      RingHom.ker
+        (SymmetricAlgebra.lift (traceCovector k (1 : Matrix (Fin 2) (Fin 2) k)) : _ →+* k) :=
   fun h ↦ by simpa using det_eq_zero_of_coadjointNilpotentConeIdeal_le_ker two_ne_zero h
 
 /-- **`diag(ε, -ε)` lies on the coadjoint nilpotent cone of `GL₂` over the dual numbers.** It is
@@ -192,7 +194,7 @@ on the centre of `𝔤𝔩₂` since the trace form is invariant. -/
 theorem coadjointNilpotentConeIdeal_le_ker_lift_traceCovector_diagonal_eps :
     coadjointNilpotentConeIdeal k (coordinateHopfAlgebra k 2) ≤
       RingHom.ker (SymmetricAlgebra.lift
-        (traceCovector k (Matrix.diagonal ![(ε : k[ε]), -ε]))) := by
+        (traceCovector k (Matrix.diagonal ![(ε : k[ε]), -ε])) : _ →+* k[ε]) := by
   set D : Matrix (Fin 2) (Fin 2) k := Matrix.diagonal ![1, -1] with hD
   have hpt : traceCovector k (Matrix.diagonal ![(ε : k[ε]), -ε]) =
       (traceCovector k (D.map (algebraMap k k[ε]))).smulRight ε := by
