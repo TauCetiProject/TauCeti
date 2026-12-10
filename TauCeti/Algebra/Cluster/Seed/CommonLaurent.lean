@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Cluster.Seed.ClusterAlgebra
 public import TauCeti.Algebra.Cluster.Seed.UpperBound.Invariance
 
 import Mathlib.Algebra.Ring.Hom.InjSurj

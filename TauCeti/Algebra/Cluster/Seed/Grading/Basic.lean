@@ -25,8 +25,6 @@ public section
 
 namespace TauCeti.Seed
 
-open Finset
-
 variable {𝕂 R I K B H : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R] [Semiring B]
   [Algebra R B] [Fintype I] [DecidableEq I] [AddCommGroup H]
   {c : CoefficientSystem 𝕂 R} {row : K ↪ I} {u : Rˣ}
@@ -41,24 +39,6 @@ theorem apply_exchangeExponent_eq_degreeMutation (s : Seed c row u B)
       s.state.exchange.degreeMutation k g (Finsupp.single (row k) 1) := by
   rw [s.state.exchangeExponent_eq_matrixMutationLeft_col_add k hl, map_add, map_smul,
     hg, smul_zero, add_zero, s.state.exchange.degreeMutation_single]
-
-/-- The exchange element lies in the image of the homogeneous component of the old
-torus having the new coordinate's degree. -/
-theorem exchangeElement_mem_map_gradeByAddHom (s : Seed c row u B)
-    (g : (I →₀ ℤ) →ₗ[ℤ] H) (k : K)
-    (hg : g (Finsupp.equivFunOnFinite.symm (s.state.dividedColumn k)) = 0) :
-    s.exchangeElement k ∈
-      (TwistedMonoidAlgebra.gradeByAddHom R (I →₀ ℤ) (QuantumTorus.factorSet u s.form)
-        g.toAddMonoidHom (s.state.exchange.degreeMutation k g (Finsupp.single (row k) 1))).map
-          s.chart.eval.toLinearMap := by
-  rw [s.exchangeElement_eq_eval]
-  refine Submodule.mem_map_of_mem ?_
-  apply Submodule.sum_mem
-  intro l hl
-  have hd := s.apply_exchangeExponent_eq_degreeMutation g k hg
-    (Nat.lt_succ_iff.mp (mem_range.mp hl))
-  rw [← hd, QuantumTorus.monomial_def, TwistedMonoidAlgebra.gradeByAddHom_eq]
-  exact TwistedMonoidAlgebra.smul_of_mem_gradeBy _ _ _
 
 variable [DecidableEq K]
 
@@ -136,9 +116,10 @@ theorem IsMutation.coordinate_mem_grade {s t : Seed c row u B} {k : K}
         (s.state.exchange.degreeMutation k g (Finsupp.single i 1)) := by
   by_cases hi : i = row k
   · subst i
-    rw [h.coordinate_eq, s.chart.grade_eq_map]
-    exact s.exchangeElement_mem_map_gradeByAddHom g k
-      (by simpa only [ExchangeData.dividedColumnVector_def] using hg)
+    rw [h.coordinate_eq]
+    refine s.exchangeElement_mem_grade k g.toAddMonoidHom _ fun l hl ↦ ?_
+    exact s.apply_exchangeExponent_eq_degreeMutation g k
+      (by simpa only [ExchangeData.dividedColumnVector_def] using hg) hl
   rw [h.coordinate_eq_of_ne i hi, ExchangeMatrix.degreeMutation_single_of_ne _ _ _ hi]
   exact s.chart.monomial_mem_grade g.toAddMonoidHom _
 

@@ -10,8 +10,6 @@ public import TauCeti.Algebra.Cluster.Seed.CommonLaurent
 public import TauCeti.Algebra.Cluster.Seed.Grading.Basic
 public import TauCeti.Algebra.Cluster.Seed.Grading.ChartAlgebra
 
-import Mathlib.Data.Finsupp.Order
-
 /-!
 # Cluster gradings along mutation words and graded algebras
 
@@ -190,7 +188,7 @@ theorem isHomogeneous_upperClusterAlgebra [DecidableEq H] {s : Seed c row u B}
 theorem isInternal_upperClusterAlgebraGrading [DecidableEq H] {s : Seed c row u B}
     {g : (I →₀ ℤ) →ₗ[ℤ] H} (hg : s.IsGrading g) (S : Set {i : I // i ∉ Set.range row}) :
     DirectSum.IsInternal ((s.upperClusterAlgebra S).grading (s.chart.grade g.toAddMonoidHom)) :=
-  s.chart.isInternal_grading_of_isHomogeneous g.toAddMonoidHom
+  s.chart.eval.range.isInternal_grading_of_isHomogeneous (s.chart.grade g.toAddMonoidHom)
     ((s.upperClusterAlgebra_le_chartAlgebra_self S).trans (s.chartAlgebra_le_range S))
     (isHomogeneous_upperClusterAlgebra hg S)
 
@@ -276,7 +274,7 @@ theorem isInternal_clusterAlgebraGrading_of_subset [DecidableEq H] {s : Seed c r
     (hU : s.clusterVariables ⊆ s.upperClusterAlgebra Set.univ)
     (S : Set {i : I // i ∉ Set.range row}) :
     DirectSum.IsInternal ((s.clusterAlgebra S).grading (s.chart.grade g.toAddMonoidHom)) :=
-  s.chart.isInternal_grading_of_isHomogeneous g.toAddMonoidHom
+  s.chart.eval.range.isInternal_grading_of_isHomogeneous (s.chart.grade g.toAddMonoidHom)
     (clusterAlgebra_le_range_of_clusterVariables_subset_upperClusterAlgebra hU S)
     (isHomogeneous_clusterAlgebra_of_subset hg hU S)
 
@@ -348,14 +346,6 @@ theorem isInternal_clusterAlgebraGrading [DecidableEq H] {s : Seed c row u D}
     {g : (I →₀ ℤ) →ₗ[ℤ] H} (hg : s.IsGrading g) (S : Set {i : I // i ∉ Set.range row}) :
     DirectSum.IsInternal ((s.clusterAlgebra S).grading (s.chart.grade g.toAddMonoidHom)) :=
   isInternal_clusterAlgebraGrading_of_subset hg s.clusterVariables_subset_upperClusterAlgebra_univ S
-
-/-- Over a division ring, the `GradedAlgebra` structure on `s.clusterAlgebra S` induced by a
-cluster grading. This is the general structure specialized to the Laurent property of the seed. -/
-@[instance_reducible]
-noncomputable def clusterAlgebraGradedAlgebra [DecidableEq H] {s : Seed c row u D}
-    {g : (I →₀ ℤ) →ₗ[ℤ] H} (hg : s.IsGrading g) (S : Set {i : I // i ∉ Set.range row}) :
-    GradedAlgebra ((s.clusterAlgebra S).grading (s.chart.grade g.toAddMonoidHom)) :=
-  clusterAlgebraGradedAlgebraOfSubset hg s.clusterVariables_subset_upperClusterAlgebra_univ S
 
 end DivisionRing
 

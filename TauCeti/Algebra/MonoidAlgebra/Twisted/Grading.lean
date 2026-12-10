@@ -283,8 +283,15 @@ theorem repr_decompose_gradeByAddHom {ι : Type*} [DecidableEq ι] [AddMonoid ι
     (basis k (Multiplicative L) α).repr
         (decompose (gradeByAddHom k L α w) x i : twistedMonoidAlgebra k (Multiplicative L) α)
         (Multiplicative.ofAdd a) =
-      if w a = i then (basis k (Multiplicative L) α).repr x (Multiplicative.ofAdd a) else 0 :=
-  repr_decompose_gradeBy (w ∘ Multiplicative.toAdd) x i (Multiplicative.ofAdd a)
+      if w a = i then (basis k (Multiplicative L) α).repr x (Multiplicative.ofAdd a) else 0 := by
+  have hproj :
+      (decompose (gradeByAddHom k L α w) x i : twistedMonoidAlgebra k (Multiplicative L) α) =
+        (decompose (gradeBy k (Multiplicative L) α (w ∘ Multiplicative.toAdd)) x i :
+          twistedMonoidAlgebra k (Multiplicative L) α) :=
+    TauCeti.DirectSum.map_decompose_restrict _ _ (AddMonoidHom.id _)
+      (fun j _ hj ↦ gradeByAddHom_eq k L α w j ▸ hj) i x
+  rw [hproj]
+  exact repr_decompose_gradeBy (w ∘ Multiplicative.toAdd) x i (Multiplicative.ofAdd a)
 
 /-- Under `addMonoidAlgebraEquiv`, the fiber grading of the trivial-twist algebra matches
 `AddMonoidAlgebra.gradeBy`. -/

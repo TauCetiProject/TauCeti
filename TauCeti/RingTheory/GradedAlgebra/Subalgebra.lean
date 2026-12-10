@@ -88,6 +88,22 @@ instance [SetLike.GradedMonoid 𝒜] : SetLike.GradedMonoid (T.grading 𝒜) whe
   one_mem := SetLike.GradedOne.one_mem (A := 𝒜)
   mul_mem _ _ _ _ hx hy := SetLike.GradedMul.mul_mem (A := 𝒜) hx hy
 
+omit [AddMonoid ι] in
+/-- A subalgebra contained in `U` inherits an internal grading if it contains the
+homogeneous components of each of its elements computed in `U`. -/
+theorem isInternal_grading_of_isHomogeneous (U : Subalgebra R A) {T : Subalgebra R A}
+    (𝒜 : ι → Submodule R A) [DirectSum.Decomposition (U.grading 𝒜)] (hT : T ≤ U)
+    (hh : DirectSum.SetLike.IsHomogeneous (U.grading 𝒜) (T.comap U.val)) :
+    DirectSum.IsInternal (T.grading 𝒜) := by
+  refine TauCeti.DirectSum.isInternal_comap (U.grading 𝒜) (T.grading 𝒜)
+    (Subalgebra.inclusion hT) (Subalgebra.inclusion_injective hT)
+    (fun _ _ ↦ by simp only [Subalgebra.mem_grading_iff, Subalgebra.coe_inclusion])
+    fun i x ↦ ?_
+  have hmem : Subalgebra.inclusion hT x ∈ T.comap U.val := by
+    simpa only [Subalgebra.mem_comap, Subalgebra.val_apply, Subalgebra.coe_inclusion]
+      using x.property
+  exact ⟨⟨_, hh i hmem⟩, rfl⟩
+
 variable [GradedAlgebra 𝒜] {T 𝒜}
 
 /-- The grading of a homogeneous subalgebra induced by the ambient grading is internal: every

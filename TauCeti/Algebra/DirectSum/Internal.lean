@@ -274,11 +274,9 @@ the original element. -/
 theorem sum_decompose_of_support_subset {ι M σ : Type*} [DecidableEq ι] [AddCommMonoid M]
     [SetLike σ M] [AddSubmonoidClass σ M] (ℳ : ι → σ) [Decomposition ℳ]
     [∀ (i) (y : ℳ i), Decidable (y ≠ 0)] (x : M) {U : Finset ι}
-    (hU : (decompose ℳ x).support ⊆ U) : ∑ i ∈ U, (decompose ℳ x i : M) = x := by
-  refine Eq.trans ?_ (sum_support_decompose ℳ x)
-  exact (Finset.sum_subset hU fun i _ hi ↦ by
-    rw [DFinsupp.notMem_support_iff.mp hi]
-    rfl).symm
+    (hU : (decompose ℳ x).support ⊆ U) : ∑ i ∈ U, (decompose ℳ x i : M) = x :=
+  (DFinsupp.sum_of_support_subset hU (fun _ _ ↦ rfl)).symm.trans
+    (sum_support_decompose ℳ x)
 
 open Classical in
 /-- Under a homogeneous additive map, a target component is the finite sum of the images
