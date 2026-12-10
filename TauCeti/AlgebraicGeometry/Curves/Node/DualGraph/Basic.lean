@@ -45,13 +45,17 @@ one and of the remaining components are closed, cover `X`, and can only meet at 
 reachable component to a remaining one.
 
 The arithmetic genus formula `pₐ(X) = Σ_v g_v + b₁` relating this graph to `X` is not proved
-here.
+here. Its form `pₐ(X) + #V = Σ_v g_v + 1 + δ` with the `δ`-invariant of `X`, for the vertex set
+`V`, is `AlgebraicGeometry.Scheme.genus_add_card_vertex_dualGraph`.
 
 ## Main definitions
 
 * `AlgebraicGeometry.Scheme.branchPointEquiv`: the two points over a node, labelled by `Fin 2`.
 * `AlgebraicGeometry.Scheme.blowupComponent`: an irreducible component of the blowup of a
-  prestable curve along its singular subscheme, as an open subscheme.
+  prestable curve along its singular subscheme, as an open subscheme. The components are finite
+  in number (`AlgebraicGeometry.Scheme.finite_irreducibleComponents_blowup_singularLocus`) and
+  form a clopen partition of the blowup (`AlgebraicGeometry.Scheme.iSup_blowupComponent` and
+  `AlgebraicGeometry.Scheme.pairwise_disjoint_blowupComponent`).
 * `AlgebraicGeometry.Scheme.dualGraph`: the dual graph of a prestable curve over a separably
   closed field with markings at smooth points.
 * `AlgebraicGeometry.Scheme.dualGraphVertexEquiv` and `AlgebraicGeometry.Scheme.dualGraphEdgeEquiv`:
@@ -156,6 +160,21 @@ theorem topologicalKrullDim_blowupComponent_le_one
   exact
     ((X.blowupComponent v).ι ≫ (X.singularLocus K).blowupToBase).topologicalKrullDim_le.trans hX
 
+variable (K) in
+/-- The components of the blowup cover it: every point lies on its own irreducible component. -/
+theorem iSup_blowupComponent : ⨆ v, X.blowupComponent (K := K) v = ⊤ :=
+  eq_top_iff.mpr fun b _ ↦ TopologicalSpace.Opens.mem_iSup.mpr
+    ⟨irreducibleComponentOf b, mem_irreducibleComponentOf b⟩
+
+variable (K) in
+/-- Distinct components of the blowup are disjoint: each point lies on exactly one of them, as
+the blowup is regular. -/
+theorem pairwise_disjoint_blowupComponent :
+    _root_.Pairwise (Function.onFun Disjoint (X.blowupComponent (K := K))) :=
+  fun _ _ hvw ↦ disjoint_iff.mpr <| eq_bot_iff.mpr fun _ ⟨hv, hw⟩ ↦
+    (hvw <| (irreducibleComponentOf_eq_iff.mpr hv).symm.trans
+      (irreducibleComponentOf_eq_iff.mpr hw)).elim
+
 /-- The cohomology of the structure sheaf of a component of the blowup is finite-dimensional: the
 component is a proper integral scheme of dimension at most one. -/
 instance (v : irreducibleComponents (X.singularLocus K).blowup) (n : ℕ) :
@@ -189,7 +208,9 @@ theorem blowupToBase_branchPointEquiv (x : ↥(((X ↘ Spec (.of K)).smoothLocus
 /-! ### Finiteness and connectedness -/
 
 omit [IsSepClosed K] in
-private theorem finite_irreducibleComponents_blowup :
+/-- The blowup of a prestable curve along its singular subscheme has finitely many irreducible
+components: it is finite over the curve, hence Noetherian. -/
+theorem finite_irreducibleComponents_blowup_singularLocus :
     (irreducibleComponents (X.singularLocus K).blowup).Finite := by
   have := X.isFinite_blowupToBase_singularLocus (atWorstNodal K X)
   have : CompactSpace (X.singularLocus K).blowup :=
@@ -248,7 +269,7 @@ private theorem reflTransGen_adj (v w : irreducibleComponents (X.singularLocus K
   -- the images of the components reachable from `v`, and of the others
   let A := ⋃ u ∈ {u | R u}, ν '' u
   let B := ⋃ u ∈ {u | ¬ R u}, ν '' u
-  have hfin := finite_irreducibleComponents_blowup (K := K) X
+  have hfin := finite_irreducibleComponents_blowup_singularLocus (K := K) X
   have hclosed (S : Set (irreducibleComponents (X.singularLocus K).blowup)) :
       IsClosed (⋃ u ∈ S, ν '' u) :=
     (hfin.preimage Subtype.val_injective.injOn).subset (by simp) |>.isClosed_biUnion
@@ -302,7 +323,7 @@ and the `i`-th marking is the component carrying the point over `p i`. It is con
 is. -/
 def dualGraph {ι : Type v} (p : ι → (X ↘ Spec (.of K)).smoothLocus) : DualGraph.{u} ι where
   Vertex := irreducibleComponents (X.singularLocus K).blowup
-  vertexFintype := (finite_irreducibleComponents_blowup X).fintype
+  vertexFintype := (finite_irreducibleComponents_blowup_singularLocus X).fintype
   vertexDecidableEq := Classical.decEq _
   vertexNonempty := nonempty_irreducibleComponents_blowup X
   Edge := ↥(((X ↘ Spec (.of K)).smoothLocus : Set X)ᶜ)
