@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Localization.Away.Basic
-public import TauCeti.NumberTheory.HeckeRing.GLn.Padic
+public import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Basic
 
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Commutativity
 import TauCeti.NumberTheory.Padics.Matrix
