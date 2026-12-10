@@ -47,11 +47,8 @@ square of quasi-isomorphisms between two monomorphisms induces a quasi-isomorphi
 cokernels (`HomologicalComplex.quasiIso_cokernel_map`), by the five lemma on the long exact
 homology sequences of the cokernel sequences.
 
-A quasi-isomorphism in degree zero between cochain complexes with vanishing differentials into
-degree zero is an isomorphism on the kernels of the differentials out of degree zero
-(`CochainComplex.isIso_kernel_map_d_zero_one_of_quasiIsoAt_zero`). A map of nonnegative cochain
-complexes that induces isomorphisms in degree-zero cohomology before and after an additive
-functor transports the property that the functor preserves the
+A map of nonnegative cochain complexes that induces isomorphisms in degree-zero cohomology
+before and after an additive functor transports the property that the functor preserves the
 kernel of the differential from degree zero to degree one
 (`CochainComplex.isIso_kernelComparison_d_zero_one_of_quasiIsoAt_zero`).
 
@@ -226,18 +223,6 @@ end HomologicalComplex
 
 namespace CochainComplex
 
-/-- A map of cochain complexes that is a quasi-isomorphism in degree zero, between complexes
-whose differentials into degree zero vanish, induces an isomorphism on the kernels of the
-differentials out of degree zero. -/
-lemma isIso_kernel_map_d_zero_one_of_quasiIsoAt_zero {C : Type*} [Category C] [Abelian C]
-    {K L : CochainComplex C ℤ} (f : K ⟶ L) [QuasiIsoAt f 0] (hK : K.d (-1) 0 = 0)
-    (hL : L.d (-1) 0 = 0) :
-    IsIso (kernel.map (K.d 0 1) (L.d 0 1) (f.f 0) (f.f 1) (f.comm 0 1).symm) := by
-  have := (quasiIsoAt_iff' f (-1) 0 1 (by simp) (by simp)).1 inferInstance
-  -- In degrees `-1, 0, 1` the short complexes have zero first differential.
-  exact ShortComplex.isIso_kernel_map_of_quasiIso_of_f_eq_zero
-    ((HomologicalComplex.shortComplexFunctor' C (.up ℤ) (-1) 0 1).map f) hK hL
-
 /-- A chain map inducing isomorphisms in degree-zero cohomology before and after applying an
 additive functor transports preservation of the kernel of the differential from degree zero to
 degree one between nonnegative cochain complexes. -/
@@ -254,10 +239,17 @@ lemma isIso_kernelComparison_d_zero_one_of_quasiIsoAt_zero {C D : Type*} [Catego
     rw [Functor.mapHomologicalComplex_obj_d, hK, F.map_zero]
   have hFL : (Fₗ.obj L).d (-1) 0 = 0 := by
     rw [Functor.mapHomologicalComplex_obj_d, hL, F.map_zero]
-  have := isIso_kernel_map_d_zero_one_of_quasiIsoAt_zero f hK hL
+  have := (quasiIsoAt_iff' f (-1) 0 1 (by simp) (by simp)).1 inferInstance
+  have := (quasiIsoAt_iff' (Fₗ.map f) (-1) 0 1 (by simp) (by simp)).1 inferInstance
+  -- In degrees `-1, 0, 1` the short complexes have zero first differential, so the
+  -- quasi-isomorphisms are isomorphisms on the kernels of the differentials out of degree zero.
+  have : IsIso (kernel.map (K.d 0 1) (L.d 0 1) (f.f 0) (f.f 1) (f.comm 0 1).symm) :=
+    ShortComplex.isIso_kernel_map_of_quasiIso_of_f_eq_zero
+      ((HomologicalComplex.shortComplexFunctor' C (.up ℤ) (-1) 0 1).map f) hK hL
   have : IsIso (kernel.map (F.map (K.d 0 1)) (F.map (L.d 0 1)) (F.map (f.f 0)) (F.map (f.f 1))
       (by rw [← F.map_comp, (f.comm 0 1).symm, F.map_comp])) :=
-    isIso_kernel_map_d_zero_one_of_quasiIsoAt_zero (Fₗ.map f) hFK hFL
+    ShortComplex.isIso_kernel_map_of_quasiIso_of_f_eq_zero
+      ((HomologicalComplex.shortComplexFunctor' D (.up ℤ) (-1) 0 1).map (Fₗ.map f)) hFK hFL
   exact isIso_kernelComparison_of_isIso_kernel_map F (K.d 0 1) (L.d 0 1) (f.f 0) (f.f 1)
     (f.comm 0 1).symm
 

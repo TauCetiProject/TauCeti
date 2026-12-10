@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.BaseChange
 public import TauCeti.AlgebraicGeometry.Cohomology.Cech.BaseChange
 public import TauCeti.AlgebraicGeometry.Cohomology.Cech.Flat
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Ordered.HomotopyEquiv
+import Mathlib.Algebra.Homology.Embedding.ExtendHomotopy
 
 /-!
 # A finite projective complex computing the cohomology of every base change
@@ -52,6 +53,9 @@ every base change.
 
 * `TauCeti.AlgebraicGeometry.orderedCechComplex`: the ordered Čech complex `Čₒ(U, M)` of
   `R`-modules, extended to `ℤ`.
+* `TauCeti.AlgebraicGeometry.orderedCechComplexToExtend`: the homotopy equivalence
+  (`TauCeti.AlgebraicGeometry.homotopyEquivalences_orderedCechComplexToExtend`) from `Čₒ(U, M)` to
+  the Čech complex `Č(U, M)` extended to `ℤ`.
 
 ## Main results
 
@@ -96,6 +100,26 @@ in negative degrees. -/
 abbrev orderedCechComplex [LinearOrder ι] : CochainComplex (ModuleCat.{u} R) ℤ :=
   ((strictMonoCechComplexFunctor U).obj ((sectionsBasePresheafFunctor R).obj M)).extend
     embeddingUpNat
+
+variable (R) in
+/-- The comparison from the ordered Čech complex `Čₒ(U, M)` to the Čech complex `Č(U, M)`, both
+extended from `ℕ` to `ℤ`: the extension of the inverse of
+`TauCeti.CategoryTheory.strictMonoCechComplexHomotopyEquiv`. -/
+def orderedCechComplexToExtend [LinearOrder ι] :
+    orderedCechComplex R U M ⟶
+      ((cechComplexFunctor U).obj ((sectionsBasePresheafFunctor R).obj M)).extend
+        embeddingUpNat :=
+  HomologicalComplex.extendMap
+    (strictMonoCechComplexHomotopyEquiv U ((sectionsBasePresheafFunctor R).obj M)).inv
+    embeddingUpNat
+
+variable (R) in
+/-- The comparison from the ordered to the full Čech complex is a homotopy equivalence. -/
+lemma homotopyEquivalences_orderedCechComplexToExtend [LinearOrder ι] :
+    HomologicalComplex.homotopyEquivalences (ModuleCat R) (.up ℤ)
+      (orderedCechComplexToExtend R U M) :=
+  (HomologicalComplex.homotopyEquivalences_extendMap_iff _ embeddingUpNat).2
+    ⟨(strictMonoCechComplexHomotopyEquiv U _).symm, rfl⟩
 
 /-- The ordered Čech complex of a sheaf whose stalks are flat over `R`, for a finite family of
 opens with affine nonempty finite intersections, consists of flat `R`-modules: its terms are direct

@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 public import TauCeti.AlgebraicGeometry.AdicThickeningSystem.GlobalSections
 import Mathlib.AlgebraicGeometry.Morphisms.Flat
 import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
+import TauCeti.AlgebraicGeometry.Scheme.JacobsonRadical
 import TauCeti.RingTheory.AdicCompletion.Noetherian
 
 /-!
@@ -148,17 +149,14 @@ private theorem restrict_completedBase_eq_zero (n : ℕ) (d : R̂)
 extended ideal of definition lies in every maximal ideal of the completed ring. -/
 private theorem exists_specializes_mem_support_completedBase [UniversallyClosed f]
     (x : ↥(pullback (C := Scheme) f j)) : ∃ y ∈ (K̂).support, x ⤳ y := by
-  obtain ⟨m, hm, hxm⟩ := (g x).asIdeal.exists_le_maximal (g x).isPrime.ne_top
-  obtain ⟨y, hxy, hy⟩ := (g).isClosedMap.specializingMap
-    ((PrimeSpectrum.le_iff_specializes _ (⟨m, hm.isPrime⟩ : PrimeSpectrum R̂)).mp hxm)
-  refine ⟨y, ?_, hxy⟩
   have := AdicCompletion.isAdicComplete_self J J.fg_of_isNoetherianRing
-  have hJ : Ĵ ≤ Ring.jacobson R̂ := IsAdicComplete.le_jacobson _
+  obtain ⟨y, hxy, hy⟩ :=
+    (g).isClosedMap.exists_specializes_le_asIdeal (IsAdicComplete.le_jacobson Ĵ) x
+  refine ⟨y, ?_, hxy⟩
   simp only [support_comap, ← SetLike.mem_coe, TopologicalSpace.Closeds.coe_preimage,
     coe_support_ofIdealTop, Spec_zeroLocus, ← Ideal.coe_comap,
     Ideal.comap_map_of_bijective _ (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso _).inv)]
-  exact (PrimeSpectrum.mem_zeroLocus _ _).mpr
-    (by rw [hy]; exact hJ.trans (Ring.jacobson_le_of_isMaximal m))
+  exact (PrimeSpectrum.mem_zeroLocus _ _).mpr hy
 
 /-- For a universally closed, scheme-theoretically dominant morphism locally of finite type over
 a Noetherian affine base, the completed base ring embeds into the limit of the rings of functions

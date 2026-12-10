@@ -67,7 +67,8 @@ All in the namespace `TauCeti.AlgebraicGeometry`:
 * `nonempty_linearEquiv_tensor_cohomology_pullback_of_iSup_eq_top`:
   flat base change for a finite cover with affine intersections.
 * `map_cechAugmentation₀_comp_cechComplexBaseChangeIso_hom_f_zero`: `cechComplexBaseChangeIso`
-  is compatible with the degree-zero augmentations, through pulling back global sections.
+  is compatible with the degree-zero augmentations, through pulling back global sections;
+  on elements, `cechComplexBaseChangeIso_hom_f_zero_oneTmul` sends `1 ⊗ ε(s)` to `ε(g^* s)`.
 * `isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison`: if extension of scalars
   preserves the kernel of the Čech differential from degree zero to degree one, then pulling back
   global sections identifies `R' ⊗_R Γ(X, M)` with `Γ(Y, g^* M)`.
@@ -218,6 +219,37 @@ theorem map_cechAugmentation₀_comp_cechComplexBaseChangeIso_hom_f_zero [Finite
   -- from `⊤` to the intersection of the `g⁻¹ U (a j)` agree.
   exact (A.naturality_assoc _ _).trans <| congrArg (A.app (op ⊤) ≫ ·) <|
     (Q.map_comp _ _).symm.trans (Q.congr_map (Subsingleton.elim _ _))
+
+/-- **The augmentation of a global section under base change.** `cechComplexBaseChangeIso`
+sends the reduction `1 ⊗ ε(s)` of the degree-zero Čech augmentation of a global section `s` of
+`M` for `U` to the augmentation of its pullback `g^* s` for `g⁻¹ U`. -/
+theorem cechComplexBaseChangeIso_hom_f_zero_oneTmul [Finite ι] (U : ι → X.Opens)
+    (M : X.Modules) [M.IsQuasicoherent]
+    (hU : ∀ s : Finset ι, s.Nonempty → IsAffineOpen (s.inf U)) (s : Γ(M, ⊤)) :
+    (cechComplexBaseChangeIso H U M hU).hom.f 0
+        (ModuleCat.ExtendScalars.oneTmul (algebraMap R R') _
+          (cechAugmentation₀ U isTerminalTop ((sectionsBasePresheafFunctor R).obj M) s)) =
+      cechAugmentation₀ (fun i ↦ g ⁻¹ᵁ U i) isTerminalTop
+        ((sectionsBasePresheafFunctor R').obj ((Scheme.Modules.pullback g).obj M))
+        (g.pullbackSectionsLE M ⊤ ⊤ g.preimage_top.ge s) := by
+  let P := (sectionsBasePresheafFunctor R).obj M
+  let A := sectionsPullbackExtend H.toCommSq M
+  let ε := cechAugmentation₀ (fun i ↦ g ⁻¹ᵁ U i) isTerminalTop
+    ((sectionsBasePresheafFunctor R').obj ((Scheme.Modules.pullback g).obj M))
+  -- `A` is adjoint to pulling back sections, so it sends `1 ⊗ s` to `g^* s`.
+  have hA : A.app (op ⊤) (ModuleCat.ExtendScalars.oneTmul (algebraMap R R') _ s) =
+      g.pullbackSectionsLE M ⊤ ⊤ g.preimage_top.ge s :=
+    (congrArg (fun x ↦ A.app (op ⊤) x)
+      (ModuleCat.ExtendScalars.oneTmul_apply _ (P.obj (op ⊤)) s)).trans <|
+      (ModuleCat.extendRestrictScalarsAdj_homEquiv_apply (A.app (op ⊤)) s).symm.trans <|
+        (extendRestrictScalarsAdj_homEquiv_sectionsPullbackExtend_app_hom_apply H.toCommSq M _
+          s).trans (Scheme.Hom.pullbackSectionsLE_top g M s).symm
+  -- Evaluate the compatibility of the augmentations with `cechComplexBaseChangeIso` at `1 ⊗ s`.
+  exact (congrArg (fun x ↦ (cechComplexBaseChangeIso H U M hU).hom.f 0 x)
+    (ModuleCat.ExtendScalars.map_oneTmul _ (cechAugmentation₀ U isTerminalTop P) s).symm).trans <|
+      (ConcreteCategory.congr_hom
+        (map_cechAugmentation₀_comp_cechComplexBaseChangeIso_hom_f_zero H U M hU) _).trans <|
+          (ConcreteCategory.comp_apply (A.app (op ⊤)) ε _).trans (congrArg (fun x ↦ ε x) hA)
 
 /-- If extension of scalars along `R → R'` preserves the kernel of the Čech differential of `M`
 from degree zero to degree one, then global sections commute with the base change: the component

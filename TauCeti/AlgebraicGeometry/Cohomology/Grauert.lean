@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.Grauert
 public import TauCeti.AlgebraicGeometry.Cohomology.Cech.FiniteProjective
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import Mathlib.Algebra.Homology.Embedding.ExtendHomotopy
+import TauCeti.Algebra.Homology.Embedding.Extend
 import TauCeti.Algebra.Homology.HomologicalComplex.QuasiIso
 import TauCeti.CategoryTheory.Limits.Shapes.Kernels
 
@@ -284,11 +285,8 @@ private lemma isIso_kernelComparison_cech_of_isLocallyConstant
   let P := (sectionsBasePresheafFunctor R).obj M
   let C := (cechComplexFunctor U).obj P
   let C' := C.extend embeddingUpNat
-  let E := strictMonoCechComplexHomotopyEquiv U P
-  let θ : orderedCechComplex R U M ⟶ C' := HomologicalComplex.extendMap E.inv embeddingUpNat
-  have hθ : HomologicalComplex.homotopyEquivalences (ModuleCat R) (.up ℤ) θ :=
-    (HomologicalComplex.homotopyEquivalences_extendMap_iff E.inv embeddingUpNat).2
-      ⟨E.symm, rfl⟩
+  let θ : orderedCechComplex R U M ⟶ C' := orderedCechComplexToExtend R U M
+  have hθ := homotopyEquivalences_orderedCechComplexToExtend R U M
   have : QuasiIso θ := homotopyEquivalences_le_quasiIso _ _ _ hθ
   have : QuasiIso ((F.mapHomologicalComplex (.up ℤ)).map θ) :=
     homotopyEquivalences_le_quasiIso _ _ _
@@ -296,10 +294,8 @@ private lemma isIso_kernelComparison_cech_of_isLocallyConstant
   have := CochainComplex.isIso_kernelComparison_d_zero_one_of_quasiIsoAt_zero F θ
   let e₀ := C.extendXIso embeddingUpNat (embeddingUpNat_f 0)
   let e₁ := C.extendXIso embeddingUpNat (embeddingUpNat_f 1)
-  have he : C'.d 0 1 ≫ e₁.hom = e₀.hom ≫ C.d 0 1 := by
-    have hd : C'.d 0 1 = e₀.hom ≫ C.d 0 1 ≫ e₁.inv :=
-      HomologicalComplex.extend_d_eq C _ (embeddingUpNat_f 0) (embeddingUpNat_f 1)
-    rw [hd, Category.assoc, Category.assoc, e₁.inv_hom_id, Category.comp_id]
+  have he : C'.d 0 1 ≫ e₁.hom = e₀.hom ≫ C.d 0 1 :=
+    C.extend_d_comp_extendXIso_hom embeddingUpNat (embeddingUpNat_f 0) (embeddingUpNat_f 1)
   have he' : F.map (C'.d 0 1) ≫ (F.mapIso e₁).hom = (F.mapIso e₀).hom ≫ F.map (C.d 0 1) := by
     simpa only [Functor.mapIso_hom, ← F.map_comp] using F.congr_map he
   have : IsIso (kernel.map _ _ _ _ he) := (kernel.mapIso _ _ e₀ e₁ he).isIso_hom
