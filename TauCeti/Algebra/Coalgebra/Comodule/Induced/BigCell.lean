@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
 public import TauCeti.Algebra.Coalgebra.Comodule.Fixed
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.GroupLike
+import TauCeti.Algebra.Coalgebra.Basic
 import TauCeti.Algebra.Coalgebra.Subcomodule.Corestrict
 
 /-!
@@ -138,12 +139,7 @@ theorem counit_smul_apply_eq_counit_smul_apply_of_mem_leftWeightSubcomodule {K :
     Coalgebra.counit (R := R) c • r (χ : D) = Coalgebra.counit (R := R) c • s (ψ : E) := by
   -- Both sides compute the restriction of `c` to `T`.
   have hg : g c = Coalgebra.counit (R := R) c • (ψ : E) := by
-    have h := congrArg (fun t ↦ TensorProduct.lid R E
-      ((Coalgebra.counit (R := R) (A := C)).rTensor E t)) hcψ
-    rw [← LinearMap.comp_apply (LinearMap.rTensor E _), LinearMap.rTensor_comp_lTensor,
-      ← LinearMap.lTensor_comp_rTensor, LinearMap.comp_apply, Coalgebra.rTensor_counit_comul,
-      LinearMap.lTensor_tmul, LinearMap.rTensor_tmul] at h
-    simpa using h
+    simpa using Coalgebra.apply_eq_counit_smul_of_lTensor_comul_eq_tmul hcψ
   rw [← map_smul, ← map_smul, ← apply_eq_counit_smul_of_mem_leftWeightSubcomodule hc, ← hg]
   exact DFunLike.congr_fun hrs c
 
@@ -204,8 +200,9 @@ theorem injective_counit_comp_subtype_fixedSubcomodule_leftWeightSubcomodule :
   rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
   intro n hn
   have hfix : (g : C →ₗ[k] E).lTensor C (Coalgebra.comul ((n : χ.leftWeightSubcomodule f) : C)) =
-      ((n : χ.leftWeightSubcomodule f) : C) ⊗ₜ[k] ((1 : GroupLike k E) : E) :=
-    (χ.leftWeightSubcomodule f).map_id_coact_coe_eq_tmul_one g
+      ((n : χ.leftWeightSubcomodule f) : C) ⊗ₜ[k] ((1 : GroupLike k E) : E) := by
+    rw [val_one]
+    exact (χ.leftWeightSubcomodule f).map_id_coact_coe_eq_tmul_one g
       (Comodule.mem_fixedSubcomodule.mp n.property)
   exact Subtype.ext (Subtype.ext
     (eq_zero_of_mem_leftWeightSubcomodule_of_counit_eq_zero hfg n.val.property hfix hn))

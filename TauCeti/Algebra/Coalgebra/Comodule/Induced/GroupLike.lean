@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Bialgebra.Hom
 public import TauCeti.Algebra.Coalgebra.Comodule.Induced.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Inverse
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
+import TauCeti.Algebra.Coalgebra.Basic
 
 /-!
 # Induction of a character
@@ -109,12 +110,8 @@ theorem apply_eq_counit_smul_of_mem_leftWeightSubcomodule {χ : GroupLike R D} {
     {c : C} (hc : c ∈ χ.leftWeightSubcomodule f) :
     f c = Coalgebra.counit (R := R) c • (χ : D) := by
   -- Apply `id ⊗ ε` to the weight equation `(f ⊗ id) (Δ c) = χ ⊗ c`.
-  have h := congrArg (fun t ↦ TensorProduct.rid R D
-    ((Coalgebra.counit (R := R) (A := C)).lTensor D t)) (mem_leftWeightSubcomodule.mp hc)
-  rw [← LinearMap.comp_apply (LinearMap.lTensor D _), LinearMap.lTensor_comp_rTensor,
-    ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply, Coalgebra.lTensor_counit_comul,
-    LinearMap.rTensor_tmul, LinearMap.lTensor_tmul] at h
-  simpa using h
+  simpa using Coalgebra.apply_eq_counit_smul_of_rTensor_comul_eq_tmul
+    (mem_leftWeightSubcomodule.mp hc)
 
 end Coalgebra
 

@@ -58,8 +58,8 @@ proportional.
 
 ## Main declarations
 
-* `GroupLike.finrank_fixedSubcomodule_leftWeightSubcomodule_of_ne_bot`: the `U`-fixed vectors of
-  a nonzero induced module form a line.
+* `GroupLike.finrank_fixedSubcomodule_leftWeightSubcomodule_eq_one_of_ne_bot`: the `U`-fixed
+  vectors of a nonzero induced module form a line.
 * `GroupLike.mem_of_le_leftWeightSubcomodule_of_ne_bot`: every nonzero subrepresentation of the
   induced module contains every `U`-fixed vector.
 * `GroupLike.eq_bot_or_eq_bot_of_le_leftWeightSubcomodule_of_disjoint`: the induced module is
@@ -100,7 +100,7 @@ include hE hfg
 schemes over a field mapping to `G = Spec C` through `f` and `g`, with `U` unipotent and
 `B × U → G` dominant: `(f ⊗ g) ∘ Δ` is injective. If the module `Ind_B^G χ` induced from a
 character `χ` of `B` is nonzero, its `U`-fixed vectors form a line. -/
-theorem finrank_fixedSubcomodule_leftWeightSubcomodule_of_ne_bot
+theorem finrank_fixedSubcomodule_leftWeightSubcomodule_eq_one_of_ne_bot
     (hχ : χ.leftWeightSubcomodule f ≠ ⊥) :
     letI : Comodule k E (χ.leftWeightSubcomodule f) := Comodule.Corestrict g
     Module.finrank k (Comodule.fixedSubcomodule k E (χ.leftWeightSubcomodule f)) = 1 := by
@@ -128,12 +128,11 @@ theorem mem_of_le_leftWeightSubcomodule_of_ne_bot {v : C} (hv : v ∈ χ.leftWei
   -- A nonzero `U`-fixed vector `w` of `W` does not vanish at the identity, and `v` is a multiple
   -- of it.
   obtain ⟨w, hwW, hw, hwg⟩ := hE.exists_mem_ne_zero_lTensor_coact_eq_tmul_one g hW₀
-  have hwg' : (g : C →ₗ[k] E).lTensor C (Coalgebra.comul w) =
-      w ⊗ₜ[k] ((1 : GroupLike k E) : E) := hwg
+  -- Both are vectors of weight the trivial character `1` of `U`.
+  rw [← val_one (R := k)] at hvg hwg
   have hε : Coalgebra.counit (R := k) w ≠ 0 := fun h ↦
-    hw (eq_zero_of_mem_leftWeightSubcomodule_of_counit_eq_zero hfg (hW hwW) hwg' h)
-  have h := counit_smul_eq_counit_smul_of_mem_leftWeightSubcomodule (ψ := 1) hfg hv hvg
-    (hW hwW) hwg'
+    hw (eq_zero_of_mem_leftWeightSubcomodule_of_counit_eq_zero hfg (hW hwW) hwg h)
+  have h := counit_smul_eq_counit_smul_of_mem_leftWeightSubcomodule hfg hv hvg (hW hwW) hwg
   have hvw : v = (Coalgebra.counit (R := k) w)⁻¹ • Coalgebra.counit (R := k) v • w := by
     rw [← h, smul_smul, inv_mul_cancel₀ hε, one_smul]
   rw [hvw]

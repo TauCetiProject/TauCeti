@@ -160,7 +160,7 @@ subgroup of `GLₙ` of the matrices that are block lower triangular for a monoto
 the indices, and `χ` a character of `P⁻`. The vectors of the induced module `Ind_{P⁻}^{GLₙ} χ`
 fixed by the group `U⁺` of upper unitriangular matrices have dimension at most one. They have
 dimension one when the induced module is nonzero, by
-`GroupLike.finrank_fixedSubcomodule_leftWeightSubcomodule_of_ne_bot`. -/
+`GroupLike.finrank_fixedSubcomodule_leftWeightSubcomodule_eq_one_of_ne_bot`. -/
 theorem finrank_fixedSubcomodule_leftWeightSubcomodule_weightParabolic_le_one :
     letI : Comodule k (UpperUnitriangular.coordinateHopfAlgebra k (Fin n))
         (χ.leftWeightSubcomodule (weightParabolicCoordinateMap k w).hom.toCoalgHom) :=
