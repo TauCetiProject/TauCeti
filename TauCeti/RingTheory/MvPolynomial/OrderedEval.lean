@@ -277,9 +277,8 @@ theorem orderedProdEval_rename_of_pairwise_commute {m' : ℕ} {x : Fin m' → B}
     (hx : Pairwise fun i j => Commute (x i) (x j)) (σ : Fin m → Fin m')
     (p : MvPolynomial (Fin m) R) :
     orderedProdEval x (rename σ p) = orderedProdEval (x ∘ σ) p := by
-  have hc : ∀ i j, Commute (x i) (x j) := by
-    intro i j
-    exact if h : i = j then h ▸ Commute.refl _ else hx h
+  have hc : ∀ i j, Commute (x i) (x j) := fun i j =>
+    hx.range_pairwise.forall₂ (Set.mem_range_self i) (Set.mem_range_self j)
   rw [orderedProdEval_eq_aevalOfCommute x hc,
     orderedProdEval_eq_aevalOfCommute (x ∘ σ) (fun i j => hc _ _)]
   have he : (aevalOfCommute (R := R) x hc).comp (rename σ) =
@@ -294,9 +293,8 @@ algebra. -/
 theorem orderedProdEval_op_of_pairwise_commute {x : Fin m → B}
     (hx : Pairwise fun i j => Commute (x i) (x j)) (p : MvPolynomial (Fin m) R) :
     orderedProdEval (fun i => MulOpposite.op (x i)) p = MulOpposite.op (orderedProdEval x p) := by
-  have hc : ∀ i j, Commute (x i) (x j) := by
-    intro i j
-    exact if h : i = j then h ▸ Commute.refl _ else hx h
+  have hc : ∀ i j, Commute (x i) (x j) := fun i j =>
+    hx.range_pairwise.forall₂ (Set.mem_range_self i) (Set.mem_range_self j)
   let f := aevalOfCommute (R := R) x hc
   have hf (a b) : Commute (f a) (f b) := by
     exact (Commute.all a b).map f
@@ -307,6 +305,6 @@ theorem orderedProdEval_op_of_pairwise_commute {x : Fin m → B}
     simp [f, AlgHom.toOpposite_apply]
   rw [orderedProdEval_eq_aevalOfCommute _ (fun i j => (hc i j).op), he,
     AlgHom.toOpposite_apply, orderedProdEval_eq_aevalOfCommute x hc]
-  rfl
+  simp only [f, Function.comp_apply]
 
 end TauCeti
