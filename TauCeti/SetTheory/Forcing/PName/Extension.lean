@@ -40,9 +40,9 @@ by the Rasiowa–Sikorski lemma). Over a countable family of names, a condition 
 formula exactly when the formula holds in the extension by every filter through the condition
 that meets its truth tests (`TauCeti.Forcing.PName.forces_iff_forall_realize_toExtension`).
 
-For a ground model, `N` is the family of names coded in the ground, and a filter generic over the
-ground meets the truth tests of a formula once these are shown to be coded in the ground; that is
-the definability of the forcing relation.
+For a ground model, `N` is the family of names coded in the ground, and a filter generic over a
+ground in which the truth tests of a formula are coded meets them; the tests are coded in the
+ground by the definability of the forcing relation.
 
 ## Main declarations
 
@@ -312,8 +312,8 @@ variable {α : Type*} {n : ℕ}
 
 variable (N) in
 /-- The truth tests of a bounded formula `φ` of set theory whose free variables are assigned the
-names `v`: sets of conditions such that the truth lemma for `φ` holds at any filter `G` meeting
-them, for every assignment of names of `N` to the bound variables.
+names `v`: sets of conditions such that, when `N` is subname-closed, the truth lemma for `φ` holds
+at any filter `G` meeting them, for every assignment of names of `N` to the bound variables.
 
 * An atomic formula has the atomic tests of `N`.
 * An implication `φ → ψ` has the tests of `φ` and of `ψ`, and the conditions deciding `φ`.
