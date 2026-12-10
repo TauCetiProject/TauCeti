@@ -82,10 +82,12 @@ noncomputable instance instDistribMulActionFinite :
     DistribMulAction (adelicUnitaryGroup E s) (ι → 𝔸ᶠ[E]) :=
   DistribMulAction.compHom _ ((MonoidHom.snd _ _).comp (adelicUnitaryGroup E s).subtype)
 
+@[simp]
 theorem smul_infinite_def (g : adelicUnitaryGroup E s) (x : ι → InfiniteAdeleRing E) :
     g • x = (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 • x :=
   (rfl)
 
+@[simp]
 theorem smul_finite_def (g : adelicUnitaryGroup E s) (x : ι → 𝔸ᶠ[E]) :
     g • x = (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 • x :=
   (rfl)
@@ -109,9 +111,16 @@ end adelicUnitaryGroup
 theorem adelicHeisenbergDatum_smul_smul (t : E) (ht : t ∈ skewAdjoint E)
     (g : adelicUnitaryGroup E s) (x y : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :
     adelicHeisenbergDatum ι t ht s (g • x) (g • y) = adelicHeisenbergDatum ι t ht s x y := by
-  simp only [adelicHeisenbergDatum_apply, adelicUnitaryGroup.smul_def, Units.smul_def,
-    Matrix.smul_eq_mulVec, mem_unitaryGroupOf_iff_forall_dotProduct.mp g.property.1,
-    star_mulVec_dotProduct_mulVec_of_mem_unitaryGroup
-      (mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 g.property.2)]
+  -- The two factors are the infinite and finite data of `t`, invariant under `g_∞` and `g_f`.
+  have hinf := infiniteHeisenbergDatum_smul_smul_of_mem (algebraMap E (InfiniteAdeleRing E) t)
+    (by rw [Algebra.algebraMap_eq_smul_one]; exact (IsSelfAdjoint.one _).smul_mem_skewAdjoint ht)
+    g.property.1 x.1 y.1
+  have hfin := finiteHeisenbergDatum_smul_smul_of_mem (algebraMap E 𝔸ᶠ[E] t)
+    (by rw [Algebra.algebraMap_eq_smul_one]; exact (IsSelfAdjoint.one _).smul_mem_skewAdjoint ht)
+    g.property.2 x.2 y.2
+  rw [infiniteHeisenbergDatum_apply, infiniteHeisenbergDatum_apply] at hinf
+  rw [finiteHeisenbergDatum_apply, finiteHeisenbergDatum_apply] at hfin
+  rw [adelicHeisenbergDatum_apply, adelicHeisenbergDatum_apply, adelicUnitaryGroup.smul_def,
+    adelicUnitaryGroup.smul_def, hinf, hfin]
 
 end TauCeti
