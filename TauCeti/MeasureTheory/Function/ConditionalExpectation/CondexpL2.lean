@@ -10,15 +10,16 @@ public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 /-!
 # Orthogonality of conditionally centred Hilbert-valued functions
 
-A square-integrable function whose conditional expectation given `m` vanishes is orthogonal in
-`L²(μ; H)` to every square-integrable `m`-measurable function. This is the self-adjointness of
-Mathlib's `MeasureTheory.condExpL2` projection, transported to `MeasureTheory.condExp` by
-`MeasureTheory.MemLp.condExpL2_ae_eq_condExp`. The Pythagorean identity in `L²` follows.
+An integrable, square-integrable function whose conditional expectation given `m` vanishes is
+orthogonal in `L²(μ; H)` to every square-integrable `m`-measurable function. This is the
+self-adjointness of Mathlib's `MeasureTheory.condExpL2` projection, transported to
+`MeasureTheory.condExp` by `MeasureTheory.MemLp.condExpL2_ae_eq_condExp`. The Pythagorean
+identity in `L²` follows.
 
 ## Main results
 
-* `MeasureTheory.integral_inner_eq_zero_of_condExp_eq_zero`: orthogonality of a function with
-  vanishing conditional expectation to the conditioning-measurable functions.
+* `MeasureTheory.integral_inner_eq_zero_of_condExp_eq_zero`: orthogonality of an integrable
+  function with vanishing conditional expectation to the conditioning-measurable functions.
 * `MeasureTheory.eLpNorm_add_sq_eq_of_condExp_eq_zero`: the corresponding Pythagorean identity in
   `L²`.
 -/

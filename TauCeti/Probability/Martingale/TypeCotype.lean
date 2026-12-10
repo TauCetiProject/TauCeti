@@ -45,8 +45,8 @@ We prove the elementary facts about these notions:
   constant below `1`, as the constant martingales show;
 * a Hilbert space has martingale type `2` and cotype `2` with outer exponent `2` and
   constant `1`, by the orthogonality of martingale differences
-  (`MeasureTheory.Martingale.eLpNorm_sq_eq_add_sum`). By the previous item, `1` is the best
-  constant in both.
+  (`MeasureTheory.Martingale.eLpNorm_sq_eq_add_sum`). By the previous item, in a nontrivial
+  Hilbert space `1` is the best constant in both.
 
 ## Main definitions
 
