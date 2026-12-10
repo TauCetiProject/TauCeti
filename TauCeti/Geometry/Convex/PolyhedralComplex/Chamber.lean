@@ -14,10 +14,8 @@ import TauCeti.Geometry.Convex.PolyhedralComplex.Subcomplex
 /-!
 # Chambers of ambient polyhedral complexes
 
-If a rational-normal polyhedron is a union of cells of a finite polyhedral
-complex, cells of its own dimension already cover it. An ambient complex thus
-has a full-dimensional cell through every point. Off the walls there is a
-unique such cell whose interior contains the point.
+An ambient finite polyhedral complex has a full-dimensional cell through every
+point. Off the walls there is a unique such cell whose interior contains the point.
 
 The chamber argument adapts `Mei/Geometry/Convex/PolyhedralComplex/Chamber.lean`
 in [yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei),
@@ -33,26 +31,6 @@ namespace TauCeti.FinitePolyhedralComplex
 
 variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
   {i : N →+ V} {h : Toric.IsIntegralLattice i} (C : FinitePolyhedralComplex h)
-
-/-- If a rational-normal polyhedron is a union of cells of a complex, the cells
-with its full affine span already cover it. -/
-theorem exists_mem_cells_subset_affineSpan_eq_of_cover {P : Set V}
-    (hP : IsRationalNormalPolyhedron h P)
-    (hcover : ∀ x ∈ P, ∃ Q ∈ C.cells, x ∈ Q ∧ Q ⊆ P) {x : V} (hx : x ∈ P) :
-    ∃ Q ∈ C.cells, Q ⊆ P ∧ x ∈ Q ∧ affineSpan ℝ Q = affineSpan ℝ P := by
-  let F := C.generatedSubcomplex {Q | Q ⊆ P}
-  have hs : F.support = P := by
-    rw [support_generatedSubcomplex]
-    ext y
-    simp only [mem_iUnion, mem_ofPred_eq]
-    exact ⟨fun ⟨_, _, hQ, hyQ⟩ => hQ hyQ,
-      fun hy => by
-        obtain ⟨Q, hQC, hyQ, hQP⟩ := hcover y hy
-        exact ⟨Q, hQC, hQP, hyQ⟩⟩
-  have href := (F.isSubdivision_ofPolyhedron hP).mpr hs
-  obtain ⟨Q, hQ, hQP, hxQ, hspan⟩ :=
-    href.exists_mem_cells_subset_affineSpan_eq (self_mem_cells_ofPolyhedron hP ⟨x, hx⟩) hx
-  exact ⟨Q, (mem_cells_generatedSubcomplex.mp hQ).1, hQP, hxQ, hspan⟩
 
 /-- A point of a cell's interior cannot belong to another cell of positive
 codimension. -/
