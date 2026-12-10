@@ -75,22 +75,23 @@ theorem chevalleyAntiInvolution_mkAlgHom_ι (x : PresentedLieAlgebra R) :
         (_root_.UniversalEnvelopingAlgebra.mkAlgHom K _ (TensorAlgebra.ι K x)) =
       -_root_.UniversalEnvelopingAlgebra.mkAlgHom K _
         (TensorAlgebra.ι K (chevalleyInvolution R x)) := by
+  -- The canonical Lie map is definitionally `mkAlgHom` composed with `TensorAlgebra.ι`.
   exact chevalleyAntiInvolution_ι R x
 
 /-- The anti-involution fixes every Cartan element, including central directions. -/
 theorem chevalleyAntiInvolution_cartanElement (h : H) :
     chevalleyAntiInvolution R (η (cartanElement R h)) = η (cartanElement R h) := by
-  rw [chevalleyAntiInvolution_ι, chevalleyInvolution_cartanElement, map_neg, neg_neg]
+  simp
 
 /-- The anti-involution exchanges raising and lowering generators. -/
 theorem chevalleyAntiInvolution_positiveGenerator (i : I) :
     chevalleyAntiInvolution R (η (positiveGenerator R i)) = η (negativeGenerator R i) := by
-  rw [chevalleyAntiInvolution_ι, chevalleyInvolution_positiveGenerator, map_neg, neg_neg]
+  simp
 
 /-- The anti-involution exchanges lowering and raising generators. -/
 theorem chevalleyAntiInvolution_negativeGenerator (i : I) :
     chevalleyAntiInvolution R (η (negativeGenerator R i)) = η (positiveGenerator R i) := by
-  rw [chevalleyAntiInvolution_ι, chevalleyInvolution_negativeGenerator, map_neg, neg_neg]
+  simp
 
 /-- The anti-involution fixes scalars. -/
 @[simp]
@@ -110,6 +111,12 @@ theorem chevalleyAntiInvolution_mul (u v : U) :
       chevalleyAntiInvolution R v * chevalleyAntiInvolution R u := by
   simp [chevalleyAntiInvolution_apply]
 
+/-- The anti-involution commutes with powers of a single element. -/
+@[simp]
+theorem chevalleyAntiInvolution_pow (u : U) (n : ℕ) :
+    chevalleyAntiInvolution R (u ^ n) = chevalleyAntiInvolution R u ^ n := by
+  simp [chevalleyAntiInvolution_apply]
+
 /-- Applying the Chevalley anti-involution twice is the identity. -/
 @[simp]
 theorem chevalleyAntiInvolution_chevalleyAntiInvolution (u : U) :
@@ -120,6 +127,15 @@ theorem chevalleyAntiInvolution_chevalleyAntiInvolution (u : U) :
   | algebraMap c => simp
   | add u v hu hv => simp only [map_add, hu, hv]
   | mul u v hu hv => simp only [chevalleyAntiInvolution_mul, hu, hv]
+
+/-- The Chevalley anti-involution is involutive. -/
+theorem chevalleyAntiInvolution_involutive : Function.Involutive (chevalleyAntiInvolution R) :=
+  chevalleyAntiInvolution_chevalleyAntiInvolution R
+
+/-- The algebra anti-automorphism is the opposite of the linear anti-involution. -/
+@[simp]
+theorem chevalleyAntiEquiv_apply (u : U) :
+    chevalleyAntiEquiv R u = MulOpposite.op (chevalleyAntiInvolution R u) := (rfl)
 
 /-- The inverse algebra anti-automorphism has the same underlying linear map. -/
 @[simp]
@@ -143,8 +159,11 @@ theorem eq_chevalleyAntiEquiv {f : U →ₐ[K] Uᵐᵒᵖ}
   all_goals
     intro x
     simp only [LieHom.comp_apply, AlgHom.coe_toLieHom, AlgEquiv.toAlgHom_apply]
-  · rw [hH, chevalleyAntiEquiv_ι, chevalleyInvolution_cartanElement, map_neg, neg_neg]
-  · rw [hE, chevalleyAntiEquiv_ι, chevalleyInvolution_positiveGenerator, map_neg, neg_neg]
-  · rw [hF, chevalleyAntiEquiv_ι, chevalleyInvolution_negativeGenerator, map_neg, neg_neg]
+  · rw [hH]
+    simp
+  · rw [hE]
+    simp
+  · rw [hF]
+    simp
 
 end TauCeti.KacMoody
