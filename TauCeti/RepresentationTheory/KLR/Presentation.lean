@@ -774,6 +774,24 @@ theorem adjoin_range_e_union_range_y_union_range_psi :
     Algebra.adjoin_image_eq_range _ (FreeAlgebra.adjoin_range_ι k _)]
   exact (AlgHom.range_eq_top _).mpr mkAlgHom_surjective
 
+/-- A diagonal element whose weights are invariant under permuting the colour sequence is
+central, since it commutes with every sequence idempotent, dot and crossing. -/
+theorem isMulCentral_diagonal (g : (Fin n → I) → k)
+    (hg : ∀ (i : Fin n → I) (σ : Equiv.Perm (Fin n)), g (i ∘ σ) = g i) :
+    IsMulCentral (diagonal (P := P) g) := by
+  rw [← Set.mem_center_iff, Semigroup.mem_center_iff]
+  intro a
+  have ha : a ∈ Algebra.adjoin k (Set.range (e (P := P) (n := n)) ∪ Set.range y ∪
+      Set.range psi) := by
+    rw [adjoin_range_e_union_range_y_union_range_psi]
+    exact Algebra.mem_top
+  refine (Algebra.commute_of_mem_adjoin_of_forall_mem_commute ha ?_).symm.eq
+  rintro _ ((⟨i, rfl⟩ | ⟨r, rfl⟩) | ⟨r, rfl⟩)
+  · exact commute_diagonal_e g i
+  · exact commute_diagonal_y g r
+  · rw [commute_iff_eq, diagonal_mul_psi]
+    simp only [hg]
+
 end QuiverHeckeAlgebra
 
 end TauCeti.KLR
