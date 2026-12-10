@@ -124,7 +124,9 @@ theorem norm_coeff_le_one_of_eq_translatedTheta_pow_mul (h : L.IsNormalizedPoint
   simp only [Polynomial.eval_map, Polynomial.eval₂_hom, ← map_mul, ← map_add, NNReal.coe_one]
   refine ⟨hF (hpos i) (htor i) (hθ i), ?_⟩
   have h2 := hF (hpos i) (by simpa using neg_mem (htor i)) (hθneg i)
-  rwa [show x (-v i) = x (v i) from L.translatedX_neg h.two_mul_mem _] at h2
+  -- `x` is even, so the sample at `-vᵢ` uses the same node `x(vᵢ)`.
+  have hx : x (-v i) = x (v i) := L.translatedX_neg h.two_mul_mem (v i)
+  rwa [hx] at h2
 
 /-- **Expansion in monomial sections over a subring.** Let `f` be continuous with
 `f = θ ^ m (P₀(x) + y P₁(x))` off `t + Λ`, where every term `x ^ i` of `P₀` and `y x ^ i` of `P₁`
