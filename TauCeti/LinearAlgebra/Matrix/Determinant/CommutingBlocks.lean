@@ -57,12 +57,13 @@ be invertible. -/
 theorem det_fromBlocks_of_mul_comm {A B C D : Matrix n n R} (hAC : A * C = C * A) :
     (fromBlocks A B C D).det = (A * D - C * B).det := by
   -- Over `R[X]`, the characteristic matrix of `-A` commutes with `C` and has a monic determinant.
-  have hcomm : charmatrix (-A) * C.map Polynomial.C = C.map Polynomial.C * charmatrix (-A) := by
+  have hcomm : Commute (charmatrix (-A)) (C.map Polynomial.C) := by
+    rw [charmatrix]
     refine (scalar_commute _ (fun _ ↦ Commute.all _ _) _).sub_left ?_
     simp only [Commute, SemiconjBy, RingHom.mapMatrix_apply, ← Matrix.map_mul, Matrix.neg_mul,
       Matrix.mul_neg, hAC]
-  have hpoly := (charpoly_monic (-A)).isRegular.left
-    (det_mul_det_fromBlocks_of_mul_comm (B := B.map Polynomial.C) (D := D.map Polynomial.C) hcomm)
+  have hpoly := (charpoly_monic (-A)).isRegular.left (det_mul_det_fromBlocks_of_mul_comm
+    (B := B.map Polynomial.C) (D := D.map Polynomial.C) hcomm.eq)
   -- Evaluate at `X = 0`.
   have hA : (charmatrix (-A)).map (Polynomial.evalRingHom 0) = A := by
     ext i j

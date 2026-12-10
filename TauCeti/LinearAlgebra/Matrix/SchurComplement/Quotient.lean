@@ -29,11 +29,10 @@ formula `Matrix.inv_fromBlocks₁₁_eq`.
 
 ## Main statements
 
+* `Matrix.schurCompl_def`: `schurCompl M = M₂₂ - M₂₁ * M₁₁⁻¹ * M₁₂`.
 * `Matrix.schurCompl_fromBlocks`: `schurCompl (fromBlocks A B C D) = D - C * A⁻¹ * B`.
 * `Matrix.det_eq_det_toBlocks₁₁_mul_det_schurCompl`: if `det M₁₁` is a unit, then
   `det M = det M₁₁ * det (schurCompl M)`.
-* `Matrix.isUnit_det_schurCompl`: if `det M₁₁` and `det M` are units, so is
-  `det (schurCompl M)`.
 * `Matrix.schurCompl_schurCompl`: the quotient formula `(M / K) / (E / K) = M / E`.
 
 ## References
@@ -57,6 +56,11 @@ is the trailing block `M₂₂`. -/
 noncomputable def schurCompl (M : Matrix (m ⊕ n) (m ⊕ n) R) : Matrix n n R :=
   M.toBlocks₂₂ - M.toBlocks₂₁ * M.toBlocks₁₁⁻¹ * M.toBlocks₁₂
 
+/-- The Schur complement of `M` is `M₂₂ - M₂₁ M₁₁⁻¹ M₁₂`. -/
+theorem schurCompl_def (M : Matrix (m ⊕ n) (m ⊕ n) R) :
+    schurCompl M = M.toBlocks₂₂ - M.toBlocks₂₁ * M.toBlocks₁₁⁻¹ * M.toBlocks₁₂ := by
+  rw [schurCompl]
+
 /-- The Schur complement of the block matrix `[[A, B], [C, D]]` is `D - C A⁻¹ B`. -/
 @[simp]
 theorem schurCompl_fromBlocks (A : Matrix m m R) (B : Matrix m n R) (C : Matrix n m R)
@@ -72,13 +76,6 @@ theorem det_eq_det_toBlocks₁₁_mul_det_schurCompl {M : Matrix (m ⊕ n) (m �
   let := M.toBlocks₁₁.invertibleOfIsUnitDet h
   conv_lhs => rw [← fromBlocks_toBlocks M]
   rw [det_fromBlocks₁₁, schurCompl, invOf_eq_nonsing_inv]
-
-/-- If `det M₁₁` and `det M` are units, then so is the determinant of the Schur complement
-`schurCompl M`. -/
-theorem isUnit_det_schurCompl {M : Matrix (m ⊕ n) (m ⊕ n) R} (h₁₁ : IsUnit M.toBlocks₁₁.det)
-    (h : IsUnit M.det) : IsUnit (schurCompl M).det := by
-  rw [det_eq_det_toBlocks₁₁_mul_det_schurCompl h₁₁] at h
-  exact isUnit_of_mul_isUnit_right h
 
 end Defs
 
