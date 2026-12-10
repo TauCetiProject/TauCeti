@@ -109,14 +109,10 @@ theorem two_mul_log_mul_localPrimeSum_ite_le_eq_sum_primeWeight {A p : ℕ} (hp 
     (f : ℕ → ℝ) :
     (2 * Real.log p) * localPrimeSum d p (fun n ↦ if n ≤ A then f n else 0) =
       ∑ e ∈ Finset.Icc 1 (Nat.log p A), primeWeight d 1 (p ^ e) * f (p ^ e) := by
-  rw [localPrimeSum_eq_sum_Icc_log hp (N := A) (fun _ _ hA ↦ ite_eq_right hA.not_ge),
-    Finset.mul_sum]
+  rw [two_mul_log_mul_localPrimeSum_eq_sum_Icc hp (N := A) (fun _ _ hA ↦ ite_eq_right hA.not_ge)]
   refine Finset.sum_congr rfl fun e he ↦ ?_
-  obtain ⟨he₁, he₂⟩ := Finset.mem_Icc.mp he
   have hA : A ≠ 0 := by rintro rfl; simp at he
-  rw [ite_eq_left (Nat.pow_le_of_le_log hA he₂), primeWeight_one,
-    vonMangoldt_apply_pow (Nat.ne_of_gt he₁), vonMangoldt_apply_prime hp]
-  ring
+  rw [ite_eq_left (Nat.pow_le_of_le_log hA (Finset.mem_Icc.mp he).2), primeWeight_one]
 
 /-- The product `ψ χ_K` of a Dirichlet character `ψ` modulo `q` and the quadratic character
 `χ_K = (· / d)`, a Dirichlet character modulo `q d`. The second factor is Mathlib's quadratic
