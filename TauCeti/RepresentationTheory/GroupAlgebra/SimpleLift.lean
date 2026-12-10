@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.RepresentationTheory.BaseChange
+public import TauCeti.RepresentationTheory.BaseChange.FractionRing
 import Mathlib.RepresentationTheory.Maschke
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Nakayama
@@ -26,30 +27,24 @@ import TauCeti.RingTheory.Ideal.Operations
 # Simple modules of order prime to `p` lift to simple lattices
 
 Let `O` be a complete discrete valuation ring, with residue field `k` of
-characteristic `p` and fraction field `K`, and let `H` be a finite group of order prime to `p`.
-Every simple `k[H]`-module `T`, finite over `k`, is the reduction of a representation of `H` on a
-free `O`-module of finite rank whose generic fibre is simple over `K[H]`.
+characteristic `p` and fraction field `K`, and let `H` be a group of order
+prime to `p`. Every simple `k[H]`-module is the reduction of a
+representation of `H` on a free `O`-module of finite rank whose generic
+fibre is a simple `K[H]`-module.
 
-The proof lifts `T` as a projective module. By Maschke's theorem `k[H]` is semisimple, so `T` is a
-projective `k[H]`-module, and the lifting theory of projective modules along `O[H] → k[H]`
-(`TauCeti.exists_projective_reduction_residue_of_projective`) provides a finitely generated
-projective `O[H]`-module `X` with `X ⧸ ϖ X ≃ T`. As an `O`-module, `X` is a submodule of a
-finite free module over the principal ideal domain `O`, hence free of finite rank, and its reduction
-`k ⊗_O X` is `T`.
-
-The generic fibre `K ⊗_O X` is simple by a lattice argument which uses neither projectivity nor
-the order of `H`: for an `H`-stable subspace `N` of `K ⊗_O X`, the `O`-lattice `L` of the
-`x ∈ X` with `1 ⊗ x ∈ N` is `H`-stable and saturated (`ϖ x ∈ L` forces `x ∈ L`). Its
-image in the simple module `X ⧸ ϖ X ≃ T` is `0` or everything. In the first case `L = ϖ L`, so
-`L = 0` by Nakayama's lemma and then `N = 0`, since every vector of `K ⊗_O X` has a nonzero
-multiple in `1 ⊗ X`. In the second case `L + ϖ X = X`, so `L = X` by Nakayama's lemma, and then
-`N` contains `1 ⊗ X`, which spans `K ⊗_O X`.
+This is the characteristic-zero lifting step for simple modules over groups
+of order prime to `p`. Together with the descent of simple modules to a
+`p'`-quotient, it produces the lattices whose reduction classes compute the
+decomposition map on Grothendieck groups. The generic-fibre criterion used
+here is recorded separately in
+`TauCeti.RepresentationTheory.BaseChange.FractionRing`.
 
 ## Main results
 
-* `exists_representation_and_baseChange_isSimpleModule_and_nonempty_linearEquiv_baseChange`:
-  a simple `k[H]`-module, for `H` of order prime to `p`, is the reduction of a representation of
-  `H` on a free `O`-module of finite rank with simple generic fibre.
+* `TauCeti.exists_representation_and_baseChange_isSimpleModule_and_nonempty_linearEquiv_baseChange`:
+  a simple `k[H]`-module, for `H` of order prime to `p`, is the reduction of
+  a representation of `H` on a free `O`-module of finite rank with simple
+  generic fibre.
 
 ## References
 
@@ -64,97 +59,6 @@ public section
 open scoped MonoidAlgebra
 
 universe u
-
-section GenericFibre
-
-variable {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O] {H : Type u}
-  [Monoid H] {W : Type u} [AddCommGroup W] [Module O W]
-
-/-- A torsion-free module embeds in its generic fibre: `x ↦ 1 ⊗ x` is injective. -/
-private theorem mk_fractionRing_injective [Module.IsTorsionFree O W] :
-    Function.Injective (TensorProduct.mk O (FractionRing O) W 1) :=
-  (injective_iff_map_eq_zero _).mpr fun x hx ↦ by
-    obtain ⟨s, hs⟩ := (IsLocalizedModule.eq_zero_iff (nonZeroDivisors O)
-      (f := TensorProduct.mk O (FractionRing O) W 1)).mp hx
-    rw [Submonoid.smul_def] at hs
-    exact (smul_eq_zero.mp hs).resolve_left (nonZeroDivisors.coe_ne_zero s)
-
-/-- Every vector of the generic fibre `K ⊗_O W` has a nonzero multiple in `1 ⊗ W`, so a subspace
-of `K ⊗_O W` meeting `1 ⊗ W` only in `0` is zero. -/
-private theorem eq_bot_of_comap_mk_eq_bot
-    {N : Submodule (FractionRing O) (TensorProduct O (FractionRing O) W)}
-    (hN : (N.restrictScalars O).comap (TensorProduct.mk O (FractionRing O) W 1) = ⊥) :
-    N = ⊥ := by
-  refine (Submodule.eq_bot_iff _).mpr fun v hv ↦ ?_
-  obtain ⟨⟨x, s⟩, hxs⟩ :=
-    IsLocalizedModule.surj (nonZeroDivisors O) (TensorProduct.mk O (FractionRing O) W 1) v
-  rw [Submonoid.smul_def, ← algebraMap_smul (FractionRing O)] at hxs
-  have hx : x ∈ (N.restrictScalars O).comap (TensorProduct.mk O (FractionRing O) W 1) := by
-    change _ ∈ N
-    rw [← hxs]
-    exact N.smul_mem _ hv
-  rw [hN, Submodule.mem_bot] at hx
-  rw [hx, map_zero] at hxs
-  exact (smul_eq_zero.mp hxs).resolve_left
-    (IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors s.property)
-
-/-- **A lattice with simple reduction has a simple generic fibre.** Let `ρ` be a representation of
-`H` on a nonzero finitely generated torsion-free module `W` over a discrete valuation ring `O`
-with uniformizer `ϖ`, such that every `H`-stable submodule of `W` reduces to `0` or to all of
-`W ⧸ ϖ W`. Then the base change of `ρ` to the fraction field of `O` is irreducible. -/
-private theorem isIrreducible_baseChange_fractionRing [Module.Finite O W]
-    [Module.IsTorsionFree O W] [Nontrivial W] (ρ : Representation O H W) {ϖ : O}
-    (hϖ : Irreducible ϖ)
-    (h : ∀ L : Submodule O W, (∀ g, ∀ x ∈ L, ρ g x ∈ L) →
-      L ≤ Ideal.span {ϖ} • ⊤ ∨ L ⊔ Ideal.span {ϖ} • ⊤ = ⊤) :
-    (Representation.baseChange (FractionRing O) ρ).IsIrreducible := by
-  have hJ : Ideal.span {ϖ} ≤ Ring.jacobson O := by
-    rw [IsLocalRing.ringJacobson_eq_maximalIdeal, hϖ.maximalIdeal_eq]
-  have hK {r : O} (hr : r ≠ 0) : algebraMap O (FractionRing O) r ≠ 0 :=
-    IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero hr)
-  obtain ⟨x₀, hx₀⟩ := exists_ne (0 : W)
-  have : Nontrivial (Subrepresentation (Representation.baseChange (FractionRing O) ρ)) := by
-    -- `1 ⊗ x₀` is a nonzero vector, as `W` is torsion-free.
-    refine ⟨⊥, ⊤, fun h0 ↦ hx₀ (mk_fractionRing_injective (O := O) ?_)⟩
-    have hmem : (1 : FractionRing O) ⊗ₜ[O] x₀ ∈
-        (⊤ : Subrepresentation (Representation.baseChange (FractionRing O) ρ)) :=
-      Submodule.mem_top (R := FractionRing O)
-    rw [← h0] at hmem
-    rw [map_zero]
-    exact (Submodule.mem_bot _).mp hmem
-  refine ⟨fun N ↦ ?_⟩
-  -- The lattice of the `x` with `1 ⊗ x ∈ N`: it is `H`-stable and saturated.
-  let L : Submodule O W :=
-    (N.toSubmodule.restrictScalars O).comap (TensorProduct.mk O (FractionRing O) W 1)
-  have hL : ∀ g, ∀ x ∈ L, ρ g x ∈ L := fun g x hx ↦ by
-    change (1 : FractionRing O) ⊗ₜ[O] ρ g x ∈ N.toSubmodule
-    simpa using N.apply_mem_toSubmodule g (v := (1 : FractionRing O) ⊗ₜ[O] x) hx
-  have hsat (y : W) (hy : ϖ • y ∈ L) : y ∈ L := by
-    have h1 : algebraMap O (FractionRing O) ϖ • ((1 : FractionRing O) ⊗ₜ[O] y) ∈
-        N.toSubmodule := by
-      rw [algebraMap_smul, ← TensorProduct.tmul_smul]
-      exact hy
-    have := N.toSubmodule.smul_mem (algebraMap O (FractionRing O) ϖ)⁻¹ h1
-    rwa [inv_smul_smul₀ (hK hϖ.ne_zero)] at this
-  rcases h L hL with hle | htop
-  · -- `L = ϖ L`, so `L = 0` by Nakayama, and then `N = 0`.
-    have hL0 : L = ⊥ := Submodule.eq_bot_of_le_smul_of_le_jacobson _ L
-      (IsNoetherian.noetherian L) (fun x hx ↦ by
-        obtain ⟨y, rfl⟩ := Submodule.mem_span_singleton_smul_top_iff.mp (hle hx)
-        exact Submodule.smul_mem_smul (Ideal.mem_span_singleton_self ϖ) (hsat y hx)) hJ
-    exact Or.inl (Subrepresentation.toSubmodule_injective (eq_bot_of_comap_mk_eq_bot hL0))
-  · -- `L + ϖ W = W`, so `L = W` by Nakayama, and `1 ⊗ W` spans the generic fibre.
-    have hWL : (⊤ : Submodule O W) ≤ L :=
-      Submodule.le_of_le_smul_of_le_jacobson Module.Finite.fg_top hJ htop.ge
-    refine Or.inr (Subrepresentation.toSubmodule_injective
-      (Submodule.eq_top_iff'.mpr fun v ↦ ?_))
-    induction v using TensorProduct.inductionOn with
-    | tmul a x =>
-      rw [← mul_one a, ← smul_eq_mul, ← TensorProduct.smul_tmul']
-      exact N.toSubmodule.smul_mem a (hWL Submodule.mem_top)
-    | add v w hv hw => exact N.toSubmodule.add_mem hv hw
-
-end GenericFibre
 
 section Reduction
 
@@ -253,36 +157,52 @@ private noncomputable def baseChangeEquivOfReduction (hϖ : ϖ ∈ IsLocalRing.m
 
 end Reduction
 
+namespace TauCeti
+
+/-- A simple module over any ring is finite over that ring: it is spanned by
+any single nonzero vector. -/
+theorem moduleFinite_of_isSimpleModule {R : Type u} [Ring R] {M : Type u} [AddCommGroup M]
+    [Module R M] [IsSimpleModule R M] : Module.Finite R M := by
+  have : Nontrivial M := IsSimpleModule.nontrivial R M
+  obtain ⟨x, hx⟩ := exists_ne (0 : M)
+  have hspan : Submodule.span R {x} = ⊤ := by
+    rcases IsSimpleOrder.eq_bot_or_eq_top (Submodule.span R {x}) with h | h
+    · exfalso
+      apply hx
+      have hmem : x ∈ Submodule.span R {x} := Submodule.mem_span_singleton_self x
+      rw [h] at hmem
+      exact (Submodule.mem_bot R).mp hmem
+    · exact h
+  rw [Module.finite_def, ← hspan]
+  exact Submodule.fg_span_singleton x
+
 /-- **A simple module of order prime to `p` lifts to a simple lattice.** Let `O` be a complete
 discrete valuation ring, with residue field `k` of characteristic `p` and
-fraction field `K`, and let `H` be a finite group of order prime to `p`. Every simple
-`k[H]`-module `T`, finite over `k`, is the reduction of a representation `ρ` of `H` on a free
+fraction field `K`, and let `H` be a group of order prime to `p`. Every simple
+`k[H]`-module `T` is the reduction of a representation `ρ` of `H` on a free
 `O`-module `W` of finite rank, whose generic fibre `K ⊗_O W` is a simple `K[H]`-module: the
-reduction `k ⊗_O W` is linearly equivalent to `T` over `k[H]`.
-
-The lattice is a projective lift of `T`, which is projective by Maschke's theorem; that its generic
-fibre is simple only uses that its reduction is simple. -/
+reduction `k ⊗_O W` is linearly equivalent to `T` over `k[H]`. -/
 theorem exists_representation_and_baseChange_isSimpleModule_and_nonempty_linearEquiv_baseChange
     {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
     [IsAdicComplete (IsLocalRing.maximalIdeal O) O]
     {p : ℕ} [CharP (IsLocalRing.ResidueField O) p]
-    {H : Type u} [Group H] [Finite H] (hpH : ¬ p ∣ Nat.card H)
+    {H : Type u} [Group H] (hpH : ¬ p ∣ Nat.card H)
     (T : Type u) [AddCommGroup T] [Module (IsLocalRing.ResidueField O) T]
     [Module (IsLocalRing.ResidueField O)[H] T]
     [IsScalarTower (IsLocalRing.ResidueField O) (IsLocalRing.ResidueField O)[H] T]
-    [IsSimpleModule (IsLocalRing.ResidueField O)[H] T]
-    [Module.Finite (IsLocalRing.ResidueField O) T] :
+    [IsSimpleModule (IsLocalRing.ResidueField O)[H] T] :
     ∃ (W : Type u) (_ : AddCommGroup W) (_ : Module O W) (ρ : Representation O H W),
       Module.Free O W ∧ Module.Finite O W ∧
       IsSimpleModule (FractionRing O)[H]
         (Representation.baseChange (FractionRing O) ρ).asModule ∧
       Nonempty ((Representation.baseChange (IsLocalRing.ResidueField O) ρ).asModule
         ≃ₗ[(IsLocalRing.ResidueField O)[H]] T) := by
+  have : Finite H :=
+    Nat.finite_of_card_ne_zero (fun h ↦ hpH (by rw [h]; exact dvd_zero p))
   -- By Maschke's theorem, `T` is a projective `k[H]`-module, so it lifts to `O[H]`.
   have : NeZero (Nat.card H : IsLocalRing.ResidueField O) :=
     ⟨fun h ↦ hpH ((CharP.cast_eq_zero_iff _ p _).mp h)⟩
-  have : Module.Finite (IsLocalRing.ResidueField O)[H] T :=
-    .of_restrictScalars_finite (IsLocalRing.ResidueField O) _ T
+  have : Module.Finite (IsLocalRing.ResidueField O)[H] T := moduleFinite_of_isSimpleModule
   have := Module.projective_of_isSemisimpleRing (IsLocalRing.ResidueField O)[H] T
   obtain ⟨n, X, hXf, -, f, hf, hfker⟩ :=
     TauCeti.exists_projective_reduction_residue_of_projective (O := O) (G := H) (Y := T)
@@ -302,3 +222,5 @@ theorem exists_representation_and_baseChange_isSimpleModule_and_nonempty_linearE
   · exact (TauCeti.Representation.asModuleLinearEquivOfEquiv (baseChangeEquivOfReduction hf hfker'
       ((IsLocalRing.mem_maximalIdeal ϖ).mpr hϖ.not_isUnit))).trans
       (TauCeti.Representation.ofModule'AsModuleEquiv T)
+
+end TauCeti
