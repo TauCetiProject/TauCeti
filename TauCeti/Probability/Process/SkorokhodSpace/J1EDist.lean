@@ -41,6 +41,8 @@ values.
 
 * `TauCeti.Cadlag.stoppedEDist`: the truncated uniform distance `d(x, y, λ, u)` between `x` and
   the time change of `y` by `λ`, both stopped at `u`.
+* `TauCeti.Cadlag.stoppedEDist_le_of_forall_le`: a bound on `stoppedEDist` from a uniform bound
+  before the stopping time, when the time-changed path does not move near it.
 * `TauCeti.Cadlag.j1EDist`: the Ethier–Kurtz J1 distance.
 * `TauCeti.Cadlag.j1EDist_self`, `TauCeti.Cadlag.j1EDist_comm`,
   `TauCeti.Cadlag.j1EDist_triangle`, `TauCeti.Cadlag.j1EDist_le_one`: `j1EDist` is a
@@ -118,6 +120,25 @@ change and the stopping time. -/
 @[simp] theorem stoppedEDist_const_const (a b : E) (l : ℝ≥0 ≃o ℝ≥0) (u : ℝ≥0) :
     stoppedEDist (const a) (const b) l u = min 1 (edist a b) := by
   simp [stoppedEDist]
+
+/-- If `y` is constant between `u` and `λ u`, then `stoppedEDist x y λ u` is at most any bound on
+the distances `edist (x s) (y (λ s))` at the times `s ≤ u`: stopping both paths at `u` then only
+compares `x` with the time change of `y` before `u`. -/
+theorem stoppedEDist_le_of_forall_le {c : ℝ≥0∞} (hy : ∀ r ∈ uIcc u (l u), y r = y u)
+    (h : ∀ s ≤ u, edist (x s) (y (l s)) ≤ c) : stoppedEDist x y l u ≤ c :=
+  stoppedEDist_le_iff.2 fun t ↦ by
+    have hyl : y (min (l t) u) = y (l (min t u)) := by
+      rcases le_total t u with htu | hut
+      · rw [min_eq_left htu]
+        rcases le_total (l t) u with hlt | hlt
+        · rw [min_eq_left hlt]
+        · rw [min_eq_right hlt, hy (l t) (mem_uIcc.2 (.inl ⟨hlt, l.monotone htu⟩))]
+      · rw [min_eq_right hut, hy (l u) right_mem_uIcc]
+        rcases le_total (l t) u with hlt | hlt
+        · rw [min_eq_left hlt, hy (l t) (mem_uIcc.2 (.inr ⟨l.monotone hut, hlt⟩))]
+        · rw [min_eq_right hlt]
+    rw [hyl]
+    exact (min_le_right _ _).trans (h _ (min_le_right _ _))
 
 /-- A càdlàg path stopped at a real time, `u ↦ x(t ∧ u)`, is right-continuous in `u`. -/
 private theorem isRightContinuous_apply_min_toNNReal (x : Cadlag E) (t : ℝ≥0) :
