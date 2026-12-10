@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.AlgebraicTopology.LocalCoefficient.Contractible
 public import TauCeti.Topology.OpenPartialHomeomorph.Ball
 import Mathlib.Analysis.Convex.PathConnected
+import TauCeti.Topology.Homotopy.Path
 
 /-!
 # Local coefficient systems are constant on chart balls
@@ -22,7 +23,9 @@ with a constant system on an open neighbourhood of the closure of the preimage o
 subset of the target of a chart (`TauCeti.LocalCoefficientSystem.exists_iso_constant_of_isCompact`),
 and every neighbourhood of a point `x` contains an open neighbourhood of `x`, in which every point
 is joined to `x`, on which `L` is identified with a constant system
-(`TauCeti.LocalCoefficientSystem.exists_iso_constant_of_mem`).
+(`TauCeti.LocalCoefficientSystem.exists_iso_constant_of_mem`). An identification of `L` on a set
+`U` with a constant system is invariant under transport along paths in `U`
+(`TauCeti.LocalCoefficientSystem.map_comp_iso_hom_app`).
 
 ## References
 
@@ -42,6 +45,30 @@ namespace TauCeti.LocalCoefficientSystem
 variable {R : Type u} [Ring R] {M : Type v} [TopologicalSpace M]
   (L : LocalCoefficientSystem.{u, v, w} R (TopCat.of M)) {E : Type v} [NormedAddCommGroup E]
   [NormedSpace ℝ E]
+
+variable {L} in
+/-- An identification of `L` on `U` with a constant system is invariant under transport along
+paths in `U`. -/
+lemma map_comp_iso_hom_app {U : Set M} {N : ModuleCat.{w} R}
+    (e : (pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ :
+        C(TopCat.of U, TopCat.of M))).obj L ≅
+      (pullback (R := R) (⟨Subtype.val, continuous_subtypeVal⟩ :
+        C(TopCat.of U, TopCat.of M))).obj ((constantFunctor (TopCat.of M)).obj N))
+    {x y : U} (γ : Path x.val y.val) (hγ : ∀ t, γ t ∈ U) :
+    L.map (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk (X := TopCat.of M) x.val ⟶
+        FundamentalGroupoid.mk y.val) ≫ e.hom.app (FundamentalGroupoid.mk y) =
+      e.hom.app (FundamentalGroupoid.mk x) := by
+  have hγ' : (FundamentalGroupoid.map (⟨Subtype.val, continuous_subtypeVal⟩ :
+        C(TopCat.of U, TopCat.of M))).map
+        (Path.Homotopic.Quotient.mk (γ.codRestrict hγ) :
+          FundamentalGroupoid.mk (X := TopCat.of U) x ⟶ FundamentalGroupoid.mk y) =
+      (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk (X := TopCat.of M) x.val ⟶
+        FundamentalGroupoid.mk y.val) :=
+    congrArg Path.Homotopic.Quotient.mk (Path.map_codRestrict γ hγ)
+  have h := e.hom.naturality (Path.Homotopic.Quotient.mk (γ.codRestrict hγ) :
+    FundamentalGroupoid.mk (X := TopCat.of U) x ⟶ FundamentalGroupoid.mk y)
+  rw [← hγ']
+  exact h.trans (Category.comp_id _)
 
 /-- Over the part of a chart lying over a set star-convex about `φ x`, straight lines to `x`
 identify `L` with the constant system at its fibre over `x`. -/

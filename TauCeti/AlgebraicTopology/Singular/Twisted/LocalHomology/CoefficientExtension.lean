@@ -145,34 +145,7 @@ private lemma localHomologyRestriction_comp_extendOfIso {U : Set M} (hU : IsOpen
   exact ((reassoc_of% h₁) _).trans
     (congrArg (_ ≫ ·) (((reassoc_of% h₂') _).trans (congrArg (_ ≫ ·) h₃')))
 
-/-- An identification of `L` on `U` with a constant system is invariant under transport along
-paths in `U`. -/
-private lemma map_comp_iso_hom_app {U : Set M} {N : ModuleCat.{u} ℤ}
-    (e : (pullback (R := ℤ) (⟨Subtype.val, continuous_subtypeVal⟩ :
-        C(TopCat.of U, TopCat.of M))).obj L ≅
-      (pullback (R := ℤ) (⟨Subtype.val, continuous_subtypeVal⟩ :
-        C(TopCat.of U, TopCat.of M))).obj ((constantFunctor (TopCat.of M)).obj N))
-    {x y : U} (γ : Path x.val y.val) (hγ : ∀ t, γ t ∈ U) :
-    L.map (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk (X := TopCat.of M) x.val ⟶
-        FundamentalGroupoid.mk y.val) ≫ e.hom.app (FundamentalGroupoid.mk y) =
-      e.hom.app (FundamentalGroupoid.mk x) := by
-  have hγ' : (FundamentalGroupoid.map (⟨Subtype.val, continuous_subtypeVal⟩ :
-        C(TopCat.of U, TopCat.of M))).map
-        (Path.Homotopic.Quotient.mk (γ.codRestrict hγ) :
-          FundamentalGroupoid.mk (X := TopCat.of U) x ⟶ FundamentalGroupoid.mk y) =
-      (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk (X := TopCat.of M) x.val ⟶
-        FundamentalGroupoid.mk y.val) :=
-    congrArg Path.Homotopic.Quotient.mk (Path.map_codRestrict γ hγ)
-  have h := e.hom.naturality (Path.Homotopic.Quotient.mk (γ.codRestrict hγ) :
-    FundamentalGroupoid.mk (X := TopCat.of U) x ⟶ FundamentalGroupoid.mk y)
-  rw [← hγ']
-  exact h.trans (Category.comp_id _)
-
 variable [T2Space M]
-
-private lemma closure_singleton_subset {U : Set M} {x : M} (hx : x ∈ U) : closure {x} ⊆ U := by
-  rw [closure_singleton]
-  exact singleton_subset_iff.2 hx
 
 omit [T2Space M] in
 /-- Composing an identification of `L` with the constant system on `N'` with a constant isomorphism
@@ -231,9 +204,9 @@ private lemma extendOfIso_eq_of_subset {U W : Set M} (hU : IsOpen U) (hW : IsOpe
       (pullback (R := ℤ) (⟨Subtype.val, continuous_subtypeVal⟩ :
         C(TopCat.of W, TopCat.of M))).obj ((constantFunctor (TopCat.of M)).obj N'))
     (k : ℕ) (ℓ : L.obj (FundamentalGroupoid.mk x)) :
-    extendOfIso L hU e (closure_singleton_subset (hWU hxW)) k
+    extendOfIso L hU e (closure_singleton.subset.trans (singleton_subset_iff.2 (hWU hxW))) k
         (e.hom.app (FundamentalGroupoid.mk ⟨x, hWU hxW⟩) ℓ) =
-      extendOfIso L hW e' (closure_singleton_subset hxW) k
+      extendOfIso L hW e' (closure_singleton.subset.trans (singleton_subset_iff.2 hxW)) k
         (e'.hom.app (FundamentalGroupoid.mk ⟨x, hxW⟩) ℓ) := by
   -- The two identifications differ by the constant isomorphism `c : N' ≅ N` read off at `x`.
   let c : N' ≅ N := (e'.app (FundamentalGroupoid.mk ⟨x, hxW⟩)).symm ≪≫
@@ -260,15 +233,18 @@ private lemma extendOfIso_eq_of_subset {U W : Set M} (hU : IsOpen U) (hW : IsOpe
       (Iso.hom_inv_id_assoc (e'.app (FundamentalGroupoid.mk ⟨x, hxW⟩))
         (e.hom.app (FundamentalGroupoid.mk ⟨x, hWU hxW⟩))) ℓ).symm
   have hA2 := TopPair.twistedHomologyComplIsoOfRestrictIso_eq_of_subset hU hW hWU
-    (closure_singleton_subset hxW) e _ he k
-  have key (v : N) : extendOfIso L hU e (closure_singleton_subset (hWU hxW)) k v =
+    (closure_singleton.subset.trans (singleton_subset_iff.2 hxW)) e _ he k
+  have key (v : N) : extendOfIso L hU e
+        (closure_singleton.subset.trans (singleton_subset_iff.2 (hWU hxW))) k v =
       extendOfIso L hW (e' ≪≫ (pullback (R := ℤ) (⟨Subtype.val, continuous_subtypeVal⟩ :
         C(TopCat.of W, TopCat.of M))).mapIso ((constantFunctor (TopCat.of M)).mapIso c))
-        (closure_singleton_subset hxW) k v := by
+        (closure_singleton.subset.trans (singleton_subset_iff.2 hxW)) k v := by
     simp only [extendOfIso]
     rw [hA2]
-  exact (congrArg (extendOfIso L hU e (closure_singleton_subset (hWU hxW)) k) hu).trans
-    ((key _).trans (extendOfIso_trans_constant hW e' c (closure_singleton_subset hxW) k _))
+  exact (congrArg (extendOfIso L hU e
+    (closure_singleton.subset.trans (singleton_subset_iff.2 (hWU hxW))) k) hu).trans
+    ((key _).trans (extendOfIso_trans_constant hW e' c
+      (closure_singleton.subset.trans (singleton_subset_iff.2 hxW)) k _))
 
 section Chart
 
@@ -309,8 +285,10 @@ def twistedLocalHomologyCoefficientExtension (k : ℕ) (x : M) :
         localHomology (A := ModuleCat.{u} ℤ) (ModuleCat.of ℤ (ULift.{u} ℤ)) ({x} : Set M) k →+
       L.twistedLocalHomology {x} k :=
   let t := Classical.choice (nonempty_localTrivialization L E x)
-  ((TopPair.twistedHomologyComplIsoOfRestrictIso t.isOpen (closure_singleton_subset t.mem) t.iso
-      k).inv.hom.toAddMonoidHom.comp (TopPair.twistedHomologyConstantIso
+  ((TopPair.twistedHomologyComplIsoOfRestrictIso t.isOpen
+      (closure_singleton.subset.trans (singleton_subset_iff.2 t.mem)) t.iso
+        k).inv.hom.toAddMonoidHom.comp
+      (TopPair.twistedHomologyConstantIso
         (TopPair.ofSubset (({x} : Set M)ᶜ : Set (TopCat.of M))) t.N k).inv.hom.toAddMonoidHom).comp
     ((localHomologyCoefficientExtension t.N ({x} : Set M) k).comp
       (TensorProduct.map (t.iso.hom.app (FundamentalGroupoid.mk ⟨x, t.mem⟩)).hom
@@ -332,7 +310,7 @@ theorem twistedLocalHomologyCoefficientExtension_tmul {U : Set M} (hU : IsOpen U
     (c : localHomology (A := ModuleCat.{u} ℤ) (ModuleCat.of ℤ (ULift.{u} ℤ)) ({x} : Set M) k) :
     L.twistedLocalHomologyCoefficientExtension E k x (ℓ ⊗ₜ c) =
       (TopPair.twistedHomologyComplIsoOfRestrictIso hU
-          (by rw [closure_singleton]; exact singleton_subset_iff.2 hx) e k).inv.hom
+          (closure_singleton.subset.trans (singleton_subset_iff.2 hx)) e k).inv.hom
         ((TopPair.twistedHomologyConstantIso
             (TopPair.ofSubset (({x} : Set M)ᶜ : Set (TopCat.of M))) N k).inv.hom
           ((TopPair.singularHomologyCoefficientMap
@@ -347,7 +325,7 @@ theorem twistedLocalHomologyCoefficientExtension_tmul {U : Set M} (hU : IsOpen U
   -- By definition, the coefficient extension at `ℓ ⊗ c` is the constant coefficient extension of
   -- `t.iso ℓ ⊗ c` followed by the two isomorphisms, for the chosen trivialization `t`.
   exact congrArg (fun v ↦ (TopPair.twistedHomologyComplIsoOfRestrictIso t.isOpen
-      (closure_singleton_subset t.mem) t.iso k).inv.hom
+      (closure_singleton.subset.trans (singleton_subset_iff.2 t.mem)) t.iso k).inv.hom
     ((TopPair.twistedHomologyConstantIso (TopPair.ofSubset (({x} : Set M)ᶜ : Set (TopCat.of M)))
       t.N k).inv.hom v)) (localHomologyCoefficientExtension_tmul t.N ({x} : Set M) k _ c)
 
@@ -362,7 +340,7 @@ private lemma twistedLocalHomologyCoefficientExtension_tmul_eq_extendOfIso {U : 
     {x : M} (hx : x ∈ U) (k : ℕ) (ℓ : L.obj (FundamentalGroupoid.mk x))
     (c : localHomology (A := ModuleCat.{u} ℤ) (ModuleCat.of ℤ (ULift.{u} ℤ)) ({x} : Set M) k) :
     L.twistedLocalHomologyCoefficientExtension E k x (ℓ ⊗ₜ c) =
-      (extendOfIso L hU e (closure_singleton_subset hx) k
+      (extendOfIso L hU e (closure_singleton.subset.trans (singleton_subset_iff.2 hx)) k
         (e.hom.app (FundamentalGroupoid.mk ⟨x, hx⟩) ℓ)).hom c :=
   L.twistedLocalHomologyCoefficientExtension_tmul hU e hx k ℓ c
 
@@ -441,10 +419,10 @@ private lemma twistedLocalHomologyTransport_coefficientExtension_mk
   have key (a : N) : L.twistedLocalHomologyTransport E k
         (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk (X := TopCat.of M) x ⟶
           FundamentalGroupoid.mk y)
-        ((extendOfIso L hU e (closure_singleton_subset hxU) k a).hom
+        ((extendOfIso L hU e (closure_singleton.subset.trans (singleton_subset_iff.2 hxU)) k a).hom
           (localHomologyRestriction (ModuleCat.of ℤ (ULift.{u} ℤ)) (singleton_subset_iff.2 hxS) k
             c')) =
-      (extendOfIso L hU e (closure_singleton_subset hyU) k a).hom
+      (extendOfIso L hU e (closure_singleton.subset.trans (singleton_subset_iff.2 hyU)) k a).hom
         (localHomologyTransport (A := ModuleCat.{u} ℤ) (ModuleCat.of ℤ (ULift.{u} ℤ)) M E k
           (Path.Homotopic.Quotient.mk γ : FundamentalGroupoid.mk x ⟶ FundamentalGroupoid.mk y)
           (localHomologyRestriction (ModuleCat.of ℤ (ULift.{u} ℤ)) (singleton_subset_iff.2 hxS) k
@@ -460,8 +438,8 @@ private lemma twistedLocalHomologyTransport_coefficientExtension_mk
       hKc hKφ γ hγ k, ← hrx]
   rw [twistedLocalHomologyCoefficientExtension_tmul_eq_extendOfIso L hU e hxU,
     twistedLocalHomologyCoefficientExtension_tmul_eq_extendOfIso L hU e hyU]
-  exact (key _).trans (congrArg (fun a ↦ (extendOfIso L hU e (closure_singleton_subset hyU) k
-    a).hom _) he.symm)
+  exact (key _).trans (congrArg (fun a ↦ (extendOfIso L hU e
+    (closure_singleton.subset.trans (singleton_subset_iff.2 hyU)) k a).hom _) he.symm)
 
 /-- **The coefficient extension is compatible with transport.** Transport of twisted local
 homology along a path class `f` from `x` to `y` carries the coefficient extension of `ℓ ⊗ c` to
@@ -534,8 +512,9 @@ theorem bijective_twistedLocalHomologyCoefficientExtension {d : ℕ} (hd : finra
   -- of `t ⊗ id`, the constant coefficient extension and two isomorphisms.
   unfold twistedLocalHomologyCoefficientExtension
   simp only [AddMonoidHom.coe_comp]
-  refine (((TopPair.twistedHomologyComplIsoOfRestrictIso t.isOpen (closure_singleton_subset t.mem)
-      t.iso d).symm.toLinearEquiv.bijective).comp
+  refine (((TopPair.twistedHomologyComplIsoOfRestrictIso t.isOpen
+      (closure_singleton.subset.trans (singleton_subset_iff.2 t.mem)) t.iso
+        d).symm.toLinearEquiv.bijective).comp
       ((TopPair.twistedHomologyConstantIso (TopPair.ofSubset (({x} : Set M)ᶜ : Set (TopCat.of M)))
         t.N d).symm.toLinearEquiv.bijective)).comp
     ((bijective_localHomologyCoefficientExtension t.N hd x).comp ?_)
