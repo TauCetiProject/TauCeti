@@ -7,7 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.MeasureTheory.Group.Integral
-import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Group.Integral
 
 /-!
@@ -20,12 +20,10 @@ measurable, their matrix coefficient is their inner product times the normalized
 inverse formal degree for a unit vector and a discrete-series kernel; the normalization
 `∫ e x * e x⁻¹ = e 1` it needs follows from the fixedness of a nonzero `v`.
 
-A weight fixing a nonzero vector under an integrated family of linear isometries is integrable
-when the orbit is a.e. strongly measurable (`TauCeti.integrable_kernel_of_integral_smul_eq_self`).
-
 The averaging argument adapts `New.IsBoundedMeasurable.integral_inner_translate` and the squared
 integral adapts `New.IsBesselFunction.lintegral_enorm_sq_integral_inner_translate`, both from the
-`SchurBound.lean` files of lsernau/grh-lean (commit `72fead1`).
+`SchurBound.lean` files of lsernau/grh-lean (commit `72fead1`). The Lean code is adapted from the
+open Tau Ceti pull request #48760 by sqrt-of-2.
 -/
 
 public section
@@ -33,32 +31,19 @@ public section
 open MeasureTheory Filter
 open scoped ComplexConjugate ENNReal InnerProductSpace
 
-namespace TauCeti
-
-/-- A weight fixing a nonzero vector under the integrated field of linear isometries is
-integrable if the vector's orbit is almost everywhere strongly measurable. -/
-theorem integrable_kernel_of_integral_smul_eq_self {S 𝕜 V : Type*} [RCLike 𝕜]
-    [MeasurableSpace S] [NormedAddCommGroup V] [NormedSpace ℝ V] [InnerProductSpace 𝕜 V]
-    (A : S → V →ₗᵢ[𝕜] V) {ν : Measure S} {k : S → 𝕜} {v : V} (hv₀ : v ≠ 0)
-    (hA : AEStronglyMeasurable (fun x ↦ A x v) ν) (hv : ∫ x, k x • A x v ∂ν = v) :
-    Integrable k ν := by
-  have hiv := Integrable.of_integral_ne_zero (hv.trans_ne hv₀)
-  have hnorm : (‖v‖ : 𝕜) ^ 2 ≠ 0 := by exact_mod_cast pow_ne_zero 2 (norm_ne_zero_iff.mpr hv₀)
-  have hk := (hA.inner hiv.aestronglyMeasurable).const_mul (((‖v‖ : 𝕜) ^ 2)⁻¹)
-  have hme : AEStronglyMeasurable k ν := hk.congr (.of_forall fun x ↦ by
-    simp [inner_smul_right, inner_self_eq_norm_sq_to_K, mul_left_comm, hnorm])
-  refine (integrable_norm_iff hme).mp ((integrable_mul_const_iff
-    (isUnit_iff_ne_zero.mpr (norm_ne_zero_iff.mpr hv₀)) (fun x ↦ ‖k x‖)).mp ?_)
-  simpa only [norm_smul, LinearIsometry.norm_map] using hiv.norm
-
-end TauCeti
-
 namespace MonoidHom
 
 variable {G 𝕜 H : Type*} [RCLike 𝕜] [Group G] [MeasurableSpace G] [MeasurableMul₂ G]
   [MeasurableInv G] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [NormedSpace ℝ H]
   {μ : Measure G} [SFinite μ] [μ.IsMulLeftInvariant] [μ.IsInvInvariant]
   (ρ : G →* H ≃ₗᵢ[𝕜] H) {e : G → 𝕜}
+
+omit [MeasurableMul₂ G] [MeasurableInv G] [SFinite μ] [μ.IsMulLeftInvariant] [μ.IsInvInvariant] in
+/-- A nonzero vector fixed by an integrated family of vectors forces completeness, since the
+Bochner integral vanishes on an incomplete space. -/
+private theorem completeSpace_of_integral_smul_eq_self {v : H} (hv : ∫ x, e x • ρ x v ∂μ = v)
+    (hv₀ : v ≠ 0) : CompleteSpace H :=
+  by_contra fun h ↦ hv₀ (hv.symm.trans (integral_of_not_completeSpace h))
 
 /-- A matrix coefficient between vectors fixed by the integrated kernel equals the normalized
 inverted kernel times the inner product of the vectors. -/
@@ -72,8 +57,7 @@ theorem inner_apply_eq_of_reproducing_kernel
   · simp [hu₀]
   by_cases hv₀ : v = 0
   · simp [hv₀]
-  have hcomplete : CompleteSpace H :=
-    by_contra fun h ↦ hv₀ (hv.symm.trans (integral_of_not_completeSpace h))
+  have hcomplete := completeSpace_of_integral_smul_eq_self ρ hv hv₀
   have hiu := Integrable.of_integral_ne_zero (hu.trans_ne hu₀)
   have hiv := Integrable.of_integral_ne_zero (hv.trans_ne hv₀)
   have he := TauCeti.integrable_kernel_of_integral_smul_eq_self
@@ -115,6 +99,32 @@ theorem inner_apply_eq_of_reproducing_kernel
       congr 1
       simpa [F] using hright 1
 
+/-- The kernel of a reproducing kernel with a nonzero fixed vector does not vanish at the
+identity. -/
+theorem apply_one_ne_zero_of_reproducing_kernel
+    (hstar : ∀ᵐ x ∂μ, e x⁻¹ = conj (e x))
+    (hconv : ∀ g, ∀ᵐ z ∂μ, ∫ x, e x * e ((x * g)⁻¹ * z) ∂μ = (e g⁻¹ / e 1) * e z)
+    {v : H} (hρ : AEStronglyMeasurable (fun x ↦ ρ x v) μ) (hv : ∫ x, e x • ρ x v ∂μ = v)
+    (hv₀ : v ≠ 0) : e 1 ≠ 0 := fun h ↦ (inner_self_ne_zero (𝕜 := 𝕜)).mpr hv₀ (by
+  simpa [h] using ρ.inner_apply_eq_of_reproducing_kernel hstar hconv hρ hv hv 1)
+
+/-- A reproducing kernel with a nonzero fixed vector is normalized: `∫ e x * e x⁻¹ = e 1`. This
+follows by pairing the fixedness of `v` with `v` and inserting the coefficient formula. -/
+theorem integral_mul_inv_eq_of_reproducing_kernel
+    (hstar : ∀ᵐ x ∂μ, e x⁻¹ = conj (e x))
+    (hconv : ∀ g, ∀ᵐ z ∂μ, ∫ x, e x * e ((x * g)⁻¹ * z) ∂μ = (e g⁻¹ / e 1) * e z)
+    {v : H} (hρ : AEStronglyMeasurable (fun x ↦ ρ x v) μ) (hv : ∫ x, e x • ρ x v ∂μ = v)
+    (hv₀ : v ≠ 0) : ∫ x, e x * e x⁻¹ ∂μ = e 1 := by
+  have := completeSpace_of_integral_smul_eq_self ρ hv hv₀
+  have h := integral_inner (𝕜 := 𝕜) (Integrable.of_integral_ne_zero (hv.trans_ne hv₀)) v
+  simp only [hv, inner_smul_right, ρ.inner_apply_eq_of_reproducing_kernel hstar hconv hρ hv hv]
+    at h
+  rw [show (fun x ↦ e x * (e x⁻¹ / e 1 * ⟪v, v⟫_𝕜)) = fun x ↦ e x * e x⁻¹ * (⟪v, v⟫_𝕜 / e 1)
+    from funext fun x ↦ by ring, integral_mul_const] at h
+  have h₁ := ρ.apply_one_ne_zero_of_reproducing_kernel hstar hconv hρ hv hv₀
+  field_simp at h
+  exact mul_right_cancel₀ ((inner_self_ne_zero (𝕜 := 𝕜)).mpr hv₀) (h.trans (mul_comm _ _))
+
 /-- The lower Lebesgue integral of the squared norm of a matrix coefficient between kernel-fixed
 vectors is their squared inner product norm divided by the norm of the kernel at the identity. -/
 theorem lintegral_enorm_sq_inner_of_reproducing_kernel
@@ -126,18 +136,8 @@ theorem lintegral_enorm_sq_inner_of_reproducing_kernel
   have hcoeff := ρ.inner_apply_eq_of_reproducing_kernel hstar hconv hρ hu hv
   by_cases hv₀ : v = 0
   · simp [hv₀]
-  -- The normalization `∫ e x * e x⁻¹ = e 1` follows by pairing the fixedness of `v` with `v`.
-  have hvv := ρ.inner_apply_eq_of_reproducing_kernel hstar hconv hρ hv hv
-  have h₁ : e 1 ≠ 0 := fun h ↦ (inner_self_ne_zero (𝕜 := 𝕜)).mpr hv₀ (by simpa [h] using hvv 1)
-  have hnorm : ∫ x, e x * e x⁻¹ ∂μ = e 1 := by
-    have : CompleteSpace H :=
-      by_contra fun h ↦ hv₀ (hv.symm.trans (integral_of_not_completeSpace h))
-    have h := integral_inner (𝕜 := 𝕜) (Integrable.of_integral_ne_zero (hv.trans_ne hv₀)) v
-    simp only [hv, inner_smul_right, hvv] at h
-    rw [show (fun x ↦ e x * (e x⁻¹ / e 1 * ⟪v, v⟫_𝕜)) = fun x ↦ e x * e x⁻¹ * (⟪v, v⟫_𝕜 / e 1)
-      from funext fun x ↦ by ring, integral_mul_const] at h
-    field_simp at h
-    exact mul_right_cancel₀ ((inner_self_ne_zero (𝕜 := 𝕜)).mpr hv₀) (h.trans (mul_comm _ _))
+  have h₁ := ρ.apply_one_ne_zero_of_reproducing_kernel hstar hconv hρ hv hv₀
+  have hnorm := ρ.integral_mul_inv_eq_of_reproducing_kernel hstar hconv hρ hv hv₀
   have hsq : (fun x ↦ e x * e x⁻¹) =ᵐ[μ] fun x ↦ ((‖e x‖ ^ 2 : ℝ) : 𝕜) :=
     hstar.mono fun x hx ↦ by dsimp only; rw [hx, RCLike.mul_conj, RCLike.ofReal_pow]
   have hint : Integrable (fun x ↦ ‖e x‖ ^ 2) μ := by simpa only [RCLike.ofReal_re] using
