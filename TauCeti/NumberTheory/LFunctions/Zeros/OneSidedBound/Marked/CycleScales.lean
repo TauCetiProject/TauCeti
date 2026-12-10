@@ -19,9 +19,14 @@ both bounds follow from the two cutoffs, the dyadic and ternary ranks, and the n
 infinite places of the actual cyclotomic host. Only the prime range and the bounds on the
 cycle length, step exponent and number of letters remain as inputs.
 
+The second cutoff raised to `3 * l₀ ^ 2` is at most the square root of the larger cutoff, so a
+step-size factor `(p ^ j) ^ (3 * Nat.clog p (2 ^ e))` with `p ≤ x₁` and `j ≤ l₀` is too.
+
 The numerical conditions are those of `New.Data.isLargeDegree_of_le_card` in
-`New/UpperBound/Divisibility/MarkOperator.lean` of
-[lsernau/grh-lean](https://github.com/lsernau/grh-lean) at `72fead1`.
+`New/UpperBound/Divisibility/MarkOperator.lean` and `New.Data.x₁_pow_le_sqrt_b` in
+`New/Reduction/Data/Sizes.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at
+`72fead1`. The cutoff-power and step-size bounds started from TauCetiProject/TauCeti#49989 by
+sqrt-of-2.
 -/
 
 public section
@@ -31,6 +36,32 @@ open Real NumberField
 namespace TauCeti.OneSidedBound.AdmissibleData
 
 variable {P : Parameters} {vacuumBound : NNReal} {x : ℕ}
+
+/-- The power separation of the two cutoffs gives `log x₁ ≥ 35`. -/
+private theorem thirty_five_le_log_x₁ (D : AdmissibleData P vacuumBound x) :
+    35 ≤ log (D.x₁ : ℝ) := by
+  have hx : (3 : ℝ) ≤ x := by linarith [D.sixty_four_le_log_b, D.log_b_le_cutoff]
+  have hcut : (x : ℝ) ^ (10 ^ 6 : ℕ) ≤ D.x₁ := by exact_mod_cast D.pow_x_le_x₁
+  have hlog : 1 ≤ log (x : ℝ) := (le_log_iff_exp_le (by linarith)).2 (exp_one_lt_three.le.trans hx)
+  have hsep := le_log_of_pow_le (by linarith) hcut
+  push_cast at hsep
+  linarith
+
+/-- The second cutoff raised to `3 * l₀ ^ 2` is at most the square root of the larger
+cutoff. -/
+theorem x₁_pow_l₀_le_sqrt_b (D : AdmissibleData P vacuumBound x) :
+    (D.x₁ : ℝ) ^ (3 * l₀ (22 * D.e) ^ 2) ≤ √(D.b : ℝ) :=
+  cutoff_pow_l₀_le_sqrt (Nat.cast_pos.mpr D.x₁_pos) D.thirty_five_le_log_x₁
+    (towerExponent_le_log_cutoff D.pow_x_le_x₁ D.exponent_le) (Nat.cast_pos.mpr D.b_pos)
+    D.log_x₁_pow_le
+
+/-- For a marked-cycle step `p ^ j` with `p` at most the second cutoff and `j ≤ l₀`, the
+step-size factor in the Hecke degree condition is at most the square root of `b`. -/
+theorem step_size_pow_le_sqrt_b (D : AdmissibleData P vacuumBound x) {p j : ℕ}
+    (hp : p ≤ D.x₁) (hj : j ≤ l₀ (22 * D.e)) :
+    ((p : ℝ) ^ j) ^ (3 * Nat.clog p (2 ^ D.e)) ≤ √(D.b : ℝ) :=
+  (step_size_pow_le_cutoff_pow (Nat.one_le_cast.mpr D.x₁_pos) (Nat.cast_le.mpr hp) hj
+    (clog_chainLength_le_l₀ p D.e)).trans D.x₁_pow_l₀_le_sqrt_b
 
 /-- At the marked-prime scale, the residue size and the edge interpolation cost satisfy the
 large-degree inequalities. Here `n` is the number of letters, `j` the step exponent, and `f`

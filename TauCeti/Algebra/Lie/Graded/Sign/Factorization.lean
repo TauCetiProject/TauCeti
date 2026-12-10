@@ -73,7 +73,8 @@ private theorem log_mem_center_of_mem_truncationMap_ker_succ (k : ℕ)
     {a : BCHGroup (d.truncatedLie ℒ (k + 1))}
     (ha : a ∈ (BCHGroup.truncationMap d ℒ (Nat.le_succ k)).ker) :
     log a ∈ LieAlgebra.center ℚ (d.truncatedLie ℒ (k + 1)) := by
-  rw [ker_truncationMap, LieSubalgebra.mem_bchSubgroup, LieIdeal.mem_toLieSubalgebra] at ha
+  rw [ker_truncationMap, LieSubalgebra.mem_bchSubgroup, LieIdeal.mem_toLieSubalgebra,
+    LieSubmodule.mem_restrictScalars] at ha
   exact d.ker_truncationMap_succ_le_center ℒ k ha
 
 private theorem log_mul_of_right_mem_truncationMap_ker_succ (k : ℕ)

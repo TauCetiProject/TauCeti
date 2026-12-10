@@ -35,6 +35,7 @@ in the opposite order, so the Möbius part is a homomorphism to `GL₂(R)ᵐᵒ�
 * `CoordChange.map`: applying a ring homomorphism to a change of coordinates.
 * `CoordChange.toGL`: the Möbius part, a homomorphism to `(GL (Fin 2) R)ᵐᵒᵖ`.
 * `CoordChange.scalar`: the central scalar triples `(λ, λ ^ (g + 1), 0)`.
+* `CoordChange.rescale`: the rescaling `x = x' / u`, `y = y' / u` by a unit `u`.
 * `Model.involution`: the hyperelliptic involution `(1, -1, -h)` of a model.
 * `Model.transform`: the substitution formula for an arbitrary matrix, scalar and shear.
 * The left action `γ • W` of `CoordChange R g` on `Model R g`.
@@ -267,6 +268,56 @@ theorem scalar_mem_center (l : Rˣ) :
     rw [Matrix.GeneralLinearGroup.coe_scalar, homogSubst_scalar _ γ.natDegree_t_le]
     simp
 
+/-! ### Rescaling -/
+
+/-- The **rescaling** `([[1, 0], [0, u]], u ^ g, 0)` by a unit `u`, the change of coordinates
+`x = x' / u`, `y = y' / u` (`CoordChange.rescale_smul_f`, `CoordChange.rescale_smul_h`). -/
+noncomputable def rescale : Rˣ →* CoordChange R g where
+  toFun u := ⟨Matrix.GeneralLinearGroup.mk'' !![1, 0; 0, (u : R)] (by simp [Matrix.det_fin_two]),
+    u ^ g, 0, by simp⟩
+  map_one' := by
+    ext : 1
+    · ext i j
+      fin_cases i <;> fin_cases j <;> simp
+    · simp
+    · simp
+  map_mul' u v := by
+    ext : 1
+    · ext i j
+      fin_cases i <;> fin_cases j <;> simp [mul_comm]
+    · simp [mul_pow]
+    · simp
+
+@[simp]
+theorem coe_rescale_M (u : Rˣ) :
+    ((rescale u : CoordChange R g).M : Matrix (Fin 2) (Fin 2) R) = !![1, 0; 0, (u : R)] :=
+  (rfl)
+
+/-- Up to the scalar `u`, the matrix `[[1, 0], [0, u]]` of a rescaling is `[[u⁻¹, 0], [0, 1]]`,
+which substitutes `x = u⁻¹ x'`. -/
+private theorem rescale_M_eq_smul (u : Rˣ) :
+    ((rescale u : CoordChange R g).M : Matrix (Fin 2) (Fin 2) R) =
+      (u : R) • !![((u⁻¹ : Rˣ) : R), 0; 0, 1] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [rescale]
+
+@[simp]
+theorem rescale_e (u : Rˣ) : (rescale u : CoordChange R g).e = u ^ g :=
+  (rfl)
+
+@[simp]
+theorem rescale_t (u : Rˣ) : (rescale u : CoordChange R g).t = 0 :=
+  (rfl)
+
+@[simp]
+theorem map_rescale (φ : R →+* S) (u : Rˣ) :
+    map φ (rescale u : CoordChange R g) = rescale (Units.map φ u) := by
+  ext : 1
+  · ext i j
+    fin_cases i <;> fin_cases j <;> simp
+  · simp
+  · simp
+
 end CoordChange
 
 namespace Model
@@ -472,6 +523,33 @@ theorem isUnit_Δ_smul_iff (γ : CoordChange R g) (W : Model R g) :
     (Matrix.isUnit_iff_isUnit_det _).mp γ.M.isUnit
   rw [Δ_smul, IsUnit.mul_iff, IsUnit.mul_iff]
   simp [(γ.e⁻¹).isUnit.pow _, hdet.pow _]
+
+/-! ### The action of a rescaling -/
+
+/-- The rescaling `x = x' / u`, `y = y' / u` sends `f(x)` to `u² f(x / u)`. -/
+theorem rescale_smul_f (u : Rˣ) (W : Model R g) :
+    ((rescale u : CoordChange R g) • W).f =
+      C ((u : R) ^ 2) * W.f.comp (C ((u⁻¹ : Rˣ) : R) * X) := by
+  have hu : (((u ^ g)⁻¹ : Rˣ) : R) ^ 2 * (u : R) ^ (2 * g + 2) = (u : R) ^ 2 := by
+    simp only [← Units.val_pow_eq_pow_val, ← Units.val_mul]
+    congr 1
+    group
+  rw [smul_f, rescale_t, rescale_e, rescale_M_eq_smul, homogSubst_smul_matrix,
+    homogSubst_eq_comp _ W.natDegree_f_le, smul_eq_C_mul, ← hu]
+  simp only [map_mul, map_pow, map_zero, add_zero]
+  ring
+
+/-- The rescaling `x = x' / u`, `y = y' / u` sends `h(x)` to `u h(x / u)`. -/
+theorem rescale_smul_h (u : Rˣ) (W : Model R g) :
+    ((rescale u : CoordChange R g) • W).h = C (u : R) * W.h.comp (C ((u⁻¹ : Rˣ) : R) * X) := by
+  have hu : (((u ^ g)⁻¹ : Rˣ) : R) * (u : R) ^ (g + 1) = u := by
+    simp only [← Units.val_pow_eq_pow_val, ← Units.val_mul]
+    congr 1
+    group
+  rw [smul_h, rescale_t, rescale_e, rescale_M_eq_smul, homogSubst_smul_matrix,
+    homogSubst_eq_comp _ W.natDegree_h_le, smul_eq_C_mul]
+  simp only [mul_zero, zero_add, map_zero, add_zero]
+  rw [← mul_assoc, ← C_mul, hu]
 
 /-! ### Changes of coordinates fixing every model -/
 
