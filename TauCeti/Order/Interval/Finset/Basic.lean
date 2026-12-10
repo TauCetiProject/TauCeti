@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.SuccPred
 public import Mathlib.Order.Interval.Finset.Basic
 public import Mathlib.Order.Interval.Finset.SuccPred
+public import Mathlib.Order.Interval.Set.OrdConnected
 
 /-!
 # Finite interval partitions and cardinalities
@@ -15,7 +16,8 @@ public import Mathlib.Order.Interval.Finset.SuccPred
 Every closed interval `[a, b]` together with the open lower ray `(-∞, a)` covers the closed lower
 ray `(-∞, b]`, and the two pieces are disjoint whenever `a ≤ b`. Also records the two-element
 successor interval `Icc a (Order.succ a) = {a, Order.succ a}` and cardinality decrease for nested
-closed intervals `Icc a₁ b₁ ⊂ Icc a₂ b₂`. It also counts elements below a point
+closed intervals `Icc a₁ b₁ ⊂ Icc a₂ b₂`, and that an order embedding with order-connected
+range maps open intervals onto open intervals. It also counts elements below a point
 and shows that this count separates points in different gaps of a finset.
 
 ## Main results
@@ -30,6 +32,8 @@ and shows that this count separates points in different gaps of a finset.
 * `Finset.Icc_self_add_one`: `Finset.Icc a (a + 1) = {a, a + 1}` in a `SuccAddOrder`.
 * `Finset.card_Icc_lt_card_Icc_left`, `Finset.card_Icc_lt_card_Icc_right`: moving either endpoint
   strictly inwards on a nonempty closed interval strictly decreases its cardinality.
+* `OrderEmbedding.map_Ioo`: an order embedding with order-connected range maps `Finset.Ioo x y`
+  onto `Finset.Ioo (e x) (e y)`, the finite set form of `OrderEmbedding.image_Ioo`.
 -/
 
 public section
@@ -96,6 +100,15 @@ endpoint not outwards (`a₂ ≤ a₁`) and the right endpoint strictly inwards 
 theorem card_Icc_lt_card_Icc_left (hI : a₂ ≤ b₂) (ha : a₂ < a₁) (hb : b₁ ≤ b₂) :
     #(Icc a₁ b₁) < #(Icc a₂ b₂) :=
   card_lt_card (Icc_ssubset_Icc_left hI ha hb)
+
+/-- An order embedding whose range is order-connected maps the open interval `Ioo x y` onto the
+open interval `Ioo (e x) (e y)` between the images. This is the finite set form of
+`OrderEmbedding.image_Ioo`. -/
+theorem _root_.OrderEmbedding.map_Ioo {β : Type*} [Preorder β] [LocallyFiniteOrder β]
+    (e : α ↪o β) (he : (Set.range e).OrdConnected) (x y : α) :
+    (Ioo x y).map e.toEmbedding = Ioo (e x) (e y) := by
+  rw [← coe_inj, coe_map, coe_Ioo, coe_Ioo]
+  exact e.image_Ioo he x y
 
 end Preorder
 

@@ -8,7 +8,9 @@ module
 public import Mathlib.AlgebraicGeometry.EllipticCurve.LFunction
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.PotentialGoodReduction
 public import TauCeti.AlgebraicGeometry.EllipticCurve.SingularPointCount
+import Mathlib.Analysis.Complex.Norm
 import Mathlib.Tactic.ComputeDegree
+import TauCeti.AlgebraicGeometry.EllipticCurve.HasseBound
 import TauCeti.AlgebraicGeometry.EllipticCurve.IntegralModel
 import TauCeti.AlgebraicGeometry.EllipticCurve.NodePolynomial
 import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
@@ -51,12 +53,15 @@ local polynomial is `1 − a T + q T²` at good reduction and `1 − a T` otherw
   `WeierstrassCurve.localPolynomial_eq_of_not_hasGoodReduction`: the local polynomial is
   `1 − a T + q T²` at good reduction and `1 − a T` at bad reduction, with `a` the trace of the
   reduction.
+* `WeierstrassCurve.exists_map_localPolynomial_eq_mul`: the local polynomial factors over `ℂ`
+  as `(1 - α T)(1 - β T)` with both inverse roots of modulus at most `√q`.
 * `WeierstrassCurve.localPolynomial_eq_one_of_hasPotentialGoodReduction_of_not_hasGoodReduction`:
   at bad reduction that is potentially good, the local polynomial is `1`.
 
 ## References
 
-* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], VII.5 and Appendix C.16.
+* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009],
+  V.1.1, VII.5 and Appendix C.16.
 -/
 
 public section
@@ -233,5 +238,43 @@ theorem localPolynomial_eq_one_of_hasPotentialGoodReduction_of_not_hasGoodReduct
     hm.not_hasPotentialGoodReduction R (hC ▸ (hasPotentialGoodReduction_smul R C W).2 h)
   rw [localPolynomial, ite_eq_right hb,
     ite_eq_right fun hs ↦ hm hs.toHasMultiplicativeReduction, ite_eq_right hm]
+
+/-- **The inverse roots of the local polynomial have modulus at most `√q`.** Over a discrete
+valuation ring whose residue field is finite of order `q`, the local polynomial of a Weierstrass
+curve factors over `ℂ` as `(1 - α T)(1 - β T)` with `|α|, |β| ≤ √q`. At good reduction this is
+the Hasse bound; at bad reduction the polynomial is `1 - T`, `1 + T` or `1`. -/
+theorem exists_map_localPolynomial_eq_mul (W : WeierstrassCurve K) :
+    ∃ α β : ℂ, ‖α‖ ≤ √(Nat.card (IsLocalRing.ResidueField R)) ∧
+      ‖β‖ ≤ √(Nat.card (IsLocalRing.ResidueField R)) ∧
+      (W.localPolynomial R).map (Int.castRingHom ℂ) = (1 - C α * X) * (1 - C β * X) := by
+  set q := Nat.card (IsLocalRing.ResidueField R)
+  have hq : (1 : ℝ) ≤ q := by exact_mod_cast Nat.card_pos
+  have h1 : (1 : ℝ) ≤ √q := Real.one_le_sqrt.mpr hq
+  by_cases hg : (W.minimal R).HasGoodReduction R
+  · rw [localPolynomial_eq_of_hasGoodReduction R W hg]
+    set a := ((W.minimal R).reduction R).frobeniusTrace
+    have ha : (a : ℝ) ^ 2 ≤ 4 * q := by
+      exact_mod_cast ((W.minimal R).reduction R).frobeniusTrace_sq_le_four_mul_card
+    -- the roots `a / 2 ± i √(q - a² / 4)` of `T² - a T + q`, of modulus `√q`
+    set t := √(q - a ^ 2 / 4)
+    have ht : t ^ 2 = q - a ^ 2 / 4 := Real.sq_sqrt (by linarith)
+    have hnorm (y : ℝ) (hy : y ^ 2 = t ^ 2) : ‖(⟨a / 2, y⟩ : ℂ)‖ ≤ √q := by
+      rw [Complex.norm_def, Complex.normSq_mk]
+      exact Real.sqrt_le_sqrt (by nlinarith)
+    refine ⟨⟨a / 2, t⟩, ⟨a / 2, -t⟩, hnorm t rfl, hnorm (-t) (neg_sq t), ?_⟩
+    have hsum : (⟨a / 2, t⟩ : ℂ) + ⟨a / 2, -t⟩ = a := by
+      apply Complex.ext <;> simp
+    have hprod : (⟨a / 2, t⟩ : ℂ) * ⟨a / 2, -t⟩ = q := by
+      apply Complex.ext <;> simp <;> nlinarith
+    calc _ = 1 - C (a : ℂ) * X + C (q : ℂ) * X ^ 2 := by simp [q]
+      _ = _ := by
+        rw [← hsum, ← hprod, C_add, C_mul]
+        ring
+  · rw [localPolynomial]
+    simp only [ite_eq_right hg]
+    split_ifs
+    · exact ⟨1, 0, by simp [h1], by simp, by simp⟩
+    · exact ⟨-1, 0, by simp [h1], by simp, by simp⟩
+    · exact ⟨0, 0, by simp, by simp, by simp⟩
 
 end WeierstrassCurve

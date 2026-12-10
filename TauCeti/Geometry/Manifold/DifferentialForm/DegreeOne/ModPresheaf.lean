@@ -117,12 +117,21 @@ theorem mk_mem_formModSections {V : Set B} (hV : IsOpen V) (α : SmoothForm J B 
       formModSections J P Λ V :=
   fun b ↦ ⟨α, Filter.mem_of_superset (hV.mem_nhds b.property) hα, Eventually.of_forall fun _ ↦ rfl⟩
 
+variable {J P Λ} in
+/-- The restriction to a smaller set `W` of a local one-form satisfying `P` modulo `Λ` over `V` is
+a local one-form satisfying `P` modulo `Λ` over `W`. -/
+theorem restrict_mem_formModSections {V W : Set B} (hWV : W ⊆ V)
+    {τ : (b : V) → (TangentSpace J (b : B) →L[ℝ] ℝ) ⧸ Λ b} (hτ : τ ∈ formModSections J P Λ V) :
+    (fun y : W ↦ τ ⟨y, hWV y.property⟩) ∈ formModSections J P Λ W :=
+  mem_formModSections_iff.2 fun b ↦ by
+    obtain ⟨α, hα, hτα⟩ := mem_formModSections_iff.1 hτ ⟨b, hWV b.property⟩
+    exact ⟨α, hα, ((continuous_subtypeVal.subtype_mk fun y : W ↦ hWV y.property).continuousAt
+      (x := b)).eventually hτα⟩
+
 /-- Restriction of local one-forms satisfying `P` modulo `Λ` from `V` to a smaller set `W`. -/
 def formModSectionsRestrict {V W : Set B} (hWV : W ⊆ V) :
     formModSections J P Λ V →+ formModSections J P Λ W where
-  toFun τ := ⟨fun y ↦ τ.val (Set.inclusion hWV y), mem_formModSections_iff.2 fun b ↦ by
-    obtain ⟨α, hα, hτα⟩ := mem_formModSections_iff.1 τ.property (Set.inclusion hWV b)
-    exact ⟨α, hα, (continuous_inclusion hWV).continuousAt.eventually hτα⟩⟩
+  toFun τ := ⟨fun y ↦ τ.val (Set.inclusion hWV y), restrict_mem_formModSections hWV τ.property⟩
   map_zero' := rfl
   map_add' _ _ := rfl
 
