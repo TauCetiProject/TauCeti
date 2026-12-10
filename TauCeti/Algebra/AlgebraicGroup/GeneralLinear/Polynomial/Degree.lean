@@ -58,7 +58,7 @@ along `ℕ → ℤ` (`TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom_
 * `TauCeti.GeneralLinear.mem_weightSpace_weightCocharacter_one_natCast_iff`: a vector of a
   polynomial representation has weight `t ↦ tᵈ` exactly when its coefficients are homogeneous
   coordinates of degree `d`.
-* `TauCeti.GeneralLinear.existsUnique_homogeneousSubcoalgebraComodule_iff`: over a field, a
+* `TauCeti.GeneralLinear.existsUnique_comoduleFactor_homogeneousSubcoalgebra_iff`: over a field, a
   rational representation is a comodule over `A(n, d)` exactly when it is polynomial and the
   scalar torus acts through `t ↦ tᵈ`.
 
@@ -176,8 +176,7 @@ exactly when its coefficients are homogeneous coordinates of degree `d`.** Here 
 the rational representation `M` extends to the matrix monoid, and the coaction of the vector is
 required to lie in the image of `M ⊗ A(n, d)`, for the module `A(n, d)` of homogeneous
 coordinates of degree `d` on matrices, mapped into the coordinate algebra of `GLₙ`. The module
-`M` need not be flat: a witness in `M ⊗ A(n, d)` is evaluated on the scalar matrices, which send
-a homogeneous coordinate `c` of degree `d` to `ε(c) tᵈ`, and the counit recovers the vector. -/
+`M` need not be flat. -/
 theorem mem_weightSpace_weightCocharacter_one_natCast_iff {d : ℕ} {m : M} :
     m ∈ DiagonalizableGroup.weightSpace M
         ((AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp
@@ -192,6 +191,9 @@ theorem mem_weightSpace_weightCocharacter_one_natCast_iff {d : ℕ} {m : M} :
     obtain ⟨y, hy⟩ := hm
     exact ⟨y, by rw [LinearMap.lTensor_comp_apply, hy, ← hσ, LinearMap.comp_apply]⟩
   · rintro ⟨y, hy⟩
+    -- No flatness is needed: the witness `y` in `M ⊗ A(n, d)` is evaluated on the scalar matrices,
+    -- which send a homogeneous coordinate `c` of degree `d` to `ε(c) tᵈ`, and the counit recovers
+    -- the vector `m` from `y`.
     have hm : TensorProduct.rid R M ((Coalgebra.counit ∘ₗ
         (polynomialCoordinateBialgHom R n).toCoalgHom.toLinearMap ∘ₗ
           (MatrixMonoid.homogeneousSubcoalgebra R (Fin n) d).toSubmodule.subtype).lTensor M y) =
@@ -219,7 +221,7 @@ rational representation of `GLₙ` descends, uniquely, to the coalgebra of homog
 of degree `d` on matrices exactly when it takes values in polynomial coordinates and every vector
 has weight `t ↦ tᵈ` for the scalar matrices `t ↦ t • 1`. The module may be infinite-dimensional,
 and `n = 0` is allowed. -/
-theorem existsUnique_homogeneousSubcoalgebraComodule_iff (d : ℕ) :
+theorem existsUnique_comoduleFactor_homogeneousSubcoalgebra_iff (d : ℕ) :
     (∃! τ : Comodule k (MatrixMonoid.homogeneousSubcoalgebra k (Fin n) d).toSubmodule M,
       ((polynomialCoordinateBialgHom k n).toCoalgHom.toLinearMap ∘ₗ
           (MatrixMonoid.homogeneousSubcoalgebra k (Fin n) d).toSubmodule.subtype).lTensor M ∘ₗ
