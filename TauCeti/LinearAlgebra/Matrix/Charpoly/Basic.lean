@@ -81,7 +81,10 @@ theorem Matrix.coeff_charpoly_eq_zero_of_card_lt {R ι : Type*} [CommRing R] [Fi
 /-- If the characteristic polynomial of a square matrix is `∏_t (X - d t)`, then its trace is
 `∑_t d t`. -/
 theorem Matrix.trace_eq_sum_of_charpoly_eq_prod {R ι : Type*} [CommRing R] [Fintype ι]
-    [DecidableEq ι] [Nonempty ι] {M : Matrix ι ι R} {d : ι → R}
+    [DecidableEq ι] {M : Matrix ι ι R} {d : ι → R}
     (h : M.charpoly = ∏ t, (X - C (d t))) : M.trace = ∑ t, d t := by
-  rw [Matrix.trace_eq_neg_charpoly_coeff, h, Fintype.card,
-    prod_X_sub_C_coeff_card_pred _ _ Finset.univ_nonempty.card_pos, neg_neg]
+  cases isEmpty_or_nonempty ι with
+  | inl hι => simp [Matrix.trace]
+  | inr hι =>
+    rw [Matrix.trace_eq_neg_charpoly_coeff, h, Fintype.card,
+      prod_X_sub_C_coeff_card_pred _ _ Finset.univ_nonempty.card_pos, neg_neg]

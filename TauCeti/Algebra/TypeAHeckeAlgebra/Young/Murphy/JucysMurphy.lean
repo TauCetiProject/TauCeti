@@ -181,34 +181,6 @@ theorem trace_cellRep_murphyCellularBasis_jucysMurphy {R : Type*} [CommRing R] (
 
 /-! ### The additive Jucys–Murphy elements -/
 
-/-- The additive content `[c]_(v²)` as a Laurent polynomial, written without division so that
-it specializes to `[c]_Q` in every field. -/
-private noncomputable def genericAdditiveContent : ℤ → LaurentPolynomial ℤ
-  | .ofNat m => ∑ k ∈ Finset.range m, ((genericUnit ℤ ^ 2 : (LaurentPolynomial ℤ)ˣ) :
-      LaurentPolynomial ℤ) ^ k
-  | .negSucc m => -∑ k ∈ Finset.range (m + 1), (((genericUnit ℤ ^ 2)⁻¹ :
-      (LaurentPolynomial ℤ)ˣ) : LaurentPolynomial ℤ) ^ (k + 1)
-
-/-- A ring homomorphism to a field sends the generic additive content to the additive content
-at the square of the image of the generic parameter. -/
-private theorem map_genericAdditiveContent {K G : Type*} [Field K]
-    [FunLike G (LaurentPolynomial ℤ) K] [RingHomClass G (LaurentPolynomial ℤ) K] (g : G) (c : ℤ) :
-    g (genericAdditiveContent c) = additiveContent (g (genericUnit ℤ) ^ 2) c := by
-  have hsq : g ((genericUnit ℤ ^ 2 : (LaurentPolynomial ℤ)ˣ) : LaurentPolynomial ℤ) =
-      g (genericUnit ℤ) ^ 2 := by
-    rw [Units.val_pow_eq_pow_val, map_pow]
-  cases c with
-  | ofNat m =>
-    rw [genericAdditiveContent, Int.ofNat_eq_natCast, additiveContent_natCast, map_sum]
-    simp only [map_pow, hsq]
-  | negSucc m =>
-    rw [genericAdditiveContent, Int.negSucc_eq, ← Nat.cast_succ,
-      additiveContent_neg_natCast, map_neg, map_sum]
-    have hinv : g (((genericUnit ℤ ^ 2)⁻¹ : (LaurentPolynomial ℤ)ˣ) : LaurentPolynomial ℤ) =
-        (g ((genericUnit ℤ ^ 2 : (LaurentPolynomial ℤ)ˣ) : LaurentPolynomial ℤ))⁻¹ :=
-      map_units_inv g _
-    simp only [map_pow, hinv, hsq]
-
 /-- **The eigenvalues of `L_i` on the Specht modules.** Over every field and at every nonzero
 parameter `q`, with `Q = q²`, `Q = 1` included, the characteristic polynomial of the additive
 Jucys–Murphy element `L_i` on the Specht module `S^p`, in its basis of standard `p`-tableaux, is
@@ -222,15 +194,19 @@ theorem charpoly_cellRep_murphyCellularBasis_additiveJucysMurphy {K : Type*} [Fi
           (Fin.cast (card_ofPartition (ofDual p)).symm i)))) := by
   rw [charpoly_cellRep_murphyCellularBasis_of_generic q p (additiveJucysMurphy _ i) _
     (fun h ↦ map_additiveJucysMurphy h i)
-    (fun t ↦ genericAdditiveContent (YoungTableau.labelContent t.toTableau
+    (fun t ↦ unitAdditiveContent (genericUnit ℤ ^ 2) (YoungTableau.labelContent t.toTableau
       (Fin.cast (card_ofPartition (ofDual p)).symm i))) (by
       rw [map_additiveJucysMurphy, seminormalPiEquiv_additiveJucysMurphy]
       congr 1
       funext t
-      rw [map_genericAdditiveContent, ← val_fractionGenericUnit])]
+      rw [map_unitAdditiveContent, unitAdditiveContent_eq_additiveContent,
+        Units.coe_map, MonoidHom.coe_ofClass, Units.val_pow_eq_pow_val, map_pow,
+        ← val_fractionGenericUnit])]
   congr 1
   funext t
-  rw [map_genericAdditiveContent, laurentEval_genericUnit]
+  rw [map_unitAdditiveContent, unitAdditiveContent_eq_additiveContent,
+    Units.coe_map, MonoidHom.coe_ofClass, Units.val_pow_eq_pow_val, map_pow,
+    laurentEval_genericUnit]
 
 /-- **The trace of `L_i` on the Specht modules.** Over every field and at every nonzero parameter,
 the trace of `L_i` on `S^p` is the sum of `[c_t(i)]_Q` over the standard `p`-tableaux `t`. At

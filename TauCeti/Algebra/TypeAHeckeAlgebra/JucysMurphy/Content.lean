@@ -39,6 +39,31 @@ public section
 
 namespace TauCeti.TypeAHeckeAlgebra
 
+/-- The additive quantum content at a unit parameter, over any commutative ring.
+Finite geometric sums give `[c]_Q` without division by `Q - 1`, including at `Q = 1`. -/
+def unitAdditiveContent {R : Type*} [CommRing R] (Q : Rˣ) : ℤ → R
+  | .ofNat n => ∑ i ∈ Finset.range n, (Q : R) ^ i
+  | .negSucc n => -∑ i ∈ Finset.range (n + 1), (↑Q⁻¹ : R) ^ (i + 1)
+
+/-- A nonnegative unit-parameter content is a geometric sum. -/
+@[simp]
+theorem unitAdditiveContent_natCast {R : Type*} [CommRing R] (Q : Rˣ) (n : ℕ) :
+    unitAdditiveContent Q (n : ℤ) = ∑ i ∈ Finset.range n, (Q : R) ^ i := (rfl)
+
+/-- A negative unit-parameter content is a negative sum of inverse powers. -/
+theorem unitAdditiveContent_neg_natCast {R : Type*} [CommRing R] (Q : Rˣ) (n : ℕ) :
+    unitAdditiveContent Q (-(n : ℤ)) = -∑ i ∈ Finset.range n, (↑Q⁻¹ : R) ^ (i + 1) := by
+  cases n with
+  | zero => simp [unitAdditiveContent]
+  | succ n => rfl
+
+/-- Additive content at a unit parameter commutes with change of coefficients. -/
+@[simp]
+theorem map_unitAdditiveContent {R S G : Type*} [CommRing R] [CommRing S]
+    [FunLike G R S] [RingHomClass G R S] (g : G) (Q : Rˣ) (c : ℤ) :
+    g (unitAdditiveContent Q c) = unitAdditiveContent (Units.map (g : R →* S) Q) c := by
+  cases c <;> simp [unitAdditiveContent, map_sum]
+
 variable {R : Type*} [Field R]
 
 /-- The additive quantum content `[c]_Q`, defined by finite geometric sums so
@@ -47,6 +72,12 @@ contents are used. -/
 def additiveContent (Q : R) : ℤ → R
   | .ofNat n => ∑ i ∈ Finset.range n, Q ^ i
   | .negSucc n => -∑ i ∈ Finset.range (n + 1), (Q⁻¹) ^ (i + 1)
+
+/-- Over a field, the unit-parameter content agrees with the scalar-parameter content. -/
+@[simp]
+theorem unitAdditiveContent_eq_additiveContent (Q : Rˣ) (c : ℤ) :
+    unitAdditiveContent Q c = additiveContent (Q : R) c := by
+  cases c <;> simp [unitAdditiveContent, additiveContent, Units.val_inv_eq_inv_val]
 
 /-- A nonnegative additive content is a geometric sum. -/
 theorem additiveContent_natCast (Q : R) (n : ℕ) :
