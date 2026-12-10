@@ -40,6 +40,8 @@ every real exponent before any finiteness is imposed.
 * `TauCeti.eVerticalStripSeminorm_mul_le`: `p_{M,r+s}(μν) ≤ p_{M,r}(μ) p_{M,s}(ν)`.
 * `TauCeti.norm_re_add_le_and_rpow_le_mul`, `TauCeti.eVerticalStripSeminorm_comp_add_le`:
   translating by `a` widens the strip by `‖Re a‖` and costs the factor `(1 + ‖a‖) ^ |r|`.
+* `TauCeti.eVerticalStripSeminorm_comp_le`: pulling back along a map that sends strips into
+  strips and keeps `1 + ‖z‖` comparable costs only a constant factor.
 
 ## References
 
@@ -170,5 +172,38 @@ theorem eVerticalStripSeminorm_comp_add_le (M r : ℝ) (μ : (ι → ℂ) → �
           rw [ENNReal.ofReal_mul (by positivity)]
           gcongr
           exact ofReal_le_eVerticalStripSeminorm hre
+
+/-- **Pullback.** Let `f` map the strip of width `M` into the strip of width `M'`, and let the
+weights `1 + ‖z‖` and `1 + ‖f z‖` agree up to a factor `K` on the strip of width `M`, in both
+directions. Then `p_{M,r}(μ ∘ f) ≤ K ^ |r| p_{M',r}(μ)` for every real exponent `r`. -/
+theorem eVerticalStripSeminorm_comp_le {κ : Type*} [Fintype κ] {f : (ι → ℂ) → κ → ℂ} {K : ℝ}
+    (hf : ∀ z : ι → ℂ, ‖fun i ↦ (z i).re‖ ≤ M → ‖fun k ↦ (f z k).re‖ ≤ M')
+    (hK : ∀ z : ι → ℂ, ‖fun i ↦ (z i).re‖ ≤ M → 1 + ‖z‖ ≤ K * (1 + ‖f z‖))
+    (hK' : ∀ z : ι → ℂ, ‖fun i ↦ (z i).re‖ ≤ M → 1 + ‖f z‖ ≤ K * (1 + ‖z‖))
+    (r : ℝ) (μ : (κ → ℂ) → ℂ) :
+    eVerticalStripSeminorm M r (fun z ↦ μ (f z)) ≤
+      ENNReal.ofReal (K ^ |r|) * eVerticalStripSeminorm M' r μ :=
+  eVerticalStripSeminorm_le_iff.2 fun z hz ↦ by
+    have h0 : 0 < 1 + ‖z‖ := by positivity
+    have h1 : 0 < 1 + ‖f z‖ := by positivity
+    have hK0 : 0 < K := by nlinarith [hK z hz]
+    -- The weight at `z` is at most `K ^ |r|` times the weight at `f z`, whatever the sign of `r`.
+    have hw : (1 + ‖z‖) ^ r ≤ K ^ |r| * (1 + ‖f z‖) ^ r := by
+      rcases le_total 0 r with hr | hr
+      · rw [abs_of_nonneg hr, ← Real.mul_rpow hK0.le h1.le]
+        exact Real.rpow_le_rpow h0.le (hK z hz) hr
+      · have h := Real.rpow_le_rpow_of_nonpos h1 (hK' z hz) hr
+        rw [Real.mul_rpow hK0.le h0.le] at h
+        rw [abs_of_nonpos hr, Real.rpow_neg hK0.le, le_inv_mul_iff₀ (by positivity)]
+        exact h
+    calc ENNReal.ofReal (‖μ (f z)‖ * (1 + ‖z‖) ^ r)
+        ≤ ENNReal.ofReal (K ^ |r| * (‖μ (f z)‖ * (1 + ‖f z‖) ^ r)) :=
+          ENNReal.ofReal_le_ofReal (by
+            rw [mul_left_comm]
+            exact mul_le_mul_of_nonneg_left hw (norm_nonneg _))
+      _ ≤ _ := by
+          rw [ENNReal.ofReal_mul (by positivity)]
+          gcongr
+          exact ofReal_le_eVerticalStripSeminorm (hf z hz)
 
 end TauCeti
