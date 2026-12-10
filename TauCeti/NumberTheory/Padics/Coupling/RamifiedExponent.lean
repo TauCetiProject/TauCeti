@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Normed.Ring.Ultra
 import TauCeti.Analysis.Normed.Group.Ultra
 import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.Analysis.Normed.Ring.UnitBall
+import TauCeti.RingTheory.PowerSeries.Dvd
 
 /-!
 # The quadratic correction in a ramified theta exponent
@@ -28,6 +29,8 @@ exponent `F` modulo `π`, with a correction in degree two.
 
 * `TauCeti.exists_map_eq_and_C_dvd_sub_ramified_exponent`: under these conditions, `F` lifts to
   a power series `G` over the closed unit ball with `C π ∣ G - l (Y² - X²/2)`.
+* `TauCeti.exists_map_eq_and_C_dvd_sub_of_norm_coeff_le`: if the coefficients of `F - M` have
+  norm at most `‖π‖`, then `F` lifts to `G` over the closed unit ball with `C π ∣ G - M`.
 
 The norm bounds on the coefficient multipliers, `TauCeti.norm_one_add_pow_eq_one` and
 `TauCeti.one_le_norm_one_add_inv_pow_mul_pow`, are in `TauCeti.Analysis.Normed.Ring.Ultra`.
@@ -117,17 +120,30 @@ private theorem norm_coeff_ramified_exponent_sub_le {K : Type*} [NormedField K]
   rw [sub_sub_sub_cancel_right, ← mul_sub, norm_mul, norm_one_add_pow_eq_one h₂ hπ, one_mul] at he
   simpa only [hidx] using he
 
-/-- If `π` divides the constant coefficient of `Y`, it divides the coefficients of `Y²` in
-degrees `0` and `1`. -/
-private theorem dvd_coeff_sq_of_dvd_constantCoeff {R : Type*} [CommRing R] {π : R} {Y : R⟦X⟧}
-    (hY₀ : π ∣ Y.constantCoeff) {n : ℕ} (hn : n < 2) : π ∣ coeff n (Y ^ 2) := by
-  rw [pow_two, coeff_mul]
-  refine Finset.dvd_sum fun p hp ↦ ?_
-  obtain h | h : p.1 = 0 ∨ p.2 = 0 := by rw [Finset.mem_antidiagonal] at hp; omega
-  · rw [h, coeff_zero_eq_constantCoeff_apply]
-    exact hY₀.mul_right _
-  · rw [h, coeff_zero_eq_constantCoeff_apply]
-    exact hY₀.mul_left _
+/-- **Lifting an approximation to the closed unit ball.** If every coefficient of `F - M.map ι`
+has norm at most `‖π‖`, where `ι` is the inclusion of the closed unit ball of `K` and `π` lies in
+it, then `F` lifts to a power series `G` over the closed unit ball with `C π ∣ G - M`. -/
+theorem exists_map_eq_and_C_dvd_sub_of_norm_coeff_le {K : Type*} [NormedField K]
+    [IsUltrametricDist K]
+    {π : Subring.unitClosedBall K} {M : (Subring.unitClosedBall K)⟦X⟧} {F : K⟦X⟧}
+    (h : ∀ n, ‖coeff n (F - M.map (Subring.unitClosedBall K).subtype)‖ ≤ ‖(π : K)‖) :
+    ∃ G : (Subring.unitClosedBall K)⟦X⟧, G.map (Subring.unitClosedBall K).subtype = F ∧
+      C π ∣ G - M := by
+  rcases eq_or_ne (π : K) 0 with hπ | hπ
+  · refine ⟨M, ext fun n ↦ ?_, by simp⟩
+    have hn := h n
+    rw [hπ, norm_zero, norm_le_zero_iff, map_sub, sub_eq_zero] at hn
+    exact hn.symm
+  -- Lift the quotient of the error by `π`, so the correction is visibly a multiple of `C π`.
+  let E := (π : K)⁻¹ • (F - M.map (Subring.unitClosedBall K).subtype)
+  have hE (n : ℕ) : coeff n E ∈ Subring.unitClosedBall K := by
+    rw [Subring.mem_unitClosedBall, coeff_smul, smul_eq_mul, norm_mul, norm_inv, inv_mul_eq_div,
+      div_le_one (norm_pos_iff.mpr hπ)]
+    exact h n
+  let Q := E.toSubring (Subring.unitClosedBall K) hE
+  refine ⟨M + C π * Q, ?_, ⟨Q, by rw [add_comm M, add_sub_cancel_right]⟩⟩
+  simp only [Q, map_add, map_mul, map_C, map_toSubring]
+  simp [E, ← smul_eq_C_mul, smul_smul, hπ]
 
 /-- **Recovering an integral exponent from its ramified rescaling congruence.** Let `K` be an
 ultrametric normed field and `π` an element of its closed unit ball with `π ≠ 0` and `‖π‖ < 1`
@@ -145,7 +161,6 @@ theorem exists_map_eq_and_C_dvd_sub_ramified_exponent {K : Type*} [NormedField K
     ∃ G : (Subring.unitClosedBall K)⟦X⟧, G.map (Subring.unitClosedBall K).subtype = F ∧
       C π ∣ G - l • (Y ^ 2 - half • X ^ 2) := by
   let ι := (Subring.unitClosedBall K).subtype
-  have hιπ : ι π = (π : K) := by rw [Subring.coe_subtype]
   have hπK : (π : K) ≠ 0 := fun h ↦ hπ₀ (Subtype.ext h)
   have hhalfK : 2 * (half : K) = 1 := by
     have h := congrArg ι hhalf
@@ -164,7 +179,7 @@ theorem exists_map_eq_and_C_dvd_sub_ramified_exponent {K : Type*} [NormedField K
     rw [← map_pow, coeff_map, Subring.coe_subtype]
   have hY₀K (n : ℕ) (hn : n < 2) : ‖coeff n ((Y.map ι) ^ 2)‖ ≤ ‖(π : K)‖ := by
     rw [hcoeff]
-    exact hdvd (dvd_coeff_sq_of_dvd_constantCoeff hY₀ hn)
+    exact hdvd (pow_two Y ▸ dvd_coeff_mul_of_dvd_constantCoeff hY₀ hY₀ hn)
   have hY₂K : ‖coeff 2 ((Y.map ι) ^ 2) - 1‖ ≤ ‖(π : K)‖ := by
     simpa only [hcoeff, AddSubgroupClass.coe_sub, OneMemClass.coe_one] using hdvd hY₂
   have hYK (n : ℕ) : ‖coeff n ((Y.map ι) ^ 2)‖ ≤ 1 := by
@@ -178,15 +193,6 @@ theorem exists_map_eq_and_C_dvd_sub_ramified_exponent {K : Type*} [NormedField K
     rw [hM]
     exact norm_coeff_ramified_exponent_sub_le hπK hπ h₂
       (Subring.mem_unitClosedBall.mp l.property) hY₀K hY₂K hYK hrescale n
-  -- Lift the quotient of the error by `π`, so the correction is visibly a multiple of `C π`.
-  let E := (π : K)⁻¹ • (F - M.map ι)
-  have hE (n : ℕ) : coeff n E ∈ Subring.unitClosedBall K := by
-    rw [Subring.mem_unitClosedBall, coeff_smul, smul_eq_mul, norm_mul, norm_inv, inv_mul_eq_div,
-      div_le_one (norm_pos_iff.mpr hπK)]
-    exact hb n
-  let Q := E.toSubring (Subring.unitClosedBall K) hE
-  refine ⟨M + C π * Q, ?_, ⟨Q, by rw [add_comm M, add_sub_cancel_right]⟩⟩
-  rw [map_add, map_mul, map_C, map_toSubring, ← smul_eq_C_mul, smul_smul, hιπ,
-    mul_inv_cancel₀ hπK, one_smul, add_sub_cancel]
+  exact exists_map_eq_and_C_dvd_sub_of_norm_coeff_le hb
 
 end TauCeti
