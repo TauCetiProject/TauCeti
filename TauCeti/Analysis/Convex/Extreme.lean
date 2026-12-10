@@ -43,7 +43,7 @@ frontier, without convexity or finite dimension.
 
 An extreme point `p + q` of a Minkowski sum `P + Q`, with `p ∈ P` and `q ∈ Q`, has extreme
 summands (`TauCeti.mem_extremePoints_of_add_mem_extremePoints_add_left` and `_right`), and over a
-linearly ordered field this decomposition is unique
+linearly ordered semifield this decomposition is unique
 (`TauCeti.eq_and_eq_of_add_eq_of_mem_extremePoints_add`). Thus an extreme point of
 `convexHull 𝕜 A + convexHull 𝕜 B` is `a + b` for exactly one pair `a ∈ A`, `b ∈ B`
 (`TauCeti.existsUnique_add_of_mem_extremePoints`).
@@ -266,8 +266,8 @@ section MinkowskiSum
 
 open scoped Pointwise
 
-variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCancelCommMonoid E]
-  [Module 𝕜 E]
+variable {𝕜 E : Type*} [Semifield 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+  [AddCancelCommMonoid E] [Module 𝕜 E]
 
 /-- An extreme point of a Minkowski sum `P + Q` has only one decomposition as `p + q` with
 `p ∈ P` and `q ∈ Q`. -/

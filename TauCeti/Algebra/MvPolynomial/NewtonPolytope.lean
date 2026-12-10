@@ -15,9 +15,9 @@ public import TauCeti.Data.Finsupp.ExponentVector
 import Mathlib.Algebra.CharP.Invertible
 import Mathlib.Analysis.Convex.KreinMilman
 import Mathlib.Tactic.Linarith
+import TauCeti.Algebra.Group.Pointwise.Set.Subsingleton
 import TauCeti.Algebra.MvPolynomial.Coeff
 import TauCeti.Algebra.MvPolynomial.Division
-import TauCeti.Data.Finsupp.AddEqOrEq
 import TauCeti.Algebra.Ring.IsFormallyReal
 import TauCeti.Algebra.Ring.SumsOfSquares
 import TauCeti.Analysis.Convex.Extreme
@@ -274,12 +274,13 @@ theorem irreducible_of_newtonPolytope_eq_segment {K : Type*} [Field K] {f : MvPo
   · -- Every sum of an exponent of `g` and an exponent of `h` is `a` or `b`, so one factor has
     -- only one exponent.
     subst hgh
-    have hsum : ∀ d ∈ (g.support : Set (σ →₀ ℕ)), ∀ e ∈ (h.support : Set (σ →₀ ℕ)),
-        d + e = a ∨ d + e = b := fun d hd e he ↦ hlat _ (by
+    have hsum : (g.support : Set (σ →₀ ℕ)) + h.support ⊆ {a, b} := by
+      rintro _ ⟨d, hd, e, he, rfl⟩
+      refine hlat _ ?_
       rw [← hf, newtonPolytope_mul, map_add]
       exact Set.add_mem_add (exponentVector_mem_newtonPolytope hd)
-        (exponentVector_mem_newtonPolytope he))
-    rcases Finsupp.subsingleton_or_subsingleton_of_forall_add_eq_or_eq hsum with hs | hs
+        (exponentVector_mem_newtonPolytope he)
+    rcases Set.subsingleton_or_subsingleton_of_add_subset_pair hsum with hs | hs
     · exact Or.inl (isUnit_of_subsingleton_support (left_ne_zero_of_mul hf0) hs
         fun i hi ↦ hX i (dvd_mul_of_dvd_left hi h))
     · exact Or.inr (isUnit_of_subsingleton_support (right_ne_zero_of_mul hf0) hs
