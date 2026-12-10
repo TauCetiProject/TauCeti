@@ -81,14 +81,12 @@ theorem bvpOperator_const (c : ℝ) :
 /-- The operator vanishes on the zero function. -/
 @[simp]
 theorem bvpOperator_zero : bvpOperator ε a b 0 x = 0 := by
-  change bvpOperator ε a b (fun _ ↦ 0) x = 0
-  rw [bvpOperator_const, mul_zero]
+  rw [Pi.zero_def, bvpOperator_const, mul_zero]
 
 /-- The operator sends the constant unit function to its zeroth-order coefficient. -/
 @[simp]
 theorem bvpOperator_one : bvpOperator ε a b 1 x = b x := by
-  change bvpOperator ε a b (fun _ ↦ 1) x = b x
-  rw [bvpOperator_const, mul_one]
+  rw [Pi.one_def, bvpOperator_const, mul_one]
 
 /-- The operator on an exponential profile, including a constant shift in its exponent. -/
 theorem bvpOperator_exp (k d : ℝ) :
