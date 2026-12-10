@@ -107,8 +107,8 @@ section Krull
 
 variable {K L : Type u} [Field K] [Field L] [Algebra K L] (X : Over (Spec (.of K)))
 
-/-- The Galois orbit of a point of a locally finite type scheme over a field is locally
-constant for the Krull topology if the point takes values in an algebraic extension. -/
+/-- The orbit map `σ ↦ σ • x` of a point of a scheme locally of finite type over a field is
+locally constant for the Krull topology when the point takes values in an algebraic extension. -/
 theorem isLocallyConstant_pointGaloisAction [LocallyOfFiniteType X.hom]
     [Algebra.IsIntegral K L]
     (x : Over.mk (Spec.map (CommRingCat.ofHom (algebraMap K L))) ⟶ X) :
