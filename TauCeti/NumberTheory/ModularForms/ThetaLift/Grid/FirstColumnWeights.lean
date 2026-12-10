@@ -35,22 +35,21 @@ namespace TauCeti.OneSidedBound.AdmissibleData
 
 /-- The product of the full residue group orders at the deep grid modulus is the
 product at the first-column modulus times a single power of the auxiliary ideal norm.
-Here `n i` is the rank at node `i` for the weight of the `i`-th transposed lift. -/
+Here `V i` indexes the basis at node `i`, for the weight of the `i`-th transposed lift; the nodes
+form any finite type `ι`. -/
 theorem prod_natCard_GL_gridModulus_eq {P : Parameters} {vacuumBound : ℝ≥0} {x : ℕ}
     (D : AdmissibleData P vacuumBound x)
     (ξ : MFoldTwist (P.hostField (22 * D.e)) (D.p₀ * D.p₁ * D.N) (2 ^ D.e))
-    (n : Fin (2 ^ D.e) → ℕ) :
-    (∏ i, Nat.card (GL (Fin (n i)) ((𝓞 (P.hostField (22 * D.e))) ⧸ D.gridModulus ξ D.b))) =
-      D.auxiliaryIdeal.absNorm ^ ((D.b - 1) * ∑ i, n i ^ 2) *
-        ∏ i, Nat.card (GL (Fin (n i)) ((𝓞 (P.hostField (22 * D.e))) ⧸ D.gridModulus ξ 1)) := by
+    {ι : Type*} [Fintype ι] (V : ι → Type*) [∀ i, Fintype (V i)] [∀ i, DecidableEq (V i)] :
+    (∏ i, Nat.card (GL (V i) ((𝓞 (P.hostField (22 * D.e))) ⧸ D.gridModulus ξ D.b))) =
+      D.auxiliaryIdeal.absNorm ^ ((D.b - 1) * ∑ i, Fintype.card (V i) ^ 2) *
+        ∏ i, Nat.card (GL (V i) ((𝓞 (P.hostField (22 * D.e))) ⧸ D.gridModulus ξ 1)) := by
   have hb : 1 + (D.b - 1) = D.b := Nat.add_sub_cancel' D.b_pos
   have h : (D.auxiliaryIdeal ^ 1 * ξ.modulusIdeal).absNorm ≠ 0 := by
     apply mt Ideal.absNorm_eq_zero_iff.mp
     simpa only [D.gridModulus_eq_mul] using D.gridModulus_ne_bot ξ 1
-  have horder (i : Fin (2 ^ D.e)) :=
-    Matrix.natCard_GL_quotient_pow_add_mul one_pos h (D.b - 1) (Fin (n i))
+  have horder (i : ι) := Matrix.natCard_GL_quotient_pow_add_mul one_pos h (D.b - 1) (V i)
   rw [hb] at horder
-  simp only [Fintype.card_fin] at horder
   rw [D.gridModulus_eq_mul ξ D.b, D.gridModulus_eq_mul ξ 1]
   simp_rw [horder]
   rw [Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, Finset.mul_sum]
