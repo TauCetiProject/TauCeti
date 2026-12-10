@@ -20,7 +20,8 @@ homomorphism and a field of degree `n` shifts each coefficient by `n`.
 Adapted from [Mei](https://github.com/yuma-mizuno-lean/Mei),
 `Mei/Algebra/Lie/Logarithmic/Coefficient.lean` at commit `b8e87a259d4a511370e5f8365cc9bc604614d979`
 (Apache 2.0). Original notice: Copyright (c) 2026 Mei contributors. All rights reserved.
-Authors: Codex.
+Authors: Codex. The shifted coefficient observation also follows
+`Mei/Algebra/Lie/Logarithmic/Detection.lean` at the same revision.
 -/
 
 public section
@@ -127,5 +128,33 @@ theorem action_mem_grade (hQ : d.monoid ≤ Q) {n : Γ} (hn : n ∈ Q)
   obtain ⟨r, rfl⟩ := (AddMonoidAlgebra.mem_grade_iff' R p a).mp ha
   rw [lsingle_apply, action_single_apply d ρ Q hQ hn]
   exact single_mem_grade _ _
+
+/-- The coefficient of `z^(n + p)` in the action on `z^p` evaluates the degree-`n`
+character on the spatial exponent of `p`. -/
+theorem coeff_action_apply_single {Γ : Type*} [AddCancelCommMonoid Γ]
+    (d : PositiveDegrees Γ) (ρ : Γ →+ Λ) (Q : AddSubmonoid Γ) (hQ : d.monoid ≤ Q)
+    (x : tropicalVertexLieAlgebra R d ρ) (n p : Q) :
+    (action d ρ Q hQ x (AddMonoidAlgebra.single p 1)).coeff (n + p) =
+      (((directSumEquiv d ρ).symm x) n.val).val (ρ p.val) := by
+  classical
+  induction x using DirectSum.Decomposition.inductionOn (grading (R := R) d ρ) with
+  | zero => simp
+  | add x y hx hy => simp [add_apply, hx, hy]
+  | @homogeneous j x =>
+    obtain ⟨m, hm⟩ := (mem_grading_iff d ρ).mp x.property
+    rw [← hm, directSumEquiv_symm_single]
+    by_cases hjQ : j ∈ Q
+    · rw [action_single_apply d ρ Q hQ hjQ, mul_one, AddMonoidAlgebra.coeff_single]
+      by_cases hj : j = n.val
+      · subst j
+        simp
+      · have hne : (⟨j, hjQ⟩ : Q) + p ≠ n + p := by
+          intro h
+          exact hj (congrArg Subtype.val (add_right_cancel h))
+        rw [DirectSum.of_eq_of_ne _ _ _ (Ne.symm hj)]
+        simp [Finsupp.single_eq_of_ne hne.symm]
+    · have hzero := character_eq_zero_of_notMem_or_degree_eq_zero d ρ
+          (Or.inl fun h => hjQ (hQ h)) m
+      simp [hzero]
 
 end TauCeti.TropicalVertex
