@@ -64,9 +64,12 @@ Anthropic, PBC), with one formulation change: the source's Lie algebra
 `New.unitaryLie (signMatrix ε)` is the landed
 `Matrix.unitaryLieAlgebraOf (TauCeti.Fock.signMatrix ε)`, whose membership is stated as
 `Xᴴ * J = -(J * X)`. The statements on `1 + lowerMask ε' o Z` are adapted from
-`New.diagonal_mul_one_add_lowerMask`, `New.isBorelMatrix_one_add_lowerMask` and a step of
+`New.diagonal_mul_one_add_lowerMask`, `New.isBorelMatrix_one_add_lowerMask`, and a step of
 `New.eventually_exists_isCircleFactorization` in the same file; the source states the rotation
-for `s` in the unit circle, here it holds for every nonzero `s`.
+for `s` in the unit circle, here it holds for every nonzero `s`. The structure
+`IsCircleFactorization` and theorem `eventually_exists_isCircleFactorization` are adapted from
+`New.IsCircleFactorization` and `New.eventually_exists_isCircleFactorization` in
+`src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean` of the same repository.
 -/
 
 public section

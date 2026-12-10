@@ -237,6 +237,7 @@ theorem val_diagTorus (ε : ι → ℤˣ) (t : ι → Circle) :
   Matrix.unitaryGroupOf.val_ofMatrix _ _ _
 
 /-- The diagonal torus map `TauCeti.Fock.diagTorus ε : (ι → Circle) →* U(ε)` is continuous. -/
+@[fun_prop]
 theorem continuous_diagTorus (ε : ι → ℤˣ) : Continuous (diagTorus ε) := by
   refine Continuous.subtype_mk ?_ _
   rw [(IsOpenUnits.isOpenEmbedding_unitsVal (M := Matrix ι ι ℂ)).isEmbedding.continuous_iff]

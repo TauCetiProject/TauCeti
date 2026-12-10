@@ -99,7 +99,8 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   skew-product substitution `(k, g) ↦ (S k, T k g)` between product measure spaces where `S`
   preserves `ν → ν'` and `μ.map (T k) = μ'` for `ν`-a.e. `k`.
 * `MeasureTheory.integral_eq_of_probability_mean`: averaging a `μ`-integrable function over a
-  probability space of `μ`-preserving transformations leaves its Bochner integral unchanged.
+  probability space of `ν`-a.e. `μ`-preserving transformations leaves its Bochner integral
+  unchanged.
 
 ## References
 
@@ -857,20 +858,19 @@ theorem integral_integral_skew_product {Z' W' : Type*} [MeasurableSpace Z'] [Mea
     _ = ∫ k : W', ∫ g : Z', f (k, g) ∂μ' ∂ν' := integral_prod f hf
 
 /-- **Invariance of a Bochner integral under a probability average of measure-preserving maps.**
-If `μ` is s-finite, `ν` is a probability measure, `T : W → Z → Z` is jointly measurable with each
-`T k` preserving `μ`, and `f : Z → X` is `μ`-integrable with `∫ k, f (T k x) ∂ν = g x` for every
-`x`, then `∫ x, f x ∂μ = ∫ x, g x ∂μ`. -/
+If `μ` is s-finite, `ν` is a probability measure, `T : W → Z → Z` is jointly measurable with
+`μ.map (T k) = μ` for `ν`-a.e. `k`, and `f : Z → X` is `μ`-integrable with
+`∫ k, f (T k x) ∂ν = g x` for `μ`-a.e. `x`, then `∫ x, f x ∂μ = ∫ x, g x ∂μ`. -/
 theorem integral_eq_of_probability_mean [IsProbabilityMeasure ν] {f g : Z → X} {T : W → Z → Z}
-    (hT_meas : Measurable T.uncurry) (hT : ∀ k : W, MeasurePreserving (T k) μ μ)
-    (hf : Integrable f μ) (hmean : ∀ x : Z, ∫ k : W, f (T k x) ∂ν = g x) :
+    (hT_meas : Measurable T.uncurry) (hT : ∀ᵐ k ∂ν, μ.map (T k) = μ)
+    (hf : Integrable f μ) (hmean : ∀ᵐ x ∂μ, ∫ k : W, f (T k x) ∂ν = g x) :
     ∫ x : Z, f x ∂μ = ∫ x : Z, g x ∂μ := by
   by_cases hX : CompleteSpace X
   · calc ∫ x : Z, f x ∂μ = ∫ _ : W, (∫ x : Z, f x ∂μ) ∂ν := by
           rw [integral_const, probReal_univ, one_smul]
       _ = ∫ x : Z, (∫ k : W, f (T k x) ∂ν) ∂μ :=
-          (integral_integral_skew_product (MeasurePreserving.id ν)
-            (ae_of_all _ fun k ↦ (hT k).map_eq) (hf.comp_snd ν) hT_meas).symm
-      _ = ∫ x : Z, g x ∂μ := by simp only [hmean]
+          (integral_integral_skew_product (MeasurePreserving.id ν) hT (hf.comp_snd ν) hT_meas).symm
+      _ = ∫ x : Z, g x ∂μ := integral_congr_ae hmean
   · simp [integral_of_not_completeSpace hX]
 
 end MeasureTheory

@@ -81,7 +81,10 @@ the same condition as `New.IsKDominant` of the source.
   `New.IsHolOfWeight`, `New.holMinors` and `New.holMinorsPi` in
   `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`, the closure lemmas `IsHolOfWeight.sum` and
   `IsHolOfWeight.mul` follow `src/Lib/DiscreteSeries/Holomorphic/MaximalCompactMinors.lean`,
-  `isHolOfWeight_principalMinorProd` follows `isHolOfWeight_weightMinors` in
+  `isHolOfWeight_principalMinorProd`, `IsHolOfWeight.continuous`,
+  `IsHolOfWeight.apply_mul_diagTorus`, and the generalization
+  `IsHolOfWeight.continuousOn_blockDiagonalSubalgebra` follow `isHolOfWeight_weightMinors`,
+  `New.IsHolOfWeight.continuous`, and `New.IsHolOfWeight.apply_mul_diagTorus` in
   `src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean`, and
   the minor-quotient, shift and holomorphy lemmas follow `holMinorsPi_one`,
   `holMinorsPi_eq_div`, `holMinorsPi_diagTorus_mul`, `IsPosFirstOrder.isKDominant_shift` and
