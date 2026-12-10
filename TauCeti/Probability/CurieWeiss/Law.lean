@@ -66,6 +66,8 @@ probabilities are computed.
   spins off a site `i`, the spin at `i` is `+1` with probability `(1 + tanh (β m'ᵢ + h)) / 2`,
   where `m'ᵢ = (1 / N) ∑_{j ≠ i} σⱼ`. The conditioning event is the one used by the Glauber
   dynamics `MeasureTheory.Measure.glauber`.
+* `TauCeti.CurieWeiss.curieWeiss_real_update_false_mul_one_sub_tanh`: detailed balance of the
+  heat-bath flip at a site `i`, with flip probabilities `(1 ∓ tanh (β m'ᵢ + h)) / 2`.
 
 The coupling `-β / (2 N)` puts the phase transition at `β = 1`. The diagonal terms `σᵢ² = 1`
 contribute the constant `β / 2` to `-energy`, which cancels in the law. Summing instead over
@@ -451,6 +453,28 @@ theorem measureReal_cond_spin_eq_one (β h : ℝ) (x : Fin N → Bool) (i : Fin 
   have hZ := (partitionFunction_pos N β h).ne'
   have hA : A ≠ 0 := (exp_pos _).ne'
   have hs : exp t + exp (-t) ≠ 0 := (add_pos (exp_pos t) (exp_pos (-t))).ne'
+  field_simp
+  ring
+
+/-- **Detailed balance of the heat-bath flip** at a site `i`: with
+`t = tanh (β m'ᵢ + h)` and `m'ᵢ = (1 / N) ∑_{j ≠ i} spin x j`, the probability of the
+configuration with spin `+1` at `i` times `1 - t` equals the probability of the configuration
+with spin `-1` at `i` times `1 + t`. -/
+theorem curieWeiss_real_update_false_mul_one_sub_tanh (β h : ℝ) (x : Fin N → Bool) (i : Fin N) :
+    (curieWeiss N β h).real {Function.update x i false} *
+        (1 - tanh (β * ((∑ j ∈ univ.erase i, spin x j) / N) + h)) =
+      (curieWeiss N β h).real {Function.update x i true} *
+        (1 + tanh (β * ((∑ j ∈ univ.erase i, spin x j) / N) + h)) := by
+  set u := β * ((∑ j ∈ univ.erase i, spin x j) / N) + h with hu
+  -- setting the spin at `i` to `+1` instead of `-1` adds `2 u` to `-energy`
+  have henergy : -energy N β h (Function.update x i false) =
+      -energy N β h (Function.update x i true) + 2 * u := by
+    rw [energy_apply, energy_apply, sum_spin_update, sum_spin_update, spin_of_false rfl,
+      spin_of_true rfl, hu]
+    ring
+  rw [curieWeiss_real_singleton, curieWeiss_real_singleton, henergy, tanh_eq,
+    exp_add (-energy N β h _) (2 * u), two_mul, exp_add u u, Real.exp_neg u]
+  have hZ := partitionFunction_pos N β h
   field_simp
   ring
 

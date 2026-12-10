@@ -59,25 +59,6 @@ private noncomputable def cavityTanh (β h : ℝ) (x : Fin N → Bool) (i : Fin 
 private noncomputable def steinMean (β h : ℝ) (x : Fin N → Bool) : ℝ :=
   (∑ i, (spin x i - cavityTanh β h x i)) / N
 
-/-- Detailed balance of the heat-bath flip at `i`: the probability of the configuration with spin
-`+1` at `i`, times its flip probability `(1 - tᵢ) / 2`, equals the probability of the configuration
-with spin `-1` at `i`, times its flip probability `(1 + tᵢ) / 2`. -/
-private theorem curieWeiss_real_update_false_mul (β h : ℝ) (x : Fin N → Bool) (i : Fin N) :
-    (curieWeiss N β h).real {Function.update x i false} * (1 - cavityTanh β h x i) =
-      (curieWeiss N β h).real {Function.update x i true} * (1 + cavityTanh β h x i) := by
-  set u := β * ((∑ j ∈ univ.erase i, spin x j) / N) + h with hu
-  -- setting the spin at `i` to `+1` instead of `-1` adds `2 u` to `-energy`
-  have henergy : -energy N β h (Function.update x i false) =
-      -energy N β h (Function.update x i true) + 2 * u := by
-    rw [energy_apply, energy_apply, sum_spin_update, sum_spin_update, spin_of_false rfl,
-      spin_of_true rfl, hu]
-    ring
-  rw [curieWeiss_real_singleton, curieWeiss_real_singleton, henergy, cavityTanh,
-    ← hu, tanh_eq, exp_add (-energy N β h _) (2 * u), two_mul, exp_add u u, Real.exp_neg u]
-  have hZ := partitionFunction_pos N β h
-  field_simp
-  ring
-
 /-- The weight `μ.real {x} * (spin x i - tᵢ x)` changes sign under the flip of the spin at `i`. -/
 private theorem measureReal_bitFlip_mul_spin_sub_cavityTanh (β h : ℝ) (x : Fin N → Bool)
     (i : Fin N) :
@@ -88,7 +69,8 @@ private theorem measureReal_bitFlip_mul_spin_sub_cavityTanh (β h : ℝ) (x : Fi
     sum_congr rfl fun j hj ↦ spin_bitFlip_of_ne (ne_of_mem_erase hj) x
   have ht : cavityTanh β h (bitFlip i x) i = cavityTanh β h x i := by
     simp only [cavityTanh, hsum]
-  have hbal := curieWeiss_real_update_false_mul β h x i
+  have hbal := curieWeiss_real_update_false_mul_one_sub_tanh β h x i
+  rw [← cavityTanh] at hbal
   rw [ht, spin_bitFlip_self, bitFlip_apply]
   cases hx : x i
   · have hu : Function.update x i false = x := by rw [← hx, Function.update_eq_self]
