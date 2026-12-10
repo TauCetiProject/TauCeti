@@ -23,7 +23,8 @@ polynomial is separable, this lists each of the `|n|` roots `r_1, …, r_n` once
 The **marked reflection** of `y` at `j ∈ n` (`Matrix.GeneralLinearGroup.markedReflection`) is
 `Q(φ(y))` for the Lagrange interpolation polynomial `Q` of `j' ↦ if j' = j then 1 else -1` on the
 numbered roots; when those roots are distinct, `Q` is `1` at `r_j` and `-1` at the other roots.
-When the characteristic polynomial is separable the marked reflection is a negative reflection
+When the image of the characteristic polynomial under `φ` is separable (for instance when the
+characteristic polynomial itself is separable) the marked reflection is a negative reflection
 commuting with `φ(y)`, `1` on the `r_j`-eigenline and `-1` on the others, and every negative
 reflection commuting with `φ(y)` is the marked reflection at exactly one `j`.
 
@@ -33,13 +34,13 @@ reflection commuting with `φ(y)` is the marked reflection at exactly one `j`.
 
 ## Main results
 
-* `Matrix.GeneralLinearGroup.isNegReflection_markedReflection`: for separable characteristic
-  polynomial, a marked reflection is a negative reflection.
+* `Matrix.GeneralLinearGroup.isNegReflection_markedReflection`: when the image of the
+  characteristic polynomial under `φ` is separable, a marked reflection is a negative reflection.
 * `Matrix.GeneralLinearGroup.commute_markedReflection`,
   `Matrix.GeneralLinearGroup.markedReflection_conj`: it commutes with `φ(y)` and is equivariant
   under conjugation of `y`.
-* `Matrix.GeneralLinearGroup.map_mul_markedReflection_add_one`: for separable characteristic
-  polynomial, `φ(y)` acts by `r_j` on the line where the marked reflection at `j` is `1`.
+* `Matrix.GeneralLinearGroup.map_mul_markedReflection_add_one`: in the same situation,
+  `φ(y)` acts by `r_j` on the line where the marked reflection at `j` is `1`.
 * `Matrix.GeneralLinearGroup.exists_eq_markedReflection_of_commute`: every negative reflection
   commuting with `φ(y)` is the marked reflection at a unique index.
 
@@ -97,31 +98,34 @@ theorem markedReflection_conj (g y : GL n E) (φ : E →+* ℂ) (j : n) :
 
 variable {φ : E →+* ℂ} {y : GL n E}
 
-/-- **Marked reflections are reflections**: for `y` with separable characteristic polynomial,
-every marked reflection of `y` is a negative reflection. -/
-theorem isNegReflection_markedReflection (hy : (y : Matrix n n E).charpoly.Separable) (j : n) :
+/-- **Marked reflections are reflections**: when the image under `φ` of the characteristic
+polynomial of `y` is separable, every marked reflection of `y` is a negative reflection. -/
+theorem isNegReflection_markedReflection (hy : ((y : Matrix n n E).charpoly.map φ).Separable)
+    (j : n) :
     IsNegReflection (markedReflection y φ j) :=
   isNegReflection_eigenlineReflection
-    (injective_rootEnumeration_charpoly_map (IsAlgClosed.splits _) hy.map)
+    (injective_rootEnumeration_charpoly_map (IsAlgClosed.splits _) hy)
     (isRoot_charpoly_map_rootEnumeration (IsAlgClosed.splits _)) j
 
-/-- **Reflections commuting with `φ(y)` are marked reflections**: for `y` with separable
-characteristic polynomial, a negative reflection `J` commuting with `φ(y)` is the marked
-reflection of `y` at exactly one `j`, the index of the eigenvalue of `φ(y)` on the line where `J`
-is `1`. -/
-theorem exists_eq_markedReflection_of_commute (hy : (y : Matrix n n E).charpoly.Separable)
+/-- **Reflections commuting with `φ(y)` are marked reflections**: when the image under `φ` of the
+characteristic polynomial of `y` is separable, a negative reflection `J` commuting with `φ(y)` is
+the marked reflection of `y` at exactly one `j`, the index of the eigenvalue of `φ(y)` on the line
+where `J` is `1`. -/
+theorem exists_eq_markedReflection_of_commute
+    (hy : ((y : Matrix n n E).charpoly.map φ).Separable)
     {J : Matrix n n ℂ} (hJ : IsNegReflection J) (hcomm : Commute ((y : Matrix n n E).map φ) J) :
     ∃ i : n, (y : Matrix n n E).map φ * (J + 1) =
         (((y : Matrix n n E).charpoly.map φ).rootEnumeration ℂ n) i • (J + 1) ∧
       ∀ j : n, J = markedReflection y φ j ↔ i = j :=
   exists_eq_eigenlineReflection_of_commute two_ne_zero
-    (injective_rootEnumeration_charpoly_map (IsAlgClosed.splits _) hy.map)
+    (injective_rootEnumeration_charpoly_map (IsAlgClosed.splits _) hy)
     (isRoot_charpoly_map_rootEnumeration (IsAlgClosed.splits _)) hJ hcomm
 
-/-- **The eigenline of a marked reflection**: for `y` with separable characteristic polynomial,
-`φ(y)` acts by the `j`-th numbered root `r_j` on the line where the marked reflection of `y` at
-`j` is `1`. -/
-theorem map_mul_markedReflection_add_one (hy : (y : Matrix n n E).charpoly.Separable) (j : n) :
+/-- **The eigenline of a marked reflection**: when the image under `φ` of the characteristic
+polynomial of `y` is separable, `φ(y)` acts by the `j`-th numbered root `r_j` on the line where
+the marked reflection of `y` at `j` is `1`. -/
+theorem map_mul_markedReflection_add_one (hy : ((y : Matrix n n E).charpoly.map φ).Separable)
+    (j : n) :
     (y : Matrix n n E).map φ * (markedReflection y φ j + 1) =
       (((y : Matrix n n E).charpoly.map φ).rootEnumeration ℂ n) j •
         (markedReflection y φ j + 1) := by
