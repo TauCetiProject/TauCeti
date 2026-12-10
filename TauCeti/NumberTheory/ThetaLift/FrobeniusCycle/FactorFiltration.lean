@@ -184,7 +184,7 @@ theorem conjFrobFactor_mem_gaussFiltration (T : FrobeniusCycle W R N)
     (fun a a' ↦ mem_supported.mp (hvars a a')) i j
   rw [one_mul] at herr
   have hlevel : (T.P ^ d : ℕ) * c (v i j) ≤ 2 + (T.P ^ d : ℕ) * b := by
-    simpa only [mul_sub, sub_le_iff_le_add, add_comm] using hgap
+    rwa [← sub_le_iff_le_add, ← mul_sub]
   have hmono : (A i j) ^ T.P ^ d ∈
       gaussFiltration (adicFiltration T.w) c ((T.P ^ d : ℕ) * c (v i j)) := by
     simp only [A, Matrix.of_apply, X_pow_eq_monomial]
