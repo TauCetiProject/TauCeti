@@ -258,15 +258,14 @@ omit [SigmaFiniteFiltration μ F] in
 /-- **Itô–Nisio for `L¹`-bounded martingales on a finite measure space.** Let `f` be an
 `L¹`-bounded martingale with values in a real Banach space, for a filtration indexed by `ℕ`, on a
 finite measure space, and let `g` be a.e. strongly measurable. If every scalar test `l ∘ f n`
-converges to `l ∘ g` in measure, then `f n` converges to `g` almost everywhere. Stopped when its
-norm first exceeds `k`, the martingale has integrable maximal function, and the stopped processes
-converge in measure under every functional. Almost every path has bounded norms, and so is never
-stopped for large `k`. -/
+converges to `l ∘ g` in measure, then `f n` converges to `g` almost everywhere. -/
 theorem tendsto_ae_of_tendstoInMeasure_strongDual_of_bdd [IsFiniteMeasure μ]
     (hf : Martingale f F μ) (hbdd : ⨆ n, ∫⁻ ω, ‖f n ω‖ₑ ∂μ ≠ ∞) (hg : AEStronglyMeasurable g μ)
     (hlim : ∀ l : StrongDual ℝ E,
       TendstoInMeasure μ (fun n ω ↦ l (f n ω)) atTop fun ω ↦ l (g ω)) :
     ∀ᵐ ω ∂μ, Tendsto (fun n ↦ f n ω) atTop (𝓝 (g ω)) := by
+  -- Stop the martingale when its norm first exceeds `k`: the stopped process has integrable
+  -- maximal function, and almost every path has bounded norms, so is never stopped for large `k`.
   set τ : ℕ → Ω → WithTop ℕ := fun k ↦ hittingAfter (fun n ω ↦ ‖f n ω‖ₑ) (Set.Ioi (k : ℝ≥0∞)) 0
   have hτ (k : ℕ) : IsStoppingTime F (τ k) :=
     Adapted.isStoppingTime_hittingAfter (fun n ↦ (hf.stronglyAdapted n).eNorm) measurableSet_Ioi
