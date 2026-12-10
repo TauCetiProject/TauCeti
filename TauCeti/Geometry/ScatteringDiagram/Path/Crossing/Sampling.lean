@@ -28,21 +28,6 @@ open TauCeti (FinitePolyhedralComplex WallComplement AdmissiblePLPath)
 open Set
 open scoped unitInterval
 
-namespace Quiver.Hom
-
-/-- The continuous realization of a single-edge path waits for the first half
-of the parameter interval and then runs along the edge at double speed. -/
-theorem toContinuousPath_toPath_apply {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-    {W : ι → Set V} {x y : WallComplement W} (e : x ⟶ y) (s : I) :
-    e.toPath.toContinuousPath s = AffineMap.lineMap x.val y.val (max 0 (2 * (s : ℝ) - 1)) := by
-  rcases le_total (s : ℝ) (1 / 2) with hs | hs
-  · rw [Quiver.Hom.toPath, Quiver.Path.toContinuousPath_cons_apply_of_le _ _ hs]
-    simp [max_eq_left (by linarith : 2 * (s : ℝ) - 1 ≤ 0)]
-  · rw [Quiver.Hom.toPath, Quiver.Path.toContinuousPath_cons_apply_of_ge _ _ hs,
-      max_eq_right (by linarith : 0 ≤ 2 * (s : ℝ) - 1)]
-
-end Quiver.Hom
-
 namespace TauCeti.FinitePolyhedralComplex
 
 variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
@@ -51,7 +36,7 @@ variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ 
 
 /-- The word of an admissible affine segment equals the reverse ordered product of
 its sampled subsegment words. Repeated parameters and stationary segments are allowed. -/
-theorem segmentCrossingWord_eq_prod_sampling {n : ℕ}
+theorem segmentCrossingWord_eq_prod_reverse_ofFn_of_sampling {n : ℕ}
     {x y : WallComplement (fun P : C.walls => (P : Set V))}
     (e : x ⟶ y) (v : Fin (n + 1) → WallComplement (fun P : C.walls => (P : Set V)))
     (t : Fin (n + 1) → I) (ht0 : t 0 = 0) (ht1 : t (Fin.last n) = 1)
@@ -125,7 +110,8 @@ private theorem segmentCrossingWord_eq_prod_range_of_toContinuousPath_cons
     have := (t (j₀ + a)).property.2
     rw [min_eq_right (by linarith), max_eq_right (by linarith)]
   choose edge hedge using fun a : Fin m => hw (j₀ + a) (by omega)
-  rw [C.segmentCrossingWord_eq_prod_sampling ν e (fun a : Fin (m + 1) => v (j₀ + a)) s
+  rw [C.segmentCrossingWord_eq_prod_reverse_ofFn_of_sampling ν e
+    (fun a : Fin (m + 1) => v (j₀ + a)) s
     (Subtype.ext (by rw [hs]; simp [hj₀])) (Subtype.ext (by rw [hs]; norm_num [htn]))
     (fun a b hab => monotone_projIcc zero_le_one (by
       have h : (t (j₀ + a) : ℝ) ≤ t (j₀ + b) :=
@@ -133,11 +119,8 @@ private theorem segmentCrossingWord_eq_prod_range_of_toContinuousPath_cons
       linarith))
     (fun a => by
       rw [hv _ (by omega), toContinuousPath_cons_apply_of_ge p e (hge _ (by omega)), hs]) edge]
-  have hl : (List.ofFn fun a : Fin m => w (j₀ + a.val)) =
-      (List.range m).map fun a => w (j₀ + a) := by
-    simpa only [List.getElem_range, List.length_range, Fin.val_cast] using
-      List.ofFn_getElem_eq_map (List.range m) fun a => w (j₀ + a)
-  rw [← hl, congrArg List.ofFn (funext hedge)]
+  rw [← List.map_coe_finRange_eq_range, List.map_map, ← List.ofFn_eq_map, Function.comp_def,
+    congrArg List.ofFn (funext hedge)]
 
 /-- The sampling formula for an indexed sequence of vertices: the word of an admissible chain is
 the reverse ordered product of the words `w a` of the sampled edges. -/
@@ -202,7 +185,7 @@ private theorem crossingWord_eq_prod_range_sampling (ν : C.walls → V →ₗ[�
 at monotone parameters from `0` to `1` passing through its dyadic breakpoints `1/2^(k+1)`,
 `k < p.length`, by allowed vertices joined by admissible edges. Then its word is the reverse
 ordered product of the edge words. Samples may repeat. -/
-theorem crossingWord_eq_prod_ofFn_sampling (ν : C.walls → V →ₗ[ℝ] ℝ)
+theorem crossingWord_eq_prod_reverse_ofFn_of_sampling (ν : C.walls → V →ₗ[ℝ] ℝ)
     (p : AdmissiblePLPath x y) {n : ℕ}
     (v : Fin (n + 1) → WallComplement (fun P : C.walls => (P : Set V))) (t : ℕ → I)
     (hmono : Monotone t) (ht0 : t 0 = 0) (htn : t n = 1)
@@ -226,10 +209,7 @@ theorem crossingWord_eq_prod_ofFn_sampling (ν : C.walls → V →ₗ[ℝ] ℝ)
     htn hbreak (fun j hj => by rw [hv]; simp [clamp, min_eq_left hj]) w hw
   rw [hsample]
   congr 2
-  have hl : (List.ofFn fun a : Fin n => w a.val) = (List.range n).map w := by
-    simpa only [List.getElem_range, List.length_range, Fin.val_cast] using
-      List.ofFn_getElem_eq_map (List.range n) w
-  rw [← hl]
+  rw [← List.map_coe_finRange_eq_range, List.map_map, ← List.ofFn_eq_map]
   exact congrArg List.ofFn (funext fun a => by simp [w, a.isLt])
 
 end Quiver.Path

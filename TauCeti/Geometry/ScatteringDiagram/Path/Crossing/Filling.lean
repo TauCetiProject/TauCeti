@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.BigOperators.Group.List.Grid
+public import TauCeti.Algebra.BigOperators.Group.List
 public import TauCeti.Geometry.ScatteringDiagram.Path.Crossing.Sampling
 public import TauCeti.Geometry.ScatteringDiagram.Path.Filling
 
@@ -55,7 +55,7 @@ private theorem map_crossingWord_grid_boundary_eq
           (List.ofFn fun b => C.segmentCrossingWord ν (g 0 b)).reverse.prod) := by
   let φ := QuotientGroup.mk' K
   simp only [map_mul, map_list_prod, List.map_reverse, List.map_ofFn]
-  apply List.reverse_prod_ofFn_grid_eq (fun a b => φ (C.segmentCrossingWord ν (e a b)))
+  apply List.prod_reverse_ofFn_grid_eq (fun a b => φ (C.segmentCrossingWord ν (e a b)))
     (fun a b => φ (C.segmentCrossingWord ν (g a b)))
   intro a b
   obtain ⟨j, hj⟩ := hgrid a b
@@ -103,19 +103,19 @@ theorem crossingWord_boundary_mem_of_cover
   have hboundary := C.map_crossingWord_grid_boundary_eq ν hν K v e g U (fun a b => by
     obtain ⟨j, -, hj⟩ := hgrid a b
     exact ⟨j, fun c => hj (subset_convexHull ℝ _ (mem_range_self c))⟩) hlocal
-  have hrow0 := (p 0).crossingWord_eq_prod_ofFn_sampling ν (fun c => v (c, 0)) t htmono ht0 ht1
-    (fun k hk => hbreak 0 k (.inl hk)) (fun c => by
+  have hrow0 := (p 0).crossingWord_eq_prod_reverse_ofFn_of_sampling ν (fun c => v (c, 0)) t
+    htmono ht0 ht1 (fun k hk => hbreak 0 k (.inl hk)) (fun c => by
       rw [hv _ (Or.inr (Or.inr (Or.inl rfl))), Fin.val_zero, ht0]
       simpa using hp 0 (t c)) (fun a => e a 0)
-  have hrow1 := (p 1).crossingWord_eq_prod_ofFn_sampling ν (fun c => v (c, Fin.last n)) t
+  have hrow1 := (p 1).crossingWord_eq_prod_reverse_ofFn_of_sampling ν (fun c => v (c, Fin.last n)) t
     htmono ht0 ht1 (fun k hk => hbreak 1 k (.inl hk)) (fun c => by
       rw [hv _ (Or.inr (Or.inr (Or.inr rfl))), Fin.val_last, ht1]
       simpa using hp 1 (t c)) (fun a => e a (Fin.last n))
-  have hcol0 := (q 0).crossingWord_eq_prod_ofFn_sampling ν (fun c => v (0, c)) t htmono ht0 ht1
-    (fun k hk => hbreak 0 k (.inr hk)) (fun c => by
+  have hcol0 := (q 0).crossingWord_eq_prod_reverse_ofFn_of_sampling ν (fun c => v (0, c)) t
+    htmono ht0 ht1 (fun k hk => hbreak 0 k (.inr hk)) (fun c => by
       rw [hv _ (Or.inl rfl), Fin.val_zero, ht0]
       simpa using hq 0 (t c)) (g 0)
-  have hcol1 := (q 1).crossingWord_eq_prod_ofFn_sampling ν (fun c => v (Fin.last n, c)) t
+  have hcol1 := (q 1).crossingWord_eq_prod_reverse_ofFn_of_sampling ν (fun c => v (Fin.last n, c)) t
     htmono ht0 ht1 (fun k hk => hbreak 1 k (.inr hk)) (fun c => by
       rw [hv _ (Or.inr (Or.inl rfl)), Fin.val_last, ht1]
       simpa using hq 1 (t c)) (g (Fin.last n))
