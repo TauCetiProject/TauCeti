@@ -74,11 +74,9 @@ theorem lTensorMapIdealMulEquivOfIsUnit_apply (ht : t ∈ I) (hu : IsUnit (algeb
 theorem lTensorMapIdealMulEquivOfIsUnit_symm_apply (ht : t ∈ I)
     (hu : IsUnit (algebraMap R K t)) (x : N ⊗[S] AdicCompletion J M) :
     (lTensorMapIdealMulEquivOfIsUnit R S K J M N ht hu).symm x =
-      (hu.unit⁻¹ : Kˣ) • lTensor K N ((map J (idealSection R S M ht)).restrictScalars S) x := by
-  rw [lTensorMapIdealMulEquivOfIsUnit, lTensorEquivOfCompEqSmul_symm_apply]
-  -- The two units differ only in the proof that `algebraMap R K t` is a unit.
-  congr 1
-  exact congrArg Inv.inv (Units.ext (by simp [IsScalarTower.algebraMap_apply R S K t]))
+      (hu.unit⁻¹ : Kˣ) • lTensor K N ((map J (idealSection R S M ht)).restrictScalars S) x :=
+  lTensorEquivOfCompEqSmul_symm_apply_of_val_eq K N _ _ _ _ _ hu.unit
+    (by rw [IsUnit.unit_spec, IsScalarTower.algebraMap_apply R S K t]) x
 
 /-- `lTensorMapIdealMulEquivOfIsUnit` is natural in `M`: it commutes with the maps induced by an
 `S`-linear map `φ : M₁ →ₗ[S] M₂`. -/

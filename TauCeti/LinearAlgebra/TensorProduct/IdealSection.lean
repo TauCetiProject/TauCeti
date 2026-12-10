@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Ideal.Defs
+public import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Tensoring a module with an ideal and scalar-unit equivalences
@@ -22,11 +23,8 @@ Hence `idealMul` is an `S`-linear equivalence whenever `algebraMap R S t` is a u
 along any `S`-algebra `K` in which `algebraMap R K t` is a unit is a `K`-linear equivalence
 `N ⊗[S] (M ⊗[R] I) ≃ₗ[K] N ⊗[S] M` (`lTensorIdealMulEquivOfIsUnit`).
 
-This base change is an instance of a general fact: if `S`-linear maps `f : P →ₗ[S] Q` and
-`g : Q →ₗ[S] P` compose to `s • id` in both orders, their base changes compose to
-`algebraMap S K s • id` (`lTensor_comp_eq_smul_id`), so `lTensor K N f` is a `K`-linear
-equivalence `N ⊗[S] P ≃ₗ[K] N ⊗[S] Q` once `algebraMap S K s` is a unit
-(`lTensorEquivOfCompEqSmul`).
+Its proofs go through the general `lTensorEquivOfCompEqSmul` in
+`TauCeti.LinearAlgebra.TensorProduct.Tower`.
 
 ## References
 
@@ -37,10 +35,6 @@ equivalence `N ⊗[S] P ≃ₗ[K] N ⊗[S] Q` once `algebraMap S K s` is a unit
   from `A_inf`, `wittOfMaxIdeal`, `tau`, and `S` to an arbitrary ideal `I` of a commutative
   semiring `R`, an element `t ∈ I`, an `S`-module `M`, and base change to an `S`-algebra `K` in
   which `t` becomes a unit.
-* The `ScalarIsogeny` section is adapted from
-  https://github.com/TauCetiProject/TauCeti/pull/53252 (weiwensangsang), after `grh-lean`'s
-  `New.Variety.nonempty_completion_wittOfMaxIdeal_iso` in the same file (Apache 2.0, Copyright
-  2026 Anthropic, PBC).
 -/
 
 public section
@@ -133,59 +127,6 @@ theorem bijective_idealMul_of_isUnit {I : Ideal R} {t : R} (ht : t ∈ I)
 
 end IdealSectionComm
 
-section ScalarIsogeny
-
-variable {S : Type*} (K : Type*) [CommSemiring S] [CommSemiring K] [Algebra S K]
-  {P Q : Type*} [AddCommMonoid P] [Module S P] [AddCommMonoid Q] [Module S Q]
-  (N : Type*) [AddCommMonoid N] [Module S N] [Module K N] [IsScalarTower S K N] {s : S}
-
-/-- If `g ∘ₗ f = s • id`, then after tensoring on the left with a `K`-module `N` over `S` the
-base changes compose to scalar multiplication by `algebraMap S K s`. -/
-theorem lTensor_comp_eq_smul_id {f : P →ₗ[S] Q} {g : Q →ₗ[S] P}
-    (hgf : g ∘ₗ f = s • LinearMap.id) :
-    lTensor K N g ∘ₗ lTensor K N f = algebraMap S K s • LinearMap.id := by
-  apply TensorProduct.AlgebraTensorModule.ext
-  intro n p
-  have hcomp := LinearMap.congr_fun hgf p
-  simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearMap.id_apply] at hcomp ⊢
-  rw [lTensor_tmul, lTensor_tmul, hcomp, tmul_smul, ← algebraMap_smul K s]
-
-/-- If `S`-linear maps `f` and `g` compose to `s • id` in both orders and `algebraMap S K s` is a
-unit, then tensoring on the left with a `K`-module `N` over `S` turns `f` into a `K`-linear
-equivalence `N ⊗[S] P ≃ₗ[K] N ⊗[S] Q`, with inverse `(algebraMap S K s)⁻¹ • lTensor K N g`. -/
-noncomputable def lTensorEquivOfCompEqSmul (f : P →ₗ[S] Q) (g : Q →ₗ[S] P)
-    (hgf : g ∘ₗ f = s • LinearMap.id) (hfg : f ∘ₗ g = s • LinearMap.id)
-    (hu : IsUnit (algebraMap S K s)) : N ⊗[S] P ≃ₗ[K] N ⊗[S] Q :=
-  LinearEquiv.ofLinearMap (lTensor K N f) ((hu.unit⁻¹ : Kˣ) • lTensor K N g)
-    (by rw [LinearMap.comp_smul, lTensor_comp_eq_smul_id K N hfg, ← smul_assoc, hu.inv_smul,
-      one_smul])
-    (by rw [LinearMap.smul_comp, lTensor_comp_eq_smul_id K N hgf, ← smul_assoc, hu.inv_smul,
-      one_smul])
-
-@[simp]
-theorem lTensorEquivOfCompEqSmul_toLinearMap (f : P →ₗ[S] Q) (g : Q →ₗ[S] P)
-    (hgf : g ∘ₗ f = s • LinearMap.id) (hfg : f ∘ₗ g = s • LinearMap.id)
-    (hu : IsUnit (algebraMap S K s)) :
-    (lTensorEquivOfCompEqSmul K N f g hgf hfg hu).toLinearMap = lTensor K N f :=
-  (rfl)
-
-@[simp]
-theorem lTensorEquivOfCompEqSmul_apply (f : P →ₗ[S] Q) (g : Q →ₗ[S] P)
-    (hgf : g ∘ₗ f = s • LinearMap.id) (hfg : f ∘ₗ g = s • LinearMap.id)
-    (hu : IsUnit (algebraMap S K s)) (x : N ⊗[S] P) :
-    lTensorEquivOfCompEqSmul K N f g hgf hfg hu x = lTensor K N f x :=
-  (rfl)
-
-@[simp]
-theorem lTensorEquivOfCompEqSmul_symm_apply (f : P →ₗ[S] Q) (g : Q →ₗ[S] P)
-    (hgf : g ∘ₗ f = s • LinearMap.id) (hfg : f ∘ₗ g = s • LinearMap.id)
-    (hu : IsUnit (algebraMap S K s)) (x : N ⊗[S] Q) :
-    (lTensorEquivOfCompEqSmul K N f g hgf hfg hu).symm x =
-      (hu.unit⁻¹ : Kˣ) • lTensor K N g x :=
-  (rfl)
-
-end ScalarIsogeny
-
 section BaseChange
 
 variable (R S K M N : Type*) [CommSemiring R] [CommSemiring S] [CommSemiring K]
@@ -199,7 +140,7 @@ theorem lTensor_idealSection_comp_lTensor_idealMul {I : Ideal R} {t : R} (ht : t
     AlgebraTensorModule.lTensor K N (idealSection R S M ht) ∘ₗ
         AlgebraTensorModule.lTensor K N (idealMul R S M I) =
       algebraMap R K t • LinearMap.id := by
-  rw [lTensor_comp_eq_smul_id K N (idealSection_comp_idealMul R S M ht),
+  rw [lTensor_comp_lTensor_eq_smul_id K N (idealSection_comp_idealMul R S M ht),
     ← IsScalarTower.algebraMap_apply R S K t]
 
 /-- After tensoring on the left with a `K`-module `N` over `S`, composing `idealSection` followed
@@ -208,7 +149,7 @@ theorem lTensor_idealMul_comp_lTensor_idealSection {I : Ideal R} {t : R} (ht : t
     AlgebraTensorModule.lTensor K N (idealMul R S M I) ∘ₗ
         AlgebraTensorModule.lTensor K N (idealSection R S M ht) =
       algebraMap R K t • LinearMap.id := by
-  rw [lTensor_comp_eq_smul_id K N (idealMul_comp_idealSection R S M ht),
+  rw [lTensor_comp_lTensor_eq_smul_id K N (idealMul_comp_idealSection R S M ht),
     ← IsScalarTower.algebraMap_apply R S K t]
 
 /-- If `t ∈ I` maps to a unit in `K`, then tensoring `idealMul : M ⊗[R] I →ₗ[S] M` on the left
@@ -238,17 +179,18 @@ theorem lTensorIdealMulEquivOfIsUnit_apply {I : Ideal R} {t : R} (ht : t ∈ I)
 theorem lTensorIdealMulEquivOfIsUnit_symm_apply {I : Ideal R} {t : R} (ht : t ∈ I)
     (hu : IsUnit (algebraMap R K t)) (x : N ⊗[S] M) :
     (lTensorIdealMulEquivOfIsUnit R S K M N ht hu).symm x =
-      (hu.unit⁻¹ : Kˣ) • AlgebraTensorModule.lTensor K N (idealSection R S M ht) x := by
-  rw [lTensorIdealMulEquivOfIsUnit, lTensorEquivOfCompEqSmul_symm_apply]
-  -- The two units differ only in the proof that `algebraMap R K t` is a unit.
-  congr 1
-  exact congrArg Inv.inv (Units.ext (by simp [IsScalarTower.algebraMap_apply R S K t]))
+      (hu.unit⁻¹ : Kˣ) • AlgebraTensorModule.lTensor K N (idealSection R S M ht) x :=
+  lTensorEquivOfCompEqSmul_symm_apply_of_val_eq K N _ _ _ _ _ hu.unit
+    (by rw [IsUnit.unit_spec, IsScalarTower.algebraMap_apply R S K t]) x
 
 /-- If `t ∈ I` maps to a unit in `K`, then `lTensor K N (idealMul R S M I)` is bijective. -/
 theorem bijective_lTensor_idealMul_of_isUnit {I : Ideal R} {t : R} (ht : t ∈ I)
     (hu : IsUnit (algebraMap R K t)) :
-    Function.Bijective (AlgebraTensorModule.lTensor K N (idealMul R S M I)) :=
-  (lTensorIdealMulEquivOfIsUnit R S K M N ht hu).bijective
+    Function.Bijective (AlgebraTensorModule.lTensor K N (idealMul R S M I)) := by
+  rw [show ⇑(AlgebraTensorModule.lTensor K N (idealMul R S M I)) =
+      ⇑(lTensorIdealMulEquivOfIsUnit R S K M N ht hu) from
+    funext fun x ↦ (lTensorIdealMulEquivOfIsUnit_apply R S K M N ht hu x).symm]
+  exact (lTensorIdealMulEquivOfIsUnit R S K M N ht hu).bijective
 
 end BaseChange
 
