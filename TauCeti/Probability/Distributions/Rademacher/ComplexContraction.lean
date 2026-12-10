@@ -88,7 +88,8 @@ private lemma norm_sum_ite_smul_signedRootOfUnity_le (n : ℕ) (r : Fin n → Bo
   have h := sum_ite_smul_signedRootOfUnity_apply n 1 r e
   simp only [Pi.one_apply, one_mul] at h
   rw [h]
-  exact norm_sum_units_smul_exp_le fun j ↦ labelUnit (r j) * labelUnit (e j)
+  simpa only [rootOfUnity, Circle.coe_exp] using
+    norm_sum_units_smul_exp_le fun j ↦ labelUnit (r j) * labelUnit (e j)
 
 /-- With the inverse roots of unity `ζⱼ⁻¹` as coefficients, every coordinate of the Rademacher sum
 is a sum of `n` signs, and the coordinate at the signs themselves is `n`; so its supremum norm is
