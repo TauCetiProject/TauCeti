@@ -285,6 +285,28 @@ theorem reverse_descendingWord (b m : ℕ) :
   | zero => simp
   | succ m ih => simp [descendingWord_succ, ascendingWord_succ, ih]
 
+/-- Peeling the lowest generator off the right of a descending word. -/
+theorem descendingWord_succ' (b m : ℕ) :
+    descendingWord (R := R) q n b (m + 1) =
+      descendingWord q n (b + 1) m * natT q n b := by
+  simpa only [reverse_ascendingWord, reverse_mul, reverse_natT] using
+    congrArg (reverse q) (ascendingWord_succ' (R := R) (q := q) (n := n) b m)
+
+/-- A generator commutes with a descending word whose generators are at distance at least two
+from it. -/
+theorem commute_natT_descendingWord {l b : ℕ} (m : ℕ) (h : l + 2 ≤ b ∨ b + m + 1 ≤ l) :
+    Commute (natT (R := R) q n l) (descendingWord q n b m) := by
+  simpa only [Commute, SemiconjBy, reverse_mul, reverse_natT, reverse_ascendingWord] using
+    congrArg (reverse q) (commute_natT_ascendingWord (R := R) (q := q) (n := n) m h).eq.symm
+
+/-- Moving a generator left through a descending word lowers its index by one. -/
+theorem descendingWord_mul_natT {l b : ℕ} (m : ℕ) (hl₁ : b + 1 ≤ l) (hl₂ : l + 1 ≤ b + m)
+    (hn : l < n - 1) :
+    descendingWord (R := R) q n b m * natT q n l =
+      natT q n (l - 1) * descendingWord q n b m := by
+  simpa only [reverse_mul, reverse_natT, reverse_ascendingWord] using
+    congrArg (reverse q) (natT_mul_ascendingWord (R := R) (q := q) m hl₁ hl₂ hn)
+
 /-- The reversal sends `T_w` to `T_(w⁻¹)`. -/
 @[simp]
 theorem reverse_Tw {W : Type*} [Group W] (cs : CoxeterSystem (CoxeterMatrix.A (n - 1)) W)

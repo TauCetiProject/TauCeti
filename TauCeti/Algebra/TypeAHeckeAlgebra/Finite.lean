@@ -311,49 +311,6 @@ theorem natT_mul_ascendingWord {l b : ℕ} (m : ℕ) (hl₁ : b + 1 ≤ l) (hl�
     · rw [← mul_assoc, (commute_natT (by omega)).eq, mul_assoc, ih (by omega) (by omega),
         mul_assoc]
 
-/-- Peeling the lowest generator off the right of a descending word. -/
-theorem descendingWord_succ' (b m : ℕ) :
-    descendingWord (R := R) q n b (m + 1) =
-      descendingWord q n (b + 1) m * natT q n b := by
-  induction m generalizing b with
-  | zero => simp [descendingWord_succ]
-  | succ m ih =>
-    rw [descendingWord_succ, ih, descendingWord_succ, ← mul_assoc,
-      Nat.add_right_comm b 1 m, Nat.add_assoc]
-
-/-- A generator commutes with a descending word whose generators are at distance at least two
-from it. -/
-theorem commute_natT_descendingWord {l b : ℕ} (m : ℕ) (h : l + 2 ≤ b ∨ b + m + 1 ≤ l) :
-    Commute (natT (R := R) q n l) (descendingWord q n b m) := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [descendingWord_succ]
-    exact (commute_natT (by omega)).mul_right (ih (by omega))
-
-/-- Moving a generator left through a descending word lowers its index by one. -/
-theorem descendingWord_mul_natT {l b : ℕ} (m : ℕ) (hl₁ : b + 1 ≤ l) (hl₂ : l + 1 ≤ b + m)
-    (hn : l < n - 1) :
-    descendingWord (R := R) q n b m * natT q n l =
-      natT q n (l - 1) * descendingWord q n b m := by
-  induction m generalizing b with
-  | zero => omega
-  | succ m ih =>
-    rw [descendingWord_succ']
-    rcases Nat.lt_or_ge l (b + 2) with hlb | hlb
-    · obtain rfl : l = b + 1 := by omega
-      obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by omega⟩
-      rw [descendingWord_succ', Nat.add_sub_cancel]
-      simp only [mul_assoc]
-      rw [← mul_assoc (natT q n (b + 1)) (natT q n b) (natT q n (b + 1)),
-        ← natT_braid hn]
-      simp only [mul_assoc]
-      rw [← mul_assoc, ← (commute_natT_descendingWord (l := b) (b := b + 1 + 1) m
-        (Or.inl (by omega))).eq]
-      simp only [mul_assoc]
-    · rw [mul_assoc, ← (commute_natT (by omega)).eq, ← mul_assoc,
-        ih (by omega) (by omega), ← mul_assoc]
-
 end Words
 
 section Units
