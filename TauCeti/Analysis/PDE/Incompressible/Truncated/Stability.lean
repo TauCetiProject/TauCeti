@@ -470,22 +470,6 @@ private theorem inner_inclusion_truncationCLM_lerayProjectionCLM {N : ℝ} (h0 :
   rw [inclusion_truncationCLM, ← truncationCLM_inclusion h0, ← inner_truncationCLM_left, hNG,
     ← lerayProjectionCLM_inclusion, ← inner_lerayProjectionCLM_left, hPG]
 
-/-- `Re ⟪u, v⟫ ≤ ‖v‖ ‖u‖`. -/
-private theorem re_inner_le_norm_mul_norm' {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℂ F] (u v : F) : (⟪u, v⟫_ℂ).re ≤ ‖v‖ * ‖u‖ :=
-  (Complex.re_le_norm _).trans ((norm_inner_le_norm u v).trans_eq (mul_comm _ _))
-
-/-- `Re ⟪G, c V⟫ ≤ |c| ‖V‖ ‖G‖` for real `c`. -/
-private theorem re_inner_ofReal_smul_le {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℂ F] (c : ℝ) (G V : F) : (⟪G, (c : ℂ) • V⟫_ℂ).re ≤ |c| * ‖V‖ * ‖G‖ := by
-  rw [inner_smul_right, Complex.re_ofReal_mul]
-  calc _ ≤ |c * (⟪G, V⟫_ℂ).re| := le_abs_self _
-    _ = |c| * |(⟪G, V⟫_ℂ).re| := abs_mul _ _
-    _ ≤ |c| * (‖V‖ * ‖G‖) := by
-        gcongr
-        exact (Complex.abs_re_le_norm _).trans ((norm_inner_le_norm _ _).trans_eq (mul_comm _ _))
-    _ = _ := by ring
-
 /-- The viscous term `ν Δ_N e` is dissipative in `L²`: `Re ⟪e, ν Δ_N e⟫ ≤ 0` for `ν ≥ 0`. -/
 private theorem re_inner_inclusion_smul_laplacianTruncationCLM_nonpos (h0 : 0 ≤ s) {ν : ℝ}
     (hν : 0 ≤ ν) (N : ℝ) (e : H^{s}(E, E_ℂ)) :
@@ -553,14 +537,14 @@ theorem exists_re_inner_inclusion_sub_truncatedNavierStokesField_le
       ‖truncationCLM n' 0 s (lerayProjectionCLM s Zx) -
         truncationCLM n 0 s (lerayProjectionCLM s Zx)‖ * ‖G‖ := by
     rw [map_sub, inclusion_truncationCLM, inclusion_truncationCLM]
-    exact re_inner_le_norm_mul_norm' _ _
+    exact (re_inner_le_norm (𝕜 := ℂ) G _).trans_eq (mul_comm _ _)
   -- The viscous terms.
   have h₃ : (⟪G, inclusion h0 ((ν' : ℂ) • laplacianTruncationCLM n' s (x - y))⟫_ℂ).re ≤ 0 :=
     re_inner_inclusion_smul_laplacianTruncationCLM_nonpos h0 hν' n' (x - y)
   have h₄ : (⟪G, inclusion h0 (((ν - ν' : ℝ) : ℂ) • laplacianTruncationCLM n s x)⟫_ℂ).re ≤
-      |ν - ν'| * ‖inclusion h0 (laplacianTruncationCLM n s x)‖ * ‖G‖ := by
-    rw [map_smul]
-    exact re_inner_ofReal_smul_le _ _ _
+      |ν - ν'| * ‖inclusion h0 (laplacianTruncationCLM n s x)‖ * ‖G‖ :=
+    (re_inner_le_norm (𝕜 := ℂ) G _).trans_eq <| by
+      rw [map_smul, norm_smul, Complex.norm_real, Real.norm_eq_abs]; ring
   rw [hF, map_add, map_add, map_add, inner_add_right, inner_add_right, inner_add_right,
     Complex.add_re, Complex.add_re, Complex.add_re]
   calc _ ≤ C * ‖y‖ * ‖G‖ ^ 2 + ‖truncationCLM n' 0 s (lerayProjectionCLM s Zx) -
