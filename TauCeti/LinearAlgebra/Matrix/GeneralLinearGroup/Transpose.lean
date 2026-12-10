@@ -23,7 +23,7 @@ congruence (`g C gᵀ = C`) exactly when its transpose preserves `B` (`gᵀ B g 
 ## Main results
 
 * `Matrix.dotProductEquiv_transpose_mulVec`: dot-product duality turns multiplication by `Aᵀ`
-  into the dual map of multiplication by `A`.
+  into the dual map of multiplication by a rectangular matrix `A`.
 * `Matrix.GeneralLinearGroup.inv_congruence_congruence`: congruence by `g⁻¹` undoes congruence
   by `g`.
 * `Matrix.GeneralLinearGroup.congruence_injective`: congruence by `g` is injective.
@@ -37,13 +37,13 @@ public section
 
 namespace Matrix
 
-variable {n : Type*} [Fintype n] [DecidableEq n]
+variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
 
 /-- Dot-product duality turns multiplication by `Aᵀ` into the dual map of multiplication by
-`A`. -/
-theorem dotProductEquiv_transpose_mulVec {R : Type*} [CommSemiring R] (A : Matrix n n R)
-    (y : n → R) :
-    dotProductEquiv R n (Aᵀ *ᵥ y) = (mulVecLin A).dualMap (dotProductEquiv R n y) := by
+`A`, for a rectangular matrix `A`. -/
+theorem dotProductEquiv_transpose_mulVec {R : Type*} [CommSemiring R] (A : Matrix m n R)
+    (y : m → R) :
+    dotProductEquiv R n (Aᵀ *ᵥ y) = (mulVecLin A).dualMap (dotProductEquiv R m y) := by
   refine LinearMap.ext fun z ↦ ?_
   simp only [dotProductEquiv_apply_apply, LinearMap.dualMap_apply, mulVecLin_apply]
   rw [dotProduct_comm, dotProduct_transpose_mulVec, dotProduct_comm]
