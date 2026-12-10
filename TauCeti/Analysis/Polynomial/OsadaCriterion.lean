@@ -27,13 +27,14 @@ no complex root of `f` is a root of unity, and in particular under the strict in
 
 ## Main statements
 
-* `Polynomial.one_lt_norm_of_osada`: under `1 + |a₁| + ⋯ + |aₙ₋₁| < p`, every complex root of `f`
-  has absolute value greater than `1`.
-* `Polynomial.one_le_norm_of_osada_of_le`: under `1 + |a₁| + ⋯ + |aₙ₋₁| ≤ p`, every complex root
-  of `f` has absolute value at least `1`.
-* `Polynomial.irreducible_of_osada_of_le`: the equality case of Osada's criterion, for `p` prime
-  and `f` without a complex root that is a root of unity.
-* `Polynomial.irreducible_of_osada`: Osada's criterion, for `p` prime and the strict inequality.
+* `Polynomial.Monic.one_lt_norm_of_osada`: under `1 + |a₁| + ⋯ + |aₙ₋₁| < p`, every complex
+  root of `f` has absolute value greater than `1`.
+* `Polynomial.Monic.one_le_norm_of_osada_of_le`: under `1 + |a₁| + ⋯ + |aₙ₋₁| ≤ p`, every
+  complex root of `f` has absolute value at least `1`.
+* `Polynomial.Monic.irreducible_of_osada_of_le`: the equality case of Osada's criterion, for `p`
+  prime and `f` without a complex root that is a root of unity.
+* `Polynomial.Monic.irreducible_of_osada`: Osada's criterion, for `p` prime and the strict
+  inequality.
 
 ## References
 
@@ -67,7 +68,7 @@ private theorem natCast_le_norm_mul_of_mem_roots {f : ℤ[X]} (hf : f.Monic) {p 
 /-- **Osada's root location** (proof of Prasolov's Theorem 2.2.7, p. 58): if `|a₀| = p` exceeds
 `1 + |a₁| + ⋯ + |aₙ₋₁|` for a monic `f ∈ ℤ[X]`, every complex root lies outside the closed unit
 disc. -/
-theorem one_lt_norm_of_osada {f : ℤ[X]} (hf : f.Monic) {p : ℕ}
+theorem Monic.one_lt_norm_of_osada {f : ℤ[X]} (hf : f.Monic) {p : ℕ}
     (h0 : f.coeff 0 = p ∨ f.coeff 0 = -p)
     (h : 1 + ∑ i ∈ Finset.Ioo 0 f.natDegree, |f.coeff i| < p) :
     ∀ z ∈ (f.map (Int.castRingHom ℂ)).roots, 1 < ‖z‖ := by
@@ -82,7 +83,7 @@ theorem one_lt_norm_of_osada {f : ℤ[X]} (hf : f.Monic) {p : ℕ}
 
 /-- Under the weak inequality `1 + |a₁| + ⋯ + |aₙ₋₁| ≤ p = |a₀|`, every complex root of a monic
 `f ∈ ℤ[X]` lies outside the open unit disc. -/
-theorem one_le_norm_of_osada_of_le {f : ℤ[X]} (hf : f.Monic) {p : ℕ}
+theorem Monic.one_le_norm_of_osada_of_le {f : ℤ[X]} (hf : f.Monic) {p : ℕ}
     (h0 : f.coeff 0 = p ∨ f.coeff 0 = -p)
     (h : 1 + ∑ i ∈ Finset.Ioo 0 f.natDegree, |f.coeff i| ≤ p) :
     ∀ z ∈ (f.map (Int.castRingHom ℂ)).roots, 1 ≤ ‖z‖ := by
@@ -119,12 +120,12 @@ private lemma exists_pow_eq_one_of_dvd {f g : ℤ[X]} (hf : f ≠ 0) (hgf : g �
 /-- **Osada's criterion with equality** (Prasolov, Theorem 2.2.7(b), p. 58): for a monic
 `f ∈ ℤ[X]` with `f(0) = ±p`, `p` prime and `1 + |a₁| + ⋯ + |aₙ₋₁| ≤ p`, `f` is irreducible if no
 complex root of `f` is a root of unity. -/
-theorem irreducible_of_osada_of_le {f : ℤ[X]} (hf : f.Monic) {p : ℕ} (hp : p.Prime)
+theorem Monic.irreducible_of_osada_of_le {f : ℤ[X]} (hf : f.Monic) {p : ℕ} (hp : p.Prime)
     (h0 : f.coeff 0 = p ∨ f.coeff 0 = -p)
     (h : 1 + ∑ i ∈ Finset.Ioo 0 f.natDegree, |f.coeff i| ≤ p)
     (hroot : ∀ z ∈ (f.map (Int.castRingHom ℂ)).roots, ∀ k : ℕ, 0 < k → z ^ k ≠ 1) :
     Irreducible f := by
-  have hone := one_le_norm_of_osada_of_le hf h0 h
+  have hone := hf.one_le_norm_of_osada_of_le h0 h
   have hnat : (f.coeff 0).natAbs = p := by
     rcases h0 with h0 | h0 <;> simp [h0]
   refine hf.irreducible_iff_natDegree.mpr ⟨?_, fun g k _ _ hgk ↦ ?_⟩
@@ -142,13 +143,13 @@ theorem irreducible_of_osada_of_le {f : ℤ[X]} (hf : f.Monic) {p : ℕ} (hp : p
 
 /-- **Osada's criterion** (Prasolov, Theorem 2.2.7(a), p. 58): a monic `f ∈ ℤ[X]` with
 `f(0) = ±p`, `p` prime and `1 + |a₁| + ⋯ + |aₙ₋₁| < p` is irreducible. It follows from
-`Polynomial.irreducible_of_osada_of_le`, since a root of absolute value greater than `1` is not a
-root of unity. -/
-theorem irreducible_of_osada {f : ℤ[X]} (hf : f.Monic) {p : ℕ} (hp : p.Prime)
+`Polynomial.Monic.irreducible_of_osada_of_le`, since a root of absolute value greater than `1` is
+not a root of unity. -/
+theorem Monic.irreducible_of_osada {f : ℤ[X]} (hf : f.Monic) {p : ℕ} (hp : p.Prime)
     (h0 : f.coeff 0 = p ∨ f.coeff 0 = -p)
     (h : 1 + ∑ i ∈ Finset.Ioo 0 f.natDegree, |f.coeff i| < p) : Irreducible f := by
-  refine irreducible_of_osada_of_le hf hp h0 h.le fun z hz k hk hzk ↦ ?_
+  refine hf.irreducible_of_osada_of_le hp h0 h.le fun z hz k hk hzk ↦ ?_
   have h2 : ‖z‖ ^ k = 1 := by rw [← norm_pow, hzk, norm_one]
-  exact (one_lt_pow₀ (one_lt_norm_of_osada hf h0 h z hz) hk.ne').ne' h2
+  exact (one_lt_pow₀ (hf.one_lt_norm_of_osada h0 h z hz) hk.ne').ne' h2
 
 end Polynomial
