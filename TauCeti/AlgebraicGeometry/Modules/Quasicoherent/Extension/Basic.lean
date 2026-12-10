@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiS
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Cokernels
 public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Kernels
 public import TauCeti.AlgebraicGeometry.Modules.Biprod
+import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Kernels
 
 /-!
 # Extending quasi-coherent modules along quasi-compact open immersions
@@ -96,7 +97,7 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.exists_mono_restrict_iso_of_isQu
   let R' := Scheme.Modules.restrictFunctor (j ⁻¹ᵁ V).ι
   let RV := Scheme.Modules.restrictFunctor V.ι
   have hQ : IsZero ((cokernel i).restrict (j ⁻¹ᵁ V).ι) :=
-    (isZero_cokernel_of_epi (R'.map i)).of_iso (PreservesCokernel.iso R' i)
+    R'.isZero_obj_cokernel_of_epi_map i
   have hP : IsZero (((Scheme.Modules.pushforward j).obj (cokernel i)).restrict V.ι) :=
     ((Scheme.Modules.pushforward (j ∣_ V)).map_isZero hQ).of_iso
       ((restrictPushforwardIso j V).app (cokernel i))
