@@ -35,9 +35,9 @@ Mathlib's `mellinInv σ f y` is `(1 / 2π) ∫ y^{-(σ + i t)} • f(σ + i t) d
 whenever `f` is integrable on the vertical line `Re s = σ`, and the norm of `mellinInv σ f y` is at
 most `(y^{-σ} / 2π) ∫ ‖f(σ + i t)‖ dt`.
 
-When `f : ℂ → ℂ` is meromorphic in a strip `σ₀ ≤ Re z ≤ σ₁` with finitely many poles `S` inside the
-open strip `σ₀ < Re z < σ₁`, integrable on both boundary lines, and decays on horizontal segments at
-heights `±T`, applying
+When `f : ℂ → ℂ` is analytic in a strip `σ₀ ≤ Re z ≤ σ₁` off a finite set `S` of points of the open
+strip `σ₀ < Re z < σ₁`, which may be isolated singularities of any kind, is integrable on both
+boundary lines, and decays on horizontal segments at heights `±T`, applying
 `TauCeti.Contour.integral_vertical_sub_eq_two_pi_mul_sum_residue`
 to `z ↦ x^{-z} f(z)` shifts the Mellin inversion contour across `S`:
 
@@ -79,6 +79,8 @@ the integral sign.
   integrable for `y > 0` when `VerticalIntegrable f σ`.
 * `Complex.VerticalIntegrable.integrable_two_pi_mul`: a vertical-line integrable function stays
   integrable after the reparametrization `y ↦ 2πy` of the line.
+* `TauCeti.mellinInv_congr_ae`: the Mellin inverse depends only on the integrand almost everywhere
+  on the vertical line of integration.
 * `TauCeti.mellinInv_zero`: `mellinInv σ f 0 = 0`.
 * `TauCeti.norm_mellinInv_le`: `‖mellinInv σ f x‖ ≤ (x^{-σ} / 2π) ∫ ‖f(σ + i t)‖ dt` for `x ≥ 0`.
 * `TauCeti.mellinInv_sub_mellinInv_eq_sum_residue`: shifting `mellinInv` from `σ₁` to `σ₀` for
@@ -163,6 +165,15 @@ end Complex
 
 namespace TauCeti
 
+/-- Functions that agree almost everywhere on `Re s = σ` have the same inverse Mellin transform
+along that line. -/
+theorem mellinInv_congr_ae {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {f g : ℂ → E} {σ x : ℝ} (h : ∀ᵐ t : ℝ, f (σ + t * I) = g (σ + t * I)) :
+    mellinInv σ f x = mellinInv σ g x := by
+  simp only [mellinInv]
+  congr 1
+  exact integral_congr_ae (h.mono fun _ ht ↦ congrArg (_ • ·) ht)
+
 /-- At `x = 0`, `mellinInv σ f 0 = 0` for every `σ` and `f`, since `0^{-(σ + i y)} = 0` for every
 `y ≠ 0`. -/
 @[simp]
@@ -197,16 +208,15 @@ theorem norm_mellinInv_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
         simp_rw [hnorm, integral_const_mul]
         ring
 
-/-- **Shifting a Mellin inversion contour across poles.** Let `σ₀ ≤ σ₁` and `x ≥ 0`. Suppose `f` is
-analytic on `σ₀ ≤ Re z ≤ σ₁` away from a finite set `S` contained in `σ₀ < Re z < σ₁`, meromorphic
-at each point of `S`, and vertically integrable on `Re z = σ₀` and `Re z = σ₁`. If the horizontal
+/-- **Shifting a Mellin inversion contour across singularities.** Let `σ₀ ≤ σ₁` and `x ≥ 0`.
+Suppose `f` is analytic on `σ₀ ≤ Re z ≤ σ₁` away from a finite set `S` contained in
+`σ₀ < Re z < σ₁`, and vertically integrable on `Re z = σ₀` and `Re z = σ₁`. If the horizontal
 segment integrals of `z ↦ x^{-z} f(z)` at heights `±T` tend to `0` as `T → +∞`, then
 `mellinInv σ₁ f x - mellinInv σ₀ f x` equals the sum of the residues of `z ↦ x^{-z} f(z)` over
 `S`. -/
 theorem mellinInv_sub_mellinInv_eq_sum_residue
     {f : ℂ → ℂ} {S : Finset ℂ} {σ₀ σ₁ x : ℝ} (hσ : σ₀ ≤ σ₁) (hx : 0 ≤ x)
     (hf : ∀ z : ℂ, z.re ∈ Icc σ₀ σ₁ → z ∉ S → AnalyticAt ℂ f z)
-    (hmero : ∀ s ∈ S, MeromorphicAt f s)
     (hS : ∀ s ∈ S, s.re ∈ Ioo σ₀ σ₁)
     (hint₀ : VerticalIntegrable f σ₀) (hint₁ : VerticalIntegrable f σ₁)
     (hbot : Tendsto
@@ -232,7 +242,6 @@ theorem mellinInv_sub_mellinInv_eq_sum_residue
     (fun z hz ↦ ((hcpow z).mul (hf z hz.1 hz.2)).continuousAt.continuousWithinAt)
     (fun z hz ↦ ((hcpow z).mul
       (hf z (Ioo_subset_Icc_self hz.1) hz.2)).differentiableAt.differentiableWithinAt)
-    (fun s hs ↦ (hcpow s).meromorphicAt.mul (hmero s hs))
     (by simpa only [smul_eq_mul] using hint₁.integrable_cpow_smul hx)
     (by simpa only [smul_eq_mul] using hint₀.integrable_cpow_smul hx)
     htop hbot'
@@ -248,7 +257,6 @@ integrals vanish and
 theorem mellinInv_eq_mellinInv_add_sum_residue_of_norm_le
     {f : ℂ → ℂ} {S : Finset ℂ} {σ₀ σ₁ x : ℝ} {B : ℝ → ℝ} (hσ : σ₀ ≤ σ₁) (hx : 0 ≤ x)
     (hf : ∀ z : ℂ, z.re ∈ Icc σ₀ σ₁ → z ∉ S → AnalyticAt ℂ f z)
-    (hmero : ∀ s ∈ S, MeromorphicAt f s)
     (hS : ∀ s ∈ S, s.re ∈ Ioo σ₀ σ₁)
     (hint₀ : VerticalIntegrable f σ₀) (hint₁ : VerticalIntegrable f σ₁)
     (hB : Tendsto B atTop (𝓝 0))
@@ -279,7 +287,7 @@ theorem mellinInv_eq_mellinInv_add_sum_residue_of_norm_le
         exact mul_le_mul (hcpow (by simpa [hre T u] using hu') (hTim u)) (hTB u hu')
           (norm_nonneg _) hM0
   rw [← sub_eq_iff_eq_add']
-  refine mellinInv_sub_mellinInv_eq_sum_residue hσ hx hf hmero hS hint₀ hint₁ ?_ ?_
+  refine mellinInv_sub_mellinInv_eq_sum_residue hσ hx hf hS hint₀ hint₁ ?_ ?_
   · simpa only [sub_eq_add_neg] using hseg (s := fun T ↦ -(T * I)) (by simp)
       ((eventually_ne_atTop (0 : ℝ)).mono fun T hT u ↦ by simpa using hT)
       (hbound.mono fun T hT u hu ↦ (hT u hu).2)

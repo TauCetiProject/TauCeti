@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Operator.Banach
-public import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol
+public import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Deriv
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
@@ -95,7 +95,7 @@ theorem isElliptic_of_subsingleton [Subsingleton E] (a : HomogeneousSymbol X E V
 variable (X E V) in
 /-- The identity symbol is elliptic. -/
 theorem isElliptic_id : (id X E V).IsElliptic :=
-  fun _ _ hξ ↦ by simpa [hξ] using ContinuousLinearMap.isInvertible_equiv (f := .refl ℂ V)
+  fun _ _ hξ ↦ by simp [hξ]
 
 /-- The composition of elliptic symbols is elliptic. -/
 theorem IsElliptic.comp {b : HomogeneousSymbol X E W U m'} {a : HomogeneousSymbol X E V W m}

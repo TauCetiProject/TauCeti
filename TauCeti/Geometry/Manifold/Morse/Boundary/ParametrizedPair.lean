@@ -69,13 +69,28 @@ copy of a one-manifold
 compactification is a compact space locally modelled on the half-line whose endpoints are the four
 kinds of ends, and they are evenly many (`TauCeti.even_ncard_of_forall_exists_homeomorph_Ico`).
 
+## Main definitions
+
+In the namespace `TauCeti.IsAdaptedPseudoGradient`:
+
+* `parametrizedRecord`: the record of a point of a parametrized intersection.
+* `parametrizedSourceBrokenRecords`, `parametrizedTargetBrokenRecords`, `parametrizedEndRecords`:
+  the records of the configurations broken at the source and at the target, and of all the ends.
+
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsParametrizedMorseSmalePair`:
 
+* `closure_parametrizedRecords_subset`: the limits of records are records of points or of broken
+  configurations.
+* `exists_nhds_homeomorph_of_fst_mem_Ioo`, `exists_homeomorph_Ico_of_mem_ends`: the local models
+  of the compactified parametrized intersection, off the ends and at the ends.
 * `even_ncard_ends_parametrizedPairSlice`:
   between critical points of equal index, the configurations broken at the source and at the
   target and the edge points are evenly many in total.
+
+The oriented count of the ends, refining this parity, is
+`TauCeti.Geometry.Manifold.Morse.Boundary.ParametrizedPair.SignedEnds`.
 
 ## References
 
@@ -112,19 +127,26 @@ variable (hX₀ : IsAdaptedPseudoGradient f₀ X₀) (hX₁ : IsAdaptedPseudoGra
 /-- The record of a point `z = (λ, y)` of a parametrized intersection: the point of the
 `X₀`-orbit of `y` on the level `max (f₀ y) c₀`, the pair `z`, and the point of the `X₁`-orbit of
 `Φ λ y` on the level `min (f₁ (Φ λ y)) c₁`. -/
-private noncomputable def parametrizedRecord (c₀ c₁ : ℝ) (z : ℝ × M) : M × (ℝ × M) × M :=
+noncomputable def parametrizedRecord (c₀ c₁ : ℝ) (z : ℝ × M) : M × (ℝ × M) × M :=
   (hX₀.upperLevelPoint c₀ z.2, z, hX₁.lowerLevelPoint c₁ (Φ z.1 z.2))
 
-private theorem parametrizedRecord_apply (c₀ c₁ : ℝ) (z : ℝ × M) :
+/-- The components of the record of a point of a parametrized intersection. -/
+@[simp]
+theorem parametrizedRecord_apply (c₀ c₁ : ℝ) (z : ℝ × M) :
     hX₀.parametrizedRecord hX₁ Φ c₀ c₁ z =
       (hX₀.upperLevelPoint c₀ z.2, z, hX₁.lowerLevelPoint c₁ (Φ z.1 z.2)) :=
-  rfl
+  (rfl)
+
+/-- Distinct points of a parametrized intersection have distinct records. -/
+theorem injective_parametrizedRecord (c₀ c₁ : ℝ) :
+    Injective (hX₀.parametrizedRecord hX₁ Φ c₀ c₁) := fun z z' hzz' ↦ by
+  simpa [parametrizedRecord_apply] using congrArg (fun w : M × (ℝ × M) × M ↦ w.2.1) hzz'
 
 /-- The records of the configurations broken at the source: a point of a trajectory of `X₀` from
 `p` to a critical point `a` on the level `c₀`, a point `z = (λ, y)` of the parametrized
 intersection from `a` to `q`, and the point of the `X₁`-orbit of `Φ λ y` on the level
 `min (f₁ (Φ λ y)) c₁`. -/
-private def parametrizedSourceBrokenRecords (p q : M) (c₀ c₁ : ℝ) : Set (M × (ℝ × M) × M) :=
+def parametrizedSourceBrokenRecords (p q : M) (c₀ c₁ : ℝ) : Set (M × (ℝ × M) × M) :=
   {w | ∃ a, manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 ∧
     manifoldMorseIndex 𝓘(ℝ, E) f₁ q = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 ∧
     w.1 ∈ hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a ∧ f₀ w.1 = c₀ ∧
@@ -134,7 +156,7 @@ private def parametrizedSourceBrokenRecords (p q : M) (c₀ c₁ : ℝ) : Set (M
 /-- The records of the configurations broken at the target: the point of the `X₀`-orbit of `y` on
 the level `max (f₀ y) c₀`, a point `z = (λ, y)` of the parametrized intersection from `p` to a
 critical point `b`, and a point of a trajectory of `X₁` from `b` to `q` on the level `c₁`. -/
-private def parametrizedTargetBrokenRecords (p q : M) (c₀ c₁ : ℝ) : Set (M × (ℝ × M) × M) :=
+def parametrizedTargetBrokenRecords (p q : M) (c₀ c₁ : ℝ) : Set (M × (ℝ × M) × M) :=
   {w | ∃ b, manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 ∧
     manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₁ q + 1 ∧
     w.2.1 ∈ hX₀.parametrizedPairSlice hX₁ Φ p b ∧ w.1 = hX₀.upperLevelPoint c₀ w.2.1.2 ∧
@@ -142,7 +164,7 @@ private def parametrizedTargetBrokenRecords (p q : M) (c₀ c₁ : ℝ) : Set (M
 
 /-- The records of the ends: of the configurations broken at the source or at the target, and of
 the points of the parametrized intersection on the edges `λ = 0` and `λ = 1`. -/
-private noncomputable def parametrizedEndRecords (p q : M) (c₀ c₁ : ℝ) : Set (M × (ℝ × M) × M) :=
+noncomputable def parametrizedEndRecords (p q : M) (c₀ c₁ : ℝ) : Set (M × (ℝ × M) × M) :=
   (hX₀.parametrizedSourceBrokenRecords hX₁ Φ p q c₀ c₁ ∪
     hX₀.parametrizedTargetBrokenRecords hX₁ Φ p q c₀ c₁) ∪
       (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
@@ -152,8 +174,38 @@ private noncomputable def parametrizedEndRecords (p q : M) (c₀ c₁ : ℝ) : S
 
 variable {p q : M} {c₀ c₁ : ℝ}
 
+/-- Membership in the records of the configurations broken at the source, unfolded. -/
+theorem mem_parametrizedSourceBrokenRecords_iff {w : M × (ℝ × M) × M} :
+    w ∈ hX₀.parametrizedSourceBrokenRecords hX₁ Φ p q c₀ c₁ ↔
+      ∃ a, manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 ∧
+        manifoldMorseIndex 𝓘(ℝ, E) f₁ q = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 ∧
+        w.1 ∈ hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a ∧ f₀ w.1 = c₀ ∧
+        w.2.1 ∈ hX₀.parametrizedPairSlice hX₁ Φ a q ∧
+        w.2.2 = hX₁.lowerLevelPoint c₁ (Φ w.2.1.1 w.2.1.2) :=
+  Iff.rfl
+
+/-- Membership in the records of the configurations broken at the target, unfolded. -/
+theorem mem_parametrizedTargetBrokenRecords_iff {w : M × (ℝ × M) × M} :
+    w ∈ hX₀.parametrizedTargetBrokenRecords hX₁ Φ p q c₀ c₁ ↔
+      ∃ b, manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₀ p + 1 ∧
+        manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₁ q + 1 ∧
+        w.2.1 ∈ hX₀.parametrizedPairSlice hX₁ Φ p b ∧ w.1 = hX₀.upperLevelPoint c₀ w.2.1.2 ∧
+        w.2.2 ∈ hX₁.flow.unstableSet b ∩ hX₁.flow.stableSet q ∧ f₁ w.2.2 = c₁ :=
+  Iff.rfl
+
+/-- The records of the ends are those of the broken configurations and of the edge points. -/
+theorem parametrizedEndRecords_def :
+    hX₀.parametrizedEndRecords hX₁ Φ p q c₀ c₁ =
+      (hX₀.parametrizedSourceBrokenRecords hX₁ Φ p q c₀ c₁ ∪
+        hX₀.parametrizedTargetBrokenRecords hX₁ Φ p q c₀ c₁) ∪
+          (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
+              {z | z ∈ hX₀.parametrizedPairSlice hX₁ Φ p q ∧ z.1 = 0} ∪
+            hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
+              {z | z ∈ hX₀.parametrizedPairSlice hX₁ Φ p q ∧ z.1 = 1}) :=
+  (rfl)
+
 /-- No configuration breaks both at the source and at the target. -/
-private theorem disjoint_parametrizedSourceBrokenRecords_parametrizedTargetBrokenRecords :
+theorem disjoint_parametrizedSourceBrokenRecords_parametrizedTargetBrokenRecords :
     Disjoint (hX₀.parametrizedSourceBrokenRecords hX₁ Φ p q c₀ c₁)
       (hX₀.parametrizedTargetBrokenRecords hX₁ Φ p q c₀ c₁) := by
   refine disjoint_left.2 ?_
@@ -163,7 +215,7 @@ private theorem disjoint_parametrizedSourceBrokenRecords_parametrizedTargetBroke
 
 /-- No record of a point of the parametrized intersection is a record of a broken
 configuration. -/
-private theorem disjoint_parametrizedRecords_brokenRecords :
+theorem disjoint_parametrizedRecords_brokenRecords :
     Disjoint (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ '' hX₀.parametrizedPairSlice hX₁ Φ p q)
       (hX₀.parametrizedSourceBrokenRecords hX₁ Φ p q c₀ c₁ ∪
         hX₀.parametrizedTargetBrokenRecords hX₁ Φ p q c₀ c₁) := by
@@ -177,7 +229,7 @@ private theorem disjoint_parametrizedRecords_brokenRecords :
 /-- The records of the configurations broken at the source are the images of the configurations
 of `morseSourceBrokenDegreeOneSet`, moving the point of the trajectory from `p` to the level
 `c₀`. -/
-private theorem parametrizedSourceBrokenRecords_eq_image (hc₀ : c₀ < f₀ p)
+theorem parametrizedSourceBrokenRecords_eq_image (hc₀ : c₀ < f₀ p)
     (hgap₀ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₀, f₀ x < f₀ p → f₀ x < c₀) :
     hX₀.parametrizedSourceBrokenRecords hX₁ Φ p q c₀ c₁ =
       (fun x : criticalPoints 𝓘(ℝ, E) f₀ × M × (ℝ × M) ↦
@@ -199,7 +251,7 @@ private theorem parametrizedSourceBrokenRecords_eq_image (hc₀ : c₀ < f₀ p)
     exact ⟨a, hpa, hQ, hu, huc, hy, rfl⟩
 
 /-- Distinct configurations broken at the source have distinct records. -/
-private theorem injOn_parametrizedSourceBrokenRecords (hc₀ : c₀ < f₀ p)
+theorem injOn_parametrizedSourceBrokenRecords (hc₀ : c₀ < f₀ p)
     (hgap₀ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₀, f₀ x < f₀ p → f₀ x < c₀) :
     InjOn (fun x : criticalPoints 𝓘(ℝ, E) f₀ × M × (ℝ × M) ↦
         (hX₀.levelPoint c₀ x.2.1, x.2.2, hX₁.lowerLevelPoint c₁ (Φ x.2.2.1 x.2.2.2)))
@@ -212,7 +264,7 @@ private theorem injOn_parametrizedSourceBrokenRecords (hc₀ : c₀ < f₀ p)
 
 /-- The records of the configurations broken at the target are the images of the configurations
 of `morseTargetBrokenDegreeOneSet`, moving the point of the trajectory to `q` to the level `c₁`. -/
-private theorem parametrizedTargetBrokenRecords_eq_image (hc₁ : f₁ q < c₁)
+theorem parametrizedTargetBrokenRecords_eq_image (hc₁ : f₁ q < c₁)
     (hgap₁ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₁, f₁ q < f₁ x → c₁ < f₁ x) :
     hX₀.parametrizedTargetBrokenRecords hX₁ Φ p q c₀ c₁ =
       (fun x : criticalPoints 𝓘(ℝ, E) f₁ × (ℝ × M) × M ↦
@@ -234,7 +286,7 @@ private theorem parametrizedTargetBrokenRecords_eq_image (hc₁ : f₁ q < c₁)
     exact ⟨b, hQ, hbq, hy, rfl, hu, huc⟩
 
 /-- Distinct configurations broken at the target have distinct records. -/
-private theorem injOn_parametrizedTargetBrokenRecords (hc₁ : f₁ q < c₁)
+theorem injOn_parametrizedTargetBrokenRecords (hc₁ : f₁ q < c₁)
     (hgap₁ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₁, f₁ q < f₁ x → c₁ < f₁ x) :
     InjOn (fun x : criticalPoints 𝓘(ℝ, E) f₁ × (ℝ × M) × M ↦
         (hX₀.upperLevelPoint c₀ x.2.1.2, x.2.1, hX₁.levelPoint c₁ x.2.2))
@@ -266,7 +318,7 @@ private theorem ncard_image_parametrizedRecord_edge {l : ℝ} (hl : l ∈ Icc (0
 
 /-- The closure of the records of a parametrized intersection is compact: the records lie in the
 compact set of triples whose parameter is in `[0, 1]`. -/
-private theorem isCompact_closure_image_parametrizedRecord :
+theorem isCompact_closure_image_parametrizedRecord :
     IsCompact (closure (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ ''
       hX₀.parametrizedPairSlice hX₁ Φ p q)) := by
   have hK : IsCompact (univ ×ˢ (Icc (0 : ℝ) 1 ×ˢ univ) ×ˢ univ : Set (M × (ℝ × M) × M)) :=
@@ -338,7 +390,7 @@ include h h₀ h₁ hf₀ hf₁ hΦ hind hc₀ hgap₀ hc₁ hgap₁
 
 /-- **The limits of records of a one-dimensional parametrized intersection** are records of its
 points or of configurations broken at the source or at the target. -/
-private theorem closure_parametrizedRecords_subset :
+theorem closure_parametrizedRecords_subset :
     closure (hX₀.parametrizedRecord hX₁ Φ c₀ c₁ '' hX₀.parametrizedPairSlice hX₁ Φ p q) ⊆
       hX₀.parametrizedRecord hX₁ Φ c₀ c₁ '' hX₀.parametrizedPairSlice hX₁ Φ p q ∪
         (hX₀.parametrizedSourceBrokenRecords hX₁ Φ p q c₀ c₁ ∪
@@ -387,7 +439,7 @@ private theorem closure_parametrizedRecords_subset :
 
 omit hind in
 /-- There are finitely many records of broken configurations. -/
-private theorem finite_parametrizedBrokenRecords
+theorem finite_parametrizedBrokenRecords
     (hΦd : MDifferentiable (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) (uncurry Φ))
     (hp : p ∈ criticalPoints 𝓘(ℝ, E) f₀) (hq : q ∈ criticalPoints 𝓘(ℝ, E) f₁) :
     (hX₀.parametrizedSourceBrokenRecords hX₁ Φ p q c₀ c₁ ∪
@@ -415,7 +467,7 @@ private theorem finite_closure_diff_parametrizedRecords
 /-- **The compactified parametrized intersection is one-dimensional off the edges.** The record
 of a point `(λ, y)` of the parametrized intersection with `0 < λ < 1` has a neighbourhood in the
 closure of the records homeomorphic to an open subset of `ℝ`. -/
-private theorem exists_nhds_homeomorph_of_fst_mem_Ioo
+theorem exists_nhds_homeomorph_of_fst_mem_Ioo
     (hΦ₁ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ))
     (hp : p ∈ criticalPoints 𝓘(ℝ, E) f₀) (hq : q ∈ criticalPoints 𝓘(ℝ, E) f₁) {z : ℝ × M}
     (hz : z ∈ hX₀.parametrizedPairSlice hX₁ Φ p q) (hz₁ : z.1 ∈ Ioo 0 1)
@@ -630,7 +682,7 @@ private theorem exists_homeomorph_Ico_of_mem_parametrizedTargetBrokenRecords
 inverse family, the records of the configurations broken at the source or at the target and of the
 points on the edges `λ = 0` and `λ = 1` lie in the closure of the records, and have neighbourhoods
 there homeomorphic to half-open intervals `[0, δ)`, by homeomorphisms sending `0` to them. -/
-private theorem exists_homeomorph_Ico_of_mem_ends
+theorem exists_homeomorph_Ico_of_mem_ends
     (hΦs : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry Φ))
     (hΨ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) ∞ (uncurry Ψ)) (hΨΦ : ∀ s y, Ψ s (Φ s y) = y)
     (hΦΨ : ∀ s w, Φ s (Ψ s w) = w)

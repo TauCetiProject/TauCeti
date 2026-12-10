@@ -49,9 +49,7 @@ theorem isClosed_of_injOn_support {s : Set (Realization K)}
   have hinj : InjOn (fun x : StandardSimplex σ.val => x.val.support)
       (faceInclusion K σ ⁻¹' s) := by
     intro x hx y hy hxy
-    have he := hs hx hy (by simpa only [faceInclusion_val] using hxy)
-    apply Subtype.ext
-    simpa only [faceInclusion_val] using congrArg Subtype.val he
+    exact faceInclusion_injective K σ (hs hx hy (by simpa only [faceInclusion_val] using hxy))
   have hfin := σ.val.powerset.finite_toSet.of_injOn
     (fun x _ => Finset.mem_powerset.mpr (StandardSimplex.support_subset x)) hinj
   exact hfin.isClosed

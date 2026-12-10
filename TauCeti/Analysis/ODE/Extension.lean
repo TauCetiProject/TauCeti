@@ -41,6 +41,10 @@ The same holds at a finite left endpoint `a`, by reversing time.
 
 * `TauCeti.ode_exists_gt_of_mapClusterPt`: the extension criterion at a finite right endpoint,
   and `TauCeti.ode_exists_lt_of_mapClusterPt` at a finite left endpoint.
+* `TauCeti.ode_hasDerivAt_comp_neg` and `TauCeti.ode_lipschitzOnWith_neg`: reversing time turns
+  a solution, and the Lipschitz bound in the state, into those of `z' t = -V (-t, z t)`;
+  `TauCeti.ode_isOpen_neg` and `TauCeti.ode_continuousOn_neg` carry openness of `U` and
+  continuity of `V` on it over to the reflected set `{(t, x) | (-t, x) ∈ U}`.
 * `TauCeti.ode_exists_gt_of_frequently_mem` and `TauCeti.ode_exists_lt_of_frequently_mem`:
   a solution returning to a compact set of states near the endpoint extends past it.
 * `TauCeti.ode_eventually_prodMk_notMem_nhdsLT` and `TauCeti.ode_eventually_prodMk_notMem_nhdsGT`:
@@ -116,6 +120,43 @@ theorem ode_exists_gt_of_mapClusterPt {y : E} (hVc : ∀ᶠ p in 𝓝 (b, y), Co
     rw [hev.eq_of_nhds]
     exact (hz t ⟨by linarith, ht.2⟩).1.congr_of_eventuallyEq hev
 
+omit [CompleteSpace E] in
+/-- **Time reversal of a solution.** If `γ` solves `γ' t = V (t, γ t)` on `Ioo a b`, then
+`t ↦ γ (-t)` solves the time-reversed equation `z' t = -V (-t, z t)` on `Ioo (-b) (-a)`. -/
+theorem ode_hasDerivAt_comp_neg (hγ : ∀ t ∈ Ioo a b, HasDerivAt γ (V (t, γ t)) t) :
+    ∀ t ∈ Ioo (-b) (-a), HasDerivAt (fun u ↦ γ (-u)) (-V (-t, γ (-t))) t := by
+  intro t ht
+  have h := (hγ (-t) ⟨by linarith [ht.2], by linarith [ht.1]⟩).scomp t (hasDerivAt_neg t)
+  rwa [neg_one_smul] at h
+
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+/-- **Time reversal of the Lipschitz bound.** If `V` is Lipschitz in the state, uniformly in time,
+near `(-t, x)`, then the time-reversed field `(r, x) ↦ -V (-r, x)` is Lipschitz in the state,
+uniformly in time, near `(t, x)`, with the same constant. -/
+theorem ode_lipschitzOnWith_neg {t : ℝ} {x : E}
+    (hVL : ∃ (K : ℝ≥0) (s : Set (ℝ × E)), s ∈ 𝓝 (-t, x) ∧
+      ∀ r, LipschitzOnWith K (fun x ↦ V (r, x)) {x | (r, x) ∈ s}) :
+    ∃ (K : ℝ≥0) (s : Set (ℝ × E)), s ∈ 𝓝 (t, x) ∧
+      ∀ r, LipschitzOnWith K (fun x ↦ -V (-r, x)) {x | (r, x) ∈ s} := by
+  obtain ⟨K, s, hs, hK⟩ := hVL
+  exact ⟨K, (fun p : ℝ × E ↦ (-p.1, p.2)) ⁻¹' s,
+    (by fun_prop : Continuous fun p : ℝ × E ↦ (-p.1, p.2)).continuousAt.preimage_mem_nhds hs,
+    fun r ↦ (hK (-r)).neg⟩
+
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+/-- **Time reversal of the domain.** The reflected set `{(t, x) | (-t, x) ∈ U}` of an open set
+`U` is open. -/
+theorem ode_isOpen_neg (hU : IsOpen U) : IsOpen {p : ℝ × E | (-p.1, p.2) ∈ U} :=
+  hU.preimage (by fun_prop)
+
+omit [NormedSpace ℝ E] [CompleteSpace E] in
+/-- **Time reversal of continuity.** If `V` is continuous on `U`, then the time-reversed field
+`(t, x) ↦ -V (-t, x)` is continuous on the reflected set `{(t, x) | (-t, x) ∈ U}`. -/
+theorem ode_continuousOn_neg (hVc : ContinuousOn V U) :
+    ContinuousOn (fun p : ℝ × E ↦ -V (-p.1, p.2)) {p | (-p.1, p.2) ∈ U} :=
+  (hVc.comp (by fun_prop : Continuous fun p : ℝ × E ↦ (-p.1, p.2)).continuousOn
+    fun _ hp ↦ hp).neg
+
 /-- **The finite-endpoint extension criterion at the left endpoint.** Let `γ` solve
 `γ' t = V (t, γ t)` on `Ioo a b` and accumulate at `y` as `t → a⁺`. If `V` is continuous near
 `(a, y)` and Lipschitz in the state, uniformly in time, near `(a, y)`, then `γ` extends to a
@@ -128,30 +169,19 @@ theorem ode_exists_lt_of_mapClusterPt {y : E} (hVc : ∀ᶠ p in 𝓝 (a, y), Co
       EqOn δ γ (Ioo a b) := by
   -- Reverse time: `t ↦ γ (-t)` solves the equation of the field `(t, x) ↦ -V (-t, x)` on
   -- `Ioo (-b) (-a)`, and accumulates at `y` as `t → (-a)⁻`.
-  set σ : ℝ × E → ℝ × E := fun p ↦ (-p.1, p.2) with hσ
-  have hσc : Continuous σ := by fun_prop
-  have hσt : Tendsto σ (𝓝 (-a, y)) (𝓝 (a, y)) := by simpa [hσ] using hσc.tendsto (-a, y)
-  have hneg {f : ℝ → E} {t : ℝ} {v : E} (hf : HasDerivAt f v (-t)) :
-      HasDerivAt (fun u ↦ f (-u)) (-v) t := by
-    have h := hf.scomp t (hasDerivAt_neg t)
-    rw [neg_one_smul] at h
-    exact h
-  have hσL : ∃ (K : ℝ≥0) (s : Set (ℝ × E)), s ∈ 𝓝 (-a, y) ∧
-      ∀ r, LipschitzOnWith K (fun x ↦ -V (σ (r, x))) {x | (r, x) ∈ s} := by
-    obtain ⟨K, s, hs, hK⟩ := hVL
-    exact ⟨K, σ ⁻¹' s, hσt hs, fun r ↦ (hK (-r)).neg⟩
-  have hσγ : ∀ t ∈ Ioo (-b) (-a), HasDerivAt (fun u ↦ γ (-u)) (-V (σ (t, γ (-t)))) t :=
-    fun t ht ↦ by
-      simpa [hσ] using hneg (f := γ) (t := t)
-        (by simpa using hγ (-t) ⟨by linarith [ht.2], by linarith [ht.1]⟩)
+  have hσc : Continuous fun p : ℝ × E ↦ (-p.1, p.2) := by fun_prop
+  have hσt : Tendsto (fun p : ℝ × E ↦ (-p.1, p.2)) (𝓝 (-a, y)) (𝓝 (a, y)) := by
+    simpa using hσc.tendsto (-a, y)
   have hσy : MapClusterPt y (𝓝[<] (-a)) fun t ↦ γ (-t) := by
     refine MapClusterPt.of_comp (φ := Neg.neg) (p := 𝓝[>] a) ?_ ?_
     · simpa using tendsto_neg_nhdsGT_neg (a := -a)
     · simpa [Function.comp_def] using hy
-  obtain ⟨c, hc, δ, hδ, hδγ⟩ := ode_exists_gt_of_mapClusterPt
-    ((hσt.eventually hVc).mono fun p hp ↦ (hp.comp hσc.continuousAt).neg) hσL hσγ hσy
+  obtain ⟨c, hc, δ, hδ, hδγ⟩ := ode_exists_gt_of_mapClusterPt (V := fun p ↦ -V (-p.1, p.2))
+    ((hσt.eventually hVc).mono fun _ hp ↦
+      (hp.comp (f := fun p : ℝ × E ↦ (-p.1, p.2)) hσc.continuousAt).neg)
+    (ode_lipschitzOnWith_neg (by rwa [neg_neg])) (ode_hasDerivAt_comp_neg hγ) hσy
   refine ⟨-c, by linarith, fun t ↦ δ (-t), fun t ht ↦ ?_, fun t ht ↦ ?_⟩
-  · simpa [hσ] using hneg (hδ (-t) ⟨by linarith [ht.2], by linarith [ht.1]⟩)
+  · simpa using ode_hasDerivAt_comp_neg (V := fun p ↦ -V (-p.1, p.2)) hδ t (by simpa using ht)
   · simpa using hδγ (x := -t) ⟨by linarith [ht.2], by linarith [ht.1]⟩
 
 /-- **Compact containment forces extension.** Let `V` be continuous on an open set `U` and

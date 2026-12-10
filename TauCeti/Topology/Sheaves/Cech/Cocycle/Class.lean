@@ -28,6 +28,8 @@ cover (`TauCeti.Topology.CechOne.toHomology`), and through the structure map
   `H¹(U, F) → H¹(X, F)` is injective for every open cover `U`: the class of `c` in `H¹(X, F)`
   vanishes exactly when `c` is a coboundary for `U`
   (`TauCeti.Topology.CechOne.toCechCohomology_toHomology_eq_zero_iff`).
+* Conversely, every element of `H¹(X, P)` is the class of a cocycle for some point-neighbourhood
+  cover (`TauCeti.Topology.CechOne.exists_toCechCohomology_toHomology_eq`).
 
 So for a sheaf, a cocycle on any cover which is not a coboundary there stays nonzero in the
 cover-independent Čech cohomology, and the vanishing of a class in `H¹(X, F)` can be tested on any
@@ -44,6 +46,8 @@ have the same class in `H¹(X, P)`
   whose class in the Čech cohomology of `X` vanishes is a coboundary on some refinement.
 * `TauCeti.Topology.CechOne.toCechCohomology_toHomology_eq_zero_iff`: for a sheaf, the class of a
   cocycle in the Čech cohomology of `X` vanishes exactly when it is a coboundary.
+* `TauCeti.Topology.CechOne.exists_toCechCohomology_toHomology_eq`: every class in the Čech
+  cohomology of `X` is the class of a cocycle on a point-neighbourhood cover.
 * `TauCeti.Topology.CechOne.toCechCohomology_toHomology_eq_of_toHomology_inf_eq`: cocycles on two
   covers whose restrictions to the pairwise intersections have the same class there have the same
   class in the Čech cohomology of `X`.
@@ -113,6 +117,24 @@ theorem toCechCohomology_toHomology_eq_zero_iff (F : TopCat.Sheaf (ModuleCat.{ma
   · obtain ⟨V, φ, b, hb⟩ := exists_d₀₁_eq_cochainsMap₁_of_toCechCohomology_eq_zero hU h
     exact exists_d₀₁_eq_of_d₀₁_eq_cochainsMap₁ F V.isOpenCover φ c.property hb
   · rw [(toHomology_eq_zero_iff _ _ _).2 h, map_zero]
+
+/-- **Every degree one Čech class is the class of a cocycle.** Every element of the degree one Čech
+cohomology of a presheaf of modules `P` on `X` is the class of a one-cocycle of `P` for some
+point-neighbourhood cover of `X`. -/
+theorem exists_toCechCohomology_toHomology_eq {P : (Opens X)ᵒᵖ ⥤ ModuleCat.{max u v} R}
+    (x : (cechCohomology X (ModuleCat.{max u v} R) 1).obj P) :
+    ∃ (V : PointOpenCover X) (c : cocycles₁ P V.opens),
+      (toCechCohomology (ModuleCat.{max u v} R) 1 V.opens V.isOpenCover).app P
+        (toHomology P V.opens c) = x := by
+  -- `TauCeti.CategoryTheory.exists_cechCohomologyι_app_eq` asks the modules to live in the
+  -- universe of the covers, so the filtered colimit is unfolded directly
+  obtain ⟨V, a, ha⟩ := TauCeti.ModuleCat.colimit_exists_rep
+    (F := (cechCohomologyDiagram (ModuleCat.{max u v} R) PointOpenCover.toFormalCoproduct
+      (fun _ _ h ↦ h) 1).flip.obj P) x
+  obtain ⟨c, rfl⟩ := toHomology_surjective P V.opens a
+  refine ⟨V, c, ?_⟩
+  rw [toCechCohomology_opens, cechCohomologyι_app]
+  exact ha
 
 /-- **Comparing cocycles on two covers.** Let `c` and `c'` be one-cocycles of a presheaf of modules
 `P` for open covers `U` and `V` of `X`. If their restrictions to the cover by the pairwise

@@ -269,7 +269,7 @@ noncomputable instance instAdd : Add (Hom source target) where
         (target.WQ k).add_mem (f.map_mem_WQ k x hx) (g.map_mem_WQ k x hx)
       map_mem_F := by
         intro p x hx
-        rw [rationalMapToComplex_add, LinearMap.add_apply]
+        rw [map_add, LinearMap.add_apply]
         exact (target.F p).add_mem (f.map_mem_F p x hx) (g.map_mem_F p x hx) }
 
 /-- Negation of a morphism of mixed Hodge structures, defined on its rational map. -/
@@ -279,7 +279,7 @@ noncomputable instance instNeg : Neg (Hom source target) where
       map_mem_WQ := fun k x hx ↦ (target.WQ k).neg_mem (f.map_mem_WQ k x hx)
       map_mem_F := by
         intro p x hx
-        rw [rationalMapToComplex_neg, LinearMap.neg_apply]
+        rw [map_neg, LinearMap.neg_apply]
         exact (target.F p).neg_mem (f.map_mem_F p x hx) }
 
 /-- Subtraction of morphisms of mixed Hodge structures, defined on their rational maps. -/
@@ -290,7 +290,7 @@ noncomputable instance instSub : Sub (Hom source target) where
         (target.WQ k).sub_mem (f.map_mem_WQ k x hx) (g.map_mem_WQ k x hx)
       map_mem_F := by
         intro p x hx
-        rw [rationalMapToComplex_sub, LinearMap.sub_apply]
+        rw [map_sub, LinearMap.sub_apply]
         exact (target.F p).sub_mem (f.map_mem_F p x hx) (g.map_mem_F p x hx) }
 
 /-- Natural-number multiples of a morphism of mixed Hodge structures. -/
@@ -300,7 +300,7 @@ noncomputable instance instSMulNat : SMul ℕ (Hom source target) where
       map_mem_WQ := fun j x hx ↦ nsmul_mem (f.map_mem_WQ j x hx) k
       map_mem_F := by
         intro p x hx
-        rw [rationalMapToComplex_nsmul, LinearMap.smul_apply]
+        rw [map_nsmul, LinearMap.smul_apply]
         exact nsmul_mem (f.map_mem_F p x hx) k }
 
 /-- Integer multiples of a morphism of mixed Hodge structures. -/
@@ -310,7 +310,7 @@ noncomputable instance instSMulInt : SMul ℤ (Hom source target) where
       map_mem_WQ := fun j x hx ↦ zsmul_mem (f.map_mem_WQ j x hx) k
       map_mem_F := by
         intro p x hx
-        rw [rationalMapToComplex_zsmul, LinearMap.smul_apply]
+        rw [map_zsmul, LinearMap.smul_apply]
         exact zsmul_mem (f.map_mem_F p x hx) k }
 
 /-- Rational multiples of a morphism of mixed Hodge structures. -/
@@ -320,8 +320,8 @@ noncomputable instance instSMulRat : SMul ℚ (Hom source target) where
       map_mem_WQ := fun j x hx ↦ Submodule.smul_mem _ q (f.map_mem_WQ j x hx)
       map_mem_F := by
         intro p x hx
-        rw [rationalMapToComplex_smul, LinearMap.smul_apply]
-        exact Submodule.smul_mem _ (q : ℂ) (f.map_mem_F p x hx) }
+        rw [map_smulₛₗ, LinearMap.smul_apply]
+        exact Submodule.smul_mem _ _ (f.map_mem_F p x hx) }
 
 /-- Morphisms of mixed Hodge structures form an additive commutative group, transported along the
 injection sending a morphism to its underlying rational linear map. -/

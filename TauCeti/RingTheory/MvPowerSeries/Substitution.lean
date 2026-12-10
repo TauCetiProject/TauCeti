@@ -78,6 +78,8 @@ uniformities are shadowed, so the evaluation the statement is about is never re-
 * `MvPowerSeries.powerSeriesSubst_subst_finTwo_eq_add` : a series `g` with
   `g(G(X, Y)) = g(X) + g(Y)` satisfies `g(G(x, y)) = g(x) + g(y)` for substitutable `x, y`.
 * `MvPowerSeries.finTwo_X_eq_X` : the pair `![X 0, X 1]` is the family of variables `X`.
+* `MvPowerSeries.HasSubst.of_X_dvd` : a family with each `a i` divisible by `X i` is a
+  substitution.
 * `MvPowerSeries.hasSubst_update_X_zero` : setting `X i = 0` is a substitution.
 * `MvPowerSeries.coeff_subst_update_X_zero` : setting `X i = 0` keeps the coefficients at every
   exponent without `X i`.
@@ -708,6 +710,12 @@ theorem eval₂_subst_finTwo {x y : MvPowerSeries σ O} (hx : PowerSeries.HasSub
   fin_cases s <;> rfl
 
 end EvalFinTwo
+
+/-- A family `a` with each `a i` divisible by the variable `X i` is substitutable. -/
+theorem HasSubst.of_X_dvd {R : Type*} [CommRing R] {a : σ → MvPowerSeries σ R}
+    (ha : ∀ i, X i ∣ a i) : HasSubst a := by
+  choose q hq using ha
+  exact funext hq ▸ HasSubst.X.mul_right q
 
 /-- Setting `X i = 0` scales the variables by the indicator of the other variables. -/
 private theorem update_X_zero_eq_smul_X {R : Type*} [CommRing R] [DecidableEq σ] (i : σ) :

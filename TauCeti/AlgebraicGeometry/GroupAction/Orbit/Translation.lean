@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Closure
+public import TauCeti.AlgebraicGeometry.GroupAction.Orbit.Closure.Basic
 
 /-!
 # Translations of scheme-theoretic orbit closures

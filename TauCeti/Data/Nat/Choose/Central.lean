@@ -13,6 +13,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Data.Nat.Factorial.DoubleFactorial
 
 /-!
 # Central binomial bounds for coefficient estimates
@@ -81,16 +82,21 @@ theorem four_pow_le_two_mul_sqrt_mul_centralBinom {n : ℕ} (hn : n ≠ 0) :
   rw [← sq_le_sq₀ (by positivity) (by positivity), mul_pow, mul_pow, Real.sq_sqrt (by positivity)]
   exact h.trans_eq (by norm_num)
 
+/-- The central binomial coefficient times `n! n!` is `(2n)!`. -/
+theorem centralBinom_mul_factorial_mul_factorial (n : ℕ) :
+    n.centralBinom * n ! * n ! = (2 * n)! := by
+  have h := choose_mul_factorial_mul_factorial (le_mul_of_one_le_left n.zero_le one_le_two)
+  rwa [show 2 * n - n = n by omega, ← centralBinom_eq_two_mul_choose] at h
+
 /-- The odd double factorial `(2n - 1)‼ = 1 · 3 ⋯ (2n - 1)` satisfies `2 ^ n n! ≤ 2 n (2n - 1)‼`
 for `n ≠ 0`. -/
 theorem two_pow_mul_factorial_le_two_mul_mul_doubleFactorial {n : ℕ} (hn : n ≠ 0) :
     2 ^ n * n ! ≤ 2 * n * (2 * n - 1)‼ := by
   obtain ⟨k, rfl⟩ := exists_eq_add_one_of_ne_zero hn
-  have hc := choose_mul_factorial_mul_factorial (Nat.le_mul_of_pos_left (k + 1) two_pos)
   have hfac : (2 * (k + 1))! = 2 ^ (k + 1) * (k + 1)! * (2 * k + 1)‼ := by
-    rw [show 2 * (k + 1) = 2 * k + 1 + 1 by ring, factorial_eq_mul_doubleFactorial,
-      show 2 * k + 1 + 1 = 2 * (k + 1) by ring, doubleFactorial_two_mul]
-  rw [show 2 * (k + 1) - (k + 1) = k + 1 by omega, ← centralBinom_eq_two_mul_choose, hfac] at hc
+    rw [factorial_two_mul_eq_mul_doubleFactorial, show 2 * (k + 1) - 1 = 2 * k + 1 by omega]
+  have hc := centralBinom_mul_factorial_mul_factorial (k + 1)
+  rw [hfac] at hc
   have h4 := four_pow_le_two_mul_self_mul_centralBinom (k + 1) (succ_pos k)
   rw [show 4 ^ (k + 1) = 2 ^ (k + 1) * 2 ^ (k + 1) by rw [← mul_pow]; norm_num] at h4
   rw [show 2 * (k + 1) - 1 = 2 * k + 1 by omega]
@@ -101,15 +107,19 @@ theorem two_pow_mul_factorial_le_two_mul_mul_doubleFactorial {n : ℕ} (hn : n �
     _ = 2 * (k + 1) * ((k + 1).centralBinom * (k + 1)! * (k + 1)!) := by ring
     _ = 2 ^ (k + 1) * (k + 1)! * (2 * (k + 1) * (2 * k + 1)‼) := by rw [hc]; ring
 
+/-- The central binomial coefficient `C(2n + 2, n + 1)` is twice the middle coefficient
+`C(2n + 1, n)` of the odd row `2n + 1`. -/
+theorem centralBinom_succ_eq_two_mul_choose (n : ℕ) :
+    (n + 1).centralBinom = 2 * (2 * n + 1).choose n := by
+  rw [centralBinom, mul_add_one, choose_succ_succ', choose_symm_half, ← two_mul]
+
 /-- The largest binomial coefficient in row `k`, times `√(k+1)`, is at most `2^k`. -/
 theorem choose_middle_mul_sqrt_le_two_pow (k : ℕ) :
     (k.choose (k / 2) : ℝ) * √(k + 1) ≤ 2 ^ k := by
   obtain ⟨n, rfl | rfl⟩ := k.even_or_odd'
   · convert centralBinom_mul_sqrt_le_four_pow n using 1 <;> norm_num [centralBinom, pow_mul]
   · have hchoose : (centralBinom (n + 1) : ℝ) = 2 * (2 * n + 1).choose n := by
-      rw [centralBinom, mul_add_one, choose_succ_succ', choose_symm_half]
-      push_cast
-      ring
+      exact_mod_cast centralBinom_succ_eq_two_mul_choose n
     have hsqrt : √((2 * n + 1 : ℝ) + 1) ≤ √(2 * (n + 1) + 1) :=
       Real.sqrt_le_sqrt (by linarith)
     have hdiv : (2 * n + 1) / 2 = n := by omega

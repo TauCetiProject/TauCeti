@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.CutoffFrame
 import TauCeti.Geometry.Manifold.BumpFunction
 import TauCeti.Geometry.Manifold.ContMDiff.LeftInverse
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Trivial
 
 /-!
 # Fibrewise bilinear pairings of sections
@@ -21,12 +23,14 @@ pairings are how transposes of operators between bundles are defined: `Q : Γ(F'
 transpose of `P : Γ(E) → Γ(F)`, for pairings `βE` of `E` with `E'` and `βF` of `F` with `F'`, when
 `∫ βF (P u) v = ∫ βE u (Q v)`.
 
-This file records three facts about such pairings.
+This file records four facts about such pairings.
 
 * Pairing with a fixed smooth section `s'` of `E'` is a complex-linear map
   `TauCeti.sectionPairing β hβ s'` from the smooth sections of `E` to the smooth complex-valued
   functions, `s ↦ (x ↦ β x (s x) (s' x))`, linear over the smooth functions
-  (`TauCeti.sectionPairing_smul_function`).
+  (`TauCeti.sectionPairing_smul_function`). The pairing of two sections has compact support as
+  soon as one of them does (`TauCeti.hasCompactSupport_pairing`,
+  `TauCeti.hasCompactSupport_sectionPairing`).
 * If the pairing is nondegenerate, in the sense that `β x` is a bijection of `E x` onto the
   algebraic dual of `E' x` at every `x`, then every smooth field of functionals on `E'` is
   represented by a smooth section of `E`: if `x ↦ φ x (s' x)` is smooth for every smooth section
@@ -41,6 +45,12 @@ This file records three facts about such pairings.
   smooth sections `r k` of `E` and `e k` of `E'` such that, at every `x ∈ K`, every `y' ∈ E' x` and
   every `y ∈ E x` expand as `y' = ∑ₖ β x (r k x) y' • e k x` and `y = ∑ₖ β x y (e k x) • r k x`
   (`IsCompact.exists_sum_pairing_smul_eq`).
+* The real part `(v, w) ↦ Re β(w, v)` of the pairing is, at each point, a continuous real bilinear
+  form pairing `E'` with `E` (`TauCeti.rePairingCLM`), and these forms make up a smooth field of
+  bilinear forms (`TauCeti.contMDiff_rePairingCLM`): a section of the bundle of bilinear forms is
+  smooth as soon as it pairs smooth sections to smooth functions
+  (`TauCeti.Manifold.contMDiff_hom_iff`). This is how a section of `E'` is read as a real
+  dual-density test of `E` (`TauCeti.BundleTest.pairingDensityCLM`).
 -/
 
 public section
@@ -169,6 +179,25 @@ theorem sectionPairing_smul_function (s' : Cₛ^∞⟮I; V', E'⟯) (f : C^∞�
     (s : Cₛ^∞⟮I; V, E⟯) : sectionPairing β hβ s' (f • s) = f * sectionPairing β hβ s' s := by
   ext x
   simp [ContMDiffSection.smul_apply_of_normedAlgebra]
+
+omit [∀ x, Module ℝ (E x)] [VectorBundle ℝ V E] [VectorBundle ℂ V E]
+  [ContMDiffVectorBundle ∞ V E I] in
+/-- The pairing `x ↦ β x (s x) (s' x)` of two sections, one of which has compact support, has
+compact support. -/
+theorem hasCompactSupport_pairing {s : Cₛ^∞⟮I; V, E⟯} {s' : Cₛ^∞⟮I; V', E'⟯}
+    (h : IsCompact s.tsupport ∨ IsCompact s'.tsupport) :
+    HasCompactSupport fun x ↦ β x (s x) (s' x) := by
+  rcases h with h | h
+  · exact .intro' h s.isClosed_tsupport fun x hx ↦ by simp [s.eq_zero_of_notMem_tsupport hx]
+  · exact .intro' h s'.isClosed_tsupport fun x hx ↦ by simp [s'.eq_zero_of_notMem_tsupport hx]
+
+omit [ContMDiffVectorBundle ∞ V E I] in
+/-- The pairing `sectionPairing β hβ s' s` of two sections, one of which has compact support, has
+compact support. -/
+theorem hasCompactSupport_sectionPairing {s : Cₛ^∞⟮I; V, E⟯} {s' : Cₛ^∞⟮I; V', E'⟯}
+    (h : IsCompact s.tsupport ∨ IsCompact s'.tsupport) :
+    HasCompactSupport (sectionPairing β hβ s' s) :=
+  hasCompactSupport_pairing h
 
 /-! ### Representing smooth fields of functionals -/
 
@@ -313,5 +342,60 @@ theorem _root_.IsCompact.exists_sum_pairing_smul_eq (hβb : ∀ x, Function.Bije
     exact Finset.sum_congr rfl fun p _ ↦ mul_comm _ _
 
 end Represent
+
+/-! ### The real part of a pairing -/
+
+section RePairing
+
+variable [∀ x, IsScalarTower ℝ ℂ (E x)] [∀ x, IsTopologicalAddGroup (E x)]
+  [∀ x, ContinuousSMul ℝ (E x)] [FiniteDimensional ℂ V]
+  [∀ x, Module ℝ (E' x)] [∀ x, IsScalarTower ℝ ℂ (E' x)]
+  [∀ x, IsTopologicalAddGroup (E' x)] [∀ x, ContinuousSMul ℝ (E' x)] [VectorBundle ℝ V' E']
+  [FiniteDimensional ℂ V']
+
+/-- The linear map underlying `TauCeti.rePairingCLM`. -/
+private def rePairingLinearMap (β : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ) (x : M) :
+    E' x →ₗ[ℝ] E x →L[ℝ] ℝ :=
+  have : FiniteDimensional ℝ V := .complexToReal V
+  have := VectorBundle.finiteDimensional ℝ V E x
+  have := FiberBundle.t2Space V E x
+  { toFun v := LinearMap.toContinuousLinearMap (Complex.reLm ∘ₗ ((β x).flip v).restrictScalars ℝ)
+    map_add' v w := ContinuousLinearMap.ext fun u ↦ by simp
+    map_smul' c v := ContinuousLinearMap.ext fun u ↦ by
+      simp [← algebraMap_smul ℂ c v, Algebra.algebraMap_eq_smul_one] }
+
+variable (V V') in
+/-- **The real part of a pairing.** A complex-bilinear pairing `β` of `E` with `E'` gives, at each
+point, the continuous real bilinear form `(v, w) ↦ Re β(w, v)` pairing `E'` with `E`. Its
+continuity comes from the finite dimension of the fibres, through the model fibres `V` of `E` and
+`V'` of `E'`, which are explicit arguments since `β` does not determine them. -/
+def rePairingCLM (β : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ) (x : M) : E' x →L[ℝ] E x →L[ℝ] ℝ :=
+  have : FiniteDimensional ℝ V' := .complexToReal V'
+  have := VectorBundle.finiteDimensional ℝ V' E' x
+  have := FiberBundle.t2Space V' E' x
+  LinearMap.toContinuousLinearMap (rePairingLinearMap (V := V) β x)
+
+omit [VectorBundle ℂ V E] in
+@[simp]
+theorem rePairingCLM_apply_apply (β : ∀ x, E x →ₗ[ℂ] E' x →ₗ[ℂ] ℂ) (x : M) (v : E' x)
+    (w : E x) : rePairingCLM V V' β x v w = (β x w v).re := by
+  simp [rePairingCLM, rePairingLinearMap]
+
+variable [FiniteDimensional ℝ EM] [T2Space M] [IsManifold I ∞ M] [ContMDiffVectorBundle ∞ V' E' I]
+
+omit [VectorBundle ℂ V E] in
+variable (hβ) in
+include hβ in
+/-- The real part of a pairing smooth on smooth sections is a smooth field of bilinear forms. -/
+theorem contMDiff_rePairingCLM :
+    ContMDiff I (I.prod 𝓘(ℝ, V' →L[ℝ] V →L[ℝ] ℝ)) ∞ fun x ↦
+      TotalSpace.mk' (V' →L[ℝ] V →L[ℝ] ℝ) (E := fun y ↦ E' y →L[ℝ] E y →L[ℝ] ℝ) x
+        (rePairingCLM V V' β x) := by
+  refine (Manifold.contMDiff_hom_iff _).2 fun s' hs' ↦
+    (Manifold.contMDiff_hom_iff (W := Bundle.Trivial M ℝ) _).2 fun s hs ↦
+      Bundle.Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, ?_⟩
+  simpa [Function.comp_def] using Complex.reCLM.contDiff.comp_contMDiff (hβ ⟨s, hs⟩ ⟨s', hs'⟩)
+
+end RePairing
 
 end TauCeti

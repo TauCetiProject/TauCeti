@@ -155,6 +155,22 @@ theorem fibrationComparison_coefficientDifferential (M : BrownModel B b H R P in
   coefficientPairing_coefficientDifferential M.cocycle M.linearCombination_comparison_m
     MooreReplacement.Fiber.appendFromMap_op_smul f
 
+/-- Followed by the projection `E' → E` of the Moore-path replacement, the fibration comparison
+still commutes with the differentials: it sends the twisted differential to the boundary of chains
+on `E`. -/
+theorem proj_comp_fibrationComparison_coefficientDifferential (M : BrownModel B b H R P ind)
+    (p : C(E, B))
+    (f : P →₀ cubicalChainModule (MooreReplacement.Fiber p b) (MooreLoopSpace B b) R) :
+    (cubicalChainModuleLinearMap (G' := H) R (MooreReplacement.proj p) ∘ₗ M.fibrationComparison p)
+        (M.cocycle.coefficientDifferential
+          (cubicalChainModule_isDGRightModule (MooreReplacement.Fiber p b) (MooreLoopSpace B b) R)
+            f) =
+      cubicalChainModuleDifferential E H R
+        ((cubicalChainModuleLinearMap (G' := H) R (MooreReplacement.proj p) ∘ₗ
+          M.fibrationComparison p) f) := by
+  rw [LinearMap.comp_apply, fibrationComparison_coefficientDifferential,
+    ← cubicalChainModuleDifferential_linearMap, LinearMap.comp_apply]
+
 /-- **Naturality of the fibration comparison in maps over `B`.** Let `h : E → E''` be a map over
 `B`, from `p` to `p''`. Followed by the projections of the total spaces of the replacements to
 `E''` and to `E`, the comparison of `p''` on the coefficients pushed forward along the induced map

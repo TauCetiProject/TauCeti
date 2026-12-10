@@ -6,6 +6,7 @@ Authors: Kimi K3, Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.Algebra.DirectSum.Decomposition
+import Mathlib.Algebra.DirectSum.Module
 
 /-!
 # Homogeneous piece projections on an internally decomposed module
@@ -22,6 +23,9 @@ contains a homogeneous element outside that submonoid. We also record the subtyp
 Adapted from `yuma-mizuno-lean/Mei`, commit
 `bac6f02d25746bc1c2ec808601d4e9284911c475` (Apache 2.0),
 `Mei/Algebra/DirectSum/Component.lean`.
+
+Conversely, the ranges of idempotent and pairwise orthogonal endomorphisms adding up to the
+identity form an internal direct sum (`TauCeti.DirectSum.isInternal_range_of_sum_eq`).
 -/
 
 public noncomputable section
@@ -72,6 +76,15 @@ theorem homogeneousProj_apply_of_mem {η : ι} {a : M} (ha : a ∈ ℳ η) :
 theorem homogeneousProj_apply_of_mem_ne {i η : ι} {a : M} (ha : a ∈ ℳ i) (h : i ≠ η) :
     homogeneousProj ℳ η a = 0 := by
   rw [homogeneousProj_apply, decompose_apply_of_mem_ne ℳ ha h]
+
+/-- On a homogeneous input of degree `i`, `homogeneousProj ℳ η` is the identity if `i = η` and zero
+otherwise. -/
+theorem coe_homogeneousProj_apply_of_mem {i η : ι} {a : M} (ha : a ∈ ℳ i) :
+    (homogeneousProj ℳ η a : M) = if i = η then a else 0 := by
+  split_ifs with h
+  · subst h
+    rw [homogeneousProj_apply_of_mem ℳ ha]
+  · rw [homogeneousProj_apply_of_mem_ne ℳ ha h, Submodule.coe_zero]
 
 /-- `homogeneousProj` is a left inverse to the submodule inclusion `(ℳ η).subtype`. -/
 @[simp]
@@ -125,6 +138,34 @@ theorem homogeneousComponent_comp_of_ne {i j : ι} (h : i ≠ j) :
   ext a
   simp only [LinearMap.comp_apply, LinearMap.zero_apply]
   exact homogeneousComponent_apply_of_mem_ne ℳ (homogeneousComponent_mem ℳ j a) (Ne.symm h)
+
+section Ring
+
+variable {R M ι : Type*} [Ring R] [AddCommGroup M] [Module R M] [DecidableEq ι]
+
+/-- **Orthogonal idempotents adding up to the identity split a module.** If the endomorphisms `p i`
+are idempotent, `p i ∘ p j = 0` for `i ≠ j`, and the `p i` over a finite set `s` add up to the
+identity, then the ranges of the `p i` form an internal direct sum. Unlike
+`TauCeti.isInternal_smul_top`, the index type need not be finite: only the `p i` with `i ∈ s` have
+to add up to the identity. -/
+theorem DirectSum.isInternal_range_of_sum_eq {p : ι → M →ₗ[R] M} (s : Finset ι)
+    (hp : ∀ i y, p i (p i y) = p i y) (hpq : ∀ i j, i ≠ j → ∀ y, p i (p j y) = 0)
+    (hsum : ∀ y, ∑ i ∈ s, p i y = y) : DirectSum.IsInternal fun i => LinearMap.range (p i) := by
+  refine DirectSum.isInternal_submodule_of_iSupIndep_of_iSup_eq_top (fun i => ?_) ?_
+  · -- `p i` fixes its range and kills the ranges of the other `p j`.
+    refine Submodule.disjoint_def.mpr fun y hyi hy => ?_
+    have hle : ⨆ (j) (_ : j ≠ i), LinearMap.range (p j) ≤ LinearMap.ker (p i) :=
+      iSup₂_le fun j hj => by
+        rintro _ ⟨y', rfl⟩
+        exact hpq i j (Ne.symm hj) y'
+    obtain ⟨y', rfl⟩ := hyi
+    rw [← hp]
+    exact hle hy
+  · refine eq_top_iff.mpr fun y _ => ?_
+    rw [← hsum y]
+    exact Submodule.sum_mem _ fun i _ => Submodule.mem_iSup_of_mem i ⟨y, rfl⟩
+
+end Ring
 
 end TauCeti
 
