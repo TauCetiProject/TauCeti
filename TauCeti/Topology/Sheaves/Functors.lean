@@ -23,6 +23,11 @@ gives an equality on pushforward objects, and the resulting `eqToHom` transports
 pushforward morphisms, evaluate componentwise as `eqToHom` on sections, and agree on underlying
 presheaves with right whiskering along `Opens.map`.
 
+The inverse image functor `TopCat.Sheaf.pullback` along the identity is the identity, and inverse
+images compose: for `f ≫ g = h`, the inverse image along `g` followed by the inverse image along `f`
+is the inverse image along `h`. These are `CategoryTheory.Functor.sheafPullbackId'` and
+`CategoryTheory.Functor.sheafPullbackComp'` for the functors `Opens.map`.
+
 It also records that the restriction maps of Mathlib's restriction of a sheaf along an open
 embedding, `Topology.IsOpenEmbedding.sheafPullback`, are restriction maps of the original sheaf
 between the image opens.
@@ -49,6 +54,8 @@ pullback along any continuous functor of sites (`TauCeti/CategoryTheory/Sites/Pu
 * `TopCat.Sheaf.eqToHom_hom_comp_whiskerRight_of_eq_id`,
   `TopCat.Sheaf.eqToHom_hom_eq_whiskerRight_of_eq_comp`: comparison of `eqToHom` on pushforward
   sheaves with right whiskering along `Opens.map`.
+* `TopCat.Sheaf.pullbackIdIso`, `TopCat.Sheaf.pullbackCompIsoOfEq`: the inverse image along the
+  identity is the identity, and inverse images compose.
 * `Topology.IsOpenEmbedding.sheafPullback_obj_obj_map`: the restriction maps of the restriction of
   a sheaf along an open embedding.
 * `TopCat.Hom.preservesFiniteLimits_sheafPullback`: the inverse image of sheaves along a
@@ -150,6 +157,28 @@ theorem eqToHom_hom_eq_whiskerRight_of_eq_comp {f : X ⟶ Y} {g : Y ⟶ Z} {h : 
   subst hfg
   ext U : 2
   exact (F.obj.map_id _).symm
+
+section Pullback
+
+open Limits
+
+variable (A : Type*) [Category.{w} A] {FA : A → A → Type*} {CA : A → Type w}
+variable [∀ X Y, FunLike (FA X Y) (CA X) (CA Y)] [ConcreteCategory.{w} A FA] [HasColimits A]
+variable [HasLimits A] [PreservesLimits (CategoryTheory.forget A)]
+variable [PreservesFilteredColimits (CategoryTheory.forget A)]
+variable [(CategoryTheory.forget A).ReflectsIsomorphisms]
+
+/-- The inverse image of sheaves along the identity is the identity functor. -/
+noncomputable def pullbackIdIso (X : TopCat.{w}) : pullback A (𝟙 X) ≅ 𝟭 (X.Sheaf A) :=
+  Functor.sheafPullbackId' (Opens.mapId X) A _
+
+/-- Inverse images of sheaves compose: for `f ≫ g = h`, the inverse image along `g` followed by
+the inverse image along `f` is the inverse image along `h`. -/
+noncomputable def pullbackCompIsoOfEq {f : X ⟶ Y} {g : Y ⟶ Z} {h : X ⟶ Z} (hfg : f ≫ g = h) :
+    pullback A g ⋙ pullback A f ≅ pullback A h :=
+  Functor.sheafPullbackComp' ((Opens.mapComp f g).symm ≪≫ Opens.mapIso _ _ hfg) A _ _ _
+
+end Pullback
 
 end TopCat.Sheaf
 
