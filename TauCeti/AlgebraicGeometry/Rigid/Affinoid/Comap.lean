@@ -121,6 +121,11 @@ theorem comapSections_toSections (U : AffinoidSubdomain K A) (φ : A →ₐ[K] B
     U.comapSections φ (U.toSections a) = (U.comap φ).toSections (φ a) :=
   U.isAffinoidSubdomainMap.lift_apply _ _ _ a
 
+/-- Pullback of functions extends `φ` along the structure maps of `U` and of `U.comap φ`. -/
+theorem comapSections_comp_toSections (U : AffinoidSubdomain K A) (φ : A →ₐ[K] B) :
+    (U.comapSections φ).comp U.toSections = (U.comap φ).toSections.comp φ :=
+  AlgHom.ext (comapSections_toSections U φ)
+
 /-- Pullback of functions commutes with restriction to a smaller subdomain. -/
 theorem comapSections_restrict {U V : AffinoidSubdomain K A} (h : U ≤ V)
     (φ : A →ₐ[K] B) :
