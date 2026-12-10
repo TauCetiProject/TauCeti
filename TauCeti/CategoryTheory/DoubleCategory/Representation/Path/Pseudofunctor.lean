@@ -60,22 +60,26 @@ private theorem rep_mapComp_naturality_left {a b c : D.HorizontalBicategory}
     {p p' : a ⟶ b} (α : p ⟶ p') (q : b ⟶ c) :
     R.repMap₂ (α ▷ q) ≫ R.repCompHom p' q =
       R.repCompHom p q ≫ R.repMap₂ α ▷ R.repHom q := by
-  have h := (R.repCompComparison a.obj b.obj c.obj).hom.naturality (Prod.mkHom α (𝟙 q))
+  have h := (R.repCompComparison a.obj b.obj c.obj).hom.naturality
+    (Prod.mkHom (α : (p : D.HorizontalGlobular a.obj b.obj) ⟶ p')
+      (𝟙 (q : D.HorizontalGlobular b.obj c.obj)))
   -- The hom-categories of the generator bicategory are the induced generator categories.
   erw [R.generatorBicategory_whiskerRight]
   simp only [Functor.comp_map, Functor.prod_map, repCompComparison_hom_app] at h
-  erw [(R.repFunctor _ _).map_id] at h
+  rw [(R.repFunctor b.obj c.obj).map_id] at h
   exact h
 
 private theorem rep_mapComp_naturality_right {a b c : D.HorizontalBicategory}
     (p : a ⟶ b) {q q' : b ⟶ c} (β : q ⟶ q') :
     R.repMap₂ (p ◁ β) ≫ R.repCompHom p q' =
       R.repCompHom p q ≫ R.repHom p ◁ R.repMap₂ β := by
-  have h := (R.repCompComparison a.obj b.obj c.obj).hom.naturality (Prod.mkHom (𝟙 p) β)
+  have h := (R.repCompComparison a.obj b.obj c.obj).hom.naturality
+    (Prod.mkHom (𝟙 (p : D.HorizontalGlobular a.obj b.obj))
+      (β : (q : D.HorizontalGlobular b.obj c.obj) ⟶ q'))
   -- Identify the induced generator hom-category before using the composition bifunctor.
   erw [R.generatorBicategory_whiskerLeft]
   simp only [Functor.comp_map, Functor.prod_map, repCompComparison_hom_app] at h
-  erw [(R.repFunctor _ _).map_id] at h
+  rw [(R.repFunctor a.obj b.obj).map_id] at h
   exact h
 
 private theorem rep_map₂_associator {a b c d : D.HorizontalBicategory}
