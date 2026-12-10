@@ -8,7 +8,6 @@ module
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Sliding.Basic
 public import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Comp
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Mate
-import Mathlib.Tactic.CategoryTheory.Bicategory.Basic
 
 /-!
 # Composition compatibility for companion sliding
@@ -34,66 +33,35 @@ section VComp
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
-private theorem slideEquiv_symm_vcomp_top_left {a b d f' : D}
-    {g₁ : b ⟶ d} {g₂ : d ⟶ f'}
+/-- The top bend of a composite companion reassociates into the composite of the individual
+top bends. -/
+theorem comp_bendTop_vcomp_associatorInv {a b d f' : D} {g₁ : b ⟶ d} {g₂ : d ⟶ f'}
     (G₁ : Companion g₁) (G₂ : Companion g₂) (m : Loose a b) :
-    vcomp (vcomp (rightUnitorInv m)
-        (hcomp (cellId m) (vcomp (vcomp G₁.unit (rightUnitorInv G₁.loose)
-          (Category.comp_id (𝟙 b)) (Category.comp_id g₁))
-          (hcomp (cellId G₁.loose) G₂.unit) (Category.id_comp (𝟙 b)) rfl))
-        (Category.id_comp (𝟙 a)) (Category.id_comp (g₁ ≫ g₂)))
-      (associatorInv m G₁.loose G₂.loose)
-      (Category.comp_id (𝟙 a)) (Category.comp_id (g₁ ≫ g₂)) =
-      vcomp
-        (vcomp (vcomp (rightUnitorInv m) (hcomp (cellId m) G₁.unit)
-            (Category.id_comp (𝟙 a)) (Category.id_comp g₁))
-          (rightUnitorInv (m ⊙ G₁.loose)) (Category.comp_id (𝟙 a)) (Category.comp_id g₁))
-        (hcomp (cellId (m ⊙ G₁.loose)) G₂.unit)
-        (Category.comp_id (𝟙 a)) (rfl) := by
-  -- Interchange the composite unit, then move the associator through its two factors.
+    vcomp ((G₁.comp G₂).bendTop m) (associatorInv m G₁.loose G₂.loose)
+        (Category.comp_id (𝟙 a)) (Category.comp_id (g₁ ≫ g₂)) =
+      vcomp (G₁.bendTop m) (G₂.bendTop (m ⊙ G₁.loose)) (Category.id_comp (𝟙 a)) rfl := by
+  simp only [bendTop_def, Companion.comp_loose, Companion.comp_unit]
+  rw [hcomp_cellId_vcomp, hcomp_cellId_vcomp, globular_vcomp_vcomp, vcomp_vcomp_globular,
+    associatorInv_naturality, vcomp_globular_vcomp]
   conv_lhs =>
-    arg 1; arg 2
-    rw [PseudoDoubleCategory.hcomp_cellId_vcomp, PseudoDoubleCategory.hcomp_cellId_vcomp]
-  conv_lhs =>
-    arg 1; arg 2
-    rw [PseudoDoubleCategory.vcomp_assoc (hcomp (cellId m) G₁.unit)
-        (hcomp (cellId m) (rightUnitorInv G₁.loose))
-        (hcomp (cellId m) (hcomp (cellId G₁.loose) G₂.unit))
-        (f₁₂ := 𝟙 a) (g₁₂ := g₁) (f₂₃ := 𝟙 a) (g₂₃ := g₂)]
-  rw [← PseudoDoubleCategory.vcomp_assoc (rightUnitorInv m) (hcomp (cellId m) G₁.unit) _
-      (f₁₂ := 𝟙 a) (g₁₂ := g₁),
-    PseudoDoubleCategory.vcomp_assoc (vcomp (rightUnitorInv m) (hcomp (cellId m) G₁.unit)
-        (Category.id_comp (𝟙 a)) (Category.id_comp g₁)) _ (associatorInv m G₁.loose G₂.loose)
-        (f₁₂ := 𝟙 a) (g₁₂ := g₁ ≫ g₂) (f₂₃ := 𝟙 a) (g₂₃ := g₂),
-    vcomp_vcomp_globular (α := hcomp (cellId m) (rightUnitorInv G₁.loose))
-      (β := hcomp (cellId m) (hcomp (cellId G₁.loose) G₂.unit))
-      (γ := associatorInv m G₁.loose G₂.loose),
-    PseudoDoubleCategory.associatorInv_naturality (cellId m) (cellId G₁.loose) G₂.unit,
-    ← globular_vcomp_vcomp (α := hcomp (cellId m) (rightUnitorInv G₁.loose))
-      (β := associatorInv m G₁.loose (looseId d))
-      (γ := hcomp (hcomp (cellId m) (cellId G₁.loose)) G₂.unit),
-    hcomp_rightUnitorInv_vcomp_associatorInv m G₁.loose,
-    PseudoDoubleCategory.hcomp_cellId m G₁.loose,
-    ← PseudoDoubleCategory.vcomp_assoc (vcomp (rightUnitorInv m) (hcomp (cellId m) G₁.unit)
-      (Category.id_comp (𝟙 a)) (Category.id_comp g₁)) (rightUnitorInv (m ⊙ G₁.loose))
-      (hcomp (cellId (m ⊙ G₁.loose)) G₂.unit) (f₁₂ := 𝟙 a) (g₁₂ := g₁)]
+    arg 2
+    rw [← globular_vcomp_vcomp, hcomp_rightUnitorInv_vcomp_associatorInv, hcomp_cellId]
+  rw [← bendTop_def, ← globular_vcomp_vcomp, ← bendTop_def]
 
-private theorem slideEquiv_symm_hcomp_top {a b c c' : D} {h : c ⟶ c'}
-    (H : Companion h) (m₁ : Loose a b) (m₂ : Loose b c) :
-    vcomp
-        (vcomp (rightUnitorInv (m₁ ⊙ m₂)) (hcomp (cellId (m₁ ⊙ m₂)) H.unit)
-          (Category.id_comp (𝟙 a)) (Category.id_comp h))
-        (associator m₁ m₂ H.loose) (Category.comp_id (𝟙 a)) (Category.comp_id h) =
-      vcomp (hcomp (cellId m₁) (rightUnitorInv m₂))
-        (hcomp (cellId m₁) (hcomp (cellId m₂) H.unit))
-        (Category.id_comp (𝟙 a)) (Category.id_comp h) := by
-  rw [← PseudoDoubleCategory.hcomp_cellId m₁ m₂,
-    PseudoDoubleCategory.vcomp_assoc (rightUnitorInv (m₁ ⊙ m₂)) _ (associator m₁ m₂ H.loose)
-      (f₁₂ := 𝟙 a) (g₁₂ := h) (f₂₃ := 𝟙 a) (g₂₃ := h),
-    PseudoDoubleCategory.associator_naturality (cellId m₁) (cellId m₂) H.unit,
-    ← PseudoDoubleCategory.vcomp_assoc (rightUnitorInv (m₁ ⊙ m₂)) (associator m₁ m₂ (looseId c)) _
-      (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 c) (f₂₃ := 𝟙 a) (g₂₃ := h),
-    PseudoDoubleCategory.rightUnitorInv_vcomp_associator m₁ m₂]
+/-- The bottom bend of a composite companion reassociates into the composite of the individual
+bottom bends. -/
+theorem associatorInv_vcomp_comp_bendBot {a c e f' : D} {f₁ : a ⟶ c} {f₂ : c ⟶ e}
+    (F₁ : Companion f₁) (F₂ : Companion f₂) (p : Loose e f') :
+    vcomp (associatorInv F₁.loose F₂.loose p) ((F₁.comp F₂).bendBot p)
+        (Category.id_comp (f₁ ≫ f₂)) (Category.id_comp (𝟙 f')) =
+      vcomp (F₁.bendBot (F₂.loose ⊙ p)) (F₂.bendBot p) rfl (Category.comp_id (𝟙 f')) := by
+  conv_lhs => simp only [bendBot_def, Companion.comp_loose, Companion.comp_counit]
+  rw [hcomp_vcomp_cellId, hcomp_vcomp_cellId, ← vcomp_vcomp_globular, ← globular_vcomp_vcomp,
+    ← globular_vcomp_vcomp, ← associatorInv_naturality, hcomp_cellId]
+  conv_lhs =>
+    arg 1; arg 1
+    rw [vcomp_globular_vcomp, associatorInv_vcomp_hcomp_leftUnitor, ← bendBot_def]
+  rw [vcomp_vcomp_globular, ← bendBot_def]
 
 private theorem slideEquiv_symm_vcomp_top {a b c d f' : D}
     {g₁ : b ⟶ d} {g₂ : d ⟶ f'} {f₁ : a ⟶ c}
@@ -102,139 +70,22 @@ private theorem slideEquiv_symm_vcomp_top {a b c d f' : D}
     (φ₁ : Globular (m ⊙ G₁.loose) (F₁.loose ⊙ n)) :
     vcomp
         (vcomp
-          (vcomp
-            (vcomp (rightUnitorInv m)
-              (hcomp (cellId m) (vcomp (vcomp G₁.unit (rightUnitorInv G₁.loose)
-                (Category.comp_id (𝟙 b)) (Category.comp_id g₁))
-                (hcomp (cellId G₁.loose) G₂.unit) (Category.id_comp (𝟙 b)) rfl))
-              (Category.id_comp (𝟙 a)) (Category.id_comp (g₁ ≫ g₂)))
-            (associatorInv m G₁.loose G₂.loose)
+          (vcomp ((G₁.comp G₂).bendTop m) (associatorInv m G₁.loose G₂.loose)
             (Category.comp_id (𝟙 a)) (Category.comp_id (g₁ ≫ g₂)))
           (hcomp φ₁ (cellId G₂.loose))
           (Category.comp_id (𝟙 a)) (Category.comp_id (g₁ ≫ g₂)))
         (associator F₁.loose n G₂.loose)
         (Category.comp_id (𝟙 a)) (Category.comp_id (g₁ ≫ g₂)) =
       vcomp
-        (vcomp
-          (vcomp
-            (vcomp (rightUnitorInv m) (hcomp (cellId m) G₁.unit)
-              (Category.id_comp (𝟙 a)) (Category.id_comp g₁))
-            φ₁ (Category.comp_id (𝟙 a)) (Category.comp_id g₁))
-          (hcomp (cellId F₁.loose) (rightUnitorInv n))
-          (Category.comp_id (𝟙 a)) (Category.comp_id g₁))
-        (hcomp (cellId F₁.loose) (hcomp (cellId n) G₂.unit))
-        (Category.comp_id (𝟙 a)) (rfl) := by
-  -- Separate the two units, move the globular cell through the second, and apply unitor naturality.
-  rw [slideEquiv_symm_vcomp_top_left G₁ G₂ m,
-    PseudoDoubleCategory.vcomp_assoc (vcomp (vcomp (rightUnitorInv m) (hcomp (cellId m) G₁.unit)
-        (Category.id_comp (𝟙 a)) (Category.id_comp g₁))
-      (rightUnitorInv (m ⊙ G₁.loose)) (Category.comp_id (𝟙 a)) (Category.comp_id g₁))
-      (hcomp (cellId (m ⊙ G₁.loose)) G₂.unit) (hcomp φ₁ (cellId G₂.loose))
-      (f₁₂ := 𝟙 a) (g₁₂ := g₁ ≫ g₂) (f₂₃ := 𝟙 a) (g₂₃ := g₂),
-    PseudoDoubleCategory.hcomp_exchange,
-    ← PseudoDoubleCategory.vcomp_assoc (vcomp (vcomp (rightUnitorInv m) (hcomp (cellId m) G₁.unit)
-        (Category.id_comp (𝟙 a)) (Category.id_comp g₁))
-      (rightUnitorInv (m ⊙ G₁.loose)) (Category.comp_id (𝟙 a)) (Category.comp_id g₁))
-      (hcomp φ₁ (cellId (looseId d))) (hcomp (cellId (F₁.loose ⊙ n)) G₂.unit)
-      (f₁₂ := 𝟙 a) (g₁₂ := g₁) (f₂₃ := 𝟙 a) (g₂₃ := g₂),
-    vcomp_vcomp_globular (α := vcomp (rightUnitorInv m) (hcomp (cellId m) G₁.unit)
-      (Category.id_comp (𝟙 a)) (Category.id_comp g₁)) (β := rightUnitorInv (m ⊙ G₁.loose))
-      (γ := hcomp φ₁ (cellId (looseId d))),
-    ← PseudoDoubleCategory.unitCell_id d, ← PseudoDoubleCategory.rightUnitorInv_naturality φ₁,
-    ← vcomp_vcomp_globular (α := vcomp (rightUnitorInv m) (hcomp (cellId m) G₁.unit)
-      (Category.id_comp (𝟙 a)) (Category.id_comp g₁)) (β := φ₁)
-      (γ := rightUnitorInv (F₁.loose ⊙ n)),
-    PseudoDoubleCategory.vcomp_assoc (vcomp (vcomp (rightUnitorInv m) (hcomp (cellId m) G₁.unit)
-        (Category.id_comp (𝟙 a)) (Category.id_comp g₁))
-      φ₁ (Category.comp_id (𝟙 a)) (Category.comp_id g₁))
-      (rightUnitorInv (F₁.loose ⊙ n)) (hcomp (cellId (F₁.loose ⊙ n)) G₂.unit)
-      (f₁₂ := 𝟙 a) (g₁₂ := g₁) (f₂₃ := 𝟙 a) (g₂₃ := g₂),
-    PseudoDoubleCategory.vcomp_assoc (vcomp (vcomp (rightUnitorInv m) (hcomp (cellId m) G₁.unit)
-        (Category.id_comp (𝟙 a)) (Category.id_comp g₁))
-      φ₁ (Category.comp_id (𝟙 a)) (Category.comp_id g₁))
-      (vcomp (rightUnitorInv (F₁.loose ⊙ n)) (hcomp (cellId (F₁.loose ⊙ n)) G₂.unit)
-        (Category.id_comp (𝟙 a)) (Category.id_comp g₂))
-      (associator F₁.loose n G₂.loose) (f₁₂ := 𝟙 a) (g₁₂ := g₁ ≫ g₂)
-      (f₂₃ := 𝟙 a) (g₂₃ := g₂),
-    slideEquiv_symm_hcomp_top G₂ F₁.loose n,
-    ← PseudoDoubleCategory.vcomp_assoc (vcomp (vcomp (rightUnitorInv m) (hcomp (cellId m) G₁.unit)
-        (Category.id_comp (𝟙 a)) (Category.id_comp g₁))
-      φ₁ (Category.comp_id (𝟙 a)) (Category.comp_id g₁))
-      (hcomp (cellId F₁.loose) (rightUnitorInv n))
-      (hcomp (cellId F₁.loose) (hcomp (cellId n) G₂.unit))
-      (f₁₂ := 𝟙 a) (g₁₂ := g₁) (f₂₃ := 𝟙 a) (g₂₃ := g₂)]
-
-private theorem slideEquiv_symm_vcomp_bot {a c e f' : D}
-    {f₁ : a ⟶ c} {f₂ : c ⟶ e}
-    (F₁ : Companion f₁) (F₂ : Companion f₂) (p : Loose e f') :
-    vcomp
-        (vcomp (associatorInv F₁.loose F₂.loose p)
-          (hcomp (vcomp (vcomp (hcomp F₁.counit (cellId F₂.loose)) (leftUnitor F₂.loose)
-            (Category.comp_id f₁) (Category.comp_id (𝟙 e)))
-            F₂.counit rfl (Category.comp_id (𝟙 e))) (cellId p))
-          (Category.id_comp (f₁ ≫ f₂)) (Category.id_comp (𝟙 f')))
-        (leftUnitor p) (Category.comp_id (f₁ ≫ f₂)) (Category.comp_id (𝟙 f')) =
-      vcomp
-        (hcomp F₁.counit (cellId (F₂.loose ⊙ p)))
-        (vcomp (leftUnitor (F₂.loose ⊙ p))
-          (vcomp (hcomp F₂.counit (cellId p)) (leftUnitor p)
-            (Category.comp_id f₂) (Category.comp_id (𝟙 f')))
-          (Category.id_comp f₂) (Category.id_comp (𝟙 f')))
-        rfl (Category.comp_id (𝟙 f')) := by
-  -- Move the globular cell past the first counit, then separate the two counit pastings.
+        (vcomp (G₁.bendTop m) φ₁ (Category.comp_id (𝟙 a)) (Category.comp_id g₁))
+        (hcomp (cellId F₁.loose) (G₂.bendTop n))
+        (Category.comp_id (𝟙 a)) rfl := by
+  -- Separate the two top bends, move `φ₁` past `G₂.bendTop`, and reassociate across `F₁.loose`.
+  rw [comp_bendTop_vcomp_associatorInv]
   conv_lhs =>
-    arg 1; arg 2
-    rw [PseudoDoubleCategory.hcomp_vcomp_cellId, PseudoDoubleCategory.hcomp_vcomp_cellId]
-  rw [← globular_vcomp_vcomp (α := associatorInv F₁.loose F₂.loose p)
-      (β := vcomp (hcomp (hcomp F₁.counit (cellId F₂.loose)) (cellId p))
-        (hcomp (leftUnitor F₂.loose) (cellId p)) (Category.comp_id f₁) (Category.comp_id (𝟙 f')))
-      (γ := hcomp F₂.counit (cellId p)),
-    ← globular_vcomp_vcomp (α := associatorInv F₁.loose F₂.loose p)
-      (β := hcomp (hcomp F₁.counit (cellId F₂.loose)) (cellId p))
-      (γ := hcomp (leftUnitor F₂.loose) (cellId p)),
-    ← PseudoDoubleCategory.associatorInv_naturality F₁.counit (cellId F₂.loose) (cellId p),
-    PseudoDoubleCategory.hcomp_cellId F₂.loose p,
-    vcomp_globular_vcomp (α := hcomp F₁.counit (cellId (F₂.loose ⊙ p)))
-      (β := associatorInv (looseId c) F₂.loose p),
-    associatorInv_vcomp_hcomp_leftUnitor F₂.loose p,
-    PseudoDoubleCategory.vcomp_assoc _
-      (hcomp F₂.counit (cellId p)) (leftUnitor p)
-      (f₁₂ := f₁ ≫ f₂) (g₁₂ := 𝟙 f') (f₂₃ := f₂) (g₂₃ := 𝟙 f'),
-    PseudoDoubleCategory.vcomp_assoc (hcomp F₁.counit (cellId (F₂.loose ⊙ p)))
-      (leftUnitor (F₂.loose ⊙ p))
-      (vcomp (hcomp F₂.counit (cellId p)) (leftUnitor p)
-        (Category.comp_id f₂) (Category.comp_id (𝟙 f')))
-      (f₁₂ := f₁) (g₁₂ := 𝟙 f') (f₂₃ := f₂) (g₂₃ := 𝟙 f')]
-
-private theorem slideEquiv_symm_vcomp_step_inner {a c d e f' : D}
-    {f₁ : a ⟶ c} {f₂ : c ⟶ e} {g₂ : d ⟶ f'}
-    (F₁ : Companion f₁) (F₂ : Companion f₂) (G₂ : Companion g₂)
-    {n : Loose c d} {p : Loose e f'} (φ₂ : Globular (n ⊙ G₂.loose) (F₂.loose ⊙ p)) :
-    vcomp
-        (vcomp (hcomp (cellId F₁.loose) (rightUnitorInv n))
-          (hcomp (cellId F₁.loose) (hcomp (cellId n) G₂.unit))
-          (Category.id_comp (𝟙 a)) (Category.id_comp g₂))
-        (vcomp (hcomp (cellId F₁.loose) φ₂) (hcomp F₁.counit (cellId (F₂.loose ⊙ p)))
-          (Category.id_comp f₁) (Category.id_comp (𝟙 f')))
-        (Category.id_comp f₁) (Category.comp_id g₂) =
-      vcomp (hcomp F₁.counit (cellId n))
-        (hcomp (cellId (looseId c))
-          (vcomp (rightUnitorInv n) (vcomp (hcomp (cellId n) G₂.unit) φ₂
-            (Category.comp_id (𝟙 c)) (Category.comp_id g₂))
-            (Category.id_comp (𝟙 c)) (Category.id_comp g₂)))
-        (Category.comp_id f₁) (Category.id_comp g₂) := by
-  rw [← PseudoDoubleCategory.vcomp_assoc
-      (vcomp (hcomp (cellId F₁.loose) (rightUnitorInv n))
-        (hcomp (cellId F₁.loose) (hcomp (cellId n) G₂.unit))
-        (Category.id_comp (𝟙 a)) (Category.id_comp g₂))
-      (hcomp (cellId F₁.loose) φ₂) (hcomp F₁.counit (cellId (F₂.loose ⊙ p)))
-      (f₁₂ := 𝟙 a) (g₁₂ := g₂) (f₂₃ := f₁) (g₂₃ := 𝟙 f'),
-    PseudoDoubleCategory.vcomp_assoc (hcomp (cellId F₁.loose) (rightUnitorInv n))
-      (hcomp (cellId F₁.loose) (hcomp (cellId n) G₂.unit)) (hcomp (cellId F₁.loose) φ₂)
-      (f₁₂ := 𝟙 a) (g₁₂ := g₂) (f₂₃ := 𝟙 a) (g₂₃ := g₂),
-    ← PseudoDoubleCategory.hcomp_cellId_vcomp,
-    ← PseudoDoubleCategory.hcomp_cellId_vcomp,
-    PseudoDoubleCategory.hcomp_exchange]
+    arg 1
+    rw [vcomp_vcomp_globular, bendTop_vcomp_whiskerRight, ← vcomp_globular_vcomp]
+  rw [vcomp_vcomp_globular, bendTop_looseComp_vcomp_associator]
 
 private theorem slideEquiv_symm_vcomp_step {a b c d e f' : D}
     {f₁ : a ⟶ c} {f₂ : c ⟶ e} {g₁ : b ⟶ d} {g₂ : d ⟶ f'}
@@ -244,75 +95,28 @@ private theorem slideEquiv_symm_vcomp_step {a b c d e f' : D}
     (φ₂ : Globular (n ⊙ G₂.loose) (F₂.loose ⊙ p)) :
     vcomp
         (vcomp
-          (vcomp
-            (vcomp
-              (vcomp (rightUnitorInv m) (hcomp (cellId m) G₁.unit)
-                (Category.id_comp (𝟙 a)) (Category.id_comp g₁))
-              φ₁ (Category.comp_id (𝟙 a)) (Category.comp_id g₁))
-            (hcomp (cellId F₁.loose) (rightUnitorInv n))
-            (Category.comp_id (𝟙 a)) (Category.comp_id g₁))
-          (hcomp (cellId F₁.loose) (hcomp (cellId n) G₂.unit))
-          (Category.id_comp (𝟙 a)) rfl)
+          (vcomp (G₁.bendTop m) φ₁ (Category.comp_id (𝟙 a)) (Category.comp_id g₁))
+          (hcomp (cellId F₁.loose) (G₂.bendTop n))
+          (Category.comp_id (𝟙 a)) rfl)
         (vcomp (hcomp (cellId F₁.loose) φ₂)
-          (vcomp (hcomp F₁.counit (cellId (F₂.loose ⊙ p)))
-            (vcomp (leftUnitor (F₂.loose ⊙ p))
-              (vcomp (hcomp F₂.counit (cellId p)) (leftUnitor p)
-                (Category.comp_id f₂) (Category.comp_id (𝟙 f')))
-              (Category.id_comp f₂) (Category.id_comp (𝟙 f')))
-            rfl (Category.comp_id (𝟙 f')))
+          (vcomp (F₁.bendBot (F₂.loose ⊙ p)) (F₂.bendBot p) rfl (Category.comp_id (𝟙 f')))
           (Category.id_comp (f₁ ≫ f₂)) (Category.id_comp (𝟙 f')))
         (Category.id_comp (f₁ ≫ f₂)) (Category.comp_id (g₁ ≫ g₂)) =
       vcomp ((slideEquiv F₁ G₁ m n).symm φ₁) ((slideEquiv F₂ G₂ n p).symm φ₂) rfl rfl := by
-  -- Reassociate the bends, interchange the middle pastings, then identify the two inverse slides.
-  let top₁ := vcomp (vcomp (rightUnitorInv m) (hcomp (cellId m) G₁.unit)
-    (Category.id_comp (𝟙 a)) (Category.id_comp g₁)) φ₁
-    (Category.comp_id (𝟙 a)) (Category.comp_id g₁)
-  let bot₂ := vcomp (hcomp F₂.counit (cellId p)) (leftUnitor p)
-    (Category.comp_id f₂) (Category.comp_id (𝟙 f'))
-  rw [vcomp_globular_vcomp (α := top₁) (β := hcomp (cellId F₁.loose) (rightUnitorInv n))
-      (γ := hcomp (cellId F₁.loose) (hcomp (cellId n) G₂.unit)),
-    PseudoDoubleCategory.vcomp_assoc top₁ _ _ (f₁₂ := 𝟙 a) (g₁₂ := g₁ ≫ g₂)
-      (f₂₃ := f₁ ≫ f₂) (g₂₃ := g₂)]
+  -- Move `φ₂` and `G₂.bendTop n` past `F₁.bendBot`, then regroup into the two inverse slides.
   conv_lhs =>
     arg 2
-    rw [← PseudoDoubleCategory.vcomp_assoc (hcomp (cellId F₁.loose) φ₂)
-        (hcomp F₁.counit (cellId (F₂.loose ⊙ p)))
-        (vcomp (leftUnitor (F₂.loose ⊙ p)) bot₂ (Category.id_comp f₂) (Category.comp_id (𝟙 f')))
-        (f₁₂ := f₁) (g₁₂ := 𝟙 f'),
-      ← PseudoDoubleCategory.vcomp_assoc
-        (vcomp (hcomp (cellId F₁.loose) (rightUnitorInv n))
-          (hcomp (cellId F₁.loose) (hcomp (cellId n) G₂.unit))
-          (Category.id_comp (𝟙 a)) (Category.id_comp g₂))
-        (vcomp (hcomp (cellId F₁.loose) φ₂) (hcomp F₁.counit (cellId (F₂.loose ⊙ p)))
-          (Category.id_comp f₁) (Category.id_comp (𝟙 f')))
-        (vcomp (leftUnitor (F₂.loose ⊙ p)) bot₂ (Category.id_comp f₂) (Category.comp_id (𝟙 f')))
-        (f₁₂ := f₁) (g₁₂ := g₂),
-      slideEquiv_symm_vcomp_step_inner]
-  rw [← PseudoDoubleCategory.vcomp_assoc (rightUnitorInv n) (hcomp (cellId n) G₂.unit) φ₂
-      (f₁₂ := 𝟙 c) (g₁₂ := g₂),
-    PseudoDoubleCategory.vcomp_assoc _ (hcomp (cellId (looseId c)) _)
-      (vcomp (leftUnitor (F₂.loose ⊙ p)) bot₂ (Category.id_comp f₂) (Category.id_comp (𝟙 f')))
-      (f₁₂ := f₁) (g₁₂ := g₂) (f₂₃ := f₂) (g₂₃ := g₂)
-      (f₁₂₃ := f₁ ≫ f₂) (g₁₂₃ := g₂),
-    ← PseudoDoubleCategory.vcomp_assoc (hcomp (cellId (looseId c)) _)
-      (leftUnitor (F₂.loose ⊙ p)) bot₂
-      (f₁₂ := 𝟙 c) (g₁₂ := g₂) (f₂₃ := f₂) (g₂₃ := 𝟙 f') (f₁₂₃ := f₂) (g₁₂₃ := g₂),
-    ← PseudoDoubleCategory.unitCell_id c, PseudoDoubleCategory.leftUnitor_naturality _,
-    PseudoDoubleCategory.vcomp_assoc (leftUnitor n) _ bot₂
-      (f₁₂ := 𝟙 c) (g₁₂ := g₂) (f₂₃ := f₂) (g₂₃ := g₂) (f₁₂₃ := f₂) (g₁₂₃ := g₂),
-    ← PseudoDoubleCategory.vcomp_assoc (hcomp F₁.counit (cellId n)) (leftUnitor n) _
-      (f₁₂ := f₁) (g₁₂ := 𝟙 d) (f₂₃ := f₂) (g₂₃ := g₂)
-      (f₁₂₃ := f₁ ≫ f₂) (g₁₂₃ := g₂),
-    ← PseudoDoubleCategory.vcomp_assoc top₁ (vcomp (hcomp F₁.counit (cellId n)) (leftUnitor n)
-      (Category.comp_id f₁) (Category.comp_id (𝟙 d))) _
-      (f₁₂ := f₁) (g₁₂ := g₁) (f₂₃ := f₁ ≫ f₂) (g₂₃ := g₂)
-      (f₁₂₃ := f₁ ≫ f₂) (g₁₂₃ := g₁ ≫ g₂)]
-  dsimp only [top₁, bot₂]
-  simp only [slideEquiv_symm_apply]
-  rw [← PseudoDoubleCategory.vcomp_assoc _ (hcomp F₁.counit (cellId n)) (leftUnitor n)
-      (f₁₂ := f₁) (g₁₂ := g₁) (f₂₃ := f₁) (g₂₃ := 𝟙 d) (f₁₂₃ := f₁) (g₁₂₃ := g₁),
-    ← PseudoDoubleCategory.vcomp_assoc _ (hcomp F₂.counit (cellId p)) (leftUnitor p)
-      (f₁₂ := f₂) (g₁₂ := g₂) (f₂₃ := f₂) (g₂₃ := 𝟙 f') (f₁₂₃ := f₂) (g₁₂₃ := g₂)]
+    rw [← globular_vcomp_vcomp, whiskerLeft_vcomp_bendBot]
+  rw [vcomp_assoc_snd_idLeft_trd_idRight, ← vcomp_assoc_fst_idLeft_snd_idRight,
+    ← vcomp_vcomp_globular, whiskerLeft_vcomp_bendBot]
+  conv_lhs =>
+    arg 2
+    rw [vcomp_globular_vcomp, vcomp_assoc_snd_idLeft_trd_idRight]
+  rw [← vcomp_assoc_fst_idLeft_snd_idRight]
+  conv_lhs =>
+    arg 2
+    rw [← vcomp_globular_vcomp]
+  rw [slideEquiv_symm_apply, slideEquiv_symm_apply]
 
 private theorem slideEquiv_symm_vcomp {a b c d e f' : D}
     {f₁ : a ⟶ c} {f₂ : c ⟶ e} {g₁ : b ⟶ d} {g₂ : d ⟶ f'}
@@ -326,7 +130,7 @@ private theorem slideEquiv_symm_vcomp {a b c d e f' : D}
           (r₁ := m) (g₁ := G₁.loose) (h₁ := F₁.loose) (r₂ := n)
           (g₂ := G₂.loose) (h₂ := F₂.loose) (r₃ := p) φ₁ φ₂) =
       vcomp ((slideEquiv F₁ G₁ m n).symm φ₁) ((slideEquiv F₂ G₂ n p).symm φ₂) rfl rfl := by
-  -- Expand the pasted square and use the top and bottom factorizations to separate its slides.
+  -- Expand the pasted square and use the top and bottom bend factorizations to separate its slides.
   let φ : Globular (m ⊙ (G₁.comp G₂).loose) ((F₁.comp F₂).loose ⊙ p) :=
     CategoryTheory.Bicategory.rightAdjointSquare.vcomp
       (a := (⟨b⟩ : LooseBicat D)) (b := ⟨a⟩) (c := ⟨d⟩) (d := ⟨c⟩) (e := ⟨f'⟩) (f := ⟨e⟩)
@@ -336,38 +140,34 @@ private theorem slideEquiv_symm_vcomp {a b c d e f' : D}
   -- Give that square its globular type before expanding the inverse slide.
   change (slideEquiv (F₁.comp F₂) (G₁.comp G₂) m p).symm φ = _
   rw [slideEquiv_symm_apply]
-  dsimp only [φ]
-  simp only [Companion.comp_loose, Companion.comp_unit, Companion.comp_counit,
-    CategoryTheory.Bicategory.rightAdjointSquare.vcomp,
-    LooseBicat.associator_inv, LooseBicat.associator_hom, LooseBicat.whiskerLeft_def,
-    LooseBicat.whiskerRight_def, Globular.whiskerLeft_def, Globular.whiskerRight_def,
-    LooseBicat.hom_comp_def]
-  rw [← vcomp_vcomp_globular (α := associatorInv m G₁.loose G₂.loose)
-      (β := hcomp φ₁ (cellId G₂.loose))
-      (γ := vcomp (associator F₁.loose n G₂.loose)
-        (vcomp (hcomp (cellId F₁.loose) φ₂) (associatorInv F₁.loose F₂.loose p) _ _) _ _),
-    ← vcomp_vcomp_globular (α := vcomp (rightUnitorInv m) _
-        (Category.id_comp (𝟙 a)) (Category.id_comp (g₁ ≫ g₂)))]
+  have hreassoc :
+      vcomp ((G₁.comp G₂).bendTop m) φ (Category.comp_id (𝟙 a)) (Category.comp_id (g₁ ≫ g₂)) =
+        vcomp
+          (vcomp
+            (vcomp
+              (vcomp ((G₁.comp G₂).bendTop m) (associatorInv m G₁.loose G₂.loose)
+                (Category.comp_id (𝟙 a)) (Category.comp_id (g₁ ≫ g₂)))
+              (hcomp φ₁ (cellId G₂.loose))
+              (Category.comp_id (𝟙 a)) (Category.comp_id (g₁ ≫ g₂)))
+            (associator F₁.loose n G₂.loose)
+            (Category.comp_id (𝟙 a)) (Category.comp_id (g₁ ≫ g₂)))
+          (vcomp (hcomp (cellId F₁.loose) φ₂) (associatorInv F₁.loose F₂.loose p)
+            (Category.id_comp _) (Category.id_comp _))
+          (Category.comp_id (𝟙 a)) (Category.comp_id (g₁ ≫ g₂)) := by
+    simp only [φ, CategoryTheory.Bicategory.rightAdjointSquare.vcomp,
+      LooseBicat.associator_inv, LooseBicat.associator_hom, LooseBicat.whiskerLeft_def,
+      LooseBicat.whiskerRight_def, Globular.whiskerLeft_def, Globular.whiskerRight_def,
+      LooseBicat.hom_comp_def, vcomp_vcomp_globular]
+    exact (vcomp_vcomp_globular ((G₁.comp G₂).bendTop m) _ _).symm
+  rw [hreassoc]
   conv_lhs =>
     arg 1; arg 1
-    rw [← vcomp_vcomp_globular (β := associator F₁.loose n G₂.loose)]
-    arg 1
-    rw [← vcomp_vcomp_globular (β := associatorInv m G₁.loose G₂.loose)
-        (γ := hcomp φ₁ (cellId G₂.loose))]
-  conv_lhs => arg 1; arg 1; arg 1; exact slideEquiv_symm_vcomp_top F₁ G₁ G₂ m n φ₁
-  rw [vcomp_globular_vcomp (β := vcomp (hcomp (cellId F₁.loose) φ₂) _ _ _),
-    vcomp_vcomp_globular (β := vcomp (vcomp (hcomp (cellId F₁.loose) φ₂) _ _ _) _ _ _)
-      (γ := leftUnitor p)]
-  conv_lhs =>
-    arg 2
-    arg 1
-    rw [vcomp_globular_vcomp (α := hcomp (cellId F₁.loose) φ₂)
-        (β := associatorInv F₁.loose F₂.loose p)]
-  conv_lhs =>
-    arg 2
-    rw [vcomp_vcomp_globular (α := hcomp (cellId F₁.loose) φ₂)]
-    arg 2; exact slideEquiv_symm_vcomp_bot F₁ F₂ p
-  exact slideEquiv_symm_vcomp_step F₁ F₂ G₁ G₂ φ₁ φ₂
+    exact slideEquiv_symm_vcomp_top F₁ G₁ G₂ m n φ₁
+  refine (vcomp_globular_vcomp _ _ _).trans ?_
+  refine Eq.trans ?_ (slideEquiv_symm_vcomp_step F₁ F₂ G₁ G₂ φ₁ φ₂)
+  congr 1
+  exact (globular_vcomp_vcomp _ _ _).trans
+    (congrArg (vcomp _ · _ _) (associatorInv_vcomp_comp_bendBot F₁ F₂ p))
 
 /-- `Companion.slideEquiv` sends tight vertical composition of cells to vertical composition of
 right-adjoint squares. -/
@@ -394,62 +194,6 @@ section HComp
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
-private theorem slideEquiv_symm_hcomp_bot {a a' b' c' : D} {f : a ⟶ a'}
-    (F : Companion f) (n₁ : Loose a' b') (n₂ : Loose b' c') :
-    vcomp (associator F.loose n₁ n₂)
-        (vcomp (hcomp F.counit (cellId (n₁ ⊙ n₂))) (leftUnitor (n₁ ⊙ n₂))
-          (Category.comp_id f) (Category.comp_id (𝟙 c')))
-        (Category.id_comp f) (Category.id_comp (𝟙 c')) =
-      vcomp (hcomp (hcomp F.counit (cellId n₁)) (cellId n₂))
-        (hcomp (leftUnitor n₁) (cellId n₂))
-        (Category.comp_id f) (Category.comp_id (𝟙 c')) := by
-  rw [← PseudoDoubleCategory.vcomp_assoc (associator F.loose n₁ n₂) _ (leftUnitor (n₁ ⊙ n₂))
-      (f₁₂ := f) (g₁₂ := 𝟙 c'),
-    ← PseudoDoubleCategory.hcomp_cellId n₁ n₂,
-    ← PseudoDoubleCategory.associator_naturality F.counit (cellId n₁) (cellId n₂),
-    vcomp_globular_vcomp (α := hcomp (hcomp F.counit (cellId n₁)) (cellId n₂))
-      (β := associator (looseId a') n₁ n₂) (γ := leftUnitor (n₁ ⊙ n₂))]
-  rw [associator_vcomp_leftUnitor n₁ n₂]
-
-private theorem slideEquiv_symm_hcomp_mid {a b b' c' : D} {g : b ⟶ b'}
-    (G : Companion g) (m₁ : Loose a b) (n₂ : Loose b' c') :
-    vcomp
-        (hcomp (rightUnitorInv m₁) (cellId (G.loose ⊙ n₂)))
-        (vcomp
-          (hcomp (hcomp (cellId m₁) G.unit) (hcomp G.counit (cellId n₂)))
-          (hcomp (cellId (m₁ ⊙ G.loose)) (leftUnitor n₂))
-          (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 c')))
-        (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 c')) =
-      associatorInv m₁ G.loose n₂ := by
-  -- Reassociate the middle unit–counit pair, cancel it, and discharge the remaining coherence.
-  rw [hcomp_hcomp_eq_associator_vcomp (cellId m₁) G.unit (hcomp G.counit (cellId n₂)),
-    vcomp_vcomp_globular,
-    hcomp_hcomp_eq_associatorInv_vcomp G.unit G.counit (cellId n₂),
-    vcomp_vcomp_globular, G.hcomp_unit_counit]
-  let a' : LooseBicat D := ⟨a⟩; let b'' : LooseBicat D := ⟨b⟩
-  let b''' : LooseBicat D := ⟨b'⟩; let c'' : LooseBicat D := ⟨c'⟩
-  let m₁' : a' ⟶ b'' := m₁; let G' : b'' ⟶ b''' := G.loose; let n₂' : b''' ⟶ c'' := n₂
-  have hb :
-      CategoryTheory.Bicategory.whiskerRight (CategoryTheory.Bicategory.rightUnitor m₁').inv
-          (G' ≫ n₂') ≫
-        ((CategoryTheory.Bicategory.associator m₁' (𝟙 b'') (G' ≫ n₂')).hom ≫
-          (CategoryTheory.Bicategory.whiskerLeft m₁'
-            ((CategoryTheory.Bicategory.associator (𝟙 b'') G' n₂').inv ≫
-              (CategoryTheory.Bicategory.whiskerRight
-                ((CategoryTheory.Bicategory.leftUnitor G').hom ≫
-                  (CategoryTheory.Bicategory.rightUnitor G').inv) n₂' ≫
-                (CategoryTheory.Bicategory.associator G' (𝟙 b''') n₂').hom)) ≫
-            (CategoryTheory.Bicategory.associator m₁' G' (𝟙 b''' ≫ n₂')).inv)) ≫
-        CategoryTheory.Bicategory.whiskerLeft (m₁' ≫ G')
-          (CategoryTheory.Bicategory.leftUnitor n₂').hom =
-      (CategoryTheory.Bicategory.associator m₁' G' n₂').inv := by bicategory
-  simp only [LooseBicat.hom_comp_def,
-    LooseBicat.rightUnitor_inv, LooseBicat.leftUnitor_hom,
-    LooseBicat.associator_hom, LooseBicat.associator_inv, LooseBicat.whiskerLeft_def,
-    LooseBicat.whiskerRight_def, Globular.whiskerLeft_def, Globular.whiskerRight_def,
-    PseudoDoubleCategory.vcomp_assoc_globular_left] at hb ⊢
-  exact hb
-
 private theorem slideEquiv_symm_hcomp_step {a b c a' b' c' : D}
     {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'}
     (F : Companion f) (G : Companion g) (H : Companion h)
@@ -458,61 +202,16 @@ private theorem slideEquiv_symm_hcomp_step {a b c a' b' c' : D}
     (φ₂ : Globular (m₂ ⊙ H.loose) (G.loose ⊙ n₂)) :
     vcomp
         (vcomp
-          (hcomp (cellId m₁)
-            (vcomp (vcomp (rightUnitorInv m₂) (hcomp (cellId m₂) H.unit)
-                (Category.id_comp (𝟙 b)) (Category.id_comp h))
-              φ₂ (Category.comp_id (𝟙 b)) (Category.comp_id h)))
+          (hcomp (cellId m₁) (vcomp (H.bendTop m₂) φ₂
+            (Category.comp_id (𝟙 b)) (Category.comp_id h)))
           (associatorInv m₁ G.loose n₂) (Category.comp_id (𝟙 a)) (Category.comp_id h))
-        (hcomp
-          (vcomp φ₁
-            (vcomp (hcomp F.counit (cellId n₁)) (leftUnitor n₁)
-              (Category.comp_id f) (Category.comp_id (𝟙 b')))
-            (Category.id_comp f) (Category.id_comp (𝟙 b')))
+        (hcomp (vcomp φ₁ (F.bendBot n₁) (Category.id_comp f) (Category.id_comp (𝟙 b')))
           (cellId n₂))
         (Category.id_comp f) (Category.comp_id h) =
       hcomp ((slideEquiv F G m₁ n₁).symm φ₁) ((slideEquiv G H m₂ n₂).symm φ₂) := by
-  -- Insert the middle triangle, interchange the pastings, then recover both inverse slides.
-  let top₂ := vcomp (vcomp (rightUnitorInv m₂) (hcomp (cellId m₂) H.unit)
-    (Category.id_comp (𝟙 b)) (Category.id_comp h)) φ₂
-    (Category.comp_id (𝟙 b)) (Category.comp_id h)
-  let bot₁ := vcomp φ₁ (vcomp (hcomp F.counit (cellId n₁)) (leftUnitor n₁)
-    (Category.comp_id f) (Category.comp_id (𝟙 b'))) (Category.id_comp f) (Category.id_comp (𝟙 b'))
-  rw [← slideEquiv_symm_hcomp_mid G m₁ n₂,
-    ← PseudoDoubleCategory.vcomp_assoc (hcomp (cellId m₁) top₂)
-      (hcomp (rightUnitorInv m₁) (cellId (G.loose ⊙ n₂))) _
-      (f₁₂ := 𝟙 a) (g₁₂ := h) (f₂₃ := 𝟙 a) (g₂₃ := 𝟙 c'),
-    ← PseudoDoubleCategory.interchange (hf := Category.id_comp (𝟙 a))
-      (hg := Category.id_comp (𝟙 b)) (hh := Category.comp_id h),
-    PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.vcomp_id,
-    PseudoDoubleCategory.vcomp_assoc (hcomp (rightUnitorInv m₁) top₂) _
-      (hcomp bot₁ (cellId n₂)) (f₁₂ := 𝟙 a) (g₁₂ := h) (f₂₃ := f) (g₂₃ := 𝟙 c'),
-    PseudoDoubleCategory.vcomp_assoc
-      (hcomp (hcomp (cellId m₁) G.unit) (hcomp G.counit (cellId n₂)))
-      (hcomp (cellId (m₁ ⊙ G.loose)) (leftUnitor n₂))
-      (hcomp bot₁ (cellId n₂)) (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 c') (f₂₃ := f) (g₂₃ := 𝟙 c'),
-    ← PseudoDoubleCategory.interchange (hf := Category.id_comp f)
-      (hg := Category.id_comp (𝟙 b')) (hh := Category.id_comp (𝟙 c')),
-    PseudoDoubleCategory.id_vcomp, PseudoDoubleCategory.vcomp_id,
-    ← PseudoDoubleCategory.interchange (hf := Category.id_comp f)
-      (hg := Category.comp_id g) (hh := Category.comp_id (𝟙 c')),
-    ← PseudoDoubleCategory.interchange (hf := Category.id_comp f)
-      (hg := Category.id_comp g) (hh := Category.comp_id h),
-    ← PseudoDoubleCategory.vcomp_assoc (rightUnitorInv m₁) (hcomp (cellId m₁) G.unit) bot₁
-      (f₁₂ := 𝟙 a) (g₁₂ := g),
-    ← PseudoDoubleCategory.vcomp_assoc top₂ (hcomp G.counit (cellId n₂)) (leftUnitor n₂)
-      (f₁₂ := g) (g₁₂ := h)]
-  dsimp only [top₂, bot₁]
-  simp only [slideEquiv_symm_apply]
-  congr 1
-  rw [← PseudoDoubleCategory.vcomp_assoc φ₁ (hcomp F.counit (cellId n₁)) (leftUnitor n₁)
-      (f₁₂ := f) (g₁₂ := 𝟙 b'),
-    ← PseudoDoubleCategory.vcomp_assoc (vcomp (rightUnitorInv m₁) (hcomp (cellId m₁) G.unit)
-        (Category.id_comp (𝟙 a)) (Category.id_comp g))
-      (vcomp φ₁ (hcomp F.counit (cellId n₁)) (Category.id_comp f) (Category.comp_id (𝟙 b')))
-      (leftUnitor n₁) (f₁₂ := f) (g₁₂ := g),
-    ← PseudoDoubleCategory.vcomp_assoc (vcomp (rightUnitorInv m₁) (hcomp (cellId m₁) G.unit)
-        (Category.id_comp (𝟙 a)) (Category.id_comp g))
-      φ₁ (hcomp F.counit (cellId n₁)) (f₁₂ := 𝟙 a) (g₁₂ := g)]
+  -- Insert the middle bend triangle and factor both sides into the two inverse slides.
+  rw [← hcomp_bendTop_bendBot G m₁ n₂, vcomp_hcomp_cellId_left, vcomp_hcomp_hcomp_cellId_right,
+    ← vcomp_globular_vcomp, slideEquiv_symm_apply, slideEquiv_symm_apply]
 
 private theorem slideEquiv_symm_hcomp_reassoc {a b c a' b' c' : D}
     {f : a ⟶ a'} {h : c ⟶ c'}
@@ -521,8 +220,7 @@ private theorem slideEquiv_symm_hcomp_reassoc {a b c a' b' c' : D}
     (φ₁ : Globular (m₁ ⊙ G_loose) (F.loose ⊙ n₁))
     (φ₂ : Globular (m₂ ⊙ H.loose) (G_loose ⊙ n₂)) :
     vcomp
-        (vcomp (rightUnitorInv (m₁ ⊙ m₂)) (hcomp (cellId (m₁ ⊙ m₂)) H.unit)
-          (Category.id_comp (𝟙 a)) (Category.id_comp h))
+        (H.bendTop (m₁ ⊙ m₂))
         (vcomp (associator m₁ m₂ H.loose)
           (vcomp (hcomp (cellId m₁) φ₂)
             (vcomp (associatorInv m₁ G_loose n₂)
@@ -533,42 +231,19 @@ private theorem slideEquiv_symm_hcomp_reassoc {a b c a' b' c' : D}
           (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 c')))
         (Category.comp_id (𝟙 a)) (Category.comp_id h) =
       vcomp
-        (vcomp (hcomp (cellId m₁)
-            (vcomp (vcomp (rightUnitorInv m₂) (hcomp (cellId m₂) H.unit)
-                (Category.id_comp (𝟙 b)) (Category.id_comp h))
-              φ₂ (Category.comp_id (𝟙 b)) (Category.comp_id h)))
+        (vcomp (hcomp (cellId m₁) (vcomp (H.bendTop m₂) φ₂
+            (Category.comp_id (𝟙 b)) (Category.comp_id h)))
           (associatorInv m₁ G_loose n₂) (Category.comp_id (𝟙 a)) (Category.comp_id h))
         (vcomp (hcomp φ₁ (cellId n₂)) (associator F.loose n₁ n₂)
           (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 c')))
         (Category.comp_id (𝟙 a)) (Category.comp_id h) := by
   -- Move the top bend through the associators and whiskering, leaving the bottom bend in place.
   conv_lhs =>
-    arg 2; arg 2
-    rw [← vcomp_vcomp_globular (α := hcomp (cellId m₁) φ₂)
-      (β := associatorInv m₁ G_loose n₂)]
-  conv_lhs =>
-    arg 2
-    rw [← vcomp_vcomp_globular (α := associator m₁ m₂ H.loose)]
-  rw [← vcomp_vcomp_globular (β := vcomp (associator m₁ m₂ H.loose)
-        (vcomp (hcomp (cellId m₁) φ₂) (associatorInv m₁ G_loose n₂) _ _) _ _),
-    ← vcomp_vcomp_globular (β := associator m₁ m₂ H.loose)
-      (γ := vcomp (hcomp (cellId m₁) φ₂) (associatorInv m₁ G_loose n₂) _ _),
-    ← vcomp_vcomp_globular (α := vcomp (vcomp (rightUnitorInv (m₁ ⊙ m₂))
-        (hcomp (cellId (m₁ ⊙ m₂)) H.unit) (Category.id_comp (𝟙 a)) (Category.id_comp h))
-        (associator m₁ m₂ H.loose) (Category.comp_id (𝟙 a)) (Category.comp_id h))
-      (β := hcomp (cellId m₁) φ₂) (γ := associatorInv m₁ G_loose n₂)]
-  conv_lhs =>
-    arg 1; arg 1; arg 1
-    rw [slideEquiv_symm_hcomp_top H m₁ m₂]
-  rw [PseudoDoubleCategory.vcomp_assoc (hcomp (cellId m₁) (rightUnitorInv m₂))
-      (hcomp (cellId m₁) (hcomp (cellId m₂) H.unit)) (hcomp (cellId m₁) φ₂)
-      (f₁₂ := 𝟙 a) (g₁₂ := h) (f₂₃ := 𝟙 a) (g₂₃ := h),
-    ← PseudoDoubleCategory.hcomp_cellId_vcomp,
-    ← PseudoDoubleCategory.hcomp_cellId_vcomp]
-  conv_lhs =>
-    arg 1; arg 1; arg 2
-    rw [← PseudoDoubleCategory.vcomp_assoc (rightUnitorInv m₂) (hcomp (cellId m₂) H.unit) φ₂
-        (f₁₂ := 𝟙 b) (g₁₂ := h)]
+    rw [← vcomp_vcomp_globular (α := H.bendTop (m₁ ⊙ m₂)),
+      ← vcomp_vcomp_globular (β := hcomp (cellId m₁) φ₂),
+      ← vcomp_vcomp_globular (β := associatorInv m₁ G_loose n₂)]
+    arg 1; arg 1
+    rw [bendTop_looseComp_vcomp_associator H m₁ m₂, ← hcomp_cellId_vcomp]
 
 private theorem slideEquiv_symm_hcomp {a b c a' b' c' : D}
     {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'}
@@ -589,29 +264,12 @@ private theorem slideEquiv_symm_hcomp {a b c a' b' c' : D}
     LooseBicat.whiskerRight_def, Globular.whiskerLeft_def, Globular.whiskerRight_def,
     LooseBicat.hom_comp_def]
   conv_lhs =>
-    arg 1; arg 1
+    arg 1
     exact slideEquiv_symm_hcomp_reassoc F G.loose H φ₁ φ₂
-  rw [PseudoDoubleCategory.vcomp_assoc (vcomp (hcomp (cellId m₁) _) (associatorInv m₁ G.loose n₂)
-        (Category.comp_id (𝟙 a)) (Category.comp_id h))
-      (vcomp (hcomp φ₁ (cellId n₂)) (associator F.loose n₁ n₂) _ _)
-      (hcomp F.counit (cellId (n₁ ⊙ n₂))) (f₁₂ := 𝟙 a) (g₁₂ := h) (f₂₃ := f) (g₂₃ := 𝟙 c'),
-    PseudoDoubleCategory.vcomp_assoc (vcomp (hcomp (cellId m₁) _) (associatorInv m₁ G.loose n₂)
-        (Category.comp_id (𝟙 a)) (Category.comp_id h))
-      _ (leftUnitor (n₁ ⊙ n₂)) (f₁₂ := f) (g₁₂ := h) (f₂₃ := f) (g₂₃ := 𝟙 c')]
+  rw [vcomp_globular_vcomp]
   conv_lhs =>
     arg 2
-    rw [globular_vcomp_vcomp (α := hcomp φ₁ (cellId n₂)) (β := associator F.loose n₁ n₂),
-      PseudoDoubleCategory.vcomp_assoc (hcomp φ₁ (cellId n₂)) _ (leftUnitor (n₁ ⊙ n₂))
-        (f₁₂ := f) (g₁₂ := 𝟙 c') (f₂₃ := f) (g₂₃ := 𝟙 c')]
-    arg 2
-    rw [PseudoDoubleCategory.vcomp_assoc (associator F.loose n₁ n₂)
-        (hcomp F.counit (cellId (n₁ ⊙ n₂))) (leftUnitor (n₁ ⊙ n₂))
-        (f₁₂ := f) (g₁₂ := 𝟙 c') (f₂₃ := f) (g₂₃ := 𝟙 c') (f₁₂₃ := f) (g₁₂₃ := 𝟙 c'),
-      slideEquiv_symm_hcomp_bot F n₁ n₂,
-      ← PseudoDoubleCategory.hcomp_vcomp_cellId]
-  conv_lhs =>
-    arg 2
-    rw [← PseudoDoubleCategory.hcomp_vcomp_cellId]
+    rw [globular_vcomp_vcomp, associator_vcomp_bendBot_looseComp F n₁ n₂, ← hcomp_vcomp_cellId]
   exact slideEquiv_symm_hcomp_step F G H φ₁ φ₂
 
 /-- `Companion.slideEquiv` sends loose horizontal composition of cells to horizontal composition of

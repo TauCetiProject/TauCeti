@@ -17,6 +17,9 @@ side of a cell `α : Cell m n f g`:
 
 * `TauCeti.Companion.slideEquiv`: for companions `F : Companion f` and `G : Companion g`,
   `Cell m n f g ≃ Globular (m ⊙ G.loose) (F.loose ⊙ n)`.
+* `TauCeti.Companion.bendTop` and `TauCeti.Companion.bendBot`: the unit and counit bend cells
+  factoring `(Companion.slideEquiv F G m n).symm`, together with their naturality, whiskering,
+  and cancellation laws.
 
 The sliding equivalence is natural in `m` and `n` with respect to globular cells and maps `unitCell`
 to the composite unitor isomorphism. Compatibility with tight and loose composition lives in
@@ -44,6 +47,150 @@ section CompanionSlide
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
+namespace Companion
+
+/-- Top bend cell trading a companion `G : Companion g` for a right loose composition
+`m ⊙ G.loose`. -/
+def bendTop {a b d : D} {g : b ⟶ d} (G : Companion g) (m : Loose a b) :
+    Cell m (m ⊙ G.loose) (𝟙 a) g :=
+  vcomp (rightUnitorInv m) (hcomp (cellId m) G.unit)
+    (Category.id_comp (𝟙 a)) (Category.id_comp g)
+
+/-- Bottom bend cell trading a companion `F : Companion f` for a left loose composition
+`F.loose ⊙ n`. -/
+def bendBot {a c d : D} {f : a ⟶ c} (F : Companion f) (n : Loose c d) :
+    Cell (F.loose ⊙ n) n f (𝟙 d) :=
+  vcomp (hcomp F.counit (cellId n)) (leftUnitor n)
+    (Category.comp_id f) (Category.comp_id (𝟙 d))
+
+/-- Definitional unfolding of `Companion.bendTop`. -/
+theorem bendTop_def {a b d : D} {g : b ⟶ d} (G : Companion g) (m : Loose a b) :
+    G.bendTop m = vcomp (rightUnitorInv m) (hcomp (cellId m) G.unit)
+      (Category.id_comp (𝟙 a)) (Category.id_comp g) := (rfl)
+
+/-- Definitional unfolding of `Companion.bendBot`. -/
+theorem bendBot_def {a c d : D} {f : a ⟶ c} (F : Companion f) (n : Loose c d) :
+    F.bendBot n = vcomp (hcomp F.counit (cellId n)) (leftUnitor n)
+      (Category.comp_id f) (Category.comp_id (𝟙 d)) := (rfl)
+
+/-- Naturality of `Companion.bendTop` with respect to cells whose right frame is an identity. -/
+theorem bendTop_vcomp_whiskerRight {a a' b d : D} {f : a' ⟶ a} {g : b ⟶ d}
+    (G : Companion g) {m' : Loose a' b} {m : Loose a b} (α : Cell m' m f (𝟙 b)) :
+    vcomp (G.bendTop m') (hcomp α (cellId G.loose))
+        (Category.id_comp f) (Category.comp_id g) =
+      vcomp α (G.bendTop m) (Category.comp_id f) (Category.id_comp g) := by
+  rw [bendTop_def, bendTop_def, globular_vcomp_vcomp, hcomp_exchange, ← globular_vcomp_vcomp,
+    ← unitCell_id b, ← rightUnitorInv_naturality, vcomp_globular_vcomp]
+
+/-- Naturality of `Companion.bendBot` with respect to cells whose left frame is an identity. -/
+theorem whiskerLeft_vcomp_bendBot {a c d d' : D} {f : a ⟶ c} {g : d ⟶ d'}
+    (F : Companion f) {n : Loose c d} {n' : Loose c d'} (α : Cell n n' (𝟙 c) g) :
+    vcomp (hcomp (cellId F.loose) α) (F.bendBot n')
+        (Category.id_comp f) (Category.comp_id g) =
+      vcomp (F.bendBot n) α (Category.comp_id f) (Category.id_comp g) := by
+  rw [bendBot_def, bendBot_def, ← vcomp_vcomp_globular, hcomp_exchange, vcomp_vcomp_globular,
+    ← unitCell_id c, leftUnitor_naturality, ← vcomp_globular_vcomp]
+
+/-- Postcomposing `Companion.bendTop` with `uniqueUpToIso` switches the chosen companion. -/
+theorem bendTop_vcomp_uniqueUpToIso_hom {a b d : D} {g : b ⟶ d}
+    (G₁ G₂ : Companion g) (m : Loose a b) :
+    vcomp (G₂.bendTop m) (hcomp (cellId m) (G₂.uniqueUpToIso G₁).hom)
+        (Category.comp_id (𝟙 a)) (Category.comp_id g) =
+      G₁.bendTop m := by
+  rw [bendTop_def, bendTop_def, vcomp_vcomp_globular, ← hcomp_cellId_vcomp,
+    G₂.unit_vcomp_uniqueUpToIso_hom]
+
+/-- Precomposing `Companion.bendBot` with `uniqueUpToIso` switches the chosen companion. -/
+theorem uniqueUpToIso_hom_vcomp_bendBot {a c d : D} {f : a ⟶ c}
+    (F₁ F₂ : Companion f) (n : Loose c d) :
+    vcomp (hcomp (F₁.uniqueUpToIso F₂).hom (cellId n)) (F₂.bendBot n)
+        (Category.id_comp f) (Category.id_comp (𝟙 d)) =
+      F₁.bendBot n := by
+  rw [bendBot_def, bendBot_def, ← globular_vcomp_vcomp, ← hcomp_vcomp_cellId,
+    F₁.uniqueUpToIso_hom_vcomp_counit]
+
+/-- For the identity companion, `Companion.bendTop` simplifies to `rightUnitorInv`. -/
+theorem id_bendTop {a b : D} (m : Loose a b) :
+    (Companion.id b).bendTop m = rightUnitorInv m := by
+  rw [bendTop_def, Companion.id_unit]
+  simp only [Companion.id_loose, hcomp_cellId, vcomp_id]
+
+/-- For the identity companion, `Companion.bendBot` simplifies to `leftUnitor`. -/
+theorem id_bendBot {a b : D} (n : Loose a b) :
+    (Companion.id a).bendBot n = leftUnitor n := by
+  rw [bendBot_def, Companion.id_counit]
+  simp only [Companion.id_loose, hcomp_cellId, id_vcomp]
+
+/-- Evaluating `Companion.bendTop` at `looseId` yields the unit followed by `leftUnitorInv`. -/
+theorem bendTop_looseId {a c : D} {f : a ⟶ c} (F : Companion f) :
+    F.bendTop (looseId a) =
+      vcomp F.unit (leftUnitorInv F.loose) (Category.comp_id (𝟙 a)) (Category.comp_id f) := by
+  rw [bendTop_def, ← leftUnitorInv_looseId_eq_rightUnitorInv_looseId, ← unitCell_id a,
+    ← leftUnitorInv_naturality]
+
+/-- Evaluating `Companion.bendBot` at `looseId` yields `rightUnitor` followed by the counit. -/
+theorem bendBot_looseId {a c : D} {f : a ⟶ c} (F : Companion f) :
+    F.bendBot (looseId c) =
+      vcomp (rightUnitor F.loose) F.counit (Category.id_comp f) (Category.id_comp (𝟙 c)) := by
+  rw [bendBot_def, leftUnitor_looseId_eq_rightUnitor_looseId, ← unitCell_id c,
+    rightUnitor_naturality]
+
+/-- Evaluating `Companion.bendTop` at a loose composite reassociates to left whiskering. -/
+theorem bendTop_looseComp_vcomp_associator {a b c c' : D} {h : c ⟶ c'}
+    (H : Companion h) (m₁ : Loose a b) (m₂ : Loose b c) :
+    vcomp (H.bendTop (m₁ ⊙ m₂)) (associator m₁ m₂ H.loose)
+        (Category.comp_id (𝟙 a)) (Category.comp_id h) =
+      hcomp (cellId m₁) (H.bendTop m₂) := by
+  rw [bendTop_def, bendTop_def, ← hcomp_cellId m₁ m₂, vcomp_vcomp_globular,
+    associator_naturality, ← globular_vcomp_vcomp, rightUnitorInv_vcomp_associator,
+    ← hcomp_cellId_vcomp]
+
+/-- Evaluating `Companion.bendBot` at a loose composite reassociates to right whiskering. -/
+theorem associator_vcomp_bendBot_looseComp {a a' b' c' : D} {f : a ⟶ a'}
+    (F : Companion f) (n₁ : Loose a' b') (n₂ : Loose b' c') :
+    vcomp (associator F.loose n₁ n₂) (F.bendBot (n₁ ⊙ n₂))
+        (Category.id_comp f) (Category.id_comp (𝟙 c')) =
+      hcomp (F.bendBot n₁) (cellId n₂) := by
+  rw [bendBot_def, bendBot_def, ← globular_vcomp_vcomp, ← hcomp_cellId n₁ n₂,
+    ← associator_naturality, vcomp_globular_vcomp, associator_vcomp_leftUnitor,
+    ← hcomp_vcomp_cellId]
+
+/-- A top bend and a bottom bend for the same companion composed horizontally cancel to the
+inverse associator. -/
+theorem hcomp_bendTop_bendBot {a b b' c' : D} {g : b ⟶ b'}
+    (G : Companion g) (m₁ : Loose a b) (n₂ : Loose b' c') :
+    hcomp (G.bendTop m₁) (G.bendBot n₂) = associatorInv m₁ G.loose n₂ := by
+  rw [bendTop_def, bendBot_def, ← vcomp_hcomp_cellId_right, ← vcomp_hcomp_hcomp_cellId_left,
+    hcomp_hcomp_eq_associator_vcomp (cellId m₁) G.unit (hcomp G.counit (cellId n₂)),
+    vcomp_vcomp_globular,
+    hcomp_hcomp_eq_associatorInv_vcomp G.unit G.counit (cellId n₂),
+    vcomp_vcomp_globular, G.hcomp_unit_counit]
+  let a' : LooseBicat D := ⟨a⟩; let b'' : LooseBicat D := ⟨b⟩
+  let b''' : LooseBicat D := ⟨b'⟩; let c'' : LooseBicat D := ⟨c'⟩
+  let m₁' : a' ⟶ b'' := m₁; let G' : b'' ⟶ b''' := G.loose; let n₂' : b''' ⟶ c'' := n₂
+  have hb :
+      CategoryTheory.Bicategory.whiskerRight (CategoryTheory.Bicategory.rightUnitor m₁').inv
+          (G' ≫ n₂') ≫
+        ((CategoryTheory.Bicategory.associator m₁' (𝟙 b'') (G' ≫ n₂')).hom ≫
+          (CategoryTheory.Bicategory.whiskerLeft m₁'
+            ((CategoryTheory.Bicategory.associator (𝟙 b'') G' n₂').inv ≫
+              (CategoryTheory.Bicategory.whiskerRight
+                ((CategoryTheory.Bicategory.leftUnitor G').hom ≫
+                  (CategoryTheory.Bicategory.rightUnitor G').inv) n₂' ≫
+                (CategoryTheory.Bicategory.associator G' (𝟙 b''') n₂').hom)) ≫
+            (CategoryTheory.Bicategory.associator m₁' G' (𝟙 b''' ≫ n₂')).inv)) ≫
+        CategoryTheory.Bicategory.whiskerLeft (m₁' ≫ G')
+          (CategoryTheory.Bicategory.leftUnitor n₂').hom =
+      (CategoryTheory.Bicategory.associator m₁' G' n₂').inv := by bicategory
+  simp only [LooseBicat.hom_comp_def,
+    LooseBicat.rightUnitor_inv, LooseBicat.leftUnitor_hom,
+    LooseBicat.associator_hom, LooseBicat.associator_inv, LooseBicat.whiskerLeft_def,
+    LooseBicat.whiskerRight_def, Globular.whiskerLeft_def, Globular.whiskerRight_def,
+    PseudoDoubleCategory.vcomp_assoc_globular_left] at hb ⊢
+  exact hb
+
+end Companion
+
 private def companionSlideFun {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     (F : Companion f) (G : Companion g) (m : Loose a b) (n : Loose c d)
     (α : Cell m n f g) : Globular (m ⊙ G.loose) (F.loose ⊙ n) :=
@@ -57,20 +204,13 @@ private def companionSlideInv {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     (F : Companion f) (G : Companion g) (m : Loose a b) (n : Loose c d)
     (β : Globular (m ⊙ G.loose) (F.loose ⊙ n)) : Cell m n f g :=
   vcomp
-    (vcomp
-      (vcomp
-        (vcomp (rightUnitorInv m) (hcomp (cellId m) G.unit)
-          (Category.id_comp (𝟙 a)) (Category.id_comp g))
-        β (Category.comp_id (𝟙 a)) (Category.comp_id g))
-      (hcomp F.counit (cellId n)) (Category.id_comp f) (Category.comp_id g))
-    (leftUnitor n) (Category.comp_id f) (Category.comp_id g)
+    (vcomp (G.bendTop m) β (Category.comp_id (𝟙 a)) (Category.comp_id g))
+    (F.bendBot n) (Category.id_comp f) (Category.comp_id g)
 
 private theorem companionSlide_left_inv_top {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     (F : Companion f) (G : Companion g) {m : Loose a b} {n : Loose c d}
     (α : Cell m n f g) :
-    vcomp
-        (vcomp (rightUnitorInv m) (hcomp (cellId m) G.unit)
-          (Category.id_comp (𝟙 a)) (Category.id_comp g))
+    vcomp (G.bendTop m)
         (vcomp (leftUnitorInv (m ⊙ G.loose)) (hcomp F.unit (hcomp α G.counit))
           (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 d)))
         (Category.comp_id (𝟙 a)) (Category.comp_id g) =
@@ -78,24 +218,10 @@ private theorem companionSlide_left_inv_top {a b c d : D} {f : a ⟶ c} {g : b �
         (hcomp F.unit (vcomp (rightUnitorInv m) (hcomp α (unitCell g))
           (Category.id_comp f) (Category.id_comp g)))
         (Category.id_comp (𝟙 a)) (Category.id_comp g) := by
-  -- Whisker the expanded inverse, interchange the pastings, then cancel the unit–counit pair.
-  rw [← vcomp_globular_vcomp (α := vcomp (rightUnitorInv m) (hcomp (cellId m) G.unit)
-      (Category.id_comp (𝟙 a)) (Category.id_comp g))
-      (β := leftUnitorInv (m ⊙ G.loose)) (γ := hcomp F.unit (hcomp α G.counit)),
-    PseudoDoubleCategory.leftUnitorInv_naturality, PseudoDoubleCategory.unitCell_id,
-    PseudoDoubleCategory.vcomp_assoc (leftUnitorInv m) _ (hcomp F.unit (hcomp α G.counit))
-      (Category.id_comp (𝟙 a)) (Category.id_comp g) (Category.id_comp (𝟙 a)) (Category.comp_id g)
-      (Category.id_comp (𝟙 a)) (Category.comp_id g) (Category.id_comp (𝟙 a)) (Category.id_comp g),
-    ← PseudoDoubleCategory.interchange (hf := Category.id_comp (𝟙 a)) (hg := Category.id_comp f)
-      (hh := Category.comp_id g),
-    PseudoDoubleCategory.id_vcomp,
-    PseudoDoubleCategory.vcomp_assoc (rightUnitorInv m) (hcomp (cellId m) G.unit)
-      (hcomp α G.counit) (Category.id_comp (𝟙 a)) (Category.id_comp g)
-      (Category.id_comp f) (Category.comp_id g)
-      (Category.id_comp f) (Category.comp_id g) (Category.id_comp f) (Category.id_comp g),
-    ← PseudoDoubleCategory.interchange (hf := Category.id_comp f) (hg := Category.id_comp g)
-      (hh := Category.comp_id g),
-    PseudoDoubleCategory.id_vcomp, G.unit_vcomp_counit]
+  -- Whisker the top bend, interchange the pastings, then cancel the unit–counit pair.
+  rw [← vcomp_globular_vcomp, PseudoDoubleCategory.leftUnitorInv_naturality,
+    PseudoDoubleCategory.unitCell_id, globular_vcomp_vcomp, vcomp_hcomp_cellId_left,
+    Companion.bendTop_def, globular_vcomp_vcomp, vcomp_hcomp_cellId_left, G.unit_vcomp_counit]
 
 private theorem companionSlide_left_inv {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     (F : Companion f) (G : Companion g) (m : Loose a b) (n : Loose c d)
@@ -103,36 +229,15 @@ private theorem companionSlide_left_inv {a b c d : D} {f : a ⟶ c} {g : b ⟶ d
     companionSlideInv F G m n (companionSlideFun F G m n α) = α := by
   -- Separate the two bends, cancel each companion pair, and remove the identity unitors.
   unfold companionSlideInv companionSlideFun
-  rw [← vcomp_vcomp_globular (α := vcomp (rightUnitorInv m) (hcomp (cellId m) G.unit)
-        (Category.id_comp (𝟙 a)) (Category.id_comp g))
-      (β := vcomp (leftUnitorInv (m ⊙ G.loose)) (hcomp F.unit (hcomp α G.counit))
-        (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 d)))
-      (γ := hcomp (cellId F.loose) (rightUnitor n)),
-    companionSlide_left_inv_top,
-    vcomp_vcomp_globular (α := leftUnitorInv m)
-      (β := hcomp F.unit (vcomp (rightUnitorInv m) (hcomp α (unitCell g))
-        (Category.id_comp f) (Category.id_comp g)))
-      (γ := hcomp (cellId F.loose) (rightUnitor n))]
-  conv_lhs =>
-    arg 1; arg 1; arg 2
-    rw [← PseudoDoubleCategory.vcomp_id F.unit,
-      ← PseudoDoubleCategory.interchange (hf := Category.comp_id (𝟙 a))
-        (hg := Category.comp_id f) (hh := Category.comp_id g),
-      PseudoDoubleCategory.vcomp_id,
-      PseudoDoubleCategory.rightUnitorInv_vcomp_hcomp_unitCell_vcomp_rightUnitor α,
-      PseudoDoubleCategory.vcomp_id F.unit]
-  rw [globular_vcomp_vcomp (α := leftUnitorInv m) (β := hcomp F.unit α)
-      (γ := hcomp F.counit (cellId n)),
-    ← PseudoDoubleCategory.interchange (hf := Category.id_comp f) (hg := Category.comp_id f)
-      (hh := Category.comp_id g),
-    F.unit_vcomp_counit, PseudoDoubleCategory.vcomp_id]
+  rw [← vcomp_vcomp_globular, companionSlide_left_inv_top, vcomp_vcomp_globular,
+    vcomp_hcomp_hcomp_cellId_left, rightUnitorInv_vcomp_hcomp_unitCell_vcomp_rightUnitor,
+    Companion.bendBot_def, ← vcomp_vcomp_globular, globular_vcomp_vcomp,
+    vcomp_hcomp_hcomp_cellId_right, F.unit_vcomp_counit]
   exact PseudoDoubleCategory.leftUnitorInv_vcomp_hcomp_unitCell_vcomp_leftUnitor α
 
 private theorem companionSlide_right_inv_top {a b d : D} {g : b ⟶ d}
     (G : Companion g) (m : Loose a b) :
-    hcomp (cellId (looseId a))
-        (hcomp (vcomp (rightUnitorInv m) (hcomp (cellId m) G.unit)
-          (Category.id_comp (𝟙 a)) (Category.id_comp g)) G.counit) =
+    hcomp (cellId (looseId a)) (hcomp (G.bendTop m) G.counit) =
       vcomp
         (vcomp (hcomp (cellId (looseId a)) (hcomp (rightUnitorInv m) (cellId G.loose)))
           (hcomp (cellId (looseId a)) (associator m (looseId b) G.loose))
@@ -144,23 +249,18 @@ private theorem companionSlide_right_inv_top {a b d : D} {g : b ⟶ d}
           (hcomp (cellId (looseId a)) (associatorInv m G.loose (looseId d)))
           (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 d)))
         (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 d)) := by
-  -- Move the right bend through whiskering and reassociate to expose the companion triangle.
+  -- Move the top bend through whiskering and reassociate to expose the companion triangle.
   conv_lhs =>
     arg 2
-    rw [← PseudoDoubleCategory.id_vcomp G.counit,
-      PseudoDoubleCategory.interchange (hf := Category.id_comp (𝟙 a)) (hg := Category.id_comp g)
-        (hh := Category.id_comp (𝟙 d)),
+    rw [Companion.bendTop_def, ← vcomp_hcomp_cellId_right,
       hcomp_hcomp_eq_associator_vcomp (cellId m) G.unit G.counit, G.hcomp_unit_counit,
-      PseudoDoubleCategory.vcomp_assoc (associator m (looseId b) G.loose) _
-        (associatorInv m G.loose (looseId d)) (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 d))]
+      vcomp_vcomp_globular]
   simp only [PseudoDoubleCategory.hcomp_cellId_vcomp,
     PseudoDoubleCategory.vcomp_assoc_globular_left]
 
 private theorem companionSlide_right_inv_bot {a c d : D} {f : a ⟶ c}
     (F : Companion f) (n : Loose c d) :
-    hcomp F.unit
-        (hcomp (vcomp (hcomp F.counit (cellId n)) (leftUnitor n)
-          (Category.comp_id f) (Category.comp_id (𝟙 d))) (cellId (looseId d))) =
+    hcomp F.unit (hcomp (F.bendBot n) (cellId (looseId d))) =
       vcomp
         (vcomp
           (hcomp (cellId (looseId a)) (associator F.loose n (looseId d)))
@@ -176,21 +276,14 @@ private theorem companionSlide_right_inv_bot {a c d : D} {f : a ⟶ c}
             (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 d)))
           (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 d)))
         (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 d)) := by
-  -- Move the left bend through whiskering and cancel the companion triangle.
+  -- Move the bottom bend through whiskering and cancel the companion triangle.
   conv_lhs =>
     arg 2
-    rw [PseudoDoubleCategory.hcomp_vcomp_cellId,
+    rw [Companion.bendBot_def, hcomp_vcomp_cellId,
       hcomp_hcomp_eq_associator_vcomp F.counit (cellId n) (cellId (looseId d)),
-      PseudoDoubleCategory.hcomp_cellId n (looseId d)]
-  rw [← PseudoDoubleCategory.vcomp_id F.unit,
-    PseudoDoubleCategory.interchange (hf := Category.comp_id (𝟙 a)) (hg := Category.comp_id f)
-      (hh := Category.comp_id (𝟙 d)),
-    ← PseudoDoubleCategory.vcomp_id F.unit,
-    PseudoDoubleCategory.interchange (hf := Category.comp_id (𝟙 a)) (hg := Category.comp_id f)
-      (hh := Category.comp_id (𝟙 d)),
-    ← PseudoDoubleCategory.id_vcomp F.unit,
-    PseudoDoubleCategory.interchange (hf := Category.id_comp (𝟙 a)) (hg := Category.id_comp f)
-      (hh := Category.comp_id (𝟙 d)),
+      hcomp_cellId n (looseId d)]
+  rw [← vcomp_hcomp_hcomp_cellId_left, ← vcomp_hcomp_hcomp_cellId_left,
+    ← vcomp_hcomp_cellId_left,
     hcomp_hcomp_eq_associatorInv_vcomp F.unit F.counit (cellId (n ⊙ looseId d)),
     F.hcomp_unit_counit]
   simp only [← Globular.comp_def, Globular.comp_assoc]
@@ -225,41 +318,21 @@ private theorem companionSlide_right_inv_mid {a b c d : D} {f : a ⟶ c} {g : b 
     hcomp F.unit
         (hcomp
           (vcomp
-            (vcomp
-              (vcomp (vcomp (rightUnitorInv m) (hcomp (cellId m) G.unit)
-                (Category.id_comp (𝟙 a)) (Category.id_comp g))
-                β (Category.comp_id (𝟙 a)) (Category.comp_id g))
-              (hcomp F.counit (cellId n)) (Category.id_comp f) (Category.comp_id g))
-            (leftUnitor n) (Category.comp_id f) (Category.comp_id g))
+            (vcomp (G.bendTop m) β (Category.comp_id (𝟙 a)) (Category.comp_id g))
+            (F.bendBot n) (Category.id_comp f) (Category.comp_id g))
           G.counit) =
       vcomp
         (vcomp
-          (hcomp (cellId (looseId a))
-            (hcomp (vcomp (rightUnitorInv m) (hcomp (cellId m) G.unit)
-              (Category.id_comp (𝟙 a)) (Category.id_comp g)) G.counit))
+          (hcomp (cellId (looseId a)) (hcomp (G.bendTop m) G.counit))
           (hcomp (cellId (looseId a)) (hcomp β (cellId (looseId d))))
           (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 d)))
-        (hcomp F.unit
-          (hcomp (vcomp (hcomp F.counit (cellId n)) (leftUnitor n)
-            (Category.comp_id f) (Category.comp_id (𝟙 d))) (cellId (looseId d))))
+        (hcomp F.unit (hcomp (F.bendBot n) (cellId (looseId d))))
         (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 d)) := by
   -- Interchange the two bends to isolate the globular cell between them.
   conv_lhs =>
     arg 2
-    rw [vcomp_vcomp_globular (α := vcomp _ β (Category.comp_id (𝟙 a)) (Category.comp_id g))
-        (β := hcomp F.counit (cellId n)) (γ := leftUnitor n),
-      ← PseudoDoubleCategory.vcomp_id G.counit,
-      PseudoDoubleCategory.interchange (hf := Category.id_comp f) (hg := Category.comp_id g)
-        (hh := Category.comp_id (𝟙 d)),
-      ← PseudoDoubleCategory.vcomp_id G.counit,
-      PseudoDoubleCategory.interchange (hf := Category.comp_id (𝟙 a)) (hg := Category.comp_id g)
-        (hh := Category.comp_id (𝟙 d))]
-  conv_lhs =>
-    rw [← PseudoDoubleCategory.id_vcomp F.unit,
-      PseudoDoubleCategory.interchange (hf := Category.id_comp (𝟙 a)) (hg := Category.id_comp f)
-        (hh := Category.comp_id (𝟙 d))]
-    arg 1
-    rw [PseudoDoubleCategory.hcomp_cellId_vcomp]
+    rw [← vcomp_hcomp_hcomp_cellId_right, ← vcomp_hcomp_hcomp_cellId_right]
+  rw [← vcomp_hcomp_cellId_left, hcomp_cellId_vcomp]
 
 private theorem companionSlide_right_inv {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     (F : Companion f) (G : Companion g) (m : Loose a b) (n : Loose c d)
@@ -302,13 +375,8 @@ theorem slideEquiv_symm_apply {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     (β : Globular (m ⊙ G.loose) (F.loose ⊙ n)) :
     (slideEquiv F G m n).symm β =
       vcomp
-        (vcomp
-          (vcomp
-            (vcomp (rightUnitorInv m) (hcomp (cellId m) G.unit)
-              (Category.id_comp (𝟙 a)) (Category.id_comp g))
-            β (Category.comp_id (𝟙 a)) (Category.comp_id g))
-          (hcomp F.counit (cellId n)) (Category.id_comp f) (Category.comp_id g))
-        (leftUnitor n) (Category.comp_id f) (Category.comp_id g) := (rfl)
+        (vcomp (G.bendTop m) β (Category.comp_id (𝟙 a)) (Category.comp_id g))
+        (F.bendBot n) (Category.id_comp f) (Category.comp_id g) := (rfl)
 
 /-- Naturality of `(Companion.slideEquiv F G m n).symm` under precomposition with a globular
 cell. -/
@@ -317,28 +385,10 @@ theorem slideEquiv_symm_vcomp_globular_left {a b c d : D} {f : a ⟶ c} {g : b �
     (φ : Globular m' m) (β : Globular (m ⊙ G.loose) (F.loose ⊙ n)) :
     (slideEquiv F G m' n).symm (Globular.comp (Globular.whiskerRight φ G.loose) β) =
       vcomp φ ((slideEquiv F G m n).symm β) (Category.id_comp f) (Category.id_comp g) := by
-  -- Move the source cell through the unit by interchange and unitor naturality.
+  -- Move the source cell past the top bend by `bendTop_vcomp_whiskerRight`.
   simp only [slideEquiv_symm_apply, Globular.comp_def, Globular.whiskerRight_def]
-  rw [PseudoDoubleCategory.vcomp_assoc_globular_left φ _ (leftUnitor n),
-    PseudoDoubleCategory.vcomp_assoc_globular_left φ _ (hcomp F.counit (cellId n)),
-    PseudoDoubleCategory.vcomp_assoc_globular_left φ _ β,
-    ← vcomp_globular_vcomp (α := vcomp (rightUnitorInv m') (hcomp (cellId m') G.unit)
-      (Category.id_comp (𝟙 a)) (Category.id_comp g)) (β := hcomp φ (cellId G.loose)) (γ := β),
-    vcomp_vcomp_globular (α := rightUnitorInv m') (β := hcomp (cellId m') G.unit)
-      (γ := hcomp φ (cellId G.loose)),
-    PseudoDoubleCategory.hcomp_exchange,
-    ← PseudoDoubleCategory.unitCell_id b,
-    ← PseudoDoubleCategory.vcomp_assoc (rightUnitorInv m') (hcomp φ (unitCell (𝟙 b)))
-      (hcomp (cellId m) G.unit) (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 b))
-      (Category.id_comp (𝟙 a)) (Category.id_comp g)
-      (Category.id_comp (𝟙 a)) (Category.id_comp g)
-      (Category.id_comp (𝟙 a)) (Category.id_comp g),
-    ← PseudoDoubleCategory.rightUnitorInv_naturality φ,
-    PseudoDoubleCategory.vcomp_assoc φ (rightUnitorInv m) (hcomp (cellId m) G.unit)
-      (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 b))
-      (Category.id_comp (𝟙 a)) (Category.id_comp g)
-      (Category.id_comp (𝟙 a)) (Category.id_comp g)
-      (Category.id_comp (𝟙 a)) (Category.id_comp g)]
+  rw [← vcomp_globular_vcomp, bendTop_vcomp_whiskerRight, vcomp_globular_vcomp,
+    globular_vcomp_vcomp, ← vcomp_globular_vcomp]
 
 /-- Naturality of `(Companion.slideEquiv F G m n).symm` under postcomposition with a globular
 cell. -/
@@ -347,29 +397,10 @@ theorem slideEquiv_symm_vcomp_globular_right {a b c d : D} {f : a ⟶ c} {g : b 
     (β : Globular (m ⊙ G.loose) (F.loose ⊙ n)) (ψ : Globular n n') :
     (slideEquiv F G m n').symm (Globular.comp β (Globular.whiskerLeft F.loose ψ)) =
       vcomp ((slideEquiv F G m n).symm β) ψ (Category.comp_id f) (Category.comp_id g) := by
-  -- Move the target cell through the counit by interchange and unitor naturality.
+  -- Move the target cell past the bottom bend by `whiskerLeft_vcomp_bendBot`.
   simp only [slideEquiv_symm_apply, Globular.comp_def, Globular.whiskerLeft_def]
-  rw [← vcomp_vcomp_globular (α := vcomp (rightUnitorInv m) (hcomp (cellId m) G.unit)
-      (Category.id_comp (𝟙 a)) (Category.id_comp g)) (β := β) (γ := hcomp (cellId F.loose) ψ),
-    vcomp_globular_vcomp (α := vcomp _ β (Category.comp_id (𝟙 a)) (Category.comp_id g))
-      (β := hcomp (cellId F.loose) ψ) (γ := hcomp F.counit (cellId n'))]
-  conv_lhs =>
-    arg 1; arg 2
-    rw [PseudoDoubleCategory.hcomp_exchange]
-  rw [vcomp_vcomp_globular (α := vcomp _ β (Category.comp_id (𝟙 a)) (Category.comp_id g))
-      (β := vcomp (hcomp F.counit (cellId n)) (hcomp (cellId (looseId c)) ψ)
-        (Category.comp_id f) (Category.comp_id (𝟙 d)))
-      (γ := leftUnitor n'),
-    vcomp_vcomp_globular (α := hcomp F.counit (cellId n)) (β := hcomp (cellId (looseId c)) ψ)
-      (γ := leftUnitor n'),
-    ← PseudoDoubleCategory.unitCell_id c, PseudoDoubleCategory.leftUnitor_naturality ψ,
-    ← vcomp_vcomp_globular (α := hcomp F.counit (cellId n)) (β := leftUnitor n) (γ := ψ),
-    ← vcomp_vcomp_globular (α := vcomp _ β (Category.comp_id (𝟙 a)) (Category.comp_id g))
-      (β := vcomp (hcomp F.counit (cellId n)) (leftUnitor n)
-        (Category.comp_id f) (Category.comp_id (𝟙 d)))
-      (γ := ψ),
-    ← vcomp_vcomp_globular (α := vcomp _ β (Category.comp_id (𝟙 a)) (Category.comp_id g))
-      (β := hcomp F.counit (cellId n)) (γ := leftUnitor n)]
+  rw [← vcomp_vcomp_globular, vcomp_globular_vcomp, whiskerLeft_vcomp_bendBot,
+    ← vcomp_vcomp_globular]
 
 /-- Naturality of `Companion.slideEquiv` in its top loose arrow. -/
 @[simp]
@@ -400,21 +431,8 @@ theorem slideEquiv_uniqueUpToIso {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
   rw [← Equiv.eq_symm_apply]
   simp only [slideEquiv_symm_apply, Globular.comp_def, Globular.whiskerLeft_def,
     Globular.whiskerRight_def]
-  rw [← vcomp_vcomp_globular (α := vcomp (rightUnitorInv m) (hcomp (cellId m) G₂.unit)
-        (Category.id_comp (𝟙 a)) (Category.id_comp g))
-      (β := hcomp (cellId m) (G₂.uniqueUpToIso G₁).hom),
-    PseudoDoubleCategory.vcomp_assoc (rightUnitorInv m) (hcomp (cellId m) G₂.unit)
-      (hcomp (cellId m) (G₂.uniqueUpToIso G₁).hom) (g₂₃ := g) (g₁₂₃ := g)
-      (Category.id_comp (𝟙 a)) (Category.id_comp g)
-      (Category.id_comp (𝟙 a)) (Category.comp_id g)
-      (Category.id_comp (𝟙 a)) (Category.comp_id g)
-      (Category.id_comp (𝟙 a)) (Category.id_comp g),
-    ← PseudoDoubleCategory.hcomp_cellId_vcomp, G₂.unit_vcomp_uniqueUpToIso_hom,
-    ← vcomp_vcomp_globular (γ := hcomp (F₁.uniqueUpToIso F₂).hom (cellId n)),
-    vcomp_globular_vcomp (α := vcomp _ (slideEquiv F₁ G₁ m n α)
-        (Category.comp_id (𝟙 a)) (Category.comp_id g))
-      (β := hcomp (F₁.uniqueUpToIso F₂).hom (cellId n)) (γ := hcomp F₂.counit (cellId n)),
-    ← PseudoDoubleCategory.hcomp_vcomp_cellId, F₁.uniqueUpToIso_hom_vcomp_counit]
+  rw [← vcomp_vcomp_globular, bendTop_vcomp_uniqueUpToIso_hom, ← vcomp_vcomp_globular,
+    vcomp_globular_vcomp, uniqueUpToIso_hom_vcomp_bendBot]
   exact ((slideEquiv F₁ G₁ m n).left_inv α).symm
 
 /-- For identity companions `Companion.id a` and `Companion.id b`, `Companion.slideEquiv`
@@ -426,9 +444,7 @@ theorem slideEquiv_globular {a b : D} (m n : Loose a b) (α : Globular m n) :
     Globular.comp (rightUnitor m) (Globular.comp α (leftUnitorInv n))
   have h : ((Companion.id a).slideEquiv (Companion.id b) m n).symm φ = α := by
     dsimp only [φ]
-    rw [slideEquiv_symm_apply]
-    simp only [Companion.id_loose, Companion.id_unit, Companion.id_counit,
-      PseudoDoubleCategory.hcomp_cellId, PseudoDoubleCategory.vcomp_id]
+    rw [slideEquiv_symm_apply, id_bendTop, id_bendBot]
     let m' : (⟨a⟩ : LooseBicat D) ⟶ ⟨b⟩ := m
     let n' : (⟨a⟩ : LooseBicat D) ⟶ ⟨b⟩ := n
     let α' : m' ⟶ n' := α
@@ -438,9 +454,9 @@ theorem slideEquiv_globular {a b : D} (m n : Loose a b) (α : Globular m n) :
             (CategoryTheory.Bicategory.leftUnitor n').inv)) ≫
           (CategoryTheory.Bicategory.leftUnitor n').hom = α' := by bicategory
     dsimp only [m', n', α'] at hb
-    simpa only [LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom, LooseBicat.leftUnitor_inv,
-      LooseBicat.rightUnitor_hom, LooseBicat.rightUnitor_inv, Globular.comp_def,
-      PseudoDoubleCategory.vcomp_assoc_globular_left,
+    simpa only [Companion.id_loose, LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom,
+      LooseBicat.leftUnitor_inv, LooseBicat.rightUnitor_hom, LooseBicat.rightUnitor_inv,
+      Globular.comp_def, PseudoDoubleCategory.vcomp_assoc_globular_left,
       PseudoDoubleCategory.vcomp_assoc_globular_right] using hb
   have he := congrArg ((Companion.id a).slideEquiv (Companion.id b) m n) h.symm
   rw [Equiv.apply_symm_apply] at he
@@ -458,31 +474,19 @@ theorem slideEquiv_cellId {a b : D} (m : Loose a b) :
 theorem slideEquiv_unitCell {a c : D} {f : a ⟶ c} (F : Companion f) :
     slideEquiv F F (looseId a) (looseId c) (unitCell f) =
       Globular.comp (leftUnitor F.loose) (rightUnitorInv F.loose) := by
-  -- Use unitor naturality to bring the unit and counit together, then cancel them.
+  -- Evaluate both bends at `looseId`, cancel the unitors, then cancel the unit–counit pair.
   rw [← Equiv.eq_symm_apply]
   simp only [slideEquiv_symm_apply, Globular.comp_def]
-  rw [← leftUnitorInv_looseId_eq_rightUnitorInv_looseId,
-    ← PseudoDoubleCategory.unitCell_id a, ← PseudoDoubleCategory.leftUnitorInv_naturality F.unit,
-    vcomp_vcomp_globular (α := F.unit) (β := leftUnitorInv F.loose)
-      (γ := vcomp (leftUnitor F.loose) (rightUnitorInv F.loose)
-        (Category.id_comp _) (Category.id_comp _))]
+  rw [bendTop_looseId, bendBot_looseId, vcomp_vcomp_globular]
   conv_rhs =>
-    arg 1; arg 1; arg 2
-    rw [← vcomp_vcomp_globular (α := leftUnitorInv F.loose) (β := leftUnitor F.loose)
-        (γ := rightUnitorInv F.loose),
-      PseudoDoubleCategory.leftUnitorInv_vcomp]
-  rw [PseudoDoubleCategory.id_vcomp,
-    PseudoDoubleCategory.vcomp_assoc F.unit (rightUnitorInv F.loose)
-      (hcomp F.counit (cellId (looseId c))) (f₁₂ := 𝟙 a) (g₁₂ := f) (f₂₃ := f) (g₂₃ := 𝟙 c)
-      (f₁₂₃ := f) (g₁₂₃ := f),
-    ← PseudoDoubleCategory.unitCell_id c, ← PseudoDoubleCategory.rightUnitorInv_naturality F.counit,
-    ← PseudoDoubleCategory.vcomp_assoc F.unit F.counit (rightUnitorInv (looseId c))
-      (f₁₂ := f) (g₁₂ := f) (f₂₃ := f) (g₂₃ := 𝟙 c) (f₁₂₃ := f) (g₁₂₃ := f),
-    F.unit_vcomp_counit, ← leftUnitorInv_looseId_eq_rightUnitorInv_looseId,
-    PseudoDoubleCategory.vcomp_assoc (unitCell f) (leftUnitorInv (looseId c))
-      (leftUnitor (looseId c)) (f₁₂ := f) (g₁₂ := f) (f₂₃ := 𝟙 c) (g₂₃ := 𝟙 c)
-      (f₁₂₃ := f) (g₁₂₃ := f),
-    PseudoDoubleCategory.leftUnitorInv_vcomp, PseudoDoubleCategory.vcomp_id]
+    arg 1; arg 2
+    rw [← vcomp_vcomp_globular, PseudoDoubleCategory.leftUnitorInv_vcomp]
+  rw [PseudoDoubleCategory.id_vcomp, vcomp_globular_vcomp]
+  conv_rhs =>
+    arg 2
+    rw [← globular_vcomp_vcomp, PseudoDoubleCategory.rightUnitorInv_vcomp,
+      PseudoDoubleCategory.id_vcomp]
+  rw [F.unit_vcomp_counit]
 
 end Companion
 

@@ -111,16 +111,18 @@ theorem slideEquiv_symm_apply {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
     (slideEquiv F G m n).symm φ =
       vcomp
         (vcomp
-          (vcomp
-            (vcomp (leftUnitorInv m) (hcomp F.unit (cellId m))
-              (Category.id_comp f) (Category.id_comp (𝟙 b)))
-            φ (Category.comp_id f) (Category.comp_id (𝟙 b)))
-          (hcomp (cellId n) G.counit) (Category.comp_id f) (Category.id_comp g))
-        (rightUnitor n) (Category.comp_id f) (Category.comp_id g) :=
-  congrArg LooseOp.Cell.unlop
+          (vcomp (leftUnitorInv m) (hcomp F.unit (cellId m))
+            (Category.id_comp f) (Category.id_comp (𝟙 b)))
+          φ (Category.comp_id f) (Category.comp_id (𝟙 b)))
+        (vcomp (hcomp (cellId n) G.counit) (rightUnitor n)
+          (Category.comp_id (𝟙 c)) (Category.comp_id g))
+        (Category.comp_id f) (Category.id_comp g) := by
+  have h := congrArg LooseOp.Cell.unlop
     (Companion.slideEquiv_symm_apply ((Companion.looseOpEquivConjoint g).symm G)
       ((Companion.looseOpEquivConjoint f).symm F) (LooseOp.lopLoose m) (LooseOp.lopLoose n)
       (LooseOp.Cell.lop φ))
+  rw [Companion.bendTop_def, Companion.bendBot_def] at h
+  exact h
 
 /-- Naturality of `(Conjoint.slideEquiv F G m n).symm` under precomposition
 with a globular cell. -/

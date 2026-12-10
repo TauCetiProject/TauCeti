@@ -278,6 +278,50 @@ theorem hcomp_exchange {a b c a' c' : D}
       (hf := Category.comp_id f) (hg := Category.id_comp (𝟙 b)) (hh := Category.id_comp g),
     vcomp_id, id_vcomp]
 
+/-- Combining a left-whiskered cell with a horizontal composite factors through tight
+composition on the right. -/
+theorem vcomp_hcomp_cellId_left {a b c a' b' c' c'' : D}
+    {m : Loose a b} {n : Loose a' b'} {p : Loose b c} {q : Loose b c'} {r : Loose b' c''}
+    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'} {k : c' ⟶ c''} {hk : c ⟶ c''}
+    (α : Cell m n f g) (β : Cell p q (𝟙 b) h) (γ : Cell q r g k)
+    (hhk : h ≫ k = hk := by cat_disch) :
+    vcomp (hcomp (cellId m) β) (hcomp α γ) (Category.id_comp f) hhk =
+      hcomp α (vcomp β γ (Category.id_comp g) hhk) := by
+  rw [← interchange (cellId m) α β γ (Category.id_comp f) (Category.id_comp g) hhk, id_vcomp]
+
+/-- Postcomposing a horizontal composite with a left-whiskered cell factors through tight
+composition on the right. -/
+theorem vcomp_hcomp_hcomp_cellId_left {a b c a' b' c' c'' : D}
+    {m : Loose a b} {n : Loose a' b'} {p : Loose b c} {q : Loose b' c'} {r : Loose b' c''}
+    {f : a ⟶ a'} {g : b ⟶ b'} {h : c ⟶ c'} {k : c' ⟶ c''} {hk : c ⟶ c''}
+    (α : Cell m n f g) (β : Cell p q g h) (γ : Cell q r (𝟙 b') k)
+    (hhk : h ≫ k = hk := by cat_disch) :
+    vcomp (hcomp α β) (hcomp (cellId n) γ) (Category.comp_id f) hhk =
+      hcomp α (vcomp β γ (Category.comp_id g) hhk) := by
+  rw [← interchange α (cellId n) β γ (Category.comp_id f) (Category.comp_id g) hhk, vcomp_id]
+
+/-- Combining a right-whiskered cell with a horizontal composite factors through tight
+composition on the left. -/
+theorem vcomp_hcomp_cellId_right {a a' a'' b c b' c' : D}
+    {m : Loose a b} {n : Loose a' b} {p : Loose a'' b'} {q : Loose b c} {r : Loose b' c'}
+    {f : a ⟶ a'} {f' : a' ⟶ a''} {ff' : a ⟶ a''} {g : b ⟶ b'} {h : c ⟶ c'}
+    (α : Cell m n f (𝟙 b)) (β : Cell n p f' g) (γ : Cell q r g h)
+    (hf : f ≫ f' = ff' := by cat_disch) :
+    vcomp (hcomp α (cellId q)) (hcomp β γ) hf (Category.id_comp h) =
+      hcomp (vcomp α β hf (Category.id_comp g)) γ := by
+  rw [← interchange α β (cellId q) γ hf (Category.id_comp g) (Category.id_comp h), id_vcomp]
+
+/-- Postcomposing a horizontal composite with a right-whiskered cell factors through tight
+composition on the left. -/
+theorem vcomp_hcomp_hcomp_cellId_right {a a' a'' b c b' c' : D}
+    {m : Loose a b} {n : Loose a' b'} {p : Loose a'' b'} {q : Loose b c} {r : Loose b' c'}
+    {f : a ⟶ a'} {f' : a' ⟶ a''} {ff' : a ⟶ a''} {g : b ⟶ b'} {h : c ⟶ c'}
+    (α : Cell m n f g) (β : Cell n p f' (𝟙 b')) (γ : Cell q r g h)
+    (hf : f ≫ f' = ff' := by cat_disch) :
+    vcomp (hcomp α γ) (hcomp β (cellId r)) hf (Category.comp_id h) =
+      hcomp (vcomp α β hf (Category.comp_id g)) γ := by
+  rw [← interchange α β γ (cellId r) hf (Category.comp_id g) (Category.comp_id h), vcomp_id]
+
 end PseudoDoubleCategory
 
 /-! ### Endpoint transport for loose arrows -/
@@ -842,6 +886,34 @@ theorem vcomp_assoc_right_globular_left {a b c d e f : D}
         (by simpa only [Category.id_comp] using (congrArg (· ≫ r') hr).trans hr'))
         (Category.id_comp _) (Category.id_comp _) :=
   vcomp_assoc α β γ hl hr _ _ hl' hr' (Category.id_comp _) (Category.id_comp _)
+
+/-- Reassociate tight composition when the second cell has identity left frame and the third
+cell has identity right frame. -/
+theorem vcomp_assoc_snd_idLeft_trd_idRight {a₀ b₀ a₁ b₁ a₂ b₂ : D}
+    {m₀ : Loose a₀ b₀} {m₁ : Loose a₁ b₁} {m₂ : Loose a₁ b₂} {m₃ : Loose a₂ b₂}
+    {f₁ : a₀ ⟶ a₁} {g₁ : b₀ ⟶ b₁} {g₂ : b₁ ⟶ b₂} {f₃ : a₁ ⟶ a₂}
+    {f₁₂ : a₀ ⟶ a₁} {g₁₂ : b₀ ⟶ b₂} {f₁₂₃ : a₀ ⟶ a₂} {g₁₂₃ : b₀ ⟶ b₂}
+    (α : Cell m₀ m₁ f₁ g₁) (β : Cell m₁ m₂ (𝟙 a₁) g₂) (γ : Cell m₂ m₃ f₃ (𝟙 b₂))
+    (hf₁₂ : f₁ ≫ 𝟙 a₁ = f₁₂ := by cat_disch) (hg₁₂ : g₁ ≫ g₂ = g₁₂ := by cat_disch)
+    (hf : f₁₂ ≫ f₃ = f₁₂₃ := by cat_disch) (hg : g₁₂ ≫ 𝟙 b₂ = g₁₂₃ := by cat_disch)
+    (hf' : f₁ ≫ f₃ = f₁₂₃ := by cat_disch) (hg' : g₁ ≫ g₂ = g₁₂₃ := by cat_disch) :
+    vcomp (vcomp α β hf₁₂ hg₁₂) γ hf hg =
+      vcomp α (vcomp β γ (Category.id_comp _) (Category.comp_id _)) hf' hg' :=
+  vcomp_assoc α β γ hf₁₂ hg₁₂ (Category.id_comp _) (Category.comp_id _) hf hg hf' hg'
+
+/-- Reassociate tight composition when the first cell has identity left frame and the second
+cell has identity right frame. -/
+theorem vcomp_assoc_fst_idLeft_snd_idRight {a₀ b₀ a₁ b₁ a₂ b₂ : D}
+    {m₀ : Loose a₀ b₀} {m₁ : Loose a₀ b₁} {m₂ : Loose a₁ b₁} {m₃ : Loose a₂ b₂}
+    {g₁ : b₀ ⟶ b₁} {f₂ : a₀ ⟶ a₁} {f₃ : a₁ ⟶ a₂} {g₃ : b₁ ⟶ b₂}
+    {f₂₃ : a₀ ⟶ a₂} {g₂₃ : b₁ ⟶ b₂} {f₁₂₃ : a₀ ⟶ a₂} {g₁₂₃ : b₀ ⟶ b₂}
+    (α : Cell m₀ m₁ (𝟙 a₀) g₁) (β : Cell m₁ m₂ f₂ (𝟙 b₁)) (γ : Cell m₂ m₃ f₃ g₃)
+    (hf₂₃ : f₂ ≫ f₃ = f₂₃ := by cat_disch) (hg₂₃ : 𝟙 b₁ ≫ g₃ = g₂₃ := by cat_disch)
+    (hf : f₂ ≫ f₃ = f₁₂₃ := by cat_disch) (hg : g₁ ≫ g₃ = g₁₂₃ := by cat_disch)
+    (hf' : 𝟙 a₀ ≫ f₂₃ = f₁₂₃ := by cat_disch) (hg' : g₁ ≫ g₂₃ = g₁₂₃ := by cat_disch) :
+    vcomp (vcomp α β (Category.id_comp _) (Category.comp_id _)) γ hf hg =
+      vcomp α (vcomp β γ hf₂₃ hg₂₃) hf' hg' :=
+  vcomp_assoc α β γ (Category.id_comp _) (Category.comp_id _) hf₂₃ hg₂₃ hf hg hf' hg'
 
 end Reassociate
 
