@@ -87,8 +87,9 @@ theorem IsConsistent.restrict [FiniteDimensional ℝ V] (h : IsConsistent ν lab
       have he : q.vertices.map val = b.val :: (q.vertices.map val).tail := by
         have hn : q.vertices.map val ≠ [] := by simpa using q.vertices_ne_nil
         exact (List.cons_head_tail hn).symm.trans (by simp)
-      simp only [Quiver.Path.vertices_cons, List.map_concat, hv, l]
+      simp only [Quiver.Path.vertices_cons, List.map_concat, hv, l, a,
+        Quiver.Path.end_cons]
       rw [he]
-      rfl
+      simp only [List.tail_cons, List.concat_eq_append, List.cons_append]
 
 end TauCeti.WallComplement

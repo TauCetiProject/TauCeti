@@ -102,12 +102,12 @@ theorem map_id : W.map (GradedLieHom.id ℒ) (fun _ _ _ hx => by simpa using hx)
     simp
   apply DirectedWall.ext <;> simp [he]
 
-/-- Changing coefficients twice agrees with changing them along the composite. -/
+/-- Changing coefficients twice agrees with any fixed-degree map acting as their composite. -/
 theorem map_map (g : GradedLieHom (PositiveDegreeMap.id d) ℳ ℋ)
-    (hg : ∀ n m, ∀ x ∈ H'.wall n m, g x ∈ H''.wall n m) :
-    (W.map f hf).map g hg =
-      W.map (cast (congrArg (fun T => GradedLieHom T ℒ ℋ) ((PositiveDegreeMap.id d).id_comp))
-        (g.comp f)) (fun n m x hx => by simpa using hg n m (f x) (hf n m x hx)) := by
+    (hg : ∀ n m, ∀ x ∈ H'.wall n m, g x ∈ H''.wall n m)
+    (k : GradedLieHom (PositiveDegreeMap.id d) ℒ ℋ) (hk : ∀ x, k x = g (f x)) :
+    (W.map f hf).map g hg = W.map k
+      (fun n m x hx => hk x ▸ hg n m (f x) (hf n m x hx)) := by
   apply DirectedWall.ext
   · simp
   · simp
@@ -115,6 +115,8 @@ theorem map_map (g : GradedLieHom (PositiveDegreeMap.id d) ℳ ℋ)
   · simp only [map_label]
     rw [← MonoidHom.comp_apply, ← GradedLieHom.completedMap_comp]
     congr 1
-    exact GradedLieHom.completedMap_congr _ _ (by simp)
+    exact GradedLieHom.completedMap_congr _ _ (by
+      simpa only [GradedLieHom.comp_apply, GradedLieHom.restrictScalars_apply] using
+        fun x => (hk x).symm)
 
 end TauCeti.DirectedWall

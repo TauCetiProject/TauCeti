@@ -69,15 +69,16 @@ theorem map_id : D.map (GradedLieHom.id ℒ) (fun _ _ _ hx => by simpa using hx)
   funext j
   simp
 
-/-- Successive coefficient maps of diagrams agree with the composite coefficient map. -/
+/-- Successive coefficient maps of diagrams agree with any fixed-degree map acting as their
+composite. -/
 theorem map_map (g : GradedLieHom (PositiveDegreeMap.id d) ℳ ℋ)
-    (hg : ∀ n m, ∀ x ∈ H'.wall n m, g x ∈ H''.wall n m) :
-    (D.map f hf).map g hg =
-      D.map (cast (congrArg (fun T => GradedLieHom T ℒ ℋ) ((PositiveDegreeMap.id d).id_comp))
-        (g.comp f)) (fun n m x hx => by simpa using hg n m (f x) (hf n m x hx)) := by
+    (hg : ∀ n m, ∀ x ∈ H'.wall n m, g x ∈ H''.wall n m)
+    (k : GradedLieHom (PositiveDegreeMap.id d) ℒ ℋ) (hk : ∀ x, k x = g (f x)) :
+    (D.map f hf).map g hg = D.map k
+      (fun n m x hx => hk x ▸ hg n m (f x) (hf n m x hx)) := by
   apply DirectedDiagram.ext
   funext j
-  simp only [map_wall, DirectedWall.map_map]
+  simpa only [map_wall] using (D.wall j).map_map f hf g hg k hk
 
 /-- The order-`k` image of a label is obtained by mapping the order-`k` source label. -/
 theorem projection_map_wall (k : ℕ) (j : ι) :
@@ -106,6 +107,15 @@ def mapLevelPath (k : ℕ) :
 theorem mapLevelPath_obj_val (k : ℕ) (x : WallComplement (D.levelSupport k)) :
     ((D.mapLevelPath f hf k).obj x).val = x.val := (rfl)
 
+private def levelBCHMap (k : ℕ) :
+    (d.bchTower (fun n => (ℒ n).restrictScalars ℚ)).obj (op k) →*
+      (d.bchTower (fun n => (ℳ n).restrictScalars ℚ)).obj (op k) := by
+  -- The order-`k` tower objects are the BCH groups of the truncations by definition
+  -- (`PositiveDegrees.bchTower_obj`).
+  exact (BCHGroup.map ((f.restrictScalars ℚ).truncatedMap k (PositiveDegreeMap.id_modulus k).le) :
+    BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k) →*
+      BCHGroup (d.truncatedLie (fun n => (ℳ n).restrictScalars ℚ) k))
+
 private theorem eq_one_of_notMem_range_activeInclusion (k : ℕ) (j : D.active k)
     (hj : j ∉ range (Set.inclusion (D.active_map_subset f hf k))) :
     BCHGroup.map ((f.restrictScalars ℚ).truncatedMap k (PositiveDegreeMap.id_modulus k).le)
@@ -121,11 +131,7 @@ theorem map_levelPathProduct (k : ℕ) {x y : WallComplement (D.levelSupport k)}
     BCHGroup.map ((f.restrictScalars ℚ).truncatedMap k (PositiveDegreeMap.id_modulus k).le)
       (D.levelPathProduct k p) =
       (D.map f hf).levelPathProduct k ((D.mapLevelPath f hf k).mapPath p) := by
-  let F : (d.bchTower (fun n => (ℒ n).restrictScalars ℚ)).obj (op k) →*
-      (d.bchTower (fun n => (ℳ n).restrictScalars ℚ)).obj (op k) := by
-    exact (BCHGroup.map ((f.restrictScalars ℚ).truncatedMap k (PositiveDegreeMap.id_modulus k).le) :
-      BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k) →*
-        BCHGroup (d.truncatedLie (fun n => (ℳ n).restrictScalars ℚ) k))
+  let F := levelBCHMap f k
   let ν (j : D.active k) := h.realCharacter (D.wall j).normal
   let c (j : D.active k) := projection k (D.wall j).label
   let e := Set.inclusion (D.active_map_subset f hf k)
@@ -146,11 +152,7 @@ theorem IsLevelConsistent.map {k : ℕ} (hD : D.IsLevelConsistent k)
     (hf : ∀ n m, ∀ x ∈ H.wall n m, f x ∈ H'.wall n m) :
     (D.map f hf).IsLevelConsistent k := by
   let := h.finiteDimensional
-  let F : (d.bchTower (fun n => (ℒ n).restrictScalars ℚ)).obj (op k) →*
-      (d.bchTower (fun n => (ℳ n).restrictScalars ℚ)).obj (op k) := by
-    exact (BCHGroup.map ((f.restrictScalars ℚ).truncatedMap k (PositiveDegreeMap.id_modulus k).le) :
-      BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k) →*
-        BCHGroup (d.truncatedLie (fun n => (ℳ n).restrictScalars ℚ) k))
+  let F := levelBCHMap f k
   let ν (j : D.active k) := h.realCharacter (D.wall j).normal
   let c (j : D.active k) := projection k (D.wall j).label
   have hc : WallComplement.IsConsistent ν c (D.commute_projection_of_affineSpan_eq k) := by
