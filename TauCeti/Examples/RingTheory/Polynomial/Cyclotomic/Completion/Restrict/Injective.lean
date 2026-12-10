@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.RestrictInjective
+public import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Restrict.Injective
 
 import Mathlib.Data.Nat.Prime.Int
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Expand
@@ -110,7 +110,6 @@ example : Function.Injective
 example : Function.Injective (restrict ℤ (Finset.coe_subset.2
     (Nat.divisors_subset_of_dvd (by decide : (12 : ℕ) ≠ 0) (by decide : 4 ∣ 12)))) :=
   restrict_divisors_injective (by decide) (by decide) fun p hp ↦
-    isHausdorff_span_singleton_iff_not_isUnit.2
-      (Nat.prime_iff_prime_int.1 (Nat.prime_of_mem_primeFactors hp)).not_isUnit
+    (Nat.prime_of_mem_primeFactors hp).isHausdorff_int_span_singleton
 
 end TauCeti.Examples
