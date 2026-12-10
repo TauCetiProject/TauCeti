@@ -161,9 +161,9 @@ filter meets any set exactly when it meets its downward closure
 theorem isGeneric_orderIsoIic_preimage_iff {𝒟 : Set (Set P)} (h𝒟 : ∀ D ∈ 𝒟, IsLowerSet D) :
     (orderIsoIic p F).IsGeneric ((Subtype.val ⁻¹' ·) '' 𝒟) ↔ F.val.IsGeneric 𝒟 := by
   simp only [isGeneric_iff, forall_mem_image]
-  refine forall₂_congr fun D hD ↦ ⟨fun ⟨q, hq, hqD⟩ ↦ ⟨q, hq, hqD⟩, fun h ↦ ?_⟩
+  refine forall₂_congr fun D hD ↦ ⟨fun ⟨q, hq, hqD⟩ ↦ ⟨q, mem_orderIsoIic.1 hq, hqD⟩, fun h ↦ ?_⟩
   obtain ⟨q, hq, hqp, hqD⟩ := exists_mem_le_of_isLowerSet (h𝒟 D hD) h F.property
-  exact ⟨⟨q, hqp⟩, hq, hqD⟩
+  exact ⟨⟨q, hqp⟩, mem_orderIsoIic.2 hq, hqD⟩
 
 /-- **Genericity is local.** A filter containing `p` meets every dense set exactly when it meets
 every set dense below `p`. -/
@@ -189,7 +189,7 @@ theorem isGeneric_orderIsoIic_setOf_isCoinitial_iff :
   rw [← isGeneric_setOf_isCoinitialFor_Iic_iff F.property]
   refine ⟨fun h ↦ isGeneric_iff.2 fun D hD ↦ ?_, fun h ↦ isGeneric_orderIsoIic_iff.2 (h.subset ?_)⟩
   · obtain ⟨q, hq, hqD⟩ := h.exists_mem (Set.Iic.isCoinitial_preimage_val_iff.2 hD)
-    exact ⟨q, hq, hqD⟩
+    exact ⟨q, mem_orderIsoIic.1 hq, hqD⟩
   · rintro _ ⟨D, hD, rfl⟩
     exact Set.Iic.isCoinitial_iff.1 hD
 

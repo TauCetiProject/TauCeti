@@ -8,6 +8,7 @@ module
 public import TauCeti.Order.Cofinal
 public import Mathlib.Order.Max
 public import TauCeti.Order.PFilter.Iic
+import TauCeti.SetTheory.Forcing.ChainCondition
 
 /-!
 # Atomless preorders of forcing conditions
@@ -103,7 +104,7 @@ theorem isAtomless_iff_of_isCoinitial_range {f : P → Q} (hf : Monotone f)
 /-- Atomlessness is invariant under order isomorphisms. -/
 theorem _root_.OrderIso.isAtomless_iff (e : P ≃o Q) : IsAtomless P ↔ IsAtomless Q :=
   isAtomless_iff_of_isCoinitial_range e.monotone
-    (fun _ _ ⟨r, hrp, hrq⟩ ↦ ⟨e.symm r, e.symm_apply_le.2 hrp, e.symm_apply_le.2 hrq⟩)
+    (reflect_compatible_of_map_le e.symm.monotone fun p ↦ (e.symm_apply_apply p).le)
     (e.range_eq ▸ .univ)
 
 /-! ### Atomlessness below a condition -/
