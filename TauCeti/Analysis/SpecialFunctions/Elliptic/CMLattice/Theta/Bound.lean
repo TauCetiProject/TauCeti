@@ -31,7 +31,7 @@ homothety class, with no normalisation or congruence hypothesis.
   and multiplier order `ℤ[ω]`, the norms of the translated values at zero are bounded uniformly
   in the normalised CM lattice and the translation point.
 * `PeriodPair.exists_norm_twistedTranslate_translatedTheta_le`: for squarefree `d`, the same bound
-  holds over all lattices stable under `ω` and all two-torsion base points.
+  holds over all lattices stable under `ω` and all `N`-torsion base points for fixed `N ≠ 0`.
 
 ## Provenance
 
@@ -77,10 +77,12 @@ theorem exists_norm_twistedTranslate_translatedTheta_le_of_leftOrder_eq {d : ℕ
 
 /-- **Uniform bound for CM lattices.** For squarefree `d`, the values
 `‖(T_u (L.translatedTheta t))(0)‖` are bounded uniformly over all lattices stable under
-`ω = (1 + √(-d)) / 2`, all base points `t` with `2 * t ∈ L.lattice`, and all `u ∈ ℂ`. -/
-theorem exists_norm_twistedTranslate_translatedTheta_le {d : ℕ} (hs : Squarefree d) :
+`ω = (1 + √(-d)) / 2`, all base points `t` with `(N : ℂ) * t ∈ L.lattice` for a fixed
+`N ≠ 0`, and all `u ∈ ℂ`. -/
+theorem exists_norm_twistedTranslate_translatedTheta_le {d : ℕ} (hs : Squarefree d)
+    {N : ℕ} (hN : N ≠ 0) :
     ∃ M : ℝ, ∀ (L : PeriodPair) (t : ℂ),
-      (∀ l ∈ L.lattice, cmOmega d * l ∈ L.lattice) → 2 * t ∈ L.lattice →
+      (∀ l ∈ L.lattice, cmOmega d * l ∈ L.lattice) → (N : ℂ) * t ∈ L.lattice →
       ∀ u : ℂ, ‖(ZLattice.sigmaSignData L.lattice).twistedTranslate u
         (L.translatedTheta t) 0‖ ≤ M := by
   by_cases hd : d % 4 = 3
@@ -93,13 +95,12 @@ theorem exists_norm_twistedTranslate_translatedTheta_le {d : ℕ} (hs : Squarefr
       exact ⟨L₀, hclass⟩
     choose L₀ hClass using hreps
     obtain ⟨M, hM⟩ := exists_norm_twistedTranslate_translatedTheta_le_of_finite
-      (Set.finite_range fun i : C ↦ (L₀ i).lattice) (N := 2) two_ne_zero
+      (Set.finite_range fun i : C ↦ (L₀ i).lattice) hN
     refine ⟨M, fun L t hL ht u ↦ ?_⟩
     obtain ⟨i, hi⟩ := L.exists_isInIdealClass hs hL
     obtain ⟨c, hc⟩ := homothetic_def.mp (hi.homothetic (hClass i))
-    have ht' : (↑(2 : ℕ) : ℂ) * (c * t) ∈ (c • L).lattice := by
-      rw [mul_left_comm, L.mul_mem_lattice_smul_iff]
-      simpa using ht
+    have ht' : (N : ℂ) * (c * t) ∈ (c • L).lattice := by
+      rwa [mul_left_comm, L.mul_mem_lattice_smul_iff]
     have heq := L.twistedTranslate_translatedTheta_smul c t u 0
     simp only [mul_zero] at heq
     rw [← heq]
