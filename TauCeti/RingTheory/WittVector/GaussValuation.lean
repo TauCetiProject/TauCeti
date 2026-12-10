@@ -254,7 +254,7 @@ private theorem gaussTrunc_mul_le (hv : v.Integers O) (hρ : ρ ≤ 1) (x y : �
 
 private theorem gaussTerm_le_one (hv : v.Integers O) (hρ : ρ ≤ 1) (x : 𝕎 O) (i : ℕ) :
     gaussTerm p v ρ x i ≤ 1 :=
-  mul_le_one' (hv.map_le_one _) (pow_le_one₀ zero_le hρ)
+  mul_le_one (hv.map_le_one _) (pow_le_one₀ zero_le hρ)
 
 private theorem bddAbove_range_gaussTerm (hv : v.Integers O) (hρ : ρ ≤ 1) (x : 𝕎 O) :
     BddAbove (Set.range (gaussTerm p v ρ x)) :=

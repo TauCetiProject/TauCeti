@@ -36,7 +36,7 @@ deterministic inputs of the matrix Chernoff inequality.
 
 public section
 
-open scoped MatrixOrder Matrix.Norms.L2Operator
+open scoped ComplexOrder MatrixOrder Matrix.Norms.L2Operator
 
 namespace Matrix
 

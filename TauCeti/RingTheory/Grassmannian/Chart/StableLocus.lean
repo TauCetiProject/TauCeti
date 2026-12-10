@@ -134,7 +134,8 @@ theorem mem_chart_of_stableLocus_eq_bot {N : G(1, A ⊗[R] M; A)} (hN : N.stable
   -- the chart locus
   have hK := mem_chart_of_stableLocus_eq_bot_of_field b ht₂
     (stableLocus_map_eq_bot hN (Ideal.Quotient.mkₐ R m))
-  have hbot : (chartLocus N fun j ↦ (1 : A) ⊗ₜ[R] b (.inr j)).map (Ideal.Quotient.mkₐ R m) = ⊥ :=
+  have hbot : (chartLocus N fun j ↦ (1 : A) ⊗ₜ[R] b (.inr j)).map
+      (Ideal.Quotient.mkₐ R m : A →+* A ⧸ m) = ⊥ :=
     le_bot_iff.1 <| Ideal.map_le_iff_le_comap.2 fun x hx ↦ by
       simpa [Ideal.Quotient.eq_zero_iff_mem] using hle hx
   rw [map_mem_chart_iff, hbot] at hK

@@ -129,7 +129,7 @@ variable (hA : IsAffinoidAlgebra K A)
 /-- **Infinitesimal neighbourhoods of an affinoid subdomain.** If every maximal ideal of `A`
 containing the ideal `I` is a point of `U`, then `φ` induces an isomorphism `A ⧸ I ≃ B ⧸ I B`. -/
 noncomputable def quotientAlgEquiv {I : Ideal A}
-    (hI : ∀ x : MaximalSpectrum A, I ≤ x.asIdeal → x ∈ U) : (A ⧸ I) ≃ₐ[K] B ⧸ I.map φ :=
+    (hI : ∀ x : MaximalSpectrum A, I ≤ x.asIdeal → x ∈ U) : (A ⧸ I) ≃ₐ[K] B ⧸ I.map (φ : A →+* B) :=
   have hB := h.isAffinoidAlgebra
   -- The classical points of `A ⧸ I` lie over `U`, so the residue map factors through `B`.
   have hq : Set.range ((hA.quotient I).maximalSpectrumComap (Ideal.Quotient.mkₐ K I)) ⊆ U := by
@@ -137,13 +137,13 @@ noncomputable def quotientAlgEquiv {I : Ideal A}
     refine hI _ fun a ha ↦ ?_
     simp [IsAffinoidAlgebra.maximalSpectrumComap_asIdeal, Ideal.Quotient.eq_zero_iff_mem.mpr ha]
   let χ := h.lift (hA.quotient I) _ hq
-  have hχ (b : B) (hb : b ∈ I.map φ) : χ b = 0 := by
-    refine (Ideal.map_le_iff_le_comap.mpr (fun a ha ↦ ?_) hb : b ∈ RingHom.ker χ)
+  have hχ (b : B) (hb : b ∈ I.map (φ : A →+* B)) : χ b = 0 := by
+    refine (Ideal.map_le_iff_le_comap.mpr (fun a ha ↦ ?_) hb : b ∈ RingHom.ker (χ : B →+* A ⧸ I))
     simp [χ, Ideal.Quotient.eq_zero_iff_mem.mpr ha]
   AlgEquiv.ofAlgHom (Ideal.quotientMapₐ _ φ Ideal.le_comap_map) (Ideal.Quotient.liftₐ _ χ hχ)
     (by
       -- Both composites `B → B ⧸ I B` restrict along `φ` to the residue map of `φ`.
-      refine Ideal.Quotient.algHom_ext K (h.algHom_ext (hB.quotient (I.map φ)) ?_)
+      refine Ideal.Quotient.algHom_ext K (h.algHom_ext (hB.quotient (I.map (φ : A →+* B))) ?_)
       simp only [AlgHom.comp_assoc, AlgHom.id_comp]
       rw [← AlgHom.comp_assoc (Ideal.Quotient.liftₐ _ χ hχ), Ideal.Quotient.liftₐ_comp, h.lift_comp,
         Ideal.quotient_map_comp_mkₐ])
@@ -154,13 +154,14 @@ noncomputable def quotientAlgEquiv {I : Ideal A}
 @[simp]
 theorem quotientAlgEquiv_mk {I : Ideal A} (hI : ∀ x : MaximalSpectrum A, I ≤ x.asIdeal → x ∈ U)
     (a : A) :
-    h.quotientAlgEquiv hA hI (Ideal.Quotient.mk I a) = Ideal.Quotient.mk (I.map φ) (φ a) :=
+    h.quotientAlgEquiv hA hI (Ideal.Quotient.mk I a) =
+      Ideal.Quotient.mk (I.map (φ : A →+* B)) (φ a) :=
   (rfl)
 
 /-- **Infinitesimal neighbourhoods of a point of an affinoid subdomain.** For `x ∈ U` and every
 `n`, the representing map induces an isomorphism `A ⧸ 𝔪ₓⁿ ≃ B ⧸ 𝔪ₓⁿ B`. -/
 noncomputable def quotientPowAlgEquiv {x : MaximalSpectrum A} (hx : x ∈ U) (n : ℕ) :
-    (A ⧸ x.asIdeal ^ n) ≃ₐ[K] B ⧸ (x.asIdeal ^ n).map φ :=
+    (A ⧸ x.asIdeal ^ n) ≃ₐ[K] B ⧸ (x.asIdeal ^ n).map (φ : A →+* B) :=
   -- The only maximal ideal containing a power of `𝔪ₓ` is `𝔪ₓ`; no maximal ideal contains `𝔪ₓ⁰`.
   h.quotientAlgEquiv hA fun y hy ↦ by
     rcases Nat.eq_zero_or_pos n with rfl | _
@@ -175,7 +176,8 @@ theorem quotientPowAlgEquiv_mk {x : MaximalSpectrum A} (hx : x ∈ U) (n : ℕ) 
 
 include h hA in
 /-- The extension `𝔪ₓ B` of the maximal ideal of a point `x ∈ U` is a maximal ideal of `B`. -/
-theorem isMaximal_map {x : MaximalSpectrum A} (hx : x ∈ U) : (x.asIdeal.map φ).IsMaximal := by
+theorem isMaximal_map {x : MaximalSpectrum A} (hx : x ∈ U) :
+    (x.asIdeal.map (φ : A →+* B)).IsMaximal := by
   have e := (h.quotientAlgEquiv hA (I := x.asIdeal) fun y hy ↦ by
     rwa [← MaximalSpectrum.ext (x.isMaximal.eq_of_le y.isMaximal.ne_top hy)]).symm
   rw [Ideal.Quotient.maximal_ideal_iff_isField_quotient]
@@ -185,7 +187,7 @@ theorem isMaximal_map {x : MaximalSpectrum A} (hx : x ∈ U) : (x.asIdeal.map φ
 include h hA in
 /-- The extension `𝔪ₓ B` of the maximal ideal of a point `x ∈ U` contracts to `𝔪ₓ`. -/
 theorem comap_map_of_mem {x : MaximalSpectrum A} (hx : x ∈ U) :
-    (x.asIdeal.map φ).comap φ = x.asIdeal :=
+    (x.asIdeal.map (φ : A →+* B)).comap (φ : A →+* B) = x.asIdeal :=
   (x.isMaximal.eq_of_le (Ideal.comap_ne_top _ (h.isMaximal_map hA hx).ne_top)
     Ideal.le_comap_map).symm
 
@@ -193,7 +195,7 @@ include h hA in
 /-- **Classical points of an affinoid subdomain.** Every maximal ideal of the representing algebra
 `B` is the extension `𝔪ₓ B` of the point `x ∈ U` below it. -/
 theorem map_maximalSpectrumComap_asIdeal (y : MaximalSpectrum B) :
-    (h.isAffinoidAlgebra.maximalSpectrumComap φ y).asIdeal.map φ = y.asIdeal :=
+    (h.isAffinoidAlgebra.maximalSpectrumComap φ y).asIdeal.map (φ : A →+* B) = y.asIdeal :=
   (h.isMaximal_map hA (h.range_maximalSpectrumComap_subset ⟨y, rfl⟩)).eq_of_le y.isMaximal.ne_top
     (by simpa only [IsAffinoidAlgebra.maximalSpectrumComap_asIdeal] using Ideal.map_comap_le)
 
@@ -209,7 +211,7 @@ include h hA in
 particular a representing map represents only one set. -/
 theorem range_maximalSpectrumComap : Set.range (h.isAffinoidAlgebra.maximalSpectrumComap φ) = U :=
   subset_antisymm h.range_maximalSpectrumComap_subset fun x hx ↦
-    ⟨⟨x.asIdeal.map φ, h.isMaximal_map hA hx⟩, MaximalSpectrum.ext <|
+    ⟨⟨x.asIdeal.map (φ : A →+* B), h.isMaximal_map hA hx⟩, MaximalSpectrum.ext <|
       (IsAffinoidAlgebra.maximalSpectrumComap_asIdeal _ _ _).trans (h.comap_map_of_mem hA hx)⟩
 
 /-- **The classical points of an affinoid subdomain**: the contraction of maximal ideals along a
@@ -226,7 +228,8 @@ theorem coe_maximalSpectrumEquiv (y : MaximalSpectrum B) :
 
 @[simp]
 theorem maximalSpectrumEquiv_symm_apply_asIdeal (x : U) :
-    ((h.maximalSpectrumEquiv hA).symm x).asIdeal = (x : MaximalSpectrum A).asIdeal.map φ := by
+    ((h.maximalSpectrumEquiv hA).symm x).asIdeal =
+      (x : MaximalSpectrum A).asIdeal.map (φ : A →+* B) := by
   obtain ⟨y, rfl⟩ := (h.maximalSpectrumEquiv hA).surjective x
   rw [Equiv.symm_apply_apply, coe_maximalSpectrumEquiv, h.map_maximalSpectrumComap_asIdeal hA]
 
@@ -300,7 +303,7 @@ theorem quotient_one_sub_of_isIdempotentElem
       IsAffinoidAlgebra.maximalSpectrumComap_asIdeal]
     intro he_mem
     have h1_sub : 1 - e ∈ Ideal.comap (Ideal.Quotient.mkₐ K (Ideal.span {1 - e})) y.asIdeal := by
-      rw [Ideal.mem_comap, Ideal.Quotient.mkₐ_eq_mk,
+      rw [Ideal.mem_comap, RingHom.coe_coe, Ideal.Quotient.mkₐ_eq_mk,
         Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span (Set.mem_singleton _))]
       exact y.asIdeal.zero_mem
     exact ((hA.quotient _).comap_isMaximal _ y.asIdeal).ne_top

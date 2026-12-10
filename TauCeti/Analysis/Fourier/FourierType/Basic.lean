@@ -191,7 +191,8 @@ theorem FourierBound.of_linearIsometry [CompleteSpace X] {Y : Type*} [NormedAddC
     funext (J.toContinuousLinearMap.fourier_comp hf)
   have key := h.eLpNorm_fourier_le (f := fun x => J (f x))
     (J.toContinuousLinearMap.integrable_comp hf)
-    (memLp_iff.2 ((J.eLpNorm_comp f p volume).trans_lt hfp.eLpNorm_lt_top))
+    ((memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le Fact.out).ne').2
+      ((J.eLpNorm_comp f p volume).trans_lt hfp.eLpNorm_lt_top))
   rwa [hJf, J.eLpNorm_comp, J.eLpNorm_comp] at key
 
 /-! ### Invariance under isometries of the domain -/
@@ -264,7 +265,7 @@ theorem fourierBound_of_finrank_eq_zero [CompleteSpace X] (hV : Module.finrank �
   have hq₀ : q ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
   -- Hence every `f ∈ Lᵖ` lies in `L^q`, and `f ↦ f` is an isometry `Lᵖ → L^q`.
   have hmem (f : Lp X p (volume : Measure (EuclideanSpace ℝ (Fin 0)))) : MemLp f q volume :=
-    memLp_iff.2 (by rw [hnorm _ hq₀]; exact eNorm_lt_top)
+    (memLp_iff_eLpNorm_of_ne_zero hq₀).2 (by rw [hnorm _ hq₀]; exact eNorm_lt_top)
   let U : Lp X p (volume : Measure (EuclideanSpace ℝ (Fin 0))) →L[ℂ] Lp X q volume :=
     LinearMap.mkContinuous
       { toFun f := (hmem f).toLp f

@@ -69,9 +69,10 @@ theorem smul_mem_jointEigenspace (c : 𝔬) {y : V} (hy : y ∈ χ.jointEigenspa
   simp [mul_smul, hc]
 
 /-- The kernel of `χ` kills the joint eigenspace of `χ`. -/
-theorem smul_eq_zero_of_mem_ker_of_mem_jointEigenspace {p : A} (hp : p ∈ RingHom.ker χ) {y : V}
+theorem smul_eq_zero_of_mem_ker_of_mem_jointEigenspace {p : A}
+    (hp : p ∈ RingHom.ker (χ : A →+* 𝔬)) {y : V}
     (hy : y ∈ χ.jointEigenspace K V) : p • y = 0 := by
-  rw [hy p, RingHom.mem_ker.1 hp, zero_smul]
+  rw [hy p, ← RingHom.coe_coe, RingHom.mem_ker.1 hp, zero_smul]
 
 /-- Every operator in the `K`-span of the action of `A` maps the joint eigenspace of `χ` into
 itself. -/
@@ -104,13 +105,13 @@ theorem jointEigenspace_eq_iInf_eigenspace {𝔬 A K V : Type*} [CommSemiring �
 eigenvectors, the `x` with `a • x = χ a • x` for every `a`. -/
 theorem mem_torsionBySet_ker_iff {𝔬 A V : Type*} [CommRing 𝔬] [CommRing A] [Algebra 𝔬 A]
     [AddCommMonoid V] [Module A V] [Module 𝔬 V] [IsScalarTower 𝔬 A V] (χ : A →ₐ[𝔬] 𝔬)
-    {x : V} : x ∈ torsionBySet A V (RingHom.ker χ) ↔ ∀ a : A, a • x = χ a • x := by
+    {x : V} : x ∈ torsionBySet A V (RingHom.ker (χ : A →+* 𝔬)) ↔ ∀ a : A, a • x = χ a • x := by
   rw [mem_torsionBySet_iff]
   refine ⟨fun h a => ?_, fun h p => ?_⟩
-  · have hp : a - algebraMap 𝔬 A (χ a) ∈ RingHom.ker χ := by simp [RingHom.mem_ker]
+  · have hp : a - algebraMap 𝔬 A (χ a) ∈ RingHom.ker (χ : A →+* 𝔬) := by simp [RingHom.mem_ker]
     calc a • x = (a - algebraMap 𝔬 A (χ a) + algebraMap 𝔬 A (χ a)) • x := by
           rw [sub_add_cancel]
       _ = χ a • x := by rw [add_smul, h ⟨_, hp⟩, zero_add, algebraMap_smul]
-  · rw [h, RingHom.mem_ker.1 p.property, zero_smul]
+  · rw [h, ← RingHom.coe_coe, RingHom.mem_ker.1 p.property, zero_smul]
 
 end AlgHom

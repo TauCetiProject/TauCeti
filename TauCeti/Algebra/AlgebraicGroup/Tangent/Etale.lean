@@ -103,11 +103,11 @@ theorem algebraEtale_iff_finrank_lie_eq_zero :
         (CommHopfAlgCat.baseChangeHopfIdeal_augmentation (K := K) (H := A))
       rw [CommHopfAlgCat.baseChangeHopfIdeal_toIdeal, HopfIdeal.augmentation_toIdeal,
         HopfIdeal.augmentation_toIdeal] at heq
-      simp only [Bialgebra.AugmentationIdeal, RingHom.ker_coe_toRingHom] at hidem ⊢
+      simp only [Bialgebra.AugmentationIdeal] at hidem ⊢
       rw [← heq]
       rw [IsIdempotentElem, ← Ideal.map_mul]
-      exact congrArg
-        (Ideal.map (Algebra.TensorProduct.includeRight : H →ₐ[k] K ⊗[k] H)) hidem.eq
+      exact congrArg (Ideal.map (RingHomClass.toRingHom
+        (Algebra.TensorProduct.includeRight : H →ₐ[k] K ⊗[k] H))) hidem.eq
     let _ := hcotK
     have hlieK : Module.finrank K
         (Derivation K AK (Bialgebra.CounitAlgebra K AK K)) = 0 := by

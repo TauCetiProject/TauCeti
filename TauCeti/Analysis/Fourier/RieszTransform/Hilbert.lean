@@ -470,7 +470,7 @@ theorem eLpNorm_top_rieszTransform_indicatorConstLp_eq_top {v : ℝ} (hv : v ≠
             (ae_rieszTransform_indicatorConstLp_eq_log_smul (F := F) v hab.le c),
           ae_restrict_mem measurableSet_Ioi] with x hx hxb
         exact hx fun h ↦ (not_le.2 hxb) h.2
-  exact not_lt_top_iff.1 hg
+  exact not_lt_top_iff.1 fun h ↦ hg ((memLp_iff_eLpNorm_of_ne_zero ENNReal.top_ne_zero).2 h)
 
 /-- **The Hilbert transform is not bounded on `L^∞`.** On the real line, for `v ≠ 0` and nonzero
 `F`, there is no constant `C` with `‖R_v f‖_∞ ≤ C ‖f‖_∞` for every `f ∈ L²`: the indicator of

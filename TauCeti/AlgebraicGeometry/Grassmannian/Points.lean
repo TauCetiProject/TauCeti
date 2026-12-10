@@ -293,7 +293,7 @@ theorem specMap_comp_toSchemeHom_eq_iff (N : G(k, A ⊗[R] M; A)) (f : A →ₐ[
         Spec.map (CommRingCat.ofHom (g : ChartAlgebra R x →+* B)) ≫ chartι R x ↔
       map f N = (chartHomEquiv R x B g).val := by
   have hs : Ideal.span (f '' chartSet N) = ⊤ := by
-    rw [← Ideal.map_span, span_chartSet, Ideal.map_top]
+    rw [← RingHom.coe_coe f, ← Ideal.map_span, span_chartSet, Ideal.map_top]
   -- over each `B[1/f a]`, `a ∈ chartSet N`, both sides are morphisms through charts
   have key (r : f '' chartSet N) :
       Spec.map (CommRingCat.ofHom (algebraMap B (Localization.Away r.val))) ≫

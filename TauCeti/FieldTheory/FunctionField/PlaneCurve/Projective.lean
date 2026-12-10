@@ -370,8 +370,9 @@ private theorem span_inftyChart_pderiv_eq_top {K : Type*} [Field K] [IsAlgClosed
   have hsw : ∀ j : Fin 2, pderiv j (rename (Equiv.swap 0 1) h₀) =
       rename (Equiv.swap 0 1) (pderiv (Equiv.swap 0 1 j) h₀) := fun j ↦ by
     simpa using pderiv_rename (Equiv.swap (0 : Fin 2) 1).injective (Equiv.swap 0 1 j) h₀
-  have := congrArg (Ideal.map (rename (R := k) (Equiv.swap (0 : Fin 2) 1))) h0
-  rw [Ideal.map_span, Ideal.map_top] at this
+  have := congrArg (Ideal.map (rename (R := k) (Equiv.swap (0 : Fin 2) 1) :
+    MvPolynomial (Fin 2) k →+* MvPolynomial (Fin 2) k)) h0
+  rw [Ideal.map_span, Ideal.map_top, RingHom.coe_coe] at this
   rw [hsw 0, hsw 1, Equiv.swap_apply_left, Equiv.swap_apply_right, ← this, Set.image_insert_eq,
     Set.image_insert_eq, Set.image_singleton, Set.pair_comm (rename _ (pderiv 0 h₀))]
 
@@ -501,7 +502,8 @@ private theorem exists_aeval_sub_mul_eq_zero (hG : G.IsHomogeneous d)
   have hab : a ≠ 0 ∨ b ≠ 0 := by
     by_contra! hab
     have hle : Ideal.span {g, pderiv 0 g, pderiv 1 g} ≤
-        RingHom.ker (aeval ![x, y] : MvPolynomial (Fin 2) k →ₐ[k] F) := by
+        RingHom.ker ((aeval ![x, y] : MvPolynomial (Fin 2) k →ₐ[k] F) :
+          MvPolynomial (Fin 2) k →+* F) := by
       rw [Ideal.span_le]
       rintro q (rfl | rfl | rfl) <;> simp [RingHom.mem_ker, hgxy, ha, hb, hab.1, hab.2]
     rw [hsm2] at hle

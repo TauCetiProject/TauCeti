@@ -171,7 +171,7 @@ theorem coordinateMap_surjective : Function.Surjective (coordinateMap A).hom := 
 ideal. -/
 @[simp]
 theorem coordinateMap_ker :
-    RingHom.ker (coordinateMap A).hom =
+    RingHom.ker (RingHomClass.toRingHom (coordinateMap A).hom) =
       (baseChangeDefiningIdeal A).toIdeal := by
   unfold coordinateMap
   exact CommHopfAlgCat.mkQuotient_ker
