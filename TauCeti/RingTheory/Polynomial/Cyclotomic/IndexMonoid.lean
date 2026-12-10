@@ -56,6 +56,9 @@ of `∏ n ∈ s, cyclotomic n R` are already cofinal.
 * `TauCeti.exists_dvd_cycloChain`: every index divides some member of the cofinal chain.
 * `TauCeti.exists_dvd_prod_cyclotomic_pow`, `TauCeti.exists_dvd_cycloProd_pow`: for finite `s`,
   every index divides a power of `∏ n ∈ s, cyclotomic n R`.
+* `TauCeti.X_pow_sub_one_mem_cycloIndex`, `TauCeti.exists_dvd_X_pow_sub_one_pow`: `X ^ m - 1` is an
+  index once the divisors of `m` are orders, and when every order divides `m`, every index divides
+  a power of `X ^ m - 1`.
 * `TauCeti.cycloIndex.directed_dvd`: the indices are directed for divisibility.
 * `TauCeti.cycloIndex_eq_bot_iff_subsingleton_or`: over any commutative ring the index monoid is
   trivial exactly when `R` is the zero ring or every order in `S` is zero.
@@ -256,6 +259,27 @@ theorem exists_dvd_prod_cyclotomic_pow {s : Finset ℕ} (hf : f ∈ cycloIndex R
     obtain ⟨k, hk⟩ := hf
     obtain ⟨l, hl⟩ := hg
     exact ⟨k + l, pow_add (∏ n ∈ s, cyclotomic n R) k l ▸ mul_dvd_mul hk hl⟩
+
+/-- `X ^ m - 1`, the product of `cyclotomic d R` over the divisors `d` of a positive `m`, is an
+index once those divisors are orders. -/
+theorem X_pow_sub_one_mem_cycloIndex {m : ℕ} (hm : 0 < m) (h : (m.divisors : Set ℕ) ⊆ S) :
+    X ^ m - 1 ∈ cycloIndex R S := by
+  rw [← prod_cyclotomic_eq_X_pow_sub_one hm R]
+  exact prod_mem fun d hd ↦ cyclotomic_mem_cycloIndex (h hd)
+
+/-- If every order in `S` divides `m`, every index divides a power of `X ^ m - 1`. -/
+theorem exists_dvd_X_pow_sub_one_pow {m : ℕ} (h : ∀ n ∈ S, n ∣ m) (hf : f ∈ cycloIndex R S) :
+    ∃ k, f ∣ (X ^ m - 1) ^ k := by
+  induction hf using cycloIndex_induction with
+  | one => exact ⟨0, by simp⟩
+  | gen n hn =>
+    refine ⟨1, ?_⟩
+    rw [pow_one]
+    exact (cyclotomic.dvd_X_pow_sub_one n R).trans (dvd_pow_sub_one_of_dvd (h n hn))
+  | mul f g _ _ hf hg =>
+    obtain ⟨k, hk⟩ := hf
+    obtain ⟨l, hl⟩ := hg
+    exact ⟨k + l, pow_add (X ^ m - 1 : R[X]) k l ▸ mul_dvd_mul hk hl⟩
 
 end CommRing
 
