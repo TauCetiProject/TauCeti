@@ -116,8 +116,9 @@ private theorem isEquivalent_cpow_mul_regularizedHGFun (z x : ℂ) {δ : ℝ} (h
     exact cpow_div_stirling_eq hz hν
   refine (hlead'.mul_of_tendsto_one
     (tendsto_Gamma_mul_Gamma_mul_regularizedHGFun x hδ)).congr_left ?_
-  filter_upwards [eventually_Gamma_mul_Gamma_add_ne_zero_cobounded_sector
-    (Gamma_ne_zero_of_re_pos (by norm_num : 0 < (3 / 2 : ℂ).re)) (3 / 2) hδ] with ν hΓ
+  filter_upwards [eventually_Gamma_add_ne_zero_cobounded_sector (3 / 2) hδ] with ν hΓ
+  have hΓ := mul_ne_zero
+    (Gamma_ne_zero_of_re_pos (by norm_num : 0 < (3 / 2 : ℂ).re)) hΓ
   rw [Pi.mul_apply, ← mul_assoc, div_mul_cancel₀ _ hΓ]
 
 /-- **Growth of `𝐇_ν` in the order** (DLMF 11.6.5). For every `z` and `δ > 0`, as `ν → ∞` in the
