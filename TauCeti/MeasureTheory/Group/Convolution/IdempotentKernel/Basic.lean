@@ -182,6 +182,19 @@ theorem norm_apply_le [MeasurableMul G] [μ.IsMulLeftInvariant]
         he.norm_apply_one_eq_integral_norm_sq]
       simp only [Real.rpow_two]
 
+/-- An idempotent kernel as a bounded continuous function, bounded by `‖e 1‖`. -/
+def toBCF [MeasurableMul G] [μ.IsMulLeftInvariant] (he : IsIdempotentKernel e μ) : G →ᵇ ℂ :=
+  .ofNormedAddCommGroup e he.continuous _ he.norm_apply_le
+
+@[simp]
+theorem coe_toBCF [MeasurableMul G] [μ.IsMulLeftInvariant] (he : IsIdempotentKernel e μ) :
+    ⇑he.toBCF = e :=
+  (rfl)
+
+theorem norm_toBCF_le [MeasurableMul G] [μ.IsMulLeftInvariant] (he : IsIdempotentKernel e μ) :
+    ‖he.toBCF‖ ≤ ‖e 1‖ :=
+  BoundedContinuousFunction.norm_ofNormedAddCommGroup_le _ (norm_nonneg _) _
+
 section Reproduced
 
 variable [MeasurableMul G] [MeasurableInv G] [μ.IsMulLeftInvariant] [μ.IsInvInvariant]
@@ -192,13 +205,10 @@ variable [MeasurableMul G] [MeasurableInv G] [μ.IsMulLeftInvariant] [μ.IsInvIn
 theorem norm_le_of_convolution_eq (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
     (hex : ∀ y, ∫ a, x a⁻¹ * e (y * a) ∂μ = x y) (y : G) :
     ‖x y‖ ≤ ‖e 1‖ * ∫ a, ‖x a‖ ∂μ := by
-  have h := norm_integral_mul_apply_mul_le hx.comp_inv
-    (.ofNormedAddCommGroup e he.continuous _ he.norm_apply_le) y
-  rw [BoundedContinuousFunction.coe_ofNormedAddCommGroup, hex,
-    integral_inv_eq_self (fun a => ‖x a‖) μ] at h
+  have h := norm_integral_mul_apply_mul_le hx.comp_inv he.toBCF y
+  rw [coe_toBCF, hex, integral_inv_eq_self (fun a => ‖x a‖) μ] at h
   rw [mul_comm]
-  exact h.trans (mul_le_mul_of_nonneg_left
-    (BoundedContinuousFunction.norm_ofNormedAddCommGroup_le _ (norm_nonneg _) _)
+  exact h.trans (mul_le_mul_of_nonneg_left he.norm_toBCF_le
     (integral_nonneg fun _ => norm_nonneg _))
 
 /-- An integrable function `x` with `e ⋆ x = x` is continuous: it is `ρ(x ∘ inv) e`, for the
@@ -206,10 +216,8 @@ operator `ρ` of `TauCeti.rightRegularIntegral`. -/
 theorem continuous_of_convolution_eq [SeparatelyContinuousMul G] [OpensMeasurableSpace G]
     [FirstCountableTopology G] (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
     (hex : ∀ y, ∫ a, x a⁻¹ * e (y * a) ∂μ = x y) : Continuous x := by
-  have h : ⇑(rightRegularIntegral (fun a => x a⁻¹) μ
-      (.ofNormedAddCommGroup e he.continuous _ he.norm_apply_le)) = x := funext fun y => by
-    rw [rightRegularIntegral_apply hx.comp_inv, BoundedContinuousFunction.coe_ofNormedAddCommGroup,
-      hex]
+  have h : ⇑(rightRegularIntegral (fun a => x a⁻¹) μ he.toBCF) = x := funext fun y => by
+    rw [rightRegularIntegral_apply hx.comp_inv, coe_toBCF, hex]
   exact h ▸ (rightRegularIntegral _ μ _).continuous
 
 end Reproduced
@@ -257,9 +265,17 @@ theorem eq_div_mul_of_integral_mul_eq (he : IsIdempotentKernel e μ) {K : G → 
   have hρ : rightRegularIntegral e μ Kb = Kb := by
     ext y
     simp [rightRegularIntegral_apply he.integrable, Kb, ← hR]
-  have h := congrArg (· 1)
-    (he.rightRegularIntegral_compContinuous_mulRight_rightRegularIntegral Kb t)
-  simpa [hρ, rightRegularIntegral_apply he.integrable, Kb, ← hL] using h
+  -- Evaluate the sandwich law at `1`, using `ρ(e) Kb = Kb` on both sides.
+  have h := DFunLike.congr_fun
+    (he.rightRegularIntegral_compContinuous_mulRight_rightRegularIntegral Kb t) 1
+  rw [hρ, smul_apply, smul_eq_mul] at h
+  -- The left side is `K t`, by reproduction from the left.
+  have hl : rightRegularIntegral e μ (Kb.compContinuous (ContinuousMap.mulRight t)) 1 = K t := by
+    rw [hL t, rightRegularIntegral_apply he.integrable]
+    simp only [Kb, BoundedContinuousFunction.compContinuous_apply, ContinuousMap.coe_mulRight,
+      BoundedContinuousFunction.coe_ofNormedAddCommGroup, one_mul]
+  rw [← hl, h]
+  simp only [Kb, BoundedContinuousFunction.coe_ofNormedAddCommGroup]
 
 end IsIdempotentKernel
 
