@@ -82,7 +82,8 @@ theorem toAlgebraicClosure_mul (χ χ' : MulChar M ℂ) :
 /-- **Galois conjugation of complex characters.** An automorphism `σ` of `ℚᵃˡᵍ ⊆ ℂ` sends a
 character `χ` to the character with values `σ(χ(a))`: the restriction of `χ` to `ℚᵃˡᵍ`, followed
 by `σ` and the inclusion `ℚᵃˡᵍ ⊆ ℂ`. -/
-noncomputable instance : SMul (algebraicClosure ℚ ℂ ≃ₐ[ℚ] algebraicClosure ℚ ℂ) (MulChar M ℂ) :=
+noncomputable instance instSMulAlgEquivAlgebraicClosure :
+    SMul (algebraicClosure ℚ ℂ ≃ₐ[ℚ] algebraicClosure ℚ ℂ) (MulChar M ℂ) :=
   ⟨fun σ χ ↦ (χ.toAlgebraicClosure.ringHomComp (σ : algebraicClosure ℚ ℂ →+* _)).ringHomComp
     (algebraMap (algebraicClosure ℚ ℂ) ℂ)⟩
 

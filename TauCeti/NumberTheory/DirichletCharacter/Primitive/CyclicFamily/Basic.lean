@@ -50,13 +50,18 @@ theorem mem_cyclicFamily_iff :
   simp only [cyclicFamily_def, Finset.mem_image, Finset.mem_range]
 
 /-- The primitive source of any integer power belongs to the cyclic family. -/
-@[simp]
 theorem of_zpow_mem_cyclicFamily (ψ : PrimitiveDirichletCharacter) (l : ℤ) :
     of (ψ.character ^ l) ∈ ψ.cyclicFamily := by
   classical
   have hl : ψ.character ^ l ∈ Subgroup.zpowers ψ.character := Subgroup.zpow_mem_zpowers _ _
   obtain ⟨n, hn, hn'⟩ := Finset.mem_image.mp (mem_zpowers_iff_mem_range_orderOf.mp hl)
   exact mem_cyclicFamily_iff.mpr ⟨n, Finset.mem_range.mp hn, congrArg of hn'⟩
+
+/-- Every integer power of `ψ` belongs to its cyclic family. -/
+@[simp]
+theorem zpow_mem_cyclicFamily (ψ : PrimitiveDirichletCharacter) (l : ℤ) :
+    ψ ^ l ∈ ψ.cyclicFamily := by
+  simpa only [of_zpow, of_character] using of_zpow_mem_cyclicFamily ψ l
 
 /-- Membership in the cyclic family is equivalent to being the primitive source of a power. -/
 theorem mem_cyclicFamily_iff_exists_zpow :
@@ -82,10 +87,15 @@ theorem of_ofUnitHom_comp_mem_cyclicFamily_iff {N : ℕ} [NeZero N] {G : Type*} 
     (MulChar.ofUnitHom_comp_injective hf).eq_iff]
 
 /-- The primitive source of any natural power belongs to the cyclic family. -/
-@[simp]
 theorem of_pow_mem_cyclicFamily (ψ : PrimitiveDirichletCharacter) (l : ℕ) :
     of (ψ.character ^ l) ∈ ψ.cyclicFamily := by
   simpa only [zpow_natCast] using of_zpow_mem_cyclicFamily ψ (l : ℤ)
+
+/-- Every natural power of `ψ` belongs to its cyclic family. -/
+@[simp]
+theorem pow_mem_cyclicFamily (ψ : PrimitiveDirichletCharacter) (l : ℕ) :
+    ψ ^ l ∈ ψ.cyclicFamily := by
+  simpa only [zpow_natCast] using zpow_mem_cyclicFamily ψ (l : ℤ)
 
 /-- The trivial character belongs to every cyclic family. -/
 @[simp]
