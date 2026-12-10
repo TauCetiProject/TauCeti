@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Cluster.BasedChart.Basic
+public import TauCeti.Algebra.Cluster.BasedChart.Subalgebra
 public import Mathlib.Algebra.Group.Units.Opposite
-public import Mathlib.Algebra.Algebra.Opposite
+public import Mathlib.Algebra.Algebra.Subalgebra.MulOpposite
 
 /-!
 # Based charts in the opposite algebra
@@ -46,5 +46,14 @@ def op (M : BasedChart u Λ B) (hΛ : Λ.IsAlt) : BasedChart u (-Λ) Bᵐᵒᵖ 
 @[simp]
 theorem op_monomial (M : BasedChart u Λ B) (hΛ : Λ.IsAlt) (a : L) :
     (M.op hΛ).monomial a = Units.opEquiv.symm (MulOpposite.op (M.monomial a)) := (rfl)
+
+/-- Taking the opposite chart transports the subalgebra on any set of exponents. -/
+@[simp]
+theorem subalgebra_op (M : BasedChart u Λ B) (hΛ : Λ.IsAlt) {S : Type*} [SetLike S L] (N : S) :
+    (M.op hΛ).subalgebra N = (M.subalgebra N).op := by
+  rw [subalgebra_eq_adjoin, subalgebra_eq_adjoin, Subalgebra.op_adjoin,
+    ← MulOpposite.opEquiv_symm_apply, ← Equiv.image_eq_preimage_symm, MulOpposite.opEquiv_apply,
+    Set.image_image]
+  simp only [op_monomial, Units.coe_opEquiv_symm, unop_op]
 
 end TauCeti.BasedChart

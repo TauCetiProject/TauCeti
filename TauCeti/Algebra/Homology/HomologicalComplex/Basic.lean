@@ -29,7 +29,9 @@ finite sum of morphisms of complexes are the sums of those of the summands
 (`HomologicalComplex.sum_f`, `HomologicalComplex.homologyMap_sum`), that a cocycle pulls back to a
 cocycle along a morphism of complexes (`HomologicalComplex.d_comp_f_comp_eq_zero`), degreewise
 recursion for
-powers of a complex endomorphism, vanishing of the abelian image of a differential between
+powers of a complex endomorphism, that the components of an isomorphism of complexes are
+mutually inverse in each degree (`HomologicalComplex.hom_inv_id_f`,
+`HomologicalComplex.inv_hom_id_f`), vanishing of the abelian image of a differential between
 unrelated degrees (`HomologicalComplex.isZero_abelianImage_d_of_not_rel`), and the existence of
 coproducts of complexes, computed degreewise. It also records the basic properties of the maps
 `K.toCycles i j : K.X i ⟶ K.cycles j` induced by the differentials: they kill the cycles in degree
@@ -141,6 +143,20 @@ lemma d_comp_f_comp_eq_zero {K L : HomologicalComplex C c} (f : K ⟶ L) {M : C}
 lemma pow_f_succ (m : ℕ) (i : ι) :
     (End.of s ^ (m + 1)).asHom.f i = (End.of s ^ m).asHom.f i ≫ s.f i := by
   rw [pow_succ', End.mul_asHom, comp_f]
+
+/-- The components in one degree of the hom and the inverse of an isomorphism of complexes
+compose to the identity. -/
+@[reassoc (attr := simp)]
+lemma hom_inv_id_f {K L : HomologicalComplex C c} (e : K ≅ L) (i : ι) :
+    e.hom.f i ≫ e.inv.f i = 𝟙 _ := by
+  rw [← comp_f, e.hom_inv_id, id_f]
+
+/-- The components in one degree of the inverse and the hom of an isomorphism of complexes
+compose to the identity. -/
+@[reassoc (attr := simp)]
+lemma inv_hom_id_f {K L : HomologicalComplex C c} (e : K ≅ L) (i : ι) :
+    e.inv.f i ≫ e.hom.f i = 𝟙 _ := by
+  rw [← comp_f, e.inv_hom_id, id_f]
 
 /-- Homological complexes have the coproducts that the underlying category has. They are
 computed degreewise. -/

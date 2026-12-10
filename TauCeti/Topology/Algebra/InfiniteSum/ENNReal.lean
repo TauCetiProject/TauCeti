@@ -28,7 +28,8 @@ no summability bookkeeping and is finite when `f` and `g` have finite sums.
 Summing the indicator of a set `s` with value one counts its elements: the sum is `s.encard`.
 This is the indicator form of `ENNReal.tsum_set_one`.
 
-Every `y : ℝ≥0∞` is bounded by the dyadic series `1 + ∑ₖ 2^k 1{2^k < y}`. Applied pointwise to
+Every `y : ℝ≥0∞` is bounded by the arithmetic series `∑ⱼ a 1{j a < y}` for any step `a ≠ 0`,
+and by the dyadic series `1 + ∑ₖ 2^k 1{2^k < y}`. Applied pointwise to
 a nonnegative function and integrated, this bounds its integral by a weighted sum of the measures
 of its dyadic level sets. More generally, for `N > 1` and `p > 0`, the power `tᵖ` is compared
 with the series `∑ₖ N^{kp} 1{Nᵏ < t}` from both sides:
@@ -59,6 +60,7 @@ bound in the Caffarelli–Peral approach to `W^{1,p}` estimates.
   sum.
 * `ENNReal.tsum_indicator_one`: summing the indicator of `s` with value one gives `s.encard`.
 * `ENNReal.le_one_add_tsum_pow_indicator`: `y ≤ 1 + ∑ₖ 2^k 1{2^k < y}`.
+* `ENNReal.le_tsum_ite_natCast_mul_lt`: `y ≤ ∑ⱼ a 1{j a < y}` for every step `a ≠ 0`.
 * `ENNReal.rpow_le_one_add_mul_tsum_indicator`: `tᵖ ≤ 1 + Nᵖ ∑ₖ N^{kp} 1{Nᵏ < t}`.
 * `ENNReal.tsum_indicator_le_mul_rpow`: `∑ₖ N^{kp} 1{Nᵏ < t} ≤ (1 - N⁻ᵖ)⁻¹ tᵖ`.
 * `ENNReal.sum_range_pow_sub_le_inv_one_sub`: `∑_{j ≤ m} a ^ (m - j) ≤ (1 - a)⁻¹`.
@@ -92,7 +94,7 @@ bounds `c : Y → ℝ≥0∞`.
 public section
 
 open Filter
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 /-- Applying `ENNReal.toReal` termwise preserves a series with finite sum. -/
 theorem HasSum.toReal {ι : Type*} {f : ι → ℝ≥0∞} {s : ℝ≥0∞}
@@ -159,6 +161,43 @@ theorem ENNReal.le_one_add_tsum_pow_indicator (y : ℝ≥0∞) :
   obtain ⟨n, hn⟩ := ENNReal.exists_nat_gt hy.ne_top
   have : (n : ℝ≥0∞) < 2 ^ n := by exact_mod_cast Nat.lt_two_pow_self
   exact (hn.trans this).not_ge ((hpow n).trans (hpart n))
+
+/-- **Discrete layer cake bound.** For any step `a ≠ 0`, a nonnegative extended real `y` is at
+most `a` times the number of natural `j` with `j a < y`, that is `y ≤ ∑ⱼ a 1{j a < y}`. -/
+theorem ENNReal.le_tsum_ite_natCast_mul_lt {a : ℝ≥0∞} (ha : a ≠ 0) (y : ℝ≥0∞) :
+    y ≤ ∑' j : ℕ, if (j : ℝ≥0∞) * a < y then a else 0 := by
+  rcases eq_or_ne y 0 with rfl | hy0
+  · exact zero_le
+  rcases eq_or_ne a ∞ with rfl | ha'
+  · -- For an infinite step, the term `j = 0` is already infinite.
+    calc y ≤ ∞ := le_top
+      _ = if ((0 : ℕ) : ℝ≥0∞) * ∞ < y then ∞ else 0 := by simp [pos_iff_ne_zero.2 hy0]
+      _ ≤ _ := le_tsum (fun j : ℕ ↦ if (j : ℝ≥0∞) * ∞ < y then ∞ else 0) 0
+  lift a to ℝ≥0 using ha'
+  have ha₀ : 0 < a := pos_iff_ne_zero.2 (ENNReal.coe_ne_zero.1 ha)
+  rcases eq_or_ne y ∞ with rfl | hy
+  · have hterm : ∀ j : ℕ, (if (j : ℝ≥0∞) * a < ∞ then (a : ℝ≥0∞) else 0) = a :=
+      fun j ↦ ite_eq_left (by simp [ENNReal.mul_lt_top])
+    simp only [hterm, ENNReal.tsum_const_eq_top_of_ne_zero ha, le_top]
+  · -- Count the levels `j < ⌈y / a⌉₊`; each is strictly below `y`.
+    set z : ℝ≥0 := y.toNNReal / a
+    have hyz : y = ((z * a : ℝ≥0) : ℝ≥0∞) := by
+      rw [div_mul_cancel₀ _ ha₀.ne', ENNReal.coe_toNNReal hy]
+    have hmem : ∀ j ∈ Finset.range ⌈z⌉₊,
+        (if (j : ℝ≥0∞) * a < y then (a : ℝ≥0∞) else 0) = a := by
+      intro j hj
+      refine ite_eq_left ?_
+      have hjz : (j : ℝ≥0) < z := Nat.lt_ceil.1 (Finset.mem_range.1 hj)
+      rw [hyz]
+      exact_mod_cast mul_lt_mul_of_pos_right hjz ha₀
+    calc y = ((z * a : ℝ≥0) : ℝ≥0∞) := hyz
+      _ ≤ ((⌈z⌉₊ * a : ℝ≥0) : ℝ≥0∞) := by
+          gcongr
+          exact Nat.le_ceil z
+      _ = ∑ j ∈ Finset.range ⌈z⌉₊, if (j : ℝ≥0∞) * a < y then (a : ℝ≥0∞) else 0 := by
+          rw [Finset.sum_congr rfl hmem]
+          simp
+      _ ≤ _ := sum_le_tsum _
 
 /-- The `p`-th power of `t` is at most `1 + Nᵖ ∑ₖ Nᵏᵖ 1_{Nᵏ < t}`: on `Nᵏ < t ≤ N^{k+1}` the `k`-th
 term alone dominates. -/
