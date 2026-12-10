@@ -36,6 +36,14 @@ The words were found by a computer search in the Cayley graph of the model. They
 computation data: only the kernel-checked evaluations of the words at the six points enter the
 proofs, so nothing depends on how the words were found.
 
+The formalization follows the lower bound for the permutation model of the Suzuki sporadic group
+in the module `TauCeti.GroupTheory.SpecificGroups.Sporadic.Suzuki.Transversal`, whose construction
+it adapts to the model of the second Conway group: the encoding of the words in the generators,
+the levels of words along a sequence of points, their check by `TauCeti.sortedTransversalCheck`,
+and the three main declarations, which are the counterparts of
+`TauCeti.Sporadic.Suz.instIsPretransitive`, `TauCeti.Sporadic.le_natCard_Suz` and
+`TauCeti.Sporadic.le_natCard_group_Suz`.
+
 That the model has at most `42305421312000` elements is not shown here. The lower bound is what
 a comparison of the model with a group of at most that order needs. A surjection from a finite
 group with at most `42305421312000` elements onto the model is injective, so a proof of
