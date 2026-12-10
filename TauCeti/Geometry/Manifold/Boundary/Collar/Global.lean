@@ -269,8 +269,8 @@ theorem IsCollared.isLocallyCollared (h : IsCollared f) : IsLocallyCollared f :=
 
 /-- **A local collar from a chart onto a collared model.** Let `χ` be a homeomorphism from an open
 set `O` of `M` onto a space `P`, carrying the points of `B` in `O` onto a subset `A` of `P`, and
-let `c` be a collar of `A` in `P`. Then the points of `B` in `O` have a collar in `M`, the image of
-`c` under `χ⁻¹`, whose points of positive depth lie outside `B`. -/
+let `c` be a collar of `A` in `P`. Then the points of `B` in `O` have a collar in `M` whose points
+of positive depth lie outside `B`. The proof pulls `c` back along `χ`. -/
 theorem exists_isCollar_of_homeomorph {B O : Set M} (hO : IsOpen O) (χ : O ≃ₜ P) {A : Set P}
     (hB : ∀ ρ : O, (ρ : M) ∈ B ↔ χ ρ ∈ A)
     {c : A × Ico (0 : ℝ) 1 → P} (hc : IsCollar (Subtype.val : A → P) c) :
