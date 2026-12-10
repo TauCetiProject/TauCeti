@@ -4,22 +4,28 @@ Where the build cache lives, who owns it, and which knob feeds which workflow.
 
 ## Mathlib download cache (GitHub Actions)
 
-The post-merge `ci.yml` workflow maintains a narrow snapshot of Mathlib's compressed download store:
-`$MATHLIB_CACHE_DIR/*.ltar`. (TauCeti's `ci.yml` is a stub; its jobs are TauCetiTools'
-reusable `ci.yml`.) The `.ltar` files are content-addressed; cache-tool scratch files,
-executables, and the unpacked `.lake` tree are not included. The `restore-mathlib-ltars` action
-(TauCetiTools' copy for `ci.yml` and `pr-build.yml`, and an identical local
-`.github/actions/restore-mathlib-ltars` for the other workflows) sets `MATHLIB_CACHE_DIR` job-wide through
-`$GITHUB_ENV`, defaulting to `$GITHUB_WORKSPACE/.mathlib-ltar-cache`; its `cache-dir` input can
-override that location. Main publishes only after a non-exact restore: an exact key is immutable
-and already contains this pin's snapshot. Before publishing, main runs `lake exe cache clean` so
-the snapshot contains only files needed by the current pin; if pruning fails, it skips publication
-instead of saving an unpruned snapshot. PR and merge-group jobs in `pr-build.yml` may restore this
-trusted snapshot but never publish one. `pages.yml` and
-`pr-profile.yml` are intentionally outside this initial rollout: `ci.yml` is included as the sole
-publisher and `pr-build.yml` as the highest-volume consumer. `pr-profile.yml` has comparable
-per-PR fetch volume but remains outside as a rollout control. Both excluded workflows continue
-fetching into Mathlib's default cache directory.
+The trusted `ci.yml` (post-merge) and `warm-dependencies.yml` workflows maintain a narrow snapshot
+of Mathlib's compressed download store: `$MATHLIB_CACHE_DIR/*.ltar`. (TauCeti's `ci.yml` is a
+stub; its jobs are TauCetiTools' reusable `ci.yml`.) The `.ltar` files are content-addressed;
+cache-tool scratch files, executables, and the unpacked `.lake` tree are not included. The
+`restore-mathlib-ltars` action (TauCetiTools' copy for `ci.yml` and `pr-build.yml`, and an
+identical local `.github/actions/restore-mathlib-ltars` for the other workflows) sets
+`MATHLIB_CACHE_DIR` job-wide through `$GITHUB_ENV` to `$GITHUB_WORKSPACE/.mathlib-ltar-cache`.
+The action's restore and both publishers cache that directory's `*.ltar` files through the
+workspace-relative glob in the action's `cache-path` output. Each publisher saves only after a
+non-exact restore: an exact key is immutable and already contains this pin's snapshot. Before
+publishing, each runs `lake exe cache clean` so the snapshot contains only files needed by the pin
+it fetched; if pruning fails, it skips publication instead of saving an unpruned snapshot.
+`ci.yml` publishes for main's current pin. `warm-dependencies.yml` always runs as a trusted job on
+the main ref. On pushes to main matching its path filters, or on `workflow_dispatch` without a
+`pr` input, it publishes for main's pin. On `pull_request_target` pin changes, or on
+`workflow_dispatch` with a `pr` input, it publishes a snapshot for that PR's candidate pins after
+the bump validator accepts them, keyed to the candidate's `lean-toolchain` and
+`lake-manifest.json`. PR and merge-group jobs in
+`pr-build.yml` may restore this trusted snapshot but never publish one. `pr-profile.yml` is
+intentionally outside this initial rollout; `pr-build.yml` is the highest-volume consumer.
+`pr-profile.yml` has comparable per-PR fetch volume but remains outside as a rollout control, and
+continues fetching into Mathlib's default cache directory.
 
 Keys have the shape
 `mathlib-ltar-v1-<os>-<arch>-<lean-toolchain hash>-<lake-manifest hash>`. An exact match reuses the
@@ -39,7 +45,7 @@ incompatible, bump `mathlib-ltar-v1` in both copies of `restore-mathlib-ltars/ac
 
 Downloads go to the cache tool's default read endpoint. The escape hatch is a repository
 variable. Every workflow that runs `lake exe cache get` (`ci.yml`, `pr-build.yml`,
-`pr-profile.yml`, `pages.yml`, and TauCetiTools' `nightly-verify.yml`, which
+`pr-profile.yml`, and TauCetiTools' `nightly-verify.yml`, which
 `nightly-verify-schedule.yml` calls) exports
 `MATHLIB_CACHE_DEBUG_USE_LEGACY` from `vars.MATHLIB_CACHE_DEBUG_USE_LEGACY`. An operator
 sets the variable to `1` to send reads back to the legacy storage endpoint, and clears it

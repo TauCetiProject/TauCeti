@@ -52,9 +52,12 @@ convention `∑_(j ≥ i) M_j` would give `3, 2, 2, 1, 1`.
   `TauCeti.finrank_weightFiltration_sub_one_add_finrank_eigenspace`: the `i`-th step is the direct
   sum of the `(i - 1)`-th step and `M_i`, so its dimension exceeds that of the `(i - 1)`-th by
   `dim M_i`.
+* `TauCeti.finrank_weightFiltration_eq_iff_finrank_eigenspace_eq`: two filtrations have the same
+  dimension in every degree exactly when the eigenspaces at every integer have the same dimension.
 * `TauCeti.weightFiltration_eq_bot_iff` and `TauCeti.IsSl2TripleOrZero.weightFiltration_eq_top_iff`:
   the `i`-th step vanishes exactly when `h` has no eigenvalue `j ≤ i`, and is everything exactly
   when it has no eigenvalue `j > i`;
+  `TauCeti.exists_weightFiltration_eq_bot` bounds the filtration of any element below and
   `TauCeti.IsSl2TripleOrZero.exists_weightFiltration_eq_bot_and_eq_top` bounds the filtration on
   both sides.
 * `TauCeti.IsSl2TripleOrZero.lie_mem_weightFiltration_add_two`,
@@ -298,6 +301,57 @@ theorem finrank_weightFiltration_sub_one_add_finrank_eigenspace (h : L) (i : ℤ
     ((toEnd K L M h).eigenspace (i : K))
   rwa [← weightFiltration_eq_sup, (disjoint_weightFiltration_eigenspace (by omega)).eq_bot,
     finrank_bot, add_zero, eq_comm] at this
+
+/-- **The filtration starts at zero.** On a finite-dimensional module, the steps of the filtration
+of any element vanish below some index: only finitely many integers are eigenvalues. -/
+theorem exists_weightFiltration_eq_bot (h : L) :
+    ∃ N : ℤ, ∀ i ≤ N, weightFiltration K h M i = ⊥ := by
+  obtain ⟨B, hB⟩ := (Submodule.finite_ne_bot_of_iSupIndep
+    ((toEnd K L M h).eigenspaces_iSupIndep.comp (f := fun z : ℤ ↦ (z : K))
+      Int.cast_injective)).bddBelow
+  refine ⟨B - 1, fun i hi ↦ weightFiltration_eq_bot_iff.2 fun j hj ↦ ?_⟩
+  by_contra hne
+  have : B ≤ j := hB hne
+  omega
+
+variable {L' M' : Type*} [LieRing L'] [LieAlgebra K L'] [AddCommGroup M'] [Module K M']
+  [LieRingModule L' M'] [LieModule K L' M'] [FiniteDimensional K M']
+
+/-- **The dimensions of the filtration are the cumulative weight multiplicities.** For
+finite-dimensional modules `M` over `L` and `M'` over `L'`, the filtrations of `h : L` and
+`h' : L'` have the same dimension in every degree exactly when their eigenspaces at every integer
+have the same dimension. -/
+theorem finrank_weightFiltration_eq_iff_finrank_eigenspace_eq {h : L} {h' : L'} :
+    (∀ i : ℤ, finrank K (weightFiltration K h M i) = finrank K (weightFiltration K h' M' i)) ↔
+      ∀ i : ℤ, finrank K ((toEnd K L M h).eigenspace (i : K)) =
+        finrank K ((toEnd K L' M' h').eigenspace (i : K)) := by
+  have step (i : ℤ) :=
+    finrank_weightFiltration_sub_one_add_finrank_eigenspace (K := K) (M := M) h i
+  have step' (i : ℤ) :=
+    finrank_weightFiltration_sub_one_add_finrank_eigenspace (K := K) (M := M') h' i
+  refine ⟨fun H i ↦ by have := H i; have := H (i - 1); have := step i; have := step' i; omega,
+    fun H ↦ ?_⟩
+  -- Below the index `N` both filtrations vanish; above it, induct on the distance from `N`.
+  obtain ⟨N, hN⟩ := exists_weightFiltration_eq_bot (K := K) (M := M) h
+  obtain ⟨N', hN'⟩ := exists_weightFiltration_eq_bot (K := K) (M := M') h'
+  have base (i : ℤ) (hi : i ≤ min N N') :
+      finrank K (weightFiltration K h M i) = finrank K (weightFiltration K h' M' i) := by
+    rw [hN i (by omega), hN' i (by omega), finrank_bot, finrank_bot]
+  have above (n : ℕ) : finrank K (weightFiltration K h M (min N N' + n)) =
+      finrank K (weightFiltration K h' M' (min N N' + n)) := by
+    induction n with
+    | zero => exact base _ (by simp)
+    | succ n ih =>
+      have h₁ := step (min N N' + (n + 1 : ℕ))
+      have h₂ := step' (min N N' + (n + 1 : ℕ))
+      have h₃ := H (min N N' + (n + 1 : ℕ))
+      rw [show min N N' + ((n + 1 : ℕ) : ℤ) - 1 = min N N' + n by push_cast; ring] at h₁ h₂
+      omega
+  intro i
+  rcases le_or_gt i (min N N') with hi | hi
+  · exact base i hi
+  obtain ⟨n, rfl⟩ := Int.le.dest hi.le
+  exact above n
 
 end Field
 

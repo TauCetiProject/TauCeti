@@ -12,6 +12,7 @@ public import TauCeti.Analysis.InnerProductSpace.Trace.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Symmetric
 import Mathlib.Analysis.InnerProductSpace.Trace
 import TauCeti.Analysis.InnerProductSpace.Dual
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 
 /-!
 # Metric index raising of bilinear forms to endomorphisms
@@ -113,18 +114,30 @@ open TauCeti
   rw [LinearMap.trace_eq_sum_inner _ b, LinearMap.BilinMap.metricTrace_eq_sum B b]
   exact Finset.sum_congr rfl fun i _ ↦ by rw [real_inner_comm, B.inner_bilinFormToEnd_left]
 
-/-- For a symmetric bilinear form `h`, the operator trace of `h♯ ∘ k♯` is the full contraction
-`∑ᵢⱼ h(eᵢ, eⱼ) k(eᵢ, eⱼ)` in every orthonormal basis `(eᵢ)`. -/
+/-- The operator trace of `h♯ ∘ k♯` is the contraction
+`∑ᵢⱼ h(eⱼ, eᵢ) k(eᵢ, eⱼ)` in every orthonormal basis `(eᵢ)`. -/
 theorem trace_bilinFormToEnd_comp_bilinFormToEnd {ι : Type*} [Fintype ι]
-    (b : OrthonormalBasis ι ℝ E) {h : BilinForm ℝ E} (hh : h.IsSymm) (k : BilinForm ℝ E) :
+    (b : OrthonormalBasis ι ℝ E) (h k : BilinForm ℝ E) :
     LinearMap.trace ℝ E (bilinFormToEnd h ∘ₗ bilinFormToEnd k) =
-      ∑ i, ∑ j, h (b i) (b j) * k (b i) (b j) := by
+      ∑ i, ∑ j, h (b j) (b i) * k (b i) (b j) := by
   rw [LinearMap.trace_eq_sum_inner _ b]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [LinearMap.comp_apply, inner_bilinFormToEnd_right, hh.eq,
-    ← b.sum_repr' (bilinFormToEnd k (b i)), map_sum]
-  refine Finset.sum_congr rfl fun j _ ↦ ?_
-  rw [map_smul, smul_eq_mul, inner_bilinFormToEnd_right, mul_comm]
+  calc
+    _ = h.flip (b i) (bilinFormToEnd k (b i)) := by
+      rw [LinearMap.comp_apply, inner_bilinFormToEnd_right, LinearMap.BilinForm.flip_apply]
+    _ = ∑ j, h (b j) (b i) * inner ℝ (b j) (bilinFormToEnd k (b i)) := by
+      simpa only [LinearMap.BilinForm.flip_apply] using
+        (b.sum_apply_mul_inner (h.flip (b i)) (bilinFormToEnd k (b i))).symm
+    _ = _ := by simp only [inner_bilinFormToEnd_right]
+
+/-- When the first form is symmetric, the trace contracts the two coefficient matrices
+with the same index order. -/
+theorem trace_bilinFormToEnd_comp_bilinFormToEnd_of_isSymm {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ E) {h : BilinForm ℝ E} (k : BilinForm ℝ E) (hh : h.IsSymm) :
+    LinearMap.trace ℝ E (bilinFormToEnd h ∘ₗ bilinFormToEnd k) =
+      ∑ i, ∑ j, h (b i) (b j) * k (b i) (b j) := by
+  rw [trace_bilinFormToEnd_comp_bilinFormToEnd b]
+  exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by rw [hh.eq (b j) (b i)]
 
 /-- Metric index raising pulls back `B.compl₁₂ f g` via `LinearMap.adjoint g`. -/
 theorem bilinFormToEnd_compl₁₂ {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]

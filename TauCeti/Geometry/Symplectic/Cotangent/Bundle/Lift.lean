@@ -40,7 +40,9 @@ In particular, if a group `G` acts on `M` by smooth maps, its cotangent-lifted a
 (`TauCeti.CotangentBundle.instMulAction`) preserves `λ` and `ω`
 (`TauCeti.CotangentBundle.mpullback_smul_liouvilleForm`,
 `TauCeti.CotangentBundle.mpullback_smul_symplecticForm`): it is an action by exact
-symplectomorphisms.
+symplectomorphisms. For a subgroup `K` of `G`, the cotangent lift of the restricted action of `K`
+on `M` is the restriction of the cotangent-lifted action of `G`
+(`TauCeti.CotangentBundle.subgroup_smul_eq_coe_smul`).
 
 ## References
 
@@ -176,5 +178,22 @@ theorem mpullback_smul_symplecticForm [IsManifold I ∞ M] (g : G) :
       (symplecticForm I M) = symplecticForm I M := by
   simp only [smul_def]
   exact (Diffeomorph.constSmul I ∞ g).mpullback_cotangent_symplecticForm
+
+/-- **The cotangent lift of a subgroup action is the restricted cotangent-lifted action.** For a
+subgroup `K` of `G` acting on `M` by restriction, the cotangent lift of the action of `k : K` on
+`M` is the cotangent-lifted action of `k` as an element of `G`. The left side names the
+cotangent-lift instance `TauCeti.CotangentBundle.instSMul` for `K`: `K` also acts on `T*M` by
+restricting the action of `G`, and instance search does not identify the two actions. -/
+theorem subgroup_smul_eq_coe_smul [IsManifold I 2 M] (K : Subgroup G)
+    [ContMDiffConstSMul I ∞ K M] (k : K) (z : CotangentBundle I M) :
+    @HSMul.hSMul K (CotangentBundle I M) (CotangentBundle I M) (@instHSMul _ _ instSMul) k z =
+      (k : G) • z := by
+  -- Both sides are cotangent lifts of the same diffeomorphism `x ↦ k • x` of `M`.
+  have h : Diffeomorph.constSmul (M := M) I ∞ k = Diffeomorph.constSmul I ∞ (k : G) :=
+    Diffeomorph.ext fun x ↦ by
+      rw [Diffeomorph.coe_constSmul, Diffeomorph.coe_constSmul]
+      exact Subgroup.smul_def k x
+  exact (smul_def k z).trans
+    ((congrArg (fun φ ↦ φ.cotangent z) h).trans (smul_def (k : G) z).symm)
 
 end TauCeti.CotangentBundle

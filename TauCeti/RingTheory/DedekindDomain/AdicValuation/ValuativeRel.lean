@@ -63,7 +63,8 @@ nonarchimedean local field, the steps of its unit filtration are read off from `
 * `IsDedekindDomain.HeightOneSpectrum.mem_unitFiltration_adicCompletion_iff`: the unit filtration
   `U(K_v, n)` consists of the units `u` of `𝒪_v` with `Valued.v (u - 1) ≤ exp (-n)`; its
   depth-zero step is `Valued.v u = 1` (`mem_unitFiltration_zero_adicCompletion_iff`), which
-  `unitsMap_algebraMap_mem_unitFiltration_zero_iff` reads on the units of `K`.
+  `unitsMap_algebraMap_mem_unitFiltration_zero_iff` reads on the units of `K`, and it is the
+  subgroup of units of `𝒪_v` (`units_adicCompletionIntegers_eq_unitFiltration_zero`).
 * `IsDedekindDomain.HeightOneSpectrum.coe_normalizedValuation_unitsMap_algebraMap`: on the units
   of `K`, the normalized valuation of `K_v` is the inverse of the `v`-adic valuation.
 * `IsDedekindDomain.HeightOneSpectrum.normalizedAbsoluteValue_adicCompletion_eq_nnnorm`: when `R`
@@ -202,7 +203,7 @@ theorem isUnit_natCast_integer_adicCompletion_iff (n : ℕ) :
   rw [← MulEquiv.isUnit_map
     (f := (v.integerEquivAdicCompletionIntegers (K := K)).toMulEquiv)]
   simpa only [RingEquiv.toMulEquiv_eq_coe, RingEquiv.coe_toMulEquiv, map_natCast] using
-    v.isUnit_algebraMap_adicCompletionIntegers_iff (K := K) (n : R)
+    v.isUnit_natCast_adicCompletionIntegers_iff (K := K) n
 
 /-- The residue field of the valuative relation on `K_v` is the residue field `R ⧸ v` of `v`. -/
 noncomputable def residueFieldEquivAdicCompletion :
@@ -362,6 +363,34 @@ theorem mem_unitFiltration_zero_adicCompletion_iff
   rw [mem_unitFiltration_adicCompletion_iff, Nat.cast_zero, neg_zero, WithZero.exp_zero]
   refine ⟨And.left, fun hu ↦ ⟨hu, (Valuation.map_sub _ _ _).trans ?_⟩⟩
   rw [hu, map_one, max_self]
+
+/-- **The units of `𝒪_v` are the depth-zero unit group.** The units of the ring of integers
+`𝒪_v`, as a subgroup of `K_vˣ`, are the depth-zero step `U(K_v,0)` of the unit filtration of the
+nonarchimedean local field `K_v`. -/
+theorem units_adicCompletionIntegers_eq_unitFiltration_zero
+    [IsNonarchimedeanLocalField (v.adicCompletion K)] :
+    (Submonoid.ofClass (v.adicCompletionIntegers K)).units =
+      TauCeti.unitFiltration (v.adicCompletion K) 0 := by
+  ext u
+  rw [mem_unitFiltration_zero_adicCompletion_iff]
+  exact adicCompletionIntegers.mem_units_iff_valued_eq_one
+
+/-- Regard a unit in any step of the local unit filtration as a unit of the completed
+valuation subring. -/
+def unitGroupOfMemUnitFiltration [IsNonarchimedeanLocalField (v.adicCompletion K)]
+    {n : ℕ} {u : (v.adicCompletion K)ˣ} (hu : u ∈ TauCeti.unitFiltration (v.adicCompletion K) n) :
+    (v.adicCompletionIntegers K).unitGroup :=
+  ⟨u, (Valuation.mem_unitGroup_iff _ Valued.v _).mpr
+    (v.mem_unitFiltration_zero_adicCompletion_iff.mp
+      (TauCeti.unitFiltration_antitone (Nat.zero_le n) hu))⟩
+
+/-- Passing from the local unit filtration to the completed valuation subring preserves the
+underlying unit. -/
+@[simp]
+theorem coe_unitGroupOfMemUnitFiltration [IsNonarchimedeanLocalField (v.adicCompletion K)]
+    {n : ℕ} {u : (v.adicCompletion K)ˣ} (hu : u ∈ TauCeti.unitFiltration (v.adicCompletion K) n) :
+    (v.unitGroupOfMemUnitFiltration hu).val = u := by
+  rfl
 
 /-- **Units of `K` of valuation one in the completion.** The image in `K_v` of a unit `a` of `K`
 lies in the depth-zero step `U(K_v, 0)` of the unit filtration exactly when `a` has `v`-adic

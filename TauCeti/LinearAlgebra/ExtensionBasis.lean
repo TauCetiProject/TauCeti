@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Matrix.ToLin
-public import TauCeti.Algebra.Module.Submodule.Quotient
+public import TauCeti.Algebra.Module.Submodule.Quotient.Basic
 public import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!

@@ -6,19 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Ring.Int.Parity
+public import Mathlib.RingTheory.Coprime.Basic
 import Mathlib.Data.ZMod.Basic
+import Mathlib.Tactic.IntervalCases
 
 /-!
 # Parity facts for integers
 
 For an odd integer `c`, `24 ∣ c (c² - 1)`: the factor `c² - 1` is divisible by `8`
 (`Int.eight_dvd_sq_sub_one_of_odd`), and the product `(c - 1) c (c + 1)` of three consecutive
-integers is divisible by `3`. The proof checks every residue class modulo `24`. An odd integer is
-also nonzero, hence either negative or positive.
+integers is divisible by `3`. The proof checks every residue class modulo `24`. For `c` prime to
+`6` the factor `c` can be cancelled, so `24 ∣ c² - 1`; this is the congruence that makes the
+`c`-smoothing `c²[g] - [g_c]` of Siegel units kill twelfth roots of unity. An odd integer is also
+nonzero, hence either negative or positive.
 
 ## Main results
 
 * `Int.twentyFour_dvd_mul_sq_sub_one_of_odd`: for odd `c`, `24 ∣ c (c² - 1)`.
+* `Int.twentyFour_dvd_sq_sub_one_of_isCoprime`: for `c` prime to `6`, `24 ∣ c² - 1`.
 * `Int.lt_or_gt_of_odd`: an odd integer is negative or positive.
 -/
 
@@ -34,6 +39,18 @@ theorem twentyFour_dvd_mul_sq_sub_one_of_odd {c : ℤ} (hc : Odd c) : 24 ∣ c *
   generalize (u : ZMod 24) = U
   revert U
   decide
+
+/-- For `c` prime to `6`, `24 ∣ c² - 1`. -/
+theorem twentyFour_dvd_sq_sub_one_of_isCoprime {c : ℤ} (hc : IsCoprime c 6) :
+    24 ∣ c ^ 2 - 1 := by
+  have h₂ : ¬ 2 ∣ c := fun h ↦ by
+    simpa [Int.isUnit_iff] using hc.isUnit_of_dvd' h (by norm_num)
+  have h₃ : ¬ 3 ∣ c := fun h ↦ by
+    simpa [Int.isUnit_iff] using hc.isUnit_of_dvd' h (by norm_num)
+  rw [Int.dvd_iff_emod_eq_zero, Int.sub_emod, sq, Int.mul_emod]
+  have h₀ : 0 ≤ c % 24 := Int.emod_nonneg c (by norm_num)
+  have h₂₄ : c % 24 < 24 := Int.emod_lt_of_pos c (by norm_num)
+  interval_cases h : c % 24 <;> omega
 
 /-- An odd integer is negative or positive. -/
 theorem lt_or_gt_of_odd {d : ℤ} (hd : Odd d) : d < 0 ∨ 0 < d :=

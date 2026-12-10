@@ -86,6 +86,24 @@ theorem tripleRootCoeff_eq_zero_of_ne_sum (P : RootPairing ι ℤ X Y) (N : ι �
         ite_eq_right (fun h ↦ hl (by rw [h, hm, add_assoc]))]
     · exact P.tripleRootCoeff_of_notMem_of_add_ne_zero _ hmem hjk0
 
+/-- `P.tripleRootCoeff N i j k l` depends on `N` only through the two entries that occur in the
+double bracket. -/
+theorem tripleRootCoeff_congr (P : RootPairing ι ℤ X Y) {N N' : ι → ι → ℤ} {i j k l : ι}
+    (h : ∀ m, P.root m = P.root j + P.root k → P.root l = P.root i + P.root m →
+      N j k = N' j k ∧ N i m = N' i m) :
+    P.tripleRootCoeff N i j k l = P.tripleRootCoeff N' i j k l := by
+  classical
+  by_cases hjk0 : P.root j + P.root k = 0
+  · rw [P.tripleRootCoeff_of_add_eq_zero _ hjk0, P.tripleRootCoeff_of_add_eq_zero _ hjk0]
+  · by_cases hmem : P.root j + P.root k ∈ range P.root
+    · obtain ⟨m, hm⟩ := hmem
+      rw [P.tripleRootCoeff_of_root_eq_add _ hm, P.tripleRootCoeff_of_root_eq_add _ hm]
+      split_ifs with hl
+      · rw [(h m hm hl).1, (h m hm hl).2]
+      · rfl
+    · rw [P.tripleRootCoeff_of_notMem_of_add_ne_zero _ hmem hjk0,
+        P.tripleRootCoeff_of_notMem_of_add_ne_zero _ hmem hjk0]
+
 variable [Finite ι]
 
 /-- **Chevalley integer structure constants** on a finite integral root pairing `P`: an extensional

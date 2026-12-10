@@ -77,6 +77,8 @@ nor `∂ ∘ ∂ = 0` is formalized here. The results about homology carry `∂ 
 * `TauCeti.HeegaardRegionSystem.mapRange_aeval_X_zero_knotDifferential` and
   `TauCeti.HeegaardRegionSystem.knotMinusDifferential_comp_self_eq_zero`: `CFK⁻` is the
   specialization `V = 0` of the full knot complex.
+* `TauCeti.HeegaardRegionSystem.aevalFullDifferential_withBasepoints_eq_knotMinusDifferential`:
+  `CFK⁻` is the full differential of the doubly pointed diagram at `U = X`, `V = 0`.
 * `TauCeti.HeegaardRegionSystem.mapRange_constantCoeff_knotMinusDifferential`: setting `U = 0`
   gives the hat knot Floer differential.
 * `TauCeti.HeegaardRegionSystem.sub_eq_of_coeff_knotMinusCoefficient_ne_zero` and
@@ -336,6 +338,17 @@ theorem knotMinusDifferential_single_apply (x y : H.Generator) (a : (ZMod 2)[X])
 theorem knotMinusDifferential_apply (c : H.Generator →₀ (ZMod 2)[X]) (y : H.Generator) :
     H.knotMinusDifferential χ w z c y = c.sum fun x a => a * H.knotMinusCoefficient χ w z x y :=
   Finsupp.linearCombination_equivFunOnFinite_symm_apply _ c y
+
+/-- **The minus knot differential is the full differential of the doubly pointed diagram at
+`U = X`, `V = 0`.** For the diagram pointed at `w` and `z` alone, specializing the variable of `w`
+to `X` and that of `z` to `0` in the full differential gives the minus knot differential. -/
+theorem aevalFullDifferential_withBasepoints_eq_knotMinusDifferential (w z : Basepoint) :
+    (H.withBasepoints ![H.basepoint w, H.basepoint z]).aevalFullDifferential χ
+        ![(X : (ZMod 2)[X]), 0] =
+      H.knotMinusDifferential χ w z :=
+  Finsupp.lhom_ext fun x a => Finsupp.ext fun y => by
+    rw [aevalFullDifferential_single_apply, knotMinusDifferential_single_apply,
+      fullCoefficient_withBasepoints_eq_knotCoefficient, knotMinusCoefficient_def]
 
 /-- The minus knot differential vanishes exactly when all of its coefficients vanish. -/
 theorem knotMinusDifferential_eq_zero_iff :

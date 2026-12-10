@@ -39,8 +39,14 @@ localization: if `Tor_{i+1}^A(B, B) = 0` for `i < d`, then every `B`-module `M` 
 (`ModuleCat.hasProjectiveDimensionLE_of_restrictScalars`,
 `ModuleCat.projectiveDimension_le_restrictScalars`).
 
+Dimension shifting along projective presentations in the first variable also shows that
+`Torᵢ^R(M, N) = 0` for `i > d` whenever `M` has projective dimension at most `d`
+(`ModuleCat.isZero_Tor_of_hasProjectiveDimensionLE`).
+
 ## Main results
 
+* `ModuleCat.isZero_Tor_of_hasProjectiveDimensionLE`: `Torᵢ^R(M, N)` vanishes for `i` above the
+  projective dimension of `M`.
 * `ModuleCat.hasProjectiveDimensionLE_tensorProduct_of_isZero_Tor`,
   `ModuleCat.hasProjectiveDimensionLT_tensorProduct_of_isZero_Tor`,
   `ModuleCat.projectiveDimension_tensorProduct_le_of_isZero_Tor`: `Tor`-acyclic base change does
@@ -66,6 +72,34 @@ open CategoryTheory Limits
 open scoped TensorProduct
 
 namespace ModuleCat
+
+section Tor
+
+variable {R : Type u} [CommRing R]
+
+/-- **`Tor` vanishes above the projective dimension.** If `M` has projective dimension at most
+`d`, then `Torᵢ^R(M, N) = 0` for every `i > d` and every module `N`. -/
+theorem isZero_Tor_of_hasProjectiveDimensionLE (M : Type u) [AddCommGroup M] [Module R M]
+    (N : ModuleCat.{u} R) {d i : ℕ} (h : HasProjectiveDimensionLE (of R M) d) (hi : d < i) :
+    IsZero (((Tor (ModuleCat.{u} R) i).obj (of R M)).obj N) := by
+  obtain ⟨j, rfl⟩ : ∃ j, i = j + 1 := ⟨i - 1, by omega⟩
+  induction d generalizing M j with
+  | zero =>
+    rw [← projective_iff_hasProjectiveDimensionLE_zero, ← IsProjective.iff_projective] at h
+    have : Module.Flat R M := Module.Flat.of_projective
+    exact isZero_Tor_succ_of_flat (of R M) N j
+  | succ d ih =>
+    -- Shift along the canonical projective presentation `0 → ker f → P → M → 0`.
+    obtain ⟨j, rfl⟩ : ∃ k, j = k + 1 := ⟨j - 1, by omega⟩
+    let P := Projective.over (of R M)
+    let f := (Projective.π (of R M)).hom
+    have hf : Function.Surjective f := (ModuleCat.epi_iff_surjective _).mp inferInstance
+    rw [f.hasProjectiveDimensionLE_succ_iff_ker hf] at h
+    have : Module.Flat R P := Module.Flat.of_projective
+    exact (f.shortExact_shortComplexKer hf).isZero_Tor_succ_X₃ N
+      (isZero_Tor_succ_of_flat _ N (j + 1)) (ih _ h j (by omega))
+
+end Tor
 
 section TensorProduct
 

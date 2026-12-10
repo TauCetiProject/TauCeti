@@ -46,6 +46,8 @@ everywhere. At such a point split `ν_s` into its parts on the closed ball `B(x,
   almost everywhere.
 * `TauCeti.ae_tendsto_nontangentialFilter_upperHalfPlanePoissonIntegral`: **Fatou's theorem for
   measures**: `P[ν] → dν / dx` nontangentially almost everywhere, through cones of every aperture.
+* `TauCeti.ae_tendsto_nontangentialFilter_of_eq_mul_im_add_upperHalfPlanePoissonIntegral`: the
+  same for every `u = β Im + P[ν]` on the upper half-plane, since `β Im z → 0` nontangentially.
 
 ## References
 
@@ -243,5 +245,20 @@ theorem ae_tendsto_nontangentialFilter_upperHalfPlanePoissonIntegral
   simp only [upperHalfPlanePoissonIntegral_def]
   rw [integral_add_measure (hνs.integrable_upperHalfPlanePoissonKernel z)
     (hac.integrable_upperHalfPlanePoissonKernel z)]
+
+/-- **Fatou's theorem for `β Im + P[ν]`.** If `u = β Im + P[ν]` on the upper half-plane for a
+Poisson-finite measure `ν`, then at almost every `x`, `u(z) → dν / dx (x)` as `z → x`
+nontangentially, through the cones of every aperture. -/
+theorem ae_tendsto_nontangentialFilter_of_eq_mul_im_add_upperHalfPlanePoissonIntegral
+    {u : ℂ → ℝ} {ν : Measure ℝ} (hν : IsPoissonFinite ν) {β : ℝ}
+    (h : ∀ z ∈ UpperHalfPlane.upperHalfPlaneSet,
+      u z = β * z.im + upperHalfPlanePoissonIntegral ν z) :
+    ∀ᵐ x, ∀ α : ℝ, Tendsto u (nontangentialFilter α x) (𝓝 (ν.rnDeriv volume x).toReal) := by
+  filter_upwards [ae_tendsto_nontangentialFilter_upperHalfPlanePoissonIntegral hν] with x hx α
+  have hlim := ((tendsto_im_nontangentialFilter α x).const_mul β).add (hx α)
+  rw [mul_zero, zero_add] at hlim
+  refine hlim.congr' ?_
+  filter_upwards [eventually_im_pos_nontangentialFilter α x] with z hz
+  exact (h z hz).symm
 
 end TauCeti

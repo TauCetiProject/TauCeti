@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.QuasiIso
 public import Mathlib.Algebra.Module.Torsion.Basic
-public import TauCeti.Algebra.Homology.CochainComplex.NormalizedDecalage
+public import TauCeti.Algebra.Homology.CochainComplex.NormalizedDecalage.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.Algebra.Regular.NatCast
 
@@ -57,6 +57,8 @@ of abelian groups of `C` (`CochainComplex.forget₂PrincipalDecalageIso`).
 * `CochainComplex.homologyToPrincipalDecalage_surjective`,
   `CochainComplex.ker_homologyToPrincipalDecalage`: `Hⁿ(C) ⟶ Hⁿ(E_f(C))` is surjective with
   kernel `Hⁿ(C)[f]`.
+* `CochainComplex.exactAt_principalDecalage_iff`: `E_f(C)` is exact in degree `n` exactly when
+  `f` annihilates `Hⁿ(C)`.
 * `CochainComplex.homologyMap_comp_homologyToPrincipalDecalage`: its naturality.
 * `CochainComplex.quasiIso_principalDecalageMap`: `E_f` preserves quasi-isomorphisms.
 
@@ -478,6 +480,17 @@ lemma homologyPrincipalDecalageEquiv_mk {n : ℤ} (x : C.homology n) :
     C.homologyPrincipalDecalageEquiv f hC n (Submodule.Quotient.mk x) =
       C.homologyToPrincipalDecalage f hC n x := by
   simp [homologyPrincipalDecalageEquiv, LinearMap.quotKerEquivOfSurjective]
+
+/-- The principal décalage `E_f(C)` is exact in degree `n` exactly when `f` annihilates `Hⁿ(C)`. -/
+lemma exactAt_principalDecalage_iff {n : ℤ} :
+    (C.principalDecalage f hC).ExactAt n ↔ ∀ x : C.homology n, f • x = 0 := by
+  rw [HomologicalComplex.exactAt_iff_isZero_homology, ModuleCat.isZero_iff_subsingleton]
+  refine ⟨fun _ x ↦ (homologyToPrincipalDecalage_apply_eq_zero_iff hC x).1
+    (Subsingleton.elim _ _), fun h ↦ ⟨fun a b ↦ ?_⟩⟩
+  obtain ⟨a, rfl⟩ := C.homologyToPrincipalDecalage_surjective hC n a
+  obtain ⟨b, rfl⟩ := C.homologyToPrincipalDecalage_surjective hC n b
+  rw [(homologyToPrincipalDecalage_apply_eq_zero_iff hC a).2 (h a),
+    (homologyToPrincipalDecalage_apply_eq_zero_iff hC b).2 (h b)]
 
 section Naturality
 

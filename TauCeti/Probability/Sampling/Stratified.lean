@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.ConditionalProbability
 public import Mathlib.Probability.HasLaw
+import TauCeti.Algebra.BigOperators.Field
 
 /-!
 # Stratified sampling
@@ -158,6 +159,33 @@ theorem variance_stratifiedEstimator_le_of_proportional [IsFiniteMeasure Q]
   exact div_nonneg (Finset.sum_nonneg fun _ _ ↦ mul_nonneg measureReal_nonneg (sq_nonneg _))
     (Nat.cast_nonneg N)
 
+/-- The excess over Neyman's bound is the sum of squared deviations from the common
+weight per draw, with each squared deviation divided by its stratum's draw count.
+Unsampled strata are allowed when their weighted standard deviation is zero. -/
+theorem variance_stratifiedEstimator_sub_neyman
+    (hn : ∀ h, n h = 0 → Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h}))) = 0)
+    (hf : MemLp f 2 Q) (hX : ∀ i, HasLaw (X i) (cond Q (s ⁻¹' {i.1})) P)
+    (hind : Pairwise ((· ⟂ᵢ[P] ·) on X)) :
+    let a := fun h ↦ Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h})))
+    let N := ∑ h, (n h : ℝ)
+    let A := ∑ h, a h
+    variance (stratifiedEstimator Q s n X f) P - A ^ 2 / N =
+      ∑ h, (a h - (A / N) * n h) ^ 2 / n h := by
+  intro a N A
+  classical
+  let I := Finset.univ.filter fun h ↦ n h ≠ 0
+  have extend (g : ι → ℝ) (hg : ∀ h, n h = 0 → g h = 0) : ∑ h ∈ I, g h = ∑ h, g h := by
+    apply Finset.sum_subset (Finset.filter_subset _ _)
+    intro h _ hnot
+    exact hg h (by simpa [I] using hnot)
+  have excess := Finset.sum_sq_div_sub_sq_sum_div I (a := a) (b := fun h ↦ (n h : ℝ))
+    (fun h hh ↦ Nat.cast_ne_zero.mpr (Finset.mem_filter.mp hh).2)
+  rw [extend a hn, extend (fun h ↦ (n h : ℝ)) (by simp_all),
+    extend (fun h ↦ a h ^ 2 / n h) (by simp_all),
+    extend (fun h ↦ (a h - (A / N) * n h) ^ 2 / n h) (by simp_all)] at excess
+  rw [variance_stratifiedEstimator hf hX hind]
+  simpa only [a, mul_pow, Real.sq_sqrt (variance_nonneg _ _)] using excess
+
 /-- Neyman's lower bound for the variance at a given total sample size. -/
 theorem sq_sum_div_le_variance_stratifiedEstimator
     (hn : ∀ h, n h = 0 → Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h}))) = 0)
@@ -166,19 +194,9 @@ theorem sq_sum_div_le_variance_stratifiedEstimator
     (hind : Pairwise ((· ⟂ᵢ[P] ·) on X)) :
     (∑ h, Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h})))) ^ 2 / (∑ h, (n h : ℝ)) ≤
       variance (stratifiedEstimator Q s n X f) P := by
-  rw [variance_stratifiedEstimator hf hX hind]
-  classical
-  let a := fun h ↦ Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h})))
-  let I := Finset.univ.filter fun h ↦ n h ≠ 0
-  have extend (g : ι → ℝ) (hg : ∀ h, n h = 0 → g h = 0) : ∑ h ∈ I, g h = ∑ h, g h := by
-    apply Finset.sum_subset (Finset.filter_subset _ _)
-    intro h _ hnot
-    exact hg h (by simpa [I] using hnot)
-  have bound := Finset.sq_sum_div_le_sum_sq_div I a (g := fun h ↦ (n h : ℝ))
-    (fun h hh ↦ Nat.cast_pos.mpr (Nat.pos_of_ne_zero (Finset.mem_filter.mp hh).2))
-  rw [extend a hn, extend (fun h ↦ (n h : ℝ)) (by simp_all),
-    extend (fun h ↦ a h ^ 2 / n h) (by simp_all)] at bound
-  simpa only [a, mul_pow, Real.sq_sqrt (variance_nonneg _ _)] using bound
+  apply sub_nonneg.mp
+  rw [variance_stratifiedEstimator_sub_neyman hn hf hX hind]
+  exact Finset.sum_nonneg fun h _ ↦ div_nonneg (sq_nonneg _) (Nat.cast_nonneg (n h))
 
 /-- Neyman allocation attains the lower bound. The common ratio is expressed without division
 so an unsampled stratum may have zero weighted standard deviation. -/
@@ -200,5 +218,29 @@ theorem variance_stratifiedEstimator_of_neyman_allocation (hf : MemLp f 2 Q)
   by_cases hz : (∑ h, (n h : ℝ)) = 0
   · simp [hz]
   · field_simp
+
+/-- Equality in Neyman's bound is equivalent to a common weighted standard deviation per draw.
+This formulation includes zero draws and an identically zero allocation. -/
+theorem variance_stratifiedEstimator_eq_neyman_iff
+    (hn : ∀ h, n h = 0 → Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h}))) = 0)
+    (hf : MemLp f 2 Q) (hX : ∀ i, HasLaw (X i) (cond Q (s ⁻¹' {i.1})) P)
+    (hind : Pairwise ((· ⟂ᵢ[P] ·) on X)) :
+    let a := fun h ↦ Q.real (s ⁻¹' {h}) * √(variance f (cond Q (s ⁻¹' {h})))
+    variance (stratifiedEstimator Q s n X f) P = (∑ h, a h) ^ 2 / (∑ h, (n h : ℝ)) ↔
+      ∃ r : ℝ, ∀ h, a h = r * n h := by
+  intro a
+  refine ⟨fun heq ↦ ?_, fun ⟨r, hr⟩ ↦
+    variance_stratifiedEstimator_of_neyman_allocation hf hX hind hr⟩
+  let r := (∑ h, a h) / (∑ h, (n h : ℝ))
+  have hsum : ∑ h, (a h - r * n h) ^ 2 / n h = 0 :=
+    (variance_stratifiedEstimator_sub_neyman hn hf hX hind).symm.trans (sub_eq_zero.mpr heq)
+  have terms := (Finset.sum_eq_zero_iff_of_nonneg fun h _ ↦
+    div_nonneg (sq_nonneg (a h - r * n h)) (Nat.cast_nonneg (n h))).mp hsum
+  refine ⟨r, fun h ↦ ?_⟩
+  by_cases hz : n h = 0
+  · simp [hz, show a h = 0 from hn h hz]
+  · have hc : (n h : ℝ) ≠ 0 := by exact_mod_cast hz
+    have hsq := (div_eq_zero_iff.mp (terms h (Finset.mem_univ h))).resolve_right hc
+    exact sub_eq_zero.mp (sq_eq_zero_iff.mp hsq)
 
 end ProbabilityTheory

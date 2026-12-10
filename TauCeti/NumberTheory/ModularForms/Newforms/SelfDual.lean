@@ -7,6 +7,9 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Newforms.Fricke
 public import TauCeti.NumberTheory.ModularForms.Newforms.Twist
+public import TauCeti.NumberTheory.ModularForms.SelfDual
+import TauCeti.NumberTheory.ModularForms.Newforms.PeterssonAdjoint
+import TauCeti.NumberTheory.ModularForms.Newforms.StrongMultiplicityOne.Basic
 
 /-!
 # Self-dual newforms
@@ -27,7 +30,8 @@ weight and for every real nebentypus.
 Every newform equals its dual up to a primitive twist: `f_ρ` is the primitive twist of `f` by
 `χ⁻¹` (`HeckeRing.GL2.Newform.coe_primitiveTwist_dirichletLift_inv`). So a self-dual newform is
 its own twist by its real nebentypus `χ`, and its coefficient `a_p` vanishes at every prime
-`p ∤ N` with `χ(p) ≠ 1`.
+`p ∤ N` with `χ(p) ≠ 1`. Conversely, if `χ⁻¹ = χ`, it suffices to check this vanishing outside
+any chosen finite set of primes to conclude that the newform is self-dual.
 
 ## Main definitions
 
@@ -49,6 +53,13 @@ its own twist by its real nebentypus `χ`, and its coefficient `a_p` vanishes at
   own primitive twist by its nebentypus.
 * `HeckeRing.GL2.Newform.IsSelfDual.qExpansion_coeff_eq_zero_of_dirichletLift_ne_one`: a self-dual
   newform has `a_p = 0` at every prime `p ∤ N` with `χ(p) ≠ 1`.
+
+## Provenance
+
+David Roe introduced the newform self-duality predicate and its Fourier criteria in
+[Tau Ceti #13227](https://github.com/TauCetiProject/TauCeti/pull/13227).
+Ramin Takloo-Bighash and Xiangmiao Yin identified this predicate with self-duality of the
+underlying modular form, using their criterion from [AINTLIB #5216](https://github.com/CBirkbeck/AINTLIB/pull/5216).
 
 ## References
 
@@ -75,22 +86,31 @@ def IsSelfDual (f : Newform N k) : Prop :=
 theorem isSelfDual_iff_conj_eq (f : Newform N k) : f.IsSelfDual ↔ f.conj = f :=
   Iff.rfl
 
-/-- A newform is self-dual exactly when each of its Fourier coefficients is fixed by complex
-conjugation. -/
+/-- Self-duality of a newform can be checked on its underlying cusp form. -/
+theorem isSelfDual_iff_toCuspForm (f : Newform N k) :
+    f.IsSelfDual ↔ ModularFormClass.IsSelfDual f.toCuspForm := by
+  rw [isSelfDual_iff_conj_eq,
+    ModularFormClass.isSelfDual_iff_conj_eq (Gamma1_map_le_conjAct_inv_J N),
+    ← CuspForm.coe_conj_toModularForm, ← toCuspForm_conj]
+  constructor
+  · intro h
+    rw [h]
+  · intro h
+    have he := congrArg (fun g : ModularForm ((Gamma1 N).map (mapGL ℝ)) k ↦ ⇑g) h
+    exact Newform.ext (DFunLike.coe_injective he)
+
+/-- **A newform is self-dual if and only if all its Fourier coefficients are real.** -/
+theorem isSelfDual_iff_forall_im_coeff_eq_zero (f : Newform N k) :
+    f.IsSelfDual ↔ ∀ n : ℕ, ((qExpansion 1 f.toCuspForm).coeff n).im = 0 :=
+  (isSelfDual_iff_toCuspForm f).trans
+    (ModularFormClass.isSelfDual_iff_forall_im_coeff_eq_zero _ one_pos
+      (one_mem_strictPeriods_Gamma1_map N))
+
+/-- A newform is self-dual exactly when each Fourier coefficient is fixed by conjugation. -/
 theorem isSelfDual_iff_forall_conj_coeff_eq (f : Newform N k) :
     f.IsSelfDual ↔ ∀ n : ℕ, starRingEnd ℂ ((qExpansion 1 f.toCuspForm).coeff n) =
       (qExpansion 1 f.toCuspForm).coeff n := by
-  refine ⟨fun h n ↦ ?_, fun h ↦ Newform.ext <| CuspForm.qExpansion_injective one_pos
-    (one_mem_strictPeriods_Gamma1_map N) ?_⟩
-  · have hn := congrArg (fun g : Newform N k ↦ (qExpansion 1 g.toCuspForm).coeff n) h
-    simpa only [qExpansion_coeff_conj] using hn
-  · ext n
-    simp only [qExpansion_coeff_conj, h]
-
-/-- **A newform is self-dual if and only if all of its Fourier coefficients are real.** -/
-theorem isSelfDual_iff_forall_im_coeff_eq_zero (f : Newform N k) :
-    f.IsSelfDual ↔ ∀ n : ℕ, ((qExpansion 1 f.toCuspForm).coeff n).im = 0 := by
-  simp only [isSelfDual_iff_forall_conj_coeff_eq, Complex.conj_eq_iff_im]
+  simpa only [Complex.conj_eq_iff_im] using isSelfDual_iff_forall_im_coeff_eq_zero f
 
 /-- **A newform of trivial nebentypus is self-dual.** -/
 theorem isSelfDual_of_χ_eq_one (f : Newform N k) (hχ : f.χ = 1) : f.IsSelfDual :=
@@ -156,6 +176,30 @@ theorem qExpansion_coeff_eq_zero_of_dirichletLift_ne_one (hf : f.IsSelfDual) {p 
 
 end IsSelfDual
 
+/-- A newform is self-dual if and only if its nebentypus equals its inverse and its Fourier
+coefficient vanishes at each good prime outside `S` where the nebentypus differs from one. -/
+theorem isSelfDual_iff_inv_χ_eq_and_forall_notMem_prime_coeff_eq_zero_of_χ_apply_ne_one
+    (f : Newform N k) (S : Finset ℕ) :
+    f.IsSelfDual ↔ f.χ⁻¹ = f.χ ∧
+      ∀ (p : ℕ) (_ : p.Prime) (hpN : p.Coprime N), p ∉ S →
+        (f.χ (ZMod.unitOfCoprime p hpN) : ℂ) ≠ 1 →
+          (qExpansion 1 f.toCuspForm).coeff p = 0 := by
+  constructor
+  · intro hf
+    refine ⟨hf.inv_χ, fun p hp hpN _ hχ ↦ ?_⟩
+    apply hf.qExpansion_coeff_eq_zero_of_dirichletLift_ne_one hp hpN
+    rwa [dirichletLift_def, ← ZMod.coe_unitOfCoprime p hpN, MulChar.ofUnitHom_coe]
+  · rintro ⟨hχ, hvan⟩
+    rw [isSelfDual_iff_conj_eq]
+    apply eq_of_forall_notMem_prime_eigenvalue_eq (S := S) (by rwa [χ_conj])
+    intro p hp hpN hpS
+    refine (f.eigenvalue_conj ⟨p, hp.pos⟩ hpN).trans ?_
+    by_cases hpχ : (f.χ (ZMod.unitOfCoprime p hpN) : ℂ) = 1
+    · have h := f.toEigenformAwayFromLevel.eigenvalue_eq_mul_conj hp hpN
+      simpa only [hpχ, one_mul] using h.symm
+    · rw [← f.qExpansion_coeff_eq_eigenvalue ⟨p, hp.pos⟩ hpN, PNat.mk_coe,
+        hvan p hp hpN hpS hpχ, map_zero]
+
 /-- **A newform is an eigenvector of the Fricke involution exactly when it is self-dual.** Since
 `𝒲_N f = λ_N(f) • f_ρ`, an equation `𝒲_N f = c • f` makes `f_ρ` a multiple of `f`; comparing
 the normalized first Fourier coefficients gives `c = λ_N(f)` and `f_ρ = f`. -/
@@ -168,9 +212,7 @@ theorem isSelfDual_iff_exists_normalizedFrickeOperatorCusp_eq_smul (f : Newform 
   simp only [FunLike.coe_smul, ModularForm.qExpansion_smul one_pos
     (one_mem_strictPeriods_Gamma1_map N), PowerSeries.coeff_smul, qExpansion_coeff_one,
     smul_eq_mul, mul_one] at h1
-  have hne : f.frickePseudoEigenvalue ≠ 0 :=
-    norm_ne_zero_iff.mp (f.norm_frickePseudoEigenvalue ▸ one_ne_zero)
   rw [← h1] at h
-  exact Newform.ext (smul_right_injective _ hne h)
+  exact Newform.ext (smul_right_injective _ f.frickePseudoEigenvalue_ne_zero h)
 
 end HeckeRing.GL2.Newform
