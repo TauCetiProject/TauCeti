@@ -148,6 +148,11 @@ theorem stoppedValue_preimage_eq (t : Set β) :
   | top => simp
   | coe i => simp
 
+omit [Nonempty ι] in
+/-- A random time that never takes the value `⊤` is covered by its finite level sets. -/
+theorem iUnion_setOf_eq_coe_eq_univ (hτ : ∀ ω, τ ω ≠ ⊤) : ⋃ i : ι, {ω | τ ω = i} = Set.univ :=
+  Set.iUnion_eq_univ_iff.2 fun ω ↦ (WithTop.ne_top_iff_exists.1 (hτ ω)).imp fun _ ↦ Eq.symm
+
 /-- The level-set partition used to glue stopped values. -/
 private noncomputable def stoppedValuePartition (τ : Ω → WithTop ι) :
     IndexedPartition (fun v : Set.range τ => {ω | τ ω = v.val}) where
