@@ -32,8 +32,9 @@ is a power of a prime `p`, and `2` otherwise.
 
 * `TauCeti.CycloCompletion.isUnit_iff_isUnit_evalRoot_of_bijective`: if the Taylor expansion at
   `ζ` is bijective, an element is a unit exactly when its value at `ζ` is.
-* `TauCeti.CycloCompletion.taylorAt_not_surjective`: the Taylor expansions of the full cyclotomic
-  completion over a domain over which the positive orders are connected are not surjective.
+* `TauCeti.CycloCompletion.taylorAt_pos_not_surjective`: the Taylor expansions of the full
+  cyclotomic completion over a domain over which the positive orders are connected are not
+  surjective.
 
 ## References
 
@@ -64,7 +65,7 @@ a domain over which the positive orders are connected, for instance `ℤ`. At ev
 `Φ_n`, `n > 0`, in an `R`-algebra `B` containing `R`, the Taylor expansion of the full cyclotomic
 completion `R[q]^S`, `S` the set of all positive orders, is not surjective. It is injective by
 `TauCeti.CycloCompletion.taylorAt_pos_injective`. -/
-theorem taylorAt_not_surjective [IsDomain R] (hS : IsCycloAdjConnected R {m | 0 < m})
+theorem taylorAt_pos_not_surjective [IsDomain R] (hS : IsCycloAdjConnected R {m | 0 < m})
     [FaithfulSMul R B] (hn : 0 < n) {ζ : B} (hζ : aeval ζ (cyclotomic n R) = 0) :
     ¬Function.Surjective (taylorAt (S := {m | 0 < m}) hn ζ hζ) := by
   have hsep := isCycloAdjConnected_pos_iff.1 hS

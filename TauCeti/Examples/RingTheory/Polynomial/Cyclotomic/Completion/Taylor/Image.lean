@@ -37,21 +37,21 @@ example {K : Type*} [Field K] [CharZero K] {n : ℕ} (hn : 0 < n) {ζ : K}
       (Subtype.val_injective (by
         rw [aeval_subalgebra_coe, aeval_def, eval₂_eq_eval_map, map_cyclotomic]
         exact hζ.isRoot_cyclotomic hn))) :=
-  taylorAt_not_surjective isCycloAdjConnected_int_pos hn _
+  taylorAt_pos_not_surjective isCycloAdjConnected_int_pos hn _
 
 /-- The Taylor expansion of the Habiro ring at `1` into `ℤ⟦X⟧` is injective but not surjective. -/
 example :
     Function.Injective (taylorAt (R := ℤ) (S := {m | 0 < m}) Nat.one_pos (1 : ℤ) (by simp)) ∧
       ¬Function.Surjective (taylorAt (R := ℤ) (S := {m | 0 < m}) Nat.one_pos (1 : ℤ) (by simp)) :=
   ⟨taylorAt_pos_injective isCycloAdjConnected_int_pos _ _,
-    taylorAt_not_surjective isCycloAdjConnected_int_pos _ _⟩
+    taylorAt_pos_not_surjective isCycloAdjConnected_int_pos _ _⟩
 
 /-- The Taylor expansion of the Habiro ring at `-1` into `ℤ⟦X⟧` is injective but not surjective. -/
 example :
     Function.Injective (taylorAt (R := ℤ) (S := {m | 0 < m}) Nat.two_pos (-1 : ℤ) (by simp)) ∧
       ¬Function.Surjective (taylorAt (R := ℤ) (S := {m | 0 < m}) Nat.two_pos (-1 : ℤ) (by simp)) :=
   ⟨taylorAt_pos_injective isCycloAdjConnected_int_pos _ _,
-    taylorAt_not_surjective isCycloAdjConnected_int_pos _ _⟩
+    taylorAt_pos_not_surjective isCycloAdjConnected_int_pos _ _⟩
 
 /-- At `1`, the series `∑ X ^ k`, the inverse of the expansion `1 - X` of `2 - q`, is not the
 Taylor expansion of an element of the Habiro ring. -/
@@ -75,7 +75,7 @@ example : PowerSeries.mk 1 ∉
 connected, the Taylor expansions of the full completion at roots in `ℤ[i]` are not surjective. -/
 example {n : ℕ} (hn : 0 < n) {ζ : GaussianInt} (hζ : aeval ζ (cyclotomic n GaussianInt) = 0) :
     ¬Function.Surjective (taylorAt (S := {m | 0 < m}) hn ζ hζ) :=
-  taylorAt_not_surjective (isCycloAdjConnected_pos_iff.2 fun p hp ↦
+  taylorAt_pos_not_surjective (isCycloAdjConnected_pos_iff.2 fun p hp ↦
     isHausdorff_span_singleton_iff_not_isUnit.2 fun hu ↦ by
       have h := Zsqrtd.norm_eq_one_iff.2 hu
       rw [Zsqrtd.norm_natCast, Int.natAbs_mul, Int.natAbs_natCast] at h
