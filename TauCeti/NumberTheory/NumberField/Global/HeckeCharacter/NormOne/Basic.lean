@@ -19,7 +19,7 @@ the idele class group along `ideleDivConj`.
 `HeckeCharacter.conductorExponent_ofNormOne_eq_zero` gives unramifiedness away from the
 tame support and its conjugate, using the imported lemma `integralUnitsReduction_star_eq_one_iff`.
 By `ContinuousMonoidHom.finiteComponent_ofNormOne_conjPlace_eq_inv`, the components at conjugate
-places are inverse to each other, and by `HeckeCharacter.ofNormOne_inv` pulling back commutes
+places are inverse to each other, and by `ContinuousMonoidHom.ofNormOne_inv` pulling back commutes
 with inversion.
 
 This is the character calculation used in
@@ -57,7 +57,8 @@ def ofNormOne (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ)
 
 /-- The pullback of the inverse of a norm-one character is the inverse of its pullback. -/
 @[simp]
-theorem ofNormOne_inv (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) (hχ) :
+theorem _root_.ContinuousMonoidHom.ofNormOne_inv
+    (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) (hχ) :
     ofNormOne χ⁻¹ (fun x hx ↦ by rw [ContinuousMonoidHom.inv_apply, hχ x hx, inv_one]) =
       (ofNormOne χ hχ)⁻¹ := by
   ext x
@@ -83,7 +84,7 @@ theorem _root_.ContinuousMonoidHom.finiteComponent_ofNormOne_conjPlace_eq_inv
       (Units.map (v.adicCompletionCongr v.conjPlace (complexConj E).toRingEquiv
         v.valuation_conjPlace).toMonoidHom u) = ((ofNormOne χ hχ).finiteComponent v u)⁻¹ := by
   rw [finiteComponent_ofNormOne_apply, finiteComponent_ofNormOne_apply,
-    ← v.complexConj_smul_ofAdicCompletion, ideleDivConj_complexConj_smul, map_inv]
+    ← v.complexConj_smul_ofAdicCompletion, IdeleGroup.ideleDivConj_complexConj_smul, map_inv]
 
 /-- Suppose the restriction of a norm-one character to integral finite ideles is trivial
 whenever its reductions at the places of `Q` are all trivial. Then its Hecke pullback is

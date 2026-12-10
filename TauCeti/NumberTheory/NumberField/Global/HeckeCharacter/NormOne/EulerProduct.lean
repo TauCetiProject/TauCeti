@@ -36,7 +36,7 @@ off `S`, then `ψ` is unramified on `D`
 
 The local input is `ContinuousMonoidHom.finiteComponent_ofNormOne_conjPlace_eq_inv`, which rests on
 `IsDedekindDomain.HeightOneSpectrum.complexConj_smul_ofAdicCompletion` (conjugation of a local
-idele) and `TauCeti.GlobalNumberFields.ideleDivConj_complexConj_smul`.
+idele) and `NumberField.IdeleGroup.ideleDivConj_complexConj_smul`.
 
 ## References
 
@@ -62,7 +62,7 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E]
 /-- **Inversion symmetry of norm-one Euler products.** Let `ψ` be the pullback of a norm-one
 character `χ`, `D` a set of finite places stable under conjugation at each of which `ψ` is
 unramified, and `π v` a uniformizer of `E_v` for `v ∈ D`. Then the Euler product over `D` of
-the pullback of `χ⁻¹`, which is `ψ⁻¹` (`HeckeCharacter.ofNormOne_inv`), evaluated at the `π v`,
+the pullback of `χ⁻¹`, which is `ψ⁻¹` (`ContinuousMonoidHom.ofNormOne_inv`), evaluated at the `π v`,
 equals that of `ψ`. -/
 theorem primeEulerProduct_finiteComponent_inv_ofNormOne
     (χ : normOneIdeles (maximalRealSubfield E) E →ₜ* ℂˣ) (hχ)
@@ -76,7 +76,7 @@ theorem primeEulerProduct_finiteComponent_inv_ofNormOne
         ℂˣ) : ℂ)) s =
     TauCeti.primeEulerProduct
       (D.indicator fun v ↦ (((ofNormOne χ hχ).finiteComponent v (π v) : ℂˣ) : ℂ)) s := by
-  rw [ofNormOne_inv χ hχ]
+  rw [χ.ofNormOne_inv hχ]
   set ψ := ofNormOne χ hχ
   have hinv : Function.Involutive (HeightOneSpectrum.conjPlace (E := E)) :=
     HeightOneSpectrum.conjPlace_conjPlace

@@ -71,7 +71,7 @@ theorem _root_.IsDedekindDomain.HeightOneSpectrum.complexConj_smul_ofAdicComplet
         (Units.map (v.adicCompletionCongr v.conjPlace (complexConj E).toRingEquiv
           v.valuation_conjPlace).toMonoidHom u) := by
   classical
-  rw [IdeleGroup.ofAdicCompletion_eq_ofFiniteIdele, IdeleGroup.ofAdicCompletion_eq_ofFiniteIdele,
+  rw [v.ofAdicCompletion_eq_ofFiniteIdele, v.conjPlace.ofAdicCompletion_eq_ofFiniteIdele,
     ← ofFiniteIdele_map_finiteAdeleGaloisAction]
   congr 1
   ext w

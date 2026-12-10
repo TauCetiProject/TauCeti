@@ -193,14 +193,14 @@ theorem coe_ideleDivConj_ofAdicCompletion (v : HeightOneSpectrum (𝓞 E))
       IdeleGroup.ofFiniteIdele (𝓞 E) E
         (FiniteAdeleRing.unitsOfAdicCompletion E v u /
           star (FiniteAdeleRing.unitsOfAdicCompletion E v u)) := by
-  rw [IdeleGroup.ofAdicCompletion_eq_ofFiniteIdele, coe_ideleDivConj_apply,
+  rw [HeightOneSpectrum.ofAdicCompletion_eq_ofFiniteIdele, coe_ideleDivConj_apply,
     ← ofFiniteIdele_map_finiteAdeleGaloisAction, units_map_finiteAdeleGaloisAction_complexConj,
     ← map_div]
 
 /-- Division by the conjugate turns conjugation of an idele into inversion:
 `conj x / conj (conj x) = (x / conj x)⁻¹`. -/
 @[simp]
-theorem ideleDivConj_complexConj_smul (x : IdeleGroup (𝓞 E) E) :
+theorem _root_.NumberField.IdeleGroup.ideleDivConj_complexConj_smul (x : IdeleGroup (𝓞 E) E) :
     ideleDivConj (complexConj E • x) = (ideleDivConj x)⁻¹ := by
   have hσ : complexConj E * complexConj E = 1 := by ext; simp
   apply Subtype.ext
