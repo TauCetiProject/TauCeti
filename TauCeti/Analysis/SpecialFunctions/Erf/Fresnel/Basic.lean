@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.HasPrimitives.Basic
 public import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Analysis.Complex.Sqrt
 
 /-!
 # The Fresnel integrals
@@ -204,13 +205,16 @@ theorem fresnelAuxF_zero : fresnelAuxF 0 = 1 / 2 := by simp [fresnelAuxF_def]
 @[simp]
 theorem fresnelAuxG_zero : fresnelAuxG 0 = 1 / 2 := by simp [fresnelAuxG_def]
 
+/-- The Fresnel phase changes sign under multiplication by `i`: `π (iz)²/2 = −πz²/2`. -/
+private theorem pi_mul_I_mul_sq_div_two (z : ℂ) : π * (I * z) ^ 2 / 2 = -(π * z ^ 2 / 2) := by
+  linear_combination π * z ^ 2 / 2 * I_sq
+
 /-- `C(iz) = i C(z)` (DLMF 7.4.6). -/
 @[simp]
 theorem fresnelC_I_mul (z : ℂ) : fresnelC (I * z) = I * fresnelC z := by
   have h (s : ℝ) : I * z * Complex.cos (π * ((s : ℂ) * (I * z)) ^ 2 / 2) =
       I * (z * Complex.cos (π * ((s : ℂ) * z) ^ 2 / 2)) := by
-    rw [mul_left_comm (s : ℂ) I z, mul_pow I, I_sq, neg_one_mul, mul_neg, neg_div,
-      Complex.cos_neg, mul_assoc]
+    rw [mul_left_comm (s : ℂ) I z, pi_mul_I_mul_sq_div_two, Complex.cos_neg, mul_assoc]
   rw [fresnelC_def, fresnelC_def, funext h, intervalIntegral.integral_const_mul]
 
 /-- `S(iz) = −i S(z)` (DLMF 7.4.6). -/
@@ -218,7 +222,7 @@ theorem fresnelC_I_mul (z : ℂ) : fresnelC (I * z) = I * fresnelC z := by
 theorem fresnelS_I_mul (z : ℂ) : fresnelS (I * z) = -I * fresnelS z := by
   have h (s : ℝ) : I * z * Complex.sin (π * ((s : ℂ) * (I * z)) ^ 2 / 2) =
       -I * (z * Complex.sin (π * ((s : ℂ) * z) ^ 2 / 2)) := by
-    rw [mul_left_comm (s : ℂ) I z, mul_pow I, I_sq, neg_one_mul, mul_neg, neg_div, Complex.sin_neg]
+    rw [mul_left_comm (s : ℂ) I z, pi_mul_I_mul_sq_div_two, Complex.sin_neg]
     ring
   rw [fresnelS_def, fresnelS_def, funext h, intervalIntegral.integral_const_mul]
 
@@ -250,8 +254,8 @@ theorem fresnelAuxF_I_mul (z : ℂ) :
     fresnelAuxF (I * z) =
       cexp (π * I / 4 - π * I * z ^ 2 / 2) / (Real.sqrt 2 : ℂ) - I * fresnelAuxF z := by
   have h := exp_quarter_sub_div_sqrt_two z
-  rw [fresnelAuxF_def, fresnelAuxF_def, fresnelC_I_mul, fresnelS_I_mul, mul_pow I,
-    I_sq, neg_one_mul, mul_neg, neg_div, Complex.cos_neg, Complex.sin_neg, h]
+  rw [fresnelAuxF_def, fresnelAuxF_def, fresnelC_I_mul, fresnelS_I_mul,
+    pi_mul_I_mul_sq_div_two, Complex.cos_neg, Complex.sin_neg, h]
   linear_combination Complex.sin (π * z ^ 2 / 2) / 2 * I_sq
 
 /-- `g(iz) = e^{−πi/4 − πiz²/2}/√2 + i g(z)` (DLMF 7.4.7). -/
@@ -260,8 +264,8 @@ theorem fresnelAuxG_I_mul (z : ℂ) :
     fresnelAuxG (I * z) =
       cexp (-(π * I / 4) - π * I * z ^ 2 / 2) / (Real.sqrt 2 : ℂ) + I * fresnelAuxG z := by
   have h := exp_neg_quarter_sub_div_sqrt_two z
-  rw [fresnelAuxG_def, fresnelAuxG_def, fresnelC_I_mul, fresnelS_I_mul, mul_pow I,
-    I_sq, neg_one_mul, mul_neg, neg_div, Complex.cos_neg, Complex.sin_neg, h]
+  rw [fresnelAuxG_def, fresnelAuxG_def, fresnelC_I_mul, fresnelS_I_mul,
+    pi_mul_I_mul_sq_div_two, Complex.cos_neg, Complex.sin_neg, h]
   linear_combination -Complex.sin (π * z ^ 2 / 2) / 2 * I_sq
 
 /-- `f(−z) = √2 cos(π/4 + πz²/2) − f(z)` (DLMF 7.4.8). -/
@@ -269,26 +273,20 @@ theorem fresnelAuxG_I_mul (z : ℂ) :
 theorem fresnelAuxF_neg (z : ℂ) :
     fresnelAuxF (-z) =
       (Real.sqrt 2 : ℂ) * Complex.cos (π / 4 + π * z ^ 2 / 2) - fresnelAuxF z := by
-  have hsq : (Real.sqrt 2 : ℂ) ^ 2 = 2 := by
-    rw [← ofReal_pow, Real.sq_sqrt zero_le_two, ofReal_ofNat]
   rw [fresnelAuxF_def, fresnelAuxF_def, fresnelC_neg, fresnelS_neg, neg_sq, Complex.cos_add,
-    ← ofReal_ofNat (n := 4), ← ofReal_div, ← ofReal_cos, ← ofReal_sin,
-    Real.cos_pi_div_four, Real.sin_pi_div_four, ofReal_div, ofReal_ofNat]
+    Complex.cos_pi_div_four, Complex.sin_pi_div_four]
   linear_combination
-    -(Complex.cos (π * z ^ 2 / 2) - Complex.sin (π * z ^ 2 / 2)) / 2 * hsq
+    -(Complex.cos (π * z ^ 2 / 2) - Complex.sin (π * z ^ 2 / 2)) / 2 * sq_ofReal_sqrt_two
 
 /-- `g(−z) = √2 sin(π/4 + πz²/2) − g(z)` (DLMF 7.4.8). -/
 @[simp]
 theorem fresnelAuxG_neg (z : ℂ) :
     fresnelAuxG (-z) =
       (Real.sqrt 2 : ℂ) * Complex.sin (π / 4 + π * z ^ 2 / 2) - fresnelAuxG z := by
-  have hsq : (Real.sqrt 2 : ℂ) ^ 2 = 2 := by
-    rw [← ofReal_pow, Real.sq_sqrt zero_le_two, ofReal_ofNat]
   rw [fresnelAuxG_def, fresnelAuxG_def, fresnelC_neg, fresnelS_neg, neg_sq, Complex.sin_add,
-    ← ofReal_ofNat (n := 4), ← ofReal_div, ← ofReal_cos, ← ofReal_sin,
-    Real.cos_pi_div_four, Real.sin_pi_div_four, ofReal_div, ofReal_ofNat]
+    Complex.cos_pi_div_four, Complex.sin_pi_div_four]
   linear_combination
-    -(Complex.cos (π * z ^ 2 / 2) + Complex.sin (π * z ^ 2 / 2)) / 2 * hsq
+    -(Complex.cos (π * z ^ 2 / 2) + Complex.sin (π * z ^ 2 / 2)) / 2 * sq_ofReal_sqrt_two
 
 /-- `f(conj z) = conj (f z)`. -/
 theorem fresnelAuxF_conj (z : ℂ) : fresnelAuxF (conj z) = conj (fresnelAuxF z) := by

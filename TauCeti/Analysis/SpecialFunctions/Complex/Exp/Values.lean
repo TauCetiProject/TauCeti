@@ -12,12 +12,14 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 The values of the complex exponential at `±π i / 6`, `±π i / 3` and `±2 π i / 3` in Cartesian
 form, through `√3`, and the fact that `ω = exp (2 π i / 3)` and `ω⁻¹` are cube roots of unity.
-The normalized values `exp (±π i / 4) / √2` are `(1 ± i)/2`.
+The normalized values `exp (±π i / 4) / √2` are `(1 ± i)/2`, and the complex cosine and sine
+at `π / 4` are `√2 / 2`.
 The squares and fourth powers of `exp (±π i / 4)` give the coefficients in rotations between
 Weber's equation and its oscillatory form.
 
 ## Main results
 
+* `Complex.cos_pi_div_four`, `Complex.sin_pi_div_four`: `cos (π / 4) = sin (π / 4) = √2 / 2`;
 * `Complex.exp_pi_mul_I_div_four_sq`, `Complex.exp_neg_pi_mul_I_div_four_sq`:
   `exp (±π i / 4) ^ 2 = ±i`;
 * `Complex.exp_pi_mul_I_div_four_pow_four`, `Complex.exp_neg_pi_mul_I_div_four_pow_four`:
@@ -45,6 +47,14 @@ public section
 open scoped Real ComplexConjugate
 
 namespace Complex
+
+/-- The complex cosine at `π / 4`: `cos (π / 4) = √2 / 2`. -/
+theorem cos_pi_div_four : Complex.cos (π / 4) = √2 / 2 := by
+  exact_mod_cast Real.cos_pi_div_four
+
+/-- The complex sine at `π / 4`: `sin (π / 4) = √2 / 2`. -/
+theorem sin_pi_div_four : Complex.sin (π / 4) = √2 / 2 := by
+  exact_mod_cast Real.sin_pi_div_four
 
 /-- The normalized positive quarter-phase in Cartesian form: `e^{πi/4}/√2 = (1 + i)/2`. -/
 theorem exp_pi_mul_I_div_four_div_sqrt_two :
