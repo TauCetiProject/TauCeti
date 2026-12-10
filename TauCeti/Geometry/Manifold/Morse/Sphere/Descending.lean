@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Sphere.Meridian
-import TauCeti.Dynamics.Flow.FixedLevel
+import TauCeti.Geometry.Manifold.Morse.Sphere.StableSet
 import TauCeti.Topology.Homeomorph.SetCongr
 
 /-!
@@ -21,12 +21,9 @@ and the parallel `h = c` is a critical level. This file identifies the descendin
 compactification and the trajectories in it.
 
 * **The descending set is the open cap.** The descending (unstable) set `D(v)` of the pole, the
-  points whose orbits come from `v`, is the open cap `{h > c}`
-  (`TauCeti.unstableSet_eq_preimage_sphereHeight_Ioi_of_deriv_pos`). The band `c < h < 1` is
-  filled by the trajectories from `v` to the level `h = c`
-  (`TauCeti.biUnion_unstableSet_inter_biUnion_stableSet_eq_preimage_sphereHeight_Ioo_of_deriv_pos`),
-  and an orbit starting at or below the critical level `h = c`, which consists of rest points,
-  stays there.
+  points whose orbits come from `v`, is the open cap `{h > c}`, that is `c < h ≤ 1`
+  (`TauCeti.unstableSet_eq_preimage_sphereHeight_Ioc_of_deriv_pos`, in
+  `TauCeti.Geometry.Manifold.Morse.Sphere.StableSet`).
 * **Its compactification is a disc.** The closure of `D(v)` in the sphere is the closed cap
   `{h ≥ c}` (`TauCeti.closure_unstableSet_eq_preimage_sphereHeight_Ici_of_deriv_pos`); the added
   points, the frontier of `D(v)`, form the critical parallel `h = c`
@@ -47,7 +44,7 @@ compactification and the trajectories in it.
 
 The south pole `-v` is the north pole for the direction `-v`, so the same holds for it when
 `φ' < 0` on `(-1, c)`: its descending set is `{h < c}`
-(`TauCeti.unstableSet_neg_eq_preimage_sphereHeight_Iio_of_deriv_neg`), its closure is the closed
+(`TauCeti.unstableSet_neg_eq_preimage_sphereHeight_Ico_of_deriv_neg`), its closure is the closed
 cap `{h ≤ c}` (`TauCeti.closure_unstableSet_neg_eq_preimage_sphereHeight_Iic_of_deriv_neg`) and its
 frontier the parallel `h = c`
 (`TauCeti.frontier_unstableSet_neg_eq_preimage_sphereHeight_singleton_of_deriv_neg`). The disc and
@@ -56,35 +53,23 @@ with the height in the direction `-v`, which is `-h`
 (`TauCeti.exists_homeomorph_closure_unstableSet_neg_closedBall_of_deriv_neg`,
 `TauCeti.exists_forall_latitude_eq_flow_neg_of_deriv_neg`).
 
-For the two-cap function `h²`, with the equator `h = 0` as critical `(n - 1)`-sphere of index `0`
-and the poles as maxima of index `n`, the descending sets of the poles are the open hemispheres
-(`TauCeti.unstableSet_sq_comp_sphereHeight`, `TauCeti.unstableSet_neg_sq_comp_sphereHeight`),
-their compactifications are the closed hemispheres
-(`TauCeti.closure_unstableSet_sq_comp_sphereHeight`,
-`TauCeti.closure_unstableSet_neg_sq_comp_sphereHeight`), and the descending set of a point of the
-equator is that point (`TauCeti.unstableSet_sq_comp_sphereHeight_of_sphereHeight_eq_zero`). So
-the sphere is the union of the two hemispherical descending discs, glued along the equator.
+For the two-cap function `h²` the descending sets of the poles and their closures, the open and
+closed hemispheres, are computed in `TauCeti.Geometry.Manifold.Morse.Sphere.StableSet`.
 
 ## Main results
 
-* `TauCeti.unstableSet_eq_preimage_sphereHeight_Ioi_of_deriv_pos`,
-  `TauCeti.unstableSet_neg_eq_preimage_sphereHeight_Iio_of_deriv_neg`: the descending sets of the
-  poles are open caps.
 * `TauCeti.closure_unstableSet_eq_preimage_sphereHeight_Ici_of_deriv_pos`,
   `TauCeti.closure_unstableSet_neg_eq_preimage_sphereHeight_Iic_of_deriv_neg`,
   `TauCeti.frontier_unstableSet_eq_preimage_sphereHeight_singleton_of_deriv_pos`,
-  `TauCeti.frontier_unstableSet_neg_eq_preimage_sphereHeight_singleton_of_deriv_neg`: their
-  closures are the closed caps, bounded by the critical parallel.
+  `TauCeti.frontier_unstableSet_neg_eq_preimage_sphereHeight_singleton_of_deriv_neg`: the
+  closures of the descending sets of the poles are the closed caps, bounded by the critical
+  parallel.
 * `TauCeti.exists_homeomorph_closure_unstableSet_closedBall_of_deriv_pos`,
   `TauCeti.exists_homeomorph_closure_unstableSet_neg_closedBall_of_deriv_neg`: the compactified
   descending sets of the poles are closed discs, by radial homeomorphisms.
 * `TauCeti.exists_forall_latitude_eq_flow_of_deriv_pos`,
   `TauCeti.exists_forall_latitude_eq_flow_neg_of_deriv_neg`: their trajectories run along meridians
   to their endpoints.
-* `TauCeti.unstableSet_sq_comp_sphereHeight`, `TauCeti.unstableSet_neg_sq_comp_sphereHeight`,
-  `TauCeti.unstableSet_sq_comp_sphereHeight_of_sphereHeight_eq_zero`,
-  `TauCeti.closure_unstableSet_sq_comp_sphereHeight`,
-  `TauCeti.closure_unstableSet_neg_sq_comp_sphereHeight`: the descending sets of `h²`.
 
 ## References
 
@@ -109,41 +94,19 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
 
 /-! ### The descending set of a pole -/
 
-/-- **The descending set of the north pole is an open cap.** Let the metric be invariant under the
-reflections in the hyperplanes containing `v`, let `Φ` be a flow whose orbits are the negative
-gradient trajectories of `φ ∘ h`, and let `-1 ≤ c < 1` with `φ' > 0` on `(c, 1)`, where `c` is a
-critical point of `φ` or `-1`. Then the points whose orbits come from the north pole `v` are
-exactly those of the open cap `{h > c}`. -/
-theorem unstableSet_eq_preimage_sphereHeight_Ioi_of_deriv_pos
+/-- The descending set of the north pole is the open cap `{h > c}`: the cap `c < h ≤ 1` of
+`TauCeti.unstableSet_eq_preimage_sphereHeight_Ioc_of_deriv_pos`, since `h ≤ 1`. -/
+private theorem unstableSet_eq_setOf_lt_sphereHeight
     (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
     (hsymm : ∀ u : E, ⟪u, (v : E)⟫ = 0 →
       IsLocalRiemannianIsometry (𝓡 n) (𝓡 n) (ℝ ∙ u)ᗮ.reflection.unitSphereEquiv)
     (hφ : ContDiff ℝ 2 φ) (hc : -1 ≤ c) (hc₁ : c < 1) (hderiv : ∀ t ∈ Ioo c 1, 0 < deriv φ t)
     (hcrit : c = -1 ∨ deriv φ c = 0) :
-    Φ.unstableSet v = sphereHeight v ⁻¹' Ioi c := by
-  have hcont := continuous_sphereHeight v
+    Φ.unstableSet v = {x | c < sphereHeight v x} := by
+  rw [unstableSet_eq_preimage_sphereHeight_Ioc_of_deriv_pos hΦ hsymm hφ hc hc₁ hderiv hcrit]
   ext x
-  refine ⟨fun hx ↦ ?_, fun hx ↦ ?_⟩
-  · -- The level `c` consists of rest points, so an orbit starting at or below it stays there,
-    -- while the pole lies at height `1 > c`.
-    by_contra hle
-    have hfix := flow_apply_eq_of_sphereHeight_eq hΦ hφ
-      (hcrit.elim (fun h ↦ .inr (.inl h)) fun h ↦ .inr (.inr h))
-    have h := le_of_tendsto' ((hcont.tendsto v).comp (Flow.mem_unstableSet.1 hx)) fun t ↦
-      Flow.apply_flow_le_of_le hcont hfix (not_lt.1 hle) t
-    rw [sphereHeight_self] at h
-    exact hc₁.not_ge h
-  rcases (sphereHeight_le_one v x).lt_or_eq with h₁ | h₁
-  · -- The band `c < h < 1` is filled by the trajectories from the pole to the level `c`.
-    have h := biUnion_unstableSet_inter_biUnion_stableSet_eq_preimage_sphereHeight_Ioo_of_deriv_pos
-      hΦ hsymm hφ hc hc₁ le_rfl hderiv hcrit (.inl rfl)
-    rw [show sphereHeight v ⁻¹' {1} = {v} from ext fun _ ↦ sphereHeight_eq_one_iff,
-      biUnion_singleton] at h
-    exact (h.symm.subset ⟨hx, h₁⟩).1
-  · -- The pole itself is a rest point.
-    rw [sphereHeight_eq_one_iff.1 h₁]
-    exact Flow.self_mem_unstableSet_iff.2 <| flow_apply_eq_of_sphereHeight_eq hΦ hφ (.inl rfl) v
-      (sphereHeight_self v)
+  simp only [mem_preimage, mem_Ioc, mem_ofPred_eq, and_iff_left_iff_imp]
+  exact fun _ ↦ sphereHeight_le_one v x
 
 omit [IsContMDiffRiemannianBundle (𝓡 n) 1 (EuclideanSpace ℝ (Fin n))
   (fun y : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) y)] in
@@ -187,30 +150,10 @@ private theorem neg_hcrit (hcrit : c = 1 ∨ deriv φ c = 0) :
     -c = -1 ∨ deriv (fun t ↦ φ (-t)) (-c) = 0 :=
   hcrit.imp (fun h ↦ by rw [h]) deriv_comp_neg_eq_zero
 
-/-- **The descending set of the south pole is an open cap.** Under the hypotheses of
-`TauCeti.unstableSet_eq_preimage_sphereHeight_Ioi_of_deriv_pos`, but with `-1 < c ≤ 1`, `φ' < 0` on
-`(-1, c)` and `c` a critical point of `φ` or `1`, the points whose orbits come from the south pole
-`-v` are exactly those of the open cap `{h < c}`. -/
-theorem unstableSet_neg_eq_preimage_sphereHeight_Iio_of_deriv_neg
-    (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x) (-mgradient (𝓡 n) (φ ∘ sphereHeight v)))
-    (hsymm : ∀ u : E, ⟪u, (v : E)⟫ = 0 →
-      IsLocalRiemannianIsometry (𝓡 n) (𝓡 n) (ℝ ∙ u)ᗮ.reflection.unitSphereEquiv)
-    (hφ : ContDiff ℝ 2 φ) (hc : -1 < c) (hc₁ : c ≤ 1) (hderiv : ∀ t ∈ Ioo (-1) c, deriv φ t < 0)
-    (hcrit : c = 1 ∨ deriv φ c = 0) :
-    Φ.unstableSet (-v) = sphereHeight v ⁻¹' Iio c := by
-  -- The south pole is the north pole of `t ↦ φ (-t)` composed with the height in the direction
-  -- `-v`.
-  have h := unstableSet_eq_preimage_sphereHeight_Ioi_of_deriv_pos (neg_sphereHeight_comp hΦ)
-    (neg_hsymm hsymm) (hφ.comp contDiff_neg) (neg_le_neg hc₁) (by linarith)
-    (deriv_comp_neg_pos hderiv) (neg_hcrit hcrit)
-  rw [h]
-  ext x
-  simp
-
 /-! ### The compactified descending set of a pole -/
 
 /-- **The compactified descending set of the north pole is the closed cap.** Under the hypotheses
-of `TauCeti.unstableSet_eq_preimage_sphereHeight_Ioi_of_deriv_pos`, with `-1 < c < 1` and
+of `TauCeti.unstableSet_eq_preimage_sphereHeight_Ioc_of_deriv_pos`, with `-1 < c < 1` and
 `φ'(c) = 0`, the closure in the sphere of the descending set of `v` is the closed cap
 `{h ≥ c}`. -/
 theorem closure_unstableSet_eq_preimage_sphereHeight_Ici_of_deriv_pos
@@ -220,8 +163,7 @@ theorem closure_unstableSet_eq_preimage_sphereHeight_Ici_of_deriv_pos
     (hφ : ContDiff ℝ 2 φ) (hc : c ∈ Ioo (-1 : ℝ) 1) (hderiv : ∀ t ∈ Ioo c 1, 0 < deriv φ t)
     (hcrit : deriv φ c = 0) :
     closure (Φ.unstableSet v) = sphereHeight v ⁻¹' Ici c := by
-  rw [unstableSet_eq_preimage_sphereHeight_Ioi_of_deriv_pos hΦ hsymm hφ hc.1.le hc.2 hderiv
-    (.inr hcrit)]
+  rw [unstableSet_eq_setOf_lt_sphereHeight hΦ hsymm hφ hc.1.le hc.2 hderiv (.inr hcrit)]
   exact closure_setOf_lt_sphereHeight v hc.1 hc.2
 
 /-- **The frontier of the descending set of the north pole is the critical parallel.** Under the
@@ -234,12 +176,11 @@ theorem frontier_unstableSet_eq_preimage_sphereHeight_singleton_of_deriv_pos
     (hφ : ContDiff ℝ 2 φ) (hc : c ∈ Ioo (-1 : ℝ) 1) (hderiv : ∀ t ∈ Ioo c 1, 0 < deriv φ t)
     (hcrit : deriv φ c = 0) :
     frontier (Φ.unstableSet v) = sphereHeight v ⁻¹' {c} := by
-  rw [unstableSet_eq_preimage_sphereHeight_Ioi_of_deriv_pos hΦ hsymm hφ hc.1.le hc.2 hderiv
-    (.inr hcrit)]
+  rw [unstableSet_eq_setOf_lt_sphereHeight hΦ hsymm hφ hc.1.le hc.2 hderiv (.inr hcrit)]
   exact frontier_setOf_lt_sphereHeight v hc.1 hc.2
 
 /-- **The compactified descending set of the south pole is the closed cap.** Under the hypotheses
-of `TauCeti.unstableSet_neg_eq_preimage_sphereHeight_Iio_of_deriv_neg`, with `-1 < c < 1` and
+of `TauCeti.unstableSet_neg_eq_preimage_sphereHeight_Ico_of_deriv_neg`, with `-1 < c < 1` and
 `φ'(c) = 0`, the closure in the sphere of the descending set of `-v` is the closed cap
 `{h ≤ c}`. -/
 theorem closure_unstableSet_neg_eq_preimage_sphereHeight_Iic_of_deriv_neg
@@ -249,12 +190,15 @@ theorem closure_unstableSet_neg_eq_preimage_sphereHeight_Iic_of_deriv_neg
     (hφ : ContDiff ℝ 2 φ) (hc : c ∈ Ioo (-1 : ℝ) 1) (hderiv : ∀ t ∈ Ioo (-1) c, deriv φ t < 0)
     (hcrit : deriv φ c = 0) :
     closure (Φ.unstableSet (-v)) = sphereHeight v ⁻¹' Iic c := by
-  rw [unstableSet_neg_eq_preimage_sphereHeight_Iio_of_deriv_neg hΦ hsymm hφ hc.1 hc.2.le hderiv
-    (.inr hcrit)]
-  -- The open cap `{h < c}` is the open cap `{c' < h₋}` around `-v`, with `c' = -c`.
-  have h := closure_setOf_lt_sphereHeight (-v) (a := -c) (by linarith [hc.2]) (by linarith [hc.1])
-  simp only [sphereHeight_neg, Pi.neg_apply, neg_lt_neg_iff, neg_le_neg_iff] at h
-  exact h
+  -- The south pole is the north pole of `t ↦ φ (-t)` composed with the height `-h` in the
+  -- direction `-v`, with critical level `-c`.
+  have h := closure_unstableSet_eq_preimage_sphereHeight_Ici_of_deriv_pos
+    (neg_sphereHeight_comp hΦ) (neg_hsymm hsymm) (hφ.comp contDiff_neg) (c := -c)
+    ⟨by linarith [hc.2], by linarith [hc.1]⟩ (deriv_comp_neg_pos hderiv)
+    (deriv_comp_neg_eq_zero hcrit)
+  rw [h]
+  ext x
+  simp
 
 /-- **The frontier of the descending set of the south pole is the critical parallel.** Under the
 hypotheses of `TauCeti.closure_unstableSet_neg_eq_preimage_sphereHeight_Iic_of_deriv_neg`, the
@@ -266,12 +210,15 @@ theorem frontier_unstableSet_neg_eq_preimage_sphereHeight_singleton_of_deriv_neg
     (hφ : ContDiff ℝ 2 φ) (hc : c ∈ Ioo (-1 : ℝ) 1) (hderiv : ∀ t ∈ Ioo (-1) c, deriv φ t < 0)
     (hcrit : deriv φ c = 0) :
     frontier (Φ.unstableSet (-v)) = sphereHeight v ⁻¹' {c} := by
-  rw [unstableSet_neg_eq_preimage_sphereHeight_Iio_of_deriv_neg hΦ hsymm hφ hc.1 hc.2.le hderiv
-    (.inr hcrit)]
-  -- The open cap `{h < c}` is the open cap `{c' < h₋}` around `-v`, with `c' = -c`.
-  have h := frontier_setOf_lt_sphereHeight (-v) (a := -c) (by linarith [hc.2]) (by linarith [hc.1])
-  simp only [sphereHeight_neg, Pi.neg_apply, neg_lt_neg_iff, neg_inj] at h
-  exact h
+  -- The south pole is the north pole of `t ↦ φ (-t)` composed with the height `-h` in the
+  -- direction `-v`, with critical level `-c`.
+  have h := frontier_unstableSet_eq_preimage_sphereHeight_singleton_of_deriv_pos
+    (neg_sphereHeight_comp hΦ) (neg_hsymm hsymm) (hφ.comp contDiff_neg) (c := -c)
+    ⟨by linarith [hc.2], by linarith [hc.1]⟩ (deriv_comp_neg_pos hderiv)
+    (deriv_comp_neg_eq_zero hcrit)
+  rw [h]
+  ext x
+  simp [neg_eq_iff_eq_neg]
 
 /-- **The compactified descending set of the north pole is a disc.** Under the hypotheses of
 `TauCeti.closure_unstableSet_eq_preimage_sphereHeight_Ici_of_deriv_pos`, the closure of the
@@ -295,7 +242,7 @@ theorem exists_homeomorph_closure_unstableSet_closedBall_of_deriv_pos
         (e x : (ℝ ∙ (v : E))ᗮ) = √((1 - t) / (1 - c)) • (u : (ℝ ∙ (v : E))ᗮ) := by
   have hcl := closure_unstableSet_eq_preimage_sphereHeight_Ici_of_deriv_pos hΦ hsymm hφ hc hderiv
     hcrit
-  have hD := unstableSet_eq_preimage_sphereHeight_Ioi_of_deriv_pos (Φ := Φ) hΦ hsymm hφ hc.1.le
+  have hD := unstableSet_eq_setOf_lt_sphereHeight (Φ := Φ) hΦ hsymm hφ hc.1.le
     hc.2 hderiv (.inr hcrit)
   have hcap : sphereHeight v ⁻¹' Ici c = {x : sphere (0 : E) 1 | c ≤ ⟪(x : E), (v : E)⟫} :=
     ext fun _ ↦ by simp
@@ -306,7 +253,7 @@ theorem exists_homeomorph_closure_unstableSet_closedBall_of_deriv_pos
   simp [hD]
 
 /-- **The trajectories from the north pole run along meridians.** Under the hypotheses of
-`TauCeti.unstableSet_eq_preimage_sphereHeight_Ioi_of_deriv_pos`, the orbit of a point `x ≠ v` of the
+`TauCeti.unstableSet_eq_preimage_sphereHeight_Ioc_of_deriv_pos`, the orbit of a point `x ≠ v` of the
 descending set of `v` stays on the meridian in the direction `u` of `x`, its point at time `t` being
 the point of that meridian at height `h (Φ t x)`, and converges to the point of direction `u` of
 the level `h = c`. -/
@@ -320,7 +267,7 @@ theorem exists_forall_latitude_eq_flow_of_deriv_pos
     ∃ u : sphere (0 : (ℝ ∙ (v : E))ᗮ) 1,
       (∀ t, latitude v u (sphereHeight v (Φ t x)) = Φ t x) ∧
         Tendsto (fun t ↦ Φ t x) atTop (𝓝 (latitude v u c)) := by
-  rw [unstableSet_eq_preimage_sphereHeight_Ioi_of_deriv_pos hΦ hsymm hφ hc hc₁ hderiv hcrit] at hx
+  rw [unstableSet_eq_setOf_lt_sphereHeight hΦ hsymm hφ hc hc₁ hderiv hcrit] at hx
   have hband : x ∈ sphereHeight v ⁻¹' Ioo c 1 :=
     ⟨hx, (sphereHeight_le_one v x).lt_of_ne fun h ↦ hxv (sphereHeight_eq_one_iff.1 h)⟩
   obtain ⟨Ψ, hΨ⟩ := exists_homeomorph_quotient_orbitRelOn_preimage_sphereHeight_Ioo_of_deriv_pos
@@ -361,7 +308,7 @@ theorem exists_homeomorph_closure_unstableSet_neg_closedBall_of_deriv_neg
   exact ⟨e, he, fun x u t hx ↦ by rw [hlat x u t hx, sub_neg_eq_add]⟩
 
 /-- **The trajectories from the south pole run along meridians.** Under the hypotheses of
-`TauCeti.unstableSet_neg_eq_preimage_sphereHeight_Iio_of_deriv_neg`, the orbit of a point `x ≠ -v`
+`TauCeti.unstableSet_neg_eq_preimage_sphereHeight_Ico_of_deriv_neg`, the orbit of a point `x ≠ -v`
 of the descending set of `-v` stays on the meridian of `-v` in the direction `u` of `x`, its point
 at time `t` being the point of that meridian at height `-h (Φ t x)` in the direction `-v`, and
 converges to the point of direction `u` of the level `h = c`. This is
@@ -381,79 +328,5 @@ theorem exists_forall_latitude_eq_flow_neg_of_deriv_neg
     exists_forall_latitude_eq_flow_of_deriv_pos (neg_sphereHeight_comp hΦ) (neg_hsymm hsymm)
       (hφ.comp contDiff_neg) (c := -c) (neg_le_neg hc₁) (by linarith)
       (deriv_comp_neg_pos hderiv) (neg_hcrit hcrit) hx hxv
-
-/-! ### The two caps of `h²` -/
-
-/-- **The descending set of the north pole of `h²` is the open northern hemisphere.** -/
-theorem unstableSet_sq_comp_sphereHeight
-    (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x)
-      (-mgradient (𝓡 n) ((fun t : ℝ ↦ t ^ 2) ∘ sphereHeight v)))
-    (hsymm : ∀ u : E, ⟪u, (v : E)⟫ = 0 →
-      IsLocalRiemannianIsometry (𝓡 n) (𝓡 n) (ℝ ∙ u)ᗮ.reflection.unitSphereEquiv) :
-    Φ.unstableSet v = sphereHeight v ⁻¹' Ioi 0 :=
-  unstableSet_eq_preimage_sphereHeight_Ioi_of_deriv_pos hΦ hsymm (by fun_prop) (by norm_num)
-    one_pos band_zero_one_sq.1 band_zero_one_sq.2.1
-
-/-- **The descending set of the south pole of `h²` is the open southern hemisphere.** -/
-theorem unstableSet_neg_sq_comp_sphereHeight
-    (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x)
-      (-mgradient (𝓡 n) ((fun t : ℝ ↦ t ^ 2) ∘ sphereHeight v)))
-    (hsymm : ∀ u : E, ⟪u, (v : E)⟫ = 0 →
-      IsLocalRiemannianIsometry (𝓡 n) (𝓡 n) (ℝ ∙ u)ᗮ.reflection.unitSphereEquiv) :
-    Φ.unstableSet (-v) = sphereHeight v ⁻¹' Iio 0 :=
-  unstableSet_neg_eq_preimage_sphereHeight_Iio_of_deriv_neg hΦ hsymm (by fun_prop) (by norm_num)
-    zero_le_one band_neg_one_zero_sq.1 band_neg_one_zero_sq.2.2
-
-/-- **The descending set of a point of the equator for `h²` is that point.** The equator is the
-critical `(n - 1)`-sphere of `h²` of index `0`: every other point lies in the descending set of a
-pole or is a rest point of the equator. -/
-theorem unstableSet_sq_comp_sphereHeight_of_sphereHeight_eq_zero
-    (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x)
-      (-mgradient (𝓡 n) ((fun t : ℝ ↦ t ^ 2) ∘ sphereHeight v)))
-    (hsymm : ∀ u : E, ⟪u, (v : E)⟫ = 0 →
-      IsLocalRiemannianIsometry (𝓡 n) (𝓡 n) (ℝ ∙ u)ᗮ.reflection.unitSphereEquiv)
-    {q : sphere (0 : E) 1} (hq : sphereHeight v q = 0) :
-    Φ.unstableSet q = {q} := by
-  have hfix := flow_apply_eq_of_sphereHeight_eq hΦ (by fun_prop) (c := 0) (.inr (.inr (by simp)))
-  refine Subset.antisymm (fun x hx ↦ ?_) <| singleton_subset_iff.2 <|
-    Flow.self_mem_unstableSet_iff.2 (hfix q hq)
-  rcases lt_trichotomy (sphereHeight v x) 0 with h | h | h
-  · -- A point of the open southern hemisphere comes from the south pole, not from `q`.
-    have hs : x ∈ Φ.unstableSet (-v) := by
-      rw [unstableSet_neg_sq_comp_sphereHeight hΦ hsymm]
-      exact h
-    have hne : -v ≠ q := fun h' ↦ by simp [← h'] at hq
-    exact (disjoint_left.1 (Flow.disjoint_unstableSet hne) hs hx).elim
-  · -- A point of the equator is a rest point.
-    exact (tendsto_nhds_unique (Flow.mem_unstableSet.1 hx) (tendsto_const_nhds.congr fun t ↦
-      (hfix x h t).symm)).symm
-  · -- A point of the open northern hemisphere comes from the north pole, not from `q`.
-    have hn : x ∈ Φ.unstableSet v := by
-      rw [unstableSet_sq_comp_sphereHeight hΦ hsymm]
-      exact h
-    have hne : v ≠ q := fun h' ↦ by simp [← h'] at hq
-    exact (disjoint_left.1 (Flow.disjoint_unstableSet hne) hn hx).elim
-
-/-- **The compactified descending set of the north pole of `h²` is the closed northern
-hemisphere.** -/
-theorem closure_unstableSet_sq_comp_sphereHeight
-    (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x)
-      (-mgradient (𝓡 n) ((fun t : ℝ ↦ t ^ 2) ∘ sphereHeight v)))
-    (hsymm : ∀ u : E, ⟪u, (v : E)⟫ = 0 →
-      IsLocalRiemannianIsometry (𝓡 n) (𝓡 n) (ℝ ∙ u)ᗮ.reflection.unitSphereEquiv) :
-    closure (Φ.unstableSet v) = sphereHeight v ⁻¹' Ici 0 :=
-  closure_unstableSet_eq_preimage_sphereHeight_Ici_of_deriv_pos hΦ hsymm (by fun_prop)
-    ⟨by norm_num, by norm_num⟩ band_zero_one_sq.1 (by simp)
-
-/-- **The compactified descending set of the south pole of `h²` is the closed southern
-hemisphere.** -/
-theorem closure_unstableSet_neg_sq_comp_sphereHeight
-    (hΦ : ∀ x, IsMIntegralCurve (fun t ↦ Φ t x)
-      (-mgradient (𝓡 n) ((fun t : ℝ ↦ t ^ 2) ∘ sphereHeight v)))
-    (hsymm : ∀ u : E, ⟪u, (v : E)⟫ = 0 →
-      IsLocalRiemannianIsometry (𝓡 n) (𝓡 n) (ℝ ∙ u)ᗮ.reflection.unitSphereEquiv) :
-    closure (Φ.unstableSet (-v)) = sphereHeight v ⁻¹' Iic 0 :=
-  closure_unstableSet_neg_eq_preimage_sphereHeight_Iic_of_deriv_neg hΦ hsymm (by fun_prop)
-    ⟨by norm_num, by norm_num⟩ band_neg_one_zero_sq.1 (by simp)
 
 end TauCeti

@@ -267,6 +267,23 @@ theorem alphaNext_isCycleOn_alphaCurve (c : Arc ⊕ AlphaCircle) :
     H.alphaNext.IsCycleOn {v | H.alphaCurve v = c} :=
   H.alphaNext_isCycleOn c
 
+/-- Relabelling the `α`-curves injectively, the nodes on each relabelled curve still form one cycle
+of `alphaNext`; the fibre over a label hit by no curve is empty. -/
+theorem alphaNext_isCycleOn_of_injective {C : Type*} {f : Arc ⊕ AlphaCircle → C}
+    (hf : Function.Injective f) (c : C) :
+    H.alphaNext.IsCycleOn {v | f (H.alphaCurve v) = c} := by
+  by_cases h : ∃ c', f c' = c
+  · obtain ⟨c', rfl⟩ := h
+    simp_rw [hf.eq_iff]
+    exact H.alphaNext_isCycleOn_alphaCurve c'
+  · convert Equiv.Perm.isCycleOn_empty using 1
+    exact Set.eq_empty_of_forall_notMem fun v hv => h ⟨_, hv⟩
+
+include H in
+/-- The arcs are finite: their ends are the finitely many points of the boundary. -/
+theorem finite_arc : Finite Arc :=
+  Finite.of_injective _ (H.arcEnd.injective.comp Sum.inl_injective)
+
 /-- The successor along an `α`-curve stays on that curve. -/
 @[simp]
 theorem alphaCurve_alphaNext (v : Point ⊕ Arc) : H.alphaCurve (H.alphaNext v) = H.alphaCurve v :=
@@ -792,6 +809,15 @@ theorem provinciallyAdmissible_iff :
 /-- An admissible diagram is provincially admissible. -/
 theorem Admissible.provinciallyAdmissible (h : H.Admissible) : H.ProvinciallyAdmissible :=
   fun P hP => h P (H.provincialPeriodicDomains_le_periodicDomains hP)
+
+variable {H} in
+/-- In a provincially admissible diagram, a nonnegative periodic domain with multiplicity zero at
+every region along the boundary is zero. -/
+theorem ProvinciallyAdmissible.eq_zero_of_forall_borderRegion (h : H.ProvinciallyAdmissible)
+    {P : Region → ℤ} (hP : P ∈ H.periodicDomains) (hnn : 0 ≤ P)
+    (hb : ∀ i, P (H.borderRegion i) = 0) : P = 0 :=
+  H.provinciallyAdmissible_iff.mp h P
+    (H.mem_provincialPeriodicDomains_iff_forall_borderRegion.mpr ⟨hb, hP.2⟩) hnn
 
 /-- A diagram is admissible exactly when it has finitely many nonnegative periodic domains. -/
 theorem admissible_iff_finite_setOf_mem_periodicDomains_nonneg :

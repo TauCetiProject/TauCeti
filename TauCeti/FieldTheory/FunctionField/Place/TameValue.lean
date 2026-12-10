@@ -36,6 +36,8 @@ Weibel's *K-book*, Lemma III.6.3, is its inverse.
 
 * `TauCeti.Place.tameValue_eq_residueUnit`: the defining formula
   `(-1) ^ (ord_P f · ord_P g) · (f ^ ord_P g / g ^ ord_P f)(P)`.
+* `TauCeti.Place.normResidueOrOne_tameUnit`: the norm of the tame value is the local factor
+  `TauCeti.Place.normResidueOrOne` of the tame unit `Valuation.tameUnit` of the valuation of `P`.
 * `TauCeti.Place.tameValue_zpow_mul_zpow_mul`: the leading-unit formula
   `tameValue P (t ^ a u) (t ^ b w) = (-1) ^ (a b) u(P) ^ b w(P) ^ (-a)` for `t` of order one and
   `u`, `w` of order zero; in particular it does not depend on `t`.
@@ -101,6 +103,16 @@ theorem tameValue_eq_residueUnit (f g : Kˣ) :
   simp only [hunit]
   rw [← residueUnit_eq_map_unitGroupToResidueFieldUnits P (ord_mul_eq_zero hn hq),
     residueUnit_mul hn hq, residueUnit_zpow h1, residueUnit_neg_one]
+
+/-- The norm of the tame value of `f` and `g` at `P` is the local factor of the tame unit
+`Valuation.tameUnit` of the valuation of `P`, a function of order zero at `P`. -/
+theorem normResidueOrOne_tameUnit (f g : Kˣ) :
+    P.normResidueOrOne (P.valuation.tameUnit f g) = Algebra.normUnits k (P.tameValue f g) := by
+  have h : P.ord (P.valuation.tameUnit f g : K) = 0 := by
+    rw [← ord_valuation]
+    exact Valuation.ord_tameUnit _ f g
+  rw [← normUnits_residueUnit_eq_normResidueOrOne h,
+    residueUnit_eq_map_unitGroupToResidueFieldUnits, tameValue_def, Valuation.tameSymbol_def]
 
 /-! ### Bimultiplicativity and antisymmetry -/
 

@@ -96,6 +96,8 @@ cylinder replaces the cap. Both are covers attached to the kernel of an onto hom
 * `TauCeti.Floer.ReferenceCylinderCover`, `TauCeti.Floer.referenceCylinderCoverProj`: the
   reference-cylinder cover and its projection to `C`.
 * `TauCeti.Floer.referenceCylinderCoverDeckEquiv`: the deck group of the cover is `Γ`.
+* `TauCeti.Floer.referenceCylinderCoverHomeomorphOfSeamedPeriodGroupEqBot`: when `Γ = 0`, the
+  cover is the path component itself.
 * `TauCeti.Floer.seamedPathComponentCongr γ₀ e`: transport along a homeomorphism `e` of seamed
   paths, a homeomorphism from the path component of `γ₀` to that of `e γ₀`.
 * `TauCeti.Floer.referenceCylinderCoverCongr`: transport of reference cylinders, a homeomorphism
@@ -108,6 +110,8 @@ cylinder replaces the cap. Both are covers attached to the kernel of an onto hom
 
 * `TauCeti.Floer.seamedPeriodHom_eq_zero_iff`: a loop of seamed paths has trivial period class
   exactly when both transgressions vanish on the torus it sweeps out.
+* `TauCeti.Floer.referenceCylinderCoverSubgroup_eq_top_iff`: every loop of seamed paths at `γ₀`
+  has zero period class exactly when `Γ = 0`.
 * `TauCeti.Floer.isCoveringMap_referenceCylinderCoverProj`,
   `TauCeti.Floer.isRegular_referenceCylinderCoverProj`: the cover is a regular covering space.
 * `TauCeti.Floer.mem_range_mapOfEq_referenceCylinderCoverProj_iff`: a loop of seamed paths lifts
@@ -290,6 +294,18 @@ homomorphism. -/
 instance referenceCylinderCoverSubgroup_normal : (referenceCylinderCoverSubgroup γ₀ Iω Ic).Normal :=
   additiveKerSubgroup_normal _ _
 
+/-- **Every loop has zero period exactly when the period group vanishes**: the subgroup of the
+reference-cylinder cover is the whole fundamental group of the path component of `γ₀` exactly
+when the period group is zero. -/
+theorem referenceCylinderCoverSubgroup_eq_top_iff :
+    referenceCylinderCoverSubgroup γ₀ Iω Ic = ⊤ ↔ seamedPeriodGroup γ₀ Iω Ic = ⊥ := by
+  rw [Subgroup.eq_top_iff', AddSubgroup.eq_bot_iff_forall]
+  refine ⟨fun h p ⟨a, ha⟩ ↦ ?_, fun h g ↦ (mem_referenceCylinderCoverSubgroup_iff _ g).2
+    (h _ ⟨_, rfl⟩)⟩
+  rw [← ha]
+  simpa using (mem_referenceCylinderCoverSubgroup_iff γ₀
+    (HomotopyGroup.pi1MulEquivFundamentalGroup a.toMul)).1 (h _)
+
 variable (Iω Ic) in
 /-- **The reference-cylinder cover** of the path component `C` of a seamed path `γ₀`: the
 connected covering space of `C` attached to the subgroup
@@ -303,6 +319,13 @@ variable (Iω Ic) in
 /-- The projection of the reference-cylinder cover to the path component of `γ₀`. -/
 abbrev referenceCylinderCoverProj : ReferenceCylinderCover γ₀ Iω Ic → pathComponent γ₀ :=
   subgroupQuotientProj (pathComponentSelf γ₀) (referenceCylinderCoverSubgroup γ₀ Iω Ic)
+
+/-- **The reference-cylinder cover is the path component** when the period group vanishes: its
+projection is bijective. -/
+theorem referenceCylinderCoverProj_bijective_of_seamedPeriodGroup_eq_bot
+    (h : seamedPeriodGroup γ₀ Iω Ic = ⊥) :
+    Function.Bijective (referenceCylinderCoverProj γ₀ Iω Ic) :=
+  subgroupQuotientProj_bijective_of_eq_top _ ((referenceCylinderCoverSubgroup_eq_top_iff _).2 h)
 
 variable (Iω Ic) in
 /-- **The image of a point of a fibre of the universal cover**: a point of the universal cover of
@@ -337,6 +360,22 @@ of seamed paths is. -/
 theorem isCoveringMap_referenceCylinderCoverProj :
     IsCoveringMap (referenceCylinderCoverProj γ₀ Iω Ic) :=
   isCoveringMap_subgroupQuotientProj _ _
+
+/-- **The reference-cylinder cover is the path component**, as a space, when the period group
+vanishes: the projection of the cover is a homeomorphism. It is
+`TauCeti.UniversalCover.subgroupQuotientHomeomorphOfEqTop` for the subgroup of the cover, which is
+then the whole fundamental group. -/
+def referenceCylinderCoverHomeomorphOfSeamedPeriodGroupEqBot
+    (h : seamedPeriodGroup γ₀ Iω Ic = ⊥) : ReferenceCylinderCover γ₀ Iω Ic ≃ₜ pathComponent γ₀ :=
+  subgroupQuotientHomeomorphOfEqTop _ ((referenceCylinderCoverSubgroup_eq_top_iff _).2 h)
+
+/-- The homeomorphism is the projection of the reference-cylinder cover. -/
+@[simp]
+theorem coe_referenceCylinderCoverHomeomorphOfSeamedPeriodGroupEqBot
+    (h : seamedPeriodGroup γ₀ Iω Ic = ⊥) :
+    ⇑(referenceCylinderCoverHomeomorphOfSeamedPeriodGroupEqBot γ₀ h) =
+      referenceCylinderCoverProj γ₀ Iω Ic :=
+  coe_subgroupQuotientHomeomorphOfEqTop _ _
 
 /-- **A loop of seamed paths lifts to a loop of the reference-cylinder cover**, at its base point,
 exactly when both transgressions vanish on the torus it sweeps out: the subgroup of `π₁(C, γ₀)`

@@ -18,8 +18,12 @@ supremum of the radii of such balls.
 
 A Lipschitz bound on the logits gives such a certificate. The gap `f y i - f y j` moves by at
 most `√2 L dist x y` when `f` is `L`-Lipschitz into `EuclideanSpace ℝ ι`, so a margin `m` at `x`
-certifies every ball of radius `ε` with `√2 L ε ≤ m`. With one Lipschitz constant for each gap,
-the margin of each gap is compared with its own constant.
+certifies every ball of radius `ε` with `√2 L ε ≤ m`, and the certified radius is at least
+`ENNReal.ofReal m / (√2 L)`. With one Lipschitz constant for each gap, the margin of each gap is
+compared with its own constant, and the certified radius is at least the infimum of the ratios of
+the gaps to their constants, which is `⊤` when there is no rival class. Since every gap of an
+`L`-Lipschitz `f` is `√2 L`-Lipschitz, the per-pair bound with constants at most `√2 L` is never
+smaller than the global bound.
 
 The coordinate bounds behind the constants `√2` and `2` are
 `EuclideanSpace.abs_sub_le_sqrt_two_mul_norm` and `Pi.abs_sub_le_two_mul_norm`.
@@ -36,13 +40,26 @@ The coordinate bounds behind the constants `√2` and `2` are
 * `TauCeti.certifiedRadius f x i`: the supremum in `ℝ≥0∞` of the radii of the open balls about
   `x` on which `f` is certified with class `i`.
 * `TauCeti.certifiedOn_ball_iff_le_certifiedRadius`: a ball is certified exactly when its radius
-  is at most the certified radius; `TauCeti.certifiedRadius_eq_top_iff` and
-  `TauCeti.certifiedRadius_eq_zero` treat the two extreme values.
+  is at most the certified radius; `TauCeti.certifiedRadius_le_iff` bounds the certified radius
+  above by the balls that are not certified; `TauCeti.certifiedRadius_eq_top_iff` and
+  `TauCeti.certifiedRadius_eq_zero` treat the two extreme values, and
+  `TauCeti.certifiedRadius_eq_top_of_subsingleton` gives the value `⊤` with a single class.
+* `TauCeti.certifiedRadius_le_certifiedRadius_ofLp`: the sup-norm certified radius is at most the
+  `ℓᵖ` certified radius.
+* `TauCeti.lipschitzWith_gap_of_lipschitzWith`, `TauCeti.lipschitzWith_gap_of_lipschitzWith_pi`:
+  every gap of `L`-Lipschitz logits is `√2 L`-Lipschitz, respectively `2 L`-Lipschitz for the sup
+  norm.
 * `TauCeti.certifiedOn_ball_of_lipschitzWith_gap`: the certificate from one Lipschitz constant
   for each gap.
 * `TauCeti.certifiedOn_ball_of_lipschitzWith`: the certificate from one Lipschitz constant of
   the logits in `EuclideanSpace ℝ ι`.
 * `TauCeti.certifiedOn_ball_of_lipschitzWith_pi`: the same with the logits in the sup norm.
+* `TauCeti.iInf_ofReal_div_le_certifiedRadius_of_lipschitzWith_gap`,
+  `TauCeti.ofReal_div_le_certifiedRadius_of_lipschitzWith`,
+  `TauCeti.ofReal_div_le_certifiedRadius_of_lipschitzWith_pi`: the same three certificates as
+  lower bounds on the certified radius.
+* `TauCeti.ofReal_div_le_iInf_ofReal_sub_div`: the per-pair radius bound with constants at most
+  `C` is at least the global bound `ENNReal.ofReal m / C`.
 
 ## References
 
@@ -170,6 +187,19 @@ theorem certifiedRadius_eq_top_iff : certifiedRadius f x i = ⊤ ↔ CertifiedOn
   · refine eq_top_iff.2 (ENNReal.le_of_forall_nnreal_lt fun r _ ↦ ?_)
     exact certifiedOn_ball_iff_le_certifiedRadius.1 (h.mono (subset_univ _))
 
+/-- With a single class there is no rival, so every set is certified and the certified radius is
+`⊤`. -/
+@[simp]
+theorem certifiedRadius_eq_top_of_subsingleton [Subsingleton ι] : certifiedRadius f x i = ⊤ :=
+  certifiedRadius_eq_top_iff.2 <| certifiedOn_iff.2 fun _ _ j hj ↦ (hj (Subsingleton.elim j i)).elim
+
+/-- The certified radius is at most `r` exactly when no open ball about `x` of radius greater
+than `r` is certified. -/
+theorem certifiedRadius_le_iff {r : ℝ≥0∞} :
+    certifiedRadius f x i ≤ r ↔ ∀ s : ℝ≥0, r < s → ¬ CertifiedOn f (ball x s) i := by
+  simp only [certifiedRadius, iSup₂_le_iff]
+  exact forall_congr' fun _ ↦ by rw [← not_lt, imp_not_comm]
+
 /-- If `f` does not predict `i` at `x`, the certified radius is `0`. -/
 theorem certifiedRadius_eq_zero {j : ι} (hj : j ≠ i) (hji : f x i ≤ f x j) :
     certifiedRadius f x i = 0 := by
@@ -178,11 +208,36 @@ theorem certifiedRadius_eq_zero {j : ι} (hj : j ≠ i) (hji : f x i ≤ f x j) 
   exact (((certifiedOn_ball_iff_le_certifiedRadius.2 hlt.le).lt_of_ball
     (by exact_mod_cast hr) hj).not_ge hji)
 
+/-- The sup-norm certified radius at `ofLp x` is at most the `ℓᵖ` certified radius at `x`: each
+`ℓᵖ` ball lies in the sup-norm ball of the same radius. For `p = 2` this compares the `ℓ∞` and
+`ℓ²` certified radii. -/
+theorem certifiedRadius_le_certifiedRadius_ofLp {p : ℝ≥0∞} [Fact (1 ≤ p)] {η : Type*}
+    [Fintype η] {β : η → Type*} [∀ a, PseudoMetricSpace (β a)] (g : (∀ a, β a) → ι → ℝ)
+    (x : PiLp p β) (i : ι) :
+    certifiedRadius g (ofLp x) i ≤ certifiedRadius (fun y : PiLp p β => g (ofLp y)) x i :=
+  iSup_mono fun _ ↦ iSup_mono' fun h ↦ ⟨h.comp_ofLp, le_rfl⟩
+
 end CertifiedRadius
 
 section Margin
 
 variable {ι X : Type*} [PseudoMetricSpace X]
+
+/-- If the logits `f : X → EuclideanSpace ℝ ι` are `L`-Lipschitz, every gap
+`y ↦ f y i - f y j` is `√2 L`-Lipschitz. -/
+theorem lipschitzWith_gap_of_lipschitzWith [Fintype ι] {f : X → EuclideanSpace ℝ ι} {L : ℝ≥0}
+    (hf : LipschitzWith L f) (i j : ι) :
+    LipschitzWith (NNReal.sqrt 2 * L) fun y => (f y : ι → ℝ) i - f y j :=
+  (PiLp.lipschitzWith_apply_sub_apply (E := ℝ) i j).comp hf
+
+/-- If the logits `f : X → ι → ℝ` are `L`-Lipschitz for the sup norm, every gap
+`y ↦ f y i - f y j` is `2 L`-Lipschitz. -/
+theorem lipschitzWith_gap_of_lipschitzWith_pi [Fintype ι] {f : X → ι → ℝ} {L : ℝ≥0}
+    (hf : LipschitzWith L f) (i j : ι) :
+    LipschitzWith (2 * L) fun y => f y i - f y j := by
+  rw [← one_add_one_eq_two]
+  exact ((LipschitzWith.eval (α := fun _ : ι => ℝ) i).sub
+    (LipschitzWith.eval (α := fun _ : ι => ℝ) j)).comp hf
 
 /-- **Per-pair Lipschitz-margin certificate.** If each gap `y ↦ f y i - f y j` with `j ≠ i` is
 `L j`-Lipschitz, positive at `x`, and at least `L j * ε` at `x`, then `f` is certified on the
@@ -207,7 +262,7 @@ theorem certifiedOn_ball_of_lipschitzWith [Fintype ι] {f : X → EuclideanSpace
     (hgap : ∀ j, j ≠ i → m ≤ f x i - f x j) (hε : √2 * L * ε ≤ m) :
     CertifiedOn (fun y => (f y : ι → ℝ)) (ball x ε) i :=
   certifiedOn_ball_of_lipschitzWith_gap (L := fun _ => NNReal.sqrt 2 * L)
-    (fun _ _ => (PiLp.lipschitzWith_apply_sub_apply (E := ℝ) i _).comp hf)
+    (fun j _ => lipschitzWith_gap_of_lipschitzWith hf i j)
     (fun j hj => hm.trans_le (hgap j hj))
     (fun j hj => by simpa using hε.trans (hgap j hj))
 
@@ -218,11 +273,75 @@ theorem certifiedOn_ball_of_lipschitzWith_pi [Fintype ι] {f : X → ι → ℝ}
     (hf : LipschitzWith L f) {x : X} {i : ι} {m ε : ℝ} (hm : 0 < m)
     (hgap : ∀ j, j ≠ i → m ≤ f x i - f x j) (hε : 2 * L * ε ≤ m) :
     CertifiedOn f (ball x ε) i :=
-  certifiedOn_ball_of_lipschitzWith_gap (L := fun _ => (1 + 1) * L)
-    (fun j _ => ((LipschitzWith.eval (α := fun _ : ι => ℝ) i).sub
-      (LipschitzWith.eval (α := fun _ : ι => ℝ) j)).comp hf)
+  certifiedOn_ball_of_lipschitzWith_gap (L := fun _ => 2 * L)
+    (fun j _ => lipschitzWith_gap_of_lipschitzWith_pi hf i j)
     (fun j hj => hm.trans_le (hgap j hj))
-    (fun j hj => by simpa [one_add_one_eq_two] using hε.trans (hgap j hj))
+    (fun j hj => by simpa using hε.trans (hgap j hj))
+
+/-- **Per-pair Lipschitz-margin radius.** If each gap `y ↦ f y i - f y j` with `j ≠ i` is
+`L j`-Lipschitz, the certified radius of `f` at `x` with class `i` is at least the infimum over
+`j ≠ i` of the ratios `ENNReal.ofReal (f x i - f x j) / L j` in `ℝ≥0∞`. A nonpositive gap
+contributes `0`, a positive gap with `L j = 0` contributes `⊤`, and with no rival class the bound
+is `⊤`. -/
+theorem iInf_ofReal_div_le_certifiedRadius_of_lipschitzWith_gap {f : X → ι → ℝ} {i : ι}
+    {L : ι → ℝ≥0} (hf : ∀ j, j ≠ i → LipschitzWith (L j) fun y => f y i - f y j) (x : X) :
+    ⨅ (j) (_ : j ≠ i), ENNReal.ofReal (f x i - f x j) / L j ≤ certifiedRadius f x i := by
+  refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ certifiedOn_ball_iff_le_certifiedRadius.1 ?_
+  -- Below the least ratio, `r * L j` is below every gap.
+  have hlt (j : ι) (hj : j ≠ i) : (r : ℝ≥0∞) * L j < ENNReal.ofReal (f x i - f x j) :=
+    (ENNReal.lt_div_iff_mul_lt (by simp) (by simp)).1 (hr.trans_le (iInf₂_le j hj))
+  refine certifiedOn_ball_of_lipschitzWith_gap hf (fun j hj ↦ ?_) (fun j hj ↦ ?_)
+  · exact ENNReal.ofReal_pos.1 (zero_le.trans_lt (hlt j hj))
+  · have h := hlt j hj
+    rw [← ENNReal.coe_mul, ENNReal.coe_lt_ofReal, NNReal.coe_mul] at h
+    linarith
+
+/-- **Per-pair radius dominates the global radius.** If every gap `v i - v j` with `j ≠ i` is at
+least `m` and every per-pair constant `K j` with `j ≠ i` is at most `C`, then the global ratio
+`ENNReal.ofReal m / C` is at most the infimum over `j ≠ i` of the per-pair ratios
+`ENNReal.ofReal (v i - v j) / K j`. With `v = f x` and `C = √2 L`, this compares the two
+radius bounds `TauCeti.iInf_ofReal_div_le_certifiedRadius_of_lipschitzWith_gap` and
+`TauCeti.ofReal_div_le_certifiedRadius_of_lipschitzWith`. -/
+theorem ofReal_div_le_iInf_ofReal_sub_div {v : ι → ℝ} {i : ι} {m : ℝ} {C : ℝ≥0} {K : ι → ℝ≥0}
+    (hgap : ∀ j, j ≠ i → m ≤ v i - v j) (hK : ∀ j, j ≠ i → K j ≤ C) :
+    ENNReal.ofReal m / C ≤ ⨅ (j) (_ : j ≠ i), ENNReal.ofReal (v i - v j) / K j :=
+  le_iInf₂ fun j hj ↦
+    ENNReal.div_le_div (ENNReal.ofReal_le_ofReal (hgap j hj)) (ENNReal.coe_le_coe.2 (hK j hj))
+
+/-- **Lipschitz-margin radius.** If the logits `f : X → EuclideanSpace ℝ ι` are `L`-Lipschitz
+and every gap `f x i - f x j` with `j ≠ i` is at least `m`, the certified radius of `f` at `x`
+with class `i` is at least `ENNReal.ofReal m / (√2 L)` in `ℝ≥0∞`; a nonpositive margin `m` gives
+the lower bound `0`. The per-pair bound
+`TauCeti.iInf_ofReal_div_le_certifiedRadius_of_lipschitzWith_gap` is never smaller than this one. -/
+theorem ofReal_div_le_certifiedRadius_of_lipschitzWith [Fintype ι] {f : X → EuclideanSpace ℝ ι}
+    {L : ℝ≥0} (hf : LipschitzWith L f) {x : X} {i : ι} {m : ℝ}
+    (hgap : ∀ j, j ≠ i → m ≤ f x i - f x j) :
+    ENNReal.ofReal m / (NNReal.sqrt 2 * L : ℝ≥0) ≤
+      certifiedRadius (fun y => (f y : ι → ℝ)) x i :=
+  (ofReal_div_le_iInf_ofReal_sub_div (K := fun _ ↦ NNReal.sqrt 2 * L) hgap fun _ _ ↦ le_rfl).trans
+    (iInf_ofReal_div_le_certifiedRadius_of_lipschitzWith_gap
+      (fun j _ ↦ lipschitzWith_gap_of_lipschitzWith hf i j) x)
+
+/-- **Lipschitz-margin radius, sup norm.** If the logits `f : X → ι → ℝ` are `L`-Lipschitz for
+the sup norm and every gap `f x i - f x j` with `j ≠ i` is at least `m`, the certified radius of
+`f` at `x` with class `i` is at least `ENNReal.ofReal m / (2 L)` in `ℝ≥0∞`; a nonpositive margin
+`m` gives the lower bound `0`. -/
+theorem ofReal_div_le_certifiedRadius_of_lipschitzWith_pi [Fintype ι] {f : X → ι → ℝ}
+    {L : ℝ≥0} (hf : LipschitzWith L f) {x : X} {i : ι} {m : ℝ}
+    (hgap : ∀ j, j ≠ i → m ≤ f x i - f x j) :
+    ENNReal.ofReal m / (2 * L : ℝ≥0) ≤ certifiedRadius f x i :=
+  (ofReal_div_le_iInf_ofReal_sub_div (K := fun _ ↦ 2 * L) hgap fun _ _ ↦ le_rfl).trans
+    (iInf_ofReal_div_le_certifiedRadius_of_lipschitzWith_gap
+      (fun j _ ↦ lipschitzWith_gap_of_lipschitzWith_pi hf i j) x)
+
+/-- A constant classifier whose gaps are at least `m > 0` is `0`-Lipschitz, and its radius bound
+`m / 0` is `⊤`: it is certified on every ball. -/
+example [Fintype ι] {c : EuclideanSpace ℝ ι} {i : ι} {m : ℝ} (hm : 0 < m)
+    (hgap : ∀ j, j ≠ i → m ≤ c i - c j) (x : X) :
+    certifiedRadius (fun _ : X => (c : ι → ℝ)) x i = ⊤ := by
+  have h := ofReal_div_le_certifiedRadius_of_lipschitzWith (LipschitzWith.const c) (x := x) hgap
+  rwa [mul_zero, ENNReal.coe_zero, ENNReal.div_zero (ENNReal.ofReal_pos.2 hm).ne', top_le_iff]
+    at h
 
 end Margin
 

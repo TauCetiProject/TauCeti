@@ -30,6 +30,9 @@ that `f` generates the dual (`Module.Dual.span_singleton_eq_top_of_apply_eq_one`
 over a ring without zero divisors two functionals with the same squares agree up to sign
 (`Module.Dual.eq_or_eq_neg_of_forall_sq_eq`).
 
+The submodule `TauCeti.tangentCharacters` consists of additive characters vanishing at a
+specified vector.
+
 ## Attribution
 
 Adapted from `Mei/LinearAlgebra/Dual/Basic.lean` in
@@ -40,6 +43,22 @@ Original author: Codex; original copyright: Mei contributors.
 -/
 
 public section
+
+namespace TauCeti
+
+variable {Λ : Type*} [AddCommMonoid Λ] in
+/-- The submodule of additive characters annihilating the given vector. -/
+def tangentCharacters (R : Type*) [CommSemiring R] (v : Λ) : Submodule R (Λ →+ R) :=
+  LinearMap.ker ((LinearMap.applyₗ' R (R := ℕ) v).comp (addMonoidHomLequivNat R).toLinearMap)
+
+variable {Λ : Type*} [AddCommMonoid Λ] in
+/-- A character is tangent precisely when it vanishes on the specified vector. -/
+@[simp]
+theorem mem_tangentCharacters {R : Type*} [CommSemiring R] {v : Λ} {m : Λ →+ R} :
+    m ∈ tangentCharacters R v ↔ m v = 0 := by
+  simp [tangentCharacters, LinearMap.mem_ker, AddMonoidHom.coe_toNatLinearMap]
+
+end TauCeti
 
 namespace Submodule
 

@@ -71,6 +71,7 @@ functions of the height on the sphere.
 * `TauCeti.norm_hemisphereHomeomorph_apply_eq_one_iff`: the homeomorphism carries exactly the
   equator onto the boundary sphere of the ball.
 * `TauCeti.frontier_setOf_inner_nonneg`: the equator is the frontier of each closed hemisphere.
+* `TauCeti.closure_setOf_inner_pos`: the closed hemisphere is the closure of the open one.
 * `TauCeti.range_equatorInclusion`: the equator is the intersection of the closed hemispheres
   around `p` and `-p`.
 * `TauCeti.isometry_equatorInclusion`: the equator inclusion preserves distances.
@@ -366,6 +367,24 @@ theorem frontier_setOf_inner_nonneg :
     refine ⟨subset_closure (by simp [coe_projIcc]), map_mem_closure (s := Iio 0)
       (continuous_latitude p continuous_const continuous_id) (by simp) fun t (ht : t < 0) ↦ ?_⟩
     simp [coe_projIcc, ht]
+
+/-- The closure of the open hemisphere around `p` in the unit sphere is the closed hemisphere. -/
+theorem closure_setOf_inner_pos :
+    closure {x : sphere (0 : E) 1 | 0 < ⟪(x : E), (p : E)⟫} =
+      {x : sphere (0 : E) 1 | 0 ≤ ⟪(x : E), (p : E)⟫} := by
+  -- The open hemisphere around `p` is the complement of the closed hemisphere around `-p`, whose
+  -- frontier is the equator.
+  have h : {x : sphere (0 : E) 1 | 0 < ⟪(x : E), (p : E)⟫} =
+      {x : sphere (0 : E) 1 | 0 ≤ ⟪(x : E), ((-p : sphere (0 : E) 1) : E)⟫}ᶜ := by
+    ext
+    simp [inner_neg_right]
+  rw [closure_eq_self_union_frontier, h, frontier_compl, frontier_setOf_inner_nonneg,
+    range_equatorInclusion, ← h]
+  ext x
+  simp only [mem_union, mem_inter_iff, mem_ofPred_eq, coe_neg_sphere, inner_neg_right, neg_neg,
+    neg_nonneg]
+  exact ⟨fun hx ↦ hx.elim le_of_lt And.right,
+    fun hx ↦ hx.lt_or_eq.imp_right fun hx ↦ ⟨hx.ge, hx.le⟩⟩
 
 /-- The inner product of `z : S(E)` against `p : S(E)` lies strictly between `-1` and `1` if and
 only if `z` is neither `p` nor `-p`. -/

@@ -30,7 +30,8 @@ integral:
   martingale property when the products are integrable, in particular for bounded scalars
   (`MeasureTheory.Martingale.smul_of_stronglyMeasurable`, `MeasureTheory.Martingale.bdd_smul`);
 * restricting a martingale to an event measurable at every time preserves the martingale
-  property (`MeasureTheory.Martingale.indicator`);
+  property (`MeasureTheory.Martingale.indicator`), and so does restricting the measure to such an
+  event when the measure is σ-finite on every level (`MeasureTheory.Martingale.restrict`);
 * a martingale `X` with values in a Banach space, frozen at a fixed date `w`, `t ↦ X (min w t)`,
   is a martingale (`MeasureTheory.Martingale.const_min`);
 * if a real martingale `Y` vanishes up to a date `r`, then multiplying it by a random variable
@@ -207,6 +208,17 @@ theorem Martingale.indicator {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Me
     Martingale (fun t ↦ s.indicator (X t)) ℱ μ := by
   refine ⟨fun t ↦ (hX.stronglyMeasurable t).indicator (hs t), fun i j hij ↦ ?_⟩
   exact (condExp_indicator (hX.integrable j) (hs i)).trans (hX.condExp_ae_eq hij).indicator
+
+/-- Restricting the measure to an event measurable at every time preserves the martingale
+property, when the measure is σ-finite on every level of the filtration. In particular, for an
+index with a bottom element it suffices that the event be measurable at the bottom time. -/
+theorem Martingale.restrict {Ω ι E : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
+    [Preorder ι] [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    {ℱ : Filtration ι m} [SigmaFiniteFiltration μ ℱ] {X : ι → Ω → E} (hX : Martingale X ℱ μ)
+    {s : Set Ω} (hs : ∀ t, MeasurableSet[ℱ t] s) :
+    Martingale X ℱ (μ.restrict s) :=
+  ⟨hX.stronglyAdapted, fun i j hij ↦ (condExp_restrict_ae_eq_restrict (ℱ.le i) (hs i)
+    (hX.integrable j)).trans (ae_restrict_of_ae (hX.condExp_ae_eq hij))⟩
 
 section NormAndMultipliers
 

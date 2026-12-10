@@ -37,7 +37,7 @@ For a representable presheaf `yoneda.obj U`, the category fibred in sets is `Ove
 * `CategoryTheory.NatTrans.basedMapElements`: the based functor induced by a natural
   transformation of presheaves. It is cartesian, as is every based functor into a category fibred
   in groupoids (`BasedFunctor.isCartesian_of_isFiberedInGroupoids` in
-  `TauCeti.CategoryTheory.FiberedCategory.CartesianFunctor`).
+  `TauCeti.CategoryTheory.FiberedCategory.Cartesian.Functor`).
 * `CategoryTheory.NatTrans.ofBasedFunctor`, `CategoryTheory.NatTrans.basedMapElementsEquiv`:
   the natural transformation underlying a based functor between categories fibred in sets, and
   the resulting bijection between natural transformations and such based functors.
