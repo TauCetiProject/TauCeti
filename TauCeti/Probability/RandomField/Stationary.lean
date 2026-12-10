@@ -11,7 +11,7 @@ public import TauCeti.Probability.RandomField.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.LinearAlgebra.Matrix.OfReal
 import TauCeti.Probability.Moments.Covariance.InfiniteMeasure
-import TauCeti.Probability.RandomField.GaussianField
+import TauCeti.Probability.RandomField.GaussianField.Basic
 
 /-!
 # Stationary random fields, variograms and stationary covariances
