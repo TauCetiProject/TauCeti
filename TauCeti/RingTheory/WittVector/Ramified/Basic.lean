@@ -342,6 +342,15 @@ theorem ghostMap_injective (h : algebraMap O A π ∈ nonZeroDivisors A) :
     simpa only [ghostMap_apply, ghostComponent_apply] using congrFun hxy n
   exact RamifiedWittVector.ext (ramifiedGhost_injective h (funext heq))
 
+/-- If `π` is a nonzerodivisor of `A`, it is a nonzerodivisor of `W_π(A)`: the ghost map is
+injective and every ghost component of `x * π` is `π` times the ghost component of `x`. -/
+theorem algebraMap_mem_nonZeroDivisors (h : algebraMap O A π ∈ nonZeroDivisors A) :
+    algebraMap O (W A) π ∈ nonZeroDivisors (W A) := by
+  refine mem_nonZeroDivisors_iff_right.2 fun x hx ↦ ghostMap_injective h (funext fun n ↦ ?_)
+  have hn := congrArg (ghostComponent n) hx
+  rw [map_mul, AlgHom.commutes, map_zero] at hn
+  simpa using (mul_right_mem_nonZeroDivisors_eq_zero_iff h).1 hn
+
 section Map
 
 variable {B D : Type*} [CommRing B] [Algebra O B] [CommRing D] [Algebra O D]
@@ -383,6 +392,14 @@ theorem ghostComponent_map (f : A →ₐ[O] B) (x : W A) (n : ℕ) :
     ghostComponent n (map f x) = f (ghostComponent n x) := by
   rw [ghostComponent_apply, ghostComponent_apply, map_ramifiedGhost]
   exact ramifiedGhost_congr (fun i _ ↦ coeff_map f x i)
+
+/-- Every vector is the image of the universal vector over `O[X_0, X_1, …]` under the coefficient
+map sending `X_n` to its `n`-th coordinate. -/
+@[simp]
+theorem map_aeval_coeff_mk_X (x : W A) :
+    map (aeval x.coeff) (mk X : W (MvPolynomial ℕ O)) = x := by
+  ext n
+  simp
 
 end Map
 
