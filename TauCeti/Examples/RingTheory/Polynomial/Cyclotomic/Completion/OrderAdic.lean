@@ -35,27 +35,25 @@ namespace TauCeti.Examples
 
 open CycloCompletion
 
-/-- `(q ^ 2 - 1) ^ 2` does not divide `(q ^ 2 - 1) h` when `h(1) ≠ 0`. -/
-private theorem not_sq_dvd_X_sq_sub_one_mul {h : ℤ[X]} (hh : h.eval 1 ≠ 0) :
-    ¬(X ^ 2 - 1 : ℤ[X]) ^ 2 ∣ (X ^ 2 - 1) * h := by
-  rw [sq (X ^ 2 - 1 : ℤ[X]), mul_dvd_mul_iff_left (monic_X_pow_sub_one two_ne_zero).ne_zero]
-  exact fun hd ↦ hh (eval_eq_zero_of_dvd_of_eval_eq_zero hd (by simp))
-
 /-! ### Completion at a root-order ideal -/
 
 /-- `q ^ 2 - 1` remains nonzero in the `(q ^ 2 - 1)`-adic completion, as `(q ^ 2 - 1) ^ 2` does
 not divide it. -/
 theorem adicCompletion_of_X_sq_sub_one_ne_zero :
-    AdicCompletion.of (Ideal.span {(X ^ 2 - 1 : ℤ[X])}) ℤ[X] (X ^ 2 - 1) ≠ 0 := fun h ↦
-  not_sq_dvd_X_sq_sub_one_mul (h := 1) (by simp)
-    (by simpa using AdicCompletion.of_span_singleton_eq_zero_iff.1 h 2)
+    AdicCompletion.of (Ideal.span {(X ^ 2 - 1 : ℤ[X])}) ℤ[X] (X ^ 2 - 1) ≠ 0 := fun h ↦ by
+  have h2 : (X ^ 2 - 1 : ℤ[X]) ^ 2 ∣ (X ^ 2 - 1) ^ 1 := by
+    simpa using AdicCompletion.of_span_singleton_eq_zero_iff.1 h 2
+  exact absurd ((pow_dvd_pow_iff (monic_X_pow_sub_one two_ne_zero).ne_zero
+    (not_isUnit_X_pow_sub_one ℤ 2)).1 h2) (by decide)
 
 /-- `q ^ 4 - 1 = (q ^ 2 - 1)(q ^ 2 + 1)` also remains nonzero in the `(q ^ 2 - 1)`-adic
 completion. -/
 example : AdicCompletion.of (Ideal.span {(X ^ 2 - 1 : ℤ[X])}) ℤ[X] (X ^ 4 - 1) ≠ 0 := fun h ↦ by
   have h4 : (X ^ 4 - 1 : ℤ[X]) = (X ^ 2 - 1) * (X ^ 2 + 1) := by ring
   rw [AdicCompletion.of_span_singleton_eq_zero_iff, h4] at h
-  exact not_sq_dvd_X_sq_sub_one_mul (by simp) (h 2)
+  have h2 := h 2
+  rw [sq (X ^ 2 - 1 : ℤ[X]), mul_dvd_mul_iff_left (monic_X_pow_sub_one two_ne_zero).ne_zero] at h2
+  simpa using eval_eq_zero_of_dvd_of_eval_eq_zero (x := 1) h2 (by simp)
 
 /-- `2 - q = 1 - (q - 1)` is a unit in the `(q - 1)`-adic completion, which is complete for the
 extended ideal, so `q - 1` lies in its Jacobson radical. -/
