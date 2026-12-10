@@ -8,6 +8,9 @@ module
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Grp
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
 public import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
+import Mathlib.Tactic.Abel
+import TauCeti.CategoryTheory.Comma.Over.Pullback
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # The pairing of a line bundle class on a group scheme
@@ -27,8 +30,13 @@ class `x^*c = LineBundleClass.pullback x.left c` on `T`. This file defines
 
 The pairing is natural in `T` (`LineBundleClass.pullback_pairing`), trivial when one point is the
 unit (`LineBundleClass.pairing_one_left`, `LineBundleClass.pairing_one_right`), and a group
-homomorphism in the class (`LineBundleClass.pairing_mul`, `LineBundleClass.pairing_inv`). The
-classes satisfying the parallelogram law form a subgroup (`LineBundleClass.ParallelogramLaw.one`,
+homomorphism in the class (`LineBundleClass.pairingClassHom`, with `LineBundleClass.pairing_pow`
+and `LineBundleClass.pairing_zpow`), compatible with pullback along monoid homomorphisms
+(`LineBundleClass.pairing_pullback`), and symmetric on a commutative monoid object
+(`LineBundleClass.pairing_comm`). Pullback along the inverse of a
+point is pullback along the point of the pullback along the inversion
+(`LineBundleClass.pullback_inv_point`). The classes satisfying the
+parallelogram law form a subgroup (`LineBundleClass.ParallelogramLaw.one`,
 `LineBundleClass.ParallelogramLaw.mul`, `LineBundleClass.ParallelogramLaw.inv`).
 
 ## References
@@ -36,6 +44,13 @@ classes satisfying the parallelogram law form a subgroup (`LineBundleClass.Paral
 * The definitions follow the folder `grh` of https://github.com/lsernau/grh-lean at commit
   72fead102f663d5c7a407964a13dc0cf9d977207 (`New.Pic.atPoint`, `New.Pic.pairing`,
   `New.Pic.ParallelogramLaw`).
+* `LineBundleClass.pairing_comm` and `LineBundleClass.pairing_pullback` state
+  `New.Variety.pairing_comm` and `New.Variety.pairing_comp` of `Lib/Shimura/AbelianScheme/Pairings`
+  in the same repository and commit.
+* `LineBundleClass.pairing_pow`, `LineBundleClass.pairing_zpow`, `LineBundleClass.pairing_pullback`
+  and `LineBundleClass.pairing_comm` are adapted from
+  [Tau Ceti PR #50491](https://github.com/TauCetiProject/TauCeti/pull/50491) by @righi, at commit
+  `b1e5eb414b97dbb97f7504de32a1d9aea49718da`.
 -/
 
 public section
@@ -56,7 +71,7 @@ variable {S : AlgebraicGeometry.Scheme.{u}} {G : Over S}
 
 section Monoid
 
-variable [MonObj G]
+variable [MonObj G] {T : Over S}
 
 /-- The **pairing** `⟨x, y⟩_c` of a line bundle class `c` on a monoid object `G` of `Over S`
 (for instance a group scheme), evaluated at two `T`-points `x` and `y`: the class
@@ -72,6 +87,35 @@ lemma pairing_def (c : LineBundleClass G.left) {T : Over S} (x y : T ⟶ G) :
     pairing c x y = pullback (x * y).left c * (pullback x.left c)⁻¹ * (pullback y.left c)⁻¹ *
       pullback (1 : T ⟶ G).left c :=
   (rfl)
+
+/-- Pullback along the unit point factors through pullback along the unit section and then along
+the structure morphism of the test scheme. -/
+lemma pullback_one_point_eq (c : LineBundleClass G.left) (T : Over S) :
+    pullback (1 : T ⟶ G).left c = pullback T.hom (pullback η[G].left c) := by
+  rw [Hom.one_def, Over.comp_left, Over.toUnit_left, pullback_comp]
+
+/-- A class trivial along the unit section pulls back to the trivial class at the unit point. -/
+@[simp]
+lemma pullback_one_point {c : LineBundleClass G.left} (hunit : pullback η[G].left c = 1) :
+    pullback (1 : T ⟶ G).left c = 1 := by
+  rw [pullback_one_point_eq, hunit, pullback_one]
+
+/-- After normalization at the unit point, the discrepancy between pullback at `x * y` and
+the product of pullbacks at `x` and `y` is the pairing. -/
+lemma div_pullback_one_mul (c : LineBundleClass G.left) (x y : T ⟶ G) :
+    pullback (x * y).left c / pullback (1 : T ⟶ G).left c =
+      (pullback x.left c / pullback (1 : T ⟶ G).left c) *
+      (pullback y.left c / pullback (1 : T ⟶ G).left c) * pairing c x y := by
+  apply Additive.ofMul.injective
+  simp only [pairing_def, ofMul_mul, ofMul_div, ofMul_inv]
+  abel
+
+/-- The pairing is a cocycle on test points. -/
+lemma pairing_mul_pairing_assoc (c : LineBundleClass G.left) (x y z : T ⟶ G) :
+    pairing c x y * pairing c (x * y) z = pairing c x (y * z) * pairing c y z := by
+  apply Additive.ofMul.injective
+  simp only [pairing_def, _root_.mul_assoc, ofMul_mul, ofMul_inv]
+  abel
 
 /-- The pairing is natural in the test object: pulling `⟨x, y⟩_c` back along `g : T' ⟶ T` gives
 the pairing of the composites `g ≫ x` and `g ≫ y`. -/
@@ -94,6 +138,12 @@ lemma pairing_one_right (c : LineBundleClass G.left) {T : Over S} (x : T ⟶ G) 
     pairing c x 1 = 1 := by
   rw [pairing_def, _root_.mul_one, mul_inv_cancel, _root_.one_mul, inv_mul_cancel]
 
+/-- The pairing of a class pulled back from the base is trivial. -/
+@[simp]
+lemma pairing_pullback_hom (d : LineBundleClass S) (x y : T ⟶ G) :
+    pairing (pullback G.hom d) x y = 1 := by
+  simp only [pairing_def, pullback_comp, Over.w, mul_inv_cancel, _root_.one_mul, inv_mul_cancel]
+
 /-- The pairing of the trivial class is trivial. -/
 @[simp]
 lemma pairing_one {T : Over S} (x y : T ⟶ G) : pairing (1 : LineBundleClass G.left) x y = 1 := by
@@ -106,17 +156,84 @@ lemma pairing_mul (c d : LineBundleClass G.left) {T : Over S} (x y : T ⟶ G) :
   simp only [pairing_def, pullback_mul, mul_inv]
   ac_rfl
 
+/-- Pairing at two fixed test points as a homomorphism of Picard groups. -/
+noncomputable def pairingClassHom (x y : T ⟶ G) :
+    LineBundleClass G.left →* LineBundleClass T.left where
+  toFun c := pairing c x y
+  map_one' := pairing_one x y
+  map_mul' c d := pairing_mul c d x y
+
+/-- Evaluation of the homomorphism at a line-bundle class gives its pairing at the test points. -/
+@[simp]
+lemma pairingClassHom_apply (c : LineBundleClass G.left) (x y : T ⟶ G) :
+    pairingClassHom x y c = pairing c x y := (rfl)
+
 /-- The pairing of the inverse class is the inverse of the pairing. -/
 @[simp]
 lemma pairing_inv (c : LineBundleClass G.left) {T : Over S} (x y : T ⟶ G) :
-    pairing c⁻¹ x y = (pairing c x y)⁻¹ := by
-  simp only [pairing_def, pullback_inv, mul_inv, inv_inv]
+    pairing c⁻¹ x y = (pairing c x y)⁻¹ :=
+  map_inv (pairingClassHom x y) c
+
+/-- The pairing of a power of a class is the power of the pairing:
+`⟨x, y⟩_{c ^ n} = ⟨x, y⟩_c ^ n`. -/
+@[simp]
+lemma pairing_pow (c : LineBundleClass G.left) (n : ℕ) {T : Over S} (x y : T ⟶ G) :
+    pairing (c ^ n) x y = pairing c x y ^ n :=
+  map_pow (pairingClassHom x y) c n
+
+/-- The pairing of an integer power of a class is the integer power of the pairing:
+`⟨x, y⟩_{c ^ n} = ⟨x, y⟩_c ^ n`. -/
+@[simp]
+lemma pairing_zpow (c : LineBundleClass G.left) (n : ℤ) {T : Over S} (x y : T ⟶ G) :
+    pairing (c ^ n) x y = pairing c x y ^ n :=
+  map_zpow (pairingClassHom x y) c n
+
+/-- The pairing of a pulled-back class: for a homomorphism `f : H ⟶ G` of monoid objects,
+`⟨x, y⟩_{f^*c} = ⟨f x, f y⟩_c`. -/
+@[simp]
+lemma pairing_pullback {H : Over S} [MonObj H] (f : H ⟶ G) [IsMonHom f]
+    (c : LineBundleClass G.left) {T : Over S} (x y : T ⟶ H) :
+    pairing (pullback f.left c) x y = pairing c (x ≫ f) (y ≫ f) := by
+  simp only [pairing_def, pullback_comp, ← Over.comp_left, MonObj.mul_comp, MonObj.one_comp]
+
+/-- On a commutative monoid object the pairing is symmetric: `⟨x, y⟩_c = ⟨y, x⟩_c`. -/
+lemma pairing_comm [IsCommMonObj G] (c : LineBundleClass G.left) {T : Over S} (x y : T ⟶ G) :
+    pairing c x y = pairing c y x := by
+  rw [pairing_def, pairing_def, mul_comm x y, mul_right_comm _ (pullback x.left c)⁻¹]
 
 end Monoid
+
+section BaseChange
+
+open scoped CategoryTheory.Obj
+
+variable {S' : AlgebraicGeometry.Scheme.{u}} (s : S' ⟶ S) [MonObj G]
+
+/-- Pairing a line-bundle class after base change agrees with pairing the projected points
+over the original base. -/
+lemma pairing_pullback_fst (c : LineBundleClass G.left) {T : Over S'}
+    (x y : T ⟶ (Over.pullback s).obj G) :
+    pairing (pullback (Limits.pullback.fst G.hom s) c) x y =
+      pairing c (((Over.mapPullbackAdj s).homEquiv T G).symm x)
+        (((Over.mapPullbackAdj s).homEquiv T G).symm y) := by
+  have hcomp (p : T ⟶ (Over.pullback s).obj G) :
+      pullback p.left (pullback (Limits.pullback.fst G.hom s) c) =
+        pullback (((Over.mapPullbackAdj s).homEquiv T G).symm p).left c := by
+    rw [Over.mapPullbackAdj_homEquiv_symm_left, pullback_comp]
+  simp only [pairing_def, hcomp, Over.mapPullbackAdj_homEquiv_symm_mul,
+    Over.mapPullbackAdj_homEquiv_symm_one]
+
+end BaseChange
 
 section Group
 
 variable [GrpObj G]
+
+/-- Pullback along the inverse of a point is pullback along the point of the pullback along the
+inversion of `G`. -/
+lemma pullback_inv_point (c : LineBundleClass G.left) {T : Over S} (x : T ⟶ G) :
+    pullback (x⁻¹).left c = pullback x.left (pullback ι[G].left c) := by
+  rw [Hom.inv_def, Over.comp_left, pullback_comp]
 
 /-- A line bundle class `c` on a group object `G` of `Over S` satisfies the **parallelogram law**
 if `(x y)^*c · (x / y)^*c · (1^*c)² = (x^*c · y^*c)²` for every `T` over `S` and all `T`-points

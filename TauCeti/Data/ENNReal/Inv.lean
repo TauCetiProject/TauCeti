@@ -37,11 +37,15 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
 * `ENNReal.one_div_toReal_inj`: on nonzero exponents, `s ↦ 1 / s.toReal` is injective.
 * `ENNReal.two_le_of_toReal_inv_le`: an exponent `r ≠ 0` with `1 / r ≤ 1 / 2` satisfies `2 ≤ r`;
   conversely `ENNReal.toReal_inv_le_of_two_le`: an exponent `2 ≤ r` has `1 / r ≤ 1 / 2`.
+  Together, `ENNReal.image_toReal_inv_Ici_two`: the reciprocals of the exponents `2 ≤ r` fill
+  `[0, 1/2]`.
 * `ENNReal.toReal_inv_eq_zero_iff`, `ENNReal.toReal_inv_eq_inv_natCast_iff`,
   `ENNReal.toReal_inv_le_inv_natCast_iff`: for `r ≠ 0`, `1 / r = 0` exactly when `r = ∞`, and for
   `n ≠ 0`, `1 / r = 1 / n` exactly when `r = n` and `1 / r ≤ 1 / n` exactly when `n ≤ r`.
 * `ENNReal.one_sub_one_div_toReal_nonneg`, `ENNReal.toReal_inv_lt_one`: for `1 ≤ p` (resp.
   `1 < p`), the Hölder exponent `1 - 1 / p.toReal` is nonnegative (resp. `p.toReal⁻¹ < 1`).
+* `ENNReal.toReal_inv_lt_toReal_inv`: for `0 < a < b`, the reciprocal exponents satisfy
+  `b.toReal⁻¹ < a.toReal⁻¹`.
 * `ENNReal.one_div_toReal_sub_one_div_toReal_nonneg`, `ENNReal.toReal_inv_sub_toReal_inv_le_one`,
   `ENNReal.toReal_inv_sub_toReal_inv_lt_one`: bounds in `[0, 1]` and `[0, 1)` on the reciprocal
   exponent gap `p.toReal⁻¹ - q.toReal⁻¹`.
@@ -51,6 +55,8 @@ is at most `2 b`. Finally, an upper bound `x ≤ y` may be checked against the f
 * `ENNReal.natCast_lt_natCast_mul_iff`: `(n : ℝ≥0∞) < k * p ↔ (n : ℝ) * p.toReal⁻¹ < k` for
   `p ≠ 0`.
 * `ENNReal.toNNReal_one_sub_div_pos`: `0 < (1 - a / b).toNNReal` for `a < b`.
+* `ENNReal.coe_toNNReal_one_sub_div`, `ENNReal.one_sub_toReal_div_toReal_pos`: for `a ≤ b`,
+  `((1 - a / b).toNNReal : ℝ) = 1 - a.toReal / b.toReal`, which is positive when `a < b`.
 * `ENNReal.inv_le_inv_mul_add_and_inv_mul_le_inv`: for `n ≤ (j + 1) p`, the exponent
   `q = (j + 1) p` satisfies `1/p ≤ 1/q + j/n` and `1/q ≤ 1/p`.
 * `ENNReal.exists_nnreal_two_le_inv_sub_lt_and_inv_add_le_one`: for `r > 1` and `n > 0` with
@@ -133,6 +139,17 @@ theorem toNNReal_one_sub_div_pos {a b : ℝ≥0∞} (hab : a < b) : 0 < (1 - a /
   toNNReal_pos (tsub_pos_of_lt (div_lt_of_lt_mul (by simpa using hab))).ne'
     (sub_ne_top one_ne_top)
 
+/-- For `a ≤ b`, the truncation of `1 - a / b` to `ℝ≥0` is read in `ℝ` as
+`1 - a.toReal / b.toReal`. -/
+theorem coe_toNNReal_one_sub_div {a b : ℝ≥0∞} (hab : a ≤ b) :
+    ((1 - a / b).toNNReal : ℝ) = 1 - a.toReal / b.toReal := by
+  rw [coe_toNNReal_eq_toReal, toReal_one_sub_div hab]
+
+/-- For `a < b`, the real number `1 - a.toReal / b.toReal` is positive. -/
+theorem one_sub_toReal_div_toReal_pos {a b : ℝ≥0∞} (hab : a < b) :
+    0 < 1 - a.toReal / b.toReal :=
+  coe_toNNReal_one_sub_div hab.le ▸ NNReal.coe_pos.2 (toNNReal_one_sub_div_pos hab)
+
 /-- For `1 ≤ p`, the Hölder exponent `1 - 1 / p` is nonnegative (with `p = ∞` giving `1`). -/
 theorem one_sub_one_div_toReal_nonneg {p : ℝ≥0∞} (hp : 1 ≤ p) : 0 ≤ 1 - 1 / p.toReal := by
   rcases eq_or_ne p ∞ with rfl | hp_top
@@ -179,6 +196,19 @@ theorem toReal_inv_le_of_two_le {r : ℝ≥0∞} (hr : 2 ≤ r) : (r⁻¹).toRea
   rw [← ENNReal.toReal_ofNat, ← ENNReal.toReal_inv]
   exact ENNReal.toReal_mono (by simp) (ENNReal.inv_le_inv.2 hr)
 
+/-- The reciprocals `1 / t`, read in `ℝ` (with `1 / ∞` read as `0`), of the exponents `2 ≤ t` are
+exactly the reals in `[0, 1/2]`. -/
+theorem image_toReal_inv_Ici_two :
+    (fun t : ℝ≥0∞ ↦ (t⁻¹).toReal) '' Set.Ici 2 = Set.Icc 0 2⁻¹ := by
+  ext x
+  refine ⟨?_, fun hx ↦ ⟨(ENNReal.ofReal x)⁻¹, ?_, ?_⟩⟩
+  · rintro ⟨t, ht, rfl⟩
+    exact ⟨toReal_nonneg, toReal_inv_le_of_two_le ht⟩
+  · refine two_le_of_toReal_inv_le (ENNReal.inv_ne_zero.2 ofReal_ne_top) ?_
+    rw [inv_inv, toReal_ofReal hx.1]
+    exact hx.2
+  · simp only [inv_inv, toReal_ofReal hx.1]
+
 /-- An exponent `r ≠ 0` has `1 / r = 0`, read in `ℝ`, exactly when `r = ∞`. -/
 theorem toReal_inv_eq_zero_iff {r : ℝ≥0∞} (hr : r ≠ 0) : (r⁻¹).toReal = 0 ↔ r = ∞ := by
   rw [toReal_eq_zero_iff, ENNReal.inv_eq_zero, ENNReal.inv_eq_top]
@@ -208,6 +238,12 @@ theorem toReal_inv_lt_one {p : ℝ≥0∞} (hp : 1 < p) : p.toReal⁻¹ < 1 := b
   simpa only [toReal_inv, toReal_one] using
     (toReal_lt_toReal (inv_ne_top.2 (zero_lt_one.trans hp).ne') one_ne_top).2
       (ENNReal.inv_lt_one.2 hp)
+
+/-- For `a ≠ 0` and `a < b`, the reciprocal exponents read in `ℝ` satisfy
+`b.toReal⁻¹ < a.toReal⁻¹` (with `b = ∞` giving `0`). -/
+theorem toReal_inv_lt_toReal_inv {a b : ℝ≥0∞} (ha : a ≠ 0) (hab : a < b) :
+    b.toReal⁻¹ < a.toReal⁻¹ := by
+  simpa only [toReal_inv] using toReal_strict_mono (inv_ne_top.2 ha) (ENNReal.inv_lt_inv' hab)
 
 /-- For `1 ≤ p` and any `q`, the difference `p.toReal⁻¹ - q.toReal⁻¹` is at most `1`. -/
 theorem toReal_inv_sub_toReal_inv_le_one {p : ℝ≥0∞} (hp : 1 ≤ p) (q : ℝ≥0∞) :

@@ -58,7 +58,8 @@ group element with coordinate permutation `σ` sends it to `i diag(s ∘ σ⁻¹
 * `TauCeti.unitaryGroupTraceForm_unitaryTorusLieSubalgebraPoint`: the trace form identifies the
   left-invariant derivation `i diag(s)` with the covector `⟨diag(s), ·⟩`.
 * `TauCeti.weylOrbitPoint_eq_unitaryGroupTorusPoint`: the Weyl group permutes the coordinates of
-  `i diag(s)`.
+  `i diag(s)`, and its orbit through `i diag(s)` consists of all rearrangements
+  (`TauCeti.range_weylOrbitPoint_unitaryTorusLieSubalgebraPoint`).
 -/
 
 public section
@@ -66,7 +67,7 @@ public section
 noncomputable section
 
 open Manifold Module Matrix
-open scoped Matrix.Norms.L2Operator
+open scoped Matrix.Norms.L2Operator Finset
 
 attribute [local instance] Matrix.l2OpNormedAlgebraReal
   LieGroup.minSmoothness_of_isRCLikeNormedField
@@ -157,6 +158,13 @@ theorem coe_unitaryGroupTorusPoint (θ : ι → ℝ) :
       (unitaryLieAlgebraEquiv ι).symm (unitaryTorusLieMap ι θ) :=
   (rfl)
 
+/-- **The trace form identifies `i diag(θ)` with the covector `⟨diag(θ), ·⟩`**, for the point
+`i diag(θ)` of the Lie algebra of the diagonal torus of `U(n)`. -/
+theorem unitaryGroupTraceForm_unitaryGroupTorusPoint (θ : ι → ℝ) :
+    unitaryGroupTraceForm ι (unitaryGroupTorusPoint θ) =
+      unitaryTorusDualInclusion ι θ ∘ₗ (unitaryLieAlgebraEquiv ι).toLinearEquiv.toLinearMap := by
+  rw [coe_unitaryGroupTorusPoint, unitaryGroupTraceForm_symm_unitaryTorusLieMap]
+
 theorem unitaryGroupTorusPoint_injective :
     Function.Injective (unitaryGroupTorusPoint (ι := ι)) := fun _ _ h ↦
   unitaryTorusLieMap_injective ((unitaryLieAlgebraEquiv ι).symm.injective (congrArg Subtype.val h))
@@ -180,6 +188,22 @@ theorem unitaryGroupRoot_unitaryGroupTorusPoint (j k : ι) (θ : ι → ℝ) :
     Subtype.ext (by simp)
   rw [this, unitaryGroupRoot, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply, unitaryRoot_mk]
+
+/-- **The roots with a given sign pattern at two torus points.** The roots `α_(a b)`, `a < b`, with
+`α(i diag(θ)) α(i diag(x)) > 0` are the pairs `a < b` with `(θ_a - θ_b) (x_a - x_b) > 0`. -/
+theorem card_filter_unitaryGroupRoot_mul_pos [LinearOrder ι] (θ x : ι → ℝ) :
+    #{p : {p : ι × ι // p.1 < p.2} |
+        0 < unitaryGroupRoot p.val.1 p.val.2 (unitaryGroupTorusPoint θ) *
+          unitaryGroupRoot p.val.1 p.val.2 (unitaryGroupTorusPoint x)} =
+      #{p : ι × ι | p.1 < p.2 ∧ 0 < (θ p.1 - θ p.2) * (x p.1 - x p.2)} := by
+  refine Finset.card_bij' (fun q _ ↦ q.val) (fun p hp ↦ ⟨p, (Finset.mem_filter.mp hp).2.1⟩)
+    (fun q hq ↦ ?_) (fun p hp ↦ ?_) (fun q _ ↦ rfl) (fun p _ ↦ rfl)
+  · simp only [Finset.mem_filter, Finset.mem_univ, true_and,
+      unitaryGroupRoot_unitaryGroupTorusPoint] at hq ⊢
+    exact ⟨q.property, hq⟩
+  · simp only [Finset.mem_filter, Finset.mem_univ, true_and,
+      unitaryGroupRoot_unitaryGroupTorusPoint] at hp ⊢
+    exact hp.2
 
 /-- The **root plane** of `(j, k)`, the root vectors `z E_(j k) - conj z E_(k j)`, read on the Lie
 algebra of `U(n)`. -/
@@ -293,5 +317,15 @@ theorem weylOrbitPoint_eq_unitaryGroupTorusPoint {n : ℕ} (s : Fin n → ℝ)
   rw [MulEquiv.apply_symm_apply, unitaryTorusNormalizerQuotientMulEquivPerm_symm_apply]
   exact Subtype.ext
     ((coe_weylOrbitPoint_unitaryTorusLieSubalgebraPoint_normalizerQuotientMk s _).trans (by simp))
+
+/-- **The Weyl orbit of `i diag(s)` is the set of its rearrangements.** The Weyl group orbit
+points of `i diag(s)` are exactly the points `i diag(s ∘ σ)` for permutations `σ`. -/
+theorem range_weylOrbitPoint_unitaryTorusLieSubalgebraPoint {n : ℕ} (s : Fin n → ℝ) :
+    Set.range (Lie.weylOrbitPoint unitaryGroupTorusLieSubspace_eq_map_lieSubalgebraOfSubgroup
+        (unitaryTorusLieSubalgebraPoint s)) =
+      Set.range fun σ : Equiv.Perm (Fin n) ↦ unitaryGroupTorusPoint (s ∘ σ) := by
+  rw [funext (weylOrbitPoint_eq_unitaryGroupTorusPoint s)]
+  exact (inv_surjective.comp unitaryTorusNormalizerQuotientMulEquivPerm.surjective).range_comp
+    fun σ : Equiv.Perm (Fin n) ↦ unitaryGroupTorusPoint (s ∘ σ)
 
 end TauCeti

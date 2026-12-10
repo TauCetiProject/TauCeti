@@ -5,11 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.Algebra.Module.FinitePresentation
 public import Mathlib.CategoryTheory.Sites.LocallySurjective
 public import TauCeti.Algebra.Category.CommAlgCat.Away.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.Affine
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.Colimits
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.Monoidal
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
+import Mathlib.Algebra.Category.ModuleCat.Kernels
+import Mathlib.RingTheory.Finiteness.Prod
+import TauCeti.Algebra.Module.FinitePresentation
 import TauCeti.RingTheory.Finiteness.Descent
 import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
@@ -35,6 +41,16 @@ isomorphisms `Bᵢ ⊗_A M_x ≅ M_{F(φᵢ) x}`. Hence both conditions can be c
 an fpqc-locally surjective morphism of presheaves (`Module.isFiniteType_pullback_iff`,
 `Module.isFinitePresentation_pullback_iff`).
 
+Since cokernels, finite biproducts and tensor products of modules over `F` are computed pointwise,
+the algebraic closure properties of finite generation and finite presentation
+([Stacks 0519](https://stacks.math.columbia.edu/tag/0519)) pass to modules over `F`. Both
+conditions are stable under finite biproducts and tensor products. Finite generation passes to
+quotients (`Module.IsFiniteType.of_epi`), and cokernels of maps from modules of finite type to
+finitely presented modules are finitely presented (`Module.IsFinitePresentation.cokernel`). Both
+conditions are stable under extensions in short complexes that are exact at every point
+(`Module.IsFiniteType.of_exact`, `Module.IsFinitePresentation.of_shortExact`); exactness is
+imposed pointwise because kernels of modules over `F` are not computed pointwise.
+
 ## Main declarations
 
 * `Module.IsFiniteType`, `Module.IsFinitePresentation`: finiteness at every point.
@@ -44,11 +60,16 @@ an fpqc-locally surjective morphism of presheaves (`Module.isFiniteType_pullback
   descent at a point along an fpqc covering family of the test algebra.
 * `Module.isFiniteType_pullback_iff`, `Module.isFinitePresentation_pullback_iff`: fpqc locality
   on the base.
+* `Module.IsFiniteType.biprod`, `Module.IsFiniteType.biproduct`, `Module.IsFiniteType.tensorObj`
+  and their analogues for `Module.IsFinitePresentation`: stability under finite direct sums and
+  tensor products.
+* `Module.IsFiniteType.of_epi`, `Module.IsFinitePresentation.cokernel`: quotients and cokernels.
+* `Module.IsFiniteType.of_exact`, `Module.IsFinitePresentation.of_shortExact`: extensions.
 -/
 
 public section
 
-open CategoryTheory Opposite TensorProduct
+open CategoryTheory Opposite TensorProduct Limits
 
 universe u
 
@@ -223,5 +244,93 @@ theorem isFinitePresentation_pullback_iff (α : G ⟶ F)
   exact h.finitePresentation t
 
 end Pullback
+
+section Closure
+
+variable {M N : Module F}
+
+/-- A quotient of a module of finite type is of finite type. -/
+theorem IsFiniteType.of_epi (f : M ⟶ N) [Epi f] (hM : M.IsFiniteType) : N.IsFiniteType :=
+  ⟨fun x ↦ have := hM.finiteType x; .of_surjective (f.app x).hom ((epi_iff_surjective f).mp ‹_› x)⟩
+
+/-- The cokernel of a morphism from a module of finite type to a finitely presented module is
+finitely presented. -/
+theorem IsFinitePresentation.cokernel (f : M ⟶ N) (hM : M.IsFiniteType)
+    (hN : N.IsFinitePresentation) : (Limits.cokernel f).IsFinitePresentation := by
+  refine ⟨fun {A} x ↦ ?_⟩
+  have := hM.finiteType x
+  have := hN.finitePresentation x
+  -- The cokernel is computed pointwise, as the quotient by the range of `f` at `x`.
+  let e : (N.obj x ⧸ (f.app x).hom.range) ≃ₗ[A] (Limits.cokernel f).obj x :=
+    (PreservesCokernel.iso (evalAt x) f ≪≫ ModuleCat.cokernelIsoRangeQuotient _).toLinearEquiv.symm
+  have : _root_.Module.FinitePresentation A (N.obj x ⧸ (f.app x).hom.range) :=
+    .quotient (Submodule.fg_range _)
+  exact .of_equiv e
+
+/-- The biproduct of two modules of finite type is of finite type. -/
+theorem IsFiniteType.biprod (hM : M.IsFiniteType) (hN : N.IsFiniteType) :
+    (M ⊞ N).IsFiniteType :=
+  ⟨fun {A} x ↦
+    have : _root_.Module.Finite A (M.obj x) := hM.finiteType x
+    have : _root_.Module.Finite A (N.obj x) := hN.finiteType x
+    .equiv (biprodObjLinearEquiv x)⟩
+
+/-- The biproduct of two finitely presented modules is finitely presented. -/
+theorem IsFinitePresentation.biprod (hM : M.IsFinitePresentation)
+    (hN : N.IsFinitePresentation) : (M ⊞ N).IsFinitePresentation :=
+  ⟨fun x ↦ have := hM.finitePresentation x; have := hN.finitePresentation x
+    .of_equiv (biprodObjLinearEquiv x)⟩
+
+/-- A finite biproduct of modules of finite type is of finite type. -/
+theorem IsFiniteType.biproduct {ι : Type} [Finite ι] (M : ι → Module F)
+    (h : ∀ i, (M i).IsFiniteType) : (⨁ M).IsFiniteType :=
+  ⟨fun x ↦ have (i : ι) := (h i).finiteType x; .equiv (biproductObjLinearEquiv M x)⟩
+
+/-- A finite biproduct of finitely presented modules is finitely presented. -/
+theorem IsFinitePresentation.biproduct {ι : Type} [Finite ι] (M : ι → Module F)
+    (h : ∀ i, (M i).IsFinitePresentation) : (⨁ M).IsFinitePresentation :=
+  ⟨fun x ↦ have (i : ι) := (h i).finitePresentation x; .of_equiv (biproductObjLinearEquiv M x)⟩
+
+open MonoidalCategory in
+/-- The tensor product of two modules of finite type is of finite type. -/
+theorem IsFiniteType.tensorObj (hM : M.IsFiniteType) (hN : N.IsFiniteType) :
+    (M ⊗ N).IsFiniteType :=
+  ⟨fun {A} x ↦ have := hM.finiteType x; have := hN.finiteType x
+    inferInstanceAs (_root_.Module.Finite A (TensorProduct A (M.obj x) (N.obj x)))⟩
+
+open MonoidalCategory in
+/-- The tensor product of two finitely presented modules is finitely presented. -/
+theorem IsFinitePresentation.tensorObj (hM : M.IsFinitePresentation)
+    (hN : N.IsFinitePresentation) : (M ⊗ N).IsFinitePresentation :=
+  ⟨fun {A} x ↦ have := hM.finitePresentation x; have := hN.finitePresentation x
+    inferInstanceAs (_root_.Module.FinitePresentation A (TensorProduct A (M.obj x) (N.obj x)))⟩
+
+variable (S : ShortComplex (Module F))
+
+/-- **Finite generation is stable under extensions.** If `S.X₁ → S.X₂ → S.X₃` is exact at every
+point and `S.g` is an epimorphism, and `S.X₁` and `S.X₃` are of finite type, then so is `S.X₂`. -/
+theorem IsFiniteType.of_exact
+    (hS : ∀ {A : CommAlgCat.{u} R} (x : F.obj (op (op A))), (S.map (evalAt x)).Exact) [Epi S.g]
+    (h₁ : S.X₁.IsFiniteType) (h₃ : S.X₃.IsFiniteType) : S.X₂.IsFiniteType :=
+  ⟨fun {A} x ↦
+    have : _root_.Module.Finite A (S.map (evalAt x)).X₁ := h₁.finiteType x
+    have : _root_.Module.Finite A (S.map (evalAt x)).X₃ := h₃.finiteType x
+    .of_exact ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp (hS x))
+      ((epi_iff_surjective S.g).mp ‹_› x)⟩
+
+/-- **Finite presentation is stable under extensions.** If `0 → S.X₁ → S.X₂ → S.X₃ → 0` is short
+exact at every point, and `S.X₁` and `S.X₃` are finitely presented, then so is `S.X₂`. -/
+theorem IsFinitePresentation.of_shortExact
+    (hS : ∀ {A : CommAlgCat.{u} R} (x : F.obj (op (op A))), (S.map (evalAt x)).ShortExact)
+    (h₁ : S.X₁.IsFinitePresentation) (h₃ : S.X₃.IsFinitePresentation) :
+    S.X₂.IsFinitePresentation :=
+  ⟨fun {A} x ↦
+    have : _root_.Module.FinitePresentation A (S.map (evalAt x)).X₁ := h₁.finitePresentation x
+    have : _root_.Module.FinitePresentation A (S.map (evalAt x)).X₃ := h₃.finitePresentation x
+    .of_exact (hS x).moduleCat_injective_f
+      ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp (hS x).exact)
+      (hS x).moduleCat_surjective_g⟩
+
+end Closure
 
 end TauCeti.FunctorOfPoints.Module

@@ -604,10 +604,10 @@ theorem adStringE_mul_adStringF_sub {i j : ι} (hij : i ≠ j) {n : ℕ}
   have h := quantumFactorial_smul_adString_comm hij le_rfl hfac
   have hn' := quantumFactorial_ne_zero_of_le (Nat.le_succ n) hfac
   have h2 : 2 * (n.choose 2 : ℤ) = n * (n - 1) := by
-    have h := Nat.two_mul_choose_two_add_mul n 0
+    have h := Nat.two_mul_choose_two n
     rcases n with _ | n
     · simp
-    · simp only [mul_zero, add_zero, Nat.add_sub_cancel] at h
+    · simp only [Nat.add_sub_cancel] at h
       have h' : (2 * (n + 1).choose 2 : ℤ) = (n + 1) * n := by exact_mod_cast h
       push_cast; linear_combination h'
   have hP : ∏ t ∈ range n, quantumInteger (q ^ D.symmetrizer i) (-D.cartan i j - t) =
