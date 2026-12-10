@@ -372,7 +372,7 @@ theorem psi_mul_sum_e (r : Fin (n - 1)) {s t : Finset (Fin n → I)}
     (fun j _ ↦ hσ j) (fun j _ ↦ hσ j) (fun j _ ↦ psi_mul_e r j)
   · refine (hst _).mp ?_
     rw [Function.comp_assoc, hσ]
-    exact_mod_cast hj
+    exact hj
   · exact (hst j).mpr hj
 
 /-- A sequence idempotent moves to the right of a crossing with its adjacent colours

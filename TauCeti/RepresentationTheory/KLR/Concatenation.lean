@@ -105,22 +105,21 @@ private theorem psi_mul_blockE_of_inside (r : Fin (n - 1)) (i : Fin n → I) :
         (fun t : Fin n ↦ j ⟨a + t, by omega⟩) ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩ := by
     funext t
     simp only [Function.comp_apply]
-    let f : Fin n → Fin m := fun t ↦ ⟨a + t, by omega⟩
-    have hf : Function.Injective f := by
+    have hf : Function.Injective (fun t : Fin n ↦ (⟨a + t, by omega⟩ : Fin m)) := by
       intro x y hxy
       apply Fin.ext
-      simpa [f, Fin.ext_iff] using hxy
+      have hval := congrArg Fin.val hxy
+      dsimp at hval
+      omega
     exact congrArg j (by
-      simpa only [f, Nat.add_assoc] using hf.swap_apply ⟨r, by omega⟩ ⟨r + 1, by omega⟩ t)
+      simpa only [Nat.add_assoc] using hf.swap_apply ⟨r, by omega⟩ ⟨r + 1, by omega⟩ t)
   simp only [Finset.mem_filter, Finset.mem_univ, true_and, hj]
-  constructor
-  · rintro rfl
+  have hswap : Function.Involutive
+      (fun f : Fin n → I ↦ f ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) := by
+    intro f
     funext t
     simp [Equiv.swap_apply_self]
-  · intro hi
-    rw [hi]
-    funext t
-    simp [Equiv.swap_apply_self]
+  exact hswap.eq_iff
 
 /-- A crossing outside the block does not change the colours read on the block. -/
 private theorem commute_psi_blockE_of_outside (s : Fin (m - 1))
@@ -286,11 +285,15 @@ theorem concat_e_tmul_e {n m : ℕ} (i : Fin n → I) (j : Fin m → I) :
     concat P n m (e i ⊗ₜ[k] e j) = e (Fin.append i j) := by
   refine eq_of_forall_e_mul_eq fun l ↦ ?_
   rw [concat_tmul, ← mul_assoc, e_mul_blockMap_e, ite_mul, zero_mul, e_mul_blockMap_e]
-  rw [← funext (Fin.appendEquiv_apply n m (i, j))]
-  by_cases h₁ : (fun r : Fin n ↦ l ⟨0 + r, by omega⟩) = i <;>
-    by_cases h₂ : (fun r : Fin m ↦ l ⟨n + r, by omega⟩) = j <;>
-    simp_all [e_mul_e, ← Equiv.symm_apply_eq (Fin.appendEquiv n m),
-      Fin.appendEquiv_symm_apply, Prod.ext_iff, Fin.castAdd, Fin.natAdd, Fin.castLE]
+  -- The inverse of appendEquiv records exactly the two block readings.
+  have hl : l = Fin.append i j ↔
+      (fun r : Fin n ↦ l ⟨0 + r, by omega⟩) = i ∧
+        (fun r : Fin m ↦ l ⟨n + r, by omega⟩) = j := by
+    simp only [Nat.zero_add]
+    change l = Fin.appendEquiv n m (i, j) ↔ _
+    rw [← Equiv.symm_apply_eq, Fin.appendEquiv_symm_apply, Prod.ext_iff]
+    rfl
+  simp only [e_mul_e, hl, ite_and]
 
 /-- Placing a concatenation inside a larger algebra places the two factors on their
 corresponding consecutive blocks. -/
