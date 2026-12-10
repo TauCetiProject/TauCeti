@@ -233,7 +233,9 @@ theorem integral_empiricalFiniteMeasure_of_measurableSingletonClass [MeasurableS
     congr 1
     rw [ENNReal.toReal_inv]
     norm_cast
-  · exact integrable_finsetSum_measure.1 (integrable_empiricalFiniteMeasure (x := x) f)
+  · exact integrable_finsetSum_measure.1 (by
+      simpa only [empiricalFiniteMeasure_toMeasure] using
+        integrable_empiricalFiniteMeasure (x := x) f)
 
 /-- The Lebesgue integral against an empirical finite measure is the average over the family. -/
 theorem lintegral_empiricalFiniteMeasure {x : κ → α} {f : α → ℝ≥0∞} (hf : Measurable f) :
@@ -573,8 +575,9 @@ theorem integral_empiricalMeasure_add_one [NormedAddCommGroup E] [NormedSpace �
 
 /-- When singletons are measurable, every function is integrable against an empirical measure. -/
 theorem integrable_empiricalMeasure [MeasurableSingletonClass α] [NormedAddCommGroup E]
-    {x : ℕ → α} {n : ℕ} (f : α → E) : Integrable f (empiricalMeasure x n : Measure α) :=
-  integrable_empiricalFiniteMeasure (x := fun i : Fin (n + 1) => x i) f
+    {x : ℕ → α} {n : ℕ} (f : α → E) : Integrable f (empiricalMeasure x n : Measure α) := by
+  rw [empiricalMeasure_toMeasure_eq_empiricalFiniteMeasure]
+  exact integrable_empiricalFiniteMeasure f
 
 /-- The Lebesgue integral against an empirical measure is the average of the sampled values. -/
 theorem lintegral_empiricalMeasure {x : ℕ → α} {n : ℕ} {f : α → ℝ≥0∞} (hf : Measurable f) :
