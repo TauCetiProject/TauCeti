@@ -111,6 +111,16 @@ theorem rightTrace_def {X : C} (f : X ⟶ X) :
     rightTrace f = η_ X Xᘁ ≫ f ▷ Xᘁ ≫ @evaluation C _ _ Xᘁ X (pivotalExactPairing X) :=
   (rfl)
 
+/-- Compute the right trace using an explicit isomorphism from another dual boundary.
+The isomorphism occurs in both the cup and cap, so this formula applies to every
+endomorphism, without a tensor-factorization hypothesis. -/
+theorem rightTrace_eq_of_rightDualIso {X Y : C} (e : Y ≅ Xᘁ) (f : X ⟶ X) :
+    rightTrace f = η_ X Xᘁ ≫ X ◁ e.inv ≫ f ▷ Y ≫ X ◁ e.hom ≫
+      @evaluation C _ _ Xᘁ X (pivotalExactPairing X) := by
+  rw [whisker_exchange_assoc]
+  simpa only [← whiskerLeft_comp_assoc, Iso.inv_hom_id, whiskerLeft_id,
+    Category.id_comp] using rightTrace_def f
+
 /-- The left trace of an identity is the left dimension. -/
 @[simp]
 theorem leftTrace_id (X : C) : leftTrace (𝟙 X) = leftDim X :=
