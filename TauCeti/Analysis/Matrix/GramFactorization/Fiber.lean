@@ -9,6 +9,7 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 import TauCeti.Analysis.Matrix.GramFactorization.Uniqueness
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Block
 
 /-!
@@ -44,17 +45,6 @@ open Matrix
 
 namespace TauCeti
 
-/-- The Gram matrix of a set of rows depends only on the set, not on its defining predicate. -/
-theorem conjTranspose_submatrix_mul_submatrix_eq_of_iff {α n p : Type*}
-    [NonUnitalNonAssocSemiring α] [Star α] {q r : n → Prop} [Fintype {i // q i}]
-    [Fintype {i // r i}] (Z : Matrix n p α) (h : ∀ i, q i ↔ r i) :
-    (Z.submatrix (Subtype.val : {i // q i} → n) id)ᴴ * Z.submatrix Subtype.val id =
-      (Z.submatrix (Subtype.val : {i // r i} → n) id)ᴴ * Z.submatrix Subtype.val id := by
-  let e : {i // q i} ≃ {i // r i} := Equiv.subtypeEquivRight h
-  calc _ = (Z.submatrix (Subtype.val : {i // r i} → n) id)ᴴ.submatrix id e *
-        (Z.submatrix (Subtype.val : {i // r i} → n) id).submatrix e id := rfl
-    _ = _ := by rw [submatrix_mul_equiv, submatrix_id_id]
-
 variable {𝕜 : Type*} [RCLike 𝕜] {n p σ : Type*} [Fintype n] [DecidableEq n]
 
 /-- **Unitary matrices respecting a labelling.** Let `s : n → σ` label the rows. If for each label
@@ -89,7 +79,8 @@ theorem exists_mem_unitaryGroup_apply_eq_zero_and_mul_eq_of_conjTranspose_submat
   have hzero (i j : n) (hij : b i ≠ b j) : U i j = 0 := by
     simp only [U, submatrix_apply]
     refine blockDiagonal'_apply_ne G _ _ ?_
-    exact hij
+    exact (Equiv.sigmaFiberEquiv_symm_apply_fst b i).trans_ne
+      (hij.trans_eq (Equiv.sigmaFiberEquiv_symm_apply_fst b j).symm)
   refine ⟨U, submatrix_equiv_mem_unitary.mpr ?_,
     fun i j hij ↦ hzero i j fun h ↦ hij (((hb _ i).1 h).trans ((hb _ j).1 rfl).symm), ?_⟩
   · have hblock : (fun c ↦ (G c)ᴴ) * G = 1 :=
@@ -100,6 +91,7 @@ theorem exists_mem_unitaryGroup_apply_eq_zero_and_mul_eq_of_conjTranspose_submat
       congrArg (blockDiagonal'RingHom _ 𝕜) hblock
   · ext i k
     -- Row `i` of `U * X` only involves the rows of label `b i`, where `U` is the block `G (b i)`.
+    -- The square block of `reindex e e M` at `b i` is by definition this submatrix of `U`.
     have hfiber : U.submatrix (Subtype.val : {j // b j = b i} → n) Subtype.val = G (b i) :=
       toSquareBlock_reindex_blockDiagonal' G (b i)
     calc (U * X) i k
