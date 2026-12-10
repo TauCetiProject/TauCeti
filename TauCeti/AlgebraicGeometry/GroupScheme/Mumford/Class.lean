@@ -114,7 +114,7 @@ theorem mem_pairingKernel_iff_pullback_mumfordClass {c : LineBundleClass G.left}
 
 /-- Every point is in the kernel of the pairing of `c`, over every test object, exactly when the
 Mumford class of `c` is trivial. -/
-theorem pairingKernel_eq_top_iff {c : LineBundleClass G.left} :
+theorem forall_pairingKernel_eq_top_iff {c : LineBundleClass G.left} :
     (∀ T : Over S, pairingKernel c T = ⊤) ↔ mumfordClass G c = 1 := by
   refine ⟨fun h ↦ ?_, fun h T ↦ ?_⟩
   · have hid := (h G).ge (Subgroup.mem_top (𝟙 G))

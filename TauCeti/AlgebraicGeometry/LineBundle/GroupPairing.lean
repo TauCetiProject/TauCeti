@@ -164,6 +164,12 @@ lemma pairing_inv (c : LineBundleClass G.left) {T : Over S} (x y : T ⟶ G) :
     pairing c⁻¹ x y = (pairing c x y)⁻¹ :=
   map_inv (pairingClassHom x y) c
 
+/-- The pairing of a power of a class is the power of the pairing: `⟨x, y⟩_{cⁿ} = ⟨x, y⟩_cⁿ`. -/
+@[simp]
+lemma pairing_zpow (c : LineBundleClass G.left) (n : ℤ) {T : Over S} (x y : T ⟶ G) :
+    pairing (c ^ n) x y = pairing c x y ^ n :=
+  map_zpow (pairingClassHom x y) c n
+
 end Monoid
 
 section BaseChange

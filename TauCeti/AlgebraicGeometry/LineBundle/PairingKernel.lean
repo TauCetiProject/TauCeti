@@ -169,8 +169,7 @@ lemma inf_le_pairingKernel_mul (c d : LineBundleClass G.left) (T : Over S) :
 lemma pairingKernel_le_pairingKernel_zpow (c : LineBundleClass G.left) (T : Over S) (n : ℤ) :
     pairingKernel c T ≤ pairingKernel (c ^ n) T := by
   intro a ha
-  rw [mem_pairingKernel_iff, ← pairingClassHom_apply, map_zpow, pairingClassHom_apply,
-    (mem_pairingKernel_iff).mp ha, one_zpow]
+  rw [mem_pairingKernel_iff, pairing_zpow, (mem_pairingKernel_iff).mp ha, one_zpow]
 
 /-- Every point is in the kernel of the pairing of a class pulled back from the base. -/
 @[simp]
@@ -241,9 +240,7 @@ lemma zpow_mem_pairingKernel_iff_of_cubeClass_eq_one (hc : cubeClass c = 1) (a :
   have hl : pairing c (fst T G ≫ a ^ n) (snd T G) = pairing c (fst T G ≫ a) (snd T G) ^ n := by
     rw [GrpObj.comp_zpow, ← pairingHom_apply hc, map_zpow, MonoidHom.zpow_apply,
       pairingHom_apply]
-  have hr : pairing (c ^ n) (fst T G ≫ a) (snd T G) = pairing c (fst T G ≫ a) (snd T G) ^ n := by
-    rw [← pairingClassHom_apply, map_zpow, pairingClassHom_apply]
-  rw [mem_pairingKernel_iff, mem_pairingKernel_iff, hl, hr]
+  rw [mem_pairingKernel_iff, mem_pairingKernel_iff, hl, pairing_zpow]
 
 /-- **Torsion points lie in the kernel of a power.** When the cube class of `c` is trivial, every
 `T`-point killed by `n` is in the kernel of the pairing of `cⁿ`. For an abelian scheme this is the
