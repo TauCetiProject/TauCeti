@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Fin.AlternatingWalk
+public import TauCeti.Data.Bool.Alternating
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Bipartite.Basic
 
 /-!
@@ -20,6 +20,7 @@ public noncomputable section
 namespace RootPairing.Base
 
 open TauCeti
+open Bool (altBool altBool_eq_iff_even altBool_not)
 
 section WeylWalk
 
@@ -64,7 +65,8 @@ lemma weylWalk_true_two_mul_add_one (b : P.Base)
   | succ k ih =>
     have hev : altBool true (2 * k + 1) = false := by simp [altBool_eq_iff_even]
     have hodd : altBool true (2 * k + 2) = true := by simp [altBool_eq_iff_even]
-    rw [show 2 * (k + 1) + 1 = (2 * k + 1) + 2 by omega, weylWalk_succ_succ, hodd,
+    have hsteps : 2 * (k + 1) + 1 = (2 * k + 1) + 2 := by omega
+    rw [hsteps, weylWalk_succ_succ, hodd,
       weylWalk_succ_succ, hev, ih, ← mul_assoc, pow_succ',
       CoxeterSystem.bipartiteCoxeterElement_def]
 
@@ -78,20 +80,19 @@ lemma weylWalk_true_two_mul_add_two (b : P.Base)
 lemma weylWalk_false_two_mul_add_one (b : P.Base)
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (k : ℕ) :
     weylWalk b c false (2 * k + 1) = ((weylCoxeterSystem P b).bipartiteCoxeterElement c)⁻¹ ^ k := by
-  rw [show weylWalk b c false (2 * k + 1) = weylWalk b
-      ((coxeterMatrixOfBase P b).graph.recolorOfEquiv Equiv.boolNot c) true (2 * k + 1) from
-      (weylWalk_recolor_boolNot b c true _).symm,
-    weylWalk_true_two_mul_add_one,
+  have hrecolor := weylWalk_recolor_boolNot b c true (2 * k + 1)
+  simp only [Bool.not_true] at hrecolor
+  rw [← hrecolor, weylWalk_true_two_mul_add_one,
     (weylCoxeterSystem P b).bipartiteCoxeterElement_recolorOfEquiv_boolNot]
 
 lemma weylWalk_false_two_mul_add_two (b : P.Base)
     (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (k : ℕ) :
     weylWalk b c false (2 * k + 2) = (weylCoxeterSystem P b).colorClassProd c true *
         ((weylCoxeterSystem P b).bipartiteCoxeterElement c)⁻¹ ^ k := by
-  rw [show weylWalk b c false (2 * k + 2) = weylWalk b
-      ((coxeterMatrixOfBase P b).graph.recolorOfEquiv Equiv.boolNot c) true (2 * k + 2) from
-      (weylWalk_recolor_boolNot b c true _).symm,
-    weylWalk_true_two_mul_add_two, (weylCoxeterSystem P b).colorClassProd_recolorOfEquiv_boolNot,
+  have hrecolor := weylWalk_recolor_boolNot b c true (2 * k + 2)
+  simp only [Bool.not_true] at hrecolor
+  rw [← hrecolor, weylWalk_true_two_mul_add_two,
+    (weylCoxeterSystem P b).colorClassProd_recolorOfEquiv_boolNot,
     (weylCoxeterSystem P b).bipartiteCoxeterElement_recolorOfEquiv_boolNot, Bool.not_false]
 
 end WeylWalk

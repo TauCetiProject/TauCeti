@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cluster.RootSystem.AlmostPositive
+public import TauCeti.Data.Fin.AlternatingWalk
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Bipartite.Walk
 public import TauCeti.LinearAlgebra.RootSystem.Opposition.Basic
 import Mathlib.Algebra.Pointwise.Stabilizer
@@ -36,6 +37,10 @@ public noncomputable section
 namespace RootPairing.Base
 
 open TauCeti
+open Bool (altBool altBool_altBool altBool_eq_iff_even altBool_eq_not_iff_odd altBool_not
+  altBool_succ altBool_succ_eq_altBool_not altBool_zero)
+open Nat (altStep altStep_rev altStep_val_of_eq altStep_val_of_ne altStep_val_zero_false
+  altWalkFin altWalkFin_succ altWalkFin_two_mul altWalkFin_zero)
 
 /-! ### Bipartite reflections on almost-positive roots -/
 
@@ -266,8 +271,9 @@ private lemma isPos_weylWalk_true_even (b : P.Base)
   obtain ⟨j, hjF, hj⟩ := hinv
   have hjF' : c j = false := hjF
   have hneg_j : P.weylGroupToPerm (u ^ (k + 1)) (i : ι) = -P.weylGroupToPerm wT (j : ι) := by
+    have hu_split : u = wT * wF := CoxeterSystem.bipartiteCoxeterElement_def _ c
     have hu : u ^ (k + 1) = wT * (wF * u ^ k) := by
-      rw [pow_succ', show u = wT * wF from CoxeterSystem.bipartiteCoxeterElement_def _ c, mul_assoc]
+      rw [pow_succ', hu_split, mul_assoc]
     rw [hu, map_mul, Equiv.Perm.mul_apply, map_mul, Equiv.Perm.mul_apply, ← hj,
       weylGroupToPerm_colorClassProd_self P b c false hjF', weylGroupToPerm_neg]
   have hneg_uk : ¬ b.IsPos (P.weylGroupToPerm (u ^ (k + 1)) (i : ι)) := by
@@ -300,7 +306,8 @@ private lemma isPos_weylWalk_true (b : P.Base) (c : (coxeterMatrixOfBase P b).gr
     b.IsPos (P.weylGroupToPerm (weylWalk b c true m) (i : ι)) := by
   rcases Nat.even_or_odd m with ⟨k, rfl⟩ | ⟨k, rfl⟩
   · obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
-    rw [show k + 1 + (k + 1) = 2 * k + 2 by omega]
+    have hsteps : k + 1 + (k + 1) = 2 * k + 2 := by omega
+    rw [hsteps]
     exact isPos_weylWalk_true_even b c hconn hi (by omega)
   · rw [weylWalk_true_two_mul_add_one]
     exact isPos_weylGroupToPerm_bipartiteCoxeterElement_pow P b c hconn hi (by omega)
@@ -362,11 +369,11 @@ private lemma almostPosChain_orderOf_true (b : P.Base)
   · obtain ⟨k, hk⟩ := heven
     obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
     have hu_eq : orderOf u = 2 * k + 2 := by omega
+    have hord : orderOf u = 2 * (k + 1) := by omega
     have hw : weylWalk b c true (2 * k + 2) =
         (weylCoxeterSystem P b).colorClassProd c true * longestElement P b := by
       rw [weylWalk_true_two_mul_add_two,
-        longestElement_eq_bipartiteCoxeterElement_pow_of_orderOf_eq P b c hconn
-          (show orderOf u = 2 * (k + 1) by omega)]
+        longestElement_eq_bipartiteCoxeterElement_pow_of_orderOf_eq P b c hconn hord]
       rw [pow_succ', ← mul_assoc, CoxeterSystem.colorClassProd_true_mul_bipartiteCoxeterElement]
     have hcδ : c (oppositionPerm P b i) = true := by
       rw [color_oppositionPerm_of_even P b c hconn ⟨k + 1, hk⟩, hi]
@@ -522,12 +529,12 @@ private lemma periodicAlmostPosChain_σ₂_le (b : P.Base)
   rw [min_eq_left (by omega : t.val ≤ 2 * (h + 2) - 1 - t.val)]
   by_cases hev : Even t.val
   · by_cases ht0 : t.val = 0
-    · have hσ : (altStep (h + 2) false t).val = 2 * (h + 2) - 1 := by
-        rw [show t = 0 from Fin.ext ht0, altStep_val_zero_false]
+    · have hzero : t = 0 := Fin.ext ht0
+      have hσ : (altStep (h + 2) false t).val = 2 * (h + 2) - 1 := by
+        rw [hzero, altStep_val_zero_false]
       rw [ht0, almostPosChain_zero,
         b.bipartiteAlmostPosReflection_almostPosNegativeSimple_of_ne _ (by simp), hσ,
-        min_eq_right (by omega), show 2 * (h + 2) - 1 - (2 * (h + 2) - 1) = 0 by omega,
-        almostPosChain_zero]
+        tsub_self, min_eq_right (Nat.zero_le _), almostPosChain_zero]
     · obtain ⟨m, hm1⟩ := Nat.exists_eq_succ_of_ne_zero ht0
       have hoddm : ¬ Even m := by simpa [hm1, Nat.even_add_one] using hev
       have hσ : (altStep (h + 2) false t).val = m := by

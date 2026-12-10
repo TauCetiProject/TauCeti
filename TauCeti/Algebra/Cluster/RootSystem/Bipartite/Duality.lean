@@ -37,6 +37,9 @@ public noncomputable section
 namespace RootPairing.Base
 
 open TauCeti
+open Bool (altBool altBool_altBool_of_le altBool_eq_iff_even altBool_eq_not_iff_odd altBool_not
+  altBool_succ)
+open Nat (altWalkFin_def)
 
 /-! ### Full-walk action and root-coefficient invariance -/
 
@@ -110,9 +113,9 @@ private lemma min_altWalkFin_sub (h m : ℕ) (hm1 : 1 ≤ m) (hmh : m ≤ h) :
       (2 * (h + 2) - 1 - (⟨m, by omega⟩ - Fin.ofNat (2 * (h + 2)) (h + 1)).val) =
       h - m := by
   have hmod : (h + 1) % (2 * (h + 2)) = h + 1 := Nat.mod_eq_of_lt (by omega)
+  have hwrap : 2 * (h + 2) - (h + 1) + m = h + 3 + m := by omega
   have h1 : (⟨m, by omega⟩ - Fin.ofNat (2 * (h + 2)) (h + 1)).val = h + 3 + m := by
-    rw [Fin.val_sub, Fin.val_mk, Fin.val_ofNat, hmod,
-      show 2 * (h + 2) - (h + 1) + m = h + 3 + m by omega]
+    rw [Fin.val_sub, Fin.val_mk, Fin.val_ofNat, hmod, hwrap]
     exact Nat.mod_eq_of_lt (by omega)
   rw [h1]; omega
 
@@ -147,11 +150,11 @@ private lemma opposition_almostPosChain (b : P.Base)
   | succ m hm1 ih =>
     have hm : m ≤ h := by omega
     have hprev : h + 1 - m = (h - m) + 1 := by omega
+    have hnext : h + 1 - (m + 1) = h - m := by omega
     rw [← bipartiteAlmostPosReflection_almostPosChain,
       opposition_bipartiteAlmostPosReflection b c hconn _
         (coe_almostPosChain b c hconn i hm1 hm).left (ih hm).symm,
-      altBool_altBool_of_le _ hm, hprev, bipartiteAlmostPosReflection_almostPosChain_succ,
-      show h + 1 - (m + 1) = h - m by omega]
+      altBool_altBool_of_le _ hm, hprev, bipartiteAlmostPosReflection_almostPosChain_succ, hnext]
 
 -- Both walks select the same neighbour of the reversed chain index.
 private lemma almostPosWalk_orderOf_add_one_almostPosChain (b : P.Base)
@@ -182,9 +185,9 @@ private lemma almostPosWalk_orderOf_add_one_almostPosChain (b : P.Base)
   have hprev : h + 1 - m = (h - m) + 1 := by omega
   by_cases hx : x = altBool (c i) m
   · rw [ite_eq_left (htest.mpr hx)] at hwalk
+    have hnext : h - m + 1 + 1 = h + 2 - m := by omega
     rw [hwalk, min_altWalkFin_add h m hm1 hmh, hx, altBool_altBool_of_le _ hmh, hprev,
-      ← altBool_succ,
-      bipartiteAlmostPosReflection_almostPosChain, show h - m + 1 + 1 = h + 2 - m by omega]
+      ← altBool_succ, bipartiteAlmostPosReflection_almostPosChain, hnext]
   · have hx' : x = !(altBool (c i) m) := Bool.eq_not_iff.mpr hx
     rw [ite_eq_right (htest.not.mpr hx)] at hwalk
     rw [hwalk, min_altWalkFin_sub h m hm1 hmh, hx', altBool_not, Bool.not_not,
@@ -206,14 +209,17 @@ theorem root_almostPosWalk_orderOf_add_one (b : P.Base)
   obtain ⟨i, m, hm, rfl⟩ := exists_almostPosChain_eq b c hconn β
   have hm1 : 1 ≤ m := by
     by_contra hm0
-    rw [show m = 0 by omega, almostPosChain_zero] at hβ
+    have hzero : m = 0 := by omega
+    rw [hzero, almostPosChain_zero] at hβ
     exact not_isPos_almostPosNegativeSimple b i hβ
   have hmh : m ≤ h := by
     by_contra hlt
-    rw [show m = h + 1 by omega, almostPosChain_orderOf_add_one b c hconn] at hβ
+    have hend : m = h + 1 := by omega
+    rw [hend, almostPosChain_orderOf_add_one b c hconn] at hβ
     exact not_isPos_almostPosNegativeSimple b (oppositionPerm P b i) hβ
-  have hpos := (coe_almostPosChain b c hconn i (show 1 ≤ h + 1 - m by omega)
-    (show h + 1 - m ≤ h by omega)).left
+  have hrev1 : 1 ≤ h + 1 - m := by omega
+  have hrevh : h + 1 - m ≤ h := by omega
+  have hpos := (coe_almostPosChain b c hconn i hrev1 hrevh).left
   rw [almostPosWalk_orderOf_add_one_almostPosChain b c hconn x i hm1 hmh,
     b.coe_bipartiteAlmostPosReflection_of_isPos _ _ _ hpos, ← P.weylGroup_apply_root,
     ← opposition_almostPosChain b c hconn i hm1 hmh, root_opposition, smul_neg, ← mul_smul]

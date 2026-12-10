@@ -32,6 +32,8 @@ public noncomputable section
 namespace RootPairing.Base
 
 open Matrix TauCeti
+open Bool (altBool altBool_altBool altBool_succ altBool_succ_eq_altBool_not
+  neg_one_pow_mul_altBool_sign_mul_sign)
 
 section MatrixSymmetry
 
