@@ -129,6 +129,17 @@ theorem plumbedPerturbation_of_re_endCoord_le (hq : q ≠ inf) (hab : Hb q = Ha 
       mul_inv_cancel_left₀ (q.plumbingFactor_ne_zero L)]
   · rfl
 
+/-- **The plumbed perturbation on the other ends.** For a plumbing into an end `q ≠ ∞` with neck
+length `L ≥ 0`, beyond the height `2` of an end `r ≠ q` of the receiving pair of pants, the plumbed
+perturbation is the cylindrical datum `H_r(t) dt` of that end. -/
+theorem plumbedPerturbation_eq_smul_endAngularForm_of_ne (hq : q ≠ inf) (hL : 0 ≤ L)
+    {r : Puncture} (hrq : r ≠ q) {w : ℂ} (hw : 2 ≤ r.endSign * (r.endCoord w).re) (x : M) :
+    plumbedPerturbation Ha Hb q L w x = Hb r (r.endCoord w).im x • r.endAngularForm w := by
+  have h := endSign_mul_re_endCoord_nonpos hrq (w := w) (by linarith)
+  rw [endSign_eq_one hq, one_mul] at h
+  rw [plumbedPerturbation_def, ite_eq_right (by linarith),
+    pairOfPantsPerturbation_eq_smul_endAngularForm hw]
+
 /-- **The plumbed perturbation on the inserted pair of pants.** Away from the collar `Re z < 2 - L`
 of the end at `∞`, the pullback of the plumbed perturbation along the plumbing map is the
 perturbation of the inserted pair of pants. -/

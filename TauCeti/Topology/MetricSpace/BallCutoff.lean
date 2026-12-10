@@ -80,6 +80,11 @@ theorem norm_ballCutoff_le (x₀ : X) (r : ℝ) (x : X) : ‖ballCutoff x₀ r x
   rw [Real.norm_of_nonneg (ballCutoff_nonneg x₀ r x)]
   exact ballCutoff_le_one x₀ r x
 
+/-- The extended norm of the ball cutoff is at most `1`. -/
+theorem eNorm_ballCutoff_le_one (x₀ : X) (r : ℝ) (x : X) : ‖ballCutoff x₀ r x‖ₑ ≤ 1 := by
+  rw [← ofReal_norm]
+  exact ENNReal.ofReal_le_one.2 (norm_ballCutoff_le x₀ r x)
+
 /-- The ball cutoff of radius `r` is `|r|⁻¹`-Lipschitz. -/
 theorem lipschitzWith_ballCutoff (x₀ : X) (r : ℝ) : LipschitzWith ‖r‖₊⁻¹ (ballCutoff x₀ r) := by
   have hlin : LipschitzWith ‖r‖₊⁻¹ fun x : X ↦ 2 - dist x x₀ / r :=
@@ -104,6 +109,11 @@ theorem holderWith_ballCutoff (x₀ : X) (r : ℝ) {α : ℝ≥0} (hα : α ≤ 
 section NormRpow
 
 variable {E : Type*}
+
+/-- The ball cutoff about `0` vanishes where `2 r ≤ ‖x‖`. -/
+theorem ballCutoff_zero_eq_zero_of_two_mul_le_norm [SeminormedAddCommGroup E] (hr : 0 < r)
+    {x : E} (hx : 2 * r ≤ ‖x‖) : ballCutoff 0 r x = 0 :=
+  ballCutoff_eq_zero_of_two_mul_le_dist hr (by rwa [dist_zero_right])
 
 /-- For `0 < r ≤ 1/2`, on the support of the cutoff `ballCutoff 0 r` the cusp `‖x‖ ^ a`, `a ≥ 0`,
 agrees with its truncation `min (‖x‖ ^ a) 1`. -/

@@ -56,6 +56,8 @@ By compactness of `K₀`, every open subgroup of `G_f`, such as a level, contain
 * `TauCeti.finiteAdelicUnitaryGroup.range_cut`, `TauCeti.finiteAdelicUnitaryGroup.ker_cut`: the
   cut along `S` has image the elements supported on `S` and kernel the elements trivial on `S`;
   `TauCeti.finiteAdelicUnitaryGroup.continuous_cut`: it is continuous.
+* `TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair`: the kernel of
+  `proj E ι w` is `supportedOn E ι ({w, conj w}ᶜ)`.
 * `TauCeti.finiteAdelicUnitaryGroup.cut_mul_cut_compl`: `g` is the product of its cuts along `S`
   and along the complement of `S`.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_supportedOn_mul_eq`: for every set `S` of finite
@@ -100,6 +102,11 @@ The quasi-reflection `TauCeti.finiteAdelicUnitaryGroup.exists_mem_supportedOn_mu
 `New.SiegelWeil.exists_quasiReflection` in `src/Lib/SiegelWeil/NeighbourLattices.lean` of
 grh-lean (commit `72fead102f663d5c7a407964a13dc0cf9d977207`); here it is obtained as a unitary
 transvection.
+
+`TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair` is adapted from
+`New.isLocalRetraction_ofSplitPlace` in `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean`
+of grh-lean (https://github.com/lsernau/grh-lean, commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -132,6 +139,16 @@ theorem mem_supportedOn_iff {S : Set (HeightOneSpectrum (𝓞 E))}
 /-- Being supported on a set of places is inherited by larger sets. -/
 theorem supportedOn_mono : Monotone (supportedOn E ι) := fun _ _ hST ↦
   MonoidHom.kerOn_anti (proj E ι) (Set.compl_subset_compl.2 hST)
+
+/-- Finite adelic unitary elements with disjoint supports commute. -/
+theorem commute_of_mem_supportedOn_of_disjoint {S T : Set (HeightOneSpectrum (𝓞 E))}
+    {g h : finiteAdelicUnitaryGroup E ι} (hST : Disjoint S T)
+    (hg : g ∈ supportedOn E ι S) (hh : h ∈ supportedOn E ι T) : Commute g h := by
+  refine ext_proj fun p ↦ ?_
+  rw [map_mul, map_mul]
+  by_cases hp : p ∈ S
+  · rw [mem_supportedOn_iff.mp hh p (Set.disjoint_left.mp hST hp), mul_one, one_mul]
+  · rw [mem_supportedOn_iff.mp hg p hp, one_mul, mul_one]
 
 /-- Every element is supported on the set of all finite places. -/
 @[simp]
@@ -298,6 +315,18 @@ theorem ker_cut {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' S 
     · rw [proj_cut_of_mem hS g hw, h w (Set.notMem_compl_iff.2 hw), map_one]
     · rw [proj_cut_of_notMem hS g hw, map_one]
 
+/-- The kernel of `proj E ι w` consists of the elements of `G_f` supported off
+`{w, w.conjPlace}`. -/
+theorem ker_proj_eq_supportedOn_compl_pair (w : HeightOneSpectrum (𝓞 E)) :
+    (proj E ι w).ker = supportedOn E ι ({w, w.conjPlace}ᶜ) := by
+  ext g
+  simp only [MonoidHom.mem_ker, mem_supportedOn_iff, Set.mem_compl_iff, Set.mem_insert_iff,
+    Set.mem_singleton_iff, not_not]
+  refine ⟨fun h v hv ↦ ?_, fun h ↦ h w (Or.inl rfl)⟩
+  rcases hv with rfl | rfl
+  · exact h
+  · exact (proj_conjPlace_eq_one_iff g w).mpr h
+
 /-- Cutting along the set of all finite places is the identity. -/
 @[simp]
 theorem cut_univ (h : conjPlace ⁻¹' (Set.univ : Set (HeightOneSpectrum (𝓞 E))) = Set.univ) :
@@ -329,6 +358,14 @@ theorem cut_mul_cut_compl {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace
   refine Subtype.ext ?_
   simp only [Subgroup.coe_mul, coe_cut, ← FiniteAdeleRing.one_sub_indicatorOne,
     IsIdempotentElem.cutGL_mul_cutGL_one_sub]
+
+/-- The complementary cut followed by the cut along `S` also gives the original element. -/
+@[simp]
+theorem cut_compl_mul_cut {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' S = S)
+    (g : finiteAdelicUnitaryGroup E ι) :
+    cut E ι Sᶜ (by rw [Set.preimage_compl, hS]) g * cut E ι S hS g = g :=
+  (commute_of_mem_supportedOn_of_disjoint disjoint_compl_left (cut_mem_supportedOn _ g)
+    (cut_mem_supportedOn hS g)).eq.trans (cut_mul_cut_compl hS g)
 
 /-! ### Cuts and the integral subgroup `K₀` -/
 

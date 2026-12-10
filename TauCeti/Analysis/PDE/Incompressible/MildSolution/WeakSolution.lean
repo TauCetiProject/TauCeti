@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.PDE.Incompressible.MildSolution.Basic
 public import TauCeti.Analysis.PDE.Incompressible.WeakSolution
 public import TauCeti.Data.ENNReal.Holder
-import TauCeti.Analysis.ODE.WeaklySingular.Lp
 import TauCeti.Analysis.PDE.Incompressible.MildSolution.LinearStokes
 import TauCeti.Analysis.PDE.Incompressible.MildSolution.ProdiSerrin
 
@@ -53,8 +52,8 @@ system with a divergence force
 the integral equation in `L²` at every time at which its Duhamel integral converges in `L²`. The
 operator `e^{τΔ} ℙ div` has norm of order `τ^{-1/2}` from `L²` to `L²` and `τ^{-3/4}` from `L²` to
 `L⁴`. Both are bounded by a multiple of `τ^{-3/4}` for `τ < T`, so both Duhamel integrals
-converge at almost every time (`TauCeti.ae_intervalIntegrable_clm_apply_bilin`) and agree there
-(`TauCeti.oseenDuhamel_ae_eq`).
+converge at almost every time (`TauCeti.ae_intervalIntegrable_oseenConvolutionL_tensorLpL_four`)
+and agree there (`TauCeti.oseenDuhamel_ae_eq`).
 
 ## References
 
@@ -86,58 +85,6 @@ variable {ν a b T : ℝ} {f : ℝ → Lp E 2 (volume : Measure E)}
   {u₀ : (solenoidalLp E 2 (volume : Measure E)).toSubmodule}
   {u : ℝ → SolenoidalW1p E 2 (volume : Measure E)} {U : ℝ → Lp E 4 (volume : Measure E)}
 
-/-- In the plane, the operator `e^{ντΔ} ℙ div` from `L²` to `L^q`, `2 ≤ q ≤ 4`, applied to tensor
-products of `L⁴` fields, is bounded by a multiple of `τ^{-3/4}` for `0 < τ < T`. Its norm is of
-order `τ^{-1 + 1/q}`, and the extra power `τ^{1/q - 1/4}` is at most `T^{1/q - 1/4}`. -/
-private theorem exists_norm_oseenConvolutionL_tensorLpL_le (hd : finrank ℝ E = 2) (hν : 0 < ν)
-    {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 2 ≤ q) (hq₄ : q ≤ 4) :
-    ∃ K : ℝ≥0, ∀ τ ∈ Ioo 0 T, ∀ x y : Lp E 4 (volume : Measure E),
-      ‖oseenConvolutionL hq (ν * τ) (tensorLpL 2 x y)‖ ≤
-        K * τ ^ (-(1 - ((4 : ℝ≥0) : ℝ)⁻¹)) * (‖x‖ * ‖y‖) := by
-  obtain ⟨C, hC, hb⟩ := exists_norm_oseenConvolutionL_le E
-  have hq' : 2 ≤ q.toReal := by
-    simpa using ENNReal.toReal_mono (hq₄.trans_lt ENNReal.ofNat_lt_top).ne hq
-  have hq₄' : q.toReal ≤ 4 := by simpa using ENNReal.toReal_mono ENNReal.ofNat_ne_top hq₄
-  obtain ⟨e, he_def⟩ : ∃ e : ℝ, e = 1 / q.toReal - 1 / 4 := ⟨_, rfl⟩
-  have he : 0 ≤ e := he_def ▸ sub_nonneg.2 (one_div_le_one_div_of_le (by linarith) hq₄')
-  refine ⟨(C * ν ^ (e - 3 / 4) * T ^ e).toNNReal, fun τ hτ x y ↦ ?_⟩
-  have hτ₀ := hτ.1
-  have h := hb (mul_pos hν hτ₀) hq
-  -- The exponent of the operator norm, `-1/2 - (d/2)(1/2 - 1/q)` with `d = 2`, is `e - 3/4`.
-  have hexp : -(1 / 2 : ℝ) - ((2 : ℕ) : ℝ) / 2 * (1 / 2 - 1 / q.toReal) = e - 3 / 4 := by
-    rw [he_def]; push_cast; ring
-  rw [hd, ENNReal.toReal_ofNat, Real.mul_rpow hν.le hτ₀.le, hexp] at h
-  have hτe : τ ^ (e - 3 / 4) ≤ T ^ e * τ ^ (-(1 - ((4 : ℝ≥0) : ℝ)⁻¹)) := by
-    have hsplit : e - 3 / 4 = e + -(1 - ((4 : ℝ≥0) : ℝ)⁻¹) := by norm_num; ring
-    rw [hsplit, Real.rpow_add hτ₀]
-    gcongr
-    exact hτ.2.le
-  rw [Real.coe_toNNReal _ (by have := hτ₀.trans hτ.2; positivity)]
-  calc ‖oseenConvolutionL hq (ν * τ) (tensorLpL 2 x y)‖
-      ≤ C * (ν ^ (e - 3 / 4) * τ ^ (e - 3 / 4)) * (‖x‖ * ‖y‖) :=
-        (le_of_opNorm_le _ h _).trans (mul_le_mul_of_nonneg_left (norm_tensorLpL_le x y)
-          (by positivity))
-    _ ≤ C * (ν ^ (e - 3 / 4) * (T ^ e * τ ^ (-(1 - ((4 : ℝ≥0) : ℝ)⁻¹)))) * (‖x‖ * ‖y‖) := by
-        gcongr
-    _ = _ := by ring
-
-/-- In the plane, for `U ∈ L⁴(0, T; L⁴)` and `2 ≤ q ≤ 4`, the Duhamel integral
-`∫₀ᵗ e^{ν(t-s)Δ} ℙ div (U ⊗ U)(s) ds` converges in `L^q` at almost every time `t ∈ (0, T)`. -/
-private theorem ae_intervalIntegrable_oseenConvolutionL (hd : finrank ℝ E = 2) (hν : 0 < ν)
-    {q : ℝ≥0∞} [Fact (1 ≤ q)] (hq : 2 ≤ q) (hq₄ : q ≤ 4)
-    (hU : MemLp U 4 (volume.restrict (Ioo 0 T))) :
-    ∀ᵐ t ∂volume.restrict (Ioo 0 T), IntervalIntegrable
-      (fun s ↦ oseenConvolutionL hq (ν * (t - s)) (tensorLpL 2 (U s) (U s))) volume 0 t := by
-  obtain ⟨K, hK⟩ := exists_norm_oseenConvolutionL_tensorLpL_le (T := T) hd hν hq hq₄
-  have hU' : MemLp U ((4 : ℝ≥0) : ℝ≥0∞) (volume.restrict (Ioo 0 T)) := by
-    rwa [ENNReal.coe_ofNat]
-  exact ae_intervalIntegrable_clm_apply_bilin (X := Lp E 4 (volume : Measure E))
-    (Y := Lp (E →L[ℝ] E) 2 (volume : Measure E)) (W := Lp E q (volume : Measure E)) (q := 4)
-    (B := tensorLpL 2)
-    (S := fun τ ↦ oseenConvolutionL hq (ν * τ)) (P₁ := .id ℝ _) (P₂ := .id ℝ _) (by norm_num)
-    (continuousOn_oseenConvolutionL_mul_apply hq (hq₄.trans_lt ENNReal.ofNat_lt_top).ne hν) hK
-    hU' hU'
-
 /-- **Weak solutions in the plane are mild solutions.** In dimension two, let `ν > 0` and let `u` be
 a weak solution of the Navier–Stokes equations on `(0, T)` with no force and initial value
 `u₀ ∈ L²_σ(E)`. Every `L⁴` path `U` that agrees with `u` almost everywhere in space at almost every
@@ -160,8 +107,10 @@ theorem isNavierStokesMildSolutionAE_of_finrank_eq_two (hd : finrank ℝ E = 2) 
   obtain ⟨w, hw, hwu, hw₀⟩ := h.exists_continuousOn_ae_eq_of_finrank_eq_two hd integrableOn_zero
   rw [isNavierStokesMildSolutionAE_iff]
   filter_upwards [huU, hwu, ae_restrict_mem measurableSet_Ioo,
-    ae_intervalIntegrable_oseenConvolutionL hd hν le_rfl (by norm_num) hU₄,
-    ae_intervalIntegrable_oseenConvolutionL hd hν (ENNReal.HolderTriple.le 4 4 2) le_rfl hU₄]
+    ae_intervalIntegrable_oseenConvolutionL_tensorLpL_four hν le_rfl ENNReal.ofNat_ne_top
+      (e := 1 / 4) (by norm_num) (by rw [hd, ENNReal.toReal_ofNat]; ring) hU₄ hU₄,
+    ae_intervalIntegrable_oseenConvolutionL_tensorLpL_four hν (ENNReal.HolderTriple.le 4 4 2)
+      ENNReal.ofNat_ne_top le_rfl (by rw [hd, ENNReal.toReal_ofNat]; norm_num) hU₄ hU₄]
     with t hUt hwt ht h₂ h₄
   -- Duhamel's formula for the linear Stokes system, with its Oseen integral in `L²`.
   have hO : IntegrableOn (fun s ↦ oseenConvolutionL le_rfl ((ν : ℝ) * (t - s))

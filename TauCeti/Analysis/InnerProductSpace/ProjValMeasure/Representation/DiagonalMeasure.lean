@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors, Jon Crall, GPT-6
 module
 
 public import Mathlib.Analysis.CStarAlgebra.CompletelyPositiveMap
+public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Integral.RieszMarkovKakutani.Real
 public import Mathlib.Topology.ContinuousMap.ContinuousSqrt
-public import TauCeti.Analysis.InnerProductSpace.StarAlgHom
 public import TauCeti.MeasureTheory.Integral.ContinuousMap
 public import TauCeti.Topology.ContinuousMap.CompactlySupported
+import Mathlib.Analysis.InnerProductSpace.StarOrder
+import TauCeti.Analysis.InnerProductSpace.StarHom
 
 /-!
 # Diagonal Riesz measures for continuous-function representations
@@ -37,8 +39,8 @@ specializes this construction: `ContinuousLinearMap.diagMeasure` is the
 * `StarAlgHom.representationDiagMeasure_smul`: scaling the vector by `c` scales the measure by
   `‖c‖²`.
 
-The final identity uses `StarAlgHom.norm_sq_apply_eq_re_inner_star_mul`, a
-quadratic identity for arbitrary star-algebra representations.
+The final identity uses `StarHomClass.norm_sq_apply_eq_re_inner_star_mul`, a
+quadratic identity for arbitrary multiplicative star-preserving maps.
 -/
 
 public section
@@ -177,7 +179,7 @@ theorem representationDiagMeasure_neg (ξ : H) :
 `‖π(f) ξ‖²`: explicitly, `∫ ‖f‖² dμ_ξ = ‖π(f) ξ‖²`. -/
 theorem integral_norm_sq_representationDiagMeasure (ξ : H) (f : C(K, ℂ)) :
     ∫ x, ‖f x‖ ^ 2 ∂(representationDiagMeasure π ξ) = ‖π f ξ‖ ^ 2 := by
-  rw [norm_sq_apply_eq_re_inner_star_mul π ξ f,
+  rw [StarHomClass.norm_sq_apply_eq_re_inner_star_mul π ξ f,
     ← integral_representationDiagMeasure]
   simp [Complex.conj_mul', ← Complex.ofReal_pow, integral_complex_ofReal]
 

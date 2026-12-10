@@ -22,7 +22,9 @@ normed spaces of dimension at least two are connected. In particular, the unit s
 connected-space instances used by covering-space, separation and orientation arguments on spheres,
 independently of their manifold structure, and the instance
 `TauCeti.pathConnectedSpace_euclideanSphere` makes the unit spheres of
-`EuclideanSpace ℝ (Fin (n + 2))` path-connected spaces. Every sphere of nonzero radius in a real
+`EuclideanSpace ℝ (Fin (n + 2))` path-connected spaces; more generally, the spheres of a real
+normed space of dimension at least two are path-connected
+(`TauCeti.pathConnectedSpace_sphere_of_finrank_eq`). Every sphere of nonzero radius in a real
 normed space of rank greater than one also contains a point distinct from any given antipodal pair
 (`TauCeti.exists_sphere_ne_and_ne_neg_of_one_lt_rank`, `TauCeti.exists_sphere_ne_and_ne_neg`).
 -/
@@ -52,6 +54,15 @@ theorem exists_sphere_ne_and_ne_neg_of_one_lt_rank {E : Type*} [NormedAddCommGro
   have : Infinite (sphere (0 : E) r) := PreconnectedSpace.infinite
   obtain ⟨q, hq⟩ := Infinite.exists_notMem_finset ({p, -p} : Finset (sphere (0 : E) r))
   exact ⟨q, by simpa only [Finset.mem_insert, Finset.mem_singleton, not_or] using hq⟩
+
+/-- The sphere of nonnegative radius about any point of a real normed space of dimension `n + 2`,
+at least two, is path-connected. -/
+theorem pathConnectedSpace_sphere_of_finrank_eq {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {n : ℕ} (hE : finrank ℝ E = n + 2) (x : E) {r : ℝ} (hr : 0 ≤ r) :
+    PathConnectedSpace (sphere x r) :=
+  have := Module.finite_of_finrank_eq_succ hE
+  isPathConnected_iff_pathConnectedSpace.1 <|
+    isPathConnected_sphere (by rw [← finrank_eq_rank, hE]; norm_cast; omega) x hr
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {n : ℕ}
   [Fact (finrank ℝ E = n + 1)]

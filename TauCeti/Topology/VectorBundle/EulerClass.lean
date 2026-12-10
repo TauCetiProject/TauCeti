@@ -41,7 +41,9 @@ carries Thom classes to Thom classes (`TauCeti.IsThomClass.singularCohomologyMap
 pullback of bundles does (`TauCeti.IsThomClass.pullback`). Coefficient postcomposition also
 preserves Thom classes when it is surjective in the Thom degree on the cohomology of each fibre
 pair (`TauCeti.IsThomClass.homologyMap_linearYonedaObjMap`). The zero section is homotopic, through
-`t • s`, to any continuous section `s` (`TauCeti.zeroSectionHomotopy`). So if `s` is nonzero off a
+`t • s`, to any continuous section `s` (`TauCeti.zeroSectionHomotopy`), so the Euler class of `u`
+is the pull-back along `s` of its image in `Hⁿ(E)`
+(`TauCeti.eulerClass_eq_singularCohomologyπ_comp_singularCohomologyMap`). So if `s` is nonzero off a
 set `S`, the Euler class of `u` is the image of the pull-back `s^* u ∈ Hⁿ(B, B ∖ S)`
 (`TauCeti.eulerClass_eq_singularCohomologyMap_thomPairMapOfNeZero`). In particular, a bundle with a
 nowhere-vanishing continuous section has zero Euler class
@@ -810,6 +812,20 @@ theorem singularCohomologyMap_thomPairProj_comp_singularCohomologyMap_zeroSectio
   rw [← TopCat.singularCohomologyMap_comp, zeroSectionHom_comp_thomPairProj,
     TopCat.singularCohomologyMap_id]
 
+/-- The projection of the homotopy equivalence between the total space and the base is the
+projection of the Thom pair. -/
+private theorem ofHom_totalSpaceHomotopyEquiv_toFun :
+    TopCat.ofHom (VectorBundle.totalSpaceHomotopyEquiv F E).toFun = thomPairProj F E :=
+  TopCat.ext fun v ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv F E) v).trans
+    (thomPairProj_apply F E v).symm
+
+/-- The inverse of the homotopy equivalence between the total space and the base is the zero
+section. -/
+private theorem ofHom_totalSpaceHomotopyEquiv_invFun :
+    TopCat.ofHom (VectorBundle.totalSpaceHomotopyEquiv F E).invFun = zeroSectionHom F E :=
+  TopCat.ext fun b ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv_symm F E) b).trans
+    (zeroSectionHom_apply F E b).symm
+
 variable (R k M) in
 /-- **The zero section induces an isomorphism on cohomology**, with inverse the pullback along the
 projection (`TauCeti.VectorBundle.totalSpaceHomotopyEquiv`): pulling a class of the total space
@@ -818,16 +834,23 @@ back along the zero section and then to the total space gives the class back. -/
 theorem singularCohomologyMap_zeroSectionHom_comp_singularCohomologyMap_thomPairProj (n : ℕ) :
     TopCat.singularCohomologyMap (R := R) (k := k) (M := M) (zeroSectionHom F E) n ≫
       TopCat.singularCohomologyMap (thomPairProj F E) n = 𝟙 _ := by
-  let e := VectorBundle.totalSpaceHomotopyEquiv F E
-  have hπ : TopCat.ofHom e.toFun = thomPairProj F E :=
-    TopCat.ext fun v ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv F E) v).trans
-      (thomPairProj_apply F E v).symm
-  have hs : TopCat.ofHom e.invFun = zeroSectionHom F E :=
-    TopCat.ext fun b ↦ (congrFun (VectorBundle.coe_totalSpaceHomotopyEquiv_symm F E) b).trans
-      (zeroSectionHom_apply F E b).symm
-  have h := (e.singularCohomologyIso R k M n).inv_hom_id
+  have h := ((VectorBundle.totalSpaceHomotopyEquiv F E).singularCohomologyIso R k M n).inv_hom_id
   rwa [ContinuousMap.HomotopyEquiv.singularCohomologyIso_hom,
-    ContinuousMap.HomotopyEquiv.singularCohomologyIso_inv, hπ, hs] at h
+    ContinuousMap.HomotopyEquiv.singularCohomologyIso_inv, ofHom_totalSpaceHomotopyEquiv_toFun,
+    ofHom_totalSpaceHomotopyEquiv_invFun] at h
+
+/-- **The projection induces an isomorphism on homology**, with inverse the push-forward along the
+zero section: the zero section after the projection is homotopic to the identity of the total
+space (`TauCeti.VectorBundle.totalSpaceHomotopyEquiv`), so pushing a class of the total space
+forward to the base and back along the zero section gives the class back. -/
+@[reassoc (attr := simp)]
+theorem singularHomologyFunctor_map_thomPairProj_comp_map_zeroSectionHom (N : C) (n : ℕ) :
+    ((AlgebraicTopology.singularHomologyFunctor C n).obj N).map (thomPairProj F E) ≫
+      ((AlgebraicTopology.singularHomologyFunctor C n).obj N).map (zeroSectionHom F E) = 𝟙 _ := by
+  have h := ((VectorBundle.totalSpaceHomotopyEquiv F E).singularHomologyIso N n).hom_inv_id
+  rwa [ContinuousMap.HomotopyEquiv.singularHomologyIso_hom,
+    ContinuousMap.HomotopyEquiv.singularHomologyIso_inv, ofHom_totalSpaceHomotopyEquiv_toFun,
+    ofHom_totalSpaceHomotopyEquiv_invFun] at h
 
 variable {F E} in
 @[simp]
@@ -951,10 +974,21 @@ theorem eulerClass_naturality {B' : Type w} [TopologicalSpace B'] {F' : Type*}
   rw [eulerClass_def, eulerClass_def, Category.assoc, ← TopCat.singularCohomologyMap_comp, ← h,
     TopCat.singularCohomologyMap_comp, TopPair.singularCohomologyπ_naturality_assoc]
 
-/-- **The Euler class through a section.** If a real vector bundle has a continuous section `s`
-which is nonzero off a set `S ⊆ B`, then the Euler class of a relative class `u ∈ Hⁿ(E, E₀)` is the
-image in `Hⁿ(B)` of its pull-back `s^* u ∈ Hⁿ(B, B ∖ S)` along `s : (B, B ∖ S) ⟶ (E, E₀)`: the zero
-section is homotopic to `s` through `t • s`. -/
+/-- **The Euler class through a section.** For a continuous section `s` of a real vector bundle,
+the Euler class of a relative class `u ∈ Hⁿ(E, E₀)` is the pull-back along `s` of its image in
+`Hⁿ(E)`: the zero section is homotopic to `s` through `t • s`. -/
+theorem eulerClass_eq_singularCohomologyπ_comp_singularCohomologyMap {s : ∀ b, E b}
+    (hs : Continuous fun b ↦ TotalSpace.mk' F b (s b)) (n : ℕ) :
+    eulerClass R k M F E n = (thomPair F E).singularCohomologyπ R k M n ≫
+      TopCat.singularCohomologyMap (TopCat.ofHom ⟨_, hs⟩) n := by
+  rw [eulerClass_def]
+  exact congrArg ((thomPair F E).singularCohomologyπ R k M n ≫ ·)
+    ((zeroSectionHomotopy hs).congr_singularCohomologyMap R k M n)
+
+/-- **The Euler class through a section nonzero off a set.** If a real vector bundle has a
+continuous section `s` which is nonzero off a set `S ⊆ B`, then the Euler class of a relative class
+`u ∈ Hⁿ(E, E₀)` is the image in `Hⁿ(B)` of its pull-back `s^* u ∈ Hⁿ(B, B ∖ S)` along
+`s : (B, B ∖ S) ⟶ (E, E₀)`. -/
 theorem eulerClass_eq_singularCohomologyMap_thomPairMapOfNeZero {s : ∀ b, E b}
     (hs : Continuous fun b ↦ TotalSpace.mk' F b (s b)) {S : Set B} (hS : ∀ b ∉ S, s b ≠ 0)
     (n : ℕ) :
@@ -964,9 +998,8 @@ theorem eulerClass_eq_singularCohomologyMap_thomPairMapOfNeZero {s : ∀ b, E b}
   have h := TopPair.singularCohomologyπ_naturality (R := R) (k := k) (M := M)
     (thomPairMapOfNeZero ⟨_, hs⟩ hS) n
   rw [thomPairMapOfNeZero_fst] at h
-  rw [eulerClass_def]
-  exact (congrArg ((thomPair F E).singularCohomologyπ R k M n ≫ ·)
-    ((zeroSectionHomotopy hs).congr_singularCohomologyMap R k M n)).trans h
+  rw [eulerClass_eq_singularCohomologyπ_comp_singularCohomologyMap F E hs]
+  exact h
 
 /-- **A nowhere-vanishing section kills the Euler class.** If a real vector bundle has a continuous
 section `s` with `s b ≠ 0` for every `b`, then its Euler class vanishes in every degree: the zero

@@ -48,6 +48,8 @@ exactly when it holds in the universe at the same elements.
 * `ZFSet.IsTransitive.realize_extensionality`: a transitive set satisfies Extensionality.
 * `ZFSet.IsTransitive.realize_emptySet_iff`: a transitive set satisfies the Empty Set Axiom
   exactly when it contains the empty set.
+* `ZFSet.IsTransitive.sep_mem_of_realize_separation`: a transitive set satisfying an instance of
+  the Separation schema is closed under the corresponding separation.
 
 ## References
 
@@ -189,6 +191,23 @@ theorem IsTransitive.realize_emptySet_iff {M : ZFSet.{u}} (hM : M.IsTransitive) 
   refine ⟨fun ⟨x, hx⟩ ↦ ?_, fun h ↦ ⟨⟨∅, h⟩, fun y ↦ by simp⟩⟩
   convert x.prop
   exact ((eq_empty x).2 fun z hz ↦ hx ⟨z, hM.mem_trans hz x.prop⟩ (by simpa using hz)).symm
+
+/-- A transitive set `M` satisfying the Separation instance for a formula `φ` is closed under
+separation by `φ`: for values `v` of the parameters in `M` and each element `z` of `M`, the
+elements of `z` satisfying `φ` in `M` form an element of `M`. -/
+theorem IsTransitive.sep_mem_of_realize_separation {M : ZFSet.{u}} (hM : M.IsTransitive)
+    {α : Type*} [Finite α] {φ : Language.set.Formula (α ⊕ Fin 1)} (h : M ⊨ set.separation φ)
+    (v : α → M) {z : ZFSet.{u}} (hz : z ∈ M) :
+    z.sep (fun x ↦ ∃ hx : x ∈ M, φ.Realize (Sum.elim v ![⟨x, hx⟩])) ∈ M := by
+  obtain ⟨y, hy⟩ := (set.realize_separation φ).1 h v ⟨z, hz⟩
+  suffices z.sep (fun x ↦ ∃ hx : x ∈ M, φ.Realize (Sum.elim v ![⟨x, hx⟩])) = y from
+    this ▸ y.prop
+  refine ext fun w ↦ ⟨fun hw ↦ ?_, fun hw ↦ ?_⟩
+  · obtain ⟨hwz, hwM, hφ⟩ := mem_sep.1 hw
+    exact (hy ⟨w, hwM⟩).2 ⟨hwz, hφ⟩
+  · have hwM := hM.mem_trans hw y.prop
+    obtain ⟨hwz, hφ⟩ := (hy ⟨w, hwM⟩).1 hw
+    exact mem_sep.2 ⟨hwz, hwM, hφ⟩
 
 end ZFSet
 

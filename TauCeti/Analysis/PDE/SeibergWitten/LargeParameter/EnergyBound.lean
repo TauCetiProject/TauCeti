@@ -17,11 +17,12 @@ perturbed by `r ω` through its normalized spinor `χ = φ + β`, with `φ` on t
 
 `‖∇φ‖₂² + ‖∇β‖₂² + r ‖β‖₂² + r ‖1 - |χ|²‖₂² ≤ C`,
 
-together with `r⁻¹ ‖F⁺‖₂² ≤ C` for the self-dual curvature, with `C` independent of `r` and of the
-solution: the derivatives of the spinor are bounded in `L²`, the vacuum defect `1 - |χ|²` has `L²`
-norm `O(r^(-1/2))` and the self-dual curvature has `L²` norm `O(√r)`, the sizes these quantities
-have when a defect of order one and curvature of order `r` concentrate in a tube of radius
-`r^(-1/2)` about a surface. This file proves these bounds for the solutions of
+together with, in frames compatible with the orientation of the manifold, `r⁻¹ ‖F‖₂² ≤ C` for the
+curvature, with `C` independent of `r` and of the solution: the derivatives of the spinor are
+bounded in `L²`, the vacuum defect `1 - |χ|²` has `L²` norm `O(r^(-1/2))` and the curvature has `L²`
+norm `O(√r)`, the sizes these quantities have when a defect of order one and curvature of order `r`
+concentrate in a tube of radius `r^(-1/2)` about a surface.
+This file proves these bounds for the solutions of
 `TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.SolutionBounds`: a Clifford module bundle with a
 reference connection `∇`, twisted by a real one-form `θ` to `∇' = ∇ + θ ⊗ J`, whose curvature
 two-form `dθ` is read in the frames `τ` as `G : M → ⋀² U`, and a field `Ω` of self-dual two-vectors
@@ -64,8 +65,18 @@ depending only on `C`, `K_η` and `Vol(M)`
 (`TauCeti.SeibergWitten.norm_smul_add_hodgeStar_le_of_diracOperator_eq_zero`), and using
 `w₊² ≤ w₊ ≤ |1 - |χ|²| + |β|²`, gives `r⁻¹ ∫ |G⁺|² ≤ (L + r ∫ |β|²) / 16 + 2 k² Vol(M)`
 (`TauCeti.SeibergWitten.inv_mul_integral_norm_smul_add_hodgeStar_sq_le_of_diracOperator_eq_zero`),
-bounded independently of `r` by the energy bound. The curvature equation prescribes only the
-self-dual part `G⁺`; the anti-self-dual part of the curvature is not bounded here.
+bounded independently of `r` by the energy bound.
+
+**The whole curvature.** The curvature equation prescribes only the self-dual part `G⁺`. But `G`
+represents the exact form `dθ`, and when the frames carry the orientation of `M` to that of the
+model, its two parts have equal energy, `∫ |G⁻|² = ∫ |G⁺|²`, because `∫_M dθ ∧ dθ = 0`
+(`TauCeti.SeibergWitten.`
+`integral_norm_smul_sub_hodgeStar_sq_eq_integral_norm_smul_add_hodgeStar_sq`).
+So `G⁻` obeys the bound of `G⁺`
+(`TauCeti.SeibergWitten.inv_mul_integral_norm_smul_sub_hodgeStar_sq_le_of_diracOperator_eq_zero`),
+and with the energy bound on `r ∫ |β|²` the whole curvature satisfies Taubes's bound
+`r⁻¹ ∫ |G|² ≤ C`, with `C` independent of `r` and of the solution
+(`TauCeti.SeibergWitten.inv_mul_integral_norm_sq_le_of_diracOperator_eq_zero`).
 
 ## Main results
 
@@ -78,6 +89,10 @@ self-dual part `G⁺`; the anti-self-dual part of the curvature is not bounded h
   the scaled energy bound.
 * `TauCeti.SeibergWitten.inv_mul_integral_norm_smul_add_hodgeStar_sq_le_of_diracOperator_eq_zero`:
   the `L²` bound on the self-dual curvature.
+* `TauCeti.SeibergWitten.inv_mul_integral_norm_smul_sub_hodgeStar_sq_le_of_diracOperator_eq_zero`:
+  the `L²` bound on the anti-self-dual curvature.
+* `TauCeti.SeibergWitten.inv_mul_integral_norm_sq_le_of_diracOperator_eq_zero`: the scaled `L²`
+  bound `r⁻¹ ∫ |G|² ≤ C` on the curvature.
 
 ## References
 
@@ -278,15 +293,13 @@ include hQ hkl hρ h₂ hcov hJs hJp hcl hcd hJc hcomp hκc hκJ hG hσ hχ₀ h
 variable [CompactSpace M] [I.Boundaryless]
 
 omit [MeasurableSpace M] [BorelSpace M] hΩ hΩ₂ hδ hΩω in
-/-- The coarse bound `|φ|² + |β|² = |χ|² ≤ 1 + (C² + 8 C) / r ≤ 2` for `r ≥ C² + 8 C`, `r > 0`. -/
+/-- The coarse bound `|φ|² + |β|² = |χ|² ≤ 2` for `r ≥ C² + 8 C`, `r > 0`. -/
 private theorem norm_sq_add_norm_sq_le_two {C : ℝ}
     (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r) (hrK : C ^ 2 + 8 * C ≤ r)
     (x : M) : ‖P x (σ x)‖ ^ 2 + ‖σ x - P x (σ x)‖ ^ 2 ≤ 2 := by
   rw [norm_sq_add_norm_sq_sub_eq_norm_sq (hPadj x) (hPP x)]
-  have := norm_sq_le_one_add_div_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc
-    hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr x
-  have : (C ^ 2 + 8 * C) / r ≤ 1 := (div_le_one hr).2 hrK
-  linarith
+  exact norm_sq_le_two_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ
+    hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr hrK x
 
 /-- **The `L²` bound on the derivative of `φ` for solutions.** Under the hypotheses of
 `TauCeti.SeibergWitten.mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero`, for
@@ -328,16 +341,16 @@ theorem integral_innerCovariantDerivative_le_of_diracOperator_eq_zero {C : ℝ}
     hr0
   simp only [← fun y ↦ norm_sq_add_norm_sq_sub_eq_norm_sq (hPadj y) (hPP y) (σ y)] at hL
   -- The two terms of the integrated inequality for `φ`, and `∫ |φ|² ≤ 2 Vol(M)`.
+  have hφ₂ := integral_norm_sq_le_two_mul_riemannianTotalVolume_of_diracOperator_eq_zero o hQ hkl
+    hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR
+    hη hD hC hr0 hrK
   have h₁ := mul_integral_one_sub_sub_mul_le (I := I) hr0.le hφ.continuous.norm_bundle
     hβ.continuous.norm_bundle hχ
   have h₂ := mul_integral_mul_add_add_le (I := I) (C := C) hr1 hφ.continuous.norm_bundle
     hβ.continuous.norm_bundle
     (cov'.contMDiff_innerCovariantDerivative hβ hβ).continuous (fun _ ↦ norm_nonneg _)
     (fun _ ↦ norm_nonneg _) (fun y ↦ cov'.innerCovariantDerivative_self_nonneg _ y) hχ
-  have hφ₂ := integral_le_mul_riemannianTotalVolume (I := I) (c := 2)
-    (fun y ↦ sq_nonneg ‖P y (σ y)‖)
-    fun y ↦ by nlinarith [hχ y, sq_nonneg ‖σ y - P y (σ y)‖]
-  beta_reduce at h₁ h₂ hφ₂
+  beta_reduce at h₁ h₂
   refine le_add_mul_of_le_add_add_mul (b := ∫ x, cov'.innerCovariantDerivative
       (fun z ↦ σ z - P z (σ z)) (fun z ↦ σ z - P z (σ z)) x ∂riemannianVolume I M) hr1
     (integral_nonneg fun y ↦ cov'.innerCovariantDerivative_self_nonneg _ y)
@@ -362,9 +375,8 @@ theorem mul_integral_one_sub_norm_sq_sq_le_of_diracOperator_eq_zero {C : ℝ}
     (mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl
       hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hΩ hΩ₂ oM hδ
       hΩω hC hr)
-  have := norm_sq_le_one_add_div_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc
-    hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr y
-  have : (C ^ 2 + 8 * C) / r ≤ 1 := (div_le_one hr).2 hrK
+  have := norm_sq_le_two_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp
+    τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr hrK y
   rw [← sq_abs]
   exact sq_le (abs_nonneg _) (abs_le.2 ⟨by linarith, by linarith [sq_nonneg ‖σ y‖]⟩)
 
@@ -478,11 +490,9 @@ theorem integral_add_integral_add_mul_integral_add_mul_integral_le_of_diracOpera
   have hL0 : 0 ≤ L := le_trans (mul_nonneg hr0.le (integral_nonneg fun _ ↦ abs_nonneg _)) hL
   have hA : 0 ≤ A + 2 * vol := by positivity
   -- `∫ |φ|² ≤ 2 Vol(M)`, since `|φ|² ≤ |χ|² ≤ 2`.
-  have hχ := norm_sq_add_norm_sq_le_two o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ
-    hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr0 hrK
-  have hφ₂ := integral_le_mul_riemannianTotalVolume (I := I) (c := 2)
-    (fun y ↦ sq_nonneg ‖P y (σ y)‖)
-    fun y ↦ by nlinarith [hχ y, sq_nonneg ‖σ y - P y (σ y)‖]
+  have hφ₂ := integral_norm_sq_le_two_mul_riemannianTotalVolume_of_diracOperator_eq_zero o hQ hkl
+    hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR
+    hη hD hC hr0 hrK
   -- `∫ |∇'β|² + r ∫ |β|² ≤ 16 X` with `X = 8 C² (A + 2 Vol(M))`.
   set b := ∫ x, (cov.addOneForm (smulRightOneForm θ J)).innerCovariantDerivative
     (fun z ↦ σ z - P z (σ z)) (fun z ↦ σ z - P z (σ z)) x ∂riemannianVolume I M
@@ -501,6 +511,72 @@ theorem integral_add_integral_add_mul_integral_add_mul_integral_le_of_diracOpera
   have hAL : L ≤ A := le_add_of_nonneg_right hB
   rw [← hS]
   nlinarith [hbt, hAL]
+
+/-- **Taubes's `L²` bound on the anti-self-dual curvature for solutions.** Under the hypotheses of
+`TauCeti.SeibergWitten.inv_mul_integral_norm_smul_add_hodgeStar_sq_le_of_diracOperator_eq_zero`,
+suppose that the frames `τ x` carry the orientation `oM` of `M` to the orientation `o` of `U`. Then
+the anti-self-dual part `G⁻ = (G - ⋆G) / 2` of the curvature obeys the bound of the self-dual part,
+
+`r⁻¹ ∫ |G⁻|² ≤ ((2 (C² + 8 C) + 2 √2 K_η) Vol(M) + r ∫ |β|²) / 16 + 2 k² Vol(M)`
+
+with `β = χ - P χ` and `k = (C' + 1) / (2 √2) + K_η / 2`, `C' = 64 (C + 1)⁶`: the curvature
+equation prescribes only `G⁺`, but the two parts of the two-vectors `G`, which represent the exact
+form `dθ`, have equal energy (`TauCeti.SeibergWitten.`
+`integral_norm_smul_sub_hodgeStar_sq_eq_integral_norm_smul_add_hodgeStar_sq`). -/
+theorem inv_mul_integral_norm_smul_sub_hodgeStar_sq_le_of_diracOperator_eq_zero {C : ℝ}
+    (hτo : ∀ x, Orientation.map (Fin (2 + 2)) (τ x).toLinearEquiv (oM.orientationAt x) = o)
+    (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr1 : 1 ≤ r) (hr32 : 32 * C ≤ r)
+    (hrK : C ^ 2 + 8 * C ≤ r) :
+    r⁻¹ * ∫ x, ‖(2⁻¹ : ℝ) • (G x - o.hodgeStar hkl (G x))‖ ^ 2 ∂riemannianVolume I M ≤
+      ((2 * (C ^ 2 + 8 * C) + 2 * √2 * Kη) * riemannianTotalVolume I M +
+          r * ∫ x, ‖σ x - P x (σ x)‖ ^ 2 ∂riemannianVolume I M) / 16 +
+        2 * ((64 * (C + 1) ^ 6 + 1) / (2 * √2) + Kη / 2) ^ 2 * riemannianTotalVolume I M := by
+  rw [integral_norm_smul_sub_hodgeStar_sq_eq_integral_norm_smul_add_hodgeStar_sq o τ θ hkl oM
+    hτo hG]
+  exact inv_mul_integral_norm_smul_add_hodgeStar_sq_le_of_diracOperator_eq_zero o hQ hkl hρ h₂
+    hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη
+    hD hΩ hΩ₂ oM hδ hΩω hC hr1 hr32 hrK
+
+/-- **Taubes's scaled `L²` bound on the curvature for solutions.** Under the hypotheses of
+`TauCeti.SeibergWitten.inv_mul_integral_norm_smul_sub_hodgeStar_sq_le_of_diracOperator_eq_zero`,
+the whole curvature satisfies
+
+`r⁻¹ ∫ |G|² ≤ (L + (2 + 128 C²) S) / 8 + 4 k² Vol(M)`
+
+with `L = (2 (C² + 8 C) + 2 √2 K_η) Vol(M)`, `k = (C' + 1) / (2 √2) + K_η / 2`, `C' = 64 (C + 1)⁶`,
+and `S = (2 (C² + 8 C) + 2 √2 K_η + 4 + 6 (C + 1)² + 16 C² (C² + 1)) Vol(M)` the constant of the
+scaled energy bound. The right side depends on the geometry and the size of the forcing, not on `r`
+or on the solution: the curvature has `L²` norm `O(√r)`. The two-vectors `G`, which represent the
+exact form `dθ`, have `∫ |G|² = 2 ∫ |G⁺|²`
+(`TauCeti.SeibergWitten.integral_norm_sq_eq_two_mul_integral_norm_smul_add_hodgeStar_sq`), and the
+scaled energy bound controls the term `r ∫ |β|²` of the bound on `G⁺`. -/
+theorem inv_mul_integral_norm_sq_le_of_diracOperator_eq_zero {C : ℝ}
+    (hτo : ∀ x, Orientation.map (Fin (2 + 2)) (τ x).toLinearEquiv (oM.orientationAt x) = o)
+    (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr1 : 1 ≤ r) (hr32 : 32 * C ≤ r)
+    (hrK : C ^ 2 + 8 * C ≤ r) :
+    r⁻¹ * ∫ x, ‖G x‖ ^ 2 ∂riemannianVolume I M ≤
+      ((2 * (C ^ 2 + 8 * C) + 2 * √2 * Kη) * riemannianTotalVolume I M +
+          (2 + 128 * C ^ 2) * ((2 * (C ^ 2 + 8 * C) + 2 * √2 * Kη + 4 + 6 * (C + 1) ^ 2 +
+            16 * C ^ 2 * (C ^ 2 + 1)) * riemannianTotalVolume I M)) / 8 +
+        4 * ((64 * (C + 1) ^ 6 + 1) / (2 * √2) + Kη / 2) ^ 2 * riemannianTotalVolume I M := by
+  have hsd := inv_mul_integral_norm_smul_add_hodgeStar_sq_le_of_diracOperator_eq_zero o hQ hkl hρ
+    h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη
+    hD hΩ hΩ₂ oM hδ hΩω hC hr1 hr32 hrK
+  -- The scaled energy bound bounds `r ∫ |β|²`, since its other three terms are nonnegative.
+  have hE := integral_add_integral_add_mul_integral_add_mul_integral_le_of_diracOperator_eq_zero o
+    hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁
+    hP₂ hR hη hD hΩ hΩ₂ oM hδ hΩω hC hr1 hrK
+  have hφ : 0 ≤ ∫ x, (cov.addOneForm (smulRightOneForm θ J)).innerCovariantDerivative
+      (fun z ↦ P z (σ z)) (fun z ↦ P z (σ z)) x ∂riemannianVolume I M :=
+    integral_nonneg fun y ↦ innerCovariantDerivative_self_nonneg _ _ y
+  have hβ : 0 ≤ ∫ x, (cov.addOneForm (smulRightOneForm θ J)).innerCovariantDerivative
+      (fun z ↦ σ z - P z (σ z)) (fun z ↦ σ z - P z (σ z)) x ∂riemannianVolume I M :=
+    integral_nonneg fun y ↦ innerCovariantDerivative_self_nonneg _ _ y
+  have hd : 0 ≤ r * ∫ x, (1 - ‖σ x‖ ^ 2) ^ 2 ∂riemannianVolume I M :=
+    mul_nonneg (by linarith) (integral_nonneg fun _ ↦ sq_nonneg _)
+  rw [integral_norm_sq_eq_two_mul_integral_norm_smul_add_hodgeStar_sq o τ θ hkl oM hτo hG,
+    mul_left_comm]
+  linarith
 
 end Solutions
 

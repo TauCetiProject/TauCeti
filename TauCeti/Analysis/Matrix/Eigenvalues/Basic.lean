@@ -49,7 +49,9 @@ Hermitian matrices with the same decreasing eigenvalue list are unitarily conjug
 (`Matrix.IsHermitian.exists_unitary_conj_of_eigenvalues₀_eq`). An antitone `μ` with
 `A.charpoly = ∏ k, (X - μ k)` is the decreasing eigenvalue list of `A`
 (`Matrix.IsHermitian.eigenvalues₀_eq_of_charpoly_eq`); in particular a decreasing list is the
-eigenvalue list of its real diagonal matrix (`Matrix.IsHermitian.eigenvalues₀_diagonal`). For
+eigenvalue list of its real diagonal matrix (`Matrix.IsHermitian.eigenvalues₀_diagonal`), and a
+real symmetric matrix has the same eigenvalue list over `ℝ` as over `𝕜`
+(`Matrix.IsHermitian.eigenvalues₀_map_algebraMap`). For
 `2 × 2` matrices, `Matrix.IsHermitian.eigenvalues₀_eq_of_charpoly_eq_two` reads off the sorted
 eigenvalues `(a, b)` from the factorisation `(X - a)(X - b)`, and
 `Matrix.IsHermitian.eigenvalues₀_diagonal_two` and
@@ -344,6 +346,31 @@ theorem IsHermitian.charpoly_eq_prod_eigenvalues₀ (hA : A.IsHermitian) :
     A.charpoly = ∏ k, (X - C (hA.eigenvalues₀ k : 𝕜)) := by
   rw [hA.charpoly_eq]
   exact hA.prod_comp_eigenvalues fun x ↦ X - C (x : 𝕜)
+
+open Polynomial in
+/-- A real symmetric matrix `S` has the same sorted eigenvalues as its image over `𝕜`: the
+characteristic polynomial of `S.map (algebraMap ℝ 𝕜)` is that of `S` mapped to `𝕜`. -/
+theorem IsHermitian.eigenvalues₀_map_algebraMap {S : Matrix ι ι ℝ} (hS : S.IsHermitian)
+    (hS' : (S.map (algebraMap ℝ 𝕜)).IsHermitian) : hS'.eigenvalues₀ = hS.eigenvalues₀ := by
+  refine hS'.eigenvalues₀_eq_of_charpoly_eq hS.eigenvalues₀_antitone ?_
+  rw [charpoly_map, hS.charpoly_eq_prod_eigenvalues₀, Polynomial.map_prod]
+  simp [RCLike.algebraMap_eq_ofReal]
+
+/-- Every Hermitian matrix on `Fin N` is unitarily conjugate to the diagonal matrix of its
+sorted eigenvalues `hA.eigenvalues₀`. -/
+theorem IsHermitian.exists_unitary_conj_diagonal_eigenvalues₀ {N : ℕ}
+    {A : Matrix (Fin N) (Fin N) 𝕜} (hA : A.IsHermitian) :
+    ∃ U ∈ unitaryGroup (Fin N) 𝕜,
+      A = U * diagonal (fun i ↦ (hA.eigenvalues₀ (Fin.cast (Fintype.card_fin N).symm i) : 𝕜)) *
+        star U := by
+  let D := diagonal fun i : Fin N ↦ (hA.eigenvalues₀ (Fin.cast (Fintype.card_fin N).symm i) : 𝕜)
+  have hD : D.IsHermitian := by simp [D, Matrix.IsHermitian]
+  have hc : D.charpoly = A.charpoly := by
+    rw [Matrix.charpoly_diagonal, hA.charpoly_eq_prod_eigenvalues₀]
+    exact (finCongr (Fintype.card_fin N).symm).prod_comp
+      (fun i ↦ Polynomial.X - Polynomial.C (hA.eigenvalues₀ i : 𝕜))
+  exact hD.exists_unitary_conj_of_eigenvalues₀_eq hA
+    ((hD.eigenvalues₀_eq_eigenvalues₀_iff hA).2 hc)
 
 /-- The sorted eigenvalues of `-A` are the negatives of those of `A` in reverse order. -/
 theorem IsHermitian.eigenvalues₀_neg (hA : A.IsHermitian) (i : Fin (Fintype.card ι)) :

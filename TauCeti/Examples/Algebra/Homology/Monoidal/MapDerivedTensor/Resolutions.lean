@@ -41,17 +41,17 @@ private def idCochainTensorIso :
         (𝟭 C).mapHomologicalComplex (.up ℤ) ≅
       ((𝟭 C).mapHomologicalComplex (.up ℤ)).prod ((𝟭 C).mapHomologicalComplex (.up ℤ)) ⋙
         uncurry.obj (MonoidalCategory.curriedTensor (CochainComplex C ℤ)) :=
-  (uncurryObjCompIso _ _).symm ≪≫ uncurry.mapIso TauCeti.identityCochainComparison
+  (uncurryObjCompIso _ _).symm ≪≫ uncurry.mapIso TauCeti.cochainTensorIdIso.symm
 
 private def idDerivedTensorIso :
     MapDerivedTensor.source (𝟭 C) ≅ MapDerivedTensor.target (𝟭 C) :=
-  (uncurryObjCompIso _ _).symm ≪≫ uncurry.mapIso TauCeti.identityDerivedComparison.symm
+  (uncurryObjCompIso _ _).symm ≪≫ uncurry.mapIso TauCeti.derivedTensorIdIso.symm
 
 omit [BraidedCategory C] [(CochainComplex.KFlat.localizerMorphism C).IsLeftDerivabilityStructure]
   [HasDerivedCategory.{w} C] in
 private lemma cochainComparison_idCochainTensorIso :
     MapDerivedTensor.cochainComparison (𝟭 C) idCochainTensorIso =
-      (TauCeti.identityCochainComparison (C := C)).inv := by
+      (TauCeti.cochainTensorIdIso (C := C)).hom := by
   ext K L : 4
   simp [idCochainTensorIso]
 

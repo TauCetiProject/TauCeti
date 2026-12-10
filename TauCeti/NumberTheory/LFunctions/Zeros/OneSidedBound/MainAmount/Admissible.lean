@@ -7,13 +7,12 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetScale.Admissible
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.JetSize
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.MainAmount.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cutoff
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.PrimeSum
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.MainAmount
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RemainingJetSize
-import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
 
 /-!
 # The main amount on admissible theta-lift data
@@ -26,7 +25,8 @@ amount is nonnegative, as required when comparing families of different ranks.
 
 The definitions and estimates follow `New.Data.directionAmount`, `New.Data.mainAmount`
 and `New.Data.le_mainAmount` of [lsernau/grh-lean][short-proof], in
-`New/Reduction/Data/AdmissibleData.lean` and `New/Reduction/PrimeSums.lean`.
+`New/Reduction/Data/AdmissibleData.lean` and `New/Reduction/PrimeSums.lean` (Apache 2.0,
+Copyright 2026 Anthropic, PBC).
 
 [short-proof]: https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src
 -/
@@ -108,7 +108,6 @@ theorem le_mainAmount :
     ((Nat.mul_le_mul_left 2 D.chainLength_le_cutoff).trans (hr.trans (Nat.le_add_right _ _)))
   have hF := (P.totient_le_constantBound vacuumBound).trans
     (P.constantBound_le_log vacuumBound D.constant_le)
-  have hm : (x : ℝ) ≤ ((2 : ℝ) ^ D.e) ^ 2 := by exact_mod_cast D.chainLength_sq_mem.1
   have hc : 2 * log (D.b : ℝ) ≤ log ((D.p₀ : ℝ) * D.p₁ /
       P.jetScale (P.hostField (22 * D.e))) := by
     linarith only [D.log_auxiliaryLevel_div_jetScale_mem_Icc.1, log_natCast_nonneg D.b]
@@ -118,10 +117,11 @@ theorem le_mainAmount :
     (subset_univ _) D.x_le_x₁_and_x₁_le_b.1
     ((dvd_mul_left D.x₁ _).trans D.order_mul_dvd_b) hl hsep D.four_mul_log_x₁_le_log_b hc
     D.towerDeg_le (by rw [card_univ, ZMod.card_units_eq_totient, P.totient_q₁, mul_comm]) hF
-    (by exact_mod_cast hm) hk
-  simpa only [mainAmount_eq_rank_mul_directionAmount, Parameters.placePrimeSum_eq_sum_Ioc,
-    OneSidedBound.directionAmount_def, D.cutoffWeight_def, card_univ, Nat.cast_pow,
-    Nat.cast_ofNat] using h
+    (by exact_mod_cast D.chainLength_sq_mem.1) hk
+  -- The generic weight `κ` is `D.cutoffWeight`.
+  rw [← D.cutoffWeight_eq_ite] at h
+  rw [mainAmount_eq_rank_mul_directionAmount]
+  simpa only [Parameters.placePrimeSum_eq_sum_Ioc, card_univ] using h
 
 /-- In particular the common main amount in the covolume comparison is nonnegative. -/
 theorem mainAmount_nonneg : 0 ≤ D.mainAmount := (by positivity : 0 ≤

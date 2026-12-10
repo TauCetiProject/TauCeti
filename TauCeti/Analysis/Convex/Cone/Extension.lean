@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Cone.Extension
+public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Basic
+public import Mathlib.Topology.Instances.Real.Lemmas
 
 /-!
 # Hahn–Banach for sublinear functions: attaining at one vector, splitting below a sum
@@ -13,6 +15,8 @@ public import Mathlib.Analysis.Convex.Cone.Extension
 For a sublinear function `N : E → ℝ` on a real vector space and a vector `v`, some linear
 functional bounded above by `N` agrees with `N` at `v`. This is Mathlib's
 `exists_extension_of_le_sublinear` applied to the functional `c • v ↦ c * N v` on the span of `v`.
+If `E` is a topological additive group and `N` is bounded above on a neighbourhood of `0`, every
+linear functional bounded above by `N` is continuous, so the functional can be taken continuous.
 
 For sublinear functions `N₁`, `N₂`, a linear functional bounded above by `N₁ + N₂` is the sum of
 linear functionals bounded above by `N₁` and by `N₂`. This is `exists_extension_of_le_sublinear`
@@ -24,11 +28,15 @@ on the diagonal. In terms of support functions, it says that the set of linear m
 
 * `TauCeti.exists_linearMap_le_sublinear_apply_eq`: a linear functional `g ≤ N` with
   `g v = N v`.
+* `TauCeti.exists_continuousLinearMap_le_sublinear_apply_eq`: the same with `g` continuous,
+  when `N` is bounded above near `0`.
 * `TauCeti.exists_linearMap_le_sublinear_add_eq`: a linear functional `g ≤ N₁ + N₂` splits as
   `g₁ + g₂` with `g₁ ≤ N₁` and `g₂ ≤ N₂`.
 -/
 
 public section
+
+open Filter Topology
 
 namespace TauCeti
 
@@ -62,6 +70,38 @@ theorem exists_linearMap_le_sublinear_apply_eq (N : E → ℝ)
       exact hle c)
   exact ⟨g, hg_le, (hg_eq ⟨v, Submodule.mem_span_singleton_self v⟩).trans
     (LinearPMap.mkSpanSingleton'_apply_self _ _ _ _)⟩
+
+/-- **Continuous Hahn–Banach at one vector.** On a real vector space with a topology making it a
+topological additive group, for a positively homogeneous subadditive `N : E → ℝ` that is bounded
+above on a neighbourhood of `0` and a vector `v`, some continuous linear functional bounded above
+by `N` takes the value `N v` at `v`. -/
+theorem exists_continuousLinearMap_le_sublinear_apply_eq [TopologicalSpace E]
+    [IsTopologicalAddGroup E] (N : E → ℝ)
+    (N_hom : ∀ c : ℝ, 0 < c → ∀ x, N (c • x) = c * N x) (N_add : ∀ x y, N (x + y) ≤ N x + N y)
+    {C : ℝ} (hC : ∀ᶠ x in 𝓝 0, N x ≤ C) (v : E) :
+    ∃ g : StrongDual ℝ E, (∀ x, g x ≤ N x) ∧ g v = N v := by
+  obtain ⟨g, hg_le, hg_v⟩ := exists_linearMap_le_sublinear_apply_eq N N_hom N_add v
+  -- `|g| ≤ C` near `0`, since `g ≤ N` at `x` and at `-x`.
+  have hneg : ∀ᶠ x in 𝓝 (0 : E), N (-x) ≤ C := by
+    simpa using (continuous_neg.tendsto (0 : E)).eventually (p := fun x ↦ N x ≤ C)
+      (by simpa using hC)
+  have habs : ∀ᶠ x in 𝓝 (0 : E), |g x| ≤ C := (hC.and hneg).mono fun x hx ↦ abs_le.2
+    ⟨by linarith [hg_le (-x), map_neg g x], (hg_le x).trans hx.1⟩
+  have hC0 : 0 ≤ C := by simpa using habs.self_of_nhds
+  -- On the neighbourhood where `n • x` stays in the first one, `|g| ≤ C / n`.
+  have hcont : ContinuousAt g 0 := by
+    rw [ContinuousAt, map_zero, Metric.tendsto_nhds]
+    intro ε hε
+    obtain ⟨n, hn⟩ := exists_nat_gt (C / ε)
+    have hn0 : (0 : ℝ) < n := (div_nonneg hC0 hε.le).trans_lt hn
+    rw [div_lt_iff₀ hε] at hn
+    have hs : Tendsto (fun x : E ↦ n • x) (𝓝 0) (𝓝 0) := by
+      simpa using (continuous_nsmul n).tendsto (0 : E)
+    filter_upwards [hs.eventually habs] with x hx
+    rw [map_nsmul, nsmul_eq_mul, abs_mul, Nat.abs_cast] at hx
+    rw [Real.dist_eq, sub_zero]
+    nlinarith
+  exact ⟨⟨g, continuous_of_continuousAt_zero g hcont⟩, hg_le, hg_v⟩
 
 /-- **Splitting below a sum of sublinear functions.** For positively homogeneous subadditive
 `N₁ N₂ : E → ℝ`, every linear functional bounded above by `N₁ + N₂` is the sum of a linear

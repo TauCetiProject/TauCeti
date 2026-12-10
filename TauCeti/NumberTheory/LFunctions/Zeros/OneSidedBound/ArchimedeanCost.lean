@@ -195,7 +195,7 @@ theorem sum_liftRowCost_sub_card_aPlaces_mul_log_N_le :
   have herr := mul_le_mul_of_nonneg_right hcard hnonneg
   dsimp only [G] at hcost
   rw [← D.mainAmount_eq_rank_mul_directionAmount] at hcost
-  dsimp only [main, c] at ⊢
+  dsimp only [main, c]
   linarith only [D.sum_liftRowCost_le, hcost, herr]
 
 end TauCeti.OneSidedBound.AdmissibleData
