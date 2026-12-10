@@ -103,6 +103,11 @@ exponential of its eigenvalue.
   with continuous rational scalar multiplication.
 * `Matrix.apply_eq_zero_of_forall_exp_smul_apply_eq_zero`: an entry of `X` vanishes if that entry
   of `exp (t • X)` vanishes for every scalar `t`.
+* `Matrix.hasDerivAt_mul_exp_smul_apply`, `Matrix.hasDerivAt_mul_exp_smul_mulVec_apply`: the
+  entrywise derivatives of `C * exp (t • X)` and of the free output `(C * exp (t • X)) *ᵥ x`, and
+  `Matrix.continuous_exp_smul`: the exponential line is continuous.
+* `Matrix.exp_mulVec_mem_of_forall_mulVec_mem`: the exponential of a matrix over a topological
+  field with closed points maps every invariant submodule into itself.
 * `Matrix.exp_mul_exp_neg`, `Matrix.exp_neg_mul_exp`, `Matrix.exp_mul_exp_neg_mul`,
   `Matrix.exp_neg_mul_exp_mul`: the reciprocal laws for the exponential of an arbitrary matrix,
   in both orientations.
@@ -409,6 +414,33 @@ theorem apply_eq_zero_of_forall_exp_smul_apply_eq_zero [ContinuousSMul ℚ 𝕂]
   simp only [h] at hX
   exact hX.unique (hasDerivAt_const 0 0)
 
+/-- The derivative of an entry of the exponential line multiplied on the left by a rectangular
+matrix: `(C * exp (u • X)) i j` has derivative `(C * exp (t • X) * X) i j` at `t`. -/
+theorem hasDerivAt_mul_exp_smul_apply [ContinuousSMul ℚ 𝕂] {p : Type*} (C : Matrix p m A)
+    (X : Matrix m m A) (i : p) (j : m) (t : 𝕂) :
+    HasDerivAt (fun u : 𝕂 ↦ (C * exp (u • X)) i j) ((C * exp (t • X) * X) i j) t := by
+  simp only [Matrix.mul_apply]
+  convert HasDerivAt.fun_sum fun k _ ↦ (hasDerivAt_exp_smul_apply X k j t).const_mul (C i k)
+    using 1
+  simp only [← Matrix.mul_apply, Matrix.mul_assoc]
+
+/-- The derivative of an entry of the free output `(C * exp (u • X)) *ᵥ x`: at `t` it is the
+corresponding entry of `(C * exp (t • X)) *ᵥ (X *ᵥ x)`. -/
+theorem hasDerivAt_mul_exp_smul_mulVec_apply [ContinuousSMul ℚ 𝕂] {p : Type*}
+    (C : Matrix p m A) (X : Matrix m m A) (x : m → A) (i : p) (t : 𝕂) :
+    HasDerivAt (fun u : 𝕂 ↦ ((C * exp (u • X)) *ᵥ x) i)
+      (((C * exp (t • X)) *ᵥ (X *ᵥ x)) i) t := by
+  rw [mulVec_mulVec]
+  simp only [mulVec, dotProduct]
+  exact HasDerivAt.fun_sum fun j _ ↦ (hasDerivAt_mul_exp_smul_apply C X i j t).mul_const (x j)
+
+/-- Over a field with continuous rational scalar multiplication, the exponential line
+`t ↦ exp (t • X)` of a matrix is continuous. -/
+theorem continuous_exp_smul [ContinuousSMul ℚ 𝕂] (X : Matrix m m A) :
+    Continuous fun t : 𝕂 ↦ exp (t • X) :=
+  continuous_matrix fun i j ↦ continuous_iff_continuousAt.2 fun t ↦
+    (hasDerivAt_exp_smul_apply X i j t).continuousAt
+
 end EntryDerivative
 
 section IntertwiningDerivative
@@ -544,6 +576,54 @@ theorem vecMul_eq_zero_iff_forall_vecMul_exp_smul (Q : Matrix n n ℝ) (π : n �
     (eventually_mem_nhdsWithin.mono fun t (ht : 0 < t) ↦ h t ht.le)
 
 end Stationarity
+
+section InvariantSubmodule
+
+variable {𝕜 l : Type*} [Field 𝕜] [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜] [T1Space 𝕜]
+  [Fintype l] [DecidableEq l]
+
+/-- The exponential of a matrix over a topological field in which points are closed maps every
+invariant submodule into itself: if `M *ᵥ v ∈ W` for every `v ∈ W`, then `exp M *ᵥ v ∈ W` for
+every `v ∈ W`. -/
+theorem exp_mulVec_mem_of_forall_mulVec_mem {M : Matrix l l 𝕜} {W : Submodule 𝕜 (l → 𝕜)}
+    (hM : ∀ v ∈ W, M *ᵥ v ∈ W) {v : l → 𝕜} (hv : v ∈ W) : exp M *ᵥ v ∈ W := by
+  obtain h | h := isEmpty_or_nonempty (Algebra ℚ (Matrix l l 𝕜))
+  · rwa [exp_of_isEmpty_algebra_rat, one_mulVec]
+  obtain hl | ⟨i⟩ := isEmpty_or_nonempty l
+  · rwa [Subsingleton.elim (exp M *ᵥ v) v]
+  -- A rational structure on a nonzero matrix algebra forces characteristic zero.
+  have : CharZero 𝕜 := charZero_of_inj_zero fun k hk ↦ by
+    let := h.some
+    by_contra hk0
+    have hu : IsUnit (k : Matrix l l 𝕜) := by
+      simpa only [map_natCast] using
+        ((Nat.cast_ne_zero (R := ℚ)).2 hk0).isUnit.map (algebraMap ℚ (Matrix l l 𝕜))
+    rw [← diagonal_natCast, hk, diagonal_zero] at hu
+    exact not_isUnit_zero hu
+  -- The matrices preserving `W` form a closed subalgebra containing `M`.
+  let S : Subalgebra 𝕜 (Matrix l l 𝕜) :=
+    { carrier := {N | ∀ v ∈ W, N *ᵥ v ∈ W}
+      mul_mem' := fun ha hb v hv ↦ by rw [← mulVec_mulVec]; exact ha _ (hb v hv)
+      add_mem' := fun ha hb v hv ↦ by rw [add_mulVec]; exact add_mem (ha v hv) (hb v hv)
+      algebraMap_mem' := fun c v hv ↦ by
+        rw [Algebra.algebraMap_eq_smul_one, smul_mulVec, one_mulVec]
+        exact W.smul_mem c hv }
+  -- `W` is closed, as the kernel of a linear map to some `Fin k → 𝕜`.
+  have hW : IsClosed (W : Set (l → 𝕜)) := by
+    let f := (Module.finBasis 𝕜 ((l → 𝕜) ⧸ W)).equivFun.toLinearMap ∘ₗ W.mkQ
+    have hf : (W : Set (l → 𝕜)) = f ⁻¹' {0} := by
+      ext v
+      simp [f, Submodule.Quotient.mk_eq_zero]
+    rw [hf]
+    exact isClosed_singleton.preimage (LinearMap.continuous_on_pi f)
+  have hS : IsClosed {N : Matrix l l 𝕜 | ∀ v ∈ W, N *ᵥ v ∈ W} := by
+    simp only [Set.ofPred_forall]
+    exact isClosed_iInter fun v ↦ isClosed_iInter fun _ ↦
+      hW.preimage (continuous_id.matrix_mulVec continuous_const)
+  -- the carrier of `S` is the closed set `hS` by definition
+  exact exp_mem (R := 𝕜) (s := S) hS hM v hv
+
+end InvariantSubmodule
 
 end Matrix
 
