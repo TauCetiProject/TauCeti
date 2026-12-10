@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Ring.Defs
 public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Order.Interval.Finset.Nat
+import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Data.Nat.Choose.Cast
 import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Data.Nat.Choose.Vandermonde
@@ -64,6 +65,7 @@ coefficient one, so it splits off as `fₙ`.
   `1 + m * ∑ k ∈ range (n + 1), (k + m).choose m ≤ (n + 1) * (n + 1 + m).choose m`.
 * `Nat.sum_range_add_one_eq_choose_two`: Gauss's sum in binomial form,
   `∑ j ∈ range n, (j + 1) = (n + 1).choose 2`.
+* `Nat.sum_range_one_div_factorial_mul_factorial`: `∑ j ≤ N, 1 / (j! (N - j)!) = 2 ^ N / N!`.
 * `Nat.sum_Icc_factorial_div_mul_pow_mul_pow`: the derivative of the binomial theorem,
   `∑_{i = 1}^N N! / ((i - 1)! (N - i)!) xⁱ⁻¹ yᴺ⁻ⁱ = N (x + y)ᴺ⁻¹`.
 
@@ -309,5 +311,16 @@ theorem sum_Icc_factorial_div_mul_pow_mul_pow {K : Type*} [Semifield K] [CharZer
     Nat.cast_choose K hk', Nat.factorial_succ]
   push_cast
   field_simp
+
+/-- The reciprocals `1 / (j! (N - j)!)` add up to `2 ^ N / N!`: this is the binomial identity
+`∑ j ≤ N, N.choose j = 2 ^ N` divided by `N!`. -/
+theorem sum_range_one_div_factorial_mul_factorial {K : Type*} [Semifield K] [CharZero K]
+    (N : ℕ) : ∑ j ∈ range (N + 1), 1 / ((j ! : K) * (N - j)!) = 2 ^ N / N ! := by
+  have h (j : ℕ) (hj : j ∈ range (N + 1)) :
+      1 / ((j ! : K) * (N - j)!) = (N.choose j : K) / N ! := by
+    rw [Nat.cast_choose K (Nat.lt_succ_iff.1 (mem_range.1 hj)),
+      div_div_cancel_left₀ (Nat.cast_ne_zero.2 N.factorial_ne_zero : (N ! : K) ≠ 0), one_div]
+  rw [sum_congr rfl h, ← Finset.sum_div, ← Nat.cast_sum, Nat.sum_range_choose, Nat.cast_pow,
+    Nat.cast_ofNat]
 
 end Nat
