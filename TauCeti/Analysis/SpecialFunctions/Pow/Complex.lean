@@ -88,6 +88,8 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   base `w`.
 * `TauCeti.hasDerivAt_sub_div_sub_cpow` -- the derivative of `w ↦ ((w - α) / (w - γ)) ^ a` where
   the quotient lies in the slit plane.
+* `TauCeti.hasDerivAt_one_sub_mul_cpow`, `TauCeti.deriv_deriv_one_sub_mul_cpow` -- the first and
+  second derivatives of `y ↦ (1 - κ y) ^ μ` where `1 - κ y` lies in the slit plane.
 * `TauCeti.hasDerivAt_factorial_mul_choose_mul_cpow` -- the derivatives of `x ↦ x ^ α` at
   `x ≠ 0`: `i! C(α, i) x ^ (α - i)` has derivative `(i + 1)! C(α, i + 1) x ^ (α - (i + 1))`.
 * `TauCeti.exists_norm_ofReal_add_cpow_le_mul_rpow`, `TauCeti.exists_norm_ofReal_add_cpow_le`,
@@ -383,6 +385,25 @@ theorem hasDerivAt_sub_div_sub_cpow {α γ a z : ℂ} (h : (z - α) / (z - γ) �
   refine (hd'.cpow_const h).congr_deriv ?_
   rw [cpow_sub _ _ hq, cpow_one]
   field_simp
+  ring
+
+/-- The derivative of the power `y ↦ (1 - κ y) ^ μ` at a point `z` with `1 - κ z` in the slit
+plane is `-κ μ (1 - κ z) ^ (μ - 1)`. -/
+theorem hasDerivAt_one_sub_mul_cpow {κ μ z : ℂ} (hz : 1 - κ * z ∈ slitPlane) :
+    HasDerivAt (fun y ↦ (1 - κ * y) ^ μ) (-(κ * μ) * (1 - κ * z) ^ (μ - 1)) z :=
+  ((((hasDerivAt_id' z).const_mul κ).const_sub 1).cpow_const hz).congr_deriv (by ring)
+
+/-- The second derivative of the power `y ↦ (1 - κ y) ^ μ` at a point `z` with `1 - κ z` in the
+slit plane is `κ² μ (μ - 1) (1 - κ z) ^ (μ - 2)`. -/
+theorem deriv_deriv_one_sub_mul_cpow {κ μ z : ℂ} (hz : 1 - κ * z ∈ slitPlane) :
+    deriv (deriv fun y ↦ (1 - κ * y) ^ μ) z = κ ^ 2 * μ * (μ - 1) * (1 - κ * z) ^ (μ - 2) := by
+  have hev : deriv (fun y ↦ (1 - κ * y) ^ μ) =ᶠ[𝓝 z]
+      fun y ↦ -(κ * μ) * (1 - κ * y) ^ (μ - 1) := by
+    have hc : Continuous fun y : ℂ ↦ 1 - κ * y := by fun_prop
+    filter_upwards [hc.continuousAt.eventually (isOpen_slitPlane.mem_nhds hz)] with y hy
+    exact (hasDerivAt_one_sub_mul_cpow hy).deriv
+  rw [hev.deriv_eq, ((hasDerivAt_one_sub_mul_cpow (μ := μ - 1) hz).const_mul _).deriv,
+    show μ - 1 - 1 = μ - 2 by ring]
   ring
 
 /-- The derivatives of `x ↦ x ^ α` at a nonzero real point: `i! C(α, i) x ^ (α - i)` has derivative

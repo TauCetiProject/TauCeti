@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.GrothendieckGroup.BaseChange
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Projection
+import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Universal
 import TauCeti.RepresentationTheory.Induction.BaseChange
 import TauCeti.RepresentationTheory.FDRep.Basic
 
@@ -114,12 +115,11 @@ variable {H : Type u} [Monoid H] [Finite H]
 theorem groupAlgebraBaseChangeK0_comp_resK0 (φ : H →* G) :
     (groupAlgebraBaseChangeK0 (k := k) K (G := H)).toAddMonoidHom.comp (resK0 k φ) =
       (resK0 K φ).comp (groupAlgebraBaseChangeK0 (k := k) K).toAddMonoidHom := by
-  apply (AddMonoidHom.cancel_right (f := (fdRepK0RingEquiv k G).toAddMonoidHom)
-    (fdRepK0RingEquiv k G).surjective).mp
-  apply ExactK0.hom_ext
+  apply hom_ext_fdRep
   intro V
+  rw [← fdRepK0RingEquiv_of]
   simp only [AddMonoidHom.comp_apply, RingHom.toAddMonoidHom_eq_coe,
-    AddMonoidHom.coe_ofClass, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    AddMonoidHom.coe_ofClass,
     resK0_fdRepK0RingEquiv_of,
     groupAlgebraBaseChangeK0_fdRepK0RingEquiv, baseChangeK0_of]
   apply congrArg (fdRepK0RingEquiv K H)
@@ -150,12 +150,11 @@ variable {G : Type u} [Group G] [Finite G] (S : Subgroup G)
 theorem groupAlgebraBaseChangeK0_comp_indK0 :
     (groupAlgebraBaseChangeK0 (k := k) K (G := G)).toAddMonoidHom.comp (indK0 k S) =
       (indK0 K S).comp (groupAlgebraBaseChangeK0 (k := k) K).toAddMonoidHom := by
-  apply (AddMonoidHom.cancel_right (f := (fdRepK0RingEquiv k S).toAddMonoidHom)
-    (fdRepK0RingEquiv k S).surjective).mp
-  apply ExactK0.hom_ext
+  apply hom_ext_fdRep
   intro V
+  rw [← fdRepK0RingEquiv_of]
   simp only [AddMonoidHom.comp_apply, RingHom.toAddMonoidHom_eq_coe,
-    AddMonoidHom.coe_ofClass, RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom,
+    AddMonoidHom.coe_ofClass,
     indK0_fdRepK0RingEquiv_of,
     groupAlgebraBaseChangeK0_fdRepK0RingEquiv, baseChangeK0_of]
   apply congrArg (fdRepK0RingEquiv K G)

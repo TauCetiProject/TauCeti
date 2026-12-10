@@ -16,8 +16,10 @@ import TauCeti.LinearAlgebra.Matrix.Diagonal
 # Coordinate action and diagonal stabilizers of unitary matrices
 
 `Matrix.UnitaryGroup.toLinearEquiv_apply` describes the linear equivalence associated to a unitary
-matrix by its matrix-vector action, and `Matrix.permMatrix_mem_unitary` records that
-permutation matrices over a possibly noncommutative star semiring are unitary. Accordingly
+matrix by its matrix-vector action, and `Matrix.UnitaryGroup.toGL_smul` says that the image of a
+unitary matrix in the general linear group acts on vectors by matrix multiplication.
+`Matrix.permMatrix_mem_unitary` records that permutation matrices over a possibly noncommutative
+star semiring are unitary. Accordingly
 `Matrix.permutationUnitary` is `Matrix.permMatrixHom` with values in the unitary matrices.
 
 `Matrix.mem_unitary_iff_conjTranspose` characterizes `unitary (Matrix n n R)` via the conjugate
@@ -32,6 +34,8 @@ matrix with the row of `1` modulo `p` into the same congruence of the column mod
 unitary matrices, and `Matrix.UnitaryGroup.conj` packages entrywise star conjugation as a
 multiplicative involution of `unitaryGroup n R` (compatible with `Unitary.toUnits` via
 `Matrix.UnitaryGroup.toUnits_conj`).
+`Matrix.exists_conj_mem_unitaryGroup_map_star` says that if a matrix `M` is conjugate in
+`GL n R` to a unitary matrix, then so is its entrywise conjugate.
 
 `Matrix.UnitaryGroup.detUnitary` is the determinant of a unitary matrix, as a monoid morphism
 to the unitary scalars, and `Matrix.UnitaryGroup.det_toUnits` identifies
@@ -62,6 +66,11 @@ Apache 2.0, Copyright 2026 Anthropic, PBC).
 `Matrix.star_dvd_sub_one_apply_of_mem_unitary` is adapted from TauCetiProject/TauCeti#48928 by
 sqrt-of-2, after `New.Grading.inclXFin_mem_stdLevel` in
 `grh/src/New/UpperBound/Seesaw/GluedLevel.lean` of grh-lean (revision `72fead1`).
+`Matrix.exists_conj_mem_unitaryGroup_map_star` is adapted from the proof of
+`New.Variety.IsSignedFrameFor.eq_one_of_congr_large_norm` in
+`src/Lib/Shimura/HeckeTower/HeckeData.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from grh-lean).
 -/
 
 public section
@@ -78,6 +87,12 @@ multiplication. -/
 @[simp]
 theorem toLinearEquiv_apply (U : Matrix.unitaryGroup n R) (x : n → R) :
     Matrix.UnitaryGroup.toLinearEquiv U x = Matrix.toLin' (U : Matrix n n R) x := rfl
+
+/-- A unitary matrix acts on vectors, through the general linear group, by matrix
+multiplication. -/
+@[simp]
+theorem toGL_smul (A : unitaryGroup n R) (v : n → R) : toGL A • v = (A : Matrix n n R) *ᵥ v :=
+  (rfl)
 
 end Matrix.UnitaryGroup
 
@@ -187,6 +202,26 @@ theorem UnitaryGroup.toUnits_conj {n R : Type*} [Fintype n] [DecidableEq n] [Com
       GeneralLinearGroup.map (starRingEnd R) (Unitary.toUnits u) := by
   ext i j
   simp [Unitary.val_toUnits_apply, starRingEnd_apply]
+
+/-- If `M` is conjugate to a unitary matrix, then so is its entrywise conjugate `M.map star`: if
+`u⁻¹ M u` is unitary, then so is `(u.map star)⁻¹ (M.map star) (u.map star)`, the entrywise
+conjugate of `u⁻¹ M u`. -/
+theorem exists_conj_mem_unitaryGroup_map_star {n α : Type*} [Fintype n] [DecidableEq n]
+    [CommRing α] [StarRing α] {M : Matrix n n α}
+    (h : ∃ u : GL n α, (↑u⁻¹ : Matrix n n α) * M * (u : Matrix n n α) ∈ unitaryGroup n α) :
+    ∃ u : GL n α, (↑u⁻¹ : Matrix n n α) * M.map (starRingEnd α) * (u : Matrix n n α) ∈
+      unitaryGroup n α := by
+  obtain ⟨u, hu⟩ := h
+  refine ⟨GeneralLinearGroup.map (starRingEnd α) u, ?_⟩
+  -- `(u.map star)⁻¹ (M.map star) (u.map star)` is the entrywise conjugate of `u⁻¹ M u`, and
+  -- entrywise conjugation preserves unitarity (`Matrix.map_star_mem_unitaryGroup_iff`)
+  have hmap : (↑(GeneralLinearGroup.map (starRingEnd α) u)⁻¹ : Matrix n n α) *
+      M.map (starRingEnd α) * (GeneralLinearGroup.map (starRingEnd α) u : Matrix n n α) =
+        ((↑u⁻¹ : Matrix n n α) * M * (u : Matrix n n α)).map (starRingEnd α) := by
+    simp [← map_inv, Matrix.map_mul]
+  have hstar : (starRingEnd α : α → α) = star := funext starRingEnd_apply
+  rw [hmap, hstar]
+  exact map_star_mem_unitaryGroup_iff.2 hu
 
 /-- A diagonal matrix whose diagonal entries are all `1` except the `i`-th one is unitary exactly
 when its `i`-th diagonal entry is unitary. -/
