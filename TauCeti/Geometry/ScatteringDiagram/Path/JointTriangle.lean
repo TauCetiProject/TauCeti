@@ -66,13 +66,6 @@ variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ 
   {i : N →+ V} {h : TauCeti.Toric.IsIntegralLattice i} {C : FinitePolyhedralComplex h}
   {a b c : WallComplement (fun P : C.walls => (P : Set V))} {J U : Set V}
 
-private theorem subset_singularSupport_of_joint_subset_wall (hJ : J ∈ C.joints)
-    {P : C.walls} (hJP : J ⊆ (P : Set V)) :
-    J ⊆ singularSupport (fun P : C.walls => (P : Set V)) := by
-  rw [C.singularSupport_walls_eq_support_codimensionGE_wallSubcomplex]
-  have hJ' := C.mem_joints_wallSubcomplex.mpr ⟨hJ, P, P.property, hJP⟩
-  exact subset_support (C.wallSubcomplex.cellsOfCodimension_subset_cells_codimensionGE 2 hJ')
-
 /-- An admissible triangle in a convex region meeting a joint of a wall and avoiding the
 joint's relative frontier spans a plane complementary to the joint direction. -/
 theorem isCompl_of_admissible_triangle_inter_joint (hJ : J ∈ C.joints)
@@ -99,7 +92,7 @@ theorem isCompl_of_admissible_triangle_inter_joint (hJ : J ∈ C.joints)
     (segment_subset_convexHull (by simp) (by simp)).trans hsub
   have hzU := union_subset (union_subset heU hfU) hgU hz
   have hzJ := hU.inter_affineSpan_subset ⟨p, hsub hp, hpJ⟩ hfront ⟨hzU, hzA⟩
-  have hsing := subset_singularSupport_of_joint_subset_wall hJ hJP hzJ
+  have hsing := C.subset_singularSupport_of_joint_subset_wall hJ hJP hzJ
   exact WallComplement.notMem_triangle_edges_of_mem_singularSupport e f g hsing hz
 
 /-- Around a relative interior point of a joint `J` contained in a wall, a ball isolates
@@ -132,7 +125,7 @@ theorem exists_ball_admissible_triangle_inter_joint (hJ : J ∈ C.joints)
   · rw [← intrinsicClosure_sdiff_intrinsicFrontier]
     exact ⟨subset_intrinsicClosure hpJ, fun hf => disjoint_left.mp hfront (hsub hp) hf⟩
   · exact WallComplement.mem_intrinsicInterior_of_mem_singularSupport_of_admissible_boundary
-      e f g hp (subset_singularSupport_of_joint_subset_wall hJ hJP hpJ)
+      e f g hp (C.subset_singularSupport_of_joint_subset_wall hJ hJP hpJ)
   · exact fun Q hQ hmeet => hinc Q hQ (hmeet.mono (inter_subset_inter_left _ hsub))
 
 end TauCeti.FinitePolyhedralComplex

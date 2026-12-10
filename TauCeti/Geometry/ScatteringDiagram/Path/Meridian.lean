@@ -121,8 +121,8 @@ theorem IsJointMeridian.conormal_apply_ne_zero {J : C.joints} {a b c : V}
     o.someVector ![b - a, c - a] ≠ 0 := by
   let s : Affine.Triangle ℝ V := ⟨![a, b, c], hs.affineIndependent⟩
   have hspan : range s.points = {a, b, c} := by
-    change range ![a, b, c] = _
-    rw [Matrix.range_cons, Matrix.range_cons_cons_empty, singleton_union]
+    simpa only [s, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] using Fin.range_fin_three s.points
   have hT : IsCompl (affineSpan ℝ (J : Set V)).direction (vectorSpan ℝ (range s.points)) := by
     rw [hspan]
     exact hs.transverse
@@ -167,8 +167,7 @@ theorem exists_positive_isolating_joint_loop (C : FinitePolyhedralComplex h) {J 
   obtain ⟨x, y, z, e, f, r, hx, hy, hz⟩ := t.exists_admissible_boundary htvert
     (by simpa only [hrange, htp] using hsing)
   have hpoints : range t.points = {x.val, y.val, z.val} := by
-    rw [hx, hy, hz, Fin.range_fin_succ, Fin.range_fin_two]
-    rfl
+    rw [Fin.range_fin_three, hx, hy, hz]
   have hc : t.centroid = p := htp.trans hsp
   refine ⟨t, x, y, z, e, f, r, hpos, hc, ?_, ?_, ?_, ?_, hx, hy, hz⟩
   · rwa [hrange]

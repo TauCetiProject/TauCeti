@@ -76,6 +76,14 @@ theorem mem_joints_wallSubcomplex {J : Set V} :
   simp only [mem_cellsOfCodimension, C.mem_cells_wallSubcomplex]
   tauto
 
+/-- A joint contained in a wall is contained in the singular support of the wall family. -/
+theorem subset_singularSupport_of_joint_subset_wall {J : Set V} (hJ : J ∈ C.joints)
+    {P : C.walls} (hJP : J ⊆ (P : Set V)) :
+    J ⊆ singularSupport (fun P : C.walls => (P : Set V)) := by
+  rw [C.singularSupport_walls_eq_support_codimensionGE_wallSubcomplex]
+  have hJ' := C.mem_joints_wallSubcomplex.mpr ⟨hJ, P, P.property, hJP⟩
+  exact subset_support (C.wallSubcomplex.cellsOfCodimension_subset_cells_codimensionGE 2 hJ')
+
 /-- A singular point off the codimension-at-least-three skeleton of the wall subcomplex
 belongs to the relative interior of one of its joints. -/
 theorem exists_joint_of_mem_singularSupport {q : V}

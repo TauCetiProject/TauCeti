@@ -271,18 +271,7 @@ theorem lift_crossingWord_eq_iff_jointMeridianWords_subset_ker_of_isOpen_convex
         (by simpa using hx)
   · intro hm x y p q hp hq
     have hp' : ∀ u ∈ p.reverse.vertices, u.val ∈ U := by
-      clear hq q
-      induction p with
-      | nil => exact hp
-      | @cons y z p e ih =>
-        intro u hu
-        rw [Quiver.Path.reverse, Quiver.Path.mem_vertices_comp] at hu
-        rcases hu with hu | hu
-        · simp only [Quiver.Path.vertices_toPath, List.mem_cons, List.not_mem_nil, or_false] at hu
-          rcases hu with rfl | rfl
-          · exact hp _ ((Quiver.Path.mem_vertices_cons _ _).mpr (.inr rfl))
-          · exact hp _ ((Quiver.Path.mem_vertices_cons _ _).mpr (.inl p.end_mem_vertices))
-        · exact ih (fun v hv => hp v ((Quiver.Path.mem_vertices_cons _ _).mpr (.inl hv))) u hu
+      simpa only [Quiver.Path.vertices_reverse, List.mem_reverse] using hp
     have hloop := (q.comp p.reverse).crossingWord_mem_normalClosure_jointMeridianWords hν hU hUc
       (fun u hu => ((Quiver.Path.mem_vertices_comp _ _).mp hu).elim (hq u) (hp' u))
     have he := MonoidHom.mem_ker.mp (Subgroup.normalClosure_le_normal hm hloop)

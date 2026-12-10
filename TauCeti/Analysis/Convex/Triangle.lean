@@ -122,8 +122,8 @@ theorem TauCeti.mem_intrinsicInterior_convexHull_triple_of_notMem_edges
       hedges (hcol.convexHull_triple_eq_union_segments ▸ hp)
   let s : Affine.Triangle ℝ V := ⟨![a, b, c], hind⟩
   have hrange : range s.points = {a, b, c} := by
-    change range ![a, b, c] = _
-    rw [Matrix.range_cons, Matrix.range_cons_cons_empty, singleton_union]
+    simpa only [s, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons] using Fin.range_fin_three s.points
   rw [← hrange, s.convexHull_eq_closedInterior, s.closedInterior_eq_interior_union] at hp
   rw [← hrange, s.independent.mem_intrinsicInterior_convexHull_iff]
   rcases hp with ⟨w, hw, hwi, hwp⟩ | hp
@@ -131,7 +131,8 @@ theorem TauCeti.mem_intrinsicInterior_convexHull_triple_of_notMem_edges
   obtain ⟨j, hj⟩ := mem_iUnion.mp hp
   rw [← s.convexHull_range_comp_succAbove j, Fin.range_fin_two, convexHull_pair] at hj
   apply (hedges ?_).elim
-  fin_cases j
+  -- The face opposite each vertex is the segment between the other two vertices.
+  fin_cases j <;> norm_num [s, Fin.succAbove, Fin.lt_def, Matrix.cons_val_two] at hj
   · exact Or.inl (Or.inr hj)
-  · exact Or.inr ((segment_symm ℝ a c) ▸ (show p ∈ segment ℝ a c from hj))
+  · exact Or.inr ((segment_symm ℝ a c) ▸ hj)
   · exact Or.inl (Or.inl hj)
