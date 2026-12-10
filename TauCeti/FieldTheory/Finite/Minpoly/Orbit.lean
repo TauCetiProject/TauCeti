@@ -55,6 +55,8 @@ polynomial be irreducible.
   `P(0) ≠ 0` is a `(q ^ deg P - 1)`-th root of unity.
 * `TauCeti.FiniteField.isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq`: an element of order
   `q ^ r - 1` for `r > 0` is integral over the base field with minimal polynomial of degree `r`.
+* `TauCeti.FiniteField.exists_pow_card_pow_eq_of_aeval_eq_zero`: every root of `P` is some
+  `x ^ q ^ i` with `i < deg P`.
 * `TauCeti.FiniteField.aroots_eq_map_pow_card_pow`: the roots of an irreducible `P` with
   multiplicity are `x ^ q ^ i`, `i < deg P`.
 * `TauCeti.FiniteField.aroots_pow_eq_map_pow_card_pow`: the roots of `P ^ j` with multiplicity are
@@ -249,6 +251,12 @@ theorem aroots_eq_map_pow_card_pow :
       Nat.card_eq_fintype_card (α := k) ▸ aeval_pow_card_pow_eq_zero hx i⟩
   exact (Multiset.eq_of_le_of_card_le h_le
     (by simpa using card_roots' (P.map (algebraMap k K)))).symm
+
+/-- Every root of `P` is `x ^ q ^ i` for some `i < deg P`, combining
+`aroots_eq_map_pow_card_pow` with membership in `aroots`. -/
+theorem exists_pow_card_pow_eq_of_aeval_eq_zero {y : K} (hy : aeval y P = 0) :
+    ∃ i < P.natDegree, x ^ Fintype.card k ^ i = y := by
+  simpa [aroots_eq_map_pow_card_pow hP hx] using mem_aroots.2 ⟨hP.ne_zero, hy⟩
 
 /-- The roots of `P ^ j` in `K`, with multiplicity, are `x ^ q ^ i` for `i < deg (P ^ j)`. -/
 theorem aroots_pow_eq_map_pow_card_pow (j : ℕ) :
