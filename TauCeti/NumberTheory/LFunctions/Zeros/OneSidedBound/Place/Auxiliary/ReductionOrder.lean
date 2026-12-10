@@ -146,17 +146,6 @@ private theorem twiceTowerDeg_le :
     _ = (x : ℝ) ^ 11 * (2 * log (D.b : ℝ) ^ (1 / 5 : ℝ)) := by ring
     _ ≤ _ := mul_le_mul_of_nonneg_left hlog (by positivity)
 
-private theorem log_auxiliaryModulus_le :
-    log ((D.p₀ * D.p₁ : ℕ) : ℝ) ≤ 22 * log (D.b : ℝ) := by
-  rw [Nat.cast_mul]
-  have h₀ : (D.p₀ : ℝ) ≤ (D.b : ℝ) ^ 11 := by exact_mod_cast D.p₀_mem.2
-  have h₁ : (D.p₁ : ℝ) ≤ (D.b : ℝ) ^ 11 := by exact_mod_cast D.p₁_mem.2
-  calc
-    _ ≤ log ((D.b : ℝ) ^ 11 * (D.b : ℝ) ^ 11) :=
-      log_le_log (by exact_mod_cast Nat.mul_pos D.prime_p₀.pos D.prime_p₁.pos)
-        (mul_le_mul h₀ h₁ (by positivity) (by positivity))
-    _ = 22 * log (D.b : ℝ) := by rw [← pow_add, log_pow]; norm_num
-
 /-- The log order of the auxiliary reduction group is at most `x^32` in ranks through `r * t`,
 where `r = 3^e'` is the target rank and `t = 5r` is the row step. In rank `r * t` the group
 order is the common stabilizer denominator used in congruence bounds. -/
