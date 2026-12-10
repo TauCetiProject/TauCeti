@@ -209,7 +209,7 @@ def separativeQuotientEmbedding (e : CompletionMap P B) :
   SeparativeQuotient.lift e.toSubtypeNeBot (fun _ _ ↦ e.exists_le_le_of_toSubtypeNeBot)
     e.exists_toSubtypeNeBot_le fun _ _ h ↦
       -- The nonzero elements of `B` form a separative partial order.
-      (subtypeNeBot B).le_iff.2 h
+      (subtypeNeBot B).le_iff.2 (sepLE_iff.2 h)
 
 @[simp]
 theorem coe_separativeQuotientEmbedding_mk (e : CompletionMap P B) (p : P) :

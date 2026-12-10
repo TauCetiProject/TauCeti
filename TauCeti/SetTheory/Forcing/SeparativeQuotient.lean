@@ -38,10 +38,11 @@ the same class, and the filter `{q}` generates the filter containing the class o
 direction, the conditions whose class lies in a filter `H` of the quotient form a filter as soon as
 `H` contains, for all conditions `p` and `q`, the class of a member of the *pair test* of `p` and
 `q`, the conditions that strengthen both or are incompatible with one of them. This test is needed:
-if the only conditions are `p`, `q` and two incompatible conditions `r₀` and `r₁` below both, then
-`p` and `q` have the same class, and the filter of the quotient consisting of this class alone
-has the preimage `{p, q}`, which is not directed. Both kinds of tests are dense, so filters meeting
-every dense set of `P` correspond exactly to filters meeting every dense set of the quotient.
+if the only conditions are two incomparable conditions `p` and `q` and two incompatible conditions
+`r₀` and `r₁` below both, then `p` and `q` have the same class, and the filter of the quotient
+consisting of this class alone has the preimage `{p, q}`, which is not directed. Both kinds of
+tests are dense, so filters meeting every dense set of `P` correspond exactly to filters meeting
+every dense set of the quotient.
 
 ## Main declarations
 
@@ -162,7 +163,7 @@ end Dense
 variable (P) in
 /-- The *separative quotient* of a preorder of conditions: the antisymmetrization of the separative
 preorder `TauCeti.Forcing.SepLE`, a separative partial order. Its definition is exposed so that
-its order can be defined by lifting the separative preorder along the quotient. -/
+it can carry Mathlib's order on the antisymmetrization. -/
 @[expose]
 def SeparativeQuotient : Type _ :=
   Antisymmetrization P SepLE
@@ -183,32 +184,23 @@ theorem mk_surjective : Function.Surjective (mk : P → SeparativeQuotient P) :=
 
 /-- Two conditions have the same class exactly when they are equivalent in the separative
 preorder. -/
+@[simp]
 theorem mk_eq_mk : mk p = mk q ↔ SepLE p q ∧ SepLE q p :=
   toAntisymmetrization_eq (r := SepLE) p q
 
-instance : LE (SeparativeQuotient P) where
-  le := Quotient.lift₂ (s₁ := AntisymmRel.setoid P SepLE) (s₂ := AntisymmRel.setoid P SepLE) SepLE
-    fun _ _ _ _ (h₁ : SepLE _ _ ∧ SepLE _ _) (h₂ : SepLE _ _ ∧ SepLE _ _) ↦
-      propext ⟨fun h ↦ h₁.2.trans (h.trans h₂.1), fun h ↦ h₁.1.trans (h.trans h₂.2)⟩
+/-- The order of the separative quotient is Mathlib's order on the antisymmetrization, for the
+separative preorder taken as the order of `P`. -/
+instance : PartialOrder (SeparativeQuotient P) :=
+  letI : Preorder P :=
+    { le := SepLE, lt p q := SepLE p q ∧ ¬SepLE q p, le_refl := SepLE.refl,
+      le_trans _ _ _ := SepLE.trans, lt_iff_le_not_ge _ _ := Iff.rfl }
+  instPartialOrderAntisymmetrization
 
 /-- The class of `p` lies below the class of `q` exactly when `p` lies below `q` in the separative
 preorder. -/
 @[simp]
 theorem mk_le_mk : mk p ≤ mk q ↔ SepLE p q :=
   (Iff.rfl)
-
-instance : PartialOrder (SeparativeQuotient P) where
-  le := (· ≤ ·)
-  le_refl := SeparativeQuotient.ind fun _ ↦ mk_le_mk.2 .rfl
-  le_trans a b c := by
-    obtain ⟨p, rfl⟩ := mk_surjective a
-    obtain ⟨q, rfl⟩ := mk_surjective b
-    obtain ⟨r, rfl⟩ := mk_surjective c
-    simpa only [mk_le_mk] using SepLE.trans
-  le_antisymm a b := by
-    obtain ⟨p, rfl⟩ := mk_surjective a
-    obtain ⟨q, rfl⟩ := mk_surjective b
-    simpa only [mk_le_mk, mk_eq_mk] using And.intro
 
 theorem mk_mono : Monotone (mk : P → SeparativeQuotient P) :=
   fun _ _ h ↦ mk_le_mk.2 (sepLE_of_le h)
@@ -249,8 +241,8 @@ def lift : SeparativeQuotient P ↪o Q :=
       obtain ⟨p, rfl⟩ := mk_surjective a
       obtain ⟨q, rfl⟩ := mk_surjective b
       -- On classes, the lift computes `Quotient.lift f _ (mk p) = f p` by reduction.
-      exact ⟨fun h ↦ (sepLE_apply_apply_iff hf hd).1 (sepLE_of_le h),
-        fun h ↦ hsep _ _ ((sepLE_apply_apply_iff hf hd).2 h)⟩
+      exact ⟨fun h ↦ mk_le_mk.2 ((sepLE_apply_apply_iff hf hd).1 (sepLE_of_le h)),
+        fun h ↦ hsep _ _ ((sepLE_apply_apply_iff hf hd).2 (mk_le_mk.1 h))⟩
 
 @[simp]
 theorem lift_mk (p : P) : lift f hf hd hsep (mk p) = f p :=
@@ -363,9 +355,9 @@ of a member of their pair test (a condition that strengthens both or is incompat
 them), then the conditions whose class lies in `F` form a filter. The images of the pair tests are
 dense (`TauCeti.Forcing.SeparativeQuotient.isCoinitial_image_mk` and
 `isCoinitial_setOf_le_and_le_or_not_compatible`). Some such hypothesis is needed: if `r₀` and `r₁`
-are incompatible conditions below both of the conditions `p` and `q`, and there are no other
-conditions, then `p` and `q` have the same class, and the filter consisting of this class alone
-has the preimage `{p, q}`, which is not directed. -/
+are incompatible conditions below both of the incomparable conditions `p` and `q`, and there are no
+other conditions, then `p` and `q` have the same class, and the filter consisting of this class
+alone has the preimage `{p, q}`, which is not directed. -/
 theorem isPFilter_preimage_mk (hF : ∀ p q, ∃ r, mk r ∈ F ∧
     ((r ≤ p ∧ r ≤ q) ∨ (¬∃ s, s ≤ r ∧ s ≤ p) ∨ ¬∃ s, s ≤ r ∧ s ≤ q)) :
     IsPFilter (mk ⁻¹' (F : Set (SeparativeQuotient P))) := by
@@ -420,7 +412,7 @@ def generatedFilterOrderIso :
   invFun F := ⟨preimageFilter F F.property, fun q ↦
     -- The pair test of `q` and `q` is the single test of `q`.
     let ⟨r, hr, h⟩ := F.property q q
-    ⟨r, mem_preimageFilter.2 hr, h.imp And.left (Or.elim · id id)⟩⟩
+    ⟨r, mem_preimageFilter.2 hr, by simpa only [and_self, or_self] using h⟩⟩
   left_inv G := Subtype.ext <| SetLike.ext fun _ ↦ by
     rw [mem_preimageFilter]
     exact mk_mem_generatedFilter_iff G.property
@@ -466,7 +458,7 @@ theorem isGeneric_preimageFilter_iff {hF : ∀ p q, ∃ r, mk r ∈ F ∧
 theorem exists_mem_le_or_not_compatible_of_isGeneric (hG : G.IsGeneric {D | IsCoinitial D})
     (q : P) : ∃ r ∈ G, r ≤ q ∨ ¬∃ s, s ≤ r ∧ s ≤ q := by
   obtain ⟨r, hr, h⟩ := hG.exists_mem (isCoinitial_setOf_le_and_le_or_not_compatible q q)
-  exact ⟨r, hr, h.imp And.left (Or.elim · id id)⟩
+  exact ⟨r, hr, by simpa only [mem_ofPred_eq, and_self, or_self] using h⟩
 
 /-- A filter of the separative quotient meeting every dense set contains, for all conditions `p`
 and `q`, the class of a member of their pair test. -/
@@ -488,13 +480,15 @@ def genericFilterOrderIso :
   invFun F := ⟨preimageFilter F (exists_mk_mem_of_isGeneric F.property),
     isGeneric_preimageFilter_iff.2 <| PFilter.isGeneric_iff.2 <|
       forall_mem_image.2 fun _ hD ↦ F.property.exists_mem (isCoinitial_image_mk hD)⟩
-  left_inv G := Subtype.ext <| SetLike.ext fun _ ↦ by
-    rw [mem_preimageFilter]
-    exact mk_mem_generatedFilter_iff (exists_mem_le_or_not_compatible_of_isGeneric G.property)
-  right_inv F :=
-    Subtype.ext <| generatedFilter_preimageFilter (exists_mk_mem_of_isGeneric F.property)
-  map_rel_iff' {_ H} := generatedFilter_le_generatedFilter_iff_of_forall_mk_mem_iff fun _ ↦
-    mk_mem_generatedFilter_iff (exists_mem_le_or_not_compatible_of_isGeneric H.property)
+  -- The rest is `TauCeti.Forcing.SeparativeQuotient.generatedFilterOrderIso`, whose domain and
+  -- codomain contain the generic filters.
+  left_inv G := Subtype.ext (congrArg Subtype.val <| generatedFilterOrderIso.symm_apply_apply
+    ⟨G.val, exists_mem_le_or_not_compatible_of_isGeneric G.property⟩ :)
+  right_inv F := Subtype.ext (congrArg Subtype.val <| generatedFilterOrderIso.apply_symm_apply
+    ⟨F.val, exists_mk_mem_of_isGeneric F.property⟩ :)
+  map_rel_iff' {G H} := generatedFilterOrderIso.le_iff_le
+    (x := ⟨G.val, exists_mem_le_or_not_compatible_of_isGeneric G.property⟩)
+    (y := ⟨H.val, exists_mem_le_or_not_compatible_of_isGeneric H.property⟩)
 
 @[simp]
 theorem coe_genericFilterOrderIso_apply (G : {G : PFilter P // G.IsGeneric {D | IsCoinitial D}}) :
