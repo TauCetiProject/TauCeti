@@ -124,10 +124,9 @@ example : (Pi.single 2 PowerSeries.X : TaylorProduct ℤ) ∈ weightIdeal ℤ 4 
 /-- The `q` coordinate of `q ^ 2` modulo `Φ_3` is `-1`. -/
 example : coord 3 0 1 (fun _ ↦ PowerSeries.C (AdjoinRoot.root _ ^ 2) : TaylorProduct ℤ) = -1 := by
   have hdeg : (-X - 1 : ℤ[X]).degree < (cyclotomic 3 ℤ).degree := by
-    rw [cyclotomic_three, show (-X - 1 : ℤ[X]) = -(X + 1) by ring, degree_neg]
-    have h1 : (X + 1 : ℤ[X]).degree = 1 := by compute_degree!
+    have h1 : (-X - 1 : ℤ[X]).degree = 1 := by compute_degree!
     have h2 : (X ^ 2 + X + 1 : ℤ[X]).degree = 2 := by compute_degree!
-    rw [h1, h2]
+    rw [cyclotomic_three, h1, h2]
     decide
   have h : X ^ 2 %ₘ cyclotomic 3 ℤ = -X - 1 :=
     (div_modByMonic_unique 1 _ (cyclotomic.monic 3 ℤ)
