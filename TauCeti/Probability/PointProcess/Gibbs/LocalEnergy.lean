@@ -41,7 +41,7 @@ such an energy enters the equilibrium equations of the infinite-volume theory.
   weight `x ↦ boltzmann β (H x)` is the Boltzmann factor of the local energy.
 * `localEnergy_sum_offDiag`, `isFiniteRange_sum_offDiag`: for a pair interaction `g`, the energy
   `∑_{ξ ≠ η} g ξ η` has local energy `∑_{η ∈ x} (g ξ η + g η ξ)` at a configuration of finite
-  energy, and it has finite range `R` when `g ξ η = 0` for `dist ξ η > R`.
+  energy and a new point `ξ ∉ x`, and it has finite range `R` when `g ξ η = 0` for `dist ξ η > R`.
 * `IsFiniteRange.mono`: for an energy that is finite on subconfigurations of configurations of
   finite energy, finite range `R` implies finite range `R'` for every `R' ≥ R`.
 * `IsTranslationInvariant.localEnergy_image`: the local energy of a translation-invariant energy
@@ -87,10 +87,12 @@ theorem localEnergy_def (H : Finset S → WithTop ℝ) (x : Finset S) (ξ : S) :
 
 /-- The local energy at a configuration of infinite energy is `0`, by the convention
 `∞ - ∞ = 0`, whatever the energy with the point added. -/
+@[simp]
 theorem localEnergy_of_eq_top (hx : H x = ⊤) (ξ : S) : localEnergy H x ξ = 0 := by
   rw [localEnergy_def, ite_eq_left hx]
 
 /-- The local energy of a point whose addition makes a finite energy infinite is `⊤`. -/
+@[simp]
 theorem localEnergy_of_insert_eq_top (hx : H x ≠ ⊤) (h : H (insert ξ x) = ⊤) :
     localEnergy H x ξ = ⊤ := by
   rw [localEnergy_def, ite_eq_right hx, dite_eq_left h]
@@ -119,12 +121,14 @@ theorem localEnergy_eq_of_add_eq (hx : H x ≠ ⊤) {e : WithTop ℝ} (h : H x +
   WithTop.add_left_cancel hx ((add_localEnergy hx ξ).trans h.symm)
 
 /-- The local energy is `⊤` exactly when adding the point makes a finite energy infinite. -/
+@[simp]
 theorem localEnergy_eq_top_iff : localEnergy H x ξ = ⊤ ↔ H x ≠ ⊤ ∧ H (insert ξ x) = ⊤ := by
   refine ⟨fun h ↦ ?_, fun h ↦ localEnergy_of_insert_eq_top h.1 h.2⟩
   have hx : H x ≠ ⊤ := fun hx ↦ WithTop.zero_ne_top ((localEnergy_of_eq_top hx ξ).symm.trans h)
   exact ⟨hx, by rw [← add_localEnergy hx ξ, h, WithTop.add_top]⟩
 
 /-- The local energy of a point that already belongs to the configuration is `0`. -/
+@[simp]
 theorem localEnergy_of_mem (H : Finset S → WithTop ℝ) (hξ : ξ ∈ x) : localEnergy H x ξ = 0 := by
   by_cases hx : H x = ⊤
   · exact localEnergy_of_eq_top hx ξ
@@ -166,6 +170,7 @@ theorem boltzmann_coe (β e : ℝ) : boltzmann β (e : WithTop ℝ) = Real.exp (
   rw [boltzmann_def, dite_eq_right WithTop.coe_ne_top, WithTop.untop_coe]
 
 /-- The Boltzmann factor of an infinite energy is `1` at `β = 0` and `0` otherwise. -/
+@[simp]
 theorem boltzmann_top (β : ℝ) : boltzmann β ⊤ = if β = 0 then 1 else 0 := by
   rw [boltzmann_def, dite_eq_left rfl]
 
@@ -192,6 +197,7 @@ theorem boltzmann_nonneg (β : ℝ) (e : WithTop ℝ) : 0 ≤ boltzmann β e := 
   | coe e => rw [boltzmann_coe]; exact (Real.exp_pos _).le
 
 /-- The Boltzmann factor vanishes exactly for an infinite energy at `β ≠ 0`. -/
+@[simp]
 theorem boltzmann_eq_zero_iff {β : ℝ} {e : WithTop ℝ} : boltzmann β e = 0 ↔ β ≠ 0 ∧ e = ⊤ := by
   induction e using WithTop.recTopCoe with
   | top => by_cases hβ : β = 0 <;> simp [boltzmann_top, hβ]
