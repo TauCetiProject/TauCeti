@@ -161,6 +161,11 @@ theorem notMem_erase : c ∉ erase μ c := fun hc => (mem_erase.mp hc).2 le_rfl
 theorem erase_le (μ : YoungDiagram) (c : ℕ × ℕ) : erase μ c ≤ μ :=
   Finset.filter_subset _ _
 
+/-- Erasing a cell outside a smaller diagram `ν ≤ μ` keeps `ν` inside: a cell of `ν` weakly after
+`c` would put `c` in the lower set `ν`. -/
+theorem le_erase_of_notMem {ν : YoungDiagram} (hνμ : ν ≤ μ) (hc : c ∉ ν) : ν ≤ erase μ c :=
+  fun _ hd => mem_erase.mpr ⟨hνμ hd, fun hcd => hc (ν.isLowerSet hcd hd)⟩
+
 @[simp]
 theorem erase_eq_self_of_notMem (h : c ∉ μ) : erase μ c = μ := by
   ext d
