@@ -33,6 +33,8 @@ the spin-one-half value of Edmonds's operator `exp(iαJ_z) exp(iβJ_y) exp(iγJ_
 * `TauCeti.SU2.trace_euler`: the trace `2 cos(β/2) cos((α + γ)/2)` of `euler α β γ`.
 * `TauCeti.SU2.eulerMiddle_add`, `TauCeti.SU2.eulerMiddle_neg`, `TauCeti.SU2.euler_inv`: the
   middle factors form a one-parameter subgroup, and `(euler α β γ)⁻¹ = euler (-γ) (-β) (-α)`.
+* `TauCeti.SU2.eulerMiddleX_add`, `TauCeti.SU2.eulerMiddleX_neg`: the factors `exp(iθJ_x)` form
+  a one-parameter subgroup.
 * `TauCeti.SU2.exists_euler_eq`: every element of `SU(2)` is `euler α β γ` with `0 ≤ α < 2π`,
   `0 ≤ β ≤ π`, `-2π ≤ γ < 2π`.
 * `TauCeti.SU2.bijOn_euler`: on `eulerBox` the Euler map is a bijection onto the elements whose
@@ -172,6 +174,30 @@ theorem coe_eulerMiddleX (θ : ℝ) :
       !![(Real.cos (θ / 2) : ℂ), I * Real.sin (θ / 2);
         I * Real.sin (θ / 2), (Real.cos (θ / 2) : ℂ)] := by
   simp only [eulerMiddleX, coe_ofPair, map_mul, conj_I, Complex.conj_ofReal, neg_mul, neg_neg]
+
+/-- The factor `exp(iθJ_x)` at angle `0` is the identity. -/
+@[simp]
+theorem eulerMiddleX_zero : eulerMiddleX 0 = 1 := by
+  apply Subtype.ext
+  rw [coe_eulerMiddleX, OneMemClass.coe_one, Matrix.one_fin_two]
+  simp
+
+/-- The factors `exp(iθJ_x)` form a one-parameter subgroup. -/
+@[simp]
+theorem eulerMiddleX_add (θ θ' : ℝ) :
+    eulerMiddleX (θ + θ') = eulerMiddleX θ * eulerMiddleX θ' := by
+  apply Subtype.ext
+  rw [Submonoid.coe_mul, coe_eulerMiddleX, coe_eulerMiddleX, coe_eulerMiddleX,
+    Matrix.mul_fin_two, add_div, Real.cos_add, Real.sin_add]
+  push_cast
+  congr 1
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp <;> ring_nf <;> simp [I_sq] <;> ring
+
+/-- The factor `exp(iθJ_x)` at `-θ` is the inverse of the factor at `θ`. -/
+@[simp]
+theorem eulerMiddleX_neg (θ : ℝ) : eulerMiddleX (-θ) = (eulerMiddleX θ)⁻¹ :=
+  eq_inv_of_mul_eq_one_left (by rw [← eulerMiddleX_add, neg_add_cancel, eulerMiddleX_zero])
 
 /-- `exp(iθJ_x)` is `exp(iθJ_y)` conjugated by the torus element of angle `π / 4`: in Euler
 angles, `eulerMiddleX θ = euler (π / 2) θ (-(π / 2))`. -/
