@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.CharP.Frobenius
-public import Mathlib.Data.Nat.Choose.Basic
 public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Algebra.LinearRecurrence.VariableCoefficient
 import TauCeti.Algebra.Polynomial.Roots
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Hypergeometric terms
@@ -47,6 +48,9 @@ theorems that need it assume `[CharZero K]`.
 
 * M. Petkovšek, H. S. Wilf, D. Zeilberger, *A = B*, A K Peters, 1996, p. 77.
 * M. Kauers, P. Paule, *The Concrete Tetrahedron*, Springer, 2011, Section 5.2, pp. 90–94.
+* B. Braams, `lean-COMB` (<https://github.com/bjbraams/lean-COMB>),
+  `COMB/Hypergeometric/Gosper.lean`: the predicate `COMB.IsHypergeometricTerm`, the same relation
+  over every field, which preceded `IsHypergeometricTerm`.
 -/
 
 public section
@@ -62,7 +66,10 @@ variable {K : Type*} [Field K] {s t : ℕ → K}
 
 The notion is meant for fields of characteristic zero, where the theory of this file lives: over
 a field of characteristic `ℓ > 0` the nonzero polynomial `X ^ ℓ - X` vanishes at every natural
-number, so every sequence is a hypergeometric term (`isHypergeometricTerm_of_charP`). -/
+number, so every sequence is a hypergeometric term (`isHypergeometricTerm_of_charP`).
+
+The same relation is the predicate `COMB.IsHypergeometricTerm` of B. Braams' `lean-COMB`
+(<https://github.com/bjbraams/lean-COMB>). -/
 def IsHypergeometricTerm (t : ℕ → K) : Prop :=
   ∃ p q : K[X], p ≠ 0 ∧ ∀ k : ℕ, p.eval (k : K) * t (k + 1) = q.eval (k : K) * t k
 
@@ -72,28 +79,14 @@ theorem isHypergeometricTerm_iff :
       ∃ p q : K[X], p ≠ 0 ∧ ∀ k : ℕ, p.eval (k : K) * t (k + 1) = q.eval (k : K) * t k :=
   Iff.rfl
 
-/-- A relation `P(k) f(k) = Q(k) g(k)` that holds for large `k` holds for every `k` once `P` and
-`Q` are multiplied by the descending Pochhammer polynomial `X (X - 1) ⋯ (X - N + 1)`, which
-vanishes at `0, …, N - 1`. -/
-private theorem exists_forall_descPochhammer_mul {f g : ℕ → K} {P Q : K[X]}
-    (h : ∀ᶠ k : ℕ in atTop, P.eval (k : K) * f k = Q.eval (k : K) * g k) :
-    ∃ N : ℕ, ∀ k : ℕ, (descPochhammer K N * P).eval (k : K) * f k =
-      (descPochhammer K N * Q).eval (k : K) * g k := by
-  obtain ⟨N, hN⟩ := eventually_atTop.1 h
-  refine ⟨N, fun k ↦ ?_⟩
-  simp only [eval_mul, descPochhammer_eval_eq_descFactorial, mul_assoc]
-  rcases lt_or_ge k N with hk | hk
-  · simp [Nat.descFactorial_eq_zero_iff_lt.2 hk]
-  · rw [hN k hk]
-
 /-- The defining relation of a hypergeometric term may be required for large `k` only. -/
 theorem isHypergeometricTerm_iff_eventually :
     IsHypergeometricTerm t ↔
       ∃ p q : K[X], p ≠ 0 ∧
         ∀ᶠ k : ℕ in atTop, p.eval (k : K) * t (k + 1) = q.eval (k : K) * t k := by
   refine ⟨fun ⟨p, q, hp, h⟩ ↦ ⟨p, q, hp, Eventually.of_forall h⟩, fun ⟨p, q, hp, h⟩ ↦ ?_⟩
-  obtain ⟨N, hN⟩ := exists_forall_descPochhammer_mul (f := fun k ↦ t (k + 1)) h
-  exact ⟨_, _, mul_ne_zero (monic_descPochhammer K N).ne_zero hp, hN⟩
+  obtain ⟨N, hN⟩ := exists_forall_descPochhammer_mul_of_eventually (f := fun k ↦ t (k + 1)) h
+  exact ⟨_, _, mul_ne_zero (monic_descPochhammer N).ne_zero hp, hN⟩
 
 /-- A sequence that eventually agrees with a hypergeometric term is a hypergeometric term. -/
 theorem IsHypergeometricTerm.congr_eventually (ht : IsHypergeometricTerm t)
@@ -120,13 +113,14 @@ theorem isHypergeometricTerm_of_charP (ℓ : ℕ) [Fact ℓ.Prime] [CharP K ℓ]
   exact ⟨X ^ ℓ - X, X ^ ℓ - X, X_pow_sub_X_ne_zero (Fact.out : ℓ.Prime).one_lt,
     fun k ↦ by rw [h, zero_mul, zero_mul]⟩
 
-/-- In characteristic zero, a polynomial `P` with `P(k) t(k) = 0` for all `k` vanishes when
-`t(k) ≠ 0` for infinitely many `k`. -/
-private theorem eq_zero_of_forall_eval_mul_eq_zero [CharZero K] {P : K[X]}
-    (ht : ∃ᶠ k : ℕ in atTop, t k ≠ 0) (h : ∀ k : ℕ, P.eval (k : K) * t k = 0) : P = 0 := by
-  by_contra hP
-  obtain ⟨k, hk, htk⟩ := ((eventually_atTop_not_isRoot_natCast hP).and_frequently ht).exists
-  exact hk ((mul_eq_zero.1 (h k)).resolve_right htk)
+/-- In characteristic zero, if `p(k) t(k + 1) = 0` for every `k` with `p ≠ 0`, then `t` is
+eventually zero: `t (k + 1) = 0` beyond the natural roots of `p`. -/
+private theorem eventually_eq_zero_of_forall_eval_mul_eq_zero [CharZero K] {p : K[X]}
+    (hp : p ≠ 0) (h : ∀ k : ℕ, p.eval (k : K) * t (k + 1) = 0) : ∀ᶠ k : ℕ in atTop, t k = 0 := by
+  obtain ⟨N, hN⟩ := eventually_atTop.1 (eventually_atTop_not_isRoot_natCast hp)
+  refine eventually_atTop.2 ⟨N + 1, fun k hk ↦ ?_⟩
+  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
+  exact (mul_eq_zero.1 (h j)).resolve_left (mt IsRoot.def.2 (hN j (by omega)))
 
 /-- In characteristic zero a hypergeometric term is eventually zero or eventually nonzero. -/
 theorem IsHypergeometricTerm.eventually_eq_zero_or_eventually_ne_zero [CharZero K]
@@ -134,11 +128,7 @@ theorem IsHypergeometricTerm.eventually_eq_zero_or_eventually_ne_zero [CharZero 
     (∀ᶠ k : ℕ in atTop, t k = 0) ∨ ∀ᶠ k : ℕ in atTop, t k ≠ 0 := by
   obtain ⟨p, q, hp, h⟩ := ht
   rcases eq_or_ne q 0 with rfl | hq
-  · -- If `q = 0`, then `t (k + 1) = 0` beyond the natural roots of `p`.
-    obtain ⟨N, hN⟩ := eventually_atTop.1 (eventually_atTop_not_isRoot_natCast hp)
-    refine .inl (eventually_atTop.2 ⟨N + 1, fun k hk ↦ ?_⟩)
-    obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-    exact (mul_eq_zero.1 ((h j).trans (by simp))).resolve_left (hN j (by omega))
+  · exact .inl (eventually_eq_zero_of_forall_eval_mul_eq_zero hp fun k ↦ (h k).trans (by simp))
   -- Beyond the natural roots of `p` and `q`, `t (k + 1) = 0 ↔ t k = 0`.
   obtain ⟨N, hN⟩ := eventually_atTop.1 ((eventually_atTop_not_isRoot_natCast hp).and
     (eventually_atTop_not_isRoot_natCast hq))
@@ -146,23 +136,25 @@ theorem IsHypergeometricTerm.eventually_eq_zero_or_eventually_ne_zero [CharZero 
     induction k, hk using Nat.le_induction with
     | base => rfl
     | succ k hk ih =>
-      rw [← ih, ← mul_eq_zero_iff_left (hN k hk).1, h k, mul_eq_zero_iff_left (hN k hk).2]
+      rw [← ih, ← mul_eq_zero_iff_left (mt IsRoot.def.2 (hN k hk).1), h k,
+        mul_eq_zero_iff_left (mt IsRoot.def.2 (hN k hk).2)]
   by_cases htN : t N = 0
   · exact .inl (eventually_atTop.2 ⟨N, fun k hk ↦ (key k hk).2 htN⟩)
   · exact .inr (eventually_atTop.2 ⟨N, fun k hk ↦ (key k hk).not.2 htN⟩)
 
 /-- In characteristic zero the shift quotient `q / p` of a sequence with infinitely many nonzero
 values is unique: two relations `p(k) t(k + 1) = q(k) t(k)` and `p'(k) t(k + 1) = q'(k) t(k)`
-holding for all `k` give `p q' = p' q`. -/
+holding for large `k` give `p q' = p' q`. -/
 theorem mul_eq_mul_of_shift_relation [CharZero K] {p q p' q' : K[X]}
     (ht : ∃ᶠ k : ℕ in atTop, t k ≠ 0)
-    (h : ∀ k : ℕ, p.eval (k : K) * t (k + 1) = q.eval (k : K) * t k)
-    (h' : ∀ k : ℕ, p'.eval (k : K) * t (k + 1) = q'.eval (k : K) * t k) :
+    (h : ∀ᶠ k : ℕ in atTop, p.eval (k : K) * t (k + 1) = q.eval (k : K) * t k)
+    (h' : ∀ᶠ k : ℕ in atTop, p'.eval (k : K) * t (k + 1) = q'.eval (k : K) * t k) :
     p * q' = p' * q := by
   rw [← sub_eq_zero]
-  refine eq_zero_of_forall_eval_mul_eq_zero ht fun k ↦ ?_
+  refine eq_zero_of_eventually_eval_natCast_mul_eq_zero ht ?_
+  filter_upwards [h, h'] with k hk hk'
   simp only [eval_sub, eval_mul]
-  linear_combination p'.eval (k : K) * h k - p.eval (k : K) * h' k
+  linear_combination p'.eval (k : K) * hk - p.eval (k : K) * hk'
 
 /-! ### Closure properties -/
 
@@ -193,8 +185,9 @@ theorem IsHypergeometricTerm.inv [CharZero K] (ht : IsHypergeometricTerm t) :
   have h1 := (tendsto_add_atTop_nat 1).eventually h0
   have hq : q ≠ 0 := by
     rintro rfl
-    obtain ⟨k, hpk, hk1⟩ := ((eventually_atTop_not_isRoot_natCast hp).and h1).exists
-    exact hk1 ((mul_eq_zero.1 ((h k).trans (by simp))).resolve_left hpk)
+    obtain ⟨k, hk, hk'⟩ := ((eventually_eq_zero_of_forall_eval_mul_eq_zero hp fun k ↦
+      (h k).trans (by simp)).and h0).exists
+    exact hk' hk
   refine isHypergeometricTerm_iff_eventually.2 ⟨q, p, hq, ?_⟩
   filter_upwards [h0, h1] with k hk hk1
   simp only [Pi.inv_apply]
@@ -206,18 +199,6 @@ is a hypergeometric term. -/
 theorem IsHypergeometricTerm.div [CharZero K] (hs : IsHypergeometricTerm s)
     (ht : IsHypergeometricTerm t) : IsHypergeometricTerm (s / t) := by
   simpa only [div_eq_mul_inv] using hs.mul ht.inv
-
-/-- Iterating the relation `p(k) t(k + 1) = q(k) t(k)` from `a` to `a + m`. -/
-private theorem prod_eval_mul_eq_prod_eval_mul {p q : K[X]}
-    (h : ∀ k : ℕ, p.eval (k : K) * t (k + 1) = q.eval (k : K) * t k) (a m : ℕ) :
-    (∏ i ∈ Finset.range m, p.eval ((a + i : ℕ) : K)) * t (a + m) =
-      (∏ i ∈ Finset.range m, q.eval ((a + i : ℕ) : K)) * t a := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [Finset.prod_range_succ, Finset.prod_range_succ, ← add_assoc]
-    linear_combination (∏ i ∈ Finset.range m, p.eval ((a + i : ℕ) : K)) * h (a + m) +
-      q.eval ((a + m : ℕ) : K) * ih
 
 /-- The dilations `k ↦ t (u k + v)` of a hypergeometric term are hypergeometric terms, with the
 relation `∏_{i<u} p(u k + v + i) · t(u (k + 1) + v) = ∏_{i<u} q(u k + v + i) · t(u k + v)`
@@ -235,13 +216,14 @@ theorem IsHypergeometricTerm.comp_mul_add [CharZero K] (ht : IsHypergeometricTer
     Finset.prod_ne_zero_iff.2 fun i hi ↦ ?_, fun k ↦ ?_⟩
   · rw [Ne, comp_eq_zero_iff, not_or]
     refine ⟨hp, fun ⟨_, hC⟩ ↦ ?_⟩
-    have h1 := congrArg (fun f : K[X] ↦ f.coeff 1) hC
-    simp only [L, coeff_add, coeff_C_mul, coeff_X_one, coeff_C, mul_one] at h1
-    simp only [one_ne_zero, ite_false, add_zero] at h1
-    exact (Nat.zero_lt_of_lt (Finset.mem_range.1 hi)).ne' (Nat.cast_eq_zero.1 h1)
+    have hu : (u : K) ≠ 0 := Nat.cast_ne_zero.2 (Nat.zero_lt_of_lt (Finset.mem_range.1 hi)).ne'
+    have hdeg := congrArg natDegree hC
+    rw [natDegree_linear hu, natDegree_C] at hdeg
+    exact one_ne_zero hdeg
   · simp only [eval_prod, eval_comp, hL]
-    rw [show u * (k + 1) + v = (u * k + v) + u by ring]
-    exact prod_eval_mul_eq_prod_eval_mul h (u * k + v) u
+    have hidx : u * (k + 1) + v = (u * k + v) + u := by ring
+    rw [hidx]
+    exact prod_range_mul_eq_prod_range_mul h (u * k + v) u
 
 /-! ### Standard terms -/
 
@@ -250,8 +232,9 @@ theorem isHypergeometricTerm_pow (z : K) : IsHypergeometricTerm fun k ↦ z ^ k 
   ⟨1, C z, one_ne_zero, fun k ↦ by simp [pow_succ, mul_comm]⟩
 
 /-- The values `P(k)` of a polynomial form a hypergeometric term, with
-`(p, q) = (P, P(X + 1))`. -/
-theorem isHypergeometricTerm_eval (P : K[X]) : IsHypergeometricTerm fun k ↦ P.eval (k : K) := by
+`(p, q) = (P, P(X + 1))` for `P ≠ 0` and `(p, q) = (1, 0)` for `P = 0`. -/
+theorem _root_.Polynomial.isHypergeometricTerm_eval (P : K[X]) :
+    IsHypergeometricTerm fun k ↦ P.eval (k : K) := by
   rcases eq_or_ne P 0 with rfl | hP
   · exact ⟨1, 0, one_ne_zero, fun k ↦ by simp⟩
   · exact ⟨P, P.comp (X + 1), hP, fun k ↦ by simp [mul_comm]⟩
@@ -269,7 +252,8 @@ theorem isHypergeometricTerm_ascPochhammer_eval (a : K) :
 /-- For fixed `n`, the binomial coefficients `C(n, k)` form a hypergeometric term in `k`, with
 `(p, q) = (X + 1, n - X)`: `(k + 1) C(n, k + 1) = (n - k) C(n, k)` for every `k`, both sides
 vanishing for `k ≥ n`. -/
-theorem isHypergeometricTerm_choose (n : ℕ) : IsHypergeometricTerm fun k ↦ (n.choose k : K) := by
+theorem _root_.Nat.isHypergeometricTerm_choose (n : ℕ) :
+    IsHypergeometricTerm fun k ↦ (n.choose k : K) := by
   refine ⟨X + 1, C (n : K) - X, X_add_C_ne_zero 1, fun k ↦ ?_⟩
   simp only [eval_add, eval_X, eval_one, eval_sub, eval_C]
   rcases le_or_gt k n with hk | hk
@@ -280,18 +264,19 @@ theorem isHypergeometricTerm_choose (n : ℕ) : IsHypergeometricTerm fun k ↦ (
 
 /-! ### Sums and similarity -/
 
-/-- If `t` is a hypergeometric term and `P(k) s(k) = Q(k) t(k)` for every `k` with `P ≠ 0`, then
+/-- If `t` is a hypergeometric term and `P(k) s(k) = Q(k) t(k)` for large `k` with `P ≠ 0`, then
 `s + t` is a hypergeometric term: it is eventually `((P + Q) / P) t`. -/
 theorem IsHypergeometricTerm.add_of_eval_mul_eq [CharZero K] (ht : IsHypergeometricTerm t)
-    {P Q : K[X]} (hP : P ≠ 0) (h : ∀ k : ℕ, P.eval (k : K) * s k = Q.eval (k : K) * t k) :
+    {P Q : K[X]} (hP : P ≠ 0)
+    (h : ∀ᶠ k : ℕ in atTop, P.eval (k : K) * s k = Q.eval (k : K) * t k) :
     IsHypergeometricTerm (s + t) := by
-  refine (((isHypergeometricTerm_eval (P + Q)).div (isHypergeometricTerm_eval P)).mul
+  refine (((P + Q).isHypergeometricTerm_eval.div P.isHypergeometricTerm_eval).mul
     ht).congr_eventually ?_
-  filter_upwards [eventually_atTop_not_isRoot_natCast hP] with k hk
+  filter_upwards [eventually_atTop_not_isRoot_natCast hP, h] with k hk hk'
   simp only [Pi.add_apply, Pi.mul_apply, Pi.div_apply, eval_add]
   rw [IsRoot.def] at hk
   field_simp
-  linear_combination h k
+  linear_combination hk'
 
 /-- If two sequences with infinitely many nonzero values satisfy the same first-order relation
 `p(k) x(k + 1) = q(k) x(k)` for every `k`, with `p ≠ 0`, then they are proportional: eventually
@@ -313,10 +298,10 @@ private theorem exists_similar_of_shift_relation [CharZero K] {p q : K[X]} (hp :
       rw [IsRoot.def] at hpk
       refine mul_left_cancel₀ (mul_ne_zero hpk htk) ?_
       linear_combination t N * t k * hs k - s N * t k * ht k + q.eval (k : K) * t k * ih
-  obtain ⟨M, hM⟩ := exists_forall_descPochhammer_mul (P := C (t N)) (Q := C (s N))
+  obtain ⟨M, hM⟩ := exists_forall_descPochhammer_mul_of_eventually (P := C (t N)) (Q := C (s N))
     (f := s) (g := t) (eventually_atTop.2 ⟨N, fun k hk ↦ by simpa using key k hk⟩)
-  exact ⟨_, _, mul_ne_zero (monic_descPochhammer K M).ne_zero (C_ne_zero.2 (hN N le_rfl).2.2),
-    mul_ne_zero (monic_descPochhammer K M).ne_zero (C_ne_zero.2 (hN N le_rfl).2.1), hM⟩
+  exact ⟨_, _, mul_ne_zero (monic_descPochhammer M).ne_zero (C_ne_zero.2 (hN N le_rfl).2.2),
+    mul_ne_zero (monic_descPochhammer M).ne_zero (C_ne_zero.2 (hN N le_rfl).2.1), hM⟩
 
 /-- In characteristic zero the sum of two eventually nonzero hypergeometric terms is a
 hypergeometric term if and only if they are *similar*: `P(k) s(k) = Q(k) t(k)` for every `k`,
@@ -326,7 +311,8 @@ theorem IsHypergeometricTerm.isHypergeometricTerm_add_iff [CharZero K]
     (hs₀ : ∀ᶠ k : ℕ in atTop, s k ≠ 0) (ht₀ : ∀ᶠ k : ℕ in atTop, t k ≠ 0) :
     IsHypergeometricTerm (s + t) ↔
       ∃ P Q : K[X], P ≠ 0 ∧ Q ≠ 0 ∧ ∀ k : ℕ, P.eval (k : K) * s k = Q.eval (k : K) * t k := by
-  refine ⟨fun hst ↦ ?_, fun ⟨P, Q, hP, _, h⟩ ↦ ht.add_of_eval_mul_eq hP h⟩
+  refine ⟨fun hst ↦ ?_, fun ⟨P, Q, hP, _, h⟩ ↦
+    ht.add_of_eval_mul_eq hP (.of_forall h)⟩
   obtain ⟨p, q, hp, h⟩ := hs
   obtain ⟨p', q', hp', h'⟩ := ht
   obtain ⟨p'', q'', hp'', h''⟩ := hst
@@ -353,10 +339,10 @@ theorem IsHypergeometricTerm.isHypergeometricTerm_add_iff [CharZero K]
     · rw [hqp]
       simp only [eval_mul]
       linear_combination p.eval (k : K) * h' k
-  · exact absurd (eq_zero_of_forall_eval_mul_eq_zero ht₀.frequently fun k ↦ by
-      rw [← key, hA, eval_zero, zero_mul]) hB
-  · exact absurd (eq_zero_of_forall_eval_mul_eq_zero hs₀.frequently fun k ↦ by
-      rw [key, hB, eval_zero, zero_mul]) hA
+  · exact absurd (eq_zero_of_eventually_eval_natCast_mul_eq_zero ht₀.frequently
+      (.of_forall fun k ↦ by rw [← key, hA, eval_zero, zero_mul])) hB
+  · exact absurd (eq_zero_of_eventually_eval_natCast_mul_eq_zero hs₀.frequently
+      (.of_forall fun k ↦ by rw [key, hB, eval_zero, zero_mul])) hA
   · exact ⟨_, _, hA, hB, key⟩
 
 end TauCeti

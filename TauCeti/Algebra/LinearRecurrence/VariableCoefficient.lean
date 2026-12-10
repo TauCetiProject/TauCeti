@@ -14,9 +14,11 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.NoncommRing
 
 /-!
-# Second-order linear recurrences with variable coefficients
+# Linear recurrences with variable coefficients
 
-This file collects elementary facts about the second-order linear difference equation
+For a first-order recurrence `a k * t (k + 1) = b k * t k` this file iterates the relation
+over a range of indices. It mainly collects elementary facts about the second-order linear
+difference equation
 
   `w (n + 2) + f n * w (n + 1) + g n * w n = 0`
 
@@ -38,6 +40,8 @@ The majorant-step estimate is adapted from B. Braams, `lean-DLMF`
 
 ## Main results
 
+* `TauCeti.prod_range_mul_eq_prod_range_mul` — iterating the first-order recurrence
+  `aₖ t(k + 1) = bₖ t(k)` from `n` to `n + m`.
 * `TauCeti.max_mul_norm_sub_le_of_eq_mul_add_mul` — a weighted maximum of the norm and first
   difference grows by at most `r` in a recurrence step close to one with roots `1` and `μ`.
 
@@ -100,6 +104,20 @@ theorem max_mul_norm_sub_le_of_eq_mul_add_mul {K : Type*} [SeminormedRing K]
       _ = (1 + η * (‖μ‖ + ε)) * N := by ring
       _ ≤ r * N := by gcongr
   exact max_le hc' (hx'.trans (by gcongr))
+
+/-! ### First-order recurrences -/
+
+/-- **Iterating a first-order recurrence.** If `a k * t (k + 1) = b k * t k` for every `k`, then
+`a n ⋯ a (n + m - 1) · t (n + m) = b n ⋯ b (n + m - 1) · t n`. -/
+theorem prod_range_mul_eq_prod_range_mul {M : Type*} [CommMonoid M] {a b t : ℕ → M}
+    (h : ∀ k, a k * t (k + 1) = b k * t k) (n m : ℕ) :
+    (∏ i ∈ Finset.range m, a (n + i)) * t (n + m) =
+      (∏ i ∈ Finset.range m, b (n + i)) * t n := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [Finset.prod_range_succ, Finset.prod_range_succ, ← add_assoc, mul_assoc, h, mul_left_comm,
+      ih, mul_left_comm, mul_assoc]
 
 /-! ### The Casoratian of two solutions -/
 

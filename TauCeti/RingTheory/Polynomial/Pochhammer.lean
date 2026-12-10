@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Algebra.Polynomial.Monic
 public import Mathlib.Algebra.Polynomial.Smeval
 public import Mathlib.Data.Int.Interval
+public import Mathlib.Order.Filter.AtTopBot.Defs
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import TauCeti.Combinatorics.Enumerative.Lah
 public import Mathlib.RingTheory.Polynomial.Pochhammer
@@ -103,6 +104,9 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
   `TauCeti.ascPochhammer_eval_one_sub_ne_zero`: `(1 − x)ₖ` does not vanish when `x ∉ {1, …, k}`.
 * `TauCeti.descPochhammer_eval_ne_zero`: over a domain, the falling factorial does not vanish at
   a point that is not a natural number.
+* `TauCeti.exists_forall_descPochhammer_mul_of_eventually`: a relation `P(k) f(k) = Q(k) g(k)`
+  holding for large `k : ℕ` holds for every `k` after multiplying `P` and `Q` by a falling
+  factorial polynomial.
 * `TauCeti.sum_choose_mul_descPochhammer_eval`: the Chu–Vandermonde identity
   `∑_{j ≤ n} C(n, j) u^{(j)} v^{(n - j)} = (u + v)^{(n)}` for falling factorials of commuting
   `u` and `v`.
@@ -439,6 +443,20 @@ theorem descPochhammer_eval_ne_zero {R : Type*} [Ring R] [IsDomain R] {c : R}
   have h := ascPochhammer_eval_ne_zero (c := -c) (fun m hm ↦ hc m (neg_inj.mp hm)) k
   rw [ascPochhammer_eval_neg_eq_descPochhammer] at h
   exact right_ne_zero_of_mul h
+
+/-- A relation `P(k) f(k) = Q(k) g(k)` that holds for large `k : ℕ` holds for every `k` once `P`
+and `Q` are multiplied by the descending Pochhammer polynomial `X (X - 1) ⋯ (X - N + 1)`, which
+vanishes at `0, …, N - 1`. -/
+theorem exists_forall_descPochhammer_mul_of_eventually {R : Type*} [CommRing R] {f g : ℕ → R}
+    {P Q : R[X]} (h : ∀ᶠ k : ℕ in Filter.atTop, P.eval (k : R) * f k = Q.eval (k : R) * g k) :
+    ∃ N : ℕ, ∀ k : ℕ, (descPochhammer R N * P).eval (k : R) * f k =
+      (descPochhammer R N * Q).eval (k : R) * g k := by
+  obtain ⟨N, hN⟩ := Filter.eventually_atTop.1 h
+  refine ⟨N, fun k ↦ ?_⟩
+  simp only [eval_mul, descPochhammer_eval_eq_descFactorial, mul_assoc]
+  rcases lt_or_ge k N with hk | hk
+  · simp [Nat.descFactorial_eq_zero_iff_lt.2 hk]
+  · rw [hN k hk]
 
 /-- **The Chu–Vandermonde identity** for falling factorials of commuting elements of a ring:
 `∑_{j ≤ n} C(n, j) u^{(j)} v^{(n - j)} = (u + v)^{(n)}`, where `u^{(j)}` is the falling factorial

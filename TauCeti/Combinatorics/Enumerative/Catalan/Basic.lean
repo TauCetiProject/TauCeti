@@ -15,6 +15,7 @@ import Mathlib.Order.Monotone.Basic
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.LinearRecurrence.VariableCoefficient
 
 /-!
 # Recurrences of the Catalan numbers
@@ -118,22 +119,19 @@ is `(2α choose α) · 4 ^ j · (α + 1/2) ⋯ (α + j - 1/2)`. -/
 theorem catalan_add_mul_prod_range {K : Type*} [Field K] [NeZero (2 : K)] (α j : ℕ) :
     (catalan (α + j) : K) * ∏ m ∈ Finset.range (j + 1), ((α : K) + ((m : K) + 1)) =
       α.centralBinom * 4 ^ j * ∏ m ∈ Finset.range j, ((α : K) + ((m : K) + 1 / 2)) := by
-  induction j with
-  | zero =>
-    rw [← succ_mul_catalan_eq_centralBinom]
-    simp only [add_zero, zero_add, Finset.range_one, Finset.prod_singleton, pow_zero, mul_one,
-      Finset.prod_range_zero]
-    push_cast
-    ring
-  | succ j ih =>
-    have h := congrArg (Nat.cast : ℕ → K) (add_two_mul_catalan_succ (α + j))
+  have hrec (k : ℕ) : ((k : K) + 2) * catalan (k + 1) = 4 * ((k : K) + 1 / 2) * catalan k := by
+    have h := congrArg (Nat.cast : ℕ → K) (add_two_mul_catalan_succ k)
     have h2 : (2 : K) * 2⁻¹ = 1 := mul_inv_cancel₀ two_ne_zero
-    rw [Finset.prod_range_succ,
-      Finset.prod_range_succ (fun m : ℕ => (α : K) + ((m : K) + 1 / 2)), ← add_assoc]
-    push_cast at h ⊢
-    linear_combination (∏ m ∈ Finset.range (j + 1), ((α : K) + ((m : K) + 1))) * h +
-      2 * (2 * ((α : K) + j) + 1) * ih -
-      2 * α.centralBinom * 4 ^ j * (∏ m ∈ Finset.range j, ((α : K) + ((m : K) + 1 / 2))) * h2
+    push_cast at h
+    linear_combination h - 2 * catalan k * h2
+  have h := TauCeti.prod_range_mul_eq_prod_range_mul (a := fun k : ℕ ↦ (k : K) + 2)
+    (b := fun k : ℕ ↦ 4 * ((k : K) + 1 / 2)) (t := fun k ↦ (catalan k : K)) hrec α j
+  simp only [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_range, Nat.cast_add] at h
+  rw [Finset.prod_range_succ', ← succ_mul_catalan_eq_centralBinom]
+  push_cast
+  simp only [add_assoc] at h ⊢
+  norm_num at h ⊢
+  linear_combination ((α : K) + 1) * h
 
 end Nat
 

@@ -62,7 +62,9 @@ polynomials of locally bounded degree with a root `r x` of locally constant posi
 `isRoot_iterate_derivative_pred_and_eval_derivative_ne_zero_of_eventually_rootMultiplicity_eq`);
 this reduces the regularity of roots of constant multiplicity to that of simple roots. Also in
 characteristic zero, a nonzero polynomial vanishes at only finitely many natural numbers
-(`Polynomial.eventually_atTop_not_isRoot_natCast`).
+(`Polynomial.eventually_atTop_not_isRoot_natCast`), so a polynomial `p` with `p(k) t(k) = 0` for
+large `k` vanishes when `t(k) ≠ 0` for infinitely many `k`
+(`Polynomial.eq_zero_of_eventually_eval_natCast_mul_eq_zero`).
 
 Over an infinite commutative ring `R`, polynomial root counting also implies that no positive
 power sends every nonzero element to `1` (`TauCeti.not_forall_pow_eq_one`), that no two ring
@@ -268,8 +270,17 @@ theorem eval_iterate_derivative_rootMultiplicity_ne_zero [CharZero R] {p : R[X]}
 theorem eventually_atTop_not_isRoot_natCast [CharZero R] {p : R[X]} (hp : p ≠ 0) :
     ∀ᶠ k : ℕ in atTop, ¬p.IsRoot (k : R) := by
   rw [← Nat.cofinite_eq_atTop]
-  exact Nat.cast_injective.tendsto_cofinite.eventually
-    (finite_setOfPred_isRoot hp).eventually_cofinite_notMem
+  exact Nat.cast_injective.tendsto_cofinite.eventually (eventually_cofinite_not_isRoot hp)
+
+/-- In characteristic zero a polynomial `p` with `p(k) t(k) = 0` for all large `k : ℕ` vanishes
+when `t(k) ≠ 0` for infinitely many `k`. -/
+theorem eq_zero_of_eventually_eval_natCast_mul_eq_zero [CharZero R] {p : R[X]} {t : ℕ → R}
+    (ht : ∃ᶠ k : ℕ in atTop, t k ≠ 0) (h : ∀ᶠ k : ℕ in atTop, p.eval (k : R) * t k = 0) :
+    p = 0 := by
+  by_contra hp
+  obtain ⟨k, ⟨hk, hpk⟩, htk⟩ :=
+    ((eventually_atTop_not_isRoot_natCast hp).and h).and_frequently ht |>.exists
+  exact hk (IsRoot.def.2 ((mul_eq_zero.1 hpk).resolve_right htk))
 
 end Polynomial
 
