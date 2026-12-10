@@ -30,19 +30,20 @@ and `MeasureTheory.MemLp.op_fst_snd` gives membership; `MeasureTheory.eLpNorm_mu
 product as an `Lp` vector with its almost-everywhere representative and additive and scalar laws;
 the product of two indicator classes is the indicator class of the rectangle
 (`MeasureTheory.Lp.prodMul_indicatorConstLp`), and for finite measures the product of two
-constant classes is the constant class of the product (`MeasureTheory.Lp.prodMul_const`). Over a
-commutative star ring the conjugate of a product is the product of the conjugates
+constant classes is the constant class of the product (`MeasureTheory.Lp.prodMul_const`).
+The norm of `prodMul f g` is at most the product of the factor norms. For `1 ≤ p` and a nonunital
+normed ring that is a normed space over a nontrivially normed field `𝕜` whose scalars associate
+and commute with the multiplication (`IsScalarTower 𝕜 A A` and `SMulCommClass 𝕜 A A`; no unit
+and no `NormedAlgebra` structure is needed), `MeasureTheory.Lp.prodMulL` bundles `prodMul` as a
+bounded bilinear map of norm at most one.
+
+Over a commutative star ring the conjugate of a product is the product of the conjugates
 (`MeasureTheory.Lp.star_prodMul`). The product kernel `MeasureTheory.Lp.prodKernel K L`, the
 function `((x, z), (y, w)) ↦ K (x, y) * L (z, w)` on `(μ ⊗ ξ) ⊗ (ν ⊗ η)`, is `prodMul K L`
 regrouped by `Equiv.prodProdProdComm`; over a commutative ring a product of two product vectors is
 the product kernel of the regrouped products (`MeasureTheory.Lp.prodMul_prodMul_eq_prodKernel`).
 Its norm is at most `‖K‖ * ‖L‖` (`MeasureTheory.Lp.norm_prodKernel_le`), and conjugation acts
 factorwise (`MeasureTheory.Lp.star_prodKernel`).
-The norm is at most the product of the factor norms. For `1 ≤ p` and a nonunital normed ring that
-is a normed space over a nontrivially normed field `𝕜` whose scalars associate and commute with the
-multiplication (`IsScalarTower 𝕜 A A` and `SMulCommClass 𝕜 A A`; no unit and no `NormedAlgebra`
-structure is needed), `MeasureTheory.Lp.prodMulL` bundles this construction as a bounded bilinear
-map of norm at most one.
 
 For s-finite measures and Hölder exponents `p` and `q` with `1 / p + 1 / q = 1`,
 `MeasureTheory.Lp.integrable_mul_comp_swap` shows that `(x, y) ↦ K₁ (x, y) * K₂ (y, x)` is
@@ -50,6 +51,12 @@ integrable for `K₁ ∈ Lᵖ(μ ⊗ ν)` and `K₂ ∈ L^q(ν ⊗ μ)`.
 
 The norm need only be submultiplicative. Scalars acting on the left factor must associate with the
 multiplication, and scalars acting on the right factor must commute with it.
+
+## References
+
+* `MeasureTheory.Lp.prodKernel`, `MeasureTheory.Lp.coeFn_prodKernel`,
+  `MeasureTheory.Lp.star_prodMul` and `MeasureTheory.Lp.prodMul_prodMul_eq_prodKernel` are adapted
+  from TauCetiProject/TauCeti#50819 by sqrt-of-2 (`prodKernelL2` and its regrouping step).
 -/
 
 public section
