@@ -118,6 +118,56 @@ theorem integralTopForm_pos_of_forall_nonneg
     (fun c b hb ↦ j.apply_basis_nonneg_of_forall_nonneg (ho c) (hnn c) b hb)
     ⟨c₀, b₀, ho c₀ b₀ (by rw [hb₀]; simp), hb₀ ▸ hpos⟩
 
+/-- On a compact surface, the difference of the integrals of two continuous top forms is the
+integral of their difference. -/
+private theorem integralTopForm_sub_integralTopForm [CompactSpace C] {φ ψ : RoughForm I C ℝ 2}
+    (hφ : IsSmoothForm I 0 φ) (hψ : IsSmoothForm I 0 ψ) :
+    integralTopForm o ψ - integralTopForm o φ = integralTopForm o (ψ + -φ) := by
+  rw [integralTopForm_add_of_compactSpace o hψ hφ.neg, ← neg_one_smul ℝ φ, integralTopForm_smul]
+  ring
+
+omit [FiniteDimensional ℝ E] in
+/-- If `φ (e, j e) ≤ ψ (e, j e)` on every frame, then `ψ - φ` is nonnegative on every frame. -/
+private theorem add_neg_apply_frame_nonneg {φ ψ : RoughForm I C ℝ 2}
+    (h : ∀ c e, φ c ![e, j c e] ≤ ψ c ![e, j c e]) (c : C) (e : TangentSpace I c) :
+    0 ≤ (ψ + -φ) c ![e, j c e] := by
+  simpa [sub_nonneg, ← sub_eq_add_neg] using h c e
+
+/-- **Comparing integrals on complex frames.** Let `j` be an almost complex structure on a
+compact surface `C`, oriented so that every frame `(e, j e)` is positive. If two continuous top
+forms satisfy `φ (e, j e) ≤ ψ (e, j e)` on every frame, then `∫_C φ ≤ ∫_C ψ`. -/
+theorem integralTopForm_le_of_forall_le [CompactSpace C]
+    (ho : ∀ c (b : Basis (Fin 2) ℝ (TangentSpace I c)), b 1 = j c (b 0) →
+      b.orientation = o.orientationAt c)
+    {φ ψ : RoughForm I C ℝ 2} (hφ : IsSmoothForm I 0 φ) (hψ : IsSmoothForm I 0 ψ)
+    (h : ∀ c e, φ c ![e, j c e] ≤ ψ c ![e, j c e]) :
+    integralTopForm o φ ≤ integralTopForm o ψ := by
+  rw [← sub_nonneg, integralTopForm_sub_integralTopForm hφ hψ]
+  exact integralTopForm_nonneg o fun c b hb ↦
+    j.apply_basis_nonneg_of_forall_nonneg (ho c) (add_neg_apply_frame_nonneg j h c) b hb
+
+/-- **The equality case of comparing integrals on complex frames.** Under the hypotheses of
+`TauCeti.SmoothAlmostComplexStructure.integralTopForm_le_of_forall_le`, the two integrals are equal
+exactly when the two top forms agree on every frame `(e, j e)`. -/
+theorem integralTopForm_eq_iff_of_forall_le [CompactSpace C]
+    (ho : ∀ c (b : Basis (Fin 2) ℝ (TangentSpace I c)), b 1 = j c (b 0) →
+      b.orientation = o.orientationAt c)
+    {φ ψ : RoughForm I C ℝ 2} (hφ : IsSmoothForm I 0 φ) (hψ : IsSmoothForm I 0 ψ)
+    (h : ∀ c e, φ c ![e, j c e] ≤ ψ c ![e, j c e]) :
+    integralTopForm o φ = integralTopForm o ψ ↔ ∀ c e, φ c ![e, j c e] = ψ c ![e, j c e] := by
+  refine ⟨fun heq c e ↦ ?_, fun heq ↦ (j.integralTopForm_le_of_forall_le ho hφ hψ h).antisymm
+    (j.integralTopForm_le_of_forall_le ho hψ hφ fun c e ↦ (heq c e).ge)⟩
+  -- A frame where `ψ` exceeds `φ` makes the integral of `ψ - φ` positive.
+  by_contra hne
+  have hpos : 0 < (ψ + -φ) c ![e, j c e] := by
+    refine (add_neg_apply_frame_nonneg j h c e).lt_of_ne fun h0 ↦ hne ?_
+    simp only [Pi.add_apply, Pi.neg_apply, _root_.add_apply, _root_.neg_apply] at h0
+    linarith
+  have := j.integralTopForm_pos_of_forall_nonneg ho (hψ.add hφ.neg) (isClosed_tsupport _).isCompact
+    (add_neg_apply_frame_nonneg j h) hpos
+  rw [← integralTopForm_sub_integralTopForm hφ hψ, heq, sub_self] at this
+  exact this.false
+
 end SmoothAlmostComplexStructure
 
 /-! ### Orientation signs of pseudoholomorphic maps -/
