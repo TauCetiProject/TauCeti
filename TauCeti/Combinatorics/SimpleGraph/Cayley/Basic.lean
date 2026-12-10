@@ -124,11 +124,10 @@ theorem encard_neighborSet_mulCayley (S : Set Γ) (x : Γ) :
 theorem degree_mulCayley_le [DecidableEq Γ] (S : Finset Γ) (v : Γ)
     [Fintype ((mulCayley (S : Set Γ)).neighborSet v)] :
     (mulCayley (S : Set Γ)).degree v ≤ (S ∪ S⁻¹).card := by
-  have h := Set.encard_le_encard (Set.sdiff_subset :
-    ((S : Set Γ) ∪ (S : Set Γ)⁻¹) \ {1} ⊆ (S : Set Γ) ∪ (S : Set Γ)⁻¹)
-  rw [← encard_neighborSet_mulCayley (S : Set Γ) v, encard_neighborSet, ← Finset.coe_inv,
-    ← Finset.coe_union, Set.encard_coe_eq_coe_finsetCard] at h
-  exact_mod_cast h
+  rw [← Nat.cast_le (α := ℕ∞), ← encard_neighborSet, encard_neighborSet_mulCayley]
+  simpa [← Finset.coe_inv, ← Finset.coe_union] using
+    Set.encard_le_encard (Set.sdiff_subset :
+      ((S : Set Γ) ∪ (S : Set Γ)⁻¹) \ {1} ⊆ (S : Set Γ) ∪ (S : Set Γ)⁻¹)
 
 /-- The Cayley graph of a finite set is locally finite, in any group: the neighbours of `x` are
 the elements `x * s` with `1 ≠ s ∈ S ∪ S⁻¹`. -/

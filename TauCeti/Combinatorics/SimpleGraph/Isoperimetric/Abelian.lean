@@ -69,7 +69,7 @@ theorem card_le_of_le_isoperimetricConstant_mulCayley (S : Finset G)
   have hconn : (mulCayley (S : Set G)).Connected :=
     (isoperimetricConstant_pos_iff_connected _ hV).1 (hε.trans_le hh)
   have hgraph : mulCayley ((S ∪ S⁻¹ : Finset G) : Set G) = mulCayley (S : Set G) := by
-    rw [Finset.coe_union, Finset.coe_inv, mulCayley_union, mulCayley_inv, sup_idem]
+    simp [mulCayley_union, mulCayley_inv]
   have hT : #(S ∪ S⁻¹) ≤ 2 * k := (Finset.card_union_le _ _).trans (by rw [card_inv]; omega)
   have hcard := card_le_diam_mulCayley_add_one_pow (S := S ∪ S⁻¹)
     (by ext x; simp [or_comm]) (by rw [hgraph]; exact hconn)
@@ -107,7 +107,8 @@ theorem exists_forall_isoperimetricConstant_mulCayley_lt (k : ℕ) {ε : ℝ} (h
       [DecidableRel (mulCayley (S : Set G)).Adj], #S ≤ k → N ≤ Fintype.card G →
         (mulCayley (S : Set G)).isoperimetricConstant < ε := by
   obtain ⟨N, hN⟩ :=
-    Real.exists_forall_mul_log_add_one_pow_lt (2 / Real.log (1 + ε / (2 * k))) (2 * k)
+    Filter.eventually_atTop.1 (tendsto_natCast_atTop_atTop.eventually
+      (Real.eventually_mul_log_add_one_pow_lt (2 / Real.log (1 + ε / (2 * k))) (2 * k)))
   refine ⟨N, fun G _ _ _ S _ hk hcard ↦ ?_⟩
   by_contra! hh
   have h := card_le_of_le_isoperimetricConstant_mulCayley S hk hε hh

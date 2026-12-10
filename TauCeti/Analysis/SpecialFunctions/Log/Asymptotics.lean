@@ -32,8 +32,8 @@ controls `log m` and `log Y` by `log U` once `Y` is large.
   positive power of `|x|` dominates `log |x|` as `|x| → ∞`.
 * `TauCeti.Real.eventually_const_mul_log_pow_le` — a fixed multiple of a power of a scaled
   logarithm is eventually at most `x`.
-* `Real.exists_forall_mul_log_add_one_pow_lt` — every power of `a * log n + 1` is
-  eventually less than `n`, for natural `n`.
+* `Real.eventually_mul_log_add_one_pow_lt` — every power of `a * log x + 1` is
+  eventually less than `x` as the real variable `x` tends to infinity.
 * `TauCeti.Real.tendsto_div_log_pow_atTop` — `x / log x ^ n → +∞` as `x → +∞` for every `n : ℕ`.
 * `TauCeti.Real.isLittleO_const_div_log_pow`, `TauCeti.Real.isLittleO_const_div_log` — a constant
   is `o(x / log x ^ n)` and `o(x / log x)` as `x → ∞`.
@@ -217,19 +217,19 @@ end TauCeti.Real
 
 namespace Real
 
-/-- Eventually `(a log n + 1) ^ m < n`: powers of the logarithm grow more slowly than the
+/-- Eventually `(a log x + 1) ^ m < x`: powers of the logarithm grow more slowly than the
 identity. -/
-theorem exists_forall_mul_log_add_one_pow_lt (a : ℝ) (m : ℕ) :
-    ∃ N : ℕ, ∀ n ≥ N, (a * Real.log n + 1) ^ m < n := by
+theorem eventually_mul_log_add_one_pow_lt (a : ℝ) (m : ℕ) :
+    ∀ᶠ x : ℝ in atTop, (a * Real.log x + 1) ^ m < x := by
   have hc : (0 : ℝ) < 1 / (2 * (|a| + 1) ^ m) := by positivity
   have h := (Real.isLittleO_pow_log_id_atTop (n := m)).def hc
-  have h' := tendsto_natCast_atTop_atTop.eventually
-    (h.and ((eventually_ge_atTop (Real.exp 1)).and (eventually_gt_atTop 0)))
-  refine (eventually_atTop.1 h').imp fun N hN n hn ↦ ?_
-  obtain ⟨h1, h2, h3⟩ := hN n hn
+  filter_upwards [h, eventually_ge_atTop (Real.exp 1), eventually_gt_atTop 0] with n h1 h2 h3
   have hlog : 1 ≤ Real.log n := (Real.le_log_iff_exp_le h3).2 h2
-  rw [id, Real.norm_of_nonneg h3.le, Real.norm_of_nonneg (by positivity), div_mul_eq_mul_div,
-    one_mul, le_div_iff₀ (by positivity)] at h1
+  have hbound : Real.log n ^ m * (2 * (|a| + 1) ^ m) ≤ n := by
+    apply (le_div_iff₀ (by positivity)).1
+    simpa [Real.norm_of_nonneg h3.le,
+      Real.norm_of_nonneg (by positivity : 0 ≤ Real.log n ^ m), div_eq_mul_inv,
+      mul_comm, mul_left_comm, mul_assoc] using h1
   have habs : |a * Real.log n + 1| ≤ (|a| + 1) * Real.log n := by
     refine (abs_add_le _ _).trans ?_
     rw [abs_mul, abs_one, abs_of_nonneg (zero_le_one.trans hlog)]
