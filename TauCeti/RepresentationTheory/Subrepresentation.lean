@@ -375,7 +375,6 @@ variable {V : Type*} [AddCommMonoid V] [Module A V] {σ : Representation A G V}
 `f : Representation.IntertwiningMap ρ σ` and `S : Subrepresentation σ`, `S.comap f` is the
 subrepresentation of `ρ` whose carrier is the preimage of `S` under `f`, the representation
 counterpart of `Submodule.comap`. -/
-@[expose]
 def comap (f : Representation.IntertwiningMap ρ σ) (S : Subrepresentation σ) :
     Subrepresentation ρ where
   toSubmodule := S.toSubmodule.comap f.toLinearMap
@@ -390,7 +389,6 @@ def comap (f : Representation.IntertwiningMap ρ σ) (S : Subrepresentation σ) 
 `f : Representation.IntertwiningMap ρ σ` and `S : Subrepresentation ρ`, `S.map f` is the
 subrepresentation of `σ` whose carrier is the image of `S` under `f`, the representation
 counterpart of `Submodule.map`. -/
-@[expose]
 def map (f : Representation.IntertwiningMap ρ σ) (S : Subrepresentation ρ) :
     Subrepresentation σ where
   toSubmodule := S.toSubmodule.map f.toLinearMap
@@ -398,19 +396,6 @@ def map (f : Representation.IntertwiningMap ρ σ) (S : Subrepresentation ρ) :
     rcases Submodule.mem_map.mp hz with ⟨y, hy, rfl⟩
     exact Submodule.mem_map.mpr
       ⟨ρ γ y, S.apply_mem_toSubmodule γ hy, f.isIntertwining _ _ γ y⟩
-
-/-- The pullback of a subrepresentation carries the pullback of its underlying submodule. -/
-@[simp]
-lemma toSubmodule_comap (f : Representation.IntertwiningMap ρ σ) (S : Subrepresentation σ) :
-    (S.comap f).toSubmodule = S.toSubmodule.comap f.toLinearMap :=
-  rfl
-
-/-- The pushforward of a subrepresentation carries the pushforward of its underlying
-submodule. -/
-@[simp]
-lemma toSubmodule_map (f : Representation.IntertwiningMap ρ σ) (S : Subrepresentation ρ) :
-    (S.map f).toSubmodule = S.toSubmodule.map f.toLinearMap :=
-  rfl
 
 /-- A vector lies in the pullback of a subrepresentation exactly when its image under the
 intertwining map lies in the subrepresentation. -/
@@ -426,7 +411,99 @@ lemma mem_map (f : Representation.IntertwiningMap ρ σ) (S : Subrepresentation 
     w ∈ S.map f ↔ ∃ v ∈ S, f v = w :=
   Submodule.mem_map
 
+/-- The pullback of a subrepresentation carries the pullback of its underlying submodule. -/
+@[simp]
+lemma toSubmodule_comap (f : Representation.IntertwiningMap ρ σ) (S : Subrepresentation σ) :
+    (S.comap f).toSubmodule = S.toSubmodule.comap f.toLinearMap := by
+  ext v
+  exact mem_comap f S
+
+/-- The pushforward of a subrepresentation carries the pushforward of its underlying
+submodule. -/
+@[simp]
+lemma toSubmodule_map (f : Representation.IntertwiningMap ρ σ) (S : Subrepresentation ρ) :
+    (S.map f).toSubmodule = S.toSubmodule.map f.toLinearMap := by
+  ext w
+  exact mem_map f S
+
+/-- Pushforward along an intertwining map is left adjoint to pullback: a subrepresentation
+maps into `T` exactly when it is contained in the pullback of `T`. This is
+`Submodule.map_le_iff_le_comap` carried across `Subrepresentation.toSubmodule`. -/
+lemma map_le_iff_le_comap (f : Representation.IntertwiningMap ρ σ)
+    {S : Subrepresentation ρ} {T : Subrepresentation σ} :
+    S.map f ≤ T ↔ S ≤ T.comap f := by
+  rw [← toSubmodule_le_toSubmodule, ← toSubmodule_le_toSubmodule, toSubmodule_map,
+    toSubmodule_comap]
+  exact Submodule.map_le_iff_le_comap
+
+/-- Pushforward and pullback along an intertwining map form a Galois connection between the
+subrepresentation lattices, the representation counterpart of `Submodule.gc_map_comap`. -/
+lemma gc_map_comap (f : Representation.IntertwiningMap ρ σ) :
+    GaloisConnection (fun S : Subrepresentation ρ ↦ S.map f)
+      (fun T : Subrepresentation σ ↦ T.comap f) :=
+  fun S T ↦ map_le_iff_le_comap (S := S) (T := T) f
+
+/-- Pullback of subrepresentations along an intertwining map is monotone. -/
+lemma comap_mono (f : Representation.IntertwiningMap ρ σ) :
+    Monotone (fun T : Subrepresentation σ ↦ T.comap f) :=
+  (gc_map_comap f).monotone_u
+
+/-- Pushforward of subrepresentations along an intertwining map is monotone. -/
+lemma map_mono (f : Representation.IntertwiningMap ρ σ) :
+    Monotone (fun S : Subrepresentation ρ ↦ S.map f) :=
+  (gc_map_comap f).monotone_l
+
 end ComapMap
+
+/-- **Exactness of the lattice maps of a short exact sequence.** Given intertwining maps
+`f : ρ₁ → ρ₂` and `g : ρ₂ → ρ₃` with `f` injective and the pair `f, g` exact, and a
+subrepresentation `L₂` of `ρ₂`, the inclusion of the pullback `L₂.comap f` into `L₂` and the
+pushforward map from `L₂` to `L₂.map g` are intertwining maps, and they form an exact pair:
+the first is injective, the second is surjective, and the pair is exact. -/
+theorem exists_intertwiningMap_comap_map_exact {A G : Type*} [Semiring A] [Monoid G]
+    {V₁ V₂ V₃ : Type*} [AddCommMonoid V₁] [Module A V₁] [AddCommMonoid V₂] [Module A V₂]
+    [AddCommMonoid V₃] [Module A V₃]
+    {ρ₁ : Representation A G V₁} {ρ₂ : Representation A G V₂} {ρ₃ : Representation A G V₃}
+    (f : Representation.IntertwiningMap ρ₁ ρ₂) (g : Representation.IntertwiningMap ρ₂ ρ₃)
+    (hf_inj : Function.Injective f) (hfg_ex : Function.Exact f g)
+    (L₂ : Subrepresentation ρ₂) :
+    ∃ (φ : Representation.IntertwiningMap (L₂.comap f).toRepresentation L₂.toRepresentation)
+      (ψ : Representation.IntertwiningMap L₂.toRepresentation (L₂.map g).toRepresentation),
+      Function.Injective φ ∧ Function.Exact φ ψ ∧ Function.Surjective ψ := by
+  let L₁ := L₂.comap f
+  let L₃ := L₂.map g
+  let φ : Representation.IntertwiningMap L₁.toRepresentation L₂.toRepresentation :=
+    { toLinearMap := (f.toLinearMap.comp L₁.toSubmodule.subtype).codRestrict L₂.toSubmodule
+        fun x ↦ Submodule.mem_comap.mp x.property
+      isIntertwining' := fun γ ↦ LinearMap.ext fun x ↦ Subtype.ext <| by
+        simpa [Subrepresentation.toRepresentation_apply] using f.isIntertwining _ _ γ x.val }
+  have hψ_mem : ∀ c, (g.toLinearMap.comp L₂.toSubmodule.subtype) c ∈ L₃.toSubmodule :=
+    fun x ↦ Submodule.mem_map.mpr ⟨x.val, x.property, rfl⟩
+  let ψ : Representation.IntertwiningMap L₂.toRepresentation L₃.toRepresentation :=
+    { toLinearMap := (g.toLinearMap.comp L₂.toSubmodule.subtype).codRestrict L₃.toSubmodule
+        hψ_mem
+      isIntertwining' := fun γ ↦ LinearMap.ext fun x ↦ Subtype.ext <| by
+        simp only [LinearMap.comp_apply, LinearMap.codRestrict_apply, Submodule.coe_subtype,
+          Subrepresentation.coe_toRepresentation_apply]
+        exact g.isIntertwining _ _ γ x.val }
+  have hφ_inj : Function.Injective φ := fun a b hab ↦
+    Subtype.ext (hf_inj (congrArg Subtype.val hab))
+  have hψ_surj : Function.Surjective ψ := by
+    rintro ⟨_, ⟨y, hy, rfl⟩⟩
+    exact ⟨⟨y, hy⟩, rfl⟩
+  have hφψ_ex : Function.Exact φ ψ := fun x ↦ by
+    constructor
+    · intro hx
+      have hg0 : g x.val = 0 := congrArg Subtype.val hx
+      obtain ⟨v₁, hv₁⟩ := (hfg_ex x.val).mp hg0
+      have hv₁_mem : v₁ ∈ L₁.toSubmodule :=
+        Submodule.mem_comap.mpr (by
+          have h1 : f.toLinearMap v₁ = f v₁ := rfl
+          rw [h1, hv₁]; exact x.property)
+      exact ⟨⟨v₁, hv₁_mem⟩, Subtype.ext hv₁⟩
+    · rintro ⟨y, rfl⟩
+      exact Subtype.ext (hfg_ex.apply_apply_eq_zero y.val)
+  exact ⟨φ, ψ, hφ_inj, hφψ_ex, hψ_surj⟩
 
 /-- Restricting linear forms to a subrepresentation intertwines the dual representation with the
 dual of the subrepresentation: it is the transpose of the inclusion. -/

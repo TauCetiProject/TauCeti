@@ -1129,6 +1129,20 @@ noncomputable def baseChangeFDRepTensorIso (X Y : FDRep k G) :
         | add p q hp hq => simp only [map_add, tmul_add, hp, hq]
     | add x y hx hy => simp_all
 
+/-- **Base change of a tensor product of representations**: extending the scalars of a
+tensor product of representations gives the tensor product of the extensions. This is the
+representation-level form of `TauCeti.baseChangeFDRepTensorIso`, transported along
+`FDRep.tprodEquiv` on both sides. -/
+noncomputable def baseChange_tprod_equiv {V W : Type u} [AddCommGroup V] [Module k V]
+    [Module.Finite k V] [AddCommGroup W] [Module k W] [Module.Finite k W]
+    (ρ : Representation k G V) (σ : Representation k G W) :
+    (Representation.baseChange k' (ρ.tprod σ)).Equiv
+      ((Representation.baseChange k' ρ).tprod (Representation.baseChange k' σ)) :=
+  ((FDRep.tprodEquiv (FDRep.of ρ) (FDRep.of σ)).symm.baseChange k').trans
+    ((FDRep.isoToEquiv (baseChangeFDRepTensorIso k' (FDRep.of ρ) (FDRep.of σ))).trans
+      (FDRep.tprodEquiv (FDRep.of (Representation.baseChange k' ρ))
+        (FDRep.of (Representation.baseChange k' σ))))
+
 end FDRepBaseChange
 
 end TauCeti
