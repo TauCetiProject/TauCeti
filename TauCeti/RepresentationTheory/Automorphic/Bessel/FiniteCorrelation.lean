@@ -112,19 +112,21 @@ private theorem besselCoord_out_mem_iff (hNH : N ⊓ Z ≤ H) (y : G) (a : Z) :
     y * ((QuotientGroup.mk a : Z ⧸ N.subgroupOf Z).out : G) ∈ H ↔ y * (a : G) ∈ H := by
   obtain ⟨k, hk⟩ := QuotientGroup.mk_out_eq_mul (N.subgroupOf Z) a
   have hkH : ((k : Z) : G) ∈ H := hNH ⟨k.property, k.val.property⟩
-  rw [hk, Subgroup.coe_mul, ← mul_assoc, H.mul_mem_cancel_right hkH]
+  rw [hk]
+  simp only [Subgroup.coe_mul, ← mul_assoc, H.mul_mem_cancel_right hkH]
 
 private theorem besselTerm_out_mem_iff (hNZ : N ⊓ H ≤ Z) (y : G) (b : H) :
     ((QuotientGroup.mk b : H ⧸ N.subgroupOf H).out : G)⁻¹ * y ∈ Z ↔ (b : G)⁻¹ * y ∈ Z := by
   obtain ⟨k, hk⟩ := QuotientGroup.mk_out_eq_mul (N.subgroupOf H) b
   have hkZ : ((k : H) : G) ∈ Z := hNZ ⟨k.property, k.val.property⟩
-  rw [hk, Subgroup.coe_mul, mul_inv_rev, mul_assoc, Z.mul_mem_cancel_left (Z.inv_mem hkZ)]
+  rw [hk]
+  simp only [Subgroup.coe_mul, mul_inv_rev, mul_assoc, Z.mul_mem_cancel_left (Z.inv_mem hkZ)]
 
 private theorem besselForward_mem (hNZ : N ⊓ H ≤ Z) (y : G) (a : Z) (u : H)
     (hu : (u : G) = y * (a : G)) :
     ((QuotientGroup.mk u : H ⧸ N.subgroupOf H).out : G)⁻¹ * y ∈ Z := by
-  rw [besselTerm_out_mem_iff hNZ, hu, mul_inv_rev, mul_assoc, inv_mul_cancel, mul_one]
-  exact Z.inv_mem a.property
+  rw [besselTerm_out_mem_iff hNZ, hu]
+  simp [mul_assoc]
 
 -- The two coordinates have the same unit phase, so only the conjugacy term remains.
 private theorem besselCorrelation_term (χ : H →* Circle) (hNZ : N ⊓ H ≤ Z) (y x : G)
@@ -135,11 +137,14 @@ private theorem besselCorrelation_term (χ : H →* Circle) (hNZ : N ⊓ H ≤ Z
   have hz : (u : G)⁻¹ * y = (a : G)⁻¹ := by simp [hu, mul_assoc]
   have he : y * x * (a : G) = (u : G) * ((a : G)⁻¹ * x * (a : G)) := by
     simp [hu, mul_assoc]
+  have hbase : H.inflateSubgroup χ Circle.coeHom (y * (a : G)) = Circle.coeHom (χ u) := by
+    rw [← hu, inflateSubgroup_of_mem u.property]
   have hunit : Circle.coeHom (χ u) * conj (Circle.coeHom (χ u)) = 1 :=
-    (Complex.mul_conj (χ u : ℂ)).trans (by rw [Circle.normSq_coe, Complex.ofReal_one])
-  rw [besselConjugacyTerm_mk, hz, Set.indicator_of_mem (Z.inv_mem a.property),
-    ← hu, inflateSubgroup_of_mem u.property, he, H.inflateSubgroup_coe_mul Circle.coeHom,
-    inv_inv, mul_right_comm, hunit, one_mul]
+    (Complex.mul_conj (χ u : ℂ)).trans (by simp)
+  rw [besselConjugacyTerm_mk, hz, Set.indicator_of_mem (Z.inv_mem a.property)]
+  rw [hbase, he, H.inflateSubgroup_coe_mul Circle.coeHom]
+  rw [mul_right_comm (Circle.coeHom (χ u))]
+  simp only [hunit, one_mul, inv_inv]
 
 /-- Unfold the pointwise Bessel correlation as a sum over the congruence cosets of the
 character subgroup. Only the cosets whose inverse sends `y` into `Z` contribute. -/
@@ -176,7 +181,8 @@ theorem inner_finiteBesselVector (χ : H →* Circle) (hNH : N ≤ H) (hNZ : N �
       have he : (⟨y * ((QuotientGroup.mk v : Z ⧸ N.subgroupOf Z).out : G),
           (mem_filter.mp ha).2⟩ : H) = b.out * (kH : H) := by
         apply Subtype.ext
-        rw [Subtype.coe_mk, hk, Subgroup.coe_mul, ← mul_assoc, hv, Subgroup.coe_mul]
+        rw [Subtype.coe_mk, hk]
+        simp only [Subgroup.coe_mul, ← mul_assoc, hv, kH]
       rw [he, QuotientGroup.mk_mul_of_mem _ kH.property, QuotientGroup.out_eq']
     · intro a ha
       exact besselCorrelation_term χ (inf_le_left.trans hNZ) y x a.out _ rfl
