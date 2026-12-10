@@ -101,14 +101,39 @@ private theorem levelPathProduct_reindex {κ : Type*} [Finite κ] {k : ℕ}
   · exact funext fun j => congrArg (fun W => h.realCharacter W.normal) (hwall j)
   · exact funext fun j => congrArg (fun W => projection k W.label) (hwall j)
 
+/-- On the original active supports, a restriction is represented by keeping the retained
+labels and setting the deleted labels to the identity. -/
+theorem levelPathProduct_restrict_eq_wallPathProduct (s : Set ι) (k : ℕ)
+    (label : D.active k → BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k))
+    (hcomm : ∀ a b, affineSpan ℝ (D.levelSupport k a) = affineSpan ℝ (D.levelSupport k b) →
+      Commute (label a) (label b))
+    (hkeep : ∀ j : D.active k, j.val ∈ s → label j = projection k (D.wall j).label)
+    (hdrop : ∀ j : D.active k, j.val ∉ s → label j = 1)
+    {x y : WallComplement (D.levelSupport k)} (p : AdmissiblePLPath x y) :
+    (D.restrict s).levelPathProduct k ((D.restrictLevelPath s k).mapPath p) =
+      p.wallPathProduct (fun j : D.active k => h.realCharacter (D.wall j).normal) label hcomm := by
+  let f := D.activeOfRestrict s k
+  have hf : Function.Injective f :=
+    fun _ _ hab => Subtype.ext (Subtype.ext (congrArg (fun j : D.active k => j.val) hab))
+  have hz (j : D.active k) (hj : j ∉ range f) : label j = 1 := by
+    apply hdrop j
+    intro hs
+    exact hj ⟨⟨⟨j.val, hs⟩, by simpa only [active_restrict, mem_preimage] using j.property⟩,
+      Subtype.ext rfl⟩
+  rw [levelPathProduct_def]
+  refine (Quiver.Path.wallPathProduct_congr _ rfl ?_).trans
+    (p.wallPathProduct_restrict (fun j : D.active k => h.realCharacter (D.wall j).normal)
+      label hcomm f hf hz)
+  exact funext fun j => (hkeep (f j) j.val.property).symm
+
 /-- Restricting a diagram while retaining every active wall preserves path products. -/
 theorem levelPathProduct_restrict {s : Set ι} {k : ℕ} (hs : D.active k ⊆ s)
     {x y : WallComplement (D.levelSupport k)} (p : AdmissiblePLPath x y) :
     (D.restrict s).levelPathProduct k ((D.restrictLevelPath s k).mapPath p) =
-      D.levelPathProduct k p :=
-  ((D.restrict s).levelPathProduct_def k _).trans
-    (D.levelPathProduct_reindex (D.activeRestrictEquiv hs) (D.restrict_wall_activeRestrictEquiv hs)
-      ((D.restrict s).commute_projection_of_affineSpan_eq k) p)
+      D.levelPathProduct k p := by
+  rw [D.levelPathProduct_def k p]
+  exact D.levelPathProduct_restrict_eq_wallPathProduct s k _ _
+    (fun _ _ => rfl) (fun j hj => (hj (hs j.property)).elim) p
 
 /-- When all active walls are retained, the restricted and original diagrams are
 consistent at exactly the same cutoffs. -/
