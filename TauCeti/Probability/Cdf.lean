@@ -13,7 +13,6 @@ public import Mathlib.MeasureTheory.Measure.Stieltjes
 public import Mathlib.Probability.CDF
 public import Mathlib.Topology.Order.LeftRightLim
 import TauCeti.MeasureTheory.Group.Measure
-import TauCeti.MeasureTheory.Integral.Bochner.IndicatorOne
 
 /-!
 # Cumulative distribution functions
@@ -34,9 +33,6 @@ nonnegative point `x` it is the mass `μ` gives to the initial segment below the
 * `MeasureTheory.Measure.cdf_conv` computes the cdf of a convolution;
 * `MeasureTheory.Measure.memLp_cdf_comp` proves `Lᵖ` membership of a cdf composed with an
   a.e. measurable function on a finite measure space;
-* `MeasureTheory.Measure.one_sub_cdf_mem_Icc` and
-  `MeasureTheory.Measure.integrable_one_sub_cdf_comp` show that the survival function `1 - cdf ν`
-  takes values in `[0, 1]` and is integrable after composition with an a.e. measurable function;
 * `MeasureTheory.Measure.cdf_map` computes the cdf of an almost-everywhere measurable pushforward;
 * `MeasureTheory.Measure.measurable_of_measurable_cdf` shows that a family of real probability
   laws is measurable as soon as its cdf at each point is measurable in the parameter;
@@ -238,7 +234,10 @@ theorem cdf_le_integral_of_indicator_le (ρ : Measure ℝ) [IsProbabilityMeasure
     (h : ∀ x, (Iic p).indicator (1 : ℝ → ℝ) x ≤ g x) :
     cdf ρ p ≤ ∫ x, g x ∂ρ := by
   rw [cdf_eq_real]
-  exact ρ.measureReal_le_integral_of_indicator_le hg h
+  have hg0 : 0 ≤ᵐ[ρ] g :=
+    ae_of_all _ fun x ↦ (indicator_nonneg (fun _ _ ↦ zero_le_one) x).trans (h x)
+  exact ENNReal.toReal_le_of_le_ofReal (integral_nonneg_of_ae hg0)
+    (hg.measure_le_integral hg0 fun x hx ↦ by simpa [hx] using h x)
 
 /-- A function bounded above by a lower half-line indicator has integral at most the cdf there. -/
 theorem integral_le_cdf_of_le_indicator (ρ : Measure ℝ) [IsProbabilityMeasure ρ]
@@ -246,7 +245,9 @@ theorem integral_le_cdf_of_le_indicator (ρ : Measure ℝ) [IsProbabilityMeasure
     (h : ∀ x, g x ≤ (Iic q).indicator (1 : ℝ → ℝ) x) :
     ∫ x, g x ∂ρ ≤ cdf ρ q := by
   rw [cdf_eq_real]
-  exact ρ.integral_le_measureReal_of_le_indicator (measure_ne_top _ _) h
+  exact (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top ρ (Iic q))).1
+    (integral_le_measure (s := Iic q) (fun x hx ↦ by simpa [hx] using h x)
+      fun x hx ↦ by simpa only [indicator_of_notMem hx] using h x)
 
 /-- A cdf composed with an a.e. measurable function belongs to every `Lᵖ` on a finite measure
 space, since its values lie in `[0, 1]`. -/
@@ -257,18 +258,6 @@ theorem memLp_cdf_comp (ν : Measure ℝ) {α : Type*} [MeasurableSpace α]
     1 (ae_of_all _ fun x => ?_)
   rw [Function.comp_apply, Real.norm_of_nonneg (cdf_nonneg _ _)]
   exact cdf_le_one _ _
-
-/-- The survival function `1 - cdf ν` takes values in `[0, 1]`. -/
-theorem one_sub_cdf_mem_Icc (ν : Measure ℝ) (x : ℝ) : 1 - cdf ν x ∈ Icc (0 : ℝ) 1 :=
-  ⟨sub_nonneg.2 (cdf_le_one ν x), sub_le_self _ (cdf_nonneg ν x)⟩
-
-/-- The survival function `1 - cdf ν` composed with an a.e. measurable function is integrable on
-a finite measure space. -/
-theorem integrable_one_sub_cdf_comp (ν : Measure ℝ) {α : Type*} [MeasurableSpace α]
-    {μ : Measure α} [IsFiniteMeasure μ] {f : α → ℝ} (hf : AEMeasurable f μ) :
-    Integrable (fun x ↦ 1 - cdf ν (f x)) μ :=
-  Integrable.of_mem_Icc 0 1 (((monotone_cdf ν).measurable.comp_aemeasurable hf).const_sub 1)
-    (ae_of_all _ fun x ↦ ν.one_sub_cdf_mem_Icc (f x))
 
 /-- A family of real probability laws is measurable, for the Giry measurable structure on
 `Measure ℝ`, as soon as its cdf at each point depends measurably on the parameter: the closed
