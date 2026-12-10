@@ -72,7 +72,10 @@ in a set avoiding the center are supported beyond the height `a` and up to the h
   `χ_T`.
 * `TauCeti.Floer.truncationCutoff_eq_prod`, `TauCeti.Floer.truncationCutoff_eq_one_of_forall_le`,
   and `TauCeti.Floer.truncationCutoff_endChart`: evaluation inside the sphere, on its compact
-  core, and in cylindrical coordinates.
+  core, and in cylindrical coordinates; near a point below the height `T` on every end it is `1`
+  (`TauCeti.Floer.truncationCutoff_eventuallyEq_one_of_forall_lt`), and near a point of an end
+  beyond the height `0` it is `1 - β(s - T)` in the positive end chart
+  (`TauCeti.Floer.truncationCutoff_comp_positiveEndChart_eventuallyEq`).
 * `TauCeti.Floer.integrable_truncationCutoff_mul`,
   `TauCeti.Floer.integrable_truncationCutoff_mul_fderiv`,
   `TauCeti.Floer.integrable_fderiv_truncationCutoff_mul`,
@@ -248,6 +251,33 @@ theorem truncationCutoff_endChart {T : ℝ} (hT : 0 ≤ T) {q : Puncture} {ζ : 
   · intro r _ hr
     exact truncationCutoffFactor_eq_one_of_le
       ((fst_positiveEndCoord_endChart_nonpos_of_ne hr hζ).trans hT)
+  · simp
+
+/-- Below the height `T` on every end, the truncation cutoff is `1` near the point. -/
+theorem truncationCutoff_eventuallyEq_one_of_forall_lt {T : ℝ} {z : ℝ × ℝ}
+    (hz : z ∈ thricePuncturedSphereReal) (h : ∀ q, (positiveEndCoord q z).1 < T) :
+    truncationCutoff T =ᶠ[𝓝 z] fun _ ↦ 1 := by
+  have hz' := mem_thricePuncturedSphereReal_iff.1 hz
+  filter_upwards [isOpen_thricePuncturedSphereReal.mem_nhds hz, eventually_all.2 fun q ↦
+    (contDiffAt_fst_positiveEndCoord q (ne_endCenter hz' q) (n := 0)).continuousAt.eventually
+      (gt_mem_nhds (h q))] with w hw hwT
+  exact truncationCutoff_eq_one_of_forall_le hw fun q ↦ (hwT q).le
+
+/-- Near a point of the end `q` beyond the height `0`, the truncation cutoff at a height `T ≥ 0`
+read in the positive end chart of `q` is `1 - β(s - T)`. -/
+theorem truncationCutoff_comp_positiveEndChart_eventuallyEq {q : Puncture} {ζ : ℝ × ℝ}
+    (hζ : 0 < ζ.1) {T : ℝ} (hT : 0 ≤ T) :
+    truncationCutoff T ∘ positiveEndChart q =ᶠ[𝓝 ζ]
+      fun ζ' ↦ 1 - smoothTransition (ζ'.1 - T) := by
+  filter_upwards [continuous_fst.continuousAt.eventually (lt_mem_nhds hζ)] with ζ' hζ'
+  have hS := positiveEndChart_mem_thricePuncturedSphereReal (q := q) hζ'
+  have hs : 0 < (positiveEndCoord q (positiveEndChart q ζ')).1 := by
+    rwa [fst_positiveEndCoord_positiveEndChart]
+  rw [Function.comp_apply, truncationCutoff_eq_prod hS, Finset.prod_eq_single q]
+  · rw [truncationCutoffFactor_apply, fst_positiveEndCoord_positiveEndChart]
+  · intro r _ hr
+    exact truncationCutoffFactor_eq_one_of_le
+      ((fst_positiveEndCoord_nonpos_of_ne (Ne.symm hr) hs).trans hT)
   · simp
 
 /-- The cutoff increases with the height. -/
