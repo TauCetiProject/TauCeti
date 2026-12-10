@@ -25,6 +25,8 @@ The symmetric interval `[-n, n]` has `2 n + 1` elements (`Int.card_Icc_neg_natCa
 every member `k` of `[c - n, c + n]` satisfies `|k| ≤ |c| + n` (`Int.natAbs_le_of_mem_Icc_sub_add`).
 Likewise the window `[k - L, k + L)` has `2 L` elements (`Int.card_Ico_sub_add`), each at distance
 at most `L` from `k` (`Int.abs_sub_le_of_mem_Ico`).
+A property holding at `a` and at every `j ∈ (a, n]` also holds at each predecessor `j - 1`
+(`Int.forall_mem_Ioc_sub_one`).
 For `0 < n`, reduction modulo `n` lands in `[0, n)` (`Int.mapsTo_emod_Ico`). For `0 < d`, the
 indices `k : ℕ` of the terms `x - k d` of a descending progression that lie in a set bounded below
 have a greatest element whenever there is one (`Int.isGreatest_sSup_sub_mul_mem`), and the term
@@ -155,6 +157,15 @@ theorem isLeast_sub_sSup_mul_mem {A : Set ℤ} {d x : ℤ} (hd : 0 < d) (hbdd : 
     simpa only [Set.mem_ofPred_eq, hy'] using hy
   have := hmax hjk
   omega
+
+/-- If `P` holds at `a` and at every `j ∈ (a, n]`, then it holds at `j - 1` for every
+`j ∈ (a, n]`. -/
+theorem forall_mem_Ioc_sub_one {P : ℤ → Prop} {a n : ℤ} (ha : P a) (h : ∀ j ∈ Ioc a n, P j) :
+    ∀ j ∈ Ioc a n, P (j - 1) := fun j hj ↦ by
+  obtain ⟨h₁, h₂⟩ := mem_Ioc.1 hj
+  rcases eq_or_lt_of_le (le_sub_one_of_lt h₁) with h' | h'
+  · rwa [← h']
+  · exact h _ (mem_Ioc.2 ⟨h', by omega⟩)
 
 end Int
 

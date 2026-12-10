@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.OnCover
+import TauCeti.Data.Int.Interval
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.LpSeminorm.OperatorField.Basic
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
@@ -212,15 +213,6 @@ theorem martingaleTransform_ae_eq_of_constant_after (hbn : b ≤ n)
   filter_upwards [(Filter.eventually_all_finset _).2 hf] with ω hω
   exact martingaleTransform_eq_of_constant_after hbn hω
 
-/-- A property of the starting time and of the times `a < j ≤ n` holds at each previous time
-`j - 1` of the window. -/
-private theorem forall_Ioc_sub_one {P : ℤ → Prop} (ha : P a) (h : ∀ j ∈ Ioc a n, P j) :
-    ∀ j ∈ Ioc a n, P (j - 1) := fun j hj ↦ by
-  obtain ⟨h₁, h₂⟩ := mem_Ioc.1 hj
-  rcases eq_or_lt_of_le (Int.le_sub_one_of_lt h₁) with h' | h'
-  · rwa [← h']
-  · exact h _ (mem_Ioc.2 ⟨h', by omega⟩)
-
 /-- The transform at a time `n` after its start is strongly measurable at time `n` when each level
 of the process in the window is strongly measurable at its own time, the orbits of `z` are strongly
 measurable at the starting time and those of each `v j` at time `j`. -/
@@ -251,7 +243,7 @@ theorem memLp_martingaleTransform {p : ℝ≥0∞} (hfa : MemLp (f a) p μ)
     (hv : ∀ j ∈ Ioc a n, ∀ x, AEStronglyMeasurable (fun ω ↦ v j ω x) μ)
     (hvC : ∀ j ∈ Ioc a n, ∃ C, ∀ x, ∀ᵐ ω ∂μ, ‖v j ω x‖ ≤ C * ‖x‖) :
     MemLp (martingaleTransform z v a f n) p μ := by
-  have hf' := forall_Ioc_sub_one (P := fun j ↦ MemLp (f j) p μ) hfa hf
+  have hf' := Int.forall_mem_Ioc_sub_one (P := fun j ↦ MemLp (f j) p μ) hfa hf
   obtain ⟨C, hC⟩ := hzC
   refine (hfa.clm_apply_of_forall hz hC).add (memLp_finsetSum _ fun j hj ↦ ?_)
   obtain ⟨Cj, hCj⟩ := hvC j hj
@@ -266,7 +258,7 @@ theorem martingaleTransform_ae_eq (hfa : AEStronglyMeasurable (f a) μ)
     (hz : ∀ x, (fun ω ↦ z ω x) =ᵐ[μ] fun ω ↦ z' ω x)
     (hv : ∀ j ∈ Ioc a n, ∀ x, (fun ω ↦ v j ω x) =ᵐ[μ] fun ω ↦ v' j ω x) :
     martingaleTransform z v a f n =ᵐ[μ] martingaleTransform z' v' a f n := by
-  have hf' := forall_Ioc_sub_one (P := fun j ↦ AEStronglyMeasurable (f j) μ) hfa hf
+  have hf' := Int.forall_mem_Ioc_sub_one (P := fun j ↦ AEStronglyMeasurable (f j) μ) hfa hf
   have hsum : ∀ᵐ ω ∂μ, ∀ j ∈ Ioc a n,
       v j ω (f j ω - f (j - 1) ω) = v' j ω (f j ω - f (j - 1) ω) :=
     (Filter.eventually_all_finset _).2 fun j hj ↦
