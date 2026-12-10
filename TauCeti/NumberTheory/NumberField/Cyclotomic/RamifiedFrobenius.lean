@@ -247,14 +247,11 @@ theorem norm_pow_sub_apply_le_of_mem_ramifiedPrimes {F : Type*} [NormedField F]
   have hcF : ‖(c : F)‖ = 1 := IsUltrametricDist.norm_natCast_eq_one_of_coprime hpF hc
   let b : 𝓞 E := ⟨_, hx⟩
   have hbF : g b = (c : F) * e x := by
-    -- `g b` is `e (algebraMap (𝓞 E) E ⟨c * x, hx⟩)`, and the coercion of the subtype element
-    -- `⟨c * x, hx⟩` is `c * x` by definition. The `let`s `g` and `b` block `rw`/`simp only`.
-    change e ((c : E) * x) = _
+    refine (congrArg e (RingOfIntegers.map_mk _ hx)).trans ?_
     rw [map_mul, map_natCast]
   have hσbF : g (σ • b) = (c : F) * e (σ x) := by
     simp only [g, RingHom.comp_apply, algebraMap_smul_eq_apply]
-    -- As above, the coercion of `b = ⟨c * x, hx⟩` to `E` is `c * x` by definition.
-    change e (σ ((c : E) * x)) = _
+    refine (congrArg (fun z ↦ e (σ z)) (RingOfIntegers.map_mk _ hx)).trans ?_
     rw [map_mul, map_natCast, map_mul, map_natCast]
   have hy : ‖e (σ x)‖ ≤ 1 := by
     simpa only [hσbF, norm_mul, hcF, one_mul] using hnorm (σ • b)
