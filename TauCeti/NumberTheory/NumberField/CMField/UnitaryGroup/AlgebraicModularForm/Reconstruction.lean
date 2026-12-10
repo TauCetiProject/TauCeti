@@ -74,8 +74,8 @@ theorem _root_.ContRepresentation.adelicFunction_innerSL_apply (π : ContReprese
     ContRepresentation.toRepresentation_apply, ← hu.inner_map_left]
 
 omit [CompactSpace H] [MeasurableSpace H] [BorelSpace H] [FiniteDimensional ℂ W] in
-/-- For a nonzero vector `v`, taking scalar coefficients with `v` is injective: on each
-archimedean slice they are the coefficients against the orbit of `v`. -/
+/-- For an irreducible unitary `π` and a nonzero vector `v`, taking scalar coefficients with `v`
+is injective. -/
 theorem _root_.ContRepresentation.adelicFunction_innerSL_injective
     (π : ContRepresentation ℂ H W) (hu : π.IsUnitary) [hi : π.toRepresentation.IsIrreducible]
     {v : W} (hv : v ≠ 0) :

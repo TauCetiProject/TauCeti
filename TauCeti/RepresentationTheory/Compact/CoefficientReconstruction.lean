@@ -50,8 +50,9 @@ variable {𝕜 G V : Type*} [RCLike 𝕜] [Group G] [TopologicalSpace G]
   [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [NormedSpace ℝ V]
   [SMulCommClass ℝ 𝕜 V] [FiniteDimensional 𝕜 V]
 
-/-- The diagonal coefficient of an irreducible unitary representation gives a reconstruction
-formula. With a unit vector `v`, the left side recovers `w` from `g ↦ ⟪π g v, w⟫`. -/
+/-- For an irreducible unitary representation of a compact group,
+`d • ∫ ⟪π g v, w⟫ • π g v = ⟪v, v⟫ • w`; for a unit vector `v` this recovers `w` from its
+coefficients `g ↦ ⟪π g v, w⟫`. -/
 theorem finrank_smul_integral_inner_smul (π : ContRepresentation 𝕜 G V) [IsAlgClosed 𝕜]
     (hπ : ∀ v, Continuous fun g ↦ π g v) (hu : π.IsUnitary)
     (hi : Representation.IsIrreducible π.toRepresentation)
