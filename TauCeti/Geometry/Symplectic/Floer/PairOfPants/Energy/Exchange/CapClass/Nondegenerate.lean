@@ -24,7 +24,7 @@ loops along the input ends and along the recentred output end converge in `C¹`,
 `M`, to smooth loops. This file shows that a Floer solution of the family whose ends are cylindrical
 and nondegenerate in symplectic charts has such ends, and so removes these `C¹` hypotheses from the
 three statements, as `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CapClass.Nondegenerate`
-does for the pair of pants. The constants of the bounds are `B₀ + B₁ + B_∞` for `|H_q| ≤ B_q`,
+does for the pair of pants. The constants of the bounds are `C₀ + C₁ + C_∞` for `|H_q| ≤ C_q`,
 whatever `c ∈ [0, 1]`.
 
 **The ends in charts.** Suppose that, beyond some height `s₀`, the end `q` of `u` lies in a
@@ -59,9 +59,9 @@ In the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`:
   for a Floer solution with integrable energy and nondegenerate ends.
 * `neg_sum_le_action_add_action_sub_action_of_isComplexLinearMap_exchangePerturbation_`
   `of_cylindrical`: for tame structures, the combination of capped actions and the area of the
-  class is at least `-(B₀ + B₁ + B_∞)`, with no hypothesis on the energy of `u`.
+  class is at least `-(C₀ + C₁ + C_∞)`, with no hypothesis on the energy of `u`.
 * `integral_floerEnergyDensity_exchangePerturbation_le_action_add_action_sub_action_add_`
-  `of_cylindrical`: the energy cutoff, the energy is at most that combination plus `B₀ + B₁ + B_∞`.
+  `of_cylindrical`: the energy cutoff, the energy is at most that combination plus `C₀ + C₁ + C_∞`.
 
 ## References
 
@@ -445,9 +445,9 @@ theorem
 below.** Under the hypotheses of
 `integral_floerEnergyDensity_exchangePerturbation_eq_action_add_action_sub_action_of_cylindrical`,
 without the integrability of the energy density, let the almost complex structures `J z` be tamed
-by `ω`, and let `|H_q| ≤ B_q`. Then
+by `ω`, and let `|H_q| ≤ C_q`. Then
 
-`-(B₀ + B₁ + B_∞) ≤ A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ)`,
+`-(C₀ + C₁ + C_∞) ≤ A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ)`,
 
 uniformly in `c ∈ [0, 1]`. This is the lower bound on the area of the classes of the Floer solutions
 of the family between given capped nondegenerate orbits behind the support of the coefficients of
@@ -552,7 +552,7 @@ Under the hypotheses of
 `neg_sum_le_action_add_action_sub_action_of_isComplexLinearMap_exchangePerturbation_of_cylindrical`,
 the energy of the Floer solution `u` is at most
 
-`A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ) + B₀ + B₁ + B_∞`,
+`A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ) + C₀ + C₁ + C_∞`,
 
 uniformly in `c ∈ [0, 1]`: bounding the actions and the area of the class of `u` bounds its
 energy. -/
