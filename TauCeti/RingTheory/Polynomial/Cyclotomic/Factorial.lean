@@ -50,7 +50,7 @@ deeper digits of the factors do not enter.
   cyclotomic completion.
 * `Polynomial.factorialDigit g n`, `Polynomial.factorialResidual g n`: the normalized factorial
   digits and residuals of a polynomial.
-* `Polynomial.factorialDigitMul a b`: the normalized digit product of two digit sequences.
+* `TauCeti.factorialDigitMul a b`: the normalized digit product of two digit sequences.
 
 ## Main results
 
@@ -94,13 +94,17 @@ deeper digits of the factors do not enter.
   `Polynomial.factorialDigit_map`: digits are `R`-linear and commute with coefficient change.
 * `Polynomial.factorialDigit_mul`: the digits of a product of polynomials are the digit product of
   their digits.
-* `Polynomial.factorialDigitMul_eq_of_lt`: carries move up, so the digit product may be computed
+* `TauCeti.factorialDigitMul_eq_of_lt`: carries move up, so the digit product may be computed
   from the truncations at any higher precision.
-* `Polynomial.factorialDigitMul_comm`, `Polynomial.factorialDigitMul_add_left`,
-  `Polynomial.factorialDigitMul_add_right`, `Polynomial.factorialDigitMul_smul_left`,
-  `Polynomial.factorialDigitMul_smul_right`, `Polynomial.factorialDigitMul_zero_left`,
-  `Polynomial.factorialDigitMul_zero_right`, `Polynomial.factorialDigitMul_map`: the digit product
-  is commutative and `R`-bilinear and commutes with coefficient change.
+* `TauCeti.factorialDigitMul_congr`: the `n`th digit of a digit product depends only on the digits
+  up to `n`.
+* `TauCeti.factorialDigitMul_comm`, `TauCeti.factorialDigitMul_add_left`,
+  `TauCeti.factorialDigitMul_add_right`, `TauCeti.factorialDigitMul_smul_left`,
+  `TauCeti.factorialDigitMul_smul_right`, `TauCeti.factorialDigitMul_neg_left`,
+  `TauCeti.factorialDigitMul_neg_right`, `TauCeti.factorialDigitMul_sub_left`,
+  `TauCeti.factorialDigitMul_sub_right`, `TauCeti.factorialDigitMul_zero_left`,
+  `TauCeti.factorialDigitMul_zero_right`, `TauCeti.factorialDigitMul_map`: the digit product is
+  commutative and `R`-bilinear and commutes with coefficient change.
 
 ## References
 
@@ -665,6 +669,12 @@ theorem factorialDigit_map (φ : R →+* R') (g : R[X]) (n : ℕ) :
     map_modByMonic φ (monic_X_pow_sub_one n.succ_ne_zero), factorialResidual_map]
   simp
 
+end Polynomial
+
+namespace TauCeti
+
+variable {R : Type*} [CommRing R] {R' : Type*} [CommRing R']
+
 /-! ### Normalized digit multiplication -/
 
 /-- **Normalized factorial digit multiplication.** The `n`th digit of the product of the digit
@@ -688,9 +698,19 @@ theorem factorialDigitMul_eq_of_lt (a b : ℕ → R[X]) {n N : ℕ} (hn : n < N)
   rw [factorialDigitMul]
   exact factorialDigit_eq_of_dvd_sub (dvd_mul_sub_mul (h a) (h b)) n.lt_add_one
 
+/-- The `n`th digit of a digit product depends only on the digits up to `n` of the two
+sequences. -/
+theorem factorialDigitMul_congr {a a' b b' : ℕ → R[X]} {n : ℕ} (ha : ∀ m ≤ n, a m = a' m)
+    (hb : ∀ m ≤ n, b m = b' m) : factorialDigitMul a b n = factorialDigitMul a' b' n := by
+  have hsum (c c' : ℕ → R[X]) (h : ∀ m ≤ n, c m = c' m) :
+      ∑ m ∈ range (n + 1), c m * factorialPoly R m =
+        ∑ m ∈ range (n + 1), c' m * factorialPoly R m :=
+    sum_congr rfl fun m hm ↦ by rw [h m (Nat.lt_succ_iff.1 (mem_range.1 hm))]
+  rw [factorialDigitMul, factorialDigitMul, hsum a a' ha, hsum b b' hb]
+
 /-- **Digit multiplication of polynomials.** The factorial digits of a product of polynomials are
 the digit product of the digits of the factors. -/
-theorem factorialDigit_mul (g h : R[X]) (n : ℕ) :
+theorem _root_.Polynomial.factorialDigit_mul (g h : R[X]) (n : ℕ) :
     (g * h).factorialDigit n = factorialDigitMul g.factorialDigit h.factorialDigit n := by
   rw [factorialDigitMul]
   exact factorialDigit_eq_of_dvd_sub (dvd_mul_sub_mul
@@ -730,6 +750,30 @@ theorem factorialDigitMul_smul_right (r : R) (a b : ℕ → R[X]) (n : ℕ) :
   simp only [factorialDigitMul, Pi.smul_apply, smul_mul_assoc, mul_smul_comm, ← smul_sum,
     factorialDigit_smul]
 
+/-- Digit multiplication commutes with negation of the first factor. -/
+@[simp]
+theorem factorialDigitMul_neg_left (a b : ℕ → R[X]) (n : ℕ) :
+    factorialDigitMul (-a) b n = -factorialDigitMul a b n := by
+  simpa using factorialDigitMul_smul_left (-1 : R) a b n
+
+/-- Digit multiplication commutes with negation of the second factor. -/
+@[simp]
+theorem factorialDigitMul_neg_right (a b : ℕ → R[X]) (n : ℕ) :
+    factorialDigitMul a (-b) n = -factorialDigitMul a b n := by
+  simpa using factorialDigitMul_smul_right (-1 : R) a b n
+
+/-- Digit multiplication is additive in the first factor, for differences. -/
+@[simp]
+theorem factorialDigitMul_sub_left (a a' b : ℕ → R[X]) (n : ℕ) :
+    factorialDigitMul (a - a') b n = factorialDigitMul a b n - factorialDigitMul a' b n := by
+  simp [sub_eq_add_neg]
+
+/-- Digit multiplication is additive in the second factor, for differences. -/
+@[simp]
+theorem factorialDigitMul_sub_right (a b b' : ℕ → R[X]) (n : ℕ) :
+    factorialDigitMul a (b - b') n = factorialDigitMul a b n - factorialDigitMul a b' n := by
+  simp [sub_eq_add_neg]
+
 /-- Digit multiplication by the zero sequence gives zero. -/
 @[simp]
 theorem factorialDigitMul_zero_left (b : ℕ → R[X]) (n : ℕ) : factorialDigitMul 0 b n = 0 := by
@@ -747,10 +791,6 @@ theorem factorialDigitMul_map (φ : R →+* R') (a b : ℕ → R[X]) (n : ℕ) :
       (factorialDigitMul a b n).map φ := by
   simp only [factorialDigitMul, ← factorialDigit_map, Polynomial.map_mul, Polynomial.map_sum,
     map_factorialPoly]
-
-end Polynomial
-
-namespace TauCeti
 
 /-! ### Reference values -/
 

@@ -12,7 +12,7 @@ import TauCeti.RingTheory.Polynomial.Cyclotomic.Completion.Factorial.Series
 # Normalized factorial digit multiplication: reference values
 
 The digits of a product are computed by multiplication followed by finite normalization,
-`Polynomial.factorialDigitMul`. Zero times a digit sequence is zero. Kontsevich's element
+`TauCeti.factorialDigitMul`. Zero times a digit sequence is zero. Kontsevich's element
 `F = ∑_{n ≥ 0} P_n` has all digits one, and modulo `P_4`
 `F² ≡ 1 + (3 - q) P_1 + (6 - 3q - q²) P_2 + (7 - 4q - 4q² + 2q³) P_3`.
 

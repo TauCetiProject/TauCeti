@@ -23,7 +23,7 @@ coefficient sequences are not unique: `(1 - q) P_0 - P_1 = 0`. Only for coeffici
 Multiplication is computed on digits. Modulo `P_{n + 1}` a product of factorial series is the
 product of the truncations `∑_{m ≤ n} a_m P_m` and `∑_{m ≤ n} b_m P_m`, so its `n`th digit is the
 `n`th digit of that product of polynomials, the normalized digit product
-`Polynomial.factorialDigitMul`. Normalization carries only to higher digits, and the coefficients
+`TauCeti.factorialDigitMul`. Normalization carries only to higher digits, and the coefficients
 need not satisfy the degree bound.
 
 The standard example is Kontsevich's element `F = ∑_{n ≥ 0} P_n`, all of whose normalized
