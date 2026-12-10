@@ -1111,6 +1111,18 @@ theorem leftUnitorInv_vcomp_associatorInv {a b c : D} (m : Loose a b) (n : Loose
     LooseBicat.whiskerRight_def, Globular.whiskerRight_def] at hb
   exact hb
 
+/-- The associator on a left-identity composite, followed by the left unitor,
+is the right whiskering of the left unitor. -/
+theorem associator_vcomp_leftUnitor {a b c : D} (m : Loose a b) (n : Loose b c) :
+    vcomp (associator (looseId a) m n) (leftUnitor (m ⊙ n))
+        (Category.id_comp _) (Category.id_comp _) =
+      hcomp (leftUnitor m) (cellId n) := by
+  have hb := (Bicategory.leftUnitor_whiskerRight
+    (a := (⟨a⟩ : LooseBicat D)) (b := ⟨b⟩) (c := ⟨c⟩) m n).symm
+  simp only [LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom, LooseBicat.associator_hom,
+    LooseBicat.whiskerRight_def, Globular.whiskerRight_def] at hb
+  exact hb
+
 /-- Absorbing `rightUnitorInv` and `associator` around a right-pasted cell with identity left
 frame turns it into left whiskering by `cellId p`. -/
 theorem rightUnitorInv_hcomp_vcomp_associator {a b c d : D} {g : c ⟶ d}
@@ -1142,17 +1154,11 @@ theorem associator_vcomp_hcomp_leftUnitor {a b c d : D} {f : a ⟶ b}
       (vcomp (hcomp α (cellId q)) (leftUnitor q)
         (Category.comp_id f) (Category.comp_id (𝟙 c)))
       (cellId r) := by
-  have hcoh := (Bicategory.leftUnitor_whiskerRight
-    (a := (⟨b⟩ : LooseBicat D)) (b := ⟨c⟩) (c := ⟨d⟩) q r).symm
-  dsimp only [CategoryStruct.id, CategoryStruct.comp, Bicategory.toCategoryStruct,
-    LooseBicat.categoryStruct] at hcoh
-  simp only [Globular.comp_def, LooseBicat.leftUnitor_hom, LooseBicat.associator_hom,
-    LooseBicat.whiskerRight_def, Globular.whiskerRight_def] at hcoh
   rw [← globular_vcomp_vcomp (associator p q r),
     ← PseudoDoubleCategory.hcomp_cellId q r,
     ← PseudoDoubleCategory.associator_naturality α (cellId q) (cellId r),
     vcomp_vcomp_globular (hcomp (hcomp α (cellId q)) (cellId r)),
-    hcoh,
+    associator_vcomp_leftUnitor q r,
     ← PseudoDoubleCategory.interchange (hf := Category.comp_id f) (hg := Category.comp_id _)
       (hh := Category.id_comp _),
     PseudoDoubleCategory.vcomp_id]
@@ -1166,13 +1172,13 @@ theorem leftUnitorInv_rightUnitorInv_vcomp_associator {a b : D} (m : Loose a b) 
       (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 b)) =
     vcomp (rightUnitorInv m) (leftUnitorInv (m ⊙ looseId b))
       (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 b)) := by
-  let a' : LooseBicat D := ⟨a⟩; let b' : LooseBicat D := ⟨b⟩; let m' : a' ⟶ b' := m
-  have hb : ((λ_ m').inv ≫ (ρ_ (𝟙 a' ≫ m')).inv) ≫ (α_ (𝟙 a') m' (𝟙 b')).hom =
-      (ρ_ m').inv ≫ (λ_ (m' ≫ 𝟙 b')).inv := by bicategory
-  dsimp only [CategoryStruct.id, CategoryStruct.comp, Bicategory.toCategoryStruct,
-    LooseBicat.categoryStruct, a', b', m'] at hb
-  simpa only [Globular.comp_def, LooseBicat.leftUnitor_inv, LooseBicat.rightUnitor_inv,
-    LooseBicat.associator_hom] using hb
+  have hb : ∀ {x y : LooseBicat D} (k : x ⟶ y),
+      ((λ_ k).inv ≫ (ρ_ (𝟙 x ≫ k)).inv) ≫ (α_ (𝟙 x) k (𝟙 y)).hom =
+        (ρ_ k).inv ≫ (λ_ (k ≫ 𝟙 y)).inv := fun _ => by bicategory
+  have h := hb (x := ⟨a⟩) (y := ⟨b⟩) m
+  simp only [LooseBicat.hom_comp_def, LooseBicat.leftUnitor_inv, LooseBicat.rightUnitor_inv,
+    LooseBicat.associator_hom] at h
+  exact h
 
 /-- The inverse associator followed by the right and left unitors reassociates into the left and
 right unitors. -/
@@ -1183,13 +1189,13 @@ theorem associatorInv_vcomp_rightUnitor_leftUnitor {c d : D} (n : Loose c d) :
         (Category.id_comp (𝟙 c)) (Category.id_comp (𝟙 d)) =
       vcomp (leftUnitor (n ⊙ looseId d)) (rightUnitor n)
         (Category.comp_id (𝟙 c)) (Category.id_comp (𝟙 d)) := by
-  let c' : LooseBicat D := ⟨c⟩; let d' : LooseBicat D := ⟨d⟩; let n' : c' ⟶ d' := n
-  have hb : (α_ (𝟙 c') n' (𝟙 d')).inv ≫ ((ρ_ (𝟙 c' ≫ n')).hom ≫ (λ_ n').hom) =
-      (λ_ (n' ≫ 𝟙 d')).hom ≫ (ρ_ n').hom := by bicategory
-  dsimp only [CategoryStruct.id, CategoryStruct.comp, Bicategory.toCategoryStruct,
-    LooseBicat.categoryStruct, c', d', n'] at hb
-  simpa only [Globular.comp_def, LooseBicat.leftUnitor_hom, LooseBicat.rightUnitor_hom,
-    LooseBicat.associator_inv] using hb
+  have hb : ∀ {x y : LooseBicat D} (k : x ⟶ y),
+      (α_ (𝟙 x) k (𝟙 y)).inv ≫ ((ρ_ (𝟙 x ≫ k)).hom ≫ (λ_ k).hom) =
+        (λ_ (k ≫ 𝟙 y)).hom ≫ (ρ_ k).hom := fun _ => by bicategory
+  have h := hb (x := ⟨c⟩) (y := ⟨d⟩) n
+  simp only [LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom, LooseBicat.rightUnitor_hom,
+    LooseBicat.associator_inv] at h
+  exact h
 
 /-- The left and right unitors on the loose identity arrow `looseId a` are equal. -/
 @[simp]

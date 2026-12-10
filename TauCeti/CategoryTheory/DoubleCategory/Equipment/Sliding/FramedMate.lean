@@ -124,22 +124,13 @@ theorem framedMateEquiv_unitCell {a c : D} {f : a ⟶ c} (F' : Conjoint f) :
     framedMateEquiv F' F' (Bicategory.Adjunction.id (⟨a⟩ : LooseBicat D))
         (Bicategory.Adjunction.id (⟨c⟩ : LooseBicat D)) (unitCell f) =
       Globular.comp (leftUnitor F'.loose) (rightUnitorInv F'.loose) := by
-  let a' : LooseBicat D := ⟨a⟩; let c' : LooseBicat D := ⟨c⟩
-  let f' : c' ⟶ a' := F'.loose
-  have h := Bicategory.mateEquiv_adjunction_id (B := LooseBicat D) (σ := 𝟙 f')
-  dsimp only [a', c', f'] at h
-  simp only [LooseBicat.hom_id_def, LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom,
-    LooseBicat.leftUnitor_inv, LooseBicat.rightUnitor_hom, LooseBicat.rightUnitor_inv,
-    PseudoDoubleCategory.id_vcomp] at h
-  -- `(𝟙 (⟨a⟩ : LooseBicat D))` and `(𝟙 (⟨c⟩ : LooseBicat D))` are definitionally
-  -- `looseId a` and `looseId c`.
-  have hs :
-      slideConjoints F' F' (𝟙 (⟨a⟩ : LooseBicat D)) (𝟙 (⟨c⟩ : LooseBicat D)) (unitCell f) =
-        vcomp (rightUnitor F'.loose) (leftUnitorInv F'.loose)
-          (Category.id_comp _) (Category.id_comp _) :=
-    (slideConjoints_unitCell F').trans (Globular.comp_def _ _)
-  rw [framedMateEquiv_apply, hs, Globular.comp_def]
-  exact h
+  have h := Bicategory.mateEquiv_adjunction_id (B := LooseBicat D) (a := ⟨c⟩) (b := ⟨a⟩)
+    (S := F'.loose) (T := F'.loose) (cellId F'.loose)
+  simp only [LooseBicat.hom_comp_def, LooseBicat.leftUnitor_hom, LooseBicat.leftUnitor_inv,
+    LooseBicat.rightUnitor_hom, LooseBicat.rightUnitor_inv, PseudoDoubleCategory.id_vcomp] at h
+  rw [framedMateEquiv_apply, Globular.comp_def, ← h]
+  congr 1
+  exact (slideConjoints_unitCell F').trans (Globular.comp_def _ _)
 
 /-- `framedMateEquiv` sends globular precomposition on the left to post-whiskering with the
 bicategorical conjugate. -/
@@ -205,23 +196,18 @@ theorem framedMateEquiv_uniqueUpToIso {a b c d : D} {f : a ⟶ c} {g : b ⟶ d}
       Globular.comp (hcomp (cellId n') (F₁'.uniqueUpToIso F₂').inv)
         (Globular.comp (framedMateEquiv F₁' G₁' adj_m adj_n α)
           (hcomp (G₁'.uniqueUpToIso G₂').hom (cellId m'))) := by
-  let a' : LooseBicat D := ⟨a⟩; let b' : LooseBicat D := ⟨b⟩
-  let c' : LooseBicat D := ⟨c⟩; let d' : LooseBicat D := ⟨d⟩
-  let n'' : c' ⟶ d' := n
-  let g₁' : d' ⟶ b' := G₁'.loose; let g₂' : d' ⟶ b' := G₂'.loose
-  let f₁' : c' ⟶ a' := F₁'.loose; let f₂' : c' ⟶ a' := F₂'.loose
   rw [framedMateEquiv_apply, slideConjoints_uniqueUpToIso F₁' F₂' G₁' G₂' m n α]
   have hw := adj_n.mateEquiv_whiskerRight_comp adj_m
-    ((F₁'.uniqueUpToIso F₂').inv : f₂' ⟶ f₁')
-    ((slideConjoints F₁' G₁' m n α) ≫
-      (n'' ◁ ((G₁'.uniqueUpToIso G₂').hom : g₁' ⟶ g₂')))
+    (g₁ := F₂'.loose) (g₂ := F₁'.loose) (h := G₂'.loose)
+    (F₁'.uniqueUpToIso F₂').inv
+    (Globular.comp (slideConjoints F₁' G₁' m n α)
+      (hcomp (cellId n) (G₁'.uniqueUpToIso G₂').hom))
   have hc := adj_n.mateEquiv_comp_whiskerLeft adj_m
-    (slideConjoints F₁' G₁' m n α) ((G₁'.uniqueUpToIso G₂').hom : g₁' ⟶ g₂')
-  dsimp only [a', b', c', d', n'', g₁', g₂', f₁', f₂'] at hw hc
+    (g := F₁'.loose) (h₁ := G₁'.loose) (h₂ := G₂'.loose)
+    (slideConjoints F₁' G₁' m n α) (G₁'.uniqueUpToIso G₂').hom
   simp only [LooseBicat.hom_comp_def, LooseBicat.whiskerLeft_def, LooseBicat.whiskerRight_def,
     Globular.whiskerLeft_def, Globular.whiskerRight_def, ← Globular.comp_def] at hw hc
-  rw [framedMateEquiv_apply]
-  exact hw.trans (congrArg (Globular.comp (hcomp (cellId n') (F₁'.uniqueUpToIso F₂').inv)) hc)
+  rw [framedMateEquiv_apply, hw, hc]
 
 end
 

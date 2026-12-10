@@ -69,10 +69,17 @@ private theorem whiskerLeft_whiskerRight_vcomp_restrictCell
             (Category.comp_id f) (Category.comp_id g))
           (leftUnitor n) (Category.comp_id f) (Category.comp_id g))
         θ (Category.comp_id f) (Category.comp_id g) := by
+  have hcell (p : Loose c d) :
+      (Restriction.ofCompanionConjoint F p G').cell =
+        vcomp
+          (vcomp (hcomp (cellId (F.loose ⊙ p)) G'.counit) (rightUnitor (F.loose ⊙ p))
+            (Category.comp_id (𝟙 a)) (Category.comp_id g))
+          (vcomp (hcomp F.counit (cellId p)) (leftUnitor p)
+            (Category.comp_id f) (Category.comp_id (𝟙 d)))
+          (Category.id_comp f) (Category.comp_id g) :=
+    Restriction.ofCompanionConjoint_cell F p G'
   rw [← Restriction.ofCompanionConjoint_cell_eq F n' G',
-    ← Restriction.ofCompanionConjoint_cell_eq F n G',
-    Restriction.ofCompanionConjoint_cell F n' G',
-    Restriction.ofCompanionConjoint_cell F n G',
+    ← Restriction.ofCompanionConjoint_cell_eq F n G', hcell n', hcell n,
     ← globular_vcomp_vcomp (hcomp (hcomp (cellId F.loose) θ) (cellId G'.loose)),
     G'.whiskerRight_vcomp_hcomp_counit_rightUnitor (hcomp (cellId F.loose) θ),
     vcomp_globular_vcomp (vcomp (hcomp (cellId (F.loose ⊙ n)) G'.counit)
@@ -97,10 +104,17 @@ private theorem extendCell_vcomp_whiskerLeft_whiskerRight
             (Category.id_comp (𝟙 a)) (Category.id_comp (𝟙 b)))
           (hcomp (hcomp F'.unit (cellId m)) G.unit) (Category.id_comp f) (Category.id_comp g))
         (Category.id_comp f) (Category.id_comp g) := by
+  have hcell (p : Loose a b) :
+      (Extension.ofConjointCompanion F' p G).cell =
+        vcomp
+          (vcomp (leftUnitorInv p) (hcomp F'.unit (cellId p))
+            (Category.id_comp f) (Category.id_comp (𝟙 b)))
+          (vcomp (rightUnitorInv (F'.loose ⊙ p)) (hcomp (cellId (F'.loose ⊙ p)) G.unit)
+            (Category.id_comp (𝟙 c)) (Category.id_comp g))
+          (Category.comp_id f) (Category.id_comp g) :=
+    Extension.ofConjointCompanion_cell F' p G
   rw [← Extension.ofConjointCompanion_cell_eq F' m' G,
-    ← Extension.ofConjointCompanion_cell_eq F' m G,
-    Extension.ofConjointCompanion_cell F' m' G,
-    Extension.ofConjointCompanion_cell F' m G,
+    ← Extension.ofConjointCompanion_cell_eq F' m G, hcell m', hcell m,
     vcomp_vcomp_globular (vcomp (leftUnitorInv m') (hcomp F'.unit (cellId m')) _ _),
     G.rightUnitorInv_hcomp_unit_vcomp_whiskerRight (hcomp (cellId F'.loose) η),
     ← vcomp_globular_vcomp (vcomp (leftUnitorInv m') (hcomp F'.unit (cellId m')) _ _),
