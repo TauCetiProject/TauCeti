@@ -149,7 +149,7 @@ theorem residueProj_eq_one_iff {w : HeightOneSpectrum (𝓞 E)}
 
 /-- An integral unitary matrix reduces to the identity at a place exactly when it reduces to the
 identity at the conjugate place. -/
-@[simp] theorem residueProj_conjPlace_eq_one_iff (w : HeightOneSpectrum (𝓞 E))
+@[simp↓] theorem residueProj_conjPlace_eq_one_iff (w : HeightOneSpectrum (𝓞 E))
     (g : integralAdelicUnitaryGroup E ι) :
     residueProj E ι w.conjPlace g = 1 ↔ residueProj E ι w g = 1 := by
   have transfer (v : HeightOneSpectrum (𝓞 E)) (h : residueProj E ι v g = 1) :
@@ -159,7 +159,10 @@ identity at the conjugate place. -/
     let σ := adicCompletionCongr v v.conjPlace (complexConj E).toRingEquiv (valuation_conjPlace v)
     have hEntry : (1 : Matrix ι ι (v.conjPlace.adicCompletion E)) i j =
         σ ((1 : Matrix ι ι (v.adicCompletion E)) j i) := by
-      by_cases hij : i = j <;> simp [σ, Matrix.one_apply, hij, eq_comm]
+      have hMatrix : ((1 : Matrix ι ι (v.adicCompletion E))ᵀ.map σ) = 1 := by
+        rw [Matrix.transpose_one, Matrix.map_one σ (map_zero σ) (map_one σ)]
+      simpa only [Matrix.map_apply, Matrix.transpose_apply] using
+        (congrArg (fun M : Matrix ι ι (v.conjPlace.adicCompletion E) ↦ M i j) hMatrix).symm
     rw [proj_conjPlace_apply, hEntry, ← map_sub, valued_adicCompletionCongr]
     simpa only [map_inv, Subgroup.coe_inv] using residueProj_eq_one_iff.mp hInv j i
   refine ⟨fun h ↦ ?_, transfer w⟩

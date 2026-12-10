@@ -8,7 +8,9 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.LevelPrime
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Scalar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
+public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Units
 import TauCeti.NumberTheory.NumberField.CMField.SplitIdele
 
 /-!
@@ -38,50 +40,65 @@ variable {P : Parameters} {C : ℝ≥0} {x : ℕ} (D : AdmissibleData P C x)
 
 local notation "E" => P.hostField (22 * D.e)
 
-/-- An integral norm-one idele supported on the chosen pair with full residue order. -/
-private theorem exists_scalingIdele (w : D.levelPrimePlaces) :
-    ∃ z : integralUnits (𝓞 E) E, (z : (𝔸ᶠ[E])ˣ) ∈ unitary ((𝔸ᶠ[E])ˣ) ∧
-      (∀ v, v ≠ w.val → v ≠ w.val.conjPlace → unitsProj E v z = 1) ∧
-      orderOf (w.val.integralUnitsReduction z) = D.N - 1 := by
-  have hsplit : w.val.conjPlace ≠ w.val := fun h ↦
-    D.conjPlace_notMem_levelPrimePlaces w (h.symm ▸ w.property)
-  simpa only [D.absNorm_eq_of_mem_levelPrimePlaces w.property] using
-    w.val.exists_unitary_integral_idele_residue_generator hsplit
+private theorem scalingPlace_conjPlace_ne (w : D.levelPrimePlaces) : w.val.conjPlace ≠ w.val :=
+  fun h ↦ D.conjPlace_notMem_levelPrimePlaces w (h.symm ▸ w.property)
 
 /-- A choice of integral norm-one idele supported on `w` and its conjugate whose residue
 generates the unit group at `w`. -/
 def scalingIdele (w : D.levelPrimePlaces) : integralUnits (𝓞 E) E :=
-  (D.exists_scalingIdele w).choose
+  (w.val.exists_unitary_integral_idele_residue_generator (D.scalingPlace_conjPlace_ne w)).choose
 
 /-- The scaling idele has norm one. -/
 theorem scalingIdele_mem_unitary (w : D.levelPrimePlaces) :
     (D.scalingIdele w : (𝔸ᶠ[E])ˣ) ∈ unitary ((𝔸ᶠ[E])ˣ) :=
-  (D.exists_scalingIdele w).choose_spec.1
+  (w.val.exists_unitary_integral_idele_residue_generator
+    (D.scalingPlace_conjPlace_ne w)).choose_spec.1
 
 /-- The scaling idele has component `1` away from the conjugate pair. -/
-theorem unitsProj_scalingIdele_of_ne (w : D.levelPrimePlaces) {v : HeightOneSpectrum (𝓞 E)}
+@[simp] theorem unitsProj_scalingIdele_of_ne (w : D.levelPrimePlaces) {v : HeightOneSpectrum (𝓞 E)}
     (hv : v ≠ w.val) (hvc : v ≠ w.val.conjPlace) : unitsProj E v (D.scalingIdele w) = 1 :=
-  (D.exists_scalingIdele w).choose_spec.2.1 v hv hvc
+  (w.val.exists_unitary_integral_idele_residue_generator
+    (D.scalingPlace_conjPlace_ne w)).choose_spec.2.1 v hv hvc
 
 /-- The residue of the scaling idele at its chosen place has order `N - 1`. -/
 theorem orderOf_integralUnitsReduction_scalingIdele (w : D.levelPrimePlaces) :
-    orderOf (w.val.integralUnitsReduction (D.scalingIdele w)) = D.N - 1 :=
-  (D.exists_scalingIdele w).choose_spec.2.2
+    orderOf (w.val.integralUnitsReduction (D.scalingIdele w)) = D.N - 1 := by
+  rw [← D.absNorm_eq_of_mem_levelPrimePlaces w.property]
+  exact (w.val.exists_unitary_integral_idele_residue_generator
+    (D.scalingPlace_conjPlace_ne w)).choose_spec.2.2
+
+/-- The level-prime scaling idele viewed as a norm-one element of the integral adeles. -/
+def scalingUnitaryAdele (w : D.levelPrimePlaces) : unitary (integralAdeles (𝓞 E) E) :=
+  (exists_unitary_integralAdeles_of_integralUnits _ (D.scalingIdele_mem_unitary w)).choose
+
+/-- The norm-one integral adele representing the scaling has the chosen idele as its image. -/
+@[simp] theorem unitsMap_scalingUnitaryAdele (w : D.levelPrimePlaces) :
+    Units.map ((integralAdeles (𝓞 E) E).val : _ →* 𝔸ᶠ[E])
+      (Unitary.toUnits (D.scalingUnitaryAdele w)) = (D.scalingIdele w : (𝔸ᶠ[E])ˣ) :=
+  (exists_unitary_integralAdeles_of_integralUnits _ (D.scalingIdele_mem_unitary w)).choose_spec
 
 /-- The integral unitary scalar matrix of the level-prime scaling idele. -/
 def scalingGenerator (w : D.levelPrimePlaces) : integralAdelicUnitaryGroup E ι :=
-  ofScalar (D.scalingIdele w) (D.scalingIdele_mem_unitary w)
+  integralScalar E ι (D.scalingUnitaryAdele w)
+
+/-- The scaling generator is the image of the scaling coefficient under the scalar homomorphism. -/
+theorem scalingGenerator_eq_integralScalar (w : D.levelPrimePlaces) :
+    D.scalingGenerator (ι := ι) w = integralScalar E ι (D.scalingUnitaryAdele w) := by
+  unfold scalingGenerator
+  rfl
 
 /-- The underlying matrix of the scaling generator is scalar with coefficient the scaling idele. -/
 @[simp] theorem coe_scalingGenerator (w : D.levelPrimePlaces) :
     ((D.scalingGenerator (ι := ι) w : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) =
-      GeneralLinearGroup.scalar ι (D.scalingIdele w).val :=
-  coe_ofScalar ..
+      GeneralLinearGroup.scalar ι (D.scalingIdele w).val := by
+  rw [D.scalingGenerator_eq_integralScalar, coe_integralScalar]
+  simp only [AlgHom.toRingHom_eq_coe, AlgHom.toRingHom_toMonoidHom, D.unitsMap_scalingUnitaryAdele]
 
 /-- The level-prime scaling acts by a central translation. -/
 theorem scalingGenerator_mem_center (w : D.levelPrimePlaces) :
-    (D.scalingGenerator (ι := ι) w : finiteAdelicUnitaryGroup E ι) ∈ Subgroup.center _ :=
-  ofScalar_mem_center ..
+    (D.scalingGenerator (ι := ι) w : finiteAdelicUnitaryGroup E ι) ∈ Subgroup.center _ := by
+  rw [D.scalingGenerator_eq_integralScalar, Subgroup.mem_center_iff]
+  exact fun g ↦ (commute_integralScalar (D.scalingUnitaryAdele w) g).symm.eq
 
 /-- The level-prime scaling does not change components away from the conjugate pair. -/
 theorem scalingGenerator_mem_supportedOn (w : D.levelPrimePlaces) :
@@ -89,14 +106,21 @@ theorem scalingGenerator_mem_supportedOn (w : D.levelPrimePlaces) :
       supportedOn E ι {w.val, w.val.conjPlace} := by
   refine mem_supportedOn_iff.2 fun v hv ↦ ?_
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff, not_or] at hv
-  rw [scalingGenerator, proj_ofScalar, D.unitsProj_scalingIdele_of_ne w hv.1 hv.2, map_one]
+  rw [D.scalingGenerator_eq_integralScalar, proj_integralScalar]
+  simp only [AlgHom.toRingHom_eq_coe, AlgHom.toRingHom_toMonoidHom, D.unitsMap_scalingUnitaryAdele,
+    D.unitsProj_scalingIdele_of_ne w hv.1 hv.2, map_one]
 
 /-- The residue matrix of the scaling is the scalar matrix of the reduced idele. -/
 @[simp] theorem residueProj_scalingGenerator (w : D.levelPrimePlaces)
     (v : HeightOneSpectrum (𝓞 E)) :
     residueProj E ι v (D.scalingGenerator w) =
-      GeneralLinearGroup.scalar ι (v.integralUnitsReduction (D.scalingIdele w)) :=
-  residueProj_ofScalar ..
+      GeneralLinearGroup.scalar ι (v.integralUnitsReduction (D.scalingIdele w)) := by
+  rw [D.scalingGenerator_eq_integralScalar, residueProj_integralScalar]
+  apply congrArg (GeneralLinearGroup.scalar ι)
+  apply Units.ext
+  simpa only [Units.coe_map, MonoidHom.coe_ofClass, RingHom.comp_apply] using
+    v.residue_integralProj_units (Unitary.toUnits (D.scalingUnitaryAdele w)) (D.scalingIdele w)
+      (D.unitsMap_scalingUnitaryAdele w)
 
 /-- The residue at the selected place of the scaling matrix has order `N - 1` in positive rank. -/
 theorem orderOf_residueProj_scalingGenerator [Nonempty ι] (w : D.levelPrimePlaces) :

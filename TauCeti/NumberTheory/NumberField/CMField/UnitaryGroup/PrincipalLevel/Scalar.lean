@@ -31,6 +31,7 @@ open scoped NumberField.AdeleRing
 namespace TauCeti
 
 open FiniteAdeleRing
+open integralAdelicUnitaryGroup (integralScalar coe_integralScalar)
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -39,9 +40,9 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 is congruent to one modulo the completed ideal. -/
 theorem finiteAdelicUnitaryGroup.integralScalar_mem_principalUnitaryLevel_iff [Nonempty ι]
     (z : unitary (integralAdeles (𝓞 E) E)) (N : Ideal (𝓞 E)) :
-    integralScalar E ι z ∈ principalUnitaryLevel E ι N ↔
+    (integralScalar E ι z : finiteAdelicUnitaryGroup E ι) ∈ principalUnitaryLevel E ι N ↔
       (z : integralAdeles (𝓞 E) E) - 1 ∈ completedIdeal E N := by
-  have hscalar : (integralScalar E ι z : GL ι 𝔸ᶠ[E]) =
+  have hscalar : ((integralScalar E ι z : finiteAdelicUnitaryGroup E ι) : GL ι 𝔸ᶠ[E]) =
       integralGL E ι (GeneralLinearGroup.scalar ι (Unitary.toUnits z)) := by
     rw [coe_integralScalar, integralGL_def, GeneralLinearGroup.map_scalar]
   simpa only [Unitary.val_toUnits_apply] using
@@ -51,7 +52,8 @@ theorem finiteAdelicUnitaryGroup.integralScalar_mem_principalUnitaryLevel_iff [N
 scalar reduces to one at each prime of the level. -/
 theorem finiteAdelicUnitaryGroup.integralScalar_mem_principalUnitaryLevel_prod_iff [Nonempty ι]
     (z : unitary (integralAdeles (𝓞 E) E)) (S : Finset (HeightOneSpectrum (𝓞 E))) :
-    integralScalar E ι z ∈ principalUnitaryLevel E ι (∏ v ∈ S, v.asIdeal) ↔
+    (integralScalar E ι z : finiteAdelicUnitaryGroup E ι) ∈
+      principalUnitaryLevel E ι (∏ v ∈ S, v.asIdeal) ↔
       ∀ v ∈ S, IsLocalRing.residue _ (integralProj E v (z : integralAdeles (𝓞 E) E)) = 1 := by
   rw [integralScalar_mem_principalUnitaryLevel_iff, mem_completedIdeal_prod_asIdeal_iff]
   simp only [map_sub, map_one, sub_eq_zero]
@@ -62,12 +64,16 @@ one at `w`. -/
 theorem finiteAdelicUnitaryGroup.integralScalar_pow_mem_principalUnitaryLevel_cons_iff [Nonempty ι]
     (z : unitary (integralAdeles (𝓞 E) E)) (S : Finset (HeightOneSpectrum (𝓞 E)))
     (w : HeightOneSpectrum (𝓞 E)) (hS : w ∉ S)
-    (hz : integralScalar E ι z ∈ principalUnitaryLevel E ι (∏ v ∈ S, v.asIdeal)) (i : ℕ) :
-    (integralScalar E ι z) ^ i ∈ principalUnitaryLevel E ι (∏ v ∈ S.cons w hS, v.asIdeal) ↔
+    (hz : (integralScalar E ι z : finiteAdelicUnitaryGroup E ι) ∈
+      principalUnitaryLevel E ι (∏ v ∈ S, v.asIdeal)) (i : ℕ) :
+    (integralScalar E ι z : finiteAdelicUnitaryGroup E ι) ^ i ∈
+      principalUnitaryLevel E ι (∏ v ∈ S.cons w hS, v.asIdeal) ↔
       IsLocalRing.residue _ (integralProj E w (↑(z ^ i) : integralAdeles (𝓞 E) E)) = 1 := by
   have haux := pow_mem hz i
-  rw [← map_pow, integralScalar_mem_principalUnitaryLevel_prod_iff] at haux
-  rw [← map_pow, integralScalar_mem_principalUnitaryLevel_prod_iff, Finset.forall_mem_cons]
+  rw [← (integralAdelicUnitaryGroup E ι).coe_pow, ← map_pow,
+    integralScalar_mem_principalUnitaryLevel_prod_iff] at haux
+  rw [← (integralAdelicUnitaryGroup E ι).coe_pow, ← map_pow,
+    integralScalar_mem_principalUnitaryLevel_prod_iff, Finset.forall_mem_cons]
   exact and_iff_left haux
 
 end TauCeti
@@ -75,6 +81,7 @@ end TauCeti
 namespace IsDedekindDomain.HeightOneSpectrum
 
 open FiniteAdeleRing TauCeti
+open TauCeti.integralAdelicUnitaryGroup (integralScalar coe_integralScalar commute_integralScalar)
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
   {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -87,13 +94,13 @@ theorem exists_integralScalar_pow_mem_principalUnitaryLevel_iff_dvd [Nonempty ι
     (w : HeightOneSpectrum (𝓞 E)) (hw : w.conjPlace ≠ w)
     (S : Finset (HeightOneSpectrum (𝓞 E))) (hS : w ∉ S) (hSc : w.conjPlace ∉ S) :
     ∃ z : unitary (integralAdeles (𝓞 E) E),
-      finiteAdelicUnitaryGroup.integralScalar E ι z ∈
+      (integralScalar E ι z : finiteAdelicUnitaryGroup E ι) ∈
         principalUnitaryLevel E ι (∏ v ∈ S, v.asIdeal) ∧
       (∀ v, v ≠ w → v ≠ w.conjPlace → ((z : integralAdeles (𝓞 E) E) : 𝔸ᶠ[E]) v = 1) ∧
       ∀ i : ℕ,
         (IsLocalRing.residue _ (integralProj E w (↑(z ^ i) : integralAdeles (𝓞 E) E)) = 1 ↔
           Ideal.absNorm w.asIdeal - 1 ∣ i) ∧
-        ((finiteAdelicUnitaryGroup.integralScalar E ι z) ^ i ∈
+        ((integralScalar E ι z : finiteAdelicUnitaryGroup E ι) ^ i ∈
           principalUnitaryLevel E ι (∏ v ∈ S.cons w hS, v.asIdeal) ↔
           Ideal.absNorm w.asIdeal - 1 ∣ i) := by
   classical
@@ -104,7 +111,7 @@ theorem exists_integralScalar_pow_mem_principalUnitaryLevel_iff_dvd [Nonempty ι
         (v.integralUnitsReduction x : IsLocalRing.ResidueField (v.adicCompletionIntegers E)) := by
     simpa only [Unitary.val_toUnits_apply] using
       v.residue_integralProj_units (Unitary.toUnits z) x hz
-  have haux : finiteAdelicUnitaryGroup.integralScalar E ι z ∈
+  have haux : (integralScalar E ι z : finiteAdelicUnitaryGroup E ι) ∈
       principalUnitaryLevel E ι (∏ v ∈ S, v.asIdeal) := by
     apply (finiteAdelicUnitaryGroup.integralScalar_mem_principalUnitaryLevel_prod_iff z S).2
     intro v hv
@@ -144,11 +151,9 @@ theorem exists_scalar_pow_mem_principalUnitaryLevel_iff [Nonempty ι]
     simp [show w ∉ S from hw ▸ hS]
   obtain ⟨x, hx, hs, ho⟩ := w.exists_unitary_integral_idele_residue_generator hw
   obtain ⟨z, hz⟩ := exists_unitary_integralAdeles_of_integralUnits x hx
-  let g := finiteAdelicUnitaryGroup.integralScalar E ι z
-  refine ⟨g, ⟨_, (finiteAdelicUnitaryGroup.coe_integralScalar z).symm⟩, ?_,
-    finiteAdelicUnitaryGroup.integralScalar_mem_integralAdelicUnitaryGroup z, fun S hS n ↦ ?_⟩
-  · exact Subgroup.mem_center_iff.mpr fun h ↦
-      (finiteAdelicUnitaryGroup.commute_integralScalar z h).eq.symm
+  refine ⟨integralScalar E ι z, ⟨_, (coe_integralScalar z).symm⟩, ?_,
+    (integralScalar E ι z).property, fun S hS n ↦ ?_⟩
+  · exact Subgroup.mem_center_iff.mpr fun h ↦ (commute_integralScalar z h).eq.symm
   have hr (v : HeightOneSpectrum (𝓞 E)) :
       (↑(z ^ n) : integralAdeles (𝓞 E) E) - 1 ∈ completedIdeal E v.asIdeal ↔
         v.integralUnitsReduction x ^ n = 1 := by
@@ -158,7 +163,7 @@ theorem exists_scalar_pow_mem_principalUnitaryLevel_iff [Nonempty ι]
     rw [← Unitary.val_toUnits_apply (z ^ n),
       v.sub_one_mem_completedIdeal_iff_integralUnitsReduction_eq_one
         (Unitary.toUnits (z ^ n)) (x ^ n) hzn, map_pow]
-  rw [show g = finiteAdelicUnitaryGroup.integralScalar E ι z from rfl, ← map_pow,
+  rw [← (integralAdelicUnitaryGroup E ι).coe_pow, ← map_pow,
     finiteAdelicUnitaryGroup.integralScalar_mem_principalUnitaryLevel_iff,
     completedIdeal_prod_eq_iInf E (fun v _ v' _ hne ↦ v.isCoprime_of_ne v' hne)]
   simp only [Submodule.mem_iInf, hr]
