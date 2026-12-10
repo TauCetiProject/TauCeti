@@ -32,9 +32,9 @@ The file follows its `PSL(2, ℝ)` counterpart for Fuchsian groups,
 
 ## Main statements
 
-* `TauCeti.UpperHalfSpace.isFundamentalDomain_dirichletDomain`: the Dirichlet domain of a
+* `Subgroup.isFundamentalDomain_dirichletDomain_kleinian`: the Dirichlet domain of a
   discrete subgroup at a point with trivial stabilizer is a fundamental domain.
-* `TauCeti.UpperHalfSpace.exists_isFundamentalDomain_dirichletDomain`: every discrete subgroup of
+* `Subgroup.exists_isFundamentalDomain_dirichletDomain_kleinian`: every discrete subgroup of
   `PSL(2, ℂ)` has a Dirichlet domain that is a fundamental domain.
 
 ## References
@@ -56,17 +56,18 @@ variable (Γ : Subgroup PSL(2, ℂ)) [DiscreteTopology Γ]
 /-- **Dirichlet domains of Kleinian groups are fundamental domains.** For a discrete subgroup
 `Γ ≤ PSL(2, ℂ)`, the Dirichlet domain centred at a point of `ℍ³` with trivial stabilizer is a
 measurable fundamental domain for the action of `Γ` on `ℍ³`. -/
-theorem isFundamentalDomain_dirichletDomain {p₀ : UpperHalfSpace ℂ}
+theorem _root_.Subgroup.isFundamentalDomain_dirichletDomain_kleinian {p₀ : UpperHalfSpace ℂ}
     (hp₀ : p₀ ∈ (freeLocus Γ (UpperHalfSpace ℂ) : Set (UpperHalfSpace ℂ))) :
     IsFundamentalDomain Γ (dirichletDomain Γ p₀) volume :=
   TauCeti.isFundamentalDomain_dirichletDomain volume ((mem_freeLocus Γ _).mp hp₀)
     fun _ _ ↦ volume_setOfPred_dist_eq_dist
 
-/-- Every discrete subgroup of `PSL(2, ℂ)` has a Dirichlet domain in `ℍ³` that is a fundamental
-domain: its centre is a point with trivial stabilizer. -/
-theorem exists_isFundamentalDomain_dirichletDomain :
+/-- Every discrete subgroup of `PSL(2, ℂ)` has a Dirichlet domain in `ℍ³` that is a measurable
+fundamental domain for the action of `Γ` on `ℍ³`: there is a centre `p₀` such that
+`dirichletDomain Γ p₀` is a fundamental domain. -/
+theorem _root_.Subgroup.exists_isFundamentalDomain_dirichletDomain_kleinian :
     ∃ p₀ : UpperHalfSpace ℂ, IsFundamentalDomain Γ (dirichletDomain Γ p₀) volume :=
   let ⟨p₀, hp₀⟩ := freeLocus_nonempty Γ
-  ⟨p₀, isFundamentalDomain_dirichletDomain Γ hp₀⟩
+  ⟨p₀, Γ.isFundamentalDomain_dirichletDomain_kleinian hp₀⟩
 
 end TauCeti.UpperHalfSpace

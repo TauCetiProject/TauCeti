@@ -61,8 +61,8 @@ theorem addHaar_setOfPred_mul_dist_sq_eq_mul_dist_sq [Nontrivial V] (μ : Measur
   · -- Distinct weights: the set lies in a sphere about `m`.
     set m : V := (b - a)⁻¹ • (b • u - a • v)
     have hm : b • (m - u) - a • (m - v) = 0 := by
-      rw [smul_sub, smul_sub, sub_sub_sub_comm, ← sub_smul,
-        smul_inv_smul₀ (sub_ne_zero.2 hne.symm), sub_self]
+      calc b • (m - u) - a • (m - v) = (b - a) • m - (b • u - a • v) := by module
+        _ = 0 := by rw [smul_inv_smul₀ (sub_ne_zero.2 hne.symm), sub_self]
     refine measure_mono_null (fun y hy ↦ ?_)
       (addHaar_sphere μ m √((a * ‖m - v‖ ^ 2 - b * ‖m - u‖ ^ 2) / (b - a)))
     have hy : b * ‖y - u‖ ^ 2 = a * ‖y - v‖ ^ 2 := by
