@@ -18,8 +18,6 @@ subfunctor on whose free abelian functor `∑ᵢ cᵢ ℤ[fᵢ] : ℤ[W] ⟶ ℤ
 
 ## Main definitions and results
 
-* `CategoryTheory.Subfunctor.whiskerRight_ι_free_comp_app_freeMk`: the inclusion
-  `ℤ[U] ⟶ ℤ[Y]` of a subfunctor sends the generator of a point to the generator of the same point.
 * `CategoryTheory.Subfunctor.relationLocus`: the subfunctor of `W` where `∑ᵢ cᵢ [fᵢ(x)] = 0`,
   with `CategoryTheory.Subfunctor.relationLocus_obj_def` and
   `CategoryTheory.Subfunctor.mem_relationLocus_iff`.
@@ -42,18 +40,6 @@ universe w v u u'
 namespace CategoryTheory.Subfunctor
 
 variable {C : Type u} [Category.{v} C]
-
-/-- Precomposing `φ : ℤ[Y] ⟶ N` with the inclusion `ℤ[U] ⟶ ℤ[Y]` evaluates `φ` on the generator
-of the underlying point of `Y`. Not a `simp` lemma: `simp` first splits the composite by
-`NatTrans.comp_app`. -/
-lemma whiskerRight_ι_free_comp_app_freeMk {Y : C ⥤ Type w} (U : Subfunctor Y)
-    {N : C ⥤ AddCommGrpCat.{w}} (φ : Y ⋙ AddCommGrpCat.free ⟶ N) {d : C} (x : U.obj d) :
-    (Functor.whiskerRight U.ι AddCommGrpCat.free ≫ φ).app d (AddCommGrpCat.freeMk x) =
-      φ.app d (AddCommGrpCat.freeMk x.val) := by
-  simp only [NatTrans.comp_app, Functor.whiskerRight_app, ConcreteCategory.comp_apply]
-  rw [AddCommGrpCat.free_map_apply]
-  -- `U.ι.app d x` is `x.val` once the morphism of types is unfolded
-  simp only [Subfunctor.ι_app, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk]
 
 variable {W Y : C ⥤ Type w} {ι : Type u'}
 
