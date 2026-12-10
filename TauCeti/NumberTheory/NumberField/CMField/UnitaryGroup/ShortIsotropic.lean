@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ArchimedeanCoordinates
 import TauCeti.Algebra.Order.BigOperators.Fin
 import TauCeti.LinearAlgebra.SesquilinearForm.Rank
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PointLattice
@@ -96,7 +96,9 @@ private theorem exists_short_isotropic_prefix {n : ℕ} (b : Module.Basis (Fin (
     dsimp only [e]
     rw [Fin.coe_castLEEmb, Fin.range_castLE]
     ext k
-    exact Nat.lt_succ_iff
+    simp only [Set.mem_ofPred_eq, Set.mem_Iic, Fin.le_def, Fin.val_castSucc, Nat.lt_succ_iff]
+  have he_le (j : Fin (n + 1)) (k : Fin (j.val + 1)) : e j k ≤ j.castSucc :=
+    Set.mem_Iic.mp (he j ▸ Set.mem_range_self k)
   simp_rw [← he, ← Set.range_comp]
   have hcard : Fintype.card (Fin (i.val + 1)) + Fintype.card (Fin (i.rev.val + 1)) =
       Fintype.card ι := by
@@ -107,7 +109,7 @@ private theorem exists_short_isotropic_prefix {n : ℕ} (b : Module.Basis (Fin (
   refine (V.span_range_eq_orthogonalBilin_of_short
     (b.linearIndependent.comp _ (e i).injective) (b.linearIndependent.comp _ (e i.rev).injective)
     hcard (fun j ↦ hb _) (fun j ↦ hb _) fun j k ↦ ?_).symm
-  exact (mul_le_mul (hs (Nat.le_of_lt_succ j.isLt)) (hs (Nat.le_of_lt_succ k.isLt))
+  exact (mul_le_mul (hs (he_le i j)) (hs (he_le i.rev k))
     (V.vectorLength_nonneg _) (V.vectorLength_nonneg _)).trans_lt (hshort.trans_le hδ₁)
 
 /-- If a rational lattice basis `b` of size `n + 2` is ordered by length `ℓ`, and
