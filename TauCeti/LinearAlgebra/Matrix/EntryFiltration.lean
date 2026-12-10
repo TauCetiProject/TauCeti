@@ -28,7 +28,8 @@ matrices and in their cofactor matrices without enumerating the monomials of the
 
 ## Provenance
 
-Adapted from the weight telescoping in `New.FrobeniusCycle.abs_defect_sub_copyWeight_le` of
+Adapted from `New.reverse_prod_map_range_mem` (ordered products), `New.adjugate_transpose_mem`
+(cofactors) and the weight telescoping in `New.FrobeniusCycle.abs_defect_sub_copyWeight_le` of
 [grh-lean](https://github.com/lsernau/grh-lean/blob/72fead1/grh/src/New/UpperBound/ElementaryDivisors/FrobeniusFactors.lean)
 (Apache 2.0).
 -/
@@ -39,7 +40,11 @@ open SetLike
 
 namespace Matrix
 
-variable {D m n p : Type*} [AddCommGroup D]
+variable {D m n p : Type*}
+
+section AddGroup
+
+variable [AddGroup D]
 
 /-- The entry filtration with row levels `u` and column levels `v`: the entry at `(i, j)`
 must lie in level `t + u i - v j` of the scalar filtration. -/
@@ -56,7 +61,7 @@ def entryFiltration {R : Type*} [AddGroup R] (F : D → AddSubgroup R)
 
 /-- Raising the base level shrinks the entry filtration when the scalar filtration is
 antitone. -/
-theorem antitone_entryFiltration [PartialOrder D] [IsOrderedAddMonoid D] {R : Type*} [AddGroup R]
+theorem antitone_entryFiltration [Preorder D] [AddRightMono D] {R : Type*} [AddGroup R]
     {F : D → AddSubgroup R} (hF : Antitone F) (u : m → D) (v : n → D) :
     Antitone (entryFiltration F u v) := fun s t hst A hA ↦ by
   rw [mem_entryFiltration_iff] at hA ⊢
@@ -73,6 +78,10 @@ theorem one_mem_entryFiltration {R : Type*} [AddGroup R] [One R] {F : D → AddS
     simpa using one_mem_graded F
   · simp [one_apply_ne h]
 
+end AddGroup
+
+variable [AddCommGroup D]
+
 /-- When the middle shifts agree, the levels of two matrices add under multiplication. -/
 theorem mul_mem_entryFiltration {R : Type*} [AddCommGroup R] [Mul R] {F : D → AddSubgroup R}
     [GradedMul F] [Fintype n] {u : m → D} {v : n → D} {w : p → D} {s t : D}
@@ -88,8 +97,8 @@ theorem mul_mem_entryFiltration {R : Type*} [AddCommGroup R] [Mul R] {F : D → 
 
 /-- In a product in list order, all the intermediate shifts cancel, leaving the shifts of
 the two endpoints and the sum of the factor levels. The empty chain gives the identity. -/
-theorem list_prod_ofFn_mem_entryFiltration {R : Type*} [Ring R] {F : D → AddSubgroup R}
-    [GradedMonoid F] [Fintype n] [DecidableEq n] {k : ℕ}
+theorem list_prod_ofFn_mem_entryFiltration {R : Type*} [AddCommGroup R] [Mul R] [One R]
+    {F : D → AddSubgroup R} [GradedOne F] [GradedMul F] [Fintype n] [DecidableEq n] {k : ℕ}
     (u : Fin (k + 1) → n → D) (t : Fin k → D) (A : Fin k → Matrix n n R)
     (hA : ∀ j, A j ∈ entryFiltration F (u j.castSucc) (u j.succ) (t j)) :
     (List.ofFn A).prod ∈ entryFiltration F (u 0) (u (Fin.last k)) (∑ j, t j) := by
@@ -106,21 +115,19 @@ section CommRing
 variable {R : Type*} [CommRing R] {F : D → AddSubgroup R} [GradedMonoid F]
 variable [Fintype n] [DecidableEq n] {u v : n → D} {t : D} {A : Matrix n n R}
 
-/-- The determinant has the sum of all the row shifts minus the sum of all the column
-shifts, in addition to the base level counted once for each row. -/
+/-- The determinant lies in level `card n • t + ∑ i, u i - ∑ j, v j`. -/
 theorem det_mem_of_mem_entryFiltration (hA : A ∈ entryFiltration F u v t) :
     A.det ∈ F (Fintype.card n • t + (∑ i, u i) - ∑ j, v j) := by
   rw [mem_entryFiltration_iff] at hA
   rw [det_apply]
-  refine sum_mem fun σ _ ↦ ?_
-  have h := prod_mem_graded F (fun j ↦ t + u (σ j) - v j) (fun j ↦ A (σ j) j)
-    (F := Finset.univ) fun j _ ↦ hA (σ j) j
-  rw [Finset.sum_sub_distrib, Finset.sum_add_distrib, Equiv.sum_comp σ, Finset.sum_const,
-    Finset.card_univ] at h
-  exact zsmul_mem h (Equiv.Perm.sign σ : ℤ)
+  refine sum_mem fun σ _ ↦ zsmul_mem ?_ _
+  -- `(F := Finset.univ)` names the index finset of `prod_mem_graded`, not the filtration.
+  simpa [Finset.sum_sub_distrib, Finset.sum_add_distrib, Equiv.sum_comp σ u] using
+    prod_mem_graded F (fun j ↦ t + u (σ j) - v j) (fun j ↦ A (σ j) j)
+      (F := Finset.univ) fun j _ ↦ hA (σ j) j
 
-/-- A cofactor has the determinant level with the deleted entry's level removed. Writing
-its degree this way works also for an index set of cardinality one. -/
+/-- Entry `(i, j)` of the transposed adjugate, the `(i, j)` cofactor, lies at the determinant
+level minus the level `t + u i - v j` of the deleted entry. -/
 theorem transpose_adjugate_mem_entryFiltration (hA : A ∈ entryFiltration F u v t) :
     A.adjugateᵀ ∈ entryFiltration F (-u) (-v)
       ((Fintype.card n - 1) • t + (∑ i, u i) - ∑ j, v j) := by
@@ -136,7 +143,7 @@ theorem transpose_adjugate_mem_entryFiltration (hA : A ∈ entryFiltration F u v
     · subst b
       by_cases hc : c = j
       · subst c
-        simpa [u', add_sub_cancel, add_comm t] using one_mem_graded F
+        simpa [u'] using one_mem_graded F
       · simp [hc, Pi.single_eq_of_ne]
     · simpa [u', hb] using hA b c
   have hsum : (∑ b, u' b) = (∑ b, u b) - u i + (v j - t) := by
