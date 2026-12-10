@@ -13,7 +13,7 @@ import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.ExtendSimpleFunc
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.PiLp
 import TauCeti.Data.ENNReal.InterpolatedExponent
-import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Function.Lp.PiLp
 
 /-!
 # Complex interpolation of Bochner spaces
@@ -33,9 +33,10 @@ single fibre `X₀ = X₁ = E` the corresponding inclusion is
 For the reverse inclusion, this file reduces simple functions to finite sequences. For pairwise
 disjoint measurable sets `A i` of finite measure, the map
 
-`f ↦ (μ(A i) ^ (1 / p) ⨍_{A i} f)ᵢ`
+`f ↦ (μ(A i) ^ (1 / p) ⨍_{A i} f)ᵢ`,
 
-is a contraction `[L^{p₀}(μ; X₀), L^{p₁}(μ; X₁)]_θ → [ℓ^{p₀}(X₀), ℓ^{p₁}(X₁)]_θ` for every
+with the convention that the coordinate on a cell of measure zero is `0`, is a contraction
+`[L^{p₀}(μ; X₀), L^{p₁}(μ; X₁)]_θ → [ℓ^{p₀}(X₀), ℓ^{p₁}(X₁)]_θ` for every
 `1 ≤ p₀, p₁ ≤ ∞`. When `p < ∞`, it sends a simple function `∑ i, 𝟙_{A i} x i` to
 `(μ(A i) ^ (1 / p) x i)ᵢ`. For every `p`, each value `x i` on a cell of positive measure lies in
 `[X₀, X₁]_θ`, with
@@ -51,8 +52,9 @@ a simple function.
   one (`norm_lpToBochnerComplexMethod_le`). It lies over the embedding of `Lᵖ(μ; X₀ + X₁)` into
   `L¹ + L^∞` (`sumSpaceEmbed_toSum_lpToBochnerComplexMethod`), and is injective.
 * `TauCeti.CompatibleCouple.bochnerToPiLpComplexMethod`: the map to the weighted cell averages
-  `[L^{p₀}(μ; X₀), L^{p₁}(μ; X₁)]_θ → [ℓ^{p₀}(X₀), ℓ^{p₁}(X₁)]_θ`
-  (`toSum_bochnerToPiLpComplexMethod`), a contraction for pairwise disjoint cells
+  `[L^{p₀}(μ; X₀), L^{p₁}(μ; X₁)]_θ → [ℓ^{p₀}(X₀), ℓ^{p₁}(X₁)]_θ`, zero on null cells
+  (`toSum_bochnerToPiLpComplexMethod`, and at the endpoints `toFst_bochnerToPiLpComplexMethod` and
+  `toSnd_bochnerToPiLpComplexMethod`), a contraction for pairwise disjoint cells
   (`norm_bochnerToPiLpComplexMethod_le`). On simple functions it gives the weighted values when
   `p < ∞` (`toSum_bochnerToPiLpComplexMethod_of_eq_sum_indicatorConstLp`).
 * `TauCeti.CompatibleCouple.exists_toSum_eq_and_rpow_mul_norm_le`: the values on cells of positive
@@ -78,14 +80,15 @@ contraction of the complex interpolation spaces, and `T θ u = f`. Simple functi
 
 The map to the cell values uses the inverse weights. The analytic family
 
-`S z (g) = (mᵢ ^ ((1 - z) / p₀ + z / p₁ - 1) ∫_{Aᵢ} g)ᵢ`,
+`S z (g) = (mᵢ ^ ((1 - z) / p₀ + z / p₁ - 1) ∫_{Aᵢ} g)ᵢ`, where `mᵢ = μ(Aᵢ)`,
 
 built from the cell integrals `TauCeti.CompatibleCouple.bochnerSetIntegral` on the sum of the
 Bochner couple, maps `L^{p_k}(μ; X_k)` contractively into `ℓ^{p_k}(X_k)` on the line `re z = k`.
-There the weight has modulus `mᵢ ^ (1 / p_k - 1)`, and Hölder's inequality on each cell gives
-`mᵢ ^ (1 / p_k - 1) ‖∫_{Aᵢ} g‖ ≤ ‖g‖_{L^{p_k}(Aᵢ)}`. Since the cells are disjoint, these bounds
-add up in `ℓ^{p_k}` (`TauCeti.norm_toLp_smul_setIntegral_le`). Stein's interpolation theorem then
-shows that `S θ` is a contraction.
+On a cell with `mᵢ > 0` the weight there has modulus `mᵢ ^ (1 / p_k - 1)`, and Hölder's
+inequality on the cell gives `mᵢ ^ (1 / p_k - 1) ‖∫_{Aᵢ} g‖ ≤ ‖g‖_{L^{p_k}(Aᵢ)}`. On a cell with
+`mᵢ = 0` the set integral vanishes, so whatever the weight, the coordinate is zero. Since the
+cells are disjoint, these bounds add up in `ℓ^{p_k}` (`TauCeti.norm_toLp_smul_setIntegral_le`).
+Stein's interpolation theorem then shows that `S θ` is a contraction.
 
 ## References
 
@@ -139,16 +142,27 @@ private theorem rpow_mul_exp_neg_mul_log_le {m : ℝ} (hm : 0 ≤ m) (a : ℝ) :
   · simpa using Real.zero_rpow_le_one a
   · rw [Real.rpow_def_of_pos hm, ← Real.exp_add, mul_comm, add_neg_cancel, Real.exp_zero]
 
+/-- At the real point `θ` the weight with `m > 0` is the real power `m ^ (-((1 - θ) a₀ + θ a₁))`. -/
+private theorem weight_ofReal {a₀ a₁ m : ℝ} (hm : 0 < m) (θ : ℝ) :
+    weight a₀ a₁ m θ = ((m ^ (-((1 - θ) * a₀ + θ * a₁)) : ℝ) : ℂ) := by
+  rw [weight, Real.rpow_def_of_pos hm, ofReal_exp]
+  push_cast
+  ring_nf
+
 /-- At the real point `θ` the weight with `m > 0` cancels `m ^ ((1 - θ) a₀ + θ a₁)`. -/
 private theorem weight_ofReal_mul_rpow {a₀ a₁ m : ℝ} (hm : 0 < m) (θ : ℝ) :
     weight a₀ a₁ m θ * ((m ^ ((1 - θ) * a₀ + θ * a₁) : ℝ) : ℂ) = 1 := by
-  have h : weight a₀ a₁ m θ =
-      ((Real.exp (-(((1 - θ) * a₀ + θ * a₁) * Real.log m)) : ℝ) : ℂ) := by
-    rw [weight, ofReal_exp]
-    push_cast
-    ring_nf
-  rw [h, ← ofReal_mul, Real.rpow_def_of_pos hm, ← Real.exp_add]
-  simp [mul_comm]
+  rw [weight_ofReal hm, ← ofReal_mul, ← Real.rpow_add hm, neg_add_cancel, Real.rpow_zero,
+    ofReal_one]
+
+/-- At the real point `θ`, the weight acts on a vector `y` as the real power
+`m ^ (-((1 - θ) a₀ + θ a₁))`, provided `y` vanishes when `m = 0`. -/
+private theorem weight_smul_eq_rpow_smul {a₀ a₁ m : ℝ} (hm : 0 ≤ m) (θ : ℝ) {M : Type*}
+    [AddCommGroup M] [Module ℂ M] {y : M} (hy : m = 0 → y = 0) :
+    weight a₀ a₁ m θ • y = ((m ^ (-((1 - θ) * a₀ + θ * a₁)) : ℝ) : ℂ) • y := by
+  rcases hm.eq_or_lt with rfl | hm
+  · simp [hy rfl]
+  · rw [weight_ofReal hm]
 
 end Weight
 
@@ -335,8 +349,10 @@ variable {X₀ X₁ V : Type*} [NormedAddCommGroup X₀] [NormedSpace ℂ X₀] 
   [CompleteSpace X₀] [CompleteSpace X₁] {ι : Type*} [Fintype ι] [DecidableEq ι]
   {A : ι → Set α} (hμA : ∀ i, μ (A i) ≠ ∞)
 
-/-- The analytic family `z ↦ (μ(A i) ^ (-((1 - z) a₀ + z a₁)) ∫_{A i} (·))ᵢ` from the Bochner
-couple to the couple `(ℓ^{p₀}(X₀), ℓ^{p₁}(X₁))`. -/
+/-- The analytic family `z ↦ (weight a₀ a₁ (μ(A i)) z ∫_{A i} (·))ᵢ` from the Bochner couple to
+the couple `(ℓ^{p₀}(X₀), ℓ^{p₁}(X₁))`. On a cell with `μ(A i) > 0` the weight is the power
+`μ(A i) ^ (-((1 - z) a₀ + z a₁))`; on a null cell the set integral, and hence the summand, is
+zero. -/
 private theorem isBoundedAnalyticFamily_weightedSetIntegral (a₀ a₁ : ℝ) :
     IsBoundedAnalyticFamily
       (fun z => ∑ i, weight a₀ a₁ (μ.real (A i)) z •
@@ -354,10 +370,10 @@ private theorem isBoundedAnalyticFamily_weightedSetIntegral (a₀ a₁ : ℝ) :
 
 /-- **From the Bochner couple to the cell values.** For sets `A i` of finite measure, the map
 `[L^{p₀}(μ; X₀), L^{p₁}(μ; X₁)]_θ → [ℓ^{p₀}(X₀), ℓ^{p₁}(X₁)]_θ` sending `f` to the family
-`(μ(A i) ^ (1 / p) ⨍_{A i} f)ᵢ`, where `1 / p = (1 - θ) / p₀ + θ / p₁`
-(`toSum_bochnerToPiLpComplexMethod`). It is induced by the analytic family of weights
-`μ(A i) ^ ((1 - z) / p₀ + z / p₁)` and, for pairwise disjoint sets, does not increase norms
-(`norm_bochnerToPiLpComplexMethod_le`). -/
+`(μ(A i) ^ (1 / p) ⨍_{A i} f)ᵢ`, where `1 / p = (1 - θ) / p₀ + θ / p₁`, with coordinate `0` on a
+cell of measure zero (`toSum_bochnerToPiLpComplexMethod`). It is induced by the analytic family of
+weights `μ(A i) ^ ((1 - z) / p₀ + z / p₁ - 1)` and, for pairwise disjoint sets, does not increase
+norms (`norm_bochnerToPiLpComplexMethod_le`). -/
 def bochnerToPiLpComplexMethod :
     (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ →L[ℂ] (C.piLp ι p₀ p₁).ComplexMethodSpace θ :=
   ComplexMethodSpace.analyticFamilyMap θ
@@ -366,7 +382,9 @@ def bochnerToPiLpComplexMethod :
 variable {p₀ p₁}
 
 /-- The map to the cell values lies over the weighted cell integrals
-`u ↦ (μ(A i) ^ ((1 - θ) / p₀ + θ / p₁ - 1) ∫_{A i} u)ᵢ` of the sum spaces. -/
+`u ↦ (μ(A i) ^ ((1 - θ) / p₀ + θ / p₁ - 1) ∫_{A i} u)ᵢ` of the sum spaces. On a null cell the
+integral, and hence the coordinate, is zero. -/
+@[simp]
 theorem toSum_bochnerToPiLpComplexMethod (v : (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ) :
     ComplexMethodSpace.toSum (C.bochnerToPiLpComplexMethod p₀ p₁ hμA v) =
       ∑ i, C.sumSingle p₀ p₁ i
@@ -374,25 +392,61 @@ theorem toSum_bochnerToPiLpComplexMethod (v : (C.bochnerCouple p₀ p₁ μ).Com
           C.bochnerSetIntegral p₀ p₁ (hμA i) (ComplexMethodSpace.toSum v)) := by
   rw [bochnerToPiLpComplexMethod, ComplexMethodSpace.toSum_analyticFamilyMap]
   simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
-    Pi.smul_apply, ContinuousLinearMap.comp_apply, ← map_smul]
-  refine Finset.sum_congr rfl fun i _ => congrArg _ ?_
-  rcases eq_or_ne (μ (A i)) 0 with h0 | h0
-  · -- on a null set the cell integral vanishes
+    Pi.smul_apply, ContinuousLinearMap.comp_apply, map_smul]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  -- on a null set the cell integral vanishes
+  have hnull (h0 : μ.real (A i) = 0) :
+      C.bochnerSetIntegral p₀ p₁ (hμA i) (ComplexMethodSpace.toSum v) = 0 := by
     obtain ⟨x₀, x₁, hx⟩ := (C.bochnerCouple p₀ p₁ μ).exists_fstToSum_add_sndToSum_eq
       (ComplexMethodSpace.toSum v)
-    simp [← hx, Measure.restrict_eq_zero.2 h0]
-  · have hm : 0 < μ.real (A i) := ENNReal.toReal_pos h0 (hμA i)
-    congr 1
-    rw [weight, Real.rpow_def_of_pos hm, ofReal_exp]
-    push_cast
-    ring_nf
+    simp [← hx, Measure.restrict_eq_zero.2 ((measureReal_eq_zero_iff (hμA i)).1 h0)]
+  rw [weight_smul_eq_rpow_smul measureReal_nonneg θ fun h0 => by rw [hnull h0, map_zero]]
+  ring_nf
+
+/-- At `θ = 0` the map to the cell values is `f ↦ (μ(A i) ^ (1 / p₀ - 1) ∫_{A i} f)ᵢ` from
+`L^{p₀}(μ; X₀)` to `ℓ^{p₀}(X₀)`. On a null cell the coordinate is zero. -/
+@[simp]
+theorem toFst_bochnerToPiLpComplexMethod (v : (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace 0) :
+    ComplexMethodSpace.toFst (C.bochnerToPiLpComplexMethod p₀ p₁ hμA v) =
+      WithLp.toLp p₀ fun i => ((μ.real (A i) ^ (p₀.toReal⁻¹ - 1) : ℝ) : ℂ) •
+        ∫ a in A i, ComplexMethodSpace.toFst v a ∂μ := by
+  rw [bochnerToPiLpComplexMethod, ComplexMethodSpace.toFst_analyticFamilyMap,
+    ← PiLp.univ_sum_single (WithLp.toLp p₀ _)]
+  simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
+    ContinuousLinearMap.comp_apply, Set.setIntegralLp_apply, PiLp.singleCLM_apply,
+    ← PiLp.single_smul]
+  refine Finset.sum_congr rfl fun i _ => congrArg _ ?_
+  rw [ofReal_zero, zero_mul, ← ofReal_zero,
+    weight_smul_eq_rpow_smul measureReal_nonneg 0 fun h0 => by
+    simp [Measure.restrict_eq_zero.2 ((measureReal_eq_zero_iff (hμA i)).1 h0)]]
+  ring_nf
+
+/-- At `θ = 1` the map to the cell values is `f ↦ (μ(A i) ^ (1 / p₁ - 1) ∫_{A i} f)ᵢ` from
+`L^{p₁}(μ; X₁)` to `ℓ^{p₁}(X₁)`. On a null cell the coordinate is zero. -/
+@[simp]
+theorem toSnd_bochnerToPiLpComplexMethod (v : (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace 1) :
+    ComplexMethodSpace.toSnd (C.bochnerToPiLpComplexMethod p₀ p₁ hμA v) =
+      WithLp.toLp p₁ fun i => ((μ.real (A i) ^ (p₁.toReal⁻¹ - 1) : ℝ) : ℂ) •
+        ∫ a in A i, ((ComplexMethodSpace.toSnd v : bochnerUpperEndpoint ℂ X₁ p₁ μ) :
+          Lp X₁ p₁ μ) a ∂μ := by
+  rw [bochnerToPiLpComplexMethod, ComplexMethodSpace.toSnd_analyticFamilyMap,
+    ← PiLp.univ_sum_single (WithLp.toLp p₁ _)]
+  simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
+    ContinuousLinearMap.comp_apply, Set.setIntegralLp_apply, Submodule.subtypeL_apply,
+    PiLp.singleCLM_apply, ← PiLp.single_smul]
+  refine Finset.sum_congr rfl fun i _ => congrArg _ ?_
+  rw [ofReal_zero, zero_mul, add_zero, ← ofReal_one,
+    weight_smul_eq_rpow_smul measureReal_nonneg 1 fun h0 => by
+    simp [Measure.restrict_eq_zero.2 ((measureReal_eq_zero_iff (hμA i)).1 h0)]]
+  ring_nf
 
 variable {hμA}
 
 /-- **The map to the cell values does not increase norms.** For pairwise disjoint measurable sets
 `A i` of finite measure,
 `‖(μ(A i) ^ (1 / p) ⨍_{A i} f)ᵢ‖_{[ℓ^{p₀}(X₀), ℓ^{p₁}(X₁)]_θ} ≤
-‖f‖_{[L^{p₀}(X₀), L^{p₁}(X₁)]_θ}`. For `θ` outside `[0, 1]` both spaces are zero. -/
+‖f‖_{[L^{p₀}(X₀), L^{p₁}(X₁)]_θ}`, where the coordinate on a cell of measure zero is `0`. For `θ`
+outside `[0, 1]` both spaces are zero. -/
 theorem norm_bochnerToPiLpComplexMethod_le (hA : ∀ i, MeasurableSet (A i))
     (hd : Pairwise (Function.onFun Disjoint A))
     (v : (C.bochnerCouple p₀ p₁ μ).ComplexMethodSpace θ) :
@@ -408,14 +462,12 @@ theorem norm_bochnerToPiLpComplexMethod_le (hA : ∀ i, MeasurableSet (A i))
     simpa [norm_weight] using rpow_mul_exp_neg_mul_log_le measureReal_nonneg _
   refine (ComplexMethodSpace.norm_analyticFamilyMap_le _ hθ zero_le_one zero_le_one
     (fun t x => ?_) (fun t x => ?_) v).trans (by simp)
-  · simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
-      ContinuousLinearMap.comp_apply, Set.setIntegralLp_apply, PiLp.sum_smul_singleCLM, one_mul]
-    exact TauCeti.norm_toLp_smul_setIntegral_le hA hμA hd (fun i => hc₀ i t) x
-  · simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
-      Pi.smul_apply, ContinuousLinearMap.comp_apply, Set.setIntegralLp_apply,
-      Submodule.subtypeL_apply, PiLp.sum_smul_singleCLM, one_mul]
-    rw [← Submodule.norm_coe]
-    exact TauCeti.norm_toLp_smul_setIntegral_le hA hμA hd (fun i => hc₁ i t) (x : Lp X₁ p₁ μ)
+  · have h := TauCeti.norm_toLp_smul_setIntegral_le hA hμA hd (fun i => hc₀ i t) x
+    rw [← PiLp.univ_sum_single (WithLp.toLp p₀ _)] at h
+    simpa using h
+  · have h := TauCeti.norm_toLp_smul_setIntegral_le hA hμA hd (fun i => hc₁ i t) (x : Lp X₁ p₁ μ)
+    rw [← PiLp.univ_sum_single (WithLp.toLp p₁ _)] at h
+    simpa using h
 
 /-- The operator norm form of `norm_bochnerToPiLpComplexMethod_le`. -/
 theorem opNorm_bochnerToPiLpComplexMethod_le (hA : ∀ i, MeasurableSet (A i))

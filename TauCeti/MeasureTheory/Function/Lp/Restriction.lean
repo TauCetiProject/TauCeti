@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Module.PositiveLinearMap
-public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.MeasureTheory.Function.LpOrder
 public import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
@@ -54,8 +53,7 @@ finite-measure sets.
 * `TauCeti.eNorm_setIntegral_le_rpow_mul_eLpNorm`: Hölder's inequality on a set `s`,
   `‖∫_s g‖ ≤ μ(s) ^ (1 - 1 / p) ‖g‖_{Lᵖ(s)}` for `1 ≤ p`.
 * `TauCeti.eNorm_smul_setIntegral_le`: its rescaled form `‖c ∫_s g‖ ≤ ‖g‖_{Lᵖ(s)}` when
-  `μ(s) ^ (1 - 1 / p) ‖c‖ ≤ 1`, and `TauCeti.norm_toLp_smul_setIntegral_le`: on pairwise disjoint
-  sets these rescaled set integrals form an `ℓᵖ` family of norm at most `‖f‖_p`.
+  `μ(s) ^ (1 - 1 / p) ‖c‖ ≤ 1`.
 * `MeasureTheory.MemLp.coeFn_toLp_indicator_restrict`: recover a function from its zero extension
   on a measurable subset.
 * `MeasureTheory.Lp.toReal_eLpNorm_restrict_mono`: the `Lᵖ` seminorm of an element of `Lᵖ(Ω)` on
@@ -342,57 +340,6 @@ theorem eNorm_smul_setIntegral_le [NormedSpace ℝ F] {𝕜 : Type*} [NormedFiel
         mul_le_mul_right (eNorm_setIntegral_le_rpow_mul_eLpNorm hp hg) _
     _ = μ s ^ (1 - 1 / p.toReal) * ‖c‖ₑ * eLpNorm g p (μ.restrict s) := by ring
     _ ≤ eLpNorm g p (μ.restrict s) := mul_le_of_le_one_left' hc'
-
-/-- On pairwise disjoint measurable sets `A i` of finite measure, the set integrals `∫_{A i} f`,
-rescaled by scalars with `μ(A i) ^ (1 - 1 / p) ‖c i‖ ≤ 1`, form a family whose `ℓᵖ` norm is at
-most `‖f‖_p`, for `1 ≤ p ≤ ∞`. For `c i = μ(A i) ^ (1 / p - 1)` this family is
-`(μ(A i) ^ (1 / p) ⨍_{A i} f)ᵢ`. -/
-theorem norm_toLp_smul_setIntegral_le [NormedSpace ℝ F] {𝕜 : Type*} [NormedField 𝕜]
-    [NormedSpace 𝕜 F] [Fact (1 ≤ p)] {ι : Type*} [Fintype ι] {A : ι → Set α}
-    (hA : ∀ i, MeasurableSet (A i)) (hμA : ∀ i, μ (A i) ≠ ∞)
-    (hd : Pairwise (Function.onFun Disjoint A)) {c : ι → 𝕜}
-    (hc : ∀ i, μ.real (A i) ^ (1 - p.toReal⁻¹) * ‖c i‖ ≤ 1) (f : Lp F p μ) :
-    ‖WithLp.toLp p fun i => c i • ∫ a in A i, f a ∂μ‖ ≤ ‖f‖ := by
-  have hf := Lp.aestronglyMeasurable f
-  have hle (i : ι) : ‖c i • ∫ a in A i, f a ∂μ‖ₑ ≤ eLpNorm f p (μ.restrict (A i)) :=
-    eNorm_smul_setIntegral_le Fact.out (hμA i) (hc i) hf.restrict
-  have hfin (i : ι) : eLpNorm f p (μ.restrict (A i)) ≠ ∞ :=
-    ((eLpNorm_mono_measure _ Measure.restrict_le_self).trans_lt (Lp.eLpNorm_lt_top f)).ne
-  rcases eq_or_ne p ∞ with rfl | hp
-  · rw [PiLp.norm_eq_ciSup]
-    refine Real.iSup_le (fun i => ?_) (norm_nonneg f)
-    rw [← eNorm_le_iff_norm_le, Lp.eNorm_def]
-    exact (hle i).trans (eLpNorm_mono_measure _ Measure.restrict_le_self)
-  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hp' : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp
-  -- the `p`-th powers of the cell bounds add up to at most `‖f‖_p ^ p`
-  have hsum : ∑ i, eLpNorm f p (μ.restrict (A i)) ^ p.toReal ≤ eLpNorm f p μ ^ p.toReal := by
-    simp only [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp hf,
-      eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp hf.restrict, ← ENNReal.rpow_mul,
-      one_div_mul_cancel hp'.ne', ENNReal.rpow_one]
-    calc ∑ i, ∫⁻ a in A i, ‖f a‖ₑ ^ p.toReal ∂μ = ∫⁻ a in ⋃ i, A i, ‖f a‖ₑ ^ p.toReal ∂μ := by
-          rw [lintegral_iUnion hA hd, tsum_fintype]
-      _ ≤ ∫⁻ a, ‖f a‖ₑ ^ p.toReal ∂μ := setLIntegral_le_lintegral _ _
-  rw [PiLp.norm_eq_sum hp', Lp.norm_def]
-  calc (∑ i, ‖c i • ∫ a in A i, f a ∂μ‖ ^ p.toReal) ^ (1 / p.toReal)
-      ≤ (∑ i, (eLpNorm f p (μ.restrict (A i))).toReal ^ p.toReal) ^ (1 / p.toReal) := by
-        refine Real.rpow_le_rpow (Finset.sum_nonneg fun i _ => by positivity)
-          (Finset.sum_le_sum fun i _ => Real.rpow_le_rpow (norm_nonneg _) ?_ hp'.le)
-          (by positivity)
-        rw [← toReal_eNorm]
-        exact ENNReal.toReal_mono (hfin i) (hle i)
-    _ ≤ (eLpNorm f p μ).toReal := by
-        have hnn : 0 ≤ ∑ i, (eLpNorm f p (μ.restrict (A i))).toReal ^ p.toReal :=
-          Finset.sum_nonneg fun i _ => Real.rpow_nonneg ENNReal.toReal_nonneg _
-        rw [← Real.rpow_le_rpow_iff (Real.rpow_nonneg hnn _) ENNReal.toReal_nonneg hp',
-          ← Real.rpow_mul hnn, one_div_mul_cancel hp'.ne', Real.rpow_one]
-        calc ∑ i, (eLpNorm f p (μ.restrict (A i))).toReal ^ p.toReal
-            = (∑ i, eLpNorm f p (μ.restrict (A i)) ^ p.toReal).toReal := by
-              rw [ENNReal.toReal_sum fun i _ => ENNReal.rpow_ne_top_of_nonneg hp'.le (hfin i)]
-              simp [ENNReal.toReal_rpow]
-          _ ≤ (eLpNorm f p μ ^ p.toReal).toReal :=
-              ENNReal.toReal_mono (ENNReal.rpow_ne_top_of_nonneg hp'.le (Lp.eLpNorm_ne_top f)) hsum
-          _ = (eLpNorm f p μ).toReal ^ p.toReal := (ENNReal.toReal_rpow _ _).symm
 
 end TauCeti
 
