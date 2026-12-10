@@ -247,7 +247,6 @@ theorem phiResidualCoeff_zero (p : ℕ) (φ : ℤ[X]) (N : ℕ) : phiResidualCoe
   simp [phiResidualCoeff_def]
 
 /-- The residual coefficient of a constant `C c` is the class of `c / p ^ N`. -/
-@[simp]
 theorem phiResidualCoeff_C (p : ℕ) (φ : ℤ[X]) (c : ℤ) (N : ℕ) :
     phiResidualCoeff p φ (C c) N = AdjoinRoot.of _ ((c / (p : ℤ) ^ N : ℤ) : ZMod p) := by
   have hC : ∑ i ∈ (C c).support, monomial i ((C c).coeff i / (p : ℤ) ^ N) =
