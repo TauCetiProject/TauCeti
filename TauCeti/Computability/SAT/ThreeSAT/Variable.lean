@@ -43,9 +43,8 @@ theorem encodeNat_auxNumber (k : ℕ) :
 
 theorem originalNumber_injective : Function.Injective originalNumber := by
   intro a b hab
-  have hd := congrArg encodeNat hab
-  apply encodingNatBool.encode_injective
-  simpa [encodingNatBool] using hd
+  have hd : encodeNat a = encodeNat b := by simpa using congrArg encodeNat hab
+  simpa only [decode_encodeNat] using congrArg decodeNat hd
 
 theorem auxNumber_injective : Function.Injective auxNumber := by
   intro a b hab

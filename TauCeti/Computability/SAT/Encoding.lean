@@ -10,6 +10,7 @@ public import TauCeti.Computability.BitString.Pairing
 public import TauCeti.Computability.BitString.ListEncoding
 public import TauCeti.Logic.Propositional.Clause
 import Mathlib.Algebra.Order.BigOperators.Group.List
+import Mathlib.Tactic.DeriveFintype
 
 /-!
 # Binary encodings of conjunctive normal forms
@@ -128,4 +129,106 @@ theorem length_encodeClause_flatten_le (F : List (List (Literal ℕ))) :
     simp only [List.flatten_cons, List.map_append, List.sum_append, List.map_cons, List.sum_cons]
     omega
 
+/-! ## A finite-state recognizer for canonical encodings
+
+A variable numeral is canonical when it is empty or its most significant bit is one.
+The recognizer tracks the previous digit and permits both the verifier and the clause splitter
+to attach their own finite control data to each input step.
+-/
+
+/-- Position of a left-to-right scan of a CNF code. -/
+inductive CNFParseState where
+  | clause | literal | sign | numeral (canonical : Bool) | digit | done | invalid
+  deriving DecidableEq, Fintype
+
+namespace CNFParseState
+
+/-- Consume one bit of the formula. -/
+@[expose] def next : CNFParseState → Bool → CNFParseState
+  | .clause, b => if b then .literal else .done
+  | .literal, b => if b then .sign else .clause
+  | .sign, _ => .numeral true
+  | .numeral c, b => if b then .digit else if c then .literal else .invalid
+  | .digit, b => .numeral b
+  | .done, _ | .invalid, _ => .invalid
+
+/-- Advance the common syntax state and update the caller's payload on the same input bit. -/
+@[expose] def withPayload {α : Type*} (update : CNFParseState → α → Bool → α)
+    (s : CNFParseState × α) (b : Bool) : CNFParseState × α :=
+  (s.1.next b, update s.1 s.2 b)
+
+/-- The possible input suffixes from a position in a successful parse. -/
+private def Suffix : CNFParseState → List Bool → Prop
+  | .clause, xs => ∃ F, xs = encodeCNF F
+  | .literal, xs => ∃ C F, xs = encodeClause C ++ encodeCNF F
+  | .sign, xs => ∃ l C F, xs = encodeLit l ++ (encodeClause C ++ encodeCNF F)
+  | .numeral c, xs => ∃ ds C F, ds.getLast?.getD c = true ∧
+      xs = BitString.delim ds ++ (encodeClause C ++ encodeCNF F)
+  | .digit, xs => ∃ b ds C F, ds.getLast?.getD b = true ∧
+      xs = b :: (BitString.delim ds ++ (encodeClause C ++ encodeCNF F))
+  | .done, xs => xs = []
+  | .invalid, _ => False
+
+/-- A legal continuation after a transition is a legal continuation of the original prefix. -/
+private theorem suffix_cons (p : CNFParseState) (b : Bool) (xs : List Bool)
+    (h : (p.next b).Suffix xs) : p.Suffix (b :: xs) := by
+  cases p with
+  | clause =>
+    cases b
+    · obtain rfl : xs = [] := h
+      exact ⟨[], by simp⟩
+    · obtain ⟨C, F, rfl⟩ := h
+      exact ⟨C :: F, by simp⟩
+  | literal =>
+    cases b
+    · obtain ⟨F, rfl⟩ := h
+      exact ⟨[], F, by simp⟩
+    · obtain ⟨l, C, F, rfl⟩ := h
+      exact ⟨l :: C, F, by simp [List.append_assoc]⟩
+  | sign =>
+    obtain ⟨ds, C, F, hc, rfl⟩ := h
+    have hr : ds ∈ Set.range Computability.encodeNat := by
+      apply Computability.mem_range_encodeNat_iff.mpr
+      cases ds with
+      | nil => exact Or.inl rfl
+      | cons a ds => exact Or.inr (by simpa [List.getLast?_cons] using hc)
+    obtain ⟨v, rfl⟩ := hr
+    exact ⟨(v, b), C, F, by simp [encodeLit_def]⟩
+  | numeral c =>
+    cases b
+    · cases c
+      · exact False.elim h
+      · obtain ⟨C, F, rfl⟩ := h
+        exact ⟨[], C, F, rfl, by simp⟩
+    · obtain ⟨d, ds, C, F, hc, rfl⟩ := h
+      refine ⟨d :: ds, C, F, ?_, by simp⟩
+      cases ds <;> simpa [List.getLast?_cons] using hc
+  | digit =>
+    obtain ⟨ds, C, F, hc, rfl⟩ := h
+    exact ⟨b, ds, C, F, hc, rfl⟩
+  | done | invalid => exact False.elim h
+
+/-- Any scanner following the CNF transitions from the clause header to the accepting state
+has read a complete canonical formula code. -/
+theorem mem_range_encodeCNF_of_done {α : Type*} (phase : α → CNFParseState)
+    (step : α → Bool → α) (advance : ∀ s b, phase (step s b) = (phase s).next b)
+    (s : α) (hs : phase s = .clause) (bits : List Bool)
+    (hdone : phase (bits.foldl step s) = .done) : bits ∈ Set.range encodeCNF := by
+  have valid (xs : List Bool) (q : α) (h : phase (xs.foldl step q) = .done) :
+      (phase q).Suffix xs := by
+    induction xs generalizing q with
+    | nil =>
+      rw [List.foldl_nil] at h
+      rw [h]
+      exact rfl
+    | cons b xs ih =>
+      apply suffix_cons
+      rw [← advance]
+      exact ih (step q b) h
+  have h := valid bits s hdone
+  rw [hs] at h
+  obtain ⟨F, hF⟩ := h
+  exact ⟨F, hF.symm⟩
+
+end CNFParseState
 end TauCeti.Propositional

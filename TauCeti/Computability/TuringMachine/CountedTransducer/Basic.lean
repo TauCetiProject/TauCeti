@@ -21,10 +21,15 @@ namespace TauCeti.Computability.CountedTransducer
 
 /-- An instruction to write a bit, use the unary counter, or buffer output until a flush. -/
 inductive Command
+  /-- Write one bit to the output. -/
   | emit (bit : Bool)
+  /-- Write the current counter in unary as a run of ones. -/
   | ticks
+  /-- Increase the counter by one. -/
   | bump
+  /-- Buffer one bit without writing it yet. -/
   | hold (bit : Bool)
+  /-- Write the buffered bits in their original order and empty the buffer. -/
   | flush
 
 /-- The unary counter and the pending output fragment, held in reverse order. -/
@@ -35,7 +40,7 @@ structure Memory where
   /-- Bits awaiting a flush, with the latest bit at the head. -/
   held : List Bool
 
-/-- Execute the commands at one transition, returning the new counter and output fragment. -/
+/-- Execute a transition, returning the updated memory and the bits written. -/
 def Command.execute : List Command → Memory → Memory × List Bool
   | [], n => (n, [])
   | .emit b :: cs, n =>
@@ -103,7 +108,8 @@ theorem Command.execute_space_le (cs : List Command) (m : Memory) :
       simp only [execute, List.length_cons]
       omega
 
-/-- A command emits at most a single bit or the current contents of the tally or buffer. -/
+/-- If the initial counter, buffer length and command count total at most `N`, the output
+has length at most `cs.length * (N + 1)`. -/
 theorem Command.length_execute_le (cs : List Command) (m : Memory) {N : ℕ}
     (h : m.count + m.held.length + cs.length ≤ N) :
     (execute cs m).2.length ≤ cs.length * (N + 1) := by
@@ -157,6 +163,17 @@ theorem Machine.runFrom_cons {Q : Type} (M : Machine Q) (q : Q) (m : Memory) (b 
     M.runFrom q m (b :: bs) =
       let a := Command.execute (M.commands q b) m
       (M.runFrom (M.next q b) a.1 bs).map (a.2 ++ ·) := (rfl)
+
+/-- Successful translation finishes in an accepting control state. -/
+theorem Machine.accept_foldl_of_runFrom {Q : Type} (M : Machine Q) {q : Q} {m bits out}
+    (h : M.runFrom q m bits = some out) : M.accept (bits.foldl M.next q) = true := by
+  induction bits generalizing q m out with
+  | nil =>
+    cases ha : M.accept q <;> simp_all [Machine.runFrom_nil]
+  | cons b bits ih =>
+    rw [Machine.runFrom_cons] at h
+    obtain ⟨_, hrest, _⟩ := Option.map_eq_some_iff.mp h
+    exact ih hrest
 
 /-- Translate a bit string, returning the empty string on failure. -/
 def Machine.run {Q : Type} (M : Machine Q) (bits : List Bool) : List Bool :=

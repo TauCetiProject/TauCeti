@@ -36,10 +36,10 @@ theorem splitBits_mem_kSatLang_three_iff (bits : List Bool) :
   · have hn : bits ∉ satLang := fun hs =>
       let ⟨F, hF, _⟩ := mem_satLang_iff.mp hs
       h ⟨F, hF⟩
-    simp [splitBits_of_not_mem_range h, hn]
+    simp [splitBits_of_notMem_range h, hn]
 
 /-- Every binary CNF instance reduces in polynomial time to one of width at most three. -/
-theorem polyTimeReducible_satLang_kSatLang_three :
+theorem exists_isPolyTime_mem_satLang_iff_mem_kSatLang_three :
     ∃ f : List Bool → List Bool, Computability.IsPolyTime f ∧
       ∀ bits, bits ∈ satLang ↔ f bits ∈ kSatLang 3 :=
   ⟨splitBits, isPolyTime_splitBits, fun bits => (splitBits_mem_kSatLang_three_iff bits).symm⟩
