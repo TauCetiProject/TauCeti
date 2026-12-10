@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.AppellHumbert.ComplexLattice
 public import TauCeti.Analysis.Complex.AppellHumbert.Pullback
-public import TauCeti.Algebra.Module.ZLattice.Complex
 
 /-!
 # Theta sections under scalar isogenies
@@ -21,6 +20,8 @@ The isogeny and translation formulas are those of `New.CMLattice.hermitianForm_m
 `New.CMLattice.comp_mul_mem_sections`, `New.CMLattice.twistedTranslate_comp_isogeny` and
 `New.CMLattice.twistedTranslate_comp_mem` in `Lib/CM/Sigma/ThetaSections.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src).
+The translation identity for arbitrary functions is
+`ZLattice.twistedTranslate_nsmul_appellHumbertData_comp_mul_of_covolume_eq`.
 -/
 
 public section
@@ -32,13 +33,6 @@ namespace ZLattice.IsIsogeny
 
 variable {L M : Submodule ℤ ℂ} {a : ℂ} {N : ℕ}
 
-/-- The continuous linear map of a scalar isogeny sends source periods to target periods. -/
-theorem mapsTo_lsmul (h : IsIsogeny L M a N) :
-    Set.MapsTo (ContinuousLinearMap.lsmul ℂ ℂ a : ℂ →L[ℂ] ℂ) L M := by
-  intro z hz
-  rw [ContinuousLinearMap.lsmul_apply]
-  exact h.mul_mem hz
-
 variable [DiscreteTopology L] [IsZLattice ℝ L] [DiscreteTopology M] [IsZLattice ℝ M]
   {χ : L → Circle} {ψ : M → Circle}
 
@@ -49,32 +43,9 @@ theorem form_pullback_eq_nsmul (h : IsIsogeny L M a N)
     ((appellHumbertData M ψ hψ).pullback _ h.mapsTo_lsmul).form =
       (N • appellHumbertData L χ hχ).form := by
   refine ContinuousLinearMap.ext fun u ↦ ContinuousLinearMap.ext fun v ↦ ?_
-  have hH := hermitianForm_mul_of_covolume_eq (covolume_pos L).ne' (covolume_pos M).ne'
-    h.norm_sq_mul_covolume v u
-  simp only [ofReal_natCast] at hH
-  simp only [AppellHumbertData.form_pullback_apply, ContinuousLinearMap.lsmul_apply, smul_eq_mul,
-    AppellHumbertData.form_nsmul, ← Nat.cast_smul_eq_nsmul ℂ, smul_apply]
-  calc
-    _ = π * hermitianForm M (a * v) (a * u) := by
-      rw [form_appellHumbertData_apply, hermitianForm_apply]; ring
-    _ = _ := by rw [hH, form_appellHumbertData_apply, hermitianForm_apply]; ring
-
-/-- Twisted translations commute with scalar isogenies when the degree on the source is
-multiplied by the isogeny degree. The multipliers do not enter this identity. -/
-theorem twistedTranslate_comp_mul (h : IsIsogeny L M a N)
-    (hχ : IsAppellHumbertMultiplier L χ) (hψ : IsAppellHumbertMultiplier M ψ)
-    (k : ℕ) (u : ℂ) (f : ℂ → ℂ) :
-    ((k * N) • appellHumbertData L χ hχ).twistedTranslate u (fun z ↦ f (a * z)) =
-      fun z ↦ (k • appellHumbertData M ψ hψ).twistedTranslate (a * u) f (a * z) := by
-  have heq : ((k • appellHumbertData M ψ hψ).pullback _ h.mapsTo_lsmul).form =
-      ((k * N) • appellHumbertData L χ hχ).form := by
-    simp only [AppellHumbertData.pullback_nsmul, AppellHumbertData.form_nsmul,
-      h.form_pullback_eq_nsmul hχ hψ, mul_nsmul']
-  funext z
-  have hh := congrFun
-    ((k • appellHumbertData M ψ hψ).twistedTranslate_pullback_comp _ h.mapsTo_lsmul u f) z
-  simpa only [AppellHumbertData.twistedTranslate_apply, heq, Function.comp_apply,
-    ContinuousLinearMap.lsmul_apply, smul_eq_mul] using hh
+  simpa only [AppellHumbertData.form_pullback_apply, ContinuousLinearMap.lsmul_apply, smul_eq_mul,
+    one_mul, one_nsmul] using
+    (form_nsmul_appellHumbertData_mul_of_covolume_eq hχ hψ h.norm_sq_mul_covolume 1 u v).symm
 
 variable {b : ℂ}
 

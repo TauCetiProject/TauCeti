@@ -17,10 +17,7 @@ natural number and the map intertwines the endomorphisms defining the canonical 
 then the pulled-back datum is the corresponding multiple of the source datum.
 
 This is the factor-of-automorphy description of pullback on complex tori (Birkenhake–Lange,
-*Complex Abelian Varieties*, Chapter 2). The scalar-isogeny application and translation identity
-are those of `New.CMLattice.comp_mul_mem_sections` and
-`New.CMLattice.twistedTranslate_comp_isogeny` in `Lib/CM/Sigma/ThetaSections.lean` of
-[lsernau/grh-lean](https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src).
+*Complex Abelian Varieties*, Chapter 2).
 -/
 
 public section
@@ -47,11 +44,15 @@ noncomputable def pullback (D : AppellHumbertData M) (A : V →L[ℂ] W)
     rw [hlm, ContinuousLinearMap.pullbackForm_apply, ContinuousLinearMap.pullbackForm_apply]
     exact D.semichar_add_eq_circleExp_mul_mul ⟨A l, hA l.property⟩ ⟨A m, hA m.property⟩
 
+/-- The form of the pulled-back datum is the pullback of its form. -/
+theorem form_pullback (D : AppellHumbertData M) (A : V →L[ℂ] W) (hA : Set.MapsTo A L M) :
+    (D.pullback A hA).form = D.form.pullbackForm A := (rfl)
+
 /-- The pullback form is obtained by applying the map to both arguments. -/
 @[simp]
 theorem form_pullback_apply (D : AppellHumbertData M) (A : V →L[ℂ] W)
     (hA : Set.MapsTo A L M) (u v : V) : (D.pullback A hA).form u v = D.form (A u) (A v) := by
-  simpa only [pullback] using D.form.pullbackForm_apply A u v
+  rw [form_pullback, ContinuousLinearMap.pullbackForm_apply]
 
 /-- The pullback semicharacter evaluates the original semicharacter on the image period. -/
 @[simp]
@@ -64,7 +65,8 @@ theorem semichar_pullback (D : AppellHumbertData M) (A : V →L[ℂ] W)
 theorem riemannForm_pullback_apply (D : AppellHumbertData M) (A : V →L[ℂ] W)
     (hA : Set.MapsTo A L M) (u v : V) :
     (D.pullback A hA).riemannForm u v = D.riemannForm (A u) (A v) := by
-  simp [riemannForm_apply]
+  simpa only [riemannForm_eq_form_riemannForm, form_pullback] using
+    D.form.riemannForm_pullbackForm A u v
 
 /-- The factor of automorphy pulls back in the period and in the argument. -/
 @[simp]
@@ -80,8 +82,7 @@ theorem pullback_id (D : AppellHumbertData L) :
       intro x hx
       rwa [ContinuousLinearMap.id_apply]) = D := by
   apply AppellHumbertData.ext
-  · ext u v
-    simp only [form_pullback_apply, ContinuousLinearMap.id_apply]
+  · rw [form_pullback, ContinuousLinearMap.pullbackForm_id]
   · funext l
     simp only [semichar_pullback, ContinuousLinearMap.id_apply, Subtype.coe_eta]
 
@@ -92,8 +93,7 @@ theorem pullback_pullback (D : AppellHumbertData K) (B : W →L[ℂ] U) (hB : Se
     (D.pullback B hB).pullback A hA = D.pullback (B.comp A)
       (by simpa only [ContinuousLinearMap.coe_comp] using hB.comp hA) := by
   apply AppellHumbertData.ext
-  · ext u v
-    simp only [form_pullback_apply, ContinuousLinearMap.comp_apply]
+  · simp only [form_pullback, ContinuousLinearMap.pullbackForm_comp]
   · funext l
     simp only [semichar_pullback, ContinuousLinearMap.comp_apply]
 
@@ -102,8 +102,7 @@ theorem pullback_pullback (D : AppellHumbertData K) (B : W →L[ℂ] U) (hB : Se
 theorem pullback_zero (A : V →L[ℂ] W) (hA : Set.MapsTo A L M) :
     (0 : AppellHumbertData M).pullback A hA = 0 := by
   apply AppellHumbertData.ext
-  · ext u v
-    simp
+  · simp only [form_pullback, form_zero, ContinuousLinearMap.pullbackForm_zero]
   · funext l
     simp
 
@@ -112,8 +111,7 @@ theorem pullback_zero (A : V →L[ℂ] W) (hA : Set.MapsTo A L M) :
 theorem pullback_add (D D' : AppellHumbertData M) (A : V →L[ℂ] W)
     (hA : Set.MapsTo A L M) : (D + D').pullback A hA = D.pullback A hA + D'.pullback A hA := by
   apply AppellHumbertData.ext
-  · ext u v
-    simp
+  · simp only [form_pullback, form_add, ContinuousLinearMap.pullbackForm_add]
   · funext l
     simp
 
