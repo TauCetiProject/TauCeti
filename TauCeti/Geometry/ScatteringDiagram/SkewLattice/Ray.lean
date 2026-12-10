@@ -13,7 +13,7 @@ public import TauCeti.Geometry.ScatteringDiagram.SkewLattice.Basic
 import Mathlib.Algebra.Module.Submodule.Equiv
 import Mathlib.Algebra.Module.Torsion.Free
 import TauCeti.LinearAlgebra.TensorProduct.IntegralRay
-import TauCeti.LinearAlgebra.TensorProduct.NSMul
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 import Mathlib.Tactic.Linarith
 
@@ -189,6 +189,20 @@ theorem mem_dualSublattice_and_pos_smul_iff {n : N} (hn : n ≠ 0) (y : N) :
     exact ⟨d.dualSublattice.nsmul_mem (d.rayGenerator n).property t,
       ⟨t * a, b, Nat.mul_pos ht ha, hb, by rw [smul_comm, hgen, mul_smul]⟩⟩
 
+/-- For nonzero `n`, the ray generator is primitive in the dual sublattice. -/
+theorem rayGenerator_isPrimitive {n : N} (hn : n ≠ 0) : IsPrimitive (d.rayGenerator n) := by
+  have hne : d.rayGenerator n ≠ 0 := fun h ↦ hn ((d.rayGenerator_eq_zero_iff n).mp h)
+  obtain ⟨m, p, hm, hp, hgen⟩ := exists_eq_nsmul_isPrimitive hne
+  obtain ⟨a, b, ha, hb, hab, _⟩ := d.exists_pos_nsmul_rayGenerator_eq hn
+  have hmul : (b * m) • (p : N) = a • n := by
+    simpa only [hgen, Submodule.coe_smul_of_tower, smul_smul] using hab
+  obtain ⟨t, _, ht⟩ := (d.mem_dualSublattice_and_pos_smul_iff hn (p : N)).mp
+    ⟨p.property, a, b * m, ha, Nat.mul_pos hb hm, hmul⟩
+  have hpt : p = t • d.rayGenerator n :=
+    Subtype.ext (by simpa only [Submodule.coe_smul_of_tower] using ht)
+  rw [hp.eq_one_of_eq_nsmul hpt, one_nsmul] at hpt
+  exact hpt ▸ hp
+
 /-- Extending scalars to a characteristic-zero field, multiplication by `κ(n)` takes the
 image of `n` to the image of its ray generator. -/
 theorem rayMultiplier_smul_tmul {R : Type*} [Field R] [CharZero R] (n : N) :
@@ -257,39 +271,39 @@ theorem eq_rayMultiplier_of_real_ray_inter {n : N} (hn : n ≠ 0) {q : ℚ} (hq 
   apply Rat.cast_injective (α := ℝ)
   rw [h1, ht₁_one, Nat.cast_one, one_mul]
 
+private theorem ray_eq_of_isPrimitive {n : N} (hp : IsPrimitive n) :
+    (d.rayGenerator n : N) = dualQuotientOrder d n • n ∧
+      d.rayMultiplier n = (dualQuotientOrder d n : ℚ) := by
+  simpa only [Nat.cast_one, div_one] using
+    d.ray_eq_of_isPrimitive_smul one_pos hp (one_nsmul n).symm
+
 /-- If `n` is primitive in `N`, then `κ(n)` is an integer (`den = 1`). -/
 theorem rayMultiplier_den_eq_one_of_isPrimitive {n : N} (hp : IsPrimitive n) :
     (d.rayMultiplier n).den = 1 := by
-  have h := (d.ray_eq_of_isPrimitive_smul one_pos hp (one_nsmul n).symm).2
-  rw [h, Nat.cast_one, div_one]
-  exact Rat.den_natCast _
+  rw [(d.ray_eq_of_isPrimitive hp).2, Rat.den_natCast]
 
 /-- If `n` is primitive in `N`, then `rayGenerator d n = (κ(n).num) • n`. -/
 theorem rayGenerator_eq_zsmul_of_isPrimitive {n : N} (hp : IsPrimitive n) :
     (d.rayGenerator n : N) = (d.rayMultiplier n).num • n := by
-  obtain ⟨hgen, hκ⟩ := d.ray_eq_of_isPrimitive_smul one_pos hp (one_nsmul n).symm
-  rw [Nat.cast_one, div_one] at hκ
+  obtain ⟨hgen, hκ⟩ := d.ray_eq_of_isPrimitive hp
   rw [hgen, hκ, Rat.num_natCast, natCast_zsmul]
 
 /-- For primitive `n`, `κ(n)` is a positive natural number `k` and `rayGenerator d n = k • n`. -/
 theorem exists_pos_nat_rayMultiplier_of_isPrimitive {n : N} (hp : IsPrimitive n) :
-    ∃ k : ℕ, 0 < k ∧ d.rayMultiplier n = k ∧ (d.rayGenerator n : N) = k • n := by
-  obtain ⟨hgen, hκ⟩ := d.ray_eq_of_isPrimitive_smul one_pos hp (one_nsmul n).symm
-  rw [Nat.cast_one, div_one] at hκ
-  exact ⟨dualQuotientOrder d n, dualQuotientOrder_pos d n, hκ, hgen⟩
+    ∃ k : ℕ, 0 < k ∧ d.rayMultiplier n = k ∧ (d.rayGenerator n : N) = k • n :=
+  ⟨dualQuotientOrder d n, dualQuotientOrder_pos d n, (d.ray_eq_of_isPrimitive hp).2,
+    (d.ray_eq_of_isPrimitive hp).1⟩
 
 /-- On a primitive vector `n`, `κ(n)` equals the least positive integer `k` with `k • n ∈ N°`. -/
-theorem rayMultiplier_eq_of_isPrimitive {n : N} (hp : IsPrimitive n) {k : ℕ} (hk : 0 < k)
-    (hmem : k • n ∈ d.dualSublattice)
-    (hmin : ∀ m : ℕ, 0 < m → m • n ∈ d.dualSublattice → k ≤ m) :
+theorem rayMultiplier_eq_of_isPrimitive_of_isLeast {n : N} (hp : IsPrimitive n) {k : ℕ}
+    (hk : IsLeast {m : ℕ | 0 < m ∧ m • n ∈ d.dualSublattice} k) :
     d.rayMultiplier n = k := by
-  obtain ⟨m, hm_pos, hmκ, _⟩ := d.exists_pos_nat_rayMultiplier_of_isPrimitive hp
-  obtain ⟨_, hκ_eq⟩ := d.ray_eq_of_isPrimitive_smul one_pos hp (one_nsmul n).symm
-  rw [Nat.cast_one, div_one] at hκ_eq
-  have hm_eq : m = dualQuotientOrder d n := Nat.cast_injective (hmκ.symm.trans hκ_eq)
-  have h1 : k ≤ m := hmin m hm_pos (hm_eq ▸ dualQuotientOrder_smul_mem d n)
-  have h2 : m ≤ k := hm_eq ▸ Nat.le_of_dvd hk ((nsmul_mem_dualSublattice_iff_dvd d n k).mp hmem)
-  rw [hmκ, Nat.le_antisymm h2 h1]
+  obtain ⟨hkpos, hkmem⟩ := hk.1
+  have hle : k ≤ dualQuotientOrder d n :=
+    hk.2 ⟨dualQuotientOrder_pos d n, dualQuotientOrder_smul_mem d n⟩
+  have hge : dualQuotientOrder d n ≤ k :=
+    Nat.le_of_dvd hkpos ((nsmul_mem_dualSublattice_iff_dvd d n k).mp hkmem)
+  rw [(d.ray_eq_of_isPrimitive hp).2, le_antisymm hge hle]
 
 /-- Equal positive multiples have the same `rayGenerator`. -/
 theorem rayGenerator_eq_of_pos_nsmul_eq {m n : N} {a b : ℕ} (ha : 0 < a) (hb : 0 < b)

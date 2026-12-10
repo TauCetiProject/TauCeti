@@ -5,21 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.FreeModule.Basic
-public import Mathlib.LinearAlgebra.TensorProduct.Basic
+public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Order.Field.Basic
-public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.LinearAlgebra.TensorProduct.Basic
 
-import Mathlib.Algebra.Module.Torsion.Field
-import Mathlib.LinearAlgebra.TensorProduct.Lift
-import TauCeti.Algebra.Module.Primitive.Basic
-import TauCeti.LinearAlgebra.TensorProduct.NSMul
+import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
+import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Integral vectors on rays after scalar extension
 
-Two integral vectors point in the same direction after extending scalars to an ordered field
-exactly when they have a common positive natural multiple.
+For a torsion-free integer module, two vectors point in the same direction after extending
+scalars to an ordered field exactly when they have a common positive natural multiple.
 -/
 
 public section
@@ -28,31 +27,45 @@ open scoped TensorProduct
 
 namespace TensorProduct
 
-/-- Two lattice vectors, the second nonzero, lie on the same positive ray after scalar
-extension exactly when they have a common positive natural multiple. -/
+/-- In a torsion-free integer module, a vector lies on the positive ray of a nonzero vector
+after scalar extension exactly when they have a common positive natural multiple. -/
 theorem exists_pos_smul_one_tmul_iff {R N : Type*} [Field R] [LinearOrder R]
-    [IsStrictOrderedRing R] [AddCommGroup N] [Module.Free ℤ N] {n y : N} (hn : n ≠ 0) :
+    [IsStrictOrderedRing R] [AddCommGroup N] [Module.IsTorsionFree ℤ N] {n y : N} (hn : n ≠ 0) :
     (∃ r : R, 0 < r ∧ (1 ⊗ₜ[ℤ] y : R ⊗[ℤ] N) = r • (1 ⊗ₜ[ℤ] n)) ↔
       ∃ a b : ℕ, 0 < a ∧ 0 < b ∧ b • y = a • n := by
   constructor
   · rintro ⟨r, hr, h⟩
-    obtain ⟨b, p, hb, hp, hnp⟩ := TauCeti.exists_eq_nsmul_isPrimitive hn
-    obtain ⟨φ, hφ⟩ := TauCeti.isPrimitive_def.mp hp
-    let f := ((Algebra.linearMap ℤ R).comp φ).liftBaseChange R
-    have hf (v : N) : f (1 ⊗ₜ[ℤ] v) = (φ v : R) := by
-      simp [f]
-    have h' : (φ y : R) = r * (b : R) := by
+    let v : Fin 2 → N := ![y, n]
+    have hdep : ¬ LinearIndependent ℤ v := by
+      intro hi
+      have hR := linearIndependent_fin2.mp (Module.Flat.linearIndependent_one_tmul
+        (S := R) hi)
+      exact hR.2 r h.symm
+    obtain ⟨c, hc, i, hi⟩ := Fintype.not_linearIndependent_iff.mp hdep
+    simp only [Fin.sum_univ_two, v, Matrix.cons_val_zero, Matrix.cons_val_one] at hc
+    have hc0 : c 0 ≠ 0 := by
+      intro h0
+      have h1 : c 1 = 0 := (smul_eq_zero.mp (by simpa only [h0, zero_smul, zero_add]
+        using hc)).resolve_right hn
+      fin_cases i <;> contradiction
+    have hrel : c 0 • y = (-c 1) • n := by
+      rw [neg_smul, ← add_eq_zero_iff_eq_neg]
+      exact hc
+    have hscalar : (c 0 : R) * r = -(c 1 : R) := by
+      refine TensorProduct.smul_one_tmul_injective (R := ℤ) hn ?_
       calc
-        (φ y : R) = f (1 ⊗ₜ[ℤ] y) := (hf y).symm
-        _ = f (r • (1 ⊗ₜ[ℤ] n)) := congrArg f h
-        _ = r * (b : R) := by simp [hf, hnp, hφ, smul_eq_mul]
-    have ha : 0 < φ y := Int.cast_pos.mp (h' ▸ mul_pos hr (Nat.cast_pos.mpr hb))
-    have ha' : (↑(φ y).toNat : R) = r * (b : R) := by
-      rw [← Int.cast_natCast, Int.toNat_of_nonneg ha.le, h']
-    have hmul : (1 ⊗ₜ[ℤ] (b • y) : R ⊗[ℤ] N) = 1 ⊗ₜ[ℤ] ((φ y).toNat • n) := by
-      rw [one_tmul_nsmul, one_tmul_nsmul, ha', h, smul_smul, mul_comm (b : R) r]
-    exact ⟨(φ y).toNat, b, Int.lt_toNat.mpr ha, hb,
-      Module.Flat.tensorProduct_mk_injective ℤ N R hmul⟩
+        ((c 0 : R) * r) • (1 ⊗ₜ[ℤ] n : R ⊗[ℤ] N) = (c 0 : R) • (1 ⊗ₜ[ℤ] y) := by
+          rw [mul_smul, h]
+        _ = (-(c 1 : R)) • (1 ⊗ₜ[ℤ] n) := by
+          simpa only [map_zsmul, TensorProduct.mk_apply, ← Int.cast_smul_eq_zsmul R,
+            Int.cast_neg] using congrArg (TensorProduct.mk ℤ R N 1) hrel
+    have habs : ((c 0).natAbs : R) * r = ((c 1).natAbs : R) := by
+      simpa only [abs_mul, abs_of_pos hr, Nat.cast_natAbs, abs_neg, Int.cast_abs] using
+        congrArg abs hscalar
+    have hb : 0 < (c 0).natAbs := Int.natAbs_pos.mpr hc0
+    have ha : 0 < (c 1).natAbs := Nat.cast_pos.mp (habs ▸ mul_pos (Nat.cast_pos.mpr hb) hr)
+    refine ⟨_, _, ha, hb, Module.Flat.tensorProduct_mk_injective ℤ N R ?_⟩
+    simp only [TensorProduct.mk_apply, one_tmul_nsmul, h, smul_smul, habs]
   · rintro ⟨a, b, ha, hb, hab⟩
     have hbR : (0 : R) < b := Nat.cast_pos.mpr hb
     refine ⟨(a : R) / b, div_pos (Nat.cast_pos.mpr ha) hbR,

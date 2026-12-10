@@ -6,17 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dual.Basis
-public import TauCeti.Algebra.Lie.Graded.ChangeDegree
 public import TauCeti.Algebra.PositiveDegrees.Cone
 public import TauCeti.Geometry.ScatteringDiagram.SkewLattice.Ray
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
 
-import Mathlib.LinearAlgebra.FreeModule.Finite.Quotient
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
-import Mathlib.LinearAlgebra.Matrix.Diagonal
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import TauCeti.Algebra.PositiveDegrees.Basis
-import TauCeti.Algebra.PositiveDegrees.Grading
 import TauCeti.Geometry.Convex.Cone.Face.Simplicial
 
 /-!
@@ -29,8 +25,8 @@ An adapted basis for a `TauCeti.SkewLatticeDatum` consists of a `ℤ`-basis `e` 
 
 An adapted basis induces `ℤ`-bases on `N_uf` and `N°`. The basis of `N°` has a dual basis on
 `M° = Hom(N°, ℤ)`. The vectors `(e_i)_{i ∈ I_uf}` generate the positive monoid `N_B^+`, with its
-`PositiveDegrees` structure and corresponding lattice-rational cone in `ℝ ⊗[ℤ] N`. These identify
-the completed Baker–Campbell–Hausdorff groups via `TauCeti.PositiveDegrees.changeDegreeEquiv`.
+`PositiveDegrees` structure and corresponding lattice-rational cone in `ℝ ⊗[ℤ] N`,
+whose lattice points are precisely the positive monoid.
 
 ## References
 
@@ -45,8 +41,6 @@ public section
 noncomputable section
 
 open scoped TensorProduct
-
-universe u
 
 namespace TauCeti.SkewLatticeDatum
 
@@ -180,8 +174,9 @@ theorem mem_dualSublattice_iff {n : N} :
 /-- The ray multiplier `κ(e_i)` equals `B.weight i`. -/
 @[simp]
 theorem rayMultiplier_basis (i : I) : d.rayMultiplier (B.basis i) = B.weight i := by
-  refine d.rayMultiplier_eq_of_isPrimitive (B.basis.isPrimitive i) (B.weight_pos i)
-    (B.weight_smul_basis_mem i) fun m hm hmem ↦ ?_
+  refine d.rayMultiplier_eq_of_isPrimitive_of_isLeast (B.basis.isPrimitive i)
+    ⟨⟨B.weight_pos i, B.weight_smul_basis_mem i⟩, ?_⟩
+  rintro m ⟨hm, hmem⟩
   have hdvd := (B.mem_dualSublattice_iff.mp hmem) i
   rw [map_nsmul, B.basis.repr_self, Finsupp.smul_single, Finsupp.single_eq_same, nsmul_eq_mul,
     mul_one, Int.natCast_dvd_natCast] at hdvd
@@ -375,8 +370,7 @@ theorem positiveDegrees_degree_basis_of_notMem {i : I} (hi : i ∉ B.unfrozenInd
 theorem positiveDegrees_degree_eq_sum [Fintype I] [DecidablePred (· ∈ B.unfrozenIndex)] (n : N) :
     B.positiveDegrees.degree n =
       ∑ i with i ∈ B.unfrozenIndex, B.basis.repr n i := by
-  rw [B.positiveDegrees_degree]
-  dsimp only [AddMonoidHom.coe_mk, ZeroHom.coe_mk, LinearMap.toAddMonoidHom_coe]
+  rw [B.positiveDegrees_degree, LinearMap.toAddMonoidHom_coe]
   simp only [Module.Basis.constr_apply_fintype, Module.Basis.equivFun_apply, smul_eq_mul,
     Set.indicator_apply, mul_ite, mul_one, mul_zero, ← Finset.sum_filter]
 
@@ -437,103 +431,8 @@ theorem positiveDegrees_monoid_eq_ofCone (δ : N →+ ℤ)
   rw [positiveDegrees_monoid, B.posMonoid_eq_comap_posCone]
   exact (PositiveDegrees.ofCone_monoid _ _ _ _).symm
 
-/-- Canonical equivalence of completed BCH groups between `B.positiveDegrees` and any cone
-grading on `B.posCone`. -/
-def completedBCHGroupEquivOfCone [DecidableEq N] {L : Type u} [LieRing L] [LieAlgebra ℚ L]
-    (ℒ : N → Submodule ℚ L) [GradedLieAlgebra ℒ] [IsPositiveGrading B.positiveDegrees ℒ]
-    (δ : N →+ ℤ) (hδ : ∀ {n}, (1 ⊗ₜ[ℤ] n : ℝ ⊗[ℤ] N) ∈ B.posCone → n ≠ 0 → 0 < δ n) :
-    haveI := IsPositiveGrading.of_monoid_eq (ℒ := ℒ) (B.positiveDegrees_monoid_eq_ofCone δ hδ)
-    B.positiveDegrees.completedBCHGroup ℒ ≃*
-      (PositiveDegrees.ofCone B.isLatticeRational_posCone Toric.isIntegralLattice_mk_one δ
-        hδ).completedBCHGroup ℒ :=
-  haveI := IsPositiveGrading.of_monoid_eq (ℒ := ℒ) (B.positiveDegrees_monoid_eq_ofCone δ hδ)
-  B.positiveDegrees.changeDegreeEquiv
-    (PositiveDegrees.ofCone B.isLatticeRational_posCone Toric.isIntegralLattice_mk_one δ hδ) ℒ
-    (B.positiveDegrees_monoid_eq_ofCone δ hδ)
-
 end PositiveDegrees
 
 end AdaptedBasis
-
-section Example
-
-/-- Scaling map `ℤ² → ℤ²` sending `(e₀, e₁)` to `(2 e₀, 4 e₁)`. -/
-private def rankTwoScaleMap : (Fin 2 → ℤ) →ₗ[ℤ] (Fin 2 → ℤ) :=
-  (Matrix.diagonal fun i ↦ ((![2, 4] : Fin 2 → ℕ) i : ℤ)).mulVecLin
-
-private theorem rankTwoScaleMap_range_finiteIndex :
-    (LinearMap.range rankTwoScaleMap).toAddSubgroup.FiniteIndex := by
-  have hinj : Function.Injective rankTwoScaleMap := fun x y h ↦ funext fun i ↦ by
-    have hi := congrFun h i
-    simp only [rankTwoScaleMap, Matrix.mulVecLin_diagonal, LinearMap.pi_apply,
-      LinearMap.smul_apply, LinearMap.proj_apply, smul_eq_mul] at hi
-    exact mul_left_cancel₀ (by fin_cases i <;> decide) hi
-  have : Finite ((Fin 2 → ℤ) ⧸ LinearMap.range rankTwoScaleMap) :=
-    Submodule.finiteQuotientOfFreeOfRankEq _ (LinearMap.finrank_range_of_inj hinj)
-  have : Finite ((Fin 2 → ℤ) ⧸ (LinearMap.range rankTwoScaleMap).toAddSubgroup) := this
-  exact AddSubgroup.finiteIndex_of_finite_quotient
-
-private theorem rankTwoScaleMap_even {x y : Fin 2 → ℤ} (hy : y ∈ LinearMap.range rankTwoScaleMap) :
-    (2 : ℤ) ∣ x 0 * y 1 - x 1 * y 0 := by
-  obtain ⟨z, rfl⟩ := hy
-  simp only [rankTwoScaleMap, Matrix.mulVecLin_diagonal, LinearMap.pi_apply,
-    LinearMap.smul_apply, LinearMap.proj_apply, smul_eq_mul]
-  refine ⟨x 0 * (2 * z 1) - x 1 * z 0, ?_⟩
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Nat.cast_ofNat]
-  ring
-
-/-- Rank-two skew lattice datum with `{e₀, e₁} = 1/2` and multipliers `(2, 4)`. -/
-private def rankTwoExampleDatum : SkewLatticeDatum (Fin 2 → ℤ) :=
-  let form : (Fin 2 → ℤ) →ₗ[ℤ] (Fin 2 → ℤ) →ₗ[ℤ] ℚ := LinearMap.mk₂ ℤ
-    (fun x y ↦ ((x 0 * y 1 - x 1 * y 0 : ℤ) : ℚ) / 2)
-    (fun x₁ x₂ y ↦ by simp only [Pi.add_apply, Int.cast_add, Int.cast_sub, Int.cast_mul]; ring)
-    (fun c x y ↦ by simp only [Pi.smul_apply, smul_eq_mul, Int.cast_sub, Int.cast_mul]; ring)
-    (fun x y₁ y₂ ↦ by simp only [Pi.add_apply, Int.cast_add, Int.cast_sub, Int.cast_mul]; ring)
-    (fun c x y ↦ by simp only [Pi.smul_apply, smul_eq_mul, Int.cast_sub, Int.cast_mul]; ring)
-  { unfrozen := ⊤, unfrozen_saturated := ClosureOperator.isClosed_top _,
-    dualSublattice := LinearMap.range rankTwoScaleMap,
-    dualSublattice_finiteIndex := rankTwoScaleMap_range_finiteIndex, form := form,
-    form_skew := fun x y ↦ by
-      simp only [form, LinearMap.mk₂_apply, Int.cast_sub, Int.cast_mul]
-      ring,
-    form_unfrozen_dualSublattice_den_eq_one := fun {x y} _ hy ↦ by
-      obtain ⟨k, hk⟩ := rankTwoScaleMap_even (x := x) hy
-      simp only [form, LinearMap.mk₂_apply, hk, Int.cast_mul, Int.cast_ofNat]
-      rw [mul_div_cancel_left₀ _ two_ne_zero, Rat.den_intCast],
-    form_unfrozen_inf_dualSublattice_den_eq_one := fun x {y} hy ↦ by
-      obtain ⟨k, hk⟩ := rankTwoScaleMap_even (x := x) hy.2
-      simp only [form, LinearMap.mk₂_apply, hk, Int.cast_mul, Int.cast_ofNat]
-      rw [mul_div_cancel_left₀ _ two_ne_zero, Rat.den_intCast] }
-
-/-- Non-integral `ℚ`-valued rank-two skew lattice datum (`{e₀, e₁} = 1/2`, multipliers `(2, 4)`)
-exhibiting integrality of `{·, κ(n) n}` despite fractional `{e₀, e₁}`. -/
-example :
-    ∃ (d : SkewLatticeDatum (Fin 2 → ℤ)),
-      d.form (Pi.single 0 1) (Pi.single 1 1) = 1 / 2 ∧
-      d.rayMultiplier (Pi.single 0 1) = 2 ∧
-      d.rayMultiplier (Pi.single 1 1) = 4 ∧
-      ∀ x, (d.form x (d.rayGenerator (Pi.single 1 1) : Fin 2 → ℤ)).den = 1 := by
-  let b := Pi.basisFun ℤ (Fin 2)
-  let B : rankTwoExampleDatum.AdaptedBasis (Fin 2) :=
-    { basis := b, unfrozenIndex := Set.univ,
-      span_unfrozen := by simp [rankTwoExampleDatum, b.span_eq],
-      weight := ![2, 4], weight_pos := fun i ↦ by fin_cases i <;> decide,
-      span_dualSublattice := by
-        dsimp only [rankTwoExampleDatum]
-        rw [LinearMap.range_eq_map, ← b.span_eq, Submodule.map_span, ← Set.range_comp]
-        apply congrArg (Submodule.span ℤ ∘ Set.range)
-        funext i
-        symm
-        simpa [rankTwoScaleMap, b, LinearMap.comp_apply, LinearMap.coe_single,
-          ← natCast_zsmul] using
-          DFunLike.congr_fun (Matrix.diagonal_comp_single
-            (fun j ↦ ((![2, 4] : Fin 2 → ℕ) j : ℤ)) i) 1 }
-  refine ⟨rankTwoExampleDatum, ?_, ?_, ?_, fun x ↦
-    rankTwoExampleDatum.form_rayGenerator_den_eq_one x (by simp [rankTwoExampleDatum])⟩
-  · norm_num [rankTwoExampleDatum, LinearMap.mk₂_apply, Pi.single_apply]
-  · simpa [B, b] using B.rayMultiplier_basis 0
-  · simpa [B, b] using B.rayMultiplier_basis 1
-
-end Example
 
 end TauCeti.SkewLatticeDatum

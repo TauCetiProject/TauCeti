@@ -147,6 +147,16 @@ def equivOfIso (e : X ≅ Y) : X.datum.Equiv Y.datum where
 theorem equivOfIso_apply (e : X ≅ Y) (x : X.carrier) :
     equivOfIso e x = e.hom.hom x := (rfl)
 
+/-- Recover an equivalence after converting it to a categorical isomorphism. -/
+@[simp]
+theorem equivOfIso_isoOfEquiv (e : X.datum.Equiv Y.datum) : equivOfIso (isoOfEquiv e) = e :=
+  SkewLatticeDatum.Equiv.ext fun x ↦ by simp
+
+/-- Recover a categorical isomorphism after converting it to an equivalence. -/
+@[simp]
+theorem isoOfEquiv_equivOfIso (e : X ≅ Y) : isoOfEquiv (equivOfIso e) = e :=
+  Iso.ext (hom_ext fun x ↦ by simp)
+
 /-- The forgetful functor sending a skew lattice datum to its underlying abelian group. -/
 def forgetLattice : SkewLatticeDatumCat.{u} ⥤ AddCommGrpCat.{u} where
   obj X := AddCommGrpCat.of X.carrier

@@ -138,12 +138,12 @@ theorem form_unfrozen_inf_dualSublattice_left_den_eq_one {x : N}
   exact d.form_unfrozen_inf_dualSublattice_den_eq_one y hx
 
 /-- On `N_uf × N°`, the skew form equals the integer cast of its numerator. -/
-theorem intCast_form_num_of_mem_unfrozen {x y : N} (hx : x ∈ d.unfrozen)
-    (hy : y ∈ d.dualSublattice) : ((d.form x y).num : ℚ) = d.form x y :=
+theorem intCast_form_num_of_mem_unfrozen_of_mem_dualSublattice {x y : N}
+    (hx : x ∈ d.unfrozen) (hy : y ∈ d.dualSublattice) : ((d.form x y).num : ℚ) = d.form x y :=
   Rat.intCast_num_of_den_eq_one (d.form_unfrozen_dualSublattice_den_eq_one hx hy)
 
 /-- On `N × (N_uf ∩ N°)`, the skew form equals the integer cast of its numerator. -/
-theorem intCast_form_num_of_mem_unfrozen_inf (x : N) {y : N}
+theorem intCast_form_num_of_mem_unfrozen_inf_dualSublattice (x : N) {y : N}
     (hy : y ∈ d.unfrozen ⊓ d.dualSublattice) : ((d.form x y).num : ℚ) = d.form x y :=
   Rat.intCast_num_of_den_eq_one (d.form_unfrozen_inf_dualSublattice_den_eq_one x hy)
 
@@ -173,8 +173,11 @@ private theorem pair_apply (n : N) (φ : Module.Dual ℤ d.dualSublattice) :
   simp only [pair, LinearMap.smul_apply, LinearMap.compr₂_apply, LinearMap.comp_apply,
     Module.Dual.eval_apply, AddMonoidHom.coe_toIntLinearMap, Int.coe_castAddHom, smul_eq_mul,
     div_eq_mul_inv, mul_comm]
-  -- The restricted scaling map and the explicit subtype term contain the same vector.
-  congr 3
+  apply congrArg (fun y : d.dualSublattice ↦
+    (d.dualSublattice.toAddSubgroup.index : ℚ)⁻¹ * (φ y : ℚ))
+  apply Subtype.ext
+  exact LinearMap.codRestrict_apply d.dualSublattice
+    (DistribSMul.toLinearMap ℤ N d.dualSublattice.toAddSubgroup.index) n
 
 /-- The pairing can be computed using any nonzero natural multiple of `n` that lies in `N°`. -/
 theorem pair_eq_div_of_nsmul_mem {n : N} {k : ℕ} (hk : k ≠ 0) (hkn : k • n ∈ d.dualSublattice)
@@ -266,7 +269,7 @@ theorem forall_pair_eq_zero_iff_left (n : N) :
 def skewMap : d.unfrozen →ₗ[ℤ] Module.Dual ℤ d.dualSublattice :=
   ((d.form.domRestrict₁₂ d.unfrozen d.dualSublattice).codRestrict₂
     (Int.castAddHom ℚ).toIntLinearMap (Int.cast_injective (α := ℚ))) fun n y ↦
-      ⟨_, d.intCast_form_num_of_mem_unfrozen n.property y.property⟩
+      ⟨_, d.intCast_form_num_of_mem_unfrozen_of_mem_dualSublattice n.property y.property⟩
 
 /-- Evaluating `p₁*(n)` on `y ∈ N°` recovers `{n, y}` as an integer. -/
 @[simp]
