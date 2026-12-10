@@ -16,6 +16,7 @@ public import TauCeti.NumberTheory.Padics.GeneralLinearGroup.Integral
 
 import TauCeti.GroupTheory.Commensurable
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Scalar
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
@@ -190,16 +191,15 @@ theorem padicIntegralToRationalRingHom_single (R : Type*) [Semiring R]
       HeckeCosetModule.single R (D.map le_top le_rfl le_rfl) b :=
   HeckeCosetModule.mapSubmonoidRingHom_single R le_top D b
 
-/-- `padicIntegralToRationalRingHom` keeps the representative of a basis coset. -/
+/-- `padicIntegralToRationalRingHom` keeps the representative of a basis coset, the case of
+`HeckeCosetModule.mapSubmonoidRingHom_single_mk`. -/
 theorem padicIntegralToRationalRingHom_single_mk (R : Type*) [Semiring R]
     (γ : padicIntEntries (Fin n) p) (b : R) :
     padicIntegralToRationalRingHom n p R (HeckeCosetModule.single R
         (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p) γ) b) =
       HeckeCosetModule.single R (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
-        ⟨γ, Submonoid.mem_top _⟩) b := by
-  rw [padicIntegralToRationalRingHom_single, HeckeCoset.map_mk]
-  exact congrArg (HeckeCosetModule.single R · b)
-    (HeckeCoset.mk_congr_val (Submonoid.coe_inclusion le_top γ))
+        ⟨γ, Submonoid.mem_top _⟩) b :=
+  HeckeCosetModule.mapSubmonoidRingHom_single_mk R le_top γ b
 
 /-- `padicIntegralToRationalRingHom` is injective. -/
 theorem padicIntegralToRationalRingHom_injective (R : Type*) [Semiring R] :
@@ -260,8 +260,8 @@ theorem padicScalar_inv_notMem_padicIntEntries [NeZero n] :
 theorem coe_mul_padicScalar_pow (g : GL (Fin n) ℚ_[p]) (k : ℕ) :
     ((g * padicScalar n p ^ k : GL (Fin n) ℚ_[p]) : Matrix (Fin n) (Fin n) ℚ_[p]) =
       (p : ℚ_[p]) ^ k • (g : Matrix (Fin n) (Fin n) ℚ_[p]) := by
-  simp only [Units.val_mul, Units.val_pow_eq_pow_val, coe_padicScalar, Matrix.scalar_apply,
-    Matrix.diagonal_pow, Pi.pow_def, Matrix.smul_eq_mul_diagonal]
+  rw [padicScalar, ← map_pow, GeneralLinearGroup.coe_mul_scalar, Units.val_pow_eq_pow_val,
+    Units.val_mk0]
 
 variable (S : Type*) [Semiring S]
 
@@ -316,6 +316,7 @@ theorem val_padicScalarUnit_pow (k : ℕ) :
 
 /-- The central coset `[K (p I) K]` of the integral local Hecke ring becomes a unit in the rational
 one. -/
+@[simp]
 theorem isUnit_padicIntegralToRationalRingHom_padicScalarElem :
     IsUnit (padicIntegralToRationalRingHom n p S (padicScalarElem n p S)) :=
   val_padicScalarUnit n p S ▸ (padicScalarUnit n p S).isUnit

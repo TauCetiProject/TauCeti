@@ -190,6 +190,14 @@ theorem mapSubmonoidRingHom_single [IsHeckeTriple Δ₁ H H] [IsHeckeTriple Δ�
     mapSubmonoidRingHom R hΔ (single R D b) = single R (D.map hΔ le_rfl le_rfl) b :=
   mapSubmonoid_single R hΔ D b
 
+/-- `mapSubmonoidRingHom` keeps the representative of a basis element: the double coset `HγH`
+of `γ ∈ Δ₁` goes to the double coset of `γ` viewed in `Δ₂`. -/
+theorem mapSubmonoidRingHom_single_mk [IsHeckeTriple Δ₁ H H] [IsHeckeTriple Δ₂ H H]
+    (hΔ : Δ₁ ≤ Δ₂) (γ : Δ₁) (b : R) :
+    mapSubmonoidRingHom R hΔ (single R (HeckeCoset.mk H H γ) b) =
+      single R (HeckeCoset.mk H H (Submonoid.inclusion hΔ γ)) b := by
+  rw [mapSubmonoidRingHom_single, HeckeCoset.map_mk]
+
 /-- `mapSubmonoidRingHom` is injective. -/
 theorem mapSubmonoidRingHom_injective [IsHeckeTriple Δ₁ H H] [IsHeckeTriple Δ₂ H H]
     (hΔ : Δ₁ ≤ Δ₂) : Function.Injective (mapSubmonoidRingHom R (H := H) hΔ) :=
