@@ -36,28 +36,15 @@ namespace TauCeti.OneSidedBound.AdmissibleData
 variable {P : Parameters} {C : ℝ≥0} {x : ℕ} (D : AdmissibleData P C x)
 
 local notation "E" => P.hostField (22 * D.e)
-local notation "ι" => algebraMap (𝓞 P.baseField) (𝓞 E)
 local notation "z" => D.auxiliaryLevelFactor
 
-/-- In the host, the product of the selected auxiliary factor with its conjugate is
-`p₀ * p₁`. -/
-private theorem chosen_mul_complexConj [IsCMField E] :
-    z * ringOfIntegersComplexConj E z = ((D.p₀ * D.p₁ : ℕ) : 𝓞 E) := by
-  have hz : ringOfIntegersComplexConj E z = ι D.πM := by
-    have h := complexConj_smul_algebraMap_ringOfIntegers E
-      (ringOfIntegersComplexConj P.baseField D.πM)
-    rw [D.auxiliaryLevelFactor_def]
-    -- On each ring of integers the Galois action and `ringOfIntegersComplexConj` both restrict
-    -- the same field automorphism. Use the ring-equivalence form to rewrite conjugation twice.
-    change ringOfIntegersComplexConj E (ι (ringOfIntegersComplexConj P.baseField D.πM)) =
-      ι (ringOfIntegersComplexConj P.baseField (ringOfIntegersComplexConj P.baseField D.πM)) at h
-    rwa [ringOfIntegersComplexConj_apply_apply] at h
-  rw [hz, D.auxiliaryLevelFactor_mul, Nat.cast_mul]
+private theorem prime_of_auxiliary {p : ℕ} (hp : p = D.p₀ ∨ p = D.p₁) : p.Prime :=
+  hp.elim (· ▸ D.prime_p₀) (· ▸ D.prime_p₁)
 
 /-- Both rational auxiliary primes split completely in the host. -/
 private theorem auxiliary_split {p : ℕ} (hp : p = D.p₀ ∨ p = D.p₁) :
     ((span {(p : ℤ)}).primesOver (𝓞 E)).ncard = finrank ℚ E := by
-  let : Fact p.Prime := ⟨hp.elim (· ▸ D.prime_p₀) (· ▸ D.prime_p₁)⟩
+  let : Fact p.Prime := ⟨D.prime_of_auxiliary hp⟩
   exact P.ncard_primesOver_hostField_eq_finrank (22 * D.e)
     (hp.elim (· ▸ D.p₀_modEq_one_q₂) (· ▸ D.p₁_modEq_one_q₂))
 
@@ -68,18 +55,17 @@ theorem card_filter_auxiliaryPrimePlaces_liesOver {p : ℕ} (hp : p = D.p₀ ∨
     (D.auxiliaryPrimePlaces.filter (fun w ↦ w.asIdeal.LiesOver (span {(p : ℤ)}))).card =
       Fintype.card (InfinitePlace E) := by
   classical
-  let : Fact p.Prime := ⟨hp.elim (· ▸ D.prime_p₀) (· ▸ D.prime_p₁)⟩
   let pI : Ideal ℤ := span {(p : ℤ)}
-  let : IsCMField E := IsCMField.of_isAbelianGalois E
   obtain ⟨q, hq, hpq, hM⟩ : ∃ q : ℕ, q.Prime ∧ p ≠ q ∧ D.p₀ * D.p₁ = p * q := by
     rcases hp with rfl | rfl
     · exact ⟨D.p₁, D.prime_p₁, D.p₀_ne_p₁, rfl⟩
     · exact ⟨D.p₀, D.prime_p₀, D.p₀_ne_p₁.symm, mul_comm ..⟩
   have hc : (q : ℤ) ∉ pI := by
     rw [mem_span_singleton, Int.natCast_dvd_natCast]
-    exact fun hd ↦ hpq ((Nat.dvd_prime hq).mp hd |>.resolve_left (Fact.out : p.Prime).ne_one)
+    exact mt (hq.dvd_iff_eq (D.prime_of_auxiliary hp).ne_one).mp hpq.symm
   have hmul : z * ringOfIntegersComplexConj E z = algebraMap ℤ (𝓞 E) ((p : ℤ) * q) := by
-    simp [D.chosen_mul_complexConj, hM]
+    rw [D.ringOfIntegersComplexConj_auxiliaryLevelFactor]
+    simpa only [map_mul, map_natCast, ← Nat.cast_mul, hM] using D.auxiliaryLevelFactor_mul
   apply card_conjugateFactor_places (D.auxiliary_split hp) hc hmul
   intro w
   rw [Finset.mem_filter, D.mem_auxiliaryPrimePlaces_iff, and_comm]
@@ -108,7 +94,7 @@ theorem prod_absNorm_auxiliaryPrimePlaces :
   have hblock (p : ℕ) (hp : p = D.p₀ ∨ p = D.p₁) :
       ∏ w ∈ D.auxiliaryPrimePlaces with above p w, w.asIdeal.absNorm =
         p ^ Fintype.card (InfinitePlace E) := by
-    let : Fact p.Prime := ⟨hp.elim (· ▸ D.prime_p₀) (· ▸ D.prime_p₁)⟩
+    let : Fact p.Prime := ⟨D.prime_of_auxiliary hp⟩
     calc
       _ = ∏ _w ∈ D.auxiliaryPrimePlaces with above p _w, p := by
         refine Finset.prod_congr rfl fun w hw ↦ ?_

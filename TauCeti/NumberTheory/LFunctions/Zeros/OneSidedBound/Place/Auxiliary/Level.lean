@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.AdmissibleData
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.SplitPrimes
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
 import TauCeti.RingTheory.DedekindDomain.Factorization
@@ -44,6 +45,17 @@ def auxiliaryLevelFactor : 𝓞 E :=
 /-- The image of the conjugate norm witness in the host. -/
 theorem auxiliaryLevelFactor_def : D.auxiliaryLevelFactor =
     algebraMap (𝓞 P.baseField) (𝓞 E) (ringOfIntegersComplexConj P.baseField D.πM) := (rfl)
+
+/-- The conjugate of the auxiliary level factor is the image of the stored norm witness. -/
+theorem ringOfIntegersComplexConj_auxiliaryLevelFactor :
+    ringOfIntegersComplexConj E D.auxiliaryLevelFactor =
+      algebraMap (𝓞 P.baseField) (𝓞 E) D.πM := by
+  rw [D.auxiliaryLevelFactor_def]
+  apply RingOfIntegers.ext
+  simp only [coe_ringOfIntegersComplexConj,
+    ← IsScalarTower.algebraMap_apply (𝓞 P.baseField) (𝓞 E) E,
+    IsScalarTower.algebraMap_apply (𝓞 P.baseField) P.baseField E,
+    ← RingOfIntegers.coe_eq_algebraMap, complexConj_algebraMap, complexConj_apply_apply]
 
 /-- The two auxiliary factors multiply to the rational principal level. -/
 theorem auxiliaryLevelFactor_mul :
