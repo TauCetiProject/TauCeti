@@ -341,6 +341,34 @@ theorem finiteSubmodule_schattenOperatorGauge_le_of_le {q : ℝ≥0∞} [Fact (1
   rw [OperatorGauge.mem_finiteSubmodule, schattenOperatorGauge_apply] at hX ⊢
   exact (schattenGauge_le_of_le p hpq X).trans_lt hX
 
+section Inclusion
+
+variable {p} {q : ℝ≥0∞} [Fact (1 ≤ q)]
+
+/-- The continuous inclusion of the smaller Schatten class into the larger one.
+At the upper endpoint its codomain is the compact operators. -/
+def SchattenClass.inclusion (hpq : p ≤ q) :
+    SchattenClass 𝕜 p E F →L[𝕜] SchattenClass 𝕜 q E F :=
+  LinearMap.mkContinuous
+    { toFun := fun A ↦ ⟨A.toContinuousLinearMap,
+        finiteSubmodule_schattenOperatorGauge_le_of_le 𝕜 p E F hpq A.mem_finiteSubmodule⟩
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl } 1 fun A ↦ by
+    rw [one_mul, ← eNorm_le_iff_norm_le, SchattenClass.enorm_eq_schattenGauge,
+      SchattenClass.enorm_eq_schattenGauge]
+    exact schattenGauge_le_of_le p hpq _
+
+@[simp]
+theorem SchattenClass.toContinuousLinearMap_inclusion (hpq : p ≤ q) (A : SchattenClass 𝕜 p E F) :
+    (inclusion hpq A).toContinuousLinearMap = A.toContinuousLinearMap := by rfl
+
+/-- The inclusion between ordered Schatten exponents is contractive. -/
+theorem SchattenClass.norm_inclusion_le (hpq : p ≤ q) :
+    ‖inclusion (𝕜 := 𝕜) (E := E) (F := F) hpq‖ ≤ 1 :=
+  LinearMap.mkContinuous_norm_le _ zero_le_one _
+
+end Inclusion
+
 /-- An operator of finite extended Schatten gauge is compact. -/
 theorem isCompactOperator_of_schattenGauge_lt_top {X : E →L[𝕜] F}
     (hX : schattenGauge p X < ∞) : IsCompactOperator X :=

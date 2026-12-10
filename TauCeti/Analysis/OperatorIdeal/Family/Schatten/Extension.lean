@@ -15,7 +15,8 @@ import Mathlib.Analysis.Normed.Operator.Extend
 The finite-rank operators form a common dense domain for all Schatten exponents.
 A bound in the extended Schatten gauge both places the images in the target class
 and controls the operator norm of the unique extension. At the infinite exponent
-the target consists of compact operators.
+the target consists of compact operators. Extensions at ordered exponents agree on
+the smaller class by density of the common finite-rank domain.
 -/
 
 public section
@@ -88,5 +89,29 @@ theorem exists_schattenExtension (T : finiteRankOperators 𝕜 H →ₗ[𝕜] (K
   · intro R hR
     apply LinearMap.extendOfNorm_unique hd C hb
     exact LinearMap.ext fun A ↦ OperatorGauge.Carrier.ext (hR A)
+
+variable {p} {q : ℝ≥0∞} [Fact (1 ≤ q)]
+
+@[simp]
+theorem inclusion_finiteRankToSchatten (hpq : p ≤ q) (A : finiteRankOperators 𝕜 H) :
+    SchattenClass.inclusion hpq (finiteRankToSchatten p A) = finiteRankToSchatten q A :=
+  OperatorGauge.Carrier.ext (by simp)
+
+/-- Extensions at two ordered Schatten exponents commute with inclusion whenever
+they agree as bounded operators on the common finite-rank domain. -/
+theorem schattenExtension_compatible (hpq : p ≤ q)
+    (S : SchattenClass 𝕜 p H H →L[𝕜] SchattenClass 𝕜 p K K)
+    (R : SchattenClass 𝕜 q H H →L[𝕜] SchattenClass 𝕜 q K K)
+    (h : ∀ A : finiteRankOperators 𝕜 H, (S (finiteRankToSchatten p A)).toContinuousLinearMap =
+      (R (finiteRankToSchatten q A)).toContinuousLinearMap) :
+    (SchattenClass.inclusion hpq).comp S = R.comp (SchattenClass.inclusion hpq) := by
+  apply DFunLike.coe_injective
+  apply (denseRange_finiteRankToSchatten p).equalizer
+    ((SchattenClass.inclusion hpq).comp S).continuous
+    (R.comp (SchattenClass.inclusion hpq)).continuous
+  funext A
+  apply OperatorGauge.Carrier.ext
+  simpa only [Function.comp_apply, ContinuousLinearMap.comp_apply,
+    SchattenClass.toContinuousLinearMap_inclusion, inclusion_finiteRankToSchatten] using h A
 
 end TauCeti
