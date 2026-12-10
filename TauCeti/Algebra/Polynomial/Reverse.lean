@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.RingDivision
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.RingTheory.Polynomial.ScaleRoots
 import Mathlib.Algebra.Polynomial.BigOperators
 import TauCeti.Algebra.Polynomial.Taylor
 
@@ -80,6 +81,9 @@ composing the degree-`d` reflection with `X - C a₀` evaluates to `(z - a₀) ^
 with degree at most `d` and degree-`d` coefficient `P.eval 0`
 (`Polynomial.eval_reflect_comp_X_sub_C`, `Polynomial.natDegree_reflect_comp_X_sub_C_le`,
 `Polynomial.coeff_reflect_comp_X_sub_C`).
+
+Over a field, rescaling the reversal by `c ≠ 0` moves each nonzero root `α` to `c / α`, keeping
+its multiplicity (`Polynomial.rootMultiplicity_scaleRoots_reverse`).
 
 Over a field, reversal and reflection at a bound on the degree preserve splitting
 (`Polynomial.Splits.reverse`, `Polynomial.Splits.reflect`).
@@ -432,6 +436,15 @@ theorem rootMultiplicity_reverse [Field R] (p : R[X]) {a : R} (ha : a ≠ 0) :
     p.reverse.rootMultiplicity a⁻¹ = p.rootMultiplicity a := by
   simpa only [Units.val_inv_eq_inv_val, Units.val_mk0, reverse] using
     p.rootMultiplicity_reflect le_rfl (Units.mk0 a ha)
+
+/-- Over a field, rescaling the reversal of `p` by `c ≠ 0` sends each nonzero root `α` of `p` to
+`c / α` with the same multiplicity: at a nonzero point `a`, the multiplicity in
+`p.reverse.scaleRoots c` is that of `p` at `c / a`. -/
+theorem rootMultiplicity_scaleRoots_reverse [Field R] (p : R[X]) {c a : R} (hc : c ≠ 0)
+    (ha : a ≠ 0) : (p.reverse.scaleRoots c).rootMultiplicity a = p.rootMultiplicity (c / a) := by
+  rw [← rootMultiplicity_reverse p (div_ne_zero hc ha), inv_div,
+    ← rootMultiplicity_scaleRoots p.reverse (a := a / c) (isRegular_iff_ne_zero.2 hc).left,
+    mul_div_cancel₀ _ hc]
 
 /-- Specializing a formal reversal preserves the multiplicities of invertible roots of the
 specialized polynomial, even when specialization lowers the degree or gives zero. -/
