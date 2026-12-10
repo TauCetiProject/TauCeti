@@ -96,12 +96,17 @@ theorem existsUnique_toCols₁_eq_mul_of_toRows₂_inv_eq (g k : GL (b ⊕ a) R)
   have ht : g * t = k := mul_inv_cancel_left g k
   have hrow : t.val.toRows₂ = (1 : Matrix (b ⊕ a) (b ⊕ a) R).toRows₂ :=
     (g.toRows₂_coe_inv_eq_iff k).mp h
+  -- Restrict the common last rows to each of the two column blocks.
   have h₂₁ : t.val.toBlocks₂₁ = 0 := by
+    rw [← toBlocks₂₁_one]
     ext i j
-    simpa [toBlocks₂₁] using congrFun (congrFun hrow i) (Sum.inl j)
+    simpa only [toBlocks₂₁, of_apply, toRows₂_apply] using
+      congrArg (fun M : Matrix a (b ⊕ a) R ↦ M i (Sum.inl j)) hrow
   have h₂₂ : t.val.toBlocks₂₂ = 1 := by
+    rw [← toBlocks₂₂_one (n := b)]
     ext i j
-    simpa [toBlocks₂₂, Matrix.one_apply] using congrFun (congrFun hrow i) (Sum.inr j)
+    simpa only [toBlocks₂₂, of_apply, toRows₂_apply] using
+      congrArg (fun M : Matrix a (b ⊕ a) R ↦ M i (Sum.inr j)) hrow
   let u := t.toBlocks₁₁GL h₂₁ h₂₂
   have hblock : t.val = fromBlocks u.val t.val.toBlocks₁₂ 0 1 := by
     rw [← h₂₁, ← h₂₂, coe_toBlocks₁₁GL, fromBlocks_toBlocks]
