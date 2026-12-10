@@ -62,7 +62,8 @@ the socle of the quadratic forms misses only `xy`, although `xy` generates all q
 * `TauCeti.SpecialLinear.algebraTensorAlgEquiv_endOfPoint_polynomialComodule`: points act by the
   inverse matrix on the coordinates.
 * `TauCeti.SpecialLinear.columnOrbitHom`: evaluation at the `j`-th column, as a comodule morphism
-  into the left regular comodule of `O(SLₙ)`.
+  into the left regular comodule of `O(SLₙ)`; `TauCeti.SpecialLinear.counit_columnOrbitHom` is its
+  value at the identity.
 * `TauCeti.SpecialLinear.binaryForms`: the binary forms of degree `d`, as a subcomodule.
 * `TauCeti.SpecialLinear.algebraTensorAlgEquiv_endOfPoint_binaryForm`: the explicit action of
   `SL₂` on binary forms.
@@ -177,6 +178,23 @@ theorem columnOrbitHom_apply (j : Fin n) (f : MvPolynomial (Fin n) R) :
   refine DFunLike.congr_fun (MvPolynomial.algHom_ext fun i ↦ ?_) f
   rw [Comodule.polynomialOrbitCoordinates_X, MvPolynomial.aeval_X, ← Pi.basisFun_apply R (Fin n) j,
     ← Comodule.coefficientMatrix_apply, coefficientMatrix_basisFun]
+
+/-- **The value at the identity of a column evaluation.** The counit of `O(SLₙ)` sends the
+function `g ↦ f(g eⱼ)` to its value `f(eⱼ)` at the identity matrix. -/
+theorem counit_columnOrbitHom (j : Fin n) (f : MvPolynomial (Fin n) R) :
+    letI := polynomialComodule R n
+    letI := Comodule.leftRegular R (coordinateHopfAlgebra R n)
+    Coalgebra.counit (R := R) (columnOrbitHom R n j f) =
+      MvPolynomial.eval (Pi.single j 1) f := by
+  let _ := polynomialComodule R n
+  let _ := Comodule.leftRegular R (coordinateHopfAlgebra R n)
+  -- The counit of the entry `xᵢⱼ` of the generic matrix is the entry `δᵢⱼ` of the identity.
+  have hc : (fun i ↦ Bialgebra.counitAlgHom R (coordinateHopfAlgebra R n)
+      ((GeneralLinear.genericMatrix R n).map (coordinateMap R n).hom i j)) = Pi.single j 1 := by
+    rw [← coefficientMatrix_basisFun]
+    exact funext fun i ↦ by simp [Pi.single_apply]
+  rw [columnOrbitHom_apply, ← Bialgebra.counitAlgHom_apply]
+  simp only [MvPolynomial.comp_aeval_apply, hc, MvPolynomial.aeval_eq_eval]
 
 end Column
 
