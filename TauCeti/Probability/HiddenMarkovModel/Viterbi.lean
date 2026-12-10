@@ -124,6 +124,56 @@ theorem viterbi_eq_forward_of_subsingleton (n : ℕ) (s : S)
     exact hj (h hn hx))]
   simpa [path, Fin.clamp_eq_last] using M.jointDensity_le_viterbi y (path x) n
 
+/-- The terminal scoresagree precisely when the Viterbi score is infinite or at most one
+finite history ending at the prescribed state has nonzero weight. -/
+theorem viterbi_eq_forward_iff (n : ℕ) (s : S) :
+    M.viterbi y n s = M.forward y n s ↔ M.viterbi y n s = ∞ ∨
+      Set.Subsingleton {x : Fin n → S |
+        M.jointDensity (fun i ↦ (Fin.snoc x s : Fin (n + 1) → S) (Fin.clamp i n)) y n ≠ 0} := by
+  classical
+  constructor
+  · intro heq
+    by_cases htop : M.viterbi y n s = ∞
+    · exact Or.inl htop
+    right
+    let weight (x : Fin n → S) :=
+      M.jointDensity (fun i ↦ (Fin.snoc x s : Fin (n + 1) → S) (Fin.clamp i n)) y n
+    intro x hx z hz
+    change weight x ≠ 0 at hx
+    change weight z ≠ 0 at hz
+    by_contra hne
+    -- Two positive histories give a uniform positive gap below the total for every path.
+    let gap := min (weight x) (weight z)
+    have hgap : gap ≠ 0 := (lt_min (pos_iff_ne_zero.mpr hx) (pos_iff_ne_zero.mpr hz)).ne'
+    have hpair (a b : Fin n → S) (hab : a ≠ b) :
+        weight a + weight b ≤ M.forward y n s := by
+      rw [M.forward_eq_tsum]
+      simpa [hab, weight] using sum_le_tsum (f := weight) ({a, b} : Finset (Fin n → S))
+    have hbound (a : Fin n → S) : weight a + gap ≤ M.forward y n s := by
+      by_cases ha : a = x
+      · subst a
+        exact (add_le_add_right (min_le_right _ _) _).trans (hpair x z hne)
+      · exact (add_le_add_right (min_le_left _ _) _).trans (hpair a x ha)
+    have : Nonempty {u : ℕ → S // u n = s} := ⟨⟨fun _ ↦ s, rfl⟩⟩
+    have hsup : M.viterbi y n s + gap ≤ M.forward y n s := by
+      rw [M.viterbi_eq_iSup_jointDensity, ENNReal.iSup_add]
+      refine iSup_le fun u ↦ ?_
+      let a (i : Fin n) := u.val i
+      have hw : M.jointDensity u.val y n = weight a := by
+        apply M.jointDensity_congr _ fun _ _ ↦ rfl
+        intro i hi
+        rcases hi.eq_or_lt with rfl | hi'
+        · simpa [Fin.clamp_eq_last] using u.property
+        · have hclamp : Fin.clamp i n = (⟨i, hi'⟩ : Fin n).castSucc :=
+            Fin.ext (by simp [Nat.min_eq_left hi'.le])
+          rw [hclamp, Fin.snoc_castSucc]
+      rw [hw]
+      exact hbound a
+    exact (not_lt_of_ge (hsup.trans_eq heq.symm)) (ENNReal.lt_add_right htop hgap)
+  · rintro (htop | hs)
+    · exact le_antisymm (M.viterbi_le_forward y n s) (htop ▸ le_top)
+    · exact M.viterbi_eq_forward_of_subsingleton y n s hs
+
 /-- Given an attaining predecessor at each earlier time, extend an attaining path by one state. -/
 private theorem exists_jointDensity_of_predecessor (n : ℕ) (s : S)
     (h : ∀ t < n, ∀ b : S, ∃ a : S, M.viterbi y t a * M.trans a b =
