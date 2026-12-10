@@ -24,7 +24,8 @@ out of `AddCommGrpCat.free.obj X`, mirroring `ModuleCat.freeMk`, `ModuleCat.free
 
 ## Main definitions and results
 
-* `AddCommGrpCat.freeMk`: constructor for generators in `AddCommGrpCat.free.obj X`.
+* `AddCommGrpCat.freeMk`: constructor for generators in `AddCommGrpCat.free.obj X`; the unit of
+  `AddCommGrpCat.adj` sends `x` to `freeMk x` (`AddCommGrpCat.adj_unit_app_apply`).
 * `AddCommGrpCat.free_hom_ext`: two morphisms `AddCommGrpCat.free.obj X ⟶ A` are equal if they
   agree on every generator `freeMk x`.
 * `AddCommGrpCat.freeDesc`, `AddCommGrpCat.freeDesc_apply`: the morphism
@@ -59,6 +60,11 @@ noncomputable def freeMk {X : Type u} (x : X) : AddCommGrpCat.free.obj X :=
 
 /-- `freeMk x` equals `FreeAddCommGroup.of x` in `AddCommGrpCat.free.obj X`. -/
 theorem freeMk_eq_of {X : Type u} (x : X) : freeMk x = FreeAddCommGroup.of x := by
+  rfl
+
+/-- The unit of the free-forgetful adjunction `AddCommGrpCat.adj` sends `x` to the generator
+`freeMk x`. -/
+theorem adj_unit_app_apply {X : Type u} (x : X) : adj.unit.app X x = freeMk x := by
   rfl
 
 /-- Two morphisms out of `AddCommGrpCat.free.obj X` are equal if they agree on every generator

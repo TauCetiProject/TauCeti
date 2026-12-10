@@ -72,9 +72,11 @@ theorem sum_zsmul_precomp_eq_zero_of_injective (s : Finset ι) (c : ι → ℤ) 
       (Ext.mk₀ (∑ i ∈ s, c i • Functor.whiskerRight (f i) AddCommGrpCat.free)).precomp F
         (zero_add n) x := by
     -- Fixing `x`, precomposition `α ↦ α.comp x` is the additive map `Ext.postcomp x`.
-    rw [hφ]
-    exact ((map_sum (Ext.postcomp x (W ⋙ AddCommGrpCat.free) (zero_add n)) _ _).trans
-      (by simp [map_zsmul])).symm
+    have hpost (α : Ext.{t} (W ⋙ AddCommGrpCat.free) (Y ⋙ AddCommGrpCat.free) 0) :
+        α.precomp F (zero_add n) x = Ext.postcomp x (W ⋙ AddCommGrpCat.free) (zero_add n) α :=
+      (AddMonoidHom.flip_apply _ _ _).symm
+    rw [hφ, hpost, map_sum]
+    simp only [hpost, map_zsmul]
   apply h
   rw [hx, map_zero, ← Function.comp_apply (f := (Ext.mk₀ _).precomp F _), ← Ext.precomp_mk₀_comp]
   simp
