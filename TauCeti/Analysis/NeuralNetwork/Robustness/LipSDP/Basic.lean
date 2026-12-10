@@ -46,6 +46,8 @@ ReLU for `β = 1`, can use these parameters.
 * `TauCeti.toBlocks₁₁_lipSDPMatrix` and the other block lemmas, `TauCeti.isSymm_lipSDPMatrix`:
   the blocks of `M(ρ, t)`, which is symmetric. The four block lemmas with
   `Matrix.fromBlocks_toBlocks` give the full block formula.
+* `TauCeti.lipSDPMatrix_eq_of_transpose_mul_self_eq`: `M(ρ, t)` depends on `W₂` only through
+  `W₂ᵀ W₂`.
 * `Matrix.PosSemidef.lipSDPMatrix_weights_nonneg`: the weights of a feasible point are
   nonnegative.
 * `TauCeti.dotProduct_mulVec_lipSDPMatrix`: the quadratic form of `M(ρ, t)` at a block vector.
@@ -144,6 +146,14 @@ omit [Fintype n] in
 theorem lipSDPMatrix_zero_zero_zero (W₁ : Matrix m n ℝ) (α β : ℝ) :
     lipSDPMatrix W₁ (0 : Matrix o m ℝ) α β 0 0 = 0 := by
   simp [lipSDPMatrix]
+
+omit [Fintype n] in
+/-- The LipSDP matrix depends on the output weights `W₂` only through their Gram matrix
+`W₂ᵀ W₂`: output matrices with the same Gram matrix, possibly with different numbers of outputs,
+have the same LipSDP matrix. -/
+theorem lipSDPMatrix_eq_of_transpose_mul_self_eq {o' : Type*} [Fintype o'] {W₂' : Matrix o' m ℝ}
+    (h : W₂ᵀ * W₂ = W₂'ᵀ * W₂') : lipSDPMatrix W₁ W₂ α β ρ t = lipSDPMatrix W₁ W₂' α β ρ t := by
+  rw [lipSDPMatrix, lipSDPMatrix, h]
 
 omit [Fintype n] in
 /-- The weights of a positive semidefinite LipSDP matrix are nonnegative: the diagonal entry
@@ -325,20 +335,5 @@ example {ρ : ℝ} {t : Fin 1 → ℝ}
     (hM : (lipSDPMatrix (1 : Matrix (Fin 1) (Fin 1) ℝ) (1 : Matrix (Fin 1) (Fin 1) ℝ) 0 1 ρ
       t).PosSemidef) : 1 ≤ ρ := by
   simpa using sum_sub_sq_le_of_posSemidef_lipSDPMatrix slopeRestricted_relu hM 0 0 1 0
-
-/-- For the per-pair form of the network with `W₁ = [[1, 0], [1, 1]]` and the output row
-`(1, -1)`, the point `ρ = 2`, `t = (2, 1)` is feasible: its Schur matrix is `diag(1, 0)`. -/
-example : (lipSDPMatrix !![(1 : ℝ), 0; 1, 1] (replicateRow Unit ![(1 : ℝ), -1]) 0 1 2
-    ![2, 1]).PosSemidef := by
-  -- The output Gram term is the outer product of `(1, -1)` with itself, and the Schur
-  -- correction is a product of explicit `2 × 2` matrices.
-  rw [posSemidef_lipSDPMatrix_iff _ _ two_pos, transpose_replicateRow, ← vecMulVec_eq Unit,
-    diagonal_vec2, eta_fin_two (!![(1 : ℝ), 0; 1, 1]ᵀ)]
-  simp only [mul_fin_two]
-  -- `convert` leaves the equality of two explicit `2 × 2` matrices, which `norm_num` checks.
-  convert PosSemidef.diagonal (d := ![(1 : ℝ), 0]) (by simp [Pi.le_def, Fin.forall_fin_two])
-    using 1
-  rw [diagonal_vec2]
-  norm_num [vecHead, vecTail, funext_iff, Fin.forall_fin_two]
 
 end TauCeti

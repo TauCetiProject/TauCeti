@@ -108,6 +108,32 @@ noncomputable def dividedColumnVector [Finite I] (d : ExchangeData 𝕂 row) (k 
 theorem dividedColumnVector_apply [Finite I] (d : ExchangeData 𝕂 row) (k : K) (i : I) :
     d.dividedColumnVector k i = d.dividedColumn k i := (rfl)
 
+/-- A divided-column entry is positive iff the exchange matrix entry is positive. -/
+@[simp]
+theorem dividedColumn_pos_iff (d : ExchangeData 𝕂 row) (k : K) (i : I) :
+    0 < d.dividedColumn k i ↔ 0 < d.exchange.matrix i k := by
+  rw [← d.mul_dividedColumn k i, mul_pos_iff_of_pos_left (d.degree_pos_int k)]
+
+/-- A divided-column entry is negative iff the exchange matrix entry is negative. -/
+@[simp]
+theorem dividedColumn_neg_iff (d : ExchangeData 𝕂 row) (k : K) (i : I) :
+    d.dividedColumn k i < 0 ↔ d.exchange.matrix i k < 0 := by
+  rw [← d.mul_dividedColumn k i, mul_neg_iff]
+  simp [(d.degree_pos_int k).not_gt]
+
+/-- By skew-symmetrizability, a divided-column entry at `(row k, j)` is positive iff the
+transposed entry at `(row j, k)` is negative. -/
+theorem dividedColumn_row_pos_iff (d : ExchangeData 𝕂 row) (j k : K) :
+    0 < d.dividedColumn j (row k) ↔ d.dividedColumn k (row j) < 0 := by
+  rw [dividedColumn_pos_iff, dividedColumn_neg_iff]
+  exact d.exchange.isSkewSymmetrizer.apply_pos_iff (i := k) (j := j)
+
+/-- A nonzero divided-column entry at `(row k, j)` forces the two mutable indices to differ. -/
+theorem ne_of_dividedColumn_row_ne_zero (d : ExchangeData 𝕂 row) {j k : K}
+    (h : d.dividedColumn j (row k) ≠ 0) : j ≠ k := by
+  rintro rfl
+  exact h (d.dividedColumn_row_self j)
+
 /-- All exchange polynomials of `d` have normalizer `1` with respect to `c`. -/
 def IsNormalized (c : CoefficientSystem 𝕂 R) (d : ExchangeData 𝕂 row) : Prop :=
   ∀ k, c.normalizer (d.polynomial k) = 1

@@ -91,6 +91,13 @@ theorem norm_normPow_apply (s : ℂ) (c : IdeleClassGroup (𝓞 K) K) :
     ‖((normPow K s c : ℂˣ) : ℂ)‖ = ((ideleClassNorm c : ℝ≥0) : ℝ) ^ s.re := by
   exact MonoidHom.norm_coe_cpowCharacter_apply _ _ s c
 
+/-- Every complex power of the idele class norm is trivial on the norm-one subgroup. -/
+@[simp]
+theorem normPow_apply_normOne (s : ℂ) (x : IdeleClassGroup.normOne K) : normPow K s x = 1 := by
+  apply Units.val_eq_one.mp
+  rw [normPow_apply, IdeleClassGroup.mem_normOne_iff.mp x.property]
+  simp
+
 /-- The zeroth power of the idele class norm is the trivial character. -/
 @[simp]
 theorem normPow_zero : normPow K 0 = 1 :=

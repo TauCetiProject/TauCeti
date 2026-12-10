@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Relative
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import TauCeti.GroupTheory.OrderOfElement.Basic
+import TauCeti.RingTheory.Ideal.Norm.AbsNorm
 
 /-!
 # Weight-zero tame characters of norm-one ideles
@@ -21,9 +22,20 @@ it is trivial on the principal ideles in that kernel. A weight-zero tame datum a
 product gives the automorphic character on ideles with integral finite components. Outside `Q`
 the residue character is understood to be trivial.
 
+The modulus can be enlarged, `NormOneTameCharacter.extendModulus`, with trivial residue
+characters at the new places. Tame data with moduli `Q` and `R` then multiply to a tame datum
+with modulus `Q ∪ R`, `NormOneTameCharacter.mulUnion`, whose tame part at every finite place is
+the product of the two tame parts. This is the tame part `ω^j ψ` of the character `μ_j⁰ ξ` of a
+twisted lift, as in `New.Data.liftTamePart` and `New.Data.hasWeight_liftChar` in
+`grh/src/New/Reduction/Data/LevelAndTwists.lean` of lsernau/grh-lean (`72fead1`); the union
+modulus follows TauCetiProject/TauCeti#48244 by sqrt-of-2.
+
 For a CM field and its maximal real subfield, a twist uses a set disjoint from its conjugate
 and with norm prime to the level. It is an `m`-fold twist if every power with exponent from `1`
 through `m`, at the *same* modulus, is nontrivial at each place of the modulus.
+Such a permitted modulus can be adjoined to level places disjoint from their conjugates,
+preserving disjointness from conjugation. This is the union convention of `New.Data.levelPlaces`
+in `grh/src/New/UpperBound/Objects/Rows.lean` of lsernau/grh-lean (`72fead1`).
 
 The conventions are those of `New.Data.TameChar` and `New.Data.MFoldTwist` in
 `grh/src/New/Reduction/Data/LevelAndTwists.lean` of lsernau/grh-lean (`72fead1`).
@@ -167,6 +179,81 @@ noncomputable instance : CommMonoid (NormOneTameCharacter K L Q) :=
     (w : HeightOneSpectrum (𝓞 L)) : (ξ ^ n).residueCharacterAt w = ξ.residueCharacterAt w ^ n := by
   by_cases hw : w ∈ Q <;> simp [hw]
 
+/-- On integral ideles, the character is the product of its tame parts over any finite set of
+places containing the modulus, as the tame part is trivial off the modulus. -/
+theorem apply_integral_of_subset (ξ : NormOneTameCharacter K L Q)
+    {S : Finset (HeightOneSpectrum (𝓞 L))} (hQS : Q ⊆ S) (x : normOneIdeles K L)
+    (hx : IdeleGroup.toFiniteIdele (𝓞 L) L x.val ∈ integralUnits (𝓞 L) L) :
+    ξ.toContinuousMonoidHom x = ∏ w : S, ξ.residueCharacterAt w
+      (w.val.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 L) L x.val, hx⟩) := by
+  let u (w : HeightOneSpectrum (𝓞 L)) :=
+    w.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 L) L x.val, hx⟩
+  have hQ : ∏ w : Q, ξ.residueCharacter w (u w) = ∏ w ∈ Q, ξ.residueCharacterAt w (u w) := by
+    rw [← Finset.prod_coe_sort Q]
+    exact Finset.prod_congr rfl fun w _ ↦ by rw [ξ.residueCharacterAt_of_mem w.property]
+  have hS : ∏ w ∈ Q, ξ.residueCharacterAt w (u w) = ∏ w ∈ S, ξ.residueCharacterAt w (u w) :=
+    Finset.prod_subset hQS fun w _ hw ↦ by simp [ξ.residueCharacterAt_of_notMem hw]
+  rw [ξ.apply_integral x hx, Finset.prod_coe_sort S fun w ↦ ξ.residueCharacterAt w (u w)]
+  exact hQ.trans hS
+
+/-- The same automorphic character, with its modulus enlarged to `S ⊇ Q` and the trivial
+residue character at the new places. -/
+noncomputable def extendModulus (ξ : NormOneTameCharacter K L Q)
+    {S : Finset (HeightOneSpectrum (𝓞 L))} (hQS : Q ⊆ S) : NormOneTameCharacter K L S where
+  toContinuousMonoidHom := ξ.toContinuousMonoidHom
+  apply_principal := ξ.apply_principal
+  residueCharacter w := ξ.residueCharacterAt w
+  apply_integral x hx := ξ.apply_integral_of_subset hQS x hx
+
+/-- Enlarging the modulus does not change the automorphic character. -/
+@[simp] theorem toContinuousMonoidHom_extendModulus (ξ : NormOneTameCharacter K L Q)
+    {S : Finset (HeightOneSpectrum (𝓞 L))} (hQS : Q ⊆ S) :
+    (ξ.extendModulus hQS).toContinuousMonoidHom = ξ.toContinuousMonoidHom := (rfl)
+
+/-- The residue characters on the enlarged modulus are the extended tame parts. -/
+@[simp] theorem residueCharacter_extendModulus (ξ : NormOneTameCharacter K L Q)
+    {S : Finset (HeightOneSpectrum (𝓞 L))} (hQS : Q ⊆ S) (w : S) :
+    (ξ.extendModulus hQS).residueCharacter w = ξ.residueCharacterAt w := (rfl)
+
+/-- Enlarging the modulus does not change the tame part at any finite place. -/
+@[simp] theorem residueCharacterAt_extendModulus (ξ : NormOneTameCharacter K L Q)
+    {S : Finset (HeightOneSpectrum (𝓞 L))} (hQS : Q ⊆ S) (w : HeightOneSpectrum (𝓞 L)) :
+    (ξ.extendModulus hQS).residueCharacterAt w = ξ.residueCharacterAt w := by
+  by_cases hw : w ∈ S
+  · simp [hw]
+  · simp [hw, ξ.residueCharacterAt_of_notMem fun h ↦ hw (hQS h)]
+
+open scoped Classical in
+/-- The product of tame characters with moduli `Q` and `R`, as a tame character with modulus
+`Q ∪ R`. The modulus is the union even if some residue characters cancel. -/
+noncomputable def mulUnion {R : Finset (HeightOneSpectrum (𝓞 L))}
+    (ξ : NormOneTameCharacter K L Q) (ψ : NormOneTameCharacter K L R) :
+    NormOneTameCharacter K L (Q ∪ R) :=
+  ξ.extendModulus Finset.subset_union_left * ψ.extendModulus Finset.subset_union_right
+
+open scoped Classical in
+/-- The automorphic character of the product is the product of the automorphic characters. -/
+@[simp] theorem toContinuousMonoidHom_mulUnion {R : Finset (HeightOneSpectrum (𝓞 L))}
+    (ξ : NormOneTameCharacter K L Q) (ψ : NormOneTameCharacter K L R) :
+    (ξ.mulUnion ψ).toContinuousMonoidHom = ξ.toContinuousMonoidHom * ψ.toContinuousMonoidHom :=
+  (rfl)
+
+open scoped Classical in
+/-- On the union modulus, the residue characters of the product are the products of the
+extended tame parts. -/
+@[simp] theorem residueCharacter_mulUnion {R : Finset (HeightOneSpectrum (𝓞 L))}
+    (ξ : NormOneTameCharacter K L Q) (ψ : NormOneTameCharacter K L R) (w : (Q ∪ R : Finset _)) :
+    (ξ.mulUnion ψ).residueCharacter w = ξ.residueCharacterAt w * ψ.residueCharacterAt w :=
+  (rfl)
+
+open scoped Classical in
+/-- The tame part of the product at every finite place is the product of the tame parts. -/
+@[simp] theorem residueCharacterAt_mulUnion {R : Finset (HeightOneSpectrum (𝓞 L))}
+    (ξ : NormOneTameCharacter K L Q) (ψ : NormOneTameCharacter K L R)
+    (w : HeightOneSpectrum (𝓞 L)) :
+    (ξ.mulUnion ψ).residueCharacterAt w = ξ.residueCharacterAt w * ψ.residueCharacterAt w := by
+  simp [mulUnion]
+
 /-- The order of a residue character is positive, as the residue-field unit group is finite. -/
 theorem orderOf_residueCharacter_pos (ξ : NormOneTameCharacter K L Q) (w : Q) :
     0 < orderOf (ξ.residueCharacter w) := by
@@ -207,6 +294,55 @@ theorem isTwistModulus_iff (M : ℕ) :
       Disjoint (Q : Set (HeightOneSpectrum (𝓞 L)))
         (IsCMField.complexConj L • (Q : Set (HeightOneSpectrum (𝓞 L)))) ∧
         Nat.Coprime (∏ w ∈ Q, w.asIdeal.absNorm) M := (Iff.rfl)
+
+namespace IsTwistModulus
+
+variable {M : ℕ}
+
+/-- Adding the twist places to a set of level places disjoint from its complex conjugate
+preserves disjointness from complex conjugation. -/
+theorem disjoint_union_complexConj (hQ : IsTwistModulus Q M)
+    {S : Set (HeightOneSpectrum (𝓞 L))} (hS : ∀ w ∈ S, (M : 𝓞 L) ∈ w.asIdeal)
+    (hSconj : Disjoint S (IsCMField.complexConj L • S)) :
+    Disjoint (S ∪ Q) (IsCMField.complexConj L • (S ∪ Q)) := by
+  have hsub (σ : L ≃ₐ[maximalRealSubfield L] L) :
+      σ • S ⊆ {w | (M : 𝓞 L) ∈ w.asIdeal} := by
+    exact Set.smul_set_subset_iff.mpr fun w hw ↦ (w.natCast_mem_smul_iff σ M).mpr (hS w hw)
+  obtain ⟨hQconj, hQnorm⟩ := (isTwistModulus_iff M).mp hQ
+  have hsep := Q.disjoint_setOf_natCast_mem_of_coprime_prod_absNorm hQnorm
+  have hQS := hsep.mono_right (hsub (IsCMField.complexConj L))
+  have hSQ : Disjoint S (IsCMField.complexConj L • (Q : Set _)) :=
+    Set.disjoint_smul_set_right.mpr (hsep.mono_right (hsub (IsCMField.complexConj L)⁻¹)).symm
+  rw [Set.smul_set_union]
+  exact Set.disjoint_union_left.mpr
+    ⟨Set.disjoint_union_right.mpr ⟨hSconj, hSQ⟩, Set.disjoint_union_right.mpr ⟨hQS, hQconj⟩⟩
+
+/-- For a squarefree level ideal whose generator is divisible by `z` times its conjugate,
+the primes containing `z` can be combined with the twist places without introducing any
+conjugate pair or conjugation-fixed prime. -/
+theorem disjoint_union_complexConj_of_mul_dvd_natCast (hQ : IsTwistModulus Q M) (z : 𝓞 L)
+    (hz : z * (IsCMField.complexConj L • z) ∣ (M : 𝓞 L))
+    (hM : Squarefree (Ideal.span {(M : 𝓞 L)})) :
+    Disjoint ({w : HeightOneSpectrum (𝓞 L) | z ∈ w.asIdeal} ∪ (Q : Set _))
+      (IsCMField.complexConj L •
+        ({w : HeightOneSpectrum (𝓞 L) | z ∈ w.asIdeal} ∪ (Q : Set _))) := by
+  refine hQ.disjoint_union_complexConj (fun w hw ↦ ?_) ?_
+  · obtain ⟨a, ha⟩ := hz
+    rw [ha]
+    exact w.asIdeal.mul_mem_right _ (w.asIdeal.mul_mem_right _ hw)
+  have hsf : Squarefree (Ideal.span {z} * Ideal.span {IsCMField.complexConj L • z}) := by
+    rw [Ideal.span_singleton_mul_span_singleton]
+    exact hM.squarefree_of_dvd (Ideal.span_singleton_dvd_span_singleton_iff_dvd.mpr hz)
+  refine Set.disjoint_left.mpr fun w hw hconj ↦ ?_
+  obtain ⟨v, hv, rfl⟩ := Set.mem_smul_set.mp hconj
+  have hmap : IsCMField.complexConj L • z ∈ (IsCMField.complexConj L • v).asIdeal := by
+    rw [HeightOneSpectrum.asIdeal_smul]
+    exact Ideal.smul_mem_pointwise_smul _ _ _ hv
+  exact (HeightOneSpectrum.irreducible _).not_isUnit
+    (IsRelPrime.of_squarefree_mul hsf (Ideal.dvd_span_singleton.mpr hw)
+      (Ideal.dvd_span_singleton.mpr hmap))
+
+end IsTwistModulus
 
 /-- The empty modulus is permitted at every level. -/
 @[simp] theorem isTwistModulus_empty (M : ℕ) :

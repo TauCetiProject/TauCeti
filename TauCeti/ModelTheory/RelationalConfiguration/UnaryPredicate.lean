@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.ModelTheory.RelationalConfiguration.EZero
 public import TauCeti.ModelTheory.RelationalConfiguration.LopezEscobar
 public import TauCeti.ModelTheory.RelationalConfiguration.Topology
+public import TauCeti.ModelTheory.Scott.Unary
 import Mathlib.Algebra.Group.Pointwise.Set.Card
 import Mathlib.Topology.Baire.Lemmas
 import Mathlib.Topology.Baire.LocallyCompactRegular
 import TauCeti.Logic.Equiv.Basic
+import TauCeti.ModelTheory.RelationalConfiguration.BorelIsomorphism
 
 /-!
 # Unary predicates in the coding space
@@ -34,6 +37,16 @@ subsets and the complements of these have the same cardinalities. On a countable
 leaves countably many isomorphism classes. On a countably infinite carrier the configurations with
 a finite subset form a countable class, the union over `k : ℕ` of the isomorphism classes with
 exactly `k` elements in the predicate.
+
+Each of these countably many classes is Borel, so isomorphism of configurations of one unary
+predicate is smooth, and every configuration has Scott height at most `ω`. This relation sits at
+the bottom of the Borel reducibility order of isomorphism relations, and `E₀` lies strictly between
+it and the Borel complete classes: it is Borel reducible to `E₀` but `E₀` is not Borel reducible to
+it, while `E₀` is Borel reducible to isomorphism on every Borel complete class
+(`TauCeti.RelationalConfiguration.borelReducible_eZero_of_borelComplete`) and that isomorphism is
+not Borel reducible to `E₀`
+(`TauCeti.RelationalConfiguration.not_borelReducible_eZero_of_borelComplete`). In particular no
+class of configurations of one unary predicate is Borel complete.
 
 ## Main definitions
 
@@ -70,12 +83,26 @@ exactly `k` elements in the predicate.
   `TauCeti.RelationalConfiguration.countable_setOf_finite_codeSet_unaryPredicateSymb`: the
   isomorphism classes with a finite subset are indexed by its size, and on a countable carrier
   they contain only countably many configurations.
+* `TauCeti.RelationalConfiguration.scottHeight_toStructure_unaryPredicateLanguage_le_omega0`:
+  every configuration of one unary predicate has Scott height at most `ω`.
+* `TauCeti.RelationalConfiguration.isSmooth_isoSetoid_unaryPredicateLanguage`: on a countable
+  carrier, isomorphism of configurations of one unary predicate is smooth.
+* `TauCeti.RelationalConfiguration.borelReducible_isoSetoid_unaryPredicateLanguage_eZero` and
+  `TauCeti.RelationalConfiguration.not_borelReducible_eZero_isoSetoid_unaryPredicateLanguage`:
+  this isomorphism relation is Borel reducible to `E₀`, strictly.
+* `TauCeti.RelationalConfiguration.not_borelReducible_classIso_isoSetoid_unaryPredicateLanguage`
+  and `TauCeti.RelationalConfiguration.not_borelComplete_unaryPredicateLanguage`: isomorphism on
+  a Borel complete class is not Borel reducible to it, and no class of configurations of one unary
+  predicate is Borel complete.
 
 ## References
 
 * A. S. Kechris, *Classical Descriptive Set Theory*, Graduate Texts in Mathematics 156, Springer,
   1995, §8 (the Baire category theorem) and §16.C (the logic action and López–Escobar's
   theorem).
+* S. Gao, *Invariant Descriptive Set Theory*, CRC Press, 2009, §5.2 and §13.1.
+* H. Friedman and L. Stanley, *A Borel reducibility theory for classes of countable structures*,
+  J. Symbolic Logic 54 (1989).
 -/
 
 public section
@@ -84,7 +111,7 @@ universe u v w
 
 open FirstOrder FirstOrder.Language Set Cardinal
 
-open scoped Pointwise
+open scoped Ordinal Pointwise
 
 namespace TauCeti.RelationalConfiguration
 
@@ -240,6 +267,10 @@ countably many, so its coding space on a countable carrier is Polish. -/
 instance (n : ℕ) : Subsingleton (unaryPredicateLanguage.Relations n) :=
   ⟨fun R S => by cases R; cases S; rfl⟩
 
+/-- `unaryPredicateLanguage` has no relation symbols of arity two or more. -/
+instance (n : ℕ) : IsEmpty (unaryPredicateLanguage.Relations (n + 2)) :=
+  ⟨by rintro ⟨⟩⟩
+
 end TauCeti
 
 namespace TauCeti.RelationalConfiguration
@@ -392,5 +423,48 @@ theorem isoSetoid_unaryPredicateLanguage_iff_of_finite
     · exact mk_compl_eq_mk_compl_infinite
         ((lt_aleph0_iff_set_finite.2 hc).trans_le (aleph0_le_mk V))
         ((lt_aleph0_iff_set_finite.2 hd).trans_le (aleph0_le_mk V))
+
+/-- **Bounded Scott height.** Every configuration of one unary predicate has Scott height at most
+`ω`. -/
+theorem scottHeight_toStructure_unaryPredicateLanguage_le_omega0
+    (c : RelationalConfiguration unaryPredicateLanguage V) :
+    @scottHeight unaryPredicateLanguage _ V c.toStructure ≤ ω :=
+  @scottHeight_le_omega0_of_unary unaryPredicateLanguage _ _ V c.toStructure
+
+/-! ### Position in the Borel reducibility order -/
+
+variable [Countable V]
+
+/-- **Isomorphism of configurations of one unary predicate is smooth** on a countable carrier: it
+has countably many classes, each Borel. -/
+theorem isSmooth_isoSetoid_unaryPredicateLanguage :
+    (isoSetoid unaryPredicateLanguage V).IsSmooth :=
+  Setoid.isSmooth_of_countable_quotient measurableSet_setOf_isoSetoid_left
+
+/-- Isomorphism of configurations of one unary predicate on a countable carrier is Borel reducible
+to `E₀`, through equality on Cantor space. -/
+theorem borelReducible_isoSetoid_unaryPredicateLanguage_eZero :
+    (isoSetoid unaryPredicateLanguage V).BorelReducible eZero :=
+  (Setoid.isSmooth_def.1 isSmooth_isoSetoid_unaryPredicateLanguage).trans borelReducible_bot_eZero
+
+/-- `E₀` is not Borel reducible to isomorphism of configurations of one unary predicate on a
+countable carrier, which is smooth. -/
+theorem not_borelReducible_eZero_isoSetoid_unaryPredicateLanguage :
+    ¬ eZero.BorelReducible (isoSetoid unaryPredicateLanguage V) :=
+  fun h => not_isSmooth_of_borelReducible_eZero h isSmooth_isoSetoid_unaryPredicateLanguage
+
+/-- Isomorphism on a Borel complete class is not Borel reducible to isomorphism of configurations
+of one unary predicate on a countable carrier: it would be smooth. -/
+theorem not_borelReducible_classIso_isoSetoid_unaryPredicateLanguage {L : Language.{u, v}}
+    [L.IsRelational] {K : Set (RelationalConfiguration L ℕ)} (hK : BorelComplete K) :
+    ¬ (classIso K).BorelReducible (isoSetoid unaryPredicateLanguage V) :=
+  fun h => not_isSmooth_classIso_of_borelComplete hK
+    (h.isSmooth isSmooth_isoSetoid_unaryPredicateLanguage)
+
+/-- No class of configurations of one unary predicate on `ℕ` is Borel complete. -/
+theorem not_borelComplete_unaryPredicateLanguage
+    (K : Set (RelationalConfiguration unaryPredicateLanguage ℕ)) : ¬ BorelComplete K :=
+  fun hK => not_borelReducible_classIso_isoSetoid_unaryPredicateLanguage hK
+    (Setoid.borelReducible_comap measurable_subtypeVal _)
 
 end TauCeti.RelationalConfiguration

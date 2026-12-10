@@ -35,8 +35,10 @@ The formulas `Iso.inv_whiskerRight_whiskerLeft_eq_leftUnitor` and
 identity to left and right unitors.
 
 Endpoint transports `castHom` and `castHom₂` preserve composition, whiskering and coherence.
-The whiskering and associator congruence lemmas also compare 2-cells whose boundaries
-agree propositionally, without requiring explicit equality transports.
+The whiskering, unitor and associator congruence lemmas also compare 2-cells whose boundaries
+agree propositionally, without requiring explicit equality transports, and
+`hom_type_eq_of_heq`, `cast_id_of_heq` and `cast_comp_of_heq` transport identity and composite
+2-cells across heterogeneously equal `1`-cell boundaries.
 
 ## Main statements
 
@@ -314,6 +316,33 @@ theorem associator_hom_heq {X : Type*} [Bicategory X]
   cases eq_of_heq hg
   cases eq_of_heq hh
   rfl
+
+/-- Hom-types of `2`-cells are equal when their object endpoints and bounding `1`-cells agree
+heterogeneously. -/
+theorem hom_type_eq_of_heq {C : Type*} [Bicategory C] {a₁ a₂ b₁ b₂ : C}
+    (ha : a₁ = a₂) (hb : b₁ = b₂)
+    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂)
+    {g₁ : a₁ ⟶ b₁} {g₂ : a₂ ⟶ b₂} (hg : HEq g₁ g₂) :
+    (f₁ ⟶ g₁) = (f₂ ⟶ g₂) := by
+  subst ha hb; cases hf; cases hg; rfl
+
+/-- Casting an identity `2`-cell across heterogeneously equal `1`-cell boundaries yields the
+corresponding identity `2`-cell. -/
+theorem cast_id_of_heq {C : Type*} [Bicategory C] {a₁ a₂ b₁ b₂ : C}
+    (ha : a₁ = a₂) (hb : b₁ = b₂) {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂)
+    (hh : (f₁ ⟶ f₁) = (f₂ ⟶ f₂)) :
+    cast hh (𝟙 f₁) = 𝟙 f₂ := by
+  subst ha hb; cases hf; rfl
+
+/-- Casting a vertical composite of `2`-cells across heterogeneously equal `1`-cell boundaries
+distributes over composition. -/
+theorem cast_comp_of_heq {C : Type*} [Bicategory C] {a₁ a₂ b₁ b₂ : C}
+    (ha : a₁ = a₂) (hb : b₁ = b₂) {f₁ g₁ k₁ : a₁ ⟶ b₁} {f₂ g₂ k₂ : a₂ ⟶ b₂}
+    (hf : HEq f₁ f₂) (hg : HEq g₁ g₂) (hk : HEq k₁ k₂)
+    (h₁ : (f₁ ⟶ g₁) = (f₂ ⟶ g₂)) (h₂ : (g₁ ⟶ k₁) = (g₂ ⟶ k₂))
+    (h₃ : (f₁ ⟶ k₁) = (f₂ ⟶ k₂)) (α' : f₁ ⟶ g₁) (β' : g₁ ⟶ k₁) :
+    cast h₃ (α' ≫ β') = cast h₁ α' ≫ cast h₂ β' := by
+  subst ha hb; cases hf; cases hg; cases hk; rfl
 
 end CategoryTheory.Bicategory
 

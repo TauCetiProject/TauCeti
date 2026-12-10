@@ -364,6 +364,22 @@ theorem _root_.Manifold.IsSubmersion.comp_diffeomorph {E' H' M' : Type*} [Normed
     φ.symm.contMDiff φ.symm.surjective (hq.contMDiff.comp φ.contMDiff) hn
 
 omit [FiniteDimensional 𝕜 F] [IsManifold J n N] in
+/-- A submersion postcomposed with a diffeomorphism is a submersion: each differential of the
+composite is a surjective differential followed by a linear isomorphism. The two manifolds related
+by the diffeomorphism may have different models. -/
+theorem _root_.Manifold.IsSubmersion.diffeomorph_comp {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] [FiniteDimensional 𝕜 E'] [TopologicalSpace H']
+    {J' : ModelWithCorners 𝕜 E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
+    [IsManifold J' n M'] (hf : IsSubmersion I J n f) (Φ : N ≃ₘ^n⟮J, J'⟯ M') (hn : 1 ≤ n) :
+    IsSubmersion I J' n (Φ ∘ f) := by
+  have hn0 : n ≠ 0 := ne_of_gt (zero_lt_one.trans_le hn)
+  refine ((Φ.contMDiff.comp hf.contMDiff).isSubmersionOfComplement_of_surjective_mfderiv hn
+    fun x ↦ ?_).isSubmersion
+  rw [mfderiv_comp x (Φ.contMDiff.mdifferentiableAt hn0) (hf.contMDiff.mdifferentiableAt hn0),
+    ContinuousLinearMap.coe_comp, ← Φ.mfderivToContinuousLinearEquiv_coe hn0]
+  exact (Φ.mfderivToContinuousLinearEquiv hn0 _).surjective.comp (hf.surjective_mfderiv hn0 x)
+
+omit [FiniteDimensional 𝕜 F] [IsManifold J n N] in
 /-- A composite of `C^n` submersions (`1 ≤ n`) is a submersion: each differential of the composite
 is the composite of two split-surjective differentials. The source and final target are
 finite-dimensional and the source is boundaryless; the intermediate model may be any space. -/

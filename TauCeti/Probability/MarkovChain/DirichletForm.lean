@@ -13,6 +13,7 @@ import Mathlib.Basic.Real.Pointwise
 import Mathlib.Topology.Order.Compact
 import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.Kernel.Invariance
+import TauCeti.Probability.Kernel.Matrix.Spectral
 import TauCeti.MeasureTheory.Integral.Bochner.Fintype
 import TauCeti.Probability.Moments.Variance
 
@@ -46,12 +47,16 @@ reversible chain and Cheeger's inequality.
 * `ProbabilityTheory.Kernel.spectralGap`: the spectral gap `γ`.
 * `ProbabilityTheory.Kernel.Invariant.dirichletForm_eq_sum_sub_sum_mulVec`: for an invariant `π`,
   `E(f) = ⟨f, f⟩_π - ⟨f, P f⟩_π`.
+* `ProbabilityTheory.Kernel.IsReversible.dirichletForm_sub`: for a reversible `π`,
+  `E(g - u) = E(g) - 2 ⟨u - P u, g⟩_π + E(u)`.
 * `ProbabilityTheory.Kernel.Invariant.dirichletForm_eq_zero_of_ae_eq_const`: an observable
   that is almost everywhere constant under an invariant measure has zero Dirichlet form.
 * `ProbabilityTheory.Kernel.spectralGap_mul_variance_le_dirichletForm`: the Poincaré inequality
   `γ Var_π f ≤ E(f)`.
 * `ProbabilityTheory.Kernel.exists_dirichletForm_div_variance_eq_spectralGap`: the infimum
   defining `γ` is attained.
+* `ProbabilityTheory.Kernel.dirichletForm_le_of_offDiag_le`: a kernel that moves between distinct
+  states at least as often as another has the larger Dirichlet form.
 * `ProbabilityTheory.Kernel.dirichletForm_comp_le`: a `1`-Lipschitz map does not increase the
   Dirichlet form.
 * `ProbabilityTheory.Kernel.dirichletForm_posPart_add_dirichletForm_negPart_le`: splitting `f`
@@ -184,6 +189,19 @@ theorem dirichletForm_of_apply_eq_sum_smul {ι : Type*}
 theorem dirichletForm_neg : κ.dirichletForm π (-f) = κ.dirichletForm π f := by
   simpa using dirichletForm_smul κ π f (-1)
 
+/-- The Dirichlet form only sees the moves between distinct states: if `κ₂` moves from `x` to `y`
+at most as often as `κ₁` whenever `x ≠ y`, then `E₂(f) ≤ E₁(f)` for every `f`, where `E₁` and `E₂`
+are the Dirichlet forms of `κ₁` and `κ₂` with respect to the same measure. -/
+theorem dirichletForm_le_of_offDiag_le {κ₁ κ₂ : Kernel S S}
+    (h : ∀ x y, x ≠ y → (κ₂ x).real {y} ≤ (κ₁ x).real {y}) :
+    κ₂.dirichletForm π f ≤ κ₁.dirichletForm π f := by
+  rw [dirichletForm_def, dirichletForm_def]
+  refine div_le_div_of_nonneg_right
+    (Finset.sum_le_sum fun x _ => Finset.sum_le_sum fun y _ => ?_) zero_le_two
+  rcases eq_or_ne x y with rfl | hxy
+  · simp
+  · exact mul_le_mul_of_nonneg_left (h x y hxy) (by positivity)
+
 /-- A `1`-Lipschitz map `φ` does not increase the Dirichlet form: `E(φ ∘ f) ≤ E(f)`. -/
 theorem dirichletForm_comp_le {φ : ℝ → ℝ} (hφ : LipschitzWith 1 φ) :
     κ.dirichletForm π (φ ∘ f) ≤ κ.dirichletForm π f := by
@@ -277,6 +295,27 @@ theorem Invariant.dirichletForm_eq_sum_sub_sum_mulVec (hπ : κ.Invariant π) (f
   rw [dirichletForm_def, hexp, sum_sum_mul_measureReal_left, hπ.sum_sum_mul_measureReal_right, h₃]
   simp only [sq]
   ring
+
+/-- For a Markov kernel reversible with respect to `π`, the Dirichlet form is the quadratic form
+of the self-adjoint operator `1 - P` on `ℓ²(π)`, so
+`E(g - u) = E(g) - 2 ⟨u - P u, g⟩_π + E(u)`. -/
+theorem IsReversible.dirichletForm_sub (hrev : κ.IsReversible π) (g u : S → ℝ) :
+    κ.dirichletForm π (g - u) = κ.dirichletForm π g -
+      2 * ∑ x, π.real {x} * (u x - (κ.transitionMatrix *ᵥ u) x) * g x +
+        κ.dirichletForm π u := by
+  have hπ := hrev.invariant
+  -- Expanding the three Dirichlet forms through `E(f) = ⟨f, f⟩_π - ⟨f, P f⟩_π`, the two sides
+  -- differ by `⟨u, P g⟩_π - ⟨P u, g⟩_π`, which vanishes as `P` is self-adjoint on `ℓ²(π)`.
+  have hd : κ.dirichletForm π (g - u) - (κ.dirichletForm π g -
+      2 * ∑ x, π.real {x} * (u x - (κ.transitionMatrix *ᵥ u) x) * g x +
+        κ.dirichletForm π u) =
+      ∑ x, u x * (κ.transitionMatrix *ᵥ g) x * π.real {x} -
+        ∑ x, (κ.transitionMatrix *ᵥ u) x * g x * π.real {x} := by
+    rw [hπ.dirichletForm_eq_sum_sub_sum_mulVec, hπ.dirichletForm_eq_sum_sub_sum_mulVec,
+      hπ.dirichletForm_eq_sum_sub_sum_mulVec, Matrix.mulVec_sub]
+    simp only [Pi.sub_apply, Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun x _ => by ring
+  linear_combination hd - hrev.sum_transitionMatrix_mulVec_mul u g
 
 /-- For a Markov kernel with invariant finite measure `π`, the Dirichlet form is at most twice
 the variance: `E(f) ≤ 2 Var_π f`. -/

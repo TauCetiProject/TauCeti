@@ -13,6 +13,7 @@ public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.PrincipalFinite
+import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 
 /-!

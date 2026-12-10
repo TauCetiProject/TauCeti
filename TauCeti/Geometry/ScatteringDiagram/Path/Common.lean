@@ -46,19 +46,18 @@ theorem dense_common_admissibleSegments
   rw [dense_iff_inter_open]
   intro U hU hne
   let allWalls : (Σ j, ι j) → Set V := fun p => W p.1 p.2
-  obtain ⟨z, hzU, hz, ht, hr⟩ := exists_mem_open_two_transverse_lineMaps
-    allWalls (fun p => hpoly p.1 p.2) (fun p => hdim p.1 p.2)
-    (fun p => hx p.1 p.2) (fun p => hy p.1 p.2) hU hne
-  refine ⟨z, hzU, ?_⟩
-  refine ⟨fun j i => hz ⟨j, i⟩, fun j => ?_⟩
-  have hsing : singularSupport (W j) ⊆ singularSupport allWalls :=
-    singularSupport_comp_subset allWalls (fun i => Sigma.mk j i)
-  have hxz : WallComplement.AdmissibleSegment
-      (⟨x, hx j⟩ : WallComplement (W j)) ⟨z, fun i => hz ⟨j, i⟩⟩ :=
-    ⟨fun i _ => (ht ⟨j, i⟩).1, fun t _ h => (hr t).1 (hsing h)⟩
-  have hyz : WallComplement.AdmissibleSegment
-      (⟨y, hy j⟩ : WallComplement (W j)) ⟨z, fun i => hz ⟨j, i⟩⟩ :=
-    ⟨fun i _ => (ht ⟨j, i⟩).2, fun t _ h => (hr t).2 (hsing h)⟩
-  exact ⟨hxz, hyz.symm⟩
+  let x' : WallComplement allWalls := ⟨x, fun p => hx p.1 p.2⟩
+  let y' : WallComplement allWalls := ⟨y, fun p => hy p.1 p.2⟩
+  obtain ⟨z, hzU, hspoke⟩ := WallComplement.exists_mem_open_admissible_spokes (W := allWalls)
+    (fun p => hpoly p.1 p.2) (fun p => hdim p.1 p.2) ![x', y'] hU hne
+  refine ⟨z.val, hzU, fun j i => z.notMem ⟨j, i⟩, fun j => ?_⟩
+  let F := WallComplement.restrictPrefunctor allWalls (Sigma.mk j)
+  have exz : x' ⟶ z := PLift.up (hspoke 0)
+  have ezy : z ⟶ y' := PLift.up (hspoke 1).symm
+  -- The restricted family computes to `W j`, and `F.obj` keeps each ambient endpoint.
+  exact ⟨show WallComplement.AdmissibleSegment (⟨x, hx j⟩ : WallComplement (W j))
+      ⟨z.val, fun i => z.notMem ⟨j, i⟩⟩ from (F.map exz).down,
+    show WallComplement.AdmissibleSegment (⟨z.val, fun i => z.notMem ⟨j, i⟩⟩ : WallComplement (W j))
+      ⟨y, hy j⟩ from (F.map ezy).down⟩
 
 end TauCeti

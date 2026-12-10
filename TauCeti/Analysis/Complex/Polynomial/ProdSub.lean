@@ -14,6 +14,9 @@ import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Data.Multiset.Fintype
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Mul
 import TauCeti.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import TauCeti.Algebra.Polynomial.BigOperators
 import TauCeti.Analysis.Normed.Ring.Multiset
@@ -36,7 +39,10 @@ monic polynomial with root multiset `s`. This file records elementary estimates 
 * `TauCeti.norm_deriv_prod_sub_le`: **Cauchy's estimate**, for complex points within `R` of `z₀`,
   bounds its derivative at `z₀` by `(2 R) ^ card s / R`;
 * `TauCeti.contDiffAt_log_norm_prod_sub`, `TauCeti.harmonicAt_log_norm_prod_sub`: over `ℂ`, off
-  the points of `s`, `log |∏ (w - a)|` is smooth and harmonic.
+  the points of `s`, `log |∏ (w - a)|` is smooth and harmonic;
+* `TauCeti.exists_norm_iteratedFDeriv_sq_norm_prod_sub_le`: over `ℂ`, the derivatives of order at
+  most `n` of `|∏ (w - a)|²` at a point `w` within `r` of every point of `s` are at most
+  `Q ^ card s`, for a constant `Q` depending only on `n` and `r`.
 -/
 
 public section
@@ -155,6 +161,32 @@ theorem contDiffAt_log_norm_prod_sub (hw : (s.map fun a ↦ w - a).prod ≠ 0) :
 theorem harmonicAt_log_norm_prod_sub (hw : (s.map fun a ↦ w - a).prod ≠ 0) :
     InnerProductSpace.HarmonicAt (fun w : ℂ ↦ Real.log ‖(s.map fun a ↦ w - a).prod‖) w :=
   ((differentiable_prod_sub s).analyticAt w).harmonicAt_log_norm hw
+
+/-- **Uniform bounds on the derivatives of `|∏ (w - a)|²`.** For an order `n` and a radius `r`
+there is `Q ≥ 1` such that, for every multiset `s` of points within `r` of `w`, the derivatives of
+order at most `n` of `w ↦ |∏_{a ∈ s} (w - a)|²` at `w` are at most `Q ^ card s`. -/
+theorem exists_norm_iteratedFDeriv_sq_norm_prod_sub_le (n : ℕ) (r : ℝ) :
+    ∃ Q, 1 ≤ Q ∧ ∀ (s : Multiset ℂ) (w : ℂ), (∀ a ∈ s, ‖w - a‖ ≤ r) → ∀ i ≤ n,
+      ‖iteratedFDeriv ℝ i (fun w ↦ ‖(s.map fun a ↦ w - a).prod‖ ^ 2) w‖ ≤
+        Q ^ Multiset.card s := by
+  have hsq : ContDiffOn ℝ n (fun v : ℂ ↦ ‖v‖ ^ 2) Set.univ := (contDiff_norm_sq ℝ).contDiffOn
+  obtain ⟨Q₁, -, hQ₁⟩ := hsq.exists_nonneg_bound_iteratedFDeriv_of_isOpen isOpen_univ
+    (isCompact_closedBall (0 : ℂ) r) (Set.subset_univ _)
+  refine ⟨2 ^ n * max 1 Q₁, one_le_mul_of_one_le_of_one_le (one_le_pow₀ (by norm_num))
+    (le_max_left _ _), fun s w hs i hi ↦ ?_⟩
+  -- By the Leibniz rule for `|∏_{a ∈ s} (w - a)|² = ∏_{a ∈ s} ‖w - a‖ ^ 2`.
+  have heq : (fun w ↦ ‖(s.map fun a ↦ w - a).prod‖ ^ 2) =
+      fun w ↦ ∏ p ∈ s.toEnumFinset, ‖w - p.1‖ ^ 2 := by
+    funext w
+    rw [Multiset.norm_prod_map, ← Multiset.prod_map_pow, Multiset.prod_map_eq_prod_toEnumFinset]
+  have h := norm_iteratedFDeriv_prod_le_of_forall_le s.toEnumFinset (y := w)
+    (f := fun p w ↦ ‖w - p.1‖ ^ 2) (N := n) (k := n) (C := fun _ ↦ max 1 Q₁)
+    (fun p _ ↦ (contDiff_norm_sq ℝ).comp (contDiff_id.sub contDiff_const)) le_rfl
+    (fun p hp j hj ↦ by
+      rw [iteratedFDeriv_comp_sub (f := fun v : ℂ ↦ ‖v‖ ^ 2)]
+      exact (hQ₁ j hj _ (mem_closedBall_zero_iff.2
+        (hs p.1 (Multiset.mem_of_mem_toEnumFinset hp)))).trans (le_max_right _ _)) i hi
+  rwa [Finset.prod_const, Multiset.card_toEnumFinset, pow_mul, ← mul_pow, ← heq] at h
 
 end Complex
 

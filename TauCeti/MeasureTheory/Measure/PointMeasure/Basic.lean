@@ -334,6 +334,13 @@ theorem count_lt_top (ξ : PointMeasure S) {A : Set S} (hA : IsCompact (closure 
     ξ.count A < ⊤ :=
   (ξ.count_mono subset_closure).trans_lt (ξ.count_lt_top_of_isCompact hA)
 
+/-- The count of a relatively compact set is finite, so reading it as a natural number loses
+nothing: cast to `ℝ≥0∞`, it is the count. -/
+@[simp]
+theorem natCast_toNat_count (ξ : PointMeasure S) {A : Set S} (hA : IsCompact (closure A)) :
+    ((ξ.count A).toNat : ℝ≥0∞) = ξ.count A := by
+  rw [← ENat.natCast_toNat (ξ.count_lt_top hA).ne, ENat.toNat_natCast, ENat.toENNReal_coe]
+
 /-- Counting occurrences in a measurable set is a measurable operation. -/
 @[fun_prop]
 theorem measurable_count {A : Set S} (hA : MeasurableSet A) :
@@ -417,6 +424,42 @@ theorem factorialCountMoment_const (ξ : PointMeasure S) (B : κ → Set S) (j :
   rw [factorialCountMoment_def, Fintype.prod_eq_single j fun j' hj' ↦ ?_]
   · simp
   · simp [Ne.symm hj']
+
+/-- With an injective assignment, one index per window, the factorial count moment is the product
+of the counts of the windows that receive an index. -/
+theorem factorialCountMoment_of_injective (ξ : PointMeasure S) (B : κ → Set S) {c : ι → κ}
+    (hc : Function.Injective c) :
+    ξ.factorialCountMoment B c = ∏ i, ((ξ.count (B (c i))).toNat : ℝ≥0∞) := by
+  rw [factorialCountMoment_def, ← Finset.prod_subset (Finset.subset_univ (Finset.univ.image c)),
+    Finset.prod_image hc.injOn]
+  · refine Finset.prod_congr rfl fun i _ ↦ ?_
+    have : #{i' | c i' = c i} = 1 := Finset.card_eq_one.2 ⟨i, by ext; simp [hc.eq_iff]⟩
+    rw [this, Nat.descFactorial_one]
+  · intro j _ hj
+    have : #{i | c i = j} = 0 := Finset.card_eq_zero.2 <| Finset.filter_eq_empty_iff.2
+      fun i _ hi ↦ hj (hi ▸ Finset.mem_image_of_mem c (Finset.mem_univ i))
+    rw [this, Nat.descFactorial_zero, Nat.cast_one]
+
+/-- With a single window, the factorial count moment is the falling factorial of the count of
+the window, of order the number of indices. -/
+theorem factorialCountMoment_eq_descFactorial [Unique κ] (ξ : PointMeasure S) (B : κ → Set S)
+    (c : ι → κ) :
+    ξ.factorialCountMoment B c =
+      ((ξ.count (B default)).toNat.descFactorial (Fintype.card ι) : ℝ≥0∞) := by
+  rw [factorialCountMoment_def, Fintype.prod_unique,
+    Finset.filter_true_of_mem fun i _ ↦ Unique.eq_default (c i), Finset.card_univ]
+
+/-- A point of mass larger than one in a relatively compact window makes the second factorial
+count moment of the window, with both indices assigned to it, at least one. -/
+theorem one_le_factorialCountMoment_of_one_lt_apply_singleton [Unique κ] {ξ : PointMeasure S}
+    (B : κ → Set S) (c : Fin 2 → κ) (hBc : IsCompact (closure (B default))) {x : S}
+    (hx : x ∈ B default) (h1 : 1 < (ξ : Measure S) {x}) : 1 ≤ ξ.factorialCountMoment B c := by
+  rw [factorialCountMoment_eq_descFactorial, Fintype.card_fin]
+  have hlt : (1 : ℝ≥0∞) < ((ξ.count (B default)).toNat : ℝ≥0∞) := by
+    rw [ξ.natCast_toNat_count hBc, coe_count]
+    exact h1.trans_le (measure_mono (singleton_subset_iff.2 hx))
+  have h2 : 2 ≤ (ξ.count (B default)).toNat := by exact_mod_cast hlt
+  exact_mod_cast Nat.pos_of_ne_zero (by rw [Ne, Nat.descFactorial_eq_zero_iff_lt]; omega)
 
 /-- The factorial count moment vanishes when the disjoint windows together hold fewer points,
 counted with multiplicity, than there are indices: some window `B j` then holds fewer points than

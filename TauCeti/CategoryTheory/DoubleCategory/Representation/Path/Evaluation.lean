@@ -13,6 +13,8 @@ public import TauCeti.CategoryTheory.Bicategory.Path.Strict
 
 A horizontal representation evaluated in a bicategory has identity nullary and binary
 comparisons when its chosen generators are the ambient identities and composites.
+Such a representation already has the left-associated evaluation as its recursive
+representative (`HorizontalRepresentation.rep_eq_eval`).
 The recursive comparison then evaluates to an equality map, and the right-associated
 length-three reduction evaluates to the ambient associator. These calculations apply
 both to globular path presentations and to horizontal paths of adjunction squares.
@@ -34,6 +36,18 @@ open CategoryTheory CategoryTheory.Bicategory Quiver
 variable {B : Type u} [Bicategory.{w, v} B] {V : Category.{v'} B}
   {D : StrictDoubleCategory.{s} B (pathCategory B inferInstance) V}
   (R : D.HorizontalRepresentation)
+
+/-- If a horizontal representation chooses the ambient identities and composites, its recursive
+representative is the left-associated evaluation of the path. -/
+theorem rep_eq_eval (hunit : ∀ a : B, R.unit a = 𝟙 a)
+    (hmul : ∀ {a b c : B} (f : a ⟶ b) (g : b ⟶ c), R.mul f g = f ≫ g)
+    {a b : B} (p : Path a b) : R.rep p = p.eval := by
+  induction p with
+  | nil => exact hunit a
+  | cons p f ih =>
+    cases p with
+    | nil => rfl
+    | cons p g => exact (hmul _ f).trans (congrArg (· ≫ f) ih)
 
 /-- Evaluation of horizontal globular cells in the ambient bicategory, preserving pasting,
 whiskering, and the chosen nullary and binary comparisons. -/
@@ -77,15 +91,8 @@ def toFunctor (a b : B) : D.HorizontalGlobular a b ⥤ (a ⟶ b) where
   map_comp α β := E.map_comp α β
 
 /-- The chosen representative is the ambient left-associated evaluation. -/
-theorem rep_eq_eval {a b : B} (p : Path a b) : R.rep p = p.eval := by
-  induction p with
-  | nil => exact E.unit_eq a
-  | cons p f ih =>
-    cases p with
-    | nil => rfl
-    | cons p g =>
-      simpa only [rep_cons_cons, E.mul_eq, Path.eval_cons_cons] using
-        congrArg (fun k ↦ k ≫ f) ih
+theorem rep_eq_eval {a b : B} (p : Path a b) : R.rep p = p.eval :=
+  R.rep_eq_eval E.unit_eq E.mul_eq p
 
 /-- Whiskering a cell between nonempty paths by a singleton evaluates to ambient whiskering. -/
 theorem map_whiskerRight_toPath {a b c b' d : B} {p : Path a b} {g : b ⟶ c}
