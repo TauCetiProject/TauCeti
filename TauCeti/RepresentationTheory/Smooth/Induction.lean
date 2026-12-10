@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Coinduced
 public import TauCeti.RepresentationTheory.Smooth.Category
+public import TauCeti.RepresentationTheory.Smooth.Res
 import TauCeti.RepresentationTheory.Coinduced.Spherical
 
 /-!
@@ -40,6 +41,9 @@ function supported on `H * K` with value `σ h v` on `h * K`.
 * `TauCeti.SmoothRep.resIndHomEquiv π σ`: Frobenius reciprocity
   `Hom_H(π|_H, σ) ≃ Hom_G(π, Ind_H^G σ)`.
 * `TauCeti.SmoothRep.indEvalOne H σ`: evaluation at `1`, the `H`-map `Ind_H^G σ → σ`.
+* `TauCeti.SmoothRep.resIndAdjunction A H`: Frobenius reciprocity as the adjunction
+  `Res_H^G ⊣ Ind_H^G`, whose counit is evaluation at `1`
+  (`TauCeti.SmoothRep.resIndAdjunction_counit_app_hom`).
 
 ## Main results
 
@@ -270,6 +274,44 @@ theorem resIndHomEquiv_symm_apply {X : SmoothRep.{max v w} A G} {Y : SmoothRep.{
     (resIndHomEquiv X Y).symm F = Rep.resMap H.subtype F.hom ≫ indEvalOne H Y := by
   ext x
   exact resIndHomEquiv_symm_apply_hom_apply F x
+
+variable (A H) in
+/-- **Frobenius reciprocity for smooth induction**, as an adjunction: restriction from `G` to `H`
+is left adjoint to smooth induction `Ind_H^G : SmoothRep A H ⥤ SmoothRep A G`. Its bijection on
+morphisms is `resIndHomEquiv` (`resIndAdjunction_homEquiv_apply`). -/
+noncomputable def resIndAdjunction :
+    resFunctor A (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G) ⊣ indFunctor.{u, v, w} A H :=
+  Adjunction.mkOfHomEquiv
+    { homEquiv X Y := (ObjectProperty.fullyFaithfulι _).homEquiv.trans (resIndHomEquiv X Y)
+      homEquiv_naturality_left_symm f g := ObjectProperty.hom_ext _ (resIndHomEquiv_symm_comp f g)
+      homEquiv_naturality_right f g := resIndHomEquiv_comp f.hom g }
+
+/-- The bijection on morphisms of `resIndAdjunction` is `resIndHomEquiv`. -/
+@[simp]
+theorem resIndAdjunction_homEquiv_apply {X : SmoothRep.{max v w} A G}
+    {Y : SmoothRep.{max v w} A H}
+    (f : (resFunctor A (⟨H.subtype, continuous_subtypeVal⟩ : H →ₜ* G)).obj X ⟶ Y) :
+    (resIndAdjunction A H).homEquiv X Y f = resIndHomEquiv X Y f.hom := by
+  simp only [resIndAdjunction, Adjunction.mkOfHomEquiv_homEquiv]
+  exact (Equiv.trans_apply _ _ f).trans (congrArg _
+    (((ObjectProperty.fullyFaithfulι _).homEquiv_apply f).trans (ObjectProperty.ι_map _)))
+
+/-- The inverse bijection on morphisms of `resIndAdjunction` is the inverse of
+`resIndHomEquiv`. -/
+@[simp]
+theorem resIndAdjunction_homEquiv_symm_apply_hom {X : SmoothRep.{max v w} A G}
+    {Y : SmoothRep.{max v w} A H} (F : X ⟶ (indFunctor A H).obj Y) :
+    (((resIndAdjunction A H).homEquiv X Y).symm F).hom = (resIndHomEquiv X Y).symm F := by
+  apply (resIndHomEquiv X Y).injective
+  rw [← resIndAdjunction_homEquiv_apply, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
+
+/-- The counit of `resIndAdjunction` is evaluation at `1`. -/
+@[simp]
+theorem resIndAdjunction_counit_app_hom (Y : SmoothRep.{max v w} A H) :
+    ((resIndAdjunction A H).counit.app Y).hom = indEvalOne H Y := by
+  rw [← Adjunction.homEquiv_symm_id]
+  ext x
+  exact resIndHomEquiv_symm_apply_hom_apply (𝟙 _) x
 
 end Frobenius
 

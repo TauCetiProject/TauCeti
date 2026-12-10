@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Calculus.ContinuousMap.Basic
 public import TauCeti.Analysis.Fredholm.CompactPerturbation
 public import TauCeti.Analysis.Sobolev.Circle.LoopMultiplication
 public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Index
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
 
 /-!
@@ -79,6 +80,11 @@ comparing weak and classical derivatives
   whose continuous representative solves `ζ' = S ζ` classically.
 * `TauCeti.CircleSobolev.isInvertible_loopOperator_iff`: `L_S` is invertible exactly when
   `ζ' = S ζ` has no nonzero continuous periodic solution.
+* `TauCeti.CircleSobolev.continuous_I_smul_loopOperator`,
+  `TauCeti.CircleSobolev.tendsto_I_smul_loopOperator`: `i L_S` depends continuously on `S`, and
+  along a path of loops with limits at both ends it differs from `i L_{S'}` by operators bounded
+  through the inclusion `H¹ → H⁰`, uniformly along the path
+  (`TauCeti.CircleSobolev.exists_forall_norm_I_smul_loopOperator_sub_apply_le`).
 * `TauCeti.CircleSobolev.isFredholm_I_smul_loopOperator`,
   `TauCeti.CircleSobolev.index_I_smul_loopOperator`,
   `TauCeti.CircleSobolev.I_smul_loopOperator_sub_smul_const_I`: Fredholmness, index zero, and
@@ -97,9 +103,9 @@ public section
 
 noncomputable section
 
-open Complex
+open Complex Filter
 open ContinuousMap (applyContinuousLinearMap applyContinuousLinearMap_apply)
-open scoped Real
+open scoped Real Topology
 
 namespace TauCeti
 
@@ -256,6 +262,20 @@ coefficient loop, with the uniform norm on coefficients. -/
 @[fun_prop]
 theorem continuous_loopOperator : Continuous (loopOperator (E := E) T) :=
   continuous_const.sub (continuous_mulLoop T (by norm_num))
+
+/-- The operators `i L_{S(s)}` of a family of loops `S` converge to `i L_{S'}` for the limit loop
+`S'`. -/
+theorem tendsto_I_smul_loopOperator {α : Type*} {l : Filter α} {S : α → C(AddCircle T, E →L[ℝ] E)}
+    {S' : C(AddCircle T, E →L[ℝ] E)} (h : Tendsto S l (𝓝 S')) :
+    Tendsto (fun s ↦ I • loopOperator T (S s)) l (𝓝 (I • loopOperator T S')) :=
+  (((continuous_loopOperator T).tendsto S').comp h).const_smul I
+
+/-- The operators `i L_{S(s)}` of a continuous family of loops `S` depend continuously on the
+parameter. -/
+theorem continuous_I_smul_loopOperator {α : Type*} [TopologicalSpace α]
+    {S : α → C(AddCircle T, E →L[ℝ] E)} (hS : Continuous S) :
+    Continuous fun s ↦ I • loopOperator T (S s) :=
+  ((continuous_loopOperator T).comp hS).const_smul I
 
 /-- `L_S` differs from the isomorphism `ζ ↦ ζ' + ζ` by a compact operator. -/
 private theorem loopOperator_eq_add (S : C(AddCircle T, E →L[ℝ] E)) :
@@ -430,6 +450,44 @@ theorem norm_loopOperator_apply_sub_loopOperator_apply_le (S₁ S₂ : C(AddCirc
     abel
   rw [h, norm_neg]
   exact norm_mulLoop_le T _ (S₁ - S₂).norm_coe_le_norm a
+
+/-- Along a continuous path `S` of loops with limits at both ends, the operators `i L_{S(s)}`
+differ from `i L_{S'}` for a fixed loop `S'` by operators bounded through the inclusion
+`H¹ → H⁰`, uniformly in `s`: the difference is the multiplication by `-i (S(s) - S')`. -/
+theorem exists_forall_norm_I_smul_loopOperator_sub_apply_le {S : ℝ → C(AddCircle T, F →L[ℝ] F)}
+    (hS : Continuous S) {Sm Sp : C(AddCircle T, F →L[ℝ] F)} (hbot : Tendsto S atBot (𝓝 Sm))
+    (htop : Tendsto S atTop (𝓝 Sp)) (S' : C(AddCircle T, F →L[ℝ] F)) :
+    ∃ c, ∀ s a, ‖(I • loopOperator T (S s) - I • loopOperator T S') a‖ ≤
+      c * ‖inclusion zero_le_one a‖ := by
+  obtain ⟨M, hM⟩ := exists_forall_norm_le_of_tendsto (F := C(AddCircle T, F →L[ℝ] F)) hS hbot htop
+  refine ⟨M + ‖S'‖, fun s a ↦ ?_⟩
+  rw [sub_apply, smul_apply, smul_apply, ← smul_sub, norm_smul, Complex.norm_I, one_mul]
+  refine (norm_loopOperator_apply_sub_loopOperator_apply_le T _ _ a).trans ?_
+  gcongr
+  exact (norm_sub_le (S s) S').trans (by linarith [hM s])
+
+/-- For two loops `S₁` and `S₂`, the operators `i L_{S₁}` and `i L_{S₂}` differ by an operator
+bounded through the inclusion `H¹ → H⁰`, read as a real-linear map. -/
+theorem exists_norm_I_smul_loopOperator_sub_apply_le (S₁ S₂ : C(AddCircle T, F →L[ℝ] F)) :
+    ∃ c, ∀ a, ‖(I • loopOperator T S₁ - I • loopOperator T S₂) a‖ ≤
+      c * ‖(inclusion (E := F) zero_le_one).restrictScalars ℝ a‖ :=
+  (exists_forall_norm_I_smul_loopOperator_sub_apply_le T (S := fun _ : ℝ ↦ S₁) continuous_const
+    tendsto_const_nhds tendsto_const_nhds S₂).imp fun _ hc a ↦ by
+      rw [ContinuousLinearMap.coe_restrictScalars']; exact hc 0 a
+
+/-- The bound of `exists_forall_norm_I_smul_loopOperator_sub_apply_le` for almost every `s` in
+each bounded interval, through the inclusion `H¹ → H⁰` read as a real-linear map: the form taken
+by the index theorems for trajectory operators. -/
+theorem forall_exists_ae_norm_I_smul_loopOperator_sub_apply_le
+    {S : ℝ → C(AddCircle T, F →L[ℝ] F)} (hS : Continuous S) {Sm Sp : C(AddCircle T, F →L[ℝ] F)}
+    (hbot : Tendsto S atBot (𝓝 Sm)) (htop : Tendsto S atTop (𝓝 Sp))
+    (S' : C(AddCircle T, F →L[ℝ] F)) (r : ℝ) :
+    ∃ c, ∀ᵐ s ∂MeasureTheory.volume, s ∈ Set.Ioo (-r) r → ∀ a,
+      ‖(I • loopOperator T (S s) - I • loopOperator T S') a‖ ≤
+        c * ‖(inclusion (E := F) zero_le_one).restrictScalars ℝ a‖ :=
+  (exists_forall_norm_I_smul_loopOperator_sub_apply_le T hS hbot htop S').imp fun _ hc ↦
+    MeasureTheory.ae_of_all _ fun s _ a ↦ by
+      rw [ContinuousLinearMap.coe_restrictScalars']; exact hc s a
 
 /-- **The `H¹` estimate for `ζ ↦ ζ' - S ζ`.** If `‖S t‖ ≤ M` for every `t`, the `H¹` norm of `a`
 is controlled by the `H⁰` norms of `a` and of `L_S a = a' - S a`:

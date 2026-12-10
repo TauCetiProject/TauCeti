@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Norm.Transitivity
+import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
+import Mathlib.FieldTheory.PrimitiveElement
 import TauCeti.Algebra.GroupWithZero.Basic
 
 /-!
@@ -17,6 +19,11 @@ restrict to `σ` (`RingHom.apply_norm_eq_finprod_comp_algebraMap_eq`). There are
 such `τ`, although there may be infinitely many embeddings `L →+* E`. This is Mathlib's
 `Algebra.norm_eq_prod_embeddings` with the `K`-algebra structure on `E` given by `σ`, stated for
 ring embeddings; it computes norm pullbacks of monomials in the embeddings.
+
+The field `E` need not be algebraically closed: it suffices that it receives `[L : K]` embeddings
+of `L` over `K`, which forces `L / K` to be separable, as a coefficient field containing the
+images of all embeddings of a finite extension of `ℚ_p` does
+(`Algebra.algebraMap_norm_eq_prod_algHom_of_card_eq`).
 
 An infinity type is a product of conjugates with possibly different integer exponents. On a root
 of unity, if those exponents are all congruent to one integer modulo its order, the product is
@@ -55,6 +62,34 @@ theorem apply_norm_eq_finprod_comp_algebraMap_eq {K L E : Type*} [Field K] [Fiel
 end RingHom
 
 namespace Algebra
+
+/-- **The norm is the product of the embeddings into a field receiving all of them**: if a field
+`E` admits `[L : K]` embeddings of a finite extension `L / K`, then the image of `N_{L/K} x` in
+`E` is the product of the images of `x` under these embeddings. Such an `E` forces `L / K` to be
+separable. This is `Algebra.norm_eq_prod_embeddings` without assuming `E` algebraically
+closed. -/
+theorem algebraMap_norm_eq_prod_algHom_of_card_eq {K L E : Type*} [Field K] [Field L] [Field E]
+    [Algebra K L] [Algebra K E] [FiniteDimensional K L]
+    [Fintype (L →ₐ[K] E)] (hE : Fintype.card (L →ₐ[K] E) = Module.finrank K L) (x : L) :
+    algebraMap K E (Algebra.norm K x) = ∏ σ : L →ₐ[K] E, σ x := by
+  -- Composing with `E → Ē` is injective on embeddings into an algebraic closure `Ē` of `E`.
+  let ι : (L →ₐ[K] E) → (L →ₐ[K] AlgebraicClosure E) :=
+    fun σ ↦ (IsScalarTower.toAlgHom K E (AlgebraicClosure E)).comp σ
+  have hι : Function.Injective ι := fun σ τ hστ ↦ by
+    ext y
+    exact (algebraMap E (AlgebraicClosure E)).injective (AlgHom.congr_fun hστ y)
+  -- So `L / K` has `[L : K]` embeddings into `Ē`, hence is separable.
+  have : Algebra.IsSeparable K L := (Field.finSepDegree_eq_finrank_iff K L).1 <|
+    (Field.finSepDegree_le_finrank K L).antisymm <| by
+      rw [Field.finSepDegree_eq_of_isAlgClosed K L (AlgebraicClosure E), ← hE,
+        ← Nat.card_eq_fintype_card]
+      exact Nat.card_le_card_of_injective ι hι
+  -- Then `ι` is onto the `[L : K]` embeddings into `Ē`.
+  have hι' : Function.Bijective ι :=
+    (Fintype.bijective_iff_injective_and_card ι).2 ⟨hι, by rw [hE, AlgHom.card]⟩
+  refine (algebraMap E (AlgebraicClosure E)).injective ?_
+  rw [← IsScalarTower.algebraMap_apply, Algebra.norm_eq_prod_embeddings, map_prod]
+  exact (Fintype.prod_bijective ι hι' _ _ fun _ ↦ by simp [ι]).symm
 
 /-- A weighted product of conjugates of an `n`-th root of unity, with all exponents congruent
 modulo `n`, is the corresponding power of the relative norm. -/

@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Criterion
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Algebra.Group.Pow
 import TauCeti.FieldTheory.Galois.Basic
+import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.BaseChange
@@ -542,5 +543,16 @@ theorem exists_forall_apply_eq_pow_natCard_pow_of_pow_eq_one {m : ℕ}
   obtain ⟨j, -, hact⟩ :=
     exists_lt_forall_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self (K := K) hφ σ
   exact ⟨j, fun ζ hζ ↦ hact ζ (pow_pow_totient_eq_self hm hζ)⟩
+
+variable {K Ω} in
+/-- A `K`-automorphism `g` of `Ω` fixing all `(Nat.card 𝓀[K] ^ f - 1)`-th roots of unity in
+`Ω` (`f ≠ 0`) fixes `unramifiedExtension K Ω f` pointwise. -/
+theorem fixes_unramifiedExtension_of_fixes_roots {f : ℕ} (hf : f ≠ 0) {g : Ω ≃ₐ[K] Ω}
+    (hζ : ∀ ζ : Ω, ζ ^ (Nat.card 𝓀[K] ^ f - 1) = 1 → g ζ = ζ)
+    {y : Ω} (hy : y ∈ unramifiedExtension K Ω f) : g y = y := by
+  have hsub : unramifiedExtension K Ω f ≤ IntermediateField.fixedField (Subgroup.zpowers g) := by
+    rw [unramifiedExtension_eq_adjoin_setOf_pow_eq_one hf, IntermediateField.adjoin_le_iff]
+    exact fun ζ hζ' ↦ (IntermediateField.mem_fixedField_zpowers_iff g ζ).mpr (hζ ζ hζ')
+  exact (IntermediateField.mem_fixedField_zpowers_iff g y).mp (hsub hy)
 
 end TauCeti

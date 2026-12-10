@@ -47,6 +47,10 @@ it is a Kan complex. For `p = 𝟙 B` there is exactly one functor over `f`, and
 
 * `SSet.ihomOver.homEquiv`: maps `Z ⟶ Fun_B(K, E)` are the maps `K ⊗ Z ⟶ E` over `f`, and
   restriction `SSet.ihomOver.pre` along a map `L ⟶ K` restricts them (`homEquiv_comp_pre_coe`).
+* `SSet.ihomOver.isPullback_pre`: restriction `SSet.ihomOver.pre` along `i : L ⟶ K` is a base
+  change of the pullback-hom map of `i` and `p`, through `SSet.ihomOver.toPullbackObjObj`; hence
+  it is an inner fibration when `i` is a monomorphism and `p` an inner fibration
+  (`SSet.ihomOver.innerFibration_pre`).
 * `SSet.ihomOver.objEquiv`: the `n`-simplices of `Fun_B(K, E)` are the maps `K ⊗ Δ[n] ⟶ E`
   over `f`.
 * `SSet.ihomOver.obj₀Equiv`: the vertices of `Fun_B(K, E)` are the maps `K ⟶ E` over `f`.
@@ -399,44 +403,64 @@ lemma homEquiv_comp_pre_coe {Z L : SSet.{u}} (φ : Z ⟶ ihomOver p f) (i : L �
   rw [homEquiv_apply_coe, homEquiv_apply_coe, Category.assoc, pre_ι, ← Category.assoc,
     uncurry_pre_app]
 
-/-- Restricting relative functors along a monomorphism is an inner fibration when the
-map to the base is an inner fibration. -/
-instance innerFibration_pre {L : SSet.{u}} (i : L ⟶ K) [Mono i] [InnerFibration p] :
-    InnerFibration (pre (p := p) (f := f) i) := by
-  let sq := Functor.PullbackObjObj.ofHasPullback MonoidalClosed.internalHom i p
-  have hconst : (ihomOver p (i ≫ f)).ι ≫ (ihom L).map p =
-      const ((ihomObj₀Equiv K B).symm f) ≫ (MonoidalClosed.pre i).app B := by
-    rw [const_comp, pre_app_app_ihomObj₀Equiv_symm]
-    exact fiber.ι_comp _ _
-  let b := sq.isPullback.lift (ihomOver p (i ≫ f)).ι
-    (const ((ihomObj₀Equiv K B).symm f)) hconst
-  have hb₁ : b ≫ sq.fst = (ihomOver p (i ≫ f)).ι := sq.isPullback.lift_fst _ _ _
-  have hb₂ : b ≫ sq.snd = const ((ihomObj₀Equiv K B).symm f) :=
-    sq.isPullback.lift_snd _ _ _
-  -- Present the bifunctor projection using `ihom`, as in the relative inclusions.
+/-- The map from `Fun_B(L, E)` over `i ≫ f` to the pullback `sq.pt` of `Fun(L, E)` and
+`Fun(K, B)` over `Fun(L, B)` pairing the inclusion into `Fun(L, E)` with the constant map at the
+vertex `f` of `Fun(K, B)`. -/
+noncomputable def toPullbackObjObj {L : SSet.{u}} {i : L ⟶ K}
+    (sq : MonoidalClosed.internalHom.PullbackObjObj i p) :
+    (ihomOver p (i ≫ f) : SSet) ⟶ sq.pt :=
+  sq.isPullback.lift (ihomOver p (i ≫ f)).ι (const ((ihomObj₀Equiv K B).symm f)) (by
+    -- The square, with the bifunctor `internalHom` presented through `ihom` and `pre`.
+    have h : (ihomOver p (i ≫ f)).ι ≫ (ihom L).map p =
+        const ((ihomObj₀Equiv K B).symm f) ≫ (MonoidalClosed.pre i).app B := by
+      rw [const_comp, pre_app_app_ihomObj₀Equiv_symm]
+      exact fiber.ι_comp _ _
+    exact h)
+
+@[reassoc (attr := simp)]
+lemma toPullbackObjObj_fst {L : SSet.{u}} {i : L ⟶ K}
+    (sq : MonoidalClosed.internalHom.PullbackObjObj i p) :
+    toPullbackObjObj (f := f) sq ≫ sq.fst = (ihomOver p (i ≫ f)).ι :=
+  sq.isPullback.lift_fst _ _ _
+
+@[reassoc (attr := simp)]
+lemma toPullbackObjObj_snd {L : SSet.{u}} {i : L ⟶ K}
+    (sq : MonoidalClosed.internalHom.PullbackObjObj i p) :
+    toPullbackObjObj (f := f) sq ≫ sq.snd = const ((ihomObj₀Equiv K B).symm f) :=
+  sq.isPullback.lift_snd _ _ _
+
+/-- Restriction `pre i : Fun_B(K, E) ⟶ Fun_B(L, E)` is the base change of the pullback-hom map
+`Fun(K, E) ⟶ Fun(L, E) ×_{Fun(L, B)} Fun(K, B)` of `i` and `p` along `toPullbackObjObj`. -/
+lemma isPullback_pre {L : SSet.{u}} {i : L ⟶ K}
+    (sq : MonoidalClosed.internalHom.PullbackObjObj i p) :
+    IsPullback (ihomOver p f).ι (pre i) sq.π (toPullbackObjObj sq) := by
+  -- Present the projection `sq.π` of the bifunctor `internalHom` through `ihom`, so that its
+  -- composites with `sq.fst` and `sq.snd` match the maps `pre` and `fiber` are stated with.
   let π : (ihom K).obj E ⟶ sq.pt := sq.π
   have hπ₁ : π ≫ sq.fst = (MonoidalClosed.pre i).app E := sq.π_fst
   have hπ₂ : π ≫ sq.snd = (ihom K).map p := sq.π_snd
-  have hpb : IsPullback (ihomOver p f).ι (pre i) π b := by
-    refine IsPullback.mk' ?_ (fun _ _ _ h _ ↦ (cancel_mono _).1 h) ?_
-    · apply sq.hom_ext
-      · rw [Category.assoc, hπ₁, Category.assoc, hb₁]
-        exact (pre_ι i).symm
-      · rw [Category.assoc, hπ₂, Category.assoc, hb₂]
-        exact (fiber.ι_comp _ _).trans (comp_const _ _).symm
-    · intro T g a h
-      have hg : g ≫ (ihom K).map p = const ((ihomObj₀Equiv K B).symm f) := by
-        have hh := congrArg (fun k ↦ k ≫ sq.snd) h
-        rw [Category.assoc, hπ₂, Category.assoc, hb₂] at hh
-        exact hh.trans (comp_const _ _)
-      refine ⟨Subcomplex.lift g (by rw [ihomOver, range_le_fiber_iff]; exact hg),
-        Subcomplex.lift_ι _ _, ?_⟩
-      rw [← cancel_mono (ihomOver p (i ≫ f)).ι]
-      rw [Category.assoc, pre_ι, Subcomplex.lift_ι_assoc]
-      have hh := congrArg (fun k ↦ k ≫ sq.fst) h
-      rwa [Category.assoc, hπ₁, Category.assoc, hb₁] at hh
-  have : InnerFibration π := innerFibration_pullbackObjObjπ sq
-  exact ⟨innerFibrations.of_isPullback hpb (mem_innerFibrations π)⟩
+  change IsPullback _ _ π _
+  refine IsPullback.mk' ?_ (fun _ _ _ h _ ↦ (cancel_mono _).1 h) fun T g a h ↦ ?_
+  · apply sq.hom_ext
+    · rw [Category.assoc, hπ₁, Category.assoc, toPullbackObjObj_fst]
+      exact (pre_ι i).symm
+    · rw [Category.assoc, hπ₂, Category.assoc, toPullbackObjObj_snd]
+      exact (fiber.ι_comp _ _).trans (comp_const _ _).symm
+  · have hg : g ≫ (ihom K).map p = const ((ihomObj₀Equiv K B).symm f) := by
+      have hh := congrArg (· ≫ sq.snd) h
+      rw [Category.assoc, hπ₂, Category.assoc, toPullbackObjObj_snd] at hh
+      exact hh.trans (comp_const _ _)
+    refine ⟨Subcomplex.lift g (by rwa [ihomOver, range_le_fiber_iff]), Subcomplex.lift_ι _ _, ?_⟩
+    rw [← cancel_mono (ihomOver p (i ≫ f)).ι, Category.assoc, pre_ι, Subcomplex.lift_ι_assoc]
+    have hh := congrArg (· ≫ sq.fst) h
+    rwa [Category.assoc, hπ₁, Category.assoc, toPullbackObjObj_fst] at hh
+
+/-- Restricting relative functors along a monomorphism is an inner fibration when the
+map to the base is an inner fibration. -/
+instance innerFibration_pre {L : SSet.{u}} (i : L ⟶ K) [Mono i] [InnerFibration p] :
+    InnerFibration (pre (p := p) (f := f) i) :=
+  ⟨innerFibrations.of_isPullback (isPullback_pre (.ofHasPullback internalHom i p))
+    (innerFibration_pullbackObjObjπ _).mem⟩
 
 /-- **The relative simplex description of `Fun_B(K, E)`**: its `n`-simplices are the maps
 `K ⊗ Δ[n] ⟶ E` over `f`, that is, whose composite with `p` is the projection to `K` followed

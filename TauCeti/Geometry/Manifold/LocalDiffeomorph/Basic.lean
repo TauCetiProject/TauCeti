@@ -453,15 +453,13 @@ theorem exists_mem_maximalAtlas_mfderiv_eq {m : WithTop ℕ∞} (hm : 1 ≤ m) [
 end ChartLift
 
 /-- An open partial homeomorphism between model spaces which is `C^n` in both directions is a
-partial diffeomorphism. -/
+partial diffeomorphism. This is the model-space case of
+`OpenPartialHomeomorph.toPartialDiffeomorphOfContMDiffOn`. -/
 def PartialDiffeomorph.ofOpenPartialHomeomorph {n : WithTop ℕ∞} (Θ : OpenPartialHomeomorph E F)
     (hΘ : ContDiffOn 𝕂 n Θ Θ.source) (hΘsymm : ContDiffOn 𝕂 n Θ.symm Θ.target) :
-    PartialDiffeomorph 𝓘(𝕂, E) 𝓘(𝕂, F) E F n where
-  toPartialEquiv := Θ.toPartialEquiv
-  open_source := Θ.open_source
-  open_target := Θ.open_target
-  contMDiffOn_toFun := contMDiffOn_iff_contDiffOn.2 hΘ
-  contMDiffOn_invFun := contMDiffOn_iff_contDiffOn.2 hΘsymm
+    PartialDiffeomorph 𝓘(𝕂, E) 𝓘(𝕂, F) E F n :=
+  Θ.toPartialDiffeomorphOfContMDiffOn (contMDiffOn_iff_contDiffOn.2 hΘ)
+    (contMDiffOn_iff_contDiffOn.2 hΘsymm)
 
 /-- The partial equivalence underlying `PartialDiffeomorph.ofOpenPartialHomeomorph Θ hΘ hΘsymm` is
 that of `Θ`. -/
@@ -470,7 +468,8 @@ theorem PartialDiffeomorph.ofOpenPartialHomeomorph_toPartialEquiv {n : WithTop �
     (Θ : OpenPartialHomeomorph E F) (hΘ : ContDiffOn 𝕂 n Θ Θ.source)
     (hΘsymm : ContDiffOn 𝕂 n Θ.symm Θ.target) :
     (PartialDiffeomorph.ofOpenPartialHomeomorph Θ hΘ hΘsymm).toPartialEquiv =
-      Θ.toPartialEquiv := (rfl)
+      Θ.toPartialEquiv :=
+  Θ.toPartialDiffeomorphOfContMDiffOn_toPartialEquiv _ _
 
 section InverseLaws
 
@@ -819,10 +818,9 @@ theorem isLocalDiffeomorphAt_of_fderiv_eq {g : E → F} {t : Set E} {a : E}
     (hg : ContDiffOn 𝕂 n g t) (ht : IsOpen t) (ha : a ∈ t) (hn : 1 ≤ n) {e : E ≃L[𝕂] F}
     (he : (e : E →L[𝕂] F) = fderiv 𝕂 g a) :
     IsLocalDiffeomorphAt 𝓘(𝕂, E) 𝓘(𝕂, F) n g a := by
-  obtain ⟨Θ, hΘcoe, hΘmem, hΘsub, hΘsymm⟩ := ContDiffOn.exists_openPartialHomeomorph hg ht ha hn he
-  exact isLocalDiffeomorphAt_of_eqOn
-    (Φ := PartialDiffeomorph.ofOpenPartialHomeomorph Θ (hΘcoe ▸ hg.mono hΘsub) hΘsymm) hΘmem
-    fun _ _ ↦ by simp [hΘcoe]
+  obtain ⟨Θ, rfl, hΘmem, hΘsub, hΘsymm⟩ := ContDiffOn.exists_openPartialHomeomorph hg ht ha hn he
+  exact Θ.isLocalDiffeomorphAt_of_contMDiffOn (contMDiffOn_iff_contDiffOn.2 (hg.mono hΘsub))
+    (contMDiffOn_iff_contDiffOn.2 hΘsymm) hΘmem
 
 /-- **The inverse function theorem for manifolds.** If `f` is `C^n` on an open set `s` with
 `1 ≤ n`, `x` belongs to `s` and is an interior point, and the differential at `x` is a
