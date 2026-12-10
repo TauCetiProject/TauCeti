@@ -29,7 +29,8 @@ The action is adapted from the instance `DistribMulAction (New.G E s) (n → �
 
 ## Main declarations
 
-* `TauCeti.adelicUnitaryGroup.instDistribMulAction`: `G(s)` acts on `𝔸^ι` componentwise, and
+* `TauCeti.adelicUnitaryGroup.instDistribMulActionInfinite`, `instDistribMulActionFinite`:
+  `G(s)` acts on `E_∞^ι` and `𝔸_f^ι` through its components, hence on `𝔸^ι` componentwise, and
   the action is continuous (`TauCeti.adelicUnitaryGroup.instContinuousSMul`).
 * `TauCeti.infiniteHeisenbergDatum_smul_smul_of_mem`,
   `TauCeti.finiteHeisenbergDatum_smul_smul_of_mem`: the infinite and finite data are invariant
@@ -67,30 +68,31 @@ theorem finiteHeisenbergDatum_smul_smul_of_mem (t : 𝔸ᶠ[E]) (ht : t ∈ skew
 
 namespace adelicUnitaryGroup
 
-/-- The adelic unitary group `G(s)` acts on the adelic vectors `𝔸^ι = E_∞^ι × 𝔸_f^ι`
-componentwise by matrices, `(g_∞, g_f) • (x_∞, x_f) = (g_∞ x_∞, g_f x_f)`. -/
-noncomputable instance instDistribMulAction :
-    DistribMulAction (adelicUnitaryGroup E s) ((ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) where
-  smul g x := ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 • x.1,
-    (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 • x.2)
-  one_smul x := Prod.ext (one_smul _ x.1) (one_smul _ x.2)
-  mul_smul _ _ x := Prod.ext (mul_smul _ _ x.1) (mul_smul _ _ x.2)
-  smul_zero _ := Prod.ext (smul_zero _) (smul_zero _)
-  smul_add _ x y := Prod.ext (smul_add _ x.1 y.1) (smul_add _ x.2 y.2)
+/-- The adelic unitary group `G(s)` acts on `E_∞^ι` by matrices, through its infinite
+component `g_∞`. -/
+noncomputable instance instDistribMulActionInfinite :
+    DistribMulAction (adelicUnitaryGroup E s) (ι → InfiniteAdeleRing E) :=
+  DistribMulAction.compHom _ ((MonoidHom.fst _ _).comp (adelicUnitaryGroup E s).subtype)
+
+/-- The adelic unitary group `G(s)` acts on `𝔸_f^ι` by matrices, through its finite
+component `g_f`. Together with `instDistribMulActionInfinite`, `G(s)` acts on the adelic vectors
+`𝔸^ι = E_∞^ι × 𝔸_f^ι` componentwise (`Prod.distribMulAction`),
+`(g_∞, g_f) • (x_∞, x_f) = (g_∞ x_∞, g_f x_f)`. -/
+noncomputable instance instDistribMulActionFinite :
+    DistribMulAction (adelicUnitaryGroup E s) (ι → 𝔸ᶠ[E]) :=
+  DistribMulAction.compHom _ ((MonoidHom.snd _ _).comp (adelicUnitaryGroup E s).subtype)
+
+theorem smul_infinite_def (g : adelicUnitaryGroup E s) (x : ι → InfiniteAdeleRing E) :
+    g • x = (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 • x :=
+  (rfl)
+
+theorem smul_finite_def (g : adelicUnitaryGroup E s) (x : ι → 𝔸ᶠ[E]) :
+    g • x = (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 • x :=
+  (rfl)
 
 theorem smul_def (g : adelicUnitaryGroup E s) (x : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :
     g • x = ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 • x.1,
       (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 • x.2) :=
-  (rfl)
-
-@[simp]
-theorem smul_fst (g : adelicUnitaryGroup E s) (x : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :
-    (g • x).1 = (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 • x.1 :=
-  (rfl)
-
-@[simp]
-theorem smul_snd (g : adelicUnitaryGroup E s) (x : (ι → InfiniteAdeleRing E) × (ι → 𝔸ᶠ[E])) :
-    (g • x).2 = (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 • x.2 :=
   (rfl)
 
 /-- The action of `G(s)` on `𝔸^ι` is jointly continuous. -/
