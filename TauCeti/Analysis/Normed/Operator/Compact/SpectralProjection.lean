@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Normed.Algebra.HolomorphicFunctionalCalculus.Riesz
 public import TauCeti.Analysis.Normed.Operator.Compact.Decomposition
+public import Mathlib.LinearAlgebra.Eigenspace.Basic
 import TauCeti.Analysis.Normed.Algebra.GelfandRadius
 import TauCeti.Analysis.Normed.Operator.RangePow
 
@@ -22,7 +23,9 @@ integral `(2πi)⁻¹ ∫_Γ (z - T)⁻¹ dz` over a small circle `Γ` around `�
 projection of the stable Riesz splitting of `T - μ`
 (`IsCompactOperator.exists_projection_ker_range_pow_sub_smul`). Its range is the stable kernel
 and its kernel is the stable range of the powers of `T - μ`
-(`IsCompactOperator.exists_forall_range_rieszIdempotent_eq_ker_pow`). The proof checks that the
+(`IsCompactOperator.exists_forall_range_rieszIdempotent_eq_ker_pow`), so its range is the
+algebraic eigenspace `maxGenEigenspace T μ`
+(`IsCompactOperator.range_rieszIdempotent_eq_maxGenEigenspace`). The proof checks that the
 coordinate projection `P` satisfies the characterization `TauCeti.rieszIdempotent_eq_iff`:
 `T - μ` is nilpotent on the range of `P` and invertible on its kernel.
 
@@ -78,5 +81,23 @@ theorem exists_forall_range_rieszIdempotent_eq_ker_pow (hT : IsCompactOperator T
     simpa [← ContinuousLinearMap.toLinearMap_pow] using hx
   rw [hc, neg_mul, spectralRadius_eq_zero_iff_gelfandRadius_eq_zero, gelfandRadius_neg]
   exact IsNilpotent.gelfandRadius_eq_zero ⟨p + 1, hnil⟩
+
+/-- **The range of the Riesz idempotent of a nonzero point of the spectrum of a compact operator**
+is the algebraic eigenspace, the generalized eigenspace `maxGenEigenspace T μ`. -/
+theorem range_rieszIdempotent_eq_maxGenEigenspace (hT : IsCompactOperator T) {μ : ℂ}
+    (hμ : μ ≠ 0) {K : Clopens (spectrum ℂ T)} (hK : ∀ x : spectrum ℂ T, x ∈ K ↔ (x : ℂ) = μ) :
+    (rieszIdempotent T K).range = Module.End.maxGenEigenspace (T : E →ₗ[ℂ] E) μ := by
+  obtain ⟨p, hp⟩ := hT.exists_forall_range_rieszIdempotent_eq_ker_pow hμ hK
+  have hg : ((T - μ • 1 : E →L[ℂ] E) : E →ₗ[ℂ] E) = (T : E →ₗ[ℂ] E) - μ • 1 := by
+    ext; simp
+  ext x
+  rw [Module.End.mem_maxGenEigenspace, ← hg]
+  constructor
+  · intro hx
+    rw [(hp p le_rfl).1] at hx
+    exact ⟨p, hx⟩
+  · rintro ⟨k, hk⟩
+    rw [(hp (max k p) (le_max_right k p)).1, LinearMap.mem_ker, ← Nat.sub_add_cancel
+      (le_max_left k p), pow_add, mul_apply_eq_comp, hk, map_zero]
 
 end IsCompactOperator

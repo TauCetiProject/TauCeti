@@ -21,12 +21,14 @@ increase spectral radii: it can only shrink quasispectra.
 Finally, in a normed algebra with summable geometric series, such as a complete one, a closed set
 avoiding the spectrum of an element also avoids the spectra of all nearby elements
 (`spectrum.eventually_disjoint_of_isClosed`), a consequence of the upper hemicontinuity of the
-spectrum, and the spectrum of an element `k` lies within `‖k - 1‖` of `1`
-(`spectrum.norm_sub_one_le_of_mem`). When the algebra also carries an isometric star involution,
-the spectrum of `a + star a` lies within `2 * ‖a - 1‖` of `2`
-(`spectrum.norm_sub_two_le_of_mem_add_star`), so its real spectrum is strictly positive whenever
-`‖a - 1‖ < 1` (`spectrum.pos_of_mem_add_star_of_norm_sub_one_lt`). We also record injectivity and
-zero-character characterizations for `NonUnitalAlgHom.toStrongDual`.
+spectrum; over any normed field the same holds for compact subsets of the resolvent set
+(`spectrum.eventually_subset_resolventSet`), since invertibility is an open condition. Moreover
+the spectrum of an element `k` lies within `‖k - 1‖` of `1` (`spectrum.norm_sub_one_le_of_mem`).
+When the algebra also carries an isometric star involution, the spectrum of `a + star a` lies
+within `2 * ‖a - 1‖` of `2` (`spectrum.norm_sub_two_le_of_mem_add_star`), so its real spectrum
+is strictly positive whenever `‖a - 1‖ < 1` (`spectrum.pos_of_mem_add_star_of_norm_sub_one_lt`).
+We also record injectivity and zero-character characterizations for
+`NonUnitalAlgHom.toStrongDual`.
 
 ## Main results
 
@@ -36,7 +38,9 @@ zero-character characterizations for `NonUnitalAlgHom.toStrongDual`.
 * `NonUnitalAlgHom.spectralRadius_apply_le`: nonunital algebra homomorphisms do not increase
   spectral radii.
 * `spectrum.eventually_disjoint_of_isClosed`: upper hemicontinuity for closed sets avoiding the
-  spectrum.
+  spectrum, over a proper field of scalars.
+* `spectrum.eventually_subset_resolventSet`: a compact subset of the resolvent set stays in the
+  resolvent sets of nearby elements, over any normed field.
 * `spectrum.norm_sub_one_le_of_mem`: `‖t - 1‖ ≤ ‖k - 1‖` for `t ∈ spectrum 𝕜 k`.
 * `spectrum.norm_sub_two_le_of_mem_add_star`: `‖t - 2‖ ≤ 2 * ‖a - 1‖` for
   `t ∈ spectrum 𝕜 (a + star a)`.
@@ -123,6 +127,19 @@ theorem spectrum.eventually_disjoint_of_isClosed {𝕜 A : Type*} [NormedField �
   have hmem : Fᶜ ∈ 𝓝ˢ (spectrum 𝕜 a) := hF.isOpen_compl.mem_nhdsSet.2 h.subset_compl_left
   filter_upwards [(upperHemicontinuous_spectrum 𝕜 A).upperHemicontinuousAt a _ hmem] with b hb
   exact Set.subset_compl_iff_disjoint_left.mp (subset_of_mem_nhdsSet hb)
+
+open Topology in
+/-- **No spurious spectrum.** A compact subset of the resolvent set of an element of a normed
+algebra with summable geometric series (for instance a complete one) lies in the resolvent sets
+of all nearby elements. Along a norm-convergent sequence `a n → a`, no spectral values of `a n`
+appear in it for large `n`. -/
+theorem spectrum.eventually_subset_resolventSet {𝕜 A : Type*} [NormedField 𝕜] [NormedRing A]
+    [NormedAlgebra 𝕜 A] [HasSummableGeomSeries A] {K : Set 𝕜} (hK : IsCompact K) {a : A}
+    (h : K ⊆ resolventSet 𝕜 a) : ∀ᶠ b in 𝓝 a, K ⊆ resolventSet 𝕜 b := by
+  refine hK.eventually_forall_of_forall_eventually (P := fun b z ↦ z ∈ resolventSet 𝕜 b)
+    fun z hz ↦ ?_
+  have hc : Continuous fun p : A × 𝕜 ↦ algebraMap 𝕜 A p.2 - p.1 := by fun_prop
+  exact (Units.isOpen.preimage hc).mem_nhds (spectrum.mem_resolventSet_iff.1 (h hz))
 
 /-- The spectrum of an element `k` of a normed algebra with summable geometric series (for instance
 a complete one) lies within `‖k - 1‖` of `1`. -/
