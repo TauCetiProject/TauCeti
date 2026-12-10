@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
 public import TauCeti.Algebra.Category.Grp.Adjunctions
 public import TauCeti.Algebra.Category.Grp.FunctorTensor
+public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
 import Mathlib.Algebra.FreeAbelianGroup.Finsupp
 import Mathlib.LinearAlgebra.DirectSum.Finsupp
 
@@ -36,6 +37,8 @@ Mathlib's `ModuleCat.FreeMonoidal.μIso` for `ModuleCat.free`.
 * [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean, file
   `src/Lib/Cohomology/Etale/RelativeChains.lean` (`New.Variety.freeAb.prod`); Apache 2.0,
   Copyright 2026 Anthropic, PBC.
+* https://github.com/TauCetiProject/TauCeti/pull/50061 (weiwensangsang): the statements and
+  proofs here are adapted from it.
 -/
 
 public section
@@ -104,8 +107,10 @@ lemma freeProdToTensor_naturality {X X' Y Y' : C ⥤ Type w} (f : X ⟶ X') (g :
       g.app c ((prod.snd : X ⨯ Y ⟶ Y).app c p) :=
     ConcreteCategory.congr_hom (congr_app (Limits.prod.map_snd f g) c) p
   refine (free_tmul_eq h₁ h₂).trans ?_
+  -- Tensoring with `f` on the left and `g` on the right acts on pure tensors.
   exact ((ConcreteCategory.comp_apply _ _ _).trans <|
-    (objectwiseTensor.obj_map_app_map_app_app_tmul _ _ c _ _).trans
+    ((congrArg _ (objectwiseTensor.map_app_app_tmul _ _ c _ _)).trans
+      (objectwiseTensor.obj_map_app_tmul _ _ c _ _)).trans
       (congrArg₂ (· ⊗ₜ[ℤ] ·) (AddCommGrpCat.whiskerRight_free_app_of f c _)
         (AddCommGrpCat.whiskerRight_free_app_of g c _))).symm
 
@@ -133,21 +138,6 @@ private noncomputable def freeProdToTensorObjIso (X Y : C ⥤ Type w) (c : C) :
   AddCommGrpCat.free.mapIso ((FunctorToTypes.binaryProductIso X Y).app c) ≪≫
     AddEquiv.toAddCommGrpIso (freeProdToTensorAddEquiv X Y c)
 
-private lemma binaryProductIso_hom_app_fst (X Y : C ⥤ Type w) (c : C) (p : (X ⨯ Y).obj c) :
-    ((FunctorToTypes.binaryProductIso X Y).hom.app c p).fst = (prod.fst : X ⨯ Y ⟶ X).app c p := by
-  -- `FunctorToTypes.prod.fst_app` exposes `TypeCat.ofHom`, so `TypeCat.hom_ofHom`/`Fun.coe_mk`
-  -- are required (`simpa` without `only` simplifies `binaryProductIso_hom_comp_fst` to `True`).
-  simpa only [NatTrans.comp_app, ConcreteCategory.comp_apply, FunctorToTypes.prod.fst_app,
-    TypeCat.hom_ofHom, TypeCat.Fun.coe_mk] using
-    ConcreteCategory.congr_hom (congr_app (FunctorToTypes.binaryProductIso_hom_comp_fst X Y) c) p
-
-private lemma binaryProductIso_hom_app_snd (X Y : C ⥤ Type w) (c : C) (p : (X ⨯ Y).obj c) :
-    ((FunctorToTypes.binaryProductIso X Y).hom.app c p).snd = (prod.snd : X ⨯ Y ⟶ Y).app c p := by
-  -- Same `TypeCat.ofHom` unfolding as `binaryProductIso_hom_app_fst`.
-  simpa only [NatTrans.comp_app, ConcreteCategory.comp_apply, FunctorToTypes.prod.snd_app,
-    TypeCat.hom_ofHom, TypeCat.Fun.coe_mk] using
-    ConcreteCategory.congr_hom (congr_app (FunctorToTypes.binaryProductIso_hom_comp_snd X Y) c) p
-
 private lemma freeProdToTensorObjIso_hom (X Y : C ⥤ Type w) (c : C) :
     (freeProdToTensorObjIso X Y c).hom = (freeProdToTensor X Y).app c :=
   AddCommGrpCat.free_hom_ext fun p ↦ by
@@ -160,7 +150,8 @@ private lemma freeProdToTensorObjIso_hom (X Y : C ⥤ Type w) (c : C) :
     simp only [freeProdToTensorObjIso, Iso.trans_hom]
     rw [AddCommGrpCat.free_comp_apply, hm, freeProdToTensor_app_of]
     exact (freeProdToTensorAddEquiv_of X Y c _).trans
-      (by rw [binaryProductIso_hom_app_fst, binaryProductIso_hom_app_snd])
+      (by rw [FunctorToTypes.binaryProductIso_hom_app_fst,
+        FunctorToTypes.binaryProductIso_hom_app_snd])
 
 /-- The natural isomorphism `ℤ[X × Y] ≅ ℤ[X] ⊗ ℤ[Y]`, built objectwise from
 `FunctorToTypes.binaryProductIso`, `FreeAddCommGroup.equivFinsupp`, and `finsuppTensorFinsupp'`. -/

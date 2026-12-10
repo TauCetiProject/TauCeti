@@ -32,6 +32,8 @@ cohomology classes of the pairs `(V, U)` and `(X, W)`.
 * [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean, file
   `src/Lib/Cohomology/Etale/RelativeChains.lean` (`New.Variety.relFreeAb.prod`); Apache 2.0,
   Copyright 2026 Anthropic, PBC.
+* https://github.com/TauCetiProject/TauCeti/pull/50061 (weiwensangsang): the statements and
+  proofs here are adapted from it.
 -/
 
 public section
@@ -67,7 +69,9 @@ private lemma freeProdToTensor_comp_cokernel_π_app_of {V X : C ⥤ Type w}
         (FreeAddCommGroup.of ((prod.snd : V ⨯ X ⟶ X).app c p))) := by
   rw [NatTrans.comp_app, NatTrans.comp_app, AddCommGrpCat.free_comp_apply,
     ConcreteCategory.comp_apply, Functor.freeProdToTensor_app_of]
-  exact objectwiseTensor.obj_map_app_map_app_app_tmul _ _ c _ _
+  -- Tensoring with the two projections acts on pure tensors.
+  exact (congrArg _ (objectwiseTensor.map_app_app_tmul _ _ c _ _)).trans
+    (objectwiseTensor.obj_map_app_tmul _ _ c _ _)
 
 /-- For subfunctors `U` of `V` and `W` of `X`, the induced morphism
 `ℤ[V × X] / ℤ[U × X ∪ V × W] ⟶ (ℤ[V] / ℤ[U]) ⊗ (ℤ[X] / ℤ[W])` sending `[(v, x)]` to `[v] ⊗ [x]`. -/
