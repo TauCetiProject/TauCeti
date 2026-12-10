@@ -51,7 +51,7 @@ theorem multiplicity_map_of_injective {φ : G →* K} (hφ : Function.Injective 
   -- The decomposition quotients correspond through `φ`, and the one-sided count
   -- `multiplicity_eq_card_filter` is invariant under this correspondence: the chosen
   -- representative of the image class differs from the image of the chosen representative by an
-  -- element conjugating `φ g` into `φ(H₂)`.
+  -- element `c` whose conjugate `(φ g)⁻¹ c (φ g)` lies in `φ(H₂)`.
   rw [multiplicity_eq_card_filter, multiplicity_eq_card_filter]
   symm
   refine Nat.card_congr (Equiv.subtypeEquiv (decompQuotientEquivMapOfInjective φ hφ H₁ H₂ g)

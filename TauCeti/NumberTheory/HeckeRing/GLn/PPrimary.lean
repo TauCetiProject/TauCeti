@@ -32,7 +32,9 @@ triple in its own right, which is the form in which it is compared with the loca
 
 * `HeckeRing.GLn.exists_monotone_mk_eq_diagCoset`: the double coset of a `p`-primary matrix is
   `diagCoset (primePowDiag n p e)` for a monotone `e`.
-* `HeckeRing.GLn.range_pPrimaryToIntegral`: the image of `pPrimaryToIntegral n p` is `R_p`.
+* `HeckeRing.GLn.range_pPrimaryToIntegral`: the image of `pPrimaryToIntegral n p` is `R_p`, which
+  therefore contains `T(p^{e₁}, …, p^{eₙ})` for every `e`, monotone or not
+  (`HeckeRing.GLn.diagElem_primePowDiag_mem_pLocalSubring_of_prime`).
 * `HeckeRing.GLn.deg_pPrimaryToIntegral`: `pPrimaryToIntegral n p` preserves degrees.
 
 ## References
@@ -63,6 +65,7 @@ noncomputable def pPrimaryInt : Submonoid (GL (Fin n) ℚ) where
 
 variable {n p} in
 /-- Membership in `pPrimaryInt`: integer entries and a power of `p` as determinant. -/
+@[simp]
 theorem mem_pPrimaryInt_iff {g : GL (Fin n) ℚ} :
     g ∈ pPrimaryInt n p ↔
       HasIntEntries n g ∧ ∃ k : ℕ, (g : Matrix (Fin n) (Fin n) ℚ).det = (p : ℚ) ^ k :=
@@ -79,7 +82,9 @@ theorem pPrimaryInt_le_posDetInt : pPrimaryInt n p ≤ posDetInt n := by
 theorem SLnZ_le_pPrimaryInt : (SLnZ n).toSubmonoid ≤ pPrimaryInt n p :=
   fun _ hg ↦ ⟨hasIntEntries_of_mem_SLnZ n hg, 0, by rw [det_eq_one_of_mem_SLnZ n hg, pow_zero]⟩
 
-/-- The diagonal matrix `diag(p^{e₁}, …, p^{eₙ})` is `p`-primary. -/
+/-- `natDiagGL n (primePowDiag n p e)` is `p`-primary. It is the diagonal matrix
+`diag(p^{e₁}, …, p^{eₙ})` when every `p^{eᵢ}` is positive, and the identity, by the convention of
+`natDiagGL`, when some `p^{eᵢ}` vanishes, which happens only for `p = 0`. -/
 theorem natDiagGL_primePowDiag_mem_pPrimaryInt (e : Fin n → ℕ) :
     natDiagGL n (primePowDiag n p e) ∈ pPrimaryInt n p := by
   by_cases he : ∀ i, 0 < primePowDiag n p e i
@@ -167,8 +172,10 @@ theorem deg_pPrimaryToIntegral (f : PPrimaryHeckeRing n p) :
         LeftCosetModule.deg_single, HeckeCoset.degree_mk, HeckeCoset.degree_mk,
         Submonoid.coe_inclusion]
 
-/-- `pPrimaryToIntegral` sends the basis element of `diag(p^{e₁}, …, p^{eₙ})` to
-`T(p^{e₁}, …, p^{eₙ})`. -/
+/-- `pPrimaryToIntegral` sends the basis element of `natDiagGL n (primePowDiag n p e)` to
+`diagElem (primePowDiag n p e)`, that is the double coset of `diag(p^{e₁}, …, p^{eₙ})` to
+`T(p^{e₁}, …, p^{eₙ})`. When some `p^{eᵢ}` vanishes, which happens only for `p = 0`, both sides
+are the identity, by the convention of `natDiagGL`. -/
 theorem pPrimaryToIntegral_single_natDiagGL (e : Fin n → ℕ) :
     pPrimaryToIntegral n p (HeckeCosetModule.single ℤ (HeckeCoset.mk (SLnZ n) (SLnZ n)
       ⟨natDiagGL n (primePowDiag n p e), natDiagGL_primePowDiag_mem_pPrimaryInt n p e⟩) 1) =
@@ -201,6 +208,14 @@ theorem range_pPrimaryToIntegral [Fact p.Prime] :
       rw [diagElem_def, ← hD]
       exact congrArg (HeckeCosetModule.single ℤ · 1)
         (HeckeCoset.mk_congr_val (Submonoid.coe_inclusion _ _))
+
+/-- For a prime `p`, `T(p^{e₁}, …, p^{eₙ})` lies in `R_p` for every exponent vector `e`, monotone
+or not: it is the image under `pPrimaryToIntegral` of the basis element of
+`diag(p^{e₁}, …, p^{eₙ})`. -/
+theorem diagElem_primePowDiag_mem_pLocalSubring_of_prime [Fact p.Prime] (e : Fin n → ℕ) :
+    diagElem (primePowDiag n p e) ∈ pLocalSubring n p := by
+  rw [← range_pPrimaryToIntegral]
+  exact ⟨_, pPrimaryToIntegral_single_natDiagGL n p e⟩
 
 /-- **The `p`-primary Hecke ring as Shimura's `p`-local subring**: `pPrimaryToIntegral`
 corestricted to its image `R_p`. -/

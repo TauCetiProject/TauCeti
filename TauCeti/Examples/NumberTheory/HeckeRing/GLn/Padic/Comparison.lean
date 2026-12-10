@@ -20,8 +20,9 @@ ring `R_p` and the integral local Hecke ring `H(GL_n(ℤ_p), M_n(ℤ_p) ∩ GL_n
 
 * in rank two, `T(1, p)` and its image, the double coset of `diag(1, p)` in `GL₂(ℚ_p)`, both have
   degree `p + 1`, which is `3` at `p = 2`;
-* the central double cosets `T(p, …, p)` and `GL_n(ℤ_p) (p I) GL_n(ℤ_p)` have degree `1`, and in
-  the rational local ring the latter times the double coset of `p⁻¹ I` is `1`;
+* the central double cosets `T(p, …, p)` and `GL_n(ℤ_p) (p I) GL_n(ℤ_p)` have degree `1`, the
+  comparison sends the first to the second, and in the rational local ring the latter times the
+  double coset of `p⁻¹ I` is `1`;
 * in rank one, the double cosets of the integral local ring are those of `p^e` with `e ≥ 0` and
   those of the rational local ring are those of `p^a` with `a ∈ ℤ`; `p⁻¹` lies in the rational
   local monoid `GL₁(ℚ_p)` but not in the integral one;
@@ -56,7 +57,7 @@ theorem degree_padic_diag_one_p :
       ⟨diagGL fun i ↦ padicPrimeUnit p ^ (![0, 1] : Fin 2 → ℕ) i,
         diagGL_padicPrimeUnit_pow_mem_padicIntEntries 2 p ![0, 1]⟩).degree = p + 1 := by
   have h := deg_pLocalSubringPadicEquiv 2 p
-    ⟨_, diagElem_primePowDiag_mem_pLocalSubring 2 p _ monotone_zero_one⟩
+    ⟨_, diagElem_primePowDiag_mem_pLocalSubring_of_prime 2 p ![0, 1]⟩
   rw [pLocalSubringPadicEquiv_diagElem 2 p, LeftCosetModule.deg_single] at h
   simp only [diagElem_def, LeftCosetModule.deg_single, degree_diagCoset_one_p, nsmul_eq_mul,
     mul_one] at h
@@ -84,8 +85,10 @@ example : (HeckeCoset.mk (GLPadicInt (Fin 2) 2) (GLPadicInt (Fin 2) 2)
 
 /-- **The central coset, global side**: `T(p, …, p)` has degree `1`. -/
 example (n : ℕ) : (diagCoset (primePowDiag n p fun _ ↦ 1)).degree = 1 := by
-  rw [show primePowDiag n p (fun _ ↦ 1) = fun _ ↦ p from
-    funext fun i ↦ by rw [primePowDiag_apply, pow_one]]
+  have h : primePowDiag n p (fun _ ↦ 1) = fun _ ↦ p := by
+    funext i
+    simp [primePowDiag_apply]
+  rw [h]
   exact degree_diagCoset_const n p
 
 /-- **The central coset, local side**: `GL_n(ℤ_p) (p I) GL_n(ℤ_p)` has degree `1`, since `p I` is
@@ -104,6 +107,14 @@ example (n : ℕ) :
       HeckeCosetModule.single ℤ (HeckeCoset.mk (GLPadicInt (Fin n) p) (GLPadicInt (Fin n) p)
         ⟨(padicScalar n p)⁻¹, Submonoid.mem_top _⟩) 1 = 1 := by
   rw [← val_padicScalarUnit, ← val_inv_padicScalarUnit, Units.mul_inv]
+
+/-- **The localization generator**: the comparison sends `T(p, …, p)` to the double coset of
+`p I`, whose image in the rational local Hecke ring is the unit `padicScalarUnit`. -/
+example (n : ℕ) [NeZero n] :
+    padicIntegralToRationalRingHom n p ℤ
+        (pLocalSubringPadicEquiv n p ⟨heckeGen n p (Fin.rev 0), heckeGen_mem_pLocalSubring n p _⟩) =
+      padicScalarUnit n p := by
+  rw [pLocalSubringPadicEquiv_heckeGen_rev_zero, val_padicScalarUnit]
 
 /-- **Rank one, integral side**: every double coset of the integral local Hecke ring of `GL₁` is
 that of `p^e` for some `e ≥ 0`. -/

@@ -64,10 +64,9 @@ theorem mk_mul_mul_inv_of_mem_GLnZ (hu : u ∈ GLnZ n) (γ : posDetInt n) :
   obtain ⟨σ₁, hσ₁, σ₂, hσ₂, hγeq⟩ := mem_doubleCoset.mp hγ
   set s := GeneralLinearGroup.map (Int.castRingHom ℚ) (diagGL ε) with hs_def
   have hsD : s * natDiagGL n a * s⁻¹ = natDiagGL n a := by
-    have hc : s * natDiagGL n a = natDiagGL n a * s := Units.ext (by
-      rw [Units.val_mul, Units.val_mul, hs_def, map_diagGL, diagGL_coe, natDiagGL_coe n a hpos,
-        diagonal_mul_diagonal, diagonal_mul_diagonal]
-      exact congrArg diagonal (funext fun i ↦ mul_comm _ _))
+    have hc : s * natDiagGL n a = natDiagGL n a * s := Units.ext <| by
+      rw [Units.val_mul, Units.val_mul, hs_def, map_diagGL, diagGL_coe, natDiagGL_coe n a hpos]
+      exact (commute_diagonal _ _).eq
     rw [hc, mul_inv_cancel_right]
   have hconj (σ : GL (Fin n) ℚ) (hσ : σ ∈ SLnZ n) : s⁻¹ * σ * s ∈ SLnZ n := by
     simpa only [inv_inv] using mul_mul_inv_mem_SLnZ n (inv_mem hs) hσ

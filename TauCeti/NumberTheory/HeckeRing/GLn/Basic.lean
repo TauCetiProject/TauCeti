@@ -518,8 +518,7 @@ theorem mul_mul_inv_mem_SLnZ {u : GL (Fin n) ℚ} (hu : u ∈ GLnZ n) {σ : GL (
     (hσ : σ ∈ SLnZ n) : u * σ * u⁻¹ ∈ SLnZ n := by
   refine mem_SLnZ_of_mem_GLnZ_of_det_eq_one n
     (mul_mem (mul_mem hu (SLnZ_le_GLnZ n hσ)) (inv_mem hu)) ?_
-  rw [Units.val_mul, Units.val_mul, Matrix.det_mul, Matrix.det_mul, det_eq_one_of_mem_SLnZ n hσ,
-    mul_one, ← Matrix.det_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.det_one]
+  rw [Units.val_mul, Units.val_mul, Matrix.det_units_conj, det_eq_one_of_mem_SLnZ n hσ]
 
 /-- Conjugation by `GL_n(ℤ)` preserves Shimura's `Δ`: the conjugate has integer entries and the
 same determinant. -/
@@ -528,8 +527,7 @@ theorem mul_mul_inv_mem_posDetInt {u : GL (Fin n) ℚ} (hu : u ∈ GLnZ n) {γ :
   obtain ⟨hint, hdet⟩ := (mem_posDetInt_iff n).mp hγ
   refine (mem_posDetInt_iff n).mpr ⟨((hasIntEntries_of_mem_GLnZ n hu).mul n hint).mul n
     (hasIntEntries_of_mem_GLnZ n (inv_mem hu)), ?_⟩
-  rwa [Units.val_mul, Units.val_mul, Matrix.det_mul, Matrix.det_mul, mul_right_comm,
-    ← Matrix.det_mul, ← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.det_one, one_mul]
+  rwa [Units.val_mul, Units.val_mul, Matrix.det_units_conj]
 
 /-- `-I_n` belongs to `GL_n(ℤ)` in every rank `n`. -/
 theorem neg_one_mem_GLnZ : (-1 : GL (Fin n) ℚ) ∈ GLnZ n :=

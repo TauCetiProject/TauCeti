@@ -14,8 +14,9 @@ import TauCeti.NumberTheory.HeckeRing.Multiplicity.Equiv
 # Transporting Hecke rings along an injective group homomorphism
 
 A group homomorphism `φ : G →* K` carries a Hecke triple `(Δ, H₁, H₂)` of `G` to the Hecke triple
-`(φ Δ, φ H₁, φ H₂)` of `K`. When `φ` is injective, it carries the double cosets of `Δ`
-bijectively to those of `φ Δ`, and Shimura's multiplicities to the same numbers
+`(φ Δ, φ H₁, φ H₂)` of `K` (`IsHeckeTriple.map`), and the double coset `H₁ g H₂` to
+`φ(H₁) φ(g) φ(H₂)` (`HeckeCoset.mapHom`). When `φ` is injective, it carries the double cosets of
+`Δ` bijectively to those of `φ Δ`, and Shimura's multiplicities to the same numbers
 (`DoubleCoset.multiplicity_map_of_injective`), so pushing coefficients forward is a ring
 isomorphism `𝕋 Δ H R ≃+* 𝕋 (φ Δ) (φ H) R` that preserves degrees.
 
@@ -25,14 +26,13 @@ as `GL_n(ℚ) ⊆ GL_n(ℚ_p)`, where the subgroup-extension isomorphism
 
 ## Main definitions
 
-* `HeckeCoset.mapHom`: the double coset `H₁ g H₂` goes to `φ(H₁) φ(g) φ(H₂)`.
+* `HeckeCoset.mapHomEquiv`: `HeckeCoset.mapHom` as an equivalence, for injective `φ`.
 * `HeckeCosetModule.mapHomRingEquiv`: the ring isomorphism `𝕋 Δ H R ≃+* 𝕋 (φ Δ) (φ H) R`.
 
 ## Main results
 
-* `IsHeckeTriple.map`: the image of a Hecke triple is a Hecke triple, as an instance.
-* `HeckeCoset.mapHom_bijective`, `HeckeCoset.degree_mapHom`: `HeckeCoset.mapHom` is a bijection
-  preserving degrees.
+* `HeckeCoset.mapHom_bijective`, `HeckeCoset.degree_mapHom`: for injective `φ`,
+  `HeckeCoset.mapHom` is a bijection preserving degrees.
 * `HeckeCosetModule.deg_mapHomRingEquiv`: the degree homomorphisms agree.
 
 ## References
@@ -43,89 +43,14 @@ as `GL_n(ℚ) ⊆ GL_n(ℚ_p)`, where the subgroup-extension isomorphism
 
 public section
 
-open DoubleCoset Subgroup Subgroup.Commensurable
-open scoped Pointwise HeckeCosetModule
+open DoubleCoset Subgroup
+open scoped HeckeCosetModule
 
 variable {G K : Type*} [Group G] [Group K] {φ : G →* K}
-
-namespace IsHeckeTriple
-
-variable {Δ : Submonoid G} {H₁ H₂ : Subgroup G}
-
-variable (φ) in
-/-- **The image of a Hecke triple under a group homomorphism is a Hecke triple**: images of
-commensurable subgroups are commensurable (`Subgroup.Commensurable.map`), so `φ` carries the
-commensurator of `H₂` into that of `φ(H₂)`. -/
-instance map [IsHeckeTriple Δ H₁ H₂] : IsHeckeTriple (Δ.map φ) (H₁.map φ) (H₂.map φ) where
-  left_le := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact Submonoid.mem_map_of_mem φ (mem_of_mem_left H₂ hx)
-  right_le := by
-    rintro _ ⟨x, hx, rfl⟩
-    exact Submonoid.mem_map_of_mem φ (mem_of_mem_right H₁ hx)
-  commensurable := (IsHeckeTriple.commensurable Δ).map φ
-  le_commensurator_right := by
-    rintro _ ⟨g, hg, rfl⟩
-    have hconj : MulAut.conj (φ g) • H₂.map φ = (MulAut.conj g • H₂).map φ := by
-      ext x
-      simp [pointwise_smul_def]
-    change φ g ∈ commensurator (H₂.map φ)
-    rw [commensurator_mem_iff, hconj]
-    exact ((commensurator_mem_iff H₂ g).mp (mem_commensurator_right H₁ ⟨g, hg⟩)).map φ
-
-end IsHeckeTriple
 
 namespace HeckeCoset
 
 variable {Δ : Submonoid G} {H₁ H₂ : Subgroup G}
-
-variable (φ) in
-/-- **Double cosets along a group homomorphism.** `φ : G →* K` sends the double coset `H₁ g H₂` of
-`Δ` to the double coset `φ(H₁) φ(g) φ(H₂)` of `φ(Δ)`. It is bijective when `φ` is injective
-(`HeckeCoset.mapHom_bijective`). -/
-def mapHom : HeckeCoset Δ H₁ H₂ → HeckeCoset (Δ.map φ) (H₁.map φ) (H₂.map φ) :=
-  Quotient.map (fun g : Δ ↦ ⟨φ g, Submonoid.mem_map_of_mem φ g.property⟩) fun a b hab ↦ by
-    obtain ⟨γ₁, hγ₁, γ₂, hγ₂, hb⟩ := DoubleCoset.rel_iff.mp hab
-    exact DoubleCoset.rel_iff.mpr ⟨φ γ₁, mem_map_of_mem φ hγ₁, φ γ₂, mem_map_of_mem φ hγ₂,
-      by simp only [hb, map_mul]⟩
-
-variable (φ) in
-/-- The computation rule for `mapHom`: the representative `g` goes to `φ g`. -/
-@[simp]
-lemma mapHom_mk (g : Δ) :
-    mapHom φ (mk H₁ H₂ g) =
-      mk (H₁.map φ) (H₂.map φ) ⟨φ g, Submonoid.mem_map_of_mem φ g.property⟩ :=
-  (rfl)
-
-variable (φ) in
-/-- `mapHom` preserves the identity double coset. -/
-@[simp]
-lemma mapHom_one {H : Subgroup G} : mapHom φ (1 : HeckeCoset Δ H H) = 1 := by
-  rw [one_def, one_def, mapHom_mk]
-  exact mk_congr_val (_root_.map_one φ)
-
-variable (φ) in
-/-- The chosen representative of `mapHom φ D` lies in the double coset of `φ` of the chosen
-representative of `D`. -/
-theorem rep_mapHom_mem_doubleCoset (D : HeckeCoset Δ H₁ H₂) :
-    (((mapHom φ D).rep : Δ.map φ) : K) ∈ doubleCoset (φ D.rep) (H₁.map φ) (H₂.map φ) := by
-  have hD : mapHom φ D =
-      mk (H₁.map φ) (H₂.map φ) ⟨φ D.rep, Submonoid.mem_map_of_mem φ D.rep.property⟩ := by
-    conv_lhs => rw [← mk_rep D]
-    exact mapHom_mk φ D.rep
-  rw [hD]
-  exact rep_mk_mem_doubleCoset (H₁ := H₁.map φ) (H₂ := H₂.map φ)
-    (⟨φ D.rep, Submonoid.mem_map_of_mem φ D.rep.property⟩ : Δ.map φ)
-
-variable (φ) in
-/-- `mapHom φ` is surjective: every element of `φ(Δ)` is `φ` of an element of `Δ`. -/
-theorem mapHom_surjective :
-    Function.Surjective (mapHom φ : HeckeCoset Δ H₁ H₂ → _) := by
-  intro E
-  induction E using HeckeCoset.induction with
-  | h g =>
-    obtain ⟨x, hx, hgx⟩ := Submonoid.mem_map.mp g.property
-    exact ⟨mk H₁ H₂ ⟨x, hx⟩, mk_congr_val hgx⟩
 
 /-- `mapHom φ` is injective for injective `φ`. -/
 theorem mapHom_injective (hφ : Function.Injective φ) :
@@ -137,8 +62,9 @@ theorem mapHom_injective (hφ : Function.Injective φ) :
   | h g₂ =>
   refine mk_eq_mk_of_mem ((mem_doubleCoset_image_iff hφ _ _ _ _).mp ?_)
   rw [← coe_map, ← coe_map]
+  rw [mapHom_mk, mapHom_mk] at h
   have h' := (mem_toSet_iff (g := ⟨φ g₁, Submonoid.mem_map_of_mem φ g₁.property⟩)).mpr h
-  rwa [mapHom_mk, toSet_mk] at h'
+  rwa [toSet_mk] at h'
 
 /-- `mapHom φ` is a bijection for injective `φ`. -/
 theorem mapHom_bijective (hφ : Function.Injective φ) :

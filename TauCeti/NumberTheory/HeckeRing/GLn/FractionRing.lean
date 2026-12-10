@@ -51,8 +51,9 @@ finite group `GL_ι(R ⧸ (b c))`, so it has finite index in `GL_ι(R)`, and it 
 * `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_map_eq`: a conjugate `g⁻¹ γ g` of
   `γ ∈ GL_ι(R)` with integral entries lies in `GL_ι(R)`, since its determinant is that of `γ`
   (`HeckeRing.GLn.det_inv_mul_map_mul`).
-* `HeckeRing.GLn.map_one_add_mul_mul_eq_inv_mul_map_mul`: the conjugation step of the congruence
-  argument, `g⁻¹ (1 + b c C) g = 1 + (c g⁻¹) C (b g)`.
+* `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul`: the conjugation step of the
+  congruence argument: if `b g` and `c g⁻¹` are integral, the conjugate of `γ = 1 + b c C` is the
+  integral matrix `g⁻¹ γ g = 1 + (c g⁻¹) C (b g)`, so it lies in `GL_ι(R)`.
 * `HeckeRing.GLn.commensurator_integralGL_eq_top`: the commensurator of `GL_ι(R)` in `GL_ι(K)` is
   the whole group.
 * the `IsHeckeTriple` instance for `(⊤, GL_ι(R))`.
@@ -181,16 +182,17 @@ theorem inv_mul_map_mul_mem_integralGL_of_map_eq (hinj : Function.Injective (alg
     g⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ * g ∈ integralGL R K ι :=
   mem_integralGL_of_map_eq hinj hA (det_inv_mul_map_mul g γ)
 
-/-- **The conjugation step of the congruence argument.** If `b g = A` and `c g⁻¹ = B` are
-integral and `γ = 1 + b c C` for a matrix `C` over `R`, then the conjugate `g⁻¹ γ g` is the
-integral matrix `1 + B C A`. With `HeckeRing.GLn.inv_mul_map_mul_mem_integralGL_of_map_eq` it lies
-in `GL_ι(R)`. -/
-theorem map_one_add_mul_mul_eq_inv_mul_map_mul {g : GL ι K} {b c : R} {A B C : Matrix ι ι R}
+/-- **The conjugation step of the congruence argument.** Let `algebraMap R K` be injective. If
+`b g = A` and `c g⁻¹ = B` are integral and `γ = 1 + b c C` for a matrix `C` over `R`, then the
+conjugate `g⁻¹ γ g`, which is the integral matrix `1 + B C A`, lies in `GL_ι(R)`. -/
+theorem inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul
+    (hinj : Function.Injective (algebraMap R K)) {g : GL ι K} {b c : R} {A B C : Matrix ι ι R}
     (hA : A.map (algebraMap R K) = b • (g : Matrix ι ι K))
     (hB : B.map (algebraMap R K) = c • (↑g⁻¹ : Matrix ι ι K)) {γ : GL ι R}
     (hγ : (γ : Matrix ι ι R) = 1 + (b * c) • C) :
-    (1 + B * C * A).map (algebraMap R K) =
-      ↑(g⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ * g) := by
+    g⁻¹ * GeneralLinearGroup.map (algebraMap R K) γ * g ∈ integralGL R K ι := by
+  refine inv_mul_map_mul_mem_integralGL_of_map_eq hinj (A := 1 + B * C * A) ?_
+  -- `g⁻¹ γ g = g⁻¹ (1 + b c C) g = 1 + (c g⁻¹) C (b g) = 1 + B C A`
   have hg : (↑g⁻¹ : Matrix ι ι K) * g = 1 := by
     rw [← Units.val_mul, inv_mul_cancel, Units.val_one]
   rw [← RingHom.mapMatrix_apply, map_add, map_one, map_mul, map_mul]
@@ -227,8 +229,7 @@ private theorem inv_mul_map_mul_mem_integralGL {g : GL ι K} {b c : R} {A B : Ma
   have hγC : (γ : Matrix ι ι R) = 1 + (b * c) • Matrix.of C := by
     ext i j
     simp [hC]
-  exact inv_mul_map_mul_mem_integralGL_of_map_eq (IsFractionRing.injective R K)
-    (map_one_add_mul_mul_eq_inv_mul_map_mul hA hB hγC)
+  exact inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul (IsFractionRing.injective R K) hA hB hγC
 
 variable [Ring.HasFiniteQuotients R]
 

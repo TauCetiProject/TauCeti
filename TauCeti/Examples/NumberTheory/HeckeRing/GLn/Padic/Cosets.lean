@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.Minuscule
-public import TauCeti.NumberTheory.HeckeRing.GLn.Padic
+public import TauCeti.NumberTheory.HeckeRing.GLn.Padic.Basic
 public import TauCeti.NumberTheory.LocalField.Padic
 public import TauCeti.NumberTheory.Padics.RingHoms
 

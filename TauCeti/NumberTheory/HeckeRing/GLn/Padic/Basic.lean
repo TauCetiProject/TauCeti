@@ -16,7 +16,9 @@ public import TauCeti.NumberTheory.HeckeRing.Normalizer
 public import TauCeti.NumberTheory.Padics.GeneralLinearGroup.Integral
 
 import TauCeti.GroupTheory.Commensurable
+import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.NumberTheory.Padics.Matrix
 import TauCeti.NumberTheory.Padics.RingHoms
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
@@ -33,15 +35,17 @@ These are the local counterparts of the global rings `HeckeRing.GLn.IntegralHeck
 `HeckeRing.GLn.FullHeckeRing`. Rhodes and Shemanske compare the `p`-primary part of the integral
 Hecke ring of `GL_n` over `ℤ` with the integral local ring, by sending a `p`-primary lattice to its
 `ℤ_p`-completion; that comparison is made in `HeckeRing/GLn/Padic/Comparison.lean`. The central
-scalar `p I` lies in `Δ_p` while `p⁻¹ I` does not, and its double coset becomes a unit of the
-rational local ring (`HeckeRing.GLn.padicScalarUnit`).
+scalar `p I` lies in `Δ_p` while, in positive rank, `p⁻¹ I` does not, and its double coset becomes
+a unit of the rational local ring (`HeckeRing.GLn.padicScalarUnit`).
 
 The heart is that **every element of `GL_n(ℚ_p)` commensurates `GL_n(ℤ_p)`**
 (`HeckeRing.GLn.commensurator_glPadicInt_eq_top`). Since `GL_n(ℤ_p)` is the subgroup
 `HeckeRing.GLn.integralGL ℤ_[p] ℚ_[p] ι` of integral points
 (`HeckeRing.GLn.glPadicInt_eq_integralGL`) and the quotients of `ℤ_p` by nonzero ideals are
 finite, this is the case `ℤ_p ⊂ ℚ_p` of `HeckeRing.GLn.commensurator_integralGL_eq_top`, the
-congruence-subgroup argument for the fraction field of a ring with finite quotients.
+congruence-subgroup argument for the fraction field of a ring with finite quotients. Made explicit,
+every conjugate `g GL_n(ℤ_p) g⁻¹` contains the principal congruence subgroup of some level `p^N`
+(`HeckeRing.GLn.exists_map_mem_conjAct_of_mem_ker`).
 
 ## Main definitions
 
@@ -64,6 +68,8 @@ congruence-subgroup argument for the fraction field of a ring with finite quotie
   `HeckeRing.GLn.integralGL ℤ_[p] ℚ_[p] ι`.
 * `HeckeRing.GLn.commensurator_glPadicInt_eq_top`: the commensurator of `GL_n(ℤ_p)` in `GL_n(ℚ_p)`
   is the whole group.
+* `HeckeRing.GLn.exists_map_mem_conjAct_of_mem_ker`: every conjugate `g GL_n(ℤ_p) g⁻¹` contains
+  the elements of `GL_n(ℤ_p)` congruent to `1` modulo some power of `p`.
 * the `IsHeckeTriple` instances for `(Δ_p, GL_n(ℤ_p))` and `(GL_n(ℚ_p), GL_n(ℤ_p))`.
 * `HeckeRing.GLn.padicScalar_mem_padicIntEntries`,
   `HeckeRing.GLn.padicScalar_inv_notMem_padicIntEntries`: `p I ∈ Δ_p`, and `p⁻¹ I ∉ Δ_p` in
@@ -172,6 +178,31 @@ instance instIsHeckeTripleTopGLPadicInt :
   IsHeckeTriple.of_diagonal le_top (by rw [commensurator_glPadicInt_eq_top]; exact le_top)
 
 end Commensurator
+
+section Congruence
+
+variable {ι p}
+
+/-- **Every conjugate of `GL_n(ℤ_p)` contains a principal congruence subgroup**: for
+`g ∈ GL_n(ℚ_p)` there is `N` such that every element of `GL_n(ℤ_p)` congruent to `1` modulo
+`p^N` lies in `g GL_n(ℤ_p) g⁻¹`. -/
+theorem exists_map_mem_conjAct_of_mem_ker (g : GL ι ℚ_[p]) :
+    ∃ N : ℕ, ∀ γ ∈ (GeneralLinearGroup.map (PadicInt.toZModPow (p := p) N)).ker,
+      GeneralLinearGroup.map (algebraMap ℤ_[p] ℚ_[p]) γ ∈
+        ConjAct.toConjAct g • GLPadicInt ι p := by
+  obtain ⟨m, A, hA⟩ := exists_map_padicInt_eq_pow_smul (p := p) (g : Matrix ι ι ℚ_[p])
+  obtain ⟨k, B, hB⟩ := exists_map_padicInt_eq_pow_smul (p := p) (↑g⁻¹ : Matrix ι ι ℚ_[p])
+  refine ⟨m + k, fun γ hγ ↦ ?_⟩
+  obtain ⟨C, hC⟩ := PadicInt.exists_eq_one_add_pow_smul_of_mem_ker hγ
+  rw [mem_conjAct_smul_iff, glPadicInt_eq_integralGL]
+  refine inv_mul_map_mul_mem_integralGL_of_eq_one_add_smul (IsFractionRing.injective ℤ_[p] ℚ_[p])
+    (b := (p : ℤ_[p]) ^ m) (c := (p : ℤ_[p]) ^ k) (A := A) (B := B) ?_ ?_ (by rw [hC, pow_add])
+  · rw [← algebraMap_smul ℚ_[p], map_pow, map_natCast]
+    exact hA
+  · rw [← algebraMap_smul ℚ_[p], map_pow, map_natCast]
+    exact hB
+
+end Congruence
 
 section Rings
 
