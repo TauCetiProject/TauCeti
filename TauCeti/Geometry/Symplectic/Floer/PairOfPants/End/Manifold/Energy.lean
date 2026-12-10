@@ -142,7 +142,8 @@ private theorem lintegral_ne_top_and_integral_of_tendsto
     exact hω.lintegral_floerEnergyDensity_ne_top_of_isCompact hK hKH hH hHc hB hu huB he_nonneg
       hA' hR'
   · have hh (q : Puncture) :=
-      tendsto_intervalIntegral_endChart_of_isCompact (hHc q) hB hu.continuousOn huB (hyp q)
+      tendsto_intervalIntegral_endChart_of_isCompact (hHc q) hB hu.continuousOn huB
+        fun t _ ↦ hyp q t
     have hEint := hω.integrable_floerEnergyDensity_of_eq_smul_endAngularForm hK hKH hH hu he_nonneg
       hA' hR' hh
     refine ⟨hh, by rwa [IntegrableOn, hS], ?_⟩

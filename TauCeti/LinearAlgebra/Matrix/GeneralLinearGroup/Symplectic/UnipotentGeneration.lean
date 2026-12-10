@@ -128,13 +128,11 @@ private theorem unipotentBlock_single_add_transpose (upper : Bool)
 
 /-- The upper unitriangular symplectic element with symmetric upper-right block `B`.
 
-The result is transported from `Fin m ⊕ Fin m` coordinates to the `Fin (m + m)` coordinates
-used by `TauCeti.GLSymplecticFin`. -/
+The result is `TauCeti.GLSymplectic.upperUnipotent B`, transported from `Fin m ⊕ Fin m`
+coordinates to the `Fin (m + m)` coordinates used by `TauCeti.GLSymplecticFin`. -/
 noncomputable def upperUnipotent (B : Matrix (Fin m) (Fin m) R) (hB : B.IsSymm) :
     GLSymplecticFin m R :=
-  (mulEquivGLSymplectic m R).symm
-    ((GLSymplectic.mulEquivSymplecticGroup (Fin m) R).symm
-      ⟨Matrix.fromBlocks 1 B 0 1, SymplecticGroup.fromBlocks_upper_mem hB.eq⟩)
+  (mulEquivGLSymplectic m R).symm (GLSymplectic.upperUnipotent B hB)
 
 /-- The lower unitriangular symplectic element with symmetric lower-left block `C`.
 
@@ -146,19 +144,15 @@ noncomputable def lowerUnipotent (C : Matrix (Fin m) (Fin m) R) (hC : C.IsSymm) 
     ((GLSymplectic.mulEquivSymplecticGroup (Fin m) R).symm
       ⟨Matrix.fromBlocks 1 0 C 1, SymplecticGroup.fromBlocks_lower_mem hC.eq⟩)
 
-/-- In sum coordinates, `upperUnipotent B` is the block matrix `[1 B; 0 1]`. -/
+/-- In sum coordinates, `upperUnipotent B` is `TauCeti.GLSymplectic.upperUnipotent B`, the block
+matrix `[1 B; 0 1]`. -/
 @[simp]
 theorem coe_mulEquivGLSymplectic_upperUnipotent (B : Matrix (Fin m) (Fin m) R)
     (hB : B.IsSymm) :
     Equiv.reindexGL finSumFinEquiv.symm R
         ((upperUnipotent B hB : GLSymplecticFin m R) : GL (Fin (m + m)) R) =
-      GLSymplectic.ofSymplecticGroup (Fin m) R
-        ⟨Matrix.fromBlocks 1 B 0 1, SymplecticGroup.fromBlocks_upper_mem hB.eq⟩ := by
-  rw [← coe_mulEquivGLSymplectic]
-  apply Matrix.GeneralLinearGroup.ext
-  intro i j
-  rw [← GLSymplectic.coe_mulEquivSymplecticGroup]
-  simp [upperUnipotent]
+      (GLSymplectic.upperUnipotent B hB : GL (Fin m ⊕ Fin m) R) := by
+  rw [← coe_mulEquivGLSymplectic, upperUnipotent, MulEquiv.apply_symm_apply]
 
 /-- In sum coordinates, `lowerUnipotent C` is the block matrix `[1 0; C 1]`. -/
 @[simp]
@@ -174,6 +168,13 @@ theorem coe_mulEquivGLSymplectic_lowerUnipotent (C : Matrix (Fin m) (Fin m) R)
   rw [← GLSymplectic.coe_mulEquivSymplecticGroup]
   simp [lowerUnipotent]
 
+/-- Reindexing to sum coordinates sends `upperUnipotent B` to its `Fin m ⊕ Fin m`-indexed
+counterpart `TauCeti.GLSymplectic.upperUnipotent B`. -/
+@[simp]
+theorem mulEquivGLSymplectic_upperUnipotent (B : Matrix (Fin m) (Fin m) R) (hB : B.IsSymm) :
+    mulEquivGLSymplectic m R (upperUnipotent B hB) = GLSymplectic.upperUnipotent B hB :=
+  MulEquiv.apply_symm_apply _ _
+
 /-- The entries of an upper unipotent are the entries of the block matrix `[1 B; 0 1]`. -/
 @[simp]
 theorem upperUnipotent_apply (B : Matrix (Fin m) (Fin m) R) (hB : B.IsSymm)
@@ -185,7 +186,7 @@ theorem upperUnipotent_apply (B : Matrix (Fin m) (Fin m) R) (hB : B.IsSymm)
     (fun M : GL (Fin m ⊕ Fin m) R => (M : Matrix (Fin m ⊕ Fin m) (Fin m ⊕ Fin m) R) i j)
     (coe_mulEquivGLSymplectic_upperUnipotent B hB)
   simpa only [Equiv.coe_reindexGL, Equiv.symm_symm, Matrix.submatrix_apply,
-    GLSymplectic.coe_ofSymplecticGroup] using h
+    GLSymplectic.coe_upperUnipotent] using h
 
 /-- The entries of a lower unipotent are the entries of the block matrix `[1 0; C 1]`. -/
 @[simp]
@@ -228,18 +229,8 @@ theorem coe_lowerUnipotent (C : Matrix (Fin m) (Fin m) R) (hC : C.IsSymm) :
 @[simp]
 theorem upperUnipotent_inj (B C : Matrix (Fin m) (Fin m) R)
     (hB : B.IsSymm) (hC : C.IsSymm) :
-    upperUnipotent B hB = upperUnipotent C hC ↔ B = C := by
-  constructor
-  · intro h
-    ext i j
-    have hij := congrArg
-      (fun g : GLSymplecticFin m R =>
-        (((g : GL (Fin (m + m)) R) : Matrix (Fin (m + m)) (Fin (m + m)) R)
-          (finSumFinEquiv (Sum.inl i)) (finSumFinEquiv (Sum.inr j)))) h
-    rw [upperUnipotent_apply, upperUnipotent_apply] at hij
-    simpa using hij
-  · rintro rfl
-    rfl
+    upperUnipotent B hB = upperUnipotent C hC ↔ B = C :=
+  (mulEquivGLSymplectic m R).symm.injective.eq_iff.trans (GLSymplectic.upperUnipotent_inj hB hC)
 
 /-- Equality of lower unipotents is equivalent to equality of their symmetric blocks. -/
 @[simp]
@@ -264,12 +255,8 @@ theorem map_upperUnipotent {S : Type*} [CommRing S] (f : R →+* S)
     (B : Matrix (Fin m) (Fin m) R) (hB : B.IsSymm) :
     GLSymplecticFin.map m R f (upperUnipotent B hB) =
       upperUnipotent (B.map f) (hB.map f) := by
-  apply Subtype.ext
-  apply Matrix.GeneralLinearGroup.ext
-  intro i j
-  simp only [GLSymplecticFin.coe_map, Matrix.GeneralLinearGroup.map_apply]
-  rw [coe_upperUnipotent, coe_upperUnipotent]
-  exact congrFun (congrFun (unipotentBlock_map_reindex true f B) i) j
+  rw [upperUnipotent, upperUnipotent, ← mulEquivGLSymplectic_symm_map,
+    GLSymplectic.map_upperUnipotent]
 
 /-- Lower unipotents commute with change of coefficient ring. -/
 @[simp]
@@ -289,10 +276,8 @@ theorem map_lowerUnipotent {S : Type*} [CommRing S] (f : R →+* S)
 theorem upperUnipotent_add (B C : Matrix (Fin m) (Fin m) R)
     (hB : B.IsSymm) (hC : C.IsSymm) :
     upperUnipotent (B + C) (hB.add hC) = upperUnipotent B hB * upperUnipotent C hC := by
-  refine Subtype.ext (Units.ext ?_)
-  rw [Subgroup.coe_mul, Units.val_mul, coe_upperUnipotent, coe_upperUnipotent,
-    coe_upperUnipotent]
-  exact unipotentBlock_add_reindex true B C
+  rw [upperUnipotent, GLSymplectic.upperUnipotent_add, map_mul]
+  rfl
 
 /-- Lower unipotent blocks turn addition of symmetric matrices into multiplication. -/
 @[simp]
@@ -308,9 +293,7 @@ theorem lowerUnipotent_add (B C : Matrix (Fin m) (Fin m) R)
 @[simp]
 theorem upperUnipotent_zero :
     upperUnipotent (0 : Matrix (Fin m) (Fin m) R) Matrix.isSymm_zero = 1 := by
-  refine Subtype.ext (Units.ext ?_)
-  rw [Subgroup.coe_one, Units.val_one, coe_upperUnipotent]
-  exact unipotentBlock_zero_reindex true
+  rw [upperUnipotent, GLSymplectic.upperUnipotent_zero, map_one]
 
 /-- The lower unipotent attached to the zero matrix is the identity. -/
 @[simp]
@@ -324,9 +307,7 @@ theorem lowerUnipotent_zero :
 @[simp]
 theorem inv_upperUnipotent (B : Matrix (Fin m) (Fin m) R) (hB : B.IsSymm) :
     (upperUnipotent B hB)⁻¹ = upperUnipotent (-B) hB.neg := by
-  refine inv_eq_of_mul_eq_one_right ?_
-  rw [← upperUnipotent_add]
-  simp
+  rw [upperUnipotent, upperUnipotent, ← map_inv, GLSymplectic.inv_upperUnipotent]
 
 /-- The inverse of a lower unipotent is the lower unipotent of the negated block. -/
 @[simp]
@@ -572,7 +553,7 @@ theorem toBlocks₁₁_upperUnipotent_mul (g : GLSymplecticFin m R) (X : Matrix 
     simpa only [Subgroup.coe_mul, Matrix.GeneralLinearGroup.coe_mul, M] using h
   rw [hcoe]
   simp only [coe_mulEquivGLSymplectic, coe_mulEquivGLSymplectic_upperUnipotent,
-    GLSymplectic.coe_ofSymplecticGroup]
+    GLSymplectic.coe_upperUnipotent]
   rw [← M.fromBlocks_toBlocks, Matrix.fromBlocks_multiply]
   simp only [Matrix.one_mul, Matrix.zero_mul, zero_add, Matrix.toBlocks_fromBlocks₁₁]
   simp only [M, coe_mulEquivGLSymplectic]

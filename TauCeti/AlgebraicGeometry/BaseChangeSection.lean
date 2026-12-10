@@ -20,13 +20,17 @@ projection `T ×_S X ⟶ T` (`graphSection`). Graphs commute with base change al
 `T' ×_S X ⟶ T ×_S X` (`isPullback_graphSection`). A section `x₀` of `f` induces a section
 `baseChangeSection` on each base change `T ×_S X`: the graph of the `T`-point `T ⟶ S ⟶ X`
 (`basePoint`), so its projection formulas and naturality in `T` follow from those of graphs.
+A morphism over `S` carrying one section to another carries their base-changed sections to each
+other (`baseChangeSection_comp_whiskerLeft_left`).
 For a base change `X' = S' ×_S X` along `g : S' ⟶ S`, points of `X'` over `S'` correspond to
 points of `X` over `S` on the same test scheme (`baseChangePointEquiv`). The forward map
 `baseChangePointToBase` commutes with precomposition, and corresponding graphs agree under
 the iterated pullback isomorphism (`graphSection_comp_pullbackRightPullbackFstIso_hom`).
 The base-changed sections of `x₀` and of
 its base change `x₀'` agree under `T ×_S X ≅ T ×_{S'} X'`
-(`baseChangeSection_comp_pullbackRightPullbackFstIso_inv`).
+(`baseChangeSection_comp_pullbackRightPullbackFstIso_inv`). A point `t : P ⟶ T` induces
+`fiberToBaseChange : P ×_S X ⟶ T ×_S X`, the inclusion of a fibre when `P` is the spectrum of a
+field, compatibly with morphisms of test schemes and with the iterated pullback isomorphism.
 
 Over an open `U` of `S`, a section `σ` of `g : Z ⟶ S` restricts functions on `g⁻¹ U` to `U`,
 giving a `Γ(S, U)`-algebra map `σ^* : Γ(Z, g⁻¹ U) → Γ(S, U)` (`sectionAlgHom`). More generally, a
@@ -65,6 +69,15 @@ lemma graphSection_fst {T : Over S} (x : T ⟶ Over.mk f) :
 lemma graphSection_snd {T : Over S} (x : T ⟶ Over.mk f) :
     graphSection x ≫ pullback.snd T.hom f = x.left :=
   pullback.lift_snd _ _ _
+
+/-- Every section of the first projection of a base change is the graph of a point over
+the base. -/
+theorem exists_graphSection_eq_of_comp_fst_eq_id {T : Over S}
+    (s : T.left ⟶ pullback T.hom f) (hs : s ≫ pullback.fst T.hom f = 𝟙 T.left) :
+    ∃ x : T ⟶ Over.mk f, graphSection x = s := by
+  refine ⟨Over.homMk (s ≫ pullback.snd T.hom f)
+    (by simp [← pullback.condition, reassoc_of% hs]), ?_⟩
+  apply pullback.hom_ext <;> simp [hs]
 
 /-- A graph followed by a change of parameter records the parameter map and the original point
 as the two components of the resulting morphism to the fibre product. -/
@@ -180,6 +193,51 @@ lemma isPullback_baseChangeSection {T' T : Over S} (φ : T' ⟶ T) :
     (by simpa only [baseChangeSection_fst] using IsPullback.id_horiz φ.left)
     (baseChangeSection_comp_pullback_map f x₀ hx₀ φ) (Over.isPullback_pullback_map_left f φ).flip
 
+/-- The morphism `P ×_S X ⟶ T ×_S X` induced by a `P`-valued point `t : P ⟶ T` of a scheme `T`
+over `S`. For `P = Spec Ω` it is the inclusion of the fibre of `X_T = T ×_S X` over `t`. -/
+abbrev fiberToBaseChange {T : Over S} {P : Scheme.{u}} (t : P ⟶ T.left) :
+    pullback (t ≫ T.hom) f ⟶ pullback T.hom f :=
+  pullback.map _ _ _ _ t (𝟙 X) (𝟙 S) (by simp) (by simp)
+
+/-- The fibre map `fiberToBaseChange f t` lies over `t` on the first factor. -/
+@[reassoc]
+lemma fiberToBaseChange_fst {T : Over S} {P : Scheme.{u}} (t : P ⟶ T.left) :
+    fiberToBaseChange f t ≫ pullback.fst T.hom f = pullback.fst (t ≫ T.hom) f ≫ t := by
+  simp [fiberToBaseChange]
+
+/-- The fibre map `fiberToBaseChange f t` is the identity on the factor `X`. -/
+@[reassoc]
+lemma fiberToBaseChange_snd {T : Over S} {P : Scheme.{u}} (t : P ⟶ T.left) :
+    fiberToBaseChange f t ≫ pullback.snd T.hom f = pullback.snd (t ≫ T.hom) f := by
+  simp [fiberToBaseChange]
+
+/-- The fibre map of `T` over its identity point is the identification of the fibre products
+along the equal morphisms `𝟙 ≫ T.hom = T.hom`. -/
+lemma fiberToBaseChange_id (T : Over S) :
+    fiberToBaseChange f (𝟙 T.left) = (pullback.congrHom (Category.id_comp T.hom) rfl).hom := by
+  apply pullback.hom_ext <;> simp
+
+/-- The fibre over `t` of `X_{T'}`, mapped to `X_T` along `φ : T' ⟶ T`, is the fibre over
+`t ≫ φ`, up to the identification of the fibre products along the two equal maps to `S`. -/
+@[reassoc]
+lemma fiberToBaseChange_comp_pullback_map {T' T : Over S} (φ : T' ⟶ T) {P : Scheme.{u}}
+    (t : P ⟶ T'.left) :
+    fiberToBaseChange f t ≫ ((Over.pullback f).map φ).left =
+      (pullback.congrHom (show t ≫ T'.hom = (t ≫ φ.left) ≫ T.hom by
+        rw [Category.assoc, Over.w φ]) rfl).hom ≫ fiberToBaseChange f (t ≫ φ.left) := by
+  apply pullback.hom_ext <;> simp [fiberToBaseChange]
+
+open MonoidalCategory in
+/-- A morphism `h : Y ⟶ Z` over `S` carrying a section `y₀` of `Y` to a section `z₀` of `Z`
+carries the base-changed section `y₀_T` to `z₀_T` under the induced morphism
+`T ×_S Y ⟶ T ×_S Z`. -/
+@[reassoc]
+lemma baseChangeSection_comp_whiskerLeft_left {Y Z : Over S} {y₀ : S ⟶ Y.left}
+    {z₀ : S ⟶ Z.left} (hy₀ : y₀ ≫ Y.hom = 𝟙 S) (hz₀ : z₀ ≫ Z.hom = 𝟙 S) (h : Y ⟶ Z)
+    (hyz : y₀ ≫ h.left = z₀) (T : Over S) :
+    baseChangeSection Y.hom y₀ hy₀ T ≫ (T ◁ h).left = baseChangeSection Z.hom z₀ hz₀ T := by
+  apply pullback.hom_ext <;> simp [hyz]
+
 variable {S' : Scheme.{u}} (g : S' ⟶ S)
 
 /-- A point of the base-changed scheme gives a point of the original scheme over the same
@@ -277,6 +335,21 @@ lemma baseChangeSection_comp_pullbackRightPullbackFstIso_inv (T : Over S') :
   · apply pullback.hom_ext
     · simp [reassoc_of% h₁, h₃]
     · simp [h₂, h₄]
+
+/-- The fibre over `t` of `X_T`, for `T` over `S'` regarded over `S`, corresponds under
+`T ×_S X ≅ T ×_{S'} (S' ×_S X)` to the fibre over `t` of `(S' ×_S X)_T`. -/
+@[reassoc]
+lemma fiberToBaseChange_comp_pullbackRightPullbackFstIso_inv {T : Over S'} {P : Scheme.{u}}
+    (t : P ⟶ T.left) :
+    fiberToBaseChange f (T := (Over.map g).obj T) t ≫
+        (pullbackRightPullbackFstIso g f T.hom).inv =
+      (pullback.congrHom (show t ≫ ((Over.map g).obj T).hom = (t ≫ T.hom) ≫ g from
+          (Category.assoc _ _ _).symm) rfl).hom ≫
+        (pullbackRightPullbackFstIso g f (t ≫ T.hom)).inv ≫
+          fiberToBaseChange (pullback.fst g f) t := by
+  apply pullback.hom_ext
+  · simp [fiberToBaseChange]
+  · apply pullback.hom_ext <;> simp [fiberToBaseChange]
 
 end
 

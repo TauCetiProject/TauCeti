@@ -43,6 +43,9 @@ derivative of a map into the `m`-th derivative of its directional derivative in 
   applied to a map is `ContinuousMultilinearMap.curryLeft`.
 * `ContinuousLinearMap.compContinuousMultilinearMap_curryLeft`: separating the first variable
   commutes with postcomposition by a continuous linear map.
+* `ContinuousLinearMap.continuousMultilinearCurryLeftEquiv_symm_comp_compL` and
+  `ContinuousLinearMap.continuousMultilinearCurryFin1_symm_comp_compL`: joining the first
+  variable commutes with postcomposition by a continuous linear map.
 * `ContinuousMultilinearMap.applyLastL`: evaluation with `h` in the last argument, as a
   continuous linear map; `ContinuousMultilinearMap.norm_applyLastL_le` bounds its operator norm
   by `‖h‖`, so it is `‖h‖`-Lipschitz (`ContinuousMultilinearMap.lipschitzWith_applyLastL`), and
@@ -132,7 +135,41 @@ theorem ContinuousLinearMap.compContinuousMultilinearMap_curryLeft {G' : Type*}
   ext x v
   simp
 
+/-- Joining the first variable with `continuousMultilinearCurryLeftEquiv` commutes with
+postcomposition by a continuous linear map. -/
+theorem ContinuousLinearMap.continuousMultilinearCurryLeftEquiv_symm_comp_compL {G' : Type*}
+    [NormedAddCommGroup G'] [NormedSpace 𝕜 G'] (g : G →L[𝕜] G') :
+    ((continuousMultilinearCurryLeftEquiv 𝕜 Ei G').symm :
+        (Ei 0 →L[𝕜] ContinuousMultilinearMap 𝕜 (fun i : Fin n ↦ Ei i.succ) G') →L[𝕜]
+          ContinuousMultilinearMap 𝕜 Ei G').comp
+        (compL 𝕜 (Ei 0) _ _ (compContinuousMultilinearMapL 𝕜 (fun i : Fin n ↦ Ei i.succ) G G' g)) =
+      (compContinuousMultilinearMapL 𝕜 Ei G G' g).comp
+        ((continuousMultilinearCurryLeftEquiv 𝕜 Ei G).symm :
+          (Ei 0 →L[𝕜] ContinuousMultilinearMap 𝕜 (fun i : Fin n ↦ Ei i.succ) G) →L[𝕜]
+            ContinuousMultilinearMap 𝕜 Ei G) := by
+  ext D m
+  simp only [coe_comp, Function.comp_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv]
+  simp
+
 end CurryLeft
+
+section CurryFin1
+
+variable {𝕜 E G G' : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedAddCommGroup G'] [NormedSpace 𝕜 G']
+
+/-- Reading a continuous linear map as a `1`-multilinear map with
+`continuousMultilinearCurryFin1` commutes with postcomposition by a continuous linear map. -/
+theorem ContinuousLinearMap.continuousMultilinearCurryFin1_symm_comp_compL (g : G →L[𝕜] G') :
+    ((continuousMultilinearCurryFin1 𝕜 E G').symm : (E →L[𝕜] G') →L[𝕜] E [×1]→L[𝕜] G').comp
+        (compL 𝕜 E G G' g) =
+      (compContinuousMultilinearMapL 𝕜 (fun _ : Fin 1 ↦ E) G G' g).comp
+        ((continuousMultilinearCurryFin1 𝕜 E G).symm : (E →L[𝕜] G) →L[𝕜] E [×1]→L[𝕜] G) := by
+  ext D m
+  simp
+
+end CurryFin1
 
 noncomputable section applyLast
 

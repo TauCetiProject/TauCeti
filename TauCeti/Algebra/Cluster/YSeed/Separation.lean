@@ -1,0 +1,103 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Algebra.Cluster.YSeed.Principal.Point
+public import TauCeti.Algebra.Cluster.YSeed.Universal
+
+/-!
+# Normalization and separation of additions
+
+Hatted Y-coefficients factor the exchange relation and give the normalization identity
+for principal coordinates. Using tropical principal coefficients as a reference gives
+the subtraction-free separation formula. Its denominator is the evaluation of the
+F-polynomial representative in the coefficient semifield.
+
+## References
+
+* S. Fomin and A. Zelevinsky, *Cluster algebras IV: Coefficients*, Proposition 3.12 and
+  Theorem 3.7.
+-/
+
+public section
+
+namespace TauCeti.ExchangeMatrix
+
+variable {K Q : Type*} [Fintype K] [DecidableEq K] [CoefficientSemifield Q]
+
+/-- The normalization identity for principal coordinates. Evaluate the universal Y-pattern
+at the initial hatted coefficients and evaluate the tropical normalizer multiplicatively. -/
+theorem eval_principalPoint_append_singleton_mul
+    (B : ExchangeMatrix (Function.Embedding.refl K)) (x y : K → Q) (w : List K) (k : K) :
+    Qsf.eval (Sum.elim x y) (B.principalPoint (w ++ [k]) k) *
+        Qsf.eval (Sum.elim x y) (B.principalPoint w k) =
+      ((Qsf.eval (fun j ↦ y j * ∏ i, x i ^ B.matrix i j)
+          ((B.universalYSeed.mutationWord w).coefficient k) + 1) *
+        ∏ i, Qsf.eval (Sum.elim x y) (B.principalPoint w i) ^ (-(B.mutationWord w).matrix i k)⁺) /
+        Trop.eval y ((B.principalYSeed.mutationWord w).coefficient k + 1) := by
+  let s := B.principalYSeed.hat (Trop.eval y) x
+  have hs : s.coefficient = fun j ↦ y j * ∏ i, x i ^ B.matrix i j := by
+    funext j
+    simp [s]
+  have hB : s.exchangeMatrix = B := by simp [s]
+  have hc : ((B.principalYSeed.hat (Trop.eval y) x).mutationWord w).coefficient k =
+      Qsf.eval (fun j ↦ y j * ∏ i, x i ^ B.matrix i j)
+        ((B.universalYSeed.mutationWord w).coefficient k) := by
+    simpa only [hs, hB] using (s.eval_universalYSeed_mutationWord_coefficient w k).symm
+  simp only [eval_principalPoint, B.principalYSeed.pointMutationWordEquiv_append_singleton_mul,
+    hc, YSeed.mutationWord_exchangeMatrix, principalYSeed_exchangeMatrix]
+
+/-- The normalization identity in the subtraction-free semifield on mutable and
+principal coefficient variables. -/
+theorem principalPoint_append_singleton_mul (B : ExchangeMatrix (Function.Embedding.refl K))
+    (w : List K) (k : K) :
+    B.principalPoint (w ++ [k]) k * B.principalPoint w k =
+      ((Qsf.eval (fun j ↦ Qsf.X (Sum.inr j) * ∏ i, Qsf.X (Sum.inl i) ^ B.matrix i j)
+          ((B.universalYSeed.mutationWord w).coefficient k) + 1) *
+        ∏ i, B.principalPoint w i ^ (-(B.mutationWord w).matrix i k)⁺) /
+        Trop.eval (Qsf.X ∘ Sum.inr) ((B.principalYSeed.mutationWord w).coefficient k + 1) := by
+  have h := Sum.elim_comp_inl_inr (Qsf.X : K ⊕ K → Qsf (K ⊕ K))
+  simpa only [h, Qsf.eval_X_left, CoefficientSemifieldHom.id_apply, Function.comp_apply] using
+    B.eval_principalPoint_append_singleton_mul (Qsf.X ∘ Sum.inl) (Qsf.X ∘ Sum.inr) w k
+
+/-- The normalization identity with the initial mutable coordinates set to one. -/
+theorem principalFPolynomial_append_singleton_mul
+    (B : ExchangeMatrix (Function.Embedding.refl K)) (w : List K) (k : K) :
+    B.principalFPolynomial (w ++ [k]) k * B.principalFPolynomial w k =
+      (((B.universalYSeed.mutationWord w).coefficient k + 1) *
+        ∏ i, B.principalFPolynomial w i ^ (-(B.mutationWord w).matrix i k)⁺) /
+        Trop.eval Qsf.X ((B.principalYSeed.mutationWord w).coefficient k + 1) := by
+  simpa only [eval_one_principalPoint, one_zpow, Finset.prod_const_one, mul_one,
+    Qsf.eval_X_left, CoefficientSemifieldHom.id_apply] using
+    B.eval_principalPoint_append_singleton_mul (fun _ ↦ 1) Qsf.X w k
+
+end TauCeti.ExchangeMatrix
+
+namespace TauCeti.YSeed
+
+variable {K P Q : Type*} [Fintype K] [DecidableEq K]
+  [CoefficientSemifield P] [CoefficientSemifield Q]
+
+/-- The subtraction-free separation formula. Evaluate the principal coordinate at
+the initial point and the realized coefficient values. Evaluate the F-polynomial
+representative using the coefficient semifield addition, then realize its value
+as the denominator. -/
+theorem pointMutationWordEquiv_eq_eval_principalPoint_div (s : YSeed K P) (φ : P →* Q)
+    (x : K → Q) (w : List K) (j : K) :
+    s.pointMutationWordEquiv φ w x j =
+      Qsf.eval (Sum.elim x (φ ∘ s.coefficient)) (s.exchangeMatrix.principalPoint w j) /
+        φ (Qsf.eval s.coefficient (s.exchangeMatrix.principalFPolynomial w j)) := by
+  simp only [ExchangeMatrix.eval_principalPoint, ExchangeMatrix.eval_principalFPolynomial]
+  have hs : s.exchangeMatrix.principalYSeed.hat (Trop.eval s.coefficient) (fun _ ↦ 1) = s := by
+    apply YSeed.ext
+    · funext i
+      simp
+    · simp
+  have h := s.exchangeMatrix.principalYSeed.pointMutationWordEquiv_hat_div
+    (Trop.eval s.coefficient) φ (fun _ ↦ 1) x w
+  simpa only [hs, map_one, div_one, Trop.comp_eval] using congrFun h j
+
+end TauCeti.YSeed
