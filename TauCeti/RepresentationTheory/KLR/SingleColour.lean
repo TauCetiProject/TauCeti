@@ -249,7 +249,7 @@ theorem toNilHecke_e (i : Fin n → I) :
       simpa only [Function.Embedding.punit_apply] using
         (rangeIdempotent_of_unique P (Function.Embedding.punit c : Unit ↪ I)).symm
     rw [he, restrictColors_rangeIdempotent, map_one]
-  · have hi' : ∃ r, i r ∉ Set.range (Function.Embedding.punit c : Unit ↪ I) := by
+  · have hi' : ∃ r, ∀ x : Unit, Function.Embedding.punit c x ≠ i r := by
       simpa [Function.Embedding.punit_apply, funext_iff, eq_comm] using hi
     simp [toNilHecke, restrictColors_e_eq_zero _ _ hi']
 

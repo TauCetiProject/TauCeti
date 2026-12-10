@@ -195,11 +195,13 @@ theorem rangeIdempotent_mul_e_comp (j : Fin n → J) :
 
 /-- The range idempotent is orthogonal to the sequence idempotents of the sequences with a
 colour outside the range of `f`. -/
-theorem e_mul_rangeIdempotent_eq_zero {i : Fin n → I} (hi : ∃ r, i r ∉ Set.range f) :
+@[simp]
+theorem e_mul_rangeIdempotent_eq_zero {i : Fin n → I} (hi : ∃ r, ∀ x : J, f x ≠ i r) :
     e i * rangeIdempotent P f = 0 := by
   rw [rangeIdempotent, e_mul_diagonal, Set.indicator_of_notMem (by simpa using hi), zero_smul]
 
-theorem rangeIdempotent_mul_e_eq_zero {i : Fin n → I} (hi : ∃ r, i r ∉ Set.range f) :
+@[simp]
+theorem rangeIdempotent_mul_e_eq_zero {i : Fin n → I} (hi : ∃ r, ∀ x : J, f x ≠ i r) :
     rangeIdempotent P f * e i = 0 := by
   rw [rangeIdempotent, diagonal_mul_e, Set.indicator_of_notMem (by simpa using hi), zero_smul]
 
@@ -258,9 +260,10 @@ theorem restrictColors_e_comp (j : Fin n → J) :
   rw [restrictColors_e, Function.Injective.extend_apply f.injective.comp_left]
 
 /-- `restrictColors` kills the sequence idempotents with a colour outside the range of `f`. -/
-theorem restrictColors_e_eq_zero {i : Fin n → I} (hi : ∃ r, i r ∉ Set.range f) :
+@[simp]
+theorem restrictColors_e_eq_zero {i : Fin n → I} (hi : ∃ r, ∀ x : J, f x ≠ i r) :
     restrictColors f hQ (e i) = 0 := by
-  rw [restrictColors_e, Function.extend_comp_eq_zero_of_exists_notMem_range f _ hi]
+  rw [restrictColors_e, Function.extend_comp_eq_zero_of_exists_notMem_range f _ (by simpa using hi)]
 
 @[simp]
 theorem restrictColors_y (r : Fin n) : restrictColors f hQ (y (P := P) r) = y r := lift_y _ r
@@ -346,8 +349,9 @@ theorem restrictColorsLift_restrictColors (a : QuiverHeckeAlgebra P n) :
     (Function.forall_of_comp_of_exists_notMem_range f (fun j => by simp) (fun i hi => ?_))
     (fun r => by simp) (fun r => by simp)
   have hgi : g (e i) = 0 := by
-    rw [← mul_one (g (e i)), ← hg, ← map_mul, e_mul_rangeIdempotent_eq_zero P f hi, map_zero]
-  simp [restrictColors_e_eq_zero f hQ hi, hgi]
+    rw [← mul_one (g (e i)), ← hg, ← map_mul,
+      e_mul_rangeIdempotent_eq_zero P f (by simpa using hi), map_zero]
+  simp [restrictColors_e_eq_zero f hQ (by simpa using hi), hgi]
 
 /-- The factorization through `restrictColors` is unique. -/
 theorem restrictColorsLift_unique (h : QuiverHeckeAlgebra P' n →ₐ[k] C)
