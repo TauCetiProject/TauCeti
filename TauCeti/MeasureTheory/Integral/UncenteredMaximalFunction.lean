@@ -134,8 +134,9 @@ theorem setLIntegral_closedBall_le_measure_mul_uncenteredMaximalFunction [OpensM
           (mem_ball.2 ((mem_closedBall.1 hx).trans_lt hρ.1))
 
 /-- The average over a closed ball containing `x` is at most the uncentred maximal function at
-`x`, provided some open ball of larger radius about the same centre has finite measure. So
-replacing the open balls by closed balls in the definition of `M_u f` does not increase it. -/
+`x`, provided some open ball of larger radius about the same centre has finite measure. So, for a
+measure that is finite on balls, replacing the open balls by closed balls in the definition of
+`M_u f` does not increase it. -/
 theorem setLAverage_closedBall_le_uncenteredMaximalFunction [OpensMeasurableSpace X]
     (hμ : ∃ ρ > r, μ (ball y ρ) ≠ ∞) (hx : x ∈ closedBall y r) :
     ⨍⁻ z in closedBall y r, ‖f z‖ₑ ∂μ ≤ uncenteredMaximalFunction μ f x := by
