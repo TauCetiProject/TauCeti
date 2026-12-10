@@ -1,0 +1,363 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Combinatorics.Graph.Basic
+public import TauCeti.Combinatorics.Enumerative.PerfectMatching
+public import TauCeti.Combinatorics.PermutationTriple.Basic
+import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.GroupTheory.Perm.Cycle.Enumeration
+import TauCeti.GroupTheory.Perm.Cycle.MinimalPeriod
+import TauCeti.GroupTheory.Perm.Cycle.PeriodicOrbit
+
+/-!
+# Combinatorial maps and their cells
+
+A *combinatorial map* on a type `D` of darts is a pair of permutations of `D`: the rotation `σ`,
+which sends a dart to the next dart clockwise around its vertex, and the edge involution `α`, a
+fixed-point-free involution, which sends a dart to the opposite dart of its edge. The face
+permutation is `φ = σ * α`: from `d`, cross the edge of `d`, then turn around the vertex reached.
+
+The vertices, edges and faces are the cycles of `σ`, `α` and `φ`, fixed points included, as
+quotients by `Equiv.Perm.SameCycle.setoid`. Their numbers are the orbit counts
+`TauCeti.orbitCount`, and the degree of the vertex or the face of a dart is the length of its
+cycle, `Function.minimalPeriod`. Loops and multiple edges are allowed.
+
+A numbering `e : D ≃ Fin n` of the darts turns a map into a permutation triple
+`(σ, α, (α σ)⁻¹)` of degree `n` whose second component is a fixed-point-free involution. Since
+`(α σ)⁻¹ = α φ⁻¹ α⁻¹`, the face of `d` corresponds to the cycle of the third component through
+`e (α d)`, with the same length.
+
+## Main definitions
+
+* `TauCeti.PermutationTriple.IsMapTriple`: a permutation triple whose second component is a
+  perfect matching.
+* `TauCeti.CombinatorialMap`: a map on a type of darts, with `facePerm`, the cell types `Vertex`,
+  `Edge`, `Face`, the projections `vertexOf`, `edgeOf`, `faceOf`, the counts `vertexCount`,
+  `edgeCount`, `faceCount` and the degrees `vertexDegree`, `faceDegree`.
+* `TauCeti.CombinatorialMap.multigraph`: the underlying multigraph on the vertices and edges.
+* `TauCeti.CombinatorialMap.toPermutationTriple`: the permutation triple of a map through a
+  numbering of its darts, and `TauCeti.CombinatorialMap.equivMapTriple`, the equivalence between
+  maps on `D` and map triples of degree `n` for a numbering `D ≃ Fin n`.
+
+## Main statements
+
+* `TauCeti.CombinatorialMap.two_mul_edgeCount`: every edge has two darts.
+* `TauCeti.CombinatorialMap.sum_vertexDegree`, `TauCeti.CombinatorialMap.sum_faceDegree`: the
+  vertex degrees and the face degrees both sum to the number of darts.
+* `TauCeti.CombinatorialMap.edgeOf_eq_iff`: two darts give the same edge iff they agree or are
+  opposite; `TauCeti.CombinatorialMap.isLink_edgeOf` and
+  `TauCeti.CombinatorialMap.isLoopAt_edgeOf_iff` describe the multigraph.
+* `TauCeti.CombinatorialMap.orbitCount_toPermutationTriple_σ0`, `..._σ1`, `..._σinf`: the
+  vertices, edges and faces are counted by the orbit counts of the three components of the triple.
+* `TauCeti.CombinatorialMap.sameCycle_facePerm_iff`,
+  `TauCeti.CombinatorialMap.vertexDegree_eq_minimalPeriod`,
+  `TauCeti.CombinatorialMap.faceDegree_eq_minimalPeriod`: the face of `d` is the cycle of the third
+  component through `e (α d)`, and the degrees are the cycle lengths in the triple.
+
+## References
+
+* W. T. Tutte, *Combinatorial oriented maps*, Canad. J. Math. 31 (1979), 986-1004, §2 (vertices,
+  edges and incidences) and §3 (the dual rotation, here `φ = σ α`).
+-/
+
+open Equiv Function
+
+public section
+
+namespace TauCeti
+
+namespace PermutationTriple
+
+/-- A permutation triple is a *map triple* when its second component is a perfect matching, that
+is, a fixed-point-free involution. Then the first component is the rotation of a map on the `n`
+darts and the second component is its edge involution. -/
+def IsMapTriple {n : ℕ} (t : PermutationTriple n) : Prop :=
+  IsPerfectMatching t.σ1
+
+/-- A triple is a map triple exactly when its second component is a perfect matching. -/
+theorem isMapTriple_iff {n : ℕ} {t : PermutationTriple n} :
+    t.IsMapTriple ↔ IsPerfectMatching t.σ1 := Iff.rfl
+
+end PermutationTriple
+
+/-- A *combinatorial map* on a type `D` of darts: the rotation `σ` around the vertices and the
+edge involution `α`, an involution without fixed points. -/
+@[ext]
+structure CombinatorialMap (D : Type*) where
+  /-- The rotation: the next dart clockwise around the vertex of a dart. -/
+  σ : Perm D
+  /-- The edge involution: the opposite dart of the edge of a dart. -/
+  α : Perm D
+  /-- Crossing an edge twice returns to the dart. -/
+  α_involutive : Involutive α
+  /-- Every edge has two darts. -/
+  α_free : ∀ d, α d ≠ d
+
+namespace CombinatorialMap
+
+variable {D : Type*} (M : CombinatorialMap D)
+
+/-- The edge involution of a map is a perfect matching of the darts. -/
+theorem isPerfectMatching_α : IsPerfectMatching M.α :=
+  isPerfectMatching_iff.2 ⟨M.α_involutive, M.α_free⟩
+
+/-! ### Faces and cells -/
+
+/-- The face permutation `φ = σ * α`: from `d`, cross the edge of `d`, then turn around the
+vertex reached. -/
+def facePerm : Perm D := M.σ * M.α
+
+/-- The face permutation is the product `σ * α`. -/
+theorem facePerm_def : M.facePerm = M.σ * M.α := (rfl)
+
+/-- The face permutation sends `d` to `σ (α d)`. -/
+@[simp]
+theorem facePerm_apply (d : D) : M.facePerm d = M.σ (M.α d) := (rfl)
+
+/-- The vertices: the cycles of the rotation `σ`, fixed points included. -/
+abbrev Vertex : Type _ := Quotient (Perm.SameCycle.setoid M.σ)
+
+/-- The edges: the cycles of the edge involution `α`, each of two darts. -/
+abbrev Edge : Type _ := Quotient (Perm.SameCycle.setoid M.α)
+
+/-- The faces: the cycles of the face permutation `φ`, fixed points included. -/
+abbrev Face : Type _ := Quotient (Perm.SameCycle.setoid M.facePerm)
+
+/-- The vertex at which a dart starts. -/
+def vertexOf (d : D) : M.Vertex := Quotient.mk _ d
+
+/-- The edge that contains a dart. -/
+def edgeOf (d : D) : M.Edge := Quotient.mk _ d
+
+/-- The face in which a dart lies. -/
+def faceOf (d : D) : M.Face := Quotient.mk _ d
+
+/-- Two darts start at the same vertex iff they lie in one cycle of the rotation. -/
+theorem vertexOf_eq_vertexOf_iff {d d' : D} :
+    M.vertexOf d = M.vertexOf d' ↔ M.σ.SameCycle d d' :=
+  Quotient.eq
+
+/-- Two darts lie in the same face iff they lie in one cycle of the face permutation. -/
+theorem faceOf_eq_faceOf_iff {d d' : D} :
+    M.faceOf d = M.faceOf d' ↔ M.facePerm.SameCycle d d' :=
+  Quotient.eq
+
+/-- Two darts give the same edge iff they agree or are opposite. -/
+theorem edgeOf_eq_iff {d d' : D} : M.edgeOf d = M.edgeOf d' ↔ d' = d ∨ d' = M.α d :=
+  Quotient.eq.trans (Perm.sameCycle_comm.trans (M.α_involutive.sameCycle_iff d' d))
+
+/-- Every vertex is the vertex of a dart. -/
+theorem vertexOf_surjective : Surjective M.vertexOf := Quotient.mk_surjective
+
+/-- Every edge is the edge of a dart. -/
+theorem edgeOf_surjective : Surjective M.edgeOf := Quotient.mk_surjective
+
+/-- Every face is the face of a dart. -/
+theorem faceOf_surjective : Surjective M.faceOf := Quotient.mk_surjective
+
+/-- The darts of the face of `d` are the points of the periodic orbit `d, φ d, φ² d, ...` of `d`
+under the face permutation `φ`, in this cyclic order. -/
+theorem faceOf_eq_faceOf_iff_mem_periodicOrbit [Finite D] {d d' : D} :
+    M.faceOf d' = M.faceOf d ↔ d' ∈ periodicOrbit M.facePerm d := by
+  rw [Perm.mem_periodicOrbit_iff_sameCycle, faceOf_eq_faceOf_iff, Perm.sameCycle_comm]
+
+/-! ### Counts and degrees -/
+
+/-- The number of vertices: the number of cycles of `σ`, fixed points included. -/
+noncomputable def vertexCount : ℕ := orbitCount M.σ
+
+/-- The number of edges: the number of cycles of `α`. -/
+noncomputable def edgeCount : ℕ := orbitCount M.α
+
+/-- The number of faces: the number of cycles of `φ`, fixed points included. -/
+noncomputable def faceCount : ℕ := orbitCount M.facePerm
+
+/-- The number of vertices is the orbit count of `σ`. -/
+theorem vertexCount_def : M.vertexCount = orbitCount M.σ := (rfl)
+
+/-- The number of edges is the orbit count of `α`. -/
+theorem edgeCount_def : M.edgeCount = orbitCount M.α := (rfl)
+
+/-- The number of faces is the orbit count of `φ`. -/
+theorem faceCount_def : M.faceCount = orbitCount M.facePerm := (rfl)
+
+/-- The number of vertices is the cardinality of the type of vertices. -/
+theorem natCard_vertex : Nat.card M.Vertex = M.vertexCount := by
+  rw [vertexCount_def, orbitCount_def]
+
+/-- The number of edges is the cardinality of the type of edges. -/
+theorem natCard_edge : Nat.card M.Edge = M.edgeCount := by
+  rw [edgeCount_def, orbitCount_def]
+
+/-- The number of faces is the cardinality of the type of faces. -/
+theorem natCard_face : Nat.card M.Face = M.faceCount := by
+  rw [faceCount_def, orbitCount_def]
+
+/-- **Every edge has two darts.** If `D` is infinite, then both sides are `0`. -/
+theorem two_mul_edgeCount : 2 * M.edgeCount = Nat.card D := by
+  rw [edgeCount_def]
+  exact M.isPerfectMatching_α.two_mul_orbitCount
+
+/-- The degree of the vertex of a dart: the length of its cycle under `σ`. -/
+noncomputable def vertexDegree (d : D) : ℕ := minimalPeriod M.σ d
+
+/-- The degree of the face of a dart: the length of its cycle under `φ`. -/
+noncomputable def faceDegree (d : D) : ℕ := minimalPeriod M.facePerm d
+
+/-- The vertex degree of `d` is the minimal period of `d` under `σ`. -/
+theorem vertexDegree_def (d : D) : M.vertexDegree d = minimalPeriod M.σ d := (rfl)
+
+/-- The face degree of `d` is the minimal period of `d` under `φ`. -/
+theorem faceDegree_def (d : D) : M.faceDegree d = minimalPeriod M.facePerm d := (rfl)
+
+/-- The vertex degrees sum to the number of darts. -/
+theorem sum_vertexDegree [Fintype D] [Fintype M.Vertex] :
+    ∑ v : M.Vertex, M.vertexDegree v.out = Fintype.card D := by
+  simpa [vertexDegree_def] using M.σ.sum_quotient_sameCycle_sum_range fun _ ↦ (1 : ℕ)
+
+/-- The face degrees sum to the number of darts. -/
+theorem sum_faceDegree [Fintype D] [Fintype M.Face] :
+    ∑ f : M.Face, M.faceDegree f.out = Fintype.card D := by
+  simpa [faceDegree_def] using M.facePerm.sum_quotient_sameCycle_sum_range fun _ ↦ (1 : ℕ)
+
+/-! ### The underlying multigraph -/
+
+/-- The underlying multigraph of a map: all vertices and edges, and the edge of a dart `d` links
+the vertex of `d` to the vertex of the opposite dart `α d`. -/
+def multigraph : Graph M.Vertex M.Edge where
+  vertexSet := Set.univ
+  edgeSet := Set.univ
+  IsLink e x y := ∃ d : D, M.edgeOf d = e ∧ M.vertexOf d = x ∧ M.vertexOf (M.α d) = y
+  isLink_symm _ _ := ⟨by
+    rintro x y ⟨d, rfl, rfl, rfl⟩
+    exact ⟨M.α d, (M.edgeOf_eq_iff.2 (Or.inr rfl)).symm, rfl,
+      congrArg M.vertexOf (M.α_involutive d)⟩⟩
+  eq_or_eq_of_isLink_of_isLink := by
+    rintro _ _ _ _ _ ⟨d, rfl, rfl, rfl⟩ ⟨d', he, rfl, rfl⟩
+    rcases M.edgeOf_eq_iff.1 he with h | h
+    · exact Or.inl (congrArg M.vertexOf h)
+    · exact Or.inr (congrArg M.vertexOf h)
+  edge_mem_iff_exists_isLink e := by
+    obtain ⟨d, rfl⟩ := M.edgeOf_surjective e
+    exact ⟨fun _ ↦ ⟨_, _, d, rfl, rfl, rfl⟩, fun _ ↦ Set.mem_univ _⟩
+  left_mem_of_isLink _ _ _ _ := Set.mem_univ _
+
+/-- The multigraph has every vertex. -/
+@[simp]
+theorem vertexSet_multigraph : M.multigraph.vertexSet = Set.univ := (rfl)
+
+/-- The multigraph has every edge. -/
+@[simp]
+theorem edgeSet_multigraph : M.multigraph.edgeSet = Set.univ := (rfl)
+
+/-- Every link of the multigraph is witnessed by a dart with the given edge and ends. -/
+theorem multigraph_isLink_iff {e : M.Edge} {x y : M.Vertex} :
+    M.multigraph.IsLink e x y ↔
+      ∃ d : D, M.edgeOf d = e ∧ M.vertexOf d = x ∧ M.vertexOf (M.α d) = y := Iff.rfl
+
+/-- The edge of a dart `d` links the vertex of `d` to the vertex of `α d`. -/
+theorem isLink_edgeOf (d : D) :
+    M.multigraph.IsLink (M.edgeOf d) (M.vertexOf d) (M.vertexOf (M.α d)) :=
+  M.multigraph_isLink_iff.2 ⟨d, rfl, rfl, rfl⟩
+
+/-- The edge of a dart is a loop at its vertex iff the opposite dart starts at the same vertex. -/
+theorem isLoopAt_edgeOf_iff (d : D) :
+    M.multigraph.IsLoopAt (M.edgeOf d) (M.vertexOf d) ↔ M.vertexOf (M.α d) = M.vertexOf d :=
+  ⟨fun h ↦ (M.isLink_edgeOf d).right_unique h,
+    fun h ↦ by simpa only [Graph.IsLoopAt, h] using M.isLink_edgeOf d⟩
+
+/-! ### The permutation triple of a map -/
+
+variable {n : ℕ} (e : D ≃ Fin n)
+
+/-- The permutation triple `(σ, α, (α σ)⁻¹)` of a map, read through a numbering `e` of the darts.
+-/
+def toPermutationTriple : PermutationTriple n :=
+  PermutationTriple.ofTwo (e.permCongr M.σ) (e.permCongr M.α)
+
+/-- The first component of the triple is the transported rotation. -/
+@[simp]
+theorem toPermutationTriple_σ0 : (M.toPermutationTriple e).σ0 = e.permCongr M.σ := (rfl)
+
+/-- The second component of the triple is the transported edge involution. -/
+@[simp]
+theorem toPermutationTriple_σ1 : (M.toPermutationTriple e).σ1 = e.permCongr M.α := (rfl)
+
+/-- The third component of the triple of a map is the transport of `α φ⁻¹ α⁻¹ = (α σ)⁻¹`. -/
+theorem toPermutationTriple_σinf :
+    (M.toPermutationTriple e).σinf = e.permCongr (M.α * M.facePerm⁻¹ * M.α⁻¹) := by
+  rw [toPermutationTriple, PermutationTriple.ofTwo_σinf, ← permCongrHom_coe, ← map_mul,
+    ← map_inv, facePerm_def]
+  congr 1
+  group
+
+/-- The triple of a map is a map triple. -/
+theorem isMapTriple_toPermutationTriple : (M.toPermutationTriple e).IsMapTriple := by
+  rw [PermutationTriple.isMapTriple_iff, toPermutationTriple_σ1]
+  exact PerfectMatching.isPerfectMatching_permCongr e M.isPerfectMatching_α
+
+/-- The vertices of a map are counted by the orbit count of the first component of its triple. -/
+theorem orbitCount_toPermutationTriple_σ0 :
+    orbitCount (M.toPermutationTriple e).σ0 = M.vertexCount := by
+  rw [toPermutationTriple_σ0, orbitCount_permCongr, vertexCount_def]
+
+/-- The edges of a map are counted by the orbit count of the second component of its triple. -/
+theorem orbitCount_toPermutationTriple_σ1 :
+    orbitCount (M.toPermutationTriple e).σ1 = M.edgeCount := by
+  rw [toPermutationTriple_σ1, orbitCount_permCongr, edgeCount_def]
+
+/-- The faces of a map are counted by the orbit count of the third component of its triple. -/
+theorem orbitCount_toPermutationTriple_σinf :
+    orbitCount (M.toPermutationTriple e).σinf = M.faceCount := by
+  rw [toPermutationTriple_σinf, orbitCount_permCongr, orbitCount_conj, Perm.orbitCount_inv,
+    faceCount_def]
+
+/-- The face of `d` is the cycle of the third component of the triple through `e (α d)`: two
+darts lie in one face iff the images of their opposite darts lie in one cycle of `σinf`. -/
+theorem sameCycle_facePerm_iff {d d' : D} :
+    M.facePerm.SameCycle d d' ↔
+      (M.toPermutationTriple e).σinf.SameCycle (e (M.α d)) (e (M.α d')) := by
+  rw [toPermutationTriple_σinf, Perm.sameCycle_permCongr, Perm.sameCycle_conj,
+    Perm.sameCycle_inv]
+  simp only [← Perm.mul_apply, inv_mul_cancel, Perm.one_apply]
+
+/-- The degree of the vertex of `d` is the length of the cycle of `e d` under the first component
+of the triple. -/
+theorem vertexDegree_eq_minimalPeriod (d : D) :
+    M.vertexDegree d = minimalPeriod (M.toPermutationTriple e).σ0 (e d) := by
+  rw [vertexDegree_def, toPermutationTriple_σ0]
+  exact Perm.minimalPeriod_eq_of_forall_sameCycle_iff e fun _ ↦
+    (Perm.sameCycle_permCongr _ e).symm
+
+/-- The degree of the face of `d` is the length of the cycle of `e (α d)` under the third
+component of the triple. -/
+theorem faceDegree_eq_minimalPeriod (d : D) :
+    M.faceDegree d = minimalPeriod (M.toPermutationTriple e).σinf (e (M.α d)) := by
+  rw [faceDegree_def]
+  simpa only [Equiv.trans_apply] using Perm.minimalPeriod_eq_of_forall_sameCycle_iff
+    (M.α.trans e) fun _ ↦ by simpa only [Equiv.trans_apply] using M.sameCycle_facePerm_iff e
+
+/-- **Maps on `D` are the map triples of degree `n`**, through a numbering `e : D ≃ Fin n` of the
+darts. -/
+def equivMapTriple : CombinatorialMap D ≃ {t : PermutationTriple n // t.IsMapTriple} where
+  toFun M := ⟨M.toPermutationTriple e, M.isMapTriple_toPermutationTriple e⟩
+  invFun t :=
+    { σ := e.symm.permCongr t.val.σ0
+      α := e.symm.permCongr t.val.σ1
+      α_involutive := (PerfectMatching.isPerfectMatching_permCongr e.symm t.property).involutive
+      α_free := (PerfectMatching.isPerfectMatching_permCongr e.symm t.property).apply_ne }
+  left_inv M := by ext <;> simp
+  right_inv t := Subtype.ext (PermutationTriple.ext_of_two (by ext; simp) (by ext; simp))
+
+/-- The equivalence sends a map to its permutation triple. -/
+@[simp]
+theorem equivMapTriple_apply_coe : (equivMapTriple e M : PermutationTriple n) =
+    M.toPermutationTriple e := (rfl)
+
+end CombinatorialMap
+
+end TauCeti
