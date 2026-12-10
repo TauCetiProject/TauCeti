@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Convex.PolyhedralComplex.Chamber
 public import TauCeti.Geometry.ScatteringDiagram.Path.Complex
-import Mathlib.LinearAlgebra.AffineSpace.Ordered
 
 /-!
 # Chambers of an isolated wall crossing
@@ -23,25 +22,6 @@ construction, see
 public section
 
 open Set TauCeti.WallComplement
-
-namespace TauCeti.WallComplement
-
-/-- Under a functional with positive normal velocity, the value at a crossing lies
-strictly between the values at the two endpoints. -/
-theorem crossing_value_between_endpoints
-    {V ι : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {W : ι → Set V}
-    {x y : WallComplement W} {Q : ι} {t : ℝ}
-    (ht : (Q, t) ∈ crossings x y) (ν : V →ₗ[ℝ] ℝ) (hv : 0 < ν (y.val - x.val)) :
-    ν x.val < ν (AffineMap.lineMap x.val y.val t) ∧
-      ν (AffineMap.lineMap x.val y.val t) < ν y.val := by
-  have htI := mem_Ioo_of_mem_crossings ht
-  have hxy : ν x.val < ν y.val := sub_pos.mp (by simpa only [map_sub] using hv)
-  have hvalue : ν (AffineMap.lineMap x.val y.val t) = AffineMap.lineMap (ν x.val) (ν y.val) t :=
-    ν.toAffineMap.apply_lineMap _ _ _
-  rw [hvalue]
-  exact ⟨(left_lt_lineMap_iff_lt htI.1).mpr hxy, (lineMap_lt_right_iff_lt htI.2).mpr hxy⟩
-
-end TauCeti.WallComplement
 
 namespace TauCeti.FinitePolyhedralComplex
 

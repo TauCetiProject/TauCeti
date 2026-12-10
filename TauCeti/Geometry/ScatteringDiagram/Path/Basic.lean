@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicTopology.FundamentalGroupoid.Basic
 public import Mathlib.Analysis.Convex.PathConnected
 public import TauCeti.Combinatorics.Quiver.Prefunctor
 public import Mathlib.Topology.LocallyConstant.Basic
+import Mathlib.LinearAlgebra.AffineSpace.Ordered
 
 /-!
 # Admissible polygonal paths through wall families
@@ -146,6 +147,20 @@ theorem mem_Ioo_of_mem_crossings {x y : WallComplement W} {i : ι} {t : ℝ}
   have hzero : t ≠ 0 := by intro he; exact x.notMem i (by simpa [he] using hi)
   have hone : t ≠ 1 := by intro he; exact y.notMem i (by simpa [he] using hi)
   exact ⟨lt_of_le_of_ne ht.1 (Ne.symm hzero), lt_of_le_of_ne ht.2 hone⟩
+
+/-- Under a functional with positive normal velocity, the value at a crossing lies
+strictly between the values at the two endpoints. -/
+theorem crossing_value_between_endpoints
+    {x y : WallComplement W} {Q : ι} {t : ℝ}
+    (ht : (Q, t) ∈ crossings x y) (ν : V →ₗ[ℝ] ℝ) (hv : 0 < ν (y.val - x.val)) :
+    ν x.val < ν (AffineMap.lineMap x.val y.val t) ∧
+      ν (AffineMap.lineMap x.val y.val t) < ν y.val := by
+  have htI := mem_Ioo_of_mem_crossings ht
+  have hxy : ν x.val < ν y.val := sub_pos.mp (by simpa only [map_sub] using hv)
+  have hvalue : ν (AffineMap.lineMap x.val y.val t) = AffineMap.lineMap (ν x.val) (ν y.val) t :=
+    ν.toAffineMap.apply_lineMap _ _ _
+  rw [hvalue]
+  exact ⟨(left_lt_lineMap_iff_lt htI.1).mpr hxy, (lineMap_lt_right_iff_lt htI.2).mpr hxy⟩
 
 /-- Traversing a segment backwards replaces each crossing parameter `t` by `1 - t`. -/
 theorem mem_crossings_swap (x y : WallComplement W) (i : ι) (t : ℝ) :
