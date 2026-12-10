@@ -237,6 +237,25 @@ theorem indexSpectralSequenceFunctor_map_hom_f {i j : ι} (g : i ⟶ j) (r : ℤ
   SpectralSequence.reindexMap_hom_f_comp_reindexPageXIso_hom 0 (Equiv.refl _)
     (fun _ _ _ ↦ by simp) (by lia) _ r r hr (by lia) pq pq rfl
 
+/-- **The identifications `indexSpectralSequenceFunctorObjPageXIso` are natural in continuation
+cocycles between stages of two systems**: for a continuation cocycle `ν` from the twisting cocycle
+of `S` at `i` to that of a continuation system `S'` at `j`, with no entries strictly increasing the
+index, the morphism of index spectral sequences of `ν` with its first page dropped is, on the
+terms of the pages, the morphism of index spectral sequences of `ν`. -/
+@[reassoc]
+theorem reindexMap_indexSpectralSequenceMap_hom_f_comp_objPageXIso_hom
+    (S' : ContinuationSystem.{w, uR, uA, uP} 𝒜 d h ι) {i j : ι}
+    (ν : ContinuationCocycle (S.m i) (S'.m j)) (hν : ∀ x y, S.ind i x < S'.ind j y → ν.ν x y = 0)
+    (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ) :
+    ((SpectralSequence.reindexMap (c' := fun r ↦ ComplexShape.up' (⟨r, 1 - r⟩ : ℤ × ℤ))
+        (r₀' := 3) 0 (Equiv.refl _) (fun _ _ _ ↦ by simp) (by lia)
+        (ν.indexSpectralSequenceMap hM hν)).hom r hr).f pq ≫
+        (S'.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 j r hr pq).hom =
+      (S.indexSpectralSequenceFunctorObjPageXIso hM h𝒜 i r hr pq).hom ≫
+        ((ν.indexSpectralSequenceMap hM hν).hom r (by lia)).f pq :=
+  SpectralSequence.reindexMap_hom_f_comp_reindexPageXIso_hom 0 (Equiv.refl _)
+    (fun _ _ _ ↦ by simp) (by lia) _ r r hr (by lia) pq pq rfl
+
 section Const
 
 variable {P : Type uP} [Fintype P] [DecidableEq P] {ind : P → ℤ} (m : TwistingCocycle 𝒜 d P ind)
