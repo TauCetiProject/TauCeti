@@ -352,59 +352,46 @@ theorem classicalLaurentExpansion_eq_of_laurentChart_eq
 
 end DivisionRingLaurent
 
-section ClassicalBinaryRow
+section ClassicalBinary
 
-variable {K I : Type*} [Fintype I] [DecidableEq I] {row : K ↪ I}
+variable {K J : Type*} [Fintype K] [Fintype J] [DecidableEq K] [DecidableEq J]
 
 /-- The canonical geometric binary seed over `ℤ` in the polynomial fraction field. -/
-def classicalBinary (B : ExchangeMatrix row) :
-    Seed (CoefficientSystem.trivial ℤ) row 1 (FractionRing (MvPolynomial I ℤ)) :=
+def classicalBinary (B : ExchangeMatrix (Function.Embedding.inl : K ↪ K ⊕ J)) :
+    Seed (CoefficientSystem.trivial ℤ) (Function.Embedding.inl : K ↪ K ⊕ J) 1
+      (FractionRing (MvPolynomial (K ⊕ J) ℤ)) :=
   ofLaurentChart (ExchangeData.binary B) (ExchangeData.isNormalized_trivial _)
     LaurentRing.toPolynomialFractionRing LaurentRing.toPolynomialFractionRing_injective
 
 @[simp]
-theorem classicalBinary_state (B : ExchangeMatrix row) :
+theorem classicalBinary_state (B : ExchangeMatrix (Function.Embedding.inl : K ↪ K ⊕ J)) :
     (classicalBinary B).state = ExchangeData.binary B :=
   ofLaurentChart_state _ _ _ _
 
 @[simp]
-theorem classicalBinary_form (B : ExchangeMatrix row) :
+theorem classicalBinary_form (B : ExchangeMatrix (Function.Embedding.inl : K ↪ K ⊕ J)) :
     (classicalBinary B).form = 0 :=
   ofLaurentChart_form _ _ _ _
 
 @[simp]
-theorem classicalBinary_weights (B : ExchangeMatrix row) :
+theorem classicalBinary_weights (B : ExchangeMatrix (Function.Embedding.inl : K ↪ K ⊕ J)) :
     (classicalBinary B).weights = 0 :=
   ofLaurentChart_weights _ _ _ _
 
 @[simp]
-theorem laurentChart_classicalBinary (B : ExchangeMatrix row) :
+theorem laurentChart_classicalBinary (B : ExchangeMatrix (Function.Embedding.inl : K ↪ K ⊕ J)) :
     (classicalBinary B).laurentChart = LaurentRing.toPolynomialFractionRing :=
   laurentChart_ofLaurentChart _ _ _ _
 
 @[simp]
-theorem val_classicalBinary_coordinate (B : ExchangeMatrix row) (i : I) :
-    ((classicalBinary B).chart.monomial (Finsupp.single i 1) : FractionRing (MvPolynomial I ℤ)) =
-      algebraMap (MvPolynomial I ℤ) _ (MvPolynomial.X i) := by
-  have h := congrArg (fun f : LaurentRing ℤ I →ₐ[ℤ] FractionRing (MvPolynomial I ℤ) ↦
+theorem val_classicalBinary_coordinate (B : ExchangeMatrix (Function.Embedding.inl : K ↪ K ⊕ J))
+    (i : K ⊕ J) :
+    ((classicalBinary B).chart.monomial (Finsupp.single i 1) :
+        FractionRing (MvPolynomial (K ⊕ J) ℤ)) =
+      algebraMap (MvPolynomial (K ⊕ J) ℤ) _ (MvPolynomial.X i) := by
+  have h := congrArg (fun f : LaurentRing ℤ (K ⊕ J) →ₐ[ℤ] FractionRing (MvPolynomial (K ⊕ J) ℤ) ↦
     f (LaurentRing.X i)) (laurentChart_classicalBinary B)
   simpa only [laurentChart_X, LaurentRing.toPolynomialFractionRing_X] using h
-
-/-- The canonical binary seed in the polynomial fraction field is admissible. -/
-@[simp]
-theorem admissible_classicalBinary (B : ExchangeMatrix row) : (classicalBinary B).Admissible := by
-  refine admissible_of_isBinary (classicalBinary B)
-    (by rw [classicalBinary_state]; exact ExchangeData.isBinary_binary B) ?_
-  refine IsUnit.mk0 (algebraMap ℤ (FractionRing (MvPolynomial I ℤ)) 2) ?_
-  rw [IsScalarTower.algebraMap_apply ℤ (MvPolynomial I ℤ), MvPolynomial.algebraMap_eq]
-  exact (map_ne_zero_iff _ (IsFractionRing.injective (MvPolynomial I ℤ)
-    (FractionRing (MvPolynomial I ℤ)))).mpr (MvPolynomial.C_ne_zero.mpr (by decide : (2 : ℤ) ≠ 0))
-
-end ClassicalBinaryRow
-
-section ClassicalBinary
-
-variable {K J : Type*} [Fintype K] [Fintype J] [DecidableEq K] [DecidableEq J]
 
 /-- The canonical binary seed generates the polynomial fraction field. -/
 theorem isGenerating_classicalBinary (B : ExchangeMatrix (Function.Embedding.inl : K ↪ K ⊕ J)) :
@@ -426,6 +413,18 @@ theorem isGenerating_classicalBinary (B : ExchangeMatrix (Function.Embedding.inl
       e0.commutes]
     rw [RingHom.algebraMap_toAlgebra]
     exact congrFun (AlgHom.coe_toRingHom LaurentRing.toPolynomialFractionRing) p
+
+/-- The canonical binary seed in the polynomial fraction field is admissible. -/
+@[simp]
+theorem admissible_classicalBinary (B : ExchangeMatrix (Function.Embedding.inl : K ↪ K ⊕ J)) :
+    (classicalBinary B).Admissible := by
+  refine admissible_of_isBinary (classicalBinary B)
+    (by rw [classicalBinary_state]; exact ExchangeData.isBinary_binary B) ?_
+  refine IsUnit.mk0 (algebraMap ℤ (FractionRing (MvPolynomial (K ⊕ J) ℤ)) 2) ?_
+  rw [IsScalarTower.algebraMap_apply ℤ (MvPolynomial (K ⊕ J) ℤ), MvPolynomial.algebraMap_eq]
+  exact (map_ne_zero_iff _ (IsFractionRing.injective (MvPolynomial (K ⊕ J) ℤ)
+    (FractionRing (MvPolynomial (K ⊕ J) ℤ)))).mpr
+    (MvPolynomial.C_ne_zero.mpr (by decide : (2 : ℤ) ≠ 0))
 
 /-- Every finite mutation word acts uniquely on the canonical binary seed. -/
 theorem existsUnique_isMutationWord_classicalBinary
