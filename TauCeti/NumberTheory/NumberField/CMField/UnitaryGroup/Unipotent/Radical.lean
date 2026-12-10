@@ -61,6 +61,16 @@ noncomputable def adelicUnipotentRadical : Subgroup (adelicUnitaryGroup E s) :=
 
 variable {s : ι → ℤˣ} {a : Matrix ι m 𝔸[E]}
 
+/-- Membership in `adelicUnipotentRadical s a`: the infinite component lies in the radical of
+`diag(s)` and the infinite components of `a`, and the finite component in that of `1_n` and the
+finite components of `a`. -/
+theorem mem_adelicUnipotentRadical_iff {g : adelicUnitaryGroup E s} :
+    g ∈ adelicUnipotentRadical s a ↔
+      (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 ∈
+          unipotentRadical (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) (a.map Prod.fst) ∧
+        (g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 ∈ unipotentRadical 1 (a.map Prod.snd) := by
+  rw [adelicUnipotentRadical, Subgroup.mem_subgroupOf, Subgroup.mem_prod]
+
 /-- `adelicUnipotentRadical s a` is closed in `G(s)`. -/
 theorem isClosed_adelicUnipotentRadical :
     IsClosed (adelicUnipotentRadical s a : Set (adelicUnitaryGroup E s)) := by

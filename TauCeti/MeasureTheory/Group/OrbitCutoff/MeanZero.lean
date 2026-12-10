@@ -11,9 +11,9 @@ public import Mathlib.Analysis.Convex.Integral
 /-!
 # A function of mean zero over a cocompact quotient is small where it is nearly constant
 
-Let `Γ` be a discrete subgroup of a locally compact group `G` with `Γ C = G` for a compact set
-`C`. If a continuous left `Γ`-invariant function `f` has integral zero over `Γ \ G` and stays
-within `D` of a value `c` on `C`, then `‖c‖ ≤ D`
+Let `Γ` be a discrete subgroup of a locally compact group `G` with `Γ C = G` for a compact set `C`.
+If an almost everywhere strongly measurable left `Γ`-invariant function `f` has integral zero over
+`Γ \ G` and stays within `D` of a value `c` on `C`, then `‖c‖ ≤ D`
 (`Subgroup.norm_le_of_integral_cutoffMeasure_eq_zero`): every value of `f` lies in the closed ball
 of radius `D` about `c`, hence so does its mean, which is `0`.
 
@@ -38,12 +38,12 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Loca
   [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
   (Γ : Subgroup G) [DiscreteTopology Γ] {μ : Measure G} [μ.IsHaarMeasure]
 
-/-- **A function of mean zero is small where it is nearly constant**: if `Γ C = G` with `C`
-compact, and a continuous left `Γ`-invariant function `f` has integral zero over `Γ \ G` and
-satisfies `dist (f x) c ≤ D` on `C`, then `‖c‖ ≤ D`. -/
+/-- **A function of mean zero is small where it is nearly constant**: if `Γ C = G` with `C` compact,
+and an almost everywhere strongly measurable left `Γ`-invariant function `f` has integral zero
+over `Γ \ G` and satisfies `dist (f x) c ≤ D` on `C`, then `‖c‖ ≤ D`. -/
 theorem norm_le_of_integral_cutoffMeasure_eq_zero {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] [CompleteSpace F] {C : Set G} (hC : IsCompact C)
-    (hΓC : (Γ : Set G) * C = univ) {f : G → F} (hf : Continuous f)
+    (hΓC : (Γ : Set G) * C = univ) {f : G → F} (hf : AEStronglyMeasurable f (Γ.cutoffMeasure μ))
     (hinv : ∀ γ ∈ Γ, ∀ x, f (γ * x) = f x) (h_zero : ∫ x, f x ∂Γ.cutoffMeasure μ = 0) {c : F}
     {D : ℝ} (hD : ∀ x ∈ C, dist (f x) c ≤ D) : ‖c‖ ≤ D := by
   have := Γ.isFiniteMeasure_cutoffMeasure_of_isCompact (μ := μ) hC hΓC
@@ -54,7 +54,7 @@ theorem norm_le_of_integral_cutoffMeasure_eq_zero {F : Type*} [NormedAddCommGrou
     exact hD y hy
   have h_mean : ⨍ x, f x ∂Γ.cutoffMeasure μ ∈ closedBall c D :=
     (convex_closedBall c D).average_mem isClosed_closedBall (.of_forall h_near) <|
-      .of_bound hf.aestronglyMeasurable (‖c‖ + D)
+      .of_bound hf (‖c‖ + D)
         (.of_forall fun x ↦ norm_le_of_mem_closedBall (h_near x))
   simpa [average_eq, h_zero] using h_mean
 
