@@ -130,20 +130,16 @@ include h in
 /-- **For a compact group, the preimage of a coadjoint orbit is closed**: the image `μ⁻¹(O)` of the
 projection of the orbit fibre product `W_O` to `M` is the projection of the closed subset `W_O` of
 `M × O` along the compact factor `O`. -/
-theorem isClosed_range_fst_orbitFiberProduct [Finite κ] [CompactSpace G] :
+theorem isClosed_range_fst_orbitFiberProduct [CompactSpace G] :
     IsClosed (Set.range fun p : OrbitFiberProduct μ c b ↦ p.val.1) := by
-  have := Fintype.ofFinite κ
-  have hrange : Set.range (fun p : OrbitFiberProduct μ c b ↦ p.val.1) =
-      Prod.fst '' {p : M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c |
-        (fun i ↦ μ p.1 (b i)) =
-          fun i ↦ (Lie.coadjointRepresentation ℝ I G).orbitMap c p.2 (b i)} := by
-    rw [← Subtype.range_coe_subtype, ← Set.range_comp]
-    -- `OrbitFiberProduct μ c b` is the abbreviation for the subtype of this set.
-    rfl
-  rw [hrange]
-  exact isClosedMap_fst_of_compactSpace _ (isClosed_eq
-    ((h.toIsMomentMap.contMDiff_components b).continuous.comp continuous_fst)
-    ((c.contMDiff_orbitMap_coadjointRepresentation_components b).continuous.comp continuous_snd))
+  have hW : IsClosed (Set.range (Subtype.val : OrbitFiberProduct μ c b → _)) := by
+    rw [Subtype.range_coe_subtype]
+    exact isClosed_eq
+      (continuous_pi fun i ↦ (h.toIsMomentMap.contMDiff (b i)).continuous.comp continuous_fst)
+      (continuous_pi fun i ↦
+        (c.contMDiff_orbitMap_coadjointRepresentation_apply (b i)).continuous.comp continuous_snd)
+  rw [Set.range_comp' Prod.fst Subtype.val]
+  exact isClosedMap_fst_of_compactSpace _ hW
 
 /-! ### Coisotropicness -/
 
