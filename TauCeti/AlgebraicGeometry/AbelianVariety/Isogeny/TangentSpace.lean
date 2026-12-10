@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.TangentSpace
+public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Image
+import TauCeti.AlgebraicGeometry.AbelianVariety.DimensionZero
 import TauCeti.AlgebraicGeometry.AbelianVariety.Isogeny.Dimension
 import TauCeti.AlgebraicGeometry.Morphisms.Finite.Dimension
 
@@ -24,7 +26,9 @@ Multiplication by an integer `n` acts on `T₀A` as `n`, so `[n]` is an isogeny 
 nonzero in `K`, with no polarization or theorem of the cube. In particular, over a field of
 characteristic zero every `[n]` with `n ≠ 0` is an isogeny. Combined with
 `AbelianVariety.isIsogeny_iff_dim_eq_and_isFinite_kernel`, the scheme-theoretic kernel `A[n]` is
-then finite over `K`.
+then finite over `K`. On a positive-dimensional `A` such an `[n]` is not the zero homomorphism,
+which is not an isogeny there. In characteristic zero no nonzero integer kills the identity, so the
+rational endomorphism algebra `End0 A` of a positive-dimensional abelian variety is nontrivial.
 
 The hypothesis that `n` is nonzero in `K` cannot be dropped from the argument: in characteristic
 `p` the differential of `[p]` vanishes, and so does that of the relative Frobenius of an
@@ -38,6 +42,9 @@ for the same reason.
 * `AbelianVariety.isIsogeny_of_injective_tangentSpaceMap`: such a homomorphism is an isogeny if
   the target has dimension at most that of the source.
 * `AbelianVariety.isIsogeny_mulBy_of_ne_zero`: `[n]` is an isogeny when `(n : K) ≠ 0`.
+* `AbelianVariety.mulBy_ne_one`: in positive dimension, `[n]` is nonzero when `n` is nonzero in `K`.
+* `AbelianVariety.nontrivial_end0`: in characteristic zero, `End0 A` is nontrivial in positive
+  dimension.
 
 ## References
 
@@ -90,5 +97,25 @@ theorem isIsogeny_mulBy_of_ne_zero (A : AbelianVariety K) {n : ℤ} (hn : (n : K
   rw [tangentSpaceMap_mulBy_apply, tangentSpaceMap_mulBy_apply, ← Int.cast_smul_eq_zsmul K,
     ← Int.cast_smul_eq_zsmul K] at h
   exact smul_right_injective _ hn h
+
+open scoped Hom
+
+/-- On an abelian variety of nonzero dimension, multiplication by an integer `n` that is nonzero in
+`K` is not the zero homomorphism, written `1`: it is an isogeny, which the zero homomorphism is not
+in positive dimension. -/
+theorem mulBy_ne_one (hA : A.dim ≠ 0) {n : ℤ} (hn : (n : K) ≠ 0) : mulBy A n ≠ 1 :=
+  fun h ↦ not_isIsogeny_one hA (h ▸ isIsogeny_mulBy_of_ne_zero A hn)
+
+/-- In characteristic zero, the rational endomorphism algebra of an abelian variety of nonzero
+dimension is nontrivial: no nonzero integer multiple of the identity is the zero homomorphism. -/
+theorem nontrivial_end0 [CharZero K] (hA : A.dim ≠ 0) : Nontrivial (End0 A) := by
+  refine ⟨1, 0, fun h ↦ ?_⟩
+  have h' : CoefficientHom.ofHom ℚ (𝟙 A) = CoefficientHom.ofHom ℚ (1 : A ⟶ A) := by
+    apply (CoefficientHom.endEquiv ℚ A).injective
+    rw [CoefficientHom.ofHom_id, CoefficientHom.endEquiv_id, h, CoefficientHom.ofHom_one,
+      map_zero]
+  obtain ⟨n, hn, hpow⟩ := CoefficientHom.ofHom_eq_ofHom_iff.mp h'
+  rw [one_zpow, ← mulBy_eq_zpow] at hpow
+  exact mulBy_ne_one hA (Int.cast_ne_zero.mpr hn) hpow
 
 end TauCeti.AlgebraicGeometry.AbelianVariety

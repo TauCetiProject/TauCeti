@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.AbelianVariety.End.Basic
-public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.Coefficient
 public import TauCeti.AlgebraicGeometry.AbelianVariety.Hom.TangentSpace
 public import Mathlib.RingTheory.TensorProduct.Basic
 import TauCeti.LinearAlgebra.Dimension.DivisionRing
@@ -29,11 +28,6 @@ says that the degree of a division algebra acting on `A` up to isogeny divides `
 characteristic `p` the rational algebra `End0 A` cannot act on the nonzero `K`-vector space `T₀A`,
 since `p` is zero there, and the statement concerns `K ⊗[ℤ] End A` instead.
 
-The action also detects multiplication maps: on a positive-dimensional `A`, `[n]` is not the zero
-homomorphism as soon as `n` is nonzero in `K`, since it acts on `T₀A` as the scalar `n`. In
-characteristic zero no nonzero integer kills the identity, so the rational endomorphism algebra
-`End0 A` of a positive-dimensional abelian variety is nontrivial.
-
 ## Main declarations
 
 * `AbelianVariety.tangentSpaceMap_mulBy`: `[n]` acts on the tangent space as `n`.
@@ -42,9 +36,6 @@ characteristic zero no nonzero integer kills the identity, so the rational endom
   `K ⊗[ℤ] End A →ₐ[K] Module.End K T₀A`.
 * `AbelianVariety.finrank_dvd_finrank_tangentSpace`: if a division `K`-algebra `D` maps unitally to
   `K ⊗[ℤ] End A`, then `dim_K D` divides `dim_K T₀A`.
-* `AbelianVariety.mulBy_ne_one`: in positive dimension, `[n]` is nonzero when `n` is nonzero in `K`.
-* `AbelianVariety.nontrivial_end0`: in characteristic zero, `End0 A` is nontrivial in positive
-  dimension.
 
 ## References
 
@@ -63,8 +54,6 @@ universe u
 
 namespace AbelianVariety
 
-open scoped Hom
-
 variable {K : Type u} [Field K]
 
 /-- Multiplication by `n` acts on the tangent space at the identity as multiplication by `n`. -/
@@ -77,34 +66,6 @@ lemma tangentSpaceMap_mulBy (A : AbelianVariety K) (n : ℤ) :
 lemma tangentSpaceMap_mulBy_apply (A : AbelianVariety K) (n : ℤ) (v : A.TangentSpace) :
     tangentSpaceMap (mulBy A n) v = n • v := by
   rw [tangentSpaceMap_mulBy, LinearMap.smul_apply, LinearMap.id_apply]
-
-/-- On an abelian variety of nonzero dimension, multiplication by an integer `n` that is nonzero in
-`K` is not the zero homomorphism, written `1`: it acts on the nonzero tangent space at the identity
-as the nonzero scalar `n`. -/
-theorem mulBy_ne_one {A : AbelianVariety K} (hA : A.dim ≠ 0) {n : ℤ} (hn : (n : K) ≠ 0) :
-    mulBy A n ≠ 1 := by
-  intro h
-  have hrank : Module.finrank K A.TangentSpace ≠ 0 := fun h0 ↦
-    hA (by rw [← finrank_tangentSpace_eq_dim, h0, Nat.cast_zero])
-  have := Module.nontrivial_of_finrank_pos (Nat.pos_of_ne_zero hrank)
-  obtain ⟨v, hv⟩ := exists_ne (0 : A.TangentSpace)
-  have hnv : (n : K) • v = 0 := by
-    rw [Int.cast_smul_eq_zsmul, ← tangentSpaceMap_mulBy_apply, h, tangentSpaceMap_one,
-      LinearMap.zero_apply]
-  exact hv ((smul_eq_zero.mp hnv).resolve_left hn)
-
-/-- In characteristic zero, the rational endomorphism algebra of an abelian variety of nonzero
-dimension is nontrivial: no nonzero integer multiple of the identity is the zero homomorphism. -/
-theorem nontrivial_end0 [CharZero K] {A : AbelianVariety K} (hA : A.dim ≠ 0) :
-    Nontrivial (End0 A) := by
-  refine ⟨1, 0, fun h ↦ ?_⟩
-  have h' : CoefficientHom.ofHom ℚ (𝟙 A) = CoefficientHom.ofHom ℚ (1 : A ⟶ A) := by
-    apply (CoefficientHom.endEquiv ℚ A).injective
-    rw [CoefficientHom.ofHom_id, CoefficientHom.endEquiv_id, h, CoefficientHom.ofHom_one,
-      map_zero]
-  obtain ⟨n, hn, hpow⟩ := CoefficientHom.ofHom_eq_ofHom_iff.mp h'
-  rw [one_zpow, ← mulBy_eq_zpow] at hpow
-  exact mulBy_ne_one hA (Int.cast_ne_zero.mpr hn) hpow
 
 namespace End
 
