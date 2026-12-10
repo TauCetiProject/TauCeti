@@ -72,7 +72,7 @@ theorem trace_adjoint_comp_eq_sq_frobenius_adjoint_comp_comp (hρ : ∀ s x, ‖
   set X : S →ₗ[𝕜] T := ρ s ∘ₗ B
   set Y : S →ₗ[𝕜] T := ρ t ∘ₗ B
   have h_factor : B.adjoint ∘ₗ ρ (s⁻¹ * t) ∘ₗ B = X.adjoint ∘ₗ Y := by
-    simp [X, Y, adjoint_comp, ρ.adjoint_eq_inv hρ, Module.End.mul_eq_comp, comp_assoc]
+    simp [X, Y, adjoint_comp, ρ.adjoint_eq_inv (hρ s), Module.End.mul_eq_comp, comp_assoc]
   rw [h_factor, sq_frobenius_eq_trace]
   calc trace 𝕜 T ((X ∘ₗ X.adjoint).adjoint ∘ₗ Y ∘ₗ Y.adjoint)
       = trace 𝕜 T (((X ∘ₗ X.adjoint) ∘ₗ Y) ∘ₗ Y.adjoint) := by
