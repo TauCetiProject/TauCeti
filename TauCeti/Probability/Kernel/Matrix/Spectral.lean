@@ -219,7 +219,8 @@ theorem exists_orthonormal_eigenbasis [DecidableEq S] (κ : Kernel S S) [IsMarko
       ext x y
       simp only [Matrix.mul_diagonal, Matrix.diagonal_mul, symmetrizedTransitionMatrix_apply]
       field_simp [ha x, ha y]
-    exact Matrix.mulVec_diagonal_conjugate hP (fun x ↦ mul_inv_cancel₀ (ha x)) (hφ j)
+    exact Matrix.mulVec_diagonal_mulVec_eq_smul_of_mulVec_eq_smul hP
+      (fun x ↦ mul_inv_cancel₀ (ha x)) (hφ j)
   have hnorm (i j : S) : ∑ x, π.real {x} * f i x * f j x = if i = j then 1 else 0 := by
     have hscale (x : S) : π.real {x} * ((√(π.real {x}))⁻¹) ^ 2 = 1 := by
       simp only [inv_pow, Real.sq_sqrt (hp x).le]

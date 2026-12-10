@@ -172,7 +172,8 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι] [DecidableEq n] [CommSemirin
 
 /-- Diagonal conjugation transports an eigenvector of `A` to an eigenvector of `P` by
 multiplication by the inverse diagonal scaling. -/
-theorem mulVec_diagonal_conjugate {P A : Matrix n n R} {s r u : n → R} {μ : R}
+theorem mulVec_diagonal_mulVec_eq_smul_of_mulVec_eq_smul {P A : Matrix n n R}
+    {s r u : n → R} {μ : R}
     (hP : P = diagonal s * A * diagonal r) (hrs : ∀ i, r i * s i = 1)
     (hu : A *ᵥ u = μ • u) :
     P *ᵥ (diagonal s *ᵥ u) = μ • (diagonal s *ᵥ u) := by

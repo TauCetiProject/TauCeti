@@ -267,7 +267,7 @@ theorem exists_eigenbasis_transitionMatrix (hW : IsWeightedGraph W)
         hN.mulVec_eigenvectorBasis j
       simp only [sub_mulVec, one_mulVec, hNu, sub_smul, one_smul]
     rw [hψ_def, mulVec_smul,
-      mulVec_diagonal_conjugate
+      mulVec_diagonal_mulVec_eq_smul_of_mulVec_eq_smul
         (transitionMatrix_eq_diagonal_mul_one_sub_normalizedLaplacian_mul_diagonal hdeg)
         (fun i ↦ mul_inv_cancel₀ (hs i)) hu, smul_comm]
   have hψ (j l : V) : ∑ z, stationary W z * ψ j z * ψ l z = if j = l then 1 else 0 := by
