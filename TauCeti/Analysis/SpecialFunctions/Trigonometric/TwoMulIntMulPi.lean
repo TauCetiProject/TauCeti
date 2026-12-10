@@ -20,7 +20,9 @@ an integer multiple of `π` only changes the sign of the sine, so `|sin (x + k �
 `DLMF/AsymptoticApproximations/Basics/OrderSymbols.lean`. Likewise, at a multiple `y` of `π`,
 where `sin y = 0`, `cos (x - y) = cos x cos y`. Finally, `cos (k π) = (−1)ᵏ` holds for
 the complex cosine as for the real one, and at the half-odd multiples `(k + 1/2)π` of `π`,
-`cos ((k + 1/2)π) = 0` and `sin ((k + 1/2)π) = (−1)ᵏ`.
+`cos ((k + 1/2)π) = 0` and `sin ((k + 1/2)π) = (−1)ᵏ`. For complex `z`, shifting by an
+integer `n` preserves `‖sin (π z)‖`, and shifting two sine factors by the same integer preserves
+their product.
 
 ## Main results
 
@@ -33,6 +35,9 @@ the complex cosine as for the real one, and at the half-odd multiples `(k + 1/2)
 * `Complex.cos_int_mul_pi`: `cos (k π) = (−1)ᵏ` for complex `cos`.
 * `Complex.cos_intCast_add_one_half_mul_pi`, `Complex.sin_intCast_add_one_half_mul_pi`:
   `cos ((k + 1/2)π) = 0` and `sin ((k + 1/2)π) = (−1)ᵏ` for complex `cos` and `sin`.
+* `Complex.norm_sin_pi_mul_add_intCast`: `‖sin (π (z + n))‖ = ‖sin (π z)‖`.
+* `Complex.sin_pi_mul_add_intCast_mul_sin_pi_mul_add_intCast`:
+  `sin (π (a + j)) sin (π (b + j)) = sin (π a) sin (π b)`.
 -/
 
 public section
@@ -87,5 +92,21 @@ theorem cos_intCast_add_one_half_mul_pi (k : ℤ) : cos (((k : ℂ) + 1 / 2) * �
 /-- `sin ((k + 1/2) π) = (−1)ᵏ` for an integer `k`. -/
 theorem sin_intCast_add_one_half_mul_pi (k : ℤ) : sin (((k : ℂ) + 1 / 2) * π) = (-1) ^ k := by
   rw [add_mul, one_div_mul_eq_div, sin_add_pi_div_two, cos_int_mul_pi]
+
+/-- `‖sin (π (z + n))‖ = ‖sin (π z)‖` for every integer `n`. -/
+theorem norm_sin_pi_mul_add_intCast (z : ℂ) (n : ℤ) :
+    ‖sin (π * (z + n))‖ = ‖sin (π * z)‖ := by
+  rw [mul_add, mul_comm (π : ℂ) n, sin_antiperiodic.add_int_mul_eq n]
+  rcases Int.isUnit_iff.1 (Int.negOnePow n).isUnit with h | h <;> simp [h]
+
+/-- `sin (π (a + j)) sin (π (b + j)) = sin (π a) sin (π b)` for every integer `j`. -/
+theorem sin_pi_mul_add_intCast_mul_sin_pi_mul_add_intCast (a b : ℂ) (j : ℤ) :
+    sin (π * (a + j)) * sin (π * (b + j)) = sin (π * a) * sin (π * b) := by
+  rw [mul_add, mul_add, mul_comm (π : ℂ) j, sin_antiperiodic.add_int_mul_eq j,
+    sin_antiperiodic.add_int_mul_eq j]
+  have h : ((j.negOnePow : ℤ) : ℂ) * ((j.negOnePow : ℤ) : ℂ) = 1 := by
+    rw [← Int.cast_mul, ← Units.val_mul, Int.units_mul_self]
+    simp
+  linear_combination (sin (π * a) * sin (π * b)) * h
 
 end Complex
