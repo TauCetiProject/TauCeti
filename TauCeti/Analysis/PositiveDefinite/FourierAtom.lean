@@ -47,8 +47,6 @@ It uses Mathlib's `2π` Fourier convention.
 * `TauCeti.integrable_fourierAtom`: Fourier atoms are integrable against a finite measure.
 * `TauCeti.fourierAtom_add_left` and `TauCeti.fourierAtom_add_right`: a Fourier atom is an
   additive character of each argument.
-* `TauCeti.fourierAtom_neg_left` and `TauCeti.fourierAtom_sub_left`: negating or subtracting
-  frequencies conjugates the atom or multiplies it by a conjugate atom.
 * `TauCeti.fourierAtom_nsmul_right`: natural multiples of the spatial argument give powers.
 * `TauCeti.inner_eq_of_fourierAtom_eq`: atoms with phases in `(-1/2, 1/2)` agree only when
   the phases agree.
@@ -105,16 +103,6 @@ theorem fourierAtom_add_left (q r v : V) :
 theorem fourierAtom_add_right (q v w : V) :
     fourierAtom q (v + w) = fourierAtom q v * fourierAtom q w := by
   simp only [fourierAtom, inner_add_left, neg_add, AddChar.map_add_eq_mul, Circle.coe_mul]
-
-/-- Negating the frequency conjugates a Fourier atom. -/
-theorem fourierAtom_neg_left (q v : V) :
-    fourierAtom (-q) v = conj (fourierAtom q v) := by
-  simp only [fourierAtom, inner_neg_right, neg_neg, Circle.starRingEnd_addChar]
-
-/-- A Fourier atom at a difference of frequencies is a product of an atom and a conjugate atom. -/
-theorem fourierAtom_sub_left (q r v : V) :
-    fourierAtom (q - r) v = fourierAtom q v * conj (fourierAtom r v) := by
-  rw [sub_eq_add_neg, fourierAtom_add_left, fourierAtom_neg_left]
 
 /-- Natural multiples in the spatial argument give powers of a Fourier atom. -/
 theorem fourierAtom_nsmul_right (q v : V) (k : ℕ) :

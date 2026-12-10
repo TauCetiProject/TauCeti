@@ -119,17 +119,12 @@ theorem eq_zero_of_sum_fourierAtom_eq_zero {ι : Type*} [Fintype ι] {x : ι →
       simpa only [real_inner_smul_left] using
         inner_eq_of_fourierAtom_eq (by simpa only [real_inner_smul_left] using harg i)
           (by simpa only [real_inner_smul_left] using harg j) hij))
-  have hb : (Matrix.vandermonde fun i ↦ fourierAtom (x' i) (δ • v))ᵀ *ᵥ
-      (fun i ↦ (c ∘ e) i * fourierAtom (x' i) w) = 0 := by
-    funext k
-    simp only [Matrix.mulVec, dotProduct, Pi.zero_apply]
-    refine Eq.trans (Finset.sum_congr rfl fun i _ ↦ ?_) (h' _ (hball (hsample k)))
-    rw [Matrix.transpose_apply, Matrix.vandermonde_apply, fourierAtom_add_right,
-      mul_smul, Nat.cast_smul_eq_nsmul ℝ, fourierAtom_nsmul_right]
-    ring
-  have hb0 := Matrix.mulVec_injective_of_det_ne_zero
-    (by rw [Matrix.det_transpose]; exact Matrix.det_vandermonde_ne_zero_iff.mpr hz)
-    (hb.trans (Matrix.mulVec_zero _).symm)
+  -- Sampling at `w + k δ v` gives the transposed Vandermonde system in the nodes `e(δ v)`.
+  have hb0 := Matrix.eq_zero_of_forall_pow_sum_mul_pow_eq_zero hz
+    (v := fun i ↦ (c ∘ e) i * fourierAtom (x' i) w) fun k ↦ by
+      refine Eq.trans (Finset.sum_congr rfl fun i _ ↦ ?_) (h' _ (hball (hsample k)))
+      rw [fourierAtom_add_right, mul_smul, Nat.cast_smul_eq_nsmul ℝ, fourierAtom_nsmul_right]
+      ring
   funext i
   exact (mul_eq_zero.mp (congrFun hb0 i)).resolve_right
     (norm_ne_zero_iff.mp (by rw [norm_fourierAtom]; exact one_ne_zero))
@@ -150,21 +145,22 @@ squared modulus of an exponential sum. -/
 private theorem sum_integral_fourierAtom_sub (μ : Measure E) [IsFiniteMeasure μ] (c : E →₀ ℂ) :
     (c.sum fun x cx ↦ c.sum fun y cy ↦ star cx * (∫ q, fourierAtom (x - y) q ∂μ) * cy) =
       ((∫ q, ‖∑ x ∈ c.support, star (c x) * fourierAtom x q‖ ^ 2 ∂μ : ℝ) : ℂ) := by
-  have hpt (q : E) : ((‖∑ x ∈ c.support, star (c x) * fourierAtom x q‖ ^ 2 : ℝ) : ℂ) =
-      ∑ x ∈ c.support, ∑ y ∈ c.support, star (c x) * fourierAtom (x - y) q * c y := by
-    rw [Complex.ofReal_pow, ← Complex.mul_conj', _root_.map_sum, Finset.sum_mul_sum]
-    refine Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ ?_
-    rw [fourierAtom_sub_left, map_mul, Complex.star_def, Complex.conj_conj]
-    ring
-  have hint (x y : E) : Integrable (fun q ↦ star (c x) * fourierAtom (x - y) q * c y) μ :=
-    ((integrable_fourierAtom μ (x - y)).const_mul _).mul_const _
-  rw [← integral_complex_ofReal]
-  simp only [hpt, Finsupp.sum]
-  rw [integral_finsetSum _ fun x _ ↦ integrable_finsetSum _ fun y _ ↦ hint x y]
-  refine Finset.sum_congr rfl fun x _ ↦ ?_
-  rw [integral_finsetSum _ fun y _ ↦ hint x y]
-  refine Finset.sum_congr rfl fun y _ ↦ ?_
-  rw [integral_mul_const, integral_const_mul]
+  -- This is the Hermitian form of `charFun μ` at the points `(-2π) • x`.
+  have h := charFun_sum_mul_conj_eq_integral (μ := μ) c.support (fun x ↦ star (c x))
+    fun x ↦ (-2 * Real.pi) • x
+  have hq (q x : E) : fourierAtom x q =
+      Complex.exp (inner ℝ q ((-2 * Real.pi) • x) * Complex.I) := by
+    rw [fourierAtom_apply, real_inner_smul_right]
+    push_cast
+    ring_nf
+  simp only [Finsupp.sum]
+  calc _ = ∑ x ∈ c.support, ∑ y ∈ c.support, star (c x) * starRingEnd ℂ (star (c y)) *
+        charFun μ ((-2 * Real.pi) • x - (-2 * Real.pi) • y) := by
+        refine Finset.sum_congr rfl fun x _ ↦ Finset.sum_congr rfl fun y _ ↦ ?_
+        rw [← smul_sub, ← integral_fourierAtom_eq_charFun_neg_two_pi_smul, starRingEnd_apply,
+          star_star]
+        ring
+    _ = _ := by simp only [h, hq]
 
 /-- **Strict Bochner**: if the support of a finite Borel measure `μ` has an interior point, then
 `v ↦ ∫ q, fourierAtom v q ∂μ` is strictly positive definite. Wendland, *Scattered Data
