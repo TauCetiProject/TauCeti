@@ -10,18 +10,22 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 
 /-!
-# Exponential bounds on the upper half-plane
+# Growth bounds on the upper half-plane
 
 An exponential growth bound with real rate `k` on the upper half-plane (typically at `i∞`), in
 the form `exp (2 π k Im z / w)` or `exp (k Im z)`, remains valid after increasing `k`. This
 monotonicity feeds the independence of a cusp Laurent expansion from the chosen growth bound, and
 the closure properties of exponential growth conditions such as that defining weak forms.
 
+At `i∞` the constant `1` is `O(Im z)` (`TauCeti.UpperHalfPlane.isBigO_one_im`), and so is `z`
+itself on a vertical strip `a ≤ Re z ≤ b` (`TauCeti.UpperHalfPlane.isBigO_coe_im_strip`). So a
+polynomial of degree `w` in `z` is `O((Im z)ʷ)` on such a strip.
+
 -/
 
 public section
 
-open UpperHalfPlane
+open Asymptotics Filter Set UpperHalfPlane
 
 namespace TauCeti.UpperHalfPlane
 
@@ -44,5 +48,26 @@ theorem isBigO_exp_of_le {E : Type*} [Norm E] {l : Filter ℍ} {w : ℝ} (hw : 0
     ring
   simp only [hrate] at hf ⊢
   exact isBigO_exp_mul_im_of_le (div_le_div_of_nonneg_right (by gcongr) hw) hf
+
+/-- At `i∞`, `1 = O(Im z)`. -/
+theorem isBigO_one_im : (fun _ : ℍ ↦ (1 : ℝ)) =O[atImInfty] fun z ↦ z.im := by
+  have h1 : ∀ᶠ z : ℍ in atImInfty, 1 ≤ z.im := (atImInfty_mem _).mpr ⟨1, fun _ h ↦ h⟩
+  exact IsBigO.of_bound 1 (h1.mono fun z hz ↦ by simpa [abs_of_pos z.im_pos] using hz)
+
+/-- On a vertical strip `a ≤ Re z ≤ b`, `z = O(Im z)` at `i∞`. -/
+theorem isBigO_coe_im_strip (a b : ℝ) :
+    (fun z : ℍ ↦ (z : ℂ)) =O[atImInfty ⊓ 𝓟 {z : ℍ | z.re ∈ Icc a b}] fun z ↦ z.im := by
+  have h1 : ∀ᶠ z : ℍ in atImInfty, 1 ≤ z.im := (atImInfty_mem _).mpr ⟨1, fun _ h ↦ h⟩
+  have hl : ∀ᶠ z : ℍ in atImInfty ⊓ 𝓟 {z : ℍ | z.re ∈ Icc a b}, 1 ≤ z.im ∧ z.re ∈ Icc a b :=
+    (h1.filter_mono inf_le_left).and (mem_inf_of_right (mem_principal_self _))
+  refine IsBigO.of_bound (max |a| |b| + 1) (hl.mono fun z hz ↦ ?_)
+  obtain ⟨him, hre⟩ := hz
+  have hre' : |z.re| ≤ max |a| |b| := abs_le_max_abs_abs hre.1 hre.2
+  rw [Real.norm_of_nonneg z.im_pos.le]
+  calc ‖(z : ℂ)‖ ≤ |z.re| + |z.im| := Complex.norm_le_abs_re_add_abs_im _
+    _ ≤ max |a| |b| + z.im := by rw [abs_of_pos z.im_pos]; linarith
+    _ ≤ (max |a| |b| + 1) * z.im := by
+      have hM : 0 ≤ max |a| |b| := le_max_of_le_left (abs_nonneg a)
+      nlinarith [mul_le_mul_of_nonneg_left him hM]
 
 end TauCeti.UpperHalfPlane

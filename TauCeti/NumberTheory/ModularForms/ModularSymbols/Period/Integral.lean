@@ -13,6 +13,8 @@ import Mathlib.MeasureTheory.Integral.Asymptotics
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.RingTheory.MvPolynomial.Tower
 import TauCeti.Algebra.MvPolynomial.Conjugation
+import TauCeti.Analysis.Complex.UpperHalfPlane.Growth
+import TauCeti.NumberTheory.ModularForms.EichlerIntegral.Integral
 import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
 
 /-!
@@ -69,6 +71,10 @@ binary form with conjugated coefficients. Only the statements through `TauCeti.b
 * `TauCeti.ModularSymbols.integrableOn_resToImagAxis_periodIntegrand_slash`: **absolute
   convergence** of the period integral of a cusp form of weight `w + 2` against a binary form of
   degree `w` along the geodesic between any two distinct cusps.
+* `TauCeti.ModularSymbols.integrableOn_periodIntegrand_ray`,
+  `TauCeti.ModularSymbols.integrableOn_resToImagAxis_periodIntegrand`: in every weight, the period
+  integrand of a cusp form is integrable along every vertical ray, and along the imaginary axis
+  near `i∞`.
 * `TauCeti.ModularSymbols.tendsto_periodIntegrand_slash`: the slashed integrand tends to `0` at
   `i∞` uniformly on vertical strips; `TauCeti.ModularSymbols.tendsto_periodIntegrand`: so does the
   integrand itself, in every weight.
@@ -334,28 +340,49 @@ theorem integrableOn_resToImagAxis_periodIntegrand_slash [Γ.IsArithmetic] [Cusp
   rwa [SlashAction.slash_mul, ModularForm.rat_slash_mapGL,
     ← Matrix.SpecialLinearGroup.coe_GL_eq_mapGL, ← ModularForm.SL_slash] at this
 
-/-- On a vertical strip, `1 = O(Im τ)` at `i∞`. -/
-private theorem isBigO_one_im_strip (a b : ℝ) :
-    (fun _ : ℍ ↦ (1 : ℝ)) =O[atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Icc a b}] fun τ ↦ τ.im := by
-  have h1 : ∀ᶠ τ : ℍ in atImInfty, 1 ≤ τ.im := (atImInfty_mem _).mpr ⟨1, fun _ h ↦ h⟩
-  exact IsBigO.of_bound 1 ((h1.filter_mono inf_le_left).mono fun τ hτ ↦ by
-    simpa [abs_of_pos τ.im_pos] using hτ)
+/-- The period integrand of a binary form, expanded around `τ`: `f(z) P(z, 1)` is a combination
+of the functions `f(z) (z - τ)ˡ`, `l ≤ w`. -/
+private theorem periodIntegrand_eq_sum (f : ℍ → ℂ) (P : homogeneousSubmodule (Fin 2) R w)
+    (τ : ℂ) :
+    periodIntegrand f P = ∑ j : Fin (w + 1), ∑ l ∈ Finset.range (j + 1),
+      (algebraMap R ℂ ((binaryFormMonomialBasis R w).repr P j) * τ ^ ((j : ℕ) - l) *
+        ((j : ℕ).choose l : ℂ)) • fun z : ℍ ↦ f z * ((z : ℂ) - τ) ^ l := by
+  have hP (z : ℍ) : aeval ![(z : ℂ), 1] (P : MvPolynomial (Fin 2) R) = ∑ j : Fin (w + 1),
+      algebraMap R ℂ ((binaryFormMonomialBasis R w).repr P j) * (z : ℂ) ^ (j : ℕ) := by
+    conv_lhs => rw [← (binaryFormMonomialBasis R w).sum_repr P]
+    rw [Submodule.coe_sum, map_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [Submodule.coe_smul, map_smul, coe_binaryFormMonomialBasis, Algebra.smul_def]
+    simp
+  funext z
+  simp only [periodIntegrand_apply, hP, Finset.mul_sum, Finset.sum_apply, Pi.smul_apply,
+    smul_eq_mul]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  have hz : (z : ℂ) ^ (j : ℕ) = ∑ l ∈ Finset.range (j + 1),
+      ((z : ℂ) - τ) ^ l * τ ^ ((j : ℕ) - l) * ((j : ℕ).choose l : ℂ) := by
+    rw [← add_pow, sub_add_cancel]
+  rw [hz, Finset.mul_sum, Finset.mul_sum]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  ring
 
-/-- On a vertical strip, `τ = O(Im τ)` at `i∞`. -/
-private theorem isBigO_coe_im_strip (a b : ℝ) :
-    (fun τ : ℍ ↦ (τ : ℂ)) =O[atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Icc a b}] fun τ ↦ τ.im := by
-  have h1 : ∀ᶠ τ : ℍ in atImInfty, 1 ≤ τ.im := (atImInfty_mem _).mpr ⟨1, fun _ h ↦ h⟩
-  have hl : ∀ᶠ τ : ℍ in atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Icc a b}, 1 ≤ τ.im ∧ τ.re ∈ Icc a b :=
-    (h1.filter_mono inf_le_left).and (mem_inf_of_right (mem_principal_self _))
-  refine IsBigO.of_bound (max |a| |b| + 1) (hl.mono fun τ hτ ↦ ?_)
-  obtain ⟨him, hre⟩ := hτ
-  have hre' : |τ.re| ≤ max |a| |b| := abs_le_max_abs_abs hre.1 hre.2
-  rw [Real.norm_of_nonneg τ.im_pos.le]
-  calc ‖(τ : ℂ)‖ ≤ |τ.re| + |τ.im| := Complex.norm_le_abs_re_add_abs_im _
-    _ ≤ max |a| |b| + τ.im := by rw [abs_of_pos τ.im_pos]; linarith
-    _ ≤ (max |a| |b| + 1) * τ.im := by
-      have hM : 0 ≤ max |a| |b| := le_max_of_le_left (abs_nonneg a)
-      nlinarith [mul_le_mul_of_nonneg_left him hM]
+/-- **Integrability along vertical rays.** In every weight, the period integrand `f(z) P(z, 1)`
+of a cusp form on an arithmetic subgroup is integrable along the vertical ray from any `τ ∈ ℍ`. -/
+theorem integrableOn_periodIntegrand_ray [Γ.IsArithmetic] [CuspFormClass F Γ k] (f : F)
+    (P : homogeneousSubmodule (Fin 2) R w) (τ : ℍ) :
+    IntegrableOn (fun t : ℝ ↦ periodIntegrand f P (ofComplex (τ + t * I))) (Ioi 0) := by
+  rw [periodIntegrand_eq_sum f P τ]
+  simp only [Finset.sum_apply]
+  refine integrable_finsetSum _ fun j _ ↦ integrable_finsetSum _ fun l _ ↦ ?_
+  exact CuspFormClass.integrableOn_ray_smul_eichlerIntegrand f Γ.strictWidthInfty_pos
+    Γ.strictWidthInfty_mem_strictPeriods l τ _
+
+/-- In every weight, the period integrand of a cusp form is integrable along the imaginary axis
+near `i∞`. -/
+theorem integrableOn_resToImagAxis_periodIntegrand [Γ.IsArithmetic] [CuspFormClass F Γ k] (f : F)
+    (P : homogeneousSubmodule (Fin 2) R w) :
+    IntegrableOn (resToImagAxis (periodIntegrand f P)) (Ici 1) :=
+  integrableOn_resToImagAxis_Ici_of_integrableOn_ray
+    (integrableOn_periodIntegrand_ray f P UpperHalfPlane.I)
 
 /-- **Decay on vertical strips**: for a cusp form `f` of weight `w + 2` on an arithmetic
 subgroup, a binary form `P` of degree `w`, and a rational matrix `g` of positive determinant, the
@@ -369,8 +396,9 @@ theorem tendsto_periodIntegrand_slash [Γ.IsArithmetic] [CuspFormClass F Γ k] (
   set g' := Matrix.GeneralLinearGroup.map (algebraMap ℚ ℝ) g with hg'
   set l := atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Icc a b}
   -- on the strip, `|τ| = O(Im τ)`, so `P(aτ + b, cτ + d) = O((Im τ) ^ w)`
-  have hone := isBigO_one_im_strip a b
-  have hcoe := isBigO_coe_im_strip a b
+  have hone : (fun _ : ℍ ↦ (1 : ℝ)) =O[l] fun τ ↦ τ.im :=
+    UpperHalfPlane.isBigO_one_im.mono inf_le_left
+  have hcoe := UpperHalfPlane.isBigO_coe_im_strip a b
   have haffine (c d : ℂ) : (fun τ : ℍ ↦ c * τ + d) =O[l] fun τ ↦ τ.im :=
     (hcoe.const_mul_left c).add ((isBigO_const_const d one_ne_zero l).trans hone)
   have hpoly : (fun τ : ℍ ↦ aeval ![num g' τ, denom g' τ] (P : MvPolynomial (Fin 2) R)) =O[l]
@@ -399,13 +427,14 @@ theorem tendsto_periodIntegrand [Γ.IsArithmetic] [CuspFormClass F Γ k] (f : F)
     (P : homogeneousSubmodule (Fin 2) R w) (a b : ℝ) :
     Tendsto (periodIntegrand f P) (atImInfty ⊓ 𝓟 {τ | τ.re ∈ Icc a b}) (𝓝 0) := by
   set l := atImInfty ⊓ 𝓟 {τ : ℍ | τ.re ∈ Icc a b}
-  have hone := isBigO_one_im_strip a b
+  have hone : (fun _ : ℍ ↦ (1 : ℝ)) =O[l] fun τ ↦ τ.im :=
+    UpperHalfPlane.isBigO_one_im.mono inf_le_left
   have hpoly : (fun τ : ℍ ↦ aeval ![(τ : ℂ), 1] (P : MvPolynomial (Fin 2) R)) =O[l]
       fun τ ↦ τ.im ^ w := by
     refine TauCeti.isBigO_aeval_of_totalDegree_le
       ((mem_homogeneousSubmodule w _).mp P.property).totalDegree_le (fun i ↦ ?_) hone
     fin_cases i
-    · exact isBigO_coe_im_strip a b
+    · exact UpperHalfPlane.isBigO_coe_im_strip a b
     · exact (isBigO_const_const (1 : ℂ) one_ne_zero l).trans hone
   obtain ⟨c, hc, hdecay⟩ := exists_isBigO_rat_slash_exp f 1
   rw [SlashAction.slash_one] at hdecay
