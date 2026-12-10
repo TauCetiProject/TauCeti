@@ -66,7 +66,8 @@ period basis with the area from `NumberField.mixedEmbedding.covolume_smul_map_fr
 * `TauCeti.NumberField.chowlaSelberg_classMean_covolume`: the same formula for lattices `Λ_C`
   homothetic to ideals of the classes `C`, with the logarithmic period written as
   `log (A_C / π) + log |Δ(Λ_C)| / 6` through the area `A_C` and the discriminant
-  `Δ(Λ_C) = g₂³ - 27 g₃²`.
+  `Δ(Λ_C) = g₂³ - 27 g₃²`; `chowlaSelberg_classMean_covolume_fundamentalDiscriminantChar` is
+  its case for the character of the field.
 
 ## References
 
@@ -403,8 +404,6 @@ theorem chowlaSelberg_classMean_fundamentalDiscriminantChar (hK : finrank ℚ K 
   exact chowlaSelberg_classMean hK σ (discr K).natAbs (by omega) _
     (fun _ hs ↦ dedekindZeta_eq_riemannZeta_mul_LFunction hK hs) τ hτ
 
-
-
 /-! ### Lattices homothetic to ideals of the classes -/
 
 /-- If each `Λ_C` is homothetic to the image under `σ` of a fractional ideal of the class `C`, then
@@ -434,8 +433,8 @@ private theorem exists_lattice_eq_smul_periodPair_and_image_eq (σ : K →+* ℂ
 homothetic to the image under `σ` of a fractional ideal of the class `C`, with area `A_C`. For
 real `s > 1`, `∑_C ∑_{0 ≠ l ∈ Λ_C} (|l|² √D / (2 A_C)) ^ (-s) = w ζ(s) L(s, χ)`, `w` the number of
 roots of unity of `K`; here the inner sum is `(2 / √D) ^ s E(Λ_C, s)`. -/
-theorem sum_rpow_mul_epsteinZeta_eq_mul_LFunction (hK : finrank ℚ K = 2) (σ : K →+* ℂ) (D : ℕ)
-    [NeZero D] (hD : discr K = -(D : ℤ)) (χ : DirichletCharacter ℂ D)
+theorem sum_rpow_mul_epsteinZeta_eq_mul_LFunction (σ : K →+* ℂ) (D : ℕ) [NeZero D]
+    (hD : discr K = -(D : ℤ)) (χ : DirichletCharacter ℂ D)
     (hχ : ∀ s : ℂ, 1 < s.re → dedekindZeta K s = riemannZeta s * χ.LFunction s)
     (Λ : ClassGroup (𝓞 K) → PeriodPair)
     (hΛ : ∀ C, ∃ I : (FractionalIdeal (𝓞 K)⁰ K)ˣ, ClassGroup.mk K I = C ∧
@@ -443,10 +442,9 @@ theorem sum_rpow_mul_epsteinZeta_eq_mul_LFunction (hK : finrank ℚ K = 2) (σ :
         (u * ·) '' ((Λ C).lattice : Set ℂ)) {s : ℝ} (hs : 1 < s) :
     ((∑ C, (2 / √D) ^ s * (Λ C).epsteinZeta s : ℝ) : ℂ) =
       Units.torsionOrder K * (riemannZeta s * χ.LFunction s) := by
-  have : IsTotallyComplex K :=
-    IsTotallyComplex.of_discr_lt_zero (by have := NeZero.ne D; omega) hK
   obtain ⟨c, τ, hcτ, hτ⟩ := exists_lattice_eq_smul_periodPair_and_image_eq σ hΛ
   choose I hIC u hu hI using hτ
+  obtain ⟨hK, _⟩ := finrank_eq_two_and_isTotallyComplex_of_image_eq σ (hu 1) (hI 1)
   have hD' : √|(discr K : ℝ)| = √D := by
     rw [hD, Int.cast_neg, abs_neg, Int.cast_natCast, Nat.abs_cast]
   simp only [PeriodPair.epsteinZeta_eq_of_lattice_eq (hcτ _), PeriodPair.epsteinZeta_smul,
@@ -458,7 +456,7 @@ theorem sum_rpow_mul_epsteinZeta_eq_mul_LFunction (hK : finrank ℚ K = 2) (σ :
 period pair whose lattice is homothetic to the image under `σ` of a fractional ideal of the class
 `C`. With `A_C` the area of `Λ_C` and `Δ(Λ_C) = g₂³ - 27 g₃²` its discriminant,
 `(1 / h_K) ∑_C (log (A_C / π) + log |Δ(Λ_C)| / 6) = γ + log (2π / √D) - L'(1, χ) / L(1, χ)`. -/
-theorem chowlaSelberg_classMean_covolume (hK : finrank ℚ K = 2) (σ : K →+* ℂ) (D : ℕ) [NeZero D]
+theorem chowlaSelberg_classMean_covolume (σ : K →+* ℂ) (D : ℕ) [NeZero D]
     (hD : discr K = -(D : ℤ)) (χ : DirichletCharacter ℂ D)
     (hχ : ∀ s : ℂ, 1 < s.re → dedekindZeta K s = riemannZeta s * χ.LFunction s)
     (Λ : ClassGroup (𝓞 K) → PeriodPair)
@@ -470,7 +468,29 @@ theorem chowlaSelberg_classMean_covolume (hK : finrank ℚ K = 2) (σ : K →+* 
       ((Real.eulerMascheroniConstant + Real.log (2 * π / √D) : ℝ) : ℂ) -
         deriv χ.LFunction 1 / χ.LFunction 1 := by
   obtain ⟨c, τ, hcτ, hτ⟩ := exists_lattice_eq_smul_periodPair_and_image_eq σ hΛ
+  obtain ⟨I, -, u, hu, hI⟩ := hτ 1
   simp only [← UpperHalfPlane.logPeriod_eq_of_lattice_eq (hcτ _)]
-  exact chowlaSelberg_classMean hK σ D hD χ hχ τ hτ
+  exact chowlaSelberg_classMean (finrank_eq_two_and_isTotallyComplex_of_image_eq σ hu hI).1 σ D
+    hD χ hχ τ hτ
+
+/-- **The Chowla–Selberg formula through areas and discriminants, for the character of the
+field.** This is `chowlaSelberg_classMean_covolume` for the quadratic character `χ_K` of the
+discriminant `d_K` of `K`, at level `|d_K|`, with no hypothesis on `ζ_K`. -/
+theorem chowlaSelberg_classMean_covolume_fundamentalDiscriminantChar (hK : finrank ℚ K = 2)
+    (σ : K →+* ℂ) (Λ : ClassGroup (𝓞 K) → PeriodPair)
+    (hΛ : ∀ C, ∃ I : (FractionalIdeal (𝓞 K)⁰ K)ˣ, ClassGroup.mk K I = C ∧
+      ∃ u : ℂ, u ≠ 0 ∧ σ '' ((I : FractionalIdeal (𝓞 K)⁰ K) : Set K) =
+        (u * ·) '' ((Λ C).lattice : Set ℂ)) :
+    (((∑ C, (Real.log (ZLattice.covolume (Λ C).lattice / π) +
+        Real.log ‖(Λ C).weierstrassCurve.Δ‖ / 6)) / classNumber K : ℝ) : ℂ) =
+      ((Real.eulerMascheroniConstant + Real.log (2 * π / √(discr K).natAbs) : ℝ) : ℂ) -
+        deriv (DirichletCharacter.LFunction ((Multiquadratic.fundamentalDiscriminantChar
+          (discr K) (Multiquadratic.isFundamentalDiscr_discr hK)).ringHomComp
+            (Int.castRingHom ℂ))) 1 /
+        DirichletCharacter.LFunction ((Multiquadratic.fundamentalDiscriminantChar (discr K)
+          (Multiquadratic.isFundamentalDiscr_discr hK)).ringHomComp (Int.castRingHom ℂ)) 1 := by
+  obtain ⟨c, τ, hcτ, hτ⟩ := exists_lattice_eq_smul_periodPair_and_image_eq σ hΛ
+  simp only [← UpperHalfPlane.logPeriod_eq_of_lattice_eq (hcτ _)]
+  exact chowlaSelberg_classMean_fundamentalDiscriminantChar hK σ τ hτ
 
 end TauCeti.NumberField
