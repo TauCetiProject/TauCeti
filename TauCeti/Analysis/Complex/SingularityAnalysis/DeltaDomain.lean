@@ -42,6 +42,8 @@ also described without the discontinuous argument, by the continuous strict ineq
   under multiplication by `ζ`; `TauCeti.isOpen_deltaDomainAt`,
   `TauCeti.starConvex_deltaDomainAt`, `TauCeti.ball_subset_deltaDomainAt` and
   `TauCeti.mem_closure_deltaDomainAt` transport the geometry.
+* `TauCeti.exists_pos_closedBall_subset_deltaDomain`: near `1`, a narrower Δ-domain `Δ(φ', R)`,
+  `φ < φ'`, keeps the closed discs of radius `κ ‖1 - z‖` about its points inside `Δ(φ, R)`.
 
 ## References
 
@@ -301,5 +303,58 @@ theorem mem_closure_deltaDomainAt (hφ : φ < π) (hR : 1 ≤ R) :
     exact mem_univ _
   simpa using map_mem_closure (continuous_const_mul ζ) (one_mem_closure_deltaDomain hφ hR)
     fun w hw ↦ (mul_mem_deltaDomainAt_iff hζ).mpr hw
+
+/-! ### Discs inside a Δ-domain -/
+
+/-- **Discs in a Δ-domain.** For `φ < φ'` and `1 < R` there are `0 < κ ≤ 1 / 2` and `δ > 0` such
+that the closed disc of radius `κ ‖1 - z‖` about every point `z` of `Δ(φ', R)` with
+`‖1 - z‖ < δ` lies in `Δ(φ, R)`. -/
+theorem exists_pos_closedBall_subset_deltaDomain (hφ : φ < φ') (hR : 1 < R) :
+    ∃ κ > 0, κ ≤ 1 / 2 ∧ ∃ δ > 0, ∀ z ∈ deltaDomain φ' R, ‖1 - z‖ < δ →
+      closedBall z (κ * ‖1 - z‖) ⊆ deltaDomain φ R := by
+  -- First the angle condition: the discs stay in `Δ(φ, R)` as long as they stay in `ball 0 R`.
+  obtain ⟨κ, hκ, hκ2, hang⟩ : ∃ κ > 0, κ ≤ 1 / 2 ∧ ∀ z ∈ deltaDomain φ' R,
+      ∀ w ∈ closedBall z (κ * ‖1 - z‖), ‖w‖ < R → w ∈ deltaDomain φ R := by
+    rcases le_or_gt φ' 0 with h0 | h0
+    · refine ⟨1 / 2, by norm_num, le_rfl, fun z hz w hw hwR => ?_⟩
+      rw [deltaDomain_of_neg (hφ.trans_le h0)]
+      refine ⟨mem_ball_zero_iff.2 hwR, fun hw1 => ?_⟩
+      rw [mem_singleton_iff] at hw1
+      rw [hw1, mem_closedBall, dist_comm, dist_eq_norm] at hw
+      have : 0 < ‖1 - z‖ := norm_pos_iff.2 (sub_ne_zero.2 hz.2.1.symm)
+      linarith [norm_sub_rev z 1]
+    rcases le_or_gt π φ' with hπ | hπ
+    · exact ⟨1 / 2, by norm_num, le_rfl, fun z hz => by simp [deltaDomain_eq_empty hπ] at hz⟩
+    set ψ := max φ 0
+    have hψ : Real.cos φ' < Real.cos ψ :=
+      Real.cos_lt_cos_of_nonneg_of_le_pi (le_max_right _ _) hπ.le (max_lt hφ h0)
+    refine ⟨min (1 / 2) ((Real.cos ψ - Real.cos φ') / 2), lt_min (by norm_num) (by linarith),
+      min_le_left _ _, fun z hz w hw hwR => ?_⟩
+    have hκ' := min_le_right (1 / 2 : ℝ) ((Real.cos ψ - Real.cos φ') / 2)
+    rw [mem_closedBall, dist_eq_norm] at hw
+    rw [mem_deltaDomain_iff_re_lt h0.le hπ.le] at hz
+    have hzw : ‖1 - z‖ = ‖z - 1‖ := norm_sub_rev _ _
+    -- The cone `(u).re < ‖u‖ cos ψ` contains the disc of radius `κ ‖z - 1‖` about `z - 1`.
+    have hre : (w - 1).re ≤ (z - 1).re + ‖w - z‖ := by
+      have := re_le_norm (w - z)
+      simp only [sub_re] at this ⊢
+      linarith
+    have hcos : -‖w - z‖ ≤ (‖w - 1‖ - ‖z - 1‖) * Real.cos ψ := by
+      have h1 : |‖w - 1‖ - ‖z - 1‖| ≤ ‖w - z‖ := by
+        simpa using abs_norm_sub_norm_le (w - 1) (z - 1)
+      have h2 := abs_mul (‖w - 1‖ - ‖z - 1‖) (Real.cos ψ)
+      have h3 := mul_le_of_le_one_right (abs_nonneg (‖w - 1‖ - ‖z - 1‖)) (Real.abs_cos_le_one ψ)
+      linarith [neg_abs_le ((‖w - 1‖ - ‖z - 1‖) * Real.cos ψ)]
+    have hκz := mul_le_mul_of_nonneg_right hκ' (norm_nonneg (z - 1))
+    refine deltaDomain_subset_deltaDomain (le_max_left φ 0) le_rfl ?_
+    rw [mem_deltaDomain_iff_re_lt (le_max_right _ _) ((max_le hφ.le h0.le).trans hπ.le)]
+    refine ⟨hwR, ?_⟩
+    nlinarith [hz.2, norm_nonneg (z - 1)]
+  refine ⟨κ, hκ, hκ2, (R - 1) / 2, by linarith, fun z hz hzδ w hw => hang z hz w hw ?_⟩
+  rw [mem_closedBall, dist_eq_norm] at hw
+  have h1 := norm_le_norm_add_norm_sub' w z
+  have h2 := norm_le_norm_add_norm_sub' z 1
+  rw [norm_sub_rev, norm_one] at h2
+  linarith [mul_le_mul_of_nonneg_right hκ2 (norm_nonneg (1 - z))]
 
 end TauCeti
