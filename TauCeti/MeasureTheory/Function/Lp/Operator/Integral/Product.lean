@@ -12,11 +12,12 @@ public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.L2
 /-!
 # Tensor products of square-integrable kernels
 
-For kernels `K ∈ L²(μ ⊗ ν)` and `L ∈ L²(ξ ⊗ η)`, the product kernel
-`((x, z), (y, w)) ↦ K (x, y) * L (z, w)` lies in `L²((μ ⊗ ξ) ⊗ (ν ⊗ η))`. Its integral operator is
-the completed tensor product of the two integral operators. In particular its operator norm, not
-just its Hilbert–Schmidt norm, is the product of the operator norms of the factors. The product
-kernel itself, `MeasureTheory.Lp.prodKernel`, is defined with the other `Lᵖ` products.
+For σ-finite measures `μ`, `ν`, `ξ`, `η` and kernels `K ∈ L²(μ ⊗ ν)` and `L ∈ L²(ξ ⊗ η)`, the
+product kernel `((x, z), (y, w)) ↦ K (x, y) * L (z, w)` lies in `L²((μ ⊗ ξ) ⊗ (ν ⊗ η))`. Its
+integral operator is the completed tensor product of the two integral operators. In particular its
+operator norm, not just its Hilbert–Schmidt norm, is the product of the operator norms of the
+factors. The product kernel itself, `MeasureTheory.Lp.prodKernel`, is defined with the other `Lᵖ`
+products.
 
 ## Main results
 

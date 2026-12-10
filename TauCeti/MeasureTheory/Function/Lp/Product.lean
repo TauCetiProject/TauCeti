@@ -38,12 +38,13 @@ and no `NormedAlgebra` structure is needed), `MeasureTheory.Lp.prodMulL` bundles
 bounded bilinear map of norm at most one.
 
 Over a commutative star ring the conjugate of a product is the product of the conjugates
-(`MeasureTheory.Lp.star_prodMul`). The product kernel `MeasureTheory.Lp.prodKernel K L`, the
-function `((x, z), (y, w)) ↦ K (x, y) * L (z, w)` on `(μ ⊗ ξ) ⊗ (ν ⊗ η)`, is `prodMul K L`
-regrouped by `Equiv.prodProdProdComm`; over a commutative ring a product of two product vectors is
-the product kernel of the regrouped products (`MeasureTheory.Lp.prodMul_prodMul_eq_prodKernel`).
-Its norm is at most `‖K‖ * ‖L‖` (`MeasureTheory.Lp.norm_prodKernel_le`), and conjugation acts
-factorwise (`MeasureTheory.Lp.star_prodKernel`).
+(`MeasureTheory.Lp.star_prodMul`). For s-finite measures `μ`, `ν`, `ξ`, `η`, the product kernel
+`MeasureTheory.Lp.prodKernel K L`, the function `((x, z), (y, w)) ↦ K (x, y) * L (z, w)` on `(μ ⊗ ξ)
+⊗ (ν ⊗ η)`, is `prodMul K L` regrouped by `Equiv.prodProdProdComm`; over a commutative ring a
+product of two product vectors is the product kernel of the regrouped products
+(`MeasureTheory.Lp.prodMul_prodMul_eq_prodKernel`). Its norm is at most `‖K‖ * ‖L‖`
+(`MeasureTheory.Lp.norm_prodKernel_le`), and conjugation acts factorwise
+(`MeasureTheory.Lp.star_prodKernel`).
 
 For s-finite measures and Hölder exponents `p` and `q` with `1 / p + 1 / q = 1`,
 `MeasureTheory.Lp.integrable_mul_comp_swap` shows that `(x, y) ↦ K₁ (x, y) * K₂ (y, x)` is

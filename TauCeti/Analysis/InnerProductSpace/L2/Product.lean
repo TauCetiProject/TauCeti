@@ -64,6 +64,12 @@ complex `L²` spaces.
   rectangles are total in `L²` of a finite measure on a product space.
 * `HilbertBasis.prod_apply` — the `(i, j)` basis vector is the tensor `b₁ i ⊗ b₂ j`;
   `HilbertBasis.coeFn_prod` gives its a.e. representative.
+
+## References
+
+* `MeasureTheory.Lp.inner_prodKernel` (the inner-product factorization in the proof of
+  `norm_prodKernelL2`) and `MeasureTheory.Lp.norm_prodKernel` (`norm_prodKernelL2`) are adapted
+  from TauCetiProject/TauCeti#50819 by sqrt-of-2.
 -/
 
 public section
