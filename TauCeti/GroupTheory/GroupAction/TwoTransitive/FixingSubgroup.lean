@@ -39,7 +39,7 @@ the same orbits (`Subgroup.orbit_fixingSubgroup_eq_orbit_subgroupOf`).
   as a subgroup of `G_s`.
 * `Subgroup.ncard_orbit_fixingSubgroup_eq`: in a `(k + 1)`-transitive group, the orbits of `T_s`
   outside `s` have equal cardinalities.
-* `Subgroup.commutative_of_regular_of_normal_in_fixingSubgroup`: in a faithful
+* `Subgroup.exists_prime_pow_eq_one_of_regular_of_le_normalizer`: in a faithful
   `(k + 2)`-transitive group of finite degree, a subgroup of `G_s` that is normalized by `G_s` and
   regular outside `s` is elementary abelian.
 * `Subgroup.isPretransitive_ofFixingSubgroup_of_normal`: in a `(k + 2)`-transitive group, if
@@ -83,7 +83,9 @@ theorem ncard_orbit_fixingSubgroup_eq (T : Subgroup G) [T.Normal] {s : Set Ω} {
     is_one_pretransitive_iff.mp (ofFixingSubgroup.isMultiplyPretransitive G s (by rw [hk]))
   -- An element `g` of `G_s` with `g • a = b` normalizes `T_s` and carries its orbits.
   obtain ⟨g, hg⟩ :=
-    exists_smul_eq (fixingSubgroup G s) (⟨a, ha⟩ : ofFixingSubgroup G s) ⟨b, hb⟩
+    exists_smul_eq (fixingSubgroup G s)
+      (⟨a, (mem_ofFixingSubgroup_iff G).mpr ha⟩ : ofFixingSubgroup G s)
+      ⟨b, (mem_ofFixingSubgroup_iff G).mpr hb⟩
   have hgab : g • a = b := by
     simpa only [SubMulAction.val_smul] using Subtype.ext_iff.mp hg
   rw [orbit_fixingSubgroup_eq_orbit_subgroupOf, orbit_fixingSubgroup_eq_orbit_subgroupOf, ← hgab,
@@ -94,7 +96,7 @@ finite type `Ω`, and let `s` be a set of `k` points. Let `Q` be a subgroup of
 `fixingSubgroup G s` that is normalized by `fixingSubgroup G s` and regular on the points outside
 `s`. Then `Q` is elementary abelian: it is commutative and there is a prime `p` with `x ^ p = 1`
 for all `x : Q`. -/
-theorem commutative_of_regular_of_normal_in_fixingSubgroup [Finite Ω] [FaithfulSMul G Ω]
+theorem exists_prime_pow_eq_one_of_regular_of_le_normalizer [Finite Ω] [FaithfulSMul G Ω]
     {s : Set Ω} {k : ℕ} (hk : s.ncard = k) [IsMultiplyPretransitive G Ω (k + 2)]
     (Q : Subgroup G) (hQ : Q ≤ fixingSubgroup G s)
     (hnorm : fixingSubgroup G s ≤ normalizer (Q : Set G))
@@ -102,7 +104,8 @@ theorem commutative_of_regular_of_normal_in_fixingSubgroup [Finite Ω] [Faithful
     (∀ x y : Q, x * y = y * x) ∧ ∃ p : ℕ, p.Prime ∧ ∀ x : Q, x ^ p = 1 := by
   rcases isEmpty_or_nonempty (ofFixingSubgroup G s) with hX | hX
   · -- No point lies outside `s`, so `Q` fixes every point and is trivial.
-    have hs : s = Set.univ := Set.eq_univ_of_forall fun y ↦ by_contra fun hy ↦ hX.false ⟨y, hy⟩
+    have hs : s = Set.univ := Set.eq_univ_of_forall fun y ↦ by_contra fun hy ↦
+      hX.false ⟨y, (mem_ofFixingSubgroup_iff G).mpr hy⟩
     have hQ1 (x : Q) : x = 1 := by
       have hx := hQ x.property
       rw [hs, TauCeti.fixingSubgroup_univ, mem_bot] at hx
@@ -116,13 +119,15 @@ theorem commutative_of_regular_of_normal_in_fixingSubgroup [Finite Ω] [Faithful
     (normal_subgroupOf_iff_le_normalizer hQ).mpr hnorm
   have : IsPretransitive (Q.subgroupOf (fixingSubgroup G s)) (ofFixingSubgroup G s) := by
     refine ⟨fun x y ↦ ?_⟩
-    obtain ⟨q, hq, -⟩ := hreg x y x.property y.property
+    obtain ⟨q, hq, -⟩ := hreg x y (notMem_of_mem_ofFixingSubgroup x)
+      (notMem_of_mem_ofFixingSubgroup y)
     exact ⟨e.symm q, Subtype.ext (by
       simpa only [e, SubMulAction.val_smul, Subgroup.smul_def,
         subgroupOfEquivOfLe_symm_apply_coe_coe] using hq)⟩
   have : IsCancelSMul (Q.subgroupOf (fixingSubgroup G s)) (ofFixingSubgroup G s) := by
     refine isCancelSMul_iff_eq_one_of_smul_eq.mpr fun n x hn ↦ e.map_eq_one_iff.mp ?_
-    refine (hreg x x x.property x.property).unique ?_ (one_smul Q (x : Ω))
+    have hx := notMem_of_mem_ofFixingSubgroup x
+    refine (hreg x x hx hx).unique ?_ (one_smul Q (x : Ω))
     simpa only [e, SubMulAction.val_smul, Subgroup.smul_def, subgroupOfEquivOfLe_apply_coe]
       using Subtype.ext_iff.mp hn
   obtain ⟨hc, p, hp, hpN, -⟩ :=
@@ -156,13 +161,14 @@ theorem isPretransitive_ofFixingSubgroup_of_normal (T : Subgroup G) [T.Normal] {
       exact mem_orbit a t
     rw [← hn]
     simpa only [Subgroup.smul_def, SubMulAction.val_smul] using Subtype.ext_iff.mp
-      (mem_fixedPoints.mp (Set.eq_univ_iff_forall.mp hfix ⟨a, has⟩) n)
+      (mem_fixedPoints.mp (Set.eq_univ_iff_forall.mp hfix
+        ⟨a, (mem_ofFixingSubgroup_iff G).mpr has⟩) n)
   -- Transitivity of `T` inside `G_s` gives transitivity of `T_s`, as the orbits agree.
   refine ⟨fun x y ↦ ?_⟩
   have hx : (x : Ω) ∈ ofFixingSubgroup G s :=
-    (mem_ofFixingSubgroup_iff G).mpr ((mem_ofFixingSubgroup_iff T).mp x.property)
+    (mem_ofFixingSubgroup_iff G).mpr (notMem_of_mem_ofFixingSubgroup x)
   have hy : (y : Ω) ∈ ofFixingSubgroup G s :=
-    (mem_ofFixingSubgroup_iff G).mpr ((mem_ofFixingSubgroup_iff T).mp y.property)
+    (mem_ofFixingSubgroup_iff G).mpr (notMem_of_mem_ofFixingSubgroup y)
   obtain ⟨n, hn⟩ := exists_smul_eq (T.subgroupOf (fixingSubgroup G s))
     (⟨x, hx⟩ : ofFixingSubgroup G s) ⟨y, hy⟩
   obtain ⟨t, ht⟩ : (y : Ω) ∈ orbit (fixingSubgroup T s) (x : Ω) := by
