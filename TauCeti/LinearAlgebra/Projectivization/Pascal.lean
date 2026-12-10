@@ -33,13 +33,13 @@ determinant of the `6 × 6` matrix with row `i` equal to `x², y², z², xy, xz,
 
 ## Main definitions
 
-* `Projectivization.conicMatrix`: the `6 × 6` matrix of the six quadratic monomials at six
+* `TauCeti.conicMatrix`: the `6 × 6` matrix of the six quadratic monomials at six
   vectors of `R³`.
 
 ## Main statements
 
-* `Projectivization.det_cross_cross_eq_det_conicMatrix`: the determinant identity.
-* `Projectivization.exists_quadraticForm_ne_zero_iff_det_conicMatrix_eq_zero`: six vectors lie on
+* `TauCeti.det_cross_cross_eq_det_conicMatrix`: the determinant identity.
+* `TauCeti.exists_quadraticForm_ne_zero_iff_det_conicMatrix_eq_zero`: six vectors lie on
   the zero set of a nonzero quadratic form exactly when their conic matrix is singular.
 * `Projectivization.isCollinear_mk_iff_det_eq_zero`: three points of the plane are collinear
   exactly when the determinant of their representatives vanishes.
@@ -58,7 +58,7 @@ public section
 open Matrix
 open scoped LinearAlgebra.Projectivization
 
-namespace Projectivization
+namespace TauCeti
 
 section CommRing
 
@@ -113,7 +113,7 @@ theorem conicMatrix_mulVec_apply (u : Fin 6 → Fin 3 → R) (c : Fin 6 → R) (
 
 /-- The six quadratic monomials `x², y², z², xy, xz, yz` on `R³` are linearly independent as
 functions: a combination that vanishes at every vector has zero coefficients. -/
-private theorem eq_zero_of_forall_conic_eq_zero (c : Fin 6 → R)
+theorem eq_zero_of_forall_conic_eq_zero (c : Fin 6 → R)
     (e : ∀ v : Fin 3 → R, c 0 * (v 0 * v 0) + c 1 * (v 1 * v 1) + c 2 * (v 2 * v 2) +
       c 3 * (v 0 * v 1) + c 4 * (v 0 * v 2) + c 5 * (v 1 * v 2) = 0) : c = 0 := by
   have e0 := e ![1, 0, 0]
@@ -177,6 +177,12 @@ theorem exists_quadraticForm_ne_zero_iff_det_conicMatrix_eq_zero (u : Fin 6 → 
       linear_combination h
 
 end CommRing
+
+end TauCeti
+
+namespace Projectivization
+
+open TauCeti
 
 section Field
 
