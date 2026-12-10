@@ -110,7 +110,8 @@ theorem universalCoverHomeomorph_deck_zsmulLoop (n : ℤ) (u : UniversalCover (0
   have hψ (r : ℝ) : ψ.val r = e (η.val (e.symm r)) :=
     IsCoveringMap.deckMulEquivOfRangeEq_apply_coe ..
   -- The lift of the loop from the base lift, carried to `ℝ`, is `t ↦ n • t p`.
-  have hlift : e ∘ (UniversalCover.isCoveringMap (0 : AddCircle p)).liftPath (zsmulLoop p 0 n)
+  have hlift : e ∘ (UniversalCover.isCoveringMap (0 : AddCircle p)).liftPath
+      (zsmulLoop p 0 n).toContinuousMap
       (basepointLift (0 : AddCircle p))
       ((zsmulLoop p 0 n).source.trans (basepointLift (0 : AddCircle p)).property.symm) =
       fun t : I ↦ n • ((t : ℝ) * p) := by
@@ -119,7 +120,7 @@ theorem universalCoverHomeomorph_deck_zsmulLoop (n : ℤ) (u : UniversalCover (0
     · funext t
       refine (?_ : _ = zsmulLoop p 0 n t).trans ((zsmulLoop_apply p 0 n t).trans (by simp))
       simpa [e] using congrFun ((UniversalCover.isCoveringMap (0 : AddCircle p)).liftPath_lifts
-        (zsmulLoop p 0 n) (basepointLift (0 : AddCircle p)).val
+        (zsmulLoop p 0 n).toContinuousMap (basepointLift (0 : AddCircle p)).val
         ((zsmulLoop p 0 n).source.trans (basepointLift (0 : AddCircle p)).property.symm)) t
     · rw [Function.comp_apply, IsCoveringMap.liftPath_zero, Set.Icc.coe_zero, zero_mul, smul_zero]
       exact universalCoverHomeomorph_basepointLift p

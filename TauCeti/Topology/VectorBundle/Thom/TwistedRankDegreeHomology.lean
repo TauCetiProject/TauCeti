@@ -10,7 +10,7 @@ public import TauCeti.Topology.VectorBundle.Orientation.ThomClass
 public import TauCeti.Topology.VectorBundle.Thom.Sign.LocalSystem
 import TauCeti.Algebra.Category.ModuleCat.SpanSingleton
 import TauCeti.AlgebraicTopology.Singular.Twisted.Coefficients
-import TauCeti.AlgebraicTopology.Singular.Twisted.ConstantNaturality
+import TauCeti.AlgebraicTopology.Singular.Twisted.Constant.Naturality
 import TauCeti.Topology.Category.TopCat.Limits.Basic
 import TauCeti.Topology.VectorBundle.MayerVietoris.DirectedUnion
 import TauCeti.Topology.VectorBundle.MayerVietoris.TwistedDirectedUnion

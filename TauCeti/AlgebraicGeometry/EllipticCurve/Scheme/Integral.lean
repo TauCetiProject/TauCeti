@@ -89,4 +89,10 @@ instance geometricallyIntegral_projModelOver : GeometricallyIntegral W.projModel
   ⟨geometrically_iff_of_commRing.mpr fun K _ _ _ _ _ h ↦
     .of_isIso ((W.isPullback_projModelBaseChange (algebraMap R K)).isoIsPullback _ _ h).hom⟩
 
+/-- The inherited structure morphism `projModel W ⟶ Spec R` is geometrically integral. -/
+instance geometricallyIntegral_over_projModel :
+    GeometricallyIntegral (W.projModel ↘ Spec (.of R)) := by
+  rw [W.over_projModel]
+  infer_instance
+
 end WeierstrassCurve

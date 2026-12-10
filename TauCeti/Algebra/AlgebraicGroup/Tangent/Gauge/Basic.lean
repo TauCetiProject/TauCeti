@@ -103,23 +103,12 @@ private lemma toConv_dlog_comp_mul' (g : WithConv (H →ₐ[R] B)) :
 the tangent vector `dlog g = (D ∘ g) ⋆ g⁻¹` at the identity, obtained by translating the
 derivative `D ∘ g` of `g` back to the identity by the convolution inverse of `g`. -/
 noncomputable def pointRightLogDeriv (g : WithConv (H →ₐ[R] B)) :
-    Derivation R H (Bialgebra.CounitAlgebra R H B) where
-  toLinearMap := (Bialgebra.CounitAlgebra.algEquivSelf R H B).symm.toLinearMap ∘ₗ
-    (toConv ((D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) *
-      toConv (g⁻¹).ofConv.toLinearMap).ofConv
-  map_one_eq_zero' := by
+    Derivation R H (Bialgebra.CounitAlgebra R H B) :=
+  ofConvLeibnizOfApplyOneEqZero
+    (toConv ((D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) * toConv (g⁻¹).ofConv.toLinearMap)
     -- Both factors evaluate at `1` factorwise since `comul 1 = 1 ⊗ 1`, and `D 1 = 0`.
-    rw [LinearMap.comp_apply, AlgEquiv.toLinearMap_apply, EmbeddingLike.map_eq_zero_iff]
-    simp [LinearMap.convMul_apply, Algebra.TensorProduct.one_def]
-  leibniz' a b := by
-    have h := congrArg (fun F => F.ofConv (a ⊗ₜ[R] b)) (toConv_dlog_comp_mul' D g)
-    simp only [LinearMap.coe_comp, Function.comp_apply, LinearMap.mul'_apply,
-      ofConv_add, LinearMap.add_apply, WithConv.mulTensor_apply_tmul,
-      LinearMap.convOne_apply] at h
-    apply (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective
-    simp only [LinearMap.coe_comp, Function.comp_apply, AlgEquiv.toLinearMap_apply, map_add,
-      Bialgebra.CounitAlgebra.algEquivSelf_smul, AlgEquiv.apply_symm_apply, h]
-    ring
+    (by simp [LinearMap.convMul_apply, Algebra.TensorProduct.one_def])
+    (toConv_dlog_comp_mul' D g)
 
 /-- The right logarithmic derivative is the convolution `(D ∘ g) ⋆ g⁻¹`, transported into the
 counit algebra. -/
@@ -127,7 +116,7 @@ theorem pointRightLogDeriv_apply (g : WithConv (H →ₐ[R] B)) (a : H) :
     D.pointRightLogDeriv g a = (Bialgebra.CounitAlgebra.algEquivSelf R H B).symm
       ((toConv ((D : B →ₗ[R] B) ∘ₗ g.ofConv.toLinearMap) *
         toConv (g⁻¹).ofConv.toLinearMap).ofConv a) :=
-  (rfl)
+  ofConvLeibnizOfApplyOneEqZero_apply _ _ _ a
 
 /-- The right logarithmic derivative, valuewise in the coefficient algebra. -/
 theorem algEquivSelf_pointRightLogDeriv_apply (g : WithConv (H →ₐ[R] B)) (a : H) :

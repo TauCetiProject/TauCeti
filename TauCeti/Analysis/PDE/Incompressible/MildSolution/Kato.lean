@@ -9,7 +9,6 @@ public import TauCeti.Analysis.PDE.Incompressible.MildSolution.Basic
 public import TauCeti.Analysis.PDE.HeatKernel.OffDiagonal
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.ODE.WeaklySingular.Quadratic
-import TauCeti.Analysis.ODE.WeaklySingular.Unweighted
 import TauCeti.Data.ENNReal.Holder
 
 /-!
@@ -79,36 +78,17 @@ omit [Fact (1 ≤ p)] [Fact (1 ≤ r)] [ENNReal.HolderTriple r r p] [FiniteDimen
 private theorem ne_top_of_finrank_eq (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) : p ≠ ∞ :=
   hd ▸ ENNReal.natCast_ne_top _
 
-omit [Fact (1 ≤ p)] [Fact (1 ≤ r)] in
-private theorem inv_sub_inv_toReal_of_holderTriple_self (hrinv : r⁻¹ ≠ ∞) :
-    1 / p.toReal - 1 / r.toReal = 1 / r.toReal := by
-  have ht := congrArg ENNReal.toReal (ENNReal.HolderTriple.inv_add_inv_eq_inv r r p)
-  rw [ENNReal.toReal_add hrinv hrinv, ENNReal.toReal_inv, ENNReal.toReal_inv] at ht
-  simpa only [one_div] using sub_eq_iff_eq_add.mpr ht.symm
-
 omit [Fact (1 ≤ r)] [MeasurableSpace E] [BorelSpace E] [FiniteDimensional ℝ E] in
 /-- For `p = d` and `r = 2d` the exponent `(d/2)(1/p - 1/r)` is `1/4`. -/
-private theorem finrank_div_two_mul_sub (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) :
+theorem finrank_div_two_mul_sub (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) :
     (Module.finrank ℝ E : ℝ) / 2 * (1 / p.toReal - 1 / r.toReal) = 1 / 4 := by
   have hp : p.toReal = Module.finrank ℝ E := by rw [← hd, ENNReal.toReal_natCast]
   have hp₀ : p.toReal ≠ 0 :=
     (ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne' (ne_top_of_finrank_eq hd)).ne'
-  have hpinv : p⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
-  have hrinv : r⁻¹ ≠ ∞ := ne_top_of_le_ne_top hpinv
-    (ENNReal.HolderTriple.inv_add_inv_eq_inv r r p ▸ le_self_add)
-  have he := inv_sub_inv_toReal_of_holderTriple_self (p := p) hrinv
+  have he := ENNReal.HolderTriple.inv_toReal_sub_inv_toReal_self (r := r) (p := p)
   rw [← hp, he, show 1 / r.toReal = (1 / p.toReal) / 2 by linarith]
   field_simp
   norm_num
-
-omit [Fact (1 ≤ p)] [Fact (1 ≤ r)] [ENNReal.HolderTriple r r p] in
-/-- The Oseen convolution with viscosity is strongly continuous at positive times. -/
-private theorem continuousOn_oseenConvolutionL_mul_apply {q : ℝ≥0∞} [Fact (1 ≤ p)]
-    [Fact (1 ≤ q)] (hpq : p ≤ q) (hq : q ≠ ∞) (hν : 0 < ν)
-    (F : Lp (E →L[ℝ] E) p (volume : Measure E)) :
-    ContinuousOn (fun t ↦ oseenConvolutionL hpq (ν * t) F) (Ioi 0) :=
-  ((continuousOn_oseenConvolutionL hpq hq).comp (by fun_prop) fun _ ht ↦
-    mul_pos hν ht).clm_apply continuousOn_const
 
 variable (E p r) in
 /-- The hypotheses of the abstract theory of weakly singular Duhamel integrals, with one constant:
@@ -278,7 +258,7 @@ theorem continuousOn_rpow_smul_heatConvolutionL_mul_apply (hd : (Module.finrank 
 /-! ### The abstract integral equation -/
 
 /-- Hölder's inequality for `-(u ⊗ v)`, the form of the nonlinearity in the abstract equation. -/
-private theorem norm_neg_tensorLpL_le (u v : Lp E r (volume : Measure E)) :
+theorem norm_neg_tensorLpL_le (u v : Lp E r (volume : Measure E)) :
     ‖(-tensorLpL p) u v‖ ≤ 1 * ‖u‖ * ‖v‖ := by
   rw [neg_apply, neg_apply, norm_neg, one_mul]
   exact norm_tensorLpL_le u v
@@ -293,112 +273,6 @@ private theorem isNavierStokesMildSolution_iff_eq_add_integral (hp : p ≠ ∞) 
           ((-tensorLpL p) (u s) (u s)) := by
   simp only [isNavierStokesMildSolution_iff_eq_sub_oseenDuhamel hp (ENNReal.HolderTriple.le r r p)
     hν, neg_apply, map_neg, intervalIntegral.integral_neg, ← oseenDuhamel_def, ← sub_eq_add_neg]
-
-/-! ### A quantitative lifespan for subcritical initial data -/
-
-private theorem subcritical_fixedPoint_smallness {C b ν a T M : ℝ} (hC : 0 ≤ C) (hb : 0 ≤ b)
-    (hν : 0 < ν) (htime : T ^ (1 - a) * M ≤ (8 * (C * b + 1))⁻¹ * ν ^ a) :
-    4 * (C * ν ^ (-a) * b * T ^ (1 - a) * 1) * M < 1 := by
-  have hpos := Real.rpow_pos_of_pos hν a
-  rw [Real.rpow_neg hν.le]
-  calc
-    _ = (4 * (C * b) * (T ^ (1 - a) * M)) / ν ^ a := by ring
-    _ ≤ 4 * (C * b) * (8 * (C * b + 1))⁻¹ := (div_le_iff₀ hpos).2 (by
-      calc
-        _ ≤ 4 * (C * b) * ((8 * (C * b + 1))⁻¹ * ν ^ a) := by gcongr
-        _ = _ := by ring)
-    _ < 1 := by
-      rw [← div_eq_mul_inv, div_lt_one (by positivity)]
-      nlinarith [mul_nonneg hC hb]
-
-variable (E p r) in
-/-- **Subcritical local existence in** `Lʳ`, for finite `r > d` and `r ≥ 2` (so that the tensor
-product lies in `L^{r/2}`). With `a = (1 + d/r)/2`, the condition `T^(1-a) ‖u₀‖ᵣ ≤ c ν^a`
-guarantees a mild solution, continuous up to time zero, of norm at most twice the initial norm.
-The constant is uniform in the viscosity, final time, and initial velocity. -/
-theorem exists_isNavierStokesMildSolution_of_subcritical_time_norm_le
-    (hd : (Module.finrank ℝ E : ℝ) < r.toReal) (hr : r ≠ ∞) :
-    let a := (1 + (Module.finrank ℝ E : ℝ) / r.toReal) / 2
-    ∃ c : ℝ, 0 < c ∧ ∀ {ν T : ℝ}, 0 < ν → 0 ≤ T →
-      ∀ u₀ : Lp E r (volume : Measure E), T ^ (1 - a) * ‖u₀‖ ≤ c * ν ^ a →
-        ∃ u : ℝ → Lp E r (volume : Measure E),
-          IsNavierStokesMildSolution p hr ν T u₀ u ∧ ContinuousOn u (Icc 0 T) ∧
-          u 0 = u₀ ∧ ∀ t ∈ Icc 0 T, ‖u t‖ ≤ 2 * ‖u₀‖ := by
-  intro a
-  have hr₀ := lt_of_le_of_lt (Nat.cast_nonneg _) hd
-  have ha₀ : 0 < a := by dsimp [a]; positivity
-  have ha : a < 1 := by dsimp [a]; linarith [(div_lt_one hr₀).mpr hd]
-  obtain ⟨C, hC, hS⟩ := exists_norm_oseenConvolutionL_le E
-  let b := beta a (1 - a)
-  have hb : 0 < b := beta_pos ha₀ (sub_pos.mpr ha)
-  let c := (8 * (C * b + 1))⁻¹
-  have hc : 0 < c := by dsimp [c]; positivity
-  refine ⟨c, hc, ?_⟩
-  intro ν T hν hT u₀ htime
-  let U := fun t : ℝ ↦ (heatSemigroup hr).realOperator (ν * t) u₀
-  have hU : Continuous U := ((heatSemigroup hr).continuous_realOperator_apply u₀).comp (by fun_prop)
-  have hUM (t : ℝ) : ‖U t‖ ≤ ‖u₀‖ := by
-    exact (((heatSemigroup hr).realOperator _).le_opNorm _).trans
-      ((mul_le_mul_of_nonneg_right ((heatSemigroup hr).contracting_real _) (norm_nonneg _)).trans_eq
-        (one_mul _))
-  let B : Lp E r (volume : Measure E) →L[ℝ] Lp E r (volume : Measure E) →L[ℝ]
-      Lp (E →L[ℝ] E) p (volume : Measure E) := -tensorLpL p
-  have hSC (t : ℝ) (ht : 0 < t) :
-      ‖oseenConvolutionL (E := E) (ENNReal.HolderTriple.le r r p) (ν * t)‖ ≤
-        C * ν ^ (-a) * t ^ (-a) := by
-    refine (hS (mul_pos hν ht) _).trans_eq ?_
-    rw [inv_sub_inv_toReal_of_holderTriple_self (p := p) (r := r)
-      (ENNReal.inv_ne_top.mpr (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne')]
-    have hpow : -(1 / 2 : ℝ) - (Module.finrank ℝ E : ℝ) / 2 * (1 / r.toReal) = -a := by
-      dsimp [a]; ring
-    rw [hpow, Real.mul_rpow hν.le ht.le, mul_assoc]
-  obtain ⟨u, hu, hbound, heq⟩ := exists_continuousOn_eq_add_integral_clm_apply_bilin B ha₀ ha hT
-    (continuousOn_oseenConvolutionL_mul_apply _ hr hν) hSC zero_le_one norm_neg_tensorLpL_le
-    hU.continuousOn (fun t _ ↦ hUM t) (subcritical_fixedPoint_smallness hC hb.le hν htime)
-  refine ⟨u, ?_, hu, ?_, hbound⟩
-  · rw [isNavierStokesMildSolution_iff]
-    intro t ht
-    have h := heq t (Ioc_subset_Icc_self ht)
-    simp only [B, neg_apply, map_neg, intervalIntegral.integral_neg, ← oseenDuhamel_def,
-      ← sub_eq_add_neg] at h
-    exact (Lp.ext_iff.mp h).trans (Lp.coeFn_sub _ _)
-  · simpa [U] using heq 0 (left_mem_Icc.mpr hT)
-
-
-variable (E p r) in
-/-- **Power-law lifespan in** `L^{2d}`. If `T ‖u₀‖⁴ ≤ c ν³`, the Navier–Stokes integral
-equation has a solution on `[0,T]` which attains its initial datum continuously in `L^{2d}`.
-For nonzero initial velocity this gives a lifespan of at least `c ν³ / ‖u₀‖⁴`. -/
-theorem exists_isNavierStokesMildSolution_of_time_mul_norm_pow_le
-    (hd : (Module.finrank ℝ E : ℝ≥0∞) = p) (hr : r ≠ ∞) :
-    ∃ c : ℝ, 0 < c ∧ ∀ {ν T : ℝ}, 0 < ν → 0 ≤ T →
-      ∀ u₀ : Lp E r (volume : Measure E), T * ‖u₀‖ ^ 4 ≤ c * ν ^ 3 →
-        ∃ u : ℝ → Lp E r (volume : Measure E),
-          IsNavierStokesMildSolution p hr ν T u₀ u ∧ ContinuousOn u (Icc 0 T) ∧
-          u 0 = u₀ ∧ ∀ t ∈ Icc 0 T, ‖u t‖ ≤ 2 * ‖u₀‖ := by
-  have hr₀ := ENNReal.toReal_pos (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne' hr
-  have he := finrank_div_two_mul_sub (r := r) hd
-  rw [inv_sub_inv_toReal_of_holderTriple_self (p := p) (r := r)
-      (ENNReal.inv_ne_top.mpr (zero_lt_one.trans_le (Fact.out : 1 ≤ r)).ne')] at he
-  have he' : (Module.finrank ℝ E : ℝ) / r.toReal = 1 / 2 := by
-    linarith [show (Module.finrank ℝ E : ℝ) / 2 * (1 / r.toReal) =
-      ((Module.finrank ℝ E : ℝ) / r.toReal) / 2 by ring]
-  have hd' : (Module.finrank ℝ E : ℝ) < r.toReal := (div_lt_one hr₀).1 (by rw [he']; norm_num)
-  obtain ⟨c, hc, h⟩ := exists_isNavierStokesMildSolution_of_subcritical_time_norm_le E p r hd' hr
-  simp only [he', show (1 + 1 / 2 : ℝ) / 2 = 3 / 4 by norm_num,
-    show (1 - 3 / 4 : ℝ) = 1 / 4 by norm_num] at h
-  refine ⟨c ^ 4, by positivity, ?_⟩
-  intro ν T hν hT u₀ htime
-  apply h hν hT u₀
-  have hroot : (T ^ (1 / 4 : ℝ)) ^ 4 = T := by
-    convert Real.rpow_inv_natCast_pow hT (by decide : (4 : ℕ) ≠ 0) using 1
-    norm_num
-  have hvis : (ν ^ (3 / 4 : ℝ)) ^ 4 = ν ^ 3 := by
-    rw [← Real.rpow_mul_natCast hν.le]
-    norm_num
-  apply le_of_pow_le_pow_left₀ (by decide : (4 : ℕ) ≠ 0) (by positivity)
-  rwa [mul_pow, mul_pow, hroot, hvis]
-
 
 /-! ### Existence and uniqueness -/
 

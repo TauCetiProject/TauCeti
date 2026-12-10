@@ -85,6 +85,13 @@ theorem faceAffineChartRingMap_single (hτσ : τ.IsFaceOf σ) (m : dualSemigrou
       single (AddSubmonoid.inclusion (dualSemigroup_anti hi hτσ.le) m) r := by
   simp [faceAffineChartRingMap]
 
+/-- As a ring homomorphism, restriction along a face is the map of monoid algebras induced by the
+inclusion of dual semigroups. -/
+theorem faceAffineChartRingMap_toRingHom (hτσ : τ.IsFaceOf σ) :
+    (faceAffineChartRingMap R hi hτσ).toRingHom =
+      mapDomainRingHom R (AddSubmonoid.inclusion (dualSemigroup_anti hi hτσ.le)) := by
+  apply AddMonoidAlgebra.ringHom_ext <;> simp
+
 /-- Restriction to a cone viewed as its own face is the identity. -/
 @[simp]
 theorem faceAffineChartRingMap_id :
@@ -129,12 +136,7 @@ theorem isLocalization_away_faceAffineChartRingMap_inf_ker (hσ : σ.FG) (m : du
     IsLocalization.Away (single m (1 : R))
       (affineChartRing R hi
         (σ ⊓ PointedCone.ofSubmodule (LinearMap.ker (hi.realCharacter m)))) := by
-  set F := σ ⊓ PointedCone.ofSubmodule (LinearMap.ker (hi.realCharacter m))
-  have hF : F.IsFaceOf σ := PointedCone.isFaceOf_inf_ker ((mem_dualSemigroup hi m).1 m.property)
-  have hring : (faceAffineChartRingMap R hi hF).toRingHom =
-      mapDomainRingHom R (AddSubmonoid.inclusion (dualSemigroup_anti hi hF.le)) := by
-    apply AddMonoidAlgebra.ringHom_ext <;> simp
-  rw [hring]
+  rw [faceAffineChartRingMap_toRingHom]
   refine AddMonoidAlgebra.isLocalization_away_mapDomainRingHom R _
     (AddSubmonoid.inclusion_injective _) m ?_ fun y ↦ ?_
   · -- The image of `m` is an additive unit because `-m` lies in the dual semigroup of the face.
@@ -216,7 +218,10 @@ theorem faceAffineChartMap_comp_specAlgebraMap (hτσ : τ.IsFaceOf σ) :
   exact congrArg (fun φ ↦ Spec.map (CommRingCat.ofHom φ))
     (faceAffineChartRingMap R hi hτσ).comp_algebraMap
 
-private theorem range_faceAffineChartMap_of_eq (hσ : σ.FG) (hτσ : τ.IsFaceOf σ)
+/-- If the face `τ` of a finitely generated cone `σ` is cut out by a character `m` in the dual
+semigroup of `σ`, the image of the affine chart of `τ` in that of `σ` is the basic open set where
+the monomial of `m` does not vanish. -/
+theorem range_faceAffineChartMap (hσ : σ.FG) (hτσ : τ.IsFaceOf σ)
     (m : dualSemigroup hi σ)
     (hm : σ ⊓ PointedCone.ofSubmodule (LinearMap.ker (hi.realCharacter m)) = τ) :
     Set.range (faceAffineChartMap R hi hτσ) =
@@ -227,16 +232,6 @@ private theorem range_faceAffineChartMap_of_eq (hσ : σ.FG) (hτσ : τ.IsFaceO
   have := isLocalization_away_faceAffineChartRingMap_inf_ker R hi hσ m
   rw [faceAffineChartMap_def]
   exact PrimeSpectrum.localization_away_comap_range _ _
-
-/-- For a character `m` in the dual semigroup of a finitely generated cone `σ`, the image of the
-affine chart of the face `σ ⊓ ker m` in the affine chart of `σ` is the basic open set where the
-monomial of `m` does not vanish. -/
-theorem range_faceAffineChartMap (hσ : σ.FG) (m : dualSemigroup hi σ) :
-    Set.range (faceAffineChartMap R hi
-      (PointedCone.isFaceOf_inf_ker ((mem_dualSemigroup hi m).1 m.property))) =
-      (PrimeSpectrum.basicOpen (single m (1 : R)) :
-        Set (PrimeSpectrum (affineChartRing R hi σ))) :=
-  range_faceAffineChartMap_of_eq R hi hσ _ m rfl
 
 namespace IsLatticeRational
 
@@ -260,9 +255,9 @@ theorem range_faceAffineChartMap_inf (hσ : IsLatticeRational i σ) (hτσ : τ.
   have single_add_one : single (⟨m₁, hm₁⟩ + ⟨m₂, hm₂⟩ : dualSemigroup hi σ) (1 : R) =
       single ⟨m₁, hm₁⟩ 1 * single ⟨m₂, hm₂⟩ 1 := by
     rw [single_mul_single, mul_one]
-  rw [range_faceAffineChartMap_of_eq R hi hσ.fg hτσ ⟨m₁, hm₁⟩ h₁,
-    range_faceAffineChartMap_of_eq R hi hσ.fg hυσ ⟨m₂, hm₂⟩ h₂,
-    range_faceAffineChartMap_of_eq R hi hσ.fg _ (⟨m₁, hm₁⟩ + ⟨m₂, hm₂⟩)
+  rw [range_faceAffineChartMap R hi hσ.fg hτσ ⟨m₁, hm₁⟩ h₁,
+    range_faceAffineChartMap R hi hσ.fg hυσ ⟨m₂, hm₂⟩ h₂,
+    range_faceAffineChartMap R hi hσ.fg _ (⟨m₁, hm₁⟩ + ⟨m₂, hm₂⟩)
       (by rw [AddSubmonoid.coe_add, map_add, PointedCone.inf_ker_add
         ((mem_dualSemigroup hi m₁).1 hm₁) ((mem_dualSemigroup hi m₂).1 hm₂), h₁, h₂]),
     single_add_one, PrimeSpectrum.basicOpen_mul]

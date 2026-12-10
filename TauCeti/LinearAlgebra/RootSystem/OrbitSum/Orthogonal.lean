@@ -164,40 +164,11 @@ orbit `P.orbitIndices σ r`, the folded coroot of `P.orbitSum σ r` is `(P.coroo
 theorem coroot_orbitSum_of_pairwise {r : ι}
     (hr : (P.orbitIndices σ r : Set ι).Pairwise P.IsOrthogonal) :
     F.pairing.coroot ⟨P.orbitSum σ r, P.orbitSum_mem_foldedIndices σ r⟩ =
-      (P.coroot' r).comp (LinearMap.fixedSubmodule σ.weightMap).subtype := by
-  have : Module.IsReflexive R (LinearMap.fixedSubmodule σ.weightMap) :=
-    .of_isPerfPair F.pairing.toLinearMap
-  set u : P.foldedIndices σ := ⟨P.orbitSum σ r, P.orbitSum_mem_foldedIndices σ r⟩
-  let g : Module.Dual R (LinearMap.fixedSubmodule σ.weightMap) :=
-    (P.coroot' r).comp (LinearMap.fixedSubmodule σ.weightMap).subtype
-  have hf₁ : F.pairing.coroot u (F.pairing.root u) = 2 :=
-    (F.toLinearMap_apply _ _).symm.trans (F.pairing.coroot_root_two u)
-  have hf₂ : MapsTo (Module.preReflection (F.pairing.root u) (F.pairing.coroot u))
-      (range F.pairing.root) (range F.pairing.root) := by
-    have heq_fn : ⇑(Module.preReflection (F.pairing.root u) (F.pairing.coroot u)) =
-        ⇑(F.pairing.reflection u) := funext fun x ↦ by
-      rw [Module.preReflection_apply, reflection_apply, F.coroot'_apply]
-    exact heq_fn ▸ F.pairing.mapsTo_reflection_root u
-  have hg₁ : g (F.pairing.root u) = 2 := by
-    rw [LinearMap.comp_apply, Submodule.coe_subtype, F.coe_root]
-    exact P.coroot'_orbitSum_self_of_pairwise σ hr
-  have hg₂ : MapsTo (Module.preReflection (F.pairing.root u) g)
-      (range F.pairing.root) (range F.pairing.root) := by
-    rintro _ ⟨v, rfl⟩
-    obtain ⟨t, ht⟩ := mem_foldedIndices.mp v.property
-    let w_r := P.orthogonalProd (P.orbitIndices σ r) hr
-    have hcomm (z : ι) : (w_r : P.Aut).indexEquiv (σ.indexEquiv z) =
-        σ.indexEquiv ((w_r : P.Aut).indexEquiv z) :=
-      congrArg (fun q : P.Aut ↦ q.indexEquiv z) (P.orthogonalProd_orbitIndices_comm_aut σ hr)
-    refine ⟨⟨P.orbitSum σ (P.weylGroupToPerm w_r t), P.orbitSum_mem_foldedIndices σ _⟩,
-      Subtype.ext ?_⟩
-    rw [F.coe_root, Module.preReflection_apply, Submodule.coe_sub, Submodule.coe_smul, F.coe_root,
-      F.coe_root, LinearMap.comp_apply, Submodule.coe_subtype, F.coe_root, ← ht,
-      ← P.orthogonalProd_orbitIndices_smul_of_mem_fixedSubmodule σ hr
-        (P.orbitSum_mem_fixedSubmodule σ t)]
-    exact (weightMap_orbitSum (w_r : P.Aut) hcomm t).symm
-  exact Module.Dual.eq_of_preReflection_mapsTo (finite_range F.pairing.root)
-    IsRootSystem.span_root_eq_top hf₁ hf₂ hg₁ hg₂
+      (P.coroot' r).comp (LinearMap.fixedSubmodule σ.weightMap).subtype :=
+  F.coroot_eq_of_commute _ (P.orthogonalProd_orbitIndices_comm_aut σ hr)
+    (by rw [LinearMap.comp_apply, Submodule.coe_subtype, F.coe_root]
+        exact P.coroot'_orbitSum_self_of_pairwise σ hr)
+    fun x ↦ P.orthogonalProd_orbitIndices_smul_of_mem_fixedSubmodule σ hr x.property
 
 /-- In any orbit-sum realization over a characteristic-zero domain, for any pairwise-orthogonal
 orbit `P.orbitIndices σ r`, evaluating the folded coroot of `P.orbitSum σ r` on `x` gives

@@ -56,11 +56,18 @@ private theorem exists_unweighted_duhamel_bilin (ha₀ : 0 < a) (ha : a < 1) (hT
       (continuousOn_weighted_bilinear_intervalPath B ha hT w z) ha (by linarith) t.property
   let I (w z : C(Icc 0 T, X)) : C(Icc 0 T, X) :=
     ⟨_, continuousOn_iff_continuous_domRestrict.mp (hcont w z)⟩
+  have hI (w z : C(Icc 0 T, X)) (t : Icc 0 T) :
+      I w z t = ∫ s in 0..(t : ℝ), S (t - s) (F w z s) := rfl
   let eval (t : Icc 0 T) : C(Icc 0 T, X) →ₗ[ℝ] X :=
     { toFun := fun w ↦ w t
       map_add' := fun _ _ ↦ rfl
       map_smul' := fun _ _ ↦ rfl }
-  let input (s : ℝ) := eval (projIcc 0 T hT s)
+  have heval_apply (t : Icc 0 T) (w : C(Icc 0 T, X)) : eval t w = w t := rfl
+  let input (s : ℝ) : C(Icc 0 T, X) →ₗ[ℝ] X :=
+    { toFun := fun w ↦ IccExtend hT w s
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun _ _ ↦ rfl }
+  have hinput (s : ℝ) (w : C(Icc 0 T, X)) : input s w = IccExtend hT w s := rfl
   have hC := nonneg_of_norm_le_rpow hSC
   have hβ := (beta_pos ha₀ (sub_pos.mpr ha)).le
   have hD (w z : C(Icc 0 T, X)) : ‖I w z‖ ≤
@@ -75,12 +82,12 @@ private theorem exists_unweighted_duhamel_bilin (ha₀ : 0 < a) (ha : a < 1) (hT
         (norm_nonneg _) (Real.rpow_nonneg hT _)
     have h := norm_rpow_smul_integral_clm_apply_le_beta ha (by linarith : 1 - a < 1)
       hSC t.property.1 hbound
-    change ‖∫ s in 0..(t : ℝ), S (t - s) (F w z s)‖ ≤ _
+    rw [hI]
     simpa only [hzero, Real.rpow_zero, one_smul, sub_sub_cancel, mul_assoc] using h
   obtain ⟨D, hD, heval⟩ := exists_bilinear_of_intervalIntegral Subtype.val eval
     (fun h ↦ ContinuousMap.ext h) input B S (fun _ ↦ 1) I
     (fun _ _ _ ↦ (one_smul ℝ _).symm) hint hD
-  exact ⟨D, hD, fun w z t ↦ by simpa [eval, input, IccExtend] using heval w z t⟩
+  exact ⟨D, hD, fun w z t ↦ by simpa only [heval_apply, hinput, one_smul] using heval w z t⟩
 
 /-- A quadratic Volterra equation on continuous, unweighted paths with an integrably singular
 kernel has a solution of norm at most twice the free term bound on every sufficiently short

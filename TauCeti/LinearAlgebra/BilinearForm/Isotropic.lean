@@ -42,6 +42,8 @@ Nothing here divides by two, so all results hold in characteristic two.
   form lies in a self-orthogonal one.
 * `LinearMap.BilinForm.eq_orthogonal_iff_two_mul_finrank_eq`: for a nondegenerate form, an
   isotropic subspace is Lagrangian exactly when it has half the ambient dimension.
+* `LinearMap.BilinForm.IsAlt.orthogonal_span_singleton_eq`: for a nondegenerate alternating form
+  on a two-dimensional space, every line is Lagrangian.
 * `LinearMap.BilinForm.IsAlt.exists_le_orthogonal_finrank_eq_of_two_mul_le`: there are isotropic
   subspaces of every dimension `r` with `2 * r ≤ dim V`.
 * `LinearMap.BilinForm.IsAlt.exists_basis_toMatrix_eq_J_inl_inl_eq`: a basis of an isotropic
@@ -92,6 +94,18 @@ theorem eq_orthogonal_iff_two_mul_finrank_eq (hnd : B.Nondegenerate) {U : Submod
   refine ⟨fun h ↦ ?_, fun h ↦ eq_of_le_of_finrank_le hU (by omega)⟩
   rw [← h] at horth
   omega
+
+/-- **Every line is Lagrangian in dimension two.** For a nondegenerate alternating form on a
+two-dimensional space, the line spanned by a nonzero vector is its own orthogonal complement. -/
+theorem IsAlt.orthogonal_span_singleton_eq (hB : B.IsAlt) (hnd : B.Nondegenerate)
+    (hV : finrank K V = 2) {v : V} (hv : v ≠ 0) : B.orthogonal (K ∙ v) = K ∙ v := by
+  have hle : K ∙ v ≤ B.orthogonal (K ∙ v) := by
+    rw [span_singleton_le_iff_mem, mem_orthogonal_iff]
+    intro w hw
+    obtain ⟨c, rfl⟩ := mem_span_singleton.mp hw
+    rw [map_smul, LinearMap.smul_apply, hB.self_eq_zero, smul_zero]
+  refine ((eq_orthogonal_iff_two_mul_finrank_eq hnd hle).mpr ?_).symm
+  rw [finrank_span_singleton hv, hV]
 
 /-- An isotropic complement of a self-orthogonal subspace is itself self-orthogonal. -/
 theorem eq_orthogonal_of_isCompl_of_le_orthogonal (hnd : B.Nondegenerate)

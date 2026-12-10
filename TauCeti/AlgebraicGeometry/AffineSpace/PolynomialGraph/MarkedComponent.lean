@@ -10,8 +10,10 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Etale
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 public import TauCeti.AlgebraicGeometry.AffineSpace.Line
 public import TauCeti.AlgebraicGeometry.AffineSpace.PolynomialGraph.Basic
+public import TauCeti.AlgebraicGeometry.Geometrically.Opens
 public import TauCeti.AlgebraicGeometry.Noetherian
 public import TauCeti.AlgebraicGeometry.Scheme.Connected.Component
+import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.Morphisms.LocallyQuasiFinite
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RationalPoint
@@ -36,6 +38,16 @@ hypersurface `V(h)` whose pullback `φ(h)` along `a_B` is nonzero, the principal
 the line pulls back into `g⁻¹(U)` (this step holds over any commutative ring), and `g⁻¹(U)` is a
 nonempty dense open subset of the marked component, although `y` itself may lie outside `U`.
 
+The construction is compatible with extending the base field: for a field `K` with
+`t : Spec K ⟶ Spec k`, the preimage of the marked component in `W_K = W ×_{Spec k} Spec K` is its
+base change, and is the connected component of `W_K` through the base change of the marked point,
+because a connected scheme with a rational point is geometrically connected. For an étale chart
+this base change is integral, and the preimage of `g⁻¹(U)` in it is nonempty and dense.
+
+When `W` is connected, for instance when `π` is an open immersion, the marked component is all of
+`W`. For the identity chart of affine space, `W` is identified with the line by its second
+projection, so `q` is an isomorphism and `g = a_B ∘ q`.
+
 Taking the component through `w`, rather than all of `W`, matters: `W` can be disconnected even
 when `V` is integral. Over `𝔽_3`, the chart `π(x, z) = (x, z² - 1 - 2x)` on `Spec 𝔽_3[x, z, z⁻¹]`
 pulls the graph `T ↦ (T, T²)` back to `z² = (T + 1)²`, two disjoint copies of `D(T + 1)`.
@@ -48,6 +60,12 @@ pulls the graph `T ↦ (T, T²)` back to `z² = (T + 1)²`, two disjoint copies 
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.markedComponent_eq_top_iff`: the marked component is the whole
+  fibre product exactly when the fibre product is connected.
+* `AlgebraicGeometry.Scheme.Hom.markedComponent_eq_top`: this holds when the chart is an open
+  immersion.
+* `AlgebraicGeometry.Scheme.Hom.isIso_markedComponent_ι_snd`: when the chart is an isomorphism,
+  such as the identity, the projection of the marked component to the line is an isomorphism.
 * `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_markedComponent`: for an étale chart the
   marked component is smooth of relative dimension one over `Spec k`.
 * `AlgebraicGeometry.Scheme.Hom.geometricallyIntegral_markedComponent`: for an étale chart it is
@@ -59,6 +77,11 @@ pulls the graph `T ↦ (T, T²)` back to `z² = (T + 1)²`, two disjoint copies 
   such as an étale one, the preimage of `U` in the marked component is nonempty.
 * `AlgebraicGeometry.Scheme.Hom.dense_preimage_markedComponent`: for an étale chart and open `U`,
   this preimage is dense.
+* `AlgebraicGeometry.Scheme.Hom.coe_pullback_fst_preimage_markedComponent`: the base change of
+  the marked component to a field `K` is the connected component of `W_K` through the base change
+  of the marked point.
+* `AlgebraicGeometry.Scheme.Hom.dense_morphismRestrict_preimage_markedComponent`: for an étale
+  chart, the preimage of `g⁻¹(U)` in that base change is dense.
 * `AlgebraicGeometry.Scheme.Hom.exists_marked_etale_curve`: existence of a marked étale curve
   through a rational point over the origin meeting a dense open set.
 
@@ -177,6 +200,39 @@ theorem coe_markedComponent :
         ((π.markedComponent hB y hy).ι (π.markedComponentPoint hB y hy default)) := by
   rw [← Scheme.Hom.comp_apply, markedComponentPoint_ι, coe_markedComponent_eq_connectedComponent]
 
+/-- The marked component is the whole fibre product exactly when the fibre product is
+connected. -/
+theorem markedComponent_eq_top_iff :
+    π.markedComponent hB y hy = ⊤ ↔
+      ConnectedSpace
+        (pullback π (Spec.map (CommRingCat.ofHom (polynomialGraph k m B))) : Scheme) := by
+  rw [← SetLike.coe_set_eq, coe_markedComponent_eq_connectedComponent,
+    TopologicalSpace.Opens.coe_top]
+  exact ⟨fun h ↦ connectedSpace_iff_univ.mpr (h ▸ isConnected_connectedComponent),
+    fun _ ↦ PreconnectedSpace.connectedComponent_eq_univ _⟩
+
+/-- For a chart that is an open immersion, such as the identity of affine space, the marked
+component is the whole fibre product: the fibre product is a nonempty open subscheme of the
+integral affine line, so it is integral, in particular connected. -/
+@[simp]
+theorem markedComponent_eq_top [IsOpenImmersion π] : π.markedComponent hB y hy = ⊤ := by
+  have : Nonempty (pullback π (Spec.map (CommRingCat.ofHom (polynomialGraph k m B))) : Scheme) :=
+    ⟨markedPullbackPoint π hB y hy default⟩
+  have := isIntegral_of_isOpenImmersion
+    (pullback.snd π (Spec.map (CommRingCat.ofHom (polynomialGraph k m B))))
+  exact (π.markedComponent_eq_top_iff hB y hy).mpr inferInstance
+
+/-- For a chart that is an isomorphism, such as the identity of affine space, the projection of
+the marked component to the affine line is an isomorphism: the marked component is the whole
+fibre product, which the projection identifies with the line. For the identity chart the projection
+`g` to the chart is then the graph `a_B` composed with this isomorphism, by `pullback.condition`. -/
+instance isIso_markedComponent_ι_snd [IsIso π] :
+    IsIso ((π.markedComponent hB y hy).ι ≫ pullback.snd _ _) := by
+  have : IsIso (π.markedComponent hB y hy).ι :=
+    isIso_of_isOpenImmersion_of_opensRange_eq_top _ <| by
+      rw [Scheme.Opens.opensRange_ι, markedComponent_eq_top]
+  infer_instance
+
 /-- The two structure morphisms of the marked component to `Spec k`, through the chart and through
 the affine line, agree. -/
 @[reassoc]
@@ -223,6 +279,41 @@ theorem nonempty_preimage_markedComponent [UniversallyOpen π] {h : MvPolynomial
   (π.nonempty_preimage_basicOpen_markedComponent hB y hy hh).mono fun _ hx ↦
     π.preimage_snd_basicOpen_subset_preimage_fst B hU hx
 
+variable {K : Type u} [Field K] (t : Spec (.of K) ⟶ Spec (.of k))
+
+/-- **The marked component after extending the base field.** For a field `K` with a morphism
+`t : Spec K ⟶ Spec k`, the base change of the marked component, that is, its preimage in
+`W_K = W ×_{Spec k} Spec K`, is the connected component of `W_K` through the base change
+`(c_K, t)` of the marked point: the marked component does not split after extending the field,
+even though `W_K` itself may be disconnected. For an étale chart this base change is moreover
+integral, by `TauCeti.AlgebraicGeometry.isIntegral_pullback_fst_preimage`. -/
+theorem coe_pullback_fst_preimage_markedComponent :
+    (pullback.fst (pullback.snd π (Spec.map (CommRingCat.ofHom (polynomialGraph k m B))) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k)))) t ⁻¹ᵁ
+        π.markedComponent hB y hy : Set _) =
+      connectedComponent (pullback.lift
+        (f := pullback.snd π (Spec.map (CommRingCat.ofHom (polynomialGraph k m B))) ≫
+          Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k)))) (g := t)
+        (t ≫ π.markedComponentPoint hB y hy ≫ (π.markedComponent hB y hy).ι) (𝟙 _)
+        (by simp only [Category.assoc, markedComponentPoint_comp_SpecMap_algebraMap,
+          Category.comp_id, Category.id_comp]) default) := by
+  -- the marked component is connected with a rational point, hence geometrically connected, so
+  -- its base change is connected; it is open and closed in `W_K`
+  have := TauCeti.geometricallyConnected_of_section
+    (π.markedComponentPoint_comp_SpecMap_algebraMap hB y hy)
+  have hconn : ConnectedSpace (pullback.fst (pullback.snd π
+      (Spec.map (CommRingCat.ofHom (polynomialGraph k m B))) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k)))) t ⁻¹ᵁ
+        π.markedComponent hB y hy).toScheme := inferInstance
+  refine IsPreconnected.eq_connectedComponent_of_isClopen
+    (isConnected_iff_connectedSpace.mpr hconn).isPreconnected
+    ⟨((π.markedComponent hB y hy).isClosedImmersion_ι_iff.mp inferInstance).preimage
+      (Scheme.Hom.continuous _), TopologicalSpace.Opens.isOpen _⟩ ?_
+  -- the projection of the base-changed marked point to `W` is the marked point, which lies in `C`
+  rw [SetLike.mem_coe, Scheme.Hom.mem_preimage, ← Scheme.Hom.comp_apply, pullback.lift_fst,
+    Scheme.Hom.comp_apply, Scheme.Hom.comp_apply]
+  exact (π.markedComponent hB y hy).range_ι.le ⟨_, rfl⟩
+
 variable [Etale π]
 
 /-- The marked component of an étale chart is geometrically integral over `Spec k`, being
@@ -248,6 +339,24 @@ theorem dense_preimage_markedComponent {h : MvPolynomial (Fin m) k} {U : V.Opens
     (hU : π '' (U : Set V)ᶜ ⊆ PrimeSpectrum.zeroLocus {h}) (hh : polynomialGraph k m B h ≠ 0) :
     Dense (((π.markedComponent hB y hy).ι ≫ pullback.fst _ _) ⁻¹' U) :=
   (U.isOpen.preimage (Scheme.Hom.continuous _)).dense
+    (π.nonempty_preimage_markedComponent hB y hy hU hh)
+
+/-- **The good open after extending the base field.** If the étale chart `π` maps the complement
+of an open `U` into a hypersurface `V(h)` with `φ(h) ≠ 0`, `φ` the base-`B` Kronecker
+substitution, then for every field `K` with a morphism `t : Spec K ⟶ Spec k` the preimage of `U`
+in the base change of the marked component, that is, the preimage of `g⁻¹(U)` under the projection
+to the marked component, is dense. Since this base change is integral, hence nonempty, the
+preimage is nonempty as well. -/
+theorem dense_morphismRestrict_preimage_markedComponent {h : MvPolynomial (Fin m) k}
+    {U : V.Opens} (hU : π '' (U : Set V)ᶜ ⊆ PrimeSpectrum.zeroLocus {h})
+    (hh : polynomialGraph k m B h ≠ 0) :
+    Dense ((pullback.fst (pullback.snd π (Spec.map (CommRingCat.ofHom (polynomialGraph k m B))) ≫
+        Spec.map (CommRingCat.ofHom (algebraMap k (Polynomial k)))) t ∣_
+        π.markedComponent hB y hy) ⁻¹'
+      (((π.markedComponent hB y hy).ι ≫ pullback.fst _ _) ⁻¹' U)) :=
+  have : Surjective t := ⟨fun _ ↦ ⟨default, Subsingleton.elim _ _⟩⟩
+  TauCeti.AlgebraicGeometry.dense_morphismRestrict_preimage
+    (U.isOpen.preimage (Scheme.Hom.continuous _))
     (π.nonempty_preimage_markedComponent hB y hy hU hh)
 
 private theorem exists_marked_etale_curve_of_isIntegral {k : Type u} [Field k] {m : ℕ}
