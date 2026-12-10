@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.DiscreteSeries.LowerLiePart
+public import TauCeti.RepresentationTheory.DiscreteSeries.Flag.Orbit
 public import TauCeti.Algebra.Lie.GeneralLinear.TwoRho
 public import Mathlib.LinearAlgebra.Matrix.StdBasis
 import TauCeti.LinearAlgebra.Matrix.SkewHermitian
@@ -42,6 +42,15 @@ matrix of the map is triangular.
 * `TauCeti.DiscreteSeries.flagTangentMap ε ε' o b`: the map `X ↦ J * L (b * (J' * X) * b⁻¹)`.
 * `TauCeti.DiscreteSeries.abs_det_flagTangentMap`: its determinant has absolute value
   `|∏ i, b i i ^ (2ρ) i| ^ 2`.
+* `TauCeti.DiscreteSeries.coe_flagTangentMap_eq_star_mul_mul_fderiv_unitaryFactor_comp`: at
+  `B p`, with `p = x c y`, it carries the logarithmic derivative `(c y)ᴴ J' dc v` of a map `c`
+  into `U(J')` to the logarithmic derivative `(Φ p)ᴴ J d(z ↦ Φ (x c z))_y v` of the unitary
+  factor.
+* `TauCeti.DiscreteSeries.abs_det_comp_flagTangentMap_comp`: read through any linear coordinates,
+  the absolute determinant of a linear map into the skew-Hermitian matrices is multiplied by
+  `|∏ i, b i i ^ (2ρ) i| ^ 2` after composing with `flagTangentMap ε ε' o b`. With the previous
+  result, this scales the absolute determinant of the logarithmic derivative of `c` to that of
+  `z ↦ Φ (x c z)`: the Jacobian of the unitary factor.
 
 ## Provenance
 
@@ -53,6 +62,12 @@ the map is stated on real matrices through the coordinates `New.skewCoords` and 
 `src/Lib/General/LinearAlgebra/HermitianMatrices.lean`, which carry a factor `√2` off the
 diagonal; here it is an endomorphism of `skewAdjoint.submodule ℝ (Matrix n n ℂ)`, and the
 coordinates have no normalising factor, which does not change the determinant.
+
+The last two results are adapted from `New.abs_det_logDerivU_unitary_factor` in the same file of
+[lsernau/grh-lean][grh] at `72fead1` (Apache 2.0, Copyright 2026 Anthropic, PBC). There the
+logarithmic derivatives are a fixed operator `New.logDerivU` read in real coordinates.
+
+[grh]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/DiscreteSeries/FlenstedJensen/FlagDensities.lean
 -/
 
 public section
@@ -215,6 +230,49 @@ theorem abs_det_flagTangentMap (ho : o.Injective) (ε ε' : n → ℤˣ) {b : GL
     _ = (∏ i : n, d i ^ twoRhoOn o (fun _ _ ↦ True) i) ^ 2 :=
         prod_prod_ite_div_eq_prod_zpow_twoRhoOn_sq fun i ↦ (hd_pos i).ne'
     _ = _ := by simp [diagChar_def, ← hd, abs_of_pos (hd_pos _)]
+
+open scoped Matrix.Norms.L2Operator in
+/-- **The tangent map of the unitary factor.** In the setting of
+`star_mul_mul_fderiv_unitaryFactor_comp`, if the logarithmic derivative `(c y)ᴴ J' dc v` of `c`
+is skew-Hermitian, then `flagTangentMap ε ε' o (B p)`, with `p = x c y`, carries it to the
+logarithmic derivative `(Φ p)ᴴ J d(z ↦ Φ (x c z))_y v` of the unitary factor. -/
+theorem coe_flagTangentMap_eq_star_mul_mul_fderiv_unitaryFactor_comp {ε' : n → ℤˣ} {V : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] {Φ B : Matrix n n ℂ → GL n ℂ} (ho : o.Injective)
+    (hΦ : ∀ y ∈ openFlagOrbit ε o, Φ y ∈ Fock.unitaryGroup ε)
+    (hB : ∀ y ∈ openFlagOrbit ε o, B y ∈ blockTriangularGroup ℂ o)
+    (h_pos : ∀ y ∈ openFlagOrbit ε o, ∀ i, 0 < (B y : Matrix n n ℂ) i i)
+    (h_factor : ∀ y ∈ openFlagOrbit ε o, ((Φ y * B y : GL n ℂ) : Matrix n n ℂ) = y)
+    (x : Matrix n n ℂ) {c : V → Matrix n n ℂ} {dc : V →L[ℝ] Matrix n n ℂ} {y : V}
+    (hc : star (c y) * Fock.signMatrix ε' * c y = Fock.signMatrix ε')
+    (hdc : HasFDerivAt c dc y) (hy : x * c y ∈ openFlagOrbit ε o) {v : V}
+    (hv : star (c y) * Fock.signMatrix ε' * dc v ∈ skewAdjoint.submodule ℝ (Matrix n n ℂ)) :
+    (flagTangentMap ε ε' o (B (x * c y)) ⟨_, hv⟩ : Matrix n n ℂ) =
+      star (Φ (x * c y) : Matrix n n ℂ) * Fock.signMatrix ε *
+        fderiv ℝ (fun z ↦ (Φ (x * c z) : Matrix n n ℂ)) y v := by
+  rw [coe_flagTangentMap_apply,
+    star_mul_mul_fderiv_unitaryFactor_comp ho hΦ hB h_pos h_factor x hc hdc hy]
+
+/-- **The Jacobian of `flagTangentMap`.** For `b` upper triangular for the injective order `o`
+with positive diagonal, a real linear map `ℓ` into the skew-Hermitian matrices and linear
+coordinates `S`, composing with `flagTangentMap ε ε' o b` multiplies the absolute determinant of
+`ℓ` read through `S` by `|∏ i, b i i ^ (2ρ) i| ^ 2`, where `2ρ = twoRhoOn o ⊤`. For `ℓ` the
+logarithmic derivative of `c`, by `coe_flagTangentMap_eq_star_mul_mul_fderiv_unitaryFactor_comp`
+the composite is that of the unitary factor `z ↦ Φ (x c z)`. -/
+theorem abs_det_comp_flagTangentMap_comp {V : Type*} [AddCommGroup V] [Module ℝ V]
+    (ho : o.Injective) (ε ε' : n → ℤˣ) {b : GL n ℂ} (hb : b ∈ blockTriangularGroup ℂ o)
+    (h_pos : ∀ i, 0 < (b : Matrix n n ℂ) i i)
+    (S : skewAdjoint.submodule ℝ (Matrix n n ℂ) ≃ₗ[ℝ] V)
+    (ℓ : V →ₗ[ℝ] skewAdjoint.submodule ℝ (Matrix n n ℂ)) :
+    |LinearMap.det (S.toLinearMap ∘ₗ flagTangentMap ε ε' o b ∘ₗ ℓ)| =
+      ‖diagChar (twoRhoOn o fun _ _ ↦ True) (b : Matrix n n ℂ)‖ ^ 2 *
+        |LinearMap.det (S.toLinearMap ∘ₗ ℓ)| := by
+  have h : S.toLinearMap ∘ₗ flagTangentMap ε ε' o b ∘ₗ ℓ =
+      (S.toLinearMap ∘ₗ flagTangentMap ε ε' o b ∘ₗ S.symm.toLinearMap) ∘ₗ
+        (S.toLinearMap ∘ₗ ℓ) := by
+    ext v
+    simp
+  rw [h, LinearMap.det_comp, LinearMap.det_conj, abs_mul,
+    abs_det_flagTangentMap ho ε ε' hb h_pos]
 
 end Jacobian
 
