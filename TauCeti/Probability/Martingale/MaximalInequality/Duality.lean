@@ -12,7 +12,6 @@ import TauCeti.MeasureTheory.Function.ConditionalLExpectation
 import TauCeti.MeasureTheory.MeasurableSpace.Argmax
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.Probability.Martingale.MaximalInequality.BinarySharpness
-import TauCeti.Probability.Martingale.MaximalInequality.DualDoob
 
 /-!
 # Doob's inequality as the dual of the dual Doob inequality
@@ -40,8 +39,8 @@ family `aⱼ = 1_{Aⱼ} F ^ (p - 1)` sums to `F ^ (p - 1)`, whose `Lʳ` norm is 
 because `(p - 1) r = p`. Since conditional expectation is self-adjoint
 (`TauCeti.MeasureTheory.lintegral_condLExp_mul`),
 `∫ (∑ⱼ E[aⱼ | m j]) φ = ∑ⱼ ∫ aⱼ E[φ | m j] = ∫ F ^ p`. Hölder's inequality then gives
-`‖F‖ₚ ^ p ≤ K ‖F‖ₚ ^ (p - 1) ‖φ‖ₚ`. The dual Doob inequality for a constant filtration bounds
-each `E[· | m j]` on `Lᵖ`, so `‖F‖ₚ` is finite and can be cancelled.
+`‖F‖ₚ ^ p ≤ K ‖F‖ₚ ^ (p - 1) ‖φ‖ₚ`. Each `E[· | m j]` is a contraction on `Lᵖ`
+(`TauCeti.MeasureTheory.eLpNorm_condLExp_le`), so `‖F‖ₚ` is finite and can be cancelled.
 
 ## References
 
@@ -63,19 +62,15 @@ variable {Ω ι : Type*} {m₀ : MeasurableSpace Ω} {μ : Measure Ω} {m : ι �
   {s : Finset ι}
 
 /-- On a finite set of indices, the maximum of the conditional expectations of `φ` has finite
-`Lᵖ` norm when `φ` does: each conditional expectation is bounded on `Lᵖ`, by the dual Doob
-inequality for the constant filtration. -/
+`Lᵖ` norm when `φ` does: each conditional expectation is a contraction on `Lᵖ`
+(`TauCeti.MeasureTheory.eLpNorm_condLExp_le`). -/
 private theorem eLpNorm_biSup_condLExp_ne_top (hm : ∀ j ∈ s, m j ≤ m₀)
     (hσ : ∀ j (hj : j ∈ s), SigmaFinite (μ.trim (hm j hj))) {p : ℝ≥0∞} (hp : 1 ≤ p)
-    (hp_top : p ≠ ∞) {φ : Ω → ℝ≥0∞} (hφm : Measurable φ) (hφ : eLpNorm φ p μ ≠ ∞) :
+    {φ : Ω → ℝ≥0∞} (hφm : Measurable φ) (hφ : eLpNorm φ p μ ≠ ∞) :
     eLpNorm (fun ω ↦ ⨆ j ∈ s, μ⁻[φ | m j] ω) p μ ≠ ∞ := by
-  have hfin (j : ι) (hj : j ∈ s) : eLpNorm μ⁻[φ | m j] p μ ≠ ∞ := by
-    have := hσ j hj
-    have : SigmaFiniteFiltration μ (Filtration.const Unit (m j) (hm j hj)) := ⟨fun _ ↦ this⟩
-    have h := eLpNorm_sum_condLExp_le (μ := μ) (ℱ := Filtration.const Unit (m j) (hm j hj))
-      (g := fun _ ↦ φ) (s := univ) (fun _ _ ↦ hφm.aemeasurable) hp
-    simp only [univ_unique, sum_singleton, Filtration.const_apply] at h
-    exact ne_top_of_le_ne_top (ENNReal.mul_ne_top hp_top hφ) h
+  have hfin (j : ι) (hj : j ∈ s) : eLpNorm μ⁻[φ | m j] p μ ≠ ∞ :=
+    haveI := hσ j hj
+    ne_top_of_le_ne_top hφ (MeasureTheory.eLpNorm_condLExp_le (hm j hj) hφm.aemeasurable hp)
   refine ne_top_of_le_ne_top (ENNReal.sum_ne_top.2 hfin) ((eLpNorm_mono_eNorm
     (Measurable.biSup _ s.countable_toSet fun j _ ↦
       measurable_condLExp' (m j) μ φ).aestronglyMeasurable fun ω ↦ ?_).trans
@@ -163,8 +158,8 @@ theorem eLpNorm_biSup_condLExp_le_of_eLpNorm_sum_condLExp_le (hm : ∀ j ∈ s, 
   have hF : Measurable F :=
     Measurable.biSup _ s.countable_toSet fun j _ ↦ measurable_condLExp' (m j) μ φ
   set N := eLpNorm F (.ofReal p) μ
-  have hN : N ≠ ∞ := eLpNorm_biSup_condLExp_ne_top hm hσ (ENNReal.one_le_ofReal.2 hp1.le)
-    ENNReal.ofReal_ne_top hφm hφ
+  have hN : N ≠ ∞ :=
+    eLpNorm_biSup_condLExp_ne_top hm hσ (ENNReal.one_le_ofReal.2 hp1.le) hφm hφ
   -- Pairing with `φ` recovers `N ^ p`.
   have hpt (ω : Ω) : ∑ j ∈ s, a j ω * μ⁻[φ | m j] ω = F ω ^ p := (hsum_mul ω).trans (hpow _)
   have hpair : N ^ p = ∫⁻ ω, ∑ j ∈ s, a j ω * μ⁻[φ | m j] ω ∂μ := by
@@ -184,7 +179,7 @@ theorem eLpNorm_biSup_condLExp_le_of_eLpNorm_sum_condLExp_le (hm : ∀ j ∈ s, 
   have hmain : N * N ^ (p - 1) ≤ K * eLpNorm φ (.ofReal p) μ * N ^ (p - 1) :=
     calc N * N ^ (p - 1) = N ^ p := by rw [mul_comm, hpow]
       _ ≤ eLpNorm (fun ω ↦ ∑ j ∈ s, μ⁻[a j | m j] ω) (.ofReal r) μ *
-          eLpNorm φ (.ofReal p) μ := hpair ▸ lintegral_sum_mul_condLExp_le hm hσ hpr ha hφm
+          eLpNorm φ (.ofReal p) μ := hpair.trans_le (lintegral_sum_mul_condLExp_le hm hσ hpr ha hφm)
       _ ≤ K * eLpNorm (fun ω ↦ ∑ j ∈ s, a j ω) (.ofReal r) μ * eLpNorm φ (.ofReal p) μ := by
           gcongr
           exact hK a ha hfin_a
