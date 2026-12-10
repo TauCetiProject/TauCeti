@@ -18,8 +18,7 @@ shattered by `H`, whose nodes at depth `i` all carry `x_i`.
 
 The gap between the two dimensions can be infinite. The thresholds `x ↦ decide (x < a)` on `ℕ`
 have VC dimension `1`, since no threshold is `false` at `x` and `true` at a larger `z`. But for
-every depth `d` they shatter the binary search tree on `{1, ..., 2 ^ d - 1}` with root
-`2 ^ (d - 1)`.
+every depth `d` they shatter a binary search tree of depth `d`.
 
 ## Main definitions
 
@@ -27,8 +26,6 @@ every depth `d` they shatter the binary search tree on `{1, ..., 2 ^ d - 1}` wit
 
 ## Main statements
 
-* `Set.natCast_le_littlestoneDim_of_forall_exists`: if `H` realizes every labelling of
-  `d` instances, then its Littlestone dimension is at least `d`.
 * `Set.vcDimSet_le_littlestoneDim`: the VC dimension of a class is at most its Littlestone
   dimension.
 * `TauCeti.exists_isShatteredTree_image_Ioc`: the thresholds `x ↦ decide (x < a)` with
@@ -49,22 +46,6 @@ public section
 namespace Set
 
 variable {X : Type*} {H : Set (X → Bool)}
-
-/-- If every labelling `y` of the instances `x 0, ..., x (d - 1)` is realized by a member of `H`,
-then the Littlestone dimension of `H` is at least `d`: `H` shatters the tree whose nodes at depth
-`i` all carry `x i`. -/
-theorem natCast_le_littlestoneDim_of_forall_exists {d : ℕ} (x : Fin d → X)
-    (hx : ∀ y : Fin d → Bool, ∃ h ∈ H, ∀ i, h (x i) = y i) : (d : ℕ∞) ≤ H.littlestoneDim := by
-  cases d with
-  | zero => simp
-  | succ n =>
-    refine (IsShatteredTree.iff_forall (t := fun l ↦ x ⟨min l.length n, by omega⟩)).2
-      (fun y ↦ ?_) |>.le_littlestoneDim
-    obtain ⟨h, hh, hy⟩ := hx y
-    refine ⟨h, hh, fun i ↦ ?_⟩
-    have hi : (⟨min ((List.ofFn y).take i).length n, by omega⟩ : Fin (n + 1)) = i :=
-      Fin.ext (by simp only [List.length_take, List.length_ofFn]; omega)
-    rw [hi, hy]
 
 /-- The VC dimension of a class, that of the family of the sets on which its members are `true`,
 is at most its Littlestone dimension. -/
@@ -128,8 +109,7 @@ theorem vcDimSet_natThresholds :
         · exact ⟨Set.Iio 1, ⟨1, rfl⟩, by simp⟩
     simpa using h0
 
-/-- The thresholds `x ↦ decide (x < a)` with `k < a ≤ k + 2 ^ d` shatter a tree of depth `d`,
-the binary search tree with root `k + 2 ^ (d - 1)`. -/
+/-- The thresholds `x ↦ decide (x < a)` with `k < a ≤ k + 2 ^ d` shatter a tree of depth `d`. -/
 theorem exists_isShatteredTree_image_Ioc (d k : ℕ) :
     ∃ t, ((fun a x ↦ decide (x < a)) '' Set.Ioc k (k + 2 ^ d)).IsShatteredTree d t := by
   induction d generalizing k with
