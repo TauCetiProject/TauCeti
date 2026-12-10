@@ -132,7 +132,7 @@ pinching inequality at every vector. -/
 theorem le_ricciPinchingCone_iff {C : ProperCone ℝ (algebraicCurvatureSubmodule V)} :
     C ≤ ricciPinchingCone V s ↔
       ∀ r ∈ C, ∀ u, s / finrank ℝ V * scalar r.val * ‖u‖ ^ 2 ≤ ricci r.val u u := by
-  simp [ricciPinchingCone, le_nonnegDiagonalCone_iff, ricciPinchingForm_apply]
+  simp [ricciPinchingCone_def, le_nonnegDiagonalCone_iff, ricciPinchingForm_apply]
 
 /-- Membership in the pinching cone `C(s)` is the pointwise lower bound
 `(s / n) Scal ‖u‖² ≤ Ric(u, u)` on the Ricci quadratic form. This is not a `simp` lemma: at
@@ -140,7 +140,7 @@ theorem le_ricciPinchingCone_iff {C : ProperCone ℝ (algebraicCurvatureSubmodul
 theorem mem_ricciPinchingCone {r : algebraicCurvatureSubmodule V} :
     r ∈ ricciPinchingCone V s ↔
       ∀ u, s / finrank ℝ V * scalar r.val * ‖u‖ ^ 2 ≤ ricci r.val u u := by
-  simp [ricciPinchingCone, ricciPinchingForm_apply]
+  simp [ricciPinchingCone_def, ricciPinchingForm_apply]
 
 variable (V) in
 /-- At `s = 0` the pinching cone is the nonnegative-Ricci cone. -/
@@ -153,14 +153,16 @@ theorem ricciPinchingCone_zero : ricciPinchingCone V 0 = nonnegRicciCone V := by
 `s Scal ≤ Scal`. -/
 theorem mul_scalar_le_scalar_of_mem_ricciPinchingCone {r : algebraicCurvatureSubmodule V}
     (hr : r ∈ ricciPinchingCone V s) : s * scalar r.val ≤ scalar r.val := by
-  have h := LinearMap.BilinMap.metricTrace_nonneg (mem_nonnegDiagonalCone.mp hr)
+  rw [ricciPinchingCone_def, mem_nonnegDiagonalCone] at hr
+  have h := LinearMap.BilinMap.metricTrace_nonneg hr
   rw [metricTrace_ricciPinchingForm] at h
   linarith
 
 /-- A member of the pinching cone `C(s)` with `s < 1` has nonnegative scalar contraction. -/
 theorem scalar_nonneg_of_mem_ricciPinchingCone (hs : s < 1) {r : algebraicCurvatureSubmodule V}
     (hr : r ∈ ricciPinchingCone V s) : 0 ≤ scalar r.val := by
-  have h := LinearMap.BilinMap.metricTrace_nonneg (mem_nonnegDiagonalCone.mp hr)
+  rw [ricciPinchingCone_def, mem_nonnegDiagonalCone] at hr
+  have h := LinearMap.BilinMap.metricTrace_nonneg hr
   rw [metricTrace_ricciPinchingForm] at h
   exact nonneg_of_mul_nonneg_right h (sub_pos.mpr hs)
 
@@ -201,16 +203,17 @@ constant-curvature tensor has `Ric = (Scal / n) ⟪·, ·⟫`. -/
 theorem smul_constantCurvature_mem_ricciPinchingCone {κ : ℝ} (hκ : 0 ≤ κ) (hs : s ≤ 1) :
     (⟨κ • constantCurvature V, Submodule.smul_mem _ κ (mem_algebraicCurvatureSubmodule.mpr
       isAlgebraicCurvature_constantCurvature)⟩ : algebraicCurvatureSubmodule V) ∈
-      ricciPinchingCone V s :=
-  mem_nonnegDiagonalCone.mpr fun u => by
-    -- The trace-free Ricci contraction of the round tensor vanishes, so its pinching form is
-    -- `(1 - s)` times its Ricci contraction, which is nonnegative.
-    have hric : 0 ≤ ricci (constantCurvature V) u u := mem_nonnegRicciCone.mp
-      (nonnegSectionalCurvatureCone_le_nonnegRicciCone
-        (nonnegCurvatureOperatorCone_le_nonnegSectionalCurvatureCone
-          constantCurvature_mem_nonnegCurvatureOperatorCone)) u
-    simp only [map_smul, ricciPinchingForm_constantCurvature, LinearMap.smul_apply, smul_eq_mul]
-    positivity
+      ricciPinchingCone V s := by
+  rw [ricciPinchingCone_def, mem_nonnegDiagonalCone]
+  intro u
+  -- The trace-free Ricci contraction of the round tensor vanishes, so its pinching form is
+  -- `(1 - s)` times its Ricci contraction, which is nonnegative.
+  have hric : 0 ≤ ricci (constantCurvature V) u u := mem_nonnegRicciCone.mp
+    (nonnegSectionalCurvatureCone_le_nonnegRicciCone
+      (nonnegCurvatureOperatorCone_le_nonnegSectionalCurvatureCone
+        constantCurvature_mem_nonnegCurvatureOperatorCone)) u
+  simp only [map_smul, ricciPinchingForm_constantCurvature, LinearMap.smul_apply, smul_eq_mul]
+  positivity
 
 /-- **The endpoint of the pinching family.** A tensor lies in `C(1)` exactly when its trace-free
 Ricci contraction vanishes, that is, when `Ric = (Scal / n) ⟪·, ·⟫`: the trace-free Ricci
@@ -268,10 +271,11 @@ theorem forall_mem_ricciPinchingCone_iff (hV : finrank ℝ V ≤ 3)
       exact eq_scalarPart_of_mem_ricciPinchingCone_one hV
         (mem_ricciPinchingCone_one_of_forall_mem h)
   · rintro ⟨κ, hκ, hr⟩ s - hs
-    have := smul_constantCurvature_mem_ricciPinchingCone (V := V) hκ hs.le
-    rwa [show (⟨κ • constantCurvature V, Submodule.smul_mem _ κ
-      (mem_algebraicCurvatureSubmodule.mpr isAlgebraicCurvature_constantCurvature)⟩ :
-        algebraicCurvatureSubmodule V) = r from Subtype.ext hr.symm] at this
+    have hr' : (⟨κ • constantCurvature V, Submodule.smul_mem _ κ
+        (mem_algebraicCurvatureSubmodule.mpr isAlgebraicCurvature_constantCurvature)⟩ :
+        algebraicCurvatureSubmodule V) = r := Subtype.ext hr.symm
+    rw [← hr']
+    exact smul_constantCurvature_mem_ricciPinchingCone hκ hs.le
 
 /-- For `s < 1` and in dimension at least two, a tensor lies in the interior of the pinching cone
 `C(s)` exactly when the pinching inequality is strict at every nonzero vector. In dimension at
