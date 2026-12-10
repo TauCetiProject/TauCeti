@@ -39,6 +39,8 @@ be infinite, so `Set.vcDimSet` takes values in `ℕ∞`. The two agree on finite
 
 * A. W. van der Vaart and J. A. Wellner, *Weak Convergence and Empirical Processes*, 2nd ed.,
   Springer, 2023, §2.6.1, p. 199.
+* S. Shalev-Shwartz and S. Ben-David, *Understanding Machine Learning: From Theory to
+  Algorithms*, Cambridge University Press (2014), Example 21.4, for the initial segments.
 -/
 
 public section
@@ -100,8 +102,9 @@ theorem vcDimSet_image_coe [DecidableEq X] (𝒜 : Finset (Finset X)) :
       rw [Finset.vcDim, hsup]
       exact le_vcDimSet ((key s).2 (Finset.mem_shatterer.1 hs))
 
-/-- In a nontrivial linear order, the initial segments `Set.Iio a` have VC dimension `1`: they
-shatter each one-point set, and for `a < b` no initial segment contains `b` but not `a`. -/
+/-- In a nontrivial linear order, the initial segments `Set.Iio a` have VC dimension `1`: for
+`x < y` they shatter `{x}`, and for `a < b` no initial segment contains `b` but not `a`. -/
+@[simp]
 theorem vcDimSet_range_Iio {α : Type*} [LinearOrder α] [Nontrivial α] :
     (range (Iio : α → Set α)).vcDimSet = 1 := by
   refine le_antisymm (vcDimSet_le_iff.2 fun s hs ↦ ?_) ?_
