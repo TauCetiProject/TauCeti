@@ -22,6 +22,9 @@ algebra.
 
 ## Main results
 
+* `Polynomial.exists_ne_zero_and_forall_sum_apply_mul_X_pow_eq_zero` gives the shared
+  interpolation step over a ring with the strong rank condition. It constructs polynomial
+  coefficients annihilating a finite family of linear constraints with bounded output degree.
 * `Polynomial.exists_ne_zero_and_forall_eval_hasseDeriv_sum_eq_zero`: if `M ≤ q` and
   `∑_{ℓ<M} (ℓ m + D + J) < e J (D + 1)`, then there are `A_0, …, A_{e-1} ∈ F[X][Y]`, not all
   zero, whose coefficients have degree at most `D` and whose `Y`-degrees are less than `J`, such
@@ -35,10 +38,12 @@ Since `f^(N - ℓ)` divides `D^ℓ(f^N B)`, the polynomial `G_{N,ℓ}(B) = f^ℓ
 (`Polynomial.hasseDerivCofactor`) has degree at most `ℓ m + deg B`, and it is linear in `B`.
 At `x ∈ S` we have `x^q = x` and `f(x)^(i c) = 1`, so `f(x)^ℓ (D^ℓ R)(x) = T_ℓ(x)` for
 `T_ℓ = ∑_{i,j} G_{i c, ℓ}(B_{ij}) X^j`.
-The conditions `T_ℓ = 0` for `ℓ < M` are `∑_{ℓ<M} (ℓ m + D + J)` linear equations in the
-`e J (D + 1)` coefficients of the `B_{ij}`, so they have a nonzero solution
-(`TauCeti.exists_ne_zero_forall_apply_eq_zero_of_card_lt_finrank`). This argument needs `c > 0`,
-so that `f(x) ≠ 0` on `S`. For `c = 0` the sum `R` does not depend on `f`, and the case `f = 1`,
+For arbitrary linear operators `T ℓ i` taking inputs of degree at most `D` to outputs of degree
+at most `K ℓ`, the coefficient count gives at most `∑_{ℓ<M} (K ℓ + J)` equations in
+`e J (D + 1)` unknowns. Strict inequality gives a nonzero solution. This count serves both the
+multiplicative construction here, where `K ℓ = ℓ m + D`, and the trace construction in
+`TauCeti.FieldTheory.Finite.Stepanov.Trace.Interpolation`. In the multiplicative argument,
+`c > 0` gives `f(x) ≠ 0` on `S`. When `c = 0`, `R` is independent of `f`, and the case `f = 1`,
 `c = 1` gives the statement. The main result is stated over a domain: a finite domain is a field,
 and over an infinite domain `Nat.card` is `0`, so `M = 0` and only the degree conditions remain.
 
@@ -61,23 +66,57 @@ open Polynomial
 
 namespace Polynomial
 
-variable {F : Type*} [Field F]
+/-- Choose polynomial coefficients `Bᵢⱼ` of degree at most `D`, not all zero, so that
+`∑ᵢⱼ T ℓ i (Bᵢⱼ) Xʲ = 0` for each `ℓ < M`. The degree bound on `T ℓ i` gives at most
+`K ℓ + J` linear conditions for each identity. -/
+theorem exists_ne_zero_and_forall_sum_apply_mul_X_pow_eq_zero {R ι : Type*} [Ring R]
+    [StrongRankCondition R] [Fintype ι] {D J M : ℕ} (K : ℕ → ℕ)
+    (T : ℕ → ι → R[X] →ₗ[R] R[X])
+    (hdeg : ∀ ℓ < M, ∀ i f, f.natDegree ≤ D → (T ℓ i f).natDegree ≤ K ℓ)
+    (hcount : ∑ ℓ ∈ Finset.range M, (K ℓ + J) < Fintype.card ι * J * (D + 1)) :
+    ∃ B : ι × Fin J → R[X], (∃ u, B u ≠ 0) ∧ (∀ u, (B u).natDegree ≤ D) ∧
+      ∀ ℓ < M, ∑ u : ι × Fin J, T ℓ u.1 (B u) * X ^ (u.2 : ℕ) = 0 := by
+  classical
+  let V := (ι × Fin J) × Fin (D + 1) → R
+  let B (u : ι × Fin J) : V →ₗ[R] R[X] :=
+    ofFn (D + 1) ∘ₗ LinearMap.funLeft R R fun r ↦ (u, r)
+  have hBa (u a) : B u a = ofFn (D + 1) fun r ↦ a (u, r) := by
+    simp only [B, LinearMap.comp_apply]
+    exact congrArg _ (_root_.funext fun r ↦ LinearMap.funLeft_apply _ _ _ _ _)
+  let L (ℓ : ℕ) : V →ₗ[R] R[X] := ∑ u : ι × Fin J,
+    LinearMap.mulRight R (X ^ (u.2 : ℕ)) ∘ₗ T ℓ u.1 ∘ₗ B u
+  have hLa (ℓ a) : L ℓ a = ∑ u, T ℓ u.1 (B u a) * X ^ (u.2 : ℕ) := by simp [L]
+  have hdim : Nat.card (Σ ℓ : Fin M, Fin (K ℓ + J)) < Module.finrank R V := by
+    simpa [V, Nat.card_sigma, Fin.sum_univ_eq_sum_range (fun ℓ ↦ K ℓ + J),
+      Module.finrank_fintype_fun_eq_card, Nat.mul_assoc] using hcount
+  obtain ⟨a, ha, hz⟩ := TauCeti.exists_ne_zero_forall_apply_eq_zero_of_card_lt_finrank
+    (fun k : Σ ℓ : Fin M, Fin (K ℓ + J) ↦ lcoeff R (k.2 : ℕ) ∘ₗ L k.1) hdim
+  have hB (u) : (B u a).natDegree ≤ D := by
+    rw [hBa]
+    exact Nat.lt_succ_iff.mp (ofFn_natDegree_lt (by omega) _)
+  refine ⟨fun u ↦ B u a, ?_, hB, ?_⟩
+  · by_contra! hall
+    apply ha
+    funext ⟨u, r⟩
+    have hu : (fun r ↦ a (u, r)) = 0 :=
+      injective_ofFn (D + 1) (by rw [← hBa, hall u, map_zero])
+    exact congrFun hu r
+  · intro ℓ hℓ
+    rw [← hLa]
+    have hL : (L ℓ a).natDegree < K ℓ + J := by
+      have hJ : 0 < J := Nat.pos_of_ne_zero fun h ↦ by simp [h] at hcount
+      apply lt_of_le_of_lt (b := K ℓ + (J - 1)) _ (by omega)
+      rw [hLa]
+      apply natDegree_sum_le_of_forall_le
+      intro u _
+      exact natDegree_mul_le.trans (Nat.add_le_add (hdeg ℓ hℓ _ _ (hB u))
+        ((natDegree_X_pow_le _).trans (by have := u.2.isLt; omega)))
+    have hz' : toFn (K ℓ + J) (L ℓ a) = 0 := by
+      funext r
+      simpa using hz ⟨⟨ℓ, hℓ⟩, r⟩
+    rw [← ofFn_comp_toFn_eq_id_of_natDegree_lt hL, hz', map_zero]
 
-/-- The polynomial `∑_{i,j} G_{i c, ℓ}(B_{ij}) X^j` has degree less than `ℓ m + D + J` when each
-`B_{ij}` has degree at most `D`. -/
-private theorem natDegree_sum_hasseDerivCofactor_mul_X_pow_lt {e J D ℓ c : ℕ} (hJ : 0 < J)
-    (f : F[X]) (B : Fin e → Fin J → F[X]) (hB : ∀ i j, (B i j).natDegree ≤ D) :
-    (∑ i : Fin e, ∑ j : Fin J,
-      hasseDerivCofactor f ((i : ℕ) * c) ℓ (B i j) * X ^ (j : ℕ)).natDegree <
-        ℓ * f.natDegree + D + J := by
-  refine lt_of_le_of_lt (b := ℓ * f.natDegree + D + (J - 1))
-    (natDegree_sum_le_of_forall_le _ _ fun i _ =>
-      natDegree_sum_le_of_forall_le _ _ fun j _ => natDegree_mul_le.trans ?_) (by omega)
-  have := natDegree_hasseDerivCofactor_le f ((i : ℕ) * c) ℓ (B i j)
-  have := hB i j
-  have := natDegree_X_pow_le (R := F) (j : ℕ)
-  have := j.isLt
-  omega
+variable {F : Type*} [Field F]
 
 /-- At a point `x` with `f(x)^c = 1`, the value `f(x)^ℓ (D^ℓ R)(x)` is the value at `x` of the
 polynomial `∑_{i,j} G_{i c, ℓ}(B_{ij}) X^j`. -/
@@ -105,15 +144,6 @@ private theorem pow_mul_eval_hasseDeriv_eq [DecidableEq F] {e J ℓ c : ℕ} (h�
   simp only [eval_mul, eval_pow, hxi, one_mul] at h
   simp only [eval_mul, eval_pow, eval_X, hq, h, mul_assoc]
 
-/-- The count of the interpolation step: if the `∑_{ℓ<M} K ℓ` conditions are fewer than the
-`e J (D + 1)` unknowns, then the index type of the conditions has fewer elements than the
-dimension of the space of unknowns. -/
-private theorem card_sigma_fin_lt_finrank {e J D M : ℕ} (K : ℕ → ℕ)
-    (h : ∑ ℓ ∈ Finset.range M, K ℓ < e * J * (D + 1)) :
-    Nat.card (Σ ℓ : Fin M, Fin (K ℓ)) < Module.finrank F (Fin e × Fin J × Fin (D + 1) → F) := by
-  simpa [Nat.card_sigma, Fin.sum_univ_eq_sum_range, Module.finrank_fintype_fun_eq_card,
-    mul_assoc] using h
-
 /-- The interpolation step for `c > 0`, where `f(x) ≠ 0` at every `x` with `f(x)^c = 1`. -/
 private theorem exists_ne_zero_and_forall_eval_hasseDeriv_sum_eq_zero_of_pos {c e D J M : ℕ}
     (hc : 0 < c) (hM : M ≤ Nat.card F) (f : F[X])
@@ -124,50 +154,24 @@ private theorem exists_ne_zero_and_forall_eval_hasseDeriv_sum_eq_zero_of_pos {c 
           0 := by
   classical
   have hJ : 0 < J := Nat.pos_of_ne_zero fun h => by simp [h] at hcount
-  let K (ℓ : ℕ) := ℓ * f.natDegree + D + J
-  have hK (ℓ : ℕ) : K ℓ = ℓ * f.natDegree + D + J := rfl
-  let B (i : Fin e) (j : Fin J) : (Fin e × Fin J × Fin (D + 1) → F) →ₗ[F] F[X] :=
-    ofFn (D + 1) ∘ₗ LinearMap.funLeft F F fun r : Fin (D + 1) => (i, j, r)
-  have hBa (i j a) : B i j a = ofFn (D + 1) fun r => a (i, j, r) := by
-    simp only [B, LinearMap.comp_apply]
-    exact congrArg _ (_root_.funext fun r => LinearMap.funLeft_apply _ _ _ _ _)
-  let T (ℓ : ℕ) : (Fin e × Fin J × Fin (D + 1) → F) →ₗ[F] F[X] :=
-    ∑ i : Fin e, ∑ j : Fin J,
-      LinearMap.mulRight F (X ^ (j : ℕ)) ∘ₗ hasseDerivCofactor f ((i : ℕ) * c) ℓ ∘ₗ B i j
-  have hT (ℓ : ℕ) (a) : T ℓ a =
-      ∑ i : Fin e, ∑ j : Fin J,
-        hasseDerivCofactor f ((i : ℕ) * c) ℓ (B i j a) * X ^ (j : ℕ) := by
-    simp [T]
-  -- One condition for each coefficient of index `r < K ℓ` of `T ℓ`, for each `ℓ < M`.
-  obtain ⟨a, ha, hTa⟩ := TauCeti.exists_ne_zero_forall_apply_eq_zero_of_card_lt_finrank
-    (fun k : Σ ℓ : Fin M, Fin (K ℓ) => lcoeff F (k.2 : ℕ) ∘ₗ T k.1)
-    (card_sigma_fin_lt_finrank K (by simpa only [hK] using hcount))
-  have hB (i j) : (B i j a).natDegree ≤ D := by
-    rw [hBa]
-    exact Nat.lt_succ_iff.mp (ofFn_natDegree_lt (by omega) _)
-  refine ⟨fun i => ofFn J fun j => B i j a, ?_, fun i n => ?_, fun i => ofFn_natDegree_lt hJ _,
-    fun x hx ℓ hℓ => ?_⟩
-  · by_contra! h
-    apply ha
-    funext ⟨i, j, r⟩
-    have h₁ : (fun j => B i j a) = 0 := injective_ofFn J (by rw [h i, map_zero])
-    have h₂ : (fun r => a (i, j, r)) = 0 :=
-      injective_ofFn (D + 1) (by rw [← hBa, congrFun h₁ j, Pi.zero_apply, map_zero])
-    exact congrFun h₂ r
+  obtain ⟨B, ⟨⟨i, j⟩, hij⟩, hB, hz⟩ := exists_ne_zero_and_forall_sum_apply_mul_X_pow_eq_zero
+    (D := D) (J := J) (M := M) (fun ℓ ↦ ℓ * f.natDegree + D)
+    (fun ℓ (i : Fin e) ↦ hasseDerivCofactor f ((i : ℕ) * c) ℓ)
+    (fun ℓ _ i g hg ↦ (natDegree_hasseDerivCofactor_le f ((i : ℕ) * c) ℓ g).trans
+      (Nat.add_le_add_left hg _)) (by simpa using hcount)
+  refine ⟨fun i => ofFn J fun j => B (i, j), ⟨i, ?_⟩, fun i n => ?_,
+    fun i => ofFn_natDegree_lt hJ _, fun x hx ℓ hℓ => ?_⟩
+  · intro h
+    have h₁ : (fun j => B (i, j)) = 0 := injective_ofFn J (h.trans (map_zero _).symm)
+    exact hij (congrFun h₁ j)
   · rcases lt_or_ge n J with hn | hn
-    · rw [ofFn_coeff_eq_val_of_lt _ hn]; exact hB i _
+    · rw [ofFn_coeff_eq_val_of_lt _ hn]; exact hB _
     · simp [ofFn_coeff_eq_zero_of_ge _ hn]
   have hfx : f.eval x ≠ 0 := fun h => by simp [h, hc.ne'] at hx
-  have hdeg : (T ℓ a).natDegree < K ℓ := by
-    rw [hT, hK]
-    exact natDegree_sum_hasseDerivCofactor_mul_X_pow_lt hJ f _ hB
-  have hzero : T ℓ a = 0 := by
-    have h₀ : toFn (K ℓ) (T ℓ a) = 0 := by
-      funext r
-      simpa using hTa ⟨⟨ℓ, hℓ⟩, r⟩
-    rw [← ofFn_comp_toFn_eq_id_of_natDegree_lt hdeg, h₀, map_zero]
-  have h := pow_mul_eval_hasseDeriv_eq (hℓ.trans_le hM) f hx fun i j => B i j a
-  rw [← hT, hzero, eval_zero] at h
+  have h := pow_mul_eval_hasseDeriv_eq (hℓ.trans_le hM) f hx fun i j => B (i, j)
+  have hzero := hz ℓ hℓ
+  rw [Fintype.sum_prod_type] at hzero
+  rw [hzero, eval_zero] at h
   exact (mul_eq_zero.mp h).resolve_left (pow_ne_zero _ hfx)
 
 /-- The interpolation step over a field. -/
