@@ -41,7 +41,9 @@ theorem sum_finrank_le_sum_of_exists_coord {R ι : Type*} [Ring R] [StrongRankCo
       by_contra hx₀
       have hx' : (x : ι → R) ≠ 0 := by simpa using hx₀
       obtain ⟨i, hxi, hi⟩ := h d hd x x.property hx'
-      exact hxi (congrFun hx ⟨i, mem_filter.mpr ⟨mem_univ _, hi⟩⟩)
+      refine hxi ?_
+      simpa only [f, LinearMap.comp_apply, LinearMap.funLeft_apply, Submodule.subtype_apply,
+        Pi.zero_apply] using congrFun hx ⟨i, mem_filter.mpr ⟨mem_univ _, hi⟩⟩
     simpa [I, Fintype.card_subtype] using f.finrank_le_finrank_of_injective hf
   calc
     _ ≤ ∑ d ∈ range M, #{i : ι | d < w i} := sum_le_sum hrank

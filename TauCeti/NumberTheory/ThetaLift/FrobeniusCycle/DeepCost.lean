@@ -89,6 +89,23 @@ theorem deepVariableWeight_def (T : FrobeniusCycle W R N) (r : ℕ) (x : Fin k �
       if 2 * r ≤ (x.1 : ℕ) then ((T.P : ℝ) ^ (2 * r))⁻¹ else (T.P : ℝ)⁻¹
     else 0 := (rfl)
 
+/-- A shallow variable has zero cost. -/
+theorem deepVariableWeight_of_not_isDeep (T : FrobeniusCycle W R N) {r : ℕ}
+    {x : Fin k × ZMod N} (hx : ¬ T.IsDeep r x) : T.deepVariableWeight r x = 0 := by
+  rw [deepVariableWeight_def, ite_eq_right hx]
+
+/-- A deep variable in a row below `2 * r` has cost `1 / P`. -/
+theorem deepVariableWeight_of_isDeep_of_lt (T : FrobeniusCycle W R N) {r : ℕ}
+    {x : Fin k × ZMod N} (hx : T.IsDeep r x) (hrow : (x.1 : ℕ) < 2 * r) :
+    T.deepVariableWeight r x = (T.P : ℝ)⁻¹ := by
+  rw [deepVariableWeight_def, ite_eq_left hx, ite_eq_right (not_le.mpr hrow)]
+
+/-- A deep variable in a row at or above `2 * r` has cost `1 / P ^ (2 * r)`. -/
+theorem deepVariableWeight_of_isDeep_of_le (T : FrobeniusCycle W R N) {r : ℕ}
+    {x : Fin k × ZMod N} (hx : T.IsDeep r x) (hrow : 2 * r ≤ (x.1 : ℕ)) :
+    T.deepVariableWeight r x = ((T.P : ℝ) ^ (2 * r))⁻¹ := by
+  rw [deepVariableWeight_def, ite_eq_left hx, ite_eq_left hrow]
+
 /-- Changing the target ring of a Frobenius cycle preserves variable costs. -/
 @[simp] theorem map_deepVariableWeight {S : Type*} [CommRing S] (T : FrobeniusCycle W R N)
     (f : R →+* S) (r : ℕ) : (T.map f).deepVariableWeight (k := k) r = T.deepVariableWeight r := by
