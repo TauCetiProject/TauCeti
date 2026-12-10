@@ -155,6 +155,11 @@ theorem complFilling_apply_rev (hrow : μ'.rowLen 0 = μ.rowLen 0)
   rw [complFilling_eq_complEquiv hrow hcol]
   exact ColumnStrictFilling.complEquiv_apply_apply (Fin.revPerm.trans (finCongr hrow.symm)) hcol S j
 
+private theorem complColumnEquiv_symm (hrow : μ'.rowLen 0 = μ.rowLen 0) :
+    (Fin.revPerm.trans (finCongr hrow.symm)).symm = Fin.revPerm.trans (finCongr hrow) := by
+  ext j
+  simp [Fin.cast_rev]
+
 /-- The row set at a target column complements the row set at the reversed source column. -/
 @[simp]
 theorem complFilling_apply (hrow : μ'.rowLen 0 = μ.rowLen 0)
@@ -166,26 +171,20 @@ theorem complFilling_apply (hrow : μ'.rowLen 0 = μ.rowLen 0)
         (S (j'.rev.cast hrow)) := by
   refine SetLike.ext fun x ↦ ?_
   rw [complFilling_eq_complEquiv hrow hcol, ColumnStrictFilling.mem_complEquiv_apply_iff
-    (Fin.revPerm.trans (finCongr hrow.symm)) hcol, Set.powersetCard.mem_compl]
-  have hj : (Fin.revPerm.trans (finCongr hrow.symm)).symm j' = j'.rev.cast hrow := by
-    simp only [Equiv.symm_trans_apply, finCongr_symm_apply, Fin.revPerm_symm, Fin.revPerm_apply,
-      Fin.cast_rev]
-  exact Iff.of_eq (congrArg (fun k ↦ x ∉ S k) hj)
+    (Fin.revPerm.trans (finCongr hrow.symm)) hcol, Set.powersetCard.mem_compl,
+    complColumnEquiv_symm hrow, Equiv.trans_apply, Fin.revPerm_apply, finCongr_apply]
 
 /-- The inverse of `complFilling hrow hcol` is `complFilling` for the swapped diagrams. -/
 @[simp]
 theorem complFilling_symm (hrow : μ'.rowLen 0 = μ.rowLen 0)
     (hcol : ∀ j : Fin (μ.rowLen 0), μ'.colLen (j.rev.cast hrow.symm) + μ.colLen j = N) :
     (complFilling hrow hcol).symm = complFilling hrow.symm (compl_colLen_symm hrow hcol) := by
-  have he : (Fin.revPerm.trans (finCongr hrow.symm)).symm =
-      Fin.revPerm.trans (finCongr hrow) := by
-    ext j'
-    simp only [Equiv.symm_trans_apply, Equiv.trans_apply, finCongr_symm_apply, finCongr_apply,
-      Fin.revPerm_symm, Fin.revPerm_apply, Fin.cast_rev]
+  -- `congr` identifies the matchings and transports the dependent height proof.
   rw [complFilling_eq_complEquiv hrow hcol,
     ColumnStrictFilling.complEquiv_symm (Fin.revPerm.trans (finCongr hrow.symm)) hcol,
     complFilling_eq_complEquiv hrow.symm (compl_colLen_symm hrow hcol)]
   congr 1
+  exact complColumnEquiv_symm hrow
 
 private theorem prod_col_rev (hrow : μ'.rowLen 0 = μ.rowLen 0) {M : Type*} [CommMonoid M]
     (f : Fin (μ'.rowLen 0) → M) :
@@ -200,14 +199,6 @@ private noncomputable def dualTensorSign (hrow : μ'.rowLen 0 = μ.rowLen 0)
     Set.powersetCard.sign (S j) *
       Set.powersetCard.sign (topBlock (hcol j)) *
       (Fin.revPerm : Equiv.Perm (Fin (μ.colLen j))).sign
-
-private theorem dualTensorSign_mul (hrow : μ'.rowLen 0 = μ.rowLen 0)
-    (hcol : ∀ j : Fin (μ.rowLen 0), μ'.colLen (j.rev.cast hrow.symm) + μ.colLen j = N)
-    (S S' : ColumnStrictFilling N μ) :
-    dualTensorSign hrow hcol S * dualTensorSign hrow hcol S' = S.sign * S'.sign := by
-  simp only [dualTensorSign, ColumnStrictFilling.sign_eq_prod, ← Finset.prod_mul_distrib]
-  refine Finset.prod_congr rfl fun j _ ↦ ?_
-  simp only [mul_mul_mul_comm, Int.units_mul_self, mul_one]
 
 private noncomputable def dualTensorNormalization (hrow : μ'.rowLen 0 = μ.rowLen 0)
     (hcol : ∀ j : Fin (μ.rowLen 0), μ'.colLen (j.rev.cast hrow.symm) + μ.colLen j = N) : ℤˣ :=
@@ -249,26 +240,16 @@ theorem dualTensorMatrix_apply (hrow : μ'.rowLen 0 = μ.rowLen 0)
   · rw [Int.cast_id, ← Units.val_mul, ← dualTensorSign_eq_normalization_mul_sign, dualTensorSign]
   · exact mul_zero _
 
-private theorem dualTensorMatrix_map {R : Type*} [CommRing R] (hrow : μ'.rowLen 0 = μ.rowLen 0)
-    (hcol : ∀ j : Fin (μ.rowLen 0), μ'.colLen (j.rev.cast hrow.symm) + μ.colLen j = N) :
-    (dualTensorMatrix hrow hcol).map (Int.castRingHom R) =
-      Matrix.diagonal (fun S ↦ ((dualTensorSign hrow hcol S : ℤ) : R)) *
-        (complFilling hrow hcol).toPEquiv.toMatrix := by
-  classical
-  ext S T
-  simp only [Matrix.map_apply, dualTensorMatrix_apply, Matrix.diagonal_mul, PEquiv.toMatrix_apply,
-    Equiv.toPEquiv_apply, Option.mem_def, Option.some.injEq]
-  split_ifs <;> simp [dualTensorSign]
-
 /-- `dualTensorMatrix` has orthonormal columns: `Pᵀ * P = 1`. -/
 theorem transpose_mul_dualTensorMatrix (hrow : μ'.rowLen 0 = μ.rowLen 0)
     (hcol : ∀ j : Fin (μ.rowLen 0), μ'.colLen (j.rev.cast hrow.symm) + μ.colLen j = N) :
     (dualTensorMatrix hrow hcol)ᵀ * dualTensorMatrix hrow hcol = 1 := by
   classical
-  rw [dualTensorMatrix, Matrix.transpose_smul, Matrix.transpose_transpose, Matrix.smul_mul,
-    Matrix.mul_smul, smul_smul, Int.units_coe_mul_self, one_smul]
-  exact tensorComplement_mul_transpose_tensorComplement (Fin.revPerm.trans (finCongr hrow.symm))
-    hcol
+  have h := tensorComplement_mul_transpose_tensorComplement (R := ℤ)
+    (Fin.revPerm.trans (finCongr hrow.symm)) hcol
+  -- Keep the scalar actions in smul form so their product simplifies before acting on `1`.
+  simp only [dualTensorMatrix, Matrix.transpose_smul, Matrix.transpose_transpose, Matrix.smul_mul,
+    Matrix.mul_smul, smul_smul, Int.units_coe_mul_self, one_smul, h]
 
 /-- `dualTensorMatrix` has orthonormal rows: `P * Pᵀ = 1`. -/
 theorem dualTensorMatrix_mul_transpose (hrow : μ'.rowLen 0 = μ.rowLen 0)
@@ -287,23 +268,27 @@ theorem dualTensorMatrix_mul_tensorCompound {R : Type*} [CommRing R]
       g.det ^ (μ.rowLen 0) •
         (tensorCompound μ g⁻¹ᵀ * (dualTensorMatrix hrow hcol).map (Int.castRingHom R)) := by
   classical
-  rw [dualTensorMatrix_map, Matrix.mul_assoc, PEquiv.toMatrix_toPEquiv_mul, ← Matrix.mul_assoc,
-    PEquiv.mul_toMatrix_toPEquiv]
-  ext S T'
-  obtain ⟨S', rfl⟩ := (complFilling hrow hcol).surjective T'
-  simp only [Matrix.diagonal_mul, Matrix.mul_diagonal, Matrix.smul_apply, Matrix.submatrix_apply,
-    id_eq, Equiv.symm_apply_apply, smul_eq_mul]
-  let X := tensorCompound μ' g (complFilling hrow hcol S) (complFilling hrow hcol S')
-  have hmul : ((dualTensorSign hrow hcol S : ℤ) : R) *
-      ((dualTensorSign hrow hcol S' : ℤ) : R) * X =
-      g.det ^ μ.rowLen 0 * tensorCompound μ g⁻¹ᵀ S S' := by
-    rw [← Int.cast_mul, ← Units.val_mul, dualTensorSign_mul, Units.val_mul, Int.cast_mul]
-    exact sign_mul_tensorCompound_complEquiv_apply (Fin.revPerm.trans (finCongr hrow.symm))
-      hcol g g⁻¹ᵀ (by rw [Matrix.transpose_transpose, Matrix.mul_nonsing_inv _ hg]) S S'
-  have hu2 : ((dualTensorSign hrow hcol S' : ℤ) : R) ^ 2 = 1 :=
-    Int.cast_units_sq (dualTensorSign hrow hcol S')
-  linear_combination ((dualTensorSign hrow hcol S' : ℤ) : R) * hmul -
-    ((dualTensorSign hrow hcol S : ℤ) : R) * X * hu2
+  let e := Fin.revPerm.trans (finCongr hrow.symm)
+  let C := tensorComplement (R := R) e hcol
+  have hinter := tensorComplement_mul_tensorCompound e hcol g⁻¹ᵀ g
+    (by simpa [Matrix.transpose_mul] using congrArg Matrix.transpose (g.mul_nonsing_inv hg))
+  have hdet : g.det * (g⁻¹ᵀ).det = 1 := by
+    simpa [mul_comm] using g.det_nonsing_inv_mul_det hg
+  -- Undo the inverse determinant factor, then transport across both sides of the isometry.
+  have hcancel : g.det ^ μ.rowLen 0 • (C * tensorCompound μ g⁻¹ᵀ) = tensorCompound μ' g * C := by
+    rw [hinter, smul_smul, ← mul_pow, hdet, one_pow, one_smul]
+  have hleft : Cᵀ * C = 1 := transpose_tensorComplement_mul_tensorComplement e hcol
+  have hright : C * Cᵀ = 1 := tensorComplement_mul_transpose_tensorComplement e hcol
+  have htrans : Cᵀ * tensorCompound μ' g = g.det ^ μ.rowLen 0 • (tensorCompound μ g⁻¹ᵀ * Cᵀ) :=
+    calc
+      _ = Cᵀ * (tensorCompound μ' g * C) * Cᵀ := by
+        rw [Matrix.mul_assoc, Matrix.mul_assoc (tensorCompound μ' g), hright, Matrix.mul_one]
+      _ = _ := by
+        rw [← hcancel, Matrix.mul_smul, Matrix.smul_mul, ← Matrix.mul_assoc Cᵀ,
+          hleft, Matrix.one_mul]
+  rw [dualTensorMatrix, Matrix.map_smul' _ _ _ (map_mul (Int.castRingHom R)), Matrix.transpose_map,
+    tensorComplement_map e hcol (Int.castRingHom R), Matrix.smul_mul, Matrix.mul_smul, ← smul_comm]
+  exact congrArg (fun M ↦ (Int.castRingHom R (dualTensorNormalization hrow hcol : ℤ)) • M) htrans
 
 /-- **Tensor-level evaluation compatibility:** for every commutative ring `R` and every invertible
 `N × N` matrix `y`, `dualTensorMatrix` sends `ι_{μ'} *ᵥ ev_y` to `det(y)^D` times
@@ -323,13 +308,13 @@ theorem dualTensorMatrix_mulVec_tensorEmbedding_evalVector {R : Type*} [CommRing
   have hμ := colLen_zero_le_of_compl hrow hcol
   have hμ' := colLen_zero_le_of_compl hrow.symm (compl_colLen_symm hrow hcol)
   ext S
-  rw [dualTensorMatrix_map, ← Matrix.mulVec_mulVec, Matrix.mulVec_diagonal,
-    PEquiv.toMatrix_toPEquiv_mulVec]
-  simp only [Function.comp_apply, dualTensorSign, Pi.smul_apply, smul_eq_mul,
+  rw [Matrix.mulVec, dotProduct]
+  simp only [Matrix.map_apply, dualTensorMatrix_apply, apply_ite, map_zero, ite_mul, zero_mul,
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true, Pi.smul_apply, smul_eq_mul,
     tensorEmbedding_mulVec_evalVector_apply, eval_bideterminant_filling]
   rw [prod_col_rev hrow]
   have hpow : y.det ^ (μ.rowLen 0) = ∏ _j : Fin (μ.rowLen 0), y.det := by simp
-  rw [Units.coe_prod, Int.cast_prod, hpow, ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
+  simp only [Int.coe_castRingHom, Units.coe_prod, Int.cast_prod, hpow, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   have hL : (y.submatrix (Set.powersetCard.ofFinEmbEquiv.symm
         (complFilling hrow hcol S (j.rev.cast hrow.symm)))
