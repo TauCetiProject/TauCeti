@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.FormalGroup.Lie.Basic
 import TauCeti.RingTheory.MvPowerSeries.ImplicitFunction
+import TauCeti.RingTheory.MvPowerSeries.Order
 
 /-!
 # The formal inverse of a formal Lie group
@@ -35,6 +36,7 @@ identity makes negation of formal Lie group homomorphisms well defined.
 
 * `FormalLieGroup.subst_X_addInvX_eq_zero`, `FormalLieGroup.subst_addInvX_X_eq_zero`:
   `F(X, ι(X)) = 0 = F(ι(X), X)`.
+* `FormalLieGroup.coeff_single_addInvX`: `ι(X) = -X + (terms of degree at least two)`.
 * `FormalLieGroup.eq_subst_addInvX_iff_subst_left_eq_zero`,
   `FormalLieGroup.eq_subst_addInvX_iff_subst_right_eq_zero`: uniqueness of inverses on either
   side, for every substitutable family.
@@ -78,6 +80,23 @@ theorem subst_X_addInvX_eq_zero (i : Fin F.dimension) :
     F.law F.killCompl_inr_law).exists.choose_spec i
   rw [substAlgHom_apply] at h
   exact h
+
+/-- The linear part of the formal inverse is `-X`: `ι(X) = -X + (terms of degree at least two)`.
+This is the multivariate form of `FormalGroup.coeff_one_addInvX`. -/
+@[simp]
+theorem coeff_single_addInvX (i j : Fin F.dimension) :
+    coeff (Finsupp.single j 1) (F.addInvX i) = if i = j then -1 else 0 := by
+  -- Compare `F(X, ι(X)) = 0` with `F(X, 0) = X` in degree one.
+  have h := (F.law i).coeff_subst_sub_subst_of_degree_le (n := 1)
+    (a := Sum.elim X F.addInvX) (b := Sum.elim X fun _ ↦ 0)
+    (by rintro (_ | _) <;> simp) (by rintro (_ | _) <;> simp)
+    (by rintro (_ | _) <;> simp [one_le_order_iff_constCoeff_eq_zero])
+    (e := Finsupp.single j 1) (by simp)
+  rw [F.subst_X_addInvX_eq_zero, F.law_zero_right, Fintype.sum_sum_type] at h
+  have h' : -(if j = i then (1 : R) else 0) = coeff (Finsupp.single j 1) (F.addInvX i) := by
+    simpa [coeff_index_single_X] using h
+  rw [← h', apply_ite Neg.neg, neg_zero]
+  exact if_congr eq_comm rfl rfl
 
 /-- Substituting a substitutable family `f` into the formal inverse gives a substitutable
 family. -/
