@@ -28,6 +28,9 @@ Pólya–Vinogradov bounds for character interval sums.
 The midpoint integral comparison is from C. Pomerance, *Remarks on the Pólya–Vinogradov
 inequality*, Integers 11 (2011), 531–542, proof of Lemma 4. Here the symmetric integral is
 bounded directly by `x < tan x`, so no positive inverse-square correction is needed.
+
+The reciprocal-sine sign change under swapping the arguments gives skew-symmetry for
+cosecant matrices.
 -/
 
 public section
@@ -36,6 +39,11 @@ open Set MeasureTheory intervalIntegral
 open scoped Interval
 
 namespace Real
+
+/-- Swapping the arguments of a difference negates its cosecant, including at the poles
+where the inverse is zero. -/
+theorem inv_sin_sub_comm (a b : ℝ) : (sin (b - a))⁻¹ = -(sin (a - b))⁻¹ := by
+  rw [← neg_sub a b, sin_neg, inv_neg]
 
 /-- Cosecant is convex on `(0, π)`: it is the decreasing convex reciprocal composed with
 positive concave sine. -/
