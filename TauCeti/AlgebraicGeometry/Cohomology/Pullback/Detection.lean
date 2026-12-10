@@ -12,6 +12,7 @@ import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 import TauCeti.AlgebraicGeometry.Modules.Pullback.ToSheaf
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.CategoryTheory.Abelian.Injective.Resolution.Basic
+import TauCeti.CategoryTheory.Sites.ShortExact
 import TauCeti.CategoryTheory.Sites.SheafCohomology.AcyclicResolution.Pullback
 
 /-!
@@ -28,12 +29,13 @@ The main application is to a morphism `π : P ⟶ B` with a section `s : B ⟶ P
 `π⁻¹ U` by the preimages `π⁻¹ V i` of a cover of an open `U` of `B`. Pulling back functions along
 `s` is then automatically surjective, so if every function on `π⁻¹ (V i ⊓ V j)` is pulled back from
 `V i ⊓ V j`, a class in `H¹(π⁻¹ U, 𝒪_P)` which vanishes over every `V i` and along `s` is zero
-(`AlgebraicGeometry.Scheme.Hom.eq_zero_of_cohomologyOnRes_eq_zero_of_section`, and
-`AlgebraicGeometry.Scheme.Hom.eq_zero_of_cohomologyOnRes_eq_zero_of_cohomologyPullback_eq_zero` for
-`H¹(P, 𝒪_P)`). For a product `P = X ×_k B` over a field, with `X` having only constant global
-functions and a rational point giving the section, this is the part of the Künneth decomposition
-of `H¹(X ×_k B, 𝒪)` that comes from `B`. The remaining step, that a class whose restriction to the
-slices of `X ×_k B` vanishes also vanishes over the affine opens of `B`, is not part of this file.
+(`Scheme.Hom.eq_zero_of_cohomologyOnRes_eq_zero_of_section_of_cohomologyOnPullback_eq_zero`, and
+`Scheme.Hom.eq_zero_of_cohomologyOnRes_eq_zero_of_section_of_cohomologyPullback_eq_zero` for
+`H¹(P, 𝒪_P)`, both in the namespace `AlgebraicGeometry`). For a product `P = X ×_k B` over a field,
+with `X` having only constant global functions and a rational point giving the section, this is the
+part of the Künneth decomposition of `H¹(X ×_k B, 𝒪)` that comes from `B`. The remaining step,
+that a class whose restriction to the slices of `X ×_k B` vanishes also vanishes over the affine
+opens of `B`, is not part of this file.
 
 The proof works with an injective resolution `0 ⟶ F ⟶ I⁰ ⟶ I¹ ⟶ ⋯` of the underlying abelian
 sheaf `F` of `M`. Write `x` as the class of a cocycle `t` of `I¹`. On each `W i` it has a primitive
@@ -66,42 +68,16 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 variable {X Y : Scheme.{u}} (g : Y ⟶ X) (M : X.Modules)
 
-section Resolution
-
-variable {C : Type u} [Category.{u} C] {J : GrothendieckTopology C}
-  {Z : Sheaf J AddCommGrpCat.{u}}
-
-/-- A section of the degree-zero term of an injective resolution killed by the differential comes
-from the resolved sheaf. -/
-private lemma exists_ι₀_eq_of_d_eq_zero (R : InjectiveResolution Z) (V : C)
-    (y : (R.cocomplex.X 0).obj.obj (op V)) (hy : (R.cocomplex.d 0 1).hom.app (op V) y = 0) :
-    ∃ f : Z.obj.obj (op V), R.ι₀.hom.app (op V) f = y := by
-  let E := sheafToPresheaf J AddCommGrpCat.{u} ⋙
-    (CategoryTheory.evaluation Cᵒᵖ AddCommGrpCat.{u}).obj (op V)
-  have hS := R.exact_ι₀.map_of_mono_of_preservesKernel E inferInstance inferInstance
-  exact (ShortComplex.ab_exact_iff_function_exact _).mp hS y |>.mp hy
-
-/-- The augmentation of an injective resolution is injective on sections. -/
-private lemma ι₀_injective (R : InjectiveResolution Z) (V : C) :
-    Function.Injective (R.ι₀.hom.app (op V)) := by
-  let E := sheafToPresheaf J AddCommGrpCat.{u} ⋙
-    (CategoryTheory.evaluation Cᵒᵖ AddCommGrpCat.{u}).obj (op V)
-  exact (AddCommGrpCat.mono_iff_injective (E.map R.ι₀)).mp (E.map_mono _)
-
-/-- The differential of an injective resolution kills the image of the augmentation. -/
-private lemma d_ι₀_apply (R : InjectiveResolution Z) (V : C) (f : Z.obj.obj (op V)) :
-    (R.cocomplex.d 0 1).hom.app (op V) (R.ι₀.hom.app (op V) f) = 0 := by
-  have h := ConcreteCategory.congr_hom (congrArg (fun β ↦ β.hom.app (op V)) R.ι₀_comp_d) f
-  exact h
-
-end Resolution
-
 /-- The inverse image of abelian sheaves along `g`. -/
 private abbrev sheafPb :=
   (Opens.map g.base).sheafPullback AddCommGrpCat.{u}
     (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y)
 
 /-- The adjunction between the inverse image and the direct image of abelian sheaves along `g`. -/
+-- The unit `(sheafAdj g).unit.app A` goes from `(𝟭 _).obj A` to `(sheafPb g ⋙ g_*).obj A`, so its
+-- sections are those of `A` over `V` and of `(sheafPb g).obj A` over `g⁻¹ V` only after unfolding
+-- `Functor.id_obj`, `Functor.comp_obj` and the pushforward. Rewrites of its values with `map_sub`,
+-- `map_zero` or lemmas stated for `A` and `(sheafPb g).obj A` therefore need `erw` below.
 private abbrev sheafAdj :=
   (Opens.map g.base).sheafAdjunctionContinuous AddCommGrpCat.{u}
     (Opens.grothendieckTopology X) (Opens.grothendieckTopology Y)
@@ -196,11 +172,12 @@ private lemma exists_sub_ι₀_eq {F : Sheaf (Opens.grothendieckTopology X) AddC
       (R.cocomplex.d 0 1).hom.app (op V) b' = (R.cocomplex.d 0 1).hom.app (op V) b ∧
       (ψ.f 0).hom.app (op (g ⁻¹ᵁ V))
         (((sheafAdj g).unit.app (R.cocomplex.X 0)).hom.app (op V) b') = e := by
-  obtain ⟨γ, hγ⟩ := exists_ι₀_eq_of_d_eq_zero RG _ _
+  obtain ⟨γ, hγ⟩ := ShortComplex.exists_app_eq_of_isLimit RG.exact_ι₀.fIsKernel _ _
     ((map_sub _ _ _).trans (sub_eq_zero.mpr he))
   obtain ⟨f, rfl⟩ := hsurj γ
   refine ⟨b - R.ι₀.hom.app (op V) f, ?_, ?_⟩
-  · rw [map_sub, d_ι₀_apply, sub_zero]
+  · rw [map_sub, InjectiveResolution.ι₀_comp_d_hom_app_apply, sub_zero]
+  -- `erw`: `map_sub` for the unit, whose source is `(𝟭 _).obj (R.cocomplex.X 0)` (see `sheafAdj`).
   · erw [map_sub, map_sub, lift_unit_ι₀ ψ hψ V f, hγ, sub_sub_cancel]
 
 /-- If `φ` is injective on sections over `V`, two sections of `I⁰` over `V` with the same
@@ -221,11 +198,14 @@ private lemma eq_of_d_eq_of_lift_unit_eq
       (ψ.f 0).hom.app (op (g ⁻¹ᵁ V))
         (((sheafAdj g).unit.app (R.cocomplex.X 0)).hom.app (op V) b₂)) : b₁ = b₂ := by
   rw [← sub_eq_zero]
-  obtain ⟨h, hh⟩ := exists_ι₀_eq_of_d_eq_zero R V (b₁ - b₂) (by rw [map_sub, hd, sub_self])
+  obtain ⟨h, hh⟩ := ShortComplex.exists_app_eq_of_isLimit R.exact_ι₀.fIsKernel (op V) (b₁ - b₂)
+    (by rw [map_sub, hd, sub_self])
   rw [← hh]
+  -- `erw`: `map_zero` and `map_sub` for the unit, whose source is `(𝟭 _).obj F`, respectively
+  -- `(𝟭 _).obj (R.cocomplex.X 0)` (see `sheafAdj`).
   suffices φ.hom.app (op (g ⁻¹ᵁ V)) (((sheafAdj g).unit.app F).hom.app (op V) h) = 0 by
     rw [show h = 0 from hinj (by beta_reduce; rw [this]; erw [map_zero, map_zero]), map_zero]
-  refine ι₀_injective RG _ ((lift_unit_ι₀ ψ hψ V h).symm.trans ?_)
+  refine RG.ι₀_hom_app_injective _ ((lift_unit_ι₀ ψ hψ V h).symm.trans ?_)
   erw [hh, map_sub, map_sub, hb, sub_self, map_zero]
 
 /-- Primitives of a cocycle `t` of `I¹` on the members of a cover glue, as soon as their images in
@@ -255,6 +235,9 @@ private lemma exists_d_eq_of_cover {F : Sheaf (Opens.grothendieckTopology X) Add
     TopCat.Presheaf.restrict_restrict h₁ h₂ s
   have hcompat : TopCat.Presheaf.IsCompatible (R.cocomplex.X 0).obj W a := by
     refine fun i j ↦ eq_of_d_eq_of_lift_unit_eq ψ hψ _ (hinj i j) ?_ ?_
+    -- `erw`: `IsCompatible` restricts along `Opens.infLELeft` and `Opens.infLERight`, which are
+    -- `homOfLE inf_le_left` and `homOfLE inf_le_right` by definition, as `hres` and
+    -- `sheafAdj_unit_map_apply` are stated; the unit also needs it (see `sheafAdj`).
     · erw [NatTrans.naturality_apply (R.cocomplex.d 0 1).hom,
         NatTrans.naturality_apply (R.cocomplex.d 0 1).hom, ha, ha, hres, hres]
     · erw [sheafAdj_unit_map_apply, sheafAdj_unit_map_apply,
@@ -287,6 +270,9 @@ private lemma exists_d_eq_of_cohomologyOnPullback_eq_zero
   have : (sheafPb g).PreservesHomology := inferInstance
   have hAG (V : Y.Opens) (j k : ℕ) : Subsingleton ((RG.cocomplex.X j).H' (k + 1) V) :=
     Abelian.Ext.subsingleton_of_injective _ (RG.cocomplex.X j) k
+  -- `erw`: the class `Sheaf.H'.resolutionClass` lies in `Sheaf.H'` of the underlying abelian sheaf
+  -- of `M`, which is `cohomologyOn M 1 U` by definition, and after `cohomologyOnPullback_apply`
+  -- the pullback is stated with `(Opens.map g.base).sheafPullback`, which `sheafPb g` abbreviates.
   erw [cohomologyOnPullback_apply] at hg
   erw [Sheaf.H'.pullback_sheafPullback_resolutionClass (Opens.map g.base) (R := R.cocomplex)
     (R.ι.f 0) R.ι_f_zero_comp_complex_d R.exact₀ R.cocomplex_exactAt_succ
@@ -302,7 +288,10 @@ private lemma exists_d_eq_of_cohomologyOnPullback_eq_zero
     RG.ι_f_zero_comp_complex_d RG.exact₀ RG.cocomplex_exactAt_succ _ (hAG _) _ _).mp hg
   refine ⟨e, he.trans ?_⟩
   simp only [op_id, CategoryTheory.Functor.map_id]
-  rfl
+  -- What remains is `ConcreteCategory.id_apply` for the identity of `(g⁻¹ I¹)(g⁻¹ U)`, applied to a
+  -- section of `(g_* g⁻¹ I¹)(U)`, which is that group by unfolding `Functor.comp_obj` and the
+  -- pushforward; so the lemma is applied through `exact`, not `simp`.
+  exact congrArg _ (ConcreteCategory.id_apply _)
 
 /-- **Degree-one classes are detected by a cover and a pullback.** Let `W` be a family of opens of
 `X` covering an open `U`, such that pulling back sections of `M` along `g` is surjective over each
@@ -327,6 +316,8 @@ theorem eq_zero_of_cohomologyOnRes_eq_zero_of_cohomologyOnPullback_eq_zero
       (R.cocomplex.d 0 1).hom.app (op (W i)) a =
         (R.cocomplex.X 1).obj.map (homOfLE (hWU i)).op t := by
     have h := hx i
+    -- `erw`: `cohomologyOnRes M 1 (hWU i)` is the restriction map of the cohomology presheaf of
+    -- the underlying abelian sheaf of `M` by definition.
     erw [Sheaf.H'.cohomologyPresheaf_map_resolutionClass] at h
     exact (Sheaf.H'.resolutionClass_succ_eq_zero_iff (R.ι.f 0) R.ι_f_zero_comp_complex_d
       R.exact₀ R.cocomplex_exactAt_succ _ (hA _) _ _).mp h
@@ -337,6 +328,8 @@ theorem eq_zero_of_cohomologyOnRes_eq_zero_of_cohomologyOnPullback_eq_zero
   have hcorr (i : ι) := exists_sub_ι₀_eq ψ hψ (W i)
     (fun y ↦ (hsurj i y).imp fun f hf ↦ (hφ _ f).trans hf) (a i)
     ((RG.cocomplex.X 0).obj.map (homOfLE (g.preimage_mono (hWU i))).op e) (by
+      -- `erw`: the terms of `((sheafPb g).mapHomologicalComplex _).obj R.cocomplex` are the
+      -- `(sheafPb g).obj (R.cocomplex.X n)` by definition, and the unit needs it (see `sheafAdj`).
       erw [d_lift_unit, ha i, sheafAdj_unit_map_apply, NatTrans.naturality_apply (ψ.f 1).hom, ← he]
       exact (NatTrans.naturality_apply (RG.cocomplex.d 0 1).hom _ _).symm)
   choose a' hda' hψa' using hcorr
@@ -352,52 +345,42 @@ open MonoidalCategory
 
 variable {P B : Scheme.{u}}
 
-/-- Under `s^* 𝒪_P ≅ 𝒪_B`, pulling back a function along `s` is `s^♯`. -/
-private lemma pullbackObjUnitIso_hom_app_pullbackSections (s : B ⟶ P) (W : P.Opens)
-    (r : Γ(P, W)) :
-    (Scheme.Modules.pullbackObjUnitIso s).hom.app (s ⁻¹ᵁ W)
-      (s.pullbackSections (𝟙_ P.Modules) W r) = s.app W r := by
-  have h := s.pullbackObjUnitIso_hom_app_pullbackSections_ε W r
-  simp only [Scheme.Modules.sectionsFunctor_ε] at h
-  exact h
-
-/-- If `s` is a section of `π`, then `s^♯ ∘ π^♯` is bijective on functions over any open. -/
-private lemma bijective_app_app_of_comp_eq_id {π : P ⟶ B} {s : B ⟶ P} (hs : s ≫ π = 𝟙 B)
-    (V : B.Opens) : Function.Bijective fun r : Γ(B, V) ↦ s.app (π ⁻¹ᵁ V) (π.app V r) := by
-  have h : (fun r : Γ(B, V) ↦ s.app (π ⁻¹ᵁ V) (π.app V r)) = (s ≫ π).app V := rfl
-  rw [h, Scheme.Hom.congr_app hs V]
-  exact ConcreteCategory.bijective_of_isIso _
-
 /-- **Degree-one classes are detected over a cover of the base and along a section.** Let
 `π : P ⟶ B` have a section `s`, and let `V` be a family of opens of `B` covering an open `U`, such
 that every function on `π⁻¹ (V i ⊓ V j)` is pulled back from `V i ⊓ V j`. A class in
 `H¹(π⁻¹ U, 𝒪_P)` which vanishes on every `π⁻¹ V i` and whose pullback along `s` vanishes is zero. -/
-theorem eq_zero_of_cohomologyOnRes_eq_zero_of_section {π : P ⟶ B} {s : B ⟶ P}
-    (hs : s ≫ π = 𝟙 B) {ι : Type*} {U : B.Opens} (V : ι → B.Opens) (hVU : ∀ i, V i ≤ U)
-    (hU : U ≤ ⨆ i, V i) (hπ : ∀ i j, Function.Surjective (π.app (V i ⊓ V j)))
+theorem eq_zero_of_cohomologyOnRes_eq_zero_of_section_of_cohomologyOnPullback_eq_zero
+    (s : B ⟶ P) {π : P ⟶ B} (hs : s ≫ π = 𝟙 B) {ι : Type*} {U : B.Opens} (V : ι → B.Opens)
+    (hVU : ∀ i, V i ≤ U) (hU : U ≤ ⨆ i, V i) (hπ : ∀ i j, Function.Surjective (π.app (V i ⊓ V j)))
     (x : cohomologyOn (𝟙_ P.Modules) 1 (π ⁻¹ᵁ U))
     (hx : ∀ i, cohomologyOnRes (𝟙_ P.Modules) 1 (π.preimage_mono (hVU i)) x = 0)
     (hsx : s.cohomologyOnPullback (𝟙_ P.Modules) 1 (π ⁻¹ᵁ U) x = 0) : x = 0 := by
   have he (W : P.Opens) := ConcreteCategory.bijective_of_isIso
     ((Scheme.Modules.pullbackObjUnitIso s).hom.app (s ⁻¹ᵁ W))
-  have hb := bijective_app_app_of_comp_eq_id hs
+  -- Pulling back functions along `s ≫ π = 𝟙 B` is bijective. Below, `(s ≫ π).app W r` is used as
+  -- `s.app (π ⁻¹ᵁ W) (π.app W r)`, which is `Scheme.Hom.comp_app` and holds by definition; the
+  -- rewrite itself is not available, since its two sides live over `(s ≫ π) ⁻¹ᵁ W` and
+  -- `s ⁻¹ᵁ π ⁻¹ᵁ W`, equal only by definition.
+  have : IsIso (s ≫ π) := hs ▸ inferInstance
+  have hb (W : B.Opens) := ConcreteCategory.bijective_of_isIso ((s ≫ π).app W)
   refine eq_zero_of_cohomologyOnRes_eq_zero_of_cohomologyOnPullback_eq_zero s _ (fun i ↦ π ⁻¹ᵁ V i)
     (fun i ↦ π.preimage_mono (hVU i)) ((π.preimage_mono hU).trans (π.preimage_iSup V).le)
     (fun i y ↦ ?_) (fun i j r₁ r₂ h ↦ ?_) x hx hsx
   · obtain ⟨r, hr⟩ := (hb (V i)).2 ((Scheme.Modules.pullbackObjUnitIso s).hom.app _ y)
-    exact ⟨π.app (V i) r, (he _).1 ((pullbackObjUnitIso_hom_app_pullbackSections s _ _).trans hr)⟩
+    exact ⟨π.app (V i) r,
+      (he _).1 ((s.pullbackObjUnitIso_hom_app_pullbackSections _ _).trans hr)⟩
   · obtain ⟨a₁, rfl⟩ := hπ i j r₁
     obtain ⟨a₂, rfl⟩ := hπ i j r₂
-    exact congrArg _ ((hb _).1 ((pullbackObjUnitIso_hom_app_pullbackSections s _ _).symm.trans
+    exact congrArg _ ((hb _).1 ((s.pullbackObjUnitIso_hom_app_pullbackSections _ _).symm.trans
       ((congrArg ((Scheme.Modules.pullbackObjUnitIso s).hom.app _) h).trans
-        (pullbackObjUnitIso_hom_app_pullbackSections s _ _))))
+        (s.pullbackObjUnitIso_hom_app_pullbackSections _ _))))
 
 /-- **Degree-one classes are detected over a cover of the base and along a section**, for the
 cohomology of the whole scheme: if `π : P ⟶ B` has a section `s`, `V` covers `B` and every function
 on `π⁻¹ (V i ⊓ V j)` is pulled back from `V i ⊓ V j`, a class in `H¹(P, 𝒪_P)` which vanishes on
 every `π⁻¹ V i` and whose pullback along `s` vanishes is zero. -/
-theorem eq_zero_of_cohomologyOnRes_eq_zero_of_cohomologyPullback_eq_zero {π : P ⟶ B} {s : B ⟶ P}
-    (hs : s ≫ π = 𝟙 B) {ι : Type*} (V : ι → B.Opens) (hV : ⨆ i, V i = ⊤)
+theorem eq_zero_of_cohomologyOnRes_eq_zero_of_section_of_cohomologyPullback_eq_zero
+    (s : B ⟶ P) {π : P ⟶ B} (hs : s ≫ π = 𝟙 B) {ι : Type*} (V : ι → B.Opens) (hV : ⨆ i, V i = ⊤)
     (hπ : ∀ i j, Function.Surjective (π.app (V i ⊓ V j))) (x : Cohomology (𝟙_ P.Modules) 1)
     (hx : ∀ i, cohomologyOnRes (𝟙_ P.Modules) 1 (le_top : π ⁻¹ᵁ V i ≤ ⊤)
       ((cohomologyOnTopIso (𝟙_ P.Modules) 1).inv x) = 0)
@@ -405,9 +388,11 @@ theorem eq_zero_of_cohomologyOnRes_eq_zero_of_cohomologyPullback_eq_zero {π : P
   suffices (cohomologyOnTopIso (𝟙_ P.Modules) 1).inv x = 0 by
     have h := congrArg (cohomologyOnTopIso (𝟙_ P.Modules) 1).hom this
     rwa [Iso.inv_hom_id_apply, map_zero] at h
-  refine eq_zero_of_cohomologyOnRes_eq_zero_of_section hs (U := ⊤) V (fun _ ↦ le_top) hV.ge hπ _ hx
+  refine s.eq_zero_of_cohomologyOnRes_eq_zero_of_section_of_cohomologyOnPullback_eq_zero hs
+    (U := ⊤) V (fun _ ↦ le_top) hV.ge hπ _ hx
     ((ConcreteCategory.bijective_of_isIso
       (cohomologyOnTopIso ((Scheme.Modules.pullback s).obj (𝟙_ P.Modules)) 1).hom).1 ?_)
+  -- `erw`: the class lives over `π ⁻¹ᵁ ⊤`, which is `⊤` by definition.
   erw [cohomologyOnTopIso_hom_cohomologyOnPullback, Iso.inv_hom_id_apply, hsx, map_zero]
 
 end Section

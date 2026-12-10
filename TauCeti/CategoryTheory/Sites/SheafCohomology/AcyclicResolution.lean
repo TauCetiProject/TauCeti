@@ -11,6 +11,7 @@ public import Mathlib.CategoryTheory.Sites.LocallyBijective
 public import Mathlib.CategoryTheory.Abelian.Injective.Resolution
 public import TauCeti.Algebra.Homology.Ext.AcyclicResolution
 public import TauCeti.Algebra.Homology.HomologicalComplex.FunctorCategory
+public import TauCeti.CategoryTheory.Abelian.Injective.Resolution.Basic
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.FreeYoneda
 
 /-!
@@ -75,6 +76,9 @@ shown to vanish.
   and the comparison `homologyIsoCohomologyPresheaf` are natural in morphisms of resolutions.
 * `CategoryTheory.InjectiveResolution.presheafComplex`: the complex of presheaves underlying an
   injective resolution of an abelian sheaf.
+* `CategoryTheory.InjectiveResolution.ι₀_hom_app_injective` and
+  `CategoryTheory.InjectiveResolution.ι₀_comp_d_hom_app_apply`: on sections, the augmentation
+  `F ⟶ I⁰` of an injective resolution is injective and is killed by the differential.
 
 ## References
 
@@ -517,6 +521,23 @@ variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
 /-- The cochain complex of presheaves underlying an injective resolution of an abelian sheaf. -/
 abbrev presheafComplex (R : InjectiveResolution F) : CochainComplex (Cᵒᵖ ⥤ AddCommGrpCat.{v}) ℕ :=
   ((sheafToPresheaf J AddCommGrpCat.{v}).mapHomologicalComplex _).obj R.cocomplex
+
+/-- The augmentation `F ⟶ I⁰` of an injective resolution is injective on sections. -/
+theorem ι₀_hom_app_injective (R : InjectiveResolution F) (U : Cᵒᵖ) :
+    Function.Injective (R.ι₀.hom.app U) :=
+  (AddCommGrpCat.mono_iff_injective _).mp
+    ((sheafToPresheaf J AddCommGrpCat.{v} ⋙ (evaluation Cᵒᵖ AddCommGrpCat.{v}).obj U).map_mono
+      R.ι₀)
+
+/-- The differential `I⁰ ⟶ I¹` of an injective resolution kills the sections coming from the
+resolved sheaf: the elementwise form of `CategoryTheory.InjectiveResolution.ι₀_comp_d`. -/
+@[simp]
+theorem ι₀_comp_d_hom_app_apply (R : InjectiveResolution F) (U : Cᵒᵖ) (f : F.obj.obj U) :
+    (R.cocomplex.d 0 1).hom.app U (R.ι₀.hom.app U f) = 0 := by
+  rw [← ConcreteCategory.comp_apply, ← NatTrans.comp_app,
+    ← ObjectProperty.FullSubcategory.comp_hom, ι₀_comp_d]
+  simp only [ObjectProperty.zero_hom, zero_app, AddCommGrpCat.hom_zero,
+    AddMonoidHom.zero_apply]
 
 /-- Every positive-degree cohomology class restricts to zero on a covering sieve.
 The objectwise cohomology presheaf becomes zero after sheafification, since the
