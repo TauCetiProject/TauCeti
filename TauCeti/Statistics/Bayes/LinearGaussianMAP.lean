@@ -9,20 +9,22 @@ public import TauCeti.Analysis.InverseProblems.Tikhonov
 public import TauCeti.LinearAlgebra.Matrix.Control.Riccati
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import TauCeti.LinearAlgebra.Matrix.Control.Isotropic
-import TauCeti.LinearAlgebra.Matrix.PosDef.Quadratic
+import TauCeti.LinearAlgebra.Matrix.QuadraticForm
 
 /-!
 # The MAP estimator of a linear Gaussian inverse problem
 
-For an observation `y = G u + η` with Gaussian noise `η ∼ N(0, Γ)`, the negative log-likelihood
-is the *Gaussian potential* `Φ(u; y) = ½ ⟪y - G u, Γ⁻¹ (y - G u)⟫`. With a linear observation
-map `A` and a Gaussian prior `N(0, C)`, the negative log-density of the posterior is, up to a
-constant, the generalized Tikhonov functional `½ ⟪y - A u, Γ⁻¹ (y - A u)⟫ + ½ ⟪u, C⁻¹ u⟫`. For
-positive definite `C` and `Γ` it has exactly one minimizer, the maximum a posteriori estimator,
+For an observation `y = G u + η` with Gaussian noise `η ∼ N(0, Γ)` and positive definite `Γ`,
+the negative log-likelihood is, up to an additive constant in `u`, the *Gaussian potential*
+`Φ(u; y) = ½ ⟪y - G u, Γ⁻¹ (y - G u)⟫`. With a linear observation map `A` and a Gaussian prior
+`N(0, C)`, for positive definite `C` and `Γ`, the negative log-density of the posterior with
+respect to Lebesgue measure is, up to an additive constant in `u`, the generalized Tikhonov
+functional `½ ⟪y - A u, Γ⁻¹ (y - A u)⟫ + ½ ⟪u, C⁻¹ u⟫`.
+It has exactly one minimizer, the maximum a posteriori estimator,
 and this is `K y` with the Kalman gain `K = C Aᵀ (A C Aᵀ + Γ)⁻¹`: the minimizer solves
 `(C⁻¹ + Aᵀ Γ⁻¹ A) u = Aᵀ Γ⁻¹ y`, and the information form of the measurement update rewrites
-`(C⁻¹ + Aᵀ Γ⁻¹ A)⁻¹ Aᵀ Γ⁻¹` as the gain. For isotropic covariances `C = c I` and `Γ = γ I` the
-Kalman gain is the Tikhonov operator of `A` with parameter `γ / c`.
+`(C⁻¹ + Aᵀ Γ⁻¹ A)⁻¹ Aᵀ Γ⁻¹` as the gain. For isotropic covariances `C = c I` and `Γ = γ I` with
+`c > 0` and `γ > 0`, the Kalman gain is the Tikhonov operator of `A` with parameter `γ / c`.
 
 ## Main definitions
 
