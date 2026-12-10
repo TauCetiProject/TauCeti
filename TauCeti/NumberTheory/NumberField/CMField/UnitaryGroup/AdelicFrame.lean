@@ -8,9 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
-import TauCeti.Data.Matrix.DotProduct
-import TauCeti.LinearAlgebra.Matrix.DotProduct
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Denominator
@@ -192,21 +189,6 @@ theorem nondegenerate_gramForm : V.gramForm.Nondegenerate := by
   · have h : star x = 0 := hd.eq_zero_of_ortho fun z ↦ by simpa only [gramForm_apply] using hx z
     simpa using h
   · simpa only [gramForm_apply, star_star] using hy (star z)
-
-/-- In the infinite adeles, the rational Gram pairing is the signed diagonal pairing in
-inverse-frame coordinates. -/
-theorem algebraMap_star_dotProduct_gram_mulVec (x y : ι → E) :
-    let f := algebraMap E (InfiniteAdeleRing E)
-    let u (z : ι → E) := (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (f ∘ z)
-    f (star x ⬝ᵥ V.gram *ᵥ y) =
-      star (u x) ⬝ᵥ (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *ᵥ u y := by
-  intro f u
-  have hcoord (z : ι → E) : (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ u z = f ∘ z :=
-    GeneralLinearGroup.mulVec_inv_mulVec V.frame.1 (f ∘ z)
-  have hstar : f ∘ star x = star (f ∘ x) := funext fun i ↦ algebraMap_star_comm (x i)
-  rw [f.map_dotProduct_mulVec V.gram (star x) y, hstar, ← hcoord x, ← hcoord y,
-    ← star_dotProduct_conjTranspose_mul_mul_mulVec, ← star_eq_conjTranspose,
-    V.star_mul_gram_mul_fst]
 
 /-- The Hermitian dual over the ring of integers of an `𝓞 E`-submodule `L` of `E^n`, with respect
 to the Gram pairing: the vectors whose pairings with all of `L` are integral. -/
