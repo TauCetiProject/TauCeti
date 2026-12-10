@@ -102,6 +102,7 @@ theorem pathEnd_add (x z : ι → ℤ) (p : List (ι × Bool)) :
   simp only [pathEnd_def, add_right_comm]
 
 /-- Following a path and then its reverse, with every step reversed, returns to the start. -/
+@[simp]
 theorem pathEnd_reverse (x : ι → ℤ) (p : List (ι × Bool)) :
     pathEnd (pathEnd x p) (p.map fun s ↦ (s.1, !s.2)).reverse = x := by
   induction p generalizing x with
@@ -160,6 +161,7 @@ theorem pathWeight_cons (x : ι → ℤ) (s : ι × Bool) (p : List (ι × Bool)
       pathWeight τ (x + stepVec s.1 s.2) p := (rfl)
 
 /-- The travel time of a concatenation is the sum of the travel times. -/
+@[simp]
 theorem pathWeight_append (x : ι → ℤ) (p q : List (ι × Bool)) :
     pathWeight τ x (p ++ q) = pathWeight τ x p + pathWeight τ (pathEnd x p) q := by
   induction p generalizing x with
@@ -177,15 +179,17 @@ theorem pathWeight_translate (z x : ι → ℤ) (p : List (ι × Bool)) :
     cases b <;> simp [ih, add_right_comm, sub_add_eq_add_sub]
 
 /-- The reverse of a path, with every step reversed, has the same travel time. -/
+@[simp]
 theorem pathWeight_reverse (x : ι → ℤ) (p : List (ι × Bool)) :
     pathWeight τ (pathEnd x p) (p.map fun s ↦ (s.1, !s.2)).reverse = pathWeight τ x p := by
   induction p generalizing x with
   | nil => simp
   | cons s p ih =>
     obtain ⟨i, b⟩ := s
-    cases b <;> simp [ih, pathWeight_append, pathEnd_reverse, add_comm, sub_eq_add_neg]
+    cases b <;> simp [ih, add_comm, sub_eq_add_neg]
 
 /-- For constant weights `c` the travel time of a path is `c` times its number of steps. -/
+@[simp]
 theorem pathWeight_const (c : ℝ≥0) (x : ι → ℤ) (p : List (ι × Bool)) :
     pathWeight (fun _ ↦ c) x p = p.length * c := by
   induction p generalizing x with
