@@ -84,6 +84,42 @@ variable {R S G Q V : Type*} [CommSemiring R] [CommRing S] [Group G] [Group Q]
   [AddCommGroup V] [Module S V] [Module R V] [SMul R S] [SMulCommClass S R V]
   [IsScalarTower R S V]
 
+/-- The `S`-linear equivalence identifying the `π.ker`-invariants of the subrepresentation of `K` on
+`D` with `D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype)`. -/
+private noncomputable def subrepresentationKerInvariantsEquiv (ρ : Representation S G V)
+    {K : Subgroup G} (π : K →* Q) (D : Submodule S V) (hD : ∀ k : K, ∀ v ∈ D, ρ k v ∈ D) :
+    invariants ((Representation.subrepresentation (ρ.comp K.subtype) D
+        (fun k ↦ le_iff_mem_imp_mem.mpr fun v hv ↦ hD k v hv)).comp π.ker.subtype) ≃ₗ[S]
+      ↥(D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype)) :=
+  (LinearEquiv.ofEq _ _ (congrArg invariants
+    (Representation.subrepresentation_comp (ρ.comp K.subtype)
+      (fun k ↦ le_iff_mem_imp_mem.mpr fun v hv ↦ hD k v hv) π.ker.subtype))).trans
+    ((Representation.subrepresentationInvariantsEquiv
+      ((ρ.comp K.subtype).comp π.ker.subtype)
+      (fun h ↦ le_iff_mem_imp_mem.mpr fun v hv ↦ hD (π.ker.subtype h) v hv)).trans
+      (LinearEquiv.ofEq _ _ (by rw [invariants_comp_comp_subtype, inf_comm])))
+
+private lemma coe_subrepresentationKerInvariantsEquiv_apply (ρ : Representation S G V)
+    {K : Subgroup G} (π : K →* Q) (D : Submodule S V) (hD : ∀ k : K, ∀ v ∈ D, ρ k v ∈ D)
+    (w : invariants ((Representation.subrepresentation (ρ.comp K.subtype) D
+      (fun k ↦ le_iff_mem_imp_mem.mpr fun v hv ↦ hD k v hv)).comp π.ker.subtype)) :
+    (subrepresentationKerInvariantsEquiv ρ π D hD w : V) = ((w : D) : V) := by
+  simp only [subrepresentationKerInvariantsEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.coe_ofEq_apply, coe_subrepresentationInvariantsEquiv_apply]
+
+private lemma coe_subrepresentationKerInvariantsEquiv_symm_apply (ρ : Representation S G V)
+    {K : Subgroup G} (π : K →* Q) (D : Submodule S V) (hD : ∀ k : K, ∀ v ∈ D, ρ k v ∈ D)
+    (z : ↥(D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype))) :
+    (((subrepresentationKerInvariantsEquiv ρ π D hD).symm z : D) : V) = z := by
+  simp only [subrepresentationKerInvariantsEquiv, LinearEquiv.symm_trans_apply,
+    LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply,
+    coe_coe_subrepresentationInvariantsEquiv_symm_apply]
+
+private lemma conjAlgEquiv_toMulEquiv_apply {M₁ M₂ : Type*} [AddCommGroup M₁] [AddCommGroup M₂]
+    [Module S M₁] [Module S M₂] (e : M₁ ≃ₗ[S] M₂) (f : Module.End S M₁) (y : M₂) :
+    (e.conjAlgEquiv S).toMulEquiv f y = e (f (e.symm y)) :=
+  rfl
+
 /-- The quotient representation of `Q` on
 `D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype)` induced by a surjective homomorphism
 `π : K →* Q`. -/
@@ -91,20 +127,10 @@ noncomputable def quotientToInvariantsInf (ρ : Representation S G V) {K : Subgr
     (π : K →* Q) (hπ : Function.Surjective π)
     (D : Submodule S V) (hD : ∀ k : K, ∀ v ∈ D, ρ k v ∈ D) :
     Representation S Q ↥(D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype)) :=
-  have hD_K : ∀ k : K, D ≤ D.comap ((ρ.comp K.subtype) k) :=
-    fun k ↦ le_iff_mem_imp_mem.mpr fun v hv ↦ hD k v hv
-  let ρD : Representation S K D := Representation.subrepresentation (ρ.comp K.subtype) D hD_K
-  let e : invariants (ρD.comp π.ker.subtype) ≃ₗ[S]
-      ↥(D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype)) :=
-    (LinearEquiv.ofEq _ _ (congrArg invariants
-      (Representation.subrepresentation_comp (ρ.comp K.subtype) hD_K π.ker.subtype))).trans
-      ((Representation.subrepresentationInvariantsEquiv
-        ((ρ.comp K.subtype).comp π.ker.subtype) (fun h ↦ hD_K (π.ker.subtype h))).trans
-        (LinearEquiv.ofEq _ _ (by rw [invariants_comp_comp_subtype, inf_comm])))
-  let ρQ : Representation S Q (invariants (ρD.comp π.ker.subtype)) :=
-    (ρD.quotientToInvariants π.ker).comp
-      (QuotientGroup.quotientKerEquivOfSurjective π hπ).symm.toMonoidHom
-  (e.conjAlgEquiv S).toMonoidHom.comp ρQ
+  ((subrepresentationKerInvariantsEquiv ρ π D hD).conjAlgEquiv S).toMonoidHom.comp
+    (((Representation.subrepresentation (ρ.comp K.subtype) D
+        (fun k ↦ le_iff_mem_imp_mem.mpr fun v hv ↦ hD k v hv)).quotientToInvariants π.ker).comp
+      (QuotientGroup.quotientKerEquivOfSurjective π hπ).symm.toMonoidHom)
 
 /-- Evaluating `quotientToInvariantsInf` at a lifted element `π k` acts as `ρ k`. -/
 @[simp]
@@ -113,37 +139,12 @@ theorem quotientToInvariantsInf_apply_apply (ρ : Representation S G V) {K : Sub
     (D : Submodule S V) (hD : ∀ k : K, ∀ v ∈ D, ρ k v ∈ D)
     (k : K) (y : ↥(D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype))) :
     (ρ.quotientToInvariantsInf π hπ D hD (π k) y : V) = ρ k y := by
-  have hD_K : ∀ k : K, D ≤ D.comap ((ρ.comp K.subtype) k) :=
-    fun k ↦ le_iff_mem_imp_mem.mpr fun v hv ↦ hD k v hv
-  let ρD : Representation S K D := Representation.subrepresentation (ρ.comp K.subtype) D hD_K
-  let e : invariants (ρD.comp π.ker.subtype) ≃ₗ[S]
-      ↥(D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype)) :=
-    (LinearEquiv.ofEq _ _ (congrArg invariants
-      (Representation.subrepresentation_comp (ρ.comp K.subtype) hD_K π.ker.subtype))).trans
-      ((Representation.subrepresentationInvariantsEquiv
-        ((ρ.comp K.subtype).comp π.ker.subtype) (fun h ↦ hD_K (π.ker.subtype h))).trans
-        (LinearEquiv.ofEq _ _ (by rw [invariants_comp_comp_subtype, inf_comm])))
-  let ρQ : Representation S Q (invariants (ρD.comp π.ker.subtype)) :=
-    (ρD.quotientToInvariants π.ker).comp
-      (QuotientGroup.quotientKerEquivOfSurjective π hπ).symm.toMonoidHom
-  have he : ∀ w : invariants (ρD.comp π.ker.subtype), (e w : V) = ((w : D) : V) := fun w ↦ by
-    simp only [e, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
-      coe_subrepresentationInvariantsEquiv_apply]
-  have he_symm : ∀ z : ↥(D ⊓ invariants (ρ.comp (π.ker.map K.subtype).subtype)),
-      ((e.symm z : D) : V) = z := fun z ↦ by
-    simp only [e, LinearEquiv.symm_trans_apply, LinearEquiv.ofEq_symm,
-      LinearEquiv.coe_ofEq_apply, coe_coe_subrepresentationInvariantsEquiv_symm_apply]
   have hq : (QuotientGroup.quotientKerEquivOfSurjective π hπ).symm (π k) = (k : K ⧸ π.ker) :=
     (QuotientGroup.quotientKerEquivOfSurjective π hπ).symm_apply_eq.mpr rfl
-  have hdef : ρ.quotientToInvariantsInf π hπ D hD = (e.conjAlgEquiv S).toMonoidHom.comp ρQ := rfl
-  have hconj : ((e.conjAlgEquiv S).toMulEquiv (ρQ (π k))) = e.conjAlgEquiv S (ρQ (π k)) := rfl
-  rw [hdef, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hconj,
-    LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, he]
-  have hρQ : ρQ (π k) (e.symm y) = ρD.quotientToInvariants π.ker (k : K ⧸ π.ker) (e.symm y) := by
-    rw [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hq]
-  rw [hρQ, ρD.coe_quotientToInvariants_mk_apply]
-  exact congrArg (ρ k) (he_symm y)
+  simp only [quotientToInvariantsInf, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hq,
+    conjAlgEquiv_toMulEquiv_apply, coe_subrepresentationKerInvariantsEquiv_apply,
+    coe_quotientToInvariants_mk_apply]
+  exact congrArg (ρ k) (coe_subrepresentationKerInvariantsEquiv_symm_apply ρ π D hD y)
 
 /-- Any lift `k : K` of `q : Q` computes `quotientToInvariantsInf ... q` on `M`. -/
 theorem quotientToInvariantsInf_apply_eq (ρ : Representation S G V) {K : Subgroup G}
