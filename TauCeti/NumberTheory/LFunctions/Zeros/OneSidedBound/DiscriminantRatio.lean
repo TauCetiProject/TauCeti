@@ -94,7 +94,8 @@ theorem abs_log_apply_different_sub_log_rootDiscr_le_of_apply_eq (P : Parameters
     _ ≤ _ := by linarith
 
 /-- **The size of the different at the infinite places, compared with the root discriminant**:
-for `u` with `u · conj u = 1` and `b² = -d` in the CM field `E`, at every infinite place the
+over a base field `K` with `|d_K| = d`, for `u` with `u · conj u = 1` and `b² = -d` in the CM
+field `E`, at every infinite place the
 logarithmic size of `u · Φ′_{q₁(s)}(ζ) · b` differs from the logarithmic root discriminant by at
 most twice the constant of the parameters, at every tower level. -/
 theorem abs_log_apply_different_sub_log_rootDiscr_le (P : Parameters) (s : ℕ) (K : Type*)
