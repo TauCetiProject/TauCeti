@@ -30,9 +30,12 @@ structure of that derivative.
 
 ## Main results
 
+* `TauCeti.softmax_const`: the softmax of a constant score vector is uniform.
 * `TauCeti.hasFDerivAt_softmax`: the derivative of `softmax` at `z` is the matrix
   `softmaxJacobian (softmax z)`, that is `∂ softmax(z)_i / ∂ z_j = p_i (δ_ij - p_j)` with
   `p = softmax z`.
+* `TauCeti.sum_softmaxJacobian_mulVec_smul`: weighting vectors by the coordinates of
+  `softmaxJacobian p *ᵥ w` centres them at their `p`-weighted sum.
 * `TauCeti.ker_toLin'_softmaxJacobian_softmax`,
   `TauCeti.mem_range_toLin'_softmaxJacobian_softmax_iff`,
   `TauCeti.rank_softmaxJacobian_softmax`: the Jacobian has kernel the constant vectors, range the
@@ -93,6 +96,13 @@ theorem softmax_add_const (z : ι → ℝ) (c : ℝ) : softmax (fun i ↦ z i + 
   simp_rw [softmax_apply, Real.exp_add, ← Finset.sum_mul]
   exact mul_div_mul_right _ _ (Real.exp_pos c).ne'
 
+/-- The softmax of a constant score vector is the uniform probability vector. -/
+@[simp]
+theorem softmax_const (c : ℝ) : softmax (fun _ : ι ↦ c) = fun _ ↦ (Fintype.card ι : ℝ)⁻¹ := by
+  funext i
+  rw [softmax_apply, Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
+    div_mul_cancel_right₀ (Real.exp_pos c).ne']
+
 /-! ### The softmax Jacobian -/
 
 section Jacobian
@@ -124,6 +134,17 @@ theorem softmaxJacobian_mulVec (p v : ι → ℝ) :
   simp only [softmaxJacobian_def, sub_mulVec, mulVec_diagonal, vecMulVec_mulVec, Pi.sub_apply,
     Pi.smul_apply, op_smul_eq_mul]
   ring
+
+/-- Weighting vectors `x j` by the coordinates of `J w`, with `J = softmaxJacobian p`, centres
+them at their `p`-weighted sum: `Σ_j (J w)_j x_j = Σ_j p_j w_j (x_j - Σ_l p_l x_l)`. -/
+theorem sum_softmaxJacobian_mulVec_smul {E : Type*} [AddCommGroup E] [Module ℝ E]
+    (p w : ι → ℝ) (x : ι → E) :
+    ∑ j, (softmaxJacobian p *ᵥ w) j • x j = ∑ j, (p j * w j) • (x j - ∑ l, p l • x l) := by
+  simp only [softmaxJacobian_mulVec, dotProduct, mul_sub, sub_smul, smul_sub,
+    Finset.sum_sub_distrib]
+  congr 1
+  rw [← Finset.sum_smul, Finset.smul_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ by rw [smul_smul, mul_comm (p j)]
 
 /-- **The softmax Jacobian.** The derivative of the softmax map at `z` is the matrix
 `diagonal p - vecMulVec p p` with `p = softmax z`. -/
