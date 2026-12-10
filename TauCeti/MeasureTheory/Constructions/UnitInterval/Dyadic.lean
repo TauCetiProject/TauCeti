@@ -379,6 +379,20 @@ theorem preimage_dyadicAtom_singleton_of_notMem {N n : ℕ} (hN : 0 < N)
     (hn : n ∉ Set.Ico N (2 * N)) : dyadicAtom N ⁻¹' {n} = ∅ :=
   Set.eq_empty_of_forall_notMem fun x hx => hn (hx ▸ dyadicAtom_mem_Ico hN x)
 
+/-- Every fibre of `dyadicAtom N` is either empty or the dyadic cell with the same number. -/
+theorem preimage_dyadicAtom_singleton_eq_empty_or (N n : ℕ) :
+    dyadicAtom N ⁻¹' {n} = ∅ ∨ dyadicAtom N ⁻¹' {n} = dyadicCell n := by
+  rcases Nat.eq_zero_or_pos N with rfl | hN
+  · -- At step `0` the atom is constant, so the only nonempty fibre is `dyadicCell 1 = I`.
+    rw [dyadicAtom_zero]
+    by_cases h1 : n = 1
+    · subst h1
+      exact .inr (by simp [dyadicCell_one])
+    · exact .inl (Set.preimage_const_of_notMem (by simpa using Ne.symm h1))
+  · by_cases hn : n ∈ Set.Ico N (2 * N)
+    · exact .inr (preimage_dyadicAtom_singleton_of_mem hn)
+    · exact .inl (preimage_dyadicAtom_singleton_of_notMem hN hn)
+
 /-- An atom of `dyadicFiltration (N + 1)` numbered below `2 * N` is already the atom of
 `dyadicFiltration N` containing the same point. -/
 theorem dyadicAtom_eq_of_lt_two_mul {N : ℕ} {x : I} (hm : dyadicAtom (N + 1) x < 2 * N) :
@@ -508,6 +522,26 @@ theorem tendsto_ae_condExp_dyadicFiltration {f : I → ℝ} (hf : Integrable f) 
     condExp_iSup_dyadicFiltration_ae_eq hf] with x hx hfx
   rwa [hfx] at hx
 
+/-- A function of the atom at step `N` is strongly measurable for `dyadicFiltration N`. -/
+theorem stronglyMeasurable_comp_dyadicAtom {E : Type*} [TopologicalSpace E] (N : ℕ) (F : ℕ → E) :
+    StronglyMeasurable[dyadicFiltration N] fun x => F (dyadicAtom N x) := by
+  rw [dyadicFiltration_eq_comap_dyadicAtom]
+  exact StronglyMeasurable.of_discrete.comp_measurable (comap_measurable _)
+
+/-- A function of the atom at step `N` is integrable: it takes only finitely many values. -/
+theorem integrable_comp_dyadicAtom {E : Type*} [NormedAddCommGroup E] (N : ℕ) (F : ℕ → E) :
+    Integrable fun x => F (dyadicAtom N x) := by
+  have hatom : ∀ x, dyadicAtom N x < 2 * N + 2 := fun x => by
+    rcases Nat.eq_zero_or_pos N with rfl | hN
+    · simp [dyadicAtom_zero]
+    · have := (dyadicAtom_mem_Ico hN x).2
+      omega
+  exact Integrable.of_bound
+    ((stronglyMeasurable_comp_dyadicAtom N F).mono (dyadicFiltration.le N)).aestronglyMeasurable
+    (∑ n ∈ Finset.range (2 * N + 2), ‖F n‖) (ae_of_all _ fun x =>
+      Finset.single_le_sum (f := fun n => ‖F n‖) (fun _ _ => norm_nonneg _)
+        (Finset.mem_range.2 (hatom x)))
+
 /-- **Dyadic conditional expectations are averages over the atoms.** The conditional
 expectation of an integrable function with respect to the dyadic filtration at step `N` is a.e. its
 average over the atom containing the point, the dyadic cell numbered `dyadicAtom N x`. -/
@@ -515,22 +549,9 @@ theorem condExp_dyadicFiltration_ae_eq {E : Type*} [NormedAddCommGroup E] [Norme
     [CompleteSpace E] (N : ℕ) {f : I → E} (hf : Integrable f) :
     volume[f | dyadicFiltration N] =ᵐ[volume]
       fun x => ⨍ y in dyadicCell (dyadicAtom N x), f y := by
-  have hmeas : StronglyMeasurable[MeasurableSpace.comap (dyadicAtom N) ⊤]
-      fun x => ⨍ y in dyadicCell (dyadicAtom N x), f y :=
-    (StronglyMeasurable.of_discrete (f := fun n : ℕ => ⨍ y in dyadicCell n, f y)).comp_measurable
-      (comap_measurable _)
-  have hatom : ∀ x, dyadicAtom N x < 2 * N + 2 := fun x => by
-    rcases Nat.eq_zero_or_pos N with rfl | hN
-    · simp [dyadicAtom_zero]
-    · have := (dyadicAtom_mem_Ico hN x).2
-      omega
-  -- The average takes only finitely many values at the atoms, so it is bounded.
-  have hint : Integrable fun x => ⨍ y in dyadicCell (dyadicAtom N x), f y :=
-    Integrable.of_bound (hmeas.mono (measurable_dyadicAtom N).comap_le).aestronglyMeasurable
-      (∑ n ∈ Finset.range (2 * N + 2), ‖⨍ y in dyadicCell n, f y‖) (ae_of_all _ fun x =>
-        Finset.single_le_sum (f := fun n => ‖⨍ y in dyadicCell n, f y‖)
-          (fun _ _ => norm_nonneg _) (Finset.mem_range.2 (hatom x)))
-  rw [dyadicFiltration_eq_comap_dyadicAtom]
+  have hmeas := stronglyMeasurable_comp_dyadicAtom N fun n => ⨍ y in dyadicCell n, f y
+  have hint := integrable_comp_dyadicAtom N fun n => ⨍ y in dyadicCell n, f y
+  rw [dyadicFiltration_eq_comap_dyadicAtom] at hmeas ⊢
   refine (MeasureTheory.ae_eq_condExp_of_forall_setIntegral_fiber_eq (measurable_dyadicAtom N) hf
     hint hmeas.aestronglyMeasurable fun n => ?_).symm
   by_cases hn : n ∈ Set.Ico N (2 * N)

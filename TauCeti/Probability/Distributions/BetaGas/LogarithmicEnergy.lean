@@ -17,6 +17,7 @@ import TauCeti.Analysis.SpecialFunctions.Log.Limits
 import TauCeti.Data.EReal.Operations
 import TauCeti.Data.EReal.Quantale
 import TauCeti.MeasureTheory.Measure.LowerSemicontinuousLintegral
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Topology.Compactness.Normed
 import TauCeti.Topology.Instances.EReal
 
@@ -439,14 +440,8 @@ theorem exists_isMinOn_logarithmicEnergy {V : ℝ → ℝ} (hV : Continuous V)
   obtain ⟨b, hb⟩ := bddBelow_range_logarithmicConfinement hV.lowerSemicontinuous hconf
   have hne : ∀ᵐ z ∂(μ₀.prod μ₀).toMeasure, z.1 ≠ z.2 := by
     rw [ProbabilityMeasure.toMeasure_prod]
-    have hm : MeasurableSet {z : ℝ × ℝ | z.1 ≠ z.2} :=
-      (isClosed_eq continuous_fst continuous_snd).measurableSet.compl
-    apply (Measure.ae_prod_iff_ae_ae hm).mpr
-    refine Eventually.of_forall fun x ↦ ?_
-    have hzero : μ₀.toMeasure {x} = 0 := by
-      exact le_antisymm ((Measure.restrict_apply_le _ _).trans_eq Real.volume_singleton) bot_le
-    have hset : {y : ℝ | x = y} = {x} := by ext y; simp [eq_comm]
-    simpa only [ae_iff, not_not, hset] using hzero
+    exact (measure_eq_zero_iff_ae_notMem.mp
+      (Measure.prod_graph_eq_zero (ν := ν) measurable_id)).mono fun _ hz h ↦ hz h.symm
   have hv : Integrable V ν := hV.continuousOn.integrableOn_compact isCompact_Icc
   have hval := logarithmicEnergy_eq_integral_sub μ₀
     (coe_two_mul_le_logarithmicEnergyKernel fun x ↦ hb (mem_range_self x)) hv
