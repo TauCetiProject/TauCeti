@@ -47,6 +47,7 @@ def IsDiscrete.homRec {C : Type*} [Category* C] [IsDiscrete C]
   cases IsDiscrete.eq_of_hom f
   exact (Subsingleton.elim (𝟙 a) f) ▸ id a
 
+@[simp]
 theorem IsDiscrete.homRec_id {C : Type*} [Category* C] [IsDiscrete C]
     {motive : ∀ {a b : C}, (a ⟶ b) → Sort*}
     (id : ∀ a : C, motive (𝟙 a)) (a : C) :
