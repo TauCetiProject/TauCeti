@@ -36,12 +36,11 @@ When the Moore loop map `Ωφ : Ω_b B → Ω_{b'} B'` is a weak homotopy equiva
 model at `b'` (`TauCeti.BrownModel.map`). Its comparison is a quasi-isomorphism by two out of
 three (`TauCeti.exists_differential_eq_and_add_eq_of_comp`):
 
-* the coefficientwise map `K_m → K_{C_*(Ωφ) ∘ m}` is a quasi-isomorphism. Since `m` is semi-free,
-  its free module is K-flat
-  (`TauCeti.RowFiniteTwistingCocycle.exists_coefficientDifferential_eq_of_forall_exists`), and
-  `C_*(Ωφ)` is a quasi-isomorphism of right modules over `C_*(Ω_b B)`
-  (`TauCeti.isQuasiIso_toRestrictScalars_loopChainMap`), because `Ωφ` is a weak homotopy
-  equivalence and so induces a quasi-isomorphism of cubical chains (in the namespace
+* the coefficientwise map `K_m → K_{C_*(Ωφ) ∘ m}` is a quasi-isomorphism
+  (`TauCeti.RowFiniteTwistingCocycle.exists_rowFiniteTwistedDifferential_eq_and_mapRange_add_eq`).
+  Since `m` is semi-free, its free module is K-flat, and `C_*(Ωφ)` is a quasi-isomorphism,
+  because `Ωφ` is a weak homotopy equivalence and so induces a quasi-isomorphism of cubical chains
+  (in the namespace
   `ContinuousMap.IsWeakHomotopyEquivalence`,
   `exists_cubicalChainDifferential_eq_and_cubicalChainSumMap_add_eq`);
 * its composite with the comparison of the pushed-forward model is the comparison of `M` followed
@@ -131,70 +130,6 @@ theorem linearCombination_map_m (M : BrownModel B b H R P ind) (φ : C(B, B'))
     ← cubicalChainModuleLinearMap_moorePathFromMap_linearCombination,
     M.linearCombination_comparison_m, cubicalChainModuleDifferential_linearMap]
 
-/-- **The coefficientwise image under `C_*(Ωφ)` is a quasi-isomorphism of free modules**, on
-elements, when `Ωφ` is a weak homotopy equivalence: the free module of the semi-free cocycle `m` is
-K-flat, and `C_*(Ωφ)` is a quasi-isomorphism of right modules over the loop chains at `b`. -/
-private theorem exists_rowFiniteTwistedDifferential_eq_and_mapRange_add_eq
-    (M : BrownModel B b H R P ind) (φ : C(B, B')) (hb : φ b = b')
-    (hφ : (MooreLoopSpace.map φ hb).toContinuousMap.IsWeakHomotopyEquivalence)
-    (u : P →₀ loopChainAlgebra B b R) (w : P →₀ loopChainAlgebra B' b' R)
-    (hu : rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
-      (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
-      (d := cubicalChainDifferential (MooreLoopSpace B b) R) M.cocycle.m u = 0)
-    (huw : mapRange (loopChainMap R φ hb) (map_zero _) u =
-      rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B' b' R)
-        (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R)
-        (d := cubicalChainDifferential (MooreLoopSpace B' b') R)
-        (M.cocycle.map (loopChainMap R φ hb)).m w) :
-    ∃ u' w', rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B b R)
-        (𝒜 := cubicalChainGrading (MooreLoopSpace B b) R)
-        (d := cubicalChainDifferential (MooreLoopSpace B b) R) M.cocycle.m u' = u ∧
-      mapRange (loopChainMap R φ hb) (map_zero _) u' +
-        rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B' b' R)
-          (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R)
-          (d := cubicalChainDifferential (MooreLoopSpace B' b') R)
-          (M.cocycle.map (loopChainMap R φ hb)).m w' = w := by
-  -- Read the free modules as the twisted complexes of `m` with coefficients in `C_*(Ω_b B)` and in
-  -- `f^* C_*(Ω_{b'} B')`, through the coordinatewise identification `e` of `P →₀ f^* C_*(Ω B')`
-  -- with `P →₀ C_*(Ω B')`.
-  set e := mapRange.linearEquiv (α := P) (DGRightModule.RestrictScalars.linearEquiv
-    (loopChainMap R φ hb) (loopChainAlgebra B' b' R)) with he_def
-  have hD (v : P →₀ DGRightModule.RestrictScalars (loopChainMap R φ hb)
-      (loopChainAlgebra B' b' R)) :
-      e (M.cocycle.coefficientDifferential
-          ((loopChain_isDGAlgebra B' b' R).isDGRightModule.restrictScalars
-            (loopChainMap R φ hb)) v) =
-        rowFiniteTwistedDifferential (R := R) (A := loopChainAlgebra B' b' R)
-          (𝒜 := cubicalChainGrading (MooreLoopSpace B' b') R)
-          (d := cubicalChainDifferential (MooreLoopSpace B' b') R)
-          (M.cocycle.map (loopChainMap R φ hb)).m (e v) := by
-    rw [he_def,
-      RowFiniteTwistingCocycle.mapRange_linearEquiv_coefficientDifferential_restrictScalars
-        (hM := (loopChain_isDGAlgebra B' b' R).isDGRightModule),
-      RowFiniteTwistingCocycle.coefficientDifferential_isDGRightModule]
-  -- Under `e`, the coefficientwise image under `f` as a module map is `mapRange f`.
-  have he (v : P →₀ loopChainAlgebra B b R) :
-      e (mapRange.linearMap
-          ((loopChainMap R φ hb).toRestrictScalars.toLinearMap.restrictScalars R) v) =
-        mapRange (loopChainMap R φ hb) (map_zero _) v :=
-    Finsupp.ext fun x ↦ by simp [e]
-  obtain ⟨u', v, hu', huv⟩ := M.cocycle.exists_coefficientDifferential_eq_of_forall_exists
-    (loopChain_isDGAlgebra B b R).isDGRightModule
-    ((loopChain_isDGAlgebra B' b' R).isDGRightModule.restrictScalars
-      (loopChainMap R φ hb))
-    M.wellFounded (loopChainMap R φ hb).toRestrictScalars
-    ((DGRightModuleHom.isQuasiIso_iff_forall_exists _).1
-      (isQuasiIso_toRestrictScalars_loopChainMap R φ hb hφ)) (g := u) (k := e.symm w)
-    (by rw [RowFiniteTwistingCocycle.coefficientDifferential_isDGRightModule]; exact hu)
-    (e.injective (by
-      rw [hD, LinearEquiv.apply_symm_apply, ← huw]
-      exact he u))
-  rw [RowFiniteTwistingCocycle.coefficientDifferential_isDGRightModule] at hu'
-  refine ⟨u', e v, hu', ?_⟩
-  have huv := congrArg e huv
-  rw [map_add, hD, LinearEquiv.apply_symm_apply] at huv
-  exact (congrArg (· + _) (he u')).symm.trans huv
-
 /-- The comparison of a Brown model followed by the push-forward along `P_b B → P_{b'} B'` is a
 quasi-isomorphism, on elements: the comparison is one, and so is the push-forward, a map between
 the chains of contractible spaces. -/
@@ -273,8 +208,13 @@ private theorem exists_differential_eq_and_linearCombination_map_add_eq
     (linearCombination_rowFiniteTwistedDifferential (pathFromChain_isDGLeftModule B' b' H R)
       _ (M.linearCombination_map_m φ hb))
     (fun v z hv hvz ↦ by
-      obtain ⟨v', z', hv', hvz'⟩ := M.exists_rowFiniteTwistedDifferential_eq_and_mapRange_add_eq φ
-        hb hφ v z hv ((hg v).symm.trans hvz)
+      obtain ⟨v', z', hv', hvz'⟩ :=
+        M.cocycle.exists_rowFiniteTwistedDifferential_eq_and_mapRange_add_eq M.wellFounded
+          (loopChainMap R φ hb) (fun _ _ hc hcw ↦ by
+            rw [loopChainMap_apply] at hcw
+            simpa only [loopChainMap_apply] using
+              hφ.exists_cubicalChainDifferential_eq_and_cubicalChainSumMap_add_eq hc hcw) hv
+          ((hg v).symm.trans hvz)
       exact ⟨v', z', hv', (congrArg (· + _) (hg v')).trans hvz'⟩)
     (fun v z hv hvz ↦ ?_) u w hu hw
   simp only [LinearMap.restrictScalars_apply, hg] at hvz ⊢

@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DG.Module.Right.QuasiIso
+public import TauCeti.Algebra.Homology.DG.Module.Right.Restriction.Regular
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Coefficients
+public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.Map
 public import Mathlib.Logic.Hydra
 public import TauCeti.Order.WellFounded.Basic
 
@@ -43,12 +45,24 @@ terminates. The elementwise criterion
 `TauCeti.RowFiniteTwistingCocycle.quasiIso_coefficientCochainComplexMap_iff` turns its outcome
 into a quasi-isomorphism. No spectral sequence is needed.
 
+The same descent changes the DG algebra. A morphism of DG algebras `f : A → B` is a morphism of
+right DG `A`-modules from `A` to `B` restricted along `f` (`TauCeti.DGAlgHom.toRestrictScalars`),
+and the twisted complex with coefficients in the restriction of `B` is the free module of the
+image cocycle `f ∘ m` over `B`
+(`TauCeti.RowFiniteTwistingCocycle.mapRange_linearEquiv_coefficientDifferential_restrictScalars`).
+So when `f` is a quasi-isomorphism, applying `f` to every coefficient is a quasi-isomorphism
+`K_m → K_{f ∘ m}` of free modules
+(`TauCeti.RowFiniteTwistingCocycle.exists_rowFiniteTwistedDifferential_eq_and_mapRange_add_eq`).
+
 ## Main results
 
 * `TauCeti.RowFiniteTwistingCocycle.exists_coefficientDifferential_eq_of_forall_exists`: relative
   cycles of the twisted complexes are relative boundaries when this holds for the coefficients.
 * `TauCeti.RowFiniteTwistingCocycle.quasiIso_coefficientCochainComplexMap`: a quasi-isomorphism of
   coefficients induces a quasi-isomorphism of semi-free row-finite twisted complexes.
+* `TauCeti.RowFiniteTwistingCocycle.exists_rowFiniteTwistedDifferential_eq_and_mapRange_add_eq`:
+  a quasi-isomorphism of DG algebras induces a quasi-isomorphism of the free modules of a
+  semi-free cocycle and of its image.
 
 ## References
 
@@ -215,6 +229,60 @@ theorem quasiIso_coefficientCochainComplexMap (hwf : WellFounded fun y x ↦ y �
     rw [f.isHomogeneous_mapRange.map_decompose, add_zero,
       (m.isHomogeneous_coefficientDifferential hN).map_decompose, sub_add_cancel]
     exact hk'
+
+/-! ### Change of DG algebra -/
+
+section Map
+
+variable {B : Type uA} [Ring B] [Algebra R B] {ℬ : ℤ → Submodule R B} [GradedAlgebra ℬ]
+  {dB : B →ₗ[R] B} {hB : IsDGAlgebra ℬ dB}
+
+/-- **The free module of a semi-free cocycle along a quasi-isomorphism of DG algebras.** Let
+`f : A → B` be a morphism of DG algebras which is a quasi-isomorphism: every relative cycle
+`(c, w)` of `f`, with `d c = 0` and `f c = d w`, is a relative boundary `(d u, f u + d v)`. Then
+applying `f` to every coefficient is a quasi-isomorphism from the free module `K_m = P →₀ A` of a
+semi-free row-finite twisting cocycle `m` to the free module `P →₀ B` of its image `f ∘ m`: every
+relative cycle `(u, w)`, with `D u = 0` and `f u = D w`, is a relative boundary
+`(D u', f u' + D w')`. -/
+theorem exists_rowFiniteTwistedDifferential_eq_and_mapRange_add_eq
+    (hwf : WellFounded fun y x ↦ y ∈ (m.m x).support) (f : DGAlgHom hA hB)
+    (hf : ∀ c w, dA c = 0 → f c = dB w → ∃ u v, dA u = c ∧ f u + dB v = w)
+    {u : P →₀ A} {w : P →₀ B}
+    (hu : rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := dA) m.m u = 0)
+    (huw : Finsupp.mapRange f (map_zero f) u =
+      rowFiniteTwistedDifferential (𝒜 := ℬ) (d := dB) (m.map f).m w) :
+    ∃ u' w', rowFiniteTwistedDifferential (𝒜 := 𝒜) (d := dA) m.m u' = u ∧
+      Finsupp.mapRange f (map_zero f) u' +
+        rowFiniteTwistedDifferential (𝒜 := ℬ) (d := dB) (m.map f).m w' = w := by
+  classical
+  -- Read the free module of `f ∘ m` as the twisted complex of `m` with coefficients in the
+  -- restriction of `B` along `f`, through the coordinatewise identification `e`.
+  set e := Finsupp.mapRange.linearEquiv (α := P) (DGRightModule.RestrictScalars.linearEquiv f B)
+  have hD (v : P →₀ DGRightModule.RestrictScalars f B) :
+      e (m.coefficientDifferential (hB.isDGRightModule.restrictScalars f) v) =
+        rowFiniteTwistedDifferential (𝒜 := ℬ) (d := dB) (m.map f).m (e v) := by
+    rw [m.mapRange_linearEquiv_coefficientDifferential_restrictScalars f hB.isDGRightModule,
+      coefficientDifferential_isDGRightModule]
+  have he (v : P →₀ A) :
+      e (Finsupp.mapRange.linearMap (f.toRestrictScalars.toLinearMap.restrictScalars R) v) =
+        Finsupp.mapRange f (map_zero f) v :=
+    Finsupp.ext fun x ↦ by simp [e]
+  obtain ⟨u', v, hu', huv⟩ := m.exists_coefficientDifferential_eq_of_forall_exists
+    hA.isDGRightModule (hB.isDGRightModule.restrictScalars f) hwf f.toRestrictScalars
+    (fun c v hc hcv ↦ by
+      obtain ⟨u, v', hu, huv⟩ := hf c v.val hc (by
+        simpa using congrArg DGRightModule.RestrictScalars.val hcv)
+      exact ⟨u, DGRightModule.RestrictScalars.mk v', hu, DGRightModule.RestrictScalars.ext (by
+        simpa using huv)⟩) (g := u) (k := e.symm w)
+    (by rw [coefficientDifferential_isDGRightModule]; exact hu)
+    (e.injective (by rw [hD, LinearEquiv.apply_symm_apply, ← huw]; exact he u))
+  rw [coefficientDifferential_isDGRightModule] at hu'
+  refine ⟨u', e v, hu', ?_⟩
+  have huv := congrArg e huv
+  rw [map_add, hD, LinearEquiv.apply_symm_apply] at huv
+  exact (congrArg (· + _) (he u')).symm.trans huv
+
+end Map
 
 end RowFiniteTwistingCocycle
 

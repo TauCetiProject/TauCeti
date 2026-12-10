@@ -37,10 +37,12 @@ cocycle and of its image.
 
 This is the row-finite form of `TauCeti.Algebra.Homology.DG.Twisted.Map`, which treats finite
 generator sets; the two agree through `TauCeti.TwistingCocycle.toRowFinite`
-(`TauCeti.TwistingCocycle.toRowFinite_map`). Its use is the change of DG algebra under a twisted
-complex with infinitely many generators: the twisted complex of a pulled-back DG local system,
-restricted along the morphism of loop-chain algebras induced by a map of spaces, is the twisted
-complex of the pushed-forward cocycle.
+(`TauCeti.TwistingCocycle.toRowFinite_map`), and on finitely many generators the intertwining of
+the twisted differentials reads on functions
+(`TauCeti.TwistingCocycle.twistedDifferential_map_comp`). Its use is the change of DG algebra
+under a twisted complex with infinitely many generators: the twisted complex of a pulled-back DG
+local system, restricted along the morphism of loop-chain algebras induced by a map of spaces, is
+the twisted complex of the pushed-forward cocycle.
 
 ## Main definitions
 
@@ -196,6 +198,25 @@ theorem TwistingCocycle.toRowFinite_map [Fintype P] (f : DGAlgHom hA hB)
     (m : TwistingCocycle 𝒜 dA P indP) : (m.map f).toRowFinite = m.toRowFinite.map f := by
   ext x y
   simp
+
+/-- **On finitely many generators, applying a DG algebra morphism to every coefficient intertwines
+the twisted differentials** of a twisting cocycle and of its image, on the free modules written as
+functions: the image of `D_m g` is `D_{f ∘ m} (f ∘ g)`. -/
+theorem TwistingCocycle.twistedDifferential_map_comp [Fintype P] (f : DGAlgHom hA hB)
+    (m : TwistingCocycle 𝒜 dA P indP) (g : P → A) :
+    twistedDifferential (m.map f).m ℬ dB (f ∘ g) = f ∘ twistedDifferential m.m 𝒜 dA g := by
+  have key := congrArg (Finsupp.linearEquivFunOnFinite R B P)
+    (mapRange_rowFiniteTwistedDifferential f m.toRowFinite.m
+      ((Finsupp.linearEquivFunOnFinite R A P).symm g))
+  rw [linearEquivFunOnFinite_rowFiniteTwistedDifferential] at key
+  convert key.symm using 1
+  · congr 1
+    ext x y
+    simp
+  · ext y
+    rw [Function.comp_apply, Finsupp.linearEquivFunOnFinite_apply, Finsupp.mapRange_apply,
+      ← Finsupp.linearEquivFunOnFinite_apply R, linearEquivFunOnFinite_rowFiniteTwistedDifferential]
+    simp
 
 namespace RowFiniteContinuationCocycle
 
