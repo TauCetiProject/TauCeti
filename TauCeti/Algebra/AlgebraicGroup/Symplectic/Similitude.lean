@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Basic
-import TauCeti.LinearAlgebra.Matrix.SymplecticMultiplier
 
 /-!
 # The symplectic similitude group scheme `GSp₂ₘ`
@@ -34,6 +33,13 @@ symplectic (`TauCeti.SymplecticSimilitude.mem_ker_multiplierPoints_iff`); such p
 with `TauCeti.SymplecticSimilitude.mk_one_mem_pointsSubgroup`. For `m = 1` the multiplier is the
 determinant, so that `GSp₂(A) ≃ GL₂(A)` (`TauCeti.SymplecticSimilitude.pointsMulEquivGLTwo`).
 
+The multiplier has a section: the Siegel cocharacter `μ(r) = diag(1, …, 1, r, …, r)`
+(`TauCeti.GSp.siegelCocharacter`, read in `Fin (m + m)` coordinates as
+`TauCeti.GSp.siegelCocharacterFin`), with `m` entries `1` followed by `m` entries `r`, satisfies
+`μ(r) Jₘ μ(r)ᵀ = r Jₘ` (`TauCeti.GSp.siegelCocharacterFin_mul_JFin_mul_transpose`), so
+`r ↦ (μ(r), r)` splits the multiplier on points
+(`TauCeti.SymplecticSimilitude.siegelCocharacterPoints`).
+
 ## Main declarations
 
 * `TauCeti.SymplecticSimilitude.definingHopfIdeal`,
@@ -49,12 +55,12 @@ determinant, so that `GSp₂(A) ≃ GL₂(A)` (`TauCeti.SymplecticSimilitude.poi
   `TauCeti.SymplecticSimilitude.mem_ker_multiplierPoints_iff`: the multiplier on points; a point
   is in its kernel exactly when it is a pair `(h, 1)` with `h` symplectic
   (`TauCeti.SymplecticSimilitude.mk_one_mem_pointsSubgroup` builds such pairs).
-* `TauCeti.SymplecticSimilitude.multiplierPoints_surjective`: the multiplier `GSp₂ₘ(A) → Aˣ` is
-  surjective, the Siegel cocharacter `c ↦ diag(1, c)` being a section
-  (`TauCeti.SymplecticSimilitude.reindexGL_siegelCocharacter_mem_pointsSubgroup`).
 * `TauCeti.SymplecticSimilitude.pointsMulEquivGLTwo`: `GSp₂(A) ≃ GL₂(A)`, with multiplier the
   determinant (`TauCeti.SymplecticSimilitude.det_pointsMulEquivGLTwo`), natural in the value
   algebra (`TauCeti.SymplecticSimilitude.pointsMulEquivGLTwo_mapValue`).
+* `TauCeti.SymplecticSimilitude.siegelCocharacterPoints`: the section `r ↦ (μ(r), r)` of the
+  multiplier on points, with `multiplierPoints_siegelCocharacterPoints`; hence the multiplier
+  `GSp₂ₘ(A) → Aˣ` is surjective (`TauCeti.SymplecticSimilitude.multiplierPoints_surjective`).
 
 ## References
 
@@ -179,22 +185,6 @@ theorem mk_one_mem_pointsSubgroup {h : GL (Fin (m + m)) A} (hh : h ∈ GLSymplec
   rw [mem_pointsSubgroup_iff, Units.val_one, one_smul]
   exact GLSymplecticFin.mem_iff.mp hh
 
-/-- The Siegel cocharacter `μ(c) = diag(1, c)`, read in `Fin (m + m)` coordinates, is a symplectic
-similitude with multiplier `c`. -/
-theorem reindexGL_siegelCocharacter_mem_pointsSubgroup (c : Aˣ) :
-    (Equiv.reindexGL finSumFinEquiv A (GSp.siegelCocharacter (Fin m) A c : GL (Fin m ⊕ Fin m) A),
-      c) ∈ pointsSubgroup R m A := by
-  rw [mem_pointsSubgroup_iff, Equiv.coe_reindexGL, GSp.coe_siegelCocharacter, JFin_eq_submatrix,
-    Matrix.transpose_submatrix, Matrix.submatrix_mul_equiv, Matrix.submatrix_mul_equiv,
-    fromBlocks_one_smul_one_mul_J_mul_transpose]
-  -- Reindexing commutes with scalar multiplication.
-  exact congrFun₂ (Matrix.submatrix_smul (c : A) (J (Fin m) A)) _ _
-
-variable (R m A) in
-/-- **The multiplier `GSp₂ₘ(A) → Aˣ` is surjective**: the Siegel cocharacter is a section. -/
-theorem multiplierPoints_surjective : Function.Surjective (multiplierPoints R m A) :=
-  fun c ↦ ⟨⟨_, reindexGL_siegelCocharacter_mem_pointsSubgroup c⟩, multiplierPoints_apply _⟩
-
 /-! ### `GSp₂ = GL₂` -/
 
 /-- **In rank two the multiplier is the determinant**: `(h, r) ∈ GSp₂(A)` exactly when
@@ -274,5 +264,39 @@ theorem pointsMulEquivGLTwo_mapValue {B : Type*} [CommRing B] [Algebra R B] (phi
     ConstantFormSimilitude.coe_pointsSubgroupMap, Prod.map_fst]
 
 end Points
+
+/-! ### The section of the multiplier -/
+
+section SectionPoints
+
+variable (A : Type*) [CommRing A] [Algebra R A]
+
+/-- **The section of the multiplier on points**: `c ↦ (μ(c), c)`, a homomorphism
+`Aˣ → GSp₂ₘ(A)` for the Siegel cocharacter `μ`. -/
+def siegelCocharacterPoints : Aˣ →* pointsSubgroup R m A :=
+  ((MonoidHom.prod (GSp.siegelCocharacterFin m) (MonoidHom.id _)).codRestrict _ fun c ↦ by
+    rw [mem_pointsSubgroup_iff]
+    exact GSp.siegelCocharacterFin_mul_JFin_mul_transpose c)
+
+variable {R m A}
+
+/-- The similitude `siegelCocharacterPoints r` is `(μ(r), r)`. -/
+@[simp]
+theorem coe_siegelCocharacterPoints (r : Aˣ) :
+    (siegelCocharacterPoints R m A r : GL (Fin (m + m)) A × Aˣ) =
+      (GSp.siegelCocharacterFin m r, r) :=
+  (rfl)
+
+/-- **`siegelCocharacterPoints` splits the multiplier**: `ν(μ(r), r) = r`. -/
+theorem multiplierPoints_siegelCocharacterPoints (r : Aˣ) :
+    multiplierPoints R m A (siegelCocharacterPoints R m A r) = r := by
+  rw [multiplierPoints_apply, coe_siegelCocharacterPoints]
+
+variable (R m A) in
+/-- **The multiplier `GSp₂ₘ(A) → Aˣ` is surjective**: the Siegel cocharacter is a section. -/
+theorem multiplierPoints_surjective : Function.Surjective (multiplierPoints R m A) :=
+  Function.RightInverse.surjective multiplierPoints_siegelCocharacterPoints
+
+end SectionPoints
 
 end TauCeti.SymplecticSimilitude
