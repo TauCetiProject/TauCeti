@@ -41,8 +41,9 @@ labellings (`Finpartition.factorial_mul_sum_prod_parts_eq_sum_prod_fiber`).
 ## Main declarations
 
 * `TauCeti.egf`: the exponential generating function of a sequence. It is linear
-  (`TauCeti.egf_add`, `TauCeti.egf_smul`), and sends the constant sequence `1` to
-  `PowerSeries.exp` (`TauCeti.egf_one`).
+  (`TauCeti.egf_add`, `TauCeti.egf_smul`), sends the constant sequence `1` to
+  `PowerSeries.exp` (`TauCeti.egf_one`), and sends the binomial convolution of two sequences to
+  the product of their exponential generating functions (`TauCeti.egf_mul`).
 * `TauCeti.blockProductSum`: the sum over the set partitions of `Fin n` of the products of the
   weights of the block sizes.
 * `TauCeti.factorial_mul_coeff_prod_egf`: `n! [Xⁿ] ∏ᵢ egf (cᵢ)` is the sum over the maps
@@ -138,6 +139,29 @@ theorem derivative_egf (a : ℕ → R) : d⁄dX (egf a) = egf fun n => a (n + 1)
   ext n
   rw [coeff_derivative, coeff_egf, coeff_egf, mul_right_comm,
     ← Nat.algebraMap_one_div_factorial_eq_mul]
+
+/-- **Products of exponential generating functions.** The product `egf a * egf b` is the
+exponential generating function of the binomial convolution `n ↦ ∑_{i + j = n} (n choose i) aᵢ bⱼ`
+of `a` and `b`. -/
+theorem egf_mul (a b : ℕ → R) :
+    egf a * egf b =
+      egf fun n => ∑ ij ∈ antidiagonal n, (n.choose ij.1 : R) * (a ij.1 * b ij.2) := by
+  ext n
+  rw [coeff_mul, coeff_egf, mul_sum]
+  refine sum_congr rfl fun ⟨i, j⟩ hij => ?_
+  obtain rfl : i + j = n := mem_antidiagonal.1 hij
+  have hC : ((i + j).choose j : ℚ) ≠ 0 := by
+    exact_mod_cast (Nat.choose_pos (Nat.le_add_left j i)).ne'
+  have h : (1 / (i + j)! : ℚ) * ((i + j).choose i : ℕ) = 1 / i ! * (1 / j !) := by
+    rw [← Nat.add_choose_mul_factorial_mul_factorial i j, Nat.choose_symm_add]
+    push_cast
+    field_simp
+  have h' : algebraMap ℚ R (1 / (i + j)!) * ((i + j).choose i : R) =
+      algebraMap ℚ R (1 / i !) * algebraMap ℚ R (1 / j !) := by
+    rw [← map_natCast (algebraMap ℚ R), ← map_mul, h, map_mul]
+  dsimp only
+  rw [coeff_egf, coeff_egf, ← mul_assoc (algebraMap ℚ R (1 / (i + j)!)), h']
+  ring
 
 /-- **Labelled products of exponential generating functions.** For a finite family `c` of
 sequences, `n!` times the coefficient of `Xⁿ` in `∏ᵢ egf (cᵢ)` is the sum over all maps

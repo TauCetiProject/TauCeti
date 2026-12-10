@@ -17,16 +17,17 @@ import TauCeti.RingTheory.PowerSeries.Substitution
 
 Mathlib defines the Stirling numbers of the second kind `Nat.stirlingSecond n k` and the Bell
 numbers `Nat.bell n` by their recursions. This file identifies their exponential generating
-functions over a commutative `ℚ`-algebra `R`, and proves that `Nat.stirlingSecond (#s) k` counts
+functions over a `ℚ`-algebra `R` (commutative for the Bell numbers, where the substitution
+`PowerSeries.subst` needs it), and proves that `Nat.stirlingSecond (#s) k` counts
 the partitions of a finite set `s` into `k` blocks.
 
 The two series are identified through their derivatives. Differentiating an exponential
 generating function shifts its sequence, so the recursion
 `S(n + 1, k + 1) = (k + 1) S(n, k + 1) + S(n, k)` says that `F = (k + 1)! egf S(·, k + 1)` solves
-`F' = (k + 1) (F + k! egf S(·, k))`, and so does `(eˣ - 1)^(k + 1)`. Likewise the recursion
-`B(n + 1) = ∑ᵢ (n choose i) B(n - i)` says that `egf B` solves `F' = eˣ F`, and so does
-`exp (eˣ - 1)`. A solution of `F' = w F` is determined by its constant coefficient
-(`PowerSeries.eq_of_mul_derivative_eq_mul`).
+`F' = (k + 1) (F + k! egf S(·, k))`, and so does `(eˣ - 1)^(k + 1)`. The Stirling series over
+`ℚ` maps to every `ℚ`-algebra. Likewise the recursion `B(n + 1) = ∑ᵢ (n choose i) B(n - i)` says
+that `egf B` solves `F' = eˣ F` (`TauCeti.egf_mul`), and so does `exp (eˣ - 1)`. A solution of
+`F' = w F` is determined by its constant coefficient (`PowerSeries.eq_of_mul_derivative_eq_mul`).
 
 For the count, the exponential formula with the weight `c = (0, 1, 1, ...)`, whose exponential
 generating function is `eˣ - 1`, shows that `k!` times the number of partitions of `Fin n` into
@@ -56,75 +57,75 @@ namespace TauCeti
 
 open Finset PowerSeries
 
-variable {R : Type*} [CommRing R] [Algebra ℚ R]
+variable {R : Type*}
 
 /-- **Exponential generating function of the Stirling numbers of the second kind**
 (Flajolet–Sedgewick, (13) and §II.3.1; Wilf, (3.6.1) and (3.6.2)). For every `k`,
 `k! ∑ₙ S(n, k) Xⁿ / n! = (eˣ - 1)^k`. -/
-theorem factorial_smul_egf_stirlingSecond (k : ℕ) :
+theorem factorial_smul_egf_stirlingSecond [Ring R] [Algebra ℚ R] (k : ℕ) :
     (k ! : R) • egf (fun n => (Nat.stirlingSecond n k : R)) = (exp R - 1) ^ k := by
-  let : HasUniqueDiv R := .of_module_rat R
+  -- The identity over `ℚ` maps to `R` along `algebraMap ℚ R`.
+  suffices h : (k ! : ℚ) • egf (fun n => (Nat.stirlingSecond n k : ℚ)) = (exp ℚ - 1) ^ k by
+    have hegf : map (algebraMap ℚ R) (egf fun n => (Nat.stirlingSecond n k : ℚ)) =
+        egf fun n => (Nat.stirlingSecond n k : R) := by
+      ext n
+      simp
+    have hmap := congrArg (map (algebraMap ℚ R)) h
+    rw [smul_eq_C_mul]
+    simpa [smul_eq_C_mul, hegf, map_exp] using hmap
+  let : HasUniqueDiv ℚ := .of_module_rat ℚ
   induction k with
   | zero =>
     ext n
     rcases n with _ | n <;> simp [Nat.stirlingSecond_succ_zero]
   | succ k ih =>
-    -- Both sides `F` solve `F' = (k + 1) (F + (eˣ - 1)^k)` with `F(0) = 0`.
-    have hS : (fun n => (Nat.stirlingSecond (n + 1) (k + 1) : R)) =
-        (k + 1 : R) • (fun n => (Nat.stirlingSecond n (k + 1) : R)) +
-          fun n => (Nat.stirlingSecond n k : R) := by
+    set E := exp ℚ - 1 with hE
+    set F := ((k + 1)! : ℚ) • egf fun n => (Nat.stirlingSecond n (k + 1) : ℚ) with hF
+    -- `F` and `E^(k + 1)` both solve `D' = (k + 1) (D + E^k)` and vanish at `0`.
+    have hS : d⁄dX (egf fun n => (Nat.stirlingSecond n (k + 1) : ℚ)) =
+        (k + 1 : ℚ) • (egf fun n => (Nat.stirlingSecond n (k + 1) : ℚ)) +
+          egf fun n => (Nat.stirlingSecond n k : ℚ) := by
+      rw [derivative_egf, ← egf_smul, ← egf_add]
+      congr 1
       ext n
       simp [Nat.stirlingSecond_succ_succ]
-    have hF : d⁄dX (((k + 1)! : R) • egf fun n => (Nat.stirlingSecond n (k + 1) : R)) =
-        C (k + 1 : R) * ((((k + 1)! : R) • egf fun n => (Nat.stirlingSecond n (k + 1) : R)) +
-          (exp R - 1) ^ k) := by
-      rw [← ih, Derivation.map_smul, derivative_egf, hS, egf_add, egf_smul, Nat.factorial_succ]
-      simp only [smul_eq_C_mul, map_mul, map_natCast, Nat.cast_mul, Nat.cast_succ, map_add,
-        map_one]
-      ring
-    have hG : d⁄dX ((exp R - 1) ^ (k + 1)) =
-        C (k + 1 : R) * ((exp R - 1) ^ (k + 1) + (exp R - 1) ^ k) := by
-      rw [derivative_pow, map_sub, derivative_exp, Derivation.map_one_eq_zero, sub_zero,
-        add_tsub_cancel_right, map_add, map_natCast, map_one]
-      -- Write `eˣ` as `(eˣ - 1) + 1`.
-      generalize exp R = e
-      obtain ⟨E, rfl⟩ : ∃ E, e = E + 1 := ⟨e - 1, (sub_add_cancel e 1).symm⟩
-      rw [add_sub_cancel_right]
+    have hdF : d⁄dX F = (k + 1 : ℚ) • (F + E ^ k) := by
+      rw [hF, Derivation.map_smul, hS, ← ih, Nat.factorial_succ]
       push_cast
+      module
+    have hk (x : ℚ⟦X⟧) : (k + 1 : ℚ) • x = ((k + 1 : ℕ) : ℚ⟦X⟧) * x := by
+      rw [smul_eq_C_mul]
+      simp
+    have hdE : d⁄dX E = E + 1 := by
+      simp [hE, derivative_exp]
+    have hdG : d⁄dX (E ^ (k + 1)) = (k + 1 : ℚ) • (E ^ (k + 1) + E ^ k) := by
+      rw [hk, derivative_pow, hdE, add_tsub_cancel_right]
       ring
-    refine sub_eq_zero.1 (eq_of_mul_derivative_eq_mul (u := 1) (w := C (k + 1 : R)) (Q := 0)
-      (by simp) ?_ ?_ (by simp))
-    · simp [Nat.stirlingSecond_zero_succ, constantCoeff_exp]
-    · rw [one_mul, map_sub, hF, hG]
+    refine sub_eq_zero.1 (eq_of_mul_derivative_eq_mul (u := 1) (w := ((k + 1 : ℕ) : ℚ⟦X⟧))
+      (Q := 0) (by simp) ?_ ?_ (by simp))
+    · simp [hF, hE, Nat.stirlingSecond_zero_succ, constantCoeff_exp]
+    · rw [one_mul, map_sub, hdF, hdG, ← smul_sub, hk]
       ring
 
 /-- **Exponential generating function of the Bell numbers** (Flajolet–Sedgewick, (13) and
 §II.3.1; Wilf, (3.6.1) and (3.6.2)): `∑ₙ Bₙ Xⁿ / n! = exp (eˣ - 1)`, where `Bₙ` is Mathlib's
 `Nat.bell n`. -/
-theorem egf_bell : egf (fun n => (Nat.bell n : R)) = (exp R).subst (exp R - 1) := by
+theorem egf_bell [CommRing R] [Algebra ℚ R] :
+    egf (fun n => (Nat.bell n : R)) = (exp R).subst (exp R - 1) := by
   let : HasUniqueDiv R := .of_module_rat R
   have hc : constantCoeff (exp R - 1) = 0 := by simp [constantCoeff_exp]
   -- Both sides `F` solve `F' = eˣ F` with `F(0) = 1`.
   refine eq_of_mul_derivative_eq_mul (u := 1) (w := exp R) (by simp) ?_ ?_ ?_
   · rw [constantCoeff_egf, constantCoeff_subst_of_constantCoeff_zero' hc, constantCoeff_exp]
     simp
-  · rw [one_mul, derivative_egf]
+  · -- The recursion of `Nat.bell` is the binomial convolution with the constant sequence `1`.
+    rw [one_mul, derivative_egf, ← egf_one, egf_mul]
+    congr 1
     ext n
-    simp only [coeff_egf, coeff_mul, coeff_exp, Nat.bell_succ', Nat.cast_sum, Nat.cast_mul,
-      mul_sum]
-    refine sum_congr rfl fun ⟨i, j⟩ hij => ?_
-    obtain rfl : i + j = n := mem_antidiagonal.1 hij
-    -- `1 / (i + j)! * (i + j choose i) = 1 / i! * (1 / j!)`
-    have hC : ((i + j).choose j : ℚ) ≠ 0 := by
-      exact_mod_cast (Nat.choose_pos (Nat.le_add_left j i)).ne'
-    have h : (1 / (i + j)! : ℚ) * ((i + j).choose i : ℕ) = 1 / i ! * (1 / j !) := by
-      rw [← Nat.add_choose_mul_factorial_mul_factorial i j, Nat.choose_symm_add]
-      push_cast
-      field_simp
-    rw [← mul_assoc, ← mul_assoc, ← map_natCast (algebraMap ℚ R) ((i + j).choose i), ← map_mul,
-      ← map_mul, h]
-  · rw [one_mul, derivative_subst (HasSubst.of_constantCoeff_zero' hc), derivative_exp, map_sub,
-      derivative_exp, Derivation.map_one_eq_zero, sub_zero, mul_comm]
+    simp [Nat.bell_succ']
+  · have hd : d⁄dX (exp R - 1) = exp R := by simp [derivative_exp]
+    rw [one_mul, derivative_subst (HasSubst.of_constantCoeff_zero' hc), derivative_exp, hd,
+      mul_comm]
 
 end TauCeti
 
@@ -159,15 +160,17 @@ theorem card_finpartition_filter_card_parts {α : Type*} [DecidableEq α] (s : F
   have hegf : egf c = exp ℚ - 1 := by
     ext m
     rcases m with _ | m <;> simp [c, coeff_exp]
-  have hprod (P : Finpartition (univ : Finset (Fin n))) : ∏ B ∈ P.parts, c #B = 1 :=
-    prod_eq_one fun B hB => by simp [c, (P.nonempty_of_mem_parts hB).ne_empty]
-  have h := factorial_mul_coeff_egf_pow c (by simp [c]) n k
-  simp only [hprod, sum_const, nsmul_eq_mul, mul_one, hegf, ← factorial_smul_egf_stirlingSecond,
-    coeff_smul, coeff_egf, Algebra.algebraMap_self, RingHom.id_apply, smul_eq_mul] at h
+  have hsum : ∑ P : Finpartition (univ : Finset (Fin n)) with #P.parts = k, ∏ B ∈ P.parts, c #B =
+      #{P : Finpartition (univ : Finset (Fin n)) | #P.parts = k} := by
+    have hprod (P : Finpartition (univ : Finset (Fin n))) : ∏ B ∈ P.parts, c #B = 1 :=
+      prod_eq_one fun B hB => by simp [c, (P.nonempty_of_mem_parts hB).ne_empty]
+    simp [hprod]
+  have hcoeff : (n ! : ℚ) * coeff n (egf c ^ k) = k ! * Nat.stirlingSecond n k := by
+    rw [hegf, ← factorial_smul_egf_stirlingSecond, coeff_smul, smul_eq_mul, mul_left_comm,
+      factorial_mul_coeff_egf]
   have hk : (k ! : ℚ) * #{P : Finpartition (univ : Finset (Fin n)) | #P.parts = k} =
       k ! * Nat.stirlingSecond n k := by
-    rw [← h]
-    field_simp
+    rw [← hsum, ← factorial_mul_coeff_egf_pow c (by simp [c]), hcoeff]
   exact_mod_cast mul_left_cancel₀ (by positivity) hk
 
 end Finset

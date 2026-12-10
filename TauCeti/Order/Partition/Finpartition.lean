@@ -62,10 +62,8 @@ parts of such a common refinement, and the pullback `Finpartition.comap`
 of a finite partition of the image `f '' s` to a finite partition of `s`, which is an order
 embedding whose image consists of the partitions coarser than the partition of `s` into the fibres
 of `f`, each of which is the pullback of its pushforward `Finpartition.pushforward`, a left inverse
-of the pullback, and a bijection when `f` is injective on `s`
-(`Finpartition.comap_bijective_of_injOn`); pulling a partition of `univ` back along an
-equivalence moves its parts along the inverse equivalence; and the partition of `α × β` into the
-fibres of the first coordinate
+of the pullback; pulling a partition of `univ` back along an equivalence moves its parts along the
+inverse equivalence; and the partition of `α × β` into the fibres of the first coordinate
 (`Finpartition.ofSetoid_ker_fst_parts`). For a finite partition of a set `u`, the parts are
 nonempty and cover `u` (`Finpartition.sUnion_parts`), every point of `u` lies in exactly one part
 (`Finpartition.existsUnique_mem_set`), and under refinement each coarse part is the union of the
