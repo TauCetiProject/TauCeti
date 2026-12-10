@@ -8,14 +8,11 @@ module
 public import Mathlib.GroupTheory.OrderOfElement
 
 /-!
-# Relations and injectivity for signed powers
+# Modular relations between exponents of signed powers
 
 If two powers of a finite-order element are signed powers of `x` times a common base point,
 eliminating the signs and `x` gives a congruence among the three exponents. This applies even
 when some of the points coincide.
-
-Powers with exponents `d - 2j`, for `0 ≤ j ≤ d`, are distinct if the order of the group
-element exceeds `2d`.
 -/
 
 public section
@@ -44,22 +41,3 @@ theorem IsOfFinOrder.add_mul_modEq_of_eq_mul_pow_mul {G : Type*} [CommMonoid G] 
     omega
   rw [hsplit] at hs
   exact Nat.ModEq.add_right_cancel' _ hs
-
-namespace TauCeti
-
-/-- The powers with exponents `d - 2j`, for `0 ≤ j ≤ d`, are distinct when the order of
-the group element is greater than `2d`. -/
-theorem injective_zpow_sub_two_mul {G : Type*} [Group G] (d : ℕ) (x : G) (hx : 2 * d < orderOf x) :
-    Function.Injective (fun j : Fin (d + 1) ↦ x ^ ((d : ℤ) - 2 * (j : ℕ))) := by
-  intro i j hij
-  have hpow : x ^ (2 * (i : ℕ)) = x ^ (2 * (j : ℕ)) := by
-    have h := congrArg (fun z ↦ z⁻¹ * x ^ (d : ℤ)) hij
-    simp only [zpow_sub, mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel,
-      mul_one] at h
-    exact_mod_cast h
-  have hi : 2 * (i : ℕ) < orderOf x := by omega
-  have hj : 2 * (j : ℕ) < orderOf x := by omega
-  have he := pow_injOn_Iio_orderOf (x := x) hi hj hpow
-  exact Fin.ext (by omega)
-
-end TauCeti

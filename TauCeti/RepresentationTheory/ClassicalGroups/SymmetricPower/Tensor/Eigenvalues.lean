@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Finite.Avoidance
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Polynomial
-import TauCeti.GroupTheory.OrderOfElement.SignedPowers
+import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import Mathlib.FieldTheory.Separable
 import Mathlib.LinearAlgebra.TensorProduct.Basis
@@ -20,7 +20,7 @@ import Mathlib.Tactic.Group
 
 The eigenvalues of `diag(y, y⁻¹) ⊗ Symᵈ(diag(x, x⁻¹))` are
 `y^{1-2i} x^{d-2j}`, indexed by `i ∈ {0, 1}` and `0 ≤ j ≤ d`.
-They are distinct if the order of `x` exceeds `2d` and `y` avoids the values
+They are distinct if `x²` has infinite order or order greater than `d`, and `y` avoids
 `±x^a` for `-d ≤ a ≤ d`. There are at most `4d + 2` forbidden values,
 including in characteristic two, where the two signs coincide.
 
@@ -82,9 +82,10 @@ private theorem tensor_rows_ne {d : ℕ} (x y : Kˣ)
     (hy _ (by omega) (by omega)).1 (hy _ (by omega) (by omega)).2
 
 /-- The tensor eigenvalues are pairwise distinct when the symmetric-power slot has
-sufficient order and the rank-two slot avoids the signed powers of bounded exponent. -/
+square of infinite order or order greater than `d`, and the rank-two slot avoids
+the signed powers of bounded exponent. -/
 theorem injective_tensorSymPowerEigenvalues (d : ℕ) (x y : Kˣ)
-    (hx : 2 * d < orderOf x)
+    (hx : orderOf (x ^ 2) = 0 ∨ d < orderOf (x ^ 2))
     (hy : ∀ a : ℤ, -(d : ℤ) ≤ a → a ≤ d → y ≠ x ^ a ∧ y ≠ -(x ^ a)) :
     Function.Injective (tensorSymPowerEigenvalues d x y) := by
   rintro ⟨i, j⟩ ⟨i', j'⟩ h
@@ -114,7 +115,12 @@ theorem exists_injective_tensorSymPowerEigenvalues (d : ℕ)
     rw [orderOf_injective _ (Units.map_injective f₂.injective), hx,
       Nat.card_eq_fintype_card, Fintype.card_units]
   obtain ⟨y, hy⟩ := f₁.exists_unit_avoiding_signed_powers d (Units.map f₂.toMonoidHom x) h₁
-  exact ⟨x, y, injective_tensorSymPowerEigenvalues d _ _ (by omega) hy⟩
+  have hsquare : d < orderOf (Units.map f₂.toMonoidHom x ^ 2) := by
+    rw [orderOf_pow' _ (by decide), hx']
+    have hgcd : Nat.gcd (Fintype.card F₂ - 1) 2 ≤ 2 := Nat.gcd_le_right _ (by decide)
+    have hmul := Nat.div_mul_cancel (Nat.gcd_dvd_left (Fintype.card F₂ - 1) 2)
+    interval_cases _h : Nat.gcd (Fintype.card F₂ - 1) 2 <;> omega
+  exact ⟨x, y, injective_tensorSymPowerEigenvalues d _ _ (Or.inr hsquare) hy⟩
 
 section Operators
 
@@ -122,8 +128,8 @@ variable {k : Type} [CommRing k]
 
 open scoped TensorProduct
 
-/-- In a tensor basis, the tensor of `diag(y, y⁻¹)` and its binary symmetric-power
-counterpart has exactly the eigenvalues `tensorSymPowerEigenvalues`. -/
+/-- The characteristic polynomial of `diag(y, y⁻¹) ⊗ Symᵈ(diag(x, x⁻¹))` is the product
+of `X - C (tensorSymPowerEigenvalues d x y a)` over the two-row index set. -/
 theorem charpoly_tensor_symPower_diagGL (d : ℕ) (x y : kˣ) :
     (TensorProduct.map (stdRep k 2 (diagGL ![y, y⁻¹]))
       (symPowerRep k 2 d (diagGL ![x, x⁻¹]))).charpoly =
@@ -140,16 +146,14 @@ theorem charpoly_tensor_symPower_diagGL (d : ℕ) (x y : kˣ) :
 
 variable {k : Type} [Field k]
 
-/-- Avoiding the signed powers makes the characteristic polynomial of the actual
-standard-representation tensor symmetric-power operator separable. -/
-theorem separable_charpoly_tensor_symPower_diagGL (d : ℕ) (x y : kˣ)
-    (hx : 2 * d < orderOf x)
-    (hy : ∀ a : ℤ, -(d : ℤ) ≤ a → a ≤ d → y ≠ x ^ a ∧ y ≠ -(x ^ a)) :
+/-- The characteristic polynomial of `diag(y, y⁻¹) ⊗ Symᵈ(diag(x, x⁻¹))` is separable
+if and only if its indexed tensor eigenvalues are pairwise distinct. -/
+theorem separable_charpoly_tensor_symPower_diagGL_iff (d : ℕ) (x y : kˣ) :
     (TensorProduct.map (stdRep k 2 (diagGL ![y, y⁻¹]))
-      (symPowerRep k 2 d (diagGL ![x, x⁻¹]))).charpoly.Separable := by
-  rw [charpoly_tensor_symPower_diagGL]
-  exact Polynomial.separable_prod_X_sub_C_iff.mpr
-    (Units.val_injective.comp (injective_tensorSymPowerEigenvalues d x y hx hy))
+      (symPowerRep k 2 d (diagGL ![x, x⁻¹]))).charpoly.Separable ↔
+      Function.Injective (tensorSymPowerEigenvalues d x y) := by
+  rw [charpoly_tensor_symPower_diagGL, Polynomial.separable_prod_X_sub_C_iff]
+  exact ⟨fun h _ _ he ↦ h (congrArg Units.val he), fun h ↦ Units.val_injective.comp h⟩
 
 /-- Finite fields of sizes greater than `4d + 3` and `2d + 1` respectively supply a tensor
 element with separable characteristic polynomial. The two diagonal matrices have determinant one.
@@ -164,9 +168,7 @@ theorem exists_separable_charpoly_tensor_symPower_diagGL (d : ℕ)
         (symPowerRep k 2 d (diagGL
           ![Units.map f₂.toMonoidHom x, (Units.map f₂.toMonoidHom x)⁻¹]))).charpoly.Separable := by
   obtain ⟨x, y, hxy⟩ := exists_injective_tensorSymPowerEigenvalues d f₁ f₂ h₁ h₂
-  refine ⟨x, y, ?_⟩
-  rw [charpoly_tensor_symPower_diagGL]
-  exact Polynomial.separable_prod_X_sub_C_iff.mpr (Units.val_injective.comp hxy)
+  exact ⟨x, y, (separable_charpoly_tensor_symPower_diagGL_iff d _ _).mpr hxy⟩
 
 end Operators
 

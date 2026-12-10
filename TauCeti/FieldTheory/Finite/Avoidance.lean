@@ -28,7 +28,7 @@ public section
 
 open Finset
 
-variable {K : Type*} [CommRing K] [Nontrivial K]
+variable {K : Type*} [Ring K] [Nontrivial K]
 
 /-- A finite subfield of size greater than `4d + 3` has a unit avoiding all the values
 `±x^a` for `-d ≤ a ≤ d`, even when `x` does not belong to the subfield. -/
