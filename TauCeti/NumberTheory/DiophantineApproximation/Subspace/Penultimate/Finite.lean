@@ -35,8 +35,8 @@ spans arise from a bounded interval of levels (`TauCeti.NumberField.finite_image
 ## Main results
 
 * `TauCeti.NumberField.exists_ne_top_forall_approxSpan_eq_or_mem_Ico`: the interval form.
-* `TauCeti.NumberField.chain_parameters`: an explicit window count and ratio for the interval
-  form that serve every system with a bounded number of forms.
+* `TauCeti.NumberField.penultimate_chain_parameter_bounds`: an explicit window count and ratio
+  for the interval form that serve every system with a bounded number of forms.
 * `TauCeti.NumberField.finite_setOf_approxSpan`: the hyperplane spans of the
   approximation domains are finitely many.
 
@@ -113,7 +113,8 @@ variable (ι) in
 These satisfy the parameter conditions of
 `TauCeti.NumberField.exists_ne_top_forall_approxSpan_eq_or_mem_Ico` for every system with at
 most `F` forms. -/
-theorem chain_parameters [Nontrivial ι] {ε A : ℝ} (hε : 0 < ε) (hA : 0 ≤ A) (F : ℕ) :
+theorem penultimate_chain_parameter_bounds [Nontrivial ι] {ε A : ℝ}
+    (hε : 0 < ε) (hA : 0 ≤ A) (F : ℕ) :
     let n : ℝ := Fintype.card ι
     let η := ε / (4 * n * (n - 1) * (A + 1))
     let m := ⌈4 * Real.log (2 * F) / (n * (n + 1) * η ^ 2)⌉₊
@@ -170,7 +171,7 @@ theorem finite_setOf_approxSpan {S₀ : Finset (FinitePlace K)}
       have := Fintype.card_le_one_iff_subsingleton.2 hι
       omega
     exact Set.mem_singleton_iff.2 (Submodule.finrank_eq_zero.1 (hQ.trans this))
-  have hparams := chain_parameters ι (neg_pos.2 hc)
+  have hparams := penultimate_chain_parameter_bounds ι (neg_pos.2 hc)
     (approxAbsWeight_nonneg S₀ c) (formCount S₀ L)
   extract_lets n η m σ at hparams
   obtain ⟨hm, hηA, hσ₀, hσ, hση⟩ := hparams
