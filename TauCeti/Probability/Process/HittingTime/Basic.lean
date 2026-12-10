@@ -24,7 +24,9 @@ target at time `m` hits it after time `m` exactly when it hits it after time `m 
 (`MeasureTheory.hittingAfter_succ_of_notMem`), and likewise for hitting times before a horizon
 (`MeasureTheory.hittingBtwn_succ_of_notMem`). The hitting time `MeasureTheory.hittingBtwn` of a
 set between two times depends only on the path at the times in between
-(`MeasureTheory.hittingBtwn_congr`).
+(`MeasureTheory.hittingBtwn_congr`). At a time `i ∈ [n, m]` at which the process lies in the
+target, the hitting time between `n` and `m` is `i` exactly when the process avoids the target at
+the times in `[n, i)` (`MeasureTheory.hittingBtwn_eq_iff_of_mem`).
 
 Mathlib's attainment and stopping-time lemmas for `MeasureTheory.hittingAfter` assume well-founded
 time, which excludes the integers. On `ℤ` the entrance times after `n` are bounded below by `n`, so
@@ -50,6 +52,8 @@ It is a stopping time once the entrance events after `n` are measurable at their
   time.
 * `MeasureTheory.hittingBtwn_congr`: processes agreeing at the times in `[n, m]` have the same
   hitting time between `n` and `m`.
+* `MeasureTheory.hittingBtwn_eq_iff_of_mem`: the hitting time between `n` and `m` is a time
+  `i ∈ [n, m]` at which the process lies in the target exactly when it avoids the target before.
 -/
 
 public section
@@ -93,6 +97,21 @@ theorem hittingBtwn_congr {u v : ι → Ω → β} {s : Set β} {n m : ι} {ω :
   simp only [hittingBtwn, hex, hset]
 
 end Congruence
+
+section ExactHit
+
+variable {ι Ω β : Type*} [ConditionallyCompleteLinearOrder ι] [WellFoundedLT ι] {u : ι → Ω → β}
+  {s : Set β} {n m i : ι} {ω : Ω}
+
+/-- At a time `i ∈ [n, m]` at which the process lies in `s`, the hitting time of `s` between `n`
+and `m` is `i` exactly when the process avoids `s` at every time in `[n, i)`. -/
+theorem hittingBtwn_eq_iff_of_mem (hni : n ≤ i) (him : i ≤ m) (his : u i ω ∈ s) :
+    hittingBtwn u s n m ω = i ↔ ∀ j, n ≤ j → j < i → u j ω ∉ s := by
+  refine ⟨fun h j hnj hji ↦ notMem_of_lt_hittingBtwn (h ▸ hji) hnj, fun h ↦ ?_⟩
+  refine le_antisymm (hittingBtwn_le_of_mem hni him his) (not_lt.1 fun hlt ↦ ?_)
+  exact h _ (le_hittingBtwn (hni.trans him) ω) hlt (hittingBtwn_mem_set ⟨i, ⟨hni, him⟩, his⟩)
+
+end ExactHit
 
 section DiscreteTime
 
