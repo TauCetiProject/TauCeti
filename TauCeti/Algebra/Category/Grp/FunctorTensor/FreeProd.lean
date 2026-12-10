@@ -8,9 +8,8 @@ module
 public import Mathlib.CategoryTheory.Limits.Shapes.FunctorToTypes
 public import TauCeti.Algebra.Category.Grp.Adjunctions
 public import TauCeti.Algebra.Category.Grp.FunctorTensor
+public import TauCeti.Algebra.FreeAbelianGroup.TensorProduct
 public import TauCeti.CategoryTheory.Limits.Shapes.FunctorToTypes
-import Mathlib.Algebra.FreeAbelianGroup.Finsupp
-import Mathlib.LinearAlgebra.DirectSum.Finsupp
 
 /-!
 # The free abelian functor on a product as an objectwise tensor product
@@ -19,7 +18,7 @@ For functors `X, Y : C ⥤ Type w`, `CategoryTheory.Functor.freeProdToTensor X Y
 morphism `ℤ[X × Y] ⟶ ℤ[X] ⊗ ℤ[Y]` sending `[p]` to `[fst p] ⊗ [snd p]`, where `⊗` is
 `CategoryTheory.objectwiseTensor`. It is an isomorphism, packaged as
 `CategoryTheory.Functor.freeProdToTensorIso` and built objectwise from
-`FunctorToTypes.binaryProductIso`, `FreeAddCommGroup.equivFinsupp` and `finsuppTensorFinsupp'`.
+`FunctorToTypes.binaryProductIso` and `FreeAddCommGroup.prodEquivTensor`.
 It is the objectwise analogue, for the free abelian group functor `AddCommGrpCat.free`, of
 Mathlib's `ModuleCat.FreeMonoidal.μIso` for `ModuleCat.free`.
 
@@ -114,29 +113,11 @@ lemma freeProdToTensor_naturality {X X' Y Y' : C ⥤ Type w} (f : X ⟶ X') (g :
       (congrArg₂ (· ⊗ₜ[ℤ] ·) (AddCommGrpCat.whiskerRight_free_app_of f c _)
         (AddCommGrpCat.whiskerRight_free_app_of g c _))).symm
 
-private noncomputable def freeProdToTensorAddEquiv (X Y : C ⥤ Type w) (c : C) :
-    FreeAddCommGroup (X.obj c × Y.obj c) ≃+
-      FreeAddCommGroup (X.obj c) ⊗[ℤ] FreeAddCommGroup (Y.obj c) :=
-  (FreeAddCommGroup.equivFinsupp (X.obj c × Y.obj c)).trans
-    ((finsuppTensorFinsupp' ℤ (X.obj c) (Y.obj c)).symm.toAddEquiv.trans
-      (TensorProduct.congr
-        (FreeAddCommGroup.equivFinsupp (X.obj c)).symm.toIntLinearEquiv
-        (FreeAddCommGroup.equivFinsupp (Y.obj c)).symm.toIntLinearEquiv).toAddEquiv)
-
-private lemma freeProdToTensorAddEquiv_of (X Y : C ⥤ Type w) (c : C) (q : X.obj c × Y.obj c) :
-    freeProdToTensorAddEquiv X Y c (FreeAddCommGroup.of q) =
-      FreeAddCommGroup.of q.fst ⊗ₜ[ℤ] FreeAddCommGroup.of q.snd := by
-  have h0 : FreeAddCommGroup.equivFinsupp (X.obj c × Y.obj c) (FreeAddCommGroup.of q) =
-      Finsupp.single (q.fst, q.snd) 1 := FreeAddCommGroup.toFinsupp_of q
-  simp only [freeProdToTensorAddEquiv, AddEquiv.trans_apply]
-  rw [h0]
-  simp [finsuppTensorFinsupp'_symm_single_eq_single_one_tmul]
-
 private noncomputable def freeProdToTensorObjIso (X Y : C ⥤ Type w) (c : C) :
     ((X ⨯ Y) ⋙ AddCommGrpCat.free).obj c ≅
       (((T).obj (X ⋙ AddCommGrpCat.free)).obj (Y ⋙ AddCommGrpCat.free)).obj c :=
   AddCommGrpCat.free.mapIso ((FunctorToTypes.binaryProductIso X Y).app c) ≪≫
-    AddEquiv.toAddCommGrpIso (freeProdToTensorAddEquiv X Y c)
+    AddEquiv.toAddCommGrpIso (FreeAddCommGroup.prodEquivTensor (X.obj c) (Y.obj c))
 
 private lemma freeProdToTensorObjIso_hom (X Y : C ⥤ Type w) (c : C) :
     (freeProdToTensorObjIso X Y c).hom = (freeProdToTensor X Y).app c :=
@@ -149,12 +130,12 @@ private lemma freeProdToTensorObjIso_hom (X Y : C ⥤ Type w) (c : C) :
     -- `simp` cannot match `AddCommGrpCat.free_comp_apply` across `((X ⨯ Y) ⋙ free).obj c`.
     simp only [freeProdToTensorObjIso, Iso.trans_hom]
     rw [AddCommGrpCat.free_comp_apply, hm, freeProdToTensor_app_of]
-    exact (freeProdToTensorAddEquiv_of X Y c _).trans
+    exact (FreeAddCommGroup.prodEquivTensor_of _).trans
       (by rw [FunctorToTypes.binaryProductIso_hom_app_fst,
         FunctorToTypes.binaryProductIso_hom_app_snd])
 
 /-- The natural isomorphism `ℤ[X × Y] ≅ ℤ[X] ⊗ ℤ[Y]`, built objectwise from
-`FunctorToTypes.binaryProductIso`, `FreeAddCommGroup.equivFinsupp`, and `finsuppTensorFinsupp'`. -/
+`FunctorToTypes.binaryProductIso` and `FreeAddCommGroup.prodEquivTensor`. -/
 noncomputable def freeProdToTensorIso (X Y : C ⥤ Type w) :
     (X ⨯ Y) ⋙ AddCommGrpCat.free ≅
       ((T).obj (X ⋙ AddCommGrpCat.free)).obj (Y ⋙ AddCommGrpCat.free) :=
