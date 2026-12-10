@@ -65,6 +65,7 @@ the summation index. The weighted sum is again a single binomial coefficient,
 * `Nat.add_ascFactorial_mul_multichoose`: a rising factorial absorbed into a multiset
   coefficient, `(r + k)⁽ᵐ⁾ * multichoose r k = r⁽ᵐ⁾ * multichoose (r + m) k`.
 * `Nat.multichoose_mul_factorial_mul_factorial`: `(n + 1) multichoose k · n! · k! = (n + k)!`.
+* `Nat.multichoose_three`: `multichoose 3 n = C(n + 2, 2)`.
 * `Nat.mem_filter_range_not_dvd_choose`: among `k ≤ n`, the condition `p ∤ n choose k` alone
   decides membership, since `n choose k = 0` for `k > n`.
 * `Nat.add_one_mul_choose_succ_add_sub_mul_choose`: the weighted Pascal identity
@@ -275,6 +276,12 @@ theorem multichoose_mul_factorial_mul_factorial (n k : ℕ) :
     (n + 1).multichoose k * (n ! * k !) = (n + k)! := by
   rw [multichoose_eq, show n + 1 + k - 1 = n + k by omega, ← mul_assoc]
   exact add_choose_mul_factorial_mul_factorial _ _
+
+/-- The multiset coefficients with three kinds of objects are the second binomial coefficients:
+`multichoose 3 n = C(n + 2, 2)`. -/
+theorem multichoose_three (n : ℕ) : multichoose 3 n = (n + 2).choose 2 := by
+  have h : 3 + n - 1 = n + 2 := by omega
+  rw [multichoose_eq, h, choose_symm_add]
 
 /-- **Vandermonde's convolution weighted by a falling factorial of the summation index.**
 

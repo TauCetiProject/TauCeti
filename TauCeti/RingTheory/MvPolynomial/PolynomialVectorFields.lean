@@ -8,7 +8,9 @@ module
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.InvariantBasisNumber
 public import Mathlib.RingTheory.MvPolynomial.Basic
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.MvPolynomial.EulerIdentity
+import Mathlib.Tactic.FinCases
 import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.LinearAlgebra.Pi
@@ -27,6 +29,19 @@ degree `k`. For such a polynomial `q`, `MvPolynomial.IsHomogeneous.polyDivergenc
 `(k + Fintype.card σ) • q` by `MvPolynomial.IsHomogeneous.sum_X_mul_pderiv` and the product rule.
 This identity is used in the dimension and divergence arguments for Raviart–Thomas spaces.
 
+The gradient `TauCeti.polyGradient`, the product `TauCeti.xDot v = ∑ i, X i * v i` with the
+coordinate field, and, in three variables, the curl `TauCeti.polyCurl` complete the polynomial
+vector calculus: the curl of a gradient and the divergence of a curl vanish.
+
+## Main definitions
+
+* `TauCeti.polyFieldsTotalDegreeLE`: the fields `P_k^d` with components of total degree at most
+  `k`.
+* `TauCeti.polyDivergence`, `TauCeti.xMul`: the divergence and the field `x q`.
+* `TauCeti.polyGradient`: the gradient `p ↦ (∂ᵢ p)ᵢ` of a polynomial.
+* `TauCeti.xDot`: the product `v ↦ x · v = ∑ i, X i * v i` with the coordinate field.
+* `TauCeti.polyCurl`: the curl of a polynomial vector field in three variables.
+
 ## Main results
 
 * `TauCeti.finrank_polyFieldsTotalDegreeLE`: `P_k^d` has dimension `d C(k + d, d)`.
@@ -36,6 +51,14 @@ This identity is used in the dimension and divergence arguments for Raviart–Th
 * `TauCeti.xMul_injective`: with at least one variable, `q ↦ x q` is injective.
 * `MvPolynomial.IsHomogeneous.polyDivergence_xMul`: the Euler identity
   `div (x q) = (k + d) q` for `q` homogeneous of degree `k`.
+* `MvPolynomial.IsHomogeneous.xDot_polyGradient`: Euler's identity `x · ∇q = k q` for `q`
+  homogeneous of degree `k`.
+* `TauCeti.map_xDot_pi_homogeneousSubmodule`: `x ·` maps the homogeneous fields of degree `n`
+  onto the homogeneous polynomials of degree `n + 1`.
+* `TauCeti.polyCurl_polyGradient`, `TauCeti.polyDivergence_polyCurl`: `curl ∘ grad = 0` and
+  `div ∘ curl = 0`.
+* `TauCeti.restrictTotalDegree_inf_ker_polyGradient`: the polynomials with vanishing gradient
+  are the constants, over a ring without additive torsion.
 -/
 
 public section
@@ -48,6 +71,8 @@ open MvPolynomial
 noncomputable def polyFieldsTotalDegreeLE (σ R : Type*) [CommSemiring R] (k : ℕ) :
     Submodule R (σ → MvPolynomial σ R) :=
   Submodule.pi Set.univ fun _ ↦ MvPolynomial.restrictTotalDegree σ R k
+
+section Semiring
 
 variable {σ R : Type*} [CommSemiring R]
 
@@ -156,5 +181,160 @@ theorem _root_.MvPolynomial.IsHomogeneous.polyDivergence_xMul [Fintype σ]
   have hconst : (∑ _ : σ, q) = Fintype.card σ • q := by
     rw [Finset.sum_const, Finset.card_univ]
   rw [hdiv, hconst, hq.sum_X_mul_pderiv, add_comm, add_nsmul]
+
+/-! ### Gradient and the product with the coordinate field -/
+
+/-- The gradient of a polynomial, the vector field of its partial derivatives. -/
+noncomputable def polyGradient : MvPolynomial σ R →ₗ[R] (σ → MvPolynomial σ R) :=
+  LinearMap.pi fun i ↦ (pderiv i).toLinearMap
+
+/-- The `i`-th component of the gradient of `p` is the partial derivative `pderiv i p`. -/
+@[simp] theorem polyGradient_apply (p : MvPolynomial σ R) (i : σ) :
+    polyGradient p i = pderiv i p := by
+  rw [polyGradient, LinearMap.pi_apply, Derivation.coeFn_coe]
+
+/-- The product `x · v = ∑ i, X i * v i` of a polynomial vector field `v` with the coordinate
+field. -/
+noncomputable def xDot [Fintype σ] : (σ → MvPolynomial σ R) →ₗ[R] MvPolynomial σ R :=
+  ∑ i : σ, LinearMap.mulLeft R (X i) ∘ₗ LinearMap.proj i
+
+/-- `xDot v` is the sum of the products `X i * v i`. -/
+@[simp] theorem xDot_apply [Fintype σ] (v : σ → MvPolynomial σ R) :
+    xDot v = ∑ i : σ, X i * v i := by
+  rw [xDot, LinearMap.sum_apply]
+  simp only [LinearMap.comp_apply, LinearMap.proj_apply, LinearMap.mulLeft_apply]
+
+/-- **Euler's identity**: `x · ∇q = k q` for `q` homogeneous of degree `k`. -/
+theorem _root_.MvPolynomial.IsHomogeneous.xDot_polyGradient [Fintype σ] {q : MvPolynomial σ R}
+    {k : ℕ} (hq : q.IsHomogeneous k) : xDot (polyGradient q) = k • q := by
+  rw [xDot_apply]
+  exact hq.sum_X_mul_pderiv
+
+/-- The gradient takes polynomials of total degree at most `k + 1` to fields of total degree at
+most `k`. -/
+theorem map_polyGradient_restrictTotalDegree (k : ℕ) :
+    (restrictTotalDegree σ R (k + 1)).map polyGradient ≤ polyFieldsTotalDegreeLE σ R k := by
+  rintro _ ⟨p, hp, rfl⟩
+  exact mem_polyFieldsTotalDegreeLE.2 fun i ↦ (totalDegree_pderiv_le i p).trans
+    (Nat.sub_le_iff_le_add.2 ((mem_restrictTotalDegree σ (k + 1) p).1 hp))
+
+/-- The product with the coordinate field maps the fields with components homogeneous of degree
+`n` onto the homogeneous polynomials of degree `n + 1`: every monomial of degree `n + 1` is
+`X i` times a monomial of degree `n`, for some `i`. -/
+theorem map_xDot_pi_homogeneousSubmodule [Fintype σ] (n : ℕ) :
+    (Submodule.pi Set.univ fun _ : σ ↦ homogeneousSubmodule σ R n).map xDot =
+      homogeneousSubmodule σ R (n + 1) := by
+  classical
+  refine le_antisymm ?_ fun q hq ↦ ?_
+  · rintro _ ⟨v, hv, rfl⟩
+    rw [xDot_apply]
+    refine Submodule.sum_mem _ fun i _ ↦ ?_
+    rw [mem_homogeneousSubmodule, add_comm]
+    exact (isHomogeneous_X R i).mul ((mem_homogeneousSubmodule _ _).1 (hv i (Set.mem_univ i)))
+  · rw [← support_sum_monomial_coeff q]
+    refine Submodule.sum_mem _ fun m hm ↦ ?_
+    have hdeg : m.degree = n + 1 := by
+      rw [Finsupp.degree_eq_weight_one]
+      exact hq (mem_support_iff.1 hm)
+    -- A monomial of positive degree is `X i` times a monomial, for some `i`.
+    obtain ⟨i, hi⟩ : ∃ i, m i ≠ 0 := by
+      by_contra! h
+      have hm0 : m = 0 := Finsupp.ext h
+      rw [hm0, map_zero] at hdeg
+      omega
+    have hm' : Finsupp.single i 1 + (m - Finsupp.single i 1) = m :=
+      add_tsub_cancel_of_le (Finsupp.single_le_iff.2 (Nat.one_le_iff_ne_zero.2 hi))
+    have hdeg' : (m - Finsupp.single i 1).degree = n := by
+      rw [← hm', map_add, Finsupp.degree_single] at hdeg
+      omega
+    refine ⟨Pi.single i (monomial (m - Finsupp.single i 1) (q.coeff m)), fun j _ ↦ ?_, ?_⟩
+    · rcases eq_or_ne j i with rfl | hj
+      · rw [Pi.single_eq_same]
+        exact isHomogeneous_monomial _ hdeg'
+      · rw [Pi.single_eq_of_ne hj]
+        exact zero_mem _
+    · rw [xDot_apply, Finset.sum_eq_single i (fun j _ hj ↦ by rw [Pi.single_eq_of_ne hj, mul_zero])
+        (fun h ↦ (h (Finset.mem_univ i)).elim), Pi.single_eq_same, ← pow_one (X i),
+        ← monomial_single_add, hm']
+
+end Semiring
+
+section Curl
+
+variable {R : Type*} [CommRing R]
+
+/-- The curl of a polynomial vector field in three variables, with `i`-th component
+`∂ᵢ₊₁ vᵢ₊₂ - ∂ᵢ₊₂ vᵢ₊₁` (indices in `Fin 3`). -/
+noncomputable def polyCurl :
+    (Fin 3 → MvPolynomial (Fin 3) R) →ₗ[R] (Fin 3 → MvPolynomial (Fin 3) R) :=
+  LinearMap.pi fun i ↦ (pderiv (i + 1)).toLinearMap ∘ₗ LinearMap.proj (i + 2) -
+    (pderiv (i + 2)).toLinearMap ∘ₗ LinearMap.proj (i + 1)
+
+/-- The `i`-th component of the curl of `v` is `∂ᵢ₊₁ vᵢ₊₂ - ∂ᵢ₊₂ vᵢ₊₁`. -/
+@[simp] theorem polyCurl_apply (v : Fin 3 → MvPolynomial (Fin 3) R) (i : Fin 3) :
+    polyCurl v i = pderiv (i + 1) (v (i + 2)) - pderiv (i + 2) (v (i + 1)) := by
+  rw [polyCurl, LinearMap.pi_apply]
+  simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.proj_apply, Derivation.coeFn_coe]
+
+/-- A field in three variables is curl-free exactly when its derivatives are symmetric. -/
+theorem polyCurl_eq_zero_iff {v : Fin 3 → MvPolynomial (Fin 3) R} :
+    polyCurl v = 0 ↔ ∀ i j, pderiv j (v i) = pderiv i (v j) := by
+  refine ⟨fun h i j ↦ ?_, fun h ↦ funext fun i ↦ ?_⟩
+  · have h' (l : Fin 3) : pderiv (l + 1) (v (l + 2)) = pderiv (l + 2) (v (l + 1)) := by
+      rw [← sub_eq_zero, ← polyCurl_apply, h, Pi.zero_apply]
+    -- The three components of the curl give the three symmetry relations.
+    have h0 := h' 0
+    have h1 := h' 1
+    have h2 := h' 2
+    fin_cases i <;> fin_cases j <;> first | rfl | assumption | (symm; assumption)
+  · rw [polyCurl_apply, Pi.zero_apply, sub_eq_zero]
+    exact h _ _
+
+/-- The curl of a gradient vanishes. -/
+@[simp] theorem polyCurl_polyGradient (p : MvPolynomial (Fin 3) R) :
+    polyCurl (polyGradient p) = 0 :=
+  polyCurl_eq_zero_iff.2 fun i j ↦ pderiv_comm j i p
+
+/-- The divergence of a curl vanishes. -/
+theorem polyDivergence_polyCurl (v : Fin 3 → MvPolynomial (Fin 3) R) :
+    polyDivergence (polyCurl v) = 0 := by
+  simp only [polyDivergence_apply, polyCurl_apply, Fin.sum_univ_three, map_sub, Fin.isValue,
+    Fin.reduceAdd, zero_add]
+  rw [pderiv_comm 0 1, pderiv_comm 0 2, pderiv_comm 1 2]
+  abel
+
+/-- The curl takes fields of total degree at most `k + 1` to fields of total degree at most
+`k`. -/
+theorem map_polyCurl_polyFieldsTotalDegreeLE (k : ℕ) :
+    (polyFieldsTotalDegreeLE (Fin 3) R (k + 1)).map polyCurl ≤
+      polyFieldsTotalDegreeLE (Fin 3) R k := by
+  rintro _ ⟨v, hv, rfl⟩
+  have h (i j : Fin 3) : pderiv i (v j) ∈ restrictTotalDegree (Fin 3) R k :=
+    (mem_restrictTotalDegree _ _ _).2 ((totalDegree_pderiv_le i (v j)).trans
+      (Nat.sub_le_iff_le_add.2 (mem_polyFieldsTotalDegreeLE.1 hv j)))
+  refine mem_polyFieldsTotalDegreeLE.2 fun i ↦ ?_
+  rw [polyCurl_apply]
+  exact (mem_restrictTotalDegree _ _ _).1 (Submodule.sub_mem _ (h _ _) (h _ _))
+
+end Curl
+
+section UniqueDiv
+
+variable {σ R : Type*} [CommRing R] [HasUniqueDiv R]
+
+/-- The polynomials of total degree at most `k + 1` with vanishing gradient are the constants. -/
+theorem restrictTotalDegree_inf_ker_polyGradient (k : ℕ) :
+    restrictTotalDegree σ R (k + 1) ⊓ LinearMap.ker polyGradient = restrictTotalDegree σ R 0 := by
+  ext p
+  simp only [Submodule.mem_inf, LinearMap.mem_ker, mem_restrictTotalDegree, Nat.le_zero,
+    totalDegree_eq_zero_iff_eq_C]
+  refine ⟨fun ⟨_, h⟩ ↦ ?_, fun h ↦ ?_⟩
+  · have h' := eq_C_constantCoeff_of_forall_pderiv_eq_zero fun i ↦ congrFun h i
+    rw [constantCoeff_eq] at h'
+    exact h'
+  · rw [h]
+    exact ⟨by simp, funext fun i ↦ by simp⟩
+
+end UniqueDiv
 
 end TauCeti
