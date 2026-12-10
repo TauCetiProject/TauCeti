@@ -148,6 +148,16 @@ theorem _root_.Matrix.SpecialLinearGroup.pslEquivProjectiveIndefiniteUnitaryGrou
   refine (QuotientGroup.lift_mk (Subgroup.center SL(2, ℝ)) ker_mk_comp_cayleyHom.ge M).trans ?_
   rw [MonoidHom.comp_apply, QuotientGroup.mk'_apply]
 
+/-- The inverse isomorphism `PU(1, 1) ≃ₜ* PSL(2, ℝ)` sends the class of `cayleyHom M` to the class
+of `M`. -/
+@[simp]
+theorem _root_.Matrix.SpecialLinearGroup.pslEquivProjectiveIndefiniteUnitaryGroup_symm_mk
+    (M : SL(2, ℝ)) :
+    pslEquivProjectiveIndefiniteUnitaryGroup.symm
+        (cayleyHom M : ProjectiveIndefiniteUnitaryGroup (Fin 1) (Fin 1) ℂ) = (M : PSL(2, ℝ)) :=
+  (ContinuousMulEquiv.symm_apply_eq _).2
+    (Matrix.SpecialLinearGroup.pslEquivProjectiveIndefiniteUnitaryGroup_mk M).symm
+
 /-- `C⁻¹ M C` sends the vector `(1, (z - i) / (z + i))` to a multiple of
 `(M • z + i, M • z - i)`. -/
 theorem _root_.Matrix.SpecialLinearGroup.cayleyHom_mulVec_sumElim (M : SL(2, ℝ)) (z : ℍ)
