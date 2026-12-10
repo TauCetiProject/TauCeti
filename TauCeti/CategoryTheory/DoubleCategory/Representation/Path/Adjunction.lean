@@ -19,8 +19,9 @@ pseudofunctor. For singleton paths it agrees with `singletonAdjunctionEquiv`.
 The formulas below describe both directions directly in globular cells. Identity
 and composite adjunction comparisons are supplied by the general pseudofunctor API
 `CategoryTheory.Pseudofunctor.mapAdjunctionIdIso` and
-`CategoryTheory.Pseudofunctor.mapAdjunctionCompIso`, with `repCompIso` as the latter's
-left component and its reverse on right adjoints.
+`CategoryTheory.Pseudofunctor.mapAdjunctionCompIso`; for composable path adjunctions
+`adj₁ : f₁ ⊣ g₁` and `adj₂ : f₂ ⊣ g₂`, the forward composite comparison has left
+component `(R.repCompIso f₁ f₂).hom` and right component `(R.repCompIso g₂ g₁).inv`.
 
 ## References
 
@@ -43,7 +44,119 @@ open CategoryTheory CategoryTheory.Bicategory
 variable {O : Type u} {H : Quiver.{h} O} {V : Category.{v} O}
   {D : StrictDoubleCategory.{s} O (pathCategory O H) V}
   (R : D.HorizontalRepresentation)
-  {a b : D.HorizontalBicategory} {p : a ⟶ b} {q : b ⟶ a}
+
+private theorem repPseudofunctor_mapId_inv_comp_hom {x : D.HorizontalBicategory}
+    {g : R.repPseudofunctor.obj x ⟶ R.repPseudofunctor.obj x}
+    (α : R.repPseudofunctor.map (𝟙 x) ⟶ g) :
+    ((R.repPseudofunctor.mapId x).inv ≫ α).hom = α.hom :=
+  Category.id_comp α.hom
+
+private theorem repPseudofunctor_comp_mapId_hom_hom {x : D.HorizontalBicategory}
+    {g : R.repPseudofunctor.obj x ⟶ R.repPseudofunctor.obj x}
+    (α : g ⟶ R.repPseudofunctor.map (𝟙 x)) :
+    (α ≫ (R.repPseudofunctor.mapId x).hom).hom = α.hom :=
+  Category.comp_id α.hom
+
+private theorem repPseudofunctor_map₂_unit_comp_hom {x y : D.HorizontalBicategory}
+    {u : x ⟶ y} {v : y ⟶ x} (α : 𝟙 x ⟶ u ≫ v) :
+    (R.repPseudofunctor.map₂ α ≫ (R.repPseudofunctor.mapComp u v).hom).hom =
+      ((R.unitIso x.obj).inv ≫ α ≫ (R.repIso (u.edge.comp v.edge)).hom) ≫
+        (R.repIso (u.edge.comp v.edge)).inv ≫
+          (D.hCompIso (R.repIso u.edge) (R.repIso v.edge)).hom ≫
+            (R.mulIso (R.rep u.edge) (R.rep v.edge)).hom := by
+  have hnil : (R.repIso (𝟙 x : x ⟶ x).edge).inv = (R.unitIso x.obj).inv :=
+    congrArg Iso.inv (R.repIso_nil x.obj)
+  have hmap : (R.repPseudofunctor.map₂ α).hom =
+      (R.unitIso x.obj).inv ≫ α ≫ (R.repIso (u.edge.comp v.edge)).hom := by
+    rw [R.repPseudofunctor_map₂_hom]
+    exact congrArg (· ≫ _) hnil
+  have hcomp : (R.repPseudofunctor.mapComp u v).hom.hom =
+      (R.repIso (u.edge.comp v.edge)).inv ≫
+        (D.hCompIso (R.repIso u.edge) (R.repIso v.edge)).hom ≫
+          (R.mulIso (R.rep u.edge) (R.rep v.edge)).hom :=
+    R.repCompIso_hom_hom u v
+  exact (congrArg (· ≫ _) hmap).trans (congrArg (_ ≫ ·) hcomp)
+
+private theorem repPseudofunctor_mapComp_inv_comp_counit_hom {x y : D.HorizontalBicategory}
+    {u : x ⟶ y} {v : y ⟶ x} (α : v ≫ u ⟶ 𝟙 y) :
+    ((R.repPseudofunctor.mapComp v u).inv ≫ R.repPseudofunctor.map₂ α).hom =
+      ((R.mulIso (R.rep v.edge) (R.rep u.edge)).inv ≫
+          (D.hCompIso (R.repIso v.edge) (R.repIso u.edge)).inv ≫
+            (R.repIso (v.edge.comp u.edge)).hom) ≫
+        (R.repIso (v.edge.comp u.edge)).inv ≫ α ≫ (R.unitIso y.obj).hom := by
+  have hnil : (R.repIso (𝟙 y : y ⟶ y).edge).hom = (R.unitIso y.obj).hom :=
+    congrArg Iso.hom (R.repIso_nil y.obj)
+  have hmap : (R.repPseudofunctor.map₂ α).hom =
+      (R.repIso (v.edge.comp u.edge)).inv ≫ α ≫ (R.unitIso y.obj).hom := by
+    rw [R.repPseudofunctor_map₂_hom]
+    exact congrArg (fun k ↦ _ ≫ _ ≫ k) hnil
+  have hcomp : (R.repPseudofunctor.mapComp v u).inv.hom =
+      (R.mulIso (R.rep v.edge) (R.rep u.edge)).inv ≫
+        (D.hCompIso (R.repIso v.edge) (R.repIso u.edge)).inv ≫
+          (R.repIso (v.edge.comp u.edge)).hom :=
+    R.repCompIso_inv_hom v u
+  exact (congrArg (· ≫ _) hcomp).trans (congrArg (_ ≫ ·) hmap)
+
+private theorem rep_unit_inv_cancel {x y : D.HorizontalBicategory} {u : x ⟶ y} {v : y ⟶ x}
+    (η : 𝟙 x ⟶ u ≫ v)
+    {α : (⟨@Quiver.Hom.toPath O H x.obj x.obj (R.unit x.obj)⟩ : D.HorizontalGlobular x.obj x.obj) ⟶
+      ⟨@Quiver.Hom.toPath O H x.obj x.obj (R.mul (R.rep u.edge) (R.rep v.edge))⟩}
+    (h : α = (R.unitIso x.obj).inv ≫ η ≫
+      (D.hCompIso (R.repIso u.edge) (R.repIso v.edge)).hom ≫
+        (R.mulIso (R.rep u.edge) (R.rep v.edge)).hom) :
+    η = (R.unitIso x.obj).hom ≫ α ≫
+      (R.mulIso (R.rep u.edge) (R.rep v.edge)).inv ≫
+        (D.hCompIso (R.repIso u.edge) (R.repIso v.edge)).inv := by
+  rw [h]
+  simp only [Category.assoc, Iso.hom_inv_id_assoc, Iso.hom_inv_id, Category.comp_id]
+
+private theorem rep_counit_inv_cancel {x y : D.HorizontalBicategory} {u : x ⟶ y} {v : y ⟶ x}
+    (ε : v ≫ u ⟶ 𝟙 y)
+    {β : (⟨@Quiver.Hom.toPath O H y.obj y.obj (R.mul (R.rep v.edge) (R.rep u.edge))⟩ :
+        D.HorizontalGlobular y.obj y.obj) ⟶
+      ⟨@Quiver.Hom.toPath O H y.obj y.obj (R.unit y.obj)⟩}
+    (h : β = (R.mulIso (R.rep v.edge) (R.rep u.edge)).inv ≫
+      (D.hCompIso (R.repIso v.edge) (R.repIso u.edge)).inv ≫
+        ε ≫ (R.unitIso y.obj).hom) :
+    ε = (D.hCompIso (R.repIso v.edge) (R.repIso u.edge)).hom ≫
+      (R.mulIso (R.rep v.edge) (R.rep u.edge)).hom ≫ β ≫
+        (R.unitIso y.obj).inv := by
+  rw [h]
+  simp only [Category.assoc, Iso.hom_inv_id_assoc, Iso.hom_inv_id, Category.comp_id]
+
+private theorem hCompIso_repIso_singleton_hom {x y z : R.GeneratorBicategory}
+    (f : x ⟶ y) (g : y ⟶ z) :
+    (D.hCompIso (R.repIso (R.singletonPseudofunctor.map f).edge)
+        (R.repIso (R.singletonPseudofunctor.map g).edge)).hom =
+      𝟙 (R.singletonPseudofunctor.map f ≫ R.singletonPseudofunctor.map g) := by
+  have hf : (R.repIso (R.singletonPseudofunctor.map f).edge).hom =
+      𝟙 (⟨@Quiver.Hom.toPath O H x.obj y.obj f⟩ : D.HorizontalGlobular x.obj y.obj) :=
+    congrArg Iso.hom (R.repIso_cons_nil f)
+  have hg : (R.repIso (R.singletonPseudofunctor.map g).edge).hom =
+      𝟙 (⟨@Quiver.Hom.toPath O H y.obj z.obj g⟩ : D.HorizontalGlobular y.obj z.obj) :=
+    congrArg Iso.hom (R.repIso_cons_nil g)
+  rw [D.hCompIso_hom]
+  exact (congrArg₂ D.hCompHom hf hg).trans
+    (D.id_hCompHom_id (@Quiver.Hom.toPath O H x.obj y.obj f)
+      (@Quiver.Hom.toPath O H y.obj z.obj g))
+
+private theorem hCompIso_repIso_singleton_inv {x y z : R.GeneratorBicategory}
+    (f : x ⟶ y) (g : y ⟶ z) :
+    (D.hCompIso (R.repIso (R.singletonPseudofunctor.map f).edge)
+        (R.repIso (R.singletonPseudofunctor.map g).edge)).inv =
+      𝟙 (R.singletonPseudofunctor.map f ≫ R.singletonPseudofunctor.map g) := by
+  have hf : (R.repIso (R.singletonPseudofunctor.map f).edge).inv =
+      𝟙 (⟨@Quiver.Hom.toPath O H x.obj y.obj f⟩ : D.HorizontalGlobular x.obj y.obj) :=
+    congrArg Iso.inv (R.repIso_cons_nil f)
+  have hg : (R.repIso (R.singletonPseudofunctor.map g).edge).inv =
+      𝟙 (⟨@Quiver.Hom.toPath O H y.obj z.obj g⟩ : D.HorizontalGlobular y.obj z.obj) :=
+    congrArg Iso.inv (R.repIso_cons_nil g)
+  rw [D.hCompIso_inv]
+  exact (congrArg₂ D.hCompHom hf hg).trans
+    (D.id_hCompHom_id (@Quiver.Hom.toPath O H x.obj y.obj f)
+      (@Quiver.Hom.toPath O H y.obj z.obj g))
+
+variable {a b : D.HorizontalBicategory} {p : a ⟶ b} {q : b ⟶ a}
 
 /-- Reduction and fully faithful reflection give inverse transfers of specified
 adjunctions between arbitrary paths and their representing generators. -/
@@ -57,6 +170,17 @@ theorem repAdjunctionEquiv_apply (adj : p ⊣ q) :
     R.repAdjunctionEquiv adj = R.repPseudofunctor.mapAdjunction adj :=
   R.repPseudofunctor.adjunctionEquiv_apply _ adj
 
+/-- The inverse transfer reflects a generator adjunction along the locally fully faithful
+reduction pseudofunctor. -/
+-- Use explicitly so simp retains the more specific reflected unit and counit formulas.
+theorem repAdjunctionEquiv_symm_apply
+    (adj : R.repPseudofunctor.map p ⊣ R.repPseudofunctor.map q) :
+    R.repAdjunctionEquiv.symm adj =
+      R.repPseudofunctor.liftAdjunction
+        (fun a b ↦ Functor.FullyFaithful.ofFullyFaithful (R.repPseudofunctor.mapFunctor a b))
+        adj :=
+  R.repPseudofunctor.adjunctionEquiv_symm_apply _ adj
+
 /-- The transferred unit reduces its composite boundary after conjugation by the
 recursive path comparisons. -/
 @[simp]
@@ -65,20 +189,10 @@ theorem repAdjunctionEquiv_unit_hom (adj : p ⊣ q) :
       (R.unitIso a.obj).inv ≫ adj.unit ≫
         (D.hCompIso (R.repIso p.edge) (R.repIso q.edge)).hom ≫
           (R.mulIso (R.rep p.edge) (R.rep q.edge)).hom := by
-  rw [R.repAdjunctionEquiv_apply, Pseudofunctor.mapAdjunction_unit]
-  -- The hom-category on generators is induced from singleton globular cells.
-  erw [Iso.refl_inv, Category.id_comp, InducedCategory.comp_hom,
-    R.repPseudofunctor_map₂_hom, R.repCompIso_hom_hom]
-  -- Normalize the induced-category endpoints to the explicit globular boundaries.
-  erw [R.repIso_nil]
-  change ((R.unitIso a.obj).inv ≫ adj.unit ≫ (R.repIso (p.edge.comp q.edge)).hom) ≫
-      (R.repIso (p.edge.comp q.edge)).inv ≫
-        (D.hCompIso (R.repIso p.edge) (R.repIso q.edge)).hom ≫
-          (R.mulIso (R.rep p.edge) (R.rep q.edge)).hom =
-    (R.unitIso a.obj).inv ≫ adj.unit ≫
-      (D.hCompIso (R.repIso p.edge) (R.repIso q.edge)).hom ≫
-        (R.mulIso (R.rep p.edge) (R.rep q.edge)).hom
+  rw [R.repAdjunctionEquiv_apply, Pseudofunctor.mapAdjunction_unit,
+    R.repPseudofunctor_mapId_inv_comp_hom, R.repPseudofunctor_map₂_unit_comp_hom]
   simp only [Category.assoc, Iso.hom_inv_id_assoc]
+  rfl
 
 /-- The transferred counit expands the represented composite, then applies the
 original counit and the nullary comparison. -/
@@ -88,23 +202,15 @@ theorem repAdjunctionEquiv_counit_hom (adj : p ⊣ q) :
       (R.mulIso (R.rep q.edge) (R.rep p.edge)).inv ≫
         (D.hCompIso (R.repIso q.edge) (R.repIso p.edge)).inv ≫
           adj.counit ≫ (R.unitIso b.obj).hom := by
-  rw [R.repAdjunctionEquiv_apply, Pseudofunctor.mapAdjunction_counit]
-  -- Expand composition in the induced hom-category to cancel recursive comparisons.
-  erw [Iso.refl_hom, Category.comp_id, InducedCategory.comp_hom,
-    R.repPseudofunctor_map₂_hom, R.repCompIso_inv_hom]
-  -- Normalize the induced-category endpoints to the explicit globular boundaries.
-  erw [R.repIso_nil]
-  change ((R.mulIso (R.rep q.edge) (R.rep p.edge)).inv ≫
-      (D.hCompIso (R.repIso q.edge) (R.repIso p.edge)).inv ≫
-        (R.repIso (q.edge.comp p.edge)).hom) ≫
-      (R.repIso (q.edge.comp p.edge)).inv ≫ adj.counit ≫ (R.unitIso b.obj).hom =
-    (R.mulIso (R.rep q.edge) (R.rep p.edge)).inv ≫
-      (D.hCompIso (R.repIso q.edge) (R.repIso p.edge)).inv ≫
-        adj.counit ≫ (R.unitIso b.obj).hom
+  rw [R.repAdjunctionEquiv_apply, Pseudofunctor.mapAdjunction_counit,
+    ← Category.assoc, R.repPseudofunctor_comp_mapId_hom_hom,
+    R.repPseudofunctor_mapComp_inv_comp_counit_hom]
   simp only [Category.assoc, Iso.hom_inv_id_assoc]
+  rfl
 
-/-- Reflecting a generator adjunction recovers its unit after reduction and
-removal of the concatenation comparison. -/
+/-- Reflecting a generator adjunction inserts the nullary comparison at the source
+and expands the represented composite back to the original composite path at the target. -/
+@[simp]
 theorem repAdjunctionEquiv_symm_unit
     (adj : R.repPseudofunctor.map p ⊣ R.repPseudofunctor.map q) :
     (R.repAdjunctionEquiv.symm adj).unit =
@@ -113,19 +219,11 @@ theorem repAdjunctionEquiv_symm_unit
           (D.hCompIso (R.repIso p.edge) (R.repIso q.edge)).inv := by
   have h := R.repAdjunctionEquiv_unit_hom (R.repAdjunctionEquiv.symm adj)
   rw [Equiv.apply_symm_apply] at h
-  rw [h]
-  -- Normalize the induced generator endpoints after substituting the forward formula.
-  change (R.repAdjunctionEquiv.symm adj).unit =
-    (R.unitIso a.obj).hom ≫
-      ((R.unitIso a.obj).inv ≫ (R.repAdjunctionEquiv.symm adj).unit ≫
-        (D.hCompIso (R.repIso p.edge) (R.repIso q.edge)).hom ≫
-          (R.mulIso (R.rep p.edge) (R.rep q.edge)).hom) ≫
-      (R.mulIso (R.rep p.edge) (R.rep q.edge)).inv ≫
-        (D.hCompIso (R.repIso p.edge) (R.repIso q.edge)).inv
-  simp only [Category.assoc, Iso.hom_inv_id_assoc, Iso.hom_inv_id, Category.comp_id]
+  exact R.rep_unit_inv_cancel (R.repAdjunctionEquiv.symm adj).unit h
 
 /-- Reflecting a generator adjunction restores its original composite path
 boundary in the counit. -/
+@[simp]
 theorem repAdjunctionEquiv_symm_counit
     (adj : R.repPseudofunctor.map p ⊣ R.repPseudofunctor.map q) :
     (R.repAdjunctionEquiv.symm adj).counit =
@@ -134,16 +232,7 @@ theorem repAdjunctionEquiv_symm_counit
           (R.unitIso b.obj).inv := by
   have h := R.repAdjunctionEquiv_counit_hom (R.repAdjunctionEquiv.symm adj)
   rw [Equiv.apply_symm_apply] at h
-  rw [h]
-  -- Normalize the induced generator endpoints after substituting the forward formula.
-  change (R.repAdjunctionEquiv.symm adj).counit =
-    (D.hCompIso (R.repIso q.edge) (R.repIso p.edge)).hom ≫
-      (R.mulIso (R.rep q.edge) (R.rep p.edge)).hom ≫
-        ((R.mulIso (R.rep q.edge) (R.rep p.edge)).inv ≫
-          (D.hCompIso (R.repIso q.edge) (R.repIso p.edge)).inv ≫
-            (R.repAdjunctionEquiv.symm adj).counit ≫ (R.unitIso b.obj).hom) ≫
-      (R.unitIso b.obj).inv
-  simp only [Category.assoc, Iso.hom_inv_id_assoc, Iso.hom_inv_id, Category.comp_id]
+  exact R.rep_counit_inv_cancel (R.repAdjunctionEquiv.symm adj).counit h
 
 /-- On singleton paths recursive adjunction reduction agrees with the original
 singleton-to-generator transfer, on the entire specified adjunction. -/
@@ -154,28 +243,16 @@ theorem repAdjunctionEquiv_singleton {a b : R.GeneratorBicategory}
     R.repAdjunctionEquiv adj = R.singletonAdjunctionEquiv adj := by
   ext
   · apply InducedCategory.hom_ext
-    rw [R.repAdjunctionEquiv_unit_hom, R.singletonAdjunctionEquiv_unit_hom]
-    erw [R.repIso_cons_nil, R.repIso_cons_nil]
-    -- Singleton inclusion's wrappers normalize to the original generator boundaries.
-    change (R.unitIso a.obj).inv ≫ adj.unit ≫
-        (D.hCompIso
-          (Iso.refl (⟨@Quiver.Hom.toPath O H a.obj b.obj f⟩ : D.HorizontalGlobular a.obj b.obj))
-          (Iso.refl
-            (⟨@Quiver.Hom.toPath O H b.obj a.obj g⟩ : D.HorizontalGlobular b.obj a.obj))).hom ≫
-          (R.mulIso f g).hom = (R.unitIso a.obj).inv ≫ adj.unit ≫ (R.mulIso f g).hom
-    simp only [hCompIso_hom, Iso.refl_hom, D.id_hCompHom_id]
-    erw [Category.id_comp]
+    refine (R.repAdjunctionEquiv_unit_hom adj).trans ?_
+    refine (congrArg (fun k ↦ (R.unitIso a.obj).inv ≫ adj.unit ≫ k ≫ (R.mulIso f g).hom)
+      (R.hCompIso_repIso_singleton_hom f g)).trans ?_
+    exact (congrArg ((R.unitIso a.obj).inv ≫ adj.unit ≫ ·) (Category.id_comp _)).trans
+      (R.singletonAdjunctionEquiv_unit_hom adj).symm
   · apply InducedCategory.hom_ext
-    rw [R.repAdjunctionEquiv_counit_hom, R.singletonAdjunctionEquiv_counit_hom]
-    erw [R.repIso_cons_nil, R.repIso_cons_nil]
-    -- Normalize the right-adjoint boundary first in the counit formula.
-    change (R.mulIso g f).inv ≫
-        (D.hCompIso
-          (Iso.refl (⟨@Quiver.Hom.toPath O H b.obj a.obj g⟩ : D.HorizontalGlobular b.obj a.obj))
-          (Iso.refl
-            (⟨@Quiver.Hom.toPath O H a.obj b.obj f⟩ : D.HorizontalGlobular a.obj b.obj))).inv ≫
-          adj.counit ≫ (R.unitIso b.obj).hom =
-      (R.mulIso g f).inv ≫ adj.counit ≫ (R.unitIso b.obj).hom
-    simp only [hCompIso_inv, Iso.refl_inv, D.id_hCompHom_id, Category.id_comp]
+    refine (R.repAdjunctionEquiv_counit_hom adj).trans ?_
+    refine (congrArg (fun k ↦ (R.mulIso g f).inv ≫ k ≫ adj.counit ≫ (R.unitIso b.obj).hom)
+      (R.hCompIso_repIso_singleton_inv g f)).trans ?_
+    exact (congrArg ((R.mulIso g f).inv ≫ ·) (Category.id_comp _)).trans
+      (R.singletonAdjunctionEquiv_counit_hom adj).symm
 
 end TauCeti.StrictDoubleCategory.HorizontalRepresentation

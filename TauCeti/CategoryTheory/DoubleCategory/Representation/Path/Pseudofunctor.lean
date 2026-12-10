@@ -38,17 +38,28 @@ variable {O : Type u} {H : Quiver.{h} O} {V : Category.{v} O}
   {D : StrictDoubleCategory.{s} O (pathCategory O H) V}
   (R : D.HorizontalRepresentation)
 
-private abbrev repPrelax : PrelaxFunctor D.HorizontalBicategory R.GeneratorBicategory where
-  obj a := ⟨a.obj⟩
-  map p := R.rep p.edge
-  map₂ {a b _ _} α := (R.repFunctor a.obj b.obj).map α
-  map₂_id p := (R.repFunctor _ _).map_id p
-  map₂_comp α β := (R.repFunctor _ _).map_comp α β
+private abbrev repHom {a b : D.HorizontalBicategory} (p : a ⟶ b) :
+    (⟨a.obj⟩ : R.GeneratorBicategory) ⟶ ⟨b.obj⟩ :=
+  R.rep p.edge
+
+private abbrev repMap₂ {a b : D.HorizontalBicategory} {p q : a ⟶ b} (α : p ⟶ q) :
+    R.repHom p ⟶ R.repHom q :=
+  (R.repFunctor a.obj b.obj).map α
+
+private abbrev repCompHom {a b c : D.HorizontalBicategory} (p : a ⟶ b) (q : b ⟶ c) :
+    R.repHom (p ≫ q) ⟶ R.repHom p ≫ R.repHom q :=
+  (R.repCompIso p q).hom
+
+private theorem repMap₂_eqToHom {a b : D.HorizontalBicategory} {p q : a ⟶ b} (h : p = q) :
+    R.repMap₂ (eqToHom h) = eqToHom (congrArg R.repHom h) := by
+  subst h
+  rw [eqToHom_refl, eqToHom_refl]
+  exact (R.repFunctor a.obj b.obj).map_id p
 
 private theorem rep_mapComp_naturality_left {a b c : D.HorizontalBicategory}
     {p p' : a ⟶ b} (α : p ⟶ p') (q : b ⟶ c) :
-    R.repPrelax.map₂ (α ▷ q) ≫ (R.repCompIso p' q).hom =
-      (R.repCompIso p q).hom ≫ R.repPrelax.map₂ α ▷ R.repPrelax.map q := by
+    R.repMap₂ (α ▷ q) ≫ R.repCompHom p' q =
+      R.repCompHom p q ≫ R.repMap₂ α ▷ R.repHom q := by
   have h := (R.repCompComparison a.obj b.obj c.obj).hom.naturality (Prod.mkHom α (𝟙 q))
   -- The hom-categories of the generator bicategory are the induced generator categories.
   erw [R.generatorBicategory_whiskerRight]
@@ -58,8 +69,8 @@ private theorem rep_mapComp_naturality_left {a b c : D.HorizontalBicategory}
 
 private theorem rep_mapComp_naturality_right {a b c : D.HorizontalBicategory}
     (p : a ⟶ b) {q q' : b ⟶ c} (β : q ⟶ q') :
-    R.repPrelax.map₂ (p ◁ β) ≫ (R.repCompIso p q').hom =
-      (R.repCompIso p q).hom ≫ R.repPrelax.map p ◁ R.repPrelax.map₂ β := by
+    R.repMap₂ (p ◁ β) ≫ R.repCompHom p q' =
+      R.repCompHom p q ≫ R.repHom p ◁ R.repMap₂ β := by
   have h := (R.repCompComparison a.obj b.obj c.obj).hom.naturality (Prod.mkHom (𝟙 p) β)
   -- Identify the induced generator hom-category before using the composition bifunctor.
   erw [R.generatorBicategory_whiskerLeft]
@@ -69,56 +80,38 @@ private theorem rep_mapComp_naturality_right {a b c : D.HorizontalBicategory}
 
 private theorem rep_map₂_associator {a b c d : D.HorizontalBicategory}
     (p : a ⟶ b) (q : b ⟶ c) (r : c ⟶ d) :
-    R.repPrelax.map₂ (α_ p q r).hom ≫ (R.repCompIso p (q ≫ r)).hom ≫
-        @Bicategory.whiskerLeft R.GeneratorBicategory _
-        ⟨a.obj⟩ ⟨b.obj⟩ ⟨d.obj⟩ (R.rep p.edge) _ _ (R.repCompIso q r).hom =
-      (R.repCompIso (p ≫ q) r).hom ≫ @Bicategory.whiskerRight R.GeneratorBicategory _
-        ⟨a.obj⟩ ⟨c.obj⟩ ⟨d.obj⟩ _ _ (R.repCompIso p q).hom (R.rep r.edge) ≫
-        (α_ (R.repPrelax.map p) (R.repPrelax.map q) (R.repPrelax.map r)).hom := by
+    R.repMap₂ (α_ p q r).hom ≫ R.repCompHom p (q ≫ r) ≫
+        R.repHom p ◁ R.repCompHom q r =
+      R.repCompHom (p ≫ q) r ≫ R.repCompHom p q ▷ R.repHom r ≫
+        (α_ (R.repHom p) (R.repHom q) (R.repHom r)).hom := by
   have h := congrArg Iso.hom (R.repCompIso_assoc p.edge q.edge r.edge)
   -- The source is strict, so its associator maps to the equality of representatives.
-  rw [Strict.associator_eqToIso, eqToIso.hom]
-  dsimp only [repPrelax]
-  erw [eqToHom_map (R.repFunctor a.obj d.obj)]
+  rw [Strict.associator_eqToIso, eqToIso.hom, R.repMap₂_eqToHom]
   exact h.symm
 
 private theorem rep_map₂_leftUnitor {a b : D.HorizontalBicategory} (p : a ⟶ b) :
-    R.repPrelax.map₂ (λ_ p).hom =
-      (R.repCompIso (𝟙 a) p).hom ≫
-        (Iso.refl (𝟙 (⟨a.obj⟩ : R.GeneratorBicategory))).hom ▷ R.repPrelax.map p ≫
-        (λ_ (R.repPrelax.map p)).hom := by
-  rw [Strict.leftUnitor_eqToIso, eqToIso.hom]
-  -- Unfold the prelax action only to apply functoriality of equality transport.
-  dsimp only [repPrelax]
-  erw [eqToHom_map (R.repFunctor a.obj b.obj), R.repCompIso_nil_left]
-  -- Normalize the mapped equality's endpoints across the induced hom-category wrapper.
-  change @eqToHom ((⟨a.obj⟩ : R.GeneratorBicategory) ⟶ ⟨b.obj⟩) _ _ _
-      (congrArg R.rep (Quiver.Path.nil_comp p.edge)) =
-    (@eqToIso ((⟨a.obj⟩ : R.GeneratorBicategory) ⟶ ⟨b.obj⟩) _ _ _
-      (congrArg R.rep (Quiver.Path.nil_comp p.edge)) ≪≫
-        (@Bicategory.leftUnitor R.GeneratorBicategory _
-          ⟨a.obj⟩ ⟨b.obj⟩ (R.rep p.edge)).symm).hom ≫
-        (Iso.refl (𝟙 (⟨a.obj⟩ : R.GeneratorBicategory))).hom ▷ R.repPrelax.map p ≫
-          (@Bicategory.leftUnitor R.GeneratorBicategory _ ⟨a.obj⟩ ⟨b.obj⟩ (R.rep p.edge)).hom
-  simp only [Iso.refl_hom, Iso.trans_hom, Iso.symm_hom, eqToIso.hom,
-    id_whiskerRight, Category.id_comp,
-    Category.assoc, Iso.inv_hom_id, Category.comp_id]
+    let e : R.repHom (𝟙 a ≫ p) ⟶ 𝟙 (⟨a.obj⟩ : R.GeneratorBicategory) ≫ R.repHom p :=
+      (R.repCompIso (𝟙 a) p).hom
+    R.repMap₂ (λ_ p).hom =
+      e ≫ 𝟙 (𝟙 (⟨a.obj⟩ : R.GeneratorBicategory)) ▷ R.repHom p ≫ (λ_ (R.repHom p)).hom := by
+  intro e
+  have he : e = eqToHom (congrArg R.repHom (Strict.id_comp p)) ≫ (λ_ (R.repHom p)).inv :=
+    congrArg Iso.hom (R.repCompIso_nil_left p.edge)
+  rw [Strict.leftUnitor_eqToIso, eqToIso.hom, R.repMap₂_eqToHom, he]
+  simp only [id_whiskerRight, Category.id_comp, Category.assoc, Iso.inv_hom_id, Category.comp_id]
 
 private theorem rep_map₂_rightUnitor {a b : D.HorizontalBicategory} (p : a ⟶ b) :
-    R.repPrelax.map₂ (ρ_ p).hom =
-      (R.repCompIso p (𝟙 b)).hom ≫
-        R.repPrelax.map p ◁ (Iso.refl (𝟙 (⟨b.obj⟩ : R.GeneratorBicategory))).hom ≫
-        (ρ_ (R.repPrelax.map p)).hom := by
-  rw [Strict.rightUnitor_eqToIso, eqToIso.hom]
-  -- Unfold the prelax action only to apply functoriality of equality transport.
-  dsimp only [repPrelax]
-  erw [eqToHom_map (R.repFunctor a.obj b.obj), R.repCompIso_nil_right]
-  -- The source right-unit equality is reflexive; normalize its mapped endpoints.
-  change 𝟙 (R.repPrelax.map p) =
-    (ρ_ (R.repPrelax.map p)).inv ≫
-      R.repPrelax.map p ◁ (Iso.refl (𝟙 (⟨b.obj⟩ : R.GeneratorBicategory))).hom ≫
-        (ρ_ (R.repPrelax.map p)).hom
-  simp only [Iso.refl_hom, whiskerLeft_id, Category.id_comp, Iso.inv_hom_id]
+    let e : R.repHom (p ≫ 𝟙 b) ⟶ R.repHom p ≫ 𝟙 (⟨b.obj⟩ : R.GeneratorBicategory) :=
+      (R.repCompIso p (𝟙 b)).hom
+    R.repMap₂ (ρ_ p).hom =
+      e ≫ R.repHom p ◁ 𝟙 (𝟙 (⟨b.obj⟩ : R.GeneratorBicategory)) ≫ (ρ_ (R.repHom p)).hom := by
+  intro e
+  have he : e = eqToHom (congrArg R.repHom (Strict.comp_id p)) ≫ (ρ_ (R.repHom p)).inv :=
+    (congrArg Iso.hom (R.repCompIso_nil_right p.edge)).trans
+      ((congrArg (· ≫ (ρ_ (R.repHom p)).inv) (eqToHom_refl (R.repHom p) rfl)).trans
+        (Category.id_comp _)).symm
+  rw [Strict.rightUnitor_eqToIso, eqToIso.hom, R.repMap₂_eqToHom, he]
+  simp only [whiskerLeft_id, Category.id_comp, Category.assoc, Iso.inv_hom_id, Category.comp_id]
 
 /-- Coherent recursive path reduction to represented generators. Its composition
 comparison retains the associators and unitors of the generator bicategory.
@@ -126,11 +119,8 @@ The body is exposed so that its object and arrow maps compute in cell types. -/
 @[expose]
 def repPseudofunctor : Pseudofunctor D.HorizontalBicategory R.GeneratorBicategory :=
   Pseudofunctor.mkOfOplax
-    { obj a := ⟨a.obj⟩
-      map p := R.rep p.edge
-      map₂ {a b _ _} α := (R.repFunctor a.obj b.obj).map α
-      map₂_id p := (R.repFunctor _ _).map_id p
-      map₂_comp α β := (R.repFunctor _ _).map_comp α β
+    { toPrelaxFunctor :=
+        PrelaxFunctor.mkOfHomFunctors (fun a ↦ ⟨a.obj⟩) (fun a b ↦ R.repFunctor a.obj b.obj)
       mapId a := 𝟙 (𝟙 (⟨a.obj⟩ : R.GeneratorBicategory))
       mapComp p q := (R.repCompIso p q).hom
       mapComp_naturality_left := by exact R.rep_mapComp_naturality_left
@@ -161,18 +151,19 @@ theorem repPseudofunctor_map₂_hom {a b : D.HorizontalBicategory} {p q : a ⟶ 
     (R.repPseudofunctor.map₂ α).hom =
       (R.repIso p.edge).inv ≫ α ≫ (R.repIso q.edge).hom := (rfl)
 
-instance (a b : D.HorizontalBicategory) : (R.repPseudofunctor.mapFunctor a b).Full := by
-  rw [R.repPseudofunctor_mapFunctor, ← R.homEquivalence_inverse]
-  exact (R.homEquivalence a.obj b.obj).fullyFaithfulInverse.full
+instance (a b : D.HorizontalBicategory) : (R.repPseudofunctor.mapFunctor a b).Full :=
+  inferInstanceAs (R.repFunctor a.obj b.obj).Full
 
-instance (a b : D.HorizontalBicategory) : (R.repPseudofunctor.mapFunctor a b).Faithful := by
-  rw [R.repPseudofunctor_mapFunctor, ← R.homEquivalence_inverse]
-  exact (R.homEquivalence a.obj b.obj).fullyFaithfulInverse.faithful
+instance (a b : D.HorizontalBicategory) : (R.repPseudofunctor.mapFunctor a b).Faithful :=
+  inferInstanceAs (R.repFunctor a.obj b.obj).Faithful
 
+/-- The identity constraint of recursive path reduction is the reflexive isomorphism. -/
 @[simp]
 theorem repPseudofunctor_mapId (a : D.HorizontalBicategory) :
     R.repPseudofunctor.mapId a = Iso.refl (𝟙 (⟨a.obj⟩ : R.GeneratorBicategory)) := (rfl)
 
+/-- The composition constraint of recursive path reduction compares the representative of a
+concatenation with the composite of the representatives via `repCompIso`. -/
 @[simp]
 theorem repPseudofunctor_mapComp {a b c : D.HorizontalBicategory} (p : a ⟶ b) (q : b ⟶ c) :
     R.repPseudofunctor.mapComp p q = R.repCompIso p q := (rfl)
