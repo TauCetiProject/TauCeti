@@ -145,6 +145,15 @@ theorem isonormalSigma_le (hW : IsIsonormal W P) : isonormalSigma W ≤ mΩ := b
   rw [isonormalSigma_def]
   exact Probability.blockSigma_le _ fun h _ ↦ hW.measurable h
 
+/-- The square-integrable functionals of an isonormal process form a closed subspace of
+`L²(P)`. -/
+theorem isClosed_gaussianL2 (hW : IsIsonormal W P) :
+    IsClosed (gaussianL2 W P : Set (Lp ℝ 2 P)) := by
+  have hset : (gaussianL2 W P : Set (Lp ℝ 2 P)) =
+      {f : Lp ℝ 2 P | AEStronglyMeasurable[isonormalSigma W] f P} :=
+    Set.ext fun _ ↦ mem_gaussianL2_iff
+  exact hset ▸ isClosed_aestronglyMeasurable hW.isonormalSigma_le
+
 /-- Each `W h` is square integrable. -/
 theorem memLp_two (hW : IsIsonormal W P) (h : H) : MemLp (W h) 2 P :=
   (hW.isGaussianProcess.hasGaussianLaw_eval h).memLp_two
