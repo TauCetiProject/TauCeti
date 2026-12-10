@@ -160,6 +160,8 @@ theorem lengthProduct_hom_ext {h h' : lengthProduct R P q →ₐ[k] C}
     (hlv : ∀ v, h (inclL (ι R v)) = h' (inclL (ι R v)))
     (hrb : ∀ t, h (inclR (base P t)) = h' (inclR (base P t)))
     (hrw : ∀ w, h (inclR (ι P w)) = h' (inclR (ι P w))) : h = h' := by
+  -- Extensionality for each quadratic factor needs a ring target; this construction
+  -- supplies additive inverses while keeping the given semiring structure on C.
   let : Ring C := Algebra.semiringToRing k
   apply BraidedTensorProduct.algHom_ext (𝒜 := lengthPiece R) (ℬ := lengthPiece P)
     (χ := AddChar.natBichar q)

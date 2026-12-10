@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.Holder
+public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.SpecificCodomains.WithLp
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import Mathlib.Analysis.Normed.Lp.LpEquiv
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 
 /-!
@@ -31,6 +34,10 @@ At the level of extended seminorms, `MeasureTheory.eLpNorm_count_eLpNorm_eval_pi
 the finite `ℓᵖ` sum and the `Lᵖ` seminorm, including infinite values. Its weighted version
 `MeasureTheory.eLpNorm_count_eLpNorm_mul_norm_eval_piLp` applies a scalar weight to the coordinate
 norms before taking the seminorms.
+
+In the other direction, `TauCeti.norm_toLp_smul_setIntegral_le` bounds the `ℓᵖ` norm of the
+rescaled set integrals `(c i ∫_{A i} f)ᵢ` over pairwise disjoint cells `A i` by `‖f‖_p`, when
+`μ(A i) ^ (1 - 1 / p) ‖c i‖ ≤ 1`.
 -/
 
 public noncomputable section
@@ -268,3 +275,50 @@ theorem memLp_top_of_exists_ae_norm_apply_le {α ι : Type*} [MeasurableSpace α
     memLp_top_of_bound ((PiLp.continuous_apply p E i).comp_aestronglyMeasurable hf) C hC
 
 end MeasureTheory
+
+namespace TauCeti
+
+open _root_.MeasureTheory
+
+variable {α F : Type*} [MeasurableSpace α] [NormedAddCommGroup F] {μ : Measure α} {p : ℝ≥0∞}
+
+/-- On pairwise disjoint measurable sets `A i` of finite measure, the set integrals `∫_{A i} f`,
+rescaled by scalars with `μ(A i) ^ (1 - 1 / p) ‖c i‖ ≤ 1`, form a family whose `ℓᵖ` norm is at
+most `‖f‖_p`, for `1 ≤ p ≤ ∞`. For `c i = μ(A i) ^ (1 / p - 1)` the coordinate on a cell of
+positive measure is the weighted average `μ(A i) ^ (1 / p) ⨍_{A i} f`; on a null cell the set
+integral, and hence the coordinate, is zero. -/
+theorem norm_toLp_smul_setIntegral_le [NormedSpace ℝ F] {𝕜 : Type*} [NormedField 𝕜]
+    [NormedSpace 𝕜 F] [Fact (1 ≤ p)] {ι : Type*} [Fintype ι] {A : ι → Set α}
+    (hA : ∀ i, MeasurableSet (A i)) (hμA : ∀ i, μ (A i) ≠ ∞)
+    (hd : Pairwise (Function.onFun Disjoint A)) {c : ι → 𝕜}
+    (hc : ∀ i, μ.real (A i) ^ (1 - p.toReal⁻¹) * ‖c i‖ ≤ 1) (f : Lp F p μ) :
+    ‖WithLp.toLp p fun i => c i • ∫ a in A i, f a ∂μ‖ ≤ ‖f‖ := by
+  have hf := Lp.aestronglyMeasurable f
+  have hle (i : ι) : ‖c i • ∫ a in A i, f a ∂μ‖ₑ ≤ eLpNorm f p (μ.restrict (A i)) :=
+    eNorm_smul_setIntegral_le Fact.out (hμA i) (hc i) hf.restrict
+  rcases eq_or_ne p ∞ with rfl | hp
+  · rw [PiLp.norm_eq_ciSup]
+    refine Real.iSup_le (fun i => ?_) (norm_nonneg f)
+    rw [← eNorm_le_iff_norm_le, Lp.eNorm_def]
+    exact (hle i).trans (eLpNorm_mono_measure _ Measure.restrict_le_self)
+  have hp₀ : p ≠ 0 := (zero_lt_one.trans_le (Fact.out : 1 ≤ p)).ne'
+  have hp' : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp
+  -- the `p`-th powers of the cell bounds add up to at most `‖f‖_p ^ p`
+  have hsum : ∑ i, ‖c i • ∫ a in A i, f a ∂μ‖ₑ ^ p.toReal ≤ eLpNorm f p μ ^ p.toReal :=
+    calc ∑ i, ‖c i • ∫ a in A i, f a ∂μ‖ₑ ^ p.toReal
+        ≤ ∑ i, eLpNorm f p (μ.restrict (A i)) ^ p.toReal :=
+          Finset.sum_le_sum fun i _ => ENNReal.rpow_le_rpow (hle i) hp'.le
+      _ = ∫⁻ a in ⋃ i, A i, ‖f a‖ₑ ^ p.toReal ∂μ := by
+          rw [lintegral_iUnion hA hd, tsum_fintype]
+          exact Finset.sum_congr rfl fun i _ =>
+            (lintegral_rpow_enorm_eq_eLpNorm_rpow hp₀ hp hf.restrict).symm
+      _ ≤ ∫⁻ a, ‖f a‖ₑ ^ p.toReal ∂μ := setLIntegral_le_lintegral _ _
+      _ = eLpNorm f p μ ^ p.toReal := lintegral_rpow_enorm_eq_eLpNorm_rpow hp₀ hp hf
+  have hreal := ENNReal.toReal_mono (ENNReal.rpow_ne_top_of_nonneg hp'.le (Lp.eLpNorm_ne_top f))
+    hsum
+  rw [ENNReal.toReal_sum fun i _ => ENNReal.rpow_ne_top_of_nonneg hp'.le eNorm_ne_top] at hreal
+  simp only [← ENNReal.toReal_rpow, toReal_eNorm, ← Lp.norm_def] at hreal
+  rw [← Real.rpow_le_rpow_iff (norm_nonneg _) (norm_nonneg _) hp', PiLp.norm_rpow_eq_sum hp']
+  simpa using hreal
+
+end TauCeti

@@ -110,15 +110,13 @@ def fromLengthProduct : lengthProduct R P q →ₐ[k] RelativeQuadraticAlgebra Q
     congr 1
     simp [_root_.Algebra.TensorProduct.tmul_mul_tmul]
   · intro a w
-    simp only [includeLeftFactor_base, includeRightFactor_ι, ← ι_smul, ← ι_op_smul]
-    congr 1
-    apply (generatorEquiv k A B V W).injective
-    simp [rightGenerator_apply, _root_.Algebra.TensorProduct.includeLeft_apply]
+    simp only [includeLeftFactor_base, includeRightFactor_ι, ← ι_smul, ← ι_op_smul,
+      _root_.Algebra.TensorProduct.includeLeft_apply, tmul_one_smul_rightGenerator,
+      op_tmul_one_smul_rightGenerator]
   · intro v b
-    simp only [includeRightFactor_base, includeLeftFactor_ι, ← ι_smul, ← ι_op_smul]
-    congr 1
-    apply (generatorEquiv k A B V W).injective
-    simp [leftGenerator_apply, _root_.Algebra.TensorProduct.includeRight_apply]
+    simp only [includeRightFactor_base, includeLeftFactor_ι, ← ι_smul, ← ι_op_smul,
+      _root_.Algebra.TensorProduct.includeRight_apply, one_tmul_smul_leftGenerator,
+      op_one_tmul_smul_leftGenerator]
   · intro v w
     simpa only [includeLeftFactor_ι, includeRightFactor_ι] using generator_crossing R P q v w
 

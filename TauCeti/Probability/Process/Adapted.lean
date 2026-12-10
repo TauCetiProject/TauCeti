@@ -16,7 +16,9 @@ increment is `ℱ i`-measurable as soon as `n ≤ i` and `l ≤ i`
 (`MeasureTheory.StronglyAdapted.measurable_eNorm_sub_of_le`). Such increments are the raw
 material of oscillation and crossing arguments for adapted sequences. With countable time, the
 running oscillation `⨆ n ≥ k, ‖u n - u l‖ₑ` is measurable
-(`MeasureTheory.StronglyAdapted.measurable_iSup_eNorm_sub`).
+(`MeasureTheory.StronglyAdapted.measurable_iSup_eNorm_sub`). The partial sums
+`∑ j ∈ s, j ≤ n, εⱼ xⱼ` of strongly adapted scalars against fixed vectors are strongly adapted
+(`MeasureTheory.StronglyAdapted.sum_smul`).
 -/
 
 public section
@@ -38,5 +40,14 @@ theorem StronglyAdapted.measurable_iSup_eNorm_sub [Countable ι] (hu : StronglyA
     (k l : ι) : Measurable fun ω ↦ ⨆ n ≥ k, ‖u n ω - u l ω‖ₑ :=
   Measurable.iSup fun n ↦ Measurable.iSup fun _ ↦
     (((hu n).mono (ℱ.le n)).sub ((hu l).mono (ℱ.le l))).eNorm
+
+/-- The partial sums `∑ j ∈ s, j ≤ n, εⱼ xⱼ` of strongly adapted scalars `ε` against fixed
+vectors `x` form a strongly adapted process. -/
+theorem StronglyAdapted.sum_smul {𝕜 : Type*} [TopologicalSpace 𝕜] [SMul 𝕜 E]
+    [ContinuousSMul 𝕜 E] [DecidableLE ι] {ε : ι → Ω → 𝕜} (hε : StronglyAdapted ℱ ε)
+    (s : Finset ι) (x : ι → E) :
+    StronglyAdapted ℱ fun n ω ↦ ∑ j ∈ s with j ≤ n, ε j ω • x j := fun _ ↦
+  Finset.stronglyMeasurable_fun_sum _ fun j hj ↦
+    ((hε j).mono (ℱ.mono (Finset.mem_filter.1 hj).2)).smul_const (x j)
 
 end MeasureTheory

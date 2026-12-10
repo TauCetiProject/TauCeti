@@ -96,6 +96,18 @@ theorem rightGenerator_smul (s : B) (v : W) : r (s • v) = iB s • r v := by
   apply (generatorEquiv k A B V W).injective
   simp [rightGenerator_apply, _root_.Algebra.TensorProduct.includeRight_apply]
 
+/-- The left action of the right base on a left generator fills its right tensor factor. -/
+@[simp] theorem one_tmul_smul_leftGenerator (b : B) (v : V) :
+    ((1 : A) ⊗ₜ[k] b) • l v = GeneratorModule.mk k A B V W (v ⊗ₜ[k] b) 0 := by
+  apply (generatorEquiv k A B V W).injective
+  simp [leftGenerator_apply]
+
+/-- The left action of the left base on a right generator fills its left tensor factor. -/
+@[simp] theorem tmul_one_smul_rightGenerator (a : A) (w : W) :
+    (a ⊗ₜ[k] (1 : B)) • r w = GeneratorModule.mk k A B V W 0 (a ⊗ₜ[k] w) := by
+  apply (generatorEquiv k A B V W).injective
+  simp [rightGenerator_apply]
+
 end Left
 
 section Right
@@ -111,6 +123,18 @@ theorem leftGenerator_op_smul (s : A) (v : V) : l (op s • v) = op (iA s) • l
 theorem rightGenerator_op_smul (s : B) (v : W) : r (op s • v) = op (iB s) • r v := by
   apply (generatorEquiv k A B V W).injective
   simp [rightGenerator_apply, _root_.Algebra.TensorProduct.includeRight_apply]
+
+/-- The right action of the right base on a left generator fills its right tensor factor. -/
+@[simp] theorem op_one_tmul_smul_leftGenerator (b : B) (v : V) :
+    op ((1 : A) ⊗ₜ[k] b) • l v = GeneratorModule.mk k A B V W (v ⊗ₜ[k] b) 0 := by
+  apply (generatorEquiv k A B V W).injective
+  simp [leftGenerator_apply]
+
+/-- The right action of the left base on a right generator fills its left tensor factor. -/
+@[simp] theorem op_tmul_one_smul_rightGenerator (a : A) (w : W) :
+    op (a ⊗ₜ[k] (1 : B)) • r w = GeneratorModule.mk k A B V W 0 (a ⊗ₜ[k] w) := by
+  apply (generatorEquiv k A B V W).injective
+  simp [rightGenerator_apply]
 
 end Right
 
@@ -194,9 +218,9 @@ theorem eval₂_fourBlocks_symm_left_left
   induction z using BalancedTensorProduct.induction_on with
   | ht x y => simp only [fourBlocks_symm_left_left, eval₂_tmul, hf, map_mul]
   | ha x y hx hy =>
-    have h := congrArg₂ (· + ·) hx hy
-    simp only [← map_add] at h
-    simpa [TensorProduct.add_tmul] using h
+    rw [TensorProduct.add_tmul, ← Prod.mk_zero_add_mk_zero, Prod.mk_zero_zero,
+      ← Prod.mk_zero_add_mk_zero]
+    simp only [map_add, Prod.zero_eq_mk, hx, hy]
 
 /-- Evaluation on the pure right block is the algebra-map image of the right evaluation
 when the maps agree on right generators. -/
@@ -214,9 +238,9 @@ theorem eval₂_fourBlocks_symm_right_right
   induction z using BalancedTensorProduct.induction_on with
   | ht x y => simp only [fourBlocks_symm_right_right, eval₂_tmul, hf, map_mul]
   | ha x y hx hy =>
-    have h := congrArg₂ (· + ·) hx hy
-    simp only [← map_add] at h
-    simpa [TensorProduct.tmul_add] using h
+    rw [TensorProduct.tmul_add, ← Prod.zero_mk_add_zero_mk, Prod.mk_zero_zero,
+      ← Prod.zero_mk_add_zero_mk]
+    simp only [map_add, Prod.zero_eq_mk, hx, hy]
 
 end Evaluation
 

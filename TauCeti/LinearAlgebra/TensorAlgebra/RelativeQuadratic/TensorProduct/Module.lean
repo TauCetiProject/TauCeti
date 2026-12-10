@@ -54,6 +54,26 @@ def GeneratorModule.mk (x : X) (y : Y) : G := (generatorEquiv k A B V W).symm (x
 @[simp] theorem generatorEquiv_symm_apply_mk (x : X) (y : Y) :
     (generatorEquiv k A B V W).symm (x, y) = GeneratorModule.mk k A B V W x y := (rfl)
 
+/-- Two linear maps from the generating module agree if they agree on the pure tensors in
+each coordinate. -/
+@[ext (iff := false) high]
+theorem GeneratorModule.linearMap_ext {H : Type*} [AddCommMonoid H] [Module k H]
+    {f g : G →ₗ[k] H}
+    (hl : ∀ v b, f (GeneratorModule.mk k A B V W (v ⊗ₜ[k] b) 0) =
+      g (GeneratorModule.mk k A B V W (v ⊗ₜ[k] b) 0))
+    (hr : ∀ a w, f (GeneratorModule.mk k A B V W 0 (a ⊗ₜ[k] w)) =
+      g (GeneratorModule.mk k A B V W 0 (a ⊗ₜ[k] w))) : f = g := by
+  apply (LinearMap.cancel_right (generatorEquiv k A B V W).symm.surjective).mp
+  apply LinearMap.prod_ext
+  · apply TensorProduct.ext'
+    intro v b
+    simpa only [LinearMap.comp_apply, LinearMap.inl_apply, LinearEquiv.coe_toLinearMap,
+      generatorEquiv_symm_apply_mk] using hl v b
+  · apply TensorProduct.ext'
+    intro a w
+    simpa only [LinearMap.comp_apply, LinearMap.inr_apply, LinearEquiv.coe_toLinearMap,
+      generatorEquiv_symm_apply_mk] using hr a w
+
 /-- Two generators agree when their coordinates agree. -/
 @[ext] theorem GeneratorModule.ext {g h : G}
     (he : generatorEquiv k A B V W g = generatorEquiv k A B V W h) : g = h :=

@@ -58,12 +58,12 @@ scoped instance (priority := 1200) rightSMul : SMul Cᵐᵒᵖ (M ⊗[k] L) :=
   (rightAction k A B M L).toDistribMulAction.toDistribSMul.toSMul
 
 /-- An elementary tensor in the product algebra acts on the two left factors separately. -/
-@[simp] theorem tmul_smul (a : A) (b : B) (n : N) (p : P) :
+@[simp] theorem tmul_smul_tmul (a : A) (b : B) (n : N) (p : P) :
     (a ⊗ₜ[k] b) • (n ⊗ₜ[k] p) = (a • n) ⊗ₜ[k] (b • p) :=
   BialgebraModule.tensorPairAction_tmul k N P a b n p
 
 /-- An elementary tensor in the product algebra acts on the two right factors separately. -/
-@[simp] theorem op_tmul_smul (a : A) (b : B) (m : M) (l : L) :
+@[simp] theorem op_tmul_smul_tmul (a : A) (b : B) (m : M) (l : L) :
     op (a ⊗ₜ[k] b) • (m ⊗ₜ[k] l) = (op a • m) ⊗ₜ[k] (op b • l) := by
   -- Expose the transported action to calculate the opposite algebra equivalence.
   change BialgebraModule.tensorPairAction k M L
@@ -153,7 +153,8 @@ theorem map_external_smul_of_tmul (f : (M ⊗[k] N) →ₗ[k] H) (j : (A ⊗[k] 
   | tmul a b =>
     induction x using TensorProduct.inductionOn with
     | add x y hx hy => simp only [smul_add, map_add, mul_add, hx, hy]
-    | tmul m n => simpa only [TauCeti.Algebra.TensorProduct.External.tmul_smul] using h a b m n
+    | tmul m n =>
+      simpa only [TauCeti.Algebra.TensorProduct.External.tmul_smul_tmul] using h a b m n
 
 end Left
 
@@ -174,7 +175,7 @@ theorem map_external_op_smul_of_tmul (f : (M ⊗[k] N) →ₗ[k] H) (j : (A ⊗[
     induction x using TensorProduct.inductionOn with
     | add x y hx hy => simp only [smul_add, map_add, add_mul, hx, hy]
     | tmul m n =>
-      simpa only [TauCeti.Algebra.TensorProduct.External.op_tmul_smul] using h a b m n
+      simpa only [TauCeti.Algebra.TensorProduct.External.op_tmul_smul_tmul] using h a b m n
 
 end Right
 

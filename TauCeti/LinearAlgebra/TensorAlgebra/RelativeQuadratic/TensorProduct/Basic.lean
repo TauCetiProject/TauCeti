@@ -145,9 +145,10 @@ private def toLengthProduct : RelativeQuadraticAlgebra Q →ₐ[k] Z := by
         productGen_left, productGen_right]
       exact lengthProduct_generator_mul R P q v w
     | add x y hx hy =>
-      have h := congrArg₂ (· + ·) hx hy
-      simp only [← smul_add, ← map_add] at h
-      simpa using h
+      rw [← Prod.mk_zero_add_mk_zero x y, ← Prod.zero_mk_add_zero_mk x y]
+      simp only [Prod.mk_zero_zero]
+      rw [← Prod.zero_mk_add_zero_mk, ← Prod.mk_zero_add_mk_zero]
+      simp only [map_add, smul_add, Prod.zero_eq_mk, hx, hy]
 
 private theorem to_base (c : C) :
     toLengthProduct R P q (base Q c) = productBase R P q c := by
@@ -172,10 +173,8 @@ private theorem from_to_left (v : V) (b : B) :
   rw [to_gen]
   simp only [productGen, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     generatorEquiv_mk, LinearMap.coprod_apply, map_zero, add_zero, linearLeft_tmul,
-    fromLengthProduct_tmul, includeLeftFactor_ι, includeRightFactor_base, ← ι_op_smul]
-  congr 1
-  apply (genEquiv).injective
-  simp [leftGenerator_apply]
+    fromLengthProduct_tmul, includeLeftFactor_ι, includeRightFactor_base, ← ι_op_smul,
+    _root_.Algebra.TensorProduct.includeRight_apply, op_one_tmul_smul_leftGenerator]
 
 private theorem from_to_right (a : A) (w : W) :
     fromLengthProduct R P q (toLengthProduct R P q (ι Q (mkGen 0 (a ⊗ₜ[k] w)))) =
@@ -183,10 +182,8 @@ private theorem from_to_right (a : A) (w : W) :
   rw [to_gen]
   simp only [productGen, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     generatorEquiv_mk, LinearMap.coprod_apply, map_zero, zero_add, linearRight_tmul,
-    fromLengthProduct_tmul, includeLeftFactor_base, includeRightFactor_ι, ← ι_smul]
-  congr 1
-  apply (genEquiv).injective
-  simp [rightGenerator_apply]
+    fromLengthProduct_tmul, includeLeftFactor_base, includeRightFactor_ι, ← ι_smul,
+    _root_.Algebra.TensorProduct.includeLeft_apply, tmul_one_smul_rightGenerator]
 
 /-- The presentation with two pure relation families and the mixed crossing presents the
 native tensor-length product, for arbitrary crossing parameter. -/
@@ -208,25 +205,9 @@ def presentationEquiv : RelativeQuadraticAlgebra Q ≃ₐ[k] Z := by
       induction c using TensorProduct.inductionOn with
       | tmul a b => exact from_to_base R P q a b
       | add x y hx hy => simp only [map_add, hx, hy]
-    · let onGenerators :=
-        ((fromLengthProduct R P q).comp (toLengthProduct R P q)).toLinearMap.comp (ι Q)
-      have h : onGenerators.comp (genEquiv).symm.toLinearMap =
-          (ι Q).comp (genEquiv).symm.toLinearMap := by
-        apply LinearMap.prod_ext
-        · apply TensorProduct.ext'
-          intro v b
-          simpa only [onGenerators, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-            AlgHom.comp_apply, LinearMap.inl_apply, LinearEquiv.coe_toLinearMap,
-            generatorEquiv_symm_apply_mk] using from_to_left R P q v b
-        · apply TensorProduct.ext'
-          intro a w
-          simpa only [onGenerators, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-            AlgHom.comp_apply, LinearMap.inr_apply, LinearEquiv.coe_toLinearMap,
-            generatorEquiv_symm_apply_mk] using from_to_right R P q a w
-      intro x
-      simpa only [onGenerators, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-        AlgHom.comp_apply, AlgHom.id_apply, LinearEquiv.coe_toLinearMap,
-        LinearEquiv.symm_apply_apply] using LinearMap.congr_fun h (genEquiv x)
+    · exact LinearMap.congr_fun (GeneratorModule.linearMap_ext k A B V W
+        (f := ((fromLengthProduct R P q).comp (toLengthProduct R P q)).toLinearMap.comp (ι Q))
+        (g := ι Q) (from_to_left R P q) (from_to_right R P q))
 
 /-- The base tensor maps to the tensor of the two base classes. -/
 @[simp] theorem presentationEquiv_base (a : A) (b : B) :
@@ -251,6 +232,30 @@ def presentationEquiv : RelativeQuadraticAlgebra Q ≃ₐ[k] Z := by
   simp only [presentationEquiv, AlgEquiv.ofAlgHom_symm, AlgEquiv.ofAlgHom_apply,
     fromLengthProduct_tmul]
 
+/-- The presentation equivalence sends the left factor inclusion to the left tensor factor. -/
+@[simp] theorem presentationEquiv_includeLeftFactor (x : RelativeQuadraticAlgebra R) :
+    presentationEquiv R P q (includeLeftFactor R P q x) = tp x 1 := by
+  apply (presentationEquiv R P q).symm.injective
+  simp only [AlgEquiv.symm_apply_apply, presentationEquiv_symm_tmul, map_one, mul_one]
+
+/-- The presentation equivalence sends the right factor inclusion to the right tensor factor. -/
+@[simp] theorem presentationEquiv_includeRightFactor (y : RelativeQuadraticAlgebra P) :
+    presentationEquiv R P q (includeRightFactor R P q y) = tp 1 y := by
+  apply (presentationEquiv R P q).symm.injective
+  simp only [AlgEquiv.symm_apply_apply, presentationEquiv_symm_tmul, map_one, one_mul]
+
+/-- A left generator maps to its class in the left tensor factor. -/
+@[simp] theorem presentationEquiv_leftGenerator (v : V) :
+    presentationEquiv R P q (ι Q (l v)) = tp (ι R v) 1 := by
+  simpa only [includeLeftFactor_ι] using
+    presentationEquiv_includeLeftFactor R P q (ι R v)
+
+/-- A right generator maps to its class in the right tensor factor. -/
+@[simp] theorem presentationEquiv_rightGenerator (w : W) :
+    presentationEquiv R P q (ι Q (r w)) = tp 1 (ι P w) := by
+  simpa only [includeRightFactor_ι] using
+    presentationEquiv_includeRightFactor R P q (ι P w)
+
 /-- At parameter one the pure and mixed commutator relations present the ordinary product. -/
 def ordinaryProductEquiv : RelativeQuadraticAlgebra (productRelations R P (1 : k)) ≃ₐ[k]
     RelativeQuadraticAlgebra R ⊗[k] RelativeQuadraticAlgebra P :=
@@ -272,6 +277,26 @@ def ordinaryProductEquiv : RelativeQuadraticAlgebra (productRelations R P (1 : k
 @[simp] theorem ordinaryProductEquiv_right (a : A) (w : W) :
     ordinaryProductEquiv R P (ι (productRelations R P 1) (mkGen 0 (a ⊗ₜ[k] w))) =
       base R a ⊗ₜ[k] ι P w := by
+  simp [ordinaryProductEquiv]
+
+/-- The ordinary presentation sends the left factor inclusion to the left tensor factor. -/
+@[simp] theorem ordinaryProductEquiv_includeLeftFactor (x : RelativeQuadraticAlgebra R) :
+    ordinaryProductEquiv R P (includeLeftFactor R P 1 x) = x ⊗ₜ[k] 1 := by
+  simp [ordinaryProductEquiv]
+
+/-- The ordinary presentation sends the right factor inclusion to the right tensor factor. -/
+@[simp] theorem ordinaryProductEquiv_includeRightFactor (y : RelativeQuadraticAlgebra P) :
+    ordinaryProductEquiv R P (includeRightFactor R P 1 y) = 1 ⊗ₜ[k] y := by
+  simp [ordinaryProductEquiv]
+
+/-- A left generator maps to its class in the left factor of the ordinary tensor product. -/
+@[simp] theorem ordinaryProductEquiv_leftGenerator (v : V) :
+    ordinaryProductEquiv R P (ι (productRelations R P 1) (l v)) = ι R v ⊗ₜ[k] 1 := by
+  simp [ordinaryProductEquiv]
+
+/-- A right generator maps to its class in the right factor of the ordinary tensor product. -/
+@[simp] theorem ordinaryProductEquiv_rightGenerator (w : W) :
+    ordinaryProductEquiv R P (ι (productRelations R P 1) (r w)) = 1 ⊗ₜ[k] ι P w := by
   simp [ordinaryProductEquiv]
 
 /-- The ordinary inverse multiplies the two factor images in order. -/

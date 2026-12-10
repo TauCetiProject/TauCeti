@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import TauCeti.Probability.Distributions.Poisson.Basic
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Independence.InfinitePi
 
 /-!
@@ -453,24 +454,6 @@ theorem poissonConfigLaw_congr {μ ν : Measure S} {W : Set S} (h : μ.restrict 
   have hW : μ W = ν W := by rw [← Measure.restrict_apply_self, h, Measure.restrict_apply_self]
   simp only [poissonConfigLaw_def, hW, h]
 
-/-- Almost every configuration of the Poisson law on a measurable window lies in the window. -/
-theorem ae_subset_poissonConfigLaw (μ : Measure S) {W : Set S} (hW : MeasurableSet W) :
-    ∀ᵐ x : Finset S ∂poissonConfigLaw μ W, ↑x ⊆ W := by
-  have hm : MeasurableSet {x : Finset S | ¬(↑x : Set S) ⊆ W} := by
-    refine (measurableSet_configMeasurableSpace_iff
-      (s := {x : Finset S | (↑x : Set S) ⊆ W}).2 fun n ↦ ?_).compl
-    simp only [Set.preimage_ofPred_eq, coe_toConfig, Set.range_subset_iff, Set.ofPred_forall]
-    exact MeasurableSet.iInter fun i ↦ measurable_pi_apply i hW
-  by_cases hWt : μ W = ∞
-  · simp [poissonConfigLaw_eq_zero_of_measure_eq_top μ hWt]
-  have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 hWt
-  rw [ae_iff, poissonConfigLaw_apply μ W hm]
-  refine tsum_eq_zero_iff.2 fun n ↦ mul_eq_zero_of_right _ ?_
-  refine measure_mono_null (t := ⋃ i, eval i ⁻¹' Wᶜ) (fun y hy ↦ ?_)
-    (measure_iUnion_null fun i ↦ Measure.pi_eval_preimage_null _ ?_)
-  · simpa [Set.range_subset_iff] using hy
-  · simp [Measure.restrict_apply hW.compl]
-
 /-- The mass of the empty configuration is the negative exponential of the window mass. -/
 theorem poissonConfigLaw_singleton_empty (μ : Measure S) (W : Set S) :
     poissonConfigLaw μ W {∅} = ENNReal.expNeg (μ W) := by
@@ -489,6 +472,41 @@ theorem apply_empty_mul_expNeg_le_lintegral_poissonConfigLaw (μ : Measure S) (W
   rw [← poissonConfigLaw_singleton_empty μ W,
     ← lintegral_indicator_const measurableSet_singleton_empty]
   exact lintegral_mono (Set.indicator_le fun y hy ↦ by rw [Set.mem_singleton_iff.1 hy])
+
+/-- On a window of finite measure, a function that does not vanish at the empty configuration
+has positive lower integral against the Poisson law. -/
+theorem lintegral_poissonConfigLaw_pos {μ : Measure S} {W : Set S} (hW : μ W ≠ ∞)
+    {f : Finset S → ℝ≥0∞} (hf : f ∅ ≠ 0) : 0 < ∫⁻ x, f x ∂poissonConfigLaw μ W :=
+  (ENNReal.mul_pos hf (by simpa using hW)).trans_le
+    (apply_empty_mul_expNeg_le_lintegral_poissonConfigLaw μ W f)
+
+/-- The Poisson law of a null-measurable window `W` is carried by the configurations of points
+of `W`. -/
+theorem ae_subset_poissonConfigLaw (μ : Measure S) {W : Set S} (hW : NullMeasurableSet W μ) :
+    ∀ᵐ x : Finset S ∂poissonConfigLaw μ W, (x : Set S) ⊆ W := by
+  -- Replace `W` by a measurable subset `T` with the same restricted measure.
+  obtain ⟨T, hTW, hT, hTe⟩ := hW.exists_measurable_subset_ae_eq
+  have hP : poissonConfigLaw μ W = poissonConfigLaw μ T := by
+    rw [poissonConfigLaw_def, poissonConfigLaw_def, Measure.restrict_congr_set hTe,
+      measure_congr hTe]
+  have hpre (n : ℕ) : toConfig (n := n) ⁻¹' {x : Finset S | ¬(x : Set S) ⊆ T} =
+      (Set.pi Set.univ fun _ : Fin n => T)ᶜ := by
+    ext x
+    simp [Set.range_subset_iff]
+  have hs : MeasurableSet[configMeasurableSpace] {x : Finset S | ¬(x : Set S) ⊆ T} :=
+    measurableSet_configMeasurableSpace_iff.mpr fun n => by
+      rw [hpre]
+      exact (MeasurableSet.univ_pi fun _ => hT).compl
+  have h0 : poissonConfigLaw μ T {x : Finset S | ¬(x : Set S) ⊆ T} = 0 := by
+    rw [poissonConfigLaw_apply μ T hs]
+    refine tsum_eq_zero_iff.mpr fun n => mul_eq_zero_of_right _ ?_
+    rw [hpre]
+    have hae : ∀ᵐ x ∂Measure.pi fun _ : Fin n => μ.restrict T, ∀ i, x i ∈ T :=
+      Measure.ae_pi_of_ae fun _ => ae_restrict_mem hT
+    refine measure_mono_null (fun x hx => ?_) (ae_iff.mp hae)
+    exact fun hi : ∀ i, x i ∈ T => hx fun i _ => hi i
+  rw [hP]
+  exact (ae_iff.mpr h0).mono fun x hx => hx.trans hTW
 
 /-- The lower integral against the Poisson law is a weighted sum of lower integrals against
 the pushed-forward tuple measures, without a measurability assumption on `f`. -/
