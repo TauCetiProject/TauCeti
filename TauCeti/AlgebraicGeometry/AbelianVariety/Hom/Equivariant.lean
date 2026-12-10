@@ -29,10 +29,12 @@ denominator: some nonzero integer `n` makes `n • α` and `n • β` integral e
 `b`, and `a ≫ f = f ≫ b`. The condition does not depend on the denominator up to torsion: for
 every other choice of `n`, `a` and `b`, the integral homomorphisms `a ≫ f` and `f ≫ b` agree
 after raising to a nonzero integer power, so their quotient is torsion in the pointwise
-homomorphism group. In characteristic zero that group is torsion-free, so `a ≫ f = f ≫ b`
-holds for every choice. In characteristic `p` this file concludes only up to torsion: the
-absence of torsion of order prime to `p` does not suffice to remove it here, since the order of
-that torsion may be divisible by `p`.
+homomorphism group. That group is torsion-free in every characteristic (Milne, Lemma 12.2),
+but what is proved here is only that it has no torsion of order nonzero in `K`
+(`AbelianVariety.Hom.zpow_left_injective`). In characteristic zero this gives `a ≫ f = f ≫ b`
+for every choice. In characteristic `p` the nonzero exponent given by
+`CoefficientHom.Intertwines.exists_zpow_comp_eq` may be divisible by `p`, so this file
+concludes `a ≫ f = f ≫ b` only after raising to such a power.
 The excluded denominator `n = 0` would make every homomorphism equivariant.
 
 ## Main declarations
@@ -49,6 +51,8 @@ The excluded denominator `n = 0` would make every homomorphism equivariant.
 
 ## References
 
+* J. S. Milne, *Abelian Varieties*, revised 2022 version of the article in *Arithmetic Geometry*
+  (Cornell–Silverman), Lemma 12.2: `Hom(A, B)` is torsion-free in every characteristic.
 * K. A. Ribet, *Abelian varieties over `ℚ` and modular forms*, Algebra and Topology 1992
   (Taejon), §2, proof of Theorem 2.1.
 -/
