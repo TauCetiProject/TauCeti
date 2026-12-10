@@ -39,7 +39,7 @@ namespace LinearMap
 at level volume `vol` is `vol` times the amplitude entry exactly when the pairing for the
 normalized map is the entry divided by the unipotent covolume `ν`. Given a coordinate lift
 `liftCoord` and a Poincaré map `P` on forms, apply this to `P ∘ₗ liftCoord`. -/
-theorem inner_smul_inv_sqrt_apply_eq_div_iff {𝕜 S T : Type*} [RCLike 𝕜]
+theorem inner_inv_sqrt_smul_apply_eq_div_iff {𝕜 S T : Type*} [RCLike 𝕜]
     [AddCommMonoid S] [Module 𝕜 S] [SeminormedAddCommGroup T] [InnerProductSpace 𝕜 T]
     (P₀ : S →ₗ[𝕜] T) (U : T →ₗ[𝕜] T) (x y : S) {vol ν : ℝ} (h : 0 < vol * ν) (a : 𝕜) :
     let Q := (↑((√(vol * ν))⁻¹) : 𝕜) • P₀
@@ -81,7 +81,7 @@ theorem sum_sq_frobenius_adjoint_comp_comp_inv_sqrt_smul_le {𝕜 S T Γ ι : Ty
   have hmatrix (s : Γ) (i j : ι) :
       ⟪(Q.adjoint ∘ₗ U s ∘ₗ Q) (e j), e i⟫_𝕜 = A s i j / (ν : 𝕜) := by
     simp only [LinearMap.comp_apply, LinearMap.adjoint_inner_left]
-    exact (P₀.inner_smul_inv_sqrt_apply_eq_div_iff (U s) (e j) (e i) h (A s i j)).mpr (hpair s i j)
+    exact (P₀.inner_inv_sqrt_smul_apply_eq_div_iff (U s) (e j) (e i) h (A s i j)).mpr (hpair s i j)
   have hnorm (s : Γ) (i j : ι) :
       ‖⟪e i, (Q.adjoint ∘ₗ U s ∘ₗ Q) (e j)⟫_𝕜‖ ^ 2 = ‖A s i j‖ ^ 2 / ν ^ 2 := by
     rw [norm_inner_symm, hmatrix]
