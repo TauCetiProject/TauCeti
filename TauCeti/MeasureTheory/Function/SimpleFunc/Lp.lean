@@ -29,9 +29,9 @@ For the same reason an integrable simple function lies in every `Lᵖ`
 (`MeasureTheory.SimpleFunc.memLp_of_integrable`). A function in `Lᵖ`, `p < ∞`, that is strongly
 measurable for a sub-σ-algebra is approximated in `Lᵖ` by simple functions of that sub-σ-algebra
 (`MeasureTheory.MemLp.exists_simpleFunc_eLpNorm_sub_lt_of_stronglyMeasurable`). A multiplier
-`v` that is strongly measurable for a sub-σ-algebra and bounded by `c` almost everywhere is
+`v` that is strongly measurable for a sub-σ-algebra and bounded by `c ≥ 0` almost everywhere is
 approximated by simple functions of that sub-σ-algebra, bounded by `c` everywhere, in the sense
-that the products with a fixed function in `Lᵖ` converge in `Lᵖ`
+that the products with a fixed function in `Lᵖ`, `p < ∞`, converge in `Lᵖ`
 (`MeasureTheory.StronglyMeasurable.exists_simpleFunc_norm_le_eLpNorm_smul_sub_lt`).
 -/
 
@@ -117,38 +117,54 @@ end MeasureTheory.MemLp
 namespace MeasureTheory.StronglyMeasurable
 
 variable {α 𝕜 E : Type*} {mα : MeasurableSpace α} {μ : Measure α} {p : ℝ≥0∞}
-  [NormedAddCommGroup E] [NormedRing 𝕜] [NormedSpace ℝ 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+  [SeminormedAddCommGroup E] [NormedRing 𝕜] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
 
 open scoped Topology in
 /-- **Approximation of a bounded multiplier by simple functions.** Let `v` be strongly measurable
-for a sub-σ-algebra `m` and bounded by `c` almost everywhere. For `p < ∞` and `h ∈ Lᵖ`, there are
-simple functions `ψ` of `m`, bounded by `c` everywhere, with `ψ • h` within any `ε > 0` of `v • h`
-in `Lᵖ`. -/
+for a sub-σ-algebra `m` and bounded by `c ≥ 0` almost everywhere. For `p < ∞` and `h ∈ Lᵖ`, there
+are simple functions `ψ` of `m`, bounded by `c` everywhere, with `ψ • h` within any `ε > 0` of
+`v • h` in `Lᵖ`. -/
 theorem exists_simpleFunc_norm_le_eLpNorm_smul_sub_lt {m : MeasurableSpace α} (hm : m ≤ mα)
     {v : α → 𝕜} (hv : StronglyMeasurable[m] v) {c : ℝ} (hc : 0 ≤ c)
     (hvc : ∀ᵐ x ∂μ, ‖v x‖ ≤ c) {h : α → E} (hh : MemLp h p μ) (hp_top : p ≠ ∞) {ε : ℝ≥0∞}
     (hε : ε ≠ 0) :
     ∃ ψ : @SimpleFunc α m 𝕜, (∀ x, ‖ψ x‖ ≤ c) ∧ eLpNorm (⇑ψ • h - v • h) p μ < ε := by
-  -- The truncated approximations `hv.approxBounded c k` converge to `v` wherever `‖v‖ ≤ c`, and
-  -- the errors `‖(ψₖ - v) • h‖` are dominated by `2 c ‖h‖`. The ambient σ-algebra is made the
-  -- most recent instance, since the binder `m` would otherwise be found by instance search.
+  -- Mathlib's `SimpleFunc.approxOn` approximates `v` by simple functions with values in the
+  -- separable set `S` of the values of `v` of norm at most `c`, together with `0`. They converge
+  -- to `v` wherever `‖v‖ ≤ c`, and the errors `‖(ψₖ - v) • h‖` are dominated by `2 c ‖h‖`.
+  borelize 𝕜
+  let S : Set 𝕜 := {0} ∪ (Set.range v ∩ Metric.closedBall 0 c)
+  have h0S : (0 : 𝕜) ∈ S := Set.mem_union_left _ rfl
+  have : TopologicalSpace.SeparableSpace S := ((Set.countable_singleton 0).isSeparable.union
+    (hv.isSeparable_range.mono Set.inter_subset_left)).separableSpace
+  let ψ (k : ℕ) : @SimpleFunc α m 𝕜 :=
+    @SimpleFunc.approxOn 𝕜 α _ _ _ m v hv.measurable S 0 h0S _ k
+  have hψc (k : ℕ) (x : α) : ‖ψ k x‖ ≤ c := by
+    have hS : S ⊆ Metric.closedBall 0 c := Set.union_subset
+      (Set.singleton_subset_iff.2 (Metric.mem_closedBall_self hc)) Set.inter_subset_right
+    exact mem_closedBall_zero_iff.1
+      (hS (@SimpleFunc.approxOn_mem 𝕜 α _ _ _ m v hv.measurable S 0 h0S _ k x))
+  -- The ambient σ-algebra is made the most recent instance, since the binder `m` would otherwise
+  -- be found by instance search.
   let := mα
-  have hlim : Tendsto (fun k ↦ eLpNorm (⇑(hv.approxBounded c k) • h - v • h) p μ) atTop (𝓝 0) := by
-    have hψ (k : ℕ) : StronglyMeasurable[mα] (hv.approxBounded c k) :=
-      (@SimpleFunc.stronglyMeasurable α 𝕜 m _ (hv.approxBounded c k)).mono hm
+  have hlim : Tendsto (fun k ↦ eLpNorm (⇑(ψ k) • h - v • h) p μ) atTop (𝓝 0) := by
+    have hψm (k : ℕ) : StronglyMeasurable[mα] (ψ k) :=
+      (@SimpleFunc.stronglyMeasurable α 𝕜 m _ (ψ k)).mono hm
     refine TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto hp_top (Eventually.of_forall fun k ↦
-      (hψ k).aestronglyMeasurable.smul hh.aestronglyMeasurable) hh (C := (2 * c).toNNReal)
-      (Eventually.of_forall fun k ↦ ?_)
-      ((hv.tendsto_approxBounded_ae hvc).mono fun x hx ↦ hx.smul_const (h x))
-    filter_upwards [hvc] with x hx
-    simp only [Pi.smul_apply']
-    rw [← sub_smul]
-    refine (eNorm_smul_le).trans ?_
-    gcongr
-    rw [← ofReal_norm, ENNReal.ofNNReal_toNNReal]
-    refine ENNReal.ofReal_le_ofReal ((norm_sub_le _ _).trans ?_)
-    linarith [hv.norm_approxBounded_le hc k x]
+      (hψm k).aestronglyMeasurable.smul hh.aestronglyMeasurable) hh (C := (2 * c).toNNReal)
+      (Eventually.of_forall fun k ↦ ?_) (hvc.mono fun x hx ↦ ?_)
+    · filter_upwards [hvc] with x hx
+      simp only [Pi.smul_apply']
+      rw [← sub_smul]
+      refine (eNorm_smul_le).trans ?_
+      gcongr
+      rw [← ofReal_norm, ENNReal.ofNNReal_toNNReal]
+      refine ENNReal.ofReal_le_ofReal ((norm_sub_le _ _).trans ?_)
+      linarith [hψc k x]
+    · exact (@SimpleFunc.tendsto_approxOn 𝕜 α _ _ _ m v hv.measurable S 0 h0S _ x
+        (subset_closure (Set.mem_union_right _ ⟨Set.mem_range_self x,
+          mem_closedBall_zero_iff.2 hx⟩))).smul_const (h x)
   obtain ⟨k, hk⟩ := (hlim.eventually (gt_mem_nhds (pos_iff_ne_zero.2 hε))).exists
-  exact ⟨hv.approxBounded c k, hv.norm_approxBounded_le hc k, hk⟩
+  exact ⟨ψ k, hψc k, hk⟩
 
 end MeasureTheory.StronglyMeasurable
