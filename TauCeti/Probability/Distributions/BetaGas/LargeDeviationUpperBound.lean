@@ -8,7 +8,6 @@ module
 public import TauCeti.Probability.Distributions.BetaGas.Basic
 public import TauCeti.Probability.Distributions.BetaGas.LogarithmicEnergy
 public import TauCeti.Probability.LargeDeviations.Weak
-import Mathlib.MeasureTheory.Group.Integral
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.LargestTerm
@@ -212,26 +211,6 @@ private theorem pos_of_integrable_of_tendsto_logarithmicConfinement
     exact one_le_exp (mul_nonneg (by linarith) hVy)
   exact (hint.measure_norm_ge_lt_top one_pos).ne (measure_mono_top hge Real.volume_Ici)
 
-/-- A kernel bounded below by `a` gives `max (V x) (V (x + 1)) ≥ a` for every `x`, so
-`exp (-(β / 2) V)` can only be integrable for `β ≥ 0`. -/
-private theorem nonneg_of_integrable_of_le_logarithmicEnergyKernel {a : ℝ}
-    (ha : ∀ z, (a : EReal) ≤ logarithmicEnergyKernel V z)
-    (hint : Integrable fun y ↦ exp (-(β / 2) * V y)) : 0 ≤ β := by
-  by_contra! hβ
-  have hc : 0 ≤ -(β / 2) := by linarith
-  have hsum (x : ℝ) : x ∈ {y | exp (-(β / 2) * a) ≤
-      ‖exp (-(β / 2) * V y) + exp (-(β / 2) * V (y + 1))‖} := by
-    have h := EReal.coe_le_coe_iff.mp
-      ((ha (x, x + 1)).trans_eq (logarithmicEnergyKernel_of_ne V (lt_add_one x).ne))
-    simp only [sub_add_cancel_left, abs_neg, abs_one, log_one, sub_zero] at h
-    rw [mem_ofPred_eq, norm_of_nonneg (by positivity)]
-    rcases le_total a (V x) with hx | hx
-    · linarith [exp_le_exp.mpr (mul_le_mul_of_nonneg_left hx hc), exp_pos (-(β / 2) * V (x + 1))]
-    · linarith [exp_le_exp.mpr (mul_le_mul_of_nonneg_left (by linarith : a ≤ V (x + 1)) hc),
-        exp_pos (-(β / 2) * V x)]
-  exact ((hint.add (hint.comp_add_right 1)).measure_norm_ge_lt_top (exp_pos _)).ne
-    (measure_mono_top (fun x _ ↦ hsum x) Real.volume_univ)
-
 /-- **Local upper bound.** For a lower semicontinuous potential, a kernel bounded below by a
 real `a` and an integrable `exp (-(β / 2) V)`, which together force `β ≥ 0`, every real `t` below
 the energy of `μ` admits an open neighbourhood `U` of `μ` to which the law of the empirical
@@ -296,16 +275,6 @@ theorem isExponentiallyTight_empiricalMeasureOfFintype_betaGasWeight (hV : Lower
   · have hRb : R + b = L / β := sub_add_cancel _ _
     have hL : -(β / 2) * (2 * (L / β)) = -L := by field_simp
     rw [← EReal.coe_neg, EReal.coe_le_coe_iff, hRb, hL]
-
-/-- A kernel bounded below and an integrable `exp (-(β / 2) V)` force `β > 0`: the kernel bound
-gives `β ≥ 0`, and at `β = 0` the constant `1` is not Lebesgue integrable. -/
-private theorem pos_of_integrable_of_le_logarithmicEnergyKernel {a : ℝ}
-    (ha : ∀ z, (a : EReal) ≤ logarithmicEnergyKernel V z)
-    (hint : Integrable fun y ↦ exp (-(β / 2) * V y)) : 0 < β := by
-  refine (nonneg_of_integrable_of_le_logarithmicEnergyKernel ha hint).lt_of_ne' fun hβ ↦ ?_
-  simp only [hβ, zero_div, neg_zero, zero_mul, exp_zero] at hint
-  exact (integrable_const_iff_isFiniteMeasure one_ne_zero).mp hint |>.measure_univ_lt_top.ne
-    Real.volume_univ
 
 /-- **Local upper bound in infimum form.** For a lower semicontinuous potential, a kernel bounded
 below and an integrable `exp (-(β / 2) V)`, small neighbourhoods of a measure `μ` have limsup rate
