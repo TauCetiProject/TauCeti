@@ -13,6 +13,7 @@ public import Mathlib.CategoryTheory.IsoCat
 public import Mathlib.Logic.Relation
 public import TauCeti.CategoryTheory.Bicategory.Truncation
 public import TauCeti.CategoryTheory.DoubleCategory.Pseudo.Flat
+import TauCeti.CategoryTheory.DoubleCategory.Equipment.Companion.Adjunction.Basic
 
 /-!
 # The pseudo double category of types, functions, and relations
@@ -517,15 +518,26 @@ theorem graphTruncationFunctor_comp_truncationToRelCat :
 
 end
 
+private def graphRelCompanion {X Y : RelDbl.{u}} (f : X ⟶ Y) : Companion f where
+  loose := graphRel f
+  unit := graphRelUnit f
+  counit := graphRelCounit f
+  unit_vcomp_counit := Subsingleton.elim _ _
+  leftUnitorInv_vcomp_hcomp_unit_counit_vcomp_rightUnitor := Subsingleton.elim _ _
+
+private def converseGraphRelConjoint {X Y : RelDbl.{u}} (f : X ⟶ Y) : Conjoint f where
+  loose := converseGraphRel f
+  unit := converseGraphRelUnit f
+  counit := converseGraphRelCounit f
+  unit_vcomp_counit := Subsingleton.elim _ _
+  rightUnitorInv_vcomp_hcomp_counit_unit_vcomp_leftUnitor := Subsingleton.elim _ _
+
 /-- In `LooseBicat RelDbl.{u}`, the graph relation `f_!` is left adjoint to the converse graph
 relation `f^*`. -/
 def graphRelAdjunction {X Y : RelDbl.{u}} (f : X ⟶ Y) :
     Bicategory.Adjunction (a := (⟨X⟩ : LooseBicat RelDbl.{u})) (b := ⟨Y⟩)
-      (graphRel f) (converseGraphRel f) where
-  unit := cellMk fun _ _ h => ⟨f _, rfl, h ▸ rfl⟩
-  counit := cellMk fun _ _ ⟨_, hy1, hy2⟩ => hy1.symm.trans hy2
-  left_triangle := Subsingleton.elim _ _
-  right_triangle := Subsingleton.elim _ _
+      (graphRel f) (converseGraphRel f) :=
+  (graphRelCompanion f).adjunction (converseGraphRelConjoint f)
 
 /-- The kernel relation `f_! ⊙ f^*` is kernel-pair equality `f x = f x'`. -/
 theorem graphRel_looseComp_converseGraphRel {X Y : RelDbl.{u}} (f : X ⟶ Y) :

@@ -589,6 +589,14 @@ theorem exists_length_eq_two [Countable ι]
   (exists_length_eq_two_vertices_mem_of_isOpen hpoly hdim isOpen_univ
     (mem_univ x.val) (mem_univ y.val)).imp fun _ hp => hp.1
 
+/-- Any two points off a countable family of codimension-one polyhedra are joined by an
+admissible polygonal path. -/
+theorem nonempty [Countable ι]
+    (hpoly : ∀ i, TauCeti.IsConvexPolyhedron (W i))
+    (hdim : ∀ i, Module.finrank ℝ (affineSpan ℝ (W i)).direction + 1 = Module.finrank ℝ V)
+    (x y : WallComplement W) : Nonempty (AdmissiblePLPath x y) :=
+  (exists_length_eq_two hpoly hdim x y).nonempty
+
 end TauCeti.AdmissiblePLPath
 
 namespace Convex

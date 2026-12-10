@@ -10,6 +10,7 @@ import Mathlib.Algebra.Polynomial.Div
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Module
+import TauCeti.RingTheory.Perfectoid.AMax.Reduction
 import TauCeti.RingTheory.Ideal.ApproxKernel
 import TauCeti.RingTheory.Regular.PrimePair
 
@@ -37,6 +38,9 @@ Let `S` be a perfect ring of characteristic `p` and `ε : S`, with `ξ = xi p ε
   Fontaine's map `W(A♭) → A` is.
 * `TauCeti.Perfectoid.BMaxPlus.ker_theta`: the kernel of `θ` on `B⁺_max` is `ξ B⁺_max` when the
   kernel of Fontaine's map on `W(A♭)` is `ξ W(A♭)`.
+* `TauCeti.Perfectoid.BMaxPlus.mem_nonZeroDivisors_of_theta_mem_nonZeroDivisors`: if moreover `ξ`
+  generates the kernel of Fontaine's map, an element of `B⁺_max` whose image under `θ` is a
+  nonzerodivisor of `A[1/p]` is a nonzerodivisor of `B⁺_max`.
 * `TauCeti.Perfectoid.BMaxPlus.dvd_of_forall_theta_iterate_frobenius_eq_zero`: for `p`-torsion-free
   `A`, if `ν ∈ W(A♭)` divides every `a` with `θ (φ ^ s j a) = 0` for all `j`, then `ν` divides in
   `B⁺_max` every `y` with `θ (φ ^ s j y) = 0` for all `j`.
@@ -51,7 +55,9 @@ descending from `grh-lean`, https://github.com/lsernau/grh-lean),
 `New.Period.BPlus.dvd_of_thetaBPlus_frobEnd_eq_zero`, `New.Period.thetaBPlus_eq_zero_iff`),
 rewritten for `AMax p ε`, the `p`-adic completion of `W(S)[ξ/p] ⊆ W(S)[1/p]`, over an arbitrary
 perfect ring `S`. The abstract transfer steps are `RingHom.ker_eq_span_singleton_of_approx` and
-`RingHom.dvd_of_forall_iterate_map_eq_zero`.
+`RingHom.dvd_of_forall_iterate_map_eq_zero`. The nonzerodivisor criterion
+`BMaxPlus.mem_nonZeroDivisors_of_theta_mem_nonZeroDivisors` is not in the community repository; it
+combines `BMaxPlus.ker_theta` with the `ξ`-adic separatedness `BMaxPlus.eq_zero_of_forall_pow_dvd`.
 
 ## References
 
@@ -217,6 +223,28 @@ theorem ker_theta (hker : RingHom.ker (fontaineTheta A p) = Ideal.span {xi p ε}
     exact dvd_of_dvd_pow_mul_of_isSMulRegular_quotient WittVector.isRegular_natCast.left hξ
       ((hker' _).mp (by simpa only [map_mul, map_pow, map_natCast] using hk))
   · rw [RingHom.comp_apply, (hker' a).mpr ha, map_zero]
+
+/-- Let `ξ` generate the kernel of Fontaine's map on `W(A♭)`. An element `u` of `B⁺_max` whose
+image under `θ` is a nonzerodivisor of `A[1/p]` is a nonzerodivisor of `B⁺_max`: if `u y = 0`,
+then `θ y = 0`, so `ξ ∣ y`, and cancelling `ξ` and repeating shows that every power of `ξ`
+divides `y`. -/
+theorem mem_nonZeroDivisors_of_theta_mem_nonZeroDivisors
+    (hker : RingHom.ker (fontaineTheta A p) = Ideal.span {xi p ε}) {u : BMaxPlus p ε}
+    (hu : theta p ε hξ hθ u ∈ nonZeroDivisors (Localization.Away (p : A))) :
+    u ∈ nonZeroDivisors (BMaxPlus p ε) := by
+  set ξ := algebraMap (WittVector p (PreTilt A p)) (BMaxPlus p ε) (xi p ε)
+  refine mem_nonZeroDivisors_iff_right.mpr fun y hy ↦
+    eq_zero_of_forall_pow_dvd p ε hξ 0 fun m ↦ ?_
+  rw [mul_zero, sub_zero]
+  induction m generalizing y with
+  | zero => simp
+  | succ m ih =>
+    obtain ⟨y₁, rfl⟩ : ξ ∣ y := by
+      rw [← Ideal.mem_span_singleton, ← ker_theta p ε hξ hθ hker, RingHom.mem_ker]
+      exact mem_nonZeroDivisors_iff_right.mp hu _ (by rw [← map_mul, hy, map_zero])
+    rw [pow_succ']
+    exact mul_dvd_mul_left ξ (ih y₁ (mem_nonZeroDivisors_iff_left.mp
+      (algebraMap_xi_mem_nonZeroDivisors p ε hξ) _ (by rw [← mul_assoc, hy])))
 
 /-- Let `ν ∈ W(A♭)` divide every `a` with `θ (φ ^ s j a) = 0` for all `j`, where `φ` is the
 Frobenius. If `A` is `p`-torsion-free, then `ν` divides in `B⁺_max` every `y` with
