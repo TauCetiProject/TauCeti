@@ -60,8 +60,7 @@ theorem isMonHom_iff_forall_one_comp_mul_comp {M N : C} [MonObj M] [MonObj N] (f
 /-- **The points of a product of monoid objects are the pairs of points**, as monoids: the
 bijection `homEquivToProd` between `X ⟶ M ⊗ N` and `(X ⟶ M) × (X ⟶ N)` given by the two
 projections preserves the pointwise multiplication. -/
--- Exposed so that the components of the image of a point unfold to the two projections.
-@[expose] def homMulEquivToProd [BraidedCategory C] (X M N : C) [MonObj M] [MonObj N] :
+def homMulEquivToProd [BraidedCategory C] (X M N : C) [MonObj M] [MonObj N] :
     (X ⟶ M ⊗ N) ≃* (X ⟶ M) × (X ⟶ N) where
   toEquiv := homEquivToProd
   map_mul' f g := Prod.ext (MonObj.mul_comp f g (fst M N)) (MonObj.mul_comp f g (snd M N))

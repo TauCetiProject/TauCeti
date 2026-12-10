@@ -193,7 +193,7 @@ noncomputable instance instSMulEndAdditiveHom : SMul (End G) (Additive (T ⟶ G.
 variable {G T} in
 /-- An endomorphism acts on a point by postcomposition. -/
 @[simp]
-theorem toMul_smul (e : End G) (x : Additive (T ⟶ G.X)) :
+theorem toMul_end_smul (e : End G) (x : Additive (T ⟶ G.X)) :
     (e • x).toMul = x.toMul ≫ e.asHom.hom.hom.hom :=
   (rfl)
 

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.RelativeDimension
 import Mathlib.CategoryTheory.Monoidal.Cartesian.Mon
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Mon
 
 /-!
 # Products of abelian schemes
@@ -32,6 +33,8 @@ with the identity abelian scheme is canonically the other factor.
   limit cone, so abelian schemes over `S` have finite products.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.identityIsTerminal`: the identity abelian scheme is
   terminal.
+* `TauCeti.AlgebraicGeometry.AbelianScheme.prodPointsAddEquiv`: the points of `A ×_S B` are the
+  pairs of points of `A` and `B`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.baseChangeProdIso`: `(A ×_S B)_T ≅ A_T ×_T B_T`.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.relativeDimension_prod`: relative dimensions add.
 * `TauCeti.AlgebraicGeometry.AbelianScheme.prodIdentityIso` and
@@ -192,6 +195,22 @@ instance hasTerminal : HasTerminal (AbelianScheme S) :=
 
 instance hasFiniteProducts : HasFiniteProducts (AbelianScheme S) :=
   hasFiniteProducts_of_has_binary_and_terminal
+
+/-! ### Points of products -/
+
+/-- The points of `A ×_S B` with values in an `S`-scheme `T`, written additively, are the pairs
+of points of `A` and `B`: a point goes to its two projections. -/
+def prodPointsAddEquiv (A B : AbelianScheme S) (T : Over S) :
+    Additive (T ⟶ (A.prod B).toOver) ≃+ Additive (T ⟶ A.toOver) × Additive (T ⟶ B.toOver) :=
+  (homMulEquivToProd T A.toOver B.toOver).toAdditive.trans (AddEquiv.prodAdditive _ _)
+
+/-- A point of `A ×_S B` corresponds to its two projections. -/
+@[simp]
+lemma prodPointsAddEquiv_apply (A B : AbelianScheme S) (T : Over S)
+    (x : Additive (T ⟶ (A.prod B).toOver)) :
+    prodPointsAddEquiv A B T x =
+      (.ofMul (x.toMul ≫ fst A.toOver B.toOver), .ofMul (x.toMul ≫ snd A.toOver B.toOver)) := by
+  simp [prodPointsAddEquiv]
 
 /-! ### Base change of products -/
 

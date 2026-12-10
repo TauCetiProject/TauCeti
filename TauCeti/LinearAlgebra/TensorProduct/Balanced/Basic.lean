@@ -301,7 +301,7 @@ theorem rTensor_comp [Module k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower 
   hom_ext fun _ _ ↦ rfl
 
 /-- Tensoring on the right and on the left commute: both composites are `f ⊗ g`. -/
-theorem rTensor_comp_lTensor [Module k A] [IsScalarTower k A N] [IsScalarTower k A N']
+theorem rTensor_comp_lTensor_comm [Module k A] [IsScalarTower k A N] [IsScalarTower k A N']
     [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k Aᵐᵒᵖ M'] (f : M →ₗ[Aᵐᵒᵖ] M') (g : N →ₗ[A] N') :
     rTensor k N' f ∘ₗ lTensor k M g = lTensor k M' g ∘ₗ rTensor k N f :=
   hom_ext fun _ _ ↦ rfl
