@@ -195,6 +195,17 @@ theorem IsConsistent.projection_transport (k : ℕ)
   rw [← hD.pathProduct_eq_transport q, projection_pathProduct]
   exact ((isConsistent_iff D).mp hD k).pathProduct_eq _ p
 
+/-- At each cutoff, completed transport projects to transport at the projected endpoints. -/
+@[simp]
+theorem IsConsistent.projection_transport_eq_transport
+    (k : ℕ) (x y : D.Point) :
+    CompletedGroup.projection k (hD.transport x y) =
+      (D.isConsistent_iff.mp hD k).transport (x.project k) (y.project k) := by
+  obtain ⟨p, _⟩ := D.exists_path_length_eq_two x y
+  let q := (CommonWallComplement.projectPrefunctor k).mapPath p
+  exact (hD.projection_transport k q).trans
+    ((D.isConsistent_iff.mp hD k).pathProduct_eq_transport q)
+
 /-- Transport from a point to itself is the identity. -/
 @[simp]
 theorem IsConsistent.transport_self : hD.transport x x = 1 :=
