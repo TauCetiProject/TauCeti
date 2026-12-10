@@ -50,7 +50,7 @@ nonzero vector of weight `μ`.
   realization of a generalized Cartan matrix.
 * `TauCeti.KacMoody.exists_highestWeightVector`: for every functional `μ` on `H`, the class of `1`
   in this representation is a nonzero vector of weight `μ` killed by every `eᵢ`. This is what
-  makes the Verma modules of `TauCeti.Algebra.Lie.KacMoody.Verma` nonzero.
+  makes the Verma modules of `TauCeti.Algebra.Lie.KacMoody.Verma.Basic` nonzero.
 * `TauCeti.KacMoody.cartanElement_coroot_ne_zero`, `TauCeti.KacMoody.positiveGenerator_ne_zero`
   and `TauCeti.KacMoody.negativeGenerator_ne_zero`: the simple coroots `hᵢ` and the generators
   `eᵢ`, `fᵢ` are nonzero in the Kac–Moody algebra.

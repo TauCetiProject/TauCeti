@@ -109,6 +109,33 @@ theorem ι_positiveGenerator_mem_vermaIdeal (i : I) :
     (ι K (positiveGenerator R i) : U) ∈ vermaIdeal R lam :=
   Submodule.subset_span (Or.inr ⟨i, rfl⟩)
 
+/-- A left ideal of `U(𝔤)` contains the Verma ideal exactly when it contains the Verma
+relations. -/
+theorem vermaIdeal_le_iff {J : Submodule U U} :
+    vermaIdeal R lam ≤ J ↔
+      (∀ x : H, (ι K (cartanElement R x) : U) - algebraMap K U (lam x) ∈ J) ∧
+        ∀ i : I, (ι K (positiveGenerator R i) : U) ∈ J := by
+  rw [vermaIdeal_def, Submodule.span_le, vermaRelations, Set.union_subset_iff,
+    Set.range_subset_iff, Set.range_subset_iff]
+  simp only [SetLike.mem_coe]
+
+attribute [local instance 100] LieRing.ofAssociativeRing in
+/-- Every element of the positive subalgebra `n⁺` lies in the Verma ideal, since the elements `x`
+of `𝔤` with `ι x` in a left ideal form a Lie subalgebra. -/
+theorem ι_mem_vermaIdeal_of_mem_positiveSubalgebra {p : PresentedLieAlgebra R}
+    (hp : p ∈ positiveSubalgebra R) : (ι K p : U) ∈ vermaIdeal R lam := by
+  rw [positiveSubalgebra_def] at hp
+  induction hp using LieSubalgebra.lieSpan_induction with
+  | mem x hx =>
+    obtain ⟨i, rfl⟩ := hx
+    exact ι_positiveGenerator_mem_vermaIdeal R lam i
+  | zero => simp
+  | add x y _ _ hx hy => simpa using add_mem hx hy
+  | smul a x _ hx => simpa using Submodule.smul_of_tower_mem _ a hx
+  | lie x y _ _ hx hy =>
+    rw [LieHom.map_lie, Ring.lie_def]
+    exact sub_mem (Submodule.smul_mem _ _ hy) (Submodule.smul_mem _ _ hx)
+
 /-! ## The Verma module -/
 
 /-- **The Verma module** `M(lam)`: the cyclic module `U(𝔤) ⧸ vermaIdeal R lam`, so that the

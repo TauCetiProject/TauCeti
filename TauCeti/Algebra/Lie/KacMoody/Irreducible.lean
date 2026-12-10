@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.KacMoody.Verma
+public import TauCeti.Algebra.Lie.KacMoody.Verma.Basic
 public import TauCeti.Algebra.Lie.Submodule.Atom
 public import TauCeti.Algebra.Lie.Quotient
 
