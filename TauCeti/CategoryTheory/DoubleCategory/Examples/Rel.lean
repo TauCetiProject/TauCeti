@@ -31,9 +31,9 @@ Main constructions and results:
   Mathlib's `CategoryTheory.RelCat`.
 * `TauCeti.RelDbl.graphRel`, `TauCeti.RelDbl.converseGraphRel`, their binding cells, functoriality
   on the nose (`graphRel_comp`, `converseGraphRel_comp`), the compatibility of `graphRel` with
-  `RelCat.graphFunctor`, the bicategorical adjunction `graphRelAdjunction`, kernel/cokernel
-  formulas, and characterizations of inclusions (`Function.Injective`) and covers
-  (`Function.Surjective`).
+  `RelCat.graphFunctor`, the bicategorical adjunction `graphRelAdjunction`, `hasCompanions`,
+  `hasConjoints`, `isEquipment`, kernel/cokernel formulas, and characterizations of inclusions
+  (`isInclusion_iff_injective`) and covers (`isCover_iff_surjective`).
 * Restriction (`Function.bicompl S f g`) and extension (`Relation.Map R f g`) in `RelDbl`:
   their equipment formulas (`graphRel_looseComp_looseComp_converseGraphRel`,
   `converseGraphRel_looseComp_looseComp_graphRel`), universal properties (`restrictRelEquiv`,

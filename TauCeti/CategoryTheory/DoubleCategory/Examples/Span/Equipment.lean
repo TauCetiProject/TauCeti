@@ -26,8 +26,9 @@ characterizations of an equipment of spans:
 * `TauCeti.SpanDbl.nonempty_adjunction_iff`, `TauCeti.SpanDbl.mateEquiv_commSqCompIso`, and
   `TauCeti.SpanDbl.isIso_commSqComparison_iff_isPullback`: classification of loose adjunctions and
   the Beck–Chevalley characterization of pullback squares;
-* inclusion/cover checks (`isIso_companionAdjunction_unit_iff_mono`,
-  `isIso_companionAdjunction_counit_iff_isIso`, `isStronglyCartesian_unitCell_iff_mono`,
+* `hasCompanions`, `hasConjoints`, `isEquipment`, and inclusion/cover checks
+  (`isIso_companionAdjunction_unit_iff_mono`, `isIso_companionAdjunction_counit_iff_isIso`,
+  `isInclusion_iff_mono`, `isCover_iff_isIso`, `isStronglyCartesian_unitCell_iff_mono`,
   `isStronglyCocartesian_unitCell_iff_isIso`).
 
 ## References
