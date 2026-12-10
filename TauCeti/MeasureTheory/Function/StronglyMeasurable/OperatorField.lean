@@ -28,7 +28,9 @@ range of `G` has a countable norming set `{vₙ}` in the unit ball
 `n(s)` with `c ‖G s‖ ≤ ‖G s v_{n(s)}‖`.
 
 For composition of operator fields, apply the evaluation lemma as
-`(hB x).clm_apply_of_forall hA` for each fixed vector `x`.
+`(hB x).clm_apply_of_forall hA` for each fixed vector `x`. A strongly measurable operator field
+applied to a strongly measurable vector is strongly measurable
+(`MeasureTheory.StronglyMeasurable.clm_apply`).
 For finite-support conclusions it suffices that the right field has finitely strongly
 measurable orbits. Neither completeness nor operator-norm measurability is needed. Addition
 and scalar multiplication of orbits use the native strong-measurability arithmetic lemmas.
@@ -40,7 +42,9 @@ measurable `a : S → ℕ` with `‖A s y‖ ≤ a s ‖y‖` for all `y` in the
 measurable. Take for `a s` the least `k` with `‖A s d‖ ≤ k ‖d‖` on a countable dense subset.
 In the same way, orbitwise bounds `‖A s x‖ ≤ c s ‖x‖` holding almost everywhere, with a null set
 depending on `x`, hold simultaneously along any almost everywhere strongly measurable vector
-(`MeasureTheory.AEStronglyMeasurable.ae_norm_clm_apply_le_of_forall`).
+(`MeasureTheory.AEStronglyMeasurable.ae_norm_clm_apply_le_of_forall`), and so do orbitwise
+almost everywhere equalities of two operator fields
+(`MeasureTheory.AEStronglyMeasurable.clm_apply_ae_eq_of_forall`).
 
 `AEStronglyMeasurable.bilin_apply` evaluates an a.e. strongly measurable bilinear operator
 field on two a.e. strongly measurable vectors.
@@ -70,6 +74,15 @@ theorem StronglyMeasurable.clm_apply_of_forall {_ : MeasurableSpace S} {u : S �
     (hu : StronglyMeasurable u) {A : S → E →L[𝕜] F} (hA : ∀ x, StronglyMeasurable (fun s ↦ A s x)) :
     StronglyMeasurable (fun s ↦ A s (u s)) :=
   hu.apply_of_forall_of_continuousAt hA (fun s ↦ (A s).continuous.continuousAt)
+
+omit [MeasurableSpace S] in
+/-- A strongly measurable operator field applied to a strongly measurable vector is strongly
+measurable. The σ-algebra is implicit, so that it can be a sub-σ-algebra such as a level of a
+filtration. -/
+theorem StronglyMeasurable.clm_apply {_ : MeasurableSpace S} {A : S → E →L[𝕜] F}
+    (hA : StronglyMeasurable A) {u : S → E} (hu : StronglyMeasurable u) :
+    StronglyMeasurable (fun s ↦ A s (u s)) :=
+  hu.clm_apply_of_forall fun x ↦ (continuous_eval_const x).comp_stronglyMeasurable hA
 
 /-- Orbitwise a.e. strong measurability suffices for evaluating an operator field at an a.e.
 strongly measurable vector; exceptional sets for the orbits may depend on the vector. -/
@@ -196,6 +209,21 @@ theorem AEStronglyMeasurable.ae_norm_clm_apply_le_of_forall {μ : Measure S} {u 
   filter_upwards [(ae_ball_iff hD).2 fun x _ ↦ hA x, huT] with s hs hus
   have hcl : IsClosed {y : E | ‖A s y‖ ≤ c s * ‖y‖} := isClosed_le (by fun_prop) (by fun_prop)
   exact closure_minimal (fun x hx ↦ hs x hx) hcl (hTD hus)
+
+/-- **Orbitwise equality along a measurable vector.** If two operator fields have almost everywhere
+equal orbits, with an exceptional null set that may depend on the vector, then they agree almost
+everywhere along every almost everywhere strongly measurable `u`. No measurability of the fields
+is needed. -/
+theorem AEStronglyMeasurable.clm_apply_ae_eq_of_forall {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace 𝕜 G] {μ : Measure S} {u : S → E} (hu : AEStronglyMeasurable u μ)
+    {A B : S → E →L[𝕜] G}
+    (hAB : ∀ x, (fun s ↦ A s x) =ᵐ[μ] fun s ↦ B s x) :
+    (fun s ↦ A s (u s)) =ᵐ[μ] fun s ↦ B s (u s) := by
+  have h := hu.ae_norm_clm_apply_le_of_forall (A := fun s ↦ A s - B s) (c := 0) fun x ↦ by
+    filter_upwards [hAB x] with s hs
+    simp [hs]
+  filter_upwards [h] with s hs
+  simpa [sub_eq_zero] using hs
 
 end Bound
 

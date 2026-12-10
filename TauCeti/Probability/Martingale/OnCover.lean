@@ -29,7 +29,8 @@ Pairing a martingale on a cover with an operator field whose orbits are measurab
 level gives the same integral at both levels, and increments are orthogonal to such fields
 (`TauCeti.MartingaleOnCover.integral_clm_apply_eq`,
 `TauCeti.MartingaleOnCover.integral_clm_apply_sub_eq_zero`). Only the pairing has to be
-integrable.
+integrable. Both rest on pulling such a field through a relative conditional expectation
+(`TauCeti.IsRelativeCondExp.clm_apply_of_forall`).
 
 ## References
 
