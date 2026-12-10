@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.Padics.PadicNumbers
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import Mathlib.FieldTheory.Finite.Basic
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.NumberTheory.Padics.Basic
 
 /-!
 # Frobenius congruences after clearing denominators
@@ -46,10 +47,8 @@ theorem norm_pow_sub_le_of_natCast_dvd {E F : Type*} [Field E] [NormedField F]
   have hnorm (z : 𝓞 E) : ‖g z‖ ≤ 1 :=
     IsUltrametricDist.norm_le_one_of_isIntegral (fun _ _ _ ↦ norm_pow _ _)
       (z.isIntegral_coe.map f.toIntAlgHom)
-  have hcast (k : ℕ) : ‖(k : F)‖ = ‖(k : ℚ_[p])‖ := by
-    rw [← map_natCast (algebraMap ℚ_[p] F), norm_algebraMap']
-  have hcF : ‖(c : F)‖ = 1 := (hcast c).trans (Padic.norm_natCast_eq_one_iff.mpr hc)
-  have hpF : ‖(p : F)‖ = (p : ℝ)⁻¹ := (hcast p).trans Padic.norm_p
+  have hcF : ‖(c : F)‖ = 1 :=
+    (TauCeti.norm_natCast_eq_norm_padic (p := p) c).trans (Padic.norm_natCast_eq_one_iff.mpr hc)
   have ha₁ : (c : F) * f x = g a := by
     simpa only [g, comp_apply, map_mul, map_natCast, RingOfIntegers.coe_eq_algebraMap]
       using congrArg f ha
@@ -60,7 +59,8 @@ theorem norm_pow_sub_le_of_natCast_dvd {E F : Type*} [Field E] [NormedField F]
     simpa only [← hb₁, norm_mul, hcF, one_mul] using hnorm b
   have hnum : ‖g a ^ (p ^ n) - g b‖ ≤ (p : ℝ)⁻¹ := by
     obtain ⟨d, hd⟩ := h
-    rw [← map_pow, ← map_sub, hd, map_mul, map_natCast, norm_mul, hpF]
+    rw [← map_pow, ← map_sub, hd, map_mul, map_natCast, norm_mul,
+      TauCeti.norm_natCast_p (p := p) (K := F)]
     exact mul_le_of_le_one_right (by positivity) (hnorm d)
   have hden : ‖(c : F) - (c : F) ^ (p ^ n)‖ ≤ (p : ℝ)⁻¹ := by
     have hd : (p : ℤ) ∣ (c : ℤ) - (c : ℤ) ^ (p ^ n) := by
