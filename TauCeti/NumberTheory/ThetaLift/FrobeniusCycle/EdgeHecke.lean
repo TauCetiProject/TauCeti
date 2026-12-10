@@ -40,6 +40,7 @@ abbrev ParahoricCosets (W : Type*) [CommRing W] [IsLocalRing W] (k r : ℕ) :=
 /-- A finite residue field gives a finite set of parahoric cosets. -/
 instance {W : Type*} [CommRing W] [IsLocalRing W] [Finite (ResidueField W)]
     {k r : ℕ} : Finite (ParahoricCosets W k r) := by
+  -- Mathlib defines `ResidueField W` as the quotient by `maximalIdeal W`.
   let : Finite (W ⧸ maximalIdeal W) := ‹Finite (ResidueField W)›
   exact Subgroup.finite_quotient_of_finiteIndex
 
@@ -61,7 +62,7 @@ structure EdgeCoordinates (W R X H : Type*) [CommRing W] [IsLocalRing W] [CommRi
   /-- The action on the remaining coefficient factor. -/
   extra : X × ParahoricCosets W k r → GL H R
   /-- The class and coset at the origin distinguish the edges. -/
-  origin_injective : Function.Injective fun e ↦ (origin e,
+  origin_prodMk_inverseTranspose_injective : Function.Injective fun e ↦ (origin e,
     (QuotientGroup.mk (GeneralLinearGroup.inverseTranspose (originChange e)) :
       ParahoricCosets W k r))
 
@@ -76,7 +77,8 @@ attribute [simp] EdgeCoordinates.targetChange_inv_mk
 change of basis at that class. Finiteness of `X` and of the cosets ensures every pair occurs. -/
 noncomputable def originEquiv [Finite X] [Finite (ParahoricCosets W k r)] :
     X × ParahoricCosets W k r ≃ X × ParahoricCosets W k r :=
-  Equiv.ofBijective _ ⟨C.origin_injective, Finite.injective_iff_surjective.mp C.origin_injective⟩
+  Equiv.ofBijective _ ⟨C.origin_prodMk_inverseTranspose_injective,
+    Finite.injective_iff_surjective.mp C.origin_prodMk_inverseTranspose_injective⟩
 
 /-- The origin indexing sends an edge to its origin class and inverse-transpose coset. -/
 @[simp]
