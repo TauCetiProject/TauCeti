@@ -78,8 +78,9 @@ theorem eq_zero_of_forall_infinitesimal [IsLocallyNoetherian X] (f : X ⟶ S)
     let φ : CommRingCat.of (R ⧸ J) ⟶ CommRingCat.of (A ⧸ K) :=
       CommRingCat.ofHom (Ideal.quotientMap K (f.stalkMap x).hom Ideal.le_comap_map)
     have hφ : q ≫ φ = f.stalkMap x ≫ p := by
-      ext r
-      rfl
+      apply CommRingCat.hom_ext
+      rw [CommRingCat.hom_comp, CommRingCat.hom_comp]
+      exact Ideal.quotientMap_comp_mk Ideal.le_comap_map
     let v := Spec.map p ≫ X.fromSpecStalk x
     have hv : v ≫ f = Spec.map φ ≫ b := by
       simp only [v, b, Category.assoc, ← Scheme.SpecMap_stalkMap_fromSpecStalk f,
@@ -107,12 +108,8 @@ theorem isIso_appTop_of_forall_infinitesimal [IsLocallyNoetherian X] (f : X ⟶ 
           (maximalIdeal (S.presheaf.stalk s) ^ (n + 1)))) ≫ S.fromSpecStalk s)).appTop) :
     IsIso f.appTop := by
   let hf : SplitEpi f := ⟨e, he⟩
-  suffices hzero : ∀ a, e.appTop a = 0 → a = 0 by
-    let split : SplitMono f.appTop := hf.op.map Scheme.Γ
-    have : Mono split.retraction :=
-      ConcreteCategory.mono_of_injective _ ((injective_iff_map_eq_zero e.appTop.hom).mpr hzero)
-    exact IsIso.of_mono_retraction' split
-  intro a ha
+  refine f.isIso_appTop_of_section_of_injective he
+    ((injective_iff_map_eq_zero e.appTop.hom).mpr fun a ha ↦ ?_)
   apply f.eq_zero_of_forall_infinitesimal a
   intro s n
   let b := Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk
@@ -120,7 +117,7 @@ theorem isIso_appTop_of_forall_infinitesimal [IsLocallyNoetherian X] (f : X ⟶ 
   let e' := (hf.pullback b).section_
   have : IsIso (pullback.snd f b).appTop := h s n
   have hc : (pullback.snd f b).appTop ≫ e'.appTop = 𝟙 _ :=
-    ((hf.pullback b).op.map Scheme.Γ).id
+    appTop_comp_appTop_of_section (hf.pullback b).id
   have : IsIso ((pullback.snd f b).appTop ≫ e'.appTop) := by rw [hc]; infer_instance
   have : IsIso e'.appTop := IsIso.of_isIso_comp_left (pullback.snd f b).appTop e'.appTop
   apply (ConcreteCategory.bijective_of_isIso e'.appTop).injective

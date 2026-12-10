@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import Mathlib.RingTheory.Artinian.Ring
 import TauCeti.AlgebraicGeometry.Modules.GlobalSections
+import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.SplitEpi
@@ -122,10 +123,8 @@ private lemma injective_sectionsDifference_of_isIso_appTop
   have hc : c = 0 := by
     apply (ConcreteCategory.bijective_of_isIso (Scheme.ΓSpecIso (.of R)).hom).1
     rw [map_zero]
-    have hsplit : (X ↘ Spec (.of R)).appTop ≫ s.appTop = 𝟙 _ :=
-      ((⟨s, hs⟩ : SplitEpi (X ↘ Spec (.of R))).op.map Scheme.Γ).id
     have hsc : s.appTop ((X ↘ Spec (.of R)).appTop c) = c :=
-      ConcreteCategory.congr_hom hsplit c
+      ConcreteCategory.congr_hom (appTop_comp_appTop_of_section hs) c
     rwa [hsc] at he'
   subst c
   funext i
@@ -135,13 +134,8 @@ private lemma injective_sectionsDifference_of_isIso_appTop
 private lemma isIso_appTop_of_injective_sectionsDifference
     (hcover : ⨆ i, U i = ⊤) (hinj : Function.Injective (sectionsDifference U i₀ s hs hU₀)) :
     IsIso (X ↘ Spec (.of R)).appTop := by
-  let split : SplitMono (X ↘ Spec (.of R)).appTop :=
-    (⟨s, hs⟩ : SplitEpi (X ↘ Spec (.of R))).op.map Scheme.Γ
-  suffices hzero : ∀ a, s.appTop a = 0 → a = 0 by
-    have : Mono split.retraction :=
-      ConcreteCategory.mono_of_injective _ ((injective_iff_map_eq_zero s.appTop.hom).mpr hzero)
-    exact IsIso.of_mono_retraction' split
-  intro a ha
+  refine isIso_appTop_of_section_of_injective hs
+    ((injective_iff_map_eq_zero s.appTop.hom).mpr fun a ha ↦ ?_)
   have hA : sectionsDifference U i₀ s hs hU₀
       (fun i ↦ restrictSections (R := R) le_top a) = 0 := by
     rw [sectionsDifference_apply]

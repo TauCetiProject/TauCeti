@@ -286,4 +286,22 @@ theorem isIso_app_pullback_fst_of_geometricallyReduced_of_geometricallyConnected
     (X.appTop_bijective_of_geometricallyReduced_of_geometricallyConnected K)
   exact TauCeti.AlgebraicGeometry.isIso_app_pullback_fst_of_isIso_appTop f g U
 
+section Section
+
+variable {X S : Scheme.{u}} {f : X ⟶ S} {e : S ⟶ X}
+
+/-- A section `e` of `f` makes `e.appTop` a retraction of `f.appTop` on global functions. -/
+@[reassoc]
+theorem appTop_comp_appTop_of_section (he : e ≫ f = 𝟙 S) : f.appTop ≫ e.appTop = 𝟙 _ := by
+  rw [← comp_appTop, he, id_appTop]
+
+/-- A morphism with a section `e` induces an isomorphism on global functions as soon as
+`e.appTop`, which is a retraction of `f.appTop`, is injective. -/
+theorem isIso_appTop_of_section_of_injective (he : e ≫ f = 𝟙 S)
+    (h : Function.Injective e.appTop) : IsIso f.appTop := by
+  have : Mono e.appTop := ConcreteCategory.mono_of_injective _ h
+  exact IsIso.of_mono_retraction' ⟨e.appTop, appTop_comp_appTop_of_section he⟩
+
+end Section
+
 end AlgebraicGeometry.Scheme.Hom
