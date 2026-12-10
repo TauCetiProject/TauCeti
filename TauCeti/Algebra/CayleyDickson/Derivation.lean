@@ -155,7 +155,6 @@ theorem derivation_apply_star (x : CayleyDickson ℍ[R]) :
     mem_imaginary_iff_star_eq_neg.mp (derivation_apply_mem_imaginary D x)]
 
 /-- **Quadratic skewness**: `trace (x * star (D x)) = 0`. -/
-@[simp]
 theorem trace_mul_star_derivation_eq_zero (x : CayleyDickson ℍ[R]) :
     trace (x * star ((D : Module.End R (CayleyDickson ℍ[R])) x)) = 0 := by
   have h := trace_derivation_smul_eq D x
