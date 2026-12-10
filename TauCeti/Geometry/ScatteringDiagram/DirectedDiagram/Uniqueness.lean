@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Basic
-import TauCeti.Geometry.ScatteringDiagram.Path.BCHDifference
+import TauCeti.Geometry.ScatteringDiagram.Path.CentralDifference
 import TauCeti.Geometry.ScatteringDiagram.Path.Escape
 
 /-!
@@ -82,8 +82,8 @@ private theorem lie_log_subsetLabel (s : Set ι) (k : ℕ) (j j' : ι)
 omit [Finite ι] in
 private theorem commute_subsetLabel (s : Set ι) (k : ℕ) (j j' : ι)
     (he : affineSpan ℝ (F j).support = affineSpan ℝ (F j').support) :
-    Commute (subsetLabel F s k j) (subsetLabel F s k j') := by
-  simpa only [exp_log] using commute_exp_of_lie_eq_zero (lie_log_subsetLabel F s k j j' he)
+    Commute (subsetLabel F s k j) (subsetLabel F s k j') :=
+  commute_of_lie_log_eq_zero (lie_log_subsetLabel F s k j j' he)
 
 private noncomputable def subsetProduct (s : Set ι) (k : ℕ)
     {x y : WallComplement (DirectedWall.support ∘ F)} (p : AdmissiblePLPath x y) :
@@ -177,11 +177,14 @@ private theorem subsetProduct_succ_eq {s t : Set ι} {k : ℕ}
     rw [← hd, hs', ht', div_self', log_one, ofAdd_zero]
   let π (n : Γ) := ((DirectSum.component ℚ Γ (fun n => ↥(𝒜 n)) n).comp
     (DirectSum.decomposeLinearEquiv 𝒜).toLinearMap).toAddMonoidHom.toMultiplicative
+  have hπ (n : Γ) (g : Multiplicative (d.truncatedLie (rationalGrading ℒ) (k + 1))) :
+      (π n g).toAdd = DirectSum.decompose 𝒜 g.toAdd n := by
+    simp only [π, AddMonoidHom.coe_toMultiplicative, Function.comp_apply, toAdd_ofAdd,
+      LinearMap.toAddMonoidHom_coe, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      DirectSum.decomposeLinearEquiv_apply, ← DirectSum.apply_eq_component ℚ]
   have hw (n : Γ) (j : ι) (hj : π n (c j) ≠ 1) : (F j).Outgoing ∧ n ∈ (F j).ray.rayDegrees := by
-    have hπ (a : d.truncatedLie (rationalGrading ℒ) (k + 1)) :
-        (π n (Multiplicative.ofAdd a)).toAdd = DirectSum.decompose 𝒜 a n := (rfl)
     dsimp only [c] at hj
-    rw [← Multiplicative.toAdd.injective.ne_iff, toAdd_one, hπ,
+    rw [← Multiplicative.toAdd.injective.ne_iff, toAdd_one, hπ, toAdd_ofAdd,
       DirectSum.decompose_sub, DFinsupp.sub_apply] at hj
     obtain ⟨hj, hn⟩ := mem_symmDiff_and_mem_rayDegrees_of_component_sub_ne_zero F hj
     exact ⟨hout j hj, hn⟩
@@ -193,7 +196,7 @@ private theorem subsetProduct_succ_eq {s t : Set ι} {k : ℕ}
       apply DFinsupp.ext
       intro n
       have hn := congrArg (Multiplicative.toAdd (α := ↥(𝒜 n))) (hg n)
-      exact hn.trans (by simp only [toAdd_one, DirectSum.decompose_zero, DFinsupp.zero_apply]))
+      simpa only [hπ, toAdd_one, DirectSum.decompose_zero, DFinsupp.zero_apply] using hn)
     (fun n => i (ρ n))
     (fun n j hj => (F j).geometricDirection_mem_direction_support_of_mem_rayDegrees
       (hw n j hj).2)

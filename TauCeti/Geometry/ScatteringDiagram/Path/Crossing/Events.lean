@@ -356,6 +356,30 @@ theorem signedCrossingEvents_comp (ν : ι → V →ₗ[ℝ] ℝ)
   | nil => simp
   | cons q e ih => simp [ih, List.append_assoc]
 
+/-- A signed event belongs to a path exactly when it occurs at a crossing time of one of its
+edges. The prefix and suffix identify the occurrence of the edge in the path. -/
+theorem mem_signedCrossingEvents (ν : ι → V →ₗ[ℝ] ℝ)
+    (p : AdmissiblePLPath x y) (S : Finset (ι × ℤ)) :
+    S ∈ p.signedCrossingEvents ν ↔
+      ∃ (u v : WallComplement W) (q : AdmissiblePLPath x u) (e : u ⟶ v)
+        (r : AdmissiblePLPath v y) (t : ℝ),
+        p = (q.cons e).comp r ∧ t ∈ orderedCrossingTimes e ∧ signedCrossingEvent ν u v t = S := by
+  constructor
+  · intro hS
+    induction p with
+    | nil => simp at hS
+    | cons p e ih =>
+      rw [signedCrossingEvents_cons] at hS
+      rcases List.mem_append.mp hS with hS | hS
+      · obtain ⟨u, v, q, e', r, t, hp, ht, hS⟩ := ih hS
+        exact ⟨u, v, q, e', r.cons e, t, by rw [comp_cons, ← hp], ht, hS⟩
+      · obtain ⟨t, ht, hS⟩ := (mem_segmentCrossingEvents ν e S).mp hS
+        exact ⟨_, _, p, e, .nil, t, (comp_nil _).symm, ht, hS⟩
+  · rintro ⟨u, v, q, e, r, t, rfl, ht, hS⟩
+    rw [signedCrossingEvents_comp, signedCrossingEvents_cons]
+    exact List.mem_append_left _ (List.mem_append_right _
+      ((mem_segmentCrossingEvents ν e S).mpr ⟨t, ht, hS⟩))
+
 /-- Every event of a polygonal path contains at least one signed wall index. -/
 theorem nonempty_of_mem_signedCrossingEvents (ν : ι → V →ₗ[ℝ] ℝ)
     (p : AdmissiblePLPath x y) {S : Finset (ι × ℤ)}

@@ -192,12 +192,13 @@ theorem decompose_log_projection_eq_zero_of_notMem_rayDegrees (k : ℕ)
 theorem commute_label_of_direction_eq (W' : DirectedWall (d := d) h H)
     (he : (affineSpan ℝ W.support).direction = (affineSpan ℝ W'.support).direction) :
     Commute W.label W'.label := by
-  refine CompletedGroup.ext fun k => ?_
-  have commute_of_bracket (a b : BCHGroup (d.truncatedLie (fun n => (ℒ n).restrictScalars ℚ) k))
-      (hab : ⁅BCHGroup.log a, BCHGroup.log b⁆ = 0) : Commute a b := by
-    simpa only [BCHGroup.exp_log] using BCHGroup.commute_exp_of_lie_eq_zero hab
-  rw [map_mul, map_mul]
-  exact (commute_of_bracket _ _ (W.lie_log_projection_eq_zero_of_direction_eq W' he k)).eq
+  have hn := W'.geometricDirection_mem_direction_support
+  have hn' := W.geometricDirection_mem_direction_support
+  rw [← he, W.direction_support] at hn
+  rw [he, W'.direction_support] at hn'
+  refine DirectedWallSpaces.commute_of_mem_wallGroup_of_apply_eq_zero ?_ ?_ W.label_mem W'.label_mem
+  · simpa only [LinearMap.mem_ker, h.realCharacter_apply, Int.cast_eq_zero] using hn
+  · simpa only [LinearMap.mem_ker, h.realCharacter_apply, Int.cast_eq_zero] using hn'
 
 /-- Translate a wall in the ambient space, carrying its coorientation and label along. -/
 def translate (a : V) : DirectedWall (d := d) h H where

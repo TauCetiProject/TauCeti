@@ -496,6 +496,16 @@ theorem commute_exp_of_lie_eq_zero {x y : L} (h : ⁅x, y⁆ = 0) : Commute (exp
   rw [Commute, SemiconjBy, ← exp_add_of_lie_eq_zero h,
     ← exp_add_of_lie_eq_zero (by rw [← lie_skew, h, neg_zero]), add_comm]
 
+/-- BCH group elements commute if their logarithms have zero Lie bracket. -/
+theorem commute_of_lie_log_eq_zero {a b : BCHGroup L} (h : ⁅log a, log b⁆ = 0) :
+    Commute a b := by
+  simpa only [exp_log] using commute_exp_of_lie_eq_zero h
+
+/-- The logarithm of a product is the sum of the logarithms when their Lie bracket vanishes. -/
+theorem log_mul_of_lie_log_eq_zero {a b : BCHGroup L} (h : ⁅log a, log b⁆ = 0) :
+    log (a * b) = log a + log b := by
+  rw [log_mul, bch_eq_add_of_lie_eq_zero h]
+
 /-- **The commutator formula.** If `z = ⁅x, y⁆` commutes with `x` and `y`, then
 `exp x * exp y = exp y * exp z * exp x`. -/
 theorem exp_mul_exp_eq_exp_mul_exp_lie_mul_exp {x y : L} (hx : ⁅x, ⁅x, y⁆⁆ = 0)
@@ -542,7 +552,16 @@ theorem ker_map {L' : Type*} [LieRing L'] [LieAlgebra ℚ L'] [LieRing.IsNilpote
 theorem log_mul_of_log_mem_center {a b : BCHGroup L} (ha : log a ∈ LieAlgebra.center ℚ L) :
     log (a * b) = log a + log b := by
   have hz := (LieModule.mem_maxTrivSubmodule ℚ L L _).mp ha (log b)
-  rw [log_mul, bch_eq_add_of_lie_eq_zero (by rw [← lie_skew, hz, neg_zero])]
+  exact log_mul_of_lie_log_eq_zero (by rw [← lie_skew, hz, neg_zero])
+
+/-- Elements with equal image under a Lie homomorphism with central kernel have a central
+logarithmic quotient in the source Lie algebra. -/
+theorem log_div_mem_center_of_map_eq {L' : Type*} [LieRing L'] [LieAlgebra ℚ L']
+    [LieRing.IsNilpotent L'] (f : L →ₗ⁅ℚ⁆ L') (hf : f.ker ≤ LieAlgebra.center ℚ L)
+    {a b : BCHGroup L} (hab : map f a = map f b) : log (a / b) ∈ LieAlgebra.center ℚ L := by
+  have hker := (map f).div_mem_ker_iff.mpr hab
+  rw [ker_map, LieSubalgebra.mem_bchSubgroup, LieIdeal.mem_toLieSubalgebra] at hker
+  exact hf hker
 
 /-- The logarithm of a group difference in a central kernel is the difference of the
 logarithms. -/
@@ -550,9 +569,8 @@ theorem log_div_eq_sub_of_map_eq {L' : Type*} [LieRing L'] [LieAlgebra ℚ L']
     [LieRing.IsNilpotent L'] (f : L →ₗ⁅ℚ⁆ L') (hf : f.ker ≤ LieAlgebra.center ℚ L)
     {a b : BCHGroup L} (hab : map f a = map f b) :
     log (a / b) = log a - log b := by
-  have hker := (map f).div_mem_ker_iff.mpr hab
-  rw [ker_map, LieSubalgebra.mem_bchSubgroup, LieIdeal.mem_toLieSubalgebra] at hker
-  exact eq_sub_of_add_eq (by rw [← log_mul_of_log_mem_center (hf hker), div_mul_cancel])
+  exact eq_sub_of_add_eq (by
+    rw [← log_mul_of_log_mem_center (log_div_mem_center_of_map_eq f hf hab), div_mul_cancel])
 
 /-- If corresponding factors agree after a Lie homomorphism with central kernel, the
 logarithm of the quotient of their ordered products is the sum of their log differences. -/
@@ -569,16 +587,14 @@ theorem log_list_prod_div_prod {L' : Type*} [LieRing L'] [LieAlgebra ℚ L']
     have he : map f (l.map a).prod = map f (l.map b).prod := by
       simp only [map_list_prod, List.map_map]
       exact congrArg List.prod (List.map_congr_left hl)
-    have hker := (map f).div_mem_ker_iff.mpr he
-    rw [ker_map, LieSubalgebra.mem_bchSubgroup, LieIdeal.mem_toLieSubalgebra] at hker
-    have hz := (LieModule.mem_maxTrivSubmodule ℚ L L _).mp (hf hker) (log (a j))
-    have hc : Commute (a j) ((l.map a).prod / (l.map b).prod) := by
-      simpa only [exp_log] using commute_exp_of_lie_eq_zero hz
+    have hcenter := log_div_mem_center_of_map_eq f hf he
+    have hz := (LieModule.mem_maxTrivSubmodule ℚ L L _).mp hcenter (log (a j))
+    have hc := commute_of_lie_log_eq_zero hz
     simp only [List.map_cons, List.prod_cons, List.sum_cons]
     have hdiv : (a j * (l.map a).prod) / (b j * (l.map b).prod) =
         ((l.map a).prod / (l.map b).prod) * (a j / b j) := by
       simpa only [div_eq_mul_inv, mul_inv_rev, mul_assoc] using congrArg (· * (b j)⁻¹) hc.eq
-    rw [hdiv, log_mul_of_log_mem_center (hf hker), ih hl,
+    rw [hdiv, log_mul_of_log_mem_center hcenter, ih hl,
       log_div_eq_sub_of_map_eq f hf hj, add_comm]
 
 /-- The logarithm of an ordered product of labels with pairwise commuting logarithms
@@ -590,13 +606,14 @@ theorem log_list_prod {α : Type*} (l : List α) (a : α → BCHGroup L)
   | nil => simp
   | cons j l ih =>
     have hl := ih fun u hu v hv => ha u (List.mem_cons_of_mem j hu) v (List.mem_cons_of_mem j hv)
-    simp only [List.map_cons, List.prod_cons, List.sum_cons, log_mul, hl]
-    apply bch_eq_add_of_lie_eq_zero
-    rw [← LieModule.toEnd_apply_apply ℚ L L, map_list_sum, List.map_map]
-    simp only [Function.comp_def, LieModule.toEnd_apply_apply]
-    rw [List.map_congr_left (g := fun _ => (0 : L)) (fun k hk =>
-      ha j (List.mem_cons_self ..) k (List.mem_cons_of_mem j hk))]
-    simp
+    have hbracket : ⁅log (a j), log (l.map a).prod⁆ = 0 := by
+      rw [hl, ← LieModule.toEnd_apply_apply ℚ L L, map_list_sum, List.map_map]
+      simp only [Function.comp_def, LieModule.toEnd_apply_apply]
+      rw [List.map_congr_left (g := fun _ => (0 : L)) (fun k hk =>
+        ha j (List.mem_cons_self ..) k (List.mem_cons_of_mem j hk))]
+      simp
+    simp only [List.map_cons, List.prod_cons, List.sum_cons,
+      log_mul_of_lie_log_eq_zero hbracket, hl]
 
 /-- The subgroup of exponentials of a Lie ideal is the kernel of the group homomorphism induced by
 the quotient map. -/
