@@ -478,9 +478,9 @@ theorem isSeparable_of_aeval_eq (hx : k⟮x⟯ = ⊤)
     rw [Polynomial.derivative_sub, Polynomial.derivative_C, sub_zero, Polynomial.derivative_map,
       Polynomial.aeval_map_algebraMap]
     exact fun h ↦ transcendental_of_aeval_eq hq ⟨_, hd, h⟩
-  exact (finiteDimensional_and_isSeparable_of_aeval_derivative_ne_zero
+  exact algebra_isSeparable_of_aeval_derivative_ne_zero
     (IntermediateField.adjoin_eq_top_of_adjoin_eq_top k hx)
-    (map_sub_C_ne_zero_and_aeval_eq_zero hq).2 hd').2
+    (map_sub_C_ne_zero_and_aeval_eq_zero hq).2 hd'
 
 end Polynomial
 

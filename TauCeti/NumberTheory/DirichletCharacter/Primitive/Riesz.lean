@@ -23,6 +23,7 @@ import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Logarithm.Von
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Mellin
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.Conjugate
 import TauCeti.NumberTheory.DirichletCharacter.LFunction.LogDeriv.Basic
+import TauCeti.NumberTheory.LSeries.RiemannZeta.LogDeriv.NearOne
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Riesz.Mellin
 
 /-!
@@ -33,6 +34,9 @@ The resulting remainder is continuous, intertwines inversion and complex conjuga
 an absolutely convergent upper Mellin transform on `1 < s.re`. The transform equals the
 meromorphic Riesz expression, so estimates for the prime sum can be related to poles of that
 expression.
+
+For the bundle of an arbitrary Dirichlet character, `rieszRemainder_of` writes the remainder with
+the entire L-function of the primitive character, the principal case included.
 
 Under `PrimitiveDirichletCharacter.toPrimitiveRayClassCharacter`, the ideal von Mangoldt
 coefficients grouped by norm become `χ(n) Λ(n)`. The main-term corrections also agree, so the
@@ -132,6 +136,40 @@ theorem rieszRemainder_of_ne_one {χ : PrimitiveDirichletCharacter} (hχ : χ �
       rieszSum (fun n ↦ χ.character n * (Λ n : ℂ)) y +
         (y : ℂ) * logDeriv χ.character.LFunction 1 := by
   simp [rieszRemainder, hχ]
+
+open Classical in
+/-- The first Riesz remainder of the bundle `of χ` of a Dirichlet character `χ`, written with the
+entire L-function `E` of its primitive character `χ°`: `rieszSum (χ° Λ) y + y (E′/E)(1)`, minus
+`y log y - y` exactly when `χ` is principal. In that case `(E′/E)(1)` is Euler's constant. -/
+theorem rieszRemainder_of {N : ℕ} [NeZero N] (χ : DirichletCharacter ℂ N) (y : ℝ) :
+    (of χ).rieszRemainder y =
+      rieszSum (fun n ↦ χ.primitiveCharacter n * (Λ n : ℂ)) y +
+        y * logDeriv χ.primitiveCharacter.entireLFunction 1 -
+          if χ = 1 then (y : ℂ) * Real.log y - y else 0 := by
+  obtain rfl | hχ := eq_or_ne χ 1
+  · -- the primitive character of a principal character is the character modulo `1`
+    have key : ∀ (c : ℕ) [NeZero c], c = 1 →
+        (∀ n : ℕ, (1 : DirichletCharacter ℂ c) n = 1) ∧
+          logDeriv (DirichletCharacter.LFunctionTrivChar₁ c) 1 =
+            (Real.eulerMascheroniConstant : ℂ) := by
+      rintro c _ rfl
+      exact ⟨fun n ↦ by simp, DirichletCharacter.logDeriv_LFunctionTrivChar₁_one_one⟩
+    obtain ⟨h1, h2⟩ := key _ (DirichletCharacter.conductor_one (R := ℂ) (n := N))
+    rw [of_one, rieszRemainder_one, DirichletCharacter.primitiveCharacter_one,
+      DirichletCharacter.entireLFunction_one, h2, ite_eq_left rfl]
+    simp only [h1, one_mul]
+    ring
+  · have hp : χ.primitiveCharacter ≠ 1 :=
+      mt (DirichletCharacter.primitiveCharacter_eq_one_iff χ).mp hχ
+    -- `(of χ).character` is `χ.primitiveCharacter`, at the level `χ.conductor`
+    have hL : (of χ).character.LFunction = χ.primitiveCharacter.LFunction := by
+      refine DirichletCharacter.LFunction_eq_of_changeLevel_eq (level_of χ)
+        (DirichletCharacter.changeLevel_injective χ.conductor_dvd_level ?_)
+      rw [← DirichletCharacter.changeLevel_trans, changeLevel_character_of,
+        χ.changeLevel_primitiveCharacter]
+    rw [rieszRemainder_of_ne_one (mt of_eq_one_iff.mp hχ), ite_eq_right hχ, sub_zero,
+      DirichletCharacter.entireLFunction_of_ne_one hp, hL]
+    simp only [character_of_apply_natCast]
 
 open Complex in
 /-- The real part of the first Riesz remainder has a quadratic upper bound on `y ≥ 1`. -/

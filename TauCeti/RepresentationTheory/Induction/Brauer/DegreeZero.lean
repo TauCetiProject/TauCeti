@@ -214,7 +214,8 @@ private theorem degreeZeroPart_mem_of_isNilpotent [IsAlgClosed k] [CharZero k]
       hcomm fun g j => h.elim (g * j) (j * g)
     obtain ⟨H, χ, hχ⟩ := W.exists_character_eq_indClassFun_of_isNilpotent
     let Z := Subgroup.center G
-    have hZH : Z ≤ H := W.center_le_of_character_eq_indClassFun hχ
+    have hZH : Z ≤ H := W.center_le_of_character_eq_indClassFun
+      (FDRep.isIrreducible_of_simple W).natCast_finrank_ne_zero hχ
     have hcard : Nat.card (G ⧸ Z) < n :=
       hn ▸ Z.card_quotient_lt_card_of_ne_bot (Group.IsNilpotent.center_ne_bot G)
     -- The induced trivial character descends to the smaller quotient.
