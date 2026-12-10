@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.HeisenbergModel.SkewHermitian
 public import TauCeti.NumberTheory.NumberField.CMField.AddChar
+public import TauCeti.Algebra.Star.SelfAdjoint
 
 /-!
 # The adelic Heisenberg datum of a CM field
@@ -148,12 +149,6 @@ theorem finiteHeisenbergDatum_smul_smul (t : 𝔸ᶠ[E]) (ht : t ∈ skewAdjoint
   ring
 
 /-! ### The adelic Heisenberg datum -/
-
-/-- The image of a skew-adjoint scalar under `algebraMap` is skew-adjoint. -/
-theorem algebraMap_mem_skewAdjoint {A : Type*} [Ring A] [StarRing A] [Algebra E A]
-    [StarModule E A] {t : E} (ht : t ∈ skewAdjoint E) : algebraMap E A t ∈ skewAdjoint A := by
-  rw [Algebra.algebraMap_eq_smul_one]
-  exact (IsSelfAdjoint.one _).smul_mem_skewAdjoint ht
 
 variable (ι) in
 /-- The **adelic Heisenberg datum** of signature `s` attached to `t ∈ E` with `conj t = -t`: the

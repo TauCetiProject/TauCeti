@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Star.SelfAdjoint
+public import Mathlib.Algebra.Algebra.Defs
 public import Mathlib.Data.Fintype.Prod
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.LinearCombination
@@ -193,6 +194,13 @@ theorem Units.inv_mem_skewAdjoint {R : Type*} [Ring R] [StarRing R] {u : Rˣ}
   rw [← neg_eq_iff_eq_neg]
   refine Units.eq_inv_of_mul_eq_one_left ?_
   rw [mul_neg, ← neg_mul, ← hu, ← star_mul, Units.inv_mul, star_one]
+
+/-- The image of a skew-adjoint scalar under `algebraMap` is skew-adjoint. -/
+theorem algebraMap_mem_skewAdjoint {R A : Type*} [CommRing R] [StarRing R] [Ring A] [StarRing A]
+    [Algebra R A] [StarModule R A] {t : R} (ht : t ∈ skewAdjoint R) :
+    algebraMap R A t ∈ skewAdjoint A := by
+  rw [Algebra.algebraMap_eq_smul_one]
+  exact (IsSelfAdjoint.one A).smul_mem_skewAdjoint ht
 
 /-- **Self-adjoint coordinates along a skew-adjoint unit are unique**: if `2` is invertible in the
 scalars, `p` and `q` are self-adjoint and `t` is a skew-adjoint unit, then `p + t • q = 0` forces
