@@ -111,6 +111,23 @@ theorem eval_transfer {src dst : K} (hne : dst ≠ src) (default : A) (v : σ)
     List.foldl_flip_cons_eq_append'
   simpa only [transfer, ht.1, ht.2, hfold] using h
 
+/-- Moving a reversed word between two initially empty stacks restores its order. -/
+theorem eval_transfer_reversed (S : K → List A) {src dst : K} (hne : dst ≠ src)
+    (hs : S src = []) (hd : S dst = []) (v : σ) (r : Option A) (xs : List A) (default : A) :
+    ∃ n ≤ 3 * xs.length + 2,
+      Eval (transfer src dst default) ((v, r), update S src xs.reverse) n
+        ((v, none), update S dst xs) := by
+  let T := update S src xs.reverse
+  obtain ⟨n, hn, h⟩ := eval_transfer hne default v r T
+  have he : update T src [] = S := by
+    dsimp only [T]
+    rw [update_idem, update_eq_self_iff]
+    exact hs.symm
+  rw [he] at h
+  exact ⟨n, by simpa only [T, update_self, List.length_reverse] using hn,
+    by simpa only [T, update_self, update_of_ne hne, hd, List.reverse_reverse,
+      List.append_nil] using h⟩
+
 end Transfer
 
 /-- Clear a stack, buffering each letter in the control state until the empty pop. -/
