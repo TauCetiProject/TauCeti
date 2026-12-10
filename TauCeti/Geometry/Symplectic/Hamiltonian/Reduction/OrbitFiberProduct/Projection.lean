@@ -8,7 +8,9 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.OrbitLevel
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.OrbitFiberProduct
 
+import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.LocallyClosed
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RegularLevel
+import TauCeti.Topology.Algebra.Module.ModuleTopology
 import TauCeti.Topology.Constructions.Basic
 
 /-!
@@ -39,13 +41,21 @@ is embedded in `𝔤*`.
   (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isCoisotropicMap_fst_orbitFiberProduct`); their
   null directions are the stabilizer directions `𝔤_{μ(x)} · x`
   (`TauCeti.SmoothTwoForm.IsMomentMap.ker_differential_sup_orbitTangent_inf_orthogonal`).
+* **Closedness.** For a compact group, `μ⁻¹(O)` is closed in `M`
+  (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isClosed_range_fst_orbitFiberProduct`).
 * **The embedding.** If `ι_O` is a topological embedding, then `pr_M` is a homeomorphism onto its
   image, by `Function.Pullback.isEmbedding_fst`, hence a smooth embedding of `W_O` onto `μ⁻¹(O)`
   (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isSmoothEmbedding_fst_orbitFiberProduct`). This
   holds for every compact group, whose coadjoint orbits are compact
   (`isSmoothEmbedding_fst_orbitFiberProduct_of_compactSpace`, in the namespace
   `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). For a noncompact group the orbit map need not be
-  an embedding: a coadjoint orbit need not even be locally closed in `𝔤*`.
+  an embedding: a coadjoint orbit need not even be locally closed in `𝔤*`. For a σ-compact group,
+  local closedness is the only obstruction
+  (`Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_iff`): if `O` is locally closed, the
+  projection is a smooth embedding of `W_O` onto `μ⁻¹(O)`
+  (`isSmoothEmbedding_fst_orbitFiberProduct_of_isLocallyClosed`, in the namespace
+  `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). Closed orbits are locally closed, and so are
+  some orbits that are not closed, such as the nilpotent coadjoint orbits of `SL(2, ℝ)`.
 
 ## References
 
@@ -113,6 +123,24 @@ variable [MulAction G M] [ContMDiffSMul I I' ∞ G M]
   (hreg : ∀ x, μ x = c → Function.Surjective (h.differential x))
   (b : Basis κ ℝ (GroupLieAlgebra I G))
 
+/-! ### Closedness of `μ⁻¹(O)` -/
+
+omit [Fintype κ] [I'.Boundaryless] in
+include h in
+/-- **For a compact group, the preimage of a coadjoint orbit is closed**: the image `μ⁻¹(O)` of the
+projection of the orbit fibre product `W_O` to `M` is the projection of the closed subset `W_O` of
+`M × O` along the compact factor `O`. -/
+theorem isClosed_range_fst_orbitFiberProduct [CompactSpace G] :
+    IsClosed (Set.range fun p : OrbitFiberProduct μ c b ↦ p.val.1) := by
+  have hW : IsClosed (Set.range (Subtype.val : OrbitFiberProduct μ c b → _)) := by
+    rw [Subtype.range_coe_subtype]
+    exact isClosed_eq
+      (continuous_pi fun i ↦ (h.toIsMomentMap.contMDiff (b i)).continuous.comp continuous_fst)
+      (continuous_pi fun i ↦
+        (c.contMDiff_orbitMap_coadjointRepresentation_apply (b i)).continuous.comp continuous_snd)
+  rw [Set.range_comp' Prod.fst Subtype.val]
+  exact isClosedMap_fst_of_compactSpace _ hW
+
 /-! ### Coisotropicness -/
 
 /-- **The preimage of a coadjoint orbit is coisotropic.** For a nondegenerate form and a
@@ -162,6 +190,32 @@ theorem isSmoothEmbedding_fst_orbitFiberProduct_of_compactSpace [CompactSpace G]
       fun o o' hoo' ↦ ?_).isEmbedding
   exact (Lie.coadjointRepresentation ℝ I G).orbitMap_injective c
     (b.ext fun i ↦ congrFun hoo' i)
+
+/-- **For a σ-compact group, the orbit fibre product is the embedded submanifold `μ⁻¹(O)` when `O`
+is locally closed.** If the coadjoint orbit `O` of `c`, read in the basis `b`, is locally closed,
+then the orbit map `ι_O` is a topological embedding, by the open mapping theorem for orbits
+(`Module.Dual.isEmbedding_orbitMap_coadjointRepresentation_iff`), and the projection of the orbit
+fibre product `W_O` to `M` is a smooth embedding with image `μ⁻¹(O)`. -/
+theorem isSmoothEmbedding_fst_orbitFiberProduct_of_isLocallyClosed [SigmaCompactSpace G]
+    (hO : IsLocallyClosed (Set.range fun o : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c ↦
+      fun i ↦ (Lie.coadjointRepresentation ℝ I G).orbitMap c o (b i))) :
+    letI := h.orbitFiberProductChartedSpace c hreg b
+    IsSmoothEmbedding 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ
+        (Subgroup.QuotientModelSpace I ((Lie.coadjointRepresentation ℝ I G).stabilizer c)) -
+          finrank ℝ (κ → ℝ)) → ℝ) I' ∞
+      (fun p : OrbitFiberProduct μ c b ↦ p.val.1) := by
+  classical
+  -- Read `𝔤*` with its module topology, through the coordinates `ν ↦ (ν (b i))ᵢ`.
+  let _ : TopologicalSpace (Module.Dual ℝ (GroupLieAlgebra I G)) := moduleTopology ℝ _
+  have : IsModuleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G)) := ⟨rfl⟩
+  let e := ModuleTopology.equivFunHomeomorph b.dualBasis
+  have he : (fun o : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c ↦
+      fun i ↦ (Lie.coadjointRepresentation ℝ I G).orbitMap c o (b i)) =
+        e ∘ (Lie.coadjointRepresentation ℝ I G).orbitMap c :=
+    funext fun o ↦ funext fun i ↦ by simp [e, ModuleTopology.equivFunHomeomorph_apply]
+  rw [he] at hO
+  exact h.isSmoothEmbedding_fst_orbitFiberProduct hreg b
+    (he ▸ (Module.Dual.isEmbedding_homeomorph_comp_orbitMap_coadjointRepresentation_iff e c).2 hO)
 
 end IsEquivariantMomentMap
 

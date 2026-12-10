@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.Normed.Module.DoubleDual
 import Mathlib.Analysis.Normed.Operator.Banach
 import TauCeti.Analysis.Normed.Module.Dual.Adjoint
@@ -28,6 +29,8 @@ infimum or supremum of a ratio appears in the statements.
 
 ## Main results
 
+* `ContinuousLinearMap.existsUnique_starProjection_apply_sub_eq_zero`: the discrete inf-sup
+  condition gives unique solvability on a finite-dimensional orthogonal Galerkin space.
 * `ContinuousLinearMap.bijective_iff_infSup`: the **Banach–Nečas–Babuška theorem**. For `V`
   complete and `W` reflexive, `A` is bijective if and only if it satisfies the inf-sup condition
   with some `α > 0` and `a(v, w) = 0` for all `v` forces `w = 0`.
@@ -165,5 +168,36 @@ theorem bijective_of_coercive [CompleteSpace V] (B : V →L[ℝ] StrongDual ℝ 
     ⟨⟨α, hα, h.1⟩, h.2⟩
 
 end Real
+
+section InnerProductSpace
+
+open scoped InnerProductSpace
+
+variable {𝕜 H : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
+
+/-- **Unique solvability of an orthogonal Galerkin method.** Let `B` satisfy the discrete
+inf-sup condition `γ ‖v‖ ≤ ‖P B v‖` on a finite-dimensional subspace `X`, with `γ > 0` and `P`
+the orthogonal projection onto `X`. Then for every `u` there is exactly one `u_h ∈ X` with
+`P B (u - u_h) = 0`. -/
+theorem existsUnique_starProjection_apply_sub_eq_zero (B : H →L[𝕜] H) (X : Submodule 𝕜 H)
+    [FiniteDimensional 𝕜 X] {γ : ℝ} (hγ : 0 < γ)
+    (hstab : ∀ v : X, γ * ‖(v : H)‖ ≤ ‖X.starProjection (B v)‖) (u : H) :
+    ∃! uh : X, X.starProjection (B (u - uh)) = 0 := by
+  -- The Galerkin operator `v ↦ P B v` on `X` is injective, hence surjective.
+  obtain ⟨L, hL⟩ : ∃ L : X →ₗ[𝕜] X, ∀ v : X, (L v : H) = X.starProjection (B v) :=
+    ⟨X.orthogonalProjectionOnto.toLinearMap ∘ₗ B.toLinearMap ∘ₗ X.subtype,
+      fun v ↦ (X.starProjection_apply (B v)).symm⟩
+  have hinj : Function.Injective L := (injective_iff_map_eq_zero L).2 fun v hv ↦ by
+    have h := hstab v
+    rw [← hL, hv, Submodule.coe_zero, norm_zero] at h
+    exact Subtype.ext (norm_eq_zero.1 (le_antisymm (by nlinarith [norm_nonneg (v : H)])
+      (norm_nonneg _)))
+  obtain ⟨uh, huh⟩ := (LinearMap.injective_iff_surjective.1 hinj) (X.orthogonalProjectionOnto (B u))
+  have key (v : X) : X.starProjection (B (u - v)) = 0 ↔ L v = X.orthogonalProjectionOnto (B u) := by
+    simp only [map_sub, ← hL, Submodule.starProjection_apply, sub_eq_zero, Subtype.ext_iff]
+    exact eq_comm
+  exact ⟨uh, (key uh).2 huh, fun v hv ↦ hinj (((key v).1 hv).trans huh.symm)⟩
+
+end InnerProductSpace
 
 end ContinuousLinearMap

@@ -521,7 +521,7 @@ private theorem neg_one_pow_glue_comm {k₁ k₂ s₁ s₂ n₁ n₂ : ℕ} (e�
   rw [← pow_add, ← pow_add]
   refine neg_one_pow_congr ?_
   simp only [Nat.even_add, Nat.even_mul] at e₁ e₂ ⊢
-  tauto
+  grind
 
 /-- **Commutativity of the gluing isomorphism.** Glue `D₁` to `D₂` along `g : K₁ × K₂ ≃ K`, with
 `D` stabilized by `j` on `S₁ × S₂`, or glue `D₂` to `D₁` along `g' : K₂ × K₁ ≃ K'`, with `D`
