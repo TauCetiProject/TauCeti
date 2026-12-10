@@ -613,7 +613,7 @@ theorem classIntegral_pos_of_finite [PartialOrder W] [IsOrderedAddMonoid W]
     (doubleCosetClassSum_pos hfin hl
       (fun g k hk ↦ mem_rightTranslationStabilizer.1 (Subgroup.mem_inf.1 hk).1 g) h_nonneg h_pos)
 
-variable [TopologicalSpace G] [IsTopologicalGroup G]
+variable [TopologicalSpace G] [SeparatelyContinuousMul G]
 
 /-- **The class integral is additive** on left `Γ`-invariant functions with open stabilisers, for
 `(Γ, K)` of finite type. -/
@@ -655,7 +655,7 @@ theorem map_classIntegral (hK : HasFiniteType Γ K) (φ : W →+ W') {f : G → 
       (fun k hk ↦ rightTranslationStabilizer_le_comp f φ (Subgroup.mem_inf.1 hk).1),
     classIntegral_def, map_rat_smul, map_doubleCosetClassSum]
 
-omit [IsTopologicalGroup G] in
+omit [SeparatelyContinuousMul G] in
 /-- For `(Γ, K)` of finite type and `M ⊂ K` with `b⁻¹ M b ⊂ K`, both of finite index,
 `[K : M] = [K : b⁻¹ M b]`: both indices are `S_{Γ,M}(1) / S_{Γ,K}(1)`, the class set of `K` having
 positive mass. -/

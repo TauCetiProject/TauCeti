@@ -26,7 +26,7 @@ used to obtain a basis of joint Hecke eigenforms.
 
 * `TauCeti.FramedHermitianSpace.algebraicModularFormsPairing`: the pairing, with
   `isInvariantSesqForm_algebraicModularFormsPairing`, `isSymm_algebraicModularFormsPairing` and
-  `re_algebraicModularFormsPairing_self_pos`.
+  `algebraicModularFormsPairing_self_eq_zero_iff` and `re_algebraicModularFormsPairing_self_pos`.
 
 ## Provenance
 
@@ -43,7 +43,8 @@ open NumberField Representation
 namespace TauCeti.FramedHermitianSpace
 
 variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
-  [DecidableEq ι] {𝕜 W : Type*} [RCLike 𝕜] [AddCommMonoid W] [Module 𝕜 W]
+  [DecidableEq ι] {𝕜 W : Type*} [CommRing 𝕜] [StarRing 𝕜] [Module ℚ 𝕜] [AddCommMonoid W]
+  [Module 𝕜 W]
   (V : FramedHermitianSpace E (1 : ι → ℤˣ))
   (ρ : Representation 𝕜 (infiniteAdelicUnitaryGroup E (1 : ι → ℤˣ)) W)
   {B : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜}
@@ -81,8 +82,19 @@ theorem isSymm_algebraicModularFormsPairing (hBs : B.IsSymm) :
     (V.algebraicModularFormsPairing ρ B hB).IsSymm :=
   isSymm_coindPairing _ _ _ hB hBs
 
+/-- **The diagonal vanishing test**: if `p (B w w) > 0` for every `w ≠ 0`, for an additive map `p`
+to an ordered `ℚ`-module, then `⟨f, f⟩ = 0` exactly when `f = 0`. -/
+theorem algebraicModularFormsPairing_self_eq_zero_iff {A : Type*} [AddCommGroup A] [Module ℚ A]
+    [PartialOrder A] [IsOrderedAddMonoid A] [PosSMulStrictMono ℚ A] (p : 𝕜 →+ A)
+    (hBpos : ∀ w, w ≠ 0 → 0 < p (B w w)) {f : (V.algebraicModularForms ρ).toSubmodule} :
+    V.algebraicModularFormsPairing ρ B hB f f = 0 ↔ f = 0 :=
+  Subrepresentation.coindPairing_self_eq_zero_iff _ _ _ hB p hBpos
+
 /-- **The pairing of algebraic modular forms is positive definite** when `B` is. -/
-theorem re_algebraicModularFormsPairing_self_pos (hBpos : ∀ w, w ≠ 0 → 0 < RCLike.re (B w w))
+theorem re_algebraicModularFormsPairing_self_pos {𝕜 : Type*} [RCLike 𝕜] [Module 𝕜 W]
+    {ρ : Representation 𝕜 (infiniteAdelicUnitaryGroup E (1 : ι → ℤˣ)) W}
+    {B : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜} (hB : IsInvariantSesqForm (V.coefficientRep ρ) B)
+    (hBpos : ∀ w, w ≠ 0 → 0 < RCLike.re (B w w))
     {f : (V.algebraicModularForms ρ).toSubmodule} (hf : f ≠ 0) :
     0 < RCLike.re (V.algebraicModularFormsPairing ρ B hB f f) :=
   Subrepresentation.re_coindPairing_self_pos _ _ _ hB hBpos hf
