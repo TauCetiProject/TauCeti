@@ -116,10 +116,13 @@ theorem unitBallIdeal_ne_top : unitBallIdeal R ≠ ⊤ := by
   simp
 
 /-- The open-ball ideal is two-sided, so `R⁰ ⧸ R⁰⁰` is a ring. -/
-instance : (unitBallIdeal R).IsTwoSided :=
-  ⟨fun b ha ↦ (norm_mul_le _ (b : R)).trans_lt
+instance : (unitBallIdeal R).IsTwoSided := by
+  refine ⟨fun {a} b ha ↦ ?_⟩
+  rw [mem_unitBallIdeal] at ha ⊢
+  rw [Subring.coe_mul]
+  exact (norm_mul_le _ (b : R)).trans_lt
     ((mul_le_of_le_one_right (norm_nonneg _) (Subring.mem_unitClosedBall.mp b.property)).trans_lt
-      ha)⟩
+      ha)
 
 variable {R} in
 /-- Two elements of the unit ball `R⁰` have the same reduction in `R⁰ ⧸ R⁰⁰` exactly when their
