@@ -27,8 +27,9 @@ the cell function `s ↦ M(f(s))` of the fibre second means:
 
 `M_{(L^{p₀}(X₀), L^{p₁}(X₁))}(f) = ‖∑ i, 𝟙_{A i} M_{(X₀, X₁)}(x i)‖_{Lᵖ(μ)}`,
 
-that is `(∑ i, μ (A i) M(x i) ^ p) ^ (1 / p)` for `p < ∞`. The upper bound is
-`TauCeti.CompatibleCouple.secondMean_sum_bochnerIndicator_le` and the lower bound is
+that is `(∑ i, μ (A i) M(x i) ^ p) ^ (1 / p)` for `p < ∞`. This identity is
+`TauCeti.CompatibleCouple.secondMean_sum_bochnerIndicator`; its upper bound is
+`TauCeti.CompatibleCouple.secondMean_sum_bochnerIndicator_le` and its lower bound is
 `TauCeti.CompatibleCouple.eLpNorm_sum_indicator_secondMean_le`. Both representation exponents
 are kept on both sides, as in Lions and Peetre's description of real interpolation of Bochner
 spaces. The measure is arbitrary, the exponents may be infinite, and both bounds hold also when
@@ -231,11 +232,11 @@ private theorem secondMean_sum_bochnerIndicator_le_of_ne_top [CompleteSpace X₀
   gcongr
   exact le_self_add
 
-/-- **The second mean of a simple function in the Bochner couple.** Let `0 < θ < 1`,
-`1 ≤ p₀, p₁ ≤ ∞` and `1 / p = (1 - θ) / p₀ + θ / p₁`. For pairwise disjoint measurable sets
-`A i` of finite measure and `x i` in the sum `X₀ + X₁`, the second mean of `∑ i, 𝟙_{A i} x i` in
-the Bochner couple `(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))` is at most the `Lᵖ(μ)` seminorm of the
-function equal to the fibre second mean of `x i` on `A i`, that is,
+/-- **The second mean of a simple function in the Bochner couple, upper bound.** Let
+`0 < θ < 1`, `1 ≤ p₀, p₁ ≤ ∞` and `1 / p = (1 - θ) / p₀ + θ / p₁`. For pairwise disjoint
+measurable sets `A i` of finite measure and `x i` in the sum `X₀ + X₁`, the second mean of
+`∑ i, 𝟙_{A i} x i` in the Bochner couple `(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))` is at most the
+`Lᵖ(μ)` seminorm of the function equal to the fibre second mean of `x i` on `A i`, that is,
 `(∑ i, μ (A i) M(x i) ^ p) ^ (1 / p)` for `p < ∞`. -/
 theorem secondMean_sum_bochnerIndicator_le [CompleteSpace X₀] [CompleteSpace X₁]
     (hθ : θ ∈ Ioo 0 1) (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
@@ -361,5 +362,21 @@ theorem eLpNorm_sum_indicator_secondMean_le [CompleteSpace X₀] [CompleteSpace 
     · exact eLpNorm_sum_indicator_meanENormFst_le hA hμA hd hu.aestronglyMeasurable
     · exact hθ.1.le
     · exact eLpNorm_sum_indicator_meanENormSnd_le hA hμA hd hu.aestronglyMeasurable
+
+/-- **The second mean of a simple function in the Bochner couple.** Let `0 < θ < 1`,
+`1 ≤ p₀, p₁ ≤ ∞` and `1 / p = (1 - θ) / p₀ + θ / p₁`. For pairwise disjoint measurable sets `A i`
+of finite measure and `x i` in the sum `X₀ + X₁`, the second mean of `∑ i, 𝟙_{A i} x i` in the
+Bochner couple `(L^{p₀}(μ; X₀), L^{p₁}(μ; X₁))` is the `Lᵖ(μ)` seminorm of the function equal to
+the fibre second mean of `x i` on `A i` and to zero off the cells, that is
+`(∑ i, μ (A i) M(x i) ^ p) ^ (1 / p)` for `p < ∞`. -/
+theorem secondMean_sum_bochnerIndicator [CompleteSpace X₀] [CompleteSpace X₁]
+    (hθ : θ ∈ Ioo 0 1) (hp : p⁻¹ = ENNReal.ofReal (1 - θ) * p₀⁻¹ + ENNReal.ofReal θ * p₁⁻¹)
+    (hA : ∀ i, MeasurableSet (A i)) (hμA : ∀ i, μ (A i) ≠ ∞)
+    (hd : Pairwise (Function.onFun Disjoint A)) (x : ι → C.SumSpace) :
+    (C.bochnerCouple p₀ p₁ μ).secondMean θ p₀ p₁
+        (∑ i, C.bochnerIndicator p₀ p₁ (hA i) (hμA i) (x i)) =
+      eLpNorm (fun a ↦ ∑ i, (A i).indicator (fun _ ↦ C.secondMean θ p₀ p₁ (x i)) a) p μ :=
+  (secondMean_sum_bochnerIndicator_le hθ hp hA hμA hd x).antisymm
+    (eLpNorm_sum_indicator_secondMean_le hθ hp hA hμA hd x)
 
 end TauCeti.CompatibleCouple
