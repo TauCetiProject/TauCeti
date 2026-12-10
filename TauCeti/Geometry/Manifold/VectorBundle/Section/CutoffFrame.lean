@@ -56,8 +56,9 @@ Conversely, cut-off frames recover sections: if `tᵢ` are finitely many trivial
 functions supported in their base sets with `∑ᵢ gᵢ² = 1` wherever a section `h` does not vanish,
 and `(bⱼ)` a basis of the model fibre, then `h = ∑ᵢ ∑ⱼ gᵢ bⱼ*(tᵢ h) · gᵢ tᵢ⁻¹ bⱼ`
 (`ContMDiffSection.eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection`). This is what composes the
-matrices of two operators. In one trivialization the same expansion of a single vector `v` of the
-fibre over `x` gives `gᵢ(x)² v`
+matrices of two operators. A single vector `v` of the fibre over `x` has the same expansion
+(`Bundle.Trivialization.eq_sum_sum_smul_coord_smul_cutoffFrameSection_apply`); in one
+trivialization alone it gives `gᵢ(x)² v`
 (`Bundle.Trivialization.sum_smul_coord_smul_cutoffFrameSection_apply`).
 
 Cut-off frames also change frames. Where a cutoff `ρ` equals `1` inside the base set of a second
@@ -436,6 +437,29 @@ theorem smul_eq_sum_smul_cutoffFrameSection_add [FiniteDimensional ℂ W] (ρ : 
 
 end Coeff
 
+/-- **Expansion of a vector in cut-off frames.** Let `tᵢ` be finitely many trivializations of a
+complex vector bundle `F` in its atlas and `gᵢ` real `C^n` functions supported in their base sets,
+and let `(bⱼ)` be a basis of the model fibre with coordinate functionals `bⱼ*`. If `∑ᵢ gᵢ(x)² = 1`
+unless the vector `v` of the fibre over `x` vanishes, then `v` is the sum of the cut-off frame
+vectors `gᵢ(x) tᵢ,ₓ⁻¹ bⱼ` multiplied by the coefficients `gᵢ(x) bⱼ*(tᵢ,ₓ v)`. -/
+theorem eq_sum_sum_smul_coord_smul_cutoffFrameSection_apply
+    {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*} [TopologicalSpace HM]
+    {I : ModelWithCorners ℝ EM HM} {M : Type*} [TopologicalSpace M] [ChartedSpace HM M] {n : ℕ∞ω}
+    {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
+    {F : M → Type*} [TopologicalSpace (TotalSpace W F)] [∀ x, AddCommGroup (F x)]
+    [∀ x, Module ℝ (F x)] [∀ x, Module ℂ (F x)] [∀ x, TopologicalSpace (F x)] [FiberBundle W F]
+    [VectorBundle ℝ W F] [VectorBundle ℂ W F] [ContMDiffVectorBundle n W F I]
+    {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (t : ι → Trivialization W (π W F)) [∀ i, MemTrivializationAtlas (t i)]
+    (g : ι → C^n⟮I, M; ℝ⟯) (hg : ∀ i, tsupport (g i) ⊆ (t i).baseSet) (b : Module.Basis κ ℂ W)
+    {x : M} (v : F x) (hv : v ≠ 0 → ∑ i, g i x ^ 2 = 1) :
+    v = ∑ i, ∑ j, (g i x • (b.coord j).toContinuousLinearMap ((t i).continuousLinearMapAt ℂ x v)) •
+      (t i).cutoffFrameSection (g i) (hg i) (b j) x := by
+  simp only [sum_smul_coord_smul_cutoffFrameSection_apply, ← Finset.sum_smul]
+  by_cases hx : v = 0
+  · simp [hx]
+  rw [← Complex.ofReal_sum, hv hx, Complex.ofReal_one, one_smul]
+
 /-- **Expansion of a section in cut-off frames.** Let `tᵢ` be finitely many trivializations of a
 complex vector bundle `F` in its atlas and `gᵢ` real `C^n` functions supported in their base sets,
 and let `(bⱼ)` be a basis of the model fibre with coordinate functionals `bⱼ*`. If `∑ᵢ gᵢ² = 1` at
@@ -456,11 +480,8 @@ theorem _root_.ContMDiffSection.eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection
       (t i).cutoffFrameSection (g i) (hg i) (b j) := by
   ext x
   simp only [ContMDiffSection.coe_sum, Finset.sum_apply,
-    ContMDiffSection.smul_apply_of_normedAlgebra,
-    cutoffFrameCoeff_apply, sum_smul_coord_smul_cutoffFrameSection_apply, ← Finset.sum_smul]
-  by_cases hx : h x = 0
-  · simp [hx]
-  rw [← Complex.ofReal_sum, hh x hx, Complex.ofReal_one, one_smul]
+    ContMDiffSection.smul_apply_of_normedAlgebra, cutoffFrameCoeff_apply]
+  exact eq_sum_sum_smul_coord_smul_cutoffFrameSection_apply t g hg b (h x) (hh x)
 
 section Compact
 

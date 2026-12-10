@@ -48,7 +48,8 @@ Choose finitely many trivializations `tₖ` of `F`, smooth functions `gₖ` supp
 sets with `∑ₖ gₖ² = 1` (`IsCompact.exists_sum_sq_eq_one`), and a basis `(bⱼ)` of the model fibre;
 likewise for `E`. Every section `h` of `F` is `∑ₖⱼ gₖ bⱼ*(tₖ h) · gₖ tₖ⁻¹ bⱼ`
 (`ContMDiffSection.eq_sum_cutoffFrameCoeff_smul_cutoffFrameSection`), and every vector of a fibre
-has the same expansion (`Bundle.Trivialization.sum_smul_coord_smul_cutoffFrameSection_apply`).
+has the same expansion
+(`Bundle.Trivialization.eq_sum_sum_smul_coord_smul_cutoffFrameSection_apply`).
 Expand the output of `g • P` in the frames of `F` at `x`, its input `σ_g s` in the frames of `E`,
 and `P` applied to a frame section of `E` in the frames of `F` at `(ρ g)⁻¹ x`. Then every frame
 coefficient of `(g • P) s` at `x` is a finite sum of terms
@@ -213,15 +214,6 @@ variable [FiniteDimensional ℂ W] (hχ : ∀ i, tsupport (χ i) ⊆ (t i).baseS
   (hχ1 : ∀ x, ∑ i, χ i x ^ 2 = 1) (b : Module.Basis κ ℂ W)
 
 include hχ1 in
-/-- A vector of a fibre is the sum of the cut-off frame vectors times its coefficients. -/
-private theorem eq_sum_smul_frameSection {x : M} (v : F x) :
-    v = ∑ q, ((χ q.1 x • (b.coord q.2).toContinuousLinearMap
-      ((t q.1).continuousLinearMapAt ℂ x v)) • frameSection t hχ b q x) := by
-  simp only [frameSection, Fintype.sum_prod_type]
-  rw [Finset.sum_congr rfl fun i _ ↦ (t i).sum_smul_coord_smul_cutoffFrameSection_apply (χ i) (hχ i)
-    b v, ← Finset.sum_smul, ← Complex.ofReal_sum, hχ1 x, Complex.ofReal_one, one_smul]
-
-include hχ1 in
 /-- A smooth section is the sum of the cut-off frame sections times its coefficients. -/
 private theorem eq_sum_frameCoeff_smul (h : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
     h = ∑ q, frameCoeff t hχ b q h • frameSection t hχ b q := by
@@ -292,9 +284,10 @@ private theorem apply_apply_eq_sum_outputWeight (hχF1 : ∀ x, ∑ k, χF k x ^
   rw [apply_eq_sum_frameCoeff_smul hχF hχF1 bF h ((ρ g).symm x)]
   simp only [map_sum, map_smul, smul_eq_mul]
   refine Finset.sum_congr rfl fun q₂ _ ↦ ?_
-  conv_lhs => rw [eq_sum_smul_frameSection hχF hχF1 bF
-    (Φ g x (frameSection tF hχF bF q₂ ((ρ g).symm x)))]
-  simp only [map_sum, map_smul, smul_eq_mul, Finset.mul_sum, outputWeight, mul_assoc]
+  conv_lhs => rw [Bundle.Trivialization.eq_sum_sum_smul_coord_smul_cutoffFrameSection_apply tF χF
+    hχF bF (Φ g x (frameSection tF hχF bF q₂ ((ρ g).symm x))) fun _ ↦ hχF1 x]
+  simp only [map_sum, map_smul, smul_eq_mul, Finset.mul_sum, outputWeight, frameSection,
+    Fintype.sum_prod_type, mul_assoc]
 
 omit [Fintype ιF] [Fintype κF] in
 /-- The frame coefficients of `P h` are the sums of the matrix entries of `P` applied to the frame
