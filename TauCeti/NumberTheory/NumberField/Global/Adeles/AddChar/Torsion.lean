@@ -34,7 +34,7 @@ theorem isOfFinOrder_finiteAdeleAddChar {K : Type*} [Field K] [NumberField K] (a
   exact finiteAdeleAddChar_apply_of_mem_integralAdeles ha
 
 /-- The finite adelic phase has value one under any multiplicative valuation of `ℂ`. -/
-@[simp↓] theorem valuation_finiteAdeleAddChar {K Γ₀ : Type*} [Field K] [NumberField K]
+@[simp↓] theorem _root_.Valuation.map_finiteAdeleAddChar {K Γ₀ : Type*} [Field K] [NumberField K]
     [LinearOrderedCommMonoidWithZero Γ₀] (v : Valuation ℂ Γ₀) (a : 𝔸ᶠ[K]) :
     v (finiteAdeleAddChar K a : ℂ) = 1 := by
   obtain ⟨m, hm, hpow⟩ := (isOfFinOrder_finiteAdeleAddChar a).exists_pow_eq_one

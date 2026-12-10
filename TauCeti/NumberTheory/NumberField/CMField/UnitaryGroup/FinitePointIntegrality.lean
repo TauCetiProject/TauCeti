@@ -36,7 +36,7 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E}
 
 /-- The factor used to sign a finite translation is a unit for every valuation. -/
 @[simp↓] theorem valuation_semichar (a : n → 𝔸ᶠ[E]) : v (W.semichar a : ℂ) = 1 := by
-  rw [W.semichar_eq_finiteAdeleAddChar, valuation_finiteAdeleAddChar]
+  rw [W.semichar_eq_finiteAdeleAddChar, v.map_finiteAdeleAddChar]
 
 variable [DecidableEq n] {s : n → ℤˣ}
 
