@@ -72,32 +72,6 @@ open scoped Manifold
 
 namespace TauCeti
 
-/-- On a real inner product space `V`, the constant manifold orientation of `ω` selects at the
-origin the local orientation of `V` selected by `ω`. -/
-theorem Manifold.Orientation.toHomologicalOrientation_model_zero {V : Type} [NormedAddCommGroup V]
-    [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] {k : ℕ}
-    (ω : _root_.Orientation ℝ V (Fin (k + 1))) (hV : finrank ℝ V = k + 1) :
-    (Manifold.Orientation.model (I := 𝓘(ℝ, V)) ω (by simp [hV])).toHomologicalOrientation hV 0 =
-      ω.localOrientation hV := by
-  rw [toHomologicalOrientation_apply, localOrientationOfManifoldOrientation_eq,
-    orientationAt_model,
-    _root_.Orientation.localOrientation_eq_localOrientationOfOrientedChart_refl]
-  -- The preferred chart of the model space `V` at `0` is the identity chart.
-  rfl
-
-/-- Changing the coefficients of a class of `Hₖ(M; N)` along `φ : N ⟶ N'` and taking its image in
-the local homology at `x` is taking the image first and changing the coefficients there. -/
-theorem singularHomologyToLocalHomology_singularHomologyFunctor_map {M : Type}
-    [TopologicalSpace M] {N N' : ModuleCat.{0} ℤ} (φ : N ⟶ N') (x : M) {k : ℕ}
-    (z : ((singularHomologyFunctor (ModuleCat.{0} ℤ) k).obj N).obj (TopCat.of M)) :
-    singularHomologyToLocalHomology N' x k (((singularHomologyFunctor _ k).map φ).app _ z) =
-      (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomologyCoefficientMap φ k
-        (singularHomologyToLocalHomology N x k z) := by
-  refine (singularHomologyToLocalHomology_eq_singularHomologyπ N' x _).trans (Eq.trans ?_
-    (congrArg _ (singularHomologyToLocalHomology_eq_singularHomologyπ N x z).symm))
-  exact ConcreteCategory.congr_hom ((TopPair.toSSetPair.obj
-    (TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M)))).homologyπ_coefficient_naturality φ k) z
-
 namespace IsFramedTube
 
 section Tube
@@ -146,13 +120,10 @@ private lemma localCross_eq_comp_localHomologyMap (h : IsFramedTube f τ) (s : S
         (B' := {f s}ᶜ) (TopCat.ofHom h.tubeContinuousMap)
         (fun _ hp hp' ↦ hp (h.tubeContinuousMap_preimage_subset s hp')) :=
     TopPair.hom_ext_of_fst _ (by
-      rw [TopPair.Hom.fst_comp, prodPairIso_hom_fst]
       ext p
       refine (h.localPairMap_fst_apply s p).trans ?_
-      -- `erw`: the ambient space of `TopPair.ofSubset` is `TopCat.of (S × V)` only after
-      -- unfolding it, so `TopPair.ofSubsetMap_fst_apply` does not match syntactically.
-      erw [ConcreteCategory.comp_apply, TopPair.ofSubsetMap_fst_apply]
-      rfl)
+      exact (prodPairIso_hom_comp_ofSubsetMap_fst_apply {s} {0}
+        (TopCat.ofHom h.tubeContinuousMap) _ p).symm)
   -- The coefficient braiding is the right unitor followed by the inverse of the left unitor.
   have hβ : (β_ (ModuleCat.of ℤ (ULift.{0} ℤ)) (𝟙_ (ModuleCat.{0} ℤ))).hom =
       (ρ_ (ModuleCat.of ℤ (ULift.{0} ℤ))).hom ≫ (λ_ (ModuleCat.of ℤ (ULift.{0} ℤ))).inv := by

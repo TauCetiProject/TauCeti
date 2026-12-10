@@ -99,49 +99,6 @@ theorem singularHomologyFunctor_map_rightUnitor_singularHomologyCross (X Y : Top
       (TopCat.singularHomologyCrossBilinear_apply ℤ X Y q r n h _ _).symm
 
 open TopPair CartesianMonoidalCategory in
-/-- The identification `TauCeti.prodPairIso` of the product of the pairs `(M, M ∖ S)` and
-`(N, N ∖ T)` with `(M × N, M × N ∖ S × T)` is compatible with the maps from absolute homology. -/
-private lemma singularHomologyMap_prodPairIso_singularHomologyπ {M N : Type} [TopologicalSpace M]
-    [TopologicalSpace N] (S : Set M) (T : Set N) (n : ℕ)
-    (c : ((TopCat.toSSet.obj (TopCat.of M ⊗ TopCat.of N)).homology
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) n : ModuleCat.{0} ℤ)) :
-    TopPair.singularHomologyMap (prodPairIso S T).hom (ModuleCat.of ℤ (ULift.{0} ℤ)) n
-        ((TopPair.ofSubset (fst (TopCat.of M) (TopCat.of N) ⁻¹' Sᶜ ∪
-          snd (TopCat.of M) (TopCat.of N) ⁻¹' Tᶜ)).singularHomologyπ
-            (ModuleCat.of ℤ (ULift.{0} ℤ)) n c) =
-      (TopPair.ofSubset ((S ×ˢ T)ᶜ : Set (TopCat.of (M × N)))).singularHomologyπ
-        (ModuleCat.of ℤ (ULift.{0} ℤ)) n c := by
-  -- The ambient map of `prodPairIso` is the identity of `M × N`.
-  have hid : SSet.homologyMap (TopCat.toSSet.map (Hom.fst (prodPairIso S T).hom))
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) n = 𝟙 _ := by
-    rw [prodPairIso_hom_fst]
-    exact (congrArg (SSet.homologyMap · _ _) (TopCat.toSSet.map_id _)).trans
-      (SSet.homologyMap_id _ _ _)
-  have hnat := ConcreteCategory.congr_hom
-    (singularHomologyπ_naturality (f := (prodPairIso S T).hom) (ModuleCat.of ℤ (ULift.{0} ℤ)) n) c
-  rw [hid] at hnat
-  exact hnat.symm
-
-/-- Reading the image of an absolute class `b ∈ H_r(N; ℤ)` in `H_r(N, N ∖ T; ℤ)` with the unit
-coefficients `ℤ` is taking the image of `b` read with coefficients `ℤ`. -/
-private lemma singularHomologyCoefficientMap_integralCoeffIso_singularHomologyπ {N : Type}
-    [TopologicalSpace N] (T : Set N) (r : ℕ)
-    (b : ((TopCat.toSSet.obj (TopCat.of N)).homology (ModuleCat.of ℤ (ULift.{0} ℤ)) r :
-      ModuleCat.{0} ℤ)) :
-    (TopPair.ofSubset (Tᶜ : Set (TopCat.of N))).singularHomologyCoefficientMap
-      integralCoeffIso.hom r ((TopPair.ofSubset (Tᶜ : Set (TopCat.of N))).singularHomologyπ
-        (ModuleCat.of ℤ (ULift.{0} ℤ)) r b) =
-      (TopPair.ofSubset (Tᶜ : Set (TopCat.of N))).singularHomologyπ (𝟙_ (ModuleCat.{0} ℤ)) r
-        ((uliftIntHomologyIso (TopCat.of N) r).hom b) := by
-  have he : uliftIntIso.hom = integralCoeffIso.hom := by
-    ext n
-    rw [uliftIntIso_hom_apply, integralCoeffIso_hom_apply]
-  rw [uliftIntHomologyIso_hom, he]
-  exact (congrArg (fun φ ↦ φ.hom b) ((TopPair.toSSetPair.obj
-    (TopPair.ofSubset (Tᶜ : Set (TopCat.of N)))).homologyπ_coefficient_naturality
-      integralCoeffIso.hom r)).symm
-
-open TopPair CartesianMonoidalCategory in
 /-- **The two local cross products agree on absolute classes.** For `S ⊆ M`, `T ⊆ N` and classes
 `a ∈ H_q(M; ℤ)` and `b ∈ H_r(N; ℤ)`, the shuffle cross product of the images of `a` in
 `H_q(M, M ∖ S; ℤ)` and of `b` in `H_r(N, N ∖ T; ℤ)`, the latter read with the unit coefficients
@@ -176,9 +133,24 @@ theorem singularHomologyMap_prodPairIso_shufflePair_eq_localHomologyCross {M N :
           (TopPair.ofSubset (Tᶜ : Set (TopCat.of N))).singularHomologyπ
             (ModuleCat.of ℤ (ULift.{0} ℤ)) r b) := by
   rw [localHomologyCross_singularHomologyπ_tmul]
+  -- The image of `b`, read with the unit coefficients `ℤ`, is the image of `b` read in `ℤ`.
+  have hb : (TopPair.ofSubset (Tᶜ : Set (TopCat.of N))).singularHomologyCoefficientMap
+      integralCoeffIso.hom r ((TopPair.ofSubset (Tᶜ : Set (TopCat.of N))).singularHomologyπ
+        (ModuleCat.of ℤ (ULift.{0} ℤ)) r b) =
+      (TopPair.ofSubset (Tᶜ : Set (TopCat.of N))).singularHomologyπ (𝟙_ (ModuleCat.{0} ℤ)) r
+        ((uliftIntHomologyIso (TopCat.of N) r).hom b) := by
+    have he : uliftIntIso.hom = integralCoeffIso.hom := by
+      ext n
+      rw [uliftIntIso_hom_apply, integralCoeffIso_hom_apply]
+    rw [uliftIntHomologyIso_hom, he]
+    exact (congrArg (fun φ ↦ φ.hom b) ((TopPair.toSSetPair.obj
+      (TopPair.ofSubset (Tᶜ : Set (TopCat.of N)))).homologyπ_coefficient_naturality
+        integralCoeffIso.hom r)).symm
   have hcross := congrArg (fun φ ↦ φ.hom (a ⊗ₜ (uliftIntHomologyIso (TopCat.of N) r).hom b))
       (TopCat.singularHomologyCross_comp_singularHomologyπ_union (TopCat.of M) (TopCat.of N) Sᶜ Tᶜ
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (𝟙_ _) q r (q + r) rfl)
+  -- `hcross` restated with its morphisms applied one by one, as in the goal: the homology objects
+  -- between them agree only up to unfolding, so `ConcreteCategory.comp_apply` does not fire.
   have e : HomologicalComplex.homologyMap
       (TopCat.shufflePair (TopCat.of M) (TopCat.of N) Sᶜ Tᶜ (ModuleCat.of ℤ (ULift.{0} ℤ))
         (𝟙_ (ModuleCat.{0} ℤ))) (q + r)
@@ -197,7 +169,7 @@ theorem singularHomologyMap_prodPairIso_shufflePair_eq_localHomologyCross {M N :
         (TopCat.singularHomologyCross (TopCat.of M) (TopCat.of N) (ModuleCat.of ℤ (ULift.{0} ℤ))
           (𝟙_ _) q r (q + r) rfl (a ⊗ₜ (uliftIntHomologyIso (TopCat.of N) r).hom b)) :=
     hcross.symm
-  rw [singularHomologyCoefficientMap_integralCoeffIso_singularHomologyπ, e]
+  rw [hb, e]
   have hρ := congrArg (fun φ ↦ φ.hom (TopCat.singularHomologyCross (TopCat.of M) (TopCat.of N)
       (ModuleCat.of ℤ (ULift.{0} ℤ)) (𝟙_ _) q r (q + r) rfl
       (a ⊗ₜ (uliftIntHomologyIso (TopCat.of N) r).hom b)))
@@ -206,7 +178,7 @@ theorem singularHomologyMap_prodPairIso_shufflePair_eq_localHomologyCross {M N :
         CartesianMonoidalCategory.snd (TopCat.of M) (TopCat.of N) ⁻¹' Tᶜ)))
       (ρ_ (ModuleCat.of ℤ (ULift.{0} ℤ))).hom (q + r))
   refine (congrArg _ hρ.symm).trans
-    ((singularHomologyMap_prodPairIso_singularHomologyπ S T (q + r) _).trans ?_)
+    ((singularHomologyMap_prodPairIso_singularHomologyπ S T _ (q + r) _).trans ?_)
   exact congrArg _
     (singularHomologyFunctor_map_rightUnitor_singularHomologyCross (TopCat.of M) (TopCat.of N) rfl
       a b)
@@ -216,9 +188,9 @@ open TopPair CartesianMonoidalCategory Set in
 `ULift ℤ ⊗ ℤ` read as `ULift ℤ` through the right unitor, is the map `id × g` of local homology. -/
 private lemma singularHomologyMap_prodPairIso_comp_localHomologyMap {M N N' : Type}
     [TopologicalSpace M] [TopologicalSpace N] [TopologicalSpace N'] (x : M) {y : N} {y' : N'}
-    (g : C(N, N')) (hg : MapsTo g ({y}ᶜ : Set N) ({y'}ᶜ : Set N')) (G : C(M × N, M × N'))
-    (hG : ∀ p, G p = (p.1, g p.2))
-    (hxy : G ⁻¹' (({x} : Set M) ×ˢ ({y'} : Set N')) ⊆ ({x} : Set M) ×ˢ ({y} : Set N))
+    (g : C(N, N')) (hg : MapsTo g ({y}ᶜ : Set N) ({y'}ᶜ : Set N'))
+    (hxy : (ContinuousMap.id M).prodMap g ⁻¹' (({x} : Set M) ×ˢ ({y'} : Set N')) ⊆
+      ({x} : Set M) ×ˢ ({y} : Set N))
     (n : ℕ) :
     HomologicalComplex.homologyMap (TopPair.singularChainComplexMap
         (TopPair.ofSubsetMap (𝟙 (TopCat.of M) ⊗ₘ TopCat.ofHom g)
@@ -232,23 +204,24 @@ private lemma singularHomologyMap_prodPairIso_comp_localHomologyMap {M N N' : Ty
         snd (TopCat.of M) (TopCat.of N) ⁻¹' {y}ᶜ)).singularHomologyCoefficientMap
           (ρ_ (ModuleCat.of ℤ (ULift.{0} ℤ))).hom n ≫
       TopPair.singularHomologyMap (prodPairIso {x} {y}).hom (ModuleCat.of ℤ (ULift.{0} ℤ)) n ≫
-      localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) G hxy n := by
+      localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ((ContinuousMap.id M).prodMap g) hxy n := by
+  -- `g` as a morphism of `TopCat`, the form in which the product of pairs takes it; its underlying
+  -- function is `g` by definition, so `hg` is also its `MapsTo` hypothesis.
   let g' : TopCat.of N ⟶ TopCat.of N' := TopCat.ofHom g
   have hgm : MapsTo g' ({y}ᶜ : Set N) ({y'}ᶜ : Set (TopCat.of N')) := hg
   -- `id × g` as a map of product pairs, read through `prodPairIso`.
   have hpair : (prodPairIso {x} {y}).hom ≫ TopPair.ofSubsetMap (X := TopCat.of (M × N))
       (Y := TopCat.of (M × N')) (B := ({x} ×ˢ {y})ᶜ) (B' := ({x} ×ˢ {y'})ᶜ)
-        (TopCat.ofHom G) (fun _ hp hp' ↦ hp (hxy hp')) =
+        (TopCat.ofHom ((ContinuousMap.id M).prodMap g)) (fun _ hp hp' ↦ hp (hxy hp')) =
       TopPair.ofSubsetMap (𝟙 (TopCat.of M) ⊗ₘ g')
         (TopCat.mapsTo_tensorHom_preimage_union _ _ (fun _ h ↦ h) hgm) ≫
         (prodPairIso {x} {y'}).hom :=
     TopPair.hom_ext_of_fst _ (by
-      simp only [TopPair.Hom.fst_comp, prodPairIso_hom_fst, TopPair.ofSubsetMap_fst]
       ext p
-      -- `erw`: the ambient space of `TopPair.ofSubset` is `TopCat.of (M × N)` only after
-      -- unfolding it, so `TopPair.ofSubsetMap_fst_apply` does not match syntactically.
-      erw [TopPair.ofSubsetMap_fst_apply]
-      exact hG p)
+      refine (prodPairIso_hom_comp_ofSubsetMap_fst_apply _ _ _ _ p).trans ?_
+      simp only [TopPair.Hom.fst_comp, prodPairIso_hom_fst, TopPair.ofSubsetMap_fst]
+      -- Both sides are `(p.1, g p.2)` by definition of `prodMap` and of `⊗ₘ` in `TopCat`.
+      rfl)
   rw [localHomologyMap_def, ← TopPair.singularHomologyMap_comp, hpair,
     TopPair.singularHomologyMap_comp]
   exact TopPair.singularHomologyMap_singularHomologyCoefficientMap_assoc _ _ _ _
@@ -262,9 +235,9 @@ factor, is the shuffle local cross product of the local classes of `M` at `x` an
 followed by `id × g`. -/
 private lemma singularHomologyMap_prodPairIso_shufflePair_naturality {M N N' : Type}
     [TopologicalSpace M] [TopologicalSpace N] [TopologicalSpace N'] (x : M) {y : N} {y' : N'}
-    (g : C(N, N')) (hg : MapsTo g ({y}ᶜ : Set N) ({y'}ᶜ : Set N')) (G : C(M × N, M × N'))
-    (hG : ∀ p, G p = (p.1, g p.2))
-    (hxy : G ⁻¹' (({x} : Set M) ×ˢ ({y'} : Set N')) ⊆ ({x} : Set M) ×ˢ ({y} : Set N))
+    (g : C(N, N')) (hg : MapsTo g ({y}ᶜ : Set N) ({y'}ᶜ : Set N'))
+    (hxy : (ContinuousMap.id M).prodMap g ⁻¹' (({x} : Set M) ×ˢ ({y'} : Set N')) ⊆
+      ({x} : Set M) ×ˢ ({y} : Set N))
     (q r : ℕ) :
     (𝟙 (((TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularChainComplex
         (ModuleCat.of ℤ (ULift.{0} ℤ))).homology q) ⊗ₘ
@@ -294,8 +267,9 @@ private lemma singularHomologyMap_prodPairIso_shufflePair_naturality {M N N' : T
              snd (TopCat.of M) (TopCat.of N) ⁻¹' {y}ᶜ)) (q + r) ≫
          TopPair.singularHomologyMap (prodPairIso {x} {y}).hom (ModuleCat.of ℤ (ULift.{0} ℤ))
            (q + r)) ≫
-        localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (G) hxy
+        localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ((ContinuousMap.id M).prodMap g) hxy
           (q + r) := by
+  -- `g` as a morphism of `TopCat`, as in `singularHomologyMap_prodPairIso_comp_localHomologyMap`.
   let g' : TopCat.of N ⟶ TopCat.of N' := TopCat.ofHom g
   have hgm : MapsTo g' ({y}ᶜ : Set N) ({y'}ᶜ : Set (TopCat.of N')) := hg
   -- Naturality of the shuffle map and of the cross product of chain complexes.
@@ -310,6 +284,9 @@ private lemma singularHomologyMap_prodPairIso_shufflePair_naturality {M N N' : T
     (TopPair.singularChainComplexMap (TopPair.ofSubsetMap g' hgm) (𝟙_ (ModuleCat.{0} ℤ)))
     q r (q + r) rfl
   rw [HomologicalComplex.homologyMap_id] at hcr
+  -- `hsh` with its left side written as in `hcr`: `TopCat.shufflePair_naturality` states it with
+  -- the tensor product of chain maps of `TopCat.ofHom g`, which agrees with this form only up to
+  -- unfolding, so the rewrite in `hmor` below needs this restatement.
   have hsh' : HomologicalComplex.tensorHom
       (𝟙 ((TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularChainComplex
         (ModuleCat.of ℤ (ULift.{0} ℤ))))
@@ -327,32 +304,8 @@ private lemma singularHomologyMap_prodPairIso_shufflePair_naturality {M N N' : T
       TopPair.singularHomologyMap (prodPairIso {x} {y'}).hom (ModuleCat.of ℤ (ULift.{0} ℤ))
         (q + r))
   simp only [Category.assoc] at hmor2
-  rw [singularHomologyMap_prodPairIso_comp_localHomologyMap x g hg G hG hxy] at hmor2
+  rw [singularHomologyMap_prodPairIso_comp_localHomologyMap x g hg hxy] at hmor2
   simpa only [Category.assoc] using hmor2
-
-open Set in
-/-- The local cross product is natural in a map of the second factor: `id × g` carries the local
-cross product of `u` and `v` to that of `u` and `g_* v`. -/
-private lemma localHomologyMap_prodMap_id_localHomologyCross {M N N' : Type} [TopologicalSpace M]
-    [TopologicalSpace N] [TopologicalSpace N'] (x : M) {y : N} {y' : N'} (g : C(N, N'))
-    (hg : g ⁻¹' {y'} ⊆ {y})
-    (hxy : (ContinuousMap.id M).prodMap g ⁻¹' (({x} : Set M) ×ˢ ({y'} : Set N')) ⊆
-      ({x} : Set M) ×ˢ ({y} : Set N)) {q r : ℕ}
-    (u : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({x} : Set M) q)
-    (v : localHomology (A := ModuleCat.{0} ℤ) (ModuleCat.of ℤ (ULift.{0} ℤ)) ({y} : Set N) r) :
-    localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) ((ContinuousMap.id M).prodMap g) hxy (q + r)
-        (localHomologyCross {x} {y} q r (u ⊗ₜ v)) =
-      localHomologyCross {x} {y'} q r
-        (u ⊗ₜ localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) g hg r v) := by
-  have hR := ConcreteCategory.congr_hom (localHomologyCross_comp_localHomologyMap
-    (ContinuousMap.id M) g (S := {x}) (S' := {x}) subset_rfl hg q r hxy) (u ⊗ₜ v)
-  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
-    ModuleCat.MonoidalCategory.tensorHom_tmul] at hR
-  have hidM : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M) (S := {x})
-      (T := {x}) subset_rfl q = 𝟙 _ :=
-    (localHomologyMap_id _ _ _).trans (localHomologyRestriction_refl _ _ _)
-  rw [hidM, ModuleCat.id_apply] at hR
-  exact hR
 
 open Topology Set in
 /-- A finite-dimensional real normed space `V` embeds openly into a Hausdorff space `Y` so that
@@ -418,7 +371,6 @@ theorem singularHomologyMap_prodPairIso_shufflePair_eq_localHomologyCross_zero {
   have hg : IsOpenEmbedding g := IsOpenEmbedding.id.prodMap hχ
   have hgpre : g ⁻¹' ({x} ×ˢ {y₀}) = {x} ×ˢ {0} := by
     ext ⟨m, v⟩
-    simp only [mem_preimage, mem_prod, mem_singleton_iff]
     exact and_congr Iff.rfl hχ.injective.eq_iff
   have hgiso := isIso_localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) g hg hgpre
     ((isClosed_singleton.prod isClosed_singleton)) (by
@@ -426,16 +378,21 @@ theorem singularHomologyMap_prodPairIso_shufflePair_eq_localHomologyCross_zero {
   apply (ConcreteCategory.bijective_of_isIso
     (localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) g hgpre.subset (q + r))).1
   -- The cubical side: `id × χ` carries the local cross product with `w` to the one with `χ_* w`.
-  have hR := localHomologyMap_prodMap_id_localHomologyCross x χ hχ₀ hgpre.subset
+  have hR := ConcreteCategory.congr_hom (localHomologyCross_comp_localHomologyMap
+    (ContinuousMap.id M) χ (S := {x}) (S' := {x}) subset_rfl hχ₀ q r hgpre.subset)
     ((TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomologyπ
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) q a) w
-  rw [← hb] at hR
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) q a ⊗ₜ w)
+  have hidM : localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id M) (S := {x})
+      (T := {x}) subset_rfl q = 𝟙 _ :=
+    (localHomologyMap_id _ _ _).trans (localHomologyRestriction_refl _ _ _)
+  rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply,
+    ModuleCat.MonoidalCategory.tensorHom_tmul, hidM, ModuleCat.id_apply, ← hb] at hR
   refine Eq.trans ?_ ((singularHomologyMap_prodPairIso_shufflePair_eq_localHomologyCross {x} {y₀} a
     b).trans hR.symm)
   -- The simplicial side: the same naturality, through the shuffle map of the product of pairs.
   have hχm : MapsTo χ ({0}ᶜ : Set V) ({y₀}ᶜ : Set Y) := fun v hv hv' ↦ hv (hχ₀ hv')
   have hP := ConcreteCategory.congr_hom (singularHomologyMap_prodPairIso_shufflePair_naturality x
-    χ hχm g (fun _ ↦ rfl) hgpre.subset q r)
+    χ hχm hgpre.subset q r)
     ((TopPair.ofSubset ({x}ᶜ : Set (TopCat.of M))).singularHomologyπ
       (ModuleCat.of ℤ (ULift.{0} ℤ)) q a ⊗ₜ
       (TopPair.ofSubset ({0}ᶜ : Set (TopCat.of V))).singularHomologyCoefficientMap
