@@ -283,10 +283,8 @@ theorem exists_isCollar_of_homeomorph {B O : Set M} (hO : IsOpen O) (χ : O ≃�
       invFun a := ⟨⟨χ.symm a, (hB _).2 (by simp)⟩, (χ.symm a).property⟩
       left_inv u := by simp
       right_inv a := by simp
-      continuous_toFun := (χ.continuous.comp ((continuous_subtypeVal.comp
-        continuous_subtypeVal).subtype_mk _)).subtype_mk _
-      continuous_invFun := ((continuous_subtypeVal.comp (χ.symm.continuous.comp
-        continuous_subtypeVal)).subtype_mk _).subtype_mk _ }
+      continuous_toFun := by fun_prop
+      continuous_invFun := by fun_prop }
   have hg : IsOpenEmbedding ((↑) ∘ χ.symm : P → M) :=
     hO.isOpenEmbedding_subtypeVal.comp χ.symm.isOpenEmbedding
   have hcol := (hc.isOpenEmbedding_comp hg).comp_homeomorph e
