@@ -121,4 +121,26 @@ theorem ghDist_le_of_gromovProkhorovEDist_lt_of_ball_mass
     exact ⟨T x, mem_range_self x, dist_comm (S y) (T x) ▸
       (edist_le_ofReal hp).mp ((hcross x y).trans_le hx)⟩
 
+
+/-- Two sufficiently heavy atoms must both be close to a singleton in any admissible coupling. -/
+theorem le_gromovProkhorovEDist_dirac_of_two_atoms {X : Type*} [PseudoEMetricSpace X]
+    [MeasurableSpace X] [MeasurableSingletonClass X] (μ : Measure X) (x z : X)
+    {r : ℝ≥0∞} (hx : r ≤ μ {x}) (hz : r ≤ μ {z}) (hd : r + r ≤ edist x z) :
+    r ≤ gromovProkhorovEDist μ (Measure.dirac ()) := by
+  by_contra! h
+  obtain ⟨δ, hδ, hδr⟩ := exists_between h
+  obtain ⟨f, hf, hA, -⟩ := exists_isMetricCoupling_of_gromovProkhorovEDist_lt hδ
+  have within (a : X) (ha : r ≤ μ {a}) : f a () < δ := by
+    by_contra! hn
+    have hempty : {y : Unit | ∃ b ∈ ({a} : Set X), f b y < δ} = ∅ := by
+      ext y
+      cases y
+      simp [hn.not_gt]
+    have he := hA {a} (measurableSet_singleton a)
+    rw [hempty, measure_empty, zero_add] at he
+    exact hδr.not_ge (ha.trans he)
+  exact (hf.edist_left_le x z ()).not_gt <|
+    (ENNReal.add_lt_add (within x hx) (within z hz)).trans_le <|
+    (add_le_add hδr.le hδr.le).trans hd
+
 end TauCeti
