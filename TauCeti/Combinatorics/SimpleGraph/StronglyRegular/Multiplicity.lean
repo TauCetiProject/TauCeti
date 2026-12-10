@@ -277,13 +277,7 @@ theorem conference_or_integral (hn : 1 < n) :
   · exact .inr (h.exists_int_eq_srgEigenvalues_of_mu_eq_zero (by omega))
   by_cases htop : G = ⊤
   · -- A complete graph has `k = n - 1` and `ℓ = k - 1`, so `√Δ = |ℓ - μ + 2|` is an integer.
-    classical
-    subst htop
-    obtain ⟨v⟩ : Nonempty V := by rw [← Fintype.card_pos_iff, h.card]; omega
-    have hk : k = n - 1 := by
-      have hdeg : (⊤ : SimpleGraph V).degree v = Fintype.card V - 1 := by
-        convert IsRegularOfDegree.top v
-      rw [← h.regular v, hdeg, h.card]
+    have hk : k = n - 1 := h.eq_card_sub_one_of_eq_top htop (by omega)
     have hpar := h.param_eq_cast (R := ℤ) (by omega)
     have hℓ : (ℓ : ℝ) = k - 1 := by
       rw [show (n : ℤ) - k - 1 = 0 by omega, zero_mul, mul_eq_zero] at hpar
@@ -321,14 +315,8 @@ theorem adjEigenMultiplicity_eq_of_conference (hn : n = 4 * μ + 1) (hℓ : ℓ 
     have : ((k : ℤ) - 2 * μ) * ((k : ℤ) + 2 * μ) = 0 := by linear_combination hpar
     rcases mul_eq_zero.1 this with h0 | h0 <;> omega
   -- The complete graph has `k = n - 1`, while here `k = 2μ < 4μ = n - 1`.
-  have htop : G ≠ ⊤ := by
-    classical
-    rintro rfl
-    obtain ⟨v⟩ : Nonempty V := by rw [← Fintype.card_pos_iff, h.card]; omega
-    have hdeg : (⊤ : SimpleGraph V).degree v = Fintype.card V - 1 := by
-      convert IsRegularOfDegree.top v
-    have := (h.regular v).symm.trans hdeg
-    rw [h.card] at this
+  have htop : G ≠ ⊤ := fun htop ↦ by
+    have := h.eq_card_sub_one_of_eq_top htop (by omega)
     omega
   have hdim := h.adjEigenMultiplicity_srgEigenvalueR_add_adjEigenMultiplicity_srgEigenvalueS hμ htop
   have hdiff := h.sub_mul_sqrt_srgDiscriminant hμ htop
