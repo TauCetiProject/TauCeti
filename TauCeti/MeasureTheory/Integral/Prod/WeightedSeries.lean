@@ -9,11 +9,11 @@ public import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
-# Weighted product integrals and series of indicators
+# Weighted product integrals and their series
 
 A bounded weight times a separated product has integrated norm at most the weight bound times
-the product of the integrated norms of the two factors. For a series of kernels restricted to
-measurable slices in the second factor, this bounds the error after removing a distinguished term.
+the product of the integrated norms of the two factors. For a series of such weighted products,
+this bounds the error after removing a distinguished term.
 
 The motivating use is the product-integration and summation step in
 `New.Exchange.norm_poincare_period_sub_le` in
@@ -63,45 +63,35 @@ theorem integral_norm_mul_mul_prod_le {𝕜 X Y : Type*} [NonUnitalNormedRing �
       integral_mono_of_nonneg (ae_of_all _ fun _ ↦ norm_nonneg _) hM hdom
     _ = _ := by rw [integral_const_mul, hprod, mul_assoc]
 
-/-- The norm of the integral of a series of weighted kernels cut to measurable slices, minus the
-integral of the `i₀` term, is at most `B * V * ∑' i, a i`. Only the other slices need volume at
-most `V` and integrated kernel norms bounded by the summable majorant `a`; the distinguished slice
-only needs finite volume. The weight, bounded by `B`, need not factor. -/
-theorem norm_integral_tsum_sub_integral_le_of_mul_indicator_snd {𝕜 X Y ι : Type*}
-    [NormedRing 𝕜] [NormOneClass 𝕜] [NormedSpace ℝ 𝕜]
+/-- The norm of the integral of a series of weighted separated products `F z * (k i z.1 * g i z.2)`,
+minus the integral of the `i₀` term, is at most `B * V * ∑' i, a i`. Only the other terms need
+second factors of integrated norm at most `V` and first factors of integrated norm bounded by the
+summable majorant `a`. The weight, bounded by `B`, need not factor. The motivating case is
+`g i = (A i).indicator 1` for slices `A i` of volume at most `V`. -/
+theorem norm_integral_tsum_mul_mul_sub_integral_le {𝕜 X Y ι : Type*}
+    [NormedRing 𝕜] [NormedSpace ℝ 𝕜]
     [Countable ι] [MeasurableSpace X] [MeasurableSpace Y] {μ : Measure X} {ν : Measure Y}
     (i₀ : ι) {k : ι → X → 𝕜} (hk : ∀ i, Integrable (k i) μ)
-    {A : ι → Set Y} (hA : ∀ i, MeasurableSet (A i)) (hvol₀ : ν (A i₀) ≠ ∞) {V : ℝ≥0}
-    (hvol : ∀ i ≠ i₀, ν (A i) ≤ (V : ℝ≥0∞)) {F : X × Y → 𝕜}
+    {g : ι → Y → 𝕜} (hg : ∀ i, Integrable (g i) ν) {V : ℝ≥0}
+    (hgV : ∀ i ≠ i₀, (∫ y, ‖g i y‖ ∂ν) ≤ V) {F : X × Y → 𝕜}
     (hF : AEStronglyMeasurable F (μ.prod ν)) {B : ℝ≥0}
     (hB : ∀ᵐ z ∂μ.prod ν, ‖F z‖ ≤ (B : ℝ)) {a : ({i₀}ᶜ : Set ι) → ℝ} (ha : Summable a)
     (hmajor : ∀ i : ({i₀}ᶜ : Set ι), (∫ x, ‖k i x‖ ∂μ) ≤ a i) :
-    ‖(∫ z, (∑' i, F z * (k i z.1 * (A i).indicator (fun _ ↦ (1 : 𝕜)) z.2)) ∂μ.prod ν) -
-      ∫ z, F z * (k i₀ z.1 * (A i₀).indicator (fun _ ↦ (1 : 𝕜)) z.2) ∂μ.prod ν‖ ≤
-      (B : ℝ) * V * ∑' i, a i := by
-  set f : ι → X × Y → 𝕜 := fun i z ↦ F z * (k i z.1 * (A i).indicator (fun _ ↦ (1 : 𝕜)) z.2)
-  have hfinite (i : ι) : ν (A i) ≠ ∞ := by
-    rcases eq_or_ne i i₀ with rfl | hi
-    · exact hvol₀
-    · exact ((hvol i hi).trans_lt ENNReal.coe_lt_top).ne
-  have hI i : Integrable ((A i).indicator (fun _ ↦ (1 : 𝕜))) ν :=
-    (integrable_indicator_iff (hA i)).mpr (integrableOn_const (hfinite i))
-  have hf i : Integrable (f i) (μ.prod ν) := ((hk i).mul_prod (hI i)).bdd_mul hF hB
+    ‖(∫ z, (∑' i, F z * (k i z.1 * g i z.2)) ∂μ.prod ν) -
+      ∫ z, F z * (k i₀ z.1 * g i₀ z.2) ∂μ.prod ν‖ ≤ (B : ℝ) * V * ∑' i, a i := by
+  set f : ι → X × Y → 𝕜 := fun i z ↦ F z * (k i z.1 * g i z.2)
+  have hf i : Integrable (f i) (μ.prod ν) := by
+    simpa only [f] using ((hk i).mul_prod (hg i)).bdd_mul hF hB
   have hbound (i : ({i₀}ᶜ : Set ι)) :
       (∫ z, ‖f i z‖ ∂μ.prod ν) ≤ ((B : ℝ) * V) * a i := by
-    have hterm := integral_norm_mul_mul_prod_le (hk i) (hI i) hB
-    have hmass : (∫ y, ‖(A i).indicator (fun _ ↦ (1 : 𝕜)) y‖ ∂ν) = ν.real (A i) := by
-      simp_rw [norm_indicator_eq_indicator_norm, norm_one]
-      exact integral_indicator_one (hA i)
-    rw [hmass] at hterm
-    refine hterm.trans ?_
-    have hν : ν.real (A i) ≤ (V : ℝ) := by
-      simpa only [measureReal_def, ENNReal.coe_toReal] using
-        ENNReal.toReal_mono ENNReal.coe_ne_top (hvol i (mem_compl_singleton_iff.mp i.property))
     calc
-      _ = ((B : ℝ) * ν.real (A i)) * (∫ x, ‖k i x‖ ∂μ) := by ring
-      _ ≤ _ := mul_le_mul (mul_le_mul_of_nonneg_left hν B.coe_nonneg) (hmajor i)
-        (integral_nonneg fun _ ↦ norm_nonneg _) (by positivity)
+      _ ≤ (B : ℝ) * (∫ x, ‖k i x‖ ∂μ) * ∫ y, ‖g i y‖ ∂ν :=
+        integral_norm_mul_mul_prod_le (hk i) (hg i) hB
+      _ ≤ (B : ℝ) * a i * V :=
+        mul_le_mul (mul_le_mul_of_nonneg_left (hmajor i) B.coe_nonneg)
+          (hgV i (mem_compl_singleton_iff.mp i.property)) (integral_nonneg fun _ ↦ norm_nonneg _)
+          (mul_nonneg B.coe_nonneg ((integral_nonneg fun _ ↦ norm_nonneg _).trans (hmajor i)))
+      _ = _ := by ring
   have hsTail : Summable fun i : ({i₀}ᶜ : Set ι) ↦ ∫ z, ‖f i z‖ ∂μ.prod ν :=
     Summable.of_nonneg_of_le (fun _ ↦ integral_nonneg fun _ ↦ norm_nonneg _) hbound (ha.mul_left _)
   exact (norm_integral_tsum_sub_integral_le i₀ hf hsTail).trans
