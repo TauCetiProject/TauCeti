@@ -13,7 +13,7 @@ public import TauCeti.Algebra.Cluster.CoefficientSemifield.Universal
 public import TauCeti.Algebra.Cluster.CoefficientSemifield.Subgroup.Ordered
 public import TauCeti.Algebra.MvPolynomial.Laurent.FractionRing
 
-import TauCeti.Algebra.Cluster.Seed.CommonLaurent
+import TauCeti.Algebra.Cluster.Seed.Classical
 import TauCeti.Algebra.Cluster.Laurent.Specialization
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.NormNum
@@ -33,8 +33,8 @@ Specifically:
 * In the fraction field `FractionRing (MvPolynomial (Fin 4) ℤ)`, mutating the canonical binary
   Laurent seed `initialSeed` along the same cyclic word produces coordinates equal to the images of
   `qsfCoord n i` under `QsfZero.toFractionRing (Fin 4)`.
-* By the common Laurent phenomenon (`Seed.exists_laurentExpansion`), every reached coordinate has a
-  finite integral Laurent expansion in `LaurentRing ℤ (Fin 4)`. Applying
+* By the classical Laurent phenomenon (`Seed.existsUnique_laurentChart_eq`), every reached
+  coordinate has a finite integral Laurent expansion in `LaurentRing ℤ (Fin 4)`. Applying
   `Qsf.aeval_eq_eval` at `1` inside `Units.posSubgroup ℚ` identifies `rational n` with the integer
   evaluation of that Laurent polynomial, proving that `rational n` (and hence any rational sequence
   satisfying the same recurrence and initial values) is a positive integer.
@@ -237,9 +237,7 @@ mutated along `cyclicWord n`. -/
 theorem seed_state (n : ℕ) :
     (seed n).state = ExchangeData.binary (initialExchangeMatrix.mutationWord (cyclicWord n)) := by
   rw [(isMutationWord_seed n).state_eq, initialSeed, Seed.ofLaurentChart_state,
-    ExchangeData.mutationWord_eq_foldl, ExchangeMatrix.mutationWord_eq_foldl]
-  exact List.foldl_hom ExchangeData.binary fun B k ↦
-    ExchangeData.mutation_binary (CoefficientSystem.isNormalized_trivial _) B k
+    ExchangeData.mutationWord_binary (CoefficientSystem.isNormalized_trivial _)]
 
 /-- The exchange matrix of `seed n` is `exchangeMatrix n`. -/
 @[simp]
@@ -335,13 +333,8 @@ theorem exists_laurentRing_eq_seed_coordinate (n : ℕ) (i : Fin 4) :
     ∃ p : LaurentRing ℤ (Fin 4),
       LaurentRing.toPolynomialFractionRing p =
         ((seed n).chart.monomial (Finsupp.single i 1) : FractionRing (MvPolynomial (Fin 4) ℤ)) := by
-  obtain ⟨q, hq⟩ := initialSeed.exists_laurentExpansion (reachable_seed n) i
-  let e := QuantumTorus.untwistedEquiv (1 : ℤˣ) initialSeed.form (fun _ _ ↦ one_zpow _)
-  have he : initialSeed.chart.eval = LaurentRing.toPolynomialFractionRing.comp e.toAlgHom := by
-    simp only [e, initialSeed, Seed.ofLaurentChart_chart, BasedChart.eval_untwistedEquiv_symm]
-    rfl
-  rw [he, AlgHom.comp_apply, AlgEquiv.toAlgHom_apply] at hq
-  exact ⟨e q, hq⟩
+  obtain ⟨p, hp⟩ := (initialSeed.existsUnique_laurentChart_eq (reachable_seed n) i).exists
+  exact ⟨p, by simpa only [initialSeed, Seed.laurentChart_ofLaurentChart] using hp⟩
 
 /-- For every `n`, `rational n` equals the integer evaluation at `1` of a Laurent polynomial in
 `LaurentRing ℤ (Fin 4)`. -/
