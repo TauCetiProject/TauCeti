@@ -104,13 +104,12 @@ theorem integral_legP_mul_legP (l n : ℕ) :
     ∫ x in (-1 : ℝ)..1, ((shiftedLegendre l).map (Int.castRingHom ℂ)).eval ((1 - (x : ℂ)) / 2) *
       ((shiftedLegendre n).map (Int.castRingHom ℂ)).eval ((1 - (x : ℂ)) / 2) =
       if l = n then 2 / (2 * (n : ℂ) + 1) else 0 := by
-  simp_rw [eval_map, ← algebraMap_int_eq, ← aeval_def]
-  simp only [← _root_.Complex.ofReal_div, ← _root_.Complex.ofReal_sub,
-    ← _root_.Complex.ofReal_one, ← _root_.Complex.ofReal_ofNat]
-  simp_rw [← _root_.Complex.coe_algebraMap, aeval_algebraMap_apply ℂ,
-    _root_.Complex.coe_algebraMap]
-  simp_rw [← _root_.Complex.ofReal_mul, integral_ofReal]
-  simp only [aeval_def, eval₂_eq_eval_map, algebraMap_int_eq, Real.integral_legP_mul_legP]
+  have hcast (p : ℤ[X]) (x : ℝ) :
+      (p.map (Int.castRingHom ℂ)).eval ((1 - (x : ℂ)) / 2) =
+        (((p.map (Int.castRingHom ℝ)).eval ((1 - x) / 2) : ℝ) : ℂ) := by
+    simpa [map_map, RingHom.eq_intCast'] using
+      (eval_map_apply _root_.Complex.ofRealHom (p := p.map (Int.castRingHom ℝ)) ((1 - x) / 2))
+  simp_rw [hcast, ← _root_.Complex.ofReal_mul, integral_ofReal, Real.integral_legP_mul_legP]
   split_ifs <;> simp
 
 end TauCeti.Complex
