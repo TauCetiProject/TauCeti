@@ -69,9 +69,8 @@ theorem conjPlace_under_ne (hs : IsSafePlace β₀ 𝔑 w) :
   obtain ⟨b, hb, hcop⟩ := hs.exists_sub_intCast_mem
   intro h
   -- `β₀ - b` and its conjugate are coprime, but both lie in the prime `u = conj u`
-  refine Ideal.IsPrime.notMem_of_isCoprime_of_mem hcop hb ?_
-  rw [← h, mem_asIdeal_conjPlace_iff, ringOfIntegersComplexConj_apply_apply]
-  exact hb
+  exact Ideal.IsPrime.notMem_of_isCoprime_of_mem hcop hb
+    (((w.under (𝓞 K₀)).ringOfIntegersComplexConj_mem_iff_of_conjPlace_eq h _).2 hb)
 
 /-- A safe place is split: `conj w ≠ w`. -/
 theorem conjPlace_ne (hs : IsSafePlace β₀ 𝔑 w) : w.conjPlace ≠ w :=

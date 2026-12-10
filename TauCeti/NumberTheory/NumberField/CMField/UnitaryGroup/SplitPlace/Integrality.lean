@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Residue.Kernel
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Basic
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 
 /-!
 # Integrality of the conjugate component of `ι_w(γ)`
@@ -74,9 +75,8 @@ theorem proj_conjPlace_ofSplitPlace_apply_mul_mem {ϖ : w.adicCompletionIntegers
   rcases hx with hx | ⟨hker, hx⟩
   · -- `ϖ g⁻¹` is the image of `B`, and `|x| ≤ |ϖ|`
     have hB : B.map f = f ϖ • ((g⁻¹ : GL ι _) : Matrix ι ι _) := by
-      have h := congrArg (·.map f) hAB
-      simp only [Matrix.map_mul, Matrix.map_smul' _ _ _ (map_mul f),
-        Matrix.map_one _ (map_zero f) (map_one f), ← hg] at h
+      have h := Matrix.map_mul_eq_smul_one f hAB
+      rw [← hg] at h
       rw [← Units.inv_mul_cancel_left g (B.map f), h, Matrix.mul_smul, mul_one]
     have hv := congrArg Valued.v (congrFun₂ hB k i)
     rw [map_apply, Matrix.smul_apply, smul_eq_mul, map_mul, hfv, hfv] at hv

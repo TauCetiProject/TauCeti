@@ -9,7 +9,10 @@ public import TauCeti.NumberTheory.NumberField.CMField.SafePlace
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.CentralScalar
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.SplitHecke
 public import TauCeti.RepresentationTheory.LevelAlgebra
+import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace.Integrality
+import TauCeti.RepresentationTheory.HeckeOperator.Retraction
+import TauCeti.Topology.Algebra.Group.DoubleCoset
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
 /-!
@@ -39,9 +42,10 @@ idele with component a unit `π` at `w` and `1` elsewhere.
 * `τ_{w,j}` is supported on `GU⁺`. When `𝔑` is contained in neither `w` nor `conj w`, in
   particular at a safe place (`TauCeti.IsSafePlace.not_le`, `TauCeti.IsSafePlace.not_le_conjPlace`),
   it lies in the universal level algebra of `K(𝔑)`: it maps `K(𝔑)`-fixed vectors to `K(𝔑)`-fixed
-  vectors in every representation of `GL_n(𝔸_f)`. Every `κ ∈ K(𝔑)` is `j_w(h) κ'` with
-  `h ∈ GL_n(𝒪_w)` and `κ' ∈ K(𝔑)` trivial at `w`; an element of `GU` trivial at `w` is a scalar at
-  `conj w`, so `κ'` commutes with the image of `j_w`.
+  vectors in every representation of `GL_n(𝔸_f)`. The map `κ ↦ (κ_wᵀ)⁻¹` retracts `j_w` and sends
+  `K(𝔑)` into `GL_n(𝒪_w)`, and an element of `GU` trivial at `w` is a scalar at `conj w`, so it
+  commutes with the image of `j_w`; the general retraction argument
+  (`Representation.heckeOperator_comp_apply_mem_weightSpace_of_retraction`) applies.
 
 The action formula and the level algebra statement are for `GL_n` indexed by `Fin n`, as is the
 Hecke operator of `η_j` (`HeckeRing.GLn.minusculeDiag`) that they use.
@@ -322,40 +326,38 @@ theorem tauHecke_mem_universalLevelAlgebra (hw : w.conjPlace ≠ w) {𝔑 : Idea
     exact zero_mem _
   -- the image `π'` of `ϖ` in `E_w`, a unit
   set π' := Units.mk0 (algebraMap _ (w.adicCompletion E) ϖ) (by simpa using hϖ.ne_zero)
-  set τv := ρ.asAlgebraHom (tauHecke K₀ hw S π j γ) v
-  rw [mem_weightSpace]
-  rintro ⟨κ, hκ⟩
-  simp only [MonoidHom.coe_comp, Function.comp_apply, Subgroup.coe_subtype, MonoidHom.one_apply,
-    one_smul]
-  obtain ⟨h, hh, κ', hκ', hκ'w, rfl⟩ := exists_dualOfSplitPlace_mul_eq hw h𝔑' hκ
-  -- `κ'` commutes with every `c_w^{-j} j_w(γ_Uᵀ)`, hence with `τ_{w,j}`, and fixes `v`
-  have h₁ : ρ κ' τv = τv := by
-    have hc : Commute (ρ κ') (ρ.asAlgebraHom (tauHecke K₀ hw S π j γ)) := by
-      rw [tauHecke_def, map_sum]
-      refine Commute.sum_right _ _ _ fun U _ ↦ ?_
-      rw [asAlgebraHom_of]
-      refine Commute.map ?_ ρ
-      rw [heckeElement_def]
-      refine ((commute_centralScalar w π _).pow_left j).inv_left.symm.mul_right ?_
-      rw [dualOfSplitPlace_apply]
-      exact commute_ofSplitPlace_of_mem_unitarySimilitudes hw
-        (similitudePrincipalLevel_le _ hκ') hκ'w _
-    have hv' : ρ κ' v = v := by simpa using mem_weightSpace.1 hv ⟨κ', hκ'⟩
-    have h := LinearMap.congr_fun hc.eq v
-    rwa [mul_apply_eq_comp, mul_apply_eq_comp, hv'] at h
-  -- `j_w(h)` fixes the image of the Hecke operator of `GL_n(E_w)`, and commutes with `c_w`
-  have h₂ : ρ (dualOfSplitPlace E (Fin n) w hw h) τv = τv := by
-    simp only [τv]
-    rw [ρ.asAlgebraHom_tauHecke_apply hw h𝔑 h𝔑' hv hϖ (π' := π') rfl hj γ hγ,
-      ← mul_apply_eq_comp, ← map_mul,
-      ((commute_centralScalar w π _).pow_left j).inv_left.eq.symm, map_mul, mul_apply_eq_comp]
-    congr 1
-    have hT := doubleCosetOperator_apply_mem_weightSpace
+  rw [ρ.asAlgebraHom_tauHecke_apply hw h𝔑 h𝔑' hv hϖ (π' := π') rfl hj γ hγ]
+  -- `c_w^{-j}` is central, so it preserves `K(𝔑)`-fixed vectors
+  refine map_mem_weightSpace_of_commute ?_ fun κ ↦
+    (((commute_centralScalar w π _).pow_left j).inv_left.map ρ).symm
+  -- `(·ᵀ)⁻¹ ∘ proj_w` retracts `j_w`, and `j_w(h)` centralizes each `κ ∈ K(𝔑)` trivial at `w`
+  rw [doubleCosetOperator_def]
+  refine heckeOperator_comp_apply_mem_weightSpace_of_retraction
+    (a := (finiteAdelicUnitaryGroup E (Fin n)).subtype.comp (dualOfSplitPlace E (Fin n) w hw))
+    (r := GeneralLinearGroup.inverseTranspose.toMonoidHom.comp
+      (GeneralLinearGroup.map (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E)))
+    (fun h ↦ ?_) (fun h hh ↦ dualOfSplitPlace_mem_similitudePrincipalLevel hw h𝔑 h𝔑' hh)
+    (fun κ hκ ↦ ?_) (fun h k hk ↦ DoubleCoset.indicator_doubleCoset_mul_right _ h hk)
+    (fun k hk h ↦ DoubleCoset.indicator_doubleCoset_mul_left _ h hk)
+    (QuotientGroup.finite_support_indicator_doubleCoset
       (Valued.isOpen_range_generalLinearGroup_map_valuationSubring _)
-      (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _)
-      (HeckeRing.GLn.minusculeDiag π' n j)
-      (ρ.mem_weightSpace_comp_dualOfSplitPlace hw h𝔑 h𝔑' hv)
-    simpa using mem_weightSpace.1 hT ⟨h, hh⟩
-  rw [map_mul, mul_apply_eq_comp, h₁, h₂]
+      (Valued.isCompact_range_generalLinearGroup_map_valuationSubring _) _)
+    (fun h _ κ hκ ↦ ?_) hv
+  · rw [MonoidHom.comp_apply, MonoidHom.comp_apply, Subgroup.coe_subtype,
+      MulEquiv.coe_toMonoidHom, ← proj_eq_map, proj_dualOfSplitPlace_self,
+      GeneralLinearGroup.inverseTranspose_inverseTranspose]
+  · -- the elements of `K(𝔑)` are integral at `w`
+    have hκ₀ : κ ∈ (FiniteAdeleRing.integralGL E (Fin n) (R := 𝓞 E)).range := by
+      rw [← FiniteAdeleRing.principalLevel_top]
+      exact FiniteAdeleRing.principalLevel_mono E _ le_top (mem_similitudePrincipalLevel_iff.1 hκ).2
+    rw [Subgroup.mem_comap, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+      HeckeRing.GLn.inverseTranspose_mem_integralGL_iff]
+    exact FiniteAdeleRing.mem_range_integralGL_iff_forall_place.1 hκ₀ w
+  · obtain ⟨hκw, hκ⟩ := Subgroup.mem_inf.1 hκ
+    rw [MonoidHom.mem_ker, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
+      MulEquiv.map_eq_one_iff] at hκw
+    rw [MonoidHom.comp_apply, Subgroup.coe_subtype, dualOfSplitPlace_apply]
+    exact (commute_ofSplitPlace_of_mem_unitarySimilitudes hw (similitudePrincipalLevel_le _ hκ)
+      hκw _).symm
 
 end TauCeti

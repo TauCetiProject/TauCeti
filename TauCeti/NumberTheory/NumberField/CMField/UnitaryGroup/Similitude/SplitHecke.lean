@@ -31,21 +31,15 @@ with component `g` at `w`.
   `∑_{dim U = j} [j_w(γ_Uᵀ)]` of the group ring `S[GL_n(𝔸_f)]` over a coefficient semiring `S`,
   where `γ_U ∈ GL_n(E_w)` is the image of an integral matrix `A` with `A B = ϖ_w 1` for an
   integral `B`, whose reduction has kernel `U ⊆ k_wⁿ`.
-* If `𝔑` is not contained in `conj w`, every `κ ∈ K(𝔑)` is `j_w(h) κ'` with `h ∈ GL_n(𝒪_w)` and
-  `κ' ∈ K(𝔑)` trivial at `w`, as `ι_w(κ_w) ∈ K(𝔑)`. An element of `GU` trivial at `w` is a scalar
-  at `conj w`, so it commutes with the image of `ι_w`.
+* An element of `GU` trivial at `w` is a scalar at `conj w`, so it commutes with the image of
+  `ι_w`.
 
 ## Main results
 
 * `TauCeti.finiteAdelicUnitaryGroup.dualOfSplitPlace_mem_similitudePrincipalLevel`:
   `j_w(GL_n(𝒪_w)) ⊆ K(𝔑)` when `𝔑 ⊄ w` and `𝔑 ⊄ conj w`.
-* `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_map_proj_mem_similitudePrincipalLevel`:
-  `ι_w(κ_w) ∈ K(𝔑)` for `κ ∈ GL_n(Ô)` with `κ ≡ 1 mod 𝔑Ô`, in particular for `κ ∈ K(𝔑)`, when
-  `𝔑 ⊄ conj w`.
 * `TauCeti.finiteAdelicUnitaryGroup.commute_ofSplitPlace_of_mem_unitarySimilitudes`: an element of
   `GU` trivial at `w` commutes with the image of `ι_w`.
-* `TauCeti.finiteAdelicUnitaryGroup.exists_dualOfSplitPlace_mul_eq`: every `κ ∈ K(𝔑)` is `j_w(h) κ'`
-  with `h ∈ GL_n(𝒪_w)` and `κ' ∈ K(𝔑)` trivial at `w`, when `𝔑 ⊄ conj w`.
 * `Representation.mem_weightSpace_comp_dualOfSplitPlace`: when `𝔑 ⊄ w` and `𝔑 ⊄ conj w`,
   `K(𝔑)`-fixed vectors are fixed by `j_w(GL_n(𝒪_w))`.
 * `TauCeti.finiteAdelicUnitaryGroup.asAlgebraHom_sum_dualOfSplitPlace_apply`: when `𝔑 ⊄ w` and
@@ -91,37 +85,6 @@ theorem dualOfSplitPlace_mem_similitudePrincipalLevel {𝔑 : Ideal (𝓞 E)} (h
       ((dualOfSplitPlace_mem_sphericalSubgroup_iff hw).2 hh)
   rwa [principalUnitaryLevel_eq_subgroupOf, Subgroup.mem_subgroupOf] at hK
 
-/-- **`ι_w(κ_w) ∈ K(𝔑)` for `κ ∈ GL_n(Ô)` with `κ ≡ 1 mod 𝔑Ô`** (`κ` in
-`FiniteAdeleRing.principalLevel`) when `𝔑 ⊄ conj w`: the component of `ι_w(κ_w)` at `w` is `κ_w`,
-congruent to `1` modulo `𝔑` as `κ` is, it is integral at `conj w`, where `𝔑` imposes no
-congruence, and it is `1` elsewhere. -/
-theorem ofSplitPlace_map_proj_mem_similitudePrincipalLevel {𝔑 : Ideal (𝓞 E)}
-    (h𝔑' : ¬ 𝔑 ≤ w.conjPlace.asIdeal) {κ : GL ι 𝔸ᶠ[E]}
-    (hκ : κ ∈ FiniteAdeleRing.principalLevel E ι 𝔑) :
-    (ofSplitPlace E ι w hw
-      (GeneralLinearGroup.map (FiniteAdeleRing.proj E w : _ →+* w.adicCompletion E) κ) :
-        GL ι 𝔸ᶠ[E]) ∈ similitudePrincipalLevel E ι 𝔑 := by
-  obtain ⟨_, -, hN⟩ := FiniteAdeleRing.mem_principalLevel_iff.1 hκ
-  have hκ₀ : κ ∈ (FiniteAdeleRing.integralGL E ι (R := 𝓞 E)).range := by
-    rw [← FiniteAdeleRing.principalLevel_top]
-    exact FiniteAdeleRing.principalLevel_mono E ι le_top hκ
-  have hK : ofSplitPlace E ι w hw
-      (GeneralLinearGroup.map (FiniteAdeleRing.proj E w : _ →+* w.adicCompletion E) κ) ∈
-        principalUnitaryLevel E ι 𝔑 := by
-    refine mem_principalUnitaryLevel_iff_forall_valued_le.2
-      ⟨(ofSplitPlace_mem_integralAdelicUnitaryGroup_iff hw).2
-        (FiniteAdeleRing.mem_range_integralGL_iff_forall_place.1 hκ₀ w), fun u k hk hle i j ↦ ?_⟩
-    rcases eq_or_ne u w with rfl | hu
-    · have h := FiniteAdeleRing.mem_completedIdeal_iff_forall_valued_le.1 (hN i j) u k hk hle
-      rw [proj_ofSplitPlace_self, GeneralLinearGroup.map_apply]
-      convert h using 2
-      simp only [Subalgebra.coe_sub, FiniteAdeleRing.sub_apply, Matrix.one_apply]
-      split <;> simp
-    rcases eq_or_ne u w.conjPlace with rfl | hu'
-    · exact absurd (hle.trans (Ideal.pow_le_self hk.ne')) h𝔑'
-    · simp [proj_ofSplitPlace_of_ne hw hu hu']
-  rwa [principalUnitaryLevel_eq_subgroupOf, Subgroup.mem_subgroupOf] at hK
-
 /-- **An element of `GU` trivial at `w` commutes with the image of `ι_w`**: its component at
 `conj w` is a scalar, since `c g* g = ε 1` and `g*` is trivial at `conj w`. -/
 theorem commute_ofSplitPlace_of_mem_unitarySimilitudes {g : GL ι 𝔸ᶠ[E]}
@@ -153,31 +116,6 @@ theorem commute_ofSplitPlace_of_mem_unitarySimilitudes {g : GL ι 𝔸ᶠ[E]}
       mul_smul_one]
   · rw [← proj_eq_map, proj_ofSplitPlace_of_ne hw hv hv']
     exact Commute.one_right _
-
-/-- **Every `κ ∈ K(𝔑)` is `j_w(h) κ'`** with `h ∈ GL_n(𝒪_w)` and `κ' ∈ K(𝔑)` trivial at `w`,
-when `𝔑 ⊄ conj w`: take `h = (κ_wᵀ)⁻¹`, so that `j_w(h) = ι_w(κ_w)`. -/
-theorem exists_dualOfSplitPlace_mul_eq {𝔑 : Ideal (𝓞 E)} (h𝔑' : ¬ 𝔑 ≤ w.conjPlace.asIdeal)
-    {κ : GL ι 𝔸ᶠ[E]} (hκ : κ ∈ similitudePrincipalLevel E ι 𝔑) :
-    ∃ h ∈ integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι,
-      ∃ κ' ∈ similitudePrincipalLevel E ι 𝔑,
-        GeneralLinearGroup.map (FiniteAdeleRing.proj E w : _ →+* w.adicCompletion E) κ' = 1 ∧
-          (dualOfSplitPlace E ι w hw h : GL ι 𝔸ᶠ[E]) * κ' = κ := by
-  set κw := GeneralLinearGroup.map (FiniteAdeleRing.proj E w : _ →+* w.adicCompletion E) κ
-  have hh : GeneralLinearGroup.inverseTranspose κw ∈
-      integralGL (w.adicCompletionIntegers E) (w.adicCompletion E) ι := by
-    have hκ₀ : κ ∈ (FiniteAdeleRing.integralGL E ι (R := 𝓞 E)).range := by
-      rw [← FiniteAdeleRing.principalLevel_top]
-      exact FiniteAdeleRing.principalLevel_mono E ι le_top (mem_similitudePrincipalLevel_iff.1 hκ).2
-    rw [inverseTranspose_mem_integralGL_iff]
-    exact FiniteAdeleRing.mem_range_integralGL_iff_forall_place.1 hκ₀ w
-  have hc : (dualOfSplitPlace E ι w hw (GeneralLinearGroup.inverseTranspose κw) : GL ι 𝔸ᶠ[E]) ∈
-      similitudePrincipalLevel E ι 𝔑 := by
-    rw [dualOfSplitPlace_apply, GeneralLinearGroup.inverseTranspose_inverseTranspose]
-    exact ofSplitPlace_map_proj_mem_similitudePrincipalLevel hw h𝔑'
-      (mem_similitudePrincipalLevel_iff.1 hκ).2
-  refine ⟨_, hh, _, mul_mem (inv_mem hc) hκ, ?_, mul_inv_cancel_left _ _⟩
-  rw [map_mul, map_inv, ← proj_eq_map, proj_dualOfSplitPlace_self,
-    GeneralLinearGroup.inverseTranspose_inverseTranspose, inv_mul_cancel]
 
 end TauCeti.finiteAdelicUnitaryGroup
 
