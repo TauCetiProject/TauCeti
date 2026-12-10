@@ -574,7 +574,9 @@ theorem toLinearEquiv_isoToEquiv {V W : FDRep R G} (i : V ≅ W) :
 
 /-- The linear equivalence underlying an isomorphism in `FDRep R G` evaluates as the
 underlying morphism on vectors. -/
-@[simp]
+-- Not `@[simp]`: as a simp lemma it rewrites inside downstream `simp` calls
+-- and changes their normal forms (it breaks `CharacterTable.TensorGeneration`);
+-- cite it explicitly where needed.
 theorem isoToLinearEquiv_apply {V W : FDRep R G} (i : V ≅ W) (v : V) :
     isoToLinearEquiv i v = i.hom.hom.hom v :=
   (rfl)
@@ -588,7 +590,10 @@ theorem isoToEquiv_apply {V W : FDRep R G} (i : V ≅ W) (v : V) :
 
 /-- Reading a morphism of `FDRep R G` through `ConcreteCategory.hom` at the
 `FGModuleCat` layer evaluates as the underlying morphism on vectors. -/
-@[simp]
+-- Not `@[simp]`: as a simp lemma it changes the normal form produced by
+-- downstream `simp` calls, leaving explicitly passed simp arguments unused
+-- (it breaks `Induction.Clifford.Extension.Commutant`); cite it explicitly
+-- where needed.
 theorem concreteCategory_hom_hom_apply {V W : FDRep R G} (f : V ⟶ W) (v : V) :
     (ConcreteCategory.hom f.hom.hom) v = f.hom.hom.hom v :=
   (rfl)
