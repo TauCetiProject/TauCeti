@@ -27,7 +27,8 @@ function property. The function `R_N f` is strongly measurable whenever `f₀, �
 strongly adapted to any filtration to which `f` is. It is monotone in the horizon and dominates the
 running maximum, pointwise and hence in every `eLpNorm`. In an inner product space it equals the
 running maximum, so Doob's maximal inequality bounds its `Lᵖ` norm by `p / (p - 1)` times that of
-the terminal value of a martingale, for `1 < p < ∞`.
+the terminal value of a martingale with values in a complete inner product space on a finite
+measure space, for `1 < p < ∞`.
 
 ## Main declarations
 
@@ -44,7 +45,8 @@ the terminal value of a martingale, for `1 < p < ∞`.
 * `TauCeti.memLp_rademacherMaximalFunction`: the Rademacher maximal function of a path in `Lᵖ` is
   in `Lᵖ`.
 * `MeasureTheory.Martingale.eLpNorm_rademacherMaximalFunction_le`: Doob's inequality for the
-  Rademacher maximal function of a martingale with values in an inner product space.
+  Rademacher maximal function of a martingale with values in a complete inner product space on a
+  finite measure space.
 
 ## References
 
@@ -184,9 +186,9 @@ theorem StronglyAdapted.rademacherMaximalFunction {𝕜 E : Type*} [NormedField 
   fun _ ↦ stronglyMeasurable_rademacherMaximalFunction fun j hj ↦ (hf j).mono (ℱ.mono hj)
 
 /-- **Doob's inequality for the Rademacher maximal function in an inner product space.** For a
-martingale with values in an inner product space on a finite measure space and `1 < p < ∞`, the
-`Lᵖ` norm of the Rademacher maximal function up to time `N` is at most `p / (p - 1)` times the
-`Lᵖ` norm of the value at time `N`. -/
+martingale with values in a complete inner product space on a finite measure space and
+`1 < p < ∞`, the `Lᵖ` norm of the Rademacher maximal function up to time `N` is at most
+`p / (p - 1)` times the `Lᵖ` norm of the value at time `N`. -/
 theorem Martingale.eLpNorm_rademacherMaximalFunction_le {𝕜 H : Type*} [RCLike 𝕜]
     [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] [NormedSpace ℝ H] [CompleteSpace H]
     [IsFiniteMeasure μ] {ℱ : Filtration ℕ m}
