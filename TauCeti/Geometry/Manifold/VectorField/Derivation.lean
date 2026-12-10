@@ -176,6 +176,11 @@ theorem lineDerivation_apply_apply (v : E) (f : C^∞⟮𝓘(𝕜, E), E; 𝕜�
     lineDerivation 𝕜 v f x = fderiv 𝕜 f x v :=
   (ContMDiffSection.vectorFieldDerivation_apply_apply _ f x).trans (mvfderiv_eq_fderiv_apply f x v)
 
+/-- On the scalar field, differentiation in the direction `1` is the derivative `deriv`. -/
+theorem lineDerivation_one_apply_eq_deriv (f : C^∞⟮𝓘(𝕜), 𝕜; 𝕜⟯) (x : 𝕜) :
+    lineDerivation 𝕜 (1 : 𝕜) f x = deriv f x := by
+  rw [lineDerivation_apply_apply, fderiv_apply_one_eq_deriv]
+
 /-- The support of a directional derivative lies in the support of the function. -/
 theorem tsupport_lineDerivation_apply_subset (v : E) (f : C^∞⟮𝓘(𝕜, E), E; 𝕜⟯) :
     tsupport (lineDerivation 𝕜 v f) ⊆ tsupport f :=
@@ -276,6 +281,18 @@ theorem vectorField_zero (x : M) :
 theorem vectorField_add (δ₁ δ₂ : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯) (x : M) :
     (δ₁ + δ₂).vectorField x = δ₁.vectorField x + δ₂.vectorField x := by
   simp only [vectorField, map_add]
+
+/-- The vector field of the negative of a derivation is the negative of its vector field. -/
+@[simp]
+theorem vectorField_neg (δ : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯) (x : M) :
+    (-δ).vectorField x = -δ.vectorField x := by
+  simp only [vectorField, map_neg]
+
+/-- The vector field of a difference of derivations is the difference of their vector fields. -/
+@[simp]
+theorem vectorField_sub (δ₁ δ₂ : Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯) (x : M) :
+    (δ₁ - δ₂).vectorField x = δ₁.vectorField x - δ₂.vectorField x := by
+  simp only [vectorField, map_sub]
 
 /-- The vector field of a real multiple of a derivation is the same multiple of its vector field. -/
 @[simp]

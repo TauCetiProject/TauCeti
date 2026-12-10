@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Compact.Circle
-public import TauCeti.RepresentationTheory.Compact.FormalDegree
+public import TauCeti.RepresentationTheory.Compact.FormalDegree.Basic
 
 /-!
 # Checks for formal degrees

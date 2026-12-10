@@ -60,6 +60,8 @@ others to `0`. This projection is continuous, additive, idempotent and commutes 
   single places tend to `1` in the finite adeles.
 * `IsDedekindDomain.FiniteAdeleRing.single_mem_integralAdeles_iff`: a finite adele supported at
   `v` is integral exactly when its `v`-component is.
+  `IsDedekindDomain.FiniteAdeleRing.single_mem_integralAdeles` states the forward direction as
+  membership in the integral finite adeles.
 
 ## References
 
@@ -301,6 +303,12 @@ theorem single_mem_integralAdeles_iff (v : HeightOneSpectrum R) {x : v.adicCompl
   · rw [single_apply_of_ne hw]
     exact zero_mem _
 
+/-- A finite adele supported at `v` whose `v`-component lies in the local integers is an integral
+finite adele. -/
+theorem single_mem_integralAdeles (v : HeightOneSpectrum R) {x : v.adicCompletion K}
+    (hx : x ∈ v.adicCompletionIntegers K) : single K v x ∈ integralAdeles R K :=
+  mem_integralAdeles.2 ((single_mem_integralAdeles_iff v).2 hx)
+
 /-! ### Topological properties of the projection -/
 
 /-- The projection onto the completion at `v` is surjective. -/
@@ -400,6 +408,23 @@ theorem projectPlaces_univ (x : ι → FiniteAdeleRing R K) : projectPlaces Set.
 theorem projectPlaces_empty (x : ι → FiniteAdeleRing R K) : projectPlaces ∅ x = 0 := by
   ext i v
   simp
+
+/-- Projecting onto `T` and then onto `S` is projecting onto `S ∩ T`. -/
+@[simp]
+theorem projectPlaces_projectPlaces_eq_inter (S T : Set (HeightOneSpectrum R))
+    (x : ι → FiniteAdeleRing R K) :
+    projectPlaces S (projectPlaces T x) = projectPlaces (S ∩ T) x := by
+  simp only [projectPlaces_eq_smul, smul_smul, indicatorOne_mul_indicatorOne]
+
+/-- Projecting onto `T` and then onto a superset `S` of `T` is projecting onto `T`. -/
+theorem projectPlaces_projectPlaces_of_subset {S T : Set (HeightOneSpectrum R)} (h : T ⊆ S)
+    (x : ι → FiniteAdeleRing R K) : projectPlaces S (projectPlaces T x) = projectPlaces T x := by
+  rw [projectPlaces_projectPlaces_eq_inter, Set.inter_eq_right.2 h]
+
+/-- Projecting onto `T` and then onto a set `S` disjoint from `T` gives `0`. -/
+theorem projectPlaces_projectPlaces_of_disjoint {S T : Set (HeightOneSpectrum R)}
+    (h : Disjoint S T) (x : ι → FiniteAdeleRing R K) : projectPlaces S (projectPlaces T x) = 0 := by
+  rw [projectPlaces_projectPlaces_eq_inter, h.inter_eq, projectPlaces_empty]
 
 /-- Projection commutes with multiplication by a finite idele. -/
 @[simp]

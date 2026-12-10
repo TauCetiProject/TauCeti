@@ -151,8 +151,6 @@ theorem finrank_sUnits [Finite (ClassGroup R)] [Monoid.FG Rˣ]
       (Set.unitEmptyEquivUnits K))
   have hker : Module.finrank ℤ f.ker = Module.finrank ℤ (Additive Rˣ) :=
     (eker.trans ek.toAdditive).toIntLinearEquiv.finrank_eq
-  have : Module.Finite ℤ (Additive (S.unit K)) := Module.Finite.iff_addGroup_fg.mpr
-    (AddGroup.fg_iff_mul_fg.mpr inferInstance)
   have h := f.ker.finrank_quotient_add_finrank
   rw [f.quotKerEquivRange.finrank_eq, hrange, hker] at h
   exact h.symm.trans (Nat.add_comm _ _)

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Holder.Product
-public import TauCeti.Analysis.InnerProductSpace.GraphPatch
+public import TauCeti.Analysis.InnerProductSpace.Graph.Patch
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.SegmentChain
 import Mathlib.Analysis.Calculus.ContDiff.FTaylorSeries
 import TauCeti.Analysis.Calculus.SecondDerivative
@@ -21,9 +21,10 @@ import TauCeti.Topology.MetricSpace.Holder
 
 On a convex open set, the derivative fields of an element of `C^{k,α}(Ω)` below the top order are
 `α`-Hölder for `α ≤ 1`, by the mean value inequality, and so `C^{k+1,α}(Ω) ⊆ C^{k,α}(Ω)`
-(`TauCeti.CkHolderSpaceOn.inclusionSuccL`). On a general open set this fails across a slit. This
-file proves both statements on a bounded Lipschitz domain, which need not be convex: nearby points
-of such a domain are joined inside it by three segments of total length comparable to their
+(`TauCeti.CkHolderSpaceOn.inclusionSuccL`). On a general open set this fails across a slit, even
+when the set is connected (`TauCeti.not_exists_ckHolderSpaceOn_zero_eq_arg`). This file proves
+both statements on a bounded Lipschitz domain, which need not be convex: nearby points of such a
+domain are joined inside it by three segments of total length comparable to their
 distance (`Set.IsLipschitzDomain.exists_segment_chain`), and the mean value inequality along them
 bounds the increments of each lower derivative field at small scales. The same Hölder bounds give
 the order-`k` Leibniz estimate `‖B (f, g)‖_{C^{k,α}(Ω)} ≤ C ‖B‖ ‖f‖_{C^{k,α}(Ω)} ‖g‖_{C^{k,α}(Ω)}`

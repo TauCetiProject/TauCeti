@@ -15,7 +15,7 @@ This file records the exactness at the rational-function side of the formal divi
 sequence built in `TauCeti.AlgebraicGeometry.WeilDivisor.Principal.Basic`.
 
 For an order system `S : OrderSystem X G`, the homomorphism
-`S.principalHom : G →+ WeilDivisor X` sends a function to its principal divisor. Its kernel is
+`S.principalDivisor : G →+ WeilDivisor X` sends a function to its principal divisor. Its kernel is
 the subgroup of functions with zero order at every point. Quotienting `G` by this kernel gives
 the abstract group of principal divisors, canonically identified with
 `S.principalSubgroup`.
@@ -26,7 +26,7 @@ constants, this quotient specializes to rational functions modulo constants, emb
 principal divisors before taking the divisor class quotient.
 
 The class group is the quotient by principal divisors, and this file packages the source-side
-quotient that maps onto that subgroup. It reuses Tau Ceti's `OrderSystem.principalHom` API and
+quotient that maps onto that subgroup. It reuses Tau Ceti's `OrderSystem.principalDivisor` API and
 Mathlib's first isomorphism theorem for quotient groups; no external mathematics is vendored.
 -/
 
@@ -52,11 +52,11 @@ In geometric applications this is the subgroup quotiented out before passing fro
 functions to principal divisors. Identifying it with constants requires additional geometric
 input, such as a global-units or constant-field theorem. -/
 abbrev principalKernel : AddSubgroup G :=
-  S.principalHom.ker
+  S.principalDivisor.ker
 
 lemma mem_principalKernel {g : G} :
     g ∈ S.principalKernel ↔ S.principalDivisor g = 0 := by
-  simp only [principalKernel, AddMonoidHom.mem_ker, principalHom_apply]
+  rw [principalKernel, AddMonoidHom.mem_ker]
 
 /-- A function has zero principal divisor exactly when all of its orders vanish. -/
 lemma mem_principalKernel_iff_forall_ord_eq_zero {g : G} :
@@ -76,19 +76,8 @@ lemma zero_mem_principalKernel : (0 : G) ∈ S.principalKernel := by
   simp
 
 lemma principalKernel_eq_bot_iff :
-    S.principalKernel = ⊥ ↔ Function.Injective S.principalHom :=
-  AddMonoidHom.ker_eq_bot_iff S.principalHom
-
-/-- If the only function with zero principal divisor is zero, the principal-divisor map is
-injective. -/
-lemma principalHom_injective_of_principalKernel_eq_bot (h : S.principalKernel = ⊥) :
-    Function.Injective S.principalHom :=
-  S.principalKernel_eq_bot_iff.mp h
-
-/-- An injective principal-divisor map has trivial kernel. -/
-lemma principalKernel_eq_bot_of_principalHom_injective
-    (h : Function.Injective S.principalHom) : S.principalKernel = ⊥ :=
-  S.principalKernel_eq_bot_iff.mpr h
+    S.principalKernel = ⊥ ↔ Function.Injective S.principalDivisor :=
+  AddMonoidHom.ker_eq_bot_iff S.principalDivisor
 
 /-! ### Principal divisors as a quotient of functions -/
 
@@ -103,17 +92,17 @@ abbrev PrincipalFunctionClass : Type _ :=
 /-- The principal divisor associated to a function class, as a homomorphism into all Weil
 divisors. -/
 def principalFunctionClassDivisor : S.PrincipalFunctionClass →+ WeilDivisor X :=
-  QuotientAddGroup.kerLift S.principalHom
+  QuotientAddGroup.kerLift S.principalDivisor
 
 @[simp]
 lemma principalFunctionClassDivisor_mk (g : G) :
     S.principalFunctionClassDivisor (QuotientAddGroup.mk g) = S.principalDivisor g := by
-  rw [principalFunctionClassDivisor, QuotientAddGroup.kerLift_mk, principalHom_apply]
+  rw [principalFunctionClassDivisor, QuotientAddGroup.kerLift_mk]
 
 /-- The map from function classes to principal divisors is injective. -/
 lemma principalFunctionClassDivisor_injective :
     Function.Injective S.principalFunctionClassDivisor :=
-  QuotientAddGroup.kerLift_injective S.principalHom
+  QuotientAddGroup.kerLift_injective S.principalDivisor
 
 /-- Every divisor attached to a function class is principal. -/
 @[simp]
@@ -138,7 +127,7 @@ lemma principalFunctionClassDivisor_range :
 to the subgroup of principal divisors. -/
 def principalFunctionClassEquivPrincipalSubgroup :
     S.PrincipalFunctionClass ≃+ S.principalSubgroup :=
-  (QuotientAddGroup.quotientKerEquivRange S.principalHom).trans
+  (QuotientAddGroup.quotientKerEquivRange S.principalDivisor).trans
     (AddEquiv.addSubgroupCongr S.principalSubgroup_eq_range.symm)
 
 @[simp]
@@ -148,7 +137,9 @@ lemma principalFunctionClassEquivPrincipalSubgroup_mk (g : G) :
   Subtype.ext <| by
     simp only [principalFunctionClassEquivPrincipalSubgroup, AddEquiv.trans_apply,
       AddEquiv.addSubgroupCongr_apply, QuotientAddGroup.quotientKerEquivRange]
-    exact S.principalHom_apply g
+    -- Mathlib has no evaluation lemma for `quotientKerEquivRange` at `mk g`; the goal closes
+    -- by unfolding `rangeKerLift` and `rangeRestrict`, whose value at `mk g` is `⟨φ g, _⟩`.
+    rfl
 
 @[simp]
 lemma coe_principalFunctionClassEquivPrincipalSubgroup (q : S.PrincipalFunctionClass) :

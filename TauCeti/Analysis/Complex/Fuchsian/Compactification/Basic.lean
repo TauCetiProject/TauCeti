@@ -66,6 +66,7 @@ the complex structure at the cusps are not part of this file.
 public section
 
 open Filter MulAction Set Topology TauCeti.Subgroup.CuspDatum UpperHalfPlane
+open UpperHalfPlane (I)
 open scoped MatrixGroups Pointwise
 
 namespace Subgroup

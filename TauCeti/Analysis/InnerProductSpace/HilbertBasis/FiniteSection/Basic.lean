@@ -171,6 +171,14 @@ theorem norm_finiteProjection_le (b : HilbertBasis ℕ 𝕜 H) (n : ℕ) :
       · exact b.norm_coordinateCutoff_le n
     _ = 1 := by simp
 
+/-- The complementary projection `1 - Pₙ` of a finite-coordinate projection has norm exactly
+one: it is a contraction, and it fixes the basis vector `b (n + 1)`. Hence the projections `Pₙ`
+converge to `1` only strongly, never in norm. -/
+theorem norm_one_sub_finiteProjection (b : HilbertBasis ℕ 𝕜 H) (n : ℕ) :
+    ‖1 - b.finiteProjection n‖ = 1 := by
+  rw [finiteProjection_eq_projection, ← projection_compl]
+  exact b.norm_projection ⟨n + 1, by simp⟩
+
 /-- The partial Hilbert expansions converge to the original vector. -/
 theorem tendsto_finiteProjection (b : HilbertBasis ℕ 𝕜 H) (x : H) :
     Tendsto (fun n ↦ b.finiteProjection n x) atTop (𝓝 x) := by
@@ -273,6 +281,11 @@ theorem norm_finiteSection_le (T : H →L[𝕜] H) (b : HilbertBasis ℕ 𝕜 H)
 noncomputable def zeroExtendedFiniteSection (T : H →L[𝕜] H)
     (b : HilbertBasis ℕ 𝕜 H) (n : ℕ) : H →L[𝕜] H :=
   (b.finiteInclusion n).cornerEmbedding (T.finiteSection b n)
+
+/-- A zero-extended finite section is the extension by zero of the finite section. -/
+theorem zeroExtendedFiniteSection_def (T : H →L[𝕜] H) (b : HilbertBasis ℕ 𝕜 H) (n : ℕ) :
+    T.zeroExtendedFiniteSection b n = (b.finiteInclusion n).cornerEmbedding (T.finiteSection b n) :=
+  (rfl)
 
 /-- The zero extension applies the finite section to the restricted coordinates and includes the
 result. -/

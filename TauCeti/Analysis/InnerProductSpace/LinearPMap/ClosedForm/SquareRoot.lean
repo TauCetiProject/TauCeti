@@ -111,7 +111,7 @@ private theorem negPow_half_negPow_half_apply (f : H) :
   have hAx : closedFormOperator j hj hdense q ⟨_, hmem⟩ = f := by
     rw [closedFormOperator_formSolutionOperator_shiftedForm]
     simp
-  rw [← mul_apply_eq_comp, ← negPow_add hpos, add_halves, negPow_one hpos]
+  rw [negPow_half_apply_negPow_half_apply hpos, negPow_one hpos]
   calc (closedFormOperator j hj hdense q).greenOperator hA h f
       = (closedFormOperator j hj hdense q).greenOperator hA h
           (closedFormOperator j hj hdense q ⟨_, hmem⟩) := by rw [hAx]

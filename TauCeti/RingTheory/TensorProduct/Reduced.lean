@@ -10,13 +10,13 @@ public import Mathlib.FieldTheory.RatFunc.Basic
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.RingTheory.Nilpotent.GeometricallyReduced
 public import Mathlib.RingTheory.TensorProduct.Maps
-import Mathlib.Algebra.MvPolynomial.Nilpotent
 import Mathlib.RingTheory.Etale.Field
 import Mathlib.RingTheory.LocalProperties.Reduced
 import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.PolynomialAlgebra
 import TauCeti.RingTheory.FiniteType.Tensor.Product
 import TauCeti.RingTheory.Localization.TensorProduct
+import TauCeti.RingTheory.Polynomial.Nilpotent
 import TauCeti.RingTheory.Smooth.GeometricallyReduced
 import TauCeti.RingTheory.TensorProduct.IsDomain
 
@@ -140,9 +140,6 @@ theorem isReduced_tensorProduct_of_isLocalization {k : Type*} [CommRing k] {A : 
 instance isReduced_ratFunc_tensorProduct {k : Type*} [CommRing k] [IsDomain k] {A : Type*}
     [CommRing A] [IsReduced A] [Algebra k A] : IsReduced (RatFunc k ⊗[k] A) := by
   -- `k[X] ⊗[k] A = A[X]` is reduced, and `RatFunc k` is a localization of `k[X]`
-  have : IsReduced (Polynomial A) :=
-    isReduced_of_injective (MvPolynomial.uniqueAlgEquiv A Unit).symm
-      (MvPolynomial.uniqueAlgEquiv A Unit).symm.injective
   have : IsReduced (Polynomial k ⊗[k] A) :=
     let e := (Algebra.TensorProduct.comm k _ A).trans (polyEquivTensor k A).symm
     isReduced_of_injective e e.injective
