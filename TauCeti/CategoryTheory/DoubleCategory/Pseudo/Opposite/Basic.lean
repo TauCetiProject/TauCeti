@@ -455,7 +455,7 @@ instance instPseudoDoubleCategory : PseudoDoubleCategory.{u, v, w, x} Dᵒᵖ wh
 
 /-- Under tight duality, canceling a globular isomorphism `e` on the left of `vcomp e.hom α = β`
 yields `vcomp β.unop e.inv.unop = α.unop` in `D`. -/
-theorem unop_vcomp_inv {a b c d : Dᵒᵖ} {f : a ⟶ c} {g : b ⟶ d}
+theorem unop_vcomp_unop_inv_of_hom_vcomp_eq {a b c d : Dᵒᵖ} {f : a ⟶ c} {g : b ⟶ d}
     {m' n' : PseudoDoubleCategoryStruct.Loose a b}
     {p' : PseudoDoubleCategoryStruct.Loose c d}
     (e : Iso (C := LooseHom a b) m' n')

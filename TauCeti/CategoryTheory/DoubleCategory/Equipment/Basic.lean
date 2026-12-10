@@ -176,6 +176,22 @@ theorem Restriction.hcomp_vcomp_ofCompanionLeft_cell {a c d : D} {f : a ⟶ c}
   -- Both sides agree up to proof irrelevance on the tight frame equality arguments of `vcomp`.
   rfl
 
+/-- Slide a globular cell past a left-companion restriction with an arbitrary trailing cell. -/
+theorem Restriction.hcomp_vcomp_ofCompanionLeft_cell_vcomp {a c d e b : D}
+    {f : a ⟶ c} {h : c ⟶ e} {k : d ⟶ b} {fh : a ⟶ e}
+    (F : Companion f) {n n' : Loose c d} {p : Loose e b} (α : Globular n n')
+    (τ : Cell n' p h k) (hf : f ≫ h = fh) :
+    vcomp (hcomp (cellId F.loose) α)
+        (vcomp (Restriction.ofCompanionLeft F n').cell τ hf (Category.id_comp k))
+        (Category.id_comp fh) (Category.id_comp k) =
+      vcomp (Restriction.ofCompanionLeft F n).cell
+        (vcomp α τ (Category.id_comp h) (Category.id_comp k)) hf (Category.id_comp k) := by
+  refine (PseudoDoubleCategory.vcomp_assoc _ _ _ (f₁₂ := f) (g₁₂ := 𝟙 d)
+    (f₂₃ := fh) (g₂₃ := k)).symm.trans ?_
+  refine (congrArg (fun z : Cell (F.loose ⊙ n) n' f (𝟙 d) ↦ vcomp z τ hf
+    (Category.id_comp k)) (Restriction.hcomp_vcomp_ofCompanionLeft_cell F α)).trans ?_
+  exact PseudoDoubleCategory.vcomp_assoc _ _ _ (f₂₃ := h) (g₂₃ := k)
+
 /-- A conjoint `G` of `g : b ⟶ d` gives a restriction of `m : Loose a d` along `(𝟙 a, g)` with
 underlying loose arrow `m ⊙ G.loose`. Exposed so `loose` and `cell` types reduce definitionally. -/
 @[expose]
@@ -228,6 +244,23 @@ theorem Restriction.hcomp_vcomp_ofConjointRight_cell {a b d : D} {g : b ⟶ d}
       (f₁₂ := 𝟙 a) (g₁₂ := g)]
   -- Both sides agree up to proof irrelevance on the tight frame equality arguments of `vcomp`.
   rfl
+
+/-- Slide a globular cell past a right-conjoint restriction with an arbitrary trailing cell. -/
+theorem Restriction.hcomp_vcomp_ofConjointRight_cell_vcomp {a b c d e : D}
+    {g : b ⟶ d} {f : a ⟶ c} {h : d ⟶ e} {gh : b ⟶ e}
+    {m m' : Loose a d} {n : Loose c e} (β : Globular m m') (G : Conjoint g)
+    (τ : Cell m' n f h) (hg : g ≫ h = gh) :
+    vcomp (hcomp β (cellId G.loose))
+        (vcomp (Restriction.ofConjointRight m' G).cell τ (Category.id_comp f) hg)
+        (Category.id_comp f) (Category.id_comp gh) =
+      vcomp (Restriction.ofConjointRight m G).cell
+        (vcomp β τ (Category.id_comp f) (Category.id_comp h)) (Category.id_comp f) hg :=
+  congrArg LooseOp.Cell.unlop
+    (Restriction.hcomp_vcomp_ofCompanionLeft_cell_vcomp
+      ((Companion.looseOpEquivConjoint g).symm G) (LooseOp.Cell.lop β) (LooseOp.Cell.lop τ)
+      (by
+        apply LooseOp.hom_ext
+        simpa only [LooseOp.hom_comp, LooseOp.hom_lopHom] using hg))
 
 /-- A companion `F` of `f : a ⟶ c` and a conjoint `G` of `g : b ⟶ d` give a restriction of
 `n : Loose c d` along `(f, g)` with loose arrow `(F.loose ⊙ n) ⊙ G.loose`. Exposed so `loose`

@@ -154,7 +154,7 @@ instance isCover_comp {a b c : D} (f : a ⟶ b) (g : b ⟶ c)
     exact inferInstance
 
 /-- Left factor cancellation for inclusions: if `f ≫ g` and `g` are inclusions, so is `f`. -/
-theorem IsInclusion.of_comp {a b c : D} (f : a ⟶ b) (g : b ⟶ c)
+theorem IsInclusion.of_isInclusion_comp_right {a b c : D} (f : a ⟶ b) (g : b ⟶ c)
     [IsInclusion (f ≫ g)] [IsInclusion g] : IsInclusion f where
   isCartesianCell_unitCell := by
     have : IsCartesianCell (vcomp (unitCell f) (unitCell g) rfl rfl) := by
@@ -163,7 +163,7 @@ theorem IsInclusion.of_comp {a b c : D} (f : a ⟶ b) (g : b ⟶ c)
     exact IsCartesianCell.of_vcomp (unitCell f) (unitCell g) rfl rfl
 
 /-- Right factor cancellation for covers: if `f ≫ g` and `f` are covers, so is `g`. -/
-theorem IsCover.of_comp {a b c : D} (f : a ⟶ b) (g : b ⟶ c)
+theorem IsCover.of_isCover_comp_left {a b c : D} (f : a ⟶ b) (g : b ⟶ c)
     [IsCover (f ≫ g)] [IsCover f] : IsCover g where
   isOpcartesianCell_unitCell := by
     have : IsOpcartesianCell (vcomp (unitCell f) (unitCell g) rfl rfl) := by
@@ -196,6 +196,7 @@ private theorem hcomp_rightUnitor_vcomp_kernelCell {a b : D} {f : a ⟶ b}
     vcomp (hcomp (rightUnitor F.loose) (cellId G.loose)) (Restriction.kernelCell F G)
         (Category.id_comp f) (Category.id_comp f) =
       (Restriction.ofCompanionConjoint F (looseId b) G).cell := by
+  -- Unit naturality identifies the two possible unitors after the counit prefix.
   have hunit :
       vcomp (hcomp (rightUnitor (looseId b)) (cellId (looseId b))) (rightUnitor (looseId b))
           (Category.id_comp (𝟙 b)) (Category.id_comp (𝟙 b)) =
@@ -206,11 +207,13 @@ private theorem hcomp_rightUnitor_vcomp_kernelCell {a b : D} {f : a ⟶ b}
   rw [Restriction.ofCompanionConjoint_cell_eq F (looseId b) G, Restriction.kernelCell_def,
     ← PseudoDoubleCategory.vcomp_assoc (hcomp (rightUnitor F.loose) (cellId G.loose))
       (hcomp F.counit G.counit) (rightUnitor (looseId b)) (f₁₂ := f) (g₁₂ := f),
+    -- Move the right unitor past the left counit, keeping the right counit fixed.
     ← PseudoDoubleCategory.interchange (hf := Category.id_comp f) (hg := Category.id_comp (𝟙 b))
       (hh := Category.id_comp f),
     PseudoDoubleCategory.id_vcomp, ← PseudoDoubleCategory.unitCell_id b,
     ← PseudoDoubleCategory.rightUnitor_naturality,
     PseudoDoubleCategory.unitCell_id, ← PseudoDoubleCategory.vcomp_id G.counit,
+    -- Recombine the counits; the remaining globular suffix is the unit identity above.
     PseudoDoubleCategory.interchange (hf := Category.comp_id f) (hg := Category.id_comp (𝟙 b))
       (hh := Category.comp_id f),
     PseudoDoubleCategory.vcomp_id,
@@ -273,8 +276,6 @@ theorem isInclusion_iff_isIso_adjunction_unit {a b : D} {f : a ⟶ b}
     ← Companion.adjunction_unit_vcomp_kernelCell F G]
   constructor
   · intro h
-    have : IsCartesianCell (vcomp (F.adjunction G).unit (Restriction.kernelCell F G)
-        (Category.id_comp f) (Category.id_comp f)) := h
     have hcell : IsCartesianCell (F.adjunction G).unit :=
       IsCartesianCell.of_vcomp (F.adjunction G).unit (Restriction.kernelCell F G)
         (Category.id_comp f) (Category.id_comp f)
@@ -366,8 +367,6 @@ theorem isCover_iff_isIso_adjunction_counit {a b : D} {f : a ⟶ b}
     ← Companion.cokernelCell_vcomp_adjunction_counit F G]
   constructor
   · intro h
-    have : IsOpcartesianCell (vcomp (Extension.cokernelCell F G) (F.adjunction G).counit
-        (Category.comp_id f) (Category.comp_id f)) := h
     have hcell : IsOpcartesianCell (F.adjunction G).counit :=
       IsOpcartesianCell.of_vcomp (Extension.cokernelCell F G) (F.adjunction G).counit
         (Category.comp_id f) (Category.comp_id f)
