@@ -7,9 +7,6 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Basic
 
--- Unfold the active embedding so the pulled-back and restricted supports agree definitionally.
-import all TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Basic
-
 /-!
 # Restricting directed scattering diagrams
 
@@ -58,9 +55,9 @@ theorem active_restrict (s : Set ι) (k : ℕ) :
   ext j
   simp only [mem_preimage, mem_active, restrict_wall]
 
-private def activeOfRestrict (s : Set ι) (k : ℕ) : (D.restrict s).active k ↪ D.active k :=
-  (D.restrict s).activeEmbedding D k (Function.Embedding.subtype (· ∈ s))
-    (fun j => by rw [Function.Embedding.subtype_apply, restrict_wall])
+-- Give the path quiver the underlying index explicitly so its support family computes.
+private def activeOfRestrict (s : Set ι) (k : ℕ) (j : (D.restrict s).active k) : D.active k :=
+  ⟨j.val.val, by simpa only [active_restrict, mem_preimage] using j.property⟩
 
 private def activeRestrictEquiv {s : Set ι} {k : ℕ} (hs : D.active k ⊆ s) :
     (D.restrict s).active k ≃ D.active k where
@@ -98,15 +95,22 @@ theorem levelPathProduct_restrict_eq_wallPathProduct (s : Set ι) (k : ℕ)
     (D.restrict s).levelPathProduct k ((D.restrictLevelPath s k).mapPath p) =
       p.wallPathProduct (fun j : D.active k => h.realCharacter (D.wall j).normal) label hcomm := by
   let f := D.activeOfRestrict s k
+  let e := (D.restrict s).activeEmbedding D k (Function.Embedding.subtype (· ∈ s))
+    (fun j => by rw [Function.Embedding.subtype_apply, restrict_wall])
+  have hf : f = ⇑e := by
+    funext j
+    apply Subtype.ext
+    simp only [f, activeOfRestrict, e, activeEmbedding_apply_val,
+      Function.Embedding.subtype_apply]
   have hz (j : D.active k) (hj : j ∉ range f) : label j = 1 := by
     apply hdrop j
-    dsimp only [f, activeOfRestrict] at hj
-    rwa [(D.restrict s).mem_range_activeEmbedding D k _ _ j, Function.Embedding.coe_subtype,
-      Subtype.range_val] at hj
+    simpa only [hf, e, mem_range_activeEmbedding, Function.Embedding.coe_subtype,
+      Subtype.range_val] using hj
   rw [levelPathProduct_def]
-  exact p.wallPathProduct_restrict_congr (ν := fun j => h.realCharacter (D.wall j).normal)
+  exact p.wallPathProduct_restrict_congr (f := f)
+    (ν := fun j : D.active k => h.realCharacter (D.wall j).normal)
     (hcomm := hcomm) (hcomm' := (D.restrict s).commute_projection_of_affineSpan_eq k)
-    f.injective rfl (funext fun j => (hkeep (f j) j.val.property).symm) hz
+    (hf.symm ▸ e.injective) rfl (funext fun j => (hkeep (f j) j.val.property).symm) hz
 
 /-- Restricting a diagram while retaining every active wall preserves path products. -/
 theorem levelPathProduct_restrict {s : Set ι} {k : ℕ} (hs : D.active k ⊆ s)

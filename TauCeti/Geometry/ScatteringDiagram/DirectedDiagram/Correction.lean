@@ -138,22 +138,19 @@ theorem levelPathProduct_eq_exp_correctionCrossingSum_mul_restrict (p : Admissib
       Commute (full j) (full j') :=
     D.commute_projection_of_affineSpan_eq (k + 1) j j' he
   have hcomm := commute_subsetLabel F t (k + 1)
-  let π := BCHGroup.map (d.truncationMap ℒℚ (Nat.le_succ k))
-  have hproject (j : D.active (k + 1)) : π (full j) = π (retained j) := by
+  have hproject (j : D.active (k + 1)) :
+      BCHGroup.map (d.truncationMap ℒℚ (Nat.le_succ k)) (full j) =
+        BCHGroup.map (d.truncationMap ℒℚ (Nat.le_succ k)) (retained j) := by
     by_cases hj : j.val ∈ s
     · rw [hkeep j hj]
     · rw [hdrop j hj, map_one]
-      change BCHGroup.map (d.truncationMap ℒℚ (Nat.le_succ k)) (full j) = 1
       rw [← truncationMap_eq_map_rat]
       exact (truncationMap_projection d ℒℚ (Nat.le_succ k) (D.wall j).label).trans
         (D.projection_eq_one_of_notMem hs j hj)
   have hdiff := p.ofAdd_log_wallPathProduct_div_of_map_eq
     (d.truncationMap ℒℚ (Nat.le_succ k)) (d.ker_truncationMap_succ_le_center ℒℚ k)
     levelNormal full retained hfull hcomm
-    (fun e => by
-      change π (TauCeti.WallComplement.segmentPathProduct levelNormal full hfull e) =
-        π (TauCeti.WallComplement.segmentPathProduct levelNormal retained hcomm e)
-      simp only [TauCeti.WallComplement.map_segmentPathProduct, hproject])
+    (fun e => by simp only [TauCeti.WallComplement.map_segmentPathProduct, hproject])
   have hcoeff (j : D.active (k + 1)) :
       log (full j) - log (retained j) =
         tᶜ.indicator (log (L := Lₖ₊₁) ∘ levelLabel) j := by
