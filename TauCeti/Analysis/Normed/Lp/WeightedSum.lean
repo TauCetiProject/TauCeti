@@ -41,23 +41,19 @@ theorem sq_tsum_le_tsum_one_add_norm_rpow_mul {G : Type*} [SeminormedAddGroup G]
     (∑' x, h x) ^ 2 ≤ (∑' x : G, ENNReal.ofReal ((1 + ‖x‖) ^ (-2 * s))) *
       ∑' x, (ENNReal.ofReal ((1 + ‖x‖) ^ s) * h x) ^ 2 := by
   have hw (x : G) : 0 < 1 + ‖x‖ := by positivity
-  -- Write `h x = (1 + ‖x‖) ^ (-s) * ((1 + ‖x‖) ^ s * h x)` and apply Cauchy–Schwarz.
-  have hsplit (x : G) : h x =
-      ENNReal.ofReal ((1 + ‖x‖) ^ (-s)) * (ENNReal.ofReal ((1 + ‖x‖) ^ s) * h x) := by
-    rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add (hw x),
-      neg_add_cancel, Real.rpow_zero, ENNReal.ofReal_one, one_mul]
-  have hsq (x : G) : ENNReal.ofReal ((1 + ‖x‖) ^ (-s)) ^ (2 : ℝ) =
+  -- Weighted Cauchy–Schwarz with the weights `(1 + ‖x‖) ^ (2 s)`.
+  have hinv (x : G) : (ENNReal.ofReal ((1 + ‖x‖) ^ (2 * s)))⁻¹ =
       ENNReal.ofReal ((1 + ‖x‖) ^ (-2 * s)) := by
-    rw [ENNReal.ofReal_rpow_of_nonneg (by positivity) zero_le_two, ← Real.rpow_mul (hw x).le,
-      mul_comm (-s), neg_mul, mul_neg]
-  have hCS := ENNReal.inner_le_Lp_mul_Lq_tsum (fun x ↦ ENNReal.ofReal ((1 + ‖x‖) ^ (-s)))
-    (fun x ↦ ENNReal.ofReal ((1 + ‖x‖) ^ s) * h x) Real.HolderConjugate.two_two
-  simp only [hsq, ENNReal.rpow_two, ← hsplit] at hCS
-  calc (∑' x, h x) ^ 2 ≤ ((∑' x, ENNReal.ofReal ((1 + ‖x‖) ^ (-2 * s))) ^ (1 / 2 : ℝ) *
-        (∑' x, (ENNReal.ofReal ((1 + ‖x‖) ^ s) * h x) ^ 2) ^ (1 / 2 : ℝ)) ^ 2 := by gcongr
-    _ = _ := by
-        rw [mul_pow, ← ENNReal.rpow_mul_natCast, ← ENNReal.rpow_mul_natCast]
-        norm_num
+    rw [← ENNReal.ofReal_inv_of_pos (Real.rpow_pos_of_pos (hw x) _), neg_mul,
+      Real.rpow_neg (hw x).le]
+  have hsq (x : G) : ENNReal.ofReal ((1 + ‖x‖) ^ (2 * s)) * h x ^ 2 =
+      (ENNReal.ofReal ((1 + ‖x‖) ^ s) * h x) ^ 2 := by
+    rw [mul_pow, ← ENNReal.ofReal_pow (Real.rpow_nonneg (hw x).le s), ← Real.rpow_natCast,
+      ← Real.rpow_mul (hw x).le, Nat.cast_ofNat, mul_comm s]
+  simpa only [hinv, hsq] using ENNReal.sq_tsum_le_tsum_inv_mul_tsum_mul_sq h
+    (fun x ↦ ENNReal.ofReal ((1 + ‖x‖) ^ (2 * s)))
+    (fun x ↦ (ENNReal.ofReal_pos.2 (Real.rpow_pos_of_pos (hw x) _)).ne')
+    fun _ ↦ ENNReal.ofReal_ne_top
 
 /-- On `ℤ`, the real weighted square `((1 + |n|) ^ s * ‖v‖) ^ 2`, viewed in `ℝ≥0∞`, is
 `((1 + ‖n‖) ^ s * ‖v‖ₑ) ^ 2`. -/
