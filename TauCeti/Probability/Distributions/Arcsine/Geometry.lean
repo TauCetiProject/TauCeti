@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Arcsine.Basic
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Coordinate
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Circle
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 
 /-!
 # The arcsine law from uniform circle coordinates
@@ -17,6 +18,8 @@ unit-interval arcsine law. The cosine and sine of a Haar-uniform angle give the 
 construction. These measure identities connect the Beta realization of the arcsine
 law to uniform directions, and allow its density, cdf and quantiles to be used for
 circular observables.
+Conversely, `integral_arcsineMeasure_eq_intervalIntegral` writes an integral against
+the arcsine law as an average over a uniform angle of the rescaled cosine.
 
 The circle-coordinate law is the two-dimensional case of
 `map_add_one_div_two_eval_uniformSphereMeasure`. The homeomorphism
@@ -74,6 +77,17 @@ namespace TauCeti.Probability
   funext θ
   induction θ using QuotientAddGroup.induction_on with | H t =>
   simp
+
+/-- Integrals against the arcsine law are averages over a uniform angle of the rescaled
+cosine. -/
+theorem integral_arcsineMeasure_eq_intervalIntegral (g : ℝ → ℝ) (hg : Measurable g) :
+    ∫ y, g y ∂arcsineMeasure = (2 * π)⁻¹ * ∫ θ in 0..2 * π, g ((cos θ + 1) / 2) := by
+  have : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
+  have hc : Continuous (cos_periodic.lift : AddCircle (2 * π) → ℝ) := Real.Angle.continuous_cos
+  rw [← map_add_one_div_two_cos_haarAddCircle,
+    integral_map (by fun_prop) hg.aestronglyMeasurable, AddCircle.integral_haarAddCircle,
+    smul_eq_mul, ← AddCircle.intervalIntegral_preimage (2 * π) 0, zero_add]
+  simp only [Function.Periodic.lift_coe]
 
 end TauCeti.Probability
 
