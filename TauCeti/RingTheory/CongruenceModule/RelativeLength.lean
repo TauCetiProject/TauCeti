@@ -21,8 +21,20 @@ Let `A` be a subalgebra of `X → O` over a Dedekind domain, and let `Z` be a fi
 points. For a finite torsion-free module `M` with
 an action of `A`, the relative congruence quotient `M ⧸ A.relCongruenceSubmodule M Z` has length
 bounded by the sum over `π ∈ Z` of the colengths of the relative congruence ideals
-`A.relCongruenceIdeal Z π`, weighted by the ranks of the corresponding eigenspaces. The proof
-filters the quotient by successively imposing vanishing at each point of `Z`.
+`A.relCongruenceIdeal Z π`, weighted by the ranks of the corresponding eigenspaces. It is also
+bounded by the sum of the colengths of scalars `a π`, weighted by the same ranks, whenever each
+`π ∈ Z` carries an `A`-linear endomorphism of `M` acting by `a π` on the `π`-eigenspace and
+killing the eigenspaces of the points off `Z`. Both bounds filter the quotient by successively
+imposing vanishing at each point of `Z`; at each step the relevant scalars, the values at `π` of
+the functions vanishing off `Z` or the multiples of `a π`, kill the graded piece, which embeds in
+the `π`-eigenspace.
+
+Write `λ_x` for evaluation at `x` and `M[ker λ_x]` for the `x`-eigenspace
+`torsionBySet A M {f : A | (f : X → O) x = 0}`, the part of `M` killed by the functions vanishing
+at `x`. For an endomorphism, killing each eigenspace `M[ker λ_x]` with `x ∉ Z` is the same as
+killing the part of `M` on all of them together, the torsion of the functions supported on `Z`,
+as soon as `A` separates the points of a finite `X`: a nonzero multiple of each element of the
+latter lies in the sum of the former (`Subalgebra.exists_ne_zero_smul_mem_iSup_torsionBySet`).
 
 ## Main definitions
 
@@ -36,18 +48,29 @@ filters the quotient by successively imposing vanishing at each point of `Z`.
   singleton relative congruence ideal is `AlgHom.congruenceIdeal` of evaluation at that point.
 * `Subalgebra.mem_relCongruenceSubmodule`, `Subalgebra.relCongruenceSubmodule_compl`: membership
   in, and complement symmetry of, the relative congruence submodule.
+* `Subalgebra.torsionBySet_supportedIdeal_le_relCongruenceSubmodule`,
+  `Subalgebra.torsionBySet_supportedIdeal_compl_le_relCongruenceSubmodule`: the two torsion
+  submodules whose sum is the relative congruence submodule lie in it.
 * `Subalgebra.smul_mem_torsionBySet_supportedIdeal_compl`: an element vanishing off `Z` sends `M`
   into the torsion of the elements vanishing on `Z`.
 * `Subalgebra.mem_torsionBySet_supportedIdeal_insert_iff`: adding a point `x` to the support
   imposes the kernel condition of a supported element with regular value at `x`.
 * `Subalgebra.relCongruenceModuleSingletonEquiv`: comparison with the congruence module of
   coordinate evaluation.
-* `Subalgebra.length_quot_annihilators_le_sum_rank_mul_relCongruence`: the length bound.
+* `Subalgebra.exists_ne_zero_smul_mem_iSup_torsionBySet`: for `A` separating the points of a
+  finite `X`, a nonzero multiple of an element killed by the functions supported on `S` lies in
+  the sum of the eigenspaces of the points off `S`.
+* `Subalgebra.length_quot_annihilators_le_sum_rank_mul_relCongruence`: the length bound by
+  relative congruence ideals.
+* `Subalgebra.length_quot_annihilators_le_sum_rank_mul_of_endomorphisms` and
+  `Subalgebra.length_quot_annihilators_le_sum_rank_mul_of_endomorphisms_of_le_ker`: the length
+  bound by the scalars of a family of endomorphisms.
 
 ## References
 
-This bound specializes `GlobalTheory.EtaFromCut.congMod_le_of_family` from Levent Alpöge's
-Riemann hypothesis formalization. The relative congruence ideal and the coordinate step follow
+The bound for a family of endomorphisms is `GlobalTheory.EtaFromCut.congMod_le_of_family` from
+Levent Alpöge's Riemann hypothesis formalization, and the bound by relative congruence ideals
+specializes it. The relative congruence ideal and the coordinate step follow
 `Formalism.BasicNotions.ccIdeal`, `Formalism.BasicNotions.ccAt`, and
 `GlobalTheory.CutFam.perPoint` there.
 -/
@@ -153,6 +176,18 @@ theorem relCongruenceSubmodule_eq_sup (Z : Set X) :
       (torsionBySet A M (A.supportedIdeal Zᶜ)).restrictScalars O ⊔
         (torsionBySet A M (A.supportedIdeal Z)).restrictScalars O := by
   rw [relCongruenceSubmodule, restrictScalars_sup]
+
+/-- The torsion of the functions vanishing off `Z` lies in the relative congruence submodule. -/
+theorem torsionBySet_supportedIdeal_le_relCongruenceSubmodule (Z : Set X) :
+    (torsionBySet A M (A.supportedIdeal Z)).restrictScalars O ≤ A.relCongruenceSubmodule M Z := by
+  rw [relCongruenceSubmodule_eq_sup]
+  exact le_sup_right
+
+/-- The torsion of the functions vanishing on `Z` lies in the relative congruence submodule. -/
+theorem torsionBySet_supportedIdeal_compl_le_relCongruenceSubmodule (Z : Set X) :
+    (torsionBySet A M (A.supportedIdeal Zᶜ)).restrictScalars O ≤ A.relCongruenceSubmodule M Z := by
+  rw [relCongruenceSubmodule_eq_sup]
+  exact le_sup_left
 
 theorem mem_relCongruenceSubmodule {Z : Set X} {m : M} :
     m ∈ A.relCongruenceSubmodule M Z ↔ ∃ y ∈ torsionBySet A M (A.supportedIdeal Zᶜ),
@@ -312,15 +347,54 @@ theorem relCongruenceModuleSingletonEquiv_symm_congruenceModuleMk [Module.IsTors
       Submodule.Quotient.mk m := by
   rw [LinearEquiv.symm_apply_eq, relCongruenceModuleSingletonEquiv_mk]
 
+/-- If `A` separates the points of the finite type `X`, then a nonzero multiple of every element
+of `M` killed by the functions supported on `S` lies in the sum of the eigenspaces
+`M[ker λ_y]` of the points `y ∉ S`. -/
+theorem exists_ne_zero_smul_mem_iSup_torsionBySet [Finite X] [IsDomain O]
+    (hsep : (A : Set (X → O)).SeparatesPoints) {S : Set X} {m : M}
+    (hm : m ∈ torsionBySet A M (A.supportedIdeal S)) :
+    ∃ c : O, c ≠ 0 ∧ c • m ∈ ⨆ (y) (_ : y ∉ S), torsionBySet A M {f : A | (f : X → O) y = 0} := by
+  classical
+  have := Fintype.ofFinite X
+  choose e he hex using fun y ↦
+    exists_mem_supportedIdeal_singleton_apply_ne_zero (A := A) fun z hz ↦ hsep hz.symm
+  -- `∑ y, (∏_{z ≠ y} e z z) • e y` is the constant function `∏ z, e z z`
+  let w (y : X) : O := ∏ z ∈ Finset.univ.erase y, (e z : X → O) z
+  have hsum : algebraMap O A (∏ z, (e z : X → O) z) = ∑ y, w y • e y := by
+    refine Subtype.ext (funext fun x ↦ ?_)
+    simp only [AddSubmonoidClass.coe_finsetSum, Finset.sum_apply, Subalgebra.coe_smul,
+      Pi.smul_apply, smul_eq_mul]
+    rw [Finset.sum_eq_single x (fun y _ hyx ↦ ?_) (by simp),
+      Finset.prod_erase_mul _ _ (Finset.mem_univ x)]
+    · simp
+    · rw [mem_supportedIdeal.mp (he y) x (Set.mem_singleton_iff.not.mpr hyx.symm), mul_zero]
+  refine ⟨∏ z, (e z : X → O) z, Finset.prod_ne_zero_iff.mpr fun z _ ↦ hex z, ?_⟩
+  rw [← algebraMap_smul A, hsum, Finset.sum_smul]
+  refine Submodule.sum_mem _ fun y _ ↦ ?_
+  rw [smul_assoc]
+  by_cases hy : y ∈ S
+  · rw [(mem_torsionBySet_iff _ _).mp hm
+      ⟨e y, supportedIdeal_mono (Set.singleton_subset_iff.mpr hy) (he y)⟩, smul_zero]
+    exact zero_mem _
+  · refine Submodule.smul_of_tower_mem _ (w y) (Submodule.mem_iSup_of_mem y
+      (Submodule.mem_iSup_of_mem hy (smul_mem_torsionBySet_eval_eq_zero (S := ∅)
+        (by simpa using he y) (torsionBySet_supportedIdeal_empty (A := A) (M := M) ▸
+          Submodule.mem_top))))
+
 variable [IsDedekindDomain O] [Module.Finite O M] [Module.IsTorsionFree O M]
 
-private theorem length_coordinate_step {Z S : Set X} {x : X}
-    (P : Submodule O M) (hP : (torsionBySet A M (A.supportedIdeal Zᶜ)).restrictScalars O ≤ P) :
+/-- One step of the filtration by support: inserting `x` into `S` loses, in the image in `M ⧸ P`,
+at most the rank of the `x`-eigenspace times the colength of any ideal `I` whose elements carry
+the torsion of the functions supported on `S` into that of the functions supported on
+`insert x S`, modulo `P`. -/
+private theorem length_coordinate_step {S : Set X} {x : X} (P : Submodule O M) (I : Ideal O)
+    (hI : ∀ a ∈ I, ∀ n ∈ torsionBySet A M (A.supportedIdeal S),
+      a • n ∈ (torsionBySet A M (A.supportedIdeal (insert x S))).restrictScalars O ⊔ P) :
     Module.length O ((torsionBySet A M (A.supportedIdeal S)).restrictScalars O |>.map P.mkQ) ≤
       Module.length O ((torsionBySet A M (A.supportedIdeal (insert x S))).restrictScalars O
         |>.map P.mkQ) +
       (Module.finrank O ((torsionBySet A M {f : A | (f : X → O) x = 0}).restrictScalars O) : ℕ∞) *
-        Module.length O (O ⧸ A.relCongruenceIdeal Z x) := by
+        Module.length O (O ⧸ I) := by
   classical
   set N := (torsionBySet A M (A.supportedIdeal S)).restrictScalars O
   set N' := (torsionBySet A M (A.supportedIdeal (insert x S))).restrictScalars O with hN'
@@ -352,21 +426,54 @@ private theorem length_coordinate_step {Z S : Set X} {x : X}
       ZeroMemClass.coe_zero]
   set K := (N' ⊔ N ⊓ P).comap N.subtype with hK
   refine f.length_quotient_le_finrank_mul_length_of_ker_le K
-    (hk.trans (comap_mono le_sup_left)) (A.relCongruenceIdeal Z x) (Submodule.smul_le.mpr ?_)
+    (hk.trans (comap_mono le_sup_left)) I (Submodule.smul_le.mpr ?_)
   intro a ha n _
-  obtain ⟨g, hg, rfl⟩ := mem_relCongruenceIdeal.mp ha
-  have hn : (n : M) ∈ torsionBySet A M (A.supportedIdeal S) :=
-    (Submodule.restrictScalars_mem _ _ _).mp n.property
-  have hgn : g • (n : M) ∈ N :=
-    (Submodule.restrictScalars_mem _ _ _).mpr ((torsionBySet A M _).smul_mem g hn)
-  have hgP : g • (n : M) ∈ P :=
-    hP ((Submodule.restrictScalars_mem _ _ _).mpr
-      (smul_mem_torsionBySet_supportedIdeal_compl hg (n : M)))
-  have hdiff : (g : X → O) x • (n : M) - g • (n : M) ∈ N' := by
-    rw [hN', Submodule.restrictScalars_mem]
-    exact smul_sub_smul_mem_torsionBySet_supportedIdeal_insert hn g
+  obtain ⟨y, hy, p, hp, hyp⟩ := mem_sup.mp
+    (hI a ha _ ((Submodule.restrictScalars_mem _ _ _).mp n.property))
+  -- the `P`-component `p = a • n - y` lies in `N`, since `y ∈ N' ≤ N`
+  have hpN : p ∈ N := by
+    rw [eq_sub_of_add_eq' hyp]
+    exact N.sub_mem (N.smul_mem a n.property) (hN hy)
   rw [hK, Submodule.mem_comap, Submodule.subtype_apply, Submodule.coe_smul_of_tower]
-  exact mem_sup.mpr ⟨_, hdiff, g • (n : M), Submodule.mem_inf.mpr ⟨hgn, hgP⟩, sub_add_cancel _ _⟩
+  exact mem_sup.mpr ⟨y, hy, p, Submodule.mem_inf.mpr ⟨hpN, hp⟩, hyp⟩
+
+/-- The filtration by support, summed over `Z`: if `P` contains the torsion of the functions
+supported on `Z` and, at each `x ∈ Z`, the ideal `I x` satisfies the hypothesis of
+`length_coordinate_step`, then `M ⧸ P` has length at most the sum over `Z` of the ranks of the
+eigenspaces times the colengths of the `I x`. -/
+private theorem length_quot_le_sum_finrank_mul_length {P : Submodule O M} {Z : Finset X}
+    (hZ : (torsionBySet A M (A.supportedIdeal Z)).restrictScalars O ≤ P) (I : X → Ideal O)
+    (hI : ∀ x ∈ Z, ∀ S : Set X, ∀ a ∈ I x, ∀ n ∈ torsionBySet A M (A.supportedIdeal S),
+      a • n ∈ (torsionBySet A M (A.supportedIdeal (insert x S))).restrictScalars O ⊔ P) :
+    Module.length O (M ⧸ P) ≤
+      ∑ x ∈ Z,
+        (Module.finrank O ((torsionBySet A M {f : A | (f : X → O) x = 0}).restrictScalars O) :
+          ℕ∞) * Module.length O (O ⧸ I x) := by
+  classical
+  let T (S : Finset X) := (torsionBySet A M (A.supportedIdeal S)).restrictScalars O
+  let term (x : X) :=
+    (Module.finrank O ((torsionBySet A M {f : A | (f : X → O) x = 0}).restrictScalars O) : ℕ∞) *
+      Module.length O (O ⧸ I x)
+  have h (S : Finset X) (hS : S ⊆ Z) :
+      Module.length O ((T ∅).map P.mkQ) ≤ Module.length O ((T S).map P.mkQ) + ∑ x ∈ S, term x := by
+    induction S using Finset.induction_on with
+    | empty => simp
+    | @insert x S hx ih =>
+      have hstep := length_coordinate_step (S := (S : Set X)) (x := x) P (I x)
+        (hI x (hS (Finset.mem_insert_self x S)) S)
+      rw [← Finset.coe_insert] at hstep
+      rw [Finset.sum_insert hx, ← add_assoc]
+      exact (ih ((Finset.subset_insert x S).trans hS)).trans (add_le_add_left hstep _)
+  have htop : T ∅ = ⊤ := by
+    dsimp only [T, Finset.coe_empty]
+    simpa using (torsionBySet_supportedIdeal_empty (A := A) (M := M))
+  have hz : (T Z).map P.mkQ = ⊥ :=
+    bot_unique ((Submodule.map_mono hZ).trans_eq P.mkQ_map_self)
+  have hleft : Module.length O ((T ∅).map P.mkQ) = Module.length O (M ⧸ P) := by
+    rw [htop, Submodule.map_top, range_mkQ, Module.length_top]
+  have hright : Module.length O ((T Z).map P.mkQ) = 0 := by
+    rw [hz, Module.length_bot]
+  simpa only [hleft, hright, zero_add] using h Z subset_rfl
 
 /-- For a finite torsion-free module over a Dedekind domain with an action of a subalgebra of
 functions, the relative congruence quotient has length at most the sum of the pointwise relative
@@ -382,39 +489,80 @@ theorem length_quot_annihilators_le_sum_rank_mul_relCongruence
         (Module.finrank O
             ((Submodule.torsionBySet A M {f : A | (f : X → O) π = 0}).restrictScalars O) : ℕ∞) *
           Module.length O (O ⧸ A.relCongruenceIdeal Z π) := by
-  classical
-  let T (S : Finset X) := (torsionBySet A M (A.supportedIdeal S)).restrictScalars O
-  set P := A.relCongruenceSubmodule M Z with hP_def
-  let term (x : X) :=
-    (Module.finrank O ((torsionBySet A M {f : A | (f : X → O) x = 0}).restrictScalars O) : ℕ∞) *
-      Module.length O (O ⧸ A.relCongruenceIdeal Z x)
-  have hP : (torsionBySet A M (A.supportedIdeal (Z : Set X)ᶜ)).restrictScalars O ≤ P := by
-    rw [hP_def, relCongruenceSubmodule_eq_sup]
-    exact le_sup_left
-  have h (S : Finset X) :
-      Module.length O ((T ∅).map P.mkQ) ≤ Module.length O ((T S).map P.mkQ) + ∑ x ∈ S, term x := by
-    induction S using Finset.induction_on with
-    | empty => simp
-    | @insert x S hx ih =>
-      have hstep := length_coordinate_step (Z := (Z : Set X)) (S := (S : Set X)) (x := x) P hP
-      rw [← Finset.coe_insert] at hstep
-      rw [Finset.sum_insert hx, ← add_assoc]
-      exact ih.trans (add_le_add_left hstep _)
-  have htop : T ∅ = ⊤ := by
-    dsimp only [T, Finset.coe_empty]
-    simpa using (torsionBySet_supportedIdeal_empty (A := A) (M := M))
-  have hTZ : T Z ≤ P := by
-    rw [hP_def, relCongruenceSubmodule_eq_sup]
-    exact le_sup_right
-  have hz : (T Z).map P.mkQ = ⊥ :=
-    bot_unique ((Submodule.map_mono hTZ).trans_eq P.mkQ_map_self)
-  specialize h Z
-  have hleft : Module.length O ((T ∅).map P.mkQ) = Module.length O (M ⧸ P) := by
-    rw [htop, Submodule.map_top, range_mkQ, Module.length_top]
-  have hright : Module.length O ((T Z).map P.mkQ) = 0 := by
-    rw [hz, Module.length_bot]
-  rw [hleft, hright, zero_add] at h
-  exact h
+  refine length_quot_le_sum_finrank_mul_length
+    (torsionBySet_supportedIdeal_le_relCongruenceSubmodule _) _
+    fun x _ S a ha n hn ↦ ?_
+  obtain ⟨g, hg, rfl⟩ := mem_relCongruenceIdeal.mp ha
+  -- `g(x) • n = (g(x) • n - g • n) + g • n`, and `g • n` lies in the torsion of the functions
+  -- vanishing on `Z`
+  refine mem_sup.mpr ⟨_, (Submodule.restrictScalars_mem _ _ _).mpr
+    (smul_sub_smul_mem_torsionBySet_supportedIdeal_insert hn g), g • n, ?_, sub_add_cancel _ _⟩
+  exact torsionBySet_supportedIdeal_compl_le_relCongruenceSubmodule _
+    ((Submodule.restrictScalars_mem _ _ _).mpr (smul_mem_torsionBySet_supportedIdeal_compl hg n))
+
+/-- **Length bound for a family of endomorphisms.** Let `S` be a finite set of points and, for
+each `π ∈ S`, let `α π` be an `A`-linear endomorphism of `M` that kills the torsion of the
+functions supported on `S` (the part of `M` on the eigenspaces off `S`) and acts on the
+`π`-eigenspace of `M` by the scalar `a π`. Then the relative congruence quotient along `S` has
+length at most the sum over `π ∈ S` of the rank of the `π`-eigenspace times the colength of
+`a π`. Nothing is asked of `α π` on the eigenspaces of the other points of `S`. -/
+theorem length_quot_annihilators_le_sum_rank_mul_of_endomorphisms_of_le_ker
+    (S : Finset X) (α : X → Module.End A M) (a : X → O)
+    (hkill : ∀ π ∈ S, torsionBySet A M (A.supportedIdeal S) ≤ LinearMap.ker (α π))
+    (hact : ∀ π ∈ S, ∀ m ∈ torsionBySet A M {f : A | (f : X → O) π = 0}, α π m = a π • m) :
+    Module.length O (M ⧸ A.relCongruenceSubmodule M S) ≤
+      ∑ π ∈ S,
+        (Module.finrank O
+            ((Submodule.torsionBySet A M {f : A | (f : X → O) π = 0}).restrictScalars O) : ℕ∞) *
+          Module.length O (O ⧸ Ideal.span {a π}) := by
+  refine length_quot_le_sum_finrank_mul_length
+    (torsionBySet_supportedIdeal_le_relCongruenceSubmodule _) _
+    fun x hx T b hb n hn ↦ ?_
+  obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp hb
+  rw [mul_smul]
+  refine Submodule.smul_mem _ c ?_
+  -- `a x • n = (a x • n - α x n) + α x n`
+  refine mem_sup.mpr ⟨a x • n - α x n, (Submodule.restrictScalars_mem _ _ _).mpr ?_, α x n, ?_,
+    sub_add_cancel _ _⟩
+  · -- an element `g` supported on `insert x T` sends `n` into the `x`-eigenspace, on which
+    -- `α x` is multiplication by `a x`
+    refine (mem_torsionBySet_iff _ _).mpr fun g ↦ ?_
+    rw [smul_sub, smul_comm (g : A) (a x) n, ← LinearMap.map_smul, hact x hx _
+      (smul_mem_torsionBySet_eval_eq_zero g.property hn), sub_self]
+  · -- an element `g` vanishing on `S` sends `n` into the torsion of the functions supported on
+    -- `S`, which `α x` kills
+    refine torsionBySet_supportedIdeal_compl_le_relCongruenceSubmodule _
+      ((Submodule.restrictScalars_mem _ _ _).mpr
+        ((mem_torsionBySet_iff _ _).mpr fun g ↦ ?_))
+    have hg := smul_mem_torsionBySet_supportedIdeal_compl (M := M) g.property n
+    rw [compl_compl] at hg
+    rw [← LinearMap.map_smul]
+    exact hkill x hx hg
+
+/-- **Length bound for a family of endomorphisms**, with pointwise hypotheses. Let `A` separate
+the points of the finite type `X`, let `S` be a finite set of points and, for each `π ∈ S`, let
+`α π` be an `A`-linear endomorphism of `M` that kills the `x`-eigenspace of `M` for every
+`x ∉ S` and acts on the `π`-eigenspace by the scalar `a π`. Then the relative congruence quotient
+along `S` has length at most the sum over `π ∈ S` of the rank of the `π`-eigenspace times the
+colength of `a π`. Nothing is asked of `α π` on the eigenspaces of the other points of `S`. -/
+theorem length_quot_annihilators_le_sum_rank_mul_of_endomorphisms [Finite X]
+    (hsep : (A : Set (X → O)).SeparatesPoints)
+    (S : Finset X) (α : X → Module.End A M) (a : X → O)
+    (hkill : ∀ π ∈ S, ∀ x ∉ S,
+      torsionBySet A M {f : A | (f : X → O) x = 0} ≤ LinearMap.ker (α π))
+    (hact : ∀ π ∈ S, ∀ m ∈ torsionBySet A M {f : A | (f : X → O) π = 0}, α π m = a π • m) :
+    Module.length O (M ⧸ A.relCongruenceSubmodule M S) ≤
+      ∑ π ∈ S,
+        (Module.finrank O
+            ((Submodule.torsionBySet A M {f : A | (f : X → O) π = 0}).restrictScalars O) : ℕ∞) *
+          Module.length O (O ⧸ Ideal.span {a π}) := by
+  refine length_quot_annihilators_le_sum_rank_mul_of_endomorphisms_of_le_ker S α a
+    (fun π hπ m hm ↦ ?_) hact
+  -- a nonzero multiple of `m` lies in the sum of the eigenspaces off `S`, which `α π` kills
+  obtain ⟨c, hc, hcm⟩ := exists_ne_zero_smul_mem_iSup_torsionBySet hsep hm
+  have h : α π (c • m) = 0 := iSup₂_le (fun x hx ↦ hkill π hπ x hx) hcm
+  rw [LinearMap.map_smul_of_tower] at h
+  exact LinearMap.mem_ker.mpr ((IsSMulRegular.of_ne_zero hc) (h.trans (smul_zero c).symm))
 
 end Ring
 

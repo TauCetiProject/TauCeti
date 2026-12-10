@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.GroupAction.FixedPoints
 public import TauCeti.GroupTheory.DoubleCoset.Orbits
 public import TauCeti.RepresentationTheory.CharacterTable.Pairing
 public import TauCeti.RepresentationTheory.Induction.Permutation
+import TauCeti.Algebra.GroupAction.DiagonalOrbits
 import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 import TauCeti.GroupTheory.GroupAction.Burnside
 import TauCeti.GroupTheory.GroupAction.Orbit.Card
@@ -36,7 +37,9 @@ a sum over the orbits of the averages of `f` over the point stabilizers. For the
 representation `V` each average is the dimension of the stabilizer invariants `V^{G_ω}`, cast into
 `k`, and for `X = G ⧸ H` there is one orbit, with stabilizer `H`: the pairing of the character of
 `V` with that of `k[G ⧸ H] ≅ Ind_H^G 1` is `dim V^H`, which is Frobenius reciprocity for
-permutation representations in character form.
+permutation representations in character form. For the permutation character of a second finite
+`G`-set `Y` the pairing counts the orbits of `G` on `Y × G ⧸ H`, which are the orbits of `H` on
+`Y`.
 
 These values are dimensions of invariants, equivalently of `Hom_G(k[X], V)`, and not
 multiplicities in general. For a simple `V` the dimension of `Hom_G(k[X], V)` is the multiplicity
@@ -56,6 +59,8 @@ of `V` in the semisimple `k[X]` times `dim_k End_G(V)`, so it is the multiplicit
   one less than the number of double cosets.
 * `TauCeti.characterPairing_ind_trivial_eq_card_doubleCosetQuotient`: the same value for the
   pairing of two induced trivial representations.
+* `TauCeti.characterPairing_ofMulAction_eq_inv_card_mul_sum`: the pairing of a class function with
+  a permutation character, as a sum weighted by fixed-point counts.
 * `TauCeti.characterPairing_ofMulAction_eq_sum_stabilizer`: the twisted Burnside lemma, the
   pairing of a class function with a permutation character.
 * `TauCeti.characterPairing_ofMulAction_eq_sum_finrank_invariants`: its form for the character of
@@ -63,6 +68,8 @@ of `V` in the semisimple `k[X]` times `dim_k End_G(V)`, so it is the multiplicit
 * `Subgroup.characterPairing_ofMulAction_quotient_eq_inv_card_mul_sum` and
   `Subgroup.characterPairing_ofMulAction_quotient_eq_finrank_invariants`: the same two statements on
   a coset space `G ⧸ H`, where the value is the average over `H` and `dim V^H`.
+* `Subgroup.characterPairing_ofMulAction_ofMulAction_quotient_eq_card_orbits`: the pairing of the
+  permutation characters of a `G`-set `Y` and of `G ⧸ H` is the number of orbits of `H` on `Y`.
 
 ## Implementation notes
 
@@ -145,7 +152,7 @@ variable {k} [Fintype G]
 
 /-- The pairing of a class function with a permutation character is the normalized sum of the
 class function weighted by fixed-point counts. -/
-private theorem characterPairing_ofMulAction_eq_inv_card_mul_sum (X : Type w) [MulAction G X]
+theorem characterPairing_ofMulAction_eq_inv_card_mul_sum (X : Type w) [MulAction G X]
     [Finite X] (f : ClassFunction k G) :
     characterPairing f (ofCharacter (Representation.ofMulAction k G X)) =
       (Nat.card G : k)⁻¹ * ∑ g : G, Nat.card (fixedBy X g) • f.val g := by
@@ -294,6 +301,19 @@ theorem characterPairing_ofMulAction_quotient_eq_inv_card_mul_sum (H : Subgroup 
   rw [characterPairing_ofMulAction_eq_inv_card_mul_sum,
     H.sum_card_fixedBy_quotient_nsmul (ClassFunction.mem_iff.mp f.property), nsmul_eq_mul,
     ← mul_assoc, H.inv_natCard_mul_index hG]
+
+/-- **The pairing of a permutation character with a coset permutation character counts orbits of
+the subgroup.** For a finite group `G` whose order is invertible in `k`, a subgroup `H` and a finite
+`G`-set `Y`, the pairing of the permutation characters of `Y` and of `G ⧸ H` is the number of
+orbits of `H` on `Y`: it counts the orbits of `G` on `Y × G ⧸ H`, which are the orbits of `H` on
+`Y` marked by the coset `H` (`TauCeti.MulAction.orbitRelQuotientEquivProdQuotient`). -/
+theorem characterPairing_ofMulAction_ofMulAction_quotient_eq_card_orbits (H : Subgroup G)
+    (hG : IsUnit (Nat.card G : k)) (Y : Type*) [MulAction G Y] [Finite Y] :
+    characterPairing (ofCharacter (Representation.ofMulAction k G Y))
+        (ofCharacter (Representation.ofMulAction k G (G ⧸ H))) =
+      Nat.card (orbitRel.Quotient H Y) := by
+  rw [characterPairing_ofMulAction_eq_card_orbits k Y (G ⧸ H) hG,
+    Nat.card_congr (TauCeti.MulAction.orbitRelQuotientEquivProdQuotient Y H).symm]
 
 /-- **Frobenius reciprocity for a coset permutation character.** For a finite group `G` whose
 order is invertible in `k`, a subgroup `H` and a finite-dimensional representation `V`, the pairing

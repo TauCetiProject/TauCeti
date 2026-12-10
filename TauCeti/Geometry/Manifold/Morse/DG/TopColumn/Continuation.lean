@@ -185,14 +185,12 @@ theorem dgMorseMaxComponent_homologyMap_dgMorseComplexContinuationHom_eq_zero_if
         ((homologyMap (hX₀.dgMorseComplexContinuationHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
           hdense₁ hθ₀ hθ₁ T 𝓕) k).hom α) = 0 ↔
       hX₀.dgMorseMaxComponent (θ := θ.comp φ) hf₀ hdense₀ hθ₀ hc₀ S₀ 𝓕 hmax₀ k α = 0 := by
-  -- A unit of the group ring acts bijectively on the cohomology of `𝓕`.
-  have hu' := (hu.map (groupAlgebraToLoopChainCohomology Y y₀ R)).map
-    𝓕.isDGRightModule.cohomologyAction.toRingHom
-  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at hu'
+  -- A unit of the group ring acts injectively on the cohomology of `𝓕`.
   rw [← Submodule.coe_eq_zero,
     coe_dgMorseMaxComponent_homologyMap_dgMorseComplexContinuationHom hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀
       hc₁ hdense₀ hdense₁ hθ₀ hθ₁ T 𝓕 hmax₀ hmax₁ hdim hT,
-    map_eq_zero_iff _ (Module.End.isUnit_iff _ |>.1 hu'.unop).injective, Submodule.coe_eq_zero]
+    map_eq_zero_iff _ (𝓕.isDGRightModule.injective_cohomologyAction_of_isUnit (hu.map _)),
+    Submodule.coe_eq_zero]
 
 /-- **A single configuration between the maxima.** Under the hypotheses of
 `TauCeti.IsAdaptedPseudoGradient.coe_dgMorseMaxComponent_homologyMap_dgMorseComplexContinuationHom`,

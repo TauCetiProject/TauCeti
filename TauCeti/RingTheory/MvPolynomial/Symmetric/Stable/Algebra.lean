@@ -45,6 +45,9 @@ polynomial ring. These specializations detect equality, and recover each homogen
   polynomial.
 * `TauCeti.SymmetricFunction.homogeneousComponent_specialization`: the component of degree `n` of a
   specialization is the specialization of the component of degree `n`.
+* `TauCeti.stableSchur_eq_stableSymmetricOne`,
+  `TauCeti.SymmetricFunction.of_stableSchur_shapePartition_bot`: the Schur function of the empty
+  partition, or of the empty diagram, is `1`.
 
 ## References
 
@@ -74,6 +77,13 @@ noncomputable def stableSymmetricOne : stableSymmetricSubmodule R 0 :=
 theorem coe_stableSymmetricProj_stableSymmetricOne (d : ℕ) :
     (stableSymmetricProj R 0 d (stableSymmetricOne R) : MvPolynomial (Fin d) R) = 1 := by
   rw [stableSymmetricOne, stableSymmetricProj_mk]
+
+/-- **The Schur function of the empty partition is the unit** `s_∅ = 1` of the symmetric
+functions of degree zero. -/
+theorem stableSchur_eq_stableSymmetricOne (μ : (0 : ℕ).Partition) :
+    stableSchur R μ = stableSymmetricOne R := by
+  rw [Subsingleton.elim μ (Nat.Partition.indiscrete 0)]
+  exact stableSymmetricSubmodule_ext fun d => Subtype.ext <| by simp
 
 /-- The componentwise product of two compatible families. -/
 private noncomputable def stableSymmetricMulAux (f : stableSymmetricSubmodule R n)
@@ -316,6 +326,24 @@ theorem of_stableSchur_toPartition (μ : YoungDiagram) {n : ℕ} (h : μ.card = 
   subst h
   rw [toPartition_eq_shapePartition]
 
+/-- The Schur function of the diagram of a partition `ν` of `n`, taken at the diagram's shape
+partition in degree `|ν|`, is the Schur function of `ν` in degree `n`. -/
+@[simp]
+theorem of_stableSchur_shapePartition_ofPartition {n : ℕ} (ν : n.Partition) :
+    (DirectSum.of _ (YoungDiagram.ofPartition ν).card
+        (stableSchur R (shapePartition (YoungDiagram.ofPartition ν))) : SymmetricFunction R) =
+      DirectSum.of _ n (stableSchur R ν) := by
+  rw [← of_stableSchur_toPartition _ (YoungDiagram.card_ofPartition ν),
+    YoungDiagram.toPartition_ofPartition]
+
+/-- **The Schur function of the empty diagram is `1`.** -/
+@[simp]
+theorem of_stableSchur_shapePartition_bot :
+    (DirectSum.of _ (⊥ : YoungDiagram).card (stableSchur R (shapePartition ⊥)) :
+      SymmetricFunction R) = 1 := by
+  rw [← of_stableSchur_toPartition _ (by simp : (⊥ : YoungDiagram).card = 0),
+    stableSchur_eq_stableSymmetricOne, of_stableSymmetricOne]
+
 end SymmetricFunction
 
 end CommSemiring
@@ -341,9 +369,8 @@ of the empty partition. -/
 theorem stableSchurBasis_repr_stableSymmetricOne :
     (stableSchurBasis R 0).repr (stableSymmetricOne R) =
       Finsupp.single (Nat.Partition.indiscrete 0) 1 := by
-  have : stableSymmetricOne R = stableSchur R (Nat.Partition.indiscrete 0) :=
-    stableSymmetricSubmodule_ext fun d => Subtype.ext <| by simp
-  rw [this, stableSchurBasis_repr_stableSchur]
+  rw [← stableSchur_eq_stableSymmetricOne (Nat.Partition.indiscrete 0),
+    stableSchurBasis_repr_stableSchur]
 
 namespace SymmetricFunction
 

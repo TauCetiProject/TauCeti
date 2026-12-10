@@ -114,6 +114,12 @@ def loopChainOpReversal :
       (loopChain_isDGAlgebra B b R) :=
   cubicalChainOpReverseDGAlgHom R MooreLoopSpace.symmHom
 
+/-- Unfold `TauCeti.loopChainOpReversal`: it is the morphism out of the graded opposite induced by
+the reversal of Moore loops. -/
+theorem loopChainOpReversal_def :
+    loopChainOpReversal B b R = cubicalChainOpReverseDGAlgHom R MooreLoopSpace.symmHom :=
+  (rfl)
+
 /-- The reversal of loops out of the graded opposite on `op a`. -/
 @[simp]
 theorem loopChainOpReversal_op (a : loopChainAlgebra B b R) :
