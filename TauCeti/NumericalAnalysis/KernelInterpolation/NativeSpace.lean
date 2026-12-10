@@ -23,8 +23,7 @@ The minimum-norm results also allow complex kernels and arbitrary centre indices
 ## Main results
 
 * `Matrix.PosSemidef.starProjection_apply_eq_kernelInterpolant`: the projection of `f` onto `S`,
-  as a
-  function, is the kernel interpolant of `(f(xⱼ))ⱼ`.
+  as a function, is the kernel interpolant of `(f(xⱼ))ⱼ`.
 * `Matrix.PosSemidef.powerFunction_eq_norm_sub_starProjection`: `P(z) = ‖k_z - Π k_z‖`.
 * `Matrix.PosSemidef.abs_apply_sub_kernelInterpolant_le`: `|f(z) - s(z)| ≤ P(z) ‖f‖` for
   `s = kernelInterpolant K x (fun j ↦ f (x j))`. For a singular Gram matrix,
@@ -32,9 +31,9 @@ The minimum-norm results also allow complex kernels and arbitrary centre indices
 * `TauCeti.abs_sub_kernelInterpolant_le`: the three statements together, for a positive definite
   Gram matrix.
 * `Matrix.PosSemidef.norm_starProjection_le_of_forall_apply_eq` and
-  `Matrix.PosSemidef.eq_starProjection_of_forall_apply_eq_of_norm_le`: among all `g ∈ H` that
-  agree with
-  `f` at the centres, the projection of `f` onto `S` has the least norm, uniquely.
+  `Matrix.PosSemidef.eq_starProjection_of_forall_apply_eq_of_norm_le` (in
+  `TauCeti.Analysis.PositiveDefinite.Kernel.Kolmogorov`): among all `g ∈ H` that agree with `f`
+  at the centres, the projection of `f` onto `S` has the least norm, uniquely.
 
 ## References
 
@@ -135,8 +134,9 @@ theorem _root_.Matrix.PosSemidef.abs_apply_sub_kernelInterpolant_le
     simpa only [S, hK.inner_kolmogorovFeature_left,
       hK.starProjection_apply_eq_kernelInterpolant x hA,
       ← hK.powerFunction_eq_norm_sub_starProjection x hA, Real.norm_eq_abs] using h
-  · rw [powerFunction_of_not_isUnit K x hA, kernelInterpolant_eq_zero_of_not_isUnit_det K x hA,
-      Pi.zero_apply, sub_zero, ← hK.inner_kolmogorovFeature_left]
+  · rw [powerFunction_eq_sqrt_of_not_isUnit_det K x hA,
+      kernelInterpolant_eq_zero_of_not_isUnit_det K x hA, Pi.zero_apply, sub_zero,
+      ← hK.inner_kolmogorovFeature_left]
     simpa only [hK.norm_kolmogorovFeature, RCLike.re_to_real] using
       abs_real_inner_le_norm (hK.kolmogorovFeature z) f
 

@@ -150,7 +150,7 @@ theorem kernelInterpolant_eq_zero_of_not_isUnit_det (K : X → X → ℝ) (x : F
 
 /-- For a singular Gram matrix, the power function is the square root of the diagonal
 kernel value. -/
-theorem powerFunction_of_not_isUnit (K : X → X → ℝ) (x : Fin N → X)
+theorem powerFunction_eq_sqrt_of_not_isUnit_det (K : X → X → ℝ) (x : Fin N → X)
     (hA : ¬IsUnit (gramMatrix K x).det) (z : X) :
     powerFunction K x z = √(K z z) := by
   simp [powerFunction_def, powerQuadraticForm_def,
