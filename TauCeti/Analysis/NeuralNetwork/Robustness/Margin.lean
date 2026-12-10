@@ -304,9 +304,8 @@ theorem ofReal_div_le_iInf_ofReal_sub_div {v : ι → ℝ} {i : ι} {m : ℝ} {C
 /-- **Lipschitz-margin radius.** If the logits `f : X → EuclideanSpace ℝ ι` are `L`-Lipschitz
 and every gap `f x i - f x j` with `j ≠ i` is at least `m`, the certified radius of `f` at `x`
 with class `i` is at least `ENNReal.ofReal m / (√2 L)` in `ℝ≥0∞`; a nonpositive margin `m` gives
-the lower bound `0`. Each gap is then `√2 L`-Lipschitz, and the bound follows from the per-pair
-bound `TauCeti.iInf_ofReal_div_le_certifiedRadius_of_lipschitzWith_gap` by
-`TauCeti.ofReal_div_le_iInf_ofReal_sub_div`. -/
+the lower bound `0`. The per-pair bound
+`TauCeti.iInf_ofReal_div_le_certifiedRadius_of_lipschitzWith_gap` is never smaller than this one. -/
 theorem ofReal_div_le_certifiedRadius_of_lipschitzWith [Fintype ι] {f : X → EuclideanSpace ℝ ι}
     {L : ℝ≥0} (hf : LipschitzWith L f) {x : X} {i : ι} {m : ℝ}
     (hgap : ∀ j, j ≠ i → m ≤ f x i - f x j) :

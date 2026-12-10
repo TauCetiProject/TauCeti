@@ -259,10 +259,10 @@ theorem lipschitzWith_gap_of_posSemidef_lipSDPMatrix {σ : ℝ → ℝ} (hσ : S
   simpa only [PiLp.toLp_apply] using
     (PiLp.dist_apply_le (WithLp.toLp 2 _) (WithLp.toLp 2 _) ()).trans (h.dist_le_mul x x')
 
-/-- **Per-pair LipSDP certified radius.** The per-pair constants feed the per-pair certificate
-`TauCeti.iInf_ofReal_div_le_certifiedRadius_of_lipschitzWith_gap`. If `σ` is slope-restricted in
-`[α, β]` and, for each class `j ≠ i`, the LipSDP matrix `M(ρ j, t j)` of the output row
-`W₂ i - W₂ j` is positive semidefinite, then the certified radius of the network
+/-- The per-pair LipSDP constants feed the per-pair certificate
+`TauCeti.iInf_ofReal_div_le_certifiedRadius_of_lipschitzWith_gap` directly. For instance, if `σ` is
+slope-restricted in `[α, β]` and, for each class `j ≠ i`, the LipSDP matrix `M(ρ j, t j)` of the
+output row `W₂ i - W₂ j` is positive semidefinite, then the certified radius of the network
 `f x = W₂ *ᵥ σ (W₁ *ᵥ x + b₁) + b₂` on the Euclidean space on `n`, at `x` with class `i`, is at
 least the infimum over `j ≠ i` of the ratios `ENNReal.ofReal (f x i - f x j) / √(ρ j)` in `ℝ≥0∞`,
 which is `⊤` when there is no rival class. -/
