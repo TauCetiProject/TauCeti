@@ -123,7 +123,7 @@ theorem repFunctorComparison_inv_app {a b : O₁} (p : D₁.HorizontalGlobular a
 /-- For an identity double functor the reduction comparison is the equality
 isomorphism between the two identity composites. -/
 @[simp]
-theorem repFunctorComparison_id (R : D₁.HorizontalRepresentation) (a b : O₁) :
+theorem id_repFunctorComparison (R : D₁.HorizontalRepresentation) (a b : O₁) :
     (PreservesHorizontalRepresentation.id R).repFunctorComparison a b =
       eqToIso (by
         rw [id_horizontalGeneratorFunctor]
@@ -135,7 +135,7 @@ theorem repFunctorComparison_id (R : D₁.HorizontalRepresentation) (a b : O₁)
 
 /-- The reduction comparison for a composite double functor is the pasted pair
 of comparisons. The outer equality isomorphisms identify the composed hom-functors. -/
-theorem repFunctorComparison_comp {G : ImplicitDoubleFunctor D₂ D₃}
+theorem comp_repFunctorComparison {G : ImplicitDoubleFunctor D₂ D₃}
     {R₃ : D₃.HorizontalRepresentation} (hG : G.PreservesHorizontalRepresentation R₂ R₃)
     (a b : O₁) :
     (hF.comp hG).repFunctorComparison a b =
@@ -204,7 +204,7 @@ theorem id_horizontalRepFunctorComparison (a b : O₁) :
           ImplicitDoubleFunctor.id_toStrictDoubleFunctor,
           StrictDoubleFunctor.id_horizontalGlobularFunctor]
         rfl) :=
-  ImplicitDoubleFunctor.PreservesHorizontalRepresentation.repFunctorComparison_id
+  ImplicitDoubleFunctor.PreservesHorizontalRepresentation.id_repFunctorComparison
     R₁.horizontal a b
 
 /-- The horizontal reduction comparison for a composite represented double functor is the
@@ -224,7 +224,7 @@ theorem comp_horizontalRepFunctorComparison (F : RepresentedImplicitDoubleFuncto
             (fun K ↦ K ⋙ R₃.horizontal.repFunctor (G.obj (F.obj a)) (G.obj (F.obj b)))
             (StrictDoubleFunctor.comp_horizontalGlobularFunctor F.toStrictDoubleFunctor
               G.toStrictDoubleFunctor a b).symm) :=
-  F.horizontal.repFunctorComparison_comp G.horizontal a b
+  F.horizontal.comp_repFunctorComparison G.horizontal a b
 
 /-- Reduction of vertical paths commutes naturally with a represented double functor,
 constructed by applying the horizontal comparison to the transpose, with vertical globular
@@ -260,7 +260,7 @@ theorem id_verticalRepFunctorComparison (a b : O₁) :
           ImplicitDoubleFunctor.id_toStrictDoubleFunctor,
           StrictDoubleFunctor.id_verticalGlobularFunctor]
         rfl) :=
-  ImplicitDoubleFunctor.PreservesHorizontalRepresentation.repFunctorComparison_id
+  ImplicitDoubleFunctor.PreservesHorizontalRepresentation.id_repFunctorComparison
     R₁.vertical a b
 
 /-- The vertical reduction comparison for a composite represented double functor is the
