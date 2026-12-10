@@ -71,6 +71,12 @@ def blockSchurColumn (w : n → α) (a : Fin d → n) :
   (LinearMap.proj a ∘ₗ (Matrix.colLinearEquiv (Fin d → n) (Fin d → n) R R).toLinearMap) ∘ₗ
     blockSchurMap w d
 
+/-- The Schur column map is the Schur map followed by projection onto column `a`. -/
+theorem blockSchurColumn_def (w : n → α) (a : Fin d → n) :
+    blockSchurColumn (R := R) w a =
+      (LinearMap.proj a ∘ₗ (Matrix.colLinearEquiv (Fin d → n) (Fin d → n) R R).toLinearMap) ∘ₗ
+        blockSchurMap w d := (rfl)
+
 /-- Evaluate a Schur column by taking the corresponding column of the Schur matrix. -/
 @[simp] theorem blockSchurColumn_apply (w : n → α) (a : Fin d → n)
     (l : Module.Dual R (homogeneousSubmodule (n × n) R d)) :

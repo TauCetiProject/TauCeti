@@ -28,6 +28,7 @@ diagonal, and that of the matrix of an equivalence `f` is the matrix of the equi
 ## Main definitions
 
 * `Matrix.kroneckerPower`: the `κ`-indexed Kronecker power of a matrix.
+* `Matrix.kroneckerPowerMonoidHom`: the Kronecker power as a monoid homomorphism on square matrices.
 
 ## Main results
 
@@ -94,6 +95,19 @@ theorem kroneckerPower_mul [CommSemiring R] [Fintype m] [Fintype κ] [DecidableE
     (A * B).kroneckerPower κ = A.kroneckerPower κ * B.kroneckerPower κ := by
   ext v u
   simp only [kroneckerPower_apply, Matrix.mul_apply, Fintype.prod_sum, ← Finset.prod_mul_distrib]
+
+/-- The `κ`-indexed Kronecker power as a monoid homomorphism on square matrices. -/
+def kroneckerPowerMonoidHom (κ : Type*) [CommSemiring R] [Fintype n] [DecidableEq n]
+    [Fintype κ] [DecidableEq κ] : Matrix n n R →* Matrix (κ → n) (κ → n) R where
+  toFun := kroneckerPower κ
+  map_one' := kroneckerPower_one
+  map_mul' := kroneckerPower_mul
+
+/-- The Kronecker-power monoid homomorphism sends a matrix to its Kronecker power. -/
+@[simp]
+theorem kroneckerPowerMonoidHom_apply (κ : Type*) [CommSemiring R] [Fintype n] [DecidableEq n]
+    [Fintype κ] [DecidableEq κ] (A : Matrix n n R) :
+    kroneckerPowerMonoidHom κ A = A.kroneckerPower κ := (rfl)
 
 /-- The Kronecker power of a matrix `A` with `Aᵀ * A = 1` satisfies the same identity. -/
 theorem transpose_kroneckerPower_mul_self [CommSemiring R] [Fintype n] [DecidableEq n]

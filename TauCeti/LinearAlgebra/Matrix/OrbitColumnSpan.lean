@@ -37,11 +37,6 @@ def orbitColumnSpan (K : G →* Matrix m m R) (S : Set m) : Submodule R (m → R
 theorem orbitColumnSpan_def (K : G →* Matrix m m R) (S : Set m) :
     K.orbitColumnSpan S = Submodule.span R (⋃ a : S, Set.range fun g ↦ (K g).col a.val) := (rfl)
 
-/-- Membership in the orbit column span is membership in the span of the column orbits. -/
-theorem mem_orbitColumnSpan_iff (K : G →* Matrix m m R) (S : Set m) (v : m → R) :
-    v ∈ K.orbitColumnSpan S ↔ v ∈ Submodule.span R (⋃ a : S, Set.range fun g ↦ (K g).col a.val) :=
-  Iff.rfl
-
 /-- The orbit column span is contained in `U` precisely when `U` contains every generating
 column. -/
 theorem orbitColumnSpan_le_iff (K : G →* Matrix m m R) {S : Set m} {U : Submodule R (m → R)} :
@@ -72,6 +67,7 @@ theorem mulVec_mem_orbitColumnSpan_of_mem_span (K : G →* Matrix m m R) {S : Se
       (K.orbitColumnSpan S).comap ((Matrix.mulVecBilin R R).flip v) := by
     refine Submodule.span_le.mpr ?_
     rintro _ ⟨g, rfl⟩
+    -- Convert membership in the coerced set so that `Submodule.mem_comap` can rewrite it.
     change K g ∈ (K.orbitColumnSpan S).comap ((Matrix.mulVecBilin R R).flip v)
     simpa only [Submodule.mem_comap, LinearMap.flip_apply, mulVecBilin_apply] using
       K.mulVec_mem_orbitColumnSpan g hv
