@@ -91,7 +91,7 @@ In particular the `ρ` can be squared singular values at the different complex p
 For any growth parameter `L > 0`, the vacuum integral retains the row factorials and has
 an additional Gaussian mass factor `(2 * L + 2)` per complex coordinate. -/
 theorem norm_integral_gaussian_smul_le_of_row_growth {V κ : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℂ V] (s : Finset κ) (n : κ → ℕ) (ρ : (ι → ℂ) → κ → ℝ)
+    [NormedSpace ℂ V] {s : Finset κ} {n : κ → ℕ} {ρ : (ι → ℂ) → κ → ℝ}
     {f : (ι → ℂ) → V} {u L C : ℝ} (hL : 0 < L) (hC : 0 ≤ C)
     (hρ : ∀ᵐ y ∂measure ι,
       (∀ i ∈ s, 0 ≤ ρ y i) ∧ ∑ i ∈ s, ρ y i ≤ Real.exp u * ∑ j, ‖y j‖ ^ 2)

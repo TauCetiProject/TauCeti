@@ -15,6 +15,7 @@ import Mathlib.Tactic.Ring
 A product of nonnegative powers is bounded by a product of factorials times the exponential
 of the sum of the bases. In the square-root estimate, a small increase in the scale of the
 bases converts the Euclidean radius bound into a growth bound with rate `L`.
+
 ## Main results
 
 * `Finset.prod_pow_le_prod_factorial_mul_exp_sum_div`: `∏ xᵢ ^ nᵢ ≤ (∏ nᵢ! tⁿⁱ) exp (∑ xᵢ / t)`.
