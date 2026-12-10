@@ -11,6 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Reductive.CenterQuotient
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.FiniteType
 public import TauCeti.Geometry.Shimura.ShimuraData.AdjointHodge
 public import TauCeti.Geometry.Shimura.ShimuraData.ConjugacyClass
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Preimage
 
 /-!
 # Pure Shimura data
@@ -62,7 +63,7 @@ structure IsNontrivialOnRationalQuotients
 
 /-- The rational nontriviality condition is invariant under real conjugation. -/
 @[simp]
-theorem isNontrivialOnRationalQuotients_innerConjugationIso_iff
+theorem IsNontrivialOnRationalQuotients.innerConjugationIso_iff
     (g : HopfAlgebra.points (H := CommHopfAlgCat.baseChange (K := ℝ) A) (CommAlgCat.of ℝ ℝ))
     (h : CommHopfAlgCat.baseChange (K := ℝ) A ⟶ S₀) :
     IsNontrivialOnRationalQuotients
@@ -85,6 +86,19 @@ theorem isNontrivialOnRationalQuotients_innerConjugationIso_iff
     simp [t, Bialgebra.counitBialgHom_apply]
   exact not_congr ⟨fun e ↦ (MulAction.injective p) (e.trans ht.symm),
     fun e ↦ (congrArg (p • ·) e).trans ht⟩
+
+/-- SV3 holds for a map to a trivial rational group, which has no nontrivial quotients. -/
+theorem IsNontrivialOnRationalQuotients.of_augmentation_eq_bot
+    {h : CommHopfAlgCat.baseChange (K := ℝ) A ⟶ S₀}
+    (hA : HopfIdeal.augmentation ℚ A = ⊥) : IsNontrivialOnRationalQuotients h := by
+  constructor
+  intro Q f hf hQ
+  exfalso
+  apply hQ
+  have hker : CommHopfAlgCat.kernelHopfIdeal f = ⊥ :=
+    bot_unique (hA ▸ HopfIdeal.le_augmentation ℚ A (CommHopfAlgCat.kernelHopfIdeal f))
+  exact (CommHopfAlgCat.eq_augmentation_of_kernelHopfIdeal_le_map f hf
+    (J := ⊥) (hker ▸ bot_le)).symm
 
 /-- A pure Shimura datum in Hopf coordinates. The quotient by the full scheme-theoretic
 center is determined by the rational reductive group. Axioms SV2 and SV3 refer to the
@@ -136,8 +150,29 @@ def ofHom (G : ReductiveCommHopfAlgCat.{0} ℚ)
     rw [← hg, CommHopfAlgCat.Hom.comp_smul]
     exact ⟨(DeligneTorus.HasShimuraAdjointHodgeTypes.innerConjugationIso_iff g).mpr h₁,
       DeligneTorus.IsCartanInvolutionAtI.innerConjugationIso_iff.mpr h₂,
-      isNontrivialOnRationalQuotients_innerConjugationIso_iff _ _ |>.mpr h₃⟩
+      (IsNontrivialOnRationalQuotients.innerConjugationIso_iff _ _).mpr h₃⟩
   exact ⟨G, X, fun x ↦ (axioms x).1, fun x ↦ (axioms x).2.1, fun x ↦ (axioms x).2.2⟩
+
+section
+
+variable (G : ReductiveCommHopfAlgCat.{0} ℚ)
+  (h : CommHopfAlgCat.baseChange (K := ℝ) G.obj.obj ⟶ S₀)
+  (h₁ : DeligneTorus.HasShimuraAdjointHodgeTypes h)
+  (h₂ : DeligneTorus.IsCartanInvolutionAtI
+    (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ h))
+  (h₃ : IsNontrivialOnRationalQuotients
+    (CommHopfAlgCat.baseChangeMap G.property.centerQuotientι ≫ h))
+
+/-- The representative used to construct a pure Shimura datum is a point of that datum. -/
+def ofHom.point : (ofHom G h h₁ h₂ h₃).Point :=
+  ⟨h, ShimuraData.ConjugacyClass.mem_orbit_iff.mpr (ofHom_X G h h₁ h₂ h₃).symm⟩
+
+/-- The defining point has the given Deligne torus homomorphism as its value. -/
+@[simp]
+theorem ofHom.coe_point : (ofHom.point G h h₁ h₂ h₃).val = h :=
+  (rfl)
+
+end
 
 local notation "Fℝ" => CommHopfAlgCat.baseChangeFunctor (k := ℚ) (K := ℝ)
 
@@ -160,6 +195,11 @@ instance : Category PureDatum where
   assoc f g h := Hom.ext (Category.assoc _ _ _).symm
 
 variable {D E F : PureDatum}
+
+/-- Two morphisms of pure Shimura data agree if their coordinate morphisms agree. -/
+@[ext]
+theorem hom_ext {f g : D ⟶ E} (h : f.comap = g.comap) : f = g :=
+  Hom.ext h
 
 /-- The coordinate morphism of the identity datum morphism. -/
 @[simp]
