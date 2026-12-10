@@ -65,16 +65,15 @@ private theorem trace_comp_toTLAlg_eq_of_isMarkovTrace
   | n + 2 => by
     -- Both sides are determined by their values on the tower normal form, where they reduce to
     -- `n + 1` strands.
-    have ih := trace_comp_toTLAlg_eq_of_isMarkovTrace hτ (n + 1)
+    have ih (x : TemperleyLieb R δ (n + 1)) : TLAlg.trace R δ (n + 1) (toTLAlg R δ (n + 1) x) =
+        τ (n + 1) x :=
+      LinearMap.congr_fun (trace_comp_toTLAlg_eq_of_isMarkovTrace hτ (n + 1)) x
     refine LinearMap.ext_on (span_strandIncl_union_strandIncl_mul_e_last_mul_eq_top n) ?_
     rintro _ (⟨a, rfl⟩ | ⟨⟨a, b⟩, rfl⟩)
-    · rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply, toTLAlg_strandIncl, TLAlg.trace_incl,
-        ← AlgHom.toLinearMap_apply, ← LinearMap.comp_apply, ih, hτ.map_strandIncl]
-    · rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply, map_mul (toTLAlg R δ (n + 2)),
-        map_mul (toTLAlg R δ (n + 2)), toTLAlg_strandIncl, toTLAlg_strandIncl, toTLAlg_e,
-        ← TLAlg.trace_condExp, TLAlg.condExp_incl_mul_e_last_mul_incl,
-        ← map_mul (toTLAlg R δ (n + 1)), ← AlgHom.toLinearMap_apply, ← LinearMap.comp_apply, ih,
-        hτ.map_strandIncl_mul_e_last_mul]
+    · simp [toTLAlg_strandIncl, ih, hτ.map_strandIncl]
+    · -- Closing the last strand straightens the zigzag, leaving the product on `n + 1` strands.
+      rw [LinearMap.comp_apply, AlgHom.toLinearMap_apply, ← TLAlg.trace_condExp]
+      simp [toTLAlg_strandIncl, toTLAlg_e, ← ih, hτ.map_strandIncl_mul_e_last_mul]
 
 /-- **The diagrammatic trace is a Markov trace** on the presented Temperley–Lieb algebras: closing
 all strands of the image under `toTLAlg` is tracial, compatible with the strand inclusions, has the
@@ -112,13 +111,9 @@ theorem eq_trace {tr : ∀ n : ℕ, TLAlg R δ n →ₗ[R] R} (h_zero : tr 0 1 =
     (h_markov : ∀ n (x : TLAlg R δ (n + 1)),
       tr (n + 2) (incl R δ (n + 1) x * e R δ (Fin.last n)) = tr (n + 1) x) :
     tr = trace R δ := by
-  have h_one : ∀ n, tr n 1 = δ ^ n := fun n ↦ by
-    induction n with
-    | zero => rw [h_zero, pow_zero]
-    | succ n ih => rw [← map_one (incl R δ n), h_incl, ih, pow_succ', mul_comm]
   have hτ : TemperleyLieb.IsMarkovTrace R δ
       fun n ↦ (tr n).comp (TemperleyLieb.toTLAlg R δ n).toLinearMap :=
-    ⟨fun n ↦ by simp [h_one],
+    ⟨fun n ↦ by simp [map_one_eq_pow h_zero h_incl],
       fun n x y ↦ by simp [h_mul_comm n (TemperleyLieb.toTLAlg R δ n x)],
       fun n x ↦ by simp [h_incl],
       fun n x ↦ by simp [h_markov]⟩

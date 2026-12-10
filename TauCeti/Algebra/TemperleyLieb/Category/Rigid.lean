@@ -160,24 +160,20 @@ on the left is a straight strand. -/
 @[reassoc (attr := simp)]
 theorem whiskerLeft_cup_comp_cap_whiskerRight :
     (of 1 : TLCat R δ) ◁ cup ≫ cap ▷ of 1 = 𝟙 (of 1) := by
-  have h := ExactPairing.coevaluation_evaluation (of 1 : TLCat R δ) (of 1)
-  simp only [associator_inv, rightUnitor_hom, leftUnitor_inv, coevaluation_one,
-    evaluation_one] at h
-  -- Normalize the objects, so that the structural isomorphisms are transports along `rfl`.
-  dsimp only [tensorObj_of, tensorUnit_as] at h
-  simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using h
+  -- Normalizing the objects makes the structural isomorphisms transports along `rfl`.
+  simpa only [associator_inv, rightUnitor_hom, leftUnitor_inv, coevaluation_one, evaluation_one,
+    tensorObj_of, tensorUnit_eq, Nat.add_zero, Nat.zero_add, eqToHom_refl, Category.id_comp,
+    Category.comp_id] using ExactPairing.coevaluation_evaluation (of 1 : TLCat R δ) (of 1)
 
 /-- **The second zigzag identity for one strand**: a cup on the left of a strand followed by a cap
 on the right is a straight strand. -/
 @[reassoc (attr := simp)]
 theorem cup_whiskerRight_comp_whiskerLeft_cap :
     cup ▷ (of 1 : TLCat R δ) ≫ of 1 ◁ cap = 𝟙 (of 1) := by
-  have h := ExactPairing.evaluation_coevaluation (of 1 : TLCat R δ) (of 1)
-  simp only [associator_hom, rightUnitor_inv, leftUnitor_hom, coevaluation_one,
-    evaluation_one] at h
-  -- Normalize the objects, so that the structural isomorphisms are transports along `rfl`.
-  dsimp only [tensorObj_of, tensorUnit_as] at h
-  simpa only [eqToHom_refl, Category.id_comp, Category.comp_id] using h
+  -- Normalizing the objects makes the structural isomorphisms transports along `rfl`.
+  simpa only [associator_hom, rightUnitor_inv, leftUnitor_hom, coevaluation_one, evaluation_one,
+    tensorObj_of, tensorUnit_eq, Nat.add_zero, Nat.zero_add, eqToHom_refl, Category.id_comp,
+    Category.comp_id] using ExactPairing.evaluation_coevaluation (of 1 : TLCat R δ) (of 1)
 
 /-- **The linear Temperley–Lieb category is rigid**: every object is its own left and right
 dual. -/

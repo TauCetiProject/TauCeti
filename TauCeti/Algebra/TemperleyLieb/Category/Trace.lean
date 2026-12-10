@@ -113,11 +113,9 @@ theorem condExp_mul_incl {n : ℕ} (x : TLAlg R δ (n + 1)) (b : TLAlg R δ n) :
 @[simp]
 theorem condExp_one (n : ℕ) : condExp R δ n 1 = δ • 1 := by
   ext1
-  rw [asHom_condExp, End.one_asHom, id_whiskerRight]
-  -- Normalize the objects, so that the associators are transports along `rfl`.
-  simp only [TLCat.associator_hom, TLCat.associator_inv]
-  dsimp only [TLCat.tensorObj_of]
-  simp only [eqToHom_refl, Category.id_comp]
+  -- Normalizing the objects makes the associators transports along `rfl`.
+  simp only [asHom_condExp, End.one_asHom, id_whiskerRight, TLCat.associator_hom,
+    TLCat.associator_inv, TLCat.tensorObj_of, eqToHom_refl, Category.id_comp]
   rw [← MonoidalCategory.whiskerLeft_comp_assoc, TLCat.coevaluation_comp_evaluation_one]
   simp
 
@@ -134,19 +132,15 @@ theorem condExp_e_last (n : ℕ) : condExp R δ (n + 1) (e R δ (Fin.last n)) = 
   ext1
   rw [asHom_condExp, asHom_e_last, End.one_asHom, TLCat.coevaluation_one, TLCat.evaluation_one]
   -- Split the `n + 1` strands left of the cup and of the cap as `n` strands and one strand.
-  rw [show (TLCat.of (n + 1) : TLCat R δ) ◁ TLCat.cup = (TLCat.of n ⊗ TLCat.of 1) ◁ TLCat.cup
-      from rfl,
-    show (TLCat.of (n + 1) : TLCat R δ) ◁ TLCat.cap = (TLCat.of n ⊗ TLCat.of 1) ◁ TLCat.cap
-      from rfl,
-    tensor_whiskerLeft, tensor_whiskerLeft, whisker_assoc]
-  -- Normalize the objects, so that the structural isomorphisms are transports along `rfl`.
+  rw [TLCat.whiskerLeft_of_add n 1, TLCat.whiskerLeft_of_add n 1, tensor_whiskerLeft,
+    tensor_whiskerLeft, whisker_assoc]
+  -- Normalizing the objects makes the structural isomorphisms transports along `rfl`.
   simp only [TLCat.associator_hom, TLCat.associator_inv, TLCat.rightUnitor_hom,
-    TLCat.rightUnitor_inv]
-  dsimp only [TLCat.tensorObj_of, TLCat.tensorUnit_as]
-  simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+    TLCat.rightUnitor_inv, TLCat.tensorObj_of, TLCat.tensorUnit_eq, Nat.add_zero, eqToHom_refl,
+    Category.id_comp, Category.comp_id]
   -- What remains is `n` straight strands to the left of the two zigzags.
-  rw [← MonoidalCategory.whiskerLeft_comp_assoc, ← MonoidalCategory.whiskerLeft_comp_assoc]
-  simp
+  rw [← MonoidalCategory.whiskerLeft_comp_assoc, ← MonoidalCategory.whiskerLeft_comp]
+  simp [TLCat.tensorObj_of]
 
 /-- Closing the last strand of `incl a * e_last * incl b` straightens the zigzag:
 `condExp (incl a * e_last * incl b) = a * b`. -/
@@ -190,12 +184,19 @@ theorem trace_incl {n : ℕ} (x : TLAlg R δ n) :
     trace R δ (n + 1) (incl R δ n x) = δ * trace R δ n x := by
   rw [← trace_condExp, condExp_incl, map_smul, smul_eq_mul]
 
+/-- A family of linear forms on the diagram algebras that sends the unit on no strands to `1` and
+is multiplied by `δ` under the tower inclusion sends the unit on `n` strands to `δ ^ n`. -/
+theorem map_one_eq_pow {f : ∀ n : ℕ, TLAlg R δ n →ₗ[R] R} (h_zero : f 0 1 = 1)
+    (h_incl : ∀ n (x : TLAlg R δ n), f (n + 1) (incl R δ n x) = δ * f n x) (n : ℕ) :
+    f n 1 = δ ^ n := by
+  induction n with
+  | zero => rw [h_zero, pow_zero]
+  | succ n ih => rw [← map_one (incl R δ n), h_incl, ih, pow_succ']
+
 /-- The trace of the identity on `n` strands is `δ ^ n`, the value of `n` nested circles. -/
 @[simp]
-theorem trace_one (n : ℕ) : trace R δ n 1 = δ ^ n := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [← map_one (incl R δ n), trace_incl, ih, pow_succ', mul_comm]
+theorem trace_one (n : ℕ) : trace R δ n 1 = δ ^ n :=
+  map_one_eq_pow (by simp) (fun _ ↦ trace_incl) n
 
 /-- **The Markov property**: closing `incl x * e_last` on `n + 2` strands is closing `x` on `n + 1`
 strands. -/
