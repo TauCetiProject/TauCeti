@@ -142,9 +142,9 @@ private theorem characterEval_salie_sub {S : Type*} [CommRing S] (φ : AddChar F
     · rw [map_sum]
       exact sum_congr rfl fun x _ ↦ characterEval_universalChar φ x
 
-/-- **Salié's evaluation.** For a nonzero second frequency, the quadratic Kloosterman sum
-is the quadratic Gauss sum times the quadratic character of the second frequency and the
-sum of the additive character over the roots of `y² = 4ab`. -/
+/-- **Salié's evaluation.** Over a finite field of odd characteristic, for a nonzero second
+frequency, the quadratic Kloosterman sum is the quadratic Gauss sum times the quadratic character
+of the second frequency and the sum of the additive character over the roots of `y² = 4ab`. -/
 theorem kloostermanSum_quadraticChar_eq (hF : ringChar F ≠ 2) (ψ : AddChar F R)
     (a : F) (b : Fˣ) :
     kloostermanSum ((quadraticChar F).ringHomComp (Int.castRingHom R)) ψ a b =
@@ -200,8 +200,8 @@ theorem kloostermanSum_quadraticChar_eq_of_sq_eq (ψ : AddChar F R)
     linear_combination h
   rw [kloostermanSum_quadraticChar_eq hF, Finset.filter_sq_eq_pair hy, sum_pair hne]
 
-/-- For complex values the quadratic Kloosterman sum has absolute value at most twice the
-square root of the size of the field. -/
+/-- Over a finite field of odd characteristic, the complex-valued quadratic Kloosterman sum has
+absolute value at most twice the square root of the size of the field. -/
 theorem norm_kloostermanSum_quadraticChar_le (hF : ringChar F ≠ 2) (ψ : AddChar F ℂ)
     (a b : F) :
     ‖kloostermanSum ((quadraticChar F).ringHomComp (Int.castRingHom ℂ)) ψ a b‖ ≤
