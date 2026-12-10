@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Hom.Rat
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Defs
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.NumberTheory.ModularForms.Newforms.Conjugate
 public import TauCeti.NumberTheory.ModularForms.Newforms.Fields
 public import TauCeti.NumberTheory.ModularForms.Newforms.Galois.Conjugate
-import Mathlib.Algebra.Algebra.Hom.Rat
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.PrimitiveElement
 import TauCeti.FieldTheory.IntermediateField.ScalarTower
@@ -139,18 +139,11 @@ theorem restrictScalars_smul {L : Type*} [CommSemiring L] [Algebra K L] [Algebra
     σ.restrictScalars K • f = σ • f :=
   smul_eq_iff.mpr fun n ↦ by simp
 
-/-- **Independence of the extension.** The conjugate `σ • f` depends only on the restriction of
-`σ` to the coefficient field of `f`. -/
-theorem smul_eq_smul_iff {σ τ : ℂ ≃ₐ[K] ℂ} {f : Newform N k} :
-    σ • f = τ • f ↔ ∀ x ∈ CoefficientField f, σ x = τ x := by
-  refine ⟨fun h x hx ↦ ?_, fun h ↦ smul_eq_iff.mpr fun n ↦ ?_⟩
-  · have := IntermediateField.algHom_ext_of_eq_adjoin ℚ (CoefficientField_def f)
-      (φ₁ := (σ : ℂ →+* ℂ).toRatAlgHom.comp (CoefficientField f).val)
-      (φ₂ := (τ : ℂ →+* ℂ).toRatAlgHom.comp (CoefficientField f).val) <| by
-        rintro _ ⟨n, rfl⟩
-        simpa using congrArg (fun g : Newform N k ↦ (qExpansion 1 g.toCuspForm).coeff n) h
-    exact DFunLike.congr_fun this ⟨x, hx⟩
-  · rw [qExpansion_coeff_smul, h _ (coeff_mem_CoefficientField f n)]
+/-- The conjugate `σ • f` depends only on `σ` as a ring automorphism of `ℂ`: it is the conjugate
+by `σ` viewed as an automorphism over `ℚ`. -/
+theorem toRatAlgEquiv_smul (σ : ℂ ≃ₐ[K] ℂ) (f : Newform N k) :
+    (σ : ℂ ≃+* ℂ).toRatAlgEquiv • f = σ • f :=
+  smul_eq_iff.mpr fun n ↦ by simp
 
 /-- Complex conjugation, as an automorphism of `ℂ` over `ℝ`, acts as `Newform.conj`. -/
 theorem conjAe_smul (f : Newform N k) : Complex.conjAe • f = f.conj :=
@@ -168,6 +161,30 @@ include hL in
 /-- The Fourier coefficients of `f` lie in the field `L` that they generate over `K`. -/
 theorem coeff_mem_of_eq_adjoin (n : ℕ+) : (qExpansion 1 f.toCuspForm).coeff n ∈ L :=
   hL.ge (IntermediateField.subset_adjoin K _ (Set.mem_range_self n))
+
+include hL in
+/-- The field `L` generated over `K` by the coefficients of `f` is finite-dimensional over `K`: it
+lies in the field generated over `K` by a `ℚ`-basis of the coefficient field `K_f`. -/
+theorem finiteDimensional_of_eq_adjoin : FiniteDimensional K L := by
+  have : CharZero K := (RingHom.charZero_iff (algebraMap K ℂ).injective).mpr inferInstance
+  let b := Module.finBasis ℚ (CoefficientField f)
+  have : FiniteDimensional K (IntermediateField.adjoin K (Set.range fun i ↦ (b i : ℂ))) :=
+    IntermediateField.finiteDimensional_adjoin <| by
+      rintro _ ⟨i, rfl⟩
+      exact (IntermediateField.isIntegral_iff.mp (Algebra.IsIntegral.isIntegral (b i))).tower_top
+  -- every element of `K_f` is a `ℚ`-linear combination of the basis
+  have hb (x : CoefficientField f) :
+      (x : ℂ) ∈ IntermediateField.adjoin K (Set.range fun i ↦ (b i : ℂ)) := by
+    rw [← b.sum_repr x, IntermediateField.coe_sum]
+    exact sum_mem fun i _ ↦ by
+      rw [IntermediateField.coe_smul]
+      exact SubfieldClass.qsmul_mem _ _ (IntermediateField.subset_adjoin K _ ⟨i, rfl⟩)
+  have hle : L ≤ IntermediateField.adjoin K (Set.range fun i ↦ (b i : ℂ)) := by
+    refine hL.trans_le (IntermediateField.adjoin_le_iff.mpr ?_)
+    rintro _ ⟨n, rfl⟩
+    exact hb ⟨_, coeff_mem_CoefficientField f n⟩
+  exact FiniteDimensional.of_injective (IntermediateField.inclusion hle).toLinearMap
+    (IntermediateField.inclusion_injective hle)
 
 include hL in
 /-- Two automorphisms of `ℂ` over `K` give the same conjugate of `f` exactly when they agree on
@@ -215,6 +232,14 @@ theorem qExpansion_coeff_eq_orbitEquivAlgHom (g : MulAction.orbit (ℂ ≃ₐ[K]
   simp
 
 end Orbit
+
+/-- **Independence of the extension.** The conjugate `σ • f` depends only on the restriction of
+`σ` to the coefficient field of `f`. -/
+theorem smul_eq_smul_iff {K : Type*} [CommSemiring K] [Algebra K ℂ] {σ τ : ℂ ≃ₐ[K] ℂ}
+    {f : Newform N k} : σ • f = τ • f ↔ ∀ x ∈ CoefficientField f, σ x = τ x := by
+  rw [← toRatAlgEquiv_smul σ, ← toRatAlgEquiv_smul τ,
+    smul_eq_smul_iff_comp_val_eq f (CoefficientField_def f), AlgHom.ext_iff, Subtype.forall]
+  simp
 
 /-- **Orbit cardinality.** The Galois orbit of a newform `f` has `[K_f : ℚ]` elements. -/
 theorem natCard_orbit (f : Newform N k) :
