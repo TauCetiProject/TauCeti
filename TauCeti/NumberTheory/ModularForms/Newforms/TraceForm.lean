@@ -36,7 +36,8 @@ such as unions of Galois orbits (`HeckeRing.GL2.Newform.eq_of_forall_qExpansion_
 
 ## Main definitions
 
-* `HeckeRing.GL2.Newform.traceForm f`: the trace form `∑_φ f^φ` of `f`.
+* `HeckeRing.GL2.Newform.traceForm f`: the trace form `∑_φ f^φ` of `f`
+  (`HeckeRing.GL2.Newform.traceForm_eq_sum`).
 
 ## Main results
 
@@ -80,16 +81,22 @@ of its coefficient field into `ℂ`. Its coefficients are the traces `Tr_{K_f/�
 def traceForm (f : Newform N k) : CuspForm ((Gamma1 N).map (mapGL ℝ)) k :=
   ∑ φ : CoefficientField f →ₐ[ℚ] ℂ, (f.galoisConjugate φ).toCuspForm
 
+/-- The trace form of `f` is the sum `∑_φ f^φ` of the conjugates of `f` by the embeddings `φ` of
+its coefficient field into `ℂ`. -/
+theorem traceForm_eq_sum (f : Newform N k) :
+    f.traceForm = ∑ φ : CoefficientField f →ₐ[ℚ] ℂ, (f.galoisConjugate φ).toCuspForm :=
+  (rfl)
+
 /-- The trace form lies in the new subspace. -/
 theorem traceForm_mem_cuspFormsNew (f : Newform N k) : f.traceForm ∈ cuspFormsNew N k :=
-  Submodule.sum_mem _ fun φ _ ↦ (f.galoisConjugate φ).isNew
+  f.traceForm_eq_sum ▸ Submodule.sum_mem _ fun φ _ ↦ (f.galoisConjugate φ).isNew
 
 /-- **The coefficients of the trace form are traces**: for `n ≥ 1` the coefficient `aₙ` of the
 trace form of `f` is `Tr_{K_f/ℚ}(aₙ(f))`. -/
 theorem qExpansion_coeff_traceForm (f : Newform N k) (n : ℕ+) :
     (qExpansion 1 f.traceForm).coeff n = algebraMap ℚ ℂ (Algebra.trace ℚ (CoefficientField f)
       ⟨(qExpansion 1 f.toCuspForm).coeff n, coeff_mem_CoefficientField f n⟩) := by
-  rw [trace_eq_sum_embeddings ℂ, traceForm,
+  rw [trace_eq_sum_embeddings ℂ, traceForm_eq_sum,
     CuspForm.qExpansion_coeff_sum one_pos (one_mem_strictPeriods_Gamma1_map N)]
   exact Finset.sum_congr rfl fun φ _ ↦ f.qExpansion_coeff_galoisConjugate φ n
 
@@ -120,7 +127,7 @@ theorem map_qExpansion_coeff_traceForm (f : Newform N k) (σ : ℂ →+* ℂ) (n
 of newforms indexed by the `[K_f : ℚ]` embeddings of `K_f` (`AlgHom.card`). -/
 theorem qExpansion_coeff_one_traceForm (f : Newform N k) :
     (qExpansion 1 f.traceForm).coeff 1 = finrank ℚ (CoefficientField f) := by
-  rw [traceForm, qExpansion_coeff_one_sum_toCuspForm, Finset.card_univ, AlgHom.card]
+  rw [traceForm_eq_sum, qExpansion_coeff_one_sum_toCuspForm, Finset.card_univ, AlgHom.card]
 
 /-- A newform with rational coefficients is its own trace form: its coefficient field has the one
 embedding `(CoefficientField f).val` into `ℂ`. -/
@@ -128,7 +135,8 @@ theorem traceForm_eq_toCuspForm_of_finrank_eq_one (f : Newform N k)
     (h : finrank ℚ (CoefficientField f) = 1) : f.traceForm = f.toCuspForm := by
   have : Subsingleton (CoefficientField f →ₐ[ℚ] ℂ) := Fintype.card_le_one_iff_subsingleton.mp
     ((AlgHom.card ℚ (CoefficientField f) ℂ).trans h).le
-  rw [traceForm, Fintype.sum_subsingleton _ (CoefficientField f).val, galoisConjugate_val]
+  rw [traceForm_eq_sum, Fintype.sum_subsingleton _ (CoefficientField f).val,
+    galoisConjugate_val]
 
 /-! ### Separation -/
 
@@ -136,7 +144,7 @@ theorem traceForm_eq_toCuspForm_of_finrank_eq_one (f : Newform N k)
 theorem exists_galoisConjugate_eq_of_traceForm_eq {f g : Newform N k}
     (h : f.traceForm = g.traceForm) : ∃ φ, f.galoisConjugate φ = g := by
   have hm : Finset.univ.val.map f.galoisConjugate = Finset.univ.val.map g.galoisConjugate :=
-    injective_multiset_sum_toCuspForm (by simpa [traceForm, Multiset.map_map] using h)
+    injective_multiset_sum_toCuspForm (by simpa [traceForm_eq_sum, Multiset.map_map] using h)
   have hg : g ∈ Finset.univ.val.map g.galoisConjugate :=
     Multiset.mem_map.mpr ⟨_, Finset.mem_univ_val _, g.galoisConjugate_val⟩
   obtain ⟨φ, -, hφ⟩ := Multiset.mem_map.mp (hm ▸ hg)
