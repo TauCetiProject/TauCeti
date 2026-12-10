@@ -12,7 +12,6 @@ public import TauCeti.Combinatorics.WeightedGraph.Laplacian.Basic
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.Tactic.LinearCombination
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 import TauCeti.Combinatorics.WeightedGraph.Laplacian.Kernel
 
@@ -47,8 +46,9 @@ eigenvalue of `𝓛` exactly in that case.
   without loops, `2` is an eigenvalue of `𝓛` exactly when some connected component of the graph
   of positive weights is bipartite.
 * `TauCeti.WeightedGraph.spectrum_normalizedLaplacian`: both statements together.
-* `TauCeti.WeightedGraph.card_div_le_iSup_eigenvalues_normalizedLaplacian`: without loops and
-  with positive degrees, the largest eigenvalue is at least `n / (n - 1)`.
+* `TauCeti.WeightedGraph.card_div_le_iSup_eigenvalues_normalizedLaplacian`: for a symmetric
+  matrix without loops and with positive degrees, the largest eigenvalue is at least
+  `n / (n - 1)`.
 
 The proofs are adapted from `ASGT/StandIns/KernelsAndSpectralMethods.lean`
 (`spectrum_normalizedLaplacian` and its helpers `dotProduct_mulVec_degree_add`,
@@ -216,14 +216,14 @@ theorem spectrum_normalizedLaplacian (hW : IsWeightedGraph W) (hdeg : ∀ i, 0 <
   ⟨fun _ hμ ↦ mem_Icc_of_hasEigenvalue_normalizedLaplacian hW hμ,
     hasEigenvalue_two_normalizedLaplacian_iff hW hdeg⟩
 
-/-- **The largest eigenvalue of the normalized Laplacian.** For a weighted graph without loops
-and with positive degrees on `n` vertices, the largest eigenvalue of `𝓛` is at least
-`n / (n - 1)` (Chung, Lemma 1.7(ii)). The hypotheses exclude `n = 1`, and for `n = 0` both
-sides are `0`. -/
+/-- **The largest eigenvalue of the normalized Laplacian.** For a symmetric real matrix `W`
+without loops and with positive degrees on `n` vertices, the largest eigenvalue of `𝓛` is at
+least `n / (n - 1)` (Chung, Lemma 1.7(ii)); the weights need not be nonnegative. The hypotheses
+exclude `n = 1`, and for `n = 0` both sides are `0`. -/
 theorem card_div_le_iSup_eigenvalues_normalizedLaplacian {W : Matrix V V ℝ}
-    (hW : IsWeightedGraph W) (hdeg : ∀ i, 0 < degree W i) (hloop : ∀ i, W i i = 0) :
+    (hW : W.IsSymm) (hdeg : ∀ i, 0 < degree W i) (hloop : ∀ i, W i i = 0) :
     (Fintype.card V : ℝ) / (Fintype.card V - 1) ≤
-      ⨆ i, (isHermitian_normalizedLaplacian hW.symm).eigenvalues i := by
+      ⨆ i, (isHermitian_normalizedLaplacian hW).eigenvalues i := by
   rcases isEmpty_or_nonempty V with hE | ⟨⟨v⟩⟩
   · simp
   have hV : 2 ≤ Fintype.card V := by
@@ -232,30 +232,31 @@ theorem card_div_le_iSup_eigenvalues_normalizedLaplacian {W : Matrix V V ℝ}
     have hv := hdeg v
     rw [degree_def, Fintype.sum_subsingleton _ v, hloop] at hv
     exact lt_irrefl _ hv
-  have hP := posSemidef_normalizedLaplacian hW
-  set c := ⨆ i, (isHermitian_normalizedLaplacian hW.symm).eigenvalues i
-  let l : Fin (Fintype.card V) := ⟨Fintype.card V - 1, by omega⟩
-  have h (i : Fin (Fintype.card V)) :
-      hP.isHermitian.eigenvalues₀ i ≤ c - (if i = l then c else 0) := by
-    by_cases hi : i = l
-    · simp only [hi, ↓reduceIte, sub_self]
-      exact (eigenvalues₀_normalizedLaplacian_eq_zero hW l (by simp only [l]; omega)).le
-    · simp only [hi, ↓reduceIte, sub_zero]
-      -- `eigenvalues` is `eigenvalues₀` reindexed along an equivalence `Fin n ≃ V`.
-      have he : hP.isHermitian.eigenvalues₀ i = hP.isHermitian.eigenvalues
-          (Fintype.equivOfCardEq (Fintype.card_fin _) i) := by
-        simp [IsHermitian.eigenvalues]
-      rw [he]
-      exact le_ciSup (Set.finite_range hP.isHermitian.eigenvalues).bddAbove _
+  set hA := isHermitian_normalizedLaplacian hW
+  set c := ⨆ i, hA.eigenvalues i
+  -- `𝓛` kills the vector `(√dᵢ)ᵢ`, so `0` is an eigenvalue.
+  obtain ⟨j, hj⟩ : ∃ j, hA.eigenvalues j = 0 := by
+    have hker : normalizedLaplacian W *ᵥ (fun i ↦ √(degree W i)) = 0 := by
+      have h1 : diagonal (fun i ↦ (√(degree W i))⁻¹) *ᵥ (fun i ↦ √(degree W i)) = 1 := by
+        funext i
+        simp [mulVec_diagonal, (Real.sqrt_pos.2 (hdeg i)).ne']
+      rw [normalizedLaplacian_def, ← mulVec_mulVec, h1, ← mulVec_mulVec, laplacian_mulVec_one,
+        mulVec_zero]
+    have hdet := exists_mulVec_eq_zero_iff.1
+      ⟨_, fun h0 ↦ (Real.sqrt_pos.2 (hdeg v)).ne' (congrFun h0 v), hker⟩
+    rw [hA.det_eq_prod_eigenvalues] at hdet
+    simpa [prod_eq_zero_iff] using hdet
   have hn : (0 : ℝ) < Fintype.card V - 1 := by
     have : (2 : ℝ) ≤ Fintype.card V := by exact_mod_cast hV
     linarith
-  have hsum : ∑ i, hP.isHermitian.eigenvalues₀ i = Fintype.card V := by
-    rw [hP.isHermitian.sum_eigenvalues₀_eq_re_trace, RCLike.re_to_real,
-      trace_normalizedLaplacian_eq_card hdeg hloop]
+  have hsum : ∑ i, hA.eigenvalues i = Fintype.card V := by
+    simpa [trace_normalizedLaplacian_eq_card hdeg hloop] using hA.trace_eq_sum_eigenvalues.symm
   rw [div_le_iff₀ hn]
-  calc (Fintype.card V : ℝ) = ∑ i, hP.isHermitian.eigenvalues₀ i := hsum.symm
-    _ ≤ ∑ i : Fin (Fintype.card V), (c - (if i = l then c else 0)) := sum_le_sum fun i _ ↦ h i
+  calc (Fintype.card V : ℝ) = ∑ i, hA.eigenvalues i := hsum.symm
+    _ ≤ ∑ i, (c - if i = j then c else 0) := sum_le_sum fun i _ ↦ by
+      by_cases hi : i = j
+      · simp [hi, hj]
+      · simpa [hi] using le_ciSup (Set.finite_range hA.eigenvalues).bddAbove i
     _ = c * (Fintype.card V - 1) := by
       simp [sum_sub_distrib, sub_mul, mul_comm]
 

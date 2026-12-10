@@ -126,7 +126,7 @@ theorem normalizedLaplacian_bounds (G : SimpleGraph V) [DecidableRel G.Adj]
   have hloop (i : V) : G.adjMatrix ℝ i i = 0 := by simp
   refine ⟨trace_normalizedLaplacian_eq_card hdeg hloop,
     ⟨fun heq ↦ ?_, fiedlerValue_adjMatrix_of_eq_top⟩, G.fiedlerValue_adjMatrix_le_one,
-    card_div_le_iSup_eigenvalues_normalizedLaplacian G.isWeightedGraph_adjMatrix hdeg hloop⟩
+    card_div_le_iSup_eigenvalues_normalizedLaplacian G.isSymm_adjMatrix hdeg hloop⟩
   by_contra hG
   obtain ⟨s, t, hst, -⟩ := ne_top_iff_exists_not_adj.1 hG
   have hn : (1 : ℝ) < Fintype.card V := by
