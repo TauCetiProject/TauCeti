@@ -160,15 +160,12 @@ theorem latticeUnifiedGap_pos {N d : ℕ} (hN : 2 ≤ N) (hd : 4 ≤ d) :
 theorem latticeUnifiedGap_four_four :
     latticeUnifiedGap 4 4 = massConstantSq 4 ∧ 0 < latticeUnifiedGap 4 4 := by
   have h5 : (2.2 : ℝ) < √5 := Real.lt_sqrt_of_sq_lt (by norm_num)
-  have h6 : √5 < (2.237 : ℝ) := (Real.sqrt_lt' (by norm_num)).mpr (by norm_num)
   have hm : latticeUnifiedGap 4 4 = massConstantSq 4 := by
     rw [latticeUnifiedGap, chainSpectralGap_four]
     refine min_eq_right ?_
     rw [massConstantSq_four_eq]
     linarith
-  refine ⟨hm, ?_⟩
-  rw [hm, massConstantSq_four_eq]
-  linarith
+  exact ⟨hm, latticeUnifiedGap_pos (by decide) (by decide)⟩
 
 /-- The closed form `1 / C_N(d)²`, a function of the size `d` only. For `2 ≤ d` and nonzero
 hopping it is the Mandelstam–Tamm / Cramér–Rao ratio `⟨J⟩² / (4 Var H · Var X)` of the
@@ -178,16 +175,12 @@ noncomputable def mandelstamTammRatio (d : ℕ) : ℝ := 1 / coherenceConstantSq
 /-- The closed form equals `1` at `d = 2` (with nonzero hopping, Mandelstam–Tamm and Cramér–Rao
 are attained). -/
 theorem mandelstamTammRatio_two : mandelstamTammRatio 2 = 1 := by
-  have h := massConstantSq_two
-  rw [massConstantSq, sub_eq_zero] at h
-  rw [mandelstamTammRatio, h, div_one]
+  rw [mandelstamTammRatio, coherenceConstantSq_two, div_one]
 
 /-- The closed form equals `1` at `d = 3` (with nonzero hopping, Mandelstam–Tamm and Cramér–Rao
 are attained). -/
 theorem mandelstamTammRatio_three : mandelstamTammRatio 3 = 1 := by
-  have h := massConstantSq_three
-  rw [massConstantSq, sub_eq_zero] at h
-  rw [mandelstamTammRatio, h, div_one]
+  rw [mandelstamTammRatio, coherenceConstantSq_three, div_one]
 
 /-- From `d = 4` on the closed form is below `1` (with nonzero hopping, Mandelstam–Tamm and
 Cramér–Rao are both missed). -/
