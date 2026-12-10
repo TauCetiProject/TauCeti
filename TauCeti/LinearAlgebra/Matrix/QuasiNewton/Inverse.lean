@@ -48,19 +48,20 @@ theorem bfgsUpdate_mul_bfgsInvUpdate {B H : Matrix ι ι 𝕜} (hBH : B * H = 1)
   -- `B₊ P = B - (sᵀ B s)⁻¹ (B s)(sᵀ B)`, by the secant equation `B₊ s = y`.
   have h1 : bfgsUpdate B s y * (1 - (y ⬝ᵥ s)⁻¹ • vecMulVec s y) =
       B - (s ⬝ᵥ (B *ᵥ s))⁻¹ • vecMulVec (B *ᵥ s) (s ᵥ* B) := by
-    rw [Matrix.mul_sub, Matrix.mul_one, Matrix.mul_smul, mul_vecMulVec, hsec, bfgsUpdate_def,
-      add_sub_cancel_right]
+    rw [Matrix.mul_sub, Matrix.mul_smul, mul_vecMulVec, hsec]
+    simp [bfgsUpdate_def]
   -- `(B - (sᵀ B s)⁻¹ (B s)(sᵀ B)) H = 1 - (sᵀ B s)⁻¹ (B s) sᵀ`, since `B H = 1`.
   have h2 : (B - (s ⬝ᵥ (B *ᵥ s))⁻¹ • vecMulVec (B *ᵥ s) (s ᵥ* B)) * H =
       1 - (s ⬝ᵥ (B *ᵥ s))⁻¹ • vecMulVec (B *ᵥ s) s := by
-    rw [Matrix.sub_mul, hBH, Matrix.smul_mul, vecMulVec_mul, vecMul_vecMul, hBH, vecMul_one]
+    simp [Matrix.sub_mul, vecMulVec_mul, vecMul_vecMul, hBH]
   -- `sᵀ (1 - ρ y sᵀ) = 0`, since `ρ sᵀ y = 1`, so the rank-one term of `h2` dies in `h3`.
   have hz : s ᵥ* (1 - (y ⬝ᵥ s)⁻¹ • vecMulVec y s) = 0 := by
-    rw [vecMul_sub, vecMul_one, vecMul_smul, vecMul_vecMulVec, smul_smul, hρ, one_smul, sub_self]
+    rw [vecMul_sub, vecMul_smul, vecMul_vecMulVec, smul_smul, hρ]
+    simp
   have h3 : (1 - (s ⬝ᵥ (B *ᵥ s))⁻¹ • vecMulVec (B *ᵥ s) s) * (1 - (y ⬝ᵥ s)⁻¹ • vecMulVec y s) =
       1 - (y ⬝ᵥ s)⁻¹ • vecMulVec y s := by
-    rw [Matrix.sub_mul, Matrix.one_mul, Matrix.smul_mul, vecMulVec_mul, hz, vecMulVec_zero,
-      smul_zero, sub_zero]
+    rw [Matrix.sub_mul, Matrix.smul_mul, vecMulVec_mul, hz]
+    simp
   -- `B₊ (ρ s sᵀ) = ρ y sᵀ`, by the secant equation.
   have h4 : bfgsUpdate B s y * ((y ⬝ᵥ s)⁻¹ • vecMulVec s s) = (y ⬝ᵥ s)⁻¹ • vecMulVec y s := by
     rw [Matrix.mul_smul, mul_vecMulVec, hsec]
