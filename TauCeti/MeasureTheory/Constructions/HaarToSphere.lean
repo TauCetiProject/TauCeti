@@ -240,7 +240,7 @@ theorem ae_restrict_preimage_norm {S : Set ℝ} (hS : MeasurableSet S) {P : ℝ 
   (ae_restrict_iff' (measurable_norm hS)).2
     (quasiMeasurePreserving_norm.ae ((ae_restrict_iff' hS).1 hP))
 
-omit [NormedSpace ℝ F] in
+omit [NormedSpace ℝ F] [Nontrivial E] in
 /-- **Polar coordinates for integrability.** A function is integrable for `μ` if and only if its
 transport `(u, r) ↦ f (r • u)` is integrable for the product of `μ.toSphere` and the radial
 measure. -/
@@ -248,6 +248,10 @@ theorem integrable_iff_integrable_prod_toSphere (f : E → F) :
     Integrable f μ ↔
       Integrable (fun p : sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ f ((p.2 : ℝ) • (p.1 : E)))
         (μ.toSphere.prod (Measure.volumeIoiPow (Module.finrank ℝ E - 1))) := by
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · have : IsEmpty (sphere (0 : E) 1) :=
+      ⟨fun θ ↦ by simpa [Subsingleton.elim (θ : E) 0] using norm_eq_of_mem_sphere θ⟩
+    exact iff_of_true .of_subsingleton .of_isEmpty
   have hg : (fun p : sphere (0 : E) 1 × Ioi (0 : ℝ) ↦ f ((p.2 : ℝ) • (p.1 : E))) ∘
       homeomorphUnitSphereProd E = f ∘ Subtype.val :=
     funext fun x ↦ congrArg f (homeomorphUnitSphereProd_snd_smul_fst x)
@@ -269,16 +273,14 @@ theorem integrable_and_integral_eq_integral_prod_toSphere (f : E → F)
   have hmp := μ.measurePreserving_homeomorphUnitSphereProd
   have hemb := (homeomorphUnitSphereProd E).measurableEmbedding
   set g : sphere (0 : E) 1 × Ioi (0 : ℝ) → F := fun p ↦ f ((p.2 : ℝ) • (p.1 : E))
-  have hg : g ∘ homeomorphUnitSphereProd E = f ∘ Subtype.val := by
-    funext x
-    exact congrArg f (homeomorphUnitSphereProd_snd_smul_fst x)
   refine ⟨(integrable_iff_integrable_prod_toSphere f).1 hf, ?_⟩
   calc ∫ x, f x ∂μ = ∫ x : ({0}ᶜ : Set E), f x ∂(μ.comap Subtype.val) := by
         rw [integral_subtype_comap (measurableSet_singleton _).compl f,
           restrict_compl_singleton]
     _ = ∫ p, g p ∂(μ.toSphere.prod (Measure.volumeIoiPow k)) := by
         rw [← hmp.integral_comp hemb g]
-        exact integral_congr_ae (ae_of_all _ fun x ↦ (congrFun hg x).symm)
+        exact integral_congr_ae (ae_of_all _ fun x ↦
+          (congrArg f (homeomorphUnitSphereProd_snd_smul_fst x)).symm)
 
 /-- **Integration in polar coordinates.** An integrable function on a finite-dimensional real
 normed space is integrated by first integrating along each ray `r ↦ r • u`, against the radial
