@@ -160,6 +160,17 @@ def decompositionRestrict [FiniteDimensional K L] :
           (isOpen_ker_restrictAlong IsAlgClosed.lift))⟩).toMonoidHom
 
 variable {K F L} in
+/-- The restriction of `G_F^ab` to a finite normal layer `L/K` has open kernel. -/
+theorem isOpen_ker_decompositionRestrict [FiniteDimensional K L] :
+    IsOpen ((decompositionRestrict K F L).ker :
+      Set (Field.absoluteGaloisGroupAbelianization F)) := by
+  let : TopologicalSpace (Group.Abelianization Gal(L/K)) := ⊥
+  have : DiscreteTopology (Group.Abelianization Gal(L/K)) := ⟨rfl⟩
+  rw [decompositionRestrict]
+  -- The restriction is the lift of a continuous map to the discrete group `Gal(L/K)^ab`.
+  exact (TopologicalAbelianization.lift _).continuous.isOpen_preimage {1} (isOpen_discrete _)
+
+variable {K F L} in
 /-- `decompositionRestrict` on the class of `τ`, along the embedding used to define it. -/
 private theorem decompositionRestrict_mk_lift [FiniteDimensional K L]
     (τ : Field.absoluteGaloisGroup F) :
