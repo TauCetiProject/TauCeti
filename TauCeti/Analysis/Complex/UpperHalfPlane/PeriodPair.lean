@@ -138,6 +138,17 @@ theorem mem_zpowers_iff_mem_lattice_periodPair (z : ℍ) {x : ℂ} {q t : ℂˣ}
         m * (2 * π * Complex.I * z) + n * (2 * π * Complex.I) by ring, Complex.exp_add,
       Complex.exp_int_mul_two_pi_mul_I, mul_one]
 
+/-- Two logarithmic parameters for the same multiplicative shift give the same normalized
+period lattice. -/
+theorem lattice_periodPair_eq_of_exp_two_pi_I_eq {τ τ' : ℍ}
+    (h : cexp (2 * π * I * τ) = cexp (2 * π * I * τ')) :
+    τ.periodPair.lattice = τ'.periodPair.lattice := by
+  ext x
+  let q := Units.mk0 _ (exp_ne_zero (2 * π * I * τ))
+  let t := Units.mk0 _ (exp_ne_zero (2 * π * I * x))
+  exact (mem_zpowers_iff_mem_lattice_periodPair τ (q := q) (t := t) rfl rfl).symm.trans
+    (mem_zpowers_iff_mem_lattice_periodPair τ' (q := q) (t := t) h rfl)
+
 /-- Every class of `ℂˣ / q^ℤ` is represented by an exponential `e^(2π i x)`. -/
 private lemma surjective_mk_comp_expTwoPiIMulHom (q : ℂˣ) :
     Function.Surjective ((QuotientGroup.mk' (Subgroup.zpowers q)).toAdditive.comp
@@ -490,6 +501,12 @@ lemma im_ω₁_div_ω₂_ne_zero : (L.ω₁ / L.ω₂).im ≠ 0 := by
     rw [one_smul, Complex.real_smul, Complex.ofReal_neg, hr, neg_mul,
       div_mul_cancel₀ _ L.ω₂_ne_zero, add_neg_cancel])
   exact one_ne_zero hs
+
+/-- The ratio of the two periods, taken the other way round, is not real. -/
+lemma im_ω₂_div_ω₁_ne_zero : (L.ω₂ / L.ω₁).im ≠ 0 := by
+  rw [← inv_div, Complex.inv_im, neg_div, neg_ne_zero]
+  exact div_ne_zero L.im_ω₁_div_ω₂_ne_zero
+    (Complex.normSq_pos.mpr (div_ne_zero L.ω₁_ne_zero L.ω₂_ne_zero)).ne'
 
 /-- **Every lattice is homothetic to `ℤ τ + ℤ`** for some `τ` in the upper half-plane: take
 `τ = ω₁ / ω₂` or `τ = ω₂ / ω₁`, whichever has positive imaginary part. -/
