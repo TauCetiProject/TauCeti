@@ -54,7 +54,7 @@ variable {M : Type*} [NormedAddCommGroup M] [NormedSpace ℂ M]
 /-- The valuation of the theta value of a finite translate at `x` is the valuation of the
 original theta value at `x + a`. This uses theta values `θ (ρ (finVec x) f)`, rather than the
 underlying function values of a reproducing-model vector. -/
-@[simp↓] theorem valuation_apply_finVec_translate (f : M) (x a : n → 𝔸ᶠ[E]) :
+@[simp↓] theorem valuation_apply_finVec_apply_finVec (f : M) (x a : n → 𝔸ᶠ[E]) :
     v (θ (ρ (W.finVec x) (ρ (W.finVec a) f))) = v (θ (ρ (W.finVec (x + a)) f)) := by
   rw [ρ.apply_apply, ← W.finVec_add, map_smul]
   simp only [smul_eq_mul, map_mul, W.valuation_adelicHeisenbergDatum_finVec_finVec, one_mul]
@@ -70,6 +70,6 @@ theorem valuation_le_one_of_eq_sum_semichar_smul {ι : Type*} (S : Finset ι)
   rw [hg, map_sum, map_sum]
   refine v.map_sum_le fun i _ ↦ ?_
   simpa only [map_smul, smul_eq_mul, map_mul, W.valuation_semichar, one_mul,
-    W.valuation_apply_finVec_translate] using hf ((x + a i) + b i)
+    W.valuation_apply_finVec_apply_finVec] using hf ((x + a i) + b i)
 
 end TauCeti.WeilData
