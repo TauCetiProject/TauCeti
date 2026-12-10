@@ -78,7 +78,7 @@ namespace TauCeti
 homology with coefficients `ULift ℤ`, in degree `dim V`, mapping to a generator of the local
 homology at the image of `0`: the class with coefficients `ℤ` given by
 `TauCeti.exists_isOpenEmbedding_span_singularHomologyπ_eq_top`, read with coefficients `ULift ℤ`. -/
-private theorem exists_isOpenEmbedding_span_singularHomologyπ_uliftInt_eq_top (V : Type)
+theorem exists_isOpenEmbedding_span_singularHomologyπ_uliftInt_eq_top (V : Type)
     [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] :
     ∃ (M : Type) (_ : TopologicalSpace M) (_ : T2Space M) (e : C(V, M)),
       Topology.IsOpenEmbedding e ∧
