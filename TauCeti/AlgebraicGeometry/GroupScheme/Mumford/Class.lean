@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Over
 public import TauCeti.AlgebraicGeometry.LineBundle.Cube.Basic
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
 import Mathlib.Tactic.Abel
 
 /-!
@@ -17,7 +18,7 @@ On a monoid scheme `G` over `S`, the normalized Mumford construction is a homomo
 homomorphisms, also along those lying over a change of base such as the passage to a fibre, so
 isomorphisms of monoid schemes preserve its triviality, and it is invariant under interchange of
 the factors when `G` is commutative. For a class with trivial cube class it is also invariant
-under left translation by an `S`-point (`mumfordClass_pullback_translate_of_cubeClass_eq_one`).
+under left multiplication by an `S`-point (`mumfordClass_pullback_mulLeft_of_cubeClass_eq_one`).
 
 ## References
 
@@ -140,21 +141,20 @@ theorem mumfordClass_pullback_hom (G : Over S) [MonObj G] (L : LineBundleClass S
   rw [mumfordClass_eq_pairing, pairing_pullback_hom]
 
 /-- **Translation invariance of the Mumford class.** For a class `c` with trivial cube class and
-an `S`-point `a` of `G`, the left translate `t_a^*c`, the pullback of `c` along
-`t_a = (toUnit G ≫ a) * 𝟙 G : x ↦ a x`, has the same Mumford class as `c`. -/
-theorem mumfordClass_pullback_translate_of_cubeClass_eq_one (G : Over S) [MonObj G]
+an `S`-point `a` of `G`, the left translate `t_a^*c`, the pullback of `c` along left multiplication
+`t_a = TauCeti.MonObj.mulLeft a : x ↦ a x`, has the same Mumford class as `c`. -/
+@[simp]
+theorem mumfordClass_pullback_mulLeft_of_cubeClass_eq_one (G : Over S) [MonObj G]
     {c : LineBundleClass G.left} (h : cubeClass c = 1) (a : 𝟙_ (Over S) ⟶ G) :
-    mumfordClass G (pullback ((toUnit G ≫ a) * 𝟙 G).left c) = mumfordClass G c := by
+    mumfordClass G (pullback (MonObj.mulLeft a).left c) = mumfordClass G c := by
   let w := toUnit (G ⊗ G) ≫ a
   -- Pulling the translate back along a point `p` is pulling `c` back along `w * p`.
   have ht (p : G ⊗ G ⟶ G) :
-      pullback p.left (pullback ((toUnit G ≫ a) * 𝟙 G).left c) = pullback (w * p).left c := by
-    rw [pullback_comp, ← Over.comp_left, MonObj.comp_mul, ← Category.assoc, comp_toUnit,
-      Category.comp_id]
-  have hc := pairing_mul_left_of_cubeClass_eq_one h w (fst G G) (snd G G)
-  rw [← div_eq_one] at hc
-  rw [mumfordClass_eq_pairing, mumfordClass_eq_pairing, ← div_eq_one]
-  refine Eq.trans ?_ hc
+      pullback p.left (pullback (MonObj.mulLeft a).left c) = pullback (w * p).left c := by
+    rw [pullback_comp, ← Over.comp_left, MonObj.comp_mulLeft]
+  -- The theorem of the square for `w`, `fst` and `snd` relates the two pairings.
+  have hsq := pullback_mul_mul_mul_pullback_of_cubeClass_eq_one h w (fst G G) (snd G G)
+  rw [mumfordClass_eq_pairing, mumfordClass_eq_pairing, ← div_eq_one, ← div_eq_one.mpr hsq]
   apply Additive.ofMul.injective
   simp only [pairing_def, ht, mul_one, ← mul_assoc, ofMul_div, ofMul_mul, ofMul_inv]
   abel
