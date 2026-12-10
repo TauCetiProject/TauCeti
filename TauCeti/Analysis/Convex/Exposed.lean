@@ -193,6 +193,30 @@ theorem inter_eq_of_common_facet {G Q : Set V} [FiniteDimensional 𝕜 (vectorSp
   have hle := Submodule.finrank_mono (vectorSpan_mono 𝕜 hsub)
   exact ((hQ.mono inter_subset_left hsub).eq_of_finrank_vectorSpan_eq hne (by omega)).symm
 
+open Module in
+/-- An exposed facet is maximal among proper exposed subsets of its parent.
+
+Adapted from `Mei/Analysis/Convex/Exposed.lean` in
+[yuma-mizuno-lean/Mei](https://github.com/yuma-mizuno-lean/Mei), commit
+`b8e87a259d4a511370e5f8365cc9bc604614d979` (Apache 2.0).
+Original copyright (c) 2026 Mei contributors. Original author: Codex. -/
+theorem eq_of_subset_of_finrank_add_one {G : Set V} (hF : IsExposed 𝕜 P F)
+    (hne : F.Nonempty)
+    (hdim : Module.finrank 𝕜 (vectorSpan 𝕜 F) + 1 = Module.finrank 𝕜 (vectorSpan 𝕜 P))
+    (hG : IsExposed 𝕜 P G) (hFG : F ⊆ G) (hproper : G ≠ P) : F = G := by
+  have : FiniteDimensional 𝕜 (vectorSpan 𝕜 P) :=
+    FiniteDimensional.of_finrank_pos (by omega)
+  have : FiniteDimensional 𝕜 (vectorSpan 𝕜 G) :=
+    Submodule.finiteDimensional_of_le (vectorSpan_mono 𝕜 hG.subset)
+  have hle := Submodule.finrank_mono (vectorSpan_mono 𝕜 hG.subset)
+  have hlt : Module.finrank 𝕜 (vectorSpan 𝕜 G) < Module.finrank 𝕜 (vectorSpan 𝕜 P) := by
+    have hneG : G.Nonempty := hne.mono hFG
+    have hneq : Module.finrank 𝕜 (vectorSpan 𝕜 G) ≠ Module.finrank 𝕜 (vectorSpan 𝕜 P) :=
+      fun he => hproper (hG.eq_of_finrank_vectorSpan_eq hneG he)
+    omega
+  have hlow := Submodule.finrank_mono (vectorSpan_mono 𝕜 hFG)
+  exact (hF.mono hG.subset hFG).eq_of_finrank_vectorSpan_eq hne (by omega)
+
 end AffineDimension
 
 section IntrinsicInterior
