@@ -57,10 +57,10 @@ namespace HeckeRing.GLn
 variable {R : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] {K : Type*} [Field K]
   [Algebra R K] {ϖ : R} {π : Kˣ} {n : ℕ}
 
-/-- **The single cosets of `K₀ η_j K₀` indexed by subspaces.** Let `s` be the finite set of
-`j`-dimensional subspaces `U` of `kⁿ`, and for `U ∈ s` let `γ_U ∈ GL_n(K)` be the image of an
-integral matrix `A` with `A B = ϖ 1` for an integral `B` and with `ker Ā = U`. Then the cosets
-`γ_Uᵀ K₀`, `U ∈ s`, are distinct and their union is `K₀ η_j K₀`. -/
+/-- **The single cosets of `K₀ η_j K₀` indexed by subspaces.** Let `j ≤ n` and let `s` be the
+finite set of `j`-dimensional subspaces `U` of `kⁿ`, and for `U ∈ s` let `γ_U ∈ GL_n(K)` be the
+image of an integral matrix `A` with `A B = ϖ 1` for an integral `B` and with `ker Ā = U`. Then the
+cosets `γ_Uᵀ K₀`, `U ∈ s`, are distinct and their union is `K₀ η_j K₀`. -/
 theorem isCosetSystem_transpose_minusculeDiag (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π)
     {j : ℕ} (hj : j ≤ n) (s : Finset (Submodule (ResidueField R) (Fin n → ResidueField R)))
     (hs : ∀ U, U ∈ s ↔ finrank (ResidueField R) U = j)
@@ -97,11 +97,11 @@ theorem isCosetSystem_transpose_minusculeDiag (hϖ : Irreducible ϖ) (hπ : alge
       mul_inv_mem_integralGL_iff_residueKer_eq hϖ hinj hA' hAB' hA hAB] at h'
     exact h'.symm
 
-/-- **`[K₀ η_j K₀]` as a sum over subspaces.** Let `s` be the finite set of `j`-dimensional
-subspaces `U` of `kⁿ`, and for `U ∈ s` let `γ_U ∈ GL_n(K)` be the image of an integral matrix `A`
-with `A B = ϖ 1` for an integral `B` and with `ker Ā = U`. On a `K₀`-invariant vector `v` of a
-representation `ρ` of `GL_n(K)` over a coefficient semiring `S`, the double coset operator of
-`K₀ η_j K₀` is `v ↦ ∑_{U ∈ s} ρ(γ_Uᵀ) v`. -/
+/-- **`[K₀ η_j K₀]` as a sum over subspaces.** Let `j ≤ n` and let `s` be the finite set of
+`j`-dimensional subspaces `U` of `kⁿ`, and for `U ∈ s` let `γ_U ∈ GL_n(K)` be the image of an
+integral matrix `A` with `A B = ϖ 1` for an integral `B` and with `ker Ā = U`. On a `K₀`-invariant
+vector `v` of a representation `ρ` of `GL_n(K)` over a coefficient semiring `S`, the double coset
+operator of `K₀ η_j K₀` is `v ↦ ∑_{U ∈ s} ρ(γ_Uᵀ) v`. -/
 theorem doubleCosetOperator_minusculeDiag_apply_eq_sum {S V : Type*} [CommSemiring S]
     [AddCommMonoid V] [Module S V] (hϖ : Irreducible ϖ) (hπ : algebraMap R K ϖ = π) {j : ℕ}
     (hj : j ≤ n) (s : Finset (Submodule (ResidueField R) (Fin n → ResidueField R)))

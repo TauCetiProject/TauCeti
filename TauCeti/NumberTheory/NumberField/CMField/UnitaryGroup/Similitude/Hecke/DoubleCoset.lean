@@ -7,8 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.Hecke.Pair
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Similitude.TauHecke
-public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
-import TauCeti.NumberTheory.HeckeRing.CosetSystem.Operations
 import TauCeti.NumberTheory.HeckeRing.GLn.DiscreteValuationRing.InverseTranspose
 
 /-!
@@ -32,10 +30,11 @@ reduction has kernel `U`, and `g_U = c_w^{-j} j_w(γ_Uᵀ)` (`TauCeti.heckeEleme
   `j_w`, so `j_w` carries this decomposition to one of `K(𝔑) j_w(η_jᵀ) K(𝔑)`
   (`Subgroup.IsCosetSystem.map_of_retraction`), and the central `c_w^{-j}` translates it.
 * Hence the coset function `x K(𝔑) ↦ ∑_{g_U K(𝔑) = x K(𝔑)} 1` of
-  `τ_{w,j} = ∑_{dim U = j} [g_U]` (`TauCeti.tauHecke`) is the indicator of
-  `K(𝔑) g_{w,j} K(𝔑)`, the basis element of this double coset in the Hecke ring of the Hecke pair
-  `(K(𝔑), GU⁺)`, and on `K(𝔑)`-fixed vectors of a representation of `GL_n(𝔸_f)`, `τ_{w,j}` acts
-  as the double coset operator of `K(𝔑) g_{w,j} K(𝔑)`.
+  `τ_{w,j} = ∑_{dim U = j} [g_U]` (`TauCeti.tauHecke`), evaluated on the ambient quotient
+  `GL_n(𝔸_f) ⧸ K(𝔑)`, is the indicator of `K(𝔑) g_{w,j} K(𝔑)`: the function corresponding to the
+  basis element of this double coset in the Hecke ring of the Hecke pair `(K(𝔑), GU⁺)`. On
+  `K(𝔑)`-fixed vectors of a representation of `GL_n(𝔸_f)`, `τ_{w,j}` acts as the double coset
+  operator of `K(𝔑) g_{w,j} K(𝔑)`.
 
 The decomposition is for `GL_n` indexed by `Fin n`, as is `η_j` (`HeckeRing.GLn.minusculeDiag`).
 

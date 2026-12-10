@@ -40,9 +40,8 @@ with component `g` at `w`.
   `j_w(GL_n(𝒪_w)) ⊆ K(𝔑)` when `𝔑 ⊄ w` and `𝔑 ⊄ conj w`.
 * `TauCeti.finiteAdelicUnitaryGroup.commute_ofSplitPlace_of_mem_unitarySimilitudes`: an element of
   `GU` trivial at `w` commutes with the image of `ι_w`.
-* `TauCeti.finiteAdelicUnitaryGroup.inverseTranspose_map_proj_dualOfSplitPlace`,
-  `TauCeti.finiteAdelicUnitaryGroup.inverseTranspose_map_proj_mem_integralGL`: `κ ↦ (κ_wᵀ)⁻¹`
-  retracts `j_w` and maps `K(𝔑)` into `GL_n(𝒪_w)`.
+* `TauCeti.finiteAdelicUnitaryGroup.inverseTranspose_map_proj_mem_integralGL`: the retraction
+  `κ ↦ (κ_wᵀ)⁻¹` of `j_w` maps `K(𝔑)` into `GL_n(𝒪_w)`.
 * `TauCeti.finiteAdelicUnitaryGroup.commute_dualOfSplitPlace_of_mem_ker_inf`: an element of `K(𝔑)`
   in the kernel of that retraction commutes with the image of `j_w`.
 * `Representation.mem_weightSpace_comp_dualOfSplitPlace`: when `𝔑 ⊄ w` and `𝔑 ⊄ conj w`,
@@ -121,16 +120,6 @@ theorem commute_ofSplitPlace_of_mem_unitarySimilitudes {g : GL ι 𝔸ᶠ[E]}
       mul_smul_one]
   · rw [← proj_eq_map, proj_ofSplitPlace_of_ne hw hv hv']
     exact Commute.one_right _
-
-/-- **`h ↦ j_w(h)` is retracted by `κ ↦ (κ_wᵀ)⁻¹`**: the inverse transpose of the component of
-`j_w(h)` at `w` is `h`. -/
-@[simp]
-theorem inverseTranspose_map_proj_dualOfSplitPlace (h : GL ι (w.adicCompletion E)) :
-    GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map
-      (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E) (dualOfSplitPlace E ι w hw h)) =
-      h := by
-  rw [← proj_eq_map, proj_dualOfSplitPlace_self,
-    GeneralLinearGroup.inverseTranspose_inverseTranspose]
 
 /-- **`K(𝔑)` is integral at `w`**: for `κ ∈ K(𝔑)` the inverse transpose `(κ_wᵀ)⁻¹` of its
 component at `w` lies in `GL_n(𝒪_w)`. -/

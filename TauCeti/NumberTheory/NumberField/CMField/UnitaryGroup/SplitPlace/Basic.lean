@@ -74,6 +74,8 @@ Hecke eigenforms on unitary groups are read at split places.
   `TauCeti.finiteAdelicUnitaryGroup.proj_conjPlace_dualOfSplitPlace`,
   `TauCeti.finiteAdelicUnitaryGroup.proj_dualOfSplitPlace_of_ne`: `j_w(hᵀ) = ι_w(h⁻¹)`, `j_w` is
   injective, and the components of `j_w(h)`.
+* `TauCeti.finiteAdelicUnitaryGroup.inverseTranspose_map_proj_dualOfSplitPlace`: `κ ↦ (κ_wᵀ)⁻¹`
+  retracts `j_w`.
 
 ## References
 
@@ -331,6 +333,16 @@ theorem dualOfSplitPlace_injective : Function.Injective (dualOfSplitPlace E ι w
 theorem proj_dualOfSplitPlace_self (h : GL ι (w.adicCompletion E)) :
     proj E ι w (dualOfSplitPlace E ι w hw h) = GeneralLinearGroup.inverseTranspose h :=
   proj_ofSplitPlace_self hw _
+
+/-- **`h ↦ j_w(h)` is retracted by `κ ↦ (κ_wᵀ)⁻¹`**: the inverse transpose of the component of
+`j_w(h)` at `w` is `h`. -/
+@[simp]
+theorem inverseTranspose_map_proj_dualOfSplitPlace (h : GL ι (w.adicCompletion E)) :
+    GeneralLinearGroup.inverseTranspose (GeneralLinearGroup.map
+      (FiniteAdeleRing.proj E w : 𝔸ᶠ[E] →+* w.adicCompletion E) (dualOfSplitPlace E ι w hw h)) =
+      h := by
+  rw [← proj_eq_map, proj_dualOfSplitPlace_self,
+    GeneralLinearGroup.inverseTranspose_inverseTranspose]
 
 /-- The component of `j_w(h)` at `conj w` is `σ(h)`, for the isomorphism `σ : E_w ≃ E_{conj w}`
 extending the conjugation of `E`. -/
