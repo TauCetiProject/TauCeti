@@ -9,18 +9,21 @@ public import TauCeti.Geometry.Convex.PolyhedralCochain.Coboundary
 public import TauCeti.Geometry.ScatteringDiagram.DirectedDiagram.Obstruction
 public import TauCeti.Geometry.ScatteringDiagram.DirectedWall.Sweep
 import TauCeti.Geometry.Convex.PolyhedralCochain.Sweep.Boundary
+import TauCeti.Geometry.Toric.Algebraic.Lattice.Dual
 
 /-!
 # Finite families of swept joint correction walls
 
 For a diagram consistent through order `k`, the nonzero homogeneous components
-of joint meridian logarithms have degree `k + 1`. When the linear terms come
-from full hyperplanes, each such component is transverse to its joint and gives
-a pure birth wall on the cooriented sweep. The family keeps one index for each
-joint and actual degree, including when several sweeps have the same support.
+of joint meridian logarithms truncated at order `k + 1` have degree `k + 1`.
+When the linear terms in that degree come from full hyperplanes, each such component
+is transverse to its joint and gives a pure birth wall on the cooriented sweep.
+The family keeps one index for each joint and actual degree, including when several
+sweeps have the same support.
 If the joint cochain is closed, the coboundary of the swept wall logarithms is
-the original joint cochain. The negative in the signed wall crossing convention
-turns this equality into cancellation of the obstruction.
+the original joint cochain. Positive crossings use inverse labels, so this is
+the signed cochain identity needed for cancellation. To apply it to corrected
+path products, identify the joint loop cochain with the chamber-defect coboundary.
 
 Adapted from `Mei/Geometry/ScatteringDiagram/DirectedDiagram/Correction/Wall.lean`,
 `Family.lean`, and `Boundary.lean` in
@@ -52,11 +55,6 @@ variable {Γ : Type} {Λ R V ι J : Type*} {L : Type u}
   (D : DirectedDiagram (d := d) h H ι)
 
 local notation "ℒℚ" => (fun n => Submodule.restrictScalars ℚ (ℒ n))
-local notation "G[" k "]" => (PositiveDegrees.truncatedGrading d ℒℚ k)
-local notation "log[" k "]" => (BCHGroup.log (L := PositiveDegrees.truncatedLie d ℒℚ k))
-local notation "ν[" D "," k "]" =>
-  (fun j : DirectedDiagram.active D k => Toric.IsIntegralLattice.realCharacter h
-    (DirectedWall.normal (DirectedDiagram.wall D j)))
 
 section Sweep
 
@@ -66,22 +64,26 @@ variable [Module.Free ℤ Γ]
 gives an outgoing wall. The loop may cross only walls containing the joint.
 Its linear terms in the specified degree must come from full hyperplanes.
 The new label has the negative component as its logarithm at birth, and its
-normal agrees with the swept joint orientation. -/
+primitive normal agrees with the swept joint orientation. -/
 theorem exists_cooriented_sweep_of_joint_loop {k : ℕ} (σ : OrientedCell h 2)
     {x : WallComplement (D.levelSupport k)} (p : AdmissiblePLPath x x)
-    (hcross : ∀ S ∈ p.signedCrossingEvents ν[D,k], ∀ a ∈ S, σ.carrier ⊆ D.levelSupport k a.1)
+    (hcross : ∀ S ∈ p.signedCrossingEvents (D.levelNormal k),
+      ∀ a ∈ S, σ.carrier ⊆ D.levelSupport k a.1)
     {n : Γ} (hn : d.degree n = k)
     (hfull : ∀ j : D.active k,
-      homogeneousComponent G[k] n (log[k] (projection k (D.wall j).label)) ≠ 0 →
-      ∃ b, D.levelSupport k j = {v | ν[D,k] j v = b})
-    (hc : homogeneousComponent G[k] n (log[k] (D.levelPathProduct k p)) ≠ 0) :
+      homogeneousComponent (d.truncatedGrading ℒℚ k) n
+        (BCHGroup.log (L := d.truncatedLie ℒℚ k) (projection k (D.wall j).label)) ≠ 0 →
+      ∃ b, D.levelSupport k j = {v | D.levelNormal k j v = b})
+    (hc : homogeneousComponent (d.truncatedGrading ℒℚ k) n
+      (BCHGroup.log (L := d.truncatedLie ℒℚ k) (D.levelPathProduct k p)) ≠ 0) :
     ∃ (ht : i (ρ n) ∉ (affineSpan ℝ σ.carrier).direction) (W : DirectedWall (d := d) h H),
       W.support = (σ.sweep (ρ n) ht).carrier ∧
       (∀ v : V, SignType.sign (h.realCharacter W.normal v) =
         (σ.sweep (ρ n) ht).orientation.evalSign (fun _ : Fin 1 => v)) ∧
-      n ∈ W.ray.rayDegrees ∧ W.Outgoing ∧ W.HasPureBirthLog k ∧
-      log[k] (projection k W.label) = -homogeneousComponent G[k] n
-        (log[k] (D.levelPathProduct k p)) := by
+      IsPrimitive W.normal ∧ n ∈ W.ray.rayDegrees ∧ W.Outgoing ∧ W.HasPureBirthLog k ∧
+      BCHGroup.log (L := d.truncatedLie ℒℚ k) (projection k W.label) =
+        -homogeneousComponent (d.truncatedGrading ℒℚ k) n
+          (BCHGroup.log (L := d.truncatedLie ℒℚ k) (D.levelPathProduct k p)) := by
   have ht : i (ρ n) ∉ (affineSpan ℝ σ.carrier).direction := fun hmem =>
     hc (D.homogeneousComponent_log_levelPathProduct_eq_zero_of_direction_mem p hfull _
       (fun S hS a ha => (D.wall a.1).direction_support ▸
@@ -95,20 +97,12 @@ end Sweep
 variable {k : ℕ} {x : J → WallComplement (D.levelSupport (k + 1))}
   (p : ∀ j, AdmissiblePLPath (x j) (x j))
 
-local notation "c[" D "," p "," j "," n "]" =>
-  (homogeneousComponent G[k + 1] n (log[k + 1] (DirectedDiagram.levelPathProduct D (k + 1) (p j))))
-
-/-- The indices of the swept correction family are the joint and degree pairs
-with a nonzero meridian logarithm component. -/
+/-- The joint and degree pairs with a nonzero meridian logarithm component at order `k + 1`. -/
 abbrev JointCorrectionIndex :=
-  Σ n : d.cutoff (k + 1), {j : J // c[D,p,j,n.val] ≠ 0}
-
-/-- Only finitely many joints and actual degrees can contribute correction walls. -/
-instance [Finite J] : Finite (D.JointCorrectionIndex p) :=
-  inferInstanceAs (Finite (Σ n : d.cutoff (k + 1), {j : J // c[D,p,j,n.val] ≠ 0}))
+  Σ n : d.cutoff (k + 1), {j : J // D.jointLoopComponent p j n.val ≠ 0}
 
 /-- A swept correction family has one oriented, outgoing wall with a pure birth label
-for each nonzero homogeneous component of the given joint loop logarithms. -/
+for each nonzero homogeneous component of the given joint loop logarithms at order `k + 1`. -/
 @[ext]
 structure JointSweepCorrection (σ : J → OrientedCell h 2) where
   /-- The correction diagram, with its completed labels. -/
@@ -123,6 +117,8 @@ structure JointSweepCorrection (σ : J → OrientedCell h 2) where
   sign_normal (a : D.JointCorrectionIndex p) (v : V) :
     SignType.sign (h.realCharacter (diagram.wall a).normal v) =
       ((σ a.2.val).sweep (ρ a.1.val) (transverse a)).orientation.evalSign (fun _ : Fin 1 => v)
+  /-- The integral normal is primitive. -/
+  isPrimitive_normal (a : D.JointCorrectionIndex p) : IsPrimitive (diagram.wall a).normal
   /-- The actual degree lies on the supported ray of the wall. -/
   mem_rayDegrees (a : D.JointCorrectionIndex p) : a.1.val ∈ (diagram.wall a).ray.rayDegrees
   /-- Every wall leaves its joint in the outgoing direction. -/
@@ -131,46 +127,61 @@ structure JointSweepCorrection (σ : J → OrientedCell h 2) where
   hasPureBirthLog (a : D.JointCorrectionIndex p) : (diagram.wall a).HasPureBirthLog (k + 1)
   /-- At birth the wall logarithm is the negative of its meridian component. -/
   log_projection (a : D.JointCorrectionIndex p) :
-    log[k + 1] (projection (k + 1) (diagram.wall a).label) = -c[D,p,a.2.val,a.1.val]
+    BCHGroup.log (L := d.truncatedLie ℒℚ (k + 1)) (projection (k + 1) (diagram.wall a).label) =
+      -D.jointLoopComponent p a.2.val a.1.val
+
+attribute [simp] JointSweepCorrection.support_eq JointSweepCorrection.sign_normal
+  JointSweepCorrection.log_projection
 
 variable {D p} in
 /-- Every wall in the correction diagram first becomes active at order `k + 1`. -/
+@[simp high]
 theorem JointSweepCorrection.mem_active {σ : J → OrientedCell h 2}
     (E : D.JointSweepCorrection p σ) (a : D.JointCorrectionIndex p) (l : ℕ) :
     a ∈ E.diagram.active l ↔ k + 1 ≤ l := by
   rw [DirectedDiagram.mem_active]
   exact (not_congr (E.hasPureBirthLog a).projection_eq_one_iff).trans not_lt
 
-/-- For a finite family of oriented joints with isolating loops, construct one
-cooriented swept wall per nonzero homogeneous obstruction component. Initial walls
-are full hyperplanes and all other active walls have pure birth logarithms below
-the correction order. -/
+variable {D p} in
+/-- The swept supports, degree rays, and completed labels determine the correction family.
+The primitive normals are determined by the prescribed crossing signs. -/
+theorem JointSweepCorrection.ext_wall_data {σ : J → OrientedCell h 2}
+    {E F : D.JointSweepCorrection p σ}
+    (hsupport : ∀ a, (E.diagram.wall a).support = (F.diagram.wall a).support)
+    (hray : ∀ a, (E.diagram.wall a).ray = (F.diagram.wall a).ray)
+    (hlabel : ∀ a, (E.diagram.wall a).label = (F.diagram.wall a).label) : E = F := by
+  apply JointSweepCorrection.ext
+  apply DirectedDiagram.ext
+  funext a
+  refine DirectedWall.ext ?_ (hray a) (hsupport a) (hlabel a)
+  exact h.eq_of_isPrimitive_of_sign_realCharacter_eq (E.isPrimitive_normal a)
+    (F.isPrimitive_normal a) (fun v => (E.sign_normal a v).trans (F.sign_normal a v).symm)
+
+/-- For a diagram consistent through order `k` and finitely many joints with
+isolating loops, construct one cooriented swept wall per nonzero homogeneous
+obstruction component at order `k + 1`. The linear terms of degree `k + 1`
+must come from full hyperplanes. -/
 theorem nonempty_jointSweepCorrection [Finite J] [Module.Free ℤ Γ]
     (hk : D.IsLevelConsistent k) (σ : J → OrientedCell h 2)
-    (hcross : ∀ j S, S ∈ (p j).signedCrossingEvents ν[D,k + 1] →
+    (hcross : ∀ j S, S ∈ (p j).signedCrossingEvents (D.levelNormal (k + 1)) →
       ∀ a ∈ S, (σ j).carrier ⊆ D.levelSupport (k + 1) a.1)
-    (initial : Set ι)
-    (hfull : ∀ j ∈ initial, ∃ b, (D.wall j).support = {v | h.realCharacter (D.wall j).normal v = b})
-    (hpure : ∀ j : D.active (k + 1), j.val ∉ initial → ∃ b ≤ k, (D.wall j).HasPureBirthLog b) :
+    (hfull : ∀ n : Γ, d.degree n = (k + 1 : ℕ) → ∀ j : D.active (k + 1),
+      homogeneousComponent (d.truncatedGrading ℒℚ (k + 1)) n
+        (BCHGroup.log (L := d.truncatedLie ℒℚ (k + 1))
+          (projection (k + 1) (D.wall j).label)) ≠ 0 →
+      ∃ b, D.levelSupport (k + 1) j = {v | D.levelNormal (k + 1) j v = b}) :
     Nonempty (D.JointSweepCorrection p σ) := by
   classical
-  have hpure' (j : D.active (k + 1)) (hj : j.val ∉ initial) :
-      ∃ m : Γ, d.degree m < ((k + 1 : ℕ) : ℤ) ∧
-        ∃ v ∈ ℒ m, (D.wall j).label = d.expToCompletion ℒℚ v := by
-    obtain ⟨b, hb, hw⟩ := hpure j hj
-    obtain ⟨m, _, hm, v, hv, _, hl⟩ := ((D.wall j).hasPureBirthLog_iff b).mp hw
-    exact ⟨m, by omega, v, hv, hl⟩
   have hw (a : D.JointCorrectionIndex p) :=
     let hd :=
       D.degree_eq_succ_of_homogeneousComponent_log_levelPathProduct_ne_zero hk _ a.2.property
     D.exists_cooriented_sweep_of_joint_loop (σ a.2.val) (p a.2.val) (hcross a.2.val) hd
-      (fun _ => D.exists_levelSupport_eq_levelSet_of_homogeneousComponent_ne_zero
-        initial hfull hpure' hd)
-      a.2.property
-  choose ht W hs ho hr hout hb hl using hw
-  refine ⟨⟨ofFinite W, ht, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
+      (hfull a.1.val hd) a.2.property
+  choose ht W hs ho hp hr hout hb hl using hw
+  refine ⟨⟨ofFinite W, ht, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
   · simpa only [ofFinite_wall] using hs
   · simpa only [ofFinite_wall] using ho
+  · simpa only [ofFinite_wall] using hp
   · simpa only [ofFinite_wall] using hr
   · simpa only [ofFinite_wall] using hout
   · simpa only [ofFinite_wall] using hb
@@ -182,17 +193,6 @@ open PolyhedralCochain
 
 variable [Fintype J] (σ : J → OrientedCell h 2)
 
-/-- The oriented joint cochain with coefficients given by the loop logarithms.
-For positive meridians in the chosen orientations, these coefficients are the
-joint obstructions. -/
-def jointLoopCochain : PolyhedralCochain ℚ h (d.truncatedLie ℒℚ (k + 1)) 2 :=
-  ∑ j, PolyhedralCochain.mk (σ j) (log[k + 1] (D.levelPathProduct (k + 1) (p j)))
-
-/-- The joint cochain is the sum of its oriented joint generators. -/
-theorem jointLoopCochain_def :
-    D.jointLoopCochain p σ =
-      ∑ j, PolyhedralCochain.mk (σ j) (log[k + 1] (D.levelPathProduct (k + 1) (p j))) := (rfl)
-
 namespace JointSweepCorrection
 
 variable {D p σ} (E : D.JointSweepCorrection p σ)
@@ -203,38 +203,39 @@ their swept orientations and their logarithms at the correction order. -/
 def cochain : PolyhedralCochain ℚ h (d.truncatedLie ℒℚ (k + 1)) 1 :=
   ∑ a : D.JointCorrectionIndex p,
     PolyhedralCochain.mk ((σ a.2.val).sweep (ρ a.1.val) (E.transverse a))
-      (log[k + 1] (projection (k + 1) (E.diagram.wall a).label))
+      (BCHGroup.log (L := d.truncatedLie ℒℚ (k + 1)) (projection (k + 1) (E.diagram.wall a).label))
 
 open Classical in
 /-- The correction cochain is the sum of the oriented swept wall logarithms. -/
 theorem cochain_def :
     E.cochain = ∑ a : D.JointCorrectionIndex p,
       PolyhedralCochain.mk ((σ a.2.val).sweep (ρ a.1.val) (E.transverse a))
-        (log[k + 1] (projection (k + 1) (E.diagram.wall a).label)) := (rfl)
+        (BCHGroup.log (L := d.truncatedLie ℒℚ (k + 1))
+          (projection (k + 1) (E.diagram.wall a).label)) := (rfl)
 
 open Classical in
 private theorem coboundary_sum_sweep_degree (n : d.cutoff (k + 1))
     (hclosed : coboundary (D.jointLoopCochain p σ) = 0) :
-    coboundary (∑ j : {j : J // c[D,p,j,n.val] ≠ 0},
+    coboundary (∑ j : {j : J // D.jointLoopComponent p j n.val ≠ 0},
       PolyhedralCochain.mk (R := ℚ) ((σ j.val).sweep (ρ n.val) (E.transverse ⟨n, j⟩))
-        (log[k + 1] (projection (k + 1) (E.diagram.wall ⟨n, j⟩).label))) =
-        ∑ j : J, PolyhedralCochain.mk (R := ℚ) (σ j) c[D,p,j,n.val] := by
+        (BCHGroup.log (L := d.truncatedLie ℒℚ (k + 1))
+          (projection (k + 1) (E.diagram.wall ⟨n, j⟩).label))) =
+        ∑ j : J, PolyhedralCochain.mk (R := ℚ) (σ j) (D.jointLoopComponent p j n.val) := by
   have hsum :
-      (∑ j : {j : J // c[D,p,j,n.val] ≠ 0}, PolyhedralCochain.mk (R := ℚ) (σ j.val)
-        c[D,p,j.val,n.val]) = ∑ j : J, PolyhedralCochain.mk (σ j) c[D,p,j,n.val] := by
-    let nz := fun j : J => c[D,p,j,n.val] ≠ 0
-    rw [← Finset.sum_subtype (p := nz) (Finset.univ.filter nz)
-      (fun j => by simp only [Finset.mem_filter, Finset.mem_univ, true_and])
-      (fun j => PolyhedralCochain.mk (R := ℚ) (σ j) c[D,p,j,n.val])]
-    exact Finset.sum_filter_of_ne (by
-      intro j _ hj he
-      simp only [he, map_zero, ne_self_iff_false] at hj)
-  have hc := congrArg (map (h := h) (homogeneousComponent G[k + 1] n.val)) hclosed
+      (∑ j : {j : J // D.jointLoopComponent p j n.val ≠ 0},
+        PolyhedralCochain.mk (R := ℚ) (σ j.val) (D.jointLoopComponent p j.val n.val)) =
+      ∑ j : J, PolyhedralCochain.mk (σ j) (D.jointLoopComponent p j n.val) := by
+    refine (Finset.sum_congr_set {j | D.jointLoopComponent p j n.val ≠ 0} _ _
+      (fun _ _ => rfl) (fun j hj => ?_)).symm
+    have hz : D.jointLoopComponent p j n.val = 0 := not_not.mp hj
+    rw [hz, map_zero]
+  have hc := congrArg (map (h := h)
+    (homogeneousComponent (d.truncatedGrading ℒℚ (k + 1)) n.val)) hclosed
   rw [map_coboundary, D.jointLoopCochain_def, map_sum, map_zero] at hc
   simp only [map_mk] at hc
   have hb := ofFinsupp_coboundaryPresentation_sum_sweep_of_eq_zero (R := ℚ) (k := 1)
-    (ρ n.val) (fun j : {j : J // c[D,p,j,n.val] ≠ 0} => σ j.val)
-    (fun j => E.transverse ⟨n, j⟩) (fun j => c[D,p,j.val,n.val]) (by
+    (ρ n.val) (fun j : {j : J // D.jointLoopComponent p j n.val ≠ 0} => σ j.val)
+    (fun j => E.transverse ⟨n, j⟩) (fun j => D.jointLoopComponent p j.val n.val) (by
       rw [← coboundary_ofFinsupp, map_sum]
       simpa only [ofFinsupp_single, hsum] using hc)
   simp only [← coboundary_ofFinsupp, map_sum, ofFinsupp_single, hsum] at hb
@@ -252,27 +253,8 @@ theorem coboundary_cochain (hclosed : coboundary (D.jointLoopCochain p σ) = 0) 
   apply Finset.sum_congr rfl
   intro j _
   rw [← map_sum]
-  congr 1
-  let z := log[k + 1] (D.levelPathProduct (k + 1) (p j))
-  let s := (d.finite_cutoff (k + 1)).toFinset
-  rw [← Finset.sum_subtype s (fun n => (d.finite_cutoff (k + 1)).mem_toFinset)
-    (fun n => homogeneousComponent G[k + 1] n z)]
-  simp only [homogeneousComponent_apply]
-  calc
-    _ = ∑ n ∈ (DirectSum.decompose G[k + 1] z).support,
-        (DirectSum.decompose G[k + 1] z n : d.truncatedLie ℒℚ (k + 1)) := by
-      refine (Finset.sum_subset ?_ ?_).symm
-      · intro n hn
-        rw [Set.Finite.mem_toFinset]
-        have hn' := (DFinsupp.mem_support_toFun _ _).mp hn
-        exact (d.mem_cutoff_sdiff_zero_of_truncatedGrading_ne_bot ℒℚ (by
-          intro he
-          have hm := homogeneousComponent_mem G[k + 1] n z
-          rw [he, Submodule.mem_bot, homogeneousComponent_apply] at hm
-          exact hn' (Subtype.ext hm))).1
-      · intro n _ hn
-        rw [DFinsupp.notMem_support_iff.mp hn, ZeroMemClass.coe_zero]
-    _ = _ := DirectSum.sum_support_decompose G[k + 1] z
+  exact congrArg (PolyhedralCochain.mk (R := ℚ) (σ j))
+    (d.sum_homogeneousComponent_cutoff ℒℚ (k + 1) _)
 
 end JointSweepCorrection
 
