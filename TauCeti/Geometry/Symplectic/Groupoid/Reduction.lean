@@ -33,7 +33,8 @@ obtained from the Marsden–Weinstein–Meyer theorem
   (`TauCeti.CotangentGroupoid.anchor_eq_objOf_iff`), and the isotropy group of `G ⋉ 𝔤*` at `c`
   is the coadjoint stabilizer `G_c`, as a topological group
   (`TauCeti.ActionGroupoid.isotropyContinuousMulEquivStabilizer`), acting through the labels of
-  its arrows.
+  its arrows, which are exactly the elements of `G_c`
+  (`TauCeti.CotangentGroupoid.range_isotropy_label_objOf`).
 * **Regularity, properness and freeness transfer.** If `c` is a regular value of `μ`, it is a
   regular value of the anchor
   (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isRegularValue_anchor`); a proper action of `G`
@@ -79,6 +80,8 @@ acts on the fibre.
 
 ## Main results
 
+* `TauCeti.CotangentGroupoid.range_isotropy_label_objOf`: the labels of the isotropy arrows of
+  the cotangent groupoid at `c` are the elements of the coadjoint stabilizer `G_c`.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isRegularValue_anchor`: a regular value of `μ`
   is a regular value of the anchor.
 * `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.properSMul_isotropy`,
@@ -115,6 +118,23 @@ attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+
+namespace CotangentGroupoid
+
+/-- **The isotropy of the cotangent groupoid is the coadjoint stabilizer.** The labels of the
+arrows of `T*G ⇉ 𝔤*` from a covector `c` to itself are exactly the elements of the coadjoint
+stabilizer `G_c`. -/
+theorem range_isotropy_label_objOf (c : Module.Dual ℝ (GroupLieAlgebra I G)) :
+    Set.range (fun a : Isotropy (ActionCategory G (CoadjointModule I G)) (objOf I G c) ↦
+      a.arrow.hom.hom) = (coadjointRepresentation ℝ I G).stabilizer c := by
+  rw [ActionCategory.range_isotropy_label,
+    CoadjointModule.stabilizer_eq_stabilizer_coadjointRepresentation]
+  -- Read in `E →ₗ[ℝ] ℝ`, `c` is an element of the algebraic dual only after unfolding
+  -- `Module.Dual`, which `rw` does not do, so the two functionals are compared as terms.
+  exact congrArg _ (congrArg _ ((congrArg ContinuousLinearMap.toLinearMap
+    (CoadjointModule.of.symm_apply_apply _)).trans (LinearMap.coe_toContinuousLinearMap _)))
+
+end CotangentGroupoid
 
 namespace SmoothTwoForm.IsEquivariantMomentMap
 

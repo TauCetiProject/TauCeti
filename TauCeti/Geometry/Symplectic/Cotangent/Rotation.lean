@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.Orthogonal.CrossProduct
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.CrossProduct
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Orthogonal
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LinearAction
+import TauCeti.LinearAlgebra.CrossProduct
 
 /-!
 # Moment maps of cotangent-lifted rotations and angular momentum
@@ -109,6 +110,7 @@ triple product `p(u ⨯₃ q) = ⟪u, q ⨯₃ p⟫` (`TauCeti.CotangentBundle.i
   momentum `q ⨯₃ p`.
 * `TauCeti.not_isMomentMap_soThreeDualEquiv_cross_swap`: the opposite pairing `p ⨯₃ q` is not a
   moment map.
+* `TauCeti.cotangentAngularMomentum_surjective`: every vector of `ℝ³` is an angular momentum.
 * `TauCeti.poissonBracket_dotProduct_cotangentAngularMomentum`: `{ξ ⬝ᵥ L, η ⬝ᵥ L} = (ξ ⨯₃ η) ⬝ᵥ L`.
 * `TauCeti.rotationMomentMap_fin_two`: in dimension two, `⟨μ(q, p), A⟩ = A₁₀ (q₀ p₁ - q₁ p₀)`.
 * `TauCeti.CotangentBundle.momentMap_unitary_apply_eq_inner_angularMomentum`: the moment map of the
@@ -318,6 +320,16 @@ theorem cotangentAngularMomentum_apply (x : (Fin 3 → ℝ) × StrongDual ℝ (F
   rw [cotangentAngularMomentum]
   refine congrArg (x.1 ⨯₃ ·) (funext fun i ↦ ?_)
   rw [dotProductEquiv_symm_apply, LinearMap.coe_single, ContinuousLinearMap.coe_coe]
+
+/-- **Every vector is an angular momentum**: every `m ∈ ℝ³` is `q ⨯₃ p` for some point `(q, p)` of
+`ℝ³ × (ℝ³)*`. -/
+theorem cotangentAngularMomentum_surjective : Function.Surjective cotangentAngularMomentum := by
+  intro m
+  obtain ⟨q, p, hqp⟩ := exists_cross_eq m
+  refine ⟨(q, LinearMap.toContinuousLinearMap (dotProductEquiv ℝ (Fin 3) p)), ?_⟩
+  rw [cotangentAngularMomentum, ← hqp]
+  congr 1
+  exact (dotProductEquiv ℝ (Fin 3)).symm_apply_apply p
 
 /-- **The lifted rotation moment map is the angular momentum.** For the rotation `ξ̂ = (v ↦ ξ ⨯₃ v)`
 of `ℝ³`, `⟨μ(q, p), ξ̂⟩ = p(ξ ⨯₃ q) = ξ ⬝ᵥ (q ⨯₃ p)`, by the scalar triple product. -/

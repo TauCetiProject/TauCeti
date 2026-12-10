@@ -26,7 +26,8 @@ Two vectors `u ⨯₃ w` and `v ⨯₃ w` are both orthogonal to `w`, so their c
 multiple of `w`; the coefficient is the triple product of `u`, `v` and `w`. Over a field, the
 triple product `x ⬝ᵥ u ⨯₃ v` is the determinant of the matrix with rows `x`, `u` and `v`, so for
 linearly independent `u` and `v` it vanishes exactly when `x` lies in the plane they span. Again
-over a field, a subspace of `K³` on which the cross product vanishes identically is at most a line.
+over a field, a subspace of `K³` on which the cross product vanishes identically is at most a line,
+and every vector of `K³` is a cross product.
 
 Over a linearly ordered commutative ring, Lagrange's identity
 `(u ⨯₃ w) ⬝ᵥ (u ⨯₃ w) = (u ⬝ᵥ u) (w ⬝ᵥ w) - (u ⬝ᵥ w) ^ 2` shows that two vectors of equal squared
@@ -43,6 +44,7 @@ length whose cross product has zero square are equal or opposite.
   `x ⬝ᵥ u ⨯₃ v = 0` exactly when `x` lies in the span of `u` and `v`.
 * `TauCeti.finrank_le_one_of_crossProduct_eq_zero`: over a field, a subspace of `K³` on which the
   cross product vanishes has dimension at most one.
+* `TauCeti.exists_cross_eq`: over a field, every vector of `K³` is a cross product.
 * `TauCeti.eq_or_eq_neg_of_cross_dotProduct_eq_zero`: over a linearly ordered commutative ring, two
   vectors of equal squared length whose cross product has zero square are equal or opposite.
 * `TauCeti.cross_eq_zero_iff_eq_or_eq_neg`: two vectors of equal squared length have vanishing cross
@@ -126,6 +128,20 @@ theorem finrank_le_one_of_crossProduct_eq_zero {K : Type*} [Field K]
   convert hxy.map' S.subtype S.ker_subtype using 1
   ext i : 1
   fin_cases i <;> simp
+
+/-- **Every vector of `K³` is a cross product**, over a field `K`: the cross product
+`K³ × K³ → K³` is onto. -/
+theorem exists_cross_eq {K : Type*} [Field K] (m : Fin 3 → K) : ∃ q p : Fin 3 → K, q ⨯₃ p = m := by
+  by_cases h₂ : m 2 = 0
+  · by_cases h₁ : m 1 = 0
+    · refine ⟨![0, 1, 0], ![0, 0, m 0], funext fun i ↦ ?_⟩
+      fin_cases i <;> simp [cross_apply, h₁, h₂]
+    · refine ⟨![0, m 2, -m 1], ![-1, m 0 / m 1, 0], funext fun i ↦ ?_⟩
+      fin_cases i <;> simp [cross_apply, h₂]
+      field_simp
+  · refine ⟨![0, m 2, -m 1], ![-1, 0, m 0 / m 2], funext fun i ↦ ?_⟩
+    fin_cases i <;> simp [cross_apply]
+    field_simp
 
 /-- Two vectors of `R³` of equal squared length, over a linearly ordered commutative ring `R`
 such as `ℝ`, whose cross product has zero square are equal or opposite. -/
