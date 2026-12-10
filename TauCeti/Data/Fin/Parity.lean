@@ -53,9 +53,6 @@ theorem apply_eq_apply_zero_iff_even {k : ℕ} {b : Fin (k + 1) → Bool}
     have hflip : b t.succ = !b t.castSucc := Bool.eq_not_iff.mpr (hb t).symm
     simp [hflip, Nat.even_add_one, Bool.eq_not_iff, ih]
 
-private instance neZero_two_mul (n : ℕ) [NeZero n] : NeZero (2 * n) :=
-  ⟨Nat.mul_ne_zero (by decide) (NeZero.ne n)⟩
-
 /-- In an even cyclic index set, addition preserves parity exactly for even shifts. -/
 lemma even_val_add_nat {n : ℕ} [NeZero n] (t : Fin (2 * n)) (m : ℕ) :
     Even (t + Fin.ofNat (2 * n) m).val ↔ (Even t.val ↔ Even m) := by

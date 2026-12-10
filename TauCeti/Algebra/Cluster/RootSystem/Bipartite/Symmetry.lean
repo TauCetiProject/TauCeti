@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Cluster.RootSystem.Bipartite.Orbit
 import Mathlib.Data.Matrix.Mul
-import Mathlib.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # Matrix symmetry of bipartite Weyl walks

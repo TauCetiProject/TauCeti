@@ -130,12 +130,11 @@ theorem colorClassProd_smul [P.IsReduced] (c : (coxeterMatrixOfBase P b).graph.C
       ((Finset.mem_filter.1 hi).2.trans (Finset.mem_filter.1 hj).2.symm), map_zero]
 
 variable {P} in
-/-- A Weyl product from one colour class leaves coefficients of the other colour unchanged. -/
-lemma Base.rootCoefficients_colorClassProd_of_ne [P.IsReduced]
-    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (x : Bool) {j : b.support} (hj : c j ≠ x)
-    (r : ι) :
+/-- A colour-class product subtracts the root pairings in the coordinates of that colour. -/
+lemma Base.rootCoefficients_colorClassProd [P.IsReduced]
+    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (x : Bool) (r : ι) (j : b.support) :
     b.rootCoefficients (P.weylGroupToPerm ((weylCoxeterSystem P b).colorClassProd c x) r) j =
-      b.rootCoefficients r j := by
+      b.rootCoefficients r j - if c j = x then P.pairingIn ℤ r (j : ι) else 0 := by
   classical
   have hfun : b.rootCoefficients
       (P.weylGroupToPerm ((weylCoxeterSystem P b).colorClassProd c x) r) =
@@ -154,6 +153,28 @@ lemma Base.rootCoefficients_colorClassProd_of_ne [P.IsReduced]
         · simp [hck]
     rw [← h2, ← h1, ← Finset.sum_sub_distrib]
     exact Finset.sum_congr rfl fun k _ ↦ by rw [sub_smul]
-  rw [congrFun hfun j]; simp [hj]
+  exact congrFun hfun j
+
+variable {P} in
+/-- A Weyl product from one colour class leaves coefficients of the other colour unchanged. -/
+lemma Base.rootCoefficients_colorClassProd_of_ne [P.IsReduced]
+    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (x : Bool) {j : b.support} (hj : c j ≠ x)
+    (r : ι) :
+    b.rootCoefficients (P.weylGroupToPerm ((weylCoxeterSystem P b).colorClassProd c x) r) j =
+      b.rootCoefficients r j := by
+  rw [b.rootCoefficients_colorClassProd, ite_eq_right hj, sub_zero]
+
+variable {P} in
+/-- Simple-root coefficients of a colour-class reflection applied to a simple root. -/
+theorem Base.rootCoefficients_colorClassProd_apply [P.IsReduced] [DecidableEq ι]
+    (c : (coxeterMatrixOfBase P b).graph.Coloring Bool) (x : Bool) (q p : b.support) :
+    b.rootCoefficients (P.weylGroupToPerm ((weylCoxeterSystem P b).colorClassProd c x) (q : ι))
+      p = if p = q then (if c p = x then -1 else 1) else
+        if c p = x then -P.pairingIn ℤ (q : ι) (p : ι) else 0 := by
+  rw [b.rootCoefficients_colorClassProd, b.rootCoefficients_coe]
+  by_cases hp : p = q
+  · subst p
+    by_cases hc : c q = x <;> simp [hc]
+  · by_cases hc : c p = x <;> simp [hp, hc]
 
 end RootPairing

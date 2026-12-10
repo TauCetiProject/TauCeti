@@ -36,11 +36,25 @@ lemma altBool_not (x : Bool) (n : ℕ) : altBool (!x) n = !(altBool x n) := by
 lemma altBool_succ_eq_altBool_not (x : Bool) (n : ℕ) : altBool x (n + 1) = altBool (!x) n := by
   induction n generalizing x with | zero => rfl | succ n ih => rw [altBool_succ, ih, altBool_succ]
 
+/-- Alternating for `m + n` steps is the composition of the two colour changes. -/
+lemma altBool_add (x : Bool) (m n : ℕ) : altBool x (m + n) = altBool (altBool x m) n := by
+  induction n with
+  | zero => simp
+  | succ n ih => simp only [Nat.add_succ, altBool_succ, ih]
+
 /-- Applying the alternating colour change twice gives the original colour. -/
 @[simp] lemma altBool_altBool (x : Bool) (n : ℕ) : altBool (altBool x n) n = x := by
   induction n with
   | zero => rfl
   | succ n ih => simp [altBool_not, ih]
+
+/-- Alternating for `m` steps and then `h` steps has the same effect as `h - m` steps. -/
+lemma altBool_altBool_of_le (x : Bool) {m h : ℕ} (hm : m ≤ h) :
+    altBool (altBool x m) h = altBool x (h - m) := by
+  calc
+    altBool (altBool x m) h = altBool (altBool x m) (m + (h - m)) := by
+      rw [Nat.add_comm m, Nat.sub_add_cancel hm]
+    _ = altBool x (h - m) := by rw [altBool_add, altBool_altBool]
 
 /-- The alternating sequence returns to its starting colour exactly at even indices. -/
 lemma altBool_eq_iff_even (x : Bool) (n : ℕ) : altBool x n = x ↔ Even n := by
@@ -49,9 +63,6 @@ lemma altBool_eq_iff_even (x : Bool) (n : ℕ) : altBool x n = x ↔ Even n := b
   | succ n ih =>
     rw [altBool_succ, Bool.not_eq_eq_eq_not, Nat.even_add_one]
     cases hx : x <;> cases ha : altBool x n <;> simp_all
-
-private instance neZero_two_mul (n : ℕ) [NeZero n] : NeZero (2 * n) :=
-  ⟨Nat.mul_ne_zero (by decide) (NeZero.ne n)⟩
 
 private def altStepFun (n : ℕ) [NeZero n] (s : Bool) (t : Fin (2 * n)) : Fin (2 * n) :=
   if s = decide (Even t.val) then t + 1 else t - 1
@@ -99,7 +110,7 @@ lemma altStep_rev (n : ℕ) [NeZero n] (s : Bool) (t : Fin (2 * n)) :
   cases hs : s <;> cases ht : decide (Even t.val) <;> simp [Fin.rev_sub, Fin.rev_add]
 
 /-- A forward step that stays within the index range increases the index by one. -/
-lemma altStep_val_of_pos {n : ℕ} [NeZero n] {s : Bool} {t : Fin (2 * n)}
+lemma altStep_val_of_eq {n : ℕ} [NeZero n] {s : Bool} {t : Fin (2 * n)}
     (hs : s = decide (Even t.val)) (hlt : t.val + 1 < 2 * n) :
     (altStep n s t).val = t.val + 1 := by
   have hn := Nat.pos_of_ne_zero (NeZero.ne n)
@@ -107,7 +118,7 @@ lemma altStep_val_of_pos {n : ℕ} [NeZero n] {s : Bool} {t : Fin (2 * n)}
   simp only [altStep_apply, hs, ↓reduceIte, Fin.val_add, h1]; exact Nat.mod_eq_of_lt hlt
 
 /-- A backward step at a nonzero index decreases the index by one. -/
-lemma altStep_val_of_neg {n : ℕ} [NeZero n] {s : Bool} {t : Fin (2 * n)}
+lemma altStep_val_of_ne {n : ℕ} [NeZero n] {s : Bool} {t : Fin (2 * n)}
     (hs : s ≠ decide (Even t.val)) (ht0 : t.val ≠ 0) :
     (altStep n s t).val = t.val - 1 := by
   have hn := Nat.pos_of_ne_zero (NeZero.ne n); have ht := t.isLt

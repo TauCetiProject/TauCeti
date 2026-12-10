@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Finset.NoncommProd
 public import Mathlib.GroupTheory.Coxeter.Basic
+public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 public import TauCeti.GroupTheory.Coxeter.DiagramAutomorphism
 public import TauCeti.GroupTheory.Coxeter.Graph
@@ -156,6 +157,26 @@ theorem bipartiteCoxeterElement_def :
     cs.bipartiteCoxeterElement c = cs.colorClassProd c true * cs.colorClassProd c false :=
   (rfl)
 
+/-- The inverse bipartite Coxeter element has the two colour classes in reverse order. -/
+theorem bipartiteCoxeterElement_inv :
+    (cs.bipartiteCoxeterElement c)⁻¹ = cs.colorClassProd c false * cs.colorClassProd c true := by
+  simp only [bipartiteCoxeterElement_def, mul_inv_rev, colorClassProd_inv]
+
+/-- The first colour-class product cancels the leading factor of the Coxeter element. -/
+theorem colorClassProd_true_mul_bipartiteCoxeterElement :
+    cs.colorClassProd c true * cs.bipartiteCoxeterElement c = cs.colorClassProd c false := by
+  rw [bipartiteCoxeterElement_def, ← mul_assoc, colorClassProd_mul_self, one_mul]
+
+/-- The second colour-class product cancels the leading factor of the inverse Coxeter element. -/
+theorem colorClassProd_false_mul_bipartiteCoxeterElement_inv :
+    cs.colorClassProd c false * (cs.bipartiteCoxeterElement c)⁻¹ = cs.colorClassProd c true := by
+  rw [bipartiteCoxeterElement_inv, ← mul_assoc, colorClassProd_mul_self, one_mul]
+
+/-- The first colour-class product cancels the trailing factor of the inverse Coxeter element. -/
+theorem bipartiteCoxeterElement_inv_mul_colorClassProd_true :
+    (cs.bipartiteCoxeterElement c)⁻¹ * cs.colorClassProd c true = cs.colorClassProd c false := by
+  rw [bipartiteCoxeterElement_inv, mul_assoc, colorClassProd_mul_self, mul_one]
+
 /-- Every word listing first the indices coloured `true` and then those coloured `false`, each
 once and in any order within its colour class, spells the bipartite Coxeter element. -/
 theorem wordProd_append_eq_bipartiteCoxeterElement {l₁ l₂ : List B} (hl₁ : l₁.Nodup)
@@ -187,20 +208,28 @@ theorem exists_wordProd_eq_bipartiteCoxeterElement :
 theorem semiconjBy_colorClassProd_bipartiteCoxeterElement (x : Bool) :
     SemiconjBy (cs.colorClassProd c x) (cs.bipartiteCoxeterElement c)
       (cs.bipartiteCoxeterElement c)⁻¹ := by
-  rw [SemiconjBy, bipartiteCoxeterElement_def, mul_inv_rev]
-  simp_rw [colorClassProd_inv]
   cases x
-  · simp only [mul_assoc]
-  · rw [← mul_assoc, colorClassProd_mul_self, one_mul, mul_assoc,
-      colorClassProd_mul_self, mul_one]
+  · have h : SemiconjBy (cs.colorClassProd c false) (cs.bipartiteCoxeterElement c)⁻¹
+        (cs.bipartiteCoxeterElement c) := by
+      rw [SemiconjBy, colorClassProd_false_mul_bipartiteCoxeterElement_inv,
+        bipartiteCoxeterElement_def, mul_assoc, colorClassProd_mul_self, mul_one]
+    simpa only [inv_inv] using h.inv_right
+  · rw [SemiconjBy, colorClassProd_true_mul_bipartiteCoxeterElement,
+      bipartiteCoxeterElement_inv_mul_colorClassProd_true]
 
 /-- **Exchanging the colours inverts the bipartite Coxeter element.** -/
 theorem bipartiteCoxeterElement_recolorOfEquiv_boolNot :
     cs.bipartiteCoxeterElement (M.graph.recolorOfEquiv Equiv.boolNot c) =
       (cs.bipartiteCoxeterElement c)⁻¹ := by
-  rw [bipartiteCoxeterElement, bipartiteCoxeterElement, colorClassProd_recolorOfEquiv_boolNot,
-    colorClassProd_recolorOfEquiv_boolNot, mul_inv_rev, colorClassProd_inv, colorClassProd_inv,
+  simp only [bipartiteCoxeterElement_def cs (M.graph.recolorOfEquiv Equiv.boolNot c),
+    colorClassProd_recolorOfEquiv_boolNot, bipartiteCoxeterElement_inv,
     Bool.not_true, Bool.not_false]
+
+/-- Exchanging the colours preserves the order of the bipartite Coxeter element. -/
+theorem orderOf_bipartiteCoxeterElement_recolorOfEquiv_boolNot :
+    orderOf (cs.bipartiteCoxeterElement (M.graph.recolorOfEquiv Equiv.boolNot c)) =
+      orderOf (cs.bipartiteCoxeterElement c) := by
+  rw [bipartiteCoxeterElement_recolorOfEquiv_boolNot, orderOf_inv]
 
 /-- The bipartite Coxeter element is conjugate to its inverse, by the product over either colour
 class; so exchanging the colours does not change its conjugacy class. -/
