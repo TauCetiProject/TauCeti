@@ -23,11 +23,11 @@ import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 Let `V` be a vector space over `𝔽₂` and `c : V → 𝔽₂` a function. Its polarizations are
 `β(d, e) = c(d + e) + c(d) + c(e)` and
-`T(d, e, f) = c(d + e + f) + c(d + e) + c(d + f) + c(e + f) + c(d) + c(e) + c(f)`, and `c` has
-degree at most three exactly when `T` is trilinear. Just as a quadratic form over `𝔽₂` is the
-diagonal `d ↦ B(d, d)` of a bilinear form that need not be symmetric, such a cubic function is the
-diagonal `d ↦ θ(d)(d)` of a map `θ : V → V*` that is quadratic in its argument, with polar form
-`T`, and whose symmetrization `θ(d)(e) + θ(e)(d)` is `β`.
+`T(d, e, f) = c(d + e + f) + c(d + e) + c(d + f) + c(e + f) + c(d) + c(e) + c(f)`, and a function
+`c` with `c(0) = 0` has degree at most three exactly when `T` is trilinear. Just as a quadratic
+form over `𝔽₂` is the diagonal `d ↦ B(d, d)` of a bilinear form that need not be symmetric, such
+a cubic function is the diagonal `d ↦ θ(d)(d)` of a map `θ : V → V*` that is quadratic in its
+argument, with polar form `T`, and whose symmetrization `θ(d)(e) + θ(e)(d)` is `β`.
 
 This is the linear algebra behind the factor sets of code loops: for a doubly even binary code
 `c` is a quarter of the weight, `β` is half the size of the intersection of two supports, `T` is

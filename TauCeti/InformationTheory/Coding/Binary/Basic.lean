@@ -197,8 +197,8 @@ theorem IsDoublyEven.isSelfOrthogonal (hC : IsDoublyEven C) : C.IsSelfOrthogonal
   omega
 
 open Finset in
-/-- In a doubly even code a quarter of the weight is a quadratic function modulo two, whose polar
-form is half the size of the intersection of the supports. -/
+/-- In a doubly even code the second polarization of a quarter of the weight, taken modulo two, is
+half the size of the intersection of the supports. -/
 theorem IsDoublyEven.natCast_hammingNorm_add_div_four (hC : IsDoublyEven C) {x y : ι → ZMod 2}
     (hx : x ∈ C) (hy : y ∈ C) :
     ((hammingNorm (x + y) / 4 : ℕ) : ZMod 2) = (hammingNorm x / 4 : ℕ) + (hammingNorm y / 4 : ℕ) +
