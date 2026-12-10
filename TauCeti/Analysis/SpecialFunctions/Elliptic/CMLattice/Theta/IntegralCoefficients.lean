@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Normed.Ring.Ultra
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.TorsionNorm
+import Mathlib.Analysis.Analytic.Polynomial
 import TauCeti.Analysis.Polynomial.PairedInterpolation
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.NormalForm
 
@@ -140,7 +142,8 @@ theorem mem_span_monomialSection_of_coeff_mem (h : L.IsNormalizedPointed t a₁)
   -- The sum over the coefficients of `P` of the monomials `θ ^ (m - 2 i - 3 e) (σ²)ⁱ Gᵉ`.
   let g (P : ℂ[X]) (e : ℕ) : ℂ → ℂ :=
     ∑ i ∈ P.support, P.coeff i • L.monomialSection t a₁ (m - 2 * i - 3 * e) i e
-  have hg {P : ℂ[X]} {e : ℕ} (he : e ≤ 1) (hS : ∀ i, P.coeff i ∈ S) :
+  have hg {P : ℂ[X]} {e : ℕ} (he : e ≤ 1) (hP : ∀ i, P.coeff i ≠ 0 → 2 * i + 3 * e ≤ m)
+      (hS : ∀ i, P.coeff i ∈ S) :
       g P e ∈ Submodule.span S {g | ∃ a b c : ℕ, c ≤ 1 ∧ a + 2 * b + 3 * c = m ∧
         L.monomialSection t a₁ a b c = g} :=
     Submodule.sum_mem _ fun i hi ↦ Submodule.smul_mem _ (⟨P.coeff i, hS i⟩ : S)
@@ -156,7 +159,8 @@ theorem mem_span_monomialSection_of_coeff_mem (h : L.IsNormalizedPointed t a₁)
       ((hcont _ _).add (hcont _ _)) fun z hz ↦ by
     rw [Pi.add_apply, hgz (by simpa using hP₀) hz, hgz (by simpa using hP₁) hz, h_eq z hz]
     ring
-  exact hfg ▸ add_mem (hg zero_le_one hS₀) (hg le_rfl hS₁)
+  exact hfg ▸ add_mem (hg zero_le_one (by simpa using hP₀) hS₀)
+    (hg le_rfl (by simpa using hP₁) hS₁)
 
 /-- **Integral expansion in monomial sections.** Let `(Λ, t, a₁)` be normalised pointed and
 `ι : ℂ →+* K` an ultrametric place with `‖ι a₁ ^ 4 - 64‖ = 1`. If `f` is a theta function of
