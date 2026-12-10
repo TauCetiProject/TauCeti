@@ -721,6 +721,13 @@ theorem GlobularIso.trans_hom {a b : D} {m n p : Loose a b}
     (α.trans β : GlobularIso m p).hom = Globular.comp α.hom β.hom := by
   rw [CellIso.trans_hom, Globular.comp_def]
 
+/-- The inverse of a composite globular isomorphism is globular composition of its inverses in
+reverse order. -/
+theorem GlobularIso.trans_inv {a b : D} {m n p : Loose a b}
+    (α : GlobularIso m n) (β : GlobularIso n p) :
+    (α.trans β : GlobularIso m p).inv = Globular.comp β.inv α.inv := by
+  rw [CellIso.trans_inv, Globular.comp_def]
+
 /-- A globular isomorphism, regarded as an isomorphism in the globular hom-category. -/
 def GlobularIso.toIso {a b : D} {m n : Loose a b} (α : GlobularIso m n) :
     Iso (C := LooseHom a b) m n where

@@ -21,8 +21,7 @@ heat potential `TauCeti.heatCauchyPotential g`. The parabolic Schauder estimate 
 for bounded uniformly continuous data controls the norm of `u` in `C_b^{2+α,1+α/2}` on the slab
 `[δ, T] × E` after multiplication by the weight `δ^(1 + α/2)`. For this datum, this file bounds
 the second-order part of that norm, checks that the weighted quantities are bounded, and shows that
-the order of `‖D²u(t, ·)‖_∞` is sharp. For the parabolic seminorm of `D²u` it proves only an upper
-bound on the order.
+the orders of `‖D²u(t, ·)‖_∞` and of the Hölder seminorm of `D²u` are sharp.
 
 * **The size of `D²u`.** `‖D²u(t, ·)‖_∞ ≤ C t^(-1/2)` for `t > 0`
   (`exists_norm_iteratedFDeriv_two_heatCauchyPotential_le`).
@@ -39,6 +38,13 @@ bound on the order.
   `‖D²u(t, 0)‖ ≤ C t^(-γ)` with `γ < 1/2` holds for `0 < t ≤ 1`
   (`not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_le_rpow`). Hence a weight is needed to
   bound `D²u` on `[δ, T] × E` uniformly in `δ`.
+* **The order `t^(-(1 + α)/2)` is attained.** The canonical lower bound is
+  `TauCeti.exists_le_of_holderWith_iteratedFDeriv_two_heatCauchyPotential_min_norm_one`: in
+  dimension at least one and for `α ≥ 0`, every `α`-Hölder constant of `D²u(t, ·)` is at least
+  `c t^(-(1 + α)/2)` for small `t`. Restated as a power bound, in the form of the upper bound
+  above: no bound `‖D²u(t, x) - D²u(t, y)‖ ≤ C t^(-γ) ‖x - y‖^α` with `γ < (1 + α)/2` holds for
+  `0 < t ≤ 1` (`not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_sub_le_rpow`). Already the
+  spatial seminorm at a single time has the order of the parabolic upper bound.
 
 The upper bounds are the case `m = 2`, `β = 1` of the bounds on the heat flow of Hölder data,
 `TauCeti.exists_norm_iteratedFDeriv_heatKernel_convolution_le_of_holderWith` and
@@ -60,6 +66,8 @@ All declarations are in the namespace `TauCeti.Examples.ParabolicLipschitzDatum`
   `c δ^(-1/2)` in every window `[δ, L δ]`.
 * `not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_le_rpow`: the exponent `-1/2` cannot be
   improved.
+* `not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_sub_le_rpow`: the exponent
+  `-(1 + α)/2` of the Hölder seminorm of `D²u` cannot be improved.
 
 ## References
 
@@ -321,5 +329,39 @@ theorem not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_le_rpow [Nontrivi
     _ ≤ C * t ^ (-γ) := hC ht₀ (ht.2.trans hδL)
     _ ≤ C * (max 1 (L ^ (-γ)) * δ ^ (-γ)) := by gcongr
     _ = C * max 1 (L ^ (-γ)) * δ ^ (-γ) := by ring
+
+/-! ### The order of the Hölder seminorm of `D²u` -/
+
+/-- **The exponent `-(1 + α)/2` cannot be improved.** In dimension at least one, for `α ≥ 0` and
+`γ < (1 + α)/2` no bound `‖D²u(t, x) - D²u(t, y)‖ ≤ C t^(-γ) ‖x - y‖^α` holds for all
+`0 < t ≤ 1` and all points `x, y`, where `u` is the heat flow of `min ‖x‖ 1`. This restates the
+lower bound on Hölder constants,
+`TauCeti.exists_le_of_holderWith_iteratedFDeriv_two_heatCauchyPotential_min_norm_one`, as the
+optimality of the exponent of the upper bound
+`exists_norm_iteratedFDeriv_two_heatCauchyPotential_sub_le`. -/
+theorem not_exists_norm_iteratedFDeriv_two_heatCauchyPotential_sub_le_rpow [Nontrivial E]
+    {α γ : ℝ} (hα : 0 ≤ α) (hγ : γ < (1 + α) / 2) :
+    ¬∃ C, ∀ {t : ℝ}, 0 < t → t ≤ 1 → ∀ x y : E,
+      ‖iteratedFDeriv ℝ 2 (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t) x -
+          iteratedFDeriv ℝ 2 (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t) y‖ ≤
+        C * t ^ (-γ) * ‖x - y‖ ^ α := by
+  rintro ⟨C, hC⟩
+  obtain ⟨c, hc, t₀, ht₀, hlow⟩ :=
+    exists_le_of_holderWith_iteratedFDeriv_two_heatCauchyPotential_min_norm_one (E := E)
+      α.toNNReal
+  -- For `0 < t ≤ min t₀ 1`, `|C| t^(-γ)` is an `α`-Hölder constant of `D²u(t, ·)`.
+  have key : ∀ t ∈ Ioc 0 (min t₀ 1), t ^ (-(1 + α) / 2) ≤ |C| / c * t ^ (-γ) := by
+    rintro t ⟨ht, htm⟩
+    have hH : HolderWith (|C| * t ^ (-γ)).toNNReal α.toNNReal
+        (iteratedFDeriv ℝ 2 (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t)) := by
+      refine holderOnWith_univ.1 <| HolderOnWith.of_dist_le fun x _ y _ => ?_
+      rw [coe_toNNReal _ (by positivity), coe_toNNReal _ hα, dist_eq_norm, dist_eq_norm]
+      exact (hC ht (htm.trans (min_le_right _ _)) x y).trans <|
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_abs_self C) (by positivity))
+          (by positivity)
+    have h := hlow ht (htm.trans (min_le_left _ _)) hH
+    rw [coe_toNNReal _ hα, coe_toNNReal _ (by positivity)] at h
+    rwa [div_mul_eq_mul_div, le_div_iff₀ hc, mul_comm]
+  linarith [le_of_forall_mem_Ioc_rpow_le_mul_rpow (lt_min ht₀ one_pos) key]
 
 end TauCeti.Examples.ParabolicLipschitzDatum

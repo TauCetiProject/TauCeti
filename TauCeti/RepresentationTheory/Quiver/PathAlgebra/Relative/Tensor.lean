@@ -44,8 +44,25 @@ local notation "J" => Σ a b : Q, a ⟶ b
 local notation "S" => Q → k
 local notation "V" => ArrowBimodule k Q
 
-instance [AddCommMonoid k] : AddCommMonoid V := inferInstanceAs (AddCommMonoid (J → k))
-instance [AddCommGroup k] : AddCommGroup V := inferInstanceAs (AddCommGroup (J → k))
+/-- Coordinatewise scalar multiplication, shared by the natural, integer and ground actions. -/
+def scalarAction (R : Type*) [SMul R k] (r : R) (x : V) : V := fun a ↦ r • x a
+
+instance [AddCommMonoid k] : AddCommMonoid V where
+  __ := (inferInstanceAs (AddCommMonoid (J → k)) : AddCommMonoid V)
+  nsmul := scalarAction k Q ℕ
+  nsmul_zero := by intro x; funext a; exact zero_nsmul (x a)
+  nsmul_succ := by intro n x; funext a; exact succ_nsmul (x a) n
+
+instance [AddCommGroup k] : AddCommGroup V where
+  __ := (inferInstanceAs (AddCommGroup (J → k)) : AddCommGroup V)
+  zsmul := scalarAction k Q ℤ
+  zsmul_zero' := by intro x; funext a; exact zero_zsmul (x a)
+  zsmul_succ' := by
+    intro n x
+    funext a
+    change ((n : ℤ) + 1) • x a = (n : ℤ) • x a + x a
+    rw [add_smul, one_smul]
+  zsmul_neg' := by intro n x; funext a; exact neg_zsmul (x a) (Int.ofNat (n + 1))
 
 local notation "P" => pathAlgebra k Q
 local notation "ε" => (fun i : Q ↦ (Pi.single i (1 : k) : S))
@@ -101,15 +118,15 @@ section Semiring
 
 variable [Semiring k]
 
--- Tensor constructions use the coordinate module even over ℕ and ℤ.
-instance (priority := 1100) : Module k V := inferInstanceAs (Module k (J → k))
-
-/-- The coordinate module supplies the scalar action laws ahead of the generic natural and
-integer actions. -/
-instance (priority := 1100) : MulAction k V := (instModule k Q).toDistribMulAction.toMulAction
-
--- Scalar notation uses the same action ahead of generic natural and integer scalar actions.
-instance (priority := 1100) : SMul k V := (instModule k Q).toSMul
+-- Sharing the action field preserves the canonical numeric actions on the opaque carrier.
+instance (priority := 1100) : Module k V where
+  smul := scalarAction k Q k
+  one_smul := by intro x; funext a; exact one_smul k (x a)
+  mul_smul := by intro r s x; funext a; exact mul_smul r s (x a)
+  smul_zero := by intro r; funext _; exact smul_zero r
+  smul_add := by intro r x y; funext a; exact smul_add r (x a) (y a)
+  zero_smul := by intro x; funext a; exact zero_smul k (x a)
+  add_smul := by intro r s x; funext a; exact add_smul r s (x a)
 
 /-- The linear equivalence between the arrow bimodule and its coordinate functions. -/
 def coordEquiv : V ≃ₗ[k] (J → k) := LinearEquiv.refl k (J → k)
