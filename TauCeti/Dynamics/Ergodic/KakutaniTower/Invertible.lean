@@ -207,8 +207,8 @@ theorem exists_isomorphismModNull_kakutaniTowerProjection [IsFiniteMeasure μ]
   have hr : kakutaniTowerProjection T ∘ kakutaniTowerSection T A =ᵐ[μ] id :=
     .of_forall fun x ↦ kakutaniTowerProjection_kakutaniTowerSection x
   have hsec := measurePreserving_kakutaniTowerSection hT hA hsat
-  obtain ⟨e, he, he'⟩ := exists_isomorphismModNull_of_ae hS.measurable hS.quasiMeasurePreserving
-    T.measurable hT.quasiMeasurePreserving
+  obtain ⟨e, he, he'⟩ := exists_isomorphismModNull_of_ae hS.quasiMeasurePreserving
+    hT.quasiMeasurePreserving
     (.ofMeasurePreserving hF.measurePreserving hsec hl hr)
     (by rw [Mod0MeasureIso.ofMeasurePreserving_toFun]; exact hF.comp_ae_eq)
   exact ⟨e, he.trans (Mod0MeasureIso.ofMeasurePreserving_toFun _ _ _ _),

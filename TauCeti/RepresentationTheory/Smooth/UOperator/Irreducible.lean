@@ -35,9 +35,9 @@ Hecke operators `[C g C]`). Then:
   is a `ρ`-invariant sesquilinear form that is anisotropic on `V_x` (for example, a positive
   definite invariant hermitian form over `ℂ`), then for any proper subrepresentation `M < V_x`,
   self-adjointness of `e_C` gives `B x v = B (e_C x) v = B x (e_C v) = 0` for every `v ∈ M`. Since
-  the left orthogonal `M.leftOrthogonal B hB` is a subrepresentation containing `x`, it contains
-  `V_x`, forcing `B v v = 0` and hence `v = 0` for all `v ∈ M`. Thus `V_x` is an atom in the
-  lattice of subrepresentations
+  the left orthogonal complement of `M` (`Subrepresentation.leftOrthogonal`, with `χ = 1`) is a
+  subrepresentation containing `x`, it contains `V_x`, forcing `B v v = 0` and hence `v = 0` for
+  all `v ∈ M`. Thus `V_x` is an atom in the lattice of subrepresentations
   (`Representation.isAtom_cyclicSubrepresentation_of_uOperator_mem_span`) and carries an irreducible
   representation of `G`
   (`Representation.isIrreducible_cyclicSubrepresentation_of_uOperator_mem_span`).
@@ -191,13 +191,15 @@ theorem isAtom_cyclicSubrepresentation_of_uOperator_mem_span [StarRing A] {x : V
   refine ⟨fun hbot ↦ hx0 ?_, fun M hM ↦ ?_⟩
   · have hx_bot : x ∈ (⊥ : Subrepresentation ρ) := hbot ▸ mem_cyclicSubrepresentation_self x
     exact Subrepresentation.mem_bot.mp hx_bot
-  · have hx_perp : x ∈ M.leftOrthogonal B hB :=
+  · have hB₁ : ∀ g u v, B (ρ g u) (ρ g v) = (1 : A) • B u v := fun g u v ↦
+      (hB g u v).trans (one_smul A _).symm
+    have hx_perp : x ∈ M.leftOrthogonal B hB₁ :=
       Subrepresentation.mem_leftOrthogonal.mpr fun v hv ↦ by
       have hsa := isSelfAdjoint_smoothAverage (ρ.comp C.subtype) hC B (fun c ↦ hB c.val) v x
       simp only [LinearMap.flip_apply] at hsa
       rw [← smoothAverage_apply_of_mem_invariants (ρ.comp C.subtype) hC hxC, ← hsa,
         smoothAverage_apply_eq_zero_of_lt_cyclicSubrepresentation hx hM hv, map_zero]
-    have hVx_le : ρ.cyclicSubrepresentation x ≤ M.leftOrthogonal B hB :=
+    have hVx_le : ρ.cyclicSubrepresentation x ≤ M.leftOrthogonal B hB₁ :=
       cyclicSubrepresentation_le_iff.mpr hx_perp
     rw [eq_bot_iff]
     intro v hv

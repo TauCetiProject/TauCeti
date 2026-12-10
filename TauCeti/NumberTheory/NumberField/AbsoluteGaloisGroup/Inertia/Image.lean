@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Inertia.Basic
+import TauCeti.FieldTheory.Galois.Profinite
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Transitivity
 import TauCeti.NumberTheory.NumberField.Frobenius.DecompositionGroup
 import TauCeti.RingTheory.Invariant.Profinite.Inertia
@@ -96,8 +97,6 @@ theorem map_inertiaGroup_restrictNormalHom [PerfectField F]
   have : ContinuousSMul (AlgebraicClosure F ≃ₐ[F] AlgebraicClosure F)
       (integralClosure (𝓞 F) (AlgebraicClosure F)) :=
     continuousSMul_integralClosure F
-  have : CompactSpace E.fixingSubgroup :=
-    isCompact_iff_compactSpace.1 (InfiniteGalois.fixingSubgroup_isClosed E).isCompact
   have := isInvariant_fixingSubgroup E
   have : Q.LiesOver (Q.comap (ringOfIntegersToIntegralClosure E)) := ⟨rfl⟩
   exact Ideal.map_inertia_of_surjective_of_profinite (AlgEquiv.restrictNormalHom E)
