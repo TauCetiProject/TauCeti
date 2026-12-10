@@ -81,6 +81,17 @@ theorem cosupport_sup (I J : X.IdealSheafData) (d : ℕ) :
   ext x
   simp only [Set.mem_inter_iff, mem_cosupport_iff, stalkOrder_sup, le_min_iff]
 
+/-- If `I ≤ Pᵈ`, then the support of `P` lies in the cosupport of `I` at mark `d`: the order of
+`I` is at least `d` at every point of `V(P)`. -/
+theorem support_subset_cosupport_of_le_pow {I P : X.IdealSheafData} {d : ℕ} (h : I ≤ P ^ d) :
+    (P.support : Set X) ⊆ I.cosupport d := by
+  intro x hx
+  rw [mem_cosupport_iff]
+  calc (d : ℕ∞) = d • 1 := by simp
+    _ ≤ d • P.stalkOrder x := nsmul_le_nsmul_right ((P.one_le_stalkOrder_iff x).mpr hx) d
+    _ ≤ (P ^ d).stalkOrder x := P.nsmul_stalkOrder_le_stalkOrder_pow d x
+    _ ≤ I.stalkOrder x := stalkOrder_anti h x
+
 /-- The zero ideal sheaf has full `cosupport` at every mark. -/
 @[simp]
 theorem cosupport_bot (d : ℕ) : (⊥ : X.IdealSheafData).cosupport d = Set.univ := by
