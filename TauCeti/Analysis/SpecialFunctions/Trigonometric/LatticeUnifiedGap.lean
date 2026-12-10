@@ -156,16 +156,13 @@ theorem latticeUnifiedGap_pos {N d : ℕ} (hN : 2 ≤ N) (hd : 4 ≤ d) :
     0 < latticeUnifiedGap N d :=
   lt_min (chainSpectralGap_pos hN) (massConstantSq_pos hd)
 
-/-- At `N = d = 4` the mass constant is the smaller gap, and the unified gap is positive. -/
-theorem latticeUnifiedGap_four_four :
-    latticeUnifiedGap 4 4 = massConstantSq 4 ∧ 0 < latticeUnifiedGap 4 4 := by
+/-- At `N = d = 4` the mass constant is the smaller gap; positivity is `latticeUnifiedGap_pos`. -/
+theorem latticeUnifiedGap_four_four : latticeUnifiedGap 4 4 = massConstantSq 4 := by
   have h5 : (2.2 : ℝ) < √5 := Real.lt_sqrt_of_sq_lt (by norm_num)
-  have hm : latticeUnifiedGap 4 4 = massConstantSq 4 := by
-    rw [latticeUnifiedGap, chainSpectralGap_four]
-    refine min_eq_right ?_
-    rw [massConstantSq_four_eq]
-    linarith
-  exact ⟨hm, latticeUnifiedGap_pos (by decide) (by decide)⟩
+  rw [latticeUnifiedGap, chainSpectralGap_four]
+  refine min_eq_right ?_
+  rw [massConstantSq_four_eq]
+  linarith
 
 /-- The closed form `1 / C_N(d)²`, a function of the size `d` only. For `2 ≤ d` and nonzero
 hopping it is the Mandelstam–Tamm / Cramér–Rao ratio `⟨J⟩² / (4 Var H · Var X)` of the
@@ -192,7 +189,6 @@ theorem mandelstamTammRatio_lt_one {d : ℕ} (hd : 4 ≤ d) : mandelstamTammRati
 /-- The deficit of the Mandelstam–Tamm ratio is the mass constant over `C_N(d)²`. -/
 theorem one_sub_mandelstamTammRatio {d : ℕ} (hC : coherenceConstantSq d ≠ 0) :
     1 - mandelstamTammRatio d = massConstantSq d / coherenceConstantSq d := by
-  rw [mandelstamTammRatio, massConstantSq]
-  field_simp
+  simpa only [mandelstamTammRatio, massConstantSq] using (one_sub_div (a := (1 : ℝ)) hC)
 
 end TauCeti.TightBinding
