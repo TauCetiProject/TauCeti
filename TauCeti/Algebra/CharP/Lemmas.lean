@@ -25,7 +25,8 @@ characteristic a prime `p`, the binomial coefficient `(p - 1).choose k` is `(-1)
 `k ≤ p - 1`. In characteristic `p`, the natural-number representative of the inverse of `m` modulo
 `p` inverts the cast of `m` when `m` is prime to `p`, so in a semiring of characteristic `p` every
 natural number prime to `p` (and `m!` for `m < p` when `p` is prime) is a unit; Mathlib's
-`CharP.isUnit_natCast_iff` states this for rings.
+`CharP.isUnit_natCast_iff` states this for rings. In a nontrivial semiring without zero divisors,
+four is nonzero whenever the characteristic differs from two, since `4 = 2 * 2`.
 
 In a ring of exponential characteristic `p`, raising to the power `q = p ^ n` commutes with
 negation. Mathlib records the special case `(-1) ^ q = -1` (`neg_one_pow_expChar_pow`) and the
@@ -34,6 +35,8 @@ law.
 
 ## Main results
 
+* `Ring.four_ne_zero` gives `(4 : R) ≠ 0` for a nontrivial semiring without zero divisors when
+  `ringChar R ≠ 2`.
 * `TauCeti.one_lt_expChar_of_ne_one`: an exponential characteristic other than one exceeds one.
 * `TauCeti.natCast_pow_expChar_eq_zero`: the natural-number cast of `p ^ n` vanishes when
   `1 < p ^ n`.
