@@ -66,35 +66,20 @@ section LaurentSeriesSupport
 
 variable {σ : Type*} [Finite σ] (R : Type*) [CommRing R] {c : ℤ}
 
-/-- A family of submodules that is a finite free `T m` in degree `c * m`, for `c > 0`, and zero in
-the degrees outside `c • ℕ` consists of finite free modules vanishing in negative degree. -/
-private theorem hasLaurentSeriesSupport_of_const_mul {M : Type*} [AddCommGroup M] [Module R M]
-    (hc : 0 < c) (S : ℤ → Submodule R M) {T : ℕ → Submodule R M} [∀ m, Module.Finite R (T m)]
-    [∀ m, Module.Free R (T m)] (hmul : ∀ m : ℕ, S (c * m) = T m)
-    (hbot : ∀ d, (∀ m : ℕ, c * m ≠ d) → S d = ⊥) : HasLaurentSeriesSupport R fun d ↦ S d := by
-  have key (d : ℤ) : (∃ m, S d = T m) ∨ S d = ⊥ := by
-    by_cases h : ∃ m : ℕ, c * m = d
-    · obtain ⟨m, rfl⟩ := h
-      exact Or.inl ⟨m, hmul m⟩
-    · exact Or.inr (hbot d fun m hm ↦ h ⟨m, hm⟩)
-  refine ⟨fun d ↦ ?_, fun d ↦ ?_, ⟨0, fun d hd ↦ ?_⟩⟩
-  · rcases key d with ⟨m, h⟩ | h <;> rw [h] <;> infer_instance
-  · rcases key d with ⟨m, h⟩ | h <;> rw [h] <;> infer_instance
-  · rw [hbot d fun m hm ↦ by nlinarith [hm]]
-    infer_instance
-
 /-- For a common positive degree of finitely many variables, the polynomials of each degree form
 a finite free module, and there are none in negative degree. -/
 theorem hasLaurentSeriesSupport_weightedHomogeneousSubmodule (hc : 0 < c) :
     HasLaurentSeriesSupport R fun d ↦ weightedHomogeneousSubmodule R (fun _ : σ ↦ c) d :=
-  hasLaurentSeriesSupport_of_const_mul R hc _ (weightedHomogeneousSubmodule_const_mul hc.ne')
+  HasLaurentSeriesSupport.of_const_mul (R := R) hc _
+    (weightedHomogeneousSubmodule_const_mul hc.ne')
     fun _ ↦ weightedHomogeneousSubmodule_const_eq_bot
 
 /-- For a common positive degree of finitely many variables, the symmetric polynomials of each
 degree form a finite free module, and there are none in negative degree. -/
 theorem hasLaurentSeriesSupport_symmetricWeightedHomogeneousSubmodule (hc : 0 < c) :
     HasLaurentSeriesSupport R fun d ↦ symmetricWeightedHomogeneousSubmodule σ R c d :=
-  hasLaurentSeriesSupport_of_const_mul R hc _ (symmetricWeightedHomogeneousSubmodule_mul hc.ne')
+  HasLaurentSeriesSupport.of_const_mul (R := R) hc _
+    (symmetricWeightedHomogeneousSubmodule_mul hc.ne')
     fun _ ↦ symmetricWeightedHomogeneousSubmodule_eq_bot
 
 end LaurentSeriesSupport
