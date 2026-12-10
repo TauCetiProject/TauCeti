@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.OperatorIdeal.SymmetricGauge.Lp
 public import TauCeti.Analysis.OperatorIdeal.SymmetricGauge.Weighted
+import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Asymptotics.Sum.Rpow
 
 /-!
@@ -31,6 +32,7 @@ tail at most `(N + 1)^(1/p - 1) ∑ⱼ a j`, which are at most `p` times and onc
 
 * `TauCeti.SymmetricGauge.sum_range_lorentzWeight_le`: the first `N` Lorentz weights sum to at most
   `p N^(1/p)`.
+* `TauCeti.SymmetricGauge.not_summable_lorentzWeight`: the Lorentz weights are not summable.
 * `TauCeti.SymmetricGauge.extend_lorentzGauge`: on antitone sequences the extended Lorentz gauge
   is the weighted series.
 * `TauCeti.SymmetricGauge.lorentzGauge_le_of_le`,
@@ -79,6 +81,16 @@ theorem sum_range_lorentzWeight_le {p : ℝ} (hp : 1 ≤ p) (N : ℕ) :
   simp only [coe_lorentzWeight_eq_ofReal]
   rw [← ENNReal.ofReal_sum_of_nonneg fun j _ ↦ by positivity]
   exact ENNReal.ofReal_le_ofReal (by simpa [div_div_eq_mul_div, mul_comm] using h)
+
+/-- The Lorentz weights `(j + 1) ^ (1 / p - 1)` are not summable for `p ≥ 1`: the exponent
+`1 / p - 1` is greater than `-1`. -/
+theorem not_summable_lorentzWeight {p : ℝ} (hp : 1 ≤ p) :
+    ¬Summable fun j : ℕ ↦ ((j : ℝ≥0) + 1) ^ (1 / p - 1) := by
+  rw [← NNReal.summable_coe]
+  push_cast
+  have hp' : -1 < 1 / p - 1 := by linarith [one_div_pos.2 (zero_lt_one.trans_le hp)]
+  exact_mod_cast (summable_nat_add_iff 1 (f := fun n : ℕ ↦ (n : ℝ) ^ (1 / p - 1))).not.2
+    (Real.summable_nat_rpow.not.2 hp'.not_gt)
 
 /-- The Lorentz weights decrease in the exponent: for `1 ≤ p ≤ q`,
 `(j + 1) ^ (1 / q - 1) ≤ (j + 1) ^ (1 / p - 1)`. -/

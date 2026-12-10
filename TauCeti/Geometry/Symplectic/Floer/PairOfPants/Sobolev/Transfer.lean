@@ -148,19 +148,29 @@ theorem ne_positiveEndBandChart_center_iff {q : Puncture} {z : ℝ × ℝ} :
     z ≠ (positiveEndBandChart q).center ↔ Complex.equivRealProdCLM.symm z ≠ q.endCenter :=
   Complex.equivRealProdCLM.symm_apply_eq.not.symm
 
-/-- **The end chart leaves every compact subset of `S`.** For a compact subset `K` of `S` there is
-an `N` such that the end chart misses `K` wherever `|s| ≥ N`, because the coordinate `s` of the end
-is bounded on `K`, which lies at a positive distance from the center of the end. -/
+/-- **The end chart leaves every compact set avoiding the center of the end**, such as a compact
+subset of `S`. For a compact set `K` not containing the center `c_q` of the end there is an `N`
+such that the end chart misses `K` wherever `|s| ≥ N`, because the coordinate `s` of the end is
+bounded on `K`, which lies at a positive distance from the center of the end. -/
 theorem exists_forall_le_abs_positiveEndBandChart_chart_notMem (q : Puncture) {K : Set (ℝ × ℝ)}
-    (hKS : K ⊆ thricePuncturedSphereReal) (hK : IsCompact K) :
+    (hKc : ∀ z ∈ K, Complex.equivRealProdCLM.symm z ≠ q.endCenter) (hK : IsCompact K) :
     ∃ N, ∀ ζ : ℝ × ℝ, N ≤ |ζ.1| → (positiveEndBandChart q).chart ζ ∉ K := by
   obtain ⟨N, hN⟩ := hK.exists_bound_of_continuousOn fun z hz ↦
-    (continuousAt_fst_positiveEndCoord q
-      (ne_endCenter (mem_thricePuncturedSphereReal_iff.1 (hKS hz)) q)).continuousWithinAt
+    (continuousAt_fst_positiveEndCoord q (hKc z hz)).continuousWithinAt
   refine ⟨N + 1, fun ζ hζ hmem ↦ ?_⟩
   have h := hN _ hmem
   rw [positiveEndBandChart_chart, fst_positiveEndCoord_positiveEndChart, Real.norm_eq_abs] at h
   linarith
+
+/-- **The end chart leaves every compact subset of `S` far out on the end.** For a compact subset
+`K` of `S` there is an `N` such that the end chart misses `K` wherever `s ≥ N`: the one-sided form
+of `TauCeti.Floer.exists_forall_le_abs_positiveEndBandChart_chart_notMem`. -/
+theorem exists_forall_le_fst_positiveEndBandChart_chart_notMem (q : Puncture) {K : Set (ℝ × ℝ)}
+    (hKS : K ⊆ thricePuncturedSphereReal) (hK : IsCompact K) :
+    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → (positiveEndBandChart q).chart ζ ∉ K :=
+  (exists_forall_le_abs_positiveEndBandChart_chart_notMem q
+    (fun _ hz ↦ ne_endCenter (mem_thricePuncturedSphereReal_iff.1 (hKS hz)) q) hK).imp
+      fun _ hN ζ hζ ↦ hN ζ (hζ.trans (le_abs_self _))
 
 /-- **The positive end chart is quasi-measure-preserving** from the strip to `S`: the
 quasi-measure-preservation of a conformal band chart, for the positive end chart of `q`. -/

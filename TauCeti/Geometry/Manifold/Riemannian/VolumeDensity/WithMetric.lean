@@ -1,11 +1,12 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Isometry
+public import TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.WithMetric.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Relative.Basic
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -23,12 +24,22 @@ This lets results proved for the installed metric of a manifold, such as the div
 and Green's identities, be applied to the volumes of the copies, which are used to compare two
 metrics on `M` without installing both on the same carrier.
 
+For an equal-dimensional `C¹` immersion, the volume of the image of a measurable set on which
+the map is injective equals the volume of that set for the pullback metric.
+
 ## Main results
 
 * `TauCeti.WithMetric.measurePreserving_ofWithMetric`: `ofWithMetric` carries the volume of
   `WithMetric g` to the volume of `M` with `g` installed.
 * `TauCeti.WithMetric.integral_comp_ofWithMetric`: `∫ φ ∘ ofWithMetric` against the volume of
   `WithMetric g` is `∫ φ` against the volume of `g` on `M`.
+* `TauCeti.riemannianVolume_image_eq_pullback`: image volume under an equal-dimensional immersion
+  that is injective on the measurable set equals its pullback-metric volume.
+
+## References
+
+* [Lean evaluation submissions](https://github.com/frenzymath/lean-eval-submissions)
+* [Poincaré Conjecture](https://github.com/frenzymath/PoincareConjecture)
 -/
 
 public section
@@ -81,6 +92,52 @@ theorem integral_comp_ofWithMetric {F : Type*} [NormedAddCommGroup F] [NormedSpa
   exact (measurePreserving_ofWithMetric g).integral_comp hemb φ
 
 end TauCeti.WithMetric
+
+namespace TauCeti
+
+open Set
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
+  [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+  {K : Type*} [TopologicalSpace K] {J : ModelWithCorners ℝ F K}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace K N] [IsManifold J 1 N]
+  [MeasurableSpace N] [BorelSpace N] [LindelofSpace N]
+  [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+  [IsContinuousRiemannianBundle F (fun y : N ↦ TangentSpace J y)]
+
+/-- The image of a measurable set under an equal-dimensional `C¹` immersion has the
+volume of that set for the pullback metric, provided the map is injective on the set. -/
+theorem riemannianVolume_image_eq_pullback {f : M → N} {s : Set M}
+    (hf : ContMDiff I J 1 f) (hi : ∀ x, Function.Injective (mfderiv I J f x))
+    (hs : MeasurableSet s) (hinj : InjOn f s)
+    (hdim : Module.finrank ℝ E = Module.finrank ℝ F) :
+    letI : IsContMDiffRiemannianBundle J 0 F (fun y : N ↦ TangentSpace J y) :=
+      IsContinuousRiemannianBundle.toIsContMDiffZero
+    let g := ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle
+      (IB := J) (n := 0) (F := F) (V := fun y : N ↦ TangentSpace J y)
+    riemannianVolume J N (f '' s) =
+      riemannianVolume I (WithMetric (g.pullback f (by simpa using hf) hi))
+        (WithMetric.ofWithMetric ⁻¹' s) := by
+  let : IsContMDiffRiemannianBundle J 0 F (fun y : N ↦ TangentSpace J y) :=
+    IsContinuousRiemannianBundle.toIsContMDiffZero
+  let g := ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle
+    (IB := J) (n := 0) (F := F) (V := fun y : N ↦ TangentSpace J y)
+  let gp := g.pullback f (by simpa using hf) hi
+  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨gp.toRiemannianMetric⟩
+  let : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    instIsContinuousRiemannianBundle gp.toContinuousRiemannianMetric
+  have hinner (x : M) (_hx : x ∈ s) (v w : TangentSpace I x) :
+      ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ := by
+    rw [gp.inner_riemannianBundle]
+    exact (ContMDiffRiemannianMetric.pullback_ofIsContMDiffRiemannianBundle_inner
+      f (by simpa using hf) hi x v w).symm
+  exact (riemannianVolume_image_of_inner_mfderiv hs hinj hinner hdim).trans
+    ((WithMetric.measurePreserving_ofWithMetric gp).measure_preimage hs.nullMeasurableSet).symm
+
+end TauCeti
 
 namespace Bundle.ContMDiffRiemannianMetric
 

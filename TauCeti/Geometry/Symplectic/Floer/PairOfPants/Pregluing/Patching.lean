@@ -30,12 +30,16 @@ estimate for the formal adjoint `D^*_{w_R}` (`TauCeti.SymplecticForm.floerLinear
 with a constant independent of `R`, as for broken Floer cylinders in
 `TauCeti.Geometry.Symplectic.Floer.Pregluing.Adjoint`.
 
-The energy of a covector field `η` is measured as in the semi-Fredholm estimate of the adjoint on
-the pair of pants (`TauCeti.Geometry.Symplectic.Floer.PairOfPants.SemiFredholm`): on each end `p`
-the `W^{1,2}` energy beyond a height `T` of the `(0, 1)`-form `η'_p = η (φ'_p ·) ∘ (a' + b' J)`,
-`η` read in the positive end chart `φ'_p` (`TauCeti.Floer.covectorPullback`), and on the
-truncation `S_T` the `W^{1,2}` energy of `η`; the adjoint is measured by `∫ ρ⁻¹ ‖D^* η‖²` for the
-cylindrical weight `ρ` (`TauCeti.Floer.cylindricalWeight`). This file patches the injectivity
+The energy of a covector field `η` is read in a family `φ` of `C²` end charts: on each end `p` the
+`W^{1,2}` energy beyond a height `T` of the `(0, 1)`-form `η'_p = η (φ p ·) ∘ (a' + b' J)`, `η`
+read in the chart `φ p` (`TauCeti.Floer.covectorPullback`), and on the truncation `S_T` the
+`W^{1,2}` energy of `η`. The chart of the glued end `q` is the positive end chart `φ'_q`, and every
+chart reaches out along its own end. Examples are the positive end charts `φ'_p` themselves, as in
+the semi-Fredholm estimate of the adjoint on the pair of pants
+(`TauCeti.Geometry.Symplectic.Floer.PairOfPants.SemiFredholm`), and, for the input-exchange
+family, the positive end charts of the input ends with the recentred chart of the output end. The
+adjoint is measured by `∫ ρ⁻¹ ‖D^* η‖²` for the cylindrical weight `ρ`
+(`TauCeti.Floer.cylindricalWeight`). This file patches the injectivity
 estimate along `w_R` together from two pieces:
 
 * **the near part**, where `w_R = u`, from the injectivity estimate for `D^*_u` on all of `S`,
@@ -67,7 +71,9 @@ Here:
 * `adjointEnergy_eq_setIntegral_of_tsupport_subset`: a covector field supported beyond a height of
   one end has the energy of its pullback to that end, when the other charts are positive end charts.
 
-For the positive end charts:
+For the energy read in a family `φ` of end charts which is the positive end chart on the end `q`
+and whose other charts reach out along their own ends, such as the positive end charts themselves
+or, for the input-exchange family, the recentred chart of the output end:
 
 * `sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoint_of_eventuallyEq`:
   if `w` agrees with `u` near the part `±s ≤ b` of `S`, `D^*_u` satisfies the injectivity estimate
@@ -140,20 +146,28 @@ theorem adjointEnergy_eq_setIntegral_of_tsupport_subset {φ : Puncture → ℝ �
       linarith [hθS _ h]
 
 omit [FiniteDimensional ℝ V] in
-/-- **The far piece only sees one end.** A covector field supported in the part `±s > r` of the end
-`q`, with `0 ≤ T ≤ r`, has at most the energy of its pullback to the end `q` beyond the height
-`0`. -/
-private theorem adjointEnergy_le_of_tsupport_subset {J : ℝ × ℝ → V → V →L[ℝ] V} {w : ℝ × ℝ → V}
+/-- **The far piece only sees one end.** Let `φ` be a family of end charts which is the positive
+end chart `φ'_q` on the end `q` and whose other charts reach, at `ζ` with `ζ.1 > 0`, at least the
+height `ζ.1` of their own ends. A covector field supported in the part `±s > r` of the end `q`, with
+`0 ≤ T ≤ r`, has at most the energy of its pullback to the end `q` beyond the height `0`. -/
+private theorem adjointEnergy_le_of_tsupport_subset {φ : Puncture → ℝ × ℝ → ℝ × ℝ}
+    {J : ℝ × ℝ → V → V →L[ℝ] V} {w : ℝ × ℝ → V}
     (hJ : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 1 (uncurry J) (z, w z))
-    (hw : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 1 w z) (q : Puncture) {T r : ℝ}
+    (hw : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 1 w z) (q : Puncture)
+    (hφe : ∀ p, ∀ ζ : ℝ × ℝ, 0 < ζ.1 → ζ.1 ≤ (positiveEndCoord p (φ p ζ)).1)
+    (hφq : φ q = positiveEndChart q) {T r : ℝ}
     (hT : 0 ≤ T) (hTr : T ≤ r) {θ : ℝ × ℝ → V →L[ℝ] ℝ} (hθ : ContDiff ℝ 1 θ)
     (hθc : HasCompactSupport θ)
     (hθS : tsupport θ ⊆ {z | z ∈ thricePuncturedSphereReal ∧ r < (positiveEndCoord q z).1}) :
-    adjointEnergy positiveEndChart (Complex.equivRealProdCLM.symm ⁻¹' truncation T) J w T θ ≤
+    adjointEnergy φ (Complex.equivRealProdCLM.symm ⁻¹' truncation T) J w T θ ≤
       ∫ ζ in Ioi 0 ×ˢ Icc (0 : ℝ) 1,
       sobolevDensity (covectorPullback (positiveEndChart q) J w θ) ζ := by
-  rw [adjointEnergy_eq_setIntegral_of_tsupport_subset (fun _ _ ↦ rfl) J w hT
-    fun z hz ↦ hTr.trans_lt (hθS hz).2]
+  -- The other charts land beyond the height `0` of their own ends, where the end `q` is below `0`.
+  rw [adjointEnergy_eq_setIntegral_of_forall_notMem_tsupport (φ := φ) J w hT q
+    (fun z hz h ↦ by linarith [(hθS h).2, (mem_preimage_truncation_iff.1 hz).2 q])
+    (fun p hp ζ hζ h ↦ by
+      linarith [(hθS h).2, fst_positiveEndCoord_nonpos_of_ne hp (hζ.trans_le (hφe p ζ hζ))]),
+    hφq]
   exact setIntegral_mono_set
     (integrableOn_sobolevDensity_covectorPullback_of_le_fst_positiveEndCoord hJ hw hθ hθc
       (fun z hz ↦ (hθS hz).1) (contDiff_positiveEndChart q 2)
@@ -164,13 +178,16 @@ private theorem adjointEnergy_le_of_tsupport_subset {J : ℝ × ℝ → V → V 
 /-- **Patching the estimate of the formal adjoint at a long neck.** Let `(J, K_s, K_t)` be data on
 `S = ℂ ∖ {0, 1}` with `J` `C¹` and `K_s`, `K_t` `C²` along a map `w` that is `C¹` on `S`, and let
 `u` be a map that agrees with `w` near every point of `S` whose signed longitudinal coordinate
-`±s` on the end `q` is at most `b`. Suppose that
+`±s` on the end `q` is at most `b`. Let `φ` be a family of `C²` end charts in which the energy is
+read: the positive end chart `φ'_q` on the end `q`, and on every end `p` a chart reaching, at `ζ`
+with `ζ.1 > 0`, at least the height `ζ.1` of the end `p`, such as the positive end charts
+themselves or the recentred charts of the output end of the input-exchange family. Suppose that
 
 * **along `u`** the formal adjoint satisfies the injectivity estimate
   `E_u(η) ≤ C₀ ∫ ρ⁻¹ ‖D^*_u η‖²` for every `C²` covector field `η` with compact support in `S`,
-  where `E_u(η)` is the energy of `η` read in the positive end charts `φ'_q` beyond the height `T`
-  as the `(0, 1)`-forms `η' = η (φ'_q ·) ∘ (a' + b' J)` (`TauCeti.Floer.covectorPullback`), plus
-  the energy of `η` on the truncation `S_T`, and `ρ` is the cylindrical weight;
+  where `E_u(η)` is the energy of `η` read in the charts `φ p` beyond the height `T` as the
+  `(0, 1)`-forms `η' = η (φ p ·) ∘ (a' + b' J)` (`TauCeti.Floer.covectorPullback`), plus the energy
+  of `η` on the truncation `S_T`, and `ρ` is the cylindrical weight;
 * **along `w`, far out on the end `q`**, every such `η` supported in the part `±s > r` of the end
   satisfies `∫_{(0, ∞) × [0, 1]} (‖∂s η'‖² + ‖∂t η'‖² + ‖η'‖²) ≤ C₁ ∫ ρ⁻¹ ‖D^*_w η‖²`.
 
@@ -184,6 +201,9 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
     (hKs : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 (uncurry Ks) (z, w z))
     (hKt : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 2 (uncurry Kt) (z, w z))
     (hw : ∀ z ∈ thricePuncturedSphereReal, ContDiffAt ℝ 1 w z) (q : Puncture)
+    {φ : Puncture → ℝ × ℝ → ℝ × ℝ} (hφ : ∀ p, ContDiff ℝ 2 (φ p))
+    (hφe : ∀ p, ∀ ζ : ℝ × ℝ, 0 < ζ.1 → ζ.1 ≤ (positiveEndCoord p (φ p ζ)).1)
+    (hφq : φ q = positiveEndChart q)
     {T r a b C₀ C₁ : ℝ} (hT : 0 ≤ T) (hTr : T ≤ r) (hra : r < a) (hab : a < b)
     (hC₀ : 0 ≤ C₀) (hC₁ : 0 ≤ C₁)
     (hneck : 8 * (C₀ + C₁) * (⨆ s, deriv Real.smoothTransition s) ^ 2 ≤ (b - a) ^ 2)
@@ -191,7 +211,7 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
     (hu : ∀ ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 η → HasCompactSupport η →
       tsupport η ⊆ thricePuncturedSphereReal →
       (∑ p, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
-          sobolevDensity (covectorPullback (positiveEndChart p) J u η) ζ) +
+          sobolevDensity (covectorPullback (φ p) J u η) ζ) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation T, sobolevDensity η z ≤
       C₀ * ∫ z, (cylindricalWeight z)⁻¹ * ‖ω.floerLinearizationAdjoint J Ks Kt u η z‖ ^ 2)
     (hfar : ∀ ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 η → HasCompactSupport η →
@@ -202,7 +222,7 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
     ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄ (hη : ContDiff ℝ 2 η) (hηc : HasCompactSupport η)
     (hηS : tsupport η ⊆ thricePuncturedSphereReal) :
     (∑ p, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
-        sobolevDensity (covectorPullback (positiveEndChart p) J w η) ζ) +
+        sobolevDensity (covectorPullback (φ p) J w η) ζ) +
       ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation T, sobolevDensity η z ≤
     8 * (C₀ + C₁) *
       ∫ z, (cylindricalWeight z)⁻¹ * ‖ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2 := by
@@ -232,7 +252,7 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
     (ContinuousLinearMap.lsmul ℝ ℝ).contDiff_of_tsupport_subset_right
       (contDiffOn_const.sub hf) hη.contDiffOn isOpen_thricePuncturedSphereReal hηS
   have hnear := adjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_eventuallyEq ω
-    positiveEndChart (Complex.equivRealProdCLM.symm ⁻¹' truncation T) J Ks Kt
+    φ (Complex.equivRealProdCLM.symm ⁻¹' truncation T) J Ks Kt
     (fun z ↦ (cylindricalWeight z)⁻¹) T C₀ (fun z hz ↦ hwu z (hnearS hz).1 (hnearS hz).2)
     ((adjointEnergy_def ..).trans_le (hu h₂ (hc _) fun z hz ↦ (hnearS hz).1))
   have hψS (ζ : ℝ × ℝ) (hζ : ζ ∈ Icc a b ×ˢ Ico (0 : ℝ) 1) :
@@ -240,12 +260,11 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
     positiveEndChart_mem_thricePuncturedSphereReal (ha.trans_le hζ.1.1)
   exact adjointEnergy_le_mul_integral_floerLinearizationAdjoint_of_cutoff ω
     isOpen_thricePuncturedSphereReal hJ hKs hKt hw continuousOn_inv_cylindricalWeight
-    (fun z ↦ inv_nonneg.2 (cylindricalWeight_nonneg z)) (fun q ↦ contDiff_positiveEndChart q 2)
+    (fun z ↦ inv_nonneg.2 (cylindricalWeight_nonneg z)) hφ
     (isCompact_preimage_truncation T)
     (fun p _ hθ hθc hθS ↦ integrableOn_sobolevDensity_covectorPullback_of_le_fst_positiveEndCoord
-      hJ hw hθ hθc hθS (contDiff_positiveEndChart p 2)
-      (fun ζ _ ↦ (fst_positiveEndCoord_positiveEndChart p ζ).ge) T)
-    rfl (hTr.trans_lt hra) hab hC₀
+      hJ hw hθ hθc hθS (hφ p) (hφe p) T)
+    hφq (hTr.trans_lt hra) hab hC₀
     hC₁ hneck ((injOn_positiveEndChart q 0).mono (prod_mono (subset_univ _) (by norm_num))) hψS
     (fun ζ _ ↦ isComplexLinearMap_fderiv_positiveEndChart q ζ)
     (fun ζ hζ ↦ inv_pos.2 (isWeight_cylindricalWeight.pos _ (hψS ζ hζ)))
@@ -254,7 +273,7 @@ theorem sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoin
     (fun z hz hz' ↦ fderiv_gluingCutoff_eq_zero_of_notMem_image hab (hS z hz) hz')
     (hη.of_le one_le_two)
     hηc hηS
-    ((adjointEnergy_le_of_tsupport_subset hJ hw q hT hTr (h₁.of_le one_le_two) (hc f)
+    ((adjointEnergy_le_of_tsupport_subset hJ hw q hφe hφq hT hTr (h₁.of_le one_le_two) (hc f)
       hfarS).trans (hfar h₁ (hc f) hfarS)) hnear
 
 /-- **The estimate of the formal adjoint along the pre-glued pair of pants, from its far part.**
@@ -264,10 +283,11 @@ Let `u` be `C¹` on `S`, and let `x` and `v` be a `C¹` loop and a `C¹` cylinde
 is `u` up to the height `R - 1` of the end `q` and the translate of `v` beyond `R + 1`. Suppose that
 the formal adjoint `D^*_u` satisfies the injectivity estimate `E_u(η) ≤ C₀ ∫ ρ⁻¹ ‖D^*_u η‖²` of
 `sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoint_of_eventuallyEq`, the
-regularity of `u`. Then for every `C₁ ≥ 0` and every large gluing parameter `R`: if `D^*_{w_R}`
-controls, with the constant `C₁`, the energy in the end chart of covector fields supported in the
-part `±s > R / 2` of the end `q`, then `D^*_{w_R}` satisfies the injectivity estimate on all of `S`
-with the constant `8 (C₀ + C₁)`, which does not depend on `R`.
+regularity of `u`, with its energy read in a family `φ` of end charts as there. Then for every
+`C₁ ≥ 0` and every large gluing parameter `R`: if `D^*_{w_R}` controls, with the constant `C₁`, the
+energy in the end chart of covector fields supported in the part `±s > R / 2` of the end `q`, then
+`D^*_{w_R}` satisfies the injectivity estimate on all of `S` with the constant `8 (C₀ + C₁)`, which
+does not depend on `R`.
 
 The neck of the cutoff is `[R / 2 + 1, R - 2]`, below the height `R - 1` up to which `w_R = u`. -/
 theorem
@@ -276,14 +296,16 @@ theorem
     (hJ : ∀ z ∈ thricePuncturedSphereReal, ∀ y, ContDiffAt ℝ 1 (uncurry J) (z, y))
     (hKs : ∀ z ∈ thricePuncturedSphereReal, ∀ y, ContDiffAt ℝ 2 (uncurry Ks) (z, y))
     (hKt : ∀ z ∈ thricePuncturedSphereReal, ∀ y, ContDiffAt ℝ 2 (uncurry Kt) (z, y))
-    (q : Puncture) {x : ℝ → V} {u v : ℝ × ℝ → V} (hx : ContDiff ℝ 1 x) (hxp : Periodic x 1)
-    (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal) (hv : ContDiff ℝ 1 v)
+    (q : Puncture) {φ : Puncture → ℝ × ℝ → ℝ × ℝ} (hφ : ∀ p, ContDiff ℝ 2 (φ p))
+    (hφe : ∀ p, ∀ ζ : ℝ × ℝ, 0 < ζ.1 → ζ.1 ≤ (positiveEndCoord p (φ p ζ)).1)
+    (hφq : φ q = positiveEndChart q) {x : ℝ → V} {u v : ℝ × ℝ → V} (hx : ContDiff ℝ 1 x)
+    (hxp : Periodic x 1) (hu : ContDiffOn ℝ 1 u thricePuncturedSphereReal) (hv : ContDiff ℝ 1 v)
     (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {T C₀ C₁ : ℝ} (hT : 0 ≤ T) (hC₀ : 0 ≤ C₀)
     (hC₁ : 0 ≤ C₁)
     (hest : ∀ ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 η → HasCompactSupport η →
       tsupport η ⊆ thricePuncturedSphereReal →
       (∑ p, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
-          sobolevDensity (covectorPullback (positiveEndChart p) J u η) ζ) +
+          sobolevDensity (covectorPullback (φ p) J u η) ζ) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation T, sobolevDensity η z ≤
       C₀ * ∫ z, (cylindricalWeight z)⁻¹ * ‖ω.floerLinearizationAdjoint J Ks Kt u η z‖ ^ 2) :
     ∀ᶠ R in atTop,
@@ -296,7 +318,7 @@ theorem
       ∀ ⦃η : ℝ × ℝ → V →L[ℝ] ℝ⦄, ContDiff ℝ 2 η → HasCompactSupport η →
         tsupport η ⊆ thricePuncturedSphereReal →
         (∑ p, ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity
-            (covectorPullback (positiveEndChart p) J (preglueEnd q x u v R) η) ζ) +
+            (covectorPullback (φ p) J (preglueEnd q x u v R) η) ζ) +
           ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation T, sobolevDensity η z ≤
         8 * (C₀ + C₁) * ∫ z, (cylindricalWeight z)⁻¹ *
           ‖ω.floerLinearizationAdjoint J Ks Kt (preglueEnd q x u v R) η z‖ ^ 2 := by
@@ -315,7 +337,7 @@ theorem
       _ ≤ (R - 2 - (R / 2 + 1)) ^ 2 := pow_le_pow_left₀ (by positivity) (by linarith) 2
   exact sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearizationAdjoint_of_eventuallyEq ω
     (fun z hz ↦ hJ z hz _) (fun z hz ↦ hKs z hz _) (fun z hz ↦ hKt z hz _)
-    (fun z hz ↦ hw.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)) q hT
+    (fun z hz ↦ hw.contDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds hz)) q hφ hφe hφq hT
     (by linarith) (by linarith) (by linarith) hC₀ hC₁ hneck
     (fun z hz h ↦ preglueEnd_eventuallyEq_of_lt
       (Puncture.ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) q) (by linarith))

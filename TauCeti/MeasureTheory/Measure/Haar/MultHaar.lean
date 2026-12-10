@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
 public import Mathlib.MeasureTheory.Measure.Haar.Unique
+import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
@@ -90,7 +91,9 @@ union at most `(|μ| log b) ^ (1 / q)` times the `ℓ^q` norm of the sequence
 (`TauCeti.eLpNorm_multHaar_restrict_iUnion_le_ofReal_rpow_mul_eLpNorm_count`).
 The intervals with `j ∈ ℤ` give the same comparison for two-sided sequences
 (`TauCeti.ofReal_mul_tsum_int_le_lintegral_multHaar`). This is how dyadic sums are bounded by
-integrals against `dt / t`.
+integrals against `dt / t`. The intervals `[e ^ n, e ^ (n + 1))` have mass one, so `t ↦ ⌊log t⌋`
+sends `dt / t` to the counting measure on `ℤ` (`TauCeti.measurePreserving_floor_log`), and a
+function of `⌊log t⌋` is strongly measurable (`TauCeti.stronglyMeasurable_comp_floor_log`).
 -/
 
 public section
@@ -597,6 +600,23 @@ theorem eLpNorm_multHaar_restrict_iUnion_le_ofReal_rpow_mul_eLpNorm_count {b c �
       ENNReal.ofReal (|μ| * Real.log b) ^ q.toReal⁻¹ * eLpNorm g q count :=
   eLpNorm_restrict_iUnion_le_rpow_mul_eLpNorm_count (fun _ ↦ measurableSet_Ico)
     (fun _ ↦ (multHaar_Ico_mul_rpow hb hc _ μ).le) hf h
+
+/-- The map `t ↦ ⌊log t⌋` sends `dt / t` to the counting measure on `ℤ`: the intervals
+`[e ^ n, e ^ (n + 1))` have mass one. -/
+theorem measurePreserving_floor_log :
+    MeasurePreserving (fun t : ℝ ↦ ⌊Real.log t⌋) multHaar Measure.count := by
+  refine ⟨Real.measurable_log.floor, ?_⟩
+  rw [← map_volume_exp, Measure.map_map Real.measurable_log.floor Real.measurable_exp]
+  simp only [Function.comp_def, Real.log_exp]
+  refine Measure.ext_of_singleton fun n ↦ ?_
+  rw [Measure.map_apply Int.measurable_floor (measurableSet_singleton n),
+    Int.preimage_floor_singleton, Real.volume_Ico, Measure.count_singleton, add_sub_cancel_left,
+    ENNReal.ofReal_one]
+
+/-- A function of `⌊log t⌋` with values in a topological space is strongly measurable. -/
+theorem stronglyMeasurable_comp_floor_log {β : Type*} [TopologicalSpace β] (v : ℤ → β) :
+    StronglyMeasurable fun t : ℝ ↦ v ⌊Real.log t⌋ :=
+  StronglyMeasurable.of_discrete.comp_measurable Real.measurable_log.floor
 
 end GeometricIntervals
 
