@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Category.TopCat.EpiMono
 public import Mathlib.CategoryTheory.CommSq
+public import Mathlib.CategoryTheory.Category.Preorder
 public import Mathlib.Topology.Homeomorph.Lemmas
 
 /-!
@@ -20,6 +21,9 @@ compose to an inclusion, the restrictions of a map to subspaces commute with the
 `Set.univ ≃ₜ X`. These supply the monomorphism hypotheses for the subspace inclusions in the
 Mayer–Vietoris pushout square, the functoriality of homology along nested subspaces, and the
 naturality of the Mayer–Vietoris sequences.
+
+The functor `TopCat.setFunctor α` realises the subsets of `α`, ordered by inclusion, as subspaces
+and their inclusions; the homology of a space filtered by subsets is computed through it.
 -/
 
 public section
@@ -54,6 +58,16 @@ lemma ofHom_inclusion_comp_ofHom_subtypeVal {r s : Set α} (hrs : r ⊆ s) :
     ofHom (ContinuousMap.inclusion hrs) ≫ ofHom (ContinuousMap.subtypeVal s) =
       ofHom (ContinuousMap.subtypeVal r) := by
   rw [← ofHom_comp, ContinuousMap.subtypeVal_comp_inclusion]
+
+variable (α) in
+/-- The subsets of `α`, ordered by inclusion, realised as topological spaces: the functor sends a
+set `S` to the subspace `S` and an inclusion `S ⊆ T` to the inclusion of subspaces. Composed with a
+monotone family of subsets and a homology functor, it gives the homology of a filtered space. -/
+@[expose, simps]
+def setFunctor : Set α ⥤ TopCat.{u} where
+  obj S := of S
+  map f := ofHom (ContinuousMap.inclusion f.le)
+  map_comp f g := (ofHom_inclusion_comp_ofHom_inclusion f.le g.le).symm
 
 section Restrict
 
