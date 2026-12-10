@@ -308,7 +308,8 @@ theorem monomialBidegree_add_of_mem_unblockedRectangles
   have hA := G.alexanderℤ_sub_card_OColumns (G.val.disjoint_XSet_of_mem_unblockedRectangles hr)
   rw [← bidegree_fst, ← bidegree_fst] at hM
   rw [← bidegree_snd, ← bidegree_snd] at hA
-  simpa only [monomialBidegree] using GridChainMinus.sub_two_mul_degree_add_sum_single hM hA e
+  simpa only [monomialBidegree] using
+    GridChainMinus.sub_two_mul_degree_add_sum_single (1, 0) hM (hA.trans (sub_zero _).symm) e
 
 /-! ### The homogeneous pieces of `GC⁻` -/
 
@@ -444,6 +445,11 @@ theorem isInternal_bigradedChainMinusPiece (R : Type*) [CommRing R] :
 noncomputable def bigradedChainMinusGrading (R : Type*) [CommRing R] :
     InternalGrading R (GridChainMinus R n) (ℤ × ℤ) :=
   GridChainMinus.monomialDegreeGrading R G.monomialBidegree
+
+/-- The `(O-Maslov, Alexander)` grading of `GC⁻` is the grading by the bidegree of monomials. -/
+theorem bigradedChainMinusGrading_eq_monomialDegreeGrading (R : Type*) [CommRing R] :
+    G.bigradedChainMinusGrading R = GridChainMinus.monomialDegreeGrading R G.monomialBidegree :=
+  (rfl)
 
 /-- The pieces of the bundled chain grading are the bigraded chain pieces. -/
 @[simp]

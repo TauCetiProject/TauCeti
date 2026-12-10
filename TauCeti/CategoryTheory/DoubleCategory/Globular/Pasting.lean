@@ -10,10 +10,11 @@ public import TauCeti.CategoryTheory.DoubleCategory.Globular.Basic
 /-!
 # Boundary changes and parallel pasting
 
-Horizontal globular cells and isomorphisms can act on the top or bottom boundaries of a
-horizontal pasting. Pasting the two globular cells gives the action on the composite boundary.
-These formulas allow iterated pastings with arbitrary or represented boundaries to be flattened
-before applying associativity. Transposition supplies the corresponding vertical formulas.
+Horizontal globular cells (both arbitrary and invertible) can act on the top or bottom
+boundaries of a horizontal pasting. Pasting the two boundary cells gives the action on the
+composite boundary. These formulas allow iterated pastings with represented boundaries to be
+flattened before applying associativity. Transposition supplies the corresponding vertical
+formulas.
 -/
 
 public section
@@ -31,23 +32,75 @@ variable {O : Type u} {H : Category.{h} O} {V : Category.{v} O}
   {r r' : Edge H d e} {t t' : Edge H e f}
   {l : Edge V a d} {m : Edge V b e} {n : Edge V c f}
 
+/-- Paste two horizontal globular cells. The result has the composite edges as its explicit
+boundary, so it can act on arbitrary cells without unfolding a functor. -/
+def hCompHom (σp : (⟨p⟩ : D.HorizontalGlobular a b) ⟶ ⟨p'⟩)
+    (σq : (⟨q⟩ : D.HorizontalGlobular b c) ⟶ ⟨q'⟩) :
+    (⟨edgeComp H p q⟩ : D.HorizontalGlobular a c) ⟶ ⟨edgeComp H p' q'⟩ :=
+  ⟨D.hComp σp.cell σq.cell⟩
+
+/-- Globular cell pasting is the action of the composition bifunctor. -/
+theorem hCompHom_def (σp : (⟨p⟩ : D.HorizontalGlobular a b) ⟶ ⟨p'⟩)
+    (σq : (⟨q⟩ : D.HorizontalGlobular b c) ⟶ ⟨q'⟩) :
+    D.hCompHom σp σq = D.hCompFunctor.map ((σp, σq) : (⟨p⟩, ⟨q⟩) ⟶ (⟨p'⟩, ⟨q'⟩)) := (rfl)
+
+@[simp]
+theorem hCompHom_cell (σp : (⟨p⟩ : D.HorizontalGlobular a b) ⟶ ⟨p'⟩)
+    (σq : (⟨q⟩ : D.HorizontalGlobular b c) ⟶ ⟨q'⟩) :
+    (D.hCompHom σp σq).cell = D.hComp σp.cell σq.cell := (rfl)
+
+theorem id_hCompHom_id (p : Edge H a b) (q : Edge H b c) :
+    D.hCompHom (𝟙 (⟨p⟩ : D.HorizontalGlobular a b)) (𝟙 (⟨q⟩ : D.HorizontalGlobular b c)) =
+      𝟙 (⟨edgeComp H p q⟩ : D.HorizontalGlobular a c) :=
+  D.hCompFunctor.map_id (⟨p⟩, ⟨q⟩)
+
+@[simp]
+theorem hCompHom_comp {p'' : Edge H a b} {q'' : Edge H b c}
+    (σp : (⟨p⟩ : D.HorizontalGlobular a b) ⟶ ⟨p'⟩)
+    (σp' : (⟨p'⟩ : D.HorizontalGlobular a b) ⟶ ⟨p''⟩)
+    (σq : (⟨q⟩ : D.HorizontalGlobular b c) ⟶ ⟨q'⟩)
+    (σq' : (⟨q'⟩ : D.HorizontalGlobular b c) ⟶ ⟨q''⟩) :
+    D.hCompHom (σp ≫ σp') (σq ≫ σq') = D.hCompHom σp σq ≫ D.hCompHom σp' σq' := by
+  apply HorizontalGlobular.hom_ext
+  simp [D.interchange]
+
+/-- Pasting with an identity on the right is right whiskering of horizontal globular cells. -/
+@[simp]
+theorem hCompHom_id (σp : (⟨p⟩ : D.HorizontalGlobular a b) ⟶ ⟨p'⟩) (q : Edge H b c) :
+    D.hCompHom σp (𝟙 (⟨q⟩ : D.HorizontalGlobular b c)) = (D.hWhiskerRight q).map σp := by
+  apply HorizontalGlobular.hom_ext
+  simp
+
+/-- Pasting with an identity on the left is left whiskering of horizontal globular cells. -/
+@[simp]
+theorem id_hCompHom (p : Edge H a b) (σq : (⟨q⟩ : D.HorizontalGlobular b c) ⟶ ⟨q'⟩) :
+    D.hCompHom (𝟙 (⟨p⟩ : D.HorizontalGlobular a b)) σq = (D.hWhiskerLeft p).map σq := by
+  apply HorizontalGlobular.hom_ext
+  simp
+
 /-- Paste two invertible horizontal globular cells. The result has the composite edges
 as its explicit boundary, so it can act on arbitrary cells without unfolding a functor. -/
 def hCompIso (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q') :
     D.HorizontalIso (edgeComp H p q) (edgeComp H p' q') :=
   { D.hCompFunctor.mapIso (ep.prod eq) with
-    hom := ⟨D.hComp ep.hom.cell eq.hom.cell⟩
-    inv := ⟨D.hComp ep.inv.cell eq.inv.cell⟩ }
+    hom := D.hCompHom ep.hom eq.hom
+    inv := D.hCompHom ep.inv eq.inv }
 
 /-- Globular isomorphism pasting is the action of the composition bifunctor. -/
 theorem hCompIso_def (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q') :
     D.hCompIso ep eq = D.hCompFunctor.mapIso (ep.prod eq) := (rfl)
 
 @[simp]
+theorem hCompIso_hom (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q') :
+    (D.hCompIso ep eq).hom = D.hCompHom ep.hom eq.hom := (rfl)
+
+@[simp]
+theorem hCompIso_inv (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q') :
+    (D.hCompIso ep eq).inv = D.hCompHom ep.inv eq.inv := (rfl)
+
 theorem hCompIso_hom_cell (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q') :
     (D.hCompIso ep eq).hom.cell = D.hComp ep.hom.cell eq.hom.cell := (rfl)
 
-@[simp]
 theorem hCompIso_inv_cell (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q') :
     (D.hCompIso ep eq).inv.cell = D.hComp ep.inv.cell eq.inv.cell := (rfl)
 
@@ -81,65 +134,69 @@ theorem hCompIso_id_right (ep : D.HorizontalIso p p') :
   exact D.hComp_hId ep.hom.cell
 
 /-- Prepending on both top boundaries commutes with horizontal pasting. -/
-theorem hComp_prependTop_prependTop (σp : (⟨p'⟩ : D.HorizontalGlobular a b) ⟶ ⟨p⟩)
+theorem hComp_prependTop_prependTop
+    (σp : (⟨p'⟩ : D.HorizontalGlobular a b) ⟶ ⟨p⟩)
     (σq : (⟨q'⟩ : D.HorizontalGlobular b c) ⟶ ⟨q⟩)
     (α : D.Cell p r l m) (β : D.Cell q t m n) :
     D.hComp (D.prependTop σp α) (D.prependTop σq β) =
-      D.prependTop (D.hCompFunctor.map (Prod.mkHom σp σq)) (D.hComp α β) := by
-  dsimp only [hCompFunctor]
-  simp only [prependTop_def, hComp_cast_cast, D.interchange]
+      D.prependTop (D.hCompHom σp σq) (D.hComp α β) := by
+  simp only [prependTop_def, hCompHom_cell, hComp_cast_cast, D.interchange]
 
 /-- Appending on both bottom boundaries commutes with horizontal pasting. -/
-theorem hComp_appendBottom_appendBottom (σr : (⟨r⟩ : D.HorizontalGlobular d e) ⟶ ⟨r'⟩)
+theorem hComp_appendBottom_appendBottom
+    (σr : (⟨r⟩ : D.HorizontalGlobular d e) ⟶ ⟨r'⟩)
     (σt : (⟨t⟩ : D.HorizontalGlobular e f) ⟶ ⟨t'⟩)
     (α : D.Cell p r l m) (β : D.Cell q t m n) :
     D.hComp (D.appendBottom σr α) (D.appendBottom σt β) =
-      D.appendBottom (D.hCompFunctor.map (Prod.mkHom σr σt)) (D.hComp α β) := by
-  dsimp only [hCompFunctor]
-  simp only [appendBottom_def, hComp_cast_cast, D.interchange]
+      D.appendBottom (D.hCompHom σr σt) (D.hComp α β) := by
+  simp only [appendBottom_def, hCompHom_cell, hComp_cast_cast, D.interchange]
 
 /-- Prepending on the top boundary of the left factor prepends the right-whiskered globular
-cell onto the pasted cell. -/
+cell onto the horizontal pasting. -/
 theorem hComp_prependTop_left (σp : (⟨p'⟩ : D.HorizontalGlobular a b) ⟶ ⟨p⟩)
     (α : D.Cell p r l m) (β : D.Cell q t m n) :
     D.hComp (D.prependTop σp α) β =
       D.prependTop ((D.hWhiskerRight q).map σp) (D.hComp α β) := by
-  dsimp only [hWhiskerRight, Functor.comp_map, Prod.sectL]
-  simpa only [D.prependTop_id] using D.hComp_prependTop_prependTop σp (𝟙 _) α β
+  have h := D.hComp_prependTop_prependTop σp (𝟙 (⟨q⟩ : D.HorizontalGlobular b c)) α β
+  rw [D.prependTop_id, D.hCompHom_id] at h
+  exact h
 
 /-- Prepending on the top boundary of the right factor prepends the left-whiskered globular
-cell onto the pasted cell. -/
+cell onto the horizontal pasting. -/
 theorem hComp_prependTop_right (σq : (⟨q'⟩ : D.HorizontalGlobular b c) ⟶ ⟨q⟩)
     (α : D.Cell p r l m) (β : D.Cell q t m n) :
     D.hComp α (D.prependTop σq β) =
       D.prependTop ((D.hWhiskerLeft p).map σq) (D.hComp α β) := by
-  dsimp only [hWhiskerLeft, Functor.comp_map, Prod.sectR]
-  simpa only [D.prependTop_id] using D.hComp_prependTop_prependTop (𝟙 _) σq α β
+  have h := D.hComp_prependTop_prependTop (𝟙 (⟨p⟩ : D.HorizontalGlobular a b)) σq α β
+  rw [D.prependTop_id, D.id_hCompHom] at h
+  exact h
 
 /-- Appending on the bottom boundary of the left factor appends the right-whiskered globular
-cell onto the pasted cell. -/
+cell onto the horizontal pasting. -/
 theorem hComp_appendBottom_left (σr : (⟨r⟩ : D.HorizontalGlobular d e) ⟶ ⟨r'⟩)
     (α : D.Cell p r l m) (β : D.Cell q t m n) :
     D.hComp (D.appendBottom σr α) β =
       D.appendBottom ((D.hWhiskerRight t).map σr) (D.hComp α β) := by
-  dsimp only [hWhiskerRight, Functor.comp_map, Prod.sectL]
-  simpa only [D.appendBottom_id] using D.hComp_appendBottom_appendBottom σr (𝟙 _) α β
+  have h := D.hComp_appendBottom_appendBottom σr (𝟙 (⟨t⟩ : D.HorizontalGlobular e f)) α β
+  rw [D.appendBottom_id, D.hCompHom_id] at h
+  exact h
 
 /-- Appending on the bottom boundary of the right factor appends the left-whiskered globular
-cell onto the pasted cell. -/
+cell onto the horizontal pasting. -/
 theorem hComp_appendBottom_right (σt : (⟨t⟩ : D.HorizontalGlobular e f) ⟶ ⟨t'⟩)
     (α : D.Cell p r l m) (β : D.Cell q t m n) :
     D.hComp α (D.appendBottom σt β) =
       D.appendBottom ((D.hWhiskerLeft r).map σt) (D.hComp α β) := by
-  dsimp only [hWhiskerLeft, Functor.comp_map, Prod.sectR]
-  simpa only [D.appendBottom_id] using D.hComp_appendBottom_appendBottom (𝟙 _) σt α β
+  have h := D.hComp_appendBottom_appendBottom (𝟙 (⟨r⟩ : D.HorizontalGlobular d e)) σt α β
+  rw [D.appendBottom_id, D.id_hCompHom] at h
+  exact h
 
 /-- Changing both top boundaries commutes with horizontal pasting. -/
 theorem hComp_changeTop_changeTop (ep : D.HorizontalIso p p') (eq : D.HorizontalIso q q')
     (α : D.Cell p r l m) (β : D.Cell q t m n) :
     D.hComp (D.changeTop ep α) (D.changeTop eq β) =
       D.changeTop (D.hCompIso ep eq) (D.hComp α β) := by
-  rw [changeTop_eq_prependTop, changeTop_eq_prependTop, changeTop_eq_prependTop]
+  rw [D.changeTop_eq_prependTop, D.changeTop_eq_prependTop, D.changeTop_eq_prependTop]
   exact D.hComp_prependTop_prependTop ep.inv eq.inv α β
 
 /-- Changing both bottom boundaries commutes with horizontal pasting. -/
@@ -147,7 +204,8 @@ theorem hComp_changeBottom_changeBottom (er : D.HorizontalIso r r') (et : D.Hori
     (α : D.Cell p r l m) (β : D.Cell q t m n) :
     D.hComp (D.changeBottom er α) (D.changeBottom et β) =
       D.changeBottom (D.hCompIso er et) (D.hComp α β) := by
-  rw [changeBottom_eq_appendBottom, changeBottom_eq_appendBottom, changeBottom_eq_appendBottom]
+  rw [D.changeBottom_eq_appendBottom, D.changeBottom_eq_appendBottom,
+    D.changeBottom_eq_appendBottom]
   exact D.hComp_appendBottom_appendBottom er.hom et.hom α β
 
 /-- A change of the top boundary of the left factor changes the pasted top by pasting

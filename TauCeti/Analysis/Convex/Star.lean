@@ -18,7 +18,8 @@ The dilates of a set `s` star-convex about `0` increase with the factor: `p • 
 monotone because of this. A step `ε • w` that stays in a set star-convex at `p` may be shrunk to
 any smaller nonnegative step (`StarConvex.add_smul_mem_of_le`). A function continuous on a set
 star-convex about `a` is continuous along each segment `t ↦ a + t • (p - a)`, `t ∈ [0, 1]`
-(`StarConvex.continuousOn_comp_add_smul_sub`).
+(`StarConvex.continuousOn_comp_add_smul_sub`), and every segment from a point of the set towards
+the centre stays in the set (`StarConvex.add_smul_center_sub_mem`).
 
 For a subspace `W` of a vector space `E` over a linearly ordered field and a linear functional
 `φ` on `E`, the set `{x ∈ W | φ x ≤ 0}` is a closed half of `W`. Its complement in `E` is
@@ -136,6 +137,17 @@ theorem StarConvex.continuousOn_comp_add_smul_sub {𝕜 E F : Type*} [Ring 𝕜]
     ContinuousOn (fun t : 𝕜 ↦ G (a + t • (p - a))) (Set.Icc 0 1) :=
   hG.comp (continuous_const.add (continuous_id.smul continuous_const)).continuousOn
     fun _ ht ↦ hs.add_smul_sub_mem hp ht.1 ht.2
+
+/-- **Segments towards a star centre.** If `s` is star-convex about `a` and `p ∈ s`, then
+`p + t • (a - p) ∈ s` for every `t ∈ [0, 1]`. This is `StarConvex.add_smul_sub_mem` with the
+segment run from `p` towards the centre. -/
+theorem StarConvex.add_smul_center_sub_mem {𝕜 E : Type*} [Ring 𝕜] [PartialOrder 𝕜]
+    [AddRightMono 𝕜] [AddCommGroup E] [Module 𝕜 E] {s : Set E} {a p : E}
+    (hs : StarConvex 𝕜 a s) (hp : p ∈ s) {t : 𝕜} (ht₀ : 0 ≤ t) (ht₁ : t ≤ 1) :
+    p + t • (a - p) ∈ s := by
+  apply hs.segment_subset hp
+  rw [segment_symm 𝕜, segment_eq_image']
+  exact Set.mem_image_of_mem _ ⟨ht₀, ht₁⟩
 
 /-- If `t` is nonempty and star-convex about every point of `s`, then `s ⊆ t`. Nonemptiness is
 needed because the empty set is star-convex about every point. -/
