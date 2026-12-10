@@ -33,9 +33,9 @@ of the running maximum at time `n`, so `∑_{j ≤ n} ‖zⱼ‖ = Mₙ`. The va
 (`TauCeti.davisVariationPart`) is the martingale part, in the sense of Doob's decomposition
 `MeasureTheory.martingalePart`, of the cumulative jumps: `h 0 = f 0` and
 `h (n + 1) - h n = z (n + 1) - E[z (n + 1) | ℱ n]`. The remaining part
-`g = f - h` (`TauCeti.davisBoundedPart`) starts at zero. When `f` is a martingale its increments
-are almost everywhere equal to `y (n + 1) - E[y (n + 1) | ℱ n]`, whose norm is almost everywhere
-at most `2 Mₙ` because `‖y (n + 1)‖ ≤ Mₙ`.
+`g = f - h` (`TauCeti.davisBoundedPart`) starts at zero. When `f` is a martingale, the increments
+of `g` are almost everywhere equal to `y (n + 1) - E[y (n + 1) | ℱ n]`, whose norm is almost
+everywhere at most `2 Mₙ` because `‖y (n + 1)‖ ≤ Mₙ`.
 
 Almost everywhere, the variation of `h` up to time `n` is at most `Mₙ + Aₙ`, where
 `Aₙ = ∑_{i < n} E[‖z (i + 1)‖ | ℱ i]`, and the dual Doob inequality
@@ -236,8 +236,16 @@ theorem davisVariationPart_succ_sub (n : ℕ) :
       fun ω ↦ ∑ j ∈ range (n + 1), davisJump f j ω) = davisJump f (n + 1) := by
     funext ω
     simp [sum_range_succ _ (n + 1)]
-  simp only [davisVariationPart, martingalePart, predictablePart_add_one, hZ]
+  -- Write the jump as the increment of the cumulative jumps, then unfold Doob's decomposition.
   rw [← hZ]
+  simp only [davisVariationPart, martingalePart, predictablePart_add_one]
+  abel
+
+/-- The increments of the bounded part are the increments of `f` minus the centred Davis jumps. -/
+theorem davisBoundedPart_succ_sub (n : ℕ) :
+    davisBoundedPart f ℱ μ (n + 1) - davisBoundedPart f ℱ μ n =
+      (f (n + 1) - f n) - (davisJump f (n + 1) - μ[davisJump f (n + 1) | ℱ n]) := by
+  rw [← davisVariationPart_succ_sub, davisBoundedPart_eq_sub, Pi.sub_apply, Pi.sub_apply]
   abel
 
 /-- The variation part is a.e. strongly measurable when the levels of `f` are. -/
@@ -248,6 +256,11 @@ theorem aestronglyMeasurable_davisVariationPart (hf : ∀ n, AEStronglyMeasurabl
     (stronglyMeasurable_condExp.mono (ℱ.le i)).aestronglyMeasurable)
   exact Finset.aestronglyMeasurable_fun_sum _ fun j _ ↦
     aestronglyMeasurable_davisJump fun i _ ↦ hf i
+
+/-- The bounded part is a.e. strongly measurable when the levels of `f` are. -/
+theorem aestronglyMeasurable_davisBoundedPart (hf : ∀ n, AEStronglyMeasurable (f n) μ)
+    (n : ℕ) : AEStronglyMeasurable (davisBoundedPart f ℱ μ n) μ :=
+  (hf n).sub (aestronglyMeasurable_davisVariationPart hf n)
 
 /-- The variation part of the Davis decomposition is a martingale. -/
 theorem _root_.MeasureTheory.StronglyAdapted.martingale_davisVariationPart [CompleteSpace E]
@@ -267,6 +280,22 @@ theorem _root_.MeasureTheory.Martingale.davisBoundedPart [CompleteSpace E]
 
 /-! ### The predictable jump bound -/
 
+/-- For a martingale `f`, the increment of the bounded part at time `n + 1` is almost everywhere
+`y - E[y | ℱ n]`, where `y = f (n + 1) - davisJump f (n + 1)` is the radial retraction of
+`f (n + 1)` onto the closed ball of radius `max_{j ≤ n} ‖f j‖`. -/
+theorem _root_.MeasureTheory.Martingale.davisBoundedPart_succ_sub_ae_eq [CompleteSpace E]
+    (hf : Martingale f ℱ μ) (n : ℕ) :
+    davisBoundedPart f ℱ μ (n + 1) - davisBoundedPart f ℱ μ n =ᵐ[μ]
+      (f (n + 1) - davisJump f (n + 1)) - μ[f (n + 1) - davisJump f (n + 1) | ℱ n] := by
+  have hz_int : Integrable (davisJump f (n + 1)) μ := integrable_davisJump
+    (fun j _ ↦ ((hf.stronglyAdapted j).mono (ℱ.le j)).aestronglyMeasurable) (hf.integrable _)
+  filter_upwards [hf.condExp_ae_eq n.le_succ, condExp_sub (hf.integrable (n + 1)) hz_int (ℱ n)]
+    with ω hfω hsubω
+  rw [davisBoundedPart_succ_sub]
+  simp only [Pi.sub_apply] at hsubω ⊢
+  rw [hsubω, hfω]
+  abel
+
 /-- **The jumps of the bounded part are predictably bounded.** For a martingale `f`, the jump of
 `g = davisBoundedPart f ℱ μ` at time `n + 1` is almost everywhere at most twice the running maximum
 of `‖f‖` up to time `n`, which is `ℱ n`-measurable
@@ -278,10 +307,6 @@ theorem _root_.MeasureTheory.Martingale.ae_eNorm_davisBoundedPart_succ_sub_le [C
   -- `y` is the truncated level, `R` the radius of the truncation.
   set R : Ω → ℝ≥0 := fun ω ↦ (range (n + 1)).sup fun j ↦ ‖f j ω‖₊ with hR_def
   set y : Ω → E := fun ω ↦ radialRetraction (R ω : ℝ) (f (n + 1) ω) with hy_def
-  have hfm : ∀ j, AEStronglyMeasurable (f j) μ := fun j ↦
-    ((hf.stronglyAdapted j).mono (ℱ.le j)).aestronglyMeasurable
-  have hz_int : Integrable (davisJump f (n + 1)) μ :=
-    integrable_davisJump (fun j _ ↦ hfm j) (hf.integrable _)
   have hyz : y = f (n + 1) - davisJump f (n + 1) := by
     funext ω
     simp [hy_def, hR_def, davisJump]
@@ -297,17 +322,9 @@ theorem _root_.MeasureTheory.Martingale.ae_eNorm_davisBoundedPart_succ_sub_le [C
       condLExp_mono (mΩ := ℱ n) (ae_of_all μ hy_le)] with ω h1 h2
     rw [condLExp_eq_self (ℱ.le n) μ hR_meas] at h2
     exact h1.trans h2
-  filter_upwards [hEy, hf.condExp_ae_eq n.le_succ,
-    condExp_sub (hf.integrable (n + 1)) hz_int (ℱ n)] with ω hEyω hfω hsubω
   -- The jump of `g` is `y - E[y | ℱ n]`.
-  have hjump : davisBoundedPart f ℱ μ (n + 1) ω - davisBoundedPart f ℱ μ n ω =
-      y ω - μ[y | ℱ n] ω := by
-    have h := congrFun (davisVariationPart_succ_sub (f := f) (ℱ := ℱ) (μ := μ) n) ω
-    simp only [Pi.sub_apply] at h hsubω
-    simp only [davisBoundedPart_eq_sub, Pi.sub_apply]
-    rw [hyz, Pi.sub_apply, hsubω, hfω, sub_eq_iff_eq_add'.1 h]
-    abel
-  rw [hjump, ← coe_sup_range_succ_nnnorm f n ω]
+  filter_upwards [hEy, hf.davisBoundedPart_succ_sub_ae_eq n] with ω hEyω hjump
+  rw [← Pi.sub_apply, hjump, ← hyz, ← coe_sup_range_succ_nnnorm f n ω]
   calc ‖y ω - μ[y | ℱ n] ω‖ₑ ≤ ‖y ω‖ₑ + ‖μ[y | ℱ n] ω‖ₑ := eNorm_sub_le
     _ ≤ R ω + R ω := add_le_add (hy_le ω) hEyω
     _ = 2 * R ω := (two_mul _).symm
@@ -351,8 +368,8 @@ private theorem ae_variation_davisVariationPart_le (n : ℕ) :
           Pi.sub_apply]
         exact eNorm_sub_le.trans (add_le_add le_rfl (hω i))
     _ = _ := by
-        rw [sum_add_distrib, ← add_assoc, add_comm ‖davisJump f 0 ω‖ₑ,
-          ← sum_range_succ' (fun j ↦ ‖davisJump f j ω‖ₑ), sum_range_eNorm_davisJump]
+        rw [sum_add_distrib, ← sum_range_eNorm_davisJump, sum_range_succ']
+        ac_rfl
 
 /-- Almost everywhere, the running maximum of `g` up to time `n` and its jump majorant are at most
 `2 Mₙ + Aₙ`. -/
@@ -369,7 +386,8 @@ private theorem ae_max_biSup_davisBoundedPart_le (n : ℕ) :
       rw [Finset.eq_sum_range_sub (fun i ↦ h i ω) k]
       refine (eNorm_add_le _ _).trans (add_le_add le_rfl ((eNorm_sum_le _ _).trans ?_))
       exact sum_le_sum_of_subset (range_mono hk)
-    calc ‖davisBoundedPart f ℱ μ k ω‖ₑ = ‖f k ω - h k ω‖ₑ := rfl
+    calc ‖davisBoundedPart f ℱ μ k ω‖ₑ = ‖f k ω - h k ω‖ₑ := by
+          rw [davisBoundedPart_eq_sub, Pi.sub_apply, Pi.sub_apply]
       _ ≤ ‖f k ω‖ₑ + ‖h k ω‖ₑ := eNorm_sub_le
       _ ≤ (⨆ j ≤ n, ‖f j ω‖ₑ) + ((⨆ j ≤ n, ‖f j ω‖ₑ) +
           ∑ i ∈ range n, μ⁻[fun ω ↦ ‖davisJump f (i + 1) ω‖ₑ | ℱ i] ω) :=
@@ -438,8 +456,7 @@ theorem eLpNorm_max_biSup_davisBoundedPart_le (hf : ∀ n, AEStronglyMeasurable 
     {p : ℝ≥0∞} (hp : 1 ≤ p) :
     eLpNorm (fun ω ↦ max (⨆ j ≤ n, ‖davisBoundedPart f ℱ μ j ω‖ₑ) (2 * ⨆ j < n, ‖f j ω‖ₑ)) p μ ≤
       (p + 2) * eLpNorm (fun ω ↦ ⨆ j ≤ n, ‖f j ω‖ₑ) p μ := by
-  have hg (j : ℕ) : AEStronglyMeasurable (davisBoundedPart f ℱ μ j) μ :=
-    (hf j).sub (aestronglyMeasurable_davisVariationPart hf j)
+  have hg := aestronglyMeasurable_davisBoundedPart (ℱ := ℱ) hf
   have hmax : AEStronglyMeasurable
       (fun ω ↦ max (⨆ j ≤ n, ‖davisBoundedPart f ℱ μ j ω‖ₑ) (2 * ⨆ j < n, ‖f j ω‖ₑ)) μ := by
     refine AEMeasurable.aestronglyMeasurable (AEMeasurable.max ?_ (AEMeasurable.const_mul ?_ _))
