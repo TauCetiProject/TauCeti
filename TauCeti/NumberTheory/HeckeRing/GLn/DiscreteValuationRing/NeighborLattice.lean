@@ -50,6 +50,19 @@ theorem mem_standardParahoricLattice {v : Fin k → R} :
     v ∈ standardParahoricLattice R k r ↔ ∀ i : Fin k, (i : ℕ) < r → v i ∈ maximalIdeal R := by
   simp [standardParahoricLattice, residue_eq_zero_iff]
 
+/-- The standard neighbour is the inverse image of the zero-prefix subspace under reduction. -/
+theorem standardParahoricLattice_def :
+    standardParahoricLattice R k r =
+      (zeroPrefixSubspace (ResidueField R) k r).comap (residuePi R (Fin k)) :=
+  (rfl)
+
+/-- The residue image of the standard neighbour is the zero-prefix subspace. -/
+@[simp]
+theorem map_standardParahoricLattice_residuePi :
+    (standardParahoricLattice R k r).map (residuePi R (Fin k)) =
+      zeroPrefixSubspace (ResidueField R) k r := by
+  rw [standardParahoricLattice_def, Submodule.map_comap_eq_of_surjective residuePi_surjective]
+
 /-- The standard neighbour contains the maximal ideal multiple of the ambient module. -/
 theorem maximalIdeal_smul_top_le_standardParahoricLattice :
     maximalIdeal R • (⊤ : Submodule R (Fin k → R)) ≤ standardParahoricLattice R k r :=
@@ -89,7 +102,7 @@ private theorem mem_stabilizer_zeroPrefixSubspace_residue_iff (g : GL (Fin k) R)
     g ∈ stabilizer (GL (Fin k) R) (zeroPrefixSubspace (ResidueField R) k r) ↔
       g ∈ parahoricSubgroup (twoBlockLabel r) (maximalIdeal R) := by
   rw [mem_stabilizer_iff, MulAction.compHom_smul_def, ← mem_stabilizer_iff,
-    mem_stabilizer_zeroPrefixSubspace_iff, mem_parahoricSubgroup]
+    Matrix.GeneralLinearGroup.mem_stabilizer_zeroPrefixSubspace_iff, mem_parahoricSubgroup]
   simp only [Matrix.GeneralLinearGroup.val_map_apply, Matrix.map_apply, residue_eq_zero_iff,
     twoBlockLabel_lt_iff, and_imp]
 
@@ -97,42 +110,16 @@ private theorem mem_orbit_zeroPrefixSubspace_residue_iff (hr : r ≤ k)
     (P : Submodule (ResidueField R) (Fin k → ResidueField R)) :
     P ∈ orbit (GL (Fin k) R) (zeroPrefixSubspace (ResidueField R) k r) ↔
       finrank (ResidueField R) ((Fin k → ResidueField R) ⧸ P) = r := by
-  let Q := zeroPrefixSubspace (ResidueField R) k r
   have hred := Matrix.GeneralLinearGroup.map_surjective (n := Fin k) (residue R) residue_surjective
-  have horbit : orbit (GL (Fin k) R) Q = orbit (GL (Fin k) (ResidueField R)) Q := by
+  have horbit : orbit (GL (Fin k) R) (zeroPrefixSubspace (ResidueField R) k r) =
+      orbit (GL (Fin k) (ResidueField R)) (zeroPrefixSubspace (ResidueField R) k r) := by
     ext
     simp only [mem_orbit_iff, MulAction.compHom_smul_def, hred.exists]
-  change P ∈ orbit (GL (Fin k) R) Q ↔ _
-  rw [horbit, Matrix.GeneralLinearGroup.orbit_submodule_eq]
+  rw [horbit, Matrix.GeneralLinearGroup.orbit_submodule_eq, Set.mem_ofPred_eq,
+    finrank_zeroPrefixSubspace]
   have hP := Submodule.finrank_quotient_add_finrank P
   rw [finrank_fintype_fun_eq_card, Fintype.card_fin] at hP
-  change finrank (ResidueField R) P = finrank (ResidueField R) (zeroPrefixSubspace _ k r) ↔ _
-  rw [finrank_zeroPrefixSubspace]
   omega
-
-private theorem comap_residue_smul (g : GL (Fin k) R)
-    (P : Submodule (ResidueField R) (Fin k → ResidueField R)) :
-    (g • P).comap (residuePi R (Fin k)) =
-      (P.comap (residuePi R (Fin k))).map g.val.mulVecLin := by
-  rw [MulAction.compHom_smul_def]
-  -- The pointwise action of an invertible matrix is definitionally `Submodule.map` by `mulVecLin`.
-  change (P.map ((Matrix.GeneralLinearGroup.map (residue R) g).val.mulVecLin)).comap
-    (residuePi R (Fin k)) = _
-  rw [Matrix.GeneralLinearGroup.val_map_apply]
-  have hinv : g⁻¹.val.map (residue R) * g.val.map (residue R) = 1 := by
-    rw [← Matrix.map_mul, Units.inv_mul]
-    exact Matrix.map_one (residue R) (map_zero _) (map_one _)
-  refine le_antisymm ?_ ?_
-  · intro v hv
-    obtain ⟨y, hy, h⟩ := Submodule.mem_map.mp (Submodule.mem_comap.mp hv)
-    refine Submodule.mem_map.mpr ⟨g⁻¹.val *ᵥ v, ?_, ?_⟩
-    · simpa only [Submodule.mem_comap, residuePi_mulVec, ← h, Matrix.mulVecLin_apply,
-        Matrix.mulVec_mulVec, hinv, Matrix.one_mulVec]
-          using hy
-    · simp [Matrix.mulVec_mulVec]
-  · rintro _ ⟨v, hv, rfl⟩
-    rw [Submodule.mem_comap, Matrix.mulVecLin_apply, residuePi_mulVec]
-    exact Submodule.mem_map_of_mem hv
 
 private noncomputable def residueOrbitEquivNeighborLattices (hr : r ≤ k) :
     orbit (GL (Fin k) R) (zeroPrefixSubspace (ResidueField R) k r) ≃
@@ -146,6 +133,11 @@ private noncomputable def residueOrbitEquivNeighborLattices (hr : r ≤ k) :
   left_inv P := Subtype.ext (Submodule.map_comap_eq_of_surjective residuePi_surjective _)
   right_inv L := Subtype.ext (Submodule.comap_map_eq_self (by
     simpa only [ker_residuePi] using L.property.1))
+
+private theorem coe_residueOrbitEquivNeighborLattices_apply (hr : r ≤ k)
+    (P : orbit (GL (Fin k) R) (zeroPrefixSubspace (ResidueField R) k r)) :
+    (residueOrbitEquivNeighborLattices hr P).val = P.val.comap (residuePi R (Fin k)) :=
+  rfl
 
 /-- The left cosets of the two-block parahoric classify all submodules containing `𝔪 R^k`
 whose image over the residue field has codimension `r`. -/
@@ -167,11 +159,10 @@ theorem coe_parahoricQuotientEquivNeighborLattices_mk (hr : r ≤ k) (g : GL (Fi
     (parahoricQuotientEquivNeighborLattices R hr (QuotientGroup.mk g)).val =
       (standardParahoricLattice R k r).map g.val.mulVecLin := by
   rw [parahoricQuotientEquivNeighborLattices, Equiv.trans_apply, Subgroup.quotientEquivOfEq_mk,
-    Equiv.trans_apply]
-  let Q := zeroPrefixSubspace (ResidueField R) k r
-  change ((orbitEquivQuotientStabilizer (GL (Fin k) R) Q).symm g).val.comap
-    (residuePi R (Fin k)) = _
-  rw [orbitEquivQuotientStabilizer_symm_apply]
-  exact comap_residue_smul g Q
+    Equiv.trans_apply, coe_residueOrbitEquivNeighborLattices_apply,
+    orbitEquivQuotientStabilizer_symm_apply]
+  rw [MulAction.compHom_smul_def, standardParahoricLattice_def]
+  -- The reduced matrix's pointwise action is definitionally `map` by its `mulVecLin`.
+  exact g.comap_residuePi_map_mulVecLin _
 
 end TauCeti.GeneralLinear
