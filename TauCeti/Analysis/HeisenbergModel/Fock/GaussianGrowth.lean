@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
-import TauCeti.Analysis.HeisenbergModel.Fock.PolynomialVector
 import TauCeti.Analysis.SpecialFunctions.Exp.FiniteProduct
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Reproducing
 
