@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
-import Mathlib.Tactic.Group
 import TauCeti.GroupTheory.DoubleCoset.Inv
 
 /-!
@@ -29,8 +28,8 @@ can be chosen to meet additional local requirements, such as integrality at the 
 
 ## Main results
 
-* `Subgroup.IsCosetSystem.exists_isReverseEdge`: every labelled edge has a reverse, without any
-  freeness assumption.
+* `Subgroup.IsCosetSystem.exists_isReverseEdge`: every labelled edge has a reverse labelled by any
+  family whose left cosets cover `K t⁻¹ K`, without any freeness assumption.
 * `Subgroup.IsCosetSystem.IsReverseEdge.eq_of_free`: at a free level the reverse is unique.
 * `Subgroup.IsCosetSystem.reverseEdgeEquiv_apply_eq_iff` and
   `Subgroup.IsCosetSystem.reverseEdgeEquiv_symm_apply_eq_iff`: the equivalence and its inverse are
@@ -52,7 +51,7 @@ public section
 
 namespace Subgroup.IsCosetSystem
 
-open DoubleCoset
+open DoubleCoset Pointwise
 
 variable {G : Type*} [Group G] {Γ K : Subgroup G} {t : G}
 variable {ι κ : Type*} {a : ι → G} {b : κ → G}
@@ -80,13 +79,8 @@ theorem IsReverseEdge.symm {x : DoubleCoset.Quotient (Γ : Set G) K × ι}
     {y : DoubleCoset.Quotient (Γ : Set G) K × κ}
     (h : IsReverseEdge rep a b x y) : IsReverseEdge rep b a y x := by
   obtain ⟨γ, hγ, h₁, h₂⟩ := h
-  refine ⟨γ⁻¹, Γ.inv_mem hγ, ?_, ?_⟩
-  · rw [QuotientGroup.eq]
-    convert QuotientGroup.eq.mp h₂.symm using 1
-    group
-  · rw [QuotientGroup.eq]
-    convert QuotientGroup.eq.mp h₁.symm using 1
-    group
+  exact ⟨γ⁻¹, Γ.inv_mem hγ, (QuotientGroup.mk_mul_eq_iff.mp h₂).symm,
+    (QuotientGroup.mk_mul_eq_iff.mp h₁).symm⟩
 
 /-- The underlying class of the end of a labelled edge is the double coset of the translated
 representative. -/
@@ -107,17 +101,12 @@ theorem IsReverseEdge.of_mul_eq {x : DoubleCoset.Quotient (Γ : Set G) K × ι}
     IsReverseEdge rep a b x y := by
   refine ⟨γ, hγ, ?_, ?_⟩
   · rw [hxy, QuotientGroup.mk_mul_of_mem _ hk]
-  · apply QuotientGroup.eq.mpr
-    have hu : γ * rep y.1 = rep x.1 * a x.2 * k⁻¹ := by rw [hxy, mul_inv_cancel_right]
-    rw [← mul_assoc, hu]
-    have he : ((rep x.1 * a x.2 * k⁻¹) * b y.2)⁻¹ * rep x.1 =
-        (b y.2)⁻¹ * (k * (a x.2)⁻¹) := by group
-    rw [he]
-    exact QuotientGroup.eq.mp hreverse.symm
+  · rw [← mul_inv_cancel_right (rep x.1) (a x.2), hxy, mul_assoc (γ * rep y.1), ← mul_assoc,
+      QuotientGroup.mk_mul_left_cancel_iff, hreverse]
 
-/-- Every labelled edge whose label lies in `KtK` has a reverse edge labelled by a coset system of
-`Kt⁻¹K`; no freeness is needed. -/
-theorem exists_isReverseEdge (hb : IsCosetSystem K K t⁻¹ b)
+/-- Every labelled edge whose label lies in `KtK` has a reverse edge labelled by any family `b`
+whose left cosets cover `Kt⁻¹K`; no freeness is needed. -/
+theorem exists_isReverseEdge (hcover : doubleCoset t⁻¹ K K ⊆ ⋃ j, b j • (K : Set G))
     (hrep : ∀ q, DoubleCoset.mk Γ K (rep q) = q) (x : DoubleCoset.Quotient (Γ : Set G) K × ι)
     (ha : a x.2 ∈ doubleCoset t K K) : ∃ y, IsReverseEdge rep a b x y := by
   let y := DoubleCoset.mk Γ K (rep x.1 * a x.2)
@@ -125,7 +114,7 @@ theorem exists_isReverseEdge (hb : IsCosetSystem K K t⁻¹ b)
   have hmem : k * (a x.2)⁻¹ ∈ doubleCoset t⁻¹ K K := by
     simpa only [mul_inv_rev, inv_inv] using inv_mem_doubleCoset_inv_iff.mpr
       (mul_mem_doubleCoset_of_mem_right ha (K.inv_mem hk))
-  obtain ⟨j, hj⟩ := Set.mem_iUnion.mp (hb.doubleCoset_subset_iUnion hmem)
+  obtain ⟨j, hj⟩ := Set.mem_iUnion.mp (hcover hmem)
   exact ⟨(y, j), IsReverseEdge.of_mul_eq hγ hk hxy
     (QuotientGroup.eq.mpr ((mem_leftCoset_iff _).mp hj)).symm⟩
 
@@ -134,23 +123,21 @@ the reverse edge is unique. -/
 theorem IsReverseEdge.eq_of_free {x : DoubleCoset.Quotient (Γ : Set G) K × ι}
     {y z : DoubleCoset.Quotient (Γ : Set G) K × κ}
     (hy : IsReverseEdge rep a b x y) (hz : IsReverseEdge rep a b x z)
-    (hrep : ∀ q, DoubleCoset.mk Γ K (rep q) = q)
+    (hry : DoubleCoset.mk Γ K (rep y.1) = y.1) (hrz : DoubleCoset.mk Γ K (rep z.1) = z.1)
     (hb : Function.Injective fun j ↦ (QuotientGroup.mk (b j) : G ⧸ K))
     (hfree : ∀ γ ∈ Γ, (rep y.1)⁻¹ * γ * rep y.1 ∈ K → γ = 1) : y = z := by
-  have hc : y.1 = z.1 := (hy.fst_eq_mk_mul (hrep _)).trans (hz.fst_eq_mk_mul (hrep _)).symm
+  have hc : y.1 = z.1 := (hy.fst_eq_mk_mul hry).trans (hz.fst_eq_mk_mul hrz).symm
   obtain ⟨γ, hγ, hy₁, hy₂⟩ := hy
   obtain ⟨δ, hδ, hz₁, hz₂⟩ := hz
   rw [← hc] at hz₁ hz₂
   have hγδ : γ = δ := by
-    have h := QuotientGroup.eq.mp (hy₁.trans hz₁.symm)
-    have he : (γ * rep y.1)⁻¹ * (δ * rep y.1) = (rep y.1)⁻¹ * (γ⁻¹ * δ) * rep y.1 := by group
-    rw [he] at h
-    exact inv_mul_eq_one.mp (hfree _ (Γ.mul_mem (Γ.inv_mem hγ) hδ) h)
+    have h := QuotientGroup.eq.mp (QuotientGroup.mk_mul_eq_iff.mp (hy₁.trans hz₁.symm))
+    exact inv_mul_eq_one.mp
+      (hfree _ (Γ.mul_mem (Γ.inv_mem hγ) hδ) (by simpa only [mul_assoc] using h))
   subst hγδ
-  have h := QuotientGroup.eq.mp (hy₂.trans hz₂.symm)
-  have he : (γ * (rep y.1 * b y.2))⁻¹ * (γ * (rep y.1 * b z.2)) = (b y.2)⁻¹ * b z.2 := by group
-  rw [he] at h
-  exact Prod.ext hc (hb (QuotientGroup.eq.mpr h))
+  have h := hy₂.trans hz₂.symm
+  rw [QuotientGroup.mk_mul_left_cancel_iff, QuotientGroup.mk_mul_left_cancel_iff] at h
+  exact Prod.ext hc (hb h)
 
 /-- Reversal gives a bijection from edges labelled by a coset system of `K t K` to edges labelled
 by a coset system of `K t⁻¹ K`. No finiteness of the class space or coset systems is required. -/
@@ -159,14 +146,14 @@ noncomputable def reverseEdgeEquiv (ha : IsCosetSystem K K t a) (hb : IsCosetSys
     (hfree : ∀ g γ : G, γ ∈ Γ → g⁻¹ * γ * g ∈ K → γ = 1) :
     (DoubleCoset.Quotient (Γ : Set G) K × ι) ≃ (DoubleCoset.Quotient (Γ : Set G) K × κ) :=
   have ha' : IsCosetSystem K K (t⁻¹)⁻¹ a := (inv_inv t).symm ▸ ha
-  have hf x := hb.exists_isReverseEdge hrep x (ha.mem_doubleCoset x.2)
-  have hg y := ha'.exists_isReverseEdge hrep y (hb.mem_doubleCoset y.2)
+  have hf x := exists_isReverseEdge hb.doubleCoset_subset_iUnion hrep x (ha.mem_doubleCoset x.2)
+  have hg y := exists_isReverseEdge ha'.doubleCoset_subset_iUnion hrep y (hb.mem_doubleCoset y.2)
   { toFun := fun x ↦ (hf x).choose
     invFun := fun y ↦ (hg y).choose
     left_inv := fun x ↦ (hg (hf x).choose).choose_spec.eq_of_free (hf x).choose_spec.symm
-      hrep ha'.injective (hfree _)
+      (hrep _) (hrep _) ha'.injective (hfree _)
     right_inv := fun y ↦ (hf (hg y).choose).choose_spec.eq_of_free (hg y).choose_spec.symm
-      hrep hb.injective (hfree _) }
+      (hrep _) (hrep _) hb.injective (hfree _) }
 
 /-- The forward map of `reverseEdgeEquiv` is the chosen reverse edge. -/
 private theorem reverseEdgeEquiv_apply (ha : IsCosetSystem K K t a)
@@ -174,10 +161,11 @@ private theorem reverseEdgeEquiv_apply (ha : IsCosetSystem K K t a)
     (hfree : ∀ g γ : G, γ ∈ Γ → g⁻¹ * γ * g ∈ K → γ = 1)
     (x : DoubleCoset.Quotient (Γ : Set G) K × ι) :
     ha.reverseEdgeEquiv hb hrep hfree x =
-      (hb.exists_isReverseEdge hrep x (ha.mem_doubleCoset x.2)).choose :=
+      (exists_isReverseEdge hb.doubleCoset_subset_iUnion hrep x (ha.mem_doubleCoset x.2)).choose :=
   rfl
 
-/-- The equivalence is characterized by swapping the two coset endpoints. -/
+/-- An output of the equivalence is the reverse edge exactly when one element of `Γ` translates
+both of its left-coset endpoints to those of the input, in reverse order. -/
 theorem reverseEdgeEquiv_apply_eq_iff (ha : IsCosetSystem K K t a)
     (hb : IsCosetSystem K K t⁻¹ b) (hrep : ∀ q, DoubleCoset.mk Γ K (rep q) = q)
     (hfree : ∀ g γ : G, γ ∈ Γ → g⁻¹ * γ * g ∈ K → γ = 1)
@@ -185,9 +173,9 @@ theorem reverseEdgeEquiv_apply_eq_iff (ha : IsCosetSystem K K t a)
     (y : DoubleCoset.Quotient (Γ : Set G) K × κ) :
     ha.reverseEdgeEquiv hb hrep hfree x = y ↔ IsReverseEdge rep a b x y := by
   have h : IsReverseEdge rep a b x (ha.reverseEdgeEquiv hb hrep hfree x) :=
-    reverseEdgeEquiv_apply ha hb hrep hfree x ▸
-      (hb.exists_isReverseEdge hrep x (ha.mem_doubleCoset x.2)).choose_spec
-  exact ⟨fun he ↦ he ▸ h, fun hy ↦ h.eq_of_free hy hrep hb.injective (hfree _)⟩
+    reverseEdgeEquiv_apply ha hb hrep hfree x ▸ (exists_isReverseEdge
+      hb.doubleCoset_subset_iUnion hrep x (ha.mem_doubleCoset x.2)).choose_spec
+  exact ⟨fun he ↦ he ▸ h, fun hy ↦ h.eq_of_free hy (hrep _) (hrep _) hb.injective (hfree _)⟩
 
 /-- The first coordinate of the reversed edge is the class reached by the original step. -/
 @[simp] theorem reverseEdgeEquiv_apply_fst (ha : IsCosetSystem K K t a)
