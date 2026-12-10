@@ -29,10 +29,7 @@ theorem infDist_smul [NormedDivisionRing 𝕜] [Module 𝕜 E] [NormSMulClass �
     infDist (c • x) (W : Set E) = ‖c‖ * infDist x (W : Set E) := by
   rcases eq_or_ne c 0 with rfl | hc
   · rw [zero_smul, norm_zero, zero_mul, infDist_zero_of_mem W.zero_mem]
-  · have hW : c • (W : Set E) = W := by
-      ext y
-      simp only [Set.mem_smul_set_iff_inv_smul_mem₀ hc, SetLike.mem_coe,
-        W.smul_mem_iff (inv_ne_zero hc)]
-    rw [← _root_.infDist_smul₀, hW]
+  · obtain ⟨u, rfl⟩ := isUnit_iff_ne_zero.mpr hc
+    rw [← _root_.infDist_smul₀, ← Units.smul_def u (W : Set E), SetLike.units_smul]
 
 end Submodule
