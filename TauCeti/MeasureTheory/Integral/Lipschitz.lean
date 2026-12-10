@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 
 import Mathlib.MeasureTheory.Integral.MeanInequalities
+import TauCeti.Analysis.SpecialFunctions.Sqrt
 import TauCeti.MeasureTheory.Integral.Lebesgue.Norm
 
 /-!
@@ -21,6 +22,8 @@ Lebesgue integrals of squared extended norms, so no integrability hypothesis is 
 ## Main results
 
 * `LipschitzWith.lintegral_enorm_sub_sq_le`: `∫⁻ ‖φ X - φ Y‖ₑ² ≤ K² ∫⁻ ‖X - Y‖ₑ²`.
+* `LipschitzWith.lintegral_enorm_sub_sq_le_mul_sq`: if `∫⁻ ‖X - Y‖ₑ² ≤ r²`, then
+  `∫⁻ ‖φ X - φ Y‖ₑ² ≤ (K r)²`.
 * `LipschitzWith.lintegral_enorm_sub_sq_le_of_le`: if `X` and `Y` approximate a common `S` with
   mean square errors at most `r²` and `s²`, then `∫⁻ ‖φ X - φ Y‖ₑ² ≤ (K (r + s))²`.
 * `LipschitzWith.enorm_integral_sub_le`: `‖∫ (φ X - φ Y)‖ₑ ≤ K r μ(univ)^(1/2)` if
@@ -53,30 +56,34 @@ theorem lintegral_enorm_sub_sq_le (hφ : LipschitzWith K φ) (X Y : Ω → E) :
   rw [← mul_pow, ← eDist_eq_eNorm_sub, ← eDist_eq_eNorm_sub]
   exact pow_le_pow_left' (hφ (X ω) (Y ω)) 2
 
+/-- A `K`-Lipschitz map sends a mean square distance bound `∫⁻ ‖X - Y‖ₑ² ≤ r²` to
+`∫⁻ ‖φ X - φ Y‖ₑ² ≤ (K r)²`, for arbitrary functions `X` and `Y`. -/
+theorem lintegral_enorm_sub_sq_le_mul_sq (hφ : LipschitzWith K φ) {X Y : Ω → E} {r : ℝ≥0∞}
+    (hr : ∫⁻ ω, ‖X ω - Y ω‖ₑ ^ 2 ∂μ ≤ r ^ 2) :
+    ∫⁻ ω, ‖φ (X ω) - φ (Y ω)‖ₑ ^ 2 ∂μ ≤ ((K : ℝ≥0∞) * r) ^ 2 := by
+  rw [mul_pow]
+  exact (hφ.lintegral_enorm_sub_sq_le X Y).trans (mul_le_mul_right hr _)
+
 /-- Coupled second moments of a Lipschitz image. If `X` and `Y` approximate a common `S` in mean
 square, `∫⁻ ‖S - X‖ₑ² ≤ r²` and `∫⁻ ‖S - Y‖ₑ² ≤ s²`, then `∫⁻ ‖φ X - φ Y‖ₑ² ≤ (K (r + s))²` for a
-`K`-Lipschitz map `φ`, by Minkowski's inequality in `L²`. Of the three images only the difference
+`K`-Lipschitz map `φ`. Of the three images only the difference
 `φ S - φ Y` needs to be almost everywhere strongly measurable. -/
 theorem lintegral_enorm_sub_sq_le_of_le (hφ : LipschitzWith K φ) {S X Y : Ω → E}
     (hY : AEStronglyMeasurable (fun ω ↦ φ (S ω) - φ (Y ω)) μ) {r s : ℝ≥0∞}
     (hr : ∫⁻ ω, ‖S ω - X ω‖ₑ ^ 2 ∂μ ≤ r ^ 2) (hs : ∫⁻ ω, ‖S ω - Y ω‖ₑ ^ 2 ∂μ ≤ s ^ 2) :
     ∫⁻ ω, ‖φ (X ω) - φ (Y ω)‖ₑ ^ 2 ∂μ ≤ ((K : ℝ≥0∞) * (r + s)) ^ 2 := by
-  have hle {Z : Ω → E} {t : ℝ≥0∞} (ht : ∫⁻ ω, ‖S ω - Z ω‖ₑ ^ 2 ∂μ ≤ t ^ 2) :
-      ∫⁻ ω, ‖φ (S ω) - φ (Z ω)‖ₑ ^ 2 ∂μ ≤ ((K : ℝ≥0∞) * t) ^ 2 := by
-    rw [mul_pow]
-    exact (hφ.lintegral_enorm_sub_sq_le S Z).trans (mul_le_mul_right ht _)
   rw [mul_add]
   refine (lintegral_mono fun ω ↦ pow_le_pow_left' ?_ 2).trans
-    (TauCeti.lintegral_add_sq_le_of_le hY.eNorm (hle hr) (hle hs))
+    (TauCeti.lintegral_add_sq_le_of_le hY.eNorm (hφ.lintegral_enorm_sub_sq_le_mul_sq hr)
+      (hφ.lintegral_enorm_sub_sq_le_mul_sq hs))
   rw [← sub_sub_sub_cancel_left (φ (Y ω)) (φ (X ω)) (φ (S ω))]
   exact eNorm_sub_le.trans_eq (add_comm _ _)
 
 end Seminormed
 
 /-- The mean of the difference of two Lipschitz images: if `∫⁻ ‖X - Y‖ₑ² ≤ r²`, then
-`‖∫ (φ X - φ Y)‖ₑ ≤ K r μ(univ)^(1/2)` for a `K`-Lipschitz map `φ`, by the Cauchy–Schwarz
-inequality. No measurability is assumed: the Bochner integral of a function that is not almost
-everywhere strongly measurable is `0`. -/
+`‖∫ (φ X - φ Y)‖ₑ ≤ K r μ(univ)^(1/2)` for a `K`-Lipschitz map `φ`. No measurability is
+assumed. -/
 theorem enorm_integral_sub_le [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : E → F}
     (hφ : LipschitzWith K φ) {X Y : Ω → E} {r : ℝ≥0∞}
     (hr : ∫⁻ ω, ‖X ω - Y ω‖ₑ ^ 2 ∂μ ≤ r ^ 2) :
@@ -86,8 +93,8 @@ theorem enorm_integral_sub_le [NormedAddCommGroup F] [NormedSpace ℝ F] {φ : E
   · rw [integral_non_aestronglyMeasurable hg, eNorm_zero]
     exact zero_le
   have h2 : (∫⁻ ω, ‖φ (X ω) - φ (Y ω)‖ₑ ^ 2 ∂μ) ^ (2⁻¹ : ℝ) ≤ K * r := by
-    rw [ENNReal.rpow_inv_le_iff two_pos, ENNReal.rpow_two, mul_pow]
-    exact (hφ.lintegral_enorm_sub_sq_le X Y).trans (mul_le_mul_right hr _)
+    rw [ENNReal.rpow_inv_le_iff two_pos, ENNReal.rpow_two]
+    exact hφ.lintegral_enorm_sub_sq_le_mul_sq hr
   -- Hölder's inequality for `‖φ X - φ Y‖ₑ * 1`.
   have hH := ENNReal.lintegral_mul_le_Lp_mul_Lq μ Real.HolderConjugate.two_two hg.eNorm
     (aemeasurable_const (b := (1 : ℝ≥0∞)))
@@ -106,8 +113,7 @@ theorem abs_integral_sub_le [IsProbabilityMeasure μ] (hφ : LipschitzWith K φ)
     |∫ ω, (φ (X ω) - φ (S ω)) ∂μ| ≤ K * √a := by
   have hle : ∫⁻ ω, ‖X ω - S ω‖ₑ ^ 2 ∂μ ≤ ENNReal.ofReal √a ^ 2 := by
     simp only [eNorm_sub_rev (X _)]
-    rw [← ENNReal.ofReal_pow (Real.sqrt_nonneg _), Real.sq_sqrt']
-    exact ha.trans (ENNReal.ofReal_le_ofReal (le_max_left _ _))
+    exact ha.trans_eq (ENNReal.ofReal_sqrt_sq a).symm
   have hb := hφ.enorm_integral_sub_le hle
   rw [measure_univ, ENNReal.one_rpow, mul_one, ← ENNReal.ofReal_coe_nnreal,
     ← ENNReal.ofReal_mul K.coe_nonneg] at hb
@@ -122,11 +128,8 @@ theorem integral_sub_sq_le (hφ : LipschitzWith K φ) {S X Y : Ω → E}
     (ha : ∫⁻ ω, ‖S ω - X ω‖ₑ ^ 2 ∂μ ≤ ENNReal.ofReal a)
     (hb : ∫⁻ ω, ‖S ω - Y ω‖ₑ ^ 2 ∂μ ≤ ENNReal.ofReal b) :
     ∫ ω, (φ (X ω) - φ (Y ω)) ^ 2 ∂μ ≤ (K : ℝ) ^ 2 * (√a + √b) ^ 2 := by
-  have hle {Z : Ω → E} {t : ℝ} (ht : ∫⁻ ω, ‖S ω - Z ω‖ₑ ^ 2 ∂μ ≤ ENNReal.ofReal t) :
-      ∫⁻ ω, ‖S ω - Z ω‖ₑ ^ 2 ∂μ ≤ ENNReal.ofReal √t ^ 2 := by
-    rw [← ENNReal.ofReal_pow (Real.sqrt_nonneg _), Real.sq_sqrt']
-    exact ht.trans (ENNReal.ofReal_le_ofReal (le_max_left _ _))
-  have hv := hφ.lintegral_enorm_sub_sq_le_of_le hY (hle ha) (hle hb)
+  have hv := hφ.lintegral_enorm_sub_sq_le_of_le hY (ha.trans_eq (ENNReal.ofReal_sqrt_sq a).symm)
+    (hb.trans_eq (ENNReal.ofReal_sqrt_sq b).symm)
   rw [← ENNReal.ofReal_add (Real.sqrt_nonneg _) (Real.sqrt_nonneg _),
     ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul K.coe_nonneg,
     ← ENNReal.ofReal_pow (by positivity)] at hv

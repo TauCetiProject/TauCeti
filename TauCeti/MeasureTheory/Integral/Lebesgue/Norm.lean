@@ -54,9 +54,7 @@ theorem lintegral_enorm_sub_sq_le_two_mul {f g h : α → E}
     ofReal_norm, ENNReal.ofReal_ofNat] using hx
 
 /-- **Minkowski's inequality for lower square energies.** If `∫⁻ f² ≤ r²` and `∫⁻ g² ≤ s²`, then
-`∫⁻ (f + g)² ≤ (r + s)²`. Only `g` needs to be almost everywhere measurable: a measurable `h`
-below `f + g` is at most `(h - g) + g`, and `h - g` is almost everywhere measurable and below
-`f`. -/
+`∫⁻ (f + g)² ≤ (r + s)²`. Only `g` needs to be almost everywhere measurable. -/
 theorem lintegral_add_sq_le_of_le {f g : α → ℝ≥0∞} (hg : AEMeasurable g μ) {r s : ℝ≥0∞}
     (hf : ∫⁻ x, f x ^ 2 ∂μ ≤ r ^ 2) (hgs : ∫⁻ x, g x ^ 2 ∂μ ≤ s ^ 2) :
     ∫⁻ x, (f x + g x) ^ 2 ∂μ ≤ (r + s) ^ 2 := by

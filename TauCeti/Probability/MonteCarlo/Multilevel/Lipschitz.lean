@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Probability.MonteCarlo.Multilevel.Budget
 
+import TauCeti.Analysis.SpecialFunctions.Sqrt
 import TauCeti.MeasureTheory.Integral.Lipschitz
 
 /-!
@@ -64,14 +65,6 @@ theorem lipschitz_level_bias_and_variance {ι : Type*}
     ((hφ.continuous.comp_aestronglyMeasurable hS).sub
       (hφ.continuous.comp_aestronglyMeasurable (hSl k))) (herr l) (herr k)⟩
 
-/-- The root of the mean square bound `c 2⁻ˡ` is `√c 2^(-l/2)`. -/
-private theorem sqrt_mul_two_rpow_neg (c : ℝ) (l : ℕ) :
-    √(c * (2 : ℝ) ^ (-(l : ℝ))) = √c * (2 : ℝ) ^ (-(1 / 2 : ℝ) * l) := by
-  rw [Real.sqrt_mul' c (by positivity), Real.sqrt_eq_rpow ((2 : ℝ) ^ (-(l : ℝ))),
-    ← Real.rpow_mul zero_le_two]
-  congr 2
-  ring
-
 /-- The second moment of a level correction at mean square strong order one-half: if
 `E ‖S - Sl l‖² ≤ c 2⁻ˡ`, then `E (φ (Sl (l + 1)) - φ (Sl l))² ≤ K² (√c)² (1 + √2)² 2^(-(l + 1))`
 for a `K`-Lipschitz functional `φ`, provided `φ S - φ (Sl l)` is almost everywhere strongly
@@ -83,10 +76,10 @@ theorem integral_lipschitz_succ_sub_sq_le {P : Measure Ω} {φ : E → ℝ} {K :
     ∫ ω, (φ (Sl (l + 1) ω) - φ (Sl l ω)) ^ 2 ∂P ≤
       (K : ℝ) ^ 2 * √c ^ 2 * (1 + √2) ^ 2 * (2 : ℝ) ^ (-1 * ((l + 1 : ℕ) : ℝ)) := by
   have h := hφ.integral_sub_sq_le hl (herr (l + 1)) (herr l)
-  simp only [sqrt_mul_two_rpow_neg] at h
+  simp only [Real.sqrt_mul_rpow _ zero_le_two] at h
   refine h.trans_eq ?_
-  set t := (2 : ℝ) ^ (-(1 / 2 : ℝ) * ((l + 1 : ℕ) : ℝ)) with ht
-  have h1 : (2 : ℝ) ^ (-(1 / 2 : ℝ) * (l : ℝ)) = √2 * t := by
+  set t := (2 : ℝ) ^ (-((l + 1 : ℕ) : ℝ) / 2) with ht
+  have h1 : (2 : ℝ) ^ (-(l : ℝ) / 2) = √2 * t := by
     rw [ht, Real.sqrt_eq_rpow, ← Real.rpow_add two_pos]
     congr 1
     push_cast
@@ -100,11 +93,11 @@ theorem integral_lipschitz_succ_sub_sq_le {P : Measure Ω} {φ : E → ℝ} {K :
   ring
 
 /-- **Multilevel complexity at mean square strong order one-half.** If `E ‖S - Sl l‖² ≤ c 2⁻ˡ`
-and the level costs are at most `c₃ 2ˡ`, then for a Lipschitz functional `φ` the rates `α = 1/2`,
-`β = γ = 1` of the multilevel complexity theorem hold, and mean square error `ε²` is reached at
-cost `O(ε⁻² (log ε)²)`. No measurability is assumed: at a level `L` where `φ (Sl L) - φ S` is not
-almost everywhere strongly measurable the bias integral is `0`, and that level alone gives the
-cost `O(ε⁻²)`. -/
+and the level costs are at most `c₃ 2ˡ`, then for a `K`-Lipschitz functional `φ` there is
+`c₄ > 0` such that for every `0 < ε < exp (-1)` some level `L` and sample sizes `N l ≥ 1` at the
+levels `l ≤ L` give a mean square error less than `ε²` (squared bias of `φ (Sl L)` plus the sum
+of the variances `V l / N l` of the level corrections) at a cost at most `c₄ ε⁻² (log ε)²`. No
+measurability of `S` or `Sl` is assumed. -/
 theorem exists_multilevel_sampleBudget_of_meanSquare_halving
     (P : Measure Ω) [IsProbabilityMeasure P] (φ : E → ℝ) {K : ℝ≥0} (hφ : LipschitzWith K φ)
     (S : Ω → E) (Sl : ℕ → Ω → E)
@@ -122,7 +115,9 @@ theorem exists_multilevel_sampleBudget_of_meanSquare_halving
   · have hbias (l : ℕ) : |∫ ω, (φ (Sl l ω) - φ (S ω)) ∂P| ≤
         K * √c * (2 : ℝ) ^ (-(1 / 2 : ℝ) * l) := by
       have h := hφ.abs_integral_sub_le (herr l)
-      rwa [sqrt_mul_two_rpow_neg, ← mul_assoc] at h
+      rw [Real.sqrt_mul_rpow _ zero_le_two, ← mul_assoc] at h
+      -- The exponent `-l / 2` is the form `-α l` with `α = 1 / 2`.
+      exact h.trans_eq (by ring_nf)
     have hV (l : ℕ) : V l ≤
         max ((K : ℝ) ^ 2 * √c ^ 2 * (1 + √2) ^ 2) (V 0) * (2 : ℝ) ^ (-1 * (l : ℝ)) := by
       rcases l with _ | l
