@@ -16,6 +16,11 @@ we bound the component count of the induced complement of a vertex set in
 `SimpleGraph.Walk.IsHamiltonian.card_connectedComponent_induce_compl_le_add_one` and
 `SimpleGraph.IsHamiltonian.card_connectedComponent_induce_compl_le`.
 
+If deleting a vertex `v` leaves a Hamiltonian graph, deleting any set containing `v` leaves at most
+as many components as deleted vertices, and strictly fewer when the set has at least two vertices,
+in `SimpleGraph.card_connectedComponent_induce_compl_le_of_isHamiltonian_induce_ne` and
+`SimpleGraph.card_connectedComponent_induce_compl_lt_of_isHamiltonian_induce_ne`.
+
 ## References
 
 * J. A. Bondy and U. S. R. Murty, *Graph Theory with Applications*, North-Holland, 1976,
@@ -83,5 +88,43 @@ theorem IsHamiltonian.card_connectedComponent_induce_compl_le [Fintype V]
     obtain ⟨p, hp⟩ := hG.exists_isHamiltonianCycle v
     simpa only [ite_eq_left hv, Nat.add_zero] using
       hp.isHamiltonian_dropLast.card_connectedComponent_induce_compl_le S
+
+/-- If deleting `v` leaves a Hamiltonian graph, deleting a set of at least two vertices
+containing `v` leaves strictly fewer components than deleted vertices. -/
+theorem card_connectedComponent_induce_compl_lt_of_isHamiltonian_induce_ne [Fintype V] {v : V}
+    (hG : (G.induce {w | w ≠ v}).IsHamiltonian) {S : Finset V}
+    (hv : v ∈ S) (hS : 1 < S.card) :
+    Nat.card (G.induce ((S : Set V)ᶜ)).ConnectedComponent < S.card := by
+  classical
+  let T := S.subtype (· ≠ v)
+  have hTcard : T.card + 1 = S.card := by
+    simp only [T, Finset.card_subtype, Finset.filter_ne']
+    exact Finset.card_erase_add_one hv
+  have hT : T.Nonempty := Finset.card_pos.mp (by omega)
+  let e : ((G.induce {w | w ≠ v}).induce ((T : Set {w : V // w ≠ v})ᶜ)) ≃g
+      G.induce ((S : Set V)ᶜ) :=
+    { toEquiv :=
+        (Equiv.subtypeEquivRight fun w ↦ by
+          simp only [T, Set.mem_compl_iff, Finset.mem_coe, Finset.mem_subtype]).trans
+          (Equiv.subtypeSubtypeEquivSubtype fun hw he ↦ hw (he ▸ hv))
+      map_rel_iff' := by intros; rfl }
+  rw [← Nat.card_congr e.connectedComponentEquiv]
+  have := hG.card_connectedComponent_induce_compl_le hT
+  omega
+
+/-- If deleting `v` leaves a Hamiltonian graph, deleting any set containing `v` leaves
+at most as many components as deleted vertices. -/
+theorem card_connectedComponent_induce_compl_le_of_isHamiltonian_induce_ne [Fintype V] {v : V}
+    (hG : (G.induce {w | w ≠ v}).IsHamiltonian) {S : Finset V} (hv : v ∈ S) :
+    Nat.card (G.induce ((S : Set V)ᶜ)).ConnectedComponent ≤ S.card := by
+  by_cases hcard : 1 < S.card
+  · exact (card_connectedComponent_induce_compl_lt_of_isHamiltonian_induce_ne
+      hG hv hcard).le
+  · have hS : S = {v} := Finset.eq_singleton_iff_unique_mem.mpr
+      ⟨hv, fun w hw ↦ (Finset.card_le_one.mp (le_of_not_gt hcard)) w hw v hv⟩
+    subst S
+    have heq : (({v} : Finset V) : Set V)ᶜ = {w | w ≠ v} := by ext; simp
+    rw [heq, card_connectedComponent_eq_one_iff.mpr hG.connected]
+    simp
 
 end SimpleGraph

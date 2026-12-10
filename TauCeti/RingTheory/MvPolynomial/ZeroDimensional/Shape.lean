@@ -7,10 +7,12 @@ module
 
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.MvPolynomial.Groebner.Reduced
 import Mathlib.RingTheory.Adjoin.PowerBasis
 import TauCeti.Algebra.Polynomial.Coeff.ToMvPolynomial
 import TauCeti.RingTheory.MvPolynomial.Ideal
+import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.PrimitiveElement
 
 /-!
 # Ideals in shape position for the lexicographic order
@@ -33,10 +35,25 @@ monomial, then that monomial is a power of `X_n`, so `p` is a polynomial `s(X_n)
 with `s(x_n) = 0`; then `deg r ≤ deg s` and `X_n ^ deg r` divides the leading monomial `X_n ^ deg s`
 of `p`. Hence the shape set is a Gröbner basis, and it is visibly reduced.
 
-This is the shape lemma of Sturmfels, *Solving Systems of Polynomial Equations*, Proposition 2.3,
-once one knows that `x_n` generates `A`. That holds, for instance, when `A` is finite-dimensional
-and `I` has `dim A` points over some field extension of `k`, with pairwise distinct last
-coordinates.
+`Ideal.exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus` is the shape lemma in terms of
+points. Let `A` be finite-dimensional, and `K` a field extension of `k` over which `I` has at least
+`dim A` points (by `card_algHom_le_finrank`, exactly `dim A`). Then the reduced lexicographic
+Gröbner basis of `I` has the shape above exactly when these points have pairwise distinct last
+coordinates. The points are the `k`-algebra maps `A → K`, so distinct last coordinates say that
+`x_n` has distinct values under these maps; with at least `dim A` of them, this holds exactly
+when `x_n` generates `A` (`Ideal.aeval_mk_surjective_iff_injOn_zeroLocus`), and `x_n` is integral
+because `A` is finite-dimensional.
+
+This is the shape lemma of Sturmfels, *Solving Systems of Polynomial Equations*, Proposition 2.3.
+Sturmfels states it for a radical ideal over `ℚ` with points counted over `ℂ`; over a perfect
+field `k` and a separably closed `K`, an ideal with finite-dimensional quotient has exactly
+`dim A` points over `K` if and only if it is radical
+(`TauCeti.card_zeroLocus_eq_finrank_iff_isRadical`).
+Neither the count of points nor the finite dimension can be dropped from the reverse implication.
+The ideal `(X_0 ^ 2, X_1)` of `k[X_0, X_1]` has a two-dimensional quotient and the single point
+`0`, but `x_1 = 0` does not generate the quotient. The ideal `(X_0 - X_1)` has the points
+`(t, t)` with pairwise distinct last coordinates, but its quotient `k[x_1]` is infinite-dimensional
+and `x_1` is not integral.
 
 ## References
 
@@ -211,5 +228,27 @@ theorem exists_isReducedGroebnerBasis_lex_shape_iff_isIntegral_and_aeval_mk_X_la
       · exact ⟨Polynomial.X, Polynomial.aeval_X _⟩
   · rintro ⟨hint, hsurj⟩
     exact exists_isReducedGroebnerBasis_lex_shape_of_surjective hI hint hsurj
+
+/-- **The shape lemma.** Let `I` be a proper ideal of `k[X_0, …, X_n]` whose quotient `A` is
+finite-dimensional, and `K` a field extension of `k` over which `I` has at least `dim A` points.
+The reduced Gröbner basis of `I` for the lexicographic order `X_0 > ⋯ > X_n` is
+`{X_i - q_i(X_n) | i < n} ∪ {r(X_n)}` for a monic `r` of natural degree `dim A` and polynomials
+`q_i` of natural degree less than that of `r` if and only if the points of `I` over `K` have
+pairwise distinct last coordinates. -/
+theorem exists_isReducedGroebnerBasis_lex_shape_iff_injOn_zeroLocus {K : Type*} [Field K]
+    [Algebra k K] (I : Ideal (MvPolynomial (Fin (n + 1)) k)) (hI : I ≠ ⊤)
+    [Module.Finite k (MvPolynomial (Fin (n + 1)) k ⧸ I)]
+    (hcard : Module.finrank k (MvPolynomial (Fin (n + 1)) k ⧸ I) ≤ Nat.card (zeroLocus K I)) :
+    (∃ (r : Polynomial k) (q : Fin n → Polynomial k),
+      r.Monic ∧ r.natDegree = Module.finrank k (MvPolynomial (Fin (n + 1)) k ⧸ I) ∧
+      (∀ i, (q i).natDegree < r.natDegree) ∧
+      lex.IsReducedGroebnerBasis
+        (insert (Polynomial.aeval (X (Fin.last n)) r)
+          (Set.range fun i : Fin n ↦ X i.castSucc - Polynomial.aeval (X (Fin.last n)) (q i)))
+        I) ↔
+      (zeroLocus K I).InjOn fun a ↦ a (Fin.last n) := by
+  rw [exists_isReducedGroebnerBasis_lex_shape_iff_isIntegral_and_aeval_mk_X_last_surjective I hI,
+    and_iff_right (IsIntegral.of_finite k _), I.aeval_mk_surjective_iff_injOn_zeroLocus _ hcard]
+  simp only [aeval_X]
 
 end Ideal
