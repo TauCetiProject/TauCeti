@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.GraphStep.Iterated
+public import TauCeti.Analysis.Sobolev.Local.FirstOrder
 public import TauCeti.Geometry.Lie.Subgroup.Unitary.Matrix
 import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.PDE.YangMills.GaugeComponent
+import TauCeti.Analysis.Sobolev.GraphStep.Local
 import TauCeti.Analysis.Sobolev.WeakDeriv.Local
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -55,6 +57,8 @@ gives the same Sobolev classes.
 * `ClosedSubgroup.memWkpLoc_iSup_iff`: the sheaf property.
 * `ClosedSubgroup.memWkp_of_contDiffOn`, `ClosedSubgroup.memWkpLoc_of_contDiffOn`,
   `ClosedSubgroup.memWkp_const`, `ClosedSubgroup.memWkpLoc_const`: smooth and constant maps.
+* `ClosedSubgroup.MemWkpLoc.memW1pLoc`: for `k ≥ 1`, membership in the local class
+  `W^{1,p}_loc`.
 * `ClosedSubgroup.MemWkpLoc.exists_ae_mem_image_connectedComponent`: values in one component.
 * `ClosedSubgroup.memWkpLoc_iff_forall_exists_ae_eq`,
   `ClosedSubgroup.memWkpLoc_iff_exists_ae_eq_of_isPreconnected`: the class for a totally
@@ -209,6 +213,14 @@ theorem MemWkpLoc.memLp_top (h : G.MemWkpLoc k p Ω O μ) : MemLp O ∞ (μ.rest
       (h.memWkp hW hWΩ).locallyIntegrableOn).aestronglyMeasurable _
     (h.ae_norm_eq.mono fun _ hx => hx.le)
 
+/-- **`G^{k,p}_loc` is locally first-order Sobolev.** For `k ≥ 1`, an element of
+`G^{k,p}_loc(Ω)` lies in the local class `W^{1,p}_loc(Ω; M_n(𝕜))` (`TauCeti.MemW1pLoc`): it has a
+weak derivative on `Ω`, and every weak derivative is locally `Lᵖ` on `Ω`
+(`TauCeti.MemW1pLoc.memLpLoc_of_hasWeakFDerivOn`). -/
+theorem MemWkpLoc.memW1pLoc (h : G.MemWkpLoc k p Ω O μ) (hk : 1 ≤ k) :
+    TauCeti.MemW1pLoc p Ω O μ :=
+  TauCeti.memW1pLoc_iff_forall_memWkp_one.2 fun _ hW hWΩ => (h.memWkp hW hWΩ).of_le hk
+
 /-! ### Locality -/
 
 /-- **`G^{k,p}_loc` is detected on balls.** A map lies in `G^{k,p}_loc(Ω)` exactly when it lies in
@@ -295,15 +307,9 @@ theorem MemWkpLoc.exists_ae_mem_image_connectedComponent
     (h : G.MemWkpLoc k p Ω O μ) (hk : 1 ≤ k) (hΩ : IsPreconnected (Ω : Set E)) :
     ∃ g : G, ∀ᵐ x ∂μ.restrict Ω,
       O x ∈ (fun h : G => ((h : Matrix.unitaryGroup n 𝕜) : Matrix n n 𝕜)) ''
-        connectedComponent g := by
-  obtain ⟨D, hD⟩ : ∃ D : E → E →L[ℝ] Matrix n n 𝕜, TauCeti.HasWeakFDerivOn μ Ω O D := by
-    refine TauCeti.exists_hasWeakFDerivOn_iff_locally.2 fun x hx => ?_
-    obtain ⟨U, hUo, hxU, hUΩ, hUc⟩ := exists_open_between_and_isCompact_closure
-      isCompact_singleton Ω.isOpen (singleton_subset_iff.2 hx)
-    obtain ⟨D, -, hD⟩ :=
-      ((h.memWkp (W := ⟨U, hUo⟩) hUc hUΩ).of_le hk).exists_memLp_hasWeakFDerivOn (k := 0)
-    exact ⟨⟨U, hUo⟩, hxU rfl, D, hD⟩
-  exact G.exists_ae_mem_image_connectedComponent_of_hasWeakFDerivOn hD hΩ h.ae_mem
+        connectedComponent g :=
+  let ⟨_, hD, _⟩ := (h.memW1pLoc hk).exists_hasWeakFDerivOn
+  G.exists_ae_mem_image_connectedComponent_of_hasWeakFDerivOn hD hΩ h.ae_mem
 
 /-- **`G^{k,p}_loc` for a totally disconnected group on a connected domain.** If `G` is totally
 disconnected, for instance finite, `k ≥ 1` and `Ω` is preconnected, a map lies in `G^{k,p}_loc(Ω)`

@@ -196,6 +196,16 @@ theorem MemWkp.congr_ae {w : E → X} (h : MemWkp k p Ω u μ) (huw : u =ᵐ[μ.
     let ⟨u', hu'Lp, hu'⟩ := h.2 n hn v
     ⟨u', hu'Lp, hu'.congr_ae huw⟩⟩
 
+/-- **Postcomposition with a continuous linear map.** If `u ∈ W^{k,p}(Ω; X)`, then
+`L ∘ u ∈ W^{k,p}(Ω; Y)` for every continuous linear map `L : X →L[ℝ] Y` into a Banach space, with
+the iterated weak derivatives of `u` composed with `L`. -/
+theorem MemWkp.clm_comp [OpensMeasurableSpace E] {Y : Type*} [NormedAddCommGroup Y]
+    [NormedSpace ℝ Y] [CompleteSpace Y] (h : MemWkp k p Ω u μ) (L : X →L[ℝ] Y) :
+    MemWkp k p Ω (fun x => L (u x)) μ :=
+  ⟨h.memLp.continuousLinearMap_comp L, fun n hn v =>
+    let ⟨u', hu'Lp, hu'⟩ := h.2 n hn v
+    ⟨fun x => L (u' x), hu'Lp.continuousLinearMap_comp L, hu'.clm_comp L⟩⟩
+
 /-- Global Sobolev membership forces the fibre to be complete, even at order zero. -/
 theorem MemWkp.completeSpace (h : MemWkp k p Ω u μ) : CompleteSpace X := by
   obtain ⟨_, _, hzero⟩ := h.exists_hasWeakIteratedLineDerivOn (Nat.zero_le _) Fin.elim0
