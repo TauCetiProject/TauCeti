@@ -34,10 +34,10 @@ where `χ₄` is the character of `ℤ/4ℤ`, so that `χ₄(p) = (-1 | p)` for 
 They hold also for `N = 0`, as neither polynomial has an integer root. These are the numbers of
 elliptic points of order two and three of `Γ₀(N)`.
 
-The same completion of the square shows that for a prime `d ≡ 3 (mod 4)` and a prime `p` with
-`(p | d) = -1`, the polynomial `x² - x + c` with `c = (d + 1) / 4` has no root modulo `p`: for odd
-`p`, `4 (x² - x + c) = (2 x - 1)² + d` and `(-d | p) = (p | d)`, while for `p = 2`, `(2 | d) = -1`
-forces `c` to be odd.
+For a prime `d ≡ 3 (mod 4)` and a prime `p` inert in `ℚ(√-d)`, that is `(p | d) = -1`, the
+polynomial `x² - x + (d + 1) / 4` of `(1 + √-d) / 2` has no root modulo `p`. So it stays
+irreducible over `𝔽_p`, and the reduction of `(1 + √-d) / 2` at `p` generates the residue field
+`𝔽_{p²}`, on which the Frobenius acts as complex conjugation.
 
 ## Main results
 
@@ -46,15 +46,15 @@ forces `c` to be odd.
 * `TauCeti.ZMod.natCard_sq_add_one_eq_zero`: the number of roots of `x² + 1` modulo `N`.
 * `TauCeti.ZMod.natCard_sq_sub_self_add_one_eq_zero`: the number of roots of `x² - x + 1` modulo
   `N`.
-* `TauCeti.not_dvd_sq_sub_add_of_legendreSym_eq_neg_one`: for a prime `d ≡ 3 (mod 4)` and a prime
-  `p` with `(p | d) = -1`, the polynomial `x² - x + (d + 1) / 4` of `(1 + √-d) / 2` has no root
-  modulo `p`.
+* `TauCeti.not_dvd_sq_sub_self_add_of_legendreSym_eq_neg_one`: for a prime `d ≡ 3 (mod 4)` and a
+  natural number `p` with `(p | d) = -1`, the polynomial `x² - x + (d + 1) / 4` of
+  `(1 + √-d) / 2` has no root modulo `p`.
 
 ## References
 
 * F. Diamond and J. Shurman, *A First Course in Modular Forms*, Corollary 3.7.2.
-* `TauCeti.not_dvd_sq_sub_add_of_legendreSym_eq_neg_one` is adapted from Tau Ceti PR #53827 by
-  ajirving, following `New.mem_normPairClosure_of_pow_eq` in
+* `TauCeti.not_dvd_sq_sub_self_add_of_legendreSym_eq_neg_one` is adapted from Tau Ceti PR #53827
+  by ajirving, following `New.mem_normPairClosure_of_pow_eq` in
   `Lib.General.NumberTheory.PadicLimitsValuation` of https://github.com/lsernau/grh-lean (commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 * G. Shimura, *Introduction to the Arithmetic Theory of Automorphic Functions*, Proposition 1.43.
@@ -202,11 +202,9 @@ namespace TauCeti
 
 /-! ### Roots of `x² - x + (d + 1) / 4` at an inert prime -/
 
-/-- **An inert prime has no root of the minimal polynomial of `(1 + √-d) / 2`.** If `d ≡ 3 (mod 4)`
-is prime and the prime `p` is inert in `ℚ(√-d)`, that is `(p | d) = -1`, then
-`x² - x + (d + 1) / 4` has no root modulo `p`. -/
-theorem not_dvd_sq_sub_add_of_legendreSym_eq_neg_one {d p : ℕ} [Fact d.Prime] [Fact p.Prime]
-    (hd : d % 4 = 3) (h : legendreSym d p = -1) (m : ℤ) :
+/-- The case of `not_dvd_sq_sub_self_add_of_legendreSym_eq_neg_one` where `p` is prime. -/
+private theorem not_dvd_sq_sub_self_add_of_legendreSym_eq_neg_one_of_prime {d p : ℕ}
+    [Fact d.Prime] [Fact p.Prime] (hd : d % 4 = 3) (h : legendreSym d p = -1) (m : ℤ) :
     ¬ (p : ℤ) ∣ m ^ 2 - m + ((d + 1) / 4 : ℕ) := by
   obtain ⟨c, hc⟩ : ∃ c : ℕ, d + 1 = 4 * c := ⟨(d + 1) / 4, by omega⟩
   have hc_div : (d + 1) / 4 = c := by omega
@@ -233,5 +231,32 @@ theorem not_dvd_sq_sub_add_of_legendreSym_eq_neg_one {d p : ℕ} [Fact d.Prime] 
       exact_mod_cast congrArg (Nat.cast (R := ZMod p)) hc
     push_cast at hN hc' ⊢
     linear_combination (-4) * hN - hc'
+
+/-- If `(n | d) = -1` for a prime `d`, then `(ℓ | d) = -1` for some prime factor `ℓ` of `n`, by
+multiplicativity. -/
+private theorem exists_prime_dvd_legendreSym_eq_neg_one {d n : ℕ} [Fact d.Prime]
+    (h : legendreSym d n = -1) : ∃ ℓ, ℓ.Prime ∧ ℓ ∣ n ∧ legendreSym d ℓ = -1 := by
+  induction n using Nat.recOnMul with
+  | zero => simp [legendreSym.at_zero] at h
+  | one => simp [legendreSym.at_one] at h
+  | prime ℓ hℓ => exact ⟨ℓ, hℓ, dvd_rfl, h⟩
+  | mul a b ha hb =>
+    rw [Nat.cast_mul, legendreSym.mul] at h
+    rcases Int.eq_one_or_neg_one_of_mul_eq_neg_one' h with ⟨-, hb'⟩ | ⟨ha', -⟩
+    · obtain ⟨ℓ, hℓ, hℓb, hℓd⟩ := hb hb'
+      exact ⟨ℓ, hℓ, dvd_mul_of_dvd_right hℓb a, hℓd⟩
+    · obtain ⟨ℓ, hℓ, hℓa, hℓd⟩ := ha ha'
+      exact ⟨ℓ, hℓ, dvd_mul_of_dvd_left hℓa b, hℓd⟩
+
+/-- **An inert modulus has no root of the minimal polynomial of `(1 + √-d) / 2`.** If
+`d ≡ 3 (mod 4)` is prime and `(p | d) = -1`, as for a prime `p` inert in `ℚ(√-d)`, then
+`x² - x + (d + 1) / 4` has no root modulo `p`. -/
+theorem not_dvd_sq_sub_self_add_of_legendreSym_eq_neg_one {d p : ℕ} [Fact d.Prime]
+    (hd : d % 4 = 3) (h : legendreSym d p = -1) (m : ℤ) :
+    ¬ (p : ℤ) ∣ m ^ 2 - m + ((d + 1) / 4 : ℕ) := by
+  obtain ⟨ℓ, hℓ, hℓp, hℓd⟩ := exists_prime_dvd_legendreSym_eq_neg_one h
+  have : Fact ℓ.Prime := ⟨hℓ⟩
+  exact fun hdvd ↦ not_dvd_sq_sub_self_add_of_legendreSym_eq_neg_one_of_prime hd hℓd m
+    ((Int.natCast_dvd_natCast.mpr hℓp).trans hdvd)
 
 end TauCeti

@@ -51,7 +51,8 @@ see `map_toSubalgebra_intAddMulOrder_eq_complexOrder`).
   span presentation `ℤ + ℤ · (f · complexGenerator D)` of `complexOrder (f² D)` and comparison with
   `ℤ + f 𝓞 K` for any imaginary quadratic field `K` and complex embedding `K →+* ℂ`.
 * `RingHom.norm_le_one_of_mem_complexOrder`: a ring homomorphism from `ℂ` to
-  an ultrametric normed field maps `complexOrder D` into the closed unit ball.
+  an ultrametric seminormed ring with power-multiplicative norm maps `complexOrder D` into the
+  closed unit ball.
   Adapted from Tau Ceti PR #53827 by ajirving, following
   `New.mem_normPairClosure_of_pow_eq` in `Lib.General.NumberTheory.PadicLimitsValuation` of
   https://github.com/lsernau/grh-lean (commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
@@ -363,12 +364,12 @@ theorem apply_coe_mem_complexOrder {K : Type*} [Field K] [NumberField K]
   simp
 
 /-- **Integrality bound for `complexOrder D`.** A ring homomorphism from `ℂ` to an ultrametric
-normed field maps every element of `complexOrder D` into the closed unit ball, since it is integral
-over `ℤ`. -/
-theorem _root_.RingHom.norm_le_one_of_mem_complexOrder {R : Type*} [NormedField R]
-    [IsUltrametricDist R] {D : ℤ} {hD0 : D ≤ 0} {hD : D % 4 = 0 ∨ D % 4 = 1} (ι : ℂ →+* R) {α : ℂ}
-    (hα : α ∈ complexOrder D hD0 hD) : ‖ι α‖ ≤ 1 :=
-  IsUltrametricDist.norm_le_one_of_isIntegral (fun _ _ _ ↦ norm_pow _ _)
+seminormed ring with power-multiplicative norm maps every element of `complexOrder D` into the
+closed unit ball, since it is integral over `ℤ`. -/
+theorem _root_.RingHom.norm_le_one_of_mem_complexOrder {R : Type*} [SeminormedRing R]
+    [IsUltrametricDist R] {D : ℤ} {hD0 : D ≤ 0} {hD : D % 4 = 0 ∨ D % 4 = 1} (ι : ℂ →+* R)
+    (hR : IsPowMul (‖·‖ : R → ℝ)) {α : ℂ} (hα : α ∈ complexOrder D hD0 hD) : ‖ι α‖ ≤ 1 :=
+  IsUltrametricDist.norm_le_one_of_isIntegral hR
     (((Algebra.IsIntegral.isIntegral (⟨α, hα⟩ : complexOrder D hD0 hD)).map
       (complexOrder D hD0 hD).val).map ι.toIntAlgHom)
 

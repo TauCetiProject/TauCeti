@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ComplexMultiplication.NumbersAtPrime
-import Mathlib.Algebra.CharP.Lemmas
 import TauCeti.Analysis.Normed.Ring.IteratedPower
 import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Basic
@@ -65,7 +64,7 @@ private theorem pow_ne_self_and_pow_eq_one_sub {L : Type*} [CommRing L] [IsDomai
   -- `X² - X + c` has no root in `𝔽_p`.
   have hno : ¬ ∃ t : ZMod p, t ^ 2 + -1 * t + (c : ZMod p) = 0 := by
     rintro ⟨t, ht⟩
-    refine not_dvd_sq_sub_add_of_legendreSym_eq_neg_one hd h t.val ?_
+    refine not_dvd_sq_sub_self_add_of_legendreSym_eq_neg_one hd h t.val ?_
     rw [← ZMod.intCast_zmod_eq_zero_iff_dvd]
     simp only [Int.cast_add, Int.cast_sub, Int.cast_pow, Int.cast_natCast, ZMod.natCast_zmod_val]
     linear_combination ht
@@ -79,6 +78,15 @@ private theorem pow_ne_self_and_pow_eq_one_sub {L : Type*} [CommRing L] [IsDomai
     simpa only [map_add, map_mul, map_pow, map_zero] using he'
   · simpa [ZMod.card, sub_eq_neg_add] using
       FiniteField.pow_card_eq_neg_sub_of_not_exists_root hno he'
+
+omit [IsUltrametricDist R] in
+/-- A fixed point of `x ↦ x ^ primeNorm d p` in a normed field has norm at most one. -/
+private theorem norm_le_one_of_pow_primeNorm_eq_self {ζ : R} (hζ : ζ ^ primeNorm d p = ζ) :
+    ‖ζ‖ ≤ 1 := by
+  by_contra! h
+  have := lt_self_pow₀ h (one_lt_primeNorm (d := d) (Fact.out : p.Prime).one_lt)
+  rw [← norm_pow, hζ] at this
+  exact this.false
 
 /-- **Lifting a `q_p`-power fixed point to the integers of `ℚ(√-d)`.** Let `d` be a prime with
 `-d ≡ 0, 1 (mod 4)`, `p` a prime, and `ι : ℂ →+* R` a ring homomorphism to an ultrametric normed
@@ -94,13 +102,11 @@ theorem exists_mem_complexOrder_norm_sub_lt_one
   let O := Subring.unitClosedBall R
   let red : O →+* O ⧸ unitBallIdeal R := Ideal.Quotient.mk _
   have := charP_quotient_unitBallIdeal Fact.out hp
-  have hζ1 : ‖ζ‖ ≤ 1 := by
-    by_contra! h
-    have := lt_self_pow₀ h (one_lt_primeNorm (d := d) (Fact.out : p.Prime).one_lt)
-    rw [← norm_pow, hζ] at this
-    exact this.false
+  have hζ1 := norm_le_one_of_pow_primeNorm_eq_self hζ
   let z : O := ⟨ζ, Subring.mem_unitClosedBall.mpr hζ1⟩
-  have hz : red z ^ primeNorm d p = red z := by rw [← map_pow]; exact congrArg red (Subtype.ext hζ)
+  have hz : red z ^ primeNorm d p = red z := by
+    rw [← map_pow]
+    exact congrArg red (Subtype.ext (by rw [Subring.coe_pow]; exact hζ))
   obtain hinert | hinert := ne_or_eq (legendreSym d p) (-1)
   · -- `q = p`: `ζ` reduces into `𝔽_p`, so it lifts to a natural number.
     rw [primeNorm_of_legendreSym_ne_neg_one hinert] at hz
@@ -115,20 +121,24 @@ theorem exists_mem_complexOrder_norm_sub_lt_one
   rw [primeNorm_of_legendreSym_eq_neg_one hinert] at hz
   have hω := cmOmega_mem_complexOrder (d := d) hd (hD := hD)
   let w : O := ⟨ι (cmOmega d),
-    Subring.mem_unitClosedBall.mpr (ι.norm_le_one_of_mem_complexOrder hω)⟩
+    Subring.mem_unitClosedBall.mpr
+      (ι.norm_le_one_of_mem_complexOrder (fun _ _ _ ↦ norm_pow _ _) hω)⟩
   have hconj : starRingEnd ℂ (cmOmega d) = 1 - cmOmega d := eq_sub_of_add_eq' cmOmega_add_conj
   set e := red w with he_def
   have he : e ^ 2 - e + ((d + 1) / 4 : ℕ) = 0 := by
+    have hC : cmOmega d * (1 - cmOmega d) = ((d + 1) / 4 : ℕ) := by
+      rw [← hconj, cmOmega_mul_conj, Nat.cast_div_charZero (by omega : 4 ∣ d + 1), Nat.cast_add,
+        Nat.cast_one, Nat.cast_ofNat]
     have key : ι (cmOmega d) * (1 - ι (cmOmega d)) = ι ((d + 1) / 4 : ℕ) := by
-      rw [← map_one ι, ← map_sub, ← hconj, ← map_mul, cmOmega_mul_conj,
-        Nat.cast_div_charZero (by omega : 4 ∣ d + 1), Nat.cast_add, Nat.cast_one, Nat.cast_ofNat]
+      simpa only [map_mul, map_sub, map_one] using congrArg ι hC
+    have hw : w * (1 - w) = ((d + 1) / 4 : ℕ) := Subtype.ext (by simpa [w] using key)
     have : e * (1 - e) = ((d + 1) / 4 : ℕ) := by
-      rw [he_def, ← map_one red, ← map_sub, ← map_mul, ← map_natCast red]
-      exact congrArg red (Subtype.ext (by simpa [w] using key))
+      simpa only [map_mul, map_sub, map_one, map_natCast] using congrArg red hw
     linear_combination -this
   obtain ⟨he_ne, hep⟩ := pow_ne_self_and_pow_eq_one_sub hd hinert he
   have he2 : e ^ p ^ 2 = e := by
-    rw [sq, pow_mul, hep, sub_pow_char, one_pow, hep, sub_sub_cancel]
+    rw [sq, pow_mul, hep]
+    simp [sub_pow_char, hep]
   obtain ⟨m, n, -, -, h1, h2⟩ :=
     FiniteField.exists_natCast_add_natCast_mul_eq_of_pow_pow_eq_self he2 he_ne hz
   have h1' := (mk_unitBallIdeal_eq_mk_iff (R := R) (x := m + n * w) (y := z)).mp <| by
@@ -154,11 +164,7 @@ theorem mem_closure_image_of_pow_primeNorm_eq_self
   have hqR : ‖(primeNorm d p : R)‖ < 1 := by
     rw [hq, Nat.cast_pow, norm_pow]
     exact pow_lt_one₀ (norm_nonneg _) hp hk.ne'
-  have hζ1 : ‖ζ‖ ≤ 1 := by
-    rw [← sub_add_cancel ζ (ι α)]
-    refine (IsUltrametricDist.norm_add_le_max _ _).trans (max_le ?_ ?_)
-    · rw [norm_sub_rev]; exact h1.le
-    · exact ι.norm_le_one_of_mem_complexOrder hα
+  have hζ1 := norm_le_one_of_pow_primeNorm_eq_self hζ
   have hζp : ‖ζ ^ p‖ ≤ 1 := by rw [norm_pow]; exact pow_le_one₀ (norm_nonneg _) hζ1
   -- `ι α · ι (conj α) ≡ ζ · ζ ^ p`, and `ζ ^ (p + 1)` is again fixed by `x ↦ x ^ q`.
   have h12 : ‖ι α * ι (starRingEnd ℂ α) - ζ ^ (p + 1)‖ < 1 := by
@@ -167,7 +173,7 @@ theorem mem_closure_image_of_pow_primeNorm_eq_self
     rw [this]
     refine (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt ?_ ?_) <;> rw [norm_mul]
     · exact (mul_le_of_le_one_left (norm_nonneg _)
-        (ι.norm_le_one_of_mem_complexOrder hα)).trans_lt h2
+        (ι.norm_le_one_of_mem_complexOrder (fun _ _ _ ↦ norm_pow _ _) hα)).trans_lt h2
     · exact (mul_le_of_le_one_right (norm_nonneg _) hζp).trans_lt h1
   have hpow : (ζ ^ (p + 1)) ^ primeNorm d p = ζ ^ (p + 1) := by
     rw [← pow_mul, mul_comm, pow_mul, hζ]
