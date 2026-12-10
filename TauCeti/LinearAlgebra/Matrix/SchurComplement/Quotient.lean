@@ -5,35 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import Mathlib.LinearAlgebra.Matrix.SchurComplement
+public import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 import TauCeti.Data.Matrix.ColumnRowPartitioned
-import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 
 /-!
 # The quotient formula for Schur complements
 
 For a square matrix `M` on `m ⊕ n` over a commutative ring, `Matrix.schurCompl M` is the Schur
-complement `M₂₂ - M₂₁ M₁₁⁻¹ M₁₂` of the leading block `M₁₁`, with Mathlib's matrix inverse. When
-`det M₁₁` is not a unit, this inverse is `0` and the value is the trailing block `M₂₂`.
-
-Let `M` be a matrix on `(l ⊕ m) ⊕ n`, let `E` be its leading block on `l ⊕ m` and `K` the leading
-block of `E` on `l`. If `det K` and `det E` are units, the quotient formula (the
-Crabtree-Haynsworth quotient property) says `(M / K) / (E / K) = M / E`. Here `M / K` is taken
+complement `M₂₂ - M₂₁ M₁₁⁻¹ M₁₂` of the leading block `M₁₁`. Let `M` be a matrix on
+`(l ⊕ m) ⊕ n`, let `E` be its leading block on `l ⊕ m` and `K` the leading block of `E` on `l`.
+If `det K` and `det E` are units, the quotient formula (the Crabtree-Haynsworth quotient
+property) says `(M / K) / (E / K) = M / E`. Here `M / K` is taken
 after the index type is reassociated to `l ⊕ (m ⊕ n)`, and the leading block of `M / K` on `m` is
 `E / K`. The proof writes the blocks of `M` explicitly and expands `E⁻¹` with the block-inverse
 formula `Matrix.inv_fromBlocks₁₁_eq`.
 
-## Main definitions
-
-* `Matrix.schurCompl`: the Schur complement of the leading block of a matrix on `m ⊕ n`.
-
 ## Main statements
 
-* `Matrix.schurCompl_def`: `schurCompl M = M₂₂ - M₂₁ * M₁₁⁻¹ * M₁₂`.
-* `Matrix.schurCompl_fromBlocks`: `schurCompl (fromBlocks A B C D) = D - C * A⁻¹ * B`.
-* `Matrix.det_eq_det_toBlocks₁₁_mul_det_schurCompl`: if `det M₁₁` is a unit, then
-  `det M = det M₁₁ * det (schurCompl M)`.
 * `Matrix.schurCompl_schurCompl`: the quotient formula `(M / K) / (E / K) = M / E`.
 
 ## References
@@ -46,39 +34,6 @@ formula `Matrix.inv_fromBlocks₁₁_eq`.
 public section
 
 namespace Matrix
-
-section Defs
-
-variable {m n R : Type*} [Fintype m] [DecidableEq m] [CommRing R]
-
-/-- The Schur complement `M₂₂ - M₂₁ M₁₁⁻¹ M₁₂` of the leading block `M₁₁` of a matrix `M` on
-`m ⊕ n`. Mathlib's inverse of a matrix whose determinant is not a unit is `0`, and then the value
-is the trailing block `M₂₂`. -/
-noncomputable def schurCompl (M : Matrix (m ⊕ n) (m ⊕ n) R) : Matrix n n R :=
-  M.toBlocks₂₂ - M.toBlocks₂₁ * M.toBlocks₁₁⁻¹ * M.toBlocks₁₂
-
-/-- The Schur complement of `M` is `M₂₂ - M₂₁ M₁₁⁻¹ M₁₂`. -/
-theorem schurCompl_def (M : Matrix (m ⊕ n) (m ⊕ n) R) :
-    schurCompl M = M.toBlocks₂₂ - M.toBlocks₂₁ * M.toBlocks₁₁⁻¹ * M.toBlocks₁₂ := by
-  rw [schurCompl]
-
-/-- The Schur complement of the block matrix `[[A, B], [C, D]]` is `D - C A⁻¹ B`. -/
-@[simp]
-theorem schurCompl_fromBlocks (A : Matrix m m R) (B : Matrix m n R) (C : Matrix n m R)
-    (D : Matrix n n R) : schurCompl (fromBlocks A B C D) = D - C * A⁻¹ * B := by
-  simp [schurCompl]
-
-variable [Fintype n] [DecidableEq n]
-
-/-- **Schur's determinant formula.** If `det M₁₁` is a unit, then
-`det M = det M₁₁ * det (schurCompl M)`. -/
-theorem det_eq_det_toBlocks₁₁_mul_det_schurCompl {M : Matrix (m ⊕ n) (m ⊕ n) R}
-    (h : IsUnit M.toBlocks₁₁.det) : M.det = M.toBlocks₁₁.det * (schurCompl M).det := by
-  let := M.toBlocks₁₁.invertibleOfIsUnitDet h
-  conv_lhs => rw [← fromBlocks_toBlocks M]
-  rw [det_fromBlocks₁₁, schurCompl, invOf_eq_nonsing_inv]
-
-end Defs
 
 section Quotient
 

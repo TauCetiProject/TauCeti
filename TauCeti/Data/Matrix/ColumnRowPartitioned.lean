@@ -70,13 +70,14 @@ theorem reindex_fromBlocks_mulVec [NonUnitalNonAssocSemiring R] {m₁ m₂ n₁ 
     Fin.sumElim_comp_finSumFinEquiv_symm]
   simp only [Function.comp_def, finSumFinEquiv_apply_left, finSumFinEquiv_apply_right]
 
-/-- Reassociating the index type `(l ⊕ m) ⊕ n` of a `3 × 3` block matrix to `l ⊕ (m ⊕ n)`
-regroups its nine blocks. -/
-theorem fromBlocks_fromBlocks_submatrix_sumAssoc_symm {l m n : Type*} (K : Matrix l l R)
-    (F₁ : Matrix l m R) (G₁ : Matrix m l R) (N : Matrix m m R) (Fₗ : Matrix l n R)
-    (Fₘ : Matrix m n R) (Gₗ : Matrix n l R) (Gₘ : Matrix n m R) (H : Matrix n n R) :
+/-- Reassociating the row index type `(l ⊕ m) ⊕ n` and the column index type `(l' ⊕ m') ⊕ n'`
+of a `3 × 3` block matrix to `l ⊕ (m ⊕ n)` and `l' ⊕ (m' ⊕ n')` regroups its nine blocks. -/
+theorem fromBlocks_fromBlocks_submatrix_sumAssoc_symm {l m n l' m' n' : Type*}
+    (K : Matrix l l' R) (F₁ : Matrix l m' R) (G₁ : Matrix m l' R) (N : Matrix m m' R)
+    (Fₗ : Matrix l n' R) (Fₘ : Matrix m n' R) (Gₗ : Matrix n l' R) (Gₘ : Matrix n m' R)
+    (H : Matrix n n' R) :
     (fromBlocks (fromBlocks K F₁ G₁ N) (fromRows Fₗ Fₘ) (fromCols Gₗ Gₘ) H).submatrix
-        (Equiv.sumAssoc l m n).symm (Equiv.sumAssoc l m n).symm =
+        (Equiv.sumAssoc l m n).symm (Equiv.sumAssoc l' m' n').symm =
       fromBlocks K (fromCols F₁ Fₗ) (fromRows G₁ Gₗ) (fromBlocks N Fₘ Gₘ H) := by
   ext (_ | _ | _) (_ | _ | _) <;> simp
 

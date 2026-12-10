@@ -41,12 +41,24 @@ block are invertible, the first block row of `S (S⁻¹ b) = b` expresses the fi
 definite, are invertible. The mirror formula `Matrix.invOf_fromBlocks₁₁_eq`, for an invertible
 top-left block, is restated in the same way.
 
+For a square matrix `M` on `m ⊕ n`, `Matrix.schurCompl M` is the Schur complement
+`M₂₂ - M₂₁ M₁₁⁻¹ M₁₂` of the leading block `M₁₁`, with Mathlib's matrix inverse. When `det M₁₁` is
+not a unit, this inverse is `0` and the value is the trailing block `M₂₂`.
+
 Mathlib's `Matrix.det_one_sub_mul_comm` says that `A * B` and `B * A` have the same
 `det (1 - ·)`. The same holds for every positive power, because
 `(A * B) ^ (k + 1) = A * ((B * A) ^ k * B)` while `(B * A) ^ k * B * A = (B * A) ^ (k + 1)`.
 
+## Main definitions
+
+* `Matrix.schurCompl`: the Schur complement of the leading block of a matrix on `m ⊕ n`.
+
 ## Main results
 
+* `Matrix.schurCompl_def` and `Matrix.schurCompl_fromBlocks`: the unfolding lemmas of
+  `Matrix.schurCompl`.
+* `Matrix.det_eq_det_toBlocks₁₁_mul_det_schurCompl`: if `det M₁₁` is a unit, then
+  `det M = det M₁₁ * det (schurCompl M)`.
 * `Matrix.conjTranspose_mul_fromBlocks_one₂₂_mul`: split an orthonormal block off a
   hermitian matrix by a congruence leaving its Schur complement.
 
@@ -277,6 +289,39 @@ theorem PosDef.inv_inv_apply_self_eq_sub {A : Matrix n n ℝ} (hA : A.PosDef) (i
         ((A.submatrix (↑) (↑) : Matrix {a // a ≠ i} {a // a ≠ i} ℝ)⁻¹ *ᵥ fun b ↦ A b i) :=
   A.inv_inv_apply_self_eq_sub i
     (isUnit_iff_ne_zero.2 (hA.submatrix Subtype.val_injective).det_pos.ne')
+
+section SchurCompl
+
+variable {m n R : Type*} [Fintype m] [DecidableEq m] [CommRing R]
+
+/-- The Schur complement `M₂₂ - M₂₁ M₁₁⁻¹ M₁₂` of the leading block `M₁₁` of a matrix `M` on
+`m ⊕ n`. Mathlib's inverse of a matrix whose determinant is not a unit is `0`, and then the value
+is the trailing block `M₂₂`. -/
+noncomputable def schurCompl (M : Matrix (m ⊕ n) (m ⊕ n) R) : Matrix n n R :=
+  M.toBlocks₂₂ - M.toBlocks₂₁ * M.toBlocks₁₁⁻¹ * M.toBlocks₁₂
+
+/-- The Schur complement of `M` is `M₂₂ - M₂₁ M₁₁⁻¹ M₁₂`. -/
+theorem schurCompl_def (M : Matrix (m ⊕ n) (m ⊕ n) R) :
+    schurCompl M = M.toBlocks₂₂ - M.toBlocks₂₁ * M.toBlocks₁₁⁻¹ * M.toBlocks₁₂ := by
+  rw [schurCompl]
+
+/-- The Schur complement of the block matrix `[[A, B], [C, D]]` is `D - C A⁻¹ B`. -/
+@[simp]
+theorem schurCompl_fromBlocks (A : Matrix m m R) (B : Matrix m n R) (C : Matrix n m R)
+    (D : Matrix n n R) : schurCompl (fromBlocks A B C D) = D - C * A⁻¹ * B := by
+  simp [schurCompl_def]
+
+variable [Fintype n] [DecidableEq n]
+
+/-- **Schur's determinant formula.** If `det M₁₁` is a unit, then
+`det M = det M₁₁ * det (schurCompl M)`. -/
+theorem det_eq_det_toBlocks₁₁_mul_det_schurCompl {M : Matrix (m ⊕ n) (m ⊕ n) R}
+    (h : IsUnit M.toBlocks₁₁.det) : M.det = M.toBlocks₁₁.det * (schurCompl M).det := by
+  let := M.toBlocks₁₁.invertibleOfIsUnitDet h
+  conv_lhs => rw [← fromBlocks_toBlocks M]
+  rw [det_fromBlocks₁₁, schurCompl_def, invOf_eq_nonsing_inv]
+
+end SchurCompl
 
 section BlockInverse
 

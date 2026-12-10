@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.SchurComplement.Quotient
+public import TauCeti.LinearAlgebra.Matrix.SchurComplement.Basic
 import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.Data.Matrix.Block
