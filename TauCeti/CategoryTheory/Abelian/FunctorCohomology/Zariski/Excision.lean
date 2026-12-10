@@ -317,6 +317,39 @@ theorem isExtEquivFor_relFreeMap_of_isZariskiLocallyTop (ι : C ⥤ CommRingCat.
     (isZariskiLocallyZero_kernel_relFreeMap ι u U hinj)
     (isZariskiLocallyZero_cokernel_relFreeMap ι u U hsurj)
 
+/-- **Excision for the finite Leray–Hirsch property along a Zariski-local isomorphism.** Along a
+functor `g : C' ⥤ C` and a morphism `α : M ⟶ N` whose kernel and cokernel are Zariski-locally zero
+for `ι`, if `L` has Zariski descent along `ι` and `F` has Zariski descent along `g ⋙ ι`, then
+`IsFiniteLerayHirsch` holds for `M` if and only if it holds for `N`. -/
+theorem Abelian.TotalExt.isFiniteLerayHirsch_iff_of_isZariskiLocallyZero
+    {C' : Type u'} [Category.{v'} C'] (g : C' ⥤ C) (ι : C ⥤ CommRingCat.{w'})
+    [HasExt.{t} (C ⥤ AddCommGrpCat.{max u v u' v' w})]
+    [HasExt.{t'} (C' ⥤ AddCommGrpCat.{max u v u' v' w})]
+    {I : Type uI} {L : C ⥤ AddCommGrpCat.{max u v u' v' w}}
+    {F : C' ⥤ AddCommGrpCat.{max u v u' v' w}}
+    (hL : HasZariskiDescent.{t} ι L)
+    (hF : HasZariskiDescent.{t'} (g ⋙ ι) F)
+    (θ : I → TotalExt.{t'} (g ⋙ L) F)
+    {M N : C ⥤ AddCommGrpCat.{max u v u' v' w}} (α : M ⟶ N)
+    (hker : IsZariskiLocallyZero ι (kernel α))
+    (hcoker : IsZariskiLocallyZero ι (cokernel α)) :
+    TotalExt.IsFiniteLerayHirsch ((Functor.whiskeringLeft C' C _).obj g) θ M ↔
+      TotalExt.IsFiniteLerayHirsch ((Functor.whiskeringLeft C' C _).obj g) θ N := by
+  let Φ := (Functor.whiskeringLeft C' C AddCommGrpCat.{max u v u' v' w}).obj g
+  -- Explicit universes are required because Lean cannot solve `max u v ?w = max u v u' v' w`.
+  have hLbij : Function.Bijective (TotalExt.comp (Z := L) (TotalExt.mk₀.{t} α)) :=
+    (isExtEquivFor_iff_bijective_totalExt_mk₀_comp α).mp
+      (isExtEquivFor_of_isZariskiLocallyZero.{t, max u' v' w, w', v, u} ι hL α hker hcoker)
+  have hker' : IsZariskiLocallyZero (g ⋙ ι) (kernel (Φ.map α)) :=
+    (hker.whiskerLeft g).of_mono (PreservesKernel.iso Φ α).inv
+  have hcok' : IsZariskiLocallyZero (g ⋙ ι) (cokernel (Φ.map α)) :=
+    (hcoker.whiskerLeft g).of_mono (PreservesCokernel.iso Φ α).inv
+  have hFbij : Function.Bijective (TotalExt.comp (Z := F) (TotalExt.mk₀.{t'} (Φ.map α))) :=
+    (isExtEquivFor_iff_bijective_totalExt_mk₀_comp _).mp
+      (isExtEquivFor_of_isZariskiLocallyZero.{t', max u v w, w', v', u'} (g ⋙ ι) hF _ hker' hcok')
+  exact (TotalExt.isFiniteLerayHirsch_iff_of_bijective Φ θ (TotalExt.mk₀.{t} α) hLbij
+    (by rwa [TotalExt.map_mk₀])).symm
+
 /-- **Excision for the finite Leray–Hirsch property.** Along a functor `g : C' ⥤ C` and a
 Zariski-locally bijective map of pairs `(E, u⁻¹ U) ⟶ (Y, U)`, if `L` has Zariski descent along `ι`
 and `F` has Zariski descent along `g ⋙ ι`, then `IsFiniteLerayHirsch` holds for
@@ -336,28 +369,12 @@ theorem Abelian.TotalExt.isFiniteLerayHirsch_relFree_iff_of_isZariskiLocallyTop
     TotalExt.IsFiniteLerayHirsch ((Functor.whiskeringLeft C' C _).obj g) θ
         (cokernel (Functor.whiskerRight (U.preimage u).ι AddCommGrpCat.free)) ↔
       TotalExt.IsFiniteLerayHirsch ((Functor.whiskeringLeft C' C _).obj g) θ
-        (cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free)) := by
-  let Φ := (Functor.whiskeringLeft C' C AddCommGrpCat.{max u v u' v' w}).obj g
-  -- Explicit universes are required because Lean cannot solve `max u v ?w = max u v u' v' w`.
-  have hLbij : Function.Bijective
-      (TotalExt.comp (Z := L) (TotalExt.mk₀.{t} (Subfunctor.relFreeMap u U))) :=
-    (isExtEquivFor_iff_bijective_totalExt_mk₀_comp (Subfunctor.relFreeMap u U)).mp
-      (isExtEquivFor_relFreeMap_of_isZariskiLocallyTop.{t, max u' v' w, w', v, u}
-        ι hL u U hsurj hinj)
-  have hker : IsZariskiLocallyZero (g ⋙ ι) (kernel (Φ.map (Subfunctor.relFreeMap u U))) :=
-    ((isZariskiLocallyZero_kernel_relFreeMap ι u U hinj).whiskerLeft g).of_mono
-      (PreservesKernel.iso Φ (Subfunctor.relFreeMap u U)).inv
-  have hcok : IsZariskiLocallyZero (g ⋙ ι) (cokernel (Φ.map (Subfunctor.relFreeMap u U))) :=
-    ((isZariskiLocallyZero_cokernel_relFreeMap ι u U hsurj).whiskerLeft g).of_mono
-      (PreservesCokernel.iso Φ (Subfunctor.relFreeMap u U)).inv
-  have hFbij : Function.Bijective
-      (TotalExt.comp (Z := F) (TotalExt.mk₀.{t'} (Φ.map (Subfunctor.relFreeMap u U)))) :=
-    (isExtEquivFor_iff_bijective_totalExt_mk₀_comp _).mp
-      (isExtEquivFor_of_isZariskiLocallyZero.{t', max u v w, w', v', u'}
-        (g ⋙ ι) hF _ hker hcok)
-  exact (TotalExt.isFiniteLerayHirsch_iff_of_bijective Φ θ
-    (TotalExt.mk₀.{t} (Subfunctor.relFreeMap u U)) hLbij
-    (by rwa [TotalExt.map_mk₀])).symm
+        (cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free)) :=
+  Abelian.TotalExt.isFiniteLerayHirsch_iff_of_isZariskiLocallyZero.{t, t', w, w', v, u, v', u', uI}
+    g ι hL hF θ
+    (Subfunctor.relFreeMap u U)
+    (isZariskiLocallyZero_kernel_relFreeMap ι u U hinj)
+    (isZariskiLocallyZero_cokernel_relFreeMap ι u U hsurj)
 
 end Excision
 
