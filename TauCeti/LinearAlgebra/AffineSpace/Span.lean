@@ -164,27 +164,14 @@ theorem vectorSpan_add {k V : Type*} [Ring k] [AddCommGroup V] [Module k V] {s t
   obtain ⟨q, hq⟩ := ht
   rw [vectorSpan_eq_span_vsub_set_right k hp, vectorSpan_eq_span_vsub_set_right k hq,
     vectorSpan_eq_span_vsub_set_right k (Set.add_mem_add hp hq), ← Submodule.span_union]
+  simp only [vsub_eq_sub]
   refine le_antisymm (Submodule.span_le.2 ?_) (Submodule.span_le.2 ?_)
   · rintro _ ⟨_, ⟨x, hx, y, hy, rfl⟩, rfl⟩
-    have he : x + y -ᵥ (p + q) = (x -ᵥ p) + (y -ᵥ q) := by
-      simp only [vsub_eq_sub]
-      abel
-    beta_reduce
-    rw [he]
+    simp only [SetLike.mem_coe, add_sub_add_comm]
     exact Submodule.add_mem _ (Submodule.subset_span (Or.inl ⟨x, hx, rfl⟩))
       (Submodule.subset_span (Or.inr ⟨y, hy, rfl⟩))
   · rintro _ (⟨x, hx, rfl⟩ | ⟨y, hy, rfl⟩)
-    · have he : x -ᵥ p = x + q -ᵥ (p + q) := by
-        simp only [vsub_eq_sub]
-        abel
-      beta_reduce
-      rw [he]
-      exact Submodule.subset_span ⟨x + q, Set.add_mem_add hx hq, rfl⟩
-    · have he : y -ᵥ q = p + y -ᵥ (p + q) := by
-        simp only [vsub_eq_sub]
-        abel
-      beta_reduce
-      rw [he]
-      exact Submodule.subset_span ⟨p + y, Set.add_mem_add hp hy, rfl⟩
+    · exact Submodule.subset_span ⟨x + q, Set.add_mem_add hx hq, add_sub_add_right_eq_sub x p q⟩
+    · exact Submodule.subset_span ⟨p + y, Set.add_mem_add hp hy, add_sub_add_left_eq_sub y q p⟩
 
 end TauCeti
