@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.NilHecke.Cyclotomic.Basic
-public import TauCeti.Algebra.NilHecke.Polynomial.Basic
-public import TauCeti.Algebra.NilHecke.Spanning
+public import TauCeti.Algebra.NilHecke.Basis
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
@@ -93,22 +92,10 @@ theorem span_range_boundedMonomialMulDPerm :
     Submodule.span R (Set.range (boundedMonomialMulDPerm R n ℓ)) = ⊤ := by
   rw [Submodule.eq_top_iff', mkAlgHom_surjective.forall]
   intro a
-  have ha : a ∈ Submodule.span (Algebra.adjoin R (Set.range (x (R := R) (n := n))))
-      (Set.range (dPerm (R := R) (n := n))) := by
-    rw [span_range_dPerm]
-    trivial
-  induction ha using Submodule.closure_induction with
-  | zero => simp
-  | add a b _ _ ha hb =>
-    simpa only [boundedSpan, map_add] using (boundedSpan (R := R)).add_mem ha hb
-  | smul_mem c a ha =>
-    obtain ⟨w, rfl⟩ := ha
-    have hc : c.val ∈ (polynomialMap R n).range := by
-      rw [range_polynomialMap]
-      exact c.property
-    obtain ⟨p, hp⟩ := (AlgHom.mem_range (polynomialMap R n)).mp hc
-    simpa only [boundedSpan, Subalgebra.smul_def, smul_eq_mul, ← hp] using
-      polynomial_mul_dPerm_mem (ℓ := ℓ) p w
+  obtain ⟨c, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun _).mp
+    (span_range_dPerm_polynomial (R := R) (n := n) ▸ Submodule.mem_top (x := a))
+  simp only [map_sum, polynomial_smul_def]
+  exact Submodule.sum_mem _ fun w _ ↦ polynomial_mul_dPerm_mem (c w) w
 
 /-- Every cyclotomic nilHecke algebra is finite over its coefficient ring. -/
 instance : Module.Finite R (CyclotomicNilHeckeAlgebra R n ℓ) :=
