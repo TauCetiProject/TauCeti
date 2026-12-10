@@ -36,8 +36,6 @@ monomial `TauCeti.polynomialMonomial k d i`.
 * `TauCeti.coe_symPowerRepEquivPolynomialRep_tprod_ite`: the dictionary sends the pure tensor
   with `d - i` copies of the first and `i` copies of the second standard vector of `k²` to the
   binary monomial.
-* `TauCeti.injective_symPowerDiagonalEigenvalues`: the binary symmetric-power weights are
-  distinct at a unit of order greater than twice the degree.
 * `TauCeti.exists_basis_symPower_diagGL`: a basis diagonalizing every determinant-one
   diagonal matrix on the binary symmetric power.
 
@@ -176,23 +174,6 @@ theorem symPowerRepEquivPolynomialRep_symm_polynomialMonomial (h : i ≤ d) :
 end Dictionary
 
 section Diagonal
-
-variable {K : Type*} [CommRing K]
-
-/-- The weights of a binary symmetric power are distinct at a unit of order greater than
-twice its degree. -/
-theorem injective_symPowerDiagonalEigenvalues (d : ℕ) (x : Kˣ) (hx : 2 * d < orderOf x) :
-    Function.Injective (fun j : Fin (d + 1) ↦ x ^ ((d : ℤ) - 2 * (j : ℕ))) := by
-  intro i j hij
-  have hpow : x ^ (2 * (i : ℕ)) = x ^ (2 * (j : ℕ)) := by
-    have h := congrArg (fun z ↦ z⁻¹ * x ^ (d : ℤ)) hij
-    simp only [_root_.zpow_sub, _root_.mul_inv_rev, inv_inv, mul_assoc, inv_mul_cancel,
-      mul_one] at h
-    exact_mod_cast h
-  have hi : 2 * (i : ℕ) < orderOf x := by omega
-  have hj : 2 * (j : ℕ) < orderOf x := by omega
-  have he := pow_injOn_Iio_orderOf (x := x) hi hj hpow
-  exact Fin.ext (by omega)
 
 variable {k : Type} [CommRing k]
 

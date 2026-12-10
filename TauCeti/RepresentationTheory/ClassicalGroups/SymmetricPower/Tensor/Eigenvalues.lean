@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.Finite.Avoidance
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Polynomial
+import TauCeti.GroupTheory.OrderOfElement.SignedPowers
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 import Mathlib.FieldTheory.Separable
 import Mathlib.LinearAlgebra.TensorProduct.Basis
@@ -90,12 +91,12 @@ theorem injective_tensorSymPowerEigenvalues (d : ℕ) (x y : Kˣ)
   fin_cases i <;> fin_cases i'
   · have he : x ^ ((d : ℤ) - 2 * (j : ℕ)) = x ^ ((d : ℤ) - 2 * (j' : ℕ)) := by
       simpa [tensorSymPowerEigenvalues] using h
-    exact Prod.ext rfl (injective_symPowerDiagonalEigenvalues d x hx he)
+    exact Prod.ext rfl (injective_zpow_sub_two_mul d x hx he)
   · exact (tensor_rows_ne x y hy j j' (by simpa using h)).elim
   · exact (tensor_rows_ne x y hy j' j (by simpa using h.symm)).elim
   · have he : x ^ ((d : ℤ) - 2 * (j : ℕ)) = x ^ ((d : ℤ) - 2 * (j' : ℕ)) := by
       simpa [tensorSymPowerEigenvalues] using h
-    exact Prod.ext rfl (injective_symPowerDiagonalEigenvalues d x hx he)
+    exact Prod.ext rfl (injective_zpow_sub_two_mul d x hx he)
 
 /-- In two finite subfields of a common field, of sizes greater than `4d + 3` and `2d + 1`
 respectively, there are diagonal parameters whose tensor with the `d`-th binary symmetric power has
