@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Basic
-public import TauCeti.CategoryTheory.Triangulated.Orthogonal.Basic
+public import Mathlib.CategoryTheory.Triangulated.Orthogonal
+import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
+import TauCeti.CategoryTheory.Triangulated.HomExact
 import Mathlib.Tactic.Linarith
 
 /-!
@@ -123,14 +125,13 @@ theorem mor₂_comp_injective (F : HNFiltration s.P E) (i : Fin F.n)
     (hT : Triangle.mk (F.mor i) g k ∈ distTriang C) {ψ : ℝ}
     (hψ : ∀ j : Fin F.n, j < i → ψ < F.phase j + 1) {B : C} (hB : s.P ψ B) :
     Function.Injective fun f : F.factor i ⟶ B ↦ g ≫ f := by
-  refine Triangle.mor₂_comp_injective _ hT fun v ↦ ?_
   -- `Eᵢ` has the factors `Aⱼ` with `j < i`, of phases `φⱼ > ψ - 1`, so it has no nonzero map to
-  -- `B⟦-1⟧ ∈ P (ψ - 1)`; shifting by `-1`, `Eᵢ⟦1⟧` has no nonzero map to `B`
+  -- `B⟦-1⟧ ∈ P (ψ - 1)`; hence `Eᵢ⟦1⟧` has no nonzero map to `B`
   have hE := s.leftOrthogonal_obj_of_lt_phase F i.castSucc (φ := ψ + ((-1 : ℤ) : ℝ))
     fun j hj ↦ by have := hψ j (Fin.castSucc_lt_castSucc_iff.1 hj); push_cast; linarith
-  rw [← (shiftFunctor C (-1 : ℤ)).map_eq_zero_iff]
-  exact (s.P _).leftOrthogonal.prop_of_iso (shiftShiftNeg _ (1 : ℤ)).symm hE _
-    ((s.shift_int_iff _ _ _).2 hB)
+  exact Triangle.mor₂_comp_injective _ hT <|
+    (forall_shift_hom_eq_zero_iff (F.obj i.castSucc) B (add_neg_cancel (1 : ℤ))).2
+      fun f ↦ hE f ((s.shift_int_iff _ _ _).2 hB)
 
 /-- For a step `Eᵢ → Eᵢ₊₁` of a Harder–Narasimhan filtration for the slices of `s`,
 postcomposition with it is injective on maps from an object of `P φ` with `φᵢ - 1 < φ`. -/
