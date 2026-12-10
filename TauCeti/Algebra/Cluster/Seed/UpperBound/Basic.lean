@@ -26,14 +26,18 @@ An inclusion of the upper bound in the image of an embedded algebra gives an inj
 realization map. The map is an isomorphism when the upper bound contains algebra generators.
 
 The initial and adjacent chart intersection follows Berenstein–Fomin–Zelevinsky,
-*Cluster algebras III: Upper bounds and double Bruhat cells*, Definition 1.1, and
-Berenstein–Zelevinsky, *Quantum cluster algebras*, §5. The word argument uses the
-order-theoretic upper-bound lemmas of `TauCeti.Mutation`.
+*Cluster algebras III: Upper bounds and double Bruhat cells*, Definition 1.1.
+For invariance and the intersection of reachable charts, see Theorem 1.5 and
+Corollaries 1.7 and 1.9 of that work, and Berenstein–Zelevinsky,
+*Quantum cluster algebras*, Theorem 5.1 and the intersection formula following it.
+The word argument uses the order-theoretic upper-bound lemmas of `TauCeti.Mutation`.
 -/
 
 public section
 
 namespace TauCeti.Seed
+
+section Semiring
 
 variable {𝕂 R I K B : Type*} [CommMonoidWithZero 𝕂] [CommSemiring R]
   [Fintype I] [DecidableEq I] [DecidableEq K] [Semiring B] [Algebra R B]
@@ -380,5 +384,19 @@ theorem coordinate_foldl_mem_chartAlgebra_of_local (v : V) (p w : List K) (i : I
   exact Algebra.mem_iInf.mp hi p
 
 end Total
+
+/-- If the upper bound with frozen inverse set `S` is invariant along reachability, it is
+the intersection of the reachable charts with those same inverses. -/
+theorem upperBound_eq_iInf_chartAlgebra_reachable_of_invariant (s : Seed c row u B)
+    (S : Set {i : I // i ∉ Set.range row})
+    (hinv : ∀ t, s.Reachable t → t.upperBound S = s.upperBound S) :
+    s.upperBound S = ⨅ (t : Seed c row u B) (_ : s.Reachable t), t.chartAlgebra S := by
+  refine le_antisymm (le_iInf₂ fun t ht ↦ ?_) (le_upperBound_iff.mpr ⟨?_, ?_⟩)
+  · rw [← hinv t ht]
+    exact t.upperBound_le_chartAlgebra S
+  · exact iInf₂_le _ (.refl s)
+  · exact fun _ t ht ↦ iInf₂_le _ ht.step.reachable
+
+end Semiring
 
 end TauCeti.Seed
